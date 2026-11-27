@@ -2268,12 +2268,12 @@ page { background: var(--cy-color-bg-page); }
 .corridor-cue__spk{ font-size:var(--cy-type-caption); font-weight:700; color:var(--cy-color-text-secondary); letter-spacing:.06em; }
 .corridor-cue__txt{ font-size:var(--cy-type-body); line-height:1.5; color:var(--cy-color-text-primary); }
 
-.play-dock{ position:fixed; left:50%; bottom:calc(env(safe-area-inset-bottom) + 20rpx); transform:translateX(-50%); z-index:116; display:flex; align-items:center; gap:8rpx; padding:8rpx 12rpx; border-radius:var(--cy-radius-pill); background:var(--cy-color-bg-elevated); border:1rpx solid var(--cy-color-border-strong); box-shadow:0 12rpx 32rpx rgba(0,0,0,.45); } /* ds-ok 悬浮坞阴影 */
-.play-dock__btn{ display:flex; align-items:center; gap:8rpx; padding:12rpx 24rpx; border-radius:var(--cy-radius-pill); font-size:var(--cy-type-caption); font-weight:600; color:var(--cy-color-text-primary); }
+.play-dock{ position:fixed; left:50%; bottom:calc(env(safe-area-inset-bottom) + 20rpx); transform:translateX(-50%); z-index:116; display:flex; align-items:center; gap:8rpx; padding:8rpx 16rpx; border-radius:var(--cy-radius-pill); background:var(--cy-color-bg-elevated); border:1rpx solid var(--cy-color-border-strong); box-shadow:0 12rpx 32rpx rgba(0,0,0,.45); white-space:nowrap; } /* ds-ok 悬浮坞阴影 */
+.play-dock__btn{ display:flex; align-items:center; gap:8rpx; padding:12rpx 22rpx; border-radius:var(--cy-radius-pill); font-size:var(--cy-type-caption); font-weight:600; color:var(--cy-color-text-primary); white-space:nowrap; flex-shrink:0; }
 
 .clue-drawer{ position:fixed; inset:0; z-index:125; display:flex; flex-direction:column; justify-content:flex-end; }
 .clue-drawer__mask{ position:absolute; inset:0; background:rgba(0,0,0,.46); } /* ds-ok 半高线索抽屉压暗 */
-.clue-drawer__panel{ position:relative; z-index:2; max-height:54vh; min-height:36vh; border-radius:var(--cy-radius-xl) var(--cy-radius-xl) 0 0; background:var(--cy-comp-sheet-player-bg); border-top:1rpx solid var(--cy-comp-sheet-player-border-strong); display:flex; flex-direction:column; padding:16rpx var(--cy-page-x) calc(env(safe-area-inset-bottom) + 24rpx); box-sizing:border-box; }
+.clue-drawer__panel{ position:relative; z-index:2; max-height:54vh; min-height:36vh; border-radius:var(--cy-radius-xl) var(--cy-radius-xl) 0 0; background:var(--cy-comp-sheet-player-glass); box-shadow:var(--cy-comp-sheet-player-lift); border-top:1rpx solid var(--cy-comp-sheet-player-border-strong); display:flex; flex-direction:column; padding:16rpx var(--cy-page-x) calc(env(safe-area-inset-bottom) + 24rpx); box-sizing:border-box; }
 .clue-drawer__grab{ width:72rpx; height:8rpx; border-radius:var(--cy-radius-pill); background:var(--cy-comp-sheet-group-line); margin:0 auto 14rpx; }
 .clue-drawer__hd{ display:flex; align-items:center; justify-content:space-between; margin-bottom:var(--cy-space-3); }
 .clue-drawer__title{ font-size:var(--cy-type-section-title); font-weight:700; color:var(--cy-comp-sheet-player-text); }

@@ -8,7 +8,7 @@
 .st-dot.is-on { background: var(--cy-color-text-primary); }
 .st-body { flex: 1; display: flex; flex-direction: column; gap: var(--cy-space-4); padding: var(--cy-space-5) 48rpx 0; }
 .st-body--center { justify-content: center; align-items: center; text-align: center; padding-top: 0; }
-.st-body--top { justify-content: flex-start; padding-top: 120rpx; }
+.st-body--top { justify-content: flex-start; padding-top: 32rpx; }
 .st-body--share { align-items: center; padding-top: var(--cy-space-4); }
 .st-h { display: block; font-size: var(--cy-type-card-title); font-weight: 700; margin-bottom: var(--cy-space-4); }
 
@@ -60,7 +60,7 @@
 .st-tags .st-tag { opacity: 1; transform: none; }
 .st-tag.is-on { background: var(--cy-color-text-primary); color: var(--cy-color-bg-page); border-color: var(--cy-color-text-primary); }
 .st-field { align-self: stretch; position: relative; padding: var(--cy-space-3) var(--cy-space-4) 48rpx; border-radius: var(--cy-comp-sheet-group-radius); background: var(--cy-comp-sheet-group-bg); text-align: left; }
-.st-textarea { width: 100%; min-height: 220rpx; font-size: var(--cy-type-body); color: var(--cy-color-text-primary); }
+.st-textarea { width: 100%; min-height: 140rpx; font-size: var(--cy-type-body); color: var(--cy-color-text-primary); }
 .st-ph { color: var(--cy-color-text-secondary); }
 .st-count { position: absolute; right: var(--cy-space-4); bottom: var(--cy-space-2); font-size: var(--cy-type-caption); color: var(--cy-color-text-secondary); font-variant-numeric: tabular-nums; }
 .st-err { align-self: stretch; text-align: left; font-size: var(--cy-type-label); color: var(--cy-color-status-danger); }

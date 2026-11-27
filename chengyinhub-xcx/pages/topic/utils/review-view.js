@@ -2,6 +2,7 @@
 
 const SPOILER_RE = /^\s*(?:\[剧透\]|【剧透】)\s*/;
 const DIM_RE = /\[氛围(\d)\/玩法(\d)\/实景(\d)\]\s*/;
+const TAG_RE = /[\[【]\s*(?:标签|tags?)\s*[:：]\s*[^\]】]+[\]】]\s*/gi;
 
 function buildRatingBars(distribution, totalCount) {
   const dist = distribution && typeof distribution === 'object' ? distribution : {};
@@ -39,11 +40,13 @@ function decorateComment(item, formatUrl) {
     '实景 ' + dimMatch[3],
   ] : [];
   if (dimMatch) text = text.replace(DIM_RE, '').trim();
-  const verified = row.verified === true || row.verifiedCompletion === true
+  text = text.replace(TAG_RE, '').trim();
+  const cleanText = String(row.displayContent || '').trim() || text || String(row.contents || '');
+  const verified = row.verifiedPlayer === true || row.verified === true || row.verifiedCompletion === true
     || Number(row.isCompleted) === 1 || row.completed === true || Number(row.ownerType) === 2;
   const photos = parsePhotos(row, formatUrl);
   return Object.assign({}, row, {
-    displayContents: text || String(row.contents || ''),
+    displayContents: cleanText,
     isSpoiler,
     spoilerRevealed: !isSpoiler,
     verified,
