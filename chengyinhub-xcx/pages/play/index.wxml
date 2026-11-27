@@ -1033,6 +1033,7 @@ module.exports = { scroll: scroll, start: start, move: move, end: end };
         <view class="fx-msg__ops" wx:if="{{item.role=='ai'}}">
           <view class="fx-msg__op" wx:if="{{item.audioUrl}}" bindtap="toggleNpcVoice" data-idx="{{index}}"
                 aria-role="button" aria-label="{{shopNpc.voiceId === item.id ? '停止语音' : '播放语音'}}" hover-class="cy-pressed" hover-stay-time="80">{{shopNpc.voiceId === item.id ? '停止' : '播放'}}</view>
+          <text wx:if="{{item.audioUrl}}">AI 合成语音</text>
           <view class="fx-msg__op" bindtap="copyNpcMsg" data-text="{{item.text}}"
                 aria-role="button" aria-label="复制这条回答" hover-class="cy-pressed" hover-stay-time="80">复制</view>
           <view class="fx-msg__op" bindtap="retryNpcMsg" data-idx="{{index}}"
