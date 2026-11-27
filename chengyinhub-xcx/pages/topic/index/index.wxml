@@ -320,6 +320,9 @@
                   <view class="rev-dims" wx:if="{{item.dimensions.length}}">
                     <text class="rev-dim" wx:for="{{item.dimensions}}" wx:for-item="dim" wx:key="*this">{{dim}}</text>
                   </view>
+                  <view class="rev-tags" wx:if="{{item.tags.length}}">
+                    <text class="rev-tag" wx:for="{{item.tags}}" wx:for-item="tag" wx:key="*this">{{tag}}</text>
+                  </view>
                   <view class="rev-spoiler" wx:if="{{item.isSpoiler && !item.spoilerRevealed}}" data-index="{{index}}" bindtap="revealCommentSpoiler" aria-role="button" aria-label="含剧透评价，点此展开查看" hover-class="cy-pressed" hover-stay-time="80">
                     <text class="rev-spoiler__blur">{{item.displayContents}}</text>
                     <view class="rev-spoiler__veil"><text class="rev-spoiler__cta">含剧透 · 点击展开</text></view>

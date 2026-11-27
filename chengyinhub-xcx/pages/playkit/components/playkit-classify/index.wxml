@@ -2,7 +2,7 @@
      卡片飞进去;分类里多一条小标签、数字加一;点小标签拿回来重放。 -->
 <cy-play-stage id="cy-play-stage" skin="qadark" show="{{show}}" back-label="退出"
                bind:back="onClose">
-  <view class="g-col cf {{reducedMotion ? 'cf--reduced' : ''}}">
+  <view class="g-col cf {{reducedMotion ? 'pk--reduced cf--reduced' : ''}}">
     <view class="cf__prompt pe pe--blur">{{prompt}}</view>
 
     <!-- 牌堆:最上面那张写着第几张;后面两张缩一点、淡一点 -->

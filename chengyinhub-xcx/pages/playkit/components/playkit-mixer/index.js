@@ -11,6 +11,7 @@
 const reducedMotionBehavior = require('../../../../behaviors/reduced-motion.js');
 const motion = require('../../../../utils/motion.js');
 const cyToast = require('../../../../utils/toast.js');
+const { startCooldown, clearCooldown } = require('../../utils/mistake-cooldown.js');
 
 const BARS = 24;
 const EDGE_MS = 500;
@@ -84,6 +85,7 @@ Component({
     lastTrackId: { type: String, value: '' },
     lastFeedback: { type: String, value: '' },
     failureSeq: { type: Number, value: 0 },
+    mistakeCooldownSec: { type: Number, value: 0 },
   },
   data: {
     rows: [],
@@ -97,6 +99,8 @@ Component({
     playing: false,
     head: 0,                // 播放头位置 0–100
     abBars: [],
+    cooldownLeft: 0,
+    cooldownPct: 0,
   },
   observers: {
     failureSeq: function (value) {
@@ -104,7 +108,7 @@ Component({
       this.setData({ submitting: false });
     },
     'show, tracks': function (show, tracks) {
-      if (!show) { this._signature = ''; this._stopAudio(); if (this.data.submitting) this.setData({ submitting: false }); return; }
+      if (!show) { this._signature = ''; this._stopAudio(); clearCooldown(this); if (this.data.submitting || this.data.cooldownLeft) this.setData({ submitting: false, cooldownLeft: 0, cooldownPct: 0 }); return; }
       const signature = JSON.stringify(tracks || []);
       if (signature === this._signature) return;
       this._signature = signature;
@@ -131,17 +135,19 @@ Component({
       this._seenAttempts = attempts;
       const stage = this.selectComponent('#cy-play-stage');
       if (passed) {
-        this.setData({ feedback: '', phase: 'stamp', submitting: false });
+        clearCooldown(this);
+        this.setData({ feedback: '', phase: 'stamp', submitting: false, cooldownLeft: 0, cooldownPct: 0 });
         if (stage) stage.win('');
         return;
       }
       this.setData({ feedback: lastFeedback || '', submitting: false });
       if (stage && stage.nudge) stage.nudge();
       this._flashEdge();
+      if (!this.data.finished) startCooldown(this, this.data.mistakeCooldownSec);
     },
   },
   lifetimes: {
-    detached() { this._clearEdge(); this._destroyAudio(); },
+    detached() { clearCooldown(this); this._clearEdge(); this._destroyAudio(); },
   },
   pageLifetimes: {
     hide() { this._stopAudio(); },
@@ -172,7 +178,7 @@ Component({
       this._previewTrack(toggled);
     },
     onConfirm() {
-      if (this._locked() || !this.data.ready || this.data.submitting) return;
+      if (this._locked() || !this.data.ready || this.data.submitting || this.data.cooldownLeft > 0) return;
       this._stopPreview();
       this.setData({ submitting: true });
       motion.haptic({ reducedMotion: this.data.reducedMotion, type: 'medium' });

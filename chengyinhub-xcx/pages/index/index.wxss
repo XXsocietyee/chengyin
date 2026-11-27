@@ -36,6 +36,7 @@ page {
 .v3-hero-banner {
   position: relative;
   width: 100%;
+  max-height: 44vh;
   background: var(--cy-color-bg-page);
   overflow: hidden;
 }
@@ -66,7 +67,7 @@ page {
   position: absolute;
   left: var(--cy-space-4);
   right: var(--cy-space-4);
-  bottom: 168rpx;
+  bottom: 92rpx;
   z-index: 4;
   display: flex;
   flex-direction: column;
@@ -194,8 +195,7 @@ page {
   position: absolute;
   left: 0;
   right: 0;
-  /* ADA:推荐卡上移 -48rpx 后会盖住原 36rpx 处的白点,抬到 96rpx 留 48rpx 净空 */
-  bottom: var(--cy-space-8);
+  bottom: 28rpx;
   z-index: 10;
   display: flex;
   justify-content: center;
@@ -563,12 +563,12 @@ page {
 .v2-fitem:nth-child(8) { transition-delay: calc(var(--pm-f-s, 0) * 390ms), calc(var(--pm-f-s, 0) * 390ms), 0s, 0s; }
 .v2-fitem:nth-child(n+9) { transition-delay: calc(var(--pm-f-s, 0) * 420ms), calc(var(--pm-f-s, 0) * 420ms), 0s, 0s; }
 
-/* x-fix6 L2-1:首页城市定位同意卡(feed 顶部,非阻塞);卡面沿用 v3 区块的 surface-subtle 与圆角 */
-.v3-locprompt { margin: var(--cy-space-4) var(--cy-space-4) 0; padding: var(--cy-space-4); border-radius: var(--cy-radius-xl); background: var(--cy-color-bg-surface-subtle); display: flex; flex-direction: column; gap: var(--cy-space-2); }
-.v3-locprompt__title { font-size: var(--cy-type-section-title); font-weight: 700; color: var(--cy-color-text-primary); }
-.v3-locprompt__txt { font-size: var(--cy-type-body); line-height: 1.6; color: var(--cy-color-text-secondary); }
-.v3-locprompt__acts { display: flex; gap: var(--cy-space-3); margin-top: var(--cy-space-2); }
-.v3-locprompt__btn { flex: 1; min-height: 88rpx; display: flex; align-items: center; justify-content: center; border-radius: var(--cy-comp-btn-radius); font-size: var(--cy-type-body); font-weight: 600; background: var(--cy-color-bg-surface); color: var(--cy-color-text-primary); }
+/* x-fix6 L2-1 + Wave4: 首页城市定位同意卡(紧凑排布，保证首屏直接露出上海路线卡) */
+.v3-locprompt { margin: var(--cy-space-2) var(--cy-space-4) 0; padding: var(--cy-space-3); border-radius: var(--cy-radius-lg); background: var(--cy-color-bg-surface-subtle); display: flex; flex-direction: column; gap: var(--cy-space-1-5); }
+.v3-locprompt__title { font-size: var(--cy-type-body); font-weight: 700; color: var(--cy-color-text-primary); }
+.v3-locprompt__txt { font-size: var(--cy-type-caption); line-height: 1.45; color: var(--cy-color-text-secondary); }
+.v3-locprompt__acts { display: flex; gap: var(--cy-space-2); margin-top: var(--cy-space-1); }
+.v3-locprompt__btn { flex: 1; min-height: 68rpx; display: flex; align-items: center; justify-content: center; border-radius: var(--cy-comp-btn-radius); font-size: var(--cy-type-label); font-weight: 600; background: var(--cy-color-bg-surface); color: var(--cy-color-text-primary); }
 .v3-locprompt__btn--p { background: var(--cy-color-action-primary-bg); color: var(--cy-color-action-primary-fg); }
 .v3--reduced-motion .cy-img-fade { transition: none; } /* 2026-11-21:App 内减少动效时卡片封面直接落地 */
 .v3-disc { padding: 0 var(--cy-space-4) var(--cy-space-3); display: flex; flex-direction: column; gap: var(--cy-space-2); }

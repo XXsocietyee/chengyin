@@ -42,7 +42,7 @@ Page({
   data: {
     state: 'loading', stateKind: 'loading', stateTitle: '加载中', stateCta: '',
     step: 'overview', stepIndex: 0, steps: STEPS, navTop: 64, reduced: false,
-    report: null, offer: null, topicName: '', ovOn: false, soK: null, rankOn: false,
+    report: null, offer: null, topicName: '', heroMedalSrc: '', medalImgBroken: false, ovOn: false, soK: null, rankOn: false,
     stars: 0, starList: [1, 2, 3, 4, 5], dimRatings: DEFAULT_DIMS.map(d => Object.assign({}, d)), spoiler: false, tags: TAGS.map(label => ({ label, on: false })), review: '', reviewMax: MAX_REVIEW, rateBusy: false, rateError: '', thanks: false,
     shareImage: '', shareKind: 'post', shareTabs: [{ key: 'post', label: '帖文' }, { key: 'story', label: '故事' }], saveBusy: false,
     privacyGateShow: false
@@ -87,12 +87,16 @@ Page({
         return;
       }
       const report = view.reportView(res.data);
+      if (report && report.medalImg && app && typeof app.getImgUrl === 'function') {
+        report.medalImg = app.getImgUrl(report.medalImg);
+      }
       if (this._query.runId && report.runId && report.runId !== String(this._query.runId)) {
         this.setData({ state: 'error', stateKind: 'not-found', stateTitle: '这一局不存在或无权查看', stateCta: '' }); return;
       }
       // 结算只给结束的局;进行中不出结算(去战报看进度)。
       if (!report.finished) { this.setData({ state: 'error', stateKind: 'not-started', stateTitle: '这一局还没结束', stateCta: '' }); return; }
-      this.setData({ state: 'ready', report });
+      this.setData({ state: 'ready', report, heroMedalSrc: report.medalImg || '', medalImgBroken: false });
+      this._resolveHeroMedal(report.medalImg);
       this._enterOverview();
       this._paintCard();
       this._fillTopicName(report.topicId || this._query.topicId);
@@ -126,15 +130,53 @@ Page({
     wx.navigateTo({ url: offer.url, complete: () => { this._navigating = false; } });
   },
 
-  // x-fix4 N-9:从战报/直链进来没带 topicName 时,按主题 id 补主题名,标题不再落「本局」
+  // x-fix4 N-9 + Wave4: 从战报/直链进来缺 topicName 或 3D 勋章图/名时，统一从 /api/topic/info-to-user 补全
   _fillTopicName(topicId) {
-    if (this.data.topicName || !view.isId(topicId)) return;
+    const cur = this.data.report;
+    const needName = !this.data.topicName;
+    const needMedal = !!(cur && (!cur.medalImg || !cur.medalName));
+    if ((!needName && !needMedal) || !view.isId(topicId)) return;
     app.sendRequest({ url: '/api/topic/info-to-user', method: 'POST', data: { id: topicId }, hideLoading: true, autoErrorToast: false,
       success: res => {
         const d = res && String(res.code) === '200' && res.data;
-        if (!d || !d.name || this._gone || this.data.topicName) return;
-        this.setData({ topicName: d.name }, () => this._paintCard());
+        if (!d || this._gone) return;
+        const r = this.data.report || {};
+        const nextName = this.data.topicName || d.name || '';
+        const rawImg = d.finishMedalImg || d.medalImg || '';
+        const fetchedImg = rawImg ? (app && typeof app.getImgUrl === 'function' ? app.getImgUrl(rawImg) : rawImg) : '';
+        const nextImg = r.medalImg || fetchedImg;
+        const nextMedalName = r.medalName || d.finishMedalName || d.medalName || '';
+        if (nextName === this.data.topicName && nextImg === (r.medalImg || '') && nextMedalName === (r.medalName || '')) return;
+        const imgChanged = !!(nextImg && nextImg !== (r.medalImg || ''));
+        this.setData({
+          topicName: nextName,
+          'report.medalImg': nextImg,
+          'report.medalName': nextMedalName,
+          heroMedalSrc: imgChanged ? nextImg : this.data.heroMedalSrc,
+          medalImgBroken: imgChanged ? false : this.data.medalImgBroken,
+        }, () => {
+          if (nextImg) this._resolveHeroMedal(nextImg);
+          this._paintCard();
+        });
       } });
+  },
+
+  _resolveHeroMedal(src) {
+    if (!src) return;
+    this._heroMedalReq = src;
+    if (typeof wx === 'undefined' || typeof wx.getImageInfo !== 'function' || !/^https?:\/\//i.test(src)) return;
+    wx.getImageInfo({
+      src,
+      success: info => {
+        if (this._gone || this._heroMedalReq !== src) return;
+        if (info && info.path) this.setData({ heroMedalSrc: info.path, medalImgBroken: false });
+      },
+      fail: () => {},
+    });
+  },
+  onMedalImgError() {
+    if (this._gone) return;
+    this.setData({ medalImgBroken: true });
   },
 
   // 总览进场:插图先落,字与两格依次升起;分数在卡落定后数上来(只在第一次拿到战报时)
@@ -262,7 +304,10 @@ Page({
 
   // ——— 分享卡 ———
   onShareKind(e) { this.setData({ shareKind: e.detail.key }, () => this._paintCard()); },
-  _card() { return shareCard.cardLines(this.data.report, this.data.topicName); },
+  _card() {
+    const base = shareCard.cardLines(this.data.report, this.data.topicName);
+    return this._medalImg ? Object.assign({}, base, { medalImage: this._medalImg }) : base;
+  },
   // 微信分享卡片图:隐藏画布按同一版式画一张(帖文 / 故事尺寸),onShareAppMessage 用它做 imageUrl
   // L09-155
   // 业主默认 A:画完立刻导出同一张图给预览用,预览与发出去的是同一张(红色卡 + 路线 + 金章)
@@ -281,9 +326,10 @@ Page({
         const ctx = cv.getContext('2d');
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
         this._cv = cv;
-        // r3-share:徽标图读到再画;读不到也照样出卡(只少徽标里的标)
-        this._loadLogo(cv).then(logo => {
+        // r3-share + Wave4: 徽标与 3D 金属勋章并发加载; 任一缺失均有优雅兜底
+        Promise.all([this._loadLogo(cv), this._loadMedal(cv)]).then(([logo, medal]) => {
           if (this._gone || this._cv !== cv) return;
+          this._medalImg = medal || null;
           shareCard.draw(ctx, size.w, size.h, this._card(), 1, logo);
           this._cardPainted = true;
           this._cardImageUrl().then(path => {
@@ -293,6 +339,26 @@ Page({
         });
       });
     });
+  },
+  _loadMedal(cv) {
+    const src = this.data.report && this.data.report.medalImg;
+    if (!src) return Promise.resolve(null);
+    if (this._medalCache && this._medalCacheSrc === src && this._medalCacheCv === cv) {
+      return Promise.resolve(this._medalCache);
+    }
+    const resolveLocal = (typeof wx !== 'undefined' && typeof wx.getImageInfo === 'function' && /^https?:\/\//i.test(src))
+      ? new Promise(resolve => {
+        wx.getImageInfo({ src, success: info => resolve((info && info.path) || src), fail: () => resolve(src) });
+      })
+      : Promise.resolve(src);
+    return resolveLocal.then(localSrc => new Promise(resolve => {
+      let img;
+      try { img = cv.createImage(); } catch (e) { resolve(null); return; }
+      const timer = setTimeout(() => resolve(null), 5000);
+      img.onload = () => { clearTimeout(timer); this._medalCache = img; this._medalCacheSrc = src; this._medalCacheCv = cv; resolve(img); };
+      img.onerror = () => { clearTimeout(timer); resolve(null); };
+      img.src = localSrc;
+    }));
   },
   _loadLogo(cv) {
     if (this._logo && this._logoCv === cv) return Promise.resolve(this._logo);

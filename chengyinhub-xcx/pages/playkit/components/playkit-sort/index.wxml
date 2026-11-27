@@ -2,7 +2,7 @@
      按住一行上下拖,那行抬起跟手、其它行让位;也可以先点一行再点另一行直接对调(读屏同样走得通)。 -->
 <cy-play-stage id="cy-play-stage" skin="qadark" show="{{show}}" done-tap="{{verdict === 'ok' && !inline}}" back-label="退出"
                bind:back="onClose">
-  <view class="g-col so {{reducedMotion ? 'so--reduced' : ''}}">
+  <view class="g-col so {{reducedMotion ? 'pk--reduced so--reduced' : ''}}">
     <view class="so__prompt pe pe--blur">{{prompt}}</view>
 
     <view class="so__list">

@@ -13,6 +13,7 @@ const reducedMotionBehavior = require('../../../../behaviors/reduced-motion.js')
 const motion = require('../../../../utils/motion.js');
 const { codePoints, hangmanPayload, stripLeadingHandMark } = require('../../utils/playkit-questo.js');
 const letterPool = require('../../utils/letter-pool.js');
+const { startCooldown, clearCooldown } = require('../../utils/mistake-cooldown.js');
 
 const POP_MS = 220;   // 每填一格弹一下:过渡来回的半程(与 --cy-motion-standard 同值)
 
@@ -87,9 +88,11 @@ Component({
     howto: { type: String, value: '' },
     referenceUrl: { type: String, value: '' },   // CG-10-D-3:看不清时的资料图(内容配了才有)        // CG-01-P2-5:本站填格说明(服务端没给就用通用一句)
     failureSeq: { type: Number, value: 0 },
+    mistakeCooldownSec: { type: Number, value: 0 },
   },
   data: { groups: [], active: -1, pop: -1, typedText: '', focused: false, cursor: 0, blankCount: 0, overLimit: false, submitting: false, verdict: '', canSubmit: false, passShown: '',
-    poolOn: false, poolRows: [], canClear: false, howtoOpen: false, DEFAULT_HOWTO: '一格填一个字或字母；拼音不写声调，ü 用 V 代替。' },
+    poolOn: false, poolRows: [], canClear: false, howtoOpen: false, DEFAULT_HOWTO: '一格填一个字或字母；拼音不写声调，ü 用 V 代替。',
+    cooldownLeft: 0, cooldownPct: 0 },
   observers: {
     feedback(value) {
       const passShown = stripLeadingHandMark(value);
@@ -109,9 +112,9 @@ Component({
     'show, slots, solved, inputMode, pool': function (show, slots, solved, inputMode, pool) {
       // L02-037
       if (!show) {
-        this._typed = null; this._pending = false; this._pool = null; this._poolSlots = null; this._clearPop();
-        if (this.data.typedText || this.data.verdict || this.data.active !== -1 || this.data.overLimit || this.data.submitting) {
-          this.setData({ typedText: '', verdict: '', active: -1, overLimit: false, submitting: false });
+        this._typed = null; this._pending = false; this._pool = null; this._poolSlots = null; this._clearPop(); clearCooldown(this);
+        if (this.data.typedText || this.data.verdict || this.data.active !== -1 || this.data.overLimit || this.data.submitting || this.data.cooldownLeft) {
+          this.setData({ typedText: '', verdict: '', active: -1, overLimit: false, submitting: false, cooldownLeft: 0, cooldownPct: 0 });
         }
         return;
       }
@@ -137,11 +140,18 @@ Component({
         pop: -1,
         canSubmit: !solved && !overLimit && !!hangmanPayload(slots, this._typed, ''),
       });
-      if (solved) motion.haptic({ reducedMotion: this.data.reducedMotion, type: 'medium' });
-      else if (wrong) { motion.haptic({ reducedMotion: this.data.reducedMotion, type: 'light' }); this._nudgeStage(); }
+      if (solved) {
+        clearCooldown(this);
+        if (this.data.cooldownLeft) this.setData({ cooldownLeft: 0, cooldownPct: 0 });
+        motion.haptic({ reducedMotion: this.data.reducedMotion, type: 'medium' });
+      } else if (wrong) {
+        motion.haptic({ reducedMotion: this.data.reducedMotion, type: 'light' });
+        this._nudgeStage();
+        startCooldown(this, this.data.mistakeCooldownSec);
+      }
     },
   },
-  lifetimes: { detached() { this._clearPop(); } },
+  lifetimes: { detached() { clearCooldown(this); this._clearPop(); } },
   methods: {
     onToggleHowto() { this.setData({ howtoOpen: !this.data.howtoOpen }); },
     onOpenReference() {
@@ -165,8 +175,15 @@ Component({
       this._pool = letterPool.sync(this._pool, slots, pool, this._poolSlots);
       this._poolSlots = slots;
       this._paintPool(wrong ? 'no' : (solved ? 'ok' : this.data.verdict), -1, -1);
-      if (solved) motion.haptic({ reducedMotion: this.data.reducedMotion, type: 'medium' });
-      else if (wrong) { motion.haptic({ reducedMotion: this.data.reducedMotion, type: 'light' }); this._nudgeStage(); }
+      if (solved) {
+        clearCooldown(this);
+        if (this.data.cooldownLeft) this.setData({ cooldownLeft: 0, cooldownPct: 0 });
+        motion.haptic({ reducedMotion: this.data.reducedMotion, type: 'medium' });
+      } else if (wrong) {
+        motion.haptic({ reducedMotion: this.data.reducedMotion, type: 'light' });
+        this._nudgeStage();
+        startCooldown(this, this.data.mistakeCooldownSec);
+      }
     },
     _poolOpts() {
       return this.data.poolShuffle ? { shuffle: true, seed: this.data.title || '' } : null;
@@ -263,7 +280,7 @@ Component({
       if (popped >= 0) this._popT = setTimeout(() => { this._popT = null; if (this.data.pop === popped) this.setData({ pop: -1 }); }, POP_MS);
     },
     onSubmit() {
-      if (this.data.solved || this.data.submitting) return;
+      if (this.data.solved || this.data.submitting || this.data.cooldownLeft > 0) return;
       if (!this.data.poolOn) {
         const limit = editable(this.data.slots).length;
         const count = codePoints(this.data.typedText).filter((c) => c.trim()).length;

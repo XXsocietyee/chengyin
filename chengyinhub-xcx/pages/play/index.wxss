@@ -2264,14 +2264,14 @@ page { background: var(--cy-color-bg-page); }
 .gp2__ctl-ref{ display:block; width:100%; margin-top:var(--cy-space-2); font-size:var(--cy-type-caption); color:var(--cy-color-text-secondary); text-decoration:underline; }
 .gp2__cta.is-disabled{ opacity:.48; }
 
-.corridor-cue{ position:fixed; left:var(--cy-page-x); right:var(--cy-page-x); z-index:118; padding:18rpx 26rpx; border-radius:var(--cy-radius-lg); background:var(--cy-color-bg-elevated); border:1rpx solid var(--cy-color-border-strong); box-shadow:0 12rpx 36rpx rgba(0,0,0,.45); display:flex; flex-direction:column; gap:6rpx; } /* ds-ok 走廊叙事字幕阴影 */
+.corridor-cue{ position:fixed; left:var(--cy-page-x); right:var(--cy-page-x); z-index:var(--cy-z-popover); padding:18rpx 26rpx; border-radius:var(--cy-radius-lg); background:var(--cy-color-bg-elevated); border:1rpx solid var(--cy-color-border-strong); box-shadow:0 12rpx 36rpx rgba(0,0,0,.45); display:flex; flex-direction:column; gap:6rpx; } /* ds-ok 走廊叙事字幕阴影 */
 .corridor-cue__spk{ font-size:var(--cy-type-caption); font-weight:700; color:var(--cy-color-text-secondary); letter-spacing:.06em; }
 .corridor-cue__txt{ font-size:var(--cy-type-body); line-height:1.5; color:var(--cy-color-text-primary); }
 
-.play-dock{ position:fixed; left:50%; bottom:calc(env(safe-area-inset-bottom) + 20rpx); transform:translateX(-50%); z-index:116; display:flex; align-items:center; gap:8rpx; padding:8rpx 16rpx; border-radius:var(--cy-radius-pill); background:var(--cy-color-bg-elevated); border:1rpx solid var(--cy-color-border-strong); box-shadow:0 12rpx 32rpx rgba(0,0,0,.45); white-space:nowrap; } /* ds-ok 悬浮坞阴影 */
+.play-dock{ position:fixed; left:50%; bottom:calc(env(safe-area-inset-bottom) + 20rpx); transform:translateX(-50%); z-index:116; display:flex; align-items:center; gap:8rpx; padding:8rpx 16rpx; border-radius:var(--cy-radius-pill); background:var(--cy-color-bg-elevated); border:1rpx solid var(--cy-color-border-strong); box-shadow:0 12rpx 32rpx rgba(0,0,0,.45); white-space:nowrap; flex-shrink:0; } /* ds-ok 悬浮坞阴影 */
 .play-dock__btn{ display:flex; align-items:center; gap:8rpx; padding:12rpx 22rpx; border-radius:var(--cy-radius-pill); font-size:var(--cy-type-caption); font-weight:600; color:var(--cy-color-text-primary); white-space:nowrap; flex-shrink:0; }
 
-.clue-drawer{ position:fixed; inset:0; z-index:125; display:flex; flex-direction:column; justify-content:flex-end; }
+.clue-drawer{ position:fixed; inset:0; z-index:var(--cy-z-modal); display:flex; flex-direction:column; justify-content:flex-end; }
 .clue-drawer__mask{ position:absolute; inset:0; background:rgba(0,0,0,.46); } /* ds-ok 半高线索抽屉压暗 */
 .clue-drawer__panel{ position:relative; z-index:2; max-height:54vh; min-height:36vh; border-radius:var(--cy-radius-xl) var(--cy-radius-xl) 0 0; background:var(--cy-comp-sheet-player-glass); box-shadow:var(--cy-comp-sheet-player-lift); border-top:1rpx solid var(--cy-comp-sheet-player-border-strong); display:flex; flex-direction:column; padding:16rpx var(--cy-page-x) calc(env(safe-area-inset-bottom) + 24rpx); box-sizing:border-box; }
 .clue-drawer__grab{ width:72rpx; height:8rpx; border-radius:var(--cy-radius-pill); background:var(--cy-comp-sheet-group-line); margin:0 auto 14rpx; }
@@ -2287,7 +2287,7 @@ page { background: var(--cy-color-bg-page); }
 .clue-drawer__copy{ font-size:var(--cy-type-label); line-height:1.6; color:var(--cy-comp-sheet-player-muted); }
 .clue-drawer__empty{ padding:48rpx 0; text-align:center; font-size:var(--cy-type-label); color:var(--cy-comp-sheet-player-muted); }
 
-.fd-ritual{ position:fixed; inset:0; z-index:128; background:rgba(8,8,8,.94); display:flex; align-items:center; justify-content:center; padding:48rpx; box-sizing:border-box; } /* ds-ok 扣放仪式纯黑压暗 */
+.fd-ritual{ position:fixed; inset:0; z-index:var(--cy-z-toast); background:rgba(8,8,8,.94); display:flex; align-items:center; justify-content:center; padding:48rpx; box-sizing:border-box; } /* ds-ok 扣放仪式纯黑压暗 */
 .fd-ritual__box{ width:100%; max-width:580rpx; display:flex; flex-direction:column; align-items:center; gap:28rpx; text-align:center; }
 .fd-ritual__k{ font-size:var(--cy-type-label); letter-spacing:.14em; color:var(--cy-color-text-secondary); }
 .fd-ritual__ring{ width:240rpx; height:240rpx; border-radius:50%; border:3rpx solid var(--cy-color-border-strong); display:flex; align-items:center; justify-content:center; transition:transform 300ms ease, border-color 300ms ease; }
@@ -2299,4 +2299,6 @@ page { background: var(--cy-color-bg-page); }
 .fd-ritual__btn{ padding:22rpx 48rpx; border-radius:var(--cy-radius-pill); border:1rpx solid var(--cy-color-border-strong); color:var(--cy-color-text-primary); font-size:var(--cy-type-body); font-weight:600; }
 .fd-ritual__btn--p{ background:var(--cy-color-text-primary); color:var(--cy-color-bg-page); border-color:var(--cy-color-text-primary); }
 .fd-ritual__close{ font-size:var(--cy-type-label); color:var(--cy-color-text-tertiary); padding:10rpx 24rpx; }
+.play--reduced-motion .gp2__cd-fill, .play--reduced-motion .fd-ritual__ring{ transition:none; }
+@media (prefers-reduced-motion: reduce){ .gp2__cd-fill, .fd-ritual__ring{ transition:none; } }
 .chfull__kit{ --pk-es-reel-h:860rpx; --pk-es-q-display:none; } /* ds-ok 原内联字面值;单列一条,首条 .chfull__kit 须与发布页预览变量逐条一致 */

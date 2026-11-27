@@ -36,3 +36,4 @@
 .phl__orb-pct{position:relative;z-index:2;font-size:var(--cy-type-section-title);font-weight:800;color:var(--cy-comp-sheet-player-text);font-variant-numeric:tabular-nums}
 .phl__charge-sub{font-size:var(--cy-type-caption);color:var(--cy-comp-sheet-player-muted)}
 .phl__charge-cancel{padding:8rpx 28rpx;font-size:var(--cy-type-label);color:var(--cy-comp-sheet-player-muted)}
+.play--reduced-motion .phl__orb-fill{transition:none}

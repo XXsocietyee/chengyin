@@ -11,6 +11,7 @@ const reducedMotionBehavior = require('../../../../behaviors/reduced-motion.js')
 const motion = require('../../../../utils/motion.js');
 const cyToast = require('../../../../utils/toast.js');
 const plan = require('../../utils/barter-plan.js');
+const { startCooldown, clearCooldown } = require('../../utils/mistake-cooldown.js');
 
 function showHint(msg) {
   if ((typeof getCurrentPages === 'function' && getCurrentPages().length)
@@ -47,10 +48,13 @@ Component({
     lastFeedback: { type: String, value: '' },
     failedGoals: { type: Array, value: [] },
     failureSeq: { type: Number, value: 0 },
+    mistakeCooldownSec: { type: Number, value: 0 },
   },
   data: {
     v: { goals: [], bag: [], offers: [], lostKeep: '', allMet: false, wrongLine: '', canUndo: false, canSubmit: false },
     submitting: false,
+    cooldownLeft: 0,
+    cooldownPct: 0,
   },
   observers: {
     failureSeq(value) {
@@ -62,7 +66,8 @@ Component({
       if (!show) {
         this._signature = '';
         this._submittedAt = 0;
-        if (this.data.submitting) this.setData({ submitting: false });
+        clearCooldown(this);
+        if (this.data.submitting || this.data.cooldownLeft) this.setData({ submitting: false, cooldownLeft: 0, cooldownPct: 0 });
         return;
       }
       const signature = JSON.stringify(config(this.data));
@@ -86,11 +91,17 @@ Component({
       if (this.data.submitting) this.setData({ submitting: false });
       this._render(this._order || []);
       const stage = mine ? this.selectComponent('#cy-play-stage') : null;
-      if (!stage) return;
-      if (passed) stage.win('');
-      else if (stage.nudge) stage.nudge();
+      if (passed) {
+        clearCooldown(this);
+        if (this.data.cooldownLeft) this.setData({ cooldownLeft: 0, cooldownPct: 0 });
+        if (stage) stage.win('');
+      } else {
+        if (stage && stage.nudge) stage.nudge();
+        if (!this.data.finished) startCooldown(this, this.data.mistakeCooldownSec);
+      }
     },
   },
+  lifetimes: { detached() { clearCooldown(this); } },
   methods: {
     _render(order) {
       const v = plan.view(config(this.data), order, receipt(this.data));
@@ -129,7 +140,7 @@ Component({
       this._render(plan.undo((this._order || [])));
     },
     onSubmit() {
-      if (this._locked() || !(this._order || []).length) return;
+      if (this._locked() || !(this._order || []).length || this.data.cooldownLeft > 0) return;
       motion.haptic({ reducedMotion: this.data.reducedMotion, type: 'medium' });
       this._submittedAt = Date.now();
       this.setData({ submitting: true });

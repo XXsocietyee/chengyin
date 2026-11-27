@@ -1139,6 +1139,8 @@ Page({
     if (this._settleTimer) { clearTimeout(this._settleTimer); this._settleTimer = 0; }
     // 开卡包的三个 timeout 都会在销毁后写 UI,必须跟着清掉(「有才清」:未开过包时数组不存在)。
     this._clearPackTimers();
+    this._stopFaceDownRitual();
+    if (typeof this._stopHintCharge === 'function') this._stopHintCharge();
     audioSession.releaseAwake(); this._stopLeadPoll();
   },
   onUnload() {
@@ -3941,11 +3943,24 @@ Page({
     if (this._corridorCueTimer) { clearTimeout(this._corridorCueTimer); this._corridorCueTimer = null; }
   },
   _initWalkingSync(chap) {
-    const beats = (chap && (chap.corridorBeats || chap.corridor_beats)) || [];
-    const sig = JSON.stringify([chap && chap.id, Array.isArray(beats) ? beats.length : 0]);
+    let beats = (chap && (chap.corridorBeats || chap.corridor_beats)) || null;
+    if (!Array.isArray(beats) || !beats.length) beats = this._rootCorridorBeats || null;
+    if (!Array.isArray(beats) || !beats.length) {
+      const nodes = (this.data && this.data.nodes) || [];
+      for (let i = 0; i < nodes.length; i += 1) {
+        const n = nodes[i] || {};
+        const cand = n.corridorBeats || n.corridor_beats
+          || (n.advancedConfig && (n.advancedConfig.corridorBeats || n.advancedConfig.corridor_beats))
+          || (n.previewKit && n.previewKit.corridorBeats);
+        if (Array.isArray(cand) && cand.length) { beats = cand; break; }
+      }
+    }
+    const list = Array.isArray(beats) ? beats : [];
+    const firstId = list[0] && (list[0].id || list[0].text || list[0].subtitle || '');
+    const sig = JSON.stringify([chap && chap.id, list.length, firstId]);
     if (this._walkingSyncSig === sig && this._walkingSync) return;
     this._walkingSyncSig = sig;
-    this._walkingSync = walkingSync.createWalkingSync({ beats });
+    this._walkingSync = walkingSync.createWalkingSync({ beats: list });
   },
   _onWalkingLocation(loc) {
     if (!this._walkingSync || !this._walkingSync.count()) return;
@@ -3998,15 +4013,17 @@ Page({
     }, 1000);
   },
   _openFaceDownRitual(cfg) {
+    if (cfg && typeof cfg === 'object' && cfg.enabled === false) return;
     this._stopFaceDownRitual();
     const o = typeof cfg === 'object' && cfg ? cfg : {};
-    const total = Math.max(5, Math.min(120, Math.floor(Number(o.seconds) || 30)));
+    const rawSec = typeof cfg === 'number' ? cfg : (o.seconds != null ? o.seconds : o.durationSeconds);
+    const total = Math.max(5, Math.min(120, Math.floor(Number(rawSec) || 30)));
     this._faceDownDown = false;
     this.setData({
       faceDown: {
         show: true, active: false, done: false, left: total, total,
         title: String(o.title || '三十秒留白仪式'),
-        hint: String(o.hint || '将手机正面朝下静置 ' + total + ' 秒，听听此刻的街道'),
+        hint: String(o.prompt || o.hint || ('将手机正面朝下静置 ' + total + ' 秒，听听此刻的街道')),
         fallbackMode: false,
       },
     });
@@ -4047,8 +4064,12 @@ Page({
   },
   _stopFaceDownRitual() {
     if (this._faceDownTimer) { clearInterval(this._faceDownTimer); this._faceDownTimer = null; }
+    const hadAccel = !!this._faceDownAccel;
     if (this._faceDownAccel && typeof wx !== 'undefined' && typeof wx.offAccelerometerChange === 'function') {
       try { wx.offAccelerometerChange(this._faceDownAccel); } catch (e) {}
+    }
+    if (hadAccel && typeof wx !== 'undefined' && typeof wx.stopAccelerometer === 'function') {
+      try { wx.stopAccelerometer(); } catch (e) {}
     }
     this._faceDownAccel = null;
     this._faceDownDown = false;
@@ -4882,6 +4903,7 @@ Page({
       that._routeNodeCatalog = catalog;
       if (routeState.thoughtCount > 0) that._askWeRunOnce();
       // 加载/轮询不是原命令终态，不能清除待确认身份。
+      that._rootCorridorBeats = (d && (d.corridorBeats || d.corridor_beats)) || null;
       const chapter = that._afterEndingChapter ? that.data.chapter : that.buildChapter(d, nodes);
       // 成功已落地:此后回调里的后处理(rebuild / 会话时钟 / 角色卡)再抛错,不该冒充「加载失败」
       // 把已经渲染出来的首屏盖成错误页 —— 重试只会重跑同一段计算,用户永远出不去。异常仍打 console。
@@ -4925,6 +4947,7 @@ Page({
         screen: that.data.screen
       }, () => {
         if (!isCurrent()) return;
+        that._initWalkingSync(that.data.chapter);
         that.rebuild();
         that._loadCompletedHistory(routeInput && routeInput.configVersion);
         that._ensureSessionClock();
@@ -5000,6 +5023,7 @@ Page({
     that._routeState = routeState;
     that._versionedRouteState = that._routeStateVersionKnown(d.routeState) ? routeState : null;
     that._routeNodeCatalog = catalog;
+    that._rootCorridorBeats = (d && (d.corridorBeats || d.corridor_beats)) || null;
     that._applyLook(d.look); const chapter = that.buildChapter(d, nodes); /* 画面风格先落,章节配色 / 时间段才取得到 */
     const chapterCards = that.buildChapterCards(d, chapter);
     that._fillStationPhotos([catalog, nodes], { chapter, chapterCards, topicCover: d.topicCover });
@@ -5020,6 +5044,7 @@ Page({
       chapterCards,
       doneCount: nodes.filter((n) => n.done).length
     }, () => {
+      that._initWalkingSync(that.data.chapter);
       that.rebuild();
       that._ensureSessionClock();
       that._syncIdleStats(d.chapters);
@@ -5137,7 +5162,10 @@ Page({
         visitRadius: n.visitRadius == null ? null : Number(n.visitRadius), storyLocked: n.storyLocked === true,
         visitedByTeam: n.visitedByTeam === true } : {}),
       npc: n.npc || null,
-      perk: n.perk || null, supplyState: n.supplyState === 'WITHDRAWN' || n.supplyState === 'REPLACING' ? n.supplyState : ''
+      perk: n.perk || null, supplyState: n.supplyState === 'WITHDRAWN' || n.supplyState === 'REPLACING' ? n.supplyState : '',
+      mistakeCooldownSec: n.mistakeCooldownSec != null ? Number(n.mistakeCooldownSec) : (advancedConfig && advancedConfig.mistakeCooldownSec != null ? Number(advancedConfig.mistakeCooldownSec) : undefined),
+      remoteFallbackImage: secureOwnMedia(n.remoteFallbackImage || n.referenceImage || (advancedConfig && advancedConfig.remoteFallbackImage) || ''),
+      corridorBeats: n.corridorBeats || n.corridor_beats || (advancedConfig && (advancedConfig.corridorBeats || advancedConfig.corridor_beats)) || null,
     };
   },
 
@@ -5150,6 +5178,8 @@ Page({
       return [{ key: 'c0', meta: chapter.idxLabel, title: chapter.name, sub: chapter.description,
         cover: chapter.cover, mileage: chapter.mileage, timeText: chapter.timeText,
         description: chapter.description, blocks: chapter.blocks,
+        corridorBeats: chapter.corridorBeats || chapter.corridor_beats || null,
+        faceDownRitual: chapter.faceDownRitual || chapter.face_down_ritual || null,
         atmospherePreset: chapter.atmospherePreset, atmosphereClass: chapter.atmosphereClass }];
     }
     this._blocksParseSeen = this._blocksParseSeen || {};
@@ -5172,6 +5202,8 @@ Page({
       timeText: c.totalTime ? Math.round(c.totalTime / 60) + ' 分钟' : '',
       description: c.description || '',
       blocks: Array.isArray(c.blocks) ? c.blocks : null,
+      corridorBeats: c.corridorBeats || c.corridor_beats || null,
+      faceDownRitual: c.faceDownRitual || c.face_down_ritual || null,
       audioUrl: c.audioUrl || '', reward: c.rewardText || '',   // D-82 章节级奖励 → 章节结束卡
       videoUrl: secureOwnMedia(c.videoUrl), videoPosterUrl: secureOwnMedia(c.videoPosterUrl),
       atmospherePreset: normalizeAtmosphere(this._themePalette(c.atmospherePreset)),
@@ -5214,6 +5246,8 @@ Page({
       //    整条自动播放是死链,而契约测试直接给 page.data.chapter 赋值、绕过了本函数,所以是假绿。
       audioUrl: c.audioUrl || '',
       videoUrl: secureOwnMedia(c.videoUrl), videoPosterUrl: secureOwnMedia(c.videoPosterUrl),
+      corridorBeats: c.corridorBeats || c.corridor_beats || d.corridorBeats || d.corridor_beats || null,
+      faceDownRitual: c.faceDownRitual || c.face_down_ritual || null,
       // /api/play/nodes 一直在下发章节 blocks(文字/节点/图片/音频),此前本页没人读它。
       // 章节剧情屏要按作者编排的顺序铺开,所以块流必须带到这一层。
       blocks: Array.isArray(c.blocks) ? c.blocks : null
@@ -5430,6 +5464,8 @@ Page({
       mileage: card.mileage || '',
       timeText: card.timeText || '',
       blocks: card.blocks || null,
+      corridorBeats: card.corridorBeats || card.corridor_beats || null,
+      faceDownRitual: card.faceDownRitual || card.face_down_ritual || null,
       audioUrl: card.audioUrl || '',
       videoUrl: secureOwnMedia(card.videoUrl), videoPosterUrl: secureOwnMedia(card.videoPosterUrl),
       atmospherePreset: normalizeAtmosphere(this._themePalette(card.atmospherePreset)),
@@ -6935,6 +6971,9 @@ Page({
         feedback: node.feedback, passText: node.passText, reveal: node.reveal, hint1: node.hint1, hint2: node.hint2,
         hintLocked: !!node.hintLocked, hintCost: node.hintCost || 0, hintCount: node.hintCount || 0,
         puzzleScoring: !!node.puzzleScoring,
+        difficulty: node.difficulty || '',
+        mistakeCooldownSec: node.mistakeCooldownSec,
+        remoteFallbackImage: node.remoteFallbackImage || '',
         medalName: node.medalName, medalImg: node.medalImg, couponId: node.couponId
       },
       answerInput: '', answerSel: '', photoTaken: false, gWrong: false, gRight: null,
@@ -8230,6 +8269,14 @@ Page({
     // 故事里的玩法站也有提示阶梯:每站读一次(没有阶梯时 enabled=false,什么都不出)
     const loadKitHelp = !kit.done && !this.data.isPreview && String(this.data.helpPanel.nodeId) !== String(active.node.nodeId);
     this.setData({ playKit: this._withShellHead(kitCard.playKitState(this.data.playKit, kit, inline, ready, this._kitStartFull === String(active.node.nodeId), this._castOn())) }, () => { if (loadKitHelp && current()) this.loadHelpLadder(); });   // V3-10/53/11:要整屏的玩法在流里只放入口卡;l-play:玩法开始弹窗选了「全屏」就整屏开
+    if (!this.data.isPreview && kit.type === 'branch' && kit.faceDownRitual) {
+      const ritualKey = String(active.node.nodeId) + ':' + String(kit.stepId || 'step');
+      this._faceDownShownSteps = this._faceDownShownSteps || {};
+      if (!this._faceDownShownSteps[ritualKey]) {
+        this._faceDownShownSteps[ritualKey] = true;
+        this._openFaceDownRitual(kit.faceDownRitual);
+      }
+    }
     if (advanceStory) {
       const nodeId = String(active.node.nodeId);
       setTimeout(() => {
@@ -9790,6 +9837,8 @@ Page({
     const ordered = this._reviewOrderedNodes();
     const medals = this.data.finishMedalList || [];
     const medalName = (medals[0] && medals[0].name) || (this._themeReward && this._themeReward.finishMedalName) || '';
+    const rawMedalImg = (medals[0] && medals[0].img) || (this._themeReward && (this._themeReward.finishMedalImg || this._themeReward.medalImg)) || '';
+    const medalImg = rawMedalImg ? (app.getImgUrl ? app.getImgUrl(rawMedalImg) : secureOwnMedia(rawMedalImg)) : '';
     const life = this._lifeEndingMeta || {};
     const castRows = (this.data.cast && this.data.cast.ending && this.data.cast.ending.rows) || [];
     const quote = life.summary || (this.data.ending && this.data.ending.opener) || (castRows[0] && castRows[0].line) || '';
@@ -9799,7 +9848,7 @@ Page({
       fallbackKm: this.data.reviewDistance,
       name: this.data.topicName || (this.data.info && this.data.info.name) || '',
       time: this.data.reviewElapsed, doneCount: this.data.doneCount, city: city || '',
-      medalName, endingTitle: life.title || '', quote, date: this.data.finishDateLabel || '',
+      medalName, medalImg, endingTitle: life.title || '', quote, date: this.data.finishDateLabel || '',
     });
   },
   _routeCardExtras(model) {
@@ -9862,13 +9911,22 @@ Page({
               if (!current()) return;
               // L01-119:路线与里程沿用开头那一份(重算会再读一遍整条轨迹,首尾模糊点也会变),只补上城市
               const full = Object.assign({}, model, { city: routeCard.cardModel({ city }).city });
-              const draw = (img) => { if (!current()) return; routeCard.drawCard(g, full, 1, img, base); this.setData({ 'routeCard.ready': true }); };
-              if (!codeUrl) { draw(null); return; }
-              const img = cv.createImage();
-              const timer = setTimeout(() => draw(null), 5000);
-              img.onload = () => { clearTimeout(timer); draw(img); };
-              img.onerror = () => { clearTimeout(timer); draw(null); };
-              img.src = codeUrl;
+              const loadCvImg = (url) => {
+                if (!url) return Promise.resolve(null);
+                const toLocal = (typeof wx !== 'undefined' && typeof wx.getImageInfo === 'function' && /^https?:\/\//i.test(url))
+                  ? new Promise((r) => { wx.getImageInfo({ src: url, success: (info) => r((info && info.path) || url), fail: () => r(url) }); })
+                  : Promise.resolve(url);
+                return toLocal.then((src) => new Promise((resolve) => {
+                  const im = cv.createImage();
+                  const timer = setTimeout(() => resolve(null), 5000);
+                  im.onload = () => { clearTimeout(timer); resolve(im); };
+                  im.onerror = () => { clearTimeout(timer); resolve(null); };
+                  im.src = src;
+                }));
+              };
+              const draw = (img, medalImg) => { if (!current()) return; routeCard.drawCard(g, full, 1, img, base, medalImg); this.setData({ 'routeCard.ready': true }); };
+              if (!codeUrl && !full.medalImg) { draw(null, null); return; }
+              Promise.all([loadCvImg(codeUrl), loadCvImg(full.medalImg)]).then(([cImg, mImg]) => draw(cImg, mImg));
             });
           };
           base.src = snapPath;

@@ -83,6 +83,7 @@ function cardModel(input) {
     stops: Number(i.doneCount) > 0 ? Number(i.doneCount) + ' 站' : '',
     city: String(i.city || '').replace(/市$/, '').slice(0, 8),
     medal: String(i.medalName || i.medal || '').trim().slice(0, 16),
+    medalImg: String(i.medalImg || i.finishMedalImg || '').trim(),
     ending: String(i.endingTitle || i.ending || '').trim().slice(0, 18),
     quote: String(i.quote || i.endingQuote || '').trim().replace(/\s+/g, ' ').slice(0, 48),
     date: String(i.date || '').trim().slice(0, 16),
@@ -118,6 +119,15 @@ function wrapText(g, text, maxW, maxLines, fallbackPx) {
     }
   }
   if (line) rows.push(line);
+  if (rows.length === 2) {
+    const r0 = Array.from(rows[0]);
+    const r1 = Array.from(rows[1]);
+    if (r1.length === 1 && r1[0] !== '…' && r0.length >= 3 && !/^[A-Za-z0-9]$/.test(r1[0])) {
+      const moved = r0.pop();
+      const cand1 = moved + r1.join('');
+      if (measure(g, cand1, fallbackPx) <= maxW) return [r0.join(''), cand1];
+    }
+  }
   return rows;
 }
 
@@ -154,7 +164,7 @@ function drawBase(g, mapImage) {
 
 /** mapImage:地图快照,路线已在快照里。
  *  L02-100:第三个参数原是 progress,调用方恒传 1;位置先留着,不再读。 */
-function drawCard(g, model, _progress, codeImage, mapImage) {
+function drawCard(g, model, _progress, codeImage, mapImage, medalImage) {
   const m = model || {};
   drawBase(g, mapImage);
 
@@ -191,9 +201,9 @@ function drawCard(g, model, _progress, codeImage, mapImage) {
   g.beginPath(); g.arc(pad, splitY + 1, 16, 0, Math.PI * 2); g.fill();
   g.beginPath(); g.arc(W - pad, splitY + 1, 16, 0, Math.PI * 2); g.fill();
 
-  // 下半票根主区(避开右侧二维码区)
+  // 下半票根主区(避开右侧二维码/勋章槽)
   const leftX = NUMBER_BOX.x;
-  const textMaxW = codeImage ? (CODE.cx - CODE.r - 36 - leftX) : (W - leftX * 2);
+  const textMaxW = (codeImage || medalImage) ? (CODE.cx - CODE.r - 36 - leftX) : (W - leftX * 2);
   let y = 594;
 
   // 通关勋章胶囊(有勋章名用勋章名,缺省退回「探索通关纪念」)
@@ -260,6 +270,18 @@ function drawCard(g, model, _progress, codeImage, mapImage) {
       g.fillText(t, x, footLineY + 42);
       x += measure(g, t, 24) + 24;
     });
+  }
+
+  // 右上票根勋章槽(3D 金属勋章, 居中落在穿孔线与二维码之间)
+  if (medalImage) {
+    const mx = CODE.cx;
+    const my = codeImage ? 624 : CODE.cy;
+    const mr = codeImage ? 50 : 76;
+    g.fillStyle = C.goldSoft; g.beginPath(); g.arc(mx, my, mr + 8, 0, Math.PI * 2); g.fill();
+    g.fillStyle = C.goldLine; g.beginPath(); g.arc(mx, my, mr + 3, 0, Math.PI * 2); g.fill();
+    g.save(); g.beginPath(); g.arc(mx, my, mr, 0, Math.PI * 2); g.clip();
+    g.drawImage(medalImage, mx - mr, my - mr, mr * 2, mr * 2);
+    g.restore();
   }
 
   // 右下角主题小程序码(双金白环框)

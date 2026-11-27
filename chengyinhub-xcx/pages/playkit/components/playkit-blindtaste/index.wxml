@@ -2,7 +2,7 @@
      领小样 → 按住闭眼(眼皮上下合拢、屏幕全黑、倒数 3 秒) → 睁眼作答(试玩台的细线行)。
      中途松手 = 偷看,要重新闭眼。对错由服务端判,这一屏只发 answer。 -->
 <cy-play-stage id="cy-play-stage" skin="qadark" show="{{show}}" back-label="退出" bind:back="onClose">
-  <view class="bt g-col {{reducedMotion ? 'bt--reduced' : ''}} {{eyes === 'closed' ? 'bt--closed' : ''}} {{eyes === 'peek' ? 'bt--peek' : ''}}">
+  <view class="bt g-col {{reducedMotion ? 'pk--reduced bt--reduced' : ''}} {{eyes === 'closed' ? 'bt--closed' : ''}} {{eyes === 'peek' ? 'bt--peek' : ''}}">
     <view class="g-kicker pe pe--blur">{{eyebrow}}</view>
     <view class="bt__title pe pe--blur">{{title || '闭上眼，尝一口，猜猜是哪一种'}}</view>
 
@@ -33,6 +33,10 @@
         <text class="bt__opt-k">{{item.key}}</text>
         <text class="bt__opt-t">{{item.label}}</text>
       </view>
+      <view class="pk-cd" wx:if="{{cooldownLeft > 0}}" aria-live="polite">
+        <text class="pk-cd__t">线索核对冷却中，{{cooldownLeft}} 秒后可再次作答</text>
+        <view class="pk-cd__bar"><view class="pk-cd__fill" style="transform:scaleX({{cooldownPct / 100}})"></view></view>
+      </view>
       <view class="bt__foot" wx:if="{{xpLabel}}">{{xpLabel}}</view>
     </view>
   </view>
@@ -49,6 +53,6 @@
         aria-role="button" aria-label="小样拿到了" hover-class="g-btn--press" hover-stay-time="80">小样拿到了</view>
   <view class="g-btn" wx:elif="{{stage === 1}}" bindtouchstart="onEyesClose" bindtouchend="onEyesOpen" bindtouchcancel="onEyesOpen" bindtap="onEyesTap"
         aria-role="button" aria-label="按住闭眼，尝完松手" hover-class="g-btn--press" hover-stay-time="80">按住，闭上眼</view>
-  <view class="g-btn {{!chosenKey || answering ? 'g-btn--disabled' : ''}}" wx:elif="{{stage === 2 && !selectedKey && !locked}}" bindtap="onConfirm"
-        aria-role="button" aria-label="确认选择" aria-disabled="{{!chosenKey || answering}}" hover-class="g-btn--press" hover-stay-time="80">确认选择</view>
+  <view class="g-btn {{!chosenKey || answering || cooldownLeft ? 'g-btn--disabled' : ''}}" wx:elif="{{stage === 2 && !selectedKey && !locked}}" bindtap="onConfirm"
+        aria-role="button" aria-label="{{cooldownLeft ? cooldownLeft + ' 秒后可确认' : '确认选择'}}" aria-disabled="{{!chosenKey || answering || !!cooldownLeft}}" hover-class="g-btn--press" hover-stay-time="80">{{cooldownLeft ? cooldownLeft + 's 后可重试' : '确认选择'}}</view>
 </cy-play-stage>

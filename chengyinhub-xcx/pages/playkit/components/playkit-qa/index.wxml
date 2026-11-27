@@ -4,7 +4,7 @@
 <cy-play-stage id="cy-play-stage" skin="{{theme === 'light' ? 'qa' : 'qadark'}}" show="{{show}}" back-label="退出"
                limit-seconds="{{finished ? 0 : limitSeconds}}" tries="{{triesCap}}" used="{{passed ? 0 : attempts}}"
                bind:back="onClose" bind:verdict="onVerdict" bind:burn="onBurn">
-  <view class="g-col qa {{burning ? 'qa--burning' : ''}} {{reducedMotion ? 'qa--reduced' : ''}}">
+  <view class="g-col qa {{burning ? 'qa--burning' : ''}} {{reducedMotion ? 'pk--reduced qa--reduced' : ''}}">
     <!-- 拍照那一档的大字默认回落成题干(见 advanced-game-preview 的 shotLead)。
          两处印同一句话时,只留中间那一句 —— 上面再来一遍是重复,不是强调。 -->
     <view class="qa__q pe pe--blur" wx:if="{{!(mode === 'shot' && shotLead === title)}}">{{title}}<text class="qa__multi-tag" wx:if="{{mode === 'pick' && multi}}">多选</text></view>

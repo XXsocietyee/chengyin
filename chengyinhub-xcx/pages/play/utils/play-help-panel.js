@@ -23,7 +23,8 @@ const data = { helpPanel: { show: false, enabled: false, nodeId: '',
   freeLeft: null, rows: [], skip: null, notice: '', receipt: null, receiptOpen: false, receiptError: '', busy: false,
   // qx-u3 morph:busyLevel = 正在解锁的那一层(行尾收成转圈),doneLevel = 刚解锁、正在亮勾的那一层
   busyLevel: null, doneLevel: null,
-  // 充能解锁提示:免费提示去除冷冰冰的二次确认弹窗,可选摇一摇或轻点 6 次光球充能至 100%
+  // 充能解锁提示:免费提示去除冷冰冰的二次确认弹窗,可选摇一摇或轻点光球充能至 100%
+  hintChallenge: null,
   charge: null } };
 
 const ok = body => body && Number(body.code) === 200;
@@ -38,7 +39,8 @@ function newRequestId() {
 
 /** 服务端层列表 → 行。顺序就是作者顺序;前一层(非跳过)没解锁的层置灰,标「需先看上一层」。 */
 function project(view) {
-  if (!view || view.enabled !== true || !Array.isArray(view.layers)) return { enabled: false, rows: [], skip: null, freeLeft: null };
+  if (!view || view.enabled !== true || !Array.isArray(view.layers)) return { enabled: false, rows: [], skip: null, freeLeft: null, hintChallenge: null };
+  const rootChallenge = view.hintChallenge && typeof view.hintChallenge === 'object' ? view.hintChallenge : null;
   const rows = [];
   let skip = null;
   let previousUnlocked = true;
@@ -62,12 +64,12 @@ function project(view) {
     else if (usable && cost === 0) state = 'free';   // 作者明确标 0 = 免费,不消耗共享次数
     rows.push({ level: layer.level, type, label: TYPE_LABEL[type] || '提示', state, cost: state === 'cost' ? cost : 0,
       action: { review: '重看', gated: '需先看上一层', free: '免费', cost: cost + ' 积分', unavailable: '暂不可用' }[state],
-      hintChallenge: layer.hintChallenge || null,
+      hintChallenge: layer.hintChallenge || rootChallenge || null,
       content: null, contentType: '', charge: '', pending: false, error: '' });
     previousUnlocked = unlocked;
   });
   const freeLeft = nonNegInt(view.remainingFreeUses) ? view.remainingFreeUses : null;
-  return { enabled: rows.length > 0 || !!skip, rows, skip, freeLeft };
+  return { enabled: rows.length > 0 || !!skip, rows, skip, freeLeft, hintChallenge: rootChallenge };
 }
 
 /** helpReceipt → 明细行。只搬服务端数;缺明细只给净分与「明细待补」,不补 0 行。 */
@@ -184,23 +186,36 @@ function methods(send) {
     },
     closeHelpPanel() { this._stopHintCharge(); this._helpSet({ show: false, charge: null }); },
     _stopHintCharge() {
+      const hadAccel = !!this._hintChargeAccel;
       if (this._hintChargeAccel && typeof wx !== 'undefined' && typeof wx.offAccelerometerChange === 'function') {
         try { wx.offAccelerometerChange(this._hintChargeAccel); } catch (e) {}
+      }
+      if (hadAccel && typeof wx !== 'undefined' && typeof wx.stopAccelerometer === 'function') {
+        try { wx.stopAccelerometer(); } catch (e) {}
       }
       this._hintChargeAccel = null;
       this._hintChargeRow = null;
       this._hintChargeContext = null;
+      const cur = this.data && this.data.helpPanel && this.data.helpPanel.charge;
+      if (cur && cur.active) {
+        this._helpSet({ charge: Object.assign({}, cur, { active: false }) });
+      }
     },
     _startHintCharge(row, c) {
       this._stopHintCharge();
-      const targetTaps = Number(row && row.hintChallenge && row.hintChallenge.targetTaps) > 0
-        ? Math.min(12, Math.floor(Number(row.hintChallenge.targetTaps)))
+      const kitChallenge = (this.data.playKit && this.data.playKit.kit && this.data.playKit.kit.hintChallenge)
+        || (this.data.advancedPlay && this.data.advancedPlay.node && this.data.advancedPlay.node.advancedConfig && this.data.advancedPlay.node.advancedConfig.hintChallenge)
+        || null;
+      const challenge = (row && row.hintChallenge) || (this.data.helpPanel && this.data.helpPanel.hintChallenge) || kitChallenge || null;
+      const rawTarget = challenge && (challenge.target != null ? challenge.target : challenge.targetTaps);
+      const targetTaps = Number(rawTarget) > 0
+        ? Math.min(12, Math.floor(Number(rawTarget)))
         : 6;
-      const prompt = (row && row.hintChallenge && row.hintChallenge.prompt) || '摇一摇手机或轻点光球 6 次充能';
+      const prompt = (challenge && challenge.prompt) || ('摇一摇手机或轻点光球 ' + targetTaps + ' 次充能');
       this._hintChargeRow = row;
       this._hintChargeContext = c;
       this._hintChargeLastShake = 0;
-      this._helpSet({ charge: { active: true, level: row.level, label: row.label, progress: 0, taps: 0, targetTaps, prompt } });
+      this._helpSet({ charge: { active: true, level: row.level, label: row.label, progress: 0, taps: 0, targetTaps, target: targetTaps, prompt } });
       if (typeof wx !== 'undefined' && typeof wx.onAccelerometerChange === 'function') {
         const handler = (res) => {
           const cur = this.data.helpPanel && this.data.helpPanel.charge;

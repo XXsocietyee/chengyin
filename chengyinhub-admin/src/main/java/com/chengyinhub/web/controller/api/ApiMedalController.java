@@ -1,9 +1,13 @@
 package com.chengyinhub.web.controller.api;
 
 import java.util.ArrayList;
+import java.util.Date;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -11,11 +15,16 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.chengyinhub.business.domain.CmsMemberTemplate;
+import com.chengyinhub.business.domain.CmsTopic;
 import com.chengyinhub.business.domain.CmsTopicNode;
 import com.chengyinhub.business.domain.PlayerNodeProgress;
+import com.chengyinhub.business.domain.TopicRouteSession;
+import com.chengyinhub.business.mapper.TopicRouteSessionMapper;
 import com.chengyinhub.business.service.ICmsMemberTemplateService;
 import com.chengyinhub.business.service.ICmsTopicNodeService;
+import com.chengyinhub.business.service.ICmsTopicService;
 import com.chengyinhub.business.service.IPlayerNodeProgressService;
+import com.chengyinhub.business.service.support.AppMediaReferenceGuard;
 import com.chengyinhub.common.core.controller.BaseController;
 import com.chengyinhub.common.core.domain.AjaxResult;
 import com.chengyinhub.common.utils.StringUtils;
@@ -47,6 +56,15 @@ public class ApiMedalController extends BaseController {
     @Autowired
     private com.chengyinhub.business.mapper.PlayerBadgeMapper playerBadgeMapper;
 
+    @Autowired(required = false)
+    private ICmsTopicService cmsTopicService;
+
+    @Autowired(required = false)
+    private TopicRouteSessionMapper topicRouteSessionMapper;
+
+    @Autowired(required = false)
+    private AppMediaReferenceGuard mediaReferences;
+
     @Operation(summary = "我的勋章墙")
     @PostMapping("/wall")
     public AjaxResult wall() {
@@ -57,11 +75,24 @@ public class ApiMedalController extends BaseController {
         PlayerNodeProgress probe = new PlayerNodeProgress();
         probe.setMemberId(memberId);
         List<PlayerNodeProgress> progs = playerNodeProgressService.selectPlayerNodeProgressList(probe);
+        if (progs == null) progs = new ArrayList<>();
 
-        // 节点 → 模板 → 有勋章图则计入；按模板去重
+        // 节点 → 模板 → 有勋章图则计入；按模板去重；同时按主题聚合已完成节点供主题通关勋章判定
         Map<Long, Map<String, Object>> medalsByTpl = new LinkedHashMap<>();
+        Map<Long, Set<Long>> doneNodesByTopic = new LinkedHashMap<>();
+        Map<Long, Date> topicLastDoneAt = new HashMap<>();
         for (PlayerNodeProgress p : progs) {
-            if (!Integer.valueOf(1).equals(p.getStatus())) continue;
+            if (p == null || !Integer.valueOf(1).equals(p.getStatus())) continue;
+            if (p.getDelFlag() != null && p.getDelFlag() != 0) continue;
+            if (p.getTopicId() != null && p.getTopicId() > 0 && p.getNodeId() != null && p.getNodeId() > 0) {
+                doneNodesByTopic.computeIfAbsent(p.getTopicId(), k -> new HashSet<>()).add(p.getNodeId());
+                if (p.getCheckinTime() != null) {
+                    Date prev = topicLastDoneAt.get(p.getTopicId());
+                    if (prev == null || p.getCheckinTime().after(prev)) {
+                        topicLastDoneAt.put(p.getTopicId(), p.getCheckinTime());
+                    }
+                }
+            }
             CmsTopicNode node = cmsTopicNodeService.selectCmsTopicNodeById(p.getNodeId());
             if (node == null || node.getTemplateId() == null || node.getTemplateId() <= 0) continue;
             Long tplId = node.getTemplateId();
@@ -80,6 +111,72 @@ public class ApiMedalController extends BaseController {
         }
 
         List<Map<String, Object>> medals = new ArrayList<>(medalsByTpl.values());
+
+        // 合并已通关主题的 3D 金属通关勋章(cms_topic.finish_medal_img / finish_medal_name):
+        // 通关判据 = (1) 本人完成该主题全部启用节点(status=1, del_flag=0) 或 (2) 本人在 topic_route_session 已通关(status=1)。
+        if (cmsTopicService != null) {
+            Map<Long, Date> completedTopics = new LinkedHashMap<>();
+            for (Map.Entry<Long, Set<Long>> entry : doneNodesByTopic.entrySet()) {
+                Long topicId = entry.getKey();
+                Set<Long> doneIds = entry.getValue();
+                if (doneIds == null || doneIds.isEmpty()) continue;
+                CmsTopicNode activeProbe = new CmsTopicNode();
+                activeProbe.setTopicId(topicId);
+                activeProbe.setStatus(1L);
+                List<CmsTopicNode> activeNodes = cmsTopicNodeService.selectCmsTopicNodeList(activeProbe);
+                if (activeNodes == null || activeNodes.isEmpty()) continue;
+                boolean allDone = true;
+                for (CmsTopicNode active : activeNodes) {
+                    if (active == null || active.getId() == null) continue;
+                    if (!doneIds.contains(active.getId())) {
+                        allDone = false;
+                        break;
+                    }
+                }
+                if (allDone) {
+                    completedTopics.put(topicId, topicLastDoneAt.get(topicId));
+                }
+            }
+            if (topicRouteSessionMapper != null) {
+                try {
+                    List<TopicRouteSession> sessions = topicRouteSessionMapper.selectCompletedByMember(memberId);
+                    if (sessions != null) {
+                        for (TopicRouteSession session : sessions) {
+                            if (session == null || session.getTopicId() == null || session.getTopicId() <= 0) continue;
+                            Date completedAt = session.getCompletedAt() != null ? session.getCompletedAt() : session.getUpdateTime();
+                            completedTopics.putIfAbsent(session.getTopicId(), completedAt);
+                        }
+                    }
+                } catch (RuntimeException ignored) {
+                    // 路线局读失败时保留进度表推导结果，不把整面勋章墙拖挂
+                }
+            }
+            for (Map.Entry<Long, Date> entry : completedTopics.entrySet()) {
+                Long topicId = entry.getKey();
+                CmsTopic topic = cmsTopicService.selectCmsTopicById(topicId);
+                if (topic == null || (topic.getDelFlag() != null && topic.getDelFlag() != 0)) continue;
+                if (StringUtils.isBlank(topic.getFinishMedalImg())) continue;
+                String rawImg = topic.getFinishMedalImg().trim();
+                String visibleImg = projectMedalImg(rawImg, memberId);
+                if (StringUtils.isBlank(visibleImg)) continue;
+                String medalName = StringUtils.isNotBlank(topic.getFinishMedalName())
+                        ? topic.getFinishMedalName().trim()
+                        : (StringUtils.isNotBlank(topic.getName()) ? topic.getName().trim() + " · 通关" : "主题通关勋章");
+                Map<String, Object> m = new LinkedHashMap<>();
+                m.put("medalId", "topic:" + topicId);
+                m.put("topicId", topicId);
+                m.put("medalName", medalName);
+                m.put("finishMedalName", medalName);
+                m.put("medalImg", visibleImg);
+                m.put("finishMedalImg", visibleImg);
+                m.put("style", "enamel");
+                m.put("getTime", entry.getValue());
+                m.put("kind", "topic_finish");
+                m.put("condition", StringUtils.isNotBlank(topic.getName())
+                        ? "通关主题「" + topic.getName().trim() + "」" : "通关本主题全部站点");
+                medals.add(m);
+            }
+        }
 
         // R8 合并成就徽章(player_badge:首步/连击/里程/通关/漫游里程碑),此前已发放却不在墙上展示。
         // 注:部分成就徽章图标(BADGE_META)暂为空,待设计补齐;前端对空 medalImg 用默认徽章底图。
@@ -103,5 +200,21 @@ public class ApiMedalController extends BaseController {
         data.put("count", medals.size());
         data.put("medals", medals);
         return AjaxResult.success(data);
+    }
+
+    private String projectMedalImg(String rawImg, Long memberId) {
+        if (StringUtils.isBlank(rawImg)) return "";
+        String trimmed = rawImg.trim();
+        if ((trimmed.startsWith("/images/") || trimmed.startsWith("/assets/"))
+                && !trimmed.contains("..") && !trimmed.contains("%")) {
+            return trimmed;
+        }
+        if (mediaReferences == null) return trimmed;
+        try {
+            String shown = mediaReferences.visibleUrl(trimmed, memberId);
+            return shown == null ? "" : shown;
+        } catch (RuntimeException unresolvable) {
+            return "";
+        }
     }
 }

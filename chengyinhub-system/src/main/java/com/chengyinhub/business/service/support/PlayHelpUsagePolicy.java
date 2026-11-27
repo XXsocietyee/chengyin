@@ -156,7 +156,31 @@ public final class PlayHelpUsagePolicy {
 
     /** 下发给玩家的一层（GET /api/play/help 的面）；只含代价与状态，不含提示正文。 */
     public record LevelView(int level, String type, boolean usable, boolean unlocked, boolean free,
-            int costPoints, int freeQuota, String reason) {
+            int costPoints, int freeQuota, String reason,
+            @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
+            java.util.Map<String, Object> hintChallenge) {
+        public LevelView(int level, String type, boolean usable, boolean unlocked, boolean free,
+                int costPoints, int freeQuota, String reason) {
+            this(level, type, usable, unlocked, free, costPoints, freeQuota, reason, null);
+        }
+    }
+
+    /** 将节点配置的 hintChallenge 挂载到所有可用且免费的提示层(非 SKIP);无配置时原样返回。 */
+    public static List<LevelView> withHintChallenge(List<LevelView> views,
+            java.util.Map<String, Object> hintChallenge) {
+        if (views == null || views.isEmpty() || hintChallenge == null || hintChallenge.isEmpty()) {
+            return views;
+        }
+        List<LevelView> enriched = new ArrayList<>(views.size());
+        for (LevelView v : views) {
+            boolean attach = v != null && v.usable() && !TYPE_SKIP.equals(v.type())
+                    && (v.free() || v.costPoints() == 0);
+            enriched.add(attach
+                    ? new LevelView(v.level(), v.type(), v.usable(), v.unlocked(), v.free(),
+                            v.costPoints(), v.freeQuota(), v.reason(), hintChallenge)
+                    : v);
+        }
+        return enriched;
     }
 
     /**

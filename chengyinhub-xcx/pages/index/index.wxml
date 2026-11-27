@@ -23,7 +23,7 @@
                        class="v3-hero-action" aria-role="{{item.route ? 'button' : 'img'}}"
                        aria-label="{{item.route ? '打开' : ''}}{{item.name || '城瘾精选'}}"
                        hover-class="{{item.route ? 'cy-pressed' : 'none'}}" hover-stay-time="80">
-            <image class="v3-hero-motion" src="{{reducedMotion || bannerCurrent !== index ? item.poster : item.motionSrc}}" mode="aspectFit" />
+            <image class="v3-hero-motion" src="{{reducedMotion || bannerCurrent !== index ? item.poster : item.motionSrc}}" mode="aspectFit" data-idx="{{index}}" binderror="onHeroImgError" />
             <view class="v3-hero-copy" wx:if="{{item.title}}">
               <text class="v3-hero-action-title">{{item.title}}</text>
             </view>
@@ -112,7 +112,7 @@
                   <!-- 无分类但在 Beta 期时这一行也要出,否则 Beta 标识会跟着分类一起消失 -->
                   <view class="v3-reco-tags flex-ac" wx:if="{{item.tags.length || item.betaFlag==1}}">
                     <text class="v3-reco-tag v3-reco-tag--beta" wx:if="{{item.betaFlag==1}}">Beta 试玩</text>
-                    <text class="v3-reco-tag v3-reco-tag--accent" wx:if="{{item.tags[0]}}">{{item.tags[0]}}</text>
+                    <text class="v3-reco-tag v3-reco-tag--accent" wx:if="{{item.tags[0] && item.tags[0] !== item.clubLabel}}">{{item.tags[0]}}</text>
                     <view class="v3-reco-tag v3-reco-tag--status flex-ac" wx:if="{{item.statusLabel}}">
                       <view class="v3-reco-status-dot"></view>
                       <text>{{item.statusLabel}}</text>

@@ -147,6 +147,7 @@ public class AppMediaReferenceGuard {
         if (reference == null || reference.trim().isEmpty()) return reference;
         if (AppMediaSchema.isBundledMerchantGameAudio(reference)) return reference;
         if (AppMediaSchema.isOfficialTemplateImage(reference.trim())) return reference.trim();
+        if (AppMediaSchema.isOfficialStaticAudio(reference.trim())) return reference.trim();
         Map<String, Object> asset = resolve(reference);
         if (!registered(asset)) {
             if (LEGACY_TEMPLATE_IMAGES.contains(reference.trim())) return reference.trim();

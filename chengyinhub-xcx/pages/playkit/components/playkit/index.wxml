@@ -25,7 +25,7 @@
 <cy-playkit-blindtaste wx:elif="{{kit.type === 'blindtaste'}}"
   show="{{show}}" eyebrow="{{kit.eyebrow}}" title="{{kit.title}}" steps="{{kit.steps}}"
   options="{{kit.options}}" xp-label="{{kit.xpLabel}}"
-  selected-key="{{kit.selectedKey}}" locked="{{kit.locked}}" attempts="{{kit.attempts}}"
+  selected-key="{{kit.selectedKey}}" locked="{{kit.locked}}" attempts="{{kit.attempts}}" mistake-cooldown-sec="{{kit.mistakeCooldownSec}}"
   bind:answer="onAnswer" bind:close="onClose" />
 
 <cy-playkit-silentorder wx:elif="{{kit.type === 'silentorder'}}"
@@ -141,7 +141,7 @@
 
 <cy-playkit-hangman wx:elif="{{kit.type === 'hangman'}}" inline="{{inline}}"
   show="{{show}}" title="{{kit.title}}" slots="{{kit.slots}}" solved="{{kit.solved}}" display="{{kit.display}}" feedback="{{kit.feedback}}" wrong-feedback="{{kit.wrongFeedback}}"
-  input-mode="{{kit.inputMode}}" pool="{{kit.pool}}" howto="{{kit.howto}}" reference-url="{{kit.referenceUrl}}" failure-seq="{{kit.failureSeq}}"
+  input-mode="{{kit.inputMode}}" pool="{{kit.pool}}" howto="{{kit.howto}}" reference-url="{{kit.referenceUrl}}" failure-seq="{{kit.failureSeq}}" mistake-cooldown-sec="{{kit.mistakeCooldownSec}}"
   bind:submit="onSubmit" bind:close="onClose" bind:continue="onContinue" bind:reference="onReference" />
 
 <cy-playkit-accusation wx:elif="{{kit.type === 'accusation'}}" inline="{{inline}}"
@@ -262,7 +262,7 @@
 <cy-playkit-barter wx:elif="{{kit.type === 'barter'}}" inline="{{inline}}"
   show="{{show}}" title="{{kit.title}}" items="{{kit.items}}" start="{{kit.start}}" goals="{{kit.goals}}" offers="{{kit.offers}}" max-tries="{{kit.maxTries}}"
   attempts="{{kit.attempts}}" passed="{{kit.passed}}" finished="{{kit.finished}}" last-correct="{{kit.lastCorrect}}"
-  last-order="{{kit.lastOrder}}" last-feedback="{{kit.lastFeedback}}" failed-goals="{{kit.failedGoals}}"
+  last-order="{{kit.lastOrder}}" last-feedback="{{kit.lastFeedback}}" failed-goals="{{kit.failedGoals}}" mistake-cooldown-sec="{{kit.mistakeCooldownSec}}"
   bind:submit="onSubmit" bind:close="onClose" />
 
 <cy-playkit-match wx:elif="{{kit.type === 'match'}}" inline="{{inline}}"
@@ -281,7 +281,7 @@
   audio-before="{{kit.audioBefore}}" audio-after="{{kit.audioAfter}}"
   caption-before="{{kit.captionBefore}}" caption-after="{{kit.captionAfter}}"
   max-tries="{{kit.maxTries}}" attempts="{{kit.attempts}}" finished="{{kit.finished}}" passed="{{kit.passed}}"
-  last-correct="{{kit.lastCorrect}}" last-track-id="{{kit.lastTrackId}}" last-feedback="{{kit.lastFeedback}}" failure-seq="{{kit.failureSeq}}"
+  last-correct="{{kit.lastCorrect}}" last-track-id="{{kit.lastTrackId}}" last-feedback="{{kit.lastFeedback}}" failure-seq="{{kit.failureSeq}}" mistake-cooldown-sec="{{kit.mistakeCooldownSec}}"
   bind:submit="onSubmit" bind:close="onClose" />
 
 <cy-playkit-classify wx:elif="{{kit.type === 'classify'}}"

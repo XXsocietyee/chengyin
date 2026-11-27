@@ -18,8 +18,25 @@ function cardLines(report, topicName) {
     meta: lines.join(' · ')
   };
   if (r.medalName) out.medal = String(r.medalName).trim().slice(0, 16);
+  if (r.medalImg) out.medalImg = String(r.medalImg).trim();
   if (r.endingQuote) out.quote = String(r.endingQuote).trim().replace(/\s+/g, ' ').slice(0, 44);
   return out;
+}
+
+function wrapTitle(title, measure, maxW, maxRows) {
+  const rows = fitRows(title, measure, maxW, maxRows || 2);
+  if (rows.length === 2) {
+    const r0 = Array.from(rows[0]);
+    const r1 = Array.from(rows[1]);
+    // 防止中文标题第二行落单一个字（如「七张没有邮戳的明信 / 片」→「七张没有邮戳的明 / 信片」）
+    if (r1.length === 1 && r1[0] !== '…' && r0.length >= 3 && !/^[A-Za-z0-9]$/.test(r1[0])) {
+      const moved = r0.pop();
+      const cand0 = r0.join('');
+      const cand1 = moved + r1.join('');
+      if (measure(cand1) <= maxW) return [cand0, cand1];
+    }
+  }
+  return rows;
 }
 
 const SIZES = { post: { w: 360, h: 450 }, story: { w: 270, h: 480 } };
@@ -44,7 +61,7 @@ function rrect(ctx, x, y, w, h, r) {
 
 function clamp01(v) { return Math.max(0, Math.min(1, v)); }
 
-function draw(ctx, w, h, card, t, logo) {
+function draw(ctx, w, h, card, t, logo, medalImg) {
   const p = t == null ? 1 : clamp01(t);
   const ease = (x) => 1 - Math.pow(1 - clamp01(x), 3);
   const pop = (x) => { const k = clamp01(x); return k < 1 ? 1 - Math.pow(1 - k, 3) * Math.cos(k * 4) : 1; };
@@ -52,10 +69,11 @@ function draw(ctx, w, h, card, t, logo) {
   const cx = w / 2;
   const artH = h * 0.48;
   const pad = Math.round(w * 0.036);
+  const medal = medalImg || (card && card.medalImage) || null;
 
   ctx.globalAlpha = 1;
   ctx.fillStyle = C.page; ctx.fillRect(0, 0, w, h);
-  // 上半:深剧场幕布 + 渐变聚光 + 路线轨迹虚线 + 金色勋章印
+  // 上半:深剧场幕布 + 渐变聚光 + 路线轨迹虚线 + 3D 金属勋章舞台(无图时回落双环金印)
   if (typeof ctx.createLinearGradient === 'function') {
     const bg = ctx.createLinearGradient(0, 0, 0, artH);
     bg.addColorStop(0, '#1D1816'); /* ds-ok 影院顶光 */
@@ -68,12 +86,26 @@ function draw(ctx, w, h, card, t, logo) {
   ctx.restore();
   ctx.fillStyle = C.text; ctx.beginPath(); ctx.arc(w * 0.12, artH * 0.8, 4, 0, Math.PI * 2); ctx.arc(w * 0.88, artH * 0.18, 4, 0, Math.PI * 2); ctx.fill();
 
-  const sy = artH * 0.44; const R = Math.min(w, h) * 0.12 * (0.4 + 0.6 * sealP);
+  const sy = artH * 0.44;
   ctx.globalAlpha = sealP;
-  ctx.fillStyle = C.gold; ctx.beginPath(); ctx.arc(cx, sy, R, 0, Math.PI * 2); ctx.fill();
-  ctx.strokeStyle = C.page; ctx.lineWidth = R * 0.15; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-  ctx.beginPath(); ctx.moveTo(cx - R * 0.38, sy); ctx.lineTo(cx - R * 0.08, sy + R * 0.3); ctx.lineTo(cx + R * 0.42, sy - R * 0.28); ctx.stroke();
-  if (p < 1) { ctx.strokeStyle = 'rgba(229,194,122,' + (0.6 * (1 - p)).toFixed(2) + ')'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(cx, sy, R * (1 + p * 1.6), 0, Math.PI * 2); ctx.stroke(); } /* ds-ok 动画光环 */
+  if (medal) {
+    const mr = Math.min(w, h) * 0.175 * (0.4 + 0.6 * sealP);
+    ctx.fillStyle = C.goldSoft; ctx.beginPath(); ctx.arc(cx, sy, mr + 7, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = C.goldLine; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(cx, sy, mr + 2, 0, Math.PI * 2); ctx.stroke();
+    ctx.save();
+    ctx.beginPath(); ctx.arc(cx, sy, mr, 0, Math.PI * 2); ctx.clip();
+    ctx.drawImage(medal, cx - mr, sy - mr, mr * 2, mr * 2);
+    ctx.restore();
+  } else {
+    const R = Math.min(w, h) * 0.13 * (0.4 + 0.6 * sealP);
+    ctx.fillStyle = C.goldSoft; ctx.beginPath(); ctx.arc(cx, sy, R + 8, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = C.goldLine; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(cx, sy, R + 4, 0, Math.PI * 2); ctx.stroke();
+    ctx.fillStyle = C.gold; ctx.beginPath(); ctx.arc(cx, sy, R, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = C.page; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(cx, sy, R * 0.78, 0, Math.PI * 2); ctx.stroke();
+    ctx.strokeStyle = C.page; ctx.lineWidth = R * 0.14; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    ctx.beginPath(); ctx.moveTo(cx - R * 0.34, sy); ctx.lineTo(cx - R * 0.06, sy + R * 0.28); ctx.lineTo(cx + R * 0.38, sy - R * 0.26); ctx.stroke();
+    if (p < 1) { ctx.strokeStyle = 'rgba(229,194,122,' + (0.6 * (1 - p)).toFixed(2) + ')'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(cx, sy, R * (1 + p * 1.6), 0, Math.PI * 2); ctx.stroke(); } /* ds-ok 动画光环 */
+  }
   ctx.globalAlpha = 1;
 
   // 下半票根弧 + 深暖票根底
@@ -116,7 +148,7 @@ function draw(ctx, w, h, card, t, logo) {
   }
   const fs = Math.round(w * 0.082);
   ctx.fillStyle = C.text; ctx.font = '800 ' + fs + 'px "Songti SC", Georgia, sans-serif';
-  fitRows(card.title, (x) => ctx.measureText(x).width, w * 0.82, 2).forEach((ln) => { ctx.fillText(ln, cx, y + fs * 0.56); y += fs * 1.24; });
+  wrapTitle(card.title, (x) => ctx.measureText(x).width, w * 0.82, 2).forEach((ln) => { ctx.fillText(ln, cx, y + fs * 0.56); y += fs * 1.24; });
   if (card && card.quote) {
     ctx.fillStyle = C.muted; ctx.font = '400 ' + Math.round(w * 0.038) + 'px "Songti SC", Georgia, sans-serif';
     fitRows('“' + card.quote + '”', (x) => ctx.measureText(x).width, w * 0.8, 1).forEach((ln) => { ctx.fillText(ln, cx, y + w * 0.03); y += w * 0.07; });
@@ -130,4 +162,4 @@ function draw(ctx, w, h, card, t, logo) {
   ctx.fillStyle = C.gold; ctx.font = '800 ' + Math.round(w * 0.048) + 'px sans-serif'; ctx.fillText('城瘾', cx, h - w * 0.065);
 }
 
-module.exports = { cardLines, draw, SIZES, LOGO: '/images/cy_logo_mark.png' };
+module.exports = { cardLines, wrapTitle, draw, SIZES, LOGO: '/images/cy_logo_mark.png' };

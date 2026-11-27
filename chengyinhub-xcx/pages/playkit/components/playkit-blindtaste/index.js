@@ -2,6 +2,7 @@ const { stepIcons, stepsA11yLabel } = require('../../utils/playkit-steps.js');
 const motion = require('../../../../utils/motion.js');
 const reducedMotionBehavior = require('../../../../behaviors/reduced-motion.js');
 const cyToast = require('../../../../utils/toast.js');
+const { startCooldown, clearCooldown } = require('../../utils/mistake-cooldown.js');
 // cy-playkit-blindtaste · 闭眼盲品(2026-10-23 主人定稿:城瘾 D20 与盲品试玩原型)
 //
 // 三步:领小样 → 按住闭眼 3 秒 → 睁眼作答。闭眼是这个玩法的规则本身,所以做成一个
@@ -26,6 +27,8 @@ Component({
     breathIn: false,
     opened: false,
     lifted: -1,
+    cooldownLeft: 0,
+    cooldownPct: 0,
   },
   properties: {
     show:     { type: Boolean, value: false },
@@ -41,11 +44,14 @@ Component({
     locked:   { type: Boolean, value: false },
     // L02-003
     attempts: { type: Number, value: 0 },
+    mistakeCooldownSec: { type: Number, value: 0 },
   },
   observers: {
     'show, selectedKey, locked': function (show, selectedKey, locked) {
       // L02-003
-      if (!show) { this._stopTaste(); if (this.data.answering) this.setData({ answering: false }); return; }
+      if (!show) { this._stopTaste(); clearCooldown(this); if (this.data.answering || this.data.cooldownLeft) this.setData({ answering: false, cooldownLeft: 0, cooldownPct: 0 }); return; }
+      if (this._seenAttempts == null) this._seenAttempts = Number(this.data.attempts) || 0;
+      if (selectedKey || locked) { clearCooldown(this); if (this.data.cooldownLeft) this.setData({ cooldownLeft: 0, cooldownPct: 0 }); }
       const stage = startStage(selectedKey, locked);
       if (stage === 2 || this._shownOnce !== true) {
         this._shownOnce = true;
@@ -59,9 +65,10 @@ Component({
       this._seenAttempts = now;
       if (seen == null || now <= seen || this.data.locked || this.data.selectedKey) return;
       if (this.data.answering) this.setData({ answering: false });
+      startCooldown(this, this.data.mistakeCooldownSec);
     },
   },
-  lifetimes: { detached() { this._stopTaste(); clearTimeout(this._liftT); clearTimeout(this._peekT); clearTimeout(this._openT); } },
+  lifetimes: { detached() { clearCooldown(this); this._stopTaste(); clearTimeout(this._liftT); clearTimeout(this._peekT); clearTimeout(this._openT); } },
   pageLifetimes: { hide() { if (this.data.eyes === 'closed') this.onEyesOpen(); } },
   methods: {
 
@@ -126,7 +133,7 @@ Component({
       this.setData({ chosenKey: key });
     },
     onConfirm() {
-      if (this.data.locked || this.data.selectedKey || this.data.stage !== 2 || this.data.answering) return;
+      if (this.data.locked || this.data.selectedKey || this.data.stage !== 2 || this.data.answering || this.data.cooldownLeft > 0) return;
       const key = this.data.chosenKey;
       if (!key) return;
       motion.haptic({ reducedMotion: this.data.reducedMotion, type: 'medium' });

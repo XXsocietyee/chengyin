@@ -31,4 +31,6 @@ public interface TopicRouteSessionMapper {
     int updateActionResponse(@Param("id") Long id, @Param("responseJson") String responseJson);
     List<Long> selectDistinctMemberIdsByTopic(@Param("topicId") Long topicId, @Param("status") Integer status);
     int countDistinctMembersByTopic(@Param("topicId") Long topicId, @Param("status") Integer status);
+    /** 本人所有已通关的路线局(status=1)，供勋章墙合并主题级 3D 金属通关勋章。 */
+    List<TopicRouteSession> selectCompletedByMember(@Param("memberId") Long memberId);
 }

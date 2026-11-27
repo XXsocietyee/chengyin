@@ -2855,11 +2855,20 @@ public class ApiTopicController extends BaseController {
             Double r = ratingMap.get(topic.getId());
             if (r != null && r > 0) {
                 topic.setRating(r);
+                topic.setAverageRating(r);
                 topic.setRatingTotal(ratingTotalMap.getOrDefault(topic.getId(), 0));
             } else {
                 topic.setRating(0.0);
+                topic.setAverageRating(0.0);
                 topic.setRatingTotal(0);
             }
+            topic.setCityName(PublicTopicListVO.resolveCityName(topic.getCityCode()));
+            if (topic.getSelfPlay() != null) {
+                topic.setSoloPlayable(Integer.valueOf(1).equals(topic.getSelfPlay()));
+            }
+            String[] tierPair = PublicTopicListVO.resolveTierAndDifficulty(topic);
+            if (tierPair[0] != null) topic.setTier(tierPair[0]);
+            if (tierPair[1] != null) topic.setDifficulty(tierPair[1]);
             topic.setViewCount(browseMap.getOrDefault(topic.getId(), 0L));
         }
         // CU-M-29:发起协作邀约页按目标类型标出「不在招商期」的主题,别让商家选完填完才被写闸拒。
@@ -3004,11 +3013,20 @@ public class ApiTopicController extends BaseController {
             Double r = ratingMap.get(topic.getId());
             if (r != null && r > 0) {
                 topic.setRating(r);
+                topic.setAverageRating(r);
                 topic.setRatingTotal(ratingTotalMap.getOrDefault(topic.getId(), 0));
             } else {
                 topic.setRating(0.0);
+                topic.setAverageRating(0.0);
                 topic.setRatingTotal(0);
             }
+            topic.setCityName(PublicTopicListVO.resolveCityName(topic.getCityCode()));
+            if (topic.getSelfPlay() != null) {
+                topic.setSoloPlayable(Integer.valueOf(1).equals(topic.getSelfPlay()));
+            }
+            String[] tierPair = PublicTopicListVO.resolveTierAndDifficulty(topic);
+            if (tierPair[0] != null) topic.setTier(tierPair[0]);
+            if (tierPair[1] != null) topic.setDifficulty(tierPair[1]);
             topic.setViewCount(browseMap.getOrDefault(topic.getId(), 0L));
         }
         TableDataInfo data = getDataTable(list);

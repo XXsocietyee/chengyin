@@ -7,8 +7,8 @@ const js = fs.readFileSync(path.join(__dirname, '../../pages/index/index.js'), '
 const wxml = fs.readFileSync(path.join(__dirname, '../../pages/index/index.wxml'), 'utf8')
 
 test('首页品牌 hero 不得吞掉首屏，推荐主题紧跟 Banner 且附近活动保持后继可达', () => {
-  assert.match(js, /heroBannerH\s*=\s*Math\.round\(winH \* 3 \/ 5\)/,
-    'hero 最大只占视口 60%，给首个内容区块留下首屏空间')
+  assert.match(js, /heroBannerH\s*=\s*Math\.round\(winH \* 0\.42\)/,
+    'hero 同步 .v3-hero-banner 44vh 约束，占视口 42%，给首个内容区块留下充分首屏空间')
   assert.ok(wxml.indexOf('id="sec-reco"') > wxml.indexOf('id="sec-hero"'))
   assert.ok(wxml.indexOf('id="sec-reco"') < wxml.indexOf('id="sec-nearby"'))
 })

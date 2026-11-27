@@ -2,7 +2,7 @@
      2026-11-21:去掉像单选框的空心圈,线从两张卡内侧的小锚点画出(按真实位置量,不按行高推算)。 -->
 <cy-play-stage id="cy-play-stage" skin="qadark" show="{{show}}" done-tap="{{verdict === 'ok' && !inline}}" back-label="退出"
                bind:back="onClose">
-  <view class="g-col ma {{reducedMotion ? 'ma--reduced' : ''}}">
+  <view class="g-col ma {{reducedMotion ? 'pk--reduced ma--reduced' : ''}}">
     <view class="ma__prompt pe pe--blur">{{prompt}}</view>
 
     <view class="ma__cols">

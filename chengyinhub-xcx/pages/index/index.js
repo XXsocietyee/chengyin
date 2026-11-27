@@ -181,10 +181,15 @@ const DISCOVERY_CHIPS = [
 ];
 function routeTierLabel(item) {
   const raw = String((item && (item.difficulty || item.tier || item.difficultyLevel)) || '').toLowerCase();
-  if (!raw) return '';
-  if (raw === '1' || raw === 'light' || raw === 'easy' || raw.indexOf('轻松') >= 0) return '★轻松漫游';
-  if (raw === '2' || raw === 'movie' || raw === 'medium' || raw.indexOf('电影') >= 0) return '★★电影剧情';
-  if (raw === '3' || raw === 'hardcore' || raw === 'hard' || raw.indexOf('深度') >= 0 || raw.indexOf('硬核') >= 0) return '★★★深度推理';
+  if (raw) {
+    if (raw === '1' || raw === 'light' || raw === 'easy' || raw.indexOf('轻松') >= 0) return '★轻松漫游';
+    if (raw === '2' || raw === 'movie' || raw === 'medium' || raw.indexOf('电影') >= 0) return '★★电影剧情';
+    if (raw === '3' || raw === 'hardcore' || raw === 'hard' || raw.indexOf('深度') >= 0 || raw.indexOf('硬核') >= 0) return '★★★深度推理';
+  }
+  const sub = String((item && item.subtitle) || '');
+  if (sub.indexOf('★★★') >= 0 || sub.indexOf('深度推理') >= 0) return '★★★深度推理';
+  if (sub.indexOf('★★') >= 0 || sub.indexOf('电影剧情') >= 0) return '★★电影剧情';
+  if (sub.indexOf('★') >= 0 || sub.indexOf('轻松漫游') >= 0) return '★轻松漫游';
   return '';
 }
 function routeStatsLine(item) {
@@ -196,20 +201,23 @@ function routeStatsLine(item) {
   if (Number.isFinite(m) && m > 0) parts.push((m > 50 ? (m / 1000).toFixed(1) : m.toFixed(1)) + 'km');
   const tier = routeTierLabel(item);
   if (tier) parts.push(tier);
-  const r = Number(item.averageRating || item.rating);
+  const r = Number(item.averageRating != null ? item.averageRating : (item.avgRating != null ? item.avgRating : item.rating));
   if (Number.isFinite(r) && r > 0) parts.push('★' + r.toFixed(1));
   return parts.join(' · ');
 }
 function matchDiscovery(item, query, chip) {
   if (!item) return false;
-  const hay = [item.name, item.subtitle, item.addressName, item.address, item.cityName, item.city, (item.feedTags || []).join(' '), routeTierLabel(item)].join(' ').toLowerCase();
+  const hay = [item.name, item.subtitle, item.addressName, item.address, item.cityName, item.city, item.cityCode, (item.feedTags || []).join(' '), routeTierLabel(item)].join(' ').toLowerCase();
   if (query && hay.indexOf(query) < 0) return false;
   if (chip === 'all') return true;
   if (chip === 'light') return routeTierLabel(item).indexOf('轻松') >= 0 || hay.indexOf('漫游') >= 0;
   if (chip === 'movie') return routeTierLabel(item).indexOf('电影') >= 0 || hay.indexOf('剧情') >= 0;
   if (chip === 'hardcore') return routeTierLabel(item).indexOf('深度') >= 0 || hay.indexOf('推理') >= 0;
-  if (chip === 'solo') return Number(item.selfPlay) === 1 || Number(item.minPeople) === 1 || hay.indexOf('单人') >= 0;
-  if (chip === 'shanghai') return hay.indexOf('上海') >= 0;
+  if (chip === 'solo') return item.soloPlayable === true || Number(item.soloPlayable) === 1 || Number(item.selfPlay) === 1 || Number(item.minPeople) === 1 || hay.indexOf('单人') >= 0;
+  if (chip === 'shanghai') {
+    const code = String(item.cityCode || '').trim().toLowerCase();
+    return code === '310100' || code === 'shanghai' || code === 'sh' || hay.indexOf('上海') >= 0;
+  }
   return true;
 }
 
@@ -294,7 +302,7 @@ Page({
     heroActionsRight: 16,
     heroActionsReserve: 68,
     scrollH: 0,      // 主滚动区高度(px) = 全屏可视高
-    heroBannerH: 480, // 启动占位；同步布局后固定为视口 60%，让附近任务在首屏露出
+    heroBannerH: 340, // 启动占位；同步布局后固定为视口 42%（与 .v3-hero-banner max-height: 44vh 同步），让编辑精选首屏完整露出
     reducedMotion: false,  // 读玩家路径共享的动效偏好;true 时 hero 入场不播
     heroBannerList: buildHomeActionBanners(),
     recoHero: null,
@@ -723,7 +731,8 @@ Page({
         that.setData({
           bottomTopicPageNo: 1,
           hasMoreBottomTopic: false,
-          bottomTopicList: []
+          bottomTopicList: [],
+          filteredTopicList: []
         }, () => {
           that.loadBottomTopicList(1, true);
         });
@@ -786,7 +795,7 @@ Page({
 
     // L10-021:只加载当前分栏的底部列表;另一栏清空,切过去时由 switchTab 按空列表懒加载一次。
     if (that.data.activeTab === '1') {
-      that.setData({ bottomActivityPageNo: 1, hasMoreBottomActivity: false, bottomTopicList: [] }, () => {
+      that.setData({ bottomActivityPageNo: 1, hasMoreBottomActivity: false, bottomTopicList: [], filteredTopicList: [] }, () => {
         that.loadBottomActivityList(1, true);
       });
     } else {
@@ -829,8 +838,8 @@ Page({
     } catch (e) {}
     this._recoSnapPx = winW * 650 / 750;
     const winH = sys.screenHeight || sys.windowHeight;
-    // 2026-07-31:banner 高度回归到改坏前的 6/7 屏(此前被误收到 60vh,见 git 历史)。
-    const heroBannerH = Math.round(winH * 3 / 5);
+    // Wave5: 同步 .v3-hero-banner max-height: 44vh，避免 <swiper> 高度超出容器裁切标题与圆点
+    const heroBannerH = Math.round(winH * 0.42);
     this.setData({
       capsuleTop,
       heroActionsTop, heroActionsRight, heroActionsReserve,
@@ -859,7 +868,7 @@ Page({
         name: item.name,
         cover: item.cover || item.imgUrl,
         tags: tags,
-        clubLabel: item.clubName || item.merchantName || tags[0] || '',
+        clubLabel: item.clubName || item.merchantName || '',
         clubAvatar: item.clubAvatar || item.merchantAvatar || item.cover,
         statusLabel: '',
         betaFlag: item.betaFlag == 1 ? 1 : 0,
@@ -888,6 +897,14 @@ Page({
   onBannerChange(e) {
     const cur = (e.detail && e.detail.current) || 0;
     if (cur !== this.data.bannerCurrent) this.setData({ bannerCurrent: cur });
+  },
+
+  // 远端动态 GIF 加载失败时立即回退包内本地 poster，绝不留黑洞
+  onHeroImgError(e) {
+    const idx = Number(e && e.currentTarget && e.currentTarget.dataset && e.currentTarget.dataset.idx);
+    const item = (this.data.heroBannerList || [])[idx];
+    if (!item || !item.poster || item.motionSrc === item.poster) return;
+    this.setData({ ['heroBannerList[' + idx + '].motionSrc']: item.poster });
   },
 
   onRecoTransition(e) {

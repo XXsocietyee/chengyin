@@ -193,6 +193,34 @@ public class CmsTopic extends BaseEntity
     /** 城市 adcode（城市级 6 位，如 310100）；NULL = 未标注城市，不得推断。 */
     private String cityCode;
 
+    /** 首页发现只读派生字段（不落库）：档位/难度、城市名、单人可玩标记与聚合均分。 */
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    private transient String tier;
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    private transient String difficulty;
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    private transient String cityName;
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    private transient Boolean soloPlayable;
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    private transient Double averageRating;
+
+    public String getTier() { return tier; }
+    public void setTier(String tier) { this.tier = tier; }
+    public String getDifficulty() { return difficulty; }
+    public void setDifficulty(String difficulty) { this.difficulty = difficulty; }
+    public String getCityName() { return cityName; }
+    public void setCityName(String cityName) { this.cityName = cityName; }
+    public Boolean getSoloPlayable() { return soloPlayable; }
+    public void setSoloPlayable(Boolean soloPlayable) { this.soloPlayable = soloPlayable; }
+    public Double getAverageRating() { return averageRating; }
+    public void setAverageRating(Double averageRating) { this.averageRating = averageRating; }
+
     /**
      * 地点合同（要求/绑定/采用来源）；NULL = 尚未建立，老主题行为不变。
      *

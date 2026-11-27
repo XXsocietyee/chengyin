@@ -2911,6 +2911,7 @@ public class AdvancedGameRuntimeServiceImpl implements IAdvancedGameRuntimeServi
             value.put("attempts", state.path("blindTaste").path("attempts").asInt(0));
             value.put("solved", state.path("blindTaste").path("solved").asBoolean(false));
             value.put("lastKey", state.path("blindTaste").path("lastKey").asText(""));
+            putExperienceMetadata(value, cfg, actorMemberId, false);
             kit.put("blindTaste", value);
         }
         if (enabled(config.path("silentOrder"))) {
@@ -3331,9 +3332,11 @@ public class AdvancedGameRuntimeServiceImpl implements IAdvancedGameRuntimeServi
         /* 以物换物:物品、背包、目标、换物全部是题面;每条换物的 fb 不给,
            只有答错之后由判定写进状态的那一条(lastFeedback)随本局状态下发。 */
         if (enabled(config.path(BarterGameplay.SECTION))) {
-            kit.put(BarterGameplay.SECTION, objectMapper.convertValue(
+            Map<String, Object> barter = objectMapper.convertValue(
                     BarterGameplay.runtimeView(config.path(BarterGameplay.SECTION), state.path(BarterGameplay.STATE_KEY)),
-                    new TypeReference<Map<String, Object>>() { }));
+                    new TypeReference<Map<String, Object>>() { });
+            putExperienceMetadata(barter, config.path(BarterGameplay.SECTION), actorMemberId, false);
+            kit.put(BarterGameplay.SECTION, barter);
         }
         /* R16 对照题:两版题面原样要给(时间轴顺序就是题面),answer 一个字不给 ——
            标出哪几条正是这一屏要找的。回执只给整体对错与剩余次数,不给逐条对错。 */
@@ -3391,6 +3394,7 @@ public class AdvancedGameRuntimeServiceImpl implements IAdvancedGameRuntimeServi
             if (!st.path("passed").asBoolean(false) && st.hasNonNull("lastFeedback")) {
                 value.put("lastFeedback", st.path("lastFeedback").asText(""));
             }
+            putExperienceMetadata(value, cfg, actorMemberId, false);
             kit.put("mixer", value);
         }
         /* 分支剧情:只给**当前这一步**。整棵树下发等于把所有结局提前剧透,
@@ -3612,6 +3616,7 @@ public class AdvancedGameRuntimeServiceImpl implements IAdvancedGameRuntimeServi
             // CG-09-P2-5 / CG-10-D-3:资料图同问答一个口径,配了才下发。
             String referenceImage = playMediaUrl(config.path("hangman").path("referenceImage").asText(""), actorMemberId);
             if (!referenceImage.isEmpty()) hangman.put("referenceImage", referenceImage);
+            putExperienceMetadata(hangman, config.path("hangman"), actorMemberId, false);
             kit.put("hangman", hangman);
         }
         /* 罗盘指向:目标方位**就是题面**,开局即下发 —— 玩家得先知道往哪转才谈得上对准。
@@ -3663,9 +3668,26 @@ public class AdvancedGameRuntimeServiceImpl implements IAdvancedGameRuntimeServi
             safeChallenge.put("enabled", on);
             if (on) {
                 putText(safeChallenge, "kind", challenge);
+                if (!safeChallenge.containsKey("kind") && challenge.path("type").isTextual() && !challenge.path("type").asText().trim().isEmpty()) {
+                    safeChallenge.put("kind", challenge.path("type").asText().trim());
+                }
                 JsonNode targetVal = challenge.get("target");
+                if (targetVal == null || !targetVal.isNumber()) targetVal = challenge.get("count");
                 if (targetVal != null && targetVal.isNumber()) {
-                    safeChallenge.put("target", targetVal.isIntegralNumber() ? targetVal.asInt() : targetVal.asDouble());
+                    if (targetVal.isIntegralNumber()) {
+                        int targetInt = targetVal.asInt();
+                        safeChallenge.put("target", targetInt);
+                        if (targetInt > 0) safeChallenge.put("targetTaps", targetInt);
+                    } else {
+                        double targetDouble = targetVal.asDouble();
+                        safeChallenge.put("target", targetDouble);
+                        if (targetDouble > 0) safeChallenge.put("targetTaps", (int) Math.round(targetDouble));
+                    }
+                }
+                JsonNode targetTapsVal = challenge.get("targetTaps");
+                if (targetTapsVal != null && targetTapsVal.isNumber() && targetTapsVal.asInt() > 0) {
+                    safeChallenge.put("targetTaps", targetTapsVal.asInt());
+                    if (!safeChallenge.containsKey("target")) safeChallenge.put("target", targetTapsVal.asInt());
                 }
                 putText(safeChallenge, "prompt", challenge);
             }
@@ -3707,14 +3729,28 @@ public class AdvancedGameRuntimeServiceImpl implements IAdvancedGameRuntimeServi
                     putText(row, "content", beat);
                     putText(row, "line", beat);
                     putText(row, "prompt", beat);
+                    putText(row, "speaker", beat);
+                    putText(row, "fallbackText", beat);
+                    putText(row, "bgmCue", beat);
+                    putText(row, "triggerType", beat);
+                    putText(row, "landmark", beat);
+                    putText(row, "subtitle", beat);
+                    if ((!row.containsKey("text") || String.valueOf(row.get("text")).trim().isEmpty())
+                            && row.containsKey("subtitle")) {
+                        String sub = String.valueOf(row.get("subtitle")).trim();
+                        if (!sub.isEmpty()) row.put("text", sub);
+                    }
                     String audio = playMediaUrl(beat.path("audioUrl").asText(""), actorMemberId);
                     if (!audio.isEmpty()) row.put("audioUrl", audio);
                     String voice = playMediaUrl(beat.path("voice").asText(""), actorMemberId);
                     if (!voice.isEmpty()) row.put("voice", voice);
-                    for (String numField : new String[]{"distanceMeters", "distance", "progress", "triggerMeters", "lat", "lng"}) {
+                    for (String numField : new String[]{
+                            "distanceMeters", "distance", "progress", "triggerMeters", "lat", "lng",
+                            "radiusM", "bearing", "bearingTolerance", "dwellSec", "progressMin"}) {
                         JsonNode num = beat.get(numField);
                         if (num != null && num.isNumber()) {
-                            row.put(numField, num.isIntegralNumber() ? num.asLong() : num.asDouble());
+                            if (num.isIntegralNumber()) row.put(numField, num.asLong());
+                            else row.put(numField, num.asDouble());
                         }
                     }
                     safeBeats.add(row);

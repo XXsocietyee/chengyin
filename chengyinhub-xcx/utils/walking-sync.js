@@ -53,9 +53,10 @@ function parseCorridorBeats(raw) {
     if (!b || typeof b !== 'object') return null;
     const type = String(b.triggerType || 'LANDMARK').toUpperCase();
     const triggerType = type === 'PROGRESS' || type === 'DWELL' ? type : 'LANDMARK';
-    const text = String(b.text || '').trim();
-    const fallbackText = String(b.fallbackText || '').trim();
-    if (!text && !fallbackText && !b.audioUrl) return null;
+    const text = String(b.text || b.subtitle || b.content || b.line || '').trim();
+    const fallbackText = String(b.fallbackText || b.fallbackSubtitle || '').trim();
+    const audioUrl = String(b.audioUrl || b.voice || '').trim();
+    if (!text && !fallbackText && !audioUrl) return null;
     const r = toNum(b.radiusM);
     const tol = toNum(b.bearingTolerance);
     const dwell = toNum(b.dwellSec);
@@ -69,7 +70,7 @@ function parseCorridorBeats(raw) {
       bearingTolerance: tol !== null && tol > 0 ? tol : 55,
       triggerType,
       text,
-      audioUrl: typeof b.audioUrl === 'string' ? b.audioUrl.trim() : '',
+      audioUrl,
       fallbackText,
       bgmCue: typeof b.bgmCue === 'string' ? b.bgmCue.trim() : '',
       speaker: typeof b.speaker === 'string' ? b.speaker.trim() : '',
@@ -201,6 +202,7 @@ module.exports = {
   angleDiffDeg,
   isBearingAligned,
   parseCorridorBeats,
+  normalizeCorridorBeats: parseCorridorBeats,
   resolveBeatLine,
   timeOfDayOpener,
   ensureAudioPlaysInSilentMode,

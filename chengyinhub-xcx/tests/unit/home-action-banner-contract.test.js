@@ -102,9 +102,9 @@ test('动态头像使用包内 GIF 直接循环；减少动态效果时切换为
   const wxss = read('pages/index/index.wxss')
   const hero = wxml.slice(wxml.indexOf('id="sec-hero"'), wxml.indexOf('id="sec-reco"'))
 
-  // L10-132:只有当前页的 Banner 加载 GIF,其余页显示包内海报(减少动态效果时一律海报)
-  assert.match(hero, /<image[^>]*class="v3-hero-motion"[^>]*src="\{\{reducedMotion \|\| bannerCurrent !== index \? item\.poster : item\.motionSrc\}\}"[^>]*mode="aspectFit"/)
-  assert.doesNotMatch(hero, /<video\b|bindplay=|binderror=/)
+  // L10-132:只有当前页的 Banner 加载 GIF,其余页显示包内海报(减少动态效果时一律海报)；GIF 失败回退本地 poster
+  assert.match(hero, /<image[^>]*class="v3-hero-motion"[^>]*src="\{\{reducedMotion \|\| bannerCurrent !== index \? item\.poster : item\.motionSrc\}\}"[^>]*mode="aspectFit"[^>]*binderror="onHeroImgError"/)
+  assert.doesNotMatch(hero, /<video\b|bindplay=/)
   assert.match(wxss, /\.v3-hero-motion[\s\S]*pointer-events:\s*none/)
 })
 

@@ -96,6 +96,7 @@ class GameplayExperienceMetadataTest {
         assertEquals("https://cdn.example.com/fallback-root.jpg", projected.path("remoteFallbackImage").asText());
         assertEquals("shake", projected.path("hintChallenge").path("kind").asText());
         assertEquals(8, projected.path("hintChallenge").path("target").asInt());
+        assertEquals(8, projected.path("hintChallenge").path("targetTaps").asInt());
         assertEquals("摇晃手机 8 下解锁线索提示", projected.path("hintChallenge").path("prompt").asText());
         assertFalse(projected.path("hintChallenge").has("internalSecret"), "白名单投影不得泄漏未知字段");
         assertEquals(1, projected.path("corridorBeats").size());
@@ -108,8 +109,62 @@ class GameplayExperienceMetadataTest {
         assertEquals("media-asset:9001", projectedSection.path("remoteFallbackImage").asText());
         assertEquals(4, projectedSection.path("faceDownRitual").asInt());
         assertEquals("steps", projectedSection.path("hintChallenge").path("kind").asText());
+        assertEquals(12, projectedSection.path("hintChallenge").path("target").asInt());
+        assertEquals(12, projectedSection.path("hintChallenge").path("targetTaps").asInt());
         assertFalse(safeJson.contains("answerText"));
         assertFalse(safeJson.contains("answerOrder"));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"barter", "mixer", "hangman", "blindTaste"})
+    void validatorAndProjectionAcceptSectionExperienceMetadataAndTargetTapsOnExtendedPlaykits(String sectionName) throws Exception {
+        ObjectNode config = JSON.createObjectNode().put("schemaVersion", 1);
+        ObjectNode section = config.putObject(sectionName).put("enabled", true);
+        switch (sectionName) {
+            case "barter":
+                section.put("title", "老街以物换物");
+                section.set("items", JSON.readTree("[{\"id\":\"a\",\"name\":\"旧书\"},{\"id\":\"b\",\"name\":\"铜钥匙\"}]"));
+                section.set("start", JSON.readTree("[\"a\"]"));
+                section.set("goals", JSON.readTree("[{\"id\":\"g1\",\"label\":\"换钥匙\",\"need\":\"b\"}]"));
+                section.set("offers", JSON.readTree("[{\"id\":\"o1\",\"key\":\"A\",\"give\":\"a\",\"get\":\"b\",\"fb\":\"secret-fb\"},{\"id\":\"o2\",\"key\":\"B\",\"give\":\"b\",\"get\":\"a\",\"fb\":\"secret-fb-2\"}]"));
+                break;
+            case "mixer":
+                section.put("title", "老电台调音");
+                section.set("tracks", JSON.readTree("[{\"id\":\"t1\",\"label\":\"雨声\",\"muted\":true},{\"id\":\"t2\",\"label\":\"钟声\",\"muted\":false}]"));
+                section.put("answer", "t1").put("wrongReply", "secret-wrong");
+                break;
+            case "hangman":
+                section.put("answer", "SHANGHAI");
+                section.set("format", JSON.readTree("[\"S\",\"\",\"\",\"\",\"\",\"\",\"\",\"I\"]"));
+                break;
+            case "blindTaste":
+                section.put("title", "盲品汽水");
+                section.set("options", JSON.readTree("[{\"key\":\"a\",\"label\":\"盐汽水\"},{\"key\":\"b\",\"label\":\"橘子水\"}]"));
+                section.put("answerKey", "a");
+                break;
+            default:
+                throw new IllegalArgumentException(sectionName);
+        }
+        section.put("mistakeCooldownSec", 7);
+        section.put("remoteFallbackImage", "https://cdn.example.com/" + sectionName + "-fallback.jpg");
+        section.putObject("hintChallenge")
+                .put("enabled", true)
+                .put("kind", "tap")
+                .put("targetTaps", 9)
+                .put("prompt", "轻点 9 次唤醒提示");
+
+        String normalized = validator.validateAndNormalize(config.toString());
+        String safeJson = AdvancedGamePublicProjection.safeConfigJson(normalized);
+        JsonNode projectedSection = JSON.readTree(safeJson).path(sectionName);
+        assertEquals(7, projectedSection.path("mistakeCooldownSec").asInt());
+        assertEquals("https://cdn.example.com/" + sectionName + "-fallback.jpg",
+                projectedSection.path("remoteFallbackImage").asText());
+        assertEquals("tap", projectedSection.path("hintChallenge").path("kind").asText());
+        assertEquals(9, projectedSection.path("hintChallenge").path("target").asInt(), "targetTaps must mirror to target");
+        assertEquals(9, projectedSection.path("hintChallenge").path("targetTaps").asInt());
+        assertFalse(safeJson.contains("secret-fb"));
+        assertFalse(safeJson.contains("secret-wrong"));
+        assertFalse(safeJson.contains("answerKey"));
     }
 
     @Test

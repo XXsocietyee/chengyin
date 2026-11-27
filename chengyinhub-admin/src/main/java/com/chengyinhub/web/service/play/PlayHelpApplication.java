@@ -104,9 +104,13 @@ public class PlayHelpApplication {
                 // 旧局没有整局 N:沿用逐层 freeQuota 的老口径,一字不改。
                 ? PlayHelpUsagePolicy.views(resolved.ladder, unlockedLevels(resolved))
                 : PlayHelpUsagePolicy.views(resolved.ladder, unlockedLevels(resolved), remaining);
+        Map<String, Object> challenge = layers.isEmpty() ? null : resolved.hintChallenge;
+        if (challenge != null) {
+            layers = PlayHelpUsagePolicy.withHintChallenge(layers, challenge);
+        }
         // 没有可用层时不给计数器:enabled=false 的旧主题界面保持原样。
         return new PlayHelpViewVO(resolved.runId, resolved.nodeId, !layers.isEmpty(), List.copyOf(layers),
-                layers.isEmpty() ? null : remaining);
+                layers.isEmpty() ? null : remaining, challenge);
     }
 
     /**
@@ -443,7 +447,8 @@ public class PlayHelpApplication {
             throw new HelpRefusal("本局各节点的整局免费提示次数不一致，请作者统一为一个值");
         }
         return new Resolved(memberId, run, node, scope, PlayHelpUsagePolicy.scopeKey(scope),
-                snapshot, ladder, PlayHelpUsagePolicy.levels(ladder), configured, null, topicNode);
+                snapshot, ladder, PlayHelpUsagePolicy.levels(ladder), configured, null, topicNode,
+                extractHintChallenge(snapshot));
     }
 
     private JsonNode parseSnapshot(String configSnapshotJson) {
@@ -599,7 +604,7 @@ public class PlayHelpApplication {
         return new Resolved(memberId, run, node, scope, scopeKey, frozenAnswer, ladder,
                 PlayHelpUsagePolicy.levels(ladder),
                 runFreeUses(session.getConfigSnapshotJson(), node, nodeConfig, frozenAnswer),
-                session, topicNode);
+                session, topicNode, frozenHintChallenge(frozenAnswer, nodeConfig));
     }
 
     /**
@@ -680,6 +685,42 @@ public class PlayHelpApplication {
         JsonNode row = snapshot.path(PlayHelpRunQuotaPolicy.NODE_CONFIGS_KEY).path(String.valueOf(nodeId));
         return row.isObject() ? row : null;
     }
+
+    private static final String[] HINT_CHALLENGE_SECTIONS = {
+            "qa", "sort", "match", "classify", "barter", "mixer", "hangman", "blindTaste"
+    };
+
+    /**
+     * 只从本局冻结配置提取 hintChallenge（nodeConfigs[nodeId] 优先，再看 frozenAnswer 及嵌套 advancedConfigJson），
+     * 绝不回读实时模板。
+     */
+    private Map<String, Object> frozenHintChallenge(JsonNode frozenAnswer, JsonNode nodeConfig) {
+        Map<String, Object> fromNodeConfig = extractHintChallenge(nodeConfig);
+        if (fromNodeConfig != null) return fromNodeConfig;
+        Map<String, Object> fromAnswer = extractHintChallenge(frozenAnswer);
+        if (fromAnswer != null) return fromAnswer;
+        JsonNode advanced = frozenAnswer == null ? null : frozenAnswer.get("advancedConfigJson");
+        if (advanced != null && advanced.isTextual() && !StringUtils.isBlank(advanced.asText())) {
+            JsonNode parsed = parseSnapshot(advanced.asText());
+            return extractHintChallenge(parsed);
+        }
+        return null;
+    }
+
+    private static Map<String, Object> extractHintChallenge(JsonNode container) {
+        if (container == null || !container.isObject()) return null;
+        Map<String, Object> top = com.chengyinhub.business.util.AdvancedGamePublicProjection
+                .projectHintChallenge(container.get("hintChallenge"));
+        if (top != null) return top;
+        for (String section : HINT_CHALLENGE_SECTIONS) {
+            JsonNode sec = container.path(section);
+            if (!sec.isObject() || !sec.path("enabled").asBoolean(false)) continue;
+            Map<String, Object> nested = com.chengyinhub.business.util.AdvancedGamePublicProjection
+                    .projectHintChallenge(sec.get("hintChallenge"));
+            if (nested != null) return nested;
+        }
+        return null;
+    }
     /**
      * 已解锁层级按 G5 的每局每级事实键回查既有流水:同一原局同一节点同一层,只有一行事实;
      * 不新增表,也不从客户端读已解锁状态。
@@ -749,10 +790,12 @@ public class PlayHelpApplication {
         /** 原局会话与节点:跳过要按同一份原局身份走既有完成链,不能只靠 runId/nodeId 重查。 */
         private final TopicRouteSession session;
         private final CmsTopicNode node;
+        private final Map<String, Object> hintChallenge;
 
         private Resolved(long memberId, long runId, long nodeId, PlayHelpUsagePolicy.Scope scope,
                          String scopeKey, JsonNode frozenAnswer, JsonNode ladder, List<LevelSpec> specs,
-                         Integer freeUsesPerRun, TopicRouteSession session, CmsTopicNode node) {
+                         Integer freeUsesPerRun, TopicRouteSession session, CmsTopicNode node,
+                         Map<String, Object> hintChallenge) {
             this.memberId = memberId;
             this.runId = runId;
             this.nodeId = nodeId;
@@ -764,6 +807,7 @@ public class PlayHelpApplication {
             this.freeUsesPerRun = freeUsesPerRun;
             this.session = session;
             this.node = node;
+            this.hintChallenge = hintChallenge;
         }
     }
 

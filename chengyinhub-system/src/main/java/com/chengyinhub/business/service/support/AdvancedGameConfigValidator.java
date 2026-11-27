@@ -394,8 +394,14 @@ public class AdvancedGameConfigValidator {
         validateCompare(root.get("compare"));
         // 以物换物:换法全公开,只有每条换物的 fb(答错提示)留在服务端;判定见 BarterGameplay。
         BarterGameplay.validate(root.get(BarterGameplay.SECTION));
+        if (enabled(root.get(BarterGameplay.SECTION))) {
+            validateSectionExperienceMetadata(root.get(BarterGameplay.SECTION), "以物换物");
+        }
         // 调音台:答案(哪一轨)与答错回复留在服务端,投影只给轨道与前后两段音频。
         validateMixer(root.get("mixer"));
+        if (enabled(root.get("hangman"))) {
+            validateSectionExperienceMetadata(root.get("hangman"), "逐字猜词");
+        }
         // 预制人生 5 个新玩法(施工契约 20260917)。check 段不在这里新增校验 ——
         // 它是 R14 旅程检定的现成段(checkId/tier/mods),下面 validateCheck 照旧。
         validateProfile(root.get("profile"));
@@ -459,7 +465,7 @@ public class AdvancedGameConfigValidator {
         validateCorridorBeats(root.get("corridorBeats"));
     }
 
-    /** 玩法段（qa/sort/match/classify）与根层共用的可选体验元信息校验。 */
+    /** 玩法段（qa/sort/match/classify/barter/mixer/hangman/blindTaste）与根层共用的可选体验元信息校验。 */
     private void validateSectionExperienceMetadata(JsonNode container, String label) {
         if (container == null || !container.isObject()) return;
         JsonNode cooldown = container.get("mistakeCooldownSec");
@@ -498,6 +504,12 @@ public class AdvancedGameConfigValidator {
         if (target != null && !target.isNull()) {
             if (!target.isNumber() || target.asDouble() < 0d || target.asDouble() > 10000d) {
                 throw new IllegalArgumentException(label + " hintChallenge.target 须为 0 至 10000 的数字");
+            }
+        }
+        JsonNode targetTaps = challenge.get("targetTaps");
+        if (targetTaps != null && !targetTaps.isNull()) {
+            if (!targetTaps.isNumber() || targetTaps.asDouble() < 0d || targetTaps.asDouble() > 10000d) {
+                throw new IllegalArgumentException(label + " hintChallenge.targetTaps 须为 0 至 10000 的数字");
             }
         }
         optionalText(challenge, "prompt", 200, label + " hintChallenge.prompt 不能超过 200 字");
@@ -977,6 +989,7 @@ public class AdvancedGameConfigValidator {
             throw new IllegalArgumentException("盲品正确答案必须是其中一个选项");
         }
         validateXp(blindTaste, "盲品");
+        validateSectionExperienceMetadata(blindTaste, "盲品");
     }
 
     /** 沉默点单:核销仍走既有的"商家扫玩家码",这里只管展示规则与表演时限。 */
@@ -1861,6 +1874,7 @@ public class AdvancedGameConfigValidator {
             throw new IllegalArgumentException("调音台可以试几次须为 0 至 10,0 表示不限");
         }
         validateXp(mixer, "调音台");
+        validateSectionExperienceMetadata(mixer, "调音台");
     }
 
     /**

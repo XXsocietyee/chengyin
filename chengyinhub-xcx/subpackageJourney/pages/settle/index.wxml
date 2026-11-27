@@ -15,7 +15,8 @@
     <view class="st-body st-body--center st-ov {{ovOn ? 'is-on' : ''}}" wx:if="{{step === 'overview'}}">
       <view class="st-hero" aria-hidden="true">
         <view class="st-glow"></view>
-        <cy-illus name="trophy" size="300" delay="{{300}}" reduced-motion="{{reduced}}" />
+        <image wx:if="{{(heroMedalSrc || report.medalImg) && !medalImgBroken}}" class="st-hero__medal" src="{{heroMedalSrc || report.medalImg}}" mode="aspectFit" binderror="onMedalImgError" />
+        <cy-illus name="trophy" size="300" wx:else delay="{{300}}" reduced-motion="{{reduced}}" />
         <view class="st-spk st-spk--a"><cy-illus name="sparkles" size="80" bare delay="{{900}}" reduced-motion="{{reduced}}" /></view>
         <view class="st-spk st-spk--b"><cy-illus name="sparkles" size="56" bare delay="{{1100}}" reduced-motion="{{reduced}}" /></view>
       </view>

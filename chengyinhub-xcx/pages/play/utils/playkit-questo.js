@@ -48,8 +48,13 @@ function stripLeadingHandMark(text) {
   return String(text == null ? '' : text).replace(/^\[手写\][ \u3000]?/, '');
 }
 
-function hangmanKit(seg) {
+function hangmanKit(seg, view) {
   const s = seg || {};
+  const referenceUrl = (typeof s.referenceImage === 'string' && s.referenceImage.trim())
+    || (typeof s.remoteFallbackImage === 'string' && s.remoteFallbackImage.trim())
+    || (view && view.playKit && typeof view.playKit.remoteFallbackImage === 'string' && view.playKit.remoteFallbackImage.trim())
+    || (view && typeof view.remoteFallbackImage === 'string' && view.remoteFallbackImage.trim())
+    || '';
   return {
     title: s.title || '',
     slots: hangmanSlots(s),
@@ -66,8 +71,8 @@ function hangmanKit(seg) {
     wrongFeedback: s.solved !== true && typeof s.lastFeedback === 'string' ? s.lastFeedback : '',
     // CG-01-P2-5:本站「怎么填」说明,服务端 / 内容配了才有,缺省由组件给通用一句
     howto: typeof s.howto === 'string' ? s.howto.trim() : '',
-    // CG-10-D-3:题物看不清时的资料图,内容配了才有入口
-    referenceUrl: typeof s.referenceImage === 'string' ? s.referenceImage.trim() : '',
+    // CG-10-D-3:题物看不清时的资料图,内容配了才有入口(支持 remoteFallbackImage 兜底)
+    referenceUrl,
   };
 }
 

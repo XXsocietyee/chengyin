@@ -2,7 +2,31 @@
 
 const SPOILER_RE = /^\s*(?:\[剧透\]|【剧透】)\s*/;
 const DIM_RE = /\[氛围(\d)\/玩法(\d)\/实景(\d)\]\s*/;
-const TAG_RE = /[\[【]\s*(?:标签|tags?)\s*[:：]\s*[^\]】]+[\]】]\s*/gi;
+const TAG_RE = /[\[【]\s*(?:标签|tags?)\s*[:：]\s*([^\]】]+)[\]】]\s*/gi;
+
+function normalizeDimensions(raw) {
+  if (Array.isArray(raw)) {
+    return raw.map((x) => String(x || '').trim()).filter(Boolean);
+  }
+  if (raw && typeof raw === 'object') {
+    return Object.keys(raw).reduce((acc, k) => {
+      const val = Number(raw[k]);
+      if (k && Number.isFinite(val) && val > 0) acc.push(String(k).trim() + ' ' + val);
+      return acc;
+    }, []);
+  }
+  return [];
+}
+
+function normalizeTags(raw) {
+  if (Array.isArray(raw)) {
+    return raw.map((x) => String(x || '').trim()).filter(Boolean);
+  }
+  if (typeof raw === 'string' && raw.trim()) {
+    return raw.split(/[,，;；、]/).map((s) => s.trim()).filter(Boolean);
+  }
+  return [];
+}
 
 function buildRatingBars(distribution, totalCount) {
   const dist = distribution && typeof distribution === 'object' ? distribution : {};
@@ -34,13 +58,20 @@ function decorateComment(item, formatUrl) {
   const isSpoiler = row.spoiler === true || SPOILER_RE.test(text) || text.indexOf('[剧透]') >= 0 || text.indexOf('【剧透】') >= 0;
   text = text.replace(SPOILER_RE, '').replace(/\[剧透\]|【剧透】/g, '').trim();
   const dimMatch = DIM_RE.exec(text);
-  const dimensions = dimMatch ? [
+  if (dimMatch) text = text.replace(DIM_RE, '').trim();
+  const backendDims = normalizeDimensions(row.dimensions);
+  const dimensions = backendDims.length ? backendDims : (dimMatch ? [
     '氛围 ' + dimMatch[1],
     '玩法 ' + dimMatch[2],
     '实景 ' + dimMatch[3],
-  ] : [];
-  if (dimMatch) text = text.replace(DIM_RE, '').trim();
-  text = text.replace(TAG_RE, '').trim();
+  ] : []);
+  const inlineTags = [];
+  text = text.replace(TAG_RE, (_full, inner) => {
+    normalizeTags(inner).forEach((t) => { if (inlineTags.indexOf(t) < 0) inlineTags.push(t); });
+    return '';
+  }).trim();
+  const backendTags = normalizeTags(row.tags);
+  const tags = backendTags.length ? backendTags : inlineTags;
   const cleanText = String(row.displayContent || '').trim() || text || String(row.contents || '');
   const verified = row.verifiedPlayer === true || row.verified === true || row.verifiedCompletion === true
     || Number(row.isCompleted) === 1 || row.completed === true || Number(row.ownerType) === 2;
@@ -51,6 +82,7 @@ function decorateComment(item, formatUrl) {
     spoilerRevealed: !isSpoiler,
     verified,
     dimensions,
+    tags,
     photos,
   });
 }
