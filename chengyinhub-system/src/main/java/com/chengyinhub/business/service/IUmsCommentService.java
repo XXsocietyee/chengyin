@@ -22,6 +22,12 @@ public interface IUmsCommentService
 
     public Double selectAvgRatingByCondition(UmsComment umsComment);
 
+    /** 聚合主题直评与子场次评价的平均评分。 */
+    public Double selectTopicAggregatedAvgRating(Long topicId);
+
+    /** 批量查询在指定主题有核验参与记录的评论者 ID。 */
+    public List<Long> selectVerifiedTopicPlayerIds(Long topicId, List<Long> memberIds);
+
     public List<Map<String, Object>> selectRatingSummaryByOwners(Long ownerType, List<Long> ownerIds);
 
     /**

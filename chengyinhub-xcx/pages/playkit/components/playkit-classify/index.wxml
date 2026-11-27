@@ -35,10 +35,14 @@
     <view class="cf__fb {{verdict === 'ok' ? 'is-ok' : 'is-no'}}" wx:if="{{verdict}}">
       {{verdict === 'ok' ? '全分对了' : '还有分错的，点小标签拿回来重放'}}
     </view>
+    <view class="pk-cd" wx:if="{{cooldownLeft > 0}}" aria-live="polite">
+      <text class="pk-cd__t">线索核对冷却中，{{cooldownLeft}} 秒后可再次提交</text>
+      <view class="pk-cd__bar"><view class="pk-cd__fill" style="transform:scaleX({{cooldownPct / 100}})"></view></view>
+    </view>
   </view>
 
-  <view wx:if="{{!passed}}" class="g-btn {{placed >= total && total > 0 ? '' : 'g-btn--disabled'}} pe pe--up" bindtap="onSubmit"
-        aria-role="button" aria-label="提交分好的结果" hover-class="g-btn--press" hover-stay-time="80">
-    分好了
+  <view wx:if="{{!passed}}" class="g-btn {{placed >= total && total > 0 && !(cooldownLeft > 0) ? '' : 'g-btn--disabled'}} pe pe--up" bindtap="onSubmit"
+        aria-role="button" aria-label="{{cooldownLeft > 0 ? '冷却中 ' + cooldownLeft + ' 秒' : '提交分好的结果'}}" aria-disabled="{{placed < total || !(total > 0) || cooldownLeft > 0}}" hover-class="g-btn--press" hover-stay-time="80">
+    {{cooldownLeft > 0 ? cooldownLeft + ' 秒后重试' : '分好了'}}
   </view>
 </cy-play-stage>

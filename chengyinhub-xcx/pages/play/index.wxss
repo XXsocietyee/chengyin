@@ -1715,9 +1715,10 @@ page { background: var(--cy-color-bg-page); }
 .fx-story__hd.is-kit .fx-story__t,
 .fx-story__hd.is-kit .hud2{ display:none; }
 .fx-story__kitback{ flex:none; }
-/* P-09 第四轮:猜数字的题目进顶栏,和返回、胶囊一行;右边距由页面按胶囊给(chrome.actionRight),最多两行;这时右上圆钮收起 */
+/* P-09 第四轮 + Wave2 解锁:猜数字的题目进顶栏,右上线索/背包/提示圆钮保持可用(紧凑排列,不隐藏) */
 .fx-story__hd.is-kitq{ gap:var(--cy-space-2); }
-.fx-story__hd.is-kitq .fx-story__acts{ display:none; }
+.fx-story__hd.is-kitq .fx-story__acts{ display:flex; gap:var(--cy-space-1); }
+.fx-story__hd.is-kitq .fx-story__act{ width:72rpx; height:72rpx; }
 .fx-story__kitq{ flex:1; min-width:0; font-size:var(--cy-type-section-title); font-weight:700; line-height:1.3; color:var(--cy-color-text-primary);
   display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden; word-break:keep-all; overflow-wrap:break-word; } /* CG-ALL-24 标题统一 keep-all + break-word */
 .fx-story__act{ width:88rpx; height:88rpx; border-radius:50%;
@@ -2252,4 +2253,50 @@ page { background: var(--cy-color-bg-page); }
 .coupontoast .ct-copy{ flex:1; }
 .gp2__spacer{ height:200rpx; } /* ds-ok 原内联字面值:题卡滚动区底部留白 */
 .finsheet__card--route{ padding-top:var(--cy-space-2); }
+
+/* Wave2: 题头线索胶囊 + 错答微冷却 + 实景脱困图 + 走廊字幕 + 拇指热区悬浮坞 + 半高线索抽屉 + 扣放仪式(严格遵循游玩页中性色与合成层动效契约) */
+.gp2__head-acts{ display:flex; align-items:center; gap:var(--cy-space-2); }
+.gp2__clue-pill{ padding:10rpx 22rpx; border-radius:var(--cy-radius-pill); background:var(--cy-comp-sheet-group-bg); border:1rpx solid var(--cy-comp-sheet-group-line); font-size:var(--cy-type-caption); font-weight:600; color:var(--cy-color-text-primary); }
+.gp2__cd{ margin-top:var(--cy-space-3); padding:16rpx 22rpx; border-radius:var(--cy-radius-md); background:var(--cy-comp-sheet-group-bg); border:1rpx solid var(--cy-color-border-strong); }
+.gp2__cd-t{ display:block; font-size:var(--cy-type-caption); color:var(--cy-color-text-primary); font-variant-numeric:tabular-nums; }
+.gp2__cd-bar{ margin-top:10rpx; height:6rpx; border-radius:var(--cy-radius-pill); background:var(--cy-comp-sheet-group-line); overflow:hidden; }
+.gp2__cd-fill{ width:100%; height:100%; border-radius:var(--cy-radius-pill); background:var(--cy-color-text-primary); transform-origin:left center; transition:transform 1s linear; }
+.gp2__ctl-ref{ display:block; width:100%; margin-top:var(--cy-space-2); font-size:var(--cy-type-caption); color:var(--cy-color-text-secondary); text-decoration:underline; }
+.gp2__cta.is-disabled{ opacity:.48; }
+
+.corridor-cue{ position:fixed; left:var(--cy-page-x); right:var(--cy-page-x); z-index:118; padding:18rpx 26rpx; border-radius:var(--cy-radius-lg); background:var(--cy-color-bg-elevated); border:1rpx solid var(--cy-color-border-strong); box-shadow:0 12rpx 36rpx rgba(0,0,0,.45); display:flex; flex-direction:column; gap:6rpx; } /* ds-ok 走廊叙事字幕阴影 */
+.corridor-cue__spk{ font-size:var(--cy-type-caption); font-weight:700; color:var(--cy-color-text-secondary); letter-spacing:.06em; }
+.corridor-cue__txt{ font-size:var(--cy-type-body); line-height:1.5; color:var(--cy-color-text-primary); }
+
+.play-dock{ position:fixed; left:50%; bottom:calc(env(safe-area-inset-bottom) + 20rpx); transform:translateX(-50%); z-index:116; display:flex; align-items:center; gap:8rpx; padding:8rpx 12rpx; border-radius:var(--cy-radius-pill); background:var(--cy-color-bg-elevated); border:1rpx solid var(--cy-color-border-strong); box-shadow:0 12rpx 32rpx rgba(0,0,0,.45); } /* ds-ok 悬浮坞阴影 */
+.play-dock__btn{ display:flex; align-items:center; gap:8rpx; padding:12rpx 24rpx; border-radius:var(--cy-radius-pill); font-size:var(--cy-type-caption); font-weight:600; color:var(--cy-color-text-primary); }
+
+.clue-drawer{ position:fixed; inset:0; z-index:125; display:flex; flex-direction:column; justify-content:flex-end; }
+.clue-drawer__mask{ position:absolute; inset:0; background:rgba(0,0,0,.46); } /* ds-ok 半高线索抽屉压暗 */
+.clue-drawer__panel{ position:relative; z-index:2; max-height:54vh; min-height:36vh; border-radius:var(--cy-radius-xl) var(--cy-radius-xl) 0 0; background:var(--cy-comp-sheet-player-bg); border-top:1rpx solid var(--cy-comp-sheet-player-border-strong); display:flex; flex-direction:column; padding:16rpx var(--cy-page-x) calc(env(safe-area-inset-bottom) + 24rpx); box-sizing:border-box; }
+.clue-drawer__grab{ width:72rpx; height:8rpx; border-radius:var(--cy-radius-pill); background:var(--cy-comp-sheet-group-line); margin:0 auto 14rpx; }
+.clue-drawer__hd{ display:flex; align-items:center; justify-content:space-between; margin-bottom:var(--cy-space-3); }
+.clue-drawer__title{ font-size:var(--cy-type-section-title); font-weight:700; color:var(--cy-comp-sheet-player-text); }
+.clue-drawer__hd-acts{ display:flex; align-items:center; gap:var(--cy-space-3); }
+.clue-drawer__bag{ padding:8rpx 20rpx; border-radius:var(--cy-radius-pill); background:var(--cy-comp-sheet-group-bg); font-size:var(--cy-type-caption); color:var(--cy-comp-sheet-player-text); }
+.clue-drawer__close{ width:64rpx; height:64rpx; display:flex; align-items:center; justify-content:center; }
+.clue-drawer__sv{ flex:1; min-height:0; }
+.clue-drawer__sec{ font-size:var(--cy-type-caption); color:var(--cy-comp-sheet-player-muted); margin:var(--cy-space-2) 0; }
+.clue-drawer__card{ padding:22rpx 24rpx; margin-bottom:var(--cy-space-2); border-radius:var(--cy-radius-md); background:var(--cy-comp-sheet-group-bg); border:1rpx solid var(--cy-comp-sheet-group-line); display:flex; flex-direction:column; gap:8rpx; }
+.clue-drawer__name{ font-size:var(--cy-type-body); font-weight:700; color:var(--cy-comp-sheet-player-text); }
+.clue-drawer__copy{ font-size:var(--cy-type-label); line-height:1.6; color:var(--cy-comp-sheet-player-muted); }
+.clue-drawer__empty{ padding:48rpx 0; text-align:center; font-size:var(--cy-type-label); color:var(--cy-comp-sheet-player-muted); }
+
+.fd-ritual{ position:fixed; inset:0; z-index:128; background:rgba(8,8,8,.94); display:flex; align-items:center; justify-content:center; padding:48rpx; box-sizing:border-box; } /* ds-ok 扣放仪式纯黑压暗 */
+.fd-ritual__box{ width:100%; max-width:580rpx; display:flex; flex-direction:column; align-items:center; gap:28rpx; text-align:center; }
+.fd-ritual__k{ font-size:var(--cy-type-label); letter-spacing:.14em; color:var(--cy-color-text-secondary); }
+.fd-ritual__ring{ width:240rpx; height:240rpx; border-radius:50%; border:3rpx solid var(--cy-color-border-strong); display:flex; align-items:center; justify-content:center; transition:transform 300ms ease, border-color 300ms ease; }
+.fd-ritual__ring.is-active{ border-color:var(--cy-color-text-primary); transform:scale(1.04); }
+.fd-ritual__ring.is-done{ border-color:var(--cy-color-text-primary); background:var(--cy-comp-sheet-group-bg); }
+.fd-ritual__num{ font-size:64rpx; font-weight:800; color:var(--cy-color-text-primary); font-variant-numeric:tabular-nums; }
+.fd-ritual__hint{ font-size:var(--cy-type-body); line-height:1.6; color:var(--cy-color-text-secondary); }
+.fd-ritual__acts{ display:flex; flex-direction:column; align-items:center; gap:16rpx; width:100%; }
+.fd-ritual__btn{ padding:22rpx 48rpx; border-radius:var(--cy-radius-pill); border:1rpx solid var(--cy-color-border-strong); color:var(--cy-color-text-primary); font-size:var(--cy-type-body); font-weight:600; }
+.fd-ritual__btn--p{ background:var(--cy-color-text-primary); color:var(--cy-color-bg-page); border-color:var(--cy-color-text-primary); }
+.fd-ritual__close{ font-size:var(--cy-type-label); color:var(--cy-color-text-tertiary); padding:10rpx 24rpx; }
 .chfull__kit{ --pk-es-reel-h:860rpx; --pk-es-q-display:none; } /* ds-ok 原内联字面值;单列一条,首条 .chfull__kit 须与发布页预览变量逐条一致 */

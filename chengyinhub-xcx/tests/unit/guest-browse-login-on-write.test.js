@@ -277,7 +277,7 @@ test('B 游客读请求被 401 拦下时页面拿到 fail(401),不弹窗、不�
 test('B 游客读页的公开读接口均为后端匿名可读(@Anonymous 或既有白名单)', () => {
   const backend = p => fs.readFileSync(path.join(root, '..', p), 'utf8');
   const topic = backend('chengyinhub-admin/src/main/java/com/chengyinhub/web/controller/api/ApiTopicController.java');
-  assert.match(topic, /@Anonymous\s*\n\s*public AjaxResult topicInfo\(String id\)/);
+  assert.match(topic, /@Anonymous\s*\n\s*public AjaxResult topicInfo\(String id\b/);
   const club = backend('chengyinhub-admin/src/main/java/com/chengyinhub/web/controller/api/ApiClubController.java');
   assert.match(club, /@PostMapping\("\/list"\)[\s\S]{0,300}?@Anonymous\s*\n\s*public AjaxResult list\(/);
   assert.match(club, /@PostMapping\("\/detail"\)[\s\S]{0,300}?@Anonymous\s*\n\s*public AjaxResult detail\(/);

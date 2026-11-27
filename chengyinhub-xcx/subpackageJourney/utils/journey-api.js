@@ -43,6 +43,7 @@ module.exports = {
   teamDetail: (app, teamId) => call(app, '/api/orient/team/detail', 'GET', { teamId }),
   teamRanking: (app, ownerType, ownerId) => call(app, '/api/orient/team/ranking', 'GET', { ownerType, ownerId }),
   rate: (app, ownerType, ownerId, rating, contents, requestId) => call(app, '/api/comment/add', 'POST', { owner_type: ownerType, owner_id: ownerId, rating, contents, reply_id: 0, request_id: requestId }, false, true),
+  rateWithMeta: (app, ownerType, ownerId, rating, contents, requestId, extra) => call(app, '/api/comment/add', 'POST', Object.assign({ owner_type: ownerType, owner_id: ownerId, rating, contents, reply_id: 0, request_id: requestId }, extra || {}), false, true),
   referral: (app, token) => call(app, '/api/referral/landing/referral', 'POST', { token }),
   gift: (app, token) => call(app, '/api/referral/landing/gift', 'POST', { token }),
   issueReferral: (app, targetType, targetId) => call(app, '/api/marketing/referral/token', 'POST', { targetType, targetId }, false),

@@ -42,6 +42,8 @@ const playHistory = require('./utils/play-history.js');
 const { reportBlocksParseFailure } = require('./utils/chapter-blocks-health.js');   // P1-021 块流回落埋点
 const audioSession = require('./utils/audio-session.js');       // 音频打断/恢复 + 长音频不熄屏
 const storyNarration = require('./utils/story-narration.js');   // 章节配音(归「旁白」):读到带 voice 的正文段 / 章节卡就念那一段
+const walkingSync = require('../../utils/walking-sync.js');     // Wave2: 步行同步走廊叙事 + 静音键穿透 + 闪避压低
+const { cooldownSecondsFor } = require('./utils/mistake-cooldown.js'); // Wave2: 错答分级微冷却
 // 配乐音量:平时 / 旁白在讲时(压低一档,旁白听得清,音乐不断)
 const BGM_VOLUME = { theme: 0.25, station: 0.35 };
 const BGM_DUCKED = { theme: 0.1, station: 0.14 };
@@ -623,6 +625,11 @@ Page({
     frag: { show: false, text: '', step: '' },
     // M2 夜间提示(自玩 22:00–06:00):后端回执带 nightWarning 时在完成结果时刻出一句
     nightHint: false,
+    // Wave2: 走廊叙事字幕 / 半高线索抽屉 / 错答微冷却 / 30 秒扣放仪式
+    corridorCue: { show: false, speaker: '', text: '' },
+    clueDrawer: { show: false },
+    mistakeCooldown: { left: 0, pct: 0 },
+    faceDown: { show: false, active: false, done: false, left: 30, total: 30, title: '', hint: '', fallbackMode: false },
     // 通关
     showFinish: false, celebrationEvent: '', finishScore: 0, finishPuzzleScore: 0, finishPuzzleCount: 0, finishPuzzleBest: 0,
     finishMedals: 0, finishMedalList: [], finishAchievements: [], finishDateLabel: '', medalScreen: { show: false, items: [], title: '', sub: '', stats: [], record: null }, finishSnap: '', finishSnapError: false, finishPhotos: [], canReplayJournal: false,
@@ -653,6 +660,7 @@ Page({
   },
 
   onLoad(options) {
+    walkingSync.ensureAudioPlaysInSilentMode(wx);
     loadStoryFont(STORY_FONT_URL); /* P-60:故事流手写体(未配置 / 失败时 .cy-story-hand 回落系统字体) */ this._initTopbar(); /* 左上角上次选的显示(罗盘 / 地图) */
     this._playOwner = this._playMember();
     this._playLoginContext = this._capturePlayLoginContext();
@@ -1164,6 +1172,10 @@ Page({
     if (this._storyTimer) { clearTimeout(this._storyTimer); this._storyTimer = 0; }
     // 长按结束的进度定时只有 touchend 会清;卸载若正好压在按住那一拍上,不清就是卸载后还 setData。
     this._cancelRunHold();
+    this._clearPlayCooldown();
+    this._clearCorridorCueTimer();
+    this._stopFaceDownRitual();
+    if (typeof this._stopHintCharge === 'function') this._stopHintCharge();
   },
   // 游玩定位只在前台持有；回前台沿用本页同意，暂停或通关后不恢复。
   onHide() {
@@ -3891,6 +3903,166 @@ Page({
     if (!n || !n.lat || !n.lng) return;
     wx.openLocation({ latitude: Number(n.lat), longitude: Number(n.lng), name: n.name || '', address: n.address || '', scale: 17 });
   },
+  // ---------- Wave2: 拇指操作坞 / 半高线索抽屉 / 走廊叙事 / 实景参考图 / 错答微冷却 / 30 秒扣放仪式 ----------
+  onDockMap() {
+    if (this.data.screen === 'gamePlay' && typeof this.closeGame === 'function') this.closeGame();
+    if (this.data.chapterFull && typeof this.openStoryMap === 'function') this.openStoryMap();
+  },
+  openClueDrawer() {
+    this.setData({ clueDrawer: { show: true } });
+    if (this.data.themeBag && this.data.themeBag.sessionId && typeof this.refreshThemeBackpack === 'function') {
+      this.refreshThemeBackpack();
+    }
+  },
+  closeClueDrawer() { this.setData({ 'clueDrawer.show': false }); },
+  openThemeBackpackFromClue() {
+    this.setData({ 'clueDrawer.show': false });
+    if (typeof this.openThemeBackpack === 'function') this.openThemeBackpack();
+  },
+  onDockHint() {
+    if (this.data.helpPanel && this.data.helpPanel.enabled) { this.openHelpPanel(); return; }
+    if (this.data.canHint) { this.useHint(); return; }
+    cyToast('当前关卡暂无提示');
+  },
+  openRemoteFallback() {
+    const g = this.data.game || {};
+    const raw = g.remoteFallbackImage || g.qImg || g.photo || '';
+    if (!raw) return;
+    const url = secureOwnMedia(raw);
+    if (typeof wx !== 'undefined' && typeof wx.previewImage === 'function') {
+      wx.previewImage({ current: url, urls: [url] });
+    }
+  },
+  dismissCorridorCue() {
+    this._clearCorridorCueTimer();
+    this.setData({ 'corridorCue.show': false });
+  },
+  _clearCorridorCueTimer() {
+    if (this._corridorCueTimer) { clearTimeout(this._corridorCueTimer); this._corridorCueTimer = null; }
+  },
+  _initWalkingSync(chap) {
+    const beats = (chap && (chap.corridorBeats || chap.corridor_beats)) || [];
+    const sig = JSON.stringify([chap && chap.id, Array.isArray(beats) ? beats.length : 0]);
+    if (this._walkingSyncSig === sig && this._walkingSync) return;
+    this._walkingSyncSig = sig;
+    this._walkingSync = walkingSync.createWalkingSync({ beats });
+  },
+  _onWalkingLocation(loc) {
+    if (!this._walkingSync || !this._walkingSync.count()) return;
+    const total = Math.max(1, Number(this.data.total) || 1);
+    const done = Math.max(0, Number(this.data.doneCount) || 0);
+    const hit = this._walkingSync.update({
+      lat: loc && loc.latitude,
+      lng: loc && loc.longitude,
+      heading: loc && (loc.direction != null ? loc.direction : loc.heading),
+      accuracy: loc && loc.accuracy,
+      progress: done / total,
+      now: Date.now(),
+    });
+    if (!hit) return;
+    this._clearCorridorCueTimer();
+    if (hit.text) {
+      this.setData({ corridorCue: { show: true, speaker: hit.speaker || '', text: hit.text } });
+      this._corridorCueTimer = setTimeout(() => {
+        this._corridorCueTimer = null;
+        if (!this._playDisposed) this.setData({ 'corridorCue.show': false });
+      }, 7000);
+    }
+    if (hit.audioUrl && this.data.narrationOn !== false) {
+      this._duckBgm('corridor', true);
+      const ok = this._narration().playClip({
+        key: 'corridor:' + hit.id,
+        url: secureOwnMedia(hit.audioUrl),
+        onEnd: () => { this._duckBgm('corridor', false); },
+      });
+      if (!ok) this._duckBgm('corridor', false);
+    }
+  },
+  _clearPlayCooldown() {
+    if (this._playCooldownTimer) { clearInterval(this._playCooldownTimer); this._playCooldownTimer = null; }
+    if (this.data.mistakeCooldown && this.data.mistakeCooldown.left) {
+      this.setData({ mistakeCooldown: { left: 0, pct: 0 } });
+    }
+  },
+  _startPlayCooldown(sec) {
+    this._clearPlayCooldown();
+    const total = Math.max(0, Math.min(30, Math.floor(Number(sec) || 0)));
+    if (total <= 0) return;
+    let left = total;
+    this.setData({ mistakeCooldown: { left, pct: 100 } });
+    this._playCooldownTimer = setInterval(() => {
+      if (this._playDisposed) { this._clearPlayCooldown(); return; }
+      left -= 1;
+      if (left <= 0) { this._clearPlayCooldown(); return; }
+      this.setData({ mistakeCooldown: { left, pct: Math.round((left / total) * 100) } });
+    }, 1000);
+  },
+  _openFaceDownRitual(cfg) {
+    this._stopFaceDownRitual();
+    const o = typeof cfg === 'object' && cfg ? cfg : {};
+    const total = Math.max(5, Math.min(120, Math.floor(Number(o.seconds) || 30)));
+    this._faceDownDown = false;
+    this.setData({
+      faceDown: {
+        show: true, active: false, done: false, left: total, total,
+        title: String(o.title || '三十秒留白仪式'),
+        hint: String(o.hint || '将手机正面朝下静置 ' + total + ' 秒，听听此刻的街道'),
+        fallbackMode: false,
+      },
+    });
+    if (typeof wx !== 'undefined' && typeof wx.onAccelerometerChange === 'function') {
+      const onAccel = (res) => {
+        const st = this.data.faceDown;
+        if (!st || !st.show || st.done || st.fallbackMode) return;
+        const down = Number(res && res.z) > 0.72;
+        if (down === this._faceDownDown) return;
+        this._faceDownDown = down;
+        this.setData({ 'faceDown.active': down });
+        if (down) this._tickFaceDown();
+        else if (this._faceDownTimer) { clearInterval(this._faceDownTimer); this._faceDownTimer = null; }
+      };
+      this._faceDownAccel = onAccel;
+      try {
+        if (typeof wx.startAccelerometer === 'function') wx.startAccelerometer({ interval: 'normal' });
+        wx.onAccelerometerChange(onAccel);
+      } catch (e) {}
+    }
+  },
+  _tickFaceDown() {
+    if (this._faceDownTimer) return;
+    this._faceDownTimer = setInterval(() => {
+      const st = this.data.faceDown;
+      if (this._playDisposed || !st || !st.show || st.done || !st.active) {
+        clearInterval(this._faceDownTimer); this._faceDownTimer = null; return;
+      }
+      const next = st.left - 1;
+      if (next <= 0) {
+        this._stopFaceDownRitual();
+        this.setData({ 'faceDown.left': 0, 'faceDown.active': false, 'faceDown.done': true });
+        motion.haptic({ reducedMotion: this.data.reducedMotion, type: 'medium' });
+        return;
+      }
+      this.setData({ 'faceDown.left': next });
+    }, 1000);
+  },
+  _stopFaceDownRitual() {
+    if (this._faceDownTimer) { clearInterval(this._faceDownTimer); this._faceDownTimer = null; }
+    if (this._faceDownAccel && typeof wx !== 'undefined' && typeof wx.offAccelerometerChange === 'function') {
+      try { wx.offAccelerometerChange(this._faceDownAccel); } catch (e) {}
+    }
+    this._faceDownAccel = null;
+    this._faceDownDown = false;
+  },
+  startFaceDownFallback() {
+    const st = this.data.faceDown;
+    if (!st || !st.show || st.done) return;
+    this.setData({ 'faceDown.fallbackMode': true, 'faceDown.active': true });
+    this._tickFaceDown();
+  },
+  closeFaceDownRitual() {
+    this._stopFaceDownRitual();
+    this.setData({ 'faceDown.show': false, 'faceDown.active': false });
+  },
   openChapterFull() {
     const readOnly = !!this._chapterReadCursor;
     if (readOnly && this._historyReadAttempted && !this._currentCompletedHistory()) { if (typeof this._afterFinishLeave === 'function') this._afterFinishLeave(); return; }
@@ -3898,6 +4070,11 @@ Page({
     const items = [];
     const claims = [];     // 读到了、但服务端还没下发的伏笔 —— 渲染完再认领
     const chap0 = this.data.chapter || {};
+    this._initWalkingSync(chap0);
+    if (!readOnly && chap0.faceDownRitual && !this._faceDownShownKey) {
+      this._faceDownShownKey = String(chap0.id || chap0.name || 'ritual');
+      this._openFaceDownRitual(chap0.faceDownRitual);
+    }
     this._sceneTarget = storyScene.sceneFor(chap0.atmosphereClass || chap0.atmospherePreset, false);   // 开章先按章节氛围定景
     /* 故事变量(契约 §3.1):文本推入前先做 {名字} / {名字|兜底词} 替换。
        值是服务端会话视图下发的 vars map;没值且没兜底时**原样留花括号**(作者看得见),
@@ -4124,8 +4301,9 @@ Page({
     this._duckSources = this._duckSources || new Set();
     if (on) this._duckSources.add(source); else this._duckSources.delete(source);
     const ducked = this._duckSources.size > 0;
-    if (this._themeBgm) { try { this._themeBgm.volume = ducked ? BGM_DUCKED.theme : BGM_VOLUME.theme; } catch (e) {} }
-    if (this._stationBgm) { try { this._stationBgm.volume = ducked ? BGM_DUCKED.station : BGM_VOLUME.station; } catch (e) {} }
+    const corridorOnly = ducked && this._duckSources.size === 1 && this._duckSources.has('corridor');
+    if (this._themeBgm) { try { this._themeBgm.volume = ducked ? (corridorOnly ? walkingSync.duckVolume(BGM_VOLUME.theme, true) : BGM_DUCKED.theme) : BGM_VOLUME.theme; } catch (e) {} }
+    if (this._stationBgm) { try { this._stationBgm.volume = ducked ? (corridorOnly ? walkingSync.duckVolume(BGM_VOLUME.station, true) : BGM_DUCKED.station) : BGM_VOLUME.station; } catch (e) {} }
   },
   /** 站点语音讲解(玩法模板「互动工具 · 语音讲解」):这一站的任务一打开就自动讲一次,
    *  与章节旁白共用一个播放器 —— 后播的顶掉前面那段,不会两段同时出声。已完成的站、试玩不自动讲;
@@ -5608,6 +5786,7 @@ Page({
           that._loc = arrivalReading.stamp({ longitude: loc.longitude, latitude: loc.latitude, accuracy: loc.accuracy });
           that._noteLocAccuracy(loc.accuracy);
           if (typeof that._noteMyTrail === 'function') that._noteMyTrail(loc);
+          if (typeof that._onWalkingLocation === 'function') that._onWalkingLocation(loc);
           /* R11 g1(j4 F7):「下一站 · Xm」与罗盘距离跟着走 —— 以前只在 rebuild 时算一次,走到站上还写着出发时的距离。
              文字没变就不 setData(取整到米 / 0.1km,每 tick 比一次很便宜)。 */
           if (that.data.nextNode) {
@@ -7159,6 +7338,7 @@ Page({
   },
   submitGame() {
     if (this._gameWriteUnknown) return;
+    if (this.data.mistakeCooldown && this.data.mistakeCooldown.left > 0) return;
     const g = this.data.game;
     const retry = this._retryGameAttempt;
     const rawAnswer = retry && retry.type === 'answer' ? retry.answer : (g.vm == 3 ? this.data.answerSel : this.data.answerInput);
@@ -7193,7 +7373,7 @@ Page({
         const current = isCurrent();
         that._finishRouteWriteContext(context);
         if (!current) return;
-        if (r.code == 200 || r.code == '200') { that._resolveRouteAction('answer', g.nodeId); that._forceStartFix = false; that.clearGameNetworkError(); that._answerRight(g.nodeId, r.data, r.msg); }   // P-11:答对先在题卡里停一拍「对了」+ 揭示 / 碎片,再回故事流
+        if (r.code == 200 || r.code == '200') { that._clearPlayCooldown(); that._resolveRouteAction('answer', g.nodeId); that._forceStartFix = false; that.clearGameNetworkError(); that._answerRight(g.nodeId, r.data, r.msg); }   // P-11:答对先在题卡里停一拍「对了」+ 揭示 / 碎片,再回故事流
         else if (that._handleRouteConflict(r, 'answer', g.nodeId)) return;
         // 请求没送到 ≠ 服务端判你答错。原码把 code!=200 一律记 wrongCount++,断网提交两次
         // 就满足 canReveal(wc>=2) —— 系统替你答错两次、直接把答案揭示了。
@@ -7220,6 +7400,14 @@ Page({
           const answerWrong = !!(r.data && r.data.answerWrong);
           const wc = answerWrong ? that.data.wrongCount + 1 : that.data.wrongCount;
           if (answerWrong) that._stageEvent('wrong_answer', g.nodeId);   // CG-01-P2-9
+          if (answerWrong) {
+            motion.haptic({ reducedMotion: that.data.reducedMotion, type: 'light' });
+            that._startPlayCooldown(cooldownSecondsFor({
+              mistakeCooldownSec: g.mistakeCooldownSec,
+              difficulty: g.difficulty || that.data.topicDifficulty || '',
+              enabled: g.mistakeCooldownSec !== 0,
+            }));
+          }
           that.setData({ gWrong: true, gNetErr: '', gNetRetryable: false, wrongCount: wc, 'game.feedback': r.msg || g.feedback, canReveal: wc >= 2 && (!!g.reveal || !!g.puzzleScoring) });
           if (that._hasGenericProofFlow()) return that._readGenericProof(g.nodeId);
         }
@@ -9843,6 +10031,7 @@ Page({
 
   // ---------- 音频播放 ----------
   initAudio() {
+    if (typeof wx !== 'undefined' && typeof wx.setInnerAudioOption === 'function') { try { wx.setInnerAudioOption({ obeyMuteSwitch: false }); } catch (e) {} }
     const sessionKey = this._sessionKey(), routeSessionId = String((this._routeState || {}).sessionId || '');
     const scope = JSON.stringify([sessionKey, routeSessionId]);
     if (this._audio && this._audioScope === scope) return;

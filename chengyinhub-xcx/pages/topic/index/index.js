@@ -43,6 +43,7 @@ const reportSheet = require('../../../utils/community-report-sheet.js');
 const mediaPreview = require('../../../utils/media-preview.js');
 const motion = require('../utils/topic-motion.js');
 const chapterCards = require('../utils/chapter-cards.js'); const departNotes = require('../utils/depart-notes.js'); const stationImage = require('../utils/station-image.js');
+const reviewView = require('../utils/review-view.js');
 const { checkoutView } = require('../utils/checkout-view.js');
 const checkoutProfile = require('../utils/checkout-profile.js'); const wxPhoneBind = require('../utils/wx-phone-bind.js'); // 1122:结算层内补姓名/手机号
 const analytics = require('../../../utils/analytics.js');
@@ -194,6 +195,10 @@ Page({
     voteShow: false,
     starsBox: [1, 1, 1, 1, 1],
     ratingStars: [],
+    ratingBars: [],
+    reviewList: [],
+    reviewsExpanded: false,
+    reviewsLoading: false,
     answer: -1,
     plnr: "",
     canSubmitComment: false,
@@ -1272,6 +1277,53 @@ Page({
       complete: function () {
         that._commentSubmitting = false;
       }
+    });
+  },
+
+  revealCommentSpoiler(e) {
+    const idx = Number(e && e.currentTarget && e.currentTarget.dataset && e.currentTarget.dataset.index);
+    const row = (this.data.reviewList || [])[idx];
+    if (!row || row.spoilerRevealed) return;
+    this.setData({ ['reviewList[' + idx + '].spoilerRevealed']: true });
+  },
+
+  previewCommentImg(e) {
+    const ds = (e && e.currentTarget && e.currentTarget.dataset) || {};
+    const url = ds.url;
+    const urls = Array.isArray(ds.urls) && ds.urls.length ? ds.urls : (url ? [url] : []);
+    if (url && typeof wx !== 'undefined' && typeof wx.previewImage === 'function') {
+      wx.previewImage({ current: url, urls });
+    }
+  },
+
+  toggleAllComments() {
+    if (this.data.reviewsLoading) return;
+    if (this.data.reviewsExpanded) {
+      const base = (this.data.info && Array.isArray(this.data.info.commentList) ? this.data.info.commentList : []);
+      const fmtImg = (u) => (app.getImgUrl ? app.getImgUrl(u) : u);
+      this.setData({ reviewsExpanded: false, reviewList: base.map((c) => reviewView.decorateComment(c, fmtImg)) });
+      return;
+    }
+    const topicId = this.data.id;
+    if (!topicId) return;
+    this.setData({ reviewsLoading: true });
+    app.sendRequest({
+      url: '/api/comment/list',
+      method: 'POST',
+      auth: false,
+      hideLoading: true,
+      data: { owner_type: 1, owner_id: topicId, pageNum: 1, pageSize: 50 },
+      success: (res) => {
+        const rows = (res && res.code == '200' && res.data && (res.data.rows || (Array.isArray(res.data) ? res.data : null))) || null;
+        if (!Array.isArray(rows)) { toast('全部评价暂未加载'); return; }
+        const fmtImg = (u) => (app.getImgUrl ? app.getImgUrl(u) : u);
+        this.setData({
+          reviewList: rows.map((c) => reviewView.decorateComment(c, fmtImg)),
+          reviewsExpanded: true,
+        });
+      },
+      fail: () => { toast('网络异常，稍后再试'); },
+      complete: () => { this.setData({ reviewsLoading: false }); },
     });
   },
   
@@ -2389,6 +2441,9 @@ Page({
           const rounded = Math.max(0, Math.min(5, Math.round(Number(res.data.averageRating) || 0)));
           const ratingStars = [];
           for (let i = 1; i <= rounded; i++) ratingStars.push({ star: i });
+          const fmtImg = (u) => (app.getImgUrl ? app.getImgUrl(u) : u);
+          const ratingBars = reviewView.buildRatingBars(res.data.ratingDistribution, res.data.commentCount);
+          const reviewList = (Array.isArray(res.data.commentList) ? res.data.commentList : []).map((c) => reviewView.decorateComment(c, fmtImg));
 
           that._canReport = canReportTopic(res.data, typeof app.getUserID === 'function' ? app.getUserID() : '');
           const routeStyle = routeMapStyleOf(res.data);
@@ -2401,6 +2456,9 @@ Page({
             // 稿 214:384 的数据条:与商家版 181:575 同一份格子(utils 里只有一份实现)
             statBar: buildTopicStatBar(res.data, { withPlayers: true }),
             ratingStars,
+            ratingBars,
+            reviewList,
+            reviewsExpanded: false,
             // 探店日/自由探索(productType=2):场次块换真场次卡,不再当「阵容」花名册渲染
             isExplore: Number(res.data.productType) === 2,
             ownerStateText: ownerStateText(res.data),

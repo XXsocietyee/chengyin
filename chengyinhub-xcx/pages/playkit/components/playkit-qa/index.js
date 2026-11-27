@@ -26,6 +26,24 @@ const { stripOptionKey, stripLeadingHandMark } = require('../../utils/playkit-qu
 function qaFeedback(text) { return stripLeadingHandMark(text); }
 const letterPool = require('../../utils/letter-pool.js');
 
+function clearCooldown(comp) {
+  if (comp && comp._cdTimer) { clearInterval(comp._cdTimer); comp._cdTimer = null; }
+}
+function startCooldown(comp, seconds) {
+  if (!comp) return;
+  clearCooldown(comp);
+  motion.haptic({ reducedMotion: comp.data && comp.data.reducedMotion, type: 'light' });
+  const total = Math.max(0, Math.min(30, Math.floor(Number(seconds) || 0)));
+  if (total <= 0) { if (comp.data && comp.data.cooldownLeft) comp.setData({ cooldownLeft: 0, cooldownPct: 0 }); return; }
+  let left = total;
+  comp.setData({ cooldownLeft: left, cooldownPct: 100 });
+  comp._cdTimer = setInterval(() => {
+    left -= 1;
+    if (left <= 0) { clearCooldown(comp); comp.setData({ cooldownLeft: 0, cooldownPct: 0 }); return; }
+    comp.setData({ cooldownLeft: left, cooldownPct: Math.round((left / total) * 100) });
+  }, 1000);
+}
+
 const KEYS = ['A', 'B', 'C', 'D'];
 /* 证据表(qa.table,2026-11-24 主人批准的原型):划掉的行按「本局 + 本站」记在模块里 ——
    组件重挂、页面隐藏再回来都还在;换一局 / 换一站就是另一份。只记行 id,不记对错。 */
@@ -140,6 +158,7 @@ Component({
     table: { type: Object, value: null },
     rules: { type: Array, value: [] },
     lastRule: { type: Number, value: 0 },
+    mistakeCooldownSec: { type: Number, value: 0 },
   },
   data: {
     /* ⚠️ 派生数据必须换个键名。写回被 observer 监听的那个属性(options)
@@ -170,6 +189,8 @@ Component({
     tableRows: [],
     ruleList: [],
     anyStruck: false,
+    cooldownLeft: 0,
+    cooldownPct: 0,
   },
   observers: {
     imageUrl() { if (this.data.imgFailed) this.setData({ imgFailed: false }); },
@@ -187,6 +208,7 @@ Component({
       // 次数涨了还没过 = 刚答错(任何题型):台面淡红闪一下(2026-11-24 业主);故事流 / 整屏都走这条回流,不只 settle()
       if (!this.data.passed && typeof this.selectComponent === 'function') { const stage = this.selectComponent('#cy-play-stage'); if (stage && stage.nudge) stage.nudge(); }
       if (this.data.passed || this.data.finished) return;
+      startCooldown(this, this.data.mistakeCooldownSec);
       if (this.data.mode !== 'type') {
         if (this.data.submitted) this.setData({ submitted: false });
         return;
@@ -292,6 +314,7 @@ Component({
   },
   lifetimes: {
     detached() {
+      clearCooldown(this);
       this._qaDisposed = true; this._qaVisible = false; this._qaEpoch = (this._qaEpoch || 0) + 1;
     },
   },
@@ -572,6 +595,7 @@ Component({
         return;
       }
       // 单选与多选都由按钮提交(F04:单选先选可换,确认才算)
+      if (this.data.cooldownLeft > 0) return;
       if (this.data.mode === 'pick') {
         if (this.data.judge === false) {
           const index = this.data.optionList.findIndex(o => o.state === 'is-on');
@@ -614,6 +638,8 @@ Component({
         return;
       }
       if (ok) {
+        clearCooldown(this);
+        if (this.data.cooldownLeft) this.setData({ cooldownLeft: 0, cooldownPct: 0 });
         if (this.data.mode === 'pick') {
           this.setData({
             // 多选按「勾没勾」标,不按下标 —— 勾的顺序与服务端选项顺序不是一回事
@@ -633,6 +659,7 @@ Component({
       if (d.lastRule != null) { this._ruleHot = Number(d.lastRule) || 0; this._ruleClosed = -1; }
       const exhausted = stage ? stage.miss() : true;
       if (stage && stage.nudge) stage.nudge();   // 答错台面淡红闪一下(2026-11-24 起不再抖)
+      if (!exhausted) startCooldown(this, this.data.mistakeCooldownSec);
       const pick = this.data.mode === 'pick';
       this._multiDismiss = !!(pick && multi && !exhausted);
       /* 答错要不要亮出正确答案由商家决定 —— 亮出来这题就没有第二次了。

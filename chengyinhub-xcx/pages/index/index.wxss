@@ -571,3 +571,13 @@ page {
 .v3-locprompt__btn { flex: 1; min-height: 88rpx; display: flex; align-items: center; justify-content: center; border-radius: var(--cy-comp-btn-radius); font-size: var(--cy-type-body); font-weight: 600; background: var(--cy-color-bg-surface); color: var(--cy-color-text-primary); }
 .v3-locprompt__btn--p { background: var(--cy-color-action-primary-bg); color: var(--cy-color-action-primary-fg); }
 .v3--reduced-motion .cy-img-fade { transition: none; } /* 2026-11-21:App 内减少动效时卡片封面直接落地 */
+.v3-disc { padding: 0 var(--cy-space-4) var(--cy-space-3); display: flex; flex-direction: column; gap: var(--cy-space-2); }
+.v3-disc__search { display: flex; align-items: center; gap: var(--cy-space-2); height: 76rpx; padding: 0 var(--cy-space-3); border-radius: var(--cy-radius-pill); background: var(--cy-color-bg-surface-subtle); }
+.v3-disc__input { flex: 1; font-size: var(--cy-type-body); color: var(--cy-color-text-primary); }
+.v3-disc__ph { color: var(--cy-color-text-tertiary); }
+.v3-disc__clear { padding: 0 10rpx; font-size: 32rpx; color: var(--cy-color-text-secondary); }
+.v3-disc__chips { white-space: nowrap; }
+.v3-disc__chip-row { display: inline-flex; gap: 12rpx; }
+.v3-disc__chip { padding: 10rpx 24rpx; border-radius: var(--cy-radius-pill); background: var(--cy-color-bg-surface-subtle); font-size: var(--cy-type-caption); color: var(--cy-color-text-secondary); }
+.v3-disc__chip.is-on { background: var(--cy-color-text-primary); color: var(--cy-color-bg-page); font-weight: 700; }
+.v2-fstats { margin-top: 6rpx; font-size: var(--cy-type-caption); color: var(--cy-color-text-secondary); font-variant-numeric: tabular-nums; }

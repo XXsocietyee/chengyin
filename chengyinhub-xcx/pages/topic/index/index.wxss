@@ -2237,3 +2237,22 @@ button::after {
 .castrow__face--i{ display:flex; align-items:center; justify-content:center; font-size:40rpx; font-weight:600; color:#FFFFFF; } /* ds-ok 角色色底上的白字首字 */
 .castrow__n{ margin-top:var(--cy-space-2); max-width:100%; font-size:var(--cy-type-body); font-weight:600; color:var(--cy-color-text-primary); overflow:hidden; text-overflow:ellipsis; }
 .castrow__s{ margin-top:4rpx; max-width:100%; font-size:var(--cy-type-caption); color:var(--cy-color-text-tertiary); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+
+/* Wave2: 评价分布柱 / 已实走通关徽章 / 三维评分 / 剧透点击展开 / 实景图 / 查看全部 */
+.rev-dist{ display:flex; flex-direction:column; gap:8rpx; margin:20rpx 0 24rpx; }
+.rev-dist__row{ display:flex; align-items:center; gap:14rpx; }
+.rev-dist__star{ width:48rpx; font-size:var(--cy-type-caption); color:var(--cy-color-text-secondary); font-variant-numeric:tabular-nums; }
+.rev-dist__track{ flex:1; height:10rpx; border-radius:var(--cy-radius-pill); background:var(--cy-comp-sheet-group-bg); overflow:hidden; }
+.rev-dist__fill{ height:100%; border-radius:var(--cy-radius-pill); background:#E5C27A; } /* ds-ok 评分分布金条 */
+.rev-dist__cnt{ width:44rpx; text-align:right; font-size:var(--cy-type-caption); color:var(--cy-color-text-tertiary); font-variant-numeric:tabular-nums; }
+.rev-head-row{ display:flex; align-items:center; gap:12rpx; flex-wrap:wrap; }
+.rev-verified{ padding:4rpx 14rpx; border-radius:var(--cy-radius-pill); background:rgba(229,194,122,.16); border:1rpx solid rgba(229,194,122,.4); font-size:20rpx; font-weight:600; color:#E5C27A; } /* ds-ok 已实走通关徽章 */
+.rev-dims{ display:flex; flex-wrap:wrap; gap:10rpx; margin:10rpx 0 6rpx; }
+.rev-dim{ padding:4rpx 14rpx; border-radius:var(--cy-radius-pill); background:var(--cy-comp-sheet-group-bg); font-size:22rpx; color:var(--cy-color-text-secondary); }
+.rev-spoiler{ position:relative; margin-top:12rpx; padding:18rpx; border-radius:var(--cy-radius-md); background:var(--cy-comp-sheet-group-bg); overflow:hidden; }
+.rev-spoiler__blur{ display:block; font-size:var(--cy-type-body); line-height:1.5; color:var(--cy-color-text-secondary); filter:blur(10rpx); opacity:.38; }
+.rev-spoiler__veil{ position:absolute; inset:0; display:flex; align-items:center; justify-content:center; background:rgba(14,12,11,.42); } /* ds-ok 防剧透遮罩 */
+.rev-spoiler__cta{ padding:10rpx 26rpx; border-radius:var(--cy-radius-pill); background:rgba(20,17,16,.9); border:1rpx solid rgba(229,194,122,.45); font-size:var(--cy-type-caption); font-weight:600; color:#E5C27A; } /* ds-ok 防剧透按钮 */
+.rev-photos{ display:flex; flex-wrap:wrap; gap:12rpx; margin-top:14rpx; }
+.rev-photo{ width:148rpx; height:148rpx; border-radius:var(--cy-radius-md); background:var(--cy-comp-sheet-group-bg); }
+.rev-more{ margin-top:20rpx; padding:22rpx 0; border-radius:var(--cy-radius-md); background:var(--cy-comp-sheet-group-bg); text-align:center; font-size:var(--cy-type-label); font-weight:600; color:var(--cy-color-text-primary); }

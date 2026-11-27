@@ -28,8 +28,14 @@ public interface IViewCommentService
      */
     public List<ViewComment> selectViewCommentList(ViewComment viewComment);
 
+    /** 聚合主题直评与子场次评价的可见顶层评价列表。 */
+    public List<ViewComment> selectTopicAggregatedComments(Long topicId);
+
     /** 同一对象下，本页评论的可见直接回复数。 */
     List<ViewComment> selectVisibleReplyCountsByParents(Long ownerType, Long ownerId, List<Long> parentIds);
+
+    /** 主题聚合评论页的可见直接回复数。 */
+    List<ViewComment> selectVisibleReplyCountsByTopicParents(Long topicId, List<Long> parentIds);
 
     /** 将公开评论汇总为 1-5 星数量分布。 */
     Map<Integer, Integer> summarizeRatingDistribution(List<ViewComment> comments);

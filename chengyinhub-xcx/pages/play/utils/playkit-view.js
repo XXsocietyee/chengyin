@@ -638,6 +638,7 @@ function pickPlayKit(view, now) {
         // P-10:作者在「结果反馈」里给这次结果写了话(服务端判完才给 outcomeFeedback)→ 由结算判定屏摆作者的话,
         // 这一屏不再写自己的兜底句;没写时为空串,兜底照旧
         authoredOutcome: view.outcomeFeedback && ['PASS', 'FAIL'].includes(view.outcomeFeedback.outcome) ? view.outcomeFeedback.outcome : '',
+        mistakeCooldownSec: Number(seg.mistakeCooldownSec) > 0 ? Number(seg.mistakeCooldownSec) : 0,
       });
     }
     if (name === 'scan') {
@@ -819,6 +820,7 @@ function pickPlayKit(view, now) {
       // 服务端记的上一次提交顺序:排对之后重进 / 静默回来,台面按它摆,不回到题面的打乱序(实走 A14 复核)
       lastOrder: Array.isArray(seg.lastOrder) ? seg.lastOrder : [],
       failureSeq: 0,
+      mistakeCooldownSec: Number(seg.mistakeCooldownSec) > 0 ? Number(seg.mistakeCooldownSec) : 0,
     });
   }
   /* 以物换物:题面全是公开的(物品 / 开局背包 / 目标 / 交换卡);每张卡的 fb 服务端不下发,
@@ -884,6 +886,7 @@ function pickPlayKit(view, now) {
       passed: !!seg.passed,
       lastCorrect: !!seg.lastCorrect,
       failureSeq: 0,
+      mistakeCooldownSec: Number(seg.mistakeCooldownSec) > 0 ? Number(seg.mistakeCooldownSec) : 0,
     });
   }
   if (name === 'classify') {
@@ -894,6 +897,7 @@ function pickPlayKit(view, now) {
       attempts: seg.attempts || 0,
       passed: !!seg.passed,
       lastCorrect: !!seg.lastCorrect,
+      mistakeCooldownSec: Number(seg.mistakeCooldownSec) > 0 ? Number(seg.mistakeCooldownSec) : 0,
     });
   }
   if (name === 'hiddenObject') {

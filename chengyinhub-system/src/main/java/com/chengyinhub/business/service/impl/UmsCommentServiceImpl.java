@@ -40,6 +40,22 @@ public class UmsCommentServiceImpl implements IUmsCommentService
     }
 
     @Override
+    public Double selectTopicAggregatedAvgRating(Long topicId)
+    {
+        return umsCommentMapper.selectTopicAggregatedAvgRating(topicId);
+    }
+
+    @Override
+    public List<Long> selectVerifiedTopicPlayerIds(Long topicId, List<Long> memberIds)
+    {
+        if (topicId == null || memberIds == null || memberIds.isEmpty())
+        {
+            return java.util.Collections.emptyList();
+        }
+        return umsCommentMapper.selectVerifiedTopicPlayerIds(topicId, memberIds);
+    }
+
+    @Override
     public List<Map<String, Object>> selectRatingSummaryByOwners(Long ownerType, List<Long> ownerIds) {
         return umsCommentMapper.selectRatingSummaryByOwners(ownerType, ownerIds);
     }

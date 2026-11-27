@@ -150,3 +150,8 @@
 .pe.pe--roll   { transform: translateY(calc(var(--pe-t) * 100%)); }
 .pe.pe--tumble { transform: translateX(calc(var(--pe-t) * 160rpx)) rotate(calc(var(--pe-t) * 90deg)); }
 .pe.pe--coin   { transform: translateY(calc(var(--pe-t) * 120rpx)) rotateY(calc(var(--pe-t) * 180deg)) scale(calc(1 - var(--pe-t) * .2)); }
+/* Wave2 错答微冷却进度条(防止 2 秒盲点试错,不锁死玩家) */
+.pk-cd { width: 100%; margin-top: 16rpx; padding: 14rpx 20rpx; box-sizing: border-box; border-radius: 14rpx; background: rgba(255, 92, 92, .12); border: 1rpx solid rgba(255, 92, 92, .28); } /* ds-ok 错答微冷却提示条 */
+.pk-cd__t { display: block; font-size: var(--cy-type-caption); color: rgba(255, 210, 210, .92); font-variant-numeric: tabular-nums; } /* ds-ok 错答微冷却文字 */
+.pk-cd__bar { margin-top: 10rpx; height: 6rpx; border-radius: 999rpx; background: rgba(255, 255, 255, .12); overflow: hidden; } /* ds-ok 错答冷却槽 */
+.pk-cd__fill { width: 100%; height: 100%; border-radius: 999rpx; background: rgba(255, 118, 118, .88); transform-origin: left center; transition: transform 1s linear; } /* ds-ok 错答冷却进度 */

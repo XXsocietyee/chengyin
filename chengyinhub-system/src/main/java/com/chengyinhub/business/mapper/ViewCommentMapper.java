@@ -28,9 +28,16 @@ public interface ViewCommentMapper
      */
     public List<ViewComment> selectViewCommentList(ViewComment viewComment);
 
+    /** 聚合主题直评(owner_type=1)与本主题下未删除场次评价(owner_type=2)的可见顶层评价。 */
+    public List<ViewComment> selectTopicAggregatedComments(@Param("topicId") Long topicId);
+
     /** 同一对象下，本页评论的可见直接回复数；空集合不匹配任何回复。 */
     List<ViewComment> selectVisibleReplyCountsByParents(@Param("ownerType") Long ownerType,
             @Param("ownerId") Long ownerId, @Param("parentIds") List<Long> parentIds);
+
+    /** 主题聚合评论页（含直评与子场次评价）的可见直接回复数。 */
+    List<ViewComment> selectVisibleReplyCountsByTopicParents(@Param("topicId") Long topicId,
+            @Param("parentIds") List<Long> parentIds);
 
     /**
      * 新增VIEW

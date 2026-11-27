@@ -10,6 +10,7 @@
 
 const reducedMotionBehavior = require('../../../../behaviors/reduced-motion.js');
 const motion = require('../../../../utils/motion.js');
+const { startCooldown, clearCooldown } = require('../../utils/mistake-cooldown.js');
 
 /** items → 本地行。就三个字段 —— 对错由 wxml 按 verdict 上色,别把答案状态混进来。 */
 function paint(items) {
@@ -52,6 +53,7 @@ Component({
     finished: { type: Boolean, value: false },
     lastCorrect: { type: Boolean, value: false },
     failureSeq: { type: Number, value: 0 },
+    mistakeCooldownSec: { type: Number, value: 0 },
   },
   data: {
     // ⚠️ 派生行换键名(rows),别写回被监听的 items —— 那会自触发死循环(见 playkit-observer-selfloop)
@@ -61,6 +63,8 @@ Component({
     picked: -1,         // 点选对调:先点的那一行
     verdict: '',        // '' 未判 / 'ok' 通过 / 'no' 判错
     submitting: false,
+    cooldownLeft: 0,
+    cooldownPct: 0,
   },
   observers: {
     failureSeq: function (value) {
@@ -88,9 +92,17 @@ Component({
       if (passed && this._configSignature && this._submittedOrder) passedOrders[this._configSignature] = this._submittedOrder;
       if (verdict !== this.data.verdict || this.data.submitting) this.setData({ verdict, submitting: false });
       // 判错整列抖一下(原型 .phone.shake);不逐行标红 —— 服务端只给整体对错
-      if (!passed) { const stage = this.selectComponent('#cy-play-stage'); if (stage && stage.nudge) stage.nudge(); }
+      if (!passed) {
+        const stage = this.selectComponent('#cy-play-stage');
+        if (stage && stage.nudge) stage.nudge();
+        if (!this.data.finished) startCooldown(this, this.data.mistakeCooldownSec);
+      } else {
+        clearCooldown(this);
+        if (this.data.cooldownLeft) this.setData({ cooldownLeft: 0, cooldownPct: 0 });
+      }
     },
   },
+  lifetimes: { detached() { clearCooldown(this); } },
   methods: {
     _moveRow: moveRow,
 
@@ -156,7 +168,7 @@ Component({
 
     onSubmit() {
       // 已通过 / 已结束 / 在途提交均不再交:防止连点烧次数或撞「已结束」
-      if (!canSubmit(this.data.rows) || this.data.verdict === 'ok' || this.data.passed || this.data.finished || this.data.submitting) return;
+      if (!canSubmit(this.data.rows) || this.data.verdict === 'ok' || this.data.passed || this.data.finished || this.data.submitting || this.data.cooldownLeft > 0) return;
       this.setData({ submitting: true });
       motion.haptic({ reducedMotion: this.data.reducedMotion, type: 'medium' });
       // ★ 只报顺序,不报对错 —— 对错在服务端

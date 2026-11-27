@@ -44,6 +44,7 @@ function canSubmit(placed, total) {
 }
 
 const { holdSubmit, releaseSubmit } = require('../../utils/submit-hold.js');
+const { startCooldown, clearCooldown } = require('../../utils/mistake-cooldown.js');
 
 Component({
   behaviors: [reducedMotionBehavior],
@@ -55,6 +56,7 @@ Component({
     attempts: { type: Number, value: 0 },
     passed: { type: Boolean, value: false },
     lastCorrect: { type: Boolean, value: false },
+    mistakeCooldownSec: { type: Number, value: 0 },
   },
   data: {
     total: 0,
@@ -63,6 +65,8 @@ Component({
     stack: [],
     binRows: [],
     ghost: null,          // 飞进分类箱的那张(只是演出,数据已经落定)
+    cooldownLeft: 0,
+    cooldownPct: 0,
   },
   observers: {
     'show, items, bins': function (show, items, bins) {
@@ -84,11 +88,18 @@ Component({
       const verdict = passed ? 'ok' : 'no';
       if (verdict !== this.data.verdict) this.setData({ verdict });
       // 判错整块抖一下(原型 .phone.shake);不逐条标红 —— 服务端只给整体对错
-      if (!passed) { const stage = this.selectComponent('#cy-play-stage'); if (stage && stage.nudge) stage.nudge(); }
+      if (!passed) {
+        const stage = this.selectComponent('#cy-play-stage');
+        if (stage && stage.nudge) stage.nudge();
+        startCooldown(this, this.data.mistakeCooldownSec);
+      } else {
+        clearCooldown(this);
+        if (this.data.cooldownLeft) this.setData({ cooldownLeft: 0, cooldownPct: 0 });
+      }
     },
   },
   // L02-157 / L02-159: 卸载时清掉守卫与演出定时器
-  lifetimes: { detached() { clearTimeout(this._ghostT); clearTimeout(this._ghostT2); releaseSubmit(this); } },
+  lifetimes: { detached() { clearTimeout(this._ghostT); clearTimeout(this._ghostT2); clearCooldown(this); releaseSubmit(this); } },
   methods: {
     _paint: paint,              // 纯算法出口,供单测
     _canSubmit: canSubmit,
@@ -134,7 +145,7 @@ Component({
     },
 
     onSubmit() {
-      if (this.data.passed || !canSubmit(this.data.placed, this.data.total) || !holdSubmit(this)) return;
+      if (this.data.passed || this.data.cooldownLeft > 0 || !canSubmit(this.data.placed, this.data.total) || !holdSubmit(this)) return;
       motion.haptic({ reducedMotion: this.data.reducedMotion, type: 'medium' });
       // ★ 只报放法,不报对错 —— 对错在服务端
       const placement = {};

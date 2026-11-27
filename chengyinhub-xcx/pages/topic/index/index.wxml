@@ -294,12 +294,22 @@
               </view>
               <view class="col3" bindtap="voteClick" aria-role="button" aria-label="写评价" hover-class="cy-pressed" hover-stay-time="80">写评价</view>
             </view>
+            <view class="rev-dist" wx:if="{{ratingBars.length}}">
+              <view class="rev-dist__row" wx:for="{{ratingBars}}" wx:key="star">
+                <text class="rev-dist__star">{{item.star}}★</text>
+                <view class="rev-dist__track"><view class="rev-dist__fill" style="width:{{item.percent}}%"></view></view>
+                <text class="rev-dist__cnt">{{item.count}}</text>
+              </view>
+            </view>
             <view class="scroll-list" style="margin-bottom: 0;">
-              <view class="li" wx:for="{{ info.commentList }}" wx:key="id">
+              <view class="li" wx:for="{{ reviewList }}" wx:key="id">
                 <view class="item">
                   <view class="item-top flex-cb">
                     <view class="col1">
-                      <view class="tit">{{item.memberNickname}}</view>
+                      <view class="rev-head-row">
+                        <view class="tit">{{item.memberNickname}}</view>
+                        <text class="rev-verified" wx:if="{{item.verified}}">已实走通关</text>
+                      </view>
                       <view class="time">{{item.createTime}}</view>
                     </view>
                     <view class="col2">
@@ -307,11 +317,24 @@
                       <text class="ugc-report" catchtap="reportComment" data-id="{{item.id}}" aria-role="button" aria-label="举报评价" hover-class="cy-pressed" hover-stay-time="80">举报</text>
                     </view>
                   </view>
-                  <view class="item-desc">
-                    {{item.contents}}
+                  <view class="rev-dims" wx:if="{{item.dimensions.length}}">
+                    <text class="rev-dim" wx:for="{{item.dimensions}}" wx:for-item="dim" wx:key="*this">{{dim}}</text>
+                  </view>
+                  <view class="rev-spoiler" wx:if="{{item.isSpoiler && !item.spoilerRevealed}}" data-index="{{index}}" bindtap="revealCommentSpoiler" aria-role="button" aria-label="含剧透评价，点此展开查看" hover-class="cy-pressed" hover-stay-time="80">
+                    <text class="rev-spoiler__blur">{{item.displayContents}}</text>
+                    <view class="rev-spoiler__veil"><text class="rev-spoiler__cta">含剧透 · 点击展开</text></view>
+                  </view>
+                  <view class="item-desc" wx:else>
+                    {{item.displayContents}}
+                  </view>
+                  <view class="rev-photos" wx:if="{{item.photos.length && item.spoilerRevealed}}">
+                    <image class="rev-photo" wx:for="{{item.photos}}" wx:for-item="purl" wx:key="*this" src="{{purl}}" data-url="{{purl}}" data-urls="{{item.photos}}" mode="aspectFill" lazy-load="true" bindtap="previewCommentImg" hover-class="cy-pressed" hover-stay-time="80" aria-role="button" aria-label="查看评价图片" />
                   </view>
                 </view>
               </view>
+            </view>
+            <view class="rev-more" wx:if="{{info.commentCount > 5}}" bindtap="toggleAllComments" aria-role="button" aria-label="{{reviewsExpanded ? '收起评价' : '查看全部评价'}}" hover-class="cy-pressed" hover-stay-time="80">
+              <text>{{reviewsLoading ? '加载中…' : (reviewsExpanded ? '收起部分评价' : '查看全部 ' + info.commentCount + ' 条评价')}}</text>
             </view>
           </block>
         </view>

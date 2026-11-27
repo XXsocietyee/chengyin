@@ -3208,6 +3208,7 @@ public class AdvancedGameRuntimeServiceImpl implements IAdvancedGameRuntimeServi
                 letterPool.put("removed", pool.removed());
                 value.put("letterPool", letterPool);
             }
+            putExperienceMetadata(value, cfg, actorMemberId, false);
             kit.put("qa", value);
         }
         /* 扫码:**回复内容扫完才给**。扫之前就下发,那句话在网络面板里就能看见,
@@ -3266,6 +3267,7 @@ public class AdvancedGameRuntimeServiceImpl implements IAdvancedGameRuntimeServi
             List<String> lastOrder = new ArrayList<>();
             for (JsonNode one : st.path("lastOrder")) lastOrder.add(one.asText(""));
             value.put("lastOrder", lastOrder);
+            putExperienceMetadata(value, cfg, actorMemberId, false);
             kit.put("sort", value);
         }
         /* R3 连线题:左右两组要给,右侧打乱;pairs 一个字不给 —— 哪条连哪条正是要连的。 */
@@ -3294,6 +3296,7 @@ public class AdvancedGameRuntimeServiceImpl implements IAdvancedGameRuntimeServi
             value.put("finished", st.path("finished").asBoolean(false));
             value.put("passed", st.path("passed").asBoolean(false));
             value.put("lastCorrect", st.path("lastCorrect").asBoolean(false));
+            putExperienceMetadata(value, cfg, actorMemberId, false);
             kit.put("match", value);
         }
         /* R3 分类题:分类箱与卡片要给,answer(哪张进哪个箱)一个字不给。 */
@@ -3322,6 +3325,7 @@ public class AdvancedGameRuntimeServiceImpl implements IAdvancedGameRuntimeServi
             value.put("finished", st.path("finished").asBoolean(false));
             value.put("passed", st.path("passed").asBoolean(false));
             value.put("lastCorrect", st.path("lastCorrect").asBoolean(false));
+            putExperienceMetadata(value, cfg, actorMemberId, false);
             kit.put("classify", value);
         }
         /* 以物换物:物品、背包、目标、换物全部是题面;每条换物的 fb 不给,
@@ -3641,7 +3645,83 @@ public class AdvancedGameRuntimeServiceImpl implements IAdvancedGameRuntimeServi
         putChallenge(kit, config, state, "shout", "seconds", null, actorMemberId);
         putChallenge(kit, config, state, "countdown", "seconds", "doneText", actorMemberId);
         putChallenge(kit, config, state, "stopwatch", "targetSeconds", "toleranceMs", actorMemberId);
+        putExperienceMetadata(kit, config, actorMemberId, true);
         return kit;
+    }
+
+    /** 运行期视图透传体验升级可选字段，缺省不写入以保持存量回包结构一致。 */
+    private void putExperienceMetadata(Map<String, Object> target, JsonNode source, Long actorMemberId, boolean includeCorridorBeats) {
+        if (source == null || !source.isObject()) return;
+        JsonNode cooldown = source.get("mistakeCooldownSec");
+        if (cooldown != null && cooldown.isIntegralNumber() && cooldown.canConvertToInt()) {
+            target.put("mistakeCooldownSec", Math.max(0, Math.min(15, cooldown.asInt())));
+        }
+        JsonNode challenge = source.get("hintChallenge");
+        if (challenge != null && challenge.isObject()) {
+            Map<String, Object> safeChallenge = new LinkedHashMap<>();
+            boolean on = challenge.path("enabled").asBoolean(true);
+            safeChallenge.put("enabled", on);
+            if (on) {
+                putText(safeChallenge, "kind", challenge);
+                JsonNode targetVal = challenge.get("target");
+                if (targetVal != null && targetVal.isNumber()) {
+                    safeChallenge.put("target", targetVal.isIntegralNumber() ? targetVal.asInt() : targetVal.asDouble());
+                }
+                putText(safeChallenge, "prompt", challenge);
+            }
+            target.put("hintChallenge", safeChallenge);
+        }
+        String fallbackImg = playMediaUrl(source.path("remoteFallbackImage").asText(""), actorMemberId);
+        if (!fallbackImg.isEmpty()) target.put("remoteFallbackImage", fallbackImg);
+        JsonNode ritual = source.get("faceDownRitual");
+        if (ritual != null && !ritual.isNull()) {
+            if (ritual.isIntegralNumber() && ritual.canConvertToInt()) {
+                target.put("faceDownRitual", Math.max(0, Math.min(120, ritual.asInt())));
+            } else if (ritual.isObject()) {
+                Map<String, Object> safeRitual = new LinkedHashMap<>();
+                if (ritual.has("enabled") && ritual.get("enabled").isBoolean()) {
+                    safeRitual.put("enabled", ritual.get("enabled").asBoolean());
+                }
+                for (String secField : new String[]{"seconds", "durationSec", "durationSeconds"}) {
+                    JsonNode sec = ritual.get(secField);
+                    if (sec != null && sec.isIntegralNumber() && sec.canConvertToInt()) {
+                        safeRitual.put(secField, Math.max(0, Math.min(120, sec.asInt())));
+                    }
+                }
+                putText(safeRitual, "title", ritual);
+                putText(safeRitual, "prompt", ritual);
+                putText(safeRitual, "doneText", ritual);
+                target.put("faceDownRitual", safeRitual);
+            }
+        }
+        if (includeCorridorBeats) {
+            JsonNode beats = source.get("corridorBeats");
+            if (beats != null && beats.isArray() && beats.size() > 0) {
+                List<Map<String, Object>> safeBeats = new ArrayList<>();
+                for (JsonNode beat : beats) {
+                    if (beat == null || !beat.isObject()) continue;
+                    Map<String, Object> row = new LinkedHashMap<>();
+                    putText(row, "id", beat);
+                    putText(row, "title", beat);
+                    putText(row, "text", beat);
+                    putText(row, "content", beat);
+                    putText(row, "line", beat);
+                    putText(row, "prompt", beat);
+                    String audio = playMediaUrl(beat.path("audioUrl").asText(""), actorMemberId);
+                    if (!audio.isEmpty()) row.put("audioUrl", audio);
+                    String voice = playMediaUrl(beat.path("voice").asText(""), actorMemberId);
+                    if (!voice.isEmpty()) row.put("voice", voice);
+                    for (String numField : new String[]{"distanceMeters", "distance", "progress", "triggerMeters", "lat", "lng"}) {
+                        JsonNode num = beat.get(numField);
+                        if (num != null && num.isNumber()) {
+                            row.put(numField, num.isIntegralNumber() ? num.asLong() : num.asDouble());
+                        }
+                    }
+                    safeBeats.add(row);
+                }
+                if (!safeBeats.isEmpty()) target.put("corridorBeats", safeBeats);
+            }
+        }
     }
 
     /** 留言一行:对玩家只露「哪句话、什么时候」,memberId 不出服务端。 */
@@ -4045,6 +4125,7 @@ public class AdvancedGameRuntimeServiceImpl implements IAdvancedGameRuntimeServi
             step.put("title", current.path("title").asText());
             step.put("body", current.path("body").asText());
             step.put("terminal", current.path("terminal").asBoolean(false));
+            putExperienceMetadata(step, current, null, false);
             List<Map<String, Object>> options = new ArrayList<>();
             for (JsonNode option : current.path("options")) {
                 Map<String, Object> item = new LinkedHashMap<>();

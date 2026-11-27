@@ -31,8 +31,17 @@ function createStoryNarration(opts) {
   }
   function ensure() {
     if (ctx) return ctx;
+    if (typeof api.setInnerAudioOption === 'function') {
+      try { api.setInnerAudioOption({ obeyMuteSwitch: false }); } catch (e) {}
+    }
     ctx = createAudio();
-    const next = () => { if (!current) return; current = null; playNext(); };
+    const next = () => {
+      if (!current) return;
+      const done = current.onEnd;
+      current = null;
+      if (typeof done === 'function') { try { done(); } catch (e) {} }
+      playNext();
+    };
     try { ctx.obeyMuteSwitch = false; } catch (e) {}
     if (typeof ctx.onEnded === 'function') ctx.onEnded(next);
     if (typeof ctx.onError === 'function') ctx.onError(next);
@@ -105,13 +114,21 @@ function createStoryNarration(opts) {
     if (!on) halt('stop', false);
     return on;
   }
+  function playClip(item) {
+    if (!on || !item || typeof item.url !== 'string' || !/^https:\/\//.test(item.url)) return false;
+    pausedItem = null;
+    pausedQueue = [];
+    queue = [];
+    start({ key: item.key || ('clip_' + Date.now()), url: item.url, onEnd: item.onEnd });
+    return true;
+  }
   function destroy() {
     halt('stop', false);
     if (ctx) { try { ctx.destroy(); } catch (e) {} ctx = null; }
   }
 
   return {
-    reveal, resume, setOn, destroy,
+    reveal, playClip, resume, setOn, destroy,
     stop: () => halt('stop', false),
     pause: () => halt('pause', true),
     isOn: () => on,

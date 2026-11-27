@@ -78,6 +78,7 @@ public final class AdvancedGamePublicProjection {
             // 呈现方式(施工契约 §1.5):下发的必须是**最终生效值**(显式配的或默认表推出来的),
             // 这样客户端铺故事流时不用自己存一份默认表。会话视图同源调同一个 resolvePresent。
             safe.put("present", AdvancedGameConfigValidator.resolvePresent(config));
+            copyExperienceMetadata(safe, config, true);
             copyTimer(safe, config.path("timer"));
             copyRandom(safe, config.path("random"));
             copyBranch(safe, config.path("branch"));
@@ -422,6 +423,7 @@ public final class AdvancedGamePublicProjection {
         }
         // 证据表与规则是题面,下发;选项上的 rule 与 correct/fb 一样只留服务端
         com.chengyinhub.business.service.support.QaEvidenceTableSupport.copyPublic(value, source);
+        copyExperienceMetadata(value, source, false);
     }
 
     /**
@@ -443,6 +445,7 @@ public final class AdvancedGamePublicProjection {
             safeItem.put("label", item.path("label").asText(""));
             putIfText(safeItem, "img", item);
         }
+        copyExperienceMetadata(value, source, false);
     }
 
     /**
@@ -468,6 +471,7 @@ public final class AdvancedGamePublicProjection {
             safeItem.put("id", item.path("id").asText(""));
             safeItem.put("label", item.path("label").asText(""));
         }
+        copyExperienceMetadata(value, source, false);
     }
 
     /**
@@ -493,6 +497,7 @@ public final class AdvancedGamePublicProjection {
             safeItem.put("id", item.path("id").asText(""));
             safeItem.put("label", item.path("label").asText(""));
         }
+        copyExperienceMetadata(value, source, false);
     }
 
     /**
@@ -890,6 +895,77 @@ public final class AdvancedGamePublicProjection {
     private static void putIfText(ObjectNode target, String field, JsonNode source) {
         JsonNode node = source.path(field);
         if (node.isTextual() && !node.asText().isEmpty()) target.put(field, node.asText());
+    }
+
+    /** 体验升级可选字段白名单投影：缺省不下发，保持存量投影逐字不变。 */
+    private static void copyExperienceMetadata(ObjectNode target, JsonNode source, boolean includeCorridorBeats) {
+        if (source == null || !source.isObject()) return;
+        JsonNode cooldown = source.get("mistakeCooldownSec");
+        if (cooldown != null && cooldown.isIntegralNumber() && cooldown.canConvertToInt()) {
+            int sec = Math.max(0, Math.min(15, cooldown.asInt()));
+            target.put("mistakeCooldownSec", sec);
+        }
+        JsonNode challenge = source.get("hintChallenge");
+        if (challenge != null && challenge.isObject()) {
+            ObjectNode safeChallenge = target.putObject("hintChallenge");
+            boolean on = challenge.path("enabled").asBoolean(true);
+            safeChallenge.put("enabled", on);
+            if (on) {
+                putIfText(safeChallenge, "kind", challenge);
+                JsonNode targetVal = challenge.get("target");
+                if (targetVal != null && targetVal.isNumber()) {
+                    if (targetVal.isIntegralNumber()) safeChallenge.put("target", targetVal.asInt());
+                    else safeChallenge.put("target", targetVal.asDouble());
+                }
+                putIfText(safeChallenge, "prompt", challenge);
+            }
+        }
+        putIfText(target, "remoteFallbackImage", source);
+        JsonNode ritual = source.get("faceDownRitual");
+        if (ritual != null && !ritual.isNull()) {
+            if (ritual.isIntegralNumber() && ritual.canConvertToInt()) {
+                target.put("faceDownRitual", Math.max(0, Math.min(120, ritual.asInt())));
+            } else if (ritual.isObject()) {
+                ObjectNode safeRitual = target.putObject("faceDownRitual");
+                if (ritual.has("enabled") && ritual.get("enabled").isBoolean()) {
+                    safeRitual.put("enabled", ritual.get("enabled").asBoolean());
+                }
+                for (String secField : new String[]{"seconds", "durationSec", "durationSeconds"}) {
+                    JsonNode sec = ritual.get(secField);
+                    if (sec != null && sec.isIntegralNumber() && sec.canConvertToInt()) {
+                        safeRitual.put(secField, Math.max(0, Math.min(120, sec.asInt())));
+                    }
+                }
+                putIfText(safeRitual, "title", ritual);
+                putIfText(safeRitual, "prompt", ritual);
+                putIfText(safeRitual, "doneText", ritual);
+            }
+        }
+        if (includeCorridorBeats) {
+            JsonNode beats = source.get("corridorBeats");
+            if (beats != null && beats.isArray() && beats.size() > 0) {
+                ArrayNode safeBeats = target.putArray("corridorBeats");
+                for (JsonNode beat : beats) {
+                    if (beat == null || !beat.isObject()) continue;
+                    ObjectNode row = safeBeats.addObject();
+                    putIfText(row, "id", beat);
+                    putIfText(row, "title", beat);
+                    putIfText(row, "text", beat);
+                    putIfText(row, "content", beat);
+                    putIfText(row, "line", beat);
+                    putIfText(row, "prompt", beat);
+                    putIfText(row, "audioUrl", beat);
+                    putIfText(row, "voice", beat);
+                    for (String numField : new String[]{"distanceMeters", "distance", "progress", "triggerMeters", "lat", "lng"}) {
+                        JsonNode num = beat.get(numField);
+                        if (num != null && num.isNumber()) {
+                            if (num.isIntegralNumber()) row.put(numField, num.asLong());
+                            else row.put(numField, num.asDouble());
+                        }
+                    }
+                }
+            }
+        }
     }
 
     private static void copyTimer(ObjectNode target, JsonNode source) {

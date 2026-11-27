@@ -17,10 +17,15 @@ const app = getApp();
  * 只读服务端事实:战报 /api/play/player-journey/report;评价走既有 /api/comment/add(owner_type 1 主题 / 2 场次)。
  * 微信分享卡片图仍用隐藏画布按同一版式画(onShareAppMessage imageUrl);「保存图片 / 分享视频」按业主「底部只有一行:分享 + 完成」撤掉。 */
 
-const STEPS = ['overview', 'rank', 'rate', 'share'];
+const STEPS = ['overview', 'rate', 'share', 'rank'];
 const MAX_REVIEW = 500;
 // 评价标签片(proto st-rate):点中的随文字一起提交,提交时写在正文前面
 const TAGS = ['故事好', '地点选得好', '谜题有意思', '路太远', '提示不够', '太难了'];
+const DEFAULT_DIMS = [
+  { key: 'story', label: '故事氛围', value: 0 },
+  { key: 'play', label: '互动玩法', value: 0 },
+  { key: 'route', label: '路线实景', value: 0 },
+];
 const ENTER_MS = 34;
 const SCORE_COUNT_AT = 1100;
 
@@ -38,7 +43,7 @@ Page({
     state: 'loading', stateKind: 'loading', stateTitle: '加载中', stateCta: '',
     step: 'overview', stepIndex: 0, steps: STEPS, navTop: 64, reduced: false,
     report: null, offer: null, topicName: '', ovOn: false, soK: null, rankOn: false,
-    stars: 0, starList: [1, 2, 3, 4, 5], tags: TAGS.map(label => ({ label, on: false })), review: '', reviewMax: MAX_REVIEW, rateBusy: false, rateError: '', thanks: false,
+    stars: 0, starList: [1, 2, 3, 4, 5], dimRatings: DEFAULT_DIMS.map(d => Object.assign({}, d)), spoiler: false, tags: TAGS.map(label => ({ label, on: false })), review: '', reviewMax: MAX_REVIEW, rateBusy: false, rateError: '', thanks: false,
     shareImage: '', shareKind: 'post', shareTabs: [{ key: 'post', label: '帖文' }, { key: 'story', label: '故事' }], saveBusy: false,
     privacyGateShow: false
   },
@@ -89,6 +94,7 @@ Page({
       if (!report.finished) { this.setData({ state: 'error', stateKind: 'not-started', stateTitle: '这一局还没结束', stateCta: '' }); return; }
       this.setData({ state: 'ready', report });
       this._enterOverview();
+      this._paintCard();
       this._fillTopicName(report.topicId || this._query.topicId);
       this._loadOffer(report.topicId || this._query.topicId);
     });
@@ -127,7 +133,7 @@ Page({
       success: res => {
         const d = res && String(res.code) === '200' && res.data;
         if (!d || !d.name || this._gone || this.data.topicName) return;
-        this.setData({ topicName: d.name });
+        this.setData({ topicName: d.name }, () => this._paintCard());
       } });
   },
 
@@ -160,7 +166,7 @@ Page({
     }
     if (step === 'share') this._paintCard();
   },
-  next() { this._go(STEPS[Math.min(STEPS.length - 1, this.data.stepIndex + 1)]); },
+  _next() { this._go(STEPS[Math.min(STEPS.length - 1, this.data.stepIndex + 1)]); },
   // 导航返回:流程内退一步;第一步退出页面。
   onBack() {
     if (this.data.stepIndex > 0) { this._go(STEPS[this.data.stepIndex - 1]); return; }
@@ -173,13 +179,29 @@ Page({
     else wx.reLaunch({ url: ticketWalletUrl((this.data.report && this.data.report.topicId) || this._query.topicId) });
   },
   goRank() { this._go('rank'); },
+  goRate() { this._go('rate'); },
 
   // ——— 评价 ———
   pickStar(e) {
     const n = Number(e.currentTarget.dataset.n) || 0;
     this._rateEdited();
-    this.setData({ stars: n, rateError: '' });
+    const dims = (this.data.dimRatings || []).map(d => (d.value > 0 ? d : Object.assign({}, d, { value: n })));
+    this.setData({ stars: n, dimRatings: dims, rateError: '' });
     motion.haptic({ type: 'light' });
+  },
+  pickDimStar(e) {
+    const ds = (e && e.currentTarget && e.currentTarget.dataset) || {};
+    const n = Number(ds.n) || 0;
+    const key = String(ds.key || '');
+    if (!key || !n) return;
+    this._rateEdited();
+    const dims = (this.data.dimRatings || []).map(d => (d.key === key ? Object.assign({}, d, { value: n }) : d));
+    this.setData({ dimRatings: dims, rateError: '' });
+    motion.haptic({ type: 'light' });
+  },
+  toggleSpoiler() {
+    this._rateEdited();
+    this.setData({ spoiler: !this.data.spoiler, rateError: '' });
   },
   toggleTag(e) {
     const i = Number(e.currentTarget.dataset.i);
@@ -192,7 +214,17 @@ Page({
   _reviewText() {
     const picked = this.data.tags.filter(t => t.on).map(t => t.label);
     const text = this.data.review.trim();
-    return [picked.join('，'), text].filter(Boolean).join('。').slice(0, MAX_REVIEW);
+    const main = [picked.join('，'), text].filter(Boolean).join('。');
+    if (!main) return '';
+    const prefix = [];
+    if (this.data.spoiler) prefix.push('[剧透]');
+    const dims = this.data.dimRatings || [];
+    const byKey = {};
+    dims.forEach(d => { byKey[d.key] = d.value || 0; });
+    if (byKey.story > 0 && byKey.play > 0 && byKey.route > 0) {
+      prefix.push('[氛围' + byKey.story + '/玩法' + byKey.play + '/实景' + byKey.route + ']');
+    }
+    return prefix.concat([main]).join(' ').slice(0, MAX_REVIEW);
   },
   // L09-059:失败后改了星级/标签/文字 = 新的评价意图,换新 request_id(旧 id 对应的是旧内容)
   _rateEdited() { if (!this.data.rateBusy) this._rateReqId = ''; },
@@ -204,13 +236,22 @@ Page({
     if (!this.data.stars) { this.setData({ rateError: '先选星级' }); return; }
     if (!text) { this.setData({ rateError: '写一句再提交' }); return; }
     if (this.data.rateBusy) return;
-    const ownerType = report.activityId ? 2 : 1;
-    const ownerId = report.activityId || report.topicId;
+    const q = this._query || {};
+    const topicId = report.topicId || q.topicId || '';
+    const activityId = report.activityId || q.activityId || '';
+    const ownerType = topicId ? 1 : (activityId ? 2 : 1);
+    const ownerId = topicId || activityId;
     if (!view.isId(ownerId)) { this.setData({ rateError: '这一局暂时不能评价' }); return; }
     this.setData({ rateBusy: true, rateError: '' });
     // E-B13:同一次评价意图复用同一个 request_id,网络失败后重试服务端只落一条;成功后清掉,下一次是新意图。
     if (!this._rateReqId) this._rateReqId = 'req_' + Date.now() + '_' + Math.random().toString(36).slice(2, 10);
-    api.rate(app, ownerType, ownerId, this.data.stars, text, this._rateReqId).then(res => {
+    const extra = {};
+    if (view.isId(topicId)) extra.topicId = topicId;
+    if (view.isId(activityId)) extra.activityId = activityId;
+    const submitFn = typeof api.rateWithMeta === 'function'
+      ? api.rateWithMeta(app, ownerType, ownerId, this.data.stars, text, this._rateReqId, extra)
+      : api.rate(app, ownerType, ownerId, this.data.stars, text, this._rateReqId);
+    submitFn.then(res => {
       if (this._gone) return;
       if (api.ok(res)) { this._rateReqId = ''; this._rated = true; this.setData({ rateBusy: false, thanks: true }); motion.haptic({ type: 'medium' }); return; }
       // 服务端原文(内容安全、频控等)照原样显示在字段下面。

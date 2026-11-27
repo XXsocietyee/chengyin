@@ -134,7 +134,7 @@
   last-option-id="{{kit.lastOptionId}}" last-option-ids="{{kit.lastOptionIds}}"
   feedback-images="{{kit.feedbackImages}}" failure-seq="{{kit.failureSeq}}"
   multi="{{kit.multi}}" attempts="{{kit.attempts}}" feedback-text="{{kit.feedback}}" authored-outcome="{{kit.authoredOutcome}}"
-  passed="{{kit.passed}}" finished="{{kit.finished}}" remember="{{kit.remember}}"
+  passed="{{kit.passed}}" finished="{{kit.finished}}" remember="{{kit.remember}}" mistake-cooldown-sec="{{kit.mistakeCooldownSec}}"
   bind:submit="onSubmit" bind:shoot="onShoot" bind:audio="onAudio"
   bind:continue="onContinue"
   bind:verdict="onVerdict" bind:close="onClose" bind:reference="onReference" />
@@ -256,7 +256,7 @@
 <cy-playkit-sort wx:elif="{{kit.type === 'sort'}}" inline="{{inline}}"
   show="{{show}}" prompt="{{kit.prompt}}" items="{{kit.items}}"
   attempts="{{kit.attempts}}" passed="{{kit.passed}}" finished="{{kit.finished}}"
-  last-correct="{{kit.lastCorrect}}" last-order="{{kit.lastOrder}}" failure-seq="{{kit.failureSeq}}"
+  last-correct="{{kit.lastCorrect}}" last-order="{{kit.lastOrder}}" failure-seq="{{kit.failureSeq}}" mistake-cooldown-sec="{{kit.mistakeCooldownSec}}"
   bind:submit="onSubmit" bind:close="onClose" />
 
 <cy-playkit-barter wx:elif="{{kit.type === 'barter'}}" inline="{{inline}}"
@@ -267,7 +267,7 @@
 
 <cy-playkit-match wx:elif="{{kit.type === 'match'}}" inline="{{inline}}"
   show="{{show}}" prompt="{{kit.prompt}}" left="{{kit.left}}" right="{{kit.right}}"
-  attempts="{{kit.attempts}}" passed="{{kit.passed}}" last-correct="{{kit.lastCorrect}}" failure-seq="{{kit.failureSeq}}"
+  attempts="{{kit.attempts}}" passed="{{kit.passed}}" last-correct="{{kit.lastCorrect}}" failure-seq="{{kit.failureSeq}}" mistake-cooldown-sec="{{kit.mistakeCooldownSec}}"
   bind:submit="onSubmit" bind:close="onClose" />
 
 <cy-playkit-compare wx:elif="{{kit.type === 'compare'}}" inline="{{inline}}"
@@ -286,7 +286,7 @@
 
 <cy-playkit-classify wx:elif="{{kit.type === 'classify'}}"
   show="{{show}}" prompt="{{kit.prompt}}" bins="{{kit.bins}}" items="{{kit.items}}"
-  attempts="{{kit.attempts}}" passed="{{kit.passed}}" last-correct="{{kit.lastCorrect}}"
+  attempts="{{kit.attempts}}" passed="{{kit.passed}}" last-correct="{{kit.lastCorrect}}" mistake-cooldown-sec="{{kit.mistakeCooldownSec}}"
   bind:submit="onSubmit" bind:close="onClose" />
 
 <cy-playkit-journey-check wx:elif="{{kit.type === 'journeycheck'}}"

@@ -9,7 +9,7 @@
     <text class="phl__left" wx:if="{{helpPanel.freeLeft > 0}}">本局剩余免费 {{helpPanel.freeLeft}} 次</text>
     <view class="tb-group" wx:if="{{helpPanel.rows.length}}">
       <view class="tb-row phl__row {{item.state === 'gated' || item.state === 'unavailable' ? 'is-off' : ''}}" wx:for="{{helpPanel.rows}}" wx:key="level"
-            data-level="{{item.level}}" bindtap="tapHelpRow" aria-role="button" aria-label="{{item.label}}，{{item.pending ? '结果待确认' : item.action}}" hover-class="cy-pressed" hover-stay-time="80">
+            data-level="{{item.level}}" data-charge="{{item.state === 'free' ? '1' : ''}}" bindtap="tapHelpRow" aria-role="button" aria-label="{{item.label}}，{{item.pending ? '结果待确认' : item.action}}" hover-class="cy-pressed" hover-stay-time="80">
         <view class="tb-copy">
           <text class="tb-name">{{item.label}}</text>
           <text class="phl__content {{item.fresh ? 'cy-rise-in' : ''}}" wx:if="{{item.content && item.contentType !== 'IMAGE' && helpPanel.doneLevel !== item.level}}" user-select>{{item.content}}</text>
@@ -23,6 +23,15 @@
           <view wx:if="{{helpPanel.busyLevel === item.level || helpPanel.doneLevel === item.level}}" class="cy-mm cy-mm--{{helpPanel.busyLevel === item.level ? 'busy' : 'done'}}" aria-hidden="true"><view class="cy-mm__spin"></view><view class="cy-mm__check"></view></view>
         </view>
       </view>
+    </view>
+    <view class="phl__charge" wx:if="{{helpPanel.charge && helpPanel.charge.active}}" aria-live="polite">
+      <text class="phl__charge-k">充能解锁提示 · {{helpPanel.charge.label}}</text>
+      <view class="phl__orb" bindtap="tapHintChargeOrb" aria-role="button" aria-label="轻点信号球充能，当前进度 {{helpPanel.charge.progress}}%" hover-class="cy-pressed" hover-stay-time="60">
+        <view class="phl__orb-fill" style="transform:scale({{0.35 + 0.65 * helpPanel.charge.progress / 100}})"></view>
+        <text class="phl__orb-pct">{{helpPanel.charge.progress}}%</text>
+      </view>
+      <text class="phl__charge-sub">{{helpPanel.charge.prompt || '摇一摇手机或轻点光球 6 次充能'}}</text>
+      <view class="phl__charge-cancel" bindtap="cancelHintCharge" aria-role="button" aria-label="取消充能" hover-class="cy-pressed" hover-stay-time="80">取消</view>
     </view>
     <text class="phl__err" wx:if="{{helpPanel.notice}}">{{helpPanel.notice}}</text>
     <view class="tb-group">

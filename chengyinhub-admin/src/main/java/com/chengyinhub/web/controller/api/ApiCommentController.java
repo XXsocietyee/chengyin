@@ -244,8 +244,10 @@ public class ApiCommentController extends BaseController {
     @Parameters({
             @Parameter(name = "owner_type", description = "类型1、主题  2、活动  3、创意广场"),
             @Parameter(name = "owner_id", description = "主题ID/活动ID/创意广场帖子ID"),
+            @Parameter(name = "limit", description = "可选：每页条数上限(1-100，未传 pageSize 时生效)")
     })
-    public AjaxResult commentList(String owner_type, String owner_id) {
+    public AjaxResult commentList(String owner_type, String owner_id,
+                                  @org.springframework.web.bind.annotation.RequestParam(value = "limit", required = false) Integer limit) {
 
         Long ownerType = Convert.toLong(owner_type, 0L);
         Long ownerId = Convert.toLong(owner_id, 0L);
@@ -255,23 +257,35 @@ public class ApiCommentController extends BaseController {
         if (ownerType == 4 && !commentFacts.reviewTargetExists(4L, ownerId))
             return error("据点未开放或已下线");
 
-        ViewComment viewComment = new ViewComment();
-        viewComment.setOwnerType(ownerType);
-        viewComment.setOwnerId(ownerId);
-        viewComment.setStatus(1);
-        viewComment.setDelFlag(0);
-
         List<ViewComment> list;
-        startPage();
-        list = viewCommentService.selectViewCommentList(viewComment);
+        startCommentPage(limit);
+        if (ownerType == 1L) {
+            // 主题评价聚合：合并主题直评(owner_type=1)与本主题下未删除活动场次评价(owner_type=2)
+            list = viewCommentService.selectTopicAggregatedComments(ownerId);
+        } else {
+            ViewComment viewComment = new ViewComment();
+            viewComment.setOwnerType(ownerType);
+            viewComment.setOwnerId(ownerId);
+            viewComment.setStatus(1);
+            viewComment.setDelFlag(0);
+            list = viewCommentService.selectViewCommentList(viewComment);
+        }
+        if (list == null) {
+            list = java.util.Collections.emptyList();
+        }
 
         // 只查当前页，复用旧评论 status/del_flag 可见性；不改变 PageHelper 的 rows/total。
         Map<Long, Long> replyCounts = new HashMap<>();
         if (!list.isEmpty()) {
             List<Long> parentIds = new java.util.ArrayList<>();
             for (ViewComment comment : list) parentIds.add(comment.getId());
-            for (ViewComment count : viewCommentService.selectVisibleReplyCountsByParents(ownerType, ownerId, parentIds)) {
-                replyCounts.put(count.getId(), count.getReplyCommentCount());
+            List<ViewComment> counts = ownerType == 1L
+                    ? viewCommentService.selectVisibleReplyCountsByTopicParents(ownerId, parentIds)
+                    : viewCommentService.selectVisibleReplyCountsByParents(ownerType, ownerId, parentIds);
+            if (counts != null) {
+                for (ViewComment count : counts) {
+                    replyCounts.put(count.getId(), count.getReplyCommentCount());
+                }
             }
         }
         for (ViewComment comment : list) {
@@ -331,8 +345,39 @@ public class ApiCommentController extends BaseController {
             }
         }
 
+        // 富化增量展示字段（图片数组、剧透标记、干净正文、标签、多维评分、已核验玩家徽章）
+        if (!list.isEmpty()) {
+            java.util.Set<Long> verifiedIds = java.util.Collections.emptySet();
+            if (ownerType == 1L && umsCommentService != null) {
+                List<Long> memberIds = com.chengyinhub.business.service.support.ReviewCommentEnricher.distinctMemberIds(list);
+                if (!memberIds.isEmpty()) {
+                    List<Long> found = umsCommentService.selectVerifiedTopicPlayerIds(ownerId, memberIds);
+                    if (found != null && !found.isEmpty()) {
+                        verifiedIds = new java.util.HashSet<>(found);
+                    }
+                }
+            }
+            com.chengyinhub.business.service.support.ReviewCommentEnricher.enrichAll(list, verifiedIds);
+        }
+
         TableDataInfo data = getDataTable(list);
         return AjaxResult.success(data);
+    }
+
+    /** 兼容无 limit 参数的旧 Java 调用。 */
+    public AjaxResult commentList(String owner_type, String owner_id) {
+        return commentList(owner_type, owner_id, null);
+    }
+
+    private void startCommentPage(Integer limit) {
+        if (limit != null && limit > 0
+                && StringUtils.isEmpty(com.chengyinhub.common.utils.ServletUtils.getParameter("pageSize"))) {
+            Integer pageNum = com.chengyinhub.common.utils.ServletUtils.getParameterToInt("pageNum", 1);
+            int safePageNum = pageNum == null || pageNum < 1 ? 1 : pageNum;
+            com.github.pagehelper.PageHelper.startPage(safePageNum, Math.min(100, limit));
+            return;
+        }
+        startPage();
     }
 
     @Operation(summary = "删除评论")

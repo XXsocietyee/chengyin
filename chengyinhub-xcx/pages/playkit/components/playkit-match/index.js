@@ -12,6 +12,7 @@
 
 const reducedMotionBehavior = require('../../../../behaviors/reduced-motion.js');
 const motion = require('../../../../utils/motion.js');
+const { startCooldown, clearCooldown } = require('../../utils/mistake-cooldown.js');
 
 /** 一列条目 → 本地行。badge = 它在 pairs 里的序号 +1(0 = 还没连),渲染时按 verdict 上色。 */
 function paintSide(list, side, pairs) {
@@ -65,6 +66,7 @@ Component({
     passed: { type: Boolean, value: false },
     lastCorrect: { type: Boolean, value: false },
     failureSeq: { type: Number, value: 0 },
+    mistakeCooldownSec: { type: Number, value: 0 },
   },
   data: {
     // ⚠️ 派生行换键名(leftRows/rightRows),别写回被监听的 left/right —— 那会自触发死循环
@@ -77,6 +79,8 @@ Component({
     verdict: '',          // '' 未判 / 'ok' 通过 / 'no' 判错
     lines: [],
     submitting: false,
+    cooldownLeft: 0,
+    cooldownPct: 0,
   },
   observers: {
     failureSeq: function (value) {
@@ -101,17 +105,22 @@ Component({
       this._seenAttempts = now;
       if (!(attempts > 0)) return;
       if (passed) {
-        if (this.data.verdict !== 'ok' || this.data.submitting) this.setData({ verdict: 'ok', submitting: false });
+        clearCooldown(this);
+        if (this.data.verdict !== 'ok' || this.data.submitting || this.data.cooldownLeft) this.setData({ verdict: 'ok', submitting: false, cooldownLeft: 0, cooldownPct: 0 });
         return;
       }
       if (seen != null && now <= seen) return;
       const verdict = passed ? 'ok' : 'no';
       if (verdict !== this.data.verdict || this.data.submitting) this.setData({ verdict, submitting: false });
       // 判错整块抖一下(原型 .phone.shake);不逐条标红 —— 服务端只给整体对错
-      if (!passed) { const stage = this.selectComponent('#cy-play-stage'); if (stage && stage.nudge) stage.nudge(); }
+      if (!passed) {
+        const stage = this.selectComponent('#cy-play-stage');
+        if (stage && stage.nudge) stage.nudge();
+        startCooldown(this, this.data.mistakeCooldownSec);
+      }
     },
   },
-  lifetimes: { detached() { clearTimeout(this._drawT); } },
+  lifetimes: { detached() { clearTimeout(this._drawT); clearCooldown(this); } },
   methods: {
     _paintSide: paintSide,      // 纯算法出口,供单测
     _pairLines: pairLines,
@@ -219,7 +228,7 @@ Component({
 
     onSubmit() {
       // 已通过 / 在途提交不再交:防止连点烧次数或撞「已结束」
-      if (!canSubmit(this.data.pairedCount, this.data.total) || this.data.verdict === 'ok' || this.data.passed || this.data.submitting) return;
+      if (!canSubmit(this.data.pairedCount, this.data.total) || this.data.verdict === 'ok' || this.data.passed || this.data.submitting || this.data.cooldownLeft > 0) return;
       this.setData({ submitting: true });
       motion.haptic({ reducedMotion: this.data.reducedMotion, type: 'medium' });
       // ★ 只报玩家连的那些,不报对错 —— 对错在服务端

@@ -2281,13 +2281,19 @@ public class ApiTopicController extends BaseController {
 
     @PostMapping("/info-to-user")
     @Parameters({
-            @Parameter(name = "id", description = "主题id")
+            @Parameter(name = "id", description = "主题id"),
+            @Parameter(name = "commentLimit", description = "返回评价条数上限(1-100，默认5)"),
+            @Parameter(name = "limit", description = "兼容参数：返回评价条数上限(1-100)"),
+            @Parameter(name = "pageSize", description = "兼容参数：返回评价条数上限(1-100)")
     })
     // owner 2026-10-24「游客可浏览，写入时弹窗登录」:主题详情/封面对游客开放只读。
     // 游客 memberId=0:可见性只走公开闸(status/user_status/圈子公开闸),本人态全部为否
     // (isSignUp/isRegistrationMerchant/isOwner=0、不下发驳回原因、多章剧情只解锁首章、不放行承接站)。
     @Anonymous
-    public AjaxResult topicInfo(String id) {
+    public AjaxResult topicInfo(String id,
+                                @RequestParam(value = "commentLimit", required = false) Integer commentLimit,
+                                @RequestParam(value = "limit", required = false) Integer limit,
+                                @RequestParam(value = "pageSize", required = false) Integer pageSize) {
         CmsTopic cmsTopic = new CmsTopic();
 
 
@@ -2487,32 +2493,36 @@ public class ApiTopicController extends BaseController {
                 topicInfoVO.setRegistrationMerchantCount(countJoinedShopMerchants(topicId));
             }
 
-            //主题评价
-            ViewComment viewComment = new ViewComment();
-            viewComment.setOwnerType(1L);
-            viewComment.setOwnerId(topicId);
-            viewComment.setStatus(1);
-            viewComment.setDelFlag(0);
-
-            List<ViewComment> list = commentService.selectViewCommentList(viewComment);
+            //主题评价：聚合主题直评(owner_type=1)与本主题下所有未删除活动场次评价(owner_type=2)
+            List<ViewComment> list = commentService.selectTopicAggregatedComments(topicId);
+            if (list == null) {
+                list = Collections.emptyList();
+            }
             topicInfoVO.setCommentCount(list.size());
 
-            UmsComment umsComment = new UmsComment();
-            umsComment.setOwnerType(1L);
-            umsComment.setOwnerId(topicId);
-            umsComment.setStatus(1);
-            umsComment.setDelFlag(0);
-
-            Double rating = umsCommentService.selectAvgRatingByCondition(umsComment);
+            Double rating = umsCommentService.selectTopicAggregatedAvgRating(topicId);
+            if (rating == null && !list.isEmpty()) {
+                rating = com.chengyinhub.business.service.support.ReviewCommentEnricher.calculateAverageRating(list);
+            }
             topicInfoVO.setAverageRating(rating);
             topicInfoVO.setRatingDistribution(commentService.summarizeRatingDistribution(list));
 
-            //主题评价取5条
-            if (list.size() > 0) {
+            //主题评价默认取5条，传入 commentLimit/limit/pageSize 时支持最多返回 100 条
+            int previewLimit = resolveTopicCommentLimit(commentLimit, limit, pageSize);
+            if (!list.isEmpty()) {
                 List<ViewComment> commentList = new ArrayList<>();
-                for (int i = 0; i < Math.min(5, list.size()); i++) {
+                for (int i = 0; i < Math.min(previewLimit, list.size()); i++) {
                     commentList.add(list.get(i));
                 }
+                Set<Long> verifiedIds = Collections.emptySet();
+                List<Long> commenterIds = com.chengyinhub.business.service.support.ReviewCommentEnricher.distinctMemberIds(commentList);
+                if (!commenterIds.isEmpty()) {
+                    List<Long> found = umsCommentService.selectVerifiedTopicPlayerIds(topicId, commenterIds);
+                    if (found != null && !found.isEmpty()) {
+                        verifiedIds = new HashSet<>(found);
+                    }
+                }
+                com.chengyinhub.business.service.support.ReviewCommentEnricher.enrichAll(commentList, verifiedIds);
                 topicInfoVO.setCommentList(commentList);
             }
 
@@ -2626,6 +2636,21 @@ public class ApiTopicController extends BaseController {
         } else {
             return new AjaxResult(404, "主题活动不存在");
         }
+    }
+
+    /** 保留 Java 调用方与既有测试的 1 参入口；HTTP 入口使用上方带可选评价上限的签名。 */
+    public AjaxResult topicInfo(String id) {
+        return topicInfo(id, null, null, null);
+    }
+
+    static int resolveTopicCommentLimit(Integer commentLimit, Integer limit, Integer pageSize) {
+        Integer chosen = commentLimit != null && commentLimit > 0 ? commentLimit
+                : limit != null && limit > 0 ? limit
+                : pageSize != null && pageSize > 0 ? pageSize : null;
+        if (chosen == null) {
+            return 5;
+        }
+        return Math.max(1, Math.min(100, chosen));
     }
 
 

@@ -25,10 +25,14 @@
     <view class="so__fb {{verdict === 'ok' ? 'is-ok' : 'is-no'}}" wx:if="{{verdict}}">
       {{verdict === 'ok' ? '全排对了' : (finished ? '次数用完了，这次不扣生命' : '还没排对，挪一挪再交')}}
     </view>
+    <view class="pk-cd" wx:if="{{cooldownLeft > 0}}" aria-live="polite">
+      <text class="pk-cd__t">线索核对冷却中，{{cooldownLeft}} 秒后可再次提交</text>
+      <view class="pk-cd__bar"><view class="pk-cd__fill" style="transform:scaleX({{cooldownPct / 100}})"></view></view>
+    </view>
   </view>
   <!-- 2026-11-24 业主:除了答题确认不留按钮 —— 过了之后整屏点一下继续(台面 done-tap),不再出「继续」钮 -->
-  <view wx:if="{{verdict !== 'ok' && !finished}}" class="g-btn {{rows.length && verdict !== 'ok' && !submitting ? '' : 'g-btn--disabled'}} pe pe--up" bindtap="onSubmit"
-        aria-role="button" aria-label="{{submitting ? '提交中' : '提交排好的顺序'}}" aria-disabled="{{!rows.length || submitting}}" hover-class="g-btn--press" hover-stay-time="80">
-    {{submitting ? '提交中…' : '就这个顺序'}}
+  <view wx:if="{{verdict !== 'ok' && !finished}}" class="g-btn {{rows.length && verdict !== 'ok' && !submitting && !(cooldownLeft > 0) ? '' : 'g-btn--disabled'}} pe pe--up" bindtap="onSubmit"
+        aria-role="button" aria-label="{{cooldownLeft > 0 ? '冷却中 ' + cooldownLeft + ' 秒' : (submitting ? '提交中' : '提交排好的顺序')}}" aria-disabled="{{!rows.length || submitting || cooldownLeft > 0}}" hover-class="g-btn--press" hover-stay-time="80">
+    {{cooldownLeft > 0 ? cooldownLeft + ' 秒后重试' : (submitting ? '提交中…' : '就这个顺序')}}
   </view>
 </cy-play-stage>
