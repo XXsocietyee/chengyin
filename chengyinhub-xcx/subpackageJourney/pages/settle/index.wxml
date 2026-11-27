@@ -73,6 +73,9 @@
       <view class="st-scard st-scard--{{shareKind}}" aria-role="img" aria-label="分享卡：{{topicName || '本局'}}">
         <image wx:if="{{shareImage}}" class="st-scard__img" src="{{shareImage}}" mode="aspectFit" />
       </view>
+      <view class="st-save {{saveBusy ? 'is-busy' : ''}}" bindtap="saveSharePoster" aria-role="button" aria-label="保存纪念海报" hover-class="cy-pressed" hover-stay-time="80">
+        <text class="st-save__t">{{saveBusy ? '正在保存…' : '保存纪念海报'}}</text>
+      </view>
       <!-- 微信分享卡片图:画在隐藏画布上,导出的同一张图既做上面的预览也做 onShareAppMessage imageUrl,不另出存图按钮 -->
       <canvas type="2d" id="share-cv" class="st-cv" aria-hidden="true"></canvas>
     </view>

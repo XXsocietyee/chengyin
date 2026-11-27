@@ -814,6 +814,11 @@ Page({
     // L01-002:扫码 / 拍照 / 预览 / 锁屏这类不离开本页的短暂切后台,回来不再整页重读(写操作自己会按回执刷新);
     // 离开过本页、隐藏够久、切走时正有一轮加载被打断、或有商家页交回的待开玩法,才整页重读。
     const hidden = this._playReloadOnShow; this._playReloadOnShow = null;
+    if (hidden && !hidden.leftPage && Date.now() - hidden.at < PLAY_RELOAD_AFTER_HIDE_MS
+      && this.data.chapterFull && !this.data.chapterGate.show && !this._chfullCovered()
+      && this._storyNarration && typeof this._storyNarration.resume === 'function') {
+      this._storyNarration.resume();
+    }
     const reloadDue = hidden ? (this.data.loading || hidden.leftPage || hidden.interrupted || !!this._pendingStartNode
       || Date.now() - hidden.at >= PLAY_RELOAD_AFTER_HIDE_MS) : !this.data.loading;
     if (firstLogin && !this.data.isPreview && !this.data.isMock) this.reloadPlay();
@@ -1915,10 +1920,10 @@ Page({
             that._syncStoryScene();
             break;
           }
-          // 章节配音:带 voice 的段进了视口 = 读到这一段(章节卡还盖着 / 别的整屏层盖着时不算)
+          // 章节配音:带 narrationVoice 的段进了视口 = 读到这一段(章节卡还盖着 / 别的整屏层盖着时不算;与台词播音按钮 item.voice 分离)
           if (!that.data.chapterGate.show && !that._chfullCovered()) {
-            that._narration().reveal(lines.filter((ln, i) => ln.voice && list[i]
-              && list[i].bottom > box.top + 80 && list[i].top < box.bottom - 40).map((ln) => ({ key: ln.voiceKey, url: ln.voice })));
+            that._narration().reveal(lines.filter((ln, i) => ln.narrationVoice && list[i]
+              && list[i].bottom > box.top + 80 && list[i].top < box.bottom - 40).map((ln) => ({ key: ln.voiceKey, url: ln.narrationVoice })));
           }
         }
         // 终章反转:反转块一进视口,整章翻成对话框(只翻一次;重开本章复位)
@@ -3902,9 +3907,9 @@ Page({
     let curMood = '';
     let curOdd = 0;   // 越往后越不正常:odd 块起的档位,之后每段都带着(同 mood)
     // cond:试玩里条件正文的「只给谁看」标签(真玩家拿到的条件块已由服务端按本局标签筛过,不带这个)
-    // 章节配音:正文段 / 章节卡的 voice 只挂在这一块铺出来的第一段上;key 按章 + 块,重铺整章也认得是同一段
+    // 章节配音:正文段 / 台词块 / 章节卡的 voice 存为 narrationVoice(与 Cast 播音按钮 boolean item.voice 隔离);key 按章 + 块,重铺整章也认得是同一段
     const voiceOf = (b) => { const url = b && typeof b.voice === 'string' ? secureOwnMedia(b.voice.trim()) : '';
-      return /^https:\/\//.test(url) ? { voice: url, voiceKey: String(chap0.id || '') + '|' + String(b.key || url) } : null; };
+      return /^https:\/\//.test(url) ? { narrationVoice: url, voiceKey: String(chap0.id || '') + '|' + String(b.key || url) } : null; };
     const push = (t, cond, literal, who, b) => { let voice = voiceOf(b); String(t || '').split(/\n+/).forEach((x, i) => { const p = handPara(x.trim()); const v = p && p.text; if (v) { items.push(Object.assign({ kind: 'text', text: keepNumerals(applyStoryVars(v, literal ? null : vars)), hand: p.hand, mood: curMood, odd: curOdd, cond: i === 0 && cond ? cond : '', who: who || '' }, voice)); who = ''; voice = null; } }); };   // who:说话人画在页边、只标首段(契约 Hard UI rules,不再拼「某某：」)
     const condOf = (b) => (this.data.isPreview && b.when ? String(b.condLabel || '有条件才看到') : '');
     // 真实章节封面是叙事的第一屏，也必须进入 chapterParas，才能和正文共用近焦/渐隐测量。
@@ -4019,7 +4024,11 @@ Page({
           (b.images || []).filter((im) => im && im.url).forEach((im, i) => {
             items.push({ kind: 'image', text: '', url: String(im.url), altText: i === 0 && typeof b.altText === 'string' ? b.altText.trim() : '', mood: curMood, odd: curOdd });
           });
-        } else if (b.type === 'line' || b.type === 'branch') { if (this._castBlock(b, items, { mood: curMood, odd: curOdd, vars, readOnly, cond: condOf(b) }) === 'stop') break;   // 角色 Cast v1:台词 = 普通段落;开了角色的主题,分支块在正文末尾行内选(E3)
+        } else if (b.type === 'line' || b.type === 'branch') {
+          const beforeLine = items.length;
+          const stopCast = this._castBlock(b, items, { mood: curMood, odd: curOdd, vars, readOnly, cond: condOf(b) }) === 'stop';
+          if (b.type === 'line' && items.length > beforeLine) { const nv = voiceOf(b); if (nv) Object.assign(items[beforeLine], nv); }
+          if (stopCast) break;   // 角色 Cast v1:台词 = 普通段落;开了角色的主题,分支块在正文末尾行内选(E3)
           // 分支任务(l-editor):问题 + 2–3 条分支与去向(continue / end / chapter:N)。玩家端的分支选择弹窗归 l-play;
           // 接上之前不产出 item(items 必须与 .chfull__para 一一对应),也不把问题当正文显示 —— 不画点不动的选项。
         } else if (b.type === 'cap') { if (b.cap === 'end') endCaps.push(b);
@@ -8988,6 +8997,7 @@ Page({
       if (!res || !(res.code == 200 || res.code == '200')) { finish(); return; }
       // 没配结局的路线也给同一张「本局完成」卡(标题取主题名,档案取本局走过的站),不是只有故事路线才有
       const ending = d && d.title ? d : { code: '', title: this.data.topicName || '本局完成', summary: '' };
+      this._lifeEndingMeta = { title: d && d.title ? String(d.title) : '', summary: ending.summary ? String(ending.summary) : '' };
       const archive = lifeArchive.fromServer(d && d.archive, this.data.nodes);
       const card = () => { if (isCurrent()) this._showEnding({ show: true, real: true, idx: 0, list: [{ code: ending.code, title: ending.title, summary: ending.summary || '' }],
         archive, hasArchive: !lifeArchive.isEmpty(archive) }); };
@@ -9165,7 +9175,7 @@ Page({
     this._finishRecommendationEpoch = (this._finishRecommendationEpoch || 0) + 1;
     this._endingEpoch = (this._endingEpoch || 0) + 1;
     const finishView = this._finishViewContext();
-    this.setData({ showFinish: false, 'ending.show': false }, () => { this._syncStatusBar();
+    this.setData({ showFinish: false, 'ending.show': false, 'medalScreen.show': false }, () => { this._syncStatusBar();
       if (this._isFinishViewCurrent(finishView) && !this.data.showFinish && callback) callback();
     });
   },
@@ -9590,12 +9600,18 @@ Page({
      单人、队伍、自由探索都一样。路线先在卡上画一遍,再出数字和主题码。不要求分享,也不奖励分享。 */
   _routeCardModel(city) {
     const ordered = this._reviewOrderedNodes();
+    const medals = this.data.finishMedalList || [];
+    const medalName = (medals[0] && medals[0].name) || (this._themeReward && this._themeReward.finishMedalName) || '';
+    const life = this._lifeEndingMeta || {};
+    const castRows = (this.data.cast && this.data.cast.ending && this.data.cast.ending.rows) || [];
+    const quote = life.summary || (this.data.ending && this.data.ending.opener) || (castRows[0] && castRows[0].line) || '';
     return routeCard.cardModel({
       track: this._trail ? this._trail.points() : [],
       stops: ordered.map((n) => ({ lat: n.lat, lng: n.lng })),
       fallbackKm: this.data.reviewDistance,
       name: this.data.topicName || (this.data.info && this.data.info.name) || '',
       time: this.data.reviewElapsed, doneCount: this.data.doneCount, city: city || '',
+      medalName, endingTitle: life.title || '', quote, date: this.data.finishDateLabel || '',
     });
   },
   _routeCardExtras(model) {
@@ -10033,7 +10049,15 @@ Page({
     this.setData({ finale: Object.assign({ show: true }, flip) });
     return true;
   },
-  closeFinale() { this.setData({ 'finale.show': false }); },
+  closeFinale() {
+    this.setData({ 'finale.show': false }, () => {
+      if (!this.data.showFinish || !this.data.allDone || this.data.isPreview || this.data.isMock) return;
+      const key = this._finishKey();
+      if (this._medalRevealedKey === key) return;
+      this._medalRevealedKey = key;
+      this._openMedalScreen();
+    });
+  },
   saveFinale() { this.setData({ 'finale.show': false }, () => this.saveFinishCard()); },
   // qx-b3 P7:战报读同一局(runId=本局路线会话),战报页只读,不补完局不发奖。
   // r2-finish 章节完成卡的「用时」:本局跑表到此刻;读不到就不出这一行(不写 0)。

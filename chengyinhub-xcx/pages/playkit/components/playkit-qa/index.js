@@ -386,7 +386,8 @@ Component({
       const lp = this.data.letterPool;
       if (this.data.mode !== 'type' || !lp || !Array.isArray(lp.chars) || !lp.chars.length) return null;
       const slots = letterPool.blankSlots(lp.answerLength);
-      return slots.length ? { slots, chars: lp.chars } : null;
+      const opts = lp.poolShuffle ? { shuffle: true, seed: String(this.data.sessionId || '') + ':' + String(this.data.nodeId || '') + ':' + String(this.data.title || '') } : null;
+      return slots.length ? { slots, chars: lp.chars, opts } : null;
     },
     /** 字符池对一遍:换题(fresh)从空开始;通过后按服务端认可的输入摆好(只读);其余保留已放的字。 */
     _syncQaPool(fresh) {
@@ -407,7 +408,7 @@ Component({
       const spec = this._poolSpec();
       if (!spec) return;
       const state = this._qaPool || letterPool.empty();
-      const v = letterPool.view(state, spec.slots, spec.chars);
+      const v = letterPool.view(state, spec.slots, spec.chars, spec.opts);
       const done = this.data.passed || this.data.finished;
       const next = done ? -1 : (v.cells.find((c) => !c.ch) || { i: -1 }).i;
       this.setData({
@@ -423,7 +424,7 @@ Component({
       if (!this.data.poolOn || this.data.passed || this.data.finished || this.data.submitted) return;
       const spec = this._poolSpec();
       if (!spec) return;
-      const res = letterPool.fill(this._qaPool || letterPool.empty(), spec.slots, spec.chars, Number(e.currentTarget.dataset.k));
+      const res = letterPool.fill(this._qaPool || letterPool.empty(), spec.slots, spec.chars, Number(e.currentTarget.dataset.k), spec.opts);
       if (res.slot < 0) return;
       this._qaPool = res.state;
       motion.haptic({ reducedMotion: this.data.reducedMotion, type: 'light' });
@@ -464,7 +465,11 @@ Component({
       const i = Number(e.currentTarget.dataset.i);
       const picked = this.data.optionList[i];
       if (!picked) return;
-      if (this.data.tableOn && this._strikes && this._strikes.has(picked.id)) return;   // 划掉的行不能选
+      if (this.data.tableOn && this._strikes && this._strikes.has(picked.id)) {
+        // 证据表 #974:直接点已划掉行的右侧单选圆圈时自动恢复该行并选中,不再静默忽略
+        this._strikes.delete(picked.id);
+        saveStrikes(this._strikeKey || strikeKey(this.data.sessionId, this.data.nodeId), this._strikes);
+      }
       if (this.data.judge === false) {
         this.setData({
           optionList: this.data.optionList.map((o, at) => Object.assign({}, o, { state: at === i ? 'is-on' : '' })),

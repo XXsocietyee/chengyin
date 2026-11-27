@@ -15,6 +15,20 @@
   line-height: 1.38;
   letter-spacing: -.01em;
 }
+.qa__multi-tag {
+  display: inline-block;
+  vertical-align: middle;
+  margin-left: var(--cy-space-2);
+  padding: 4rpx 14rpx;
+  border-radius: var(--cy-radius-pill);
+  border: 1rpx solid var(--soft);
+  background: var(--soft);
+  font-size: var(--cy-type-caption);
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: 0;
+  color: var(--sub);
+}
 /* 题干之外的都在这一块里:一进来它是透明的,一秒后才淡进来。
    ★ flex:1 + 居中 —— 照原型 .qabody(163..719,justify-content:center),
    作答框落在这块空当的正中;不给 flex 的话它会贴着题干,底下空一大片。 */

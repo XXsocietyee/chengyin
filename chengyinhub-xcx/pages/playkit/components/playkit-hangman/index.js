@@ -82,6 +82,7 @@ Component({
     feedback: { type: String, value: '' },
     inputMode: { type: String, value: '' },   // 'pool' = 字母池;缺省 / 'keyboard' = 系统键盘(原样)
     pool: { type: Array, value: [] },          // 服务端候选字(已按本局打乱、已去掉提示移除的干扰字)
+    poolShuffle: { type: Boolean, value: false },
     wrongFeedback: { type: String, value: '' },
     howto: { type: String, value: '' },
     referenceUrl: { type: String, value: '' },   // CG-10-D-3:看不清时的资料图(内容配了才有)        // CG-01-P2-5:本站填格说明(服务端没给就用通用一句)
@@ -167,9 +168,12 @@ Component({
       if (solved) motion.haptic({ reducedMotion: this.data.reducedMotion, type: 'medium' });
       else if (wrong) { motion.haptic({ reducedMotion: this.data.reducedMotion, type: 'light' }); this._nudgeStage(); }
     },
+    _poolOpts() {
+      return this.data.poolShuffle ? { shuffle: true, seed: this.data.title || '' } : null;
+    },
     /** 字母池重画。字段写死成字面量(不拼 patch):动态 setData 门禁核不出写了哪些顶层字段。 */
     _paintPool(verdict, active, pop) {
-      const v = letterPool.view(this._pool || letterPool.empty(), this.data.slots, this.data.pool);
+      const v = letterPool.view(this._pool || letterPool.empty(), this.data.slots, this.data.pool, this._poolOpts());
       this.setData({
         poolOn: true,
         groups: groupCells(v.cells),
@@ -193,7 +197,7 @@ Component({
     onPickPool(e) {
       if (this.data.solved || !this.data.poolOn) return;
       const k = Number(e.currentTarget.dataset.k);
-      const res = letterPool.fill(this._pool || letterPool.empty(), this.data.slots, this.data.pool, k);
+      const res = letterPool.fill(this._pool || letterPool.empty(), this.data.slots, this.data.pool, k, this._poolOpts());
       if (res.slot < 0) return;
       this._pool = res.state;
       motion.haptic({ reducedMotion: this.data.reducedMotion, type: 'light' });

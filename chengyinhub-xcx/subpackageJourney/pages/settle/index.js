@@ -8,6 +8,8 @@ const { ticketWalletUrl } = require('../../utils/ticket-wallet-url.js');
 const finishOffer = require('../../utils/finish-offer.js');
 const analytics = require('../../../utils/analytics.js');
 const { isMerchantView } = require('../../../utils/roleGuard.js');
+const toast = require('../../../utils/toast.js');
+const modal = require('../../../utils/modal.js');
 const app = getApp();
 
 /* r2-finish 结算流程 → l-after(2026-11-10)按业主批准的原型改:整局走完后 总览 → 排行榜(导航栏以下的近全屏弹层,只有 全体 / 队内)
@@ -37,11 +39,14 @@ Page({
     step: 'overview', stepIndex: 0, steps: STEPS, navTop: 64, reduced: false,
     report: null, offer: null, topicName: '', ovOn: false, soK: null, rankOn: false,
     stars: 0, starList: [1, 2, 3, 4, 5], tags: TAGS.map(label => ({ label, on: false })), review: '', reviewMax: MAX_REVIEW, rateBusy: false, rateError: '', thanks: false,
-    shareImage: '', shareKind: 'post', shareTabs: [{ key: 'post', label: '帖文' }, { key: 'story', label: '故事' }],
+    shareImage: '', shareKind: 'post', shareTabs: [{ key: 'post', label: '帖文' }, { key: 'story', label: '故事' }], saveBusy: false,
     privacyGateShow: false
   },
 
   onLoad(options) {
+    if (typeof wx !== 'undefined' && typeof wx.showShareMenu === 'function') {
+      try { wx.showShareMenu({ menus: ['shareAppMessage', 'shareTimeline'] }); } catch (e) {}
+    }
     const o = options || {};
     this._query = {
       activityId: view.isId(o.activityId) ? o.activityId : '',
@@ -265,8 +270,76 @@ Page({
       wx.canvasToTempFilePath({ canvas: this._cv, success: r => { this._cardImage = r.tempFilePath; resolve(r.tempFilePath); }, fail: () => resolve('') }, this);
     });
   },
+  saveSharePoster() {
+    if (this.data.saveBusy || this._gone) return;
+    this.setData({ saveBusy: true });
+    this._cardImageUrl().then(path => {
+      if (this._gone) return;
+      if (!path) {
+        this.setData({ saveBusy: false });
+        toast('海报生成中，请稍候');
+        return;
+      }
+      this._savePosterPath(path);
+    });
+  },
+  _savePosterPath(path) {
+    wx.saveImageToPhotosAlbum({
+      filePath: path,
+      success: () => {
+        if (this._gone) return;
+        this.setData({ saveBusy: false });
+        toast.success('已保存到相册');
+      },
+      fail: err => {
+        if (this._gone) return;
+        this.setData({ saveBusy: false });
+        const msg = String((err && err.errMsg) || '');
+        if (msg.indexOf('cancel') >= 0) return;
+        if (msg.indexOf('auth') >= 0 || msg.indexOf('deny') >= 0) {
+          modal.show({
+            title: '需要相册权限',
+            content: '保存纪念海报需要相册权限，请在设置里打开「保存到相册」，回来会自动保存。',
+            confirmText: '去设置',
+            cancelText: '暂不',
+            success: r => {
+              if (!r || !r.confirm || this._gone) return;
+              wx.openSetting({
+                success: s => {
+                  if (!this._gone && s && s.authSetting && s.authSetting['scope.writePhotosAlbum'] === true) {
+                    this.setData({ saveBusy: true });
+                    this._savePosterPath(path);
+                  }
+                }
+              });
+            }
+          });
+          return;
+        }
+        toast('保存失败，请重试');
+      }
+    });
+  },
   showPrivacyGate() { this.setData({ privacyGateShow: true }); },
   onPrivacyGateSettled() { this.setData({ privacyGateShow: false }); },
+
+  onShareTimeline() {
+    const report = this.data.report || {};
+    const title = (this.data.topicName ? this.data.topicName + ' · ' : '') + (report.shareTitle || '城瘾探索纪念');
+    const q = this._query || {};
+    const parts = [];
+    const activityId = report.activityId || q.activityId;
+    const topicId = report.topicId || q.topicId;
+    const runId = report.runId || q.runId;
+    if (view.isId(activityId)) parts.push('activityId=' + activityId);
+    if (view.isId(topicId)) parts.push('topicId=' + topicId);
+    if (view.isId(runId)) parts.push('runId=' + runId);
+    if (this.data.topicName) parts.push('topicName=' + encodeURIComponent(this.data.topicName));
+    const out = { title, query: parts.join('&') };
+    const img = this._cardImage || this.data.shareImage;
+    if (img) out.imageUrl = img;
+    return out;
+  },
 
   onShareAppMessage() {
     const report = this.data.report || {};

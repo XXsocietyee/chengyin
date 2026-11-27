@@ -7,7 +7,7 @@
   <view class="g-col qa {{burning ? 'qa--burning' : ''}} {{reducedMotion ? 'qa--reduced' : ''}}">
     <!-- 拍照那一档的大字默认回落成题干(见 advanced-game-preview 的 shotLead)。
          两处印同一句话时,只留中间那一句 —— 上面再来一遍是重复,不是强调。 -->
-    <view class="qa__q pe pe--blur" wx:if="{{!(mode === 'shot' && shotLead === title)}}">{{title}}</view>
+    <view class="qa__q pe pe--blur" wx:if="{{!(mode === 'shot' && shotLead === title)}}">{{title}}<text class="qa__multi-tag" wx:if="{{mode === 'pick' && multi}}">多选</text></view>
 
     <view class="qa__body">
       <!-- 题干附件:商家没配就整块不出。没内容就不要显示提示语 -->
@@ -85,8 +85,8 @@
               </view>
               <view class="qa__radio" data-i="{{index}}" bindtap="onPick"
                     aria-role="button" aria-label="选这一行：{{item.label}}" aria-selected="{{item.state === 'is-on'}}"
-                    aria-disabled="{{item.struck || finished || passed || submitted}}"
-                    hover-class="{{item.struck ? '' : 'qa__press'}}" hover-stay-time="80">
+                    aria-disabled="{{finished || passed || submitted}}"
+                    hover-class="qa__press" hover-stay-time="80">
                 <view class="qa__dot" aria-hidden="true"></view>
               </view>
             </view>

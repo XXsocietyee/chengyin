@@ -40,6 +40,12 @@
       <view wx:if="{{hint}}" class="cp__hint"><text class="cp__hint-k">提示</text>{{hint}}</view>
     </block>
     <view wx:if="{{phase === 'run' && lowAccuracy && !noData}}" class="cp__acc">方向有点飘，离金属远一点，拿手机画个「8」</view>
+    <view wx:if="{{phase === 'run' && driftHint && !noData}}" class="cp__drift">
+      <text class="cp__drift-t">磁场不稳定？{{canSkip ? '可跳过此站' : '可稍后重试或退出'}}</text>
+      <view wx:if="{{canSkip}}" class="cp__drift-btn" bindtap="onDriftSkip"
+            aria-role="button" aria-label="跳过此站"
+            hover-class="cp__skip--press" hover-stay-time="80">跳过此站</view>
+    </view>
 
     <view wx:if="{{done && !skipped}}" class="cp__done" aria-label="已经对准过">
       <cy-icon name="check" size="40" />已对准

@@ -19,6 +19,8 @@ function createStoryNarration(opts) {
   let ctx = null;
   let current = null;
   let queue = [];
+  let pausedItem = null;
+  let pausedQueue = [];
   let ducked = false;
   const seen = new Set();
 
@@ -48,7 +50,14 @@ function createStoryNarration(opts) {
     queue = [];
     setDuck(false);
   }
-  function halt(how) {
+  function halt(how, keepForResume) {
+    if (keepForResume && current) {
+      pausedItem = current;
+      pausedQueue = queue.slice();
+    } else {
+      pausedItem = null;
+      pausedQueue = [];
+    }
     queue = [];
     if (current && ctx) { try { ctx[how](); } catch (e) {} }
     current = null;
@@ -63,33 +72,57 @@ function createStoryNarration(opts) {
       fresh.push(it);
     });
     if (!on || !fresh.length) return false;
+    pausedItem = null;
+    pausedQueue = [];
     queue = fresh.slice(1);
     start(fresh[0]);
     return true;
   }
+  function resume() {
+    if (!on || current || !pausedItem) return false;
+    const item = pausedItem;
+    queue = pausedQueue.slice();
+    pausedItem = null;
+    pausedQueue = [];
+    if (ctx) {
+      current = item;
+      setDuck(true);
+      try {
+        if (ctx.src !== item.url) ctx.src = item.url;
+        ctx.play();
+        return true;
+      } catch (e) {
+        current = null;
+        playNext();
+        return false;
+      }
+    }
+    start(item);
+    return true;
+  }
   function setOn(v) {
     on = !!v;
-    if (!on) halt('stop');
+    if (!on) halt('stop', false);
     return on;
   }
   function destroy() {
-    halt('stop');
+    halt('stop', false);
     if (ctx) { try { ctx.destroy(); } catch (e) {} ctx = null; }
   }
 
   return {
-    reveal, setOn, destroy,
-    stop: () => halt('stop'),
-    pause: () => halt('pause'),
+    reveal, resume, setOn, destroy,
+    stop: () => halt('stop', false),
+    pause: () => halt('pause', true),
     isOn: () => on,
     playing: () => (current ? current.key : ''),
   };
 }
 
-/** 本局章节里有没有带配音的正文段 / 章节卡(算进「旁白」开关该不该出)。 */
+/** 本局章节里有没有带配音的正文段 / 台词块 / 章节卡(算进「旁白」开关该不该出)。 */
 function hasStoryVoice(chapters) {
   return (Array.isArray(chapters) ? chapters : []).some((c) => c && Array.isArray(c.blocks)
-    && c.blocks.some((b) => b && (b.type === 'text' || b.type === 'cap') && typeof b.voice === 'string' && b.voice.trim()));
+    && c.blocks.some((b) => b && (b.type === 'text' || b.type === 'cap' || b.type === 'line') && typeof b.voice === 'string' && b.voice.trim()));
 }
 
 module.exports = { createStoryNarration, hasStoryVoice };

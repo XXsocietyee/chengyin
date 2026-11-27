@@ -14,6 +14,7 @@ const cyToast = require('../../../../utils/toast.js');
 
 const BARS = 24;
 const EDGE_MS = 500;
+const PREVIEW_MS = 1800;
 
 /** 字符串 → 32 位种子(FNV-1a)。同一个 id 永远画同一条波形。 */
 function seedOf(text) {
@@ -46,6 +47,7 @@ function rowsOf(tracks) {
   return (Array.isArray(tracks) ? tracks : []).map((t) => ({
     id: String(t && t.id || ''),
     label: String(t && t.label || ''),
+    audio: String((t && (t.audio || t.audioUrl)) || ''),
     startMuted: !!(t && t.muted),
     on: !(t && t.muted),
     bars: waveOf(t && t.id),
@@ -154,19 +156,24 @@ Component({
     onPick(e) {
       if (this._locked()) return;
       const id = e.currentTarget.dataset.id;
+      const row = (this.data.rows || []).find((r) => r.id === id);
       motion.haptic({ reducedMotion: this.data.reducedMotion, type: 'light' });
       this.setData({ selectedId: id, ready: canConfirm(this.data.rows, id) });
+      this._previewTrack(row);
     },
     onSwitch(e) {
       if (this._locked()) return;
       const id = e.currentTarget.dataset.id;
       const rows = this.data.rows.map((row) => (row.id === id ? Object.assign({}, row, { on: !row.on }) : row));
+      const toggled = rows.find((r) => r.id === id);
       motion.haptic({ reducedMotion: this.data.reducedMotion, type: 'light' });
       // 动过开关就是新的一版:上一次的红字撤掉
       this.setData({ rows, selectedId: id, ready: canConfirm(rows, id), feedback: '' });
+      this._previewTrack(toggled);
     },
     onConfirm() {
       if (this._locked() || !this.data.ready || this.data.submitting) return;
+      this._stopPreview();
       this.setData({ submitting: true });
       motion.haptic({ reducedMotion: this.data.reducedMotion, type: 'medium' });
       // ★ 只报选了哪一轨、打开了哪些,不报对错 —— 对错在服务端
@@ -217,19 +224,57 @@ Component({
       this._ctx = ctx;
       return ctx;
     },
-    _play(src) {
+    _previewTrack(row) {
+      this._clearPreview();
+      if (!row || !row.on) {
+        if (this._ctx) {
+          this._ctx.volume = 0;
+          try { this._ctx.stop(); } catch (err) { /* 已停 */ }
+        }
+        return;
+      }
+      const src = row.audio || (row.startMuted && this.data.audioAfter) || this.data.audioBefore || this.data.audioAfter;
+      if (!src) return;
       const ctx = this._audio();
       if (!ctx) return;
+      ctx.volume = 1;
+      if (ctx.src !== src) ctx.src = src;
+      try { ctx.seek && ctx.seek(0); } catch (err) { /* 未加载时从头放 */ }
+      ctx.play();
+      this._previewT = setTimeout(() => {
+        this._previewT = null;
+        if (this.data.phase === 'play' && this._ctx) {
+          try { this._ctx.stop(); } catch (err) { /* 已停 */ }
+        }
+      }, PREVIEW_MS);
+    },
+    _clearPreview() {
+      if (this._previewT) { clearTimeout(this._previewT); this._previewT = null; }
+    },
+    _stopPreview() {
+      this._clearPreview();
+      if (this._ctx) {
+        this._ctx.volume = 1;
+        try { this._ctx.stop(); } catch (err) { /* 已停 */ }
+      }
+    },
+    _play(src) {
+      this._clearPreview();
+      const ctx = this._audio();
+      if (!ctx) return;
+      ctx.volume = 1;
       if (ctx.src !== src) ctx.src = src;
       try { ctx.seek && ctx.seek(0); } catch (err) { /* 未加载时 seek 会抛,从头放即可 */ }
       ctx.play();
       this.setData({ playing: true });
     },
     _stopAudio() {
-      if (this._ctx) { try { this._ctx.stop(); } catch (err) { /* 已停 */ } }
+      this._clearPreview();
+      if (this._ctx) { this._ctx.volume = 1; try { this._ctx.stop(); } catch (err) { /* 已停 */ } }
       if (this.data.playing || this.data.head) this.setData({ playing: false, head: 0 });
     },
     _destroyAudio() {
+      this._clearPreview();
       const ctx = this._ctx;
       this._ctx = null;
       if (ctx) { try { ctx.stop(); ctx.destroy(); } catch (err) { /* 已销毁 */ } }

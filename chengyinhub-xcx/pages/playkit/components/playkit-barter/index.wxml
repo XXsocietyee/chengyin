@@ -45,7 +45,7 @@
     <view class="bt__wrong" wx:if="{{v.wrongLine}}" aria-role="alert">{{v.wrongLine}}</view>
   </view>
 
-  <view wx:if="{{!passed}}" class="g-btn {{v.canSubmit ? '' : 'g-btn--disabled'}} pe pe--up" bindtap="onSubmit"
-        aria-role="button" aria-label="就这样换" aria-disabled="{{!v.canSubmit}}"
-        hover-class="g-btn--press" hover-stay-time="80">就这样换</view>
+  <view wx:if="{{!passed}}" class="g-btn {{v.canSubmit && !submitting ? '' : 'g-btn--disabled'}} pe pe--up" bindtap="onSubmit"
+        aria-role="button" aria-label="{{submitting ? '提交中' : '就这样换'}}" aria-disabled="{{!v.canSubmit || submitting}}"
+        hover-class="g-btn--press" hover-stay-time="80">{{submitting ? '提交中…' : '就这样换'}}</view>
 </cy-play-stage>

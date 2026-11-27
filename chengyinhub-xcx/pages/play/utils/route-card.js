@@ -1,7 +1,6 @@
-// 第九轮 m2 第 3 项:通关后的路线分享卡(原型 m-card2)。
-// 路线在深色底上自己画一遍,停在这张卡:大数字(公里)、主题名、用时、站数、城市、主题小程序码。
-// 路线只画在上半部的框里,永远压不到下面的大数字;首尾各 150 米不画,别把家门口露出来。
-// 纯绘制:canvas 2D 上下文由调用方给,本文件不碰 wx,方便单测。
+// 通关纪念海报(影院票根 / 收藏卡版式):
+// 上半为真实路线地图快照舞台,中段穿孔票根分割线,下半为剧场级深暖票根(通关勋章、路线名、结局标题与金句、紧凑里程/用时页脚、主题小程序码)。
+// 首尾各 150 米不画,别把家门口露出来。纯绘制:canvas 2D 上下文由调用方给,本文件不碰 wx,方便单测。
 
 const W = 750;
 const H = 1000;
@@ -9,7 +8,17 @@ const NUMBER_BOX = Object.freeze({ x: 56, y: 620, w: W - 300, h: 300 });
 const CODE = Object.freeze({ cx: W - 136, cy: 792, r: 92 });
 const FUZZ_M = 150;
 const C = Object.freeze({
-  page: '#0B0B0C', text: '#F8F8F8', muted: 'rgba(248,248,248,.62)', ring: '#FFFFFF',
+  page: '#0E0C0B',
+  stub: '#141110',
+  notch: '#070606',
+  text: '#F7F2E8',
+  gold: '#E5C27A',
+  goldSoft: 'rgba(229,194,122,.16)',
+  goldLine: 'rgba(229,194,122,.34)',
+  goldDim: 'rgba(229,194,122,.78)',
+  quote: 'rgba(247,242,232,.78)',
+  muted: 'rgba(247,242,232,.58)',
+  ring: '#FFFFFF',
 });
 
 function distM(a, b) {
@@ -73,39 +82,189 @@ function cardModel(input) {
     time: String(i.time || ''),
     stops: Number(i.doneCount) > 0 ? Number(i.doneCount) + ' 站' : '',
     city: String(i.city || '').replace(/市$/, '').slice(0, 8),
+    medal: String(i.medalName || i.medal || '').trim().slice(0, 16),
+    ending: String(i.endingTitle || i.ending || '').trim().slice(0, 18),
+    quote: String(i.quote || i.endingQuote || '').trim().replace(/\s+/g, ' ').slice(0, 48),
+    date: String(i.date || '').trim().slice(0, 16),
   };
+}
+
+function measure(g, text, fallbackPx) {
+  if (g && typeof g.measureText === 'function') {
+    const w = g.measureText(text).width;
+    if (Number.isFinite(w) && w > 0) return w;
+  }
+  return Array.from(String(text || '')).length * fallbackPx;
+}
+
+function wrapText(g, text, maxW, maxLines, fallbackPx) {
+  const chars = Array.from(String(text || '').trim());
+  if (!chars.length) return [];
+  const rows = [];
+  let line = '';
+  for (let i = 0; i < chars.length; i += 1) {
+    const next = line + chars[i];
+    if (line && measure(g, next, fallbackPx) > maxW) {
+      if (rows.length + 1 >= maxLines) {
+        let trimmed = line;
+        while (trimmed.length > 1 && measure(g, trimmed + '…', fallbackPx) > maxW) trimmed = trimmed.slice(0, -1);
+        rows.push(trimmed + '…');
+        return rows;
+      }
+      rows.push(line);
+      line = chars[i];
+    } else {
+      line = next;
+    }
+  }
+  if (line) rows.push(line);
+  return rows;
+}
+
+function fillPill(g, x, y, w, h) {
+  const r = h / 2;
+  g.beginPath();
+  g.arc(x + r, y + r, r, Math.PI * 0.5, Math.PI * 1.5);
+  g.arc(x + w - r, y + r, r, -Math.PI * 0.5, Math.PI * 0.5);
+  g.fill();
 }
 
 // 底图只用真实地图快照;没有快照就是纯底色,调用方在失败时不进入绘制,不画任何替代底图
 function drawBase(g, mapImage) {
   g.fillStyle = C.page; g.fillRect(0, 0, W, H);
-  if (!mapImage) return;
-  g.drawImage(mapImage, 0, 0, W, H);
+  if (mapImage) {
+    g.drawImage(mapImage, 0, 0, W, H);
+  }
   if (typeof g.createLinearGradient === 'function') {
-    const sh = g.createLinearGradient(0, H * 0.5, 0, H);
-    sh.addColorStop(0, 'rgba(11,11,12,0)'); sh.addColorStop(0.55, 'rgba(11,11,12,.82)'); sh.addColorStop(1, 'rgba(11,11,12,.94)');
-    g.fillStyle = sh; g.fillRect(0, H * 0.5, W, H * 0.5);
+    const topV = g.createLinearGradient(0, 0, 0, 150);
+    topV.addColorStop(0, 'rgba(14,12,11,.74)');
+    topV.addColorStop(1, 'rgba(14,12,11,0)');
+    g.fillStyle = topV; g.fillRect(0, 0, W, 150);
+
+    const sh = g.createLinearGradient(0, 340, 0, H);
+    sh.addColorStop(0, 'rgba(14,12,11,0)');
+    sh.addColorStop(0.32, 'rgba(16,13,12,.76)');
+    sh.addColorStop(0.48, 'rgba(20,17,16,.97)');
+    sh.addColorStop(1, C.stub);
+    g.fillStyle = sh; g.fillRect(0, 340, W, H - 340);
+  } else {
+    g.fillStyle = C.stub; g.fillRect(0, 548, W, H - 548);
   }
 }
 
 /** mapImage:地图快照,路线已在快照里。
- *  L02-100:第三个参数原是 progress,调用方恒传 1;位置先留着(pages/play/index.js 归 F01),不再读。 */
+ *  L02-100:第三个参数原是 progress,调用方恒传 1;位置先留着,不再读。 */
 function drawCard(g, model, _progress, codeImage, mapImage) {
+  const m = model || {};
   drawBase(g, mapImage);
-  g.textAlign = 'left'; g.textBaseline = 'alphabetic';
-  g.fillStyle = C.text; g.font = 'italic 800 176px -apple-system, "Helvetica Neue", sans-serif';
-  g.fillText(model.big, NUMBER_BOX.x, NUMBER_BOX.y + 156);
-  const bigW = g.measureText ? (g.measureText(model.big).width || 0) : 0;
-  g.font = '600 34px -apple-system, sans-serif';
-  g.fillText('公里', NUMBER_BOX.x + bigW + 14, NUMBER_BOX.y + 150);
-  if (model.name) { g.font = '700 42px -apple-system, sans-serif'; g.fillText(model.name, NUMBER_BOX.x, NUMBER_BOX.y + 226); }
-  const row = [model.time, model.stops, model.city].filter(Boolean);
-  if (row.length) {
-    g.fillStyle = C.muted; g.font = '500 28px -apple-system, sans-serif';
-    let x = NUMBER_BOX.x;
-    row.forEach((t) => { g.fillText(t, x, NUMBER_BOX.y + 284); x += (g.measureText ? g.measureText(t).width : t.length * 28) + 30; });
+
+  // 影院票根外框细线(用 fillRect,不调用 stroke)
+  const pad = 24;
+  g.fillStyle = C.goldLine;
+  g.fillRect(pad, pad, W - pad * 2, 1.5);
+  g.fillRect(pad, H - pad, W - pad * 2, 1.5);
+  g.fillRect(pad, pad, 1.5, H - pad * 2);
+  g.fillRect(W - pad - 1.5, pad, 1.5, H - pad * 2);
+
+  // 顶部剧场眉标
+  g.textBaseline = 'alphabetic';
+  g.textAlign = 'left';
+  g.fillStyle = C.gold;
+  g.font = '600 20px Menlo, -apple-system, sans-serif';
+  g.fillText('CHENGYIN  ·  城瘾纪念票根', 52, 68);
+  const topRight = m.date || m.city || '';
+  if (topRight) {
+    g.textAlign = 'right';
+    g.fillStyle = C.goldDim;
+    g.font = '500 20px Menlo, -apple-system, sans-serif';
+    g.fillText(topRight, W - 52, 68);
+    g.textAlign = 'left';
   }
+
+  // 票根穿孔分割线 + 左右半圆齿口
+  const splitY = 552;
+  g.fillStyle = C.goldLine;
+  for (let dx = 56; dx < W - 56; dx += 20) {
+    g.fillRect(dx, splitY, 10, 2);
+  }
+  g.fillStyle = C.notch;
+  g.beginPath(); g.arc(pad, splitY + 1, 16, 0, Math.PI * 2); g.fill();
+  g.beginPath(); g.arc(W - pad, splitY + 1, 16, 0, Math.PI * 2); g.fill();
+
+  // 下半票根主区(避开右侧二维码区)
+  const leftX = NUMBER_BOX.x;
+  const textMaxW = codeImage ? (CODE.cx - CODE.r - 36 - leftX) : (W - leftX * 2);
+  let y = 594;
+
+  // 通关勋章胶囊(有勋章名用勋章名,缺省退回「探索通关纪念」)
+  const badgeText = m.medal || '探索通关纪念';
+  g.font = '600 22px -apple-system, "PingFang SC", sans-serif';
+  const badgeW = Math.min(textMaxW, measure(g, badgeText, 22) + 52);
+  g.fillStyle = C.goldSoft;
+  fillPill(g, leftX, y, badgeW, 42);
+  g.fillStyle = C.gold;
+  g.beginPath(); g.arc(leftX + 20, y + 21, 5, 0, Math.PI * 2); g.fill();
+  g.fillText(badgeText, leftX + 34, y + 29);
+  y += 88;
+
+  // 路线标题(剧场大字)
+  if (m.name) {
+    g.fillStyle = C.text;
+    g.font = '700 46px "Songti SC", "STSong", Georgia, -apple-system, serif';
+    const titleRows = wrapText(g, m.name, textMaxW, 2, 46);
+    titleRows.forEach((row) => {
+      g.fillText(row, leftX, y);
+      y += 58;
+    });
+  }
+
+  // 结局标题与引文(缺失时优雅回落,不硬凑假文案)
+  const endingTitle = m.ending && m.ending !== m.name ? m.ending : '';
+  if (endingTitle) {
+    y += 4;
+    g.fillStyle = C.gold;
+    g.font = '600 25px -apple-system, "PingFang SC", sans-serif';
+    const endRows = wrapText(g, '「' + endingTitle + '」', textMaxW, 1, 25);
+    if (endRows.length) {
+      g.fillText(endRows[0], leftX, y);
+      y += 38;
+    }
+  }
+  if (m.quote) {
+    g.font = '400 23px "Songti SC", Georgia, -apple-system, serif';
+    const qRows = wrapText(g, m.quote, textMaxW - 22, 2, 23);
+    if (qRows.length) {
+      const qTop = y - 20;
+      g.fillStyle = C.goldLine;
+      g.fillRect(leftX, qTop, 3, qRows.length * 34 - 6);
+      g.fillStyle = C.quote;
+      qRows.forEach((row) => {
+        g.fillText(row, leftX + 16, y);
+        y += 34;
+      });
+    }
+  }
+
+  // 底部紧凑行程数据页脚(距离 · 用时 · 站数 · 城市)
+  const footLineY = 890;
+  g.fillStyle = C.goldLine;
+  g.fillRect(leftX, footLineY, textMaxW, 1);
+
+  const kmLabel = m.big ? (m.big + ' 公里') : '';
+  const row = [kmLabel, m.time, m.stops, m.city].filter(Boolean);
+  if (row.length) {
+    let x = leftX;
+    row.forEach((t, idx) => {
+      g.fillStyle = idx === 0 && kmLabel ? C.gold : C.muted;
+      g.font = (idx === 0 && kmLabel ? '700 ' : '500 ') + '25px -apple-system, "PingFang SC", sans-serif';
+      g.fillText(t, x, footLineY + 42);
+      x += measure(g, t, 24) + 24;
+    });
+  }
+
+  // 右下角主题小程序码(双金白环框)
   if (codeImage) {
+    g.fillStyle = C.goldLine; g.beginPath(); g.arc(CODE.cx, CODE.cy, CODE.r + 4, 0, Math.PI * 2); g.fill();
     g.fillStyle = C.ring; g.beginPath(); g.arc(CODE.cx, CODE.cy, CODE.r, 0, Math.PI * 2); g.fill();
     g.save(); g.beginPath(); g.arc(CODE.cx, CODE.cy, CODE.r - 10, 0, Math.PI * 2); g.clip();
     const s = (CODE.r - 10) * 2;

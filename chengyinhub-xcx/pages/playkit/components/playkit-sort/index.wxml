@@ -11,7 +11,7 @@
       <view class="so__row {{verdict === 'ok' ? 'is-right' : ''}} {{dragging === index ? 'is-dragging' : ''}} {{picked === index ? 'is-pick' : ''}} pe pe--up"
             style="{{dragging === index ? 'transform:translateY(' + dragOffset + 'px) scale(1.03)' : ''}}"
             wx:for="{{rows}}" wx:key="id" data-i="{{index}}"
-            bindtouchstart="onDragStart" bindtouchmove="onDragMove" bindtouchend="onDragEnd" bindtouchcancel="onDragEnd" bindtap="onTapRow"
+            bindtouchstart="onDragStart" catchtouchmove="onDragMove" bindtouchend="onDragEnd" bindtouchcancel="onDragEnd" bindtap="onTapRow"
             aria-role="button" aria-label="第 {{index + 1}} 位：{{item.label}}。点一下选中，再点另一条对调"
             hover-class="so__press" hover-stay-time="80">
         <view class="so__no">{{index + 1}}</view>
