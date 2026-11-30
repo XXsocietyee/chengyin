@@ -107,7 +107,7 @@ test('多人票付款:同意 → 商品下单(只回传报价签名,不带金额
   assert.equal('amount' in body || 'totalCashAmount' in body || 'price' in body, false, '不提交金额');
   assert.equal(h.requests.filter((r) => r.url === '/api/registration/create').length, 0);
   order.success({ code: 200, data: { orderNo: 'MO1', statusLabel: 'PENDING_CASH' } });
-  h.last('/api/marketing/product/orders/MO1/pay').success({ code: 200, data: { payParams: { timeStamp: '1', package: 'p' } } });
+  h.last('/api/marketing/product/orders/MO1/pay?clientPlatform=').success({ code: 200, data: { payParams: { timeStamp: '1', package: 'p' } } });
   assert.equal(h.payments.length, 1);
   h.payments[0].success();
   h.last('/api/marketing/product/orders/MO1').success({ code: 200, data: { orderNo: 'MO1', statusLabel: 'PAID', fulfillmentKind: 1, primaryRegistrationId: 9001 } });

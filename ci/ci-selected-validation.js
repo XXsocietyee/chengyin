@@ -32,8 +32,11 @@ function select(input) {
   return { selected: true, scope: 'PARTIAL_SELECTED_ONLY', jobs, shards }
 }
 
+// 仓库已迁到 XXsocietyee/chengyin；旧公开仓身份保留，避免现有回执夹具失效。外仓仍一律拒收。
+const SOURCE_REPOSITORIES = ['XXsocietyee/chengyin', 'liboyang42-cpu/hengyin']
+
 function identity(env) {
-  need(env.GITHUB_REPOSITORY === 'liboyang42-cpu/hengyin' && /^[a-f0-9]{40}$/.test(env.GITHUB_SHA || '')
+  need(SOURCE_REPOSITORIES.includes(env.GITHUB_REPOSITORY) && /^[a-f0-9]{40}$/.test(env.GITHUB_SHA || '')
     && [env.GITHUB_RUN_ID, env.GITHUB_RUN_ATTEMPT].every(s => /^[1-9][0-9]*$/.test(s || '')), 'SOURCE_RUN_REQUIRED')
   return { sourceSha: env.GITHUB_SHA, runId: env.GITHUB_RUN_ID, runAttempt: env.GITHUB_RUN_ATTEMPT }
 }
