@@ -86,8 +86,11 @@ test('结算摘要只列报价里的方式;现金关闭写原因、不出现金�
 
 test('购买被拒时按 playerText 显示,不把 topicId 给玩家看', () => {
   const js = read('subpackageMember/market/pass/index.js')
-  assert.match(js, /mv\.playerText\(res && res\.msg\)/)
+  // 1130:收口到 mv.orderFailureText(内部仍过 playerText 去掉内部编号)
+  assert.match(js, /mv\.orderFailureText\(res\)/)
+  assert.match(read('subpackageMember/utils/market-view.js'), /const said = playerText\(res && res\.msg\)/)
   assert.doesNotMatch(js, /\(\(res && res\.msg\) \|\| mv\.reasonText/)
+  assert.equal(mv.orderFailureText({ msg: '路线已下架，topicId=990014' }), '路线已下架')
 })
 
 test('礼品领取页用礼物图标,不再用通用空态插画/警告三角', () => {
