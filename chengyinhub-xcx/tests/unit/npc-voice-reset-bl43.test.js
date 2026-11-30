@@ -16,7 +16,8 @@ test('BL-43: 声音可用时出现「清除声音」，走危险确认', () => {
   const body = js.slice(js.indexOf('  clearVoice() {'), js.indexOf('  resetVoiceRecording() {'))
   assert.match(body, /modal\.show\(\{[\s\S]*danger: true,[\s\S]*success: \(res\) => \{ if \(res && res\.confirm && context\.current\(\) && current\(\)\) this\._doClearVoice\(context\); \},/)
   assert.match(body, /const current = this\.voiceClearCurrent\(\);/)
-  assert.match(js, /onHide\(\) \{\n    this\._voiceClearEpoch = \(this\._voiceClearEpoch \|\| 0\) \+ 1;/)
+  // 27c8c9bf:系统选点面板盖住页面的那次 onHide 只记 _pickerReturn 后返回(不算离开);真正离开第一件事仍是作废清除回调
+  assert.match(js, /onHide\(\) \{\n    if \(this\._systemPickerOpen\) \{\n      this\._systemPickerOpen = false;\n      this\._pickerReturn = true;\n      merchantTheme\.merchantPageRestore\(\);\n      return;\n    \}\n    this\._voiceClearEpoch = \(this\._voiceClearEpoch \|\| 0\) \+ 1;/)
   assert.match(js, /onUnload\(\) \{\n    this\._voiceClearEpoch = \(this\._voiceClearEpoch \|\| 0\) \+ 1;/)
 })
 
