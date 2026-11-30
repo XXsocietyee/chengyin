@@ -337,3 +337,21 @@ test('§4.3 商家首页滚动区与营销页正文清晰让出底部 tabBar，�
   assert.match(backdropRule[1], /pointer-events:\s*none/);
   assert.match(backdropRule[1], /z-index:\s*var\(--cy-z-tabbar\)/);
 });
+
+test('1130 P1 取消合作:/api/coop/handle 仍在途时 coopListDirty 已为 true(返回列表前就标脏)', () => {
+  const h = createCoopHarness();
+  h.setStack([h.listPage, h.detailPage]);
+  h.detailPage.onLoad({ inviteId: '990032', box: 'sent' });
+  h.listRequests().at(-1).success({ code: 200, data: { received: [], sent: [h.rowWithStatus(1)], slots: {} } });
+  h.app.globalData.coopListDirty = false;
+  h.detailPage.cancelAccepted();
+  assert.equal(h.handleRequests().length, 1);
+  assert.equal(h.app.globalData.coopListDirty, true, '回包前就标脏,快速返回列表也会重读');
+  // 返回列表:onShow 消费脏标并重读
+  h.detailPage.onUnload();
+  h.setStack([h.listPage]);
+  const before = h.listRequests().length;
+  h.listPage.onLoad({});
+  h.listPage.onShow();
+  assert.ok(h.listRequests().length > before, 'onShow 读到脏标必须重读');
+});

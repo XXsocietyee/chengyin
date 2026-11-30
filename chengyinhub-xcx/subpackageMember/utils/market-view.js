@@ -22,7 +22,7 @@ const KIND_TEXT = {
   1: '单关票', 2: '城市包', 3: '时限通票', 4: '固定期年卡',
   5: '团体票', 6: '学校团体票', 7: '礼品通行证', 8: '加座'
 };
-const { PAY_MODE, FULFILLMENT, reasonText, orderRequest } = require('../../utils/commerce/product-order.js');
+const { PAY_MODE, FULFILLMENT, REASON_TEXT, reasonText, orderRequest } = require('../../utils/commerce/product-order.js');
 const ROUTE = { SELF_PLAY: 1, TICKET: 2, EXTRA_SEAT: 3 };
 
 /** 期限文案:固定期是固定有效期,不写订阅;首次使用型写「首次游玩起」。 */
@@ -120,6 +120,20 @@ function playerText(msg) {
     .replace(/[\s,，;；:：]+$/, '')
     .trim();
   return out;
+}
+
+/**
+ * 1130 P1:下单(含积分兑换)被拒时给玩家看的原因。
+ * 已登记的 reasonCode 用登记文案;未登记的码或没有码时用服务端原话(积分不足、已兑换过……),
+ * 只有服务端原话是空或通用兜底(「操作失败」)时才退回通用原因 —— 不把具体原因吞成一句「操作失败」。
+ */
+const GENERIC_SERVER_TEXT = /^(操作失败|请求失败|失败|error)$/i;
+function orderFailureText(res) {
+  const code = res && res.reasonCode;
+  if (code && Object.prototype.hasOwnProperty.call(REASON_TEXT, code)) return reasonText(code);
+  const said = playerText(res && res.msg);
+  if (said && !GENERIC_SERVER_TEXT.test(said)) return said;
+  return reasonText(code || null);
 }
 
 /**
@@ -229,6 +243,7 @@ function workshopReasonText(code) {
 
 module.exports = {
   playerText,
+  orderFailureText,
   checkoutRows,
   workshopReasonText,
   KIND_TEXT, PAY_MODE, FULFILLMENT, ROUTE,
