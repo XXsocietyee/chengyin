@@ -2149,8 +2149,8 @@ button::after {
 .bsheet__note { display: block; margin-top: 19rpx; font-size: 21rpx; color: #8E8E93; } /* ds-ok */
 .btotal { display: flex; justify-content: space-between; align-items: baseline; margin: 31rpx 4rpx 23rpx; }
 .btotal__k { font-size: 25rpx; color: #8E8E93; } /* ds-ok */
-.btotal__pp { margin-left: auto; margin-right: 16rpx; font-size: 25rpx; color: #8E8E93; } /* ds-ok: 与「合计」同色同号 */
-.btotal__v { font-size: 54rpx; font-weight: 800; font-style: italic; } /* ds-ok: v13 动效原型定值,业主 2026-10-23 要求与原型一致 */
+.btotal__pp { margin-left: auto; margin-right: 16rpx; white-space: nowrap; flex: none; font-size: 25rpx; color: #8E8E93; } /* ds-ok: 与「合计」同色同号 */
+.btotal__v { white-space: nowrap; font-size: 54rpx; font-weight: 800; font-style: italic; } /* ds-ok: v13 动效原型定值,业主 2026-10-23 要求与原型一致 */
 .bsheet__go { height: 96rpx; border-radius: 48rpx; display: flex; align-items: center; justify-content: center; background: #fff; color: #000; font-size: 31rpx; font-weight: 600; } /* ds-ok */
 /* v13 路线站点:全局 style/common.wxss 里旧时间轴(竖线 / 灰圈编号 / 左缩进)选择器更具体,这里按同级再压一层 */
 .topic .topic-list .davidxfxi .list { margin-top: 0; overflow: visible; }

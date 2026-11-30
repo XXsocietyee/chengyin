@@ -1,5 +1,5 @@
 <!-- 我的队伍(2026-10-14 漫游原型):带队 / 已通过 / 审核中 / 未通过 分组,另有「附近招募」。
-     数据:/api/team/my + /api/team/my-applications + /api/team/nearby;没有队伍的人也能直接看到附近在招募的队伍。 -->
+     数据:/api/team/my + /api/team/my-applications + /api/team/nearby;附近招募只在「附近招募」tab 出(1126 B11:「我的」tab 不再重复)。 -->
 <wxs src="../../utils/wxs/num.wxs" module="num" />
 <view class="mt theme-dark {{reducedMotion ? 'cy-motion-reduced' : ''}}">
   <cy-modal-host id="cy-modal-host" />
@@ -56,7 +56,7 @@
   </block>
 
   <!-- 本场招募(原型 B T-31):带场次进来时读本场队伍,满员不列出 -->
-  <block wx:if="{{lobby && (tab === 'open' || (!guest && !loading && !groups.length && !mineError))}}">
+  <block wx:if="{{lobby && tab === 'open'}}">
     <view class="mt-sec" wx:if="{{lobby.scope}}">{{lobby.scope}}</view>
     <view class="mt-state" wx:if="{{openLoading}}">正在加载…</view>
     <view class="mt-err" wx:elif="{{openError}}" bindtap="loadOpen" aria-role="button" aria-label="加载失败，轻点重试" hover-class="cy-pressed" hover-stay-time="80">加载失败 · 轻点重试</view>
@@ -71,8 +71,7 @@
     </view>
     <view class="mt-state" wx:if="{{!openLoading && !openError && openLoaded && !openRows.length}}">本场暂无招募中的队伍</view>
   </block>
-  <block wx:elif="{{tab === 'open' || (!guest && !loading && !groups.length && !mineError)}}">
-    <view class="mt-sec" wx:if="{{tab === 'mine'}}">附近在招募</view>
+  <block wx:elif="{{tab === 'open'}}">
     <view class="mt-state" wx:if="{{openLoading}}">正在找附近的队伍…</view>
     <view class="mt-err" wx:elif="{{openError}}" bindtap="loadOpen" aria-role="button" aria-label="{{openError}}，轻点重试" hover-class="cy-pressed" hover-stay-time="80">{{openError}} · 轻点重试</view>
     <view class="mt-card cy-rise-in" style="animation-delay: {{index < 8 ? index * 60 : 480}}ms" wx:for="{{openRows}}" wx:key="key" data-index="{{index}}" bindtap="openNearbyTeam" aria-role="button" aria-label="{{item.name}}，{{item.badge}}" hover-class="cy-pressed" hover-stay-time="80">

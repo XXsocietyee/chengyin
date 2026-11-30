@@ -44,4 +44,11 @@ function yuanTrim(value) {
   return yuan(value)
 }
 
-module.exports = { MINUS, amount, fixed2, decimalText, yuan, yuanTrim }
+// 派生均价(人均)只作参考:四舍五入到一位小数显示,数据里的真实分不动(1126 复核 B1:人均 ¥24.95 → ¥25.0)
+function yuanOne(value) {
+  const n = amount(value)
+  if (n === null) return null
+  return yuan(Math.round(n * 10) / 10)
+}
+
+module.exports = { MINUS, amount, fixed2, decimalText, yuan, yuanTrim, yuanOne }

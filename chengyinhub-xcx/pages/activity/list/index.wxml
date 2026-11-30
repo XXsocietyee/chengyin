@@ -20,7 +20,7 @@
          加载/错误态下**照样可达**(改动前它在导航条上是常驻的,不能因为下沉就丢可达性);
          摘要文案与「邀约」各自保持原有 gating,行为不变。 -->
     <view wx:if="{{canPublish || events.length || (!loading && !curError)}}" class="oe-summary-row">
-      <view class="oe-summary">{{(!events.length && (loading || curError)) ? '' : summary}}</view>
+      <view class="oe-summary">{{events.length ? summary : ''}}</view>
       <view class="oe-row-links">
         <view wx:if="{{canPublish}}" class="oe-manage-link" hover-class="cy-pressed" hover-stay-time="80"
               aria-role="button" aria-label="我发布的" bindtap="goMine"><text>我发布的</text><cy-icon name="arrow-right" size="22" /></view>
