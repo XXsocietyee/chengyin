@@ -516,6 +516,7 @@ jobs:
             -e MYSQL_DATABASE=chengyin_mybatis_it \
             -e MYSQL_USER=ituser \
             -e MYSQL_PASSWORD=itpass \
+            -e TZ=Asia/Shanghai \
             -p "127.0.0.1:$IT_PORT:3306" "$MYSQL_IMAGE"
           # ⚠️ 绝不能发 3306:这台 Mac 常驻着一个本机 mysqld(9.7.x)占着 127.0.0.1:3306,
           #   容器再发 3306 时端口转发被顶掉,JDBC 会静默连上那个错的 MySQL ——

@@ -171,8 +171,9 @@ class MerchantNumbersAgreeMyBatisTest {
 
         // 结算落账(settleActivity 的写入):商户 eventType=3 收入、明细置已结算、活动已结算。
         db.update("insert into ums_member_balance_detail(member_id,current_balance,after_balance,change_balance,change_reason,"
-                + "event_type,event_id,change_type,del_flag,create_time) values(?,0,?,?,?,3,?,1,0,now())",
-                MERCHANT, settlementPays, settlementPays, "活动分润 - 梧桐里读书夜", ACTIVITY);
+                + "event_type,event_id,change_type,del_flag,create_time) values(?,0,?,?,?,3,?,1,0,?)",
+                MERCHANT, settlementPays, settlementPays, "活动分润 - 梧桐里读书夜", ACTIVITY,
+                new Date()); // 同上:入账时间经 GMT+8 连接写入,不随容器 UTC 跨月漂移
         sql.getMapper(SettlementDetailMapper.class).markActivityRegistrationDetailsSettled(ACTIVITY);
         db.update("update cms_activity set is_settlement=1 where id=?", ACTIVITY);
 
