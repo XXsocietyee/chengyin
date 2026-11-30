@@ -190,7 +190,14 @@ test('J2-4 AI 店铺角色:保存失败不空白、不露英文', () => {
   const js = read('pages/merchant/decor/ai-npc/index.js');
   assert.doesNotMatch(js, /canvas not found|image load fail/);
   assert.doesNotMatch(js, /fail: reject,/);
-  assert.equal((js.match(/saveError: \(e && e\.message\) \|\| '保存没有完成，请重试'/g) || []).length, 2);
+  // 保存失败改走 staffErrorText:后端中文原因照显,英文异常/超长/空回落兜底文案(比原先直出 e.message 更严)
+  assert.equal((js.match(/saveError: staffErrorText\(e, '保存没有完成，请重试'\)/g) || []).length, 2);
+  const m = /function staffErrorText\(error, fallback\) \{[\s\S]*?\n\}/.exec(js);
+  assert.ok(m, 'staffErrorText 还在本页');
+  const staffErrorText = new Function(m[0] + '\nreturn staffErrorText')();
+  assert.equal(staffErrorText(new TypeError("Cannot read properties of undefined (reading 'x')"), '保存没有完成，请重试'), '保存没有完成，请重试');
+  assert.equal(staffErrorText({ errMsg: 'x' }, '保存没有完成，请重试'), '保存没有完成，请重试');
+  assert.equal(staffErrorText({ msg: '图片审核未通过' }, '保存没有完成，请重试'), '图片审核未通过');
 });
 
 test('J2-5 选点失败:取消静默,拒权给去设置,其余如实说明', () => {
