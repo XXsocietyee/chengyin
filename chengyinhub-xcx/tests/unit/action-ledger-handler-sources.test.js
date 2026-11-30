@@ -283,8 +283,10 @@ test('聊天拉黑和清空确认落库记为真实写入，不因 confirm 被 D
 
 test('导演台对账能力是保守传递闭包：loadProjection 合法可达 receipt，retryUnknownWrite 为 over-approx 候选', () => {
   const rows = ledger().controls.filter(row => row.entry.wxml === 'pages/club/topic-detail/index.wxml')
-  assert.ok(!rows.some(row => row.control.handler === 'loadProjection'),
-    'constant blank loading failures do not expose actionable retry controls')
+  // 2026-11-30 合流 wave1 becb9de8:load-failure 仍画出原因与可点的重试，两处导演台读取失败的重试留在台账里且只读。
+  const reloads = rows.filter(row => row.control.handler === 'loadProjection')
+  assert.equal(reloads.length, 2, 'visible load-failure retry controls stay in the actionable inventory')
+  reloads.forEach(row => assert.deepEqual(row.targets.writeApis, []))
   const load = { targets: targetsForHandler(pathFor('pages/club/topic-detail/index.js'), 'loadProjection') }
   // init 存在未确认写入时 writeLocked/_unknownRequestId 为真，applyProjection 的 setData 回调
   // 会调用 onReconcileUnknownWrite → readReceipt，故 loadProjection 的 receipt 是合法传递能力。
