@@ -23,7 +23,7 @@ function harness() {
   const page = { data: { topicId: 31, nav: { active: false }, nodes: [], nextNode: null },
     setData(patch) { Object.assign(this.data, patch); }, _persistRunSession() {},
     _pauseSessionClock() {}, _clearRunSessionEverywhere() {}, _syncRunState() {} };
-  for (const name of ['_playMember', '_capturePlayLoginContext', '_boundPlayOwner', '_isPlayAccountCurrent', '_sessionParams', '_sessionKey', '_trackKey', '_stopTracking', 'watchLocation', 'onPlayHudToggle', '_endRunSession']) {
+  for (const name of ['_playMember', '_capturePlayLoginContext', '_boundPlayOwner', '_adoptFirstLogin', '_reloadAfterGuestLogin', '_isPlayAccountCurrent', '_sessionParams', '_sessionKey', '_trackKey', '_stopTracking', 'watchLocation', 'onPlayHudToggle', '_endRunSession']) {
     const start = source.indexOf('  ' + name + '(');
     const end = source.indexOf('\n  },', start);
     assert.ok(start >= 0 && end > start);
