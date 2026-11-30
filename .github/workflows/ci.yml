@@ -572,6 +572,9 @@ jobs:
           IT_NAME: chengyin-mybatis-it-${{ github.run_id }}-${{ github.run_attempt }}
           CI_BACKEND_MODULES: ${{ needs.changes.outputs.backend_full != 'true' && needs.changes.outputs.backend_modules || '' }}
           MAVEN_OPTS: -Xmx1024m
+          # JVM 与 IT 容器(--default-time-zone=+08:00)、IT 连接串(GMT+8 / connectionTimeZone=LOCAL)及生产统一为上海时区;
+          # runner 默认 UTC 时两类夹具的时区假设互相矛盾,月末/跨日时段必有一类红。
+          TZ: Asia/Shanghai
           MAVEN_ARGS: -DargLine=-Xmx2048m -Dspring.test.context.cache.maxSize=4
           # 2026-08-19 一类一库:MyBatis 真库 IT 各自建自己的 schema(见 MybatisItDatabase),
           # 建库要的权限 ituser 没有(service 只把 chengyin_mybatis_it 授给它)⇒ 走 root。
