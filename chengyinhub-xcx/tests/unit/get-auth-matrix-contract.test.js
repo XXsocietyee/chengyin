@@ -112,6 +112,8 @@ const MATRIX = [
   ['pages/privacy/index.js', 'copyApprovedMedia(event) {', 'required', 'author', 'owned-media-asset'],
   // 媒体上传重试先回读自己本次pending asset：ApiMediaAssetController.status→owned严格作者uid。
   ['utils/transport/upload-client.js', "sender({ url: '/api/media/asset/' + pendingId, method: 'GET'", 'required', 'author', 'owned-media-asset'],
+  // 2026-11-30 合流 5b29f5a7:节点 NPC 试听回查作者自己已保存的配音素材预览
+  ['pages/topic/components/cy/node-npc-form/index.js', "url: '/api/media/asset/' + assetId + '/preview'", 'required', 'author', 'owned-media-asset'],
   // U04：本人主题历史、结果卡与四处重玩许可/新局核对；默认认证，服务端按登录会员校验归属。
   ['utils/theme-records.js', "req('/api/play/theme/history'", 'required', 'member', 'self-member-history'],
   ['utils/theme-records.js', "req('/api/play/theme/card'", 'required', 'member', 'self-member-history'],
@@ -573,7 +575,8 @@ test('全部 GET 调用点都有 URL + method + auth/角色/scope 分类，新�
   // 2026-11-24 F09b L09-110:举报列表 / 详情两处原因字典读取收进 report-common/taxonomy.js 一处(同端点同权限档),152 → 151。
   // 2026-11-24 DEC-F12:主题页多人票付款回查本人一单 + 票夹读本人已领同伴席位(均已入 MATRIX),151 → 153。
   // 2026-11-27 N1-03:玩法详情页同包内直接读举报原因字典 GET /api/v1/community/capabilities(同端点同权限档,已入 MATRIX),153 → 154。
-  assert.equal(directCount, 154, '直接 GET 数量变化时必须逐条复核权限并更新矩阵');
+  // 2026-11-30 合流 wave1-integration:节点 NPC 试听回查已保存文件(5b29f5a7,node-npc-form,同权限档),154 → 155。
+  assert.equal(directCount, 155, '直接 GET 数量变化时必须逐条复核权限并更新矩阵');
   // 2026-10-09 U04 只读主题请求增加6处，22 → 28。
   // 2026-10-19 Claude 小程序线移植到 master(用户批准冻结数值更新):漫游 BL-41 可参与官方活动 req 包装 GET +1(已入 MATRIX),28 → 29。
   // 2026-10-22 L21 BL-186:pages/play 本章结算 GET /api/play/journey/stage-end(与 /ending 同档),29 → 30。

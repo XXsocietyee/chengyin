@@ -37,7 +37,7 @@ function methodBody(source, signature) {
 // —— 弹窗真源沙箱:modal / toast 换成记录桩,只测它自己发了什么 ——
 function loadWithdrawCs(source = read(WITHDRAW_CS_PATH)) {
   const file = path.join(ROOT, WITHDRAW_CS_PATH)
-  const calls = { modals: [], clipboard: [], toasts: [], clipboardFails: false }
+  const calls = { modals: [], clipboard: [], toasts: [] }
   const sandbox = {
     module: { exports: {} },
     console,
@@ -53,9 +53,6 @@ function loadWithdrawCs(source = read(WITHDRAW_CS_PATH)) {
     wx: {
       setClipboardData(options) {
         calls.clipboard.push(options && options.data)
-        if (calls.clipboardFails) {
-          if (options.fail) options.fail({ errMsg: 'setClipboardData:fail' })
-        } else if (options.success) options.success({})
       },
     },
   }
@@ -167,7 +164,7 @@ function loadEntry(relPath, source = read(relPath), fixture = {}) {
     Component: (config) => { definition = flattenComponentToPage(config) },
     require(request) {
       if (request.endsWith('utils/withdraw-cs.js')) {
-        return { showWithdrawCsPopup() { popups.push(true) }, WITHDRAW_CS_WECHAT_ID: 'stub-not-real' }
+        return { showWithdrawCsPopup() { popups.push(true) } }
       }
       if (request.endsWith('utils/analytics.js')) return { track() {} }
       if (request.endsWith('utils/roleGuard.js')) return { can: () => true, isMerchantView: () => false, load(callback) { if (fixture.deferGuard) guardCallbacks.push(callback); else callback() } }

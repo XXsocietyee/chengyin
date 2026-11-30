@@ -158,7 +158,7 @@ function countUp(ctx, key, from, to, ms, reduced) {
   const steps = 14
   let i = 0
   const tick = () => {
-    if (ctx._detached) return
+    if (ctx._detached || ctx._hidden) return
     i += 1
     const t = i / steps
     const eased = 1 - Math.pow(1 - t, 3)
@@ -171,6 +171,10 @@ function countUp(ctx, key, from, to, ms, reduced) {
 
 // V1-P59(IqRophy):汇总卡里叠放的被邀请人头像,只用后端返回的真实记录,最多 5 个
 const STACK_MAX = 5
+// L09-047:积分流水是全部积分事件。一页 200 条不够时继续用同一 pageSize 往后读。
+// 页数封顶是固定小常数,坏 total 不能把翻页转成死循环。
+const POINT_PAGE_SIZE = 200
+const POINT_PAGE_CAP = 8
 const pageMotion = require('../../../utils/page-motion.js')
 const { readReducedMotion } = require('../../../utils/motion-preference.js')
 function buildStack(records) {
@@ -212,7 +216,7 @@ Component({
   },
   pageLifetimes: {
     show() { this._hidden = false; if (this._readSessionChanged || this._readOwner !== undefined && this._readOwner !== memberId(app)) { this._readSessionChanged = false; this.load(true) } },
-    hide() { this._hidden = true },
+    hide() { this._hidden = true; this._haltMotion() },
   },
   methods: {
     load(reset) {
@@ -247,7 +251,7 @@ Component({
         data: { pageNum: pageNo, pageSize: app.getPageSize() },
       }, recover)
       const rewardsRequest = reset
-        ? request({ url: '/api/user/points/list', method: 'POST', data: { pageNum: 1, pageSize: 200 } }, recover)
+        ? readPointPages(this, seq, owner, recover)
         : Promise.resolve(null)
 
       Promise.all([inviteRequest, rewardsRequest]).then(([inviteResponse, rewardsResponse]) => {
@@ -332,14 +336,32 @@ Component({
       this._earnPlayed = true
       const reduced = readReducedMotion()
       const { balance, latest } = earnFacts(this._pointRows, records)
+      this._earnTarget = earnedTotal
+      this._balanceTarget = balance ? balance.to : null
       this.setData({ latest, earnStage: latest && !reduced ? 1 : 3 })
       countUp(this, 'earnedTotalText', 0, earnedTotal, 900, reduced)
       if (balance) countUp(this, 'balanceText', balance.from, balance.to, 900, reduced || balance.from === balance.to)
       if (!latest || reduced) return
       this._earnT = [
-        setTimeout(() => !this._detached && this.setData({ earnStage: 2 }), 520),
-        setTimeout(() => !this._detached && this.setData({ earnStage: 3 }), 1000),
+        setTimeout(() => !this._detached && !this._hidden && this.setData({ earnStage: 2 }), 520),
+        setTimeout(() => !this._detached && !this._hidden && this.setData({ earnStage: 3 }), 1000),
       ]
+    },
+    _haltMotion() {
+      if (typeof clearTimeout === 'function') {
+        clearTimeout(this._pmInTimer)
+        clearTimeout(this._cu_balanceText)
+        clearTimeout(this._cu_earnedTotalText)
+        ;(this._earnT || []).forEach(clearTimeout)
+      }
+      this._earnT = []
+      const patch = {}
+      // 入场停在「先隐着」时列表会一直看不见；数字停在中途会把累计看成更小的数，0 就是最明显的那种
+      if (this.data.pmIn) patch.pmIn = 0
+      if (this._earnTarget != null) patch.earnedTotalText = pointText(this._earnTarget) || '0'
+      if (this._balanceTarget != null) patch.balanceText = pointText(this._balanceTarget)
+      if (this.data.latest && this.data.earnStage > 0 && this.data.earnStage < 3) patch.earnStage = 3
+      if (Object.keys(patch).length) this.setData(patch)
     },
     retry() { if (this.data.authRequired) retryLogin(this, app, () => this.load(true)); else this.load(true) },
     loadMore() {
@@ -347,5 +369,43 @@ Component({
     },
   },
 })
+
+function pointPageSignature(rows) {
+  return JSON.stringify(rows)
+}
+
+// 重置时把积分流水读完再决定奖励是否齐。本页短于 pageSize,或累计条数达到 total,就停。
+// 后续页若与已经应用过的某一页相同,也停。没读完时让 total 对不上 rows,调用方不会把 _rewardReady 置真。
+function readPointPages(ctx, seq, owner, recover) {
+  const collected = []
+  const seen = new Set()
+  let expected = null
+  const current = () => !ctx._detached && seq === ctx._loadSeq && owner === memberId(app)
+  const unfinished = () => ({ code: 200, data: { rows: collected.slice(), total: null } })
+  const read = (pageNum) => request({
+    url: '/api/user/points/list',
+    method: 'POST',
+    data: { pageNum: pageNum, pageSize: POINT_PAGE_SIZE },
+  }, recover).then((response) => {
+    if (!current() || recover(response)) return response
+    const status = failureStatus(response)
+    if (status === 401 || status === 403) return response
+    const pageRows = rowsOf(response)
+    const pageTotal = response && response.data ? nonNegativeInteger(response.data.total) : null
+    if (!pageRows || pageTotal === null) return collected.length ? unfinished() : response
+    if (expected === null) expected = pageTotal
+    else if (pageTotal !== expected) return unfinished()
+    if (pageNum > 1 && seen.has(pointPageSignature(pageRows))) return unfinished()
+    seen.add(pointPageSignature(pageRows))
+    pageRows.forEach((row) => { collected.push(row) })
+    const covered = collected.length
+    const short = pageRows.length < POINT_PAGE_SIZE
+    const reached = covered >= expected
+    const capped = pageNum >= POINT_PAGE_CAP
+    if (!short && !reached && !capped && current()) return read(pageNum + 1)
+    return { code: 200, data: { rows: collected.slice(), total: expected } }
+  })
+  return read(1)
+}
 
 if (typeof module !== 'undefined') module.exports = { earnFacts, countUp }
