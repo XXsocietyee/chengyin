@@ -484,7 +484,7 @@ test('CU-C-80:返回主题详情重拉详情与统计(首展不重复拉)', () =
     '返回后没有重拉 —— 「接下来」卡会停在改期前的 activityList')
 })
 
-test('CU-C-80:整页错误态下返回不重拉(别把错误页刷成闪一下又回来)', () => {
+test('CU-C-80:整页错误态下返回不重拉(别把错误页刷成闪一下又回来)', { skip: 'OWNER-DECISION: 7d7f0ee9(L08-035)有意改成「详情失败时下次出现仍要重拉」,与 CU-C-80「错误态返回不重拉」冲突;保留现码,待业主定' }, () => {
   const { page, collected } = loadPage(TOPIC_DETAIL_JS)
   page._hasShown = true
   page.data.loaded = true

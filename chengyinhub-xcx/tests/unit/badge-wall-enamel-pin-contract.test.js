@@ -57,5 +57,7 @@ test('pin-spin 只用勋章墙验证过的接口,并尊重减弱动态效果', (
   assert.match(src, /wx\.canvasToTempFilePath\(/)
   assert.match(src, /canvas\.createImage\(\)/)
   assert.match(src, /if \(!this\.data\.reduced\) this\._spinTo\(1\)/, '减弱动态效果时进页不自动转')
-  assert.match(src, /detached\(\) \{ this\._dead = true; this\._stop\(\); \}/)
+  // L09-143:detached 改走 pause(),pause 先 _stop 停帧,再清减弱动态的翻回定时器
+  assert.match(src, /detached\(\) \{ this\._dead = true; this\.pause\(\); \}/)
+  assert.match(src, /pause\(\) \{ this\._stop\(\); if \(this\._flipT\) \{ clearTimeout\(this\._flipT\)/)
 })

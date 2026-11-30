@@ -4,6 +4,7 @@ const fs = require('node:fs')
 const path = require('node:path')
 
 const root = path.resolve(__dirname, '../..')
+const withdrawCs = require(path.join(root, 'utils/withdraw-cs.js'))
 const PAGE = path.join(root, 'pages/club/settlement/index.js')
 function mount() {
   let config
