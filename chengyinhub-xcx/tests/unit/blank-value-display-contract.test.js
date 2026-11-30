@@ -98,7 +98,7 @@ const F14A_FILES = {
     /line\('paid', '已入余额', '—'\)/,
     /dateText\(record\.updateTime\) \|\| '—'/,
   ],
-  'pages/club/components/cy/club-direct-ledger/index.wxml': [],
+  'components/cy/club-direct-ledger/index.wxml': [],
   'pages/club/enroll/index.wxml': [],
   'subpackageMember/invoice/index.wxml': [],
   'pages/topic/pricing/index.js': [],

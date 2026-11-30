@@ -1,5 +1,5 @@
 const app = getApp();
-const { ledgerView } = require('../../../../../components/cy/club-direct-ledger/view-model.js');
+const { ledgerView } = require('./view-model.js');
 
 Component({
   properties: {
