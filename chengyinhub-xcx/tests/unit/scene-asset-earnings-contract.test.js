@@ -277,13 +277,18 @@ for (const callback of ['success', 'fail', 'successStatusAbnormal']) {
 }
 
 for (const [field, value] of [['__role', 'merchant'], ['__type', 2]]) {
-  test(`同账号${field}变化也拒绝旧余额结果`, () => {
+  test(`同账号${field}变化也拒绝旧余额结果,并按新身份重读(角色晚到不是换号,不落 error)`, () => {
     const h = instantiate()
     h.ctx.load(true)
     h.sandbox[field] = value
     h.requests[0].success({ code: 200, data: { balance: 88 } })
-    assert.equal(h.ctx.data.state, 'error')
+    assert.notEqual(h.ctx.data.state, 'error', '1130 P1:角色晚到不得让收益页停在错误态')
+    assert.equal(h.ctx.data.state, 'loading')
     assert.equal(h.ctx.data.balance, '')
+    assert.equal(h.requests.length, 2, '按新身份重发一次')
+    h.requests[1].success({ code: 200, data: { balance: 88 } })
+    assert.equal(h.ctx.data.state, 'ready')
+    assert.equal(h.ctx.data.balance, '88.00')
   })
 }
 
@@ -482,4 +487,19 @@ test('换成员立即清空，隐藏页或旧请求不能把旧余额画到新�
   assert.equal(h.ctx.data.balance, '')
   h.requests[1].success({ code: 200, data: { balance: 3 } })
   assert.equal(h.ctx.data.balance, '3.00')
+})
+
+test('1130 P1:商家角色在首读之后才落地 —— 已展示余额后点动作按新身份重读,不当换号落 error', () => {
+  const h = instantiate({ role: 'player', type: 1 })
+  h.ctx.load(true)
+  h.requests[0].success({ code: 200, data: { balance: 5 } })
+  assert.equal(h.ctx.data.state, 'ready')
+  h.sandbox.__role = 'merchant'; h.sandbox.__type = 2
+  h.ctx.openAnalysis()
+  assert.equal(h.sandbox.__navigations.length, 0, '身份未对齐前不放行跳转')
+  assert.notEqual(h.ctx.data.state, 'error')
+  assert.equal(h.requests.length, 2)
+  h.requests[1].success({ code: 200, data: { balance: 5 } })
+  assert.equal(h.ctx.data.state, 'ready')
+  assert.equal(h.ctx.data.balance, '5.00')
 })
