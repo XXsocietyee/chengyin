@@ -277,3 +277,10 @@ chengyinhub-xcx/pages/merchant/index/index.js 1  # 2026-11-22 P1-8 手输码归�
 chengyinhub-xcx/pages/merchant/verify-records/index.js 1  # 2026-11-22 P1-8 页顶「今天」:arrivals/today 读取失败落「今天」区内的 cy-error(带重新加载),不影响下面的记录列表;关全局 toast 免双弹。
 chengyinhub-xcx/pages/merchant/components/cy/fe-reference-range/index.js 1  # 2026-11-22 P1-10 对账参考表导出:失败由本组件 toast「导出失败，请重试」收口并复位按钮;关全局 toast 免双弹。
 chengyinhub-xcx/pages/club/components/cy/fe-reference-range/index.js 1  # 2026-11-22 P1-10 对账参考表导出(与 pages/merchant 下逐字相同的副本):失败由本组件 toast「导出失败，请重试」收口并复位按钮;关全局 toast 免双弹。
+chengyinhub-xcx/pages/topic/components/cy/node-npc-form/index.js 1  # 2026-11-26 wave1 合流 NPC 表单试听 media-asset 样音(/api/media/asset/{id}/preview):fail / 非 200 / 非 https 地址都走 _previewFail() 页内试听失败提示,关全局 toast 免双弹。
+chengyinhub-xcx/pages/merchant/citynode/create/index.js 1  # 2026-11-26 wave1 合流 投放申请超时重提命中「已有待审核投放申请」后回读列表(/api/merchant/city-node/list)找待审单:读不到或失败都落 setSubmitError 页内错误并放开 submitting,关全局 toast 免双弹。
+chengyinhub-xcx/pages/merchant/index/index.js 1  # 2026-11-26 wave1 合流 工作台「我的消息」可见会话标已读(/api/im/read):后台副作用,失败下次进页按未读再标一次,本地已读表照常落盘;每条会话弹 toast 是噪音。
+chengyinhub-xcx/pages/roam/index.js 1  # 2026-11-26 wave1 合流 L05-002 漫游点 POI 打卡(/api/roam/checkin):tooFar / 已参与 / 失败每种结果在 then/catch 里只 cyToast 一次,关通道那一声免双弹。
+chengyinhub-xcx/pages/searchmap/index.js 1  # 2026-11-26 wave1 合流 商家图层(/api/city/nodes):失败经 markError 收起刷新态并 _finishMarkerSide('merchant', false) 降级,与活动层失败提示叠加会同一次刷新响两声。
+chengyinhub-xcx/pages/templatedetail/templatedetail.js 3  # 2026-11-26 拍板恢复玩法模板举报:举报原因读取(/api/v1/community/capabilities)与公共库/个人玩法两处举报提交(/api/template/report、/api/template/personal-report)。业务拒绝 toast 服务端原话、网络失败 toast「网络异常，请重试」并复位在途态,关通道 toast 免双弹。
+chengyinhub-xcx/pages/topic/utils/content-report.js 2  # 2026-11-26 拍板恢复玩法模板举报:reportTemplate 公共库/个人玩法提交(/api/template/report|personal-report)与评价举报(/api/comment/report)。业务拒绝 toast 服务端原话、网络失败经 networkFailed 统一 toast 并复位,关通道 toast 免双弹。
