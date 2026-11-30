@@ -8,7 +8,7 @@ const path = require('node:path');
 const ROOT = path.resolve(__dirname, '../..');
 const read = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8');
 
-const walkingSync = require('../../utils/walking-sync.js');
+const walkingSync = require('../../pages/play/utils/walking-sync.js');
 const { createStoryNarration } = require('../../pages/play/utils/story-narration.js');
 const { cooldownSecondsFor } = require('../../pages/play/utils/mistake-cooldown.js');
 const reviewView = require('../../pages/topic/utils/review-view.js');

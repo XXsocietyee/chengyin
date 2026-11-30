@@ -1075,6 +1075,36 @@
       "from": "utils/gesture-physics.js",
       "to": "pages/playkit/utils/gesture-physics.js",
       "sourceBlob": "147960e231da3a4ef970da5bcf47890943531163"
+    },
+    {
+      "from": "components/cy/club-direct-ledger/index.js",
+      "to": "pages/club/components/cy/club-direct-ledger/index.js",
+      "sourceBlob": "aff89479db8933efdc5257decbad347ef380288c"
+    },
+    {
+      "from": "components/cy/club-direct-ledger/index.json",
+      "to": "pages/club/components/cy/club-direct-ledger/index.json",
+      "sourceBlob": "6ec63a312f3867c86feb4f2f8e50384095fbc906"
+    },
+    {
+      "from": "components/cy/club-direct-ledger/index.wxml",
+      "to": "pages/club/components/cy/club-direct-ledger/index.wxml",
+      "sourceBlob": "df202f22c7107fe7c761d6298d1cb0d1ab4f49f3"
+    },
+    {
+      "from": "components/cy/club-direct-ledger/index.wxss",
+      "to": "pages/club/components/cy/club-direct-ledger/index.wxss",
+      "sourceBlob": "e8685b279ba43e6de530b69ab9f00dc754570b3b"
+    },
+    {
+      "from": "utils/features/exploration-goals.js",
+      "to": "subpackageTools/utils/features/exploration-goals.js",
+      "sourceBlob": "6bd17e65c8796b0099369a2f58443432594b07e1"
+    },
+    {
+      "from": "utils/walking-sync.js",
+      "to": "pages/play/utils/walking-sync.js",
+      "sourceBlob": "a986587aba80332b14e7ea5faf637f485aa8f6f6"
     }
   ]
 }

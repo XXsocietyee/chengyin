@@ -157,6 +157,14 @@
       },
       {
         "type": "file",
+        "value": "utils/features/capsule-client.js"
+      },
+      {
+        "type": "file",
+        "value": "utils/roam-poi-filter.js"
+      },
+      {
+        "type": "file",
         "value": ".gitignore"
       },
       {
