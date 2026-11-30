@@ -86,7 +86,7 @@ test('B14 无权限 / 找不到不给「重试」,给返回', () => {
   const wxml = read('pages/coop/invite/index.wxml');
   assert.match(wxml, /wx:elif="\{\{topicsState === 'permission'\}\}"[^>]*retry="返回" bind:retry="leaveDenied"/);
   assert.match(wxml, /wx:elif="\{\{targetsState === 'permission'\}\}"[^>]*retry="返回" bind:retry="leaveDenied"/);
-  assert.match(read('pages/coop/invite/index.js'), /leaveDenied\(\) \{[\s\S]{0,120}wx\.navigateBack\(\)/);
+  assert.match(read('pages/coop/invite/index.js'), /leaveDenied\(\) \{ wx\.navigateBack\(\{ fail: \(\) => wx\.redirectTo\(\{ url: '\/pages\/coop\/list\/index' \}\) \}\); \}/);
 
   const pc = read('pages/play/poi-challenge/index.wxml');
   assert.match(pc, /retry="\{\{retryable \? '重试' : ''\}\}"/);
