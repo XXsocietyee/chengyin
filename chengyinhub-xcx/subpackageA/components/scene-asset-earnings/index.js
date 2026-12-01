@@ -102,6 +102,9 @@ Component({
       const currentMember = memberPart(current)
       this._loadToken += 1
       if (previousMember && previousMember === currentMember && this._keepsBalance(current)) return false
+      // 1130 P1:同一成员只是 role/user_type 晚到(登录后角色异步落地),不是换号 —— 丢弃旧结果并按新身份重读,
+      // 不落 error(之前在这里落 error 且不重发,商家收益页整页停在错误态)。
+      if (previousMember && previousMember === currentMember) { this.load(true); return false }
       this._clearBalance()
       this.setData({ state: 'error' })
       if (!previousMember && currentMember) this.load(true)
@@ -111,6 +114,8 @@ Component({
       if (this._detached || this._hidden) return false
       if (this._dataIdentity !== identityKey()) {
         if (this._dataIdentity != null) {
+          // 同一成员只是角色晚到:按新身份重读,不当换号落 error
+          if (memberPart(this._dataIdentity) && memberPart(this._dataIdentity) === memberPart(identityKey())) { this.load(true); return false }
           this._loadToken = (this._loadToken || 0) + 1
           this._clearBalance()
           this.setData({ state: 'error' })

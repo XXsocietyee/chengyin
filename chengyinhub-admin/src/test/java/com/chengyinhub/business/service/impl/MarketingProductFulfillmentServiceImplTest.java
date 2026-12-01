@@ -274,9 +274,10 @@ class MarketingProductFulfillmentServiceImplTest {
         when(fixture.topicMapper.selectCmsTopicByIdForUpdate(TOPIC_A)).thenAnswer(invocation -> {
             CmsTopic topic = new CmsTopic();
             topic.setId(TOPIC_A);
-            topic.setName("无履约窗主题");
+            topic.setName("只填一端履约窗主题");
             topic.setFeePlatformRate(new BigDecimal("0.1000"));
-            return topic;   // startDate/endDate 缺失
+            topic.setStartDate(fixture.windowStartDate);
+            return topic;   // endDate 缺失:半配置仍拒绝(开放式路线见 1130 用例)
         });
         IllegalStateException gap = assertThrows(IllegalStateException.class,
                 () -> fixture.service.grant(command(plainLine(TOPIC_A, "100.00", "60.00"))));
@@ -950,13 +951,40 @@ class MarketingProductFulfillmentServiceImplTest {
     }
 
     @Test
-    void nonSeatProductOnOpenEndedRouteIsStillRefused() {
+    void cashSelfPlayPassOnOpenEndedRouteFulfilsLikeTheSingleSelfPlayTicket() {
+        // 1130 P1:无日期(start/end 都为空)的自玩路线与单人自玩票同口径 —— 不打快照、退款转人工,不再拒售。
         Fixture fixture = cashFixture(2, "49.90");   // 快照无多人票条款版本
-        topicWithDates(fixture, null, null);
-        IllegalStateException gap = assertThrows(IllegalStateException.class,
-                () -> fixture.service.grant(cashCommand(2, "49.90")));
-        assertTrue(gap.getMessage().contains(MarketingProductFulfillmentServiceImpl.REFUND_DECISION_POINT_MISSING));
-        verify(fixture.registrationMapper, never()).insertCmsRegistration(any());
+        CmsTopic open = topicWithDates(fixture, null, null);
+        List<CmsRegistration> rows = fixture.captureInserts();
+        fixture.service.grant(cashCommand(2, "49.90"));
+        assertEquals(1, rows.size());
+        assertNull(rows.get(0).getRefundDeadline());
+        assertNull(rows.get(0).getRefundPolicyCode());
+        assertNull(RefundPolicy.snapshotSelfPlayPass(open), "单人自玩票同样不打快照");
+    }
+
+    @Test
+    void multiRouteCashPassWithADatelessCityRouteFulfilsEveryRoute() {
+        // 1130 P1:多路线通票里混有无日期城市路线时,整单曾报 REFUND_DECISION_POINT_MISSING(前端只见「操作失败」)。
+        Fixture fixture = cashFixture(1, "60.00");
+        when(fixture.topicMapper.selectCmsTopicByIdForUpdate(TOPIC_B)).thenAnswer(invocation -> {
+            CmsTopic topic = new CmsTopic();
+            topic.setId(TOPIC_B);
+            topic.setName("无日期城市路线");
+            topic.setFeePlatformRate(new BigDecimal("0.2000"));
+            return topic;   // startDate/endDate 都为空
+        });
+        List<CmsRegistration> rows = fixture.captureInserts();
+        FulfillmentCommand cmd = command(plainLine(TOPIC_A, "60.00", "40.00"), plainLine(TOPIC_B, "40.00", "20.00"));
+        cmd.payment = PaymentFacts.cash(11L, CASH_FACT_HASH, new BigDecimal("60.00"), null);
+
+        FulfillmentOutcome outcome = fixture.service.grant(cmd);
+
+        assertEquals(2, rows.size());
+        assertEquals(2, outcome.registrationIds.size());
+        assertEquals(fixture.windowStartDate, rows.get(0).getRefundDeadline(), "有日期路线仍冻结履约窗开始");
+        assertNull(rows.get(1).getRefundDeadline(), "无日期路线与单人自玩票同口径:不造截止点");
+        assertNull(rows.get(1).getRefundPolicyCode());
     }
 
     @Test
