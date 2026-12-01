@@ -277,3 +277,10 @@ chengyinhub-xcx/pages/merchant/index/index.js 1  # 2026-11-22 P1-8 手输码归�
 chengyinhub-xcx/pages/merchant/verify-records/index.js 1  # 2026-11-22 P1-8 页顶「今天」:arrivals/today 读取失败落「今天」区内的 cy-error(带重新加载),不影响下面的记录列表;关全局 toast 免双弹。
 chengyinhub-xcx/pages/merchant/components/cy/fe-reference-range/index.js 1  # 2026-11-22 P1-10 对账参考表导出:失败由本组件 toast「导出失败，请重试」收口并复位按钮;关全局 toast 免双弹。
 chengyinhub-xcx/pages/club/components/cy/fe-reference-range/index.js 1  # 2026-11-22 P1-10 对账参考表导出(与 pages/merchant 下逐字相同的副本):失败由本组件 toast「导出失败，请重试」收口并复位按钮;关全局 toast 免双弹。
+chengyinhub-xcx/pages/topic/components/cy/node-npc-form/index.js 1  # 2026-11-26 5b29f5a7 节点 NPC 试听回查作者已保存配音素材预览(/api/media/asset/{id}/preview):拿不到 https 地址走 _previewFail 页内提示，关通道 toast 免双弹
+chengyinhub-xcx/pages/merchant/citynode/create/index.js 1  # 2026-11-26 报名成为节点超时后回读待审列表(/api/merchant/city-node/list):只为判断上一次提交是否已落库，失败按未落库处理并放开提交按钮，页内已有提交结果提示，通道 toast 会把超时说两遍
+chengyinhub-xcx/pages/merchant/index/index.js 1  # 2026-11-26 工作台消息预览打开即标记已读(/api/im/read):后台写，失败不影响阅读，下次进入再标记；弹 toast 会把一次后台标记失败当成用户操作失败
+chengyinhub-xcx/pages/roam/index.js 1  # 2026-11-26 漫游地点图钉后台刷新(/api/roam/pois，仅 opts.silent 的拖图 / 定时刷新静默):首读失败照常报错，后台刷新失败保留已画的点，下一轮自然重来
+chengyinhub-xcx/pages/searchmap/index.js 1  # 2026-11-26 地图找商家图层(商家节点):失败静默降级为不画商家点，活动层失败提示已覆盖同一次刷新，通道再 toast 会叠成两声
+chengyinhub-xcx/pages/templatedetail/templatedetail.js 3  # 2026-11-26 玩法详情举报(N1-03 业主恢复举报):读举报原因(/api/v1/community/capabilities)取不到时页内 toast「举报原因暂不可用」；提交 /api/template/report 与 /api/template/personal-report 的业务结果和网络失败都由页面 toast 一次，关通道免双弹
+chengyinhub-xcx/pages/topic/utils/content-report.js 2  # 2026-11-26 恢复玩法模板举报(/report、/personal-report 同一提交口)与评价举报(/api/comment/report):成功 / 业务拒绝 / 网络失败都由调用方 toast 一次，关通道免双弹

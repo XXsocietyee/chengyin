@@ -66,7 +66,7 @@ test('missing/unexecuted jobs, foreign, duplicate and incomplete mini evidence a
 })
 
 test('source/run/attempt identities are exact, not old green evidence', () => {
-  const env = { GITHUB_REPOSITORY: 'liboyang42-cpu/hengyin', GITHUB_SHA: id.sourceSha,
+  const env = { GITHUB_REPOSITORY: 'XXsocietyee/chengyin', GITHUB_SHA: id.sourceSha,
     GITHUB_RUN_ID: id.runId, GITHUB_RUN_ATTEMPT: id.runAttempt }
   assert.deepEqual(gate.identity(env), id)
   for (const key of Object.keys(env)) assert.throws(() => gate.identity({ ...env, [key]: '' }))

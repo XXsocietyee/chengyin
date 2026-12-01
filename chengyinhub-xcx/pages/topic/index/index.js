@@ -927,8 +927,7 @@ Page({
     if (blocked) { this._seatOrderFail(productOrder.reasonText(blocked)); return; }
     var seatPlatform = '';
     try { seatPlatform = wx.getSystemInfoSync().platform || ''; } catch (e) { seatPlatform = ''; }
-    app.sendRequest({ url: '/api/marketing/product/orders/' + encodeURIComponent(order.orderNo) + '/pay'
-      + (seatPlatform ? ('?clientPlatform=' + encodeURIComponent(seatPlatform)) : ''), method: 'POST', hideLoading: true, autoErrorToast: false,
+    app.sendRequest({ url: '/api/marketing/product/orders/' + encodeURIComponent(order.orderNo) + '/pay?clientPlatform=' + encodeURIComponent(seatPlatform), method: 'POST', hideLoading: true, autoErrorToast: false,
       success: (res) => {
         const p = res && String(res.code) === '200' && res.data && res.data.payParams;
         if (!p) { this._seatOrderFail(productOrder.reasonText(res && res.reasonCode)); return; }

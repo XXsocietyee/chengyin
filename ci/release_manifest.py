@@ -29,7 +29,7 @@ from migration_ledger import EXPLICIT_MANAGED_SQL, LedgerError, _managed_migrati
 from sql_splitter import executable_statement, split_statements_with_delimiters  # noqa: E402
 
 SCHEMA_VERSION = 1
-DEFAULT_REPO = "liboyang42-cpu/hengyin"
+DEFAULT_REPO = "XXsocietyee/chengyin"
 MINI_DIR = "chengyinhub-xcx"
 MIGRATION_DIR = "chengyinhub-admin/sql"
 DEPENDENCY_FILE = "ci/migration-dependencies.json"
