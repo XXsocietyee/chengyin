@@ -2250,7 +2250,7 @@ button::after {
 .rev-head-row{ display:flex; align-items:center; gap:12rpx; flex-wrap:wrap; }
 .rev-verified{ padding:4rpx 14rpx; border-radius:var(--cy-radius-pill); background:rgba(229,194,122,.16); border:1rpx solid rgba(229,194,122,.4); font-size:20rpx; font-weight:600; color:#E5C27A; } /* ds-ok 已实走通关徽章 */
 .rev-dims{ display:flex; flex-wrap:wrap; gap:10rpx; margin:10rpx 0 6rpx; }
-.rev-dim{ padding:4rpx 14rpx; border-radius:var(--cy-radius-pill); background:var(--cy-comp-sheet-group-bg); font-size:22rpx; color:var(--cy-color-text-secondary); }
+.rev-dim{ padding:4rpx 14rpx; border-radius:var(--cy-radius-pill); background:var(--cy-comp-sheet-group-bg); font-size:var(--cy-type-caption); color:var(--cy-color-text-secondary); }
 .rev-tags{ display:flex; flex-wrap:wrap; gap:10rpx; margin:8rpx 0 6rpx; }
 .rev-tag{ padding:4rpx 16rpx; border-radius:var(--cy-radius-pill); background:rgba(229,194,122,.14); border:1rpx solid rgba(229,194,122,.32); font-size:22rpx; color:#E5C27A; } /* ds-ok 评价标签胶囊 */
 .rev-spoiler{ position:relative; margin-top:12rpx; min-height:112rpx; padding:18rpx; border-radius:var(--cy-radius-md); background:var(--cy-comp-sheet-group-bg); overflow:hidden; white-space:normal; }

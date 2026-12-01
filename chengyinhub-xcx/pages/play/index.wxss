@@ -2281,7 +2281,9 @@ page { background: var(--cy-color-bg-page); }
 .clue-drawer__title{ font-size:var(--cy-type-section-title); font-weight:700; color:var(--cy-comp-sheet-player-text); }
 .clue-drawer__hd-acts{ display:flex; align-items:center; gap:var(--cy-space-3); }
 .clue-drawer__bag{ padding:8rpx 20rpx; border-radius:var(--cy-radius-pill); background:var(--cy-comp-sheet-group-bg); font-size:var(--cy-type-caption); color:var(--cy-comp-sheet-player-text); }
-.clue-drawer__close{ width:64rpx; height:64rpx; display:flex; align-items:center; justify-content:center; }
+.clue-drawer__close{ position:relative; width:64rpx; height:64rpx; display:flex; align-items:center; justify-content:center; }
+/* 透明热区撑到 88rpx(X12),视觉尺寸不变 */
+.clue-drawer__close::after{ content:""; position:absolute; left:50%; top:50%; width:88rpx; height:88rpx; transform:translate(-50%,-50%); }
 .clue-drawer__sv{ flex:1; min-height:0; }
 .clue-drawer__sec{ font-size:var(--cy-type-caption); color:var(--cy-comp-sheet-player-muted); margin:var(--cy-space-2) 0; }
 .clue-drawer__card{ padding:22rpx 24rpx; margin-bottom:var(--cy-space-2); border-radius:var(--cy-radius-md); background:var(--cy-comp-sheet-group-bg); border:1rpx solid var(--cy-comp-sheet-group-line); display:flex; flex-direction:column; gap:8rpx; }
@@ -2295,7 +2297,7 @@ page { background: var(--cy-color-bg-page); }
 .fd-ritual__ring{ width:240rpx; height:240rpx; border-radius:50%; border:3rpx solid var(--cy-color-border-strong); display:flex; align-items:center; justify-content:center; transition:transform 300ms ease, border-color 300ms ease; }
 .fd-ritual__ring.is-active{ border-color:var(--cy-color-text-primary); transform:scale(1.04); }
 .fd-ritual__ring.is-done{ border-color:var(--cy-color-text-primary); background:var(--cy-comp-sheet-group-bg); }
-.fd-ritual__num{ font-size:64rpx; font-weight:800; color:var(--cy-color-text-primary); font-variant-numeric:tabular-nums; }
+.fd-ritual__num{ font-size:var(--cy-type-data-xl); font-weight:800; color:var(--cy-color-text-primary); font-variant-numeric:tabular-nums; }
 .fd-ritual__hint{ font-size:var(--cy-type-body); line-height:1.6; color:var(--cy-color-text-secondary); }
 .fd-ritual__acts{ display:flex; flex-direction:column; align-items:center; gap:16rpx; width:100%; }
 .fd-ritual__btn{ padding:22rpx 48rpx; border-radius:var(--cy-radius-pill); border:1rpx solid var(--cy-color-border-strong); color:var(--cy-color-text-primary); font-size:var(--cy-type-body); font-weight:600; }

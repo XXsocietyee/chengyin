@@ -23,6 +23,8 @@
 /* 点下去先有回应,不等服务端。判定要一个来回,中间这段没反馈的话
    人会以为没点着,于是连点 —— 那会把一次判定变成好几次。 */
 .hd__scene--press { opacity: .94; }
+/* 坐标已送服务端判定、等回包期间不再收点:按下态保持到回包,看得见「这一下在判」,与 aria-busy 同源 */
+.hd__scene--busy { opacity: .94; }
 .hd__dot {
   position: absolute;
   width: 28rpx; height: 28rpx;            /* ds-ok 原型 .hit-dot 14px */

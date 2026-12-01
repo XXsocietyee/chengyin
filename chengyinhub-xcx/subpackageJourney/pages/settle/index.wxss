@@ -117,8 +117,10 @@
 .st-dims { align-self: stretch; display: flex; flex-direction: column; gap: 16rpx; padding: 20rpx 24rpx; border-radius: var(--cy-comp-sheet-group-radius); background: var(--cy-comp-sheet-group-bg); }
 .st-dim { display: flex; align-items: center; justify-content: space-between; gap: 16rpx; }
 .st-dim__k { font-size: var(--cy-type-label); color: var(--cy-color-text-secondary); }
-.st-dim__dots { display: flex; gap: 12rpx; }
-.st-dim__dot { width: 52rpx; height: 52rpx; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: var(--cy-type-caption); font-weight: 700; background: var(--cy-color-bg-page); color: var(--cy-color-text-secondary); border: 1rpx solid var(--cy-comp-sheet-group-line); transition: background-color 140ms ease, color 140ms ease; }
+/* 点间距 36rpx = 88rpx 热区 - 52rpx 视觉直径:相邻热区恰好相接不重叠,点哪颗就是哪颗(X12) */
+.st-dim__dots { display: flex; gap: 36rpx; }
+.st-dim__dot { position: relative; width: 52rpx; height: 52rpx; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: var(--cy-type-caption); font-weight: 700; background: var(--cy-color-bg-page); color: var(--cy-color-text-secondary); border: 1rpx solid var(--cy-comp-sheet-group-line); transition: background-color 140ms ease, color 140ms ease; }
+.st-dim__dot::after { content: ""; position: absolute; left: 50%; top: 50%; width: 88rpx; height: 88rpx; transform: translate(-50%, -50%); }
 .st-dim__dot.is-on { background: var(--st-gold); color: #0E0C0B; border-color: var(--st-gold); } /* ds-ok 维度点亮 */
 .st-spoiler { align-self: stretch; display: flex; align-items: center; gap: 16rpx; padding: 14rpx 20rpx; border-radius: var(--cy-radius-md); background: var(--cy-comp-sheet-group-bg); text-align: left; }
 .st-spoiler__box { width: 34rpx; height: 34rpx; border-radius: 8rpx; border: 2rpx solid var(--cy-comp-sheet-group-line); display: flex; align-items: center; justify-content: center; font-size: 22rpx; font-weight: 800; color: #0E0C0B; flex: none; } /* ds-ok 剧透勾选框 */

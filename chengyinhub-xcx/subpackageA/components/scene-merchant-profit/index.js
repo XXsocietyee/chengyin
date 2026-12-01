@@ -80,10 +80,11 @@ Component({
       const stop = this._pmCounters && this._pmCounters.pfK;
       if (typeof stop === 'function') stop();
       if (typeof clearTimeout === 'function') clearTimeout(this._pmListTimer);
-      const patch = {};
-      if (this.data.pfK != null) patch.pfK = null;
-      if (this.data.pmList) patch.pmList = 0;
-      if (Object.keys(patch).length) this.setData(patch);
+      const resetK = this.data.pfK != null;
+      const resetList = !!this.data.pmList;
+      if (resetK && resetList) this.setData({ pfK: null, pmList: 0 });
+      else if (resetK) this.setData({ pfK: null });
+      else if (resetList) this.setData({ pmList: 0 });
     },
   },
   methods: {

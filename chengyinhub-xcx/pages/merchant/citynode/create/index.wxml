@@ -9,7 +9,7 @@
   <cy-empty wx:elif="{{accessState === 'no-permission'}}" kind="no-permission" fill size="lg"
     title="当前身份不能管理节点" cta="{{merchantAccess.active ? '返回' : '申请入驻'}}" bind:cta="onDenyCta" />
   <view class="cnc-state" wx:elif="{{accessState === 'error'}}">
-    <cy-inline-error load-failure="{{!accessErrorIsDenied}}" kind="network" title="商家权限加载失败" sub="{{accessErrorText}}"
+    <cy-inline-error load-failure="{{!accessErrorIsDenied}}" kind="network" title="{{accessErrorIsDenied ? '请确认登录或经营权限' : '商家权限加载失败'}}" sub="{{accessErrorText}}"
       action="重试" bind:action="retryAccess" />
   </view>
   <block wx:if="{{accessState === 'ready'}}">

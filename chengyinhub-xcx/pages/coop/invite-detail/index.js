@@ -166,11 +166,15 @@ Page({
     this._perkOpenOnRefresh = !!(sameIdentity && this.data.showPerkPick);
     if (!keep) this.setData({ state: 'loading', invite: null });
     // 同一身份刷新不回写 draft:请求飞行中继续打的字若被 setData 成开请求时的快照,理由会被截断。
-    const refreshPatch = { errorText: '', submitting: false, draftError: '',
-      showPerkPick: false, perkSaving: false, perkState: 'idle', perkErrorText: '',
-      reviewSheetShow: false, myReviewStars: '', reviewVerifying: false, actionReceipt: '', actionError: '' };
-    if (!sameIdentity) refreshPatch.draft = '';
-    this.setData(refreshPatch);
+    if (sameIdentity) {
+      this.setData({ errorText: '', submitting: false, draftError: '',
+        showPerkPick: false, perkSaving: false, perkState: 'idle', perkErrorText: '',
+        reviewSheetShow: false, myReviewStars: '', reviewVerifying: false, actionReceipt: '', actionError: '' });
+    } else {
+      this.setData({ errorText: '', submitting: false, draftError: '',
+        showPerkPick: false, perkSaving: false, perkState: 'idle', perkErrorText: '',
+        reviewSheetShow: false, myReviewStars: '', reviewVerifying: false, actionReceipt: '', actionError: '', draft: '' });
+    }
     const that = this;
     const ctx = this._captureContext();
     const done = () => { if (fromPull && typeof wx.stopPullDownRefresh === 'function') wx.stopPullDownRefresh(); };

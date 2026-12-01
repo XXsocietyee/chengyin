@@ -4,7 +4,7 @@
   <view class="g-col hd {{reducedMotion ? 'hd--reduced' : ''}}">
     <view class="hd__q pe pe--blur">{{title}}</view>
 
-    <view class="hd__scene pe pe--zoom" bindtap="onTapScene"
+    <view class="hd__scene pe pe--zoom {{submitting ? 'hd__scene--busy' : ''}}" bindtap="onTapScene"
           hover-class="hd__scene--press" hover-stay-time="60"
           aria-role="button" aria-busy="{{submitting}}" aria-label="在图上点中藏起来的目标">
       <!-- 画框按底图原比例收在台面里(不裁),坐标都量这个框 —— 编辑页标点量的也是原图,
