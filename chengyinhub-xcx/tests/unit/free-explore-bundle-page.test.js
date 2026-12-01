@@ -409,7 +409,7 @@ function fillReserve(h) {
   h.answer(0, reservableOrder());
   h.page.openReserve({ currentTarget: { dataset: { id: '31' } } });
   h.page.pickStore({ currentTarget: { dataset: { id: '82' } } });
-  h.page.pickDate({ detail: { value: '2026-12-01' } });
+  h.page.pickDate({ detail: { value: '2099-12-01' } });
   h.page.pickTime({ detail: { value: '15:30' } });
 }
 test('L09-038 free-explore draft survives hide/show for the same account only', () => {
@@ -440,11 +440,11 @@ test('L09-038 free-explore draft survives hide/show for the same account only', 
   assert.equal(booked.storage.size, 0, '未提交的预约不进 storage');
   booked.page.onShow();
   assert.equal(booked.page.data.reserveForm.offerId, '82');
-  assert.equal(booked.page.data.reserveForm.date, '2026-12-01');
+  assert.equal(booked.page.data.reserveForm.date, '2099-12-01');
   assert.equal(booked.page.data.reserveForm.time, '15:30');
   booked.answer(booked.requests.length - 1, reservableOrder());
   assert.equal(booked.page.data.reserveForm.offerId, '82');
-  assert.equal(booked.page.data.reserveForm.date, '2026-12-01');
+  assert.equal(booked.page.data.reserveForm.date, '2099-12-01');
   assert.equal(booked.page.data.reserveForm.time, '15:30');
   assert.equal(booked.storage.size, 0);
   booked.page.onHide(); booked.switchOwner(); booked.page.onShow();
