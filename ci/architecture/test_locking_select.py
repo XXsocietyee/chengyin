@@ -162,7 +162,7 @@ class LockingSelectTest(unittest.TestCase):
                 self.write(fixtures.MAPPER, locking(attrs=attrs))
                 candidate = self.commit()
                 context = {"event": "push", "checkout_sha": candidate,
-                           "payload": {"repository": {"full_name": "liboyang42-cpu/hengyin"},
+                           "payload": {"repository": {"full_name": "XXsocietyee/chengyin"},
                                        "before": self.base, "after": candidate}}
                 argv = ["gate.py", "source", "--source", str(self.root),
                         "--candidate", candidate, "--compare-base", self.base]
