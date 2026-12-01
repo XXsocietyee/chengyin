@@ -12,7 +12,128 @@
   "baseline": {
     "commit": "19408d49172c1d8fd16ec012f4498ff8ea584a37",
     "source": "docs/delivery/release-closeout-20261029/migration-ledger.md §0（生产参考基线仍为 Merge #452，与 10-22、10-28 两个包相同；两个旧包均未在生产确认执行，故并入同一发布集）",
-    "productionAppliedState": "UNKNOWN（仅为仓库参考基线，不代表生产已应用状态；生产仍须由 owner 运行只读预检并留存回执）"
+    "productionAppliedState": "UNKNOWN（仅为仓库参考基线，不代表生产已应用状态；生产仍须由 owner 运行只读预检并留存回执）",
+    "reconstruction": {
+      "why": "迁仓后旧历史不可得：生产参考基线 19408d49（Merge #452）与包源提交 98bb65b1 都不在本仓。基线迁移清单改由现存锚点提交重建，发布集口径不变（仍是相对 Merge #452 新增/修改的迁移）。",
+      "anchorCommit": "fa8a9d00021969371333cc3142fc1b59eb93f6fb",
+      "anchorNote": "fa8a9d00 = 旧仓公开快照 7e524aa0c 的导入提交（master 根提交）",
+      "anchorMigrationCount": 673,
+      "packSourceMigrationCount": 651,
+      "rule": "基线 = 锚点迁移 − 包内 ADDED − addedAfterPackSource；包内 MODIFIED 按 baseSha256 还原。锚点数 − 包源数 = addedAfterPackSource 项数，基线数 = 包源数 − 包内 ADDED 数，任一不符即 fail-closed。",
+      "notProven": "包源提交与锚点之间若有人改过 Merge #452 已有的迁移（违反只增规则），重建基线看不出；包内迁移的改动仍由 sha256 对 HEAD 逐项比对拦截。",
+      "addedAfterPackSource": [
+        {
+          "migrationId": "20261113_platform_pass_hardening",
+          "path": "chengyinhub-admin/sql/migration_20261113_platform_pass_hardening.sql",
+          "sha256": "851ae45bc13c9b541e1681cd31abe786d1521c755c3d04225eb965f7b920ecae"
+        },
+        {
+          "migrationId": "20261113_selfplay_xpay",
+          "path": "chengyinhub-admin/sql/migration_20261113_selfplay_xpay.sql",
+          "sha256": "254a03769f98d38ea36b9a28522cb31f12a35bc0554a577bc2ad3a58689cc72b"
+        },
+        {
+          "migrationId": "20261114_missing_topic_pricing_rule",
+          "path": "chengyinhub-admin/sql/migration_20261114_missing_topic_pricing_rule.sql",
+          "sha256": "389e4a06993e9dd6920e6762c649966ef8cc339d5b38f17c6d79bc774291f459"
+        },
+        {
+          "migrationId": "20261114_roam_poi_tags_json",
+          "path": "chengyinhub-admin/sql/migration_20261114_roam_poi_tags_json.sql",
+          "sha256": "26d0c8142b97ea612de3158df67ef8de5f38149981b1ea1b12c3440d597713bc"
+        },
+        {
+          "migrationId": "20261118_chapter_offer_author_self_supply",
+          "path": "chengyinhub-admin/sql/migration_20261118_chapter_offer_author_self_supply.sql",
+          "sha256": "de74286a3897255d4ecae0cf7dbacd5a2d9083f0dce9a66d9382adf097c70470"
+        },
+        {
+          "migrationId": "20261118_completion_mode_comment",
+          "path": "chengyinhub-admin/sql/migration_20261118_completion_mode_comment.sql",
+          "sha256": "dd3d1c14beee150a96818d49519f160e88414c553a9d3ee0b990223dc350a224"
+        },
+        {
+          "migrationId": "20261118_family_ticket",
+          "path": "chengyinhub-admin/sql/migration_20261118_family_ticket.sql",
+          "sha256": "66a843fa2f2dff402429c9361dc98674e20f239678ea51bd1cd50adabebf2d49"
+        },
+        {
+          "migrationId": "20261118_fe_reference_settlement",
+          "path": "chengyinhub-admin/sql/migration_20261118_fe_reference_settlement.sql",
+          "sha256": "ba52077e0d8ff14ffb1e2b83bc13d18f8714148e96b8ce03ca6307280802eba0"
+        },
+        {
+          "migrationId": "20261118_fe_story_visit_gate",
+          "path": "chengyinhub-admin/sql/migration_20261118_fe_story_visit_gate.sql",
+          "sha256": "43021debbb339f98203d5ba7a617caf4088274966df11620883dba3a4cd24763"
+        },
+        {
+          "migrationId": "20261118_player_node_arrival_source",
+          "path": "chengyinhub-admin/sql/migration_20261118_player_node_arrival_source.sql",
+          "sha256": "f77ed50f461fecd0fe351d140702b19f7a5aede461012987b53ab1898e19e669"
+        },
+        {
+          "migrationId": "20261119_chapter_offer_display_terms",
+          "path": "chengyinhub-admin/sql/migration_20261119_chapter_offer_display_terms.sql",
+          "sha256": "d6e100ab0708335c1094739d557ccd060e790db940783205dedc8d2a8a780930"
+        },
+        {
+          "migrationId": "20261119_run_start_mode",
+          "path": "chengyinhub-admin/sql/migration_20261119_run_start_mode.sql",
+          "sha256": "070dbc9b737aa266f74a60bc79a8805406b09c3b43501e4256e038eb6aa2922b"
+        },
+        {
+          "migrationId": "20261119_topic_cast_config",
+          "path": "chengyinhub-admin/sql/migration_20261119_topic_cast_config.sql",
+          "sha256": "f92bb3e285472bea906735fc7acaffab910b80e5c72e54c4174872145203868b"
+        },
+        {
+          "migrationId": "20261122_chapter_allowed_category_ids",
+          "path": "chengyinhub-admin/sql/migration_20261122_chapter_allowed_category_ids.sql",
+          "sha256": "8b63d69b4113e35a4aaae5ab540f0a1e3b9223e6620c3fc8e6a7afadb7173c79"
+        },
+        {
+          "migrationId": "20261122_fe_offer_shop_terms",
+          "path": "chengyinhub-admin/sql/migration_20261122_fe_offer_shop_terms.sql",
+          "sha256": "ae4043eff168643c273e0f5a58901ee6f00169efda05ab43fa3a64494c2e638f"
+        },
+        {
+          "migrationId": "20261122_merchant_industries_more",
+          "path": "chengyinhub-admin/sql/migration_20261122_merchant_industries_more.sql",
+          "sha256": "6ad7f96e62f464301d3833c7465179aea4daef5c71eb031e538fc75b936847d7"
+        },
+        {
+          "migrationId": "20261122_platform_code_grant",
+          "path": "chengyinhub-admin/sql/migration_20261122_platform_code_grant.sql",
+          "sha256": "cb4c84be49903e017fad296f41f67a478bcf94a076d7f7c084ba5109ab82feda"
+        },
+        {
+          "migrationId": "20261122_route_visitor_refund_owner_index",
+          "path": "chengyinhub-admin/sql/migration_20261122_route_visitor_refund_owner_index.sql",
+          "sha256": "79c1ffa37ffe8ec8e9114951fba925e26518838ed17978c2c5c192762f060b4d"
+        },
+        {
+          "migrationId": "20261123_fe_offer_daily_used",
+          "path": "chengyinhub-admin/sql/migration_20261123_fe_offer_daily_used.sql",
+          "sha256": "af7a3aa3710b9d8f2f29c4e5798557ead588d65d89e8150fa46c2d024db9d48c"
+        },
+        {
+          "migrationId": "20261124_seat_invitation_phone_transfer",
+          "path": "chengyinhub-admin/sql/migration_20261124_seat_invitation_phone_transfer.sql",
+          "sha256": "f0f21b24e5926a01d10dc5045878d271d189eceeb3f367a2bdbf26eeacd40ea5"
+        },
+        {
+          "migrationId": "20261124_seat_products_backfill",
+          "path": "chengyinhub-admin/sql/migration_20261124_seat_products_backfill.sql",
+          "sha256": "f7d9a7659c564f0dd0dd14c863ee64451e89984240b91ccaec7cfc7e09699322"
+        },
+        {
+          "migrationId": "20261124b_seat_products_open_ended",
+          "path": "chengyinhub-admin/sql/migration_20261124b_seat_products_open_ended.sql",
+          "sha256": "03ab7bf2e9d33ce7e96a647dd75782df74af16dabda1bedff6029cec0316e336"
+        }
+      ]
+    }
   },
   "ordering": {
     "strategy": "explicit-dependencies-then-path-bytewise",

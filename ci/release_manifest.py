@@ -307,7 +307,16 @@ def build_manifest(root, rev, repo=DEFAULT_REPO, ci_lookup=False, runner=subproc
 def migration_diff(root, base, head):
     """base..head 之间新增/修改/删除的 migration_*.sql,附静态分析与 head 上的执行序。"""
     base_sha, head_sha = resolve_commit(root, base), resolve_commit(root, head)
-    base_items = {m["path"]: m for m in migrations_at(root, base_sha)}
+    return migration_diff_from_inventory(root, base_sha, migrations_at(root, base_sha), head_sha)
+
+
+def migration_diff_from_inventory(root, base_label, base_inventory, head):
+    """同 migration_diff,但 base 是已核对的迁移清单(path/sha256/migrationId)而非可解析提交。
+
+    供基线提交已不在本仓历史中、只能由现存提交 + 冻结差集重建基线清单的场景使用。
+    """
+    base_sha, head_sha = base_label, resolve_commit(root, head)
+    base_items = {m["path"]: m for m in base_inventory}
     head_items = migrations_at(root, head_sha)
     head_by_path = {m["path"]: m for m in head_items}
     rows = []

@@ -38,7 +38,8 @@ sys.path.insert(0, str(REPO))
 sys.path.insert(0, str(REPO / "ci"))
 
 from ci.migration_ledger import build_manifest  # noqa: E402
-from ci.release_manifest import migration_diff  # noqa: E402
+from ci.release_manifest import (migration_diff, migration_diff_from_inventory, migrations_at,  # noqa: E402
+                                 resolve_commit)
 from ci.sql_splitter import split_statements, executable_statement  # noqa: E402
 
 # 当前发布包；release-closeout-20261022 / 20261028 保留为历史记录，不再随 HEAD 刷新。
@@ -229,10 +230,59 @@ NEGATIVE_CONTROLS = [
 ]
 
 
-def release_set(base):
+def reconstructed_baseline(pack):
+    """生产参考基线（Merge #452）的迁移清单：由现存锚点提交 + 冻结差集重建，不需要已丢失的旧历史。
+
+    迁仓后 19408d49（基线）与 98bb65b1（包源提交）都不在本仓历史里。锚点 fa8a9d00 是旧仓公开快照的导入提交，
+    其迁移 = 基线迁移 ∪ 包内 ADDED ∪ 包源提交之后新增的迁移（只增规则下不删不改）。
+    计数恒等式（锚点数 − 包源数 = 包源后新增数；基线数 = 包源数 − 包内 ADDED 数）把差集钉死：
+    漏列或多列任何一项都会 fail-closed。MODIFIED 项按包内 baseSha256 还原基线内容。
+    """
+    baseline = pack["baseline"]
+    r = baseline["reconstruction"]
+    anchor = resolve_commit(REPO, r["anchorCommit"])
+    if anchor != r["anchorCommit"]:
+        raise SystemExit("重建锚点必须写完整提交 SHA：%s" % r["anchorCommit"])
+    at_anchor = {m["path"]: m for m in migrations_at(REPO, anchor)}
+    if len(at_anchor) != r["anchorMigrationCount"]:
+        raise SystemExit("锚点迁移数 %d ≠ 声明 %d" % (len(at_anchor), r["anchorMigrationCount"]))
+    pack_paths = {m["path"] for m in pack["migrations"]}
+    added = {m["path"] for m in pack["migrations"] if m["change"] == "ADDED"}
+    modified = {m["path"]: m["baseSha256"] for m in pack["migrations"] if m["change"] == "MODIFIED"}
+    if set(m["change"] for m in pack["migrations"]) - {"ADDED", "MODIFIED"}:
+        raise SystemExit("发布包只允许 ADDED / MODIFIED 项")
+    late = {}
+    for item in r["addedAfterPackSource"]:
+        current = at_anchor.get(item["path"])
+        if (item["path"] in late or item["path"] in pack_paths or current is None
+                or current["sha256"] != item["sha256"] or current["migrationId"] != item["migrationId"]):
+            raise SystemExit("包源后新增项与锚点不符或与发布包重叠：%s" % item["path"])
+        late[item["path"]] = item
+    if len(late) != r["anchorMigrationCount"] - r["packSourceMigrationCount"]:
+        raise SystemExit("包源后新增 %d 项 ≠ 锚点数 − 包源数 = %d（只增规则下必须逐项列全）"
+                         % (len(late), r["anchorMigrationCount"] - r["packSourceMigrationCount"]))
+    missing = sorted((added | set(modified)) - set(at_anchor))
+    if missing:
+        raise SystemExit("发布包迁移不在锚点中：%s" % missing)
+    base = []
+    for path, item in at_anchor.items():
+        if path in added or path in late:
+            continue
+        base.append({**item, "sha256": modified.get(path, item["sha256"])})
+    if len(base) != r["packSourceMigrationCount"] - len(added):
+        raise SystemExit("重建基线 %d 项 ≠ 包源数 − 包内 ADDED 数 = %d"
+                         % (len(base), r["packSourceMigrationCount"] - len(added)))
+    return base
+
+
+def release_set(pack):
     head = subprocess.run(["git", "rev-parse", "HEAD"], cwd=REPO, capture_output=True,
                           text=True, check=True).stdout.strip()
-    diff = migration_diff(REPO, base, head)
+    baseline = pack["baseline"]
+    if "reconstruction" in baseline:
+        diff = migration_diff_from_inventory(REPO, baseline["commit"], reconstructed_baseline(pack), head)
+    else:
+        diff = migration_diff(REPO, baseline["commit"], head)
     deleted = [c["path"] for c in diff["changes"] if c["change"] == "DELETED"]
     if deleted:
         raise SystemExit("基线之后有迁移被删除，违反只增规则：%s" % deleted)
@@ -587,8 +637,7 @@ def main():
     a = ap.parse_args()
 
     pack = json.loads(PACK_JSON.read_text(encoding="utf-8"))
-    base = pack["baseline"]["commit"]
-    diff, computed = release_set(base)
+    diff, computed = release_set(pack)
     if a.refresh_pack:
         refresh_pack(pack, diff, computed)
         return 0

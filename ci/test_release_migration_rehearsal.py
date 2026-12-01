@@ -26,9 +26,42 @@ QUOTED = re.compile(r"'(?:[^'\\]|\\.|'')*'")
 
 class ReleaseMigrationPackTest(unittest.TestCase):
     def test_pack_matches_head_release_set(self):
-        _, computed = rehearsal.release_set(PACK["baseline"]["commit"])
+        _, computed = rehearsal.release_set(PACK)
         rehearsal.compare_pack(PACK, computed)
         self.assertEqual(len(PACK["migrations"]), len(computed))
+
+    def test_reconstructed_baseline_uses_existing_anchor_and_fails_closed(self):
+        """旧历史不可得后，基线清单由现存锚点 + 冻结差集重建；计数恒等式把差集钉死。"""
+        r = PACK["baseline"]["reconstruction"]
+        self.assertRegex(r["anchorCommit"], r"^[0-9a-f]{40}$")
+        subprocess.run(["git", "cat-file", "-e", r["anchorCommit"] + "^{commit}"], cwd=ROOT, check=True)
+        base = rehearsal.reconstructed_baseline(PACK)
+        added = sum(m["change"] == "ADDED" for m in PACK["migrations"])
+        self.assertEqual(r["packSourceMigrationCount"] - added, len(base))
+        by_path = {m["path"]: m for m in base}
+        for item in PACK["migrations"]:
+            if item["change"] == "MODIFIED":
+                self.assertEqual(item["baseSha256"], by_path[item["path"]]["sha256"], item["path"])
+            else:
+                self.assertNotIn(item["path"], by_path)
+        for late in r["addedAfterPackSource"]:
+            self.assertNotIn(late["path"], by_path)
+
+        def broken(mutate):
+            pack = copy.deepcopy(PACK)
+            mutate(pack["baseline"]["reconstruction"], pack)
+            with self.assertRaises(SystemExit):
+                rehearsal.reconstructed_baseline(pack)
+        # 负控：漏列 / 多列 / 篡改包源后新增项，改计数，锚点写短 SHA 或不存在，包内迁移不在锚点。
+        broken(lambda r, p: r["addedAfterPackSource"].pop())
+        broken(lambda r, p: r["addedAfterPackSource"].append(dict(r["addedAfterPackSource"][0])))
+        broken(lambda r, p: r["addedAfterPackSource"][0].update(sha256="0" * 64))
+        broken(lambda r, p: r["addedAfterPackSource"].append(
+            {k: p["migrations"][0][k] for k in ("migrationId", "path", "sha256")}))
+        broken(lambda r, p: r.update(packSourceMigrationCount=r["packSourceMigrationCount"] + 1))
+        broken(lambda r, p: r.update(anchorMigrationCount=r["anchorMigrationCount"] - 1))
+        broken(lambda r, p: r.update(anchorCommit=r["anchorCommit"][:8]))
+        broken(lambda r, p: p["migrations"][0].update(path="chengyinhub-admin/sql/migration_not_in_anchor.sql"))
 
     def test_pack_sha256_matches_files(self):
         for item in PACK["migrations"]:
