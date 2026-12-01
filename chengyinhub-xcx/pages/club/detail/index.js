@@ -1273,6 +1273,7 @@ Page({
       || this.data.hasEventScope);
     if (!topicId || !canOpen || !this.data.clubId) return;
     const that = this;
+    this._activityToolsTopicId = topicId;
     this._activityToolsLoading = true;
     this._topicActivities(topicId, {
       success(res, listed) {
@@ -1312,6 +1313,13 @@ Page({
       fail(res) { that.showActivityToolsFailure(res); },
       complete() { that._activityToolsLoading = false; },
     });
+  },
+
+  // 场次加载失败的页内提示给出路:按上一次点开的项目原样再取一次场次。
+  retryActivityTools() {
+    const topicId = this._activityToolsTopicId;
+    if (!topicId) return;
+    this.openActivityTools({ currentTarget: { dataset: { id: topicId } } });
   },
 
   // L08-012:失败原因写在页面上。不改 choiceSheet / 项目行上已有的工具。

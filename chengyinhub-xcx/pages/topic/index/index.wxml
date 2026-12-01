@@ -297,7 +297,7 @@
             <view class="rev-dist" wx:if="{{ratingBars.length}}">
               <view class="rev-dist__row" wx:for="{{ratingBars}}" wx:key="star">
                 <text class="rev-dist__star">{{item.star}}★</text>
-                <view class="rev-dist__track"><view class="rev-dist__fill" style="width:{{item.percent}}%"></view></view>
+                <view class="rev-dist__track"><view class="rev-dist__fill" style="width:{{item.percent || 0}}%"></view></view>
                 <text class="rev-dist__cnt">{{item.count}}</text>
               </view>
             </view>

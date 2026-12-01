@@ -187,7 +187,7 @@
           </view>
           <view class="rv-project-item rv-project-more" wx:if="{{projectTotalKnown && joinTotal + hostProjectTotal > projectCards.length}}"
                 bindtap="goPublishedProjects" hover-class="rv-tap" hover-stay-time="80" aria-role="button"
-                aria-label="查看全部项目，还有 {{joinTotal + hostProjectTotal - projectCards.length}} 个">
+                aria-label="查看全部项目，还有 {{(joinTotal + hostProjectTotal - projectCards.length) || 0}} 个">
             <view class="rv-project-more-c rv-project-more-c--3"></view>
             <view class="rv-project-more-c rv-project-more-c--2"></view>
             <view class="rv-project-more-c rv-project-more-c--1">
