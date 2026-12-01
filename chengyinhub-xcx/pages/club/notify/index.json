@@ -2,6 +2,7 @@
   "navigationStyle": "custom",
   "enablePullDownRefresh": true,
   "usingComponents": {
+    "cy-back-guard": "/components/cy/back-guard/index",
     "cy-btn": "/components/cy/btn/index",
     "cy-error": "/components/cy/error/index",
     "cy-nav-bar": "/components/cy/nav-bar/index",

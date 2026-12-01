@@ -1,5 +1,6 @@
 const priceInput = require('../../../utils/price-input.js')
 const modal = require('../../../utils/modal.js');
+const { releaseNativeBackGuards } = require('../../../utils/native-back-guard.js');
 const authorWrites = require('../../../utils/author-write-recovery.js');
 const mediaPreview = require('../../../utils/media-preview.js');
 const cyToast = require('../../../utils/toast.js');
@@ -944,7 +945,8 @@ Page({
       confirmText: '放弃',
       cancelText: '继续编辑',
       success: (res) => {
-        if (res.confirm) wx.navigateBack({ delta: 1, fail() { wx.switchTab({ url: '/pages/talent/list/index' }) } })
+        // F4 P0-2:返回守卫开着时 navigateBack 会被它吃掉,先撤守卫再退页
+        if (res.confirm) releaseNativeBackGuards(() => wx.navigateBack({ delta: 1, fail() { wx.switchTab({ url: '/pages/talent/list/index' }) } }))
       }
     })
   },

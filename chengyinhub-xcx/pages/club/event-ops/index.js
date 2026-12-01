@@ -1,5 +1,6 @@
 const moneyFormat = require('../../../utils/money-format.js')
 const cyModal = require('../../../utils/modal.js');
+const { releaseNativeBackGuards } = require('../../../utils/native-back-guard.js');
 const { chinaDateKey, chinaParts } = require('../../../utils/datetime.js');
 const { maxWeeklyOccurrences } = require('../utils/weekly-schedule-window.js');
 const toast = require('../../../utils/toast.js');
@@ -483,6 +484,7 @@ Page({
     const minDate = shanghaiToday()
     const startDate = slot.date < minDate ? minDate : slot.date
     this.setData({ clubId, activityId, recurrenceType, minDate, futureMinDate: shanghaiTomorrow(), startDate, startTime: slot.time, customDates: [startDate] })
+    this._markSeriesBaseline()
     this.loadAccess()
   },
 
@@ -492,6 +494,29 @@ Page({
   goBack() {
     if (getCurrentPages().length > 1) wx.navigateBack({ delta: 1 })
     else wx.switchTab({ url: '/pages/talent/list/index' })
+  },
+  // F4 P0-2 / P0-3:排期表单是否有未提交的改动(与最近一次重置 / 载入编辑时的快照比)
+  _seriesSnapshot() {
+    const d = this.data
+    return JSON.stringify([d.editingSeriesId, d.recurrenceType, d.startDate, d.startTime, String(d.occurrenceCount),
+      d.customDates, String(d.capacity), d.defaultLeadMemberId, d.waitlistEnabled, String(d.offerMinutes)])
+  },
+  _markSeriesBaseline() { this._seriesBaseline = this._seriesSnapshot() },
+  _seriesDirty() { return !!this._seriesBaseline && this._seriesSnapshot() !== this._seriesBaseline },
+  _confirmDiscardSeries(title, then) {
+    if (!this._seriesDirty()) { then(); return }
+    cyModal.show({
+      title,
+      content: '已填写的排期不会保留。',
+      confirmText: '放弃',
+      cancelText: '继续编辑',
+      success: (res) => { if (res && res.confirm) then() }
+    })
+  },
+  // 导航栏返回与系统返回手势同一出口:有未提交的排期先确认
+  requestBack() {
+    if (this.data.submitting) return
+    this._confirmDiscardSeries('放弃未提交的排期？', () => releaseNativeBackGuards(() => this.goBack()))
   },
   retryLoad() { this.loadAccess() },
 
@@ -751,6 +776,7 @@ Page({
           offerMinutes: series.offerMinutes,
           offerWindowText: offerWindowText(series.offerMinutes),
         })
+        that._markSeriesBaseline()
       },
       fail() { toast('系列详情加载失败') },
       successStatusAbnormal(res) {
@@ -792,6 +818,7 @@ Page({
       offerMinutes: 1440,
       offerWindowText: offerWindowText(1440),
     })
+    this._markSeriesBaseline()
   },
 
   chooseRecurrence(e) {
