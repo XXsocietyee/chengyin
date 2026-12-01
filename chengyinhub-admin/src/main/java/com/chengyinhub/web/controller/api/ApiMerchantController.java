@@ -294,7 +294,23 @@ public class ApiMerchantController extends BaseController {
                 }
             }
 
-            return success(mmsMerchant);
+            AjaxResult result = success(mmsMerchant);
+            // 1201 A-01:与 access/me 同一判定 —— 本人行已通过且启用、经营身份却没能生效时标 ACTIVATING,
+            // 申请页/工作台按「待生效」呈现,不再显示「已生效 · 进入经营台」把人送回被拒的经营台。
+            if (ApiMerchantOperatorController.isApprovedOwnApplication(memberId, mmsMerchant)
+                    && !ownerAccessActive(memberId, mmsMerchant.getId())) {
+                result.put("applicationState", "ACTIVATING");
+            }
+            return result;
+        }
+    }
+
+    private boolean ownerAccessActive(Long memberId, Long merchantId) {
+        try {
+            MerchantAccessContext access = merchantAccessService.resolve(memberId);
+            return access != null && merchantId.equals(access.getMerchantId());
+        } catch (ServiceException denied) {
+            return false;
         }
     }
 

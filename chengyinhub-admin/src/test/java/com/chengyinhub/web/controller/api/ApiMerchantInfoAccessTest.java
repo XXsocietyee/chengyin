@@ -138,6 +138,48 @@ class ApiMerchantInfoAccessTest {
         assertEquals(403, assertThrows(ServiceException.class, controller::getUserInfo).getCode());
     }
 
+    /** 1201 A-01:已通过且启用的本人商家行、解析器却拒绝(持久角色不是商家等) —— 不再 403,回 ACTIVATING 且零权限。 */
+    @Test
+    void approvedOwnerRejectedByResolverIsActivatingNotForbidden() {
+        ApiMerchantOperatorController accessController = accessController();
+        MmsMerchant approved = merchant(11L, PRINCIPAL, 1L, 1L, 0);
+        when(merchantService.selectMmsMerchantByMemberId(PRINCIPAL)).thenReturn(approved);
+        when(accessService.resolve(PRINCIPAL)).thenThrow(new ServiceException("商家身份无效或权限不足", 403));
+
+        AjaxResult result = accessController.accessMe();
+        assertEquals(200, result.get(AjaxResult.CODE_TAG));
+        java.util.Map<?, ?> data = (java.util.Map<?, ?>) result.get("data");
+        assertEquals("ACTIVATING", data.get("applicationState"));
+        assertEquals(false, data.get("active"));
+        assertEquals(java.util.Collections.emptyList(), data.get("permissions"));
+        assertEquals(MerchantRoleCode.MERCHANT_OWNER, data.get("roleCode"));
+
+        AjaxResult info = controller.getUserInfo();
+        assertEquals(200, info.get(AjaxResult.CODE_TAG));
+        assertEquals(approved, info.get(AjaxResult.DATA_TAG));
+        assertEquals("ACTIVATING", info.get("applicationState"));
+    }
+
+    @Test
+    void activeOwnerInfoCarriesNoActivatingMarker() {
+        MmsMerchant approved = merchant(11L, PRINCIPAL, 1L, 1L, 0);
+        when(merchantService.selectMmsMerchantByMemberId(PRINCIPAL)).thenReturn(approved);
+        when(accessService.resolve(PRINCIPAL)).thenReturn(new MerchantAccessContext(
+                PRINCIPAL, 11L, PRINCIPAL, MerchantRoleCode.MERCHANT_OWNER));
+
+        AjaxResult info = controller.getUserInfo();
+        assertEquals(200, info.get(AjaxResult.CODE_TAG));
+        assertNull(info.get("applicationState"));
+    }
+
+    @Test
+    void resolverRejectionWithoutApprovedOwnRowStaysForbidden() {
+        ApiMerchantOperatorController accessController = accessController();
+        when(merchantService.selectMmsMerchantByMemberId(PRINCIPAL)).thenReturn(merchant(11L, PRINCIPAL, 0L, 0L, 0));
+        when(accessService.resolve(PRINCIPAL)).thenThrow(new ServiceException("商家身份无效或权限不足", 403));
+        assertEquals(403, accessController.accessMe().get(AjaxResult.CODE_TAG));
+    }
+
     private ApiMerchantOperatorController accessController() {
         ApiMerchantOperatorController api = new ApiMerchantOperatorController() {
             @Override public Long getAppUserId() { return PRINCIPAL; }

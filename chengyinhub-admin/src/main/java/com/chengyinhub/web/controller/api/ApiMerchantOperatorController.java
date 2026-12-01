@@ -43,7 +43,18 @@ public class ApiMerchantOperatorController extends BaseController {
         Long principal = principal();
         if (principal == null) return error("请先登录");
         try {
-            MerchantAccessContext access = merchantAccessService.resolve(principal);
+            MerchantAccessContext access;
+            boolean activating = false;
+            try {
+                access = merchantAccessService.resolve(principal);
+            } catch (ServiceException denied) {
+                // 1201 A-01:本人有已通过且启用的商家行、但经营身份没能生效(持久角色不是商家 / 同一店主多条在营行等),
+                // 仍按 fail-closed 不给任何经营权限,只是不再回 403 —— 回 inactive + ACTIVATING,
+                // 让各商家页显示「待生效」状态并去申请页看进度,而不是「当前身份不能查看商家内容 · 申请入驻」。
+                if (!isApprovedOwnApplication(principal, mmsMerchantService.selectMmsMerchantByMemberId(principal))) throw denied;
+                access = null;
+                activating = true;
+            }
             if (access == null) {
                 Map<String, Object> none = new LinkedHashMap<>();
                 none.put("active", false);
@@ -75,6 +86,9 @@ public class ApiMerchantOperatorController extends BaseController {
                     } else if (Long.valueOf(1L).equals(application.getStatus())
                             && !Long.valueOf(1L).equals(application.getAccountStatus())) {
                         applicationState = "DISABLED";
+                    } else if (activating) {
+                        // status=1 且 account_status=1 但解析器拒绝:资料已通过,身份待生效(见上)。
+                        applicationState = "ACTIVATING";
                     } else {
                         throw new ServiceException("商家身份状态不可用，请刷新后重试", 403);
                     }
@@ -212,6 +226,15 @@ public class ApiMerchantOperatorController extends BaseController {
                     request == null ? null : request.getReason(),
                     request == null ? null : request.getRequestId()));
         } catch (ServiceException e) { return serviceError(e); }
+    }
+
+    /** 本人名下、未删除、审核通过且账号启用的商家行。只用于呈现 ACTIVATING,不授予任何权限。 */
+    static boolean isApprovedOwnApplication(Long principal, MmsMerchant application) {
+        return application != null && application.getId() != null && principal != null
+                && principal.equals(application.getMemberId())
+                && Integer.valueOf(0).equals(application.getDelFlag())
+                && Long.valueOf(1L).equals(application.getStatus())
+                && Long.valueOf(1L).equals(application.getAccountStatus());
     }
 
     private Long principal() {
