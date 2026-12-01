@@ -12,7 +12,7 @@ const { yuan, yuanTrim } = require('../../../utils/money-format.js');
 const { refundRuleText } = require('./refund-tiers.js');
 const { cashQuote } = require('../../../utils/commerce/product-order.js');
 
-// 2026-11-22 业主定稿一位小数(取代 OR-046 不补零):结算页价格 ¥29.9 / ¥30.0,与票种半屏同一入口 money-format.
+// 2026-11-22 业主定稿一位小数(取代 OR-046 不补零):结算页价格 ¥29.9 / ¥30(2026-11-30 起整元不带小数),与票种半屏同一入口 money-format.
 const price = yuanTrim;
 
 function pad2(n) { return n < 10 ? '0' + n : String(n); }

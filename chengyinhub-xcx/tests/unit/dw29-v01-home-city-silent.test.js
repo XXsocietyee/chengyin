@@ -1,7 +1,7 @@
 'use strict'
 const { test, beforeEach } = require('node:test')
 const assert = require('node:assert/strict')
-let store = {}, config, member, token, requests, locations, modals, writes, recorded, app, toasts, loading
+let listRequests = [], store = {}, config, member, token, requests, locations, modals, writes, recorded, app, toasts, loading
 global.getApp = () => app
 global.Page = value => { config = value }
 global.wx = {
@@ -15,10 +15,12 @@ function consent(patch) {
     eventType:'AGREE', requestId:'home-consent-original' }, patch)
 }
 beforeEach(() => {
+  listRequests=[]
   store={}; member='1001'; token='normal-session'; requests=[]; locations=[]; modals=[]; writes=[]; toasts=[]; loading=false
   recorded=() => Promise.resolve({requestId:'home-consent-original',response:{code:200,data:consent()}})
   app={ globalData:{}, getUserID:()=>member, getUserType:()=>0, getImgUrl:value=>value,
-    sendRequest:request=>{requests.push(request);return {abort(){}}},
+    // 12-01:城市变了会按城市重拉编辑精选/附近活动;这些列表请求单独记,本文件只数定位与同意相关请求
+    sendRequest:request=>{(/^\/api\/(topic|activity)\/list$/.test(request.url)?listRequests:requests).push(request);return {abort(){}}},
     recordConsent:input=>{writes.push(input);return recorded()} }
   Object.defineProperty(app.globalData,'authorization',{get:()=>token})
   wx.getLocation=value=>locations.push(value)

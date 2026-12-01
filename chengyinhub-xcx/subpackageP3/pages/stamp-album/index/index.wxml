@@ -9,8 +9,9 @@
 <view class="al-root" style="padding-top:{{navTop}}px;">
   <cy-nav-bar overlay />
   <view class="al-head"><album-head active="stamp" /></view>
-  <!-- 计数是权威口吻的大字:数据没回来就别先说「0 枚」(截图 057 把「0 枚」和「加载中…」同屏了) -->
-  <view class="al-hd" wx:if="{{loaded}}">
+  <!-- 计数是权威口吻的大字:数据没回来就别先说「0 枚」(截图 057 把「0 枚」和「加载中…」同屏了);
+       1126 B12:空册由空态「还没有邮票」说,不再叠「0 枚」 -->
+  <view class="al-hd" wx:if="{{loaded && total}}">
     <text class="al-n">{{total}}</text>
     <text class="al-u">枚</text>
   </view>
@@ -19,7 +20,8 @@
     <view class="al-item {{flyIdx === index ? 'is-away' : ''}}" wx:for="{{items}}" wx:key="id" id="al-item-{{index}}" bindtap="openFly" data-idx="{{index}}"
           style="left:{{item.x}}px;top:{{item.y}}px;width:{{cellImgW}}px;height:{{cellImgH}}px;transform:rotate({{item.rot}}deg);z-index:{{item.z}};"
           aria-role="button" aria-label="放大第 {{index + 1 || 1}} 枚邮票" hover-class="cy-pressed" hover-stay-time="80">
-      <image class="al-img" src="{{item.picUrl}}" mode="aspectFill" lazy-load></image>
+      <image wx:if="{{item.picUrl && !item.broken}}" class="al-img" src="{{item.picUrl}}" mode="aspectFill" lazy-load data-idx="{{index}}" binderror="onStampImgError"></image>
+      <view wx:else class="al-img al-img--missing"><cy-icon name="image" size="40" /></view>
     </view>
   </view>
 

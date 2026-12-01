@@ -118,7 +118,9 @@ test('V-15 全站同步:我的/主页头、首页问候、俱乐部成员、帖�
   const home = read('pages/index/index.js')
   assert.match(home, /this\._offIdentity = identitySync\.onIdentityChange\(/)
   assert.match(home, /if \(this\._offIdentity\) \{ this\._offIdentity\(\); this\._offIdentity = null; \}/)
-  assert.match(home, /avatar: avatarSrc\(res\.data\.avatar, app\.getImgUrl && app\.getImgUrl\.bind\(app\)\)/)
+  // 991cf0f7 起首页只取展示白名单字段(visibleHomeUser),头像仍走同一 avatarSrc https 口径
+  assert.match(home, /visibleHomeUser\(res\.data, avatarSrc\(res\.data\.avatar, app\.getImgUrl && app\.getImgUrl\.bind\(app\)\)\)/)
+  assert.match(home, /function visibleHomeUser\(raw, avatar\) \{[\s\S]*?avatar: avatar \|\| ''/)
 
   const club = read('pages/club/detail/index.js')
   assert.match(club, /m && m\.avatar && app\.getImgUrl \? Object\.assign\(\{\}, m, \{ avatar: app\.getImgUrl\(m\.avatar\) \}\) : m/)

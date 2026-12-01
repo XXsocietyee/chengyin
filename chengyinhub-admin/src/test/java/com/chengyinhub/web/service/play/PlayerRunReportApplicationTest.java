@@ -267,6 +267,11 @@ class PlayerRunReportApplicationTest {
 
     @Test
     void endedRunIsNotLegitimateCompletion() {
+        CmsTopic topicWithMedal = topic(TOPIC);
+        topicWithMedal.setFinishMedalName("预制人生 · 抬头见天");
+        topicWithMedal.setFinishMedalImg("https://www.chengyinhub.com/prod-api/profile/medals/prefab.png");
+        when(topicService.selectCmsTopicById(TOPIC)).thenReturn(topicWithMedal);
+
         when(progressService.selectPlayerNodeProgressList(any())).thenReturn(List.of(progress(1L, 100, "SOLVED")));
         TopicRouteSession ended = new TopicRouteSession();
         ended.setStatus(TopicRouteSession.STATUS_ENDED);
@@ -278,6 +283,9 @@ class PlayerRunReportApplicationTest {
         assertEquals(PlayerRunReportVO.COMPLETION_ENDED, vo.getCompletionKind());
         assertFalse(vo.getLegitimate());
         assertNull(vo.getCompletedAt());
+        assertNull(vo.getFinishMedalName(), "未通关的 ENDED 局不得发放或展示通关勋章名");
+        assertNull(vo.getFinishMedalImg(), "未通关的 ENDED 局不得发放或展示通关勋章图");
+        assertNull(vo.getEndingQuote(), "未通关的 ENDED 局不得下发结局金句");
     }
 
     @Test

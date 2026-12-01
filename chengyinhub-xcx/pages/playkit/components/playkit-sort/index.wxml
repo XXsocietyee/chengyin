@@ -2,7 +2,7 @@
      按住一行上下拖,那行抬起跟手、其它行让位;也可以先点一行再点另一行直接对调(读屏同样走得通)。 -->
 <cy-play-stage id="cy-play-stage" skin="qadark" show="{{show}}" done-tap="{{verdict === 'ok' && !inline}}" back-label="退出"
                bind:back="onClose">
-  <view class="g-col so {{reducedMotion ? 'so--reduced' : ''}}">
+  <view class="g-col so {{reducedMotion ? 'pk--reduced so--reduced' : ''}}">
     <view class="so__prompt pe pe--blur">{{prompt}}</view>
 
     <view class="so__list">
@@ -11,7 +11,7 @@
       <view class="so__row {{verdict === 'ok' ? 'is-right' : ''}} {{dragging === index ? 'is-dragging' : ''}} {{picked === index ? 'is-pick' : ''}} pe pe--up"
             style="{{dragging === index ? 'transform:translateY(' + dragOffset + 'px) scale(1.03)' : ''}}"
             wx:for="{{rows}}" wx:key="id" data-i="{{index}}"
-            bindtouchstart="onDragStart" bindtouchmove="onDragMove" bindtouchend="onDragEnd" bindtouchcancel="onDragEnd" bindtap="onTapRow"
+            bindtouchstart="onDragStart" catchtouchmove="onDragMove" bindtouchend="onDragEnd" bindtouchcancel="onDragEnd" bindtap="onTapRow"
             aria-role="button" aria-label="第 {{index + 1}} 位：{{item.label}}。点一下选中，再点另一条对调"
             hover-class="so__press" hover-stay-time="80">
         <view class="so__no">{{index + 1}}</view>
@@ -25,10 +25,14 @@
     <view class="so__fb {{verdict === 'ok' ? 'is-ok' : 'is-no'}}" wx:if="{{verdict}}">
       {{verdict === 'ok' ? '全排对了' : (finished ? '次数用完了，这次不扣生命' : '还没排对，挪一挪再交')}}
     </view>
+    <view class="pk-cd" wx:if="{{cooldownLeft > 0}}" aria-live="polite">
+      <text class="pk-cd__t">线索核对冷却中，{{cooldownLeft}} 秒后可再次提交</text>
+      <view class="pk-cd__bar"><view class="pk-cd__fill" style="transform:scaleX({{cooldownPct / 100}})"></view></view>
+    </view>
   </view>
   <!-- 2026-11-24 业主:除了答题确认不留按钮 —— 过了之后整屏点一下继续(台面 done-tap),不再出「继续」钮 -->
-  <view wx:if="{{verdict !== 'ok'}}" class="g-btn {{rows.length && verdict !== 'ok' ? '' : 'g-btn--disabled'}} pe pe--up" bindtap="onSubmit"
-        aria-role="button" aria-label="提交排好的顺序" hover-class="g-btn--press" hover-stay-time="80">
-    就这个顺序
+  <view wx:if="{{verdict !== 'ok' && !finished}}" class="g-btn {{rows.length && verdict !== 'ok' && !submitting && !(cooldownLeft > 0) ? '' : 'g-btn--disabled'}} pe pe--up" bindtap="onSubmit"
+        aria-role="button" aria-label="{{cooldownLeft > 0 ? '冷却中 ' + cooldownLeft + ' 秒' : (submitting ? '提交中' : '提交排好的顺序')}}" aria-disabled="{{!rows.length || submitting || cooldownLeft > 0}}" hover-class="g-btn--press" hover-stay-time="80">
+    {{cooldownLeft > 0 ? cooldownLeft + ' 秒后重试' : (submitting ? '提交中…' : '就这个顺序')}}
   </view>
 </cy-play-stage>

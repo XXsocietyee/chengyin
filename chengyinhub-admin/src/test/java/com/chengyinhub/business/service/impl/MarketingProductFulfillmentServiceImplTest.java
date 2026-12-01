@@ -1,8 +1,10 @@
 package com.chengyinhub.business.service.impl;
 
+import com.chengyinhub.business.domain.CmsActivity;
 import com.chengyinhub.business.domain.CmsRegistration;
 import com.chengyinhub.business.domain.CmsTopic;
 import com.chengyinhub.business.domain.MarketingProductOrder;
+import com.chengyinhub.business.mapper.CmsActivityMapper;
 import com.chengyinhub.business.mapper.CmsRegistrationMapper;
 import com.chengyinhub.business.mapper.CmsTopicMapper;
 import com.chengyinhub.business.mapper.MarketingProductOrderMapper;
@@ -66,6 +68,99 @@ class MarketingProductFulfillmentServiceImplTest {
     private static final long TOPIC_B = 502L;
     private static final long TOPIC_C = 503L;
     private static final long PRODUCT_ID = 77L;
+
+    @Test
+    void exploreGrantUsesTheOnlyActivityOfTheTopic() {
+        Fixture fixture = fixture();
+        CmsActivityMapper activities = mock(CmsActivityMapper.class);
+        CmsActivity activity = new CmsActivity();
+        activity.setId(8801L);
+        activity.setTopicId(TOPIC_A);
+        activity.setName("周末场");
+        activity.setDelFlag(0);
+        when(activities.selectActiveActivityIdsByTopicId(TOPIC_A)).thenReturn(Collections.singletonList(8801L));
+        when(activities.selectCmsActivityById(8801L)).thenReturn(activity);
+        ReflectionTestUtils.setField(fixture.service, "cmsActivityMapper", activities);
+        List<CmsRegistration> rows = fixture.captureInserts();
+
+        fixture.service.grant(command(line(TOPIC_A, "100.00", "60.00")));
+
+        assertEquals(1, rows.size());
+        assertEquals(Long.valueOf(2L), rows.get(0).getOwnerType());
+        assertEquals(Long.valueOf(8801L), rows.get(0).getOwnerId());
+        assertEquals(Long.valueOf(TOPIC_A), rows.get(0).getTopicId());
+        assertEquals(Integer.valueOf(com.chengyinhub.common.constant.PurchaseKind.EXPLORE_PASS), rows.get(0).getPurchaseKind());
+        assertEquals("周末场", rows.get(0).getActivityTitle());
+        verify(activities, never()).insertCmsActivity(any());
+    }
+
+    @Test
+    void exploreGrantWithoutOneActivityStaysOnTheTopic() {
+        Fixture fixture = fixture();
+        CmsActivityMapper activities = mock(CmsActivityMapper.class);
+        when(activities.selectActiveActivityIdsByTopicId(TOPIC_A)).thenReturn(Collections.emptyList());
+        ReflectionTestUtils.setField(fixture.service, "cmsActivityMapper", activities);
+        List<CmsRegistration> rows = fixture.captureInserts();
+
+        fixture.service.grant(command(line(TOPIC_A, "100.00", "60.00")));
+
+        assertEquals(Long.valueOf(1L), rows.get(0).getOwnerType());
+        assertEquals(Long.valueOf(TOPIC_A), rows.get(0).getOwnerId());
+        verify(activities, never()).selectCmsActivityById(anyLong());
+        verify(activities, never()).insertCmsActivity(any());
+    }
+
+    @Test
+    void exploreGrantDoesNotGuessAmongSeveralActivities() {
+        Fixture fixture = fixture();
+        CmsActivityMapper activities = mock(CmsActivityMapper.class);
+        when(activities.selectActiveActivityIdsByTopicId(TOPIC_A)).thenReturn(Arrays.asList(1L, 2L));
+        ReflectionTestUtils.setField(fixture.service, "cmsActivityMapper", activities);
+        List<CmsRegistration> rows = fixture.captureInserts();
+
+        fixture.service.grant(command(line(TOPIC_A, "100.00", "60.00")));
+
+        assertEquals(Long.valueOf(1L), rows.get(0).getOwnerType());
+        assertEquals(Long.valueOf(TOPIC_A), rows.get(0).getOwnerId());
+        verify(activities, never()).selectCmsActivityById(anyLong());
+        verify(activities, never()).insertCmsActivity(any());
+    }
+
+    @Test
+    void exploreGrantIgnoresAnActivityThatIsNotThisTopic() {
+        Fixture fixture = fixture();
+        CmsActivityMapper activities = mock(CmsActivityMapper.class);
+        CmsActivity activity = new CmsActivity();
+        activity.setId(8801L);
+        activity.setTopicId(TOPIC_B);
+        activity.setDelFlag(0);
+        when(activities.selectActiveActivityIdsByTopicId(TOPIC_A)).thenReturn(Collections.singletonList(8801L));
+        when(activities.selectCmsActivityById(8801L)).thenReturn(activity);
+        ReflectionTestUtils.setField(fixture.service, "cmsActivityMapper", activities);
+        List<CmsRegistration> rows = fixture.captureInserts();
+
+        fixture.service.grant(command(line(TOPIC_A, "100.00", "60.00")));
+
+        assertEquals(Long.valueOf(1L), rows.get(0).getOwnerType());
+        assertEquals(Long.valueOf(TOPIC_A), rows.get(0).getOwnerId());
+        verify(activities, never()).insertCmsActivity(any());
+    }
+
+    @Test
+    void selfPlayGrantStaysOnTheTopicEvenWhenAnActivityExists() {
+        Fixture fixture = fixture();
+        CmsActivityMapper activities = mock(CmsActivityMapper.class);
+        ReflectionTestUtils.setField(fixture.service, "cmsActivityMapper", activities);
+        List<CmsRegistration> rows = fixture.captureInserts();
+
+        fixture.service.grant(command(plainLine(TOPIC_A, "100.00", "60.00")));
+
+        assertEquals(Long.valueOf(1L), rows.get(0).getOwnerType());
+        assertEquals(Long.valueOf(TOPIC_A), rows.get(0).getOwnerId());
+        assertEquals(Integer.valueOf(com.chengyinhub.common.constant.PurchaseKind.SELF_PLAY_PASS), rows.get(0).getPurchaseKind());
+        verify(activities, never()).selectActiveActivityIdsByTopicId(anyLong());
+        verify(activities, never()).insertCmsActivity(any());
+    }
 
     @Test
     void apportionedPayableIsKeptPerRowAndChannelTotalSitsOnFirstRowOnly() {
@@ -179,9 +274,10 @@ class MarketingProductFulfillmentServiceImplTest {
         when(fixture.topicMapper.selectCmsTopicByIdForUpdate(TOPIC_A)).thenAnswer(invocation -> {
             CmsTopic topic = new CmsTopic();
             topic.setId(TOPIC_A);
-            topic.setName("无履约窗主题");
+            topic.setName("只填一端履约窗主题");
             topic.setFeePlatformRate(new BigDecimal("0.1000"));
-            return topic;   // startDate/endDate 缺失
+            topic.setStartDate(fixture.windowStartDate);
+            return topic;   // endDate 缺失:半配置仍拒绝(开放式路线见 1130 用例)
         });
         IllegalStateException gap = assertThrows(IllegalStateException.class,
                 () -> fixture.service.grant(command(plainLine(TOPIC_A, "100.00", "60.00"))));
@@ -855,13 +951,40 @@ class MarketingProductFulfillmentServiceImplTest {
     }
 
     @Test
-    void nonSeatProductOnOpenEndedRouteIsStillRefused() {
+    void cashSelfPlayPassOnOpenEndedRouteFulfilsLikeTheSingleSelfPlayTicket() {
+        // 1130 P1:无日期(start/end 都为空)的自玩路线与单人自玩票同口径 —— 不打快照、退款转人工,不再拒售。
         Fixture fixture = cashFixture(2, "49.90");   // 快照无多人票条款版本
-        topicWithDates(fixture, null, null);
-        IllegalStateException gap = assertThrows(IllegalStateException.class,
-                () -> fixture.service.grant(cashCommand(2, "49.90")));
-        assertTrue(gap.getMessage().contains(MarketingProductFulfillmentServiceImpl.REFUND_DECISION_POINT_MISSING));
-        verify(fixture.registrationMapper, never()).insertCmsRegistration(any());
+        CmsTopic open = topicWithDates(fixture, null, null);
+        List<CmsRegistration> rows = fixture.captureInserts();
+        fixture.service.grant(cashCommand(2, "49.90"));
+        assertEquals(1, rows.size());
+        assertNull(rows.get(0).getRefundDeadline());
+        assertNull(rows.get(0).getRefundPolicyCode());
+        assertNull(RefundPolicy.snapshotSelfPlayPass(open), "单人自玩票同样不打快照");
+    }
+
+    @Test
+    void multiRouteCashPassWithADatelessCityRouteFulfilsEveryRoute() {
+        // 1130 P1:多路线通票里混有无日期城市路线时,整单曾报 REFUND_DECISION_POINT_MISSING(前端只见「操作失败」)。
+        Fixture fixture = cashFixture(1, "60.00");
+        when(fixture.topicMapper.selectCmsTopicByIdForUpdate(TOPIC_B)).thenAnswer(invocation -> {
+            CmsTopic topic = new CmsTopic();
+            topic.setId(TOPIC_B);
+            topic.setName("无日期城市路线");
+            topic.setFeePlatformRate(new BigDecimal("0.2000"));
+            return topic;   // startDate/endDate 都为空
+        });
+        List<CmsRegistration> rows = fixture.captureInserts();
+        FulfillmentCommand cmd = command(plainLine(TOPIC_A, "60.00", "40.00"), plainLine(TOPIC_B, "40.00", "20.00"));
+        cmd.payment = PaymentFacts.cash(11L, CASH_FACT_HASH, new BigDecimal("60.00"), null);
+
+        FulfillmentOutcome outcome = fixture.service.grant(cmd);
+
+        assertEquals(2, rows.size());
+        assertEquals(2, outcome.registrationIds.size());
+        assertEquals(fixture.windowStartDate, rows.get(0).getRefundDeadline(), "有日期路线仍冻结履约窗开始");
+        assertNull(rows.get(1).getRefundDeadline(), "无日期路线与单人自玩票同口径:不造截止点");
+        assertNull(rows.get(1).getRefundPolicyCode());
     }
 
     @Test
@@ -871,6 +994,43 @@ class MarketingProductFulfillmentServiceImplTest {
         fixture.service.grant(seatTicketCommand(4, "89.90"));
         assertEquals(fixture.windowStartDate, rows.get(0).getRefundDeadline(), "有履约窗的主题行为不变");
         assertNull(rows.get(0).getRefundPolicyCode());
+    }
+
+    @Test
+    void purePointsPassOnOpenEndedRouteFulfilsWithManualRefundVerdict() {
+        Fixture fixture = fixture();
+        fixture.order.setPayMode(MarketingProductOrder.PAY_MODE_POINTS);
+        fixture.order.setTotalCashAmount(null);
+        fixture.order.setTotalPointsAmount(1);
+        topicWithDates(fixture, null, null);
+        List<CmsRegistration> rows = fixture.captureInserts();
+
+        FulfillmentCommand cmd = command(plainLine(TOPIC_A, "29.90", "0.02"));
+        cmd.payment = PaymentFacts.points(1L);
+        FulfillmentOutcome outcome = fixture.service.grant(cmd);
+
+        assertEquals(1, rows.size());
+        assertEquals(1, outcome.registrationIds.size());
+        assertNull(rows.get(0).getRefundDeadline(), "纯积分通票覆盖开放式路线不造截止点");
+        assertNull(rows.get(0).getRefundPolicyCode());
+        assertEquals(Integer.valueOf(0), rows.get(0).getPaymentType());
+        assertEquals(Long.valueOf(1L), rows.get(0).getPointUsed());
+    }
+
+    @Test
+    void purePointsPassOnPartiallyDatedRouteIsStillRefused() {
+        Fixture fixture = fixture();
+        fixture.order.setPayMode(MarketingProductOrder.PAY_MODE_POINTS);
+        fixture.order.setTotalCashAmount(null);
+        fixture.order.setTotalPointsAmount(1);
+        topicWithDates(fixture, fixture.windowStartDate, null);
+
+        FulfillmentCommand cmd = command(plainLine(TOPIC_A, "29.90", "0.02"));
+        cmd.payment = PaymentFacts.points(1L);
+        IllegalStateException gap = assertThrows(IllegalStateException.class,
+                () -> fixture.service.grant(cmd));
+        assertTrue(gap.getMessage().contains(MarketingProductFulfillmentServiceImpl.REFUND_DECISION_POINT_MISSING));
+        verify(fixture.registrationMapper, never()).insertCmsRegistration(any());
     }
 
     private void assertOpenEndedSeatGrant(int seats, String paid) {

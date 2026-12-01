@@ -328,6 +328,8 @@ public class AdvancedGameConfigValidator {
         validatePresent(root);
         // 阶段 2:判错扣血吃主题难度表的哪一档,同样住根层。
         validateMistakeTier(root);
+        // 体验升级可选元信息（向后兼容）：分级冷却、解锁提示挑战、步行串联旁白、户外遮挡兜底图、倒扣仪式。
+        validateExperienceMetadata(root, "节点配置");
         if (root.has("interactionRules")) root.set("interactionRules", GameplayTemplateRules.normalize(root.get("interactionRules"), root.get("interactionTools")));
         if (root.has("interactionTools")) root.set("interactionTools", GameplayTemplateRules.normalizeTools(root.get("interactionTools"), root.path("interactionRules").get("resourceSlots")));
         GameplayTemplateRules.assertCompatible(root);
@@ -392,8 +394,14 @@ public class AdvancedGameConfigValidator {
         validateCompare(root.get("compare"));
         // 以物换物:换法全公开,只有每条换物的 fb(答错提示)留在服务端;判定见 BarterGameplay。
         BarterGameplay.validate(root.get(BarterGameplay.SECTION));
+        if (enabled(root.get(BarterGameplay.SECTION))) {
+            validateSectionExperienceMetadata(root.get(BarterGameplay.SECTION), "以物换物");
+        }
         // 调音台:答案(哪一轨)与答错回复留在服务端,投影只给轨道与前后两段音频。
         validateMixer(root.get("mixer"));
+        if (enabled(root.get("hangman"))) {
+            validateSectionExperienceMetadata(root.get("hangman"), "逐字猜词");
+        }
         // 预制人生 5 个新玩法(施工契约 20260917)。check 段不在这里新增校验 ——
         // 它是 R14 旅程检定的现成段(checkId/tier/mods),下面 validateCheck 照旧。
         validateProfile(root.get("profile"));
@@ -449,6 +457,116 @@ public class AdvancedGameConfigValidator {
         if (!configured.isTextual() || !CHECK_TIERS.contains(configured.asText())) {
             throw new IllegalArgumentException("mistakeTier 只能是 easy、medium 或 hard");
         }
+    }
+
+    /** 根层体验升级可选字段：全部缺省时行为不变，配置后校验范围与形状且原样保留不剥离。 */
+    private void validateExperienceMetadata(ObjectNode root, String label) {
+        validateSectionExperienceMetadata(root, label);
+        validateCorridorBeats(root.get("corridorBeats"));
+    }
+
+    /** 玩法段（qa/sort/match/classify/barter/mixer/hangman/blindTaste）与根层共用的可选体验元信息校验。 */
+    private void validateSectionExperienceMetadata(JsonNode container, String label) {
+        if (container == null || !container.isObject()) return;
+        JsonNode cooldown = container.get("mistakeCooldownSec");
+        if (cooldown != null && !cooldown.isNull()) {
+            if (!cooldown.isIntegralNumber() || !cooldown.canConvertToInt()
+                    || cooldown.asInt() < 0 || cooldown.asInt() > 15) {
+                throw new IllegalArgumentException(label + " mistakeCooldownSec 须为 0 至 15 的整数");
+            }
+        }
+        validateHintChallenge(container.get("hintChallenge"), label);
+        dropBlankText((ObjectNode) container, "remoteFallbackImage");
+        optionalMediaUrl(container, "remoteFallbackImage", 512,
+                label + "兜底图地址不能超过 512 字", label + "兜底图地址必须是 https 链接或站内路径");
+        validateFaceDownRitual(container.get("faceDownRitual"), label);
+    }
+
+    private void validateHintChallenge(JsonNode challenge, String label) {
+        if (challenge == null || challenge.isNull()) return;
+        if (!challenge.isObject()) {
+            throw new IllegalArgumentException(label + " hintChallenge 必须是对象");
+        }
+        JsonNode enabledNode = challenge.get("enabled");
+        if (enabledNode != null && !enabledNode.isNull() && !enabledNode.isBoolean()) {
+            throw new IllegalArgumentException(label + " hintChallenge.enabled 必须是布尔值");
+        }
+        if (enabledNode != null && enabledNode.isBoolean() && !enabledNode.asBoolean()) {
+            return;
+        }
+        JsonNode kind = challenge.get("kind");
+        if (kind != null && !kind.isNull()) {
+            if (!kind.isTextual() || !GAME_ID.matcher(kind.asText().trim()).matches()) {
+                throw new IllegalArgumentException(label + " hintChallenge.kind 格式不正确");
+            }
+        }
+        JsonNode target = challenge.get("target");
+        if (target != null && !target.isNull()) {
+            if (!target.isNumber() || target.asDouble() < 0d || target.asDouble() > 10000d) {
+                throw new IllegalArgumentException(label + " hintChallenge.target 须为 0 至 10000 的数字");
+            }
+        }
+        JsonNode targetTaps = challenge.get("targetTaps");
+        if (targetTaps != null && !targetTaps.isNull()) {
+            if (!targetTaps.isNumber() || targetTaps.asDouble() < 0d || targetTaps.asDouble() > 10000d) {
+                throw new IllegalArgumentException(label + " hintChallenge.targetTaps 须为 0 至 10000 的数字");
+            }
+        }
+        optionalText(challenge, "prompt", 200, label + " hintChallenge.prompt 不能超过 200 字");
+    }
+
+    private void validateCorridorBeats(JsonNode beats) {
+        if (beats == null || beats.isNull()) return;
+        if (!beats.isArray() || beats.size() > 32) {
+            throw new IllegalArgumentException("corridorBeats 必须是数组且最多 32 条");
+        }
+        for (JsonNode beat : beats) {
+            if (beat == null || !beat.isObject()) {
+                throw new IllegalArgumentException("corridorBeats 条目必须是对象");
+            }
+            optionalText(beat, "title", 80, "corridorBeats 标题不能超过 80 字");
+            optionalText(beat, "text", 500, "corridorBeats 文案不能超过 500 字");
+            optionalText(beat, "content", 500, "corridorBeats 内容不能超过 500 字");
+            optionalText(beat, "line", 500, "corridorBeats 台词不能超过 500 字");
+            optionalText(beat, "prompt", 500, "corridorBeats 提示不能超过 500 字");
+            dropBlankText((ObjectNode) beat, "audioUrl", "voice");
+            optionalMediaUrl(beat, "audioUrl", 512, "corridorBeats 音频地址不能超过 512 字", "corridorBeats 音频地址必须是 https 链接或站内路径");
+            optionalMediaUrl(beat, "voice", 512, "corridorBeats 语音地址不能超过 512 字", "corridorBeats 语音地址必须是 https 链接或站内路径");
+            for (String numField : new String[]{"distanceMeters", "distance", "progress", "triggerMeters", "lat", "lng"}) {
+                JsonNode val = beat.get(numField);
+                if (val != null && !val.isNull() && !val.isNumber()) {
+                    throw new IllegalArgumentException("corridorBeats." + numField + " 必须是数字");
+                }
+            }
+        }
+    }
+
+    private void validateFaceDownRitual(JsonNode ritual, String label) {
+        if (ritual == null || ritual.isNull()) return;
+        if (ritual.isIntegralNumber()) {
+            if (!ritual.canConvertToInt() || ritual.asInt() < 0 || ritual.asInt() > 120) {
+                throw new IllegalArgumentException(label + " faceDownRitual 秒数须为 0 至 120");
+            }
+            return;
+        }
+        if (!ritual.isObject()) {
+            throw new IllegalArgumentException(label + " faceDownRitual 须为秒数整数或对象");
+        }
+        JsonNode enabledNode = ritual.get("enabled");
+        if (enabledNode != null && !enabledNode.isNull() && !enabledNode.isBoolean()) {
+            throw new IllegalArgumentException(label + " faceDownRitual.enabled 必须是布尔值");
+        }
+        for (String secField : new String[]{"seconds", "durationSec", "durationSeconds"}) {
+            JsonNode sec = ritual.get(secField);
+            if (sec != null && !sec.isNull()) {
+                if (!sec.isIntegralNumber() || !sec.canConvertToInt() || sec.asInt() < 0 || sec.asInt() > 120) {
+                    throw new IllegalArgumentException(label + " faceDownRitual." + secField + " 须为 0 至 120 的整数");
+                }
+            }
+        }
+        optionalText(ritual, "title", 80, label + " faceDownRitual.title 不能超过 80 字");
+        optionalText(ritual, "prompt", 200, label + " faceDownRitual.prompt 不能超过 200 字");
+        optionalText(ritual, "doneText", 200, label + " faceDownRitual.doneText 不能超过 200 字");
     }
 
     /**
@@ -871,6 +989,7 @@ public class AdvancedGameConfigValidator {
             throw new IllegalArgumentException("盲品正确答案必须是其中一个选项");
         }
         validateXp(blindTaste, "盲品");
+        validateSectionExperienceMetadata(blindTaste, "盲品");
     }
 
     /** 沉默点单:核销仍走既有的"商家扫玩家码",这里只管展示规则与表演时限。 */
@@ -1338,6 +1457,7 @@ public class AdvancedGameConfigValidator {
         optionalText(qa, "shotNote", 56, "拍照补充说明不能超过 56 字");
         int maxTries = qa.path("maxTries").asInt(0);
         if (maxTries < 0 || maxTries > 10) throw new IllegalArgumentException("问答可以答几次须为 0 至 10,0 表示不限");
+        validateSectionExperienceMetadata(qa, "问答");
         validateXp(qa, "问答");
     }
 
@@ -1706,6 +1826,7 @@ public class AdvancedGameConfigValidator {
         }
         // R14:排对时当场写本局状态(路线图效果写法);不配 = 老配置照旧。
         validateEffects(sort.get("effects"), "排序通过 effects");
+        validateSectionExperienceMetadata(sort, "排序");
         validateXp(sort, "排序");
     }
 
@@ -1753,6 +1874,7 @@ public class AdvancedGameConfigValidator {
             throw new IllegalArgumentException("调音台可以试几次须为 0 至 10,0 表示不限");
         }
         validateXp(mixer, "调音台");
+        validateSectionExperienceMetadata(mixer, "调音台");
     }
 
     /**
@@ -1796,6 +1918,7 @@ public class AdvancedGameConfigValidator {
         }
         // R14:全连对时当场写本局状态。
         validateEffects(match.get("effects"), "连线通过 effects");
+        validateSectionExperienceMetadata(match, "连线");
         validateXp(match, "连线");
     }
 
@@ -1854,6 +1977,7 @@ public class AdvancedGameConfigValidator {
         }
         // R14:全分对时当场写本局状态。
         validateEffects(classify.get("effects"), "分类通过 effects");
+        validateSectionExperienceMetadata(classify, "分类");
         validateXp(classify, "分类");
     }
 

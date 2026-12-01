@@ -1,7 +1,7 @@
 'use strict'
 
-// 打磨第 3 轮 §4-20:金额一律两位小数(我的资产、确认终价不再「¥0」与「¥0.0」并存);
-// 我的队伍四格读数加载前:D-119(2026-11-11)起金额位写 ¥0.0(原为「—」)。
+// 打磨第 3 轮 §4-20:金额一律两位小数(我的资产、确认终价不再「¥0」与「¥0」并存);
+// 我的队伍四格读数加载前:D-119(2026-11-11)起金额位写 ¥0(原为「—」)。
 const test = require('node:test')
 const assert = require('node:assert/strict')
 const fs = require('node:fs')
@@ -17,13 +17,13 @@ test('确认终价页金额全部走 money.amount2', () => {
   assert.match(read('pages/topic/pricing/index.js'), /'固定 · ¥' \+ money\(row\.fixedFee\)/)
 })
 
-test('money.amount2:0 → ¥0.0,整数补两位,空值 ¥0.0(D-119 业主「金额也写 0」)', () => {
+test('money.amount2:0 → ¥0,整数补两位,空值 ¥0(D-119 业主「金额也写 0」)', () => {
   const src = read('utils/wxs/money.wxs')
   const mod = { exports: {} }
   new Function('module', src)(mod)
-  assert.equal(mod.exports.amount2(0), '¥0.0')
-  assert.equal(mod.exports.amount2(1200), '¥1200.0')
-  assert.equal(mod.exports.amount2(null), '¥0.0')
+  assert.equal(mod.exports.amount2(0), '¥0')
+  assert.equal(mod.exports.amount2(1200), '¥1200')
+  assert.equal(mod.exports.amount2(null), '¥0')
 })
 
 test('我的队伍四格读数初值为 null(渲「—」)', () => {

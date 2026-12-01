@@ -16,7 +16,9 @@ from ci.sql_splitter import executable_statement, split_statements
 
 
 ROOT = Path(__file__).resolve().parents[1]
-SOURCE = "d3803b0221f0d61c03d1e3000536ebdf57ae4d9e"
+# 原锚 d3803b02 在旧仓历史里，迁仓后的快照仓不含该对象；改锚到本仓首个提交（公开快照导入），
+# 原字节另由下方 sha256 钉死，两道控制都保留。
+SOURCE = "fa8a9d00021969371333cc3142fc1b59eb93f6fb"
 CASES = (
     ("public_content_catalog_20261108", "public_content_catalog_index_shape_20261109",
      "2d238c2e96ab388ac7494389562ccf5037616fa452e20a3220076c228c71a9b6",

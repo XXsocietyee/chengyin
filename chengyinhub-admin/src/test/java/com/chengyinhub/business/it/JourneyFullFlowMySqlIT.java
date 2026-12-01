@@ -872,6 +872,8 @@ class JourneyFullFlowMySqlIT {
      */
     private static final class HandshakeSessionMapper implements TopicRouteSessionMapper {
         public String selectMemberNickname(Long memberId) {return real.selectMemberNickname(memberId);}
+        @Override
+        public List<TopicRouteSession> selectCompletedByMember(Long memberId) {return real.selectCompletedByMember(memberId);}
         private final TopicRouteSessionMapper real;
         private final String watchedActionId;
         private final CountDownLatch readEmpty;

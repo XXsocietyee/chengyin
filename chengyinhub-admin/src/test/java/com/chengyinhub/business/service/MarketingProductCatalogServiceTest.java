@@ -304,7 +304,7 @@ class MarketingProductCatalogServiceTest {
         CmsTopic open = new CmsTopic();
         open.setId(200L);
         open.setSelfPlay(1);
-        open.setSelfPlayPrice(new BigDecimal("29.90"));
+        open.setSelfPlayPrice(new BigDecimal("29.00"));
         open.setFeePlatformRate(new BigDecimal("0.0000"));
         open.setStartDate(null);
         open.setEndDate(null);
@@ -329,8 +329,8 @@ class MarketingProductCatalogServiceTest {
 
         java.util.List<com.chengyinhub.business.domain.PassBundleView> views = service.listSellable(null, null, 200L, 20);
         assertEquals(2, views.size(), "开放式路线的双人票、四人小队票都在列表里");
-        assertEquals(0, new BigDecimal("49.90").compareTo(views.get(0).getCashPrice()));
-        assertEquals(0, new BigDecimal("89.90").compareTo(views.get(1).getCashPrice()));
+        assertEquals(0, new BigDecimal("49.00").compareTo(views.get(0).getCashPrice()));
+        assertEquals(0, new BigDecimal("89.00").compareTo(views.get(1).getCashPrice()));
 
         for (MarketingProduct product : listed) {
             MarketingProductQuoteRequest req = request();

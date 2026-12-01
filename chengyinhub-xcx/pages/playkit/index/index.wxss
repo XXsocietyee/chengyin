@@ -1,2 +1,2 @@
 page { background: var(--cy-color-bg-page); }
-.playkit-holder { min-height: 100vh; background: var(--cy-color-bg-page); }
+.playkit-holder { height: 100vh; display: flex; flex-direction: column; background: var(--cy-color-bg-page); }

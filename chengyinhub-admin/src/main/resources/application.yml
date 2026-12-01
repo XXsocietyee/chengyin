@@ -146,6 +146,12 @@ chengyin:
   refund:
     payout-receipt:
       allowed-hosts: ${CHENGYIN_REFUND_RECEIPT_ALLOWED_HOSTS:www.chengyinhub.com}
+  # 自玩票虚拟支付（SelfPlayXpayProperties，默认关闭）。键是应付「分」，值是虚拟支付后台道具 ID；iOS 只收整元道具。
+  # 月度通行证的道具 ID 不在这里：platform_pass_plan MONTH（3900 分）的 xpay_product_id = passmonth39。
+  # selfplay:
+  #   xpay:
+  #     enabled: false
+  #     goods: 2900=routesolo29,4900=routeduo49,8900=routesquad89
 
 # MyBatis配置
 mybatis:

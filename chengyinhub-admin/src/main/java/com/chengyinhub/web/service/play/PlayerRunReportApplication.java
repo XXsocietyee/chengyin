@@ -87,6 +87,8 @@ public class PlayerRunReportApplication {
     private ICmsMemberTemplateService cmsMemberTemplateService;
     @Autowired(required = false)
     private IPlayJourneyReadService playJourneyReadService;
+    @Autowired(required = false)
+    private com.chengyinhub.business.service.IPlayJourneyStoryService playJourneyStoryService;
 
     public AjaxResult report(Long actorMemberId, Long activityId, Long topicId) {
         return report(actorMemberId, activityId, topicId, null);
@@ -290,6 +292,7 @@ public class PlayerRunReportApplication {
         vo.setScore(score);
         vo.setRank(rankOf(memberId, tId));
         applyRewards(vo, memberId, tId, actId);
+        applyFinishMedalAndEnding(vo, memberId, tId, actId, topic, session, completedRun);
         return AjaxResult.success(vo);
     }
 
@@ -382,6 +385,91 @@ public class PlayerRunReportApplication {
             vo.setRewards(null);
             vo.setRewardsState("UNAVAILABLE");
         }
+    }
+
+    /** 结算页 3D 金属通关勋章与结局金句投影：仅在已通关局下发，防未通关/中途结束局误发勋章或剧透；勋章图走媒体闸。 */
+    private void applyFinishMedalAndEnding(PlayerRunReportVO vo, Long memberId, Long topicId, Long actId,
+                                           CmsTopic topic, TopicRouteSession session, boolean completedRun) {
+        if (topic == null) return;
+        if (!completedRun) return;
+        if (org.apache.commons.lang3.StringUtils.isNotBlank(topic.getFinishMedalName())) {
+            vo.setFinishMedalName(topic.getFinishMedalName().trim());
+        }
+        if (org.apache.commons.lang3.StringUtils.isNotBlank(topic.getFinishMedalImg())) {
+            String rawImg = topic.getFinishMedalImg().trim();
+            if (mediaReferences == null) {
+                vo.setFinishMedalImg(rawImg);
+            } else {
+                try {
+                    String shown = mediaReferences.visibleUrl(rawImg, memberId);
+                    if (org.apache.commons.lang3.StringUtils.isNotBlank(shown)) {
+                        vo.setFinishMedalImg(shown);
+                    }
+                } catch (RuntimeException hidden) {
+                    // 勋章图签不出时不下发，不影响战报主体
+                }
+            }
+        }
+        String quote = resolveEndingQuote(memberId, topicId, actId, topic, session);
+        if (org.apache.commons.lang3.StringUtils.isNotBlank(quote)) {
+            vo.setEndingQuote(quote.trim());
+        }
+    }
+
+    private String resolveEndingQuote(Long memberId, Long topicId, Long actId,
+                                      CmsTopic topic, TopicRouteSession session) {
+        if (playJourneyStoryService != null) {
+            try {
+                Map<String, Object> ending = playJourneyStoryService.ending(
+                        memberId, topicId, actId != null && actId > 0L ? actId : null);
+                if (ending != null && !ending.isEmpty()) {
+                    Object summary = ending.get("summary");
+                    if (summary != null && org.apache.commons.lang3.StringUtils.isNotBlank(String.valueOf(summary))) {
+                        return String.valueOf(summary);
+                    }
+                    Object title = ending.get("title");
+                    if (title != null && org.apache.commons.lang3.StringUtils.isNotBlank(String.valueOf(title))) {
+                        return String.valueOf(title);
+                    }
+                }
+            } catch (RuntimeException unavailable) {
+                // 结局服务暂不可用时继续尝试归档态或剧情回落
+            }
+        }
+        if (session != null && org.apache.commons.lang3.StringUtils.isNotBlank(session.getStateJson())) {
+            try {
+                JsonNode state = new com.fasterxml.jackson.databind.ObjectMapper().readTree(session.getStateJson());
+                JsonNode archived = state.path("themeRuntime").path("result");
+                if (archived.isObject()) {
+                    String summary = archived.path("summary").asText("").trim();
+                    if (!summary.isEmpty()) return summary;
+                    String title = archived.path("title").asText("").trim();
+                    if (!title.isEmpty()) return title;
+                }
+            } catch (Exception ignored) {
+                // 跳过不可解析的归档态
+            }
+        }
+        String frozenStory = session == null ? null : NodeJourneySnapshot.journeyStory(session.getConfigSnapshotJson());
+        String storyRaw = frozenStory != null ? frozenStory : topic.getJourneyStoryJson();
+        if (org.apache.commons.lang3.StringUtils.isNotBlank(storyRaw)) {
+            try {
+                com.chengyinhub.business.domain.JourneyStory story =
+                        com.chengyinhub.business.domain.JourneyStory.parse(storyRaw);
+                if (story != null && story.getEnding() != null && story.getEnding().getEndings() != null) {
+                    String firstSummary = null;
+                    for (com.chengyinhub.business.domain.JourneyStory.EndingCase item : story.getEnding().getEndings()) {
+                        if (item == null || org.apache.commons.lang3.StringUtils.isBlank(item.getSummary())) continue;
+                        if (Boolean.TRUE.equals(item.getFallback())) return item.getSummary();
+                        if (firstSummary == null) firstSummary = item.getSummary();
+                    }
+                    return firstSummary;
+                }
+            } catch (RuntimeException ignored) {
+                // 忽略不规范剧情 JSON
+            }
+        }
+        return null;
     }
 
     /** 点名局不存在/越权/错作用域：拒绝并给稳定理由码，绝不回落成当前局。 */

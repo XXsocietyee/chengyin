@@ -387,7 +387,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: XXsocietyee/chengyin
-          ref: 904485a48cdc21da8b516f1223ece21e3ceca593
+          ref: 29a5f364df81a7ebb129dcba8283ef72543606b3
           path: .architecture-gate
           fetch-depth: 0
           persist-credentials: false
@@ -516,7 +516,8 @@ jobs:
             -e MYSQL_DATABASE=chengyin_mybatis_it \
             -e MYSQL_USER=ituser \
             -e MYSQL_PASSWORD=itpass \
-            -p "127.0.0.1:$IT_PORT:3306" "$MYSQL_IMAGE"
+            -p "127.0.0.1:$IT_PORT:3306" "$MYSQL_IMAGE" \
+            --default-time-zone=+08:00
           # ⚠️ 绝不能发 3306:这台 Mac 常驻着一个本机 mysqld(9.7.x)占着 127.0.0.1:3306,
           #   容器再发 3306 时端口转发被顶掉,JDBC 会静默连上那个错的 MySQL ——
           #   实测症状是 root/root「Access denied」,而容器本身完全健康。
@@ -571,6 +572,9 @@ jobs:
           IT_NAME: chengyin-mybatis-it-${{ github.run_id }}-${{ github.run_attempt }}
           CI_BACKEND_MODULES: ${{ needs.changes.outputs.backend_full != 'true' && needs.changes.outputs.backend_modules || '' }}
           MAVEN_OPTS: -Xmx1024m
+          # JVM 与 IT 容器(--default-time-zone=+08:00)、IT 连接串(GMT+8 / connectionTimeZone=LOCAL)及生产统一为上海时区;
+          # runner 默认 UTC 时两类夹具的时区假设互相矛盾,月末/跨日时段必有一类红。
+          TZ: Asia/Shanghai
           MAVEN_ARGS: -DargLine=-Xmx2048m -Dspring.test.context.cache.maxSize=4
           # 2026-08-19 一类一库:MyBatis 真库 IT 各自建自己的 schema(见 MybatisItDatabase),
           # 建库要的权限 ituser 没有(service 只把 chengyin_mybatis_it 授给它)⇒ 走 root。
@@ -659,7 +663,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: XXsocietyee/chengyin
-          ref: 904485a48cdc21da8b516f1223ece21e3ceca593
+          ref: 29a5f364df81a7ebb129dcba8283ef72543606b3
           path: chengyinhub-admin/target/f-private-port-verifier
           fetch-depth: 1
           persist-credentials: false

@@ -135,7 +135,25 @@ function secondsUntilOpen(openFrom, now) {
   return diff * 60 - now.getSeconds();
 }
 
-function buildBlindTaste(seg) {
+function cooldownOf(seg, view) {
+  const raw = seg && seg.mistakeCooldownSec != null
+    ? seg.mistakeCooldownSec
+    : (view && view.playKit && view.playKit.mistakeCooldownSec != null
+      ? view.playKit.mistakeCooldownSec
+      : (view && view.mistakeCooldownSec != null ? view.mistakeCooldownSec : 0));
+  const n = Number(raw);
+  return Number.isFinite(n) && n > 0 ? Math.min(30, Math.floor(n)) : 0;
+}
+
+function referenceUrlOf(seg, view) {
+  return (seg && typeof seg.referenceImage === 'string' && seg.referenceImage.trim())
+    || (seg && typeof seg.remoteFallbackImage === 'string' && seg.remoteFallbackImage.trim())
+    || (view && view.playKit && typeof view.playKit.remoteFallbackImage === 'string' && view.playKit.remoteFallbackImage.trim())
+    || (view && typeof view.remoteFallbackImage === 'string' && view.remoteFallbackImage.trim())
+    || '';
+}
+
+function buildBlindTaste(seg, view) {
   return {
     title: seg.title || '',
     steps: stepsA11yLabel('blindtaste', seg.steps),
@@ -147,6 +165,7 @@ function buildBlindTaste(seg) {
     locked: !!seg.solved,
     // L02-003
     attempts: Number(seg.attempts) || 0,
+    mistakeCooldownSec: cooldownOf(seg, view),
   };
 }
 
@@ -561,6 +580,12 @@ function pickPlayKit(view, now) {
     // 呈现方式逐字搬服务端(见 presentOf);故事流那层靠它决定铺不铺
     present: presentOf(view),
   };
+  const hintChallenge = (seg && seg.hintChallenge)
+    || (view && view.playKit && view.playKit.hintChallenge)
+    || (view && view.hintChallenge);
+  if (hintChallenge) {
+    base.hintChallenge = hintChallenge;
+  }
   if ((['FAILED', 'EXPIRED'].includes(view.status) || view.status === 'COMPLETED' && view.challenge && view.canRetry === true)
       && (!isR5(view) || !!view.challenge || view.plainOutcome === true)) { // 没有通用局的主题:结果反馈没过就在本站重来
     base.terminal = true;
@@ -585,7 +610,7 @@ function pickPlayKit(view, now) {
       if (accusation.outcome) accusation.terminal = false;
       return accusation;
     }
-    if (name === 'hangman') return Object.assign(base, questo.hangmanKit(seg));
+    if (name === 'hangman') return Object.assign(base, questo.hangmanKit(seg, view), { failureSeq: 0, mistakeCooldownSec: cooldownOf(seg, view) });
     if (name === 'qa') {
       const MODE = { TYPE: 'type', PICK: 'pick', SHOT: 'shot' };
       return Object.assign(base, {
@@ -596,7 +621,7 @@ function pickPlayKit(view, now) {
         lead: seg.lead || '',
         imageUrl: seg.imageUrl || '',
         imageAlt: typeof seg.imageAlt === 'string' ? seg.imageAlt.trim() : '',   // CG-ALL-13:服务端给了才有
-        referenceUrl: typeof seg.referenceImage === 'string' ? seg.referenceImage.trim() : '',   // CG-10-D-3:题物看不清时的资料图,配了才有
+        referenceUrl: referenceUrlOf(seg, view),   // CG-10-D-3:题物看不清时的资料图,配了才有(支持 remoteFallbackImage 兜底)
         audioUrl: seg.audioUrl || '',
         // 选项文案要给,**哪个是对的不给** —— 判定回来之后才知道
         /* UG-02:选项图只在服务端给了可显示地址时出现;没给或是 media-asset 引用就只显示文字 */
@@ -638,6 +663,7 @@ function pickPlayKit(view, now) {
         // P-10:作者在「结果反馈」里给这次结果写了话(服务端判完才给 outcomeFeedback)→ 由结算判定屏摆作者的话,
         // 这一屏不再写自己的兜底句;没写时为空串,兜底照旧
         authoredOutcome: view.outcomeFeedback && ['PASS', 'FAIL'].includes(view.outcomeFeedback.outcome) ? view.outcomeFeedback.outcome : '',
+        mistakeCooldownSec: cooldownOf(seg, view),
       });
     }
     if (name === 'scan') {
@@ -668,6 +694,7 @@ function pickPlayKit(view, now) {
         finished: !!seg.finished,
         passed: !!seg.passed,
         answerId: seg.answerId || '', lastPickId: seg.lastPickId || '',
+        failureSeq: 0,
       });
     }
     if (name === 'album') return Object.assign(base, albumBeforeCard
@@ -686,6 +713,7 @@ function pickPlayKit(view, now) {
         writable: feedback ? feedback.writable === true && !feedback.ended && !step.terminal : true,
         feedback: !!feedback,
         stepId: step.id || '',
+        faceDownRitual: step.faceDownRitual || seg.faceDownRitual || view.faceDownRitual || null,
       });
     }
     if (name === 'predict') {
@@ -709,6 +737,7 @@ function pickPlayKit(view, now) {
         shopAnswers: seg.shopAnswers !== false,
         // 第十一轮 g4:已「不选，继续」过,卡面不再邀请选
         skipped: seg.skipped === true,
+        failureSeq: 0,
       });
     }
     if (name === 'random') {
@@ -721,7 +750,7 @@ function pickPlayKit(view, now) {
         remaining: Math.max(0, (seg.drawCount || 0) - drawn.length),
       });
     }
-    if (name === 'blindTaste') return Object.assign(base, buildBlindTaste(seg));
+    if (name === 'blindTaste') return Object.assign(base, buildBlindTaste(seg, view));
     if (name === 'steps') return Object.assign(base, buildSteps(seg));
     if (name === 'dailySign') return Object.assign(base, buildDailySign(seg, now));
     if (name === 'diyName') {
@@ -797,6 +826,7 @@ function pickPlayKit(view, now) {
       reveal: seg.submitted ? (seg.reveal || '') : '',
       // 第十二轮 k8 N2:没过的终局屏也给出你猜的数和真值(不带结果反馈时那一行本来就有)
       ...(base.terminal ? { terminalDetail: estimateTerminalDetail(seg) } : {}),
+      failureSeq: 0,
     });
   }
   /* ===== R3 排序 / 连线 / 分类 =====
@@ -815,6 +845,8 @@ function pickPlayKit(view, now) {
       lastCorrect: !!seg.lastCorrect,
       // 服务端记的上一次提交顺序:排对之后重进 / 静默回来,台面按它摆,不回到题面的打乱序(实走 A14 复核)
       lastOrder: Array.isArray(seg.lastOrder) ? seg.lastOrder : [],
+      failureSeq: 0,
+      mistakeCooldownSec: cooldownOf(seg, view),
     });
   }
   /* 以物换物:题面全是公开的(物品 / 开局背包 / 目标 / 交换卡);每张卡的 fb 服务端不下发,
@@ -834,6 +866,7 @@ function pickPlayKit(view, now) {
       lastOrder: Array.isArray(seg.lastOrder) ? seg.lastOrder : [],
       lastFeedback: typeof seg.lastFeedback === 'string' ? seg.lastFeedback : '',
       failedGoals: Array.isArray(seg.failedGoals) ? seg.failedGoals : [],
+      mistakeCooldownSec: cooldownOf(seg, view),
     });
   }
   /* R16 时间轴对照:两条时间线原样(顺序就是题面),answer 服务端不下发;
@@ -868,6 +901,8 @@ function pickPlayKit(view, now) {
       lastCorrect: !!seg.lastCorrect,
       lastTrackId: seg.lastTrackId || '',
       lastFeedback: seg.lastFeedback || '',
+      failureSeq: 0,
+      mistakeCooldownSec: cooldownOf(seg, view),
     });
   }
   if (name === 'match') {
@@ -878,6 +913,8 @@ function pickPlayKit(view, now) {
       attempts: seg.attempts || 0,
       passed: !!seg.passed,
       lastCorrect: !!seg.lastCorrect,
+      failureSeq: 0,
+      mistakeCooldownSec: cooldownOf(seg, view),
     });
   }
   if (name === 'classify') {
@@ -888,6 +925,7 @@ function pickPlayKit(view, now) {
       attempts: seg.attempts || 0,
       passed: !!seg.passed,
       lastCorrect: !!seg.lastCorrect,
+      mistakeCooldownSec: cooldownOf(seg, view),
     });
   }
   if (name === 'hiddenObject') {
@@ -904,6 +942,7 @@ function pickPlayKit(view, now) {
       // 能错几次。0 = 不限;用完之后服务端直接拒收,这里只负责把点数画出来
       maxTries: seg.maxTries || 0,
       used: Number(seg.missCount) || 0,  // L02-005
+      failureSeq: 0,
     });
   }
   if (name === 'coinFlip') {

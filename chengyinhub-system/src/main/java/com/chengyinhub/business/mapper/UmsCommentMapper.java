@@ -38,6 +38,13 @@ public interface UmsCommentMapper
 
     public Double selectAvgRatingByCondition(UmsComment umsComment);
 
+    /** 聚合主题直评(owner_type=1)与本主题下未删除活动场次评价(owner_type=2)的平均评分。 */
+    public Double selectTopicAggregatedAvgRating(@Param("topicId") Long topicId);
+
+    /** 批量判断候选评论者中哪些在本主题有已完成节点进度或有效付费/核销报名。 */
+    public List<Long> selectVerifiedTopicPlayerIds(@Param("topicId") Long topicId,
+                                                   @Param("memberIds") List<Long> memberIds);
+
     public List<Map<String, Object>> selectRatingSummaryByOwners(@Param("ownerType") Long ownerType,
                                                                  @Param("ownerIds") List<Long> ownerIds);
 

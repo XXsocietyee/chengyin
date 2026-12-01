@@ -68,7 +68,7 @@ Page({
         if (!isOk(res) || !res.data || typeof res.data !== 'object') { this.setData({ pageState: 'error', errorMessage: errorText(res, '经营身份加载失败') }); return; }
         const access = normalizeMerchantAccess(res.data);
         this._merchantAccess = access;
-        if (!access.active || !access.canVerify) { this.setData({ pageState: 'no-permission', accessMember: access.active === true, rows: [] }); return; }
+        if (!access.active || !access.canVerify) { this.setData({ pageState: 'no-permission', accessMember: access.active === true, denyCta: require('../../../utils/merchant-no-permission.js').denyCtaForAccess(access), rows: [] }); return; }
         this.loadList();
       },
       fail: () => this.setData({ pageState: 'error', errorMessage: '网络异常，请重试' })

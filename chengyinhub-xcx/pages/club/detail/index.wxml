@@ -190,9 +190,10 @@
               <view wx:if="{{merchantUndertake}}" class="ev-undertake" catchtap="onMerchantUndertake" data-id="{{item.id}}" data-name="{{item.name}}"
                 aria-role="button" aria-label="邀约承接 {{item.name || '该活动'}}" hover-class="cy-pressed" hover-stay-time="80" hover-stop-propagation="true">邀约承接</view>
               <view wx:if="{{canManage}}" class="event-group-code" catchtap="showGroupCode" data-id="{{item.id}}" data-name="{{item.name}}" aria-role="button" aria-label="出示 {{item.name}} 团码" hover-class="cy-pressed" hover-stay-time="80" hover-stop-propagation="true">出示团码</view>
-              <!-- CU-C-149:本人创建的项目不给「举报活动」(canReport 已带作者闸)。P-14:入口收进「更多」。
-                   复核 V-23(2026-11-22 业主「这个主题不允许举报,先不加举报按钮」):topicReportExposed=false,入口不渲染;reportTopicActivity 与后端保留。 -->
-              <view wx:if="{{canReport}}" class="ev-more" catchtap="onEventMore" data-id="{{item.id}}" data-name="{{item.name}}"
+              <!-- CU-C-149 / F2 P1:能否举报按「场次创建者」判(与服务端同一判据,服务端在每个场次上回 viewerCanReport),
+                   不按主题作者 —— 俱乐部转让后两者可能不同;选场次时再滤掉本人开的场。P-14:入口收进「更多」。
+                   2026-11-26 业主推翻 2026-11-22 V-23 隐藏:topicReportExposed=true,别人的活动重新露出;不挂在封面上。 -->
+              <view wx:if="{{canReport}}" class="ev-more ugc-report" catchtap="onEventMore" data-id="{{item.id}}" data-name="{{item.name}}"
                 aria-role="button" aria-label="{{item.name || '该活动'}} 更多操作" hover-class="cy-pressed" hover-stay-time="80" hover-stop-propagation="true"><cy-icon name="more" size="36" /></view>
             </view>
           </view>
@@ -209,7 +210,7 @@
         </view>
         <block wx:if="{{upcomingTopics.length}}">
           <template wx:for="{{upcomingTopics}}" wx:key="id" is="clubEventCard"
-            data="{{item: item, canManage: club.isOwner || club.viewerIsAdmin || canCheckInEvents, canReport: topicReportExposed && canSeeMembers && item.memberId != myMemberId, merchantUndertake: isMerchantViewer}}" />
+            data="{{item: item, canManage: club.isOwner || club.viewerIsAdmin || canCheckInEvents, canReport: topicReportExposed && canSeeMembers, merchantUndertake: isMerchantViewer}}" />
         </block>
         <cy-empty wx:else class="ev-empty" title="暂时俱乐部还没有活动" cta="{{club.isOwner || canManageActivities ? '发布主题' : ''}}" bind:cta="onCreateTeam" />
       </block>
@@ -455,6 +456,7 @@
         <cy-skeleton wx:if="{{topicState === 'loading'}}" type="list" count="2" />
         <cy-error load-failure class="cy-fade-in" wx:elif="{{topicState === 'error'}}" title="项目列表加载失败" retry="重新加载" bind:retry="loadTopics" />
         <view wx:elif="{{manageTopics.length}}" class="manage-project-list cy-fade-in">
+          <view wx:if="{{activityToolsError}}" class="admin-tools-notice" aria-role="alert">{{activityToolsError}}<text class="admin-tools-notice__retry" catchtap="retryActivityTools" aria-role="button" aria-label="重试加载场次" hover-class="cy-pressed" hover-stay-time="80">重试</text></view>
           <view class="manage-project" wx:for="{{manageTopics}}" wx:key="id" data-id="{{item.id}}" bindtap="goManageTopic" aria-role="button" hover-class="cy-pressed" hover-stay-time="80">
             <image class="manage-project-cover" src="{{item.imgUrl || '/pages/club/images/route_free_cover.png'}}" mode="aspectFill" lazy-load="true" />
             <view class="manage-project-main">

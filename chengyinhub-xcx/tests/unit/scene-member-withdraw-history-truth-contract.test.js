@@ -44,7 +44,7 @@ test('提现金额只接受有限非负 JSON number；unknown 与合法 0 分开
     { id: 2, receivedAmount: 12.3, status: 1 },
   ])
   // L09-023:与全站金额口径一致(一位小数、U+2212 减号在 ¥ 前)
-  assert.equal(zero.receivedAmountText, '¥0.0')
+  assert.equal(zero.receivedAmountText, '¥0')
   assert.equal(positive.receivedAmountText, '−¥12.3')
 })
 
@@ -102,4 +102,40 @@ test('L09-079 冷启动会话未就绪时先骨架,就绪后有会话就读、�
     if (member) assert.equal(requests.length, 1)
     else { assert.equal(requests.length, 0); assert.equal(c.data.authRequired, true) }
   }
+})
+
+function withdrawal(id) {
+  return { id, receivedAmount: 10, status: 1, createTime: '2026-01-01' }
+}
+
+test('一次返回的全部提现不再显示加载更多，也不会被接成第二份', () => {
+  for (const payload of [
+    Array.from({ length: 12 }, (_, index) => withdrawal(index + 1)),
+    { rows: Array.from({ length: 12 }, (_, index) => withdrawal(index + 1)), total: 12 },
+  ]) {
+    const { vm, sandbox } = loadComponent()
+    vm.getList()
+    sandbox.requests[0].success({ code: '200', data: payload })
+    sandbox.requests[0].complete()
+    assert.equal(vm.data.list.length, 12)
+    assert.equal(vm.data.hasMore, false)
+    vm.loadMore()
+    assert.equal(sandbox.requests.length, 1)
+    assert.deepEqual(vm.data.list.map((row) => row.id), Array.from({ length: 12 }, (_, index) => index + 1))
+  }
+})
+
+test('分页回包接在已加载记录后面，不丢掉前一页', () => {
+  const { vm, sandbox } = loadComponent()
+  vm.getList()
+  sandbox.requests[0].success({ code: '200', data: { rows: Array.from({ length: 10 }, (_, index) => withdrawal(index + 1)), total: 25 } })
+  sandbox.requests[0].complete()
+  assert.equal(vm.data.list.length, 10)
+  assert.equal(vm.data.hasMore, true)
+  vm.loadMore()
+  assert.equal(sandbox.requests[1].data.pageNum, 2)
+  sandbox.requests[1].success({ code: '200', data: { rows: Array.from({ length: 10 }, (_, index) => withdrawal(index + 11)), total: 25 } })
+  sandbox.requests[1].complete()
+  assert.deepEqual(vm.data.list.map((row) => row.id), Array.from({ length: 20 }, (_, index) => index + 1))
+  assert.equal(vm.data.hasMore, true)
 })

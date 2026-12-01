@@ -988,7 +988,7 @@ test('权益章节公开最低权益价值，引流档不展示该门槛', () =>
     },
   ]);
 
-  assert.equal(chapters[0].perkMinValueLabel, '权益零售价不少于 ¥50.0');
+  assert.equal(chapters[0].perkMinValueLabel, '权益零售价不少于 ¥50');
   assert.equal(chapters[1].perkMinValueLabel, '');
 });
 

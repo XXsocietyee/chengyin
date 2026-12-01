@@ -4,7 +4,8 @@
   <cy-loading-mask id="cy-loading" />
   <cy-modal-host id="cy-modal-host" />
 <view class="page {{state === 'no-permission' ? 'page--fill' : ''}}" style="padding-top: {{statusBarHeight + navBarHeight}}px;">
-  <cy-nav-bar custom-back bind:back="goBack" />
+  <cy-back-guard show="{{!!(title || content) && !campaign}}" bind:back="requestBack" />
+  <cy-nav-bar custom-back bind:back="requestBack" />
   <cy-page-title title="群发通知" safe-top="{{false}}" />
 
   <cy-skeleton wx:if="{{state === 'loading'}}" type="list" count="4" />

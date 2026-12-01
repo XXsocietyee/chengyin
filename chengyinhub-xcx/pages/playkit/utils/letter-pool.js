@@ -25,10 +25,45 @@ function blankSlots(length) {
   return out;
 }
 
-/** 服务端候选字 → 只留 1 个字符的字符串(按码点算,补充平面字也是 1 个)。 */
-function poolChars(pool) {
-  return (Array.isArray(pool) ? pool : []).map((c) => (typeof c === 'string' ? c : ''))
+/** 字符串 → 32 位种子(FNV-1a)。同一题重渲染得到相同洗牌序。 */
+function hashSeed(text) {
+  let h = 0x811c9dc5;
+  const s = String(text || '');
+  for (let i = 0; i < s.length; i += 1) {
+    h ^= s.charCodeAt(i);
+    h = Math.imul(h, 0x01000193) >>> 0;
+  }
+  return h || 1;
+}
+
+/** 确定性 Fisher-Yates 洗牌:同字符集与同种子结果恒定,重渲染不跳位。 */
+function shufflePool(chars, seed) {
+  const out = (chars || []).slice();
+  if (out.length <= 1) return out;
+  let x = hashSeed((seed != null && seed !== '' ? String(seed) + '\u0002' : '') + out.join('\u0001'));
+  for (let i = out.length - 1; i > 0; i -= 1) {
+    x ^= x << 13; x >>>= 0;
+    x ^= x >>> 17;
+    x ^= x << 5; x >>>= 0;
+    const j = x % (i + 1);
+    const tmp = out[i];
+    out[i] = out[j];
+    out[j] = tmp;
+  }
+  const hasDistinct = out.some((c) => c !== out[0]);
+  if (hasDistinct && out.every((c, i) => c === chars[i])) {
+    out.push(out.shift());
+  }
+  return out;
+}
+
+/** 服务端候选字 → 只留 1 个字符的字符串(按码点算,补充平面字也是 1 个)。opts.shuffle=true 时按种子确定性打乱。 */
+function poolChars(pool, opts) {
+  const base = (Array.isArray(pool) ? pool : []).map((c) => (typeof c === 'string' ? c : ''))
     .filter((c) => Array.from(c).length === 1);
+  if (opts === true) return shufflePool(base);
+  if (opts && opts.shuffle) return shufflePool(base, opts.seed);
+  return base;
 }
 
 function counts(chars) {
@@ -74,8 +109,8 @@ function sync(prev, slots, pool, prevSlots) {
 }
 
 /** 候选字各自用掉没有:按格序把 picks 贪心对到池里第一份同字的未用项上(同字两份时灰哪一份看起来一样)。 */
-function usedFlags(state, slots, pool) {
-  const chars = poolChars(pool);
+function usedFlags(state, slots, pool, opts) {
+  const chars = poolChars(pool, opts);
   const used = chars.map(() => false);
   fillable(slots).forEach((slot) => {
     const ch = state.picks[slot.i];
@@ -87,10 +122,10 @@ function usedFlags(state, slots, pool) {
 }
 
 /** 点第 k 个候选字:填进第一个空的可填格。这一份已用掉 / 没有空格时原样返回。返回 { state, slot }(slot = 填进的格 i,没填为 -1)。 */
-function fill(state, slots, pool, k) {
-  const chars = poolChars(pool);
+function fill(state, slots, pool, k, opts) {
+  const chars = poolChars(pool, opts);
   const ch = chars[k];
-  const used = usedFlags(state, slots, pool);
+  const used = usedFlags(state, slots, pool, opts);
   if (ch == null || used[k]) return { state, slot: -1 };
   const target = fillable(slots).find((s) => state.picks[s.i] == null && state.locked[s.i] == null);
   if (!target) return { state, slot: -1 };
@@ -133,9 +168,9 @@ function joined(state, slots) {
 }
 
 /** 画面:格子(带 ch / 能不能点 / 可填序号 n)+ 候选字(按 7 个一行分好)。 */
-function view(state, slots, pool) {
-  const chars = poolChars(pool);
-  const used = usedFlags(state, slots, pool);
+function view(state, slots, pool, opts) {
+  const chars = poolChars(pool, opts);
+  const used = usedFlags(state, slots, pool, opts);
   let n = 0;
   const cells = (slots || []).map((slot) => {
     if (!isFillable(slot)) return Object.assign({}, slot, { tap: false });
@@ -150,5 +185,5 @@ function view(state, slots, pool) {
   return { cells, rows, filled: filledCount(state), complete: complete(state, slots) };
 }
 
-module.exports = { PER_ROW, empty, fillable, blankSlots, poolChars, sync, fill, giveBack, clear, complete,
+module.exports = { PER_ROW, empty, fillable, blankSlots, shufflePool, poolChars, sync, fill, giveBack, clear, complete,
   hangmanPayload, joined, view, filledCount };

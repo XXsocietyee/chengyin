@@ -17,7 +17,7 @@ function fakeCtx() {
 }
 
 test('markerSpec:个人局奶油 / 商家局金 / 已加入青 / 已满灰;活动有档期=限时粉,否则按商家;角标=人数(已满「满」),限时活动=倒计时', () => {
-  const NOW = '2026-09-06T10:00:00';
+  const NOW = '2026-09-06T10:00:00+08:00'; // 档期按中国时间解析(L10-109),NOW 显式带 +08:00,跑测不依赖机器时区
   assert.deepEqual(M.markerSpec({ kind: 'hangout', title: '打 UNO' }, NOW), { role: 'player', state: 'open', color: C.cream, initial: '打', badge: '' });
   assert.equal(M.markerSpec({ kind: 'hangout', memberCount: 4 }, NOW).badge, '4');
   assert.equal(M.markerSpec({ kind: 'hangout', ownerRole: 'merchant', ownerNickname: '老王' }, NOW).color, C.merchant);
@@ -64,7 +64,7 @@ test('人数角标带一枚小人,「满」和站点编号不带 —— 光秃�
 });
 
 test('whenParts / countdownBadge:今晚 8:00 / 明天 19:30 / 周六 / 9/20;倒计时 24h 内 HH:MM、已开始「进行中」、更远 M/D', () => {
-  const NOW = '2026-09-06T10:00:00';
+  const NOW = '2026-09-06T10:00:00+08:00'; // 档期按中国时间解析(L10-109),NOW 显式带 +08:00,跑测不依赖机器时区
   assert.deepEqual(M.whenParts('2026-09-06 20:00:00', NOW), { label: '今晚', hm: '20:00', short: '今晚 8:00' });
   assert.deepEqual(M.whenParts('2026-09-07T19:30', NOW), { label: '明天', hm: '19:30', short: '明天 19:30' });
   assert.equal(M.whenParts('2026-09-12', NOW).short, '周六');

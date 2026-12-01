@@ -52,7 +52,7 @@ def validate_execution_env(env):
                        ('RUNNER_ENVIRONMENT', 'github-hosted'),
                        ('GITHUB_WORKFLOW', 'Isolated authenticated Redis recovery'),
                        ('GITHUB_JOB', 'isolated-authenticated-redis-recovery'),
-                       ('GITHUB_REPOSITORY', 'liboyang42-cpu/hengyin'),
+                       ('GITHUB_REPOSITORY', 'XXsocietyee/chengyin'),
                        ('CHENGYIN_CI_AUTH_REDIS_RECOVERY', 'true')]:
         require(env.get(key) == value, 'wrong hosted scope: ' + key)
     post_merge = env.get('GITHUB_EVENT_NAME') == 'push' and env.get('GITHUB_REF') == 'refs/heads/master'
@@ -66,7 +66,7 @@ def validate_execution_env(env):
                 'restore startup cannot mix workload modes')
     require(not env.get('DOCKER_HOST') and not env.get('DOCKER_CONTEXT'), 'Docker override forbidden')
     require(env.get('GITHUB_WORKFLOW_REF', '').startswith(
-        'liboyang42-cpu/hengyin/.github/workflows/isolated-authenticated-redis-recovery.yml@refs/'),
+        'XXsocietyee/chengyin/.github/workflows/isolated-authenticated-redis-recovery.yml@refs/'),
         'wrong workflow file')
 
 
@@ -210,7 +210,7 @@ def _owned_mysql_relay(expected, current_endpoint, *, loopback_port=0):
     require(type(loopback_port) is int and loopback_port in (0, 33080), 'unreviewed relay listener')
     if loopback_port:
         require(os.environ.get('GITHUB_ACTIONS') == 'true' and os.environ.get('RUNNER_ENVIRONMENT') == 'github-hosted'
-                and os.environ.get('GITHUB_REPOSITORY') == 'liboyang42-cpu/hengyin'
+                and os.environ.get('GITHUB_REPOSITORY') == 'XXsocietyee/chengyin'
                 and os.environ.get('GITHUB_EVENT_NAME') == 'workflow_dispatch'
                 and os.environ.get('HTTP_SCOPE') == 'controlled-combination'
                 and os.environ.get('CHENGYIN_HTTP_E2E_TESTS') == 'CrossDomainCombinedLoadMySqlIT'
@@ -495,7 +495,7 @@ def restore_http_not_started(name, schema, out, summary):
     env = os.environ
     if (env.get('CHENGYIN_CI_RESTORE_HTTP_STARTUP') != 'true'
             or env.get('GITHUB_EVENT_NAME') != 'workflow_dispatch'
-            or env.get('GITHUB_REPOSITORY') != 'liboyang42-cpu/hengyin'
+            or env.get('GITHUB_REPOSITORY') != 'XXsocietyee/chengyin'
             or not re.fullmatch('[a-f0-9]{40}', env.get('GITHUB_SHA', ''))
             or not all(re.fullmatch('[1-9][0-9]*', env.get(key, ''))
                        for key in ('GITHUB_RUN_ID', 'GITHUB_RUN_ATTEMPT'))

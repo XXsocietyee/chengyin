@@ -12,6 +12,7 @@
 
 const reducedMotionBehavior = require('../../../../behaviors/reduced-motion.js');
 const motion = require('../../../../utils/motion.js');
+const { startCooldown, clearCooldown } = require('../../utils/mistake-cooldown.js');
 
 /** 一列条目 → 本地行。badge = 它在 pairs 里的序号 +1(0 = 还没连),渲染时按 verdict 上色。 */
 function paintSide(list, side, pairs) {
@@ -64,24 +65,35 @@ Component({
     attempts: { type: Number, value: 0 },
     passed: { type: Boolean, value: false },
     lastCorrect: { type: Boolean, value: false },
+    failureSeq: { type: Number, value: 0 },
+    mistakeCooldownSec: { type: Number, value: 0 },
   },
   data: {
     // ⚠️ 派生行换键名(leftRows/rightRows),别写回被监听的 left/right —— 那会自触发死循环
     leftRows: [],
     rightRows: [],
     selected: '',
+    selectedSide: '',
     pairedCount: 0,
     total: 0,
     verdict: '',          // '' 未判 / 'ok' 通过 / 'no' 判错
     lines: [],
+    submitting: false,
+    cooldownLeft: 0,
+    cooldownPct: 0,
   },
   observers: {
+    failureSeq: function (value) {
+      if (!value || this.data.passed || !this.data.submitting) return;
+      this.setData({ submitting: false });
+    },
     'show, left, right': function (show, left, right) {
-      if (!show) { this._configSignature = ''; return; }
+      if (!show) { this._configSignature = ''; if (this.data.submitting) this.setData({ submitting: false }); return; }
       // 服务端回流会把同值的题面数组再赋一遍:题面没变就不重置台面(与停表 / typein 的签名同口径)
       const signature = JSON.stringify([left, right]);
       if (signature === this._configSignature) return;
       this._configSignature = signature;
+      if (this.data.submitting) this.setData({ submitting: false });
       this._paintPairs([], '', left, right);
       const stage = this.selectComponent('#cy-play-stage');
       if (stage) stage.begin();
@@ -92,15 +104,23 @@ Component({
       const seen = this._seenAttempts;
       this._seenAttempts = now;
       if (!(attempts > 0)) return;
-      if (passed && this.data.verdict !== 'ok') { this.setData({ verdict: 'ok' }); return; }
+      if (passed) {
+        clearCooldown(this);
+        if (this.data.verdict !== 'ok' || this.data.submitting || this.data.cooldownLeft) this.setData({ verdict: 'ok', submitting: false, cooldownLeft: 0, cooldownPct: 0 });
+        return;
+      }
       if (seen != null && now <= seen) return;
       const verdict = passed ? 'ok' : 'no';
-      if (verdict !== this.data.verdict) this.setData({ verdict });
+      if (verdict !== this.data.verdict || this.data.submitting) this.setData({ verdict, submitting: false });
       // 判错整块抖一下(原型 .phone.shake);不逐条标红 —— 服务端只给整体对错
-      if (!passed) { const stage = this.selectComponent('#cy-play-stage'); if (stage && stage.nudge) stage.nudge(); }
+      if (!passed) {
+        const stage = this.selectComponent('#cy-play-stage');
+        if (stage && stage.nudge) stage.nudge();
+        startCooldown(this, this.data.mistakeCooldownSec);
+      }
     },
   },
-  lifetimes: { detached() { clearTimeout(this._drawT); } },
+  lifetimes: { detached() { clearTimeout(this._drawT); clearCooldown(this); } },
   methods: {
     _paintSide: paintSide,      // 纯算法出口,供单测
     _pairLines: pairLines,
@@ -108,15 +128,18 @@ Component({
     _canSubmit: canSubmit,
 
     /** 重画两列与角标。任何改动都要把上一次的判定撤掉 —— 红角标跟着新连线走是误导。 */
-    _paintPairs(pairs, selected, left, right, freshKey) {
+    _paintPairs(pairs, selected, left, right, freshKey, selectedSide) {
       const l = left || this.data.left || [];
       const r = right || this.data.right || [];
       // ⚠️ pairs 只喂逻辑(拆线 / 提交)不渲染:进 data 就是死数据字段,放实例字段
       this._pairs = pairs;
+      const side = selected ? (selectedSide || this._selectedSide || '') : '';
+      this._selectedSide = side;
       const leftRows = paintSide(l, 'l', pairs), rightRows = paintSide(r, 'r', pairs);
       const fresh = this.data.reducedMotion ? '' : (freshKey || '');
       this.setData({
         selected: selected,
+        selectedSide: side,
         leftRows, rightRows,
         pairedCount: pairs.length,
         total: l.length,
@@ -148,37 +171,65 @@ Component({
     },
 
     onTapLeft(e) {
+      if (this.data.passed || this.data.verdict === 'ok') return;
       const id = e.currentTarget.dataset.id;
       const row = this.data.leftRows.filter((r) => r.id === id)[0] || {};
       // 再点已配对的卡 = 取消(设计规格),不是「换个连法」。取消掉自己那张时把选中态一起收掉
       if (row.badge) {
-        this._unpair((p) => p[0] !== id, this.data.selected === id ? '' : this.data.selected);
+        const keepSel = this._selectedSide === 'l' && this.data.selected === id ? '' : this.data.selected;
+        this._unpair((p) => p[0] !== id, keepSel, keepSel ? this._selectedSide : '');
+        return;
+      }
+      // 先点右列再点左列:直接配对
+      if (this.data.selected && this._selectedSide === 'r') {
+        const rightId = this.data.selected;
+        motion.haptic({ reducedMotion: this.data.reducedMotion, type: 'medium' });
+        const next = (this._pairs || [])
+          .filter((p) => p[0] !== id && p[1] !== rightId)
+          .concat([[id, rightId]]);
+        this._paintPairs(next, '', null, null, id + '-' + rightId, '');
         return;
       }
       motion.haptic({ reducedMotion: this.data.reducedMotion, type: 'light' });
-      this.setData({ selected: this.data.selected === id ? '' : id });
+      const same = this._selectedSide === 'l' && this.data.selected === id;
+      this._selectedSide = same ? '' : 'l';
+      this.setData({ selected: same ? '' : id, selectedSide: this._selectedSide });
     },
     onTapRight(e) {
+      if (this.data.passed || this.data.verdict === 'ok') return;
       const id = e.currentTarget.dataset.id;
       const row = this.data.rightRows.filter((r) => r.id === id)[0] || {};
-      if (row.badge) { this._unpair((p) => p[1] !== id, this.data.selected); return; }
-      const leftId = this.data.selected;
-      if (!leftId) return;                       // 先点左边那张,右边单点没有意义
-      motion.haptic({ reducedMotion: this.data.reducedMotion, type: 'medium' });
-      // 左边若已连过别人、或右边被占着,先把旧线拆掉再连 —— 一一对应
-      const next = this._pairs
-        .filter((p) => p[0] !== leftId && p[1] !== id)
-        .concat([[leftId, id]]);
-      this._paintPairs(next, '', null, null, leftId + '-' + id);
-    },
-    _unpair(keep, selected) {
+      if (row.badge) {
+        const keepSel = this._selectedSide === 'r' && this.data.selected === id ? '' : this.data.selected;
+        this._unpair((p) => p[1] !== id, keepSel, keepSel ? this._selectedSide : '');
+        return;
+      }
+      // 先点左列再点右列:配对
+      if (this.data.selected && this._selectedSide === 'l') {
+        const leftId = this.data.selected;
+        motion.haptic({ reducedMotion: this.data.reducedMotion, type: 'medium' });
+        // 左边若已连过别人、或右边被占着,先把旧线拆掉再连 —— 一一对应
+        const next = (this._pairs || [])
+          .filter((p) => p[0] !== leftId && p[1] !== id)
+          .concat([[leftId, id]]);
+        this._paintPairs(next, '', null, null, leftId + '-' + id, '');
+        return;
+      }
+      // 支持先点右列选中,再点左列配对
       motion.haptic({ reducedMotion: this.data.reducedMotion, type: 'light' });
-      this._paintPairs(this._pairs.filter(keep), selected);
+      const same = this._selectedSide === 'r' && this.data.selected === id;
+      this._selectedSide = same ? '' : 'r';
+      this.setData({ selected: same ? '' : id, selectedSide: this._selectedSide });
+    },
+    _unpair(keep, selected, selectedSide) {
+      motion.haptic({ reducedMotion: this.data.reducedMotion, type: 'light' });
+      this._paintPairs(this._pairs.filter(keep), selected, null, null, '', selectedSide);
     },
 
     onSubmit() {
-      // 已通过就不再交(实走 A15:再交只会撞「这一局连线已经结束了」)
-      if (!canSubmit(this.data.pairedCount, this.data.total) || this.data.verdict === 'ok' || this.data.passed) return;
+      // 已通过 / 在途提交不再交:防止连点烧次数或撞「已结束」
+      if (!canSubmit(this.data.pairedCount, this.data.total) || this.data.verdict === 'ok' || this.data.passed || this.data.submitting || this.data.cooldownLeft > 0) return;
+      this.setData({ submitting: true });
       motion.haptic({ reducedMotion: this.data.reducedMotion, type: 'medium' });
       // ★ 只报玩家连的那些,不报对错 —— 对错在服务端
       this.triggerEvent('submit', { pairs: (this._pairs || []).map((p) => [p[0], p[1]]) });

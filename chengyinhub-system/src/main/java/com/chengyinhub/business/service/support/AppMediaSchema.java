@@ -13,23 +13,29 @@ public final class AppMediaSchema {
     public static boolean isBundledMerchantGameAudio(String reference) {
         return reference != null && BUNDLED_MERCHANT_GAME_AUDIO.contains(reference);
     }
-    /** 官方模板自带图(服务端静态目录,见 migration_20260822/20260825/20261009):任何采用或应用模板的人都可直接用;也不是克隆/第三方处理输入。 */
+    /** 官方模板自带图(服务端静态目录,见 migration_20260822/20260825/20261009/20261127):任何采用或应用模板的人都可直接用;也不是克隆/第三方处理输入。 */
     private static final java.util.regex.Pattern OFFICIAL_TEMPLATE_IMAGE = java.util.regex.Pattern.compile(
-            "https://www\\.chengyinhub\\.com/prod-api/profile/(?:template-covers|topic-covers|merchant-game-covers)/[a-z0-9-]+\\.(?:webp|jpg|jpeg|png)");
+            "https://www\\.chengyinhub\\.com/prod-api/profile/(?:template-covers|topic-covers|merchant-game-covers|medals|topic-medals|finish-medals)/[a-z0-9_-]+\\.(?:webp|jpg|jpeg|png)");
     public static boolean isOfficialTemplateImage(String reference) {
         return reference != null && OFFICIAL_TEMPLATE_IMAGE.matcher(reference).matches();
     }
-    /** 章节正文段 / 章节卡上的旁白配音 voice(2026-11-25):与 image/audio 块的 url 同一条审核与签名口径。 */
+    /** 官方静态行进旁白/配音音频(服务端静态目录):只读展示放行,不作为克隆/第三方处理输入。 */
+    private static final java.util.regex.Pattern OFFICIAL_STATIC_AUDIO = java.util.regex.Pattern.compile(
+            "https://www\\.chengyinhub\\.com/prod-api/profile/(?:corridor-audio|topic-audio|audio)/[a-z0-9_-]+\\.(?:mp3|m4a|aac|wav)");
+    public static boolean isOfficialStaticAudio(String reference) {
+        return reference != null && OFFICIAL_STATIC_AUDIO.matcher(reference).matches();
+    }
+    /** 章节正文段 / 台词块 / 章节卡上的旁白配音 voice(2026-11-25):与 image/audio 块的 url 同一条审核与签名口径。 */
     public static boolean isBlockVoice(String key, String blockType) {
-        return "voice".equals(key) && ("text".equals(blockType) || "cap".equals(blockType));
+        return "voice".equals(key) && ("text".equals(blockType) || "cap".equals(blockType) || "line".equals(blockType));
     }
     public static final Set<String> MEDIA_FIELDS = Set.of("logo", "cover", "caseImages", "certImages", "avatar",
-            "clubLogo", "images", "imgUrl", "imgArr", "medalImg", "storyImg", "audioUrl", "questionImg",
+            "clubLogo", "images", "imgUrl", "imgArr", "imgList", "medalImg", "storyImg", "audioUrl", "questionImg",
             "questionAudio", "videoUrl", "videoPosterUrl", "finishMedalImg", "coverImage", "gallery", "pics", "casePics", "routePreviewImg",
             "sportCover", "picUrl", "pic", "albumPics", "coverImg", "npcAvatar", "avatarUrl", "coverUrl",
             "iconUrl", "previewImg", "imageUrl", "imageUrls", "modelUrl", "overlayUrl", "markerUrl",
             "sourceUrl", "cutoutUrl", "frames", "img", "frameUrl", "fbImgs", "lastFeedbackImages", "lastImageUrl", "audio", "image", "authorAvatar", "memberAvatar", "operatorAvatar", "ownerAvatar", "targetAvatar",
-            "senderAvatar", "productPic", "skuPic", "nodeImgUrl", "topicImgUrl", "topicImgArr", "brandLogo", "voiceSample");
+            "senderAvatar", "productPic", "skuPic", "nodeImgUrl", "topicImgUrl", "topicImgArr", "brandLogo", "voiceSample", "remoteFallbackImage");
     public static final Set<String> MEDIA_JSON_FIELDS = Set.of("questionOptionMediaJson", "advancedConfigJson",
             "gameModuleConfigJson", "themeRuntimeConfigJson", "publishedThemeRuntimeConfigJson",
             "configSnapshotJson", "moduleConfigSnapshotJson", "storyJson", "imagesJson", "blocksJson", "journeyStoryJson",

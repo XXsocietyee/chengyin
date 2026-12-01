@@ -61,7 +61,7 @@ concurrency:
 jobs:
   chains:
     name: Real-HTTP chains
-    if: github.repository == 'liboyang42-cpu/hengyin'
+    if: github.repository == 'XXsocietyee/chengyin'
     runs-on: ubuntu-latest
     timeout-minutes: 120
     env:

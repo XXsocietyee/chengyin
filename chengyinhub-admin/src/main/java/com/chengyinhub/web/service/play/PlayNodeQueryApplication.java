@@ -121,6 +121,8 @@ public class PlayNodeQueryApplication {
     private com.chengyinhub.business.mapper.CmsTopicNodeMapper cmsTopicNodeMapper;
     @Autowired(required = false)
     private com.chengyinhub.business.mapper.PlayerNodeProgressMapper playerNodeProgressMapper;
+    @Autowired(required = false)
+    private com.chengyinhub.business.service.support.AppMediaReferenceGuard mediaReferences;
 
     /** 单条主键取券;查不到/查挂了一律 null ⇒ 调用方整块不下发,不让奖励拖垮 /nodes */
     public com.chengyinhub.business.domain.SmsCoupon resolveCoupon(Long couponId) {
@@ -465,7 +467,10 @@ public class PlayNodeQueryApplication {
                     spoilerState.remove("answerReveal");   // 双保险:传 null 已不会带正文
                     m.putAll(spoilerState);
                 }
-                m.put("feedbackText", tpl.getFeedbackText());
+                // 文字反馈只在已有完成事实后下发。解题前下发会让客户端把这段话当成答案。
+                if (read.doneNodeIds != null && read.doneNodeIds.contains(n.getId())) {
+                    m.put("feedbackText", tpl.getFeedbackText());
+                }
                 m.put("photoRequireDesc", tpl.getPhotoRequireDesc());
                 m.put("audioUrl", tpl.getAudioUrl());
                 m.put("audioDuration", tpl.getAudioDuration());
@@ -487,6 +492,7 @@ public class PlayNodeQueryApplication {
         m.put("advancedConfigJson", com.chengyinhub.business.util.AdvancedGamePublicProjection
                 .safeConfigJson(themeNodeConfig==null?tpl.getAdvancedConfigJson():themeNodeConfig.toString(),
                         read.bargainOffered));
+        attachNodeExperienceMetadata(read, m, (String) m.get("advancedConfigJson"));
         // 高级玩法也复用模板题面；答案仍只由服务端判定。
         if (validationMethod != null && validationMethod == 0) {
             m.put("question", tpl.getQuestionName());
@@ -846,6 +852,13 @@ public class PlayNodeQueryApplication {
         }
         data.put("chapters", chapters);
         data.put("nodes", read.nodes);
+        List<Map<String, Object>> corridorBeats = resolveTopicCorridorBeats(read, topicForFlow);
+        if (!corridorBeats.isEmpty()) {
+            data.put("corridorBeats", corridorBeats);
+            if (!chapters.isEmpty() && !Boolean.TRUE.equals(chapters.get(0).get("chapterLocked"))) {
+                chapters.get(0).put("corridorBeats", corridorBeats);
+            }
+        }
         // FE-G7:主题级「只有权益、没有游戏」(判据见 PerkDisplayTerms.perkOnly)。只在为 true 时加字段,
         // 其余情况不下发,城市定向等既有 /nodes 响应保持与改动前快照逐字一致(CityRouteNodesSnapshotTest)。
         if (Boolean.TRUE.equals(PerkDisplayTerms.perkOnly(read.playMode, read.nodes))) data.put("perkOnly", true);
@@ -1079,6 +1092,8 @@ public class PlayNodeQueryApplication {
         /** 端能力声明(可选):不传 = 未声明,兼容结论为未确认,绝不当作不支持。 */
         com.chengyinhub.business.service.support.ContentCapabilityRequirements.Declaration capabilityDeclaration =
                 com.chengyinhub.business.service.support.ContentCapabilityRequirements.Declaration.NONE;
+        /** 节点模板 advanced_config_json 中收集的行进同步播报节拍，最终与 journey_story_json 合并去重。 */
+        final List<Map<String, Object>> templateCorridorBeats = new ArrayList<>();
 
         NodeProjection(
                 Long memberId,
@@ -1182,6 +1197,153 @@ public class PlayNodeQueryApplication {
             return on;
         } catch (RuntimeException unreadable) {
             return null;
+        }
+    }
+
+    private static final String[] EXPERIENCE_SECTIONS = {
+            "qa", "sort", "match", "classify", "barter", "mixer", "hangman", "blindTaste"
+    };
+
+    /**
+     * 从节点 advanced_config_json 提取可选的 mistakeCooldownSec / remoteFallbackImage 挂到节点视图，
+     * 同时收集模板级 corridorBeats；未配置时绝不写空键，保持既有快照逐字不变。
+     */
+    private void attachNodeExperienceMetadata(NodeProjection read, Map<String, Object> nodeView, String rawAdvancedConfig) {
+        if (StringUtils.isBlank(rawAdvancedConfig)) return;
+        com.fasterxml.jackson.databind.JsonNode root;
+        try {
+            root = JSON.readTree(rawAdvancedConfig);
+        } catch (Exception unreadable) {
+            return;
+        }
+        if (root == null || !root.isObject()) return;
+        Integer cooldown = extractMistakeCooldownSec(root);
+        if (cooldown != null) {
+            nodeView.put("mistakeCooldownSec", cooldown);
+        }
+        String fallbackImg = extractRemoteFallbackImage(root, read.memberId);
+        if (StringUtils.isNotBlank(fallbackImg)) {
+            nodeView.put("remoteFallbackImage", fallbackImg);
+        }
+        List<Map<String, Object>> beats = com.chengyinhub.business.util.AdvancedGamePublicProjection
+                .projectCorridorBeats(root.get("corridorBeats"));
+        if (!beats.isEmpty()) {
+            read.templateCorridorBeats.addAll(beats);
+        }
+    }
+
+    private static Integer extractMistakeCooldownSec(com.fasterxml.jackson.databind.JsonNode root) {
+        Integer top = readCooldownValue(root.get("mistakeCooldownSec"));
+        if (top != null) return top;
+        for (String sec : EXPERIENCE_SECTIONS) {
+            com.fasterxml.jackson.databind.JsonNode node = root.path(sec);
+            if (!node.isObject() || !node.path("enabled").asBoolean(false)) continue;
+            Integer nested = readCooldownValue(node.get("mistakeCooldownSec"));
+            if (nested != null) return nested;
+        }
+        return null;
+    }
+
+    private static Integer readCooldownValue(com.fasterxml.jackson.databind.JsonNode val) {
+        if (val != null && val.isIntegralNumber() && val.canConvertToInt()) {
+            return Integer.valueOf(Math.max(0, Math.min(15, val.asInt())));
+        }
+        return null;
+    }
+
+    private String extractRemoteFallbackImage(com.fasterxml.jackson.databind.JsonNode root, Long memberId) {
+        String raw = root.path("remoteFallbackImage").asText("").trim();
+        if (raw.isEmpty()) {
+            for (String sec : EXPERIENCE_SECTIONS) {
+                com.fasterxml.jackson.databind.JsonNode node = root.path(sec);
+                if (!node.isObject() || !node.path("enabled").asBoolean(false)) continue;
+                String nested = node.path("remoteFallbackImage").asText("").trim();
+                if (!nested.isEmpty()) {
+                    raw = nested;
+                    break;
+                }
+            }
+        }
+        if (raw.isEmpty()) return null;
+        return projectPlayMediaUrl(raw, memberId);
+    }
+
+    /**
+     * 合并主题 journey_story_json（仅读取 corridorBeats 数组，绝不触碰 ending/exhibits 等剧透字段）
+     * 与本主题各节点模板 advanced_config_json 中的 corridorBeats，按 id 去重并经白名单与媒体闸投影。
+     */
+    private List<Map<String, Object>> resolveTopicCorridorBeats(NodeProjection read,
+            com.chengyinhub.business.domain.CmsTopic topicForFlow) {
+        List<Map<String, Object>> merged = new ArrayList<>();
+        Set<String> seenIds = new HashSet<>();
+
+        String storyJson = read.contentSnapshot != null
+                ? com.chengyinhub.business.service.support.NodeJourneySnapshot.journeyStory(read.contentSnapshot.toString())
+                : null;
+        if (StringUtils.isBlank(storyJson) && topicForFlow != null) {
+            storyJson = topicForFlow.getJourneyStoryJson();
+        }
+        if (StringUtils.isNotBlank(storyJson)) {
+            try {
+                com.fasterxml.jackson.databind.JsonNode storyRoot = JSON.readTree(storyJson);
+                if (storyRoot != null && storyRoot.isObject()) {
+                    List<Map<String, Object>> storyBeats = com.chengyinhub.business.util.AdvancedGamePublicProjection
+                            .projectCorridorBeats(storyRoot.get("corridorBeats"));
+                    appendUniqueBeats(merged, seenIds, storyBeats, read.memberId);
+                }
+            } catch (Exception unreadable) {
+                logger.warn("corridorBeats 剧情配置解析跳过 topic={}", read.tId);
+            }
+        }
+        appendUniqueBeats(merged, seenIds, read.templateCorridorBeats, read.memberId);
+        return merged;
+    }
+
+    private void appendUniqueBeats(List<Map<String, Object>> target, Set<String> seenIds,
+            List<Map<String, Object>> candidates, Long memberId) {
+        if (candidates == null || candidates.isEmpty()) return;
+        for (Map<String, Object> beat : candidates) {
+            if (beat == null || beat.isEmpty()) continue;
+            Object rawId = beat.get("id");
+            String id = rawId == null ? "" : String.valueOf(rawId).trim();
+            if (!id.isEmpty() && !seenIds.add(id)) continue;
+            Map<String, Object> row = new LinkedHashMap<>(beat);
+            projectBeatMediaField(row, "audioUrl", memberId);
+            projectBeatMediaField(row, "voice", memberId);
+            target.add(row);
+        }
+    }
+
+    private void projectBeatMediaField(Map<String, Object> row, String field, Long memberId) {
+        Object rawObj = row.get(field);
+        if (!(rawObj instanceof String)) return;
+        String raw = ((String) rawObj).trim();
+        if (raw.isEmpty()) {
+            row.remove(field);
+            return;
+        }
+        String projected = projectPlayMediaUrl(raw, memberId);
+        if (StringUtils.isBlank(projected)) {
+            row.remove(field);
+        } else {
+            row.put(field, projected);
+        }
+    }
+
+    private String projectPlayMediaUrl(String raw, Long memberId) {
+        if (StringUtils.isBlank(raw)) return "";
+        String trimmed = raw.trim();
+        if (com.chengyinhub.business.service.support.AppMediaSchema.isBundledMerchantGameAudio(trimmed)
+                || ((trimmed.startsWith("/images/") || trimmed.startsWith("/assets/"))
+                && !trimmed.contains("..") && !trimmed.contains("%"))) {
+            return trimmed;
+        }
+        if (mediaReferences == null) return trimmed;
+        try {
+            String safe = mediaReferences.visibleUrl(trimmed, memberId);
+            return safe == null ? "" : safe;
+        } catch (RuntimeException unresolvable) {
+            return "";
         }
     }
 }

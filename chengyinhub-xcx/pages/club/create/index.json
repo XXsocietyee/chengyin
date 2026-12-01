@@ -2,6 +2,7 @@
   "navigationStyle": "custom",
   "navigationBarTitleText": "创建俱乐部",
   "usingComponents": {
+    "cy-back-guard": "/components/cy/back-guard/index",
     "cy-btn": "/components/cy/btn/index",
     "cy-empty": "/components/cy/empty/index",
     "cy-inline-error": "/components/cy/inline-error/index",

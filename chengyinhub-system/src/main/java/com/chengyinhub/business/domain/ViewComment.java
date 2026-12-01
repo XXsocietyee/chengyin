@@ -1,5 +1,7 @@
 package com.chengyinhub.business.domain;
 
+import java.util.List;
+import java.util.Map;
 import org.apache.commons.lang3.builder.ToStringBuilder;
 import org.apache.commons.lang3.builder.ToStringStyle;
 import com.chengyinhub.common.annotation.Excel;
@@ -84,6 +86,24 @@ public class ViewComment extends BaseEntity
     /** 该评论的回复数*/
     @Excel(name = "该评论的回复数")
     private Long replyCommentCount;
+
+    /** 解析后的评价图片列表（增量字段，原 imgArr 保留兼容） */
+    private List<String> imgList;
+
+    /** 是否已核验为该主题真实参与玩家 */
+    private Boolean verifiedPlayer;
+
+    /** 是否含剧透标记 */
+    private Boolean spoiler;
+
+    /** 去除结构化元数据后的展示正文 */
+    private String displayContent;
+
+    /** 解析后的评价标签 */
+    private List<String> tags;
+
+    /** 解析后的多维评分（1-5 星） */
+    private Map<String, Integer> dimensions;
 
     public void setId(Long id) 
     {
@@ -265,6 +285,66 @@ public class ViewComment extends BaseEntity
     public Long getReplyCommentCount()
     {
         return replyCommentCount;
+    }
+
+    public List<String> getImgList()
+    {
+        return imgList;
+    }
+
+    public void setImgList(List<String> imgList)
+    {
+        this.imgList = imgList;
+    }
+
+    public Boolean getVerifiedPlayer()
+    {
+        return verifiedPlayer;
+    }
+
+    public void setVerifiedPlayer(Boolean verifiedPlayer)
+    {
+        this.verifiedPlayer = verifiedPlayer;
+    }
+
+    public Boolean getSpoiler()
+    {
+        return spoiler;
+    }
+
+    public void setSpoiler(Boolean spoiler)
+    {
+        this.spoiler = spoiler;
+    }
+
+    public String getDisplayContent()
+    {
+        return displayContent;
+    }
+
+    public void setDisplayContent(String displayContent)
+    {
+        this.displayContent = displayContent;
+    }
+
+    public List<String> getTags()
+    {
+        return tags;
+    }
+
+    public void setTags(List<String> tags)
+    {
+        this.tags = tags;
+    }
+
+    public Map<String, Integer> getDimensions()
+    {
+        return dimensions;
+    }
+
+    public void setDimensions(Map<String, Integer> dimensions)
+    {
+        this.dimensions = dimensions;
     }
 
     @Override

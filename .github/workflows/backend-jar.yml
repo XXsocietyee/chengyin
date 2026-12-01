@@ -43,7 +43,7 @@ concurrency:
 jobs:
   admission:
     name: Validate manual source and exclusive mode
-    if: github.repository == 'liboyang42-cpu/hengyin' && github.event_name == 'workflow_dispatch'
+    if: github.repository == 'XXsocietyee/chengyin' && github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     env:
@@ -55,7 +55,7 @@ jobs:
     steps:
       - name: Validate source and exclusive mode
         run: |
-          test "$GITHUB_REPOSITORY" = liboyang42-cpu/hengyin
+          test "$GITHUB_REPOSITORY" = XXsocietyee/chengyin
           test "$GITHUB_EVENT_NAME" = workflow_dispatch
           [[ "$SOURCE_SHA" =~ ^[0-9a-f]{40}$ ]]
           case "$RUN_HTTP_FIXTURES:$RUN_RESTORE_FIXTURES" in
@@ -76,7 +76,7 @@ jobs:
   jar:
     name: Build backend jar
     needs: admission
-    if: github.repository == 'liboyang42-cpu/hengyin' && !inputs.run_http_fixtures && !inputs.run_restore_fixtures
+    if: github.repository == 'XXsocietyee/chengyin' && !inputs.run_http_fixtures && !inputs.run_restore_fixtures
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
@@ -122,14 +122,14 @@ jobs:
   http-fixtures:
     name: Run isolated HTTP fixtures
     needs: admission
-    if: github.repository == 'liboyang42-cpu/hengyin' && github.event_name == 'workflow_dispatch' && inputs.run_http_fixtures && !inputs.run_restore_fixtures
+    if: github.repository == 'XXsocietyee/chengyin' && github.event_name == 'workflow_dispatch' && inputs.run_http_fixtures && !inputs.run_restore_fixtures
     uses: ./.github/workflows/gameplay-http-e2e.yml
     with:
       source_sha: ${{ inputs.source_sha }}
   restore-fixtures:
     name: ${{ inputs.restore_scope != 'full-seven' && format('DIAGNOSTIC_PARTIAL {0} restore', inputs.restore_scope) || 'Run seven isolated restore cohorts' }}
     needs: admission
-    if: github.repository == 'liboyang42-cpu/hengyin' && github.event_name == 'workflow_dispatch' && inputs.run_restore_fixtures && !inputs.run_http_fixtures
+    if: github.repository == 'XXsocietyee/chengyin' && github.event_name == 'workflow_dispatch' && inputs.run_restore_fixtures && !inputs.run_http_fixtures
     uses: ./.github/workflows/isolated-restore-business-reconciliation.yml
     with:
       source_sha: ${{ inputs.source_sha }}

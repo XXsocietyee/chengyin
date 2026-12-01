@@ -13,6 +13,11 @@ function hasVirtualPayment(d) {
   return !!(v && v.mode && v.signData && v.paySig && v.signature);
 }
 
+/** 续付(/api/registration/pay)必须带上客户端平台:iOS 上自玩票只能走虚拟支付,服务端据此拒绝 JSAPI。 */
+function clientPlatform(wxApi) {
+  try { return ((wxApi || wx).getSystemInfoSync().platform) || ''; } catch (e) { return ''; }
+}
+
 /** 服务端只告知渠道、尚未签名(需要 wx.login 的 jsCode)。 */
 function needsSigning(d) { return isIntent(d) && !hasVirtualPayment(d); }
 
@@ -30,7 +35,7 @@ function signIntent(app, wxApi, registrationId, cb) {
       app.sendRequest({
         url: '/api/registration/pay',
         method: 'POST',
-        data: { id: registrationId, jsCode: r.code },
+        data: { id: registrationId, jsCode: r.code, clientPlatform: clientPlatform(wxApi) },
         success: function (res) {
           if (ok200(res) && hasVirtualPayment(res.data)) { cb({ ok: true, data: res.data }); return; }
           cb({ ok: false, expired: !!(res && res.code == 410), msg: (res && res.msg) || '支付信息不完整，请重试' });
@@ -99,6 +104,7 @@ function verify(app, verifier, data, cb) {
 module.exports = {
   UNSUPPORTED_MESSAGE: UNSUPPORTED_MESSAGE,
   isIntent: isIntent,
+  clientPlatform: clientPlatform,
   hasVirtualPayment: hasVirtualPayment,
   needsSigning: needsSigning,
   signIntent: signIntent,

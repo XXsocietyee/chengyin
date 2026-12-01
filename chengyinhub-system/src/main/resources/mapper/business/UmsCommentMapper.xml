@@ -44,25 +44,108 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 
 
     <select id="selectRatingSummaryByOwners" resultType="map">
-        SELECT owner_id, ROUND(AVG(rating), 1) AS avg_rating, COUNT(*) AS rating_total
+        <choose>
+            <when test="ownerType != null and ownerType == 1">
+                SELECT CASE WHEN c.owner_type = 1 THEN c.owner_id ELSE a.topic_id END AS owner_id,
+                       ROUND(AVG(CASE WHEN c.rating &gt; 0 THEN c.rating END), 1) AS avg_rating,
+                       COUNT(*) AS rating_total
+                FROM ums_comment c
+                LEFT JOIN cms_activity a ON c.owner_type = 2 AND a.id = c.owner_id AND a.del_flag = 0
+                WHERE c.del_flag = 0 AND c.status = 1
+                  AND (c.reply_id IS NULL OR c.reply_id = 0)
+                  AND (
+                      (c.owner_type = 1 AND c.owner_id IN
+                      <foreach item="oid" collection="ownerIds" open="(" separator="," close=")">
+                          #{oid}
+                      </foreach>)
+                      OR (c.owner_type = 2 AND a.topic_id IN
+                      <foreach item="oid" collection="ownerIds" open="(" separator="," close=")">
+                          #{oid}
+                      </foreach>)
+                  )
+                GROUP BY CASE WHEN c.owner_type = 1 THEN c.owner_id ELSE a.topic_id END
+            </when>
+            <otherwise>
+                SELECT owner_id, ROUND(AVG(rating), 1) AS avg_rating, COUNT(*) AS rating_total
+                FROM ums_comment
+                WHERE del_flag = 0 AND status = 1 AND owner_type = #{ownerType}
+                  AND owner_id IN
+                <foreach item="oid" collection="ownerIds" open="(" separator="," close=")">
+                    #{oid}
+                </foreach>
+                GROUP BY owner_id
+            </otherwise>
+        </choose>
+    </select>
+
+    <select id="selectTopicAggregatedAvgRating" resultType="java.lang.Double">
+        SELECT ROUND(AVG(CASE WHEN rating &gt; 0 THEN rating END), 1) AS avg_rating
         FROM ums_comment
-        WHERE del_flag = 0 AND status = 1 AND owner_type = #{ownerType}
-          AND owner_id IN
-        <foreach item="oid" collection="ownerIds" open="(" separator="," close=")">
-            #{oid}
-        </foreach>
-        GROUP BY owner_id
+        WHERE del_flag = 0
+          AND status = 1
+          AND (reply_id IS NULL OR reply_id = 0)
+          AND (
+              (owner_type = 1 AND owner_id = #{topicId})
+              OR (owner_type = 2 AND owner_id IN (
+                  SELECT id FROM cms_activity WHERE topic_id = #{topicId} AND del_flag = 0
+              ))
+          )
+    </select>
+
+    <select id="selectVerifiedTopicPlayerIds" resultType="java.lang.Long">
+        <choose>
+            <when test="memberIds != null and memberIds.size() > 0">
+                SELECT DISTINCT member_id FROM (
+                    SELECT p.member_id
+                    FROM player_node_progress p
+                    WHERE p.topic_id = #{topicId}
+                      AND p.del_flag = 0
+                      AND p.status = 1
+                      AND p.member_id IN
+                      <foreach item="mid" collection="memberIds" open="(" separator="," close=")">
+                          #{mid}
+                      </foreach>
+                    UNION
+                    SELECT r.member_id
+                    FROM cms_registration r
+                    LEFT JOIN cms_activity a ON r.owner_type = 2 AND a.id = r.owner_id
+                    WHERE r.member_id IN
+                      <foreach item="mid" collection="memberIds" open="(" separator="," close=")">
+                          #{mid}
+                      </foreach>
+                      AND ((r.payment_status = 2 AND r.registration_status = 2) OR r.verification_status = 1)
+                      AND ((r.owner_type = 1 AND (r.owner_id = #{topicId} OR r.topic_id = #{topicId}))
+                           OR (r.owner_type = 2 AND a.topic_id = #{topicId}))
+                ) verified
+            </when>
+            <otherwise>
+                SELECT 0 AS member_id WHERE 1 = 0
+            </otherwise>
+        </choose>
     </select>
 
     <select id="selectAvgRatingByCondition" parameterType="UmsComment" resultType="java.lang.Double">
-        SELECT ROUND(AVG(rating), 1) AS avg_rating
+        SELECT ROUND(AVG(CASE WHEN rating &gt; 0 THEN rating END), 1) AS avg_rating
         FROM ums_comment
         <where>
             del_flag = 0
             AND status = 1
-            <if test="ownerType != null">and owner_type = #{ownerType}</if>
-            <if test="ownerId != null">and owner_id = #{ownerId}</if>
-            <if test="memberId != null">and member_id = #{memberId}</if>
+            <choose>
+                <when test="ownerType != null and ownerType == 1 and ownerId != null and memberId == null">
+                    AND (reply_id IS NULL OR reply_id = 0)
+                    AND (
+                        (owner_type = 1 AND owner_id = #{ownerId})
+                        OR (owner_type = 2 AND owner_id IN (
+                            SELECT id FROM cms_activity WHERE topic_id = #{ownerId} AND del_flag = 0
+                        ))
+                    )
+                </when>
+                <otherwise>
+                    <if test="ownerType != null">and owner_type = #{ownerType}</if>
+                    <if test="ownerId != null">and owner_id = #{ownerId}</if>
+                    <if test="memberId != null">and member_id = #{memberId}</if>
+                </otherwise>
+            </choose>
         </where>
     </select>
 

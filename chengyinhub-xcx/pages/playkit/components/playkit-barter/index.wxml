@@ -2,7 +2,7 @@
 <cy-play-stage id="cy-play-stage" skin="qadark" show="{{show}}" back-label="退出"
                tries="{{maxTries}}" used="{{attempts}}"
                bind:back="onClose">
-  <view class="g-col bt {{reducedMotion ? 'bt--reduced' : ''}}">
+  <view class="g-col bt {{reducedMotion ? 'pk--reduced bt--reduced' : ''}}">
     <view class="bt__title pe pe--blur" wx:if="{{title}}">{{title}}</view>
 
     <view class="bt__goals pe pe--up">
@@ -43,9 +43,13 @@
           hover-class="bt__press" hover-stay-time="80">撤回上一步</view>
 
     <view class="bt__wrong" wx:if="{{v.wrongLine}}" aria-role="alert">{{v.wrongLine}}</view>
+    <view class="pk-cd" wx:if="{{cooldownLeft > 0}}" aria-live="polite">
+      <text class="pk-cd__t">线索核对冷却中，{{cooldownLeft}} 秒后可再次提交</text>
+      <view class="pk-cd__bar"><view class="pk-cd__fill" style="transform:scaleX({{cooldownPct / 100}})"></view></view>
+    </view>
   </view>
 
-  <view wx:if="{{!passed}}" class="g-btn {{v.canSubmit ? '' : 'g-btn--disabled'}} pe pe--up" bindtap="onSubmit"
-        aria-role="button" aria-label="就这样换" aria-disabled="{{!v.canSubmit}}"
-        hover-class="g-btn--press" hover-stay-time="80">就这样换</view>
+  <view wx:if="{{!passed}}" class="g-btn {{v.canSubmit && !submitting && !cooldownLeft ? '' : 'g-btn--disabled'}} pe pe--up" bindtap="onSubmit"
+        aria-role="button" aria-label="{{submitting ? '提交中' : (cooldownLeft ? cooldownLeft + ' 秒后可提交' : '就这样换')}}" aria-disabled="{{!v.canSubmit || submitting || !!cooldownLeft}}"
+        hover-class="g-btn--press" hover-stay-time="80">{{submitting ? '提交中…' : (cooldownLeft ? cooldownLeft + 's 后可重试' : '就这样换')}}</view>
 </cy-play-stage>

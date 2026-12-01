@@ -3,16 +3,18 @@
    不新造颜色。候选字与按钮命中区都不小于 88rpx(44px)。 */
 .lp__grid {
   width: 100%;
-  max-width: 680rpx;                       /* ds-ok 7 × 88rpx + 6 × 10rpx 间距,一行 7 个刚好放下 */
+  max-width: 664rpx;                       /* ds-ok 7 × 88rpx + 6 × 8rpx 间距,加 .g-col 左右 80rpx 共 744rpx ≤ 750rpx */
   margin-top: var(--cy-space-5);
   display: flex;
   flex-direction: column;
-  gap: 10rpx;                              /* ds-ok 与 .hm__word-row 的格距同一档 */
+  gap: 8rpx;                               /* ds-ok 7 列防溢出 */
 }
-.lp__row { display: flex; justify-content: center; gap: 10rpx; }   /* ds-ok 同上 */
+.lp__row { width: 100%; display: flex; justify-content: center; gap: 8rpx; }   /* ds-ok 同上 */
 .lp__key {
-  flex: none;
-  width: 88rpx;                            /* ds-ok 命中区 44px */
+  flex: 0 1 88rpx;
+  width: 88rpx;                            /* ds-ok 命中区 44px;窄容器内随 7 列等比收缩不溢出 */
+  min-width: 0;
+  max-width: calc((100% - 48rpx) / 7);
   height: 88rpx;
   line-height: 88rpx;
   text-align: center;
@@ -67,4 +69,4 @@
 }
 .lp__slot.is-next { border-color: var(--lk-a, var(--ink)); }
 .lp__slot.is-wrong { border-color: var(--cy-color-status-danger); }
-.lp__slot.is-ok { background: var(--cy-color-status-success); border-color: var(--cy-color-status-success); color: var(--bg); }
+.lp__slot.is-ok { background: var(--cy-color-status-success); border-color: var(--cy-color-status-success); color: var(--cy-color-action-primary-fg-on-dark); }

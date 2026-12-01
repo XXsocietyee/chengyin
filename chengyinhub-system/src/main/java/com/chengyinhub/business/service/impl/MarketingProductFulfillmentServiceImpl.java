@@ -1,9 +1,11 @@
 package com.chengyinhub.business.service.impl;
 
+import com.chengyinhub.business.domain.CmsActivity;
 import com.chengyinhub.business.domain.CmsRegistration;
 import com.chengyinhub.business.domain.CmsTopic;
 import com.chengyinhub.business.domain.MarketingProductOrder;
 import com.chengyinhub.business.domain.dto.WechatVerifiedPaymentFact;
+import com.chengyinhub.business.mapper.CmsActivityMapper;
 import com.chengyinhub.business.mapper.CmsRegistrationMapper;
 import com.chengyinhub.business.mapper.CmsTopicMapper;
 import com.chengyinhub.business.mapper.MarketingProductOrderMapper;
@@ -79,6 +81,10 @@ public class MarketingProductFulfillmentServiceImpl implements IMarketingProduct
 
     @Autowired
     private CmsTopicMapper cmsTopicMapper;
+
+    /** 探索票要对上主题已有的那一场活动。没有这一场就不造。 */
+    @Autowired(required = false)
+    private CmsActivityMapper cmsActivityMapper;
 
     @Autowired
     private MarketingProductOrderMapper productOrderMapper;
@@ -910,10 +916,19 @@ public class MarketingProductFulfillmentServiceImpl implements IMarketingProduct
         CmsRegistration row = new CmsRegistration();
         row.setRegistrationNo(generateRegistrationNo());
         row.setParentOrderNo(parentOrderNo);
-        row.setOwnerType(1L);
-        row.setOwnerId(line.topicId);
+        // ③ 与 createRegistration 一样落在活动上。主题恰好有一场未删除活动时才知道是哪一场；
+        // 没有或多场都不猜、不新建活动。商品和礼品都走这一行。
+        CmsActivity activity = line.exploreCapacity ? concreteActivity(line.topicId) : null;
+        if (activity != null) {
+            row.setOwnerType(2L);
+            row.setOwnerId(activity.getId());
+            row.setActivityTitle(activity.getName() != null ? activity.getName() : topic.getName());
+        } else {
+            row.setOwnerType(1L);
+            row.setOwnerId(line.topicId);
+            row.setActivityTitle(topic.getName());
+        }
         row.setTopicId(line.topicId);
-        row.setActivityTitle(topic.getName());
         row.setMemberId(command.memberId);
         row.setRealName(null);
         row.setPhone(null);
@@ -928,7 +943,7 @@ public class MarketingProductFulfillmentServiceImpl implements IMarketingProduct
         row.setExpiresAt(expiresAtOverride == null ? expiresAtOf(line) : expiresAtOverride);
         // 退款快照:只有 ③ 探索票能由既有 RefundPolicy 生成;其它 SKU 必须由商品配置给 code/version,
         // 否则拒绝 —— 不能用 NULL 让读侧回落现取(会追溯改写已售单的退款窗口)。
-        applyRefundSnapshot(row, line, topic, shape);
+        applyRefundSnapshot(row, line, topic);
         row.setPointUsed(firstRow ? pointsOf(command) : 0L);
         row.setPointDeductAmount(BigDecimal.ZERO);
         row.setPointDeductRate(pointsValuePolicyRate());
@@ -954,6 +969,27 @@ public class MarketingProductFulfillmentServiceImpl implements IMarketingProduct
         row.setCreateBy(String.valueOf(command.memberId));
         row.setCreateTime(new Date());
         return row;
+    }
+
+    /**
+     * 主题下恰好一场未删除、且 topicId 对得上的活动。零场、多场、对不上都不返回，调用方不得另造一场。
+     */
+    private CmsActivity concreteActivity(long topicId) {
+        if (cmsActivityMapper == null || topicId <= 0) {
+            return null;
+        }
+        List<Long> ids = cmsActivityMapper.selectActiveActivityIdsByTopicId(topicId);
+        if (ids == null || ids.size() != 1 || ids.get(0) == null || ids.get(0) <= 0) {
+            return null;
+        }
+        CmsActivity activity = cmsActivityMapper.selectCmsActivityById(ids.get(0));
+        if (activity == null || activity.getId() == null || Integer.valueOf(2).equals(activity.getDelFlag())) {
+            return null;
+        }
+        if (!Long.valueOf(topicId).equals(activity.getTopicId())) {
+            return null;
+        }
+        return activity;
     }
 
     private Long pointsOf(FulfillmentCommand command) {
@@ -1003,12 +1039,11 @@ public class MarketingProductFulfillmentServiceImpl implements IMarketingProduct
      * </ul>
      *
      * <p>履约窗缺失(主题 start/end 未配)⇒ 原政策也判不了(会转人工),此时**该 SKU 不可售**并报精确缺口。
-     * 唯一例外(2026-11-24 SEATS2):成交快照为多人票({@link com.chengyinhub.business.service.support.TopicSeatProducts#TERMS_VERSION})
-     * 且主题是开放式路线(start/end 都为空)⇒ 与同路线单人自玩票({@link RefundPolicy#snapshotSelfPlayPass} 返回 null)
+     * 唯一例外(2026-11-24 SEATS2,1130 扩到所有 ② 自玩/pass 行):主题是开放式路线(start/end 都为空)⇒ 与同路线单人自玩票({@link RefundPolicy#snapshotSelfPlayPass} 返回 null)
      * 完全一致:不打快照、deadline 留空,读侧 {@code evaluateTopicFulfillmentWindow} 给"履约窗缺失,转人工"。
      * 不新造退期;只填一端/倒置的主题仍拒绝。
      */
-    private void applyRefundSnapshot(CmsRegistration row, GrantLine line, CmsTopic topic, OrderShape shape) {
+    private void applyRefundSnapshot(CmsRegistration row, GrantLine line, CmsTopic topic) {
         Integer purchaseKind = row.getPurchaseKind();
         if (Integer.valueOf(PurchaseKind.EXPLORE_PASS).equals(purchaseKind)) {
             RefundPolicy.Snapshot snapshot = RefundPolicy.snapshotOnPurchase(purchaseKind, null, row.getExpiresAt());
@@ -1027,8 +1062,11 @@ public class MarketingProductFulfillmentServiceImpl implements IMarketingProduct
         try {
             window = com.chengyinhub.business.service.support.FulfillmentWindowResolver.resolve(topic, null);
         } catch (IllegalStateException missingWindow) {
-            if (shape != null && shape.seatTicket
-                    && com.chengyinhub.business.service.support.FulfillmentWindowResolver.isOpenEnded(topic)) {
+            // 开放式自玩路线（start/end 都为 NULL，例如无日期的城市路线）：与同路线单人自玩票同口径
+            // （RefundPolicy.snapshotSelfPlayPass 返回 null ⇒ deadline 留空，读侧转人工）。
+            // 1130 P1：多路线现金通票含无日期路线时也走这条，不再整单报 REFUND_DECISION_POINT_MISSING。
+            // 只填一端或倒置仍拒绝。
+            if (com.chengyinhub.business.service.support.FulfillmentWindowResolver.isOpenEnded(topic)) {
                 return;   // 与单人自玩票同口径:无快照,退款转人工
             }
             throw new IllegalStateException(REFUND_DECISION_POINT_MISSING

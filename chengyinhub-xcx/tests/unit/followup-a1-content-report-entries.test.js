@@ -76,7 +76,7 @@ function loadTopic(h, info) {
 test('FOLLOWUP-A-1 主题:别人公开的主题出举报入口,提交到 /api/topic/report 带 id + 所选原因', async () => {
   const h = harness('pages/topic/index/index.js');
   loadTopic(h, topicInfo());
-  assert.equal(h.page._canReport, true);
+  assert.equal(h.page.data.canReport, true);
   const submit = await runReport(h, () => h.page.reportTopic(), r => r.success({ code: 200, msg: '举报已提交，内容将进入审核' }));
   assert.equal(submit.url, '/api/topic/report');
   assert.equal(submit.method, 'POST');
@@ -88,14 +88,18 @@ test('FOLLOWUP-A-1 主题:本人的、未上架或审核未过的主题不出举
   for (const over of [{ isOwner: 1 }, { memberId: 11 }, { userStatus: 0 }, { status: 2 }, { status: 0 }]) {
     const h = harness('pages/topic/index/index.js');
     loadTopic(h, topicInfo(over));
-    assert.equal(h.page._canReport, false, JSON.stringify(over));
+    assert.equal(h.page.data.canReport, false, JSON.stringify(over));
     h.page.reportTopic();
     assert.equal(h.modals.length, 0, JSON.stringify(over));
     assert.equal(h.requests.length, 0);
   }
   const wxml = read('pages/topic/index/index.wxml');
-  // 2026-10-29 走查 V-23 业主「举报也不展示」:详情正文不再放「举报这个主题」行(本页无自绘 ⋯ 菜单,处理器保留)。
-  assert.doesNotMatch(wxml.replace(/<!--[\s\S]*?-->/g, ''), /举报这个主题|topic-report-entry/);
+  const body = wxml.replace(/<!--[\s\S]*?-->/g, '');
+  // 2026-11-26 业主:详情正文出一处「举报」(评价区下方一行,与 owner-decisions-1122 同一处)。长句入口和旧行仍然不放。
+  assert.equal((body.match(/bindtap="reportTopic"/g) || []).length, 1, '只有一处主题举报入口');
+  assert.match(body, /wx:if="\{\{canReport\}\}" class="ugc-report ugc-report--block" bindtap="reportTopic"/);
+  assert.ok(body.indexOf('ugc-report--block') > body.indexOf('class="topic-beta"'), '举报在详情正文,头图之后');
+  assert.doesNotMatch(body, /举报这个主题|topic-report-entry/);
   const hero = wxml.slice(wxml.indexOf('<view class="cont topic-hero-meta">'), wxml.indexOf('<view class="topic-beta"'));
   assert.doesNotMatch(hero, /reportTopic/, '举报入口不能叠在头图上');
   assert.match(wxml, /<cy-option-sheet show="\{\{reportReasonShow\}\}" title="选择举报原因" items="\{\{reportReasonItems\}\}"/);
@@ -116,12 +120,16 @@ test('FOLLOWUP-A-1 主题:后端拒绝 / 网络失败都如实 toast', async () 
 
 // 2026-10-28 P-42 业主(v8 review 页明确「删掉玩法详情页最底下的『举报这个玩法』」):
 // 玩法详情页不再有举报入口,原因弹层与两个提交处理器一并撤掉;主题详情 / 动态详情的举报不受影响(上面几条)。
-test('FOLLOWUP-A-1 玩法详情:P-42 后不再提供举报入口、原因弹层与提交处理器', () => {
+test('2026-11-26 玩法详情恢复举报,走模板举报接口和原因弹层', () => {
   const wxml = read('pages/templatedetail/templatedetail.wxml').replace(/<!--[\s\S]*?-->/g, '');
   const js = read('pages/templatedetail/templatedetail.js');
-  assert.doesNotMatch(wxml, /举报|reportReasonShow|xb-report/);
-  assert.doesNotMatch(js, /reportTemplate|reportPersonalTemplate|reportKind|\/api\/template\/(?:personal-)?report/);
-  assert.equal(JSON.parse(read('pages/templatedetail/templatedetail.json')).usingComponents['cy-option-sheet'], undefined);
+  assert.match(wxml, /bindtap="reportTemplate"/);
+  assert.match(wxml, /bindtap="reportPersonalTemplate"/);
+  assert.match(wxml, /reportReasonShow/);
+  assert.match(js, /\/api\/template\/report/);
+  assert.match(js, /\/api\/template\/personal-report/);
+  assert.match(js, /community-report-sheet\.js/);
+  assert.equal(JSON.parse(read('pages/templatedetail/templatedetail.json')).usingComponents['cy-option-sheet'], '/components/cy/option-sheet/index');
 });
 
 test('FOLLOWUP-A-1 平台举报原因拉不到 → 如实 toast,不提交', () => {

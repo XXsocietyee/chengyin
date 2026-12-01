@@ -33,7 +33,7 @@ function select(input) {
 }
 
 function identity(env) {
-  need(env.GITHUB_REPOSITORY === 'liboyang42-cpu/hengyin' && /^[a-f0-9]{40}$/.test(env.GITHUB_SHA || '')
+  need(env.GITHUB_REPOSITORY === 'XXsocietyee/chengyin' && /^[a-f0-9]{40}$/.test(env.GITHUB_SHA || '')
     && [env.GITHUB_RUN_ID, env.GITHUB_RUN_ATTEMPT].every(s => /^[1-9][0-9]*$/.test(s || '')), 'SOURCE_RUN_REQUIRED')
   return { sourceSha: env.GITHUB_SHA, runId: env.GITHUB_RUN_ID, runAttempt: env.GITHUB_RUN_ATTEMPT }
 }

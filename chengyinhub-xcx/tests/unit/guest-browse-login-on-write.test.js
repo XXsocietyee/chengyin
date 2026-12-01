@@ -277,7 +277,7 @@ test('B 游客读请求被 401 拦下时页面拿到 fail(401),不弹窗、不�
 test('B 游客读页的公开读接口均为后端匿名可读(@Anonymous 或既有白名单)', () => {
   const backend = p => fs.readFileSync(path.join(root, '..', p), 'utf8');
   const topic = backend('chengyinhub-admin/src/main/java/com/chengyinhub/web/controller/api/ApiTopicController.java');
-  assert.match(topic, /@Anonymous\s*\n\s*public AjaxResult topicInfo\(String id\)/);
+  assert.match(topic, /@Anonymous\s*\n\s*public AjaxResult topicInfo\(String id\b/);
   const club = backend('chengyinhub-admin/src/main/java/com/chengyinhub/web/controller/api/ApiClubController.java');
   assert.match(club, /@PostMapping\("\/list"\)[\s\S]{0,300}?@Anonymous\s*\n\s*public AjaxResult list\(/);
   assert.match(club, /@PostMapping\("\/detail"\)[\s\S]{0,300}?@Anonymous\s*\n\s*public AjaxResult detail\(/);
@@ -290,7 +290,7 @@ test('B 游客读页的公开读接口均为后端匿名可读(@Anonymous 或既
 
 test('B 主题详情页游客渲染:info-to-user 成功即出页;本人收藏/角色等私有读在游客下不发', () => {
   const src = read('pages/topic/index/index.js');
-  assert.match(src, /_loadFav\(topicId\) \{\s*if \(!topicId \|\| !this\._loggedIn\(\)\) return;/);
+  assert.match(src, /_loadFav\(topicId, topic\) \{\s*if \(!topicId \|\| !this\._loggedIn\(\)\) return;/);
   assert.match(src, /_loadChars\(data\) \{\s*if \(!this\._loggedIn\(\)\) return;/);
 });
 

@@ -83,8 +83,10 @@
   justify-content: flex-start;
   gap: var(--cy-space-3);
   /* 上边距由 stage 用真实状态栏高算,通过 --pk-top 传进来(CSS 变量能穿组件边界);
-     兜底 120rpx 是「没有 stage 也不至于顶到胶囊上」。左右和底照原型 20/26px。 */
-  padding: var(--pk-col-pad, var(--pk-top, 120rpx) 40rpx calc(env(safe-area-inset-bottom) + 52rpx));   /* ds-ok */
+     兜底 120rpx 是「没有 stage 也不至于顶到胶囊上」。整屏留出底部 200rpx 让位给绝对定位 .g-btn 并可纵滚,小屏不叠压。 */
+  overflow-y: var(--pk-col-overflow, auto);
+  -webkit-overflow-scrolling: touch;
+  padding: var(--pk-col-pad, var(--pk-top, 120rpx) 40rpx calc(env(safe-area-inset-bottom) + 200rpx));   /* ds-ok */
   box-sizing: border-box;
   text-align: var(--pk-col-text, center);
 }
@@ -148,3 +150,14 @@
 .pe.pe--roll   { transform: translateY(calc(var(--pe-t) * 100%)); }
 .pe.pe--tumble { transform: translateX(calc(var(--pe-t) * 160rpx)) rotate(calc(var(--pe-t) * 90deg)); }
 .pe.pe--coin   { transform: translateY(calc(var(--pe-t) * 120rpx)) rotateY(calc(var(--pe-t) * 180deg)) scale(calc(1 - var(--pe-t) * .2)); }
+/* Wave2 错答微冷却进度条(防止 2 秒盲点试错,不锁死玩家;浅底/纸本/白主题通过 --pk-cd-* 切换深红 #7B1212 >= 7:1 户外可读) */
+.pk-cd { width: 100%; margin-top: 16rpx; padding: 14rpx 20rpx; box-sizing: border-box; border-radius: 14rpx; background: var(--pk-cd-bg, rgba(255, 92, 92, .12)); border: 1rpx solid var(--pk-cd-border, rgba(255, 92, 92, .28)); } /* ds-ok 错答微冷却提示条 */
+.pk-cd__t { display: block; font-size: var(--cy-type-caption); font-weight: 600; color: var(--pk-cd-fg, #FFD2D2); font-variant-numeric: tabular-nums; } /* ds-ok 错答微冷却文字 */
+.pk-cd__bar { margin-top: 10rpx; height: 6rpx; border-radius: 999rpx; background: var(--pk-cd-bar, rgba(255, 255, 255, .14)); overflow: hidden; } /* ds-ok 错答冷却槽 */
+.pk-cd__fill { width: 100%; height: 100%; border-radius: 999rpx; background: var(--pk-cd-fill, #FF7676); transform-origin: left center; transition: transform 1s linear; } /* ds-ok 错答冷却进度 */
+.skin-qa .pk-cd, .skin-estimate .pk-cd, .skin-bingo .pk-cd, .skin-draw .pk-cd, .skin-glass .pk-cd { background: var(--pk-cd-bg, rgba(123, 18, 18, .08)); border-color: var(--pk-cd-border, rgba(123, 18, 18, .28)); } /* ds-ok 浅色皮肤错答微冷却底 */
+.skin-qa .pk-cd__t, .skin-estimate .pk-cd__t, .skin-bingo .pk-cd__t, .skin-draw .pk-cd__t, .skin-glass .pk-cd__t { color: var(--pk-cd-fg, #7B1212); } /* ds-ok 浅色皮肤户外高对比深红(>=7:1) */
+.skin-qa .pk-cd__bar, .skin-estimate .pk-cd__bar, .skin-bingo .pk-cd__bar, .skin-draw .pk-cd__bar, .skin-glass .pk-cd__bar { background: var(--pk-cd-bar, rgba(123, 18, 18, .14)); } /* ds-ok 浅色皮肤冷却槽 */
+.skin-qa .pk-cd__fill, .skin-estimate .pk-cd__fill, .skin-bingo .pk-cd__fill, .skin-draw .pk-cd__fill, .skin-glass .pk-cd__fill { background: var(--pk-cd-fill, #7B1212); } /* ds-ok 浅色皮肤冷却进度条 */
+.pk--reduced .pk-cd__fill { transition: none; }
+@media (prefers-reduced-motion: reduce) { .pk-cd__fill { transition: none; } }

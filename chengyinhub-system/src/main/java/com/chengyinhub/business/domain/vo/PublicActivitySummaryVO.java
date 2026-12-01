@@ -23,6 +23,21 @@ public class PublicActivitySummaryVO {
     /** P-19:执行这一场的俱乐部名(cms_activity.club_id),场次卡上写明是谁执行;没有俱乐部为 null。 */
     private String clubName;
 
+    /**
+     * F2 P1:当前观看者能否举报这一场。与俱乐部治理举报同一判据(ClubGovernanceServiceImpl#validateReportTarget):
+     * 只看场次创建者(cms_activity.member_id),不看主题作者 —— 俱乐部转让后两者可能不同。游客恒为 false。
+     */
+    private boolean viewerCanReport;
+
+    public boolean isViewerCanReport() { return viewerCanReport; }
+    public void setViewerCanReport(boolean viewerCanReport) { this.viewerCanReport = viewerCanReport; }
+
+    /** 举报判据:登录者且不是场次创建者。 */
+    public static boolean viewerCanReport(CmsActivity activity, Long viewerMemberId) {
+        return activity != null && viewerMemberId != null && viewerMemberId > 0
+                && !viewerMemberId.equals(activity.getMemberId());
+    }
+
     public String getClubName() { return clubName; }
     public void setClubName(String clubName) { this.clubName = clubName; }
 

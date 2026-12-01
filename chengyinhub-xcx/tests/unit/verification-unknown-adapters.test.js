@@ -76,7 +76,10 @@ function harness(file, method, transport, request, sharedStorage, sourceOverride
     setData(patch) { Object.assign(this.data, patch); },
     data: { reducedMotion: false, myAvatar: '', myNickname: '', pointsSheet: {}, id: '' },
     _profileAttached: true, _syncProfileReadIdentity: () => true, initializeProfile() {}, _syncCommunityProfile() {},
-    refreshCoopPublisherAccess() {}, enterConsole() {}, _syncCancellationAccount() {} };
+    refreshCoopPublisherAccess() {}, enterConsole() {}, _syncCancellationAccount() {},
+    // 9d95dc75/27c8c9bf 起商家页 onHide/onUnload 作废登录重试代次、停营收计数动画，onShow 先判已加载工作台
+    // （harness 未整链加载过，真实 _staticHomeReady 也返回 false → 走 enterConsole），均与核销 workflow 无关
+    _noteLoginLeave() {}, stopRevenueCount() {}, _staticHomeReady() { return false; } };
   const invoke = () => method === 'submitClubScan'
     ? owner[method](request.url, { code: request.data.code, data: request.data })
     : owner[method](request.url + ':' + (request.data.code || ''), '核销中', request, r => messages.push(r.msg));
@@ -214,11 +217,12 @@ for (const [file, method] of entries) {
   });
 }
 
-test('真实事务后异常反例：核销事务先于发分，最外层仍返回无类型业务500', () => {
+test('真实事务后异常：核销事务先于发分，最外层不回传异常原文', () => {
   const source = fs.readFileSync(path.resolve(__dirname, '../../../chengyinhub-admin/src/main/java/com/chengyinhub/web/service/registration/RegistrationRedemptionApplication.java'), 'utf8');
   const method = source.slice(source.indexOf('public AjaxResult scanQrCode(Actor actorContext, String type, String code, Long activityId)'));
   assert.ok(method.indexOf('registrationService.verifyAndSettle(') < method.indexOf('pointsAwardService.award('));
-  assert.match(method, /catch \(Exception e\) \{\s*return AjaxResult.error\(e.getMessage\(\)\)/);
+  assert.doesNotMatch(method, /catch \(Exception e\) \{\s*return AjaxResult\.error\(e\.getMessage\(\)\)/);
+  assert.match(method, /catch \(Exception e\) \{\s*logger\.error\([\s\S]*?e\);\s*return AjaxResult\.error\("核销失败，请稍后重试"\)/);
 });
 
 for (const [file, method] of entries.filter(row => row[0] !== 'pages/merchant/index/index.js')) {

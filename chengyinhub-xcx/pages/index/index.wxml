@@ -23,7 +23,7 @@
                        class="v3-hero-action" aria-role="{{item.route ? 'button' : 'img'}}"
                        aria-label="{{item.route ? '打开' : ''}}{{item.name || '城瘾精选'}}"
                        hover-class="{{item.route ? 'cy-pressed' : 'none'}}" hover-stay-time="80">
-            <image class="v3-hero-motion" src="{{reducedMotion || bannerCurrent !== index ? item.poster : item.motionSrc}}" mode="aspectFit" />
+            <image class="v3-hero-motion" src="{{reducedMotion || bannerCurrent !== index ? item.poster : item.motionSrc}}" mode="aspectFit" data-idx="{{index}}" binderror="onHeroImgError" />
             <view class="v3-hero-copy" wx:if="{{item.title}}">
               <text class="v3-hero-action-title">{{item.title}}</text>
             </view>
@@ -119,8 +119,7 @@
                     </view>
                   </view>
                   <view class="v3-reco-title">{{item.name}}</view>
-                  <text class="v3-reco-meta ep1">{{item.metaLine}}</text>
-                  <text class="v3-reco-meta">编辑精选 · 参加条件以详情为准</text>
+                  <text class="v3-reco-meta ep1" wx:if="{{item.metaLine}}">{{item.metaLine}}</text>
                 </view>
                 <view class="v3-reco-focus-mask"></view>
               </view>

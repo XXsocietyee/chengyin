@@ -18,6 +18,8 @@ const { shapeAftercareListPage } = require('../aftercare/detail/view-model.js');
 const PAGE_SIZE = 20;
 // 售后三个 bucket 都要拉:待处理 = 待回应 + 处理中,已处理 = 已完成。
 const REFUND_BUCKETS = ['PENDING', 'PROCESSING', 'COMPLETED'];
+// L07-034:同一 bucket 最多跟这么多页。短页或没有更多行会更早停;这个上限只挡住坏 total 死循环。
+const REFUND_PAGE_CAP = 8;
 const LEDGER_FRESH_MS = 60 * 1000;
 
 // 请求通道的 fail 是 (body, status):把 status 带进去,否则 HTTP 403 + 业务体会被当成可重试的加载失败
@@ -120,7 +122,7 @@ Page({
   onHide() { merchantTheme.merchantPageRestore(); },
 
   // 非商家成员看账本:原地无权限态的唯一动作(UI 走查 1119 U3 同款)
-  onDenyCta() { require('../../../utils/merchant-no-permission.js').followDenyCta(this, false, '/pages/merchant/index/index'); },
+  onDenyCta() { require('../../../utils/merchant-no-permission.js').followDenyCta(this, this.data.denyCta === '返回', '/pages/merchant/index/index'); },
   // MC-019:核销记录 / 收入明细 / 对公结算按 pageNum 递增触底加载,不再只看第 1 页。
   onReachBottom() {
     if (this.data.loading || this._loadingMore) return;
@@ -231,6 +233,7 @@ Page({
           ? access.canReadFinance
           : (this.data.view === 'redemptions' ? access.canReadVerifyRecords : access.canReadBasic));
         if (!allowed) {
+          this.setData({ denyCta: require('../../../utils/merchant-no-permission.js').denyCtaForAccess(access) });
           this._denyMerchantAccess();
           return;
         }
@@ -343,31 +346,68 @@ Page({
   },
 
   // 售后退款行并进同一份列表(UI-06):待处理 = PENDING + PROCESSING,已处理 = COMPLETED。
-  // 三个 bucket 并发拉,全到齐才重排一次,避免逐 bucket 追加造成顺序闪跳。
+  // 三个 bucket 并发拉,每个 bucket 用原来的 pageNum/pageSize 翻到短页或没有更多行,全到齐才重排一次。
   _loadRefundRows(scopeMemberId, epoch, canReadFinance) {
     let pending = REFUND_BUCKETS.length;
     let failed = false;
     const items = [];
+    const stillCurrent = () => this._isCurrentMemberScope(scopeMemberId) && epoch === this._redemptionEpoch;
     const finish = () => {
       pending -= 1;
       if (pending > 0) return;
-      if (!this._isCurrentMemberScope(scopeMemberId) || epoch !== this._redemptionEpoch) return;
+      if (!stillCurrent()) return;
       this._refundRows = items.map((item) => this.refundRow(item, canReadFinance));
       this._refundCache = failed ? null : { member: scopeMemberId, canReadFinance, rows: this._refundRows };
       this._applyRedemptionView(failed ? { error: true } : {});
     };
+    const takeRefunds = (pageItems) => {
+      // PG-031:人工退款工单(MANUAL_CASE)同样并入台账,点进售后详情的工单视图
+      items.push.apply(items, pageItems.filter(item => (item.recordType === 'REFUND'
+        && Number.isSafeInteger(item.refundId) && item.refundId > 0)
+        || (item.recordType === 'MANUAL_CASE' && Number.isSafeInteger(item.manualCaseId) && item.manualCaseId > 0)));
+    };
     REFUND_BUCKETS.forEach((bucket) => {
-      this.request(`/api/merchant/aftercare/list?bucket=${bucket}&pageNum=1&pageSize=${PAGE_SIZE}`, {}, (res) => {
-        if (isAccessDenied(res)) { failed = true; finish(); return; }
-        const shaped = res && (res.code === 200 || res.code === '200')
-          ? shapeAftercareListPage(res.data, bucket) : null;
-        if (!shaped) { failed = true; finish(); return; }
-        // PG-031:人工退款工单(MANUAL_CASE)同样并入台账,点进售后详情的工单视图
-        items.push.apply(items, shaped.items.filter(item => (item.recordType === 'REFUND'
-          && Number.isSafeInteger(item.refundId) && item.refundId > 0)
-          || (item.recordType === 'MANUAL_CASE' && Number.isSafeInteger(item.manualCaseId) && item.manualCaseId > 0)));
+      const seenPages = new Set();
+      const seenRows = new Set();
+      let settled = false;
+      const settle = () => {
+        if (settled) return;
+        settled = true;
         finish();
-      });
+      };
+      const loadPage = (pageNum) => {
+        // 这一页已经发出去时只等它回来,不能再发一次,也不能提前收口。
+        if (settled || seenPages.has(pageNum)) return;
+        if (!stillCurrent() || pageNum > REFUND_PAGE_CAP) { settle(); return; }
+        seenPages.add(pageNum);
+        this.request(`/api/merchant/aftercare/list?bucket=${bucket}&pageNum=${pageNum}&pageSize=${PAGE_SIZE}`, {}, (res) => {
+          if (settled) return;
+          if (!stillCurrent()) { settle(); return; }
+          if (isAccessDenied(res)) { failed = true; settle(); return; }
+          const shaped = res && (res.code === 200 || res.code === '200')
+            ? shapeAftercareListPage(res.data, bucket) : null;
+          const pageItems = shaped && Array.isArray(shaped.items) ? shaped.items : null;
+          if (!pageItems) { failed = true; settle(); return; }
+          const echoed = Number(shaped.pageNum);
+          const signature = pageItems.map((item) => item && item.recordType === 'MANUAL_CASE'
+            ? 'M' + item.manualCaseId : 'R' + (item && item.refundId)).join(',');
+          const repeated = (Number.isSafeInteger(echoed) && echoed !== pageNum && seenPages.has(echoed))
+            || (signature !== '' && seenRows.has(signature));
+          if (repeated) { settle(); return; }
+          if (signature !== '') seenRows.add(signature);
+          takeRefunds(pageItems);
+          const rawItems = res.data && Array.isArray(res.data.items) ? res.data.items : pageItems;
+          const total = Number(shaped.total);
+          const noMore = shaped.hasMore === false
+            || (Number.isSafeInteger(total) && total <= pageNum * PAGE_SIZE);
+          if (rawItems.length < PAGE_SIZE || noMore || pageNum >= REFUND_PAGE_CAP || seenPages.has(pageNum + 1)) {
+            settle();
+            return;
+          }
+          loadPage(pageNum + 1);
+        });
+      };
+      loadPage(1);
     });
   },
 
@@ -572,7 +612,7 @@ Page({
   // 标题与状态都带「退款」前缀 —— 混在核销记录里必须一眼看出这是退款,点进售后详情。
   refundRow(row, canReadFinance) {
     const item = Object.assign({}, row);
-    const refundAmount = row.amountCents == null ? null : (row.amountCents / 100).toFixed(2);
+    const refundAmount = row.amountCents == null ? null : row.amountCents / 100;   // 显示交给共享 yuan(整元不带小数)
     // 第十二轮 k6(j1 N4 / p2 N-3):右列只放商家自己的钱。玩家拿回的钱从来不是从商家扣走的,
     // 服务端给出「这单商家还剩多少 / 少了多少」(merchantNetAmount)才画;拿不到就不画,不再画玩家退款额的负数。
     const net = canReadFinance === false ? null : money(row.merchantNetAmount);
@@ -602,10 +642,10 @@ Page({
     const financeVisible = canReadFinance !== false;
     const item = Object.assign({}, row);
     item.amountText = row.settlementAmount == null || Number(row.settlementAmount) === 0 ? null : money(row.settlementAmount);
-    // 右列只放金额,一列一语义。两种未成立要分开:金额尚未成立(①②待主题结算)→ ¥0.0(MC-011=B,与 yuan(0) 同口径);
+    // 右列只放金额,一列一语义。两种未成立要分开:金额尚未成立(①②待主题结算)→ ¥0(MC-011=B,与 yuan(0) 同口径);
     // 明确不产生现金 → 右列留空(M-27 第3轮:不再画破折号,状态 chip 已说「无现金结算」)。
     item.amountDisplay = item.amountText != null ? yuan(item.amountText, { signed: true })
-      : (row.displayState === 'NO_CASH_SETTLEMENT' ? null : '¥0.0');
+      : (row.displayState === 'NO_CASH_SETTLEMENT' ? null : yuan(0));
     item.amountTone = item.amountText == null ? 'mute' : (Number(item.amountText) < 0 ? 'neg' : 'pos');
     item.dayKey = row.occurredAt ? String(row.occurredAt).slice(0, 10) : '';
     item.timeText = row.occurredAt ? String(row.occurredAt).slice(11, 16) : '';

@@ -12,7 +12,9 @@
 const reducedMotionBehavior = require('../../../../behaviors/reduced-motion.js');
 const motion = require('../../../../utils/motion.js');
 const { codePoints, hangmanPayload } = require('../../utils/playkit-questo.js');
+const { stripLeadingHandMark } = require('../../utils/hand-mark.js');
 const letterPool = require('../../utils/letter-pool.js');
+const { startCooldown, clearCooldown } = require('../../utils/mistake-cooldown.js');
 
 const POP_MS = 220;   // 每填一格弹一下:过渡来回的半程(与 --cy-motion-standard 同值)
 
@@ -82,43 +84,93 @@ Component({
     feedback: { type: String, value: '' },
     inputMode: { type: String, value: '' },   // 'pool' = 字母池;缺省 / 'keyboard' = 系统键盘(原样)
     pool: { type: Array, value: [] },          // 服务端候选字(已按本局打乱、已去掉提示移除的干扰字)
+    poolShuffle: { type: Boolean, value: false },
     wrongFeedback: { type: String, value: '' },
     howto: { type: String, value: '' },
     referenceUrl: { type: String, value: '' },   // CG-10-D-3:看不清时的资料图(内容配了才有)        // CG-01-P2-5:本站填格说明(服务端没给就用通用一句)
+    failureSeq: { type: Number, value: 0 },
+    mistakeCooldownSec: { type: Number, value: 0 },
   },
-  data: { groups: [], active: -1, pop: -1, typedText: '', focused: false, cursor: 0, blankCount: 0, verdict: '', canSubmit: false,
-    poolOn: false, poolRows: [], canClear: false, howtoOpen: false, DEFAULT_HOWTO: '一格填一个字或字母；拼音不写声调，ü 用 V 代替。' },
+  data: { groups: [], active: -1, pop: -1, typedText: '', focused: false, cursor: 0, blankCount: 0, overLimit: false, submitting: false, verdict: '', canSubmit: false,
+    poolOn: false, poolRows: [], canClear: false, howtoOpen: false, passShown: '', wrongShown: '',
+    DEFAULT_HOWTO: '一格填一个字或字母；拼音不写声调，ü 用 V 代替。',
+    cooldownLeft: 0, cooldownPct: 0 },
   observers: {
+    feedback(value) {
+      const passShown = stripLeadingHandMark(value);
+      if (passShown !== this.data.passShown) this.setData({ passShown });
+    },
+    wrongFeedback(value) {
+      const wrongShown = stripLeadingHandMark(value);
+      if (wrongShown !== this.data.wrongShown) this.setData({ wrongShown });
+    },
+    failureSeq: function (value) {
+      if (!value || this.data.solved) return;
+      this._pending = false;
+      if (this.data.poolOn) {
+        if (this.data.submitting) this.setData({ submitting: false });
+        this._paintPool(this.data.verdict, this.data.active, -1);
+        return;
+      }
+      const canSubmit = !this.data.overLimit && !!hangmanPayload(this.data.slots, this._typed, '');
+      this.setData({ submitting: false, canSubmit });
+    },
     'show, slots, solved, inputMode, pool': function (show, slots, solved, inputMode, pool) {
       // L02-037
       if (!show) {
-        this._typed = null; this._pending = false; this._pool = null; this._poolSlots = null; this._clearPop();
-        if (this.data.typedText || this.data.verdict || this.data.active !== -1) this.setData({ typedText: '', verdict: '', active: -1 });
+        this._typed = null; this._pending = false; this._pool = null; this._poolSlots = null; this._clearPop(); clearCooldown(this);
+        this._freshKeyboard = true;
+        // L02-037: 输入框和格子是两份。收起时两份都清掉，下一回打开不留上一题的字。
+        const painted = (this.data.groups || []).some((g) => (g.cells || []).some((c) => c.ch));
+        if (this.data.typedText || this.data.verdict || this.data.active !== -1 || painted || this.data.focused || this.data.canSubmit || this.data.overLimit || this.data.submitting || this.data.cooldownLeft) {
+          this.setData({ typedText: '', verdict: '', active: -1, groups: [], focused: false, cursor: 0, canSubmit: false, pop: -1, overLimit: false, submitting: false, cooldownLeft: 0, cooldownPct: 0 });
+        }
         return;
       }
-      if (inputMode === 'pool') { this._syncPool(slots, solved, pool); return; }
-      if (this._kbTitle !== this.data.title) { this._kbTitle = this.data.title; this._typed = null; if (this.data.typedText) this.setData({ typedText: '', verdict: '' }); }
+      const fresh = this._freshKeyboard;
+      this._freshKeyboard = false;
+      if (inputMode === 'pool') {
+        if (fresh) { this._pool = null; this._poolSlots = null; }
+        this._syncPool(slots, solved, pool);
+        return;
+      }
+      if (fresh || this._kbTitle !== this.data.title) {
+        this._kbTitle = this.data.title;
+        this._typed = null;
+        if ((!fresh && this.data.typedText) || this.data.overLimit) this.setData({ typedText: '', verdict: '', overLimit: false });
+      }
       /* 刚交过、服务端回来仍未解开:提示一句,保留已填的格子让玩家直接改(F02;服务端不给逐格对错) */
       const wrong = this._pending && !solved;
       this._pending = false;
-      if (this._typed == null) { this._typed = distribute(slots, initialText(slots)); }
+      if (this._typed == null) { this._typed = distribute(slots, fresh ? initialText(slots) : (this.data.typedText || initialText(slots))); }
       const cells = paintCells(slots, this._typed);
-      const text = this.data.typedText || initialText(slots);
+      const text = fresh ? initialText(slots) : (this.data.typedText || initialText(slots));
+      const limit = editable(slots).length;
+      const overLimit = limit > 0 && codePoints(text).filter((c) => c.trim()).length > limit;
       this.setData({
         poolOn: false,
         groups: groupCells(cells),
-        blankCount: editable(slots).length,
+        blankCount: limit,
+        overLimit,
+        submitting: false,
         typedText: text,
         verdict: wrong ? 'no' : (solved ? 'ok' : this.data.verdict),
         active: solved ? -1 : this.data.active,
         pop: -1,
-        canSubmit: !solved && !!hangmanPayload(slots, this._typed, ''),
+        canSubmit: !solved && !overLimit && !!hangmanPayload(slots, this._typed, ''),
       });
-      if (solved) motion.haptic({ reducedMotion: this.data.reducedMotion, type: 'medium' });
-      else if (wrong) { motion.haptic({ reducedMotion: this.data.reducedMotion, type: 'light' }); this._nudgeStage(); }
+      if (solved) {
+        clearCooldown(this);
+        if (this.data.cooldownLeft) this.setData({ cooldownLeft: 0, cooldownPct: 0 });
+        motion.haptic({ reducedMotion: this.data.reducedMotion, type: 'medium' });
+      } else if (wrong) {
+        motion.haptic({ reducedMotion: this.data.reducedMotion, type: 'light' });
+        this._nudgeStage();
+        startCooldown(this, this.data.mistakeCooldownSec);
+      }
     },
   },
-  lifetimes: { detached() { this._clearPop(); } },
+  lifetimes: { detached() { clearCooldown(this); this._clearPop(); } },
   methods: {
     onToggleHowto() { this.setData({ howtoOpen: !this.data.howtoOpen }); },
     onOpenReference() {
@@ -142,17 +194,29 @@ Component({
       this._pool = letterPool.sync(this._pool, slots, pool, this._poolSlots);
       this._poolSlots = slots;
       this._paintPool(wrong ? 'no' : (solved ? 'ok' : this.data.verdict), -1, -1);
-      if (solved) motion.haptic({ reducedMotion: this.data.reducedMotion, type: 'medium' });
-      else if (wrong) { motion.haptic({ reducedMotion: this.data.reducedMotion, type: 'light' }); this._nudgeStage(); }
+      if (solved) {
+        clearCooldown(this);
+        if (this.data.cooldownLeft) this.setData({ cooldownLeft: 0, cooldownPct: 0 });
+        motion.haptic({ reducedMotion: this.data.reducedMotion, type: 'medium' });
+      } else if (wrong) {
+        motion.haptic({ reducedMotion: this.data.reducedMotion, type: 'light' });
+        this._nudgeStage();
+        startCooldown(this, this.data.mistakeCooldownSec);
+      }
+    },
+    _poolOpts() {
+      return this.data.poolShuffle ? { shuffle: true, seed: this.data.title || '' } : null;
     },
     /** 字母池重画。字段写死成字面量(不拼 patch):动态 setData 门禁核不出写了哪些顶层字段。 */
     _paintPool(verdict, active, pop) {
-      const v = letterPool.view(this._pool || letterPool.empty(), this.data.slots, this.data.pool);
+      const v = letterPool.view(this._pool || letterPool.empty(), this.data.slots, this.data.pool, this._poolOpts());
       this.setData({
         poolOn: true,
         groups: groupCells(v.cells),
         poolRows: v.rows,
         blankCount: letterPool.fillable(this.data.slots).length,
+        overLimit: false,
+        submitting: false,
         canSubmit: !this.data.solved && !!letterPool.hangmanPayload(this._pool || letterPool.empty(), this.data.slots),
         canClear: !this.data.solved && v.filled > 0,
         verdict,
@@ -169,7 +233,7 @@ Component({
     onPickPool(e) {
       if (this.data.solved || !this.data.poolOn) return;
       const k = Number(e.currentTarget.dataset.k);
-      const res = letterPool.fill(this._pool || letterPool.empty(), this.data.slots, this.data.pool, k);
+      const res = letterPool.fill(this._pool || letterPool.empty(), this.data.slots, this.data.pool, k, this._poolOpts());
       if (res.slot < 0) return;
       this._pool = res.state;
       motion.haptic({ reducedMotion: this.data.reducedMotion, type: 'light' });
@@ -212,6 +276,9 @@ Component({
     onInput(e) {
       const slots = this.data.slots;
       const value = String(e.detail.value || '');
+      const chars = codePoints(value).filter((c) => c.trim());
+      const limit = editable(slots).length;
+      const overLimit = limit > 0 && chars.length > limit;
       const typed = distribute(slots, value);
       const prev = this._typed || {};
       // 刚填上的那一格弹一下(只在多了字时;删字不弹)
@@ -223,19 +290,26 @@ Component({
       this.setData({
         groups: groupCells(cells), verdict: '',
         typedText: value,
+        overLimit,
         active: cellAt(slots, filled),
         pop: popped,
-        canSubmit: !!hangmanPayload(slots, typed, ''),
+        canSubmit: !this.data.submitting && !overLimit && !!hangmanPayload(slots, typed, ''),
       });
       this._clearPop();
       if (popped >= 0) this._popT = setTimeout(() => { this._popT = null; if (this.data.pop === popped) this.setData({ pop: -1 }); }, POP_MS);
     },
     onSubmit() {
-      if (this.data.solved) return;
+      if (this.data.solved || this.data.submitting || this.data.cooldownLeft > 0) return;
+      if (!this.data.poolOn) {
+        const limit = editable(this.data.slots).length;
+        const count = codePoints(this.data.typedText).filter((c) => c.trim()).length;
+        if (this.data.overLimit || (limit > 0 && count > limit)) return;
+      }
       const payload = this.data.poolOn ? letterPool.hangmanPayload(this._pool || letterPool.empty(), this.data.slots)
         : hangmanPayload(this.data.slots, this._typed, '');
       if (!payload) return;
       this._pending = true;
+      this.setData({ submitting: true, canSubmit: false });
       motion.haptic({ reducedMotion: this.data.reducedMotion, type: 'medium' });
       this.triggerEvent('submit', payload);
     },

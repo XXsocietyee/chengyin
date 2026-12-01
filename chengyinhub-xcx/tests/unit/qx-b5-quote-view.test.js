@@ -99,7 +99,7 @@ test('§17.5 促销目录:空则不渲染;不可用写 reasonCode 文案;剩余�
     tiers: [{ tierCode: 'T1', minQuantity: 3, maxQuantity: 5, unitPrice: 80 }]
   });
   assert.equal(v.show, true);
-  assert.equal(v.offers[0].saveText, '省 ¥50.00');
+  assert.equal(v.offers[0].saveText, '省 ¥50', 'F4 §0:整元不带小数,走共享 money-format');
   assert.equal(v.offers[1].saveText, '', '不可用组合包不显示省多少');
   assert.equal(v.offers[1].reason, '该优惠与当前票数不匹配');
   assert.equal(v.promotions[0].remain, '还剩 5 小时');

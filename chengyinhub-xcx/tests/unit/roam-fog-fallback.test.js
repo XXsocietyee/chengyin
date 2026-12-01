@@ -36,57 +36,6 @@ function loadRoamPage() {
   return page;
 }
 
-function makeFogContext() {
-  const calls = { arcs: [], fills: 0, gradients: 0 };
-  const context = {
-    createRadialGradient() {
-      calls.gradients++;
-      return { addColorStop() {} };
-    },
-    beginPath() {},
-    arc(x, y, radius) { calls.arcs.push({ x, y, radius }); },
-    fill() { calls.fills++; },
-  };
-  return { calls, context };
-}
-
-function radialContourError(fog, radiusM) {
-  const { CELL, HALF, N, st } = fog;
-  const lo = Math.max(0, Math.floor((HALF - radiusM - CELL * 2) / CELL));
-  const hi = Math.min(N - 2, Math.ceil((HALF + radiusM + CELL * 2) / CELL));
-  let maxErrorM = 0;
-  let edgeCount = 0;
-  for (let j = lo; j <= hi; j++) {
-    for (let i = lo; i <= hi; i++) {
-      const k = j * N + i;
-      const clear = st[k] === 0;
-      if (clear !== (st[k + 1] === 0)) {
-        const x = (i + 1) * CELL - HALF;
-        [j * CELL - HALF, (j + 1) * CELL - HALF].forEach((y) => {
-          maxErrorM = Math.max(maxErrorM, Math.abs(Math.hypot(x, y) - radiusM));
-        });
-        edgeCount++;
-      }
-      if (clear !== (st[k + N] === 0)) {
-        const y = (j + 1) * CELL - HALF;
-        [i * CELL - HALF, (i + 1) * CELL - HALF].forEach((x) => {
-          maxErrorM = Math.max(maxErrorM, Math.abs(Math.hypot(x, y) - radiusM));
-        });
-        edgeCount++;
-      }
-    }
-  }
-  assert.ok(edgeCount > 0, '必须找到已探索区与雾区的边界');
-  return maxErrorM;
-}
-
-function offsetPoint(center, eastM, northM) {
-  return {
-    lat: center.lat + northM / 111320,
-    lng: center.lng + eastM / (111320 * Math.cos(center.lat * Math.PI / 180)),
-  };
-}
-
 test('screen canvas 不可用时显式阻断并可重试，不在背后白画 poly', async () => {
   const page = loadRoamPage();
   const ready = await page._setupFog();

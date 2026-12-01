@@ -34,7 +34,7 @@ test('页面:猜数字在场时顶栏改用 kitTop 与胶囊右边距,题目写�
   // AUDIT-1122 L01-131:故事流内嵌猜数字的两个变量从内联 style 收进 .chfull__kit 规则
   assert.match(wxss, /\.chfull__kit\{ --pk-es-reel-h:860rpx; --pk-es-q-display:none; \}/)
   assert.match(wxss, /\.fx-story__kitq\{ flex:1; min-width:0;[^}]*-webkit-line-clamp:2; overflow:hidden;/)
-  assert.match(wxss, /\.fx-story__hd\.is-kitq \.fx-story__acts\{ display:none; \}/)
+  assert.match(wxss, /\.fx-story__hd\.is-kitq \.fx-story__acts\{ display:flex;/)
   const js = read('pages/play/index.js')
   assert.match(js, /chrome: kitHeadChrome\(resolveMenuChrome\(win, menu\), win, menu\)/)
 })

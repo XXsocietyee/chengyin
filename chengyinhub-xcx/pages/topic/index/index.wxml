@@ -278,7 +278,7 @@
           </view>
         </view>
 
-        <!-- V-23 业主 2026-10-29「举报也不展示」:详情正文不再放「举报这个主题」行;本页没有自绘 ⋯ 菜单,举报处理逻辑(reportTopic)保留待业主定入口 -->
+        <!-- 2026-11-26 拍板:微信要求用户发布内容有举报入口。不放头图，评价区下方一行文字。 -->
         <!-- v13 评价:标题 + 一张深灰卡;没人评价时整张卡就是写评价入口(原「投票」同一个 voteClick) -->
         <view class="det6">
           <view class="det-type">评价</view>
@@ -294,26 +294,54 @@
               </view>
               <view class="col3" bindtap="voteClick" aria-role="button" aria-label="写评价" hover-class="cy-pressed" hover-stay-time="80">写评价</view>
             </view>
+            <view class="rev-dist" wx:if="{{ratingBars.length}}">
+              <view class="rev-dist__row" wx:for="{{ratingBars}}" wx:key="star">
+                <text class="rev-dist__star">{{item.star}}★</text>
+                <view class="rev-dist__track"><view class="rev-dist__fill" style="width:{{item.percent || 0}}%"></view></view>
+                <text class="rev-dist__cnt">{{item.count}}</text>
+              </view>
+            </view>
             <view class="scroll-list" style="margin-bottom: 0;">
-              <view class="li" wx:for="{{ info.commentList }}" wx:key="id">
+              <view class="li" wx:for="{{ reviewList }}" wx:key="id">
                 <view class="item">
                   <view class="item-top flex-cb">
                     <view class="col1">
-                      <view class="tit">{{item.memberNickname}}</view>
+                      <view class="rev-head-row">
+                        <view class="tit">{{item.memberNickname}}</view>
+                        <text class="rev-verified" wx:if="{{item.verified}}">已实走通关</text>
+                      </view>
                       <view class="time">{{item.createTime}}</view>
                     </view>
                     <view class="col2">
                       <cy-icon wx:for="{{ item.rating }}" wx:key="*this" name="star-filled" size="24" />
+                      <text class="ugc-report" catchtap="reportComment" data-id="{{item.id}}" aria-role="button" aria-label="举报评价" hover-class="cy-pressed" hover-stay-time="80">举报</text>
                     </view>
                   </view>
-                  <view class="item-desc">
-                    {{item.contents}}
+                  <view class="rev-dims" wx:if="{{item.dimensions.length}}">
+                    <text class="rev-dim" wx:for="{{item.dimensions}}" wx:for-item="dim" wx:key="*this">{{dim}}</text>
+                  </view>
+                  <view class="rev-tags" wx:if="{{item.tags.length}}">
+                    <text class="rev-tag" wx:for="{{item.tags}}" wx:for-item="tag" wx:key="*this">{{tag}}</text>
+                  </view>
+                  <view class="rev-spoiler" wx:if="{{item.isSpoiler && !item.spoilerRevealed}}" data-index="{{index}}" bindtap="revealCommentSpoiler" aria-role="button" aria-label="含剧透评价，点此展开查看" hover-class="cy-pressed" hover-stay-time="80">
+                    <text class="rev-spoiler__blur">{{item.displayContents}}</text>
+                    <view class="rev-spoiler__veil"><text class="rev-spoiler__cta">含剧透 · 点击展开</text></view>
+                  </view>
+                  <view class="item-desc" wx:else>
+                    {{item.displayContents}}
+                  </view>
+                  <view class="rev-photos" wx:if="{{item.photos.length && item.spoilerRevealed}}">
+                    <image class="rev-photo" wx:for="{{item.photos}}" wx:for-item="purl" wx:key="*this" src="{{purl}}" data-url="{{purl}}" data-urls="{{item.photos}}" mode="aspectFill" lazy-load="true" bindtap="previewCommentImg" hover-class="cy-pressed" hover-stay-time="80" aria-role="button" aria-label="查看评价图片" />
                   </view>
                 </view>
               </view>
             </view>
+            <view class="rev-more" wx:if="{{info.commentCount > 5}}" bindtap="toggleAllComments" aria-role="button" aria-label="{{reviewsExpanded ? '收起评价' : '查看全部评价'}}" hover-class="cy-pressed" hover-stay-time="80">
+              <text>{{reviewsLoading ? '加载中…' : (reviewsExpanded ? '收起部分评价' : '查看全部 ' + info.commentCount + ' 条评价')}}</text>
+            </view>
           </block>
         </view>
+        <view wx:if="{{canReport}}" class="ugc-report ugc-report--block" bindtap="reportTopic" aria-role="button" aria-label="举报" hover-class="cy-pressed" hover-stay-time="80">举报</view>
         <!-- 业主 2026-10-22:详情页没有底栏(v13);价格按钮滚出顶栏后停到右下角。
              自玩主题另有拼场场次时,留一行进场次选择,不让这条路断掉。 -->
         <view class="topic-audio" wx:if="{{is_join == 0 && info.selfPlay == 1 && info.activityList.length}}" bindtap="bmClick" aria-role="button" aria-label="查看场次" hover-class="cy-pressed" hover-stay-time="80"><cy-icon name="calendar" size="36" /><text>查看场次</text><cy-icon name="chevron-right" size="28" /></view>

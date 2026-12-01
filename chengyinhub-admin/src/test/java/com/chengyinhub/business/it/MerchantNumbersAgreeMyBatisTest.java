@@ -104,7 +104,10 @@ class MerchantNumbersAgreeMyBatisTest {
         db.update("insert into cms_registration(id,registration_no,owner_type,owner_id,activity_title,ticket_id,ticket_name,"
                 + "ticket_price,member_id,real_name,original_amount,total_amount,payable_amount,pay_expire_time,payment_status,"
                 + "registration_status,verification_status,verification_time,create_time,payment_time)"
-                + " values(74,'R74',2,?,?,75,?,39.00,9004,?,39.00,39.00,39.00,now(),2,2,1,now(),now(),now())", ACTIVITY, "梧桐里读书夜", "单人票", pii.encrypt("林野"));
+                + " values(74,'R74',2,?,?,75,?,39.00,9004,?,39.00,39.00,39.00,now(),2,2,1,?,now(),now())", ACTIVITY, "梧桐里读书夜", "单人票", pii.encrypt("林野"),
+                // 核销时间走与读取同一条 GMT+8 连接写入:容器 MySQL 在 UTC,用 now() 时 UTC 16:00 后跨月那几小时
+                // 会被读成上个月,「本月」汇总笔数随运行时刻变成 0(与被测代码无关)。
+                new Date());
         db.update("insert into settlement_detail(batch_id,merchant_id,source_type,source_id,receiver_type,receiver_id,"
                 + "gross_amount,commission_amount,settlement_amount,status,idempotency_key,create_time) values"
                 + "(0,?,'registration',74,'merchant',?,37.83,0,37.83,0,'registration:74:merchant:990005',now()),"
@@ -168,8 +171,9 @@ class MerchantNumbersAgreeMyBatisTest {
 
         // 结算落账(settleActivity 的写入):商户 eventType=3 收入、明细置已结算、活动已结算。
         db.update("insert into ums_member_balance_detail(member_id,current_balance,after_balance,change_balance,change_reason,"
-                + "event_type,event_id,change_type,del_flag,create_time) values(?,0,?,?,?,3,?,1,0,now())",
-                MERCHANT, settlementPays, settlementPays, "活动分润 - 梧桐里读书夜", ACTIVITY);
+                + "event_type,event_id,change_type,del_flag,create_time) values(?,0,?,?,?,3,?,1,0,?)",
+                MERCHANT, settlementPays, settlementPays, "活动分润 - 梧桐里读书夜", ACTIVITY,
+                new Date()); // 同上:入账时间经 GMT+8 连接写入,不随容器 UTC 跨月漂移
         sql.getMapper(SettlementDetailMapper.class).markActivityRegistrationDetailsSettled(ACTIVITY);
         db.update("update cms_activity set is_settlement=1 where id=?", ACTIVITY);
 

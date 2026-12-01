@@ -75,8 +75,8 @@ test('结算视图:选中项换成多人票(名称、人数、合计、人均),�
   assert.equal(loading.peopleText, '2 人');
   assert.equal(loading.loading, true);
   const ready = checkoutView({ info: INFO, option: opt, quoteState: 'ready', quote: Object.assign({}, QUOTE, { totalCashAmount: 52 }) });
-  assert.equal(ready.totalText, '¥52.0', '服务端报价优先于目录价');
-  assert.equal(ready.payLabel, '支付 ¥52.0');
+  assert.equal(ready.totalText, '¥52', '服务端报价优先于目录价');
+  assert.equal(ready.payLabel, '支付 ¥52');
   assert.deepEqual(ready.bill.map((b) => b.k), ['双人票 × 1']);
   assert.ok(ready.trust.some((t) => t.label === '2 人自玩'));
   assert.equal(ready.productId, 11);
@@ -107,7 +107,7 @@ test('多人票付款:同意 → 商品下单(只回传报价签名,不带金额
   assert.equal('amount' in body || 'totalCashAmount' in body || 'price' in body, false, '不提交金额');
   assert.equal(h.requests.filter((r) => r.url === '/api/registration/create').length, 0);
   order.success({ code: 200, data: { orderNo: 'MO1', statusLabel: 'PENDING_CASH' } });
-  h.last('/api/marketing/product/orders/MO1/pay').success({ code: 200, data: { payParams: { timeStamp: '1', package: 'p' } } });
+  h.requests.filter((r) => /^\/api\/marketing\/product\/orders\/MO1\/pay\?clientPlatform=/.test(r.url)).pop().success({ code: 200, data: { payParams: { timeStamp: '1', package: 'p' } } });
   assert.equal(h.payments.length, 1);
   h.payments[0].success();
   h.last('/api/marketing/product/orders/MO1').success({ code: 200, data: { orderNo: 'MO1', statusLabel: 'PAID', fulfillmentKind: 1, primaryRegistrationId: 9001 } });

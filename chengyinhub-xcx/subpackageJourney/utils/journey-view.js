@@ -90,7 +90,10 @@ function reportView(data) {
       photoUrl: typeof node.photoUrl === 'string' ? node.photoUrl : '',
       scoreText: node.scored === true && isNum(node.score) ? String(node.score) : '不计分'
     })),
-    rewardsText: data.rewardsState === 'AVAILABLE' ? rewardsSummary(data.rewards) : ''
+    rewardsText: data.rewardsState === 'AVAILABLE' ? rewardsSummary(data.rewards) : '',
+    medalImg: text(data.medalImg || data.finishMedalImg),
+    medalName: text(data.medalName || data.finishMedalName),
+    endingQuote: text(data.endingQuote || data.quote)
   };
   // CG-07-P2-2:结算总览把辅助完成(跳过 / 看过答案)的节点单独数出来,与自己解出的区分开
   view.assistedCount = list(data.nodes).filter(record).filter(node => node.completionMode === 'SKIPPED' || node.completionMode === 'REVEALED').length;
@@ -297,10 +300,14 @@ function transferErrors(name, phone) {
 }
 
 /* ——— P1 落地 ——— */
+function safeDecode(value) {
+  if (typeof value !== 'string' || !value) return '';
+  try { return decodeURIComponent(value); } catch (e) { return ''; }
+}
 function landingKind(options) {
   const o = record(options) ? options : {};
   const kind = o.k === 'g' ? 'gift' : o.k === 's' ? 'seat' : o.k === 'r' ? 'referral' : '';
-  const token = typeof o.t === 'string' ? decodeURIComponent(o.t) : '';
+  const token = typeof o.t === 'string' ? safeDecode(o.t) : '';
   return kind && token && token.length <= 512 ? { kind, token } : null;
 }
 

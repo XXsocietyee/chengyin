@@ -37,13 +37,15 @@ function loadPage() {
   return { page, requests, dialogs, routes };
 }
 
-test('首页真实请求只取人工推荐位，正常回包生成精选卡且保留详情入口', () => {
+// 2026-12-01 业主:编辑精选按城市取评分最高的主题;没有城市按上海。
+test('首页编辑精选按城市取主题(无城市=上海)，正常回包生成精选卡且保留详情入口', () => {
   const { page, requests, routes } = loadPage();
   page.getUserData = page.loadContinueExplore = page.loadBottomTopicList = page.loadBottomActivityList = () => {};
   page.loadPageData();
   const request = requests.find(row => row.url === '/api/topic/list');
-  assert.equal(request.data.is_recommend, 1);
-  assert.equal(request.data.pageSize, 5);
+  assert.equal(request.data.city_keyword, '上海');
+  assert.equal('is_recommend' in request.data, false);
+  assert.equal(request.data.pageSize, 30);
   assert.equal(page.data.listLoading.recommendedTopicList, true);
   request.success({ code: 200, data: { rows: [{
     id: 31, name: '夜游路线', imgUrl: 'route.jpg', startDate: '2000-01-01 12:00:00',
@@ -97,12 +99,12 @@ test('刷新保留现有精选卡，空回包清空轮播，失败仍保留独�
 
 // 2026-10-27 真机走查 P-02(owner 明确要求删除):编辑精选下的「为什么看到」按钮与其弹窗一起撤掉。
 // 原用例钉的是按钮 + 弹窗文案，随入口退役改为钉「已删除」;编辑精选的来源说明仍由卡片文案承担。
-test('P-02:编辑精选不再有「为什么看到」入口，来源说明留在卡片文案里', () => {
+test('P-02:编辑精选不再有「为什么看到」入口，且清除冗余模板说明文案', () => {
   const { page } = loadPage();
   assert.equal(page.showRecommendationSource, undefined);
   const wxml = read('pages/index/index.wxml');
   assert.doesNotMatch(wxml, /为什么看到|showRecommendationSource/);
-  assert.match(wxml, /编辑精选 · 参加条件以详情为准/);
+  assert.doesNotMatch(wxml, /编辑精选 · 参加条件以详情为准/);
   assert.match(wxml, /<cy-modal-host[^>]*id="cy-modal-host"/);
   assert.match(wxml, /listLoading\.recommendedTopicList && !recoHero/);
   assert.match(wxml, /listErr\.recommendedTopicList && !recoHero/);

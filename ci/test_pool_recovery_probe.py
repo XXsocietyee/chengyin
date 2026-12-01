@@ -18,7 +18,7 @@ class OwnedPoolProfileTest(unittest.TestCase):
     else:net['Internal']=False
     with self.assertRaises(RuntimeError):probe.validate_targets(name,'unix:///var/run/docker.sock',altered,net)
  def test_execution_environment_rejects_endpoint_override_and_wrong_host(self):
-  env={'GITHUB_ACTIONS':'true','RUNNER_OS':'Linux','RUNNER_ENVIRONMENT':'github-hosted','GITHUB_WORKFLOW':'Isolated pool recovery','GITHUB_JOB':'isolated-pool-recovery','GITHUB_REPOSITORY':'liboyang42-cpu/hengyin','CHENGYIN_CI_POOL_RECOVERY':'true','GITHUB_EVENT_NAME':'pull_request','GITHUB_WORKFLOW_REF':'liboyang42-cpu/hengyin/.github/workflows/isolated-pool-recovery.yml@refs/pull/69/merge'}
+  env={'GITHUB_ACTIONS':'true','RUNNER_OS':'Linux','RUNNER_ENVIRONMENT':'github-hosted','GITHUB_WORKFLOW':'Isolated pool recovery','GITHUB_JOB':'isolated-pool-recovery','GITHUB_REPOSITORY':'XXsocietyee/chengyin','CHENGYIN_CI_POOL_RECOVERY':'true','GITHUB_EVENT_NAME':'pull_request','GITHUB_WORKFLOW_REF':'XXsocietyee/chengyin/.github/workflows/isolated-pool-recovery.yml@refs/pull/69/merge'}
   with mock.patch.object(probe.sys,'platform','linux'):
    probe.validate_execution_env(env)
    probe.validate_execution_env(dict(env,GITHUB_EVENT_NAME='workflow_dispatch'))

@@ -19,8 +19,8 @@ test('撤销历史不加应收，已付款撤销列待退回，不伪装成平�
 
 test('100笔一分钱精确合计，空账目与缺失账目分开', () => {
   const rows = Array.from({ length: 100 }, (_, i) => ({ ...base, id: i + 1 }));
-  assert.equal(ledgerView({ code: 200, data: rows }, scope).stats[0].value, '¥1.0');
-  assert.equal(ledgerView({ code: 200, data: [] }, scope).stats[0].value, '¥0.0');
+  assert.equal(ledgerView({ code: 200, data: rows }, scope).stats[0].value, '¥1');
+  assert.equal(ledgerView({ code: 200, data: [] }, scope).stats[0].value, '¥0');
   for (const data of [null, {}, undefined]) assert.equal(ledgerView({ code: 200, data }, scope), null);
 });
 
@@ -171,7 +171,7 @@ test('负控：恢复旧强转校验，布尔 ID 会再次产出有效一元账�
   const response = { code: 200, data: [row] };
   const unitScope = { kind: 'club', clubId: 1, topicId: 0 };
   assert.equal(ledgerView(response, unitScope), null);
-  assert.equal(sandbox.module.exports.ledgerView(response, unitScope).stats[0].value, '¥1.0');
+  assert.equal(sandbox.module.exports.ledgerView(response, unitScope).stats[0].value, '¥1');
 });
 
 

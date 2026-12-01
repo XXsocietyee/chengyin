@@ -17,8 +17,8 @@ function harness() {
   const writes = []
   const toasts = []
   const wx = { chooseLocation(o) { picks.push(o) } }
-  const fn = new Function('wx', 'toast', 'handleLocationPickFailure', 'return function () {' + method('chooseStorePoint') + '\n}')(
-    wx, (t) => toasts.push(t), () => toasts.push('pick-fail'))
+  const fn = new Function('wx', 'toast', 'handleLocationPickFailure', 'app', 'return function () {' + method('chooseStorePoint') + '\n}')(
+    wx, (t) => toasts.push(t), () => toasts.push('pick-fail'), { getUserID: () => 'u1' })
   const page = {
     data: { saving: false },
     _request(url, data) { let done; const p = new Promise((r) => { done = r }); writes.push({ url, data, done }); return p },

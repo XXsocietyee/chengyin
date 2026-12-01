@@ -17,7 +17,7 @@ test('商品卡:期限按 validityKind 原样写,固定期不写订阅,首次使
     validityKind: 2, fixedValidFrom: '2026-11-01 00:00:00', fixedValidTo: '2027-01-31 00:00:00', seatCount: 1,
     items: [{ topicTitle: 'A' }, { topicTitle: 'B' }] });
   assert.equal(card.kind, '城市包');
-  assert.equal(card.price, '¥99.0 / 990 积分');
+  assert.equal(card.price, '¥99 / 990 积分');
   assert.equal(card.coverCount, 2);
   assert.equal(card.seats, '', '一人票不写人数');
   assert.equal(mv.productCard({ productId: 2, productName: 'x' }).price, '', '价格未知不写 0');

@@ -94,12 +94,14 @@ test('点行划掉、再点恢复;「全部恢复」一次清空', () => {
   assert.equal(c.data.anyStruck, false)
 })
 
-test('划掉的行不能选;划掉已选中的那行就取消选中', () => {
+test('点已划掉行的圆点会自动恢复并选中;划掉已选中的那行就取消选中', () => {
   const c = mount(loadQa(), { sessionId: 'S-lock' })
   c.onStrike(tap(0))
+  assert.equal(c.data.tableRows[0].struck, true)
   c.onPick(tap(0))
-  assert.equal(c.data.tableRows[0].state, '', '划掉的行点圆点没反应')
-  assert.equal(c.data.ctaDisabled, true)
+  assert.equal(c.data.tableRows[0].struck, false, '点已划掉行的圆点应自动取消划掉')
+  assert.equal(c.data.tableRows[0].state, 'is-on', '点已划掉行的圆点应直接选中')
+  assert.equal(c.data.ctaDisabled, false)
   c.onPick(tap(1))
   assert.equal(c.data.tableRows[1].state, 'is-on')
   assert.equal(c.data.ctaDisabled, false)

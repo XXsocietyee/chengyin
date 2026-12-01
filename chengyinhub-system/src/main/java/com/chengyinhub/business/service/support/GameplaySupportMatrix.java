@@ -19,7 +19,8 @@ public final class GameplaySupportMatrix {
      * 「没有通用结算完成证明」而发不出去。
      */
     private static final Set<String> PRESENTATION_SECTIONS = Collections.unmodifiableSet(
-            new LinkedHashSet<>(Arrays.asList("accusation", "clueTransform", "hintLadder")));
+            new LinkedHashSet<>(Arrays.asList("accusation", "clueTransform", "hintLadder",
+                    "hintChallenge", "faceDownRitual", "corridorBeats")));
     static {
         MATRIX.put("schemaVersion", 1);
         ObjectNode policies=MATRIX.putObject("zeroHpPolicies");

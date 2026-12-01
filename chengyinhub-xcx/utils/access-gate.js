@@ -9,6 +9,12 @@ function okCode(res) { return !!res && (res.code === 200 || res.code === '200');
 // 不认它就会把「压根没登录」判成「响应坏了」而放行(实测 ApiMerchantOperatorController:44 / ApiClubRoleController:49)。
 function noPrincipal(res) { return !!res && typeof res.msg === 'string' && res.msg.indexOf('请先登录') >= 0; }
 const LOGIN_EXPIRED = '登录已过期，请重新进入';
+const APPLICANT_REASONS = Object.freeze({
+  PENDING: '商家入驻申请审核中',
+  REJECTED: '商家入驻申请未通过',
+  DISABLED: '商家账号已停用',
+  ACTIVATING: '商家身份待生效',
+});
 
 /**
  * need = normalizeMerchantAccess 出来的布尔字段名(canReadFinance / canManageCoop …),空 = 只要是商家成员。
@@ -24,6 +30,10 @@ function decideMerchantGate(res, need) {
     return (code === 401 || code === 403) ? { state: 'deny', reason: '当前身份不能查看商家内容', member: false } : { state: 'unknown' };
   }
   const access = normalizeMerchantAccess(res.data);
+  // 1201 A-01:有本人商家行(审核中/未通过/停用/待生效)的不是「陌生人」:讲清状态 + 去看申请进度,不叫人再「申请入驻」
+  if (!access.active && APPLICANT_REASONS[access.applicationState]) {
+    return { state: 'deny', reason: APPLICANT_REASONS[access.applicationState], member: false, applicant: true };
+  }
   if (!access.active) return { state: 'deny', reason: '当前身份不能查看商家内容', member: false };
   if (need && access[need] !== true) return { state: 'deny', reason: '当前身份不能查看这项内容', member: true };
   return { state: 'allow', access };

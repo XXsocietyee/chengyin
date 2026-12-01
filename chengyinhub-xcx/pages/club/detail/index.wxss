@@ -632,6 +632,7 @@ page { background: var(--cy-bg-page); }
 .member-meta { margin-top: var(--cy-legacy-6); display: flex; align-items: center; flex-wrap: wrap; font-size: var(--cy-font-caption); color: var(--club-text-muted); }
 .member-meta-arrow { flex-shrink: 0; }
 .admin-tools-notice { margin-bottom: var(--cy-space-2); padding: var(--cy-space-2); border-radius: var(--cy-radius-sm); background: var(--cy-danger-soft); color: var(--cy-danger); font-size: var(--cy-font-caption); line-height: var(--cy-leading-normal); }
+.admin-tools-notice__retry { margin-left: var(--cy-space-2); padding: var(--cy-space-2) var(--cy-space-3); font-weight: 600; text-decoration: underline; }
 .member-owner {
   margin-left: var(--cy-space-1-5); font-size: var(--cy-font-caption); color: var(--club-accent);
   flex: none; white-space: nowrap;

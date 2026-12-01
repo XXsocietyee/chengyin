@@ -11,8 +11,13 @@ import java.util.Map;
  * 关闭时所有自玩单与现状逐字一致（普通微信支付 JSAPI）。
  * OfferID / AppKey / env / apiBase 复用通行证的 {@code platform-pass.xpay.*}，这里不另立一套支付配置。
  *
- * <p>{@code chengyin.selfplay.xpay.goods} 形如 {@code 3990=goods_a,4990=goods_b}：键是应付「分」，值是虚拟支付后台的道具 ID。
+ * <p>{@code chengyin.selfplay.xpay.goods} 形如 {@code 2900=routesolo29,4900=routeduo49,8900=routesquad89}：
+ * 键是应付「分」，值是虚拟支付后台的道具 ID。iOS 虚拟支付只收整元道具（owner 2026-11-30），故票价一律整元：
+ * 单人自玩 ¥29（2900）、双人票 ¥49（4900）、四人小队票 ¥89（8900）。
  * 应付金额不在映射里的单不走虚拟支付（也不降级成 JSAPI 的虚拟支付单：该单按开关关闭时的 JSAPI 处理）。</p>
+ *
+ * <p>月度通行证不走本映射：道具 ID 存在 {@code platform_pass_plan.xpay_product_id}，
+ * MONTH 计划（3900 分 = ¥39）对应道具 {@code passmonth39}。</p>
  */
 @Component
 @ConfigurationProperties(prefix = "chengyin.selfplay.xpay")

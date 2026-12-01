@@ -9,7 +9,16 @@
 
 const reducedMotionBehavior = require('../../../../behaviors/reduced-motion.js');
 const motion = require('../../../../utils/motion.js');
+const cyToast = require('../../../../utils/toast.js');
 const plan = require('../../utils/barter-plan.js');
+const { startCooldown, clearCooldown } = require('../../utils/mistake-cooldown.js');
+
+function showHint(msg) {
+  if ((typeof getCurrentPages === 'function' && getCurrentPages().length)
+    || (typeof wx !== 'undefined' && typeof wx.showToast === 'function')) {
+    cyToast(msg);
+  }
+}
 
 function config(data) {
   return { items: data.items, start: data.start, goals: data.goals, offers: data.offers };
@@ -38,18 +47,35 @@ Component({
     lastOrder: { type: Array, value: [] },
     lastFeedback: { type: String, value: '' },
     failedGoals: { type: Array, value: [] },
+    failureSeq: { type: Number, value: 0 },
+    mistakeCooldownSec: { type: Number, value: 0 },
   },
   data: {
     v: { goals: [], bag: [], offers: [], lostKeep: '', allMet: false, wrongLine: '', canUndo: false, canSubmit: false },
+    submitting: false,
+    cooldownLeft: 0,
+    cooldownPct: 0,
   },
   observers: {
+    failureSeq(value) {
+      if (!value || this.data.passed || this.data.finished) return;
+      this._submittedAt = 0;
+      if (this.data.submitting) this.setData({ submitting: false });
+    },
     'show, items, start, goals, offers': function (show) {
-      if (!show) { this._signature = ''; return; }
+      if (!show) {
+        this._signature = '';
+        this._submittedAt = 0;
+        clearCooldown(this);
+        if (this.data.submitting || this.data.cooldownLeft) this.setData({ submitting: false, cooldownLeft: 0, cooldownPct: 0 });
+        return;
+      }
       const signature = JSON.stringify(config(this.data));
       if (signature === this._signature) return;
       this._signature = signature;
       this._seenAttempts = this.data.attempts;
       this._submittedAt = 0;
+      if (this.data.submitting) this.setData({ submitting: false });
       // 重进页面:服务端记着上一份交过的计划,按它摆回去(通过了就是那份赢的计划,错了就接着改)
       const kept = (this.data.lastOrder || []).length && this.data.attempts > 0 ? this.data.lastOrder.slice() : [];
       this._render(kept);
@@ -60,15 +86,22 @@ Component({
     'attempts, passed, lastFeedback, failedGoals': function (attempts, passed) {
       if (!(attempts > 0) || attempts === this._seenAttempts) return;
       this._seenAttempts = attempts;
-      const mine = this._submittedAt > 0;
+      const mine = this._submittedAt > 0 || this.data.submitting;
       this._submittedAt = 0;
+      if (this.data.submitting) this.setData({ submitting: false });
       this._render(this._order || []);
       const stage = mine ? this.selectComponent('#cy-play-stage') : null;
-      if (!stage) return;
-      if (passed) stage.win('');
-      else if (stage.nudge) stage.nudge();
+      if (passed) {
+        clearCooldown(this);
+        if (this.data.cooldownLeft) this.setData({ cooldownLeft: 0, cooldownPct: 0 });
+        if (stage) stage.win('');
+      } else {
+        if (stage && stage.nudge) stage.nudge();
+        if (!this.data.finished) startCooldown(this, this.data.mistakeCooldownSec);
+      }
     },
   },
+  lifetimes: { detached() { clearCooldown(this); } },
   methods: {
     _render(order) {
       const v = plan.view(config(this.data), order, receipt(this.data));
@@ -76,15 +109,29 @@ Component({
       this._order = order;
       this.setData({ v });
     },
-    /* 过了 / 次数用完就不再动;刚交出去的 1.5 秒内也不动(回执还在路上,别让人改了一份没交的计划)。
-       不用常驻的「提交中」锁:请求失败时页面不回执,锁会一直挂着。 */
-    _locked() { return this.data.passed || this.data.finished || (this._submittedAt > 0 && Date.now() - this._submittedAt < 1500); },
+    /* 过了 / 次数用完就不再动;提交在途优先由 failureSeq / 回执解锁,1.5 秒兜底防宿主未接 failureSeq 时卡死。 */
+    _locked() {
+      if (this.data.passed || this.data.finished) return true;
+      if (this.data.submitting) {
+        if (this._submittedAt > 0 && Date.now() - this._submittedAt >= 1500) {
+          this._submittedAt = 0;
+          this.setData({ submitting: false });
+          return false;
+        }
+        return true;
+      }
+      return this._submittedAt > 0 && Date.now() - this._submittedAt < 1500;
+    },
 
     onPick(e) {
       if (this._locked()) return;
       const id = e.currentTarget.dataset.id;
       const next = plan.pick(config(this.data), (this._order || []), id);
-      if (next === (this._order || [])) return;
+      if (next === (this._order || [])) {
+        const offer = ((this.data.v && this.data.v.offers) || []).find((o) => o.id === id);
+        if (offer) showHint(offer.used ? '这一步已经换过了' : ('背包里还没有「' + (offer.giveName || '所需物品') + '」'));
+        return;
+      }
       motion.haptic({ reducedMotion: this.data.reducedMotion, type: 'light' });
       this._render(next);
     },
@@ -93,9 +140,10 @@ Component({
       this._render(plan.undo((this._order || [])));
     },
     onSubmit() {
-      if (this._locked() || !(this._order || []).length) return;
+      if (this._locked() || !(this._order || []).length || this.data.cooldownLeft > 0) return;
       motion.haptic({ reducedMotion: this.data.reducedMotion, type: 'medium' });
       this._submittedAt = Date.now();
+      this.setData({ submitting: true });
       this.triggerEvent('submit', { order: (this._order || []).slice() });
     },
     onClose() { this._signature = ''; this.triggerEvent('close'); },

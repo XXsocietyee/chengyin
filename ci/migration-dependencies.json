@@ -1002,6 +1002,9 @@
     "20261122_route_visitor_refund_owner_index": [],
     "20261122_platform_code_grant": ["marketing_z_channel_voucher_20261108", "z_channel_voucher_snapshot_20261109", "zz_questo_collation_align_20261109"],
     "20261124_seat_products_backfill": ["marketing_product_20261108", "zz_questo_collation_align_20261109", "product_role_20260716", "fee_snapshot_20260716", "m2_self_play", "20260823_topic_route_published_snapshot"],
-    "20261124b_seat_products_open_ended": ["20261124_seat_products_backfill"]
+    "20261124b_seat_products_open_ended": ["20261124_seat_products_backfill"],
+    "20261126_club_post_hide_lane": ["club_post"],
+    "20261127_prefab_life_worldclass": ["seed_prefab_life_20260918", "theme_state_key_20260916", "topic_journey_rules_20260916", "topic_journey_story_20260916", "20261101_prefab_life_template_copy", "20261101_prefab_life_template_state_keys"],
+    "20261201_whole_yuan_prices": ["20261124b_seat_products_open_ended"]
   }
 }

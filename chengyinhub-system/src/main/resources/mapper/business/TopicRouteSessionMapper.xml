@@ -110,4 +110,9 @@
         select count(distinct member_id) from topic_route_session where topic_id=#{topicId}
         <if test="status != null">and status=#{status}</if>
     </select>
+    <select id="selectCompletedByMember" resultMap="RouteSession">
+        select <include refid="sessionColumns"/> from topic_route_session
+        where member_id=#{memberId} and status=1
+        order by completed_at desc, id desc
+    </select>
 </mapper>

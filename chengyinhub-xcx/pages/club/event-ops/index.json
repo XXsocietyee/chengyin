@@ -2,6 +2,7 @@
   "navigationStyle": "custom",
   "enablePullDownRefresh": true,
   "usingComponents": {
+    "cy-back-guard": "/components/cy/back-guard/index",
     "cy-btn": "/components/cy/btn/index",
     "cy-date-field": "/components/cy/date-field/index",
     "cy-dropdown": "/components/cy/dropdown/index",

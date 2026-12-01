@@ -5,6 +5,15 @@ import com.chengyinhub.business.domain.CmsTopic;
 import com.chengyinhub.business.domain.MemberCapability;
 import com.chengyinhub.business.domain.dto.RegistrationQuoteResult;
 import com.chengyinhub.business.domain.dto.RegistrationRequest;
+import com.chengyinhub.business.domain.CmsRegistration;
+import com.chengyinhub.business.platformpass.PlatformPassProperties;
+import com.chengyinhub.business.platformpass.SelfPlayXpayProperties;
+import com.chengyinhub.business.platformpass.SelfPlayXpayService;
+import com.chengyinhub.business.platformpass.XpayGateway;
+import com.chengyinhub.business.platformpass.mapper.SelfPlayXpayMapper;
+import com.chengyinhub.business.service.IProductRoleService;
+import com.chengyinhub.business.service.IWeChatMiniSessionService;
+import com.chengyinhub.common.constant.PurchaseKind;
 import com.chengyinhub.business.service.ICapabilityService;
 import com.chengyinhub.business.service.ICmsActivityService;
 import com.chengyinhub.business.service.ICmsRegistrationService;
@@ -67,6 +76,33 @@ class RegistrationOrderCreateGateImplTest {
         return gate;
     }
 
+    /** 真实的 SelfPlayXpayService:门禁与路由必须走同一个判定,所以这里不打桩判定本身。 */
+    private SelfPlayXpayService xpayService(String goods, boolean credentials, boolean platformOwned) {
+        SelfPlayXpayProperties props = new SelfPlayXpayProperties();
+        props.setEnabled(true);
+        props.setGoods(goods);
+        PlatformPassProperties pass = new PlatformPassProperties();
+        if (credentials) {
+            pass.getXpay().setEnabled(true);
+            pass.getXpay().setOfferId("offer-1");
+            pass.getXpay().setAppKey("app-key");
+            pass.getXpay().setEnv(1);
+        }
+        SelfPlayXpayService service = new SelfPlayXpayService(mock(SelfPlayXpayMapper.class), props, pass);
+        IProductRoleService roles = mock(IProductRoleService.class);
+        when(roles.isPlatformOwned(100L)).thenReturn(platformOwned);
+        ReflectionTestUtils.setField(service, "roles", roles);
+        ReflectionTestUtils.setField(service, "xpay", mock(XpayGateway.class));
+        ReflectionTestUtils.setField(service, "miniSessions", mock(IWeChatMiniSessionService.class));
+        return service;
+    }
+
+    private RegistrationOrderCreateGateImpl gateWith(SelfPlayXpayService xpay) {
+        RegistrationOrderCreateGateImpl gate = gate();
+        ReflectionTestUtils.setField(gate, "selfPlayXpay", xpay);
+        return gate;
+    }
+
     private RegistrationRequest topicRequest(long topicId) {
         RegistrationRequest request = new RegistrationRequest();
         request.setOwnerType(1);
@@ -115,6 +151,135 @@ class RegistrationOrderCreateGateImplTest {
         RegistrationCheckoutException ex = assertThrows(RegistrationCheckoutException.class,
                 () -> gate().validate(7L, topicRequest(100L)));
         assertEquals(503, ex.getCode());
+    }
+
+    @Test
+    void paidTopicRejectsExplicitIosWhileXpayOff() {
+        when(topicService.selectCmsTopicById(100L)).thenReturn(topicWithPrice(new BigDecimal("19.90")));
+        when(wechatPayService.isReady()).thenReturn(true);
+        RegistrationRequest request = topicRequest(100L);
+        request.setClientPlatform("ios");
+
+        RegistrationCheckoutException ex = assertThrows(RegistrationCheckoutException.class,
+                () -> gate().validate(7L, request));
+        assertEquals(403, ex.getCode());
+        assertEquals("iOS 暂不支持购买该票种", ex.getMessage());
+
+        // 带报价签名且虚拟支付未映射该价位时同样拒绝
+        stubQuote(quote("MATCH", new BigDecimal("19.90")));
+        request.setQuoteSign("MATCH");
+        RegistrationOrderCreateGateImpl gateWithUnmappedXpay = gateWith(xpayService("2990=goods_2990", true, true));
+        RegistrationCheckoutException unmappedEx = assertThrows(RegistrationCheckoutException.class,
+                () -> gateWithUnmappedXpay.validate(7L, request));
+        assertEquals(403, unmappedEx.getCode());
+    }
+
+    @Test
+    void paidTopicAllowsIosWhenSelfPlayXpayReadyWithAndWithoutQuoteSign() {
+        when(topicService.selectCmsTopicById(100L)).thenReturn(topicWithPrice(new BigDecimal("19.90")));
+        when(wechatPayService.isReady()).thenReturn(true);
+        stubQuote(quote("MATCH", new BigDecimal("19.90")));
+
+        RegistrationOrderCreateGateImpl gate = gateWith(xpayService("1990=goods_1990", true, true));
+
+        RegistrationRequest withoutSign = topicRequest(100L);
+        withoutSign.setClientPlatform("ios");
+        assertDoesNotThrow(() -> gate.validate(7L, withoutSign));
+
+        RegistrationRequest withSign = topicRequest(100L);
+        withSign.setClientPlatform("iPhone");
+        withSign.setQuoteSign("MATCH");
+        assertDoesNotThrow(() -> gate.validate(7L, withSign));
+    }
+
+    @Test
+    void iosCreatorOwnedTopicRejectedEvenWhenPriceMapped() {
+        // F1 P0 / F3-1:开关开、价位有道具,但主题不是平台自有 ⇒ 路由会落 JSAPI,门禁必须拒绝
+        when(topicService.selectCmsTopicById(100L)).thenReturn(topicWithPrice(new BigDecimal("19.90")));
+        when(wechatPayService.isReady()).thenReturn(true);
+        RegistrationRequest request = topicRequest(100L);
+        request.setClientPlatform("ios");
+
+        RegistrationCheckoutException ex = assertThrows(RegistrationCheckoutException.class,
+                () -> gateWith(xpayService("1990=goods_1990", true, false)).validate(7L, request));
+        assertEquals(403, ex.getCode());
+    }
+
+    @Test
+    void iosRejectedWhenXpaySigningCredentialsMissing() {
+        when(topicService.selectCmsTopicById(100L)).thenReturn(topicWithPrice(new BigDecimal("19.90")));
+        when(wechatPayService.isReady()).thenReturn(true);
+        RegistrationRequest request = topicRequest(100L);
+        request.setClientPlatform("iPhone");
+
+        RegistrationCheckoutException ex = assertThrows(RegistrationCheckoutException.class,
+                () -> gateWith(xpayService("1990=goods_1990", false, true)).validate(7L, request));
+        assertEquals(403, ex.getCode());
+    }
+
+    @Test
+    void iosPlatformTopicWithGoodsMappingPassesAndRoutesToXpay() {
+        when(topicService.selectCmsTopicById(100L)).thenReturn(topicWithPrice(new BigDecimal("19.90")));
+        when(wechatPayService.isReady()).thenReturn(true);
+        SelfPlayXpayService xpay = xpayService("1990=goods_1990", true, true);
+        RegistrationRequest request = topicRequest(100L);
+        request.setClientPlatform("ios");
+
+        assertDoesNotThrow(() -> gateWith(xpay).validate(7L, request));
+
+        // 门禁放行的同一张单,路由必须是 XPAY(不会落回 JSAPI)
+        CmsRegistration created = new CmsRegistration();
+        created.setId(1L);
+        created.setOwnerType(1L);
+        created.setTopicId(100L);
+        created.setPurchaseKind(PurchaseKind.SELF_PLAY_PASS);
+        created.setRegistrationStatus(1);
+        created.setPaymentStatus(0);
+        created.setWechatPaymentAmount(new BigDecimal("19.90"));
+        when(xpayMapperOf(xpay).selectByRegistrationId(1L)).thenReturn(null);
+        assertEquals(SelfPlayXpayService.Route.XPAY, xpay.routeFor(created));
+    }
+
+    @Test
+    void androidUnaffectedByXpayEligibility() {
+        when(topicService.selectCmsTopicById(100L)).thenReturn(topicWithPrice(new BigDecimal("19.90")));
+        when(wechatPayService.isReady()).thenReturn(true);
+        RegistrationRequest request = topicRequest(100L);
+        request.setClientPlatform("android");
+
+        assertDoesNotThrow(() -> gateWith(xpayService("1990=goods_1990", true, false)).validate(7L, request));
+        assertDoesNotThrow(() -> gateWith(xpayService("1990=goods_1990", false, true)).validate(7L, request));
+    }
+
+    private static SelfPlayXpayMapper xpayMapperOf(SelfPlayXpayService service) {
+        return (SelfPlayXpayMapper) ReflectionTestUtils.getField(service, "mapper");
+    }
+
+    @Test
+    void paidTopicAllowsAndroidWhileXpayOff() {
+        when(topicService.selectCmsTopicById(100L)).thenReturn(topicWithPrice(new BigDecimal("19.90")));
+        when(wechatPayService.isReady()).thenReturn(true);
+        stubQuote(quote("MATCH", new BigDecimal("19.90")));
+
+        RegistrationRequest request = topicRequest(100L);
+        request.setClientPlatform("android");
+        request.setQuoteSign("MATCH");
+
+        assertDoesNotThrow(() -> gate().validate(7L, request));
+    }
+
+    @Test
+    void paidOfflineActivityAllowsExplicitIosJsapiWhileXpayOff() {
+        stubQuote(quote("MATCH", new BigDecimal("30.00")));
+        when(wechatPayService.isReady()).thenReturn(true);
+
+        RegistrationRequest iosReq = activityRequest("MATCH");
+        iosReq.setClientPlatform("iPhone");
+        assertDoesNotThrow(() -> gate().validate(7L, iosReq));
+
+        RegistrationRequest lowerIosReq = activityRequest("MATCH");
+        lowerIosReq.setClientPlatform("ios");
+        assertDoesNotThrow(() -> gate().validate(7L, lowerIosReq));
     }
 
     @Test

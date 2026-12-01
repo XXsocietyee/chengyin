@@ -307,7 +307,7 @@ def save(path, data):
 
 def hosted(env):
     for key, expected in {'GITHUB_ACTIONS': 'true', 'RUNNER_ENVIRONMENT': 'github-hosted',
-                          'RUNNER_OS': 'Linux', 'GITHUB_REPOSITORY': 'liboyang42-cpu/hengyin',
+                          'RUNNER_OS': 'Linux', 'GITHUB_REPOSITORY': 'XXsocietyee/chengyin',
                           'GITHUB_JOB': 'isolated-restore-business-reconciliation',
                           'CHENGYIN_CI_RESTORE_BUSINESS': 'true'}.items():
         require(env.get(key) == expected, 'wrong isolated hosted scope: ' + key)

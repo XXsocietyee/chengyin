@@ -47,9 +47,21 @@ public class ViewCommentServiceImpl implements IViewCommentService
     }
 
     @Override
+    public List<ViewComment> selectTopicAggregatedComments(Long topicId)
+    {
+        return viewCommentMapper.selectTopicAggregatedComments(topicId);
+    }
+
+    @Override
     public List<ViewComment> selectVisibleReplyCountsByParents(Long ownerType, Long ownerId, List<Long> parentIds)
     {
         return viewCommentMapper.selectVisibleReplyCountsByParents(ownerType, ownerId, parentIds);
+    }
+
+    @Override
+    public List<ViewComment> selectVisibleReplyCountsByTopicParents(Long topicId, List<Long> parentIds)
+    {
+        return viewCommentMapper.selectVisibleReplyCountsByTopicParents(topicId, parentIds);
     }
 
     @Override

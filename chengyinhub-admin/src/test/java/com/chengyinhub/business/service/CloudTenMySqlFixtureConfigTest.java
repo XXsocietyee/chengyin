@@ -29,7 +29,7 @@ class CloudTenMySqlFixtureConfigTest {
     @Test void hostedCiRequiresAllRunnerFactsAndLoopbackWithoutClaimingToBeAVps() {
         Map<String, String> env = explicit();
         env.remove("CHENGYIN_TEN_FEATURES_VPS");
-        Map<String, String> runner = Map.of("GITHUB_ACTIONS", "true", "GITHUB_REPOSITORY", "liboyang42-cpu/hengyin",
+        Map<String, String> runner = Map.of("GITHUB_ACTIONS", "true", "GITHUB_REPOSITORY", "XXsocietyee/chengyin",
                 "RUNNER_ENVIRONMENT", "github-hosted", "RUNNER_OS", "Linux");
         env.putAll(runner);
         assertEquals("cy_cloudten_it_relay_run12345678", CloudTenMySqlFixture.configuration(env, "relay").databaseName());

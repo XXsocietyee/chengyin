@@ -222,6 +222,23 @@ class RealRepoSmokeTest(unittest.TestCase):
         self.assertTrue(set(expected) <= paths)
         self.assertEqual(list(range(1, len(paths) + 1)), [m['order'] for m in manifest['migrations']['items']])
 
+    def test_current_release_pack_is_diff_from_production_baseline(self):
+        # 生产 master fa8a9d00（11-26 部署）是当前发布包的基线；发布集只能是其后新增的迁移（只增规则）。
+        pack_path = REPO_ROOT / 'docs/delivery/release-closeout-20261201/release-migration-pack.json'
+        pack = json.loads(pack_path.read_text(encoding='utf-8'))
+        self.assertEqual('fa8a9d00021969371333cc3142fc1b59eb93f6fb', pack['baseline']['commit'])
+        diff = rm.migration_diff(str(REPO_ROOT), pack['baseline']['commit'], pack['generatedFor']['masterCommit'])
+        self.assertEqual({'ADDED'}, {c['change'] for c in diff['changes']})
+        self.assertEqual([(m['migrationId'], m['path'], m['sha256'], m['order'], m['dependsOn'])
+                          for m in pack['migrations']],
+                         [(c['migrationId'], c['path'], c['sha256'], c['order'], c['dependsOn'])
+                          for c in diff['changes']])
+        self.assertEqual(pack['baseline']['baselineMigrationCount'],
+                         len(rm.migrations_at(str(REPO_ROOT), pack['baseline']['commit'])))
+        for change in diff['changes']:
+            self.assertEqual('UNKNOWN', change['applied'])
+            self.assertEqual([], change['gateProblems'], change['path'])
+
 
 if __name__ == '__main__':
     unittest.main()

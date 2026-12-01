@@ -40,8 +40,13 @@ function imageList(value) {
   return items.map(imageUrl).filter(Boolean);
 }
 
-function requestFailureText(error) {
-  return displayText(error && (error.msg || error.message || error.errMsg));
+function requestFailureText(error, fallback) {
+  var text = displayText(error && (error.msg || error.message));
+  if (!text || text.length > 60 || /[\r\n]/.test(text)
+      || /typeerror|syntaxerror|urierror|referenceerror|rangeerror|evalerror|cannot read|is not a function|is not defined|request:fail|[a-z]*exception|\bat\s+\S+\(/i.test(text)) {
+    return fallback || '';
+  }
+  return text;
 }
 
 function isNetworkFailure(error) {
@@ -184,10 +189,18 @@ Page({
     // 申请可先审核；角色快照用于列出商家账号生效前仍须处理的俱乐部。
     roleGuard.load(function (roleSnapshot) {
       if (!that.isBootstrapCurrent(bootstrapEpoch, identityKey)) return;
+      that._roleSnapshotMissing = false;
       if (!roleSnapshot || !roleGuard.hasSnapshot()) {
-        that._bootstrapChecking = false;
         // F-W1-12:未登录(游客)不是加载失败,给可见的登录说明;已登录账号读不到角色才按加载失败留白。
         var guest = !(Number(currentIdentityKey()) > 0);
+        // 1201 A-01:已登录账号读不到角色快照时仍先查已有申请 —— 有申请行就显示它的状态(或进经营台),
+        // 角色快照只在「还没有申请、要填表」时才是必需的,不能让已入驻商家看到「出错了」。
+        if (!guest) {
+          that._roleSnapshotMissing = true;
+          that.checkExisting(bootstrapEpoch, identityKey);
+          return;
+        }
+        that._bootstrapChecking = false;
         that.setData({
           bootstrapState: 'error',
           bootstrapError: guest ? '登录后即可提交商家入驻申请' : '暂时无法确认当前账号的申请资格，请重新检查',
@@ -294,6 +307,8 @@ Page({
             businessLicense: keepDraft ? that.data.businessLicense : imageUrl(source.businessLicense),
             derivatives: keepDraft ? that.data.derivatives : imageList(source.derivatives)
           }, that.validate);
+        } else if (resolved && resolved.kind === 'none' && that._roleSnapshotMissing) {
+          that.setData({ bootstrapState: 'error', bootstrapError: '暂时无法确认当前账号的申请资格，请重新检查', bootstrapErrorKind: 'error' });
         } else if (resolved && resolved.kind === 'none') {
           that.setData({ bootstrapState: 'ready', mode: 'form', apply: null });
         } else {
@@ -316,7 +331,7 @@ Page({
           bootstrapState: 'error',
           bootstrapError: networkFailure
             ? '网络连接失败，请检查网络后重新检查'
-            : requestFailureText(error) || '暂时无法确认申请状态，请重试',
+            : requestFailureText(error, '暂时无法确认申请状态，请重试'),
           bootstrapErrorKind: networkFailure ? 'network' : 'error'
         });
       }
@@ -678,6 +693,29 @@ Page({
       businessLicense: d.businessLicense,
       derivatives: d.derivatives.join(',')
     };
+    // 回执只留这次提交的店名和电话。身份证号不进页面、不进回执。
+    function finishSubmitted() {
+      if (submitEpoch !== that._submitEpoch || !that.isIdentityTicketCurrent(identityTicket)) return;
+      if (that._recruitSlot) {
+        try { wx.setStorageSync(RECRUIT_SLOT_RETURN_KEY, { topicId: that._recruitSlot.topicId, chapterId: that._recruitSlot.chapterId, memberId: currentIdentityKey() }); } catch (e) { /* 存不下不影响提交结果 */ }
+      }
+      that.setData({
+        submitting: false,
+        submitError: '',
+        submitErrorKind: '',
+        submissionReceipt: { name: payload.name, phone: payload.phone },
+        step: 5,
+        mode: 'form'
+      });
+    }
+    function keepSubmitFailure(source) {
+      if (submitEpoch !== that._submitEpoch || !that.isIdentityTicketCurrent(identityTicket)) return;
+      that.setData({
+        submitting: false,
+        submitError: displayText(source && source.msg) || '提交未完成，请稍后重试',
+        submitErrorKind: 'data'
+      });
+    }
     app.sendRequest({
       url: '/api/merchant/merchant_registration', method: 'POST',
       data: JSON.stringify(payload),
@@ -687,23 +725,27 @@ Page({
       success: function (res) {
         if (submitEpoch !== that._submitEpoch || !that.isIdentityTicketCurrent(identityTicket)) return;
         if (res.code == '200') {
-          if (that._recruitSlot) {
-            try { wx.setStorageSync(RECRUIT_SLOT_RETURN_KEY, { topicId: that._recruitSlot.topicId, chapterId: that._recruitSlot.chapterId, memberId: currentIdentityKey() }); } catch (e) { /* 存不下不影响提交结果 */ }
-          }
-          that.setData({
-            submitting: false,
-            submitError: '',
-            submitErrorKind: '',
-            submissionReceipt: { name: payload.name, phone: payload.phone },
-            step: 5,
-            mode: 'form'
+          finishSubmitted();
+        } else if (payload.id === null && res && res.msg === '已提交过商家入驻申请，请勿重复提交') {
+          // 超时后重提：服务端已有商家行。读到申请才算交出去，读不到仍停在这句失败上。
+          app.sendRequest({
+            url: '/api/merchant/info',
+            method: 'POST',
+            hideLoading: true,
+            autoErrorToast: false,
+            success: function (info) {
+              if (submitEpoch !== that._submitEpoch || !that.isIdentityTicketCurrent(identityTicket)) return;
+              var resolved = merchantIdentity.resolveApplicationResponse(info);
+              if (resolved && resolved.kind === 'application') finishSubmitted();
+              else keepSubmitFailure(res);
+            },
+            fail: function () {
+              if (submitEpoch !== that._submitEpoch || !that.isIdentityTicketCurrent(identityTicket)) return;
+              keepSubmitFailure(res);
+            }
           });
         } else {
-          that.setData({
-            submitting: false,
-            submitError: displayText(res && res.msg) || '提交未完成，请稍后重试',
-            submitErrorKind: 'data'
-          });
+          keepSubmitFailure(res);
         }
       },
       fail: function (error) {
@@ -713,7 +755,7 @@ Page({
           submitting: false,
           submitError: networkFailure
             ? '网络连接失败，已填写的资料会保留，请重新提交'
-            : requestFailureText(error) || '提交未完成，请稍后重试',
+            : requestFailureText(error, '提交未完成，请稍后重试'),
           submitErrorKind: networkFailure ? 'network' : 'data'
         });
       }

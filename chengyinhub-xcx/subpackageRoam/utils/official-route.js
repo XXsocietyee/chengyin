@@ -76,4 +76,24 @@ function normalizeRouteDetail(raw) {
   return Object.assign(base, { nodes })
 }
 
-module.exports = { distanceText, durationMin, normalizeRoute, normalizeRouteList, normalizeRouteDetail }
+// A-03(2026-12-01):平台在售的城市线路是 cms_topic(product_type=1 / CLASSIC),与首页主题列表同一个口
+// POST /api/topic/list;只认服务端投影的「来源」槽 contentPublisherType === 'PLATFORM',俱乐部/会员发的不算官方。
+function firstImage(raw) {
+  const pick = (v) => text(v).split(/[,;]/).map((s) => s.trim()).filter(Boolean)[0] || ''
+  return pick(raw.imgArr) || pick(raw.imgUrl)
+}
+
+function normalizePlatformCityTopics(rows) {
+  if (!Array.isArray(rows)) return null
+  return rows.filter((r) => r && typeof r === 'object' && !Array.isArray(r)
+      && r.contentPublisherType === 'PLATFORM' && Number(r.productType) === 1)
+    .map((r) => {
+      const id = text(r.id)
+      const name = text(r.name)
+      if (!id || !name) return null
+      return { id, key: 't' + id, kind: 'topic', name, city: text(r.cityName), previewImg: firstImage(r), metaText: text(r.cityName) }
+    })
+    .filter(Boolean)
+}
+
+module.exports = { distanceText, durationMin, normalizeRoute, normalizeRouteList, normalizeRouteDetail, normalizePlatformCityTopics }

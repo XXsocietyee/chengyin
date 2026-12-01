@@ -369,7 +369,7 @@ Page({
         const access = normalizeMerchantAccess(res.data);
         if (!access.active && !this._incomingInviteToken) {
           // 没有经营团队身份的账号深链误入:原地「当前身份不能查看经营团队」+ 申请入驻,不再静默退回我的。
-          this.setData({ access, accessState: 'no-permission', accessError: '' });
+          this.setData({ access, accessState: 'no-permission', accessError: '', denyCta: require('../../../utils/merchant-no-permission.js').denyCtaForAccess(access) });
           return;
         }
         this.setData({

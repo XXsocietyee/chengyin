@@ -8,8 +8,9 @@ const source = fs.readFileSync(
   'utf8'
 )
 
+// 隐私闸回调 onPrivacyGateSettled 也有 isMerchantView 分支且排在 onLoad 前,锚点限定到 onLoad,否则负控会被它的复位吃掉
 test('首页玩家分支清除旧角色留下的隐藏闸', () => {
-  const playerBranch = source.match(/if \(isMerchantView\(\)\) \{[\s\S]*?\n    \}\n([\s\S]*?)\n    \/\/ 能力模型/)
+  const playerBranch = source.match(/onLoad\(options\) \{[\s\S]*?if \(isMerchantView\(\)\) \{[\s\S]*?\n    \}\n([\s\S]*?)\n    \/\/ 能力模型/)
   assert.ok(playerBranch, '首页 onLoad must keep an explicit player branch')
   assert.match(playerBranch[1], /setData\(\{ _needsRedirect: false \}\)/)
 })
@@ -29,7 +30,7 @@ test('身份负控：删掉玩家分支复位会判红', () => {
   )
   assert.doesNotMatch(mutated, /data 初值可能在旧角色快照下创建/)
   assert.throws(() => {
-    const playerBranch = mutated.match(/if \(isMerchantView\(\)\) \{[\s\S]*?\n    \}\n([\s\S]*?)\n    \/\/ 能力模型/)
+    const playerBranch = mutated.match(/onLoad\(options\) \{[\s\S]*?if \(isMerchantView\(\)\) \{[\s\S]*?\n    \}\n([\s\S]*?)\n    \/\/ 能力模型/)
     assert.match(playerBranch[1], /setData\(\{ _needsRedirect: false \}\)/)
   })
 })

@@ -63,6 +63,11 @@ public class PlayerRunReportVO {
     private String rewardsState;
     private String rewardsScope;
     private Boolean readOnly = Boolean.TRUE;
+    /** 主题通关 3D 金属勋章图与名称(经 AppMediaReferenceGuard 投影)。 */
+    private String finishMedalImg;
+    private String finishMedalName;
+    /** 本局结局金句(仅通关后从已结算结局摘要投影，进行中恒 null 防剧透)。 */
+    private String endingQuote;
 
     public Long getActivityId() { return activityId; }
     public void setActivityId(Long activityId) { this.activityId = activityId; }
@@ -110,6 +115,12 @@ public class PlayerRunReportVO {
     public void setRewardsScope(String rewardsScope) { this.rewardsScope = rewardsScope; }
     public Boolean getReadOnly() { return readOnly; }
     public void setReadOnly(Boolean readOnly) { this.readOnly = readOnly; }
+    public String getFinishMedalImg() { return finishMedalImg; }
+    public void setFinishMedalImg(String finishMedalImg) { this.finishMedalImg = finishMedalImg; }
+    public String getFinishMedalName() { return finishMedalName; }
+    public void setFinishMedalName(String finishMedalName) { this.finishMedalName = finishMedalName; }
+    public String getEndingQuote() { return endingQuote; }
+    public void setEndingQuote(String endingQuote) { this.endingQuote = endingQuote; }
     /** 逐节点事实：score 为服务端持久化的谜题分；null = 该节点本来就不计分。 */
     public static class NodeScore {
         private Long nodeId;

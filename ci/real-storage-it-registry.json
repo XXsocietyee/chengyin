@@ -1021,14 +1021,14 @@
       "note": "DEC-F17 20261125: real PlatformCodeServiceImpl + RegistrationSeatInvitationServiceImpl + mapper XML on a task-owned scratch MySQL 8 schema. N-seat platform code redeem writes exactly one 0.00 paid cms_registration anchor (create_by=platform-code, order_num=N); replay and a direct duplicate insert never make a second (uk_reg_member_request); share-link and phone transfer claims work unchanged; revoke voids the anchor 2/2 -> 3/3 so pending and claimed seats vanish like a refund; refund (self/owner), settlement entry, original-cash freeze marker and merchant referral bounty SQL all exclude the anchor. Topic/product-role/gift/activity reads are stubs. Source registration only, execution NOT_RUN until dispatched."
     },
     "com.chengyinhub.business.it.SeatProductBackfillMySqlIT": {
-      "tests": 4,
+      "tests": 5,
       "storage": [
         "mysql"
       ],
       "gates": {
         "CHENGYIN_MARKETING_DB_IT_APPROVED": "1"
       },
-      "note": "20261124 seat products: migration_20261124_seat_products_backfill.sql applied verbatim on a scratch MySQL 8 schema and compared column-by-column with the real TopicSeatProducts sync (real CmsTopic/MarketingProduct/ProductRole mapper XML); every price checked against SeatTicketPricing; rerun is a no-op; price change and lost eligibility follow identically; unrelated and foreign-shape products untouched. SEATS2: migration_20261124b_seat_products_open_ended.sql run after the first matches the Java sync for open-ended routes (start/end both NULL), is idempotent, and restores rows if the first is rerun. Source registration only, execution NOT_RUN until dispatched."
+      "note": "20261124 seat products: migration_20261124_seat_products_backfill.sql applied verbatim on a scratch MySQL 8 schema and compared column-by-column with the real TopicSeatProducts sync (real CmsTopic/MarketingProduct/ProductRole mapper XML); every price checked against SeatTicketPricing; rerun is a no-op; price change and lost eligibility follow identically; unrelated and foreign-shape products untouched. SEATS2: migration_20261124b_seat_products_open_ended.sql run after the first matches the Java sync for open-ended routes (start/end both NULL), is idempotent, and restores rows if the first is rerun. Whole yuan (owner 2026-11-30): the 20261124 files keep their frozen .90 rule (checked against a legacy formula in the IT, all other columns equal to Java); the Java sync converges them to SeatTicketPricing whole-yuan prices; migration_20261201_whole_yuan_prices.sql moves official topics 29.90 -> 29.00 and reprices their seat tickets to 49.00/89.00 identically to Java, is idempotent, leaves out-of-range/deleted/non-self-play topics untouched and restores whole yuan after a legacy rerun. Source registration only, execution NOT_RUN until dispatched."
     },
     "com.chengyinhub.business.it.MarketingProductGiftClaimMySqlIT": {
       "tests": 6,

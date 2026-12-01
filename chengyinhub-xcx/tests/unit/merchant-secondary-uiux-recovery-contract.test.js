@@ -107,7 +107,7 @@ test('终价预览保留旧结果并只接受最新请求', () => {
   requests[1].complete()
   requests[0].success({ code: 200, data: { priceMin: 10 } })
   requests[0].complete()
-  assert.equal(page.data.floorText, '30.0')
+  assert.equal(page.data.floorText, '30')
   assert.equal(page.data.loading, false)
 })
 

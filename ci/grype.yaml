@@ -20,3 +20,14 @@ db:
 #
 # ⚠️ 教训:按 CVE ID 豁免,遇到「同包同类的新变种」不会自动覆盖 —— 这是**对的**(新变种就该重新
 # 评估),但代价是它会在某天毫无预兆地把 master 打红。豁免不是长期方案,能升版就升版。
+
+# 2026-12-01 业主批准的临时豁免(精确到 CVE + 包 + 版本):
+# CVE-2026-133325 只影响启用 Tomcat 集群(Tribes)且用 TLS 1.3 + TLS-PSK 加密集群通信的部署。
+# 本后端是单实例 Spring Boot 内嵌 Tomcat,仓库内无任何集群代码或配置(tribes / SimpleTcpCluster /
+# DeltaManager / BackupManager 全仓 0 处)。修复版 11.0.30 截至 12-01 尚未发布到 Maven Central(最新 11.0.29)。
+# 11.0.30 一发布就把 pom.xml 的 tomcat.version 升上去,并删除这条豁免。
+ignore:
+  - vulnerability: CVE-2026-133325
+    package:
+      name: tomcat-embed-core
+      version: 11.0.29

@@ -267,7 +267,7 @@ test('结算页:已开始的场次即使未散场也停售,默认落到还没开
 test('结算页换票弹层:已开始/过期场次不出现,选项按场次开始时间排序并带上时间', () => {
   const page = loadBaomingWithTickets(null)
   page.openTicketSheet()
-  assert.deepEqual(page.data.ticketSheetItems, ['10.1 场 · 01-01 09:00 · ¥69.0', '10.2 场 · 01-01 09:00 · ¥69.0'],
+  assert.deepEqual(page.data.ticketSheetItems, ['10.1 场 · 01-01 09:00 · ¥69', '10.2 场 · 01-01 09:00 · ¥69'],
     '过期/已开始场次不得出现；同日多场靠带上场次时间区分')
   page.onTicketSheetSelect({ detail: { index: 1 } })
   assert.equal(page.data.selectedTicket.id, 14, '下标必须落在过滤后的那份列表上')

@@ -78,6 +78,7 @@ public final class AdvancedGamePublicProjection {
             // 呈现方式(施工契约 §1.5):下发的必须是**最终生效值**(显式配的或默认表推出来的),
             // 这样客户端铺故事流时不用自己存一份默认表。会话视图同源调同一个 resolvePresent。
             safe.put("present", AdvancedGameConfigValidator.resolvePresent(config));
+            copyExperienceMetadata(safe, config, true);
             copyTimer(safe, config.path("timer"));
             copyRandom(safe, config.path("random"));
             copyBranch(safe, config.path("branch"));
@@ -121,7 +122,9 @@ public final class AdvancedGamePublicProjection {
             copyCompare(safe, config.path("compare"));
             // 以物换物:物品 / 背包 / 目标 / 换物整套是题面,只有每条换物的 fb(答错提示)不下发。
             if (config.path(BarterGameplay.SECTION).path("enabled").asBoolean(false)) {
-                safe.set(BarterGameplay.SECTION, BarterGameplay.safeConfig(config.path(BarterGameplay.SECTION)));
+                ObjectNode barterSafe = BarterGameplay.safeConfig(config.path(BarterGameplay.SECTION));
+                copyExperienceMetadata(barterSafe, config.path(BarterGameplay.SECTION), false);
+                safe.set(BarterGameplay.SECTION, barterSafe);
             }
             // 调音台:轨道、标题、两段音频与说明下发;answer(哪一轨)与 wrongReply 留在服务端。
             copyMixer(safe, config.path("mixer"));
@@ -135,7 +138,9 @@ public final class AdvancedGamePublicProjection {
             // G1 逐字猜词:只给槽位形状(长度/空槽数/大小写口径)。答案、别名、format 预填字符
             // 是冻结配置里的秘密,一个都不下发;玩家实际看到的槽位来自会话视图的 publicProjection。
             if (config.path("hangman").path("enabled").asBoolean(false)) {
-                safe.set("hangman", HangmanGameplay.safeConfig(config.path("hangman")));
+                ObjectNode hangmanSafe = HangmanGameplay.safeConfig(config.path("hangman"));
+                copyExperienceMetadata(hangmanSafe, config.path("hangman"), false);
+                safe.set("hangman", hangmanSafe);
             }
             // G3 谜面变换:2026-11-10 主人裁定删除(「这是什么 不能这样反转」「删掉这个翻转谜面」)。
             // 存量配置里的 clueTransform 节保留不动,但不再下发、也不再改写题面 —— 玩家永远看原样题面。
@@ -204,6 +209,7 @@ public final class AdvancedGamePublicProjection {
         putIfText(value, "captionAfter", source);
         value.put("maxTries", source.path("maxTries").asInt(0));
         value.put("xp", source.path("xp").asInt(0));
+        copyExperienceMetadata(value, source, false);
     }
 
     /** ★ answerKey 绝不出现在这里 —— 下发即等于把答案给了客户端,这道题当场作废。 */
@@ -224,6 +230,7 @@ public final class AdvancedGamePublicProjection {
             safeOption.put("key", option.path("key").asText(""));
             safeOption.put("label", option.path("label").asText(""));
         }
+        copyExperienceMetadata(value, source, false);
     }
 
     private static void copySilentOrder(ObjectNode target, JsonNode source) {
@@ -422,6 +429,7 @@ public final class AdvancedGamePublicProjection {
         }
         // 证据表与规则是题面,下发;选项上的 rule 与 correct/fb 一样只留服务端
         com.chengyinhub.business.service.support.QaEvidenceTableSupport.copyPublic(value, source);
+        copyExperienceMetadata(value, source, false);
     }
 
     /**
@@ -443,6 +451,7 @@ public final class AdvancedGamePublicProjection {
             safeItem.put("label", item.path("label").asText(""));
             putIfText(safeItem, "img", item);
         }
+        copyExperienceMetadata(value, source, false);
     }
 
     /**
@@ -468,6 +477,7 @@ public final class AdvancedGamePublicProjection {
             safeItem.put("id", item.path("id").asText(""));
             safeItem.put("label", item.path("label").asText(""));
         }
+        copyExperienceMetadata(value, source, false);
     }
 
     /**
@@ -493,6 +503,7 @@ public final class AdvancedGamePublicProjection {
             safeItem.put("id", item.path("id").asText(""));
             safeItem.put("label", item.path("label").asText(""));
         }
+        copyExperienceMetadata(value, source, false);
     }
 
     /**
@@ -890,6 +901,170 @@ public final class AdvancedGamePublicProjection {
     private static void putIfText(ObjectNode target, String field, JsonNode source) {
         JsonNode node = source.path(field);
         if (node.isTextual() && !node.asText().isEmpty()) target.put(field, node.asText());
+    }
+
+    /** 体验升级可选字段白名单投影：缺省不下发，保持存量投影逐字不变。 */
+    private static void copyExperienceMetadata(ObjectNode target, JsonNode source, boolean includeCorridorBeats) {
+        if (source == null || !source.isObject()) return;
+        JsonNode cooldown = source.get("mistakeCooldownSec");
+        if (cooldown != null && cooldown.isIntegralNumber() && cooldown.canConvertToInt()) {
+            int sec = Math.max(0, Math.min(15, cooldown.asInt()));
+            target.put("mistakeCooldownSec", sec);
+        }
+        JsonNode challenge = source.get("hintChallenge");
+        if (challenge != null && challenge.isObject()) {
+            ObjectNode safeChallenge = target.putObject("hintChallenge");
+            boolean on = challenge.path("enabled").asBoolean(true);
+            safeChallenge.put("enabled", on);
+            if (on) {
+                putIfText(safeChallenge, "kind", challenge);
+                if (!safeChallenge.has("kind") && challenge.path("type").isTextual() && !challenge.path("type").asText().trim().isEmpty()) {
+                    safeChallenge.put("kind", challenge.path("type").asText().trim());
+                }
+                JsonNode targetVal = challenge.get("target");
+                if (targetVal == null || !targetVal.isNumber()) targetVal = challenge.get("count");
+                if (targetVal != null && targetVal.isNumber()) {
+                    if (targetVal.isIntegralNumber()) {
+                        int targetInt = targetVal.asInt();
+                        safeChallenge.put("target", targetInt);
+                        if (targetInt > 0) safeChallenge.put("targetTaps", targetInt);
+                    } else {
+                        double targetDouble = targetVal.asDouble();
+                        safeChallenge.put("target", targetDouble);
+                        if (targetDouble > 0) safeChallenge.put("targetTaps", (int) Math.round(targetDouble));
+                    }
+                }
+                JsonNode targetTapsVal = challenge.get("targetTaps");
+                if (targetTapsVal != null && targetTapsVal.isNumber() && targetTapsVal.asInt() > 0) {
+                    safeChallenge.put("targetTaps", targetTapsVal.asInt());
+                    if (!safeChallenge.has("target")) safeChallenge.put("target", targetTapsVal.asInt());
+                }
+                putIfText(safeChallenge, "prompt", challenge);
+            }
+        }
+        putIfText(target, "remoteFallbackImage", source);
+        JsonNode ritual = source.get("faceDownRitual");
+        if (ritual != null && !ritual.isNull()) {
+            if (ritual.isIntegralNumber() && ritual.canConvertToInt()) {
+                target.put("faceDownRitual", Math.max(0, Math.min(120, ritual.asInt())));
+            } else if (ritual.isObject()) {
+                ObjectNode safeRitual = target.putObject("faceDownRitual");
+                if (ritual.has("enabled") && ritual.get("enabled").isBoolean()) {
+                    safeRitual.put("enabled", ritual.get("enabled").asBoolean());
+                }
+                for (String secField : new String[]{"seconds", "durationSec", "durationSeconds"}) {
+                    JsonNode sec = ritual.get(secField);
+                    if (sec != null && sec.isIntegralNumber() && sec.canConvertToInt()) {
+                        safeRitual.put(secField, Math.max(0, Math.min(120, sec.asInt())));
+                    }
+                }
+                putIfText(safeRitual, "title", ritual);
+                putIfText(safeRitual, "prompt", ritual);
+                putIfText(safeRitual, "doneText", ritual);
+            }
+        }
+        if (includeCorridorBeats) {
+            JsonNode beats = source.get("corridorBeats");
+            if (beats != null && beats.isArray() && beats.size() > 0) {
+                ArrayNode safeBeats = target.putArray("corridorBeats");
+                for (JsonNode beat : beats) {
+                    ObjectNode row = projectCorridorBeatNode(beat);
+                    if (row != null) safeBeats.add(row);
+                }
+            }
+        }
+    }
+
+    private static final String[] CORRIDOR_BEAT_TEXT_FIELDS = {
+            "id", "title", "text", "content", "line", "prompt",
+            "audioUrl", "voice",
+            "speaker", "fallbackText", "bgmCue", "triggerType", "landmark", "subtitle"
+    };
+
+    private static final String[] CORRIDOR_BEAT_NUM_FIELDS = {
+            "distanceMeters", "distance", "progress", "triggerMeters", "lat", "lng",
+            "radiusM", "bearing", "bearingTolerance", "dwellSec", "progressMin"
+    };
+
+    private static ObjectNode projectCorridorBeatNode(JsonNode beat) {
+        if (beat == null || !beat.isObject()) return null;
+        ObjectNode row = MAPPER.createObjectNode();
+        for (String field : CORRIDOR_BEAT_TEXT_FIELDS) {
+            putIfText(row, field, beat);
+        }
+        if ((!row.has("text") || row.path("text").asText("").trim().isEmpty()) && row.has("subtitle")) {
+            String sub = row.path("subtitle").asText("").trim();
+            if (!sub.isEmpty()) row.put("text", sub);
+        }
+        for (String numField : CORRIDOR_BEAT_NUM_FIELDS) {
+            JsonNode num = beat.get(numField);
+            if (num != null && num.isNumber()) {
+                if (num.isIntegralNumber()) row.put(numField, num.asLong());
+                else row.put(numField, num.asDouble());
+            }
+        }
+        return row;
+    }
+
+    /**
+     * 按同一白名单投影 corridorBeats[] 数组，将空白 text 自动回落到 subtitle。
+     * 不暴露任何未知键或剧情剧透字段。
+     */
+    public static java.util.List<Map<String, Object>> projectCorridorBeats(JsonNode beats) {
+        java.util.List<Map<String, Object>> result = new java.util.ArrayList<>();
+        if (beats == null || !beats.isArray() || beats.size() == 0) return result;
+        for (JsonNode beat : beats) {
+            ObjectNode safe = projectCorridorBeatNode(beat);
+            if (safe == null || safe.isEmpty()) continue;
+            Map<String, Object> row = new java.util.LinkedHashMap<>();
+            java.util.Iterator<Map.Entry<String, JsonNode>> fields = safe.fields();
+            while (fields.hasNext()) {
+                Map.Entry<String, JsonNode> entry = fields.next();
+                JsonNode v = entry.getValue();
+                if (v.isTextual()) row.put(entry.getKey(), v.asText());
+                else if (v.isIntegralNumber()) row.put(entry.getKey(), v.asLong());
+                else if (v.isNumber()) row.put(entry.getKey(), v.asDouble());
+            }
+            if (!row.isEmpty()) result.add(row);
+        }
+        return result;
+    }
+
+    /** 白名单投影 hintChallenge，供 /api/play/help 等只读面复用；enabled=false 返回 null。 */
+    public static Map<String, Object> projectHintChallenge(JsonNode challenge) {
+        if (challenge == null || !challenge.isObject()) return null;
+        boolean on = challenge.path("enabled").asBoolean(true);
+        if (!on) return null;
+        Map<String, Object> safe = new java.util.LinkedHashMap<>();
+        safe.put("enabled", true);
+        JsonNode kind = challenge.path("kind");
+        if (!kind.isTextual() || kind.asText().trim().isEmpty()) kind = challenge.path("type");
+        if (kind.isTextual() && !kind.asText().trim().isEmpty()) {
+            safe.put("kind", kind.asText().trim());
+        }
+        JsonNode targetVal = challenge.get("target");
+        if (targetVal == null || !targetVal.isNumber()) targetVal = challenge.get("count");
+        if (targetVal != null && targetVal.isNumber()) {
+            if (targetVal.isIntegralNumber()) {
+                int targetInt = targetVal.asInt();
+                safe.put("target", targetInt);
+                if (targetInt > 0) safe.put("targetTaps", targetInt);
+            } else {
+                double targetDouble = targetVal.asDouble();
+                safe.put("target", targetDouble);
+                if (targetDouble > 0) safe.put("targetTaps", (int) Math.round(targetDouble));
+            }
+        }
+        JsonNode targetTapsVal = challenge.get("targetTaps");
+        if (targetTapsVal != null && targetTapsVal.isNumber() && targetTapsVal.asInt() > 0) {
+            safe.put("targetTaps", targetTapsVal.asInt());
+            if (!safe.containsKey("target")) safe.put("target", targetTapsVal.asInt());
+        }
+        JsonNode prompt = challenge.path("prompt");
+        if (prompt.isTextual() && !prompt.asText().trim().isEmpty()) {
+            safe.put("prompt", prompt.asText().trim());
+        }
+        return safe;
     }
 
     private static void copyTimer(ObjectNode target, JsonNode source) {

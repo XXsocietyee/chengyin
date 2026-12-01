@@ -327,7 +327,7 @@ test('账本请求与已渲染资金都绑定商家主体，换号立即失效�
   Object.assign(rendered.data, {
     view: 'settlement',
     hasLoaded: true,
-    overview: { personalNetDisplay: '¥88.0' },
+    overview: { personalNetDisplay: '¥88' },
     entries: [{ entryKey: 'a-entry' }],
     batches: [{ batchId: 'a-batch' }],
   })
@@ -444,7 +444,7 @@ test('同账号商家资格被撤销后，返回页面必须重验并清除客�
   assert.equal(ledger.data.hasLoaded, false)
 })
 
-test('账本刷新失败保留已确认记录；成功回包里缺金额字段写 ¥0.0(F14a MC-011=B)', () => {
+test('账本刷新失败保留已确认记录；成功回包里缺金额字段写 ¥0(F14a MC-011=B)', () => {
   const ledger = loadPage('pages/merchant/ledger/index.js')
   const row = { recordKey: 'r1', dayKey: '2026-08-23' }
   ledger.data.hasLoaded = true
@@ -466,9 +466,9 @@ test('账本刷新失败保留已确认记录；成功回包里缺金额字段�
   assert.equal(ledger.data.error, true)
 
   assert.equal(ledger.entryRow({ signedAmount: null, occurredAt: '', displayState: 'PENDING_SETTLEMENT' }).amountDisplay,
-    '¥0.0')
+    '¥0')
   assert.equal(ledger.batchRow({ amountTotal: null, displayState: 'PENDING_SETTLEMENT' }).amountDisplay,
-    '¥0.0')
+    '¥0')
 })
 
 test('结算身份重验与断网时保留旧金额，但全程显式标记 stale 状态', () => {
@@ -478,7 +478,7 @@ test('结算身份重验与断网时保留旧金额，但全程显式标记 stal
   Object.assign(ledger.data, {
     view: 'settlement',
     hasLoaded: true,
-    overview: { personalNetDisplay: '¥88.0' },
+    overview: { personalNetDisplay: '¥88' },
     entries: [{ entryKey: 'confirmed-entry' }],
     batches: [{ batchId: 'confirmed-batch' }],
   })
@@ -488,13 +488,13 @@ test('结算身份重验与断网时保留旧金额，但全程显式标记 stal
   assert.equal(ledger.data.loading, true)
   assert.equal(ledger.data.error, false)
   assert.equal(ledger.data.hasLoaded, true)
-  assert.equal(ledger.data.overview.personalNetDisplay, '¥88.0')
+  assert.equal(ledger.data.overview.personalNetDisplay, '¥88')
 
   requests[0].fail({ errMsg: 'request:fail timeout' })
   assert.equal(ledger.data.loading, false)
   assert.equal(ledger.data.error, true)
   assert.equal(ledger.data.hasLoaded, true)
-  assert.equal(ledger.data.overview.personalNetDisplay, '¥88.0')
+  assert.equal(ledger.data.overview.personalNetDisplay, '¥88')
   assert.deepEqual(ledger.data.entries.map((item) => item.entryKey), ['confirmed-entry'])
 })
 
@@ -523,7 +523,7 @@ test('结算概览未知净额不得被描述成已净入账', () => {
   ;[null, undefined, '', 'bad'].forEach((value) => {
     const overview = ledger.overviewRow({ personalArrivedThisMonthNet: value })
     assert.equal(overview.netLabel, '状态待定')
-    assert.equal(overview.personalNetDisplay, '¥0.0', 'F14a:金额写 0;「状态待定」是状态文字,保留')
+    assert.equal(overview.personalNetDisplay, '¥0', 'F14a:金额写 0;「状态待定」是状态文字,保留')
   })
   assert.equal(ledger.overviewRow({ personalArrivedThisMonthNet: -2 }).netLabel, '净调整')
   assert.equal(ledger.overviewRow({ personalArrivedThisMonthNet: 2 }).netLabel, '净入账')
@@ -532,7 +532,7 @@ test('结算概览未知净额不得被描述成已净入账', () => {
 test('账本三路结算独立提交：成功区块更新，失败区块保留旧内容并可局部重试', () => {
   const ledger = loadPage('pages/merchant/ledger/index.js')
   const previous = {
-    overview: { personalNetDisplay: '¥88.0' },
+    overview: { personalNetDisplay: '¥88' },
     entries: [{ entryKey: 'e-old' }],
     batches: [{ batchId: 'b-old' }],
   }
@@ -547,7 +547,7 @@ test('账本三路结算独立提交：成功区块更新，失败区块保留�
   assert.equal(ledger.data.loading, false, '失败响应也必须让三路聚合结束，不能无限 loading')
   assert.equal(ledger.data.error, true)
   assert.equal(ledger.data.hasLoaded, true)
-  assert.equal(ledger.data.overview.personalNetDisplay, '¥90.0')
+  assert.equal(ledger.data.overview.personalNetDisplay, '¥90')
   assert.deepEqual(ledger.data.entries, previous.entries)
   assert.deepEqual(ledger.data.batches, [])
   assert.equal(ledger.data.settlementErrors.overview, '')
@@ -569,7 +569,7 @@ test('账本首载任一区块先成功时立即露出该区块，不被最慢�
 
   assert.equal(ledger.data.hasLoaded, true)
   assert.equal(ledger.data.loading, true, '其它区块仍在加载时保留局部 loading')
-  assert.equal(ledger.data.overview.personalNetDisplay, '¥12.0')
+  assert.equal(ledger.data.overview.personalNetDisplay, '¥12')
   assert.equal(ledger.data.settlementLoading.overview, false)
   assert.equal(ledger.data.settlementLoading.entries, true)
 })
@@ -645,7 +645,7 @@ test('账本快速重试两个结算区块时，两路结果都能独立完成',
   requests[2].success({ code: 200, data: { rows: [{ entryKey: 'e-new', signedAmount: 6 }], total: 1 } })
   requests[3].success({ code: 200, data: { personalArrivedThisMonthNet: 12 } })
 
-  assert.equal(ledger.data.overview.personalNetDisplay, '¥12.0')
+  assert.equal(ledger.data.overview.personalNetDisplay, '¥12')
   assert.deepEqual(ledger.data.entries.map((item) => item.entryKey), ['e-new'])
   assert.equal(ledger.data.settlementLoading.overview, false)
   assert.equal(ledger.data.settlementLoading.entries, false)
@@ -747,7 +747,7 @@ test('负控：恢复整页互斥错误或把缺字段金额写回「待定」�
   })
   assert.notEqual(mutant.entryRow({ signedAmount: null }).amountDisplay,
     page.entryRow({ signedAmount: null, occurredAt: '' }).amountDisplay,
-    '负控必须能区分把缺字段金额写回「待定」与 F14a 的 ¥0.0 口径')
+    '负控必须能区分把缺字段金额写回「待定」与 F14a 的 ¥0 口径')
 
   const fabricatedAi = ai.replace(/factState\s*===\s*'unknown'/g, "factState === 'empty'")
   assert.throws(() => assertSecondaryStateMarkup(fabricatedAi, customer, ledger), /区分事实未知/)

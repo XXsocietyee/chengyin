@@ -548,6 +548,7 @@ const DANGER_ACTIONS = {
     content: '取消后报名资格失效，现金退款和积分返还按本单实际支付记录处理。{deadline}。',
     consequences: [
       { icon: 'calendar', text: '名额释放，错过后需要重新报名' },
+      { icon: 'warning', text: '已领取同行席位的同伴会同时失去游玩资格' },
       { icon: 'warning', text: '此操作不可撤销，取消后这张票作废' },
     ],
     confirmText: '取消并退款',
@@ -577,6 +578,19 @@ const DANGER_ACTIONS = {
     confirmText: '取消订单',
     alt: null,
     done: { title: '订单已取消', text: '' },
+  },
+  // 探索目标取消(POST /api/exploration-goals/cancel,subpackageTools/exploration-goals):服务端单向置 CANCELLED
+  'exploration-goal.cancel': {
+    irreversible: true,
+    title: '取消这个目标？',
+    content: '',
+    consequences: [
+      { icon: 'close', text: '取消后不再统计进度' },
+      { icon: 'warning', text: '此操作不可撤销，取消后不能恢复这个目标' },
+    ],
+    confirmText: '取消目标',
+    alt: null,
+    done: { title: '目标已取消', text: '' },
   },
   // OR-008:通行证待付款单取消(POST /api/platform-pass/orders/{orderNo}/cancel)
   'pass.order.cancel': {

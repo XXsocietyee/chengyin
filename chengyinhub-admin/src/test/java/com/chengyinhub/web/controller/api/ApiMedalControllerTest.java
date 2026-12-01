@@ -18,12 +18,16 @@ import org.junit.jupiter.api.Test;
 import org.springframework.test.util.ReflectionTestUtils;
 
 import com.chengyinhub.business.domain.CmsMemberTemplate;
+import com.chengyinhub.business.domain.CmsTopic;
 import com.chengyinhub.business.domain.CmsTopicNode;
 import com.chengyinhub.business.domain.PlayerBadge;
 import com.chengyinhub.business.domain.PlayerNodeProgress;
+import com.chengyinhub.business.domain.TopicRouteSession;
 import com.chengyinhub.business.mapper.PlayerBadgeMapper;
+import com.chengyinhub.business.mapper.TopicRouteSessionMapper;
 import com.chengyinhub.business.service.ICmsMemberTemplateService;
 import com.chengyinhub.business.service.ICmsTopicNodeService;
+import com.chengyinhub.business.service.ICmsTopicService;
 import com.chengyinhub.business.service.IPlayerNodeProgressService;
 import com.chengyinhub.common.core.domain.AjaxResult;
 
@@ -158,5 +162,71 @@ class ApiMedalControllerTest {
         List<Map<String, Object>> medals = (List<Map<String, Object>>) data.get("medals");
         assertEquals(0, medals.size(), "仅到店(status=0)不得发模板勋章");
         assertEquals(0, data.get("count"));
+    }
+
+    @Test
+    void wall_topic_finish_medal_uses_enamel_style_and_skips_any_nonzero_del_flag() {
+        ICmsTopicService topicService = mock(ICmsTopicService.class);
+        TopicRouteSessionMapper routeSessionMapper = mock(TopicRouteSessionMapper.class);
+        ReflectionTestUtils.setField(controller, "cmsTopicService", topicService);
+        ReflectionTestUtils.setField(controller, "topicRouteSessionMapper", routeSessionMapper);
+
+        when(playerNodeProgressService.selectPlayerNodeProgressList(org.mockito.ArgumentMatchers.any()))
+                .thenReturn(Collections.emptyList());
+        when(playerBadgeMapper.selectListByMember(MEMBER_ID)).thenReturn(Collections.emptyList());
+
+        TopicRouteSession sLive = new TopicRouteSession();
+        sLive.setTopicId(101L);
+        sLive.setStatus(TopicRouteSession.STATUS_COMPLETED);
+        sLive.setCompletedAt(new Date());
+
+        TopicRouteSession sDeleted1 = new TopicRouteSession();
+        sDeleted1.setTopicId(102L);
+        sDeleted1.setStatus(TopicRouteSession.STATUS_COMPLETED);
+        sDeleted1.setCompletedAt(new Date());
+
+        TopicRouteSession sDeleted2 = new TopicRouteSession();
+        sDeleted2.setTopicId(103L);
+        sDeleted2.setStatus(TopicRouteSession.STATUS_COMPLETED);
+        sDeleted2.setCompletedAt(new Date());
+
+        when(routeSessionMapper.selectCompletedByMember(MEMBER_ID))
+                .thenReturn(java.util.Arrays.asList(sLive, sDeleted1, sDeleted2));
+
+        CmsTopic liveTopic = new CmsTopic();
+        liveTopic.setId(101L);
+        liveTopic.setName("预制人生");
+        liveTopic.setDelFlag(0);
+        liveTopic.setFinishMedalName("预制人生 · 抬头见天");
+        liveTopic.setFinishMedalImg("/images/medals/prefab.png");
+
+        CmsTopic deletedFlag1 = new CmsTopic();
+        deletedFlag1.setId(102L);
+        deletedFlag1.setName("已软删主题1");
+        deletedFlag1.setDelFlag(1);
+        deletedFlag1.setFinishMedalImg("/images/medals/deleted1.png");
+
+        CmsTopic deletedFlag2 = new CmsTopic();
+        deletedFlag2.setId(103L);
+        deletedFlag2.setName("已软删主题2");
+        deletedFlag2.setDelFlag(2);
+        deletedFlag2.setFinishMedalImg("/images/medals/deleted2.png");
+
+        when(topicService.selectCmsTopicById(101L)).thenReturn(liveTopic);
+        when(topicService.selectCmsTopicById(102L)).thenReturn(deletedFlag1);
+        when(topicService.selectCmsTopicById(103L)).thenReturn(deletedFlag2);
+
+        ApiMedalController loggedIn = spy(controller);
+        doReturn(MEMBER_ID).when(loggedIn).getAppUserId();
+
+        AjaxResult response = loggedIn.wall();
+        assertEquals(200, response.get("code"));
+        @SuppressWarnings("unchecked")
+        Map<String, Object> data = (Map<String, Object>) response.get("data");
+        @SuppressWarnings("unchecked")
+        List<Map<String, Object>> medals = (List<Map<String, Object>>) data.get("medals");
+        assertEquals(1, medals.size(), "任何 del_flag != 0 的已删主题均不得下发通关勋章");
+        assertEquals("enamel", medals.get(0).get("style"), "主题 3D 通关勋章须使用 enamel 样式以展示 3D 转台入口");
+        assertEquals("topic_finish", medals.get(0).get("kind"));
     }
 }

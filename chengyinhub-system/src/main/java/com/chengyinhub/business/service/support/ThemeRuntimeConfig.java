@@ -41,7 +41,7 @@ public final class ThemeRuntimeConfig {
         scene.set(NODE_ARRIVALS, normalized);
     }
 
-    private static final Set<String> ROOT = set("schemaVersion", "capacity", "hpName", "luckName", "actionName", "items", "grants", "events", "scenes", "rotation", "currentScene", "replayEnabled", "endings", "card", "rotationAnchor", "actionLimit", "actionSources", "rescueLimit", "allowDiscard", "chapters", "gameplayRuntime", "templateBindings", "teamTrail");
+    private static final Set<String> ROOT = set("schemaVersion", "capacity", "hpName", "luckName", "actionName", "items", "grants", "events", "scenes", "rotation", "currentScene", "replayEnabled", "endings", "card", "rotationAnchor", "actionLimit", "actionSources", "rescueLimit", "allowDiscard", "chapters", "gameplayRuntime", "templateBindings", "teamTrail", "corridorBeats", "faceDownRitual");
     public static ObjectNode parse(String raw) { return parse(raw,false); }
     public static ObjectNode parseDraft(String raw) { return parse(raw,true); }
     public static ObjectNode parseForNodeSave(String raw) { return parse(raw, true, true); }
@@ -84,6 +84,7 @@ public final class ThemeRuntimeConfig {
             }
             TemplateResourceSlots.validateBindings(config, allowClientKeys);
             GameplayRuntimeConfig.validate(config, items, draft);
+            validateOptionalExperienceConfig(config);
             chapters(config, items, allowClientKeys); grants(config, items); events(config, items); endings(config, items); card(config.path("card"));
             Set<String> scenes = new HashSet<>();
             for (JsonNode scene : rows(config, "scenes", 50)) {
@@ -228,10 +229,11 @@ public final class ThemeRuntimeConfig {
     private static void chapters(JsonNode root, Set<String> items, boolean allowClientKeys) {
         Set<Integer> indexes=new HashSet<>();
         for(JsonNode ch:rows(root,"chapters",200)) {
-            fields(ch,set("index","hpCost","luckCost","statCosts","grants","eggs","completion","exclusiveGroups","extraNodes")); integer(ch,"index",0,199);
+            fields(ch,set("index","hpCost","luckCost","statCosts","grants","eggs","completion","exclusiveGroups","extraNodes","corridorBeats","faceDownRitual")); integer(ch,"index",0,199);
             if(!indexes.add(ch.path("index").asInt()))fail("章节配置重复");
             integer(ch,"hpCost",0,999);integer(ch,"luckCost",0,999);
             statCosts(ch);
+            validateOptionalExperienceConfig(ch);
             chapterRequirements(ch, allowClientKeys);
             Set<String> granted=new HashSet<>();
             for(JsonNode g:rows(ch,"grants",200)) {fields(g,set("itemId","quantity","timing"));ref(g,"itemId",items);integer(g,"quantity",1,99);enumeration(g,"timing","START","END");if(!granted.add(g.path("itemId").asText()))fail("章节物资重复");}
@@ -242,6 +244,35 @@ public final class ThemeRuntimeConfig {
             }
         }
     }
+    private static void validateOptionalExperienceConfig(JsonNode node) {
+        if (node == null || !node.isObject()) return;
+        JsonNode beats = node.get("corridorBeats");
+        if (beats != null && !beats.isNull()) {
+            if (!beats.isArray() || beats.size() > 32) fail("corridorBeats 必须是数组且最多 32 条");
+            for (JsonNode beat : beats) {
+                if (beat == null || !beat.isObject()) fail("corridorBeats 条目必须是对象");
+            }
+        }
+        JsonNode ritual = node.get("faceDownRitual");
+        if (ritual != null && !ritual.isNull()) {
+            if (ritual.isIntegralNumber()) {
+                if (!ritual.canConvertToInt() || ritual.asInt() < 0 || ritual.asInt() > 120) {
+                    fail("faceDownRitual 秒数须为 0 至 120");
+                }
+            } else if (!ritual.isObject()) {
+                fail("faceDownRitual 须为秒数整数或对象");
+            } else {
+                for (String secField : new String[]{"seconds", "durationSec", "durationSeconds"}) {
+                    JsonNode sec = ritual.get(secField);
+                    if (sec != null && !sec.isNull()
+                            && (!sec.isIntegralNumber() || !sec.canConvertToInt() || sec.asInt() < 0 || sec.asInt() > 120)) {
+                        fail("faceDownRitual." + secField + " 须为 0 至 120 的整数");
+                    }
+                }
+            }
+        }
+    }
+
     /** 同请求新建站点的引用(client:<clientNodeKey>),只在存站点那一步允许,落库前由 remapForNodeSave 换成真实编号。 */
     private static boolean clientNodeRef(JsonNode value) {
         if (value == null || !value.isTextual()) return false;

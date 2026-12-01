@@ -26,6 +26,16 @@ const { partnerMemberId, shapeCredit } = require('./credit-view.js');
 const markCoopListDirty = () => { app.globalData.coopListDirty = true; };
 // L07-010:接受合作后回到商家工作台,项目列表立刻整链重读(pages/merchant/index onShow 消费)
 const markMerchantWorkbenchStale = () => { app.globalData.merchantWorkbenchStale = true; };
+// #965:弱网下发出 /api/coop/handle 后立刻点返回,coop/list.onShow 可能在服务端落库前已消费 coopListDirty 并读到旧态;
+// 回包落定且详情页已退栈时,若 coop/list 正是当前栈顶活跃页,主动触发强制重读,避免列表滞留旧状态。
+function refreshLiveCoopList(expectedIdentity) {
+  if (expectedIdentity && expectedIdentity !== identityKey()) return;
+  const pages = typeof getCurrentPages === 'function' ? getCurrentPages() : [];
+  const top = pages && pages.length ? pages[pages.length - 1] : null;
+  if (!top || top.route !== 'pages/coop/list/index' || top._unloaded || top._hidden || typeof top.load !== 'function') return;
+  if (app && app.globalData) app.globalData.coopListDirty = false;
+  top.load(true);
+}
 
 // 状态 → 顶部大字的语气。已接受是唯一的正向终态,其余终态一律中性,
 // 不用红色 —— 「已拒绝」是一个事实,不是错误。
@@ -140,8 +150,8 @@ Page({
     const identity = identityKey();
     const sameIdentity = this._detailIdentity === identity;
     const previous = this.data.invite;
-    if (!sameIdentity) this._draftSnapshot = null;
-    else if (previous) this._draftSnapshot = { id: previous.inviteId, box: this.data.box,
+    if (!sameIdentity || !previous) this._draftSnapshot = null;
+    else this._draftSnapshot = { id: previous.inviteId, box: this.data.box,
       status: previous.status, draft: this.data.draft };
     this._detailIdentity = identity;
     this._detailEpoch = (this._detailEpoch || 0) + 1;
@@ -153,11 +163,18 @@ Page({
     // L07-059:同一身份刷新时保留已显示的邀约(不打回骨架、不丢滚动);换身份才清空
     const keep = sameIdentity && !!previous && this.data.state === 'ready';
     this._keepOnRefresh = keep;
+    this._perkOpenOnRefresh = !!(sameIdentity && this.data.showPerkPick);
     if (!keep) this.setData({ state: 'loading', invite: null });
-    this.setData({ errorText: '', submitting: false,
-      draft: sameIdentity ? this.data.draft : '', draftError: '',
-      showPerkPick: false, perkSaving: false, perkState: 'idle', perkErrorText: '',
-      reviewSheetShow: false, myReviewStars: '', reviewVerifying: false, actionReceipt: '', actionError: '' });
+    // 同一身份刷新不回写 draft:请求飞行中继续打的字若被 setData 成开请求时的快照,理由会被截断。
+    if (sameIdentity) {
+      this.setData({ errorText: '', submitting: false, draftError: '',
+        showPerkPick: false, perkSaving: false, perkState: 'idle', perkErrorText: '',
+        reviewSheetShow: false, myReviewStars: '', reviewVerifying: false, actionReceipt: '', actionError: '' });
+    } else {
+      this.setData({ errorText: '', submitting: false, draftError: '',
+        showPerkPick: false, perkSaving: false, perkState: 'idle', perkErrorText: '',
+        reviewSheetShow: false, myReviewStars: '', reviewVerifying: false, actionReceipt: '', actionError: '', draft: '' });
+    }
     const that = this;
     const ctx = this._captureContext();
     const done = () => { if (fromPull && typeof wx.stopPullDownRefresh === 'function') wx.stopPullDownRefresh(); };
@@ -188,7 +205,8 @@ Page({
         const draft = that._draftSnapshot;
         const keepDraft = draft && String(draft.id) === String(hit.inviteId)
           && draft.box === ctx.box && Number(draft.status) === Number(hit.status);
-        that.applyInvite(hit, keepDraft ? draft.draft : '');
+        // 用此刻的 draft,不用开请求时的快照:刷新期间继续输入不能被旧快照盖掉。状态变了才清空。
+        that.applyInvite(hit, keepDraft ? that.data.draft : '', keepDraft ? { keepLiveDraft: true } : null);
         that._draftSnapshot = null;
         // 2026-10-31 P-6 已读回执:受邀方打开 = 已读(发起方那一行的三格状态条走到「已读」)。
         // 后端只认受邀方本人、只写一次;回执写不上不影响看邀约与处理(失败走默认提示)。
@@ -208,7 +226,7 @@ Page({
     });
   },
 
-  applyInvite(inv, draft) {
+  applyInvite(inv, draft, options) {
     this._detailEpoch = (this._detailEpoch || 0) + 1;
     this._perkEpoch = (this._perkEpoch || 0) + 1;
     this._contacting = false;
@@ -224,12 +242,15 @@ Page({
       // 稿上这一栏是必填:撤回要给对方一个理由,现码 _cancelAsInitiator 也是空理由直接拦
       kind = 'withdraw'; label = '撤回理由(必填，会发给对方)'; ph = '说明为什么撤回这条邀约…';
     }
-    this.setData({
+    const explainFrozenSupply = !!(this._perkOpenOnRefresh && inv.termsFrozen);
+    this._perkOpenOnRefresh = false;
+    const patch = {
       state: 'ready', invite: inv, submitting: false,
       statusText: STATUS_LABEL[status] || '',
       tone: TONE[status] || 'closed',
-      inputKind: kind, inputLabel: label, inputPlaceholder: ph, draft: draft || '', draftError: '',
-      actionReceipt: '', actionError: '',
+      inputKind: kind, inputLabel: label, inputPlaceholder: ph, draftError: '',
+      actionReceipt: '',
+      actionError: explainFrozenSupply ? '条款已锁定，不能再申报供给' : '',
       // 欠保证金时给唯一实心入口(搬走的动作不在这里重复);!legacyReadonly 与搬走的卡片闸一致
       depositActionVisible: status === 1 && !inv.legacyReadonly && !!inv.depositDueText,
       projectActionVisible: status === 1 && !inv.legacyReadonly
@@ -239,7 +260,10 @@ Page({
       myReviewStars: '',
       reviewVerifying: false,
       partnerCredit: null,
-    });
+    };
+    // 同一条、同一状态的刷新不把 draft 写回输入框,飞行中的按键留在 data.draft 里。
+    if (!(options && options.keepLiveDraft)) patch.draft = draft || '';
+    this.setData(patch);
     if (status === 1 && !inv.legacyReadonly) this.loadMyReview(inv);
     this.loadPartnerCredit(inv);
   },
@@ -249,13 +273,17 @@ Page({
     const memberId = partnerMemberId(inv, this.data.box);
     if (!memberId) return;
     const that = this;
+    const ctx = this._captureContext();
+    const inviteId = String(inv.inviteId);
     app.sendRequest({
       hideLoading: true, silentError: true,
       url: '/api/coop/credit', method: 'POST',
       data: JSON.stringify({ memberId: memberId }), header: jsonHeader(),
       success(res) {
+        // 刷新会再要一次。只认这一次:晚到的上一笔不能把页上的履约率盖回去,离开后也不写。
+        if (!that._isCurrent(ctx)) return;
         const credit = res && String(res.code) === '200' ? shapeCredit(res.data) : null;
-        if (credit && that.data.invite && String(that.data.invite.inviteId) === String(inv.inviteId)) {
+        if (credit && that.data.invite && String(that.data.invite.inviteId) === inviteId) {
           that.setData({ partnerCredit: credit });
         }
       },
@@ -405,7 +433,7 @@ Page({
       success(res) {
         markCoopListDirty();
         if (status === 1 && String(res && res.code) === '200') markMerchantWorkbenchStale();
-        if (!that._isCurrent(ctx)) return;
+        if (!that._isCurrent(ctx)) { refreshLiveCoopList(ctx.identity); return; }
         that.setData({ submitting: false });
         // L07-064:业务失败也可能是状态已变(对方先处理/重复提交) ⇒ 提示后重读真实状态
         if (String(res && res.code) !== '200') { toast((res && res.msg) || '没能提交，请重试'); that.load(); return; }
@@ -417,7 +445,7 @@ Page({
         markCoopListDirty();
         // 结果待确认:可能已接受,回工作台按已变化处理
         if (status === 1) markMerchantWorkbenchStale();
-        if (!that._isCurrent(ctx)) return;
+        if (!that._isCurrent(ctx)) { refreshLiveCoopList(ctx.identity); return; }
         that.setData({ submitting: false });
         // L07-064:断网时请求可能已提交 ⇒ 说「结果待确认」并重读真实状态
         toast('网络异常，结果待确认');
@@ -522,6 +550,10 @@ Page({
     if (!this._isCurrent(ctx)) return;
     const inv = this.data.invite;
     if (!inv || inv.legacyReadonly || this._perkLoading) return;
+    if (inv.termsFrozen) {
+      this.setData({ showPerkPick: false, actionReceipt: '', actionError: '条款已锁定，不能再申报供给' });
+      return;
+    }
     if (inv.identityError || !parseInviteId(inv.inviteId)) return;
     const inviteId = inv.inviteId;
     const TYPE = ['礼品', '优惠券', '折扣'];
@@ -598,6 +630,10 @@ Page({
     const inv = this.data.invite;
     const inviteId = inv && inv.inviteId;
     if (!inv || !parseInviteId(inviteId)) return;
+    if (inv.termsFrozen) {
+      this.setData({ showPerkPick: false, perkSaving: false, actionReceipt: '', actionError: '条款已锁定，不能再申报供给' });
+      return;
+    }
     const ids = this.data.perkTemplates.filter(function (t) { return t.checked; }).map(function (t) { return t.id; });
     const that = this;
     this.setData({ perkSaving: true, actionReceipt: '', actionError: '' });

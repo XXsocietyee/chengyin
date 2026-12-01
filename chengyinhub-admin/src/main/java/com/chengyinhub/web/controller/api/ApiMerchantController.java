@@ -294,7 +294,23 @@ public class ApiMerchantController extends BaseController {
                 }
             }
 
-            return success(mmsMerchant);
+            AjaxResult result = success(mmsMerchant);
+            // 1201 A-01:与 access/me 同一判定 —— 本人行已通过且启用、经营身份却没能生效时标 ACTIVATING,
+            // 申请页/工作台按「待生效」呈现,不再显示「已生效 · 进入经营台」把人送回被拒的经营台。
+            if (ApiMerchantOperatorController.isApprovedOwnApplication(memberId, mmsMerchant)
+                    && !ownerAccessActive(memberId, mmsMerchant.getId())) {
+                result.put("applicationState", "ACTIVATING");
+            }
+            return result;
+        }
+    }
+
+    private boolean ownerAccessActive(Long memberId, Long merchantId) {
+        try {
+            MerchantAccessContext access = merchantAccessService.resolve(memberId);
+            return access != null && merchantId.equals(access.getMerchantId());
+        } catch (ServiceException denied) {
+            return false;
         }
     }
 
@@ -846,10 +862,7 @@ public class ApiMerchantController extends BaseController {
     }
 
     /**
-     * 保存门店形象。avatar 两种合法形态:
-     *   px1:xxx   小程序内置的预设像素形象,存编码不存图
-     *   图片 URL   商家上传的照片,已在端上处理成像素画再上传
-     * 其余一律拒 —— 不校验的话这个字段会变成任意字符串的垃圾场,而它最终要进 img src。
+     * 保存门店形象。预设 px1:xxx 直接保存。其余照片必须是当前商家已审核的附件，任意主机拒绝。
      */
     @PostMapping("/npc/save")
     public AjaxResult npcSave(@RequestBody NpcProfile body) {
@@ -883,9 +896,16 @@ public class ApiMerchantController extends BaseController {
         if (knowledge != null && knowledge.length() > NPC_KNOWLEDGE_MAX) {
             return error("店铺知识最多 " + NPC_KNOWLEDGE_MAX + " 个字");
         }
-        boolean preset = com.chengyinhub.business.support.NpcAvatar.isPreset(avatar);
         if (!com.chengyinhub.business.support.NpcAvatar.isAllowed(avatar)) {
             return error("形象格式不支持");
+        }
+        boolean preset = com.chengyinhub.business.support.NpcAvatar.isPreset(avatar);
+        if (!preset) {
+            try {
+                avatar = mediaReferences.requireAttachment(memberId, avatar, true);
+            } catch (ServiceException rejected) {
+                return error(rejected.getMessage() == null ? "形象格式不支持" : rejected.getMessage());
+            }
         }
 
         String secMsg = wxContentSecurityService.checkText(

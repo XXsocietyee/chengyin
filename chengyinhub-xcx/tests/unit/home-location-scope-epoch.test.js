@@ -1,4 +1,5 @@
 'use strict'
+let listRequests = []
 const { test, beforeEach } = require('node:test')
 const assert = require('node:assert/strict')
 let config, member, token, requests, locations, modals, writes, recorded, app, toasts, loading
@@ -15,10 +16,12 @@ function consent(patch) {
     eventType:'AGREE', requestId:'home-consent-original' }, patch)
 }
 beforeEach(() => {
+  listRequests=[]
   member='1001'; token='normal-session'; requests=[]; locations=[]; modals=[]; writes=[]; toasts=[]; loading=false
   recorded=() => Promise.resolve({requestId:'home-consent-original',response:{code:200,data:consent()}})
   app={ globalData:{}, getUserID:()=>member, getUserType:()=>0, getImgUrl:value=>value,
-    sendRequest:request=>{requests.push(request);return {abort(){}}},
+    // 12-01:城市变了会按城市重拉编辑精选/附近活动;这些列表请求单独记,本文件只数定位与同意相关请求
+    sendRequest:request=>{(/^\/api\/(topic|activity)\/list$/.test(request.url)?listRequests:requests).push(request);return {abort(){}}},
     recordConsent:input=>{writes.push(input);return recorded()} }
   Object.defineProperty(app.globalData,'authorization',{get:()=>token})
   wx.getLocation=value=>locations.push(value)
@@ -86,6 +89,9 @@ test('坐标仅换城市，不进页面data、附近排序或账号资料',()=>{
   assert.deepEqual(r.data,{latitude:31.230416,longitude:121.473701});assert.equal(p.data.locationInfo,undefined)
   r.success({code:200,data:{city:'上海市'}});assert.equal(p.data.city,'上海市')
   assert.equal(requests.some(x=>x.url==='/api/user/update'||x.url==='/api/activity/list'),false)
+  // 城市确定后按城市重拉列表:只带城市名,不带坐标
+  assert.equal(listRequests.some(x=>x.data&&('latitude' in x.data||'longitude' in x.data)),false)
+  assert.equal(listRequests.at(-1).data.city_keyword,'上海')
 })
 test('无效坐标、换账号后迟到城市结果不写入当前页面',()=>{
   const p=page();latest(p);locations[0].success({latitude:NaN,longitude:121})
@@ -153,10 +159,26 @@ test('隐藏首页立即收loading，迟到GPS不得继续逆地理请求',()=>{
   assert.equal(requests.some(x=>x.url==='/api/map/reverse-geocode'),false)
   assert.deepEqual(toasts,[])
 })
-test('回到首页重新读取该账号同意，不复用隐藏前的取位回执',async()=>{
+test('L10-002 没有在途定位时切回首页不读取同意、不调用精确位置',async()=>{
   const p=page();p.data.isAppReady=true
   p.getUserData=()=>{};p.loadContinueExplore=()=>{}
   p.onHide();p.onShow()
+  await new Promise(resolve=>setTimeout(resolve,120))
+  assert.equal(requests.some(x=>x.url==='/api/compliance/consents/latest'),false)
+  assert.equal(requests.some(x=>x.url==='/api/map/reverse-geocode'),false)
+  assert.equal(locations.length,0);assert.equal(loading,false)
+})
+test('定位在途时离开再回来才重读同意，迟到回执不能取位',async()=>{
+  const p=page();p.data.isAppReady=true
+  p.getUserData=()=>{};p.loadContinueExplore=()=>{}
+  p.getHomeCityLocation()
+  const first=requests.find(x=>x.url==='/api/compliance/consents/latest')
+  assert.ok(first)
+  p.onHide()
+  first.success({code:200,data:consent()})
+  assert.equal(locations.length,0)
+  requests.length=0
+  p.onShow()
   await new Promise(resolve=>setTimeout(resolve,120))
   const r=requests.find(x=>x.url==='/api/compliance/consents/latest')
   assert.ok(r);assert.equal(locations.length,0)

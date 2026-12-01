@@ -1,5 +1,6 @@
 const priceInput = require('../../../utils/price-input.js')
 const modal = require('../../../utils/modal.js');
+const { releaseNativeBackGuards } = require('../../../utils/native-back-guard.js');
 const authorWrites = require('../../../utils/author-write-recovery.js');
 const mediaPreview = require('../../../utils/media-preview.js');
 const cyToast = require('../../../utils/toast.js');
@@ -502,7 +503,10 @@ Page({
     if (target >= 0 && target !== this.data.step) {
       this.setData({ step: target, progress: buildProgress(STEPS, target) }, () => this.refreshPrimaryActionState())
     }
-    setTimeout(() => {
+    if (this._scrollTimer) clearTimeout(this._scrollTimer)
+    this._scrollTimer = setTimeout(() => {
+      this._scrollTimer = null
+      if (this._unloaded) return
       wx.pageScrollTo({ selector, duration: 250, offsetTop: 24 })
     }, 60)
   },
@@ -919,6 +923,7 @@ Page({
     if (this._leftForTemplate && this._formBootstrapped) { this._leftForTemplate = false; this.getTempList() } },
   onUnload() { this._loginContinuationEpoch = (this._loginContinuationEpoch || 0) + 1;
     this._unloaded = true
+    if (this._scrollTimer) { clearTimeout(this._scrollTimer); this._scrollTimer = null }
     this._activityIdentityToken = (this._activityIdentityToken || 0) + 1
     this._accessRequestToken = (this._accessRequestToken || 0) + 1
     this._templateRequestToken = (this._templateRequestToken || 0) + 1
@@ -940,7 +945,8 @@ Page({
       confirmText: '放弃',
       cancelText: '继续编辑',
       success: (res) => {
-        if (res.confirm) wx.navigateBack({ delta: 1, fail() { wx.switchTab({ url: '/pages/talent/list/index' }) } })
+        // F4 P0-2:返回守卫开着时 navigateBack 会被它吃掉,先撤守卫再退页
+        if (res.confirm) releaseNativeBackGuards(() => wx.navigateBack({ delta: 1, fail() { wx.switchTab({ url: '/pages/talent/list/index' }) } }))
       }
     })
   },

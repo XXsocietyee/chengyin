@@ -14,6 +14,10 @@ const { createCheckoutWorkflow, hasCompletePaymentParams } = require('../../../u
 const { createPaymentVerifier } = require('../../../utils/checkout/payment-verifier.js');
 const { inactiveAccess, normalizeMerchantAccess } = require('../../../utils/merchant-access-policy.js');
 const { buildActiveSubscriptions } = require('../utils/merchant-subscription-view.js');
+// F3-2:升级权益是虚拟商品,iOS 不得走普通微信支付 —— iOS 上不展示自助购买,改为「联系运营开通」。
+function clientPlatform() {
+  try { return wx.getSystemInfoSync().platform || ''; } catch (e) { return ''; }
+}
 // 胶囊图标走 cy-tag-sheet 的 Figma 图标表(文件名),不再用 cy-icon 的分类图标名(L11)
 const { tagIconName } = require('../components/cy/tag-sheet/model.js');
 const { isValidMobile } = require('../../../utils/form-state.js');
@@ -245,7 +249,13 @@ Page({
     // 从相册/裁剪页回来:上传回调还没落地,这次不刷新(刷新会挡住随后的保存),只把返回守卫重新挂上
     const backFromPicker = this._imagePicking && this._pickingHidden;
     if (backFromPicker) this._endPicking();
-    if (!backFromPicker && !this.data.chipSheet.show && !this.data.hoursOpen) {
+    let systemPickerReturn = false;
+    if (this._pickerReturn) {
+      this._pickerReturn = false;
+      const memberId = String(app.getUserID() || '');
+      systemPickerReturn = !!(memberId && memberId === this._pickerMember);
+    }
+    if (!backFromPicker && !systemPickerReturn && !this.data.chipSheet.show && !this.data.hoursOpen) {
       if (this._loadedOnce && this.canReadProfileView() && !this.data.fieldSheet.show && !this.data.imageEditor) this.load();
     }
     const coopView = this.data.view === 'coop';
@@ -264,6 +274,10 @@ Page({
   },
   onHide() {
     if (this._imagePicking) this._pickingHidden = true;
+    else if (this._systemPickerOpen) {
+      this._systemPickerOpen = false;
+      this._pickerReturn = true;
+    }
     merchantTheme.merchantPageRestore && merchantTheme.merchantPageRestore();
   },
   onUnload() {
@@ -275,6 +289,14 @@ Page({
     if (this._loadWatchdog) {
       clearTimeout(this._loadWatchdog);
       this._loadWatchdog = null;
+    }
+    if (this._categoryLoadingTimer) {
+      clearTimeout(this._categoryLoadingTimer);
+      this._categoryLoadingTimer = null;
+    }
+    if (this._backGuardTimer) {
+      clearTimeout(this._backGuardTimer);
+      this._backGuardTimer = null;
     }
     if (this._commerceWorkflow) {
       this._commerceWorkflow.destroy();
@@ -545,7 +567,7 @@ Page({
     const finish = (enabled) => {
       if (!this._commerceCurrent(scope) || epoch !== this._capabilityEpoch) return;
       this.setData({ capabilityState: typeof enabled === 'boolean' ? 'ready' : 'error',
-        chargeEnabled: typeof enabled === 'boolean' ? enabled : null });
+        chargeEnabled: typeof enabled === 'boolean' ? (enabled && clientPlatform() !== 'ios') : null });
     };
     app.sendRequest({
       hideLoading: true, autoErrorToast: false,
@@ -628,7 +650,7 @@ Page({
       createOrder(payload, cb) {
         return app.sendRequest({
           url: '/api/merchant/commerce/order', method: 'POST',
-          data: JSON.stringify(payload),
+          data: JSON.stringify(Object.assign({}, payload, { clientPlatform: clientPlatform() })),
           header: { 'Content-Type': 'application/json' },
           success(res) {
             if (!that._commerceCurrent(scope)) return;
@@ -854,7 +876,11 @@ Page({
     const n = this.data;
     if (n.imageEditor || (n.fieldSheet && n.fieldSheet.show) || n.discardVisible || (n.chipSheet && n.chipSheet.show)) {
       this.setData({backGuardOff: true});
-      setTimeout(() => { if (!this._destroyed) this.setData({backGuardOff: false}); }, 50);
+      if (this._backGuardTimer) clearTimeout(this._backGuardTimer);
+      this._backGuardTimer = setTimeout(() => {
+        this._backGuardTimer = null;
+        if (!this._destroyed) this.setData({backGuardOff: false});
+      }, 50);
     }
   },
   discardField() {
@@ -1218,12 +1244,16 @@ Page({
     if (this.data.saving || this.data.refreshing) return;
     const that = this;
     const lat = Number((this.data.m || {}).locationLat), lng = Number((this.data.m || {}).locationLng);
+    this._systemPickerOpen = true;
+    this._pickerMember = String(app.getUserID() || '');
     wx.chooseLocation(Object.assign(lat && lng ? { latitude: lat, longitude: lng } : {}, {
       success(r) {
+        if (String(app.getUserID() || '') !== that._pickerMember) return;
         if (that.data.saving || that.data.refreshing) return;
         that.saveDecor({locationLat:r.latitude, locationLng:r.longitude, address:r.address || r.name || ''});
       },
-      fail(err) { handleLocationPickFailure(err); }
+      fail(err) { handleLocationPickFailure(err); },
+      complete() { that._systemPickerOpen = false; },
     }));
   },
 

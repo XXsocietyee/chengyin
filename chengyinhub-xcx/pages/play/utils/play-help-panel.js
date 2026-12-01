@@ -22,7 +22,10 @@ const RENDERABLE = ['TEXT', 'IMAGE', 'LETTER', 'DIGIT', 'ANSWER', 'POOL_TRIM'];
 const data = { helpPanel: { show: false, enabled: false, nodeId: '',
   freeLeft: null, rows: [], skip: null, notice: '', receipt: null, receiptOpen: false, receiptError: '', busy: false,
   // qx-u3 morph:busyLevel = 正在解锁的那一层(行尾收成转圈),doneLevel = 刚解锁、正在亮勾的那一层
-  busyLevel: null, doneLevel: null } };
+  busyLevel: null, doneLevel: null,
+  // 充能解锁提示:免费提示去除冷冰冰的二次确认弹窗,可选摇一摇或轻点光球充能至 100%
+  hintChallenge: null,
+  charge: null } };
 
 const ok = body => body && Number(body.code) === 200;
 const definitive = body => body && !body.httpFail && !body.netFail && /^4\d\d$/.test(String(body.code));
@@ -36,7 +39,8 @@ function newRequestId() {
 
 /** 服务端层列表 → 行。顺序就是作者顺序;前一层(非跳过)没解锁的层置灰,标「需先看上一层」。 */
 function project(view) {
-  if (!view || view.enabled !== true || !Array.isArray(view.layers)) return { enabled: false, rows: [], skip: null, freeLeft: null };
+  if (!view || view.enabled !== true || !Array.isArray(view.layers)) return { enabled: false, rows: [], skip: null, freeLeft: null, hintChallenge: null };
+  const rootChallenge = view.hintChallenge && typeof view.hintChallenge === 'object' ? view.hintChallenge : null;
   const rows = [];
   let skip = null;
   let previousUnlocked = true;
@@ -60,11 +64,12 @@ function project(view) {
     else if (usable && cost === 0) state = 'free';   // 作者明确标 0 = 免费,不消耗共享次数
     rows.push({ level: layer.level, type, label: TYPE_LABEL[type] || '提示', state, cost: state === 'cost' ? cost : 0,
       action: { review: '重看', gated: '需先看上一层', free: '免费', cost: cost + ' 积分', unavailable: '暂不可用' }[state],
+      hintChallenge: layer.hintChallenge || rootChallenge || null,
       content: null, contentType: '', charge: '', pending: false, error: '' });
     previousUnlocked = unlocked;
   });
   const freeLeft = nonNegInt(view.remainingFreeUses) ? view.remainingFreeUses : null;
-  return { enabled: rows.length > 0 || !!skip, rows, skip, freeLeft };
+  return { enabled: rows.length > 0 || !!skip, rows, skip, freeLeft, hintChallenge: rootChallenge };
 }
 
 /** helpReceipt → 明细行。只搬服务端数;缺明细只给净分与「明细待补」,不补 0 行。 */
@@ -179,9 +184,83 @@ function methods(send) {
         { pending: !!pending[this._helpPendingKey(c, 'use', row.level)] }));
       this._helpSet({ rows, skipPending: !!pending[this._helpPendingKey(c, 'skip', 0)] });
     },
-    closeHelpPanel() { this._helpSet({ show: false }); },
+    closeHelpPanel() { this._stopHintCharge(); this._helpSet({ show: false, charge: null }); },
+    _stopHintCharge() {
+      const hadAccel = !!this._hintChargeAccel;
+      if (this._hintChargeAccel && typeof wx !== 'undefined' && typeof wx.offAccelerometerChange === 'function') {
+        try { wx.offAccelerometerChange(this._hintChargeAccel); } catch (e) {}
+      }
+      if (hadAccel && typeof wx !== 'undefined' && typeof wx.stopAccelerometer === 'function') {
+        try { wx.stopAccelerometer(); } catch (e) {}
+      }
+      this._hintChargeAccel = null;
+      this._hintChargeRow = null;
+      this._hintChargeContext = null;
+      const cur = this.data && this.data.helpPanel && this.data.helpPanel.charge;
+      if (cur && cur.active) {
+        this._helpSet({ charge: Object.assign({}, cur, { active: false }) });
+      }
+    },
+    _startHintCharge(row, c) {
+      this._stopHintCharge();
+      const kitChallenge = (this.data.playKit && this.data.playKit.kit && this.data.playKit.kit.hintChallenge)
+        || (this.data.advancedPlay && this.data.advancedPlay.node && this.data.advancedPlay.node.advancedConfig && this.data.advancedPlay.node.advancedConfig.hintChallenge)
+        || null;
+      const challenge = (row && row.hintChallenge) || (this.data.helpPanel && this.data.helpPanel.hintChallenge) || kitChallenge || null;
+      const rawTarget = challenge && (challenge.target != null ? challenge.target : challenge.targetTaps);
+      const targetTaps = Number(rawTarget) > 0
+        ? Math.min(12, Math.floor(Number(rawTarget)))
+        : 6;
+      const prompt = (challenge && challenge.prompt) || ('摇一摇手机或轻点光球 ' + targetTaps + ' 次充能');
+      this._hintChargeRow = row;
+      this._hintChargeContext = c;
+      this._hintChargeLastShake = 0;
+      this._helpSet({ charge: { active: true, level: row.level, label: row.label, progress: 0, taps: 0, targetTaps, target: targetTaps, prompt } });
+      if (typeof wx !== 'undefined' && typeof wx.onAccelerometerChange === 'function') {
+        const handler = (res) => {
+          const cur = this.data.helpPanel && this.data.helpPanel.charge;
+          if (!cur || !cur.active) return;
+          const x = Number(res && res.x) || 0, y = Number(res && res.y) || 0, z = Number(res && res.z) || 0;
+          const mag = Math.sqrt(x * x + y * y + z * z);
+          const now = Date.now();
+          if (mag >= 1.85 && now - (this._hintChargeLastShake || 0) >= 260) {
+            this._hintChargeLastShake = now;
+            this.tapHintChargeOrb();
+          }
+        };
+        this._hintChargeAccel = handler;
+        try {
+          if (typeof wx.startAccelerometer === 'function') wx.startAccelerometer({ interval: 'ui' });
+          wx.onAccelerometerChange(handler);
+        } catch (e) {}
+      }
+    },
+    tapHintChargeOrb() {
+      const charge = this.data.helpPanel && this.data.helpPanel.charge;
+      const row = this._hintChargeRow;
+      const c = this._hintChargeContext;
+      if (!charge || !charge.active || !row) return;
+      const taps = charge.taps + 1;
+      const target = charge.targetTaps || 6;
+      const progress = Math.min(100, Math.round((taps / target) * 100));
+      if (typeof wx !== 'undefined' && typeof wx.vibrateShort === 'function') {
+        try { wx.vibrateShort({ type: progress >= 100 ? 'medium' : 'light' }); } catch (e) {}
+      }
+      if (progress >= 100) {
+        this._stopHintCharge();
+        this._helpSet({ charge: null });
+        if (!c || this._helpCurrent(c)) this._helpUse(row, false);
+        return;
+      }
+      this._helpSet({ charge: Object.assign({}, charge, { taps, progress }) });
+    },
+    cancelHintCharge() {
+      this._stopHintCharge();
+      this._helpSet({ charge: null });
+    },
     tapHelpRow(e) {
-      const level = Number(e && e.currentTarget && e.currentTarget.dataset.level);
+      const ds = (e && e.currentTarget && e.currentTarget.dataset) || {};
+      const level = Number(ds.level);
       const row = this.data.helpPanel.rows.find(item => item.level === level);
       if (!row || this.data.helpPanel.busy) return;
       if (row.pending) return this._helpUse(row, true);
@@ -190,7 +269,14 @@ function methods(send) {
       if (row.state === 'review') return this._helpUse(row, false);
       if (row.state !== 'free' && row.state !== 'cost') return;
       const c = this._helpCapture();
-      modal.show({ title: row.label, content: row.state === 'free' ? '本次免费查看' : '查看将消耗 ' + row.cost + ' 积分',
+      if (row.state === 'free') {
+        if (row.hintChallenge || String(ds.charge || '') === '1') {
+          this._startHintCharge(row, c);
+          return;
+        }
+        return this._helpUse(row, false);
+      }
+      modal.show({ title: row.label, content: '查看将消耗 ' + row.cost + ' 积分',
         confirmText: '查看', success: res => { if (res.confirm && this._helpCurrent(c)) this._helpUse(row, false); } });
     },
     _helpUse(row, recovering) {

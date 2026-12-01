@@ -24,7 +24,8 @@
 /* 纸感:邮票贴在纸上要有轻微落影(暗底才不用投影,浅底必须有,否则邮票和纸糊成一片) */
 .al-item { position: absolute; background: var(--cy-color-bg-surface);
   box-shadow: 0 2rpx 10rpx rgba(0,0,0,.12); /* ds-ok: 浅底纸感落影,tokens 的阴影档是暗底(注明不用投影),无对应日值 token */ }
-.al-img { width: 100%; height: 100%; display: block; } /* ds-ok: 空态整屏居中前的顶部留白，把空态往屏幕中段压 */
+.al-img { width: 100%; height: 100%; display: block; }
+.al-img--missing { display: flex; align-items: center; justify-content: center; color: var(--cy-color-text-tertiary); } /* ds-ok: 空态整屏居中前的顶部留白，把空态往屏幕中段压 */
 /* R1:去紫色化——空态 CTA 与悬浮「+」原用 --cy-color-brand(亮紫),
    全站按钮统一黑白基调,不借品牌紫做强调,改用与 .al-root 顶部同一套主操作色 token */
 .al-more { text-align: center; padding: 32rpx; color: var(--cy-color-text-tertiary); font-size: var(--cy-font-label); }

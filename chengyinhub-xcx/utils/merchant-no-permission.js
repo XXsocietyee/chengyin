@@ -5,7 +5,8 @@
 const APPLY_URL = '/pages/merchant/apply/index';
 const MERCHANT_HOME = '/pages/merchant/index/index';
 
-function denyCtaText(member) { return member === true ? '返回' : '申请入驻'; }
+// applicant:有本人商家行但未生效(1201 A-01)—— 去处同是申请页,那里显示申请状态,文案不再叫人「申请入驻」
+function denyCtaText(member, applicant) { return member === true ? '返回' : applicant === true ? '查看申请状态' : '申请入驻'; }
 
 // owner = 发起的页面/组件实例,拿来上一次性导航锁,连点只走一次
 function followDenyCta(owner, member, fallbackUrl) {
@@ -21,4 +22,11 @@ function followDenyCta(owner, member, fallbackUrl) {
   else wx.reLaunch({ url: fallbackUrl || MERCHANT_HOME, complete: done });
 }
 
-module.exports = { APPLY_URL, denyCtaText, followDenyCta };
+const { APPLICATION_STATES } = require('./merchant-access-policy.js');
+// 页面自己判到无权限(已归一的 access/me)时用:与守卫同一套去处文案
+function denyCtaForAccess(access) {
+  const a = access || {};
+  return denyCtaText(a.active === true, a.active !== true && APPLICATION_STATES.indexOf(a.applicationState) >= 0);
+}
+
+module.exports = { APPLY_URL, denyCtaText, denyCtaForAccess, followDenyCta };

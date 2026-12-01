@@ -8,15 +8,6 @@ const { isRecord } = require('../../utils/response-shape.js');
 const toast = require('../../utils/toast.js');
 const mediaPreview = require('../../utils/media-preview.js');
 
-function difficultyMeta(difficulty) {
-  var d = String(difficulty || '').trim();
-  if (d === '低') return { letter: '简', label: '简易难度' };
-  if (d === '高') return { letter: '难', label: '困难难度' };
-  if (d === '中') return { letter: '中', label: '中等难度' };
-  if (d) return { letter: d.charAt(0), label: d + '难度' };
-  return { letter: '—', label: '难度待定' };
-}
-
 // 能力 tab 的标签行。三组键值卡压成三行「标签 + chips」——
 // 类别与场所本来就是多值(顿号/中点分隔的串),拆成 chip 比挤在一行右对齐好读。
 // 分隔符与 utils/templateDetail.js 的 joinCategories 保持一致(中点),再兼容中英文顿号逗号。
@@ -169,8 +160,6 @@ Page({
     publisherText: '城瘾',
     isOfficialPublisher: false,
     capExpanded: {},
-    difficultyLetter: '—',
-    difficultyLabel: '难度待定',
     isTopicTemplate: false,
     loading: true,
     loadError: false,
@@ -194,7 +183,9 @@ Page({
     // 详情回包前保持默认文案,goPrimary 在 canEdit 未确认时不进编辑页。
     primaryLabel: '应用',
     // V-11(2026-10-29 业主):每个模板都给「详情 / 能力」两个 tab(机制型官方模板也有能力页);常量只在初始数据里给一次
-    tplTabs: [TAB_DETAILS, TAB_CAPABILITIES]
+    tplTabs: [TAB_DETAILS, TAB_CAPABILITIES],
+    reportReasonShow: false,
+    reportReasonItems: []
   },
 
   onLoad(options) {
@@ -263,7 +254,6 @@ Page({
 
   applyDetailPayload(raw) {
     var normalized = templateDetailUtil.normalizeTemplateDetail(raw || {});
-    var meta = difficultyMeta(normalized.info.difficulty);
     var detail = buildDetailDisplay(normalized.info, normalized.categoryText);
     var publisher = resolvePublisherDisplay(normalized.info, this.data.scope);
     var capRows = buildCapRows(normalized.info, normalized.categoryText);
@@ -281,8 +271,6 @@ Page({
       sceneIcons: detail.sceneIcons,
       isTopicTemplate: detail.isTopicTemplate,
       capExpanded: {},
-      difficultyLetter: meta.letter,
-      difficultyLabel: meta.label,
       descExpanded: false,
       descNeedMore: false,
       ruleExpanded: false,
@@ -310,6 +298,63 @@ Page({
       });
     });
   },
+
+  _runTemplateReport(submit) {
+    if (this.data.loading || this.data.loadError || !this.data.id || this._contentReporting) return;
+    if (this.data.isMyScope && this.data.info && this.data.info.canEdit === true) return;
+    const id = this.data.id;
+    const modal = require('../../utils/modal.js');
+    const toast = require('../../utils/toast.js');
+    const reportSheet = require('../../utils/community-report-sheet.js');
+    if (app.ensureLoginFor && !app.ensureLoginFor('report', () => this._runTemplateReport(submit), { owner: this, target: () => [id] })) return;
+    const owner = String(app.getUserID() || '');
+    const current = () => !this._unloaded && !this._disposed && owner === String(app.getUserID() || '');
+    const done = () => { this._contentReporting = false; };
+    this._contentReporting = true;
+    modal.show({
+      title: '举报内容',
+      content: '确认举报这条内容？举报后将提交平台审核。',
+      confirmText: '举报',
+      success: (res) => {
+        if (!res.confirm || !current()) { done(); return; }
+        app.sendRequest({
+          hideLoading: true, silentError: true, url: '/api/v1/community/capabilities', method: 'GET', data: {},
+          success: (resp) => {
+            if (!current()) { done(); return; }
+            const reasons = resp && Number(resp.code) === 200 && resp.data && resp.data.reporting && Array.isArray(resp.data.reporting.reasons)
+              ? resp.data.reporting.reasons.map((r) => r && typeof r.label === 'string' ? r.label.trim() : '').filter(Boolean) : [];
+            if (!reasons.length) { done(); toast('举报原因暂不可用'); return; }
+            reportSheet.open(this, reasons, { aborted: false }).then((index) => {
+              if (!current()) { done(); return; }
+              submit({ id: id, reason: reasons[index] }, {
+                done: done, current: current,
+                success: (r) => { done(); if (current()) toast((r && r.msg) || (r && r.code == '200' ? '已提交举报' : '举报失败')); },
+                fail: () => { done(); if (current()) toast('网络异常，请重试'); }
+              });
+            }, (error) => { done(); if (current() && error && Number(error.code) !== 499) toast(error.msg || '举报失败'); });
+          },
+          fail: () => { done(); if (current()) toast('网络异常，请重试'); }
+        });
+      },
+      fail: done
+    });
+  },
+  reportTemplate() {
+    const toast = require('../../utils/toast.js');
+    this._runTemplateReport((data, cb) => app.sendRequest({
+      hideLoading: true, silentError: true, url: '/api/template/report', method: 'POST', data: data,
+      success: cb.success, fail: () => { cb.done(); if (cb.current()) toast('网络异常，请重试'); }
+    }));
+  },
+  reportPersonalTemplate() {
+    const toast = require('../../utils/toast.js');
+    this._runTemplateReport((data, cb) => app.sendRequest({
+      hideLoading: true, silentError: true, url: '/api/template/personal-report', method: 'POST', data: data,
+      success: cb.success, fail: () => { cb.done(); if (cb.current()) toast('网络异常，请重试'); }
+    }));
+  },
+  onReportReasonSelect(e) { require('../../utils/community-report-sheet.js').select(this, e); },
+  onReportReasonCancel() { require('../../utils/community-report-sheet.js').cancel(this); },
 
   getData() {
     var that = this;

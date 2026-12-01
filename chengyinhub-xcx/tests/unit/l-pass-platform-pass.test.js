@@ -1,5 +1,5 @@
 'use strict';
-// l-pass 通行证:视图只读服务端事实;iOS 走虚拟支付;SDK 成功不等于已付;持有者结账 ¥0.0「免费领取」。
+// l-pass 通行证:视图只读服务端事实;iOS 走虚拟支付;SDK 成功不等于已付;持有者结账 ¥0「免费领取」。
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -24,14 +24,14 @@ test('关闭时整页不出售', () => {
 test('套餐卡:第一版只卖月卡并默认选中,标签写 30天·不自动续费,价格来自服务端分', () => {
   const v = pp.passView(ov, '', 'android', true);
   assert.equal(v.selected, 'MONTH');
-  assert.deepEqual(v.plans.map((p) => [p.code, p.price, p.line, p.best]), [['MONTH', '首发价 ¥39.0', '30天·不自动续费', false]]);
+  assert.deepEqual(v.plans.map((p) => [p.code, p.price, p.line, p.best]), [['MONTH', '首发价 ¥39', '30天·不自动续费', false]]);
   assert.equal(v.count, 12);
 });
 
-test('按钮写服务端金额(OR-047 定稿):未持有「开通通行证 ¥39.0」,持有「续买30天 ¥39.0」', () => {
-  assert.equal(pp.passView(ov, '', 'ios', true).buyLabel, '开通通行证 ¥39.0');
+test('按钮写服务端金额(OR-047 定稿):未持有「开通通行证 ¥39」,持有「续买30天 ¥39」', () => {
+  assert.equal(pp.passView(ov, '', 'ios', true).buyLabel, '开通通行证 ¥39');
   const held = pp.passView(Object.assign({}, ov, { holding: { active: true } }), '', 'ios', true);
-  assert.equal(held.buyLabel, '续买30天 ¥39.0');
+  assert.equal(held.buyLabel, '续买30天 ¥39');
 });
 
 test('购买前须知:可玩主题 / 有效期取服务端,适用范围与退款规则取 terms,缺项不出', () => {
@@ -77,7 +77,7 @@ test('持有中:按钮写续期,有效期取服务端 coverageEnd', () => {
   const v = pp.passView(Object.assign({}, ov, { holding: { active: true, validTo: '2027-11-10 12:00:00', coverageEnd: '2027-12-10 12:00:00' } }), '', 'android', true);
   assert.equal(v.active, true);
   assert.equal(v.untilText, '2027.12.10');
-  assert.equal(v.buyLabel, '续买30天 ¥39.0');
+  assert.equal(v.buyLabel, '续买30天 ¥39');
   const t = pp.passView(Object.assign({}, ov, { holding: { active: true, validToText: '2027-12-10', coverageEnd: '2027-12-10 12:00:00' } }), '', 'android', true);
   assert.equal(t.untilText, '2027-12-10', 'OR-047:有效期优先用服务端 validToText');
 });
@@ -124,6 +124,42 @@ test('虚拟支付:SDK 成功但服务端一直未付 → 确认中并带回订�
   const r = await pp.purchase(fakeDeps(xpayScript()).deps, 'MONTH', 'XPAY');
   assert.equal(r.state, 'pending');
   assert.equal(r.orderNo, 'PPO2');
+});
+
+test('订单回查定时器在离页取消后清掉,不再排下一跳', async () => {
+  const pending = new Map();
+  let seq = 1;
+  const origSet = global.setTimeout;
+  const origClear = global.clearTimeout;
+  global.setTimeout = (fn, ms) => {
+    const id = seq++;
+    pending.set(id, { fn, ms });
+    return id;
+  };
+  global.clearTimeout = (id) => { pending.delete(id); };
+  try {
+    const script = xpayScript();
+    const request = (o) => Promise.resolve(script(o));
+    const task = pp.purchase({ request, wx: script.wx }, 'MONTH', 'XPAY');
+    await new Promise((resolve) => origSet(resolve, 0));
+    assert.equal(pending.size, 1, '回查间隔必须落在可清除的定时器上');
+    assert.equal([...pending.values()][0].ms, 1500);
+    task.cancel();
+    assert.equal(pending.size, 0, '离页必须清掉回查定时器');
+    const result = await task;
+    assert.equal(result.state, 'pending');
+    assert.equal(pending.size, 0, '取消后不得再排下一跳');
+  } finally {
+    global.setTimeout = origSet;
+    global.clearTimeout = origClear;
+  }
+});
+
+test('开通页和订单页离页取消回查', () => {
+  for (const rel of ['subpackageMember/market/membership/index.js', 'subpackageMember/market/pass-order/index.js']) {
+    const js = fs.readFileSync(path.join(ROOT, rel), 'utf8');
+    assert.match(js, /onUnload\(\) \{[\s\S]*?this\._payTask\.cancel\(\)/, rel);
+  }
 });
 
 test('同一次购买意图重试沿用同一个 requestId', async () => {
@@ -193,7 +229,7 @@ test('订单状态与退款进度只来自服务端字段,读不到的状态不�
   assert.equal(st('WHAT').state, '状态确认中');
   assert.equal(st('PAID', { reviewStatus: 'PENDING' }).refund, '退款审核中');
   assert.equal(st('PAID', { reviewStatus: 'REJECTED' }).refund, '退款申请未通过');
-  assert.equal(pp.orderRow(base).amount, '¥39.0');
+  assert.equal(pp.orderRow(base).amount, '¥39');
 });
 
 test('订单可操作性:待支付可继续、已开通且无退款记录才可申请退款', () => {
@@ -214,14 +250,14 @@ test('下单被拒:原话带回', async () => {
 
 const info = { id: 990014, selfPlay: 1, selfPlayPrice: 39, productType: 1 };
 
-test('结账:通行证覆盖 → ¥0.0、免费领取、明细多一行通行证、不出俱乐部减免与通票', () => {
+test('结账:通行证覆盖 → ¥0、免费领取、明细多一行通行证、不出俱乐部减免与通票', () => {
   const quote = { payAmount: 0, memberDiscountYuan: 39, platformPassCovered: true, refundableNow: null };
   const products = [{ productId: 1, productName: '城市包', productKind: 2, cashPrice: 88, items: [{ topicId: 990014 }] }];
   const v = checkoutView({ info, quote, quoteState: 'ready', products });
   assert.equal(v.member, true);
-  assert.equal(v.totalText, '¥0.0');
+  assert.equal(v.totalText, '¥0');
   assert.equal(v.payLabel, '免费领取');
-  assert.deepEqual(v.bill.map((r) => [r.k, r.v]), [['自玩门票 × 1', '¥39.0'], ['通行证', '你已可直接游玩']]);
+  assert.deepEqual(v.bill.map((r) => [r.k, r.v]), [['自玩门票 × 1', '¥39'], ['通行证', '你已可直接游玩']]);
   assert.equal(v.single.strike, '');
   assert.deepEqual(v.passes, []);
 });
@@ -229,7 +265,7 @@ test('结账:通行证覆盖 → ¥0.0、免费领取、明细多一行通行证
 test('结账:未覆盖时与原来一致(俱乐部减免照旧)', () => {
   const v = checkoutView({ info, quote: { payAmount: 31.2, memberDiscountYuan: 7.8 }, quoteState: 'ready' });
   assert.equal(v.member, false);
-  assert.deepEqual(v.bill.map((r) => r.v), ['¥39.0', '-¥7.8']);
+  assert.deepEqual(v.bill.map((r) => r.v), ['¥39', '-¥7.8']);
 });
 
 test('页面:新页在分包、插图用分包副本、新样式不加 keyframes、入口只在服务端开放时出现', () => {

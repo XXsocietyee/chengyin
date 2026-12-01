@@ -147,9 +147,9 @@ Page({
       success: (res) => {
         if (isBizOk(res) && res.data) { this._afterOrder(res.data); return }
         const code = res && res.reasonCode
-        // 有 reasonCode 按码说;没有码时原样显示后端提示,不改写
+        // 登记过的 reasonCode 按码说;未登记的码 / 没有码时原样显示后端原因(积分不足、已兑换过…),不吞成通用句
         // r2-join:去掉给开发看的内部编号(topicId=…),其余原文不改
-        this.setData({ buying: false, buyError: code ? mv.reasonText(code) : (mv.playerText(res && res.msg) || mv.reasonText(null)) })
+        this.setData({ buying: false, buyError: mv.orderFailureText(res) })
         if (code === 'QUOTE_EXPIRED' || code === 'QUOTE_STALE') this.quote()
       },
       // 结果未知:保留同一 requestId,再点即原样重发,由服务端重放原单
@@ -175,8 +175,10 @@ Page({
   _payCash(order) {
     const blocked = order.payment && order.payment.blockedReason
     if (blocked) { this.setData({ buying: false, buyError: mv.reasonText(blocked) }); return }
+    var cashPlatform = ''
+    try { cashPlatform = wx.getSystemInfoSync().platform || '' } catch (e) { cashPlatform = '' }
     app.sendRequest({
-      url: '/api/marketing/product/orders/' + encodeURIComponent(order.orderNo) + '/pay', method: 'POST',
+      url: '/api/marketing/product/orders/' + encodeURIComponent(order.orderNo) + '/pay?clientPlatform=' + encodeURIComponent(cashPlatform), method: 'POST',
       hideLoading: true, autoErrorToast: false,
       success: (res) => {
         const p = isBizOk(res) && res.data && res.data.payParams
@@ -250,7 +252,7 @@ Page({
   onShareAppMessage() {
     const token = this._giftToken
     if (!token) return { title: this.data.card.name, path: '/subpackageMember/market/pass/index?id=' + encodeURIComponent(this._id) }
-    this.setData({ giftShared: true })
+    // 微信在拉起转发菜单时就调用这里,用户仍可取消。不能当成已经发给好友,否则关掉面板会跳过未发出确认。
     return { title: '送你一份「' + this.data.card.name + '」', path: '/subpackageMember/market/gift/index?token=' + encodeURIComponent(token) }
   },
   goBack() {

@@ -33,7 +33,7 @@ test('本项目近期动态按真实主题/活动归属读取收入与核销，�
   const shape = require('../../utils/response-shape.js');
   const { buildProjectCards } = require('../../utils/merchant-workbench.js');
   const events = [
-    { ownerType: 1, ownerId: 7, type: 'income', label: '收入到账', content: '主题分润 +¥12.0', time: '09-30 10:00' },
+    { ownerType: 1, ownerId: 7, type: 'income', label: '收入到账', content: '主题分润 +¥12', time: '09-30 10:00' },
     { ownerType: 1, ownerId: 7, type: 'verify', label: '核销', content: '完成一笔到店核销', time: '09-30 09:00' },
     { ownerType: 2, ownerId: 7, type: 'verify', label: '核销', content: '活动到店核销', time: '09-30 08:00' },
     { ownerType: 1, ownerId: 8, type: 'income', label: '收入到账', content: '其他项目分润' },
@@ -380,10 +380,10 @@ test('合作分润列表显示净额和原额调整，只用实际返回行的�
   page.data.merchantAccess.canReadFinance = true; page._scopeMemberId = '7';
   const row = page.entryRow({ source: 'COOP_SHARE', settlementRoute: 'COOP_ORDER', refKind: 'coop_settlement', refId: '31',
     signedAmount: '30.00', originalAmount: '40.00', executedAdjustmentAmount: '-10.00', displayState: 'PENDING_SETTLEMENT' });
-  assert.equal(row.amountDisplay, '+¥30.0');
+  assert.equal(row.amountDisplay, '+¥30');
   assert.equal(row.stateText, '待入账');
   assert.equal(page.entryRow({ source: 'REDEMPTION_FEE', settlementRoute: 'COOP_ORDER', displayState: 'PENDING_SETTLEMENT' }).stateText, '待主题结算');
-  assert.match(row.coopBreakdown, /原始应结 ¥40.0.*已执行调整 −¥10.0/);
+  assert.match(row.coopBreakdown, /原始应结 ¥40.*已执行调整 −¥10/);
   page.data.entries = [row];
   page.goCoopSettlements();
   assert.equal(urls.pop(), '/pages/merchant/ledger/index?view=settlement&source=coop');
@@ -422,4 +422,129 @@ test('财务核销列表合并合法REFUND与MANUAL_CASE，未知类型不生成
   assert.doesNotMatch(row.title, /#/);
   ctx.goRedemptionDetail({ currentTarget: { dataset: { item: row } } });
   assert.deepEqual(navs, ['/pages/merchant/aftercare/detail/index?recordType=MANUAL_CASE&manualCaseId=5']);
+});
+
+function mountRefundRows() {
+  let page;
+  let memberId = '7';
+  const painted = [];
+  const urls = [];
+  require('node:vm').runInNewContext(read('pages/merchant/ledger/index.js'), {
+    Page(value) { page = value; },
+    getApp: () => ({ globalData: {}, getUserID: () => memberId }),
+    require: id => id.includes('view-model') ? { shapeAftercareListPage: data => data }
+      : (id.includes('merchant-scope') ? require('../../pages/merchant/utils/merchant-scope.js') : {}),
+    wx: {},
+  });
+  page._scopeMemberId = '7';
+  page._redemptionEpoch = 1;
+  page.refundRow = item => item;
+  page._applyRedemptionView = () => {
+    painted.push((page._refundRows || []).map(row => (
+      row.recordType === 'MANUAL_CASE' ? 'M' + row.manualCaseId : row.refundId)));
+  };
+  page.useReplies = (reply) => {
+    page.request = (url, body, done) => {
+      urls.push(url);
+      const bucket = url.match(/bucket=([^&]+)/)[1];
+      const pageNum = Number(url.match(/pageNum=(\d+)/)[1]);
+      done(reply(bucket, pageNum));
+    };
+  };
+  return {
+    page, painted, urls,
+    setMember(id) { memberId = String(id); page._scopeMemberId = String(id); },
+  };
+}
+
+function refundBody(pageNum, items, extra) {
+  return { code: 200, data: Object.assign({ pageNum, pageSize: 20, items }, extra) };
+}
+
+function refundItems(start, count) {
+  return Array.from({ length: count }, (_, index) => ({ recordType: 'REFUND', refundId: start + index }));
+}
+
+// L07-034:第一页之后的售后退款也要并进同一份核销列表;核销翻页不在这里。
+test('售后退款按原售后列表翻页,短页或没有更多就停,并入同一份列表', () => {
+  const more = mountRefundRows();
+  more.page.useReplies((bucket, pageNum) => {
+    if (bucket !== 'PENDING') return refundBody(pageNum, [], { hasMore: false, total: 0 });
+    if (pageNum === 1) return refundBody(pageNum, refundItems(1, 20), { hasMore: true, total: 22 });
+    return refundBody(pageNum, refundItems(21, 1).concat([{ recordType: 'MANUAL_CASE', manualCaseId: 8 }]), { hasMore: false, total: 22 });
+  });
+  more.page._loadRefundRows('7', 1, true);
+  assert.deepEqual([...more.painted[0]], refundItems(1, 21).map(item => item.refundId).concat('M8'));
+  assert.deepEqual(more.urls.filter(url => url.includes('bucket=PENDING')), [
+    '/api/merchant/aftercare/list?bucket=PENDING&pageNum=1&pageSize=20',
+    '/api/merchant/aftercare/list?bucket=PENDING&pageNum=2&pageSize=20',
+  ]);
+  assert.equal(more.urls.some(url => url.includes('pageNum=3')), false);
+  for (const bucket of ['PROCESSING', 'COMPLETED']) {
+    assert.equal(more.urls.filter(url => url.includes('bucket=' + bucket)).length, 1);
+  }
+
+  const exact = mountRefundRows();
+  exact.page.useReplies((bucket, pageNum) => refundBody(pageNum,
+    bucket === 'COMPLETED' ? refundItems(1, 20) : [],
+    { hasMore: false, total: bucket === 'COMPLETED' ? 20 : 0 }));
+  exact.page._loadRefundRows('7', 1, true);
+  assert.equal(exact.urls.filter(url => url.includes('bucket=COMPLETED')).length, 1);
+  assert.deepEqual([...exact.painted[0]], refundItems(1, 20).map(item => item.refundId));
+});
+
+test('重复的售后页或页数上限会停,坏 total 不能一直翻', () => {
+  const echoed = mountRefundRows();
+  const first = refundItems(1, 20);
+  echoed.page.useReplies((bucket, pageNum) => {
+    if (bucket !== 'PENDING') return refundBody(pageNum, [], { hasMore: false, total: 0 });
+    return refundBody(1, first, { hasMore: true, total: 999999 });
+  });
+  echoed.page._loadRefundRows('7', 1, true);
+  const echoedPending = echoed.urls.filter(url => url.includes('bucket=PENDING'));
+  assert.deepEqual(echoedPending, [
+    '/api/merchant/aftercare/list?bucket=PENDING&pageNum=1&pageSize=20',
+    '/api/merchant/aftercare/list?bucket=PENDING&pageNum=2&pageSize=20',
+  ]);
+  assert.deepEqual([...echoed.painted[0]], first.map(item => item.refundId));
+
+  const sameRows = mountRefundRows();
+  sameRows.page.useReplies((bucket, pageNum) => {
+    if (bucket !== 'PENDING') return refundBody(pageNum, [], { hasMore: false, total: 0 });
+    return refundBody(pageNum, refundItems(1, 20), { hasMore: true, total: 999999 });
+  });
+  sameRows.page._loadRefundRows('7', 1, true);
+  assert.equal(sameRows.urls.filter(url => url.includes('bucket=PENDING')).length, 2);
+  assert.equal(sameRows.painted[0].length, 20);
+
+  const cap = Number(read('pages/merchant/ledger/index.js').match(/const REFUND_PAGE_CAP = (\d+)/)[1]);
+  assert.ok(cap >= 2 && cap <= 12);
+  const capped = mountRefundRows();
+  capped.page.useReplies((bucket, pageNum) => {
+    if (bucket !== 'PROCESSING') return refundBody(pageNum, [], { hasMore: false, total: 0 });
+    return refundBody(pageNum, refundItems((pageNum - 1) * 20 + 1, 20), { hasMore: true, total: 999999 });
+  });
+  capped.page._loadRefundRows('7', 1, true);
+  const processing = capped.urls.filter(url => url.includes('bucket=PROCESSING'));
+  assert.equal(processing.length, cap);
+  assert.equal(processing.some(url => url.includes('pageNum=' + (cap + 1))), false);
+  assert.equal(new Set(processing).size, processing.length);
+  assert.equal(capped.painted[0].length, cap * 20);
+});
+
+test('晚到的售后页不写进别的账号或更旧的刷新', () => {
+  function late(mutate) {
+    const host = mountRefundRows();
+    host.page.useReplies((bucket, pageNum) => {
+      if (bucket !== 'PENDING') return refundBody(pageNum, [], { hasMore: false, total: 0 });
+      if (pageNum === 1) return refundBody(pageNum, refundItems(1, 20), { hasMore: true, total: 21 });
+      mutate(host);
+      return refundBody(pageNum, refundItems(21, 1), { hasMore: false, total: 21 });
+    });
+    host.page._loadRefundRows('7', 1, true);
+    assert.equal(host.painted.length, 0);
+    assert.ok(!(host.page._refundRows || []).some(row => row.refundId === 21));
+  }
+  late(host => { host.page._redemptionEpoch = 2; });
+  late(host => { host.setMember('8'); });
 });

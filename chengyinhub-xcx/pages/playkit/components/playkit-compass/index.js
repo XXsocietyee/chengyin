@@ -19,6 +19,10 @@ const { withAttempt, freshAttempt, rewardNote } = require('../../utils/sensor-co
 const TICK_MS = 100;
 const FIRST_FRAME_MS = 3000;
 const FRAME_GAP_MS = 500;
+const EMA_ALPHA = 0.35;
+const EMA_SNAP_DEG = 45;
+const GRACE_MS = 350;
+const DRIFT_FALLBACK_MS = 20000;
 
 /** 两方位角的最小夹角。与服务端 angleDiff 同口径:359° 与 1° 相差 2° 而不是 358°。 */
 function angleDiff(a, b) {
@@ -43,6 +47,15 @@ function continuous(target, prev) {
 /** 目标相对当前朝向的带符号夹角,落在 [-180, 180):正 = 目标在右手边(往右转朝向变大)。 */
 function signedDelta(target, heading) {
   return ((((target - heading) % 360) + 540) % 360) - 180;
+}
+
+/** 轻量环形 EMA 平滑:小幅磁场抖动(<45°)滤平防单帧跳变,大幅转向(≥45°)直接跟手不滞后。 */
+function smoothHeading(raw, prev) {
+  const dir = ((raw % 360) + 360) % 360;
+  if (typeof prev !== 'number' || !Number.isFinite(prev)) return dir;
+  const delta = signedDelta(dir, prev);
+  if (Math.abs(delta) >= EMA_SNAP_DEG) return dir;
+  return (((prev + EMA_ALPHA * delta) % 360) + 360) % 360;
 }
 
 /** 转向提示:只说往哪边、还差多少度,不另立规则。 */
@@ -107,6 +120,7 @@ Component({
     holdPct: 0,
     turnHint: '',
     lowAccuracy: false,
+    driftHint: false,
     rewardNote: '',
   },
   observers: {
@@ -130,6 +144,7 @@ Component({
     _normalize: normalize,
     _continuous: continuous,
     _signedDelta: signedDelta,
+    _smoothHeading: smoothHeading,
     _turnText: turnText,
     _isLowAccuracy: isLowAccuracy,
     _zoneBars: zoneBars,
@@ -157,6 +172,7 @@ Component({
       try { if (wx.stopCompass) wx.stopCompass({ fail() {} }); } catch (e) { /* best effort after callback invalidation */ }
     },
     _abort() {
+      if (this._skipT) { clearTimeout(this._skipT); this._skipT = null; }
       const stage = this._attempt ? this._attempt.stage : this.selectComponent('#cy-play-stage');
       this._attempt = null;
       this._stop(); this._stopCompass();
@@ -164,8 +180,9 @@ Component({
       if (stage) stage._stopAll();
       this._retiredStage = stage;
       this.setData({
-        stageKeys: [this.data.stageKeys[0] + 1], phase: this._sent ? 'done' : 'idle',
-        aligned: false, noData: false, hasHeading: false, holdPct: 0, holdLeft: '0.0', turnHint: '', lowAccuracy: false,
+        // L02-035: 只有服务端记下了才停在 done。交出去但没记上，收起后仍是待命，可以再交。
+        stageKeys: [this.data.stageKeys[0] + 1], phase: this._sent && this.data.done ? 'done' : 'idle',
+        aligned: false, noData: false, hasHeading: false, holdPct: 0, holdLeft: '0.0', turnHint: '', lowAccuracy: false, driftHint: false,
       });
     },
     _failed(attempt, unsupported) {
@@ -186,14 +203,17 @@ Component({
     },
 
     onStart() {
-      if (this._hidden || this._closed || this._detached || !this.data.show || this._sent || this.data.done || this._attempt) return;
+      if (this._hidden || this._closed || this._detached || !this.data.show || this.data.done) return;
+      // L02-035: 上一发没被服务端记下（网络或冲突）。锁只挡同一次保持里的连交，不挡再来一次。
+      if (this._sent && !this._attempt) this._sent = false;
+      if (this._sent || this._attempt) return;
       const stage = this.selectComponent('#cy-play-stage');
       if (!stage || stage === this._retiredStage) return;
       const attempt = this._attempt = { stage, key: this.data.stageKeys[0], phase: 'starting',
-        startedAt: Date.now(), lastFrame: null, frames: 0, lastAligned: false, startReturned: false, succeeded: false };
+        startedAt: Date.now(), runAt: 0, lastFrame: null, frames: 0, lastAligned: false, unalignedSince: null, driftNotified: false, startReturned: false, succeeded: false };
       this._heading = null; this._held = 0; this._lowAccuracy = false;
       this._prevNeedle = null; this._prevRose = null;
-      this.setData({ phase: 'idle', hasHeading: false, noData: false, aligned: false, holdPct: 0, turnHint: '', lowAccuracy: false });
+      this.setData({ phase: 'idle', hasHeading: false, noData: false, aligned: false, holdPct: 0, turnHint: '', lowAccuracy: false, driftHint: false });
       if (typeof wx.startCompass !== 'function' || typeof wx.onCompassChange !== 'function'
         || typeof wx.offCompassChange !== 'function' || typeof wx.stopCompass !== 'function'
         || typeof this.data.target !== 'number' || !Number.isFinite(this.data.target)) {
@@ -217,11 +237,28 @@ Component({
         const now = Date.now();
         const gap = now - (attempt.lastFrame === null ? attempt.startedAt : attempt.lastFrame);
         if (gap >= (attempt.lastFrame === null ? FIRST_FRAME_MS : FRAME_GAP_MS)) { this._failed(attempt); return; }
-        const direction = ((res.direction % 360) + 360) % 360;
-        const aligned = angleDiff(direction, this._target) <= this._tolerance();
+        const rawDirection = ((res.direction % 360) + 360) % 360;
+        const direction = smoothHeading(rawDirection, this._heading);
+        const tol = this._tolerance();
+        const diff = angleDiff(direction, this._target);
+        const aligned = diff <= tol;
         // Only measured sample pairs earn time. Repeating a timer against one sample earns none.
-        if (attempt.lastFrame !== null && attempt.lastAligned && aligned) this._held += Math.max(0, Math.min(0.1, gap / 1000));
-        else this._held = 0;
+        // 350ms 容错窗:容差边缘单帧磁场抖动暂停累加不立即清零;超过 350ms 或明显转离(diff > 2*tol)立即清零。
+        if (aligned) {
+          attempt.unalignedSince = null;
+          if (attempt.lastFrame !== null && (attempt.lastAligned || this._held > 0)) {
+            this._held += Math.max(0, Math.min(0.1, gap / 1000));
+          }
+        } else if (diff <= tol * 2 && this._held > 0) {
+          if (attempt.unalignedSince === null) attempt.unalignedSince = now;
+          if (now - attempt.unalignedSince >= GRACE_MS) {
+            this._held = 0;
+            attempt.unalignedSince = null;
+          }
+        } else {
+          this._held = 0;
+          attempt.unalignedSince = null;
+        }
         attempt.lastFrame = now; attempt.lastAligned = aligned; attempt.frames += 1;
         this._heading = direction; this._lowAccuracy = isLowAccuracy(res.accuracy);
         this._armWatchdog(attempt, FRAME_GAP_MS);
@@ -244,8 +281,11 @@ Component({
       const attempt = this._eventAttempt(e);
       if (!attempt || attempt.phase !== 'preparing' || this._sent || this.data.done) return;
       attempt.phase = 'run';
+      attempt.runAt = Date.now();
+      attempt.driftNotified = false;
+      attempt.unalignedSince = null;
       this.setData({ phase: 'run', aligned: false, noData: false, holdLeft: this._holdTotal().toFixed(1),
-        hasHeading: false, roseDeg: 0, holdPct: 0, turnHint: '', lowAccuracy: false });
+        hasHeading: false, roseDeg: 0, holdPct: 0, turnHint: '', lowAccuracy: false, driftHint: false });
       this._timer = setInterval(() => { if (this._current(attempt)) this._tick(); }, TICK_MS);
       // 罗盘不计时,开表只为领服务端这一次的挑战身份;开表那一刻手里的号是上一次的,不算
       attempt.attemptAtRun = this.data.attemptId;
@@ -270,6 +310,15 @@ Component({
         return;
       }
       if (!this._fresh(attempt)) { this._failed(attempt); return; }
+      if (attempt.unalignedSince !== null && now - attempt.unalignedSince >= GRACE_MS) {
+        this._held = 0;
+        attempt.unalignedSince = null;
+      }
+      if (!attempt.driftNotified && attempt.runAt > 0 && now - attempt.runAt >= DRIFT_FALLBACK_MS) {
+        attempt.driftNotified = true;
+        this.setData({ driftHint: true });
+        this.triggerEvent('readfail', { drift: true });
+      }
       const target = this._target;
       const aligned = angleDiff(this._heading, target) <= this._tolerance();
       const needle = continuous(target - this._heading, this._prevNeedle);
@@ -286,7 +335,10 @@ Component({
       const holdLeft = Math.max(0, this._holdTotal() - this._held).toFixed(1);
       // L02-143: 每 100ms 只有针和刻度盘一定在转;其余几项没变就不跟着过桥
       const cur = [heading, true, aligned, holdPct, turnHint, this._lowAccuracy, holdLeft];
-      if (cur.every((v, i) => v === [d.heading, d.hasHeading, d.aligned, d.holdPct, d.turnHint, d.lowAccuracy, d.holdLeft][i])) { this.setData({ needleDeg: needle, roseDeg: rose }); return; }
+      if (cur.every((v, i) => v === [d.heading, d.hasHeading, d.aligned, d.holdPct, d.turnHint, d.lowAccuracy, d.holdLeft][i])) {
+        if (needle !== d.needleDeg || rose !== d.roseDeg) this.setData({ needleDeg: needle, roseDeg: rose });
+        return;
+      }
       this.setData({
         heading,
         needleDeg: needle,
@@ -308,18 +360,33 @@ Component({
       const bearing = normalize(this._heading);
       this._stop(); this._stopCompass();
       this._sent = true; attempt.phase = 'reporting';
-      this.setData({ phase: 'done', holdPct: 100 });
+      // 本地保持满了先报上去。服务端还没把这一站记成 done 时，不能停在 done 上让人交不了第二次。
+      const recorded = this.data.done === true;
+      this.setData({ phase: recorded ? 'done' : 'idle', holdPct: 100 });
       motion.haptic({ reducedMotion: this.data.reducedMotion, type: 'medium' });
       const stage = attempt.stage;
       if (stage) stage.win('对准了，保持了 ' + this._holdTotal() + ' 秒');
       attempt.phase = 'done';
       if (this._current(attempt)) this.triggerEvent('submit', withAttempt({ bearing },
         { attemptId: freshAttempt(this.data.attemptId, attempt.attemptAtRun) }));
+      if (!this.data.done && this._attempt === attempt) {
+        if (stage && stage._stopAll) stage._stopAll();
+        this._attempt = null;
+      }
     },
 
     /* P-23:跳过由服务端判(次数、作者开关或队长放行都在服务端),这里只发请求 */
     onSkip() {
+      if (!this.data.done && this._sent && !this._attempt) this._sent = false;
       if (!this.data.canSkip || this.data.done || this._sent || this._attempt || this._skipping) return;
+      this._skipping = true;
+      if (this._skipT) clearTimeout(this._skipT);
+      this._skipT = setTimeout(() => { this._skipT = null; this._skipping = false; }, 1500);
+      this.triggerEvent('skip');
+    },
+    onDriftSkip() {
+      if (!this.data.canSkip || this.data.done || this._sent || this._skipping) return;
+      this._abort();
       this._skipping = true;
       setTimeout(() => { this._skipping = false; }, 1500);
       this.triggerEvent('skip');

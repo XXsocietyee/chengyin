@@ -3,6 +3,8 @@
   <cy-toast id="cy-toast" />
   <cy-loading-mask id="cy-loading" />
   <cy-modal-host id="cy-modal-host" />
+  <!-- F4 P0-2:安卓返回键 / iOS 侧滑同样先问「放弃未发布的活动？」 -->
+  <cy-back-guard show="{{dirty && !submitting}}" bind:back="onNavBack" />
   <cy-nav-bar custom-back bind:back="onNavBack" />
   <cy-page-title title="{{pageTitle}}" subtitle="" />
   <cy-empty wx:if="{{accessState === 'login'}}" title="登录后发布活动" cta="去登录" bind:cta="onCreatorLogin" />
@@ -13,7 +15,7 @@
     <cy-error load-failure fill="{{true}}" title="暂时无法确认身份" sub="{{accessError}}" bind:retry="retryAccessCheck" auto-back />
   </view>
   <view class="publish-access-state" wx:elif="{{accessState === 'denied'}}">
-    <cy-empty title="暂时不能发布活动" sub="{{deniedReason}}" cta="返回" bind:cta="onNavBack" />
+    <cy-empty fill size="lg" title="暂时不能发布活动" sub="{{deniedReason}}" cta="返回" bind:cta="onNavBack" />
   </view>
   <block wx:elif="{{accessState === 'ready'}}">
   <view class="publish-access-state" wx:if="{{activityLoadError}}">

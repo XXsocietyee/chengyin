@@ -43,7 +43,7 @@
   <!-- 收到的:别人发给我的协作邀约 + 别人对我主题的俱乐部申请(一条请求 = 一条记录) -->
   <block wx:if="{{tab===0}}">
     <cy-skeleton wx:if="{{listState === 'loading'}}" type="list" count="3" />
-    <cy-error class="retry-lg cy-fade-in" wx:elif="{{listState === 'permission'}}" fill title="当前身份不能查看协作邀请" sub="{{listErrorText}}" auto-back bind:retry="load" />
+    <cy-error class="retry-lg cy-fade-in" wx:elif="{{listState === 'permission'}}" fill title="当前身份不能查看协作邀请" sub="{{listErrorText}}" retry="重试" bind:retry="load" />
     <cy-error load-failure class="retry-lg error-kind--{{listErrorKind}} cy-fade-in" wx:elif="{{listState === 'error'}}" fill title="协作邀请加载失败" sub="{{listErrorText}}" auto-back bind:retry="load" />
     <block wx:else>
     <view class="inline-state cy-fade-in" wx:if="{{receivedApplyState === 'loading'}}" aria-role="status" aria-live="polite">正在加载带队申请…</view>
@@ -180,7 +180,7 @@
   <!-- 我发出的:我发出的协作邀约 + 我提交的俱乐部带队申请 -->
   <block wx:else>
     <cy-skeleton wx:if="{{listState === 'loading'}}" type="list" count="3" />
-    <cy-error class="retry-lg cy-fade-in" wx:elif="{{listState === 'permission'}}" fill title="当前身份不能查看协作邀请" sub="{{listErrorText}}" auto-back bind:retry="load" />
+    <cy-error class="retry-lg cy-fade-in" wx:elif="{{listState === 'permission'}}" fill title="当前身份不能查看协作邀请" sub="{{listErrorText}}" retry="重试" bind:retry="load" />
     <cy-error load-failure class="retry-lg error-kind--{{listErrorKind}} cy-fade-in" wx:elif="{{listState === 'error'}}" fill title="协作邀请加载失败" sub="{{listErrorText}}" auto-back bind:retry="load" />
     <block wx:else>
     <view class="inline-state cy-fade-in" wx:if="{{sentApplyState === 'loading'}}" aria-role="status" aria-live="polite">正在加载带队申请…</view>
@@ -250,7 +250,7 @@
       </view>
       <view class="inv-terms">{{item.termsText}}</view>
       <view class="inv-acts inv-acts--apply" wx:if="{{item.canWithdraw}}">
-        <view class="inv-btn inv-btn--secondary" catchtap="withdrawApply" data-topicid="{{item.topicId}}" aria-role="button" aria-label="撤回带队申请" aria-disabled="{{!!actionPendingKey}}" hover-class="{{!!actionPendingKey ? 'none' : 'cy-pressed'}}" hover-stay-time="80">{{actionPendingKey === 'withdraw:' + item.topicId ? '撤回中…' : '撤回申请'}}</view>
+        <view class="inv-btn inv-btn--secondary" catchtap="withdrawApply" data-topicid="{{item.topicId}}" data-clubid="{{item.clubId}}" aria-role="button" aria-label="撤回带队申请" aria-disabled="{{!!actionPendingKey}}" hover-class="{{!!actionPendingKey ? 'none' : 'cy-pressed'}}" hover-stay-time="80">{{actionPendingKey === 'withdraw:' + item.topicId + ':' + item.clubId ? '撤回中…' : '撤回申请'}}</view>
       </view>
       <view class="inv-acts inv-acts--apply" wx:if="{{item.status===3}}">
         <view class="inv-btn inv-btn--secondary" catchtap="switchToReceived" aria-role="button" aria-label="去收到的确认商家回的邀约" hover-class="cy-pressed" hover-stay-time="80">去收到的确认</view>
