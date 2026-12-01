@@ -2,5 +2,7 @@
   "navigationStyle": "custom",
   "navigationBarTextStyle": "white",
   "backgroundColor": "#000000",
-  "usingComponents": {}
+  "usingComponents": {
+    "cy-error": "/components/cy/error/index"
+  }
 }

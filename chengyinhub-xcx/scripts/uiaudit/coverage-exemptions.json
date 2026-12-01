@@ -19,8 +19,8 @@
     },
     {
       "pagePath": "pages/playkit/index/index",
-      "reason": "分包占位页(2026-11-21 play 分包拆分):微信要求分包至少一页,pages/playkit 只放玩法组件,这一页站内没有任何入口;onLoad 第一句就 reLaunch 首页,wxml 只有一个空的 theme-dark view,没有可截的界面。与已豁免的 pages/topic/catalog/index 同类。",
-      "altVerification": "tests/unit/play-package-split-guard.test.js(锁住占位页 onLoad 只 reLaunch 到 /pages/index/index、wxml 不渲染实体内容);tests/unit/nav-route-exists.test.js 登记其为无入口占位页。"
+      "reason": "分包占位页(2026-11-21 play 分包拆分):微信要求分包至少一页,pages/playkit 只放玩法组件,这一页站内没有任何入口;误入只画一张标准错误态(cy-error「页面不存在」+「返回」,A-07 2026-12-01),不是业务界面。与已豁免的 pages/topic/catalog/index 同类。",
+      "altVerification": "tests/unit/playkit-holder-error-state-1201.test.js(锁住占位页渲染 cy-error + 返回、onLoad 不自动跳走、返回栈底回首页);tests/unit/nav-route-exists.test.js 登记其为无入口占位页。"
     },
     {
       "pagePath": "pages/publishkit/index/index",
