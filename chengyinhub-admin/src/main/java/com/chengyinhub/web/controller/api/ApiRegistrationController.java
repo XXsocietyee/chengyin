@@ -176,16 +176,21 @@ public class ApiRegistrationController extends BaseController {
 
     /** 兼容单参调用(既有调用方/测试);HTTP 入口是下面带 jsCode 的映射。 */
     public AjaxResult pay(String id) {
-        return pay(id, null);
+        return pay(id, null, null);
+    }
+
+    public AjaxResult pay(String id, String jsCode) {
+        return pay(id, jsCode, null);
     }
 
     @Operation(summary = "重新支付")
     @PostMapping("/pay")
     @Parameters({
             @Parameter(name = "id", description = "报名id"),
-            @Parameter(name = "jsCode", description = "wx.login code;自玩票走虚拟支付(XPAY)时必填,用于签名")
+            @Parameter(name = "jsCode", description = "wx.login code;自玩票走虚拟支付(XPAY)时必填,用于签名"),
+            @Parameter(name = "clientPlatform", description = "客户端平台(ios/android/devtools);iOS 自玩票只能走虚拟支付")
     })
-    public AjaxResult pay(String id, String jsCode) {
+    public AjaxResult pay(String id, String jsCode, String clientPlatform) {
         try {
             // 获取当前登录用户ID
             Long member_id = 0L;
@@ -204,9 +209,10 @@ public class ApiRegistrationController extends BaseController {
             long registrationId = Convert.toLong(id, 0L);
             if (registrationId <= 0) return error("参数错误");
 
-            RegistrationCheckoutResult result = StringUtils.isEmpty(jsCode)
+            RegistrationCheckoutResult result = StringUtils.isEmpty(jsCode) && StringUtils.isEmpty(clientPlatform)
                     ? registrationCheckoutService.retryPayment(member_id, registrationId)
-                    : registrationCheckoutService.retryPayment(member_id, registrationId, false, jsCode);
+                    : registrationCheckoutService.retryPayment(member_id, registrationId, false,
+                            StringUtils.isEmpty(jsCode) ? null : jsCode, clientPlatform);
             return AjaxResult.success(result.getMessage(), result.getData());
         } catch (RegistrationOrderExpiredException e) {
             // 2026-09-17 拍板 #21:过期待支付单被 /pay 拒时,前端要能机器识别并自动换幂等键重建,

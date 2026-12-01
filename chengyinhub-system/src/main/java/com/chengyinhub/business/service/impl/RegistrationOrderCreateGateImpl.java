@@ -15,10 +15,11 @@ import com.chengyinhub.business.service.ICmsRegistrationService;
 import com.chengyinhub.business.service.ICmsTopicService;
 import com.chengyinhub.business.service.IMerchantBusinessStatusService;
 import com.chengyinhub.business.service.IRegistrationOrderCreateGate;
-import com.chengyinhub.business.platformpass.SelfPlayXpayProperties;
+import com.chengyinhub.business.platformpass.SelfPlayXpayService;
 import com.chengyinhub.business.service.IWechatPayService;
 import com.chengyinhub.business.service.RegistrationCheckoutException;
 import com.chengyinhub.business.service.support.PaymentPlatformGuard;
+import com.chengyinhub.common.constant.PurchaseKind;
 import com.chengyinhub.common.utils.StringUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -49,7 +50,7 @@ public class RegistrationOrderCreateGateImpl implements IRegistrationOrderCreate
     @Autowired
     private UmsMemberAddressMapper umsMemberAddressMapper;
     @Autowired(required = false)
-    private SelfPlayXpayProperties selfPlayXpay;
+    private SelfPlayXpayService selfPlayXpay;
 
     @Override
     public void validate(Long memberId, RegistrationRequest request) {
@@ -67,7 +68,7 @@ public class RegistrationOrderCreateGateImpl implements IRegistrationOrderCreate
                     payAmount = current == null ? null : current.getPayAmount();
                 }
                 if (positive(payAmount)) {
-                    rejectIosVirtual(request.getClientPlatform(), selfPlayReady(payAmount));
+                    rejectIosVirtual(request.getClientPlatform(), selfPlayReady(request.getOwnerId(), payAmount));
                 }
             }
             return;
@@ -134,15 +135,10 @@ public class RegistrationOrderCreateGateImpl implements IRegistrationOrderCreate
         }
     }
 
-    private boolean selfPlayReady(BigDecimal price) {
-        if (selfPlayXpay == null || !selfPlayXpay.isEnabled() || price == null) return false;
-        long fen;
-        try {
-            fen = price.movePointRight(2).longValueExact();
-        } catch (ArithmeticException invalid) {
-            return false;
-        }
-        return selfPlayXpay.goodsIdFor(fen) != null;
+    /** 与路由同一判定（SelfPlayXpayService#eligibleForNewOrder）：ownerType=1 建单恒为自玩通行证。 */
+    private boolean selfPlayReady(Long topicId, BigDecimal price) {
+        return selfPlayXpay != null
+                && selfPlayXpay.eligibleForNewOrder(PurchaseKind.SELF_PLAY_PASS, 1L, topicId, price);
     }
 
     /** 报名标的(主题/活动)是否归属某个俱乐部:主题看 cms_topic.club_id,活动看 cms_activity.club_id。 */

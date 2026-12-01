@@ -698,7 +698,7 @@ Component({
           return app.sendRequest({
             url: '/api/registration/pay',
             method: 'POST',
-            data: { id: payload.id },
+            data: { id: payload.id, clientPlatform: xpayPay.clientPlatform(wx) },
             success: function (res) {
               if (generation !== that._orderGeneration) return;
               if (res && res.code == '200' && xpayPay.needsSigning(res.data)) {

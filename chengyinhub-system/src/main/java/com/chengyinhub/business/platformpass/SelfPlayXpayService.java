@@ -105,15 +105,24 @@ public class SelfPlayXpayService {
     }
 
     boolean eligibleForNew(CmsRegistration reg) {
-        if (!isReady() || roles == null) return false;
-        if (reg.getPurchaseKind() == null || reg.getPurchaseKind() != PurchaseKind.SELF_PLAY_PASS) return false;
-        if (!Long.valueOf(1L).equals(reg.getOwnerType()) || reg.getTopicId() == null) return false;
         if (!Integer.valueOf(1).equals(reg.getRegistrationStatus())) return false;
         // 已发起过 JSAPI 尝试（payment_status != 0）的旧单继续 JSAPI。
         if (reg.getPaymentStatus() != null && reg.getPaymentStatus() != 0) return false;
-        Long fen = fen(reg);
+        return eligibleForNewOrder(reg.getPurchaseKind(), reg.getOwnerType(), reg.getTopicId(),
+                reg.getWechatPaymentAmount());
+    }
+
+    /**
+     * 新单能否走虚拟支付：路由（{@link #eligibleForNew}）与建单门禁（RegistrationOrderCreateGateImpl）共用这一个判定，
+     * 保证门禁放行 iOS 的单在路由时一定是 XPAY，永远不会落回 JSAPI。
+     */
+    public boolean eligibleForNewOrder(Integer purchaseKind, Long ownerType, Long topicId, BigDecimal payAmount) {
+        if (!isReady() || roles == null) return false;
+        if (purchaseKind == null || purchaseKind != PurchaseKind.SELF_PLAY_PASS) return false;
+        if (!Long.valueOf(1L).equals(ownerType) || topicId == null) return false;
+        Long fen = fen(payAmount);
         if (fen == null || props.goodsIdFor(fen) == null) return false;
-        return roles.isPlatformOwned(reg.getTopicId());
+        return roles.isPlatformOwned(topicId);
     }
 
     // ------------------------------------------------------------------ 签发
@@ -435,7 +444,10 @@ public class SelfPlayXpayService {
     }
 
     private static Long fen(CmsRegistration reg) {
-        BigDecimal amount = reg.getWechatPaymentAmount();
+        return fen(reg.getWechatPaymentAmount());
+    }
+
+    private static Long fen(BigDecimal amount) {
         if (amount == null || amount.signum() <= 0) return null;
         try {
             return amount.setScale(2, java.math.RoundingMode.UNNECESSARY).movePointRight(2).longValueExact();

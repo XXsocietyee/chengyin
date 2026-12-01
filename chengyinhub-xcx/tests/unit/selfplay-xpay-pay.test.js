@@ -31,7 +31,28 @@ test('签发:wx.login 后带 jsCode 调 /pay,返回虚拟支付参数', () => {
   let out;
   x.signIntent(app, wxApi, 9, (r) => { out = r; });
   assert.equal(out.ok, true);
-  assert.deepEqual(app.calls[0].data, { id: 9, jsCode: 'c1' });
+  assert.deepEqual(app.calls[0].data, { id: 9, jsCode: 'c1', clientPlatform: '' });
+});
+
+test('F3-1 续付带客户端平台:签发与订单历史/详情/主题页重放的 /pay 都上报 platform', () => {
+  const app = fakeApp({ '/api/registration/pay': (o) => o.success({ code: '200', data: { registrationId: 9, payChannel: 'XPAY', virtualPayment: VP } }) });
+  const wxApi = { login: (o) => o.success({ code: 'c1' }), getSystemInfoSync: () => ({ platform: 'ios' }) };
+  x.signIntent(app, wxApi, 9, () => {});
+  assert.equal(app.calls[0].data.clientPlatform, 'ios');
+  assert.equal(x.clientPlatform({ getSystemInfoSync: () => { throw new Error('x'); } }), '');
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const root = path.join(__dirname, '../..');
+  for (const f of [
+    'subpackageMember/components/cy/scene-member-order-history/index.js',
+    'subpackageMember/components/cy/scene-member-order-detail/index.js',
+    'pages/topic/index/index.js'
+  ]) {
+    const src = fs.readFileSync(path.join(root, f), 'utf8');
+    const calls = src.split("url: '/api/registration/pay'").slice(1);
+    assert.ok(calls.length > 0, f);
+    for (const c of calls) assert.match(c.slice(0, 200), /clientPlatform: xpayPay\.clientPlatform\(wx\)/, f);
+  }
 });
 
 test('签发:过期单(410)标记 expired 交给页面重建,其余失败带后端原文', () => {

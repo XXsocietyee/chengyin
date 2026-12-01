@@ -1654,7 +1654,7 @@ Page({
                 app.sendRequest({
                   url: '/api/registration/pay',
                   method: 'POST',
-                  data: { id: d.registrationId },
+                  data: { id: d.registrationId, clientPlatform: xpayPay.clientPlatform(wx) },
                   success: function (payRes) {
                     // 拍板 #21:自玩通行证的过期待支付单 —— 后端这次 /pay 已即时关单,
                     // 旧幂等键重放只会再撞关单。不提示,交给 onOrderFail 换新键重建。
