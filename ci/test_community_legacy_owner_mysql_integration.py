@@ -18,6 +18,7 @@ SQL = REPO / 'chengyinhub-admin/sql'
 OLD = SQL / 'migration_community_post_platform_20260909.sql'
 FIX = SQL / 'migration_community_legacy_route_snapshot_20261010.sql'
 RUNNER = REPO / 'ci/run_migration.py'
+LEGACY_RUNNER = REPO / 'ci/fixtures/legacy_run_migration_fafde987.py'
 PREFIX = 'cy_community_legacy_owner_it_'
 
 
@@ -176,9 +177,9 @@ class CommunityLegacyOwnerMysqlIntegrationTest(unittest.TestCase):
         self.stopped_without_writes(self.run_sql(OLD), self.snapshot())
 
     def test_original_runner_negative_control_commits_wrong_owner_media(self):
+        # fafde987 is lost with the old repository; use the frozen pre-guard fixture (see its header).
         original = pathlib.Path(self.private.name) / 'original-runner.py'
-        original.write_bytes(subprocess.check_output(
-            ['git', 'show', 'fafde98723211ccbc12b78a534a0cb2c1685e361:ci/run_migration.py'], cwd=REPO))
+        original.write_bytes(LEGACY_RUNNER.read_bytes())
         self.execute("UPDATE community_post_reference SET snapshot_json=JSON_OBJECT('native',TRUE) WHERE post_id=2")
         self.execute("INSERT INTO ums_creative_square VALUES(5,101,'pending valid media','pending-image',NULL,NULL,0,NULL,1,0,'2026-10-09','2026-10-09')")
         self.stopped_without_writes(self.run_sql(OLD), self.snapshot())
