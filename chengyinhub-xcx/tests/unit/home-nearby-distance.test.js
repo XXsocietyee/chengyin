@@ -121,14 +121,15 @@ test('L10-122:字符串坐标和 0,0 算测过;空白或只传一个不算', () 
   }
 });
 
-test('L10-122:首页刷新的附近列表本身不传坐标,因此不显示距离', () => {
+test('L10-122:首页刷新的附近列表本身不传坐标,因此不显示距离(12-01:按城市,无城市=上海 5 场)', () => {
   const { page, requests } = loadPage();
   let locationCalls = 0;
   wx.getLocation = () => { locationCalls += 1; };
   page.loadPageData();
   const nearby = requests.find((request) => request.url === '/api/activity/list'
-    && request.data && request.data.is_my === 0 && request.data.pageSize === 4);
+    && request.data && request.data.is_my === 0 && request.data.pageSize === 5);
   assert.ok(nearby);
+  assert.equal(nearby.data.city_keyword, '上海');
   assert.equal('latitude' in nearby.data, false);
   assert.equal('longitude' in nearby.data, false);
   assert.equal(locationCalls, 0);

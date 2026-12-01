@@ -49,7 +49,8 @@ test('首页设计fixture封面保留为占位资产，生产首页没有自动m
   }
 });
 
-test('首页推荐主题必须请求已筛选的推荐位，不得与全量主题重复', () => {
+// 2026-12-01 业主:编辑精选改为所在城市评分最高的主题(规则见 utils/index/home-city-lists.js 及其单测)。
+test('首页编辑精选按城市取并按评分排序', () => {
   assert.match(source,
-    /getListData\('recommendedTopicList',\s*'\/api\/topic\/list',\s*\{[\s\S]{0,160}?is_recommend:\s*1/);
+    /getListData\('recommendedTopicList',\s*'\/api\/topic\/list',\s*homeCityLists\.recommendedParams\(this\.data\.city\),\s*homeCityLists\.rankCityThemes\)/);
 });

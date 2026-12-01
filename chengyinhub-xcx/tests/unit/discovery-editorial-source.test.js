@@ -37,13 +37,15 @@ function loadPage() {
   return { page, requests, dialogs, routes };
 }
 
-test('首页真实请求只取人工推荐位，正常回包生成精选卡且保留详情入口', () => {
+// 2026-12-01 业主:编辑精选按城市取评分最高的主题;没有城市按上海。
+test('首页编辑精选按城市取主题(无城市=上海)，正常回包生成精选卡且保留详情入口', () => {
   const { page, requests, routes } = loadPage();
   page.getUserData = page.loadContinueExplore = page.loadBottomTopicList = page.loadBottomActivityList = () => {};
   page.loadPageData();
   const request = requests.find(row => row.url === '/api/topic/list');
-  assert.equal(request.data.is_recommend, 1);
-  assert.equal(request.data.pageSize, 5);
+  assert.equal(request.data.city_keyword, '上海');
+  assert.equal('is_recommend' in request.data, false);
+  assert.equal(request.data.pageSize, 30);
   assert.equal(page.data.listLoading.recommendedTopicList, true);
   request.success({ code: 200, data: { rows: [{
     id: 31, name: '夜游路线', imgUrl: 'route.jpg', startDate: '2000-01-01 12:00:00',
