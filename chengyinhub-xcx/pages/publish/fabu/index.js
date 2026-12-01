@@ -4282,7 +4282,7 @@ Page({
     if (chapter.termsMode === 'REVSHARE') {
       const fee = chapter.maxPerHeadFee == null ? '' : String(chapter.maxPerHeadFee).trim();
       if (!(Number(this.data.formData.clubId) > 0) || !priceInput.isValidPrice(fee) || Number(fee) <= 0) {
-        cyToast('选俱乐部，填正数且最多两位小数');
+        cyToast('选俱乐部，填大于 0 的整数元');
         return false;
       }
       // L03-044(业主 2026-11-24 默认 A):提交前保持作者填的原样,不转浮点
@@ -4302,7 +4302,7 @@ Page({
     // L03-044:权益门槛与计酬上限同一规则 —— 大于 0、最多两位小数,保持原样不转换
     const perkMinValue = String(chapter.perkMinValue).trim();
     if (!priceInput.isValidPrice(perkMinValue) || Number(perkMinValue) <= 0) {
-      cyToast('权益门槛须大于0、最多两位小数');
+      cyToast('权益门槛须为大于 0 的整数元');
       return false;
     }
     chapter.perkMinValue = perkMinValue;

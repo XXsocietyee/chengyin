@@ -36,12 +36,12 @@ public final class OmsTicketWriteValidator
     }
 
     /** 主题票价与自玩价的上限(L03-050 / L03-058,业主 2026-11-24 默认 A),与小程序主题编辑页同一个数。 */
-    public static final BigDecimal TOPIC_PRICE_MAX = new BigDecimal("99999.99");
+    public static final BigDecimal TOPIC_PRICE_MAX = new BigDecimal("99999");
 
     /**
      * 主题金额的服务端规则(L03-058,业主 2026-11-24 默认 A:票价规则不能只在手机端查)。
      *
-     * <p>不能为负、最多两位小数、不超过 {@link #TOPIC_PRICE_MAX}。超过两位小数直接拒收,
+     * <p>不能为负、须为整数元(2026-12-01 业主)、不超过 {@link #TOPIC_PRICE_MAX}。有小数直接拒收,
      * 不替作者四舍五入 —— 库列是 decimal(10,2),落库会悄悄舍入,展示价与实收价就分家了。
      * null 不在这里判(是否必填按模式由调用方决定)。
      */
@@ -55,13 +55,13 @@ public final class OmsTicketWriteValidator
         {
             throw new ServiceException(label + "不能为负数", HttpStatus.BAD_REQUEST);
         }
-        if (price.stripTrailingZeros().scale() > 2)
+        if (price.stripTrailingZeros().scale() > 0)
         {
-            throw new ServiceException(label + "最多两位小数", HttpStatus.BAD_REQUEST);
+            throw new ServiceException(label + "须为整数元，不能有小数", HttpStatus.BAD_REQUEST);
         }
         if (price.compareTo(TOPIC_PRICE_MAX) > 0)
         {
-            throw new ServiceException(label + "不能超过 99999.99", HttpStatus.BAD_REQUEST);
+            throw new ServiceException(label + "不能超过 99999", HttpStatus.BAD_REQUEST);
         }
     }
 

@@ -91,7 +91,7 @@
       <view class="fe-pricing__row {{fePricing.disabled ? 'is-disabled' : ''}}" wx:for="{{fePricing.rows}}" wx:key="id">
         <text class="fe-pricing__name ep1">{{item.name}}</text>
         <text class="fe-pricing__unit">¥</text>
-        <input class="fe-pricing__input" type="digit" value="{{item.price}}" placeholder="0.00" disabled="{{fePricing.disabled}}" data-index="{{index}}" bindinput="onFePriceInput" aria-label="{{item.name}} 票价" />
+        <input class="fe-pricing__input" type="number" value="{{item.price}}" placeholder="0" disabled="{{fePricing.disabled}}" data-index="{{index}}" bindinput="onFePriceInput" aria-label="{{item.name}} 票价" />
       </view>
       <cy-btn variant="primary" class="fe-pricing__cta" loading="{{fePublishing}}" disabled="{{fePricing.disabled || fePublishing}}" bindtap="onFePublish" bind:disabledtap="onFePublishDisabledTap" accessibility-label="发布开售">发布</cy-btn>
     </view>
@@ -1501,7 +1501,7 @@
                   <view class="node-card__main">
                     <text class="node-card__title">权益门槛 (¥)</text>
                   </view>
-                  <input class="chapter-recruit__num" type="digit" value="{{chapterForm.perkMinValue}}" placeholder="不限" placeholder-class="chapter-recruit__ph" bindinput="onChapterPerkMinValueInput" />
+                  <input class="chapter-recruit__num" type="number" value="{{chapterForm.perkMinValue}}" placeholder="不限" placeholder-class="chapter-recruit__ph" bindinput="onChapterPerkMinValueInput" />
                 </view>
               </block>
 
@@ -1513,7 +1513,7 @@
                     <text class="node-card__title">计酬上限 (¥/人次)<text class="g-req" aria-hidden="true">*</text></text>
                     <text class="node-card__value">俱乐部直接付款</text>
                   </view>
-                  <input class="chapter-recruit__num" type="digit" value="{{chapterForm.maxPerHeadFee}}" placeholder="请输入" placeholder-class="chapter-recruit__ph" bindinput="onChapterMaxPerHeadFeeInput" aria-label="计酬人次上限" />
+                  <input class="chapter-recruit__num" type="number" value="{{chapterForm.maxPerHeadFee}}" placeholder="请输入" placeholder-class="chapter-recruit__ph" bindinput="onChapterMaxPerHeadFeeInput" aria-label="计酬人次上限" />
                 </view>
               </block>
 

@@ -39,40 +39,40 @@ function preview(page, data) {
 const TWO = [{ ticketId: 931, name: '日场', price: 69 }, { ticketId: 932, name: '夜场', price: 99 }];
 const input = (page, idx, value) => page.onTicketPriceInput({ currentTarget: { dataset: { idx } }, detail: { value } });
 
-test('L06-132:票价填三位小数在那张票下提示「最多两位小数」,确认按钮置灰,不发确认请求', () => {
+// 2026-12-01 业主:终价一律整数元
+test('L06-132:票价有小数在那张票下提示「须为整数元」,确认按钮置灰,不发确认请求', () => {
   const page = load();
   preview(page, { tickets: TWO });
-  input(page, 0, '49.999');
-  assert.equal(page.data.tickets[0].error, '最多两位小数');
+  input(page, 0, '49.9');
+  assert.equal(page.data.tickets[0].error, '须为整数元，不能有小数');
   assert.equal(page.data.canConfirmPrice, false);
   const before = requests.length;
   page.confirmPrice();
   assert.equal(requests.length, before, '不合法的价不提交');
 });
 
-test('L06-132:两位、一位小数与输入中的「49.」不误报', () => {
+test('L06-132:整数与小数位全为 0 的价不误报', () => {
   const page = load();
   preview(page, { tickets: TWO });
-  for (const v of ['49.99', '49.9', '49.', '49']) {
+  for (const v of ['49', '49.00', '49.0']) {
     input(page, 0, v);
     assert.equal(page.data.tickets[0].error, '', v);
   }
 });
 
-test('L06-132:服务费按取整到分的价算,提交的逐张价是分', () => {
+test('L06-132:服务费按整数价算,提交的逐张价是整数', () => {
   const page = load();
   preview(page, { tickets: TWO, platformRate: 0.1, priceMin: 10 });
-  input(page, 0, '49.99');
+  input(page, 0, '50');
   assert.equal(page.data.tickets[0].feeText, '¥5（10%）');
-  assert.equal(page.data.tickets[0].takeHomeText, '¥44.99');
-  input(page, 1, '19.99');
+  assert.equal(page.data.tickets[0].takeHomeText, '¥45');
+  input(page, 1, '20');
   page.confirmPrice();
   const req = requests[requests.length - 1];
   assert.equal(req.url, '/api/topic/pricing/confirm');
   const body = JSON.parse(req.data);
-  assert.deepEqual(body.ticketPrices, [{ ticketId: 931, price: 49.99 }, { ticketId: 932, price: 19.99 }]);
-  assert.equal(body.guidedPrice, 19.99);
-  for (const r of body.ticketPrices) assert.equal(String(r.price).split('.')[1].length <= 2, true);
+  assert.deepEqual(body.ticketPrices, [{ ticketId: 931, price: 50 }, { ticketId: 932, price: 20 }]);
+  assert.equal(body.guidedPrice, 20);
 });
 
 const profitSplit = require('../../pages/topic/utils/profit-split.js');

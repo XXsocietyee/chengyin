@@ -195,7 +195,7 @@
               <view class="tk-grid">
                 <view class="tk-field">
                   <text class="tk-label">票单价格 (¥)<text class="g-req" wx:if="{{formData.productType != 2}}">*</text></text>
-                  <input class="tk-input" type="digit" placeholder="{{formData.productType == 2 ? '开售前定价' : '0.00'}}" placeholder-class="slopes-story-placeholder" value="{{editingTicket.price}}" bindinput="onEditTicketChange" data-field="price" />
+                  <input class="tk-input" type="number" placeholder="{{formData.productType == 2 ? '开售前定价' : '0'}}" placeholder-class="slopes-story-placeholder" value="{{editingTicket.price}}" bindinput="onEditTicketChange" data-field="price" />
                   <cy-inline-error wx:if="{{ticketPriceError}}" kind="field" title="{{ticketPriceError}}" />
                 </view>
                 <view class="tk-field">

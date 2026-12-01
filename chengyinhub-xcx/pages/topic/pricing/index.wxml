@@ -46,7 +46,7 @@
         <view class="pg-title">你的终价</view>
         <view class="pg-ticket" wx:for="{{tickets}}" wx:key="ticketId">
           <text class="pg-field-label">{{item.name || '票种 ' + (index + 1)}}<text class="pg-req" aria-hidden="true">*</text></text>
-          <input class="pg-input" type="digit" value="{{item.price}}" placeholder="0" data-idx="{{index}}"
+          <input class="pg-input" type="number" value="{{item.price}}" placeholder="0" data-idx="{{index}}"
                  aria-label="{{item.name || '票种 ' + (index + 1)}}终价" bindinput="onTicketPriceInput" />
           <text class="pg-field-err" wx:if="{{item.error}}" aria-role="alert">{{item.error}}</text>
           <view class="pg-fee" wx:if="{{item.feeText}}">
