@@ -2164,6 +2164,13 @@
         "members": ["com.chengyinhub.business.mapper.MarketingCodeGrantMapper"],
         "forbidden_backrefs": ["com.chengyinhub.business.service.IPlatformCodeService", "com.chengyinhub.business.service.impl.PlatformCodeServiceImpl", "com.chengyinhub.business.service.impl.MarketingCodeGrantPlayEligibility"],
         "allowed_consumers": ["com.chengyinhub.business.service.impl.PlatformCodeServiceImpl", "com.chengyinhub.business.service.impl.MarketingCodeGrantPlayEligibility"]
+      },
+      {
+        "id": "C_ACTIVITY_PLAY_ENTITLEMENT",
+        "module": "chengyinhub-system",
+        "members": ["com.chengyinhub.business.service.support.ActivityPlayEntitlement"],
+        "forbidden_backrefs": ["com.chengyinhub.business.service.IGameSessionRuntimeService", "com.chengyinhub.business.service.impl.GameSessionRuntimeServiceImpl", "com.chengyinhub.business.service.impl.GameSharedRunControl", "com.chengyinhub.business.service.IPlayTeamService", "com.chengyinhub.business.service.impl.PlayTeamServiceImpl", "com.chengyinhub.business.service.ICmsRegistrationService", "com.chengyinhub.business.service.impl.CmsRegistrationServiceImpl"],
+        "allowed_consumers": ["com.chengyinhub.business.service.impl.GameSessionRuntimeServiceImpl", "com.chengyinhub.business.service.impl.GameSharedRunControl", "com.chengyinhub.business.service.impl.PlayTeamServiceImpl"]
       }
     ],
     "allowed_directions": [
@@ -2700,7 +2707,8 @@
       ["PC_PLATFORM_CODE", "PC_CODE_GRANT_STORAGE"],
       ["PC_PLATFORM_CODE", "Q_CHANNEL_STORAGE"],
       ["PC_PLATFORM_CODE", "Q_PRODUCT_STORAGE"],
-      ["PC_CODE_GRANT_ELIGIBILITY", "PC_CODE_GRANT_STORAGE"]
+      ["PC_CODE_GRANT_ELIGIBILITY", "PC_CODE_GRANT_STORAGE"],
+      ["A_SHARED_RUN_CONTROL", "C_ACTIVITY_PLAY_ENTITLEMENT"]
     ],
     "exact_directions": [
       {

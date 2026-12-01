@@ -2021,16 +2021,30 @@ class MergedMasterBoundaryPolicyTest(unittest.TestCase):
                           ("PC_PLATFORM_CODE", "Q_CHANNEL_STORAGE"), ("PC_PLATFORM_CODE", "Q_PRODUCT_STORAGE"),
                           ("PC_CODE_GRANT_ELIGIBILITY", "PC_CODE_GRANT_STORAGE")},
                          {tuple(e) for e in now["allowed_directions"] if any(n.startswith("PC_") for n in e)})
+        # 2026-12-01 多人票席位可玩判定(L12 登记,业主合并):1 个 C_ 职责登记 ActivityPlayEntitlement 1 个类型。
+        # 只有共享局控→可玩判定 1 条前向边;allowed_consumers 为源码中全部 3 个调用者(共享局控 / 单人运行时 / 组队)。
+        entitlement_owners = {"C_ACTIVITY_PLAY_ENTITLEMENT"}
+        entitlement = [o for o in now["owners"] if o["id"] in entitlement_owners]
+        self.assertEqual(1, len(entitlement))
+        self.assertEqual(["com.chengyinhub.business.service.support.ActivityPlayEntitlement"], entitlement[0]["members"])
+        self.assertEqual("chengyinhub-system", entitlement[0]["module"])
+        self.assertEqual(["com.chengyinhub.business.service.impl.GameSessionRuntimeServiceImpl",
+                          "com.chengyinhub.business.service.impl.GameSharedRunControl",
+                          "com.chengyinhub.business.service.impl.PlayTeamServiceImpl"],
+                         entitlement[0]["allowed_consumers"])
+        self.assertTrue(set(entitlement[0]["allowed_consumers"]) <= set(entitlement[0]["forbidden_backrefs"]))
+        self.assertEqual({("A_SHARED_RUN_CONTROL", "C_ACTIVITY_PLAY_ENTITLEMENT")},
+                         {tuple(e) for e in now["allowed_directions"] if any(n in entitlement_owners for n in e)})
         # 12-01: the fa8a9d00 anchor already contains every later group, so apply the
         # same "pre-dbd12 owners/directions" filter to both sides instead of only `now`.
         def pre_owners(owners):
             return [o for o in owners if not o["id"].startswith(("M_", "Q_", "P_", "FE_", "PC_"))
                     and o["id"] not in l8_owners and o["id"] not in r9_owners
-                    and o["id"] not in r28_owners]
+                    and o["id"] not in r28_owners and o["id"] not in entitlement_owners]
         def pre_directions(directions):
             return [e for e in directions
                     if not any(n.startswith(("M_", "Q_", "P_", "FE_", "PC_")) for n in e) and tuple(e) not in self.original_intent_edges
-                    and tuple(e) not in l8_edges and not any(n in r28_owners for n in e)]
+                    and tuple(e) not in l8_edges and not any(n in r28_owners or n in entitlement_owners for n in e)]
         self.assertTrue(pre_owners(old["owners"]) and pre_directions(old["allowed_directions"]))
         self.assertEqual(pre_owners(old["owners"]), pre_owners(now["owners"]))
         self.assertEqual(pre_directions(old["allowed_directions"]), pre_directions(now["allowed_directions"]))
