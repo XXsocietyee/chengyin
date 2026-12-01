@@ -26,6 +26,20 @@ import java.util.Map;
  */
 public final class CurrentPlayRegistration {
     private CurrentPlayRegistration() { }
+
+    /** 从未有成功报名/通行证。 */
+    public static final String PASS_REQUIRED = "PASS_REQUIRED";
+    /** 曾有资格,当前已不可用(过期/撤销/退款等)。 */
+    public static final String QUALIFICATION_LOST = "QUALIFICATION_LOST";
+    /** 受邀席位的原订单已退款/不再是已付:同行资格随之失效。 */
+    public static final String SEAT_SOURCE_REFUNDED = "SEAT_SOURCE_REFUNDED";
+
+    /** 拒绝的机器原因码；文案与判定与原 IllegalStateException 完全一致，只多带 reasonCode 供客户端区分整屏状态。 */
+    public static final class Denied extends IllegalStateException {
+        private final String reasonCode;
+        public Denied(String message, String reasonCode) { super(message); this.reasonCode = reasonCode; }
+        public String getReasonCode() { return reasonCode; }
+    }
     /**
      * @deprecated 不带礼品 eligibility 的重载<b>不得用于任何可玩入口</b>：它会让
      * 待领取礼品的买家、或已领取给他人后的买家继续按 {@code member_id} 放行。
@@ -160,6 +174,7 @@ public final class CurrentPlayRegistration {
         if(originallyRequiresPaid) probe.setPaymentStatus(2);
         List<CmsRegistration> rows=registrations.selectCmsRegistrationList(probe);
         boolean candidate=false;
+        boolean seatSourceUnpaid=false;
         if(rows!=null) for(CmsRegistration snapshot:rows) {
             if(snapshot==null || snapshot.getId()==null || (requestedId!=null && !requestedId.equals(snapshot.getId()))) continue;
             candidate=true;
@@ -195,6 +210,7 @@ public final class CurrentPlayRegistration {
             CmsRegistration current=registrations.selectCmsRegistrationByIdForUpdate(fact.getRegistrationId());
             if(!ownedScope(current,ownerType,ownerId)
                     || !seatRecipient.claimedUnderRegistrationLock(fact,memberId,current)) continue;
+            if(!Integer.valueOf(2).equals(current.getPaymentStatus())) seatSourceUnpaid=true;
             if(!Integer.valueOf(2).equals(current.getPaymentStatus())) continue;
             GiftPlayFact giftFact=giftFacts.get(fact.getRegistrationId());
             if(giftFact!=null && !giftFact.claimedBy(current.getMemberId())) continue;
@@ -217,8 +233,9 @@ public final class CurrentPlayRegistration {
         }
         if(!valid.isEmpty()) return valid;
         // 从未有成功报名/通行证时沿用原入口文案；有原对象但当前已不可用才提示失效。
-        if(!candidate) throw new IllegalStateException(ownerType==1L ? "请先购买自玩通行证" : "请先报名并完成支付");
-        throw new IllegalStateException(ownerType==1L ? "当前自玩资格已失效" : "当前报名资格已失效");
+        if(!candidate) throw new Denied(ownerType==1L ? "请先购买自玩通行证" : "请先报名并完成支付", PASS_REQUIRED);
+        throw new Denied(ownerType==1L ? "当前自玩资格已失效" : "当前报名资格已失效",
+                seatSourceUnpaid ? SEAT_SOURCE_REFUNDED : QUALIFICATION_LOST);
     }
     /** 原口径的值/时效/撤销判定，行归属另判（礼品行 member_id 仍是买家）。 */
     private static boolean passesValueRules(CmsRegistration current,CmsActivity activity,long ownerType,Date now,

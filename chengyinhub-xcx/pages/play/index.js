@@ -44,6 +44,7 @@ const audioSession = require('./utils/audio-session.js');       // 音频打断/
 const storyNarration = require('./utils/story-narration.js');   // 章节配音(归「旁白」):读到带 voice 的正文段 / 章节卡就念那一段
 const walkingSync = require('./utils/walking-sync.js');     // Wave2: 步行同步走廊叙事 + 静音键穿透 + 闪避压低
 const { cooldownSecondsFor } = require('./utils/mistake-cooldown.js'); // Wave2: 错答分级微冷却
+const { refusalState } = require('./utils/business-refusal.js'); // F4 P0-1: 业务拒绝走整屏状态,不画答错
 // 配乐音量:平时 / 旁白在讲时(压低一档,旁白听得清,音乐不断)
 const BGM_VOLUME = { theme: 0.25, station: 0.35 };
 const BGM_DUCKED = { theme: 0.1, station: 0.14 };
@@ -7614,6 +7615,8 @@ Page({
           //   先扫码进店/本章未放行…)原来也被计成答错,连碰两次业务错误就解锁「揭示答案」——
           //   等于系统替玩家答错两次。业务拒绝只提示,不计数、不解锁。
           const answerWrong = !!(r.data && r.data.answerWrong);
+          const refusal = answerWrong ? null : refusalState(r, !that.data.activityId);
+          if (refusal) { that.setData({ gWrong: false, gNetErr: '', gNetRetryable: false, emptyTip: refusal.emptyTip, emptyKind: refusal.emptyKind }); return; }
           const wc = answerWrong ? that.data.wrongCount + 1 : that.data.wrongCount;
           if (answerWrong) that._stageEvent('wrong_answer', g.nodeId);   // CG-01-P2-9
           if (answerWrong) {
@@ -7624,7 +7627,9 @@ Page({
               enabled: g.mistakeCooldownSec !== 0,
             }));
           }
-          that.setData({ gWrong: true, gNetErr: '', gNetRetryable: false, wrongCount: wc, 'game.feedback': r.msg || g.feedback, canReveal: wc >= 2 && (!!g.reveal || !!g.puzzleScoring) });
+          // 红框 + 错答文案只给真答错;其余业务拒绝在题卡提示条里如实写明,不标红、不改题目反馈
+          if (answerWrong) that.setData({ gWrong: true, gNetErr: '', gNetRetryable: false, wrongCount: wc, 'game.feedback': r.msg || g.feedback, canReveal: wc >= 2 && (!!g.reveal || !!g.puzzleScoring) });
+          else that.setData({ gWrong: false, gNetErr: r.msg || '暂时不能作答', gNetRetryable: false });
           if (that._hasGenericProofFlow()) return that._readGenericProof(g.nodeId);
         }
       }).catch(() => {

@@ -548,6 +548,7 @@ const DANGER_ACTIONS = {
     content: '取消后报名资格失效，现金退款和积分返还按本单实际支付记录处理。{deadline}。',
     consequences: [
       { icon: 'calendar', text: '名额释放，错过后需要重新报名' },
+      { icon: 'warning', text: '已领取同行席位的同伴会同时失去游玩资格' },
       { icon: 'warning', text: '此操作不可撤销，取消后这张票作废' },
     ],
     confirmText: '取消并退款',

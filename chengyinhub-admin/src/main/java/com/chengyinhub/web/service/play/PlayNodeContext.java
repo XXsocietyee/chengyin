@@ -50,7 +50,11 @@ public class PlayNodeContext {
             ctx.registration=new CmsRegistration(); ctx.registration.setId(view.registrationId());
             ctx.registration.setPurchaseKind(view.purchaseKind());
         }
-        if(view.failure()!=null) ctx.error=new AjaxResult(view.failure().originalAjaxCode(),view.failure().message());
+        if(view.failure()!=null) {
+            ctx.error=new AjaxResult(view.failure().originalAjaxCode(),view.failure().message());
+            // F4 P0-1:业务拒绝带机器原因码,客户端据此画整屏状态而不是「答错」红框
+            if(view.failure().reasonCode()!=null) ctx.error.put("errorCode",view.failure().reasonCode());
+        }
         return ctx;
     }
 
