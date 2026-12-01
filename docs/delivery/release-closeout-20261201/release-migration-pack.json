@@ -1,0 +1,197 @@
+{
+  "schemaVersion": 1,
+  "kind": "release-migration-pack",
+  "releaseCloseout": "release-closeout-20261201",
+  "generatedFor": {
+    "masterCommit": "48471f5eb2d5f21ccf769ceadaf0b51768a6cded",
+    "sourceTree": "272c9179f4a4e233d5344cd65fa556fdce740c63",
+    "migrationTree": "7b7e758a6deaa766ea6fd1f9ea3d0f2b96637a83",
+    "dependencySha256": "3f91a50856df0aa864a757395c48a9fcab8dfeb7f97af5b399f123cd90ed8bb8",
+    "date": "2026-12-01"
+  },
+  "baseline": {
+    "commit": "fa8a9d00021969371333cc3142fc1b59eb93f6fb",
+    "source": "docs/delivery/release-closeout-20261201/migration-ledger.md §0（生产 master fa8a9d00 = 旧仓公开快照 7e524aa0c，11-26 部署；10-29 包 166 项与其后 22 项均随之在生产落库）",
+    "productionAppliedState": "UNKNOWN（逐项以只读预检为准；已知 club_post.hide_lane 列在生产已存在，20261126 预期判 APPLIED、执行为空操作）",
+    "baselineMigrationCount": 673,
+    "phases": {
+      "rule": "演练基线 = base schema + base seed + fa8a9d00 上全部迁移（台账拓扑序）。合成行插在 10-29 包的参考基线（19408d49 重建清单）之后、10-29 包与其后 22 项之前，与 10-29 演练相同；10-29 包的 REPLACED_UNAPPLIED 项在生产从未执行，基线同样跳过。",
+      "historicalPack": "docs/delivery/release-closeout-20261029/release-migration-pack.json",
+      "historicalPackMigrationCount": 166,
+      "addedAfterHistoricalPack": 22,
+      "historicalPackStrict": "10-29 包内迁移在基线阶段严格执行（断言为假即停）；其后 22 项按 schema 回放口径执行，数据断言判假只记观察（它们没有合成前置行），任何 DDL/结构失败仍即停",
+      "historicalPackSha256": {
+        "docs/delivery/release-closeout-20261029/release-migration-pack.json": "cef59f1cce5a67ac3e4219fe099cca70692b2f46f5393578e43d8c0089eb2bad",
+        "docs/delivery/release-closeout-20261029/release-migration-precheck.sql": "058ed86d87ff3f88f2ec5903f060c91e165fd8a60a9c640e64ec0165596f89b2"
+      }
+    }
+  },
+  "ordering": {
+    "strategy": "explicit-dependencies-then-path-bytewise",
+    "source": "ci/migration-dependencies.json via ci/migration_ledger.py",
+    "orderField": "order = 该迁移在源提交全量 676 个迁移拓扑序中的位置；发布集内按 step 顺序执行"
+  },
+  "phases": {
+    "PRE_DEPLOY_REQUIRED": "新 jar 直接读写该表/列，必须先于新 jar 落库",
+    "PRE_DEPLOY": "新 jar 在开关关闭/表缺失时可容忍，但发布文档统一要求先于新 jar 落库",
+    "OWNER_GATED_DATA": "数据回填，先跑只读预览并经 owner 抽检；不阻塞 jar 部署，但必须在打开对应开关之前完成",
+    "POST_DEPLOY": "只插/改 sys_job 等调度行：旧 jar 没有对应 bean 时调度器整体失效，必须在新 jar 健康之后执行（f-release DEPLOY 第 3 轮）"
+  },
+  "precheck": "docs/delivery/release-closeout-20261201/release-migration-precheck.sql",
+  "rehearsal": {
+    "script": "ci/release_migration_rehearsal.py",
+    "workflow": ".github/workflows/release-migration-rehearsal.yml"
+  },
+  "previousPack": "docs/delivery/release-closeout-20261029/release-migration-pack.json",
+  "statuses": {
+    "BLOCKED_PREREQ": "20261127：目标主题不是恰好 5 节点 / 4 章节（带模板）时，迁移会在末尾断言处判假而前面的 UPDATE 已提交；禁止执行，交 owner 处置"
+  },
+  "baselinePhaseChecks": {
+    "why": "10-29 包的 166 项（及其后 22 项）已随 fa8a9d00 在 11-26 落到生产，不再是发布集；它们的负控与风险探针仍然成立（预检分类、单次执行拒绝重跑、20261013 中途停止），改在基线阶段用 10-29 预检执行，不删除。",
+    "moved": [
+      {
+        "check": "10-29 负控 26 条（NEGATIVE_CONTROLS）",
+        "now": "第二遍之后在同一库上累积执行，用 docs/delivery/release-closeout-20261029/release-migration-precheck.sql 判状态；SINGLE_APPLY 项仍须拒绝重跑/跳过"
+      },
+      {
+        "check": "风险探针：无页面授权角色上 20261013 在断言处中途停止",
+        "now": "独立 scratch 库：10-29 参考基线段 + 10-29 合成行（不含生产形态授权），10-29 预检判 NEEDED，按台账序执行到 20261013 必须在其断言处停止且已提交页面授权"
+      },
+      {
+        "check": "welcome_note 原 SQL 直接重跑必报 1060 且全库指纹不变",
+        "now": "基线建完后、发布集合成行之前执行"
+      },
+      {
+        "check": "商家回填 / 积分配置 / 品牌相册 / 测试主题下架回读",
+        "now": "基线建完后回读（这些迁移在基线后段严格执行）"
+      },
+      {
+        "check": "10-29 预检 expectedAfterApply",
+        "now": "基线建完后逐项回读：基线必须等于 10-29 包执行后的状态（REPLACED_UNAPPLIED 4 项不执行、不判）"
+      }
+    ],
+    "retired": [
+      {
+        "check": "10-29 包 expectedAtBaseline（基线预检 NEEDED 等）",
+        "reason": "合成基线已包含这些迁移，执行前状态不再存在；由上面的 expectedAfterApply 回读取代"
+      },
+      {
+        "check": "10-29 包第二遍重跑零变更（含 PRECHECK_SKIP_APPLIED 跳过与 rerunKnownDelta）",
+        "reason": "这些迁移在生产已执行一次，不在本次发布集，不会再被重跑；10-29 演练已证明该性质。单次执行项的「坏状态拒绝重跑」仍由基线阶段负控覆盖"
+      },
+      {
+        "check": "10-29 包执行轮次（PRE_DEPLOY_REQUIRED → PRE_DEPLOY → OWNER_GATED_DATA）",
+        "reason": "基线按生产 fa8a9d00 的台账拓扑序重放；执行轮次只约束本次发布集（本包 execution_rounds）"
+      }
+    ]
+  },
+  "migrations": [
+    {
+      "step": 1,
+      "migrationId": "20261126_club_post_hide_lane",
+      "path": "chengyinhub-admin/sql/migration_20261126_club_post_hide_lane.sql",
+      "sha256": "d793f957b52977ec6581f9c791ad153217c5165223538aadf71285a7c119b53a",
+      "baseSha256": null,
+      "change": "ADDED",
+      "order": 164,
+      "dependsOn": [
+        "club_post"
+      ],
+      "phase": "PRE_DEPLOY_REQUIRED",
+      "changes": "club_post 加列 hide_lane VARCHAR(16) NULL（AUTHOR 作者/内容安全删除，REPORT 举报下架；举报无效只恢复 REPORT 行）；不回填存量行。生产已存在该列，预期为空操作",
+      "idempotencyGuard": "information_schema 守卫：列不存在才 ALTER，否则 SELECT 1；文件末尾 scalar-true 回读列存在。生产预检预期 APPLIED，执行即空操作；重跑零变更",
+      "lockRisk": "低：MySQL 8.0.45 上可空列 ADD COLUMN … AFTER 走 INSTANT（8.0.29+），只改数据字典；生产列已存在时只跑 information_schema 查询",
+      "verifySelectOnly": [
+        "SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'club_post' AND column_name = 'hide_lane' AND column_type = 'varchar(16)' AND is_nullable = 'YES'; -- 期望 1"
+      ],
+      "expectedAtBaseline": "NEEDED",
+      "expectedAfterApply": [
+        "APPLIED"
+      ]
+    },
+    {
+      "step": 2,
+      "migrationId": "20261127_prefab_life_worldclass",
+      "path": "chengyinhub-admin/sql/migration_20261127_prefab_life_worldclass.sql",
+      "sha256": "7b179c57b699ed4e72056600df88f636ec857323b45a15dcb332472b9bf3a9b6",
+      "baseSha256": null,
+      "change": "ADDED",
+      "order": 555,
+      "dependsOn": [
+        "20261101_prefab_life_template_copy",
+        "20261101_prefab_life_template_state_keys",
+        "seed_prefab_life_20260918",
+        "theme_state_key_20260916",
+        "topic_journey_rules_20260916",
+        "topic_journey_story_20260916"
+      ],
+      "phase": "OWNER_GATED_DATA",
+      "changes": "官方主题《预制人生》（id 990059 或 seed_prefab_life_20260918 种子主题）升级为完整觉醒版：主题文案/journey_rules_json/journey_story_json、5 个节点、5 个模板、4 个章节按 sort_id 整列覆写；幂等补注册 5 个 theme_state_key。纯 DML，无 DDL",
+      "idempotencyGuard": "静态幂等：UPDATE 写绝对值（按 id=990059 或种子主题 + sort_id 定位），theme_state_key 用 INSERT…WHERE NOT EXISTS；文件末尾 scalar-true 全量回读。文件不是 requires=transaction：目标主题不是恰好 5 节点 / 4 章节时断言判假而前面的 UPDATE 已提交，预检据此判 BLOCKED_PREREQ，禁止执行。重跑只刷新 update_time",
+      "lockRisk": "低：按主键/topic_id 改 1 个主题、5 个节点、5 个模板、4 个章节，另插至多 5 行 theme_state_key；瞬时完成",
+      "verifySelectOnly": [
+        "SELECT COUNT(*) FROM cms_topic t WHERE (t.id = 990059 OR (t.member_id = 100000 AND t.create_by = 'seed_prefab_life_20260918')) AND t.del_flag = 0 AND t.name = '预制人生 · 完整觉醒版' AND JSON_EXTRACT(t.journey_rules_json, '$.checkEnabled') = TRUE; -- 期望 1",
+        "SELECT COUNT(*) FROM theme_state_key s JOIN cms_topic t ON t.id = s.topic_id WHERE (t.id = 990059 OR (t.member_id = 100000 AND t.create_by = 'seed_prefab_life_20260918')) AND t.del_flag = 0 AND s.state_key IN ('counter.energy', 'counter.instability', 'tag.ending_standard', 'tag.ending_together', 'tag.ending_escape'); -- 期望 5",
+        "SELECT COUNT(*) FROM cms_topic_node n JOIN cms_topic t ON t.id = n.topic_id WHERE (t.id = 990059 OR (t.member_id = 100000 AND t.create_by = 'seed_prefab_life_20260918')) AND t.del_flag = 0 AND n.business_time = '00:00-24:00'; -- 期望 5"
+      ],
+      "expectedAtBaseline": "NEEDED",
+      "expectedAfterApply": [
+        "APPLIED"
+      ],
+      "rerunKnownDelta": [
+        {
+          "table": "cms_member_template",
+          "ignoredColumns": [
+            "update_time"
+          ],
+          "reason": "UPDATE 写绝对值并带 update_time = NOW()；重跑只刷新 update_time，其余列与行集合零变更（update_by 写同一常量）"
+        },
+        {
+          "table": "cms_topic",
+          "ignoredColumns": [
+            "update_time"
+          ],
+          "reason": "UPDATE 写绝对值并带 update_time = NOW()；重跑只刷新 update_time，其余列与行集合零变更（update_by 写同一常量）"
+        },
+        {
+          "table": "cms_topic_chapter",
+          "ignoredColumns": [
+            "update_time"
+          ],
+          "reason": "UPDATE 写绝对值并带 update_time = NOW()；重跑只刷新 update_time，其余列与行集合零变更（update_by 写同一常量）"
+        },
+        {
+          "table": "cms_topic_node",
+          "ignoredColumns": [
+            "update_time"
+          ],
+          "reason": "UPDATE 写绝对值并带 update_time = NOW()；重跑只刷新 update_time，其余列与行集合零变更（update_by 写同一常量）"
+        }
+      ]
+    },
+    {
+      "step": 3,
+      "migrationId": "20261201_whole_yuan_prices",
+      "path": "chengyinhub-admin/sql/migration_20261201_whole_yuan_prices.sql",
+      "sha256": "c3a67f124ce4357d22a78f24afe90889f7c58d0493c561ad7c3bd7aee08ac006",
+      "baseSha256": null,
+      "change": "ADDED",
+      "order": 672,
+      "dependsOn": [
+        "20261124b_seat_products_open_ended"
+      ],
+      "phase": "OWNER_GATED_DATA",
+      "changes": "整元票价（owner 11-30）：范围内官方自玩主题（id 9913000–9914999、9915101，未删除、self_play=1）单人价 29.90 → 29.00；其单主题 SEAT2/SEAT4 多人票按 SeatTicketPricing 整元规则重算（¥29 → 49.00 / 89.00），只改价格确实变化的行，revision + 1。不删行、不改上架状态",
+      "idempotencyGuard": "静态幂等：只改 self_play_price = 29.90 的行与 cash_price 不等于新价的行；重跑零变化。文件头 scalar-true 前置断言表/列存在，末尾三条回读断言（无小数在售多人票、无 29.90、无高于原价的多人票）",
+      "lockRisk": "低：cms_topic 按主键范围改少量行；marketing_product 按商品编码改少量行（UPDATE JOIN 派生表，行锁只覆盖被写行）",
+      "verifySelectOnly": [
+        "SELECT COUNT(*) FROM cms_topic t WHERE t.self_play_price = 29.90 AND (t.id BETWEEN 9913000 AND 9914999 OR t.id = 9915101) AND (t.del_flag IS NULL OR t.del_flag <> 2) AND t.self_play = 1; -- 期望 0",
+        "SELECT COUNT(*) FROM marketing_product p JOIN marketing_product_item i ON i.product_id = p.id JOIN cms_topic t ON t.id = i.topic_id WHERE p.product_code = CONCAT('SEAT', p.seat_count, '-T', t.id) AND p.status = 1 AND (t.id BETWEEN 9913000 AND 9914999 OR t.id = 9915101) AND p.cash_price <> FLOOR(p.cash_price); -- 期望 0"
+      ],
+      "expectedAtBaseline": "NEEDED",
+      "expectedAfterApply": [
+        "APPLIED"
+      ]
+    }
+  ]
+}

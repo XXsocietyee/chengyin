@@ -5,18 +5,19 @@
 不读任何生产配置，不连任何真实主机。
 
 流程（任何一步失败即停，退出码 1）：
-  0. 用 ci/release_manifest.migration_diff(--base, HEAD) 算出相对生产基线新增/修改的迁移，
+  0. 用 ci/release_manifest.migration_diff(--base, HEAD) 算出相对生产基线（fa8a9d00）新增/修改的迁移，
      与 docs/.../release-migration-pack.json 逐项比对（id / path / sha256 / 执行序 / 依赖）。
-  1. 从 sql/base_schema_20260818.sql + base seed 建库，再按台账拓扑序叠加「快照后、且不在本次发布集」的迁移，
-     得到模拟生产基线的库；写入少量合成行（只在 scratch 库），让数据类迁移有东西可处理。
+  1. 生产基线 fa8a9d00 的库：sql/base_schema_20260818.sql + base seed，按台账拓扑序叠加
+     a) 10-29 包参考基线（19408d49 重建清单）的快照后迁移 → 写入 10-29 合成行（与 10-29 演练相同）；
+     b) 10-29 包 166 项（严格；REPLACED_UNAPPLIED 不执行）+ 其后到 fa8a9d00 为止的 22 项（schema 回放口径）。
+     基线阶段回读：10-29 预检逐项落在其 expectedAfterApply、商家/积分/相册/下架回读、welcome_note 直接重跑 1060。
+     然后写入本次发布集的合成行（生产形态的预制人生主题、整元票价主题与多人票）。
   2. 跑只读预检脚本：每一项都必须等于 pack 的 expectedAtBaseline（合成状态，不代表生产）。
   3. 第一遍：按执行序逐个执行发布集（严格模式，断言为假即停），记录每个迁移改动了哪些表。
-  4. 再跑预检：每一项都必须落在 pack 声明的 expectedAfterApply 状态里。
-  5. 第二遍：可重入迁移实际重跑；welcome_note 先证明直接重跑必报 1060 且零变更，
-     单次执行迁移仅在只读预检为 APPLIED 时跳过。所有执行/跳过分别记账，仍核对全库指纹。
-     已被替代的迁移（REPLACED_UNAPPLIED：旧 C 通知、10-26 旧广播协议）两遍都不执行，只记账。
-  6. 负控：人为制造同名异形表 / 列 / 重复配置键 / 重复菜单 / 授权漂移，预检必须判出对应状态。
-  7. 风险探针：另建一个「后台角色无页面授权」的库，复现 20261013 在断言处中途停止（见 pack 的 D-PAYEE 节）。
+  4. 再跑预检：每一项都必须落在 pack 声明的 expectedAfterApply 状态里；发布集数据回读。
+  5. 第二遍：发布集实际重跑；只允许 pack 声明的 rerunKnownDelta 列变化，仍核对全库指纹。
+  6. 负控：发布集与（基线阶段的）10-29 负控，预检必须判出对应状态。
+  7. 风险探针（基线阶段）：另建一个「后台角色无页面授权」的库，复现 20261013 在断言处中途停止。
 
 用法:
   CHENGYIN_REHEARSAL_MYSQL_PASSWORD=... python3 ci/release_migration_rehearsal.py \\
@@ -42,13 +43,17 @@ from ci.release_manifest import (migration_diff, migration_diff_from_inventory, 
                                  resolve_commit)
 from ci.sql_splitter import split_statements, executable_statement  # noqa: E402
 
-# 当前发布包；release-closeout-20261022 / 20261028 保留为历史记录，不再随 HEAD 刷新。
-PACK_DIR = REPO / "docs/delivery/release-closeout-20261029"
+# 当前发布包（生产基线 fa8a9d00）；release-closeout-20261022 / 20261028 / 20261029 保留为历史记录，不再随 HEAD 刷新。
+PACK_DIR = REPO / "docs/delivery/release-closeout-20261201"
 PACK_JSON = PACK_DIR / "release-migration-pack.json"
 PRECHECK_SQL = PACK_DIR / "release-migration-precheck.sql"
+# 上一个包：其迁移已随 fa8a9d00 在生产落库，演练把它作为基线阶段的一部分执行，并保留它的预检与负控。
+PREVIOUS_PACK_DIR = REPO / "docs/delivery/release-closeout-20261029"
+PREVIOUS_PACK_JSON = PREVIOUS_PACK_DIR / "release-migration-pack.json"
+PREVIOUS_PRECHECK_SQL = PREVIOUS_PACK_DIR / "release-migration-precheck.sql"
 PASSWORD_ENV = "CHENGYIN_REHEARSAL_MYSQL_PASSWORD"
 
-# 只写进 scratch 库的合成行：一个已有后台账号（让 D-PAYEE 不走全新初始化分支）、
+# 基线阶段（10-29 包之前）的合成行，只写进 scratch 库：一个已有后台账号（让 D-PAYEE 不走全新初始化分支）、
 # 俱乐部城市 / 主题 / 活动（O-14 回填）、地标与到访点（poi_key 回填）、分享快照、属性定义、定向会话。
 SYNTHETIC_ROWS = [
     "INSERT INTO mms_merchant(id, member_id, name, category_id, wechat) VALUES "
@@ -168,7 +173,49 @@ PRODUCTION_LIKE_ROWS = [
 ]
 HAZARD_MIGRATION = "20261013_admin_role_page_grants"
 
-# 负控：每条在 scratch 库上制造一个「同名但定义不同 / 前置不唯一」的状态，预检必须判出对应状态。
+# 本次发布集的合成行（基线建完后写入，形状取自生产 fa8a9d00 上这些迁移的目标行）：
+#  - 20261127：990059 已在基线（10-29 合成行）；补齐生产形态的 5 个节点（sort 1–5，各绑一个模板）与 4 个章节。
+#  - 20261201：范围内在售主题 9913001（29.90，SEAT2 在售 / SEAT4 owner 停售，旧「.90」价），
+#    范围内已删主题 9913002 与范围外主题 98700（都必须保持 29.90 / 原价）。
+RELEASE_SYNTHETIC_ROWS = [
+    "UPDATE cms_topic_chapter SET sort_id = 1 WHERE id = 212",
+    "UPDATE cms_topic_chapter SET sort_id = 2 WHERE id = 213",
+    "INSERT INTO cms_topic_chapter(id, topic_id, sort_id, blocks) VALUES (98621, 990059, 3, '[]'), (98622, 990059, 4, '[]')",
+    "INSERT INTO cms_member_template(id, member_id, title) VALUES (98612, 100000, 'PL02-换乘通道:三题与六百步'), "
+    "(98614, 100000, 'PL04-被切开的天:拍一张留一句'), (98615, 100000, 'PL05-边界:终章三选一')",
+    "INSERT INTO cms_topic_node(id, topic_id, chapter_id, name, sort_id, template_id, business_time, status) VALUES "
+    "(98601, 990059, 212, 'rehearsal-node-1', 1, 133, '09:00-22:00', 1), "
+    "(98602, 990059, 213, 'rehearsal-node-2', 2, 98612, '09:00-22:00', 1), "
+    "(98603, 990059, 213, 'rehearsal-node-3', 3, 135, '09:00-22:00', 1), "
+    "(98604, 990059, 98621, 'rehearsal-node-4', 4, 98614, '09:00-22:00', 1), "
+    "(98605, 990059, 98622, 'rehearsal-node-5', 5, 98615, '09:00-22:00', 1)",
+    "INSERT INTO cms_topic(id, name, member_id, del_flag, self_play, self_play_price, published_config_version) VALUES "
+    "(9913001, 'rehearsal-whole-yuan', 100000, 0, 1, 29.90, 1), "
+    "(9913002, 'rehearsal-whole-yuan-deleted', 100000, 2, 1, 29.90, 1), "
+    "(98700, 'rehearsal-out-of-scope', 100000, 0, 1, 29.90, 1)",
+    "INSERT INTO marketing_product(id, product_code, product_name, product_kind, purchase_kind, explore_capacity, "
+    "fulfillment_route, cash_price, validity_kind, seat_count, status, terms_version, revision, create_time, update_time) "
+    "VALUES (98701, 'SEAT2-T9913001', 'rehearsal·双人票', 1, 2, 0, 1, 49.90, 0, 2, 1, 'SEAT_SELF_PLAY_20261124', 1, NOW(), NOW()), "
+    "(98702, 'SEAT4-T9913001', 'rehearsal·四人小队票', 1, 2, 0, 1, 89.90, 0, 4, 2, 'SEAT_SELF_PLAY_20261124', 3, NOW(), NOW()), "
+    "(98703, 'SEAT2-T98700', 'rehearsal-out·双人票', 1, 2, 0, 1, 49.90, 0, 2, 1, 'SEAT_SELF_PLAY_20261124', 1, NOW(), NOW())",
+    "INSERT INTO marketing_product_item(product_id, topic_id, topic_title, content_revision, sort_no, create_time) VALUES "
+    "(98701, 9913001, 'rehearsal-whole-yuan', 1, 0, NOW()), (98702, 9913001, 'rehearsal-whole-yuan', 1, 0, NOW()), "
+    "(98703, 98700, 'rehearsal-out-of-scope', 1, 0, NOW())",
+]
+
+# 发布集负控（第二遍之后按序累积执行；每条都必须让本包预检判出对应状态）。
+RELEASE_NEGATIVE_CONTROLS = [
+    ("20261126_club_post_hide_lane", "ALTER TABLE club_post MODIFY hide_lane VARCHAR(8) NULL", "CONFLICT"),
+    ("20261126_club_post_hide_lane", "ALTER TABLE club_post DROP COLUMN hide_lane", "NEEDED"),
+    ("20261201_whole_yuan_prices", "UPDATE marketing_product SET cash_price = 49.90 WHERE id = 98701", "PARTIAL"),
+    ("20261201_whole_yuan_prices", "UPDATE cms_topic SET self_play_price = 29.90 WHERE id = 9913001", "NEEDED"),
+    ("20261127_prefab_life_worldclass", "UPDATE cms_member_template SET hint2 = NULL WHERE id = 98615", "PARTIAL"),
+    ("20261127_prefab_life_worldclass", "UPDATE cms_topic SET name = '预制人生' WHERE id = 990059", "NEEDED"),
+    ("20261127_prefab_life_worldclass", "UPDATE cms_topic_node SET sort_id = 6 WHERE id = 98605", "BLOCKED_PREREQ"),
+]
+
+# 基线阶段负控（10-29 包；对应迁移已随 fa8a9d00 落在基线里）：用 10-29 预检判。
+# 每条在 scratch 库上制造一个「同名但定义不同 / 前置不唯一」的状态，预检必须判出对应状态。
 NEGATIVE_CONTROLS = [
     ("20261023_points_value_config_seed",
      "INSERT INTO sys_config(config_name, config_key, config_value, config_type) "
@@ -273,6 +320,64 @@ def reconstructed_baseline(pack):
         raise SystemExit("重建基线 %d 项 ≠ 包源数 − 包内 ADDED 数 = %d"
                          % (len(base), r["packSourceMigrationCount"] - len(added)))
     return base
+
+
+def baseline_plan(pack, previous, migrations, release_ids):
+    """生产基线（pack.baseline.commit）上的全部迁移，分成合成行之前 / 之后两段，都按台账序。
+
+    stage_a：10-29 包参考基线（重建清单）的快照后迁移；之后写 10-29 合成行，与 10-29 演练相同。
+    stage_b：10-29 包全部迁移（含 base 快照已覆盖的 MODIFIED 项，与 10-29 演练一样显式执行）+ 其后 22 项。
+    三段（重建清单、10-29 包、其后 22 项）必须恰好拼成基线提交上的全部迁移，否则 fail-closed。
+    """
+    from scripts.e2e import build_schema as bs
+    r = previous["baseline"]["reconstruction"]
+    if r["anchorCommit"] != pack["baseline"]["commit"]:
+        raise SystemExit("10-29 包的重建锚点 %s 不是本包生产基线 %s" % (r["anchorCommit"], pack["baseline"]["commit"]))
+    at_base = {m["path"] for m in migrations_at(REPO, pack["baseline"]["commit"])}
+    if len(at_base) != pack["baseline"]["baselineMigrationCount"]:
+        raise SystemExit("基线迁移数 %d ≠ 声明 %d" % (len(at_base), pack["baseline"]["baselineMigrationCount"]))
+    phases = pack["baseline"]["phases"]
+    if len(previous["migrations"]) != phases["historicalPackMigrationCount"] or \
+            len(r["addedAfterPackSource"]) != phases["addedAfterHistoricalPack"]:
+        raise SystemExit("10-29 包项数 / 其后新增项数与本包声明不符")
+    recon = {m["path"] for m in reconstructed_baseline(previous)}
+    prev_ids = {m["migrationId"] for m in previous["migrations"]}
+    prev_paths = {m["path"] for m in previous["migrations"]}
+    late = {m["path"] for m in r["addedAfterPackSource"]}
+    if recon | prev_paths | late != at_base or late & (recon | prev_paths):
+        raise SystemExit("重建基线 ∪ 10-29 包 ∪ 其后新增 ≠ 基线提交上的迁移")
+    release = set(release_ids)
+    if any(m["path"] in at_base for m in migrations if m["migrationId"] in release):
+        raise SystemExit("发布集迁移已在生产基线里")
+    replaced = [m for m in previous["migrations"] if m["migrationId"] in REPLACED_UNAPPLIED]
+    if {m["migrationId"] for m in replaced} != set(REPLACED_UNAPPLIED) or \
+            any(replaced_action(m) != "SKIP_REPLACED" for m in replaced):
+        raise SystemExit("10-29 包的 REPLACED_UNAPPLIED 声明与脚本不一致")
+    stage_b = [m for m in migrations
+               if (m["migrationId"] in prev_ids or m["path"] in late) and m["migrationId"] not in REPLACED_UNAPPLIED]
+    b_ids = {m["migrationId"] for m in stage_b}
+    stage_a = [m for m in bs.migrations_after_baseline(migrations)
+               if m["migrationId"] not in b_ids | release | set(REPLACED_UNAPPLIED)]
+    stray = [m["path"] for m in stage_a if m["path"] not in recon]
+    if stray:
+        raise SystemExit("合成行之前的基线段含不在 10-29 参考基线里的迁移：%s" % stray)
+    backward = [(m["migrationId"], d) for m in stage_a for d in m["dependsOn"] if d in b_ids]
+    if backward:
+        raise SystemExit("合成行之前的迁移依赖之后段：%s" % backward)
+    if len(stage_b) + len(replaced) != len(prev_ids) + len(late):
+        raise SystemExit("基线后段 %d 项 + 已替代 %d 项 ≠ 10-29 包 %d 项 + 其后 %d 项"
+                         % (len(stage_b), len(replaced), len(prev_ids), len(late)))
+    return {"stageA": stage_a, "stageB": stage_b, "strict": prev_ids - set(REPLACED_UNAPPLIED),
+            "replaced": [m["migrationId"] for m in replaced]}
+
+
+def verify_previous_pack(pack):
+    """10-29 包是冻结的历史记录：pack JSON 与预检的字节都钉在本包里，被改动即 fail-closed。"""
+    pinned = pack["baseline"]["phases"]["historicalPackSha256"]
+    for path in (PREVIOUS_PACK_JSON, PREVIOUS_PRECHECK_SQL):
+        name = path.relative_to(REPO).as_posix()
+        if hashlib.sha256(path.read_bytes()).hexdigest() != pinned.get(name):
+            raise SystemExit("历史包文件被改动或未钉住：%s" % name)
 
 
 def release_set(pack):
@@ -605,10 +710,21 @@ def changed_tables(before, after):
     return sorted(set(before) ^ set(after) | {t for t in before if t in after and before[t] != after[t]})
 
 
-def run_precheck(cur):
+def known_deltas(item):
+    """rerunKnownDelta 可以是一项或多项 {table, ignoredColumns, reason}；每项都必须写明理由。"""
+    deltas = item["rerunKnownDelta"]
+    deltas = deltas if isinstance(deltas, list) else [deltas]
+    tables = [d["table"] for d in deltas]
+    if not deltas or len(set(tables)) != len(tables) or \
+            any(not d.get("reason") or not d.get("ignoredColumns") for d in deltas):
+        raise ValueError("invalid rerunKnownDelta: %s" % item["migrationId"])
+    return deltas
+
+
+def run_precheck(cur, path=None):
     """执行只读预检；返回 {migration_id: status}。预检文件里出现任何非 SELECT 语句直接拒绝。"""
     statuses = {}
-    for statement in split_statements(PRECHECK_SQL.read_text(encoding="utf-8")):
+    for statement in split_statements((path or PRECHECK_SQL).read_text(encoding="utf-8")):
         sql = executable_statement(statement).strip().rstrip(";")
         if not sql:
             continue
@@ -646,10 +762,13 @@ def main():
                          ensure_ascii=False, indent=2))
         return 0
     compare_pack(pack, computed)
+    previous = json.loads(PREVIOUS_PACK_JSON.read_text(encoding="utf-8"))
+    verify_previous_pack(pack)
+    prev_by_id = {m["migrationId"]: m for m in previous["migrations"]}
     expected_before = {m["migrationId"]: m["expectedAtBaseline"] for m in pack["migrations"]}
     expected_after = {m["migrationId"]: set(m["expectedAfterApply"]) for m in pack["migrations"]}
     pack_by_id = {m["migrationId"]: m for m in pack["migrations"]}
-    known_delta = {m["migrationId"]: m["rerunKnownDelta"] for m in pack["migrations"] if m.get("rerunKnownDelta")}
+    known_delta = {m["migrationId"]: known_deltas(m) for m in pack["migrations"] if m.get("rerunKnownDelta")}
     rounds = execution_rounds(pack["migrations"])
     release_ids = [i for name in EXECUTION_ROUNDS for i in rounds[name]]
 
@@ -665,21 +784,21 @@ def main():
         report.update(extra)
         write_report()
         print("FAIL: " + message)
-        if extra.get("drift"):
-            print("  drift: " + json.dumps(extra["drift"], ensure_ascii=False, sort_keys=True))
-        if extra.get("unexpected"):
-            print("  unexpected: " + json.dumps(extra["unexpected"], ensure_ascii=False, sort_keys=True))
+        for key in ("drift", "unexpected", "problems", "observed", "probe"):
+            if extra.get(key):
+                print("  %s: %s" % (key, json.dumps(extra[key], ensure_ascii=False, sort_keys=True, default=str)[:4000]))
         return 1
 
     def write_report():
         if a.report:
             a.report.parent.mkdir(parents=True, exist_ok=True)
-            a.report.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+            a.report.write_text(json.dumps(report, ensure_ascii=False, indent=2, default=str) + "\n", encoding="utf-8")
 
     manifest = build_manifest(REPO, target_commit=diff["head"], dependency_path=REPO / "ci/migration-dependencies.json")
     by_id = {m["migrationId"]: m for m in manifest["migrations"]}
-    baseline_phase = [m for m in bs.migrations_after_baseline(manifest["migrations"])
-                      if m["migrationId"] not in set(release_ids)]
+    plan = baseline_plan(pack, previous, manifest["migrations"], release_ids)
+    report["baselinePlan"] = {"commit": pack["baseline"]["commit"], "beforeSyntheticRows": len(plan["stageA"]),
+                              "afterSyntheticRows": len(plan["stageB"]), "replacedUnapplied": plan["replaced"]}
 
     def create_schema(schema):
         c = bs.connect(a)
@@ -693,17 +812,31 @@ def main():
         finally:
             c.close()
 
-    def build_baseline(cur, extra_rows):
+    def build_stage_a(cur, extra_rows):
         results = []
         bs.run_file(cur, bs.BASELINE, "baseline", results, keep_going=False)
         bs.run_file(cur, bs.BASELINE_SEED, "baseline-seed", results, keep_going=False)
-        for m in baseline_phase:
+        for m in plan["stageA"]:
             if not bs.run_file(cur, REPO / m["path"], m["migrationId"], results, keep_going=False, schema_only=True):
                 break
         if not results:
             for sql in SYNTHETIC_ROWS + extra_rows:
                 cur.execute(sql)
         return results
+
+    def run_stage_b(cur, ids=None):
+        """10-29 包内迁移严格执行；其后 22 项按 schema 回放口径（数据断言判假只记观察）。返回 (失败, 观察)。"""
+        observations = []
+        for m in plan["stageB"]:
+            if ids is not None and m["migrationId"] not in ids:
+                continue
+            problems = []
+            strict = m["migrationId"] in plan["strict"]
+            ok = bs.run_file(cur, REPO / m["path"], m["migrationId"], problems, keep_going=False,
+                             schema_only=not strict, observations=None if strict else observations)
+            if not ok or problems:
+                return (m["migrationId"], [list(p) for p in problems]), observations
+        return None, observations
 
     report["mysql"] = create_schema(a.schema)
     if not report["mysql"].startswith("8.0."):
@@ -713,80 +846,30 @@ def main():
     try:
         cur = c.cursor()
         t0 = time.time()
-        results = build_baseline(cur, PRODUCTION_LIKE_ROWS)
+        results = build_stage_a(cur, PRODUCTION_LIKE_ROWS)
         if results:
-            return fail("模拟基线建库失败", problems=[list(r) for r in results])
-        cur.execute("SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE()")
-        report["steps"].append({"step": "baseline", "tables": cur.fetchone()[0],
-                                "baselineMigrations": len(baseline_phase), "seconds": round(time.time() - t0, 1)})
-        print("[1] 模拟基线：%d 个快照后迁移（不含发布集），合成行 %d 组（含生产形态的角色页面授权与收款授权漂移）"
-              % (len(baseline_phase), len(SYNTHETIC_ROWS) + len(PRODUCTION_LIKE_ROWS)))
-
-        pre = run_precheck(cur)
-        wrong = {i: pre.get(i) for i in release_ids if pre.get(i) != expected_before[i]}
-        report["steps"].append({"step": "precheck-baseline", "statuses": pre})
-        if wrong:
-            return fail("基线库上预检不符合 pack 的 expectedAtBaseline", unexpected=wrong)
-        print("[2] 基线预检：%d 项全部符合 expectedAtBaseline（NEEDED %d）" %
-              (len(release_ids), sum(pre[i] == "NEEDED" for i in release_ids)))
-
-        def apply_all(ids, rerun=False):
-            changes = {}
-            for migration_id in ids:
-                delta = known_delta.get(migration_id) if rerun else None
-                before = schema_fingerprint(cur)
-                try:
-                    replaced = replaced_action(pack_by_id[migration_id])
-                except ValueError as error:
-                    return changes, (migration_id, [str(error)])
-                if replaced:
-                    report.setdefault("replacedUnapplied", []).append(
-                        {"migrationId": migration_id, "replacedBy": REPLACED_UNAPPLIED[migration_id],
-                         "pass": 2 if rerun else 1})
-                    changes[migration_id] = []
-                    continue
-                if rerun:
-                    status = run_precheck(cur).get(migration_id) if migration_id in SINGLE_APPLY else None
-                    try:
-                        action = rerun_action(pack_by_id[migration_id], status)
-                    except ValueError as error:
-                        return changes, (migration_id, [str(error)])
-                    if action == "PRECHECK_SKIP_APPLIED":
-                        after = schema_fingerprint(cur)
-                        if before != after:
-                            return changes, (migration_id, ["state changed during skip readback"])
-                        report.setdefault("rerunSkippedApplied", []).append(
-                            {"migrationId": migration_id, "status": status, "unchanged": True})
-                        changes[migration_id] = []
-                        continue
-                narrow = table_digest(cur, delta["table"], delta["ignoredColumns"]) if delta else None
-                problems = []
-                ok = bs.run_file(cur, REPO / by_id[migration_id]["path"], migration_id, problems, keep_going=False)
-                if not ok or problems:
-                    return changes, (migration_id, [list(p) for p in problems])
-                changed = changed_tables(before, schema_fingerprint(cur))
-                if delta and delta["table"] in changed and \
-                        table_digest(cur, delta["table"], delta["ignoredColumns"]) == narrow:
-                    # 只有 pack 声明的列变了（例如回填日志的 write_time 被刷新）；其余列与行集合逐字节相同。
-                    changed.remove(delta["table"])
-                    report.setdefault("rerunKnownDeltaObserved", []).append(
-                        {"migrationId": migration_id, **delta})
-                changes[migration_id] = changed
-            return changes, None
-
-        first, error = apply_all(release_ids)
+            return fail("模拟基线（10-29 参考基线段）建库失败", problems=[list(r) for r in results])
+        error, observations = run_stage_b(cur)
         if error:
-            return fail("第一遍在 %s 停止（stop-on-first-error）" % error[0], problems=error[1])
-        report["steps"].append({"step": "run-1", "changedTables": first})
-        print("[3] 第一遍：%d 个迁移全部成功（其中已替代不执行 %d 个）"
-              % (len(first), sum(r["pass"] == 1 for r in report.get("replacedUnapplied", []))))
+            return fail("模拟生产基线 fa8a9d00 在 %s 停止（stop-on-first-error）" % error[0], problems=error[1])
+        cur.execute("SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE()")
+        report["steps"].append({"step": "baseline", "tables": cur.fetchone()[0], **report["baselinePlan"],
+                                "dataAssertObservations": [list(o) for o in observations],
+                                "seconds": round(time.time() - t0, 1)})
+        print("[1] 模拟生产基线 %s：合成行前 %d 个迁移，合成行 %d 组，合成行后 %d 个迁移（10-29 包 %d 项严格执行，"
+              "已替代不执行 %d 项；数据断言观察 %d 条）"
+              % (pack["baseline"]["commit"][:8], len(plan["stageA"]), len(SYNTHETIC_ROWS) + len(PRODUCTION_LIKE_ROWS),
+                 len(plan["stageB"]), len(plan["strict"]), len(plan["replaced"]), len(observations)))
 
-        post = run_precheck(cur)
-        wrong = {i: post.get(i) for i in release_ids if post.get(i) not in expected_after[i]}
-        report["steps"].append({"step": "precheck-after-run-1", "statuses": post})
+        # ---- 基线阶段回读：10-29 包的执行后状态、数据回读与直接重跑负控（这些迁移已随 fa8a9d00 落在生产）。
+        historical = run_precheck(cur, PREVIOUS_PRECHECK_SQL)
+        wrong = {i: historical.get(i) for i, m in prev_by_id.items()
+                 if i not in REPLACED_UNAPPLIED and historical.get(i) not in set(m["expectedAfterApply"])}
+        report["steps"].append({"step": "baseline-historical-precheck", "statuses": historical})
         if wrong:
-            return fail("第一遍后预检状态不符合 pack 的 expectedAfterApply", unexpected=wrong)
-        print("[4] 第一遍后预检：全部符合 expectedAfterApply")
+            return fail("基线上 10-29 预检不符合其 expectedAfterApply（基线不是 10-29 包执行后的状态）", unexpected=wrong)
+        print("[1a] 基线上 10-29 预检：%d 项全部落在 expectedAfterApply" % (len(prev_by_id) - len(plan["replaced"])))
+
         cur.execute("SELECT id, category_ids, wechat, wechat_qrcode FROM mms_merchant "
                     "WHERE id IN (9801,9802) ORDER BY id")
         merchant_rows = [list(row) for row in cur.fetchall()]
@@ -795,7 +878,6 @@ def main():
         report["steps"].append({"step": "merchant-backfill-readback", "rows": merchant_rows})
         if merchant_rows != expected_merchants:
             return fail("商家真实迁移回填/微信搬迁未保持预期值", observed=merchant_rows)
-
 
         cur.execute("SELECT config_key, config_value FROM sys_config "
                     "WHERE config_key IN ('points.deduct.rate_yuan_per_point', "
@@ -831,7 +913,83 @@ def main():
         report["steps"].append(probe)
         if not direct_rerun_rejected_safely(raw_ok, raw_problems, before_probe, after_probe):
             return fail("welcome_note 直接重跑未按预期以 1060 拒绝或发生变更", probe=probe)
-        print("[4a] welcome_note 原 SQL 直接重跑：预期 1060 Duplicate column；全库指纹不变")
+        print("[1b] 基线阶段回读：商家/积分/相册/下架符合原迁移；welcome_note 原 SQL 直接重跑 1060 且全库指纹不变")
+
+        for sql in RELEASE_SYNTHETIC_ROWS:
+            cur.execute(sql)
+
+        pre = run_precheck(cur)
+        wrong = {i: pre.get(i) for i in release_ids if pre.get(i) != expected_before[i]}
+        report["steps"].append({"step": "precheck-baseline", "statuses": pre})
+        if wrong:
+            return fail("基线库上预检不符合 pack 的 expectedAtBaseline", unexpected=wrong)
+        print("[2] 基线预检：%d 项全部符合 expectedAtBaseline（NEEDED %d）；发布集合成行 %d 组" %
+              (len(release_ids), sum(pre[i] == "NEEDED" for i in release_ids), len(RELEASE_SYNTHETIC_ROWS)))
+
+        def apply_all(ids, rerun=False):
+            changes = {}
+            for migration_id in ids:
+                deltas = known_delta.get(migration_id, []) if rerun else []
+                before = schema_fingerprint(cur)
+                if rerun:
+                    try:
+                        action = rerun_action(pack_by_id[migration_id], None)
+                    except ValueError as error:
+                        return changes, (migration_id, [str(error)])
+                    if action != "EXECUTE":
+                        return changes, (migration_id, ["release rerun must execute, got %s" % action])
+                narrow = {d["table"]: table_digest(cur, d["table"], d["ignoredColumns"]) for d in deltas}
+                problems = []
+                ok = bs.run_file(cur, REPO / by_id[migration_id]["path"], migration_id, problems, keep_going=False)
+                if not ok or problems:
+                    return changes, (migration_id, [list(p) for p in problems])
+                changed = changed_tables(before, schema_fingerprint(cur))
+                for d in deltas:
+                    if d["table"] in changed and \
+                            table_digest(cur, d["table"], d["ignoredColumns"]) == narrow[d["table"]]:
+                        # 只有 pack 声明的列变了（例如 update_time = NOW() 被刷新）；其余列与行集合逐字节相同。
+                        changed.remove(d["table"])
+                        report.setdefault("rerunKnownDeltaObserved", []).append(
+                            {"migrationId": migration_id, "table": d["table"], "ignoredColumns": d["ignoredColumns"]})
+                changes[migration_id] = changed
+            return changes, None
+
+        first, error = apply_all(release_ids)
+        if error:
+            return fail("第一遍在 %s 停止（stop-on-first-error）" % error[0], problems=error[1])
+        report["steps"].append({"step": "run-1", "changedTables": first})
+        print("[3] 第一遍：%d 个迁移全部成功：%s" % (len(first), json.dumps(first, ensure_ascii=False)))
+
+        post = run_precheck(cur)
+        wrong = {i: post.get(i) for i in release_ids if post.get(i) not in expected_after[i]}
+        report["steps"].append({"step": "precheck-after-run-1", "statuses": post})
+        if wrong:
+            return fail("第一遍后预检状态不符合 pack 的 expectedAfterApply", unexpected=wrong)
+
+        cur.execute("SELECT id, self_play_price FROM cms_topic WHERE id IN (9913001, 9913002, 98700) ORDER BY id")
+        price_rows = [[row[0], str(row[1])] for row in cur.fetchall()]
+        cur.execute("SELECT id, cash_price, status, revision FROM marketing_product WHERE id IN (98701, 98702, 98703) "
+                    "ORDER BY id")
+        seat_rows = [[row[0], str(row[1]), row[2], row[3]] for row in cur.fetchall()]
+        report["steps"].append({"step": "whole-yuan-readback", "topics": price_rows, "seatProducts": seat_rows})
+        if price_rows != [[98700, "29.90"], [9913001, "29.00"], [9913002, "29.90"]] or \
+                seat_rows != [[98701, "49.00", 1, 2], [98702, "89.00", 2, 4], [98703, "49.90", 1, 1]]:
+            return fail("整元票价未按范围改价/重算，或越界改动了已删/范围外主题", observed=[price_rows, seat_rows])
+
+        cur.execute("SELECT name, update_by FROM cms_topic WHERE id = 990059")
+        prefab_topic = list(cur.fetchone())
+        cur.execute("SELECT COUNT(*) FROM theme_state_key WHERE topic_id = 990059 AND state_key IN ('counter.energy', "
+                    "'counter.instability', 'tag.ending_standard', 'tag.ending_together', 'tag.ending_escape')")
+        prefab_keys = cur.fetchone()[0]
+        cur.execute("SELECT COUNT(*) FROM cms_topic_node WHERE topic_id = 990059 "
+                    "AND update_by = 'migration_20261127_prefab_life_worldclass'")
+        prefab_nodes = cur.fetchone()[0]
+        report["steps"].append({"step": "prefab-life-readback", "topic": prefab_topic, "stateKeys": prefab_keys,
+                                "nodesUpdated": prefab_nodes})
+        if prefab_topic != ["预制人生 · 完整觉醒版", "migration_20261127_prefab_life_worldclass"] or \
+                prefab_keys != 5 or prefab_nodes != 5:
+            return fail("预制人生升级回读不符合迁移", observed=[prefab_topic, prefab_keys, prefab_nodes])
+        print("[4] 第一遍后预检全部符合 expectedAfterApply；整元票价、预制人生、hide_lane 回读符合迁移")
 
         second, error = apply_all(release_ids, rerun=True)
         if error:
@@ -840,46 +998,55 @@ def main():
         report["steps"].append({"step": "run-2", "changedTables": second})
         if drift:
             return fail("第二遍不是零变更", drift=drift)
-        replaced_second = sum(r["pass"] == 2 for r in report.get("replacedUnapplied", []))
-        print("[5] 第二遍：实际重跑 %d 个，APPLIED 预检后跳过 %d 个，已替代不执行 %d 个；零变更（已声明的元数据列除外：%s）"
-              % (len(second) - len(report.get("rerunSkippedApplied", [])) - replaced_second,
-                 len(report.get("rerunSkippedApplied", [])), replaced_second,
-                 report.get("rerunKnownDeltaObserved", "无")))
+        print("[5] 第二遍：%d 个迁移实际重跑，零变更（已声明的元数据列除外：%s）"
+              % (len(second), report.get("rerunKnownDeltaObserved", "无")))
 
         controls = []
-        for migration_id, mutation, expected in NEGATIVE_CONTROLS:
+        for migration_id, mutation, expected in RELEASE_NEGATIVE_CONTROLS:
             cur.execute(mutation)
             status = run_precheck(cur).get(migration_id)
             control = {"migrationId": migration_id, "expected": expected, "status": status}
+            controls.append(control)
+            if status != expected:
+                return fail("发布集负控未转红：%s 判为 %s" % (migration_id, status), negativeControls=controls)
+        report["steps"].append({"step": "negative-controls", "controls": controls})
+
+        baseline_controls = []
+        for migration_id, mutation, expected in NEGATIVE_CONTROLS:
+            cur.execute(mutation)
+            status = run_precheck(cur, PREVIOUS_PRECHECK_SQL).get(migration_id)
+            control = {"migrationId": migration_id, "expected": expected, "status": status}
             if migration_id in SINGLE_APPLY:
                 try:
-                    rerun_action(pack_by_id[migration_id], status)
+                    rerun_action(prev_by_id[migration_id], status)
                 except ValueError:
                     control["rerunRefused"] = True
                 else:
                     return fail("单次执行迁移坏状态未拒绝重跑/跳过", negativeControl=control)
-            controls.append(control)
+            baseline_controls.append(control)
             if status != expected:
-                return fail("负控未转红：%s 判为 %s" % (migration_id, status), negativeControls=controls)
-        report["steps"].append({"step": "negative-controls", "controls": controls})
-        print("[6] 负控：%d/%d 被预检判为预期状态" % (len(controls), len(NEGATIVE_CONTROLS)))
+                return fail("基线阶段负控未转红：%s 判为 %s" % (migration_id, status),
+                            negativeControls=baseline_controls)
+        report["steps"].append({"step": "baseline-negative-controls", "controls": baseline_controls})
+        print("[6] 负控：发布集 %d/%d、基线阶段（10-29 预检）%d/%d 被判为预期状态"
+              % (len(controls), len(RELEASE_NEGATIVE_CONTROLS), len(baseline_controls), len(NEGATIVE_CONTROLS)))
     finally:
         c.close()
 
-    # 已知风险探针：后台角色没有任何页面授权（全新库）时，master 版 20261013 的回读断言会在
-    # 文件中途判假；该文件不是 requires=transaction，前面的 INSERT 已提交。预检对这种库判 NEEDED，
-    # 发布包据此规定「20261013 判 NEEDED 时不得执行，交 owner 处置」。探针在独立 scratch 库复现它。
+    # 基线阶段风险探针：后台角色没有任何页面授权（全新库）时，20261013 的回读断言会在
+    # 文件中途判假；该文件不是 requires=transaction，前面的 INSERT 已提交。10-29 预检对这种库判 NEEDED，
+    # 10-29 包据此规定「20261013 判 NEEDED 时不得执行，交 owner 处置」。探针在独立 scratch 库复现它。
     fresh_schema = a.schema + "_fresh_roles"
     create_schema(fresh_schema)
     c = bs.connect(a, fresh_schema)
     try:
         cur = c.cursor()
-        results = build_baseline(cur, [])
+        results = build_stage_a(cur, [])
         if results:
             return fail("风险探针建库失败", problems=[list(r) for r in results])
-        status = run_precheck(cur).get(HAZARD_MIGRATION)
-        upto = release_ids[:release_ids.index(HAZARD_MIGRATION) + 1]
-        _, error = apply_all(upto)
+        status = run_precheck(cur, PREVIOUS_PRECHECK_SQL).get(HAZARD_MIGRATION)
+        order = [m["migrationId"] for m in plan["stageB"]]
+        error, _ = run_stage_b(cur, set(order[:order.index(HAZARD_MIGRATION) + 1]))
         cur.execute("SELECT COUNT(*) FROM sys_role_menu rm JOIN sys_role r ON r.role_id = rm.role_id "
                     "JOIN sys_menu m ON m.menu_id = rm.menu_id WHERE r.role_key = 'cy_operator' AND m.menu_type = 'C'")
         committed_pages = cur.fetchone()[0]
@@ -888,8 +1055,8 @@ def main():
                  "operatorPageGrantsCommittedBeforeStop": committed_pages}
         report["steps"].append(probe)
         if status != "NEEDED" or not error or error[0] != HAZARD_MIGRATION or committed_pages == 0:
-            return fail("风险探针结果与发布包记载不一致（pack 需要更新）", probe=probe)
-        print("[7] 风险探针：无页面授权的角色上 %s 预检判 NEEDED，执行在断言处停止，已提交 %d 条页面授权"
+            return fail("风险探针结果与 10-29 包记载不一致（pack 需要更新）", probe=probe)
+        print("[7] 风险探针（基线阶段）：无页面授权的角色上 %s 预检判 NEEDED，执行在断言处停止，已提交 %d 条页面授权"
               % (HAZARD_MIGRATION, committed_pages))
         cur.execute("DROP DATABASE `%s`" % fresh_schema)
     finally:
@@ -897,7 +1064,8 @@ def main():
 
     report["result"] = "PASS"
     write_report()
-    print("PASS: %d 个发布迁移在 %s 上按序落库、按声明策略重入零变更" % (len(release_ids), report["mysql"]))
+    print("PASS: 生产基线 %s 之上 %d 个发布迁移在 %s 上按序落库、重入零变更"
+          % (pack["baseline"]["commit"][:8], len(release_ids), report["mysql"]))
     return 0
 
 

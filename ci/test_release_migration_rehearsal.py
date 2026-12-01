@@ -18,6 +18,10 @@ from ci.sql_splitter import split_statements, executable_statement  # noqa: E402
 
 PACK = json.loads(rehearsal.PACK_JSON.read_text(encoding="utf-8"))
 PRECHECK = rehearsal.PRECHECK_SQL.read_text(encoding="utf-8")
+# 10-29 包：其迁移已随生产基线 fa8a9d00 落库；保留为历史记录，演练在基线阶段继续用它的预检与负控。
+PREVIOUS = json.loads(rehearsal.PREVIOUS_PACK_JSON.read_text(encoding="utf-8"))
+PRODUCTION_BASELINE = "fa8a9d00021969371333cc3142fc1b59eb93f6fb"
+RELEASE_IDS = ["20261126_club_post_hide_lane", "20261127_prefab_life_worldclass", "20261201_whole_yuan_prices"]
 WRITE_WORDS = re.compile(r"\b(INSERT|UPDATE|DELETE|REPLACE|ALTER|CREATE|DROP|TRUNCATE|RENAME|GRANT|REVOKE|"
                          r"SET|PREPARE|EXECUTE|CALL|LOCK|HANDLER|LOAD|START|BEGIN|COMMIT|ROLLBACK|USE)\b",
                          re.IGNORECASE)
@@ -30,16 +34,104 @@ class ReleaseMigrationPackTest(unittest.TestCase):
         rehearsal.compare_pack(PACK, computed)
         self.assertEqual(len(PACK["migrations"]), len(computed))
 
+    def test_release_set_is_diff_from_production_fa8a9d00(self):
+        """生产 master fa8a9d00 是基线；发布集恰是其后新增的 3 个迁移，没有修改/删除。"""
+        self.assertEqual(PRODUCTION_BASELINE, PACK["baseline"]["commit"])
+        self.assertNotIn("reconstruction", PACK["baseline"])
+        self.assertEqual(rehearsal.PREVIOUS_PACK_JSON.relative_to(ROOT).as_posix(), PACK["previousPack"])
+        diff, computed = rehearsal.release_set(PACK)
+        self.assertEqual(PRODUCTION_BASELINE, diff["base"])
+        self.assertEqual(RELEASE_IDS, [m["migrationId"] for m in computed])
+        self.assertEqual({"ADDED"}, {m["change"] for m in computed})
+        self.assertEqual(RELEASE_IDS, [m["migrationId"] for m in PACK["migrations"]])
+
+    def test_baseline_plan_is_every_migration_at_production_baseline(self):
+        """基线 = fa8a9d00 上全部迁移：10-29 参考基线段（合成行之前）+ 10-29 包 + 其后 22 项；拼不齐即 fail-closed。"""
+        from ci.migration_ledger import build_manifest
+        diff, computed = rehearsal.release_set(PACK)
+        migrations = build_manifest(ROOT, target_commit=diff["head"],
+                                    dependency_path=ROOT / "ci/migration-dependencies.json")["migrations"]
+        release_ids = [m["migrationId"] for m in computed]
+        plan = rehearsal.baseline_plan(PACK, PREVIOUS, migrations, release_ids)
+        late = PREVIOUS["baseline"]["reconstruction"]["addedAfterPackSource"]
+        b_ids = [m["migrationId"] for m in plan["stageB"]]
+        self.assertEqual(len(PREVIOUS["migrations"]) - len(rehearsal.REPLACED_UNAPPLIED) + len(late), len(b_ids))
+        self.assertIn(rehearsal.HAZARD_MIGRATION, b_ids)
+        self.assertFalse(set(release_ids) & (set(b_ids) | {m["migrationId"] for m in plan["stageA"]}))
+        self.assertFalse(set(rehearsal.REPLACED_UNAPPLIED) & set(b_ids))
+        self.assertEqual(sorted(rehearsal.REPLACED_UNAPPLIED), sorted(plan["replaced"]))
+        ledger = [m["migrationId"] for m in migrations]
+        for stage in (plan["stageA"], plan["stageB"]):
+            positions = [ledger.index(m["migrationId"]) for m in stage]
+            self.assertEqual(sorted(positions), positions)
+
+        def broken(mutate):
+            pack, previous = copy.deepcopy(PACK), copy.deepcopy(PREVIOUS)
+            mutate(pack, previous)
+            with self.assertRaises(SystemExit):
+                rehearsal.baseline_plan(pack, previous, migrations, release_ids)
+        broken(lambda p, q: p["baseline"].update(commit=q["baseline"]["reconstruction"]["anchorCommit"][:8]))
+        broken(lambda p, q: p["baseline"].update(baselineMigrationCount=p["baseline"]["baselineMigrationCount"] + 1))
+        broken(lambda p, q: q["baseline"]["reconstruction"]["addedAfterPackSource"].pop())
+        broken(lambda p, q: q["migrations"].pop(0))
+        broken(lambda p, q: p["baseline"]["phases"].update(addedAfterHistoricalPack=21))
+        with self.assertRaises(SystemExit):
+            rehearsal.baseline_plan(PACK, PREVIOUS, migrations, release_ids + [b_ids[0]])
+
+    def test_previous_pack_is_frozen(self):
+        rehearsal.verify_previous_pack(PACK)
+        pack = copy.deepcopy(PACK)
+        name = rehearsal.PREVIOUS_PRECHECK_SQL.relative_to(ROOT).as_posix()
+        pack["baseline"]["phases"]["historicalPackSha256"][name] = "0" * 64
+        with self.assertRaises(SystemExit):
+            rehearsal.verify_previous_pack(pack)
+
+    def test_baseline_phase_checks_are_documented_not_silently_dropped(self):
+        checks = PACK["baselinePhaseChecks"]
+        self.assertTrue(checks["why"])
+        self.assertTrue(checks["moved"])
+        for item in checks["moved"] + checks["retired"]:
+            self.assertTrue(item["check"])
+            self.assertTrue(item.get("now") or item.get("reason"), item)
+        previous_ids = {m["migrationId"] for m in PREVIOUS["migrations"]}
+        self.assertTrue({c[0] for c in rehearsal.NEGATIVE_CONTROLS} <= previous_ids)
+        self.assertIn(rehearsal.HAZARD_MIGRATION, previous_ids)
+        self.assertEqual(26, len(rehearsal.NEGATIVE_CONTROLS))
+        self.assertTrue(rehearsal.PREVIOUS_PRECHECK_SQL.is_file())
+
+    def test_release_negative_controls_cover_every_release_migration(self):
+        statuses = {}
+        for migration_id, mutation, expected in rehearsal.RELEASE_NEGATIVE_CONTROLS:
+            self.assertIn(migration_id, RELEASE_IDS)
+            self.assertNotEqual("APPLIED", expected)
+            statuses.setdefault(migration_id, set()).add(expected)
+        self.assertEqual(set(RELEASE_IDS), set(statuses))
+        self.assertEqual({"CONFLICT", "NEEDED"}, statuses["20261126_club_post_hide_lane"])
+        self.assertEqual({"PARTIAL", "NEEDED", "BLOCKED_PREREQ"}, statuses["20261127_prefab_life_worldclass"])
+
+    def test_rerun_known_delta_is_declared_per_table_with_reason(self):
+        item = next(m for m in PACK["migrations"] if m["migrationId"] == "20261127_prefab_life_worldclass")
+        self.assertEqual({"cms_topic", "cms_topic_node", "cms_member_template", "cms_topic_chapter"},
+                         {d["table"] for d in rehearsal.known_deltas(item)})
+        for d in rehearsal.known_deltas(item):
+            self.assertEqual(["update_time"], d["ignoredColumns"])
+        single = {"migrationId": "x", "rerunKnownDelta": {"table": "t", "ignoredColumns": ["c"], "reason": "r"}}
+        self.assertEqual(1, len(rehearsal.known_deltas(single)))
+        for bad in ([], [{"table": "t", "ignoredColumns": ["c"]}], [{"table": "t", "ignoredColumns": [], "reason": "r"}],
+                    [{"table": "t", "ignoredColumns": ["c"], "reason": "r"}] * 2):
+            with self.assertRaises(ValueError):
+                rehearsal.known_deltas({"migrationId": "x", "rerunKnownDelta": bad})
+
     def test_reconstructed_baseline_uses_existing_anchor_and_fails_closed(self):
-        """旧历史不可得后，基线清单由现存锚点 + 冻结差集重建；计数恒等式把差集钉死。"""
-        r = PACK["baseline"]["reconstruction"]
+        """10-29 包的参考基线清单由现存锚点 + 冻结差集重建；计数恒等式把差集钉死（演练用它切分基线两段）。"""
+        r = PREVIOUS["baseline"]["reconstruction"]
         self.assertRegex(r["anchorCommit"], r"^[0-9a-f]{40}$")
         subprocess.run(["git", "cat-file", "-e", r["anchorCommit"] + "^{commit}"], cwd=ROOT, check=True)
-        base = rehearsal.reconstructed_baseline(PACK)
-        added = sum(m["change"] == "ADDED" for m in PACK["migrations"])
+        base = rehearsal.reconstructed_baseline(PREVIOUS)
+        added = sum(m["change"] == "ADDED" for m in PREVIOUS["migrations"])
         self.assertEqual(r["packSourceMigrationCount"] - added, len(base))
         by_path = {m["path"]: m for m in base}
-        for item in PACK["migrations"]:
+        for item in PREVIOUS["migrations"]:
             if item["change"] == "MODIFIED":
                 self.assertEqual(item["baseSha256"], by_path[item["path"]]["sha256"], item["path"])
             else:
@@ -48,7 +140,7 @@ class ReleaseMigrationPackTest(unittest.TestCase):
             self.assertNotIn(late["path"], by_path)
 
         def broken(mutate):
-            pack = copy.deepcopy(PACK)
+            pack = copy.deepcopy(PREVIOUS)
             mutate(pack["baseline"]["reconstruction"], pack)
             with self.assertRaises(SystemExit):
                 rehearsal.reconstructed_baseline(pack)
@@ -108,6 +200,7 @@ class ReleaseMigrationPackTest(unittest.TestCase):
             cwd=ROOT, check=True, capture_output=True).stdout
         self.assertEqual(source["dependencySha256"], hashlib.sha256(dependency_bytes).hexdigest())
         self.assertTrue(PACK["baseline"]["productionAppliedState"].startswith("UNKNOWN"))
+        self.assertEqual(PRODUCTION_BASELINE, PACK["baseline"]["commit"])
 
     def test_generated_document_matches_reviewed_pack(self):
         doc = (rehearsal.PACK_DIR / "release-migration-pack.md").read_text(encoding="utf-8")
@@ -116,29 +209,35 @@ class ReleaseMigrationPackTest(unittest.TestCase):
         generated = doc.split(rehearsal.GENERATED_BEGIN)[1].split(rehearsal.GENERATED_END)[0]
         self.assertEqual(generated, "\n" + rehearsal.render_pack_inventory(PACK))
 
+    def test_release_items_always_execute_on_rerun(self):
+        for item in PACK["migrations"]:
+            self.assertNotIn("rerunPolicy", item)
+            self.assertNotIn(item["migrationId"], rehearsal.SINGLE_APPLY | set(rehearsal.REPLACED_UNAPPLIED))
+            self.assertEqual("EXECUTE", rehearsal.rerun_action(item, None))
+
     def test_single_apply_policy_refuses_unsafe_skips(self):
-        declared = {m["migrationId"] for m in PACK["migrations"] if m.get("rerunPolicy") == "PRECHECK_SKIP_APPLIED"}
+        declared = {m["migrationId"] for m in PREVIOUS["migrations"] if m.get("rerunPolicy") == "PRECHECK_SKIP_APPLIED"}
         self.assertEqual(rehearsal.SINGLE_APPLY, declared)
-        for single in (m for m in PACK["migrations"] if m["migrationId"] in rehearsal.SINGLE_APPLY):
+        for single in (m for m in PREVIOUS["migrations"] if m["migrationId"] in rehearsal.SINGLE_APPLY):
             self.assertEqual("PRECHECK_SKIP_APPLIED", rehearsal.rerun_action(single, "APPLIED"))
             for status in (None, "NEEDED", "PARTIAL", "CONFLICT", "BLOCKED_PREREQ", "DATA_PREVIEW"):
                 with self.subTest(migration=single["migrationId"], status=status), self.assertRaises(ValueError):
                     rehearsal.rerun_action(single, status)
             with self.assertRaises(ValueError):
                 rehearsal.rerun_action({**single, "rerunPolicy": "EXECUTE"}, "APPLIED")
-        for item in PACK["migrations"]:
+        for item in PREVIOUS["migrations"]:
             if item["migrationId"] not in rehearsal.SINGLE_APPLY | set(rehearsal.REPLACED_UNAPPLIED):
                 self.assertEqual("EXECUTE", rehearsal.rerun_action(item, None))
                 with self.assertRaises(ValueError):
                     rehearsal.rerun_action({**item, "rerunPolicy": "PRECHECK_SKIP_APPLIED"}, "APPLIED")
 
     def test_replaced_migrations_are_never_executed(self):
-        declared = {m["migrationId"] for m in PACK["migrations"] if m.get("rerunPolicy") == "REPLACED_UNAPPLIED"}
+        declared = {m["migrationId"] for m in PREVIOUS["migrations"] if m.get("rerunPolicy") == "REPLACED_UNAPPLIED"}
         self.assertEqual(set(rehearsal.REPLACED_UNAPPLIED), declared)
-        ids = {m["migrationId"] for m in PACK["migrations"]}
+        ids = {m["migrationId"] for m in PREVIOUS["migrations"]}
         self.assertTrue(set(rehearsal.REPLACED_UNAPPLIED.values()) <= ids)
         self.assertFalse(set(rehearsal.REPLACED_UNAPPLIED) & rehearsal.SINGLE_APPLY)
-        for item in PACK["migrations"]:
+        for item in PREVIOUS["migrations"] + PACK["migrations"]:
             if item["migrationId"] in rehearsal.REPLACED_UNAPPLIED:
                 for status in (None, "APPLIED", "NEEDED", "REPLACED_UNAPPLIED", "CONFLICT"):
                     self.assertEqual("SKIP_REPLACED", rehearsal.rerun_action(item, status))
@@ -164,15 +263,18 @@ class ReleaseMigrationPackTest(unittest.TestCase):
                 self.assertFalse(rehearsal.direct_rerun_rejected_safely(ok, problems, fingerprint, after))
 
     def test_execution_rounds_put_required_first_and_keep_dependencies(self):
-        rounds = rehearsal.execution_rounds(PACK["migrations"])
-        flat = [i for name in rehearsal.EXECUTION_ROUNDS for i in rounds[name]]
-        self.assertEqual(sorted(m["migrationId"] for m in PACK["migrations"]), sorted(flat))
-        phase = {m["migrationId"]: m["phase"] for m in PACK["migrations"]}
-        required = {i for i, p in phase.items() if p == "PRE_DEPLOY_REQUIRED"}
-        self.assertTrue(required <= set(rounds["A_PRE_DEPLOY_REQUIRED"]))
-        self.assertFalse(any(phase[i] == "PRE_DEPLOY_REQUIRED" for i in rounds["B_PRE_DEPLOY"]))
-        self.assertTrue(all(phase[i] == "OWNER_GATED_DATA" for i in rounds["C_OWNER_GATED_DATA"]))
-        broken = copy.deepcopy(PACK["migrations"])
+        for pack in (PACK, PREVIOUS):
+            rounds = rehearsal.execution_rounds(pack["migrations"])
+            flat = [i for name in rehearsal.EXECUTION_ROUNDS for i in rounds[name]]
+            self.assertEqual(sorted(m["migrationId"] for m in pack["migrations"]), sorted(flat))
+            phase = {m["migrationId"]: m["phase"] for m in pack["migrations"]}
+            required = {i for i, p in phase.items() if p == "PRE_DEPLOY_REQUIRED"}
+            self.assertTrue(required <= set(rounds["A_PRE_DEPLOY_REQUIRED"]))
+            self.assertFalse(any(phase[i] == "PRE_DEPLOY_REQUIRED" for i in rounds["B_PRE_DEPLOY"]))
+            self.assertTrue(all(phase[i] == "OWNER_GATED_DATA" for i in rounds["C_OWNER_GATED_DATA"]))
+        self.assertEqual(["20261126_club_post_hide_lane"],
+                         rehearsal.execution_rounds(PACK["migrations"])["A_PRE_DEPLOY_REQUIRED"])
+        broken = copy.deepcopy(PREVIOUS["migrations"])
         target = next(m for m in broken if m["migrationId"] == "20261026_user_invoice_processing")
         target["phase"] = "OWNER_GATED_DATA"
         with self.assertRaises(ValueError):
