@@ -1075,6 +1075,16 @@
       "from": "utils/gesture-physics.js",
       "to": "pages/playkit/utils/gesture-physics.js",
       "sourceBlob": "147960e231da3a4ef970da5bcf47890943531163"
+    },
+    {
+      "from": "utils/features/exploration-goals.js",
+      "to": "subpackageTools/utils/features/exploration-goals.js",
+      "sourceBlob": "6bd17e65c8796b0099369a2f58443432594b07e1"
+    },
+    {
+      "from": "utils/walking-sync.js",
+      "to": "pages/play/utils/walking-sync.js",
+      "sourceBlob": "a986587aba80332b14e7ea5faf637f485aa8f6f6"
     }
   ]
 }
