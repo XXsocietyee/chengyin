@@ -36,20 +36,41 @@ def severity_of(match):
     return severity.lower()
 
 
+def describe(match):
+    """一行可读明细：漏洞 ID / 严重度 / 包@版本 / 类型 / 修复版本 / 来源位置。只用于输出，不参与判定。"""
+    def field(obj, key):
+        value = obj.get(key) if isinstance(obj, dict) else None
+        return value if isinstance(value, (str, list, dict)) else None
+    vulnerability = field(match, "vulnerability") or {}
+    artifact = field(match, "artifact") or {}
+    fix = field(vulnerability, "fix") or {}
+    fixed = ",".join(v for v in (field(fix, "versions") or []) if isinstance(v, str)) or "none"
+    related = [field(r, "id") for r in (field(match, "relatedVulnerabilities") or []) if isinstance(r, dict)]
+    ids = [i for i in [field(vulnerability, "id")] + related if isinstance(i, str)]
+    locations = [field(l, "path") for l in (field(artifact, "locations") or []) if isinstance(l, dict)]
+    return "  - %s [%s] %s@%s (%s) fix=%s state=%s at %s" % (
+        "/".join(dict.fromkeys(ids)) or "?", field(vulnerability, "severity") or "?",
+        field(artifact, "name") or "?", field(artifact, "version") or "?", field(artifact, "type") or "?",
+        fixed, field(fix, "state") or "?", ",".join(l for l in locations if isinstance(l, str)) or "?")
+
+
 def main(argv):
     if len(argv) != 2:
         print("用法: dependency-audit-gate.py <grype-report.json>", file=sys.stderr)
         return 2
 
     try:
-        severities = [severity_of(match) for match in read_matches(argv[1])]
+        matches = read_matches(argv[1])
+        severities = [severity_of(match) for match in matches]
     except ValueError as error:
         print("❌ 依赖漏洞门禁无法验证，按 fail-closed 处理: " + str(error), file=sys.stderr)
         return 2
 
-    blocking = [severity for severity in severities if severity in BLOCKING_SEVERITIES]
+    blocking = [match for match, severity in zip(matches, severities) if severity in BLOCKING_SEVERITIES]
     if blocking:
         print("❌ 依赖漏洞门禁阻断: Critical/High=" + str(len(blocking)))
+        for match in blocking:
+            print(describe(match))
         return 1
 
     print("✅ 依赖漏洞门禁通过: Critical/High=0，已检查 finding=" + str(len(severities)))
