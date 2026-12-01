@@ -40,7 +40,7 @@ Page(runtime('goals', { data: { target: '5', startDate: '', endDate: '', metricI
   cancelGoal() {
     if (this.data.busy || !this.client || !this.data.detail) return;
     const generation = this._generation, who = this._identity, id = this.data.detail.id;
-    modal.show({ title: '取消这个目标？', content: '取消后不再统计进度，也不能恢复。此操作不可撤销。', confirmText: '取消目标', cancelText: '保留', danger: true,
+    modal.show({ dangerKey: 'exploration-goal.cancel', cancelText: '保留', danger: true,
       success: res => { if (res.confirm && this.current(generation, who)) this.run(() => this.client.cancel(id), d => { this.setData({ detail: decorate(d) }); return refresh.call(this); }); } });
   }
 } }));

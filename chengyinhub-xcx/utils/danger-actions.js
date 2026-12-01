@@ -578,6 +578,19 @@ const DANGER_ACTIONS = {
     alt: null,
     done: { title: '订单已取消', text: '' },
   },
+  // 探索目标取消(POST /api/exploration-goals/cancel,subpackageTools/exploration-goals):服务端单向置 CANCELLED
+  'exploration-goal.cancel': {
+    irreversible: true,
+    title: '取消这个目标？',
+    content: '',
+    consequences: [
+      { icon: 'close', text: '取消后不再统计进度' },
+      { icon: 'warning', text: '此操作不可撤销，取消后不能恢复这个目标' },
+    ],
+    confirmText: '取消目标',
+    alt: null,
+    done: { title: '目标已取消', text: '' },
+  },
   // OR-008:通行证待付款单取消(POST /api/platform-pass/orders/{orderNo}/cancel)
   'pass.order.cancel': {
     irreversible: true,
