@@ -147,7 +147,9 @@ Page({
   _armDeck(fn, ms) {
     const gen = this._deckGen || 0;
     const id = setTimeout(() => {
-      if (this._unloaded || this._deckGen !== gen) return;
+      // A-04(12-01):首次进页还没清过计时器时 _deckGen 是 undefined,不能拿它和 0 严格比,否则入场 / 翻页计时器全被丢掉,
+      // 票卡停在「从下面升上来」的起步位(压在「开始游戏」下面),deckStill/_throwing 也放不开
+      if (this._unloaded || (this._deckGen || 0) !== gen) return;
       fn();
     }, ms);
     (this._deckTimers || (this._deckTimers = [])).push(id);
@@ -687,6 +689,9 @@ Page({
     this._armDeck(() => {
       this.setData({ deckStill: false });
       this._armDeck(() => {
+        // A-04(12-01):入场途中第二路票单回来会重排下标;此刻当前票已不是起步那张时直接按当前票整副归位,
+        // 不把「落到中间」写给别的下标,把当前票留在屏幕底下
+        if (this.data.currentSwiperTicket !== cur || (this.data.ticketList || []).length !== n) { this._deckLay(); return; }
         const ease = arrive ? 'transition: transform .78s cubic-bezier(.2,.9,.25,1.08);' : 'transition: transform .7s cubic-bezier(.2,.9,.25,1.08);';
         this.setData({ ['deckPoses[' + cur + ']']: 'transform: perspective(1400px) translate3d(0px,0px,0px) rotateY(0deg) scale(1); transform-origin: 50% 50%; opacity: 1; z-index: 30; --curl: 0;' + ease });
       }, arrive ? 320 : 0);
@@ -884,7 +889,8 @@ function walletOrder(list) {
 
 /* 入场动画最长时长(最后一张起步 + 过渡 + 余量)后放开重排 */
 function __end(page, n, arrive) {
-  page._armDeck(() => { page._entering = false; }, 40 + Math.max(arrive ? 320 : 0, (n - 1) * 90) + 900);
+  // 入场结束按当前票整副归位一次:入场途中被跳过的重排(第二路票单、定位到某张票)在这里补上,终态当前票必居中
+  page._armDeck(() => { page._entering = false; if (!page._drag && !page._throwing) page._deckLay(); }, 40 + Math.max(arrive ? 320 : 0, (n - 1) * 90) + 900);
 }
 
 if (typeof module !== 'undefined') module.exports = { pagePoses, pageTurn, topicTicketIndex, usableTicket, walletOrder, walletCard };
