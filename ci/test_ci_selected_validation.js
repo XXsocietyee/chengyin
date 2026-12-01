@@ -70,6 +70,9 @@ test('source/run/attempt identities are exact, not old green evidence', () => {
     GITHUB_RUN_ID: id.runId, GITHUB_RUN_ATTEMPT: id.runAttempt }
   assert.deepEqual(gate.identity(env), id)
   for (const key of Object.keys(env)) assert.throws(() => gate.identity({ ...env, [key]: '' }))
+  assert.deepEqual(gate.identity({ ...env, GITHUB_REPOSITORY: 'XXsocietyee/chengyin' }), id)
+  for (const repo of ['someone/chengyin', 'xxsocietyee/chengyin-fork', 'liboyang42-cpu/chengyin'])
+    assert.throws(() => gate.identity({ ...env, GITHUB_REPOSITORY: repo }))
   gate.sameIdentity({ schema: gate.SCHEMA, ...id }, id)
   assert.throws(() => gate.sameIdentity({ schema: gate.SCHEMA, ...id, runAttempt: '1' }, id))
 })

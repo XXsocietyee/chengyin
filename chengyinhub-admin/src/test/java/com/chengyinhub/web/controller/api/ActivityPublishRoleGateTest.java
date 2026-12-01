@@ -642,14 +642,13 @@ class ActivityPublishRoleGateTest
         exist.setMemberId(MERCHANT_OWNER_ID);
         exist.setDelFlag(0);
         when(cmsActivityService.selectCmsActivityById(9L)).thenReturn(exist);
-        when(cmsActivityService.updateCmsActivity(any())).thenReturn(1);
 
         assertEquals(200, controller.activityDelete("9", "MERCHANT").get(AjaxResult.CODE_TAG));
 
-        org.mockito.ArgumentCaptor<CmsActivity> deleted = org.mockito.ArgumentCaptor.forClass(CmsActivity.class);
-        verify(cmsActivityService).updateCmsActivity(deleted.capture());
-        assertEquals(MERCHANT_OWNER_ID, deleted.getValue().getMemberId());
-        assertEquals(2, deleted.getValue().getDelFlag());
+        // 删除已收进 deleteOwnedActivityIfUnsold(锁行 + 未售校验 + del_flag=2 带 owner WHERE,a3b2b2ca);
+        // 员工操作时传下去的归属仍必须是商家店主,不能是员工本人。
+        verify(cmsActivityService).deleteOwnedActivityIfUnsold(9L, MERCHANT_OWNER_ID);
+        verify(cmsActivityService, never()).updateCmsActivity(any());
     }
 
     /** scope 传脏值不能静默落到某个身份 —— 判据在 MerchantOperationScope,控制器必须把它透出去。 */
