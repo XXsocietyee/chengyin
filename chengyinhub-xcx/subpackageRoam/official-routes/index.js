@@ -1,7 +1,11 @@
-// 官方路线列表。GET /api/preset/route/list(只读,后端只回已上架路线)。
+// 官方路线列表。GET /api/preset/route/list(只读,后端只回已上架路线)
+// + A-03:平台在售的城市线路(POST /api/topic/list product_type=CLASSIC,与首页主题列表同源,只留来源为官方的)。
 const app = getApp()
 const { isBizOk } = require('../../utils/response-shape.js'); const pageMotion = require('../../utils/page-motion.js')
-const { normalizeRouteList } = require('../utils/official-route.js')
+const { normalizeRouteList, normalizePlatformCityTopics } = require('../utils/official-route.js')
+
+const TOPIC_PAGE_SIZE = 50
+const TOPIC_MAX_PAGES = 4
 
 Page({
   data: {
@@ -15,23 +19,49 @@ Page({
     const that = this
     const seq = (this._seq = (this._seq || 0) + 1)
     this.setData({ state: 'loading' })
+    let presets = null
+    let topics = null
+    let pending = 2
+    const done = () => {
+      if (seq !== that._seq || --pending > 0) return
+      if (!presets && !topics) { that.setData({ state: 'error' }); return }
+      const merged = (presets || []).map((r) => Object.assign({ key: 'p' + r.id, kind: 'preset' }, r)).concat(topics || [])
+      const routes = merged.map((r) => Object.assign({}, r, { cover: r.previewImg ? app.getImgUrl(r.previewImg) : '' }))
+      pageMotion.enter(that, 'pmList'); that.setData({ routes, state: routes.length ? 'ready' : 'empty' })
+    }
     app.sendRequest({
       url: '/api/preset/route/list', method: 'GET', hideLoading: true, silentError: true,
-      success(res) {
-        if (seq !== that._seq) return
-        const list = isBizOk(res) ? normalizeRouteList(res.data) : null
-        if (!list) { that.setData({ state: 'error' }); return }
-        const routes = list.map((r) => Object.assign({}, r, { cover: r.previewImg ? app.getImgUrl(r.previewImg) : '' }))
-        pageMotion.enter(that, 'pmList'); that.setData({ routes, state: routes.length ? 'ready' : 'empty' })
-      },
-      fail() { if (seq === that._seq) that.setData({ state: 'error' }) },
+      success(res) { if (seq === that._seq) presets = isBizOk(res) ? normalizeRouteList(res.data) : null; done() },
+      fail() { done() },
     })
+    const acc = []
+    const loadTopics = (pageNum) => {
+      app.sendRequest({
+        url: '/api/topic/list', method: 'POST', auth: false, hideLoading: true, silentError: true,
+        data: { pageNum, pageSize: TOPIC_PAGE_SIZE, product_type: 'CLASSIC' },
+        success(res) {
+          if (seq !== that._seq) return
+          const rows = isBizOk(res) && res.data && Array.isArray(res.data.rows) ? res.data.rows : null
+          const page = rows ? normalizePlatformCityTopics(rows) : null
+          if (!page) { topics = acc.length ? acc : null; done(); return }
+          acc.push.apply(acc, page)
+          const total = Number(res.data.total) || 0
+          if (pageNum < TOPIC_MAX_PAGES && pageNum * TOPIC_PAGE_SIZE < total && rows.length) { loadTopics(pageNum + 1); return }
+          topics = acc; done()
+        },
+        fail() { if (seq !== that._seq) return; topics = acc.length ? acc : null; done() },
+      })
+    }
+    loadTopics(1)
   },
   openRoute(e) {
     const id = e.currentTarget.dataset.id
     if (!id || this._navigating) return   // L05-148
     this._navigating = true
-    wx.navigateTo({ url: `/subpackageRoam/official-route/index?id=${encodeURIComponent(id)}`, complete: () => { this._navigating = false } })
+    const url = e.currentTarget.dataset.kind === 'topic'
+      ? `/pages/topic/index/index?id=${encodeURIComponent(id)}`
+      : `/subpackageRoam/official-route/index?id=${encodeURIComponent(id)}`
+    wx.navigateTo({ url, complete: () => { this._navigating = false } })
   },
   goBack() {
     if (getCurrentPages().length > 1) wx.navigateBack()
