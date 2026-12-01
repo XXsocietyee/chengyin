@@ -100,10 +100,17 @@ const clickVoucher = (page, id) => page.viewVoucher({ currentTarget: { dataset: 
 
 test('核销状态只接受明确0/1，不从已完成状态推断核销', () => {
   const page = loadPage();
-  for (const [status, label] of [[1, '已核销'], ['1', '已核销'], [0, '未核销'], ['0', '未核销'],
-    [true, '—'], [null, '—'], [undefined, '—'], [2, '—']]) {
+  // 1126 B7:已完成的报名只留「已核销」,不再并排出「未核销」/「—」
+  for (const [status, label] of [[1, '已核销'], ['1', '已核销'], [0, ''], ['0', ''],
+    [true, ''], [null, ''], [undefined, ''], [2, '']]) {
     assert.equal(page.normalize({ ...joined(21, status), verificationStatus: status,
       firstSuccessfulScanAt: '2026-10-01 10:00:00' }).verificationText, label);
+  }
+  // 未完成的报名照旧只认明确 0/1
+  for (const [status, label] of [[0, '未核销'], ['0', '未核销'], [true, '—'], [null, '—'], [undefined, '—'], [2, '—']]) {
+    const row = page.normalize({ ...joined(21, status), verificationStatus: status });
+    assert.notEqual(row.stateKey, 'completed');
+    assert.equal(row.verificationText, label);
   }
   const view = fs.readFileSync(VIEW_PATH, 'utf8');
   assert.match(view, /item\.verificationText/);

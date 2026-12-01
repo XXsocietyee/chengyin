@@ -63,7 +63,7 @@
 .ck__price { font-size: 36rpx; font-weight: 800; color: var(--cy-color-text-primary); } /* ds-ok: 与底栏合计同一档数字 */
 .ck__price.is-dim { opacity: .5; }
 .ck__strike { font-size: var(--cy-font-caption, 24rpx); color: var(--cy-color-text-secondary); text-decoration: line-through; }
-.ck__opt-l { display: block; margin: 10rpx 0 0 52rpx; font-size: var(--cy-font-caption, 24rpx); color: var(--cy-color-text-secondary); }
+.ck__opt-l { display: block; margin: 10rpx 0 0 52rpx; font-size: var(--cy-font-caption, 24rpx); color: var(--cy-color-text-secondary); white-space: nowrap; }
 /* 通票行做成票根:左右两个半圆缺口,颜色取页面底色 */
 .ck__ticket::before, .ck__ticket::after { content: ""; position: absolute; top: 50%; width: 28rpx; height: 28rpx; margin-top: -14rpx; border-radius: 50%; background: var(--cy-bg-page); }
 .ck__ticket::before { left: -14rpx; }

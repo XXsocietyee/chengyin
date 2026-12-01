@@ -103,15 +103,19 @@ Page({
         : verification === 0 || verification === '0' ? 0 : undefined,
     }));
     const isFreeExplore = Number(item.purchaseKind) === 3 || Number(source.productType) === 2;
+    // 1126 B7:已完成的报名不再并排出「时间待定」「未核销」,只留真实日期与「已核销」
+    const finished = orderState.key === 'completed';
+    const dateText = this.formatDateRange(source.startDate, source.endDate);
+    const verificationText = item.verificationStatus === 1 || item.verificationStatus === '1' ? '已核销'
+      : item.verificationStatus === 0 || item.verificationStatus === '0' ? '未核销' : '—';
     return Object.assign({}, item, {
       sourceName: source.name || '活动信息待补充',
       sourceCover: source.imgUrl || source.imgArr || '',
       sourceAddress: source.address || source.addressName || '地点待定',
-      dateText: this.formatDateRange(source.startDate, source.endDate),
+      dateText: finished && dateText === '时间待定' ? '' : dateText,
       stateKey: orderState.key,
       stateText: orderState.text,
-      verificationText: item.verificationStatus === 1 || item.verificationStatus === '1' ? '已核销'
-        : item.verificationStatus === 0 || item.verificationStatus === '0' ? '未核销' : '—',
+      verificationText: finished && verificationText !== '已核销' ? '' : verificationText,
       voucherAvailable: !!registrationId(item.id),
       stateVariant: orderState.key === 'not_started' ? 'info'
         : orderState.key === 'in_progress' ? 'success' : 'neutral',

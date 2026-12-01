@@ -59,7 +59,8 @@ page { background: var(--cy-color-bg-page) !important; }
    这里 = tabBar 占位 + 上下各一个 float-gap + 悬浮发布钮自身高度(84rpx,同 .fab),
    保证滚到底时最后一行既不进 tabBar 也不进浮钮的覆盖带。 */
 .tpl-bottom-safe {
-  height: calc(var(--cy-tabbar-h) + var(--cy-float-gap) * 2 + 84rpx);
+  /* 1126 B5:按浮钮真实尺寸(104rpx)留白,末行(第三条)文字不再压在「+」下面 */
+  height: calc(var(--cy-tabbar-h) + var(--cy-comp-publish-trigger) + var(--cy-float-gap) * 3);
 }
 
 /* ===== 悬浮发布按钮(C3:原 components/touch 胶囊收编进页面,弹窗换 cy-publish-sheet) ===== */

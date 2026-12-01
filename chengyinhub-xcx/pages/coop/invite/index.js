@@ -731,6 +731,8 @@ Page({
 
   retryTopics() { this.loadMyTopics(true); },
   retryTargets() { this.loadTargets(true); },
+  // 1126 B14:无权限重试也不会变,只给「返回」
+  leaveDenied() { wx.navigateBack({ fail: () => wx.redirectTo({ url: '/pages/coop/list/index' }) }); },
 
   sendInvite() {
     if (this.data.submitting) return;

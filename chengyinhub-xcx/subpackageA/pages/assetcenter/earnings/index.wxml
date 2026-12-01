@@ -1,5 +1,6 @@
 <view class="er-page {{merchantView ? 'theme-merchant' : 'theme-dark'}}">
-  <cy-toast id="cy-toast" />
+  <!-- 1126 B17:空态「去发布路线」在屏幕下部,提示条抬到它上方,不压按钮 -->
+  <cy-toast id="cy-toast" lift />
   <cy-loading-mask id="cy-loading" />
   <cy-modal-host id="cy-modal-host" />
 <!-- 2026-10-28 G-9:商家走同一页的浅色(?theme=merchant) -->

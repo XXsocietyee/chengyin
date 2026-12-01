@@ -9,8 +9,9 @@
 <view class="al-root" style="padding-top:{{navTop}}px;">
   <cy-nav-bar overlay />
   <view class="al-head"><album-head active="stamp" /></view>
-  <!-- 计数是权威口吻的大字:数据没回来就别先说「0 枚」(截图 057 把「0 枚」和「加载中…」同屏了) -->
-  <view class="al-hd" wx:if="{{loaded}}">
+  <!-- 计数是权威口吻的大字:数据没回来就别先说「0 枚」(截图 057 把「0 枚」和「加载中…」同屏了);
+       1126 B12:空册由空态「还没有邮票」说,不再叠「0 枚」 -->
+  <view class="al-hd" wx:if="{{loaded && total}}">
     <text class="al-n">{{total}}</text>
     <text class="al-u">枚</text>
   </view>
