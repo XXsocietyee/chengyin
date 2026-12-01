@@ -612,7 +612,7 @@ Page({
   // 标题与状态都带「退款」前缀 —— 混在核销记录里必须一眼看出这是退款,点进售后详情。
   refundRow(row, canReadFinance) {
     const item = Object.assign({}, row);
-    const refundAmount = row.amountCents == null ? null : (row.amountCents / 100).toFixed(2);
+    const refundAmount = row.amountCents == null ? null : row.amountCents / 100;   // 显示交给共享 yuan(整元不带小数)
     // 第十二轮 k6(j1 N4 / p2 N-3):右列只放商家自己的钱。玩家拿回的钱从来不是从商家扣走的,
     // 服务端给出「这单商家还剩多少 / 少了多少」(merchantNetAmount)才画;拿不到就不画,不再画玩家退款额的负数。
     const net = canReadFinance === false ? null : money(row.merchantNetAmount);

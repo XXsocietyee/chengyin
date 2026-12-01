@@ -2964,14 +2964,17 @@ Page({
     if (app.ensureLoginFor && !app.ensureLoginFor('report', () => this.reportTopicActivity(e), { owner: this, target: () => [this.data.clubId, e && e.currentTarget && e.currentTarget.dataset.id] })) return; // 2026-10-24 游客写前登录
     const topicId = positiveId(e && e.currentTarget && e.currentTarget.dataset.id);
     if (!this.data.canSeeMembers || !topicId || this._activityReportLoading) return;
-    // CU-C-149:卡面上的入口已按作者隐藏,这里再守一道 —— 名单刚刷新、渲染还没跟上时,
-    // 不该把人一路带进举报页填完再被后端打回来。判据与动态行 :160 / 成员行 :337 一致。
-    const topic = (this._topics || []).find(function (item) { return String(item.id) === String(topicId); });
-    if (topic && String(topic.memberId) === String(this.data.myMemberId)) return;
+    // CU-C-149 / F2 P1:不能举报的是「自己开的场次」(服务端 ClubGovernanceServiceImpl 按场次创建者判),
+    // 不是「自己写的主题」—— 俱乐部转让后两者不同。这里按服务端在每个场次上回的 viewerCanReport 过滤,
+    // 不把人带进举报页填完再被打回来。
     const that = this;
     this._activityReportLoading = true;
     this._topicActivities(topicId, {
-      success(res, activities) {
+      success(res, listed) {
+        const raw = (res && res.data && Array.isArray(res.data.activityList)) ? res.data.activityList : [];
+        const reportable = {};
+        raw.forEach(function (item) { if (item && item.viewerCanReport !== false) reportable[String(item.id)] = true; });
+        const activities = (listed || []).filter(function (item) { return reportable[String(item.id)]; });
         if (!isSuccess(res) || !activities.length) {
           cyToast('这个项目还没有可举报的具体活动');
           return;

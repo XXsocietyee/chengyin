@@ -54,7 +54,12 @@ public class PlayNodeAccessService {
     public record NodeScope(Long nodeId, Long topicId, Long chapterId, Long sortId, Long status, Long unlockAfterNodeId) {}
     public record ActivityWindow(Long startEpochMillis, Long endEpochMillis) {}
     public record ProgressFact(Long id, Integer status, String picUrl) {}
-    public record Failure(int originalAjaxCode, String message) {}
+    /** reasonCode:可选机器原因码(PASS_REQUIRED / QUALIFICATION_LOST / SEAT_SOURCE_REFUNDED / SESSION_ENDED),不改 code 与文案。 */
+    public record Failure(int originalAjaxCode, String message, String reasonCode) {
+        public Failure(int originalAjaxCode, String message) { this(originalAjaxCode, message, null); }
+    }
+    /** 活动/本场已结束。 */
+    public static final String SESSION_ENDED = "SESSION_ENDED";
     public record Context(Long activityId, Long topicId, boolean selfPlay, boolean nightWarning, boolean continuing,
                           Long registrationId, Integer purchaseKind, Failure failure) {}
 
@@ -107,6 +112,13 @@ public class PlayNodeAccessService {
                 c.registration==null?null:c.registration.getId(),c.registration==null?null:c.registration.getPurchaseKind(),c.error);
     }
     private static Failure error(String message) { return new Failure(500,message); }
+    private static Failure denied(int code, IllegalStateException denied) {
+        return new Failure(code, denied.getMessage(),
+                denied instanceof CurrentPlayRegistration.Denied d ? d.getReasonCode() : null);
+    }
+    private static Failure timeFailure(String timeErr) {
+        return new Failure(500, timeErr, "活动已结束".equals(timeErr) ? SESSION_ENDED : null);
+    }
     private static class PlayCtx {
         Long actId; Long topicId; boolean selfPlay; boolean nightWarning; boolean continuing;
         CmsRegistration registration; Failure error;
@@ -277,7 +289,7 @@ public class PlayNodeAccessService {
             CmsRegistration ticket;
             try { ticket=com.chengyinhub.business.service.support.CurrentPlayRegistration.require(
                     currentPlayActivityMapper,cmsRegistrationMapper,memberId,2L,actId,registrationId,new Date(),false,giftPlayEligibility,seatRecipientEligibility); }
-            catch(IllegalStateException denied) { c.error=error(denied.getMessage());return c; }
+            catch(IllegalStateException denied) { c.error=denied(500,denied);return c; }
             if (ticket == null) { c.error = error("请先报名并完成支付"); return c; }
             c.registration = ticket;
             activity=currentPlayActivityMapper.selectCmsActivityByIdForUpdate(actId);
@@ -285,7 +297,7 @@ public class PlayNodeAccessService {
                 c.error=error("该节点不属于本次活动");return c;
             }
             String timeErr = activityTimeError(activity);
-            if (timeErr != null) { c.error = error(timeErr); return c; }
+            if (timeErr != null) { c.error = timeFailure(timeErr); return c; }
             c.actId = actId;
             c.topicId = activity.getTopicId();
             c.selfPlay = false;
@@ -307,7 +319,7 @@ public class PlayNodeAccessService {
                 : com.chengyinhub.business.service.support.CurrentPlayRegistration.require(
                         currentPlayActivityMapper,cmsRegistrationMapper,memberId,1L,tId,registrationId,new Date(),
                         false,giftPlayEligibility,seatRecipientEligibility,codeGrantPlayEligibility); }
-        catch(IllegalStateException denied) { c.error=new Failure(402,denied.getMessage());return c; }
+        catch(IllegalStateException denied) { c.error=denied(402,denied);return c; }
         if (pass == null) { c.error = new Failure(402, "请先购买自玩通行证"); return c; }
         c.registration = pass;
         c.actId = 0L;

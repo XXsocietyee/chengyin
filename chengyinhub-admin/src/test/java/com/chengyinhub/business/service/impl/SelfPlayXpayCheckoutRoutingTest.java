@@ -119,6 +119,47 @@ class SelfPlayXpayCheckoutRoutingTest {
     }
 
     @Test
+    void iosRepayOfSelfPlayOrderOnJsapiRouteIsRefused() {
+        // F3-1:安卓/旧客户端建的待支付自玩单,在 iOS 从订单历史/详情/主题页续付时不得拿到 JSAPI 参数
+        registration.setOwnerType(1L);
+        when(xpay.routeFor(registration)).thenReturn(SelfPlayXpayService.Route.JSAPI);
+        when(wechat.isReady()).thenReturn(true);
+        for (String ios : new String[] {"ios", "iPhone"}) {
+            RegistrationCheckoutException e = assertThrows(RegistrationCheckoutException.class,
+                    () -> service.retryPayment(MEMBER, REG_ID, false, null, ios));
+            assertEquals(403, e.getCode());
+            assertEquals("iOS 暂不支持购买该票种", e.getMessage());
+        }
+        verify(registrations, never()).beginPaymentAttempt(anyLong(), anyLong());
+        verify(wechat, never()).createOrder(any());
+    }
+
+    @Test
+    void iosRepayOfXpayOrderStillGetsVirtualPayment() {
+        registration.setOwnerType(1L);
+        when(xpay.routeFor(registration)).thenReturn(SelfPlayXpayService.Route.XPAY);
+        RegistrationCheckoutResult result = service.retryPayment(MEMBER, REG_ID, false, null, "ios");
+        assertEquals("XPAY", result.getData().get("payChannel"));
+        verify(wechat, never()).createOrder(any());
+    }
+
+    @Test
+    void androidAndActivityRepayKeepJsapi() {
+        when(xpay.routeFor(registration)).thenReturn(SelfPlayXpayService.Route.JSAPI);
+        when(wechat.isReady()).thenReturn(true);
+        when(registrations.beginPaymentAttempt(REG_ID, MEMBER)).thenReturn(registration);
+        Map<String, String> params = new HashMap<>();
+        params.put("package", "prepay_id=x");
+        when(wechat.createOrder(registration)).thenReturn(params);
+
+        registration.setOwnerType(1L);
+        assertEquals(params, service.retryPayment(MEMBER, REG_ID, false, null, "android").getData().get("payParams"));
+        // 线下活动票是实物/服务,iOS 走 JSAPI 合规
+        registration.setOwnerType(2L);
+        assertEquals(params, service.retryPayment(MEMBER, REG_ID, false, null, "ios").getData().get("payParams"));
+    }
+
+    @Test
     void cancelIsFencedWhileAnXpayOrderMayBePaid() {
         when(xpay.readyToClose(REG_ID)).thenReturn(false);
         RegistrationCheckoutException e = assertThrows(RegistrationCheckoutException.class,

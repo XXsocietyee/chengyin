@@ -462,7 +462,7 @@ Component({
           return app.sendRequest({
             url: '/api/registration/pay',
             method: 'POST',
-            data: { id: payload.id },
+            data: { id: payload.id, clientPlatform: xpayPay.clientPlatform(wx) },
             success(res) {
               if (res && res.code == '200' && xpayPay.needsSigning(res.data)) {
                 // 服务端决定走虚拟支付:wx.login 后带 jsCode 重取参数

@@ -1,4 +1,6 @@
 const toast = require('../../../utils/toast.js');
+const modal = require('../../../utils/modal.js');
+const { releaseNativeBackGuards } = require('../../../utils/native-back-guard.js');
 const { bizFailureMessage } = require('../../../utils/response-shape.js');
 const app = getApp()
 
@@ -79,6 +81,17 @@ Page({
   goBack() {
     if (getCurrentPages().length > 1) wx.navigateBack({ delta: 1 })
     else wx.switchTab({ url: '/pages/talent/list/index' })
+  },
+  // F4 P0-2:写了一半的通知(未发出)离开前先确认;导航栏返回与系统返回手势同一出口
+  requestBack() {
+    if (!((this.data.title || this.data.content) && !this.data.campaign)) { this.goBack(); return }
+    modal.show({
+      title: '放弃未发送的通知？',
+      content: '已填写的标题和正文不会保留。',
+      confirmText: '放弃',
+      cancelText: '继续编辑',
+      success: (res) => { if (res.confirm) releaseNativeBackGuards(() => this.goBack()) }
+    })
   },
   retryLoad() { this.loadAccess() },
   onPullDownRefresh() { this.loadAccess() },

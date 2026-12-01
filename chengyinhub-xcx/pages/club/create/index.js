@@ -1,5 +1,7 @@
 const app = getApp();
 const toast = require('../../../utils/toast.js');
+const modal = require('../../../utils/modal.js');
+const { releaseNativeBackGuards } = require('../../../utils/native-back-guard.js');
 const roleGuard = require('../../../utils/roleGuard.js');
 const tagLibrary = require('../../../utils/tag-library.js'); // G-8:活动倾向选项与图标只从标签库取
 const DIR_OPTIONS = tagLibrary.tagLabels('club', '活动倾向');
@@ -236,8 +238,27 @@ Page({
     if (this.data.submitState === 'success') { this.exitPage(); return; }
     // 第一步往回退到开场屏,不是直接摔出页面 —— 开场屏才是这条流程的起点
     if (!this.data.introMode && this.data.step === 1) { this.setData({ introMode: true }); return; }
-    if (this.data.step === 1) { this.exitPage(); return; }
+    if (this.data.step === 1) {
+      const d = this.data;
+      // 已填内容(含已上传的封面、logo)离开前先确认,与系统返回手势同口径
+      if (d.clubType || d.name || d.logo || d.cover || d.description || d.city || d.keywords || d.style
+        || (d.activityPrefs && d.activityPrefs.length)) this.onBackGesture();
+      else this.exitPage();
+      return;
+    }
     this.refreshStep(this.data.step - 1);
+  },
+
+  // F4 P0-2:系统返回手势(安卓返回键 / iOS 侧滑)落在这里。已填内容(含已上传的封面、logo)先确认再离开
+  onBackGesture() {
+    if (this._submitting) return;
+    modal.show({
+      title: '放弃创建俱乐部？',
+      content: '已填写的信息和上传的图片不会保留。',
+      confirmText: '放弃',
+      cancelText: '继续填写',
+      success: (res) => { if (res.confirm) releaseNativeBackGuards(() => this.exitPage()); }
+    });
   },
 
   exitPage() {

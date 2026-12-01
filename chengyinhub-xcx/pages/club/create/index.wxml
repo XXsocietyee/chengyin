@@ -3,6 +3,7 @@
   <cy-loading-mask id="cy-loading" />
   <cy-modal-host id="cy-modal-host" />
 <view class="cc-page {{introMode ? 'cc-page--intro' : ''}}" style="padding-top: {{statusBarHeight + navBarHeight}}px;">
+  <cy-back-guard show="{{bootstrapState === 'ready' && submitState !== 'success' && !!(clubType || name || logo || cover || description || city || keywords || style || activityPrefs.length)}}" bind:back="onBackGesture" />
   <cy-nav-bar back custom-back bind:back="onBack">
     <view slot="actions" class="cc-navright">
       <text class="cc-stepcount" wx:if="{{bootstrapState === 'ready' && submitState !== 'success' && !introMode}}">{{step}} / 4</text>

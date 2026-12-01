@@ -137,9 +137,30 @@ class RegistrationSeatRecipientAdmissionTest {
         order.setPaymentStatus(4);
         when(seats.playFacts(eq(99L), eq(2L), eq(61L))).thenReturn(List.of(fact(31L, 2, 99L)));
 
-        assertThrows(IllegalStateException.class,
+        IllegalStateException denied = assertThrows(IllegalStateException.class,
                 () -> CurrentPlayRegistration.require(activities, registrations,
                         99L, 2L, 61L, 31L, new Date(), false, gift, seats));
+        // F4 P0-1:判定与文案不变,只多带机器原因码,让受邀人看到「购买人已退款」整屏状态而不是答错
+        org.junit.jupiter.api.Assertions.assertEquals("当前报名资格已失效", denied.getMessage());
+        org.junit.jupiter.api.Assertions.assertEquals(CurrentPlayRegistration.SEAT_SOURCE_REFUNDED,
+                ((CurrentPlayRegistration.Denied) denied).getReasonCode());
+    }
+
+    @Test
+    void reasonCodesSeparateNeverRegisteredFromLostQualification() {
+        when(seats.playFacts(eq(99L), eq(2L), eq(61L))).thenReturn(List.of());
+        CurrentPlayRegistration.Denied none = assertThrows(CurrentPlayRegistration.Denied.class,
+                () -> CurrentPlayRegistration.require(activities, registrations,
+                        99L, 2L, 61L, 31L, new Date(), false, gift, seats));
+        org.junit.jupiter.api.Assertions.assertEquals(CurrentPlayRegistration.PASS_REQUIRED, none.getReasonCode());
+
+        order.setRegistrationStatus(2); order.setPaymentStatus(2);
+        when(seats.playFacts(eq(99L), eq(2L), eq(61L))).thenReturn(List.of(fact(31L, 2, 99L)));
+        when(seats.claimedUnderRegistrationLock(any(), eq(99L), eq(order))).thenReturn(false);
+        CurrentPlayRegistration.Denied lost = assertThrows(CurrentPlayRegistration.Denied.class,
+                () -> CurrentPlayRegistration.require(activities, registrations,
+                        99L, 2L, 61L, 31L, new Date(), false, gift, seats));
+        org.junit.jupiter.api.Assertions.assertEquals(CurrentPlayRegistration.QUALIFICATION_LOST, lost.getReasonCode());
     }
 
     @Test

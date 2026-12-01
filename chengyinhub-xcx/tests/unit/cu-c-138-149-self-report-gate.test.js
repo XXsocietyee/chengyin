@@ -41,9 +41,12 @@ function assertActivityReportGate(wxml) {
   const sites = wxml.match(/is="clubEventCard"\s*\n?\s*data="\{\{[^"]*\}\}"/g) || [];
   // 2026-10-27 P-14 owner:已结束的活动不在俱乐部活动 tab 显示,「已结束」段撤掉,调用点只剩一处
   assert.equal(sites.length, 1, '活动卡只剩一个调用点(未结束的活动),断言必须覆盖它');
+  // F2 P1:服务端按「场次创建者」判自举报(俱乐部转让后主题作者 ≠ 场次创建者),卡面不再按主题作者收入口,
+  // 本人开的场次在选场次时按服务端回的 viewerCanReport 滤掉(见行为用例)。
   sites.forEach(function (site) {
-    assert.match(site, /canReport:\s*topicReportExposed && canSeeMembers && item\.memberId != myMemberId/,
-      'CU-C-149:本人创建的项目不给「举报活动」:' + site);
+    assert.match(site, /canReport:\s*topicReportExposed && canSeeMembers,/,
+      'F2 P1:活动卡入口不按主题作者判:' + site);
+    assert.doesNotMatch(site, /item\.memberId != myMemberId/, 'F2 P1:不得再用主题作者当自举报判据:' + site);
   });
   // P-14:「举报活动」收进卡片「更多」,入口仍按 canReport 渲染
   assert.match(wxml, /wx:if="\{\{canReport\}\}" class="ev-more ugc-report" catchtap="onEventMore"/,
@@ -99,7 +102,7 @@ function loadClubDetail(src) {
       if (/utils\/mockData\.js$/.test(id)) return { DEMO_NEARBY_CLUB_ID: -1 };
       if (/utils\/datetime$/.test(id)) return { toTimestamp: (v) => Date.parse(String(v).replace(' ', 'T')) || 0 };
       if (/utils\/group-code-session\.js$/.test(id)) {
-        return { buildGroupCodeIssuePayload: () => ({}), listGroupCodeActivities: () => [] };
+        return require(path.resolve(ROOT, 'utils/group-code-session.js'));
       }
       if (/utils\/aiPlanToDraft\.js$/.test(id)) return { aiPlanToDraft: () => ({}) };
       return require(path.resolve(path.dirname(file), id));
@@ -135,27 +138,30 @@ test('CU-C-138 行为:自己的评论点举报不弹确认框,别人的照常弹
   assert.equal(modals[0].confirmText, '举报');
 });
 
-test('CU-C-149 行为:自己项目的场次不进举报流程,别人项目的才会', () => {
-  const { page, requests, modals } = loadClubDetail();
-  page.setData({ myMemberId: 9008, canSeeMembers: true, clubId: 7002 });
-  page._topics = [{ id: 990030, memberId: 9008 }, { id: 990031, memberId: 7 }];
+function sessions(list) { return { code: 200, data: { activityList: list } }; }
 
-  page.reportTopicActivity({ currentTarget: { dataset: { id: 990030 } } });
-  assert.equal(requests.length, 0, '本人项目不该去拉场次列表，更不该进举报页');
-  assert.equal(modals.length, 0);
+test('CU-C-149 / F2 P1 行为:本人开的场次不进举报流程,别人开的才会(按场次创建者,不按主题作者)', () => {
+  const { page, requests, navigations } = loadClubDetail();
+  page.setData({ myMemberId: 9008, canSeeMembers: true, clubId: 7002 });
+  // 俱乐部转让后:主题作者是 A(7),场次 41 是新主理人本人(9008)开的,场次 42 是别人开的
+  page._topics = [{ id: 990031, memberId: 7 }];
 
   page.reportTopicActivity({ currentTarget: { dataset: { id: 990031 } } });
-  assert.equal(requests.length, 1, '别人项目的举报流程必须完好');
+  assert.equal(requests.length, 1);
   assert.equal(requests[0].url, '/api/topic/info-to-user');
+  requests[0].success(sessions([{ id: 41, name: '我的场', viewerCanReport: false }, { id: 42, name: '别人的场', viewerCanReport: true }]));
+  assert.equal(navigations.length, 1, '只剩一场可举报时直接进举报页');
+  assert.match(navigations[0], /targetType=ACTIVITY&targetId=42/);
 });
 
-test('CU-C-149 行为:字符串 id 也要认得(后端回包 id 常是字符串,别因类型漏闸)', () => {
-  const { page, requests } = loadClubDetail();
+test('F2 P1 行为:本人主题下全是本人开的场次时,不进举报页', () => {
+  const { page, requests, navigations } = loadClubDetail();
   page.setData({ myMemberId: '9008', canSeeMembers: true, clubId: 7002 });
   page._topics = [{ id: '990030', memberId: 9008 }];
 
   page.reportTopicActivity({ currentTarget: { dataset: { id: '990030' } } });
-  assert.equal(requests.length, 0);
+  requests[0].success(sessions([{ id: '41', name: '我的场', viewerCanReport: false }]));
+  assert.equal(navigations.length, 0, '本人开的场次不该一路带进举报页再被后端打回');
 });
 
 // ============================================================ 负控
@@ -170,8 +176,8 @@ test('negative control CU-C-138/149:撤掉任一道闸,对应检查器必须判�
   assert.throws(() => assertCommentReportGate(noCommentGate), assert.AssertionError);
 
   const oneSiteOnly = wxml.replace(
-    'canReport: topicReportExposed && canSeeMembers && item.memberId != myMemberId',
-    'canReport: topicReportExposed && canSeeMembers',
+    'canReport: topicReportExposed && canSeeMembers,',
+    'canReport: topicReportExposed && canSeeMembers && item.memberId != myMemberId,',
   );
   assert.notEqual(oneSiteOnly, wxml, '变异锚点失效(源码已改动?)');
   assert.throws(() => assertActivityReportGate(oneSiteOnly), assert.AssertionError);
@@ -194,13 +200,14 @@ test('negative control CU-C-138/149:撤掉任一道闸,对应检查器必须判�
   );
 
   const strippedActivityGate = js.replace(
-    '    if (topic && String(topic.memberId) === String(this.data.myMemberId)) return;\n',
-    '',
+    "if (item && item.viewerCanReport !== false) reportable[String(item.id)] = true;",
+    "if (item) reportable[String(item.id)] = true;",
   );
   assert.notEqual(strippedActivityGate, js, '变异锚点失效(源码已改动?)');
   const mutatedAct = loadClubDetail(strippedActivityGate);
   mutatedAct.page.setData({ myMemberId: 9008, canSeeMembers: true, clubId: 7002 });
   mutatedAct.page._topics = [{ id: 990030, memberId: 9008 }];
   mutatedAct.page.reportTopicActivity({ currentTarget: { dataset: { id: 990030 } } });
-  assert.equal(mutatedAct.requests.length, 1, '摘闸后没走流程 ⇒ 负控锚点失效');
+  mutatedAct.requests[0].success(sessions([{ id: 41, name: '我的场', viewerCanReport: false }]));
+  assert.equal(mutatedAct.navigations.length, 1, '摘闸后没走流程 ⇒ 负控锚点失效');
 });

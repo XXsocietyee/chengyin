@@ -25,6 +25,8 @@ Component({
     inputValue: '',
     // CU-C-56/58/M-49:确认前校验不通过时的原位提示。有值就说明面板**没关**,用户看得见自己错在哪
     inputError: '',
+    // 可选:正文下放一颗 open-type="contact" 的客服按钮(原位打开客服会话,不跳新页)
+    contact: false,
   },
   // 页面卸载时把还开着的弹窗按 cancel 结算:用 new Promise 包着 modal.show 的调用方(如 roam 发帖锁)才不会永远 pending
   lifetimes: { detached() { this._settle({ confirm: false, cancel: true, content: '' }); } },
@@ -51,6 +53,7 @@ Component({
         danger: !!opts.danger,
         maskClosable: opts.maskClosable === true,
         editable: !!opts.editable,
+        contact: !opts.editable && !!opts.contact,
         multiline: !!opts.editable && !!opts.multiline,
         placeholderText: opts.placeholderText || '',
         maxlength: Number(opts.maxlength) > 0 ? Number(opts.maxlength) : 0,

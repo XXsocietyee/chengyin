@@ -13,6 +13,7 @@ import com.chengyinhub.business.service.PaymentPreorderException;
 import com.chengyinhub.business.service.RegistrationCheckoutException;
 import com.chengyinhub.business.service.RegistrationCheckoutResult;
 import com.chengyinhub.business.service.RegistrationRequestConflictException;
+import com.chengyinhub.business.service.support.PaymentPlatformGuard;
 import com.chengyinhub.business.mapper.CmsRegistrationMapper;
 import com.chengyinhub.common.constant.EntitlementInvalidReason;
 import com.chengyinhub.common.utils.StringUtils;
@@ -129,6 +130,13 @@ public class RegistrationCheckoutServiceImpl implements IRegistrationCheckoutSer
     @org.springframework.transaction.annotation.Transactional(propagation = org.springframework.transaction.annotation.Propagation.NEVER)
     public RegistrationCheckoutResult retryPayment(Long memberId, Long registrationId, boolean appChannel,
                                                    String jsCode) {
+        return retryPayment(memberId, registrationId, appChannel, jsCode, null);
+    }
+
+    @Override
+    @org.springframework.transaction.annotation.Transactional(propagation = org.springframework.transaction.annotation.Propagation.NEVER)
+    public RegistrationCheckoutResult retryPayment(Long memberId, Long registrationId, boolean appChannel,
+                                                   String jsCode, String clientPlatform) {
         RestoreDispatchGuard.requireDispatchAllowed();
         requireNoActiveTransaction();
         CmsRegistration observed = registrationService.selectCmsRegistrationById(registrationId);
@@ -153,6 +161,14 @@ public class RegistrationCheckoutServiceImpl implements IRegistrationCheckoutSer
         }
         if (usesXpay(observed)) {
             return xpayIntent(memberId, observed, appChannel, jsCode);
+        }
+        // F3-1:自玩票是虚拟商品,iOS 上路由不是 XPAY 时不得下发 JSAPI(安卓/旧客户端下的待支付单在 iOS 续付同样拦)
+        if (Long.valueOf(1L).equals(observed.getOwnerType())) {
+            try {
+                PaymentPlatformGuard.rejectIosVirtualJsapi(clientPlatform, false);
+            } catch (PaymentPlatformGuard.IosVirtualPayRejected rejected) {
+                throw new RegistrationCheckoutException(403, rejected.getMessage());
+            }
         }
         if (!wechatPayService.isReady()) {
             throw new RegistrationCheckoutException(503, "支付服务暂不可用，请稍后再试");

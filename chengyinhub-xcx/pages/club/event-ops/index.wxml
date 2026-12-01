@@ -5,7 +5,8 @@
   <cy-loading-mask id="cy-loading" />
   <cy-modal-host id="cy-modal-host" />
 <view class="page {{state === 'no-permission' ? 'page--fill' : ''}}" style="padding-top: {{statusBarHeight + navBarHeight}}px;">
-  <cy-nav-bar custom-back bind:back="goBack" />
+  <cy-back-guard show="{{canManage}}" bind:back="requestBack" />
+  <cy-nav-bar custom-back bind:back="requestBack" />
   <cy-page-title title="活动运营" safe-top="{{false}}" />
 
   <cy-skeleton wx:if="{{state === 'loading'}}" type="list" count="4" />
@@ -162,7 +163,7 @@
             <view class="divider cy-fade-in"></view>
           </block>
         </block>
-        <view class="row" bindtap="cancelSeriesEdit" aria-role="button"
+        <view class="row" bindtap="startNewDate" aria-role="button"
           hover-class="{{submitting ? 'none' : 'cy-pressed'}}" hover-stay-time="80">
           <view class="row-text">
             <text class="row-title">添加日期</text>

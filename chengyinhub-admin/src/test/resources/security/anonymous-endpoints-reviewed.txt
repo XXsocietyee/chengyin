@@ -4,7 +4,6 @@
 GET /api/agreement/get  ApiAgreementController#get | public service status / feature flags / user agreement text
 GET /api/agreement/versions  ApiAgreementController#versions | public service status / feature flags / user agreement text
 GET /api/content-sec/callback  ApiContentSecurityController#verify | payment/content-security/IAP callback: caller is WeChat/Apple; handler verifies signature or token before acting
-GET /api/merchant/ops/public-detail  ApiMerchantOpsController#publicDetail | public content read for guests (catalogue, detail, reviews, community feeds)
 GET /api/status  ApiServiceStatusController#get | public service status / feature flags / user agreement text
 GET /api/v1/community/capabilities  ApiCommunityPostController#capabilities | public content read for guests (catalogue, detail, reviews, community feeds)
 GET /api/v1/community/feeds/*  ApiCommunityPostController#feed | public content read for guests (catalogue, detail, reviews, community feeds)

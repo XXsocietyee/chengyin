@@ -316,3 +316,15 @@ test('宿主页卸载后直接触发提现不再查询能力或弹客服', () =>
   h.page.openWithdrawSheet()
   assert.deepEqual(h.popups, [])
 })
+
+// F2 P1 / F3-5:正文让用户去客服会话确认金额,弹窗必须就地给出 open-type="contact" 的入口(不跳新页)。
+test('提现客服弹窗带原位客服会话按钮', () => {
+  const { api, calls } = loadWithdrawCs()
+  api.showWithdrawCsPopup()
+  assert.equal(calls.modals.length, 1)
+  assert.equal(calls.modals[0].contact, true)
+  const wxml = read('components/cy/modal-host/index.wxml')
+  assert.match(wxml, /<view wx:elif="\{\{contact\}\}"[\s\S]*?<button[^>]*open-type="contact"[^>]*>联系客服<\/button>/)
+  const js = read('components/cy/modal-host/index.js')
+  assert.match(js, /contact: !opts\.editable && !!opts\.contact,/)
+})

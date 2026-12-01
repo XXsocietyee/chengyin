@@ -6,6 +6,7 @@ import com.chengyinhub.business.access.merchant.MerchantPermission;
 import com.chengyinhub.business.domain.UmsMember;
 import com.chengyinhub.business.service.IUmsMemberService;
 import com.chengyinhub.business.service.impl.MerchantCommerceService;
+import com.chengyinhub.business.service.support.PaymentPlatformGuard;
 import com.chengyinhub.common.core.controller.BaseController;
 import com.chengyinhub.common.core.domain.AjaxResult;
 import io.swagger.v3.oas.annotations.Operation;
@@ -53,6 +54,11 @@ public class ApiMerchantCommerceController extends BaseController {
         if (memberId == null) return error("请先登录");
         MerchantAccessContext access = merchantAccessService.require(
                 memberId, MerchantPermission.PROFILE_WRITE);
+        // F3-2:升级权益是虚拟商品,iOS 不得走普通微信支付(JSAPI);未上报平台的旧客户端与建单门禁同口径放行。
+        if (PaymentPlatformGuard.isIos(body == null || body.get("clientPlatform") == null
+                ? null : String.valueOf(body.get("clientPlatform")))) {
+            return error(PaymentPlatformGuard.IOS_VIRTUAL_MESSAGE);
+        }
         // 付款人 = 登录人(经手购买的员工或店主);订单主体 = 商家主体,权益落给商家。
         UmsMember payer = memberService.selectUmsMemberById(memberId);
         if (payer == null || payer.getWxOpenId() == null || payer.getWxOpenId().trim().isEmpty()) {
