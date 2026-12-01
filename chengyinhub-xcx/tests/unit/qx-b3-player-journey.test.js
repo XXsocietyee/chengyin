@@ -145,7 +145,7 @@ test('P2 推广中心：金额未知不补 0；多币种不合计；无提现通
     reversed: { allocationCount: 1, netAmount: -3 } },
     held: { orders: 2, amountFen: null }, payout: { available: false, reason: 'NO_PLAYER_PAYOUT_PATH', endpoint: null },
     campaigns: [{ campaignKey: 'c', targetId: 1, targetTitle: 'T', attributedOrders: 3, paidOrders: 1, refundedOrders: 0 }] });
-  assert.deepEqual(a.buckets.map(b => b.amount), ['¥12.5', '未知', '多币种暂不合计', '¥-3.0']);
+  assert.deepEqual(a.buckets.map(b => b.amount), ['¥12.5', '未知', '多币种暂不合计', '¥-3']);
   assert.deepEqual(a.buckets.map(b => b.label), ['待确认', '已确认', '已标记付款', '已冲销']);
   assert.ok(!a.buckets.some(b => /到账|可提现/.test(b.label)));
   assert.equal(a.canPayout, false);

@@ -190,7 +190,7 @@ test('M-27 核销与退款行：无左侧状态点、副行是顾客姓名(有�
   assert.doesNotMatch(row, /顾客信息受保护/);
   assert.match(row, /<text wx:if="\{\{item\.customerName\}\}">\{\{item\.customerName\}\}<\/text>\s*<text wx:if="\{\{item\.timeText\}\}">\{\{item\.timeText\}\}<\/text>/);
   const src = read('pages/merchant/ledger/index.js');
-  assert.match(src, /displayState === 'NO_CASH_SETTLEMENT' \? null : '¥0.0'/);
+  assert.match(src, /displayState === 'NO_CASH_SETTLEMENT' \? null : yuan\(0\)\)/);
 });
 
 test('M-27 第4轮 核销行取服务端报名姓名,没有就空着;退款行不借用活动名当顾客', () => {
@@ -198,7 +198,8 @@ test('M-27 第4轮 核销行取服务端报名姓名,没有就空着;退款行�
   const start = src.indexOf('  refundRow(row, canReadFinance) {');
   const end = src.indexOf('  entryRow(row) {');
   const money = (v) => (v == null || isNaN(Number(v)) ? null : Number(v).toFixed(2));
-  const page = new Function('money', 'financeStateText', 'stateVariant', 'return ({' + src.slice(start, end) + '});')(money, () => '已入账', () => 'success');
+  const { yuan } = require('../../utils/money-format.js');
+  const page = new Function('money', 'yuan', 'financeStateText', 'stateVariant', 'return ({' + src.slice(start, end) + '});')(money, yuan, () => '已入账', () => 'success');
   const named = page.redemptionRow({ topicName: '链', occurredAt: '2026-11-03 03:51:00', customerDisplayName: ' 林野 ', settlementAmount: 0, displayState: 'NO_CASH_SETTLEMENT' }, true);
   assert.equal(named.customerName, '林野');
   const nameless = page.redemptionRow({ topicName: '链', occurredAt: '2026-11-03 03:51:00' }, false);

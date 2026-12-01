@@ -16,7 +16,7 @@ test('没有在售通票/读失败:不出卡', () => {
 
 test('单个城市包:城市名 + 主题数 + 原价', () => {
   const c = storeCard([{ productId: 9201, productKind: 2, saleCity: '上海', cashPrice: 88, items: [{ topicTitle: 'A' }, { topicTitle: 'B' }] }]);
-  assert.deepEqual(c, { title: '上海通票', meta: '2 个主题', price: '¥88.0', covers: ['A', 'B'] });
+  assert.deepEqual(c, { title: '上海通票', meta: '2 个主题', price: '¥88', covers: ['A', 'B'] });
 });
 
 test('多种通票:取最低价并标「起」,跨城不写城市', () => {

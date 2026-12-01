@@ -20,7 +20,7 @@ for (const [method, url, fallback, payload, expected] of [
     { message: '已锁价，等待运营开售' }, { saleStatusText: '已锁价，等待运营开售' }],
   ['loadPendingSettlements', '/api/topic/pricing/settlement-pending', '待处理结算加载失败，请重试',
     [{ activityId: 9, topicId: 7, money: 12 }],
-    { pendingRows: [{ key: '9', name: '场次', state: '结算待处理', reason: '', money: '¥12.0' }] }],
+    { pendingRows: [{ key: '9', name: '场次', state: '结算待处理', reason: '', money: '¥12' }] }],
 ]) {
   test(method + ': 业务/网络失败可见、成功只读、卸载后不提示', () => {
     const page = Object.assign({}, config, { _scope: 'MERCHANT', data: { topicId: 7 } });

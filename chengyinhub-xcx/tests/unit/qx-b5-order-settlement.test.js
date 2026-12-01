@@ -20,7 +20,7 @@ test('已批准未到账:写「等待原路退回」,金额只进处理中,不�
   });
   assert.equal(v.show, true);
   assert.equal(v.stage, '已批准，等待原路退回');
-  assert.deepEqual(v.rows.map((r) => [r.label, r.value]), [['退款处理中', '¥59.0']]);
+  assert.deepEqual(v.rows.map((r) => [r.label, r.value]), [['退款处理中', '¥59']]);
 });
 
 test('amountsComplete=false:未知分项写「金额待确认」,不出合计,不补 0', () => {
@@ -30,7 +30,7 @@ test('amountsComplete=false:未知分项写「金额待确认」,不出合计,�
   });
   const map = Object.fromEntries(v.rows.map((r) => [r.key, r.value]));
   assert.equal(map.pending, '金额待确认');
-  assert.equal(map.completed, '¥20.0');
+  assert.equal(map.completed, '¥20');
   assert.ok(!('total' in map));
   assert.ok(!('processing' in map), '已知为 0 的分项不占行');
 });

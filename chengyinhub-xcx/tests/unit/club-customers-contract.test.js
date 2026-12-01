@@ -4,7 +4,7 @@
  *   1) 手机号只走服务端渲染好的 phoneText —— 整形层是白名单,原始号码字段进不了 data。
  *      这是「脱敏必须在服务端做」的前端那一半:前端不藏号码,而是**根本拿不到**。
  *   2) 客户详情核对 memberId,拒收串号响应(照 merchant CRM 的同款护栏)。
- *   3) 金额缺失 = 无查看权限(K2-B),不能退化成 ¥0.0 冒充真实数字。
+ *   3) 金额缺失 = 无查看权限(K2-B),不能退化成 ¥0 冒充真实数字。
  */
 const assert = require('node:assert/strict')
 const fs = require('node:fs')
@@ -111,13 +111,13 @@ test('负控:详情不再核对 memberId 时，串号响应会被错误接纳', 
   assert.notEqual(sandbox.module.exports.shapeCustomerDetail(other, 41), null)
 })
 
-test('K2-B 金额无权限:paidAmount 缺失时是「无查看权限」，不是 ¥0.0', () => {
+test('K2-B 金额无权限:paidAmount 缺失时是「无查看权限」，不是 ¥0', () => {
   const locked = detailPayload()
   locked.summary.paidAmount = null
   const shaped = viewModel.shapeCustomerDetail(locked, 41)
   assert.equal(shaped.summary.paidAmountText, '无查看权限')
   assert.equal(shaped.summary.amountVisible, false)
-  assert.equal(viewModel.shapeCustomerDetail(detailPayload(), 41).summary.paidAmountText, '¥486.0')
+  assert.equal(viewModel.shapeCustomerDetail(detailPayload(), 41).summary.paidAmountText, '¥486')
 })
 
 test('K2-C 暂无记录 / 状态色档:已核销=success、已退款=danger、待核销=warning', () => {

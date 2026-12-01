@@ -93,8 +93,8 @@ test('现役 type0/type1 邀约只使用结果口径', () => {
 // ② 确认弹层那条条款必须带上单位,否则双方点确认时看到的不是同一条约定。
 test('CU-M-98 确认条款与金额行同源,且单位不省', () => {
   const cases = [
-    { activeType: 1, expect: '按核销人头付带队费 · ¥12.0 / 每核销 1 人' },
-    { activeType: 0, expect: '按核销付费 · ¥12.0 / 人' },
+    { activeType: 1, expect: '按核销人头付带队费 · ¥12 / 每核销 1 人' },
+    { activeType: 0, expect: '按核销付费 · ¥12 / 人' },
   ]
   for (const testCase of cases) {
     const env = loadInvitePage()
@@ -194,8 +194,8 @@ test('CU-M-98 负控:确认条款退回省略单位 / 各写一份时,上面两�
   page.sendInvite()
   // 旧写法既丢了单位、名字也和金额行不是同一份 —— 正是走查里那条自相矛盾的条款
   assert.throws(() => assert.equal(
-    page.data.inviteModal.termsText, '按核销人头付带队费 · ¥12.0 / 每核销 1 人'), assert.AssertionError)
-  assert.equal(page.data.inviteModal.termsText, '固定带队费 · ¥12.0')
+    page.data.inviteModal.termsText, '按核销人头付带队费 · ¥12 / 每核销 1 人'), assert.AssertionError)
+  assert.equal(page.data.inviteModal.termsText, '固定带队费 · ¥12')
   assert.equal(page.data.inviteModal.termsText.indexOf(page.data.feeUnit), -1)
 })
 

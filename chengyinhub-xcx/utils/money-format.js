@@ -1,6 +1,7 @@
 'use strict'
-// 金额显示的唯一入口(打磨第 3 轮 §4-9 / §4-20;2026-11-22 业主定稿一位小数):
-//   · 一位小数:29.9 → ¥29.9,39 → ¥39.0,1200 → ¥1200.0
+// 金额显示的唯一入口(打磨第 3 轮 §4-9 / §4-20;2026-11-22 业主定稿一位小数;2026-11-30 整元不带小数):
+//   · 整元不带小数:29 → ¥29,39 → ¥39,0 → ¥0,1200 → ¥1200(票价一律整元,iOS 虚拟支付只收整元)
+//   · 非整元一位小数:29.9 → ¥29.9
 //   · 第二位小数非零时保留两位,绝不显示错金额:0.01 → ¥0.01,12.35 → ¥12.35
 //   · 负数写成「−¥15.44」(U+2212 减号在 ¥ 前),不再出现「¥-15.44」
 //   · signed:正数带「+」(收入明细行用),零不带符号
@@ -21,20 +22,21 @@ function fixed2(value) {
   return n === null ? null : n.toFixed(2)
 }
 
-// 显示用数字串(不带 ¥,保留负号 '-'):一位小数,第二位非零才两位
+// 显示用数字串(不带 ¥,保留负号 '-'):整元不带小数,否则一位小数,第二位非零才两位
 function decimalText(value) {
   const n = amount(value)
   if (n === null) return null
   const cents = Math.round(Math.abs(n) * 100)
-  if (cents === 0) return '0.0'
-  const abs = cents % 10 === 0 ? (cents / 100).toFixed(1) : (cents / 100).toFixed(2)
+  if (cents === 0) return '0'
+  const abs = cents % 100 === 0 ? String(cents / 100)
+    : cents % 10 === 0 ? (cents / 100).toFixed(1) : (cents / 100).toFixed(2)
   return (n < 0 ? '-' : '') + abs
 }
 
 function yuan(value, options) {
   const text = decimalText(value)
   if (text === null) return null
-  if (text === '0.0') return '¥0.0'
+  if (text === '0') return '¥0'
   if (text.charAt(0) === '-') return MINUS + '¥' + text.slice(1)
   return (options && options.signed ? '+' : '') + '¥' + text
 }

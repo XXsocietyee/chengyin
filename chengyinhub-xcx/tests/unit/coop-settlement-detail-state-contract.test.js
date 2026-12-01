@@ -385,7 +385,7 @@ test('视图模型不得把 boolean、array 与空白字符串格式化成零金
     }))
     assert.equal(host.amount, '待核算', JSON.stringify(value))   // L07-163 取代 D-119
     assert.equal(host.status, '金额待确认', JSON.stringify(value))
-    // F14a(MC-011=B):只有「我的分润」这一行写 0;其余读不出数的行仍整行不渲染,不逐行补 ¥0.0。
+    // F14a(MC-011=B):只有「我的分润」这一行写 0;其余读不出数的行仍整行不渲染,不逐行补 ¥0。
     assert.deepEqual(host.lines.filter((item) => item.value === '待核算').map((item) => item.key), ['income'], JSON.stringify(value))
   }
 })
@@ -579,24 +579,24 @@ test('商家合作详情保留原额，只显示已执行调整后的净额', ()
   const detail = buildMerchantSettlementDetail(merchantRow({
     amount: 40, originalAmount: 40, executedAdjustmentAmount: -10, netAmount: 30,
   }))
-  assert.equal(detail.amount, '¥30.0')
-  assert.equal(detail.lines.find(row => row.key === 'original').value, '¥40.0')
-  assert.equal(detail.lines.find(row => row.key === 'adjustment').value, '−¥10.0')
-  assert.equal(detail.lines.find(row => row.key === 'income').value, '¥30.0')
-  assert.equal(buildMerchantSettlementDetail(merchantRow({ amount: 40, netAmount: 40 })).amount, '¥40.0')
+  assert.equal(detail.amount, '¥30')
+  assert.equal(detail.lines.find(row => row.key === 'original').value, '¥40')
+  assert.equal(detail.lines.find(row => row.key === 'adjustment').value, '−¥10')
+  assert.equal(detail.lines.find(row => row.key === 'income').value, '¥30')
+  assert.equal(buildMerchantSettlementDetail(merchantRow({ amount: 40, netAmount: 40 })).amount, '¥40')
   const nullNet = buildMerchantSettlementDetail(merchantRow({ amount: 40, netAmount: null }))
-  assert.equal(nullNet.amount, '¥40.0')
-  assert.equal(nullNet.lines.find(row => row.key === 'income').value, '¥40.0')
+  assert.equal(nullNet.amount, '¥40')
+  assert.equal(nullNet.lines.find(row => row.key === 'income').value, '¥40')
   const zeroNet = buildMerchantSettlementDetail(merchantRow({ amount: 40, netAmount: 0 }))
-  assert.equal(zeroNet.amount, '¥0.0')
-  assert.equal(zeroNet.lines.find(row => row.key === 'income').value, '¥0.0')
+  assert.equal(zeroNet.amount, '¥0')
+  assert.equal(zeroNet.lines.find(row => row.key === 'income').value, '¥0')
   const zeroAmount = buildMerchantSettlementDetail(merchantRow({ amount: 0, netAmount: null }))
-  assert.equal(zeroAmount.amount, '¥0.0')
-  assert.equal(zeroAmount.lines.find(row => row.key === 'income').value, '¥0.0')
+  assert.equal(zeroAmount.amount, '¥0')
+  assert.equal(zeroAmount.lines.find(row => row.key === 'income').value, '¥0')
   const unknown = buildMerchantSettlementDetail(merchantRow({ amount: null, netAmount: null }))
   assert.equal(unknown.amount, '待核算')
   assert.equal(unknown.lines.find(row => row.key === 'income').value, '待核算')
-  assert.equal(buildMerchantSettlementDetail(merchantRow({ amount: 40, netAmount: -2 })).amount, '−¥2.0')
+  assert.equal(buildMerchantSettlementDetail(merchantRow({ amount: 40, netAmount: -2 })).amount, '−¥2')
 })
 
 test('俱乐部同主题的保底与分成详情沿真实行类型显示，不猜未知类型', () => {

@@ -140,7 +140,7 @@ test('结算方式行按章节档位与公示口径拼,混档只列档位', () =
     { id: 3, name: '混档', productType: 2, recruitDeadline: FUTURE_DEADLINE, termsModes: ['PERK', 'TRAFFIC'] },
   ]))
   const [perk, traffic, mixed] = page.data.routes
-  assert.equal(perk.termsText, '权益核销 · 权益不低于 ¥30.0')
+  assert.equal(perk.termsText, '权益核销 · 权益不低于 ¥30')
   assert.deepEqual([perk.cityText, perk.stationText], ['静安', '4 站'])
   assert.equal(perk.dateText, '3月1日 – 3月2日')
   assert.equal(perk.modeText, '城市定向')

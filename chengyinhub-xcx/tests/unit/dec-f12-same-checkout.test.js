@@ -75,8 +75,8 @@ test('结算视图:选中项换成多人票(名称、人数、合计、人均),�
   assert.equal(loading.peopleText, '2 人');
   assert.equal(loading.loading, true);
   const ready = checkoutView({ info: INFO, option: opt, quoteState: 'ready', quote: Object.assign({}, QUOTE, { totalCashAmount: 52 }) });
-  assert.equal(ready.totalText, '¥52.0', '服务端报价优先于目录价');
-  assert.equal(ready.payLabel, '支付 ¥52.0');
+  assert.equal(ready.totalText, '¥52', '服务端报价优先于目录价');
+  assert.equal(ready.payLabel, '支付 ¥52');
   assert.deepEqual(ready.bill.map((b) => b.k), ['双人票 × 1']);
   assert.ok(ready.trust.some((t) => t.label === '2 人自玩'));
   assert.equal(ready.productId, 11);

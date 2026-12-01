@@ -33,7 +33,7 @@ test('本项目近期动态按真实主题/活动归属读取收入与核销，�
   const shape = require('../../utils/response-shape.js');
   const { buildProjectCards } = require('../../utils/merchant-workbench.js');
   const events = [
-    { ownerType: 1, ownerId: 7, type: 'income', label: '收入到账', content: '主题分润 +¥12.0', time: '09-30 10:00' },
+    { ownerType: 1, ownerId: 7, type: 'income', label: '收入到账', content: '主题分润 +¥12', time: '09-30 10:00' },
     { ownerType: 1, ownerId: 7, type: 'verify', label: '核销', content: '完成一笔到店核销', time: '09-30 09:00' },
     { ownerType: 2, ownerId: 7, type: 'verify', label: '核销', content: '活动到店核销', time: '09-30 08:00' },
     { ownerType: 1, ownerId: 8, type: 'income', label: '收入到账', content: '其他项目分润' },
@@ -380,10 +380,10 @@ test('合作分润列表显示净额和原额调整，只用实际返回行的�
   page.data.merchantAccess.canReadFinance = true; page._scopeMemberId = '7';
   const row = page.entryRow({ source: 'COOP_SHARE', settlementRoute: 'COOP_ORDER', refKind: 'coop_settlement', refId: '31',
     signedAmount: '30.00', originalAmount: '40.00', executedAdjustmentAmount: '-10.00', displayState: 'PENDING_SETTLEMENT' });
-  assert.equal(row.amountDisplay, '+¥30.0');
+  assert.equal(row.amountDisplay, '+¥30');
   assert.equal(row.stateText, '待入账');
   assert.equal(page.entryRow({ source: 'REDEMPTION_FEE', settlementRoute: 'COOP_ORDER', displayState: 'PENDING_SETTLEMENT' }).stateText, '待主题结算');
-  assert.match(row.coopBreakdown, /原始应结 ¥40.0.*已执行调整 −¥10.0/);
+  assert.match(row.coopBreakdown, /原始应结 ¥40.*已执行调整 −¥10/);
   page.data.entries = [row];
   page.goCoopSettlements();
   assert.equal(urls.pop(), '/pages/merchant/ledger/index?view=settlement&source=coop');

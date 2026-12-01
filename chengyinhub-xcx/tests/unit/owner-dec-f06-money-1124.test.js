@@ -63,7 +63,7 @@ test('L06-132:服务费按取整到分的价算,提交的逐张价是分', () =>
   const page = load();
   preview(page, { tickets: TWO, platformRate: 0.1, priceMin: 10 });
   input(page, 0, '49.99');
-  assert.equal(page.data.tickets[0].feeText, '¥5.0（10%）');
+  assert.equal(page.data.tickets[0].feeText, '¥5（10%）');
   assert.equal(page.data.tickets[0].takeHomeText, '¥44.99');
   input(page, 1, '19.99');
   page.confirmPrice();
