@@ -13,7 +13,7 @@ var MAX_SCALE = 4;
 
 function num(v) {
   var n = +v;
-  if (!(n <= 1e308 && n >= -1e308)) return 0;
+  if (!isFinite(n)) return 0; // 微信 WXS 不认 1e308 这类指数字面量(上传编译报错),isFinite 同样挡 NaN/Infinity
   return n === 0 ? 0 : n;
 }
 
