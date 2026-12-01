@@ -32,6 +32,8 @@ const CUSTOM_BACK = [
 // fill 整页但明确豁免 auto-back 的两条(缺参态已改用 cy-empty missing-param)(各有页面级出口,不是「加载失败甩手不管」)
 const FILL_ALLOW = [
   ['pages/coop/invite-detail/index.wxml', /state === 'notfound'/, '业务不可见终态:同上，回列表是唯一下一步'],
+  // A-15(2026-12-01 验收):直开协作列表时栈底 auto-back 会 reLaunch 首页,无权限理由一闪而过;改原地讲原因 + 重试
+  ['pages/coop/list/index.wxml', /listState === 'permission'/, '无权限原地讲清原因,不再自动送回首页'],
 ];
 
 // 局部失败面:必须留在行内(带自己的重试出口),且信号不许出现在任何 cy-error 整页分支里
@@ -88,7 +90,9 @@ test('整页失败的返回句柄:coop/list 走默认返回,有自己出口的�
     const matched = listTags.filter((tag) => tag.includes(anchor) && isFill(tag));
     assert.equal(matched.length, 2, '两个 tab 各一份整页失败分支: ' + anchor);
     for (const tag of matched) {
-      assert.match(tag, /\bauto-back\b/, anchor);
+      // A-15:无权限态原地停住(见 FILL_ALLOW),加载失败态照旧
+      if (anchor.includes('permission')) assert.doesNotMatch(tag, /\bauto-back\b/, anchor);
+      else assert.match(tag, /\bauto-back\b/, anchor);
       assert.doesNotMatch(tag, /custom-back/, 'coop/list 没有页面级返回句柄，走默认返回(栈回退/域保底)');
     }
   }
@@ -201,7 +205,8 @@ test('★负控①:整页失败退回老写法(删 auto-back) → 分级判据�
   const mutated = source.replace(/auto-back bind:retry="load"/g, 'bind:retry="load"');
   assert.notEqual(mutated, source, '负控锚点失效:整页 auto-back 不存在');
   const violations = fillViolations(mutated, 'pages/coop/list/index.wxml');
-  assert.equal(violations.length, 4, '两个 tab × 两档整页失败都必须被判红，实际: ' + JSON.stringify(violations));
+  // A-15:无权限档已豁免(原地讲原因),只剩两个 tab 的加载失败档必须判红
+  assert.equal(violations.length, 2, '两个 tab 的加载失败整页都必须被判红，实际: ' + JSON.stringify(violations));
 });
 
 test("★负控②:局部失败被改成整页退出(listState='error') → 行为判据必须红", () => {
