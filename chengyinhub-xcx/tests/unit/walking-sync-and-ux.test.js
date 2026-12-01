@@ -430,11 +430,7 @@ test('Wave4: 3D 金属勋章接入结算页与双海报、防孤字换行、评�
   assert.match(topicWxml, /class="rev-tags" wx:if="\{\{item\.tags\.length\}\}"/);
   assert.match(topicWxml, /class="rev-tag"/);
 
-  // index 首页筛选与 filteredTopicList 重置
-  const indexJs = read('pages/index/index.js');
-  assert.match(indexJs, /item\.soloPlayable === true/);
-  assert.match(indexJs, /code === '310100'/);
-  assert.match(indexJs, /bottomTopicList: \[\],[\s\S]{0,40}filteredTopicList: \[\]/);
+  // 首页搜索与分类筛选已按业主 12-01 要求撤回，首页保持生产版式。
 });
 
 test('Wave5: playKit 嵌套 mistakeCooldownSec/hintChallenge、remoteFallbackImage 兜底、voice 别名与清场 polish', () => {

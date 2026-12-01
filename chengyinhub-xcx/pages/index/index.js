@@ -292,55 +292,6 @@ function recoCardStylesUnchanged(previous, next) {
 // 两种分隔符都吃，避免把整串 "a.jpg,b.jpg" 当成一个坏 URL。
 // 2026-11-21:卡片封面按显示槽位出缩略图在模板里做(img.wxs fit + imgCtx),数据里保留原图,
 // 缩略图出错时 binderror 能退回原图(utils/image-url.js onImgRenditionError)。
-const DISCOVERY_CHIPS = [
-  { key: 'all', label: '全部' },
-  { key: 'light', label: '★轻松漫游' },
-  { key: 'movie', label: '★★电影剧情' },
-  { key: 'hardcore', label: '★★★深度推理' },
-  { key: 'solo', label: '单人首选' },
-  { key: 'shanghai', label: '上海' },
-];
-function routeTierLabel(item) {
-  const raw = String((item && (item.difficulty || item.tier || item.difficultyLevel)) || '').toLowerCase();
-  if (raw) {
-    if (raw === '1' || raw === 'light' || raw === 'easy' || raw.indexOf('轻松') >= 0) return '★轻松漫游';
-    if (raw === '2' || raw === 'movie' || raw === 'medium' || raw.indexOf('电影') >= 0) return '★★电影剧情';
-    if (raw === '3' || raw === 'hardcore' || raw === 'hard' || raw.indexOf('深度') >= 0 || raw.indexOf('硬核') >= 0) return '★★★深度推理';
-  }
-  const sub = String((item && item.subtitle) || '');
-  if (sub.indexOf('★★★') >= 0 || sub.indexOf('深度推理') >= 0) return '★★★深度推理';
-  if (sub.indexOf('★★') >= 0 || sub.indexOf('电影剧情') >= 0) return '★★电影剧情';
-  if (sub.indexOf('★') >= 0 || sub.indexOf('轻松漫游') >= 0) return '★轻松漫游';
-  return '';
-}
-function routeStatsLine(item) {
-  if (!item) return '';
-  const parts = [];
-  const t = Number(item.totalTime);
-  if (Number.isFinite(t) && t > 0) parts.push(t >= 3600 ? (Math.round(t / 1800) / 2) + 'h' : Math.max(15, Math.round(t / 60)) + 'min');
-  const m = Number(item.mileage || item.totalMileage);
-  if (Number.isFinite(m) && m > 0) parts.push((m > 50 ? (m / 1000).toFixed(1) : m.toFixed(1)) + 'km');
-  const tier = routeTierLabel(item);
-  if (tier) parts.push(tier);
-  const r = Number(item.averageRating != null ? item.averageRating : (item.avgRating != null ? item.avgRating : item.rating));
-  if (Number.isFinite(r) && r > 0) parts.push('★' + r.toFixed(1));
-  return parts.join(' · ');
-}
-function matchDiscovery(item, query, chip) {
-  if (!item) return false;
-  const hay = [item.name, item.subtitle, item.addressName, item.address, item.cityName, item.city, item.cityCode, (item.feedTags || []).join(' '), routeTierLabel(item)].join(' ').toLowerCase();
-  if (query && hay.indexOf(query) < 0) return false;
-  if (chip === 'all') return true;
-  if (chip === 'light') return routeTierLabel(item).indexOf('轻松') >= 0 || hay.indexOf('漫游') >= 0;
-  if (chip === 'movie') return routeTierLabel(item).indexOf('电影') >= 0 || hay.indexOf('剧情') >= 0;
-  if (chip === 'hardcore') return routeTierLabel(item).indexOf('深度') >= 0 || hay.indexOf('推理') >= 0;
-  if (chip === 'solo') return item.soloPlayable === true || Number(item.soloPlayable) === 1 || Number(item.selfPlay) === 1 || Number(item.minPeople) === 1 || hay.indexOf('单人') >= 0;
-  if (chip === 'shanghai') {
-    const code = String(item.cityCode || '').trim().toLowerCase();
-    return code === '310100' || code === 'shanghai' || code === 'sh' || hay.indexOf('上海') >= 0;
-  }
-  return true;
-}
 
 function decorateImgs(list) {
   // 首页五类列表共用这条图片消费者链：
@@ -357,9 +308,7 @@ function decorateImgs(list) {
   return decorateFeedCards(
     list,
     normalizeImage,
-  ).map(function (it) {
-    return Object.assign({}, it, { routeStatsLine: routeStatsLine(it) });
-  });
+  );
 }
 
 Page({
@@ -408,10 +357,6 @@ Page({
     nearbyActivityList: [],
     upcomingActivityList: [],
     bottomTopicList: [],
-    filteredTopicList: [],
-    discoveryQuery: '',
-    discoveryChip: 'all',
-    discoveryChips: DISCOVERY_CHIPS,
     bottomActivityList: [],
     _navUp: false,  // 底部导航:首屏隐藏,向下滑动升起
     // 顶栏对齐胶囊 + 滚动区高度
@@ -857,8 +802,7 @@ Page({
         that._bottomTopicPageNo = 1;
         that.setData({
           hasMoreBottomTopic: false,
-          bottomTopicList: [],
-          filteredTopicList: []
+          bottomTopicList: []
         }, () => {
           that.loadBottomTopicList(1, true);
         });
@@ -927,7 +871,7 @@ Page({
     // 打开活动分栏由 switchTab 重拉；回到主题不重拉。换账号且正停在活动分栏时由 getUserData 重拉。
     if (that.data.activeTab === '1') {
       that._bottomActivityPageNo = 1;
-      that.setData({ hasMoreBottomActivity: false, bottomTopicList: [], filteredTopicList: [] }, () => {
+      that.setData({ hasMoreBottomActivity: false, bottomTopicList: [] }, () => {
         that.loadBottomActivityList(1, true);
       });
     } else {
@@ -991,8 +935,6 @@ Page({
       const tags = (item.sysCategoryList || []).map(function (t) { return t.categoryName; }).filter(Boolean);
       const enroll = item.signupCount || item.enrollCount || item.joinCount || item.signUpCount;
       const metaParts = [];
-      const stats = routeStatsLine(item);
-      if (stats) metaParts.push(stats);
       if (enroll) metaParts.push('🔥 ' + enroll + ' 人已报名');
       if (item.formattedDateTime) metaParts.push(item.formattedDateTime);
       return {
@@ -1083,24 +1025,6 @@ Page({
   // 滚动容器触底 → feed 分页加载
   onPagerLower() {
     this.onReachBottom();
-  },
-  _syncFilteredTopics() {
-    const q = String(this.data.discoveryQuery || '').trim().toLowerCase();
-    const chip = this.data.discoveryChip || 'all';
-    const all = this.data.bottomTopicList || [];
-    const list = (!q && chip === 'all') ? all : all.filter((it) => matchDiscovery(it, q, chip));
-    this.setData({ filteredTopicList: list });
-  },
-  onHomeSearchInput(e) {
-    this.setData({ discoveryQuery: String((e && e.detail && e.detail.value) || '').slice(0, 32) }, () => this._syncFilteredTopics());
-  },
-  clearHomeSearch() {
-    this.setData({ discoveryQuery: '' }, () => this._syncFilteredTopics());
-  },
-  selectHomeFilterChip(e) {
-    const key = String((e && e.currentTarget && e.currentTarget.dataset && e.currentTarget.dataset.key) || 'all');
-    if (key === this.data.discoveryChip) return;
-    this.setData({ discoveryChip: key }, () => this._syncFilteredTopics());
   },
 
   // ========== /整屏分页 ==========
@@ -1402,8 +1326,6 @@ loadBottomTopicList: function(pageNo, isRefresh = false) {
             appendByIndex('bottomTopicList', that.data.bottomTopicList.length, decorateImgs(list))
           ));
         }
-        that._syncFilteredTopics();
-        
       }
       that.setData({ isBottomLoading: false, bottomTopicFailedPage: 0, 'listLoaded.bottomTopicList': true });
     },

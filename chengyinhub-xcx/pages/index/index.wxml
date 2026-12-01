@@ -112,7 +112,7 @@
                   <!-- 无分类但在 Beta 期时这一行也要出,否则 Beta 标识会跟着分类一起消失 -->
                   <view class="v3-reco-tags flex-ac" wx:if="{{item.tags.length || item.betaFlag==1}}">
                     <text class="v3-reco-tag v3-reco-tag--beta" wx:if="{{item.betaFlag==1}}">Beta 试玩</text>
-                    <text class="v3-reco-tag v3-reco-tag--accent" wx:if="{{item.tags[0] && item.tags[0] !== item.clubLabel}}">{{item.tags[0]}}</text>
+                    <text class="v3-reco-tag v3-reco-tag--accent" wx:if="{{item.tags[0]}}">{{item.tags[0]}}</text>
                     <view class="v3-reco-tag v3-reco-tag--status flex-ac" wx:if="{{item.statusLabel}}">
                       <view class="v3-reco-status-dot"></view>
                       <text>{{item.statusLabel}}</text>
@@ -203,32 +203,19 @@
 
       <!-- 全部 Feed -->
       <view id="sec-feed" class="v3-feed">
-        <view class="v3-disc">
-          <view class="v3-disc__search">
-            <cy-icon name="search" size="28" />
-            <input class="v3-disc__input" value="{{discoveryQuery}}" bindinput="onHomeSearchInput" placeholder="搜索路线、地标或氛围" placeholder-class="v3-disc__ph" confirm-type="search" />
-            <view class="v3-disc__clear" wx:if="{{discoveryQuery}}" bindtap="clearHomeSearch" aria-role="button" aria-label="清空搜索" hover-class="cy-pressed" hover-stay-time="60">×</view>
-          </view>
-          <scroll-view scroll-x class="v3-disc__chips" enhanced show-scrollbar="{{false}}">
-            <view class="v3-disc__chip-row">
-              <view wx:for="{{discoveryChips}}" wx:key="key" class="v3-disc__chip {{discoveryChip === item.key ? 'is-on' : ''}}" data-key="{{item.key}}" bindtap="selectHomeFilterChip" aria-role="button" aria-label="筛选 {{item.label}}" hover-class="cy-pressed" hover-stay-time="60">{{item.label}}</view>
-            </view>
-          </scroll-view>
-        </view>
         <view class="page-tab">
           <cy-tabs variant="wide" tabs="{{[{key:'0',label:'主题'},{key:'1',label:'活动'}]}}"
                    active="{{activeTab}}" style="--cy-tabs-accent: var(--cy-text-title)" bind:change="switchTab" />
         </view>
 
         <view class="v2-feed" wx:if="{{activeTab === '0'}}" style="{{pmFeed === 1 ? '--pm-f:1;' : (pmFeed === 2 ? '--pm-f-d:.32s;--pm-f-s:1;' : '')}}">
-          <view class="v2-fitem" wx:for="{{filteredTopicList}}" wx:key="id">
+          <view class="v2-fitem" wx:for="{{bottomTopicList}}" wx:key="id">
             <!-- 2026-10-28 业主:主题必须有图,卡片整张用封面,名字一行压在底部渐变上 -->
             <view class="v2-fcard" bindtap="goTopic" data-index="{{index}}" data-id="{{item.id}}" hover-class="cy-pressed" hover-stay-time="80">
               <image class="v2-fcover cy-img-fade {{imgOn['t' + item.id] ? 'cy-img-fade--on' : ''}}" webp="{{true}}" src="{{img.fit(item.cover, imgCtx, 'card', true) || '/images/home-route-city-placeholder.jpg'}}" data-raw="{{item.cover}}" binderror="onImgRenditionError" mode="aspectFill" lazy-load="true" data-fade-key="t{{item.id}}" bindload="onImgFadeLoad" />
               <view class="v2-fcard-l">
                 <view class="v2-feyebrow ep1" wx:if="{{item.feedTypeLabel}}">{{item.feedTypeLabel}}</view>
                 <view class="v2-ftitle ep1">{{item.name}}</view>
-                <view class="v2-fstats ep1" wx:if="{{item.routeStatsLine}}">{{item.routeStatsLine}}</view>
                 <view class="v2-ftags flex-ac">
                   <text class="v2-ftag" wx:for="{{item.feedTags}}" wx:key="index">{{item}}</text>
                 </view>
@@ -255,8 +242,8 @@
             action="重试" bind:action="retryBottomTopic" />
           <view class="loading-more" wx:if="{{isBottomLoading && hasMoreBottomTopic}}"><text>正在加载更多</text></view>
           <cy-skeleton class="v2-feed-sk" wx:if="{{!listLoaded.bottomTopicList && !bottomTopicList.length && !bottomTopicFailedPage}}" type="feed-card" count="2" />
-          <cy-empty wx:if="{{listLoaded.bottomTopicList && !filteredTopicList.length && !bottomTopicFailedPage}}" title="{{discoveryQuery || discoveryChip !== 'all' ? '没有匹配的路线' : '暂时没有主题'}}" />
-          <view class="no-more" wx:if="{{!hasMoreBottomTopic && filteredTopicList.length > 0}}"><text>· 没有更多了 ·</text></view>
+          <cy-empty wx:if="{{listLoaded.bottomTopicList && !bottomTopicList.length && !bottomTopicFailedPage}}" title="暂时没有主题" />
+          <view class="no-more" wx:if="{{!hasMoreBottomTopic && bottomTopicList.length > 0}}"><text>· 没有更多了 ·</text></view>
         </view>
 
         <view class="v2-feed" wx:if="{{activeTab === '1'}}" style="{{pmFeed === 1 ? '--pm-f:1;' : (pmFeed === 2 ? '--pm-f-d:.32s;--pm-f-s:1;' : '')}}">
