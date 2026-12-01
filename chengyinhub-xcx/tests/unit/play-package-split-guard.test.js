@@ -242,8 +242,10 @@ test('共享件的逐字副本与 pages/play 规范实现一致', () => {
   }
 });
 
+// A-07(12-01 验收):playkit 占位页误入不再自动 reLaunch(DevTools 停在全黑页),改为标准错误态 + 「返回」,
+// 由 tests/unit/playkit-holder-error-state-1201.test.js 锁住;这里只剩 publishkit。
 test('分包占位页:onLoad 只 reLaunch 回首页,wxml 不渲染实体内容(截图覆盖率按豁免处理)', () => {
-  for (const root of ['pages/playkit', 'pages/publishkit']) {
+  for (const root of ['pages/publishkit']) {
     const calls = [];
     let def;
     const saved = { Page: global.Page, wx: global.wx };

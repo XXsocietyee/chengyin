@@ -136,7 +136,7 @@ test('列出的商家页:无权限态不再 auto-back,也不在 JS 里静默退�
 
 test('商家首页 / 经营团队:非成员落原地无权限态 + 申请入驻,不 switchTab', () => {
   assert.match(read('pages/merchant/index/index.wxml'), /<view wx:elif="\{\{consoleDenied\}\}" class="rv-denied" style="padding-top: \{\{statusBarHeight \+ navBarHeight\}\}px;">\s*<cy-empty kind="no-permission"[^>]*cta="申请入驻" bind:cta="goApplicationProgress"/);
-  assert.match(read('pages/merchant/team/index.wxml'), /<cy-empty wx:elif="\{\{accessState === 'no-permission'\}\}" kind="no-permission"[^>]*cta="申请入驻"/);
+  assert.match(read('pages/merchant/team/index.wxml'), /<cy-empty wx:elif="\{\{accessState === 'no-permission'\}\}" kind="no-permission"[^>]*cta="\{\{denyCta \|\| '申请入驻'\}\}"/);   // 1201 A-01:非成员兜底仍是申请入驻,有本人商家行改「查看申请状态」
 });
 
 test('前端无权限文案统一为「当前身份不能…」,不再出现 当前岗位/当前账号 的拒绝句式', () => {

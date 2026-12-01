@@ -71,7 +71,7 @@ Page({
         this._merchantAccess = access;
         if (!access.active || !access.canReadVerifyRecords) {
           this._items = [];
-          this.setData({ pageState: 'no-permission', accessMember: access.active === true, groups: [], todayState: '', todayTotal: 0, todayTopics: [] });
+          this.setData({ pageState: 'no-permission', accessMember: access.active === true, denyCta: require('../../../utils/merchant-no-permission.js').denyCtaForAccess(access), groups: [], todayState: '', todayTotal: 0, todayTopics: [] });
           return;
         }
         this.loadList();

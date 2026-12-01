@@ -223,7 +223,10 @@ test('身份检查未取得权限快照时停在可恢复错误，不伪装成�
   page.onLoad()
   roleCallbacks[0]({ role: 'player', permission: {} })
 
-  assert.equal(requests.length, 0, '身份事实缺失时不得继续推导为可申请')
+  // 1201 A-01:已登录账号读不到角色快照时先查已有申请(有申请就显示状态);没有申请仍停在可恢复错误,不推导为可申请
+  assert.equal(requests.length, 1, '只允许回读已有申请')
+  assert.equal(requests[0].url, '/api/merchant/info')
+  requests[0].success({ code: 200, data: null, applicationState: 'NONE' })
   assert.equal(page.data.bootstrapState, 'error')
   assert.match(page.data.bootstrapError, /申请资格/)
 

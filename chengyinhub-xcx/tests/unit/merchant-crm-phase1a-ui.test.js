@@ -162,6 +162,9 @@ function mountList(overrideSource) {
       if (request.includes('merchant-access-policy')) {
         return require(path.join(root, 'utils/merchant-access-policy.js'));
       }
+      if (request.includes('merchant-no-permission')) {
+        return require(path.join(root, 'utils/merchant-no-permission.js'));
+      }
       throw new Error(`unexpected require ${request}`);
     },
     setTimeout(callback, delay) { timers.push({ callback, delay, cleared: false }); return timers.length; },

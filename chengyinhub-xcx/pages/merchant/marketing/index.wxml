@@ -10,7 +10,7 @@
 
   <cy-empty wx:if="{{guestLogin}}" kind="no-permission" fill size="lg" title="登录后查看营销" cta="登录" bind:cta="onGuestLogin" />
   <!-- 不是商家成员:与经营台/经营团队/品牌中心同一无权限态(锁 + 当前身份 + 申请入驻)。 -->
-  <cy-empty wx:elif="{{accessState === 'not-member'}}" kind="no-permission" fill size="lg" title="当前身份不能查看营销" cta="申请入驻" bind:cta="onDenyCta" />
+  <cy-empty wx:elif="{{accessState === 'not-member'}}" kind="no-permission" fill size="lg" title="当前身份不能查看营销" cta="{{denyCta || '申请入驻'}}" bind:cta="onDenyCta" />
   <!-- 在营商家成员、岗位没有营销数据权限(店主永远有):同一居中无权限态,不渲染 hero/券卡占位
        (2026-09-17 拍板 #25)。「重新确认」保留:岗位刚被开通时不用退出重进。 -->
   <cy-empty wx:elif="{{accessState === 'denied'}}" kind="no-permission" fill size="lg" title="你的岗位还不能查看营销数据" cta="重新确认" bind:cta="retryAll" />

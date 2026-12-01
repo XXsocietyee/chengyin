@@ -474,7 +474,7 @@ function merchantRowOf(res) {
   if (res.code == 403) return { active: false };
   if (res.code != 200 || !res.data || typeof res.data !== 'object') return null;
   if (res.data.active === true) return { active: true };
-  return ['PENDING', 'REJECTED', 'DISABLED'].indexOf(res.data.applicationState) >= 0 ? { active: false } : null;
+  return ['PENDING', 'REJECTED', 'DISABLED', 'ACTIVATING'].indexOf(res.data.applicationState) >= 0 ? { active: false } : null;
 }
 
 function isTransportFailure(error) {

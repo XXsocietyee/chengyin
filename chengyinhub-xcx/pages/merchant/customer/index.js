@@ -218,7 +218,7 @@ Page({
           this._activeQueryKey = '';
           this._renderedQueryKey = '';
           this._clearScopedData('', true);
-          this.setData({ loading: false, noPermission: true, notMerchant: !access.active });
+          this.setData({ loading: false, noPermission: true, notMerchant: !access.active, denyCta: require('../../../utils/merchant-no-permission.js').denyCtaForAccess(access) });
           return;
         }
         this.setData({

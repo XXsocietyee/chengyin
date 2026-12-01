@@ -57,7 +57,7 @@ Page({
         const access = normalizeMerchantAccess(res.data);
         this._merchantAccess = access;
         if (!access.active || !access.canReadMarketing) {
-          this.setData({ pageState: 'no-permission', accessMember: access.active === true, items: [] });
+          this.setData({ pageState: 'no-permission', accessMember: access.active === true, denyCta: require('../../../utils/merchant-no-permission.js').denyCtaForAccess(access), items: [] });
           return;
         }
         this.loadList();

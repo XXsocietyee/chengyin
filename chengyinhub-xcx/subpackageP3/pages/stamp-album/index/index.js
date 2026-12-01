@@ -7,6 +7,9 @@ const { readReducedMotion } = require('../../../../utils/motion-preference.js');
 
 const COLS = 4;
 
+// A-09(2026-12-01):picUrl 是上传口回的原值(相对键 / http 签名链),直接塞 <image> 会白卡;统一过 app.getImgUrl。
+function stampSrc(raw) { const src = String(raw || '').trim(); return typeof app.getImgUrl === 'function' ? app.getImgUrl(src) : src; }
+
 // 透明导航压在内容上,内容从导航下沿开始(状态栏 + 导航栏)
 function navTopOf(a) { const g = (a && a.globalData) || {}; return (g.statusBarHeight || 44) + (g.navBarHeight || 44); }
 
@@ -140,11 +143,11 @@ Page({
           loading: false, loaded: true, error: false
         };
         if (that.data.pageNum === 1) {
-          const merged = that.data.items.concat(rows.map(function (r) { return { id: r.id, picUrl: r.picUrl }; }));
+          const merged = that.data.items.concat(rows.map(function (r) { return { id: r.id, picUrl: stampSrc(r.picUrl) }; }));
           patch.items = merged.map(function (m, i) { return place(m.id, m.picUrl, i); });
         } else {
           for (let i = 0; i < rows.length; i++) {
-            patch['items[' + (oldLength + i) + ']'] = place(rows[i].id, rows[i].picUrl, oldLength + i);
+            patch['items[' + (oldLength + i) + ']'] = place(rows[i].id, stampSrc(rows[i].picUrl), oldLength + i);
           }
         }
         pageMotion.enter(that, 'pmList', { once: true }); that.setData(patch); // L09-051
@@ -154,6 +157,13 @@ Page({
       // loading 永远为真 ⇒ 骨架转到底、还把 load() 的 if (loading) return 锁死后续分页。
       successStatusAbnormal(res, statusCode) { if (!that._readOutcome(res, statusCode, owner, seq)) that.setData({ loading: false, error: true }); }
     });
+  },
+
+  // 图挂了(过期签名 / 被删)落纸面占位,不留一张白卡
+  onStampImgError(e) {
+    const idx = Number(e && e.currentTarget && e.currentTarget.dataset.idx);
+    if (!Number.isInteger(idx) || !this.data.items[idx] || this.data.items[idx].broken) return;
+    this.setData({ ['items[' + idx + '].broken']: true });
   },
 
   // 失败态的下一步(微信官方指南:异常要「告知解决方案,使其有路可退」)。

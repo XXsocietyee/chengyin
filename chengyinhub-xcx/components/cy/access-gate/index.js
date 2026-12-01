@@ -56,7 +56,7 @@ Component({
         that.setData({
           state: denied ? 'deny' : (decision.state === 'login' ? 'login' : decision.state === 'allow' ? 'allow' : 'unknown'),
           reason: denied || decision.state === 'login' ? decision.reason : '',
-          denyCta: denied && kind === 'merchant' ? denyCtaText(that._denyMember) : '',
+          denyCta: denied && kind === 'merchant' ? denyCtaText(that._denyMember, decision.applicant === true) : '',
           _sheet: false,
         }, () => { if (sheet) that.setData({ _sheet: true }); });
         that.triggerEvent('state', { state: that.data.state, access: decision.state === 'allow' && decision.access ? decision.access : null }); // access:允许时附上已归一的岗位权限,页面按它显隐入口,不再另拉一次

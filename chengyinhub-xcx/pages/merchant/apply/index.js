@@ -189,10 +189,18 @@ Page({
     // 申请可先审核；角色快照用于列出商家账号生效前仍须处理的俱乐部。
     roleGuard.load(function (roleSnapshot) {
       if (!that.isBootstrapCurrent(bootstrapEpoch, identityKey)) return;
+      that._roleSnapshotMissing = false;
       if (!roleSnapshot || !roleGuard.hasSnapshot()) {
-        that._bootstrapChecking = false;
         // F-W1-12:未登录(游客)不是加载失败,给可见的登录说明;已登录账号读不到角色才按加载失败留白。
         var guest = !(Number(currentIdentityKey()) > 0);
+        // 1201 A-01:已登录账号读不到角色快照时仍先查已有申请 —— 有申请行就显示它的状态(或进经营台),
+        // 角色快照只在「还没有申请、要填表」时才是必需的,不能让已入驻商家看到「出错了」。
+        if (!guest) {
+          that._roleSnapshotMissing = true;
+          that.checkExisting(bootstrapEpoch, identityKey);
+          return;
+        }
+        that._bootstrapChecking = false;
         that.setData({
           bootstrapState: 'error',
           bootstrapError: guest ? '登录后即可提交商家入驻申请' : '暂时无法确认当前账号的申请资格，请重新检查',
@@ -299,6 +307,8 @@ Page({
             businessLicense: keepDraft ? that.data.businessLicense : imageUrl(source.businessLicense),
             derivatives: keepDraft ? that.data.derivatives : imageList(source.derivatives)
           }, that.validate);
+        } else if (resolved && resolved.kind === 'none' && that._roleSnapshotMissing) {
+          that.setData({ bootstrapState: 'error', bootstrapError: '暂时无法确认当前账号的申请资格，请重新检查', bootstrapErrorKind: 'error' });
         } else if (resolved && resolved.kind === 'none') {
           that.setData({ bootstrapState: 'ready', mode: 'form', apply: null });
         } else {

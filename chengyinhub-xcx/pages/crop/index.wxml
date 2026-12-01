@@ -15,22 +15,10 @@
 
   <!-- 只有 missing 才换成浅色面:waiting 留在取景台底色上,否则正常流程会从浅色面跳回黑台,
        等于把刚修掉的那次闪烁换了个颜色再闪一遍 -->
-  <view class="crop__stage {{sourceState === 'missing' || sourceState === 'error' ? 'crop__stage--empty' : ''}}"
-        pose="{{poseStamp}}"
-        change:pose="{{cg.syncPose}}"
-        data-ready="{{ready}}"
-        data-settling="{{settling}}"
-        data-fw="{{frameW}}"
-        data-fh="{{frameH}}"
-        data-iw="{{imgW}}"
-        data-ih="{{imgH}}"
-        data-tx="{{tx}}"
-        data-ty="{{ty}}"
-        data-scale="{{scale}}"
-        catchtouchstart="{{cg.start}}"
-        catchtouchmove="{{cg.move}}"
-        catchtouchend="{{cg.end}}"
-        catchtouchcancel="{{cg.end}}">
+  <!-- A-02(12-01 验收):无图三态(missing / error / waiting)放在不挂 WXS 的舞台里。
+       直开本页没有图源时,渲染层不再挂 change:pose 观察器和 catchtouch* 手势,只画空态;
+       手势舞台只在 sourceState === 'ready' 时挂载。 -->
+  <view wx:if="{{sourceState !== 'ready'}}" class="crop__stage {{sourceState === 'missing' || sourceState === 'error' ? 'crop__stage--empty' : ''}}">
     <view class="crop__missing" wx:if="{{sourceState === 'missing'}}">
       <cy-empty fill size="lg" kind="missing-param" title="没有可裁剪的图片" />
     </view>
@@ -46,9 +34,26 @@
           aria-label="正在准备要裁剪的图片">
       <cy-empty fill size="lg" kind="loading" title="正在准备图片" />
     </view>
+  </view>
+  <view wx:else class="crop__stage"
+        pose="{{poseStamp}}"
+        change:pose="{{cg.syncPose}}"
+        data-ready="{{ready}}"
+        data-settling="{{settling}}"
+        data-fw="{{frameW}}"
+        data-fh="{{frameH}}"
+        data-iw="{{imgW}}"
+        data-ih="{{imgH}}"
+        data-tx="{{tx}}"
+        data-ty="{{ty}}"
+        data-scale="{{scale}}"
+        catchtouchstart="{{cg.start}}"
+        catchtouchmove="{{cg.move}}"
+        catchtouchend="{{cg.end}}"
+        catchtouchcancel="{{cg.end}}">
     <!-- 框外纯黑:图片超出部分直接裁掉,不做半透明蒙层(跟参考图一致)。
          居中交给 CSS flex,不用 JS 算 top —— 舞台真实高度只有布局知道,JS 再算一遍必然对不齐 -->
-    <view wx:else class="crop__frame {{round ? 'crop__frame--round' : ''}}"
+    <view class="crop__frame {{round ? 'crop__frame--round' : ''}}"
           style="width:{{frameW || 0}}px;height:{{frameH || 0}}px;">
       <image wx:if="{{ready}}"
              class="crop__img cy-fade-in {{settling ? 'crop__img--settling' : ''}}"

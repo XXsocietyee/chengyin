@@ -806,6 +806,8 @@ page{ background:var(--cy-color-bg-page); }
 .entry-card__shade { background: linear-gradient(180deg, rgba(0,0,0,0) 30%, rgba(0,0,0,.8)); } /* ds-ok */
 .entry-card__copy { left: 23rpx; right: 23rpx; bottom: 19rpx; }
 .entry-card__tag { align-self: flex-start; margin-bottom: 8rpx; padding: 4rpx 13rpx; border-radius: 12rpx; font-size: 21rpx; font-weight: 700; color: #000; } /* ds-ok */
+/* A-10(2026-12-01):横滑带继承 nowrap,长地点标签(「RENT FREE-ORGANIZER」)不收会冲出卡沿;收在卡内,超出省略 */
+.entry-card__tag { max-width: 100%; box-sizing: border-box; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .entry-card__tag--city { background: var(--cy-play-role-city); } /* v13 城市定向蓝 */
 .entry-card__tag--free { background: var(--cy-play-role-free); } /* v13 自由探索绿 */
 .entry-card__title { font-size: 29rpx; } /* ds-ok: v13 动效原型定值,业主 2026-10-23 要求与原型一致 */

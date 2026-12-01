@@ -435,7 +435,7 @@ Page({
           // 不是在营商家成员 → 与其他商家页同一「当前身份不能查看」+ 申请入驻;
           // 成员但岗位没有 marketing:read → 岗位说明 + 重新确认。
           that._denyAccess(access.active ? 'denied' : 'not-member');
-          that.setData({ merchantAccess: access, entries: entriesForAccess(access) });
+          that.setData({ merchantAccess: access, entries: entriesForAccess(access), denyCta: require('../../../utils/merchant-no-permission.js').denyCtaForAccess(access) });
           return;
         }
         that.setData({
