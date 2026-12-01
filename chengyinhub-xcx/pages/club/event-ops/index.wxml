@@ -163,7 +163,7 @@
             <view class="divider cy-fade-in"></view>
           </block>
         </block>
-        <view class="row" bindtap="cancelSeriesEdit" aria-role="button"
+        <view class="row" bindtap="startNewDate" aria-role="button"
           hover-class="{{submitting ? 'none' : 'cy-pressed'}}" hover-stay-time="80">
           <view class="row-text">
             <text class="row-title">添加日期</text>

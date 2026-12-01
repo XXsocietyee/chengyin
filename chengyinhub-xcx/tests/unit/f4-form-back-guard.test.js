@@ -75,3 +75,21 @@ test('活动运营:排期改动后返回先问,未改动直接返回', () => {
   assert.equal(modals.length, 1);
   assert.equal(nav.length, 1);
 });
+
+test('F4 P0-3 活动运营「添加日期」:表单有改动先确认,不再直接清空', () => {
+  const wxml = read('pages/club/event-ops/index.wxml');
+  assert.match(wxml, /bindtap="startNewDate"[\s\S]{0,200}添加日期/);
+  const { vm, modals } = loadPage('pages/club/event-ops/index.js');
+  vm.data.topics = [];
+  vm._markSeriesBaseline();
+  vm.data.capacity = '20';
+  vm.data.customDates = ['2026-12-05', '2026-12-12'];
+  vm.startNewDate();
+  assert.equal(modals.length, 1);
+  assert.equal(vm.data.capacity, '20');
+  assert.deepEqual(vm.data.customDates, ['2026-12-05', '2026-12-12']);
+  modals[0].success({ confirm: true });
+  assert.equal(vm.data.capacity, '');
+  vm.startNewDate();
+  assert.equal(modals.length, 1, '未改动的表单不弹确认');
+});

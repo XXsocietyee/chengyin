@@ -786,6 +786,12 @@ Page({
     })
   },
 
+  // F4 P0-3:「添加日期」= 在下方表单新起一组日期。表单有未提交的改动时先确认,不再一点就清空
+  startNewDate() {
+    if (this.data.submitting) return
+    this._confirmDiscardSeries('清空当前排期？', () => this.resetSeriesForm())
+  },
+
   cancelSeriesEdit() {
     if (this.data.submitting) return
     this.resetSeriesForm()
