@@ -35,7 +35,9 @@ test('2026-11-26:俱乐部主题活动恢复举报,仍不能举报自己的活�
   const js = read('pages/club/detail/index.js')
   assert.match(js, /\n    topicReportExposed: true,\n/)
   const wxml = read('pages/club/detail/index.wxml')
-  assert.match(wxml, /canReport: topicReportExposed && canSeeMembers && item\.memberId != myMemberId/)
+  // F2 P1(2026-12-01):「不能举报自己的活动」按场次创建者判(服务端回 viewerCanReport),不再按主题作者收卡面入口
+  assert.match(wxml, /canReport: topicReportExposed && canSeeMembers,/)
+  assert.match(js, /item\.viewerCanReport !== false/)
   assert.match(wxml, /wx:if="\{\{canReport\}\}" class="ev-more ugc-report" catchtap="onEventMore"/)
   assert.match(js, /reportTopicActivity\(e\) \{/)
   assert.ok(fs.existsSync(path.join(ROOT, 'pages/topic/utils/content-report.js')))

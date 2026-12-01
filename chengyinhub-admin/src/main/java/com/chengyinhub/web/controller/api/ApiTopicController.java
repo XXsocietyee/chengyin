@@ -2582,6 +2582,7 @@ public class ApiTopicController extends BaseController {
                 Map<Long, String> clubNames = new HashMap<>();
                 for (CmsActivity activity : visibleActivities) {
                     PublicActivitySummaryVO summary = PublicActivitySummaryVO.from(activity, cmsTopic);
+                    summary.setViewerCanReport(PublicActivitySummaryVO.viewerCanReport(activity, memberId));
                     // P-19:场次卡写执行俱乐部(不是主题的内容俱乐部),与报名门卡指向的俱乐部一致
                     Long clubId = activity.getClubId();
                     if (!summary.isSelfHostShell() && clubId != null && clubId > 0) {
