@@ -22,7 +22,7 @@ SCOPE = 'b' * 32
 class RestoreHostControls(unittest.TestCase):
     def environment(self):
         return {'GITHUB_ACTIONS': 'true', 'RUNNER_ENVIRONMENT': 'github-hosted', 'RUNNER_OS': 'Linux',
-                'GITHUB_REPOSITORY': 'liboyang42-cpu/hengyin', 'GITHUB_EVENT_NAME': 'workflow_dispatch',
+                'GITHUB_REPOSITORY': 'XXsocietyee/chengyin', 'GITHUB_EVENT_NAME': 'workflow_dispatch',
                 'GITHUB_JOB': 'isolated-restore-business-reconciliation',
                 'CHENGYIN_CI_RESTORE_BUSINESS': 'true', 'GITHUB_SHA': SHA,
                 'CHENGYIN_RESTORE_BUSINESS_COHORT': 'payment-gap'}

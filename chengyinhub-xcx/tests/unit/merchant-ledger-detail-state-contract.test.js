@@ -324,7 +324,7 @@ function resolvedDetail(kind, payload) {
   return mounted.page.data.detail
 }
 
-test('资金 null/unknown 写 ¥0.0(F14a MC-011=B)，不拼成 ¥null 或「待定」；真实零值仍按业务展示', () => {
+test('资金 null/unknown 写 ¥0(F14a MC-011=B)，不拼成 ¥null 或「待定」；真实零值仍按业务展示', () => {
   ;[null, 'UNKNOWN'].forEach((value) => {
     const order = resolvedDetail('order', {
       settlementAmount: value,
@@ -334,7 +334,7 @@ test('资金 null/unknown 写 ¥0.0(F14a MC-011=B)，不拼成 ¥null 或「待�
     })
     assert.equal(order.amountText, null)
     assert.equal(order.amountDisplay, null)
-    assert.equal(order.amountFallback, '¥0.0')
+    assert.equal(order.amountFallback, '¥0')
 
     const batch = resolvedDetail('batch', {
       batch: { periodYm: '2026-08', amountTotal: value, netDirection: 'PLATFORM_PAYS_MERCHANT', paymentState: 'PENDING', invoiceState: 'NONE' },
@@ -343,15 +343,15 @@ test('资金 null/unknown 写 ¥0.0(F14a MC-011=B)，不拼成 ¥null 或「待�
     })
     assert.equal(batch.batch.amountText, null)
     assert.equal(batch.batch.amountDisplay, null)
-    assert.equal(batch.batch.amountFallback, '¥0.0')
-    assert.equal(batch.earningEntries[0].amountDisplay, '¥0.0')
+    assert.equal(batch.batch.amountFallback, '¥0')
+    assert.equal(batch.earningEntries[0].amountDisplay, '¥0')
   })
 
   const zero = resolvedDetail('batch', {
     batch: { periodYm: '2026-08', amountTotal: '0.00', netDirection: 'ZERO', paymentState: 'PENDING', invoiceState: 'NONE' },
     earningEntries: [], adjustments: [],
   })
-  assert.equal(zero.batch.amountDisplay, '¥0.0', '服务端确认的真实零值仍需保留')
+  assert.equal(zero.batch.amountDisplay, '¥0', '服务端确认的真实零值仍需保留')
 
   const adjustedZero = resolvedDetail('order', {
     settlementAmount: '0.00',
@@ -360,7 +360,7 @@ test('资金 null/unknown 写 ¥0.0(F14a MC-011=B)，不拼成 ¥null 或「待�
     settlementState: 'ADJUSTED',
   })
   assert.equal(adjustedZero.amountText, '0.00', '已确认的调整后净额零不能伪装成未知')
-  assert.equal(adjustedZero.amountDisplay, '¥0.0')
+  assert.equal(adjustedZero.amountDisplay, '¥0')
 
   const noCashZero = resolvedDetail('order', {
     settlementAmount: '0.00',
@@ -387,7 +387,7 @@ test('计提规则只在单价与人头都是真实数值时展示，unknown 不
 
   assert.equal(order('UNKNOWN', 2).accrualRuleText, '')
   assert.equal(order('6.50', 'UNKNOWN').accrualRuleText, '')
-  assert.equal(order('0.00', 0).accrualRuleText, '¥0.0/人 × 0', '真实零值不能被未知态吞掉')
+  assert.equal(order('0.00', 0).accrualRuleText, '¥0/人 × 0', '真实零值不能被未知态吞掉')
 })
 
 function assertAccessibleDetailMarkup(orderWxml, batchWxml, wxss) {
@@ -496,7 +496,7 @@ test('负控：删除 single-flight、epoch 或错误终态后，行为契约确
       settlementState: 'ADJUSTED',
       displayState: 'ADJUSTED',
     }) })
-    assert.equal(mounted.page.data.detail.amountDisplay, '¥0.0', '真实零值不得被隐藏')
+    assert.equal(mounted.page.data.detail.amountDisplay, '¥0', '真实零值不得被隐藏')
   }, /真实零值不得被隐藏/)
 })
 

@@ -65,6 +65,8 @@ class CoopPerkTemplateExpiryGateTest {
         invite.setToId(MERCHANT_MEMBER);
         invite.setToType("merchant");
         when(inviteMapper.selectCoopInviteById(INVITE)).thenReturn(invite);
+        // attachPerks 与 cancelAcceptedInvite 同一锁序:先定位,再 FOR UPDATE 锁邀约(a3b2b2ca)
+        when(inviteMapper.selectCoopInviteByIdForUpdate(INVITE)).thenReturn(invite);
     }
 
     @Test

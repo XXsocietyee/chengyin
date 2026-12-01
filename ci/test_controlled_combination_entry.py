@@ -168,7 +168,7 @@ class ControlledCombinationEntryControls(unittest.TestCase):
     def test_shell_admits_only_exact_manual_hosted_single_class_without_starting_tools(self):
         script = ROOT / 'chengyinhub-admin/src/test/tools/generic-gameplay-http-e2e.sh'
         base = dict(os.environ, GITHUB_ACTIONS='true', GITHUB_EVENT_NAME='workflow_dispatch',
-                    GITHUB_REPOSITORY='liboyang42-cpu/hengyin', RUNNER_ENVIRONMENT='github-hosted',
+                    GITHUB_REPOSITORY='XXsocietyee/chengyin', RUNNER_ENVIRONMENT='github-hosted',
                     CHENGYIN_HTTP_E2E_PROFILE='github-hosted', CHENGYIN_HTTP_E2E_TESTS=SUITE,
                     HTTP_SCOPE='controlled-combination', CHENGYIN_HTTP_E2E_REDIS_PORT='6387')
         base.pop('CHENGYIN_VPS_TEST_RUN', None)
@@ -189,7 +189,7 @@ class ControlledCombinationEntryControls(unittest.TestCase):
             hook.write_text('trap \'printf "%s\\n" "$CHENGYIN_AI_REDIS_IT_PORT/$CHENGYIN_AI_REDIS_IT_DATABASE/$B_PAYMENT_FACT_DDL_APPROVED" > "$F_CONFIG_CAPTURE"\' EXIT\n')
             for port in ('6387', '6391'):
                 env = dict(os.environ, GITHUB_ACTIONS='true', GITHUB_EVENT_NAME='workflow_dispatch',
-                           GITHUB_REPOSITORY='liboyang42-cpu/hengyin', RUNNER_ENVIRONMENT='github-hosted',
+                           GITHUB_REPOSITORY='XXsocietyee/chengyin', RUNNER_ENVIRONMENT='github-hosted',
                            CHENGYIN_HTTP_E2E_PROFILE='github-hosted', CHENGYIN_HTTP_E2E_TESTS=SUITE,
                            HTTP_SCOPE='controlled-combination', CHENGYIN_HTTP_E2E_REDIS_PORT=port,
                            BASH_ENV=str(hook), F_CONFIG_CAPTURE=str(capture))

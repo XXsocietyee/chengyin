@@ -60,7 +60,7 @@ def domain_readers():
 
 def hosted(env, head, endpoint):
     expected = {'GITHUB_ACTIONS': 'true', 'RUNNER_ENVIRONMENT': 'github-hosted',
-                'RUNNER_OS': 'Linux', 'GITHUB_REPOSITORY': 'liboyang42-cpu/hengyin',
+                'RUNNER_OS': 'Linux', 'GITHUB_REPOSITORY': 'XXsocietyee/chengyin',
                 'GITHUB_EVENT_NAME': 'workflow_dispatch',
                 'GITHUB_JOB': 'isolated-restore-business-reconciliation',
                 'CHENGYIN_CI_RESTORE_BUSINESS': 'true'}
@@ -636,7 +636,7 @@ def summarize_receipts(root, source_sha, run_id, attempt, expected_build=None):
 
 def summary_main():
     for key, value in {'GITHUB_ACTIONS': 'true', 'RUNNER_ENVIRONMENT': 'github-hosted', 'RUNNER_OS': 'Linux',
-                       'GITHUB_REPOSITORY': 'liboyang42-cpu/hengyin', 'GITHUB_EVENT_NAME': 'workflow_dispatch',
+                       'GITHUB_REPOSITORY': 'XXsocietyee/chengyin', 'GITHUB_EVENT_NAME': 'workflow_dispatch',
                        'GITHUB_JOB': 'restore-business-summary'}.items():
         require(os.environ.get(key) == value, 'wrong restore summary scope')
     source = os.environ['GITHUB_SHA']

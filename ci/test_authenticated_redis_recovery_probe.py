@@ -19,11 +19,11 @@ class AuthenticatedRedisSafetyTest(unittest.TestCase):
         env = {
             'GITHUB_ACTIONS': 'true', 'RUNNER_OS': 'Linux',
             'RUNNER_ENVIRONMENT': 'github-hosted',
-            'GITHUB_REPOSITORY': 'liboyang42-cpu/hengyin',
+            'GITHUB_REPOSITORY': 'XXsocietyee/chengyin',
             'GITHUB_WORKFLOW': 'Isolated authenticated Redis recovery',
             'GITHUB_JOB': 'isolated-authenticated-redis-recovery',
             'GITHUB_EVENT_NAME': 'pull_request',
-            'GITHUB_WORKFLOW_REF': 'liboyang42-cpu/hengyin/.github/workflows/isolated-authenticated-redis-recovery.yml@refs/pull/69/merge',
+            'GITHUB_WORKFLOW_REF': 'XXsocietyee/chengyin/.github/workflows/isolated-authenticated-redis-recovery.yml@refs/pull/69/merge',
             'CHENGYIN_CI_AUTH_REDIS_RECOVERY': 'true',
         }
         with mock.patch.object(probe.sys, 'platform', 'linux'):
@@ -559,7 +559,7 @@ class AuthenticatedRedisSafetyTest(unittest.TestCase):
 
     @staticmethod
     def restore_prestart_env():
-        return {'GITHUB_EVENT_NAME': 'workflow_dispatch', 'GITHUB_REPOSITORY': 'liboyang42-cpu/hengyin',
+        return {'GITHUB_EVENT_NAME': 'workflow_dispatch', 'GITHUB_REPOSITORY': 'XXsocietyee/chengyin',
                 'GITHUB_SHA': 'b' * 40, 'GITHUB_RUN_ID': '123', 'GITHUB_RUN_ATTEMPT': '1'}
 
     @staticmethod
@@ -693,9 +693,9 @@ class AuthenticatedRedisSafetyTest(unittest.TestCase):
 
     def test_restore_startup_admission_is_manual_exclusive_and_child_mode_only(self):
         env = {'GITHUB_ACTIONS': 'true', 'RUNNER_OS': 'Linux', 'RUNNER_ENVIRONMENT': 'github-hosted',
-               'GITHUB_REPOSITORY': 'liboyang42-cpu/hengyin', 'GITHUB_WORKFLOW': 'Isolated authenticated Redis recovery',
+               'GITHUB_REPOSITORY': 'XXsocietyee/chengyin', 'GITHUB_WORKFLOW': 'Isolated authenticated Redis recovery',
                'GITHUB_JOB': 'isolated-authenticated-redis-recovery', 'GITHUB_EVENT_NAME': 'workflow_dispatch',
-               'GITHUB_WORKFLOW_REF': 'liboyang42-cpu/hengyin/.github/workflows/isolated-authenticated-redis-recovery.yml@refs/heads/fixed',
+               'GITHUB_WORKFLOW_REF': 'XXsocietyee/chengyin/.github/workflows/isolated-authenticated-redis-recovery.yml@refs/heads/fixed',
                'CHENGYIN_CI_AUTH_REDIS_RECOVERY': 'true', 'CHENGYIN_CI_RESTORE_HTTP_STARTUP': 'true'}
         with mock.patch.object(probe.sys, 'platform', 'linux'):
             probe.validate_execution_env(env)
@@ -713,9 +713,9 @@ class AuthenticatedRedisSafetyTest(unittest.TestCase):
         source_uuid = '11111111-1111-4111-8111-111111111111'
         target_uuid = '22222222-2222-4222-8222-222222222222'
         env = {'GITHUB_ACTIONS': 'true', 'RUNNER_OS': 'Linux', 'RUNNER_ENVIRONMENT': 'github-hosted',
-               'GITHUB_REPOSITORY': 'liboyang42-cpu/hengyin', 'GITHUB_WORKFLOW': 'Isolated authenticated Redis recovery',
+               'GITHUB_REPOSITORY': 'XXsocietyee/chengyin', 'GITHUB_WORKFLOW': 'Isolated authenticated Redis recovery',
                'GITHUB_JOB': 'isolated-authenticated-redis-recovery', 'GITHUB_EVENT_NAME': 'workflow_dispatch',
-               'GITHUB_WORKFLOW_REF': 'liboyang42-cpu/hengyin/.github/workflows/isolated-authenticated-redis-recovery.yml@refs/heads/fixed',
+               'GITHUB_WORKFLOW_REF': 'XXsocietyee/chengyin/.github/workflows/isolated-authenticated-redis-recovery.yml@refs/heads/fixed',
                'GITHUB_SHA': 'a' * 40, 'CHENGYIN_CI_AUTH_REDIS_RECOVERY': 'true', 'CHENGYIN_CI_RESTORE_HTTP_STARTUP': 'true'}
         for case in ('complete', 'foreign-server', 'schema-missing', 'user-exists', 'wide-grants', 'unsafe-private'):
             with self.subTest(case=case), tempfile.TemporaryDirectory() as directory:

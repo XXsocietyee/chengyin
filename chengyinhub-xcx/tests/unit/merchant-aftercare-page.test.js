@@ -300,7 +300,7 @@ test('换意见清空说明(不同意的原因不能带进同意),同一意见�
     code: 200,
     data: { refundId: 82, refundAmount: '128', processing: 'REFUNDED', merchantOpinion: 'AGREE', canRespond: false, allowedDecisions: [], responses: [] },
   });
-  assert.equal(known.page.data.pageTitle, '¥128.0');
+  assert.equal(known.page.data.pageTitle, '¥128');
 });
 
 test('「不同意」提交前必须经过已登记危险确认，取消不发请求；「同意」不弹确认', () => {

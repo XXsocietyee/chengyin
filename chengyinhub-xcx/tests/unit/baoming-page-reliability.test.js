@@ -310,7 +310,7 @@ test('B-08:多票种时票种行可点开选择,切换后金额与报价都跟�
 
   page.openTicketSheet()
   assert.equal(page.data.ticketSheetShow, true)
-  assert.deepEqual(page.data.ticketSheetItems, ['标准票 · ¥100.0', 'VIP 票 · ¥200.0'])
+  assert.deepEqual(page.data.ticketSheetItems, ['标准票 · ¥100', 'VIP 票 · ¥200'])
   assert.equal(page.data.ticketSheetIndex, 0, '预选当前票种')
 
   page.onTicketSheetSelect({ detail: { index: 1 } })

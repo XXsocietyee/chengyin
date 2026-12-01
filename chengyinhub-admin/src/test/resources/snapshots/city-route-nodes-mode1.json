@@ -55,7 +55,6 @@
       "done" : false,
       "doneAt" : null,
       "duration" : null,
-      "feedbackText" : null,
       "fragmentText" : null,
       "gameTitle" : null,
       "hintCount" : 2,

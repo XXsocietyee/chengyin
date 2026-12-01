@@ -16,7 +16,7 @@ B=importlib.util.module_from_spec(SPEC);SPEC.loader.exec_module(B)
 
 class CombinedBudgetControls(unittest.TestCase):
     def env(self,port='6391'):
-        return {'GITHUB_ACTIONS':'true','RUNNER_ENVIRONMENT':'github-hosted','GITHUB_REPOSITORY':'liboyang42-cpu/hengyin',
+        return {'GITHUB_ACTIONS':'true','RUNNER_ENVIRONMENT':'github-hosted','GITHUB_REPOSITORY':'XXsocietyee/chengyin',
                 'GITHUB_EVENT_NAME':'workflow_dispatch','HTTP_SCOPE':'controlled-combination','CHENGYIN_HTTP_E2E_PROFILE':'github-hosted',
                 'CHENGYIN_HTTP_E2E_TESTS':B.CLASS,'SOURCE_SHA':'a'*40,'GITHUB_RUN_ID':'41','GITHUB_RUN_ATTEMPT':'2',
                 'CHENGYIN_MYBATIS_IT_HOST':'127.0.0.1','CHENGYIN_MYBATIS_IT_PORT':'33080',

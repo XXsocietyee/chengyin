@@ -82,7 +82,7 @@ test('零共享免费次数不否认作者配置的免费提示，提示面板�
 test('票种半屏和自玩结账共享同一金额格式(2026-11-22 一位小数,取代 OR-046 不补零)', () => {
   const { buyOptions } = require('../../pages/topic/utils/topic-motion.js');
   const { checkoutView } = require('../../pages/topic/utils/checkout-view.js');
-  for (const [price, want] of [[0, '¥0.0'], [29, '¥29.0'], [29.9, '¥29.9'], [29.95, '¥29.95']]) {
+  for (const [price, want] of [[0, '¥0'], [29, '¥29'], [29.9, '¥29.9'], [29.95, '¥29.95']]) {
     const ticket = buyOptions({ selfPlay: 1, selfPlayPrice: price })[0].priceText;
     const checkout = checkoutView({ info: { selfPlay: 1, selfPlayPrice: price }, quoteState: 'ready', quote: { payAmount: price } }).totalText;
     assert.equal(ticket, want); assert.equal(ticket, checkout);

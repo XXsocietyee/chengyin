@@ -3354,9 +3354,9 @@ Page({
       const split = terms ? profitSplit.buildSplit(lineup, terms.platformRate) : null;
       const settled = t.settled === true;
       const arrived = t.myIncomeArrived === true;
-      const pending = !settled && typeof t.myIncome === 'number' ? profitSplit.money(t.myIncome) : '¥0.0';
+      const pending = !settled && typeof t.myIncome === 'number' ? profitSplit.money(t.myIncome) : profitSplit.money(0);
       that.setData({ profitSheet: { show: true, state: 'ready', error: '', row: {
-        myIncome: settled ? profitSplit.money(t.myIncome) : '¥0.0',
+        myIncome: settled ? profitSplit.money(t.myIncome) : profitSplit.money(0),
         pendingText: pending,
         soldText: typeof t.totalSales === 'number' ? t.totalSales + ' 份' : '—',
         split: split,

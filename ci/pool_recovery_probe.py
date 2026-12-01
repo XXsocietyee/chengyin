@@ -42,11 +42,11 @@ def validate_targets(name,endpoint,objects,network):
   require(cmd.count(token)==1,'missing or duplicate isolated pool profile')
 def validate_execution_env(env):
  require(sys.platform.startswith('linux'),'actual Linux host required')
- for key,value in [('GITHUB_ACTIONS','true'),('RUNNER_OS','Linux'),('RUNNER_ENVIRONMENT','github-hosted'),('GITHUB_WORKFLOW','Isolated pool recovery'),('GITHUB_JOB','isolated-pool-recovery'),('GITHUB_REPOSITORY','liboyang42-cpu/hengyin'),('CHENGYIN_CI_POOL_RECOVERY','true')]:
+ for key,value in [('GITHUB_ACTIONS','true'),('RUNNER_OS','Linux'),('RUNNER_ENVIRONMENT','github-hosted'),('GITHUB_WORKFLOW','Isolated pool recovery'),('GITHUB_JOB','isolated-pool-recovery'),('GITHUB_REPOSITORY','XXsocietyee/chengyin'),('CHENGYIN_CI_POOL_RECOVERY','true')]:
   require(env.get(key)==value,'wrong hosted pool workflow scope: '+key)
  require(not env.get('DOCKER_HOST') and not env.get('DOCKER_CONTEXT'),'Docker endpoint environment overrides forbidden')
  require(env.get('GITHUB_EVENT_NAME') in ('pull_request','workflow_dispatch'),'unsupported pool event')
- require(env.get('GITHUB_WORKFLOW_REF','').startswith('liboyang42-cpu/hengyin/.github/workflows/isolated-pool-recovery.yml@refs/'),'wrong workflow file')
+ require(env.get('GITHUB_WORKFLOW_REF','').startswith('XXsocietyee/chengyin/.github/workflows/isolated-pool-recovery.yml@refs/'),'wrong workflow file')
 def main():
  validate_execution_env(os.environ)
  name,out=sys.argv[1:];out=Path(out);require(out.is_dir(),'existing startup evidence directory required')

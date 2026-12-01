@@ -19,7 +19,7 @@ permissions:
 
 jobs:
   rehearsal:
-    if: github.repository == 'liboyang42-cpu/hengyin'
+    if: github.repository == 'XXsocietyee/chengyin'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     env:

@@ -108,7 +108,7 @@ class PrivacyVisibilityExportMySqlIT {
         try (Connection c = dataSource.getConnection()) {
             ItSchema.apply(c, "it-schema/run41-prod-ddl.sql");
             for (String table : Arrays.asList("consent_record", "roam_session", "roam_shop_visit",
-                    "account_deregistration", "refund_application")) {
+                    "account_deregistration", "refund_application", "sys_job")) {
                 db.execute("DROP TABLE IF EXISTS `" + table + "`");
                 db.execute(createTable(repoFile("sql/base_schema_20260818.sql"), table));
             }
@@ -118,7 +118,10 @@ class PrivacyVisibilityExportMySqlIT {
             ItSchema.applyMigrations(c, "sql/migration_merchant_onsite_consent_scope_20260815.sql",
                     "sql/migration_roam_presence_20260910.sql",
                     "sql/migration_20261012_roam_presence_privacy.sql",
-                    "sql/migration_20260823_topic_route_graph.sql");
+                    "sql/migration_20260823_topic_route_graph.sql",
+                    // bc27a416:注销阻断项读真 platform_pass_order(含 hardening 的 review_status)
+                    "sql/migration_20261110_platform_pass.sql",
+                    "sql/migration_20261113_platform_pass_hardening.sql");
         }
         SqlSessionFactoryBean factory = new SqlSessionFactoryBean();
         factory.setDataSource(dataSource);

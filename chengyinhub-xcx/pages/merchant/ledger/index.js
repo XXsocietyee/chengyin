@@ -641,10 +641,10 @@ Page({
     const financeVisible = canReadFinance !== false;
     const item = Object.assign({}, row);
     item.amountText = row.settlementAmount == null || Number(row.settlementAmount) === 0 ? null : money(row.settlementAmount);
-    // 右列只放金额,一列一语义。两种未成立要分开:金额尚未成立(①②待主题结算)→ ¥0.0(MC-011=B,与 yuan(0) 同口径);
+    // 右列只放金额,一列一语义。两种未成立要分开:金额尚未成立(①②待主题结算)→ ¥0(MC-011=B,与 yuan(0) 同口径);
     // 明确不产生现金 → 右列留空(M-27 第3轮:不再画破折号,状态 chip 已说「无现金结算」)。
     item.amountDisplay = item.amountText != null ? yuan(item.amountText, { signed: true })
-      : (row.displayState === 'NO_CASH_SETTLEMENT' ? null : '¥0.0');
+      : (row.displayState === 'NO_CASH_SETTLEMENT' ? null : yuan(0));
     item.amountTone = item.amountText == null ? 'mute' : (Number(item.amountText) < 0 ? 'neg' : 'pos');
     item.dayKey = row.occurredAt ? String(row.occurredAt).slice(0, 10) : '';
     item.timeText = row.occurredAt ? String(row.occurredAt).slice(11, 16) : '';

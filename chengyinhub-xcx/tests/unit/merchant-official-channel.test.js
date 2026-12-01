@@ -12,7 +12,7 @@ test('邀约视图按后端状态回显承接阶段', () => {
 
 test('邀约报酬只从结构化合同生成，不从留言猜测', () => {
   assert.equal(channel.decorateInvite({ shareMode: 1, shareRate: 12.5, message: '固定补贴 999' }).reward, '分成 12.5%');
-  assert.equal(channel.decorateInvite({ shareMode: 2, fixedFee: 30 }).reward, '固定 ¥30.0/人');
+  assert.equal(channel.decorateInvite({ shareMode: 2, fixedFee: 30 }).reward, '固定 ¥30/人');
   assert.equal(channel.decorateInvite({ shareMode: 0 }).reward, '资源支持');
   assert.equal(channel.decorateInvite({ message: '固定补贴 999' }).reward, '报酬待官方确认');
 });

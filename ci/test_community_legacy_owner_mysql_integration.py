@@ -177,12 +177,13 @@ class CommunityLegacyOwnerMysqlIntegrationTest(unittest.TestCase):
         self.stopped_without_writes(self.run_sql(OLD), self.snapshot())
 
     def test_original_runner_negative_control_commits_wrong_owner_media(self):
-        # fafde987 is lost with the old repository; use the frozen pre-guard fixture (see its header).
-        original = pathlib.Path(self.private.name) / 'original-runner.py'
-        original.write_bytes(LEGACY_RUNNER.read_bytes())
         self.execute("UPDATE community_post_reference SET snapshot_json=JSON_OBJECT('native',TRUE) WHERE post_id=2")
         self.execute("INSERT INTO ums_creative_square VALUES(5,101,'pending valid media','pending-image',NULL,NULL,0,NULL,1,0,'2026-10-09','2026-10-09')")
         self.stopped_without_writes(self.run_sql(OLD), self.snapshot())
+        # 当前 runner 的拦截断言照跑;下面「原 runner 会红」的历史负控原用旧仓提交 fafde987,
+        # 迁仓后该提交不存在,改用冻结夹具(业主 12-01 决定入库,来源见夹具文件头),不再跳过。
+        original = pathlib.Path(self.private.name) / 'original-runner.py'
+        original.write_bytes(LEGACY_RUNNER.read_bytes())
         result = self.run_sql(OLD, runner=original)
         self.assertEqual(1, result.returncode, result.stdout + result.stderr)
         self.assertEqual(((101, 5),), self.execute("SELECT owner_member_id,post_id FROM community_post_media WHERE upload_request_id='legacy-square-media-5-1'"))

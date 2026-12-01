@@ -44,11 +44,13 @@ class CoopLegacyPerkTemplateGuardTest {
         invite.setId(31L);
         invite.setToId(201L);
         invite.setToType("merchant");
+        invite.setStatus(1); // attachPerks 只接受已接受(status=1)的邀约(a3b2b2ca)
         CoopPerkTemplate legacy = new CoopPerkTemplate();
         legacy.setId(7L);
         legacy.setMerchantId(201L);
         legacy.setName("旧权益");
         when(inviteMapper.selectCoopInviteById(31L)).thenReturn(invite);
+        when(inviteMapper.selectCoopInviteByIdForUpdate(31L)).thenReturn(invite);
         when(templateMapper.selectById(7L)).thenReturn(legacy);
 
         IllegalStateException error = assertThrows(IllegalStateException.class,
