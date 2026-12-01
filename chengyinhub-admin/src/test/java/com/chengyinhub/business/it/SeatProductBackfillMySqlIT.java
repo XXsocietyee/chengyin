@@ -37,6 +37,12 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * <p>SEATS2：{@code migration_20261124b_seat_products_open_ended.sql} 接在第一份之后跑，开放式路线（start/end 都为空）
  * 与 Java 同步逐列一致、幂等、第一份重跑后可恢复。
  *
+ * <p>整元（owner 2026-11-30）：{@link SeatTicketPricing} 改为「个位为 9 的整元」。两份 20261124 迁移已合并不改、
+ * 仍按当时的 .90 规则写库，所以与 Java 同步比较时除 cash_price 外逐列一致，cash_price 一边对照本类冻结的
+ * {@link #legacyPrice} 旧算式，一边对照 {@link SeatTicketPricing}；之后 Java 同步把旧价收敛到整元。
+ * {@code migration_20261201_whole_yuan_prices.sql} 把官方主题范围内 29.90 改为 29.00 并按新规则重算多人票，
+ * 与 Java 逐条一致、幂等、范围外与不吻合形状的行不动。
+ *
  * <p>一类一库，跑完 DROP DATABASE。本机不执行；由真库门禁（registry 登记）在 GitHub-hosted runner 上跑。
  */
 @EnabledIfEnvironmentVariable(named = "CHENGYIN_MARKETING_DB_IT_APPROVED", matches = "1")
@@ -46,6 +52,8 @@ class SeatProductBackfillMySqlIT {
     private static final String MIGRATION = "migration_20261124_seat_products_backfill.sql";
     /** SEATS2：开放式自玩路线（start/end 都为空），接在第一份之后跑。 */
     private static final String MIGRATION_OPEN_ENDED = "migration_20261124b_seat_products_open_ended.sql";
+    /** 整元票价：官方主题 29.90 → 29.00，多人票按整元规则重算。 */
+    private static final String MIGRATION_WHOLE_YUAN = "migration_20261201_whole_yuan_prices.sql";
 
     private final String suite = "seatfill_" + UUID.randomUUID().toString().replace("-", "").substring(0, 10);
 
@@ -135,16 +143,23 @@ class SeatProductBackfillMySqlIT {
         syncAllInJava();
         List<Map<String, Object>> byJava = seatRows();
 
-        assertEquals(bySql, byJava, "回填 SQL 与 Java 同步必须逐列一致");
+        assertEquals(withoutPrice(bySql), withoutPrice(byJava), "回填 SQL 与 Java 同步除售价外必须逐列一致");
         // 可售 8 个主题 × 2，再加 7015 只建出的 4 人票。
         assertEquals(17, bySql.size(), bySql.toString());
-        for (Map<String, Object> row : bySql) {
-            int seats = ((Number) row.get("seat_count")).intValue();
-            BigDecimal single = db.queryForObject("SELECT self_play_price FROM cms_topic WHERE id = ?",
-                    BigDecimal.class, row.get("topic_id"));
-            assertEquals(0, SeatTicketPricing.price(single, seats).compareTo((BigDecimal) row.get("cash_price")),
-                    "迁移售价必须等于 SeatTicketPricing：" + row);
-        }
+        assertPricesFollow(bySql, true);
+        assertPricesFollow(byJava, false);
+        assertPrice("SEAT2-T7001", "59.00");
+        assertPrice("SEAT4-T7001", "99.00");
+        assertPrice("SEAT2-T7002", "69.00");
+        assertPrice("SEAT4-T7002", "119.00");
+        assertPrice("SEAT2-T7003", "0.80");
+        assertPrice("SEAT4-T7004", "3.88");
+        assertPrice("SEAT4-T7005", "69.00");
+        assertPrice("SEAT4-T7007", "89.00");
+
+        // 历史迁移照旧按 .90 规则写库（文件已合并不改）。
+        resetSeatRows();
+        P0AcceptanceSchema.migrations(source, MIGRATION);
         assertPrice("SEAT2-T7001", "49.90");
         assertPrice("SEAT4-T7001", "89.90");
         assertPrice("SEAT2-T7002", "64.90");
@@ -168,8 +183,15 @@ class SeatProductBackfillMySqlIT {
         List<Map<String, Object>> first = seatRowsWithIdentity();
         P0AcceptanceSchema.migrations(source, MIGRATION);
         assertEquals(first, seatRowsWithIdentity(), "重跑不得新增、改价或递增 revision");
+        // 整元：Java 同步把历史 .90 价收敛到新规则，改价的行 revision + 1；再同步零变化。
         syncAllInJava();
-        assertEquals(first, seatRowsWithIdentity(), "迁移之后 Java 同步也应判定无变化");
+        assertPricesFollow(seatRows(), false);
+        assertPrice("SEAT2-T7001", "59.00");
+        assertEquals(2, revision("SEAT2-T7001"));
+        assertEquals(1, revision("SEAT2-T7003"), "封顶价新旧规则相同，不改 revision");
+        List<Map<String, Object>> converged = seatRowsWithIdentity();
+        syncAllInJava();
+        assertEquals(converged, seatRowsWithIdentity(), "收敛后 Java 同步判定无变化");
         assertUnrelatedUntouched();
     }
 
@@ -186,9 +208,11 @@ class SeatProductBackfillMySqlIT {
         syncAllInJava();
         List<Map<String, Object>> byJava = seatRows();
 
-        assertEquals(bySql, byJava);
-        assertPrice("SEAT2-T7001", "64.90");
-        assertPrice("SEAT4-T7001", "117.90");
+        assertEquals(withoutPrice(bySql), withoutPrice(byJava));
+        assertPricesFollow(bySql, true);
+        assertPricesFollow(byJava, false);
+        assertPrice("SEAT2-T7001", "69.00");
+        assertPrice("SEAT4-T7001", "119.00");
         assertEquals(2, revision("SEAT2-T7001"));
         assertEquals(0, status("SEAT2-T7002"), "失去资格 → 草稿，不删行");
         assertEquals(0, status("SEAT4-T7002"));
@@ -214,10 +238,10 @@ class SeatProductBackfillMySqlIT {
         syncAllInJava();
         List<Map<String, Object>> byJava = seatRows();
 
-        assertEquals(bySql, byJava, "两份迁移按序执行后与 Java 同步逐列一致");
+        assertEquals(withoutPrice(bySql), withoutPrice(byJava), "两份迁移按序执行后与 Java 同步除售价外逐列一致");
         assertEquals(19, bySql.size(), bySql.toString());
-        assertPrice("SEAT2-T7017", "49.90");
-        assertPrice("SEAT4-T7017", "89.90");
+        assertPrice("SEAT2-T7017", "59.00");
+        assertPrice("SEAT4-T7017", "99.00");
         assertEquals(1, status("SEAT2-T7017"));
         assertEquals(1, status("SEAT4-T7017"));
         assertEquals("开放式城市路线·双人票", name("SEAT2-T7017"));
@@ -226,12 +250,8 @@ class SeatProductBackfillMySqlIT {
         for (long ineligible : new long[]{7018L, 7019L, 7020L}) {
             assertEquals(0, count("SEAT2-T" + ineligible) + count("SEAT4-T" + ineligible), "主题 " + ineligible);
         }
-        for (Map<String, Object> row : bySql) {
-            int seats = ((Number) row.get("seat_count")).intValue();
-            BigDecimal single = db.queryForObject("SELECT self_play_price FROM cms_topic WHERE id = ?",
-                    BigDecimal.class, row.get("topic_id"));
-            assertEquals(0, SeatTicketPricing.price(single, seats).compareTo((BigDecimal) row.get("cash_price")), row.toString());
-        }
+        assertPricesFollow(bySql, true);
+        assertPricesFollow(byJava, false);
 
         // 幂等：重跑第二份零变化；之后 Java 同步也判无变化。
         resetSeatRows();
@@ -240,8 +260,6 @@ class SeatProductBackfillMySqlIT {
         List<Map<String, Object>> first = seatRowsWithIdentity();
         P0AcceptanceSchema.migrations(source, MIGRATION_OPEN_ENDED);
         assertEquals(first, seatRowsWithIdentity(), "重跑不得新增、改价或递增 revision");
-        syncAllInJava();
-        assertEquals(first, seatRowsWithIdentity());
 
         // 第一份若被重跑会把开放式路线的多人票置 0；再跑第二份即恢复在售。
         P0AcceptanceSchema.migrations(source, MIGRATION);
@@ -257,6 +275,111 @@ class SeatProductBackfillMySqlIT {
         assertEquals(0, status("SEAT2-T7017"));
         assertEquals(0, status("SEAT4-T7017"));
         assertUnrelatedUntouched();
+    }
+
+    @Test
+    void wholeYuanMigrationRepricesOfficialTopicsLikeJavaAndIsIdempotent() {
+        // 官方主题范围（9913000–9914999 与 9915101）；7001（29.90，范围外）是负控。
+        topic(9913001, "整元路线", 1, "29.90", "0.0000", "2026-12-01 12:00:00", "2026-12-31 12:00:00", 0, 2L, "PLATFORM");
+        topic(9915101, "预制人生", 1, "29.90", "0.0000", null, null, 0, 2L, "PLATFORM");
+        topic(9913002, "单价不动", 1, "39.00", "0.0000", "2026-12-01 12:00:00", "2026-12-31 12:00:00", 0, 2L, "PLATFORM");
+        topic(9913004, "二十九块五", 1, "29.50", "0.0000", "2026-12-01 12:00:00", "2026-12-31 12:00:00", 0, 2L, "PLATFORM");
+        topic(9914999, "范围内没开自玩", 0, "29.90", "0.0000", "2026-12-01 12:00:00", "2026-12-31 12:00:00", 0, 2L, "PLATFORM");
+        topic(9913003, "范围内已删除", 1, "29.90", "0.0000", "2026-12-01 12:00:00", "2026-12-31 12:00:00", 2, 2L, "PLATFORM");
+        topic(9913005, "范围内停售", 1, "29.90", "0.0000", "2026-12-01 12:00:00", "2026-12-31 12:00:00", 0, 2L, "PLATFORM");
+
+        P0AcceptanceSchema.migrations(source, MIGRATION, MIGRATION_OPEN_ENDED);
+        db.update("UPDATE marketing_product SET status = 2 WHERE product_code = 'SEAT4-T9913005'");
+        assertPrice("SEAT2-T9913001", "49.90");
+        assertPrice("SEAT4-T9913001", "89.90");
+        P0AcceptanceSchema.migrations(source, MIGRATION_WHOLE_YUAN);
+
+        assertSelfPlayPrice(9913001, "29.00");
+        assertSelfPlayPrice(9915101, "29.00");
+        assertSelfPlayPrice(9913005, "29.00");
+        assertSelfPlayPrice(9913002, "39.00");
+        assertSelfPlayPrice(9913004, "29.50");
+        assertSelfPlayPrice(9914999, "29.90");
+        assertSelfPlayPrice(9913003, "29.90");
+        assertSelfPlayPrice(7001, "29.90");
+        for (String code : List.of("SEAT2-T9913001", "SEAT2-T9915101", "SEAT2-T9913005", "SEAT2-T9913004")) {
+            assertPrice(code, "49.00");
+            assertEquals(2, revision(code), code);
+        }
+        for (String code : List.of("SEAT4-T9913001", "SEAT4-T9915101", "SEAT4-T9913005", "SEAT4-T9913004")) {
+            assertPrice(code, "89.00");
+            assertEquals(2, revision(code), code);
+        }
+        assertPrice("SEAT2-T9913002", "69.00");
+        assertPrice("SEAT4-T9913002", "119.00");
+        assertEquals(2, status("SEAT4-T9913005"), "owner 停售保持停售，只跟随改价");
+        assertPrice("SEAT2-T7001", "49.90");
+        assertEquals(1, revision("SEAT2-T7001"), "范围外不动");
+        assertEquals(0, count("SEAT2-T9914999") + count("SEAT2-T9913003"));
+        assertEquals(0, db.queryForObject("SELECT COUNT(*) FROM marketing_product p"
+                + " JOIN marketing_product_item i ON i.product_id = p.id"
+                + " WHERE p.terms_version = ? AND p.status = 1 AND (i.topic_id BETWEEN 9913000 AND 9914999 OR i.topic_id = 9915101)"
+                + " AND p.cash_price <> FLOOR(p.cash_price)", Integer.class, TopicSeatProducts.TERMS_VERSION));
+        for (Map<String, Object> row : seatRows()) {
+            long topicId = ((Number) row.get("topic_id")).longValue();
+            if (topicId >= 9913000L) {
+                int seats = ((Number) row.get("seat_count")).intValue();
+                BigDecimal single = db.queryForObject("SELECT self_play_price FROM cms_topic WHERE id = ?",
+                        BigDecimal.class, topicId);
+                assertEquals(0, SeatTicketPricing.price(single, seats).compareTo((BigDecimal) row.get("cash_price")), row.toString());
+            }
+        }
+
+        // 幂等：重跑零变化；之后对范围内主题跑 Java 同步也判无变化。
+        List<Map<String, Object>> first = seatRowsWithIdentity();
+        List<Map<String, Object>> topicsAfter = db.queryForList("SELECT id, self_play_price, update_time FROM cms_topic ORDER BY id");
+        P0AcceptanceSchema.migrations(source, MIGRATION_WHOLE_YUAN);
+        assertEquals(first, seatRowsWithIdentity(), "重跑不得改价或递增 revision");
+        assertEquals(topicsAfter, db.queryForList("SELECT id, self_play_price, update_time FROM cms_topic ORDER BY id"));
+        for (long topicId : new long[]{9913001L, 9915101L, 9913002L, 9913004L, 9913005L}) {
+            tx.executeWithoutResult(status -> sync.sync(topicId));
+        }
+        assertEquals(first, seatRowsWithIdentity(), "迁移之后 Java 同步判定无变化");
+
+        // 历史迁移被重跑会改回 .90 规则；再跑本文件即恢复整元。
+        P0AcceptanceSchema.migrations(source, MIGRATION, MIGRATION_OPEN_ENDED);
+        assertPrice("SEAT2-T9913001", "48.90");
+        P0AcceptanceSchema.migrations(source, MIGRATION_WHOLE_YUAN);
+        assertPrice("SEAT2-T9913001", "49.00");
+        assertPrice("SEAT4-T9913001", "89.00");
+        assertUnrelatedUntouched();
+    }
+
+    private void assertSelfPlayPrice(long topicId, String expected) {
+        assertEquals(new BigDecimal(expected), db.queryForObject("SELECT self_play_price FROM cms_topic WHERE id = ?",
+                BigDecimal.class, topicId), "主题 " + topicId);
+    }
+
+    /** 20261124 两份回填迁移冻结的旧规则：不低于 list × 折扣率、分位为 90 的最小金额，封顶 list。 */
+    private static BigDecimal legacyPrice(BigDecimal single, int seats) {
+        long list = SeatTicketPricing.listCents(single, seats);
+        long target = (list * SeatTicketPricing.ratePercent(seats) + 99) / 100;
+        return BigDecimal.valueOf(Math.min(target + Math.floorMod(90 - target, 100L), list), 2);
+    }
+
+    /** 每行售价对照：历史迁移 → {@link #legacyPrice}；Java 同步 → {@link SeatTicketPricing}。 */
+    private void assertPricesFollow(List<Map<String, Object>> rows, boolean legacy) {
+        for (Map<String, Object> row : rows) {
+            int seats = ((Number) row.get("seat_count")).intValue();
+            BigDecimal single = db.queryForObject("SELECT self_play_price FROM cms_topic WHERE id = ?",
+                    BigDecimal.class, row.get("topic_id"));
+            BigDecimal expected = legacy ? legacyPrice(single, seats) : SeatTicketPricing.price(single, seats);
+            assertEquals(0, expected.compareTo((BigDecimal) row.get("cash_price")),
+                    (legacy ? "历史迁移售价必须等于旧 .90 规则：" : "Java 售价必须等于 SeatTicketPricing：") + row);
+        }
+    }
+
+    private static List<Map<String, Object>> withoutPrice(List<Map<String, Object>> rows) {
+        return rows.stream().map(row -> {
+            Map<String, Object> copy = new java.util.LinkedHashMap<>(row);
+            copy.remove("cash_price");
+            return copy;
+        }).toList();
     }
 
     private int count(String code) {
