@@ -36,27 +36,6 @@ function loadRoamPage() {
   return page;
 }
 
-function makeFogContext() {
-  const calls = { arcs: [], fills: 0, gradients: 0 };
-  const context = {
-    createRadialGradient() {
-      calls.gradients++;
-      return { addColorStop() {} };
-    },
-    beginPath() {},
-    arc(x, y, radius) { calls.arcs.push({ x, y, radius }); },
-    fill() { calls.fills++; },
-  };
-  return { calls, context };
-}
-
-function offsetPoint(center, eastM, northM) {
-  return {
-    lat: center.lat + northM / 111320,
-    lng: center.lng + eastM / (111320 * Math.cos(center.lat * Math.PI / 180)),
-  };
-}
-
 test('screen canvas 不可用时显式阻断并可重试，不在背后白画 poly', async () => {
   const page = loadRoamPage();
   const ready = await page._setupFog();
