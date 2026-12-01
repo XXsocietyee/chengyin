@@ -8,11 +8,11 @@ const path = require('node:path');
 const ROOT = path.resolve(__dirname, '../..');
 const read = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8');
 
-test('B1 人均价一位小数(真实分不动),人均与合计不折行', () => {
+test('B1 人均价非整元一位小数、整元不带小数(真实分不动),人均与合计不折行', () => {
   const money = require('../../utils/money-format.js');
-  assert.equal(money.yuanOne(24.95), '¥25.0');
+  assert.equal(money.yuanOne(24.95), '¥25');
   assert.equal(money.yuanOne(24.9), '¥24.9');
-  assert.equal(money.yuanOne(30), '¥30.0');
+  assert.equal(money.yuanOne(30), '¥30');
   assert.equal(money.yuanOne(null), null);
   // 合计等真实价格仍走原口径,不被四舍五入
   assert.equal(money.yuan(49.9), '¥49.9');
@@ -25,7 +25,7 @@ test('B1 人均价一位小数(真实分不动),人均与合计不折行', () =>
   }]);
   const duo = opts.find((o) => o.kind === 'product');
   assert.ok(duo, '双人票应列出');
-  assert.equal(duo.perPersonText, '人均 ¥25.0');
+  assert.equal(duo.perPersonText, '人均 ¥25');
   assert.equal(duo.price, 49.9, '数据里保留真实分');
 
   assert.match(read('pages/topic/components/cy/self-play-checkout/index.wxss'), /\.ck__opt-l \{[^}]*white-space: nowrap;/);
