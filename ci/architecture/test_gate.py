@@ -225,7 +225,7 @@ class InventoryAndDeltaTest(unittest.TestCase):
     def source_check(self, trusted, candidate, compare=None, context=None):
         compare = compare or self.base
         context = context or {"event": "push", "checkout_sha": candidate,
-                              "payload": {"repository": {"full_name": "liboyang42-cpu/hengyin"},
+                              "payload": {"repository": {"full_name": "XXsocietyee/chengyin"},
                                           "before": compare, "after": candidate}}
         with patch.object(gate, "BASE", self.base), patch.object(gate, "BOUNDARY_BASE", self.base), patch.object(gate, "HERE", trusted), patch.object(gate, "REPO", trusted.parent.parent):
             return gate.check_source(self.root, candidate, compare, context, trusted / "baseline.json")
@@ -293,7 +293,7 @@ class InventoryAndDeltaTest(unittest.TestCase):
         self.write("docs/pr.md", b"head")
         head = self.commit()
         context = {"event": "pull_request", "checkout_sha": head,
-                   "payload": {"repository": {"full_name": "liboyang42-cpu/hengyin"},
+                   "payload": {"repository": {"full_name": "XXsocietyee/chengyin"},
                                "pull_request": {"head": {"sha": head}, "base": {"sha": target}}}}
         self.assertEqual(target, gate.comparison_base(self.root, head, target, context))
         with self.assertRaisesRegex(gate.GateError, "COMPARISON_BASE_MISMATCH"):
@@ -315,7 +315,7 @@ class InventoryAndDeltaTest(unittest.TestCase):
         shell(self.root, "merge", "--no-ff", "fixture-pr", "-m", "synthetic fixture")
         merge = shell(self.root, "rev-parse", "HEAD")
         context = {"event": "pull_request", "checkout_sha": merge,
-                   "payload": {"repository": {"full_name": "liboyang42-cpu/hengyin"},
+                   "payload": {"repository": {"full_name": "XXsocietyee/chengyin"},
                                "pull_request": {"head": {"sha": head}, "base": {"sha": target}}}}
         self.assertEqual(self.base, gate.comparison_base(self.root, head, self.base, context))
         context["checkout_sha"] = target
@@ -324,7 +324,7 @@ class InventoryAndDeltaTest(unittest.TestCase):
 
     def manual_context(self, candidate):
         return {"event": "workflow_dispatch", "checkout_sha": candidate,
-                "payload": {"repository": {"full_name": "liboyang42-cpu/hengyin",
+                "payload": {"repository": {"full_name": "XXsocietyee/chengyin",
                                            "default_branch": "master"}}}
 
     @contextmanager
@@ -335,7 +335,7 @@ class InventoryAndDeltaTest(unittest.TestCase):
         remote = self.root / ".git/manual-origin.git"
         shell(self.root, "clone", "--bare", "--quiet", str(self.root), str(remote))
         shell(remote, "update-ref", "refs/heads/master", tip)
-        shell(self.root, "remote", "add", "origin", "https://github.com/liboyang42-cpu/hengyin.git")
+        shell(self.root, "remote", "add", "origin", "https://github.com/XXsocietyee/chengyin.git")
 
         def transport(root, *args):
             if args[0] == "fetch":
@@ -472,7 +472,7 @@ class InventoryAndDeltaTest(unittest.TestCase):
                 gate.manual_base(self.root, self.base, context)
 
     def test_manual_fetch_failure_cannot_use_stale_tracking_ref(self):
-        shell(self.root, "remote", "add", "origin", "https://github.com/liboyang42-cpu/hengyin.git")
+        shell(self.root, "remote", "add", "origin", "https://github.com/XXsocietyee/chengyin.git")
         shell(self.root, "update-ref", "refs/remotes/origin/master", self.base)
         original_git = gate.git
         def offline(root, *args):
@@ -517,7 +517,7 @@ class InventoryAndDeltaTest(unittest.TestCase):
         self.write("docs/second.md", b"two")
         candidate = self.commit()
         context = {"event": "push", "checkout_sha": candidate,
-                   "payload": {"repository": {"full_name": "liboyang42-cpu/hengyin"},
+                   "payload": {"repository": {"full_name": "XXsocietyee/chengyin"},
                                "before": prior, "after": candidate}}
         self.assertEqual(prior, gate.comparison_base(self.root, candidate, prior, context))
         self.assertRaises(gate.GateError, gate.comparison_base, self.root, candidate, candidate, context)
@@ -669,7 +669,7 @@ class BusinessOwnerPolicyTest(unittest.TestCase):
     def source_cli(self, trusted, candidate, compare=None, context=None):
         compare = compare or self.base
         context = context or {"event": "push", "checkout_sha": candidate,
-                              "payload": {"repository": {"full_name": "liboyang42-cpu/hengyin"},
+                              "payload": {"repository": {"full_name": "XXsocietyee/chengyin"},
                                           "before": compare, "after": candidate}}
         argv = ["gate.py", "source", "--source", str(self.root), "--candidate", candidate,
                 "--compare-base", compare]
@@ -1048,7 +1048,7 @@ class RecoveryStatementOwnerTest(unittest.TestCase):
             bindings = gate.statement_write_owners()
         for key, binding in bindings.items():
             self.assertEqual(binding["sha256"], actual[key]["sha256"])
-            self.assertEqual("9b284f0111b4337e388fc18d797b11c62112cd82", binding["reviewed_source"])
+            self.assertEqual("fa8a9d00021969371333cc3142fc1b59eb93f6fb", binding["reviewed_source"])
         status, report = self.source_cli(trusted, candidate)
         self.assertEqual(0, status, report)
         self.assertTrue(any(item["reason"] == "WRITE_CONTRACT_REVIEW" for item in report["review_items"]))
@@ -1644,8 +1644,13 @@ class RegisteredReferencesTest(unittest.TestCase):
 
     def test_missing_reference_is_not_satisfied_by_a_current_checkout_file(self):
         source = gate.COMMAND_SOURCES["coop-original-produce"]
-        with self.assertRaises(gate.GateError):
-            gate.blob(gate.REPO, source, "docs/delivery/architecture-day/F/owner-wiring-8490/PIN.md")
+        # The old probe (owner-wiring-8490/PIN.md) is part of the fa8a9d00 snapshot itself,
+        # so create a real on-disk file that the reviewed source cannot contain.
+        with tempfile.NamedTemporaryFile(dir=gate.HERE, prefix=".missing-reference-probe-", suffix=".md") as probe:
+            relative = Path(probe.name).relative_to(gate.REPO).as_posix()
+            self.assertTrue(Path(probe.name).is_file())
+            with self.assertRaises(gate.GateError):
+                gate.blob(gate.REPO, source, relative)
 
 
 
@@ -1661,7 +1666,7 @@ def wiring_problems(text):
         problems.append("architecture must reuse unconditional fast_gates")
     if not re.search(r"^          ref: [0-9a-f]{40}$", block, re.M):
         problems.append("trusted verifier must use an immutable SHA")
-    for expected in ("repository: liboyang42-cpu/hengyin", "fetch-depth: 0", "persist-credentials: false",
+    for expected in ("repository: XXsocietyee/chengyin", "fetch-depth: 0", "persist-credentials: false",
                      "if: '!cancelled()'", "steps.architecture_checkout.outcome == 'success'",
                      "steps.architecture_selftest.outcome == 'success'", "--compare-base", "git merge-base",
                      "github.event.pull_request.head.sha || github.sha", "github.event.pull_request.base.sha",
@@ -1866,6 +1871,25 @@ class StationFulfillmentTechnicalOwnerTest(unittest.TestCase):
         self.assertIn("business table/field authority", result["not_proven"])
 
 
+# 12-01 rebaseline (owner option A): the old repository history is gone, so the
+# frozen owners.json at fa8a9d00 still names lost anchor commits. Map exactly those
+# SHA values (and nothing else) to the new anchor before comparing old bindings.
+LOST_ANCHORS = {
+    "2ec68899099a1e250df0949a8383bf85b5d3ffe0": gate.BASE,
+    "477696c8eb2fa24bd3d7febc896415bf0d1b67c0": gate.BOUNDARY_BASE,
+    "06a571b1247620a9bdcea068be0ded973671d17c": gate.BASE,
+    "9b284f0111b4337e388fc18d797b11c62112cd82": gate.BASE,
+}
+
+
+def rebased_anchors(value):
+    if isinstance(value, dict):
+        return {key: rebased_anchors(item) for key, item in value.items()}
+    if isinstance(value, list):
+        return [rebased_anchors(item) for item in value]
+    return LOST_ANCHORS.get(value, value) if isinstance(value, str) else value
+
+
 class MergedMasterBoundaryPolicyTest(unittest.TestCase):
     """Fixed dbd12 primary types; rule-only controls do not stand in for compiled evidence."""
     setUp = InventoryAndDeltaTest.setUp
@@ -1874,7 +1898,7 @@ class MergedMasterBoundaryPolicyTest(unittest.TestCase):
     prepare_policy = InventoryAndDeltaTest.prepare_policy
     source_cli = BusinessOwnerPolicyTest.source_cli
     assert_rule = BusinessOwnerPolicyTest.assert_rule
-    source = "dbd12e0a0d88e54597c274b56b08f2784c415d0e"
+    source = "fa8a9d00021969371333cc3142fc1b59eb93f6fb"
     original_intent_edges = {("C_PLAY_PHOTO_COMMAND", "C_PLAY_BASIC_INTENT"),
                              ("C_PLAY_PREFERENCE", "C_PLAY_BASIC_INTENT"),
                              ("C_PLAY_PUZZLE_COMMAND", "C_PLAY_BASIC_INTENT")}
@@ -1920,7 +1944,7 @@ class MergedMasterBoundaryPolicyTest(unittest.TestCase):
 
     def test_exact_34_primary_roles_preserve_all_old_bindings_and_business_contracts(self):
         current = json.loads((gate.HERE / "owners.json").read_text())
-        before = json.loads(gate.blob(gate.REPO, self.source, "ci/architecture/owners.json"))
+        before = rebased_anchors(json.loads(gate.blob(gate.REPO, self.source, "ci/architecture/owners.json")))
         self.assertEqual(set(before), set(current))
         for key in before.keys() - {"technical_dependency_policy"}:
             self.assertEqual(before[key], current[key], key)
@@ -1938,8 +1962,9 @@ class MergedMasterBoundaryPolicyTest(unittest.TestCase):
         r28_owners = {"B_ORDER_CENTER_API", "B_ORDER_CENTER_QUERY"}
         for key in old.keys() - {"owners", "allowed_directions", "exact_directions"}:
             self.assertEqual(old[key], now[key], key)
-        self.assertEqual(old["exact_directions"], [c for c in now["exact_directions"]
-                         if c["source_owner"] not in r28_owners])
+        # The 12-01 anchor fa8a9d00 already contains R28; compare the pre-R28 subset on both sides.
+        self.assertEqual([c for c in old["exact_directions"] if c["source_owner"] not in r28_owners],
+                         [c for c in now["exact_directions"] if c["source_owner"] not in r28_owners])
         self.assertEqual(r28_owners, {o["id"] for o in now["owners"] if o["id"] in r28_owners})
         l8_owners = {"L8_RECHECK_STORAGE", "L8_RECHECK", "L8_SENSITIVE_STORAGE", "L8_SENSITIVE_LIBRARY", "L8_SENSITIVE_RESCAN"}
         l8_edges = {("L8_RECHECK", "L8_RECHECK_STORAGE"), ("L8_RECHECK", "L8_SENSITIVE_LIBRARY"),
@@ -1996,12 +2021,19 @@ class MergedMasterBoundaryPolicyTest(unittest.TestCase):
                           ("PC_PLATFORM_CODE", "Q_CHANNEL_STORAGE"), ("PC_PLATFORM_CODE", "Q_PRODUCT_STORAGE"),
                           ("PC_CODE_GRANT_ELIGIBILITY", "PC_CODE_GRANT_STORAGE")},
                          {tuple(e) for e in now["allowed_directions"] if any(n.startswith("PC_") for n in e)})
-        self.assertEqual(old["owners"], [o for o in now["owners"] if not o["id"].startswith(("M_", "Q_", "P_", "FE_", "PC_"))
-                                         and o["id"] not in l8_owners and o["id"] not in r9_owners
-                                         and o["id"] not in r28_owners])
-        self.assertEqual(old["allowed_directions"], [e for e in now["allowed_directions"]
-                         if not any(n.startswith(("M_", "Q_", "P_", "FE_", "PC_")) for n in e) and tuple(e) not in self.original_intent_edges
-                         and tuple(e) not in l8_edges and not any(n in r28_owners for n in e)])
+        # 12-01: the fa8a9d00 anchor already contains every later group, so apply the
+        # same "pre-dbd12 owners/directions" filter to both sides instead of only `now`.
+        def pre_owners(owners):
+            return [o for o in owners if not o["id"].startswith(("M_", "Q_", "P_", "FE_", "PC_"))
+                    and o["id"] not in l8_owners and o["id"] not in r9_owners
+                    and o["id"] not in r28_owners]
+        def pre_directions(directions):
+            return [e for e in directions
+                    if not any(n.startswith(("M_", "Q_", "P_", "FE_", "PC_")) for n in e) and tuple(e) not in self.original_intent_edges
+                    and tuple(e) not in l8_edges and not any(n in r28_owners for n in e)]
+        self.assertTrue(pre_owners(old["owners"]) and pre_directions(old["allowed_directions"]))
+        self.assertEqual(pre_owners(old["owners"]), pre_owners(now["owners"]))
+        self.assertEqual(pre_directions(old["allowed_directions"]), pre_directions(now["allowed_directions"]))
         self.assertEqual(self.original_intent_edges, {tuple(e) for e in now["allowed_directions"]
                                                     if tuple(e) in self.original_intent_edges})
 

@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "source_baseline": "2ec68899099a1e250df0949a8383bf85b5d3ffe0",
+  "source_baseline": "fa8a9d00021969371333cc3142fc1b59eb93f6fb",
   "status": "REVIEW_CHECKLIST_NOT_RUNTIME_PROOF",
   "common_contract": {
     "local_commit": "业务效果与业务回执终态同一事务提交；唯一业务身份不随响应正文 TTL 释放。",
@@ -55,7 +55,7 @@
     },
     {
       "id": "coop-original-produce",
-      "source_sha": "54c524ca99204804b6b84af517359eabc8c6ee8d",
+      "source_sha": "fa8a9d00021969371333cc3142fc1b59eb93f6fb",
       "owner": "chengyinhub-system:CoopSettlementOriginalProducer",
       "entry": "chengyinhub-system/src/main/java/com/chengyinhub/business/service/impl/CoopSettlementOriginalProducer.java",
       "symbol": "freezeOriginals",
@@ -74,7 +74,7 @@
     },
     {
       "id": "npc-asr-original-quota-handoff",
-      "source_sha": "379d5615608663c47302598ba238447b264c2bba",
+      "source_sha": "fa8a9d00021969371333cc3142fc1b59eb93f6fb",
       "owner": "chengyinhub-system:AiQuotaRecoveryService",
       "entry": "chengyinhub-system/src/main/java/com/chengyinhub/business/service/ai/AiQuotaRecoveryService.java",
       "symbol": "requireNpcAsrHandoff",
@@ -93,7 +93,7 @@
     },
     {
       "id": "coop-original-manual-read",
-      "source_sha": "e57f0a32037bf88b2abf1626cca4760714d88592",
+      "source_sha": "fa8a9d00021969371333cc3142fc1b59eb93f6fb",
       "owner": "chengyinhub-system:CoopSettlementManualCaseReadService",
       "entry": "chengyinhub-system/src/main/java/com/chengyinhub/business/service/impl/CoopSettlementManualCaseReadService.java",
       "symbol": "detail",

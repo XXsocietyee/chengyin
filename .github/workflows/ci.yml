@@ -386,8 +386,8 @@ jobs:
         if: '!cancelled()'
         uses: actions/checkout@v4
         with:
-          repository: liboyang42-cpu/hengyin
-          ref: 7fc4a089f2e85305a4a75bdccf910e1c0ebbd3a0
+          repository: XXsocietyee/chengyin
+          ref: 904485a48cdc21da8b516f1223ece21e3ceca593
           path: .architecture-gate
           fetch-depth: 0
           persist-credentials: false
@@ -658,8 +658,8 @@ jobs:
         if: needs.changes.outputs.backend_full == 'true'
         uses: actions/checkout@v4
         with:
-          repository: liboyang42-cpu/hengyin
-          ref: 7fc4a089f2e85305a4a75bdccf910e1c0ebbd3a0
+          repository: XXsocietyee/chengyin
+          ref: 904485a48cdc21da8b516f1223ece21e3ceca593
           path: chengyinhub-admin/target/f-private-port-verifier
           fetch-depth: 1
           persist-credentials: false

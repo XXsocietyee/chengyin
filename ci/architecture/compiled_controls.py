@@ -15,8 +15,8 @@ import re
 import subprocess
 import zipfile
 
-VERIFIER = "7fc4a089f2e85305a4a75bdccf910e1c0ebbd3a0"
-BASE = "e4e9f6042ba34fb571c3bcfbfe59e248000ef637"
+VERIFIER = "904485a48cdc21da8b516f1223ece21e3ceca593"
+BASE = "fa8a9d00021969371333cc3142fc1b59eb93f6fb"
 CASES = {
     "sdk-router": ("chengyinhub-system", "com.chengyinhub.business.service.impl.WechatPaymentSdkGateway",
                    "com.chengyinhub.business.service.impl.WechatPaymentCallbackRouter", "B_PAYMENT_SDK"),
@@ -42,7 +42,7 @@ def require(value, message):
 
 
 def require_ci(env):
-    require(env.get("GITHUB_ACTIONS") == "true" and env.get("GITHUB_REPOSITORY") == "liboyang42-cpu/hengyin",
+    require(env.get("GITHUB_ACTIONS") == "true" and env.get("GITHUB_REPOSITORY") == "XXsocietyee/chengyin",
             "NOT_RUN: root-approved GitHub-hosted Backend context required")
     require(re.fullmatch(r"[0-9a-f]{40}", env.get("GITHUB_SHA", "")), "actual full CI source SHA required")
     require(all(re.fullmatch(r"[1-9][0-9]*", env.get(k, "")) for k in ("GITHUB_RUN_ID", "GITHUB_RUN_ATTEMPT")),
