@@ -9,12 +9,12 @@ permissions:
 jobs:
   dispatch:
     name: Dispatch all full regression workflows
-    if: github.repository == 'liboyang42-cpu/hengyin'
+    if: github.repository == 'XXsocietyee/chengyin'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     env:
       GH_TOKEN: ${{ github.token }}
-      GH_REPO: liboyang42-cpu/hengyin
+      GH_REPO: XXsocietyee/chengyin
     steps:
       - run: |
           gh workflow run ci.yml --ref master -f validation_scope=full

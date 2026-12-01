@@ -117,7 +117,7 @@ def main():
     require(sys.argv[1:] in (['pack'], ['unpack']), 'fixed build transfer phase only')
     require('CHENGYIN_RESTORE_MODE' not in os.environ, 'restore mode must be absent in the build parent')
     for key, value in {'GITHUB_ACTIONS': 'true', 'RUNNER_ENVIRONMENT': 'github-hosted', 'RUNNER_OS': 'Linux',
-                       'GITHUB_REPOSITORY': 'liboyang42-cpu/hengyin', 'GITHUB_EVENT_NAME': 'workflow_dispatch'}.items():
+                       'GITHUB_REPOSITORY': 'XXsocietyee/chengyin', 'GITHUB_EVENT_NAME': 'workflow_dispatch'}.items():
         require(os.environ.get(key) == value, 'wrong hosted build transfer scope')
     identity = {key: os.environ[name] for key, name in (('sourceSha', 'GITHUB_SHA'), ('runId', 'GITHUB_RUN_ID'),
                                                        ('runAttempt', 'GITHUB_RUN_ATTEMPT'))}

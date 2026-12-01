@@ -13,7 +13,7 @@ case "$PROFILE" in
     [[ "${GITHUB_ACTIONS:-}" != true ]] || { echo 'GitHub Actions must use the honest hosted profile, never the VPS flag.' >&2; exit 2; }
     [[ "${CHENGYIN_VPS_TEST_RUN:-}" == 1 ]] || { echo 'Explicit dedicated test VPS execution is required (CHENGYIN_VPS_TEST_RUN=1).' >&2; exit 2; } ;;
   github-hosted)
-    if [[ "${GITHUB_ACTIONS:-}" != true || "${GITHUB_REPOSITORY:-}" != liboyang42-cpu/hengyin || "${RUNNER_ENVIRONMENT:-}" != github-hosted || -n "${CHENGYIN_VPS_TEST_RUN:-}" ]]; then
+    if [[ "${GITHUB_ACTIONS:-}" != true || "${GITHUB_REPOSITORY:-}" != XXsocietyee/chengyin || "${RUNNER_ENVIRONMENT:-}" != github-hosted || -n "${CHENGYIN_VPS_TEST_RUN:-}" ]]; then
       echo 'Explicit public-repository GitHub-hosted execution required; never impersonate the VPS.' >&2; exit 2
     fi ;;
   *) echo 'Unknown HTTP execution profile.' >&2; exit 2 ;;

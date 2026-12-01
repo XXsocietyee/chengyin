@@ -1065,8 +1065,8 @@ class ManualRouterTest(unittest.TestCase):
             self.assertRegex(child, r'  workflow_call:\n    inputs:\n      source_sha:\n        description:[^\n]+\n        required: true\n        type: string')
             jar = parent.split('\n  jar:\n', 1)[1].split('\n  http-fixtures:\n', 1)[0]
             http = parent.split('\n  http-fixtures:\n', 1)[1].split('  restore-fixtures:\n', 1)[0]
-            self.assertIn("    if: github.repository == 'liboyang42-cpu/hengyin' && !inputs.run_http_fixtures && !inputs.run_restore_fixtures\n", jar)
-            self.assertIn("    if: github.repository == 'liboyang42-cpu/hengyin' && github.event_name == 'workflow_dispatch' && inputs.run_http_fixtures && !inputs.run_restore_fixtures\n", http)
+            self.assertIn("    if: github.repository == 'XXsocietyee/chengyin' && !inputs.run_http_fixtures && !inputs.run_restore_fixtures\n", jar)
+            self.assertIn("    if: github.repository == 'XXsocietyee/chengyin' && github.event_name == 'workflow_dispatch' && inputs.run_http_fixtures && !inputs.run_restore_fixtures\n", http)
             self.assertIn('    needs: admission\n', jar)
             self.assertIn('    needs: admission\n', http)
             self.assertIn('    uses: ./.github/workflows/gameplay-http-e2e.yml\n', http)
@@ -1089,7 +1089,7 @@ class ManualRouterTest(unittest.TestCase):
             (caller.replace('&& !inputs.run_http_fixtures', ''), callee),
             (caller.replace(" && inputs.run_http_fixtures && !inputs.run_restore_fixtures\n", " && !inputs.run_restore_fixtures\n"), callee),
             (caller.replace('uses: ./.github/workflows/gameplay-http-e2e.yml',
-                            'uses: liboyang42-cpu/hengyin/.github/workflows/gameplay-http-e2e.yml@master'), callee),
+                            'uses: XXsocietyee/chengyin/.github/workflows/gameplay-http-e2e.yml@master'), callee),
             (caller.replace('    with:\n      source_sha:', '    secrets: inherit\n    with:\n      source_sha:'), callee),
             (caller.replace('  workflow_dispatch:', '  push:'), callee),
             (caller.replace('  group: backend-jar-', '  group: gameplay-http-'), callee),
@@ -2015,7 +2015,7 @@ class SourceContextAndPartialScopeTest(unittest.TestCase):
 class ProfileTest(unittest.TestCase):
     def test_schema_guard_honest_hosted_or_original_vps_only(self):
         spec=importlib.util.spec_from_file_location('http_schema',TOOLS/'generic-gameplay-fresh-schema.py'); module=importlib.util.module_from_spec(spec);spec.loader.exec_module(module)
-        valid={'GITHUB_ACTIONS':'true','GITHUB_REPOSITORY':'liboyang42-cpu/hengyin','RUNNER_ENVIRONMENT':'github-hosted'}
+        valid={'GITHUB_ACTIONS':'true','GITHUB_REPOSITORY':'XXsocietyee/chengyin','RUNNER_ENVIRONMENT':'github-hosted'}
         self.assertIsNone(module.execution_profile_error('github-hosted','linux',valid))
         self.assertIsNone(module.execution_profile_error('vps','linux',{'CHENGYIN_VPS_TEST_RUN':'1'}))
         for key in valid:
@@ -2024,7 +2024,7 @@ class ProfileTest(unittest.TestCase):
             self.assertIsNotNone(module.execution_profile_error('github-hosted',platform,env))
 
     def test_shell_rejects_identity_and_selector_before_heavy_tools(self):
-        valid={'GITHUB_ACTIONS':'true','GITHUB_REPOSITORY':'liboyang42-cpu/hengyin','RUNNER_ENVIRONMENT':'github-hosted','CHENGYIN_HTTP_E2E_PROFILE':'github-hosted'}
+        valid={'GITHUB_ACTIONS':'true','GITHUB_REPOSITORY':'XXsocietyee/chengyin','RUNNER_ENVIRONMENT':'github-hosted','CHENGYIN_HTTP_E2E_PROFILE':'github-hosted'}
         with tempfile.TemporaryDirectory() as d:
             root=pathlib.Path(d)
             for name in ['mvn','java','mysql','redis-server','redis-cli','python3','rg']:

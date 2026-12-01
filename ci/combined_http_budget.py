@@ -1451,7 +1451,7 @@ def run_host_path():
 
 def identity_gate(env):
     require(env.get('GITHUB_ACTIONS') == 'true' and env.get('RUNNER_ENVIRONMENT') == 'github-hosted'
-            and env.get('GITHUB_REPOSITORY') == 'liboyang42-cpu/hengyin'
+            and env.get('GITHUB_REPOSITORY') == 'XXsocietyee/chengyin'
             and env.get('GITHUB_EVENT_NAME') == 'workflow_dispatch'
             and env.get('HTTP_SCOPE') == 'controlled-combination'
             and env.get('CHENGYIN_HTTP_E2E_PROFILE') == 'github-hosted'

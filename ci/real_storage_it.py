@@ -964,7 +964,7 @@ def cmd_storage_stop(args, environ):
 def summarize(registry, receipts_dir, planned, batch, source_sha, workflow=None):
     latest = {}
     problems = []
-    if workflow is not None and (workflow.get('repository') != 'liboyang42-cpu/hengyin'
+    if workflow is not None and (workflow.get('repository') != 'XXsocietyee/chengyin'
             or not SHA_RE.fullmatch(workflow.get('workflow_sha') or '')
             or any(not re.fullmatch(r'[1-9][0-9]*', workflow.get(key) or '')
                    for key in ('run_id', 'run_attempt')) or not workflow.get('workflow_ref')):
@@ -1182,7 +1182,7 @@ def verify_m1_pair_receipts(registry, old_dir, new_dir, environ):
     workflow_sha = required_env(environ, "GITHUB_SHA")
     if not re.fullmatch(r"[1-9][0-9]*", run_id) or not re.fullmatch(r"[1-9][0-9]*", attempt) or not SHA_RE.fullmatch(workflow_sha):
         raise GateError("M1 pair needs exact current workflow/run/attempt identity")
-    if environ.get("GITHUB_REPOSITORY") != "liboyang42-cpu/hengyin":
+    if environ.get("GITHUB_REPOSITORY") != "XXsocietyee/chengyin":
         raise GateError("M1 pair is limited to the public hengyin repository")
     suffix = database_suffix(run_id, attempt)
     evidence = []
@@ -1208,7 +1208,7 @@ def verify_m1_pair_receipts(registry, old_dir, new_dir, environ):
             workflow = receipt.get("workflow", {})
             if not isinstance(workflow, dict) or any(workflow.get(key) != value for key, value in
                     (("run_id", run_id), ("run_attempt", attempt), ("workflow_sha", workflow_sha),
-                     ("repository", "liboyang42-cpu/hengyin"))):
+                     ("repository", "XXsocietyee/chengyin"))):
                 raise GateError("M1 pair cross-workflow/run/attempt receipt")
             profile = receipt.get("env_profile", {})
             if not isinstance(profile, dict) or any(profile.get(key) != suffix for key in

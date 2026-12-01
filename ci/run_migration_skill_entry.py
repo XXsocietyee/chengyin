@@ -8,8 +8,7 @@ import sys
 
 
 FALLBACK_REPO = pathlib.Path("/Users/arlan/Downloads/chengyin")
-EXPECTED_REMOTES = ("https://github.com/XXsocietyee/chengyin.git",  # 2026-11 迁仓后的现行仓库
-                    "https://github.com/liboyang42-cpu/hengyin.git",
+EXPECTED_REMOTES = ("https://github.com/XXsocietyee/chengyin.git",
                     "https://github.com/liboyang42-cpu/chengyin.git",
                     "https://codeup.aliyun.com/6a1cf1a96bb471afdf23d855/chengyin.git")  # 同一仓库两个托管地址;判据没放宽,身份契约七条钉住
 _RUNNER_MODULE = None

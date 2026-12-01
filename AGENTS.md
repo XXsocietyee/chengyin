@@ -1,6 +1,6 @@
 ## Public development repository and CI
 
-Develop new work in `https://github.com/liboyang42-cpu/hengyin`, using `/Users/arlan/Downloads/hengyin` on the Mac. The old `liboyang42-cpu/chengyin` repository stays private. Preserve its uncommitted work and private branches. Never merge old-history branches, mirror old refs, or push private migration backups into this public repository. Transfer only reviewed patches onto public-repository branches and scan them before pushing.
+The old GitHub account `liboyang42-cpu` was banned around 2026-11-26 and all of its repositories are gone. Develop new work in `https://github.com/XXsocietyee/chengyin` (public, default `master`, imported from the public snapshot `7e524aa0c` as `fa8a9d00`). Private material lives in `XXsocietyee/hengyin` (private); the local private checkout `/Users/arlan/Downloads/chengyin` keeps its uncommitted work and private branches. Never merge old-history branches, mirror old refs, or push private migration backups into this public repository. Transfer only reviewed patches onto public-repository branches and scan them before pushing.
 
 CI uses standard GitHub-hosted runners allocated on demand. Target up to 20 parallel jobs; future matrix jobs should use `strategy.max-parallel: 20`. This is a matrix limit, not an account-wide reservation or repository-wide cap. Do not register self-hosted runners on the VPS or duplicate tests to fill capacity. Production workflows remain disabled; do not add production secrets or enable deployment without explicit user authorization.
 

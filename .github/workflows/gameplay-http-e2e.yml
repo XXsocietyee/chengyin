@@ -32,7 +32,7 @@ jobs:
   http:
     name: ${{ inputs.http_scope == 'controlled-combination' && format('PARTIAL controlled combination ({0})', matrix.test_class) || format('http ({0})', matrix.test_class) }}
     # A reusable call retains the caller's workflow_dispatch event context.
-    if: github.repository == 'liboyang42-cpu/hengyin' && github.event_name == 'workflow_dispatch'
+    if: github.repository == 'XXsocietyee/chengyin' && github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 45
     strategy:
@@ -168,7 +168,7 @@ jobs:
           if-no-files-found: error
           retention-days: 1
   summary:
-    if: always() && github.repository == 'liboyang42-cpu/hengyin'
+    if: always() && github.repository == 'XXsocietyee/chengyin'
     needs: http
     runs-on: ubuntu-latest
     timeout-minutes: 10

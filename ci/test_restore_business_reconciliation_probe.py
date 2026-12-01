@@ -491,7 +491,7 @@ class ChildExitControls(unittest.TestCase):
                 self.assertEqual('127.0.0.1', kwargs['env']['CHENGYIN_TEST_MYSQL_HOST'])
                 return child
             env = {'GITHUB_ACTIONS': 'true', 'RUNNER_ENVIRONMENT': 'github-hosted', 'RUNNER_OS': 'Linux',
-                'GITHUB_REPOSITORY': 'liboyang42-cpu/hengyin', 'GITHUB_EVENT_NAME': 'workflow_dispatch',
+                'GITHUB_REPOSITORY': 'XXsocietyee/chengyin', 'GITHUB_EVENT_NAME': 'workflow_dispatch',
                 'GITHUB_JOB': 'isolated-restore-business-reconciliation', 'CHENGYIN_CI_RESTORE_BUSINESS': 'true',
                 'GITHUB_SHA': 'b' * 40, 'GITHUB_RUN_ID': '101', 'GITHUB_RUN_ATTEMPT': '1'}
             with patch.object(p, 'ROOT', repo), patch.dict(p.os.environ, env, clear=True), \
@@ -660,7 +660,7 @@ class HostPostSourceControls(unittest.TestCase):
             def mysql(args,sql,**kwargs):
                 return json.dumps(['utf8mb4','utf8mb4_general_ci']) if 'DEFAULT_CHARACTER_SET_NAME' in sql else 'OFF'
             env={'GITHUB_ACTIONS':'true','RUNNER_ENVIRONMENT':'github-hosted','RUNNER_OS':'Linux',
-                'GITHUB_REPOSITORY':'liboyang42-cpu/hengyin','GITHUB_EVENT_NAME':'workflow_dispatch',
+                'GITHUB_REPOSITORY':'XXsocietyee/chengyin','GITHUB_EVENT_NAME':'workflow_dispatch',
                 'GITHUB_JOB':'isolated-restore-business-reconciliation','CHENGYIN_CI_RESTORE_BUSINESS':'true',
                 'GITHUB_SHA':'b'*40,'GITHUB_RUN_ID':'101','GITHUB_RUN_ATTEMPT':'1'}
             with patch.object(p,'ROOT',repo),patch.dict(p.os.environ,env,clear=True),patch.object(p,'module',side_effect=modules),\
