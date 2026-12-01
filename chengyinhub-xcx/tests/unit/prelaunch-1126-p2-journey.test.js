@@ -181,7 +181,7 @@ test('detaching the pin and the frame player clears their timers', () => {
 
 test('a missing bounty amount is not zero, and a real zero still formats', () => {
   assert.equal(bountyView.accrualRow({ id: 9, payoutState: 0 }).amount, '—');
-  assert.equal(bountyView.accrualRow({ id: 9, payableAmount: 0, payoutState: 0 }).amount, '¥0.0');
+  assert.equal(bountyView.accrualRow({ id: 9, payableAmount: 0, payoutState: 0 }).amount, '¥0');
 });
 
 test('wallet rows stay unknown when the server has not priced them, and a real zero stays zero', () => {

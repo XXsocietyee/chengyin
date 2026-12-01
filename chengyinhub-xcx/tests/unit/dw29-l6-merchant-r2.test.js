@@ -145,7 +145,7 @@ test('M-32:俱乐部计酬本月待结清/已结清行并进本月收入明细,�
   assert.equal(club[0].tag, '俱乐部计酬 · 待结清');
   assert.equal(club[1].tag, '俱乐部计酬 · 已结清');
   assert.equal(club[0].title, '核销 #101');
-  assert.equal(club[0].amountText, '+30.0');
+  assert.equal(club[0].amountText, '+30');
   assert.equal(club[0].date, '10月20日');
 
   const month = ev.monthIncome([

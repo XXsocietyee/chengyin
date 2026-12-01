@@ -20,9 +20,9 @@ test('MC-005:俱乐部报名页场次净额改名「实收减退款」', () => {
   assert.doesNotMatch(wxml, /净额 \{\{m\.netText\}\}/)
 })
 
-test('MC-015:核销行金额未成立按 MC-011=B 显示 ¥0.0,不再回落「待定」', () => {
+test('MC-015:核销行金额未成立按 MC-011=B 显示 ¥0,不再回落「待定」', () => {
   const js = read('pages/merchant/ledger/index.js')
-  assert.match(js, /NO_CASH_SETTLEMENT' \? null : '¥0\.0'/)
+  assert.match(js, /NO_CASH_SETTLEMENT' \? null : yuan\(0\)\)/)
   assert.doesNotMatch(js, /: '待定'\)/)
 })
 
@@ -242,12 +242,12 @@ test('OR-018 / OR-026 / OR-047 / OR-048:通行证视图词表与定稿文案', (
     refund: { reviewStatus: 'APPROVED', refundedFen: 3900, decidedTime: '2026-11-03 10:00:00' } })
   assert.equal(row.name, '城瘾30天通行证')
   assert.equal(row.sub, '30天 · 2026.11.01')
-  assert.deepEqual(row.refundDetail, { kind: 'refunded', amount: '¥39.0', time: '2026.11.03' })
+  assert.deepEqual(row.refundDetail, { kind: 'refunded', amount: '¥39', time: '2026.11.03' })
   const rej = pp.orderRow({ orderNo: 'PPO8', planCode: 'MONTH', status: 'PAID', refund: { reviewStatus: 'REJECTED', decision: '已使用超过 3 个主题' } })
   assert.equal(rej.refundDetail.reason, '已使用超过 3 个主题')
   const ov = { enabled: true, plans: [{ planCode: 'MONTH', priceFen: 3900, validDays: 30 }], channels: { xpay: { available: true } } }
-  assert.equal(pp.passView(ov, '', 'ios', true).buyLabel, '开通通行证 ¥39.0')
-  assert.equal(pp.passView(ov, '', 'ios', true).plans[0].price, '首发价 ¥39.0')
+  assert.equal(pp.passView(ov, '', 'ios', true).buyLabel, '开通通行证 ¥39')
+  assert.equal(pp.passView(ov, '', 'ios', true).plans[0].price, '首发价 ¥39')
   const wxml = read('subpackageMember/market/membership/index.wxml')
   assert.match(wxml, /title="城瘾30天通行证"/)
   assert.doesNotMatch(wxml, /持证 ¥0/)

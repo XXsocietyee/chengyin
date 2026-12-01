@@ -44,7 +44,7 @@ test('提现金额只接受有限非负 JSON number；unknown 与合法 0 分开
     { id: 2, receivedAmount: 12.3, status: 1 },
   ])
   // L09-023:与全站金额口径一致(一位小数、U+2212 减号在 ¥ 前)
-  assert.equal(zero.receivedAmountText, '¥0.0')
+  assert.equal(zero.receivedAmountText, '¥0')
   assert.equal(positive.receivedAmountText, '−¥12.3')
 })
 

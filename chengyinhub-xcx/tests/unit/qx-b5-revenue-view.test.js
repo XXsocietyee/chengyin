@@ -25,7 +25,7 @@ test('作者与推荐人两项不合并;金额按 amountFen;冲回单列负数�
   assert.equal(row.status, '部分退款已冲回');
   assert.deepEqual(row.items.map((i) => [i.label, i.value]), [
     ['作者分佣', '¥6.9'], ['推荐分佣', '¥3.45'],
-    ['退款冲回 · 作者分佣', '−¥2.0'], ['退款冲回 · 推荐分佣', '−¥1.0']
+    ['退款冲回 · 作者分佣', '−¥2'], ['退款冲回 · 推荐分佣', '−¥1']
   ]);
   assert.ok(!row.items.some((i) => /20/.test(i.value)), 'reversedAmount 是父单上下文,不当个人金额');
 });

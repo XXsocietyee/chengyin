@@ -37,7 +37,7 @@ test('金额为空 ⇒ amountText 为 null(渲 —),绝不伪造成 0.00', () =>
 test('金额是 0 是合法记录,必须渲 0.00 而不是 —', () => {
   const { vm } = loadComponent()
   const [row] = vm.formatList([{ changeBalance: 0, changeType: 1 }])
-  assert.equal(row.amountText, '+¥0.0')
+  assert.equal(row.amountText, '+¥0')
 })
 
 // changeType 是收支方向(后端 UmsMemberBalanceDetail:1=收入 2=支出),不是流水状态。
@@ -60,11 +60,11 @@ test('changeType 解释成收支方向,不再冒充流水状态', () => {
 
 test('方向不只靠颜色:符号进文案,支出不得渲成 +¥-50.00', () => {
   const { vm } = loadComponent()
-  assert.equal(vm.formatList([{ changeType: 1, changeBalance: 128 }])[0].amountText, '+¥128.0')
+  assert.equal(vm.formatList([{ changeType: 1, changeBalance: 128 }])[0].amountText, '+¥128')
   // 写入方给支出配的是 changeBalance.negate(),负号必须被方向符号吸收,不能两个负号叠着
-  assert.equal(vm.formatList([{ changeType: 2, changeBalance: -50 }])[0].amountText, '−¥50.0')
+  assert.equal(vm.formatList([{ changeType: 2, changeBalance: -50 }])[0].amountText, '−¥50')
   // 支出但后端给了正值时,方向仍以 changeType 为准
-  assert.equal(vm.formatList([{ changeType: 2, changeBalance: 50 }])[0].amountText, '−¥50.0')
+  assert.equal(vm.formatList([{ changeType: 2, changeBalance: 50 }])[0].amountText, '−¥50')
 })
 
 test('未知 changeType 不得默认为支出,显示中性待确认状态', () => {
@@ -74,7 +74,7 @@ test('未知 changeType 不得默认为支出,显示中性待确认状态', () =
     assert.equal(row.isIncome, null, `changeType=${String(changeType)} 不得伪装成支出`)
     assert.equal(row.directionKnown, false)
     assert.equal(row.directionText, '—')
-    assert.equal(row.amountText, '¥88.0', '方向未知时金额不得带收入/支出符号')
+    assert.equal(row.amountText, '¥88', '方向未知时金额不得带收入/支出符号')
   }
 })
 
@@ -176,7 +176,7 @@ test('失败页重试保留既有流水，连续失败后加载更多仍重试�
 test('wxml 的占位分支确实存在(否则上面的 null 无处落地)', () => {
   const wxml = fs.readFileSync(path.join(ROOT, 'subpackageA/components/scene-asset-income-detail/index.wxml'), 'utf8')
   // 符号已经进了 amountText,wxml 不许再自己拼 —— 拼了支出就会变成 +¥-50.00
-  // F14a(MC-011=B):金额缺字段走 money.wxs 写 ¥0.0,不再写「—」
+  // F14a(MC-011=B):金额缺字段走 money.wxs 写 ¥0,不再写「—」
   assert.match(wxml, /\{\{item\.amountText \|\| money\.amount2\(item\.amountText\)\}\}/)
   assert.match(wxml, /<wxs src="[^"]*utils\/wxs\/money\.wxs" module="money" \/>/)
   assert.doesNotMatch(wxml, /'\+¥'\s*\+/, "wxml 不得硬拼 '+¥',方向符号由 formatList 给")

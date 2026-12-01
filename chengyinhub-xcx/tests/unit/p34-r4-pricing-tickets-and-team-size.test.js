@@ -100,7 +100,7 @@ test('每张票各自对地板校验:低于地板在那张票下红字说明,按
   page.data.subType = 'guided';
   page.data.teamSize = '4';
   preview(page, { priceMin: 80, tickets: TWO });
-  assert.equal(page.data.tickets[0].error, '不能低于最低价 ¥80.0');
+  assert.equal(page.data.tickets[0].error, '不能低于最低价 ¥80');
   assert.equal(page.data.tickets[1].error, '');
   assert.equal(page.data.canConfirmPrice, false);
   page.onConfirmDisabledTap();
@@ -148,8 +148,8 @@ test('FE-G24 多票种逐张算平台服务费与预计到手,改价当场重算
   assert.deepEqual(page.data.tickets.map((t) => [t.feeText, t.takeHomeText]),
     [['¥2.07（3%）', '¥66.93'], ['¥2.97（3%）', '¥96.03']]);
   page.onTicketPriceInput({ currentTarget: { dataset: { idx: 1 } }, detail: { value: '100' } });
-  assert.equal(page.data.tickets[1].feeText, '¥3.0（3%）');
-  assert.equal(page.data.tickets[1].takeHomeText, '¥97.0');
+  assert.equal(page.data.tickets[1].feeText, '¥3（3%）');
+  assert.equal(page.data.tickets[1].takeHomeText, '¥97');
   page.onTicketPriceInput({ currentTarget: { dataset: { idx: 0 } }, detail: { value: '' } });
   assert.equal(page.data.tickets[0].feeText, '', '没填价不出服务费');
   assert.match(wxml, /<view class="pg-fee" wx:if="\{\{item\.feeText\}\}">/);

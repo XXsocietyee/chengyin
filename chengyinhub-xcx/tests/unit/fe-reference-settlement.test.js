@@ -21,19 +21,19 @@ test('按场次分组：主办方、核销人次、参考金额与状态都照�
   const g = view.groups[0];
   assert.equal(g.title, '示例站点 · 周六场');
   assert.equal(g.metaText, '主办方：示例主办方 · 核销 2 人次');
-  assert.deepEqual(view.stats.map((s) => s.value), ['¥12.5', '¥8.0']);
+  assert.deepEqual(view.stats.map((s) => s.value), ['¥12.5', '¥8']);
   assert.deepEqual(g.rows.map((r) => r.statusText), ['待线下结款', '已线下结清', '已作废']);
   assert.equal(g.rows[1].voucherNo, 'V-1');
   assert.deepEqual(g.rows.map((r) => r.canDispute), [true, true, false]);
   assert.deepEqual(g.openIds, [1]);
 });
 
-test('没有数据金额显示 ¥0.0；商家权益未填参考价显示「按约定」；作者自营不可异议也不待结', () => {
-  assert.deepEqual(referenceView(reply([], 0, 0), 'merchant').stats.map((s) => s.value), ['¥0.0', '¥0.0']);
+test('没有数据金额显示 ¥0；商家权益未填参考价显示「按约定」；作者自营不可异议也不待结', () => {
+  assert.deepEqual(referenceView(reply([], 0, 0), 'merchant').stats.map((s) => s.value), ['¥0', '¥0']);
   const view = referenceView(reply([group([row({ amount: 0, unitAmount: 0 }),
     row({ id: 2, supplierKind: 'AUTHOR', amount: 0, unitAmount: 0, status: 'SETTLED_OFFLINE', statusText: '作者自营' })])], 0, 0), 'payer');
   assert.equal(view.groups[0].rows[0].amountText, '按约定');
-  assert.equal(view.groups[0].rows[1].amountText, '¥0.0');
+  assert.equal(view.groups[0].rows[1].amountText, '¥0');
   assert.equal(view.groups[0].rows[1].statusText, '作者自营');
   assert.equal(view.groups[0].rows[1].canDispute, false);
   assert.deepEqual(view.groups[0].openIds, [1]);

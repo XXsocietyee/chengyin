@@ -58,7 +58,7 @@ class TopicSeatProductsTest {
         products = mock(MarketingProductMapper.class);
         roles = mock(IProductRoleService.class);
         sync = new TopicSeatProducts(topics, products, roles);
-        topic = eligibleTopic("29.90");
+        topic = eligibleTopic("29.00");
         when(topics.selectCmsTopicByIdForUpdate(TOPIC)).thenAnswer(inv -> topic);
         when(roles.isPlatformOwned(TOPIC)).thenReturn(true);
         when(products.selectByProductCode(anyString())).thenAnswer(inv -> copy(byCode.get(inv.<String>getArgument(0))));
@@ -104,8 +104,8 @@ class TopicSeatProductsTest {
         assertEquals("[2:CREATED#901, 4:CREATED#902]", changes.toString());
         MarketingProduct two = byCode.get("SEAT2-T" + TOPIC);
         MarketingProduct four = byCode.get("SEAT4-T" + TOPIC);
-        assertProductShape(two, 2, "49.90", "城南夜游·双人票");
-        assertProductShape(four, 4, "89.90", "城南夜游·四人小队票");
+        assertProductShape(two, 2, "49.00", "城南夜游·双人票");
+        assertProductShape(four, 4, "89.00", "城南夜游·四人小队票");
         for (MarketingProduct p : List.of(two, four)) {
             List<MarketingProductItem> items = itemsByProduct.get(p.getId());
             assertEquals(1, items.size(), "只绑定一个主题");
@@ -133,8 +133,8 @@ class TopicSeatProductsTest {
 
         assertEquals("[2:UPDATED#901, 4:UPDATED#902]", sync.sync(TOPIC).toString());
 
-        assertEquals(new BigDecimal("64.90"), byCode.get("SEAT2-T" + TOPIC).getCashPrice());
-        assertEquals(new BigDecimal("117.90"), byCode.get("SEAT4-T" + TOPIC).getCashPrice());
+        assertEquals(new BigDecimal("69.00"), byCode.get("SEAT2-T" + TOPIC).getCashPrice());
+        assertEquals(new BigDecimal("119.00"), byCode.get("SEAT4-T" + TOPIC).getCashPrice());
         assertEquals(2L, byCode.get("SEAT2-T" + TOPIC).getRevision());
         assertEquals(1, byCode.get("SEAT2-T" + TOPIC).getStatus());
     }
@@ -163,7 +163,7 @@ class TopicSeatProductsTest {
         assertEquals("[2:DEACTIVATED#901, 4:DEACTIVATED#902]", sync.sync(TOPIC).toString());
         assertEquals(0, byCode.get("SEAT2-T" + TOPIC).getStatus());
         assertEquals(0, byCode.get("SEAT4-T" + TOPIC).getStatus());
-        assertEquals(new BigDecimal("49.90"), byCode.get("SEAT2-T" + TOPIC).getCashPrice(), "价格不动");
+        assertEquals(new BigDecimal("49.00"), byCode.get("SEAT2-T" + TOPIC).getCashPrice(), "价格不动");
         assertEquals(2, byCode.size(), "行不删除");
 
         assertEquals("[2:UNCHANGED#901, 4:UNCHANGED#902]", sync.sync(TOPIC).toString(), "已下架再跑不改");
@@ -199,7 +199,7 @@ class TopicSeatProductsTest {
 
         MarketingProduct four = byCode.get("SEAT4-T" + TOPIC);
         assertEquals(MarketingProduct.STATUS_OFF_SALE, four.getStatus());
-        assertEquals(new BigDecimal("117.90"), four.getCashPrice());
+        assertEquals(new BigDecimal("119.00"), four.getCashPrice());
     }
 
     @Test
@@ -243,65 +243,65 @@ class TopicSeatProductsTest {
 
     @Test
     void eligibilityMatchesFulfillmentPreconditions() {
-        assertNull(TopicSeatProducts.ineligibleReason(eligibleTopic("29.90"), true));
+        assertNull(TopicSeatProducts.ineligibleReason(eligibleTopic("29.00"), true));
         assertEquals("TOPIC_MISSING", TopicSeatProducts.ineligibleReason(null, true));
-        assertEquals("NOT_PLATFORM_OWNED", TopicSeatProducts.ineligibleReason(eligibleTopic("29.90"), false));
+        assertEquals("NOT_PLATFORM_OWNED", TopicSeatProducts.ineligibleReason(eligibleTopic("29.00"), false));
 
-        CmsTopic deleted = eligibleTopic("29.90");
+        CmsTopic deleted = eligibleTopic("29.00");
         deleted.setDelFlag(2);
         assertEquals("TOPIC_DELETED", TopicSeatProducts.ineligibleReason(deleted, true));
 
-        CmsTopic off = eligibleTopic("29.90");
+        CmsTopic off = eligibleTopic("29.00");
         off.setSelfPlay(null);
         assertEquals("SELF_PLAY_OFF", TopicSeatProducts.ineligibleReason(off, true));
 
         assertEquals("SELF_PLAY_PRICE_MISSING", TopicSeatProducts.ineligibleReason(eligibleTopic("0"), true));
-        CmsTopic noPrice = eligibleTopic("29.90");
+        CmsTopic noPrice = eligibleTopic("29.00");
         noPrice.setSelfPlayPrice(null);
         assertEquals("SELF_PLAY_PRICE_MISSING", TopicSeatProducts.ineligibleReason(noPrice, true));
 
-        CmsTopic noFee = eligibleTopic("29.90");
+        CmsTopic noFee = eligibleTopic("29.00");
         noFee.setFeePlatformRate(null);
         assertEquals("FEE_SNAPSHOT_MISSING", TopicSeatProducts.ineligibleReason(noFee, true));
 
-        CmsTopic noWindow = eligibleTopic("29.90");
+        CmsTopic noWindow = eligibleTopic("29.00");
         noWindow.setEndDate(null);
         assertEquals("FULFILLMENT_WINDOW_MISSING", TopicSeatProducts.ineligibleReason(noWindow, true));
 
-        CmsTopic endOnly = eligibleTopic("29.90");
+        CmsTopic endOnly = eligibleTopic("29.00");
         endOnly.setStartDate(null);
         assertEquals("FULFILLMENT_WINDOW_MISSING", TopicSeatProducts.ineligibleReason(endOnly, true));
 
-        CmsTopic reversed = eligibleTopic("29.90");
+        CmsTopic reversed = eligibleTopic("29.00");
         reversed.setEndDate(new Date(reversed.getStartDate().getTime() - 3L * 24 * 3600 * 1000));
         assertEquals("FULFILLMENT_WINDOW_MISSING", TopicSeatProducts.ineligibleReason(reversed, true));
     }
 
     @Test
     void openEndedSelfPlayRouteIsEligibleWithUnchangedPrices() {
-        CmsTopic open = openEnded(eligibleTopic("29.90"));
+        CmsTopic open = openEnded(eligibleTopic("29.00"));
         assertNull(TopicSeatProducts.ineligibleReason(open, true), "start/end 都为空的平台自玩路线可售");
         // 其它条件照旧：开放式也不能绕过自营 / 自玩 / 价格 / 费率。
         assertEquals("NOT_PLATFORM_OWNED", TopicSeatProducts.ineligibleReason(open, false));
-        CmsTopic off = openEnded(eligibleTopic("29.90"));
+        CmsTopic off = openEnded(eligibleTopic("29.00"));
         off.setSelfPlay(0);
         assertEquals("SELF_PLAY_OFF", TopicSeatProducts.ineligibleReason(off, true));
         assertEquals("SELF_PLAY_PRICE_MISSING", TopicSeatProducts.ineligibleReason(openEnded(eligibleTopic("0")), true));
         assertEquals("SELF_PLAY_PRICE_NOT_CENTS",
                 TopicSeatProducts.ineligibleReason(openEnded(eligibleTopic("29.905")), true));
-        CmsTopic noFee = openEnded(eligibleTopic("29.90"));
+        CmsTopic noFee = openEnded(eligibleTopic("29.00"));
         noFee.setFeePlatformRate(null);
         assertEquals("FEE_SNAPSHOT_MISSING", TopicSeatProducts.ineligibleReason(noFee, true));
 
-        topic = openEnded(eligibleTopic("29.90"));
+        topic = openEnded(eligibleTopic("29.00"));
         sync.sync(TOPIC);
-        assertProductShape(byCode.get("SEAT2-T4242"), 2, "49.90", "城南夜游·双人票");
-        assertProductShape(byCode.get("SEAT4-T4242"), 4, "89.90", "城南夜游·四人小队票");
+        assertProductShape(byCode.get("SEAT2-T4242"), 2, "49.00", "城南夜游·双人票");
+        assertProductShape(byCode.get("SEAT4-T4242"), 4, "89.00", "城南夜游·四人小队票");
     }
 
     @Test
     void openEndedRouteThatGetsOnlyOneDateLosesItsSeatProducts() {
-        topic = openEnded(eligibleTopic("29.90"));
+        topic = openEnded(eligibleTopic("29.00"));
         sync.sync(TOPIC);
         topic.setStartDate(new Date(1798732800000L));
         sync.sync(TOPIC);

@@ -4,9 +4,9 @@ const app = getApp();
 const { readReducedMotion } = require('../../../utils/motion-preference.js');
 
 function money(value) {
-  if (value == null || (typeof value === 'string' && !value.trim())) return '0.0';   // D-119:金额未知写 0
+  if (value == null || (typeof value === 'string' && !value.trim())) return '0';   // D-119:金额未知写 0
   const n = Number(value);
-  return Number.isFinite(n) ? moneyFormat.decimalText(n) : '0.0';
+  return Number.isFinite(n) ? moneyFormat.decimalText(n) : '0';
 }
 
 // 阵容行只带 toType/toId+条款(后端 PricingResult.Lineup 无名称),列表先用类型兜底、名称异步补齐
