@@ -70,6 +70,36 @@ class ApiMerchantCommerceControllerTest {
     }
 
     @Test
+    void iosClientCannotCreateVirtualEntitlementOrderViaJsapi() {
+        IMerchantAccessService access = access(MerchantRoleCode.MERCHANT_MANAGER);
+        MerchantCommerceService commerce = mock(MerchantCommerceService.class);
+        IUmsMemberService members = mock(IUmsMemberService.class);
+        when(members.selectUmsMemberById(PRINCIPAL)).thenReturn(member(PRINCIPAL, "user", "wx-op-2"));
+
+        AjaxResult result = controller(access, commerce, members).createOrder(
+                payload("bizType", "premium_template", "requestId", "req-1", "clientPlatform", "ios"));
+
+        assertEquals(HttpStatus.ERROR, result.get(AjaxResult.CODE_TAG));
+        assertEquals("iOS 暂不支持购买该票种", result.get(AjaxResult.MSG_TAG));
+        verifyNoInteractions(commerce);
+    }
+
+    @Test
+    void androidClientStillCreatesEntitlementOrder() {
+        IMerchantAccessService access = access(MerchantRoleCode.MERCHANT_MANAGER);
+        MerchantCommerceService commerce = mock(MerchantCommerceService.class);
+        IUmsMemberService members = mock(IUmsMemberService.class);
+        when(members.selectUmsMemberById(PRINCIPAL)).thenReturn(member(PRINCIPAL, "user", "wx-op-2"));
+        when(commerce.createOrder(OWNER, MERCHANT_ROW, "wx-op-2", "premium_template", "req-1"))
+                .thenReturn(Collections.singletonMap("orderSn", "TPLTM_1"));
+
+        AjaxResult result = controller(access, commerce, members).createOrder(
+                payload("bizType", "premium_template", "requestId", "req-1", "clientPlatform", "android"));
+
+        assertEquals(HttpStatus.SUCCESS, result.get(AjaxResult.CODE_TAG));
+    }
+
+    @Test
     void managerChecksOrderStatusUnderOwnerMerchant() {
         IMerchantAccessService access = access(MerchantRoleCode.MERCHANT_MANAGER);
         MerchantCommerceService commerce = mock(MerchantCommerceService.class);
@@ -156,6 +186,13 @@ class ApiMerchantCommerceControllerTest {
         Map<String, Object> body = new java.util.LinkedHashMap<>();
         body.put(key, value);
         body.put(key2, value2);
+        return body;
+    }
+
+    private Map<String, Object> payload(String key, String value, String key2, String value2,
+                                        String key3, String value3) {
+        Map<String, Object> body = payload(key, value, key2, value2);
+        body.put(key3, value3);
         return body;
     }
 

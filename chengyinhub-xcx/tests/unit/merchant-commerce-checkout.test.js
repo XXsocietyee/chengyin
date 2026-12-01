@@ -125,3 +125,23 @@ test('用户取消支付后，同一权益重试必须复用 requestId 防止重
   const secondId = JSON.parse(sandbox.requests[1].data).requestId;
   assert.equal(secondId, firstId);
 });
+
+test('F3-2 iOS 不展示升级权益自助购买,下单请求带客户端平台', () => {
+  global.wx.getSystemInfoSync = () => ({ statusBarHeight: 20, platform: 'ios' });
+  const vm = page();
+  vm.loadSubs();
+  const cap = sandbox.requests.find((r) => r.url === '/api/merchant/commerce/capabilities');
+  cap.success({ code: 200, data: { selfCheckoutEnabled: true } });
+  assert.equal(vm.data.capabilityState, 'ready');
+  assert.equal(vm.data.chargeEnabled, false);
+
+  global.wx.getSystemInfoSync = () => ({ statusBarHeight: 20, platform: 'android' });
+  const android = page();
+  android.loadSubs();
+  sandbox.requests.filter((r) => r.url === '/api/merchant/commerce/capabilities').pop()
+    .success({ code: 200, data: { selfCheckoutEnabled: true } });
+  assert.equal(android.data.chargeEnabled, true);
+  android.tapTier({ currentTarget: { dataset: { key: 'premium_template' } } });
+  const order = sandbox.requests.filter((r) => r.url === '/api/merchant/commerce/order').pop();
+  assert.equal(JSON.parse(order.data).clientPlatform, 'android');
+});

@@ -14,6 +14,10 @@ const { createCheckoutWorkflow, hasCompletePaymentParams } = require('../../../u
 const { createPaymentVerifier } = require('../../../utils/checkout/payment-verifier.js');
 const { inactiveAccess, normalizeMerchantAccess } = require('../../../utils/merchant-access-policy.js');
 const { buildActiveSubscriptions } = require('../utils/merchant-subscription-view.js');
+// F3-2:升级权益是虚拟商品,iOS 不得走普通微信支付 —— iOS 上不展示自助购买,改为「联系运营开通」。
+function clientPlatform() {
+  try { return wx.getSystemInfoSync().platform || ''; } catch (e) { return ''; }
+}
 // 胶囊图标走 cy-tag-sheet 的 Figma 图标表(文件名),不再用 cy-icon 的分类图标名(L11)
 const { tagIconName } = require('../components/cy/tag-sheet/model.js');
 const { isValidMobile } = require('../../../utils/form-state.js');
@@ -563,7 +567,7 @@ Page({
     const finish = (enabled) => {
       if (!this._commerceCurrent(scope) || epoch !== this._capabilityEpoch) return;
       this.setData({ capabilityState: typeof enabled === 'boolean' ? 'ready' : 'error',
-        chargeEnabled: typeof enabled === 'boolean' ? enabled : null });
+        chargeEnabled: typeof enabled === 'boolean' ? (enabled && clientPlatform() !== 'ios') : null });
     };
     app.sendRequest({
       hideLoading: true, autoErrorToast: false,
@@ -646,7 +650,7 @@ Page({
       createOrder(payload, cb) {
         return app.sendRequest({
           url: '/api/merchant/commerce/order', method: 'POST',
-          data: JSON.stringify(payload),
+          data: JSON.stringify(Object.assign({}, payload, { clientPlatform: clientPlatform() })),
           header: { 'Content-Type': 'application/json' },
           success(res) {
             if (!that._commerceCurrent(scope)) return;
