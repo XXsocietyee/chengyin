@@ -34,8 +34,6 @@ function qaOptions(options, resolve) {
   });
 }
 
-const { stripLeadingHandMark } = require('./hand-mark.js');
-
 /** 逐字猜词:服务端 publicProjection → 槽位。BLANK 不带字符;answer/aliases/format 本来就不在回包里。 */
 function hangmanSlots(seg) {
   return ((seg && seg.slots) || []).map((slot, idx) => {

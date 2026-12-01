@@ -48,7 +48,9 @@ test('段首只去掉一个「[手写]」，中间的和第二个都留着', () 
 });
 
 test('questo 反馈去掉段首标记，没解开不给出通关句，导出键与 play 副本一致', () => {
-  assert.equal(questo.stripLeadingHandMark, undefined);
+  // play 规范源导出 stripLeadingHandMark(answer-right-moment 依赖),副本由 gen-shared-copies 生成,须同样导出且行为一致
+  assert.equal(typeof questo.stripLeadingHandMark, 'function');
+  assert.equal(questo.stripLeadingHandMark('[手写] 恭喜'), playQuesto.stripLeadingHandMark('[手写] 恭喜'));
   assert.deepEqual(Object.keys(playQuesto).sort(), Object.keys(questo).sort());
   assert.equal(questo.hangmanKit({ solved: true, feedback: '[手写] 恭喜', slots: [] }).feedback, '恭喜');
   assert.equal(questo.hangmanKit({ solved: false, lastFeedback: '[手写]再猜', slots: [] }).wrongFeedback, '再猜');

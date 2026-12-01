@@ -27,6 +27,8 @@ function componentFactory() {
       if (id.includes('playkit-questo')) return require('../../pages/play/utils/playkit-questo.js');
       // F03 字符池的纯状态函数(不判对错、不发请求)
       if (id.endsWith('/utils/letter-pool.js')) return require('../../pages/playkit/utils/letter-pool.js');
+      // 反馈句段首「[手写]」标记剥离,纯字符串函数
+      if (id.endsWith('/utils/hand-mark.js')) return require('../../pages/playkit/utils/hand-mark.js');
       throw new Error('Unexpected component port ' + id);
     },
   }, { filename: file });

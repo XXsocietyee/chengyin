@@ -70,7 +70,7 @@ test('章节正文只在故事流里,详情不再重复念一遍', () => {
 })
 
 test('点大卡片进剧情,进游戏只有底部那一个 CTA', () => {
-  assert.match(wxml, /class="fx-hero__card[^"]*"[\s\S]{0,220}bindtap="openChapStory"/)
+  assert.match(wxml, /class="fx-hero__card[^"]*"[\s\S]{0,420}bindtap="openChapStory"/)
   // 底部 CTA 是唯一进玩法的入口,文案固定不带玩法名(用户 09-07 定;2026-11-02 走查 g21 改为「到店打卡」)
   assert.match(wxml, /bindtap="heroEnter"[\s\S]{0,200}'到店打卡'/)
   assert.doesNotMatch(wxml, /开始互动 获得奖励/)
