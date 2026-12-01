@@ -33,6 +33,8 @@ function resolveApplicationResponse(res) {
     return { kind: 'none', data: null };
   }
   var application = normalizeApplication(res.data);
+  // 1201 A-01:/info 对「已通过且启用、经营身份却没能生效」的本人行附 applicationState=ACTIVATING,随行带进投影
+  if (application && res.applicationState === 'ACTIVATING') application.activationPending = true;
   return application ? { kind: 'application', data: application } : null;
 }
 
@@ -79,7 +81,7 @@ function decorateApplication(source) {
   var status = normalized.status;
   var accountStatus = normalized.accountStatus;
   var disabled = accountStatus === 2;
-  var active = status === 1 && accountStatus === 1;
+  var active = status === 1 && accountStatus === 1 && normalized.activationPending !== true;
   var rejected = status === 2;
   var statusLabel = '状态待确认';
   var statusText = '申请状态暂时无法确认，请稍后重新检查。';

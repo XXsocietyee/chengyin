@@ -67,9 +67,12 @@ function inactiveMerchant(source) {
   };
 }
 
+// 有本人商家行、但经营身份未生效的状态。ACTIVATING(1201 A-01)= 资料已通过且启用,身份还没能生效(如持久角色不是商家)。
+const APPLICATION_STATES = Object.freeze(['PENDING', 'REJECTED', 'DISABLED', 'ACTIVATING']);
+
 function inactiveAccess(raw) {
   const source = raw || {};
-  const applicationState = ['PENDING', 'REJECTED', 'DISABLED'].indexOf(source.applicationState) >= 0
+  const applicationState = APPLICATION_STATES.indexOf(source.applicationState) >= 0
     && source.roleCode === 'MERCHANT_OWNER' && validMerchant(source.merchant)
     ? source.applicationState : 'NONE';
   return {
@@ -109,7 +112,7 @@ function normalizeMerchantAccess(raw) {
   const source = raw;
   if (source.active !== true) {
     if (source.applicationState === 'NONE') return inactiveAccess(source);
-    if (['PENDING', 'REJECTED', 'DISABLED'].indexOf(source.applicationState) >= 0
+    if (APPLICATION_STATES.indexOf(source.applicationState) >= 0
         && source.roleCode === 'MERCHANT_OWNER' && validMerchant(source.merchant)) {
       return inactiveAccess(source);
     }
@@ -140,6 +143,7 @@ function roleName(roleCode) {
 }
 
 module.exports = {
+  APPLICATION_STATES,
   PERMISSIONS,
   ROLE_LABELS,
   inactiveAccess,
