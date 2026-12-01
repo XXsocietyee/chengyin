@@ -540,7 +540,7 @@ class RegistryContractTest(unittest.TestCase):
                     "architecture-day-refund-lifecycle": 76,
                     "architecture-day-integrated-changes": 982,  # Source counts: D89 adoption +5, AI recovery +8, ASR refund +1
                     "payment-intent-correctness": 30,
-                    "marketing-db-acceptance": 251,  # DEC-F17 PlatformCodeSeatOrderMySqlIT +5, ClubEventTransferCancellation 14 -> 15, PostGameOutcomeMapperMySqlIT +10 (qx-c3), PlatformPassMySqlIT +9 (D108/D113), SeatProductBackfillMySqlIT +4 (seat products 20261124 + SEATS2 open-ended), DEC-F12 RegistrationSeatInvitationMySqlIT 7 -> 11
+                    "marketing-db-acceptance": 252,  # whole-yuan SeatProductBackfillMySqlIT 4 -> 5, DEC-F17 PlatformCodeSeatOrderMySqlIT +5, ClubEventTransferCancellation 14 -> 15, PostGameOutcomeMapperMySqlIT +10 (qx-c3), PlatformPassMySqlIT +9 (D108/D113), SeatProductBackfillMySqlIT +4 (seat products 20261124 + SEATS2 open-ended), DEC-F12 RegistrationSeatInvitationMySqlIT 7 -> 11
                     "launch-l-payout": 9,  # l-payout EcomPayoutMapperMySqlIT
                     "launch-l-payout2": 6,  # l-payout2 EcomPayoutWiringMySqlIT
                     "launch-l-payout3": 9,  # l-payout3 EcomCombineMapperMySqlIT
