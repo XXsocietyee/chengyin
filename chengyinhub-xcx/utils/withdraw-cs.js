@@ -11,6 +11,8 @@ function showWithdrawCsPopup() {
     content: WITHDRAW_CS_TIP,
     confirmText: '知道了',
     showCancel: false,
+    // F2 P1 / F3-5:正文让用户去客服会话确认,这里就地给出入口
+    contact: true,
   })
 }
 
