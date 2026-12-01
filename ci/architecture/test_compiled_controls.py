@@ -70,7 +70,7 @@ class CompiledControlSourceTest(unittest.TestCase):
             self.assertFalse(output.exists())
 
     def test_wrong_repository_short_identity_and_invalid_attempt_are_not_ci_permission(self):
-        good = {"GITHUB_ACTIONS": "true", "GITHUB_REPOSITORY": "liboyang42-cpu/hengyin",
+        good = {"GITHUB_ACTIONS": "true", "GITHUB_REPOSITORY": "XXsocietyee/chengyin",
                 "GITHUB_SHA": "1" * 40, "GITHUB_RUN_ID": "123", "GITHUB_RUN_ATTEMPT": "1"}
         controls.require_ci(good)  # Pure metadata check only; not evidence of a real CI/build.
         for key, value in [("GITHUB_ACTIONS", "false"), ("GITHUB_REPOSITORY", "unapproved/repo"),
@@ -100,7 +100,7 @@ class CompiledControlSourceTest(unittest.TestCase):
         self.assertIn(b"public interface", controls.LEAF_SOURCES["architecture.leafcontrol.EmptyInterface"])
 
     def test_exact_clean_verifier_matches_both_workflow_callers_and_loads_once(self):
-        expected = "7fc4a089f2e85305a4a75bdccf910e1c0ebbd3a0"
+        expected = "1f297e0d68ab05f7d216c2dba65d8f009bf03377"
         self.assertEqual(expected, controls.VERIFIER)
         workflow = (ROOT / ".github/workflows/ci.yml").read_text()
         self.assertEqual([expected, expected], re.findall(r"(?m)^\s+ref: ([0-9a-f]{40})$", workflow))
@@ -113,7 +113,7 @@ class CompiledControlSourceTest(unittest.TestCase):
             spec.return_value.loader.exec_module.assert_called_once_with(module)
 
     def test_superseded_reviewed_verifiers_are_refused_before_loading_any_code(self):
-        for wrong in ("2181ad835d2c7e6b5d5ca0f9692849c890c7d7d1", "92fd81c313766b07087858f02967f430115642ab",
+        for wrong in ("904485a48cdc21da8b516f1223ece21e3ceca593", "fa8a9d00021969371333cc3142fc1b59eb93f6fb", "7fc4a089f2e85305a4a75bdccf910e1c0ebbd3a0", "2181ad835d2c7e6b5d5ca0f9692849c890c7d7d1", "92fd81c313766b07087858f02967f430115642ab",
                       "9041c5a64d5416f7bcb7d5d5a2eccb812911f03c"):
             with self.subTest(wrong=wrong), patch.object(controls, "git", return_value=wrong.encode()), \
                     patch.object(controls.importlib.util, "spec_from_file_location", side_effect=AssertionError("must not load superseded code")):

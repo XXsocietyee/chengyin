@@ -18,6 +18,7 @@ SQL = REPO / 'chengyinhub-admin/sql'
 OLD = SQL / 'migration_community_post_platform_20260909.sql'
 FIX = SQL / 'migration_community_legacy_route_snapshot_20261010.sql'
 RUNNER = REPO / 'ci/run_migration.py'
+LEGACY_RUNNER = REPO / 'ci/fixtures/legacy_run_migration_fafde987.py'
 PREFIX = 'cy_community_legacy_owner_it_'
 
 
@@ -179,16 +180,10 @@ class CommunityLegacyOwnerMysqlIntegrationTest(unittest.TestCase):
         self.execute("UPDATE community_post_reference SET snapshot_json=JSON_OBJECT('native',TRUE) WHERE post_id=2")
         self.execute("INSERT INTO ums_creative_square VALUES(5,101,'pending valid media','pending-image',NULL,NULL,0,NULL,1,0,'2026-10-09','2026-10-09')")
         self.stopped_without_writes(self.run_sql(OLD), self.snapshot())
-        # 当前 runner 的拦截断言照跑;下面「原 runner 会红」的历史负控需要旧历史里的 fafde987。
-        # 迁仓到 XXsocietyee/chengyin 时历史被扁平成快照,该提交已不存在,只在拿不到时跳过这半段。
-        legacy = 'fafde98723211ccbc12b78a534a0cb2c1685e361'
-        if subprocess.run(['git', 'cat-file', '-e', legacy + ':ci/run_migration.py'], cwd=REPO,
-                          stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode != 0:
-            self.skipTest('OWNER-DECISION: 原 runner 负控依赖旧仓提交 fafde987,迁仓扁平历史后不可得;'
-                          '需业主决定是否把旧 runner 作为冻结夹具入库,或退役这半段负控')
+        # 当前 runner 的拦截断言照跑;下面「原 runner 会红」的历史负控原用旧仓提交 fafde987,
+        # 迁仓后该提交不存在,改用冻结夹具(业主 12-01 决定入库,来源见夹具文件头),不再跳过。
         original = pathlib.Path(self.private.name) / 'original-runner.py'
-        original.write_bytes(subprocess.check_output(
-            ['git', 'show', legacy + ':ci/run_migration.py'], cwd=REPO))
+        original.write_bytes(LEGACY_RUNNER.read_bytes())
         result = self.run_sql(OLD, runner=original)
         self.assertEqual(1, result.returncode, result.stdout + result.stderr)
         self.assertEqual(((101, 5),), self.execute("SELECT owner_member_id,post_id FROM community_post_media WHERE upload_request_id='legacy-square-media-5-1'"))

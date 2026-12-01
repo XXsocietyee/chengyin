@@ -19,8 +19,8 @@ import sys
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
-BASE = "2ec68899099a1e250df0949a8383bf85b5d3ffe0"
-BOUNDARY_BASE = "477696c8eb2fa24bd3d7febc896415bf0d1b67c0"
+BASE = "fa8a9d00021969371333cc3142fc1b59eb93f6fb"
+BOUNDARY_BASE = "fa8a9d00021969371333cc3142fc1b59eb93f6fb"
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parent.parent
 SQL_SPLITTER_PATH = REPO / "ci/sql_splitter.py"
@@ -42,9 +42,9 @@ COMMAND_SOURCES = {
     "payment-callback-mutation": BASE,
     "registration-refund-dispatch": BASE,
     "coop-deposit-refund": BASE,
-    "coop-original-produce": "54c524ca99204804b6b84af517359eabc8c6ee8d",
-    "npc-asr-original-quota-handoff": "379d5615608663c47302598ba238447b264c2bba",
-    "coop-original-manual-read": "e57f0a32037bf88b2abf1626cca4760714d88592",
+    "coop-original-produce": "fa8a9d00021969371333cc3142fc1b59eb93f6fb",
+    "npc-asr-original-quota-handoff": "fa8a9d00021969371333cc3142fc1b59eb93f6fb",
+    "coop-original-manual-read": "fa8a9d00021969371333cc3142fc1b59eb93f6fb",
 }
 
 
@@ -696,7 +696,7 @@ def manual_base(root, candidate, context, details=None):
     payload = context["payload"]
     repository = payload.get("repository", {})
     if (context["event"] != "workflow_dispatch"
-            or repository.get("full_name") != "liboyang42-cpu/hengyin"
+            or repository.get("full_name") != "XXsocietyee/chengyin"
             or not SHA.fullmatch(candidate or "")
             or candidate != context["checkout_sha"]):
         raise GateError("manual candidate does not match trusted CI event/repository")
@@ -706,8 +706,8 @@ def manual_base(root, candidate, context, details=None):
     head_ref = "refs/heads/" + branch
     git(root, "check-ref-format", head_ref)
     origin = git(root, "remote", "get-url", "--all", "origin").decode().splitlines()
-    if origin not in (["https://github.com/liboyang42-cpu/hengyin.git"],
-                      ["https://github.com/liboyang42-cpu/hengyin"]):
+    if origin not in (["https://github.com/XXsocietyee/chengyin.git"],
+                      ["https://github.com/XXsocietyee/chengyin"]):
         raise GateError("origin must be the fixed public repository HTTPS remote")
     tracking = "refs/remotes/origin/" + branch
     git(root, "fetch", "--no-tags", "--no-recurse-submodules", "origin",
@@ -756,7 +756,7 @@ def comparison_base(root, candidate, supplied, context, details=None):
     event, payload, checkout = context["event"], context["payload"], context["checkout_sha"]
     if not SHA.fullmatch(checkout or ""):
         raise GateError("invalid CI checkout SHA")
-    if payload.get("repository", {}).get("full_name") != "liboyang42-cpu/hengyin":
+    if payload.get("repository", {}).get("full_name") != "XXsocietyee/chengyin":
         raise GateError("wrong CI repository")
     if event == "pull_request":
         pr = payload["pull_request"]
@@ -788,7 +788,7 @@ def comparison_base(root, candidate, supplied, context, details=None):
 
 
 def ci_context(environ):
-    if environ.get("GITHUB_ACTIONS") != "true" or environ.get("GITHUB_REPOSITORY") != "liboyang42-cpu/hengyin":
+    if environ.get("GITHUB_ACTIONS") != "true" or environ.get("GITHUB_REPOSITORY") != "XXsocietyee/chengyin":
         raise GateError("trusted GitHub CI context required; no arbitrary local comparison-base default")
     return {"event": environ["GITHUB_EVENT_NAME"], "checkout_sha": environ["GITHUB_SHA"],
             "payload": json.loads(Path(environ["GITHUB_EVENT_PATH"]).read_text())}

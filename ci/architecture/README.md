@@ -4,7 +4,7 @@
 
 ## 固定存量，增量比较
 
-`baseline.json` 始终从公共 `2ec68899099a1e250df0949a8383bf85b5d3ffe0` 的 git blob 精确再生成核对，保持 2,948 条 Mapper 语句、94 条依赖声明、表字段写入口提示及传递 include 指纹；不按新候选重建、增补例外。其字节及 verifier 的修改需要受信任 verifier 的新固定 SHA，不能由候选自豁免。普通门禁测试、README 变化本身不阻断。
+`baseline.json` 始终从 `gate.BASE`（2026-12-01 业主选 A 后为 XXsocietyee/chengyin 的 `fa8a9d00021969371333cc3142fc1b59eb93f6fb`，即 11-26 快照导入；旧仓库 2ec68899 等历史已不存在，现有分层违规并入新基线）的 git blob 精确再生成核对，保持 3,969 条 Mapper 语句、依赖声明、表字段写入口提示及传递 include 指纹；不按新候选重建、增补例外。其字节及 verifier 的修改需要受信任 verifier 的新固定 SHA，不能由候选自豁免。普通门禁测试、README 变化本身不阻断。
 
 本次影响另用可信 GitHub CI 事件校验的 `--compare-base`，不是永远 diff 2ec→candidate：
 
