@@ -132,7 +132,8 @@ test('同一账号隐藏时保存完成不改页面，返回后恢复真实结�
 test('图片选择迟回不能跨身份或隐藏写进相册', () => {
   for (const action of ['identity', 'hide']) {
     const h = mount(); ready(h); h.page.addGallery();
-    if (action === 'identity') h.identity('8'); else h.page.onHide();
+    // 27c8c9bf:选图面板盖住页面触发的那次 onHide 算选图本身(不清编辑);真正离开是面板回来之后的下一次 hide
+    if (action === 'identity') h.identity('8'); else { h.page.onHide(); h.page.onShow(); h.page.onHide(); }
     h.picked(['late.jpg']); assert.ok(!pics(h).includes('late.jpg'));
   }
 });

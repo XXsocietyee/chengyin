@@ -191,6 +191,11 @@ const KEYFRAMES_EXEMPT = new Map([
   ['pr-metal',
     '2026-10-22 业主口述的主题详情动效(docs/design/动效界面落地_20261022)。' +
     '通行证背面黑金属反光扫过，无限循环，没有终点态。'],
+  /* 2026-11-30 合 wave2:1e763f00 把游玩页长按进度条从「JS 首帧 setData + transition」改成挂上即走的 CSS 动画 */
+  ['drow-hold-fill',
+    '游玩页长按确认的进度条(.drow__hold--run):每次按下 wx:if 重新挂载、从 0 走满 3000ms(= RUN_HOLD_MS)。' +
+    '「从 0 重启」正是本元素要的语义 —— 松手再按必须从空开始,不存在本门禁要防的重触发抖动;' +
+    'transition 版需要 JS 先 setData 一帧起点再翻终点,1e763f00 正是为去掉这次 setData 才改成动画。只写 transform。'],
 ])
 
 /* CHANGELOG
