@@ -179,7 +179,7 @@ function assertStateMarkup(wxml) {
   assert.match(wxml, /<cy-inline-error[^>]*wx:if="\{\{entryError\}\}"[^>]*bind:action="retryAll"/,
     '登录/身份确认失败必须落页内内联错误并可重试')
   // 2026-11-21 #890 DevTools 走查:拒权与其他商家页同一无权限态(锁 + 标题 + 一个动作,居中),不再是蓝条压空页。
-  assert.match(wxml, /<cy-empty wx:elif="\{\{accessState === 'not-member'\}\}" kind="no-permission" fill size="lg" title="当前身份不能查看营销" cta="申请入驻" bind:cta="onDenyCta" \/>/,
+  assert.match(wxml, /<cy-empty wx:elif="\{\{accessState === 'not-member'\}\}" kind="no-permission" fill size="lg" title="当前身份不能查看营销" cta="\{\{denyCta \|\| '申请入驻'\}\}" bind:cta="onDenyCta" \/>/,   // 1201 A-01:有本人商家行时 denyCta=查看申请状态
     '非商家成员必须落统一无权限态 + 申请入驻')
   assert.match(wxml, /<cy-empty wx:elif="\{\{accessState === 'denied'\}\}" kind="no-permission" fill size="lg" title="你的岗位还不能查看营销数据" cta="重新确认" bind:cta="retryAll" \/>/,
     '岗位拒权必须落统一无权限态 + 重新确认')
