@@ -48,7 +48,7 @@ class CollectorTest(unittest.TestCase):
         self.tool = self.root / ".git/fake-jdk/bin/jdeps"
         self.tool.parent.mkdir(parents=True)
         self.tool.write_text("TEST FIXTURE ONLY; not an executable JDK")
-        self.env = {"GITHUB_ACTIONS": "true", "GITHUB_REPOSITORY": "liboyang42-cpu/hengyin",
+        self.env = {"GITHUB_ACTIONS": "true", "GITHUB_REPOSITORY": "XXsocietyee/chengyin",
                     "GITHUB_SHA": self.git("rev-parse", "HEAD"), "GITHUB_RUN_ID": "123",
                     "GITHUB_RUN_ATTEMPT": "2", "JAVA_HOME": str(self.tool.parent.parent)}
         self.calls = []

@@ -55,7 +55,7 @@ def class_entries(data, prefix=""):
 def bind_identity(root, artifact, identity, env):
     head = shared.git(root, "rev-parse", "HEAD").decode().strip()
     if (env.get("GITHUB_ACTIONS") != "true"
-            or env.get("GITHUB_REPOSITORY") != "liboyang42-cpu/hengyin"
+            or env.get("GITHUB_REPOSITORY") != "XXsocietyee/chengyin"
             or not shared.SHA.fullmatch(head) or head != env.get("GITHUB_SHA")):
         raise shared.GateError("actual CI checkout identity required")
     if shared.git(root, "status", "--porcelain", "--untracked-files=all").strip():
