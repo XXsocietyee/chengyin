@@ -2,6 +2,7 @@
 // 本模块不算价、不推断资格:所有金额、优惠、交付条款都原样取自 /api/registration/quote
 // 与 /api/marketing/promotions/catalog 的回包;拿不到的字段保持「不显示」,不补 0、不补默认条款。
 const datetime = require('../../../utils/datetime.js');
+const moneyFormat = require('../../../utils/money-format.js');
 const { formatMinuteDots } = datetime;
 // datetime.toTimestamp 无效时返回 NaN;这里统一成 null,便于「缺字段 = 不显示」判断
 function toTimestamp(v) {
@@ -182,7 +183,7 @@ function catalogView(data) {
     key: 'offer-' + (o.offerCode || o.name),
     name: o.name || '',
     saveText: o.available && isNum(o.differenceAmount) && Number(o.differenceAmount) > 0
-      ? ('省 ¥' + yuan(o.differenceAmount)) : '',
+      ? ('省 ' + moneyFormat.yuan(o.differenceAmount)) : '',
     available: o.available === true,
     reason: o.available === true ? '' : (PROMO_REASON_TEXT[o.reasonCode] || '暂不可用')
   })).filter((o) => o.name);

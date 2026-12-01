@@ -17,6 +17,7 @@
   <cy-loading-mask id="cy-loading" />
   <cy-modal-host id="cy-modal-host" />
 <wxs src="../../../utils/wxs/img.wxs" module="img" />
+<wxs src="../../../utils/wxs/money.wxs" module="money" />
   <view class="slopes-back" style="top: {{chrome.actionTop}}px;" bindtap="goBack" aria-role="button" aria-label="返回上一页" hover-class="cy-pressed" hover-stay-time="80">
     <view class="slopes-back__ico"></view>
   </view>
