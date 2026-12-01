@@ -13,7 +13,9 @@ const SUCCESS_TOAST = '已撤回漫游定位同意';
 const settle = (ms = 0) => new Promise(resolve => setTimeout(resolve, ms));
 
 function harness() {
-  const h = { requests: [], toasts: [], storage: new Map() };
+  // a1a5f33a 起失败改为写在撤回按钮下(submitError 行内错误)、不再弹 toast；
+  // notices 按时间顺序记录用户可见结果：成功 toast + 失败行内错误。
+  const h = { requests: [], toasts: [], notices: [], storage: new Map() };
   for (const file of [SHEET, CLIENT, BG]) delete require.cache[require.resolve(file)];
   const { createConsentClient } = require(CLIENT);
   const client = createConsentClient({
@@ -25,14 +27,17 @@ function harness() {
   });
   global.getApp = () => ({ getUserID: () => 9, recordConsent: (input) => client.record(input) });
   global.wx = {
-    showToast: (o) => h.toasts.push(o.title), stopLocationUpdate(o) { if (o && o.complete) o.complete(); },
+    showToast: (o) => { h.toasts.push(o.title); h.notices.push(o.title); }, stopLocationUpdate(o) { if (o && o.complete) o.complete(); },
     offLocationChange() {}, getStorageSync: () => '', setStorageSync() {}, removeStorageSync() {},
   };
   let def;
   global.Component = (config) => { def = config; };
   require(SHEET);
   h.sheet = Object.assign({}, def.methods, { data: JSON.parse(JSON.stringify(def.data)) });
-  h.sheet.setData = (patch) => Object.assign(h.sheet.data, patch);
+  h.sheet.setData = (patch) => {
+    Object.assign(h.sheet.data, patch);
+    if (patch && patch.submitError) h.notices.push(patch.submitError);
+  };
   h.sheet.triggerEvent = () => {};
   h.revokes = () => h.requests.filter(r => r.url === '/api/compliance/consents');
   h.readbacks = () => h.requests.filter(r => r.url === '/api/compliance/consents/latest');
@@ -60,7 +65,7 @@ test('SC-PRIV-03 超时/HTTP500/业务失败/回包丢失都不提示撤回成�
   h.readbacks().at(-1).success(notRevoked);
   await settle();
   assert.equal(h.sheet.data.submitting, false, '超时必须释放提交态，否则无法重试');
-  assert.deepEqual(h.toasts, ['本机漫游已停，记录待确认']);
+  assert.deepEqual(h.notices, ['本机漫游已停，记录待确认']);
 
   // 2) HTTP 500
   h.sheet.withdrawRoamLocationConsent();
@@ -85,8 +90,8 @@ test('SC-PRIV-03 超时/HTTP500/业务失败/回包丢失都不提示撤回成�
   h.readbacks().at(-1).success(notRevoked);
   await settle();
 
-  assert.equal(h.toasts.includes(SUCCESS_TOAST), false, '任何失败都不得提示撤回成功');
-  assert.equal(h.toasts.length, 5);
+  assert.equal(h.notices.includes(SUCCESS_TOAST), false, '任何失败都不得提示撤回成功');
+  assert.equal(h.notices.length, 5);
   assert.equal(h.sheet.data.submitting, false);
 
   // 5) 重试:同一 requestId(服务端按幂等号回放已落库的那一行),这次回包到达
@@ -94,8 +99,8 @@ test('SC-PRIV-03 超时/HTTP500/业务失败/回包丢失都不提示撤回成�
   const retry = h.revokes().at(-1);
   retry.success(okRow(retry));
   await settle();
-  assert.deepEqual(h.toasts.filter(t => t === SUCCESS_TOAST), [SUCCESS_TOAST]);
-  assert.equal(h.toasts.at(-1), SUCCESS_TOAST);
+  assert.deepEqual(h.notices.filter(t => t === SUCCESS_TOAST), [SUCCESS_TOAST]);
+  assert.equal(h.notices.at(-1), SUCCESS_TOAST);
   const ids = new Set(h.revokes().map(r => JSON.parse(r.data).requestId));
   assert.equal(h.revokes().length, 6);
   assert.equal(ids.size, 1, '所有重试必须复用同一幂等号，回包丢失的那次不会被重复记账');
@@ -104,7 +109,8 @@ test('SC-PRIV-03 超时/HTTP500/业务失败/回包丢失都不提示撤回成�
   // 迟到的旧回包不能再触发第二次成功提示
   lost.success(okRow(lost));
   await settle();
-  assert.equal(h.toasts.filter(t => t === SUCCESS_TOAST).length, 1);
+  assert.equal(h.notices.filter(t => t === SUCCESS_TOAST).length, 1);
+  assert.deepEqual(h.toasts, [SUCCESS_TOAST], '失败只写行内错误，不弹 toast');
 });
 
 test('SC-PRIV-03 结果未知(超时/回包丢失)且回读显示仍未撤回:提示失败、可重试', async () => {
@@ -113,7 +119,7 @@ test('SC-PRIV-03 结果未知(超时/回包丢失)且回读显示仍未撤回:�
   h.revokes().at(-1).fail({ errMsg: 'request:fail' }); // 服务端可能已撤回
   await settle();
   assert.equal(h.readbacks().length, 1, '结果未知必须先刷新服务端');
-  assert.deepEqual(h.toasts, [], '刷新返回前不得提前下结论');
+  assert.deepEqual(h.notices, [], '刷新返回前不得提前下结论');
   assert.equal(h.sheet.data.submitting, true);
   h.readbacks().at(-1).fail({ errMsg: 'request:fail' }); // 回读本身也失败 → 失败
   await settle();
@@ -121,14 +127,14 @@ test('SC-PRIV-03 结果未知(超时/回包丢失)且回读显示仍未撤回:�
   await settle(30); // 超时
   h.readbacks().at(-1).success(notRevoked);
   await settle();
-  assert.deepEqual(h.toasts, ['本机漫游已停，记录待确认', '本机漫游已停，记录待确认']);
+  assert.deepEqual(h.notices, ['本机漫游已停，记录待确认', '本机漫游已停，记录待确认']);
   assert.equal(h.sheet.data.submitting, false);
   // 回读也超时:同样按失败,不挂起
   h.sheet.withdrawRoamLocationConsent();
   h.revokes().at(-1).fail({ errMsg: 'request:fail' });
   await settle(40);
-  assert.equal(h.toasts.length, 3);
-  assert.equal(h.toasts.includes(SUCCESS_TOAST), false);
+  assert.equal(h.notices.length, 3);
+  assert.equal(h.notices.includes(SUCCESS_TOAST), false);
   assert.equal(h.sheet.data.submitting, false);
 });
 
@@ -144,7 +150,7 @@ test('SC-PRIV-03 期望:结果未知时先回读服务端最新状态,再决定�
   // 服务端已落库:最新一条就是本次撤回
   read.success(okRow(revoke));
   await settle();
-  assert.deepEqual(h.toasts, [SUCCESS_TOAST]);
+  assert.deepEqual(h.notices, [SUCCESS_TOAST]);
   assert.equal(h.sheet.data.submitting, false);
   assert.equal(h.storage.size, 0, '刷新确认撤回后清掉待重试幂等号');
   // 业务失败(有回包)不回读,立即失败
@@ -152,5 +158,5 @@ test('SC-PRIV-03 期望:结果未知时先回读服务端最新状态,再决定�
   h.revokes().at(-1).success({ code: 500, msg: '服务繁忙' });
   await settle();
   assert.equal(h.readbacks().length, 1);
-  assert.equal(h.toasts.at(-1), '本机漫游已停，记录待确认');
+  assert.equal(h.notices.at(-1), '本机漫游已停，记录待确认');
 });

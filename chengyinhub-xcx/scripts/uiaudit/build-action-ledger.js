@@ -1957,6 +1957,18 @@ function deregisterDelegates(jsFile, slices) {
   }
 }
 
+// L01-014(1e763f00):play 页 _boundPlayOwner 在「访客本页首次登录」时调 _reloadAfterGuestLogin → reloadPlay 整页重读。
+// 那是登录生命周期的整页重载(onShow 同样触发),不是取归属的那次点击的副作用;不切断的话,任何取归属的按钮
+// 静态上都会继承全页 loadData/startGame 的写接口与 SDK。只在方法体仍是「守卫 + reloadPlay」时切,形状变了就报错重审。
+function guestLoginReloadBoundary(jsFile, slices) {
+  if (rel(jsFile) !== 'pages/play/index.js' || !slices.has('_reloadAfterGuestLogin')) return
+  const code = maskNonCodeSafely(slices.get('_reloadAfterGuestLogin'))
+  const calls = [...code.matchAll(/\b(?:this|that|self)\.([A-Za-z_$][\w$]*)\s*\(/g)].map(match => match[1])
+  if (calls.join(',') !== 'reloadPlay' || /\b(?:wx|app|getApp)\b/.test(code))
+    throw new Error('pages/play/index.js:_reloadAfterGuestLogin 不再只是整页重读,生命周期边界需要重审')
+  slices.set('_reloadAfterGuestLogin', '_reloadAfterGuestLogin() { /* 登录生命周期整页重读边界,见 guestLoginReloadBoundary */ }')
+}
+
 function handlerSlices(jsFile) {
   const sources = new Map()
   const entries = extractOwnHandlerEntries(jsFile)
@@ -1966,6 +1978,7 @@ function handlerSlices(jsFile) {
     slices.set(entry.name, sources.get(entry.file).slice(entry.start, entry.end))
   })
   deregisterDelegates(jsFile, slices)
+  guestLoginReloadBoundary(jsFile, slices)
   // [B] 把 require 进来的 helper 按「本地名」和「命名空间.成员」塞进同一张表,
   //   展开时就能跟进去;页面自己的同名方法优先(JS 里本来就是它遮蔽 import)。
   try {

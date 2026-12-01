@@ -76,7 +76,10 @@ function harness(file, method, transport, request, sharedStorage, sourceOverride
     setData(patch) { Object.assign(this.data, patch); },
     data: { reducedMotion: false, myAvatar: '', myNickname: '', pointsSheet: {}, id: '' },
     _profileAttached: true, _syncProfileReadIdentity: () => true, initializeProfile() {}, _syncCommunityProfile() {},
-    refreshCoopPublisherAccess() {}, enterConsole() {}, _syncCancellationAccount() {} };
+    refreshCoopPublisherAccess() {}, enterConsole() {}, _syncCancellationAccount() {},
+    // 9d95dc75/27c8c9bf 起商家页 onHide/onUnload 作废登录重试代次、停营收计数动画，onShow 先判已加载工作台
+    // （harness 未整链加载过，真实 _staticHomeReady 也返回 false → 走 enterConsole），均与核销 workflow 无关
+    _noteLoginLeave() {}, stopRevenueCount() {}, _staticHomeReady() { return false; } };
   const invoke = () => method === 'submitClubScan'
     ? owner[method](request.url, { code: request.data.code, data: request.data })
     : owner[method](request.url + ':' + (request.data.code || ''), '核销中', request, r => messages.push(r.msg));

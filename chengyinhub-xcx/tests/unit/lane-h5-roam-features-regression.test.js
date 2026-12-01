@@ -13,7 +13,8 @@ test('B8: /api/roam/pois 与 nearby-runners 共用 ROAM_POI_RADIUS_M', () => {
   assert.match(src, /const ROAM_POI_RADIUS_M = 3000;/);
   assert.match(src, /'\/api\/roam\/nearby-runners', 'POST', \{ lat: p\.lat, lng: p\.lng, radius: ROAM_POI_RADIUS_M \}/);
   // L05-043(业主默认项 A):不再读旧筛选设置,/api/roam/pois 一律用同一常量
-  assert.match(src, /const radiusM = ROAM_POI_RADIUS_M;\n\s*return req\('\/api\/roam\/pois', 'GET', \{ lat: String\(c\.lat\), lng: String\(c\.lng\), radius: String\(radiusM\) \}/);
+  // 波次一在常量与请求之间插入了卸载守卫 live(),允许这一行,半径来源断言不变
+  assert.match(src, /const radiusM = ROAM_POI_RADIUS_M;\n(?:\s*const live = \(\) => current\(\) && !this\._unloaded;\n)?\s*return req\('\/api\/roam\/pois', 'GET', \{ lat: String\(c\.lat\), lng: String\(c\.lng\), radius: String\(radiusM\) \}/);
   assert.doesNotMatch(src, /'\/api\/roam\/pois', 'GET', \{[^}]*radius: '3000'/);
 });
 
