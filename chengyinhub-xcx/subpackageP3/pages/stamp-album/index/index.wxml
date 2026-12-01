@@ -20,7 +20,8 @@
     <view class="al-item {{flyIdx === index ? 'is-away' : ''}}" wx:for="{{items}}" wx:key="id" id="al-item-{{index}}" bindtap="openFly" data-idx="{{index}}"
           style="left:{{item.x}}px;top:{{item.y}}px;width:{{cellImgW}}px;height:{{cellImgH}}px;transform:rotate({{item.rot}}deg);z-index:{{item.z}};"
           aria-role="button" aria-label="放大第 {{index + 1 || 1}} 枚邮票" hover-class="cy-pressed" hover-stay-time="80">
-      <image class="al-img" src="{{item.picUrl}}" mode="aspectFill" lazy-load></image>
+      <image wx:if="{{item.picUrl && !item.broken}}" class="al-img" src="{{item.picUrl}}" mode="aspectFill" lazy-load data-idx="{{index}}" binderror="onStampImgError"></image>
+      <view wx:else class="al-img al-img--missing"><cy-icon name="image" size="40" /></view>
     </view>
   </view>
 
