@@ -23,7 +23,7 @@ public final class CloudTenMySqlFixture implements AutoCloseable {
     static MysqlIntegrationTestConfig configuration(Map<String, String> env, String suite, Set<String> forbiddenSha256) {
         if (!"1".equals(env.get(GATE))) throw new IllegalArgumentException("Dedicated MySQL test gate is required");
         boolean hosted = "true".equals(env.get("GITHUB_ACTIONS"))
-                && "liboyang42-cpu/hengyin".equals(env.get("GITHUB_REPOSITORY"))
+                && "XXsocietyee/chengyin".equals(env.get("GITHUB_REPOSITORY"))
                 && "github-hosted".equals(env.get("RUNNER_ENVIRONMENT"))
                 && "Linux".equals(env.get("RUNNER_OS"));
         if (hosted && "1".equals(env.get("CHENGYIN_TEN_FEATURES_VPS")))

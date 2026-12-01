@@ -22,10 +22,10 @@ class CapacityMixedControls(unittest.TestCase):
             "RUNNER_ENVIRONMENT": "github-hosted",
             "GITHUB_WORKFLOW": "Isolated authenticated Redis recovery",
             "GITHUB_JOB": "isolated-authenticated-redis-recovery",
-            "GITHUB_REPOSITORY": "liboyang42-cpu/hengyin",
+            "GITHUB_REPOSITORY": "XXsocietyee/chengyin",
             "GITHUB_EVENT_NAME": "workflow_dispatch",
             "GITHUB_WORKFLOW_REF":
-                "liboyang42-cpu/hengyin/.github/workflows/"
+                "XXsocietyee/chengyin/.github/workflows/"
                 "isolated-authenticated-redis-recovery.yml@refs/heads/codex/test",
             "GITHUB_RUN_ID": "123", "GITHUB_RUN_ATTEMPT": "1",
             "GITHUB_SHA": "a" * 40,

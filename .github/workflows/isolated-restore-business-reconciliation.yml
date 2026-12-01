@@ -45,7 +45,7 @@ jobs:
     steps:
       - name: Validate caller source before checkout
         run: |
-          test "$GITHUB_REPOSITORY" = liboyang42-cpu/hengyin
+          test "$GITHUB_REPOSITORY" = XXsocietyee/chengyin
           test "$GITHUB_EVENT_NAME" = workflow_dispatch
           [[ "$SOURCE_SHA" =~ ^[0-9a-f]{40}$ ]]
           test "$SOURCE_SHA" = "$GITHUB_SHA"

@@ -490,7 +490,7 @@ def workflow_problems(text):
         problems.append("permissions must be contents: read only")
     if "secrets." in text:
         problems.append("must not use repository secrets")
-    if "    if: github.repository == 'liboyang42-cpu/hengyin'\n" not in text:
+    if "    if: github.repository == 'XXsocietyee/chengyin'\n" not in text:
         problems.append("job must be guarded to the public repository")
     runs_on = re.findall(r"^\s+runs-on:\s*(.+)$", text, re.MULTILINE)
     if not runs_on or any(value.strip() != "ubuntu-latest" for value in runs_on):
@@ -602,7 +602,7 @@ class WorkflowContractTest(unittest.TestCase):
             "secrets": self.text.replace("FAIL_PATH: ${{ inputs.fail_path }}",
                                          "FAIL_PATH: ${{ secrets.DB_PASSWORD }}", 1),
             "write permission": self.text.replace("  contents: read\n", "  contents: write\n", 1),
-            "no repository guard": self.text.replace("    if: github.repository == 'liboyang42-cpu/hengyin'\n", "", 1),
+            "no repository guard": self.text.replace("    if: github.repository == 'XXsocietyee/chengyin'\n", "", 1),
             "no timeout": self.text.replace("    timeout-minutes: 120\n", "", 1),
             "shallow candidate": self.text.replace("          fetch-depth: 0\n", "", 1),
             "summary skipped on failure": self.text.replace(

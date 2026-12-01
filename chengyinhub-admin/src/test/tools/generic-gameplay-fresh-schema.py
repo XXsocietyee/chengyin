@@ -218,7 +218,7 @@ def execution_profile_error(profile, platform, env):
         return None if env.get('CHENGYIN_VPS_TEST_RUN') == '1' else 'Database execution requires the dedicated test VPS (CHENGYIN_VPS_TEST_RUN=1)'
     if profile == 'github-hosted':
         if (env.get('GITHUB_ACTIONS') == 'true' and
-                env.get('GITHUB_REPOSITORY') == 'liboyang42-cpu/hengyin' and
+                env.get('GITHUB_REPOSITORY') == 'XXsocietyee/chengyin' and
                 env.get('RUNNER_ENVIRONMENT') == 'github-hosted' and
                 env.get('CHENGYIN_VPS_TEST_RUN', '') == ''):
             return None

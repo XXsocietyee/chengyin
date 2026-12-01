@@ -143,7 +143,7 @@ class RestoreBuildControls(unittest.TestCase):
             root = Path(temp).resolve(); checkout = root / 'source'; checkout.mkdir(); self.source(checkout)
             output = root / 'job-output'
             env = {'GITHUB_ACTIONS': 'true', 'RUNNER_ENVIRONMENT': 'github-hosted', 'RUNNER_OS': 'Linux',
-                   'GITHUB_REPOSITORY': 'liboyang42-cpu/hengyin', 'GITHUB_EVENT_NAME': 'workflow_dispatch',
+                   'GITHUB_REPOSITORY': 'XXsocietyee/chengyin', 'GITHUB_EVENT_NAME': 'workflow_dispatch',
                    'GITHUB_JOB': 'restore-source-build', 'GITHUB_SHA': self.identity['sourceSha'],
                    'GITHUB_RUN_ID': '123', 'GITHUB_RUN_ATTEMPT': '1', 'RUNNER_TEMP': str(root),
                    'GITHUB_OUTPUT': str(output)}
@@ -191,7 +191,7 @@ class RestoreManualRouterControls(unittest.TestCase):
 
     def invoke(self, script, **changes):
         env = {'SOURCE_SHA': 'a' * 40, 'GITHUB_SHA': 'a' * 40, 'WORKFLOW_SHA': 'a' * 40,
-               'GITHUB_REPOSITORY': 'liboyang42-cpu/hengyin', 'GITHUB_EVENT_NAME': 'workflow_dispatch',
+               'GITHUB_REPOSITORY': 'XXsocietyee/chengyin', 'GITHUB_EVENT_NAME': 'workflow_dispatch',
                'RUN_HTTP_FIXTURES': 'false', 'RUN_RESTORE_FIXTURES': 'false', 'RESTORE_SCOPE': 'full-seven'}
         env.update(changes)
         # Execute only the real fixed admission block; no checkout, build, provider or resource command.
@@ -227,7 +227,7 @@ class RestoreManualRouterControls(unittest.TestCase):
         jar = caller.split('\n  jar:\n', 1)[1].split('\n  http-fixtures:\n', 1)[0]
         self.assertIn('&& !inputs.run_http_fixtures && !inputs.run_restore_fixtures\n', jar)
         restore = caller.split('\n  restore-fixtures:\n', 1)[1]
-        self.assertIn("    if: github.repository == 'liboyang42-cpu/hengyin' && github.event_name == 'workflow_dispatch' && inputs.run_restore_fixtures && !inputs.run_http_fixtures\n", restore)
+        self.assertIn("    if: github.repository == 'XXsocietyee/chengyin' && github.event_name == 'workflow_dispatch' && inputs.run_restore_fixtures && !inputs.run_http_fixtures\n", restore)
         self.assertIn('    uses: ./.github/workflows/isolated-restore-business-reconciliation.yml\n', restore)
         self.assertIn('      source_sha: ${{ inputs.source_sha }}\n', restore)
         self.assertNotIn('runs-on:', restore); self.assertNotIn('steps:', restore); self.assertNotIn('mvn ', restore)

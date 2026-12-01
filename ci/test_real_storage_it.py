@@ -631,7 +631,7 @@ class RegistryContractTest(unittest.TestCase):
             "com.chengyinhub.business.service.ExplorationAnniversaryMySqlIT": 9,
             "com.chengyinhub.web.controller.api.PersonalExplorationExportMySqlIT": 7,
         }
-        runner = {"GITHUB_ACTIONS": "true", "GITHUB_REPOSITORY": "liboyang42-cpu/hengyin",
+        runner = {"GITHUB_ACTIONS": "true", "GITHUB_REPOSITORY": "XXsocietyee/chengyin",
                   "RUNNER_ENVIRONMENT": "github-hosted", "RUNNER_OS": "Linux"}
         suffix = rs.database_suffix(123456789, 1)
         for fqcn, tests in expected.items():
@@ -944,7 +944,7 @@ class SummaryTest(unittest.TestCase):
 
 
 class FinalEntryBindingTest(unittest.TestCase):
-    WORKFLOW = {'repository': 'liboyang42-cpu/hengyin', 'run_id': '123', 'run_attempt': '2',
+    WORKFLOW = {'repository': 'XXsocietyee/chengyin', 'run_id': '123', 'run_attempt': '2',
                 'workflow_sha': SHA, 'workflow_ref': 'refs/heads/codex/candidate', 'job': 'summary'}
 
     def test_parent_restore_mode_is_absent_not_an_approval_or_silently_filtered(self):
@@ -1283,7 +1283,7 @@ def workflow_problems(text, reg):
         problems.append("permissions must be contents: read only")
     if "secrets." in text:
         problems.append("must not use repository secrets")
-    if "if: github.repository == 'liboyang42-cpu/hengyin'" not in text:
+    if "if: github.repository == 'XXsocietyee/chengyin'" not in text:
         problems.append("plan job must be guarded to the public repository")
     runs_on = re.findall(r"^\s+runs-on:\s*(.+)$", text, re.MULTILINE)
     if not runs_on or any(value.strip() != "ubuntu-latest" for value in runs_on):
@@ -1355,7 +1355,7 @@ class M1PairTest(unittest.TestCase):
         self.root = pathlib.Path(self.temp.name)
         self.env = {"SOURCE_SHA": SHA, "OLD_SOURCE_SHA": "a" * 40, "BATCH": rs.M1_PAIR_BATCH,
                     "CLASSES": "", "TIMEZONE": "UTC", "GITHUB_RUN_ID": "40050022063", "GITHUB_RUN_ATTEMPT": "2",
-                    "GITHUB_SHA": "b" * 40, "GITHUB_REPOSITORY": "liboyang42-cpu/hengyin",
+                    "GITHUB_SHA": "b" * 40, "GITHUB_REPOSITORY": "XXsocietyee/chengyin",
                     "PAIR_STORAGE_RESULT": "success", "PAIR_SUMMARY_RESULT": "success"}
         self.old, self.new = self.root / "old", self.root / "new"
 
