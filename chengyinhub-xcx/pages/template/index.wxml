@@ -8,12 +8,10 @@
   <view class="topbar {{ topbarSolid ? 'topbar--solid' : '' }}" style="height: {{ safeTop }}px;">
     <view style="height: {{ statusBarHeight }}px;"></view>
     <view class="titBar" style="height: {{ titBarHeight }}px; padding-right: {{ headerRightInset }}px;">
-      <!-- 2026-09-19 用户拍板:模板页左上角头像商家态与玩家态都撤掉(入口各有他路:商家底栏「我的」/玩家 member tab) -->
+      <!-- 2026-12-02 统一顶栏：模板页两态与「发现」对齐——左上角铃铛 + 居中标题「模板」 -->
+      <image class="tpl-bell" src="/images/icon_bell.svg" mode="aspectFit" bindtap="goInbox" aria-role="button" aria-label="消息" hover-class="cy-pressed" hover-stay-time="80" />
+      <text class="tpl-hd-title">模板</text>
       <view class="tpl-hd-space"></view>
-      <!-- 2026-08-25:商家「模板」tab 补居中标题,与商家其余页 / 「我的」同一形态。
-           玩家「发布」tab 维持画板05 的无标题顶栏,不受影响。 -->
-      <text wx:if="{{ isMerchant }}" class="tpl-hd-title">模板</text>
-      <image class="tpl-bell" src="/images/icon_bell.svg" mode="aspectFit" bindtap="goInbox" aria-role="button" aria-label="消息"  hover-class="cy-pressed" hover-stay-time="80"/>
     </view>
   </view>
   <view style="height: {{ safeTop }}px;"></view>

@@ -55,7 +55,7 @@ Page({
           差异塞进 if,还丢掉各自的分页。 */
     ticketList: [],
     imgOn: {}, currentSwiperTicket: 0, deckPoses: [], deckStill: false, wbg: ['', ''], wbgOn: 0, navH: appGlobal.navBarHeight || 44, // v13 卡堆 / 两层模糊背景;F13 删掉「票夹 ▾」筛选,一个列表
-    flipped: false, qrState: 'idle', qrUrl: '', entering: false, startLit: false, reduced: false, meAvatar: '', // 2026-10-28 翻面入场码 + 开始游戏;r3-visual 顶栏本人头像(app.getAvatar,没有就不出)
+    flipped: false, qrState: 'idle', qrUrl: '', entering: false, startLit: false, reduced: false, // 2026-10-28 翻面入场码 + 开始游戏
     walletState: 'loading', // loading | ready | error | login | empty —— 由两条支线的状态合成
     walletErrorMsg: '',
     focusState: '',
@@ -94,7 +94,7 @@ Page({
     // 两条支线的原料。data 里没有它们,所以在这里立好,别让后面的 concat 撞上 undefined
     that._topic = { list: [], state: 'loading', err: '' };
     that._activity = { list: [], state: 'loading', err: '' };
-    that.setData({ reduced: readReducedMotion(), meAvatar: myAvatar() });
+    that.setData({ reduced: readReducedMotion() });
 
     that.getActivityList()
     that.getTopicList()
@@ -105,7 +105,7 @@ Page({
   },
 
   onShow() {
-    this._lightStart(); if (this.data.meAvatar !== myAvatar()) this.setData({ meAvatar: myAvatar() });
+    this._lightStart();
     // onLoad 已发首批请求；只有隐藏后返回才重读服务端票状态。
     const ownerChanged = this._walletOwner !== walletOwner();
     if ((!this._refreshOnShow && !ownerChanged) || this._unloaded) return;
@@ -755,7 +755,6 @@ Page({
     }, 520);
   },
   goExplore() { wx.switchTab({ url: '/pages/index/index' }); },
-  goMe() { wx.switchTab({ url: '/pages/member/index/index' }); },
 })
 
 

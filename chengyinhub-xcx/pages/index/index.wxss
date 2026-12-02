@@ -118,6 +118,7 @@ page {
 }
 .v3-hero-actions {
   position: absolute;
+  left: var(--cy-page-x);
   z-index: 12;
   gap: var(--cy-space-2);
   flex: none;
@@ -127,7 +128,7 @@ page {
 .v3-hero-greet-row {
   position: absolute;
   left: var(--cy-page-x); /* 与下方各区块同一左边距 */
-  right: 0;
+  right: var(--cy-page-x);
   z-index: 11;
   /* 与右侧头像同高并垂直居中:两者 top 相同,文字块矮于头像时会显得偏上。 */
   min-height: var(--cy-btn-h);

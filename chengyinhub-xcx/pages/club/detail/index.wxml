@@ -16,8 +16,8 @@
   </cy-nav-bar>
   <view class="club-nav-spacer" style="height: {{statusBarHeight + navBarHeight}}px;"></view>
   <!-- 不存在/加载失败 -->
-  <!-- 加载失败/不存在保持空白 -->
-  <cy-error wx:if="{{notFound}}" load-failure="{{true}}" />
+  <!-- 2026-12-02 补齐标题与返回出口，避免俱乐部不存在/加载失败时落入无操作空白错误页 -->
+  <cy-error wx:if="{{notFound}}" load-failure="{{true}}" fill size="lg" title="俱乐部没能打开" retry="返回" bind:retry="goBack" />
   <!-- PR10 F-W1-12:未登录(无会话 / 401)不是加载失败,给登录引导 -->
   <cy-empty wx:elif="{{loginRequired}}" kind="no-permission" fill size="lg"
     title="登录后查看俱乐部" cta="登录" bind:cta="onLoginRetry" />

@@ -8,6 +8,9 @@
   z-index: var(--cy-z-sheet);        /* T9:底部面板档 */
   display: flex;
   align-items: flex-end;
+  /* 2026-12-02 业主:底部弹窗与 App 对齐，左右及底部保留轻微悬浮页边距 */
+  padding: 0 var(--cy-space-3) calc(env(safe-area-inset-bottom) + var(--cy-space-3));
+  box-sizing: border-box;
 }
 .sh__mask {
   position: absolute;
@@ -55,8 +58,8 @@
   backdrop-filter: blur(var(--cy-comp-sheet-blur, 24rpx));
   -webkit-backdrop-filter: blur(var(--cy-comp-sheet-blur, 24rpx));
   color: var(--cy-text-title);
-  border-radius: var(--cy-comp-sheet-radius) var(--cy-comp-sheet-radius) 0 0;
-  padding: 0 var(--cy-page-x) calc(env(safe-area-inset-bottom) + 24rpx);
+  border-radius: var(--cy-comp-sheet-radius);
+  padding: 0 var(--cy-page-x) var(--cy-space-5);
   /* 用户定(2026-08-05):微信胶囊那条占屏幕顶部约 11%，弹窗顶还要再往下留约 20%
      —— 合计留白 ~31%，所以最高只到 70vh。原来 86vh 几乎贴着胶囊按钮。 */
   /* 用户 2026-08-10 定:弹窗顶统一贴到「胶囊底下 5px」。调用方拿不到胶囊坐标的场合

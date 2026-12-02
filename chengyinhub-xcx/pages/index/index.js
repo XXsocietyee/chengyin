@@ -902,15 +902,11 @@ Page({
     const winW = sys.windowWidth || 375;
     let capsuleTop = sys.statusBarHeight || 20;
     let heroActionsTop = 52;
-    let heroActionsRight = 16;
-    let heroActionsReserve = 68;
     try {
       const cap = wx.getMenuButtonBoundingClientRect();
       if (cap && cap.top) {
         capsuleTop = cap.top;
-        heroActionsTop = Math.round(cap.top + cap.height + 8);
-        heroActionsRight = Math.max(16, Math.round(winW - cap.right));
-        heroActionsReserve = heroActionsRight + 52;
+        heroActionsTop = Math.round(cap.top + cap.height + 12);
       }
     } catch (e) {}
     this._recoSnapPx = winW * 650 / 750;
@@ -919,7 +915,7 @@ Page({
     const heroBannerH = Math.round(winH * 0.42);
     this.setData({
       capsuleTop,
-      heroActionsTop, heroActionsRight, heroActionsReserve,
+      heroActionsTop,
       scrollH: Math.round(winH),
       heroBannerH,
     });

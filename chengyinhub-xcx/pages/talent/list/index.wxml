@@ -55,8 +55,8 @@
 
   <!-- ===== 俱乐部：单页上「我的」、下「附近」===== -->
   <view class="tab-body" wx:elif="{{activeTopTab === 'club'}}">
-      <!-- 创建俱乐部常驻顶部；商户账户互斥，继续隐藏 -->
-      <view class="club-create" wx:if="{{!isMerchantViewer}}">
+      <!-- 创建俱乐部：有俱乐部时常驻顶部；列表为空时收拢到空态主按钮，避免空态与横幅上下重复 -->
+      <view class="club-create" wx:if="{{!isMerchantViewer && (!clubsLoaded || myClubs.length || joinedClubs.length || nearbyClubs.length)}}">
         <view class="club-create-txt">创建你自己的俱乐部</view>
         <view class="club-create-btn" bindtap="onClubApply" aria-role="button" aria-label="创建俱乐部" hover-class="cy-pressed" hover-stay-time="80">创建俱乐部</view>
       </view>
@@ -85,7 +85,7 @@
           <cy-club-card class="club-card" wx:for="{{nearbyClubs}}" wx:key="id" club="{{item}}" interactive="{{true}}"
             data-id="{{item.id}}" bind:tap="goClubDetail" aria-role="button" aria-label="打开俱乐部主页"  hover-class="cy-pressed" hover-stay-time="80"/>
         </view>
-        <cy-empty wx:elif="{{!isMerchantViewer}}" title="还没有俱乐部" />
+        <cy-empty wx:elif="{{!isMerchantViewer}}" title="还没有俱乐部" cta="创建俱乐部" bind:cta="onClubApply" />
         <cy-empty wx:else title="本城还没有俱乐部" />
       </view>
       </block>

@@ -31,35 +31,23 @@
           </swiper-item>
         </swiper>
         <view class="v3-hero-head" style="padding-top:{{capsuleTop}}px;">
-          <image class="v3-home-logo" style="top:{{capsuleTop}}px;" src="/images/cy_logo_mark.png" mode="aspectFit"
-                 aria-role="img" aria-label="城瘾" />
-          <view class="v3-hero-actions flex-ac" style="top:{{heroActionsTop}}px; right:{{heroActionsRight}}px;">
+          <!-- 2026-12-02 统一顶栏：首页与漫游头像统一放左上（胶囊同行），下方保留「你好，用户名」与城市切换，去掉多余「玩家」标签 -->
+          <view class="v3-hero-actions flex-ac" style="top:{{capsuleTop}}px;">
             <view class="v3-avatar" bindtap="goUser" aria-role="button" aria-label="打开我的主页" hover-class="cy-pressed" hover-stay-time="80">
               <image src="{{userInfo.avatar || '/images/d_profile.png'}}" mode="aspectFill" />
             </view>
           </view>
-          <!-- 2026-10-27 真机走查 P-01:名字单独占一行，下面一行放「✓ 玩家 · 城市」(原同一行会把名字截成「Hi, 智能科…」) -->
-          <view class="v3-hero-greet-row" style="top:{{heroActionsTop}}px; padding-right:{{heroActionsReserve}}px;">
+          <view class="v3-hero-greet-row" style="top:{{heroActionsTop}}px;">
             <text class="v3-hero-hi">{{heroGreeting}}</text>
-            <view wx:if="{{userInfo.nickname}}" class="v3-hero-mem flex-ac">
-              <view class="v3-hero-mem-badge flex-ac flex-c">
-                <image class="v3-hero-mem-ic" src="/images/index-figma/icon-member.png" mode="aspectFit" />
-              </view>
-              <text class="v3-hero-mem-txt">玩家</text>
+            <view wx:if="{{city || cityManual}}" class="v3-hero-mem flex-ac">
               <block wx:if="{{city}}">
-                <view wx:if="{{!cityPicker}}" class="v3-hero-mem-loc" catchtap="onTapHomeCity" aria-role="button" aria-label="重新定位城市：{{city}}" hover-class="cy-pressed" hover-stay-time="80">· {{city}}</view>
+                <view wx:if="{{!cityPicker}}" class="v3-hero-mem-loc" catchtap="onTapHomeCity" aria-role="button" aria-label="重新定位城市：{{city}}" hover-class="cy-pressed" hover-stay-time="80">{{city}}</view>
                 <cy-dropdown wx:else mode="selector" range="{{manualCityOptions}}" value="{{cityPickerIndex}}" panel-width="{{160}}" bind:change="onManualCityChange" aria-label="选择城市">
-                  <text class="v3-hero-mem-loc">· {{city}}</text>
+                  <text class="v3-hero-mem-loc">{{city}}</text>
                 </cy-dropdown>
               </block>
-              <cy-dropdown wx:if="{{cityManual && !city}}" mode="selector" range="{{manualCityOptions}}" value="{{-1}}" bind:change="onManualCityChange" aria-label="选择城市">
-                <text class="v3-hero-mem-loc">· 选择城市</text>
-              </cy-dropdown>
-            </view>
-            <!-- Round5 #8:游客(没有昵称,上面这行不出)也能看到并切换城市:同一行样式,只放现有选城下拉 -->
-            <view wx:elif="{{city && cityPicker}}" class="v3-hero-guest-city flex-ac">
-              <cy-dropdown mode="selector" range="{{manualCityOptions}}" value="{{cityPickerIndex}}" panel-width="{{160}}" bind:change="onManualCityChange" aria-label="选择城市">
-                <text class="v3-hero-guest-city__txt">{{city}}</text>
+              <cy-dropdown wx:elif="{{cityManual}}" mode="selector" range="{{manualCityOptions}}" value="{{-1}}" bind:change="onManualCityChange" aria-label="选择城市">
+                <text class="v3-hero-mem-loc">选择城市</text>
               </cy-dropdown>
             </view>
           </view>

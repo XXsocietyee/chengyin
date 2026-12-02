@@ -24,8 +24,8 @@ function assertGreetRow(wxml, wxss) {
   const block = wxml.slice(start, wxml.indexOf('class="v3-hero-dots"', start));
   const hi = block.indexOf('class="v3-hero-hi"');
   const mem = block.indexOf('class="v3-hero-mem');
-  assert.ok(hi > 0 && mem > hi, 'P-01:名字在上，「✓ 玩家 · 城市」在下');
-  assert.match(block.slice(mem), /v3-hero-mem-txt">玩家<\/text>[\s\S]*?· \{\{city\}\}/);
+  assert.ok(hi > 0 && mem > hi, 'P-01:名字在上，城市在下');
+  assert.match(block.slice(mem), /v3-hero-mem-loc"[^>]*>\{\{city\}\}/);
   const row = rule(wxss, '.v3-hero-greet-row');
   assert.match(row, /flex-direction:\s*column/, 'P-01:名字必须单独占一行');
 }
