@@ -83,19 +83,34 @@ class TopicTicketPriceRuleTest {
     }
 
     @Test
-    void topicPublishKeepsTwoDecimalPriceExactly() {
+    void topicPublishKeepsWholeYuanPriceExactly() {
         OmsTicketMapper ticketMapper = mock(OmsTicketMapper.class);
         CmsTopicServiceImpl service = new CmsTopicServiceImpl();
         ReflectionTestUtils.setField(service, "omsTicketMapper", ticketMapper);
         ActivityTicketRequest ticket = validTicket();
-        ticket.setPrice(new BigDecimal("39.90"));
+        ticket.setPrice(new BigDecimal("39.00"));
 
         ReflectionTestUtils.invokeMethod(
                 service, "saveTickets", Collections.singletonList(ticket), 803L, 88L, "creator", 1, false);
 
         ArgumentCaptor<OmsTicket> written = ArgumentCaptor.forClass(OmsTicket.class);
         verify(ticketMapper).insertOmsTicket(written.capture());
-        assertEquals(new BigDecimal("39.90"), written.getValue().getPrice());
+        assertEquals(new BigDecimal("39.00"), written.getValue().getPrice());
+    }
+
+    @Test
+    void topicPublishRejectsFractionalYuanPrice() {
+        OmsTicketMapper ticketMapper = mock(OmsTicketMapper.class);
+        CmsTopicServiceImpl service = new CmsTopicServiceImpl();
+        ReflectionTestUtils.setField(service, "omsTicketMapper", ticketMapper);
+        ActivityTicketRequest ticket = validTicket();
+        ticket.setPrice(new BigDecimal("39.90"));
+
+        ServiceException ex = assertThrows(ServiceException.class, () -> ReflectionTestUtils.invokeMethod(
+                service, "saveTickets", Collections.singletonList(ticket), 804L, 88L, "creator", 1, false));
+
+        assertEquals(400, ex.getCode());
+        verify(ticketMapper, never()).insertOmsTicket(any());
     }
 
     private static ActivityTicketRequest validTicket() {
