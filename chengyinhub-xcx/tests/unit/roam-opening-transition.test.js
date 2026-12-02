@@ -76,66 +76,36 @@ function startWithLocation({ reducedMotion = false } = {}) {
   }
 }
 
-test('点击 GO 明确同意且定位成功后先进入 opening，动画完成才交给漫游地图', async () => {
+test('2026-12-02 点击 GO 明确同意且定位成功后直接进入漫游地图，不再播放 4.2s 入场动画', async () => {
   const h = startWithLocation()
   try {
     h.page.goStart()
     await settle()
-    assert.equal(h.page.data.screen, 'opening', '定位成功后不能硬切地图，应先进入开场态')
-    const opening = h.timers.find(timer => timer.delay === 4200)
-    assert.ok(opening, '常规动态效果应保留完整开场节奏')
-    opening.fn()
-    assert.equal(h.page.data.screen, 'map', '开场完成后必须进入真实漫游地图')
-    assert.equal(h.page.data.mapScale, 14, '开场结束时仍是原来的远景，不能先缩成步行圈')
-    const zoom = h.timers.find(timer => timer.delay === 650)
-    assert.ok(zoom, '露出地图后再走原来的远景→步行缩放')
-    zoom.fn()
-    assert.equal(h.page._animateZoomCalled, true)
+    assert.equal(h.page.data.screen, 'map', '定位成功后应直接进入真实漫游地图')
+    assert.equal(h.page.data.mapScale, 17, '直接落到步行缩放层级，不再停在远景开场')
+    assert.equal(h.timers.find(timer => timer.delay === 4200), undefined, '不应再安排 4.2s 开场动画定时器')
   } finally {
     h.restore()
   }
 })
 
-test('减少动态效果时仍经过 opening 语义态，但缩短为近乎瞬时过渡', async () => {
+test('减少动态效果时同样直接进入漫游地图，不阻塞在开场层', async () => {
   const h = startWithLocation({ reducedMotion: true })
   try {
     h.page.goStart()
     await settle()
-    assert.equal(h.page.data.screen, 'opening')
-    const opening = h.timers.find(timer => timer.delay === 220)
-    assert.ok(opening, '减少动态效果不能继续等待完整动画')
-    opening.fn()
     assert.equal(h.page.data.screen, 'map')
+    assert.equal(h.timers.find(timer => timer.delay === 220), undefined)
   } finally {
     h.restore()
   }
 })
 
-test('opening 期间真实地图已挂载，动画层承接 GO 到地图的视觉连续性', () => {
+test('roam WXML 已移除入场动画层与飘动装饰云块', () => {
   const wxml = fs.readFileSync(path.join(ROOT, 'pages/roam/index.wxml'), 'utf8')
-  const wxss = fs.readFileSync(path.join(ROOT, 'pages/roam/index.wxss'), 'utf8')
-  assert.match(wxml, /screen=='opening'\|\|screen=='map'\|\|screen=='arrive'/)
-  assert.match(wxml, /wx:if="\{\{screen=='opening'\}\}"[^>]*class="roam-opening"|class="roam-opening"[^>]*wx:if="\{\{screen=='opening'\}\}"/)
-  assert.match(wxml, /class="roam-opening__ribbon roam-opening__ribbon--purple"/)
-  assert.match(wxml, /class="roam-opening__ribbon roam-opening__ribbon--cyan"/)
-  assert.match(wxml, /class="roam-opening__logo"/)
-  assert.match(wxml, /wx:for="\{\{openingEmojis\}\}"/)
-  assert.doesNotMatch(wxml, /roam-opening__pulse/)
-  const openingRule = wxss.match(/\.roam-opening\{[^}]+\}/)
-  assert.ok(openingRule, '开场层必须有独立样式')
-  assert.doesNotMatch(openingRule[0], /r-openingAway/, '开场不能半途淡出，否则会露出未就绪的地图')
+  assert.doesNotMatch(wxml, /class="roam-opening"/)
+  assert.doesNotMatch(wxml, /class="roam-clouds/)
 })
-
-test('opening emoji 使用七个安全随机分区，并保持大小与转向差异', () => {
-  const page = loadRoamPage()
-  const emojis = page._buildOpeningEmojis(() => 0.37)
-  assert.equal(emojis.length, 7)
-  assert.ok(emojis.every(item => item.size >= 52 && item.size <= 98))
-  assert.ok(emojis.every(item => Math.abs(item.rotate) >= 8))
-  assert.ok(new Set(emojis.map(item => item.size)).size > 1, 'Emoji 不能全部同尺寸')
-  assert.ok(new Set(emojis.map(item => item.rotate)).size > 1, 'Emoji 不能全部同方向')
-})
-
 
 test('继续旧记录不把恢复时刻冒充原始开始时间', async () => {
   const h = startWithLocation()
@@ -143,7 +113,7 @@ test('继续旧记录不把恢复时刻冒充原始开始时间', async () => {
     h.page.data.unfinishedRoam = true
     h.page.goStart()
     await settle(); await settle()
-    assert.equal(h.page.data.screen, 'opening')
+    assert.equal(h.page.data.screen, 'map')
     assert.equal(h.page._roamStartedAt || 0, 0)
   } finally { h.restore() }
 })

@@ -27,12 +27,18 @@ test('筛选:队伍 / 地点子类 / 商家子类各管各的', () => {
   assert.equal(L.keepPoi({ type: 1, tags: '公园' }, f('shop')), false)
 })
 
-test('城市定向不能借全部或主题筛选重新出现', () => {
-  for (const productType of [1, '1', null, undefined]) {
+test('2026-12-02 城市定向可在全部和主题筛选展示，缺少玩法类型的旧数据仍过滤', () => {
+  for (const productType of [1, '1']) {
     const city = { kind: 'topic', productType };
     for (const filter of [undefined, { layer: 'all' }, { layer: 'place', sub: '主题' }])
-      assert.equal(L.keepItem(city, filter), false);
-    assert.deepEqual(L.filterOptions([], [city]).place, ['全部地点']);
+      assert.equal(L.keepItem(city, filter), true);
+    assert.deepEqual(L.filterOptions([], [city]).place, ['全部地点', '主题']);
+  }
+  for (const productType of [null, undefined]) {
+    const legacy = { kind: 'topic', productType };
+    for (const filter of [undefined, { layer: 'all' }, { layer: 'place', sub: '主题' }])
+      assert.equal(L.keepItem(legacy, filter), false);
+    assert.deepEqual(L.filterOptions([], [legacy]).place, ['全部地点']);
   }
 });
 

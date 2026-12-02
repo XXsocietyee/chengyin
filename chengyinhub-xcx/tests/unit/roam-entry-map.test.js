@@ -23,16 +23,16 @@ test('活动和招募队伍始终同时显示', () => {
   assert.deepEqual(entryMap.parseMarker(73), { kind: 'topic', id: 7 })
 })
 
-test('漫游入口地图的点位、卡片、搜索结果都排除城市定向', () => {
+test('2026-12-02 漫游入口地图包含城市定向与地点玩法，缺玩法类型的旧数据仍排除', () => {
   const point = { kind: 'topic', latitude: 31.2, longitude: 121.4, postImages: ['scene.jpg'] };
   const view = entryMap.build([
     { ...point, id: 1, productType: 1 },
     { ...point, id: 2 },
     { ...point, id: 3, productType: 2 },
   ], []);
-  assert.deepEqual(view.cards.map(row => row.id), [3]);
-  assert.deepEqual(view.searchPlaces.map(row => row.id), ['topic-3']);
-  assert.deepEqual(view.markers.map(row => row.id), [33, 35]);
+  assert.deepEqual(view.cards.map(row => row.id), [1, 3]);
+  assert.deepEqual(view.searchPlaces.map(row => row.id), ['topic-1', 'topic-3']);
+  assert.deepEqual(view.markers.map(row => row.id), [13, 33, 15, 35]);
 });
 
 test('空坐标不落到几内亚湾，活动沿用主题玩法类型', () => {

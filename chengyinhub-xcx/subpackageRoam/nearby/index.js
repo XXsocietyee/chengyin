@@ -26,9 +26,8 @@ const { MAP_AVATAR_COLORS } = require('../../utils/play-visual-tokens.js'); cons
 
 // BL-23:首屏占位走 last-location 的固定坐标;定位失败时 onLoad 换成「上次成功位置 → 固定坐标」
 const DEFAULT_CENTER = { lat: lastLocation.FIXED.latitude, lng: lastLocation.FIXED.longitude };
-/* 稿 591:1020 的角控件写死「范围 1 km」⇒ 首屏默认就是 1 km,不取 /api/team/nearby 的 3000 缺省。
- * data.scale 初值 14 本来就是按 1 km 画的(见 onRangePick 的档位表),原来 3000 与它对不上。 */
-const DEFAULT_RADIUS = 1000;
+// 2026-12-02 业主:首屏默认 20 公里展示同城主题与具体位置，避免郊区 1 公里空地图。
+const DEFAULT_RADIUS = 20000;
 const SHOW_REFRESH_MS = 60000;
 const ACTIVITY_PAGE = '/pages/activity/detail/index';
 const TOPIC_PAGE = '/pages/topic/index/index';
@@ -89,7 +88,7 @@ Page({
     hudTop: 90,
     ...MAP_KIND_DATA, mapKindSheetShow: false,
     center: DEFAULT_CENTER,
-    scale: 15,
+    scale: 11,
     markers: [],
     headerText: '附近',
     nearbyReadAccess: '',

@@ -1229,6 +1229,14 @@ Page({
           if (dataProcessor && typeof dataProcessor === 'function') {
             list = dataProcessor(list);
           }
+
+          // 2026-12-02 业主:所在城市无主题时自动回落全国精选，避免首页「编辑精选」整块消失
+          if (listName === 'recommendedTopicList' && !list.length && params && params.city_keyword) {
+            const fallbackParams = Object.assign({}, params);
+            delete fallbackParams.city_keyword;
+            that.getListData(listName, url, fallbackParams, dataProcessor);
+            return;
+          }
   
           list = decorateImgs(list);   // 多图拆分 imgArr → imgList/cover
 

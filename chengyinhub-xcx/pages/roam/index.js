@@ -152,7 +152,7 @@ const SCALE_PAUSE_MIN = 13;  // 暂停至少缩到此级别
 const OVERVIEW_PAD = 1.55;   // 暂停总览:轨迹半径 × 此系数 + 底栏留白(m)
 const CENTER_MS = 500;
 // 2026-10-29 V-07:屏幕雾两帧之间最短间隔、离屏画布倍率(见 _scheduleScreenFogRender / _trySetupScreenFog)
-const FOG_SCREEN_MIN_MS = 600;
+const FOG_SCREEN_MIN_MS = 200;
 const FOG_SCREEN_DPR = 1;
 const LINE_MS = 1500;
 const END_HOLD_MS = 3000;
@@ -3100,43 +3100,34 @@ Page({
     this._centerTimer = 0;
     this._lineTimer = 0;
     this.setData({
-      // 定位成功后先进入弧线切场。真实地图已经在这层下面挂载并预热，
-      // 但交互由开场遮罩承接；动画结束才把状态交给正式 HUD。
-      screen: 'opening',
-      openingEmojis: this._buildOpeningEmojis(),
+      // 2026-12-02 业主:删除漫游 4.2 秒入场动画，点击开始直接进入实时地图。
+      screen: 'map',
       mapReady: true,
       paused: false,
       endHoldPct: 0,
-      mapScale: SCALE_FAR,
+      mapScale: SCALE_WALK,
       center: { lat: p.lat, lng: p.lng },
       fogScreenReady: false,
       fogScreenLayers: [],
       fogScreenGuard: true,
-    }, () => { this._syncPlayHeader(); this._scheduleFootprintHint(); });
-    this._currentAddress = startTracking ? '当前位置' : '尚未开启定位';   // 只作内部状态(L05-042 后无视图读取)
-    if (this._roamOpeningTimer) clearTimeout(this._roamOpeningTimer);
-    if (this._roamZoomTimer) {
-      clearTimeout(this._roamZoomTimer);
-      this._roamZoomTimer = null;
-    }
-    this._roamOpeningTimer = setTimeout(() => {
-      this._roamOpeningTimer = null;
-      if (fogGeneration !== this._fogLifecycleGen || this.data.screen !== 'opening') return;
-      this.setData({ screen: 'map' }, () => {
-        // 开场只覆盖转场。地图露出来之后仍走原来的远景→步行缩放，不把缩完的迷雾圈当作新样式。
-        this._roamZoomTimer = setTimeout(() => {
-          this._roamZoomTimer = null;
-          if (fogGeneration !== this._fogLifecycleGen || this.data.screen !== 'map') return;
-          this._animateZoom(SCALE_FAR, SCALE_WALK, 1400, p);
-        }, 650);
-        if (!this._shootAfterStart) return;
+      fogDragging: false,
+    }, () => {
+      this._syncPlayHeader();
+      this._scheduleFootprintHint();
+      if (this._shootAfterStart) {
         this._shootAfterStart = false;
         this._shootAfterStartTimer = setTimeout(() => {
           this._shootAfterStartTimer = null;
           if (this.data.screen === 'map') this.onTakePhoto();
         }, 400);
-      });
-    }, this.data.reducedMotion ? ROAM_OPENING_REDUCED_MS : ROAM_OPENING_MS);
+      }
+    });
+    this._currentAddress = startTracking ? '当前位置' : '尚未开启定位';   // 只作内部状态(L05-042 后无视图读取)
+    if (this._roamOpeningTimer) { clearTimeout(this._roamOpeningTimer); this._roamOpeningTimer = null; }
+    if (this._roamZoomTimer) {
+      clearTimeout(this._roamZoomTimer);
+      this._roamZoomTimer = null;
+    }
     this._syncGoal();   // 目标层进地图即有内容,不是空条(§7 常驻)
     if (this._npc) this._npc.dispatch({ type: 'SESSION_STARTED' });   // 进图开场
     this._mapLoadWatch();
@@ -3512,13 +3503,13 @@ Page({
       this._fogAutoRetried = false;
       this._fogRetryShown = false;
       this._fogScreenLoadMs = Math.max(0, Date.now() - Number(found.frameStartedAt || Date.now()));
-      this.setData({ fogScreenLayers: [found], fogScreenReady: true, fogScreenGuard: false }, () => {
+      this.setData({ fogScreenLayers: [found], fogScreenReady: true, fogScreenGuard: false, fogDragging: false }, () => {
         oldLayers.forEach((layer) => { if (layer.src !== found.src) this._deleteScreenFogFile(layer.src); });
         this._completeRoamAfterFogLoad(generation);
       });
       return;
     }
-    this.setData({ fogScreenLayers: layers.slice(-2), fogScreenReady: layers.some((layer) => layer.loaded) });
+    this.setData({ fogScreenLayers: [found], fogScreenReady: true, fogDragging: false });
   },
 
   onFogScreenError(e) {
@@ -3751,28 +3742,9 @@ Page({
     }, 250);
   },
 
-  /* 第九轮 m1 第 6 项(m-drag):一层很薄的云,比地图慢。只有开始 / 松手两个时刻可用:
-     按下时云层略微显形,松手后朝地图移动方向漂过去「地图位移 × 0.35」,缓出 0.9s。
-     不跟手、不逐帧 setData;减弱动态时整层不出现。 */
-  _cloudDragBegin() {
-    if (this.data.reducedMotion || this.data.screen !== 'map') return;
-    if (!this.data.cloudOn) this.setData({ cloudOn: true });
-  },
-  _cloudDragEnd(prev, next) {
-    if (this.data.reducedMotion) { if (this.data.cloudOn) this.setData({ cloudOn: false }); return; }
-    const a = photoPins.regionBox(prev), b = photoPins.regionBox(next);
-    const size = this._fogScreenSize || { width: 390, height: 844 };
-    let dx = 0, dy = 0;
-    if (a && b) {
-      dx = -((b.w + b.wd / 2) - (a.w + a.wd / 2)) / a.wd * size.width;
-      dy = ((b.s + b.h / 2) - (a.s + a.h / 2)) / a.h * size.height;
-    }
-    const clamp = (v) => Math.max(-160, Math.min(160, v));
-    const x = clamp((this._cloudX || 0) * 0.6 + dx * 0.35);
-    const y = clamp((this._cloudY || 0) * 0.6 + dy * 0.35);
-    this._cloudX = x; this._cloudY = y;
-    this.setData({ cloudOn: false, cloudStyle: 'transform:translate3d(' + Math.round(x) + 'px,' + Math.round(y) + 'px,0)' });
-  },
+  /* 2026-12-02 业主:移除屏幕装饰云层，迷雾只跟随真实地图世界坐标。 */
+  _cloudDragBegin() {},
+  _cloudDragEnd() {},
 
   onRegionChange(e) {
     if (this.data.screen === 'entry-map' && this._entryShownOnce) { this._onEntryRegionChange(e); return; } const detail = (e && e.detail) || {};
@@ -3798,7 +3770,11 @@ Page({
       //    程序跟随(causedBy=update)照旧不遮,交给 end 阶段按真实漂移量判。
       if (byGesture) {
         this._hold = Date.now() + 60000;
-        if (this._fogMode === 'screen') this._cancelScreenFogRender();
+        if (this._fogMode === 'screen') {
+          this._cancelScreenFogRender();
+          // 拖动地图时隐藏旧静态圆洞帧，防止迷雾死贴屏幕漂移；松手后按新地理视口立即重绘
+          if (!this.data.fogDragging) this.setData({ fogDragging: true });
+        }
         this._cloudDragBegin();
       }
       return;
