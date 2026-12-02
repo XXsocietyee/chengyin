@@ -234,47 +234,19 @@
        map-markers="{{markers}}" explore-pins="{{explorePins}}" map-polyline="{{polyline}}" map-circles="{{sparkCircles}}"
        accessibility-label="{{roamMapA11y}}" reduced-motion="{{reducedMotion}}"
        bind:updated="onMapUpdated" bind:markertap="onMarkerTap" bind:regionchange="onRegionChange" bind:poitap="onPoiTap" />
-  <!-- 第九轮 m1 第 6 项(m-drag):薄云比地图慢一拍。只是画面,不吃手势;减弱动态时不出现。 -->
-  <view wx:if="{{!reducedMotion && screen=='map'}}" class="roam-clouds {{cloudOn ? 'is-on' : ''}}" style="{{cloudStyle}}" aria-hidden="true">
-    <view class="roam-cloud roam-cloud--a"></view>
-    <view class="roam-cloud roam-cloud--b"></view>
-  </view>
   <canvas type="2d" id="fogscreen" class="fogscreen-buffer"></canvas>
   <!-- P-32:设置里关掉迷雾时整层不画(足迹照常记录) -->
   <block wx:if="{{!fogOff}}">
   <view class="fogscreen-guard" wx:if="{{fogScreenGuard}}"></view>
   <image wx:for="{{fogScreenLayers}}" wx:key="version"
-         class="fogscreen {{item.loaded?'fogscreen--ready':''}}" src="{{item.src}}" mode="scaleToFill"
+         class="fogscreen {{item.loaded && !fogDragging ? 'fogscreen--ready' : ''}}" src="{{item.src}}" mode="scaleToFill"
          data-generation="{{item.generation}}" data-version="{{item.version}}"
          bindload="onFogScreenLoad" binderror="onFogScreenError" />
   </block>
   <cy-map-weather lat="{{center.lat}}" lng="{{center.lng}}" active="{{roamPageShown && screen == 'map'}}" reduced-motion="{{reducedMotion}}" />
 </view>
 <view class="vignette"></view>
-<!-- GO → 地图：粗弧线切场 → 品牌开场 → 露出已预热的真实地图。结构对齐 docs/prototypes/roam-opening-animation.html -->
-<view wx:if="{{screen=='opening'}}" class="roam-opening" aria-role="status" aria-label="正在进入自由漫游">
-  <view class="roam-opening__wipe"><view class="roam-opening__wipe-stroke"></view></view>
-  <view class="roam-opening__celebration">
-    <view class="roam-opening__ribbon roam-opening__ribbon--purple"></view>
-    <view class="roam-opening__ribbon roam-opening__ribbon--cyan"></view>
-    <text wx:for="{{openingEmojis}}" wx:key="glyph" class="roam-opening__emoji"
-           style="left:{{item.x}}%;top:{{item.y}}%;font-size:{{item.size}}rpx;animation-delay:{{item.delay}}ms;--r:{{item.rotate}}deg;--from-x:{{item.fromX}}px;--from-y:{{item.fromY}}px;--dx:{{item.dx}}px;--dy:{{item.dy}}px;--turn:{{item.turn}}deg">{{item.glyph}}</text>
-    <view class="roam-opening__hero">
-      <view class="roam-opening__logo-eat" aria-role="img" aria-label="城瘾 Logo 吃豆动画">
-        <image class="roam-opening__logo" src="/images/cy_logo_mark.png" mode="aspectFit" />
-        <view class="roam-opening__bean roam-opening__bean--1"></view>
-        <view class="roam-opening__bean roam-opening__bean--2"></view>
-        <view class="roam-opening__bean roam-opening__bean--3"></view>
-        <view class="roam-opening__bean roam-opening__bean--4"></view>
-        <view class="roam-opening__bean roam-opening__bean--5"></view>
-        <view class="roam-opening__bean roam-opening__bean--6"></view>
-      </view>
-      <text class="roam-opening__title">出发，去发现</text>
-      <text class="roam-opening__sub">漫游已开始</text>
-    </view>
-    <text class="roam-opening__ready">正在进入附近</text>
-  </view>
-</view>
+<!-- 2026-12-02 业主:已移除漫游入场动画层，点击 GO 后直接进入真实漫游地图。 -->
 <!-- V2 任务叠层打开时由它自己承担活动上下文，隐藏可重开的顶部条，避免两张活动卡重叠。 -->
 <!-- 2026-08-04 减法:日常漫游不再出这条。它显示的 title 就是 currentAddress、进度就是 stats.explorePct,
      而底部面板的目标行和 adbar 显示的是**同两个值** —— 一屏两份,是「乱」的主要来源之一。

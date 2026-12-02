@@ -40,18 +40,19 @@ async function settled() { for (let i = 0; i < 30; i++) await Promise.resolve();
 const team = { teamId: 42, title: 'fixture team', latitude: 31, longitude: 121, maxMembers: 4, joinedCount: 2 };
 const topic = { id: 5, kind: 'topic', productType: 2, name: 'fixture topic', latitude: 31, longitude: 121, distance: 20 };
 
-test('city orientation is absent from map markers, list, counts and category options', () => {
+test('city orientation and location play topics appear in map markers, list, counts and category options; null productType stays filtered', () => {
   const h = mount(); h.page.setData({ center: { lat: 31, lng: 121 } }); h.page.refresh(h.page.data.center);
   reply(h.requests[0], 200, { code: 200, data: [] });
   reply(h.requests[1], 200, { code: 200, data: { items: [
     { ...topic, productType: 1 }, { ...topic, id: 6, productType: '1' },
     { ...topic, id: 7, productType: null }, { ...topic, id: 8, productType: 2 },
   ] } });
-  assert.deepEqual(Array.from(h.page._items, x => x.id), [8]);
-  assert.deepEqual(Array.from(h.page.data.listRows, x => x.id), [8]);
-  assert.deepEqual(Array.from(h.page.data.markers, x => x.id), [83]);
-  assert.equal(h.page.data.headerText, '附近 · 0 支队伍 · 1 处地点');
-  reply(h.requests[1], 200, { code: 200, data: { items: [{ ...topic, productType: 1 }] } });
+  assert.deepEqual(Array.from(h.page._items, x => x.id), [5, 6, 8]);
+  assert.deepEqual(Array.from(h.page.data.listRows, x => x.id), [5, 6, 8]);
+  assert.deepEqual(Array.from(h.page.data.markers, x => x.id), [53, 63, 83]);
+  assert.equal(h.page.data.headerText, '附近 · 0 支队伍 · 3 处地点');
+  assert.deepEqual(Array.from(h.page._layerOptions.place), ['全部地点', '主题']);
+  reply(h.requests[1], 200, { code: 200, data: { items: [{ ...topic, id: 7, productType: null }] } });
   assert.equal(h.page.data.listRows.length, 0);
   assert.deepEqual(Array.from(h.page._layerOptions.place), ['全部地点']);
 });

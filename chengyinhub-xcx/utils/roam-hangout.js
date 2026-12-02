@@ -3,9 +3,10 @@
 // 契约:无坐标不画点(与 searchmap.createMarkersFromActivities 同一条铁律)。
 // marker id 必须是数字(微信 <map> 契约):局 = id*10+1,活动 = id*10+2,主题 = id*10+3,三类不撞号。
 
-// 城市定向只在独立主题入口展示；旧主题缺少玩法类型时也不进入探店地图。
+// 2026-12-02 业主:探索地图展示城瘾主题（含城市定向 productType=1 与地点玩法 productType=2）及活动；旧主题缺少玩法类型时仍不进入地图。
 function isMapItem(it) {
-  return !!it && (it.kind === 'activity' || (it.kind === 'topic' && Number(it.productType) === 2));
+  const pt = it && Number(it.productType);
+  return !!it && (it.kind === 'activity' || (it.kind === 'topic' && (pt === 1 || pt === 2)));
 }
 
 const HANGOUT_FALLBACK_ICON = '/images/d_smapicon.png';

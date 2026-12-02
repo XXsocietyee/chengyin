@@ -63,10 +63,12 @@ Page({
   onShow() {
     this.setData({ pageMetaStyle: readPageStyle() });
     wx.hideTabBar();
-    // 收敛:商家玩家共用发布广场,底部 tabBar 按本地身份立即渲染(避免等 /api/publish/home 异步返回时闪 consumer)
-    // pub.role 同步用本地快照预填:发布弹窗的活动卡锁态在接口返回前也判得对(权威值随 getPublishHome 覆盖)
-    const merchantView = this.data.operationScope === 'MERCHANT'
+    // 只有明确处于商家模式或已核实商家权限激活(active=true)时才切白色商家态；
+    // 未正式通过商家入驻前一律保持黑色玩家态与玩家底栏，不乱跳商家锁屏。
+    const rawMerchant = this.data.operationScope === 'MERCHANT'
       || policy.isMerchantView({ role: app.getUserRole(), userType: app.getUserType() });
+    const merchantView = this.data.operationScope === 'MERCHANT'
+      || (rawMerchant && this._merchantActiveConfirmed === true && this._accessUser === app.getUserID());
     if (merchantView) merchantTheme.merchantPageShow();
     else merchantTheme.merchantPageRestore();
     // L06-160:reducedMotion 并入这次 setData(字阶仍在 onShow 开头单独写,dynamic-type 合同要求)
@@ -74,10 +76,10 @@ Page({
       reducedMotion: readReducedMotion(),
       tabBarRaised: true,
       isMerchant: merchantView,
-      'pub.role': app.getUserRole()
+      'pub.role': merchantView ? 'merchant' : 'player'
     });
-    // L06-161/162:凡商家视角都先查发布权限;60 秒内同账号不重拉,失败仍重试
-    if (merchantView && (this.data.merchantAccessError
+    // L06-161/162:凡可能具备商家身份都先查发布权限;60 秒内同账号不重拉,失败仍重试
+    if (rawMerchant && (this.data.merchantAccessError
       || this._accessUser !== app.getUserID() || Date.now() - (this._accessAt || 0) > 6e4)) this.loadMerchantAccess();
     // L06-048:发布能力只喂商家可见的发布弹窗(fab 仅商家显示);玩家走 tabBar 自己的发布入口
     if (merchantView) this.getPublishHome();
@@ -94,6 +96,24 @@ Page({
         if (!res || res.code != '200') { that.setData({ merchantAccessError: true }); return; }
         const access = merchantAccessPolicy.normalizeMerchantAccess(res.data);
         that._accessAt = Date.now(); that._accessUser = app.getUserID();
+        that._merchantActiveConfirmed = !!access.active;
+        if (!access.active && that.data.operationScope !== 'MERCHANT') {
+          merchantTheme.merchantPageRestore();
+          that.setData({
+            isMerchant: false,
+            merchantAccessLoaded: false,
+            canManageMerchantProjects: false,
+            merchantAccessError: false,
+            'pub.role': 'player',
+            'pub.isMerchant': false
+          });
+          return;
+        }
+        if (access.active && !that.data.isMerchant) {
+          merchantTheme.merchantPageShow();
+          that.setData({ isMerchant: true });
+          that.getPublishHome();
+        }
         that.setData({ merchantAccessError: false });
         that.applyMerchantPublishAccess(access.canManageProjects);
       },

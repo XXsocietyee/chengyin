@@ -181,21 +181,12 @@ test('分享落在据点深链页;只认数字 id;封面不用地图截屏', () 
   assert.match(deep, /merchantId/);
 });
 
-test('拖动:按下云层显形,松手后按地图位移的 0.35 倍漂移;减弱动态时不出现', () => {
+test('2026-12-02 漫游页已移除屏幕固定飘动云层，避免干扰地图世界迷雾', () => {
   const page = loadRoamPage();
   page.data.screen = 'map';
   page._cloudDragBegin();
-  assert.equal(page.data.cloudOn, true);
-  const next = { southwest: { latitude: 31.20, longitude: 121.41 }, northeast: { latitude: 31.22, longitude: 121.43 } };
-  page._fogScreenSize = { width: 390, height: 844 };
-  page._cloudDragEnd(REGION, next);
-  assert.equal(page.data.cloudOn, false);
-  assert.match(page.data.cloudStyle, /translate3d\(-68px,0px,0\)/, '地图向东走半屏,云只向左漂它的 0.35');
-  page.data.reducedMotion = true;
-  page.data.cloudOn = false;
-  page._cloudDragBegin();
-  assert.equal(page.data.cloudOn, false);
-  assert.match(read('pages/roam/index.wxml'), /wx:if="\{\{!reducedMotion && screen=='map'\}\}" class="roam-clouds/);
+  page._cloudDragEnd(REGION, REGION);
+  assert.doesNotMatch(read('pages/roam/index.wxml'), /class="roam-clouds/);
 });
 
 test('free-map 接照片图钉:callout 槽里画圆照片 + 标签,点照片等同点 marker', () => {

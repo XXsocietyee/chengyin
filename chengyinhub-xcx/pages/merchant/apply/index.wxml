@@ -22,6 +22,9 @@
   <!-- ===== 开场屏(四步之前,Figma M0) ===== -->
   <view class="intro {{morphing ? 'intro--out' : 'cy-rise-in'}}"
         wx:if="{{bootstrapState === 'ready' && mode==='form' && (introMode || morphing)}}">
+    <view class="intro-hero">
+      <image class="intro-hero__img" src="../images/merchant_coop_banner.jpg" mode="aspectFill" />
+    </view>
     <!-- j1 文案表(第十轮 f3):开场只留标题 + 开始入驻;步骤与进度由下一屏 1/4 进度条说明 -->
     <view class="intro__title">把你的店
 放进玩家的路线里</view>
