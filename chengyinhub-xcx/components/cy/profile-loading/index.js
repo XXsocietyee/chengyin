@@ -29,8 +29,10 @@ Component({
   pageLifetimes: { show() { this.syncNavigation(); } },
   methods: {
     syncNavigation() {
+      let debugView = '';
+      try { debugView = wx.getStorageSync('debug_user_view') || ''; } catch (e) {}
       this.setData({ navMode: policy.isMerchantView({
-        role: app.getUserRole(), userType: app.getUserType()
+        role: app.getUserRole(), userType: app.getUserType(), debugView: debugView
       }) ? 'merchant' : 'consumer' });
     },
     retryLoad() {

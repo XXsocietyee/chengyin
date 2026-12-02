@@ -36,3 +36,10 @@ test('2026-12-02 商家入驻开场顶部带柔和动态头图且支持减少动
   assert.match(wxss, /\.cy-motion-reduced \.intro-hero__img\s*\{\s*animation:\s*none;\s*\}/);
   assert.ok(fs.existsSync(path.join(ROOT, 'pages/merchant/images/merchant_coop_banner.jpg')));
 });
+
+test('2026-12-02 探索地图 ALL_RADIUS 不超过后端 50km 上限且 profile-loading 透传 debugView', () => {
+  const T = require('../../subpackageRoam/utils/map-team.js');
+  assert.ok(T.ALL_RADIUS > 20000 && T.ALL_RADIUS <= 50000, 'ALL_RADIUS 必须 >20km 且 <=50km 后端上限');
+  const pl = fs.readFileSync(path.join(ROOT, 'components/cy/profile-loading/index.js'), 'utf8');
+  assert.match(pl, /debug_user_view/);
+});

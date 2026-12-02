@@ -847,7 +847,7 @@ Page({
     // 2026-10-27 owner P-38:「全部」= 所有距离 —— 不再停在 20 公里档,半径放开(服务端按距离由近到远截断条数),再按全部类型显示
     if (layer !== 'team' && this._radius !== T.ALL_RADIUS) {
       this._radius = T.ALL_RADIUS;
-      this._scale = null; this.setData({ layer: 'all', layerSub: '', layerSheet: '', rangeAll: true, rangeIndex: -1, rangeText: '全部距离', scale: 5 });
+      this._scale = null; this.setData({ layer: 'all', layerSub: '', layerSheet: '', rangeAll: true, rangeIndex: -1, rangeText: '全部距离', scale: 10 });
       this.refresh(this.data.center);
       return;
     }
