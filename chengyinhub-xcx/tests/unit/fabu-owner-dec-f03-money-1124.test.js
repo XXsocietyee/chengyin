@@ -1,8 +1,8 @@
 // Lane DEC-F03(2026-11-24):业主对 F03 主题编辑页「需业主决定」各项选了默认 A,这里钉住落地行为。
 //   L03-006 没填的票价保持为空(城市定向拦「请填写票价」,自由探索 = 开售前定价;只有真填的 0 才是 0)
-//   L03-050 / L04-023 票价与活动发布同一套检查(数字、最多两位小数、上限 99999.99、栏内报错)
-//   L03-044 招募两个金额都限两位小数、大于 0、提交前保持原样
-//   L03-060 所有票种按同一份字段清单上送;L03-193 合法票价 / 自玩价统一成两位小数字符串
+//   L03-050 / L04-023 票价与活动发布同一套检查(整数元、上限 99999、栏内报错;2026-12-01 业主改整数元)
+//   L03-044 招募两个金额都限整数元、大于 0、提交前保持原样
+//   L03-060 所有票种按同一份字段清单上送;L03-193 合法票价 / 自玩价统一成「整数.00」字符串
 // 走真实发布路径:打开票种编辑器 → 不填票价 → 打开发布检查点 → 发布,断言请求体与报错。
 const { test, beforeEach } = require('node:test')
 const assert = require('node:assert/strict')
@@ -164,9 +164,8 @@ test('L03-006 只输入「.」不会存成 0;真填的 0 才是 0,上送 "0.00"'
   page.openTicketEditor({ currentTarget: { dataset: { index: -1 } } })
   fillTicketExceptPrice(page)
   input(page, 'price', '.')
+  assert.equal(page.data.editingTicket.price, '', '只敲「.」留空,不会存成 0')
   assert.equal(page.data.canSaveTicket, false)
-  page.onSaveTicketDisabledTap()
-  assert.equal(page.data.ticketPriceError, '票价须为数字，最多两位小数')
   page.saveTicket()
   assert.equal(page.data.formData.tickets.length, 0)
 
@@ -179,39 +178,38 @@ test('L03-006 只输入「.」不会存成 0;真填的 0 才是 0,上送 "0.00"'
   assert.equal(JSON.parse(topicRequests()[0].data).tickets[0].price, '0.00')
 })
 
-test('L03-050 票价输入最多两位小数、多余小数点并掉;超上限栏内报错;检查点拦「.」「12.345」「100000」', () => {
+test('L03-050 票价输入只留整数(小数点后截断);超上限栏内报错;检查点拦「.」「12.5」「100000」', () => {
   const page = makePage(1)
   page.openTicketEditor({ currentTarget: { dataset: { index: -1 } } })
   fillTicketExceptPrice(page)
   input(page, 'price', '12.345')
-  assert.equal(page.data.editingTicket.price, '12.34', '与活动发布同一个输入规整')
+  assert.equal(page.data.editingTicket.price, '12', '与活动发布同一个输入规整')
   input(page, 'price', '1.2.3')
-  assert.equal(page.data.editingTicket.price, '1.23')
+  assert.equal(page.data.editingTicket.price, '1')
   input(page, 'price', '100000')
   assert.equal(page.data.canSaveTicket, false)
   page.onSaveTicketDisabledTap()
-  assert.equal(page.data.ticketPriceError, '票价不能超过 99999.99')
-  input(page, 'price', '99999.99')
+  assert.equal(page.data.ticketPriceError, '票价不能超过 99999')
+  input(page, 'price', '99999')
   assert.equal(page.data.canSaveTicket, true)
 
   const base = { name: '票', totalStock: 1, mode: 1, meetingPoint: '广场', startTime: '2026-12-01 09:00', endTime: '2026-12-01 18:00' }
-  for (const [price, label] of [['.', '票价须为数字，最多两位小数'], ['12.345', '票价须为数字，最多两位小数'],
-    ['100000', '票价不能超过 99999.99'], [-1, '价格不能为负数']]) {
+  for (const [price, label] of [['.', '票价须为整数元，不能有小数'], ['12.5', '票价须为整数元，不能有小数'],
+    ['100000', '票价不能超过 99999'], [-1, '价格不能为负数']]) {
     page.setData({ showTicketEditor: false, 'formData.tickets': [Object.assign({}, base, { price })] })
     assert.deepEqual(ticketBlocking(page).map((b) => b.label), [label], String(price))
   }
-  page.setData({ 'formData.tickets': [Object.assign({}, base, { price: '12.30' })] })
+  page.setData({ 'formData.tickets': [Object.assign({}, base, { price: '12.00' })] })
   assert.deepEqual(ticketBlocking(page), [])
 
   const store = makePage(1)
   store.openTicketEditor({ currentTarget: { dataset: { index: -1 } } })
   fillTicketExceptPrice(store)
   input(store, 'price', '12.349')
-  assert.equal(store.data.editingTicket.price, '12.34')
+  assert.equal(store.data.editingTicket.price, '12')
   store.saveTicket()
   const saved = store.data.formData.tickets[0].price
-  assert.equal(saved, '12.34')
-  assert.equal(typeof saved, 'string', '12.349 不能落成更长的浮点')
+  assert.equal(String(saved), '12')
   store.openTicketEditor({ currentTarget: { dataset: { index: 0 } } })
   input(store, 'price', '12')
   store.saveTicket()
@@ -225,24 +223,24 @@ test('L03-050 票价输入最多两位小数、多余小数点并掉;超上限�
   const sale = makePage(2)
   sale.setData({ fePricing: { show: true, disabled: false, rows: [{ id: 1, name: '票', price: '' }] } })
   sale.onFePriceInput({ currentTarget: { dataset: { index: 0 } }, detail: { value: '12.349' } })
-  assert.equal(sale.data.fePricing.rows[0].price, '12.34')
+  assert.equal(sale.data.fePricing.rows[0].price, '12')
   assert.equal(typeof sale.data.fePricing.rows[0].price, 'string')
   sale.onFePriceInput({ currentTarget: { dataset: { index: 0 } }, detail: { value: '8' } })
   assert.equal(sale.data.fePricing.rows[0].price, '8')
 })
 
-test('L03-193 合法票价与自玩价上送两位小数字符串,纯字符串补零不四舍五入', () => {
+test('L03-193 合法票价与自玩价上送「整数.00」字符串', () => {
   const page = makePage(1)
   page.data.formData.selfPlay = true
-  page.data.formData.selfPlayPrice = '9.9'
+  page.data.formData.selfPlayPrice = '9'
   page.data.formData.tickets = [
-    { name: 'A', price: 39.9, totalStock: 10, mode: 1, meetingPoint: '广场', startTime: '2026-12-01 09:00', endTime: '2026-12-01 18:00' },
+    { name: 'A', price: 39, totalStock: 10, mode: 1, meetingPoint: '广场', startTime: '2026-12-01 09:00', endTime: '2026-12-01 18:00' },
     { name: 'B', price: '12', totalStock: 10, mode: 1, meetingPoint: '广场', startTime: '2026-12-01 09:00', endTime: '2026-12-01 18:00' },
   ]
   page._doSubmit()
   const body = JSON.parse(topicRequests()[0].data)
-  assert.deepEqual(body.tickets.map((t) => t.price), ['39.90', '12.00'])
-  assert.equal(body.selfPlayPrice, '9.90')
+  assert.deepEqual(body.tickets.map((t) => t.price), ['39.00', '12.00'])
+  assert.equal(body.selfPlayPrice, '9.00')
 })
 
 test('L03-060 改过与没改过的票按同一份字段清单上送,不带回填的 totalInventory 等服务端字段', () => {
@@ -269,27 +267,27 @@ test('L03-060 改过与没改过的票按同一份字段清单上送,不带回�
   assert.deepEqual(tickets.map((t) => t.id), [11, 12])
 })
 
-test('L03-044 权益门槛与计酬上限:输入限两位小数,必须大于 0,提交前保持原样字符串', () => {
+test('L03-044 权益门槛与计酬上限:输入只留整数,必须大于 0,提交前保持原样字符串', () => {
   const page = makePage(2)
   page.onChapterPerkMinValueInput({ detail: { value: '12.345' } })
-  assert.equal(page.data.chapterForm.perkMinValue, '12.34')
+  assert.equal(page.data.chapterForm.perkMinValue, '12')
   page.onChapterMaxPerHeadFeeInput({ detail: { value: '8.999' } })
-  assert.equal(page.data.chapterForm.maxPerHeadFee, '8.99')
+  assert.equal(page.data.chapterForm.maxPerHeadFee, '8')
 
   page.data.formData.clubId = 7
-  const perk = { recruitEnabled: 1, categoryId: 3, termsMode: 'PERK', maxMerchant: 2, perkMinValue: '12.30' }
+  const perk = { recruitEnabled: 1, categoryId: 3, termsMode: 'PERK', maxMerchant: 2, perkMinValue: '12' }
   assert.equal(page.normalizeChapterMerchantConfig(perk), true)
-  assert.equal(perk.perkMinValue, '12.30', '保持原样,不转浮点')
-  const fee = { recruitEnabled: 1, categoryId: 3, termsMode: 'REVSHARE', maxMerchant: 2, maxPerHeadFee: '8.50' }
+  assert.equal(perk.perkMinValue, '12', '保持原样,不转浮点')
+  const fee = { recruitEnabled: 1, categoryId: 3, termsMode: 'REVSHARE', maxMerchant: 2, maxPerHeadFee: '8' }
   assert.equal(page.normalizeChapterMerchantConfig(fee), true)
-  assert.equal(fee.maxPerHeadFee, '8.50')
-  for (const bad of ['12.345', '0', '.']) {
+  assert.equal(fee.maxPerHeadFee, '8')
+  for (const bad of ['12.5', '0', '.']) {
     assert.equal(page.normalizeChapterMerchantConfig({ recruitEnabled: 1, categoryId: 3, termsMode: 'PERK', maxMerchant: 2, perkMinValue: bad }), false, bad)
   }
-  assert.match(toasts.at(-1), /最多两位小数/)
+  assert.match(toasts.at(-1), /整数元/)
 
   const bag = require('../../pages/publish/utils/publish/publish-validation-bag.js').buildValidationBag({
-    formData: { productType: 2, tickets: [], chapters: [{ nodes: [], recruitEnabled: 1, categoryId: 3, termsMode: 'PERK', maxMerchant: 2, perkMinValue: '0.001' }] },
+    formData: { productType: 2, tickets: [], chapters: [{ nodes: [], recruitEnabled: 1, categoryId: 3, termsMode: 'PERK', maxMerchant: 2, perkMinValue: '0.5' }] },
   })
-  assert.equal(bag.errors.chapterRecruitPerkMin0, '第1章权益最低价值须为大于0、最多两位小数的金额')
+  assert.equal(bag.errors.chapterRecruitPerkMin0, '第1章权益最低价值须为大于 0 的整数元')
 })

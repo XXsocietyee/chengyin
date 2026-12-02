@@ -64,7 +64,7 @@
     </view>
     <view wx:if="{{shareMode === 2}}" class="fee-row">
       <text class="rate-label">{{feeName}}<text class="form-required" aria-hidden="true">*</text></text>
-      <view class="fee-input-wrap"><text class="fee-yen">¥</text><input class="fee-input" type="digit" value="{{fixedFee}}" bindinput="onFeeInput" placeholder="0.00" aria-label="填写合作费用" /><text class="rate-label">{{feeUnit}}</text></view>
+      <view class="fee-input-wrap"><text class="fee-yen">¥</text><input class="fee-input" type="number" value="{{fixedFee}}" bindinput="onFeeInput" placeholder="0" aria-label="填写合作费用" /><text class="rate-label">{{feeUnit}}</text></view>
     </view>
   </view>
 

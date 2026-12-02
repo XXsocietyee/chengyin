@@ -481,7 +481,7 @@ function ticketPriceError(value, floor) {
   if (value === '' || value == null) return '请填写终价';
   const n = Number(value);
   if (!Number.isFinite(n) || n < 0) return '请填写正确的价格';
-  if ((String(value).trim().split('.')[1] || '').length > 2) return '最多两位小数';
+  if (!/^\d+(\.0{1,2})?$/.test(String(value).trim())) return '须为整数元，不能有小数'; // 2026-12-01 业主:整数元
   if (n < Number(floor)) return '不能低于最低价 ¥' + money(floor);
   return '';
 }

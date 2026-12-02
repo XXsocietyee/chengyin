@@ -92,18 +92,18 @@ test('权益招商可选配置最低价值并原样上送，零值不通过校�
     recruitEnabled: 1, categoryId: 18, termsMode: 'PERK', perkMinValue: null, maxMerchant: 0
   }];
 
-  page.data.formData.chapters[0].perkMinValue = '50.5';
+  page.data.formData.chapters[0].perkMinValue = '50';
 
   let payload = null;
   page.sendData = (data) => { payload = data; };
   page._publishServerDraft = page.sendData // L03-010:首次发布经服务端草稿发布,上送内容不变
   page._doSubmit();
-  assert.equal(payload.chapters[0].perkMinValue, '50.5');
+  assert.equal(payload.chapters[0].perkMinValue, '50');
 
   page.data.formData.chapters[0].termsMode = 'PERK';
   page.data.formData.chapters[0].perkMinValue = '0';
   const bag = page._buildValidationBag();
-  assert.equal(bag.errors.chapterRecruitPerkMin0, '第1章权益最低价值须为大于0、最多两位小数的金额');
+  assert.equal(bag.errors.chapterRecruitPerkMin0, '第1章权益最低价值须为大于 0 的整数元');
 });
 
 test('俱乐部计酬章节重新编辑与招商开关保留档位和约定上限', () => {
@@ -151,8 +151,8 @@ test('个人内容不能选择俱乐部计酬，切回权益不遗留计酬上�
   page.data.formData.clubId = 990005;
   page.onChapterTermsModeChange({ currentTarget: { dataset: { mode: 'REVSHARE' } } });
   assert.equal(page.data.chapterForm.termsMode, 'REVSHARE');
-  page.onChapterMaxPerHeadFeeInput({ detail: { value: '0.01' } });
-  assert.equal(page.data.chapterForm.maxPerHeadFee, '0.01');
+  page.onChapterMaxPerHeadFeeInput({ detail: { value: '1' } });
+  assert.equal(page.data.chapterForm.maxPerHeadFee, '1');
   page.onChapterTermsModeChange({ currentTarget: { dataset: { mode: 'PERK' } } });
   assert.equal(page.data.chapterForm.maxPerHeadFee, null);
 });

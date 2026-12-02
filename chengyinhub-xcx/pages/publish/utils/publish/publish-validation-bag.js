@@ -136,14 +136,14 @@ function buildValidationBag(state) {
           if (chapter.termsMode === 'REVSHARE') {
             const fee = chapter.maxPerHeadFee;
             bag.require(/^\d+(\.\d{1,2})?$/.test(String(fee)) && Number.isFinite(Number(fee)) && Number(fee) > 0,
-              `chapterRecruitFee${chapterIndex}`, `第${chapterIndex + 1}章计酬上限须为大于0、最多两位小数的金额`);
+              `chapterRecruitFee${chapterIndex}`, `第${chapterIndex + 1}章计酬上限须为大于 0 的整数元`);
           }
           if (chapter.termsMode === 'PERK' && chapter.perkMinValue !== null
               && chapter.perkMinValue !== undefined && chapter.perkMinValue !== '') {
             // L03-044:与计酬上限同一规则(大于 0、最多两位小数)
             const perkMinValue = String(chapter.perkMinValue).trim();
             bag.require(priceInput.isValidPrice(perkMinValue) && Number(perkMinValue) > 0,
-              `chapterRecruitPerkMin${chapterIndex}`, `第${chapterIndex + 1}章权益最低价值须为大于0、最多两位小数的金额`);
+              `chapterRecruitPerkMin${chapterIndex}`, `第${chapterIndex + 1}章权益最低价值须为大于 0 的整数元`);
           }
           const maxMerchant = Number(chapter.maxMerchant);
           bag.require(Number.isInteger(maxMerchant) && maxMerchant >= 0 && maxMerchant <= 127,

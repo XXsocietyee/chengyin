@@ -1,28 +1,33 @@
-// 第十二轮 k1 第 9 项(j1 N2):39.99 不能变成 3999;发布活动票价用带小数点的键盘
+// 2026-12-01 业主:发布页金额一律整数元。打字时小数点及其后的数字丢掉,不会把小数位并进整数(39.9 → 39,不是 399)
 const { test } = require('node:test')
 const assert = require('node:assert/strict')
 const fs = require('node:fs')
 const path = require('node:path')
-const { typingPrice, isValidPrice } = require('../../utils/price-input.js')
+const { typingPrice, isValidPrice, priceIssue, submitPrice } = require('../../utils/price-input.js')
 
-test('逐字敲 39.99 每一步都保留小数点,最终是 39.99', () => {
+test('整数键盘逐字敲只留数字;粘贴进来的小数在小数点处截断', () => {
   let shown = ''
-  for (const ch of '39.99') shown = typingPrice(shown + ch)
-  assert.equal(shown, '39.99')
-  assert.equal(typingPrice('39.999'), '39.99', '最多两位小数')
-  assert.equal(typingPrice('3.9.9'), '3.99', '只留一个小数点')
+  for (const ch of '399') shown = typingPrice(shown + ch)
+  assert.equal(shown, '399')
+  assert.equal(typingPrice('39.99'), '39', '粘贴 39.99 → 39,不会变成 3999')
+  assert.equal(typingPrice('39.00'), '39', '服务端回来的 39.00 续打不变成 3900')
   assert.equal(typingPrice('¥12a'), '12')
+  assert.equal(typingPrice('.5'), '')
 })
 
-test('校验只认整数或一到两位小数', () => {
-  for (const ok of ['0', '39', '39.9', '39.99']) assert.ok(isValidPrice(ok), ok)
-  for (const bad of ['', '39.', '.5', '39.999', '-1', 'abc']) assert.ok(!isValidPrice(bad), bad)
+test('校验只认整数元(小数位全为 0 的旧值也算整数)', () => {
+  for (const ok of ['0', '39', '39.0', '39.00']) assert.ok(isValidPrice(ok), ok)
+  for (const bad of ['', '39.', '.5', '39.9', '39.99', '-1', 'abc']) assert.ok(!isValidPrice(bad), bad)
+  assert.equal(priceIssue('39.9'), '票价须为整数元，不能有小数')
+  assert.equal(priceIssue('100000'), '票价不能超过 99999')
+  assert.equal(submitPrice('039'), '39.00')
+  assert.equal(submitPrice('39.00'), '39.00')
 })
 
-test('发布活动的票价输入是 digit 键盘,打字时不 Number()', () => {
+test('发布活动与合作费用的金额输入用整数键盘,打字时不 Number()', () => {
   const root = path.join(__dirname, '../..')
   const wxml = fs.readFileSync(path.join(root, 'pages/publish/activity/index.wxml'), 'utf8')
-  assert.match(wxml, /<input type="digit" placeholder="请输入价格"/)
+  assert.match(wxml, /<input type="number" placeholder="请输入价格"/)
   const js = fs.readFileSync(path.join(root, 'pages/publish/activity/index.js'), 'utf8')
   assert.match(js, /field === 'price' \? priceInput\.typingPrice\(value\)/)
   const invite = fs.readFileSync(path.join(root, 'pages/coop/invite/index.js'), 'utf8')

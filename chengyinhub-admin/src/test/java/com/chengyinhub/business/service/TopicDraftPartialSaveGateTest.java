@@ -295,7 +295,7 @@ class TopicDraftPartialSaveGateTest {
         TopicCreateDTO dto = aiSimpleFreeExploreDto(1);
         ActivityTicketRequest t = new ActivityTicketRequest();
         t.setName("还没定时间的票");
-        t.setPrice(new BigDecimal("9.90"));
+        t.setPrice(new BigDecimal("9"));
         t.setTotalStock(10);
         dto.setTickets(new ArrayList<ActivityTicketRequest>(Arrays.asList(t)));
 
