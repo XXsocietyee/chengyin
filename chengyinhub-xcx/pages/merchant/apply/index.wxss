@@ -204,7 +204,7 @@ page { background: var(--cy-color-bg-page); }
  * 兜住 —— 生效前提是根节点真的挂得上 cy-motion-reduced(见 wxml 与 onShow)。 */
 
 .intro__claim { margin-top: var(--cy-space-3); text-decoration: underline; }
-.intro-hero { width: 100%; height: 420rpx; border-radius: 32rpx; overflow: hidden; margin-bottom: var(--cy-space-6); background: var(--cy-bg-subtle); }
+.intro-hero { width: 100%; height: 420rpx; border-radius: var(--cy-radius-lg); overflow: hidden; margin-bottom: var(--cy-space-6); background: var(--cy-bg-subtle); }
 .intro-hero__img { width: 100%; height: 100%; display: block; animation: merchantHeroFloat 14s ease-in-out infinite alternate; }
 .cy-motion-reduced .intro-hero__img { animation: none; }
 @keyframes merchantHeroFloat {
