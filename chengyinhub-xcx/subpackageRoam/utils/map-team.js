@@ -9,8 +9,8 @@ const { MAP_AVATAR_COLORS: C } = require('../../utils/play-visual-tokens.js');
 const { expireLeft, applicantRows } = require('./team-applicant-rows.js');
 
 const RADII = [1000, 3000, 5000, 10000, 20000];
-// 走查 P-38(业主):筛选条「全部」= 所有距离,不在范围档位里;服务端照样按距离由近到远截断条数
-const ALL_RADIUS = 1000000;
+// 2026-12-02 排查修复:后端 /api/roam/hangout/nearby 与 /api/roam/pois 硬上限 50000m(超过返回 400/500「查询半径不能超过50公里」)
+const ALL_RADIUS = 50000;
 const STATUSES = ['NONE', 'PENDING', 'JOINED', 'LEADER', 'REJECTED'];
 const TEAM_MARKER_TAG = 4;   // 与 roam-hangout.parseMarkerId 的 1/2/3 不撞号
 

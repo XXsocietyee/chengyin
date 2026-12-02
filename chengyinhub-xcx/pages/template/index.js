@@ -65,8 +65,10 @@ Page({
     wx.hideTabBar();
     // 只有明确处于商家模式或已核实商家权限激活(active=true)时才切白色商家态；
     // 未正式通过商家入驻前一律保持黑色玩家态与玩家底栏，不乱跳商家锁屏。
+    let debugView = '';
+    try { debugView = wx.getStorageSync('debug_user_view') || ''; } catch (e) {}
     const rawMerchant = this.data.operationScope === 'MERCHANT'
-      || policy.isMerchantView({ role: app.getUserRole(), userType: app.getUserType() });
+      || policy.isMerchantView({ role: app.getUserRole(), userType: app.getUserType(), debugView: debugView });
     const merchantView = this.data.operationScope === 'MERCHANT'
       || (rawMerchant && this._merchantActiveConfirmed === true && this._accessUser === app.getUserID());
     if (merchantView) merchantTheme.merchantPageShow();
