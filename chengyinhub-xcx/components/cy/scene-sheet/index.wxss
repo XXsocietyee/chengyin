@@ -11,6 +11,9 @@
   z-index: var(--cy-z-sheet);
   display: flex;
   align-items: flex-end;
+  /* 2026-12-02 业主:底部弹窗与 App 对齐，左右及底部保留轻微悬浮页边距（page 全屏档在下方覆写回 0） */
+  padding: 0 var(--cy-space-3) calc(env(safe-area-inset-bottom) + var(--cy-space-3));
+  box-sizing: border-box;
   font-family: -apple-system, BlinkMacSystemFont, "Inter", "PingFang SC", sans-serif;
   color: var(--cy-sheet-text-primary);
 }
@@ -53,12 +56,12 @@
   background: var(--cy-sheet-bg);
   border-top: var(--cy-comp-sheet-border-width) solid var(--cy-sheet-border);
   border-right: var(--cy-comp-sheet-border-width) solid var(--cy-sheet-border);
+  border-bottom: var(--cy-comp-sheet-border-width) solid var(--cy-sheet-border);
   border-left: var(--cy-comp-sheet-border-width) solid var(--cy-sheet-border);
   backdrop-filter: blur(var(--cy-comp-sheet-blur, 24rpx));
   -webkit-backdrop-filter: blur(var(--cy-comp-sheet-blur, 24rpx));
-  border-radius: var(--cy-comp-sheet-radius) var(--cy-comp-sheet-radius) 0 0;
-  /* qx-u1:第二层是拖拽越界(阻尼 / 弹簧回弹)时往下补的同色底,平时在屏幕外。page 档下面整条覆盖成 none。 */
-  box-shadow: var(--cy-sheet-inset-shadow), 0 320rpx 0 var(--cy-sheet-bg); /* ds-ok 拖拽越界补底 */
+  border-radius: var(--cy-comp-sheet-radius);
+  box-shadow: var(--cy-sheet-inset-shadow);
   /* 2026-10-23:进出场改 transition(见 index.js 头注释)。起点态在屏外,挂上 .ss--in 才升起;
      退场摘掉 .ss--in 落回屏外。时长读按档位重定义过的 --cy-motion-sheet-in / -out,曲线慢快慢(业主 09-06 定)。 */
   transform: translateY(100%);
@@ -241,7 +244,7 @@
 /* G-1 page 档(2026-10-27 业主:订单详情 / 优惠券 / 邀请好友 / 漫游历史「不能是弹窗」):
    满屏页面底、无圆角无描边无玻璃,不从底部升起而是淡入 —— 面板不能带 transform,
    否则里面 position:fixed 的 cy-nav-bar 会相对面板而不是屏幕定位。 */
-.ss--page { align-items: stretch; }
+.ss--page { align-items: stretch; padding: 0; }
 .ss--page .ss__stack { height: 100%; }
 .ss--page .ss__panel {
   height: 100%;
