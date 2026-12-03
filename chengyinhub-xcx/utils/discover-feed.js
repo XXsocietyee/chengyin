@@ -30,7 +30,7 @@ function normalizeClubPost(p) {
     memberNickname: p.nickname,
     memberAvatar: p.avatar,
     contents: decodeDisplayText(p.content),
-    picList: String(p.images || '').split(/[;,]/).filter(Boolean).slice(0, 3),
+    picList: String(p.images || '').split(/[;,]/).filter(Boolean).slice(0, 9),
     formattedCreateTime: String(p.createTime || '').slice(5, 16),
     isCompletionShare: isCompletedShare(ref),
     hasPlayCover: hasFeedPlayCover(ref),

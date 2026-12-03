@@ -1,7 +1,7 @@
 {
   "navigationStyle": "custom",
   "navigationBarTitleText": "申请俱乐部",
-  "navigationBarTextStyle": "black",
+  "navigationBarTextStyle": "white",
   "usingComponents": {
     "cy-nav-bar": "/components/cy/nav-bar/index",
     "cy-btn": "/components/cy/btn/index",

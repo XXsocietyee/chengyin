@@ -1,6 +1,6 @@
 /* 俱乐部申请页与 scene-club-edit 共用的表单样式单一真源。 */
 .body { flex: 1; padding: 8rpx var(--cy-page-x) 0; box-sizing: border-box; }
-.body-pad { height: 180rpx; }
+.body-pad { height: calc(180rpx + env(safe-area-inset-bottom)); }
 .sec-label { font-size: var(--cy-font-label); color: var(--cy-text-secondary); padding: 0 8rpx var(--cy-legacy-14); }
 .sec-label.mt { padding-top: var(--cy-space-3-5); }
 .foot { font-size: var(--cy-font-label); color: var(--cy-text-secondary); padding: var(--cy-legacy-14) 8rpx 0; line-height: var(--cy-leading-normal); }

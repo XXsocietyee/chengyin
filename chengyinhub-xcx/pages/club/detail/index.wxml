@@ -1031,7 +1031,7 @@
   <view class="safe-bottom"></view>
   <!-- 2026-10-22 owner:俱乐部谁都能进来看,未加入时右下角一枚小「加入」胶囊 —— 只在「概览」出现(帖子/活动不出);
        往下滑收起、往上滑或回到顶部再出来。点了先变灰(请求中)→ 成功变绿并打勾 → 弹「在这里你可以做什么」。 -->
-  <block wx:if="{{detailLoaded && activeTab === 'overview' && !club.isJoined && !club.isOwner && !(sceneCurrent && sceneCurrent.id === 'club-edit')}}">
+  <block wx:if="{{detailLoaded && activeTab !== 'manage' && !club.isJoined && !club.isOwner && !(sceneCurrent && sceneCurrent.id === 'club-edit')}}">
     <view class="join-float-space"></view>
     <view class="join-float {{joinHidden && !joinFx ? 'join-float--hidden' : ''}}">
       <view wx:if="{{club.myJoinStatus === 0}}" class="join-btn join-btn--pending join-float__btn" aria-role="button" aria-disabled="true">等待主理人审核</view>

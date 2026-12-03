@@ -24,7 +24,8 @@ Component({
         if (Number(c.hasGuideCert) === 1) tags.push('导游资质');
       } else {
         tags = splitList(c.clubType).concat(splitList(c.keywords), splitList(c.tags));
-        if (club && !owner && !joined) tags.push('免费加入');
+        if (club && owner) tags.unshift('我创建的');
+        else if (club && !joined) tags.push(Number(c.joinPolicy) === 1 ? '需审核加入' : '免费加入');
         if (Number(c.prioritySignupEnabled) === 1) tags.push('成员优先报名');
       }
       this.setData({ _data: data.join(' · '), _tags: Array.from(new Set(tags)), _joined: joined, _coverFailed: false, _logoFailed: false });

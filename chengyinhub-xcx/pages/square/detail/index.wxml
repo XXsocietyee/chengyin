@@ -156,7 +156,7 @@
               <button hover-class="cy-pressed" hover-stay-time="80" bindtap="msgClick" aria-role="button" aria-label="回复评论" data-index="{{index}}">
                 <cy-icon name="comment" size="32" />
               </button>
-              <button class="comment-report" hover-class="cy-pressed" hover-stay-time="80" bindtap="reportComment" data-index="{{index}}" aria-label="举报评论">
+              <button class="comment-report" wx:if="{{item.memberId != userId}}" hover-class="cy-pressed" hover-stay-time="80" bindtap="reportComment" data-index="{{index}}" aria-label="举报评论">
                 举报
               </button>
               <!-- A-04:自己的评论给删除入口(非本人只留举报;后端 /api/comment/delete 也校验归属) -->
