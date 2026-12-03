@@ -14,8 +14,8 @@
 .ck__who-main { display: flex; align-items: baseline; gap: 16rpx; }
 .ck__who-n { font-size: 30rpx; color: var(--cy-color-text-primary); } /* ds-ok: v13 动效原型定值,业主 2026-10-23 要求与原型一致 */
 .ck__who-p, .ck__more { font-size: 26rpx; color: var(--cy-color-text-secondary); } /* ds-ok: v13 动效原型定值,业主 2026-10-23 要求与原型一致 */
-.ck__row { display: flex; justify-content: space-between; align-items: center; padding: 30rpx 28rpx; border-top: 1rpx solid var(--cy-color-border-subtle); }
-.ck__row:first-child { border-top: 0; }
+.ck__row { display: flex; justify-content: space-between; align-items: center; padding: 20rpx 28rpx; }
+.ck__row--sum { padding-top: 24rpx; }
 .ck__k { font-size: 28rpx; color: var(--cy-color-text-secondary); } /* ds-ok: v13 动效原型定值,业主 2026-10-23 要求与原型一致 */
 .ck__v { font-size: 28rpx; color: var(--cy-color-text-primary); } /* ds-ok: v13 动效原型定值,业主 2026-10-23 要求与原型一致 */
 .ck__k--sum { color: var(--cy-color-text-primary); font-weight: 600; }
@@ -38,7 +38,7 @@
 .ck__nav { background: #000; } /* ds-ok */
 .ck__back { background: rgba(28,28,30,.72); } /* ds-ok */
 .ck__card { background: #1C1C1E; border-radius: 31rpx; } /* ds-ok */
-.ck__row { padding: 27rpx; border-top-color: rgba(255,255,255,.08); } /* ds-ok */
+.ck__rows { padding: 12rpx 0; }
 .ck__v { font-weight: 500; font-variant-numeric: tabular-nums; }
 .ck__v--sum, .ck__sum-v { font-weight: 800; font-variant-numeric: tabular-nums; }
 .ck__sum-v { font-size: 50rpx; } /* ds-ok: v13 动效原型定值,业主 2026-10-23 要求与原型一致 */
@@ -85,7 +85,6 @@
 /* 1122 结算一屏:参与人缺项在本卡内补(姓名输入 / 微信手机号授权);错误红字在字段下 */
 .ck__fill { margin-top: var(--cy-space-5, 32rpx); padding: 0 28rpx; }
 .ck__fld { display: flex; align-items: center; justify-content: space-between; gap: var(--cy-space-3, 16rpx); min-height: 96rpx; }
-.ck__fld + .ck__fld, .ck__fld-err + .ck__fld { border-top: 1rpx solid var(--cy-color-border-subtle); }
 .ck__fld .ck__k { flex: none; }
 .ck__in { flex: 1; min-width: 0; height: 96rpx; text-align: right; font-size: var(--cy-font-body); color: var(--cy-color-text-primary); }
 .ck__ph { color: var(--cy-color-text-tertiary); }
