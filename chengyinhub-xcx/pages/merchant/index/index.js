@@ -1017,8 +1017,11 @@ Page({
             this.loadApplicationStatus(dataEpoch);
             return;
           }
-          // 玩家/无商家身份账号深链误入:原地说明「当前身份不能查看经营台」+ 申请入驻,不再静默退回我的。
-          this.setData({ consoleDenied: true });
+          // 2026-12-03 业主裁决:非商家(access/me inactive 且无入驻申请)绝不停留在商家底栏无权限页卡死;
+          // 立即清掉本地残留的商家角色快照并切回玩家首页,做到非玩家即商家、零中间卡死态。
+          if (typeof app.setUserRole === 'function') app.setUserRole({ role: 'player' });
+          if (typeof app.setUserType === 'function') app.setUserType(1);
+          wx.switchTab({ url: '/pages/index/index' });
           return;
         }
         this.syncMerchantScope(access);

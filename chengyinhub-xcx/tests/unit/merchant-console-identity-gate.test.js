@@ -322,8 +322,8 @@ test('重新加载会清掉页内错误并重走身份链路', () => {
   assert.ok(requested('/api/merchant/access/me').length, '重试必须真的再发一次请求')
 })
 
-// UI-sweep 1119 U3:无商家身份不再静默 switchTab 回「我的」,原地「当前身份不能查看经营台」+ 申请入驻。
-test('无商家身份留在页内显示无权限态,不 switchTab', () => {
+// 2026-12-03 业主裁决:非商家(access/me inactive 且无入驻申请)绝不停留在商家底栏无权限页卡死,自动清角色并 switchTab 回玩家首页。
+test('无商家身份自动清残留商家角色并 switchTab 回玩家首页,不卡在商家页', () => {
   userId = 9
   requests = []
   switched = []
@@ -334,8 +334,8 @@ test('无商家身份留在页内显示无权限态,不 switchTab', () => {
     data: { active: false, merchant: null, roleCode: '', applicationState: 'NONE', permissions: [] },
   })
 
-  assert.deepEqual(switched, [], 'NONE 不再静默回会员中心')
-  assert.equal(page.data.consoleDenied, true, 'NONE 落原地无权限态')
+  assert.deepEqual(switched, ['/pages/index/index'], 'NONE 自动回玩家首页不卡死')
+  assert.equal(page.data.consoleDenied, false, 'NONE 不落商家无权限卡死态')
   assert.equal(page.data.consoleError, '')
   assert.equal(requests.length, 1, 'NONE 不得加载任何经营接口')
 })
@@ -400,6 +400,7 @@ test('负控:拿掉申请状态分支后,停用商家会被当成无身份落无
     page.data = JSON.parse(JSON.stringify(pageConfig.data))
     page.setData = function (patch) { Object.assign(this.data, patch) }
     userId = 9
+    switched = []
     page.onShow()
     requested('/api/merchant/access/me').at(-1).success({
       code: 200,
@@ -408,8 +409,8 @@ test('负控:拿掉申请状态分支后,停用商家会被当成无身份落无
         applicationState: 'DISABLED', permissions: [],
       },
     })
-    assert.equal(page.data.consoleDenied, true, '变异体必须把停用商家当成无身份')
-    assert.throws(() => assert.equal(page.data.consoleDenied, false), assert.AssertionError)
+    assert.deepEqual(switched, ['/pages/index/index'], '变异体必须把停用商家当成无身份切回玩家首页')
+    assert.throws(() => assert.deepEqual(switched, []), assert.AssertionError)
   } finally {
     fs.unlinkSync(tmp)
   }

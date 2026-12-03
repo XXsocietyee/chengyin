@@ -1798,7 +1798,7 @@ Page({
     const info = that.data.info || {};
     const topicId = info.id || that.data.id;
     if (!topicId) return;
-    if (app.getUserType() == 2) {
+    if (app.getUserRole ? app.getUserRole() === 'merchant' : app.getUserType() == 2) {
       toast('商家用户不可购买');
       return;
     }
