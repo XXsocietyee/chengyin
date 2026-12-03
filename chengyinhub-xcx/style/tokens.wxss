@@ -503,6 +503,7 @@ page {
   /* 导航(2026-07-29 导航统一:实底=页面同底、无分隔线,原玻璃带样式废止) */
   --cy-comp-nav-bg:     var(--cy-color-bg-page);
   --cy-comp-nav-border: transparent;
+  --cy-comp-nav-scrim:  linear-gradient(to bottom, rgba(0, 0, 0, 0.78) 0%, rgba(0, 0, 0, 0.35) 55%, rgba(0, 0, 0, 0) 100%); /* ds-ok: 苹果风格顶部透明渐变遮罩 */
   /* 浮动返回钮的直径(hero 玻璃胶囊 pill / 地图浮动退出钮共用一个钩子,改一处两边同步)。
      ⚠️ 2026-07-29 设计裁决:**二级页返回是视觉裸 chevron,没有可见圆背景**,
      所以默认态不读本钩子 —— 它只服务于「压在照片/地图上,没有底就看不见箭头」这一类浮动场景。 */
@@ -1013,6 +1014,7 @@ page.theme-light,
   /* 导航钩子:别名在 page{} 已就地解析,类作用域主题必须自带(2026-07-29 导航统一) */
   --cy-comp-nav-bg:             var(--cy-color-bg-page);
   --cy-comp-nav-border:         transparent;
+  --cy-comp-nav-scrim:          linear-gradient(to bottom, rgba(243, 244, 244, 0.88) 0%, rgba(243, 244, 244, 0.45) 55%, rgba(243, 244, 244, 0) 100%); /* ds-ok: 浅色主题顶部透明渐变遮罩 */
   /* 表面规范(ADA):浅端不要顶缘高光,改用投影起层。
      ⚠️ 起层手段**二选一**(2026-07-29 复核阻塞项 3):投影与描边同时出现 = 一张卡两条外沿,
      浅底上尤其脏。本域选投影,所以描边必须同步关掉;白底细线域(theme-topic-editor)
@@ -1159,6 +1161,7 @@ page.theme-topic-editor,
      一旦调深浅两色就会跟顶栏脱钩,静默出现顶栏/正文不同底的色带。 */
   --cy-comp-nav-bg:             var(--cy-color-bg-page);
   --cy-comp-nav-border:         transparent;
+  --cy-comp-nav-scrim:          linear-gradient(to bottom, rgba(243, 244, 244, 0.88) 0%, rgba(243, 244, 244, 0.45) 55%, rgba(243, 244, 244, 0) 100%); /* ds-ok: 浅色主题顶部透明渐变遮罩 */
   /* 表面规范(ADA/DS §5「只填充无描边」):卡片既不要高光也不要投影,
      层级**只靠填充明度差**表达 —— 灰页 #F3F4F4 与白卡 #FFFFFF 差 12 级。
      ⚠️ 2026-08-10 之前 bg-page 也是 #FFFFFF:白卡压在白页上差 0 级,既没投影也没描边,
@@ -1479,6 +1482,7 @@ page.theme-dark,
   --cy-comp-sheet-role-btn-fg: var(--cy-comp-sheet-player-page);
   --cy-comp-sheet-role-card-shadow: 0 0 0 0 transparent;
   --cy-comp-sheet-role-lift: var(--cy-comp-sheet-player-lift);   /* 2026-11-10 r2:玩家弹层顶边高光 + 向上投影 */
+  --cy-comp-nav-scrim:  linear-gradient(to bottom, rgba(0, 0, 0, 0.78) 0%, rgba(0, 0, 0, 0.35) 55%, rgba(0, 0, 0, 0) 100%); /* ds-ok: 暗色主题顶部透明渐变遮罩 */
   /* comp 别名重声明:见基础 page 规则内「导航」段注释。 */
   --cy-comp-nav-bg:     var(--cy-color-bg-page);
   --cy-comp-nav-border: transparent; /* 2026-10-23 业主:页面上的横线去掉 —— 暗色也与全站默认一致,顶栏不画分隔线 */

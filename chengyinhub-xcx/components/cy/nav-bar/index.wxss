@@ -16,17 +16,18 @@
   background: transparent;
   border-bottom: 2rpx solid transparent;
 }
-/* 实底态与页面同底、无分隔线、无毛玻璃(商家域 D-1/D-2 拍板样式,2026-07-29 推广为全站默认)。
- * 底色仍走 --cy-comp-nav-bg 钩子:默认值在 tokens.wxss 已改为页面同底;
- * 类作用域主题(theme-topic-editor / theme-light)在各自块里重设该钩子(别名在 page{} 已就地解析,追不回)。 */
+/* 2026-12-03 走查2:苹果风格顶部透明渐变遮罩，滚动内容从顶栏下方自然淡出，消除硬切黑边。 */
 .nav--solid {
-  background: var(--cy-comp-nav-bg);
+  background: var(--cy-comp-nav-scrim, linear-gradient(to bottom, rgba(0, 0, 0, 0.78) 0%, rgba(0, 0, 0, 0.35) 55%, rgba(0, 0, 0, 0) 100%)); /* ds-ok: 苹果风格顶部透明渐变 */
+  backdrop-filter: blur(12rpx);
+  -webkit-backdrop-filter: blur(12rpx);
   border-bottom: 2rpx solid var(--cy-comp-nav-border);
 }
-/* plain:二级页统一形态(Revolut 式)——导航区与页面同底色,无分界,滚动不变;
- * 大标题不在本组件内,由页面把 cy-page-title 放滚动内容顶部 */
+/* plain:二级页统一形态 —— 顶部透明渐变遮罩，滚动内容柔和淡出，无硬切分界 */
 .nav--plain {
-  background: var(--cy-bg-page);
+  background: var(--cy-comp-nav-scrim, linear-gradient(to bottom, rgba(0, 0, 0, 0.78) 0%, rgba(0, 0, 0, 0.35) 55%, rgba(0, 0, 0, 0) 100%)); /* ds-ok: 苹果风格顶部透明渐变 */
+  backdrop-filter: blur(12rpx);
+  -webkit-backdrop-filter: blur(12rpx);
   border-bottom: 2rpx solid transparent;
 }
 .nav__bar {
