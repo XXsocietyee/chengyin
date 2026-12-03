@@ -89,6 +89,12 @@ function buildTopicStatBar(info, opts) {
   const mileage = positiveNumber(data.totalMileage)
   if (mileage) cells.push({ key: 'mileage', label: '总里程', value: String(mileage), sub: '公里' })
 
+  const stations = Math.floor(positiveNumber(data.locationCount))
+  if (stations) cells.push({ key: 'stations', label: '游玩关卡', value: String(stations), sub: '站' })
+
+  const games = Math.floor(positiveNumber(data.templateCount))
+  if (games) cells.push({ key: 'games', label: '互动游戏', value: String(games), sub: '个' })
+
   const merchants = Math.floor(positiveNumber(data.registrationMerchantCount))
   if (merchants) cells.push({ key: 'merchant', label: '参与商家', value: String(merchants), sub: '家' })
 

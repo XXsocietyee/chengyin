@@ -646,16 +646,21 @@ page{ background:var(--cy-color-bg-page); }
 .settle__title{ font-size:46rpx; font-weight:700; color:#FFFFFF; } /* ds-ok Figma 实测(用户裁决字面值) */
 .settle__x{ width:88rpx; height:88rpx; margin-right:-22rpx; display:flex; align-items:center; justify-content:center; color:#FFFFFF; } /* ds-ok Figma 实测(用户裁决字面值) */
 .settle__hr{ margin:0 38rpx; height:1rpx; background:rgba(255,255,255,.14); } /* ds-ok 分隔线 */
-.settle__big{ display:block; padding:31rpx 38rpx 0; font-size:170rpx; line-height:1.05; font-weight:800; font-style:italic; color:#FFFFFF; } /* ds-ok Figma 实测 96pt 级;2026-10-27 owner P-34 恢复 NRC 粗斜体 */
-.settle__unit{ display:block; padding:0 38rpx 23rpx; font-size:42rpx; color:#FFFFFF; } /* ds-ok Figma 实测(用户裁决字面值) */
-.settle__grid{ display:flex; flex-wrap:wrap; padding:23rpx 38rpx 0; }
-.sgc{ width:25%; box-sizing:border-box; /* 四格一行,不再 3+1 落单 */ padding-bottom:38rpx; display:flex; flex-direction:column; }
+.settle__big{ display:block; padding:24rpx 38rpx 0; font-size:138rpx; line-height:1.05; font-weight:800; font-style:italic; color:#FFFFFF; } /* ds-ok Figma 实测;走查2 收紧避免裁切底部按钮 */
+.settle__unit{ display:block; padding:0 38rpx 18rpx; font-size:38rpx; color:#FFFFFF; } /* ds-ok Figma 实测(用户裁决字面值) */
+.settle__grid{ display:flex; flex-wrap:wrap; padding:18rpx 38rpx 0; }
+.sgc{ width:25%; box-sizing:border-box; /* 四格一行,不再 3+1 落单 */ padding-bottom:26rpx; display:flex; flex-direction:column; }
 .sgc__v{ font-size:44rpx; font-weight:800; font-style:italic; color:#FFFFFF; line-height:1.2; /* ds-ok Figma 实测(用户裁决字面值);P-34 NRC 粗斜体 */
   white-space:nowrap; overflow:hidden; text-overflow:ellipsis; } /* ds-ok Figma 实测 */
 .sgc__l{ margin-top:4rpx; font-size:25rpx; color:#6A7282; } /* ds-ok Figma 实测 */
 .settle__err{ padding:0 38rpx 23rpx; }
-.settle__map{ position:relative; margin:8rpx 0 0; height:577rpx; background:#1A1A1A; overflow:hidden; } /* ds-ok Figma 实测地图底 */
+.settle__map{ position:relative; margin:8rpx 32rpx 28rpx; height:430rpx; border-radius:28rpx; background:#1A1A1A; overflow:hidden; } /* ds-ok 走查2:留出上下边距与圆角，避免按钮贴底裁切 */
 .settle__map-native{ position:absolute; inset:0; width:100%; height:100%; }
+.settle__legend{ position:absolute; left:20rpx; top:20rpx; z-index:2; display:flex; align-items:center; gap:18rpx; padding:10rpx 18rpx; border-radius:var(--cy-radius-pill); background:rgba(15,17,24,.82); border:1rpx solid rgba(255,255,255,.14); font-size:21rpx; color:#E5E7EB; } /* ds-ok */
+.settle__leg-i{ display:flex; align-items:center; gap:8rpx; }
+.settle__leg-dot{ width:14rpx; height:14rpx; border-radius:50%; }
+.settle__leg-dot--lit{ background:#8C88FF; box-shadow:0 0 8rpx rgba(140,136,255,.9); } /* ds-ok */
+.settle__leg-dot--fog{ background:#1D2233; border:1rpx solid rgba(255,255,255,.35); } /* ds-ok */
 .settle__track-empty{ position:absolute; left:50%; top:50%; z-index:2; transform:translate(-50%,-50%);
   max-width:78%; box-sizing:border-box; display:flex; align-items:center; justify-content:center; gap:12rpx;
   padding:18rpx 24rpx; border-radius:var(--cy-radius-pill); background:rgba(20,20,20,.92); /* ds-ok:沿用 .settle__chip 实测底色 */

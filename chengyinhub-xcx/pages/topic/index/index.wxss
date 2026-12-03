@@ -2076,12 +2076,19 @@ button::after {
 .topic .davidxfxi { padding: 0; margin: 0; background: none; border: 0; }
 .topic .davidxfxi .chart-tit { margin: 42rpx 0 8rpx; font-size: 31rpx; font-weight: 600; color: #fff; } /* ds-ok */
 .topic .davidxfxi .list { padding: 0; margin: 0; }
-.topic .davidxfxi .li.item { position: relative; display: flex; align-items: center; gap: 23rpx; margin-top: 19rpx; padding: 19rpx; border-radius: 27rpx; background: #1C1C1E; border: 0; } /* ds-ok */
+.topic .davidxfxi .li.item { position: relative; display: flex; align-items: center; gap: 23rpx; margin-top: 19rpx; padding: 24rpx 22rpx; border-radius: 27rpx; background: #1C1C1E; border: 0; } /* ds-ok */
 .topic .davidxfxi .xh { position: static; flex: none; width: 50rpx; height: 50rpx; border-radius: 50%; background: #FF8A3D; color: #000; font-size: 25rpx; font-weight: 800; display: flex; align-items: center; justify-content: center; margin: 0; } /* ds-ok */
 .topic .davidxfxi .item-pic { flex: none; width: 115rpx; height: 115rpx; border-radius: 19rpx; } /* ds-ok: v13 动效原型定值,业主 2026-10-23 要求与原型一致 */
+.topic .davidxfxi .item-pic--blank { display: flex; align-items: center; justify-content: center; border: 1rpx solid rgba(255,255,255,.12); } /* ds-ok */
+.topic .davidxfxi .item-pic--v1 { background: linear-gradient(135deg, #2D2638 0%, #1C1A24 100%); } /* ds-ok */
+.topic .davidxfxi .item-pic--v2 { background: linear-gradient(135deg, #2B241C 0%, #1D1A17 100%); } /* ds-ok */
+.topic .davidxfxi .item-pic--v3 { background: linear-gradient(135deg, #1D2B2A 0%, #161F20 100%); } /* ds-ok */
+.topic .davidxfxi .item-pic--v4 { background: linear-gradient(135deg, #242734 0%, #181A22 100%); } /* ds-ok */
+.topic .davidxfxi .item-pic__seq { font-size: 32rpx; font-weight: 700; color: rgba(255,255,255,.45); } /* ds-ok */
 .topic .davidxfxi .node-card-foot { flex: 1; min-width: 0; padding: 0; margin: 0; background: none; display: block; }
-.topic .davidxfxi .david_hp_con_txt { font-size: 29rpx; font-weight: 600; color: #fff; } /* ds-ok */
-.topic .davidxfxi .dz, .topic .davidxfxi .david_hp_con_time { margin-top: 6rpx; font-size: 23rpx; color: #8E8E93; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } /* ds-ok */
+.topic .davidxfxi .david_hp_con_txt { font-size: 29rpx; font-weight: 600; line-height: 1.35; color: #fff; } /* ds-ok */
+.topic .davidxfxi .dz { margin-top: 14rpx; font-size: 23rpx; line-height: 1.45; color: #8E8E93; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } /* ds-ok */
+.topic .davidxfxi .david_hp_con_time { margin-top: 10rpx; font-size: 23rpx; color: #8E8E93; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } /* ds-ok */
 .stn-gift { margin-top: 4rpx; font-size: 23rpx; color: #FFC46B; } /* ds-ok */
 .topic .davidxfxi .item-walk { position: relative; margin: 0; padding: 15rpx 0 0 96rpx; font-size: 23rpx; color: #8E8E93; background: none; } /* ds-ok */
 .topic .davidxfxi .item-walk::before { content: ''; position: absolute; left: 42rpx; top: 0; bottom: -19rpx; border-left: 4rpx dashed rgba(255,138,61,.5); } /* ds-ok */
@@ -2093,15 +2100,17 @@ button::after {
 .topic .det4 .temp-list .ul::-webkit-scrollbar { display: none; width: 0; height: 0; }
 .topic .det3 .txt1.para { font-size: 27rpx; line-height: 1.75; color: #cfcfd3; padding-left: 0; } /* ds-ok */
 .sticky-tab-wrapper.sticky ~ .slide1, .sticky-tab-wrapper.sticky ~ .slide2 .statbar { margin-top: 0; }
-.topic .statbar { box-sizing: border-box; width: 100%; }
-/* V-23d 业主 2026-10-29:数据条最右一格(参与商家)被切掉。375/390 宽下所有格子等分屏宽,不再横向溢出:
-   徽章与各格同为 flex 等分,格内文字居中,长值(开放日期)在格内换行而不是被裁。 */
-.topic .statbar__row { width: 100%; }
-.topic .statbar__badge, .topic .statbar__cell { flex: 1 1 0; min-width: 0; width: auto; }
-.topic .statbar__badge { display: block; }
-.topic .statbar__label, .topic .statbar__sub { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.topic .statbar__value { max-width: 100%; white-space: normal; word-break: keep-all; overflow-wrap: break-word; text-align: center; } /* CG-ALL-24;x-fix2 P-12:不再 break-all 劈数字 */
-.topic .statbar__row--dense .statbar__value { font-size: 30rpx; } /* ds-ok: V-23d 五格以上时收小一档才放得下 */
+.topic .statbar { box-sizing: border-box; width: 100%; padding: 20rpx 0; }
+/* 走查2:指标条恢复横向滑动，单格 226rpx 让 3 格后露出第 4 格约 22-25%，一眼看出可横滑；徽章与各指标格统一高度对齐 */
+.topic .statbar__row { display: inline-flex; align-items: stretch; min-width: 100%; padding: 0 16rpx; box-sizing: border-box; }
+.topic .statbar__badge, .topic .statbar__cell { flex: 0 0 226rpx; width: 226rpx; min-height: 112rpx; box-sizing: border-box; padding: 4rpx 8rpx; }
+.topic .statbar__badge { display: flex; align-items: stretch; justify-content: center; }
+.topic .statbar__cell { display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 6rpx; }
+.topic .statbar__sep { align-self: center; }
+.topic .statbar__label { line-height: 28rpx; height: 28rpx; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.topic .statbar__sub { line-height: 26rpx; min-height: 26rpx; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.topic .statbar__value { line-height: 44rpx; min-height: 44rpx; max-width: 100%; white-space: normal; word-break: keep-all; overflow-wrap: break-word; text-align: center; } /* CG-ALL-24;x-fix2 P-12:不再 break-all 劈数字 */
+.topic .statbar__row--dense .statbar__value { font-size: 34rpx; } /* ds-ok */
 
 /* —— v13 购买半屏:票面(照片 + 齿孔 + 镭射)/ 票种 / 小牌 / 合计 / 去结算 —— */
 .bdim { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 180; background: rgba(0,0,0,.55); opacity: 0; transition: opacity var(--cy-motion-sheet-out) var(--cy-ease-standard); } /* ds-ok */
