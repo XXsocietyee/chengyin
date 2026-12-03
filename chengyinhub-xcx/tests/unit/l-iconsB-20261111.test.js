@@ -204,7 +204,7 @@ test('通行证页按 proto ps-pass:实色卡 + 标准列表行 + 底部固定�
 })
 
 test('商家看不到通行证购买入口且通行证页面收住;公开主题库对所有账号开放', () => {
-  assert.match(read('subpackageMember/components/cy/profile/index.wxml'), /<view class="pc-team-entry" wx:if="\{\{!isMerchantView\}\}">\s*<cy-cell title="通行证与礼品"/)
+  assert.match(read('subpackageMember/components/cy/profile/index.wxml'), /<view class="pc-asset pc-asset--pass" wx:if="\{\{!isMerchantView\}\}"[\s\S]*?通行证与礼品/)
   for (const p of ['subpackageMember/market/membership/index.js', 'subpackageMember/market/passes/index.js']) {
     assert.match(read(p), /try \{ merchant = !!roleGuard\.isMerchantView\(\) \} catch \(e\) \{ merchant = false \}/, p)
   }

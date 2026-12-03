@@ -934,6 +934,15 @@ Page({
   _stats: { time: '00:00', shops: 0, explorePct: 0, distance: '0.0' },
 
   onLoad(q) {
+    this._unloaded = false;
+    this._offIdentity = identitySync.onIdentityChange((evt) => {
+      if (!evt || evt.scope !== 'member' || this._unloaded) return;
+      if (evt.patch && evt.patch.avatar) {
+        const _roamApp = getApp();
+        const resolved = identitySync.avatarSrc(evt.patch.avatar, _roamApp && _roamApp.getImgUrl && _roamApp.getImgUrl.bind(_roamApp), evt.version);
+        if (resolved && resolved !== this.data.avatar) this.setData({ avatar: resolved });
+      }
+    });
     this._currentAddress = '还没定位';
     roamMemory(this); // 固定本页玩家归属；切号后的旧异步回包不得写进新玩家桶
     this._loadDemoPois();
@@ -1016,6 +1025,7 @@ Page({
 
   onUnload() {
     this._unloaded = true;
+    if (this._offIdentity) { this._offIdentity(); this._offIdentity = null; }
     this._supersedePresencePrivacy();
     if (this._cancelEndHold) this._cancelEndHold(); // L05-035:长按计时器卸载即停,不等后面的收尾
     this._roamStartGen = (this._roamStartGen || 0) + 1;
@@ -1100,9 +1110,9 @@ Page({
     }
   },
   onShow() {
-    // P1-6:兜里短接的读数立即补一次,不等下一拍 1s
     this._hidden = false;
-    if (this._clock) this._syncStats();
+    if (this._clock) this._syncStats(); // P1-6:兜里短接的读数立即补一次,不等下一拍 1s
+    this.setData({ fontScaleStyle: readPageStyle(), roamPageShown: true });
     this._syncRoamPermission();
     this._syncPresencePrivacy(); this._eventNavigating = false; this._navigating = false; // 返回时兜底清「官方活动」与其余入口的跳转锁
     const _roamApp = getApp();
@@ -1112,7 +1122,7 @@ Page({
       || (_roamApp && _roamApp.globalData && _roamApp.globalData.avatar)
       || '';
     const _resolvedAvatar = identitySync.avatarSrc(_rawAvatar, _roamApp && _roamApp.getImgUrl && _roamApp.getImgUrl.bind(_roamApp));
-    this.setData({ fontScaleStyle: readPageStyle(), roamPageShown: true, avatar: _resolvedAvatar || '' }); // L05-027:头像并进这一次
+    if ((_resolvedAvatar || '') !== (this.data.avatar || '')) this.setData({ avatar: _resolvedAvatar || '' }); // L05-027:头像变化时刷新
     this._syncMapKindPref();
     if (this._realOn) this._flushTrackLine();
     // 系统定位权限与位置分享偏好分别回读。

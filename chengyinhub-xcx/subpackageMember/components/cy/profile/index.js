@@ -1182,18 +1182,62 @@ Component({
       if (evt.patch.avatar) u.avatar = evt.patch.avatar;
       if (evt.patch.nickname) u.nickname = evt.patch.nickname;
       patch.userInfo = u;
+      var nextAvatar = '';
       if (!this.data.isMerchantView) {
         if (evt.patch.avatar) {
-          patch._avatarSrc = avatarSrc(evt.patch.avatar, app.getImgUrl && app.getImgUrl.bind(app), evt.version);
+          nextAvatar = avatarSrc(evt.patch.avatar, app.getImgUrl && app.getImgUrl.bind(app), evt.version);
+          patch._avatarSrc = nextAvatar;
         }
         if (evt.patch.nickname) {
           patch._displayName = evt.patch.nickname;
         }
       }
       if (evt.patch.heroBg) {
-        patch.heroImg = identitySync.bustMediaUrl(evt.patch.heroBg, evt.version || identitySync.mediaVersion('heroBg'));
+        var preview = this._localHeroPreview;
+        var keepLocalHero = !!(preview && preview.local && this.data.heroImg === preview.local
+          && (evt.patch.heroBg === preview.local || (preview.remote && evt.patch.heroBg === preview.remote)));
+        if (!keepLocalHero) {
+          if (!identitySync.isLocalFile || !identitySync.isLocalFile(evt.patch.heroBg)) this._localHeroPreview = null;
+          patch.heroImg = identitySync.bustMediaUrl(evt.patch.heroBg, evt.version || identitySync.mediaVersion('heroBg'));
+        }
       }
       this.setData(patch);
+      this._patchOwnPostsIdentity(nextAvatar, evt.patch.nickname);
+    }
+  },
+
+  _patchOwnPostsIdentity: function (resolvedAvatar, nickname) {
+    if (!this.data.isSelf || this.data.isMerchantView) return;
+    if (!resolvedAvatar && !nickname) return;
+    var list = this.data.list;
+    if (Array.isArray(list) && list.length) {
+      var listChanged = false;
+      var nextList = list.map(function (row) {
+        if (!row) return row;
+        var needAvatar = !!(resolvedAvatar && row.memberAvatar !== resolvedAvatar);
+        var needNick = !!(nickname && row.memberNickname !== nickname);
+        if (!needAvatar && !needNick) return row;
+        listChanged = true;
+        return Object.assign({}, row,
+          needAvatar ? { memberAvatar: resolvedAvatar } : null,
+          needNick ? { memberNickname: nickname } : null);
+      });
+      if (listChanged) this.setData({ list: nextList });
+    }
+    var clubPosts = this.data.clubPostList;
+    if (Array.isArray(clubPosts) && clubPosts.length) {
+      var clubChanged = false;
+      var nextClub = clubPosts.map(function (row) {
+        if (!row) return row;
+        var needAvatar = !!(resolvedAvatar && row.memberAvatar !== resolvedAvatar);
+        var needNick = !!(nickname && row.memberNickname !== nickname);
+        if (!needAvatar && !needNick) return row;
+        clubChanged = true;
+        return Object.assign({}, row,
+          needAvatar ? { memberAvatar: resolvedAvatar } : null,
+          needNick ? { memberNickname: nickname } : null);
+      });
+      if (clubChanged) this.setData({ clubPostList: nextClub });
     }
   },
 
@@ -1216,11 +1260,17 @@ Component({
     if (!localBg) {
       try { localBg = wx.getStorageSync(heroBgKey()) || ''; } catch (e) { localBg = ''; }
     }
-    var resolvedBg = localBg ? identitySync.bustMediaUrl(localBg, identitySync.mediaVersion('heroBg')) : '';
-    if (resolvedBg && resolvedBg !== this.data.heroImg) {
-      patch.heroImg = resolvedBg;
+    var preview = this._localHeroPreview;
+    var keepLocalHero = !!(preview && preview.local && this.data.heroImg === preview.local
+      && (!localBg || localBg === preview.local || (preview.remote && localBg === preview.remote)));
+    if (!keepLocalHero) {
+      var resolvedBg = localBg ? identitySync.bustMediaUrl(localBg, identitySync.mediaVersion('heroBg')) : '';
+      if (resolvedBg && resolvedBg !== this.data.heroImg) {
+        patch.heroImg = resolvedBg;
+      }
     }
     if (Object.keys(patch).length) this.setData(patch);
+    this._patchOwnPostsIdentity(resolvedAvatar, latest.nickname);
   },
 
   resetProfileMetricState: function () {
@@ -1312,9 +1362,15 @@ Component({
       if (cover) this.setData({ heroImg: cover });
       return;
     }
-    var local = this.data.isSelf ? wx.getStorageSync(heroBgKey()) : '';
+    var latestHero = this.data.isSelf ? ((identitySync.latestIdentity('member') || {}).heroBg || '') : '';
+    var local = latestHero || (this.data.isSelf ? wx.getStorageSync(heroBgKey()) : '');
     if (local) {
-      that.setData({ heroImg: local });
+      var preview = this._localHeroPreview;
+      var keepLocalHero = !!(preview && preview.local && this.data.heroImg === preview.local
+        && (local === preview.local || (preview.remote && local === preview.remote)));
+      if (!keepLocalHero) {
+        that.setData({ heroImg: identitySync.bustMediaUrl(local, identitySync.mediaVersion('heroBg')) });
+      }
       return;
     }
     req('/api/common/banner', { showType: 2 }).then(function (res) {
@@ -1374,6 +1430,14 @@ Component({
         responseUserInfo = Object.assign({}, res.data, {
           isFollow: that.data.userInfo && that.data.userInfo.isFollow
         });
+      }
+      if (that.data.isSelf && !that.data.isMerchantView) {
+        var latestMember = identitySync.latestIdentity('member');
+        if (latestMember && (latestMember.avatar || latestMember.nickname)) {
+          responseUserInfo = Object.assign({}, responseUserInfo,
+            latestMember.avatar ? { avatar: latestMember.avatar } : null,
+            latestMember.nickname ? { nickname: latestMember.nickname } : null);
+        }
       }
       var profilePatch = {
         userInfo: responseUserInfo,
@@ -2013,14 +2077,48 @@ Component({
   onChangeHeroBg: function () {
     var that = this;
     this.closeMoreMenu();
+    var owner = String((app && typeof app.getUserID === 'function' && app.getUserID()) || '');
+    var previousHero = null;
+    var previousStorage = '';
+    var localPreview = '';
+    var stillValid = function () {
+      return !that._detached && owner === String((app && typeof app.getUserID === 'function' && app.getUserID()) || '');
+    };
     app.chooseImage(function (urls) {
-      if (!urls || !urls.length) return;
+      if (!urls || !urls.length || !stillValid()) return;
       var url = urls[0];
-      wx.setStorageSync(heroBgKey(), url);
+      try { wx.setStorageSync(heroBgKey(), url); } catch (e) {}
+      that._localHeroPreview = localPreview ? { local: localPreview, remote: url } : null;
       identitySync.publishIdentity('member', { heroBg: url });
-      that.setData({ heroImg: url });
+      if (!localPreview || that.data.heroImg !== localPreview) {
+        that.setData({ heroImg: identitySync.bustMediaUrl(url, identitySync.mediaVersion('heroBg')) });
+      }
       cyToast.success('背景已更新');
-    }, 1, { crop: true, cropScale: '16:9' });
+    }, 1, {
+      crop: true, cropScale: '16:9',
+      onUploadStart: function (filePaths) {
+        if (!stillValid() || !filePaths || !filePaths[0]) return;
+        previousHero = that.data.heroImg;
+        try { previousStorage = wx.getStorageSync(heroBgKey()) || ''; } catch (e) { previousStorage = ''; }
+        localPreview = filePaths[0];
+        that._localHeroPreview = { local: localPreview, remote: '' };
+        try { wx.setStorageSync(heroBgKey(), localPreview); } catch (e) {}
+        that.setData({ heroImg: localPreview });
+        identitySync.publishIdentity('member', { heroBg: localPreview });
+      },
+      onUploadDone: function (r) {
+        if (!r.ok && previousHero !== null && stillValid()) {
+          that._localHeroPreview = null;
+          try {
+            if (previousStorage) wx.setStorageSync(heroBgKey(), previousStorage);
+            else if (typeof wx.removeStorageSync === 'function') wx.removeStorageSync(heroBgKey());
+          } catch (e) {}
+          that.setData({ heroImg: previousHero });
+          if (previousHero) identitySync.publishIdentity('member', { heroBg: previousHero });
+        }
+        return false;
+      }
+    });
   },
 
   onMoreSetting: function () {
@@ -2085,10 +2183,16 @@ Component({
         that.setData({ hasMore: false, feedErr: true, feedAuthError: false });
         return false;
       }
+      var freshSelfMember = that.data.isSelf && !that.data.isMerchantView ? identitySync.latestIdentity('member') : null;
+      var freshSelfAvatar = freshSelfMember && freshSelfMember.avatar
+        ? avatarSrc(freshSelfMember.avatar, app.getImgUrl && app.getImgUrl.bind(app))
+        : '';
       newlist.forEach(function (row) {
         row.source = 'community'; // 帖文卡:社区帖文不出转发,点赞走 creativesquare;作者头像/昵称缺时用主页头的(V-15 同口径)
-        if (!row.memberAvatar) row.memberAvatar = that.data._avatarSrc;
-        if (!row.memberNickname) row.memberNickname = that.data.userInfo && that.data.userInfo.nickname;
+        if (freshSelfAvatar) row.memberAvatar = freshSelfAvatar;
+        else if (!row.memberAvatar) row.memberAvatar = that.data._avatarSrc;
+        if (freshSelfMember && freshSelfMember.nickname) row.memberNickname = freshSelfMember.nickname;
+        else if (!row.memberNickname) row.memberNickname = that.data.userInfo && that.data.userInfo.nickname;
         if (row.pics) row.picList = String(row.pics).split(';').filter(function (pic) { return pic; });
         if (row.createTime) row.formattedCreateTime = that.formatTimeDifference(row.createTime);
       });
@@ -2127,12 +2231,16 @@ Component({
     return req('/api/club/post/feed', { scope: 'all', author: 'me', limit: 20 }, { 'content-type': 'application/json' }).then(function (res) {
       if (!that._currentProfileRead(read, res) || generation !== that._postsRequestGeneration) return;
       var rows = res && res.code == 200 && isRecord(res.data) && isRecordList(res.data.rows) ? res.data.rows : [];
+      var freshSelfMember = that.data.isSelf && !that.data.isMerchantView ? identitySync.latestIdentity('member') : null;
+      var freshSelfAvatar = freshSelfMember && freshSelfMember.avatar
+        ? avatarSrc(freshSelfMember.avatar, app.getImgUrl && app.getImgUrl.bind(app))
+        : '';
       that.setData({ clubPostList: rows.map(function (p) {
         return Object.assign({}, p, {
           source: 'club',
           memberId: p.authorMemberId,
-          memberNickname: p.nickname || (that.data.userInfo && that.data.userInfo.nickname),
-          memberAvatar: p.avatar || that.data._avatarSrc,
+          memberNickname: (freshSelfMember && freshSelfMember.nickname) || p.nickname || (that.data.userInfo && that.data.userInfo.nickname),
+          memberAvatar: freshSelfAvatar || p.avatar || that.data._avatarSrc,
           contents: p.content,
           picList: String(p.images || '').split(/[;,]/).filter(Boolean).slice(0, 3),
           formattedCreateTime: p.createTime ? that.formatTimeDifference(p.createTime) : ''

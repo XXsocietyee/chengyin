@@ -592,7 +592,8 @@ Page({
   },
 
   _cancelCameraAnim() {
-    (this._camAnimTimers || []).forEach(clearTimeout);
+    if (!this._camAnimTimers || !this._camAnimTimers.length) return;
+    this._camAnimTimers.forEach(clearTimeout);
     this._camAnimTimers = [];
   },
 

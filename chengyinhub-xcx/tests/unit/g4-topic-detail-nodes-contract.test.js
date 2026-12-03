@@ -61,6 +61,10 @@ test('CU-C-65:节点级缺值归一成空串,不把 null 渲染给玩家', () =>
       },
       {
         id: 2, name: '隔离书店站', address: '书店路 1 号', businessTime: '10:00',
+        registrationMerchantList: [{ mmsMerchant: { name: '隔离书店' } }],
+      },
+      {
+        id: 3, name: '户外广场站', address: '广场路 2 号', businessTime: '00:00-24:00',
         registrationMerchantList: [],
       },
     ],
@@ -70,8 +74,9 @@ test('CU-C-65:节点级缺值归一成空串,不把 null 渲染给玩家', () =>
   assert.equal(nodes[0].address, '', 'address 缺失 → 空串');
   assert.equal(nodes[0].name, '', 'name 缺失 → 空串');
   assert.equal(nodes[0].registrationMerchantList[0].mmsMerchant.name, '', '商家名缺失 → 空串');
-  assert.equal(nodes[1].businessTime, '10:00', '有值的原样保留');
+  assert.equal(nodes[1].businessTime, '10:00', '有关联商家时营业时间原样保留');
   assert.equal(nodes[1].name, '隔离书店站', '有值的原样保留');
+  assert.equal(nodes[2].businessTime, '', '走查2: 无关联商家时不显示营业时间');
 });
 
 test('CU-C-65:字符串 "null" 也按缺值处理(历史数据里真有这种值)', () => {

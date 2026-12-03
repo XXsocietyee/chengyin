@@ -25,7 +25,7 @@ function assertGreetRow(wxml, wxss) {
   const hi = block.indexOf('class="v3-hero-hi"');
   const mem = block.indexOf('class="v3-hero-mem');
   assert.ok(hi > 0 && mem > hi, 'P-01:名字在上，城市在下');
-  assert.match(block.slice(mem), /v3-hero-mem-loc"[^>]*>\{\{city\}\}/);
+  assert.match(block.slice(mem), /v3-hero-mem-loc"[^>]*>(?:·\s*)?\{\{city\}\}/);
   const row = rule(wxss, '.v3-hero-greet-row');
   assert.match(row, /flex-direction:\s*column/, 'P-01:名字必须单独占一行');
 }

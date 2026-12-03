@@ -48,6 +48,10 @@ function readVersion(kind) {
   return 0;
 }
 
+function nextVersion(kind) {
+  return Math.max(Date.now(), readVersion(kind) + 1);
+}
+
 function writeVersion(kind, ver) {
   versions[kind] = ver;
   const app = safeApp();
@@ -103,10 +107,16 @@ function publishIdentity(scope, patch) {
   latest[kind] = Object.assign({}, latest[kind] || {}, clean);
   epoch += 1;
   const app = safeApp();
-  const nowVer = Date.now();
+  let nowVer = Date.now();
   if (kind === 'member') {
-    if (clean.avatar) writeVersion('avatar', nowVer);
-    if (clean.heroBg) writeVersion('heroBg', nowVer);
+    if (clean.avatar) {
+      nowVer = nextVersion('avatar');
+      writeVersion('avatar', nowVer);
+    }
+    if (clean.heroBg) {
+      nowVer = nextVersion('heroBg');
+      writeVersion('heroBg', nowVer);
+    }
   }
   if (app) {
     if (kind === 'member') {
@@ -212,6 +222,7 @@ module.exports = {
   avatarSrc: avatarSrc,
   bustMediaUrl: bustMediaUrl,
   mediaVersion: readVersion,
+  isLocalFile: isLocalFile,
   _resetForTest: _resetForTest,
   resetIdentity: resetIdentity,
 };

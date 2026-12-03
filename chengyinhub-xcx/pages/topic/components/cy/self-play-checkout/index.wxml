@@ -95,7 +95,7 @@
         <view class="ck__promo-in-wrap">
           <input class="ck__promo-in" type="text" value="{{promoCode}}" placeholder="输入优惠码" placeholder-class="ck__ph"
                  disabled="{{promoLoading}}" maxlength="32" confirm-type="done" aria-label="优惠码" bindinput="onPromoInput" bindconfirm="onPromoApply" />
-          <view class="ck__promo-btn {{promoLoading ? 'is-busy' : ''}}" bindtap="onPromoApply" aria-role="button" aria-disabled="{{promoLoading}}" aria-label="{{promoLoading ? '加载中' : '使用优惠码'}}" hover-class="{{promoLoading ? 'none' : 'ck-pressed'}}" hover-stay-time="80">{{promoLoading ? '加载中...' : '使用'}}</view>
+          <view class="ck__promo-btn {{promoLoading ? 'is-busy' : ''}}" bindtap="onPromoApply" aria-role="button" aria-disabled="{{promoLoading}}" aria-label="{{promoLoading ? '核验中' : '使用优惠码'}}" hover-class="{{promoLoading ? 'none' : 'ck-pressed'}}" hover-stay-time="80">{{promoLoading ? '核验中…' : '使用'}}</view>
         </view>
       </view>
       <text class="ck__fld-err" wx:if="{{promoError}}" aria-role="alert">{{promoError}}</text>

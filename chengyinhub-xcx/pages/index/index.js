@@ -434,7 +434,7 @@ Page({
     this._offIdentity = identitySync.onIdentityChange(function (evt) {
       if (evt.scope !== 'member' || that._unloaded) return;
       const userInfo = Object.assign({}, that.data.userInfo);
-      if (evt.patch.avatar) userInfo.avatar = avatarSrc(evt.patch.avatar, app.getImgUrl && app.getImgUrl.bind(app));
+      if (evt.patch.avatar) userInfo.avatar = avatarSrc(evt.patch.avatar, app.getImgUrl && app.getImgUrl.bind(app), evt.version);
       if (evt.patch.nickname) userInfo.nickname = evt.patch.nickname;
       that.setData({ userInfo: userInfo, heroGreeting: homeGreeting(userInfo) });
     });
@@ -965,7 +965,7 @@ Page({
   },
 
   onTopicCategoryTap(e) {
-    const key = String((e && e.currentTarget && e.currentTarget.dataset && e.currentTarget.dataset.key) || '');
+    const key = String((e && e.detail && e.detail.key) || (e && e.currentTarget && e.currentTarget.dataset && e.currentTarget.dataset.key) || '');
     const next = this.data.topicCategory === key ? '' : key;
     this.setData({ topicCategory: next, recoCurrent: 0 }, () => {
       this._buildRecoHero();
@@ -1258,8 +1258,11 @@ Page({
             }
           }
           // F-L5C-04/F-W1-14:首页不再主动弹窗索取手机号,只在确需的业务动作里按需请求或由用户在个人资料页绑定。
-          // V-15:头像过 getImgUrl(http 签名链接 / 相对路径真机拒载)
-          const userInfo = visibleHomeUser(res.data, avatarSrc(res.data.avatar, app.getImgUrl && app.getImgUrl.bind(app)));
+          // V-15:头像过 getImgUrl(http 签名链接 / 相对路径真机拒载);若本会话刚改过头像/昵称,不让迟到或缓存的 /api/user/info 倒灌旧值
+          const latestMember = identitySync.latestIdentity('member');
+          const effectiveAvatarRaw = (latestMember && latestMember.avatar) || res.data.avatar;
+          const userInfo = visibleHomeUser(res.data, avatarSrc(effectiveAvatarRaw, app.getImgUrl && app.getImgUrl.bind(app)));
+          if (latestMember && latestMember.nickname) userInfo.nickname = latestMember.nickname;
           that.setData({ userInfo: userInfo, heroGreeting: homeGreeting(userInfo) });
         } else if (res && res.code == "401") {
           // L10-023:request-client 已静默重登过一次;页面层最多再重登一次,仍 401 就停在当前(游客)态。
@@ -1351,7 +1354,8 @@ Page({
           }
 
           // 2026-12-02 业主:所在城市无主题/活动时自动回落全国列表，避免首页「编辑精选」「附近活动」整块消失
-          if ((listName === 'recommendedTopicList' || listName === 'nearbyActivityList') && !list.length && params && params.city_keyword) {
+          if ((listName === 'recommendedTopicList' && !list.length && params && params.city_keyword)
+            || (listName === 'nearbyActivityList' && !list.length && params && params.city_keyword)) {
             const fallbackParams = Object.assign({}, params);
             delete fallbackParams.city_keyword;
             that.getListData(listName, url, fallbackParams, dataProcessor);

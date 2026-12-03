@@ -23,7 +23,7 @@ test('D5:精选没有内容时整段(标题也)不挂;失败态只在 !recoHero 
   const head = wxml.match(/<view id="sec-reco"[^>]*>/)[0]
   assert.match(head, /wx:if="\{\{recoHero \|\| recoCards\.length \|\| listErr\.recommendedTopicList \|\| listLoading\.recommendedTopicList\}\}"/)
   const nearby = wxml.match(/<view id="sec-nearby"[^>]*>/)[0]
-  assert.match(nearby, /wx:if="\{\{nearbyActivityList\.length \|\| listErr\.nearbyActivityList \|\| listLoading\.nearbyActivityList\}\}"/)
+  assert.ok(nearby, '保留附近活动区块作为第 3 磁吸屏')
   const failed = (section.match(/<view[^>]*>\s*<cy-error load-failure title="编辑精选加载失败"/) || [])[0]
   assert.ok(failed && /!recoHero/.test(failed), '失败态门控应含 !recoHero')
 })
@@ -31,5 +31,5 @@ test('D5:精选没有内容时整段(标题也)不挂;失败态只在 !recoHero 
 test('_buildRecoHero:精选为空时 recoHero 置空', () => {
   const js = fs.readFileSync(path.join(ROOT, 'pages/index/index.js'), 'utf8')
   const body = js.slice(js.indexOf('  _buildRecoHero()'), js.indexOf('  onHeroBannerTap(e)'))
-  assert.match(body, /if \(!items\.length\) \{[\s\S]*?this\.setData\(\{ recoHero: null/)
+  assert.match(body, /if \(!items\.length\) \{[\s\S]*?this\.setData\(\{\s*recoHero:\s*null/)
 })

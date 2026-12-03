@@ -153,8 +153,10 @@ test('头像上传中保存保持禁用，结束或失败后按 canSave 恢复�
   assert.equal(ready.page.data.canSave, true)
   ready.images[0](['https://cdn.example/new.jpg'])
   assert.equal(ready.page.data.userInfo.avatar, 'https://cdn.example/new.jpg')
+  assert.equal(updates(ready).length, 1, '新头像上传成功后自动持久化，退页不丢')
+  assert.deepEqual(JSON.parse(updates(ready)[0].data), { avatar: 'https://cdn.example/new.jpg' })
   ready.page.saveInfo()
-  assert.equal(updates(ready).length, 1)
+  assert.equal(updates(ready).length, 2, '后续手动点击保存仍可正常提交完整资料')
 
   const failed = loadPage()
   failed.page.onLoad({})

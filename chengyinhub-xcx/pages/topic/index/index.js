@@ -59,6 +59,8 @@ const reportSheet = require('../../../utils/community-report-sheet.js');
 const mediaPreview = require('../../../utils/media-preview.js');
 const motion = require('../utils/topic-motion.js');
 const chapterCards = require('../utils/chapter-cards.js'); const departNotes = require('../utils/depart-notes.js'); const stationImage = require('../utils/station-image.js');
+const topicStoryCopy = require('../utils/topic-story-copy.js');
+const stylizedCovers = require('../utils/topic-stylized-covers.js');
 const reviewView = require('../utils/review-view.js');
 const { checkoutView } = require('../utils/checkout-view.js');
 const checkoutProfile = require('../utils/checkout-profile.js'); const wxPhoneBind = require('../utils/wx-phone-bind.js'); // 1122:结算层内补姓名/手机号
@@ -2625,6 +2627,7 @@ Page({
             return;
           }
           res.data['chaptersList'] = chaptersList
+          stylizedCovers.applyStylizedCover(res.data, that.data.id)
           // 主题文字按纯文本展示:服务端过滤会把 x<y 存成 x&lt;y,在映射这一处解码。
           for (const key of ['name', 'subtitle', 'description']) res.data[key] = decodeDisplayText(res.data[key])
           const totalChapterCount = Number(res.data.totalChapterCount || 0)
@@ -2647,6 +2650,7 @@ Page({
 
 
           if (res.data['chaptersList']) {
+            that._topicId = res.data.id || that.data.id;
             that._topicImgArr = res.data['imgArr'];
             res.data['chaptersList'] = that.processChaptersList(res.data['chaptersList'], res.data['imgUrl']);
             that._routeInfo = res.data;
@@ -2801,6 +2805,15 @@ Page({
       chapter.name = decodeDisplayText(chapter.name);
       chapter.description = decodeDisplayText(chapter.description);
       chapter.isEnding = chapterCards.isEnding(chapter);
+      const storyCopy = topicStoryCopy.lookupChapterCopy(
+        chapter,
+        j,
+        chapter.topicId || chapter.topic_id || this._topicId || (this.data && this.data.id) || ''
+      );
+      if (storyCopy) {
+        chapter.name = storyCopy.name;
+        chapter.description = storyCopy.description;
+      }
       // 稿 181:715:章节标题下面这行说的是**这一章**的时长 / 地点数 / 玩法数。
       // 原来读的是 info.*(整个主题的合计),挨着章节标题印,看上去就像这一章的 ——
       // 三章会印出三组一模一样的数,零报错。字段在 CmsTopicChapter 上本来就有。
