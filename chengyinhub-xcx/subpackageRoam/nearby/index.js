@@ -95,6 +95,7 @@ Page({
     rangeText: kmText(DEFAULT_RADIUS), pcTop: 200, mddLeft: 16,
     myTeamsN: 0,
     viewMode: 'map',        // map | list(2026-10-14 地图优化)
+    stripScrollLeft: 0,
     listRows: [], listLoaded: false, layer: 'all', layerSub: '', layerSheet: '', layerItems: [], poiCard: null, poiCardIn: false, poiFlip: false, poiExpand: false, pcClip: '', poiPhoto: 0, camOpen: false, privacyGateShow: false, // 2026-10-22 筛选行与地标/商家点位卡
     rangeItems: RANGE_ITEMS,
     rangeIndex: T.RADII.indexOf(DEFAULT_RADIUS), rangeAll: false,
@@ -175,6 +176,8 @@ Page({
 
   onUnload() {
     this._unloaded = true; teamRecovery.dispose(this); if (this._regionTimer) clearTimeout(this._regionTimer);
+    if (this._stripSnapTimer) { clearTimeout(this._stripSnapTimer); this._stripSnapTimer = null; }
+    this._cancelCameraAnim();
     // 半屏入场、卡片展开离开后不再 setData
     if (this._sheetInTimer) { clearTimeout(this._sheetInTimer); this._sheetInTimer = null; }
     if (this._pcTimer) { clearTimeout(this._pcTimer); this._pcTimer = null; }
@@ -351,11 +354,12 @@ Page({
     return rows;
   },
 
-  /* 点位图按需生成:缺哪张画哪张(一次最多 24 张),画好再刷一次 marker */
+  /* 点位图按需生成:缺哪张画哪张(一次最多 12 张,列表模式下延后生成,避免阻塞滑动),画好再刷一次 marker */
   _wantPins(items, teams, pois) {
+    if (this.data.viewMode === 'list') return;
     const specs = P.pinSpecs({ items, teams, pois, teamTag: T.TEAM_MARKER_TAG });
     this._pins = this._pins || {};
-    const need = specs.filter((sp) => !(this._pins[sp.id] && this._pins[sp.id].key === P.pinKey(sp))).slice(0, 24);
+    const need = specs.filter((sp) => !(this._pins[sp.id] && this._pins[sp.id].key === P.pinKey(sp))).slice(0, 12);
     if (!need.length || this._pinBusy) return;
     this._pinBusy = true;
     this._queueIcons(() => this._genPins(need)).then((made) => { this._pinBusy = false; if (made && !this._unloaded) this._syncMarkers(); }, () => { this._pinBusy = false; });
@@ -399,11 +403,17 @@ Page({
   _loadImage(cv, src) {
     return new Promise((res, rej) => {
       const img = cv.createImage();
-      const timer = setTimeout(() => rej(new Error('timeout')), 6000);
+      const timer = setTimeout(() => rej(new Error('timeout')), 2500);
       img.onload = () => { clearTimeout(timer); res(img); };
       img.onerror = () => { clearTimeout(timer); rej(new Error('load fail')); };
       img.src = src;
     });
+  },
+  onNearbyImgError(e) {
+    const key = e && e.currentTarget && e.currentTarget.dataset && e.currentTarget.dataset.key;
+    const rows = this.data.listRows || [];
+    const idx = rows.findIndex((r) => r && r.key === key && r.img);
+    if (idx >= 0) this.setData({ ['listRows[' + idx + '].img']: '' });
   },
 
   _save(cv) {
@@ -547,6 +557,75 @@ Page({
     const { kind, id } = e.currentTarget.dataset;
     if (kind === 'team') { this.openTeam(id); return; }
     this.setData({ viewMode: 'map' }, () => this.openPinCard(kind === 'poi' ? 'poi' : kind, id));
+  },
+
+  // 走查2:底部横滑卡片停止滑动约 2s 后磁吸对齐到 32rpx 页边距
+  onStripScroll(e) {
+    const left = Number(e && e.detail && e.detail.scrollLeft);
+    if (!Number.isFinite(left)) return;
+    this._stripScrollLeft = left;
+    this._scheduleStripSnap();
+  },
+  onStripDragEnd() {
+    this._scheduleStripSnap();
+  },
+  _scheduleStripSnap() {
+    if (this._stripSnapTimer) clearTimeout(this._stripSnapTimer);
+    this._stripSnapTimer = setTimeout(() => {
+      this._stripSnapTimer = null;
+      if (!this._unloaded) this._snapStripCard();
+    }, 2000);
+  },
+  _snapStripCard() {
+    const rows = this.data.listRows || [];
+    if (rows.length < 2) return;
+    let winW = 375;
+    try { const w = wx.getWindowInfo ? wx.getWindowInfo() : wx.getSystemInfoSync(); if (w && w.windowWidth) winW = w.windowWidth; } catch (e) { /* default */ }
+    const stepPx = (654 + 24) * (winW / 750);
+    if (!(stepPx > 0)) return;
+    const cur = Number(this._stripScrollLeft) || 0;
+    const idx = Math.max(0, Math.min(rows.length - 1, Math.round(cur / stepPx)));
+    const target = Math.round(idx * stepPx);
+    if (Math.abs(target - cur) < 2) return;
+    this._stripScrollLeft = target;
+    this.setData({ stripScrollLeft: target });
+  },
+
+  _cancelCameraAnim() {
+    (this._camAnimTimers || []).forEach(clearTimeout);
+    this._camAnimTimers = [];
+  },
+
+  // 走查2:点击城市定向点位/卡片时，平滑镜头缩放+移动过渡（cubic ease-out 分步缓动）
+  _animateCameraTo(targetLat, targetLng, targetScale) {
+    if (!Number.isFinite(targetLat) || !Number.isFinite(targetLng)) return;
+    this._cancelCameraAnim();
+    const cur = this.data.center || DEFAULT_CENTER;
+    const startLat = Number(cur.lat);
+    const startLng = Number(cur.lng);
+    const startScale = Number(this._scale || this.data.scale) || 11;
+    const endScale = Number.isFinite(targetScale) ? Math.max(startScale, Math.min(15, targetScale)) : startScale;
+    if (this.data.reducedMotion || !Number.isFinite(startLat) || !Number.isFinite(startLng)) {
+      this._scale = endScale;
+      this.setData({ center: { lat: targetLat, lng: targetLng }, scale: endScale });
+      return;
+    }
+    const steps = 8;
+    const stepMs = 42;
+    this._camAnimTimers = [];
+    for (let s = 1; s <= steps; s++) {
+      const t = s / steps;
+      const ease = 1 - Math.pow(1 - t, 3);
+      const lat = startLat + (targetLat - startLat) * ease;
+      const lng = startLng + (targetLng - startLng) * ease;
+      const sc = Number((startScale + (endScale - startScale) * ease).toFixed(2));
+      const timer = setTimeout(() => {
+        if (this._unloaded) return;
+        this._scale = sc;
+        this.setData({ center: { lat, lng }, scale: sc });
+      }, s * stepMs);
+      this._camAnimTimers.push(timer);
+    }
   },
   // 我的队伍改为独立页面(带队 / 已通过 / 审核中 / 未通过 + 附近招募);旧 sheet=mine 链接只打开地图(L05-117)
   openMyTeamsPage() { if (this._navigating) return; this._navigating = true; wx.navigateTo({ url: '/subpackageRoam/my-teams/index', complete: () => { this._navigating = false; this._refreshOnShow = true; } }); },
@@ -910,10 +989,14 @@ Page({
     const h = win.windowHeight || 667, cardH = Math.round(608 * (win.windowWidth || 375) / 750); // 卡高 608rpx 换成 px
     const pcTop = Math.round(h / 2 - cardH / 2);
     const m = (this.data.markers || []).find((x) => x.id === this._lastMarkerId);
-    if (m) {
+    const pt = m && Number.isFinite(m.latitude) && Number.isFinite(m.longitude)
+      ? { lat: m.latitude, lng: m.longitude }
+      : (Number.isFinite(Number(card.lat)) && Number.isFinite(Number(card.lng)) ? { lat: Number(card.lat), lng: Number(card.lng) } : null);
+    if (pt) {
+      const targetScale = Math.max(Number(this._scale || this.data.scale) || 11, 14);
       const below = pcTop + cardH + 14 + 30 - h / 2; // 点位要落在卡片尾巴下面,离屏幕中心这么多像素
-      const mpp = 156543.03 * Math.cos(m.latitude * Math.PI / 180) / Math.pow(2, Number(this._scale || this.data.scale) || 14);
-      this.setData({ center: { lat: m.latitude + below * mpp / 111320, lng: m.longitude } });
+      const mpp = 156543.03 * Math.cos(pt.lat * Math.PI / 180) / Math.pow(2, targetScale);
+      this._animateCameraTo(pt.lat + below * mpp / 111320, pt.lng, targetScale);
     }
     this._openPin = this._lastMarkerId; this._pcBox = { top: pcTop, h: Math.round(608 * (win.windowWidth || 375) / 750), w: Math.round(558 * (win.windowWidth || 375) / 750), W: win.windowWidth || 375, H: h };
     this.setData({ poiCard: card, poiCardIn: false, poiFlip: false, poiExpand: false, pcClip: '', sheet: 'poi', pcTop }); this._syncMarkers(); // 点开的那颗点位藏起来:卡片就是它长出来的

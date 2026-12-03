@@ -198,7 +198,7 @@
             aria-role="button" aria-label="{{item.title}} {{item.value}}" hover-class="cy-pressed" hover-stay-time="80">
         <!-- 2026-10-27 owner P-29:方卡还原 10-15 之前的结构(图优先,图标小号兜底);档案三卡用真实图片,没有就是空态插画 -->
         <view class="pp-tile__box">
-          <image wx:if="{{item.img}}" class="pp-tile__img" src="{{item.img}}" mode="aspectFill" />
+          <image wx:if="{{item.img}}" class="pp-tile__img" src="{{item.img}}" mode="aspectFill" data-key="{{item.key}}" binderror="onPassportTileImgError" />
           <cy-roam-photo wx:elif="{{item.photo}}" name="{{item.photo}}" />
           <cy-icon wx:else name="{{item.icon}}" size="48" />
         </view>
@@ -211,7 +211,7 @@
       <view class="pp-trip" wx:for="{{passport.plays}}" wx:key="key" data-key="{{item.key}}" bindtap="onPassportPlayTap"
             aria-role="button" aria-label="{{item.title}} {{item.sub}}" hover-class="cy-pressed" hover-stay-time="80">
         <view class="pp-trip__card">
-          <image wx:if="{{item.cover}}" class="pp-trip__img" src="{{item.cover}}" mode="aspectFill" />
+          <image wx:if="{{item.cover}}" class="pp-trip__img" src="{{item.cover}}" mode="aspectFill" data-key="{{item.key}}" binderror="onPassportPlayImgError" />
           <cy-roam-photo wx:elif="{{item.photo}}" name="{{item.photo}}" />
           <cy-icon wx:else class="pp-trip__ic" name="{{item.icon}}" size="64" />
           <view class="pp-trip__shade"></view>
@@ -910,9 +910,13 @@
     <view class="settle__places" wx:if="{{finish.places.length}}"><view wx:for="{{finish.places}}" wx:key="id" class="pc-body">{{item.name}}</view></view>
     <view class="settle__map">
       <free-map class="settle__map-native" wx:if="{{fmStyleReady}}" tone="{{fmTone}}" scene="explore" center="{{settleGeo ? {lat:settleGeo.center.latitude,lng:settleGeo.center.longitude} : center}}" scale="{{settleGeo ? settleGeo.scale : 14}}"
-                fit="{{!!settleGeo}}" fit-points="{{settleGeo.include}}" map-polyline="{{settleGeo ? settleGeo.polyline : polyline}}" map-circles="{{settleGeo.circles}}"
+                fit="{{!!settleGeo}}" fit-points="{{settleGeo.include}}" map-polyline="{{settleGeo ? settleGeo.polyline : polyline}}" map-circles="{{settleGeo.circles}}" map-polygons="{{settleGeo.polygons}}"
                 subkey="{{fmSubkey}}" layer-style="{{fmLayerStyle}}"
                 show-controls="{{false}}" interactive="{{false}}" />
+      <view class="settle__legend" wx:if="{{settleGeo}}">
+        <view class="settle__leg-i"><view class="settle__leg-dot settle__leg-dot--lit"></view><text>已点亮</text></view>
+        <view class="settle__leg-i"><view class="settle__leg-dot settle__leg-dot--fog"></view><text>仍有迷雾</text></view>
+      </view>
       <view class="settle__track-empty" wx:if="{{!settleGeo && !polyline.length}}" aria-role="status" aria-label="{{trackTip}}">
         <cy-icon name="route" size="32" />
         <text>{{trackTip}}</text>

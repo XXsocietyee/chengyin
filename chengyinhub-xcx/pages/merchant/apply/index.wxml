@@ -20,17 +20,21 @@
   </view>
 
   <!-- ===== 开场屏(四步之前,Figma M0) ===== -->
-  <view class="intro {{morphing ? 'intro--out' : 'cy-rise-in'}}"
+  <view class="intro intro--merchant {{morphing ? 'intro--out' : 'cy-rise-in'}}"
         wx:if="{{bootstrapState === 'ready' && mode==='form' && (introMode || morphing)}}">
-    <view class="intro-hero">
+    <view class="intro-hero" aria-hidden="true">
       <image class="intro-hero__img" src="../images/merchant_coop_banner.jpg" mode="aspectFill" />
+      <view class="intro-hero__scrim"></view>
     </view>
-    <!-- j1 文案表(第十轮 f3):开场只留标题 + 开始入驻;步骤与进度由下一屏 1/4 进度条说明 -->
-    <view class="intro__title">把你的店
+    <!-- 2026-12-03 走查2:标题置于页面上方，配图改为全幅沉浸背景渐变融合 -->
+    <view class="intro__head">
+      <view class="intro__title">把你的店
 放进玩家的路线里</view>
-    <view class="intro-cta"><cy-btn variant="primary" accessibilityLabel="开始入驻" bindtap="startForm">开始入驻</cy-btn></view>
-    
-    <view class="intro__fine intro__claim" bindtap="openClaim" aria-role="button" aria-label="认领已有门店" hover-class="cy-pressed" hover-stay-time="80">门店已在城瘾上线？认领已有门店</view>
+    </view>
+    <view class="intro__foot">
+      <view class="intro-cta"><cy-btn variant="primary" accessibilityLabel="开始入驻" bindtap="startForm">开始入驻</cy-btn></view>
+      <view class="intro__fine intro__claim" bindtap="openClaim" aria-role="button" aria-label="认领已有门店" hover-class="cy-pressed" hover-stay-time="80">门店已在城瘾上线？认领已有门店</view>
+    </view>
   </view>
 
   <!-- 开场胶囊 → 进度条:共享元素形变,几何与约束见 utils/wizard-morph.js -->

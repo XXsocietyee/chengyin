@@ -47,6 +47,8 @@ Page({
     if (s.fontScaleStyle !== this.data.fontScaleStyle) this.setData({ fontScaleStyle: s.fontScaleStyle });
     this._hidden = false;
     this.syncProfileSession();
+    var profile = this.selectComponent && this.selectComponent('#profile');
+    if (profile && typeof profile.syncIdentityFromGlobal === 'function') profile.syncIdentityFromGlobal();
   },
   // 一级 tab 页原本一个都不能下拉刷新。本页正文全在 cy-profile 里,
   // 收圈绑 refreshAll 返回的 Promise,不用定时器猜。

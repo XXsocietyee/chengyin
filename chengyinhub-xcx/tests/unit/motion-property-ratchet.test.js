@@ -196,6 +196,10 @@ const KEYFRAMES_EXEMPT = new Map([
     '游玩页长按确认的进度条(.drow__hold--run):每次按下 wx:if 重新挂载、从 0 走满 3000ms(= RUN_HOLD_MS)。' +
     '「从 0 重启」正是本元素要的语义 —— 松手再按必须从空开始,不存在本门禁要防的重触发抖动;' +
     'transition 版需要 JS 先 setData 一帧起点再翻终点,1e763f00 正是为去掉这次 setData 才改成动画。只写 transform。'],
+  ['clubSpecularSpin',
+    '2026-12-03 走查2 恢复成为俱乐部开场屏镜面反射旋转圆环动效:常驻无限匀速自转(10s linear infinite)，只动 transform: rotate，无重触发抖动；.cy-motion-reduced 下关闭。'],
+  ['clubSpecularSpinRev',
+    '2026-12-03 走查2 恢复成为俱乐部开场屏镜面反射反向旋转内环动效:常驻无限匀速反转(14s linear infinite)，只动 transform: rotate，无重触发抖动；.cy-motion-reduced 下关闭。'],
 ])
 
 /* CHANGELOG

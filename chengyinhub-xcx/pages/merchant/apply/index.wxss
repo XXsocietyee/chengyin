@@ -203,13 +203,35 @@ page { background: var(--cy-color-bg-page); }
  * 减动效由 style/motion-entry.wxss 里的 `.cy-motion-reduced .cy-rise-in { animation: none }`
  * 兜住 —— 生效前提是根节点真的挂得上 cy-motion-reduced(见 wxml 与 onShow)。 */
 
+.intro--merchant {
+  position: relative;
+  justify-content: space-between;
+  padding-top: var(--cy-space-5);
+  overflow: hidden;
+}
+.intro__head { position: relative; z-index: 2; }
+.intro__foot { position: relative; z-index: 2; }
 .intro__claim { margin-top: var(--cy-space-3); text-decoration: underline; }
-.intro-hero { width: 100%; height: 420rpx; border-radius: var(--cy-radius-lg); overflow: hidden; margin-bottom: var(--cy-space-6); background: var(--cy-bg-subtle); }
+/* 2026-12-03 走查2:全幅沉浸背景图 + 上下渐变融于页底，去掉白底中间的硬边框矩形图 */
+.intro-hero {
+  position: absolute; left: 0; right: 0; top: 0; bottom: 0; z-index: 0;
+  overflow: hidden; pointer-events: none; background: var(--cy-color-bg-page);
+}
 .intro-hero__img { width: 100%; height: 100%; display: block; animation: merchantHeroFloat 14s ease-in-out infinite alternate; }
+.intro-hero__scrim {
+  position: absolute; left: 0; right: 0; top: 0; bottom: 0;
+  background: linear-gradient(180deg,
+    var(--cy-color-bg-page) 0%,
+    rgba(243, 244, 244, 0.94) 22%,
+    rgba(243, 244, 244, 0.24) 44%,
+    rgba(243, 244, 244, 0.10) 60%,
+    rgba(243, 244, 244, 0.84) 78%,
+    var(--cy-color-bg-page) 92%); /* ds-ok: 全幅背景图与商家浅灰页底上下柔和融合 */
+}
 .cy-motion-reduced .intro-hero__img { animation: none; }
 @keyframes merchantHeroFloat {
-  0% { transform: scale(1) translate3d(0, 0, 0); }
-  100% { transform: scale(1.06) translate3d(0, -8rpx, 0); }
+  0% { transform: scale(1.02) translate3d(0, 0, 0); }
+  100% { transform: scale(1.08) translate3d(0, -12rpx, 0); }
 }
 
 /* 第五轮 D:字段下方红字 */

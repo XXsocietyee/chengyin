@@ -45,7 +45,7 @@ test('卡片:第三个动作是转发(图标 + 计数),收藏不在动作行;分
   // 帖文第三轮:发现页混着社区帖,转发只对俱乐部帖文出
   assert.match(actions, /wx:if="\{\{showRepost && post\.source !== 'community'\}\}"[^>]*catchtap="emitRepost"/)
   assert.match(actions, /post-card__action--repost \{\{post\.viewerReposted \? 'is-on' : ''\}\}/)
-  assert.match(actions, /<cy-icon class="post-card__repost-icon" name="repost" size="44" \/><text class="post-card__action-text">\{\{post\.repostCount \|\| ''\}\}<\/text>/)
+  assert.match(actions, /<cy-icon class="post-card__repost-icon" name="repost" size="40" \/><text class="post-card__action-text">\{\{post\.repostCount \|\| ''\}\}<\/text>/)
   assert.doesNotMatch(wxml, /emitFavorite|isBookmarked|star-filled/)
   assert.match(wxml, /open-type="share"[^>]*aria-label="分享到微信"/)
   assert.match(read('components/cy/icon/icons.wxss'), /\.cyi--repost \{/)

@@ -224,21 +224,33 @@
           <!-- 2026-10-30 业主:「我的资产」标题旁不要箭头,卡片本身可点 -->
         </view>
         <!-- P-49(2026-10-27,0.3 新口径):没有就是 0,不再用「—」代替 —— 取不到余额也显示 ¥0 -->
-        <view class="pc-asset" wx:if="{{!(balanceText === '0.00' && balanceFlowCount === 0)}}" bindtap="goEarnings" hover-class="pc-tap" hover-stay-time="80"
-              aria-role="button" aria-label="我的资产，账户余额{{balanceText || 0}}元">
-          <view class="pc-asset__main">
-            <text class="pc-asset__label">账户余额</text>
-            <text class="pc-asset__value">{{money.amount2(balanceText == null ? 0 : balanceText)}}</text>
+        <!-- 2026-12-03 走查2:「账户余额」与「通行证与礼品」改为横向并排两张等高卡片，中间留 20rpx 间距 -->
+        <view class="pc-asset-grid" wx:if="{{!isMerchantView || !(balanceText === '0.00' && balanceFlowCount === 0)}}">
+          <view class="pc-asset" wx:if="{{!(balanceText === '0.00' && balanceFlowCount === 0)}}" bindtap="goEarnings" hover-class="pc-tap" hover-stay-time="80"
+                aria-role="button" aria-label="我的资产，账户余额{{balanceText || 0}}元">
+            <view class="pc-asset__head">
+              <text class="pc-asset__label">账户余额</text>
+              <cy-icon class="pc-asset__arrow" name="arrow-right" size="28" />
+            </view>
+            <view class="pc-asset__main">
+              <text class="pc-asset__value">{{money.amount2(balanceText == null ? 0 : balanceText)}}</text>
+            </view>
           </view>
-          <cy-icon class="pc-asset__arrow" name="arrow-right" size="32" />
+          <!-- qx-b5 §17.1/§17.2/P6:通行证与礼品是本人购买记录,归在我的资产之下(P-53 不进「探索与更多」) -->
+          <view class="pc-asset pc-asset--pass" wx:if="{{!isMerchantView}}" bindtap="goPasses" hover-class="pc-tap" hover-stay-time="80"
+                aria-role="button" aria-label="通行证与礼品">
+            <view class="pc-asset__head">
+              <text class="pc-asset__label">通行证与礼品</text>
+              <cy-icon class="pc-asset__arrow" name="arrow-right" size="28" />
+            </view>
+            <view class="pc-asset__main">
+              <cy-icon class="pc-asset__ico" name="coupon" size="44" />
+            </view>
+          </view>
         </view>
 
         <!-- 商家 Owner 与员工共用的经营身份入口。放在资产之后：资产回答“钱在哪里”，
              团队回答“谁能经营”；权限与主题只认 access/me，不拿全局 role/userType 猜。 -->
-        <!-- qx-b5 §17.1/§17.2/P6:通行证与礼品是本人购买记录,归在我的资产之下(P-53 不进「探索与更多」) -->
-        <view class="pc-team-entry" wx:if="{{!isMerchantView}}">
-          <cy-cell title="通行证与礼品" description="" hairline="{{false}}" bind:tap="goPasses" />
-        </view>
         <view class="pc-team-entry" wx:if="{{isClubLeader}}">
           <cy-cell icon="/images/icon_tab_workbench.svg"
                    title="俱乐部工作台"
@@ -280,7 +292,7 @@
             interactive-actions show-share accessibility-label="查看帖文"
             bind:detail="onPostCardDetail" bind:comment="onPostCardDetail" bind:like="onPostCardLike" />
           <cy-post-card wx:if="{{!feedErr}}" wx:for="{{clubPostList}}" wx:key="id" post="{{item}}" index="{{index}}" light="{{isMerchantView || viewerLight}}"
-            accessibility-label="查看帖文" bind:detail="onClubPostCardDetail" bind:comment="onClubPostCardDetail" />
+            show-share accessibility-label="查看帖文" bind:detail="onClubPostCardDetail" bind:comment="onClubPostCardDetail" />
         </view>
       </block>
 
@@ -520,8 +532,6 @@
           <image wx:for="{{casePicsList}}" wx:key="index" src="{{item}}" mode="aspectFill" lazy-load="true" class="pc-work-pic"
                  data-url="{{item}}" bindtap="previewWork"  aria-role="button" aria-label="查看大图" hover-class="cy-pressed" hover-stay-time="80"/>
         </view>
-
-        <cy-cell wx:if="{{isSelf}}" class="pc-solo-cell" title="加入时间" value="{{joinDate}}" arrow="{{false}}" hairline="{{false}}" />
 
         <block wx:if="{{isSelf}}">
         <!-- 入口收纳(ADA §二G):原「探索与成长 / 更多 / 会员续费」三段共 6 行整宽 cell,

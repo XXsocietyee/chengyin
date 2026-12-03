@@ -25,8 +25,8 @@ page { background: var(--cy-comp-sheet-player-page); }
 .mt-mode { flex: none; height: 85rpx; padding: 6rpx; box-sizing: border-box; border-radius: 42rpx; display: flex; background: rgba(28,28,30,.92); backdrop-filter: blur(24rpx); } /* ds-ok 原型 .nb-mode */
 .mt-mode__i { min-width: 88rpx; padding: 0 23rpx; border-radius: 37rpx; display: flex; align-items: center; justify-content: center; font-size: 25rpx; font-weight: 600; color: rgba(255,255,255,.6); } /* ds-ok 原型 .nb-mode 未选 */
 .mt-mode__i.is-on { background: var(--cy-color-play-accent); color: var(--cy-color-play-ink); }
-.mt-list { position: absolute; left: 0; right: 0; bottom: 0; z-index: 15; padding: 0 31rpx 260rpx; box-sizing: border-box; background: var(--cy-comp-sheet-player-page); border-radius: var(--cy-radius-2xl) var(--cy-radius-2xl) 0 0; }
-.mt-list__sec { padding: 35rpx 8rpx 8rpx; font-size: 25rpx; color: #8A93A0; } /* ds-ok 同 .mt-row__s */
+.mt-list { position: absolute; left: 0; right: 0; bottom: 0; z-index: 15; padding: 0 32rpx 260rpx; box-sizing: border-box; background: var(--cy-comp-sheet-player-page); border-radius: var(--cy-radius-2xl) var(--cy-radius-2xl) 0 0; }
+.mt-list__sec { padding: 32rpx 4rpx 12rpx; font-size: 25rpx; color: #8A93A0; } /* ds-ok 同 .mt-row__s */
 .mt-row--list:first-of-type { margin-top: 15rpx; }
 .mt-list .mt-foot { padding: 0 8rpx; } /* 与上方「范围内 · N 支」同一左缘 */
 .mt-badge--plain { background: #292929; color: #C4CBD4; } /* ds-ok 同 .mt-sbtn--s */
@@ -111,10 +111,14 @@ page { background: var(--cy-comp-sheet-player-page); }
 .mt-badge--team { background: rgba(10,132,255,.18); color: #5AA9FF; } /* ds-ok */
 .mt-badge--place { background: rgba(124,240,160,.16); color: #7CF0A0; } /* ds-ok */
 .mt-badge--shop { background: rgba(255,159,10,.16); color: #FFB547; } /* ds-ok */
-.mt-row__im { flex: none; width: 88rpx; height: 88rpx; border-radius: 23rpx; } /* ds-ok: v13 动效原型定值,业主 2026-10-23 要求与原型一致 */
+.mt-row__im { flex: none; width: 96rpx; height: 96rpx; border-radius: 24rpx; } /* ds-ok: 走查2 列表模式对称卡片 */
 .mt-row__im.is-r { border-radius: 50%; }
 .mt-row__im--ph { background: #2C2C2E; } /* ds-ok */
-.mt-row--list { padding: 19rpx 27rpx; }
+.mt-row--list { padding: 24rpx 26rpx; gap: 22rpx; margin-top: 18rpx; border-radius: 30rpx; background: #18181A; } /* ds-ok: 走查2 左右边距对称、卡片透气 */
+.mt-row--list .mt-row__body { gap: 10rpx; }
+.mt-row--list .mt-row__n { font-size: 30rpx; line-height: 1.3; }
+.mt-row--list .mt-row__s { font-size: 23rpx; line-height: 1.45; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.mt-row--list .mt-badge { flex: none; padding: 8rpx 18rpx; font-size: 22rpx; }
 .mt-list { background: #000; } /* ds-ok */
 
 /* 点位卡:290×316,深灰底,上方类型小牌,下方小尾巴;正面照片 + 名字压图;背面介绍,上滑展开 */
@@ -240,8 +244,8 @@ page { background: var(--cy-comp-sheet-player-page); }
 .mt-corners--empty { margin-bottom:var(--cy-btn-h); }
 .mt-strip__cards { width: 100%; height: 290rpx; white-space: nowrap; } /* 2026-10-28 业主:卡片加宽,铺在最底部 */
 .mt-empty { margin:0 var(--cy-space-4); padding:var(--cy-space-3); display:flex; align-items:center; justify-content:center; background:var(--cy-color-bg-surface); border-radius:var(--cy-radius-lg); }
-.mt-strip__track { display: inline-flex; gap: 23rpx; padding: 0 31rpx; }
-.mt-card { position: relative; display: inline-flex; flex: none; width: 620rpx; height: 260rpx; overflow: hidden; border-radius: 27rpx; background: #2C2C2E; vertical-align: top; box-shadow: 0 12rpx 31rpx rgba(0,0,0,.3); } /* ds-ok 同 .entry-card,加高;压在地图上加投影 */
+.mt-strip__track { display: inline-flex; gap: 24rpx; padding: 0 32rpx; }
+.mt-card { position: relative; display: inline-flex; flex: none; width: 654rpx; height: 260rpx; overflow: hidden; border-radius: 27rpx; background: #2C2C2E; vertical-align: top; box-shadow: 0 12rpx 31rpx rgba(0,0,0,.3); } /* ds-ok 走查2:整齐页边距 + 磁吸对齐 */
 .mt-card__cover { position: absolute; top: 0; right: 0; bottom: 0; left: 0; width: 100%; height: 100%; }
 .mt-card__shade { position: absolute; top: 0; right: 0; bottom: 0; left: 0; background: linear-gradient(180deg, rgba(0,0,0,0) 30%, rgba(0,0,0,.8)); } /* ds-ok 同 .entry-card__shade */
 .mt-card__copy { position: absolute; left: 27rpx; right: 27rpx; bottom: 23rpx; display: flex; flex-direction: column; color: #fff; } /* ds-ok */
@@ -259,11 +263,9 @@ page { background: var(--cy-comp-sheet-player-page); }
 .pb__hs .pb__qt, .pb__hs .pb__cm { display: inline-flex; flex-direction: column; flex: none; width: 470rpx; min-height: 200rpx; box-sizing: border-box; padding: 23rpx 27rpx; border: 0; border-radius: 31rpx; background: #2C2C2E; white-space: normal; vertical-align: top; } /* ds-ok 同 .pb__game 卡底 */
 .pb__hs .pb__qt-t, .pb__hs .pb__cm-t { display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
 .pb__hs .pb__qt-s { margin-top: auto; padding-top: 12rpx; }
-/* 2026-10-27 owner P-38:地图 / 列表切换挪到右侧、筛选行下方、竖排;返回键按胶囊行定位;底部卡片带始终在(空态卡) */
-.mt-mode--side { position: absolute; right: 23rpx; z-index: 21; height: auto; width: auto; flex-direction: column; gap: 4rpx; padding: 4rpx; border-radius: var(--cy-radius-pill); }
-.mt-mode--side .mt-mode__i { min-width: 74rpx; height: 74rpx; padding: 0; }
-.nb.map-open .mt-mode--side { opacity: 0; pointer-events: none; }
-.mt-list { padding-right: 140rpx; }
+/* 走查2:地图/列表切换已收入顶栏右侧，列表模式左右边距完全对称 */
+.mt-toprow .mt-mode { flex: none; height: 65rpx; padding: 4rpx; border-radius: 34rpx; }
+.mt-toprow .mt-mode__i { min-width: 64rpx; height: 57rpx; padding: 0; color: rgba(255,255,255,.6); } /* ds-ok */
 .nb-back { position: fixed; left: 23rpx; z-index: 40; display: flex; align-items: center; }
 .nb-back__pill { border-radius: 50%; display: flex; align-items: center; justify-content: center; background: rgba(28,28,30,.88); color: #fff; } /* ds-ok 同 .mt-chip 底色 */
 .nb-back::after { content: ''; position: absolute; left: 50%; top: 50%; width: 88rpx; height: 88rpx; transform: translate(-50%, -50%); }

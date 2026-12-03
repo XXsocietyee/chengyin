@@ -366,7 +366,7 @@
         </view>
         <view class="det-type story-sec" wx:if="{{storyCards.length}}">{{isExplore ? '护照' : '章节'}}</view>
         <view class="story-cards {{docked ? 'is-docked' : ''}}" wx:if="{{storyCards.length}}">
-          <view class="story-cc {{openChapter === index || item.locked ? 'is-open' : ''}}{{item.locked ? ' is-locked' : ''}}" style="{{tabRun ? 'transition-delay: 0s, ' + (300 + index * 80) + 'ms, ' + (300 + index * 80) + 'ms;' : ''}}" wx:for="{{storyCards}}" wx:key="index" data-i="{{index}}" bindtap="onChapterCard"
+          <view class="story-cc {{openChapter === index ? 'is-open' : ''}}{{item.locked ? ' is-locked' : ''}}" style="{{tabRun ? 'transition-delay: 0s, ' + (300 + index * 80) + 'ms, ' + (300 + index * 80) + 'ms;' : ''}}" wx:for="{{storyCards}}" wx:key="index" data-i="{{index}}" bindtap="onChapterCard"
                 aria-role="button" aria-label="{{item.label}} {{item.title}}，{{item.locked ? '未解锁，点按解锁' : (openChapter === index ? '收起' : '展开')}}" hover-class="cy-pressed" hover-stay-time="80">
             <image wx:if="{{item.img}}" class="story-cc__img" src="{{img.fit(item.img, imgCtx, 'card', true)}}" data-raw="{{item.img}}" binderror="onImgRenditionError" webp="{{true}}" mode="aspectFill" lazy-load="true" />
             <view class="story-cc__blur"></view><view class="story-cc__sh"></view>
@@ -425,8 +425,9 @@
              解释 —— 同一屏三个词。跟标签与副文案统一到「站点」。 -->
         <cy-empty wx:if="{{activeTab == '2' && !info.chaptersList.length}}" kind="empty"
                   title="路线配置中" cta="浏览其他主题" bind:cta="goTopicList" />
-        <view class="wp davidxfxi" wx:if="{{!isExplore}}" wx:for="{{info.chaptersList}}" wx:key="index" wx:for-item="chapter"
+        <block wx:if="{{!isExplore}}" wx:for="{{info.chaptersList}}" wx:key="index" wx:for-item="chapter"
           wx:for-index="chapterIndex">
+        <view class="wp davidxfxi" wx:if="{{!chapter.isEnding && chapter.nodes.length}}">
           <view class="chart-tit">{{chapter.chapLabel || chapter.name}}</view>
           <view class="list">
             <!-- 站间只展示坐标直线距离；接口未提供实际步行时长。 -->
@@ -437,7 +438,7 @@
                 <view class="xh">{{ node.seq || nodeIndex+1 }}</view>
                 <image class="item-pic" lazy-load="true" src="{{ img.fit(node.photo, imgCtx, 'thumb', true) }}" data-raw="{{node.photo}}" binderror="onImgRenditionError" webp="{{true}}"
                   mode="aspectFill" wx:if="{{ node.photo }}" />
-                <view class="item-pic item-pic--blank" wx:else></view>
+                <view class="item-pic item-pic--blank item-pic--v{{node.photoVariant || 1}}" wx:else><text class="item-pic__seq">{{node.seq || nodeIndex + 1}}</text></view>
                 <view class="node-card-foot">
                   <view class="david_hp_con_txt"><text class="node-card-name" wx:if="{{node.registrationMerchantList[0].mmsMerchant.name}}">{{stationTitle.text(node.registrationMerchantList[0].mmsMerchant.name)}}</text><text class="node-card-name" wx:elif="{{node.name}}">{{stationTitle.text(node.name)}}</text></view>
                   <view class="dz" wx:if="{{ node.address }}">{{ node.address }}</view>
@@ -448,6 +449,7 @@
             </block>
           </view>
         </view>
+        </block>
       </view>
     </view>
   </view>
@@ -534,7 +536,7 @@
     view="{{checkout.view}}" profile-name="{{checkout.profileName}}" profile-phone="{{checkout.profilePhone}}" profile="{{checkout.profile}}"
     consent-checked="{{selfPlayConsentChecked}}" consent-hint="{{selfPlayConsentHint}}" consent-error="{{selfPlayConsentError || checkoutError}}"
     loading="{{selfPlayConfirmLoading}}"
-    promo-code="{{checkout.promoCode}}" promo-applied="{{checkout.promoApplied}}" promo-error="{{checkout.promoError}}"
+    promo-code="{{checkout.promoCode}}" promo-applied="{{checkout.promoApplied}}" promo-error="{{checkout.promoError}}" promo-loading="{{checkout.promoLoading}}" promo-success-text="{{checkout.promoSuccessText}}"
     bind:back="onCheckoutBack" bind:profile="onCheckoutProfile" bind:nameinput="onCheckoutNameInput" bind:namesave="onCheckoutNameSave" bind:phone="onCheckoutPhone" bind:consentchange="onSelfPlayConsentChange" bind:pass="onCheckoutPass" bind:pay="onSelfPlayConfirm" bind:requote="onCheckoutRequote" bind:notice="onCheckoutNotice" bind:play="onCheckoutPlay" bind:promoinput="onCheckoutPromoInput" bind:promoapply="onCheckoutPromoApply" bind:promoclear="onCheckoutPromoClear" />
 
   <cy-pass-reveal show="{{reveal.show}}" cover="{{reveal.cover}}" name="{{reveal.name}}" kind-text="{{reveal.kindText}}"

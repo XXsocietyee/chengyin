@@ -28,6 +28,60 @@ function boundsCenter(points) {
   };
 }
 
+const PIN_DIR = '/pages/topic/images/pins/';
+const PIN_MAX_PREBUILT = 20;
+
+function pinIconPath(seq, selected) {
+  if (seq >= 1 && seq <= PIN_MAX_PREBUILT) {
+    return PIN_DIR + (selected ? 'pin-sel-' : 'pin-') + seq + '.png';
+  }
+  return PIN_DIR + (selected ? 'pin-sel-base.png' : 'pin-base.png');
+}
+
+function buildMarker(node, i, fontScale, selected) {
+  const point = routePoint(node);
+  const seq = i + 1;
+  const size = selected ? 34 : 28;
+  const marker = {
+    id: i, latitude: point.latitude, longitude: point.longitude,
+    width: size, height: size,
+    anchor: { x: 0.5, y: 0.5 },
+    zIndex: selected ? 20 : 10 + i,
+    iconPath: pinIconPath(seq, selected),
+    callout: {
+      content: seq + (node.name ? ' · ' + node.name : ''),
+      color: '#FFFFFF', bgColor: '#1A1A1A', /* ds-ok: 原生地图callout不支持CSS token，沿用既有颜色 */
+      padding: 6, borderRadius: 8, fontSize: mapFontSize(11, fontScale), display: 'BYCLICK'
+    }
+  };
+  if (seq > PIN_MAX_PREBUILT) {
+    marker.label = {
+      content: String(seq),
+      color: '#111111',
+      fontSize: mapFontSize(11, fontScale),
+      textAlign: 'center',
+      anchorX: 0,
+      anchorY: -10
+    };
+  }
+  return marker;
+}
+
+function selectMarker(markers, selectedId) {
+  const sel = Number(selectedId);
+  return (Array.isArray(markers) ? markers : []).map(function (m, i) {
+    const seq = i + 1;
+    const isSel = Number(m.id) === sel;
+    const size = isSel ? 34 : 28;
+    return Object.assign({}, m, {
+      width: size,
+      height: size,
+      zIndex: isSel ? 20 : 10 + i,
+      iconPath: pinIconPath(seq, isSel)
+    });
+  });
+}
+
 function build(chaptersList) {
     const chapters = (Array.isArray(chaptersList) ? chaptersList : []).filter(function (chapter) {
       return chapter && typeof chapter === 'object' && !Array.isArray(chapter);
@@ -54,23 +108,14 @@ function build(chaptersList) {
       if (points.length >= 2) {
         if (!road) straightSegments += 1;
         polyline.push({
-          points: points, color: '#1A1A1A', width: 5, borderColor: '#FFFFFF', borderWidth: 1, /* ds-ok: 原生地图不支持CSS token，沿用既有路线颜色 */
+          points: points, color: '#FF8A3D', width: 4, borderColor: '#FFFFFF', borderWidth: 1, /* ds-ok: 原生地图不支持CSS token，高对比橙色路线在浅/深底均清晰 */
           arrowLine: road, dottedLine: !road
         });
       }
     });
     const fontScale = readFontScale();
     const markers = valid.map(function (node, i) {
-      const point = routePoint(node);
-      return {
-        id: i, latitude: point.latitude, longitude: point.longitude,
-        width: 24, height: 24, iconPath: '/images/icon_map4.png',
-        callout: {
-          content: (i + 1) + (node.name ? ' ' + node.name : ''),
-          color: '#FFFFFF', bgColor: '#1A1A1A', /* ds-ok: 原生地图callout不支持CSS token，沿用既有颜色 */
-          padding: 6, borderRadius: 8, fontSize: mapFontSize(11, fontScale), display: 'BYCLICK'
-        }
-      };
+      return buildMarker(node, i, fontScale, false);
     });
     // 包含道路以及所有节点，不能因为某章已有道路就把另一章单独的节点排除出视野。
     const include = markers.map(function (marker) { return { latitude: marker.latitude, longitude: marker.longitude }; });
@@ -86,4 +131,4 @@ function build(chaptersList) {
     };
 }
 
-module.exports = { build, routeCoordinate, routePoint, boundsCenter, FIT_PADDING };
+module.exports = { build, selectMarker, pinIconPath, routeCoordinate, routePoint, boundsCenter, FIT_PADDING };

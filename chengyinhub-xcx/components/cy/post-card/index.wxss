@@ -22,11 +22,10 @@
   padding: var(--cy-space-3) var(--cy-page-x) var(--cy-space-1-5);   /* 上 12pt / 下 6pt / 左右 16pt */
   box-sizing: border-box;
   border-bottom: 1rpx solid var(--cy-color-border-subtle);
-  /* 2026-11-09 V3-23/24/32 业主「字体大小要和 x 或者 threads 一样…似乎没有固定」:整张卡一套字族,
-     字号三档钉死 —— 正文 / 昵称 15pt(30rpx)、元信息与计数 13pt(26rpx)。 */
+  /* 2026-12-03 走查2 Threads 统一字阶:正文/昵称 28rpx(14pt)、时间戳与计数 24rpx(12pt)。 */
   font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", "Microsoft YaHei", sans-serif;
-  --pc-type-body: calc(30rpx * var(--cy-type-scale));   /* 15pt */
-  --pc-type-meta: calc(26rpx * var(--cy-type-scale));   /* 13pt */
+  --pc-type-body: calc(28rpx * var(--cy-type-scale));   /* 14pt */
+  --pc-type-meta: calc(24rpx * var(--cy-type-scale));   /* 12pt */
 }
 /* Roam(isCompletionShare)/ Template(hasPlayCover):头像 40pt */
 /* 帖文第三轮:四种帖文同一条左栏,不再按 variant 换头像大小 */
@@ -170,9 +169,8 @@
   white-space: pre-wrap;
   color: var(--cy-color-text-primary);
   font-size: var(--pc-type-body);       /* 15pt(V3-23:原 --cy-font-subtitle 实为 32rpx = 16pt) */
-  /* Threads / X 正文 15pt 配 ~21pt 行高。写比例不写 rpx —— 用户把微信字号调大时 --cy-type-scale 会放大
-   * font-size,固定 rpx 行高会把第二行切掉。 */
-  line-height: 1.4;
+  /* Threads 正文 28rpx 配 1.48 行高，写比例不写死 rpx 兼容字号缩放。 */
+  line-height: 1.48;
 }
 .post-card__text--expanded { display: block; overflow: visible; -webkit-line-clamp: unset; white-space: pre-wrap; }
 .post-card__link { color: var(--cy-info); }
@@ -202,9 +200,9 @@
 /* 分享出来的内容自成一张卡:带边框,卡顶一行类型 */
 .post-card__ref { margin-top: var(--cy-space-2-5); padding: var(--cy-space-3); border: 1rpx solid var(--cy-color-border-subtle); border-radius: var(--cy-radius-lg); background: var(--cy-color-bg-surface); }
 .post-card__ref-label { display: flex; align-items: center; gap: var(--cy-space-1-5); margin-bottom: var(--cy-space-2); font-size: var(--cy-font-label); font-weight: 600; color: var(--cy-color-text-secondary); }
-.post-card__actions { display: flex; align-items: center; min-height: 88rpx; margin-left: -18rpx; }
-/* 帖文第三轮:赞、评论、转发、分享四个图标靠左排,分享不再甩到最右边 */
-.post-card__actions-left { display: flex; align-items: center; min-width: 0; gap: 0; }
+.post-card__actions { display: flex; align-items: center; justify-content: space-between; min-height: 88rpx; margin: 4rpx -18rpx 0 -18rpx; }
+/* 2026-12-03 走查2 Threads 操作栏:赞/评/转左对齐紧凑排布，分享钮右缘与上方图片右缘对齐 */
+.post-card__actions-left { display: flex; align-items: center; min-width: 0; gap: 4rpx; }
 .post-card__action {
   min-width: 88rpx;                     /* 44pt 触达区不缩(club-feed-actions-hit-targets) */
   min-height: 88rpx;
@@ -265,10 +263,12 @@
   background: transparent;
   color: var(--cy-color-text-primary);
 }
-/* 两级选择器压过微信内置 wx-button:not([size=mini]) { width:184px }(同 .post-card__follow 那条教训) */
-.post-card__actions .post-card__share { width: auto; }
+/* 两级选择器压过微信内置 wx-button:not([size=mini]) { width:184px; margin-left:auto; margin-right:auto; }
+   避免分享按钮在操作栏中间偏右漂移，让其右侧图标与上方图片右缘严格对齐。 */
+.post-card__actions .post-card__share { width: auto; margin: 0; padding: 0 18rpx; justify-content: flex-end; }
 .post-card__share::after { border: none; }
-.post-card__share-icon { width: 44rpx; height: 44rpx; filter: invert(1); }
+.post-card__share-icon { width: 40rpx; height: 40rpx; filter: invert(1); }
+.post-card--light .post-card__share-icon { filter: none; }
 /* r2-shared:按压与全局 .cy-pressed 同值(.88 / .98);原 .78 / .985 是本组件独有的一档。 */
 .cy-pressed { opacity: .88; transform: scale(.98); }
 

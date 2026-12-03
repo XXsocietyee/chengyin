@@ -55,6 +55,7 @@ page {
   /* 导航钩子:镜像 tokens.wxss .theme-light(2026-07-29 导航统一) */
   --cy-comp-nav-bg:             var(--cy-color-bg-page);
   --cy-comp-nav-border:         transparent;
+  --cy-comp-nav-scrim:          linear-gradient(to bottom, rgba(243, 244, 244, 0.88) 0%, rgba(243, 244, 244, 0.45) 55%, rgba(243, 244, 244, 0) 100%); /* ds-ok: 商家浅色顶部透明渐变遮罩 */
   /* 表面规范(ADA):镜像 tokens.wxss .theme-light —— 浅端卡走投影,不要顶缘高光,
      且描边与投影二选一(投影已在,描边同步关掉;详见真源块注释) */
   --cy-comp-card-bg:            var(--cy-color-bg-elevated);

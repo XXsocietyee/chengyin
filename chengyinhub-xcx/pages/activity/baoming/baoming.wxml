@@ -291,7 +291,7 @@
     <view class="setly_li promo-row" wx:if="{{promoCodeApplied}}">
       <view class="setly_li_left">优惠码 <text class="promo-code-tag">{{promoCodeApplied}}</text></view>
       <view class="setly_li_right">
-        <text class="promo-applied-text">最大优惠</text>
+        <text class="promo-applied-text">{{promoCodeSuccessText || '优惠已生效'}}</text>
         <view class="promo-clear" bindtap="clearPromoCode" aria-role="button" aria-label="清除优惠码" hover-class="cy-pressed" hover-stay-time="80">清除</view>
       </view>
     </view>
@@ -299,8 +299,8 @@
       <view class="setly_li_left">优惠码</view>
       <view class="promo-input-wrap">
         <input class="promo-in" value="{{promoCodeDraft}}" placeholder="输入优惠码" maxlength="32"
-               confirm-type="done" aria-label="输入优惠码" bindinput="onPromoCodeInput" bindconfirm="applyPromoCode" />
-        <view class="promo-btn" bindtap="applyPromoCode" aria-role="button" aria-label="使用优惠码" hover-class="cy-pressed" hover-stay-time="80">使用</view>
+               disabled="{{promoCodeLoading}}" confirm-type="done" aria-label="输入优惠码" bindinput="onPromoCodeInput" bindconfirm="applyPromoCode" />
+        <view class="promo-btn {{promoCodeLoading ? 'is-busy' : ''}}" bindtap="applyPromoCode" aria-role="button" aria-disabled="{{promoCodeLoading}}" aria-label="{{promoCodeLoading ? '加载中' : '使用优惠码'}}" hover-class="{{promoCodeLoading ? 'none' : 'cy-pressed'}}" hover-stay-time="80">{{promoCodeLoading ? '加载中...' : '使用'}}</view>
       </view>
     </view>
     <view class="promo-err" wx:if="{{promoCodeError}}" aria-role="alert">{{promoCodeError}}</view>
