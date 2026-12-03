@@ -330,7 +330,7 @@ function buyOptions(info, products) {
   const out = [];
   const price = (v) => (v === undefined || v === null || v === '' || !Number.isFinite(Number(v)) ? null : Number(v));
   if (Number(d.selfPlay) === 1 && price(d.selfPlayPrice) !== null) {
-    out.push({ key: 'pass', kind: 'pass', name: '自玩门票', price: price(d.selfPlayPrice), people: 1 });
+    out.push({ key: 'pass', kind: 'pass', name: '个人票', price: price(d.selfPlayPrice), people: 1 });
     seatProductOptions(d.id, products).forEach((o) => out.push(o));
   }
   if ((d.activityList || []).length) {
