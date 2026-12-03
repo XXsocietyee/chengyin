@@ -129,7 +129,7 @@ page { background: var(--cy-color-bg-page); }
 
 /* ===== 底部按钮 ===== */
 .bottom {
-  position: fixed; left: 0; right: 0; bottom: 0;
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 20;
   display: flex; align-items: center;
   padding: var(--cy-space-2-5) var(--cy-page-x) calc(var(--cy-space-2-5) + env(safe-area-inset-bottom));
   /* 固定/粘性底栏必须自带不透明底,否则下方内容从 padding 区透出来,按钮看上去压在正文上
@@ -184,7 +184,7 @@ page { background: var(--cy-color-bg-page); }
 .tl-item.cur .tl-dot { background: var(--cy-bg-card); border: 6rpx solid var(--cy-gold); }
 .tl-item.rej .tl-dot { background: var(--cy-danger); }
 .tl-t { font-size: var(--cy-font-body); font-weight: 600; color: var(--cy-text-title); }
-.tl-item.cur .tl-t { color: var(--cy-gold); }
+.tl-item.cur .tl-t { color: var(--cy-color-rare-fg); }
 .tl-s { font-size: var(--cy-font-label); color: var(--cy-text-secondary); margin-top: var(--cy-legacy-6); }
 
 /* 经营时间选择器(2026-07-31) */

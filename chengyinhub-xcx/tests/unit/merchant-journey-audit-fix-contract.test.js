@@ -69,7 +69,7 @@ test('工作台零项目时只放一张「完善品牌中心」卡，不出现�
   const js = read('pages/merchant/index/index.js');
   assert.doesNotMatch(wxml, /去承接/);
   assert.doesNotMatch(wxml, /<cy-empty[^>]*还没有项目/);
-  assert.match(wxml, /wx:if="\{\{merchantAccess\.canManageProjects && \(projectCards\.length \|\| joinLoading \|\| hostLoading \|\| todoLoading \|\| gameEntryLoading \|\| joinError \|\| hostError \|\| merchantAccess\.canWriteProfile\)\}\}"/,
+  assert.match(wxml, /wx:if="\{\{!consoleStatus && merchantAccess\.canManageProjects && \(projectCards\.length \|\| joinLoading \|\| hostLoading \|\| todoLoading \|\| gameEntryLoading \|\| joinError \|\| hostError \|\| merchantAccess\.canWriteProfile\)\}\}"/,
     '零项目且无加载/错误时只有能写资料的岗位留下这一块');
   const card = wxml.match(/<view class="rv-project-cards" wx:if="\{\{!projectCards\.length && !\(joinError \|\| hostError\) && merchantAccess\.canWriteProfile\}\}">[\s\S]*?<\/view>\s*<\/view>\s*<\/view>\s*<\/view>/);
   assert.ok(card, '零项目卡锚点失效');

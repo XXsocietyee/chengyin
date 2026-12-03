@@ -19,7 +19,7 @@
       <text class="node-sheet__name node-sheet__name--static">{{formData.name || '未命名主题'}}</text>
     </view>
 
-    <view class="node-card" id="fieldSubtitle"><view class="node-card__row"><view class="node-card__ico"><cy-icon name="edit" size="32" /></view><view class="node-card__main"><text class="node-card__title">主题描述<text class="g-req">*</text></text><text wx:if="{{!subtitleEditing && formData.subtitle}}" class="node-card__value">{{formData.subtitle}}</text></view><view class="node-pill" bindtap="toggleSubtitleEditing" aria-role="button" hover-class="cy-pressed" hover-stay-time="80">编辑<cy-icon name="chevron-right" size="24" /></view></view><textarea wx:if="{{subtitleEditing}}" class="pd-card-textarea" placeholder="填写主题描述" value="{{formData.subtitle}}" bindinput="onSubtitleChange" maxlength="20" fixed /><text wx:if="{{subtitleEditing}}" class="pd-card-count">{{formData.subtitle.length || 0}}/20</text></view>
+    <view class="node-card" id="fieldSubtitle"><view class="node-card__row"><view class="node-card__ico"><cy-icon name="edit" size="32" /></view><view class="node-card__main"><text class="node-card__title">主题描述<text class="g-req">*</text></text><text wx:if="{{!subtitleEditing && formData.subtitle}}" class="node-card__value">{{formData.subtitle}}</text></view><view class="node-pill" bindtap="toggleSubtitleEditing" aria-role="button" hover-class="cy-pressed" hover-stay-time="80">编辑<cy-icon name="chevron-right" size="24" /></view></view><textarea wx:if="{{subtitleEditing}}" class="pd-card-textarea" placeholder="填写主题描述" value="{{formData.subtitle}}" bindinput="onSubtitleChange" maxlength="20" /><text wx:if="{{subtitleEditing}}" class="pd-card-count">{{formData.subtitle.length || 0}}/20</text></view>
     <view class="node-card" id="fieldCategory" bindtap="navigateToCategorySelect" aria-role="button" aria-label="选择主题类别" hover-class="cy-pressed" hover-stay-time="80">
       <view class="node-card__row">
         <view class="node-card__ico"><cy-icon name="filter" size="32" /></view>
@@ -94,7 +94,7 @@
           <text class="node-card__title">剧情详情<text class="g-req">*</text></text>
         </view>
       </view>
-      <textarea class="pd-card-textarea" placeholder="写下这个主题的故事…" placeholder-class="slopes-story-placeholder" value="{{formData.description}}" bindinput="onIntroductionChange" maxlength="1000" show-confirm-bar="{{false}}" fixed="{{true}}" />
+      <textarea class="pd-card-textarea" placeholder="写下这个主题的故事…" placeholder-class="slopes-story-placeholder" value="{{formData.description}}" bindinput="onIntroductionChange" maxlength="1000" show-confirm-bar="{{false}}" />
       <cy-inline-error kind="field" wx:if="{{errors.description}}" title="{{errors.description}}" />
     </view>
 
@@ -214,7 +214,7 @@
     <view class="node-card" bindtap="openPrepSheet" aria-role="button" aria-label="开局前准备 {{prepItems.length ? prepItems.length + ' 项' : '未设置'}}" hover-class="cy-pressed" hover-stay-time="80"><view class="node-card__row"><view class="node-card__ico"><cy-icon name="check" size="32" /></view><view class="node-card__main"><text class="node-card__title">开局前准备</text></view><view class="node-pill"><text>{{prepItems.length ? prepItems.length + ' 项' : '未设置'}}</text><cy-icon name="chevron-right" size="24" /></view></view></view>
     <view class="node-card" id="fieldCompleteReward" bindtap="openThemeRewards" aria-role="button" hover-class="cy-pressed" hover-stay-time="80"><view class="node-card__row"><view class="node-card__ico"><cy-icon name="gift" size="32" /></view><view class="node-card__main"><text class="node-card__title">主题通关奖励</text></view><view class="node-pill">配置<cy-icon name="chevron-right" size="24" /></view></view></view>
     <!-- 主题级 N/M：自由探索继续认商家权益核销，不能被节点数量覆盖。 -->
-    <view class="node-card" id="fieldCompletionRule">
+    <view class="node-card" id="fieldCompletionRule" wx:if="{{formData.productType === 1}}">
       <view class="node-card__row">
         <view class="node-card__ico"><cy-icon name="flag" size="32" /></view>
         <view class="node-card__main">

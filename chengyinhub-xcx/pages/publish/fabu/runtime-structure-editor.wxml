@@ -42,7 +42,7 @@
      <view class="rt-delete" data-index="{{ei}}" bindtap="removeStructureEnding" aria-role="button" aria-label="删除结局 {{ei + 1}}" hover-class="cy-pressed" hover-stay-time="80">删除</view>
     </view>
     <view class="rt-field"><text>名称</text><input value="{{item.title}}" data-index="{{ei}}" data-field="title" bindinput="onStructureEnding" maxlength="80" placeholder="例如：成功撤离" /></view>
-    <view class="rt-field"><text>结局说明</text><textarea value="{{item.summary}}" data-index="{{ei}}" data-field="summary" bindinput="onStructureEnding" maxlength="2000" placeholder="玩家看到的结果说明" fixed /></view>
+    <view class="rt-field"><text>结局说明</text><textarea value="{{item.summary}}" data-index="{{ei}}" data-field="summary" bindinput="onStructureEnding" maxlength="2000" placeholder="玩家看到的结果说明" /></view>
     <view class="node-card__row rt-radio-row" data-index="{{ei}}" bindtap="chooseStructureFallbackEnding" aria-role="radio" aria-checked="{{item.isFallback}}" hover-class="cy-pressed" hover-stay-time="80">
      <view class="node-card__main"><text class="node-card__title">设为默认收尾</text><text class="node-card__value">没有方案通过时，工作人员可用它收尾</text></view>
      <view class="mode-opt__mark {{item.isFallback ? 'is-on' : ''}}" aria-hidden="true" />

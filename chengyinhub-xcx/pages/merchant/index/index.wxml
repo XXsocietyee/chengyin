@@ -117,7 +117,7 @@
 
     <!-- 售后是有时效的交易待办：只在真实待回应数大于 0 时直达，不挤占四个固定快捷位。 -->
     <view class="rv-aftercare-alert"
-          wx:if="{{merchantAccess.canReadAftercare && todo.refundCount > 0}}"
+          wx:if="{{!consoleStatus && merchantAccess.canReadAftercare && todo.refundCount > 0}}"
           bindtap="goAftercare" hover-class="rv-tap" hover-stay-time="80"
           aria-role="button" aria-label="有 {{todo.refundCount || 0}} 笔售后待回应，打开退款售后">
       <view class="rv-aftercare-alert__mark"></view>
@@ -129,7 +129,7 @@
          它按点位归属、落不到某张项目卡上,所以与售后提醒一样做区块级入口直达待答页
          (2026-09-17 拍板 #23)。超时作废后后端不再下发这个数,入口随 0 消失。 -->
     <view class="rv-aftercare-alert"
-          wx:if="{{merchantAccess.canManageProjects && todo.pendingPredict > 0}}"
+          wx:if="{{!consoleStatus && merchantAccess.canManageProjects && todo.pendingPredict > 0}}"
           bindtap="goPredictInbox" hover-class="rv-tap" hover-stay-time="80"
           aria-role="button" aria-label="有 {{todo.pendingPredict || 0}} 轮预测待给答案，打开预测待办">
       <view class="rv-aftercare-alert__mark"></view>
@@ -141,7 +141,7 @@
          一个项目都没有时只放一张「完善品牌中心」卡,点开品牌中心(2026-11-22 业主拍板 A,
          取代 2026-09-18 UI-01 的零项目整块退场);没有资料写权限的岗位仍整块不显示。
          仍在加载或加载失败时整块保留,骨架/错误才有地方渲染。 -->
-    <view class="rv-section" wx:if="{{merchantAccess.canManageProjects && (projectCards.length || joinLoading || hostLoading || todoLoading || gameEntryLoading || joinError || hostError || merchantAccess.canWriteProfile)}}">
+    <view class="rv-section" wx:if="{{!consoleStatus && merchantAccess.canManageProjects && (projectCards.length || joinLoading || hostLoading || todoLoading || gameEntryLoading || joinError || hostError || merchantAccess.canWriteProfile)}}">
       <!-- p2 F-5:加载失败(错误按业主规则留白)且一张卡都没有时,不留孤零零的「项目」标题 -->
       <view class="rv-section-head" wx:if="{{projectCards.length || !(joinError || hostError)}}">
         <text class="rv-section-title">项目</text>

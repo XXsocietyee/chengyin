@@ -318,7 +318,7 @@
               <view class="node-card__hr"></view>
               <view class="tk-field">
                 <text class="tk-label">特别提示</text>
-                <textarea class="pd-card-textarea" placeholder="例如：建议穿着运动鞋，自备饮用水…" placeholder-class="slopes-story-placeholder" value="{{editingTicket.description}}" bindinput="onEditTicketChange" data-field="description" show-confirm-bar="{{false}}" fixed="{{true}}" />
+                <textarea class="pd-card-textarea" placeholder="例如：建议穿着运动鞋，自备饮用水…" placeholder-class="slopes-story-placeholder" value="{{editingTicket.description}}" bindinput="onEditTicketChange" data-field="description" show-confirm-bar="{{false}}" />
               </view>
             </view>
 
