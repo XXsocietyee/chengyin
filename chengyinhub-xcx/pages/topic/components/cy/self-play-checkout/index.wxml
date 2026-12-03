@@ -42,6 +42,7 @@
     </view>
 
     <!-- 参与人(建单必填):两样都有 ⇒ 只读 + 原编辑入口;缺哪样就在本层补哪样(2026-11-22 业主:不跳页) -->
+    <view class="ck__sec-title">参与人信息</view>
     <view wx:if="{{!profile.fill}}" class="ck__card ck__who" bindtap="onProfile" aria-role="button" aria-label="修改参与人信息" hover-class="ck-pressed" hover-stay-time="80">
       <text class="ck__k">参与人</text>
       <view wx:if="{{profileName}}" class="ck__who-main"><text class="ck__who-n">{{profileName}}</text><text class="ck__who-p">{{profilePhone}}</text></view>
@@ -67,6 +68,7 @@
     </view>
 
     <!-- 7 明细 -->
+    <view class="ck__sec-title" wx:if="{{view.bill.length}}">费用明细</view>
     <view class="ck__card ck__rows" wx:if="{{view.bill.length}}">
       <view class="ck__row" wx:for="{{view.bill}}" wx:key="key"><text class="ck__k">{{item.k}}</text><text class="ck__v {{item.minus ? 'is-minus' : ''}}">{{item.v}}</text></view>
       <view class="ck__row ck__row--sum"><text class="ck__k ck__k--sum">合计</text><text class="ck__v ck__v--sum">{{view.totalText}}</text></view>
@@ -74,17 +76,18 @@
     <view class="ck__refused" wx:if="{{view.refused}}" aria-role="alert">{{view.refusal}}</view>
     <view class="ck__refused" wx:if="{{view.failed}}" aria-role="alert">价格没取到，请重试</view>
 
-    <!-- 8 信任行:只放服务端/建单口径能保证的事实 -->
-    <view class="ck__trust" wx:if="{{view.trust.length}}">
-      <view class="ck__trust-i" wx:for="{{view.trust}}" wx:key="key"><cy-icon name="{{item.icon}}" size="36" /><text>{{item.label}}</text></view>
-    </view>
-    <!-- OR-028/OR-046:购买须知与退款规则入口(内容由页面按服务端须知/平台三档弹出) -->
+    <!-- 8 信任行与购买须知 -->
+    <view class="ck__sec-title" wx:if="{{view.notice || view.trust.length}}">购买须知</view>
     <view class="ck__card ck__who" wx:if="{{view.notice}}" bindtap="onNotice" aria-role="button" aria-label="{{view.notice.label}}" hover-class="ck-pressed" hover-stay-time="80">
       <text class="ck__k">{{view.notice.label}}</text>
       <cy-icon class="ck__more" name="chevron-right" size="28" />
     </view>
+    <view class="ck__trust" wx:if="{{view.trust.length}}">
+      <view class="ck__trust-i" wx:for="{{view.trust}}" wx:key="key"><cy-icon name="{{item.icon}}" size="36" /><text>{{item.label}}</text></view>
+    </view>
 
     <!-- 9 一次性一口价优惠码（列表最底部） -->
+    <view class="ck__sec-title" wx:if="{{!view.member && !view.purchased && !view.productId}}">优惠码</view>
     <view class="ck__card ck__promo" wx:if="{{!view.member && !view.purchased && !view.productId}}">
       <view class="ck__promo-row" wx:if="{{promoApplied}}">
         <text class="ck__k">优惠码 {{promoApplied}}</text>

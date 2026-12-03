@@ -68,10 +68,11 @@
 .ck__ticket::before, .ck__ticket::after { content: ""; position: absolute; top: 50%; width: 28rpx; height: 28rpx; margin-top: -14rpx; border-radius: 50%; background: var(--cy-bg-page); }
 .ck__ticket::before { left: -14rpx; }
 .ck__ticket::after { right: -14rpx; }
-.ck__who { margin-top: var(--cy-space-4, 24rpx); gap: var(--cy-space-3, 16rpx); }
+.ck__sec-title { margin: var(--cy-space-5, 32rpx) 0 var(--cy-space-2, 16rpx); font-size: var(--cy-font-body, 30rpx); font-weight: 700; color: var(--cy-color-text-primary); }
+.ck__who { margin-top: 0; gap: var(--cy-space-3, 16rpx); }
 .ck__who .ck__k { flex: none; }
 .ck__who-main { flex: 1; min-width: 0; text-align: right; justify-content: flex-end; }
-.ck__rows { margin-top: var(--cy-space-4, 24rpx); }
+.ck__rows { margin-top: 0; }
 .ck__v.is-minus { color: var(--cy-color-status-success); }
 .ck__refused { margin-top: var(--cy-space-4, 24rpx); font-size: var(--cy-font-caption, 24rpx); color: var(--cy-color-status-danger); text-align: center; }
 .ck__trust { display: flex; justify-content: space-around; gap: var(--cy-space-2, 12rpx); margin-top: var(--cy-space-5, 32rpx); padding: 0 var(--cy-space-2, 12rpx); }
@@ -83,7 +84,7 @@
 .ck__price { font-variant-numeric: tabular-nums; }
 .ck__card { box-shadow: var(--cy-depth-rest); }
 /* 1122 结算一屏:参与人缺项在本卡内补(姓名输入 / 微信手机号授权);错误红字在字段下 */
-.ck__fill { margin-top: var(--cy-space-5, 32rpx); padding: 0 28rpx; }
+.ck__fill { margin-top: 0; padding: 0 28rpx; }
 .ck__fld { display: flex; align-items: center; justify-content: space-between; gap: var(--cy-space-3, 16rpx); min-height: 96rpx; }
 .ck__fld .ck__k { flex: none; }
 .ck__in { flex: 1; min-width: 0; height: 96rpx; text-align: right; font-size: var(--cy-font-body); color: var(--cy-color-text-primary); }
@@ -96,7 +97,7 @@
 .ck__bind { flex: 1; min-width: 0; text-align: right; font-size: var(--cy-font-body); font-weight: 500; color: var(--cy-color-text-primary); }
 .ck__fld--btn.is-alert .ck__bind { color: var(--cy-color-status-danger); }
 
-.ck__promo { margin-top: var(--cy-space-4, 24rpx); padding: 28rpx; display: flex; flex-direction: column; gap: var(--cy-space-2); }
+.ck__promo { margin-top: 0; padding: 28rpx; display: flex; flex-direction: column; gap: var(--cy-space-2); }
 .ck__promo-row { display: flex; align-items: center; justify-content: space-between; gap: var(--cy-space-2); }
 .ck__promo-in-wrap { flex: 1; min-width: 0; display: flex; align-items: center; justify-content: flex-end; gap: var(--cy-space-2); }
 .ck__promo-in { flex: 1; min-width: 0; max-width: 280rpx; height: 60rpx; padding: 0 var(--cy-space-2); border-radius: var(--cy-radius-sm); background: var(--cy-color-bg-surface-subtle); color: var(--cy-color-text-primary); font-size: var(--cy-font-body); text-align: right; }
