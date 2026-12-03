@@ -3,7 +3,8 @@
 const { currentPlayerRoamMemory } = require('../../../../utils/roam-player-memory.js'); const pageMotion = require('../../../../utils/page-motion.js')
 const { validRecovery, exactSessionId } = require('../../../../utils/roam-recovery.js')
 const { readNonNegative, readDurationSeconds, formatDistance, formatDuration, sessionDateParts } = require('../../../../utils/roam-history-metrics.js')
-const { routeGeo } = require('../../../../utils/roam-route-geo.js')
+const { routeGeo, buildFogMapGeo } = require('../../../../utils/roam-route-geo.js')
+const mapStyle = require('../../../../utils/map-style.js')
 const { createReader, merge } = require('../../../../utils/roam-passport-read.js')
 const { WEEK, nonNegativeNumber } = require('../../../utils/roam-format.js') // L05-105
 
@@ -45,13 +46,16 @@ Component({
   data: {
     list: [], remoteLoading: false, remoteError: false, hasMore: false, localWarning: false,
     state: 'loading',
-    // CU-M-55:本次漫游还没结束。sessions 只在结算时才写(roam 页 _saveSession),
-    // 所以「列表空」不等于「没开始过」—— 进行中有本机的 recovery 记录作依据。
     inProgress: false,
+    fogGeo: null, fogSubkey: '', fogLayerStyle: 1,
     summary: { trips: 0, km: '0.0', shopsText: '0', timeText: '—' },
   },
   lifetimes: {
-    attached() { this._load() },
+    attached() {
+      const kind = mapStyle.freeMapKind(), style = mapStyle.mapStyleFor(kind)
+      this.setData({ fogSubkey: style.subkey, fogLayerStyle: style.layerStyle })
+      this._load()
+    },
     detached() { if (this._historyReader) this._historyReader.dispose() },
   },
   pageLifetimes: {
@@ -153,6 +157,7 @@ Component({
       })
       pageMotion.enter(this, 'pmList'); this.setData({
         list,
+        fogGeo: buildFogMapGeo(this._sessions),
         state: 'ready',
         inProgress: this._inProgress === true,
         // NRC 总成绩:没有数据的项写「—」,不造 0(UI-04)

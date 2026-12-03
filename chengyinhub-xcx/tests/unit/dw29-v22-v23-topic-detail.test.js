@@ -84,20 +84,17 @@ test('V-22b 节点介绍卡玩法图经 app.getImgUrl，http 转 https、相对�
     '/images/route_city_cover.png', undefined])
 })
 
-test('V-23d 数据条各格等分屏宽，不横向溢出', () => {
+test('走查2 数据条支持横滑、露出下一项约22-25%，徽章与指标格高度对齐', () => {
   const x = wxml()
   assert.match(x, /class="statbar__row \{\{statBar\.length >= 5 \? 'statbar__row--dense' : ''\}\}"/)
   assert.match(x, /<cy-theme-badge class="statbar__badge"/)
   const css = read('pages/topic/index/index.wxss')
-  assert.match(css, /\.topic \.statbar__badge, \.topic \.statbar__cell \{ flex: 1 1 0; min-width: 0; width: auto; \}/)
-  assert.match(css, /\.topic \.statbar__row \{ width: 100%; \}/)
-  assert.match(read('pages/topic/components/cy/theme-badge/index.wxss'), /\.tb-cell \{ width: 100%;/)
-  // 375 / 390 宽:徽章 + 最多 6 格等分,每格可用宽度要放得下最长的标签「参与商家」(4 × 21rpx)
-  for (const screenPx of [375, 390]) {
-    const rpx = 750, padding = 15 * 2, cols = 7, seps = 6
-    const cell = (rpx - padding - seps) / cols
-    assert.ok(cell >= 4 * 21, screenPx + ' 宽每格 ' + cell.toFixed(1) + 'rpx')
-  }
+  assert.match(css, /\.topic \.statbar__badge, \.topic \.statbar__cell \{ flex: 0 0 226rpx; width: 226rpx; min-height: 112rpx;/)
+  assert.match(css, /\.topic \.statbar__row \{ display: inline-flex; align-items: stretch; min-width: 100%;/)
+  assert.match(read('pages/topic/components/cy/theme-badge/index.wxss'), /\.tb-cell \{ width: 100%; height: 100%; min-height: 112rpx;/)
+  // 750rpx 屏宽:左内边距 16rpx + 3 格 × 226rpx + 3 条 1rpx 分隔线 = 697rpx，露出第 4 格 53rpx（约 23.5%）
+  const peekRatio = (750 - 16 - 3 * 226 - 3) / 226
+  assert.ok(peekRatio >= 0.2 && peekRatio <= 0.25, '第 4 格露出比例应在 20%-25%: ' + peekRatio.toFixed(3))
 })
 
 test('V-23 玩家详情数据条:总里程右边出参与商家与已参加;值为 0 整格不出(2026-11-21 不要假 0)', () => {

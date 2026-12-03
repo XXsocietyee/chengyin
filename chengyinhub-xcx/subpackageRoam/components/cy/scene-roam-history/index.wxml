@@ -22,6 +22,18 @@
   </view>
 
   <view class="hs-scroll" style="{{pmList === 1 ? '--pm-l:1;' : (pmList === 2 ? '--pm-l-d:.32s;--pm-l-s:1;' : '')}}">
+    <!-- 走查2:漫游大地图 — 较大视野的城市地图，直观看清「仍有迷雾」与「已点亮区域」 -->
+    <view class="hs-fogmap" wx:if="{{fogGeo}}">
+      <map class="hs-fogmap__el"
+           longitude="{{fogGeo.center.longitude}}" latitude="{{fogGeo.center.latitude}}" scale="{{fogGeo.scale}}"
+           include-points="{{fogGeo.include}}" polyline="{{fogGeo.polyline}}" circles="{{fogGeo.circles}}" polygons="{{fogGeo.polygons}}"
+           enable-scroll="{{true}}" enable-zoom="{{true}}" enable-rotate="{{false}}" show-location="{{false}}"
+           subkey="{{fogSubkey}}" layer-style="{{fogLayerStyle}}"></map>
+      <view class="hs-fogmap__legend">
+        <view class="hs-fogmap__leg-i"><view class="hs-fogmap__dot hs-fogmap__dot--lit"></view><text>已点亮区域</text></view>
+        <view class="hs-fogmap__leg-i"><view class="hs-fogmap__dot hs-fogmap__dot--fog"></view><text>仍有迷雾</text></view>
+      </view>
+    </view>
     <!-- 每条记录就是一张地图卡:上半是这次的轨迹(起点空心、终点实心、途经的店四色打点),下半是标题、日期和三栏成绩 -->
     <block wx:for="{{list}}" wx:key="historyKey">
     <text class="hs-month" wx:if="{{item.monthHead}}">{{item.monthHead}}</text>

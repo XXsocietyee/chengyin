@@ -14,7 +14,8 @@ test('有两个以上有效坐标才出真实地图数据:折线、起终点与�
   const geo = routeGeo(track, [{ lat: 31.236, lng: 121.476 }, null])
   assert.equal(geo.polyline.length, 1)
   assert.deepEqual(geo.polyline[0].points.map((p) => p.latitude), [31.23, 31.235, 31.24], '坏点丢掉,顺序不变')
-  assert.equal(geo.circles.length, 3, '1 个店铺点 + 起点 + 终点')
+  assert.ok(geo.circles.length >= 3, '包含已点亮光晕 + 1 个店铺点 + 起点 + 终点')
+  assert.ok(Array.isArray(geo.polygons) && geo.polygons.length === 1, '包含未探索迷雾层')
   assert.deepEqual(geo.circles.slice(-2).map((c) => c.latitude), [31.23, 31.24])
   assert.equal(geo.include.length, 6)
   assert.ok(geo.include.at(-2).latitude < Math.min(...geo.polyline[0].points.map(p => p.latitude)))
@@ -45,9 +46,12 @@ test('记录卡把 geo 交给地图卡;地图卡是不可拖动缩放的原生 m
   assert.match(wxml, /<view class="rc__map" wx:else>/, '没有坐标仍是原示意图')
 })
 
-test('缩放级按轨迹范围给:短途放大、长途缩小,限制在 3–18', () => {
-  const { fitScale } = require('../../utils/roam-route-geo.js')
+test('缩放级按轨迹范围给:短途合理放大不溢出成巨型圆点、长途缩小,限制在 3–15', () => {
+  const { fitScale, buildFogMapGeo } = require('../../utils/roam-route-geo.js')
   assert.ok(fitScale(1500, 31) > fitScale(20000, 31))
-  assert.equal(fitScale(1, 31), 18)
+  assert.ok(fitScale(1, 31) <= 15 && fitScale(1, 31) >= 13, '短轨迹不应放大到 zoom 18 绿底巨点')
   assert.equal(fitScale(5e7, 31), 3)
+  const fog = buildFogMapGeo([{ track: [{ lat: 31.23, lng: 121.47 }, { lat: 31.2301, lng: 121.4701 }], pois: [] }])
+  assert.ok(fog && fog.scale >= 10 && fog.scale <= 13, '漫游大地图保持较大城市视野')
+  assert.ok(fog.polygons.length === 1 && fog.circles.length >= 1, '大地图区分迷雾层与已点亮区域')
 })

@@ -334,7 +334,12 @@ Page({
       activeTab: index, tabPre: !this.data.reducedMotion, tabRun: !this.data.reducedMotion // v13:切标签时各块从下方依次浮上来;依次延迟只在入场这 1.4s 内生效,之后按压立即响应
     }, () => { if (this.data.tabPre) { const run = this._tabRunSeq = (this._tabRunSeq || 0) + 1; this._later(30, () => this.setData({ tabPre: false }, () => this._later(1400, () => { if (run === this._tabRunSeq) this.setData({ tabRun: false }); }))); } });
     if (String(index) === '2') { this._loadProgress(); [400, 1200].forEach((ms) => this._later(ms, () => { if (String(this.data.activeTab) === '2') this._fitRouteMap(); })); }
-    if (String(index) === '1') { this._loadCharsOnce(); this.setData({ openChapter: -1 }); this._later(900, () => { if (String(this.data.activeTab) === '1') this.setData({ openChapter: 0 }); }); } // v13:进故事标签后第一章自己展开
+    if (String(index) === '1') { this._loadCharsOnce(); this.setData({ openChapter: -1 }); } // 走查2:全部章节默认折叠，点击后才展开
+    if (String(index) !== '0') {
+      this._pinDockFixed();
+    } else {
+      this._checkDock(this._scrollTop || 0, true);
+    }
   },
 
   /* 2026-10-22 业主:点「查看详情与报名」是点按转场,不是往下滑 ——
@@ -477,18 +482,40 @@ Page({
     });
   },
 
+  /* 走查2:悬浮收放动效只在「详情」Tab 生效；其他 Tab 固定停留在页面右下角，不来回跳动。 */
+  _dockRects() {
+    const win = this._windowSize(), cap = this._capsule || { top: 48, left: win.w - 95, height: 32 };
+    const box = (x, y, w, h) => 'left:' + x + 'px;top:' + y + 'px;width:' + w + 'px;height:' + h + 'px;';
+    const ctaW = Math.max(this._ctaWidth || 150, 150);
+    return {
+      ctaDock: box(win.w - 16 - ctaW, win.h - 16 - 50 - win.safeBottom, ctaW, 50),
+      favDock: box(cap.left - 8 - cap.height, cap.top, cap.height, cap.height),
+    };
+  },
+
+  _pinDockFixed() {
+    this._docking = false;
+    const { ctaDock, favDock } = this._dockRects();
+    const still = 'transition:none;';
+    this.setData({ docked: true, dockCtaStyle: ctaDock + still, dockFavStyle: favDock + still });
+  },
+
   /* 业主:价格按钮和收藏**被滚出顶栏之后**才离开原位,一起走;回到原位才回来。 */
-  _checkDock(scrollTop) {
+  _checkDock(scrollTop, instant) {
+    if (String(this.data.activeTab) !== '0') {
+      if (!this.data.docked) this._pinDockFixed();
+      return;
+    }
     if (this._heroTop == null || this._docking) return;
     const nav = (this.data.statusBarHeight || 0) + (this.data.navBarHeight || 44);
     const bottomOnScreen = this._heroTop + this._heroH - scrollTop;
     const want = this.data.docked ? bottomOnScreen < nav + 12 : bottomOnScreen < nav;
-    if (want !== this.data.docked) this._animDock(want);
+    if (want !== this.data.docked) this._animDock(want, instant);
   },
 
   /* 停靠动画:各自从原位直线飞到停靠位(价格 → 右下角,收藏 → 顶栏胶囊左侧),
      自己的节奏(620ms,慢-快-慢),不跟滚动速度走。 */
-  _animDock(on) {
+  _animDock(on, instant) {
     if (typeof wx.createSelectorQuery !== 'function') return;
     this._docking = true;
     const q = wx.createSelectorQuery().in(this);
@@ -496,16 +523,17 @@ Page({
     q.select('.hero-fav').boundingClientRect(); q.select('.bm-main').boundingClientRect();
     q.exec((r) => {
       const cta = r && r[0], fav = r && r[1], bar = null; // v13 没有底栏:价格按钮一律停到右下角
+      if (cta && cta.width) this._ctaWidth = cta.width;
       const win = this._windowSize(), cap = this._capsule || { top: 48, left: win.w - 95, height: 32 };
       const box = (x, y, w, h) => 'left:' + x + 'px;top:' + y + 'px;width:' + w + 'px;height:' + h + 'px;';
-      const ctaW = cta ? Math.max(cta.width, 150) : 150;
+      const ctaW = cta ? Math.max(cta.width, 150) : Math.max(this._ctaWidth || 150, 150);
       const ctaAt = cta ? box(cta.left, cta.top, cta.width, cta.height) : '';
       const ctaDock = bar ? box(bar.left, bar.top, bar.width, bar.height) : box(win.w - 16 - ctaW, win.h - 16 - 50 - win.safeBottom, ctaW, 50);
       const favAt = fav ? box(fav.left, fav.top, fav.width, fav.height) : '';
       const favDock = box(cap.left - 8 - cap.height, cap.top, cap.height, cap.height);
       const ease = 'transition:left ' + DOCK_MS + 'ms cubic-bezier(.65,0,.35,1),top ' + DOCK_MS + 'ms cubic-bezier(.65,0,.35,1),width ' + DOCK_MS + 'ms cubic-bezier(.65,0,.35,1),height ' + DOCK_MS + 'ms cubic-bezier(.65,0,.35,1);';
       const still = 'transition:none;';
-      if (this.data.reducedMotion) {
+      if (this.data.reducedMotion || instant) {
         this.setData({ docked: on, dockCtaStyle: ctaDock + still, dockFavStyle: favDock + still });
         this._docking = false;
         return;
@@ -2511,9 +2539,11 @@ Page({
    */
   onNodeTap: function (e) {
     const markerId = (e.detail && e.detail.markerId !== undefined) ? e.detail.markerId : e.markerId;
-    const m = (this.data.routeMarkers || [])[markerId];
-    if (m && m.callout && m.callout.content) {
-      toast(m.callout.content);
+    const markers = this.data.routeMarkers || [];
+    const m = markers[markerId];
+    if (m) {
+      this.setData({ routeMarkers: routePreview.selectMarker(markers, markerId) });
+      if (m.callout && m.callout.content) toast(m.callout.content);
     }
   },
 
@@ -2564,6 +2594,7 @@ Page({
 
 
           if (res.data['chaptersList']) {
+            that._topicImgArr = res.data['imgArr'];
             res.data['chaptersList'] = that.processChaptersList(res.data['chaptersList'], res.data['imgUrl']);
             that._routeInfo = res.data;
             that.buildRouteMap(res.data['chaptersList']);
@@ -2705,14 +2736,18 @@ Page({
     return '本期可售 ' + Math.max(0, capacity) + ' 张';
   },
   
-  processChaptersList(chaptersList, topicCover) {
+  processChaptersList(chaptersList, topicCover, topicImgArr) {
     if (!chaptersList || !Array.isArray(chaptersList)) return chaptersList;
-    let seq = 0, prevNode = null; // v13 路线:站号全主题连续编号;站间步行线跨章接上(原型每章标题下也有一段)
+    let seq = 0, prevNode = null, prevPhoto = ''; // v13 路线:站号全主题连续编号;站间步行线跨章接上(原型每章标题下也有一段)
+    const topicPool = stationImage.parseImageList(topicImgArr != null ? topicImgArr : this._topicImgArr).filter(stationImage.isDisplayable);
+    const coverFirst = stationImage.firstImage(topicCover);
+    if (coverFirst && topicPool.indexOf(coverFirst) < 0) topicPool.push(coverFirst);
 
     for (let j = 0; j < chaptersList.length; j++) {
       const chapter = chaptersList[j];
       chapter.name = decodeDisplayText(chapter.name);
       chapter.description = decodeDisplayText(chapter.description);
+      chapter.isEnding = chapterCards.isEnding(chapter);
       // 稿 181:715:章节标题下面这行说的是**这一章**的时长 / 地点数 / 玩法数。
       // 原来读的是 info.*(整个主题的合计),挨着章节标题印,看上去就像这一章的 ——
       // 三章会印出三组一模一样的数,零报错。字段在 CmsTopicChapter 上本来就有。
@@ -2726,11 +2761,14 @@ Page({
       chaptersList[j].metaPlay = Number(chapter.templateCount) > 0 ? chapter.templateCount + ' 个玩法' : '';
       chaptersList[j].hasMeta = !!(chaptersList[j].metaTime || chaptersList[j].metaPlace || chaptersList[j].metaPlay);
       chaptersList[j].chapLabel = motion.chapterHeading(j, chaptersList.length, chapter.name);
+      const chapterPool = stationImage.parseImageList(chapter.imgArr != null ? chapter.imgArr : chapter.img_arr)
+        .concat(stationImage.parseImageList(chapter.cover))
+        .concat((Array.isArray(chapter.blocks) ? chapter.blocks : []).filter((b) => b && b.type === 'image' && b.url).map((b) => b.url))
+        .filter(stationImage.isDisplayable);
       // 站间只写坐标直线距离；第一站没有上一站，不跨章计算。
       const ns = chapter.nodes || [];
       for (let n = 0; n < ns.length; n++) {
         // CU-C-65:站点这一层的裸字段全部归一,别把 null 渲染给玩家
-        ns[n].businessTime = nodeText(ns[n].businessTime);
         ns[n].address = nodeText(ns[n].address);
         ns[n].name = nodeText(ns[n].name);
         ns[n].description = decodeDisplayText(ns[n].description);
@@ -2738,10 +2776,25 @@ Page({
         if (firstMerchant && firstMerchant.mmsMerchant) {
           firstMerchant.mmsMerchant.name = nodeText(firstMerchant.mmsMerchant.name);
         }
+        // 走查2:站点没有关联商家时不显示 00:00–24:00 营业时间
+        const hasMerchant = !!(firstMerchant && firstMerchant.mmsMerchant && firstMerchant.mmsMerchant.name);
+        ns[n].businessTime = hasMerchant ? nodeText(ns[n].businessTime) : '';
         // V-22b:节点介绍卡先用站点自己的图,再用玩法图;相对路径/http 签名链接/逗号多图在真机上都出不来,卡上一块空白。
         if (ns[n].cmsMemberTemplate) ns[n].cmsMemberTemplate.imgUrl = templateCover(ns[n].cmsMemberTemplate, ns[n], topicCover);
         // 站点缩略图走共用兜底链(utils/station-image):商家图 / 站点图 → 本章图 → 路线封面 → 纹理底
-        ns[n].photo = stationImage.resolveStationImage({ stationImg: stationImage.firstImage(firstMerchant && firstMerchant.picUrl) || ns[n].imgUrl, chapterImgArr: stationImage.firstImage(chapter.imgArr != null ? chapter.imgArr : chapter.img_arr) || chapter.cover, topicCover }).src;
+        let photo = stationImage.resolveStationImage({ stationImg: stationImage.firstImage(firstMerchant && firstMerchant.picUrl) || ns[n].imgUrl, chapterImgArr: stationImage.firstImage(chapter.imgArr != null ? chapter.imgArr : chapter.img_arr) || chapter.cover, topicCover }).src;
+        // 走查2:同主题相邻站点缩略图相同时，从候选池里择不同图；池里仍无不同图时回退差异化色块占位
+        if (photo && photo === prevPhoto) {
+          const alts = stationImage.parseImageList(ns[n].imgUrl)
+            .concat(ns[n].cmsMemberTemplate && ns[n].cmsMemberTemplate.imgUrl ? [ns[n].cmsMemberTemplate.imgUrl] : [])
+            .concat(chapterPool)
+            .concat(topicPool)
+            .filter((u) => stationImage.isDisplayable(u) && u !== prevPhoto && u !== '/images/route_city_cover.png');
+          photo = alts.length ? alts[(seq) % alts.length] : '';
+        }
+        ns[n].photo = photo;
+        ns[n].photoVariant = (seq % 4) + 1;
+        prevPhoto = photo;
         ns[n].walkText = prevNode ? walkText(prevNode, ns[n]) : '';
         seq += 1; ns[n].seq = seq; prevNode = ns[n];
         ns[n].giftText = firstMerchant && firstMerchant.mmsMerchant ? nodeText(firstMerchant.mmsMerchant.derivativeBenefits) : '';
