@@ -22,7 +22,7 @@ const roleGuard = require('./utils/roleGuard.js');
 const referral = require('./utils/commerce/referral.js');
 const { safeUserMessage } = require('./utils/transport/safe-user-message.js');
 const requireLoginGuard = require('./utils/auth/require-login.js');
-const { avatarSrc } = require('./utils/identity-sync.js');
+const { avatarSrc, resetIdentity } = require('./utils/identity-sync.js');
 const singlePage = require('./utils/single-page-mode.js');
 App({
   // 开发版判定:只用于开发调试入口(如 debug_user_view、显式预览参数);不得用于伪造登录身份(F-W1-01)。
@@ -341,6 +341,7 @@ App({
           that._communityFeatureOwner = null;
           that.globalData.features = Object.assign({}, that.globalData.features, { communityPostRead: false, communityPostWrite: false });
           roleGuard.clear();
+          resetIdentity();
           try {
             wx.removeStorageSync('selectedAddress');
             if (identity && identity.userId) wx.removeStorageSync('selectedAddressId_v1_' + String(identity.userId));
@@ -504,7 +505,10 @@ App({
     // SC-PRIV-04:回退页打不开(如页面栈满)时,把全部待决调用方按 disagree 各结算一次,不让它们永久挂起。
     wx.navigateTo({
       url: '/pages/privacy/index',
-      fail: function () { this.resolvePrivacyAuthorization({ event: 'disagree' }); }.bind(this),
+      fail: function () {
+        this.resolvePrivacyAuthorization({ event: 'disagree' });
+        if (this._usageConsent && typeof this._usageConsent.refuse === 'function') this._usageConsent.refuse();
+      }.bind(this),
       complete: function () { this._privacyNavigationPending = false; }.bind(this)
     });
   },
@@ -608,8 +612,8 @@ App({
     // 角色没变不回写会话:回写会推进会话版本,把同屏在途的请求作废成「登录状态已变更」(首页空栏 / 收入没更新成功)
     if (role !== this.getSession().getUserRole()) this.getSession().setUserRole(role);
     if (typeof snapOrRole === 'string') return;
-    // 能力快照:role + 能力字段持久化给 roleGuard,角色没变也照常刷新
-    roleGuard.storeSnapshot(snapOrRole);
+    // 仅在携带完整 permission 权限快照时写入 roleGuard 缓存，避免 /api/user/info 覆盖损坏 _cacheMeta 权限快照
+    if (snapOrRole && snapOrRole.permission) roleGuard.storeSnapshot(snapOrRole);
   },
   // 把 N 张一次性交给裁剪页(/pages/crop/index),它内部逐张迭代,裁完一次抛回数组。
   // ⚠️ 别改回「调用方逐张开页」:emit 同步 → resolve 后同一 tick 就发下一次 navigateTo,

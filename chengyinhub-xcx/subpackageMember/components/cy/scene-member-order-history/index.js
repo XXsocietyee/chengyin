@@ -503,7 +503,7 @@ Component({
             paySign: p.paySign,
             success() { cb({ ok: true }) },
             fail(res) {
-              cb({ ok: false, cancelled: res.errMsg === 'requestPayment:fail cancel', errMsg: res.errMsg })
+              cb({ ok: false, cancelled: !!(res && /cancel/i.test(String(res.errMsg || ''))), errMsg: res && res.errMsg })
             },
           })
         },

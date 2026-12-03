@@ -223,13 +223,13 @@
   min-height: 0;
   overflow-y: auto;
   box-sizing: border-box;
-  padding: 0 var(--cy-comp-sheet-body-pad-x) calc(48rpx + env(safe-area-inset-bottom));
+  padding: 0 var(--cy-comp-sheet-body-pad-x) var(--cy-space-5);
 }
 .ss__footer {
   width: 100%;
   flex: none;
   box-sizing: border-box;
-  padding: var(--cy-space-2) var(--cy-comp-sheet-body-pad-x) calc(var(--cy-space-2) + env(safe-area-inset-bottom));
+  padding: var(--cy-space-2) var(--cy-comp-sheet-body-pad-x) var(--cy-space-2);
   background: var(--cy-sheet-bg);
   --cy-comp-btn-radius: var(--cy-comp-bottom-btn-radius); /* 2026-11-10 r2 底部按钮统一圆角 */
 }
@@ -261,7 +261,8 @@
 }
 .ss--page.ss--in .ss__panel { transform: none; opacity: 1; transition-duration: var(--cy-motion-sheet-in); }
 .ss--page { --cy-motion-sheet-in: var(--cy-motion-sheet-full-in); --cy-motion-sheet-out: var(--cy-motion-sheet-full-out); }
-.ss--page .ss__body { padding-top: var(--cy-space-2); }
+.ss--page .ss__body { padding-top: var(--cy-space-2); padding-bottom: calc(var(--cy-space-5) + env(safe-area-inset-bottom)); }
+.ss--page .ss__footer { padding-bottom: calc(var(--cy-space-2) + env(safe-area-inset-bottom)); }
 .ss--page.ss--reduced-motion .ss__panel { transition: none; }
 /* page 档面板不能带 transform(见上):被叠住时只压暗 */
 .ss--page.ss--in.ss--under .ss__panel { transform: none; filter: brightness(.7); }

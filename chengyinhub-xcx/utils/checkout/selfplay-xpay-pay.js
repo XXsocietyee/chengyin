@@ -75,9 +75,9 @@ function pay(app, wxApi, orderData, cb) {
     mode: v.mode, signData: v.signData, paySig: v.paySig, signature: v.signature,
     success: function () { cb({ ok: true }); },
     fail: function (e) {
-      var cancelled = !!(e && (Number(e.errCode) === -2 || /cancel/.test(String(e.errMsg || ''))));
+      var cancelled = !!(e && (Number(e.errCode) === -2 || /cancel/i.test(String(e.errMsg || ''))));
       if (cancelled) { cb({ ok: false, cancelled: true, errMsg: e && e.errMsg }); return; }
-      confirm(app, orderData.registrationId, function (paid) {
+      confirm(app, orderData.registrationId || orderData.id, function (paid) {
         if (paid) cb({ ok: true });
         else cb({ ok: false, errMsg: '支付未完成，请稍后在订单中查看' });
       });

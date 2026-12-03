@@ -39,10 +39,10 @@
         <view class="mo__btn mo__btn--act {{danger ? 'mo__btn--danger' : 'mo__btn--primary'}} {{loading ? 'is-loading' : ''}}"
               bindtap="onConfirm" aria-role="button" aria-label="{{loading ? '处理中' : confirmText}}" aria-busy="{{loading}}"
               hover-class="cy-pressed" hover-stay-time="80">
-          <!-- 忙碌态保留可见文字与静态图形替代。 -->
+          <!-- 忙碌态保留可见文字与静态图形替代，不与原按钮文案叠加占位。 -->
           <view wx:if="{{loading}}" class="mo__spinner" aria-hidden="true"></view>
           <text wx:if="{{loading}}" aria-role="status" aria-live="polite">处理中</text>
-          <text class="{{loading ? 'mo__btn-copy--hidden' : ''}}" aria-hidden="{{loading}}">{{confirmText}}</text>
+          <text wx:else>{{confirmText}}</text>
         </view>
       </view>
     </view>

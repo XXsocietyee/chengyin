@@ -223,6 +223,10 @@ function createCheckoutWorkflow(deps) {
           paymentSettled = true;
           state = 'idle';
           call(handlers.onPayCancel);
+        } else if (payRes && payRes.unsupported) {
+          paymentSettled = true;
+          state = 'idle';
+          call(handlers.onPayFail, safePaymentFailure(payRes, '当前微信版本暂不支持购买，请升级微信后重试'));
         } else {
           // 收银台已打开。非取消 fail 不能证明没扣款,不能回 idle 再付一次。
           reconcileCurrent = reconcile;
