@@ -442,9 +442,14 @@ Page({
   onLoad(options) {
     var that = this
     this._unloaded = false;
-    let hero = '';
-    try { hero = wx.getStorageSync(heroBgKey()) || ''; } catch (e) { hero = ''; }
-    if (hero) this.setData({ heroImg: hero });
+    const latestMember = identitySync.latestIdentity('member');
+    let hero = (latestMember && latestMember.heroBg) || '';
+    if (!hero) {
+      try { hero = wx.getStorageSync(heroBgKey()) || ''; } catch (e) { hero = ''; }
+    }
+    if (hero) {
+      this.setData({ heroImg: identitySync.bustMediaUrl(hero, identitySync.mediaVersion('heroBg')) });
+    }
     this._hidden = false;
     // V-21:「关于」里的「编辑」带 field=introduction 进来,资料读完直接打开个人介绍面板
     this._openIntroOnLoad = !!(options && options.field === 'introduction');
@@ -456,6 +461,7 @@ Page({
     this._unloaded = true;
     this.releaseProfilePhoneLoading();
     this._profileReadSeq = (this._profileReadSeq || 0) + 1;
+    this._avatarAutoSaveSeq = (this._avatarAutoSaveSeq || 0) + 1;
     this._profileDeferred = [];
     this._profileLoading = false;
     this.resetNicknameCheck();
@@ -511,6 +517,7 @@ Page({
       this.releaseProfilePhoneLoading();
       this._profileEpoch = (this._profileEpoch || 0) + 1;
       this._profileReadSeq = (this._profileReadSeq || 0) + 1;
+      this._avatarAutoSaveSeq = (this._avatarAutoSaveSeq || 0) + 1;
       this._profileLoading = false;
       this._profileDeferred = [];
       this._loadedProfileName = undefined;
@@ -716,6 +723,7 @@ Page({
       tagIds: this.data.selectedCategoryIds.join(',')
     };
 
+    this._avatarAutoSaveSeq = (this._avatarAutoSaveSeq || 0) + 1;
     this.setData({ saving: true, saveError: '', saveRetryable: false, saveSucceeded: false });
 
     app.sendRequest({
@@ -777,13 +785,42 @@ Page({
   // 2026-10-30 P-2:页顶「更换背景」,与主页「⋯ → 更换背景」同一份(member_hero_bg),选完立刻换上
   changeHeroBg() {
     const that = this;
+    const context = this.profileContext();
+    let previousHero = null;
+    let previousStorage = '';
+    let localPreview = '';
     app.chooseImage(function (urls) {
-      if (!urls || !urls.length || that._unloaded) return;
-      try { wx.setStorageSync(heroBgKey(), urls[0]); } catch (e) { /* 存不下就只换这一屏 */ }
-      identitySync.publishIdentity('member', { heroBg: urls[0] });
-      that.setData({ heroImg: urls[0] });
+      if (!urls || !urls.length || !that.currentProfileContext(context)) return;
+      const remoteUrl = urls[0];
+      try { wx.setStorageSync(heroBgKey(), remoteUrl); } catch (e) { /* 存不下就只换这一屏 */ }
+      identitySync.publishIdentity('member', { heroBg: remoteUrl });
+      if (!localPreview || that.data.heroImg !== localPreview) {
+        that.setData({ heroImg: identitySync.bustMediaUrl(remoteUrl, identitySync.mediaVersion('heroBg')) });
+      }
       toast('背景已更新');
-    }, 1, { crop: true, cropScale: '16:9' });
+    }, 1, {
+      crop: true, cropScale: '16:9',
+      onUploadStart(filePaths) {
+        if (!that.currentProfileContext(context) || !filePaths || !filePaths[0]) return;
+        previousHero = that.data.heroImg;
+        try { previousStorage = wx.getStorageSync(heroBgKey()) || ''; } catch (e) { previousStorage = ''; }
+        localPreview = filePaths[0];
+        try { wx.setStorageSync(heroBgKey(), localPreview); } catch (e) {}
+        that.setData({ heroImg: localPreview });
+        identitySync.publishIdentity('member', { heroBg: localPreview });
+      },
+      onUploadDone(r) {
+        if (!r.ok && previousHero !== null && that.currentProfileContext(context)) {
+          try {
+            if (previousStorage) wx.setStorageSync(heroBgKey(), previousStorage);
+            else if (typeof wx.removeStorageSync === 'function') wx.removeStorageSync(heroBgKey());
+          } catch (e) {}
+          that.setData({ heroImg: previousHero });
+          if (previousHero) identitySync.publishIdentity('member', { heroBg: previousHero });
+        }
+        return false;
+      }
+    });
   },
 
   // 第九轮 m1-9:微信头像选择器回来的临时图,走同一条裁剪、上传、审核链路
@@ -796,11 +833,36 @@ Page({
     let that = this;
     const context = this.profileContext();
     let previousSrc = null;
+    let localPreview = '';
     app.chooseImage(function (res) {
+      if (!res || !res[0]) return;
+      const remoteAvatar = res[0];
       that.applyProfileResult(context, () => {
-        // 换了还没保存的新头像:旧头像的审核回执不再对应屏幕上这张,先不显示。
+        // 换了新头像:旧头像的审核回执不再对应屏幕上这张,先不显示。
         // 屏幕上继续用本机那张(上传开始时已换上),不等签名链接再下载一遍。
-        that.setData({ 'userInfo.avatar': res[0], avatarSrc: that.data.avatarSrc || avatarSrc(res[0], app.getImgUrl && app.getImgUrl.bind(app)), avatarReviewText: '' });
+        const nextSrc = localPreview || that.data.avatarSrc || avatarSrc(remoteAvatar, app.getImgUrl && app.getImgUrl.bind(app));
+        that.setData({ 'userInfo.avatar': remoteAvatar, avatarSrc: nextSrc, avatarReviewText: '' });
+        if (typeof app.setAvatar === 'function') app.setAvatar(remoteAvatar);
+        identitySync.publishIdentity('member', { avatar: remoteAvatar });
+        // 选完头像立即静默持久化到后端,用户直接点左上角返回也不丢头像,全站即时同步
+        const autoSaveSeq = (that._avatarAutoSaveSeq = (that._avatarAutoSaveSeq || 0) + 1);
+        app.sendRequest({
+          url: '/api/user/update',
+          data: JSON.stringify({ avatar: remoteAvatar }),
+          method: 'POST',
+          hideLoading: true,
+          autoErrorToast: false,
+          header: { 'Content-Type': 'application/json' },
+          success(saveRes) {
+            if (saveRes && saveRes.code == '200') return;
+            if (!that.currentProfileContext(context) || autoSaveSeq !== that._avatarAutoSaveSeq || that.data.saving || that.data.saveSucceeded) return;
+            toast('头像同步失败，请点击保存重试');
+          },
+          fail() {
+            if (!that.currentProfileContext(context) || autoSaveSeq !== that._avatarAutoSaveSeq || that.data.saving || that.data.saveSucceeded) return;
+            toast('头像同步失败，请点击保存重试');
+          }
+        });
       });
     }, 1, {
       crop: true, cropScale: '1:1',
@@ -809,6 +871,7 @@ Page({
       onUploadStart(filePaths) {
         if (!that.currentProfileContext(context) || !filePaths || !filePaths[0]) return;
         previousSrc = that.data.avatarSrc;
+        localPreview = filePaths[0];
         // 与上传标记同一次 setData:保存栏在这一帧就禁用,不等下一次刷新。
         that.setData({ avatarSrc: filePaths[0], avatarReviewText: '', avatarUploading: true, canSave: false });
       },

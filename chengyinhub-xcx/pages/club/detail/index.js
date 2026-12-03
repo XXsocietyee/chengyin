@@ -30,6 +30,7 @@ function lazyAiPlanToDraft() { return require('../utils/aiPlanToDraft.js').aiPla
 function lazyScan() { return require('../../../utils/verification-scan.js').resolveVerificationScan }
 function lazyMoney() { return require('../../../utils/money-format.js') }
 function lazyTicketSource() { return require('../../../utils/ticket-source.js') }
+function lazyIdentitySync() { try { return require('../../../utils/identity-sync.js'); } catch (e) { return null; } }
 const { buildGroupCodeIssuePayload, listGroupCodeActivities } = require('../../../utils/group-code-session.js');
 const { merchantHomeUrl } = require('../../../utils/merchant-home-link.js');
 // CU-C-38:主题分享卡的标题/封面口径与主题详情页共用一份实现
@@ -460,10 +461,18 @@ function normalizeClubPost(p, clubOwnerId) {
   const ref = Object.assign({}, p, { dataType: p.refType, completed: true });
   // 正文按纯文本展示,编辑框也从这里回填:解码一次,重新提交的是用户原文,不会越存越长。
   const content = decodeDisplayText(p.content);
+  const sync = lazyIdentitySync();
+  const latestMember = sync && typeof sync.latestIdentity === 'function' ? sync.latestIdentity('member') : null;
+  const selfId = String((app && typeof app.getUserID === 'function' && app.getUserID()) || '');
+  const isSelfAuthor = !!(selfId && String(p.authorMemberId || '') === selfId);
+  const freshAvatar = isSelfAuthor && latestMember && latestMember.avatar
+    ? sync.avatarSrc(latestMember.avatar, app && app.getImgUrl && app.getImgUrl.bind(app))
+    : p.avatar;
+  const freshNickname = (isSelfAuthor && latestMember && latestMember.nickname) || p.nickname;
   return Object.assign({}, p, {
     memberId: p.authorMemberId,
-    memberNickname: p.nickname,
-    memberAvatar: p.avatar,
+    memberNickname: freshNickname,
+    memberAvatar: freshAvatar,
     content: content,
     contents: content,
     picList: p.images ? String(p.images).split(/[;,]/).filter(Boolean) : [],
@@ -856,8 +865,40 @@ Page({
     }, 500);
   },
 
+  _syncOwnPostsIdentity(avatar, nickname) {
+    const selfId = String((app && typeof app.getUserID === 'function' && app.getUserID()) || '');
+    if (!selfId || (!avatar && !nickname) || !Array.isArray(this.data.posts) || !this.data.posts.length) return;
+    let changed = false;
+    const nextPosts = this.data.posts.map((p) => {
+      if (!p || String(p.memberId) !== selfId) return p;
+      const needAvatar = !!(avatar && p.memberAvatar !== avatar);
+      const needNick = !!(nickname && p.memberNickname !== nickname);
+      if (!needAvatar && !needNick) return p;
+      changed = true;
+      return Object.assign({}, p,
+        needAvatar ? { memberAvatar: avatar } : null,
+        needNick ? { memberNickname: nickname } : null);
+    });
+    if (changed) this.setData({ posts: nextPosts });
+  },
+
   onLoad(opt) {
     this._scanDisposed = false; this._scanGeneration = (this._scanGeneration || 0) + 1;
+    const sync = lazyIdentitySync();
+    if (sync && typeof sync.onIdentityChange === 'function') {
+      this._offIdentity = sync.onIdentityChange((evt) => {
+        if (!evt || evt.scope !== 'member' || this._sceneGuardDestroyed) return;
+        const patch = {};
+        const nextAvatar = evt.patch && evt.patch.avatar
+          ? sync.avatarSrc(evt.patch.avatar, app && app.getImgUrl && app.getImgUrl.bind(app), evt.version)
+          : '';
+        const nextNick = (evt.patch && evt.patch.nickname) || '';
+        if (nextAvatar && nextAvatar !== this.data.myAvatar) patch.myAvatar = nextAvatar;
+        if (nextNick && nextNick !== this.data.myNickname) patch.myNickname = nextNick;
+        if (Object.keys(patch).length) this.setData(patch);
+        this._syncOwnPostsIdentity(nextAvatar, nextNick);
+      });
+    }
     this._operationScope = opt && opt.scope === 'MERCHANT' ? 'MERCHANT' : '';
     // 纯内部态:wxml 渲染的是派生结果(manageTopics / upcomingTopics /
     // leaderboardSortLabel),从不直接渲染这两个。放 data 里每次 setData 都白白做一次
@@ -897,10 +938,16 @@ Page({
     this._navigating = false;
     const reducedMotion = readReducedMotion();
     if (this.data.reducedMotion !== reducedMotion) this.setData({ reducedMotion });
-    const myAvatar = app.getAvatar() || '';
+    const sync = lazyIdentitySync();
+    const latestMember = sync && typeof sync.latestIdentity === 'function' ? sync.latestIdentity('member') : null;
+    const myAvatarRaw = (latestMember && latestMember.avatar) || (app.getAvatar && app.getAvatar()) || '';
+    const myAvatar = sync && typeof sync.avatarSrc === 'function'
+      ? sync.avatarSrc(myAvatarRaw, app && app.getImgUrl && app.getImgUrl.bind(app))
+      : myAvatarRaw;
     if (myAvatar !== this.data.myAvatar) this.setData({ myAvatar });
-    const myNickname = (app.getNickname && app.getNickname()) || '';
+    const myNickname = (latestMember && latestMember.nickname) || (app.getNickname && app.getNickname()) || '';
     if (myNickname !== this.data.myNickname) this.setData({ myNickname });
+    this._syncOwnPostsIdentity(myAvatar, myNickname);
     const me = (app.getUserID && app.getUserID()) || null;   // j6 N2:别处登录 / 退出后回来,登录态以 app 为准
     if (String(me || '') !== String(this.data.myMemberId || '')) this.setData({ myMemberId: me });
     if (!this._hasShown) { this._hasShown = true; return; }
@@ -991,6 +1038,7 @@ Page({
     if (this._scanWorkflow) { this._scanWorkflow.destroy(); this._scanWorkflow = null; }
     if (this._scanLoadingOwners) { this._scanLoadingOwners.forEach(() => loading.hide()); this._scanLoadingOwners.clear(); }
     this._sceneGuardDestroyed = true;
+    if (this._offIdentity) { this._offIdentity(); this._offIdentity = null; }
     this._clubAiToken = (this._clubAiToken || 0) + 1;
     this._detailRequestSeq = (this._detailRequestSeq || 0) + 1;
     this._memberRequestSeq = (this._memberRequestSeq || 0) + 1;

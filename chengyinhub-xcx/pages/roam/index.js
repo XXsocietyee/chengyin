@@ -934,6 +934,15 @@ Page({
   _stats: { time: '00:00', shops: 0, explorePct: 0, distance: '0.0' },
 
   onLoad(q) {
+    this._unloaded = false;
+    this._offIdentity = identitySync.onIdentityChange((evt) => {
+      if (!evt || evt.scope !== 'member' || this._unloaded) return;
+      if (evt.patch && evt.patch.avatar) {
+        const _roamApp = getApp();
+        const resolved = identitySync.avatarSrc(evt.patch.avatar, _roamApp && _roamApp.getImgUrl && _roamApp.getImgUrl.bind(_roamApp), evt.version);
+        if (resolved && resolved !== this.data.avatar) this.setData({ avatar: resolved });
+      }
+    });
     this._currentAddress = '还没定位';
     roamMemory(this); // 固定本页玩家归属；切号后的旧异步回包不得写进新玩家桶
     this._loadDemoPois();
@@ -1016,6 +1025,7 @@ Page({
 
   onUnload() {
     this._unloaded = true;
+    if (this._offIdentity) { this._offIdentity(); this._offIdentity = null; }
     this._supersedePresencePrivacy();
     if (this._cancelEndHold) this._cancelEndHold(); // L05-035:长按计时器卸载即停,不等后面的收尾
     this._roamStartGen = (this._roamStartGen || 0) + 1;

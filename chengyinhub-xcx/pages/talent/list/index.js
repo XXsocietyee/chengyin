@@ -110,9 +110,10 @@ Page({
       ctx.done = true;
       that._feedLoading = false; pageMotion.enter(that, 'pmFeed', { once: true }); // 只首屏入场一次:下拉刷新不再藏起重播;切帖文/俱乐部标签(77 行)照旧浮上来
       that._feedHasMore = page.hasMore;
+      const rows = that._applyFreshSelfIdentityToRows(page.rows);
       that.setData({
-        feed: page.rows,
-        feedState: page.rows.length ? 'ready' : 'empty',
+        feed: rows,
+        feedState: rows.length ? 'ready' : 'empty',
         feedError: '',
       });
     }, function (res) { that._onFeedFail(ctx, res); });
@@ -145,7 +146,7 @@ Page({
       that._feedLoading = false;
       that._feedHasMore = page.hasMore;
       // 每页 20 条,整表 concat 的序列化量可控;路径追加的动态键要进 UI 门禁登记,这里不用。
-      if (page.rows.length) that.setData({ feed: that.data.feed.concat(page.rows) });
+      if (page.rows.length) that.setData({ feed: that.data.feed.concat(that._applyFreshSelfIdentityToRows(page.rows)) });
     }, function (res) { that._onFeedFail(ctx, res); });
   },
 
@@ -291,9 +292,55 @@ Page({
     if (clubId) wx.navigateTo({ url: '/pages/club/detail/index?id=' + clubId });
   },
 
+  _applyFreshSelfIdentityToRows(rows) {
+    if (!Array.isArray(rows) || !rows.length) return rows || [];
+    const latestMember = identitySync.latestIdentity('member');
+    if (!latestMember || (!latestMember.avatar && !latestMember.nickname)) return rows;
+    const selfId = String((typeof app.getUserID === 'function' && app.getUserID()) || '');
+    if (!selfId) return rows;
+    const latestAvatar = latestMember.avatar
+      ? identitySync.avatarSrc(latestMember.avatar, app.getImgUrl && app.getImgUrl.bind(app))
+      : '';
+    const latestNick = latestMember.nickname || '';
+    return rows.map((row) => {
+      if (!row || String(row.memberId) !== selfId) return row;
+      return Object.assign({}, row,
+        latestAvatar ? { memberAvatar: latestAvatar } : null,
+        latestNick ? { memberNickname: latestNick } : null);
+    });
+  },
+
+  _syncOwnFeedIdentity(avatarRaw, nickname, version) {
+    if (this._unloaded) return;
+    const selfId = String((typeof app.getUserID === 'function' && app.getUserID()) || '');
+    const latestAvatar = avatarRaw
+      ? identitySync.avatarSrc(avatarRaw, app.getImgUrl && app.getImgUrl.bind(app), version)
+      : '';
+    const latestNick = nickname || '';
+    if (!selfId || (!latestAvatar && !latestNick) || !Array.isArray(this.data.feed) || !this.data.feed.length) return;
+    let changed = false;
+    const nextFeed = this.data.feed.map((row) => {
+      if (!row || String(row.memberId) !== selfId) return row;
+      const needAvatar = !!(latestAvatar && row.memberAvatar !== latestAvatar);
+      const needNick = !!(latestNick && row.memberNickname !== latestNick);
+      if (!needAvatar && !needNick) return row;
+      changed = true;
+      return Object.assign({}, row,
+        needAvatar ? { memberAvatar: latestAvatar } : null,
+        needNick ? { memberNickname: latestNick } : null);
+    });
+    if (changed) this.setData({ feed: nextFeed });
+  },
+
   onLoad(options) {
     this._unloaded = false;
     this._skipInitialShow = true;
+    this._identityEpoch = identitySync.identityEpoch();
+    this._offIdentity = identitySync.onIdentityChange((evt) => {
+      if (!evt || evt.scope !== 'member' || this._unloaded) return;
+      this._identityEpoch = evt.epoch;
+      this._syncOwnFeedIdentity(evt.patch && evt.patch.avatar, evt.patch && evt.patch.nickname, evt.version);
+    });
     this.initNav();
     this.detectMerchant();
     this.loadClubHome();
@@ -390,27 +437,8 @@ Page({
     if (this._identityEpoch !== identitySync.identityEpoch()) {
       this._identityEpoch = identitySync.identityEpoch();
       const latestMember = identitySync.latestIdentity('member');
-      const selfId = String(app.getUserID() || '');
-      const latestAvatar = latestMember && latestMember.avatar
-        ? identitySync.avatarSrc(latestMember.avatar, app.getImgUrl && app.getImgUrl.bind(app))
-        : '';
-      const latestNick = latestMember && latestMember.nickname ? latestMember.nickname : '';
-      if (selfId && (latestAvatar || latestNick) && Array.isArray(this.data.feed) && this.data.feed.length) {
-        const patch = {};
-        let hit = false;
-        this.data.feed.forEach((row, idx) => {
-          if (row && String(row.memberId) === selfId) {
-            if (latestAvatar && row.memberAvatar !== latestAvatar) {
-              patch['feed[' + idx + '].memberAvatar'] = latestAvatar;
-              hit = true;
-            }
-            if (latestNick && row.memberNickname !== latestNick) {
-              patch['feed[' + idx + '].memberNickname'] = latestNick;
-              hit = true;
-            }
-          }
-        });
-        if (hit) this.setData(patch);
+      if (latestMember) {
+        this._syncOwnFeedIdentity(latestMember.avatar, latestMember.nickname);
       }
     }
     const isMerchantViewer = policy.isMerchantView({
@@ -451,6 +479,7 @@ Page({
   onUnload() { this._loginContinuationEpoch = (this._loginContinuationEpoch || 0) + 1;
     merchantTheme.merchantPageRestore();
     this._unloaded = true;
+    if (this._offIdentity) { this._offIdentity(); this._offIdentity = null; }
     this._feedRequestId = (this._feedRequestId || 0) + 1;
     this._clubHomeRequestId = (this._clubHomeRequestId || 0) + 1;
     this._merchantInfoRequestId = (this._merchantInfoRequestId || 0) + 1;
