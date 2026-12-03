@@ -21,7 +21,7 @@ function decorateFeedCards(list, normalizeImage) {
     const feedTypeLabel = productType === 1 ? '城市定向' : (productType === 2 ? '自由探索' : '');
     const feedTags = (item.sysCategoryList || [])
       .map(function (tag) { return tag && tag.categoryName ? String(tag.categoryName).trim() : ''; })
-      .filter(Boolean)
+      .filter(function (name) { return name && name !== '城市漫步'; })
       .slice(0, 2);
 
     return Object.assign({}, item, {

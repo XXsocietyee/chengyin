@@ -531,7 +531,10 @@ App({
     if (changed) this.loadFeatureFlags();
   },
   setUserType: function (user_type) { this.getSession().setUserType(user_type); },
-  setAvatar: function (avatar) { this.getSession().setAvatar(avatar); },
+  setAvatar: function (avatar) {
+    this.getSession().setAvatar(avatar);
+    if (this.globalData) this.globalData.avatar = avatar || '';
+  },
   setNickname: function (nickname) { this.getSession().setNickname(nickname); },
   // V-15:会话里存后端原值,读出来给 <image> 用的统一过 getImgUrl(http→https),各页不必各自处理
   getAvatar: function () { return avatarSrc(this.getSession().getAvatar(), this.getImgUrl.bind(this)); },

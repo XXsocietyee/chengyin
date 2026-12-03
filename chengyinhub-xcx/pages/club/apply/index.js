@@ -90,9 +90,15 @@ Page({
     var that = this;
     this.setData({ bootstrapState: 'checking-role', bootstrapError: '', bootstrapErrorKind: '' });
     // 账户互斥:已注册商户不能再申请俱乐部主理人(一个账户只能是商户或主理人之一)。
-    // P-23:不再只摆一句「不能申请」后自动退出,而是说明原因并给去商家端的出口。
+    // 2026-12-03 走查2:生效商家直接跳浅色商家端，不停留在玩家端「这个账号已经是商家」死胡同页；
+    // 保留 debug_user_view='user' 调试视角不被强跳。
     if (this.isMerchantAccount()) {
       this._bootstrapChecking = false;
+      if (!this.isDebugUserView()) {
+        this.setData({ bootstrapState: 'merchant', merchantActive: true });
+        this.goMerchantSide();
+        return;
+      }
       this.setData({ bootstrapState: 'merchant', merchantActive: true });
       return;
     }
@@ -105,7 +111,11 @@ Page({
       if (!roleReady || merchantRow === undefined) return;
       that._bootstrapChecking = false;
       if (merchantRow) {
-        that.setData({ bootstrapState: 'merchant', merchantActive: !!merchantRow.active });
+        var active = !!merchantRow.active;
+        that.setData({ bootstrapState: 'merchant', merchantActive: active });
+        if (active && !that.isDebugUserView()) {
+          that.goMerchantSide();
+        }
         return;
       }
       that.setData({ bootstrapState: 'ready', bootstrapError: '' });
@@ -174,6 +184,11 @@ Page({
   // 账户互斥判断:商户身份(user_type==2 或 role=merchant)
   isMerchantAccount() {
     return app.getUserType() == 2 || app.getUserRole() === 'merchant';
+  },
+
+  // 保留开发调试开关 debug_user_view='user'（玩家视角调试时不强跳商家端）
+  isDebugUserView() {
+    try { return wx.getStorageSync('debug_user_view') === 'user'; } catch (e) { return false; }
   },
 
   // ===== 步骤导航 =====

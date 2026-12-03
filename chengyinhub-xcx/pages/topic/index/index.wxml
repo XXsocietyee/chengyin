@@ -534,7 +534,7 @@
     view="{{checkout.view}}" profile-name="{{checkout.profileName}}" profile-phone="{{checkout.profilePhone}}" profile="{{checkout.profile}}"
     consent-checked="{{selfPlayConsentChecked}}" consent-hint="{{selfPlayConsentHint}}" consent-error="{{selfPlayConsentError || checkoutError}}"
     loading="{{selfPlayConfirmLoading}}"
-    promo-code="{{checkout.promoCode}}" promo-applied="{{checkout.promoApplied}}" promo-error="{{checkout.promoError}}"
+    promo-code="{{checkout.promoCode}}" promo-applied="{{checkout.promoApplied}}" promo-error="{{checkout.promoError}}" promo-loading="{{checkout.promoLoading}}" promo-success-text="{{checkout.promoSuccessText}}"
     bind:back="onCheckoutBack" bind:profile="onCheckoutProfile" bind:nameinput="onCheckoutNameInput" bind:namesave="onCheckoutNameSave" bind:phone="onCheckoutPhone" bind:consentchange="onSelfPlayConsentChange" bind:pass="onCheckoutPass" bind:pay="onSelfPlayConfirm" bind:requote="onCheckoutRequote" bind:notice="onCheckoutNotice" bind:play="onCheckoutPlay" bind:promoinput="onCheckoutPromoInput" bind:promoapply="onCheckoutPromoApply" bind:promoclear="onCheckoutPromoClear" />
 
   <cy-pass-reveal show="{{reveal.show}}" cover="{{reveal.cover}}" name="{{reveal.name}}" kind-text="{{reveal.kindText}}"

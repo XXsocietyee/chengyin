@@ -36,7 +36,7 @@ page {
 .v3-hero-banner {
   position: relative;
   width: 100%;
-  background: var(--cy-color-bg-page);
+  background: transparent;
   overflow: hidden;
 }
 /* ADA:hero 是这一页唯一的主角,进入时描一次。现 hero 是静态封面轮播(不是矢量路线),
@@ -51,22 +51,23 @@ page {
 .v3--reduced-motion view,
 .v3--reduced-motion image,
 .v3--reduced-motion swiper { animation: none !important; transition: none !important; }
-.v3-hero-swiper { width: 100%; }
-.v3-hero-action { position: relative; background: #000; }
+.v3-hero-swiper { width: 100%; background: transparent; }
+.v3-hero-action { position: relative; background: transparent; }
 .v3-hero-motion {
   position: absolute;
-  left: 16%;
-  top: 23%;
-  width: 68%;
-  height: 58.3vw;
+  left: 12%;
+  top: 28%;
+  width: 76%;
+  height: 64vw;
   display: block;
+  background: transparent;
   pointer-events: none;
 }
 .v3-hero-copy {
   position: absolute;
   left: var(--cy-space-4);
   right: var(--cy-space-4);
-  bottom: 168rpx;
+  bottom: 184rpx;
   z-index: 4;
   display: flex;
   flex-direction: column;
@@ -91,9 +92,7 @@ page {
   background: linear-gradient(180deg, rgba(0,0,0,0.62) 0%, rgba(0,0,0,0.22) 22%, rgba(0,0,0,0.02) 45%, rgba(0,0,0,0.45) 78%, rgba(0,0,0,0.88) 100%); /* ds-ok banner 压深渐变:五段压深让顶栏与白点压住任意封面照片(含浅底插画),token 层无渐变表达 */
 }
 .v3-hero-fade--action {
-  /* 底部收到纯黑:页面底色就是 #000,收满之后 banner 下沿与「推荐主题」之间没有硬边,
-     竖版封面被 hero 裁断的图形也一起化掉。顶部两段仍只为浮层顶栏可读。 */
-  background: linear-gradient(180deg, rgba(0,0,0,0.58) 0%, rgba(0,0,0,0.04) 32%, rgba(0,0,0,0) 58%, rgba(0,0,0,0.55) 82%, rgba(0,0,0,1) 100%); /* ds-ok:只保障浮层顶栏与轮播点可读 + 底部与页面底色无缝衔接；主体动态素材保持原始黑底 */
+  background: transparent;
 }
 
 /* —— 顶栏浮层:品牌 + Hi + 铃铛/头像 + 会员/位置 —— */
@@ -118,7 +117,6 @@ page {
 }
 .v3-hero-actions {
   position: absolute;
-  left: var(--cy-page-x);
   z-index: 12;
   gap: var(--cy-space-2);
   flex: none;
@@ -128,18 +126,19 @@ page {
 .v3-hero-greet-row {
   position: absolute;
   left: var(--cy-page-x); /* 与下方各区块同一左边距 */
-  right: var(--cy-page-x);
+  right: 0;
   z-index: 11;
   /* 与右侧头像同高并垂直居中:两者 top 相同,文字块矮于头像时会显得偏上。 */
   min-height: var(--cy-btn-h);
   /* 纯文案层横跨整行；必须透传点击，否则右侧透明盒会盖住头像热区。 */
   pointer-events: none;
-  /* P-01(2026-10-27):名字独占一行，「✓ 玩家 · 城市」落在名字下面一行。 */
+  /* P-01(2026-10-27):名字独占一行，「· 城市」落在名字下面一行，保留舒展间距。 */
   display: flex;
   flex-direction: column;
   align-items: flex-start;
   justify-content: center;
-  gap: var(--cy-space-1);
+  gap: var(--cy-space-2);
+  box-sizing: border-box;
 }
 /* 字阶:原字面 64rpx。同值 token 是 data-xl,但 DS §2.6 把它限定为金额/里程/核心数字;
    本行是页面 Hero 问候语 = display(「Hero / 完成时刻,低频」)的原义,故按语义取 display 56。 */
@@ -226,8 +225,50 @@ page {
 /* ADA 8pt:section 间距恒 64rpx(2026-08-20 由 48 加大;标题到自己卡片 20rpx 保持不变,
    保证「离自己的卡近、离别人的卡远」的亲密性关系) */
 .v3-sec { margin-top: var(--cy-space-6); position: relative; } /* H-03b:「正在更新…」用 cy-refresh-float 浮在区块内,刷新不占高 */
-.v3-sec-reco { margin-top: var(--cy-space-6); }
+.v3-sec-reco { margin-top: var(--cy-space-4); }
+.v3-sec-snap {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: var(--cy-space-5) 0;
+}
 .v3-sec-head { padding: 0 var(--cy-space-4) var(--cy-space-4); align-items: baseline; }
+.v3-sec-head--row { padding-bottom: var(--cy-space-3); }
+.v3-cat-tabs {
+  display: flex;
+  align-items: center;
+  gap: var(--cy-space-2);
+  padding: 0 var(--cy-space-4) var(--cy-space-4);
+}
+.v3-cat-tab {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 64rpx;
+  padding: 0 30rpx;
+  border-radius: var(--cy-radius-pill);
+  background: var(--cy-color-bg-elevated);
+  color: var(--cy-color-text-secondary);
+  font-size: var(--cy-type-label);
+  font-weight: 600;
+  transition: background-color var(--cy-motion-fast) var(--cy-ease), color var(--cy-motion-fast) var(--cy-ease);
+}
+.v3-cat-tab--on {
+  background: var(--cy-color-action-primary-bg);
+  color: var(--cy-color-action-primary-fg);
+  font-weight: 700;
+}
+.v3-nearby-type {
+  display: inline-block;
+  margin-bottom: var(--cy-space-1);
+  padding: 4rpx 14rpx;
+  border-radius: var(--cy-radius-pill);
+  background: rgba(255, 255, 255, .18); /* ds-ok: 封面图上浅色胶囊 */
+  color: #fff; /* ds-ok */
+  font-size: var(--cy-type-micro);
+  font-weight: 600;
+}
 /* 字阶:2026-08-20 用户要求首页模块标题比 section-title(36) 再大一档 → 回到 40rpx;
    量表 36 与 44 之间无 token,本页属门禁排除页,字面值即刻意值。 */
 .v3-sec-title {

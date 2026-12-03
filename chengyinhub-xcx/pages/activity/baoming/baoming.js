@@ -299,7 +299,9 @@ Page({
     submitError: '',
     promoCodeDraft: '',
     promoCodeApplied: '',
-    promoCodeError: ''
+    promoCodeError: '',
+    promoCodeLoading: false,
+    promoCodeSuccessText: ''
   },
 
   /**
@@ -1180,17 +1182,19 @@ Page({
   },
 
   applyPromoCode() {
+    if (this.data.promoCodeLoading) return;
     const code = (this.data.promoCodeDraft || '').trim().toUpperCase();
     if (!code) {
       this.setData({ promoCodeError: '请输入优惠码' });
       return;
     }
-    this.setData({ promoCodeDraft: code, promoCodeError: '' });
+    this.setData({ promoCodeDraft: code, promoCodeError: '', promoCodeLoading: true, promoCodeSuccessText: '' });
     this.refreshQuote(code);
   },
 
   clearPromoCode() {
-    this.setData({ promoCodeDraft: '', promoCodeApplied: '', promoCodeError: '' }, () => {
+    if (this.data.promoCodeLoading) return;
+    this.setData({ promoCodeDraft: '', promoCodeApplied: '', promoCodeError: '', promoCodeLoading: false, promoCodeSuccessText: '' }, () => {
       this.refreshQuote('');
     });
   },
@@ -1256,12 +1260,21 @@ Page({
           that._quoteRefundPercentNow = Number.isFinite(Number(res.data.refundPercentNow))
             && res.data.refundPercentNow !== null ? Number(res.data.refundPercentNow) : null;
           const appliedCode = res.data.promoCodeApplied && res.data.promoCode ? String(res.data.promoCode) : '';
+          const promoNotApplied = isPromoAttempt && !appliedCode;
+          const promoDeduct = Number(res.data.promoDiscountYuan || 0);
+          const promoSuccessText = appliedCode
+            ? (promoDeduct > 0
+              ? '已减免 ¥' + promoDeduct.toFixed(2).replace(/\.00$/, '')
+              : '一口价 ¥' + pay.toFixed(2).replace(/\.00$/, ''))
+            : '';
           that.setData({
             quoteReady: !!that._quoteSign,
             quoteRefusal: '',
             promoCodeApplied: appliedCode,
             promoCodeDraft: appliedCode || that.data.promoCodeDraft,
-            promoCodeError: '',
+            promoCodeLoading: false,
+            promoCodeSuccessText: promoSuccessText,
+            promoCodeError: promoNotApplied ? (res.data.promoErrorMsg || res.data.promoMsg || res.msg || '优惠码无效或已使用') : '',
             totalAmount: parseFloat(pay.toFixed(2)),
             discountAmount: parseFloat(pd.toFixed(2)),
             usedPoints: res.data.pointsUsed || 0,
@@ -1283,31 +1296,48 @@ Page({
             toast(noPoints ? '暂无可用积分' : '该票不支持积分抵扣');   // T32:0 积分用户的真实原因是没积分
           }
           if (pay > 0 && quoteView.paymentChannelState(res.data) !== 'unavailable') that.checkPaymentReadiness();
-        } else if (res && res.msg) {
+        } else {
           if (isPromoAttempt) {
             that._quoteSign = prevQuoteSign;
             that.setData({
               quoteReady: prevQuoteReady,
               quoteRefusal: prevQuoteRefusal,
               promoCodeApplied: '',
-              promoCodeError: String(res.msg)
+              promoCodeLoading: false,
+              promoCodeSuccessText: '',
+              promoCodeError: (res && res.msg) ? String(res.msg) : '优惠码无效或已使用'
             }, () => that.refreshPaymentState());
             return;
           }
-          // F-W1-05:报价被拒(如主题尚未开售)要说出真实原因,不能停在「重新检查支付服务」。
-          // P-05:报价拒绝是这场当前不能报名的真实原因,记下来并关掉付款按钮,
-          // 否则点付款会带着空签名建单,只换来一句「缺少报价签名」。
-          that.setData({ submitError: String(res.msg), quoteRefusal: String(res.msg) },
-            () => that.refreshPaymentState());
-          if (Number(that.data.totalAmount || 0) > 0 && !that.data.paymentReadinessChecking) {
-            that.checkPaymentReadiness();
+          if (res && res.msg) {
+            // F-W1-05:报价被拒(如主题尚未开售)要说出真实原因,不能停在「重新检查支付服务」。
+            // P-05:报价拒绝是这场当前不能报名的真实原因,记下来并关掉付款按钮,
+            // 否则点付款会带着空签名建单,只换来一句「缺少报价签名」。
+            that.setData({ promoCodeLoading: false, submitError: String(res.msg), quoteRefusal: String(res.msg) },
+              () => that.refreshPaymentState());
+            if (Number(that.data.totalAmount || 0) > 0 && !that.data.paymentReadinessChecking) {
+              that.checkPaymentReadiness();
+            }
+          } else {
+            that.setData({ promoCodeLoading: false });
           }
         }
       },
       // L06-036:网络失败不再静默停在 quoteReady=false;付款按钮的补报价分支会重试。
       fail: function () {
         if (!isCurrentQuote()) return;
-        that.setData({ submitError: '网络异常，价格未更新，请重试' }, () => that.refreshPaymentState());
+        if (isPromoAttempt) {
+          that._quoteSign = prevQuoteSign;
+          that.setData({
+            quoteReady: prevQuoteReady,
+            quoteRefusal: prevQuoteRefusal,
+            promoCodeLoading: false,
+            promoCodeSuccessText: '',
+            promoCodeError: '网络异常，请重试'
+          }, () => that.refreshPaymentState());
+          return;
+        }
+        that.setData({ promoCodeLoading: false, submitError: '网络异常，价格未更新，请重试' }, () => that.refreshPaymentState());
       }
     });
   },

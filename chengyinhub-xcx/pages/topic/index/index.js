@@ -837,6 +837,8 @@ Page({
         promoCode: '',
         promoApplied: '',
         promoError: '',
+        promoLoading: false,
+        promoSuccessText: '',
       },
     });
     this._trackBuy('checkout_open');
@@ -850,20 +852,33 @@ Page({
   },
 
   onCheckoutPromoApply() {
+    if (this.data.checkout && this.data.checkout.promoLoading) return;
     const code = ((this.data.checkout && this.data.checkout.promoCode) || '').trim().toUpperCase();
     if (!code) {
       this.setData({ 'checkout.promoError': '请输入优惠码' });
       return;
     }
     this._selfPlayReqId = null;
-    this.setData({ 'checkout.promoCode': code, 'checkout.promoError': '' });
+    this.setData({
+      'checkout.promoCode': code,
+      'checkout.promoError': '',
+      'checkout.promoLoading': true,
+      'checkout.promoSuccessText': '',
+    });
     const topicId = (this.data.info && this.data.info.id) || this.data.id;
     this._loadCheckoutFacts(topicId, code);
   },
 
   onCheckoutPromoClear() {
+    if (this.data.checkout && this.data.checkout.promoLoading) return;
     this._selfPlayReqId = null;
-    this.setData({ 'checkout.promoCode': '', 'checkout.promoApplied': '', 'checkout.promoError': '' });
+    this.setData({
+      'checkout.promoCode': '',
+      'checkout.promoApplied': '',
+      'checkout.promoError': '',
+      'checkout.promoLoading': false,
+      'checkout.promoSuccessText': '',
+    });
     const topicId = (this.data.info && this.data.info.id) || this.data.id;
     this._loadCheckoutFacts(topicId, '');
   },
@@ -890,36 +905,74 @@ Page({
           if (res && String(res.code) === '200' && res.data) {
             facts.quoteState = 'ready'; facts.quote = res.data; facts.refusal = '';
             const applied = res.data.promoCodeApplied && res.data.promoCode ? String(res.data.promoCode) : '';
+            if (isPromoAttempt && !applied) {
+              this.setData({
+                'checkout.view': checkoutView(facts),
+                'checkout.promoApplied': '',
+                'checkout.promoLoading': false,
+                'checkout.promoSuccessText': '',
+                'checkout.promoError': (res.data.promoErrorMsg || res.data.promoMsg || res.msg || '优惠码无效或已使用'),
+              });
+              return;
+            }
+            const deduct = Number(res.data.promoDiscountYuan || 0);
+            const payAmt = Number(res.data.payAmount);
+            const successText = applied
+              ? (deduct > 0
+                ? '已减免 ¥' + deduct.toFixed(2).replace(/\.00$/, '')
+                : (Number.isFinite(payAmt) ? '一口价 ¥' + payAmt.toFixed(2).replace(/\.00$/, '') : '优惠已生效'))
+              : '';
             this.setData({
               'checkout.view': checkoutView(facts),
               'checkout.promoApplied': applied,
               'checkout.promoCode': applied || ((this.data.checkout && this.data.checkout.promoCode) || ''),
+              'checkout.promoLoading': false,
+              'checkout.promoSuccessText': successText,
               'checkout.promoError': '',
             });
             return;
           }
           if (isPromoAttempt) {
-            this.setData({ 'checkout.promoApplied': '', 'checkout.promoError': (res && res.msg) || '优惠码无效' });
+            this.setData({
+              'checkout.promoApplied': '',
+              'checkout.promoLoading': false,
+              'checkout.promoSuccessText': '',
+              'checkout.promoError': (res && res.msg) || '优惠码无效或已使用',
+            });
             return;
           }
           facts.quoteState = 'refused'; facts.refusal = res && res.msg;
+          this.setData({ 'checkout.promoLoading': false });
           render();
         },
         successStatusAbnormal: (res) => {
           if (seq !== this._checkoutSeq || this._unloaded) return;
           if (isPromoAttempt) {
-            this.setData({ 'checkout.promoApplied': '', 'checkout.promoError': (res && res.msg) || '优惠码无效' });
+            this.setData({
+              'checkout.promoApplied': '',
+              'checkout.promoLoading': false,
+              'checkout.promoSuccessText': '',
+              'checkout.promoError': (res && res.msg) || '优惠码无效或已使用',
+            });
             return;
           }
-          facts.quoteState = 'refused'; facts.refusal = res && res.msg; render();
+          facts.quoteState = 'refused'; facts.refusal = res && res.msg;
+          this.setData({ 'checkout.promoLoading': false });
+          render();
         },
         fail: () => {
           if (seq !== this._checkoutSeq || this._unloaded) return;
           if (isPromoAttempt) {
-            this.setData({ 'checkout.promoError': '网络异常，请重试' });
+            this.setData({
+              'checkout.promoLoading': false,
+              'checkout.promoSuccessText': '',
+              'checkout.promoError': '网络异常，请重试',
+            });
             return;
           }
-          facts.quoteState = 'failed'; render();
+          facts.quoteState = 'failed';
+          this.setData({ 'checkout.promoLoading': false });
+          render();
         },
       });
     }
