@@ -1104,6 +1104,7 @@ Page({
     this._hidden = false;
     if (this._clock) this._syncStats();
     this._syncRoamPermission();
+    this._syncPresencePrivacy(); this._eventNavigating = false; this._navigating = false; // 返回时兜底清「官方活动」与其余入口的跳转锁
     const _roamApp = getApp();
     const _latestMember = identitySync.latestIdentity('member');
     const _rawAvatar = (_latestMember && _latestMember.avatar)
@@ -1114,7 +1115,6 @@ Page({
     this.setData({ fontScaleStyle: readPageStyle(), roamPageShown: true, avatar: _resolvedAvatar || '' }); // L05-027:头像并进这一次
     this._syncMapKindPref();
     if (this._realOn) this._flushTrackLine();
-    this._syncPresencePrivacy(); this._eventNavigating = false; this._navigating = false; // 返回时兜底清「官方活动」与其余入口的跳转锁
     // 系统定位权限与位置分享偏好分别回读。
     const app = getApp();
     this._syncCommunityEntry();
