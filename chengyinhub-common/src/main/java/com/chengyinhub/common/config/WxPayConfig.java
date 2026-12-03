@@ -3,6 +3,7 @@ package com.chengyinhub.common.config;
 import com.wechat.pay.java.core.Config;
 import com.wechat.pay.java.core.RSAAutoCertificateConfig;
 import com.wechat.pay.java.core.RSAConfig;
+import com.wechat.pay.java.core.RSAPublicKeyConfig;
 import com.wechat.pay.java.core.notification.NotificationConfig;
 import com.wechat.pay.java.core.notification.RSAPublicKeyNotificationConfig;
 import org.slf4j.Logger;
@@ -146,9 +147,28 @@ public class WxPayConfig {
         return miniSecret;
     }
 
+    private boolean usePublicKeyMode() {
+        return publicKeyPath != null && !publicKeyPath.trim().isEmpty()
+                && publicKeyId != null && !publicKeyId.trim().isEmpty()
+                && new File(publicKeyPath).exists();
+    }
+
     // 初始化支付配置
     public Config getConfig() {
         try {
+            if (usePublicKeyMode()) {
+                logger.info("尝试使用RSAPublicKeyConfig（微信支付公钥模式）...");
+                Config config = new RSAPublicKeyConfig.Builder()
+                        .merchantId(merchantId)
+                        .privateKeyFromPath(privateKeyPath)
+                        .merchantSerialNumber(merchantSerialNumber)
+                        .publicKeyFromPath(publicKeyPath)
+                        .publicKeyId(publicKeyId)
+                        .apiV3Key(apiV3Key)
+                        .build();
+                logger.info("✓ 微信支付公钥模式配置构建成功");
+                return config;
+            }
             //  使用平台证书模式
             logger.info("尝试使用RSAAutoCertificateConfig...");
             Config config = new RSAAutoCertificateConfig.Builder()
@@ -162,7 +182,7 @@ public class WxPayConfig {
             return config;
 
         } catch (Exception e) {
-            logger.error("平台证书模式方案失败：", e);
+            logger.error("微信支付配置初始化失败：", e);
             throw new RuntimeException("无法初始化微信支付配置，请检查SDK版本或商户配置", e);
         }
     }
@@ -296,7 +316,13 @@ public class WxPayConfig {
      * 获取通知配置
      */
     public NotificationConfig getNotificationConfig() {
-
+        if (usePublicKeyMode()) {
+            return new RSAPublicKeyNotificationConfig.Builder()
+                    .publicKeyFromPath(publicKeyPath)
+                    .publicKeyId(publicKeyId)
+                    .apiV3Key(apiV3Key)
+                    .build();
+        }
         // 2.RSAAutoCertificateConfig (平台证书自动模式)
         return new RSAAutoCertificateConfig.Builder()
                 .merchantId(merchantId)
@@ -304,12 +330,5 @@ public class WxPayConfig {
                 .merchantSerialNumber(merchantSerialNumber)
                 .apiV3Key(apiV3Key)
                 .build();
-
-        // 使用公钥模式 1.如果你使用的是微信支付公私钥，则使用 RSAPublicKeyNotificationconfig
-//        return new RSAPublicKeyNotificationConfig.Builder()
-//                .publicKeyFromPath(publicKeyPath)
-//                .publicKeyId(publicKeyId)
-//                .apiV3Key(apiV3Key)
-//                .build();
     }
 }
