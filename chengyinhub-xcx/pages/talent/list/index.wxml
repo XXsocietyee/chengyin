@@ -82,7 +82,7 @@
             <cy-club-card class="club-card" wx:for="{{joinedClubs}}" wx:key="id" club="{{item}}" interactive="{{true}}"
               data-id="{{item.id}}" bind:tap="goClubDetail" aria-role="button" aria-label="打开俱乐部主页"  hover-class="cy-pressed" hover-stay-time="80"/>
           </block>
-          <cy-club-card class="club-card" wx:for="{{nearbyClubs}}" wx:key="id" club="{{item}}" interactive="{{true}}"
+          <cy-club-card class="club-card" wx:for="{{nearbyClubs}}" wx:key="id" club="{{item}}" audience="{{isMerchantViewer ? 'merchant' : 'player'}}" interactive="{{true}}"
             data-id="{{item.id}}" bind:tap="goClubDetail" aria-role="button" aria-label="打开俱乐部主页"  hover-class="cy-pressed" hover-stay-time="80"/>
         </view>
         <cy-empty wx:elif="{{!isMerchantViewer}}" title="还没有俱乐部" cta="创建俱乐部" bind:cta="onClubApply" />

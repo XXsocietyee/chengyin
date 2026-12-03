@@ -28,7 +28,7 @@
         <view class="pa-row__label">删除</view>
         <cy-icon name="trash" size="44" />
       </view>
-      <view class="pa-row pa-row--danger" bindtap="onReport" data-action="report"
+      <view class="pa-row pa-row--danger" wx:if="{{!owner}}" bindtap="onReport" data-action="report"
             aria-role="button" aria-label="举报这条帖文"
             hover-class="cy-pressed" hover-stay-time="80">
         <view class="pa-row__label">举报</view>

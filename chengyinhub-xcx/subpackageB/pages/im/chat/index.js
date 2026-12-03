@@ -170,7 +170,7 @@ Page({
       headerH: sb + nav,
       heroH: sysNotice ? 0 : Math.round(heroGuessRpx * winW / 750),
       safeBottom: safe,
-      inputH: 60 + safe / 2,
+      inputH: 56 + Math.max(12, safe),
       conversationId: conversationId,
       name: name,
       heroName: this._heroName(name, type),

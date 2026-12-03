@@ -59,7 +59,7 @@
 .ctd-head__status-dot--running, .ctd-head__status-dot--selfrun { background: var(--cy-color-status-success); }
 .ctd-head__status-dot--rejected { background: var(--cy-color-status-danger); }
 .ctd-head__status-dot--reviewing { background: var(--cy-color-status-warning); }
-.ctd-head__status-txt { font-size: var(--cy-type-label); font-weight: 500; line-height: 1.35; color: var(--cy-color-text-primary); }
+.ctd-head__status-txt { font-size: var(--cy-type-label); font-weight: 500; line-height: 1.35; color: var(--cy-color-action-primary-fg-on-dark); }
 
 .ctd-head__title {
   position: absolute; left: var(--cy-space-4); right: var(--cy-space-4); top: 548rpx;  /* 设计 y323 */

@@ -633,10 +633,16 @@ Page({
   },
   onShareAppMessage(res) {
     const dataset = res.target && res.target.dataset;
-    if (res.from === 'button' && dataset && dataset.postId && dataset.clubId) {
+    if (res.from === 'button' && dataset && dataset.postId) {
+      if (dataset.clubId) {
+        return {
+          title: '城瘾俱乐部帖文',
+          path: '/pages/club/detail/index?id=' + dataset.clubId + '&postId=' + dataset.postId
+        };
+      }
       return {
-        title: '城瘾俱乐部帖文',
-        path: '/pages/club/detail/index?id=' + dataset.clubId + '&postId=' + dataset.postId
+        title: '城瘾发现动态',
+        path: '/pages/square/detail/index?id=' + dataset.postId
       };
     }
     if (res.from === 'button' && dataset && dataset.id) {

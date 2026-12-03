@@ -189,7 +189,7 @@
   <!-- R2:非 ready 时整条输入栏走可见禁用态(--off),placeholder 也换成不可用文案。
        行为层的闸(input disabled + _canSend 守 onSend/sendCard)早已正确,这里补的是可供性那一半:
        不让一条点不动的输入栏看起来像能发消息。不整条隐藏 —— ready 回来会布局跳动,也会藏掉"这是会话页"。 -->
-  <view class="input-bar {{(disabled || loadState !== 'ready') ? 'input-bar--off' : ''}}" style="padding-bottom: {{safeBottom}}px;">
+  <view class="input-bar {{(disabled || loadState !== 'ready') ? 'input-bar--off' : ''}}" style="padding-bottom: {{safeBottom > 0 ? safeBottom : 12}}px;">
     <!-- CU-C-120:只读会话根本不给输入控件 —— 「点不动的输入栏」是一种邀请,不是约束。
          整条栏保留(高度/让位不变),里面换成一句说明现在能做什么。 -->
     <block wx:if="{{!readOnly}}">

@@ -148,7 +148,7 @@
       <!-- Tab：紧挨主按钮（对标 Xbox Rewards/Posts/Achievements/About） -->
       <!-- 2026-07-31 用户定:这排是「切换不同内容区」,用文字+下划线(fill);白胶囊(chip)只给
            「同一页面内切换内容」的筛选器。上一轮统一成 chip 是改错了,已撤回。 -->
-      <cy-tabs class="pc-tabs {{isMerchantView ? '' : 'pc-tabs--photo'}}" variant="fill" hairline="{{false}}" tabs="{{memberTabs}}" active="{{activeTab}}" bind:change="onTabChange" />
+      <cy-tabs class="pc-tabs {{(isMerchantView || viewerLight) ? '' : 'pc-tabs--photo'}}" variant="fill" hairline="{{false}}" tabs="{{memberTabs}}" active="{{activeTab}}" bind:change="onTabChange" />
 
       <!-- ===== TAB · 项目 ===== -->
       <block wx:if="{{isSelf && activeTab === 'projects'}}">
@@ -276,10 +276,10 @@
           <cy-error class="pc-feed-state" load-failure wx:if="{{feedErr}}" title="{{feedAuthError ? '登录未成功' : '帖文加载失败'}}" sub="{{feedAuthError ? '请重新进入小程序' : ''}}" retry="重试" bind:retry="reloadFeed" />
           <cy-empty class="pc-feed-state" wx:elif="{{nodata && !clubPostList.length}}" title="还没有帖文" />
           <!-- 帖文第三轮(业主定稿 P-1,V-16):我的帖文和发现、俱乐部详情用同一张帖文卡,不再是自己那套 pc-post -->
-          <cy-post-card wx:for="{{list}}" wx:key="id" post="{{item}}" index="{{index}}" light="{{isMerchantView}}"
+          <cy-post-card wx:for="{{list}}" wx:key="id" post="{{item}}" index="{{index}}" light="{{isMerchantView || viewerLight}}"
             interactive-actions show-share accessibility-label="查看帖文"
             bind:detail="onPostCardDetail" bind:comment="onPostCardDetail" bind:like="onPostCardLike" />
-          <cy-post-card wx:if="{{!feedErr}}" wx:for="{{clubPostList}}" wx:key="id" post="{{item}}" index="{{index}}" light="{{isMerchantView}}"
+          <cy-post-card wx:if="{{!feedErr}}" wx:for="{{clubPostList}}" wx:key="id" post="{{item}}" index="{{index}}" light="{{isMerchantView || viewerLight}}"
             accessibility-label="查看帖文" bind:detail="onClubPostCardDetail" bind:comment="onClubPostCardDetail" />
         </view>
       </block>
@@ -585,7 +585,7 @@
 
 <!-- 页内弹层统一交给 sceneStack；公开主页不挂自有场景宿主。 -->
 <view class="scene-host" wx:if="{{sceneCurrent && sceneCurrent.id === 'member-more-menu'}}" catchtouchmove="blockSceneTouch">
-<cy-scene-sheet show="{{true}}" variant="{{sceneCurrent.variant}}" theme="{{isMerchantView ? 'merchant' : 'player'}}" title="{{sceneCurrent.title}}" mask-closable="{{sceneCurrent.maskClosable}}" bind:requestclose="closeMoreMenu">
+<cy-scene-sheet show="{{true}}" variant="{{sceneCurrent.variant}}" theme="{{(isMerchantView || viewerLight) ? 'merchant' : 'player'}}" title="{{sceneCurrent.title}}" mask-closable="{{sceneCurrent.maskClosable}}" bind:requestclose="closeMoreMenu">
   <!-- UI-12:公开视角的「···」只给「分享主页 / 屏蔽」;改资料/背景/设置是本人的操作,不在公开视角出现。 -->
   <cy-cell wx:if="{{isSelf && isMerchantView}}" title="店铺资料" arrow="{{false}}" bind:tap="goShop" />
   <cy-cell title="分享主页" arrow="{{false}}" bind:tap="onShareProfile" />

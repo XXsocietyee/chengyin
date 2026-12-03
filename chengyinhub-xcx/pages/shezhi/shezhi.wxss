@@ -8,7 +8,7 @@
 
 page { background-color: var(--cy-bg-page); }
 
-.sz-page { padding-bottom: 64rpx; }
+.sz-page { padding-bottom: calc(var(--cy-space-8) + env(safe-area-inset-bottom)); }
 
 /* 商户视角:上面那条 page{} 是**无作用域**全局规则,不认子节点 .sz-page 上的 .theme-merchant,
    所以底色始终是外层暗色;而文字走的 --cy-text-title 在 .theme-merchant 里被重声明成了深墨

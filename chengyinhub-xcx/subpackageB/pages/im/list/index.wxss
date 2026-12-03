@@ -97,7 +97,7 @@ page { background: var(--cy-bg-page); }
 }
 .act-icon { width: 32rpx; height: 32rpx; }
 .act-read { background: var(--cy-color-bg-elevated); color: var(--cy-color-text-primary); }
-.act-del { background: var(--cy-danger); color: var(--cy-color-text-inverse); }
+.act-del { background: var(--cy-danger); color: var(--cy-color-action-primary-fg-on-dark); }
 
 /* 官方客服标签(私信 tab 内区分真人私信)。DS §2.1:蓝 = 信息/系统消息。 */
 .official-tag {
