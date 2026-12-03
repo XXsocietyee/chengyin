@@ -18,7 +18,7 @@
   </cy-scene-sheet>
 </view>
 
-<view class="order-scene-host" wx:if="{{sceneCurrent && sceneCurrent.id === 'play-activity-detail'}}" catchtouchmove="blockSceneTouch">
+<view class="order-scene-host" wx:if="{{sceneCurrent && sceneCurrent.id === 'play-activity-detail'}}">
   <cy-scene-sheet show="{{true}}" variant="{{sceneCurrent.variant}}" bare="{{!!sceneCurrent.bare}}" theme="{{sceneCurrent.theme}}" title="{{sceneCurrent.title}}" can-back="{{true}}" dirty="{{sceneCurrent.dirty}}" mask-closable="{{sceneCurrent.maskClosable}}" bind:requestclose="backScene" bind:back="backScene">
     <cy-scene-play-activity-detail activity-id="{{sceneCurrent.params.id}}" bind:open="openScene" bind:close="backScene" />
   </cy-scene-sheet>

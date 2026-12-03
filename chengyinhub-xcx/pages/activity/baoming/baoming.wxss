@@ -269,14 +269,15 @@ cy-error, cy-empty.page-terminal { flex: 1; display: flex !important; flex-direc
   font-size: var(--cy-type-caption);
 }
 
-.bmbottom,
 .bmbottom-spacer {
   height: calc(200rpx + var(--baoming-action-extra, 0rpx) + env(safe-area-inset-bottom)); /* §2.5 吸底条延展避让 home indicator */
 }
 
 .bmbottom {
   width: 100%;
-  overflow: hidden;
+  min-height: calc(200rpx + var(--baoming-action-extra, 0rpx) + env(safe-area-inset-bottom));
+  padding-bottom: calc(var(--cy-space-3) + env(safe-area-inset-bottom));
+  box-sizing: border-box;
   background: var(--cy-color-bg-page);
   position: fixed;
   bottom: 0;

@@ -36,18 +36,18 @@
             <text class="mk-card__price" wx:if="{{item.price}}">{{item.price}}</text>
           </view>
         </view>
-      </block>
-      <!-- l-after(proto ps-pass「进入游戏主题库 ›」):整页主题库在分包 market/library;qx-final:主题库读通行证接口,只在服务端开放通行证(member)时出 -->
-      <block wx:if="{{tab === 'shop' && state === 'ready'}}">
-        <view class="mk-row mk-row--go" wx:if="{{member}}" bindtap="goLibrary" hover-class="cy-pressed" hover-stay-time="80" aria-role="button" aria-label="进入游戏主题库">
-          <view class="mk-row__main"><text class="mk-row__title">游戏主题库</text></view>
-          <cy-icon name="chevron-right" size="28" />
-        </view>
-        <!-- 平台兑换码:服务端开关 channel.platform-issued.enabled 打开才出 -->
-        <view class="mk-row mk-row--go" wx:if="{{redeemEnabled}}" bindtap="goRedeem" hover-class="cy-pressed" hover-stay-time="80" aria-role="button" aria-label="兑换码">
-          <view class="mk-row__main"><text class="mk-row__title">兑换码</text></view>
-          <cy-icon name="chevron-right" size="28" />
-        </view>
+        <!-- l-after(proto ps-pass「进入游戏主题库 ›」):整页主题库在分包 market/library;qx-final:主题库读通行证接口,只在服务端开放通行证(member)时出 -->
+        <block wx:if="{{state === 'ready'}}">
+          <view class="mk-row mk-row--go" wx:if="{{member}}" bindtap="goLibrary" hover-class="cy-pressed" hover-stay-time="80" aria-role="button" aria-label="进入游戏主题库">
+            <view class="mk-row__main"><text class="mk-row__title">游戏主题库</text></view>
+            <cy-icon name="chevron-right" size="28" />
+          </view>
+          <!-- 平台兑换码:服务端开关 channel.platform-issued.enabled 打开才出 -->
+          <view class="mk-row mk-row--go" wx:if="{{redeemEnabled}}" bindtap="goRedeem" hover-class="cy-pressed" hover-stay-time="80" aria-role="button" aria-label="兑换码">
+            <view class="mk-row__main"><text class="mk-row__title">兑换码</text></view>
+            <cy-icon name="chevron-right" size="28" />
+          </view>
+        </block>
       </block>
       <block wx:elif="{{tab === 'orders'}}">
         <cy-empty fill class="cy-fill-state" size="lg" wx:if="{{!orders.length && !passOrders.length}}" kind="empty" title="还没有通行证订单" />

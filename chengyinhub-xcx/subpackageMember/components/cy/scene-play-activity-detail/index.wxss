@@ -81,7 +81,7 @@
 .activity-upload { position: relative; width: 112rpx; height: 112rpx; overflow: hidden; border-radius: var(--cy-radius-md); background: var(--cy-color-bg-surface); }
 .activity-upload--add { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--cy-space-1); color: var(--cy-color-text-secondary); }
 .activity-upload__image { width: 100%; height: 100%; }
-.activity-upload__delete { position: absolute; top: 0; right: 0; width: 88rpx; height: 88rpx; display: flex; align-items: flex-start; justify-content: flex-end; padding: 10rpx; box-sizing: border-box; color: var(--cy-color-text-inverse); }
+.activity-upload__delete { position: absolute; top: 0; right: 0; width: 88rpx; height: 88rpx; display: flex; align-items: flex-start; justify-content: flex-end; padding: 10rpx; box-sizing: border-box; color: var(--cy-color-action-primary-fg-on-dark); }
 .activity-upload__delete-icon { width: 40rpx; height: 40rpx; display: flex; align-items: center; justify-content: center; border-radius: var(--cy-radius-pill); background: var(--cy-color-overlay); }
 .activity-upload__label { font-size: var(--cy-type-caption); }
 .activity-action { display: flex; align-items: stretch; gap: var(--cy-space-2); margin-top: var(--cy-space-5); }

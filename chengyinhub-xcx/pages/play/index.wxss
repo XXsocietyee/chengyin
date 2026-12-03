@@ -256,7 +256,7 @@ page { background: var(--cy-color-bg-page); }
 .play-back--load{ z-index:201; }
 
 /* 非阻断时间横幅 */
-.play-timebar{ position:fixed; left:0; right:0; top:0; z-index:120; padding:var(--cy-legacy-18) 24rpx; padding-top:calc(18rpx + env(safe-area-inset-top)); text-align:center; background: var(--cy-color-overlay); color: var(--cy-color-play-accent); font-size:26rpx; } /* ds-ok 非阻断时间横幅沿用既有字号 */
+.play-timebar{ position:fixed; left:0; right:0; top:0; z-index:120; padding:var(--cy-legacy-18) 24rpx; text-align:center; background: var(--cy-color-overlay); color: var(--cy-color-play-accent); font-size:26rpx; } /* ds-ok 非阻断时间横幅沿用既有字号 */
 /* 空态遮罩 */
 .play-empty{ position:fixed; inset:0; z-index:200; display:flex; align-items:center; justify-content:center; background:rgba(13,13,13,.94); /* ds-ok 刻意:近乎不透的兜底幕布,通用 overlay 太透会漏出半截地图 */ }
 .play-empty-card{ width:560rpx; padding:64rpx 48rpx; border-radius: var(--cy-radius-lg); background: var(--cy-color-bg-elevated); text-align:center; }
@@ -309,13 +309,13 @@ page { background: var(--cy-color-bg-page); }
 /* P1 足迹卡保存按钮(次级白描边) */
 
 /* 终章结局信(mode2,弧形叙事布局) */
-.ending { position: fixed; inset: 0; background: var(--play-narr-bg); z-index: 210; padding:120rpx 48rpx var(--cy-space-6); display: flex; flex-direction: column; } /* ds-ok: 120rpx 是终章全屏层顶部留白,刻意大留白非通用间距 */
+.ending { position: fixed; inset: 0; background: var(--play-narr-bg); z-index: 210; padding:120rpx 48rpx calc(var(--cy-space-6) + env(safe-area-inset-bottom)); box-sizing: border-box; display: flex; flex-direction: column; } /* ds-ok: 120rpx 是终章全屏层顶部留白,刻意大留白非通用间距 */
 /* 关闭入口 —— 2026-09-18 用户裁决:✕ 纯字形无圆底,热区 88rpx,与全站弹层同口径 */
 .ending__close { position: absolute; right: var(--cy-space-4); top: 40rpx; width: 88rpx; height: 88rpx; border-radius: 50%;
   background: transparent; color: var(--cy-color-text-primary); display: flex; align-items: center; justify-content: center; }
 .ending__arc { text-align: center; font-size: 30rpx; letter-spacing: 12rpx; color: var(--cy-color-play-accent); margin-bottom: 40rpx; } /* ds-ok 结局弧文案为特殊排版字号 */
 .ending__opener { font-size: var(--cy-type-section-title); line-height: 1.7; color: var(--cy-color-text-primary); margin-bottom:var(--cy-space-4); }
-.ending__scroll { flex: 1; }
+.ending__scroll { flex: 1; min-height: 0; height: 0; }
 /* M12 结局信碎片错峰入场:120ms/张,延迟由 wxml 按 index 内联 */
 .ending__frag { padding:24rpx 0; border-bottom: 1rpx solid var(--cy-color-border-subtle);
   animation: floatUp .5s var(--cy-ease-out) both; }
@@ -1341,7 +1341,7 @@ page { background: var(--cy-color-bg-page); }
    一眼能看出该往哪走;并排两个同款胶囊只会让人多做一次选择。
    入场用 ease-out 的短位移,不用弹跳:这是状态变化,不是庆祝。 */
 .rdrop{
-  position:fixed; left:var(--cy-space-4); right:var(--cy-space-4); bottom:220rpx; z-index:60;
+  position:fixed; left:var(--cy-space-4); right:var(--cy-space-4); bottom:calc(220rpx + env(safe-area-inset-bottom)); z-index:120;
   padding:var(--cy-space-3-5); border-radius:var(--cy-radius-lg);
   background:var(--cy-bg-card-2); border:1rpx solid var(--cy-border-card);
   animation:rdrop-in var(--cy-motion-slow) var(--cy-ease-out) both;
@@ -2101,7 +2101,7 @@ page { background: var(--cy-color-bg-page); }
 .chfull__kitcard-play{ flex:none; width:var(--cy-btn-h); height:var(--cy-btn-h); border-radius:50%; display:flex; align-items:center; justify-content:center;
   background:var(--cy-comp-sheet-player-text); }
 .chfull__kitcard-tri{ width:0; height:0; margin-left:6rpx; border-top:14rpx solid transparent; border-bottom:14rpx solid transparent; border-left:22rpx solid var(--cy-comp-sheet-player-page); }
-@media (prefers-reduced-motion: reduce){ .chfull__kitcard{ transition:none; } .chfull__kitcard--press{ transform:none; } }
+.play--reduced-motion .chfull__kitcard{ transition:none; } .play--reduced-motion .chfull__kitcard--press{ transform:none; }
 /* a1-v3-21 城市定向站点 = 整屏游戏画面:顶到屏顶、无圆角、无抓手;封面放大成主视觉,没配图时是一块带站号的深色主视觉;关闭在右上角胶囊下方 */
 .sheet.sheet--game{ top:0; border-radius:0; min-height:100vh; max-height:none; display:flex; flex-direction:column; }
 .sheet--game .sheet-cover{ flex:none; height:56vh; }

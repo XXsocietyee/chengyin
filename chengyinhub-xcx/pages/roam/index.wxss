@@ -616,7 +616,7 @@ page{ background:var(--cy-color-bg-page); }
 /* 原型 .tbtn .hold:74px 见方(比 64px 的主键每边多 5px),白色 4px 描边的弧,
    满了整枚转红。两个半圆各扫 180° 拼成一整圈 —— 环体是 border 不是填充块,
    这样才是原型那道细描边,而不是一整片白。 */
-.hold{ position:absolute; left:-10rpx; top:-10rpx; width:142rpx; height:142rpx;
+.hold{ position:absolute; left:50%; top:50%; width:142rpx; height:142rpx; transform:translate(-50%,-50%);
   pointer-events:none; }
 .hold__h{ position:absolute; top:0; width:71rpx; height:142rpx; overflow:hidden; }
 .hold__h--r{ right:0; } .hold__h--l{ left:0; }

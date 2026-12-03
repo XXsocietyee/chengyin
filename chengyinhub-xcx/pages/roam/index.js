@@ -1054,6 +1054,10 @@ Page({
     this._supersedePresencePrivacy();
     this._loginContinuationEpoch = (this._loginContinuationEpoch || 0) + 1; this.setData({ roamPageShown: false });
     if (this._cancelEndHold) this._cancelEndHold(); // L05-035:切走/锁屏都停长按圈,不能在后台把漫游结束掉
+    if (this._zoomAnim) { clearInterval(this._zoomAnim); this._zoomAnim = null; this._zoomLock = false; }
+    if (this._rollTimer) { clearInterval(this._rollTimer); this._rollTimer = null; }
+    if (this._topicOutTimer) { clearTimeout(this._topicOutTimer); this._topicOutTimer = null; }
+    if (this._sceneInTimer) { clearTimeout(this._sceneInTimer); this._sceneInTimer = null; }
     this._roamStartGen = (this._roamStartGen || 0) + 1;
     this._roamStartPending = false;
     this._shootAfterStart = false;

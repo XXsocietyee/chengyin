@@ -1325,6 +1325,9 @@ Page({
   },
   // 游玩定位只在前台持有；回前台沿用本页同意，暂停或通关后不恢复。
   onHide() {
+    this._cancelRunHold();
+    if (this._themeBgm && this._themeBgm._cyRetryTimer) { clearTimeout(this._themeBgm._cyRetryTimer); this._themeBgm._cyRetryTimer = null; }
+    if (this._stationBgm && this._stationBgm._cyRetryTimer) { clearTimeout(this._stationBgm._cyRetryTimer); this._stationBgm._cyRetryTimer = null; }
     this.finishChapterVideo();
     this._flushAnswerRight();
     this.setData({ arrivalGuard: null });
@@ -4504,7 +4507,7 @@ Page({
     if (ctx._cyRetryTimer) clearTimeout(ctx._cyRetryTimer);
     ctx._cyRetryTimer = setTimeout(() => {
       ctx._cyRetryTimer = null;
-      if (this[slot] !== ctx || this.data.themeBgmOn === false) return;
+      if (this[slot] !== ctx || this.data.themeBgmOn === false || this._themeHidden || this._playDisposed) return;
       try { const src = ctx.src; ctx.src = src; ctx.play(); } catch (e) { giveUp(); }
     }, n === 1 ? 3000 : 8000);
   },
@@ -7563,7 +7566,7 @@ Page({
     /* 业主 2026-11-13 取代逐站 50 米:只有开局(本局还没有完成站)时答案随带当前定位,服务端按 300 米开局校验判;
        还没有定位就先请求定位、给提示,不发请求(没有定位一定会被拒,不该算一次提交)。 */
     const gameNode = (this.data.nodes || []).find((n) => String(n.nodeId) === String(g.nodeId));
-    const located = Number(this.data.mode) === 1 && gameNode && gameNode.lat && gameNode.lng && (this._startLocationNeeded() || this._forceStartFix === true);
+    const located = Number(this.data.mode) === 1 && !this._deskStart() && gameNode && gameNode.lat && gameNode.lng && (this._startLocationNeeded() || this._forceStartFix === true);
     if (located && !this._loc) {
       this.setData({ gWrong: false, gNetErr: '开局前请先开启定位，在起点 ' + ARRIVAL_START_RADIUS_TEXT + '内再开始', gNetRetryable: false });
       this._locateThen(() => this.submitGame());   // 授权后用原答案接着提交
@@ -7581,7 +7584,7 @@ Page({
     const that = this;
     this._withThoughtSync(() => {
       const fix = located && this._loc ? { longitude: this._loc.longitude, latitude: this._loc.latitude, accuracy: this._loc.accuracy } : {};
-      attempt.payload = this._legacyGameWritePayload('answer', 'answer', g.nodeId, Object.assign({ nodeId: g.nodeId, answer }, fix), retryAttempt);
+      attempt.payload = this._legacyGameWritePayload('answer', 'answer', g.nodeId, Object.assign({ nodeId: g.nodeId, answer }, this._startModeParams(), fix), retryAttempt);
       // 作答的每种结果(答错 / 未到 50 米 / 业务拒绝 / 未送达)都在题卡里就地写明,不再额外弹全局 toast(实走复核:同一句话出现两遍)
       return req('/api/play/answer', 'POST', attempt.payload, undefined, true);
     }, isCurrent)
@@ -10492,9 +10495,10 @@ Page({
     else if (which === 'gmod') this.setData({ gmodOut: true });
     else if (which === 'board') this.setData({ boardOut: true });
     else this.setData({ sheetOut: true });
-    if (this._sheetOutTimer) clearTimeout(this._sheetOutTimer);
-    this._sheetOutTimer = setTimeout(() => {
-      this._sheetOutTimer = null;
+    this._sheetOutTimers = this._sheetOutTimers || {};
+    if (this._sheetOutTimers[flag]) clearTimeout(this._sheetOutTimers[flag]);
+    this._sheetOutTimers[flag] = setTimeout(() => {
+      if (this._sheetOutTimers) this._sheetOutTimers[flag] = null;
       if (this._playDisposed || !still()) return;
       unmount();
     }, 280);
