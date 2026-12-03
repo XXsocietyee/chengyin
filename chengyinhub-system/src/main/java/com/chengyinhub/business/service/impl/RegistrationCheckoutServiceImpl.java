@@ -162,8 +162,9 @@ public class RegistrationCheckoutServiceImpl implements IRegistrationCheckoutSer
         if (usesXpay(observed)) {
             return xpayIntent(memberId, observed, appChannel, jsCode);
         }
-        // F3-1:自玩票是虚拟商品,iOS 上路由不是 XPAY 时不得下发 JSAPI(安卓/旧客户端下的待支付单在 iOS 续付同样拦)
-        if (Long.valueOf(1L).equals(observed.getOwnerType())) {
+        // F3-1:自玩票在强制虚拟支付模式下,iOS 路由不是 XPAY 时不得下发 JSAPI；开启 ios-jsapi-allowed 时放行普通微信支付
+        if (Long.valueOf(1L).equals(observed.getOwnerType())
+                && (selfPlayXpay == null || !selfPlayXpay.isIosJsapiAllowed())) {
             try {
                 PaymentPlatformGuard.rejectIosVirtualJsapi(clientPlatform, false);
             } catch (PaymentPlatformGuard.IosVirtualPayRejected rejected) {

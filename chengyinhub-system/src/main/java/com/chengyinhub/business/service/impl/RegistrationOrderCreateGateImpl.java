@@ -137,6 +137,7 @@ public class RegistrationOrderCreateGateImpl implements IRegistrationOrderCreate
 
     /** 与路由同一判定（SelfPlayXpayService#eligibleForNewOrder）：ownerType=1 建单恒为自玩通行证。 */
     private boolean selfPlayReady(Long topicId, BigDecimal price) {
+        if (selfPlayXpay != null && selfPlayXpay.isIosJsapiAllowed()) return true;
         return selfPlayXpay != null
                 && selfPlayXpay.eligibleForNewOrder(PurchaseKind.SELF_PLAY_PASS, 1L, topicId, price);
     }

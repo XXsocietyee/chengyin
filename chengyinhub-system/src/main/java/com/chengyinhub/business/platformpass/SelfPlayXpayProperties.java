@@ -23,12 +23,16 @@ import java.util.Map;
 @ConfigurationProperties(prefix = "chengyin.selfplay.xpay")
 public class SelfPlayXpayProperties {
     private boolean enabled;
+    /** 允许 iOS 自玩票直接走普通微信支付（JSAPI）；为 true 时新单不路由到虚拟支付且放行 iOS JSAPI。 */
+    private boolean iosJsapiAllowed;
     private String goods = "";
     /** 已签发但未付的虚拟支付单，超过此分钟数后允许由对账确认未付并放行关单。 */
     private int closeGraceMinutes = 120;
 
     public boolean isEnabled() { return enabled; }
     public void setEnabled(boolean v) { enabled = v; }
+    public boolean isIosJsapiAllowed() { return iosJsapiAllowed; }
+    public void setIosJsapiAllowed(boolean v) { iosJsapiAllowed = v; }
     public String getGoods() { return goods; }
     public void setGoods(String v) { goods = v == null ? "" : v; }
     public int getCloseGraceMinutes() { return closeGraceMinutes; }

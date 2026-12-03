@@ -72,6 +72,11 @@ public class SelfPlayXpayService {
         return props.isEnabled() && canSign();
     }
 
+    /** 是否允许 iOS 自玩票直接走普通微信支付（JSAPI）。 */
+    public boolean isIosJsapiAllowed() {
+        return props.isIosJsapiAllowed();
+    }
+
     private boolean canSign() {
         return passProps.getXpay().isReady() && xpay != null && miniSessions != null;
     }
@@ -117,6 +122,7 @@ public class SelfPlayXpayService {
      * 保证门禁放行 iOS 的单在路由时一定是 XPAY，永远不会落回 JSAPI。
      */
     public boolean eligibleForNewOrder(Integer purchaseKind, Long ownerType, Long topicId, BigDecimal payAmount) {
+        if (props.isIosJsapiAllowed()) return false;
         if (!isReady() || roles == null) return false;
         if (purchaseKind == null || purchaseKind != PurchaseKind.SELF_PLAY_PASS) return false;
         if (!Long.valueOf(1L).equals(ownerType) || topicId == null) return false;
