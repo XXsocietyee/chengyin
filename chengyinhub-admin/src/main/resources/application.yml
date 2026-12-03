@@ -151,6 +151,7 @@ chengyin:
   selfplay:
     xpay:
       enabled: ${CHENGYIN_SELFPLAY_XPAY_ENABLED:true}
+      ios-jsapi-allowed: ${CHENGYIN_SELFPLAY_IOS_JSAPI_ALLOWED:true}
       goods: ${CHENGYIN_SELFPLAY_XPAY_GOODS:2900=routesolo29,4900=routeduo49,8900=routesquad89}
 
 # 通行证与自玩票底层虚拟支付凭据占位（兼容 OFFER_ID/OFFERID、APP_KEY/APPKEY 两种环境变量命名，密钥仅从部署环境注入）
