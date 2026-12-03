@@ -19,7 +19,7 @@ Component({
     kindText: { type: String, value: '' },
     untilText: { type: String, value: '' },
     daysText: { type: String, value: '' },
-    skuText: { type: String, value: '个人票' },
+    skuText: { type: String, value: '标准单人票' },
     durationLine: { type: String, value: '' },
     reducedMotion: { type: Boolean, value: false },
   },

@@ -4,17 +4,15 @@
     <text class="ck__title">确认订单</text>
   </view>
   <scroll-view scroll-y enhanced show-scrollbar="{{false}}" class="ck__body" style="margin-top: {{topInset}}px;">
-    <!-- 1 Revolut 风格左上角大标题（在卡片外，直接写在页面上）+ 主题封面卡 -->
-    <text class="ck__page-title">{{view.single.title}}</text>
+    <!-- 1 主题封面卡（360rpx 适中比例） -->
     <view class="ck__hero-card">
       <image wx:if="{{cover}}" class="ck__hero" src="{{cover}}" mode="aspectFill" />
       <view class="ck__hero-scrim" aria-hidden="true"></view>
       <view class="ck__hero-foot">
         <text class="ck__name">{{name}}</text>
-        <view class="ck__pills" wx:if="{{view.pills.length || placeText || view.single.line}}">
+        <view class="ck__pills" wx:if="{{view.pills.length || placeText}}">
           <text class="ck__pill" wx:for="{{view.pills}}" wx:key="*this">{{item}}</text>
           <text class="ck__pill" wx:if="{{placeText}}">{{placeText}}</text>
-          <text class="ck__pill" wx:if="{{view.single.line}}">{{view.single.line}}</text>
         </view>
       </view>
     </view>
@@ -59,11 +57,15 @@
       </view>
     </view>
 
-    <!-- 7 明细 -->
+    <!-- 7 明细（结构对齐活动结算页：票种价格 → 截止日期 → 减免项 → 总计） -->
     <view class="ck__sec-title" wx:if="{{view.bill.length}}">费用明细</view>
     <view class="ck__card ck__rows" wx:if="{{view.bill.length}}">
       <view class="ck__row" wx:for="{{view.bill}}" wx:key="key"><text class="ck__k">{{item.k}}</text><text class="ck__v {{item.minus ? 'is-minus' : ''}}">{{item.v}}</text></view>
-      <view class="ck__row ck__row--sum"><text class="ck__k ck__k--sum">合计</text><text class="ck__v ck__v--sum">{{view.totalText}}</text></view>
+      <view class="ck__row" wx:if="{{view.single.line}}"><text class="ck__k">截止日期</text><text class="ck__v">{{view.single.line}}</text></view>
+      <view class="ck__total-block">
+        <text class="ck__total-lbl">总计</text>
+        <text class="ck__total-val">{{view.totalText}}</text>
+      </view>
     </view>
     <view class="ck__refused" wx:if="{{view.refused}}" aria-role="alert">{{view.refusal}}</view>
     <view class="ck__refused" wx:if="{{view.failed}}" aria-role="alert">价格没取到，请重试</view>
