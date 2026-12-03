@@ -153,6 +153,16 @@ chengyin:
       enabled: ${CHENGYIN_SELFPLAY_XPAY_ENABLED:true}
       goods: ${CHENGYIN_SELFPLAY_XPAY_GOODS:2900=routesolo29,4900=routeduo49,8900=routesquad89}
 
+# 通行证与自玩票底层虚拟支付凭据占位（兼容 OFFER_ID/OFFERID、APP_KEY/APPKEY 两种环境变量命名，密钥仅从部署环境注入）
+platform-pass:
+  enabled: ${PLATFORM_PASS_ENABLED:false}
+  jsapi-enabled: ${PLATFORM_PASS_JSAPI_ENABLED:false}
+  xpay:
+    enabled: ${PLATFORM_PASS_XPAY_ENABLED:false}
+    offer-id: ${PLATFORM_PASS_XPAY_OFFER_ID:${PLATFORM_PASS_XPAY_OFFERID:}}
+    app-key: ${PLATFORM_PASS_XPAY_APP_KEY:${PLATFORM_PASS_XPAY_APPKEY:}}
+    env: ${PLATFORM_PASS_XPAY_ENV:1}
+
 # MyBatis配置
 mybatis:
   # 搜索指定包别名
