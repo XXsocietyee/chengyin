@@ -1,9 +1,10 @@
+<wxs src="../../../../../utils/wxs/img.wxs" module="img" />
 <view class="sf" style="--sf-collapse: {{collapse}};">
   <view class="sf__c {{reducedMotion ? 'sf__c--still' : ''}}" wx:for="{{items}}" wx:key="index" style="{{poses[index]}}"
         data-i="{{index}}" bindtap="onCard" aria-role="button" aria-label="{{item.label}} {{item.title}}，点按翻面" hover-class="sf-pressed" hover-stay-time="80">
     <view class="sf__e {{entering ? 'is-pre' : ''}}" style="transition-delay: {{index * 70}}ms;"><view class="sf__in {{focus === index ? 'is-flip' : ''}}">
       <view class="sf__f">
-        <image wx:if="{{item.img}}" class="sf__img" src="{{item.img}}" mode="aspectFill" lazy-load="true" />
+        <image class="sf__img" src="{{imgErrors[index] ? '/images/route_city_cover.png' : (item.img ? img.one(item.img) : '/images/route_city_cover.png')}}" data-i="{{index}}" binderror="onImgError" mode="aspectFill" />
         <text class="sf__lb">{{item.label || item.title}}</text>
       </view>
       <view class="sf__b">

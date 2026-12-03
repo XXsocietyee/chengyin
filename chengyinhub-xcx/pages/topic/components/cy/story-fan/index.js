@@ -10,7 +10,7 @@ const STEPS = [0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1];
    点开一张:它居中上提 22px 放大 1.55 倍,其余往两边让开(横移 56px ± 14px、下沉 12px + 18px、转 16°)。 */
 function poseOf(i, n, spread, focus) {
   const k = i - (n - 1) / 2, c = 1 - spread;
-  let x = k * 88 * spread, y = Math.abs(k) * 19 * spread + c * 115, a = k * 14 * spread, s = 1 - 0.45 * c, z = 10 - Math.abs(k);
+  let x = k * 88 * spread, y = Math.abs(k) * 19 * spread + c * 115, a = k * 14 * spread, s = 1 - 0.45 * c, z = Math.round(10 - Math.abs(k));
   const fade = c <= 0.7 ? 1 : Math.max(0, 1 - (c - 0.7) / 0.3);
   if (focus >= 0) {
     if (i === focus) { x = 0; y = -42; a = 0; s = 1.55; z = 40; }
@@ -28,10 +28,10 @@ Component({
     noun: { type: String, value: '这一章' }, // 自由探索传「这一页」
     reducedMotion: { type: Boolean, value: false },
   },
-  data: { poses: [], focus: -1, caption: '', collapse: 0, entering: false },
+  data: { poses: [], focus: -1, caption: '', collapse: 0, entering: false, imgErrors: {} },
   observers: {
     // L06-128:每次回调只拼一份 patch、setData 一次;创建时 observer 已排好就不在 attached 再排一遍
-    items() { this._spread = 1; this._laidOut = true; this.setData({ focus: -1, caption: '', poses: this._poses(-1) }); this._enter(); },
+    items() { this._spread = 1; this._laidOut = true; this.setData({ focus: -1, caption: '', imgErrors: {}, poses: this._poses(-1) }); this._enter(); },
   },
   lifetimes: {
     attached() { if (this._laidOut) return; this._spread = 1; this._laidOut = true; this.setData({ poses: this._poses(this.data.focus) }); this._enter(); },
@@ -39,6 +39,11 @@ Component({
     detached() { if (this._io) this._io.disconnect(); clearTimeout(this._enterTimer); },
   },
   methods: {
+    onImgError(e) {
+      const i = Number(e && e.currentTarget && e.currentTarget.dataset && e.currentTarget.dataset.i);
+      if (!Number.isInteger(i) || i < 0 || this.data.imgErrors[i]) return;
+      this.setData({ ['imgErrors.' + i]: true });
+    },
     onCard(e) {
       const i = Number(e.currentTarget.dataset.i);
       const it = this.data.items[i] || {};

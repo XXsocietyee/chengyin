@@ -158,8 +158,8 @@ Page({
     reducedMotion: false,
     openChapterKey: '',
     // 页内手写 .ttabs 标签条的数据源(cy-tabs 组件已不在本页使用,注册已删 L06-070)。
-    // 2026-10-22 业主:三个标签 = 详情 / 故事 / 路线(自由探索没有固定路线,第三个叫「地点」)
-    topicTabs: [{ key: '0', label: '详情' }, { key: '1', label: '故事' }, { key: '2', label: '路线' }],
+    // 2026-10-22 业主:三个标签 = 详情 / 剧情 / 路线(自由探索没有固定路线,第三个叫「地点」)
+    topicTabs: [{ key: '0', label: '详情' }, { key: '1', label: '剧情' }, { key: '2', label: '路线' }],
     // ===== 2026-10-22 动效与新增块(docs/design/动效界面落地_20261022) =====
     imgOn: {}, imgCtx: null, coverImages: [], kbIdx: 0, coverLeaving: false, detailEnter: false, heroIdx: 0, navSolid: false, storyChars: [], castRow: [], routeNote: '', sketchPoints: [], routeReal: false, tabPre: false, tabRun: false, buyOpts: [], buySel: 0, sessionPreferName: '',
     publisher: { name: '', avatar: '' }, heroCta: { kind: '', text: '' }, faved: false,
@@ -419,7 +419,7 @@ Page({
       publisher: motion.buildPublisher(data),
       heroCta: motion.buildHeroCta(data, { isJoin: this.data.is_join, merchantClosed: data.merchantClosed === true, priceText, preferSession: this._viaSession }),
       merchantCards,
-      storyCards: motion.buildStoryCards(data, merchantCards),
+      storyCards: motion.buildStoryCards(data, merchantCards, (src) => (app.getImgUrl ? app.getImgUrl(src) : src)),
       storyMeta: motion.storyMeta(data),
       'topicTabs[2].label': Number(data.productType) === 2 ? '地点' : '路线',
       routeNote: motion.routeNote(data, merchantCards.length), heroIdx: 0, routeReal: sketchPoints.length > 0, // 有坐标默认就是真地图,示意图只在没有任何有效坐标时兜底

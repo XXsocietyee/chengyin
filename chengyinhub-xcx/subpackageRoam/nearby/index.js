@@ -354,12 +354,12 @@ Page({
     return rows;
   },
 
-  /* 点位图按需生成:缺哪张画哪张(一次最多 12 张,列表模式下延后生成,避免阻塞滑动),画好再刷一次 marker */
+  /* 点位图按需生成:缺哪张画哪张(一次最多 24 张,列表模式下延后生成,切回地图立即补齐),画好再刷一次 marker */
   _wantPins(items, teams, pois) {
     if (this.data.viewMode === 'list') return;
     const specs = P.pinSpecs({ items, teams, pois, teamTag: T.TEAM_MARKER_TAG });
     this._pins = this._pins || {};
-    const need = specs.filter((sp) => !(this._pins[sp.id] && this._pins[sp.id].key === P.pinKey(sp))).slice(0, 12);
+    const need = specs.filter((sp) => !(this._pins[sp.id] && this._pins[sp.id].key === P.pinKey(sp))).slice(0, 24);
     if (!need.length || this._pinBusy) return;
     this._pinBusy = true;
     this._queueIcons(() => this._genPins(need)).then((made) => { this._pinBusy = false; if (made && !this._unloaded) this._syncMarkers(); }, () => { this._pinBusy = false; });
@@ -403,7 +403,7 @@ Page({
   _loadImage(cv, src) {
     return new Promise((res, rej) => {
       const img = cv.createImage();
-      const timer = setTimeout(() => rej(new Error('timeout')), 2500);
+      const timer = setTimeout(() => rej(new Error('timeout')), 6000);
       img.onload = () => { clearTimeout(timer); res(img); };
       img.onerror = () => { clearTimeout(timer); rej(new Error('load fail')); };
       img.src = src;
@@ -552,7 +552,12 @@ Page({
   /* ---------- 角控件:范围 / 我的队伍 ---------- */
 
   openRange() { this.setData({ rangeSheetShow: true }); },
-  setViewMode(e) { const mode = e.currentTarget.dataset.mode === 'list' ? 'list' : 'map'; if (mode !== this.data.viewMode) this.setData({ viewMode: mode }); },
+  setViewMode(e) {
+    const mode = e.currentTarget.dataset.mode === 'list' ? 'list' : 'map';
+    if (mode !== this.data.viewMode) {
+      this.setData({ viewMode: mode }, () => { if (mode === 'map' && !this._unloaded) this._syncMarkers(); });
+    }
+  },
   onListRowTap(e) {
     const { kind, id } = e.currentTarget.dataset;
     if (kind === 'team') { this.openTeam(id); return; }

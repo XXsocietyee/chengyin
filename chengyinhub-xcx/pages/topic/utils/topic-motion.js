@@ -63,30 +63,48 @@ function buildHeroCta(info, opts) {
   return { kind: 'signup', text: '立即报名' };
 }
 
-/* 章节候选图,优先级:章节自己的图 → 本章各站照片 → 站点玩法图。主题封面不在此列(由调用方最后兜底)。 */
+const FALLBACK_STORY_COVER = '/images/route_city_cover.png';
+
+/* 章节候选图,优先级:章节自己的图(imgArr/img_arr/cover/blocks) → 本章各站照片 → 站点玩法图。主题封面不在此列(由调用方最后兜底)。 */
 function chapterImages(chapter, cover) {
   const out = [];
-  const add = (u) => { if (u && u !== cover && out.indexOf(u) < 0) out.push(u); };
-  imageList(chapter && chapter.imgArr).forEach(add);
+  const add = (u) => {
+    const s = text(u);
+    if (s && stationImage.isDisplayable(s) && s !== cover && out.indexOf(s) < 0) out.push(s);
+  };
+  imageList(chapter && (chapter.imgArr != null ? chapter.imgArr : chapter.img_arr)).forEach(add);
+  imageList(chapter && chapter.cover).forEach(add);
+  const blocks = (chapter && chapter.blocks) || [];
+  (Array.isArray(blocks) ? blocks : []).forEach((b) => {
+    if (b && b.type === 'image' && b.url) add(b.url);
+  });
   const nodes = (chapter && chapter.nodes) || [];
   nodes.forEach((n) => {
+    add(n && n.photo);
     imageList(n && n.imgUrl).forEach(add);
     const shop = (n && n.registrationMerchantList) || [];
     if (shop[0]) imageList(shop[0].picUrl).forEach(add);
   });
-  nodes.forEach((n) => add(text(n && n.cmsMemberTemplate && n.cmsMemberTemplate.imgUrl)));
+  nodes.forEach((n) => add(n && n.cmsMemberTemplate && n.cmsMemberTemplate.imgUrl));
   return out;
 }
 
-/* 每章一张图:优先用没被前面章节用过的本章图;本章图都用过就沿用第一张;一张都没有才用主题封面 */
-function pickChapterImages(chapters, cover) {
+/* 每章一张图:优先用没被前面章节用过的本章图 → 主题画廊未用图 → 本章首图 → 主题封面 → 兜底封面(绝不返空灰卡) */
+function pickChapterImages(chapters, cover, topicImgArr, resolveImg) {
   const used = {};
   const c = stationImage.firstImage(cover);
+  const gallery = imageList(topicImgArr).filter((u) => u && u !== c);
+  const resolve = typeof resolveImg === 'function' ? (u) => (u ? (resolveImg(u) || u) : '') : (u) => u;
   return (chapters || []).map((ch) => {
     const list = chapterImages(ch, c);
-    const pick = list.filter((u) => !used[u])[0] || list[0] || c || '';
-    if (pick) used[pick] = true;
-    return pick;
+    const raw = list.filter((u) => !used[u])[0]
+      || gallery.filter((u) => !used[u])[0]
+      || list[0]
+      || gallery[0]
+      || c
+      || FALLBACK_STORY_COVER;
+    if (raw) used[raw] = true;
+    return resolve(raw) || FALLBACK_STORY_COVER;
   });
 }
 
@@ -142,18 +160,21 @@ function chapterHeading(i, n, name) {
   return chapterLabel(i, n) + ' · ' + t;
 }
 
-/* 故事卡:每章一张。自由探索没有章节顺序,用商家当「护照页」。 */
-function buildStoryCards(info, merchantCards) {
+/* 剧情卡:每章一张(隐藏结局章防剧透)。自由探索没有章节顺序,用商家当「护照页」。 */
+function buildStoryCards(info, merchantCards, resolveImg) {
   const d = info || {};
+  const resolve = typeof resolveImg === 'function' ? (u) => (u ? (resolveImg(u) || u) : '') : (u) => u;
+  const coverFallback = resolve(stationImage.firstImage(d.imgUrl) || imageList(d.imgArr)[0] || '') || FALLBACK_STORY_COVER;
   if (Number(d.productType) === 2) {
     return (merchantCards || []).slice(0, 7).map((m, i) => ({
-      img: m.img, label: '第' + (i + 1) + '页', title: m.name, excerpt: m.desc, meta: m.place,
+      img: resolve(stationImage.firstImage(m && m.img)) || coverFallback,
+      label: '第' + (i + 1) + '页', title: m.name, excerpt: m.desc, meta: m.place,
     }));
   }
-  const chapters = d.chaptersList || [];
-  const imgs = pickChapterImages(chapters, d.imgUrl);
+  const chapters = (d.chaptersList || []).filter((c) => c && !c.isEnding && !isEndingChapter(c));
+  const imgs = pickChapterImages(chapters, d.imgUrl, d.imgArr, resolveImg);
   return chapters.map((c, i) => ({
-    img: imgs[i],
+    img: imgs[i] || coverFallback,
     label: chapterLabel(i, chapters.length, c && c.name),
     title: text(c && c.name),
     excerpt: chapterGuide(c),

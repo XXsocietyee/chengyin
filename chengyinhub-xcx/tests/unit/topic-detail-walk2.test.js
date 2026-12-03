@@ -20,10 +20,11 @@ test('结局/终章/尾声/序章章名不再加序号前缀', () => {
   }
   assert.equal(m.chapterHeading(0, 4, '雨夜'), '第一章 · 雨夜')
   assert.equal(m.chapterHeading(3, 4, '回响'), '终章 · 回响')
-  const cards = m.buildStoryCards({ chaptersList: [{ name: '雨夜', nodes: [] }, { name: '结局 · 归途', nodes: [] }] }, [])
+  const cards = m.buildStoryCards({ chaptersList: [{ name: '雨夜', nodes: [] }, { name: '终章 · 回响', nodes: [] }, { name: '结局 · 归途', nodes: [] }] }, [])
+  assert.equal(cards.length, 2, '剧情 Tab 隐藏结局剧透卡')
   assert.equal(cards[0].label, '第一章')
   assert.equal(cards[1].label, '')
-  assert.equal(cards[1].title, '结局 · 归途')
+  assert.equal(cards[1].title, '终章 · 回响')
 })
 
 test('路线地图:取景点包含全部站点,中心取包围盒中心', () => {
