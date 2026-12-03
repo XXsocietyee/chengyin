@@ -1,6 +1,7 @@
 const community = require('../../utils/community-post-api.js').createClient(getApp(), wx);
 const { exactSessionId, validRecovery, newSessionKey, archiveRecords } = require('../../utils/roam-recovery.js');
 const pixelAvatar = require('../../utils/pixel-avatar.js');
+const identitySync = require('../../utils/identity-sync.js');
 // 城瘾 · 完全自由漫游模式(City Fog Explore)
 // 真实腾讯地图 + 地图外屏幕雾;行动揭开城市
 
@@ -1089,7 +1090,14 @@ Page({
     this._hidden = false;
     if (this._clock) this._syncStats();
     this._syncRoamPermission();
-    this.setData({ fontScaleStyle: readPageStyle(), roamPageShown: true, avatar: getApp().globalData.avatar || '' }); // L05-027:头像并进这一次
+    const _roamApp = getApp();
+    const _latestMember = identitySync.latestIdentity('member');
+    const _rawAvatar = (_latestMember && _latestMember.avatar)
+      || (_roamApp && typeof _roamApp.getAvatar === 'function' ? _roamApp.getAvatar() : '')
+      || (_roamApp && _roamApp.globalData && _roamApp.globalData.avatar)
+      || '';
+    const _resolvedAvatar = identitySync.avatarSrc(_rawAvatar, _roamApp && _roamApp.getImgUrl && _roamApp.getImgUrl.bind(_roamApp));
+    this.setData({ fontScaleStyle: readPageStyle(), roamPageShown: true, avatar: _resolvedAvatar || '' }); // L05-027:头像并进这一次
     this._syncMapKindPref();
     if (this._realOn) this._flushTrackLine();
     this._syncPresencePrivacy(); this._eventNavigating = false; this._navigating = false; // 返回时兜底清「官方活动」与其余入口的跳转锁

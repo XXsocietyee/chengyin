@@ -173,6 +173,7 @@ function endHomeLocationRequest(page, scope) {
 }
 
 const HOME_FEED_PAGE_SIZE = 20;
+const HOME_SNAP_DELAY_MS = 1000;
 const HOME_MOTION_TIMERS = [
   '_pm_recommendedTopicListTimer',
   '_pm_nearbyActivityListTimer',
@@ -181,6 +182,15 @@ const HOME_MOTION_TIMERS = [
 ];
 
 function clearHomePageTimers(page) {
+  if (page._snapTimer) {
+    clearTimeout(page._snapTimer);
+    page._snapTimer = null;
+  }
+  if (page._snapReleaseTimer) {
+    clearTimeout(page._snapReleaseTimer);
+    page._snapReleaseTimer = null;
+  }
+  page._isSnapping = false;
   if (page._onShowRefreshTimer) {
     clearTimeout(page._onShowRefreshTimer);
     page._onShowRefreshTimer = null;
@@ -360,6 +370,7 @@ Page({
     
     // 其他数据保持不变
     recommendedTopicList: [],
+    nearbyTopicList: [],
     nearbyActivityList: [],
     upcomingActivityList: [],
     bottomTopicList: [],
@@ -371,9 +382,16 @@ Page({
     heroActionsRight: 16,
     heroActionsReserve: 68,
     scrollH: 0,      // 主滚动区高度(px) = 全屏可视高
-    heroBannerH: 340, // 启动占位；同步布局后固定为视口 42%（与 .v3-hero-banner max-height: 44vh 同步），让编辑精选首屏完整露出
+    heroBannerH: 640, // 启动占位；同步布局后撑满首屏视觉
+    sectionMinH: 600, // 第 2/3 磁吸段落一屏视觉高度
+    snapScrollTop: 0,
     reducedMotion: false,  // 读玩家路径共享的动效偏好;true 时 hero 入场不播
     heroBannerList: buildHomeActionBanners(),
+    topicCategory: '',
+    topicCategoryTabs: [
+      { key: '2', label: '自由探索' },
+      { key: '1', label: '城市定向' },
+    ],
     recoHero: null,
     recoCards: [],
     recoCurrent: 0,
@@ -699,6 +717,20 @@ Page({
     // 确认留在首页后,保持深色:状态栏/导航切深色(白字)。离开首页时 onHide 复位浅色。
     applyTheme('dark');
 
+    // 2026-12-03 走查2:个人资料修改头像/昵称后回首页立即同步展示，不等 100ms 定时器与接口回包
+    const latestMember = identitySync.latestIdentity('member');
+    const latestAvatarRaw = (latestMember && latestMember.avatar)
+      || (typeof app.getAvatar === 'function' ? app.getAvatar() : (app.globalData && app.globalData.avatar) || '');
+    const latestAvatar = avatarSrc(latestAvatarRaw, app.getImgUrl && app.getImgUrl.bind(app));
+    const latestNick = (latestMember && latestMember.nickname) || '';
+    const curUser = this.data.userInfo || {};
+    if ((latestAvatar && latestAvatar !== curUser.avatar) || (latestNick && latestNick !== curUser.nickname)) {
+      const nextUser = Object.assign({}, curUser);
+      if (latestAvatar) nextUser.avatar = latestAvatar;
+      if (latestNick) nextUser.nickname = latestNick;
+      this.setData({ userInfo: nextUser, heroGreeting: homeGreeting(nextUser) });
+    }
+
     // L10-019:同一轮展示只走 getUserData 一次。loadPageData 已经发过的，这次定时器不再补发。
 
     if (this._onShowRefreshTimer) clearTimeout(this._onShowRefreshTimer);
@@ -906,34 +938,73 @@ Page({
     const winW = sys.windowWidth || 375;
     let capsuleTop = sys.statusBarHeight || 20;
     let heroActionsTop = 52;
+    let heroActionsRight = 16;
+    let heroActionsReserve = 72;
     try {
       const cap = wx.getMenuButtonBoundingClientRect();
       if (cap && cap.top) {
         capsuleTop = cap.top;
-        heroActionsTop = Math.round(cap.top + cap.height + 12);
+        heroActionsTop = Math.round(cap.top + cap.height + 16);
+        heroActionsRight = Math.max(16, Math.round(winW - cap.right));
+        heroActionsReserve = heroActionsRight + 56;
       }
     } catch (e) {}
     this._recoSnapPx = winW * 650 / 750;
     const winH = sys.screenHeight || sys.windowHeight;
-    // Wave5: 同步 .v3-hero-banner max-height: 44vh，避免 <swiper> 高度超出容器裁切标题与圆点
-    const heroBannerH = Math.round(winH * 0.42);
+    const heroBannerH = Math.round(winH * 0.90);
+    const sectionMinH = Math.round(winH * 0.86);
     this.setData({
       capsuleTop,
       heroActionsTop,
+      heroActionsRight,
+      heroActionsReserve,
       scrollH: Math.round(winH),
       heroBannerH,
+      sectionMinH,
+    });
+  },
+
+  onTopicCategoryTap(e) {
+    const key = String((e && e.currentTarget && e.currentTarget.dataset && e.currentTarget.dataset.key) || '');
+    const next = this.data.topicCategory === key ? '' : key;
+    this.setData({ topicCategory: next, recoCurrent: 0 }, () => {
+      this._buildRecoHero();
+    });
+  },
+
+  clearTopicCategory() {
+    if (!this.data.topicCategory) return;
+    this.setData({ topicCategory: '', recoCurrent: 0 }, () => {
+      this._buildRecoHero();
     });
   },
 
   // is_recommend 返回编辑精选，不代表个人兴趣或当前参加资格。
   _buildRecoHero() {
-    const items = (this.data.recommendedTopicList || []).slice(0, 5);
+    const rawItems = (this.data.recommendedTopicList || []).slice(0, 10);
+    const cat = String(this.data.topicCategory || '');
+    const filtered = cat
+      ? rawItems.filter(function (item) { return String(item && item.productType) === cat; })
+      : rawItems;
+    const items = filtered.slice(0, 5);
+    const nearbyTopicList = rawItems.slice(0, 8);
     if (!items.length) {
-      this.setData({ recoHero: null, recoCards: [], recoCurrent: 0, recoCardStyles: [] });
+      this.setData({
+        recoHero: null,
+        recoCards: [],
+        recoCurrent: 0,
+        recoCardStyles: [],
+        nearbyTopicList: nearbyTopicList,
+      });
       return;
     }
     const cards = items.map(function (item) {
-      const tags = (item.sysCategoryList || []).map(function (t) { return t.categoryName; }).filter(Boolean);
+      const productType = Number(item.productType);
+      const typeTag = productType === 1 ? '城市定向' : (productType === 2 ? '自由探索' : '');
+      const rawTags = (item.sysCategoryList || [])
+        .map(function (t) { return t && t.categoryName ? String(t.categoryName).trim() : ''; })
+        .filter(function (name) { return name && name !== '城市漫步'; });
+      const tags = typeTag ? [typeTag] : rawTags;
       const enroll = item.signupCount || item.enrollCount || item.joinCount || item.signUpCount;
       const metaParts = [];
       if (enroll) metaParts.push('🔥 ' + enroll + ' 人已报名');
@@ -956,6 +1027,7 @@ Page({
       recoCards: cards,
       recoCurrent: current,
       recoCardStyles: buildRecoCardStyles(cards.length, current, -1, 0),
+      nearbyTopicList: nearbyTopicList,
     });
   },
 
@@ -1021,6 +1093,54 @@ Page({
     this._lastTop = top;
     const navUp = top > 120;
     if (navUp !== this.data._navUp) this.setData({ _navUp: navUp });
+    if (!this._isSnapping && !this.data.reducedMotion) {
+      this._scheduleHomeSnap(top);
+    }
+  },
+
+  // 首页 3 段全屏感磁吸：顶部欢迎与轮播(#sec-hero) / 推荐主题(#sec-reco) / 附近活动(#sec-nearby)
+  // 滑动结束后约 1s 自动磁吸对齐到最近段落；滑入下方全部 Feed 后不回吸。
+  _scheduleHomeSnap(scrollTop) {
+    if (this._snapTimer) clearTimeout(this._snapTimer);
+    this._snapTimer = setTimeout(() => {
+      this._snapTimer = null;
+      if (this._unloaded || this._homeLocationHidden || this._isSnapping || this.data.reducedMotion) return;
+      if (typeof wx.createSelectorQuery !== 'function') return;
+      const currentTop = Number(this._lastTop);
+      if (!Number.isFinite(currentTop) || currentTop < 0) return;
+      const query = wx.createSelectorQuery().in(this);
+      query.select('.v3-scroll-inner').boundingClientRect();
+      query.select('#sec-reco').boundingClientRect();
+      query.select('#sec-nearby').boundingClientRect();
+      query.exec((res) => {
+        if (this._unloaded || this._homeLocationHidden || this._isSnapping || !Array.isArray(res)) return;
+        const innerRect = res[0];
+        if (!innerRect) return;
+        const baseTop = innerRect.top;
+        const anchors = [0];
+        if (res[1]) anchors.push(Math.max(0, Math.round(res[1].top - baseTop)));
+        if (res[2]) anchors.push(Math.max(0, Math.round(res[2].top - baseTop)));
+        const maxAnchor = anchors[anchors.length - 1];
+        if (currentTop > maxAnchor + 80) return;
+        let nearest = anchors[0];
+        let minDist = Math.abs(currentTop - nearest);
+        for (let i = 1; i < anchors.length; i += 1) {
+          const dist = Math.abs(currentTop - anchors[i]);
+          if (dist < minDist) {
+            minDist = dist;
+            nearest = anchors[i];
+          }
+        }
+        if (minDist <= 12) return;
+        this._isSnapping = true;
+        this.setData({ snapScrollTop: nearest });
+        if (this._snapReleaseTimer) clearTimeout(this._snapReleaseTimer);
+        this._snapReleaseTimer = setTimeout(() => {
+          this._snapReleaseTimer = null;
+          this._isSnapping = false;
+        }, 450);
+      });
+    }, HOME_SNAP_DELAY_MS);
   },
 
   // 滚动容器触底 → feed 分页加载
@@ -1230,8 +1350,8 @@ Page({
             list = dataProcessor(list);
           }
 
-          // 2026-12-02 业主:所在城市无主题时自动回落全国精选，避免首页「编辑精选」整块消失
-          if (listName === 'recommendedTopicList' && !list.length && params && params.city_keyword) {
+          // 2026-12-02 业主:所在城市无主题/活动时自动回落全国列表，避免首页「编辑精选」「附近活动」整块消失
+          if ((listName === 'recommendedTopicList' || listName === 'nearbyActivityList') && !list.length && params && params.city_keyword) {
             const fallbackParams = Object.assign({}, params);
             delete fallbackParams.city_keyword;
             that.getListData(listName, url, fallbackParams, dataProcessor);

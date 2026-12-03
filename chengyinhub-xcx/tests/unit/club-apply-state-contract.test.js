@@ -342,13 +342,13 @@ test('减动效时不放形变，直接切到第一步', () => {
   assert.equal(h.page.data.morph, null)
 })
 
-// P-23(owner 2026-10-27 p111):已有商家行的账号进页就说明并给去商家端的出口,不填完 4 步才报错
-for (const [label, res, active, target] of [
-  ['申请中的商家行', { code: 200, data: { active: false, applicationState: 'PENDING', roleCode: 'MERCHANT_OWNER', merchant: { id: 3 } } }, false, '/pages/merchant/apply/index'],
-  ['生效中的商家(含员工)', { code: 200, data: { active: true, roleCode: 'MERCHANT_OWNER', merchant: { id: 3 } } }, true, 'reLaunch:/pages/merchant/index/index'],
-  ['异常商家行(403)', { code: 403, msg: '', roleViewSuppressed: true }, false, '/pages/merchant/apply/index'],
+// P-23 + 走查2:已有商家行的账号进页分流——生效商家直接跳浅色商家端，非生效商家仍给查看入驻入口
+for (const [label, res, active, target, autoRedirect] of [
+  ['申请中的商家行', { code: 200, data: { active: false, applicationState: 'PENDING', roleCode: 'MERCHANT_OWNER', merchant: { id: 3 } } }, false, '/pages/merchant/apply/index', false],
+  ['生效中的商家(含员工)', { code: 200, data: { active: true, roleCode: 'MERCHANT_OWNER', merchant: { id: 3 } } }, true, 'reLaunch:/pages/merchant/index/index', true],
+  ['异常商家行(403)', { code: 403, msg: '', roleViewSuppressed: true }, false, '/pages/merchant/apply/index', false],
 ]) {
-  test(`P-23 ${label}:进页即说明并引导到商家端`, () => {
+  test(`P-23 ${label}:进页即分流到商家端`, () => {
     const h = loadPage()
     h.page.onLoad()
     h.setSnapshot(true)
@@ -356,18 +356,23 @@ for (const [label, res, active, target] of [
     h.answerMerchant(res)
     assert.equal(h.page.data.bootstrapState, 'merchant')
     assert.equal(h.page.data.merchantActive, active)
-    h.page.goMerchantSide()
-    assert.deepEqual(h.navigations, [target])
+    if (autoRedirect) {
+      assert.deepEqual(h.navigations, [target])
+    } else {
+      h.page.goMerchantSide()
+      assert.deepEqual(h.navigations, [target])
+    }
   })
 }
 
-test('P-23 本地身份已是商家:不问后端,直接说明并给「切换到商家端」', () => {
+test('P-23 本地身份已是商家:直接跳转浅色商家端，不停留在死胡同页', () => {
   const h = loadPage()
   h.app.getUserRole = () => 'merchant'
   h.page.onLoad()
   assert.equal(h.page.data.bootstrapState, 'merchant')
   assert.equal(h.page.data.merchantActive, true)
   assert.equal(h.roleCallbacks.length, 0)
+  assert.deepEqual(h.navigations, ['reLaunch:/pages/merchant/index/index'])
   assert.match(WXML, /bootstrapState === 'merchant'[\s\S]*primary="\{\{merchantActive \? '切换到商家端' : '查看商家入驻'\}\}"[\s\S]*bind:primary="goMerchantSide"/)
 })
 

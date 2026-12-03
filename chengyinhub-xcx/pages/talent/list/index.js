@@ -4,6 +4,7 @@ const app = getApp();
 const roleGuard = require('../../../utils/roleGuard.js');
 const merchantTheme = require('../../../utils/merchant-theme.js');
 const policy = require('../../../utils/identity/identity-policy.js');
+const identitySync = require('../../../utils/identity-sync.js');
 const { isRecord, isRecordList } = require('../../../utils/response-shape.js');
 const discoverFeed = require('../../../utils/discover-feed.js');
 const discoverNav = require('../../../utils/discover-nav.js');
@@ -385,6 +386,33 @@ Page({
   onShow() {
 
     this.setData({ fontScaleStyle: readPageStyle(), viewerId: String(app.getUserID() || '') });
+    // 2026-12-03 走查2:头像/昵称变更后回到发现页立即同步本人帖文头像与昵称
+    if (this._identityEpoch !== identitySync.identityEpoch()) {
+      this._identityEpoch = identitySync.identityEpoch();
+      const latestMember = identitySync.latestIdentity('member');
+      const selfId = String(app.getUserID() || '');
+      const latestAvatar = latestMember && latestMember.avatar
+        ? identitySync.avatarSrc(latestMember.avatar, app.getImgUrl && app.getImgUrl.bind(app))
+        : '';
+      const latestNick = latestMember && latestMember.nickname ? latestMember.nickname : '';
+      if (selfId && (latestAvatar || latestNick) && Array.isArray(this.data.feed) && this.data.feed.length) {
+        const patch = {};
+        let hit = false;
+        this.data.feed.forEach((row, idx) => {
+          if (row && String(row.memberId) === selfId) {
+            if (latestAvatar && row.memberAvatar !== latestAvatar) {
+              patch['feed[' + idx + '].memberAvatar'] = latestAvatar;
+              hit = true;
+            }
+            if (latestNick && row.memberNickname !== latestNick) {
+              patch['feed[' + idx + '].memberNickname'] = latestNick;
+              hit = true;
+            }
+          }
+        });
+        if (hit) this.setData(patch);
+      }
+    }
     const isMerchantViewer = policy.isMerchantView({
       role: app.getUserRole(),
       userType: app.getUserType(),
@@ -625,8 +653,12 @@ Page({
     wx.navigateTo({ url: '/pages/club/detail/index?id=' + id });
   },
 
-  // 创建俱乐部:已是主理人→表单B 直接建团;否则→表单A 先成为主理人(后端要求先有档案)
+  // 创建俱乐部:已是商家视角直接进商家端;已是主理人→表单B 直接建团;否则→表单A 先成为主理人
   onClubApply() {
+    if (roleGuard.isMerchantView()) {
+      wx.reLaunch({ url: '/pages/merchant/index/index' });
+      return;
+    }
     var isLeader = roleGuard.isClubLeader();
     var url = isLeader ? '/pages/club/create/index' : '/pages/club/apply/index';
     wx.navigateTo({ url: url });

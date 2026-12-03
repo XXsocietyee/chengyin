@@ -15,12 +15,68 @@
 
 const FIELDS = {
   merchant: ['name', 'logo', 'coverImage'],
-  member: ['nickname', 'avatar'],
+  member: ['nickname', 'avatar', 'heroBg'],
+};
+
+const VERSION_STORAGE_KEY = {
+  avatar: 'cy_avatar_version',
+  heroBg: 'cy_hero_bg_version',
 };
 
 let epoch = 0;
 let latest = { merchant: null, member: null };
+let versions = { avatar: 0, heroBg: 0 };
 const listeners = [];
+
+function readVersion(kind) {
+  if (versions[kind] > 0) return versions[kind];
+  const app = safeApp();
+  const gdKey = kind === 'heroBg' ? 'heroBgVersion' : 'avatarVersion';
+  if (app && app.globalData && Number(app.globalData[gdKey]) > 0) {
+    versions[kind] = Number(app.globalData[gdKey]);
+    return versions[kind];
+  }
+  try {
+    const stored = typeof wx !== 'undefined' && wx && typeof wx.getStorageSync === 'function'
+      ? Number(wx.getStorageSync(VERSION_STORAGE_KEY[kind]))
+      : 0;
+    if (stored > 0) {
+      versions[kind] = stored;
+      return stored;
+    }
+  } catch (e) {}
+  return 0;
+}
+
+function writeVersion(kind, ver) {
+  versions[kind] = ver;
+  const app = safeApp();
+  const gdKey = kind === 'heroBg' ? 'heroBgVersion' : 'avatarVersion';
+  if (app && app.globalData) app.globalData[gdKey] = ver;
+  try {
+    if (typeof wx !== 'undefined' && wx && typeof wx.setStorageSync === 'function') {
+      wx.setStorageSync(VERSION_STORAGE_KEY[kind], ver);
+    }
+  } catch (e) {}
+}
+
+/**
+ * 为远端图片 URL 附加版本号防缓存；保留本地临时路径及带签名的 OSS 链接不破坏签名。
+ */
+function bustMediaUrl(url, ver) {
+  const value = typeof url === 'string' ? url.trim() : '';
+  const v = Number(ver || 0);
+  if (!value || !(v > 0)) return value;
+  if (isLocalFile(value) || value.charAt(0) === '/') return value;
+  if (!/^https?:\/\//i.test(value)) return value;
+  if (/[?&](Signature|OSSAccessKeyId|X-Amz-Signature|security-token|token)=/i.test(value)) return value;
+  const cleaned = value.replace(/([?&])_v=\d+(&?)/g, function (_, sep, trailing) {
+    if (sep === '?' && trailing) return '?';
+    if (sep === '&' && trailing) return '&';
+    return '';
+  }).replace(/[?&]$/, '');
+  return cleaned + (cleaned.indexOf('?') >= 0 ? '&' : '?') + '_v=' + v;
+}
 
 function safeApp() {
   try { return typeof getApp === 'function' ? getApp() : null; } catch (e) { return null; }
@@ -47,14 +103,23 @@ function publishIdentity(scope, patch) {
   latest[kind] = Object.assign({}, latest[kind] || {}, clean);
   epoch += 1;
   const app = safeApp();
+  const nowVer = Date.now();
+  if (kind === 'member') {
+    if (clean.avatar) writeVersion('avatar', nowVer);
+    if (clean.heroBg) writeVersion('heroBg', nowVer);
+  }
   if (app) {
     if (kind === 'member') {
-      if (clean.avatar && typeof app.setAvatar === 'function') app.setAvatar(clean.avatar);
+      if (clean.avatar) {
+        if (typeof app.setAvatar === 'function') app.setAvatar(clean.avatar);
+        if (app.globalData) app.globalData.avatar = clean.avatar;
+      }
       if (clean.nickname && typeof app.setNickname === 'function') app.setNickname(clean.nickname);
+      if (clean.heroBg && app.globalData) app.globalData.heroBg = clean.heroBg;
     }
     if (app.globalData) app.globalData.identityEpoch = epoch;
   }
-  const event = { epoch: epoch, scope: kind, patch: Object.assign({}, clean) };
+  const event = { epoch: epoch, scope: kind, patch: Object.assign({}, clean), version: nowVer };
   listeners.slice().forEach(function (fn) {
     try { fn(event); } catch (e) { /* 一个监听方出错不影响其他页面刷新 */ }
   });
@@ -123,16 +188,18 @@ function isLocalFile(path) {
 }
 
 /** 头像 → 可以直接给 <image src> 的地址;读不出来返回空串,由调用方落默认头像。 */
-function avatarSrc(raw, getImgUrl) {
+function avatarSrc(raw, getImgUrl, ver) {
   const value = typeof raw === 'string' ? raw.trim() : '';
   if (!value) return '';
   if (isLocalFile(value) || typeof getImgUrl !== 'function') return value;
-  return getImgUrl(value) || '';
+  const resolved = getImgUrl(value) || '';
+  return bustMediaUrl(resolved, ver != null ? ver : readVersion('avatar'));
 }
 
 function _resetForTest() {
   epoch = 0;
   latest = { merchant: null, member: null };
+  versions = { avatar: 0, heroBg: 0 };
   listeners.length = 0;
 }
 
@@ -143,6 +210,8 @@ module.exports = {
   latestIdentity: latestIdentity,
   resolveSelfIdentity: resolveSelfIdentity,
   avatarSrc: avatarSrc,
+  bustMediaUrl: bustMediaUrl,
+  mediaVersion: readVersion,
   _resetForTest: _resetForTest,
   resetIdentity: resetIdentity,
 };

@@ -86,7 +86,7 @@
       <view class="ck__promo-row" wx:if="{{promoApplied}}">
         <text class="ck__k">优惠码 {{promoApplied}}</text>
         <view class="ck__promo-right">
-          <text class="ck__promo-ok">最大优惠</text>
+          <text class="ck__promo-ok">{{promoSuccessText || '优惠已生效'}}</text>
           <text class="ck__promo-clear" bindtap="onPromoClear" aria-role="button" aria-label="清除优惠码" hover-class="ck-pressed" hover-stay-time="80">清除</text>
         </view>
       </view>
@@ -94,8 +94,8 @@
         <text class="ck__k">优惠码</text>
         <view class="ck__promo-in-wrap">
           <input class="ck__promo-in" type="text" value="{{promoCode}}" placeholder="输入优惠码" placeholder-class="ck__ph"
-                 maxlength="32" confirm-type="done" aria-label="优惠码" bindinput="onPromoInput" bindconfirm="onPromoApply" />
-          <view class="ck__promo-btn" bindtap="onPromoApply" aria-role="button" aria-label="使用优惠码" hover-class="ck-pressed" hover-stay-time="80">使用</view>
+                 disabled="{{promoLoading}}" maxlength="32" confirm-type="done" aria-label="优惠码" bindinput="onPromoInput" bindconfirm="onPromoApply" />
+          <view class="ck__promo-btn {{promoLoading ? 'is-busy' : ''}}" bindtap="onPromoApply" aria-role="button" aria-disabled="{{promoLoading}}" aria-label="{{promoLoading ? '加载中' : '使用优惠码'}}" hover-class="{{promoLoading ? 'none' : 'ck-pressed'}}" hover-stay-time="80">{{promoLoading ? '加载中...' : '使用'}}</view>
         </view>
       </view>
       <text class="ck__fld-err" wx:if="{{promoError}}" aria-role="alert">{{promoError}}</text>

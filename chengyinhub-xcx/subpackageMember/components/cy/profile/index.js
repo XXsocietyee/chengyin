@@ -597,12 +597,13 @@ Component({
         return;
       }
       this.refreshDirtyPosts();
-      // G-5:别处改了头像/Logo/封面/店名(本组件当时不在栈上或没收到广播)⇒ 丢掉身份缓存重拉
+      // G-5:别处改了头像/Logo/封面/店名(本组件当时不在栈上或没收到广播)⇒ 丢掉身份缓存重拉并立即换图
       if (this._identityEpoch !== identitySync.identityEpoch()) {
         this._identityEpoch = identitySync.identityEpoch();
         if (this.data.isSelf && this.data.isMerchantView) this.loadSelfMerchant();
         if (!this.data.isSelf && this.data.subjectIsMerchant) this.probeSubjectMerchant();
       }
+      if (this.data.isSelf) this.syncIdentityFromGlobal();
       if (firstShow) return;
       if (this.data.hostSelf) {
         this.syncMerchantView();
@@ -1177,10 +1178,49 @@ Component({
     }
     if (evt.scope === 'member') {
       var u = Object.assign({}, this.data.userInfo || {});
+      var patch = {};
       if (evt.patch.avatar) u.avatar = evt.patch.avatar;
       if (evt.patch.nickname) u.nickname = evt.patch.nickname;
-      this.setData({ userInfo: u });
+      patch.userInfo = u;
+      if (!this.data.isMerchantView) {
+        if (evt.patch.avatar) {
+          patch._avatarSrc = avatarSrc(evt.patch.avatar, app.getImgUrl && app.getImgUrl.bind(app), evt.version);
+        }
+        if (evt.patch.nickname) {
+          patch._displayName = evt.patch.nickname;
+        }
+      }
+      if (evt.patch.heroBg) {
+        patch.heroImg = identitySync.bustMediaUrl(evt.patch.heroBg, evt.version || identitySync.mediaVersion('heroBg'));
+      }
+      this.setData(patch);
     }
+  },
+
+  // 2026-12-03 走查2:从资料编辑页返回个人主页时，立即从全局与本地缓存同步最新头像与背景，无需等待接口或重启
+  syncIdentityFromGlobal: function () {
+    if (!this.data.isSelf || this.data.isMerchantView) return;
+    var latest = identitySync.latestIdentity('member') || {};
+    var patch = {};
+    var rawAvatar = latest.avatar || (typeof app.getAvatar === 'function' ? app.getAvatar() : '') || (app.globalData && app.globalData.avatar) || '';
+    var resolvedAvatar = avatarSrc(rawAvatar, app.getImgUrl && app.getImgUrl.bind(app));
+    if (resolvedAvatar && resolvedAvatar !== this.data._avatarSrc) {
+      patch._avatarSrc = resolvedAvatar;
+      patch['userInfo.avatar'] = rawAvatar;
+    }
+    if (latest.nickname && latest.nickname !== this.data._displayName) {
+      patch._displayName = latest.nickname;
+      patch['userInfo.nickname'] = latest.nickname;
+    }
+    var localBg = latest.heroBg || (app.globalData && app.globalData.heroBg) || '';
+    if (!localBg) {
+      try { localBg = wx.getStorageSync(heroBgKey()) || ''; } catch (e) { localBg = ''; }
+    }
+    var resolvedBg = localBg ? identitySync.bustMediaUrl(localBg, identitySync.mediaVersion('heroBg')) : '';
+    if (resolvedBg && resolvedBg !== this.data.heroImg) {
+      patch.heroImg = resolvedBg;
+    }
+    if (Object.keys(patch).length) this.setData(patch);
   },
 
   resetProfileMetricState: function () {
@@ -1977,6 +2017,7 @@ Component({
       if (!urls || !urls.length) return;
       var url = urls[0];
       wx.setStorageSync(heroBgKey(), url);
+      identitySync.publishIdentity('member', { heroBg: url });
       that.setData({ heroImg: url });
       cyToast.success('背景已更新');
     }, 1, { crop: true, cropScale: '16:9' });

@@ -8,6 +8,7 @@
   <cy-starfield />
 
   <scroll-view scroll-y="{{true}}" class="v3-scroll" style="height:{{scrollH}}px;"
+        scroll-top="{{snapScrollTop}}"
         scroll-with-animation="{{true}}"
         bindscroll="onMainScroll" lower-threshold="240" bindscrolltolower="onPagerLower"
         refresher-enabled
@@ -31,23 +32,35 @@
           </swiper-item>
         </swiper>
         <view class="v3-hero-head" style="padding-top:{{capsuleTop}}px;">
-          <!-- 2026-12-02 统一顶栏：首页与漫游头像统一放左上（胶囊同行），下方保留「你好，用户名」与城市切换，去掉多余「玩家」标签 -->
-          <view class="v3-hero-actions flex-ac" style="top:{{capsuleTop}}px;">
+          <image class="v3-home-logo" style="top:{{capsuleTop}}px;" src="/images/cy_logo_mark.png" mode="aspectFit"
+                 aria-role="img" aria-label="城瘾" />
+          <view class="v3-hero-actions flex-ac" style="top:{{heroActionsTop}}px; right:{{heroActionsRight}}px;">
             <view class="v3-avatar" bindtap="goUser" aria-role="button" aria-label="打开我的主页" hover-class="cy-pressed" hover-stay-time="80">
               <image src="{{userInfo.avatar || '/images/d_profile.png'}}" mode="aspectFill" />
             </view>
           </view>
-          <view class="v3-hero-greet-row" style="top:{{heroActionsTop}}px;">
+          <view class="v3-hero-greet-row" style="top:{{heroActionsTop}}px; padding-right:{{heroActionsReserve}}px;">
             <text class="v3-hero-hi">{{heroGreeting}}</text>
-            <view wx:if="{{city || cityManual}}" class="v3-hero-mem flex-ac">
+            <view wx:if="{{userInfo.nickname}}" class="v3-hero-mem flex-ac">
               <block wx:if="{{city}}">
-                <view wx:if="{{!cityPicker}}" class="v3-hero-mem-loc" catchtap="onTapHomeCity" aria-role="button" aria-label="重新定位城市：{{city}}" hover-class="cy-pressed" hover-stay-time="80">{{city}}</view>
+                <view wx:if="{{!cityPicker}}" class="v3-hero-mem-loc" catchtap="onTapHomeCity" aria-role="button" aria-label="重新定位城市：{{city}}" hover-class="cy-pressed" hover-stay-time="80">· {{city}}</view>
                 <cy-dropdown wx:else mode="selector" range="{{manualCityOptions}}" value="{{cityPickerIndex}}" panel-width="{{160}}" bind:change="onManualCityChange" aria-label="选择城市">
-                  <text class="v3-hero-mem-loc">{{city}}</text>
+                  <text class="v3-hero-mem-loc">· {{city}}</text>
                 </cy-dropdown>
               </block>
-              <cy-dropdown wx:elif="{{cityManual}}" mode="selector" range="{{manualCityOptions}}" value="{{-1}}" bind:change="onManualCityChange" aria-label="选择城市">
-                <text class="v3-hero-mem-loc">选择城市</text>
+              <cy-dropdown wx:if="{{cityManual && !city}}" mode="selector" range="{{manualCityOptions}}" value="{{-1}}" bind:change="onManualCityChange" aria-label="选择城市">
+                <text class="v3-hero-mem-loc">· 选择城市</text>
+              </cy-dropdown>
+            </view>
+            <!-- Round5 #8:游客(没有昵称,上面这行不出)也能看到并切换城市:同一行样式,只放现有选城下拉 -->
+            <view wx:elif="{{city && cityPicker}}" class="v3-hero-guest-city flex-ac">
+              <cy-dropdown mode="selector" range="{{manualCityOptions}}" value="{{cityPickerIndex}}" panel-width="{{160}}" bind:change="onManualCityChange" aria-label="选择城市">
+                <text class="v3-hero-guest-city__txt">{{city}}</text>
+              </cy-dropdown>
+            </view>
+            <view wx:elif="{{cityManual}}" class="v3-hero-guest-city flex-ac">
+              <cy-dropdown mode="selector" range="{{manualCityOptions}}" value="{{-1}}" panel-width="{{160}}" bind:change="onManualCityChange" aria-label="选择城市">
+                <text class="v3-hero-guest-city__txt">选择城市</text>
               </cy-dropdown>
             </view>
           </view>
@@ -68,10 +81,18 @@
         </view>
       </view>
 
-      <!-- 编辑精选：紧跟 Banner，作为首页首个内容区块 -->
-      <view id="sec-reco" class="v3-sec v3-sec-reco" wx:if="{{recoHero || recoCards.length || listErr.recommendedTopicList || listLoading.recommendedTopicList}}" style="{{pm_recommendedTopicList === 1 ? '--pm-r:1;' : (pm_recommendedTopicList === 2 ? '--pm-r-d:.32s;--pm-r-s:1;' : '')}}">
-        <view class="v3-sec-head">
+      <!-- 编辑精选：紧跟 Banner，作为首页第 2 磁吸屏 -->
+      <view id="sec-reco" class="v3-sec v3-sec-reco v3-sec-snap" wx:if="{{recoHero || recoCards.length || listErr.recommendedTopicList || listLoading.recommendedTopicList}}" style="min-height:{{sectionMinH}}px;{{pm_recommendedTopicList === 1 ? '--pm-r:1;' : (pm_recommendedTopicList === 2 ? '--pm-r-d:.32s;--pm-r-s:1;' : '')}}">
+        <view class="v3-sec-head v3-sec-head--row">
           <text class="v3-sec-title">编辑精选</text>
+        </view>
+        <!-- 首页分类 Tab：只保留「自由探索」和「城市定向」两种 -->
+        <view class="v3-cat-tabs" aria-role="tablist">
+          <view wx:for="{{topicCategoryTabs}}" wx:key="key"
+                class="v3-cat-tab {{topicCategory === item.key ? 'v3-cat-tab--on' : ''}}"
+                data-key="{{item.key}}" bindtap="onTopicCategoryTap"
+                aria-role="tab" aria-selected="{{topicCategory === item.key}}"
+                hover-class="cy-pressed" hover-stay-time="80">{{item.label}}</view>
         </view>
         <view class="v3-sec-state" wx:if="{{listLoading.recommendedTopicList && !recoHero && !listLoaded.recommendedTopicList}}">
           <cy-skeleton type="feed-card" count="1" />
@@ -114,10 +135,36 @@
             </view>
           </swiper-item>
         </swiper>
+        <view class="v3-sec-state" wx:elif="{{topicCategory && listLoaded.recommendedTopicList}}">
+          <cy-empty title="该分类下暂无推荐主题" cta="查看全部" bind:cta="clearTopicCategory" />
+        </view>
       </view>
 
-      <!-- 附近活动：Figma 双列竖卡 -->
-      <view id="sec-nearby" class="v3-sec" wx:if="{{nearbyActivityList.length || listErr.nearbyActivityList || listLoading.nearbyActivityList}}" style="{{pm_nearbyActivityList === 1 ? '--pm-n:1;' : (pm_nearbyActivityList === 2 ? '--pm-n-d:.32s;--pm-n-s:1;' : '')}}">
+      <!-- 附近主题：补齐首页附近主题模块 -->
+      <view id="sec-nearby-topics" class="v3-sec" wx:if="{{nearbyTopicList.length}}">
+        <view class="v3-sec-head">
+          <text class="v3-sec-title">附近主题</text>
+        </view>
+        <scroll-view scroll-x="{{true}}" class="v3-rail" show-scrollbar="{{false}}">
+          <view class="v3-nearby-row">
+            <view class="v3-nearby-card" wx:for="{{nearbyTopicList}}" wx:key="id"
+                  bindtap="goTopic" data-index="{{index}}" data-id="{{item.id}}" hover-class="cy-pressed" hover-stay-time="80">
+              <image class="v3-nearby-bg cy-img-fade {{imgOn['nt' + item.id] ? 'cy-img-fade--on' : ''}}" webp="{{true}}" src="{{img.fit(item.cover || item.imgUrl, imgCtx, 'half', true) || '/images/home-route-city-placeholder.jpg'}}" data-raw="{{item.cover || item.imgUrl}}" binderror="onImgRenditionError" mode="aspectFill" lazy-load="true" data-fade-key="nt{{item.id}}" bindload="onImgFadeLoad" />
+              <view class="v3-nearby-mask"></view>
+              <view class="v3-nearby-body">
+                <text class="v3-nearby-type" wx:if="{{item.feedTypeLabel}}">{{item.feedTypeLabel}}</text>
+                <view class="v3-nearby-title ep2">{{item.name}}</view>
+                <view class="v3-nearby-meta flex-ac">
+                  <text class="v3-nearby-time ep1">{{item.addressName || item.formattedDateTime || '随时开玩'}}</text>
+                </view>
+              </view>
+            </view>
+          </view>
+        </scroll-view>
+      </view>
+
+      <!-- 附近活动：Figma 双列竖卡，首页第 3 磁吸屏 -->
+      <view id="sec-nearby" class="v3-sec v3-sec-snap" style="min-height:{{sectionMinH}}px;{{pm_nearbyActivityList === 1 ? '--pm-n:1;' : (pm_nearbyActivityList === 2 ? '--pm-n-d:.32s;--pm-n-s:1;' : '')}}">
         <view class="v3-sec-head">
           <text class="v3-sec-title">附近活动</text>
         </view>
@@ -151,6 +198,9 @@
             </view>
           </view>
         </scroll-view>
+        <view class="v3-sec-state" wx:elif="{{listLoaded.nearbyActivityList && !nearbyActivityList.length}}">
+          <cy-empty title="附近暂时没有活动" />
+        </view>
       </view>
 
       <!-- 即将上线：Figma 紧凑评论卡横滑 -->

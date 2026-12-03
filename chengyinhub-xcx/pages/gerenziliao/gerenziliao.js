@@ -780,6 +780,7 @@ Page({
     app.chooseImage(function (urls) {
       if (!urls || !urls.length || that._unloaded) return;
       try { wx.setStorageSync(heroBgKey(), urls[0]); } catch (e) { /* 存不下就只换这一屏 */ }
+      identitySync.publishIdentity('member', { heroBg: urls[0] });
       that.setData({ heroImg: urls[0] });
       toast('背景已更新');
     }, 1, { crop: true, cropScale: '16:9' });

@@ -480,12 +480,18 @@ cy-error, cy-empty.page-terminal { flex: 1; display: flex !important; flex-direc
   font-size: var(--cy-type-caption);
   font-weight: 600;
 }
+.promo-btn.is-busy {
+  opacity: .55;
+}
 .promo-code-tag {
   margin-left: var(--cy-space-1);
   color: var(--cy-color-text-secondary);
   font-size: var(--cy-type-caption);
 }
 .promo-applied-text {
+  padding: 6rpx 16rpx;
+  border-radius: var(--cy-radius-pill);
+  background: var(--cy-color-status-success-soft);
   color: var(--cy-color-status-success);
   font-size: var(--cy-type-caption);
   font-weight: 600;

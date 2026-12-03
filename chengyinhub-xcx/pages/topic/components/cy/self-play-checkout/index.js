@@ -22,6 +22,8 @@ Component({
     promoCode: { type: String, value: '' },
     promoApplied: { type: String, value: '' },
     promoError: { type: String, value: '' },
+    promoLoading: { type: Boolean, value: false },
+    promoSuccessText: { type: String, value: '' },
   },
   data: { footerHeight: 0 },
   lifetimes: { ready() { this.measureFooter(); } },
@@ -48,8 +50,8 @@ Component({
     onConsent(e) { this.triggerEvent('consentchange', { checked: !!(e.detail && e.detail.checked) }); },
     onNotice() { this.triggerEvent('notice'); },
     onPromoInput(e) { this.triggerEvent('promoinput', { value: (e.detail && e.detail.value) || '' }); },
-    onPromoApply() { this.triggerEvent('promoapply'); },
-    onPromoClear() { this.triggerEvent('promoclear'); },
+    onPromoApply() { if (!this.data.promoLoading) this.triggerEvent('promoapply'); },
+    onPromoClear() { if (!this.data.promoLoading) this.triggerEvent('promoclear'); },
     onPay() {
       const v = this.data.view || {};
       if (v.purchased) { this.triggerEvent('play'); return; }
