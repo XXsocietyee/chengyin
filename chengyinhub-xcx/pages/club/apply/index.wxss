@@ -191,14 +191,7 @@ page { background: var(--cy-bg-page); }
   width: 432rpx;
   height: 432rpx;
   border-radius: 50%;
-  background: conic-gradient(from 0deg,
-    rgba(255, 255, 255, 0.85) 0deg,
-    rgba(167, 212, 255, 0.45) 48deg,
-    rgba(122, 92, 255, 0.55) 110deg,
-    rgba(255, 255, 255, 0.06) 175deg,
-    rgba(255, 255, 255, 0.88) 235deg,
-    rgba(196, 181, 253, 0.40) 295deg,
-    rgba(255, 255, 255, 0.85) 360deg); /* ds-ok: 镜面反射旋转光晕 */
+  background: conic-gradient(from 0deg, rgba(255, 255, 255, 0.85) 0deg, rgba(167, 212, 255, 0.45) 48deg, rgba(122, 92, 255, 0.55) 110deg, rgba(255, 255, 255, 0.06) 175deg, rgba(255, 255, 255, 0.88) 235deg, rgba(196, 181, 253, 0.40) 295deg, rgba(255, 255, 255, 0.85) 360deg); /* ds-ok: 镜面反射旋转光晕 */
   filter: blur(22rpx);
   opacity: 0.55;
   animation: clubSpecularSpin 10s linear infinite;
@@ -208,16 +201,7 @@ page { background: var(--cy-bg-page); }
   width: 420rpx;
   height: 420rpx;
   border-radius: 50%;
-  background: conic-gradient(from 0deg,
-    rgba(255, 255, 255, 0.96) 0deg,
-    rgba(210, 228, 255, 0.72) 32deg,
-    rgba(122, 92, 255, 0.42) 86deg,
-    rgba(255, 255, 255, 0.06) 142deg,
-    rgba(255, 255, 255, 0.12) 188deg,
-    rgba(255, 255, 255, 0.95) 224deg,
-    rgba(186, 230, 253, 0.58) 268deg,
-    rgba(122, 92, 255, 0.28) 316deg,
-    rgba(255, 255, 255, 0.96) 360deg); /* ds-ok: 镜面反射主金属环 */
+  background: conic-gradient(from 0deg, rgba(255, 255, 255, 0.96) 0deg, rgba(210, 228, 255, 0.72) 32deg, rgba(122, 92, 255, 0.42) 86deg, rgba(255, 255, 255, 0.06) 142deg, rgba(255, 255, 255, 0.12) 188deg, rgba(255, 255, 255, 0.95) 224deg, rgba(186, 230, 253, 0.58) 268deg, rgba(122, 92, 255, 0.28) 316deg, rgba(255, 255, 255, 0.96) 360deg); /* ds-ok: 镜面反射主金属环 */
   animation: clubSpecularSpin 10s linear infinite;
 }
 .club-specular__ring-mid {
@@ -225,14 +209,7 @@ page { background: var(--cy-bg-page); }
   width: 394rpx;
   height: 394rpx;
   border-radius: 50%;
-  background: conic-gradient(from 120deg,
-    rgba(255, 255, 255, 0.88) 0deg,
-    rgba(255, 255, 255, 0.04) 55deg,
-    rgba(167, 139, 250, 0.50) 145deg,
-    rgba(255, 255, 255, 0.04) 215deg,
-    rgba(255, 255, 255, 0.82) 285deg,
-    rgba(255, 255, 255, 0.06) 335deg,
-    rgba(255, 255, 255, 0.88) 360deg); /* ds-ok: 反向镜面高光内环 */
+  background: conic-gradient(from 120deg, rgba(255, 255, 255, 0.88) 0deg, rgba(255, 255, 255, 0.04) 55deg, rgba(167, 139, 250, 0.50) 145deg, rgba(255, 255, 255, 0.04) 215deg, rgba(255, 255, 255, 0.82) 285deg, rgba(255, 255, 255, 0.06) 335deg, rgba(255, 255, 255, 0.88) 360deg); /* ds-ok: 反向镜面高光内环 */
   opacity: 0.78;
   animation: clubSpecularSpinRev 14s linear infinite;
 }

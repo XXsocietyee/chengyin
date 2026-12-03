@@ -1100,9 +1100,9 @@ Page({
     }
   },
   onShow() {
-    // P1-6:兜里短接的读数立即补一次,不等下一拍 1s
     this._hidden = false;
-    if (this._clock) this._syncStats();
+    if (this._clock) this._syncStats(); // P1-6:兜里短接的读数立即补一次,不等下一拍 1s
+    this.setData({ fontScaleStyle: readPageStyle(), roamPageShown: true });
     this._syncRoamPermission();
     this._syncPresencePrivacy(); this._eventNavigating = false; this._navigating = false; // 返回时兜底清「官方活动」与其余入口的跳转锁
     const _roamApp = getApp();
@@ -1112,7 +1112,7 @@ Page({
       || (_roamApp && _roamApp.globalData && _roamApp.globalData.avatar)
       || '';
     const _resolvedAvatar = identitySync.avatarSrc(_rawAvatar, _roamApp && _roamApp.getImgUrl && _roamApp.getImgUrl.bind(_roamApp));
-    this.setData({ fontScaleStyle: readPageStyle(), roamPageShown: true, avatar: _resolvedAvatar || '' }); // L05-027:头像并进这一次
+    if ((_resolvedAvatar || '') !== (this.data.avatar || '')) this.setData({ avatar: _resolvedAvatar || '' }); // L05-027:头像变化时刷新
     this._syncMapKindPref();
     if (this._realOn) this._flushTrackLine();
     // 系统定位权限与位置分享偏好分别回读。

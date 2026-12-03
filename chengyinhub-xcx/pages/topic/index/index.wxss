@@ -1908,12 +1908,14 @@ button::after {
 /* —— 顶栏:圆形返回;滚过详情照片一半后压黑并写主题名 —— */
 .topic .topbar .titBar .back button,
 .sticky-nav-bar .sticky-back button { width: 77rpx; height: 77rpx; background: rgba(28,28,30,.72); color: #fff; backdrop-filter: blur(23rpx); -webkit-backdrop-filter: blur(23rpx); border: 0; padding: 0; margin: 0; } /* ds-ok */
-.topic .topbar.solid, .topic .topbar.solid .statusBar.trans, .topic .topbar.solid .titBar.trans { background: #000; box-shadow: none; } /* ds-ok */
+.topic .topbar.solid { background: var(--cy-comp-nav-scrim); backdrop-filter: blur(12rpx); -webkit-backdrop-filter: blur(12rpx); box-shadow: none; } /* ds-ok */
+.topic .topbar.solid .statusBar.trans, .topic .topbar.solid .titBar.trans { background: transparent; box-shadow: none; } /* ds-ok */
 .topic .topbar.solid .titBar .back button { background: rgba(28,28,30,.72); color: #fff; } /* ds-ok */
 .tnav__t { margin-left: 23rpx; max-width: 380rpx; font-size: 31rpx; font-weight: 600; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } /* ds-ok */
 .topbar .tnav__t { opacity: 0; transition: opacity .2s; }
 .topbar.solid .tnav__t { opacity: 1; }
-.sticky-tab-wrapper, .sticky-status-bar, .sticky-nav-bar { background: #000; } /* ds-ok */
+.sticky-tab-wrapper { background: var(--cy-comp-nav-scrim); backdrop-filter: blur(12rpx); -webkit-backdrop-filter: blur(12rpx); } /* ds-ok */
+.sticky-status-bar, .sticky-nav-bar { background: transparent; } /* ds-ok */
 .sticky-tab-wrapper.sticky { animation: none; }
 
 /* —— 标签:三格等分,选中白字加粗,底下一根 36px 白短线弹簧滑动 —— */

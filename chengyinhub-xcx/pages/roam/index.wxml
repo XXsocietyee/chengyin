@@ -75,12 +75,21 @@
 
 <!-- 已确认的漫游 / 漫游护照首页；运行态地图和详情场景沿用原实现。 -->
 <view class="intro" wx:if="{{screen=='entry-map'||screen=='intro'}}">
-  <view class="intro-head" style="padding-top:{{chrome.actionTop}}px;">
-    <view class="intro-ava-hit" bindtap="goProfile" aria-role="button" aria-label="打开我的" hover-class="cy-pressed" hover-stay-time="80"><image class="intro-ava" src="{{avatar || '/images/d_profile.png'}}" mode="aspectFill" /></view>
+  <view class="intro-stage" wx:if="{{introTab=='start'}}">
+    <free-map id="entryMap" class="intro-map__el" wx:if="{{fmStyleReady}}" tone="{{fmTone}}" scene="explore" center="{{center}}" scale="{{entryScale}}"
+              show-controls="{{false}}" interactive="{{false}}" map-markers="{{entryMarkers}}"
+              subkey="{{fmSubkey}}" layer-style="{{fmLayerStyle}}"
+              bind:markertap="onEntryMarkerTap" accessibility-label="漫游出发地图预览" reduced-motion="{{reducedMotion}}" />
+    <view class="intro-stage__shade"></view>
   </view>
-  <!-- 2026-10-27 owner P-25:头部结构与间距还原到 7f4bcee9(票根卡)之前,只保留票根卡本身 -->
-  <view class="intro-top"><view class="intro-title">漫游</view></view>
-  <view class="intro-nav"><cy-tabs plain tabs="{{introTabs}}" active="{{introTab}}" bind:change="switchIntroTab" /></view>
+  <view class="intro-chrome">
+    <view class="intro-head" style="padding-top:{{chrome.actionTop}}px;">
+      <view class="intro-ava-hit" bindtap="goProfile" aria-role="button" aria-label="打开我的" hover-class="cy-pressed" hover-stay-time="80"><image class="intro-ava" src="{{avatar || '/images/d_profile.png'}}" mode="aspectFill" /></view>
+    </view>
+    <!-- 2026-10-27 owner P-25:头部结构与间距还原到 7f4bcee9(票根卡)之前,只保留票根卡本身 -->
+    <view class="intro-top"><view class="intro-title">漫游</view></view>
+    <view class="intro-nav"><cy-tabs plain tabs="{{introTabs}}" active="{{introTab}}" bind:change="switchIntroTab" /></view>
+  </view>
   <cy-state-shell class="intro-permission" wx:if="{{introError}}" kind="no-permission"
                   title="需要定位才能开始漫游" sub="{{introError}}"
                   primary="去设置" bind:primary="openRoamLocationSetting" />
@@ -88,13 +97,6 @@
   <cy-error wx:if="{{recoveryError}}" title="上次漫游需要确认" sub="{{recoveryError}}"
             retry="确认漫游记录" bind:retry="recoverRoam" />
   <view wx:if="{{introTab=='start'}}" class="intro-start">
-    <view class="intro-stage">
-      <free-map id="entryMap" class="intro-map__el" wx:if="{{fmStyleReady}}" tone="{{fmTone}}" scene="explore" center="{{center}}" scale="{{entryScale}}"
-                show-controls="{{false}}" interactive="{{false}}" map-markers="{{entryMarkers}}"
-                subkey="{{fmSubkey}}" layer-style="{{fmLayerStyle}}"
-                bind:markertap="onEntryMarkerTap" accessibility-label="漫游出发地图预览" reduced-motion="{{reducedMotion}}" />
-      <view class="intro-stage__shade"></view>
-    </view>
     <swiper class="intro-cards" previous-margin="46rpx" next-margin="85rpx" current="{{introCardIdx}}" bindchange="onIntroCardSwipe">
       <swiper-item>
         <view class="intro-card" bindtap="goStart" aria-role="button" aria-label="开始漫游" hover-class="cy-pressed" hover-stay-time="80">

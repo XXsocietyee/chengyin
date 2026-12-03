@@ -87,12 +87,8 @@
           <text class="v3-sec-title">编辑精选</text>
         </view>
         <!-- 首页分类 Tab：只保留「自由探索」和「城市定向」两种 -->
-        <view class="v3-cat-tabs" aria-role="tablist">
-          <view wx:for="{{topicCategoryTabs}}" wx:key="key"
-                class="v3-cat-tab {{topicCategory === item.key ? 'v3-cat-tab--on' : ''}}"
-                data-key="{{item.key}}" bindtap="onTopicCategoryTap"
-                aria-role="tab" aria-selected="{{topicCategory === item.key}}"
-                hover-class="cy-pressed" hover-stay-time="80">{{item.label}}</view>
+        <view class="v3-cat-tabs">
+          <cy-tabs variant="chip" tabs="{{topicCategoryTabs}}" active="{{topicCategory}}" bind:change="onTopicCategoryTap" />
         </view>
         <view class="v3-sec-state" wx:if="{{listLoading.recommendedTopicList && !recoHero && !listLoaded.recommendedTopicList}}">
           <cy-skeleton type="feed-card" count="1" />

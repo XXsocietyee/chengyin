@@ -148,8 +148,8 @@ test('俱乐部页所有可点 view/text 都有按压反馈与 aria-role', () =>
 
 test('本轮改过的样式表没有裸色值', () => {
   for (const page of ['apply', 'customers', 'roles', 'governance', 'notify', 'settlement', 'event-ops', 'customer-detail', 'enroll']) {
-    const css = stripCss(read(`pages/club/${page}/index.wxss`))
-      .split('\n').filter(line => !/ds-ok/.test(line)).join('\n')
+    const css = stripCss(read(`pages/club/${page}/index.wxss`)
+      .split('\n').filter(line => !/ds-ok/.test(line)).join('\n'))
     assert.doesNotMatch(css, /#[0-9a-fA-F]{3,8}\b|rgba?\(/, `${page} 有裸色值`)
   }
 })

@@ -56,7 +56,7 @@ test('目录按 id 倒序回来(四人票在前)时购买层仍是 单人 → �
   const four = Object.assign({}, FOUR, { productName: '路线·四人小队票' });
   const opts = m.buyOptions(INFO, [four, two]);
   assert.deepEqual(opts.map((o) => [o.key, o.name, o.people, o.priceText, o.perPersonText]), [
-    ['pass', '自玩门票', 1, '¥29.9', undefined],
+    ['pass', '标准单人票', 1, '¥29.9', undefined],
     ['p-11', '路线·双人票', 2, '¥49.9', '人均 ¥25'],
     ['p-12', '路线·四人小队票', 4, '¥89.9', '人均 ¥22.5'],
   ]);
