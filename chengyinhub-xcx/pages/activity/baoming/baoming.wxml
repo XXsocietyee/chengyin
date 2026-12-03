@@ -197,25 +197,6 @@
       </view>
     </view>
   </view>
-  <!-- 一次性一口价优惠码（后台生成） -->
-  <block wx:if="{{selectedTicket.price > 0}}">
-    <view class="setly_li promo-row" wx:if="{{promoCodeApplied}}">
-      <view class="setly_li_left">优惠码 <text class="promo-code-tag">{{promoCodeApplied}}</text></view>
-      <view class="setly_li_right">
-        <text class="promo-applied-text">已享一口价</text>
-        <view class="promo-clear" bindtap="clearPromoCode" aria-role="button" aria-label="清除优惠码" hover-class="cy-pressed" hover-stay-time="80">清除</view>
-      </view>
-    </view>
-    <view class="setly_li promo-row" wx:else>
-      <view class="setly_li_left">优惠码</view>
-      <view class="promo-input-wrap">
-        <input class="promo-in" value="{{promoCodeDraft}}" placeholder="输入优惠码" maxlength="32"
-               confirm-type="done" aria-label="输入优惠码" bindinput="onPromoCodeInput" bindconfirm="applyPromoCode" />
-        <view class="promo-btn" bindtap="applyPromoCode" aria-role="button" aria-label="使用优惠码" hover-class="cy-pressed" hover-stay-time="80">使用</view>
-      </view>
-    </view>
-    <view class="promo-err" wx:if="{{promoCodeError}}" aria-role="alert">{{promoCodeError}}</view>
-  </block>
   <view class="setly_li setly_li--total">
     <view class="setly_li_left">总计</view>
     <view class="setly_li_right"><text>{{money.amount(totalAmount)}}</text></view>
@@ -298,6 +279,29 @@
     <cy-btn wx:if="{{showWaitlistJoin}}" variant="secondary" loading="{{waitlistLoading}}" bindtap="joinWaitlist">{{waitlistState === 'CANCELLED' || waitlistState === 'EXPIRED' ? '重新加入候补' : '加入候补'}}</cy-btn>
   </block>
 </view>
+
+<!-- 一次性一口价优惠码（列表最底部） -->
+<block wx:if="{{pageState === 'ready' && selectedTicket && selectedTicket.price > 0}}">
+  <view class="sec-title">优惠码</view>
+  <view class="setly">
+    <view class="setly_li promo-row" wx:if="{{promoCodeApplied}}">
+      <view class="setly_li_left">优惠码 <text class="promo-code-tag">{{promoCodeApplied}}</text></view>
+      <view class="setly_li_right">
+        <text class="promo-applied-text">最大优惠</text>
+        <view class="promo-clear" bindtap="clearPromoCode" aria-role="button" aria-label="清除优惠码" hover-class="cy-pressed" hover-stay-time="80">清除</view>
+      </view>
+    </view>
+    <view class="setly_li promo-row" wx:else>
+      <view class="setly_li_left">优惠码</view>
+      <view class="promo-input-wrap">
+        <input class="promo-in" value="{{promoCodeDraft}}" placeholder="输入优惠码" maxlength="32"
+               confirm-type="done" aria-label="输入优惠码" bindinput="onPromoCodeInput" bindconfirm="applyPromoCode" />
+        <view class="promo-btn" bindtap="applyPromoCode" aria-role="button" aria-label="使用优惠码" hover-class="cy-pressed" hover-stay-time="80">使用</view>
+      </view>
+    </view>
+    <view class="promo-err" wx:if="{{promoCodeError}}" aria-role="alert">{{promoCodeError}}</view>
+  </view>
+</block>
 
 <!-- 参与人信息选择弹窗 -->
 <cy-sheet footer show="{{showAddressPopup}}" title="选择参与人信息" bind:close="hideAddressPopup">
