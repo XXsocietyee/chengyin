@@ -10,16 +10,16 @@
 .ck__body { position: relative; flex: 1; height: 0; min-height: 0; padding: 0 var(--cy-page-x); box-sizing: border-box; }
 .ck__end-space { height: calc(2 * var(--cy-btn-h) + var(--cy-space-6) + env(safe-area-inset-bottom)); } /* CG-ALL-22:最后一行(「1 人自玩」信任行)与底栏之间留足空白 + 安全区 */
 .ck__card { background: var(--cy-bg-card); border-radius: var(--cy-radius-xl); }
-.ck__who { display: flex; align-items: center; justify-content: space-between; padding: 28rpx; }
+.ck__who { display: flex; align-items: center; justify-content: space-between; padding: 30rpx 32rpx; }
 .ck__who-main { display: flex; align-items: baseline; gap: 16rpx; }
 .ck__who-n { font-size: 30rpx; color: var(--cy-color-text-primary); } /* ds-ok: v13 动效原型定值,业主 2026-10-23 要求与原型一致 */
 .ck__who-p, .ck__more { font-size: 26rpx; color: var(--cy-color-text-secondary); } /* ds-ok: v13 动效原型定值,业主 2026-10-23 要求与原型一致 */
-.ck__row { display: flex; justify-content: space-between; align-items: center; padding: 20rpx 28rpx; }
-.ck__total-block { display: flex; flex-direction: column; padding: 18rpx 28rpx 20rpx; }
+.ck__row { display: flex; justify-content: space-between; align-items: center; padding: 24rpx 32rpx; line-height: 1.45; }
+.ck__total-block { display: flex; flex-direction: column; padding: 24rpx 32rpx 20rpx; }
 .ck__total-lbl { font-size: var(--cy-font-caption, 24rpx); color: var(--cy-color-text-secondary); }
-.ck__total-val { margin-top: 6rpx; font-size: 48rpx; font-weight: 800; color: var(--cy-color-text-primary); line-height: 1.1; font-variant-numeric: tabular-nums; }
-.ck__k { font-size: 28rpx; color: var(--cy-color-text-secondary); } /* ds-ok: v13 动效原型定值,业主 2026-10-23 要求与原型一致 */
-.ck__v { font-size: 28rpx; color: var(--cy-color-text-primary); } /* ds-ok: v13 动效原型定值,业主 2026-10-23 要求与原型一致 */
+.ck__total-val { margin-top: 8rpx; font-size: 48rpx; font-weight: 800; color: var(--cy-color-text-primary); line-height: 1.1; font-variant-numeric: tabular-nums; }
+.ck__k { font-size: 29rpx; color: var(--cy-color-text-secondary); line-height: 1.45; } /* ds-ok: Revolut 明细行字号与行高 */
+.ck__v { font-size: 29rpx; color: var(--cy-color-text-primary); line-height: 1.45; } /* ds-ok: Revolut 明细行字号与行高 */
 .ck__k--sum { color: var(--cy-color-text-primary); font-weight: 600; }
 .ck__v--sum { font-size: 34rpx; font-weight: 700; } /* ds-ok: v13 动效原型定值,业主 2026-10-23 要求与原型一致 */
 .ck__consent { width: 100%; }
@@ -40,7 +40,7 @@
 .ck__nav { background: #000; } /* ds-ok */
 .ck__back { background: rgba(28,28,30,.72); } /* ds-ok */
 .ck__card { background: #1C1C1E; border-radius: 31rpx; } /* ds-ok */
-.ck__rows { padding: 12rpx 0; }
+.ck__rows { padding: 16rpx 0; }
 .ck__v { font-weight: 500; font-variant-numeric: tabular-nums; }
 .ck__v--sum, .ck__sum-v { font-weight: 800; font-variant-numeric: tabular-nums; }
 .ck__sum-v { font-size: 50rpx; } /* ds-ok: v13 动效原型定值,业主 2026-10-23 要求与原型一致 */
@@ -72,7 +72,7 @@
 .ck__ticket::before, .ck__ticket::after { content: ""; position: absolute; top: 50%; width: 28rpx; height: 28rpx; margin-top: -14rpx; border-radius: 50%; background: var(--cy-bg-page); }
 .ck__ticket::before { left: -14rpx; }
 .ck__ticket::after { right: -14rpx; }
-.ck__sec-title { margin: var(--cy-space-5, 32rpx) 0 var(--cy-space-2, 16rpx); font-size: var(--cy-font-body, 30rpx); font-weight: 700; color: var(--cy-color-text-primary); }
+.ck__sec-title { margin: 40rpx 0 18rpx; font-size: var(--cy-font-body, 30rpx); font-weight: 700; color: var(--cy-color-text-primary); }
 .ck__who { margin-top: 0; gap: var(--cy-space-3, 16rpx); }
 .ck__who .ck__k { flex: none; }
 .ck__who-main { flex: 1; min-width: 0; text-align: right; justify-content: flex-end; }
@@ -101,7 +101,7 @@
 .ck__bind { flex: 1; min-width: 0; text-align: right; font-size: var(--cy-font-body); font-weight: 500; color: var(--cy-color-text-primary); }
 .ck__fld--btn.is-alert .ck__bind { color: var(--cy-color-status-danger); }
 
-.ck__promo { margin-top: 0; padding: 28rpx; display: flex; flex-direction: column; gap: var(--cy-space-2); }
+.ck__promo { margin-top: 0; padding: 30rpx 32rpx; display: flex; flex-direction: column; gap: var(--cy-space-2); }
 .ck__promo-row { display: flex; align-items: center; justify-content: space-between; gap: var(--cy-space-2); }
 .ck__promo-in-wrap { flex: 1; min-width: 0; display: flex; align-items: center; justify-content: flex-end; gap: var(--cy-space-2); }
 .ck__promo-in { flex: 1; min-width: 0; max-width: 280rpx; height: 60rpx; padding: 0 var(--cy-space-2); border-radius: var(--cy-radius-sm); background: var(--cy-color-bg-surface-subtle); color: var(--cy-color-text-primary); font-size: var(--cy-font-body); text-align: right; }
