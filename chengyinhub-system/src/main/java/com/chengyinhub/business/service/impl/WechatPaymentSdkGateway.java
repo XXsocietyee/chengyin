@@ -70,6 +70,7 @@ public class WechatPaymentSdkGateway implements WechatPaymentOperations {
     private JsapiServiceExtension jsapiServiceExtension;
     /** App 支付(trade_type=APP)。与 JSAPI 共用同一套商户配置,只是下单 appid 不同。 */
     private com.wechat.pay.java.service.payments.app.AppServiceExtension appServiceExtension;
+    private com.wechat.pay.java.service.payments.nativepay.NativePayService nativePayService;
     private RefundService refundService;
     private TransferBatchService transferBatchService;
     /** One immutable publication couples the client with its SDK credential merchant, never a mutable property. */
@@ -113,6 +114,7 @@ public class WechatPaymentSdkGateway implements WechatPaymentOperations {
                 jsapiService = new JsapiService.Builder().config(config).build();
                 jsapiServiceExtension = new JsapiServiceExtension.Builder().config(config).build();
                 appServiceExtension = new com.wechat.pay.java.service.payments.app.AppServiceExtension.Builder().config(config).build();
+                nativePayService = new com.wechat.pay.java.service.payments.nativepay.NativePayService.Builder().config(config).build();
                 refundService = new RefundService.Builder().config(config).build();
                 com.wechat.pay.java.core.auth.Credential credential = config.createCredential();
                 if (credential == null || credential.getMerchantId() == null || credential.getMerchantId().isBlank()) {
@@ -648,6 +650,60 @@ public class WechatPaymentSdkGateway implements WechatPaymentOperations {
             throw PaymentPreorderException.definiteFailure("创建 App 支付订单参数异常：" + e.getMessage(), e);
         }
         return prepayApp(request);
+    }
+
+    @Override
+    public Map<String, String> createNativeOrder(CmsRegistration registration) {
+        RestoreDispatchGuard.requireDispatchAllowed();
+        if (!isReady() || nativePayService == null) {
+            throw PaymentPreorderException.definiteFailure("支付服务暂不可用，请稍后再试", null);
+        }
+        String appid = wxPayConfig.getAppid();
+        if (appid == null || appid.trim().isEmpty()) {
+            throw PaymentPreorderException.definiteFailure("Native 支付未配置 appid", null);
+        }
+        String notifyUrl = requireNotifyUrl();
+        com.wechat.pay.java.service.payments.nativepay.model.PrepayRequest request;
+        try {
+            com.wechat.pay.java.service.payments.nativepay.model.Amount amount =
+                    new com.wechat.pay.java.service.payments.nativepay.model.Amount();
+            amount.setTotal(toWechatPaymentCents(registration.getWechatPaymentAmount()));
+            amount.setCurrency("CNY");
+
+            String body = registration.getActivityTitle() + "-" + registration.getTicketName();
+            if (body.length() > 128) {
+                body = body.substring(0, 125) + "...";
+            }
+
+            request = new com.wechat.pay.java.service.payments.nativepay.model.PrepayRequest();
+            request.setAmount(amount);
+            request.setOutTradeNo(registration.getRegistrationNo());
+            request.setDescription(body);
+            request.setAppid(appid);
+            request.setMchid(wxPayConfig.getMerchantId());
+            request.setNotifyUrl(notifyUrl);
+        } catch (RestoreDispatchGuard.Blocked paused) {
+            throw paused;
+        } catch (Exception e) {
+            throw PaymentPreorderException.definiteFailure("创建 Native 支付订单参数异常：" + e.getMessage(), e);
+        }
+
+        request.setOutTradeNo(freezePaymentIntent(request.getOutTradeNo(), request.getMchid(), request.getAppid(), "NATIVE",
+                request.getAmount().getCurrency(), request.getAmount().getTotal(), "",
+                request.getDescription(), request.getNotifyUrl()));
+        try {
+            com.wechat.pay.java.service.payments.nativepay.model.PrepayResponse response =
+                    nativePayService.prepay(request);
+            String codeUrl = response == null ? null : response.getCodeUrl();
+            if (codeUrl == null || codeUrl.trim().isEmpty()) {
+                throw new IllegalStateException("微信 Native 支付返回缺少 code_url");
+            }
+            Map<String, String> payParams = new HashMap<>();
+            payParams.put("codeUrl", codeUrl);
+            return payParams;
+        } catch (Exception e) {
+            throw PaymentPreorderException.resultUncertain("创建 Native 支付订单结果未知：" + e.getMessage(), e);
+        }
     }
 
     @Override

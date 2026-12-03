@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.chengyinhub.business.mapper.CmsSupportTicketMapper">
+
+    <insert id="insertCmsSupportTicket" parameterType="com.chengyinhub.business.domain.CmsSupportTicket"
+            useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO cms_support_ticket
+        (ticket_no, member_id, ticket_type, contact, order_no, content, status, source_ip)
+        VALUES
+        (#{ticketNo}, #{memberId}, #{ticketType}, #{contact}, #{orderNo}, #{content}, #{status}, #{sourceIp})
+    </insert>
+
+</mapper>

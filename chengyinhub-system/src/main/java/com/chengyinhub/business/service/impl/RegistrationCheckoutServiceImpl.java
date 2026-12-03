@@ -192,6 +192,60 @@ public class RegistrationCheckoutServiceImpl implements IRegistrationCheckoutSer
         return new RegistrationCheckoutResult("支付参数获取成功", data);
     }
 
+    @Override
+    @org.springframework.transaction.annotation.Transactional(propagation = org.springframework.transaction.annotation.Propagation.NEVER)
+    public RegistrationCheckoutResult retryNativePayment(Long memberId, Long registrationId) {
+        RestoreDispatchGuard.requireDispatchAllowed();
+        requireNoActiveTransaction();
+        CmsRegistration observed = registrationService.selectCmsRegistrationById(registrationId);
+        if (observed == null || memberId == null || !memberId.equals(observed.getMemberId())) {
+            throw new RegistrationCheckoutException(403, "报名不存在或无权操作");
+        }
+        if (!Integer.valueOf(2).equals(observed.getPaymentStatus())) {
+            registrationOrderCreateGate.validatePurchaseProfile(memberId, observed.getRealName());
+        }
+        List<CmsRegistration> zeroOrder = registrationService.completeZeroAmountPaymentForRetry(
+                registrationId, memberId);
+        if (zeroOrder != null) {
+            CmsRegistration original = zeroOrder.stream()
+                    .filter(row -> row != null && registrationId.equals(row.getId()))
+                    .findFirst().orElseThrow(() -> new RegistrationCheckoutException(500, "原零元报名回执不完整"));
+            Map<String, Object> data = mapOrder(original, zeroOrder);
+            data.put("paymentStatus", original.getPaymentStatus());
+            data.put("registrationStatus", original.getRegistrationStatus());
+            return new RegistrationCheckoutResult("报名完成确认成功", data);
+        }
+        if (!wechatPayService.isReady()) {
+            throw new RegistrationCheckoutException(503, "支付服务暂不可用，请稍后再试");
+        }
+        CmsRegistration registration;
+        try {
+            registration = registrationService.beginPaymentAttempt(registrationId, memberId);
+        } catch (com.chengyinhub.business.service.RegistrationPendingOrderException superseded) {
+            try {
+                cancelUnpaid(memberId, registrationId, "system");
+            } catch (RuntimeException ignored) {
+            }
+            throw new RegistrationCheckoutException(409, superseded.getMessage(), superseded.getErrorCode(),
+                    superseded.getRegistrationId());
+        }
+        Map<String, String> payParams;
+        try {
+            payParams = wechatPayService.createNativeOrder(registration);
+        } catch (PaymentPreorderException failure) {
+            throw failure;
+        } catch (RestoreDispatchGuard.Blocked paused) {
+            throw paused;
+        } catch (RuntimeException unknown) {
+            throw PaymentPreorderException.resultUncertain(
+                    unknown.getMessage() == null ? "微信 Native 预下单结果未知" : unknown.getMessage(), unknown);
+        }
+        Map<String, Object> data = mapOrder(registration, singleton(registration));
+        data.put("codeUrl", payParams.get("codeUrl"));
+        data.put("payParams", payParams);
+        return new RegistrationCheckoutResult("支付二维码获取成功", data);
+    }
+
     /**
      * ROUND10 j6 F2:关掉微信支付面板后,单已被 beginPaymentAttempt 置为支付中(payment_status=1),
      * 而 cancelUnpaidIfActive 只收 0/3,于是这单既取消不了、又占着票,只能等过期对账。

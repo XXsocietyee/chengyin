@@ -66,6 +66,9 @@ public class WechatPayServiceImpl implements IWechatPayService {
     public Map<String, String> createAppOrder(CmsRegistration registration){ return gateway.createAppOrder(registration); }
 
     @Override
+    public Map<String, String> createNativeOrder(CmsRegistration registration){ return gateway.createNativeOrder(registration); }
+
+    @Override
     public Map<String, String> createGenericAppOrder(String outTradeNo, java.math.BigDecimal amountYuan,
                                                       String description){ return gateway.createGenericAppOrder(outTradeNo, amountYuan, description); }
 

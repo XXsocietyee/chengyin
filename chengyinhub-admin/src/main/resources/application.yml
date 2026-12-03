@@ -44,7 +44,7 @@ server:
 
 security:
   cors:
-    allowed-origins: ${CHENGYIN_CORS_ALLOWED_ORIGINS:https://www.chengyinhub.com,https://houtai.chengyinhub.com}
+    allowed-origins: ${CHENGYIN_CORS_ALLOWED_ORIGINS:https://www.chengyinhub.com,https://houtai.chengyinhub.com,https://chein.ink,https://www.chein.ink}
 
 # 日志配置
 logging:
