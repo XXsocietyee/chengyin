@@ -16,8 +16,8 @@
 .look-row { display: flex; align-items: flex-start; gap: 24rpx; padding: 20rpx 28rpx; }
 .look-row + .look-row { border-top: 1rpx solid var(--cy-color-border-subtle, rgba(0,0,0,.08)); } /* ds-ok 分隔线兜底 */
 .look-chips { flex: 1; display: flex; flex-wrap: wrap; gap: 12rpx; }
-.look-chip { padding: 10rpx 24rpx; border-radius: 999rpx; font-size: var(--cy-type-label, 26rpx); color: var(--cy-color-text-primary); background: var(--cy-color-surface-muted, rgba(0,0,0,.05)); } /* ds-ok 底色兜底 */
-.look-chip.is-on { background: var(--cy-color-text-primary); color: var(--cy-color-surface, #FFFFFF); } /* ds-ok 反色兜底 */
+.look-chip { padding: 10rpx 24rpx; border-radius: 999rpx; font-size: var(--cy-type-label, 26rpx); color: var(--cy-color-text-primary); background: var(--cy-color-bg-surface-subtle); }
+.look-chip.is-on { background: var(--cy-color-text-primary); color: var(--cy-color-bg-surface); }
 /* 预览常驻后一屏要放下 预览 + 风格 + 配色 + 字体:色卡缩小一档 */
 .look-sheet .look-sw { width: 88rpx; height: 88rpx; }
 .look-sheet .look-style { gap: 8rpx; padding: 12rpx 0; }

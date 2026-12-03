@@ -2325,6 +2325,7 @@ page { background: var(--cy-btn-solid-bg); }
   overflow: hidden;
   white-space: nowrap;
 }
+.node-pill text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 
 .node-pill:active { opacity: 0.7; }
 

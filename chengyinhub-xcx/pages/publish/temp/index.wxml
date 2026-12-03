@@ -1224,7 +1224,7 @@
       <view class="cg-adv-repeat" wx:for="{{step.options}}" wx:key="id" wx:for-index="oi" wx:for-item="option">
         <view class="cg-adv-repeat-head"><text>选项 {{oi + 1}}</text><view class="cg-adv-del" data-stepindex="{{si}}" data-optionindex="{{oi}}" bindtap="removeBranchOption" aria-role="button" aria-label="删除选项" hover-class="cy-pressed" hover-stay-time="80"><cy-icon name="close-sm" size="28" /></view></view>
         <input class="cg-cfg-input" value="{{option.label}}" placeholder="选项文案" data-stepindex="{{si}}" data-optionindex="{{oi}}" data-field="label" bindinput="updateBranchOption" />
-        <cy-dropdown topic-editor columns="{{2}}" range="{{r5Editor.feedbackStepOptions}}" range-key="label" reason-key="reason" value="{{opt.idx(r5Editor.feedbackStepOptions, option.nextStepId)}}" data-stepindex="{{si}}" data-optionindex="{{oi}}" bind:change="pickBranchNextStep"><view class="cg-pick">{{opt.label(r5Editor.feedbackStepOptions, option.nextStepId)}}<cy-icon name="back" size="28" /></view></cy-dropdown>
+        <cy-dropdown topic-editor columns="{{2}}" range="{{r5Editor.feedbackStepOptions}}" range-key="label" reason-key="reason" value="{{opt.idx(r5Editor.feedbackStepOptions, option.nextStepId)}}" data-stepindex="{{si}}" data-optionindex="{{oi}}" bind:change="pickBranchNextStep"><view class="cg-pick"><text class="cg-pick-text">{{opt.label(r5Editor.feedbackStepOptions, option.nextStepId)}}</text><view class="cg-caret"><cy-icon name="back" size="28" /></view></view></cy-dropdown>
         <input class="cg-cfg-input" wx:if="{{advanced.branch.enabled && advanced.outcomeRules.version !== 1}}" type="number" value="{{option.score}}" placeholder="得分" data-stepindex="{{si}}" data-optionindex="{{oi}}" data-field="score" data-numeric="1" bindinput="updateBranchOption" />
       </view>
       <view class="cg-adv-add" data-index="{{si}}" bindtap="addBranchOption" aria-role="button" hover-class="cy-pressed" hover-stay-time="80"><cy-icon name="plus" size="28" />添加选项</view>
@@ -1891,7 +1891,7 @@
   <view class="cg-sheet cg-edit-sheet {{cgOut === 'rule' ? 'is-out' : ''}}" style="--cy-comp-sheet-max-h:calc(100vh - {{sheetTop}}px);" wx:if="{{toolSheetKey && !toolSheetOpen}}">
     <view class="cg-edit-head"><view class="cg-edit-head__exit" bindtap="cgDismiss" data-close="closeR5ToolSheet" data-out="rule" aria-role="button" aria-label="退出附加规则" hover-class="cy-pressed" hover-stay-time="80">退出</view><view class="cg-edit-head__title">{{toolSheetKey === 'timer' ? '限时挑战' : toolSheetKey === 'timeWindow' ? '时段限定' : '排行榜'}}</view><view class="cg-edit-head__done" bindtap="saveR5ToolSheet" aria-role="button" aria-label="完成附加规则" hover-class="cy-pressed" hover-stay-time="80">完成</view></view>
     <block wx:if="{{toolSheetKey === 'timer'}}">
-      <view class="cg-gcfg cg-adv-section" wx:if="{{advanced.timer.enabled}}">
+      <view class="cg-gcfg cg-adv-section">
         <!-- 限时只给真的会执行它的玩法(施工文档 §1.4)。计步、竞猜、抽卡、硬币、骰子、扫码
              这些没有可限的东西 —— 摆一个不会生效的开关,商家以为设了,玩家那边什么也没发生。 -->
         <view class="cg-rw-line" wx:if="{{timerAvailable}}"><view class="cg-rw-meta"><view class="cg-rw-name">限时挑战</view></view><cy-switch checked="{{advanced.timer.enabled}}" data-key="timer" bindchange="onAdvancedToggle" /></view>
@@ -1904,7 +1904,7 @@
 
     </block>
     <block wx:if="{{toolSheetKey === 'timeWindow'}}">
-      <view class="cg-gcfg cg-adv-section" wx:if="{{advanced.timeWindow.enabled}}">
+      <view class="cg-gcfg cg-adv-section">
         <view class="cg-rw-line"><view class="cg-rw-meta"><view class="cg-rw-name">时段限定</view></view><cy-switch checked="{{advanced.timeWindow.enabled}}" data-key="timeWindow" bindchange="onAdvancedToggle" /></view>
         <view class="cg-adv-body" wx:if="{{advanced.timeWindow.enabled}}">
           <view class="cg-adv-grid">
@@ -1921,7 +1921,7 @@
       </view>
     </block>
     <block wx:if="{{toolSheetKey === 'leaderboard'}}">
-      <view class="cg-gcfg cg-adv-section" wx:if="{{advanced.leaderboard.enabled}}">
+      <view class="cg-gcfg cg-adv-section">
         <view class="cg-rw-line"><view class="cg-rw-meta"><view class="cg-rw-name">排行榜</view></view><cy-switch checked="{{advanced.leaderboard.enabled}}" data-key="leaderboard" bindchange="onAdvancedToggle" /></view>
         <view class="cg-adv-body" wx:if="{{advanced.leaderboard.enabled}}">
           <view class="cg-cfg-label">排名依据</view>
