@@ -741,7 +741,7 @@ Page({
         ],
         plays: [
           { key: 'event', icon: 'calendar', title: '官方活动', sub: '限时任务与奖励', cover: '', photo: 'event' },
-          { key: 'discover', icon: 'discover-shop', title: '发现附近店铺', sub: '现在能去哪', cover: '' },
+          { key: 'discover', icon: 'discover-shop', title: '发现附近店铺', sub: '现在能去哪', cover: '', photo: 'discover' },
         ],
       } });
       this._loadActiveRoamEvents(); this._loadOfficialRoutes();
@@ -774,16 +774,17 @@ Page({
           { k: '活跃日', v: value(summary.days) },
           { k: '公里', v: summary.distanceM == null ? '—' : (summary.distanceM / 1000).toFixed(1) },
         ],
-        // 2026-10-27 owner P-29:三张档案卡用真实图片(最近轨迹 / 最新邮票 / 最新点亮勋章);拿不到用各自的插画图标(2026-10-28 业主:原图标太丑)
+        // 2026-12-03 走查2 B4:漫游记录统一使用纯白底高清 3D 图标(不再被黑底绿线 SVG 盖住);集邮册无本机图或图失效时回退高清 3D 集邮册图标
         tiles: [
-          { key: 'history', icon: 'route', title: '漫游记录', value: summary.trips + ' 次已完成旅程', img: latestTrackThumb(localRows), photo: 'history' },
+          { key: 'history', icon: 'route', title: '漫游记录', value: summary.trips + ' 次已完成旅程', img: '', photo: 'history' },
           { key: 'stamp', icon: 'image', title: '集邮册', value: stamps == null ? '本机邮票暂不可读' : stamps + ' 张本机邮票', img: latestStampImage(localRows), photo: 'stamp' },
           // 2026-10-14 随漫游上线的两项(读数在各自页面现读,方卡不摆数字)
           { key: 'goals', icon: 'flag', title: '探索目标', value: '给自己定个小目标', photo: 'goals' }, // r2 a4-v3-36:三卡同一种 3D 图标样式
         ],
         // 2026-10-28 业主:「官方活动就是漫游」—— 大卡常驻(不再是「暂未开放」灰卡),有可参与的活动时换上它的封面(_loadActiveRoamEvents)
         plays: [
-          { key: 'event', icon: 'calendar', title: '官方活动', sub: '限时任务与奖励', cover: '', photo: 'event' }, { key: 'discover', icon: 'discover-shop', title: '发现附近店铺', sub: '现在能去哪', cover: '' },
+          { key: 'event', icon: 'calendar', title: '官方活动', sub: '限时任务与奖励', cover: '', photo: 'event' },
+          { key: 'discover', icon: 'discover-shop', title: '发现附近店铺', sub: '现在能去哪', cover: '', photo: 'discover' },
         ],
       },
     });
@@ -804,7 +805,7 @@ Page({
       if (!routes.length || !Array.isArray(passport.plays) || passport.plays.some((p) => p && p.key === 'routes')) return;
       const first = routes[0];
       const cover = first.previewImg ? imgUrl(first.previewImg) : '';
-      const card = { key: 'routes', icon: 'map', title: '官方路线', sub: routes.length + ' 条路线', cover, photo: 'goals' };
+      const card = { key: 'routes', icon: 'map', title: '官方路线', sub: routes.length + ' 条路线', cover, photo: 'routes' };
       const plays = passport.plays.slice();
       const eventIdx = plays.findIndex((p) => p && p.key === 'event');
       plays.splice(eventIdx >= 0 ? eventIdx + 1 : 0, 0, card);
@@ -840,8 +841,21 @@ Page({
       // P-29:没有可参与活动时不摆灰卡;有活动才把官方活动大卡插到最前
       const plays = passport.plays.some((p) => p && p.key === 'event') ? passport.plays
         : [{ key: 'event', icon: 'calendar', title: '官方活动', sub: '限时任务与奖励', cover: '', photo: 'event' }].concat(passport.plays);
+      if (card.cover) card.cover = imgUrl(card.cover);
       this.setData({ 'passport.plays': applyEventCard(plays, card) });
     });
+  },
+  onPassportTileImgError(e) {
+    const key = e && e.currentTarget && e.currentTarget.dataset && e.currentTarget.dataset.key;
+    const tiles = (this.data.passport && this.data.passport.tiles) || [];
+    const idx = tiles.findIndex((t) => t && t.key === key && t.img);
+    if (idx >= 0) this.setData({ ['passport.tiles[' + idx + '].img']: '' });
+  },
+  onPassportPlayImgError(e) {
+    const key = e && e.currentTarget && e.currentTarget.dataset && e.currentTarget.dataset.key;
+    const plays = (this.data.passport && this.data.passport.plays) || [];
+    const idx = plays.findIndex((p) => p && p.key === key && p.cover);
+    if (idx >= 0) this.setData({ ['passport.plays[' + idx + '].cover']: '' });
   },
   onPassportPlayTap(e) {
     const key = e.currentTarget.dataset.key;

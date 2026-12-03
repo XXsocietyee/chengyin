@@ -351,11 +351,12 @@ Page({
     return rows;
   },
 
-  /* 点位图按需生成:缺哪张画哪张(一次最多 24 张),画好再刷一次 marker */
+  /* 点位图按需生成:缺哪张画哪张(一次最多 12 张,列表模式下延后生成,避免阻塞滑动),画好再刷一次 marker */
   _wantPins(items, teams, pois) {
+    if (this.data.viewMode === 'list') return;
     const specs = P.pinSpecs({ items, teams, pois, teamTag: T.TEAM_MARKER_TAG });
     this._pins = this._pins || {};
-    const need = specs.filter((sp) => !(this._pins[sp.id] && this._pins[sp.id].key === P.pinKey(sp))).slice(0, 24);
+    const need = specs.filter((sp) => !(this._pins[sp.id] && this._pins[sp.id].key === P.pinKey(sp))).slice(0, 12);
     if (!need.length || this._pinBusy) return;
     this._pinBusy = true;
     this._queueIcons(() => this._genPins(need)).then((made) => { this._pinBusy = false; if (made && !this._unloaded) this._syncMarkers(); }, () => { this._pinBusy = false; });
@@ -399,11 +400,17 @@ Page({
   _loadImage(cv, src) {
     return new Promise((res, rej) => {
       const img = cv.createImage();
-      const timer = setTimeout(() => rej(new Error('timeout')), 6000);
+      const timer = setTimeout(() => rej(new Error('timeout')), 2500);
       img.onload = () => { clearTimeout(timer); res(img); };
       img.onerror = () => { clearTimeout(timer); rej(new Error('load fail')); };
       img.src = src;
     });
+  },
+  onNearbyImgError(e) {
+    const key = e && e.currentTarget && e.currentTarget.dataset && e.currentTarget.dataset.key;
+    const rows = this.data.listRows || [];
+    const idx = rows.findIndex((r) => r && r.key === key && r.img);
+    if (idx >= 0) this.setData({ ['listRows[' + idx + '].img']: '' });
   },
 
   _save(cv) {

@@ -39,6 +39,8 @@ const FEATURED_GAMES = [
 
 
 // 主题名 → 封面文件名 + 卡片取色(封面主色,与原型同一算法预先算好)。
+// 2026-12-03 走查2 B4:全量 20 套主题更换为题材匹配的风格化插画/海报封面(悬疑报纸风、复古电影风、美食插画风、科幻生存风等),
+// 并补全「上海生活切片」「四十正当时」缺失封面。
 const THEMES = {
   '城市藏宝猎人': ['treasure-hunter', 'hsla(19,35%,34%,.85)'],
   '异常事务局：不存在的坐标': ['anomaly-coordinate', 'hsla(216,62%,34%,.85)'],
@@ -50,7 +52,9 @@ const THEMES = {
   '高温末日逃生': ['heat-escape', 'hsla(209,35%,34%,.85)'],
   '上海像一部旧电影': ['old-movie', 'hsla(211,35%,34%,.85)'],
   '生活不掉线': ['life-backup', 'hsla(199,35%,34%,.85)'],
-  // 2026-11-22 自由探索九套(业主:模板图不对、画面要干净少人)——服务端 imgUrl 依赖 OSS 签名，失败即落空态图标，改为包内图
+  '上海生活切片': ['shanghai-slice', 'hsla(18,42%,34%,.85)'],
+  '四十正当时': ['midlife-forty', 'hsla(32,38%,34%,.85)'],
+  // 自由探索九套:风格化插画封面
   '一起动起来': ['fe-move', 'hsla(27,35%,34%,.85)'],
   '咖啡散步': ['fe-coffee', 'hsla(21,35%,34%,.85)'],
   '茶里偷闲': ['fe-tea', 'hsla(26,35%,34%,.85)'],
@@ -58,8 +62,32 @@ const THEMES = {
   '今天认真约会': ['fe-date', 'hsla(215,35%,34%,.85)'],
   '朋友别只在群里': ['fe-friends', 'hsla(36,35%,34%,.85)'],
   '穿出新心情': ['fe-style', 'hsla(20,35%,34%,.85)'],
-  '夜猫子城市生活': ['fe-night', 'hsla(20,35%,34%,.85)']
+  '夜猫子城市生活': ['fe-night', 'hsla(252,38%,32%,.85)']
 };
+
+// 2026-12-03 走查2 B4:更具游戏感与吸引力的展示名称(旧库名自动映射展示,新库名 via THEME_ALIASES 反向命中同一封面)。
+const THEME_DISPLAY_NAMES = {
+  '城市藏宝猎人': '外滩秘宝猎人',
+  '风味巡游': '街头寻味猎人',
+  '不惑之年': '四十岁出逃指南',
+  '预制人生': '反预制人生实验',
+  '上海像一部旧电影': '苏州河胶片计划',
+  '生活不掉线': '城市离线生存册',
+  '上海生活切片': '魔都折叠切片',
+  '四十正当时': '重启人生游乐场',
+  '一起动起来': '城市多巴胺开跑',
+  '咖啡散步': '梧桐咖啡漫游局',
+  '茶里偷闲': '偷闲茶馆奇遇',
+  '周末做点东西': '周末造物实验室',
+  '今天认真约会': '心动双人漫游记',
+  '朋友别只在群里': '逃离微信群面基局',
+  '穿出新心情': '街头换装变身局',
+  '夜猫子城市生活': '午夜霓虹漫游者'
+};
+const THEME_ALIASES = Object.keys(THEME_DISPLAY_NAMES).reduce((map, key) => {
+  map[THEME_DISPLAY_NAMES[key]] = key;
+  return map;
+}, {});
 
 // ===== 标签(业主 2026-10-28:按类型等多个维度分类;「场景」维度不要)=====
 // 一个主题 / 玩法可以挂多个标签;没有内容的标签自动不出现，等有内容再露出。
@@ -165,10 +193,13 @@ const TOPIC_SHELVES = [
   ['一个人也能玩', TOPIC_TAGS.find((t) => t.key === 'solo').test]
 ];
 
-// 主题名可能带版本后缀(如「预制人生 · 四站试玩版」),先精确再按前缀认。
+// 主题名可能带版本后缀(如「预制人生 · 四站试玩版」),先精确/别名再按前缀认。
 function themeKey(name) {
   const text = String(name || '').trim();
   if (THEMES[text]) return text;
+  if (THEME_ALIASES[text]) return THEME_ALIASES[text];
+  const aliasHit = Object.keys(THEME_ALIASES).find((a) => text.indexOf(a) === 0);
+  if (aliasHit) return THEME_ALIASES[aliasHit];
   return Object.keys(THEMES).find((k) => text.indexOf(k) === 0) || '';
 }
 
@@ -180,7 +211,11 @@ function isHiddenTopic(name) {
 
 function topicArt(name) {
   const key = themeKey(name);
-  return key ? { key: key, cover: topicCoverSrc(THEMES[key][0]), glow: THEMES[key][1] } : null;
+  if (!key) return null;
+  const text = String(name || '').trim();
+  const pretty = THEME_DISPLAY_NAMES[key];
+  const displayName = pretty && text === key ? pretty : text;
+  return { key: key, cover: topicCoverSrc(THEMES[key][0]), glow: THEMES[key][1], displayName: displayName };
 }
 
 function gameArt(title) {
@@ -196,7 +231,7 @@ function gameArt(title) {
 }
 
 module.exports = {
-  GROUPS, GAMES, FEATURED_GAMES, THEMES, FEATURED_TOPICS, TOPIC_SHELVES, HIDDEN_TOPICS, isHiddenTopic,
+  GROUPS, GAMES, FEATURED_GAMES, THEMES, THEME_DISPLAY_NAMES, THEME_ALIASES, FEATURED_TOPICS, TOPIC_SHELVES, HIDDEN_TOPICS, isHiddenTopic,
   TOPIC_TAG_GROUPS, TOPIC_TAGS, TOPIC_ROW, GAME_TAG_GROUPS, GAME_TAGS, GAME_ROW,
   propSrc, gameCoverSrc, topicCoverSrc, themeKey, topicArt, gameArt
 };
