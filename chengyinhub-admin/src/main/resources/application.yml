@@ -244,11 +244,11 @@ management:
 wx:
   pay:
     enabled: true
-    private-key-path: /www/wwwroot/cert/1721249597_20260822/apiclient_key.pem
-    public-key-path: /www/wwwroot/cert/pub_key.pem
-    public-key-id: PUB_KEY_ID_0117212495972025070400211668001605
-    merchant-id: 1721249597
-    merchant-serial-number: 543885FCEFAEC5A282045E304B459179C41251B8
+    private-key-path: /www/wwwroot/cert/1748149454_20261130/apiclient_key.pem
+    public-key-path: /www/wwwroot/cert/1748149454_20261130/pub_key.pem
+    public-key-id: PUB_KEY_ID_0117481494542026120100181541000400
+    merchant-id: 1748149454
+    merchant-serial-number: 6F1076398467D976C99FC44E263283AA070DEFF2
     api-v3-key: ${CHENGYIN_WXPAY_APIV3_KEY}   # [P0-安全] 环境变量注入
     appid: wxdf8fd71ea3c614b4
     # 支付结果通知:微信下单必须携带。默认留空 = 拒绝下单(「支付回调地址未配置」),
