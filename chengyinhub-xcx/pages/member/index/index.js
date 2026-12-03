@@ -47,7 +47,7 @@ Page({
     if (s.fontScaleStyle !== this.data.fontScaleStyle) this.setData({ fontScaleStyle: s.fontScaleStyle });
     this._hidden = false;
     const changed = this.syncProfileSession();
-    if (!changed && this.data.profileMounts.length) {
+    if (!changed && this.data.profileMounts && this.data.profileMounts.length) {
       var profile = this.selectComponent && this.selectComponent('#profile');
       if (profile && typeof profile.syncIdentityFromGlobal === 'function') profile.syncIdentityFromGlobal();
     }

@@ -300,7 +300,7 @@
       <view class="promo-input-wrap">
         <input class="promo-in" value="{{promoCodeDraft}}" placeholder="输入优惠码" maxlength="32"
                disabled="{{promoCodeLoading}}" confirm-type="done" aria-label="输入优惠码" bindinput="onPromoCodeInput" bindconfirm="applyPromoCode" />
-        <view class="promo-btn {{promoCodeLoading ? 'is-busy' : ''}}" bindtap="applyPromoCode" aria-role="button" aria-disabled="{{promoCodeLoading}}" aria-label="{{promoCodeLoading ? '加载中' : '使用优惠码'}}" hover-class="{{promoCodeLoading ? 'none' : 'cy-pressed'}}" hover-stay-time="80">{{promoCodeLoading ? '加载中...' : '使用'}}</view>
+        <view class="promo-btn {{promoCodeLoading ? 'is-busy' : ''}}" bindtap="applyPromoCode" aria-role="button" aria-disabled="{{promoCodeLoading}}" aria-label="{{promoCodeLoading ? '核验中' : '使用优惠码'}}" hover-class="{{promoCodeLoading ? 'none' : 'cy-pressed'}}" hover-stay-time="80">{{promoCodeLoading ? '核验中…' : '使用'}}</view>
       </view>
     </view>
     <view class="promo-err" wx:if="{{promoCodeError}}" aria-role="alert">{{promoCodeError}}</view>

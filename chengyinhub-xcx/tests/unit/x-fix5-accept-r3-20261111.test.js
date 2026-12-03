@@ -117,8 +117,8 @@ test('A-3 / N-19 编辑器标题改多行自适应框折行;票种编辑器展�
   assert.equal((js.match(/this\._revealTicketEditor\(\)/g) || []).length, 2)
 })
 
-test('ME-4 底栏渐变恢复业主确认版(2026-11-22)', () => {
+test('ME-4 底栏渐变(浅 0→0.96 直线、深色走查2 苹果风格透明渐变)', () => {
   const w = read('components/tabBar/index.wxss')
   assert.match(w, /rgba\(255, 255, 255, 0\) 0%, rgba\(255, 255, 255, 0\.96\) 100%\)/)   // x-fix6 把浅色渐隐再收到 6% 且全不透明
-  assert.match(w, /rgba\(0, 0, 0, 0\) 0%, var\(--cy-color-bg-page\) 55%, var\(--cy-color-bg-page\) 100%\)/)
+  assert.match(w, /linear-gradient\(to top, rgba\(0, 0, 0, 0\.78\) 0%, rgba\(0, 0, 0, 0\.35\) 55%, rgba\(0, 0, 0, 0\) 100%\)/)
 })

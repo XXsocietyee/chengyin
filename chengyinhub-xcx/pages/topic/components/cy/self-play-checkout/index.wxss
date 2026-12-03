@@ -38,7 +38,7 @@
 /* v13 原型对齐:深灰卡 16px 圆角;主题信息「时间 / 地点」小字在上、值在下;合计斜体粗数字 */
 /* ds-ok: 本段颜色照 v13 原型取值 */
 .ck { background: #000; } /* ds-ok */
-.ck__nav { background: #000; } /* ds-ok */
+.ck__nav { background: var(--cy-comp-nav-scrim); backdrop-filter: blur(12rpx); -webkit-backdrop-filter: blur(12rpx); } /* ds-ok */
 .ck__back { background: rgba(28,28,30,.72); } /* ds-ok */
 .ck__card { background: #19191C; border-radius: 32rpx; border: none; box-shadow: none; } /* ds-ok: Revolut 柔和无描边暗灰卡 */
 .ck__rows { padding: 16rpx 0; }

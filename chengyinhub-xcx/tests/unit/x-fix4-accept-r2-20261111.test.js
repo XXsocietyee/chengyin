@@ -118,10 +118,10 @@ test('A-4 模板介绍没有精选示例时不画「暂无精选示例」说明�
   assert.doesNotMatch(noComments(read('pages/publish/template-intro/index.wxml')), /暂无精选示例/)
 })
 
-test('ME-4 底栏渐变恢复业主确认版(浅 0→0.96 直线、深 55% 过渡;2026-11-22 撤回实底提前)', () => {
+test('ME-4 底栏渐变(浅 0→0.96 直线、深色走查2 苹果风格透明渐变)', () => {
   const w = read('components/tabBar/index.wxss')
   assert.match(w, /rgba\(255, 255, 255, 0\) 0%, rgba\(255, 255, 255, 0\.96\) 100%\)/)   // x-fix6 ME-4:浅色图标行完全不透明
-  assert.match(w, /rgba\(0, 0, 0, 0\) 0%, var\(--cy-color-bg-page\) 55%, var\(--cy-color-bg-page\) 100%\)/)
+  assert.match(w, /linear-gradient\(to top, rgba\(0, 0, 0, 0\.78\) 0%, rgba\(0, 0, 0, 0\.35\) 55%, rgba\(0, 0, 0, 0\) 100%\)/)
 })
 
 test('P-15 帖文处置与申诉不再复用聊天气泡图标', () => {

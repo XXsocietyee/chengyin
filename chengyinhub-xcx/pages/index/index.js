@@ -965,7 +965,7 @@ Page({
   },
 
   onTopicCategoryTap(e) {
-    const key = String((e && e.currentTarget && e.currentTarget.dataset && e.currentTarget.dataset.key) || '');
+    const key = String((e && e.detail && e.detail.key) || (e && e.currentTarget && e.currentTarget.dataset && e.currentTarget.dataset.key) || '');
     const next = this.data.topicCategory === key ? '' : key;
     this.setData({ topicCategory: next, recoCurrent: 0 }, () => {
       this._buildRecoHero();
@@ -1354,7 +1354,8 @@ Page({
           }
 
           // 2026-12-02 业主:所在城市无主题/活动时自动回落全国列表，避免首页「编辑精选」「附近活动」整块消失
-          if ((listName === 'recommendedTopicList' || listName === 'nearbyActivityList') && !list.length && params && params.city_keyword) {
+          if ((listName === 'recommendedTopicList' && !list.length && params && params.city_keyword)
+            || (listName === 'nearbyActivityList' && !list.length && params && params.city_keyword)) {
             const fallbackParams = Object.assign({}, params);
             delete fallbackParams.city_keyword;
             that.getListData(listName, url, fallbackParams, dataProcessor);
