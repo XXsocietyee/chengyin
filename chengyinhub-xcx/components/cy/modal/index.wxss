@@ -188,19 +188,21 @@
   text-align: center;
   font-size: var(--cy-font-caption);
   line-height: var(--cy-leading-normal);
-  color: var(--cy-text-secondary);
+  color: var(--cy-text-body);
   margin-top: var(--cy-space-1);
 }
 
 /* 执行中:按钮变暗且不可点,文字换成转圈(Locals 64) */
 .mo__btn.is-loading { opacity: .72; }
 .mo__spinner {
-  position: absolute;
-  width: 36rpx;
-  height: 36rpx;
+  flex-shrink: 0;
+  width: 32rpx;
+  height: 32rpx;
+  margin-right: var(--cy-space-2);
   border-radius: 50%;
-  border: 4rpx solid var(--cy-white-40);
+  border: 4rpx solid transparent;
   border-top-color: currentColor;
+  border-right-color: currentColor;
   animation: mo-spin 720ms linear infinite;
 }
 .mo__btn-copy--hidden { visibility: hidden; }

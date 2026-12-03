@@ -89,15 +89,18 @@ Page({
 
   loadMerchantAccess() {
     const that = this;
+    const reqUser = app.getUserID();
+    const reqEpoch = (this._accessReqEpoch = (this._accessReqEpoch || 0) + 1);
     app.sendRequest({
       hideLoading: true,
       url: '/api/merchant/access/me',
       method: 'POST',
       data: {},
       success(res) {
+        if (that._unloaded || reqEpoch !== that._accessReqEpoch || app.getUserID() !== reqUser) return;
         if (!res || res.code != '200') { that.setData({ merchantAccessError: true }); return; }
         const access = merchantAccessPolicy.normalizeMerchantAccess(res.data);
-        that._accessAt = Date.now(); that._accessUser = app.getUserID();
+        that._accessAt = Date.now(); that._accessUser = reqUser;
         that._merchantActiveConfirmed = !!access.active;
         if (!access.active && that.data.operationScope !== 'MERCHANT') {
           merchantTheme.merchantPageRestore();
@@ -120,7 +123,10 @@ Page({
         that.applyMerchantPublishAccess(access.canManageProjects);
       },
       // 网络失败不等于没权限：单独记错误态，提供重试，不改写已有权限
-      fail() { that.setData({ merchantAccessError: true }); }
+      fail() {
+        if (that._unloaded || reqEpoch !== that._accessReqEpoch || app.getUserID() !== reqUser) return;
+        that.setData({ merchantAccessError: true });
+      }
     });
   },
 

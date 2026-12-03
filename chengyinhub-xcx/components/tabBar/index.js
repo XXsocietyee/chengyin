@@ -77,6 +77,9 @@ Component({
     activePath() {
       this.updateActive();
     },
+    activeKey() {
+      this.updateActive();
+    },
     mode() {
       this._modeApplied = true;
       this.applyMode();
@@ -194,7 +197,7 @@ Component({
       const route = this.data.activePath || ('/' + currentPage.route);
 
       const active = this.data.list.findIndex(item =>
-        item.pagePath === route
+        item.pagePath.split('?')[0] === route.split('?')[0]
       );
 
       if (active !== -1 && active !== this.data.active) {

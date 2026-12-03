@@ -956,7 +956,7 @@ Page({
           paySign: payParams.paySign,
           success: function () { cb({ ok: true }); },
           fail: function (res) {
-            cb({ ok: false, cancelled: res.errMsg === 'requestPayment:fail cancel' });
+            cb({ ok: false, cancelled: !!(res && /cancel/i.test(String(res.errMsg || ''))) });
           }
         });
       },

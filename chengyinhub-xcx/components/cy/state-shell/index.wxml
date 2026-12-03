@@ -1,7 +1,9 @@
 <view class="state-shell {{fill ? 'state-shell--fill' : ''}} state-shell--theme-{{theme}}"
       aria-role="group">
   <!-- _autoBack:整页加载失败(稿 356-5220)交给 cy-error 的零钮 fail 半屏 + 自动返回;只认加载失败类 kind,见 index.js AUTO_BACK_KINDS -->
-  <cy-error wx:if="{{_loadFailure}}" load-failure="{{true}}" fill="{{fill}}" />
+  <cy-error wx:if="{{_loadFailure}}" load-failure="{{true}}"
+            title="{{_title}}" sub="{{_sub}}" aria="{{aria}}" retry="{{_primary}}" secondary="{{secondary}}" fill="{{fill}}" size="{{size}}"
+            bind:retry="onPrimary" bind:secondary="onSecondary" />
   <cy-error wx:elif="{{_autoBack || _renderer === 'error'}}" auto-back="{{_autoBack}}" custom-back="{{customBack}}"
             title="{{_title}}" sub="{{_sub}}" aria="{{aria}}" retry="{{_primary}}" secondary="{{secondary}}" fill="{{fill}}" size="{{size}}"
             bind:retry="onPrimary" bind:secondary="onSecondary" bind:back="onBack" />

@@ -116,11 +116,8 @@
 .sh.sh--dragging .sh__panel { animation: none; transition: none; }
 /* 甩出去关闭:面板已从手指松开处落到屏外,退场不再从 0 起播 sh-down(否则先闪回原位再落下一次)。遮罩照常淡出。 */
 .sh.sh--drag-out .sh__panel { animation: none; }
-/* 越过最高档往上拽(阻尼)与弹簧回弹时,面板底边会离开屏幕底:用同色外投影往下补一截,不露出底下的页面。
-   平时这一截在屏幕外看不见;inset 短卡四周留边、morph 从触发元素长出,两者不补。 */
-.sh--bottom .sh__panel { box-shadow: 0 320rpx 0 var(--cy-comp-sheet-bg); } /* ds-ok 拖拽越界补底,非装饰阴影 */
-.sh--bottom.sh--inset .sh__panel,
-.sh--bottom.sh--morph .sh__panel { box-shadow: none; }
+/* 2026-12-02 悬浮底部弹窗自带底部页边距，不再用 320rpx 外投影填死底部缝隙。 */
+.sh--bottom .sh__panel { box-shadow: none; }
 .sh__head {
   position: relative;
   display: flex;
@@ -302,11 +299,11 @@
 .sh__footer { --cy-comp-btn-radius: var(--cy-comp-bottom-btn-radius); } /* 2026-11-10 r2 底部按钮统一圆角 */
 .sh--full .sh__footer {
   flex: none;
-  padding: var(--cy-space-2) 0 calc(env(safe-area-inset-bottom) + var(--cy-space-2));
+  padding: var(--cy-space-2) 0 var(--cy-space-2);
   background: var(--cy-comp-sheet-bg);
   border-top: 2rpx solid var(--cy-border-card);
 }
-.sh--full:not(.sh--has-footer) .sh__body { padding-bottom: calc(env(safe-area-inset-bottom) + var(--cy-space-3)); }
+.sh--full:not(.sh--has-footer) .sh__body { padding-bottom: var(--cy-space-3); }
 /* bottom 变体也允许有 footer(短表单的提交按钮),但不吃满高、不加分隔线 */
 .sh--bottom .sh__footer { padding-top: var(--cy-space-2); }
 /* bottom+footer:面板固定标题与 CTA,只让正文滚动。
@@ -408,12 +405,10 @@
   opacity: 1;
 }
 
-/* 短卡按用户截图留窄边；安全区收进卡片内，按钮仍避开底部手势条。 */
+/* 短卡沿用外层 .sh 的统一悬浮页边距，不再重复扣宽与双倍安全区。 */
 .sh--bottom.sh--inset .sh__panel {
   --cy-sheet-head-top: var(--cy-space-2);
-  width: calc(100% - var(--cy-comp-sheet-inset-gap) * 2);
-  margin: 0 var(--cy-comp-sheet-inset-gap) var(--cy-comp-sheet-inset-gap);
-  padding: 0 var(--cy-page-x) calc(var(--cy-space-3) + max(0px, env(safe-area-inset-bottom) - var(--cy-comp-sheet-inset-gap)));
+  padding: 0 var(--cy-page-x) var(--cy-space-4);
   border-radius: var(--cy-comp-sheet-radius);
 }
 

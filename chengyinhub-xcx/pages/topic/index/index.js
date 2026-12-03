@@ -1708,7 +1708,7 @@ Page({
           paySign: p.paySign,
           success: function () { cb({ ok: true }); },
           fail: function (res) {
-            cb({ ok: false, cancelled: res.errMsg === 'requestPayment:fail cancel', errMsg: res.errMsg });
+            cb({ ok: false, cancelled: !!(res && /cancel/i.test(String(res.errMsg || ''))), errMsg: res && res.errMsg });
           }
         });
       },

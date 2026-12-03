@@ -1574,7 +1574,7 @@ Page({
           paySign: p.paySign,
           success: function () { cb({ ok: true }); },
           fail: function (res) {
-            var cancelled = !!(res && res.errMsg === 'requestPayment:fail cancel');
+            var cancelled = !!(res && /cancel/i.test(String(res.errMsg || '')));
             // 面板已经拉起。非取消的失败不能再当成「还没扣款」:微信可能已经扣了,只是回调失败。
             cb({
               ok: false,

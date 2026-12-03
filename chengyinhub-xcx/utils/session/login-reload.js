@@ -31,8 +31,11 @@ function waitForInitialSession(host, app, reload) {
   if (!pending || typeof pending.then !== 'function') return;
   host._initialSessionWait = true;
   Promise.resolve(pending).then(() => {
-    if (!host._detached && !host._unloaded && !host._hidden && memberId(app)) reload.call(host);
-  }, () => {});
+    host._initialSessionWait = false;
+    if (host._detached || host._unloaded || !memberId(app)) return;
+    if (host._hidden) { host._readSessionChanged = true; return; }
+    reload.call(host);
+  }, () => { host._initialSessionWait = false; });
 }
 // 调用方先验证自身请求epoch；此处只接传输层会话变更与自有续期失败清空身份。
 function recoverReadSession(host, app, res, reset, reload, statusCode) {

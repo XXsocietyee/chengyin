@@ -194,11 +194,15 @@ function clearHomePageTimers(page) {
     page._recoTransitionUnlockTimer = null;
   }
   page._recoTransitionLocked = false;
+  const pmUnstuck = {};
   HOME_MOTION_TIMERS.forEach(function (key) {
     if (!page[key]) return;
     clearTimeout(page[key]);
     page[key] = null;
+    const dataKey = key.replace(/^_/, '').replace(/Timer$/, '');
+    if (page.data && page.data[dataKey] === 1) pmUnstuck[dataKey] = 2;
   });
+  if (!page._unloaded && Object.keys(pmUnstuck).length) page.setData(pmUnstuck);
   if (page._countdownTimer) {
     clearInterval(page._countdownTimer);
     page._countdownTimer = null;
