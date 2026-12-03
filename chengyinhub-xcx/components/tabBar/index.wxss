@@ -149,10 +149,10 @@
   box-shadow: none;
 }
 
-/* 渐变收在底栏内部，到图标下沿转为黑底。 */
+/* 2026-12-03 走查2:深色底栏改为柔和透明渐变，去掉生硬纯黑底块。 */
 .tabbar.dark .list,
 .tabbar.monochrome.dark .list {
-  background: linear-gradient(180deg, rgba(0, 0, 0, 0) 0%, var(--cy-color-bg-page) 55%, var(--cy-color-bg-page) 100%); /* ds-ok: 玩家底栏透明到黑;2026-11-22 恢复业主确认的 55% 过渡(撤回 x-fix4/5 ME-4 的 12%) */
+  background: linear-gradient(to top, rgba(0, 0, 0, 0.78) 0%, rgba(0, 0, 0, 0.35) 55%, rgba(0, 0, 0, 0) 100%); /* ds-ok: 苹果风格底部透明渐变 */
 }
 
 /* 漫游地图沉浸态：只移除底栏面板，让地图连续铺到系统安全区。 */

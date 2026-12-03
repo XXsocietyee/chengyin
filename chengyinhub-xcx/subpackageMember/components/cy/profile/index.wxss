@@ -483,7 +483,7 @@
 /* v3(2026-10-22 owner 参考图「tayo.」卡):整卡封面铺满 + 浅色外框,下半段黑色渐变,白字与黑色胶囊按钮叠在渐变上。
    卡面内是照片语境,字色固定白、按钮固定黑,不随主题翻转;外框与无封面底色仍走 token。 */
 .pc-ord-card {
-  position: relative; display: inline-block; flex-shrink: 0; width: 500rpx; height: 440rpx; box-sizing: border-box; /* ds-ok: 2026-10-28 业主「卡片太窄、稍微高一点」:宽度回到 500,高 400→440;卡面渐变不动 */
+  position: relative; display: inline-block; flex-shrink: 0; width: 500rpx; height: 300rpx; box-sizing: border-box; /* ds-ok: 2026-12-03 走查2 调低订单卡高度(440→300)，更紧凑精致 */
   vertical-align: top; white-space: normal; overflow: hidden;
   border-radius: 40rpx; /* ds-ok: 参考图大圆角;owner 第二轮:不要白色外框 */
   background: linear-gradient(160deg, #5B6670 0%, #2A2F35 100%); /* ds-ok: 无封面时的照片感底色 */
@@ -559,8 +559,8 @@
 .post-composer-collapsed { display: flex; align-items: flex-start; gap: var(--cy-space-3); padding: 26rpx var(--cy-page-x); border-bottom: 1rpx solid var(--cy-color-border-subtle); } /* ds-ok: py13 = 26rpx,同俱乐部详情 */
 .post-composer-me { flex: none; }
 .post-composer-col { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: var(--cy-legacy-4); }
-.post-composer-who { font-size: var(--cy-type-card-title); font-weight: 500; color: var(--cy-color-text-primary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.post-composer-ph { font-size: var(--cy-type-card-title); color: var(--cy-color-text-secondary); }
+.post-composer-who { font-size: calc(28rpx * var(--cy-type-scale)); font-weight: 600; color: var(--cy-color-text-primary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } /* ds-ok: Threads 统一 28rpx 昵称 */
+.post-composer-ph { font-size: calc(28rpx * var(--cy-type-scale)); color: var(--cy-color-text-secondary); } /* ds-ok: Threads 统一 28rpx 正文 */
 .post-composer-tools { display: flex; align-items: center; gap: var(--cy-space-5); padding-top: var(--cy-space-3); }
 .post-composer-ico { flex: none; color: var(--cy-color-text-primary); }
 .pc-post {
@@ -904,24 +904,29 @@
 }
 .pts-row__done.is-zero { opacity: .6; }
 
-/* 我的资产:与「我的订单」「我的项目」同段级的余额卡,整卡可点进账户收益。
-   取用现有 token,不新造尺寸;--empty 档给取不到余额时的「—」压低对比度,
-   避免它看起来像一个确定的读数。 */
-.pc-asset {
-  display: flex; align-items: center; justify-content: space-between;
-  padding: var(--cy-space-3-5) var(--cy-space-3);
+/* 我的资产:2026-12-03 走查2 改为横向并排双卡(账户余额 + 通行证与礼品)，等高对称、中间留 20rpx 间距。 */
+.pc-asset-grid {
+  display: flex; align-items: stretch; gap: 20rpx; /* ds-ok: 走查2 双列资产卡间距 */
   margin: 0 0 var(--cy-space-3);
-  border-radius: var(--cy-radius-md);
+}
+.pc-asset {
+  flex: 1; min-width: 0; min-height: 176rpx;
+  display: flex; flex-direction: column; justify-content: space-between;
+  padding: var(--cy-space-3-5) var(--cy-space-3);
+  margin: 0;
+  border-radius: var(--cy-radius-lg);
   background: var(--cy-color-bg-surface-subtle);
   border: 1rpx solid var(--cy-color-border-subtle);
   box-sizing: border-box;
 }
-.pc-asset__main { display: flex; flex-direction: column; gap: var(--cy-space-1); min-width: 0; }
-.pc-asset__label { font-size: var(--cy-type-label); color: var(--cy-color-text-tertiary); }
+.pc-asset__head { display: flex; align-items: center; justify-content: space-between; gap: var(--cy-space-1); }
+.pc-asset__main { display: flex; align-items: flex-end; min-width: 0; margin-top: var(--cy-space-2); }
+.pc-asset__label { font-size: var(--cy-type-label); color: var(--cy-color-text-tertiary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* --cy-type-data-xl 的语义就是「金额 / 里程 / 核心数字」,DS 里金额只有这一档;
    不拿 card-title 之类按数值凑,那是标题语义(见 memory:token 名对≠语义对)。 */
-.pc-asset__value { font-size: var(--cy-type-data-xl); font-weight: 700; color: var(--cy-color-text-primary); }
+.pc-asset__value { font-size: var(--cy-type-data-xl); font-weight: 700; color: var(--cy-color-text-primary); line-height: 1.1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pc-asset__value--empty { color: var(--cy-color-text-tertiary); }
+.pc-asset__ico { color: var(--cy-color-text-primary); }
 .pc-asset__yen { font-size: var(--cy-type-label); font-weight: 700; margin-right: 4rpx; } /* ds-ok: 币符与数字的贴合间距 */
 .pc-asset__arrow { color: var(--cy-color-text-tertiary); flex: none; }
 .pc-team-entry { margin-top: var(--cy-space-3); overflow: hidden; border-radius: var(--cy-radius-md); background: var(--cy-color-bg-surface); }

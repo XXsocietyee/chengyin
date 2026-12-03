@@ -16,11 +16,13 @@ page { background: var(--cy-bg-card); }
   left: 0;
   right: 0;
   z-index: 50;
-  background: var(--cy-bg-card);
+  background: var(--cy-comp-nav-scrim, linear-gradient(to bottom, rgba(0, 0, 0, 0.78) 0%, rgba(0, 0, 0, 0.35) 55%, rgba(0, 0, 0, 0) 100%)); /* ds-ok: 苹果风格顶部透明渐变 */
+  backdrop-filter: blur(12rpx);
+  -webkit-backdrop-filter: blur(12rpx);
   transition: box-shadow var(--cy-dur);
 }
 .nav-wrap.sticky {
-  box-shadow: 0 1rpx 0 rgba(0,0,0,0.06);
+  box-shadow: none;
 }
 .nav-bar {
   position: relative;

@@ -952,7 +952,7 @@ test('我的页收起闸:余额确认 0 且零流水才收余额卡,悬赏零投
   const wxml = read(PROFILE_WXML)
   assert.match(wxml, /class="pc-asset" wx:if="\{\{!\(balanceText === '0\.00' && balanceFlowCount === 0\)\}\}"/)
   assert.match(wxml, /wx:if="\{\{!isMerchantView && videoBountyCount !== 0\}\}">\s*<cy-cell title="视频悬赏"/)
-  assert.match(wxml, /wx:if="\{\{!isMerchantView\}\}">\s*<cy-cell title="通行证与礼品"/)
+  assert.match(wxml, /class="pc-asset pc-asset--pass" wx:if="\{\{!isMerchantView\}\}" bindtap="goPasses"[\s\S]*通行证与礼品/)
   assert.match(wxml, /class="pc-primary pc-ticket" wx:if="\{\{isSelf && !isMerchantView\}\}"/)
   const js = read(PROFILE_JS)
   assert.match(js, /balanceFlowCount: null, videoBountyCount: null/, '换号清空时回到「未知」')
