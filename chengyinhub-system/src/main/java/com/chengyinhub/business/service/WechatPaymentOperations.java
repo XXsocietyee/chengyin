@@ -31,6 +31,14 @@ public interface WechatPaymentOperations {
     Map<String, String> createAppOrder(CmsRegistration registration);
 
     /**
+     * 创建 Web Native 扫码支付订单(trade_type=NATIVE)。
+     * 回调/退款/查单/关单/幂等/状态机复用同一套，返回含 codeUrl 的参数映射。
+     */
+    default Map<String, String> createNativeOrder(CmsRegistration registration) {
+        throw new UnsupportedOperationException("Native 支付未实现");
+    }
+
+    /**
      * 通用 App 支付下单(不耦合报名;保证金等复用)。
      * App 下单无 payer 字段,不需要 openid。
      */

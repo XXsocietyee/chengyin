@@ -22,7 +22,7 @@ class CorsConfigContractTest
         com.chengyinhub.framework.config.ResourcesConfig config =
                 new com.chengyinhub.framework.config.ResourcesConfig();
         org.springframework.test.util.ReflectionTestUtils.setField(config, "allowedOrigins", origins);
-        for (String origin : new String[] {"https://houtai.chengyinhub.com", "https://untrusted.invalid"}) {
+        for (String origin : new String[] {"https://houtai.chengyinhub.com", "https://chein.ink", "https://www.chein.ink", "https://untrusted.invalid"}) {
             org.springframework.mock.web.MockHttpServletRequest request =
                     new org.springframework.mock.web.MockHttpServletRequest("OPTIONS", "/login");
             request.addHeader("Origin", origin);

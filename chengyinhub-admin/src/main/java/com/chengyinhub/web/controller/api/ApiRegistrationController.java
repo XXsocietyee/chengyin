@@ -292,6 +292,41 @@ public class ApiRegistrationController extends BaseController {
         }
     }
 
+    @Operation(summary = "获取 Web Native 扫码支付二维码(trade_type=NATIVE)")
+    @PostMapping("/pay/web")
+    @Parameters({
+            @Parameter(name = "id", description = "报名id")
+    })
+    public AjaxResult payWeb(String id) {
+        try {
+            Long member_id = 0L;
+            try {
+                member_id = getAppUserId();
+            } catch (Exception e) {
+
+            }
+            if (member_id <= 0) {
+                return error("请先登录");
+            }
+            if (!hasCurrentSignupDataSharingConsent(member_id)) {
+                return error("请先完成报名信息提供的单独同意");
+            }
+
+            long registrationId = Convert.toLong(id, 0L);
+            if (registrationId <= 0) return error("参数错误");
+            RegistrationCheckoutResult result = registrationCheckoutService.retryNativePayment(
+                    member_id, registrationId);
+            return AjaxResult.success(result.getMessage(), result.getData());
+        } catch (RegistrationOrderExpiredException e) {
+            return new AjaxResult(410, e.getMessage());
+        } catch (RegistrationCheckoutException e) {
+            return checkoutError(e);
+        } catch (Exception e) {
+            logger.warn("Web Native 支付二维码获取失败 id={}", id, e);
+            return AjaxResult.error(UserSafeMessage.of(e.getMessage()));
+        }
+    }
+
     private boolean hasCurrentSignupDataSharingConsent(Long memberId) {
         String currentVersion = complianceProperties == null
                 ? null : complianceProperties.versionOf(SIGNUP_DATA_SHARING_DOC);

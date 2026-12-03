@@ -579,6 +579,72 @@ public class ApiLoginController extends BaseController {
         }
     }
 
+    @PostMapping("/register/web")
+    @Operation(summary = "Web 端手机号短信验证码注册")
+    @Parameters({
+            @Parameter(name = "phone", description = "手机号"),
+            @Parameter(name = "smscode", description = "短信验证码"),
+            @Parameter(name = "password", description = "登录密码"),
+            @Parameter(name = "nickname", description = "昵称(选填)")
+    })
+    public AjaxResult registerWeb(String phone, String smscode, String password, String nickname,
+                                  HttpServletRequest request) {
+        if (StringUtils.isEmpty(phone) || !phone.matches("^1\\d{10}$")) {
+            return error("手机号格式不正确");
+        }
+        if (StringUtils.isEmpty(smscode)) {
+            return error("请输入短信验证码");
+        }
+        if (StringUtils.isEmpty(password) || password.length() < 6 || password.length() > 32) {
+            return error("密码长度需为 6-32 位");
+        }
+        if (!checkMscode(phone, smscode, request)) {
+            return error("验证码错误或已过期");
+        }
+
+        UmsMember query = new UmsMember();
+        query.setPhone(phone);
+        List<UmsMember> existing = umsMemberService.selectUmsMemberList(query);
+        if (existing != null && !existing.isEmpty()) {
+            return error("该手机号已注册，请直接登录");
+        }
+
+        String safeNickname = StringUtils.isNotEmpty(nickname) ? nickname.trim() : "城瘾用户";
+        if (safeNickname.length() > 20) {
+            safeNickname = safeNickname.substring(0, 20);
+        }
+
+        UmsMember umsMember = new UmsMember();
+        umsMember.setNickname(safeNickname);
+        umsMember.setName(safeNickname);
+        umsMember.setUserType(1L);
+        umsMember.setRole("player");
+        umsMember.setPhone(phone);
+        umsMember.setPassword(SecurityUtils.encryptPassword(password));
+        umsMember.setAvatar(defaultAvatarUrl);
+        umsMember.setWxOpenId("");
+        umsMember.setStatus(1L);
+        umsMember.setDelFlag(0);
+        umsMember.setPoint(welcomePoints());
+
+        int rows = umsMemberService.insertUmsMember(umsMember);
+        if (rows <= 0) {
+            return error("注册失败，请稍后重试");
+        }
+        List<UmsMember> created = umsMemberService.selectUmsMemberList(query);
+        if (created == null || created.isEmpty()) {
+            return error("注册失败，请稍后重试");
+        }
+        UmsMember member = created.get(0);
+        String token = appLoginService.loginByMember(member, "phone", phone, null);
+        grantRegisterPoints(member.getId(), member.getPoint());
+
+        AjaxResult ajax = AjaxResult.success();
+        ajax.put(Constants.TOKEN, token);
+        ajax.put("data", LoginResponseVO.from(member));
+        return ajax;
+    }
+
 
     @PostMapping("/login/wechat/app")
     @Operation(summary = "原生微信App登录")

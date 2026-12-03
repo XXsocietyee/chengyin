@@ -33,6 +33,13 @@ public interface IRegistrationCheckoutService {
                                             String clientPlatform);
 
     /**
+     * Web 端 Native 扫码支付(trade_type=NATIVE)。
+     */
+    default RegistrationCheckoutResult retryNativePayment(Long memberId, Long registrationId) {
+        throw new UnsupportedOperationException("Web Native 支付未实现");
+    }
+
+    /**
      * 玩家取消未支付报名。待支付(payment_status=0)照旧走 {@link ICmsRegistrationService#cancelRegistration};
      * 已发起预下单(payment_status=1,关掉微信支付面板后就停在这里)先按原支付号向微信查单:
      * 未支付 ⇒ 先关微信单再本地关单、回补库存/积分/权益;正在支付或已支付 ⇒ 拒绝取消;查不清 ⇒ 拒绝并保持原状。
