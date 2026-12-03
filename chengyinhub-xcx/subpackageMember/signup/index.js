@@ -106,6 +106,8 @@ Page({
 
   onShow() {
     this._lightStart();
+    const rm = readReducedMotion();
+    if (this.data.reduced !== rm) this.setData({ reduced: rm });
     // onLoad 已发首批请求；只有隐藏后返回才重读服务端票状态。
     const ownerChanged = this._walletOwner !== walletOwner();
     if ((!this._refreshOnShow && !ownerChanged) || this._unloaded) return;
@@ -140,7 +142,7 @@ Page({
     this._invalidateWalletRequests();
     this._clearQrTimer(); this._qrFor = ''; if (this._goTimer) clearTimeout(this._goTimer); if (this._litTimer && typeof clearTimeout === 'function') clearTimeout(this._litTimer);
     this._clearDeckTimers();
-    if (this.data.flipped || this.data.entering) this.setData({ flipped: false, entering: false, qrState: 'idle' });
+    if (this.data.flipped || this.data.entering || this.data.deckStill) this.setData({ flipped: false, entering: false, deckStill: false, qrState: 'idle' });
   },
 
   // 翻页和进场的 setTimeout 在离开后不能再 setData：页还在栈里时 _unloaded 仍是 false。

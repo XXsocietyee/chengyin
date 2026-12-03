@@ -2064,7 +2064,7 @@ module.exports = { scroll: scroll, start: start, move: move, end: end };
 </view>
 
 <!-- Wave2: 拇指热区底部悬浮操作坞(地图 / 线索册 / 提示) -->
-<view class="play-dock" wx:if="{{chapterFull && screen !== 'gamePlay' && !playKit.show && !sheet.show && !showFinish && !helpPanel.show && !storyMap && !storyIntro.show && !previewEnding.show && !chapterGate.show && !themeBackpackOpen && !clueDrawer.show && !faceDown.show}}" aria-role="toolbar" aria-label="游玩快捷操作">
+<view class="play-dock" wx:if="{{chapterFull && screen !== 'gamePlay' && !playKit.show && !sheet.show && !showFinish && !helpPanel.show && !storyMap && !storyIntro.show && !previewEnding.show && !chapterGate.show && !themeBackpackOpen && !clueDrawer.show && !faceDown.show && !leadGather.show}}" aria-role="toolbar" aria-label="游玩快捷操作">
   <view class="play-dock__btn" bindtap="onDockMap" aria-role="button" aria-label="打开地图" hover-class="cy-pressed" hover-stay-time="80">
     <cy-icon name="map" size="28" /><text>地图</text>
   </view>

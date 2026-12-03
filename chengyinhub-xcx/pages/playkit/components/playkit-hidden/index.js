@@ -76,7 +76,10 @@ Component({
         this._fitFrame();
         return;
       }
-      if (served === this.data.foundCount) return;
+      if (served === this.data.foundCount) {
+        if (this.data.submitting) this.setData({ submitting: false });
+        return;
+      }
       this.setData({ foundCount: served, submitting: false });
       if (before != null && served > before) {
         motion.haptic({ reducedMotion: this.data.reducedMotion, type: 'medium' });
@@ -88,7 +91,10 @@ Component({
       const now = Number(value) || 0;
       const seen = this._seenUsed;
       this._seenUsed = now;
-      if (seen == null || now <= seen || !this.data.show) return;
+      if (seen == null || now <= seen || !this.data.show) {
+        if (this.data.submitting && this.data.show) this.setData({ submitting: false });
+        return;
+      }
       if (this.data.submitting) this.setData({ submitting: false });
       const stage = this.selectComponent('#cy-play-stage');
       if (stage && stage.nudge) stage.nudge();
