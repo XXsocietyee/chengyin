@@ -19,6 +19,9 @@ Component({
     consentHint: { type: String, value: '' },
     consentError: { type: String, value: '' },
     loading: { type: Boolean, value: false },
+    promoCode: { type: String, value: '' },
+    promoApplied: { type: String, value: '' },
+    promoError: { type: String, value: '' },
   },
   data: { footerHeight: 0 },
   lifetimes: { ready() { this.measureFooter(); } },
@@ -44,6 +47,9 @@ Component({
     onPass(e) { this.triggerEvent('pass', { id: e.currentTarget.dataset.id }); },
     onConsent(e) { this.triggerEvent('consentchange', { checked: !!(e.detail && e.detail.checked) }); },
     onNotice() { this.triggerEvent('notice'); },
+    onPromoInput(e) { this.triggerEvent('promoinput', { value: (e.detail && e.detail.value) || '' }); },
+    onPromoApply() { this.triggerEvent('promoapply'); },
+    onPromoClear() { this.triggerEvent('promoclear'); },
     onPay() {
       const v = this.data.view || {};
       if (v.purchased) { this.triggerEvent('play'); return; }

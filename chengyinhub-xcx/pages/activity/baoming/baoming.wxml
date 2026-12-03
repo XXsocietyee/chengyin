@@ -197,6 +197,25 @@
       </view>
     </view>
   </view>
+  <!-- 一次性一口价优惠码（后台生成） -->
+  <block wx:if="{{selectedTicket.price > 0}}">
+    <view class="setly_li promo-row" wx:if="{{promoCodeApplied}}">
+      <view class="setly_li_left">优惠码 <text class="promo-code-tag">{{promoCodeApplied}}</text></view>
+      <view class="setly_li_right">
+        <text class="promo-applied-text">已享一口价</text>
+        <view class="promo-clear" bindtap="clearPromoCode" aria-role="button" aria-label="清除优惠码" hover-class="cy-pressed" hover-stay-time="80">清除</view>
+      </view>
+    </view>
+    <view class="setly_li promo-row" wx:else>
+      <view class="setly_li_left">优惠码</view>
+      <view class="promo-input-wrap">
+        <input class="promo-in" value="{{promoCodeDraft}}" placeholder="输入优惠码" maxlength="32"
+               confirm-type="done" aria-label="输入优惠码" bindinput="onPromoCodeInput" bindconfirm="applyPromoCode" />
+        <view class="promo-btn" bindtap="applyPromoCode" aria-role="button" aria-label="使用优惠码" hover-class="cy-pressed" hover-stay-time="80">使用</view>
+      </view>
+    </view>
+    <view class="promo-err" wx:if="{{promoCodeError}}" aria-role="alert">{{promoCodeError}}</view>
+  </block>
   <view class="setly_li setly_li--total">
     <view class="setly_li_left">总计</view>
     <view class="setly_li_right"><text>{{money.amount(totalAmount)}}</text></view>

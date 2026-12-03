@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.chengyinhub.business.mapper.CmsPromoCodeMapper">
+
+    <resultMap type="CmsPromoCode" id="CmsPromoCodeResult">
+        <id     property="id"                 column="id"                   />
+        <result property="code"               column="code"                 />
+        <result property="fixedPrice"         column="fixed_price"          />
+        <result property="status"             column="status"               />
+        <result property="remark"             column="remark"               />
+        <result property="usedMemberId"       column="used_member_id"       />
+        <result property="usedRegistrationId" column="used_registration_id" />
+        <result property="usedRegistrationNo" column="used_registration_no" />
+        <result property="usedTime"           column="used_time"            />
+        <result property="createBy"           column="create_by"            />
+        <result property="createTime"         column="create_time"          />
+        <result property="updateTime"         column="update_time"          />
+    </resultMap>
+
+    <sql id="selectPromoCodeVo">
+        select id, code, fixed_price, status, remark,
+               used_member_id, used_registration_id, used_registration_no, used_time,
+               create_by, create_time, update_time
+        from cms_promo_code
+    </sql>
+
+    <select id="selectByCode" parameterType="String" resultMap="CmsPromoCodeResult">
+        <include refid="selectPromoCodeVo"/>
+        where code = #{code}
+        limit 1
+    </select>
+
+    <select id="selectById" parameterType="Long" resultMap="CmsPromoCodeResult">
+        <include refid="selectPromoCodeVo"/>
+        where id = #{id}
+    </select>
+
+    <select id="selectList" parameterType="CmsPromoCode" resultMap="CmsPromoCodeResult">
+        <include refid="selectPromoCodeVo"/>
+        <where>
+            <if test="code != null and code != ''">
+                and code like concat('%', #{code}, '%')
+            </if>
+            <if test="status != null">
+                and status = #{status}
+            </if>
+            <if test="remark != null and remark != ''">
+                and remark like concat('%', #{remark}, '%')
+            </if>
+        </where>
+        order by id desc
+    </select>
+
+    <insert id="insertPromoCode" parameterType="CmsPromoCode" useGeneratedKeys="true" keyProperty="id">
+        insert into cms_promo_code (code, fixed_price, status, remark, create_by, create_time)
+        values (#{code}, #{fixedPrice}, #{status}, #{remark}, #{createBy}, #{createTime})
+    </insert>
+
+    <update id="claimOnce">
+        update cms_promo_code
+        set status = 1,
+            used_member_id = #{memberId},
+            used_registration_id = #{registrationId},
+            used_registration_no = #{registrationNo},
+            used_time = #{usedTime}
+        where code = #{code}
+          and status = 0
+    </update>
+
+    <update id="voidUnusedById" parameterType="Long">
+        update cms_promo_code
+        set status = 2
+        where id = #{id}
+          and status = 0
+    </update>
+
+</mapper>

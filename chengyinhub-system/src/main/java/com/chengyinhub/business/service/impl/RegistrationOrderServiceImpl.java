@@ -181,6 +181,8 @@ public class RegistrationOrderServiceImpl implements IRegistrationOrderService {
         if (offerCode != null) append(canonical, offerCode);
         String marketingSign = normalize(request.getMarketingSign());
         if (marketingSign != null) append(canonical, marketingSign);
+        String promoCode = normalize(request.getPromoCode());
+        if (promoCode != null) append(canonical, "pc:" + promoCode.toUpperCase());
         try {
             byte[] digest = MessageDigest.getInstance("SHA-256")
                     .digest(canonical.toString().getBytes(StandardCharsets.UTF_8));
@@ -347,10 +349,12 @@ public class RegistrationOrderServiceImpl implements IRegistrationOrderService {
             }
         }
         int usePoint = Integer.valueOf(1).equals(request.getIsUsePoint()) ? 1 : 0;
+        String promoSuffix = StringUtils.isBlank(request.getPromoCode())
+                ? "" : "|pc:" + request.getPromoCode().trim().toUpperCase();
         String canonical = memberPart(primary.getMemberId()) + "|" + request.getOwnerType() + "|"
                 + request.getOwnerId() + "|" + ticketsKey + "|" + usePoint + "|"
                 + payable.setScale(2, RoundingMode.HALF_UP).toPlainString() + "|" + persistedPoints
-                + "|0.00|" + QUOTE_SIGN_SALT;
+                + "|0.00" + promoSuffix + "|" + QUOTE_SIGN_SALT;
         return Md5Utils.hash(canonical).equals(request.getQuoteSign().trim());
     }
 

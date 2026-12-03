@@ -147,11 +147,12 @@ function checkoutView(o) {
   const discount = !member && quote && isNum(quote.memberDiscountYuan) && Number(quote.memberDiscountYuan) > 0 ? Number(quote.memberDiscountYuan) : 0;
   const win = opt.win || {};
 
+  const promoApplied = !!(quote && quote.promoCodeApplied === true);
   const bill = [];
   if (pay !== null) {
     const listAmount = member && isNum(quote.memberDiscountYuan) ? Number(quote.memberDiscountYuan) : (discount ? pay + discount : pay);
     bill.push({ key: 'pass', k: '自玩门票 × 1', v: price(listAmount) });
-    if (discount) bill.push({ key: 'club', k: '俱乐部会员', v: '-' + price(discount), minus: true });
+    if (discount) bill.push({ key: promoApplied ? 'promo' : 'club', k: promoApplied ? '优惠码' : '俱乐部会员', v: '-' + price(discount), minus: true });
     if (member) bill.push({ key: 'member', k: '通行证', v: '你已可直接游玩', minus: true });
   }
 

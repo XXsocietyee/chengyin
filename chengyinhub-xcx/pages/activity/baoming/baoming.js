@@ -296,7 +296,10 @@ Page({
     // 端到端审查 #3:票面报名窗口关闭(closeAtHour)单独成态,按钮文案「报名已截止」
     signupClosed: false,
     verifyingPayment: false,
-    submitError: ''
+    submitError: '',
+    promoCodeDraft: '',
+    promoCodeApplied: '',
+    promoCodeError: ''
   },
 
   /**
@@ -1171,11 +1174,32 @@ Page({
     });
   },
 
+  onPromoCodeInput(e) {
+    const val = (e && e.detail && e.detail.value) ? String(e.detail.value).trim().toUpperCase() : '';
+    this.setData({ promoCodeDraft: val, promoCodeError: '' });
+  },
+
+  applyPromoCode() {
+    const code = (this.data.promoCodeDraft || '').trim().toUpperCase();
+    if (!code) {
+      this.setData({ promoCodeError: '请输入优惠码' });
+      return;
+    }
+    this.setData({ promoCodeDraft: code, promoCodeError: '' });
+    this.refreshQuote(code);
+  },
+
+  clearPromoCode() {
+    this.setData({ promoCodeDraft: '', promoCodeApplied: '', promoCodeError: '' }, () => {
+      this.refreshQuote('');
+    });
+  },
+
   /**
    * 服务端报价(M0-1):用后端 /api/registration/quote 覆盖本地估算,保证「展示金额 = 微信实付」。
    * 返回的 quoteSign 存 that._quoteSign,下单时回传;后端重算不一致返回 409。
    */
-  refreshQuote() {
+  refreshQuote(candidatePromo) {
     const that = this;
     const ticket = that.data.selectedTicket;
     if (!ticket || !that.data.activityId) return;
@@ -1188,6 +1212,13 @@ Page({
       that.setData({ quoteReady: false });
       return;
     }
+    const activePromo = (typeof candidatePromo === 'string')
+      ? candidatePromo.trim().toUpperCase()
+      : (that.data.promoCodeApplied || '');
+    const isPromoAttempt = typeof candidatePromo === 'string' && activePromo.length > 0;
+    const prevQuoteSign = that._quoteSign;
+    const prevQuoteReady = that.data.quoteReady;
+    const prevQuoteRefusal = that.data.quoteRefusal;
     that._quoteSign = '';
     // 退款性是纯闸门判据不进视图:data 里的字段必须被 wxml 渲染(U4 死数据门禁),
     // 与 _nonRefundableConfirmed 同族走实例属性。null/undefined=未知(旧 jar)⇒ 不拦。
@@ -1195,18 +1226,20 @@ Page({
     that._nonRefundableConfirmed = false;
     that._quoteRefundableNow = null;
     that.setData({ quoteReady: false, quoteRefusal: '' });
+    const quotePayload = {
+      ownerType: 2,
+      ownerId: that.data.activityId,
+      ticketId: ticket.id,
+      isUsePoint: that.data.useDiscount ? 1 : 0,
+      waitlistOfferId: that.data.waitlistOfferId || null,
+      waitlistOfferToken: that.data.waitlistOfferToken || null
+    };
+    if (activePromo) quotePayload.promoCode = activePromo;
     app.sendRequest({
       url: '/api/registration/quote',
       method: 'POST',
       header: { 'Content-Type': 'application/json' },
-      data: JSON.stringify({
-        ownerType: 2,
-        ownerId: that.data.activityId,
-        ticketId: ticket.id,
-        isUsePoint: that.data.useDiscount ? 1 : 0,
-        waitlistOfferId: that.data.waitlistOfferId || null,
-        waitlistOfferToken: that.data.waitlistOfferToken || null
-      }),
+      data: JSON.stringify(quotePayload),
       success: function (res) {
         if (!isCurrentQuote()) return;
         if (res && (res.code == '200' || res.code == 200) && res.data) {
@@ -1222,9 +1255,13 @@ Page({
           // 2026-11-02 退款档位:集合前 24 小时内下单,取消只退 50%,下单前同样要确认。
           that._quoteRefundPercentNow = Number.isFinite(Number(res.data.refundPercentNow))
             && res.data.refundPercentNow !== null ? Number(res.data.refundPercentNow) : null;
+          const appliedCode = res.data.promoCodeApplied && res.data.promoCode ? String(res.data.promoCode) : '';
           that.setData({
             quoteReady: !!that._quoteSign,
             quoteRefusal: '',
+            promoCodeApplied: appliedCode,
+            promoCodeDraft: appliedCode || that.data.promoCodeDraft,
+            promoCodeError: '',
             totalAmount: parseFloat(pay.toFixed(2)),
             discountAmount: parseFloat(pd.toFixed(2)),
             usedPoints: res.data.pointsUsed || 0,
@@ -1247,6 +1284,16 @@ Page({
           }
           if (pay > 0 && quoteView.paymentChannelState(res.data) !== 'unavailable') that.checkPaymentReadiness();
         } else if (res && res.msg) {
+          if (isPromoAttempt) {
+            that._quoteSign = prevQuoteSign;
+            that.setData({
+              quoteReady: prevQuoteReady,
+              quoteRefusal: prevQuoteRefusal,
+              promoCodeApplied: '',
+              promoCodeError: String(res.msg)
+            }, () => that.refreshPaymentState());
+            return;
+          }
           // F-W1-05:报价被拒(如主题尚未开售)要说出真实原因,不能停在「重新检查支付服务」。
           // P-05:报价拒绝是这场当前不能报名的真实原因,记下来并关掉付款按钮,
           // 否则点付款会带着空签名建单,只换来一句「缺少报价签名」。
@@ -1460,6 +1507,7 @@ Page({
           })()
         };
         if (childAge != null) data.childAge = childAge; // F12 亲子票儿童年龄
+        if (that.data.promoCodeApplied) data.promoCode = that.data.promoCodeApplied;
         // 3-5 票源归因:只有「捕获到的那一期」== 「正在下单的这一期」才带标记。
         // 期 = cms_activity.topicId;拿不到 topicId 就归平台,不拿 activityId 顶替(那是场次不是期)。
         Object.assign(data, ticketSource.attributionPayload(
