@@ -527,9 +527,32 @@ public class MmsMerchantServiceImpl implements IMmsMerchantService
      * @return 结果
      */
     @Override
+    @Transactional(rollbackFor = Exception.class)
     public int deleteMmsMerchantByIds(Long[] ids)
     {
-        return mmsMerchantMapper.deleteMmsMerchantByIds(ids);
+        if (ids == null || ids.length == 0)
+        {
+            return 0;
+        }
+        java.util.Set<Long> memberIds = new java.util.LinkedHashSet<>();
+        for (Long id : ids)
+        {
+            if (id == null) continue;
+            MmsMerchant existing = mmsMerchantMapper.selectMmsMerchantById(id);
+            if (existing != null && existing.getMemberId() != null)
+            {
+                memberIds.add(existing.getMemberId());
+            }
+        }
+        int deleted = mmsMerchantMapper.deleteMmsMerchantByIds(ids);
+        if (deleted > 0)
+        {
+            for (Long memberId : memberIds)
+            {
+                downgradeDeletedMerchantOwner(memberId);
+            }
+        }
+        return deleted;
     }
 
     /**
@@ -539,8 +562,41 @@ public class MmsMerchantServiceImpl implements IMmsMerchantService
      * @return 结果
      */
     @Override
+    @Transactional(rollbackFor = Exception.class)
     public int deleteMmsMerchantById(Long id)
     {
-        return mmsMerchantMapper.deleteMmsMerchantById(id);
+        if (id == null)
+        {
+            return 0;
+        }
+        MmsMerchant existing = mmsMerchantMapper.selectMmsMerchantById(id);
+        Long memberId = existing != null ? existing.getMemberId() : null;
+        int deleted = mmsMerchantMapper.deleteMmsMerchantById(id);
+        if (deleted > 0 && memberId != null)
+        {
+            downgradeDeletedMerchantOwner(memberId);
+        }
+        return deleted;
+    }
+
+    /**
+     * 商家软删后同步降级原店主会员身份为纯玩家，避免出现「ums_member=merchant 但 mms_merchant 已删」卡死在商家无权限页的半商家状态。
+     */
+    private void downgradeDeletedMerchantOwner(Long memberId)
+    {
+        if (memberId == null) return;
+        if (mmsMerchantMapper.selectMmsMerchantByMemberId(memberId) != null)
+        {
+            return;
+        }
+        if (capabilityService != null)
+        {
+            capabilityService.revoke(memberId, MemberCapability.CAP_MERCHANT);
+        }
+        UmsMember identity = new UmsMember();
+        identity.setId(memberId);
+        identity.setRole("player");
+        identity.setUserType(1L);
+        umsMemberMapper.updateUmsMember(identity);
     }
 }
