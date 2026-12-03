@@ -4,31 +4,25 @@
     <text class="ck__title">确认订单</text>
   </view>
   <scroll-view scroll-y enhanced show-scrollbar="{{false}}" class="ck__body" style="margin-top: {{topInset}}px;">
-    <!-- 1 主题头 -->
-    <view class="ck__head">
+    <!-- 1 主题大卡（496rpx 与首页/帖文卡同高；左上角大标题「个人票」，底部主题名 + 标签/时间） -->
+    <view class="ck__hero-card">
       <image wx:if="{{cover}}" class="ck__hero" src="{{cover}}" mode="aspectFill" />
-      <text class="ck__name">{{name}}</text>
-      <view class="ck__pills" wx:if="{{view.pills.length || placeText}}">
-        <text class="ck__pill" wx:for="{{view.pills}}" wx:key="*this">{{item}}</text>
-        <text class="ck__pill" wx:if="{{placeText}}">{{placeText}}</text>
+      <view class="ck__hero-scrim" aria-hidden="true"></view>
+      <view class="ck__hero-top">
+        <text class="ck__sku-title">{{view.single.title}}</text>
+      </view>
+      <view class="ck__hero-foot">
+        <text class="ck__name">{{name}}</text>
+        <view class="ck__pills" wx:if="{{view.pills.length || placeText || view.single.line}}">
+          <text class="ck__pill" wx:for="{{view.pills}}" wx:key="*this">{{item}}</text>
+          <text class="ck__pill" wx:if="{{placeText}}">{{placeText}}</text>
+          <text class="ck__pill" wx:if="{{view.single.line}}">{{view.single.line}}</text>
+        </view>
       </view>
     </view>
 
     <!-- l-pass:通行证覆盖本主题(服务端 platformPassCovered)时本单 ¥0 -->
     <view class="ck__member" wx:if="{{view.member}}" aria-role="status"><text>你的通行证覆盖这个主题 · 本单 ¥0</text></view>
-
-    <!-- 2 单次购买(默认选中) -->
-    <view class="ck__opt is-sel" aria-role="radio" aria-checked="true" aria-label="{{view.single.title}} {{view.single.price}}">
-      <view class="ck__opt-top">
-        <view class="ck__dot is-on"></view>
-        <text class="ck__opt-t">{{view.single.title}}</text>
-        <view class="ck__opt-p">
-          <text class="ck__strike" wx:if="{{view.single.strike}}">{{view.single.strike}}</text>
-          <text class="ck__price {{view.loading ? 'is-dim' : ''}}">{{view.single.price}}</text>
-        </view>
-      </view>
-      <text class="ck__opt-l" wx:if="{{view.single.line}}">{{view.single.line}}</text>
-    </view>
 
     <!-- 3 城市通票:只列覆盖本主题的在售商品,点进原通行证详情页 -->
     <view wx:for="{{view.passes}}" wx:key="id" class="ck__opt ck__ticket" bindtap="onPass" data-id="{{item.id}}"

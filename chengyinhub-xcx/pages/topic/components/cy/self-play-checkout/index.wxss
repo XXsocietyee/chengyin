@@ -47,12 +47,16 @@
 
 .ck__back::after { content: ""; position: absolute; left: 50%; top: 50%; width: 88rpx; height: 88rpx; transform: translate(-50%, -50%); } /* 透明热区撑到 44px,视觉尺寸按原型不变 */
 
-/* r2-store 2026-11-10 STRUCTURE §1:主题头 → 可选卡 → 通票行 → 明细 → 信任行;颜色全走 --cy-* 令牌 */
-.ck__head { padding-top: var(--cy-space-4, 24rpx); }
-.ck__hero { display: block; width: 100%; height: 280rpx; border-radius: var(--cy-radius-xl); background: var(--cy-color-bg-surface); }
-.ck__name { display: block; margin-top: var(--cy-space-4, 24rpx); font-size: var(--cy-font-title, 40rpx); font-weight: 700; color: var(--cy-color-text-primary); line-height: 1.3; }
-.ck__pills { display: flex; flex-wrap: wrap; gap: var(--cy-space-2, 12rpx); margin-top: var(--cy-space-3, 16rpx); }
-.ck__pill { padding: 6rpx 18rpx; border-radius: var(--cy-radius-pill); background: var(--cy-color-bg-surface); color: var(--cy-color-text-secondary); font-size: var(--cy-font-caption); }
+/* 主题大卡：496rpx 与首页/帖文卡片同高，完整展示主题封面；左上角大标题「个人票」，左下角主题名 + 章节/站/时间 */
+.ck__hero-card { position: relative; margin-top: var(--cy-space-3, 24rpx); width: 100%; height: 496rpx; border-radius: var(--cy-radius-xl); overflow: hidden; background: var(--cy-color-bg-surface); }
+.ck__hero { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.ck__hero-scrim { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0, 0, 0, .48) 0%, rgba(0, 0, 0, .04) 38%, rgba(0, 0, 0, .78) 100%); pointer-events: none; }
+.ck__hero-top { position: absolute; top: 28rpx; left: 28rpx; right: 28rpx; z-index: 1; }
+.ck__sku-title { display: block; font-size: 44rpx; font-weight: 800; color: var(--cy-color-text-primary); line-height: 1.2; letter-spacing: 1rpx; }
+.ck__hero-foot { position: absolute; left: 28rpx; right: 28rpx; bottom: 28rpx; z-index: 1; }
+.ck__name { display: block; font-size: var(--cy-font-title, 36rpx); font-weight: 700; color: var(--cy-color-text-primary); line-height: 1.3; }
+.ck__pills { display: flex; flex-wrap: wrap; gap: var(--cy-space-1-5, 12rpx); margin-top: var(--cy-space-2, 16rpx); }
+.ck__pill { padding: 6rpx 16rpx; border-radius: var(--cy-radius-pill); background: rgba(255, 255, 255, .16); color: rgba(255, 255, 255, .92); font-size: var(--cy-font-caption); } /* ds-ok: 封面图上浅色胶囊 */
 .ck__opt { position: relative; margin-top: var(--cy-space-4, 24rpx); padding: 28rpx; border-radius: var(--cy-radius-xl); background: var(--cy-bg-card); border: 3rpx solid transparent; }
 .ck__opt.is-sel { border-color: var(--cy-color-text-primary); }
 .ck__opt-top { display: flex; align-items: center; gap: var(--cy-space-3, 16rpx); min-height: 48rpx; }
