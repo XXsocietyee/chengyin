@@ -66,6 +66,31 @@ test('走查2 剧本杀章节文案：结局章（含乐队重聚无前缀结局
   }
 })
 
+test('走查2 五声线主题导读：覆盖全部 20 套主题与 5 种风格声线，轻喜/治愈声线禁用阴沉侦探套话', () => {
+  assert.deepEqual(Object.keys(storyCopy.TOPIC_INTROS).sort(), EXPECTED_TOPICS.slice().sort())
+  const voicesSeen = new Set()
+  const GLOOMY_CLICHE = /尘封|悄然|暗藏猫腻|步步逼近|幕后真身|水落石出/
+  for (const [tid, intro] of Object.entries(storyCopy.TOPIC_INTROS)) {
+    assert.ok(intro.voice && storyCopy.VOICE_PROFILES[intro.voice], `主题 ${tid} 缺少有效声线`)
+    voicesSeen.add(intro.voice)
+    assert.ok(intro.tagline && intro.tagline.length >= 10 && intro.tagline.length <= 24, `主题 ${tid} tagline 长度异常(${intro.tagline.length}): ${intro.tagline}`)
+    assert.ok(intro.storyIntro && intro.storyIntro.length >= 40 && intro.storyIntro.length <= 75, `主题 ${tid} storyIntro 长度异常(${intro.storyIntro.length}): ${intro.storyIntro}`)
+    if (intro.voice === 'comedy_roast' || intro.voice === 'whimsical_cozy') {
+      assert.doesNotMatch(intro.storyIntro, GLOOMY_CLICHE, `轻喜/治愈主题 ${tid} 导读不应含阴沉套话`)
+      for (const ch of storyCopy.TOPIC_CHAPTERS[tid]) {
+        assert.doesNotMatch(ch.name, GLOOMY_CLICHE, `轻喜/治愈章节 ${ch.id} 标题不应含阴沉套话`)
+        assert.doesNotMatch(ch.description, GLOOMY_CLICHE, `轻喜/治愈章节 ${ch.id} 导读不应含阴沉套话`)
+      }
+    }
+  }
+  assert.equal(voicesSeen.size, 5, '应完整覆盖 5 种差异化写作声线')
+  assert.equal(storyCopy.lookupTopicIntro('9913401').voice, 'comedy_roast')
+  assert.equal(storyCopy.lookupTopicIntro('9914601').voice, 'whimsical_cozy')
+  assert.equal(storyCopy.lookupTopicIntro('9914701').voice, 'youth_band')
+  assert.equal(storyCopy.lookupTopicIntro('9913201').voice, 'vintage_cinema')
+  assert.equal(storyCopy.lookupTopicIntro('9915101').voice, 'hardcore_thriller')
+})
+
 test('走查2 剧本杀章节文案：详情页 Story Tab 与 Route Tab 立即生效且支持无 id 下标兜底', () => {
   const config = loadTopicPage({ globalData: {}, getImgUrl: (v) => v })
   const page = {
@@ -79,25 +104,25 @@ test('走查2 剧本杀章节文案：详情页 Story Tab 与 Route Tab 立即�
     { id: 9915161, name: '结局 · 第二次日出', description: '原结局', templateCount: 0, totalTime: 0, nodes: [] },
   ], '')
 
-  assert.equal(chapters[0].name, '零下廿八度红警')
-  assert.match(chapters[0].chapLabel, /零下廿八度红警/)
-  assert.ok(chapters[0].description.includes('你眼前的7号传感器却疯闪红警'))
-  assert.equal(chapters[1].name, '雪夜长廊删改录')
+  assert.equal(chapters[0].name, '零下廿八度红警响')
+  assert.match(chapters[0].chapLabel, /零下廿八度红警响/)
+  assert.ok(chapters[0].description.includes('你眼前的7号传感器却疯闪致命红警'))
+  assert.equal(chapters[1].name, '雪夜长廊篡改档案')
   assert.equal(chapters[2].name, '结局 · 第二次日出')
   assert.equal(chapters[2].isEnding, true)
 
   const cards = chapterCards.buildChapterCards(chapters, '', (v) => v)
   assert.equal(cards.length, 2)
-  assert.equal(cards[0].name, '零下廿八度红警')
+  assert.equal(cards[0].name, '零下廿八度红警响')
   assert.equal(cards[0].description, chapters[0].description)
 
   const storyCards = motion.buildStoryCards({ productType: 1, chaptersList: chapters.slice(0, 2) }, [])
-  assert.equal(storyCards[0].title, '零下廿八度红警')
+  assert.equal(storyCards[0].title, '零下廿八度红警响')
   assert.equal(storyCards[0].excerpt, chapters[0].description)
 
   // 无 id 时按 topicId + 下标兜底
   const fallbackHit = storyCopy.lookupChapterCopy({ name: '到底哪一版', description: '旧' }, 0, '9914701')
-  assert.equal(fallbackHit.name, '四份歌单终版谜')
+  assert.equal(fallbackHit.name, '四份最终版谁认账')
 })
 
 test('走查2 SQL 迁移文件：幂等精确更新 68 个非结局章、含预检回读注释且与前端文案一致', () => {

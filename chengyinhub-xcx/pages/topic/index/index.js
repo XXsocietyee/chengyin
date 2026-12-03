@@ -2663,7 +2663,11 @@ Page({
           res.data['contentIncludes'] = that.buildContentIncludes(res.data);
           // 2026-11-21:「活动内容」只放故事引子;安全 / 营业 / 路线这类实用话与价格、续玩、同票人数、通关所得收进「出发前」
           const split = departNotes.splitDescription(res.data.description);
-          res.data['storyText'] = split.story;
+          const topicIntro = topicStoryCopy.lookupTopicIntro(res.data.id || that.data.id);
+          res.data['storyText'] = (topicIntro && topicIntro.storyIntro) || split.story;
+          if (topicIntro && topicIntro.tagline) {
+            res.data['subtitle'] = topicIntro.tagline;
+          }
           res.data['departNotes'] = departNotes.buildDepartNotes(res.data, { buyOpts: motion.buyOptions(res.data), includes: res.data['contentIncludes'], notes: split.notes });
           that._loadSeatProducts(res.data);
 
