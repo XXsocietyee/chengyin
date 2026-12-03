@@ -59,6 +59,7 @@ const reportSheet = require('../../../utils/community-report-sheet.js');
 const mediaPreview = require('../../../utils/media-preview.js');
 const motion = require('../utils/topic-motion.js');
 const chapterCards = require('../utils/chapter-cards.js'); const departNotes = require('../utils/depart-notes.js'); const stationImage = require('../utils/station-image.js');
+const stylizedCovers = require('../utils/topic-stylized-covers.js');
 const reviewView = require('../utils/review-view.js');
 const { checkoutView } = require('../utils/checkout-view.js');
 const checkoutProfile = require('../utils/checkout-profile.js'); const wxPhoneBind = require('../utils/wx-phone-bind.js'); // 1122:结算层内补姓名/手机号
@@ -2625,6 +2626,7 @@ Page({
             return;
           }
           res.data['chaptersList'] = chaptersList
+          stylizedCovers.applyStylizedCover(res.data, that.data.id)
           // 主题文字按纯文本展示:服务端过滤会把 x<y 存成 x&lt;y,在映射这一处解码。
           for (const key of ['name', 'subtitle', 'description']) res.data[key] = decodeDisplayText(res.data[key])
           const totalChapterCount = Number(res.data.totalChapterCount || 0)
