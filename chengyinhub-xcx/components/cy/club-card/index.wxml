@@ -4,7 +4,6 @@
     <image class="photo-card__cover" src="{{club.coverUrl && !_coverFailed ? club.coverUrl : '/images/cards/default-cover.png'}}" mode="aspectFill" binderror="onCoverError" />
     <view class="photo-card__gradient cc__gradient" aria-hidden="true"></view>
     <view class="photo-card__top">
-      <view class="photo-card__logo"><image class="{{club.logoUrl && !_logoFailed ? 'photo-card__logo-image' : 'photo-card__brand'}}" src="{{club.logoUrl && !_logoFailed ? club.logoUrl : '/images/cards/citylink.svg'}}" mode="aspectFit" binderror="onLogoError" /></view>
       <text wx:if="{{_joined}}" class="cc__tag">已加入</text>
       <view class="photo-card__fill"></view>
       <view wx:if="{{club.city}}" class="cc__city"><image class="photo-card__icon" src="/images/cards/pin.svg" /><text>{{club.city}}</text></view>
