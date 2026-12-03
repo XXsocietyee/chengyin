@@ -48,6 +48,7 @@ function decorateTopic(item, light) {
   return {
     id: item.id,
     name: item.name || '',
+    displayName: (a && a.displayName) || item.name || '',
     sub: item.subtitle || '',
     desc: item.description || '',
     cover: a ? a.cover : (item.imgUrl || ''),
