@@ -39,8 +39,8 @@
 .ck__back { background: rgba(28,28,30,.72); } /* ds-ok */
 .ck__card { background: #1C1C1E; border-radius: 31rpx; } /* ds-ok */
 .ck__row { padding: 27rpx; border-top-color: rgba(255,255,255,.08); } /* ds-ok */
-.ck__v { font-weight: 500; }
-.ck__v--sum, .ck__sum-v { font-style: italic; font-weight: 800; }
+.ck__v { font-weight: 500; font-variant-numeric: tabular-nums; }
+.ck__v--sum, .ck__sum-v { font-weight: 800; font-variant-numeric: tabular-nums; }
 .ck__sum-v { font-size: 50rpx; } /* ds-ok: v13 动效原型定值,业主 2026-10-23 要求与原型一致 */
 .ck__bar { background: #000; border-top-color: rgba(255,255,255,.08); } /* ds-ok */
 .ck__pay { height: 96rpx; padding: 0 58rpx; background: #fff; color: #000; font-size: 31rpx; font-weight: 600; } /* ds-ok */
@@ -68,7 +68,7 @@
 .ck__ticket::before, .ck__ticket::after { content: ""; position: absolute; top: 50%; width: 28rpx; height: 28rpx; margin-top: -14rpx; border-radius: 50%; background: var(--cy-bg-page); }
 .ck__ticket::before { left: -14rpx; }
 .ck__ticket::after { right: -14rpx; }
-.ck__who { margin-top: var(--cy-space-5, 32rpx); gap: var(--cy-space-3, 16rpx); }
+.ck__who { margin-top: var(--cy-space-4, 24rpx); gap: var(--cy-space-3, 16rpx); }
 .ck__who .ck__k { flex: none; }
 .ck__who-main { flex: 1; min-width: 0; text-align: right; justify-content: flex-end; }
 .ck__rows { margin-top: var(--cy-space-4, 24rpx); }
@@ -97,7 +97,7 @@
 .ck__bind { flex: 1; min-width: 0; text-align: right; font-size: var(--cy-font-body); font-weight: 500; color: var(--cy-color-text-primary); }
 .ck__fld--btn.is-alert .ck__bind { color: var(--cy-color-status-danger); }
 
-.ck__promo { display: flex; flex-direction: column; gap: var(--cy-space-2); }
+.ck__promo { margin-top: var(--cy-space-4, 24rpx); padding: 28rpx; display: flex; flex-direction: column; gap: var(--cy-space-2); }
 .ck__promo-row { display: flex; align-items: center; justify-content: space-between; gap: var(--cy-space-2); }
 .ck__promo-in-wrap { flex: 1; min-width: 0; display: flex; align-items: center; justify-content: flex-end; gap: var(--cy-space-2); }
 .ck__promo-in { flex: 1; min-width: 0; max-width: 280rpx; height: 60rpx; padding: 0 var(--cy-space-2); border-radius: var(--cy-radius-sm); background: var(--cy-color-bg-surface-subtle); color: var(--cy-color-text-primary); font-size: var(--cy-font-body); text-align: right; }

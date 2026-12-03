@@ -59,7 +59,7 @@ function buildHeroCta(info, opts) {
   if (topicSaleClosed(d, o.now)) return { kind: 'closed', text: '已截止' };
   // j2 F-06:从俱乐部场次卡进来的人是来报这一场的,有可报名场次就先给场次,不推自玩通行证
   if (o.preferSession && Array.isArray(d.activityList) && d.activityList.length) return { kind: 'signup', text: '立即报名' };
-  if (Number(d.selfPlay) === 1) return { kind: 'selfplay', text: (o.priceText || '') + ' 随时开玩' };
+  if (Number(d.selfPlay) === 1) return { kind: 'selfplay', text: (o.priceText ? o.priceText + ' ' : '') + '立即购买' };
   return { kind: 'signup', text: '立即报名' };
 }
 

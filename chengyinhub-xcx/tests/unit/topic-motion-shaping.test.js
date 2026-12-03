@@ -25,7 +25,7 @@ test('头图主按钮:已购去票夹、未开售写原因(点了讲为什么)�
   assert.deepEqual(m.buildHeroCta({ lifecycle: 1, selfPlay: 1 }, {}), { kind: 'locked', text: '招募中 · 未开售' })
   assert.equal(m.buildHeroCta({ lifecycle: 7 }, {}).text, '立项待审 · 未开售')
   assert.equal(m.buildHeroCta({ selfPlay: 1 }, { merchantClosed: true }).text, '')
-  assert.deepEqual(m.buildHeroCta({ selfPlay: 1 }, { priceText: '¥68' }), { kind: 'selfplay', text: '¥68 随时开玩' })
+  assert.deepEqual(m.buildHeroCta({ selfPlay: 1 }, { priceText: '¥68' }), { kind: 'selfplay', text: '¥68 立即购买' })
   assert.equal(m.buildHeroCta({}, {}).kind, 'signup')
 })
 
