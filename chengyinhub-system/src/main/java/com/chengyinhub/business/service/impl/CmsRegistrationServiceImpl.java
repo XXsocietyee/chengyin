@@ -162,6 +162,10 @@ public class CmsRegistrationServiceImpl implements ICmsRegistrationService, IReg
     @Autowired
     private com.chengyinhub.business.service.IFreeExploreBundleService freeExploreBundleService;
 
+    /** 一次性一口价优惠码服务（可选注入，兼容未注入该 bean 的历史单测）。 */
+    @Autowired(required = false)
+    private com.chengyinhub.business.service.ICmsPromoCodeService promoCodeService;
+
     @Autowired
     @Lazy
     private com.chengyinhub.business.service.ITopicCompletionAwardService topicCompletionAwardService;
@@ -471,7 +475,7 @@ public class CmsRegistrationServiceImpl implements ICmsRegistrationService, IReg
     ) {
         return createRegistrationInternal(memberId, ownerType, ownerId, ticketId, isUsePoint,
                 realName, phone, address, email, count, participateDate, parentOrderNo,
-                overridePayable, null, null, null, null, null, null);
+                overridePayable, null, null, null, null, null, null, null);
     }
 
     private CmsRegistration createRegistrationInternal(
@@ -493,7 +497,8 @@ public class CmsRegistrationServiceImpl implements ICmsRegistrationService, IReg
             String sourceChannelCode,
             ClubWaitlistClaim waitlistClaim,
             String offerCode,
-            String marketingSign
+            String marketingSign,
+            com.chengyinhub.business.domain.CmsPromoCode promoCode
     ) {
         RestoreDispatchGuard.requireDispatchAllowed();
 
@@ -617,6 +622,18 @@ public class CmsRegistrationServiceImpl implements ICmsRegistrationService, IReg
         if (priced != null) {
             // 促销指纹闸:与报价重算比对,不等即 409(在建任何行之前)。
             assertMarketingSign(marketingSign, priced.marketing);
+        }
+        if (parentOrderNo == null && promoCode != null) {
+            BigDecimal promoPay = applyPromoCap(payableAmount, promoCode);
+            if (promoPay.compareTo(payableAmount) < 0) {
+                discountAmount = money(originalAmount.subtract(promoPay));
+                payableAmount = promoPay;
+                pointUsed = 0;
+                pointDeductAmount = BigDecimal.ZERO;
+                pointPaymentAmount = BigDecimal.ZERO;
+                wechatPaymentAmount = promoPay;
+                paymentType = promoPay.compareTo(BigDecimal.ZERO) > 0 ? 1 : 0;
+            }
         }
 
         // [#22 二清闸] 价格算完才判得了「这笔到底收不收钱」——积分全额抵扣后 payable=0 的单不进资金链,
@@ -819,7 +836,7 @@ public class CmsRegistrationServiceImpl implements ICmsRegistrationService, IReg
             String realName, String phone, String address, String email,
             List<RegistrationTicketItem> tickets) {
         return createMultiTicketRegistrationsInternal(memberId, ownerType, ownerId, isUsePoint,
-                realName, phone, address, email, tickets, null, null, null, null, null);
+                realName, phone, address, email, tickets, null, null, null, null, null, null);
     }
 
     private List<CmsRegistration> createMultiTicketRegistrationsInternal(
@@ -827,7 +844,8 @@ public class CmsRegistrationServiceImpl implements ICmsRegistrationService, IReg
             String realName, String phone, String address, String email,
             List<RegistrationTicketItem> tickets, String requestId,
             Long sourceClubId, String sourceChannelCode,
-            String offerCode, String marketingSign) {
+            String offerCode, String marketingSign,
+            com.chengyinhub.business.domain.CmsPromoCode promoCode) {
         RestoreDispatchGuard.requireDispatchAllowed();
         String parentOrderNo = "P" + DateUtils.parseDateToStr("yyyyMMdd", new Date())
                 + UUID.randomUUID().toString().substring(0, 8).toUpperCase();
@@ -882,12 +900,32 @@ public class CmsRegistrationServiceImpl implements ICmsRegistrationService, IReg
         // 促销指纹闸在建任何行之前:不通过就一个字节都不写。
         assertMarketingSign(marketingSign, priced.marketing);
 
+        BigDecimal finalOrderPayable = order.payableAmount;
+        BigDecimal finalOrderWechat = order.wechatPaymentAmount;
+        int finalOrderPaymentType = order.paymentType;
+        int finalOrderPointUsed = order.pointUsed;
+        BigDecimal finalOrderPointDeduct = order.pointDeductAmount;
+        BigDecimal finalOrderPointPay = order.pointPaymentAmount;
+        BigDecimal finalOrderDiscount = money(priced.memberDiscount).add(amountOf(priced.marketing));
+        if (promoCode != null) {
+            BigDecimal promoPay = applyPromoCap(finalOrderPayable, promoCode);
+            if (promoPay.compareTo(finalOrderPayable) < 0) {
+                finalOrderDiscount = money(orderTotal.subtract(promoPay));
+                finalOrderPayable = promoPay;
+                finalOrderWechat = promoPay;
+                finalOrderPaymentType = promoPay.compareTo(BigDecimal.ZERO) > 0 ? 1 : 0;
+                finalOrderPointUsed = 0;
+                finalOrderPointDeduct = BigDecimal.ZERO;
+                finalOrderPointPay = BigDecimal.ZERO;
+            }
+        }
+
         // [#22 二清闸] **整单层必须自己判一次,不能靠 createRegistration 的行级闸兜底。**
         // 行级闸看的是每行自己的 payable,而真正要收的钱是整单的 order.payableAmount,它要到下面
         // :首单汇总 才被写回去。⇒「第一张票 0 元 + 第二张 100 元」时,每行过闸都是 payable=0(从票
         // 还被显式传 ZERO)⇒ 全部放行 ⇒ 首单事后变成 100 元待支付,第三方照收。
         // 这个洞是 code-review 从本闸初版里挖出来的,ErqingGateTest#multiTicket_freeFirstPaidSecond_rejected 守着。
-        assertCollectible(orderTopic, order.payableAmount, orderActivity);
+        assertCollectible(orderTopic, finalOrderPayable, orderActivity);
 
         // 2) 建各行:行内一律不动积分(整单层统一处理);从单 payable=0,由首单汇总承担
         List<CmsRegistration> allCreated = new java.util.ArrayList<>();
@@ -902,7 +940,7 @@ public class CmsRegistrationServiceImpl implements ICmsRegistrationService, IReg
                     i == 0 ? null : BigDecimal.ZERO,
                     i == 0 ? requestId : null,
                     sourceClubId, sourceChannelCode, null,
-                    null, null);                       // 促销在整单层算,行内不重复算
+                    null, null, null);                 // 促销与优惠码在整单层算,行内不重复算
             allCreated.add(r);
         }
 
@@ -910,22 +948,21 @@ public class CmsRegistrationServiceImpl implements ICmsRegistrationService, IReg
         //    ⚠️ paymentType 必须一并写:整单抵扣后首行 payable 会变负(如 10-50),若沿用行级算出的
         //    paymentType=0(纯积分),控制器会判成零元单直接伪造回调标记已支付 = 白嫖整单。
         CmsRegistration first = allCreated.get(0);
-        first.setPayableAmount(order.payableAmount);
-        first.setWechatPaymentAmount(order.wechatPaymentAmount);
-        first.setPaymentType(order.paymentType);
-        first.setFeePlatformRate(resolveFeeSnapshot(orderTopic, ownerType, order.payableAmount));
-        first.setPointUsed(Convert.toLong(order.pointUsed));
-        first.setPointDeductAmount(order.pointDeductAmount);
-        first.setPointPaymentAmount(order.pointPaymentAmount);
+        first.setPayableAmount(finalOrderPayable);
+        first.setWechatPaymentAmount(finalOrderWechat);
+        first.setPaymentType(finalOrderPaymentType);
+        first.setFeePlatformRate(resolveFeeSnapshot(orderTopic, ownerType, finalOrderPayable));
+        first.setPointUsed(Convert.toLong(finalOrderPointUsed));
+        first.setPointDeductAmount(finalOrderPointDeduct);
+        first.setPointPaymentAmount(finalOrderPointPay);
         // 折扣金额 = 会员价折扣 + 促销减免(M5 已确认净额起点是折后实付,不再扣一遍)。
         // total_amount 保持"票面额"语义,不在这里被促销覆盖。
-        first.setDiscountAmount(money(priced.memberDiscount)
-                .add(amountOf(priced.marketing)));
+        first.setDiscountAmount(finalOrderDiscount);
         updateCmsRegistration(first);
         commitMarketing(priced.marketing, first.getId());
 
         // 4) 积分扣减:整单一次,挂在首单
-        deductPointsAndLog(memberId, userPoint, order.pointUsed, ownerType, first.getId());
+        deductPointsAndLog(memberId, userPoint, finalOrderPointUsed, ownerType, first.getId());
         return allCreated;
     }
 
@@ -945,12 +982,13 @@ public class CmsRegistrationServiceImpl implements ICmsRegistrationService, IReg
     @Override
     @Transactional
     public CmsRegistration createSelfPlayPass(Long memberId, Long topicId, String realName, String phone) {
-        return createSelfPlayPassInternal(memberId, topicId, realName, phone, null, null);
+        return createSelfPlayPassInternal(memberId, topicId, realName, phone, null, null, null);
     }
 
     private CmsRegistration createSelfPlayPassInternal(Long memberId, Long topicId,
                                                        String realName, String phone, String requestId,
-                                                       String requestFingerprint) {
+                                                       String requestFingerprint,
+                                                       com.chengyinhub.business.domain.CmsPromoCode promoCode) {
         RestoreDispatchGuard.requireDispatchAllowed();
         // 自玩配额没有独立库存列，锁主题行作为同主题建单的串行点；不能先做普通读再计数，
         // 否则并发非会员会同时看见同一个剩余名额并绕过会员保留规则。
@@ -1007,6 +1045,9 @@ public class CmsRegistrationServiceImpl implements ICmsRegistrationService, IReg
         }
         BigDecimal originalPrice = topic.getSelfPlayPrice();
         BigDecimal price = passCoverage != null ? BigDecimal.ZERO : clubBenefit.effectivePrice(originalPrice);
+        if (promoCode != null) {
+            price = applyPromoCap(price, promoCode);
+        }
 
         // [#22 二清闸] 自玩恒收费(上面 :509 已强制 selfPlayPrice > 0)且 ② 的 CONTENT 槽恒为第三方
         // (玩家/俱乐部)⇒ 每一张自玩票都是「平台替第三方收钱」。生产实测 21 笔付费单是 ownerType=1,
@@ -1140,7 +1181,7 @@ public class CmsRegistrationServiceImpl implements ICmsRegistrationService, IReg
     @Override
     public RegistrationQuoteResult quoteRegistration(Long memberId, Integer ownerType, Long ownerId,
             Long ticketId, List<RegistrationTicketItem> tickets, Integer isUsePoint) {
-        return quoteRegistrationInternal(memberId, ownerType, ownerId, ticketId, tickets, isUsePoint, null, null);
+        return quoteRegistrationInternal(memberId, ownerType, ownerId, ticketId, tickets, isUsePoint, null, null, null);
     }
 
     /**
@@ -1159,7 +1200,7 @@ public class CmsRegistrationServiceImpl implements ICmsRegistrationService, IReg
         }
         return quoteRegistrationInternal(memberId, request.getOwnerType(), request.getOwnerId(),
                 request.getTicketId(), request.getTickets(), request.getIsUsePoint(), null,
-                request.getOfferCode());
+                request.getOfferCode(), request.getPromoCode());
     }
 
     @Override
@@ -1171,12 +1212,12 @@ public class CmsRegistrationServiceImpl implements ICmsRegistrationService, IReg
         if (hold == null) throw new IllegalStateException("候补报价凭证不存在");
         return quoteRegistrationInternal(memberId, request.getOwnerType(), request.getOwnerId(),
                 request.getTicketId(), request.getTickets(), request.getIsUsePoint(), hold,
-                request.getOfferCode());
+                request.getOfferCode(), request.getPromoCode());
     }
 
     private RegistrationQuoteResult quoteRegistrationInternal(Long memberId, Integer ownerType, Long ownerId,
             Long ticketId, List<RegistrationTicketItem> tickets, Integer isUsePoint,
-            ClubWaitlistClaim inventoryHold, String offerCode) {
+            ClubWaitlistClaim inventoryHold, String offerCode, String promoCodeRaw) {
         if (Integer.valueOf(2).equals(ownerType) && clubWaitlistOrderBridge != null) {
             clubWaitlistOrderBridge.requireHostAcceptance(ownerId, inventoryHold);
         }
@@ -1194,7 +1235,7 @@ public class CmsRegistrationServiceImpl implements ICmsRegistrationService, IReg
             // ownerType=1 下单一律走 createSelfPlayPassInternal(金额 = selfPlayPrice,不看票价、不抵积分),
             // 报价必须说同一个数(2026-11-03:rig 实测报价按主题票价 39.99,实收 29.99)。
             if (ownerType != null && ownerType == 1 && inventoryHold == null) {
-                return quoteSelfPlayPass(memberId, ownerType, ownerId, ticketId, tickets, isUsePoint, topic);
+                return quoteSelfPlayPass(memberId, ownerType, ownerId, ticketId, tickets, isUsePoint, topic, promoCodeRaw);
             }
         }
         CmsTopic sellerTopic = resolveSellerTopic(Convert.toLong(ownerType), ownerId);
@@ -1318,16 +1359,31 @@ public class CmsRegistrationServiceImpl implements ICmsRegistrationService, IReg
 
         BigDecimal couponDeductYuan = BigDecimal.ZERO; // 券为商家核销型，不抵扣报名支付
         BigDecimal payAmount = aggregatePayable.setScale(2, BigDecimal.ROUND_HALF_UP);
+        com.chengyinhub.business.domain.CmsPromoCode promo = resolvePromoCode(promoCodeRaw);
+        if (promo != null) {
+            BigDecimal promoPay = applyPromoCap(payAmount, promo);
+            if (promoPay.compareTo(payAmount) < 0) {
+                payAmount = promoPay;
+                pointsUsed = 0;
+                pointsDeduct = BigDecimal.ZERO;
+            }
+        }
         assertCollectible(sellerTopic, payAmount, activity);
         BigDecimal pointsDeductYuan = pointsDeduct.setScale(2, BigDecimal.ROUND_HALF_UP);
         // 促销规则版本也进签名:同额不同因的两份报价必须是两个签名(见 buildQuoteSign 注释)。
         String marketingSign = priced.marketing == null ? null : trimToNull(priced.marketing.getMarketingSign());
         String quoteSign = buildQuoteSign(memberId, ownerType, ownerId, ticketsKey.toString(),
-                usePoint, payAmount, pointsUsed, couponDeductYuan, marketingSign);
+                usePoint, payAmount, pointsUsed, couponDeductYuan, marketingSign,
+                promo == null ? null : promo.getCode());
         RegistrationQuoteResult result = new RegistrationQuoteResult(payAmount, pointsUsed, pointsDeductYuan,
                 couponDeductYuan, quoteSign,
                 memberDiscountYuan.setScale(2, BigDecimal.ROUND_HALF_UP), clubBenefit.isMember,
                 clubBenefit.prioritySignupEnabled);
+        if (promo != null) {
+            result.setPromoCodeApplied(Boolean.TRUE);
+            result.setPromoCode(promo.getCode());
+            result.setPromoCodePrice(promo.getFixedPrice());
+        }
         // C06 商品交付摘要（B7）:只读服务端既有票种/活动/主题事实，不参与金额与 quoteSign。
         result.setDelivery(quoteDelivery(activity, sellerTopic, quotedTicket, quotedTicketIdOf(tickets)));
         // 完局奖励券:只投影主题既有配置,不下发折扣、不参与计价/quoteSign。
@@ -1372,7 +1428,7 @@ public class CmsRegistrationServiceImpl implements ICmsRegistrationService, IReg
      */
     private RegistrationQuoteResult quoteSelfPlayPass(Long memberId, Integer ownerType, Long ownerId, Long ticketId,
                                                       List<RegistrationTicketItem> tickets, Integer isUsePoint,
-                                                      CmsTopic topic) {
+                                                      CmsTopic topic, String promoCodeRaw) {
         boolean freeTopic = isFreeTopic(topic);
         if (freeTopic && topic.getSelfPlayPrice() != null && topic.getSelfPlayPrice().signum() != 0) {
             throw new RuntimeException("票价已变更,请刷新后重新下单");
@@ -1390,6 +1446,10 @@ public class CmsRegistrationServiceImpl implements ICmsRegistrationService, IReg
         com.chengyinhub.business.platformpass.PlatformPassService.Coverage passCoverage =
                 platformPassCoverage(memberId, topic, freeTopic);
         BigDecimal price = passCoverage != null ? BigDecimal.ZERO : clubBenefit.effectivePrice(originalPrice);
+        com.chengyinhub.business.domain.CmsPromoCode promo = resolvePromoCode(promoCodeRaw);
+        if (promo != null) {
+            price = applyPromoCap(price, promo);
+        }
         if (price.compareTo(BigDecimal.ZERO) > 0) {
             // 与下单同一对收费闸:报价放行而下单被拒 = 用户走到末端才失败
             assertCollectible(topic, price);
@@ -1410,11 +1470,17 @@ public class CmsRegistrationServiceImpl implements ICmsRegistrationService, IReg
         int usePoint = (isUsePoint != null && isUsePoint == 1) ? 1 : 0;
         BigDecimal couponDeductYuan = BigDecimal.ZERO;
         String quoteSign = buildQuoteSign(memberId, ownerType, ownerId, ticketsKey.toString(),
-                usePoint, payAmount, 0, couponDeductYuan, null);
+                usePoint, payAmount, 0, couponDeductYuan, null,
+                promo == null ? null : promo.getCode());
         RegistrationQuoteResult result = new RegistrationQuoteResult(payAmount, 0,
                 BigDecimal.ZERO.setScale(2, BigDecimal.ROUND_HALF_UP), couponDeductYuan, quoteSign,
                 originalPrice.subtract(price).setScale(2, BigDecimal.ROUND_HALF_UP), clubBenefit.isMember,
                 clubBenefit.prioritySignupEnabled);
+        if (promo != null) {
+            result.setPromoCodeApplied(Boolean.TRUE);
+            result.setPromoCode(promo.getCode());
+            result.setPromoCodePrice(promo.getFixedPrice());
+        }
         // C06 交付摘要 / 完局奖励券 / 通行证覆盖:与场次报价同一组只读投影,不参与金额与 quoteSign。
         result.setDelivery(quoteDelivery(null, topic, null, ticketId));
         result.setCompleteRewardCoupon(projectCompleteRewardCoupon(topic, memberId));
@@ -1710,13 +1776,37 @@ public class CmsRegistrationServiceImpl implements ICmsRegistrationService, IReg
     private String buildQuoteSign(Long memberId, Integer ownerType, Long ownerId, String ticketsKey,
             int usePoint, BigDecimal payAmount, int pointsUsed, BigDecimal couponDeductYuan,
             String marketingSign) {
+        return buildQuoteSign(memberId, ownerType, ownerId, ticketsKey,
+                usePoint, payAmount, pointsUsed, couponDeductYuan, marketingSign, null);
+    }
+
+    private String buildQuoteSign(Long memberId, Integer ownerType, Long ownerId, String ticketsKey,
+            int usePoint, BigDecimal payAmount, int pointsUsed, BigDecimal couponDeductYuan,
+            String marketingSign, String promoCode) {
         String canonical = memberId + "|" + ownerType + "|" + ownerId + "|" + ticketsKey + "|" + usePoint
                 + "|" + payAmount.setScale(2, BigDecimal.ROUND_HALF_UP).toPlainString()
                 + "|" + pointsUsed
                 + "|" + couponDeductYuan.setScale(2, BigDecimal.ROUND_HALF_UP).toPlainString()
                 + (isBlank(marketingSign) ? "" : "|mkt:" + marketingSign.trim())
+                + (isBlank(promoCode) ? "" : "|pc:" + promoCode.trim().toUpperCase())
                 + "|" + QUOTE_SIGN_SALT;
         return Md5Utils.hash(canonical);
+    }
+
+    private com.chengyinhub.business.domain.CmsPromoCode resolvePromoCode(String rawCode) {
+        if (isBlank(rawCode)) {
+            return null;
+        }
+        if (promoCodeService == null) {
+            throw new IllegalArgumentException("优惠码服务暂不可用");
+        }
+        return promoCodeService.validateAvailable(rawCode);
+    }
+
+    private BigDecimal applyPromoCap(BigDecimal currentPayAmount, com.chengyinhub.business.domain.CmsPromoCode promo) {
+        BigDecimal current = currentPayAmount == null ? BigDecimal.ZERO : currentPayAmount.setScale(2, BigDecimal.ROUND_HALF_UP);
+        BigDecimal target = promo.getFixedPrice().setScale(2, BigDecimal.ROUND_HALF_UP);
+        return current.compareTo(target) <= 0 ? current : target;
     }
 
     /**
@@ -2243,10 +2333,11 @@ public class CmsRegistrationServiceImpl implements ICmsRegistrationService, IReg
         if (originalActivity != null) {
             RegistrationTopicFence.requireCurrentActivity(originalActivity, cmsActivityMapper);
         }
+        com.chengyinhub.business.domain.CmsPromoCode promoCode = resolvePromoCode(request.getPromoCode());
         if (Integer.valueOf(1).equals(request.getOwnerType())) {
             if (waitlistClaim != null) throw new RuntimeException("自玩通行证不支持候补 offer");
             created.add(createSelfPlayPassInternal(memberId, request.getOwnerId(),
-                    request.getRealName(), request.getPhone(), normalizedRequestId, requestFingerprint));
+                    request.getRealName(), request.getPhone(), normalizedRequestId, requestFingerprint, promoCode));
         } else if (request.getTickets() != null && !request.getTickets().isEmpty()) {
             if (waitlistClaim != null) throw new RuntimeException("多票报名不支持候补 offer");
             created = createMultiTicketRegistrationsInternal(memberId, request.getOwnerType(),
@@ -2254,13 +2345,17 @@ public class CmsRegistrationServiceImpl implements ICmsRegistrationService, IReg
                     request.getPhone(), request.getAddress(), request.getEmail(),
                     request.getTickets(), normalizedRequestId,
                     request.getSourceClubId(), request.getSourceChannelCode(),
-                    request.getOfferCode(), request.getMarketingSign());
+                    request.getOfferCode(), request.getMarketingSign(), promoCode);
         } else {
             created.add(createRegistrationInternal(memberId, request.getOwnerType(), request.getOwnerId(),
                     request.getTicketId(), request.getIsUsePoint(), request.getRealName(), request.getPhone(),
                     request.getAddress(), request.getEmail(), 1, null, null, null, normalizedRequestId,
                     request.getSourceClubId(), request.getSourceChannelCode(), waitlistClaim,
-                    request.getOfferCode(), request.getMarketingSign()));
+                    request.getOfferCode(), request.getMarketingSign(), promoCode));
+        }
+        if (promoCode != null && !created.isEmpty()) {
+            CmsRegistration primary = created.get(0);
+            promoCodeService.consumeOrThrow(promoCode.getCode(), memberId, primary.getId(), primary.getRegistrationNo());
         }
         // F12 亲子票:只登记儿童年龄,超出年龄段不让下单;每单仍限 1 张(权益行 uk_entitlement 不变)。
         // 放在建单之后、同一事务内:票种归属/候补/俱乐部等既有闸先判,这里抛错整单回滚。

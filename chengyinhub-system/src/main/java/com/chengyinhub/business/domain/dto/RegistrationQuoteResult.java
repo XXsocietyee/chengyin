@@ -218,6 +218,39 @@ public class RegistrationQuoteResult {
         this.prioritySignupEnabled = prioritySignupEnabled;
     }
 
+    /** 是否已应用一次性一口价优惠码 */
+    private Boolean promoCodeApplied;
+
+    /** 已应用的一次性优惠码 */
+    private String promoCode;
+
+    /** 一口价优惠码目标金额（元） */
+    private BigDecimal promoCodePrice;
+
+    public Boolean getPromoCodeApplied() {
+        return promoCodeApplied;
+    }
+
+    public void setPromoCodeApplied(Boolean promoCodeApplied) {
+        this.promoCodeApplied = promoCodeApplied;
+    }
+
+    public String getPromoCode() {
+        return promoCode;
+    }
+
+    public void setPromoCode(String promoCode) {
+        this.promoCode = promoCode;
+    }
+
+    public BigDecimal getPromoCodePrice() {
+        return promoCodePrice;
+    }
+
+    public void setPromoCodePrice(BigDecimal promoCodePrice) {
+        this.promoCodePrice = promoCodePrice;
+    }
+
     public Date getRefundDeadline() {
         return refundDeadline;
     }

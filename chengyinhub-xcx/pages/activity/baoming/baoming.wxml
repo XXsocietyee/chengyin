@@ -153,6 +153,10 @@
     <view class="setly_li_left">{{selectedTicket.name}}</view>
     <view class="setly_li_right"><text>{{money.amount(selectedTicket.price)}}</text></view>
   </view>
+  <view wx:if="{{selectedTicket.endTime || activityInfo.endDate}}" class="setly_li">
+    <view class="setly_li_left">截止日期</view>
+    <view class="setly_li_right"><text>{{selectedTicket.endTime || activityInfo.endDate}}</text></view>
+  </view>
   <!-- F12 亲子票:1 大 1 小一张票,只选儿童年龄(不要姓名),选项只在票种年龄段内 -->
   <cy-dropdown wx:if="{{childAgeOptions.length}}" range="{{childAgeLabels}}" bind:change="onChildAgeChange">
     <view class="setly_li" aria-role="button" aria-label="儿童年龄，{{childAge !== null ? childAge + ' 岁' : '请选择'}}" hover-class="cy-pressed" hover-stay-time="80">
@@ -280,6 +284,29 @@
   </block>
 </view>
 
+<!-- 一次性一口价优惠码（列表最底部） -->
+<block wx:if="{{pageState === 'ready' && selectedTicket && selectedTicket.price > 0}}">
+  <view class="sec-title">优惠码</view>
+  <view class="setly">
+    <view class="setly_li promo-row" wx:if="{{promoCodeApplied}}">
+      <view class="setly_li_left">优惠码 <text class="promo-code-tag">{{promoCodeApplied}}</text></view>
+      <view class="setly_li_right">
+        <text class="promo-applied-text">最大优惠</text>
+        <view class="promo-clear" bindtap="clearPromoCode" aria-role="button" aria-label="清除优惠码" hover-class="cy-pressed" hover-stay-time="80">清除</view>
+      </view>
+    </view>
+    <view class="setly_li promo-row" wx:else>
+      <view class="setly_li_left">优惠码</view>
+      <view class="promo-input-wrap">
+        <input class="promo-in" value="{{promoCodeDraft}}" placeholder="输入优惠码" maxlength="32"
+               confirm-type="done" aria-label="输入优惠码" bindinput="onPromoCodeInput" bindconfirm="applyPromoCode" />
+        <view class="promo-btn" bindtap="applyPromoCode" aria-role="button" aria-label="使用优惠码" hover-class="cy-pressed" hover-stay-time="80">使用</view>
+      </view>
+    </view>
+    <view class="promo-err" wx:if="{{promoCodeError}}" aria-role="alert">{{promoCodeError}}</view>
+  </view>
+</block>
+
 <!-- 参与人信息选择弹窗 -->
 <cy-sheet footer show="{{showAddressPopup}}" title="选择参与人信息" bind:close="hideAddressPopup">
   <view class="popup-content">
@@ -328,7 +355,13 @@
     <icon wx:else class="bmbottom_box_gx" type="circle" size="20" color="var(--cy-color-text-tertiary)" />
     <view class="bmbottom_box_txt">同意将姓名、手机号提供给主办方，用于报名核验</view>
   </view>
-  <cy-btn variant="primary" style="width:686rpx;margin:0 auto;display:block" loading="{{isPaying || paymentReadinessChecking}}" bindtap="handlePayment" bind:disabledtap="handlePayment" disabled="{{!canPay}}">{{!selectedTicket ? '暂不可报名：暂无可用票' : (hostResv.required && !waitlistOfferId ? '请先预约主持' : (quoteRefusal ? '暂不可报名' : ((ticketSoldOut && waitlistState !== 'OFFERED') || waitlistEligibility === 'ALREADY_REGISTERED' ? waitlistPaymentText : (signupClosed ? '报名已截止' : (isPaying ? '提交中…' : (paymentReadinessChecking ? '检查支付服务…' : (paymentReady === false && totalAmount > 0 ? '重新检查支付服务' : (selectedAddress ? ((hostShareConsentReady || hostShareChecked) ? (totalAmount > 0 ? (!quoteReady ? '确认价格并付款' : '付款') : '确认报名') : '请先勾选信息共享同意') : '请选择参与人信息'))))))))}}</cy-btn>
+  <view class="bmbottom-pay-row">
+    <view class="bmbottom-sum" wx:if="{{selectedTicket}}">
+      <text class="bmbottom-sum__v">{{money.amount(totalAmount)}}</text>
+      <text class="bmbottom-sum__k">合计</text>
+    </view>
+    <cy-btn variant="primary" class="bmbottom-cta" loading="{{isPaying || paymentReadinessChecking}}" bindtap="handlePayment" bind:disabledtap="handlePayment" disabled="{{!canPay}}">{{!selectedTicket ? '暂不可报名：暂无可用票' : (hostResv.required && !waitlistOfferId ? '请先预约主持' : (quoteRefusal ? '暂不可报名' : ((ticketSoldOut && waitlistState !== 'OFFERED') || waitlistEligibility === 'ALREADY_REGISTERED' ? waitlistPaymentText : (signupClosed ? '报名已截止' : (isPaying ? '提交中…' : (paymentReadinessChecking ? '检查支付服务…' : (paymentReady === false && totalAmount > 0 ? '重新检查支付服务' : (selectedAddress ? ((hostShareConsentReady || hostShareChecked) ? (totalAmount > 0 ? (!quoteReady ? '确认价格并付款' : '付款') : '确认报名') : '请先勾选信息共享同意') : '请选择参与人信息'))))))))}}</cy-btn>
+  </view>
 </view>
 
 <!-- 报名/支付结果面板。2026-09-06 用户裁决「买完直接跳」:面板不放按钮,

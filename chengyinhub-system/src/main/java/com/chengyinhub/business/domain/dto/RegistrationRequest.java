@@ -99,6 +99,11 @@ public class RegistrationRequest {
     @Schema(description = "组合包/礼品业务码(可选)")
     private String offerCode;
 
+    /** 一次性一口价优惠码（可选，后台生成，核销后实付固定一口价） */
+    @Size(max = 32, message = "优惠码长度不能超过32个字符")
+    @Schema(description = "一次性一口价优惠码(可选)")
+    private String promoCode;
+
     /**
      * 促销报价指纹:来自 /api/registration/quote 的 {@code marketingSign}。
      *
@@ -116,6 +121,14 @@ public class RegistrationRequest {
 
     public void setOfferCode(String offerCode) {
         this.offerCode = offerCode == null || offerCode.trim().isEmpty() ? null : offerCode.trim();
+    }
+
+    public String getPromoCode() {
+        return promoCode;
+    }
+
+    public void setPromoCode(String promoCode) {
+        this.promoCode = promoCode == null || promoCode.trim().isEmpty() ? null : promoCode.trim().toUpperCase();
     }
 
     public String getMarketingSign() {

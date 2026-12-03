@@ -834,6 +834,9 @@ Page({
         profileName: p.realName || '',
         profilePhone: phone.length >= 7 ? phone.slice(0, 3) + '****' + phone.slice(-4) : phone,
         profile: checkoutProfile.profileView(this._signupParts || this._signupProfile || null, this._profileUi),
+        promoCode: '',
+        promoApplied: '',
+        promoError: '',
       },
     });
     this._trackBuy('checkout_open');
@@ -841,24 +844,85 @@ Page({
     if (!this._signupParts) this._fillCheckoutProfile(); // 进页预取还没回来/失败:结算层自己再取一次
   },
 
+  onCheckoutPromoInput(e) {
+    const val = (e && e.detail && e.detail.value) ? String(e.detail.value).trim().toUpperCase() : '';
+    this.setData({ 'checkout.promoCode': val, 'checkout.promoError': '' });
+  },
+
+  onCheckoutPromoApply() {
+    const code = ((this.data.checkout && this.data.checkout.promoCode) || '').trim().toUpperCase();
+    if (!code) {
+      this.setData({ 'checkout.promoError': '请输入优惠码' });
+      return;
+    }
+    this._selfPlayReqId = null;
+    this.setData({ 'checkout.promoCode': code, 'checkout.promoError': '' });
+    const topicId = (this.data.info && this.data.info.id) || this.data.id;
+    this._loadCheckoutFacts(topicId, code);
+  },
+
+  onCheckoutPromoClear() {
+    this._selfPlayReqId = null;
+    this.setData({ 'checkout.promoCode': '', 'checkout.promoApplied': '', 'checkout.promoError': '' });
+    const topicId = (this.data.info && this.data.info.id) || this.data.id;
+    this._loadCheckoutFacts(topicId, '');
+  },
+
   /* r2-store:结账层只读两样服务端事实 —— 报价(价格/减免/退款)与覆盖本主题的在售通票。
      只读,不建单、不改支付;建单仍由 onSelfPlayConfirm 原链路完成。 */
-  _loadCheckoutFacts(topicId) {
+  _loadCheckoutFacts(topicId, candidatePromo) {
     const seq = (this._checkoutSeq = (this._checkoutSeq || 0) + 1);
     const facts = this._checkoutFacts;
     const render = () => { if (seq === this._checkoutSeq && !this._unloaded) this.setData({ 'checkout.view': checkoutView(facts) }); };
     if (facts.option) this._quoteSeatProduct(facts, render);
-    else app.sendRequest({ url: '/api/registration/quote', method: 'POST', hideLoading: true, autoErrorToast: false,
-      header: { 'content-type': 'application/json' },
-      data: { ownerType: 1, ownerId: Number(topicId) },
-      success: (res) => {
-        if (res && String(res.code) === '200' && res.data) { facts.quoteState = 'ready'; facts.quote = res.data; }
-        else { facts.quoteState = 'refused'; facts.refusal = res && res.msg; }
-        render();
-      },
-      successStatusAbnormal: (res) => { facts.quoteState = 'refused'; facts.refusal = res && res.msg; render(); },
-      fail: () => { facts.quoteState = 'failed'; render(); },
-    });
+    else {
+      const activePromo = (typeof candidatePromo === 'string')
+        ? candidatePromo.trim().toUpperCase()
+        : ((this.data.checkout && this.data.checkout.promoApplied) || '');
+      const isPromoAttempt = typeof candidatePromo === 'string' && activePromo.length > 0;
+      const quoteBody = { ownerType: 1, ownerId: Number(topicId) };
+      if (activePromo) quoteBody.promoCode = activePromo;
+      app.sendRequest({ url: '/api/registration/quote', method: 'POST', hideLoading: true, autoErrorToast: false,
+        header: { 'content-type': 'application/json' },
+        data: quoteBody,
+        success: (res) => {
+          if (seq !== this._checkoutSeq || this._unloaded) return;
+          if (res && String(res.code) === '200' && res.data) {
+            facts.quoteState = 'ready'; facts.quote = res.data; facts.refusal = '';
+            const applied = res.data.promoCodeApplied && res.data.promoCode ? String(res.data.promoCode) : '';
+            this.setData({
+              'checkout.view': checkoutView(facts),
+              'checkout.promoApplied': applied,
+              'checkout.promoCode': applied || ((this.data.checkout && this.data.checkout.promoCode) || ''),
+              'checkout.promoError': '',
+            });
+            return;
+          }
+          if (isPromoAttempt) {
+            this.setData({ 'checkout.promoApplied': '', 'checkout.promoError': (res && res.msg) || '优惠码无效' });
+            return;
+          }
+          facts.quoteState = 'refused'; facts.refusal = res && res.msg;
+          render();
+        },
+        successStatusAbnormal: (res) => {
+          if (seq !== this._checkoutSeq || this._unloaded) return;
+          if (isPromoAttempt) {
+            this.setData({ 'checkout.promoApplied': '', 'checkout.promoError': (res && res.msg) || '优惠码无效' });
+            return;
+          }
+          facts.quoteState = 'refused'; facts.refusal = res && res.msg; render();
+        },
+        fail: () => {
+          if (seq !== this._checkoutSeq || this._unloaded) return;
+          if (isPromoAttempt) {
+            this.setData({ 'checkout.promoError': '网络异常，请重试' });
+            return;
+          }
+          facts.quoteState = 'failed'; render();
+        },
+      });
+    }
     app.sendRequest({ url: '/api/marketing/product/list', method: 'GET', hideLoading: true, autoErrorToast: false,
       data: { limit: 50 },
       success: (res) => { if (res && String(res.code) === '200' && Array.isArray(res.data)) { facts.products = res.data; render(); } },
@@ -1591,6 +1655,7 @@ Page({
         // OR-003:带上结算层报价的签名,服务端按它判价是否变过(老报价没有 quoteSign 就不带,沿用原链路)
         const quoted = that._checkoutFacts && that._checkoutFacts.quote;
         if (quoted && quoted.quoteSign) body.quoteSign = quoted.quoteSign;
+        if (quoted && quoted.promoCodeApplied && quoted.promoCode) body.promoCode = quoted.promoCode;
         // 3-5 票源归因:主题页这一单 ownerType=1,ownerId 就是「期」本身,
         // 所以直接拿建单参数喂 attributionPayload(它内部已判「捕获期 ≠ 下单期 ⇒ 不带」)。
         Object.assign(body, ticketSource.attributionPayload(topicId));

@@ -138,8 +138,11 @@ test('提交错误在固定动作区使用可访问 inline error，并为扩展�
   assert.match(wxml,
     /class="bmbottom"[\s\S]*?--baoming-action-extra: \{\{submitError && !\(quoteRefusal && activityInfo\.isSignUp === 1\) \? 'calc\(var\(--cy-btn-h\) \+ var\(--cy-space-2\)\)' : '0rpx'\}\}/)
   assert.match(wxss,
-    /\.bmbottom\s*,\s*\.bmbottom-spacer\s*\{[^}]*var\(--baoming-action-extra, 0rpx\)[^}]*env\(safe-area-inset-bottom\)/s,
-    '错误出现时动作栏和正文占位必须使用同一高度算式')
+    /\.bmbottom-spacer\s*\{[^}]*height:\s*calc\(200rpx \+ var\(--baoming-action-extra, 0rpx\) \+ env\(safe-area-inset-bottom\)\)/s,
+    '错误出现时正文占位必须使用扩展高度算式')
+  assert.match(wxss,
+    /\.bmbottom\s*\{[^}]*min-height:\s*calc\(200rpx \+ var\(--baoming-action-extra, 0rpx\) \+ env\(safe-area-inset-bottom\)\)/s,
+    '错误出现时动作栏必须使用同一最小高度算式且允许自适应增高')
 })
 
 test('报名与支付事实携带Checkout原registrationId及稳定原事件键', () => {

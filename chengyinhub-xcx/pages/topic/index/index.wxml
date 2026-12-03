@@ -507,10 +507,10 @@
   <!-- M2 自玩通行证:2026-10-22 业主 —— 「随时开玩」不直接付款,弹层只讲清买的是什么,按钮「去结算」进确认订单页。
        单独同意(不默认勾、不打包进按钮)随付款一起搬到确认订单页,口径不变。 -->
   <view class="bdim {{buyIn ? 'is-in' : ''}} {{reducedMotion ? 'is-still' : ''}}" wx:if="{{selfPlayConfirmShow}}" bindtap="onSelfPlayCancel" aria-role="button" aria-label="关闭" hover-class="cy-pressed" hover-stay-time="80"></view>
-  <view class="bsheet {{buyIn ? 'is-in' : ''}} {{reducedMotion ? 'is-still' : ''}}" wx:if="{{selfPlayConfirmShow}}" aria-role="dialog" aria-label="自玩门票">
+  <view class="bsheet {{buyIn ? 'is-in' : ''}} {{reducedMotion ? 'is-still' : ''}}" wx:if="{{selfPlayConfirmShow}}" aria-role="dialog" aria-label="标准单人票">
     <view class="bsheet__grab"></view>
     <view class="bsheet__x" bindtap="onSelfPlayCancel" aria-role="button" aria-label="关闭" hover-class="cy-pressed" hover-stay-time="80"><view class="bsheet__xi"></view></view>
-    <text class="bsheet__h">自玩门票</text>
+    <text class="bsheet__h">标准单人票</text>
     <text class="bsheet__sub">{{selfPlayValidText}}，不用选场次</text>
     <view class="hticket">
       <image class="hticket__im" src="{{img.fit((coverImages && coverImages[0]) || info.imgUrl, imgCtx, 'half', true)}}" data-raw="{{(coverImages && coverImages[0]) || info.imgUrl}}" binderror="onImgRenditionError" webp="{{true}}" mode="aspectFill" />
@@ -534,7 +534,8 @@
     view="{{checkout.view}}" profile-name="{{checkout.profileName}}" profile-phone="{{checkout.profilePhone}}" profile="{{checkout.profile}}"
     consent-checked="{{selfPlayConsentChecked}}" consent-hint="{{selfPlayConsentHint}}" consent-error="{{selfPlayConsentError || checkoutError}}"
     loading="{{selfPlayConfirmLoading}}"
-    bind:back="onCheckoutBack" bind:profile="onCheckoutProfile" bind:nameinput="onCheckoutNameInput" bind:namesave="onCheckoutNameSave" bind:phone="onCheckoutPhone" bind:consentchange="onSelfPlayConsentChange" bind:pass="onCheckoutPass" bind:pay="onSelfPlayConfirm" bind:requote="onCheckoutRequote" bind:notice="onCheckoutNotice" bind:play="onCheckoutPlay" />
+    promo-code="{{checkout.promoCode}}" promo-applied="{{checkout.promoApplied}}" promo-error="{{checkout.promoError}}"
+    bind:back="onCheckoutBack" bind:profile="onCheckoutProfile" bind:nameinput="onCheckoutNameInput" bind:namesave="onCheckoutNameSave" bind:phone="onCheckoutPhone" bind:consentchange="onSelfPlayConsentChange" bind:pass="onCheckoutPass" bind:pay="onSelfPlayConfirm" bind:requote="onCheckoutRequote" bind:notice="onCheckoutNotice" bind:play="onCheckoutPlay" bind:promoinput="onCheckoutPromoInput" bind:promoapply="onCheckoutPromoApply" bind:promoclear="onCheckoutPromoClear" />
 
   <cy-pass-reveal show="{{reveal.show}}" cover="{{reveal.cover}}" name="{{reveal.name}}" kind-text="{{reveal.kindText}}"
     until-text="{{reveal.untilText}}" days-text="{{reveal.daysText}}" duration-line="{{reveal.line}}" reduced-motion="{{reducedMotion}}"

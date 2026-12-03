@@ -59,7 +59,7 @@ function buildHeroCta(info, opts) {
   if (topicSaleClosed(d, o.now)) return { kind: 'closed', text: '已截止' };
   // j2 F-06:从俱乐部场次卡进来的人是来报这一场的,有可报名场次就先给场次,不推自玩通行证
   if (o.preferSession && Array.isArray(d.activityList) && d.activityList.length) return { kind: 'signup', text: '立即报名' };
-  if (Number(d.selfPlay) === 1) return { kind: 'selfplay', text: (o.priceText || '') + ' 随时开玩' };
+  if (Number(d.selfPlay) === 1) return { kind: 'selfplay', text: (o.priceText ? o.priceText + ' ' : '') + '立即购买' };
   return { kind: 'signup', text: '立即报名' };
 }
 
@@ -330,7 +330,7 @@ function buyOptions(info, products) {
   const out = [];
   const price = (v) => (v === undefined || v === null || v === '' || !Number.isFinite(Number(v)) ? null : Number(v));
   if (Number(d.selfPlay) === 1 && price(d.selfPlayPrice) !== null) {
-    out.push({ key: 'pass', kind: 'pass', name: '自玩门票', price: price(d.selfPlayPrice), people: 1 });
+    out.push({ key: 'pass', kind: 'pass', name: '标准单人票', price: price(d.selfPlayPrice), people: 1 });
     seatProductOptions(d.id, products).forEach((o) => out.push(o));
   }
   if ((d.activityList || []).length) {

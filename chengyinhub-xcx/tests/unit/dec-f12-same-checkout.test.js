@@ -85,7 +85,7 @@ test('结算视图:选中项换成多人票(名称、人数、合计、人均),�
   assert.equal(noCash.refusal, '现金支付暂未开通');
   const single = checkoutView({ info: INFO, quoteState: 'loading' });
   assert.equal(single.peopleText, '1 人');
-  assert.equal(single.single.title, '自玩门票', '单人结算层不变');
+  assert.equal(single.single.title, '标准单人票', '单人结算层不变');
 });
 
 test('多人票付款:同意 → 商品下单(只回传报价签名,不带金额)→ 预下单 → 微信支付 → 按单号回查 → 到账分步可邀请同伴', async () => {
@@ -157,7 +157,7 @@ test('单人自玩门票仍走原报价;从多人票回到单人时选项被清�
   h.vm.onSelfPlayGoCheckout({ type: 'tap', currentTarget: {} });
   const reg = h.last('/api/registration/quote');
   assert.deepEqual(reg.data, { ownerType: 1, ownerId: TOPIC });
-  assert.equal(h.vm.data.checkout.view.single.title, '自玩门票');
+  assert.equal(h.vm.data.checkout.view.single.title, '标准单人票');
   assert.equal(h.vm.data.checkout.view.peopleText, '1 人');
 });
 
