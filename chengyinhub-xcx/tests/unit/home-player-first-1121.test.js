@@ -9,10 +9,11 @@ const read = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8')
 const { homeGreeting, isPlaceholderNickname } = require('../../utils/index/home-greeting.js')
 const { buildHomeActionBanners } = require('../../utils/index/home-action-banner.js')
 
-test('轮播第一张是报名活动,成为俱乐部 / 成为商家排在末尾', () => {
+// 2026-12-04 用户改序:先揭开城市迷雾(玩的入口仍打头),成为商家排在末尾。
+test('轮播第一张是揭开城市迷雾,成为商家排在末尾', () => {
   const ids = buildHomeActionBanners().map((b) => b.id)
-  assert.equal(ids[0], 'home-action-activity')
-  assert.deepEqual(ids.slice(-2).sort(), ['home-action-club', 'home-action-merchant'])
+  assert.equal(ids[0], 'home-action-fog')
+  assert.equal(ids[ids.length - 1], 'home-action-merchant')
 })
 
 test('问候:自己的昵称带名字,游客与默认昵称只说「你好」', () => {

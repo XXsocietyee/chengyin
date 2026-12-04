@@ -24,8 +24,18 @@
                        class="v3-hero-action" aria-role="{{item.route ? 'button' : 'img'}}"
                        aria-label="{{item.route ? '打开' : ''}}{{item.name || '城瘾精选'}}"
                        hover-class="{{item.route ? 'cy-pressed' : 'none'}}" hover-stay-time="80">
-            <image class="v3-hero-motion" src="{{reducedMotion || bannerCurrent !== index ? item.poster : item.motionSrc}}" mode="aspectFit" data-idx="{{index}}" binderror="onHeroImgError" />
-            <view class="v3-hero-copy" wx:if="{{item.title}}">
+            <!-- 2026-12-04:整屏实拍短片。海报(视频第一帧)垫底,只有当前页挂 video;减弱动态 / 弱网 / 失败只留海报 -->
+            <view class="v3-hero-media {{bannerCurrent === index ? 'is-on' : ''}}">
+              <image class="v3-hero-poster" src="{{item.poster}}" mode="aspectFill" />
+              <video wx:if="{{heroVideoOn && heroVisible && bannerCurrent === index}}" id="heroVideo{{index}}" data-inx="{{index}}"
+                     class="v3-hero-video" src="{{item.videoSrc}}" poster="{{item.poster}}"
+                     autoplay muted="{{true}}" loop="{{!item.hasIntro}}"
+                     initial-time="{{item.hasIntro && !heroIntro ? heroIntroSeconds : 0}}"
+                     controls="{{false}}" show-center-play-btn="{{false}}" show-fullscreen-btn="{{false}}" show-play-btn="{{false}}"
+                     show-progress="{{false}}" enable-progress-gesture="{{false}}" show-mute-btn="{{false}}" object-fit="cover"
+                     bindended="onHeroVideoEnded" binderror="onHeroVideoError"></video>
+            </view>
+            <view class="v3-hero-copy {{bannerCurrent === index ? 'is-on' : ''}}" wx:if="{{item.title}}">
               <text class="v3-hero-action-title">{{item.title}}</text>
             </view>
             <view class="v3-hero-fade v3-hero-fade--action"></view>

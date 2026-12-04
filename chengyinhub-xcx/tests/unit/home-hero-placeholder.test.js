@@ -11,22 +11,25 @@ const actionBannerSource = fs.readFileSync(ACTION_BANNER_JS, 'utf8');
 
 test('首页行动 Banner 使用真实本地位图海报，不回退到旧随机占位图', () => {
   const filenames = [
-    'home-banner-club.jpg',
-    'home-banner-merchant.jpg',
-    'home-banner-friends.jpg',
+    'home-hero-fog.jpg',
+    'home-hero-club.jpg',
+    'home-hero-friends.jpg',
+    'home-hero-shop.jpg',
   ];
 
   assert.doesNotMatch(actionBannerSource, /home-banner-[123]\.jpg|route_(?:city|free)_cover\.png/);
   filenames.forEach((filename) => {
     const assetPath = path.join(IMAGE_DIR, filename);
-    assert.match(actionBannerSource, new RegExp(`/images/${filename}`));
+    // 海报路径由 key 拼出:'/images/home-hero-' + key + '.jpg'
+    assert.match(actionBannerSource, /'\/images\/home-hero-' \+ item\.key \+ '\.jpg'/);
     assert.ok(fs.existsSync(assetPath), `${filename} must be checked into the mini-program assets`);
 
     const asset = fs.readFileSync(assetPath);
     const magic = asset.subarray(0, 8).toString('hex');
     assert.ok(magic === '89504e470d0a1a0a' || magic.startsWith('ffd8ff'),
       `${filename} must be a local PNG/JPEG bitmap asset (got ${magic})`);
-    assert.ok(asset.length > 10000, `${filename} must contain the banner artwork, not an empty fallback`);
+    // 2026-12-04:海报只是视频首帧垫底(主包资源棘轮只准降),最暗的一张约 5.8KB;低于 4KB 说明是空图。
+    assert.ok(asset.length > 4000, `${filename} must contain the banner artwork, not an empty fallback`);
   });
 });
 

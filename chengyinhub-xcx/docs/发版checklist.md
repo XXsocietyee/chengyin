@@ -42,6 +42,15 @@
          同时在微信后台「开发管理 → 服务器域名」的 downloadFile 合法域名里确认有这台主机。
       4. 把地址填进 `utils/config.js` 的 `roamAtmosVideoUrl`(默认空 = 不播)。地址不是密钥,可以随发版提交。
       5. 真机确认:首次进漫游播一次、点一下能跳过、播完先压暗再整层淡出到地图上不闪白;再进不重播;弱网 / 减弱动态直接不播。
+- [ ] **首页横幅短片(2026-12-04)**:四段 mp4 **不进仓库、不进小程序包**(Mixkit 许可不允许单独再分发)。
+      1. 在仓库根跑 `bash assets/covers/home-video-banners/build.sh`(要 curl + ffmpeg),产物在该目录 `out/`:
+         `home-banner-fog.mp4` / `home-banner-club.mp4` / `home-banner-friends.mp4` / `home-banner-shop.mp4`(共约 3.8 MB),
+         sha256 对照同目录 `manifest.json` 的 `videos`。
+      2. 上传到生产静态目录 `/profile/home-banners/`(与旧 GIF 同目录),浏览器无登录打开
+         `https://www.chengyinhub.com/prod-api/profile/home-banners/home-banner-fog.mp4` 能播、`Content-Type: video/mp4` 才算好。
+      3. 没传之前玩家只看到包内海报(视频第一帧),不报错;传好后无需重新发版。
+      4. 真机确认:冷启动进首页第一张白雾散开只出现一次;切走再回来、切 tab 回来都不再起雾;
+         横幅底部露出「编辑精选」标题;减弱动态 / 2G·3G 只显示海报。
 - [ ] **故事手写体(第十一轮 g4,j3 F19)**:龙藏体 Long Cang 不再从 fonts.gstatic.com 加载(国内不可靠),
       `utils/config.js` 的 `storyFontUrl` 指向自己的 OSS:`https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/static/fonts/longcang-v21.ttf`。
       字体**不进仓库、不进小程序包**(约 5.15 MB)。没传之前玩家看到的是系统字体,不报错。

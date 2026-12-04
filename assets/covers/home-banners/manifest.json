@@ -6,35 +6,17 @@
       "sha256": "42db4b7e1f40a3240e4e9c5fbc826246070bb36721fca578bbb3699079114312",
       "width": 320
     },
-    "home-banner-club.jpg": {
-      "bytes": 14227,
-      "height": 286,
-      "sha256": "5f80160d8236cef778ee0bab68d3106d63c19975ec013a007d0887328f4eba35",
-      "width": 400
-    },
     "home-banner-friends.gif": {
       "bytes": 376650,
       "height": 228,
       "sha256": "3bb552589764dbf1e706878e1fa6583c0cbbbaa566be83f33bf2890aef63e5f2",
       "width": 320
     },
-    "home-banner-friends.jpg": {
-      "bytes": 36926,
-      "height": 572,
-      "sha256": "ec34186e7dec991aa8fb9cf88e31387276e3adf04aa3beb18f6c63f096006a88",
-      "width": 800
-    },
     "home-banner-merchant.gif": {
       "bytes": 292612,
       "height": 228,
       "sha256": "ce8ae51fe4ff32faf06c9768de2698d4c29843a09143a1d406260c86058d0afe",
       "width": 320
-    },
-    "home-banner-merchant.jpg": {
-      "bytes": 12760,
-      "height": 286,
-      "sha256": "7b67ec362dfb762979d88b308e906ce614c858aef0112cc8d46eddcf5d3c2350",
-      "width": 400
     },
     "memoji/curly.png": {
       "bytes": 180240,
@@ -49,7 +31,7 @@
       "sha256": "6d566e98c3fa957f35324e4b6d706bc80c80138aae345f76a5f95b5cc7a46832"
     }
   },
-  "note": "首页行动 Banner 产物清单。改动生成脚本或素材后必须重跑生成器,否则契约门禁会因 sha256 不符而红。",
+  "note": "\u9996\u9875\u884c\u52a8 Banner \u4ea7\u7269\u6e05\u5355\u3002\u6539\u52a8\u751f\u6210\u811a\u672c\u6216\u7d20\u6750\u540e\u5fc5\u987b\u91cd\u8dd1\u751f\u6210\u5668,\u5426\u5219\u5951\u7ea6\u95e8\u7981\u4f1a\u56e0 sha256 \u4e0d\u7b26\u800c\u7ea2\u3002",
   "producers": {
     "_banner_io.py": "e99cdb4bc2fb5829dbbab0aa62a268032a7c17c4a4ee17a443b9d469b1c863be",
     "extract_memoji.py": "1a3f15528832b61dfed7524612179f25481c39cb638d2cfdcc4bf284b2ade164",

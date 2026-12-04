@@ -9,7 +9,11 @@ const policy = require('../../utils/identity/identity-policy.js');
 const roleGuard = require('../../utils/roleGuard.js');
 const indexFormat = require('../../utils/index/index-format.js');
 const { decorateFeedCards } = require('../../utils/index/feed-card.js');
-const { buildHomeActionBanners, openHomeActionBanner } = require('../../utils/index/home-action-banner.js');
+const { buildHomeActionBanners, openHomeActionBanner, homeHeroBannerHeight, HOME_HERO_INTRO_SECONDS } = require('../../utils/index/home-action-banner.js');
+const heroConfig = require('../../utils/config.js');
+// 首张片头的白雾每次冷启动只播一次:模块级标记,切 tab 回来不再重播。
+let heroIntroPlayed = false;
+const HERO_SLOW_NETWORKS = ['2g', '3g', 'none', 'unknown'];
 const { homeGreeting } = require('../../utils/index/home-greeting.js');
 const { readReducedMotion } = require('../../utils/motion-preference.js');
 const { openScene } = require('../../utils/scene-entry.js');
@@ -382,7 +386,11 @@ Page({
     heroActionsRight: 16,
     heroActionsReserve: 68,
     scrollH: 0,      // 主滚动区高度(px) = 全屏可视高
-    heroBannerH: 640, // 启动占位；同步布局后撑满首屏视觉
+    heroBannerH: 640, // 启动占位;同步布局后 = 全屏 - 底栏 - 96px 露出区(见 homeHeroBannerHeight)
+    heroVideoOn: false, // 横幅实拍视频:减弱动态 / 弱网 / 地址不受信 / 加载失败 → 只显示包内海报
+    heroVisible: true,  // 页面隐藏时卸掉视频,不在后台解码
+    heroIntro: !heroIntroPlayed, // 第一张从 0 秒(白雾散开)起播;播过后从 HOME_HERO_INTRO_SECONDS 起
+    heroIntroSeconds: HOME_HERO_INTRO_SECONDS,
     sectionMinH: 600, // 第 2/3 磁吸段落一屏视觉高度
     snapScrollTop: 0,
     reducedMotion: false,  // 读玩家路径共享的动效偏好;true 时 hero 入场不播
@@ -491,6 +499,7 @@ Page({
     // 初始化关键位置（只执行一次）
     that._layoutChrome();   // 胶囊对齐 + 分屏高度(同步,首屏即正确)
     that.setData({ reducedMotion: readReducedMotion() });
+    that._initHeroVideo();
 
     // 启动倒计时定时器
     that.startCountdownTimer();
@@ -676,7 +685,7 @@ Page({
    * 页面显示时 - 修复返回页面时的问题
    */
   onShow() {
-    this.setData({ fontScaleStyle: readPageStyle() });
+    this.setData({ fontScaleStyle: readPageStyle(), heroVisible: true });
     // L10-002:切回首页不是定位动作。只有离开时定位请求仍在途，才续读同意并取城市；城市只是问候。
     const resumeHomeLocation = this._resumeHomeLocation === true;
     const resumeOpts = this._locationResumeOpts;
@@ -777,6 +786,7 @@ Page({
    * 页面隐藏时
    */
   onHide() {
+    if (this.data.heroVisible) this.setData({ heroVisible: false });
     // 在途定位被这次离开打断时才续；普通切 tab 不记续跑。
     this._resumeHomeLocation = this._locationRequestInFlight === true || this._resumeHomeLocation === true;
     if (!this._resumeHomeLocation) this._locationResumeOpts = null;
@@ -951,7 +961,8 @@ Page({
     } catch (e) {}
     this._recoSnapPx = winW * 650 / 750;
     const winH = sys.screenHeight || sys.windowHeight;
-    const heroBannerH = Math.round(winH * 0.90);
+    // 2026-12-04:横幅几乎铺满,但底栏上方留 96px 露出下一区块,提示可以上滑(用户裁决;原 90% 在有底栏时下一屏一点都露不出)。
+    const heroBannerH = homeHeroBannerHeight(sys);
     const sectionMinH = Math.round(winH * 0.86);
     this.setData({
       capsuleTop,
@@ -1043,15 +1054,40 @@ Page({
   // banner 轮播切换
   onBannerChange(e) {
     const cur = (e.detail && e.detail.current) || 0;
-    if (cur !== this.data.bannerCurrent) this.setData({ bannerCurrent: cur });
+    if (cur === this.data.bannerCurrent) return;
+    // 离开第一张即算片头已看过:再回来从片头之后起播,白雾只出现一次。
+    if (this.data.heroIntro) heroIntroPlayed = true;
+    this.setData({ bannerCurrent: cur, heroIntro: false });
   },
 
-  // 远端动态 GIF 加载失败时立即回退包内本地 poster，绝不留黑洞
-  onHeroImgError(e) {
-    const idx = Number(e && e.currentTarget && e.currentTarget.dataset && e.currentTarget.dataset.idx);
+  _initHeroVideo() {
+    if (this.data.reducedMotion) return;
+    const first = (this.data.heroBannerList || [])[0];
+    if (!first || !heroConfig.isTrustedAssetUrl(first.videoSrc)) return;
+    if (typeof wx.getNetworkType !== 'function') return;
+    wx.getNetworkType({
+      success: (res) => {
+        if (this._unloaded) return;
+        if (HERO_SLOW_NETWORKS.indexOf(res && res.networkType) < 0) this.setData({ heroVideoOn: true });
+      },
+    });
+  },
+
+  // 第一张不 loop:片头播完后跳回片头之后,手动循环,白雾不再出现。
+  onHeroVideoEnded(e) {
+    const idx = Number(e.currentTarget.dataset.inx) || 0;
     const item = (this.data.heroBannerList || [])[idx];
-    if (!item || !item.poster || item.motionSrc === item.poster) return;
-    this.setData({ ['heroBannerList[' + idx + '].motionSrc']: item.poster });
+    if (!item || !item.hasIntro) return;
+    heroIntroPlayed = true;
+    if (this.data.heroIntro) this.setData({ heroIntro: false });
+    const ctx = wx.createVideoContext('heroVideo' + idx, this);
+    ctx.seek(HOME_HERO_INTRO_SECONDS);
+    ctx.play();
+  },
+
+  // 视频没传上服务器 / 解码失败:整组退回包内海报,不重试、不提示。
+  onHeroVideoError() {
+    if (this.data.heroVideoOn) this.setData({ heroVideoOn: false });
   },
 
   onRecoTransition(e) {

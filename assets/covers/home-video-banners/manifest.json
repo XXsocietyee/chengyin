@@ -1,0 +1,41 @@
+{
+  "posters": {
+    "home-hero-club.jpg": {
+      "bytes": 5858,
+      "sha256": "6bf50af3d5056e3331af41b50569e8c0ef10ee7f458b5d2f5a93d5d5403a9a92"
+    },
+    "home-hero-fog.jpg": {
+      "bytes": 16572,
+      "sha256": "f6d9e9c1c375826c7fe907ba8587d685886af208b4f2d8b402109b740f4d1535"
+    },
+    "home-hero-friends.jpg": {
+      "bytes": 8019,
+      "sha256": "5b22fcb57121169f8abeebcbd5085d3ee3ddcd5deedab23058608690a4f5486a"
+    },
+    "home-hero-shop.jpg": {
+      "bytes": 7084,
+      "sha256": "5ce7075a4adcdc401579a57b25ab747c9181e404549a0197c33967cb56ea16f0"
+    }
+  },
+  "producers": {
+    "build.sh": "f670b1366bd0c73f6270c299661177e5737059d1758eddd4a4e6582588d813ad"
+  },
+  "videos": {
+    "home-banner-club.mp4": {
+      "bytes": 326320,
+      "sha256": "20fbccb29d8f7683945f3be9ad96212512f7d98a726d8ff3262c366e9bf12a06"
+    },
+    "home-banner-fog.mp4": {
+      "bytes": 2240484,
+      "sha256": "b795090591f22e324e6ef1bc42ba8911b905c0ebc82a5bacf0a107b1bd836843"
+    },
+    "home-banner-friends.mp4": {
+      "bytes": 801666,
+      "sha256": "f4b7738df7ad2eae7c40a71977534d02ba5cba4fa0c9ca63a26bc97bfdca0690"
+    },
+    "home-banner-shop.mp4": {
+      "bytes": 424205,
+      "sha256": "27e3fb0a48cc6625c26aa78b9e6fbde05b17d331f2e78fa698e4b829378bae78"
+    }
+  }
+}
