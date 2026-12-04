@@ -1578,12 +1578,13 @@ page { background: var(--cy-color-bg-page); }
    边距给行不给滚动容器:scroll-view 加 padding 会把内容框撑出屏幕。 */
 /* 左右各留 96rpx:右侧那条是音乐键的通道(键宽 88rpx + 右边距 28rpx)。
    居中排版不能只加右边距 —— 那会把整段推偏,所以两边一起收。 */
-.st-line{ margin:0 72rpx 96rpx; text-align:center;
-  font-size:34rpx; line-height:1.95; color:var(--cy-color-text-primary); /* ds-ok 故事流正文比常规正文大一档，支持手指上下快速拖看上下文 */
-  opacity:.88; transform:none; filter:none;
-  transition:opacity .18s ease; }
-.st-line.from-top{ transform:none; }
-.st-line.is-in{ opacity:1; transform:none; filter:none; }
+.st-line{ margin:0 88rpx 220rpx; text-align:center;
+  font-size:34rpx; line-height:1.95; color:var(--cy-color-text-primary); /* ds-ok 宇宙风格故事流:手指上下拖动时由虚到实缩放浮入 */
+  opacity:0; transform:translateY(1.95em) scale(.78); filter:blur(22rpx);
+  transition:opacity var(--cy-motion-read-fade) ease, transform var(--cy-motion-read-rise) cubic-bezier(.22,1,.36,1), filter var(--cy-motion-read-fade) ease;
+  transition-delay:var(--d, 0s); }
+.st-line.from-top{ transform:translateY(-1.95em) scale(.78); }
+.st-line.is-in{ opacity:1; transform:translateY(0) scale(1); filter:blur(0); }
 /* 这一章的音频:常驻右侧,不随正文滚动 */
 /* 音乐键钉在右下(样机 .tmus:right:14px; bottom:150px)。
    之前它压住正文是因为段距只有 72rpx、屏幕上同时挤着好几段;
