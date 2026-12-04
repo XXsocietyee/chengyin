@@ -96,13 +96,12 @@ test('B4 decline persists for this run, reopening does not prompt/read GPS, new 
   reopened.onEnableLocation(); assert.equal(setting, 1);
   assert.equal(require('../../pages/play/utils/story-resume').read(reopened._runSessionScope()).locationDeclined, false);
 });
-test('u1 actual footer height includes safe area; stale and hidden measurements cannot replace it', () => {
+test('u1 checkout footer sits in normal flow with its own safe-area padding; no measured spacer left behind', () => {
   let def; global.Component = d => { def = d; };
   const file = require.resolve('../../pages/topic/components/cy/self-play-checkout/index.js'); delete require.cache[file]; require(file);
-  const callbacks = [], c = Object.assign({}, def.methods, { data: { show: true, footerHeight: 0 },
-    setData(v) { Object.assign(this.data,v); }, createSelectorQuery: () => ({ select: () => ({ boundingClientRect(fn) { callbacks.push(fn); return { exec() {} }; } }) }) });
-  c.measureFooter(); c.measureFooter(); callbacks[1]({ height: 240 }); callbacks[0]({ height: 190 });
-  assert.equal(c.data.footerHeight, 240); c.data.show = false; callbacks[1]({ height: 300 }); assert.equal(c.data.footerHeight, 240);
+  // 2026-12-04:底栏不再悬浮,实测高度垫片随之删除;钉住不再留下无人渲染的 footerHeight / measureFooter。
+  assert.equal(typeof def.methods.measureFooter, 'undefined');
+  assert.ok(!def.data || !('footerHeight' in def.data));
   // 2026-12-04:#38(459bad0e)「结算页零重叠」把底栏 .ck__bar 从悬浮(absolute)改回正常文档流,排在 scroll-view 里内容之后,
   // 不再需要按实测高度垫 .ck__end-space;安全区改由 .ck__bar 自己的 padding-bottom 承担。断言新事实,并钉住不回到悬浮遮挡。
   const source = fs.readFileSync(require.resolve('../../pages/topic/components/cy/self-play-checkout/index.wxml'), 'utf8');

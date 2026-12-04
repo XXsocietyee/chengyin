@@ -25,7 +25,7 @@ test('D6:主题库入口仍只在商店页 ready 且服务端开放(member)时�
   const ordersAt = wxml.indexOf(`<block wx:elif="{{tab === 'orders'}}">`)
   assert.ok(shopAt > 0 && ordersAt > shopAt, 'shop → orders 同一条 wx:elif 链')
   const shop = wxml.slice(shopAt, ordersAt)
-  assert.match(shop, /<block wx:if="\{\{state === 'ready'\}\}">\s*<view class="mk-row mk-row--go" wx:if="\{\{member\}\}" bindtap="goLibrary"/)
+  assert.match(shop, /<block wx:if="\{\{state === 'ready'\}\}">\s*<view class="mk-row mk-row--go(?: cy-fade-in)?" wx:if="\{\{member\}\}" bindtap="goLibrary"/)
   assert.match(shop, /<\/block>\s*<\/block>\s*$/, 'shop 分支收口后紧接 orders,中间不夹独立块')
   assert.equal((wxml.match(/bindtap="goLibrary"/g) || []).length, 1, '主题库入口只此一处,不串到 orders/gifts')
 })

@@ -49,9 +49,9 @@
           </view>
         </block>
       </block>
-      <!-- 2026-12-04 修 CI:#20(6e1f4e4e)把「主题库/兑换码」并回 shop 分支后,orders/gifts 分支才真正接进骨架屏 wx:elif 链,
-           按 motion-1118 ④ 给各分支直接子元素补 cy-fade-in(与 shop 分支一致) -->
       <block wx:elif="{{tab === 'orders'}}">
+        <!-- 2026-12-04 修 CI:#20(6e1f4e4e)把「主题库/兑换码」并回 shop 分支后,orders/gifts 分支才真正接进骨架屏 wx:elif 链,
+             按 motion-1118 ④ 给各分支直接子元素补 cy-fade-in(与 shop 分支一致) -->
         <cy-empty fill class="cy-fill-state cy-fade-in" size="lg" wx:if="{{!orders.length && !passOrders.length}}" kind="empty" title="还没有通行证订单" />
         <view class="mk-group cy-fade-in" wx:if="{{passOrders.length}}">
           <view class="mk-row" wx:for="{{passOrders}}" wx:key="key" data-no="{{item.key}}" bindtap="openPassOrder" hover-class="cy-pressed" hover-stay-time="80" aria-role="button" aria-label="{{item.name}} {{item.state}}">
