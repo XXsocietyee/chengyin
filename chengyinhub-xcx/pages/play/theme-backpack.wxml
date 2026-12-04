@@ -1,9 +1,7 @@
-<!-- a1-v3-21(2026-11-10 业主「背包…页面应该是新页面」):背包是整屏页面(左上返回、居中标题、从右推入),不再是底部半屏;
-     物品详情 / 选择费用等子面板照旧是半屏,盖在这一页上面。状态与动作仍是本页 themeBackpack,不另开一局。 -->
-<view class="tbp tb-player-sheet" wx:if="{{themeBackpackOpen}}" style="--cy-comp-sheet-max-h:calc(100vh - {{chrome.sheetTop}}px);--tbp-top:{{chrome.contentTop}}px">
-<view class="tbp__nav" style="top:{{chrome.actionTop}}px"><view class="tbp__back" bindtap="closeThemeBackpack" aria-role="button" aria-label="返回" hover-class="cy-pressed" hover-stay-time="80"><cy-icon name="back" size="32" /></view><text class="tbp__title">背包</text></view>
-<scroll-view class="tbp__scroll" scroll-y enhanced show-scrollbar="{{false}}">
-<view class="tb-sheet tbp__body">
+<!-- 背包以底部弹窗形式呈现（<cy-sheet>），物品详情 / 选择费用等子面板在打开时自动切至对应子弹窗 -->
+<cy-sheet show="{{themeBackpackOpen && !themePlanKey && !themeItemDetail && !themeCostChoice && !themeQuestChoice && !themeRewardPreview && !themePendingClaim && !themeTradeForm}}" title="" closable="{{false}}" handle="{{true}}" footer="{{false}}" bind:close="closeThemeBackpack" class="tb-player-sheet" style="--cy-comp-sheet-max-h:calc(100vh - {{chrome.sheetTop}}px)">
+<view class="tb-sheet tb-sheet--popup">
+<view class="tb-head"><text class="tb-title tb-head__title">背包</text><view class="tb-close" bindtap="closeThemeBackpack" aria-label="关闭背包" hover-class="cy-pressed" hover-stay-time="80" aria-role="button"><cy-icon name="close-sm" size="32" /></view></view>
 <view class="tb-summary tb-group">
  <block wx:if="{{themeBag.capacity > 0}}"><text class="tb-purpose">背包装载</text><text class="tb-total {{themeBag.used >= themeBag.capacity ? 'tb-warning' : ''}}">{{themeBag.used}} <text class="tb-total-unit">/ {{themeBag.capacity}} 格</text></text></block>
  <view class="tb-slots" wx:if="{{themeBag.capacity > 0 && themeBag.capacity <= 24}}" aria-label="已用 {{themeBag.used}} 格，共 {{themeBag.capacity}} 格"><view wx:for="{{tbAttr.slots(themeBag.used, themeBag.capacity)}}" wx:key="index" class="tb-slot {{item ? 'is-on' : ''}} {{item && themeBag.used >= themeBag.capacity ? 'is-full' : ''}}"></view></view>
@@ -36,8 +34,8 @@
  <text class="tb-section" wx:if="{{themeBag.pendingRows.length}}">待领取</text>
  <view class="tb-group" wx:if="{{themeBag.pendingRows.length}}"><view class="tb-row" wx:for="{{themeBag.pendingRows}}" wx:key="id"><view class="tb-avatar tb-avatar--illus"><cy-illus name="points" size="88" bare="{{true}}" loop="{{false}}" reduced-motion="{{reducedMotion}}" /></view><view class="tb-copy"><text class="tb-name">{{item.name || '待领奖励'}}</text><text class="tb-purpose">×{{item.quantity}}<text wx:if="{{item.slots !== undefined}}"> · 占 {{item.slots}} 格</text></text></view><view class="tb-button tb-button--small {{!item.canClaim || themeBagBusy ? 'is-busy' : ''}}" data-operation="RECEIVE" data-id="{{item.id}}" bindtap="onThemeBagAction" aria-label="领取{{item.name || '待领奖励'}}" hover-class="cy-pressed" hover-stay-time="80" aria-role="button">领取</view></view></view>
  <text class="tb-section">随身物品</text>
- <!-- a1-v3-16(2026-11-10 业主「物品下面应该也是一行两个的正方形…正常有样式的空态是灰色的」):一行两格的方块;没装东西的格子是灰色方块,至少两行 -->
- <view class="tb-items" aria-label="随身物品 {{themeBag.items.length}} 件"><view class="tb-item" wx:for="{{themeBag.items}}" wx:key="id" data-id="{{item.id}}" bindtap="openThemeItem" aria-label="查看{{item.name}}，×{{item.quantity}}" hover-class="tb-item--press" hover-stay-time="80" aria-role="button"><image wx:if="{{item.image}}" class="tb-item__img" src="{{item.image}}" mode="aspectFill" /><view wx:else class="tb-item__illus"><cy-illus name="{{item.illus || 'gem'}}" size="150" loop="{{false}}" reduced-motion="{{reducedMotion}}" /></view><view class="tb-item__ft"><text class="tb-item__name">{{item.name}}</text><text class="tb-item__qty">×{{item.quantity}}</text></view></view><view class="tb-item tb-item--empty" wx:for="{{tbAttr.pad(themeBag.items.length)}}" wx:key="*this" aria-hidden="true"></view></view>
+ <view class="tb-empty" wx:if="{{!themeBag.items.length}}">还没有随身物品</view>
+ <view class="tb-items" wx:else aria-label="随身物品 {{themeBag.items.length}} 件"><view class="tb-item" wx:for="{{themeBag.items}}" wx:key="id" data-id="{{item.id}}" bindtap="openThemeItem" aria-label="查看{{item.name}}，×{{item.quantity}}" hover-class="tb-item--press" hover-stay-time="80" aria-role="button"><image wx:if="{{item.image}}" class="tb-item__img" src="{{item.image}}" mode="aspectFill" /><view wx:else class="tb-item__illus"><cy-illus name="{{item.illus || 'gem'}}" size="150" loop="{{false}}" reduced-motion="{{reducedMotion}}" /></view><view class="tb-item__ft"><text class="tb-item__name">{{item.name}}</text><text class="tb-item__qty">×{{item.quantity}}</text></view></view></view>
 </block>
 <block wx:elif="{{themeBackpackTab === 'clues'}}"><view class="tb-empty" wx:if="{{!themeBag.clues.length}}">还没有线索</view><view class="tb-group tb-clue" wx:for="{{themeBag.clues}}" wx:key="id"><view class="tb-clue__illus"><cy-illus name="clue" size="96" bare="{{true}}" loop="{{false}}" reduced-motion="{{reducedMotion}}" /></view><text class="tb-name">{{item.name}}</text><text wx:if="{{item.scopeText}}" class="tb-purpose">{{item.scopeText}}</text><image wx:if="{{item.image}}" src="{{item.image}}" mode="widthFix" /><text wx:if="{{item.content}}" class="tb-clue-copy">{{item.content}}</text><text wx:if="{{item.emptyText}}" class="tb-purpose">{{item.emptyText}}</text><block wx:for="{{item.blocks}}" wx:key="index" wx:for-item="block"><text wx:if="{{block.source}}" class="tb-purpose">{{block.source}}</text><text wx:if="{{block.text}}" class="tb-clue-copy" user-select>{{block.text}}</text><image wx:for="{{block.images}}" wx:key="*this" wx:for-item="url" src="{{url}}" mode="widthFix" data-url="{{url}}" data-urls="{{block.images}}" bindtap="previewThemeClueImage" hover-class="cy-pressed" hover-stay-time="80" aria-role="button" aria-label="查看{{item.name}}图片" /></block></view></block>
 <block wx:else>
@@ -56,8 +54,7 @@
 
 </block>
 </view>
-</scroll-view>
-</view>
+</cy-sheet>
 <cy-sheet show="{{!!themeItemDetail}}" title="" closable="{{false}}" handle="{{true}}" footer="{{false}}" bind:close="closeThemeItem" class="tb-player-sheet" style="--cy-comp-sheet-max-h:calc(100vh - {{chrome.sheetTop}}px)">
 <view class="tb-sheet"><view class="tb-close" bindtap="closeThemeItem" aria-label="关闭面板" hover-class="cy-pressed" hover-stay-time="80" aria-role="button"><cy-icon name="close-sm" size="32" /></view>
 <block wx:if="{{themeItemDetail}}"><view class="tb-item-hero"><image wx:if="{{themeItemDetail.image}}" class="tb-avatar tb-avatar--hero" src="{{themeItemDetail.image}}" mode="aspectFill" /><view wx:else class="tb-avatar tb-avatar--hero">{{themeItemDetail.initial}}</view><text class="tb-title">{{themeItemDetail.name}}</text></view>

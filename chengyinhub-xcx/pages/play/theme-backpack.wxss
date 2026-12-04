@@ -10,6 +10,9 @@
 .chfull .fx-story__t.theme-chapter-nav{position:absolute;left:210rpx;text-align:center;right:210rpx;font-size:var(--cy-type-body);line-height:40px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis} /* 主题名 · 章节名过长时单行省略,折行会压到下方指南针 */
 /* a1-v3-13-14 标题居中:左右对称各让 210rpx(右侧是胶囊,左侧是返回 / 雷达),试玩与正式同一条中线 */
 .tb-sheet{min-height:50vh;padding:var(--cy-space-4) 0 var(--cy-space-5);color:var(--cy-comp-sheet-player-text)}
+.tb-sheet--popup{min-height:42vh;padding:var(--cy-space-2) 0 calc(var(--cy-space-5) + env(safe-area-inset-bottom))}
+.tb-head{display:flex;align-items:center;justify-content:space-between;margin:0 0 var(--cy-space-4)}
+.tb-head__title{margin:0;font-size:var(--cy-type-section-title);font-weight:700;line-height:1.25}
 .tb-title{display:block;font-size:var(--cy-type-page-title);font-weight:700;line-height:1.2;margin:var(--cy-space-4) 0 var(--cy-space-5);overflow-wrap:anywhere}
 .tb-close{display:flex;align-items:center;justify-content:center;margin-left:auto;width:var(--cy-btn-h);height:var(--cy-btn-h);border-radius:var(--cy-radius-pill);font-size:var(--cy-type-section-title);color:var(--cy-comp-sheet-player-text);background:var(--cy-comp-sheet-player-surface)}
 /* r2 规则 2:关闭钮在右上角;紧跟的标题上提到同一行,右侧让出关闭钮 */
