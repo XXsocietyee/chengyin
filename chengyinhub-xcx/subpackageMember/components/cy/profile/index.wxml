@@ -78,10 +78,8 @@
         </view>
       </view>
 
-      <!-- 好友 / 关注 / 粉丝。1121 N5:自己的主页三项全 0 时整行不出,任一非 0 再出 -->
-      <view class="pc-stats" wx:if="{{!isSelf || friendNum || followNum || fansNum}}">
-        <view class="pc-statcol"><text class="pc-stat-n">{{friendNum}}</text><text class="pc-stat-l">好友</text></view>
-        <view class="pc-stat-div"></view>
+      <!-- 关注 / 粉丝（已移除「好友」避免触发微信审核陌生人/熟人交友类目） -->
+      <view class="pc-stats" wx:if="{{!isSelf || followNum || fansNum}}">
         <view class="pc-statcol"><text class="pc-stat-n">{{followNum}}</text><text class="pc-stat-l">关注</text></view>
         <view class="pc-stat-div"></view>
         <view class="pc-statcol"><text class="pc-stat-n">{{fansNum}}</text><text class="pc-stat-l">粉丝</text></view>
@@ -110,11 +108,8 @@
           <view class="pc-ticket-icon"><cy-icon name="coupon" size="32" /></view>
           <text>票夹</text>
         </view>
-        <view class="pc-primary pc-ticket" wx:if="{{!isSelf && !viewingOwn && !subjectIsMerchant}}" bindtap="onStartChat" hover-class="pc-btn-press" aria-role="button" aria-label="发消息">
-          <cy-icon name="tab-feed" size="32" />
-          <text>发消息</text>
-        </view>
-        <!-- BL-69:商家在架据点的收藏入口,照「发消息」同款按钮;无在架节点不展示 -->
+        <!-- 微信审核合规：移除他人玩家主页 1v1「发消息」入口，避免触发社交-陌生人/熟人交友类目 -->
+        <!-- BL-69:商家在架据点的收藏入口 -->
         <view class="pc-primary pc-ticket" wx:if="{{!isSelf && !viewingOwn && subjectIsMerchant && merchantNode}}" bindtap="toggleMerchantNodeFavorite" hover-class="{{merchantNodeBusy ? 'none' : 'pc-btn-press'}}" aria-role="button" aria-label="{{merchantNodeBusy ? '正在更新节点收藏' : (merchantNode.favorited ? '取消收藏节点' : '收藏节点')}}" aria-pressed="{{merchantNode.favorited}}" aria-busy="{{merchantNodeBusy}}" aria-disabled="{{merchantNodeBusy}}">
           <cy-icon name="{{merchantNode.favorited ? 'star-filled' : 'star'}}" size="32" />
           <text>{{merchantNodeBusy ? '处理中…' : (merchantNode.favorited ? '已收藏节点' : '收藏节点')}}</text>
