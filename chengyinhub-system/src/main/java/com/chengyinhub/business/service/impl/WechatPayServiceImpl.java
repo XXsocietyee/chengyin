@@ -152,7 +152,22 @@ public class WechatPayServiceImpl implements IWechatPayService {
                     "order=" + safeReference + " matches=" + e.matches() + " result=FAIL");
             return "{\"code\": \"FAIL\",\"message\": \"支付路由核验失败\"}";
         } catch (ValidationException e) {
-            logger.warn("微信支付回调签名验证失败 type={}", e.getClass().getSimpleName());
+            String serial = null;
+            if (headers != null) {
+                for (Map.Entry<String, String> entry : headers.entrySet()) {
+                    if (entry.getKey() != null && entry.getKey().equalsIgnoreCase("wechatpay-serial")) {
+                        serial = entry.getValue();
+                        break;
+                    }
+                }
+            }
+            String serialHint = serial == null ? "null" : (serial.length() > 16 ? serial.substring(0, 16) + "..." : serial);
+            String reason = e.getMessage() == null ? "" : e.getMessage();
+            int msgIdx = reason.indexOf("\tmessage[");
+            if (msgIdx > 0) reason = reason.substring(0, msgIdx);
+            if (reason.length() > 140) reason = reason.substring(0, 140);
+            logger.warn("微信支付回调签名验证失败 type={} serialHint={} reason={}",
+                    e.getClass().getSimpleName(), serialHint, reason);
             // 未验签的请求体不可信：只发固定事件，不带任何请求内容；按事件限频防止伪造请求刷屏。
             alarmService.alarmThrottled("payment.callback.signature", "支付回调验签失败",
                     "type=" + e.getClass().getSimpleName() + " result=FAIL");

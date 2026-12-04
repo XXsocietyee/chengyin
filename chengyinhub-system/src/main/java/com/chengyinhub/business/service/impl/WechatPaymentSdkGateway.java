@@ -1322,9 +1322,28 @@ public class WechatPaymentSdkGateway implements WechatPaymentOperations {
         return notificationParser.parse(notification(body, headers), RefundNotification.class);
     }
     private RequestParam notification(String body, Map<String, String> headers) {
-        return new RequestParam.Builder().serialNumber(headers.get("wechatpay-serial"))
-                .nonce(headers.get("wechatpay-nonce")).signature(headers.get("wechatpay-signature"))
-                .timestamp(headers.get("wechatpay-timestamp")).body(body).build();
+        String signType = headerIgnoreCase(headers, "wechatpay-signature-type");
+        RequestParam.Builder builder = new RequestParam.Builder()
+                .serialNumber(headerIgnoreCase(headers, "wechatpay-serial"))
+                .nonce(headerIgnoreCase(headers, "wechatpay-nonce"))
+                .signature(headerIgnoreCase(headers, "wechatpay-signature"))
+                .timestamp(headerIgnoreCase(headers, "wechatpay-timestamp"))
+                .body(body);
+        if (signType != null && !signType.isEmpty()) {
+            builder.signType(signType);
+        }
+        return builder.build();
+    }
+    private static String headerIgnoreCase(Map<String, String> headers, String key) {
+        if (headers == null || key == null) return null;
+        String exact = headers.get(key);
+        if (exact != null) return exact;
+        for (Map.Entry<String, String> entry : headers.entrySet()) {
+            if (entry.getKey() != null && entry.getKey().equalsIgnoreCase(key)) {
+                return entry.getValue();
+            }
+        }
+        return null;
     }
     Map<String, String> verifiedPaymentFacts(Transaction transaction) {
         if (transaction!=null && transaction.getTradeState()==Transaction.TradeStateEnum.SUCCESS) {

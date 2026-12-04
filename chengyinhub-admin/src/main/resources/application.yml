@@ -227,7 +227,8 @@ xss:
   # 过滤开关
   enabled: true
   # 排除链接（多个用逗号分隔）
-  excludes: /system/notice
+  # 排除链接（多个用逗号分隔）：支付/退款回调必须保留原始请求体供微信RSA验签
+  excludes: /system/notice,/api/registration/callback,/api/registration/refund-callback,/api/payout/callback,/api/payout/refund-callback
   # 匹配链接
   urlPatterns: /system/*,/monitor/*,/tool/*,/api/*
 
