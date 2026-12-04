@@ -7,7 +7,7 @@
 ## 一、当前线上与代码库精确状态
 
 - **GitHub 仓库**：`XXsocietyee/chengyin`（默认分支 `master`）
-- **后端生产机**：`47.103.124.64`（`spring_chengyinhub-admin.service`，JAR `/www/wwwroot/bin/chengyinhub-admin.jar`）
+- **后端生产机**：`<生产应用机>`（`spring_chengyinhub-admin.service`，JAR `/www/wwwroot/bin/chengyinhub-admin.jar`）
   - 当前已部署代码基线：`ffacb359`（PR #42，微信支付公钥模式 `RSAPublicKeyConfig` + 新商户号 `1748149454` + 回调 `XssFilter` 排除 + 大小写无关请求头，**已在真机实付《一猫三主》`T20261204F1BE6D3B` 验签通过并返回 `HTTP 204` 入票夹**）。
 - **微信小程序已上传版本**：**`v2.2.1208`**（AppID `wxdf8fd71ea3c614b4`，总包 `14.7 MB`，主包 `1.7 MB`，上传时通过 `chengyinhub-xcx/scripts/release-map-style.js --dir <copy> --require` 注入 4 套腾讯个性化地图样式 `black 2 / white 1 / paper 3 / 2077 4`）。
 - **生产库 `chengyinhubdb` 已执行并独立回读验证的 SQL 迁移**（全部位于仓库 `sql/` 目录）：
