@@ -212,15 +212,15 @@ page { background: var(--cy-color-bg-page); }
 .intro__head { position: relative; z-index: 2; }
 .intro__foot { position: relative; z-index: 2; }
 .intro__claim { margin-top: var(--cy-space-3); text-decoration: underline; }
-/* 2026-12-03 走查2:全幅沉浸背景图 + 上下渐变融于页底，去掉白底中间的硬边框矩形图 */
+/* 2026-12-03 R3:人像主体位于标题下方与底钮上方之间，中部完全清晰无遮挡，仅最上下边缘柔化融入页底 */
 .intro-hero {
-  position: absolute; left: 0; right: 0; top: 0; bottom: 0; z-index: 0;
+  position: absolute; left: 0; right: 0; top: 204rpx; bottom: 184rpx; z-index: 0;
   overflow: hidden; pointer-events: none; background: var(--cy-color-bg-page);
 }
 .intro-hero__img { width: 100%; height: 100%; display: block; animation: merchantHeroFloat 14s ease-in-out infinite alternate; }
 .intro-hero__scrim {
   position: absolute; left: 0; right: 0; top: 0; bottom: 0;
-  background: linear-gradient(180deg, var(--cy-color-bg-page) 0%, rgba(243, 244, 244, 0.94) 22%, rgba(243, 244, 244, 0.24) 44%, rgba(243, 244, 244, 0.10) 60%, rgba(243, 244, 244, 0.84) 78%, var(--cy-color-bg-page) 92%); /* ds-ok: 全幅背景图与商家浅灰页底上下柔和融合 */
+  background: linear-gradient(180deg, var(--cy-color-bg-page) 0%, rgba(243, 244, 244, 0) 14%, rgba(243, 244, 244, 0) 84%, var(--cy-color-bg-page) 100%); /* ds-ok: 仅上下极边缘柔和羽化，人物面部 100% 清晰无灰蒙 */
 }
 .cy-motion-reduced .intro-hero__img { animation: none; }
 @keyframes merchantHeroFloat {

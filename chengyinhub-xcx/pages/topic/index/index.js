@@ -2580,12 +2580,15 @@ Page({
   //获取数据
   /** 每章单独使用完整道路；缺失或损坏时只画本章节点虚线，不能跨章补线。 */
   buildRouteMap: function (chaptersList) {
-    const route = routePreview.build(chaptersList);
+    const info = this._routeInfo || this.data.info;
+    const mapKind = routeMapKind(info && info.lookJson, routeMapPreview(info));
+    this._routeMapKind = mapKind;
+    const route = routePreview.build(chaptersList, { mapKind });
     // L06-071:路线来源提示只有广场路线卡展示,主题页不写这一项
     delete route.routeSourceText;
     this.setData(route, () => { if (String(this.data.activeTab) === '2') this._later(400, () => this._fitRouteMap()); });
     // 2026-11-22 owner:玩家看到的路线跟主题配色(预览 / 商家 / 没设配色仍是原来的墨线,不再 setData)
-    const info = this._routeInfo, lines = info ? routeMapLines(this.data.routePolyline, info.lookJson, routeMapPreview(info)) : null;
+    const lines = info ? routeMapLines(this.data.routePolyline, info.lookJson, routeMapPreview(info)) : null;
     if (lines && lines !== this.data.routePolyline) this.setData({ routePolyline: lines });
   },
 
@@ -2597,7 +2600,7 @@ Page({
     const markers = this.data.routeMarkers || [];
     const m = markers[markerId];
     if (m) {
-      this.setData({ routeMarkers: routePreview.selectMarker(markers, markerId) });
+      this.setData({ routeMarkers: routePreview.selectMarker(markers, markerId, this._routeMapKind) });
       if (m.callout && m.callout.content) toast(m.callout.content);
     }
   },

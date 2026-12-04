@@ -33,23 +33,11 @@
     secondary="返回" bind:secondary="onExit" />
 
   <!-- ===== 开场屏(四步之前) ===== -->
-  <view class="intro intro--club {{morphing ? 'intro--out' : 'cy-rise-in'}}"
+  <view class="intro {{morphing ? 'intro--out' : 'cy-rise-in'}}"
         wx:if="{{bootstrapState === 'ready' && (mode==='intro' || morphing)}}">
-    <!-- 2026-12-03 走查2:标题置于页面上方，中部恢复镜面反射旋转圆环动效 -->
-    <view class="intro__head">
-      <view class="intro__title">把你带的人，
+    <view class="intro__title">把你带的人，
 变成你的俱乐部</view>
-    </view>
-    <view class="club-specular" aria-hidden="true">
-      <view class="club-specular__glow"></view>
-      <view class="club-specular__ring-halo"></view>
-      <view class="club-specular__ring-outer"></view>
-      <view class="club-specular__ring-mid"></view>
-      <view class="club-specular__core"></view>
-    </view>
-    <view class="intro__foot">
-      <view class="intro-cta"><cy-btn variant="primary" accessibilityLabel="成为主理人" bindtap="startForm">成为主理人</cy-btn></view>
-    </view>
+    <view class="intro-cta"><cy-btn variant="primary" accessibilityLabel="成为主理人" bindtap="startForm">成为主理人</cy-btn></view>
   </view>
 
   <!-- 开场胶囊 → 进度条:共享元素形变。
