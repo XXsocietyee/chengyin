@@ -3,7 +3,7 @@
   <cy-loading-mask id="cy-loading" />
   <cy-modal-host id="cy-modal-host" />
   <!-- ===== 头部 ===== -->
-  <cy-nav-bar title="{{mode==='status' ? '审核状态' : (step===5 ? '提交成功' : '')}}" custom-back bind:back="onHeaderBack" />
+  <cy-nav-bar title="{{mode==='status' ? '审核状态' : (step===5 ? '提交成功' : '')}}" overlay="{{mode==='form' && introMode}}" tint="{{mode==='form' && introMode ? 'light' : 'dark'}}" custom-back bind:back="onHeaderBack" />
   <view class="merchant-apply-nav-spacer" style="height: {{statusBarHeight + navBarHeight}}px;"></view>
   <view class="wizard-head" wx:if="{{bootstrapState === 'ready' && mode==='form' && step<5 && !introMode}}">
     <view class="wizard-head__meta"><text>商家入驻</text><text>{{step}} / 4</text></view>
