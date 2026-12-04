@@ -2091,13 +2091,15 @@ Page({
           that.setData({ storyChat: true }, () => that.measureChapter());
           if (!that.data.reducedMotion) wx.vibrateShort({ type: 'light' });
         }
-        // 手指上下拖动快速看上下文:已显形的段落不再隐藏，且提前一屏缓冲显形，避免快滑黑屏
+        // 宇宙故事流:上下拖动时，进视口的行按滑动方向(from-top/下方)错开由虚到实浮入；出视口复位以便反向拖回重演
         let order = 0;
         const next = lines.map((ln, i) => {
           const it = list[i];
-          if (!it || ln.in) return ln;
-          const inView = that.data.reducedMotion || (it.bottom > box.top - box.height * 0.5 && it.top < box.bottom + box.height * 0.5);
-          if (inView) { const d = Math.min((order++) * 0.02, 0.08); if (chapterFull && ln.fx === 'decode') that._decodeLine(i); if (chapterFull && ln.typedKey) that._markTyped(ln.typedKey); return { ...ln, in: true, dir, d }; }
+          if (!it) return ln;
+          const cy = it.top + it.height / 2 - box.top;
+          const inView = that.data.reducedMotion || (it.bottom > box.top + 80 && it.top < box.bottom - 40);
+          if (ln.in && !inView) return { ...ln, in: false, dir: cy < 0 ? 'down' : 'up', d: 0 };
+          if (!ln.in && inView) { const d = (order++) * playLook.READ_STAGGER_S; if (chapterFull && ln.fx === 'decode') that._decodeLine(i); if (chapterFull && ln.typedKey) that._markTyped(ln.typedKey); return { ...ln, in: true, dir, d }; }
           return ln;
         });
         // 只发显形状态中真正改变的路径,不把文字、图片与玩法配置整表重传。
