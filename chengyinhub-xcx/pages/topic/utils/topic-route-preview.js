@@ -69,6 +69,8 @@ function buildMarker(node, i, fontScale, selected, mapKind) {
     anchor: { x: 0.5, y: 0.5 },
     zIndex: selected ? 20 : 10 + i,
     iconPath: pinIconPath(seq, selected, kind),
+    nodeName: node.name || ('第' + seq + '站'),
+    nodeAddress: node.address || '',
     callout: {
       content: seq + (node.name ? ' · ' + node.name : ''),
       color: '#FFFFFF', bgColor: '#1A1A1A', /* ds-ok: 原生地图callout不支持CSS token，沿用既有颜色 */

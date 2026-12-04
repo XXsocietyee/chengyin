@@ -414,7 +414,8 @@
               include-points="{{routeIncludePoints}}"
               enable-rotate="{{false}}"
               show-location
-              bindmarkertap="onNodeTap">
+              bindmarkertap="onNodeTap"
+              bindcallouttap="onNodeTap">
             </map>
 
           </view>

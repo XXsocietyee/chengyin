@@ -2593,15 +2593,26 @@ Page({
   },
 
   /**
-   * 点击节点 marker：提示节点名（后续可改成滚动到对应节点卡片）
+   * 点击路线地图节点标点或气泡：高亮该标点并直接拉起微信官方地图导航
    */
   onNodeTap: function (e) {
     const markerId = (e.detail && e.detail.markerId !== undefined) ? e.detail.markerId : e.markerId;
     const markers = this.data.routeMarkers || [];
-    const m = markers[markerId];
-    if (m) {
-      this.setData({ routeMarkers: routePreview.selectMarker(markers, markerId, this._routeMapKind) });
-      if (m.callout && m.callout.content) toast(m.callout.content);
+    const m = markers.find((item) => Number(item.id) === Number(markerId)) || markers[markerId];
+    if (!m) return;
+    this.setData({ routeMarkers: routePreview.selectMarker(markers, m.id, this._routeMapKind) });
+    const lat = parseFloat(m.latitude);
+    const lng = parseFloat(m.longitude);
+    if (Number.isFinite(lat) && Number.isFinite(lng) && (lat !== 0 || lng !== 0)) {
+      wx.openLocation({
+        latitude: lat,
+        longitude: lng,
+        name: m.nodeName || (m.callout && m.callout.content) || '路线站点',
+        address: m.nodeAddress || '',
+        scale: 18,
+      });
+    } else if (m.callout && m.callout.content) {
+      toast(m.callout.content);
     }
   },
 
