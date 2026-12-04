@@ -25,7 +25,7 @@ function read(member, wxApi) {
     music = get(api, LEGACY_NARRATION_KEY) !== false && get(api, LEGACY_BGM_KEY) !== false;
     set(api, keyOf(MUSIC_KEY, member), music);
   }
-  return { voiceOn: voice !== false, musicOn: music !== false };
+  return { voiceOn: voice === true, musicOn: music !== false };
 }
 function write(member, which, on, wxApi) {
   const api = wxApi || (typeof wx !== 'undefined' ? wx : {});

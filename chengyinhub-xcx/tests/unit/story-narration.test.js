@@ -118,19 +118,19 @@ test('开关:默认开;关掉立刻停;关着时读到的段记为已读,打开�
   assert.equal(harness({ on: false }).n.reveal([A]), false, '页面传入旁白关 = 不念');
 });
 
-test('声音偏好:只有旁白 / 背景音乐两个键,按账号存;旁白默认开', () => {
+test('声音偏好:只有旁白 / 背景音乐两个键,按账号存;旁白默认关', () => {
   const w = fakeWx({});
-  assert.deepEqual(soundPrefs.read('u1', w), { voiceOn: true, musicOn: true });
-  assert.equal(soundPrefs.write('u1', 'voice', false, w), true);
+  assert.deepEqual(soundPrefs.read('u1', w), { voiceOn: false, musicOn: true });
+  assert.equal(soundPrefs.write('u1', 'voice', true, w), true);
   assert.equal(soundPrefs.write('u1', 'music', false, w), true);
   assert.deepEqual(Object.keys(w.store).sort(), ['play.musicOn.u1', 'play.voiceOn.u1']);
-  assert.deepEqual(soundPrefs.read('u1', w), { voiceOn: false, musicOn: false });
-  assert.deepEqual(soundPrefs.read('u2', w), { voiceOn: true, musicOn: true }, '别的账号不受影响');
+  assert.deepEqual(soundPrefs.read('u1', w), { voiceOn: true, musicOn: false });
+  assert.deepEqual(soundPrefs.read('u2', w), { voiceOn: false, musicOn: true }, '别的账号不受影响');
 });
 
-test('声音偏好迁移:音乐开关没存过时用旧 play.narrationOn 播种(false 仍是 false),旁白一律开', () => {
+test('声音偏好迁移:音乐开关没存过时用旧 play.narrationOn 播种(false 仍是 false),旁白默认关', () => {
   const w = fakeWx({ 'play.narrationOn': false });
-  assert.deepEqual(soundPrefs.read('u1', w), { voiceOn: true, musicOn: false });
+  assert.deepEqual(soundPrefs.read('u1', w), { voiceOn: false, musicOn: false });
   assert.equal(w.store['play.musicOn.u1'], false, '播种后当场写下,只迁一次');
   w.store['play.narrationOn'] = true;
   assert.equal(soundPrefs.read('u1', w).musicOn, false, '已存过的新值不再被旧值改');
@@ -138,7 +138,7 @@ test('声音偏好迁移:音乐开关没存过时用旧 play.narrationOn 播种(
   assert.equal(soundPrefs.read('u4', fakeWx({ 'play.bgmOn': false })).musicOn, false, '旧的主题配乐关也算关');
   assert.equal(soundPrefs.read('u5', fakeWx({ 'play.musicOn.u5': true, 'play.narrationOn': false })).musicOn, true);
   const broken = { getStorageSync: () => { throw new Error('x'); }, setStorageSync: () => { throw new Error('x'); } };
-  assert.deepEqual(soundPrefs.read('u1', broken), { voiceOn: true, musicOn: true }, '读不到 = 开');
+  assert.deepEqual(soundPrefs.read('u1', broken), { voiceOn: false, musicOn: true }, '读不到时音乐开、旁白默认关');
   assert.equal(soundPrefs.write('u1', 'music', false, broken), false);
 });
 

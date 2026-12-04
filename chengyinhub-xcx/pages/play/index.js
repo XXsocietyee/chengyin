@@ -545,7 +545,7 @@ Page({
     themeBgmOn: true,             // 「背景音乐」:主题配乐 + 章节配乐片段 + 站点配乐(play.musicOn.<账号>)
     musicAvailable: false,        // 本局有音乐才出「背景音乐」开关
     chapterVideoMuted: true,      // F06 章节视频静音自动播放;玩家点「开声音」才出声
-    narrationOn: true,            // 「旁白」:章节配音 + 站点语音讲解(play.voiceOn.<账号>)
+    narrationOn: false,           // 「旁白」:默认关闭，用户可在工具菜单手动开启(play.voiceOn.<账号>)
     narrationAvailable: false,    // 本局有人声才出「旁白」开关
     stationRole: null,            // F05 站点卡角色卡:{ nodeId, view } —— view 原样是 encounter 的 roleView
     topicCover: '',               // 卡包首屏底图:主题长图,虚化后铺底(没有就退回 chapter.cover)
@@ -2033,22 +2033,18 @@ Page({
    *  只记方向和位移喂给粒子,显形一律等停下来那一刻(70ms 内没有新的滚动事件)。 */
   onStoryScroll(e) {
     if (!this.data.chapStory.show && !this.data.chapterFull) return;
+    if (this.data.chapterGameAnchor) this.setData({ chapterGameAnchor: '' });
     const now = Date.now();
     const top = e.detail.scrollTop || 0;
     if (this._storyAt != null && top === this._storyTop) return;
     const dt = Math.max(8, now - (this._storyAt || now));
-    // 每帧位移(px):|Δ| / Δt × 16。样机的判据就是这个量,不是「每次事件挪了多少」——
-    // 事件不保证一帧一次,直接拿差值当速度会随机器快慢漂。
     this._storyVel = Math.abs(top - (this._storyTop || 0)) / dt * 16;
-    this._storyDir = top >= (this._storyTop || 0) ? 'up' : 'down';   // 往下滚 → 字从下方浮起
+    this._storyDir = top >= (this._storyTop || 0) ? 'up' : 'down';
     this._storyTop = top;
-    this._storyAt = now; this._resumeReveal();   // 点一下落定之后再滚:新滑进来的段照常显形
-    if (!this.data.chapStory.barAway) this.setData({ 'chapStory.barAway': true });   // 滑动时把底栏收下去
+    this._storyAt = now; this._resumeReveal();
+    if (!this.data.chapStory.barAway) this.setData({ 'chapStory.barAway': true });
     if (this._settleTimer) clearTimeout(this._settleTimer);
-    // 慢滑就地显形(样机是每次 scroll 都量一遍;这里量一次要跨线程查询,
-    // 每帧查会卡,所以压到下一拍再量,手感上仍是「跟着滑就浮出来」),
-    // 快滑一律等停下 —— 滑得快时屏幕上没有字,这就是 tesseract 的手感。
-    this._settleTimer = setTimeout(() => this._settleStory(), this._storyVel < STORY_FAST_PX ? 30 : 70);
+    this._settleTimer = setTimeout(() => this._settleStory(), 24);
   },
 
   /** 停下来这一刻,量所有行相对视口的位置:在屏内且还没显形的,让它上浮一行、由虚到实。
@@ -2095,15 +2091,13 @@ Page({
           that.setData({ storyChat: true }, () => that.measureChapter());
           if (!that.data.reducedMotion) wx.vibrateShort({ type: 'light' });
         }
-        // 同一批补显形的行要**逐条错开** 50ms:一起亮就是整块淡入,不是样机那种一行一行浮起来
+        // 手指上下拖动快速看上下文:已显形的段落不再隐藏，且提前一屏缓冲显形，避免快滑黑屏
         let order = 0;
         const next = lines.map((ln, i) => {
           const it = list[i];
-          if (!it) return ln;
-          const cy = it.top + it.height / 2 - box.top;
-          const inView = that.data.reducedMotion || (it.bottom > box.top + 80 && it.top < box.bottom - 40);
-          if (ln.in && !inView) return { ...ln, in: false, dir: cy < 0 ? 'down' : 'up', d: 0 };
-          if (!ln.in && inView) { const d = (order++) * playLook.READ_STAGGER_S; if (chapterFull && ln.fx === 'decode') that._decodeLine(i); if (chapterFull && ln.typedKey) that._markTyped(ln.typedKey); return { ...ln, in: true, dir, d }; } /* 解码:滑进来时才开始还原 */
+          if (!it || ln.in) return ln;
+          const inView = that.data.reducedMotion || (it.bottom > box.top - box.height * 0.5 && it.top < box.bottom + box.height * 0.5);
+          if (inView) { const d = Math.min((order++) * 0.02, 0.08); if (chapterFull && ln.fx === 'decode') that._decodeLine(i); if (chapterFull && ln.typedKey) that._markTyped(ln.typedKey); return { ...ln, in: true, dir, d }; }
           return ln;
         });
         // 只发显形状态中真正改变的路径,不把文字、图片与玩法配置整表重传。
