@@ -6,42 +6,68 @@
 .pg {
   display: flex;
   flex-direction: column;
-  padding: var(--cy-space-2) 0 calc(var(--cy-space-3) + env(safe-area-inset-bottom));
+  padding: var(--cy-space-1) 0 calc(var(--cy-space-1) + env(safe-area-inset-bottom));
+}
+.pg__head {
+  display: flex;
+  align-items: center;
+  gap: var(--cy-space-2-5);
 }
 .pg__badge {
-  width: 88rpx;
-  height: 88rpx;
+  width: 64rpx;
+  height: 64rpx;
   border-radius: 50%;
   background: var(--cy-color-bg-surface-subtle);
   display: flex;
   align-items: center;
   justify-content: center;
   color: var(--cy-color-text-primary);
+  flex-shrink: 0;
 }
 .pg__badge-ico { color: currentColor; }
 .pg__title {
   display: block;
-  margin-top: var(--cy-space-4);
   font-size: var(--cy-type-section-title);
   font-weight: 700;
   line-height: 1.25;
   color: var(--cy-color-text-primary);
 }
-.pg__lead {
-  display: block;
-  margin-top: var(--cy-space-2);
+.pg__card {
+  margin-top: var(--cy-space-3);
+  padding: var(--cy-space-3) var(--cy-space-3-5);
+  border-radius: var(--cy-radius-lg);
+  background: var(--cy-color-bg-surface-subtle);
+  display: flex;
+  flex-direction: column;
+  gap: var(--cy-space-2);
+}
+.pg__item {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--cy-space-2);
+}
+.pg__dot {
+  width: 10rpx;
+  height: 10rpx;
+  border-radius: 50%;
+  background: var(--cy-color-text-secondary);
+  margin-top: 15rpx;
+  flex-shrink: 0;
+}
+.pg__item-tx {
+  flex: 1;
   color: var(--cy-color-text-secondary);
-  font-size: var(--cy-type-body);
-  line-height: 1.55;
+  font-size: var(--cy-font-label);
+  line-height: 1.45;
 }
 .pg-terms {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 2rpx;
-  margin-top: var(--cy-space-4);
+  margin-top: var(--cy-space-3);
   font-size: var(--cy-font-caption);
-  line-height: 1.5;
+  line-height: 1.45;
   color: var(--cy-color-text-tertiary);
 }
 .pg-doc {
@@ -56,10 +82,10 @@
   align-items: center;
   justify-content: center;
   width: 100%;
-  margin: var(--cy-space-6) 0 0;
+  margin: var(--cy-space-4) 0 0;
   padding: 0 var(--cy-space-4);
-  height: 96rpx;
-  line-height: 96rpx;
+  height: 88rpx;
+  line-height: 88rpx;
   border-radius: var(--cy-radius-pill);
   font-size: var(--cy-font-body);
   font-weight: 700;
@@ -69,12 +95,12 @@
 }
 .pg .pg__agree::after { border: 0; }
 .pg__decline {
-  margin-top: var(--cy-space-2);
-  min-height: 80rpx;
+  margin-top: var(--cy-space-1);
+  min-height: 68rpx;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: var(--cy-font-body);
+  font-size: var(--cy-font-label);
   font-weight: 500;
   color: var(--cy-color-text-secondary);
 }

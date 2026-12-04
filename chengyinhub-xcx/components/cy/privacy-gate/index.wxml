@@ -9,14 +9,19 @@
   mask-closable="{{false}}"
 >
   <view class="pg">
-    <view class="pg__badge" aria-hidden="true">
-      <cy-icon class="pg__badge-ico" name="lock" size="40" />
+    <view class="pg__head">
+      <view class="pg__badge" aria-hidden="true">
+        <cy-icon class="pg__badge-ico" name="lock" size="32" />
+      </view>
+      <text class="pg__title">隐私保护</text>
     </view>
-    <text class="pg__title">隐私保护</text>
-    <text class="pg__lead">我们只在你使用相关功能时处理必要信息。<text wx:if="{{location}}">同意后将使用你的精确位置确定首页城市，不用于附近排序。</text></text>
+    <view class="pg__card">
+      <view class="pg__item"><view class="pg__dot" aria-hidden="true"></view><text class="pg__item-tx">仅在你使用对应功能时收集必要信息</text></view>
+      <view class="pg__item" wx:if="{{location}}"><view class="pg__dot" aria-hidden="true"></view><text class="pg__item-tx">位置仅用于确定首页城市与漫游记录，不作他用</text></view>
+      <view class="pg__item"><view class="pg__dot" aria-hidden="true"></view><text class="pg__item-tx">可随时在「设置 · 隐私与定位」中撤回授权</text></view>
+    </view>
     <view class="pg-terms"><text>继续即表示同意</text><view class="pg-doc" catchtap="openService" aria-role="button" aria-label="阅读用户服务协议" hover-class="cy-pressed" hover-stay-time="80">《用户服务协议》</view><view class="pg-doc" catchtap="openPrivacyContract" aria-role="button" aria-label="查看用户隐私保护指引" hover-class="cy-pressed" hover-stay-time="80">《隐私保护指引》</view></view>
-    <!-- 微信强制:同意必须是原生 button open-type,不能收编 cy-btn。
-         2026-12-03 走查2 Revolut 布局:满宽白胶囊主钮 + 柔和居中次钮。 -->
+    <!-- 微信强制:同意必须是原生 button open-type,不能收编 cy-btn。 -->
     <button class="pg__agree" open-type="agreePrivacyAuthorization" bindagreeprivacyauthorization="agreePrivacy" loading="{{submitting}}" disabled="{{submitting}}" aria-disabled="{{submitting}}">同意并继续</button>
     <view class="pg__decline" bindtap="disagreePrivacy" aria-role="button" aria-label="暂不同意" hover-class="cy-pressed" hover-stay-time="80">暂不同意</view>
   </view>

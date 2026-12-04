@@ -18,6 +18,18 @@ const { readReducedMotion } = require('../../../utils/motion-preference.js');
 const { isRecordList } = require('../../../utils/response-shape.js');
 const orbit = require('./orbit.js');
 
+const LOCAL_TEMPLATE_COVERS = [
+  '/pages/publish/template-intro/covers/t01.jpg',
+  '/pages/publish/template-intro/covers/t02.jpg',
+  '/pages/publish/template-intro/covers/t03.jpg',
+  '/pages/publish/template-intro/covers/t04.jpg',
+  '/pages/publish/template-intro/covers/t05.jpg',
+  '/pages/publish/template-intro/covers/t06.jpg',
+  '/pages/publish/template-intro/covers/t07.jpg',
+  '/pages/publish/template-intro/covers/t08.jpg',
+  '/pages/publish/template-intro/covers/t09.jpg',
+  '/pages/publish/template-intro/covers/t10.jpg',
+];
 const POOL_MAX = 14;
 const DESIGN_W = 390;
 const FALLBACK_FILL = '#1C1C1E'; // ds-ok: 无封面时的深底占位圆,canvas 读不到 token
@@ -112,9 +124,16 @@ Page({
       pool.push(it);
     }));
     if (pool.some((it) => it.sysCategoryList != null && !isRecordList(it.sysCategoryList))) return false;
-    // 画布只用得到封面地址;标题 / 分类从没被画出来过,不再留(L04-111)
-    // 2026-10-28 业主「圆圈里本来有图片」:没传封面用模板页同一套具象图
-    this._cards = pool.map((it) => ({ imgUrl: it.imgUrl || templateArt(it) || '' }));
+    // 画布圆圈使用真实玩法模板封面图（过滤掉线框 .svg 图标），并补齐至少 10 张保证半圆轨道完整饱满
+    const mapped = pool.map((it, idx) => {
+      const raw = String(it.imgUrl || '').trim();
+      const isPhoto = raw && !/\.svg(\?|$)/i.test(raw);
+      return { imgUrl: isPhoto ? raw : LOCAL_TEMPLATE_COVERS[idx % LOCAL_TEMPLATE_COVERS.length] };
+    });
+    while (mapped.length < LOCAL_TEMPLATE_COVERS.length) {
+      mapped.push({ imgUrl: LOCAL_TEMPLATE_COVERS[mapped.length] });
+    }
+    this._cards = mapped;
     this.setData({ cardCount: this._cards.length, cardsError: '' }, () => this._initField());
     return true;
   },

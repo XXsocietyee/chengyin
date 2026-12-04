@@ -93,8 +93,8 @@
         <view class="hero-title">{{info.name}}</view>
         <view class="hero-desc" wx:if="{{info.heroIntro}}">{{info.heroIntro}}</view>
         <view class="hero-acts" id="heroActs">
-          <view wx:if="{{heroCta.text}}" class="hero-cta {{heroCta.kind === 'locked' || heroCta.kind === 'closed' ? 'is-off' : ''}} {{docked ? 'is-away' : ''}}" bindtap="onHeroCta" aria-role="button" aria-label="{{heroCta.text}}" hover-class="cy-pressed" hover-stay-time="80">{{heroCta.text}}</view>
-          <view class="hero-fav {{faved ? 'is-on' : ''}} {{docked ? 'is-away' : ''}}" bindtap="toggleFav" aria-role="button" aria-label="{{faved ? '取消收藏' : '收藏主题'}}" hover-class="cy-pressed" hover-stay-time="80"><image class="bm-ic" src="{{faved ? '/pages/topic/images/icon_bm_on.svg' : '/pages/topic/images/icon_bm.svg'}}" mode="aspectFit" /></view>
+          <view wx:if="{{heroCta.text}}" class="hero-cta {{heroCta.kind === 'locked' || heroCta.kind === 'closed' ? 'is-off' : ''}} {{(docked && activeTab == '0') ? 'is-away' : ''}}" bindtap="onHeroCta" aria-role="button" aria-label="{{heroCta.text}}" hover-class="cy-pressed" hover-stay-time="80">{{heroCta.text}}</view>
+          <view class="hero-fav {{faved ? 'is-on' : ''}} {{(docked && activeTab == '0') ? 'is-away' : ''}}" bindtap="toggleFav" aria-role="button" aria-label="{{faved ? '取消收藏' : '收藏主题'}}" hover-class="cy-pressed" hover-stay-time="80"><image class="bm-ic" src="{{faved ? '/pages/topic/images/icon_bm_on.svg' : '/pages/topic/images/icon_bm.svg'}}" mode="aspectFit" /></view>
           <!-- 2026-10-31 业主:收藏旁边放分享,进通用分享页(主题卡 + 色块 + 渠道;微信好友在那一页) -->
           <view class="hero-fav hero-share" bindtap="openShareCard" aria-role="button" aria-label="分享主题" hover-class="cy-pressed" hover-stay-time="80"><cy-icon name="share" size="35" /></view>
           <!-- R11 p1 F-12:类型只在封面题签说一次,按钮旁只在作者看审核态时出那一枚 -->
@@ -546,9 +546,9 @@
   <cy-pass-unlock show="{{seatUnlock.show}}" steps="{{seatUnlock.steps}}" face="{{seatUnlock.face}}" top="{{statusBarHeight + navBarHeight}}"
     reduced-motion="{{reducedMotion}}" bind:done="onSeatUnlockDone" bind:invite="onSeatUnlockInvite" />
 
-  <!-- 2026-10-22 停靠层:价格按钮/收藏滚出顶栏后飞到这里(右下角 / 顶栏胶囊左侧);故事扇收成顶栏小卡堆 -->
-  <view wx:if="{{docked && heroCta.text}}" class="dock-cta {{heroCta.kind === 'locked' || heroCta.kind === 'closed' ? 'is-off' : ''}}" style="{{dockCtaStyle}}" bindtap="onHeroCta" aria-role="button" aria-label="{{heroCta.text}}" hover-class="cy-pressed" hover-stay-time="80">{{heroCta.text}}</view>
-  <view wx:if="{{docked}}" class="dock-fav {{faved ? 'is-on' : ''}}" style="{{dockFavStyle}}" bindtap="toggleFav" aria-role="button" aria-label="{{faved ? '取消收藏' : '收藏主题'}}" hover-class="cy-pressed" hover-stay-time="80"><image class="bm-ic" src="{{faved ? '/pages/topic/images/icon_bm_on.svg' : '/pages/topic/images/icon_bm.svg'}}" mode="aspectFit" /></view>
+  <!-- 2026-10-22 停靠层:仅在详情Tab滚出顶栏后停靠右下角；剧情与路线Tab固定留在顶部操作栏不压底部内容 -->
+  <view wx:if="{{docked && activeTab == '0' && heroCta.text}}" class="dock-cta {{heroCta.kind === 'locked' || heroCta.kind === 'closed' ? 'is-off' : ''}}" style="{{dockCtaStyle}}" bindtap="onHeroCta" aria-role="button" aria-label="{{heroCta.text}}" hover-class="cy-pressed" hover-stay-time="80">{{heroCta.text}}</view>
+  <view wx:if="{{docked && activeTab == '0'}}" class="dock-fav {{faved ? 'is-on' : ''}}" style="{{dockFavStyle}}" bindtap="toggleFav" aria-role="button" aria-label="{{faved ? '取消收藏' : '收藏主题'}}" hover-class="cy-pressed" hover-stay-time="80"><image class="bm-ic" src="{{faved ? '/pages/topic/images/icon_bm_on.svg' : '/pages/topic/images/icon_bm.svg'}}" mode="aspectFit" /></view>
 </view>
   <cy-option-sheet show="{{clubSheetShow}}" title="选择承接俱乐部" items="{{clubSheetItems}}" confirm-text="下一步"
                    bind:select="onClubSheetSelect" bind:cancel="onClubSheetCancel" />

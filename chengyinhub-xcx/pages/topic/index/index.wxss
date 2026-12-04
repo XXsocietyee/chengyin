@@ -1934,15 +1934,15 @@ button::after {
 .cv-btn { margin-top: 50rpx; height: 92rpx; padding: 0 65rpx; border-radius: 46rpx; display: flex; align-items: center; justify-content: center; background: rgba(255,255,255,.14); border: 1rpx solid rgba(255,255,255,.38); font-size: 29rpx; font-weight: 600; color: #fff; backdrop-filter: blur(31rpx); -webkit-backdrop-filter: blur(31rpx); } /* ds-ok */
 .cv-hint { margin-top: 27rpx; font-size: 21rpx; color: rgba(255,255,255,.5); } /* ds-ok */
 
-/* —— 详情顶部:整屏照片(上 66%)+ 压黑渐变 + 文字压在照片上 —— */
+/* —— 详情顶部:整屏照片延展到标题背后(86%)+ 标题处向下柔和压黑渐变 —— */
 .topic .slide2 { background: #000; } /* ds-ok */
 .topic .det1.dt { position: relative; height: 90vh; min-height: 1300rpx; overflow: hidden; background: #000; padding: 0; } /* ds-ok */
-.topic .det1.dt .bgt-swiper { position: absolute; left: 0; right: 0; top: 0; height: 66%; }
+.topic .det1.dt .bgt-swiper { position: absolute; left: 0; right: 0; top: 0; height: 86%; }
 .topic .det1.dt .bgt { width: 100%; height: 100%; display: block; }
 /* 无封面占位:display:block 会压掉 cy-cover-fb 的居中,插画落到左上角盖住返回键;放回封面区中间并避开导航 */
 .topic .det1.dt .bgt.cy-cover-fb { display: flex; padding-top: 180rpx; }
-.dt__shade { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(180deg, rgba(0,0,0,.22) 0%, rgba(0,0,0,0) 12%, rgba(0,0,0,0) 50%, rgba(0,0,0,.58) 61%, #000 68%); } /* ds-ok */
-.dt__dots { position: absolute; left: 0; right: 0; top: calc(66% - 140rpx); display: flex; justify-content: center; gap: 10rpx; pointer-events: none; }
+.dt__shade { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(180deg, rgba(0,0,0,.20) 0%, rgba(0,0,0,0) 12%, rgba(0,0,0,0) 48%, rgba(0,0,0,.58) 68%, rgba(0,0,0,.92) 82%, #000 90%); } /* ds-ok */
+.dt__dots { position: absolute; left: 0; right: 0; top: calc(86% - 310rpx); display: flex; justify-content: center; gap: 10rpx; pointer-events: none; }
 .dt__dot { width: 31rpx; height: 12rpx; margin: 0 -9rpx; border-radius: 6rpx; background: rgba(255,255,255,.4); transform: scaleX(.39); transition: transform .25s, background .25s; } /* ds-ok */
 .dt__dot.on { margin: 0 2rpx; transform: none; background: #fff; } /* ds-ok */
 .topic .hero-info.dt__txt { position: absolute; left: 46rpx; right: 46rpx; bottom: 54rpx; padding: 0; background: none; }
@@ -2078,7 +2078,7 @@ button::after {
 .topic .davidxfxi .chart-tit { margin: 42rpx 0 8rpx; font-size: 31rpx; font-weight: 600; color: #fff; } /* ds-ok */
 .topic .davidxfxi .list { padding: 0; margin: 0; }
 .topic .davidxfxi .li.item { position: relative; display: flex; align-items: center; gap: 23rpx; margin-top: 19rpx; padding: 24rpx 22rpx; border-radius: 27rpx; background: #1C1C1E; border: 0; } /* ds-ok */
-.topic .davidxfxi .xh { position: static; flex: none; width: 50rpx; height: 50rpx; border-radius: 50%; background: #FFFFFF; color: #111111; font-size: 25rpx; font-weight: 800; display: flex; align-items: center; justify-content: center; margin: 0; } /* ds-ok 白圆黑字与暗色地图标统一 */
+.topic .davidxfxi .xh { position: static; flex: none; width: 50rpx; height: 50rpx; border-radius: 50%; background: #FF8A3D; color: #111111; font-size: 25rpx; font-weight: 800; display: flex; align-items: center; justify-content: center; margin: 0; } /* ds-ok 彩色圆标（城市定向暖橙） */
 .topic .davidxfxi .item-pic { flex: none; width: 115rpx; height: 115rpx; border-radius: 19rpx; } /* ds-ok: v13 动效原型定值,业主 2026-10-23 要求与原型一致 */
 .topic .davidxfxi .item-pic--blank { display: flex; align-items: center; justify-content: center; border: 1rpx solid rgba(255,255,255,.12); } /* ds-ok */
 .topic .davidxfxi .item-pic--v1 { background: linear-gradient(135deg, #2D2638 0%, #1C1A24 100%); } /* ds-ok */
@@ -2166,7 +2166,7 @@ button::after {
 .topic .topic-list .davidxfxi .list { margin-top: 0; overflow: visible; }
 .topic .topic-list .davidxfxi .list::before, .topic .topic-list .davidxfxi .list::after { display: none; }
 .topic .topic-list .davidxfxi .list .li { padding-left: 19rpx; margin-bottom: 0; }
-.topic .topic-list .davidxfxi .list .li .xh { position: static; width: 50rpx; height: 50rpx; border: 0; background: #FFFFFF; color: #111111; font-size: 25rpx; font-weight: 800; z-index: auto; } /* ds-ok 白圆黑字与暗色地图标统一 */
+.topic .topic-list .davidxfxi .list .li .xh { position: static; width: 50rpx; height: 50rpx; border: 0; background: #FF8A3D; color: #111111; font-size: 25rpx; font-weight: 800; z-index: auto; } /* ds-ok 彩色圆标（暖橙） */
 .topic .topic-list .davidxfxi .list .li .xh::before { display: none; }
 .topic .topic-list .davidxfxi .item-walk { margin: 0; }
 /* v13 收拢后的迷你卡叠:顶栏里返回键右边(原型 .smini),三张小卡左右各转 9° */

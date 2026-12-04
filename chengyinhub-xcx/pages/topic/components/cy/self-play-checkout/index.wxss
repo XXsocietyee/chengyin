@@ -25,8 +25,8 @@
 .ck__consent { width: 100%; }
 .ck__err { display: flex; gap: 16rpx; margin-top: 12rpx; font-size: 24rpx; color: var(--cy-color-status-danger); } /* ds-ok: v13 动效原型定值,业主 2026-10-23 要求与原型一致 */
 .ck__err-act { text-decoration: underline; }
-.ck__bar { position: absolute; left: 0; right: 0; bottom: 0; z-index: 3; display: flex; flex-direction: column; gap: 16rpx; padding: 24rpx var(--cy-page-x) calc(24rpx + env(safe-area-inset-bottom));
-  background: transparent; border-top: none; pointer-events: none; }
+.ck__bar { position: relative; display: flex; flex-direction: column; gap: 20rpx; margin-top: var(--cy-space-5, 32rpx); padding: var(--cy-space-2, 16rpx) 0 calc(var(--cy-space-8, 48rpx) + env(safe-area-inset-bottom));
+  background: transparent; border-top: none; }
 .ck__bar .ck__consent, .ck__bar .ck__pay-row { pointer-events: auto; }
 .ck__pay-row { display: flex; align-items: center; gap: 28rpx; }
 .ck__sum { display: flex; flex-direction: column; }
