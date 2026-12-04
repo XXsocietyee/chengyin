@@ -676,18 +676,15 @@ test('H1 商家分支撤销 type2「发起合作」，玩家关注/发消息原�
     '发起合作:非商家访客照旧；商家观看者仅带主题上下文时渲染；看自己不渲染')
   assert.match(wxml, /invite-type="\{\{0\}\}"/, '主页弹窗使用商家邀约类型')
 
-  // 共享组件仍要保留普通主页的关注 / 发消息(不做全文件字符串禁用),
-  // 但两者在商家分支必须不渲染。
+  // 微信审核合规：他人主页保留「关注」，移除陌生人/熟人 1v1「发消息」入口与「好友」栏
   assert.match(wxml, /bindtap="onPrimaryCta"/, '玩家主页的关注入口必须保留')
-  assert.match(wxml, /bindtap="onStartChat"/, '玩家主页的发消息入口必须保留')
+  assert.doesNotMatch(wxml, /bindtap="onStartChat"/, '他人主页不得暴露 1v1 发消息入口')
+  assert.doesNotMatch(wxml, /<text class="pc-stat-l">好友<\/text>/, '他人主页不得暴露好友统计栏')
   const follow = wxml.match(/<view class="pc-primary \{\{!isSelf[^>]*bindtap="onPrimaryCta"/)
   assert.ok(follow, '关注钮必须存在')
   // 2026-09-18 UI-12 用户定:公开视角主按钮统一「关注」,商家被看者也渲染;本人玩家视角仍不出。
   // 2026-10-27 owner 真机走查 M-19:自己看自己的公开主页(预览)不出「关注」⇒ 公开分支多一个 !viewingOwn
   assert.match(follow[0], /\(!isSelf && !viewingOwn\) \|\| \(isSelf && isMerchantView\)/, '关注钮公开视角统一渲染(含商家被看者)')
-  const chat = wxml.match(/<view class="pc-primary pc-ticket" wx:if="\{\{!isSelf[^>]*bindtap="onStartChat"/)
-  assert.ok(chat, '发消息钮必须存在')
-  assert.match(chat[0], /!isSelf && !viewingOwn && !subjectIsMerchant/, '发消息钮在商家被看者上不渲染')
 
   // 不复活「可承接章节 / 邀请承接」,主页不再碰 chapter-application 的写入/邀请端点。
   // 2026-10-27 owner 真机走查 M-25:本人商家视角「我的项目」要显示自己作为承接方的进度,

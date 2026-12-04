@@ -803,8 +803,7 @@
       </scroll-view>
     </block>
     <view class="btnrow">
-      <view class="btn2 btn2--w" bindtap="runnerSayHi" aria-role="button" aria-label="给{{runnerView.nickname}}发消息" hover-class="cy-pressed" hover-stay-time="80">打个招呼</view>
-      <view class="btn2 btn2--s" bindtap="runnerOpenProfile" aria-role="button" aria-label="看{{runnerView.nickname}}的主页" hover-class="cy-pressed" hover-stay-time="80">看 TA 的漫游</view>
+      <view class="btn2 btn2--w" bindtap="runnerOpenProfile" aria-role="button" aria-label="看{{runnerView.nickname}}的主页" hover-class="cy-pressed" hover-stay-time="80">看 TA 的漫游</view>
     </view>
   </view>
 </view>
