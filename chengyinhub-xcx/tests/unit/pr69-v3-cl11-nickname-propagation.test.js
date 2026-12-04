@@ -74,6 +74,10 @@ test('资料页保存新昵称后返回俱乐部详情，发帖入口立即显�
 test('保存失败不改会话昵称，返回俱乐部仍显示原昵称', () => {
   session.nickname = '原昵称'
   requests.length = 0
+  // 2026-12-04 修 harness:#32(70f518f2)起俱乐部 onShow 优先读 identity-sync 的模块级最新身份;
+  // 上一条用例成功保存已广播「新昵称」,这里手工把会话改回「原昵称」时必须同步清掉那份广播,
+  // 否则读到的是上一用例的残留而不是本用例的失败路径。
+  require(path.join(ROOT, 'utils/identity-sync.js'))._resetForTest()
   const club = load('pages/club/detail/index.js')
   club.refreshCoopPublisherAccess = () => {}
   club.onShow()

@@ -10,8 +10,15 @@ const legacySpeed = source.match(/^const WALK_METERS_PER_MIN = .*;$/m);
 const helpers = (legacySpeed ? legacySpeed[0] : '') + source.slice(helperIndex >= 0 ? helperIndex : source.indexOf('function walkText('), source.indexOf('/* CU-C-65:'));
 const geo = require('../../utils/geo.js');
 const routePreview = require('../../pages/topic/utils/topic-route-preview.js');
-const runtime = new Function('haversine', 'distanceText', 'routePreview', helpers + '\nreturn { walk: walkText, build: function(chaptersList) {'
-  + source.slice(source.indexOf('{', start) + 1, end) + '\n} };')(geo.haversine, geo.distanceText, routePreview);
+// 2026-12-04:#35(cda7ec00) 起 buildRouteMap 按主题外观取 routeMapKind 传给 routePreview.build,
+// 页面从 utils/map-style.js 引 routeMapKind / routeMapLines,并用文件顶部的 routeMapPreview 判预览;切片里一并注入真实实现。
+const mapStyle = require('../../utils/map-style.js');
+const previewFn = source.match(/^function routeMapPreview\(info\) \{.*\}$/m);
+assert.ok(previewFn, 'routeMapPreview 仍在页面顶部定义');
+const runtime = new Function('haversine', 'distanceText', 'routePreview', 'routeMapKind', 'routeMapLines', 'isMerchantView',
+  previewFn[0] + '\n' + helpers + '\nreturn { walk: walkText, build: function(chaptersList) {'
+  + source.slice(source.indexOf('{', start) + 1, end) + '\n} };')(geo.haversine, geo.distanceText, routePreview,
+  mapStyle.routeMapKind, mapStyle.routeMapLines, () => false);
 const build = runtime.build;
 const nodes = [{ latitude: '31', longitude: '121' }, { latitude: '31.1', longitude: '121.1' }];
 const geometry = JSON.stringify(nodes);

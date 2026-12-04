@@ -67,11 +67,14 @@ function harness(file, method, transport, request, sharedStorage, sourceOverride
     setTimer(fn) { deadline = fn; return 1; }, clearTimer() {} });
   const methodObject = new Function('app', 'loading', 'cyLoading', 'cyToast', 'modal',
     'jsonHeader', 'readReducedMotion', 'applyTheme', 'merchantTheme', 'createVerificationWorkflow', 'wx', 'classifyVerificationOutcome', 'offerVerificationReadback',
-    'seatTarget', 'seatKey', 'captureLogin', 'loginCurrent', 'seatRecovery',
+    'seatTarget', 'seatKey', 'captureLogin', 'loginCurrent', 'seatRecovery', 'lazyIdentitySync',
     'return ({' + body + '});')(app, loading, loading, m => messages.push(m),
       { show: o => messages.push(o.content) }, () => ({ 'Content-Type': 'application/json' }), () => false, () => {}, { merchantPageRestore() {}, merchantPageShow() {} }, workflow, storage,
       verification.classifyVerificationOutcome, () => {},
-      seats.seatTarget, seats.seatKey, seats.captureLogin, seats.loginCurrent, seats.seatRecovery);
+      seats.seatTarget, seats.seatKey, seats.captureLogin, seats.loginCurrent, seats.seatRecovery,
+      // 2026-12-04 修 harness:#32(70f518f2)起俱乐部详情 onShow 经模块顶层 lazyIdentitySync() 取最新头像昵称;
+      // 方法切片不带模块顶层,这里注入「同步模块不可用」的真实降级分支(与核销 UNKNOWN 无关)
+      () => null);
   const owner = { ...methodObject, clearGroupCodeTimer() {}, resetGameStationSummaries() {}, _invalidateParticipationCancellation() {},
     setData(patch) { Object.assign(this.data, patch); },
     data: { reducedMotion: false, myAvatar: '', myNickname: '', pointsSheet: {}, id: '' },
@@ -79,7 +82,9 @@ function harness(file, method, transport, request, sharedStorage, sourceOverride
     refreshCoopPublisherAccess() {}, enterConsole() {}, _syncCancellationAccount() {},
     // 9d95dc75/27c8c9bf 起商家页 onHide/onUnload 作废登录重试代次、停营收计数动画，onShow 先判已加载工作台
     // （harness 未整链加载过，真实 _staticHomeReady 也返回 false → 走 enterConsole），均与核销 workflow 无关
-    _noteLoginLeave() {}, stopRevenueCount() {}, _staticHomeReady() { return false; } };
+    _noteLoginLeave() {}, stopRevenueCount() {}, _staticHomeReady() { return false; },
+    // 2026-12-04:#32(70f518f2)起俱乐部 onShow 把本人最新头像昵称回填到已渲染帖文,只改展示,与核销 workflow 无关
+    _syncOwnPostsIdentity() {} };
   const invoke = () => method === 'submitClubScan'
     ? owner[method](request.url, { code: request.data.code, data: request.data })
     : owner[method](request.url + ':' + (request.data.code || ''), '核销中', request, r => messages.push(r.msg));

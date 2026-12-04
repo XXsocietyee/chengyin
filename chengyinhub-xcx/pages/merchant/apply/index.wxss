@@ -214,18 +214,20 @@ page { background: var(--cy-color-bg-page); }
 .intro__head { position: relative; z-index: 2; }
 .intro--merchant .intro__title { color: #FFFFFF; text-shadow: 0 4rpx 24rpx rgba(0, 0, 0, .42); } /* ds-ok: 全幅大图上纯白大标题 */
 .intro__foot { position: relative; z-index: 2; }
+/* 2026-12-04 CI 修复:PR #39(6450761e)白底黑字主钮保留,白底改读商家主题 bg-surface(纯白)、黑字改读 text-primary(纯黑,2026-08-07 拍板),
+   不再写近黑十六进制字面量(std-g2 商家页近黑字面量门禁)。 */
 .intro--merchant .intro-cta {
-  --cy-comp-btn-primary-bg: #FFFFFF;
-  --cy-comp-btn-primary-fg: #111111;
-  --cy-color-action-primary-bg: #FFFFFF;
-  --cy-color-action-primary-fg: #111111;
+  --cy-comp-btn-primary-bg: var(--cy-color-bg-surface);
+  --cy-comp-btn-primary-fg: var(--cy-color-text-primary);
+  --cy-color-action-primary-bg: var(--cy-color-bg-surface);
+  --cy-color-action-primary-fg: var(--cy-color-text-primary);
 } /* ds-ok: 大图底上纯白黑字高对比主按钮 */
 .intro__claim { margin-top: var(--cy-space-3); text-decoration: underline; }
 .intro--merchant .intro__claim { color: rgba(255, 255, 255, .86); } /* ds-ok: 全幅大图底部浅白次链 */
 /* 2026-12-03 R5:整屏铺满大照片，无白底无上下白边，仅极上下轻暗渐变保可读性 */
 .intro-hero {
   position: absolute; left: 0; right: 0; top: 0; bottom: 0; z-index: 0;
-  overflow: hidden; pointer-events: none; background: #0B0B0D;
+  overflow: hidden; pointer-events: none; background: #0B0B0D; /* ds-ok: 同 .intro--merchant 整屏大图暗底(#38 459bad0e) */
 }
 .intro-hero__img { width: 100%; height: 100%; display: block; animation: merchantHeroFloat 14s ease-in-out infinite alternate; }
 .intro-hero__scrim {

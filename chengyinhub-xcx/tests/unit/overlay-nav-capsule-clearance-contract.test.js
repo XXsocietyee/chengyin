@@ -23,8 +23,22 @@ const CAPSULE_BOTTOM_RPX = 172
 // 胶囊的可读性由 scrim 负责,不是靠把图往下推。
 const FULL_BLEED = /(cover|scrim|backdrop|bg)\b/
 
+// 2026-12-04 #16(efb8e38c)商家入驻开场屏 .intro-hero 是整屏照片底层(四边 0 + pointer-events:none),
+// 名字里没有 cover/bg 被误判。按几何判定:四边全 0 且不接收点击的层就是背景,与 FULL_BLEED 同等对待;
+// 只缺其一(例如只写 top:0 或仍可点击)照样判红,见文末负控。
+function isFullBleedLayer(rule) {
+  if (FULL_BLEED.test(rule.selector)) return true
+  const body = rule.body || ''
+  const zero = (side) => new RegExp('(?<![\\w-])' + side + ':\\s*0(?:rpx|px)?\\s*;').test(body)
+  return ['top', 'right', 'bottom', 'left'].every(zero) && /pointer-events:\s*none/.test(body)
+}
+
 function absoluteTops(wxssPath) {
-  const css = fs.readFileSync(wxssPath, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')
+  return absoluteTopsFromCss(fs.readFileSync(wxssPath, 'utf8'))
+}
+
+function absoluteTopsFromCss(source) {
+  const css = source.replace(/\/\*[\s\S]*?\*\//g, '')
   const out = []
   for (const m of css.matchAll(/^(\.[\w-]+[^{]*)\{([^}]*)\}/gm)) {
     const [, selector, body] = m
@@ -33,7 +47,7 @@ function absoluteTops(wxssPath) {
     const top = /(?<![\w-])top:\s*(-?[\d.]+)(rpx)?\s*;/.exec(body)
     if (!top) continue
     if (!top[2] && Number(top[1]) !== 0) continue   // 无单位只接受 0,px/vh 等不参与本判据
-    out.push({ selector: selector.trim(), rpx: Number(top[1]) })
+    out.push({ selector: selector.trim(), rpx: Number(top[1]), body })
   }
   return out
 }
@@ -59,7 +73,7 @@ test('透明导航页:绝对定位的内容必须让开胶囊', () => {
     const wxss = path.join(dir, 'index.wxss')
     if (!fs.existsSync(wxss)) continue
     for (const rule of absoluteTops(wxss)) {
-      if (FULL_BLEED.test(rule.selector)) continue          // 背景与遮罩本来就该顶到顶
+      if (isFullBleedLayer(rule)) continue                  // 背景与遮罩本来就该顶到顶
       if (rule.rpx >= CAPSULE_BOTTOM_RPX) continue
       // top 很小的往往是嵌在小容器里的装饰点,不是页面级定位;
       // 只有直接挂在页面 hero 上的才算。这里用「选择器里带 head/hero」收窄。
@@ -90,7 +104,7 @@ test('负控:把任一 hero 元素挪到胶囊底下,门禁必须变红', () => 
   fs.writeFileSync(tmp, mutated)
   try {
     const caught = absoluteTops(tmp).some(r =>
-      !FULL_BLEED.test(r.selector) && /head|hero/.test(r.selector) && r.rpx < CAPSULE_BOTTOM_RPX)
+      !isFullBleedLayer(r) && /head|hero/.test(r.selector) && r.rpx < CAPSULE_BOTTOM_RPX)
     assert.equal(caught, true, '判据认不出被挪进胶囊的元素，它是橡皮图章')
   } finally { fs.unlinkSync(tmp) }
 })
@@ -100,4 +114,18 @@ test('负控:判据不能把故意全幅的封面/遮罩判成违规', () => {
   const cover = rules.find(r => r.selector.includes('ctd-head__cover'))
   assert.ok(cover && cover.rpx === 0, '封面本来就该 top:0')
   assert.equal(FULL_BLEED.test(cover.selector), true, '封面被判成违规，门禁会逼人把图往下推')
+})
+
+test('负控:几何全幅判据只放过「四边 0 + 不接收点击」的背景层', () => {
+  const pick = (css) => absoluteTopsFromCss(css)[0]
+  const bg = pick('.intro-hero {\n  position: absolute; left: 0; right: 0; top: 0; bottom: 0; z-index: 0;\n  overflow: hidden; pointer-events: none;\n}')
+  assert.equal(isFullBleedLayer(bg), true, '整屏不可点的照片底层是背景')
+  const onlyTop = pick('.intro-hero {\n  position: absolute; left: 0; right: 0; top: 0; pointer-events: none;\n}')
+  assert.equal(isFullBleedLayer(onlyTop), false, '没铺满四边的 hero 仍要让开胶囊')
+  const tappable = pick('.intro-hero {\n  position: absolute; left: 0; right: 0; top: 0; bottom: 0;\n}')
+  assert.equal(isFullBleedLayer(tappable), false, '可点击的全幅层不是纯背景,仍要判')
+  const insetTop = pick('.hero-chip {\n  position: absolute; left: 0; right: 0; top: 0; bottom: 0; margin-top: 0; pointer-events: none;\n}')
+  assert.equal(isFullBleedLayer(insetTop), true)
+  const nonzero = pick('.hero-chip {\n  position: absolute; left: 0; right: 0; top: 40rpx; bottom: 0; pointer-events: none;\n}')
+  assert.equal(isFullBleedLayer(nonzero), false, 'top 非 0 不算全幅')
 })

@@ -7,7 +7,8 @@ Component({
     audience: { type: String, value: 'player' },
     cta: { type: String, value: '' },
   },
-  data: { _data: '', _tags: [], _joined: false, _coverFailed: false, _logoFailed: false },
+  // 2026-12-04:#34(4648a916)已去掉俱乐部卡 Logo,_logoFailed / onLogoError 无 WXML 消费与绑定,随之删除(U3/U4)
+  data: { _data: '', _tags: [], _joined: false, _coverFailed: false },
   observers: {
     'club, audience': function (club, audience) {
       const c = club || {};
@@ -28,13 +29,12 @@ Component({
         else if (club && !joined) tags.push(Number(c.joinPolicy) === 1 ? '需审核加入' : '免费加入');
         if (Number(c.prioritySignupEnabled) === 1) tags.push('成员优先报名');
       }
-      this.setData({ _data: data.join(' · '), _tags: Array.from(new Set(tags)), _joined: joined, _coverFailed: false, _logoFailed: false });
+      this.setData({ _data: data.join(' · '), _tags: Array.from(new Set(tags)), _joined: joined, _coverFailed: false });
     },
   },
   methods: {
     onTap() { if (!this.data.loading && this.data.club) this.triggerEvent('tap'); },
     onCoverError() { this.setData({ _coverFailed: true }); },
-    onLogoError() { this.setData({ _logoFailed: true }); },
   },
 });
 function splitList(value) {

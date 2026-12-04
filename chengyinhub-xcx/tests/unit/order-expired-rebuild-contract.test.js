@@ -133,8 +133,19 @@ test('#21 两端对齐:前端兜底文案与后端拒绝原文逐字一致,后�
     'Python 侧文案漂移会让「重建失败才提示」显示错误的话术');
   const controller = fs.readFileSync(path.join(REPO_ROOT,
     'chengyinhub-admin/src/main/java/com/chengyinhub/web/controller/api/ApiRegistrationController.java'), 'utf8');
-  assert.equal((controller.match(/new AjaxResult\(410, e\.getMessage\(\)\)/g) || []).length, 2,
-    '/pay 与 /pay/app 都必须把过期映射成业务 code 410');
+  // 2026-12-04 #24(4a6338bd)新增 Web Native 扫码支付 /pay/web,同样把过期映射成 410:2 → 3,并逐个入口钉住。
+  assert.equal((controller.match(/new AjaxResult\(410, e\.getMessage\(\)\)/g) || []).length, 3,
+    '/pay、/pay/app 与 /pay/web 都必须把过期映射成业务 code 410');
+  const mappings = ['/pay', '/pay/app', '/pay/web'];
+  for (const route of mappings) {
+    const start = controller.indexOf('@PostMapping("' + route + '")');
+    assert.ok(start >= 0, route + ' 入口必须存在');
+    const rest = controller.slice(start + 1);
+    const next = rest.search(/@(?:Post|Get|Request)Mapping\(/);
+    const body = (next >= 0 ? rest.slice(0, next) : rest).replace(/\/\/[^\n]*/g, '');
+    assert.match(body, /catch \(RegistrationOrderExpiredException e\) \{\s*return new AjaxResult\(410, e\.getMessage\(\)\);/,
+      route + ' 必须自己把过期映射成 410');
+  }
 });
 
 // ---- ①b fix-be-0917(B-R2):/create 的终态单冲突 409 ----

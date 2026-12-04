@@ -621,7 +621,7 @@ test('全部 GET 调用点都有 URL + method + auth/角色/scope 分类，新�
 });
 
 // 仅接受两种完整 DSL；参数中不允许嵌套调用，括号必须成对。
-// 固定全部 19 条 matcher 的参数、HTTP 方法、权限及顺序，避免跨规则匹配假绿。
+// 固定全部 20 条 matcher(2026-12-04 #24 加 support/ticket 一条,19 → 20) 的参数、HTTP 方法、权限及顺序，避免跨规则匹配假绿。
 const SECURITY_RULES = [
   'url=>permitAll',
   '"/login","/register","/captchaImage"=>permitAll',
@@ -633,7 +633,11 @@ const SECURITY_RULES = [
   '"/api/activity/list","/api/topic/list"=>permitAll',
   'HttpMethod.POST,"/api/template/homeData","/api/template/list","/api/template/info","/api/template/topic-template/list","/api/template/topic-template/info","/api/category/list"=>permitAll',
   'HttpMethod.GET,"/api/official/events","/api/official/events/*"=>permitAll',
-  '"/api/common/**","/api/register","/api/login/code","/api/openid","/api/login","/api/login/phone","/api/login/wechat/app","/api/login/apple","/api/sms/send","/api/findpass","/api/comment/list"=>permitAll',
+  // 2026-12-04 #24(4a6338bd)官网 ICP/EDI:新增 /api/register/web(Web 短信注册,与 /api/register 同走
+  // smsVerificationService.verify 校验验证码,天然匿名入口);新增精确 POST /api/support/ticket(客服/投诉/举报
+  // 工单,匿名可提交,不返回任何既有数据)。同 PR 的 /api/registration/pay/web 未放行,仍由 anyRequest 要求登录。
+  '"/api/common/**","/api/register","/api/register/web","/api/login/code","/api/openid","/api/login","/api/login/phone","/api/login/wechat/app","/api/login/apple","/api/sms/send","/api/findpass","/api/comment/list"=>permitAll',
+  'HttpMethod.POST,"/api/support/ticket"=>permitAll',
   '"/api/merchant/public-detail"=>permitAll',
   '"/api/merchant/public-home","/api/user/public-info"=>permitAll',
   'HttpMethod.GET,"/api/roam/share/snapshot"=>permitAll',
@@ -672,7 +676,7 @@ for (const dsl of ['legacy', 'boot4']) {
     ? `.requestMatchers(legacyMatchers(${args})).permitAll()`
     : `.antMatchers(${args}).permitAll()`;
 
-  test(`${dsl} DSL 正例保留全部 19 条权限规则`, () => assertSecurityRules(source));
+  test(`${dsl} DSL 正例保留全部 20 条权限规则`, () => assertSecurityRules(source));
   const mutations = [
     ['official POST 改写 GET', (s) => s.replace('HttpMethod.GET, "/api/official/events"', 'HttpMethod.POST, "/api/official/events"')],
     ['official 移除 GET 限制', (s) => s.replace('HttpMethod.GET, "/api/official/events"', '"/api/official/events"')],
@@ -691,6 +695,10 @@ for (const dsl of ['legacy', 'boot4']) {
     ['preset 列表不限方法', (s) => s.replace('HttpMethod.GET, "/api/preset/route/list"', '"/api/preset/route/list"')],
     ['preset 扩大通配符', (s) => s.replace('"/api/preset/route/list", "/api/preset/route/info"', '"/api/preset/**"')],
     ['兜底匿名', (s) => s.replace('.anyRequest().authenticated()', '.anyRequest().permitAll()')],
+    // 2026-12-04 #24:匿名工单入口只许精确 POST,不许放成任意方法或整个 /api/support/**;私人支付入口不许匿名。
+    ['support ticket 不限方法', (s) => s.replace('HttpMethod.POST, "/api/support/ticket"', '"/api/support/ticket"')],
+    ['support ticket 扩大通配符', (s) => s.replace('"/api/support/ticket"', '"/api/support/**"')],
+    ['registration pay/web 匿名放行', (s) => s.replace('.anyRequest().authenticated()', rule('"/api/registration/pay/web"') + '.anyRequest().authenticated()')],
     ['GET 正例藏入注释', (s) => s.replace(rule('HttpMethod.GET, "/api/roam/share/snapshot"'), (r) => `/* ${r} */`)],
   ];
   for (const [name, mutate] of mutations) {

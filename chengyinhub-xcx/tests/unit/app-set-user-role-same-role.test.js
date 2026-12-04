@@ -33,9 +33,15 @@ test('同一角色(字符串)回写不推进会话版本', () => {
   assert.equal(h.session.getRevision(), revision);
 });
 
+// 2026-12-04:#19(79b42eb9)起只有带完整 permission 的 /api/role/info 快照才写 roleGuard 缓存
+// (防 /api/user/info 这类不含 permission 的回写覆盖权限快照),这里按真实快照形状喂入并补负控。
 test('同一角色的能力快照只刷新能力缓存,不推进会话版本', () => {
   const h = fixture('player'), revision = h.session.getRevision();
-  h.app.setUserRole({ role: 'player', isClubLeader: true });
+  h.app.setUserRole({ role: 'player', isClubLeader: true, permission: { club: true } });
+  assert.equal(h.session.getRevision(), revision);
+  assert.equal(h.rows.role_permission_cache_v1.isClubLeader, true);
+  // 负控:不含 permission 的同角色回写既不推进版本,也不能覆盖已有能力快照
+  h.app.setUserRole({ role: 'player', isClubLeader: false });
   assert.equal(h.session.getRevision(), revision);
   assert.equal(h.rows.role_permission_cache_v1.isClubLeader, true);
 });
@@ -47,4 +53,19 @@ test('角色真变了照常回写并推进会话版本', () => {
   assert.ok(h.session.getRevision() > revision);
   h.app.setUserRole('');
   assert.equal(h.session.getUserRole(), 'club');
+});
+
+// 2026-12-04:守住 #25(fcd311e1)的本意 —— 商家降级为玩家时复位残留 user_type=2;同角色且类型一致时不动版本。
+test('角色与残留 user_type 矛盾时才复位 user_type;一致或为空时不写', () => {
+  const h = fixture('merchant');
+  h.session.setUserType(2);
+  const revision = h.session.getRevision();
+  h.app.setUserRole('merchant');
+  assert.equal(h.session.getRevision(), revision, '商家 + user_type=2 一致,不推进版本');
+  h.app.setUserRole('player');
+  assert.equal(h.session.getUserRole(), 'player');
+  assert.equal(h.session.getUserType(), 1, '降级玩家必须复位残留的 user_type=2');
+  const empty = fixture('player'), emptyRevision = empty.session.getRevision();
+  empty.app.setUserRole('player');
+  assert.equal(empty.session.getRevision(), emptyRevision, 'user_type 为空时不补写、不推进版本');
 });

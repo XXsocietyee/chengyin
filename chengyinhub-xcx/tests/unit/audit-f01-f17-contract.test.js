@@ -29,10 +29,18 @@ function visibleCopy(file, source) {
   return [...code.matchAll(/(['"`])((?:\\.|(?!\1).)*)\1/g)].map((match) => match[2])
 }
 
+// 2026-12-04 #36(23147b7b)主题文风库:谍战密电体 storyIntro 里的「真回执」是剧情里的接头回信,
+// 不是工程术语;只按整句精确豁免这一句,同文件其它文案出现「回执」等词仍判红。
+const STORY_FICTION_COPY = new Set([
+  '临时电文遭篡改：江边已暴露，立刻切入外滩背后第二排石街。对手“灰鹭”遍布假讯，你只能在石墙与晚报中缝间杀出回头路，将真回执无声送达。',
+])
+
 function engineeringCopyIssues(file, source) {
   const internalOnly = file.endsWith('utils/checkout/checkout-workflow.js')
     ? new Set(['该幂等键对应的报名已'])
-    : new Set()
+    : file.endsWith('pages/topic/utils/topic-story-copy.js')
+      ? STORY_FICTION_COPY
+      : new Set()
   return visibleCopy(file, source).filter((text) =>
     /服务端|服务器|幂等|回执|状态码|接口不下发/.test(text) && !internalOnly.has(text),
   )
@@ -83,6 +91,10 @@ test('F13 已确认的工程术语不再出现在用户可见文案', () => {
     .map((text) => `${path.relative(root, file)}: ${text}`))
   assert.deepEqual(issues, [])
   assert.deepEqual(engineeringCopyIssues('pages/example.js', "toast('服务端回执读取失败')"), ['服务端回执读取失败'])
+  // 负控:剧情豁免只对该文件该整句生效,同文件里的工程文案和别的文件里的同一句都照样判红
+  assert.deepEqual(engineeringCopyIssues('pages/topic/utils/topic-story-copy.js', "toast('回执读取失败')"), ['回执读取失败'])
+  const fiction = [...STORY_FICTION_COPY][0]
+  assert.deepEqual(engineeringCopyIssues('pages/example.js', `x('${fiction}')`), [fiction])
 })
 
 test('F14 票夹卡上的可见文字只有类型 · 剩几天;只放能用的票(2026-10-28 业主)', () => {

@@ -30,7 +30,8 @@ Component({
     noun: { type: String, value: '这一章' }, // 自由探索传「这一页」
     reducedMotion: { type: Boolean, value: false },
   },
-  data: { poses: [], focus: -1, centerIdx: 0, caption: '', collapse: 0, entering: false, imgErrors: {} },
+  // 2026-12-04:#38(459bad0e)横滑居中只用私有 this._centerIdx 算位姿,WXML 不读 centerIdx;不再进 data / setData(U4 死字段)
+  data: { poses: [], focus: -1, caption: '', collapse: 0, entering: false, imgErrors: {} },
   observers: {
     // L06-128:每次回调只拼一份 patch、setData 一次;创建时 observer 已排好就不在 attached 再排一遍
     items(list) {
@@ -39,7 +40,7 @@ Component({
       this._spread = 1;
       this._laidOut = true;
       this._centerIdx = centerIdx;
-      this.setData({ focus: -1, centerIdx, caption: '', imgErrors: {}, poses: this._poses(-1, centerIdx) });
+      this.setData({ focus: -1, caption: '', imgErrors: {}, poses: this._poses(-1, centerIdx) });
       this._enter();
     },
   },
@@ -51,7 +52,7 @@ Component({
       this._spread = 1;
       this._laidOut = true;
       this._centerIdx = centerIdx;
-      this.setData({ centerIdx, poses: this._poses(this.data.focus, centerIdx) });
+      this.setData({ poses: this._poses(this.data.focus, centerIdx) });
       this._enter();
     },
     ready() { this._observe(); },
@@ -85,7 +86,6 @@ Component({
       const focus = this.data.focus >= 0 ? next : -1;
       const it = this.data.items[next] || {};
       this.setData({
-        centerIdx: next,
         focus,
         caption: focus < 0 ? '' : ((it.label ? it.label + ' · ' : '') + (it.title || '')),
         poses: this._poses(focus, next),
@@ -96,7 +96,7 @@ Component({
       const it = this.data.items[i] || {};
       const focus = this.data.focus === i ? -1 : i;
       this._centerIdx = i;
-      this.setData({ focus, centerIdx: i, caption: focus < 0 ? '' : ((it.label ? it.label + ' · ' : '') + (it.title || '')), poses: this._poses(focus, i) });
+      this.setData({ focus, caption: focus < 0 ? '' : ((it.label ? it.label + ' · ' : '') + (it.title || '')), poses: this._poses(focus, i) });
     },
     /* 进标签时扇形卡从下方一张张飞入(原型 stagger 70ms,从 translateY(60px) scale(.6) 起) */
     _enter() {

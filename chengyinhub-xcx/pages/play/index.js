@@ -4042,11 +4042,8 @@ Page({
     if (!n || !n.lat || !n.lng) return;
     wx.openLocation({ latitude: Number(n.lat), longitude: Number(n.lng), name: n.name || '', address: n.address || '', scale: 17 });
   },
-  // ---------- Wave2: 拇指操作坞 / 半高线索抽屉 / 走廊叙事 / 实景参考图 / 错答微冷却 / 30 秒扣放仪式 ----------
-  onDockMap() {
-    if (this.data.screen === 'gamePlay' && typeof this.closeGame === 'function') this.closeGame();
-    if (this.data.chapterFull && typeof this.openStoryMap === 'function') this.openStoryMap();
-  },
+  // ---------- Wave2: 半高线索抽屉 / 走廊叙事 / 实景参考图 / 错答微冷却 / 30 秒扣放仪式 ----------
+  // 2026-12-04:#47(9421a19c)撤掉底部悬浮操作坞,地图在左上角、线索册/提示收进顶栏;坞专用的 onDockMap / onDockHint 已无绑定,一并删除
   openClueDrawer() {
     this.setData({ clueDrawer: { show: true } });
     if (this.data.themeBag && this.data.themeBag.sessionId && typeof this.refreshThemeBackpack === 'function') {
@@ -4057,11 +4054,6 @@ Page({
   openThemeBackpackFromClue() {
     this.setData({ 'clueDrawer.show': false });
     if (typeof this.openThemeBackpack === 'function') this.openThemeBackpack();
-  },
-  onDockHint() {
-    if (this.data.helpPanel && this.data.helpPanel.enabled) { this.openHelpPanel(); return; }
-    if (this.data.canHint) { this.useHint(); return; }
-    cyToast('当前关卡暂无提示');
   },
   openRemoteFallback() {
     const g = this.data.game || {};

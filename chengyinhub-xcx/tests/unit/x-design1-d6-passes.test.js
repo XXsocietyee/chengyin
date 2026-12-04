@@ -19,8 +19,15 @@ test('D6:兑换码行只在服务端开关(redeemEnabled)打开时出', () => {
 })
 
 test('D6:主题库入口仍只在商店页 ready 且服务端开放(member)时出,orders/gifts 分支不串到商店页', () => {
-  assert.match(wxml, /<block wx:if="\{\{tab === 'shop' && state === 'ready'\}\}">\s*<view class="mk-row mk-row--go" wx:if="\{\{member\}\}"/)
-  assert.match(wxml, /<block wx:elif="\{\{tab === 'orders'\}\}">/)
+  // 2026-12-04:#20(6e1f4e4e)「通票商城空态链」把主题库 / 兑换码行挪进 shop 分支内部(外层再判 state === 'ready'),
+  // 原先夹在 shop 与 orders 之间的独立 wx:if 块会截断 wx:elif 链。条件不变:商店页 + ready + member。
+  const shopAt = wxml.indexOf(`<block wx:elif="{{tab === 'shop'}}">`)
+  const ordersAt = wxml.indexOf(`<block wx:elif="{{tab === 'orders'}}">`)
+  assert.ok(shopAt > 0 && ordersAt > shopAt, 'shop → orders 同一条 wx:elif 链')
+  const shop = wxml.slice(shopAt, ordersAt)
+  assert.match(shop, /<block wx:if="\{\{state === 'ready'\}\}">\s*<view class="mk-row mk-row--go" wx:if="\{\{member\}\}" bindtap="goLibrary"/)
+  assert.match(shop, /<\/block>\s*<\/block>\s*$/, 'shop 分支收口后紧接 orders,中间不夹独立块')
+  assert.equal((wxml.match(/bindtap="goLibrary"/g) || []).length, 1, '主题库入口只此一处,不串到 orders/gifts')
 })
 
 test('D6:页面不再请求 /api/workshop/capabilities,也没有无人消费的 workshopReason', () => {

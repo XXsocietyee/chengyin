@@ -103,6 +103,13 @@ test('u1 actual footer height includes safe area; stale and hidden measurements 
     setData(v) { Object.assign(this.data,v); }, createSelectorQuery: () => ({ select: () => ({ boundingClientRect(fn) { callbacks.push(fn); return { exec() {} }; } }) }) });
   c.measureFooter(); c.measureFooter(); callbacks[1]({ height: 240 }); callbacks[0]({ height: 190 });
   assert.equal(c.data.footerHeight, 240); c.data.show = false; callbacks[1]({ height: 300 }); assert.equal(c.data.footerHeight, 240);
+  // 2026-12-04:#38(459bad0e)「结算页零重叠」把底栏 .ck__bar 从悬浮(absolute)改回正常文档流,排在 scroll-view 里内容之后,
+  // 不再需要按实测高度垫 .ck__end-space;安全区改由 .ck__bar 自己的 padding-bottom 承担。断言新事实,并钉住不回到悬浮遮挡。
   const source = fs.readFileSync(require.resolve('../../pages/topic/components/cy/self-play-checkout/index.wxml'), 'utf8');
-  assert.match(source, /ck__end-space[^>]*footerHeight/);
+  const wxss = fs.readFileSync(require.resolve('../../pages/topic/components/cy/self-play-checkout/index.wxss'), 'utf8');
+  const bar = source.indexOf('class="ck__bar"');
+  assert.ok(bar > 0 && bar < source.lastIndexOf('</scroll-view>'), '底栏在滚动内容流里,排在内容之后');
+  const barRule = (wxss.match(/\.ck__bar \{[^}]*\}/) || [''])[0];
+  assert.match(barRule, /padding:[^;]*env\(safe-area-inset-bottom\)/, '底栏自身留出安全区');
+  assert.doesNotMatch(barRule, /position:\s*(absolute|fixed)/, '底栏悬浮会盖住最后一行与同意项');
 });

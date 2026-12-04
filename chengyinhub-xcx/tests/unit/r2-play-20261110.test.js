@@ -135,14 +135,17 @@ test('a1-v3-06 / 规则 1:游玩页半屏不再用纯黑页底当面,背包页�
   assert.match(read('pages/play/theme-backpack.wxss'), /\.tbp\{[^}]*background:var\(--cy-comp-sheet-player-bg\)/)
 })
 
-test('a1-v3-21 / c4-ug-05:提示是居中弹窗(关闭右上);背包是整屏页面(左上返回);城市定向站点整屏打开', () => {
+test('a1-v3-21 / c4-ug-05:提示是居中弹窗(关闭右上);背包是底部弹窗(#44 起,右上关闭);城市定向站点整屏打开', () => {
   const help = read('pages/play/play-help.wxml')
   assert.doesNotMatch(help, /<cy-sheet/)
   assert.match(help, /<view class="phl-pop" wx:if="\{\{helpPanel\.show\}\}">/)
   assert.match(read('pages/play/play-help.wxss'), /\.phl-pop\{[^}]*z-index:var\(--cy-z-modal\);[^}]*align-items:center;justify-content:center/)
+  // 2026-12-04:#44(412b3d39)「背包恢复底部弹窗」:背包从整屏页(左上返回)改回 <cy-sheet> 底部弹窗,右上 × 关闭;
+  // 子面板(物品详情 / 选择费用等)打开时背包弹窗让位,不叠两层。断言新事实,并钉住整屏页不再回来。
   const bag = read('pages/play/theme-backpack.wxml')
-  assert.match(bag, /<view class="tbp tb-player-sheet" wx:if="\{\{themeBackpackOpen\}\}"/)
-  assert.match(bag, /class="tbp__back" bindtap="closeThemeBackpack"/)
+  assert.match(bag, /<cy-sheet show="\{\{themeBackpackOpen && !themePlanKey && !themeItemDetail[^"]*\}\}"[^>]*bind:close="closeThemeBackpack"/)
+  assert.match(bag, /class="tb-close" bindtap="closeThemeBackpack"/)
+  assert.doesNotMatch(bag, /class="tbp tb-player-sheet"|class="tbp__back"/)
   assert.match(bag, /<view class="phl-pop" wx:if="\{\{!!coopHelp\}\}">/)
   const css = read('pages/play/theme-backpack.wxss')
   assert.match(css, /\.tb-close\{[^}]*margin-left:auto;/)

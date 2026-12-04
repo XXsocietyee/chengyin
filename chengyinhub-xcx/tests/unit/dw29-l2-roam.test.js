@@ -185,6 +185,8 @@ test('V-09 删掉统计说明句,区块间距放开', () => {
   const wxml = read(ROAM_WXML);
   const wxss = read(ROAM_WXSS);
   assert.doesNotMatch(wxml, /以下统计来自/);
-  assert.match(wxss, /\.pp-stats\{ flex:none; display:flex; padding:24rpx 46rpx 40rpx; \}/);
-  assert.match(wxss, /\.pp-trips\{[^}]*padding:72rpx 0 31rpx 31rpx;/);
+  // 2026-12-04 #35(cda7ec00)R3 修漫游护照首屏裁切:统计区 24/40 → 20/32、行程区上留白 72 → 32、下 31 → 14,
+  // 为官方活动卡腾出首屏;V-09「说明句删掉」不变,间距以 #35 的紧凑值为准,仍逐值钉死防再漂。
+  assert.match(wxss, /\.pp-stats\{ flex:none; display:flex; padding:20rpx 46rpx 32rpx; \}/);
+  assert.match(wxss, /\.pp-trips\{[^}]*padding:32rpx 0 14rpx 31rpx;/);
 });

@@ -472,7 +472,7 @@ Component({
     // 仍不能是 null —— WXML 文本插值会把 null **原样打印成字面「null」**
     // (2026-08-19 A42 实拍:好友「—」、关注「null」、粉丝「null」)。0 是唯一既非空
     // 又不撒谎的初值:接口回来前/看别人主页走别的取数路径时,这三位是「暂无数字」。
-    friendNum: 0,
+    // 2026-12-04:#46(bc8da555)移除「好友」栏后 friendNum 无 WXML 消费(U4 死字段),不再进 data。
     followNum: 0,
     fansNum: 0,
     // null = 还不知道(未拉到 / 拉失败),段照常显示;只有 0 才收起
@@ -634,7 +634,7 @@ Component({
         merchantAccess: inactiveAccess(), merchantAccessState: 'idle', merchantTeamEntryValue: '', isMerchantView: false,
         canCompose: false, composerOpen: false,
         isClubLeader: false, benefits: buildBenefits({}), balanceText: null, balanceFlowCount: null, videoBountyCount: null,
-        friendNum: 0, followNum: 0, fansNum: 0, growthLevel: 1, streakDays: 0, profilePoint: null,
+        followNum: 0, fansNum: 0, growthLevel: 1, streakDays: 0, profilePoint: null,
         pointsStat: { weekPoints: 0, rankPercentage: 0 }, rankDisplay: { no: 0, delta: '' },
         exploreStat: { shops: 0, places: 0, weekExp: 0 }, medals: [], medalCount: 0,
         orderPreviewList: [], projectPreviewList: [], projectPendingCount: 0,
@@ -1178,30 +1178,35 @@ Component({
     }
     if (evt.scope === 'member') {
       var u = Object.assign({}, this.data.userInfo || {});
-      var patch = {};
       if (evt.patch.avatar) u.avatar = evt.patch.avatar;
       if (evt.patch.nickname) u.nickname = evt.patch.nickname;
-      patch.userInfo = u;
+      // 2026-12-04(U4 动态 setData,#31 d3c696a5 引入):改为字面量键,未变的字段回写当前值,渲染结果不变
       var nextAvatar = '';
+      var avatarChanged = false;
+      var nameChanged = false;
       if (!this.data.isMerchantView) {
         if (evt.patch.avatar) {
           nextAvatar = avatarSrc(evt.patch.avatar, app.getImgUrl && app.getImgUrl.bind(app), evt.version);
-          patch._avatarSrc = nextAvatar;
+          avatarChanged = true;
         }
-        if (evt.patch.nickname) {
-          patch._displayName = evt.patch.nickname;
-        }
+        if (evt.patch.nickname) nameChanged = true;
       }
+      var nextHero = this.data.heroImg;
       if (evt.patch.heroBg) {
         var preview = this._localHeroPreview;
         var keepLocalHero = !!(preview && preview.local && this.data.heroImg === preview.local
           && (evt.patch.heroBg === preview.local || (preview.remote && evt.patch.heroBg === preview.remote)));
         if (!keepLocalHero) {
           if (!identitySync.isLocalFile || !identitySync.isLocalFile(evt.patch.heroBg)) this._localHeroPreview = null;
-          patch.heroImg = identitySync.bustMediaUrl(evt.patch.heroBg, evt.version || identitySync.mediaVersion('heroBg'));
+          nextHero = identitySync.bustMediaUrl(evt.patch.heroBg, evt.version || identitySync.mediaVersion('heroBg'));
         }
       }
-      this.setData(patch);
+      this.setData({
+        userInfo: u,
+        _avatarSrc: avatarChanged ? nextAvatar : this.data._avatarSrc,
+        _displayName: nameChanged ? evt.patch.nickname : this.data._displayName,
+        heroImg: nextHero
+      });
       this._patchOwnPostsIdentity(nextAvatar, evt.patch.nickname);
     }
   },
@@ -1245,17 +1250,12 @@ Component({
   syncIdentityFromGlobal: function () {
     if (!this.data.isSelf || this.data.isMerchantView) return;
     var latest = identitySync.latestIdentity('member') || {};
-    var patch = {};
     var rawAvatar = latest.avatar || (typeof app.getAvatar === 'function' ? app.getAvatar() : '') || (app.globalData && app.globalData.avatar) || '';
     var resolvedAvatar = avatarSrc(rawAvatar, app.getImgUrl && app.getImgUrl.bind(app));
-    if (resolvedAvatar && resolvedAvatar !== this.data._avatarSrc) {
-      patch._avatarSrc = resolvedAvatar;
-      patch['userInfo.avatar'] = rawAvatar;
-    }
-    if (latest.nickname && latest.nickname !== this.data._displayName) {
-      patch._displayName = latest.nickname;
-      patch['userInfo.nickname'] = latest.nickname;
-    }
+    // 2026-12-04(U4 动态 setData,#31 d3c696a5 引入):改为字面量键,只在确有变化时写,未变字段回写当前值
+    var avatarChanged = !!(resolvedAvatar && resolvedAvatar !== this.data._avatarSrc);
+    var nameChanged = !!(latest.nickname && latest.nickname !== this.data._displayName);
+    var heroChanged = false;
     var localBg = latest.heroBg || (app.globalData && app.globalData.heroBg) || '';
     if (!localBg) {
       try { localBg = wx.getStorageSync(heroBgKey()) || ''; } catch (e) { localBg = ''; }
@@ -1265,11 +1265,19 @@ Component({
       && (!localBg || localBg === preview.local || (preview.remote && localBg === preview.remote)));
     if (!keepLocalHero) {
       var resolvedBg = localBg ? identitySync.bustMediaUrl(localBg, identitySync.mediaVersion('heroBg')) : '';
-      if (resolvedBg && resolvedBg !== this.data.heroImg) {
-        patch.heroImg = resolvedBg;
-      }
+      if (resolvedBg && resolvedBg !== this.data.heroImg) heroChanged = true;
     }
-    if (Object.keys(patch).length) this.setData(patch);
+    if (avatarChanged || nameChanged || heroChanged) {
+      var nextUser = Object.assign({}, this.data.userInfo || {});
+      if (avatarChanged) nextUser.avatar = rawAvatar;
+      if (nameChanged) nextUser.nickname = latest.nickname;
+      this.setData({
+        _avatarSrc: avatarChanged ? resolvedAvatar : this.data._avatarSrc,
+        _displayName: nameChanged ? latest.nickname : this.data._displayName,
+        heroImg: heroChanged ? resolvedBg : this.data.heroImg,
+        userInfo: nextUser
+      });
+    }
     this._patchOwnPostsIdentity(resolvedAvatar, latest.nickname);
   },
 
@@ -1419,7 +1427,6 @@ Component({
       var topicNum = metricNumber(res.data.topicNum);
       var activityNum = metricNumber(res.data.activityNum);
       var likeNum = metricNumber(res.data.likeNum);
-      var friendNum = metricNumber(res.data.friendNum);
       // role 不在这里写:它与 loadRoleInfo 同在一个 Promise.all 里,两处都写 data.role
       // 谁后返回谁赢 = 俱乐部入口显示与否不确定。roleGuard 是权限单一事实源(utils/roleGuard.js
       // 头注释),role 只由 loadRoleInfo 写;app 级角色仍由上面的 app.setUserRole 同步。
@@ -1449,11 +1456,11 @@ Component({
         categoryList: isRecordList(res.data.sysCategoryList) ? res.data.sysCategoryList : [],
         casePicsList: pics,
         joinDate: formatJoinDate(res.data.createTime),
-        // F-W5-09:/api/user/info 本人分支按 active 双向关注下发 friendNum。缺字段按 UI-04(2026-09-18 用户走查)落 0,
-        // 不再落「—」。⚠️ metricNumber 缺值返回 null,而 WXML 的文本插值会把 null **原样
+        // 关注/粉丝缺字段按 UI-04(2026-09-18 用户走查)落 0,不再落「—」。
+        // ⚠️ metricNumber 缺值返回 null,而 WXML 的文本插值会把 null **原样
         // 打印成字面「null」**(2026-08-18 实测 A37/A42),所以展示层兜底必须给具体值。
         // 下面 userSignals 用的仍是数值原值,兜底只发生在展示层,不影响 ready/error 判定。
-        friendNum: friendNum == null ? 0 : friendNum,
+        // 2026-12-04:#46(bc8da555)移除「好友」栏,后端仍下发的 friendNum 不再落 setData(U4 死字段)。
         followNum: followNum == null ? 0 : followNum,
         fansNum: fansNum == null ? 0 : fansNum
       };
@@ -1859,36 +1866,8 @@ Component({
     });
   },
 
-  onStartChat: function () {
-    var that = this;
-    if (that.data.subjectIsMerchant) return;
-    var target = this.data.userId;
-    if (!target) {
-      if (app.tips) app.tips('用户不存在');
-      return;
-    }
-    if (that._navigating) return; that._navigating = true; community.request({ // 请求在途/跳转中不响应连点
-      url: '/api/im/start',
-      method: 'POST',
-      hideLoading: true,
-      data: { target_member_id: target },
-      success: function (res) {
-        if (res && res.code == 200 && res.data && res.data.conversationId) {
-          var ui = that.data.userInfo || {};
-          wx.navigateTo({
-            url: '/subpackageB/pages/im/chat/index?conversationId=' + res.data.conversationId +
-              '&name=' + encodeURIComponent(ui.nickname || '') +
-              '&avatar=' + encodeURIComponent(ui.avatar || '') + '&type=1', complete: function () { that._navigating = false; }
-          });
-          return;
-        }
-        that._navigating = false; if (app.tips) app.tips((res && res.msg) || '无法发起会话');
-      },
-      fail: function () {
-        that._navigating = false; if (app.tips) app.tips('网络异常，请重试');
-      }, successStatusAbnormal: function (res) { that._navigating = false; if (app.tips) app.tips((res && res.msg) || '无法发起会话'); }
-    });
-  },
+  // 2026-12-04:#46(bc8da555)微信审核合规已移除他人主页「发消息」按钮,onStartChat(/api/im/start)
+  // 再无模板绑定,按静态闸 U3 孤儿处理器删除;已有会话仍从消息列表进入,主页不恢复 1v1 发起。
 
   goScanQR: function () {
     var that = this;

@@ -16,7 +16,7 @@ def mask_comments(t):
 
 padre=re.compile(r'\.([a-zA-Z0-9_-]+)\s*\{([^}]*)\}',re.S)
 hre=re.compile(r'(padding(?:-left|-inline|-inline-start)?)\s*:\s*([^;]+)')
-def collect(paths):
+def collect(paths, zero=None):
     pad={}
     for p in paths:
         if not os.path.exists(p): continue
@@ -31,7 +31,30 @@ def collect(paths):
                 else: horiz=parts[0]
                 if horiz not in ('0','0rpx','0px'):
                     pad.setdefault(cls,set()).add(f"{prop}:{horiz}")
+                elif zero is not None and prop=='padding':
+                    zero.add(cls)
     return pad
+
+# 2026-12-04 修 CI:#18(46f5dd36)给 scene-sheet 外壳 .ss 加了左右悬浮边距,但 page 档用 .ss--page{padding:0}
+# 覆写回 0,而 cy-page-title 只在 variant==='page' 分支里渲染 ⇒ 标题自带 --cy-page-x 恰好与 .ss__body 对齐,
+# 传 flush 反而会贴边。原门禁不认 BEM 修饰类覆写,误报。这里只认两种「确定生效」的覆写:
+#   ① 同一元素字面带 X--M,且 .X--M 把横向 padding 写成 0;
+#   ② 同一元素带 X--{{V}},且标题所在分支(祖先 block/view 或标题自身 wx:if)写死 V === 'M',.X--M 同上。
+# 条件对不上、修饰类不清零、或只是别的分支清零,一律照旧判红(见 selftest 新增用例)。
+def neutralized(cls, tokens, conds, zero):
+    for tok in tokens:
+        if tok==cls+'--' or not tok.startswith(cls+'--'): continue
+        mod=tok[len(cls)+2:]
+        if '{{' not in mod:
+            if tok in zero: return True
+            continue
+        dm=re.fullmatch(r'\{\{\s*([A-Za-z_$][\w$.]*)\s*\}\}',mod)
+        if not dm: continue
+        var=re.escape(dm.group(1))
+        for c in conds:
+            for vm in re.finditer(r'(?<![\w$.])'+var+r"\s*===?\s*'([\w-]+)'",c):
+                if f"{cls}--{vm.group(1)}" in zero: return True
+    return False
 GLOBAL=['app.wxss','style/common.wxss','common.wxss']
 
 def scan(root='.'):
@@ -48,15 +71,25 @@ def scan(root='.'):
             tag=t[t.rfind('<',0,i):t.index('>',i)+1]
             if 'flush' in tag: continue
             own=os.path.join(dp,f[:-5]+'.wxss')
-            pad=collect([own]+[os.path.join(root,g) for g in GLOBAL])   # ★ 只认本页 wxss + 全局
+            zero=set()
+            pad=collect([own]+[os.path.join(root,g) for g in GLOBAL], zero)   # ★ 只认本页 wxss + 全局
             head=t[:i]; stack=[]
-            for m in re.finditer(r'<(/?)view\b([^>]*)>',head):
+            for m in re.finditer(r'<(/?)(view|block)\b([^>]*)>',head):
                 if m.group(1):
-                    if stack: stack.pop()
-                elif not m.group(2).rstrip().endswith('/'):
-                    c=re.search(r'class="([^"]*)"',m.group(2))
-                    stack.append(c.group(1) if c else '')
-            anc=[(c,pad[c]) for s in stack for c in s.split() if c in pad]
+                    while stack:
+                        if stack.pop()[0]==m.group(2): break
+                elif not m.group(3).rstrip().endswith('/'):
+                    c=re.search(r'class="([^"]*)"',m.group(3))
+                    w=re.search(r'wx:(?:if|elif)="([^"]*)"',m.group(3))
+                    stack.append((m.group(2), c.group(1) if c else '', w.group(1) if w else ''))
+            own_if=re.search(r'wx:(?:if|elif)="([^"]*)"',tag)
+            conds=[w for _,_,w in stack if w]+([own_if.group(1)] if own_if else [])
+            anc=[]
+            for kind,cls_attr,_ in stack:
+                if kind!='view': continue
+                tokens=re.findall(r'[^\s{}]*\{\{[^}]*\}\}[^\s{}]*|[^\s]+',cls_attr)
+                for c in tokens:
+                    if c in pad and not neutralized(c,tokens,conds,zero): anc.append((c,pad[c]))
             if anc: hits.append((p,anc))
     return hits
 
@@ -90,6 +123,29 @@ def selftest():
          '<view class="wrap">\n  <!-- 这里本来该用 cy-page-title -->\n'
          '  <cy-page-title title="x" />\n</view>\n',
          '.wrap { padding: 0 32rpx; }\n'),
+        # ↓ 2026-12-04 修 scene-sheet 误报:BEM 修饰类在标题所在分支里把横向 padding 清零
+        ('修饰类随分支条件清零(ss--{{variant}} + variant===page + .ss--page{padding:0})⇒ 绿',0,
+         '<view class="ss ss--{{variant}}">\n  <block wx:if="{{variant === \'page\'}}">\n'
+         '    <cy-page-title title="x" />\n  </block>\n</view>\n',
+         '.ss { padding: 0 24rpx 24rpx; }\n.ss--page { padding: 0; }\n'),
+        ('分支条件对不上清零的修饰类 ⇒ 仍要红',1,
+         '<view class="ss ss--{{variant}}">\n  <block wx:if="{{variant === \'half\'}}">\n'
+         '    <cy-page-title title="x" />\n  </block>\n</view>\n',
+         '.ss { padding: 0 24rpx 24rpx; }\n.ss--page { padding: 0; }\n'),
+        ('有动态修饰类但标题不在任何分支条件里 ⇒ 仍要红',1,
+         '<view class="ss ss--{{variant}}">\n  <cy-page-title title="x" />\n</view>\n',
+         '.ss { padding: 0 24rpx 24rpx; }\n.ss--page { padding: 0; }\n'),
+        ('修饰类没清零横向 padding ⇒ 仍要红',1,
+         '<view class="ss ss--{{variant}}">\n  <block wx:if="{{variant === \'page\'}}">\n'
+         '    <cy-page-title title="x" />\n  </block>\n</view>\n',
+         '.ss { padding: 0 24rpx 24rpx; }\n.ss--page { padding: 0 16rpx; }\n'),
+        ('条件分支已关闭(</block>)后标题不再受它约束 ⇒ 仍要红',1,
+         '<view class="ss ss--{{variant}}">\n  <block wx:if="{{variant === \'page\'}}"></block>\n'
+         '  <cy-page-title title="y" />\n</view>\n',
+         '.ss { padding: 0 24rpx; }\n.ss--page { padding: 0; }\n'),
+        ('字面修饰类同元素清零 ⇒ 绿',0,
+         '<view class="a a--flat">\n  <cy-page-title title="x" />\n</view>\n',
+         '.a { padding: 0 8rpx; }\n.a--flat { padding: 0; }\n'),
     ]
     fail=0
     with tempfile.TemporaryDirectory() as d:

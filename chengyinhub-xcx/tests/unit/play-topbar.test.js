@@ -70,8 +70,12 @@ test('读失败给原因与重试,不留空白', async () => {
 test('顶栏结构:左上角两档、背包开既有定稿背包、案件册按内容出现、「…」有各站奖励、标题带主题名', () => {
   const wxml = read('pages/play/index.wxml')
   assert.match(wxml, /bindtap="onNavTap"/)
-  assert.match(wxml, /<view class="fx-story__act" wx:if="\{\{themeBag\.sessionId\}\}" bindtap="openThemeBackpack"/, '背包图标直接开定稿背包')
-  assert.match(wxml, /<view class="fx-story__act" wx:if="\{\{hasCasebook\}\}" bindtap="openCasebook"/)
+  // 2026-12-04:#47(9421a19c)「按主题配置显隐背包与线索册」:背包图标只在主题启用背包且有容量/物品时出现(不再只看 sessionId);
+  // 有线索时右上角给线索册,案件册只在没有线索时出现,两个同图标入口不并列。
+  assert.match(wxml, /<view class="fx-story__act" wx:if="\{\{themeBag\.inventoryEnabled && \(themeBag\.capacity > 0 \|\| themeBag\.items\.length > 0\)\}\}" bindtap="openThemeBackpack"/, '背包图标直接开定稿背包,按主题配置显隐')
+  assert.doesNotMatch(wxml, /<view class="fx-story__act" wx:if="\{\{themeBag\.sessionId\}\}" bindtap="openThemeBackpack"/, '没启用背包的主题不再出空背包入口')
+  assert.match(wxml, /<view class="fx-story__act" wx:if="\{\{themeBag\.clues\.length > 0\}\}" bindtap="openClueDrawer"/)
+  assert.match(wxml, /<view class="fx-story__act" wx:if="\{\{hasCasebook && !themeBag\.clues\.length\}\}" bindtap="openCasebook"/)
   assert.match(wxml, /bindtap="openJourneyRewards"[^>]*aria-label="各站奖励"/)
   assert.match(wxml, /<include src="play-topbar\.wxml" \/>/)
   assert.ok(!read('pages/play/play-topbar.wxml').includes('themeBackpackOpen'), '顶栏不碰背包弹层')
