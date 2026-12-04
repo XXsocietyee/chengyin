@@ -10,9 +10,10 @@ const read = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8')
 
 // L10-131:路由契约校验原是生产模块的导出(运行时从不调用),搬进测试。
 const EXPECTED_ACTION_ROUTES = {
-  'home-action-club': '/pages/club/apply/index',
-  'home-action-merchant': '/pages/merchant/apply/index',
+  'home-action-fog': '/pages/roam/index',
+  'home-action-club': '/pages/talent/list/index',
   'home-action-activity': '/pages/activity/list/index',
+  'home-action-merchant': '/pages/merchant/apply/index',
 }
 function validateHomeActionBanners(list) {
   if (!Array.isArray(list) || list.length !== Object.keys(EXPECTED_ACTION_ROUTES).length) throw new Error('home-action-banner-count')
@@ -29,35 +30,48 @@ function loadBannerContract() {
   return require(target)
 }
 
-test('首页只展示活动、俱乐部、商家三条行动 Banner,玩家入口打头', () => {
+// 2026-12-04 用户裁决:四张整屏实拍短片,顺序 揭开城市迷雾 → 俱乐部 → 邀请好友 → 商家/城市据点。
+test('首页四张行动 Banner:揭雾打头,每张一段服务端视频 + 一张包内海报', () => {
   const { buildHomeActionBanners } = loadBannerContract()
   const banners = buildHomeActionBanners()
   assert.equal(validateHomeActionBanners(banners), true)
 
-  assert.equal(banners.length, 3)
-  assert.equal(banners[0].id, 'home-action-activity')
-  const actions = banners
-  assert.deepEqual(actions.map((item) => item.title), [
-    '和朋友报名活动',
-    '成为俱乐部',
-    '成为商家',
+  assert.deepEqual(banners.map((item) => item.title), [
+    '揭开城市迷雾',
+    '加入感兴趣的俱乐部',
+    '邀请好友，开启城市冒险',
+    '成为商家，城市据点',
   ])
-  assert.deepEqual(actions.map((item) => item.route), [
+  assert.deepEqual(banners.map((item) => item.route), [
+    '/pages/roam/index',
+    '/pages/talent/list/index',
     '/pages/activity/list/index',
-    '/pages/club/apply/index',
     '/pages/merchant/apply/index',
   ])
-  assert.deepEqual(actions.map((item) => item.motionSrc), [
-    'https://www.chengyinhub.com/prod-api/profile/home-banners/home-banner-friends.gif',
-    'https://www.chengyinhub.com/prod-api/profile/home-banners/home-banner-club.gif',
-    'https://www.chengyinhub.com/prod-api/profile/home-banners/home-banner-merchant.gif',
+  assert.deepEqual(banners.map((item) => item.videoSrc), [
+    'https://www.chengyinhub.com/prod-api/profile/home-banners/home-banner-fog.mp4',
+    'https://www.chengyinhub.com/prod-api/profile/home-banners/home-banner-club.mp4',
+    'https://www.chengyinhub.com/prod-api/profile/home-banners/home-banner-friends.mp4',
+    'https://www.chengyinhub.com/prod-api/profile/home-banners/home-banner-shop.mp4',
   ])
-  assert.equal(new Set(actions.map((item) => item.motionSrc)).size, 3, '三张 Banner 必须使用三段不同动图')
-  assert.deepEqual(actions.map((item) => item.poster), [
-    '/images/home-banner-friends.jpg',
-    '/images/home-banner-club.jpg',
-    '/images/home-banner-merchant.jpg',
+  assert.deepEqual(banners.map((item) => item.poster), [
+    '/images/home-hero-fog.jpg',
+    '/images/home-hero-club.jpg',
+    '/images/home-hero-friends.jpg',
+    '/images/home-hero-shop.jpg',
   ])
+  assert.deepEqual(banners.map((item) => item.hasIntro), [true, false, false, false], '只有第一张带白雾片头')
+})
+
+test('横幅高度:全屏减底栏再留 96px 露出区,小屏不低于 60%', () => {
+  const { homeHeroBannerHeight } = loadBannerContract()
+  // iPhone 13:812 高,底部安全区 34 → 底栏 52+34=86,露出 96 → 630
+  assert.equal(homeHeroBannerHeight({ windowWidth: 375, screenHeight: 812, safeArea: { bottom: 778 } }), 630)
+  // 无安全区的老机型:667 - 52 - 96 = 519
+  assert.equal(homeHeroBannerHeight({ windowWidth: 375, screenHeight: 667, safeArea: { bottom: 667 } }), 519)
+  // 极矮窗口兜底 60%:400 - 52 - 96 = 252 > 240
+  assert.equal(homeHeroBannerHeight({ windowWidth: 375, screenHeight: 400 }), 252)
+  assert.equal(homeHeroBannerHeight({ windowWidth: 375, screenHeight: 300 }), 180)
 })
 
 test('已移除品牌封面绘制分支，顶部品牌标识保留', () => {
@@ -79,16 +93,21 @@ test('三张 Banner 自动循环轮换，减少动态效果时停止自动切换
 test('整张 Banner 点击调用真实 navigateTo，不引入 Banner 内按钮', () => {
   const { buildHomeActionBanners, openHomeActionBanner } = loadBannerContract()
   const calls = []
-  const wxApi = { navigateTo: ({ url }) => calls.push(url) }
+  const wxApi = {
+    navigateTo: ({ url }) => calls.push(`navigateTo ${url}`),
+    switchTab: ({ url }) => calls.push(`switchTab ${url}`),
+  }
 
   const banners = buildHomeActionBanners()
   banners.forEach((item) => {
     assert.equal(openHomeActionBanner(wxApi, item), true)
   })
+  // 漫游与俱乐部是 tabBar 页,只能 switchTab
   assert.deepEqual(calls, [
-    '/pages/activity/list/index',
-    '/pages/club/apply/index',
-    '/pages/merchant/apply/index',
+    'switchTab /pages/roam/index',
+    'switchTab /pages/talent/list/index',
+    'navigateTo /pages/activity/list/index',
+    'navigateTo /pages/merchant/apply/index',
   ])
 
   const wxml = read('pages/index/index.wxml')
@@ -97,15 +116,30 @@ test('整张 Banner 点击调用真实 navigateTo，不引入 Banner 内按钮',
   assert.match(hero, /bindtap="onHeroBannerTap"/)
 })
 
-test('动态头像使用包内 GIF 直接循环；减少动态效果时切换为静态海报', () => {
+test('只有当前页挂视频,海报垫底;减弱动态/弱网/失败退回海报;白雾片头只播一次', () => {
   const wxml = read('pages/index/index.wxml')
   const wxss = read('pages/index/index.wxss')
+  const js = read('pages/index/index.js')
   const hero = wxml.slice(wxml.indexOf('id="sec-hero"'), wxml.indexOf('id="sec-reco"'))
 
-  // L10-132:只有当前页的 Banner 加载 GIF,其余页显示包内海报(减少动态效果时一律海报)；GIF 失败回退本地 poster
-  assert.match(hero, /<image[^>]*class="v3-hero-motion"[^>]*src="\{\{reducedMotion \|\| bannerCurrent !== index \? item\.poster : item\.motionSrc\}\}"[^>]*mode="aspectFit"[^>]*binderror="onHeroImgError"/)
-  assert.doesNotMatch(hero, /<video\b|bindplay=/)
-  assert.match(wxss, /\.v3-hero-motion[\s\S]*pointer-events:\s*none/)
+  assert.match(hero, /<image class="v3-hero-poster" src="\{\{item\.poster\}\}" mode="aspectFill" \/>/)
+  assert.match(hero, /<video wx:if="\{\{heroVideoOn && heroVisible && bannerCurrent === index\}\}"/)
+  assert.match(hero, /muted="\{\{true\}\}" loop="\{\{!item\.hasIntro\}\}"/)
+  assert.match(hero, /initial-time="\{\{item\.hasIntro && !heroIntro \? heroIntroSeconds : 0\}\}"/)
+  assert.match(hero, /controls="\{\{false\}\}"/)
+  assert.match(hero, /bindended="onHeroVideoEnded" binderror="onHeroVideoError"/)
+  assert.doesNotMatch(hero, /motionSrc|\.gif/)
+  assert.match(wxss, /\.v3-hero-media \{[\s\S]*?pointer-events:\s*none/)
+
+  // 视频只在动效允许、地址受信、网络不是 2G/3G/无网时打开
+  assert.match(js, /_initHeroVideo\(\) \{\s*if \(this\.data\.reducedMotion\) return;/)
+  assert.match(js, /heroConfig\.isTrustedAssetUrl\(first\.videoSrc\)/)
+  assert.match(js, /HERO_SLOW_NETWORKS = \['2g', '3g', 'none', 'unknown'\]/)
+  // 片头:离开第一张或播完都记为已看,循环从片头之后起
+  assert.match(js, /ctx\.seek\(HOME_HERO_INTRO_SECONDS\)/)
+  assert.match(js, /if \(this\.data\.heroIntro\) heroIntroPlayed = true;/)
+  // 页面隐藏卸视频
+  assert.match(js, /if \(this\.data\.heroVisible\) this\.setData\(\{ heroVisible: false \}\);/)
 })
 
 // 产物入库就得防静默漂移 —— 对齐仓里既有先例 ci/render_template_covers.py 的做法：
@@ -131,7 +165,7 @@ function assertBannerManifest(readFile) {
 }
 
 test('Banner 产物与生成脚本都对得上 manifest', () => {
-  assert.ok(assertBannerManifest(fs.readFileSync) >= 9)
+  assert.ok(assertBannerManifest(fs.readFileSync) >= 6)
 })
 
 test('manifest 契约具备红控：产物被改、或脚本改了没重渲，都要判红', () => {
@@ -311,19 +345,16 @@ test('三段本地 GIF 均为多帧、内容不同且总量保持在主包预算
   assert.ok(mainPackageBytes < 8 * 1024 * 1024,
     `主包未压缩 ${(mainPackageBytes / 1048576).toFixed(2)}MB 已经离谱，先查是不是有大文件误入主包`)
 
-  const posterDigests = [
-    'images/home-banner-club.jpg',
-    'images/home-banner-merchant.jpg',
-    'images/home-banner-friends.jpg',
-  ].map((rel) => crypto.createHash('sha256').update(fs.readFileSync(path.join(ROOT, rel))).digest('hex'))
-  assert.equal(new Set(posterDigests).size, 3, '三个静态减弱动效海报也必须是不同人物')
+  const posterDigests = ['fog', 'club', 'friends', 'shop']
+    .map((key) => crypto.createHash('sha256').update(fs.readFileSync(path.join(ROOT, `images/home-hero-${key}.jpg`))).digest('hex'))
+  assert.equal(new Set(posterDigests).size, 4, '四张横幅海报必须各不相同')
 })
 
 test('负控：任一行动路由被改坏时契约必须判红', () => {
   const { buildHomeActionBanners } = loadBannerContract()
   const mutated = buildHomeActionBanners()
   mutated[0].route = '/pages/index/index'
-  assert.throws(() => validateHomeActionBanners(mutated), /home-action-activity/)
+  assert.throws(() => validateHomeActionBanners(mutated), /home-action-fog/)
 
   const covered = buildHomeActionBanners()
   covered.unshift({ id: 'home-cover', name: '城瘾', poster: '/images/home-banner-cover.png' })
@@ -349,4 +380,21 @@ test('负控：无路由项掉头判据抽掉 !item.route 后必须真的跳出�
   }
   assert.equal(naive(wxApi, cover), true)
   assert.deepEqual(calls, [undefined])
+})
+
+// 视频产物不进公开仓(Mixkit 许可不允许单独再分发),但海报进主包、生成脚本进仓:
+// 两者都钉在 assets/covers/home-video-banners/manifest.json,改脚本不重跑 / 手改海报都判红。
+test('横幅视频海报与生成脚本都对得上 manifest', () => {
+  const dir = path.join(ROOT, '../assets/covers/home-video-banners')
+  const manifest = JSON.parse(fs.readFileSync(path.join(dir, 'manifest.json'), 'utf8'))
+  const digest = (file) => crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex')
+  assert.deepEqual(Object.keys(manifest.posters).sort(),
+    ['home-hero-club.jpg', 'home-hero-fog.jpg', 'home-hero-friends.jpg', 'home-hero-shop.jpg'])
+  Object.entries(manifest.posters).forEach(([name, meta]) => {
+    assert.equal(digest(path.join(ROOT, 'images', name)), meta.sha256, `${name} 与 manifest 不符`)
+  })
+  assert.equal(digest(path.join(dir, 'build.sh')), manifest.producers['build.sh'], 'build.sh 改过但没重跑生成器')
+  assert.deepEqual(Object.keys(manifest.videos).sort(),
+    ['home-banner-club.mp4', 'home-banner-fog.mp4', 'home-banner-friends.mp4', 'home-banner-shop.mp4'])
+  assert.match(fs.readFileSync(path.join(dir, '.gitignore'), 'utf8'), /^out\/$/m, '视频产物不得进公开仓')
 })
