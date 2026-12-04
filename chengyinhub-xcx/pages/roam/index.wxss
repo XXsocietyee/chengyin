@@ -708,19 +708,20 @@ page{ background:var(--cy-color-bg-page); }
 .intro-dot{ width:12rpx; height:12rpx; border-radius:var(--cy-radius-pill); background:var(--cy-color-border-strong); }
 .intro-dot.is-on{ width:35rpx; background:var(--cy-color-text-primary); }
 .intro-map-space{ flex:1; min-height:0; }
-.intro-passport{ flex:1; min-height:0; height:0; padding-bottom:calc(var(--cy-space-8) + var(--tabbar-safe, 0px) + env(safe-area-inset-bottom)); box-sizing:border-box; }
-.pp-stats{ flex:none; display:flex; padding:24rpx 46rpx 40rpx; } /* 2026-10-29 V-09 区块间距放开 */
+.intro-passport{ flex:1; min-height:0; height:0; padding-bottom:0; box-sizing:border-box; }
+.pp-stats{ flex:none; display:flex; padding:20rpx 46rpx 32rpx; } /* 2026-12-03 紧凑留白，避免下方官方活动卡首屏被裁切 */
 .pp-stat{ flex:1; display:flex; flex-direction:column; align-items:flex-start; gap:4rpx; }
 .pp-stat__v{ font-size:58rpx; font-weight:800; font-style:italic; letter-spacing:-2rpx; line-height:1; color:var(--cy-color-text-primary); font-variant-numeric:tabular-nums; } /* ds-ok 2026-10-28 业主:NRC 粗斜体数字 */
 .pp-stat__k{ font-size:21rpx; color:var(--cy-color-text-tertiary); } /* ds-ok 漫游首页定稿值(用户裁决不改) */
-.pp-row{ flex:none; height:408rpx; width:100%; white-space:nowrap; padding-left:31rpx; box-sizing:border-box; }
+.pp-row{ flex:none; height:368rpx; width:100%; white-space:nowrap; padding-left:31rpx; box-sizing:border-box; }
 .pp-tile{ display:inline-flex; flex-direction:column; width:308rpx; margin-right:19rpx; vertical-align:top; }
 .pp-tile:last-child{ margin-right:31rpx; }
 .pp-tile__box{ position:relative; width:308rpx; height:308rpx; overflow:hidden; border-radius:27rpx; background:#F6F5F2; color:var(--cy-color-action-primary-fg); display:flex; align-items:center; justify-content:center; } /* ds-ok 漫游首页定稿值(用户裁决不改) */
 .pp-tile__t{ margin-top:15rpx; font-size:27rpx; font-weight:700; color:var(--cy-color-text-primary); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; } /* ds-ok 漫游首页定稿值(用户裁决不改) */
 
-.pp-trips{ flex:none; height:501rpx; width:100%; white-space:nowrap; padding:72rpx 0 31rpx 31rpx; box-sizing:border-box; } /* 2026-10-29 V-09 漫游记录卡与官方活动之间放开 */
+.pp-trips{ flex:none; height:444rpx; width:100%; white-space:nowrap; padding:32rpx 0 14rpx 31rpx; box-sizing:border-box; } /* 2026-12-03 修复官方活动卡被 scroll-view 底部裁切 */
 .pp-trip{ display:inline-flex; flex-direction:column; width:615rpx; height:398rpx; margin-right:23rpx; vertical-align:top; }
+.pp-safe-foot{ height:calc(168rpx + env(safe-area-inset-bottom)); } /* ds-ok 滚到底部时避让底栏，且不裁剪可视区 */
 .pp-trip:last-child{ margin-right:31rpx; }
 .pp-trip__card{ position:relative; flex:1; min-height:0; width:615rpx; max-height:398rpx; overflow:hidden; border-radius:27rpx; background:var(--cy-color-play-elevated); display:flex; align-items:center; justify-content:center; } /* ds-ok 漫游首页定稿值(用户裁决不改) */
 .pp-trip__img{ position:absolute; inset:0; width:100%; height:100%; }

@@ -2,5 +2,5 @@
 /* 2026-11-10 r2 a4-v3-36 + 2026-12-03 走查2 B4:档案三卡统一纯白底 + 高清居中 3D 图标(静止;不新增 keyframes,见 motion-property-ratchet) */
 .roam-3d { position: absolute; left: 0; top: 0; width: 100%; height: 100%; display: flex; align-items: center; justify-content: center;
   background: #FFFFFF; /* ds-ok: 漫游档案卡纯白底,与高清 3D 图标白底无缝融合 */ }
-.roam-3d__img { width: 82%; height: 82%; /* ds-ok: 高清 3D 图标留白适中 */ }
+.roam-3d__img { width: 74%; height: 74%; /* ds-ok: 高清 3D 图标充足白底留白，不贴边不裁切 */ }
 .roam-3d__img--goals { width: 58%; height: 58%; filter: drop-shadow(0 14rpx 18rpx rgba(40, 36, 30, .22)); /* ds-ok: 探索目标 3D 图标落影 */ }

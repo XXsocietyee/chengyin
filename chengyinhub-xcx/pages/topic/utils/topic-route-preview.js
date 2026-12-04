@@ -30,15 +30,36 @@ function boundsCenter(points) {
 
 const PIN_DIR = '/pages/topic/images/pins/';
 const PIN_MAX_PREBUILT = 20;
+const PIN_THEME_PREFIX = {
+  black: '',
+  white: 'white-',
+  paper: 'paper-',
+  '2077': '2077-',
+};
+const PIN_LABEL_COLOR = {
+  black: '#111111',
+  white: '#FFFFFF',
+  paper: '#FAF5EC',
+  '2077': '#09131C',
+};
 
-function pinIconPath(seq, selected) {
-  if (seq >= 1 && seq <= PIN_MAX_PREBUILT) {
-    return PIN_DIR + (selected ? 'pin-sel-' : 'pin-') + seq + '.png';
-  }
-  return PIN_DIR + (selected ? 'pin-sel-base.png' : 'pin-base.png');
+function normalizeMapKind(mapKind) {
+  const k = String(mapKind || 'black').toLowerCase();
+  return Object.prototype.hasOwnProperty.call(PIN_THEME_PREFIX, k) ? k : 'black';
 }
 
-function buildMarker(node, i, fontScale, selected) {
+function pinIconPath(seq, selected, mapKind) {
+  const kind = normalizeMapKind(mapKind);
+  const prefix = PIN_THEME_PREFIX[kind];
+  const sel = kind === 'black' && selected ? 'sel-' : '';
+  if (seq >= 1 && seq <= PIN_MAX_PREBUILT) {
+    return PIN_DIR + 'pin-' + prefix + sel + seq + '.png';
+  }
+  return PIN_DIR + 'pin-' + prefix + sel + 'base.png';
+}
+
+function buildMarker(node, i, fontScale, selected, mapKind) {
+  const kind = normalizeMapKind(mapKind);
   const point = routePoint(node);
   const seq = i + 1;
   const size = selected ? 34 : 28;
@@ -47,7 +68,7 @@ function buildMarker(node, i, fontScale, selected) {
     width: size, height: size,
     anchor: { x: 0.5, y: 0.5 },
     zIndex: selected ? 20 : 10 + i,
-    iconPath: pinIconPath(seq, selected),
+    iconPath: pinIconPath(seq, selected, kind),
     callout: {
       content: seq + (node.name ? ' · ' + node.name : ''),
       color: '#FFFFFF', bgColor: '#1A1A1A', /* ds-ok: 原生地图callout不支持CSS token，沿用既有颜色 */
@@ -57,7 +78,7 @@ function buildMarker(node, i, fontScale, selected) {
   if (seq > PIN_MAX_PREBUILT) {
     marker.label = {
       content: String(seq),
-      color: '#111111',
+      color: PIN_LABEL_COLOR[kind] || '#111111',
       fontSize: mapFontSize(11, fontScale),
       textAlign: 'center',
       anchorX: 0,
@@ -67,7 +88,8 @@ function buildMarker(node, i, fontScale, selected) {
   return marker;
 }
 
-function selectMarker(markers, selectedId) {
+function selectMarker(markers, selectedId, mapKind) {
+  const kind = normalizeMapKind(mapKind);
   const sel = Number(selectedId);
   return (Array.isArray(markers) ? markers : []).map(function (m, i) {
     const seq = i + 1;
@@ -77,12 +99,13 @@ function selectMarker(markers, selectedId) {
       width: size,
       height: size,
       zIndex: isSel ? 20 : 10 + i,
-      iconPath: pinIconPath(seq, isSel)
+      iconPath: pinIconPath(seq, isSel, kind)
     });
   });
 }
 
-function build(chaptersList) {
+function build(chaptersList, opts) {
+    const mapKind = normalizeMapKind(opts && opts.mapKind);
     const chapters = (Array.isArray(chaptersList) ? chaptersList : []).filter(function (chapter) {
       return chapter && typeof chapter === 'object' && !Array.isArray(chapter);
     });
@@ -115,7 +138,7 @@ function build(chaptersList) {
     });
     const fontScale = readFontScale();
     const markers = valid.map(function (node, i) {
-      return buildMarker(node, i, fontScale, false);
+      return buildMarker(node, i, fontScale, false, mapKind);
     });
     // 包含道路以及所有节点，不能因为某章已有道路就把另一章单独的节点排除出视野。
     const include = markers.map(function (marker) { return { latitude: marker.latitude, longitude: marker.longitude }; });

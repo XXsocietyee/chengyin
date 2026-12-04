@@ -222,6 +222,7 @@
 
       </view>
     </scroll-view>
+    <view class="pp-safe-foot" aria-hidden="true"></view>
     </block>
   </scroll-view>
 
