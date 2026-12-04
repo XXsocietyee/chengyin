@@ -163,6 +163,8 @@ Page({
         const ctx = node.getContext('2d');
         ctx.scale(dpr * this._k, dpr * this._k);   // 之后全用 390 宽设计稿坐标
         this._canvas = node; this._ctx = ctx;
+        // 布局落定后复量一次 #tiBtn，防止首帧偏移导致圆圈压住按钮边缘
+        setTimeout(() => { if (!this._disposed) this._measureHole(); }, 300);
         this._center = orbit.layout(DESIGN_W, this._H / this._k, copy ? (copy.top + copy.height / 2) / this._k : 421);
         this._orbit = orbit.createOrbit(this._center.n, this._center.R);
         this._imgs = this._cards.map((c) => {
@@ -182,9 +184,17 @@ Page({
       });
   },
 
-  // 按钮在画布上的位置(设计稿坐标);按钮上方出现错误提示时位置会变,重新量
+  // 按钮在画布上的位置(设计稿坐标);按钮上方出现错误提示时位置会变,重新量。
+  // 留 4px 安全余量，保证底部悬浮按钮始终完全浮在旋转圆圈之上，不被任何圆圈边缘遮挡。
   _setHole(rect) {
-    this._hole = rect && rect.height ? { x: rect.left / this._k, y: rect.top / this._k, w: rect.width / this._k, h: rect.height / this._k } : null;
+    if (!rect || !rect.height) { this._hole = null; return; }
+    const pad = 4;
+    this._hole = {
+      x: Math.max(0, rect.left / this._k - pad),
+      y: Math.max(0, rect.top / this._k - pad),
+      w: rect.width / this._k + pad * 2,
+      h: rect.height / this._k + pad * 2,
+    };
   },
   _measureHole() {
     if (!this._canvas || typeof wx === 'undefined' || !wx.createSelectorQuery) return;

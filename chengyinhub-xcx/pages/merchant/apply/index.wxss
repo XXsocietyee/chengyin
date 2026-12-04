@@ -214,7 +214,12 @@ page { background: var(--cy-color-bg-page); }
 .intro__head { position: relative; z-index: 2; }
 .intro--merchant .intro__title { color: #FFFFFF; text-shadow: 0 4rpx 24rpx rgba(0, 0, 0, .42); } /* ds-ok: 全幅大图上纯白大标题 */
 .intro__foot { position: relative; z-index: 2; }
-.intro--merchant .intro-cta { --cy-color-action-primary-bg: #FFFFFF; --cy-color-action-primary-fg: #111111; } /* ds-ok: 大图底上纯白高对比主按钮 */
+.intro--merchant .intro-cta {
+  --cy-comp-btn-primary-bg: #FFFFFF;
+  --cy-comp-btn-primary-fg: #111111;
+  --cy-color-action-primary-bg: #FFFFFF;
+  --cy-color-action-primary-fg: #111111;
+} /* ds-ok: 大图底上纯白黑字高对比主按钮 */
 .intro__claim { margin-top: var(--cy-space-3); text-decoration: underline; }
 .intro--merchant .intro__claim { color: rgba(255, 255, 255, .86); } /* ds-ok: 全幅大图底部浅白次链 */
 /* 2026-12-03 R5:整屏铺满大照片，无白底无上下白边，仅极上下轻暗渐变保可读性 */

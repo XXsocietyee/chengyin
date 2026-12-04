@@ -2146,7 +2146,7 @@ button::after {
 .topic--reduced ~ .bsheet .hticket__holo, .bsheet.is-still .hticket__holo { animation: none; }
 @keyframes holo-pan { from { background-position: 20% 30%; } to { background-position: 80% 70%; } }
 .hticket__glare { position: absolute; top: 0; right: 0; bottom: 0; left: 0; z-index: 2; pointer-events: none; mix-blend-mode: overlay; background: radial-gradient(circle at 50% 30%, rgba(255,255,255,.75), rgba(255,255,255,0) 55%); } /* ds-ok */
-.bseg { position: relative; display: flex; margin-top: 35rpx; border-bottom: 1rpx solid rgba(255,255,255,.1); } /* ds-ok */
+.bseg { position: relative; display: flex; margin-top: 35rpx; border-bottom: none; } /* ds-ok: 去掉购票档位下方生硬白线 */
 .bseg__b { flex: 0 0 33.33%; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 8rpx; padding: 12rpx 0 19rpx; color: #8E8E93; } /* ds-ok */
 .bseg__b.on { color: #fff; } /* ds-ok */
 .bseg__t { max-width: 96%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
