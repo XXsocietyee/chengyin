@@ -216,10 +216,11 @@ module.exports = { scroll: scroll, start: start, move: move, end: end };
     </view>
     <!-- 右上角两颗:声音(只有作者配了整章旁白才出现)+ 游玩工具菜单 -->
     <view class="fx-story__acts">
-      <!-- 2026-10-30:背包(打开既有定稿背包)与案件册(主题有内容才出现)常驻右上角 -->
-      <view class="fx-story__act" wx:if="{{themeBag.sessionId}}" bindtap="openThemeBackpack" aria-role="button" aria-label="背包" hover-class="cy-pressed" hover-stay-time="80"><view class="ptb-bag" aria-hidden="true"></view></view>
+      <!-- 按主题实际配置显隐：只有主题启用了背包/物品容量时才显示背包按钮；只有已有线索时才显示线索册 -->
+      <view class="fx-story__act" wx:if="{{themeBag.inventoryEnabled && (themeBag.capacity > 0 || themeBag.items.length > 0)}}" bindtap="openThemeBackpack" aria-role="button" aria-label="背包" hover-class="cy-pressed" hover-stay-time="80"><view class="ptb-bag" aria-hidden="true"></view></view>
+      <view class="fx-story__act" wx:if="{{themeBag.clues.length > 0}}" bindtap="openClueDrawer" aria-role="button" aria-label="线索册" hover-class="cy-pressed" hover-stay-time="80"><cy-icon name="draft" size="30" /></view>
       <view class="fx-story__act" wx:if="{{helpHere.on(helpPanel, advancedPlay, playKit)}}" bindtap="openHelpPanel" aria-role="button" aria-label="提示" hover-class="cy-pressed" hover-stay-time="80"><cy-icon name="info" size="30" /></view>
-      <view class="fx-story__act" wx:if="{{hasCasebook}}" bindtap="openCasebook" aria-role="button" aria-label="案件册" hover-class="cy-pressed" hover-stay-time="80"><cy-icon name="draft" size="30" /></view>
+      <view class="fx-story__act" wx:if="{{hasCasebook && !themeBag.clues.length}}" bindtap="openCasebook" aria-role="button" aria-label="案件册" hover-class="cy-pressed" hover-stay-time="80"><cy-icon name="draft" size="30" /></view>
       <view class="fx-story__act {{audioNodeId === 'chapter' && audioError ? 'is-error' : ''}}" wx:if="{{chapter.audioUrl}}" bindtap="toggleStoryAudio" aria-role="button" aria-label="{{audioNodeId === 'chapter' && audioLoading ? '旁白加载中' : (audioNodeId === 'chapter' && audioError ? '旁白播放失败，点此重试' : (audioNodeId === 'chapter' && audioPlaying ? '关掉旁白' : '播放旁白'))}}" hover-class="cy-pressed" hover-stay-time="80"><cy-icon name="{{audioNodeId === 'chapter' && audioLoading ? 'clock' : (audioNodeId === 'chapter' && audioError ? 'warning' : 'play')}}" size="30" /></view>
       <view class="fx-story__act" bindtap="toggleSessionTools" aria-role="button" aria-label="{{sessionToolsOpen ? '收起游玩工具' : '游玩工具'}}" hover-class="cy-pressed" hover-stay-time="80"><cy-icon name="more" size="30" /></view>
     </view>
@@ -2063,18 +2064,7 @@ module.exports = { scroll: scroll, start: start, move: move, end: end };
   <text class="corridor-cue__txt">{{corridorCue.text}}</text>
 </view>
 
-<!-- Wave2: 拇指热区底部悬浮操作坞(地图 / 线索册 / 提示) -->
-<view class="play-dock" wx:if="{{chapterFull && screen !== 'gamePlay' && !playKit.show && !sheet.show && !showFinish && !helpPanel.show && !storyMap && !storyIntro.show && !previewEnding.show && !chapterGate.show && !themeBackpackOpen && !clueDrawer.show && !faceDown.show && !leadGather.show}}" aria-role="toolbar" aria-label="游玩快捷操作">
-  <view class="play-dock__btn" bindtap="onDockMap" aria-role="button" aria-label="打开地图" hover-class="cy-pressed" hover-stay-time="80">
-    <cy-icon name="map" size="28" /><text>地图</text>
-  </view>
-  <view class="play-dock__btn" bindtap="openClueDrawer" aria-role="button" aria-label="打开线索册" hover-class="cy-pressed" hover-stay-time="80">
-    <cy-icon name="draft" size="28" /><text>线索册</text>
-  </view>
-  <view class="play-dock__btn" bindtap="onDockHint" aria-role="button" aria-label="打开提示" hover-class="cy-pressed" hover-stay-time="80">
-    <cy-icon name="info" size="28" /><text>提示</text>
-  </view>
-</view>
+<!-- 底部悬浮操作坞已移除：地图在左上角、线索册与提示按主题实际配置收纳在右上角顶栏，彻底不遮挡故事流阅读 -->
 
 <!-- Wave2: 半高抽屉式线索册(解题时无需离开当前题面即可对照历史线索与证据卡) -->
 <view class="clue-drawer" wx:if="{{clueDrawer.show}}" aria-role="dialog" aria-label="线索册">

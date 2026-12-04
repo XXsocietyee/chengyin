@@ -181,7 +181,9 @@ test('游玩页线索解锁、半高抽屉、实景参考图、扣放仪式与�
   const helpJs = read('pages/play/utils/play-help-panel.js');
 
   assert.doesNotMatch(playWxss, /\.fx-story__hd\.is-kitq \.fx-story__acts\{\s*display:\s*none;/);
-  assert.match(playWxml, /class="play-dock"/);
+  assert.doesNotMatch(playWxml, /class="play-dock"/);
+  assert.match(playWxml, /themeBag\.inventoryEnabled && \(themeBag\.capacity > 0 \|\| themeBag\.items\.length > 0\)/);
+  assert.match(playWxml, /wx:if="\{\{themeBag\.clues\.length > 0\}\}" bindtap="openClueDrawer"/);
   assert.match(playWxml, /class="clue-drawer"/);
   assert.match(playWxml, /现场被围挡\/找不到？查看实景参考图继续/);
   assert.match(playWxml, /class="fd-ritual"/);
@@ -341,27 +343,18 @@ test('Wave4: hintChallenge 支持 target 与 prompt，并在停止/切后台时�
   assert.match(suspendBody, /this\._stopHintCharge\(\)/);
 });
 
-test('Wave4: play-dock 排斥阻塞层、z-index 层级高于 play-stage、户外浅底高对比与减弱动态护栏', () => {
+test('Wave4: 底部悬浮坞已收纳至顶栏、户外浅底高对比与减弱动态护栏', () => {
   const playWxml = read('pages/play/index.wxml');
   const playWxss = read('pages/play/index.wxss');
   const helpWxss = read('pages/play/play-help.wxss');
   const surfaceWxss = read('pages/playkit/style/play-surface.wxss');
   const lookWxss = read('pages/play/look-tokens.wxss');
 
-  const dockTag = playWxml.match(/<view class="play-dock"[^>]*>/)[0];
-  assert.match(dockTag, /screen !== 'gamePlay'/);
-  assert.match(dockTag, /!playKit\.show/);
-  assert.match(dockTag, /!sheet\.show/);
-  assert.match(dockTag, /!showFinish/);
-  assert.match(dockTag, /!helpPanel\.show/);
-  assert.match(dockTag, /!clueDrawer\.show/);
-  assert.match(dockTag, /!faceDown\.show/);
-
+  assert.doesNotMatch(playWxml, /class="play-dock"/);
   assert.match(playWxml, /class="corridor-cue"[^>]*top:calc\(\{\{chrome\.contentTop\}\}px \+ 148rpx\)/);
   assert.match(playWxss, /\.corridor-cue\{[^}]*z-index:var\(--cy-z-popover\)/);
   assert.match(playWxss, /\.clue-drawer\{[^}]*z-index:var\(--cy-z-modal\)/);
   assert.match(playWxss, /\.fd-ritual\{[^}]*z-index:var\(--cy-z-toast\)/);
-  assert.match(playWxss, /\.play-dock\{[^}]*white-space:nowrap;[^}]*flex-shrink:0/);
 
   assert.match(surfaceWxss, /#7B1212/);
   assert.match(lookWxss, /#7B1212/);
