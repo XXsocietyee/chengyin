@@ -8,10 +8,12 @@ const STEPS = [0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1];
 /* 位姿照 v13 原型(px × 1.923 = rpx):展开时每张横移 46px、下沉 10px、转 14°;
    上滑收拢 c:整体下沉 60px、缩到 55%,收拢到七成以后淡出;
    点开一张:它居中上提 22px 放大 1.55 倍,其余往两边让开(横移 56px ± 14px、下沉 12px + 18px、转 16°)。 */
-function poseOf(i, n, spread, focus) {
-  const k = i - (n - 1) / 2, c = 1 - spread;
-  let x = k * 88 * spread, y = Math.abs(k) * 19 * spread + c * 115, a = k * 14 * spread, s = 1 - 0.45 * c, z = Math.round(10 - Math.abs(k));
-  const fade = c <= 0.7 ? 1 : Math.max(0, 1 - (c - 0.7) / 0.3);
+function poseOf(i, n, spread, focus, centerIdx) {
+  const anchor = Number.isFinite(centerIdx) ? centerIdx : (n - 1) / 2;
+  const k = i - anchor, c = 1 - spread;
+  let x = k * 88 * spread, y = Math.abs(k) * 19 * spread + c * 115, a = k * 14 * spread, s = 1 - 0.45 * c, z = Math.round(20 - Math.abs(k));
+  const distFade = Math.abs(k) > 2.6 && focus < 0 ? 0.25 : 1;
+  const fade = (c <= 0.7 ? 1 : Math.max(0, 1 - (c - 0.7) / 0.3)) * distFade;
   if (focus >= 0) {
     if (i === focus) { x = 0; y = -42; a = 0; s = 1.55; z = 40; }
     else { x = k * 108 + (i < focus ? -27 : 27); y = Math.abs(k) * 23 + 35; a = k * 16; }
@@ -28,13 +30,30 @@ Component({
     noun: { type: String, value: '这一章' }, // 自由探索传「这一页」
     reducedMotion: { type: Boolean, value: false },
   },
-  data: { poses: [], focus: -1, caption: '', collapse: 0, entering: false, imgErrors: {} },
+  data: { poses: [], focus: -1, centerIdx: 0, caption: '', collapse: 0, entering: false, imgErrors: {} },
   observers: {
     // L06-128:每次回调只拼一份 patch、setData 一次;创建时 observer 已排好就不在 attached 再排一遍
-    items() { this._spread = 1; this._laidOut = true; this.setData({ focus: -1, caption: '', imgErrors: {}, poses: this._poses(-1) }); this._enter(); },
+    items(list) {
+      const n = (list || []).length;
+      const centerIdx = n > 0 ? Math.floor((n - 1) / 2) : 0;
+      this._spread = 1;
+      this._laidOut = true;
+      this._centerIdx = centerIdx;
+      this.setData({ focus: -1, centerIdx, caption: '', imgErrors: {}, poses: this._poses(-1, centerIdx) });
+      this._enter();
+    },
   },
   lifetimes: {
-    attached() { if (this._laidOut) return; this._spread = 1; this._laidOut = true; this.setData({ poses: this._poses(this.data.focus) }); this._enter(); },
+    attached() {
+      if (this._laidOut) return;
+      const n = (this.data.items || []).length;
+      const centerIdx = n > 0 ? Math.floor((n - 1) / 2) : 0;
+      this._spread = 1;
+      this._laidOut = true;
+      this._centerIdx = centerIdx;
+      this.setData({ centerIdx, poses: this._poses(this.data.focus, centerIdx) });
+      this._enter();
+    },
     ready() { this._observe(); },
     detached() { if (this._io) this._io.disconnect(); clearTimeout(this._enterTimer); },
   },
@@ -44,11 +63,40 @@ Component({
       if (!Number.isInteger(i) || i < 0 || this.data.imgErrors[i]) return;
       this.setData({ ['imgErrors.' + i]: true });
     },
+    onFanTouchStart(e) {
+      const t = e && e.touches && e.touches[0];
+      this._touchX = t ? t.clientX : null;
+      this._touchY = t ? t.clientY : null;
+    },
+    onFanTouchEnd(e) {
+      const t = e && e.changedTouches && e.changedTouches[0];
+      if (!t || this._touchX == null) return;
+      const dx = t.clientX - this._touchX;
+      const dy = t.clientY - this._touchY;
+      this._touchX = null;
+      this._touchY = null;
+      if (Math.abs(dx) < 32 || Math.abs(dx) < Math.abs(dy)) return;
+      const n = (this.data.items || []).length;
+      if (n <= 1) return;
+      const cur = Number.isFinite(this._centerIdx) ? this._centerIdx : Math.floor((n - 1) / 2);
+      const next = Math.max(0, Math.min(n - 1, cur + (dx < 0 ? 1 : -1)));
+      if (next === cur) return;
+      this._centerIdx = next;
+      const focus = this.data.focus >= 0 ? next : -1;
+      const it = this.data.items[next] || {};
+      this.setData({
+        centerIdx: next,
+        focus,
+        caption: focus < 0 ? '' : ((it.label ? it.label + ' · ' : '') + (it.title || '')),
+        poses: this._poses(focus, next),
+      });
+    },
     onCard(e) {
       const i = Number(e.currentTarget.dataset.i);
       const it = this.data.items[i] || {};
       const focus = this.data.focus === i ? -1 : i;
-      this.setData({ focus, caption: focus < 0 ? '' : ((it.label ? it.label + ' · ' : '') + (it.title || '')), poses: this._poses(focus) });
+      this._centerIdx = i;
+      this.setData({ focus, centerIdx: i, caption: focus < 0 ? '' : ((it.label ? it.label + ' · ' : '') + (it.title || '')), poses: this._poses(focus, i) });
     },
     /* 进标签时扇形卡从下方一张张飞入(原型 stagger 70ms,从 translateY(60px) scale(.6) 起) */
     _enter() {
@@ -57,11 +105,12 @@ Component({
       clearTimeout(this._enterTimer);
       this._enterTimer = setTimeout(() => this.setData({ entering: false }), 30);
     },
-    _poses(focus) {
+    _poses(focus, centerIdx) {
       const n = (this.data.items || []).length;
       const spread = focus >= 0 ? 1 : (this._spread == null ? 1 : this._spread);
+      const anchor = Number.isFinite(centerIdx) ? centerIdx : (Number.isFinite(this._centerIdx) ? this._centerIdx : (n - 1) / 2);
       const poses = [];
-      for (let i = 0; i < n; i++) poses.push(poseOf(i, n, spread, focus));
+      for (let i = 0; i < n; i++) poses.push(poseOf(i, n, spread, focus, anchor));
       return poses;
     },
     _observe() {

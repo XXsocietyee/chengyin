@@ -100,21 +100,19 @@
       </view>
       <text class="ck__fld-err" wx:if="{{promoError}}" aria-role="alert">{{promoError}}</text>
     </view>
-    <view class="ck__end-space" style="{{footerHeight ? 'height:calc(' + footerHeight + 'px + var(--cy-space-6) + env(safe-area-inset-bottom))' : ''}}" aria-hidden="true"></view>
-  </scroll-view>
-  <!-- 10/11 底栏:单独同意(个保法第 23 条,建单必需)紧贴支付行上方;合计 + 支付随报价实时更新 -->
-  <view class="ck__bar">
-    <!-- 10 单独同意(个保法第 23 条,建单必需) -->
-    <view class="ck__consent">
-      <cy-consent-check checked="{{consentChecked}}" alert="{{!!consentHint && !consentChecked}}" text="同意将姓名、手机号提供给主办方，用于报名核验" bind:change="onConsent" />
-      <view class="ck__err" wx:if="{{consentError}}" aria-role="alert">
-        <text>{{consentError}}</text>
-        <text class="ck__err-act" bindtap="onPay" aria-role="button" aria-label="重试" hover-class="ck-pressed" hover-stay-time="80">重试</text>
+    <!-- 10/11 正常文档流排布：单独同意 + 合计与支付按钮直接排在页面下方，绝不悬浮遮挡 -->
+    <view class="ck__bar">
+      <view class="ck__consent">
+        <cy-consent-check checked="{{consentChecked}}" alert="{{!!consentHint && !consentChecked}}" text="同意将姓名、手机号提供给主办方，用于报名核验" bind:change="onConsent" />
+        <view class="ck__err" wx:if="{{consentError}}" aria-role="alert">
+          <text>{{consentError}}</text>
+          <text class="ck__err-act" bindtap="onPay" aria-role="button" aria-label="重试" hover-class="ck-pressed" hover-stay-time="80">重试</text>
+        </view>
+      </view>
+      <view class="ck__pay-row">
+        <view class="ck__sum"><text class="ck__sum-v">{{view.totalText}}</text><text class="ck__sum-k">{{view.peopleText || '1 人'}}</text></view>
+        <view class="ck__pay {{loading || view.loading ? 'is-busy' : ''}} {{view.refused ? 'is-off' : ''}}" bindtap="onPay" aria-role="button" aria-disabled="{{view.refused}}" aria-label="{{view.payLabel}}" hover-class="ck-pressed" hover-stay-time="80">{{loading ? '处理中…' : view.payLabel}}</view>
       </view>
     </view>
-    <view class="ck__pay-row">
-      <view class="ck__sum"><text class="ck__sum-v">{{view.totalText}}</text><text class="ck__sum-k">{{view.peopleText || '1 人'}}</text></view>
-      <view class="ck__pay {{loading || view.loading ? 'is-busy' : ''}} {{view.refused ? 'is-off' : ''}}" bindtap="onPay" aria-role="button" aria-disabled="{{view.refused}}" aria-label="{{view.payLabel}}" hover-class="ck-pressed" hover-stay-time="80">{{loading ? '处理中…' : view.payLabel}}</view>
-    </view>
-  </view>
+  </scroll-view>
 </view>

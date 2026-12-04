@@ -204,23 +204,28 @@ page { background: var(--cy-color-bg-page); }
  * 兜住 —— 生效前提是根节点真的挂得上 cy-motion-reduced(见 wxml 与 onShow)。 */
 
 .intro--merchant {
-  position: relative;
+  position: fixed;
+  left: 0; right: 0; top: 0; bottom: 0;
   justify-content: space-between;
-  padding-top: var(--cy-space-5);
+  padding-top: calc(180rpx + env(safe-area-inset-top));
   overflow: hidden;
+  background: #0B0B0D; /* ds-ok: 商家入驻开场屏整屏大图暗底，去掉白色上下边 */
 }
 .intro__head { position: relative; z-index: 2; }
+.intro--merchant .intro__title { color: #FFFFFF; text-shadow: 0 4rpx 24rpx rgba(0, 0, 0, .42); } /* ds-ok: 全幅大图上纯白大标题 */
 .intro__foot { position: relative; z-index: 2; }
+.intro--merchant .intro-cta { --cy-color-action-primary-bg: #FFFFFF; --cy-color-action-primary-fg: #111111; } /* ds-ok: 大图底上纯白高对比主按钮 */
 .intro__claim { margin-top: var(--cy-space-3); text-decoration: underline; }
-/* 2026-12-03 R3:人像主体位于标题下方与底钮上方之间，中部完全清晰无遮挡，仅最上下边缘柔化融入页底 */
+.intro--merchant .intro__claim { color: rgba(255, 255, 255, .86); } /* ds-ok: 全幅大图底部浅白次链 */
+/* 2026-12-03 R5:整屏铺满大照片，无白底无上下白边，仅极上下轻暗渐变保可读性 */
 .intro-hero {
-  position: absolute; left: 0; right: 0; top: 204rpx; bottom: 184rpx; z-index: 0;
-  overflow: hidden; pointer-events: none; background: var(--cy-color-bg-page);
+  position: absolute; left: 0; right: 0; top: 0; bottom: 0; z-index: 0;
+  overflow: hidden; pointer-events: none; background: #0B0B0D;
 }
 .intro-hero__img { width: 100%; height: 100%; display: block; animation: merchantHeroFloat 14s ease-in-out infinite alternate; }
 .intro-hero__scrim {
   position: absolute; left: 0; right: 0; top: 0; bottom: 0;
-  background: linear-gradient(180deg, var(--cy-color-bg-page) 0%, rgba(243, 244, 244, 0) 14%, rgba(243, 244, 244, 0) 84%, var(--cy-color-bg-page) 100%); /* ds-ok: 仅上下极边缘柔和羽化，人物面部 100% 清晰无灰蒙 */
+  background: linear-gradient(180deg, rgba(0, 0, 0, .46) 0%, rgba(0, 0, 0, .06) 28%, rgba(0, 0, 0, 0) 62%, rgba(0, 0, 0, .68) 100%); /* ds-ok: 全幅大图上下柔和暗角，中部人像完全通透 */
 }
 .cy-motion-reduced .intro-hero__img { animation: none; }
 @keyframes merchantHeroFloat {

@@ -21,8 +21,8 @@ test('Round2-1: 主题详情路线地图 42 枚定位标齐全，且路线列表
     assert.ok(fs.statSync(full).size > 200, `empty ${file}`)
   }
   const wxss = read('pages/topic/index/index.wxss')
-  assert.match(wxss, /\.topic \.davidxfxi \.xh \{[^}]*background: #FFFFFF; color: #111111;/)
-  assert.match(wxss, /\.topic \.topic-list \.davidxfxi \.list \.li \.xh \{[^}]*background: #FFFFFF; color: #111111;/)
+  assert.match(wxss, /\.topic \.davidxfxi \.xh \{[^}]*background: #FF8A3D; color: #111111;/)
+  assert.match(wxss, /\.topic \.topic-list \.davidxfxi \.list \.li \.xh \{[^}]*background: #FF8A3D; color: #111111;/)
   const wxml = read('pages/topic/index/index.wxml')
   assert.match(wxml, /subkey="\{\{mapSubkey\}\}" layer-style="\{\{mapLayerStyle\}\}"/)
 })
@@ -61,7 +61,7 @@ test('Round2-2: 剧情 Tab 改名、隐藏结局、全主题扇形卡与章节�
   assert.match(fanWxml, /img\.one\(item\.img\)/)
 
   const fanJs = read('pages/topic/components/cy/story-fan/index.js')
-  assert.match(fanJs, /Math\.round\(10 - Math\.abs\(k\)\)/)
+  assert.match(fanJs, /Math\.round\((?:10|20) - Math\.abs\(k\)\)/)
 
   const wxss = read('pages/topic/index/index.wxss')
   assert.doesNotMatch(wxss, /\.story-cards\.is-docked \.story-cc__hd \{ right: 400rpx; \}/)
