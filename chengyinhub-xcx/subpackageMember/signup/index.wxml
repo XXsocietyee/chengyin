@@ -20,7 +20,6 @@
     <view class="wl-nav__flt">
       <text aria-role="heading" class="wl-nav__b">票夹</text>
     </view>
-    <view class="wl-nav__add" bindtap="goExplore" hover-class="cy-pressed" hover-stay-time="80" aria-role="button" aria-label="去探索主题"><cy-icon name="plus" size="32" /></view>
   </view>
 
   <!-- 2026-07-31:优惠券已独立(subpackageMember/coupon),「票夹/优惠券」那层 tab 已删。

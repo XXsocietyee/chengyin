@@ -41,9 +41,9 @@ test('r3 票夹:松手阈值 —— 80px 或快甩才翻,单张不翻', () => {
   assert.equal(pageTurn(1, -200, -2), 0)
 })
 
-test('2026-12-02 票夹顶栏:左「票夹」+「+」去探索，移除冗余本人头像;F13 不再有筛选', () => {
+test('2026-12-03 票夹顶栏:仅留左「票夹」大标题，移除右上「+」与冗余头像;F13 不再有筛选', () => {
   const wxml = read('subpackageMember/signup/index.wxml')
-  assert.match(wxml, /class="wl-nav__add" bindtap="goExplore"/)
+  assert.doesNotMatch(wxml, /class="wl-nav__add"/)
   assert.doesNotMatch(wxml, /class="wl-nav__me"/)
   assert.match(wxml, /class="wc__curl" aria-hidden="true"/)
   // F13(OR-011 业主):已通关 / 未通关是标签不是筛选,顶栏只写「票夹」,没有弹出筛选
