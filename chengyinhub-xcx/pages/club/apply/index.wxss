@@ -160,5 +160,23 @@ page { background: var(--cy-bg-page); }
  * .morph 是 fixed z-index 20(style/wizard-intro.wxss),标题叠在它上面一层。 */
 .step-head { position: relative; z-index: 21; }
 
+/* 2026-12-03 R4:成为俱乐部开场屏 —— 标题置顶 + 夜行社群实景主图（仅极上下边缘柔化融入暗底）+ 底部主按钮 */
+.intro--club {
+  position: relative;
+  justify-content: space-between;
+  padding-top: var(--cy-space-5);
+  overflow: hidden;
+}
+.intro__head { position: relative; z-index: 2; }
+.intro__foot { position: relative; z-index: 2; }
+.intro-hero {
+  position: absolute; left: 0; right: 0; top: 204rpx; bottom: 168rpx; z-index: 0;
+  overflow: hidden; pointer-events: none; background: var(--cy-bg-page);
+}
+.intro-hero__img { width: 100%; height: 100%; display: block; }
+.intro-hero__scrim {
+  position: absolute; left: 0; right: 0; top: 0; bottom: 0;
+  background: linear-gradient(180deg, var(--cy-bg-page) 0%, rgba(11, 11, 13, 0) 14%, rgba(11, 11, 13, 0) 84%, var(--cy-bg-page) 100%); /* ds-ok: 仅上下极边缘柔和羽化，画面主体与人物 100% 清晰 */
+}
 .intro__title + .intro-cta { margin-top: var(--cy-space-6); }
 .field-err { display: block; margin-top: var(--cy-space-1); }

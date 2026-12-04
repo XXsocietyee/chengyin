@@ -90,7 +90,9 @@ test('走查2 五声线主题导读：覆盖全部 20 套主题与 5 种风格�
       }
     }
   }
-  assert.equal(voicesSeen.size, 5, '应完整覆盖 5 种差异化写作声线')
+  assert.equal(voicesSeen.size, 5, '应完整覆盖 5 大声线分类')
+  const distinctLabels = new Set(Object.values(storyCopy.TOPIC_INTROS).map((x) => x.voiceLabel))
+  assert.equal(distinctLabels.size, 20, '20 套主题应各自拥有独立的写作风格人格标签')
   assert.equal(storyCopy.lookupTopicIntro('9913401').voice, 'comedy_roast')
   assert.equal(storyCopy.lookupTopicIntro('9914601').voice, 'whimsical_cozy')
   assert.equal(storyCopy.lookupTopicIntro('9914701').voice, 'youth_band')
