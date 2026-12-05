@@ -372,16 +372,17 @@ page { background: var(--cy-bg-page); }
    ⚠️ is-bursting 是一次性 class,由 js 播完就摘(见 burstLike 的注释);
       取消赞不挂这个 class —— 取消也放礼花等于在庆祝用户收回喜欢。 */
 .detail .actions .act--like.is-bursting .act-ico {
-  animation: cy-like-pop var(--cy-motion-standard) var(--cy-ease-spring) both;
+  animation: cy-like-pop var(--cy-motion-spring-bouncy) var(--cy-spring-bouncy) both;
 }
+/* 2026-12-05 弹簧原型 §9:与 cy-post-card 的 pc-like-pop 统一 —— 弹到 1.32 再落位,弹跳档 450ms(原 .8 → 1.18 → 1 / 220ms) */
 @keyframes cy-like-pop {
-  0%   { transform: scale(.8); }
-  60%  { transform: scale(1.18); }
+  0%   { transform: scale(1); }
+  35%  { transform: scale(1.32); }
   100% { transform: scale(1); }
 }
 
 .detail .actions .act--favorite.is-bursting .act-ico {
-  animation: cy-like-pop var(--cy-motion-standard) var(--cy-ease-spring) both;
+  animation: cy-like-pop var(--cy-motion-spring-bouncy) var(--cy-spring-bouncy) both;
 }
 /* 减少动态效果时 js 根本不挂 is-bursting,这里再兜一层:即使挂上也不动 */
 .cy-motion-reduced .act--like.is-bursting .act-ico,
