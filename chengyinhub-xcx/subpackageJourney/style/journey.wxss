@@ -43,6 +43,7 @@ page { background: var(--cy-bg-page); }
 .jn-danger-text { color: var(--cy-color-status-danger); min-height: 88rpx; line-height: 88rpx; padding: 0 8rpx; }
 
 .ob-footer { --cy-comp-btn-radius: var(--cy-radius-pill); }
+.ob-footer { --cy-comp-btn-press-transform: var(--cy-comp-pill-btn-press); } /* 药丸按下挤压(2026-12-05 弹簧原型 §2) */
 .ob-secondary { min-height: 88rpx; display: flex; align-items: center; justify-content: center; font-size: var(--cy-type-body);
   color: var(--cy-color-text-primary); }
 

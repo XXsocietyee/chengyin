@@ -3,6 +3,22 @@
   width: 100%;
   box-sizing: border-box;
 }
+/* 按压松手回弹(cy-press-release:2026-12-05 弹簧原型 §2):下列宿主挂 hover-class="cy-pressed",基态原本没有
+   transform 过渡,松手硬跳回。补标准弹簧档;按住时 :not(.cy-pressed) 不命中,按下仍走按压类自己的 80ms。
+   排在本文件其它规则之前,宿主日后写了自己的 transition 照常以它为准。门禁:press-release-coverage-contract。 */
+.post-card:not(.cy-pressed),
+.post-card__action.post-card__action--like:not(.cy-pressed),
+.post-card__action.post-card__action--repost:not(.cy-pressed),
+.post-card__action:not(.cy-pressed),
+.post-card__avatar-img:not(.cy-pressed),
+.post-card__body:not(.cy-pressed),
+.post-card__club.post-card__club--interactive:not(.cy-pressed),
+.post-card__comment-preview:not(.cy-pressed),
+.post-card__expand:not(.cy-pressed),
+.post-card__more:not(.cy-pressed),
+.post-card__one-img:not(.cy-pressed),
+.post-card__strip-pic.post-card__strip-map:not(.cy-pressed),
+.post-card__strip-pic:not(.cy-pressed) { transition: var(--cy-tr-release); }
 
 /* Figma 297:1827 帖文卡 · 换算 1pt = 2rpx。
  * 四 variant 共用这一层壳,差异只有两处几何:

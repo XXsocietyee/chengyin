@@ -1,4 +1,18 @@
 @import '../../../style/merchant-light-scope.wxss';
+/* 按压松手回弹(cy-press-release:2026-12-05 弹簧原型 §2):下列宿主挂 hover-class="cy-pressed",基态原本没有
+   transform 过渡,松手硬跳回。补标准弹簧档;按住时 :not(.cy-pressed) 不命中,按下仍走按压类自己的 80ms。
+   排在本文件其它规则之前,宿主日后写了自己的 transition 照常以它为准。门禁:press-release-coverage-contract。 */
+.act-share:not(.cy-pressed),
+.act.act--comment.flex-ac:not(.cy-pressed),
+.act.act--favorite.flex-ac:not(.cy-pressed),
+.act.act--like.flex-ac:not(.cy-pressed),
+.comment-like:not(.cy-pressed),
+.comment-report.comment-delete:not(.cy-pressed),
+.comment-report:not(.cy-pressed),
+.gz:not(.cy-pressed),
+.media-pic:not(.cy-pressed),
+.ph-avatar:not(.cy-pressed),
+.ph-more:not(.cy-pressed) { transition: var(--cy-tr-release); }
 /* 2026-07-31:根链改 flex column + min-height:100vh,交给 cy-empty/cy-error 的 fill 变体
    在"标题下方到屏幕底部"这段剩余空间里居中,替换掉原来 .detail-state 自己猜的 min-height:48vh。 */
 page{

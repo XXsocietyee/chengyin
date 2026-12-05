@@ -1,4 +1,10 @@
 @import '../../../../style/merchant-light-scope.wxss';
+/* 按压松手回弹(cy-press-release:2026-12-05 弹簧原型 §2):下列宿主挂 hover-class="cy-pressed",基态原本没有
+   transform 过渡,松手硬跳回。补标准弹簧档;按住时 :not(.cy-pressed) 不命中,按下仍走按压类自己的 80ms。
+   排在本文件其它规则之前,宿主日后写了自己的 transition 照常以它为准。门禁:press-release-coverage-contract。 */
+.card:not(.cy-pressed),
+.notice__text:not(.cy-pressed),
+.rcard:not(.cy-pressed) { transition: var(--cy-tr-release); }
 
 /* 底色跟 cy-nav-bar 同一枚 token(--cy-comp-nav-bg → --cy-color-bg-page),
    否则顶栏与正文(旧 bg-card 别名比 bg-page 浅一档)在顶栏下缘接出一条色带。 */
