@@ -406,6 +406,21 @@ page {
   /* —— 缓动家族(收编全站事实标准,原字面散落各页) —— */
   --cy-ease-out:    cubic-bezier(.22,.61,.36,1);  /* 减速收尾:入场 / 上滑 / 浮层(原 roam/play 事实标准) */
   --cy-ease-spring: cubic-bezier(.2,1.4,.5,1);    /* 过冲弹性:徽章 stamp / 庆祝元素落位 */
+  /* —— 弹簧三档(2026-12-05 业主批准的 liquid-rebound 原型 design/prototypes/motion-components) ——
+   * 曲线 + 时长成对用:transition: transform var(--cy-motion-spring) var(--cy-spring)。
+   * 手势弹簧(WXS 逐帧积分)用同档的 stiffness / damping / mass,镜像在 utils/wxs/spring.wxs 与
+   * docs/design/motion-tokens.json(springs),漂移由 motion-spring-tokens-contract 判红。
+   *   soft     大面(弹窗 / 轻提示)          k 260 · c 26 · m 1
+   *   standard 控件(按压回弹 / 下拉 / 指示条) k 400 · c 30 · m 1 —— 即原 --cy-ease-spring
+   *   bouncy   小于 96rpx 的小件(图标 / 心形 / 角标) k 300 · c 20 · m 1
+   * 规则:进场可以过冲、退场永不过冲;只弹一下;面越大过冲越小;
+   *       支付 / 危险确认 / 错误态不回弹。减少动态效果时一律退化为 150ms 淡入淡出(--cy-motion-crossfade)。 */
+  --cy-spring-soft:   cubic-bezier(.3,1.25,.4,1);
+  --cy-spring:        var(--cy-ease-spring);
+  --cy-spring-bouncy: cubic-bezier(.34,1.56,.64,1);
+  --cy-motion-spring-soft:   320ms;
+  --cy-motion-spring:        380ms;
+  --cy-motion-spring-bouncy: 450ms;
   /* M3 官方三条(m3.material.io/styles/motion/easing-and-duration/tokens-specs)。
    * 与上面 --cy-ease-out 并存而不是替换它:那条是本仓 roam/play 的事实标准,
    * 换掉会把既有 60+ 处入场观感一起改掉,而稿只裁决了弹层/折叠这几个手势。 */
