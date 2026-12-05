@@ -283,7 +283,8 @@ class FreeUgcActivityRegistrationGateTest {
 
         RuntimeException error = assertThrows(RuntimeException.class, () -> ReflectionTestUtils.invokeMethod(service,
                 "createMultiTicketRegistrationsInternal", 2L, 2, ACTIVITY, 0, "张三", "13800000000", null, null,
-                Arrays.asList(item), null, null, null, null, null));
+                // 2026-12-04:#23(21ef96f9)一次性优惠码在末尾加了 promoCode 参数;本用例不用优惠码,传 null
+                Arrays.asList(item), null, null, null, null, null, null));
         assertTrue(String.valueOf(error.getMessage()).contains("票价已变更"), String.valueOf(error.getMessage()));
     }
 
