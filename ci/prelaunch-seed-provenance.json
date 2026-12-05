@@ -902,6 +902,16 @@
       "permission": "business:ecommercepayout:query",
       "source": "chengyinhub-admin/sql/migration_20261110_ecommerce_payout_wiring.sql",
       "controller": "EcommercePayoutAdminController.java"
+    },
+    {
+      "name": "一口价优惠码",
+      "parentPath": "supply",
+      "order": 95,
+      "path": "promocode",
+      "component": "business/promocode/index",
+      "permission": "business:promoCode:list",
+      "source": "chengyinhub-admin/sql/migration_20261202_promo_code.sql",
+      "controller": "CmsPromoCodeController.java"
     }
   ],
   "functionRows": [
@@ -3194,6 +3204,21 @@
         "permission": "business:ecommercepayout:query",
         "source": "chengyinhub-admin/sql/migration_20261110_ecommerce_payout_wiring.sql",
         "controller": "EcommercePayoutAdminController.java"
+      }
+    },
+    {
+      "component": "business/promocode",
+      "vue": "chengyinhub-ui/src/views/business/promocode/index.vue",
+      "state": "CANONICAL_C_FORWARD_REGISTERED",
+      "proof": {
+        "name": "一口价优惠码",
+        "parentPath": "supply",
+        "order": 95,
+        "path": "promocode",
+        "component": "business/promocode/index",
+        "permission": "business:promoCode:list",
+        "source": "chengyinhub-admin/sql/migration_20261202_promo_code.sql",
+        "controller": "CmsPromoCodeController.java"
       }
     }
   ]
