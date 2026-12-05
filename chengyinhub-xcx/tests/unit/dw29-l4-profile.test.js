@@ -119,7 +119,10 @@ test('V-15 全站同步:我的/主页头、首页问候、俱乐部成员、帖�
   assert.match(home, /this\._offIdentity = identitySync\.onIdentityChange\(/)
   assert.match(home, /if \(this\._offIdentity\) \{ this\._offIdentity\(\); this\._offIdentity = null; \}/)
   // 991cf0f7 起首页只取展示白名单字段(visibleHomeUser),头像仍走同一 avatarSrc https 口径
-  assert.match(home, /visibleHomeUser\(res\.data, avatarSrc\(res\.data\.avatar, app\.getImgUrl && app\.getImgUrl\.bind\(app\)\)\)/)
+  // 2026-12-04:#32(70f518f2)起本会话刚改过的头像优先(latestIdentity),防迟到 /api/user/info 倒灌旧值;
+  // 无论取哪一份原值,都仍经同一 avatarSrc https 口径
+  assert.match(home, /const effectiveAvatarRaw = \(latestMember && latestMember\.avatar\) \|\| res\.data\.avatar;/)
+  assert.match(home, /visibleHomeUser\(res\.data, avatarSrc\(effectiveAvatarRaw, app\.getImgUrl && app\.getImgUrl\.bind\(app\)\)\)/)
   assert.match(home, /function visibleHomeUser\(raw, avatar\) \{[\s\S]*?avatar: avatar \|\| ''/)
 
   const club = read('pages/club/detail/index.js')

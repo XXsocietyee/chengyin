@@ -28,7 +28,7 @@ test('邀请记录只消费公开昵称/头像，不把私密会员字段带回�
   assert.doesNotMatch(js + wxml, /mobilephone|workAddress|wechat|idCard|bankAccount/i);
 });
 
-test('他人主页不消费工作地点或微信号并保留站内消息', () => {
+test('他人主页不消费工作地点或微信号且不提供 1v1 发消息入口', () => {
   const js = read('pages/userinfo/userinfo.js');
   const wxml = read('pages/userinfo/userinfo.wxml');
   const wxss = read('pages/userinfo/userinfo.wxss');
@@ -38,12 +38,12 @@ test('他人主页不消费工作地点或微信号并保留站内消息', () =>
   assert.doesNotMatch(js, /ui\.name|userInfo\.name/);
   assert.doesNotMatch(wxml, /微信二维码|>沟通</);
   assert.doesNotMatch(wxss, /\.(?:tkbg|tkbox(?:_logo|_name|_2vm|_guanbi)?)\b/);
-  // 语义断言，不锁标签的确切写法：原来要求 `bindtap="onStartChat">发消息<` 紧贴，
-  // 统一到 cy-profile 后按钮多了 aria-label / hover-class / 图标子节点就匹配不上了。
-  // 立意是「他人主页保留站内消息入口」——按这两件事分别断言。
-  assert.match(wxml, /bindtap="onStartChat"/, '他人主页必须保留站内消息入口');
-  const chatBtn = wxml.match(/<view[^>]*bindtap="onStartChat"[\s\S]*?<\/view>/);
-  assert.ok(chatBtn && /发消息/.test(chatBtn[0]), '该入口的文案必须是「发消息」');
+  // 2026-12-04:#46(bc8da555)微信审核合规,产品主动移除了他人主页 1v1「发消息」入口
+  // (避免落入社交-陌生人/熟人交友类目)。立意反转为「保持移除」:模板不得再绑 onStartChat,
+  // 也不得出现「发消息」按钮;同时确认资料头仍在渲染(防止整块被误删也算通过)。
+  assert.doesNotMatch(wxml, /bindtap="onStartChat"|catchtap="onStartChat"/, '他人主页不得恢复 1v1 私聊入口(#46)');
+  assert.doesNotMatch(wxml, /aria-label="发消息"|<text>发消息<\/text>/, '他人主页不得出现「发消息」按钮(#46)');
+  assert.match(wxml, /\{\{primaryCta\}\}/, '负控:他人主页资料头主按钮仍须渲染');
 });
 
 // 第3批 UI 复查:"探索动态"/"探索档案"两个 tab(含常驻城市板块)已下线,

@@ -233,7 +233,13 @@ test('OR-006 / OR-007 / OR-008 / OR-010 / OR-017 / OR-048:通行证订单详情'
   assert.match(read('utils/danger-actions.js'), /'pass\.order\.cancel': \{/)
 })
 
-test('OR-018 / OR-026 / OR-047 / OR-048:通行证视图词表与定稿文案', () => {
+test('OR-018 / OR-026 / OR-047 / OR-048:通行证视图词表与定稿文案', (t) => {
+  // 2026-12-04 CI 修复:dateText 按设备本地时区显示(后端时间按 +08:00 解析),期望值是北京日。
+  // CI job 已设 TZ=Asia/Shanghai,但本机/其他 runner 的时区会让 2026-11-01 10:00(+08) 显示成 10.31;
+  // 在用例内钉住用户时区,结束后还原。
+  const prevTZ = process.env.TZ
+  process.env.TZ = 'Asia/Shanghai'
+  t.after(() => { if (prevTZ === undefined) delete process.env.TZ; else process.env.TZ = prevTZ })
   const pp = require(path.join(ROOT, 'subpackageMember/utils/platform-pass.js'))
   assert.equal(pp.WORDS.PENDING, '待付款')
   assert.equal(pp.WORDS.PAY_CANCELLED, '已取消本次付款')

@@ -746,10 +746,14 @@ test('P1-K: userinfo badge and stat foregrounds use the readable secondary token
   assert.doesNotMatch(badge[0], /--cy-color-brand/, '等级徽章不许用品牌紫')
   assert.match(badge[0], /font-weight: 600/)
 
-  // 三组统计（好友/关注/粉丝）的标签必须可读。旧结构是 .merchant .mer3 .attr .dd
-  // 配三个 .userinfo-meta-icon；新结构是 .pc-stats 里的三个 .pc-statcol。
-  assert.equal((wxml.match(/class="pc-statcol"/g) || []).length, 3,
-    '身份卡必须有三组统计(好友/关注/粉丝)')
+  // 统计（关注/粉丝）的标签必须可读。旧结构是 .merchant .mer3 .attr .dd
+  // 配三个 .userinfo-meta-icon；新结构是 .pc-stats 里的 .pc-statcol。
+  // 2026-12-04 #46(bc8da555)微信审核合规:他人主页移除「好友」栏(避免触发陌生人/熟人交友类目),3 → 2,且不许回来。
+  assert.equal((wxml.match(/class="pc-statcol"/g) || []).length, 2,
+    '身份卡必须是两组统计(关注/粉丝)')
+  const stats = (wxml.match(/class="pc-stats"[\s\S]*?class="pc-stat-l">粉丝<\/text><\/view>/) || [''])[0]
+  assert.match(stats, /class="pc-stat-l">关注</)
+  assert.doesNotMatch(stats, /好友/, '#46 已移除好友栏')
   const statLabel = wxss.match(/\.pc-stat-l\s*\{[^}]*\}/)
   assert.ok(statLabel, '统计标签规则(.pc-stat-l)必须存在')
   assert.doesNotMatch(statLabel[0], /--cy-color-text-(tertiary|disabled)/,

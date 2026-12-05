@@ -11,12 +11,12 @@
   - 当前已部署代码基线：`ffacb359`（PR #42，微信支付公钥模式 `RSAPublicKeyConfig` + 新商户号 `1748149454` + 回调 `XssFilter` 排除 + 大小写无关请求头，**已在真机实付《一猫三主》`T20261204F1BE6D3B` 验签通过并返回 `HTTP 204` 入票夹**）。
 - **微信小程序已上传版本**：**`v2.2.1208`**（AppID `wxdf8fd71ea3c614b4`，总包 `14.7 MB`，主包 `1.7 MB`，上传时通过 `chengyinhub-xcx/scripts/release-map-style.js --dir <copy> --require` 注入 4 套腾讯个性化地图样式 `black 2 / white 1 / paper 3 / 2077 4`）。
 - **生产库 `chengyinhubdb` 已执行并独立回读验证的 SQL 迁移**（全部位于仓库 `sql/` 目录）：
-  1. `sql/migration_20261203_zoucha2_20topics_chapters_jubensha.sql`：20 套官方主题 68 章标题与剧情导读（20 套独立文风、零感叹号）。
-  2. `sql/migration_20261203_zoucha2_88covers_and_20topic_intros.sql`：20 张主题主封面 + 68 张独立章节图上传至阿里云 OSS `chengyin-oss`（`upload/zoucha2-20261203/topics/*.jpg` & `chapters/*.jpg`），在 `app_media_asset` 注册 88 条 `APPROVED` 记录并回写 `cms_topic` / `cms_topic_chapter` 及 20 套副标题。
-  3. `sql/migration_20261203_zoucha2_bgm_and_9914621_landmark_photo.sql`：20 套官方主题配置真实爵士/电影原声循环 MP3（`upload/zoucha2-20261203/bgm/<tid>.mp3`，90s / ~1MB），并修复《一猫三主》第 1 站（`9914621/9914641`）拍照目标为固定建筑/路牌（不再拍活猫）。
-  4. `sql/migration_20261203_zoucha2_genre_matched_gameplay.sql`：升级 4 套标杆主题（《乐队重聚》《替身》《一猫三主》《陌生同学》）共 10 站玩法，摆脱千篇一律的侦探解谜。
-  5. `sql/migration_20261204_audio_quiz_example_9914245.sql` + `sql/migration_20261204_local_shanghai_audio_quiz_9914245.sql`：为上海《替身》第 5 站（`9914225/9914245`，番禺路老影院/上影厂街区）接入**上海在地**真实听歌猜老电影选择题——周璇《天涯歌女》（1937 上海《马路天使》，OSS `upload/zoucha2-20261203/quiz/shanghai-zhouxuan-9914245.mp3`），纠正了初版误用香港电影《花样年华》配乐的跨城脱节问题。
-  6. `sql/migration_20261204_overhaul_part1_podcast_mysteries_a.sql` ~ `part4_comedy_culture_tour.sql`：**全量 20 套主题（123 章 / 193 站）受众分流、剧本打磨与在地玩法重构已全部执行并独立回读通过（`20/20` 主题、`193/193` 站全部含完整现场剧本、`0` 处残留 `estimate`/`hangman`、`8` 站真实在地听歌/听配乐猜名题）**。
+  1. `sql/applied_20261203_zoucha2_20topics_chapters_jubensha.sql`：20 套官方主题 68 章标题与剧情导读（20 套独立文风、零感叹号）。
+  2. `sql/applied_20261203_zoucha2_88covers_and_20topic_intros.sql`：20 张主题主封面 + 68 张独立章节图上传至阿里云 OSS `chengyin-oss`（`upload/zoucha2-20261203/topics/*.jpg` & `chapters/*.jpg`），在 `app_media_asset` 注册 88 条 `APPROVED` 记录并回写 `cms_topic` / `cms_topic_chapter` 及 20 套副标题。
+  3. `sql/applied_20261203_zoucha2_bgm_and_9914621_landmark_photo.sql`：20 套官方主题配置真实爵士/电影原声循环 MP3（`upload/zoucha2-20261203/bgm/<tid>.mp3`，90s / ~1MB），并修复《一猫三主》第 1 站（`9914621/9914641`）拍照目标为固定建筑/路牌（不再拍活猫）。
+  4. `sql/applied_20261203_zoucha2_genre_matched_gameplay.sql`：升级 4 套标杆主题（《乐队重聚》《替身》《一猫三主》《陌生同学》）共 10 站玩法，摆脱千篇一律的侦探解谜。
+  5. `sql/applied_20261204_audio_quiz_example_9914245.sql` + `sql/applied_20261204_local_shanghai_audio_quiz_9914245.sql`：为上海《替身》第 5 站（`9914225/9914245`，番禺路老影院/上影厂街区）接入**上海在地**真实听歌猜老电影选择题——周璇《天涯歌女》（1937 上海《马路天使》，OSS `upload/zoucha2-20261203/quiz/shanghai-zhouxuan-9914245.mp3`），纠正了初版误用香港电影《花样年华》配乐的跨城脱节问题。
+  6. `sql/applied_20261204_overhaul_part1_podcast_mysteries_a.sql` ~ `part4_comedy_culture_tour.sql`：**全量 20 套主题（123 章 / 193 站）受众分流、剧本打磨与在地玩法重构已全部执行并独立回读通过（`20/20` 主题、`193/193` 站全部含完整现场剧本、`0` 处残留 `estimate`/`hangman`、`8` 站真实在地听歌/听配乐猜名题）**。
 
 ---
 
@@ -67,7 +67,7 @@
 - **严禁依赖不稳定现实元素**：绝不要求拍活体动物（猫/狗）、路人、或要求问店员/进店消费；只绑定固定建筑、路牌、碑铭、雕塑、朝向等长期不变的物理锚点。
 
 ### 3. 「听歌/听配乐 → 选歌名/片名」互动的实现模板（已原生支持，无需改前端）
-`pages/play/utils/playkit-view.js` 的 `qa`（`mode: 'PICK'`）已原生支持 **`audioUrl`**（见上海在地活模板 `sql/migration_20261204_local_shanghai_audio_quiz_9914245.sql`，使用周璇《天涯歌女》）：
+`pages/play/utils/playkit-view.js` 的 `qa`（`mode: 'PICK'`）已原生支持 **`audioUrl`**（见上海在地活模板 `sql/applied_20261204_local_shanghai_audio_quiz_9914245.sql`，使用周璇《天涯歌女》）：
 ```json
 {
   "qa": {

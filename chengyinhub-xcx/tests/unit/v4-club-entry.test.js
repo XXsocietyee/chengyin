@@ -178,5 +178,8 @@ test('俱乐部详情首载网络失败进 notFound 失败分支(不是空态、
   assert.equal(ok.page.data.canSeeMembers, false, '访客不得获得成员可见权')
   // wxml:notFound 分支先于 skeleton / club,不会掉进任何 cy-empty
   const wxml = read('pages/club/detail/index.wxml')
-  assert.match(wxml, /<cy-error wx:if="\{\{notFound\}\}" load-failure="\{\{true\}\}"\s*\/>\s*<!--[^>]*-->\s*<cy-empty wx:elif="\{\{loginRequired\}\}"/)
+  // 2026-12-04:#18(46f5dd36)给失败页补了标题与「返回」出口(原为无操作空白错误页),
+  // 断言放开额外属性,但仍要求 notFound 分支紧挨在登录引导之前,且带可点的返回出口。
+  assert.match(wxml, /<cy-error wx:if="\{\{notFound\}\}" load-failure="\{\{true\}\}"[^>]*\/>\s*<!--[^>]*-->\s*<cy-empty wx:elif="\{\{loginRequired\}\}"/)
+  assert.match(wxml, /<cy-error wx:if="\{\{notFound\}\}"[^>]*retry="返回" bind:retry="goBack"/, '失败页必须有返回出口')
 })

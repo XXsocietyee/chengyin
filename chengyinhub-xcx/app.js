@@ -615,8 +615,12 @@ App({
     // 角色没变不回写会话:回写会推进会话版本,把同屏在途的请求作废成「登录状态已变更」(首页空栏 / 收入没更新成功)
     if (role !== this.getSession().getUserRole()) this.getSession().setUserRole(role);
     // 2026-12-03: 角色降级为玩家时同步复位残留的 user_type=2，避免购买页等旧判断仍按 user_type==2 误拦为商家
-    var expectedType = role === 'merchant' ? 2 : 1;
-    if (this.getSession().getUserType() != expectedType) this.getSession().setUserType(expectedType);
+    // 2026-12-04 修 #25(fcd311e1)回归:原写法对「同一角色回写」也会因 user_type 为空/不同而 setUserType,
+    // 推进会话版本、把同屏在途请求作废(违反上方同角色不推进的契约)。只在已有 user_type 与角色「是否商家」
+    // 真矛盾时才复位;空 user_type 不补写(getUserRole 以 role 为准,不依赖它)。
+    var currentType = this.getSession().getUserType();
+    var hasType = currentType !== undefined && currentType !== null && currentType !== '';
+    if (hasType && (currentType == 2) !== (role === 'merchant')) this.getSession().setUserType(role === 'merchant' ? 2 : 1);
     if (typeof snapOrRole === 'string') return;
     // 仅在携带完整 permission 权限快照时写入 roleGuard 缓存，避免 /api/user/info 覆盖损坏 _cacheMeta 权限快照
     if (snapOrRole && snapOrRole.permission) roleGuard.storeSnapshot(snapOrRole);

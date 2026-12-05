@@ -16,7 +16,9 @@ const read = (f) => fs.readFileSync(path.join(ROOT, f), 'utf8');
 test('A 零项目:项目区不再整块退场,只放一张「完善品牌中心」卡,点开品牌中心', () => {
   const wxml = read('pages/merchant/index/index.wxml');
   const js = read('pages/merchant/index/index.js');
-  const section = wxml.match(/<view class="rv-section" wx:if="\{\{merchantAccess\.canManageProjects && \(([^"]*)\)\}\}">/);
+  // 2026-12-04 CI 修复:PR #22(701ff081)给经营台待办/项目区统一加了 `!consoleStatus &&` 前缀——
+  // 入驻申请状态卡在屏时整块让位,属有意改动;锚点随之对齐,其余断言(零项目也保留这一块)不变。
+  const section = wxml.match(/<view class="rv-section" wx:if="\{\{!consoleStatus && merchantAccess\.canManageProjects && \(([^"]*)\)\}\}">/);
   assert.ok(section, '项目区锚点失效');
   assert.match(section[1], /merchantAccess\.canWriteProfile/, '零项目、无加载、无错误时,能写资料的岗位仍保留这一块');
   const card = wxml.match(/wx:if="\{\{!projectCards\.length && !\(joinError \|\| hostError\) && merchantAccess\.canWriteProfile\}\}">[\s\S]*?完善品牌中心/);

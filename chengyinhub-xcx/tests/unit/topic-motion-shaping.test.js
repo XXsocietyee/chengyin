@@ -47,7 +47,8 @@ test('故事卡:城市定向一章一张(末章叫终章),自由探索用商家'
 })
 
 test('可玩期限:有 expiresAt 用它;否则购买后 90 天与主题结束日取早', () => {
-  const now = new Date(2026, 9, 22, 10, 0, 0)
+  // 2026-12-04:钉成中国时区的绝对时刻;原 new Date(2026, 9, 22, 10) 按跑测机器本地时区解析,非 +08:00 机器上跨日会差一天
+  const now = new Date('2026-10-22T10:00:00+08:00')
   const far = m.passWindow({ now, topicEnd: '2027-06-30' })
   assert.equal(far.daysText, '90')
   assert.equal(far.untilText, '01/20')

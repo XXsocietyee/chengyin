@@ -521,7 +521,9 @@ test('首访：所有来源成功且从未参与时进入引导态，不把空�
   assert.equal(component.data.profileMetricState, 'empty')
   // 2026-09-18 UI-04 用户拍板:数字统计没取到显示 0,不再是「—」。
   // 空态判定不受影响(它看的是 userSignals 原值,不是这个展示兜底)。
-  assert.equal(component.data.friendNum, 0, '字段缺失按 UI-04 保底成 0')
+  // 2026-12-04:#46(bc8da555)移除「好友」栏,改由仍展示的关注数守住同一条 UI-04 兜底口径。
+  assert.equal(component.data.followNum, 0, '字段缺失按 UI-04 保底成 0')
+  assert.equal(component.data.friendNum, undefined, '好友栏已移除,friendNum 不再落 data')
 })
 
 test('真实零：有过节点参与的老用户即使里程、EXP、周积分都为零，仍展示真实指标', async () => {
@@ -660,8 +662,10 @@ test('字段缺失：积分响应只有 weekPoints 时进入错误态，不能�
 
 function assertFirstRunMarkup(wxml, wxss) {
   assert.match(wxml, /class="pc-gamer-streak" wx:if="\{\{isSelf && profileMetricState === 'ready'\}\}">连续探索：\{\{streakDays \|\| 0\}\}天/)
-  // 2026-11-21 1121 N5(lead 新玩家走查):自己的主页好友/关注/粉丝全 0 才收起,任一非 0 即出;他人主页照常
-  assert.match(wxml, /class="pc-stats" wx:if="\{\{!isSelf \|\| friendNum \|\| followNum \|\| fansNum\}\}">/)
+  // 2026-11-21 1121 N5(lead 新玩家走查):自己的主页关注/粉丝全 0 才收起,任一非 0 即出;他人主页照常
+  // 2026-12-04:#46(bc8da555)微信审核合规移除「好友」栏,统计闸只剩关注/粉丝,且不得再渲染好友数
+  assert.match(wxml, /class="pc-stats" wx:if="\{\{!isSelf \|\| followNum \|\| fansNum\}\}">/)
+  assert.doesNotMatch(wxml, /\{\{friendNum\}\}|>好友</, '好友栏已按 #46 移除,不得恢复')
   assert.doesNotMatch(wxml, /探索数据没加载出来|订单没加载出来/)
   assert.match(wxml, /<cy-error load-failure wx:elif="\{\{orderErr\}\}"[\s\S]*bind:retry="reloadOrders"/)
   assert.match(wxml, /<cy-error load-failure wx:if="\{\{projectErr\}\}"[\s\S]*bind:retry="reloadProjects"/)
@@ -694,7 +698,7 @@ test('界面契约：主页统计有数即展示(本人全 0 收起)，订单仅
 test('负控：隐藏未加载统计时，契约必须变红', () => {
   const wxml = read(PROFILE_WXML)
   const mutated = wxml.replace(
-    'class="pc-stats" wx:if="{{!isSelf || friendNum || followNum || fansNum}}">',
+    'class="pc-stats" wx:if="{{!isSelf || followNum || fansNum}}">',
     'class="pc-stats" wx:if="{{false}}">',
   )
   assert.notEqual(mutated, wxml, '负控锚点失效：没有找到首访统计闸')

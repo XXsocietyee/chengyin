@@ -39,11 +39,13 @@ function mountApp(currentPage) {
   return { app, needPrivacy: () => needPrivacy, navigations }
 }
 
-// P-38(2026-11-02 业主):首页这一个弹窗同时征得首页城市定位同意 —— 只在宿主声明 location 时多出一句定位用途,
-// 其余页面仍只有那一句。
-const LOCATION_CLAUSE = '<text wx:if="{{location}}">同意后将使用你的精确位置确定首页城市，不用于附近排序。</text>'
-function gateBodies() {
-  return Array.from(read('components/cy/privacy-gate/index.wxml').replace(LOCATION_CLAUSE, '').matchAll(/<text class="pg__(?:lead|body)"[^>]*>([^<]*)<\/text>/g)).map(m => m[1])
+// P-38(2026-11-02 业主):首页这一个弹窗同时征得首页城市定位同意 —— 只在宿主声明 location 时多出一条定位用途,
+// 其余页面没有这一条。
+// 2026-12-04 CI 修复:PR #38(459bad0e)「紧凑隐私弹窗」把单段 pg__lead 改成要点卡 pg__item(每条一行短句),
+// 断言改读 pg__item;「短告知、长篇留在指引里、定位用途只给 location 宿主」的意图不变。
+function gateItems() {
+  return Array.from(read('components/cy/privacy-gate/index.wxml').matchAll(/<view class="pg__item"([^>]*)>[\s\S]*?<text class="pg__item-tx">([^<]*)<\/text><\/view>/g))
+    .map(m => ({ location: /wx:if="\{\{location\}\}"/.test(m[1]), text: m[2] }))
 }
 
 test('首页需要隐私授权时由页内 cy-privacy-gate 弹出，不跳路由页', () => {
@@ -61,14 +63,22 @@ test('首页需要隐私授权时由页内 cy-privacy-gate 弹出，不跳路由
   assert.match(read('components/cy/privacy-gate/index.wxml'), /<cy-scene-sheet\s+wx:if="\{\{show\}\}"/)
 })
 
-test('首页隐私弹窗正文只有一句用途说明，与隐私页待决策态一致', () => {
-  const bodies = gateBodies()
-  assert.deepEqual(bodies, [SENTENCE], '弹窗只能渲染一段用途正文')
-  assert.ok(read('components/cy/privacy-gate/index.wxml').includes('<text class="pg__lead">' + SENTENCE + LOCATION_CLAUSE + '</text>'),
-    '定位用途只作为 location 宿主的附加一句')
-  assert.equal((bodies[0].match(/[。！？]/g) || []).length, 1)
-  assert.doesNotMatch(bodies[0], /DeepSeek|CosyVoice|锁屏|附近用户/, '长篇告知留在隐私指引里，不回到首屏弹窗')
+test('首页隐私弹窗正文是紧凑要点，用途说明与隐私页待决策态同义', () => {
+  const wxml = read('components/cy/privacy-gate/index.wxml')
+  assert.doesNotMatch(wxml, /class="pg__(?:lead|body)"/, '旧的长段正文不得与要点卡并存')
+  const items = gateItems()
+  const common = items.filter(i => !i.location)
+  const located = items.filter(i => i.location)
+  assert.ok(common.length >= 1 && common.length <= 3, '要点保持紧凑(1~3 条)')
+  assert.equal(located.length, 1, '定位用途只作为 location 宿主的附加一条')
+  for (const { text } of items) {
+    assert.ok(text.length <= 24, '每条要点一行短句：' + text)
+    assert.equal((text.match(/[。！？]/g) || []).length, 0, '要点是短句，不是多句段落：' + text)
+    assert.doesNotMatch(text, /DeepSeek|CosyVoice|锁屏|附近用户/, '长篇告知留在隐私指引里，不回到首屏弹窗')
+  }
+  // 第一条是用途总述，与隐私页待决策态那一句同义(只在使用对应功能时、必要信息)
+  assert.match(common[0].text, /使用(?:对应|相关)功能时[\s\S]*必要信息/)
   const privacy = Array.from(read('pages/privacy/index.wxml').matchAll(/<text class="privacy-(?:lead|body)"[^>]*>([^<]*)<\/text>/g)).map(m => m[1])
   assert.deepEqual(privacy, [SENTENCE])
-  assert.match(read('components/cy/privacy-gate/index.wxml'), /catchtap="openPrivacyContract"[^>]*aria-label="查看用户隐私保护指引"[^>]*>《隐私保护指引》/)
+  assert.match(wxml, /catchtap="openPrivacyContract"[^>]*aria-label="查看用户隐私保护指引"[^>]*>《隐私保护指引》/)
 })

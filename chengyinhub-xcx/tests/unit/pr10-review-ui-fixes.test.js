@@ -141,7 +141,12 @@ test('F-W1-12 私人页面保留登录引导(no-permission + 登录),处理器�
     assert.match(js.slice(at, at + 600), /retryLogin\(this, app/, base + ' ' + handler + ' 必须走 retryLogin')
   }
   // 普通加载失败仍留白(load-failure 不动)
-  assert.match(read('pages/club/detail/index.wxml'), /<cy-error wx:if="\{\{notFound\}\}" load-failure="\{\{true\}\}" \/>/)
+  // 2026-12-04 CI 修复:PR #18(46f5dd36)「俱乐部空错态」给这个 load-failure 补了标题和「返回」出口;
+  // 仍是 load-failure、不给登录引导(公开详情读失败不要求登录)。
+  const clubNotFound = read('pages/club/detail/index.wxml').match(/<cy-error wx:if="\{\{notFound\}\}" load-failure="\{\{true\}\}"[^>]*\/>/)
+  assert.ok(clubNotFound, '俱乐部详情读失败仍走 load-failure')
+  assert.match(clubNotFound[0], /retry="返回" bind:retry="goBack"/)
+  assert.doesNotMatch(clubNotFound[0], /登录|no-permission|onLoginRetry/, '公开详情读失败不得变成登录引导')
   assert.match(read('subpackageB/pages/im/list/index.wxml'), /<cy-error load-failure class="cy-fade-in" wx:elif="\{\{error\}\}"/)
 })
 

@@ -31,6 +31,10 @@ function loadNormalizer() {
     isCompletedShare: require(path.join(ROOT, 'utils/feed-play-card.js')).isCompletedShare,
     hasFeedPlayCover: require(path.join(ROOT, 'utils/feed-play-card.js')).hasFeedPlayCover,
     decodeDisplayText: require(path.join(ROOT, 'utils/display-text.js')).decodeDisplayText,
+    // 2026-12-04 修 harness:#32(70f518f2)让 normalizeClubPost 经页面顶层 lazyIdentitySync()/app
+    // 回填本人最新头像昵称;切片不含模块顶层,这里补上两个依赖。身份同步与引用卡判定无关,给空实现。
+    lazyIdentitySync: () => null,
+    app: { getUserID: () => '' },
   }
   vm.runInNewContext(sliceFunction(read(PAGE), 'function normalizeClubPost(') + '\nmodule.exports = normalizeClubPost;',
     sandbox, { filename: PAGE })

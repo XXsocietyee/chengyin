@@ -25,22 +25,9 @@ Component({
     promoLoading: { type: Boolean, value: false },
     promoSuccessText: { type: String, value: '' },
   },
-  data: { footerHeight: 0 },
-  lifetimes: { ready() { this.measureFooter(); } },
-  observers: {
-    'show, consentHint, consentError, view': function (show) {
-      if (show) wx.nextTick(() => this.measureFooter());
-    },
-  },
+  // 2026-12-04 修 CI:#38(459bad0e)把 .ck__bar 改回正常文档流、去掉 .ck__end-space 后,实测底栏高度(footerHeight / measureFooter)
+  // 已无人渲染(死数据字段门禁 U4),一并删除。
   methods: {
-    measureFooter() {
-      if (!this.data.show) return;
-      const epoch = this._footerMeasureEpoch = (this._footerMeasureEpoch || 0) + 1;
-      this.createSelectorQuery().select('.ck__bar').boundingClientRect(rect => {
-        if (epoch !== this._footerMeasureEpoch || !this.data.show || !rect || !(rect.height > 0)) return;
-        if (this.data.footerHeight !== rect.height) this.setData({ footerHeight: rect.height });
-      }).exec();
-    },
     onBack() { if (!this.data.loading) this.triggerEvent('back'); },
     onProfile() { this.triggerEvent('profile'); },
     onNameInput(e) { this.triggerEvent('nameinput', { value: (e.detail && e.detail.value) || '' }); },

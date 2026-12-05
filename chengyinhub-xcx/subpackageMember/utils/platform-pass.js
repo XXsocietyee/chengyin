@@ -45,7 +45,10 @@ function dateText(v) {
   if (v === null || v === undefined || v === '') return ''
   const d = new Date(typeof v === 'string' && /^\d{4}-\d{2}-\d{2} /.test(v) ? v.replace(' ', 'T') + '+08:00' : v)
   if (isNaN(d.getTime())) return ''
-  return d.getFullYear() + '.' + pad(d.getMonth() + 1) + '.' + pad(d.getDate())
+  // 2026-12-04(l-pass-platform-pass 在非 UTC+8 机器上红):入参按北京时间解析,出参也按北京时间取年月日;
+  // 原来用设备本地 getDate(),在非 UTC+8 设备/机器上 12:00+08:00 会显示成前一天。UTC+8 下结果不变。
+  const cn = new Date(d.getTime() + 8 * 3600 * 1000)
+  return cn.getUTCFullYear() + '.' + pad(cn.getUTCMonth() + 1) + '.' + pad(cn.getUTCDate())
 }
 
 /** 平台:ios / android / devtools / windows / mac …;读不到按 unknown。 */

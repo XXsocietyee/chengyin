@@ -61,7 +61,8 @@ test('real app.setUserRole changes revision alone: late seat success must keep U
 test('real role snapshot delegate also invalidates the original callback without replacing token or pending identity', () => {
   const h = fixture(), original = h.context(); h.run(original);
   const key = h.pending()[0], row = JSON.stringify(h.rows[key]);
-  h.app.setUserRole({ role: 'club', permissions: [] }); h.requests[0].success(receipt);
+  // 2026-12-04:#19(79b42eb9)起只有带 permission 的完整快照才写 roleGuard 缓存,按真实 /api/role/info 形状喂入
+  h.app.setUserRole({ role: 'club', permission: {} }); h.requests[0].success(receipt);
   assert.equal(h.session.getRevision(), 2); assert.equal(JSON.stringify(h.rows[key]), row); assert.equal(h.results.length, 0);
   assert.equal(h.rows.role_permission_cache_v1.role, 'club'); h.flow.destroy();
 });

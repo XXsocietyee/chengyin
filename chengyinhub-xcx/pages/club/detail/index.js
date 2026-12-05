@@ -888,14 +888,17 @@ Page({
     if (sync && typeof sync.onIdentityChange === 'function') {
       this._offIdentity = sync.onIdentityChange((evt) => {
         if (!evt || evt.scope !== 'member' || this._sceneGuardDestroyed) return;
-        const patch = {};
         const nextAvatar = evt.patch && evt.patch.avatar
           ? sync.avatarSrc(evt.patch.avatar, app && app.getImgUrl && app.getImgUrl.bind(app), evt.version)
           : '';
         const nextNick = (evt.patch && evt.patch.nickname) || '';
-        if (nextAvatar && nextAvatar !== this.data.myAvatar) patch.myAvatar = nextAvatar;
-        if (nextNick && nextNick !== this.data.myNickname) patch.myNickname = nextNick;
-        if (Object.keys(patch).length) this.setData(patch);
+        // 2026-12-04(U4 动态 setData,#32 70f518f2 引入):改为字面量键,未变的字段回写当前值,渲染结果不变
+        const avatarChanged = !!(nextAvatar && nextAvatar !== this.data.myAvatar);
+        const nickChanged = !!(nextNick && nextNick !== this.data.myNickname);
+        if (avatarChanged || nickChanged) this.setData({
+          myAvatar: avatarChanged ? nextAvatar : this.data.myAvatar,
+          myNickname: nickChanged ? nextNick : this.data.myNickname,
+        });
         this._syncOwnPostsIdentity(nextAvatar, nextNick);
       });
     }

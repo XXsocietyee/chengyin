@@ -2171,6 +2171,50 @@
         "members": ["com.chengyinhub.business.service.support.ActivityPlayEntitlement"],
         "forbidden_backrefs": ["com.chengyinhub.business.service.IGameSessionRuntimeService", "com.chengyinhub.business.service.impl.GameSessionRuntimeServiceImpl", "com.chengyinhub.business.service.impl.GameSharedRunControl", "com.chengyinhub.business.service.IPlayTeamService", "com.chengyinhub.business.service.impl.PlayTeamServiceImpl", "com.chengyinhub.business.service.ICmsRegistrationService", "com.chengyinhub.business.service.impl.CmsRegistrationServiceImpl"],
         "allowed_consumers": ["com.chengyinhub.business.service.impl.GameSessionRuntimeServiceImpl", "com.chengyinhub.business.service.impl.GameSharedRunControl", "com.chengyinhub.business.service.impl.PlayTeamServiceImpl"]
+      },
+      {
+        "id": "SUP_TICKET_PORT",
+        "module": "chengyinhub-system",
+        "members": ["com.chengyinhub.business.service.ICmsSupportTicketService"],
+        "forbidden_backrefs": ["com.chengyinhub.business.service.impl.CmsSupportTicketServiceImpl", "com.chengyinhub.web.controller.api.ApiSupportController"]
+      },
+      {
+        "id": "SUP_TICKET",
+        "module": "chengyinhub-system",
+        "members": ["com.chengyinhub.business.service.impl.CmsSupportTicketServiceImpl"],
+        "forbidden_backrefs": ["com.chengyinhub.web.controller.api.ApiSupportController"]
+      },
+      {
+        "id": "SUP_TICKET_STORAGE",
+        "module": "chengyinhub-system",
+        "members": ["com.chengyinhub.business.mapper.CmsSupportTicketMapper"],
+        "forbidden_backrefs": ["com.chengyinhub.business.service.ICmsSupportTicketService", "com.chengyinhub.business.service.impl.CmsSupportTicketServiceImpl"],
+        "allowed_consumers": ["com.chengyinhub.business.service.impl.CmsSupportTicketServiceImpl"]
+      },
+      {
+        "id": "SUP_TICKET_API",
+        "module": "chengyinhub-admin",
+        "members": ["com.chengyinhub.web.controller.api.ApiSupportController"],
+        "forbidden_backrefs": ["com.chengyinhub.business.mapper.CmsSupportTicketMapper", "com.chengyinhub.business.service.impl.CmsSupportTicketServiceImpl"]
+      },
+      {
+        "id": "PROMO_CODE_PORT",
+        "module": "chengyinhub-system",
+        "members": ["com.chengyinhub.business.service.ICmsPromoCodeService"],
+        "forbidden_backrefs": ["com.chengyinhub.business.service.impl.CmsPromoCodeServiceImpl", "com.chengyinhub.business.service.impl.CmsRegistrationServiceImpl"]
+      },
+      {
+        "id": "PROMO_CODE",
+        "module": "chengyinhub-system",
+        "members": ["com.chengyinhub.business.service.impl.CmsPromoCodeServiceImpl"],
+        "forbidden_backrefs": ["com.chengyinhub.business.service.impl.CmsRegistrationServiceImpl"]
+      },
+      {
+        "id": "PROMO_CODE_STORAGE",
+        "module": "chengyinhub-system",
+        "members": ["com.chengyinhub.business.mapper.CmsPromoCodeMapper"],
+        "forbidden_backrefs": ["com.chengyinhub.business.service.ICmsPromoCodeService", "com.chengyinhub.business.service.impl.CmsPromoCodeServiceImpl"],
+        "allowed_consumers": ["com.chengyinhub.business.service.impl.CmsPromoCodeServiceImpl"]
       }
     ],
     "allowed_directions": [
@@ -2708,7 +2752,12 @@
       ["PC_PLATFORM_CODE", "Q_CHANNEL_STORAGE"],
       ["PC_PLATFORM_CODE", "Q_PRODUCT_STORAGE"],
       ["PC_CODE_GRANT_ELIGIBILITY", "PC_CODE_GRANT_STORAGE"],
-      ["A_SHARED_RUN_CONTROL", "C_ACTIVITY_PLAY_ENTITLEMENT"]
+      ["A_SHARED_RUN_CONTROL", "C_ACTIVITY_PLAY_ENTITLEMENT"],
+      ["SUP_TICKET_API", "SUP_TICKET_PORT"],
+      ["SUP_TICKET", "SUP_TICKET_PORT"],
+      ["SUP_TICKET", "SUP_TICKET_STORAGE"],
+      ["PROMO_CODE", "PROMO_CODE_PORT"],
+      ["PROMO_CODE", "PROMO_CODE_STORAGE"]
     ],
     "exact_directions": [
       {

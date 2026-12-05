@@ -133,13 +133,15 @@ const CONTRACTS = {
   A14: {
     // 2026-08-20 卡片重设计:卡体收进 cy-club-card,子键消费在组件源码(整对象经 club prop 传入)
     sources: ['pages/talent/list/index.js', 'pages/talent/list/index.wxml', 'components/cy/club-card/index.js', 'components/cy/club-card/index.wxml'],
-    paths: ['activeTopTab', 'clubsLoaded', 'myClubs[].name', 'myClubs[].logoUrl', 'joinedClubs', 'nearbyClubs'],
+    // 2026-12-04:#34(4648a916)俱乐部卡去掉 Logo,组件不再消费 logoUrl(封面缺省走默认图),最小键集只剩 name
+    paths: ['activeTopTab', 'clubsLoaded', 'myClubs[].name', 'joinedClubs', 'nearbyClubs'],
     arrays: ['joinedClubs', 'nearbyClubs'],
     equals: { activeTopTab: 'club', clubsLoaded: true },
   },
   A15: {
     sources: ['pages/talent/list/index.js', 'pages/talent/list/index.wxml', 'components/cy/club-card/index.js', 'components/cy/club-card/index.wxml'],
-    paths: ['activeTopTab', 'clubsLoaded', 'nearbyClubs[].name', 'nearbyClubs[].logoUrl', 'myClubs', 'joinedClubs'],
+    // 2026-12-04:同上,#34(4648a916)去 Logo 后 logoUrl 不再是消费键
+    paths: ['activeTopTab', 'clubsLoaded', 'nearbyClubs[].name', 'myClubs', 'joinedClubs'],
     arrays: ['myClubs', 'joinedClubs'],
     equals: { activeTopTab: 'club', clubsLoaded: true },
   },

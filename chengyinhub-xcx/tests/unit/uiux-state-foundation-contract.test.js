@@ -135,8 +135,12 @@ test('cy-state-shell 统一语义、主题、aria 与双动作；没有显式文
     '状态壳只负责分组，实际播报语义由 cy-empty / cy-error 单独拥有')
   assert.doesNotMatch(wxml.match(/<view class="state-shell[^>]*>/)[0], /aria-label=/,
     '分组容器不能覆盖内部状态组件的完整可读内容')
-  assert.equal((wxml.match(/aria="\{\{aria\}\}"/g) || []).length, 2,
-    '显式播报文案必须传给真正拥有 live-region 的 empty / error')
+  // 2026-12-04 CI 修复:PR #19(79b42eb9)起 load-failure 分支也接收 aria(与 fill 一样三条分支都下发);
+  // 三条分支 wx:if/elif/else 互斥,同一时刻仍只有一个 live-region。
+  assert.equal((wxml.match(/aria="\{\{aria\}\}"/g) || []).length, 3,
+    '显式播报文案必须传给真正拥有 live-region 的 load-failure error / error / empty')
+  assert.deepEqual(Array.from(wxml.matchAll(/<cy-(?:error|empty)\b[^>]*?wx:(if|elif|else)\b/g)).map((m) => m[1]),
+    ['if', 'elif', 'else'], '内部状态组件必须互斥渲染')
   assert.doesNotMatch(wxml, /aria-live=/,
     '状态壳不能与内部状态组件形成嵌套 live-region')
   assert.match(wxml, /state-shell--theme-\{\{theme\}\}/);

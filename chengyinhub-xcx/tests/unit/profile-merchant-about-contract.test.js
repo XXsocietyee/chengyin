@@ -712,9 +712,9 @@ test('2026-09-28:商家主页直接邀约，有主题时传给弹窗，无主题
 test('§3.6 商家分支不触发发消息;关注按 UI-12 放开', () => {
   const component = mountMerchantSubject({ role: 'player' })
   component.toggleFollow()
-  component.onStartChat()
-  // 2026-09-18 UI-12:公开看商家主页的主按钮就是「关注」,不再挡 subjectIsMerchant;
-  // 私信仍不给商家被看者(发消息钮仍只对玩家被看者渲染)。
+  // 2026-09-18 UI-12:公开看商家主页的主按钮就是「关注」,不再挡 subjectIsMerchant。
+  // 2026-12-04:#46(bc8da555)起主页对任何被看者都不再提供 1v1 私信,onStartChat 已删除。
+  assert.equal(typeof component.onStartChat, 'undefined', '主页不得再暴露发起私信的处理器(#46)')
   assert.equal(component.asked('/api/user/follow/action'), true, '商家被看者公开视角可以关注(UI-12)')
   assert.equal(component.asked('/api/im/start'), false, '商家被看者不得发起私信')
 

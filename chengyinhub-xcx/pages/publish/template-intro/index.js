@@ -1,4 +1,4 @@
-const { applyTheme } = require('../../../utils/theme.js'); const { templateArt } = require('../../../utils/template-art.js');
+const { applyTheme } = require('../../../utils/theme.js');
 // 创建节点玩法 · 第0页(价值主张)
 //
 // 位置:publish-sheet 卡2 →【本页】→ temp(编辑器)
@@ -124,15 +124,13 @@ Page({
       pool.push(it);
     }));
     if (pool.some((it) => it.sysCategoryList != null && !isRecordList(it.sysCategoryList))) return false;
-    // 画布圆圈使用真实玩法模板封面图（过滤掉线框 .svg 图标），并补齐至少 10 张保证半圆轨道完整饱满
+    // 画布圆圈使用真实玩法模板封面图;线框 .svg 图标换成本地实拍图,但圆圈数 = 真实模板数。
+    // 2026-12-04 业主重申 10-22 规则:#38(459bad0e)在接口无/少模板时用本地图补满 10 个,等于塞假模板,撤掉补齐。
     const mapped = pool.map((it, idx) => {
       const raw = String(it.imgUrl || '').trim();
       const isPhoto = raw && !/\.svg(\?|$)/i.test(raw);
       return { imgUrl: isPhoto ? raw : LOCAL_TEMPLATE_COVERS[idx % LOCAL_TEMPLATE_COVERS.length] };
     });
-    while (mapped.length < LOCAL_TEMPLATE_COVERS.length) {
-      mapped.push({ imgUrl: LOCAL_TEMPLATE_COVERS[mapped.length] });
-    }
     this._cards = mapped;
     this.setData({ cardCount: this._cards.length, cardsError: '' }, () => this._initField());
     return true;

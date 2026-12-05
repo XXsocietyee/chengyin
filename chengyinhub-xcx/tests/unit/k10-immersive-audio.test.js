@@ -119,6 +119,9 @@ test('章节旁白每章自动只播一次:故事流重铺不再从头重放;声
 
 test('站点语音讲解:这一站任务打开时自动讲一次;已完成的站 / 没配音频不讲;旁白播放器共用(顶掉章节旁白)', () => {
   const { page, audios } = loadPlay()
+  // 2026-12-04:#44(412b3d39)起旁白默认关(narrationOn:false / sound-prefs voiceOn 只认存过的 true);本例前提是玩家开着旁白(按账号存过 play.voiceOn.9=true)
+  wx.setStorageSync('play.voiceOn.9', true)
+  page.data.narrationOn = true
   page.data.chapter = { id: 1, audioUrl: 'https://x.test/upload/chapter.mp3' }
   page.playChapterAudio(true)
   page._autoStationVoice({ nodeId: 5, audio: 'https://x.test/upload/station.mp3', done: false })
@@ -362,14 +365,15 @@ test('两个开关按账号写进本机(play.musicOn.<账号> / play.voiceOn.<�
   page._soundMember = undefined
   page._syncSoundPrefs()
   assert.equal(page.data.themeBgmOn, false, '旧旁白关(管的是配乐片段)→ 音乐关')
-  assert.equal(page.data.narrationOn, true, '旁白一律默认开')
+  // 2026-12-04:#44(412b3d39)「旁白默认关闭」—— 没存过旁白偏好时默认关,玩家在工具菜单手动开
+  assert.equal(page.data.narrationOn, false, '旁白默认关')
   const saved = []
   const realSet = wx.setStorageSync
   wx.setStorageSync = (key, value) => { saved.push([key, value]); realSet(key, value) }
   page.toggleThemeBgm()
   page.toggleNarration()
   page.toggleNarration()
-  assert.deepEqual(saved, [['play.musicOn.9', true], ['play.voiceOn.9', false], ['play.voiceOn.9', true]])
+  assert.deepEqual(saved, [['play.musicOn.9', true], ['play.voiceOn.9', true], ['play.voiceOn.9', false]])
   const js = read('pages/play/index.js')
   const load = js.slice(js.indexOf('  onLoad(options) {'), js.indexOf('  onLoad(options) {') + 2600)
   assert.match(load, /const sound = soundPrefs\.read\(this\._soundMember\);[\s\S]{0,1200}themeBgmOn: sound\.musicOn,\s*narrationOn: sound\.voiceOn,/)
@@ -379,6 +383,9 @@ test('两个开关按账号写进本机(play.musicOn.<账号> / play.voiceOn.<�
 
 test('旁白正在讲站点语音时关掉旁白,这一段停下;章节配乐片段不停', () => {
   const { page } = loadPlay()
+  // 2026-12-04:#44(412b3d39)起旁白默认关(narrationOn:false / sound-prefs voiceOn 只认存过的 true);本例前提是玩家开着旁白(按账号存过 play.voiceOn.9=true)
+  wx.setStorageSync('play.voiceOn.9', true)
+  page.data.narrationOn = true
   page.data.nodes = [{ nodeId: 5 }]
   page._autoStationVoice({ nodeId: 5, audio: 'https://x.test/upload/s.mp3', done: false })
   page.data.audioPlaying = true
@@ -402,6 +409,9 @@ function narrate(page, audios) {
 
 test('旁白 + 音乐都开:配音念时主题配乐与章节配乐片段压低音量(不暂停),念完抬回', () => {
   const { page, audios } = loadPlay()
+  // 2026-12-04:#44(412b3d39)起旁白默认关(narrationOn:false / sound-prefs voiceOn 只认存过的 true);本例前提是玩家开着旁白(按账号存过 play.voiceOn.9=true)
+  wx.setStorageSync('play.voiceOn.9', true)
+  page.data.narrationOn = true
   page._topicAudioUrl = 'https://x.test/upload/theme.mp3'
   page._startThemeBgm()
   const theme = audios[0]
@@ -424,6 +434,9 @@ test('旁白 + 音乐都开:配音念时主题配乐与章节配乐片段压低�
 
 test('背景音乐关 + 旁白开:配音照样单独念', () => {
   const { page, audios } = loadPlay()
+  // 2026-12-04:#44(412b3d39)起旁白默认关(narrationOn:false / sound-prefs voiceOn 只认存过的 true);本例前提是玩家开着旁白(按账号存过 play.voiceOn.9=true)
+  wx.setStorageSync('play.voiceOn.9', true)
+  page.data.narrationOn = true
   page.data.themeBgmOn = false
   page._topicAudioUrl = 'https://x.test/upload/theme.mp3'
   page._startThemeBgm()

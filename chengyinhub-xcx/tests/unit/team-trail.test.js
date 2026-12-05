@@ -91,7 +91,9 @@ test('游玩页:开始前先表态,藏后台暂停,通关收尾;作者开关在�
   assert.match(src, /if \(this\._teamConsentGate\(\(\) => this\.onRunToggle\(\)\)\) return;/)
   assert.match(src, /Number\(this\.data\.activityId\) > 0 && !this\.data\.isPreview && !this\.data\.isMock/)
   assert.match(src, /_suspendForeground\(\) \{[\s\S]{0,200}this\._teamTrail\.pause\(\)/)   // AUDIT-1122 L01-060:onHide / onUnload 共用
-  assert.match(src, /onHide\(\) \{[\s\S]{0,300}this\._suspendForeground\(\)/)
+  // 2026-12-04:#20(6e1f4e4e)在 onHide 开头加了配乐重试 timer 清理,调用点后移超出原 300 字窗口;改为在 onHide 方法体内找,语义不变
+  const onHide = src.slice(src.indexOf('\n  onHide() {'), src.indexOf('\n  },', src.indexOf('\n  onHide() {')))
+  assert.match(onHide, /this\._suspendForeground\(\)/)
   assert.match(src, /openFinish\(\) \{\s*this\._endTeamTrail\(\);/)
   const wxml = fs.readFileSync(path.join(__dirname, '../../pages/play/index.wxml'), 'utf8')
   assert.match(wxml, /<cy-sheet show="\{\{teamConsent\.show\}\}"/)

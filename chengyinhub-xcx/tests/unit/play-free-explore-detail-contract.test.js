@@ -93,15 +93,15 @@ test('新方法不许与页面既有同名 —— 同名会被静默覆盖,零�
   assert.equal((dataBlock.match(/^    shopNpc:/gm) || []).length, 1)
 })
 
-test('故事流:快滑不显形,慢滑就地浮出 —— 阈值按每帧位移算,不是按事件差值', () => {
+// 2026-12-04:#44(412b3d39)「故事流支持手指上下顺畅拖看上下文」有意去掉快慢两档(30/70ms),
+// 快滑也按同一个 24ms 去抖就地显形,避免快滑黑屏;#45(c1ea5904)恢复出屏复位时保留了这一点。
+// 原「快滑不显形」断言改为钉住新事实:去抖是单一短延时,不再按速度分档等停下。
+test('故事流:快慢滑都按同一短去抖就地显形(#44 取消快滑等停下)', () => {
   const scroll = between(js, '  onStoryScroll(e) {', '  _settleStory() {', 'onStoryScroll')
-  // 样机的判据是每帧位移(px):|Δ| / Δt × 16。直接拿两次事件的差值当速度,
-  // 会随机器快慢和事件密度漂 —— 慢机上一次事件挪得多,慢滑会被判成快滑。
-  assert.match(scroll, /Math\.abs\(top - \(this\._storyTop \|\| 0\)\) \/ dt \* 16/,
-    '速度必须归一到每帧位移')
-  assert.match(scroll, /this\._storyVel < STORY_FAST_PX \? 30 : 70/,
-    '快慢两档必须真的分叉；只有一档就等于没实现这条阈值')
-  assert.match(js, /const STORY_FAST_PX = 18;/, '阈值是样机定的 18px/frame')
+  const delay = scroll.match(/this\._settleTimer = setTimeout\(\(\) => this\._settleStory\(\), (\d+)\)/)
+  assert.ok(delay, '滚动后必须去抖再量,不能每个事件都跨线程查询')
+  assert.ok(Number(delay[1]) > 0 && Number(delay[1]) <= 30, '去抖要短到跟手(<=30ms),快滑不再等 70ms 才显形')
+  assert.doesNotMatch(scroll, /STORY_FAST_PX \?/, '不再按速度分快慢两档;要恢复请先改产品结论')
   assert.doesNotMatch(scroll, /setData\(\{\s*'chapStory\.lines'/,
     'onStoryScroll 里直接改 lines = 每帧跨线程量一次，会卡')
 })

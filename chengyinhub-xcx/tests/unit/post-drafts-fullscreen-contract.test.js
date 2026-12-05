@@ -63,7 +63,11 @@ assert.ok(
 //    ⚠️ 必须**按项比多重集**,不能用子串包含 —— 面板 padding 里本来就有 24rpx,
 //    用 includes('-24rpx') 会把「.sh__body 改成 12rpx 后该减 24rpx」误判成已满足
 //    (2026-09-03 负控实测:这条真的假绿过)。
-const padBottom = panelRule[0].match(/padding:\s*0\s+var\(--cy-page-x\)\s+calc\((.*?)\);/)
+// 2026-12-04 CI 修复:PR #18(46f5dd36)把面板 padding-bottom 从 calc(env(safe-area-inset-bottom) + 24rpx)
+// 改成单项 var(--cy-space-5)(安全区挪到外层 .sh 的悬浮页边距)。这里既认 calc(a + b) 也认单项,
+// 多重集比对不变 —— 正是这条门禁抓到了 post-drafts / post-compose 的减法没跟着改。
+const padMatch = panelRule[0].match(/padding:\s*0\s+var\(--cy-page-x\)\s+(?:calc\((.*?)\)|(var\([^)]*\)|[\d.]+[a-z%]+))\s*;/)
+const padBottom = padMatch && [padMatch[0], padMatch[1] || padMatch[2]]
 assert.ok(
   padBottom,
   'cy-sheet .sh__panel 的 padding 形状变了,post-drafts 复制的减法公式已无从校对，请同步两边'

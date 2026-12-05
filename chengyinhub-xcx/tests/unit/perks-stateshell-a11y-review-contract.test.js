@@ -80,8 +80,13 @@ function assertStateShellHasSingleLiveOwner(wxml) {
   assert.doesNotMatch(root[0], /aria-role="(?:alert|status)"/, '状态壳不能制造第二个隐式 live-region')
   assert.match(wxml, /<cy-error\b/)
   assert.match(wxml, /<cy-empty\b/)
-  assert.equal((wxml.match(/aria="\{\{aria\}\}"/g) || []).length, 2,
-    '状态上下文必须交给真正拥有 live-region 的 empty / error')
+  // 2026-12-04 CI 修复:PR #19(79b42eb9)让 load-failure 分支的 cy-error 也接收 title/sub/aria/retry,
+  // 所以 aria 下发处从 2 变 3(load-failure error / error / empty);三者 wx:if/elif/else 互斥,同时只渲染一个 live-region。
+  const owners = Array.from(wxml.matchAll(/<cy-(error|empty)\b([^>]*)>/g))
+  assert.equal(owners.length, 3, '状态壳内部只能有三条状态渲染分支')
+  owners.forEach(([, , attrs]) => assert.match(attrs, /aria="\{\{aria\}\}"/, '状态上下文必须交给真正拥有 live-region 的 empty / error'))
+  assert.deepEqual(owners.map(([, , attrs]) => (attrs.match(/wx:(if|elif|else)\b/) || [])[1]), ['if', 'elif', 'else'],
+    '三个状态组件必须互斥渲染，否则会同时出现多个 live-region')
 }
 
 test('cy-state-shell 只分组，live-region 由实际渲染的单个状态组件负责', () => {

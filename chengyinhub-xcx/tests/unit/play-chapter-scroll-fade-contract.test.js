@@ -166,7 +166,9 @@ test('真实位移洪峰保留最后一次去抖，逐帧只记私有字段', t 
   page.onChapterScroll({ detail: { scrollTop: 100 } })
   t.mock.timers.tick(20)
   page.onChapterScroll({ detail: { scrollTop: 240 } })
-  t.mock.timers.tick(69)
+  // 2026-12-04:#44(412b3d39)把快慢两档 30/70ms 去抖统一成 24ms(快滑不再等停下才显形,避免黑屏);
+  // 洪峰仍只保留最后一次:第二次滚动重置计时,差 1ms 不量,到点只量一次。
+  t.mock.timers.tick(23)
   assert.equal(page.__queries, 0)
   assert.equal(page.__patches.length, 1, '洪峰期间只收起一次底栏，不逐帧回传正文')
   t.mock.timers.tick(1)

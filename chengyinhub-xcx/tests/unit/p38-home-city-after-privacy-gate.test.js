@@ -81,7 +81,13 @@ test('首页的隐私闸声明 location,弹窗文字写明定位用途,同意事
   const home = fs.readFileSync(path.join(__dirname, '../../pages/index/index.wxml'), 'utf8')
   assert.match(home, /<cy-privacy-gate show="\{\{privacyGateShow\}\}" location bind:settled="onPrivacyGateSettled" \/>/)
   const gate = fs.readFileSync(path.join(__dirname, '../../components/cy/privacy-gate/index.wxml'), 'utf8')
-  assert.match(gate, /<text class="pg__lead">我们只在你使用相关功能时处理必要信息。<text wx:if="\{\{location\}\}">同意后将使用你的精确位置确定首页城市，不用于附近排序。<\/text><\/text>/)
+  // 2026-12-04 CI 修复:PR #38(459bad0e)「紧凑隐私弹窗」把单段 pg__lead 改成要点卡 pg__item;
+  // 意图不变 —— 定位用途只在宿主声明 location 时多出一条,且写明用于确定首页城市;其余要点不提定位。
+  const items = Array.from(gate.matchAll(/<view class="pg__item"([^>]*)>[\s\S]*?<text class="pg__item-tx">([^<]*)<\/text><\/view>/g))
+  const locItems = items.filter(m => /wx:if="\{\{location\}\}"/.test(m[1]))
+  assert.equal(locItems.length, 1, '定位用途必须是且只是一条受 location 控制的要点')
+  assert.match(locItems[0][2], /位置[\s\S]*首页城市/)
+  items.filter(m => !/wx:if="\{\{location\}\}"/.test(m[1])).forEach(m => assert.doesNotMatch(m[2], /位置|首页城市/, '非 location 宿主不得出现定位用途(「设置 · 隐私与定位」是撤回入口名,不算用途)'))
   const js = fs.readFileSync(path.join(__dirname, '../../components/cy/privacy-gate/index.js'), 'utf8')
   assert.match(js, /if \(this\.data\.location\) detail\.location = true;/)
 })
