@@ -25,6 +25,8 @@ function attach(relativePath, windowInfo, capsule, legacyApi = false) {
       if (request.endsWith('behaviors/sheet-depth.js')) return {}
       // 2026-10-27 L02:共享弹层套了返回守卫(G-2),沙箱里原样返回组件定义
       if (request.endsWith('native-back-guard.js')) return { withNativeBackGuard: (definition) => definition }
+      // 2026-12-05 弹层高度跟内容走:cy-sheet / cy-modal 多挂一个 behavior 与 relations,沙箱里给空的
+      if (request.endsWith('behaviors/content-fit.js')) return { contentFit: {}, popupRelations: () => ({}) }
       throw new Error('Unexpected dependency: ' + request)
     },
   }
