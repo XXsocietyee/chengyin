@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<title>票夹 · 动效原型</title>
+<style>
+/*{{BASE_CSS}}*/
+/*{{PAGE_CSS}}*/
+/*{{COVER_CSS}}*/
+</style>
+</head>
+<body>
+<main class="frame" id="frame">
+  <div class="bg" id="bg0"></div><div class="bg" id="bg1"></div><div class="scrim"></div>
+  <div class="nav__back" id="back" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></div>
+  <h1 class="wl-nav__b" id="title">票夹</h1>
+  <div class="stage" id="stage">
+    <div class="rig" id="rig">
+      <div class="deck" id="deck"><div class="row" id="row"></div></div>
+      <div class="strip strip--l" id="stripL" aria-hidden="true"><div class="strip__flip"><div class="row" id="rowL"></div></div><i class="strip__glow"></i><i class="strip__in"></i><i class="strip__out"></i></div>
+      <div class="strip strip--r" id="stripR" aria-hidden="true"><div class="strip__flip"><div class="row" id="rowR"></div></div><i class="strip__glow"></i><i class="strip__in"></i><i class="strip__out"></i></div>
+      <div class="counter" id="counter" aria-live="polite"></div>
+    </div>
+  </div>
+  <div class="wl-start off" id="start" role="button" tabindex="0">
+    <div class="wl-start__fill"></div><div class="wl-start__shine"></div>
+    <div class="wl-start__lbl"><svg viewBox="0 0 24 24" fill="#111"><path d="M7 4.5v15l12.5-7.5z"/></svg><span>开始游戏</span></div>
+  </div>
+</main>
+<button class="drawer__btn" id="drawerBtn" aria-label="调试" aria-expanded="false"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg></button>
+<aside class="drawer" id="drawer">
+  <h2>票夹</h2>
+  <div class="f"><span>票数</span><div class="segc" id="segN"><button data-v="1">1</button><button data-v="2">2</button><button data-v="5">5</button></div></div>
+  <div class="f"><span>镜面条</span><div class="segc" id="segStrip"><button data-v="1">开</button><button data-v="0">关</button></div></div>
+  <div class="f"><span>减少动效</span><div class="segc" id="segRM"><button data-v="0">关</button><button data-v="1">开</button></div></div>
+  <div class="f"><span>首访轻推</span><button class="act" id="replay">重播</button></div>
+  <hr>
+  <div class="f"><a href="springs.html">弹簧页</a></div>
+</aside>
+<script>
+/*{{LIB_JS}}*/
+</script>
+<script>
+window.TICKETS = /*{{TICKETS}}*/;
+window.QR_SVG = /*{{QR_SVG}}*/;
+/*{{PAGE_JS}}*/
+</script>
+</body>
+</html>
