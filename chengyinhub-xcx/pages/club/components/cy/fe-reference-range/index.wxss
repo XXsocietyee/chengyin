@@ -1,4 +1,9 @@
 :host { display: block; }
+/* 按压松手回弹(cy-press-release:2026-12-05 弹簧原型 §2):下列宿主挂 hover-class="cy-pressed",基态原本没有
+   transform 过渡,松手硬跳回。补标准弹簧档;按住时 :not(.cy-pressed) 不命中,按下仍走按压类自己的 80ms。
+   排在本文件其它规则之前,宿主日后写了自己的 transition 照常以它为准。门禁:press-release-coverage-contract。 */
+.fe-range-btn.fe-range-export:not(.cy-pressed),
+.fe-range-link:not(.cy-pressed) { transition: var(--cy-tr-release); }
 .fe-range { display: flex; align-items: center; flex-wrap: wrap; gap: var(--cy-space-2); margin-top: var(--cy-space-3); }
 .fe-range-date { flex: none; }
 .fe-range-btn { flex: none; margin: 0; padding: 0 var(--cy-space-3); min-height: var(--cy-btn-h-sm); line-height: var(--cy-btn-h-sm); border-radius: var(--cy-radius-pill); background: var(--cy-bg-card); color: var(--cy-text-title); font-size: var(--cy-font-caption); font-variant-numeric: tabular-nums; border: 2rpx solid var(--cy-border-card); }

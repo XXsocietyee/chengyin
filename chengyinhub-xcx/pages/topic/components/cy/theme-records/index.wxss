@@ -1,3 +1,10 @@
+/* 按压松手回弹(cy-press-release:2026-12-05 弹簧原型 §2):下列宿主挂 hover-class="cy-pressed",基态原本没有
+   transform 过渡,松手硬跳回。补标准弹簧档;按住时 :not(.cy-pressed) 不命中,按下仍走按压类自己的 80ms。
+   排在本文件其它规则之前,宿主日后写了自己的 transition 照常以它为准。门禁:press-release-coverage-contract。 */
+.tr-button.tr-button--muted:not(.cy-pressed),
+.tr-button:not(.cy-pressed),
+.tr-close:not(.cy-pressed),
+.tr-row:not(.cy-pressed) { transition: var(--cy-tr-release); }
 .tr-sheet{padding:var(--cy-space-4) 0 var(--cy-space-5);color:var(--cy-comp-sheet-player-text)}
 .tr-close,.tr-circle{display:flex;align-items:center;justify-content:center;width:var(--cy-btn-h);height:var(--cy-btn-h);border-radius:var(--cy-radius-pill);background:var(--cy-comp-sheet-player-surface);flex:none}
 .tr-title{display:block;font-size:var(--cy-type-page-title);font-weight:700;line-height:1.2;margin:var(--cy-space-4) 0;overflow-wrap:anywhere}
