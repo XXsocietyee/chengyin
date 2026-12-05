@@ -7,16 +7,16 @@
 .ib__l { position: absolute; left: 0; top: 0; width: 100%; height: 100%; transform-origin: 50% 50%; }
 /* 原型 .ib svg>g:每个顶层组从 .2 弹出 */
 .ib__g--g { opacity: 0; transform: scale(.2); }
-.ib.is-on .ib__g--g { opacity: 1; transform: none; transition: transform 620ms cubic-bezier(.34,1.56,.64,1) 80ms, opacity 300ms ease 80ms; }
+.ib.is-on .ib__g--g { opacity: 1; transform: none; transition: transform 620ms var(--cy-spring-bouncy) 80ms, opacity 300ms ease 80ms; }
 /* 地影横向展开 */
 .ib .x-gd { transform-origin: 50% 89.17%; opacity: 0; transform: scaleX(.2); }
-.ib.is-on .x-gd { opacity: 1; transform: none; transition: transform 600ms cubic-bezier(.34,1.56,.64,1), opacity 300ms ease; }
+.ib.is-on .x-gd { opacity: 1; transform: none; transition: transform 600ms var(--cy-spring-bouncy), opacity 300ms ease; }
 /* 顶层闪光星(原型 svg>path.sp):平时不出,只在「完成」那一下闪 */
 .ib .x-sp, .ib .x-found, .ib .x-found-f2, .ib .x-click, .ib .x-click-f2, .ib .x-stamped { opacity: 0; transform: scale(0); }
 
 /* 线索:放大镜左右找(主)· 纸条探头、镜面反光扫过(次)· 找到才闪 */
 .ib--clue .x-note { transform-origin: 41.67% 71.67%; }
-.ib--clue.is-on .x-note { transition: transform 500ms cubic-bezier(.34,1.56,.64,1), opacity 300ms ease; }
+.ib--clue.is-on .x-note { transition: transform 500ms var(--cy-spring-bouncy), opacity 300ms ease; }
 .ib--clue .x-mg { transform-origin: 41.67% 41.67%; }
 .ib--clue .x-glint { opacity: 0; clip-path: inset(0 72% 0 28%); }
 .ib--clue .x-found { transform-origin: 80% 25%; }
@@ -40,9 +40,9 @@
 
 /* 勋章:落下压扁(主)· 绶带慢半拍摆(次)· 落定爆一次星 */
 .ib--badge .x-md { transform-origin: 50% 41.67%; opacity: 0; transform: translateY(-33.33%) scale(.9); }
-.ib--badge.is-on .x-md { opacity: 1; transform: none; transition: transform 800ms cubic-bezier(.34,1.56,.64,1) 60ms, opacity 300ms ease 60ms; }
+.ib--badge.is-on .x-md { opacity: 1; transform: none; transition: transform 800ms var(--cy-spring-bouncy) 60ms, opacity 300ms ease 60ms; }
 .ib--badge .x-rib { transform-origin: 50% 51.67%; }
-.ib--badge.is-on .x-rib { transition: transform 500ms cubic-bezier(.34,1.56,.64,1) 260ms, opacity 300ms ease 260ms; }
+.ib--badge.is-on .x-rib { transition: transform 500ms var(--cy-spring-bouncy) 260ms, opacity 300ms ease 260ms; }
 .ib--badge .x-burst { opacity: 0; transform: scale(.6); }
 .ib--badge.is-on .x-burst { opacity: 0; transform: scale(.6); transition: none; }
 .ib--badge .x-burst-0, .ib--badge .x-burst-1, .ib--badge .x-burst-2, .ib--badge .x-burst-3 { opacity: 0; transform: scale(0); }
@@ -86,7 +86,7 @@
 
 /* 成功:方砖盖下(主)· 钩从左往右画出 · 画完三色纸屑弹出再落下(只一次) */
 .ib--success .x-tile { transform-origin: 50% 48.33%; opacity: 0; transform: scale(1.5); }
-.ib--success.is-on .x-tile { opacity: 1; transform: none; transition: transform 500ms cubic-bezier(.34,1.56,.64,1) 80ms, opacity 300ms ease 80ms; }
+.ib--success.is-on .x-tile { opacity: 1; transform: none; transition: transform 500ms var(--cy-spring-bouncy) 80ms, opacity 300ms ease 80ms; }
 .ib--success .x-ck { clip-path: inset(0 72% 0 0); }
 .ib--success.is-on .x-ck { clip-path: inset(0 27% 0 0); transition: clip-path 450ms ease-out 440ms; }
 .ib--success .x-conf { opacity: 0; transform: none; }
@@ -106,8 +106,8 @@
 .ib--fail.is-on .x-tile { opacity: 1; transform: none; transition: transform 550ms cubic-bezier(.2,.8,.2,1) 80ms, opacity 300ms ease 80ms; }
 .ib--fail .x-hl { transform-origin: 38.33% 56.67%; }
 .ib--fail .x-hr { transform-origin: 63.33% 56.67%; }
-.ib--fail.e1 .x-hl { transform: translate(-1.67%, .83%) rotate(-2deg); transition: transform 600ms cubic-bezier(.34,1.56,.64,1); }
-.ib--fail.e1 .x-hr { transform: translate(3.33%, 2.5%) rotate(4deg); transition: transform 600ms cubic-bezier(.34,1.56,.64,1); }
+.ib--fail.e1 .x-hl { transform: translate(-1.67%, .83%) rotate(-2deg); transition: transform 600ms var(--cy-spring-bouncy); }
+.ib--fail.e1 .x-hr { transform: translate(3.33%, 2.5%) rotate(4deg); transition: transform 600ms var(--cy-spring-bouncy); }
 .ib--fail .x-cloud { transform-origin: 80% 23.33%; opacity: 0; transform: translateX(21.67%); }
 .ib--fail.is-on .x-cloud { opacity: 1; transform: none; transition: transform 900ms cubic-bezier(.2,.8,.2,1) 1100ms, opacity 600ms ease 1100ms; }
 .ib--fail .x-drop { transform-origin: 80% 32.92%; }
@@ -151,9 +151,9 @@
 
 /* 队伍:两侧往中间靠(主)· 中间那个蹦一下、头顶冒一颗心(次) */
 .ib--team .x-p1, .ib--team .x-p2, .ib--team .x-p3 { transform-origin: 50% 83.33%; }
-.ib--team.is-on .x-p1 { transition: transform 620ms cubic-bezier(.34,1.56,.64,1) 60ms, opacity 300ms ease 60ms; }
-.ib--team.is-on .x-p3 { transition: transform 620ms cubic-bezier(.34,1.56,.64,1) 160ms, opacity 300ms ease 160ms; }
-.ib--team.is-on .x-p2 { transition: transform 620ms cubic-bezier(.34,1.56,.64,1) 260ms, opacity 300ms ease 260ms; }
+.ib--team.is-on .x-p1 { transition: transform 620ms var(--cy-spring-bouncy) 60ms, opacity 300ms ease 60ms; }
+.ib--team.is-on .x-p3 { transition: transform 620ms var(--cy-spring-bouncy) 160ms, opacity 300ms ease 160ms; }
+.ib--team.is-on .x-p2 { transition: transform 620ms var(--cy-spring-bouncy) 260ms, opacity 300ms ease 260ms; }
 .ib--team .x-heart { transform-origin: 50% 23.33%; opacity: 0; transform: scale(0); }
 .ib--team.is-idle .x-p1, .ib--team.is-idle .x-p3 { transition: transform 1200ms ease-in-out; }
 .ib--team.is-idle .x-p2 { transition: transform 450ms ease-in-out; }
@@ -181,9 +181,9 @@
 
 /* 积分:三枚依次落下压实(主)· 顶上那枚翻一面(次)· 叠完冒个 + */
 .ib--points .x-c1, .ib--points .x-c2, .ib--points .x-c3 { transform-origin: 50% 71.67%; opacity: 0; transform: translateY(-38.33%); }
-.ib--points.is-on .x-c1 { opacity: 1; transform: none; transition: transform 550ms cubic-bezier(.34,1.56,.64,1) 60ms, opacity 200ms ease 60ms; }
-.ib--points.is-on .x-c2 { opacity: 1; transform: none; transition: transform 550ms cubic-bezier(.34,1.56,.64,1) 260ms, opacity 200ms ease 260ms; }
-.ib--points.is-on .x-c3 { opacity: 1; transform: none; transition: transform 550ms cubic-bezier(.34,1.56,.64,1) 460ms, opacity 200ms ease 460ms; }
+.ib--points.is-on .x-c1 { opacity: 1; transform: none; transition: transform 550ms var(--cy-spring-bouncy) 60ms, opacity 200ms ease 60ms; }
+.ib--points.is-on .x-c2 { opacity: 1; transform: none; transition: transform 550ms var(--cy-spring-bouncy) 260ms, opacity 200ms ease 260ms; }
+.ib--points.is-on .x-c3 { opacity: 1; transform: none; transition: transform 550ms var(--cy-spring-bouncy) 460ms, opacity 200ms ease 460ms; }
 .ib--points .x-plus { transform-origin: 83.33% 25%; opacity: 0; transform: scale(0); }
 .ib--points.is-on .x-plus { opacity: 0; transform: scale(0); transition: none; }
 .ib--points.is-idle .x-c3 { transition: transform 400ms ease-in-out; }
@@ -195,9 +195,9 @@
 
 /* 章节印:举起、落下、压实再抬起(主)· 印记压下那一刻才显出、溅两点墨(次) */
 .ib--seal .x-stp { opacity: 0; transform: translateY(-25%); }
-.ib--seal.is-on .x-stp { opacity: 1; transform: none; transition: transform 1000ms cubic-bezier(.34,1.56,.64,1) 80ms, opacity 300ms ease 80ms; }
+.ib--seal.is-on .x-stp { opacity: 1; transform: none; transition: transform 1000ms var(--cy-spring-bouncy) 80ms, opacity 300ms ease 80ms; }
 .ib--seal .x-imp { transform-origin: 50% 75.83%; opacity: 0; transform: scale(1.5); }
-.ib--seal.is-on .x-imp { opacity: 1; transform: none; transition: transform 400ms cubic-bezier(.34,1.56,.64,1) 560ms, opacity 200ms ease 560ms; }
+.ib--seal.is-on .x-imp { opacity: 1; transform: none; transition: transform 400ms var(--cy-spring-bouncy) 560ms, opacity 200ms ease 560ms; }
 .ib--seal .x-ink { transform-origin: 81.67% 65%; opacity: 0; transform: scale(0); }
 .ib--seal .x-ink-i2 { transform-origin: 18.33% 70%; opacity: 0; transform: scale(0); }
 .ib--seal .x-stamped { transform-origin: 85% 25%; }
