@@ -55,6 +55,24 @@ EXPLICIT_MANAGED_SQL = {
         "seed_refund_manual_menu_20260714",
 }
 EXPLICIT_AUXILIARY_SQL = {
+    # 2026-12-04 修 CI:#49/#50 走查2 / 20 套主题内容数据,已于 12-03~04 在生产库手工执行并逐条回读
+    # (见 docs/handoff/2026-12-04-zoucha2-and-20-themes-handoff.md)。原名 migration_*.sql 放在根 sql/,
+    # 撞 INVALID_MIGRATION_LOCATION;不能挪进 chengyinhub-admin/sql/,否则 runner 会在下次部署重跑 INSERT。
+    # 改名 applied_* 留作执行记录:不进发布台账、不由 runner 执行。
+    "sql/applied_20261203_zoucha2_20topics_chapters_jubensha.sql": "AUXILIARY_NOT_EXECUTED",
+    "sql/applied_20261203_zoucha2_88covers_and_20topic_intros.sql": "AUXILIARY_NOT_EXECUTED",
+    "sql/applied_20261203_zoucha2_bgm_and_9914621_landmark_photo.sql": "AUXILIARY_NOT_EXECUTED",
+    "sql/applied_20261203_zoucha2_genre_matched_gameplay.sql": "AUXILIARY_NOT_EXECUTED",
+    "sql/applied_20261204_audio_quiz_example_9914245.sql": "AUXILIARY_NOT_EXECUTED",
+    "sql/applied_20261204_local_shanghai_audio_quiz_9914245.sql": "AUXILIARY_NOT_EXECUTED",
+    "sql/applied_20261204_overhaul_part1_podcast_mysteries_a.sql": "AUXILIARY_NOT_EXECUTED",
+    "sql/applied_20261204_overhaul_part2_podcast_film_music.sql": "AUXILIARY_NOT_EXECUTED",
+    "sql/applied_20261204_overhaul_part3_casual_stroll_couple.sql": "AUXILIARY_NOT_EXECUTED",
+    "sql/applied_20261204_overhaul_part4_comedy_culture_tour.sql": "AUXILIARY_NOT_EXECUTED",
+    # 同批未执行的草稿 SQL(draft_*),只作参考,不进台账、不在任何库上执行。
+    "sql/draft_zoucha2_20topics_stylized_covers.sql": "AUXILIARY_NOT_EXECUTED",
+    "sql/draft_zoucha2_68chapters_real_images.sql": "AUXILIARY_NOT_EXECUTED",
+    "sql/draft_zoucha2_b4_topic_covers_and_names.sql": "AUXILIARY_NOT_EXECUTED",
     # Architecture-day A/D: exact disposable test fixtures and non-executed
     # review proposals; canonical executable migrations remain fully checked.
     "chengyinhub-admin/src/test/resources/architecture-day-a-fixture.sql": "TEST_FIXTURE",

@@ -135,7 +135,7 @@ test('走查2 剧本杀章节文案：详情页 Story Tab 与 Route Tab 立即�
 })
 
 test('走查2 SQL 迁移文件：幂等精确更新 68 个非结局章、含预检回读注释且与前端文案一致', () => {
-  const sqlPath = path.join(REPO_ROOT, 'sql/migration_20261203_zoucha2_20topics_chapters_jubensha.sql')
+  const sqlPath = path.join(REPO_ROOT, 'sql/applied_20261203_zoucha2_20topics_chapters_jubensha.sql')
   assert.ok(fs.existsSync(sqlPath), '缺少 SQL 迁移文件')
   const sql = fs.readFileSync(sqlPath, 'utf8')
   assert.match(sql, /只读预检/)
