@@ -45,6 +45,7 @@
   .sh.sh--morph.sh--closing .sh__panel--morph .sh__footer,
   .cdd__panel,
   .cdd__layer--closing .cdd__panel,
+  .cdd__layer--reduced-motion .cdd__panel,
   .lm,
   .lm__spinner,
   .qr__panel,
