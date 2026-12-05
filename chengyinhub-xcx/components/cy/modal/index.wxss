@@ -19,7 +19,7 @@
   position: absolute;
   inset: 0;
   background: var(--cy-color-overlay);
-  animation: mo-fade-in var(--cy-motion-standard) var(--cy-ease-out); /* 遮罩淡入,和卡片弹出同步 */
+  animation: mo-fade-in var(--cy-motion-scrim-in) var(--cy-ease-out); /* 遮罩淡入 200ms(2026-12-05 弹簧原型 §5) */
 }
 .mo__card {
   position: relative;
@@ -40,7 +40,8 @@
    * (Brand Handbook 410-121 §⑥「P3 / P4 两处看不见」)。浅色域里这个 token 仍是白卡。 */
   background: var(--cy-comp-modal-panel);
   border: 2rpx solid var(--cy-border-card);
-  animation: mo-pop var(--cy-motion-standard) var(--cy-ease-out); /* T3:弹出收尾减速 */
+  /* 2026-12-05 弹簧原型 §5:进场 .92 → 1 走柔和弹簧档(大面过冲最小,只弹一下);退场见 .mo--closing,不过冲 */
+  animation: mo-pop var(--cy-motion-spring-soft) var(--cy-spring-soft);
 }
 /* 右上角关闭:字形-only(2026-09-02 §3.21 去圆底口径,与 cy-sheet 的 ✕ 同源),
    热区仍是整块 --cy-btn-h(≥88rpx),去掉的是底色不是可点范围。 */
@@ -123,16 +124,17 @@
   to   { transform: scale(1); opacity: 1; }
 }
 /* 退场:show 置 false 后 JS 挂 .mo--closing 播完再卸载(见 index.js show observer) */
-/* 退场比进场快一档:进场 mo-pop 用 standard(220),退场用 fast(140)。
-   DS 文档3 §B.1「进场慢、退场快」;时长在 index.js 的 exitMotion(140) 有镜像。 */
+/* 退场:直接淡出 + 轻微缩到 .96,150ms(--cy-motion-crossfade),不过冲。进场 320ms 柔和弹簧,退场更快。
+   DS 文档3 §B.1「进场慢、退场快」;时长在 index.js 的 exitMotion(150) 有镜像。 */
 .mo--closing { pointer-events: none; }
-.mo--closing .mo__card { animation: mo-pop-out var(--cy-motion-fast) var(--cy-ease-out) forwards; }
-.mo--closing .mo__mask { animation: mo-fade-out var(--cy-motion-fast) var(--cy-ease-out) forwards; }
-.mo--reduced-motion .mo__card { animation: none; }
-.mo--reduced-motion .mo__mask { animation: none; }
+.mo--closing .mo__card { animation: mo-pop-out var(--cy-motion-crossfade) var(--cy-ease-out) forwards; }
+.mo--closing .mo__mask { animation: mo-fade-out var(--cy-motion-crossfade) var(--cy-ease-out) forwards; }
+/* 减少动态效果:卡片与遮罩只做 150ms 淡入,不缩放;退场由 exitMotion 立即卸载 */
+.mo--reduced-motion .mo__card,
+.mo--reduced-motion .mo__mask { animation-name: mo-fade-in; animation-duration: var(--cy-motion-crossfade); animation-timing-function: linear; }
 @keyframes mo-pop-out {
   from { transform: scale(1); opacity: 1; }
-  to   { transform: scale(.92); opacity: 0; }
+  to   { transform: scale(.96); opacity: 0; }
 }
 @keyframes mo-fade-in {
   from { opacity: 0; }
