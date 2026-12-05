@@ -386,6 +386,7 @@ page {
   --cy-motion-sheet-peek-out: 200ms;
   --cy-motion-sheet-full-in:  340ms;
   --cy-motion-sheet-full-out: 280ms;
+  --cy-motion-scrim-in:       200ms;   /* 居中弹窗的遮罩淡入(2026-12-05 弹簧原型 §5);卡片走柔和弹簧,遮罩只淡 */
   --cy-motion-toast-out:      150ms;   /* 轻提示 / 可撤销提示条收起:比进场(standard 220)快一档 */
   --cy-motion-expand:     300ms;   /* 行内展开:折叠组 / 更多工具(M3 emphasized-decelerate) */
   --cy-motion-collapse:   200ms;   /* 行内收起(M3:exit/collapse 用更短时长) */

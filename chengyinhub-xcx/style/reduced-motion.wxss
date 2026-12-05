@@ -14,6 +14,8 @@
   .mo__btn,
   .mo--closing .mo__card,
   .mo--closing .mo__mask,
+  .mo--reduced-motion .mo__card,
+  .mo--reduced-motion .mo__mask,
   .mo__spinner,
   .mo--reduced-motion .mo__spinner,
   .offline-banner__signal::after,
