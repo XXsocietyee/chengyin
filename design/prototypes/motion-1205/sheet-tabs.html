@@ -1,0 +1,508 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>弹层高度跟内容走 · motion-1205</title>
+<style>
+/* 城瘾 · 弹层高度跟内容走(业主 2026-12-05)原型
+ * 与小程序组件同一套做法(chengyinhub-xcx/utils/wxs/fit.wxs):
+ *   布局高度一步到位,视觉差值只用 transform 补;没有 height 过渡,没有 @keyframes。
+ * 取值照 style/tokens.wxss(玩家深色档),rpx 按 2:1 折成 px。 */
+:root {
+  --bg-page: #000;
+  --overlay: rgba(0,0,0,.56);
+  --sheet-bg: #2C2C2E; /* 组件里是 rgba(44,44,46,.98) + 背景模糊;原型不模糊,取同色不透明 */
+  --sheet-card: #3A3A3C;
+  --modal-bg: #4D4D4D;
+  --text: #fff;
+  --text-2: rgba(255,255,255,.80);
+  --text-3: rgba(255,255,255,.62);
+  --violet: #7A5CFF;
+  --radius-sheet: 24px;
+  --radius-lg: 16px;
+  --radius-md: 12px;
+  --page-x: 16px;
+  --btn-h: 44px;
+  --ease-standard: cubic-bezier(.4,0,.2,1);
+  --ease-out: cubic-bezier(.22,.61,.36,1);
+}
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+html, body { height: 100%; background: #1b1b1d; color: var(--text); font-family: -apple-system, 'PingFang SC', sans-serif; -webkit-font-smoothing: antialiased; }
+button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+.stage { min-height: 100%; display: flex; align-items: center; justify-content: center; padding: 24px; }
+.phone { position: relative; width: 390px; height: 844px; border-radius: 44px; overflow: hidden; background: var(--bg-page); box-shadow: 0 0 0 10px #0b0b0c, 0 30px 80px rgba(0,0,0,.5); }
+@media (max-width: 500px) {
+  html, body { background: var(--bg-page); }
+  .stage { padding: 0; }
+  .phone { width: 100vw; height: 100vh; height: 100dvh; border-radius: 0; box-shadow: none; }
+}
+.pressable:active { opacity: .82; }
+
+/* ——— 弹层后面的页面:全程不动 ——— */
+.page { position: absolute; inset: 0; padding: 64px var(--page-x) 0; }
+.page__title { font-size: 28px; font-weight: 700; letter-spacing: .5px; }
+.page__map { margin-top: 20px; height: 300px; border-radius: 20px; background:
+  radial-gradient(circle at 28% 34%, rgba(122,92,255,.55), transparent 42%),
+  radial-gradient(circle at 74% 62%, rgba(242,196,107,.35), transparent 40%),
+  linear-gradient(160deg, #17171a, #0c0c0e); position: relative; overflow: hidden; }
+.page__pin { position: absolute; width: 14px; height: 14px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 6px rgba(255,255,255,.14); }
+.launch { margin-top: 20px; display: flex; flex-direction: column; gap: 12px; }
+.launch__btn { height: 56px; border-radius: 999px; background: #1c1c1e; font-size: 16px; font-weight: 600; text-align: left; padding: 0 22px; display: flex; align-items: center; justify-content: space-between; }
+.launch__btn::after { content: ''; width: 8px; height: 8px; border-right: 2px solid var(--text-3); border-top: 2px solid var(--text-3); transform: rotate(45deg); }
+
+/* ——— 底部弹层(照 components/cy/sheet) ——— */
+.sh { position: absolute; inset: 0; z-index: 10; display: flex; align-items: flex-end; padding: 0 12px calc(env(safe-area-inset-bottom) + 12px); visibility: hidden; pointer-events: none; }
+.sh.is-open { visibility: visible; pointer-events: auto; }
+.sh.is-closing { visibility: visible; }
+.sh__mask { position: absolute; inset: 0; background: var(--overlay); opacity: 0; transition: opacity .3s var(--ease-standard); }
+.sh.is-open .sh__mask { opacity: 1; }
+.sh__panel { position: relative; width: 100%; max-height: 80%; display: flex; flex-direction: column; overflow: hidden; border-radius: var(--radius-sheet); background: var(--sheet-bg); padding: 0 var(--page-x) 24px; transform: translate3d(0, 115%, 0); transition: transform .3s var(--ease-standard); }
+.sh.is-open .sh__panel { transform: translate3d(0,0,0); }
+.sh.is-closing .sh__panel { transition-duration: .25s; }
+.sh__head { position: relative; flex: none; display: flex; align-items: center; min-height: var(--btn-h); padding: 12px 0 4px; }
+.sh__title { flex: 1; min-height: var(--btn-h); display: flex; align-items: center; font-size: 18px; line-height: 1.3; font-weight: 700; padding-right: var(--btn-h); }
+.sh__close, .sh__back { width: var(--btn-h); height: var(--btn-h); display: flex; align-items: center; justify-content: center; color: var(--text-3); border-radius: 999px; }
+.sh__close { position: absolute; right: -10px; top: 12px; }
+.sh__back { margin-left: -12px; transition: opacity .14s var(--ease-out); }
+.sh__back.is-off { opacity: 0; pointer-events: none; }
+.sh__body { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 4px 0; }
+.sh__footer { flex: none; padding-top: 8px; }
+.btn { width: 100%; height: var(--btn-h); border-radius: 999px; background: #fff; color: #000; font-size: 16px; font-weight: 700; display: flex; align-items: center; justify-content: center; }
+.btn--secondary { background: rgba(255,255,255,.14); color: #fff; }
+
+/* 高度跟内容走:滑动期间的静态让位(与 components/cy/sheet/index.wxss 末段逐条对应) */
+.sh__shell { display: none; position: absolute; left: 0; right: 0; top: 0; height: 100%; z-index: -1; border-radius: var(--radius-sheet) var(--radius-sheet) 0 0; background: var(--sheet-bg); pointer-events: none; }
+.sh.is-fitting .sh__shell { display: block; }
+.sh.is-fitting .sh__panel { z-index: 0; background: transparent; }
+.sh.is-fitting .sh__footer { position: relative; z-index: 1; }
+.sh.is-fitting .sh__footer::before { content: ''; position: absolute; z-index: -1; top: 0; left: calc(-1 * var(--page-x)); right: calc(-1 * var(--page-x)); bottom: -24px; background: var(--sheet-bg); }
+
+/* ——— 页签(照 components/cy/tabs 的 chip 档) ——— */
+.tabs { display: flex; gap: 8px; padding: 7px 0 12px; }
+.tab { height: 32px; padding: 0 16px; border-radius: 999px; background: var(--sheet-card); color: var(--text); font-size: 13px; display: flex; align-items: center; transition: background .14s var(--ease-out), color .14s var(--ease-out); }
+.tab.is-on { background: #fff; color: #000; font-weight: 500; }
+.tabs--seg { gap: 0; padding: 3px; margin: 4px 0 14px; border-radius: 999px; background: rgba(0,0,0,.22); }
+.tabs--seg .tab { flex: 1; justify-content: center; height: 36px; background: transparent; }
+.tabs--seg .tab.is-on { background: #fff; color: #000; }
+
+/* ——— 内容 ——— */
+.pn { display: block; }
+.grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.tile { aspect-ratio: 1; border-radius: var(--radius-md); background: var(--sheet-card); display: flex; flex-direction: column; justify-content: flex-end; padding: 12px; font-size: 13px; color: var(--text-2); position: relative; overflow: hidden; }
+.tile::before { content: ''; position: absolute; left: 50%; top: 42%; width: 54px; height: 54px; margin: -27px 0 0 -27px; border-radius: 16px; background: var(--tile, #7A5CFF); transform: rotate(-8deg); }
+.tile--empty { background: rgba(255,255,255,.06); }
+.tile--empty::before { display: none; }
+.row { display: flex; align-items: center; gap: 12px; padding: 12px; border-radius: var(--radius-md); background: var(--sheet-card); }
+.row + .row { margin-top: 8px; }
+.row__dot { flex: none; width: 36px; height: 36px; border-radius: 12px; background: var(--dot, #7A5CFF); }
+.row__name { flex: 1; font-size: 14px; font-weight: 600; }
+.row__meta { font-size: 12px; color: var(--text-3); }
+.note { font-size: 14px; line-height: 1.6; color: var(--text-2); }
+
+/* ——— 四步弹层(参考视频) ——— */
+.hero { position: relative; height: 132px; margin: 4px 0 8px; }
+.hero__o { position: absolute; left: 50%; top: 50%; width: 96px; height: 96px; margin: -48px 0 0 -48px; opacity: 0; transition: opacity .3s var(--ease-standard); }
+.hero__o.is-on { opacity: 1; }
+.hero__o--0 { border-radius: 50%; background: radial-gradient(circle at 34% 30%, #b9a8ff, #7A5CFF 58%, #3d2aa6); }
+.hero__o--1 { border-radius: 28px; background: linear-gradient(140deg, #f7d58f, #f2a65a 60%, #c96b2c); }
+.hero__o--2 { border-radius: 50%; background: radial-gradient(circle, transparent 44%, #7fd1a6 45%, #3fa37a 70%, transparent 71%); }
+.hero__o--3 { border-radius: 30% 70% 62% 38% / 42% 36% 64% 58%; background: linear-gradient(200deg, #f7a8ba, #e0577b 62%, #9c2a4c); }
+.step__t { font-size: 22px; font-weight: 700; text-align: center; line-height: 1.3; }
+.step__s { margin-top: 6px; font-size: 14px; line-height: 1.5; color: var(--text-3); text-align: center; }
+.step__x { margin-top: 16px; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+.chip { height: 34px; padding: 0 14px; border-radius: 999px; background: var(--sheet-card); font-size: 13px; display: flex; align-items: center; }
+.dots { display: flex; justify-content: center; gap: 6px; padding: 4px 0 14px; }
+.dot { width: 18px; height: 6px; border-radius: 999px; background: rgba(255,255,255,.22); transform: scaleX(.34); transition: transform .3s var(--ease-out), background .3s var(--ease-out); }
+.dot.is-on { transform: scaleX(1); background: #fff; }
+
+/* ——— 居中弹窗(照 components/cy/modal) ——— */
+.mo { position: absolute; inset: 0; z-index: 20; display: flex; align-items: center; justify-content: center; visibility: hidden; pointer-events: none; }
+.mo.is-open { visibility: visible; pointer-events: auto; }
+.mo.is-closing { visibility: visible; }
+.mo__mask { position: absolute; inset: 0; background: var(--overlay); opacity: 0; transition: opacity .22s var(--ease-out); }
+.mo.is-open .mo__mask { opacity: 1; }
+.mo__card { position: relative; width: 320px; max-width: calc(100% - 32px); max-height: 60%; display: flex; flex-direction: column; overflow: hidden; padding: 8px 16px 12px; border-radius: var(--radius-lg); background: var(--modal-bg); opacity: 0; transform: scale(.92); transition: transform .22s var(--ease-out), opacity .22s var(--ease-out); }
+.mo.is-open .mo__card { opacity: 1; transform: scale(1); }
+.mo__title { flex: none; min-height: var(--btn-h); display: flex; align-items: center; justify-content: center; font-size: 18px; font-weight: 700; margin-bottom: 4px; }
+.mo__close { position: absolute; top: 8px; right: 0; width: var(--btn-h); height: var(--btn-h); display: flex; align-items: center; justify-content: center; color: var(--text-3); }
+.mo__content { flex: 0 1 auto; min-height: 0; overflow-y: auto; margin-bottom: 12px; }
+.mo__btns { flex: none; display: flex; gap: 8px; }
+.mo__btns .btn { border-radius: var(--radius-lg); }
+.mo .row { background: rgba(0,0,0,.2); }
+.mo .note { text-align: center; }
+/* 滑动期间的静态让位(与 components/cy/modal/index.wxss 末段逐条对应) */
+.mo__shell { display: none; position: absolute; left: 0; right: 0; top: 0; height: 100%; z-index: -1; border-radius: var(--radius-lg) var(--radius-lg) 0 0; background: var(--modal-bg); pointer-events: none; }
+.mo.is-fitting .mo__shell { display: block; }
+.mo.is-fitting .mo__card { z-index: 0; background: transparent; transition: none; /* 入场的缩放过渡不许拖住逐帧位移(组件里入场是关键帧,没有这条过渡) */ }
+.mo.is-fitting .mo__content { flex-grow: 1; }
+.mo.is-fitting .mo__btns { position: relative; z-index: 1; }
+.mo.is-fitting .mo__btns::before { content: ''; position: absolute; z-index: -1; top: 0; left: -16px; right: -16px; bottom: -16px; background: var(--modal-bg); }
+
+/* ——— 调参抽屉 ——— */
+.gear { position: absolute; z-index: 40; top: 14px; right: 14px; width: 40px; height: 40px; border-radius: 50%; background: rgba(255,255,255,.14); display: flex; align-items: center; justify-content: center; }
+.drawer { position: absolute; z-index: 39; top: 62px; right: 14px; width: 250px; padding: 14px; border-radius: 18px; background: #232326; box-shadow: 0 16px 40px rgba(0,0,0,.5); opacity: 0; transform: translate3d(0,-8px,0); pointer-events: none; transition: opacity .14s var(--ease-out), transform .22s var(--ease-out); }
+.drawer.is-open { opacity: 1; transform: none; pointer-events: auto; }
+.drawer__row { display: flex; align-items: center; justify-content: space-between; font-size: 13px; min-height: 36px; }
+.drawer__row + .drawer__row { margin-top: 6px; }
+.drawer__val { font-variant-numeric: tabular-nums; color: var(--text-3); }
+.switch { width: 46px; height: 28px; border-radius: 999px; background: rgba(255,255,255,.2); position: relative; transition: background .14s var(--ease-out); }
+.switch::after { content: ''; position: absolute; left: 3px; top: 3px; width: 22px; height: 22px; border-radius: 50%; background: #fff; transition: transform .22s var(--ease-out); }
+.switch[aria-checked="true"] { background: var(--violet); }
+.switch[aria-checked="true"]::after { transform: translate3d(18px,0,0); }
+input[type=range] { width: 100%; height: 28px; accent-color: var(--violet); }
+.drawer__read { margin-top: 8px; font-size: 12px; color: var(--text-3); font-variant-numeric: tabular-nums; }
+.drawer__reset { margin-top: 10px; width: 100%; height: 36px; border-radius: 999px; background: rgba(255,255,255,.12); font-size: 13px; }
+body.is-reduced .sh__mask, body.is-reduced .sh__panel, body.is-reduced .mo__mask, body.is-reduced .mo__card,
+body.is-reduced .dot, body.is-reduced .sh__back, body.is-reduced .drawer, body.is-reduced .switch::after { transition: none; }
+body.is-reduced .hero__o { transition-duration: .15s; }
+@media (prefers-reduced-motion: reduce) {
+  .sh__mask, .sh__panel, .mo__mask, .mo__card, .dot, .sh__back, .drawer, .switch::after { transition: none; }
+  .hero__o { transition-duration: .15s; }
+}
+</style>
+</head>
+<body>
+<div class="stage">
+  <div class="phone" id="phone">
+
+    <div class="page" aria-hidden="false">
+      <div class="page__title">城瘾</div>
+      <div class="page__map">
+        <i class="page__pin" style="left:28%;top:34%"></i><i class="page__pin" style="left:74%;top:62%"></i><i class="page__pin" style="left:52%;top:22%"></i>
+      </div>
+      <div class="launch">
+        <button class="launch__btn pressable" data-open="shTabs">三个页签的弹层</button>
+        <button class="launch__btn pressable" data-open="shSteps">四步弹层</button>
+        <button class="launch__btn pressable" data-open="moTabs">居中弹窗</button>
+      </div>
+    </div>
+
+    <!-- ① 底部弹层:三个页签,内容高度明显不同,主按钮固定 -->
+    <div class="sh" id="shTabs" data-fit="bottom" aria-hidden="true">
+      <div class="sh__mask" data-close></div>
+      <div class="sh__panel" role="dialog" aria-label="背包">
+        <div class="sh__shell rise" aria-hidden="true"></div>
+        <div class="sh__head rise">
+          <div class="sh__title">背包</div>
+          <button class="sh__close pressable" data-close aria-label="关闭背包"><svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l10 10M16 6L6 16"/></svg></button>
+        </div>
+        <div class="sh__body rise">
+          <div class="tabs" role="tablist">
+            <button class="tab pressable is-on" role="tab" data-tab="items">物品</button>
+            <button class="tab pressable" role="tab" data-tab="clues">线索</button>
+            <button class="tab pressable" role="tab" data-tab="game">任务</button>
+          </div>
+          <div class="pn" data-pane></div>
+        </div>
+        <div class="sh__footer"><button class="btn pressable" data-close>继续探索</button></div>
+      </div>
+    </div>
+
+    <!-- ② 四步弹层:参考视频 —— 主按钮和圆点不动,✕ 跟着上沿,主体原地换,文案按方向滑入 -->
+    <div class="sh" id="shSteps" data-fit="bottom" aria-hidden="true">
+      <div class="sh__mask" data-close></div>
+      <div class="sh__panel" role="dialog" aria-label="开始探索">
+        <div class="sh__shell rise" aria-hidden="true"></div>
+        <div class="sh__head rise">
+          <button class="sh__back pressable is-off" data-prev aria-label="上一步"><svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13.5 5L7.5 11l6 6"/></svg></button>
+          <div class="sh__title"></div>
+          <button class="sh__close pressable" data-close aria-label="关闭"><svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l10 10M16 6L6 16"/></svg></button>
+        </div>
+        <div class="sh__body rise">
+          <div class="hero" aria-hidden="true">
+            <i class="hero__o hero__o--0 is-on"></i><i class="hero__o hero__o--1"></i><i class="hero__o hero__o--2"></i><i class="hero__o hero__o--3"></i>
+          </div>
+          <div class="pn" data-pane></div>
+        </div>
+        <div class="sh__footer">
+          <div class="dots" aria-hidden="true"><i class="dot is-on"></i><i class="dot"></i><i class="dot"></i><i class="dot"></i></div>
+          <button class="btn pressable" data-next>继续</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ③ 居中弹窗:两个页签,从中心上下对称张合 -->
+    <div class="mo" id="moTabs" data-fit="center" aria-hidden="true">
+      <div class="mo__mask"></div>
+      <div class="mo__card" role="dialog" aria-label="报名方式">
+        <div class="mo__shell rise" aria-hidden="true"></div>
+        <button class="mo__close rise pressable" data-close aria-label="关闭报名方式"><svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l10 10M16 6L6 16"/></svg></button>
+        <div class="mo__title rise">报名方式</div>
+        <div class="mo__content rise">
+          <div class="tabs tabs--seg" role="tablist">
+            <button class="tab pressable is-on" role="tab" data-tab="solo">个人</button>
+            <button class="tab pressable" role="tab" data-tab="team">组队</button>
+          </div>
+          <div class="pn" data-pane></div>
+        </div>
+        <div class="mo__btns">
+          <button class="btn btn--secondary pressable" data-close>取消</button>
+          <button class="btn pressable" data-close>确定</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 调参 -->
+    <button class="gear pressable" id="gear" aria-label="调参" aria-expanded="false"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 6h8M15 6h2M3 14h2M9 14h8"/><circle cx="13" cy="6" r="2"/><circle cx="7" cy="14" r="2"/></svg></button>
+    <div class="drawer" id="drawer">
+      <div class="drawer__row"><span>减少动态效果</span><button class="switch" id="rm" role="switch" aria-checked="false" aria-label="减少动态效果"></button></div>
+      <div class="drawer__row"><span>弹簧刚度</span><span class="drawer__val" id="kVal">260</span></div>
+      <input type="range" id="k" min="120" max="420" step="10" value="260" aria-label="弹簧刚度">
+      <div class="drawer__row"><span>阻尼</span><span class="drawer__val" id="cVal">26</span></div>
+      <input type="range" id="c" min="16" max="44" step="1" value="26" aria-label="阻尼">
+      <div class="drawer__read" id="read"></div>
+      <button class="drawer__reset pressable" id="reset">恢复默认</button>
+    </div>
+  </div>
+</div>
+
+<script>
+'use strict';
+/* ——— 以下物理与几何和 chengyinhub-xcx/utils/wxs/fit.wxs 逐行对应(只把时间源 / 视图层 API 换成浏览器的) ——— */
+var S = { k: 260, c: 26, rm: false };
+var WATCH = 36, WATCH_AFTER = 8, EPS = 0.5, V_EPS = 6, MAX_DT = 0.034, SUB_DT = 0.004, PANE_DIST = 28, PANE_FADE_MS = 150;
+function px(n) { return Math.round(n * 10) / 10; }
+function springStep(x, v, to, dt, k, c) {
+  var n = Math.ceil(dt / SUB_DT); if (n < 1) n = 1;
+  var h = dt / n;
+  for (var i = 0; i < n; i++) { var a = -k * (x - to) - c * v; v += a * h; x += v * h; }
+  return { x: x, v: v };
+}
+function settled(x, v, to) { return Math.abs(x - to) < EPS && Math.abs(v) < V_EPS; }
+function frame(nat, h, center, held) {
+  var box = nat, top = Math.ceil(h - 0.01);
+  if (top > box) box = top;
+  if (held > box) box = held;
+  var off = box - h; if (off < 0) off = 0;
+  return { box: box, pin: box > nat + 0.01, rise: px(off), host: center ? px(-off / 2) : 0 };
+}
+
+function Fit(root) {
+  this.root = root;
+  this.center = root.dataset.fit === 'center';
+  this.host = root.querySelector(this.center ? '.mo__card' : '.sh__panel');
+  this.f = { run: false, loop: false, pin: false, box: 0, frames: 0, h: 0, v: 0, to: 0, nat: 0, hostY: 0, t: 0 };
+}
+Fit.prototype.height = function () { return this.host.getBoundingClientRect().height; };
+Fit.prototype.riseAll = function (y) {
+  var list = this.host.querySelectorAll(':scope > .rise');
+  for (var i = 0; i < list.length; i++) list[i].style.transform = y === null ? '' : 'translate3d(0,' + y + 'px,0)';
+};
+Fit.prototype.hostStyle = function (minH, y) {
+  this.host.style.minHeight = minH;
+  if (this.center) this.host.style.transform = y === null ? '' : 'translate3d(0,' + y + 'px,0)';
+};
+Fit.prototype.begin = function () { if (this.f.run) return; this.f.run = true; this.root.classList.add('is-fitting'); };
+Fit.prototype.finish = function () {
+  var f = this.f;
+  if (f.run || f.pin) { this.riseAll(null); if (f.pin || this.center) this.hostStyle('', null); this.root.classList.remove('is-fitting'); }
+  f.run = false; f.pin = false; f.box = 0; f.h = f.to; f.v = 0;
+};
+Fit.prototype.blocked = function () { return S.rm || !this.root.classList.contains('is-open') || this.root.classList.contains('is-closing'); };
+Fit.prototype.tick = function () {
+  var f = this.f, self = this;
+  if (!f.loop) return;
+  if (this.blocked()) { this.finish(); f.loop = false; f.frames = 0; return; }
+  var t = performance.now(), dt = (t - f.t) / 1000; f.t = t;
+  if (!(dt > 0.001)) dt = 0.001;
+  if (dt > MAX_DT) dt = MAX_DT;
+  var watching = f.frames > 0;
+  if (watching) {
+    if (f.pin) this.hostStyle('', f.hostY);
+    var nat = this.height();
+    if (nat > 0) {
+      f.nat = nat;
+      if (Math.abs(nat - f.to) > EPS) {
+        f.to = nat; this.begin();
+        var keep = Math.ceil(f.h - 0.01);
+        if (keep > f.box) f.box = keep;
+        if (f.frames > WATCH_AFTER) f.frames = WATCH_AFTER;
+      }
+    }
+    f.frames -= 1;
+  }
+  if (f.run) {
+    var s = springStep(f.h, f.v, f.to, dt, S.k, S.c);
+    f.h = s.x; f.v = s.v;
+    if (settled(f.h, f.v, f.to)) this.finish();
+    else {
+      var g = frame(f.nat, f.h, this.center, f.box);
+      var repin = g.pin && (g.box !== f.box || !f.pin || watching);
+      f.pin = g.pin; f.box = g.pin ? g.box : 0; f.hostY = g.host;
+      if (this.center || repin) this.hostStyle(g.pin ? g.box + 'px' : '', g.host);
+      this.riseAll(g.rise);
+    }
+  }
+  if (f.run || f.frames > 0) requestAnimationFrame(function () { self.tick(); });
+  else f.loop = false;
+};
+/* 内容马上要换:记下当前高度,随后每帧(绘制前)量一次,一变就在同一帧起跑 */
+Fit.prototype.arm = function () {
+  var f = this.f, self = this;
+  if (this.blocked()) return;
+  if (!f.run) { var h = this.height(); if (!(h > 0)) return; f.h = h; f.to = h; f.nat = h; f.v = 0; }
+  f.frames = WATCH;
+  if (!f.loop) { f.loop = true; f.t = performance.now(); requestAnimationFrame(function () { self.tick(); }); }
+};
+
+/* 内容换场:新内容从方向一侧滑入并淡入(同一根弹簧);减动效只做 150ms 淡入 */
+function playPane(el, dir) {
+  var p = el._pane || (el._pane = { loop: false, x: 0, v: 0, dir: 0, t: 0 });
+  if (S.rm) {
+    p.loop = false;
+    el.style.transform = ''; el.style.transition = 'none'; el.style.opacity = '0';
+    requestAnimationFrame(function () { requestAnimationFrame(function () { el.style.transition = 'opacity ' + PANE_FADE_MS + 'ms linear'; el.style.opacity = '1'; }); });
+    return;
+  }
+  p.dir = dir; p.x = 1; p.v = 0;
+  el.style.transition = 'none'; el.style.opacity = '0'; el.style.transform = 'translate3d(' + px(dir * PANE_DIST) + 'px,0,0)';
+  if (p.loop) return;
+  p.loop = true; p.t = performance.now();
+  (function tick() {
+    if (!p.loop) return;
+    var t = performance.now(), dt = (t - p.t) / 1000; p.t = t;
+    if (!(dt > 0.001)) dt = 0.001;
+    if (dt > MAX_DT) dt = MAX_DT;
+    var s = springStep(p.x, p.v, 0, dt, S.k, S.c); p.x = s.x; p.v = s.v;
+    if (Math.abs(p.x) < 0.002 && Math.abs(p.v) < 0.05) { p.loop = false; el.style.transform = ''; el.style.opacity = ''; el.style.transition = ''; return; }
+    var a = 1 - Math.abs(p.x); if (a < 0) a = 0;
+    el.style.transform = 'translate3d(' + px(p.dir * PANE_DIST * p.x) + 'px,0,0)';
+    el.style.opacity = '' + (Math.round(a * 1000) / 1000);
+    requestAnimationFrame(tick);
+  })();
+}
+
+/* ——— 内容 ——— */
+function tiles(list) {
+  return '<div class="grid">' + list.map(function (t) {
+    return t ? '<div class="tile" style="--tile:' + t[1] + '">' + t[0] + '</div>' : '<div class="tile tile--empty"></div>';
+  }).join('') + '</div>';
+}
+function rows(list) {
+  return list.map(function (r) {
+    return '<div class="row"><i class="row__dot" style="--dot:' + r[2] + '"></i><span class="row__name">' + r[0] + '</span><span class="row__meta">' + r[1] + '</span></div>';
+  }).join('');
+}
+var CONTENT = {
+  shTabs: {
+    order: ['items', 'clues', 'game'],
+    items: tiles([['旧城地图 ×1', '#7A5CFF'], ['铜钥匙 ×2', '#F2A65A'], ['茶票 ×1', '#3FA37A'], null]),
+    clues: rows([['钟楼的影子指向西', '第 2 章', '#7A5CFF']]),
+    game: rows([['找到巷口的石狮', '进行中', '#F2A65A'], ['问茶馆老板一句话', '未开始', '#3FA37A'], ['把钥匙交给守夜人', '未开始', '#E0577B']]) + '<p class="note" style="margin-top:12px">完成 1 / 3</p>'
+  },
+  moTabs: {
+    order: ['solo', 'team'],
+    solo: '<p class="note">一个人出发,随时开始</p>',
+    team: rows([['阿澈', '队长', '#7A5CFF'], ['小满', '已加入', '#F2A65A'], ['邀请队友', '还差 1 人', '#3FA37A']]) + '<p class="note" style="margin-top:12px">满 3 人后一起开始</p>'
+  }
+};
+var STEPS = [
+  { t: '选一座城', s: '从你所在的地方开始', x: '' },
+  { t: '带上三件东西', s: '出发前先看一眼', x: rows([['一双好走的鞋', '必备', '#7A5CFF'], ['充好电的手机', '必备', '#F2A65A'], ['一点好奇心', '随意', '#3FA37A']]) },
+  { t: '跟着线索走', s: '每到一处,解开一条', x: '<p class="note" style="text-align:center">线索藏在街角、招牌和店里的人身上。走到了才会出现,错过了也能回头找。</p>' },
+  { t: '挑你喜欢的玩法', s: '可以多选', x: '<div class="chips"><span class="chip">解谜</span><span class="chip">打卡</span><span class="chip">找店</span><span class="chip">组队</span><span class="chip">夜游</span><span class="chip">拍照</span><span class="chip">集章</span></div>' }
+];
+function stepHtml(i) {
+  var st = STEPS[i];
+  return '<div class="step__t">' + st.t + '</div><div class="step__s">' + st.s + '</div>' + (st.x ? '<div class="step__x">' + st.x + '</div>' : '');
+}
+
+/* ——— 弹层开合 ——— */
+var fits = {};
+function $(id) { return document.getElementById(id); }
+function openLayer(id) {
+  var el = $(id);
+  el.classList.remove('is-closing'); el.classList.add('is-open'); el.setAttribute('aria-hidden', 'false');
+}
+function closeLayer(el) {
+  if (!el.classList.contains('is-open')) return;
+  el.classList.remove('is-open'); el.classList.add('is-closing'); el.setAttribute('aria-hidden', 'true');
+  setTimeout(function () { el.classList.remove('is-closing'); }, S.rm ? 0 : 260);
+}
+
+/* ——— 页签:先告诉弹层「要变了」(记高度、内容落到起点),再换内容 —— 和组件里 cy-tabs 的顺序一致 ——— */
+function wireTabs(id) {
+  var root = $(id), data = CONTENT[id], pane = root.querySelector('[data-pane]');
+  var active = data.order[0];
+  pane.innerHTML = data[active];
+  fits[id] = new Fit(root);
+  root.querySelectorAll('[data-tab]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var key = btn.dataset.tab;
+      if (key === active) return;
+      var dir = data.order.indexOf(key) > data.order.indexOf(active) ? 1 : -1;
+      fits[id].arm();
+      playPane(pane, dir);
+      active = key;
+      pane.innerHTML = data[key];
+      root.querySelectorAll('[data-tab]').forEach(function (b) { b.classList.toggle('is-on', b === btn); b.setAttribute('aria-selected', b === btn); });
+    });
+  });
+}
+function wireSteps() {
+  var root = $('shSteps'), pane = root.querySelector('[data-pane]'), step = 0;
+  var next = root.querySelector('[data-next]'), prev = root.querySelector('[data-prev]');
+  fits.shSteps = new Fit(root);
+  function paint() {
+    pane.innerHTML = stepHtml(step);
+    root.querySelectorAll('.dot').forEach(function (d, i) { d.classList.toggle('is-on', i === step); });
+    root.querySelectorAll('.hero__o').forEach(function (o, i) { o.classList.toggle('is-on', i === step); });
+    prev.classList.toggle('is-off', step === 0);
+    next.textContent = step === STEPS.length - 1 ? '开始' : '继续';
+  }
+  function go(to) {
+    if (to === step || to < 0) return;
+    if (to >= STEPS.length) { closeLayer(root); return; }
+    fits.shSteps.arm();
+    playPane(pane, to > step ? 1 : -1);
+    step = to; paint();
+  }
+  next.addEventListener('click', function () { go(step + 1); });
+  prev.addEventListener('click', function () { go(step - 1); });
+  root._reset = function () { step = 0; paint(); };
+  paint();
+}
+
+document.querySelectorAll('[data-open]').forEach(function (b) {
+  b.addEventListener('click', function () {
+    var el = $(b.dataset.open);
+    if (el._reset) el._reset();
+    openLayer(b.dataset.open);
+  });
+});
+document.querySelectorAll('[data-close]').forEach(function (b) {
+  b.addEventListener('click', function () { closeLayer(b.closest('.sh, .mo')); });
+});
+wireTabs('shTabs'); wireTabs('moTabs'); wireSteps();
+
+/* ——— 调参抽屉 ——— */
+function readout() {
+  var zeta = S.c / (2 * Math.sqrt(S.k));
+  var over = zeta < 1 ? Math.exp(-Math.PI * zeta / Math.sqrt(1 - zeta * zeta)) * 100 : 0;
+  var x = 0, v = 0, ms = 0;
+  for (var i = 1; i <= 240; i++) { var s = springStep(x, v, 200, 1 / 60, S.k, S.c); x = s.x; v = s.v; if (settled(x, v, 200)) { ms = Math.round(i * 1000 / 60); break; } }
+  $('kVal').textContent = S.k; $('cVal').textContent = S.c;
+  $('read').textContent = S.rm ? '高度一步到位 · 内容 150ms 淡入' : '过冲 ' + over.toFixed(1) + '% · 约 ' + (ms || '>4000') + ' ms(行程 200px)';
+}
+$('gear').addEventListener('click', function () {
+  var open = $('drawer').classList.toggle('is-open');
+  $('gear').setAttribute('aria-expanded', open);
+});
+$('rm').addEventListener('click', function () {
+  S.rm = !S.rm;
+  $('rm').setAttribute('aria-checked', S.rm);
+  document.body.classList.toggle('is-reduced', S.rm);
+  readout();
+});
+$('k').addEventListener('input', function () { S.k = +this.value; readout(); });
+$('c').addEventListener('input', function () { S.c = +this.value; readout(); });
+$('reset').addEventListener('click', function () {
+  S.k = 260; S.c = 26; $('k').value = 260; $('c').value = 26;
+  if (S.rm) $('rm').click(); else readout();
+});
+if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) $('rm').click(); else readout();
+</script>
+</body>
+</html>

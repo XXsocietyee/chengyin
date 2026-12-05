@@ -3,10 +3,14 @@
 // chip(R2 新增):Airbnb Messages 式独立药丸,item 各自成丸、横向可滑,与 segmented(单胶囊内分段)不同。
 // sharedSlab:chip 的等分共享选中块,仅由需要连续位移动效的固定短筛选显式开启。
 // 事件:切换时 triggerEvent('change', { key });强调色可由页面用 --cy-tabs-accent 覆盖。
+// 放在 cy-sheet / cy-modal 里时(relations):切换前先通知弹层 —— 内容按页签顺序的方向滑入,弹层高度跟着滑到新高度。
 const reducedMotionBehavior = require('../../../behaviors/reduced-motion.js');
+const { tabDirection, childRelations } = require('../../../behaviors/content-fit.js');
+const { haptic } = require('../../../utils/motion.js');
 
 Component({
   behaviors: [reducedMotionBehavior],
+  relations: childRelations(),
   properties: {
     tabs: { type: Array, value: [] },
     active: { type: String, value: '' },
@@ -53,6 +57,13 @@ Component({
     onTab(e) {
       const key = e.currentTarget.dataset.key;
       if (key === this.data.active) return;
+      // 在弹层里:先通知(弹层记下当前高度、内容落到入场起点),再发 change 让宿主换内容;每次切换一下轻触感
+      const popup = this._fitPopup;
+      if (popup && typeof popup.contentWillChange === 'function') {
+        const keys = (this.data.tabs || []).map((item) => item && item.key);
+        popup.contentWillChange(tabDirection(keys, this.data.active, key));
+        haptic({ reducedMotion: this.data.reducedMotion });
+      }
       this.triggerEvent('change', { key });
     },
   },
