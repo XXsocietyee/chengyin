@@ -1,0 +1,32 @@
+/* 共用:页面底、机身、抽屉。颜色/字号/圆角取自 chengyinhub-xcx/style/tokens.wxss(玩家暗色域) */
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:#000;overflow:hidden;overscroll-behavior:none}
+body{display:flex;align-items:center;justify-content:center;gap:28px;font-family:-apple-system,'PingFang SC','Helvetica Neue','Microsoft YaHei',sans-serif;color:#F8F8F8;-webkit-font-smoothing:antialiased;-webkit-text-size-adjust:100%;-webkit-user-select:none;user-select:none}
+button{font:inherit;color:inherit;border:0;background:none;padding:0;margin:0}
+.frame{position:relative;flex:none;overflow:hidden;background:#050505;border-radius:44px;box-shadow:0 0 0 1px rgba(255,255,255,.1),0 30px 80px rgba(0,0,0,.6);transform-origin:50% 50%;touch-action:none}
+.is-phone .frame{border-radius:0;box-shadow:none}
+body:not(.is-phone){background:#101012}
+
+.drawer{flex:none;width:264px;padding:18px;border-radius:16px;background:#141416;color:#C7C7C7;font-size:13px;line-height:1.4;max-height:92vh;overflow-y:auto}
+.drawer__btn{display:none}
+.drawer h2{margin:0 0 12px;font-size:13px;font-weight:600;color:#F8F8F8}
+.drawer .f{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:36px}
+.drawer .f + .f{margin-top:6px}
+.drawer .segc{display:flex;padding:2px;border-radius:9px;background:rgba(255,255,255,.08)}
+.drawer .segc button{min-width:38px;height:28px;padding:0 10px;border-radius:7px;font-size:13px;color:#C7C7C7;cursor:pointer}
+.drawer .segc button[aria-pressed="true"]{background:#F8F8F8;color:#0A0A0A;font-weight:600}
+.drawer .act{height:30px;padding:0 12px;border-radius:999px;background:rgba(255,255,255,.08);color:#F8F8F8;font-size:13px;cursor:pointer}
+.drawer .act:active{background:rgba(255,255,255,.16)}
+.drawer a{color:#F8F8F8;text-decoration:underline;text-underline-offset:3px}
+.drawer hr{border:0;border-top:1px solid rgba(255,255,255,.08);margin:12px 0}
+.drawer .sp{margin-top:10px}
+.drawer .sp b{color:#F8F8F8;font-weight:600}
+.drawer .sp output{font-variant-numeric:tabular-nums;color:#A8A8A8;font-size:12px}
+.drawer .sp .r{display:flex;align-items:center;gap:8px;height:28px}
+.drawer .sp .r span{width:14px;color:#A8A8A8}
+.drawer .sp .r em{width:30px;text-align:right;font-style:normal;font-variant-numeric:tabular-nums;color:#F8F8F8}
+.drawer input[type=range]{flex:1;min-width:0;height:28px;margin:0;accent-color:#F8F8F8}
+.is-phone .drawer__btn{display:flex;align-items:center;justify-content:center;position:fixed;right:10px;top:10px;z-index:3001;width:32px;height:32px;border-radius:50%;background:rgba(20,20,22,.55);color:#fff;opacity:.6}
+.is-phone .drawer__btn[aria-expanded="true"]{opacity:1}
+.is-phone .drawer{display:none;position:fixed;right:10px;top:50px;z-index:3000;width:min(280px,calc(100vw - 20px));max-height:calc(100vh - 70px);background:rgba(20,20,22,.94);box-shadow:0 12px 32px rgba(0,0,0,.5)}
+.is-phone .drawer.is-open{display:block}

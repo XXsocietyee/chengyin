@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<title>弹簧 · 动效原型</title>
+<style>
+/*{{BASE_CSS}}*/
+/*{{PAGE_CSS}}*/
+</style>
+</head>
+<body>
+<main class="frame scrolls" id="frame">
+  <div class="page" id="page">
+    <h1>弹簧</h1>
+
+    <section><h2>按钮</h2>
+      <div class="pair">
+        <div class="btn" role="button" data-press data-eng="css" id="btnCss">CSS 曲线</div>
+        <div class="btn" role="button" data-press data-eng="spring" id="btnSp">真弹簧</div>
+      </div>
+    </section>
+
+    <section><h2>整行</h2>
+      <div class="card">
+        <div class="cell" role="button" data-press data-eng="css" id="rowCss"><span>CSS 曲线</span><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></div>
+        <div class="cell" role="button" data-press data-eng="spring" id="rowSp"><span>真弹簧</span><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></div>
+      </div>
+    </section>
+
+    <section><h2>标签栏</h2>
+      <div class="cap">CSS 曲线</div><nav class="tb" data-eng="css" id="tbCss"></nav>
+      <div class="cap">真弹簧</div><nav class="tb" data-eng="spring" id="tbSp"></nav>
+    </section>
+
+    <section><h2>标签</h2>
+      <div class="cap">CSS 曲线</div><div class="tabs" data-eng="css" id="tabsCss"></div>
+      <div class="cap">真弹簧</div><div class="tabs" data-eng="spring" id="tabsSp"></div>
+    </section>
+
+    <section><h2>筛选</h2>
+      <div class="cap">CSS 曲线</div><div class="seg" data-eng="css" id="segCss"></div>
+      <div class="cap">真弹簧</div><div class="seg" data-eng="spring" id="segSp"></div>
+    </section>
+
+    <section><h2>开关</h2>
+      <div class="card"><div class="cell" id="swRow"><span>消息通知</span><span class="sw" id="sw" role="switch" aria-checked="true" aria-label="消息通知" tabindex="0"></span></div></div>
+    </section>
+
+    <section><h2>弹窗</h2>
+      <div class="pair">
+        <div class="btn btn--2" role="button" data-press data-eng="css" id="moCss">CSS 曲线</div>
+        <div class="btn btn--2" role="button" data-press data-eng="spring" id="moSp">真弹簧</div>
+      </div>
+      <div class="card" style="margin-top:calc(24 * var(--u))"><div class="cell cell--danger" role="button" data-press data-eng="spring" id="moCalm"><span>删除这张票</span></div></div>
+    </section>
+
+    <section><h2>底部面板</h2>
+      <div class="pair">
+        <div class="btn btn--2" role="button" data-press data-eng="css" id="shCss">CSS 曲线</div>
+        <div class="btn btn--2" role="button" data-press data-eng="spring" id="shSp">真弹簧</div>
+      </div>
+    </section>
+
+    <section><h2>下拉</h2>
+      <div class="pair">
+        <div class="btn btn--2" role="button" data-press data-eng="css" id="popCss">CSS 曲线<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="#F8F8F8" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></div>
+        <div class="btn btn--2" role="button" data-press data-eng="spring" id="popSp">真弹簧<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="#F8F8F8" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></div>
+      </div>
+    </section>
+
+    <section><h2>轻提示</h2>
+      <div class="pair">
+        <div class="btn btn--2" role="button" data-press data-eng="css" id="ctCss">CSS 曲线</div>
+        <div class="btn btn--2" role="button" data-press data-eng="spring" id="ctSp">真弹簧</div>
+      </div>
+    </section>
+
+    <section><h2>点赞 · 角标</h2>
+      <div class="minis">
+        <div class="mini"><div class="like" role="button" data-eng="css" id="likeCss"></div><div class="cap">CSS 曲线</div></div>
+        <div class="mini"><div class="like" role="button" data-eng="spring" id="likeSp"></div><div class="cap">真弹簧</div></div>
+        <div class="mini"><div class="bell" role="button" data-eng="css" id="bellCss"></div><div class="cap">CSS 曲线</div></div>
+        <div class="mini"><div class="bell" role="button" data-eng="spring" id="bellSp"></div><div class="cap">真弹簧</div></div>
+      </div>
+    </section>
+
+    <section><h2>余额</h2>
+      <div class="bal"><span class="bal__n" id="bal">1,280</span><div class="btn btn--2 btn--sm" role="button" data-press data-eng="spring" id="balAdd">+50</div></div>
+    </section>
+  </div>
+
+  <div class="ov mo" id="mo" role="dialog" aria-modal="true">
+    <div class="ov__mask" data-close></div>
+    <div class="mo__card" id="moCard">
+      <div class="mo__t" id="moT"></div><div class="mo__d" id="moD"></div>
+      <div class="mo__f"><div class="btn btn--2" role="button" data-close>取消</div><div class="btn" role="button" data-close id="moOk"></div></div>
+    </div>
+  </div>
+
+  <div class="ov sh" id="sh">
+    <div class="ov__mask" id="shMask"></div>
+    <div class="sh__panel" id="shPanel" role="dialog" aria-modal="true">
+      <div class="sh__grab"></div>
+      <div class="sh__t">选择场次</div>
+      <div id="shOpts"></div>
+      <div class="btn" role="button" data-ok>确定</div>
+    </div>
+  </div>
+
+  <div class="ov pop__catch" id="popCatch"></div>
+  <div class="pop" id="pop" role="menu"><div class="pop__i" role="menuitem">最新发布</div><div class="pop__i" role="menuitem">离我最近</div><div class="pop__i" role="menuitem">最多人玩</div></div>
+
+  <div class="ct" aria-live="polite"><div class="ct__in" id="ct">已加入队伍</div></div>
+</main>
+<button class="drawer__btn" id="drawerBtn" aria-label="调试" aria-expanded="false"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg></button>
+<aside class="drawer" id="drawer">
+  <h2>弹簧</h2>
+  <div class="f"><span>减少动效</span><div class="segc" id="segRM"><button data-v="0">关</button><button data-v="1">开</button></div></div>
+  <div id="sliders"></div>
+  <div class="f" style="margin-top:12px"><span>质量 1</span><button class="act" id="reset">恢复默认</button></div>
+  <hr>
+  <div class="f"><a href="wallet.html">票夹页</a></div>
+</aside>
+<script>
+/*{{LIB_JS}}*/
+</script>
+<script>
+/*{{PAGE_JS}}*/
+</script>
+</body>
+</html>
