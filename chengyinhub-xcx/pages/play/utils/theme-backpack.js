@@ -1,6 +1,5 @@
 // l-play:没有配图的物品按名字挑一张插图(cy-illus;认不出就用「藏品」),只是看法,不改物品数据
 const STEP_SYNC_MS = 180000;  // L02-013
-const { tabDirection, announceContentChange } = require('../../../behaviors/content-fit.js');
 function thoughtRowSignature(route) {
   try { return JSON.stringify((route && route.thoughts) || []); }
   catch (e) { return ''; }
@@ -287,12 +286,12 @@ function methods(req) {
         hpEnabled: typeof player.hp === 'number', authorityEpoch: player.authorityEpoch }));
     },
     closeThemeBackpack() { this.setData({ themeBackpackOpen: false }); },
-    // 2026-12-05 业主:点页签,弹窗高度跟着内容滑到新高度(behaviors/content-fit.js);内容按页签顺序的方向滑入
-    changeThemeBackpackTab(e) {
-      const key = e.currentTarget && e.currentTarget.dataset.key || e.detail.key;
-      const from = this.data.themeBackpackTab;
-      if (key !== from) announceContentChange(this, '#tb-sheet', tabDirection((this.data.themeBagTabs || []).map((t) => t.key), from, key));
-      this.setData({ themeBackpackTab: key });
+    // 2026-12-05 业主:三个页签是背包弹层的三页 —— 改 themeBackpackTab 即换页(模板把它映射成 cy-sheet 的 page),
+    // 卡片里横向切换、高度跟着进度走;左右滑换页由 onThemeBackpackPage 回写页签
+    changeThemeBackpackTab(e) { this.setData({ themeBackpackTab: e.currentTarget && e.currentTarget.dataset.key || e.detail.key }); },
+    onThemeBackpackPage(e) {
+      const tab = (this.data.themeBagTabs || [])[e.detail && e.detail.index];
+      if (tab && tab.key !== this.data.themeBackpackTab) this.setData({ themeBackpackTab: tab.key });
     },
     // 背包物资动作：团队局走团队命令（只有 ITEM_USE/ITEM_DISCARD/ITEM_RECEIVE），个人局走主题动作
     _themeCommand(operation, contentId, discardOwned) {

@@ -294,7 +294,7 @@ function sheetSpring(nv, ov, ins, inst) {
   }
   if (cmd.charAt(0) !== 'o') return;
   var flags = cmd.slice(1);
-  st.springIn = true; st.notified = false; st.sRest = 0; st.sd = null; st.sSettle = false;
+  st.springIn = true; st.notified = false; st.sRest = 0; st.sd = null; st.sSettle = false; st.gw = null;
   sp.out = false; sp.floor = 0; sp.v = 0; sp.target = 0;
   sp.ho = flags.indexOf('h') >= 0;
   if (sp.ho && sp.mask) sp.mask.setStyle({ opacity: 1, transition: 'none' });
@@ -334,8 +334,16 @@ function sheetStart(e, ins) {
       caught = true; base = sp.disp;
     }
   }
+  var gw = st.gw;
+  var gcaught = false;
+  if (flag(ds.grow) && gw && gw.run) {
+    // 长成整页途中被手指接住:就地停下,接着跟手
+    gw.run = false; gw.tok = gw.tok + 1; gcaught = true;
+  }
   st.sd = {
     y0: t.clientY, y: t.clientY, t: e.timeStamp, py: null, pt: null, on: false,
+    grow: flag(ds.grow), grown: flag(ds.grown),
+    gmode: gcaught, g0: gcaught && gw.G > 0 ? gw.y / gw.G : 0,
     base: base, off: base, h: 0, caught: caught, spring: spring,
     sel: ds.panel, root: ds.root, cls: ds.dragcls,
     rm: flag(ds.rm), blocked: flag(ds.blocked), wh: (ds.wh * 1) || 0, whsel: ds.whsel || '', ph: ds.ph, det: ds.detents || '',
@@ -365,6 +373,8 @@ function sheetMove(e, ins) {
       spGeom(sp0, d.base);
     }
   }
+  // 长成整页:往上拉(或已经是整页时上下拉)走 grow,不走阻尼 / 关闭
+  if (d.grow && (d.gmode || d.grown || d.base + dy < 0)) { growMove(ins, st, d); return false; }
   d.off = resist(d.base + dy, 0, d.rm);
   if (d.spring) {
     // 跟手:位置 1:1(往上照旧 25% 阻尼),遮罩透明度跟着面板位置走
@@ -386,8 +396,10 @@ function sheetEnd(e, ins) {
     spGo(ins, st, st.sp.target, st.sp.c, 0);
     return;
   }
+  if (d && d.gmode && !d.on) { growEnd(ins, st, d); return; }   // 接住后没拖:接着弹完
   if (!d || !d.on) return;
   if (d.root && d.cls) { var root = ins.selectComponent(d.root); if (root) root.removeClass(d.cls); }
+  if (d.gmode) { growEnd(ins, st, d); return; }
   var panel = ins.selectComponent(d.sel);
   if (!panel) return;
   var v = velocity(d.py, d.pt, d.y, d.t);
@@ -472,6 +484,210 @@ function sheetCmd(nv, ov, ins, inst) {
   }
   st.sRest = 0; st.sd = null; st.sSettle = true;
   inst.setStyle({ transform: 'translate3d(0,0,0)', transition: SNAP });
+}
+
+
+/* ——— 长成整页(cy-sheet grow,参照 LucasReedft2i「Paywall sheet that grows into a page」) ———
+ * 往上拉卡片:左右下插边距收到 0、下圆角从卡片圆角长到屏幕圆角、顶边升到 full 档(80%,不越过胶囊)、遮罩再压暗 —— 一根弹簧,可逆。
+ * 做法(不碰布局属性动画):起手那一下把面板一次性换成整页布局(根上挂 sh--page,和落定后的 sh--grown 同一组静态规则),
+ * 同一帧用 clip-path 把它裁回卡片的样子;之后每帧只写:
+ *   面板 clip-path: inset(k·G  k·is  k·ib  k·is  round 上圆角 / 插值下圆角)   (k = 1 − 进度)
+ *   上沿组(抓手 / 标题 / 正文…)translateY(k·G) · 底部按钮区 translateY(−k·ib) · 遮罩压暗层 opacity(进度 × 0.4)
+ * clip-path / transform / opacity 都不触发布局;整页 ↔ 卡片的布局只在起手和落定各换一次。
+ * 落定:长成 ⇒ 逻辑层 _onGrowSettled 挂 sh--grown,gwon 变化时撤掉行内值;收回 ⇒ 同理摘掉。
+ * 减动效:不跟手、不滑;过闸直接换布局。 */
+var GROW_VEIL = 0.4;   // 镜像 tokens --cy-comp-sheet-grow-veil(契约比对)
+
+function gwState(st) {
+  if (!st.gw) st.gw = { y: 0, v: 0, to: 0, run: false, tok: 0, at: 0, G: 0, is: 0, ib: 0, rt: 0, rb0: 0, rb1: 0, ok: false, busy: false, last: 0 };
+  return st.gw;
+}
+
+function radiusOf(inst, key, fallback) {   // 读一个 px 计算值(圆角 / max-height)
+  if (inst && typeof inst.getComputedStyle === 'function') {
+    var cs = inst.getComputedStyle([key]);
+    var n = cs ? parseFloat(cs[key]) : NaN;
+    if (n >= 0) return n;
+  }
+  return fallback;
+}
+
+/* 量卡片几何(只在卡片布局下量;已是整页时沿用长上去那次量到的)并换成整页布局,同一帧裁回当前样子 */
+function gwPrep(ins, st, wh) {
+  var gw = gwState(st);
+  var panel = ins.selectComponent('.sh__panel');
+  var root = ins.selectComponent('.sh');
+  if (!panel || !root) return false;
+  if (gw.at === 0) {
+    var r = typeof panel.getBoundingClientRect === 'function' ? panel.getBoundingClientRect() : null;
+    if (!r || !(r.height > 0) || !(wh > 0)) return false;
+    // 整页高 = 面板的高度上限 min(full 80%, 胶囊线以下)—— 与 .sh--grown 同一口径,直接量 max-height
+    var cap = radiusOf(panel, 'max-height', wh * 0.8);
+    if (!(cap > 0) || cap > wh) cap = wh * 0.8;
+    gw.G = r.top - (wh - cap);
+    gw.is = r.left > 0 ? r.left : 0;
+    gw.ib = wh - (r.top + r.height);
+    if (gw.ib < 0) gw.ib = 0;
+    gw.rt = radiusOf(panel, 'border-top-left-radius', 24);
+    gw.rb0 = radiusOf(panel, 'border-bottom-left-radius', gw.rt);
+    gw.rb1 = radiusOf(ins.selectComponent('.sh__veil'), 'border-bottom-left-radius', gw.rb0);
+    gw.ok = gw.G > 1;
+    gw.y = 0;
+  } else {
+    gw.y = gw.G;
+  }
+  if (!gw.ok) return false;
+  gw.busy = true;
+  root.addClass('sh--page');
+  gwPaint(ins, st, gw.y);
+  return true;
+}
+
+function gwPaint(ins, st, y) {
+  var gw = st.gw;
+  gw.y = y;
+  var g = gw.G > 0 ? clamp01(y / gw.G) : 0;
+  var k = 1 - g;
+  var rb = gw.rb0 + (gw.rb1 - gw.rb0) * g;
+  var clip = 'inset(' + px(k * gw.G) + 'px ' + px(k * gw.is) + 'px ' + px(k * gw.ib) + 'px ' + px(k * gw.is) + 'px round ' +
+    px(gw.rt) + 'px ' + px(gw.rt) + 'px ' + px(rb) + 'px ' + px(rb) + 'px)';
+  var panel = ins.selectComponent('.sh__panel');
+  // 面板此刻没有拖拽位移(长成整页只在最高档起手);连同 transform 一起写全,setStyle 不保证合并
+  if (panel) panel.setStyle({ 'clip-path': clip, '-webkit-clip-path': clip, transform: '', transition: 'none' });
+  var names = ('' + ((panel && typeof panel.getDataset === 'function' && panel.getDataset().fitrise) || '')).split(',');
+  for (var i = 0; i < names.length; i++) {
+    var one = names[i] ? ins.selectComponent(names[i]) : null;
+    if (one) one.setStyle({ transform: 'translate3d(0,' + px(k * gw.G) + 'px,0)' });
+  }
+  var foot = ins.selectComponent('.sh__footer');
+  if (foot) foot.setStyle({ transform: 'translate3d(0,' + px(-k * gw.ib) + 'px,0)' });
+  var veil = ins.selectComponent('.sh__veil');
+  if (veil) veil.setStyle({ opacity: Math.round(g * GROW_VEIL * 1000) / 1000 });
+}
+
+function gwClear(ins, st) {
+  var gw = st.gw;
+  var panel = ins.selectComponent('.sh__panel');
+  if (panel) panel.setStyle({ 'clip-path': '', '-webkit-clip-path': '', transform: '', transition: '' });
+  var names = ('' + ((panel && typeof panel.getDataset === 'function' && panel.getDataset().fitrise) || '')).split(',');
+  for (var i = 0; i < names.length; i++) {
+    var one = names[i] ? ins.selectComponent(names[i]) : null;
+    if (one) one.setStyle({ transform: '' });
+  }
+  var foot = ins.selectComponent('.sh__footer');
+  if (foot) foot.setStyle({ transform: '' });
+  var veil = ins.selectComponent('.sh__veil');
+  if (veil) veil.setStyle({ opacity: '' });
+  var root = ins.selectComponent('.sh');
+  if (root) root.removeClass('sh--page');
+  if (gw) { gw.busy = false; gw.run = false; }
+}
+
+function gwFrame(ins, tok) {
+  var st = ins.getState();
+  var gw = st.gw;
+  if (!gw || !gw.run || gw.tok !== tok) return;
+  if (!ins.selectComponent('.sh__panel')) { gw.run = false; return; }
+  var t = now();
+  var dt = gw.last ? (t - gw.last) / 1000 : 1 / 60;
+  if (dt > 1 / 30) dt = 1 / 30;
+  if (dt < 0) dt = 0;
+  gw.last = t;
+  var target = gw.to * gw.G;
+  var r = springStep(gw.y, gw.v, target, SPRING_K, SPRING_C, SPRING_M, dt);
+  gw.v = r.v;
+  if (Math.abs(r.x - target) < SETTLE_EPS && Math.abs(r.v) < SETTLE_EPS * 20) {
+    gw.run = false; gw.v = 0;
+    gwPaint(ins, st, target);
+    gwDone(ins, st);
+    return;
+  }
+  gwPaint(ins, st, r.x);
+  ins.requestAnimationFrame(function () { gwFrame(ins, tok); });
+}
+
+function gwGo(ins, st, to, v) {
+  var gw = st.gw;
+  gw.to = to; gw.v = v; gw.last = 0; gw.run = true;
+  gw.tok = gw.tok + 1;
+  if (typeof ins.requestAnimationFrame !== 'function') {
+    gw.run = false; gwPaint(ins, st, to * gw.G); gwDone(ins, st); return;
+  }
+  var tok = gw.tok;
+  ins.requestAnimationFrame(function () { gwFrame(ins, tok); });
+}
+
+/* 停稳:回到起手时的布局 ⇒ 直接撤;换了布局 ⇒ 等逻辑层挂 / 摘 sh--grown(gwon)再撤,期间画面停在终点 */
+function gwDone(ins, st) {
+  var gw = st.gw;
+  if (gw.to === gw.at) { gwClear(ins, st); return; }
+  ins.callMethod('_onGrowSettled', { expanded: gw.to === 1 });
+}
+
+function growMove(ins, st, d) {
+  if (!d.gmode) {
+    d.gmode = true;
+    if (d.rm) return;
+    if (!gwPrep(ins, st, d.wh)) { d.gmode = false; d.grow = false; return; }
+    d.g0 = st.gw.at;
+    d.y0 = d.y;
+  }
+  if (d.rm) return;
+  var gw = st.gw;
+  var g = d.g0 - (d.y - d.y0) / gw.G;
+  if (g > 1) g = 1 + (g - 1) * RUBBER * 0.2;   // 顶到胶囊底:几乎不再动
+  if (g < 0) g = 0;
+  gwPaint(ins, st, g * gw.G);
+}
+
+/* 判定(纯函数,单测比对):g 进度、v 手指速度(px/ms,向下为正)。甩得够快按方向,否则过半 */
+function growRelease(g, v) {
+  if (v < -DISMISS_VELOCITY) return 1;
+  if (v > DISMISS_VELOCITY) return 0;
+  return g > 0.5 ? 1 : 0;
+}
+
+function growEnd(ins, st, d) {
+  var v = velocity(d.py, d.pt, d.y, d.t);
+  var gw = gwState(st);
+  if (d.rm) {
+    var dy = d.y - d.y0;
+    var to = dy < -40 || v < -DISMISS_VELOCITY ? 1 : (dy > 40 || v > DISMISS_VELOCITY ? 0 : gw.at);
+    if (to !== gw.at) ins.callMethod('_onGrowSettled', { expanded: to === 1 });
+    return;
+  }
+  if (!gw.busy) return;
+  var g = gw.G > 0 ? gw.y / gw.G : 0;
+  gwGo(ins, st, growRelease(g, d.on ? v : 0), d.on ? -v * 1000 : gw.v);
+}
+
+/* change:gwon —— 逻辑层挂 / 摘了 sh--grown:撤掉行内值(首次挂载只记下) */
+function growOn(nv, ov, ins, inst) {
+  var st = ins.getState();
+  var gw = gwState(st);
+  gw.at = flag(nv) ? 1 : 0;
+  if (ov === undefined || ov === null) return;
+  gw.run = false; gw.tok = gw.tok + 1;
+  if (gw.busy) gwClear(ins, st);
+}
+
+/* change:gwto —— 宿主改 expanded(按钮):同一根弹簧长过去 / 收回来 */
+function growTo(nv, ov, ins, inst) {
+  if (ov === undefined || ov === null || !inst) return;
+  var ds = (typeof inst.getDataset === 'function' ? inst.getDataset() : null) || {};
+  if (!flag(ds.grow) || flag(ds.rm) || flag(ds.off)) return;
+  var st = ins.getState();
+  if (st.sd && st.sd.on) return;
+  var gw = gwState(st);
+  var to = flag(nv) ? 1 : 0;
+  if (gw.run) { gwGo(ins, st, to, gw.v); return; }
+  if (to === gw.at) return;
+  var mask = ins.selectComponent('.sh__mask');
+  if (!gwPrep(ins, st, measure(mask, 'height', 0))) {
+    ins.callMethod('_onGrowSettled', { expanded: to === 1 });
+    return;
+  }
+  gwGo(ins, st, to, 0);
 }
 
 /* 全屏层侧滑返回:手势挂在层本身上(e.instance 就是这层)。
@@ -563,4 +779,8 @@ module.exports = {
   edgeMove: edgeMove,
   edgeEnd: edgeEnd,
   edgeSettle: edgeSettle,
+  // 长成整页(cy-sheet grow)
+  growRelease: growRelease,
+  growOn: growOn,
+  growTo: growTo,
 };

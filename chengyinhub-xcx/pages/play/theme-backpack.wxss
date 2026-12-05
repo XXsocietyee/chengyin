@@ -11,6 +11,10 @@
 /* a1-v3-13-14 标题居中:左右对称各让 210rpx(右侧是胶囊,左侧是返回 / 雷达),试玩与正式同一条中线 */
 .tb-sheet{min-height:50vh;padding:var(--cy-space-4) 0 var(--cy-space-5);color:var(--cy-comp-sheet-player-text)}
 .tb-sheet--popup{min-height:42vh;padding:var(--cy-space-2) 0 calc(var(--cy-space-5) + env(safe-area-inset-bottom))}
+/* 2026-12-05 背包改成 cy-sheet 分页:上半(装载概况 + 页签)不再撑 42vh 底高,卡片高度 = 上半 + 当前页;
+   每页自己留底边距(悬浮卡底边已离屏,不再叠安全区) */
+.tb-sheet--popup.tb-sheet--paged{min-height:0;padding-bottom:0}
+.tb-page{padding-bottom:var(--cy-space-5);color:var(--cy-comp-sheet-player-text)}
 .tb-head{display:flex;align-items:center;justify-content:space-between;margin:0 0 var(--cy-space-4)}
 .tb-head__title{margin:0;font-size:var(--cy-type-section-title);font-weight:700;line-height:1.25}
 .tb-title{display:block;font-size:var(--cy-type-page-title);font-weight:700;line-height:1.2;margin:var(--cy-space-4) 0 var(--cy-space-5);overflow-wrap:anywhere}
