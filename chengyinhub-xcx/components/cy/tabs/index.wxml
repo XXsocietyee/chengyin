@@ -1,3 +1,4 @@
+<wxs module="ind" src="./indicator.wxs" />
 <!-- chip:每个 item 各自独立药丸(Airbnb Messages 参照),需要横滑容器,故独立一支 scroll-view 分支;
      与下面 wx:else 分支的 item 结构逐行一致,只是外层容器换成可横滑的 scroll-view。 -->
 <view wx:if="{{variant === 'chip' && sharedSlab}}" class="cy-tabs cy-tabs--chip cy-tabs--shared-slab {{wide ? 'cy-tabs--wide' : ''}} {{sticky ? 'cy-tabs--sticky' : ''}} {{plain ? 'cy-tabs--plain' : ''}} {{hairline ? '' : 'cy-tabs--noline'}} {{reducedMotion ? 'cy-tabs--reduced-motion' : ''}}" aria-role="tablist">
@@ -40,6 +41,7 @@
     bindtap="onTab"
     aria-role="tab" aria-selected="{{item.key === active}}" aria-label="{{item.label}}"
     ><view class="cy-tabs__label">{{item.label}}</view><view wx:if="{{item.badge}}" class="cy-tabs__badge"><cy-badge type="count" count="{{item.badge}}" /></view></view>
+    <view wx:if="{{!plain}}" class="cy-tabs__ind" aria-hidden="true" change:sig="{{ind.onChange}}" sig="{{active}}|{{tabs.length}}" data-host=".cy-tabs__track" data-root=".cy-tabs" data-mode="{{wide ? 'full' : 'center'}}" data-anchor=".cy-tabs__label" data-rm="{{reducedMotion}}"></view>
   </view>
 </scroll-view>
 <!-- icon:立体图标在上、文字在下(模板页主题 / 玩法,2026-10-28 业主定稿原型 v21)。
@@ -53,6 +55,7 @@
     bindtap="onTab"
     aria-role="tab" aria-selected="{{item.key === active}}" aria-label="{{item.label}}"
     hover-class="cy-tabs__item--press" hover-stay-time="80"><image class="cy-tabs__icon" src="{{item.icon}}" mode="aspectFit" /><view class="cy-tabs__label">{{item.label}}</view></view>
+  <view class="cy-tabs__ind" aria-hidden="true" change:sig="{{ind.onChange}}" sig="{{active}}|{{tabs.length}}" data-host=".cy-tabs" data-root=".cy-tabs" data-mode="center" data-anchor="" data-rm="{{reducedMotion}}"></view>
 </view>
 <view wx:else class="cy-tabs {{variant ? 'cy-tabs--' + variant : ''}} {{wide ? 'cy-tabs--wide' : ''}} {{sticky ? 'cy-tabs--sticky' : ''}} {{plain ? 'cy-tabs--plain' : ''}} {{hairline ? '' : 'cy-tabs--noline'}}" aria-role="tablist">
   <view
@@ -64,4 +67,5 @@
     hover-stay-time="80"
     bindtap="onTab"
     aria-role="tab" aria-selected="{{item.key === active}}" aria-label="{{item.label}}"><view class="cy-tabs__label">{{item.label}}</view><view wx:if="{{item.badge}}" class="cy-tabs__badge"><cy-badge type="count" count="{{item.badge}}" /></view></view>
+  <view wx:if="{{!plain && variant !== 'segmented'}}" class="cy-tabs__ind" aria-hidden="true" change:sig="{{ind.onChange}}" sig="{{active}}|{{tabs.length}}" data-host=".cy-tabs" data-root=".cy-tabs" data-mode="{{wide ? 'full' : 'center'}}" data-anchor=".cy-tabs__label" data-rm="{{reducedMotion}}"></view>
 </view>
