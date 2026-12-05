@@ -368,6 +368,8 @@ page {
   --cy-comp-publish-stagger: 65ms;
   --cy-comp-publish-float: 500ms;
   --cy-comp-publish-ease: cubic-bezier(.18, 1.65, .35, 1);
+  /* 底栏选中项背后的软胶囊(2026-12-05 弹簧原型 §3):选中色同底栏品牌紫,22% 透明 */
+  --cy-comp-tabbar-pill: rgba(122, 92, 255, .22);
 
   /* —— 弹层 / 折叠动效档(2026-09-02;Figma 40:3「动效 token · 全部有出处」逐行落地) ——
    * 上面 press…celebrate 那五档描述的是「反馈快慢」的相对梯子,本组描述的是**具体手势**的

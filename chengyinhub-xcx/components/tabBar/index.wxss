@@ -1,7 +1,3 @@
-/* 按压松手回弹(cy-press-release:2026-12-05 弹簧原型 §2):下列宿主挂 hover-class="cy-pressed",基态原本没有
-   transform 过渡,松手硬跳回。补标准弹簧档;按住时 :not(.cy-pressed) 不命中,按下仍走按压类自己的 80ms。
-   排在本文件其它规则之前,宿主日后写了自己的 transition 照常以它为准。门禁:press-release-coverage-contract。 */
-.li:not(.cy-pressed) { transition: var(--cy-tr-release); }
 .flex-cb {
   display: flex;
   align-items: center;
@@ -73,7 +69,8 @@
   height: 64rpx;
   filter: none;
   opacity: 0.6;
-  transition: opacity 0.2s ease;
+  position: relative; /* 压在 .tabbar__pill 之上(绝对定位的胶囊默认会盖住静态流里的图标) */
+  transition: opacity 0.2s ease, transform var(--cy-motion-spring-bouncy) var(--cy-spring-bouncy);
 }
 
 /* 选中:统一品牌紫。2026-09-18 用户走查 UI-03 拍板 —— 底栏选中态全站一个紫
@@ -85,6 +82,43 @@
   opacity: 1;
   filter: brightness(0) invert(37%) sepia(10%) saturate(10000%) hue-rotate(206deg) brightness(125%) contrast(80%);
 }
+
+/* —— 2026-12-05 弹簧原型 §3「底栏」 ——
+   按下:图标 80ms 沉到 .86;松手:弹跳档(450ms --cy-spring-bouncy)弹回 1。只动 transform。
+   选中:图标背后一枚软胶囊从 60% 宽长满(标准弹簧档),离开的那枚只淡出、淡完才复位宽度。
+   换色仍是原来的描边 → 填充图 + 品牌紫滤镜(底栏只有图标,没有文字标签)。
+   每个 tab 页各有一个底栏实例:新页的底栏首帧先停在上一个 tab,再长到自己(index.js _land)。 */
+.tabbar .list .ul .li .icon { position: relative; }
+.tabbar__pill {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 112rpx;
+  height: 64rpx;
+  margin: -32rpx 0 0 -56rpx;
+  border-radius: var(--cy-radius-pill);
+  background: var(--cy-comp-tabbar-pill);
+  opacity: 0;
+  transform: scaleX(.6);
+  pointer-events: none;
+  transition: opacity var(--cy-motion-crossfade) var(--cy-ease-out), transform 0s linear var(--cy-motion-crossfade);
+}
+.tabbar .list .ul .li.active .tabbar__pill {
+  opacity: 1;
+  transform: none;
+  transition: transform var(--cy-motion-spring) var(--cy-spring), opacity var(--cy-motion-fast) linear;
+}
+.tabbar .list .ul .li.tabbar__li--press .tabbar__icon,
+.tabbar .list .ul .li.tabbar__li--dip .tabbar__icon { transform: scale(.86); }
+.tabbar .list .ul .li.tabbar__li--press .tabbar__icon { transition: opacity 0.2s ease, transform var(--cy-motion-press) var(--cy-ease-out); }
+.tabbar .list .ul .li.tabbar__li--dip .tabbar__icon { transition: none; }
+/* 减少动态效果:不沉不弹、胶囊不伸缩,只做 150ms 淡入淡出;按下只减淡 */
+.tabbar.tabbar--reduced-motion .list .ul .li { transition: opacity var(--cy-motion-crossfade) linear; }
+.tabbar.tabbar--reduced-motion .list .ul .li.tabbar__li--press { opacity: .88; }
+.tabbar.tabbar--reduced-motion .list .ul .li.tabbar__li--press .tabbar__icon,
+.tabbar.tabbar--reduced-motion .list .ul .li.tabbar__li--dip .tabbar__icon { transform: none; transition: none; }
+.tabbar.tabbar--reduced-motion .list .ul .li .tabbar__pill,
+.tabbar.tabbar--reduced-motion .list .ul .li.active .tabbar__pill { transform: none; transition: opacity var(--cy-motion-crossfade) linear; }
 
 /* 首屏隐藏→向下滑动升起(滑动弹出) */
 .tabbar .list {
