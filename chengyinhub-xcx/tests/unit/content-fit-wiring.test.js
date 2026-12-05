@@ -153,7 +153,9 @@ test('cy-sheet 模板:按钮区不在位移名单里;full / fixed / morph / 被�
   rise.forEach((sel) => assert.match(wxml, new RegExp('class="' + sel.slice(1) + '[ "]'), sel + ' 必须是模板里真实存在的节点'))
   assert.match(wxml, /data-fit="\{\{fit && variant !== 'full' && !fixed && !anchorSelector && !stacked && !_under\}\}"/)
   assert.match(wxml, /change:fitcmd="\{\{ft\.arm\}\}" fitcmd="\{\{_fitCmd\}\}" change:fitkey="\{\{ft\.key\}\}" fitkey="\{\{contentKey\}\}"/)
-  assert.match(wxml, /data-rm="\{\{reducedMotion\}\}" data-off="\{\{_closing\}\}"/, '减动效与退场都要传到视图层')
+  // 与 sheet-spring 共用同一个 data-rm(两个 WXS 都读它),所以只查两个属性都在,不查先后
+  assert.match(wxml, /data-rm="\{\{reducedMotion\}\}"/, '减动效要传到视图层')
+  assert.match(wxml, /data-off="\{\{_closing\}\}"/, '退场要传到视图层')
   assert.match(wxml, /data-fithost="\.sh__panel" data-fitroot="\.sh" data-fitcls="sh--fitting"/)
   assert.match(wxml, /data-fitmode="bottom"/)
 })

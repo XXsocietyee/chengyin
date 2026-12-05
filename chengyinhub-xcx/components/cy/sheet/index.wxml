@@ -2,9 +2,9 @@
 <wxs module="ft" src="../../../utils/wxs/fit.wxs" />
 <view class="sh sh--{{variant}} {{(stacked || _under) ? 'sh--stacked' : ''}} {{inset ? 'sh--inset' : ''}} {{footer ? 'sh--has-footer' : ''}} {{anchorSelector ? 'sh--morph' : ''}} {{_morphOpen ? 'sh--morph-open' : ''}} {{reducedMotion ? 'sh--reduced-motion' : ''}} {{_closing ? 'sh--closing' : ''}} {{_dragOut ? 'sh--drag-out' : ''}} {{fixed ? 'sh--fixed sh--fixed-' + fixed : ''}} {{_lv ? 'sh--lv-' + _lv : ''}} {{_measuring ? 'sh--measure' : ''}} {{_keepMask ? 'sh--keep-mask' : ''}} {{_handoffIn ? 'sh--handoff-in' : ''}} {{_springIn ? 'sh--spring-in' : ''}}" wx:if="{{_render}}" catchtouchmove="noop" aria-hidden="{{!show || _closing}}" style="{{fullMaxH}}">
   <view class="sh__mask" bindtap="onMask" catchtouchmove="noop" aria-role="button" aria-label="关闭当前面板" hover-class="cy-pressed" hover-stay-time="80"></view>
-  <view class="sh__panel {{anchorSelector ? 'sh__panel--morph' : ''}}" catchtap="noop" data-gpanel="1" bindtransitionend="{{gs.sheetSettle}}" change:gcmd="{{gs.sheetCmd}}" gcmd="{{_gestureCmd}}" change:gspring="{{gs.sheetSpring}}" gspring="{{_springCmd}}" data-spring="1" data-mask=".sh__mask" style="{{(_morphOpen && !_closing) ? '' : _morphStyle}}"
+  <view class="sh__panel {{anchorSelector ? 'sh__panel--morph' : ''}}" catchtap="noop" data-gpanel="1" bindtransitionend="{{gs.sheetSettle}}" change:gcmd="{{gs.sheetCmd}}" gcmd="{{_gestureCmd}}" change:gspring="{{gs.sheetSpring}}" gspring="{{_springCmd}}" data-spring="1" data-mask=".sh__mask" data-rm="{{reducedMotion}}" style="{{(_morphOpen && !_closing) ? '' : _morphStyle}}"
         change:fitcmd="{{ft.arm}}" fitcmd="{{_fitCmd}}" change:fitkey="{{ft.key}}" fitkey="{{contentKey}}"
-        data-fit="{{fit && variant !== 'full' && !fixed && !anchorSelector && !stacked && !_under}}" data-rm="{{reducedMotion}}" data-off="{{_closing}}"
+        data-fit="{{fit && variant !== 'full' && !fixed && !anchorSelector && !stacked && !_under}}" data-off="{{_closing}}"
         data-fithost=".sh__panel" data-fitroot=".sh" data-fitcls="sh--fitting" data-fitrise=".sh__shell,.sh__grip,.sh__nav,.sh__progress,.sh__head,.sh__body" data-fitmode="bottom">
     <!-- 高度跟内容走(utils/wxs/fit.wxs):滑动期间由这层画面板底,和抓手 / 标题 / 正文一起跟着上沿走;平时不显示 -->
     <view class="sh__shell" aria-hidden="true"></view>
