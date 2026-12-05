@@ -203,7 +203,7 @@
   </view>
   <view class="setly_li setly_li--total">
     <view class="setly_li_left">总计</view>
-    <view class="setly_li_right"><text>{{money.amount(totalAmount)}}</text></view>
+    <view class="setly_li_right"><text>{{money.amount(promoFx ? promoFxFrom : totalAmount)}}</text></view>
   </view>
 </view>
 
@@ -285,15 +285,30 @@
 </view>
 
 <!-- 一次性一口价优惠码（列表最底部） -->
+<!-- 核验通过后的一段过场(promoFx):输入框原地变成一张镭射票 → 票被扫成细尘 →
+     尘流进底栏合计旁的小票位 → 金额逐位翻到新价 → 这一行换成「已生效」卡。
+     金额、报价签名在回包那一刻就已经是真值,过场只管显示;中途点付款付的也是新价。 -->
 <block wx:if="{{pageState === 'ready' && selectedTicket && selectedTicket.price > 0}}">
   <view class="sec-title">优惠码</view>
   <view class="setly">
-    <view class="setly_li promo-row" wx:if="{{promoCodeApplied}}">
-      <view class="setly_li_left">优惠码 <text class="promo-code-tag">{{promoCodeApplied}}</text></view>
-      <view class="setly_li_right">
-        <text class="promo-applied-text">{{promoCodeSuccessText || '优惠已生效'}}</text>
-        <view class="promo-clear" bindtap="clearPromoCode" aria-role="button" aria-label="清除优惠码" hover-class="cy-pressed" hover-stay-time="80">清除</view>
+    <view class="setly_li promo-row" wx:if="{{promoCodeApplied && (promoFx === 'ticket' || promoFx === 'dissolve' || promoFx === 'flow')}}" aria-role="status" aria-label="优惠码 {{promoCodeApplied}} 已生效">
+      <view class="setly_li_left">优惠码</view>
+      <view class="pm-ticket-slot">
+        <view wx:if="{{promoFx !== 'flow'}}" class="pm-ticket-mask {{promoFx === 'dissolve' ? 'is-dissolving' : ''}}">
+          <view id="pm-ticket" class="pm-ticket {{promoTicketIn ? 'is-in' : ''}}" aria-hidden="true">
+            <text class="pm-ticket__code">{{promoCodeApplied}}</text>
+            <text class="pm-ticket__off">{{promoTicketOff}}</text>
+          </view>
+        </view>
       </view>
+    </view>
+    <view class="pm-applied cy-fade-in" wx:elif="{{promoCodeApplied}}">
+      <view class="pm-applied__seal" aria-hidden="true"><cy-icon name="check" size="26" /></view>
+      <view class="pm-applied__main">
+        <view class="pm-applied__t">{{promoCodeApplied}} 已生效</view>
+        <view class="pm-applied__s">{{promoCodeSuccessText || '优惠已生效'}}</view>
+      </view>
+      <view class="pm-applied__x" bindtap="clearPromoCode" aria-role="button" aria-label="清除优惠码" hover-class="cy-pressed" hover-stay-time="80"><cy-icon name="close-sm" size="28" /></view>
     </view>
     <view class="setly_li promo-row" wx:else>
       <view class="setly_li_left">优惠码</view>
@@ -356,9 +371,18 @@
     <view class="bmbottom_box_txt">同意将姓名、手机号提供给主办方，用于报名核验</view>
   </view>
   <view class="bmbottom-pay-row">
+    <!-- 小票位先腾出来(金额右移),尘落进来才显形;金额翻数字时读屏只读最终价 -->
     <view class="bmbottom-sum" wx:if="{{selectedTicket}}">
-      <text class="bmbottom-sum__v">{{money.amount(totalAmount)}}</text>
-      <text class="bmbottom-sum__k">合计</text>
+      <view id="pm-sum-line" class="bmbottom-sum__line {{promoCodeApplied ? 'is-promo' : ''}} {{promoChipOpen ? 'is-open' : ''}}">
+        <view class="pm-chip {{promoChipOn ? 'is-on' : ''}}" aria-hidden="true">{{promoCodeApplied}}</view>
+        <view class="pm-sum-shift">
+          <view wx:if="{{sumRoll.cols.length}}" class="bmbottom-sum__v pm-roll {{sumRoll.go ? 'is-go' : ''}}" aria-role="text" aria-label="{{money.amount(totalAmount)}}">
+            <view wx:for="{{sumRoll.cols}}" wx:key="k" class="pm-col {{item.cls}}" style="transition-delay: {{item.d}}ms; --x0: {{item.x0 || 0}}px; --x: {{item.x || 0}}px;" aria-hidden="true"><text class="pm-col__o">{{item.o}}</text><text wx:if="{{item.cls === 'chg'}}" class="pm-col__n">{{item.n}}</text></view>
+          </view>
+          <text wx:else class="bmbottom-sum__v">{{money.amount(promoFx ? promoFxFrom : totalAmount)}}</text>
+        </view>
+      </view>
+      <view class="bmbottom-sum__k">合计<text wx:if="{{promoSavedText && promoChipOn && !promoFx}}" class="pm-saved"> · {{promoSavedText}}</text></view>
     </view>
     <cy-btn variant="primary" class="bmbottom-cta" loading="{{isPaying || paymentReadinessChecking}}" bindtap="handlePayment" bind:disabledtap="handlePayment" disabled="{{!canPay}}">{{!selectedTicket ? '暂不可报名：暂无可用票' : (hostResv.required && !waitlistOfferId ? '请先预约主持' : (quoteRefusal ? '暂不可报名' : ((ticketSoldOut && waitlistState !== 'OFFERED') || waitlistEligibility === 'ALREADY_REGISTERED' ? waitlistPaymentText : (signupClosed ? '报名已截止' : (isPaying ? '提交中…' : (paymentReadinessChecking ? '检查支付服务…' : (paymentReady === false && totalAmount > 0 ? '重新检查支付服务' : (selectedAddress ? ((hostShareConsentReady || hostShareChecked) ? (totalAmount > 0 ? (!quoteReady ? '确认价格并付款' : '付款') : '确认报名') : '请先勾选信息共享同意') : '请选择参与人信息'))))))))}}</cy-btn>
   </view>
@@ -385,6 +409,8 @@
   bind:close="onResultSheetClose" />
 
 <!-- B-08 换票种:多票种时的选择弹层(2026-09-17)。放在 ready 闸内,与页内其它弹层一致。 -->
+<pm-magic id="pm-magic" bind:head="onPromoDustHead" />
+
 <cy-option-sheet wx:if="{{pageState === 'ready'}}" show="{{ticketSheetShow}}" title="选择票种"
   items="{{ticketSheetItems}}" defaultIndex="{{ticketSheetIndex}}"
   bind:select="onTicketSheetSelect" bind:cancel="closeTicketSheet" />
