@@ -1,4 +1,9 @@
 @import '../../../style/merchant-light.wxss';
+/* 按压松手回弹(cy-press-release:2026-12-05 弹簧原型 §2):下列宿主挂 hover-class="cy-pressed",基态原本没有
+   transform 过渡,松手硬跳回。补标准弹簧档;按住时 :not(.cy-pressed) 不命中,按下仍走按压类自己的 80ms。
+   排在本文件其它规则之前,宿主日后写了自己的 transition 照常以它为准。门禁:press-release-coverage-contract。 */
+.cn-node-btn:not(.cy-pressed),
+.cn-primary-action:not(.cy-pressed) { transition: var(--cy-tr-release); }
 
 .cn-page { min-height: 100vh; display: flex; flex-direction: column; background: var(--cy-bg-page); padding-bottom: var(--cy-space-5); }
 .cn-nav-spacer { flex-shrink: 0; }

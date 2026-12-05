@@ -134,7 +134,9 @@ Component({
         that.setData({
           show: true,
           dropUp: dropUp,
-          panelStyle: 'left:' + left + 'px;top:' + top + 'px;width:' + width + 'px;max-height:' + panelH + 'px;--cdd-scroll-height:' + (panelH - 8) + 'px;',
+          // 长出原点 = 触发器水平中心(相对面板左缘),贴着触发器那一边(朝上开时在底边)
+          panelStyle: 'left:' + left + 'px;top:' + top + 'px;width:' + width + 'px;max-height:' + panelH + 'px;--cdd-scroll-height:' + (panelH - 8) + 'px;'
+            + 'transform-origin:' + Math.round(rect.left + rect.width / 2 - left) + 'px ' + (dropUp ? '100%' : '0') + ';',
         });
       });
     },

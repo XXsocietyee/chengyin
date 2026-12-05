@@ -1,3 +1,9 @@
+/* 按压松手回弹(cy-press-release:2026-12-05 弹簧原型 §2):下列宿主挂 hover-class="cy-pressed",基态原本没有
+   transform 过渡,松手硬跳回。补标准弹簧档;按住时 :not(.cy-pressed) 不命中,按下仍走按压类自己的 80ms。
+   排在本文件其它规则之前,宿主日后写了自己的 transition 照常以它为准。门禁:press-release-coverage-contract。 */
+.address-info:not(.cy-pressed),
+.set:not(.cy-pressed),
+.setly_li.inv-pick:not(.cy-pressed) { transition: var(--cy-tr-release); }
 /* 申请开票:照抄 pages/activity/baoming/baoming.wxss 的节标题 / 已选行 / 明细 / 吸底条 / 选择半屏(数值未改),
    新增元素只有 .inv-*:分组标题右侧「全选本单位」、订单行的勾选与整行置灰。 */
 page { display: flex; flex-direction: column; min-height: 100vh; background: var(--cy-color-bg-page); }
