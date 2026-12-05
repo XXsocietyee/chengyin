@@ -27,6 +27,8 @@ function attach(relativePath, windowInfo, capsule, legacyApi = false) {
       if (request.endsWith('native-back-guard.js')) return { withNativeBackGuard: (definition) => definition }
       // 2026-12-05 弹层高度跟内容走:cy-sheet / cy-modal 多挂一个 behavior 与 relations,沙箱里给空的
       if (request.endsWith('behaviors/content-fit.js')) return { contentFit: {}, popupRelations: () => ({}) }
+      // 2026-12-05 sheet-spring:cy-sheet 松手的轻触觉走 utils/motion.js 的 haptic(),沙箱里给空实现
+      if (request.endsWith('utils/motion.js')) return { haptic: () => false }
       throw new Error('Unexpected dependency: ' + request)
     },
   }

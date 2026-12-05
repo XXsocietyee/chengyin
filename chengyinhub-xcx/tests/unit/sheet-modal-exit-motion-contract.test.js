@@ -33,7 +33,7 @@ function motionTokenOf(rule, what) {
   return m[1]
 }
 
-function assertExitMotion({ wxml, js, wxss, behavior, tokens, closingClass, enterKeyframe, exitKeyframes }) {
+function assertExitMotion({ wxml, js, wxss, behavior, tokens, closingClass, enterKeyframe, enterRule: enterRuleRe, exitKeyframes }) {
   /* 2026-09-01:先剥注释再扫规则。下面那条 `\.closingClass[^{]*\{[^}]*\}` 遇到注释里
      出现的类名会从注释一路吞到**下一条规则**的花括号里,把不相干的规则当成退场规则判红
      (实测:cy-sheet 里一句解释「压过 .sh--closing / .sh--morph」的注释,让 sh--dragging
@@ -62,8 +62,10 @@ function assertExitMotion({ wxml, js, wxss, behavior, tokens, closingClass, ente
   const exitMs = tokenMs(tokens, exitToken)
 
   // ③ 退场必须比进场快,且不超 DS 上限
-  const enterRule = wxss.match(new RegExp('animation:\\s*' + enterKeyframe + '[^;]*;'))
-  assert.ok(enterRule, `找不到进场动画 ${enterKeyframe} 的声明`)
+  // 2026-12-05 sheet-spring:cy-sheet 的进场改成视图层弹簧,不再有进场关键帧;
+  // 它传 enterRule —— 仍读 sheet-in 档的那条进场声明(morph 进场的 transform 过渡),退场照样必须比它快
+  const enterRule = wxss.match(enterRuleRe || new RegExp('animation:\\s*' + enterKeyframe + '[^;]*;'))
+  assert.ok(enterRule, `找不到进场动画 ${enterKeyframe || enterRuleRe} 的声明`)
   const enterMs = tokenMs(tokens, motionTokenOf(enterRule[0], '进场'))
   assert.ok(
     exitMs < enterMs,
@@ -88,6 +90,10 @@ function assertExitMotion({ wxml, js, wxss, behavior, tokens, closingClass, ente
   assert.match(behavior, /detached\(\)[\s\S]{0,120}clearTimeout/, '组件销毁必须清定时器')
 }
 
+/* cy-sheet 进场(2026-12-05 sheet-spring):普通进场是视图层弹簧(k260 / c26,见 sheet-spring-contract),
+ * 唯一还读时长档的进场声明是 morph 末态的 transform 过渡 —— 它读 sheet-in,退场 sheet-out 必须比它快。 */
+const SHEET_ENTER_RULE = /\.sh--morph-open \.sh__panel--morph \{[^}]*?transition:\s*transform var\(--cy-motion-[a-z-]+\)[^;]*;/
+
 function sheetArgs(overrides) {
   return Object.assign({
     wxml: read('components/cy/sheet/index.wxml'),
@@ -96,7 +102,8 @@ function sheetArgs(overrides) {
     behavior: read('behaviors/exit-motion.js'),
     tokens: read('style/tokens.wxss'),
     closingClass: 'sh--closing',
-    enterKeyframe: 'sh-up',
+    enterKeyframe: null,
+    enterRule: SHEET_ENTER_RULE,
     exitKeyframes: ['sh-down', 'sh-fade-out'],
   }, overrides)
 }
@@ -131,6 +138,12 @@ function modalArgs(overrides) {
 
 test('cy-sheet:关闭先播 sh-down 再卸载,且退场快于进场', () => {
   assertExitMotion(sheetArgs())
+})
+
+test('cy-sheet:进场不再是关键帧,而是视图层弹簧(面板接 gspring 指令)', () => {
+  const wxss = read('components/cy/sheet/index.wxss').replace(/\/\*[\s\S]*?\*\//g, '')
+  assert.doesNotMatch(wxss, /animation:\s*sh-up\b/)
+  assert.match(read('components/cy/sheet/index.wxml'), /change:gspring="\{\{gs\.sheetSpring\}\}"/)
 })
 
 test('cy-modal:关闭先播 mo-pop-out 再卸载,且退场快于进场', () => {
@@ -193,8 +206,10 @@ test('负控:退场时长退回与进场同档(违反「退场快」)必须判�
   //    变异没发生、断言却照样抛(抛在别的分支上),负控就变成了自欺。
   //    现在先从进场声明里读出进场档名,再把退场档整体替换成它,并断言变异真的发生了。
   const rawWxss = read('components/cy/sheet/index.wxss')
-  const enterToken = rawWxss.match(/animation:\s*sh-up\s+var\(--cy-motion-([a-z-]+)\)/)
-  assert.ok(enterToken, '负控锚点失效:找不到 sh-up 的进场时长声明')
+  // 2026-12-05 sheet-spring:进场档改从 morph 末态的 transform 过渡读(普通进场已是视图层弹簧)
+  const enterToken = rawWxss.replace(/\/\*[\s\S]*?\*\//g, '')
+    .match(/\.sh--morph-open \.sh__panel--morph \{[^}]*?transition:\s*transform var\(--cy-motion-([a-z-]+)\)/)
+  assert.ok(enterToken, '负控锚点失效:找不到 cy-sheet 的进场时长声明')
   const wxss = rawWxss.replace(
     /(\.sh--closing[^{]*\{[^}]*)var\(--cy-motion-[a-z-]+\)/g,
     `$1var(--cy-motion-${enterToken[1]})`,

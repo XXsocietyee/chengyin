@@ -5,6 +5,7 @@ const sheetDepth = require('../../../behaviors/sheet-depth.js');
 const { contentFit, popupRelations } = require('../../../behaviors/content-fit.js');
 const { resolveMenuChrome, cachedWindowInfo } = require('../../../utils/nav-safe-area.js');
 const { withNativeBackGuard, onBackGuardLeave } = require('../../../utils/native-back-guard.js');
+const { haptic } = require('../../../utils/motion.js');
 const app = getApp();
 
 /* ——— 拖拽(qx-u1,2026-11-10 业主定参数) ———
@@ -14,8 +15,17 @@ const app = getApp();
  *   阈值 —— 松手「速度 > 0.5 px/ms」或「位移 > 面板高 30%」任一满足即关
  *   吸附 —— 没过阈值落回最近的档(standard 档 ease-out;减动效直接到位)
  * 不许随手关(maskClosable=false)或有脏输入时,过了阈值也只弹回 —— 和点遮罩同一条闸,脏输入照样上报 requestclose。
- * 正文 scroll-view 不起拖,内容照常滚动。 */
+ * 正文 scroll-view 不起拖,内容照常滚动。
+ *
+ * ——— 弹簧(sheet-spring,2026-12-05 业主批准原型 §6) ———
+ * 升起不再播 keyframes:挂载时根上带 sh--spring-in(面板在屏外、遮罩透明),量完档位后发 _springCmd 'o…',
+ * 视图层(gesture.wxs sheetSpring)用 k260 / c26 / m1 的解析解弹簧逐帧把面板拉上来,遮罩透明度跟着位置走,
+ * 途中可被手指接住、甩回去。停稳后回调 _onSpringSettled 摘掉进场类,再发 's…' 让视图层撤掉行内值。
+ * 减动效:只淡入 150ms,不位移、不震。morph 进场(传了 anchor-selector)不走弹簧,原样保留。
+ * 松手:每次真拖拽结束(吸附 / 甩关 / 被拦)震一下轻触觉,拖拽途中不震。 */
 const DISMISS_FALLBACK_MS = 400; // 宿主没接这次关闭时,多久把落下去的面板拉回来
+const DRAG_OUT_EXIT_MS = 360;    // 甩关的临界阻尼弹簧落到屏外要的时长(k260 临界:~350ms 落进 1% 以内)
+const SPRING_SAFETY_MS = 1500;   // 视图层没回报停稳(旧基础库 / WXS 异常)时,多久强制摘掉进场类
 /* 2026-10-23 业主定:按档位定速。退场计时器是 wxss 里 --cy-motion-sheet-*-out 的 JS 镜像
  * (peek 200 / half 250 / full 280),sheet-motion-levels 契约从 tokens 反解比对。 */
 const LEVEL_EXIT_MS = { peek: 200, half: 250, full: 280 };
@@ -87,6 +97,9 @@ Component(withNativeBackGuard({
      * 贴内容高的弹窗挂载时先 _measuring(面板与遮罩不动、不可见),量完高度再起跑 —— 只多一帧。 */
     _lv: '',
     _measuring: false,
+    /* 弹簧进场:_springIn 挂 sh--spring-in(面板在屏外 / 减动效下透明),_springCmd 是发给视图层的指令串 */
+    _springIn: false,
+    _springCmd: '',
   },
   observers: {
     'title, navTitle'(title, navTitle) {
@@ -120,6 +133,7 @@ Component(withNativeBackGuard({
     detached() {
       this._dead = true;
       if (this._dragOutTimer) { clearTimeout(this._dragOutTimer); this._dragOutTimer = null; }
+      if (this._springTimer) { clearTimeout(this._springTimer); this._springTimer = null; }
     },
   },
   methods: {
@@ -157,12 +171,16 @@ Component(withNativeBackGuard({
      * blocked:过了阈值但不许关 —— 面板已在视图层弹回;脏输入照样上报 requestclose 让父页面决定。 */
     _onGestureRelease(detail) {
       const action = detail && detail.action;
+      // 拖拽松手的唯一一下轻触觉(吸附 / 甩关 / 被拦都算一次拖拽结束);减动效下 haptic() 自己不震
+      if (action === 'snap' || action === 'blocked' || action === 'dismiss') haptic({ reducedMotion: this.data.reducedMotion === true });
       if (action === 'blocked') {
         if (this.data.dirty) this.triggerEvent('requestclose', { reason: 'drag' });
         return;
       }
       if (action !== 'dismiss' || this.data._closing) return;
       this.setData({ _dragOut: true });
+      // 甩关由视图层的临界阻尼弹簧落到屏外,比普通退场关键帧长一点;卸载等它落完
+      if (!this.data.reducedMotion) this._exitMs = Math.max(this._exitMs || 0, DRAG_OUT_EXIT_MS);
       this._requestClose('drag');
       if (this._dragOutTimer) clearTimeout(this._dragOutTimer);
       this._dragOutTimer = setTimeout(() => {
@@ -185,13 +203,15 @@ Component(withNativeBackGuard({
     _enterData() {
       const lv = this._knownLevel();
       this._exitMs = LEVEL_EXIT_MS[lv || 'half'];
-      return lv ? { _lv: lv, _measuring: false } : { _lv: '', _measuring: !this.data.reducedMotion };
+      // morph 进场保留原样(从触发元素长出来);减动效下 morph 也改走弹簧通道的 150ms 淡入
+      const spring = { _springIn: !this.data.anchorSelector || this.data.reducedMotion === true, _springCmd: '' };
+      return Object.assign(lv ? { _lv: lv, _measuring: false } : { _lv: '', _measuring: !this.data.reducedMotion }, spring);
     },
     _afterEnter() {
-      if (!this.data._measuring) return;
+      if (!this.data._measuring) { this._armSpring(); return; }
       const done = (lv) => {
         this._exitMs = LEVEL_EXIT_MS[lv];
-        this.setData({ _lv: lv, _measuring: false });
+        this.setData({ _lv: lv, _measuring: false, _springCmd: this._springArmCmd() });
       };
       const w = wx.getWindowInfo ? wx.getWindowInfo() : wx.getSystemInfoSync();
       const H = (w && (w.windowHeight || w.screenHeight)) || 0;
@@ -201,6 +221,29 @@ Component(withNativeBackGuard({
         // +1px 容差:贴着档位线的面板算进这一档
         done(r.height <= H * LEVEL_RATIO.peek + 1 ? 'peek' : (r.height <= H * LEVEL_RATIO.half + 1 ? 'half' : 'full'));
       }).exec();
+    },
+
+    /* ——— 弹簧进场(视图层 gesture.wxs sheetSpring) ——— */
+    // 进场指令串;不走弹簧(morph)时返回 '' —— 视图层收到空串什么都不做
+    _springArmCmd() {
+      if (!this.data._springIn) return '';
+      this._springSeq = (this._springSeq || 0) + 1;
+      const seq = this._springSeq;
+      if (this._springTimer) clearTimeout(this._springTimer);
+      this._springTimer = setTimeout(() => {
+        this._springTimer = null;
+        if (!this._dead && this._springSeq === seq && this.data._springIn) this._onSpringSettled();
+      }, SPRING_SAFETY_MS);
+      return 'o' + seq + (this.data.reducedMotion ? 'r' : '') + (this.data._handoffIn ? 'h' : '');
+    },
+    _armSpring() {
+      const cmd = this._springArmCmd();
+      if (cmd) this.setData({ _springCmd: cmd });
+    },
+    _onSpringSettled() {
+      if (this._dead || !this.data._springIn) return;
+      if (this._springTimer) { clearTimeout(this._springTimer); this._springTimer = null; }
+      this.setData({ _springIn: false, _springCmd: 's' + (this._springSeq || 0) });
     },
 
     noop() {},
