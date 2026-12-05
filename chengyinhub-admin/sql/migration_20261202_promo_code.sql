@@ -19,7 +19,7 @@ CREATE TABLE IF NOT EXISTS cms_promo_code (
     PRIMARY KEY (id),
     UNIQUE KEY uk_cms_promo_code_code (code),
     KEY idx_cms_promo_code_status_time (status, create_time)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='一次性一口价优惠码';
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='一次性一口价优惠码';
 
 -- 后台菜单（幂等：仅当尚未存在 business:promoCode:list 时插入）
 SET @promo_menu_exists = (SELECT COUNT(1) FROM sys_menu WHERE perms = 'business:promoCode:list');
