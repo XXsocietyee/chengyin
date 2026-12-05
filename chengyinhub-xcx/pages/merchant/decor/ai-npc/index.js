@@ -15,6 +15,7 @@ const voiceJournal = require('../../utils/voice-enrollment-journal.js');
 const merchantTheme = require('../../../../utils/merchant-theme.js');
 const { beats } = require('../../../../utils/page-motion.js');
 const { readReducedMotion } = require('../../../../utils/motion-preference.js');
+const { announceContentChange } = require('../../../../behaviors/content-fit.js');
 const pixelAvatar = require('../../../../utils/pixel-avatar.js');
 const profileReview = require('../../../../utils/profile-review.js');
 const pixelPortrait = require('../../utils/pixel-portrait.js');
@@ -185,6 +186,8 @@ Page({
     if (this.data.introStep > 0) this._goIntro(this.data.introStep - 1);
   },
   _goIntro(step) {
+    // 2026-12-05 业主:换步前先通知弹窗 —— 文案按翻页方向滑入,弹窗高度滑到新高度(behaviors/content-fit.js)
+    announceContentChange(this, '#ni-sheet', step > this.data.introStep ? 1 : -1);
     this.setData({ introPrev: this.data.introStep, introStep: step });
     this._introBeats(step);
   },

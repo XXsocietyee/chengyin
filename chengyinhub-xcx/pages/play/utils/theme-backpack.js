@@ -1,5 +1,6 @@
 // l-play:没有配图的物品按名字挑一张插图(cy-illus;认不出就用「藏品」),只是看法,不改物品数据
 const STEP_SYNC_MS = 180000;  // L02-013
+const { tabDirection, announceContentChange } = require('../../../behaviors/content-fit.js');
 function thoughtRowSignature(route) {
   try { return JSON.stringify((route && route.thoughts) || []); }
   catch (e) { return ''; }
@@ -286,7 +287,13 @@ function methods(req) {
         hpEnabled: typeof player.hp === 'number', authorityEpoch: player.authorityEpoch }));
     },
     closeThemeBackpack() { this.setData({ themeBackpackOpen: false }); },
-    changeThemeBackpackTab(e) { this.setData({ themeBackpackTab: e.currentTarget && e.currentTarget.dataset.key || e.detail.key }); },
+    // 2026-12-05 业主:点页签,弹窗高度跟着内容滑到新高度(behaviors/content-fit.js);内容按页签顺序的方向滑入
+    changeThemeBackpackTab(e) {
+      const key = e.currentTarget && e.currentTarget.dataset.key || e.detail.key;
+      const from = this.data.themeBackpackTab;
+      if (key !== from) announceContentChange(this, '#tb-sheet', tabDirection((this.data.themeBagTabs || []).map((t) => t.key), from, key));
+      this.setData({ themeBackpackTab: key });
+    },
     // 背包物资动作：团队局走团队命令（只有 ITEM_USE/ITEM_DISCARD/ITEM_RECEIVE），个人局走主题动作
     _themeCommand(operation, contentId, discardOwned) {
       const view = this.data.themeBag;
