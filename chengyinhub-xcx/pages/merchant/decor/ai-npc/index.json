@@ -11,6 +11,7 @@
     "cy-cell": "/components/cy/cell/index",
     "cy-badge": "/components/cy/badge/index",
     "cy-sheet": "/components/cy/sheet/index",
+    "cy-pane": "/components/cy/pane/index",
     "cy-btn": "/components/cy/btn/index",
     "cy-icon": "/components/cy/icon/index",
     "cy-skeleton": "/components/cy/skeleton/index",

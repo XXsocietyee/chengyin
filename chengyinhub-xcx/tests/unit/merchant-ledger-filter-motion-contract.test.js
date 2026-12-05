@@ -45,7 +45,7 @@ function renderSlabState(tabs, active) {
   let definition
   vm.runInNewContext(read('components/cy/tabs/index.js'), {
     Component: (value) => { definition = value },
-    require: () => ({}),
+    require: (id) => (String(id).endsWith('behaviors/content-fit.js') ? require('../../behaviors/content-fit.js') : {}),
   })
   const instance = {
     data: {},
@@ -58,7 +58,7 @@ function renderSlabState(tabs, active) {
 
 test('非 sharedSlab 的 tab 实例不为 slab 发 setData(L10-171)', () => {
   let definition
-  vm.runInNewContext(read('components/cy/tabs/index.js'), { Component: (value) => { definition = value }, require: () => ({}) })
+  vm.runInNewContext(read('components/cy/tabs/index.js'), { Component: (value) => { definition = value }, require: (id) => (String(id).endsWith('behaviors/content-fit.js') ? require('../../behaviors/content-fit.js') : {}) })
   const calls = []
   definition.observers['tabs, active, sharedSlab'].call({ data: {}, setData: (p) => calls.push(p) }, [{ key: 'a' }], 'a', false)
   assert.deepEqual(calls, [])

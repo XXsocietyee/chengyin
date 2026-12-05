@@ -1,0 +1,2 @@
+<wxs module="ft" src="../../../utils/wxs/fit.wxs" />
+<view class="pn" change:cmd="{{ft.paneCmd}}" cmd="{{_cmd}}" data-rm="{{reducedMotion}}" data-dist="{{distance}}"><slot></slot></view>

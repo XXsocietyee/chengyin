@@ -1,5 +1,5 @@
 <!-- 背包以底部弹窗形式呈现（<cy-sheet>），物品详情 / 选择费用等子面板在打开时自动切至对应子弹窗 -->
-<cy-sheet show="{{themeBackpackOpen && !themePlanKey && !themeItemDetail && !themeCostChoice && !themeQuestChoice && !themeRewardPreview && !themePendingClaim && !themeTradeForm}}" title="" closable="{{false}}" handle="{{true}}" footer="{{false}}" bind:close="closeThemeBackpack" class="tb-player-sheet" style="--cy-comp-sheet-max-h:calc(100vh - {{chrome.sheetTop}}px)">
+<cy-sheet show="{{themeBackpackOpen && !themePlanKey && !themeItemDetail && !themeCostChoice && !themeQuestChoice && !themeRewardPreview && !themePendingClaim && !themeTradeForm}}" title="" closable="{{false}}" handle="{{true}}" footer="{{false}}" bind:close="closeThemeBackpack" id="tb-sheet" class="tb-player-sheet" style="--cy-comp-sheet-max-h:calc(100vh - {{chrome.sheetTop}}px)">
 <view class="tb-sheet tb-sheet--popup">
 <view class="tb-head"><text class="tb-title tb-head__title">背包</text><view class="tb-close" bindtap="closeThemeBackpack" aria-label="关闭背包" hover-class="cy-pressed" hover-stay-time="80" aria-role="button"><cy-icon name="close-sm" size="32" /></view></view>
 <view class="tb-summary tb-group">
@@ -30,6 +30,8 @@
   <view wx:if="{{themeBag.result}}" class="tb-button tb-button--flex" bindtap="openThemeResultCard" aria-role="button" aria-label="查看本局结果" hover-class="cy-pressed" hover-stay-time="80">查看本局结果</view>
  </view>
 </view>
+<!-- 随页签换掉的内容包在 cy-pane 里:切换时从方向一侧滑入,弹窗高度同时滑到新高度(2026-12-05) -->
+<cy-pane>
 <block wx:if="{{themeBackpackTab === 'items'}}">
  <text class="tb-section" wx:if="{{themeBag.pendingRows.length}}">待领取</text>
  <view class="tb-group" wx:if="{{themeBag.pendingRows.length}}"><view class="tb-row" wx:for="{{themeBag.pendingRows}}" wx:key="id"><view class="tb-avatar tb-avatar--illus"><cy-illus name="points" size="88" bare="{{true}}" loop="{{false}}" reduced-motion="{{reducedMotion}}" /></view><view class="tb-copy"><text class="tb-name">{{item.name || '待领奖励'}}</text><text class="tb-purpose">×{{item.quantity}}<text wx:if="{{item.slots !== undefined}}"> · 占 {{item.slots}} 格</text></text></view><view class="tb-button tb-button--small {{!item.canClaim || themeBagBusy ? 'is-busy' : ''}}" data-operation="RECEIVE" data-id="{{item.id}}" bindtap="onThemeBagAction" aria-label="领取{{item.name || '待领奖励'}}" hover-class="cy-pressed" hover-stay-time="80" aria-role="button">领取</view></view></view>
@@ -53,6 +55,7 @@
  </block>
 
 </block>
+</cy-pane>
 </view>
 </cy-sheet>
 <cy-sheet show="{{!!themeItemDetail}}" title="" closable="{{false}}" handle="{{true}}" footer="{{false}}" bind:close="closeThemeItem" class="tb-player-sheet" style="--cy-comp-sheet-max-h:calc(100vh - {{chrome.sheetTop}}px)">
