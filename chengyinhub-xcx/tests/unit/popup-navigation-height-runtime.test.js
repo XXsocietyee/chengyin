@@ -25,6 +25,8 @@ function attach(relativePath, windowInfo, capsule, legacyApi = false) {
       if (request.endsWith('behaviors/sheet-depth.js')) return {}
       // 2026-10-27 L02:共享弹层套了返回守卫(G-2),沙箱里原样返回组件定义
       if (request.endsWith('native-back-guard.js')) return { withNativeBackGuard: (definition) => definition }
+      // 2026-12-05 sheet-spring:cy-sheet 松手的轻触觉走 utils/motion.js 的 haptic(),沙箱里给空实现
+      if (request.endsWith('utils/motion.js')) return { haptic: () => false }
       throw new Error('Unexpected dependency: ' + request)
     },
   }

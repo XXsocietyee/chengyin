@@ -8,7 +8,11 @@
  * ⚠️ 下面「物理」一段是 pages/playkit/utils/gesture-physics.js 的逐行镜像(WXS 不能 require JS)。
  *    tests/unit/gesture-physics-parity.test.js 在同一组输入上逐值比对两边,改一边必须同步另一边。
  *
- * 只动 transform;关闭仍走宿主原来的关闭链路(callMethod),脏输入 / 不许随手关的弹层只弹回。 */
+ * 只动 transform / opacity;关闭仍走宿主原来的关闭链路(callMethod),脏输入 / 不许随手关的弹层只弹回。
+ *
+ * 2026-12-05 sheet-spring:cy-sheet(抓手 / 头部带 data-spring="1",面板带 change:gspring)改由真弹簧驱动 ——
+ * 升起、吸附、甩关都在视图层逐帧积分(ownerInstance.requestAnimationFrame + setStyle),升起途中可被手指接住。
+ * 没带 data-spring 的调用方(cy-scene-sheet 等)仍走下面原来的 CSS 过渡,行为一字未改。 */
 
 /* ——— 物理(镜像 pages/playkit/utils/gesture-physics.js) ——— */
 var DISMISS_VELOCITY = 0.5;
@@ -74,6 +78,70 @@ function swipeRelease(dx, vx, width) {
   return width > 0 && dx > width * DISMISS_RATIO;
 }
 
+/* ——— 弹簧(业主批准的 HTML 原型 §6 底部弹层:soft 档 k260 / c26 / m1) ———
+ * 解析解步进:同一个 dt 内精确求解 m·x'' = -k·(x - target) - c·x',与帧率无关(30 / 60 / 120fps 过冲一样)。
+ * 单位:x 为 px,v 为 px/s,dt 为 s。退场不许过冲:同刚度、临界阻尼(springCritical)。 */
+var SPRING_K = 260;
+var SPRING_C = 26;
+var SPRING_M = 1;
+var OVERSHOOT_RPX = 8;        // 向上过冲的视觉上限(rpx)
+var SETTLE_EPS = 0.1;         // px:位移与速度(×20 px/s)都落进去就算停稳
+var RM_FADE_MS = 150;         // 减动效:只淡入,不位移
+
+function springCritical(k, m) {
+  return 2 * Math.sqrt(k * m);
+}
+
+function springStep(x, v, target, k, c, m, dt) {
+  var w0 = Math.sqrt(k / m);
+  var z = c / (2 * Math.sqrt(k * m));
+  var x0 = x - target;
+  var nx, nv, e;
+  if (Math.abs(z - 1) < 0.000001) {
+    var B = v + w0 * x0;
+    e = Math.exp(-w0 * dt);
+    nx = e * (x0 + B * dt);
+    nv = e * (B - w0 * (x0 + B * dt));
+  } else if (z < 1) {
+    var sg = z * w0;
+    var wd = w0 * Math.sqrt(1 - z * z);
+    var Bu = (v + sg * x0) / wd;
+    var cs = Math.cos(wd * dt);
+    var sn = Math.sin(wd * dt);
+    e = Math.exp(-sg * dt);
+    nx = e * (x0 * cs + Bu * sn);
+    nv = e * ((Bu * wd - sg * x0) * cs - (x0 * wd + sg * Bu) * sn);
+  } else {
+    var q = Math.sqrt(z * z - 1);
+    var r1 = -w0 * (z - q);
+    var r2 = -w0 * (z + q);
+    var C2 = (v - r1 * x0) / (r2 - r1);
+    var C1 = x0 - C2;
+    var e1 = Math.exp(r1 * dt);
+    var e2 = Math.exp(r2 * dt);
+    nx = C1 * e1 + C2 * e2;
+    nv = C1 * r1 * e1 + C2 * r2 * e2;
+  }
+  return { x: target + nx, v: nv };
+}
+
+function tanh(u) {
+  if (u > 20) return 1;
+  var e2 = Math.exp(2 * u);
+  return (e2 - 1) / (e2 + 1);
+}
+
+/* 向上过冲的显示值:y 是弹簧真实偏移(向下为正),floor 是本段起跑时已在最高档之上的距离(≥0,
+ * 例如从往上拽的阻尼位置松手),cap 是允许再往上多走的视觉上限(px)。floor 以内原样显示 ——
+ * 松手那一帧不跳;超出 floor 的部分按 tanh 软收在 cap 以内。 */
+function overshootDisplay(y, floor, cap) {
+  if (y >= 0) return y;
+  var u = -y;
+  var a = floor > 0 ? floor : 0;
+  if (u <= a || !(cap > 0)) return y;
+  return -(a + cap * tanh((u - a) / cap));
+}
+
 /* ——— 视图层 ——— */
 var SNAP = 'transform var(--cy-motion-standard) var(--cy-ease-out)';
 var SPRING = 'transform var(--cy-motion-standard) var(--cy-ease-spring)';
@@ -97,6 +165,152 @@ function measure(inst, key, fallback) {
 
 function px(n) { return Math.round(n * 10) / 10; }
 
+/* ——— 弹簧驱动(cy-sheet:抓手 / 头部 data-spring="1",面板 change:gspring) ———
+ * 状态挂在 ownerInstance.getState().sp:x / v 是弹簧真实偏移与速度,disp 是上一帧画出来的偏移(含过冲软收)。
+ * tok 每起跑一次加一:手指接住 / 换目标时旧的那条帧链自己退出,不会两条帧链叠着跑。 */
+function clamp01(n) { return n < 0 ? 0 : (n > 1 ? 1 : n); }
+function now() { return getDate().getTime(); }
+
+function spEnsure(st, panel, mask) {
+  var sp = st.sp;
+  if (!sp) {
+    sp = { x: 0, v: 0, target: 0, c: SPRING_C, run: false, last: 0, tok: 0, floor: 0, cap: 4, hid: 0, disp: 0,
+           mode: 'spring', out: false, ho: false, t0: 0, panel: null, mask: null };
+    st.sp = sp;
+  }
+  if (panel) sp.panel = panel;
+  if (mask) sp.mask = mask;
+  return sp;
+}
+
+/* 几何:cap = 8rpx 换成 px(按遮罩宽 = 屏宽);hid = 面板整个落到屏幕底下要走的偏移。
+ * off 是量的这一刻面板已有的位移(进场类的 100vh / 拖拽中的当前偏移)。量不到就按原型 shHidden() = 面板高 + 48。 */
+function spGeom(sp, off) {
+  var r = sp.panel && typeof sp.panel.getBoundingClientRect === 'function' ? sp.panel.getBoundingClientRect() : null;
+  var mr = sp.mask && typeof sp.mask.getBoundingClientRect === 'function' ? sp.mask.getBoundingClientRect() : null;
+  var ww = mr && mr.width > 0 ? mr.width : 375;
+  var wh = mr && mr.height > 0 ? mr.height : 0;
+  sp.cap = OVERSHOOT_RPX * ww / 750;
+  var h = r && r.height > 0 ? r.height : measure(sp.panel, 'height', 0);
+  var hid = 0;
+  if (r && typeof r.top === 'number' && wh > 0) {
+    if (off === 'vh') off = wh;
+    hid = wh - (r.top - off) + 8;
+  }
+  if (!(hid > h)) hid = h + 48;
+  sp.hid = hid > 0 ? hid : 600;
+}
+
+function spPaint(sp, y, raw) {
+  var disp = raw ? y : overshootDisplay(y, sp.floor, sp.cap);
+  sp.disp = disp;
+  if (sp.panel) sp.panel.setStyle({ transform: 'translate3d(0,' + px(disp) + 'px,0)', transition: 'none' });
+  if (sp.mask && !sp.ho) sp.mask.setStyle({ opacity: Math.round(clamp01(1 - y / sp.hid) * 1000) / 1000, transition: 'none' });
+}
+
+function spClear(sp) {
+  if (sp.panel) sp.panel.setStyle({ transform: '', transition: '', opacity: '' });
+  if (sp.mask) sp.mask.setStyle({ opacity: '', transition: '' });
+}
+
+/* 停稳。落到屏外(甩关)保留行内位移等宿主卸载;停在低档保留位移;回到最高档:
+ *   进场类还挂着 ⇒ 钉在原位并通知逻辑层摘类(摘完发 's' 指令再清行内值,否则一清就退回 CSS 的屏外起点);
+ *   进场类已摘 ⇒ 直接撤掉行内值,让叠层景深 / morph / 退场关键帧接管。 */
+function spDone(ins, st) {
+  var sp = st.sp;
+  if (sp.out || sp.target !== 0) return;
+  if (st.springIn) {
+    if (sp.panel) sp.panel.setStyle(sp.mode === 'fade' ? { opacity: 1 } : { transform: 'translate3d(0,0,0)', transition: 'none' });
+    if (sp.mask) sp.mask.setStyle({ opacity: 1, transition: 'none' });
+    if (!st.notified) { st.notified = true; ins.callMethod('_onSpringSettled'); }
+    return;
+  }
+  spClear(sp);
+}
+
+function spFrame(ins, tok) {
+  var st = ins.getState();
+  var sp = st.sp;
+  if (!sp || !sp.run || sp.tok !== tok) return;
+  var t = now();
+  var dt = sp.last ? (t - sp.last) / 1000 : 1 / 60;
+  if (dt > 1 / 30) dt = 1 / 30;
+  if (dt < 0) dt = 0;
+  sp.last = t;
+  if (sp.mode === 'fade') {
+    var k = clamp01((t - sp.t0) / RM_FADE_MS);
+    var o = Math.round(k * 1000) / 1000;
+    if (sp.panel) sp.panel.setStyle({ opacity: o });
+    if (sp.mask && !sp.ho) sp.mask.setStyle({ opacity: o, transition: 'none' });
+    if (k >= 1) { sp.run = false; spDone(ins, st); return; }
+  } else {
+    var r = springStep(sp.x, sp.v, sp.target, SPRING_K, sp.c, SPRING_M, dt);
+    sp.x = r.x; sp.v = r.v;
+    if (Math.abs(sp.x - sp.target) < SETTLE_EPS && Math.abs(sp.v) < SETTLE_EPS * 20) {
+      sp.x = sp.target; sp.v = 0; sp.run = false;
+      spPaint(sp, sp.x, false);
+      spDone(ins, st);
+      return;
+    }
+    spPaint(sp, sp.x, false);
+  }
+  spTick(ins, tok);
+}
+
+function spTick(ins, tok) {
+  ins.requestAnimationFrame(function () { spFrame(ins, tok); });
+}
+
+/* 起跑(或改目标):保留当前位置,速度用传进来的(px/s)。没有 requestAnimationFrame 的旧基础库直接到位。 */
+function spGo(ins, st, target, c, v) {
+  var sp = st.sp;
+  sp.mode = 'spring'; sp.target = target; sp.c = c; sp.v = v; sp.last = 0;
+  sp.tok = sp.tok + 1;
+  if (typeof ins.requestAnimationFrame !== 'function') {
+    sp.x = target; sp.v = 0; sp.run = false;
+    spPaint(sp, target, false);
+    spDone(ins, st);
+    return;
+  }
+  sp.run = true;
+  spTick(ins, sp.tok);
+}
+
+/* 逻辑层 → 视图层(cy-sheet 面板 change:gspring):
+ *   'o<序号>[r][h]' 进场 —— r = 减动效(只淡入 150ms,不位移)、h = 交接进场(遮罩已是暗的,不跟位置)
+ *   's<序号>'       逻辑层已摘掉进场类 —— 停稳了就撤掉行内值 */
+function sheetSpring(nv, ov, ins, inst) {
+  if (!nv || nv === ov || !inst) return;
+  var cmd = '' + nv;
+  var st = ins.getState();
+  var ds = (typeof inst.getDataset === 'function' ? inst.getDataset() : null) || {};
+  var mask = ds.mask ? ins.selectComponent(ds.mask) : null;
+  var sp = spEnsure(st, inst, mask);
+  if (cmd.charAt(0) === 's') {
+    st.springIn = false; sp.ho = false;
+    if ((st.sd && st.sd.on) || sp.run || (st.sRest || 0) !== 0) return;
+    spClear(sp);
+    return;
+  }
+  if (cmd.charAt(0) !== 'o') return;
+  var flags = cmd.slice(1);
+  st.springIn = true; st.notified = false; st.sRest = 0; st.sd = null; st.sSettle = false;
+  sp.out = false; sp.floor = 0; sp.v = 0; sp.target = 0;
+  sp.ho = flags.indexOf('h') >= 0;
+  if (sp.ho && sp.mask) sp.mask.setStyle({ opacity: 1, transition: 'none' });
+  if (flags.indexOf('r') >= 0) {
+    sp.mode = 'fade'; sp.x = 0; sp.t0 = now(); sp.last = 0; sp.tok = sp.tok + 1;
+    if (typeof ins.requestAnimationFrame !== 'function') { sp.run = false; spDone(ins, st); return; }
+    sp.run = true;
+    spTick(ins, sp.tok);
+    return;
+  }
+  spGeom(sp, 'vh');
+  sp.x = sp.hid;
+  spPaint(sp, sp.x, false);
+  spGo(ins, st, 0, SPRING_C, 0);
+}
+
 /* 弹层:data-panel(面板选择器)、data-root / data-dragcls(拖拽期间挂在根上的类)、data-off(退场中不接手)、
  *       data-blocked(脏输入或不许随手关 ⇒ 过阈值也只弹回)、data-rm(减动效)、data-wh(窗口高)
  *       或 data-whsel(铺满窗口的遮罩选择器,起拖时在视图层直接量,窗口高不必走 setData)、
@@ -108,9 +322,21 @@ function sheetStart(e, ins) {
   if (flag(ds.off)) return;
   var t = e.touches && e.touches[0];
   if (!t) return;
+  var base = st.sRest || 0;
+  var caught = false;
+  var spring = flag(ds.spring);
+  if (spring && st.sp) {
+    var sp = st.sp;
+    if (sp.out) return;                       // 已经甩出去、等宿主关:不再接
+    if (sp.run && sp.mode !== 'fade') {
+      // 升起 / 吸附途中被手指接住:就地停下,从画面上的位置接着跟手
+      sp.run = false; sp.tok = sp.tok + 1;
+      caught = true; base = sp.disp;
+    }
+  }
   st.sd = {
     y0: t.clientY, y: t.clientY, t: e.timeStamp, py: null, pt: null, on: false,
-    base: st.sRest || 0, off: st.sRest || 0, h: 0,
+    base: base, off: base, h: 0, caught: caught, spring: spring,
     sel: ds.panel, root: ds.root, cls: ds.dragcls,
     rm: flag(ds.rm), blocked: flag(ds.blocked), wh: (ds.wh * 1) || 0, whsel: ds.whsel || '', ph: ds.ph, det: ds.detents || '',
   };
@@ -134,8 +360,19 @@ function sheetMove(e, ins) {
     if (!(d.wh > 0) && d.whsel) d.wh = measure(ins.selectComponent(d.whsel), 'height', 0);
     st.sSettle = false;
     if (d.root && d.cls) { var root = ins.selectComponent(d.root); if (root) root.addClass(d.cls); }
+    if (d.spring) {
+      var sp0 = spEnsure(st, panel, d.whsel ? ins.selectComponent(d.whsel) : null);
+      spGeom(sp0, d.base);
+    }
   }
   d.off = resist(d.base + dy, 0, d.rm);
+  if (d.spring) {
+    // 跟手:位置 1:1(往上照旧 25% 阻尼),遮罩透明度跟着面板位置走
+    var sp1 = st.sp;
+    sp1.x = d.off; sp1.v = 0;
+    spPaint(sp1, d.off, true);
+    return false;
+  }
   panel.setStyle({ transform: 'translate3d(0,' + px(d.off) + 'px,0)', transition: 'none' });
   return false;
 }
@@ -144,6 +381,11 @@ function sheetEnd(e, ins) {
   var st = ins.getState();
   var d = st.sd;
   st.sd = null;
+  if (d && !d.on && d.caught && st.sp) {
+    // 只是按了一下(没拖):接住的弹簧从原地接着跑完
+    spGo(ins, st, st.sp.target, st.sp.c, 0);
+    return;
+  }
   if (!d || !d.on) return;
   if (d.root && d.cls) { var root = ins.selectComponent(d.root); if (root) root.removeClass(d.cls); }
   var panel = ins.selectComponent(d.sel);
@@ -151,6 +393,7 @@ function sheetEnd(e, ins) {
   var v = velocity(d.py, d.pt, d.y, d.t);
   var det = detentOffsets(d.det, d.h, d.wh);
   var r = sheetRelease(d.off, v, d.h, det);
+  if (d.spring && st.sp) { springRelease(ins, st, d, r, det, v); return; }
   if (r.action === 'dismiss' && !d.blocked) {
     // 从手指松开的位置一路落下去;宿主不接这次关闭时由 JS 发 gcmd 复位(见 sheetCmd)
     st.sRest = 0;
@@ -169,6 +412,41 @@ function sheetEnd(e, ins) {
   panel.setStyle({ transform: 'translate3d(0,' + to + 'px,0)', transition: d.off < 0 ? SPRING : SNAP });
 }
 
+/* 弹簧版松手(cy-sheet):判定与上面完全同一套(sheetRelease 的速度 / 位移闸、档位、blocked 守卫),
+ * 只是落点改由弹簧从手指速度起跑。每次真拖拽松手都通知逻辑层一次(dismiss / blocked / snap),
+ * 由它按减动效偏好给一下轻触觉 —— 拖拽途中从不震。 */
+function springRelease(ins, st, d, r, det, v) {
+  var sp = st.sp;
+  var vs = v * 1000;
+  st.sSettle = false;
+  if (r.action === 'dismiss' && !d.blocked) {
+    st.sRest = 0;
+    if (d.rm) {
+      if (sp.panel) sp.panel.setStyle({ transform: 'translate3d(0,100%,0)', transition: 'none' });
+    } else {
+      // 退场不过冲:同刚度、临界阻尼,从松手速度(只取向下分量)落到屏外;遮罩跟着淡
+      sp.out = true; sp.floor = 0;
+      spGo(ins, st, sp.hid, springCritical(SPRING_K, SPRING_M), vs > 0 ? vs : 0);
+    }
+    ins.callMethod('_onGestureRelease', { action: 'dismiss' });
+    return;
+  }
+  var to = r.action === 'snap' ? r.to : nearest(det, d.off);
+  ins.callMethod('_onGestureRelease', r.action === 'dismiss' ? { action: 'blocked' } : { action: 'snap', to: to });
+  st.sRest = to;
+  if (d.rm) {
+    sp.x = to; sp.v = 0; sp.run = false;
+    if (to === 0) {
+      if (st.springIn) spDone(ins, st); else spClear(sp);
+    } else {
+      spPaint(sp, to, true);
+    }
+    return;
+  }
+  sp.floor = d.off < 0 ? -d.off : 0;
+  spGo(ins, st, to, SPRING_C, vs);
+}
+
 /* 吸附回最高档后把行内 transform 撤掉:留着会压住 morph 退场的行内起点和退场关键帧 */
 function sheetSettle(e, ins) {
   var st = ins.getState();
@@ -183,6 +461,15 @@ function sheetSettle(e, ins) {
 function sheetCmd(nv, ov, ins, inst) {
   if (!nv || nv === ov || !inst) return;
   var st = ins.getState();
+  var ds = (typeof inst.getDataset === 'function' ? inst.getDataset() : null) || {};
+  if (flag(ds.spring) && !flag(ds.rm) && st.sp) {
+    // 弹簧版:从屏外(或半路)弹回最高档,遮罩跟着回暗
+    st.sRest = 0; st.sd = null; st.sSettle = false;
+    spEnsure(st, inst, null);
+    st.sp.out = false; st.sp.floor = 0;
+    spGo(ins, st, 0, SPRING_C, 0);
+    return;
+  }
   st.sRest = 0; st.sd = null; st.sSettle = true;
   inst.setStyle({ transform: 'translate3d(0,0,0)', transition: SNAP });
 }
@@ -262,12 +549,16 @@ module.exports = {
   nearest: nearest,
   sheetRelease: sheetRelease,
   swipeRelease: swipeRelease,
+  springStep: springStep,
+  springCritical: springCritical,
+  overshootDisplay: overshootDisplay,
   // 事件
   sheetStart: sheetStart,
   sheetMove: sheetMove,
   sheetEnd: sheetEnd,
   sheetSettle: sheetSettle,
   sheetCmd: sheetCmd,
+  sheetSpring: sheetSpring,
   edgeStart: edgeStart,
   edgeMove: edgeMove,
   edgeEnd: edgeEnd,
