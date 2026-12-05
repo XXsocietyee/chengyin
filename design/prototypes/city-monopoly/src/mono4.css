@@ -1,0 +1,126 @@
+
+/* ================= v13 · glass pop-ups, shrink-behind presentation, 3D icons ================= */
+.phone.presenting, #phone { background: #0B0B0E; }
+#roam { transform-origin: 50% 42%; transition: transform .55s cubic-bezier(.32,.72,0,1), border-radius .55s cubic-bezier(.32,.72,0,1), filter .45s; will-change: transform; }
+#roam.p-card { transform: scale(.965); border-radius: 40px; }
+#roam.p-card.p-drag { transform: scale(calc(.965 - var(--drag, 0) * .05)); transition: transform .08s linear; }
+#roam.p-sheet { transform: scale(.92) translateY(-12px); border-radius: 44px; filter: brightness(.84); }
+#roam.p-sheet.p-dark { filter: brightness(.6); }
+#roam.p-modal { transform: scale(.88); border-radius: 48px; filter: blur(3px) brightness(.7); }
+#ovl { position: absolute; inset: 0; z-index: 700; pointer-events: none; }
+#ovl > * { pointer-events: auto; }
+#ovl .roam-scene-host .pdim { background: rgba(0,0,0,.18); }
+
+/* frosted glass — no outlines, depth comes from blur + shadow */
+.glass { background: rgba(255,255,255,.64); -webkit-backdrop-filter: blur(30px) saturate(190%); backdrop-filter: blur(30px) saturate(190%); box-shadow: 0 22px 54px rgba(0,0,0,.26); }
+
+/* 3D icons */
+.i3 { display: inline-block; flex: none; background-position: center; background-size: contain; background-repeat: no-repeat; vertical-align: middle; }
+.i3.wob { animation: i3wob 2.4s ease-in-out infinite; }
+.i3.float { animation: i3float 2.8s ease-in-out infinite; }
+.i3wrap { display: inline-grid; place-items: center; }
+.i3wrap.idle { animation: i3idle 3.2s ease-in-out infinite; }
+@keyframes i3wob { 0%,70%,100% { transform: rotate(0) scale(1); } 76% { transform: rotate(-12deg) scale(1.12); } 84% { transform: rotate(10deg) scale(1.08); } 92% { transform: rotate(-4deg); } }
+@keyframes i3float { 50% { transform: translateY(-6px) rotate(3deg); } }
+@keyframes i3idle { 0%,100% { transform: translateY(0); } 40% { transform: translateY(-4px) scale(1.06); } 55% { transform: translateY(0) scale(.98); } }
+.gchip .i3 { margin-right: -1px; }
+
+/* place card */
+#ovl .gcard { position: absolute; left: 10px; right: 10px; bottom: 26px; z-index: 60; color: #111; border-radius: 34px; padding: 18px 16px 12px; display: flex; flex-direction: column; gap: 14px; touch-action: pan-y; user-select: none; animation: none; }
+#ovl .gcard.enter-up { animation: gcIn .52s cubic-bezier(.2,1.15,.3,1) both; }
+#ovl .gcard.enter-right { animation: gcRight .42s cubic-bezier(.2,1.1,.3,1) both; }
+#ovl .gcard.enter-left { animation: gcLeft .42s cubic-bezier(.2,1.1,.3,1) both; }
+#ovl .gcard.still { animation: none; }
+#ovl .gcard.dragging { transition: none; }
+@keyframes gcIn { from { transform: translateY(70px) scale(.86); opacity: 0; } }
+@keyframes gcRight { from { transform: translateX(120%) rotate(6deg) scale(.88); opacity: .4; } }
+@keyframes gcLeft { from { transform: translateX(-120%) rotate(-6deg) scale(.88); opacity: .4; } }
+.gc-top { display: flex; align-items: flex-start; gap: 10px; }
+.gc-ttl { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.gc-ttl b { font: 800 22px/1.15 -apple-system, "PingFang SC", sans-serif; letter-spacing: -.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.gc-ttl small { font-size: 13px; color: rgba(60,60,67,.72); }
+#ovl .gc-x { position: static; flex: none; width: 30px; height: 30px; border-radius: 50%; background: rgba(120,120,128,.18); display: grid; place-items: center; color: #3C3C43; border: 0; }
+.gc-acts { display: flex; gap: 10px; align-items: stretch; }
+.gc-main { flex: 1; min-width: 0; height: 60px; border: 0; border-radius: 20px; display: flex; align-items: center; justify-content: center; gap: 8px; font: 800 16px -apple-system, "PingFang SC", sans-serif; color: #fff; transition: transform .15s; }
+.gc-main:active, .gc-round:active { transform: scale(.94); }
+.gc-main.blue { background: linear-gradient(180deg, #3B82F6, #1D63D8); box-shadow: 0 8px 20px rgba(29,99,216,.35); }
+.gc-main.gold { color: #3B2600; background: linear-gradient(180deg, #FFE08A, #F6C544 55%, #E8A92A); box-shadow: 0 8px 22px rgba(232,169,42,.45); animation: goldGlow 2.2s ease-in-out infinite; }
+@keyframes goldGlow { 50% { box-shadow: 0 8px 30px rgba(232,169,42,.7); } }
+.gc-round { width: 62px; flex: none; border: 0; border-radius: 20px; background: rgba(255,255,255,.7); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 6px 0 5px; color: #1C1C1E; box-shadow: 0 2px 8px rgba(0,0,0,.06); transition: transform .15s; }
+.gc-round small { font-size: 10.5px; font-weight: 700; white-space: nowrap; }
+.gc-round.hot { background: linear-gradient(180deg, #FFF4D6, #FFE7A8); }
+.gc-round.hot .gc-rico { animation: i3wob 1.6s ease-in-out infinite; }
+.gc-pics { display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 6px; height: 96px; }
+.gc-pic { border-radius: 16px; background: #DDD center / cover; position: relative; overflow: hidden; }
+.gc-pic.big { animation: kenburns 9s ease-in-out infinite alternate; background-size: 118%; }
+@keyframes kenburns { from { background-position: 40% 45%; } to { background-position: 60% 55%; } }
+.gc-pic em { position: absolute; inset: 0; display: grid; place-items: center; background: rgba(0,0,0,.38); color: #fff; font: 800 15px -apple-system; font-style: normal; }
+.gc-owner { position: absolute; left: 8px; bottom: 8px; display: inline-flex; align-items: center; gap: 5px; padding: 3px 9px 3px 3px; border-radius: 14px; background: rgba(0,0,0,.55); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); color: #fff; font-size: 11.5px; font-weight: 700; }
+.gc-chips { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.gc-chip { border-radius: 18px; background: rgba(255,255,255,.62); padding: 8px 4px 7px; display: flex; flex-direction: column; align-items: center; gap: 1px; }
+.gc-chip b { font: 800 17px -apple-system, "PingFang SC"; color: #111; } .gc-chip small { font-size: 11px; color: rgba(60,60,67,.7); font-weight: 600; }
+.gc-chip.violet b { color: #6D28D9; } .gc-chip.teal b { color: #0F8F83; } .gc-chip.warn { background: rgba(255,214,102,.45); } .gc-chip.warn b { color: #A15C00; }
+.gc-foot { display: flex; align-items: center; gap: 8px; }
+.gc-nav { flex: none; width: 34px; height: 34px; border-radius: 50%; border: 0; background: rgba(120,120,128,.16); color: #1C1C1E; font: 600 22px/1 -apple-system; display: grid; place-items: center; padding-bottom: 3px; }
+.gc-nav:active { transform: scale(.9); }
+.gc-hint { flex: 1; min-width: 0; display: flex; align-items: center; gap: 6px; font-size: 12px; color: rgba(60,60,67,.8); line-height: 1.35; }
+.gc-hint span { overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+
+/* centered confirm pop-up */
+.gm-host { position: absolute; inset: 0; z-index: 900; display: grid; place-items: center; }
+.gm-dim { position: absolute; inset: 0; background: rgba(0,0,0,.22); animation: gmFade .3s ease both; }
+@keyframes gmFade { from { opacity: 0; } }
+.gmodal { position: relative; width: 318px; border-radius: 34px; padding: 22px 18px 14px; text-align: center; color: #111; background: rgba(255,255,255,.72); animation: gmZoom .5s cubic-bezier(.2,1.25,.3,1) both; display: flex; flex-direction: column; align-items: center; }
+@keyframes gmZoom { from { transform: scale(.6); opacity: 0; } 60% { opacity: 1; } }
+.gm-ic { position: relative; width: 96px; height: 96px; display: grid; place-items: center; margin-top: -58px; }
+.gm-glow { position: absolute; inset: 6px; border-radius: 50%; background: radial-gradient(circle, rgba(255,214,102,.75), rgba(255,214,102,0) 70%); animation: gmGlow 2s ease-in-out infinite; }
+@keyframes gmGlow { 50% { transform: scale(1.18); opacity: .7; } }
+.gm-title { font: 800 21px -apple-system, "PingFang SC"; margin-top: 6px; }
+.gm-body { margin: 6px 4px 0; font-size: 13.5px; line-height: 1.45; color: rgba(60,60,67,.82); }
+.gm-rows { align-self: stretch; margin: 14px 0 16px; border-radius: 20px; background: rgba(255,255,255,.6); padding: 4px 12px; }
+.gm-row { display: flex; align-items: center; gap: 10px; padding: 9px 0; font-size: 14.5px; animation: gmRow .4s cubic-bezier(.2,1.2,.3,1) both; }
+.gm-row + .gm-row { box-shadow: 0 -1px 0 rgba(60,60,67,.1); }
+.gm-row > span:not(.i3) { flex: 1; text-align: left; color: #3C3C43; } .gm-row b { font-weight: 800; } .gm-row b.neg { color: #C2362B; } .gm-row b.pos { color: #6D28D9; }
+@keyframes gmRow { from { transform: translateY(10px); opacity: 0; } }
+.gm-ok { align-self: stretch; height: 56px; border: 0; border-radius: 19px; display: flex; align-items: center; justify-content: center; gap: 8px; font: 800 17px -apple-system, "PingFang SC"; color: #3B2600; background: linear-gradient(180deg, #FFE08A, #F6C544 55%, #E8A92A); box-shadow: 0 8px 22px rgba(232,169,42,.45); }
+.gm-no { margin-top: 4px; height: 44px; align-self: stretch; border: 0; background: none; font: 600 16px -apple-system, "PingFang SC"; color: #3C3C43; }
+.gm-ok:active, .gm-no:active { transform: scale(.96); }
+
+/* light sheets become glass and rise with a spring */
+#ovl .psheet.light.glass { background: rgba(248,248,250,.8); box-shadow: 0 -14px 44px rgba(0,0,0,.2); }
+#ovl .psheet.is-in:not(.still) { animation: sheetIn .5s cubic-bezier(.2,1,.3,1) both; }
+#ovl .pdim.is-in:not(.still) { animation: gmFade .35s ease both; }
+@keyframes sheetIn { from { transform: translateY(100%); } }
+#ovl .psheet.light .gstats > span, #ovl .psheet.light .gc-chip { background: rgba(255,255,255,.66); }
+.rb-ic .i3 { filter: drop-shadow(0 2px 3px rgba(0,0,0,.18)); }
+.rb-ic { background: rgba(255,255,255,.78) !important; }
+.gstats .i3, .gc-icons .i3 { animation: i3idle 3.2s ease-in-out infinite; }
+.gstats > span:nth-child(2) .i3 { animation-delay: .2s; } .gstats > span:nth-child(3) .i3 { animation-delay: .4s; } .gstats > span:nth-child(4) .i3 { animation-delay: .6s; }
+
+/* route banner, toasts and banners as glass */
+.groute.glass { background: rgba(255,255,255,.7); color: #111; } .groute.glass small { color: rgba(60,60,67,.7); }
+.gbanner { background: rgba(255,255,255,.72) !important; color: #111 !important; -webkit-backdrop-filter: blur(26px) saturate(180%); backdrop-filter: blur(26px) saturate(180%); box-shadow: 0 16px 40px rgba(0,0,0,.22); animation: bannerDrop .55s cubic-bezier(.2,1.3,.3,1) both; }
+.gbanner small { color: rgba(60,60,67,.75) !important; }
+@keyframes bannerDrop { from { transform: translateY(-120%) scale(.9); opacity: 0; } }
+.gb-ic { display: grid; place-items: center; } .gb-ic .i3 { width: 26px !important; height: 26px !important; }
+
+/* celebration */
+.gcele { position: absolute; inset: 0; z-index: 960; pointer-events: none; display: grid; place-items: center; }
+.gc-big { animation: celeBig 1.6s cubic-bezier(.2,1.3,.3,1) both; filter: drop-shadow(0 14px 24px rgba(0,0,0,.3)); }
+@keyframes celeBig { 0% { transform: scale(.2) rotate(-25deg); opacity: 0; } 25% { transform: scale(1.12) rotate(6deg); opacity: 1; } 40% { transform: scale(1) rotate(0); } 80% { transform: scale(1) translateY(-6px); opacity: 1; } 100% { transform: scale(.7) translateY(-60px); opacity: 0; } }
+.gburst { position: absolute; left: 50%; top: 50%; animation: burst 1.2s cubic-bezier(.15,.8,.3,1) both; }
+@keyframes burst { from { transform: translate(-50%,-50%) scale(.3); opacity: 1; } 70% { opacity: 1; } to { transform: translate(calc(-50% + var(--x)), calc(-50% + var(--y) + 60px)) rotate(var(--r)) scale(1); opacity: 0; } }
+.flycoin2 { background: var(--coinimg) center / contain no-repeat !important; background-color: transparent !important; box-shadow: none !important; width: 24px !important; height: 24px !important; margin: -12px !important; border-radius: 0 !important; }
+
+/* chance card uses 3D icons */
+.gch-front > span .i3, .gch-back .i3 { display: block; }
+
+/* credits list in the side panel */
+#credits { margin: 6px 0 0; padding-left: 16px; font-size: 11px; line-height: 1.5; color: #8A8F98; max-height: 180px; overflow-y: auto; }
+#credits a { color: inherit; }
+
+@media (prefers-reduced-motion: reduce) {
+  #roam, #ovl .gcard, .gmodal, .gm-row, .gburst, .gc-big, .i3, .i3wrap, .gc-pic.big, .gc-main.gold, #ovl .psheet { animation: none !important; transition: none !important; }
+  #roam.p-card, #roam.p-sheet, #roam.p-modal { transform: none; }
+}
+@media (prefers-reduced-transparency: reduce) { .glass, .gmodal, #ovl .psheet.light.glass { background: #F7F7F9; -webkit-backdrop-filter: none; backdrop-filter: none; } }

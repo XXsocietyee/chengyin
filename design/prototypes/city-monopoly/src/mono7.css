@@ -1,0 +1,50 @@
+
+/* ================= v16 · dark look: warm night city, smoked glass, one warm ink ================= */
+#phone.dk { --glass: rgba(28,28,30,.66); --glass-strong: rgba(30,30,32,.84); --surf: rgba(255,255,255,.06); --surf-2: rgba(255,255,255,.1);
+  --shadow-1: 0 2px 10px rgba(0,0,0,.32); --shadow-3: 0 26px 60px rgba(0,0,0,.55); --ink: #F5F5F7; --ink-2: rgba(235,235,245,.6); --hair: rgba(255,255,255,.08);
+  --violet: #F5F5F7; --teal: #F5F5F7; --amber: #FFD60A; --red: #FF6961; background: #000; color-scheme: dark; }
+#phone.dk #roam { background: #0A0A0B; }
+#phone.dk .glass::before { background: linear-gradient(180deg, rgba(255,255,255,.13), rgba(255,255,255,0) 38%); }
+#phone.dk .glass { box-shadow: var(--shadow-3), inset 0 .5px 0 rgba(255,255,255,.16); }
+
+/* HUD over the night map */
+#phone.dk .gh-title b { color: var(--ink); text-shadow: 0 1px 10px rgba(0,0,0,.7); } #phone.dk .gh-title small { color: var(--ink-2); text-shadow: 0 1px 6px rgba(0,0,0,.8); }
+#phone.dk .gchip, #phone.dk .searchbar, #phone.dk .gr-btn, #phone.dk .gcam-btn:not(.at):not(.own) { color: var(--ink); box-shadow: var(--shadow-1), inset 0 .5px 0 rgba(255,255,255,.14) !important; }
+#phone.dk .searchbar input, #phone.dk .addrbar__in { color: var(--ink); } #phone.dk .searchbar input::placeholder { color: var(--ink-2); }
+#phone.dk .searchbar svg, #phone.dk .gr-btn svg, #phone.dk .gcam-btn:not(.at):not(.own) svg { color: var(--ink) !important; }
+#phone.dk .gchip .dot { border-color: #0A0A0B; }
+
+/* place card */
+#phone.dk #ovl .gcard { color: var(--ink); }
+#phone.dk .gc-round, #phone.dk .gc-chip, #phone.dk .gm-rows { background: var(--surf); box-shadow: none; color: var(--ink); }
+#phone.dk .gc-round.hot { background: linear-gradient(180deg, rgba(246,197,68,.26), rgba(232,169,42,.14)); }
+#phone.dk .gc-chip b, #phone.dk .gm-row b { color: var(--ink); }
+#phone.dk .gc-chip.violet b, #phone.dk .gm-row b.pos { color: var(--violet); } #phone.dk .gc-chip.teal b { color: var(--teal); }
+#phone.dk .gc-chip.warn { background: rgba(246,197,68,.14); } #phone.dk .gc-chip.warn b { color: var(--amber); } #phone.dk .gm-row b.neg { color: var(--red); }
+#phone.dk .gc-x, #phone.dk .gc-nav { background: var(--surf-2) !important; color: var(--ink) !important; }
+#phone.dk .gc-pic { background-color: #1C1C1E; }
+
+/* centred pop-up */
+#phone.dk .gm-row > span:not(.i3), #phone.dk .gm-no { color: var(--ink-2); } #phone.dk .gm-row + .gm-row { box-shadow: 0 -1px 0 var(--hair); }
+#phone.dk .gm-dim, #phone.dk #ovl .roam-scene-host .pdim { background: rgba(0,0,0,.42); }
+#phone.dk .gm-glow { background: radial-gradient(circle, rgba(255,200,90,.55), rgba(255,200,90,0) 70%); }
+
+/* sheets: the mini-program's own dark screens, warmed and made of smoked glass */
+#phone.dk #ovl .psheet.glass { background: rgba(18,18,20,.9); color: var(--ink); box-shadow: 0 -18px 50px rgba(0,0,0,.5); }
+#phone.dk .psheet__grab, #phone.dk .sheet-grab { background: rgba(255,255,255,.24); }
+#phone.dk .deed, #phone.dk .bd-stats, #phone.dk .bd-list, #phone.dk .gdeed, #phone.dk .gstats span, #phone.dk .gempty, #phone.dk .gtoggle, #phone.dk .goffers button:not(.on), #phone.dk .gmini, #phone.dk .gdist > span, #phone.dk .glevels span { background: var(--surf); }
+#phone.dk .gdeed { box-shadow: inset 0 .5px 0 rgba(255,255,255,.1), 0 14px 34px rgba(0,0,0,.35); }
+#phone.dk .cm-group, #phone.dk .cm-post, #phone.dk .cm-act, #phone.dk .cm-qchips div:not(.on), #phone.dk .cm-field, #phone.dk .cm-faces i:not(.hit):not(.w), #phone.dk .cm-tags span, #phone.dk .bd-item .im, #phone.dk .bd-dist .bar, #phone.dk .gd-tag, #phone.dk .gr-tags span, #phone.dk .glevels em { background-color: var(--surf-2); }
+#phone.dk #ovl .psheet.glass .gstats > span, #phone.dk #ovl .psheet.glass .gc-chip { background: var(--surf); }
+#phone.dk .rb-ic { background: var(--surf-2) !important; }
+#phone.dk .gtile { background-color: #1C1C1E; }
+
+/* route bar, banners */
+#phone.dk .groute.glass { background: var(--glass-strong); color: var(--ink); } #phone.dk .groute.glass small { color: var(--ink-2); }
+#phone.dk .gbanner { background: var(--glass-strong) !important; color: var(--ink) !important; box-shadow: var(--shadow-3), inset 0 .5px 0 rgba(255,255,255,.14); } #phone.dk .gbanner small { color: var(--ink-2) !important; }
+#phone.dk .gctx { color: var(--ink); } #phone.dk .gctx button { color: var(--ink); } #phone.dk .gctx button small { color: var(--ink-2); } #phone.dk .gctx button + button { box-shadow: 0 -1px 0 var(--hair); } #phone.dk .gctx button:active { background: var(--surf-2); }
+
+/* chance card front stays paper (it is a printed card), its back gets a night edge */
+#phone.dk .gch-back { border-color: #1C1C1E; }
+
+@media (prefers-reduced-transparency: reduce) { #phone.dk .glass, #phone.dk .gmodal, #phone.dk #ovl .psheet.glass { background: #1C1C1E; } }

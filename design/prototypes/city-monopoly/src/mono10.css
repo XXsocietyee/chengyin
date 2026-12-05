@@ -1,0 +1,47 @@
+
+/* ================= v19 · solid pop-ups (Revolut-style): opaque graphite, soft top light, pill buttons; full-screen camera ================= */
+#phone.dk { --pop: linear-gradient(180deg, #2A2A2D 0%, #1C1C1E 46%, #161618 100%); --pop-flat: #1C1C1E; --pop-edge: inset 0 0 0 1px rgba(255,255,255,.07), inset 0 1px 0 rgba(255,255,255,.08);
+  --pill-2: #3A3A3C; --ink-2: rgba(235,235,245,.62); }
+#phone.dk .glass::before { display: none; }
+/* place card, modal, menus, banners, route bar: opaque */
+#phone.dk .pc16 .pc-face, #phone.dk .gmodal, #phone.dk .gctx, #phone.dk .gbanner, #phone.dk .groute.glass {
+  background: var(--pop) !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+#phone.dk .pc16 .pc-front, #phone.dk .pc16 .pc-back, #phone.dk .pc16.mine .pc-front { box-shadow: 0 30px 70px rgba(0,0,0,.7), var(--pop-edge); }
+#phone.dk .pc16 .pc-face, #phone.dk .pc16 { border-radius: 36px; } #phone.dk .pc16 .pc-photo { border-radius: 26px; }
+#phone.dk .pc16 .pc-tail, #phone.dk .pc16.mine .pc-tail { background: #161618; }
+#phone.dk .gmodal { border-radius: 40px; box-shadow: 0 30px 80px rgba(0,0,0,.75), var(--pop-edge); padding: 26px 20px 18px; }
+#phone.dk .gctx, #phone.dk .gbanner { box-shadow: 0 20px 50px rgba(0,0,0,.6), var(--pop-edge) !important; }
+#phone.dk .groute.glass { box-shadow: 0 16px 40px rgba(0,0,0,.6), var(--pop-edge); }
+/* sheets: one solid panel with big top corners and a grabber */
+#phone.dk #ovl .psheet.glass { background: var(--pop-flat); border-radius: 40px 40px 0 0; box-shadow: 0 -20px 60px rgba(0,0,0,.6), inset 0 1px 0 rgba(255,255,255,.08); -webkit-backdrop-filter: none; backdrop-filter: none; }
+#phone.dk .psheet__grab, #phone.dk .sheet-grab { background: rgba(255,255,255,.22); width: 36px; height: 5px; border-radius: 3px; }
+#phone.dk .gdeed, #phone.dk .gstats span, #phone.dk .gempty, #phone.dk .gtoggle, #phone.dk .gmini, #phone.dk .gdist > span, #phone.dk .glevels span { background: #2C2C2E; }
+#phone.dk .gd-band { background: color-mix(in srgb, var(--cc, #8E8E93) 18%, #2C2C2E); }
+/* the HUD over the map: solid too, so the map stays the only "picture" */
+#phone.dk .gchip, #phone.dk .searchbar, #phone.dk .gr-btn, #phone.dk .gcam-btn:not(.at):not(.own) { background: rgba(28,28,30,.94) !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; box-shadow: 0 6px 18px rgba(0,0,0,.45), inset 0 0 0 1px rgba(255,255,255,.07) !important; }
+/* surfaces inside a pop-up: one step lighter, no transparency */
+#phone.dk .pc-st, #phone.dk .pc-whys, #phone.dk .gm-rows, #phone.dk .gc-chip, #phone.dk .gc-round, #phone.dk .pc-acts .gc-round { background: #2C2C2E; }
+
+/* buttons: white pill = do it, graphite pill = the other choice */
+#phone.dk .gc-main, #phone.dk .gm-ok, #phone.dk .pc16 .pc-main .gc-main { height: 54px; border-radius: 27px; font: 600 17px -apple-system, "PingFang SC", sans-serif; letter-spacing: 0; gap: 8px; }
+#phone.dk .gc-main.gold, #phone.dk .gm-ok { background: #FFFFFF; color: #000; box-shadow: none; }
+#phone.dk .gc-main.blue { background: var(--pill-2); color: #F5F5F7; }
+#phone.dk .gm-no { height: 54px; border-radius: 27px; margin-top: 10px; background: var(--pill-2); color: #F5F5F7; font: 600 17px -apple-system, "PingFang SC", sans-serif; }
+#phone.dk .gm-title { font-weight: 700; font-size: 22px; } #phone.dk .gm-body { color: rgba(235,235,245,.62); }
+#phone.dk .pc-acts .gc-round, #phone.dk .pc16 .pc-acts .gc-round { height: 48px; border-radius: 24px; }
+#phone.dk .pc-x, #phone.dk .pc-back .pc-x { width: 34px; height: 34px; background: #2C2C2E; color: #F5F5F7; box-shadow: inset 0 0 0 1px rgba(255,255,255,.08); }
+#phone.dk .pc-photo .pc-x { background: rgba(0,0,0,.5); }
+/* dim behind pop-ups: plain black with a faint floor glow */
+#phone.dk .gm-dim, #phone.dk #ovl .roam-scene-host .pdim { background: radial-gradient(120% 60% at 50% 100%, rgba(60,60,64,.35), rgba(0,0,0,0) 60%), rgba(0,0,0,.62); }
+
+/* camera: full screen, viewfinder in the middle, shutter in thumb reach */
+#phone .cam { top: 0 !important; left: 0; right: 0; bottom: 0; height: auto; border-radius: 0; background: #000; z-index: 820; }
+#phone .cam .cam__live, #phone .cam canvas#camc { position: absolute; left: 0; right: 0; top: 118px; width: 100%; height: auto; aspect-ratio: 6 / 7; border-radius: 0; }
+#phone .cam::after { content: ""; position: absolute; left: 0; right: 0; top: 118px; aspect-ratio: 6 / 7; pointer-events: none;
+  background: linear-gradient(#fff, #fff) 33.3% 0 / 1px 100% no-repeat, linear-gradient(#fff, #fff) 66.6% 0 / 1px 100% no-repeat, linear-gradient(#fff, #fff) 0 33.3% / 100% 1px no-repeat, linear-gradient(#fff, #fff) 0 66.6% / 100% 1px no-repeat; opacity: .14; }
+#phone .cam .cam__x { left: 18px; top: 60px; width: 36px; height: 36px; background: #1C1C1E; }
+#phone .cam .camtag { position: absolute; left: 50%; top: 62px; transform: translateX(-50%); height: 32px; display: inline-flex; align-items: center; gap: 6px; padding: 0 14px; border-radius: 16px; background: #1C1C1E; color: #fff; font: 600 14px -apple-system, "PingFang SC"; white-space: nowrap; z-index: 2; }
+#phone .cam .cam__shutter { left: 50%; bottom: 64px; width: 76px; height: 76px; margin-left: -38px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 5px #000, 0 0 0 9px rgba(255,255,255,.9); }
+#phone .cam .cam__shutter:active { transform: scale(.92); }
+#phone .cam .cam__full, #phone .cam .cam__flip { display: none; }
+#phone.dk .i3.i3-footprints { filter: invert(.88) brightness(1.1) !important; }

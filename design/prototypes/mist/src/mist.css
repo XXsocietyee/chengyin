@@ -1,0 +1,120 @@
+
+/* ================= 迷雾 Mist · prototype styles =================
+   Mini-program base (black sheets, stat card, 更多 / centre / 拍照) + game feel borrowed from the City Monopoly prototype
+   (card on its pin that flips, colour = kind, pill buttons, less text). */
+:root { --m-ink: #F5F5F7; --m-ink2: rgba(235,235,245,.62); --m-surf: #1C1C1E; --m-surf2: #2C2C2E; --m-pill2: #3A3A3C; --m-spring: cubic-bezier(.2,1.25,.3,1); --m-snap: cubic-bezier(.2,.9,.25,1); }
+body { margin: 0; background: #0B0B0D; color: #E8E8EA; font: 14px/1.5 -apple-system, "PingFang SC", "Helvetica Neue", sans-serif; padding: 16px; }
+.stage { display: flex; gap: 36px; justify-content: center; align-items: flex-start; flex-wrap: wrap; }
+.mside { width: min(420px, 100%); display: flex; flex-direction: column; gap: 14px; }
+.mcard { background: #161618; border-radius: 22px; padding: 18px; box-shadow: inset 0 0 0 1px rgba(255,255,255,.06); }
+.mcard h1 { margin: 0 0 6px; font: 800 26px -apple-system, "PingFang SC"; } .mcard h2 { margin: 0 0 6px; font: 700 18px -apple-system; } .mcard h3 { margin: 14px 0 6px; font: 700 11px -apple-system; letter-spacing: .08em; color: #8A8F98; }
+.mcard p { margin: 0 0 10px; color: #B8BBC2; } .mhint { font-size: 12.5px; }
+.mbtns { display: flex; flex-wrap: wrap; gap: 8px; } .mbtns button { height: 36px; padding: 0 14px; border: 0; border-radius: 18px; background: #2C2C2E; color: #F5F5F7; font: 600 13px -apple-system, "PingFang SC"; } .mbtns button.pri { background: #F5F5F7; color: #000; }
+.mbtns button:active { transform: scale(.96); } kbd { background: #2C2C2E; border-radius: 5px; padding: 1px 5px; font: 11px ui-monospace, Menlo; }
+.pad { width: 120px; height: 120px; border-radius: 50%; border: 1.5px dashed #444; position: relative; touch-action: none; margin: 6px auto 0; } .pad i { position: absolute; left: 50%; top: 50%; width: 46px; height: 46px; margin: -23px; border-radius: 50%; background: #F5F5F7; }
+#credits { margin: 0; padding-left: 16px; font-size: 11px; color: #8A8F98; max-height: 120px; overflow-y: auto; } #mperf { margin-top: 10px; font: 600 11px ui-monospace, Menlo; color: #8A8F98; }
+#phone { background: #000; } #map { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; display: block; }
+#ui { position: absolute; inset: 0; pointer-events: none; } #ui > * { pointer-events: auto; }
+#ov { position: absolute; inset: 0; z-index: 700; pointer-events: none; } #ov > * { pointer-events: auto; }
+.sbar { color: #fff; } .num { font-family: ui-rounded, "SF Pro Rounded", -apple-system, sans-serif; font-variant-numeric: tabular-nums; }
+button { font-family: inherit; -webkit-tap-highlight-color: transparent; cursor: pointer; }
+
+/* walking: stat card + trio, as in the mini-program */
+.pcard { background: #000; color: #fff; padding: 12px 14px 14px; display: flex; flex-direction: column; justify-content: space-between; box-shadow: inset 0 0 0 1px rgba(255,255,255,.08); }
+.pcard__title { flex: 1; min-width: 0; } .pcard__rules { border: 0; background: none; color: #99A1AF; padding: 0; width: 32px; height: 32px; }
+.pstat { border: 0; background: none; padding: 0; color: inherit; } .mpocket { position: relative; } .mpocket .pstat__l { color: #F5F5F7; }
+.mpocket::before { content: ""; position: absolute; inset: -8px -6px; border-radius: 16px; background: rgba(255,255,255,.08); z-index: -1; } .pcard__row { position: relative; z-index: 0; }
+.pact { border: 0; background: none; padding: 0; } .pact__ic { display: grid; place-items: center; background: #000; color: #fff; box-shadow: inset 0 0 0 1px rgba(255,255,255,.1); } .pact__ic.is-ready { background: #F5F5F7; } .pact__ic.is-ready .pic { filter: invert(1); }
+.pact:active .pact__ic { transform: scale(.94); } .pact__ic { transition: transform .15s; }
+.mhold { position: absolute; inset: -6px; width: 76px; height: 76px; transform: rotate(-90deg); pointer-events: none; } .mhold circle { fill: none; stroke: #FF453A; stroke-width: 4; stroke-linecap: round; opacity: 0; }
+.mrail { position: absolute; right: 14px; bottom: 318px; z-index: 41; } .mrail button { width: 44px; height: 44px; border: 0; border-radius: 50%; background: #000; color: #fff; display: grid; place-items: center; box-shadow: 0 6px 18px rgba(0,0,0,.4), inset 0 0 0 1px rgba(255,255,255,.1); }
+
+/* one prompt at a time */
+.mprompt { position: absolute; left: 12px; right: 12px; top: 62px; z-index: 600; display: flex; align-items: center; gap: 10px; min-height: 56px; padding: 9px 12px; box-sizing: border-box; border-radius: 20px; background: #000; color: #fff; box-shadow: 0 14px 36px rgba(0,0,0,.5), inset 0 0 0 1px rgba(255,255,255,.1); animation: mDrop .55s var(--m-spring) both; }
+@keyframes mDrop { from { transform: translateY(-130%) scale(.92); opacity: 0; } }
+.mp-ic { flex: none; width: 34px; height: 34px; border-radius: 50%; overflow: hidden; display: grid; place-items: center; color: #FFD60A; } .mp-ic svg { display: block; }
+.mprompt span { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; } .mprompt b { font: 600 15px -apple-system, "PingFang SC"; } .mprompt small { font-size: 12.5px; line-height: 1.35; color: var(--m-ink2); }
+.mprompt em { flex: none; font: 800 12px ui-rounded, -apple-system; font-style: normal; color: var(--m-ink2); } .mprompt.coach { box-shadow: 0 14px 36px rgba(0,0,0,.5), inset 0 0 0 1.5px rgba(255,255,255,.5); }
+#phone[data-screen="settle"] .mprompt, #phone[data-screen="home"] .mprompt { display: none; }
+.mfly { position: absolute; z-index: 650; pointer-events: none; } .mfly svg, .stk { display: block; filter: drop-shadow(0 4px 8px rgba(0,0,0,.45)); }
+.mflash { position: absolute; inset: 0; z-index: 960; background: #fff; pointer-events: none; animation: mFlash .42s ease-out forwards; } @keyframes mFlash { to { opacity: 0; } }
+.mcf { position: absolute; z-index: 990; border-radius: 1.5px; pointer-events: none; }
+.mtoast { position: absolute; left: 50%; bottom: 330px; transform: translateX(-50%); z-index: 950; padding: 9px 14px; border-radius: 18px; background: #000; color: #fff; font-size: 13px; white-space: nowrap; box-shadow: inset 0 0 0 1px rgba(255,255,255,.12); animation: mFade .25s ease both; } @keyframes mFade { from { opacity: 0; } }
+
+/* buttons */
+.mbtn { width: 100%; height: 54px; border: 0; border-radius: 27px; background: #fff; color: #000; font: 600 17px -apple-system, "PingFang SC"; display: flex; align-items: center; justify-content: center; gap: 8px; transition: transform .15s, opacity .2s; }
+.mbtn:active { transform: scale(.97); } .mbtn:disabled { background: var(--m-pill2); color: var(--m-ink2); } .mbtn.ghost { background: var(--m-pill2); color: #fff; }
+.mx { position: absolute; z-index: 3; width: 36px; height: 36px; border: 0; border-radius: 50%; display: grid; place-items: center; background: var(--m-surf2); color: #fff; box-shadow: inset 0 0 0 1px rgba(255,255,255,.08); } .mx::after { content: ""; position: absolute; inset: -5px; }
+
+/* place card on its pin; flips on tap */
+.mcard2 { position: absolute; width: 290px; height: 286px; z-index: 60; perspective: 1300px; color: var(--m-ink); animation: mPop .6s var(--m-spring) both; transform-origin: var(--tx, 50%) 110%; cursor: pointer; }
+@keyframes mPop { from { transform: scale(.1); opacity: 0; } }
+.mc-in { position: absolute; inset: 0; transform-style: preserve-3d; -webkit-transform-style: preserve-3d; transition: transform .7s var(--m-spring); } .flipped > .mc-in { transform: rotateY(180deg); }
+.mc-face { position: absolute; inset: 0; border-radius: 32px; -webkit-backface-visibility: hidden; backface-visibility: hidden; background: linear-gradient(180deg, #2A2A2D, #1C1C1E 46%, #161618); box-shadow: 0 28px 64px rgba(0,0,0,.65), inset 0 0 0 1px rgba(255,255,255,.08); padding: 10px; box-sizing: border-box; display: flex; flex-direction: column; gap: 10px; transition: visibility 0s .16s; }
+.mc-back, .mr-back { transform: rotateY(180deg); } .flipped > .mc-in > .mc-front, .flipped > .mc-in > .mr-front, :not(.flipped) > .mc-in > .mc-back, :not(.flipped) > .mc-in > .mr-back { visibility: hidden; }
+.mc-tag { position: absolute; left: 50%; top: -14px; transform: translateX(-50%); z-index: 3; height: 28px; padding: 0 12px 0 10px; border-radius: 14px; display: inline-flex; align-items: center; gap: 6px; background: var(--cc); color: var(--ci); font: 800 13px -apple-system, "PingFang SC"; box-shadow: 0 0 0 3px #1C1C1E; } .mc-tag i { width: 7px; height: 7px; border-radius: 50%; background: currentColor; opacity: .85; }
+.mc-photo { position: relative; height: 166px; flex: none; border-radius: 23px; background: #2A2A2D center / cover; overflow: hidden; } .mc-photo::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0,0,0,0) 45%, rgba(0,0,0,.66)); }
+.mc-photo .mx { right: 10px; top: 10px; background: rgba(0,0,0,.5); } .mc-turn { position: absolute; left: 10px; top: 10px; z-index: 2; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: rgba(0,0,0,.5); color: #fff; font-size: 16px; }
+.mc-name { position: absolute; left: 12px; right: 12px; bottom: 11px; z-index: 1; color: #fff; display: flex; flex-direction: column; gap: 2px; } .mc-name b { font: 800 22px/1.1 -apple-system, "PingFang SC"; } .mc-name small { font-size: 12.5px; opacity: .85; }
+.mc-done { height: 54px; border-radius: 27px; background: var(--m-surf2); display: flex; align-items: center; justify-content: center; gap: 8px; font: 600 15px -apple-system, "PingFang SC"; color: #30D158; }
+.mc-back { padding: 14px; gap: 10px; } .mc-bh { display: flex; align-items: flex-start; gap: 8px; } .mc-bh > span:first-child { flex: 1; display: flex; flex-direction: column; gap: 2px; } .mc-bh b { font: 800 18px -apple-system, "PingFang SC"; } .mc-bh small { font-size: 12px; color: var(--m-ink2); }
+.mc-bh .mc-turn, .mc-bh .mx { position: static; flex: none; background: var(--m-surf2); width: 34px; height: 34px; } .mc-back p { margin: 0; font-size: 15px; line-height: 1.55; color: var(--m-ink); }
+.mc-who { margin-top: auto; display: flex; align-items: center; font-size: 12.5px; color: var(--m-ink2); } .mc-who i { width: 26px; height: 26px; margin-right: -6px; border-radius: 50%; display: grid; place-items: center; font: 800 11px -apple-system; font-style: normal; color: #fff; box-shadow: 0 0 0 2px #1C1C1E; } .mc-who span { margin-left: 14px; }
+.mc-tail { position: absolute; top: 100%; left: var(--tx, 50%); width: 22px; height: 12px; margin: -1px 0 0 -11px; background: #161618; clip-path: polygon(0 0, 100% 0, 50% 100%); } .notail .mc-tail, .flipped .mc-tail { opacity: 0; }
+
+/* pocket reveal */
+.mdim { position: absolute; inset: 0; background: rgba(0,0,0,.62); animation: mFade .25s ease both; }
+.mrev-host { position: absolute; inset: 0; z-index: 820; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px; }
+.mrev { position: relative; width: 270px; height: 340px; perspective: 1300px; color: var(--m-ink); animation: mRev .6s var(--m-spring) both; cursor: pointer; } @keyframes mRev { from { transform: translateY(80px) scale(.7) rotate(-6deg); opacity: 0; } }
+.mr-front, .mr-back { align-items: center; justify-content: center; text-align: center; gap: 8px; padding: 22px; border-radius: 36px; }
+.mr-front { box-shadow: 0 28px 64px rgba(0,0,0,.65), inset 0 0 0 1px rgba(255,255,255,.08), inset 0 0 60px color-mix(in srgb, var(--cc) 22%, transparent); }
+.mr-n { position: absolute; top: 16px; left: 0; right: 0; font: 700 12px ui-rounded, -apple-system; color: var(--m-ink2); } .mr-art { animation: mFloat 3s ease-in-out infinite; } @keyframes mFloat { 50% { transform: translateY(-7px) rotate(3deg); } } .mr-art.sm { animation: none; }
+.mr-front b, .mr-back b { font: 700 22px -apple-system, "PingFang SC"; } .mr-front small, .mr-back small { font-size: 12.5px; color: var(--m-ink2); } .mr-back p { margin: 4px 0; font-size: 16px; line-height: 1.6; }
+.mrev-next { position: relative; width: 270px; }
+
+/* sheets */
+.msheet-host { position: absolute; inset: 0; z-index: 800; }
+.msheet { position: absolute; left: 0; right: 0; bottom: 0; max-height: 78%; overflow-y: auto; scrollbar-width: none; box-sizing: border-box; padding: 64px 16px 44px; border-radius: 38px 38px 0 0; background: var(--m-surf); color: var(--m-ink); box-shadow: 0 -20px 60px rgba(0,0,0,.6), inset 0 1px 0 rgba(255,255,255,.08); animation: mUp .42s var(--m-snap) both; display: flex; flex-direction: column; gap: 12px; }
+.msheet.full { top: 64px; max-height: none; } @keyframes mUp { from { transform: translateY(100%); } }
+.msheet > .mx { left: 16px; top: 16px; } .msheet::before { content: ""; position: absolute; left: 50%; top: 8px; width: 36px; height: 5px; margin-left: -18px; border-radius: 3px; background: rgba(255,255,255,.22); }
+.msheet h2 { margin: 0; font: 700 26px/1.2 -apple-system, "PingFang SC"; } .mlede { margin: 0; font-size: 15px; line-height: 1.5; color: var(--m-ink2); } .mfoot { margin: 0; font-size: 12.5px; text-align: center; color: rgba(235,235,245,.5); }
+.mgroup { border-radius: 18px; background: var(--m-surf2); padding: 0 12px; display: flex; flex-direction: column; } .mgroup.pad { padding: 4px 12px; }
+.mrow { display: flex; align-items: center; gap: 12px; min-height: 58px; padding: 8px 0; box-sizing: border-box; border: 0; background: none; color: var(--m-ink); text-align: left; width: 100%; } .mrow + .mrow, .mkv + .mkv { box-shadow: 0 -1px 0 rgba(255,255,255,.07); }
+.mrow > span { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; } .mrow b { font: 600 16px -apple-system, "PingFang SC"; } .mrow small { font-size: 12.5px; line-height: 1.35; color: var(--m-ink2); } .mrow > em { color: rgba(235,235,245,.35); font-style: normal; }
+.mrow-ic { flex: none; width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; background: var(--m-pill2); color: #fff; } .mav { flex: none; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; font: 800 16px -apple-system; font-style: normal; color: #fff; }
+.mpill { flex: none; height: 32px; padding: 0 12px; border: 0; border-radius: 16px; background: var(--m-pill2); color: #fff; font: 600 13.5px -apple-system, "PingFang SC"; } .mpill:disabled { color: var(--m-ink2); }
+.mtoggle > i { flex: none; width: 51px; height: 31px; border-radius: 16px; background: #48484A; position: relative; transition: background .2s; } .mtoggle > i::after { content: ""; position: absolute; left: 2px; top: 2px; width: 27px; height: 27px; border-radius: 50%; background: #fff; transition: transform .3s var(--m-spring); } .mtoggle.on > i { background: #30D158; } .mtoggle.on > i::after { transform: translateX(20px); }
+.mkv { display: flex; align-items: center; gap: 12px; padding: 10px 0; } .mkv > i { flex: none; width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; background: var(--m-pill2); } .mkv span { display: flex; flex-direction: column; gap: 2px; } .mkv b { font-size: 16px; } .mkv small { font-size: 13px; color: var(--m-ink2); }
+.mchips { display: flex; flex-wrap: wrap; gap: 8px; } .mchips button { height: 38px; padding: 0 14px; border: 0; border-radius: 19px; background: var(--m-surf2); color: var(--m-ink); font: 600 14px -apple-system, "PingFang SC"; } .mchips button.on { background: #F5F5F7; color: #000; }
+.gsect2 { display: flex; justify-content: space-between; align-items: baseline; margin-top: 6px; } .gsect2 b { font: 700 17px -apple-system, "PingFang SC"; } .gsect2 span { font-size: 12.5px; color: var(--m-ink2); }
+.ma-top { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; } .ma-top div { border-radius: 16px; background: var(--m-surf2); padding: 10px 4px; display: flex; flex-direction: column; align-items: center; gap: 2px; } .ma-top b { font-size: 24px; font-weight: 800; } .ma-top small { font-size: 11.5px; color: var(--m-ink2); }
+.ma-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; } .ma-cell { display: flex; flex-direction: column; align-items: center; gap: 5px; text-align: center; } .ma-cell span { width: 54px; height: 54px; display: block; } .ma-cell b { font: 600 11px/1.25 -apple-system, "PingFang SC"; color: var(--m-ink2); }
+.ma-cell.empty span { border-radius: 50%; box-shadow: inset 0 0 0 1.5px rgba(255,255,255,.14); } .ma-cell.empty b { color: rgba(235,235,245,.35); }
+.ma-stamps { display: flex; flex-wrap: wrap; gap: 8px; } .ms { --cc: #F5F5F7; display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 12px 0 4px; border-radius: 17px; font: 600 13px -apple-system, "PingFang SC"; font-style: normal; color: var(--m-ink); box-shadow: inset 0 0 0 1.5px var(--cc); transform: rotate(-1.5deg); }
+.ms em { height: 26px; padding: 0 8px; border-radius: 13px; display: grid; place-items: center; background: var(--cc); color: #000; font: 800 11px -apple-system, "PingFang SC"; font-style: normal; } .mnone { font-size: 13px; color: rgba(235,235,245,.5); }
+
+/* home: passport + morning letter */
+.mhome { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0,0,0,.72) 0%, rgba(0,0,0,.86) 34%, #000 62%); color: var(--m-ink); padding: 64px 16px 0; box-sizing: border-box; display: flex; flex-direction: column; gap: 12px; }
+.mhome header { display: flex; flex-direction: column; gap: 0; } .mhome header small { font: 600 13px -apple-system, "PingFang SC"; color: var(--m-ink2); } .mh-pct { display: flex; align-items: baseline; gap: 4px; } .mh-pct b { font-size: 72px; line-height: 1; font-weight: 800; letter-spacing: -2px; } .mh-pct i { font: 700 26px ui-rounded, -apple-system; font-style: normal; color: var(--m-ink2); } .mhome header span { font-size: 13px; color: var(--m-ink2); }
+.mh-dist { display: flex; flex-direction: column; gap: 7px; } .mh-dist div { display: flex; align-items: center; gap: 10px; font-size: 13px; } .mh-dist b { width: 62px; font-weight: 600; } .mh-bar { flex: 1; height: 6px; border-radius: 3px; background: rgba(255,255,255,.12); overflow: hidden; } .mh-bar i { display: block; height: 100%; border-radius: 3px; background: #F5F5F7; } .mh-dist em { width: 34px; text-align: right; font-style: normal; color: var(--m-ink2); font-size: 12px; }
+.mletter { border-radius: 24px; background: var(--m-surf); padding: 12px; display: flex; flex-direction: column; gap: 8px; box-shadow: inset 0 0 0 1px rgba(255,255,255,.07); }
+.ml-head { display: flex; align-items: center; gap: 10px; padding: 2px 2px 4px; } .ml-cat { width: 38px; height: 38px; border-radius: 50%; overflow: hidden; flex: none; display: block; } .ml-head span { display: flex; flex-direction: column; } .ml-head b { font: 700 16px -apple-system, "PingFang SC"; } .ml-head small { font-size: 12px; color: var(--m-ink2); }
+.ml-lead { display: flex; align-items: center; gap: 10px; min-height: 56px; padding: 8px 10px; border: 0; border-radius: 16px; background: var(--m-surf2); color: var(--m-ink); text-align: left; box-shadow: inset 0 0 0 1.5px transparent; transition: box-shadow .2s, background .2s; }
+.ml-lead em { flex: none; width: 40px; height: 26px; border-radius: 13px; display: grid; place-items: center; background: var(--m-pill2); font: 800 11.5px -apple-system, "PingFang SC"; font-style: normal; } .ml-lead span { flex: 1; font-size: 14px; line-height: 1.4; }
+.ml-lead i { flex: none; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; background: var(--m-pill2); color: transparent; transition: all .25s var(--m-spring); } .ml-lead.on { box-shadow: inset 0 0 0 1.5px #F5F5F7; } .ml-lead.on i { background: #F5F5F7; color: #000; transform: scale(1.1); } .ml-lead.on em { background: #F5F5F7; color: #000; } .ml-lead.free { min-height: 44px; } .ml-lead.free span { color: var(--m-ink2); }
+.mh-foot { margin-top: auto; padding-bottom: 46px; display: flex; align-items: center; justify-content: space-between; }
+.mh-mini { width: 86px; height: 56px; border: 0; border-radius: 18px; background: var(--m-surf); color: var(--m-ink); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font: 600 12px -apple-system, "PingFang SC"; box-shadow: inset 0 0 0 1px rgba(255,255,255,.07); }
+.mgo { width: 92px; height: 92px; border: 0; border-radius: 50%; background: #22C55E; color: #fff; font: 800 22px -apple-system, "PingFang SC"; box-shadow: 0 0 0 8px rgba(34,197,94,.18), 0 14px 34px rgba(34,197,94,.35); animation: mGo 2.4s ease-in-out infinite; } @keyframes mGo { 50% { box-shadow: 0 0 0 14px rgba(34,197,94,.1), 0 14px 34px rgba(34,197,94,.45); } } .mgo:active { transform: scale(.94); }
+
+/* settlement */
+.mset { position: absolute; inset: 0; z-index: 830; background: #000; color: var(--m-ink); display: flex; flex-direction: column; animation: mFade .4s ease both; }
+#setmap { width: 100%; aspect-ratio: 330 / 260; display: block; margin-top: 54px; flex: none; }
+.ms-body { flex: 1; min-height: 0; padding: 12px 16px 40px; display: flex; flex-direction: column; gap: 12px; } .ms-body > small { font: 600 13px -apple-system, "PingFang SC"; color: var(--m-ink2); }
+.ms-nums { display: grid; grid-template-columns: 1fr 1.3fr 1fr; gap: 8px; } .ms-nums div { display: flex; flex-direction: column; gap: 4px; } .ms-nums div:nth-child(2) { align-items: center; } .ms-nums div:nth-child(3) { align-items: flex-end; } .ms-nums b { font-size: 34px; line-height: 1; font-weight: 800; letter-spacing: -1px; } .ms-nums span { font-size: 11.5px; color: var(--m-ink2); }
+.ms-lead { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-radius: 16px; background: var(--m-surf); font-size: 13.5px; color: var(--m-ink2); } .ms-lead.ok { color: #30D158; }
+.ms-finds { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; min-height: 48px; align-items: center; } .ms-finds i { flex: none; animation: mStk .55s var(--m-spring) both; } @keyframes mStk { from { transform: scale(0) rotate(-40deg); opacity: 0; } }
+.ms-story { display: flex; gap: 10px; align-items: flex-start; padding: 12px; border-radius: 18px; background: var(--m-surf); } .ms-story i { flex: none; width: 34px; height: 34px; border-radius: 50%; overflow: hidden; display: block; } .ms-story p { margin: 0; font-size: 14.5px; line-height: 1.55; }
+.ms-acts { margin-top: auto; display: flex; gap: 10px; } .ms-acts .ghost { flex: .6; }
+@media (prefers-reduced-motion: reduce) { .mprompt, .mcard2, .mrev, .msheet, .mgo, .mr-art, .ms-finds i { animation: none; } .mc-in { transition: none; } }
+
+#ui { z-index: 20; }

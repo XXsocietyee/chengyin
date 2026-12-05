@@ -1,0 +1,47 @@
+
+/* ================= v21 · trials ================= */
+/* HUD: goal + today's route side by side; chips may use the full width */
+.gh-title { display: flex; flex-wrap: wrap; column-gap: 6px; align-items: center; } 
+.ghud { right: 14px; } .gh-title > b { flex-basis: calc(100% - 100px); margin-right: 100px; }
+.ggoal.gtoday { padding-left: 6px; gap: 4px; } .ggoal.gtoday.ok b { color: #30D158; }
+.ggoal > span:not(.gg-ring) { overflow: hidden; text-overflow: ellipsis; }
+/* 44 pt hit areas on small round buttons */
+.pc-x, .psheet__x, .gco-skip { position: relative; } .pc-photo .pc-x { position: absolute; }
+.pc-x::after, .psheet__x::after { content: ""; position: absolute; inset: -7px; }
+
+/* deed card (地契): the photo you took, in the store-type colour */
+.dd { width: 100%; border-radius: 14px; overflow: hidden; background: #2C2C2E; text-align: left; color: #F5F5F7; box-shadow: inset 0 0 0 1px rgba(255,255,255,.08); }
+.dd-band { display: flex; align-items: center; gap: 5px; height: 22px; padding: 0 8px; background: var(--cc); color: var(--ci); font: 800 11px -apple-system, "PingFang SC"; } .dd-band em { margin-left: auto; font-style: normal; font-weight: 600; opacity: .8; }
+.dd-ph { aspect-ratio: 4 / 3; background: #1C1C1E center / cover; }
+.dd-ft { padding: 7px 8px 8px; display: flex; flex-direction: column; gap: 1px; } .dd-ft b { font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .dd-ft small { font-size: 11px; color: rgba(235,235,245,.6); }
+.dd.big { width: 250px; border-radius: 24px; box-shadow: 0 30px 70px rgba(0,0,0,.7), inset 0 0 0 1px rgba(255,255,255,.1); } .dd.big .dd-band { height: 34px; padding: 0 14px; font-size: 14px; } .dd.big .dd-ft { padding: 12px 14px 14px; } .dd.big .dd-ft b { font-size: 20px; } .dd.big .dd-ft small { font-size: 12.5px; }
+.ddfx { position: absolute; inset: 0; z-index: 975; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; pointer-events: none; background: rgba(0,0,0,.5); animation: gmFade .25s ease both; }
+.ddfx .dd { animation: ddIn var(--dur-bouncy, .6s) var(--ease-bouncy, ease) both; } .ddfx > span { color: #F5F5F7; font: 600 14px -apple-system, "PingFang SC"; animation: gmFade .4s .3s ease both; }
+@keyframes ddIn { from { transform: translateY(60px) rotate(-8deg) scale(.6); opacity: 0; } to { transform: rotate(-3deg); } }
+.ddfx.out { animation: ddOut .5s cubic-bezier(.5,0,.8,.4) forwards; } @keyframes ddOut { to { opacity: 0; transform: translate(60px, -330px) scale(.12); } }
+.dd-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.dd-cell { border: 0; padding: 0; background: none; text-align: left; color: inherit; }
+.dd-cell.empty { aspect-ratio: 3 / 4; border-radius: 14px; padding: 10px; display: flex; flex-direction: column; justify-content: flex-end; gap: 2px; box-shadow: inset 0 0 0 1.5px rgba(255,255,255,.12); color: rgba(235,235,245,.6); }
+.dd-cell.empty .pc-dot { color: var(--cc); opacity: 1; margin-bottom: auto; } .dd-cell.empty b { font-size: 12.5px; color: rgba(235,235,245,.8); } .dd-cell.empty small { font-size: 10.5px; }
+
+/* today's route */
+.td-list { display: flex; flex-direction: column; gap: 8px; }
+.td-row { display: flex; align-items: center; gap: 12px; padding: 10px 14px 10px 10px; border: 0; border-radius: 18px; background: #2C2C2E; color: #F5F5F7; text-align: left; }
+.td-ph { width: 52px; height: 52px; flex: none; border-radius: 12px; background: #1C1C1E center / cover; box-shadow: inset 0 0 0 2px var(--cc); }
+.td-row > span { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; } .td-row b { font-size: 15px; } .td-row small { font-size: 12px; color: rgba(235,235,245,.6); display: flex; align-items: center; gap: 5px; } .td-row .pc-dot { color: var(--cc); opacity: 1; }
+.td-row em { font-style: normal; font-weight: 700; font-size: 14px; height: 32px; min-width: 44px; display: grid; place-items: center; border-radius: 16px; background: #F5F5F7; color: #000; } .td-row.ok em { background: none; color: #30D158; font-size: 18px; }
+
+/* coach bar: one line, one button */
+.gcoach { position: absolute; left: 12px; right: 12px; top: 196px; z-index: 940; display: flex; align-items: center; gap: 10px; min-height: 60px; padding: 8px 8px 8px 14px; box-sizing: border-box; border-radius: 22px; color: #F5F5F7;
+  background: linear-gradient(180deg, #2A2A2D, #1C1C1E); box-shadow: 0 16px 40px rgba(0,0,0,.6), inset 0 0 0 1px rgba(255,255,255,.1); animation: bannerDrop var(--dur-bouncy, .6s) var(--ease-bouncy, ease) both; }
+.gco-n { flex: none; font: 800 12px ui-rounded, -apple-system; color: rgba(235,235,245,.6); }
+.gco-t { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; } .gco-t b { font-size: 15px; } .gco-t small { font-size: 12px; line-height: 1.35; color: rgba(235,235,245,.62); }
+.gco-go { flex: none; height: 44px; padding: 0 16px; border: 0; border-radius: 22px; background: #fff; color: #000; font: 600 15px -apple-system, "PingFang SC"; white-space: nowrap; }
+.gco-skip { flex: none; height: 44px; padding: 0 10px; border: 0; background: none; color: rgba(235,235,245,.6); font: 600 13px -apple-system, "PingFang SC"; }
+#phone:has(.gcoach) .searchbar, #phone:has(.gcoach) .gh-search { opacity: 0; pointer-events: none; }
+/* attack bar: who is coming and a quiet ring */
+.gattack { display: flex; align-items: center; gap: 8px; }
+.ga-ring { width: 18px; height: 18px; flex: none; border-radius: 50%; background: conic-gradient(#fff calc(var(--p, 1) * 360deg), rgba(255,255,255,.25) 0); -webkit-mask: radial-gradient(circle, transparent 5px, #000 5.5px); mask: radial-gradient(circle, transparent 5px, #000 5.5px); }
+.pc16.lapsed .pc-photo { filter: grayscale(.8) brightness(.8); }
+@media (prefers-reduced-motion: reduce) { .ddfx .dd, .ddfx.out, .gcoach { animation: none; } }
+#phone.dk .gtoggle b { color: #F5F5F7; } #phone.dk .gtoggle small { color: rgba(235,235,245,.6); }

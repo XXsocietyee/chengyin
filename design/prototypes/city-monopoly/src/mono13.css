@@ -1,0 +1,47 @@
+
+/* ================= v22 · less on screen, tighter rhythm (12 between blocks, 8 inside) ================= */
+/* HUD: one line of chips under the title */
+.ghud { gap: 6px; } .gh-chips { gap: 6px; } .gchip { height: 32px; }
+.gchip.gmore { padding: 0 10px 0 7px; gap: 5px; } .gchip.gmore .gg-ring { width: 16px; height: 16px; }
+.grail { display: flex; flex-direction: column; gap: 10px; } .grail .gr-btn { color: #F5F5F7; } #phone:not(.dk) .grail .gr-btn { color: #1A1A1A; }
+/* pop-up behind the "today" chip */
+.gpop-host { position: absolute; inset: 0; z-index: 930; } .gpop-dim { position: absolute; inset: 0; }
+.gpop { position: absolute; left: 14px; top: 134px; width: 236px; padding: 6px; border-radius: 22px; background: linear-gradient(180deg, #2A2A2D, #1C1C1E); box-shadow: 0 20px 50px rgba(0,0,0,.65), inset 0 0 0 1px rgba(255,255,255,.09); display: flex; flex-direction: column; transform-origin: 20% 0; animation: ctxIn var(--dur-bouncy, .5s) var(--ease-bouncy, ease) both; }
+.gpop button { display: flex; align-items: center; gap: 10px; height: 48px; padding: 0 10px; border: 0; border-radius: 16px; background: none; color: #F5F5F7; text-align: left; font: 600 15px -apple-system, "PingFang SC", sans-serif; }
+.gpop button + button { box-shadow: 0 -1px 0 rgba(255,255,255,.07); } .gpop button:active { background: rgba(255,255,255,.08); }
+.gpop span { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .gpop b { color: rgba(235,235,245,.7); font-size: 14px; } .gpop i { font-style: normal; color: rgba(235,235,245,.35); font-size: 18px; }
+#phone:not(.dk) .gpop { background: #fff; } #phone:not(.dk) .gpop button { color: #111; } #phone:not(.dk) .gpop b { color: #666; }
+
+/* card: shorter, quieter front */
+#ovl .gcard.pc16 { height: 312px; }
+#phone.dk .pc16 .pc-face, .pc16 .pc-face { padding: 10px; } #phone.dk .pc16 .pc-face, #phone.dk .pc16 { border-radius: 32px; }
+.pc16 .pc-photo, #phone.dk .pc16 .pc-photo { height: 166px; border-radius: 23px; }
+.pc16 .pc-deal { margin-top: 8px; gap: 8px; } .pc16 .pc-st { padding: 6px 10px; } .pc16 .pc-st b { font-size: 17px; }
+.pc16 .pc-main { margin-top: 8px; } #phone.dk .pc16 .pc-main .gc-main, .pc16 .pc-main .gc-main { height: 50px; border-radius: 25px; }
+.pc-own { margin-bottom: 5px; }
+.pc-turn { position: absolute; left: 10px; top: 10px; z-index: 2; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: rgba(0,0,0,.5); color: #fff; font-size: 16px; animation: flipHint 3.2s ease-in-out infinite; }
+.pc-bh .pc-turn { position: static; flex: none; background: #2C2C2E; box-shadow: inset 0 0 0 1px rgba(255,255,255,.08); width: 34px; height: 34px; }
+/* back: one line per reason; the explanation pops up on tap */
+#phone.dk .pc16 .pc-back, .pc16 .pc-back { padding: 12px 12px 10px; gap: 8px; }
+.pc-bt b { font-size: 18px; } .pc-bt small { font-size: 11.5px; }
+.pc16 .pc-whys { padding: 0 10px; border-radius: 16px; } .pc16 .pc-why { padding: 0; height: 36px; gap: 10px; cursor: pointer; } .pc16 .pc-why .i3 { width: 22px !important; height: 22px !important; }
+.pc16 .pc-why span { flex: 1; } .pc16 .pc-why b { font-size: 13.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pc-more { font-style: normal; color: rgba(235,235,245,.35); font-size: 17px; }
+.pc16 .pc-back .pc-set { margin-top: 0; padding: 6px 10px; }
+.pc16 .pc-acts .gc-round, #phone.dk .pc16 .pc-acts .gc-round { height: 42px; border-radius: 21px; }
+.pc-tip { position: absolute; left: 22px; right: 22px; z-index: 5; padding: 9px 12px; border-radius: 14px; background: #F5F5F7; color: #000; font: 600 12.5px/1.4 -apple-system, "PingFang SC", sans-serif; box-shadow: 0 12px 30px rgba(0,0,0,.6); transform-origin: 30% 0; }
+.pc-tip::before { content: ""; position: absolute; left: 26px; top: -5px; width: 12px; height: 12px; background: #F5F5F7; transform: rotate(45deg); border-radius: 2px; }
+
+/* pop-up and sheets: tighter */
+#phone.dk .gmodal { padding: 22px 16px 14px; } #phone.dk .gm-rows { margin: 12px 0; } .gm-body:empty { display: none; }
+#phone.dk .gscreen { gap: 12px; padding-top: 40px; } #phone.dk .ggoals { gap: 10px; }
+#phone.dk .gd-bd { padding: 12px 14px 14px; gap: 6px; } #phone.dk .gstats span { padding: 10px 4px; }
+.gg-head b { font-size: 24px; } .gg-prize { padding: 8px 12px; margin-top: 4px; } .gg-row { padding: 10px 0; } .gg-set { padding: 9px 12px; }
+.td-row { padding: 8px 12px 8px 8px; } .td-ph { width: 46px; height: 46px; }
+.gcoach { top: 142px; min-height: 54px; padding: 6px 6px 6px 12px; border-radius: 20px; } .gco-go { height: 42px; } .gco-t small { font-size: 11.5px; }
+/* Safari: hide the far side outright once the flip passes half-way, so nothing leaks through */
+.pc-turn { animation: none; }
+.pc16 .pc-front, .pc16 .pc-back { transition: visibility 0s .16s; }
+.pc16.flipped .pc-front, .pc16:not(.flipped) .pc-back { visibility: hidden; }
+.gpop { width: 272px; } .gpop span { text-align: left; }
+.gpop span.i3, .pc16 .pc-why span.i3 { flex: none; } .pc16 .pc-why span:not(.i3) { align-items: flex-start; text-align: left; }

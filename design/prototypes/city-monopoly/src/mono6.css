@@ -1,0 +1,24 @@
+/* ================= v15 · one art direction: warm paper city, warm glass, toy-3D icons, one spring ================= */
+:root { --ease-bouncy: cubic-bezier(.2,1.25,.3,1); --dur-bouncy: 620ms; --ease-snappy: cubic-bezier(.2,.9,.25,1); --dur-snappy: 420ms;
+  --glass: rgba(255,250,242,.66); --glass-strong: rgba(255,251,245,.84); --shadow-1: 0 2px 10px rgba(80,52,16,.10); --shadow-3: 0 24px 56px rgba(80,52,16,.24);
+  --ink: #221D17; --ink-2: rgba(84,70,54,.74); --font-num: ui-rounded, "SF Pro Rounded", -apple-system, "PingFang SC", sans-serif; }
+.glass { background: var(--glass); box-shadow: var(--shadow-3); color: var(--ink); }
+.glass::before { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none; background: linear-gradient(180deg, rgba(255,255,255,.6), rgba(255,255,255,0) 40%); }
+#ovl .psheet.light.glass { background: rgba(251,247,240,.84); }
+.num, .gc-chip b, .gchip b, .gm-row b, .gstats b, .gd-rent b, .gd-rent + *, .gvisits small { font-family: var(--font-num); font-weight: 800; letter-spacing: -.01em; font-variant-numeric: tabular-nums; }
+.gc-chip b { font-size: 20px; line-height: 1.05; } .gchip b { font-size: 16px; }
+.gc-ttl b, .gm-title { color: var(--ink); } .gc-ttl small, .gm-body, .gc-hint, .gc-chip small { color: var(--ink-2); }
+.gc-round, .gc-chip, .gm-rows { background: rgba(255,252,246,.72); box-shadow: var(--shadow-1); }
+.gc-x, .gc-nav { background: rgba(120,96,64,.12) !important; color: var(--ink) !important; }
+.gchip { background: var(--glass-strong) !important; -webkit-backdrop-filter: blur(20px) saturate(170%); backdrop-filter: blur(20px) saturate(170%); box-shadow: var(--shadow-1) !important; }
+.searchbar { background: var(--glass-strong) !important; -webkit-backdrop-filter: blur(20px) saturate(170%); backdrop-filter: blur(20px) saturate(170%); box-shadow: 0 8px 24px rgba(80,52,16,.14) !important; }
+.gr-btn, .gcam-btn:not(.at):not(.own) { background: var(--glass-strong) !important; -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); }
+.gc-main.gold, .gm-ok { background: linear-gradient(180deg, #FFE39A, #F4BF3C 55%, #E59F22); color: #3A2400; }
+/* one motion language */
+#ovl .gcard.enter-right { animation: gcRight var(--dur-bouncy) var(--ease-bouncy) both; } #ovl .gcard.enter-left { animation: gcLeft var(--dur-bouncy) var(--ease-bouncy) both; }
+.gmodal { animation: gmZoom var(--dur-bouncy) var(--ease-bouncy) both; } .gm-row { animation: gmRow var(--dur-bouncy) var(--ease-bouncy) both; }
+#ovl .psheet.is-in:not(.still) { animation: sheetIn var(--dur-snappy) var(--ease-snappy) both; }
+.gctx { animation: ctxIn var(--dur-bouncy) var(--ease-bouncy) both; } .gbanner { animation: bannerDrop var(--dur-bouncy) var(--ease-bouncy) both; }
+#ovl .gcard { transition: transform var(--dur-bouncy) var(--ease-bouncy), box-shadow .4s; }
+#fpsov { position: absolute; left: 50%; top: 58px; transform: translateX(-50%); z-index: 990; padding: 4px 10px; border-radius: 10px; background: rgba(0,0,0,.72); color: #9FF3B0; font: 600 11px ui-monospace, Menlo, monospace; pointer-events: none; white-space: nowrap; }
+#perf { font: 600 11px ui-monospace, Menlo, monospace; color: #8A8F98; margin-top: 6px; }

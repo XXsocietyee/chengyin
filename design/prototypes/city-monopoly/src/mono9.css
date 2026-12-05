@@ -1,0 +1,44 @@
+
+/* ================= v18 · black map, colour = store type, gold = money only, 4/8/12/16 spacing ================= */
+/* primary = white, secondary = glass; no more gold or blue buttons */
+#phone.dk .gc-main.gold, #phone.dk .gc-main.blue, #phone.dk .gm-ok { background: #F5F5F7; color: #000; box-shadow: 0 6px 18px rgba(0,0,0,.4); animation: none; }
+#phone.dk .gc-main.blue { background: rgba(255,255,255,.14); color: #F5F5F7; box-shadow: none; }
+#phone.dk .gc-round.hot { background: rgba(255,214,10,.14); }
+#phone.dk .gcam-btn.at, #phone.dk .gcam-btn.own { background: #F5F5F7; animation: none; box-shadow: 0 0 0 4px rgba(255,255,255,.18), 0 10px 28px rgba(0,0,0,.5); }
+#phone.dk .gcam > span { color: #F5F5F7; }
+#phone.dk .gm-glow { background: radial-gradient(circle, rgba(255,255,255,.28), rgba(255,255,255,0) 70%); }
+
+/* the card: category on top, ownership on the photo */
+#phone.dk .pc16 .pc-front, #phone.dk .pc16.mine .pc-front { box-shadow: 0 28px 64px rgba(0,0,0,.6), inset 0 0 0 1px rgba(255,255,255,.1); }
+.pc16 .pc-face { padding: 12px; }
+.pc16 .pc-tag, .pc16.mine .pc-tag, .pc16.free .pc-tag { background: var(--oc); color: var(--oi, #fff); gap: 6px; height: 28px; top: -14px; padding: 0 12px 0 10px; font-size: 13px; box-shadow: 0 0 0 3px #1C1C1E, 0 6px 16px rgba(0,0,0,.45); }
+.pc16 .pc-tag i, .pc-dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: currentColor; opacity: .85; }
+.pc-own { align-self: flex-start; display: inline-flex; align-items: center; gap: 5px; height: 24px; padding: 0 9px 0 3px; margin-bottom: 6px; border-radius: 12px; font-size: 12px; font-weight: 800;
+  background: rgba(0,0,0,.55); color: #fff; -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
+.pc16.mine .pc-own { background: #F5F5F7; color: #000; } .pc16.free .pc-own, .pc16.chance .pc-own { padding-left: 4px; }
+.pc-own .gav { box-shadow: none; }
+.pc16 .pc-photo { height: 176px; border-radius: 20px; }
+.pc16 .pc-name { left: 12px; right: 12px; bottom: 12px; }
+.pc16 .pc-deal { margin-top: 12px; gap: 8px; } .pc16 .pc-st { padding: 8px 10px; border-radius: 14px; }
+.pc16 .pc-st.gold b { color: #FFD60A; } .pc16 .pc-st.pos b { color: #F5F5F7; }
+.pc16 .pc-main { margin-top: 12px; } .pc16 .pc-main .gc-main { height: 48px; border-radius: 14px; }
+.pc16 .pc-cue { padding-top: 8px; }
+.pc16 .pc-back { padding: 16px 16px 12px; gap: 12px; }
+.pc16 .pc-bt small, .pc16.free .pc-bt small { display: inline-flex; align-items: center; gap: 6px; color: var(--ink-2, rgba(60,60,67,.7)); } .pc-bt .pc-dot { color: var(--oc); opacity: 1; }
+.pc16 .pc-whys { padding: 2px 12px; border-radius: 16px; } .pc16 .pc-why { padding: 7px 0; gap: 12px; }
+.pc16 .pc-acts .gc-round { height: 46px; border-radius: 14px; }
+#phone.dk .pc16.mine .pc-tail, #phone.dk .pc16 .pc-tail { background: rgba(30,30,32,.92); }
+
+/* full sheets: one rhythm (16 between blocks, 12 inside), room for the close button */
+#phone.dk .gscreen { padding-top: 44px; gap: 16px; }
+#phone.dk .gdeed { background: #1C1C1E; border-radius: 22px; box-shadow: none; overflow: hidden; }
+#phone.dk .gd-band { height: 36px; border-radius: 0; padding: 0 16px; background: color-mix(in srgb, var(--cc, #8E8E93) 20%, #1C1C1E); color: var(--cc, #8E8E93); font-size: 13px; }
+#phone.dk .gd-band span:last-child { color: rgba(235,235,245,.6); font-weight: 600; }
+#phone.dk .gd-bd { padding: 14px 16px 16px; gap: 8px; }
+#phone.dk .gd-lv { color: rgba(235,235,245,.6); }
+#phone.dk .gstats { gap: 8px; } #phone.dk .gstats span { padding: 12px 4px; border-radius: 16px; background: #1C1C1E; }
+#phone.dk .gstats small, #phone.dk .gsect span { color: rgba(235,235,245,.6); }
+#phone.dk .gvisits { gap: 10px; } #phone.dk .gvisits small { color: #FFD60A; }
+#phone.dk .gsect { margin-top: 4px; }
+#phone.dk .gtile.new::before { background: #F5F5F7; color: #000; }
+#phone.dk .psheet .pc-x, #phone.dk .psheet [data-a="sheet-close"]:not(.pdim) { top: 14px; right: 16px; }
