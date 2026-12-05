@@ -153,7 +153,7 @@ function stickerUri(kind, col) {
   const key = (GLY_KEY[kind] || 'place') + col
   if (stickerCache[key]) return stickerCache[key]
   const fg = ink(col)
-  const svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48"><circle cx="24" cy="24" r="23" fill="#F5F5F7"/>'
+  const svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48"><circle cx="24" cy="24" r="23" fill="#F5F5F7"/>' /* ds-ok 原型 stickerSVG 白边 */
     + '<circle cx="24" cy="24" r="20.500" fill="' + col + '"/><g fill="none" stroke="' + fg + '" stroke-width="2.300" stroke-linecap="round" stroke-linejoin="round" color="' + fg + '">'
     + (GLY[kind] || GLY['店']) + '</g></svg>'
   stickerCache[key] = 'data:image/svg+xml;base64,' + asciiBase64(svg)
@@ -177,9 +177,9 @@ let catCache = ''
 /** 向导猫的脸(原型 CAT 逐值)。 */
 function catUri() {
   if (!catCache) {
-    catCache = 'data:image/svg+xml;base64,' + asciiBase64('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48"><circle cx="24" cy="24" r="24" fill="#2C2C2E"/>'
-      + '<path d="M12 30V14l8 6h8l8-6v16a12 12 0 0 1-24 0z" fill="#F5F5F7"/><circle cx="19" cy="28" r="2" fill="#1C1C1E"/><circle cx="29" cy="28" r="2" fill="#1C1C1E"/>'
-      + '<path d="M22 33q2 2 4 0" stroke="#1C1C1E" stroke-width="1.600" fill="none" stroke-linecap="round"/></svg>')
+    catCache = 'data:image/svg+xml;base64,' + asciiBase64('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48"><circle cx="24" cy="24" r="24" fill="#2C2C2E"/>' /* ds-ok 原型 CAT 底 */
+      + '<path d="M12 30V14l8 6h8l8-6v16a12 12 0 0 1-24 0z" fill="#F5F5F7"/><circle cx="19" cy="28" r="2" fill="#1C1C1E"/><circle cx="29" cy="28" r="2" fill="#1C1C1E"/>' /* ds-ok 原型 CAT 脸 */
+      + '<path d="M22 33q2 2 4 0" stroke="#1C1C1E" stroke-width="1.600" fill="none" stroke-linecap="round"/></svg>') /* ds-ok 原型 CAT 嘴 */
   }
   return catCache
 }

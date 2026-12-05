@@ -108,7 +108,7 @@ function drawMistFog(g, size, region, o) {
     stamp(g, s[0], s[1], bx, by)
   })
   /* 圈:整块擦掉,描边 26 m 把边缘也带走(原型 punchPoly) */
-  g.fillStyle = '#000'; g.strokeStyle = '#000'; g.lineJoin = 'round'
+  g.fillStyle = '#000'; g.strokeStyle = '#000'; g.lineJoin = 'round' /* ds-ok 擦雾遮罩色,不上屏 */
   g.lineWidth = 26 * P.pxPerM
   ;(o.loops || []).forEach((poly) => { if (poly && poly.length > 2) { polyPath(g, P, poly); g.fill(); g.stroke() } })
 
