@@ -491,3 +491,86 @@
   bottom: calc(-1 * var(--cy-space-5));
   background: var(--cy-comp-sheet-bg);
 }
+
+/* ═══ 悬浮卡 · 分页 · 长成整页(业主 2026-12-05 第二条:「带切换的弹窗都长这样」) ═══
+ * 参照 Kavsoft「Resizable scrollable sheets」与 LucasReedft2i「Paywall sheet that grows into a page」。
+ * 本段全是挂类即到位的静态规则:没有 transition、没有 animation、没有关键帧。会动的只有视图层逐帧写的
+ * transform / opacity / clip-path(utils/wxs/fit.wxs 分页、utils/wxs/gesture.wxs 长成整页)。 */
+.sh { --sh-inset-x: var(--cy-space-3); --sh-radius-top: var(--cy-comp-sheet-radius); }
+
+/* 悬浮卡:左右下三边等距离屏(底边不再叠安全区,和参照稿一样卡片压在 Home 条上方的边距里),
+   上圆角小,下圆角跟手机屏幕圆角(tokens 按安全区取:圆角屏大、方角屏小)。没有描边。 */
+.sh.sh--float {
+  --sh-inset-x: var(--cy-comp-sheet-float-inset);
+  --sh-radius-top: var(--cy-comp-sheet-float-radius-top);
+  padding: 0 var(--cy-comp-sheet-float-inset) var(--cy-comp-sheet-float-inset);
+}
+.sh.sh--float .sh__panel {
+  border-radius: var(--cy-comp-sheet-float-radius-top) var(--cy-comp-sheet-float-radius-top)
+                 var(--cy-comp-sheet-float-radius-bottom) var(--cy-comp-sheet-float-radius-bottom);
+}
+.sh.sh--float .sh__shell { border-radius: var(--cy-comp-sheet-float-radius-top) var(--cy-comp-sheet-float-radius-top) 0 0; }
+
+/* 分页:正文横向撑到卡片两边(页面在卡片边缘被裁,不在内边距处被裁),每页自己留回内边距 —— 内容位置不变。
+   只有当前页占位(position:relative),其余页绝对定位叠在上面、不可见、不占高:弹窗高度 = 当前页高度。
+   换页途中由视图层把目标页挪到旁边并显出来,分页容器钉一次 min-height(两页较高者)。 */
+.sh.sh--paged .sh__body {
+  margin-left: calc(-1 * var(--cy-page-x));
+  margin-right: calc(-1 * var(--cy-page-x));
+  padding-left: var(--cy-page-x);
+  padding-right: var(--cy-page-x);
+}
+.sh__pager {
+  position: relative;
+  overflow: hidden;
+  margin: 0 calc(-1 * var(--cy-page-x));
+}
+.sh__page {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 0 var(--cy-page-x);
+  visibility: hidden;
+}
+.sh__page.sh__page--on { position: relative; visibility: visible; }
+
+/* 长成整页:sh--grown 是落定后的状态(逻辑层挂),sh--page 是拖拽途中视图层临时挂的同一组规则。
+   插边距收到 0,面板长到 full 档(80%,且不越过胶囊底 +5px),下圆角 = 屏幕圆角;左右内边距加上原来的插边距,正文不重排、不横跳。 */
+.sh.sh--grown,
+.sh.sh--page { padding: 0; }
+.sh.sh--grown .sh__panel,
+.sh.sh--page .sh__panel {
+  /* 整页 = 与 variant="full" 同一档:先过 full(80%)再过胶囊(2026-10-23 三档规则,overlay-levels 契约) */
+  --sh-page-h: min(var(--cy-comp-sheet-full), var(--cy-comp-sheet-max-h, var(--cy-comp-sheet-max-height)));
+  height: var(--sh-page-h);
+  max-height: var(--sh-page-h);
+  padding-left: calc(var(--cy-page-x) + var(--sh-inset-x));
+  padding-right: calc(var(--cy-page-x) + var(--sh-inset-x));
+  border-radius: var(--sh-radius-top) var(--sh-radius-top)
+                 var(--cy-comp-sheet-page-radius-bottom) var(--cy-comp-sheet-page-radius-bottom);
+}
+/* 拖拽途中正文随上沿下移时,底部按钮区垫一层同色底盖住它(圆角由面板的 clip-path 裁) */
+.sh.sh--page .sh__footer { position: relative; z-index: 1; }
+.sh.sh--page .sh__footer::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  top: 0;
+  left: calc(-1 * var(--cy-page-x));
+  right: calc(-1 * var(--cy-page-x));
+  bottom: calc(-1 * var(--cy-space-5));
+  background: var(--cy-comp-sheet-bg);
+}
+/* 遮罩再压暗一层:透明度拖拽中由视图层写,落定后读 token。下圆角 = 屏幕圆角(视图层从这里量整页圆角) */
+.sh__veil {
+  position: absolute;
+  inset: 0;
+  background: var(--cy-color-overlay);
+  opacity: 0;
+  pointer-events: none;
+  border-bottom-left-radius: var(--cy-comp-sheet-page-radius-bottom);
+  border-bottom-right-radius: var(--cy-comp-sheet-page-radius-bottom);
+}
+.sh.sh--grown .sh__veil { opacity: var(--cy-comp-sheet-grow-veil); }

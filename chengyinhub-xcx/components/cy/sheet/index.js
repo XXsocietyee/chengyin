@@ -80,6 +80,18 @@ Component(withNativeBackGuard({
      * 大编辑器与筛选弹窗一律 fixed="full"(2026-10-23 业主定)。 */
     fixed:   { type: String,  value: '' },
 
+    /* ——— 悬浮卡 · 分页 · 长成整页(业主 2026-12-05 第二条:「带切换的弹窗都长这样」) ———
+     * float:悬浮卡外观(三边等距离屏、上圆角小、下圆角跟屏幕圆角)。不传 = 自动:里面有 cy-tabs / cy-pane / 分页就开;
+     *        传 true / false 强制。只对 bottom 变体生效。
+     * pages / page:分页弹层。pages>1 时正文后面渲染命名 slot page0 … page5,横向切换、跟手、高度按进度插值
+     *        (utils/wxs/fit.wxs pg*)。page 是当前页,宿主用页签 / 按钮改它;滑动换页后发 pagechange { index }。
+     * grow / expanded:往上拉卡片会长成整页(插边距收到 0、下圆角变屏幕圆角、遮罩再压暗),往下拉还原;
+     *        expanded 让按钮也能做同一件事;落定后发 growchange { expanded }。 */
+    float:    { type: String, optionalTypes: [Boolean], value: '' },
+    pages:    { type: Number, value: 0 },
+    page:     { type: Number, value: 0 },
+    grow:     { type: Boolean, value: false },
+    expanded: { type: Boolean, value: false },
   },
   data: {
     stepList: [],
@@ -100,6 +112,10 @@ Component(withNativeBackGuard({
     /* 弹簧进场:_springIn 挂 sh--spring-in(面板在屏外 / 减动效下透明),_springCmd 是发给视图层的指令串 */
     _springIn: false,
     _springCmd: '',
+    /* 悬浮卡 / 分页 / 长成整页 */
+    _float: false,
+    _pageOn: 0,
+    _grown: false,
   },
   observers: {
     'title, navTitle'(title, navTitle) {
@@ -108,6 +124,15 @@ Component(withNativeBackGuard({
     },
     steps(n) {
       this.setData({ stepList: Array.from({ length: Math.max(0, n) }, (_, i) => i) });
+    },
+    'float, pages, variant'() { this._syncFloat(); },
+    // 关着的时候宿主改了 page:下次打开直接停在那一页(打开着的由视图层接手 pgto)
+    page(p) {
+      if (!this.data._render) this.setData({ _pageOn: this._clampPage(p) });
+    },
+    // 宿主改 expanded(按钮):开着就交给视图层用弹簧长过去;关着就直接记下
+    expanded(v) {
+      if (!this.data._render || this.data.reducedMotion) { if (!!v !== this.data._grown) this.setData({ _grown: !!v }); }
     },
     // 甩出去之后又被打开:退场途中重开(节点还在)⇒ 发 gcmd 把面板从屏外接回来;
     // 已卸载后重开 ⇒ 只清标记、gcmd 归零(新节点挂载时视图层不该再收到一条回拉指令)
@@ -127,6 +152,7 @@ Component(withNativeBackGuard({
       this.setData({
         // 值是字符串拼出来的:wxml 侧只做一次三元拼接,不在模板里算几何。
         fullMaxH: `--cy-comp-sheet-max-h: calc(100vh - ${sheetTop}px);`,
+        _pageOn: this._clampPage(this.data.page),
         closeLabel: (this.data.navTitle || this.data.title) ? '关闭' + (this.data.navTitle || this.data.title) : '关闭当前面板',
       });
     },
@@ -202,10 +228,12 @@ Component(withNativeBackGuard({
     },
     _enterData() {
       const lv = this._knownLevel();
+      // 每次打开都是卡片(参照稿:先以内容高升起,再由用户拉成整页);上次停在整页也一并复位
+      const paging = { _pageOn: this._clampPage(this.data.page), _grown: false, expanded: false };
       this._exitMs = LEVEL_EXIT_MS[lv || 'half'];
       // morph 进场保留原样(从触发元素长出来);减动效下 morph 也改走弹簧通道的 150ms 淡入
       const spring = { _springIn: !this.data.anchorSelector || this.data.reducedMotion === true, _springCmd: '' };
-      return Object.assign(lv ? { _lv: lv, _measuring: false } : { _lv: '', _measuring: !this.data.reducedMotion }, spring);
+      return Object.assign(lv ? { _lv: lv, _measuring: false } : { _lv: '', _measuring: !this.data.reducedMotion }, spring, paging);
     },
     _afterEnter() {
       if (!this.data._measuring) { this._armSpring(); return; }
@@ -244,6 +272,46 @@ Component(withNativeBackGuard({
       if (this._dead || !this.data._springIn) return;
       if (this._springTimer) { clearTimeout(this._springTimer); this._springTimer = null; }
       this.setData({ _springIn: false, _springCmd: 's' + (this._springSeq || 0) });
+    },
+
+    /* ——— 悬浮卡 / 分页 / 长成整页 ——— */
+    // 里面有几个 cy-tabs / cy-pane(relations 计数,不走 setData)
+    _noteSwitch(d) {
+      this._switchKids = Math.max(0, (this._switchKids || 0) + d);
+      this._syncFloat();
+    },
+    _syncFloat() {
+      const { float, pages, variant } = this.data;
+      const on = float === true || float === 'true' ||
+        ((float === '' || float === undefined || float === null) && (pages > 1 || this._switchKids > 0));
+      const v = on && variant !== 'full';
+      if (v !== this.data._float) this.setData({ _float: v });
+    },
+    _clampPage(p) {
+      const n = this.data.pages || 0;
+      const i = Math.floor(Number(p) || 0);
+      return n > 1 ? Math.min(Math.max(i, 0), n - 1) : 0;
+    },
+    /* 视图层换页落定(滑动 / 页签 / 按钮都走这里):占位页换成新页,page 跟着对齐(宿主不接 pagechange 也不卡),
+     * 每次完成的切换震一下轻触觉(减动效不震;拖动途中从不震)。 */
+    _onPageSettled(detail) {
+      const index = this._clampPage(detail && detail.index);
+      if (this._dead) return;
+      if (index === this.data._pageOn) { this.setData({ _pageOn: index }); return; }
+      this.setData({ _pageOn: index, page: index });
+      haptic({ reducedMotion: this.data.reducedMotion === true });
+      this.triggerEvent('pagechange', { index, source: detail && detail.swipe ? 'swipe' : 'tap' });
+    },
+    /* 视图层长成整页 / 收回卡片落定 */
+    _onGrowSettled(detail) {
+      const grown = !!(detail && detail.expanded);
+      if (this._dead) return;
+      const changed = grown !== this.data._grown;
+      this.setData({ _grown: grown, expanded: grown });
+      if (changed) {
+        haptic({ reducedMotion: this.data.reducedMotion === true });
+        this.triggerEvent('growchange', { expanded: grown });
+      }
     },
 
     noop() {},
