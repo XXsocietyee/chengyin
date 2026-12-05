@@ -241,8 +241,9 @@
  * (由 .post-card__action--like.is-on 上色 --cy-color-status-danger,计数文字同色)。
  * 原先是一张自带红的位图 SVG,靠去色滤镜压成「灰实心心」,读起来像已赞,已废弃。 */
 .post-card__heart { flex: none; color: currentColor; }
-/* 2026-10-22 owner「简单必要的动效」:点亮那一下心形弹起再落位(过冲弹性);进页时已赞的不播 */
-.post-card__action--like.is-pop .post-card__heart { animation: pc-like-pop 420ms var(--cy-ease-spring) both; }
+/* 2026-10-22 owner「简单必要的动效」:点亮那一下心形弹起再落位(过冲弹性);进页时已赞的不播
+   2026-12-05 弹簧原型 §9:与帖文详情页统一 —— 弹到 1.32,弹跳档(小件 < 96rpx)450ms --cy-spring-bouncy */
+.post-card__action--like.is-pop .post-card__heart { animation: pc-like-pop var(--cy-motion-spring-bouncy) var(--cy-spring-bouncy) both; }
 @keyframes pc-like-pop {
   0% { transform: scale(1); }
   35% { transform: scale(1.32); }
