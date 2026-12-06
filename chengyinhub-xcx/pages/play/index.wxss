@@ -8,6 +8,53 @@
 @import "./cast-play.wxss";
 @import "/style/proto-icons.wxss";
 @import "/style/proto-sheet.wxss";
+/* 按压松手回弹(cy-press-release:2026-12-05 弹簧原型 §2):下列宿主挂 hover-class="cy-pressed",基态原本没有
+   transform 过渡,松手硬跳回。补标准弹簧档;按住时 :not(.cy-pressed) 不命中,按下仍走按压类自己的 80ms。
+   排在本文件其它规则之前,宿主日后写了自己的 transition 照常以它为准。门禁:press-release-coverage-contract。 */
+.board__retry:not(.cy-pressed),
+.ccard__play:not(.cy-pressed),
+.chapter-video:not(.cy-pressed),
+.chapter-video__film:not(.cy-pressed),
+.chapter-video__skip:not(.cy-pressed),
+.chapter-video__sound:not(.cy-pressed),
+.chfull__opt:not(.cy-pressed),
+.chfull__vrow:not(.cy-pressed),
+.chfull__who:not(.cy-pressed),
+.clue-drawer__bag:not(.cy-pressed),
+.clue-drawer__close:not(.cy-pressed),
+.clue-drawer__mask:not(.cy-pressed),
+.corridor-cue:not(.cy-pressed),
+.coupontoast:not(.cy-pressed),
+.cstart__go:not(.cy-pressed),
+.drow:not(.cy-pressed),
+.dsw:not(.cy-pressed),
+.fd-ritual__btn.fd-ritual__btn--p:not(.cy-pressed),
+.fd-ritual__btn:not(.cy-pressed),
+.fd-ritual__close:not(.cy-pressed),
+.finsheet__settle:not(.cy-pressed),
+.fx-tile__visit:not(.cy-pressed),
+.gmod__reconcile:not(.cy-pressed),
+.gmod__retry:not(.cy-pressed),
+.gp2__clue-pill:not(.cy-pressed),
+.gp2__ctl-a:not(.cy-pressed),
+.gp2__ctl-b:not(.cy-pressed),
+.gp2__ctl-ref:not(.cy-pressed),
+.hud2-line:not(.cy-pressed),
+.is-primary:not(.cy-pressed),
+.jkv:not(.cy-pressed),
+.ks__x:not(.cy-pressed),
+.mask:not(.cy-pressed),
+.phl__charge-cancel:not(.cy-pressed),
+.phl__orb:not(.cy-pressed),
+.play-back:not(.cy-pressed),
+.play-timebar:not(.cy-pressed),
+.pref-consent__correct:not(.cy-pressed),
+.psheet__x:not(.cy-pressed),
+.radar__fold:not(.cy-pressed),
+.tb-button:not(.cy-pressed),
+.theme-bag-entry:not(.cy-pressed),
+.theme-challenge-entry:not(.cy-pressed),
+.xd__arrow:not(.cy-pressed) { transition: var(--cy-tr-release); }
 /* 城瘾 · 游玩页(深色地图沉浸版) —— 视觉真值见 docs/游玩页-深色地图沉浸版-对接说明.md
  *
  * DS v2 迁移(Batch 2 · Immersive · 模板库 §7):
@@ -2047,7 +2094,7 @@ page { background: var(--cy-color-bg-page); }
 .tfx--gather .tfx__c{ opacity:0; filter:blur(8rpx); transform:translate(var(--dx), var(--dy)) scale(.3); transition:opacity var(--cy-motion-read-fade) ease calc(var(--r) * var(--cy-motion-read-scatter)), filter var(--cy-motion-read-rise) ease calc(var(--r) * var(--cy-motion-read-scatter)), transform var(--cy-motion-read-rise) cubic-bezier(.16,1,.3,1) calc(var(--r) * var(--cy-motion-read-scatter)); }
 .tfx--gather.is-in .tfx__c{ opacity:1; filter:none; transform:none; }
 /* 落定:每个字从上方落下,轻轻回弹 */
-.tfx--drop .tfx__c{ opacity:0; transform:translateY(-32rpx); transition:opacity var(--cy-motion-read-fade) ease calc(var(--i) * var(--cy-motion-read-char)), transform var(--cy-motion-read-rise) cubic-bezier(.34,1.56,.64,1) calc(var(--i) * var(--cy-motion-read-char)); }
+.tfx--drop .tfx__c{ opacity:0; transform:translateY(-32rpx); transition:opacity var(--cy-motion-read-fade) ease calc(var(--i) * var(--cy-motion-read-char)), transform var(--cy-motion-read-rise) var(--cy-spring-bouncy) calc(var(--i) * var(--cy-motion-read-char)); }
 .tfx--drop.is-in .tfx__c{ opacity:1; transform:none; }
 /* 风吹:字顺着风从右边斜着吹进来 */
 .tfx--wind .tfx__c{ opacity:0; filter:blur(6rpx); transform:translateX(68rpx) skewX(-18deg); transition:opacity var(--cy-motion-read-fade) ease calc(var(--i) * var(--cy-motion-read-char)), filter var(--cy-motion-read-rise) ease calc(var(--i) * var(--cy-motion-read-char)), transform var(--cy-motion-read-rise) cubic-bezier(.22,1,.36,1) calc(var(--i) * var(--cy-motion-read-char)); }

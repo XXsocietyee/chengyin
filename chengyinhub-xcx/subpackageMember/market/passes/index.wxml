@@ -9,7 +9,7 @@
     <view class="mk__body">
       <!-- r2-store 积分余额卡(STRUCTURE 票夹结构):余额只读服务端,点进原积分明细;通行证(平台会员)卡在可购买分段顶部,服务端未开放时不出 -->
       <view class="mk-balance" wx:if="{{pointBalance !== null}}" bindtap="goPoints" hover-class="cy-pressed" hover-stay-time="80" aria-role="button" aria-label="积分 {{pointBalance}}，查看积分记录">
-        <view class="mk-balance__main"><text class="mk-balance__k">积分</text><text class="mk-balance__v">{{pointBalance}}</text></view>
+        <view class="mk-balance__main"><text class="mk-balance__k">积分</text><text class="mk-balance__v">{{pointShown}}</text></view>
         <view class="mk-balance__go"><text>积分记录</text><cy-icon name="chevron-right" size="28" /></view>
       </view>
       <cy-tabs variant="chip" tabs="{{tabs}}" active="{{tab}}" bind:change="onTab" />

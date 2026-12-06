@@ -1,3 +1,9 @@
+/* 按压松手回弹(cy-press-release:2026-12-05 弹簧原型 §2):下列宿主挂 hover-class="cy-pressed",基态原本没有
+   transform 过渡,松手硬跳回。补标准弹簧档;按住时 :not(.cy-pressed) 不命中,按下仍走按压类自己的 80ms。
+   排在本文件其它规则之前,宿主日后写了自己的 transition 照常以它为准。门禁:press-release-coverage-contract。 */
+.mp-mask:not(.cy-pressed),
+.mp-perk.mp-perk--code:not(.cy-pressed),
+.mp-status.mp-status--:not(.cy-pressed) { transition: var(--cy-tr-release); }
 /* 自由探索商家权益页。深色底与 play 页同族;色值全部走中性,守 play 主路径的单色约定。 */
 .mp{ min-height:100vh; background:#0D0E12; } /* ds-ok 与 .pbar 同一枚页面底色 */
 

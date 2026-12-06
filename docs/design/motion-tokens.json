@@ -44,5 +44,11 @@
     "emphasizedDecelerate": "--cy-ease-emphasized-decelerate",
     "spring": "--cy-ease-spring",
     "pageRise": "--cy-ease-page-rise"
+  },
+  "springs": {
+    "$comment": "2026-12-05 弹簧三档(业主批准的 liquid-rebound 原型)。easing + durationMs 给 CSS transition 用;stiffness / damping / mass 给逐帧积分的手势弹簧用(小程序镜像 chengyinhub-xcx/utils/wxs/spring.wxs)。进场可过冲、退场不过冲;支付 / 危险确认 / 错误态不回弹。",
+    "soft":     { "easing": [0.3, 1.25, 0.4, 1],   "durationMs": 320, "stiffness": 260, "damping": 26, "mass": 1, "cssEase": "--cy-spring-soft",   "cssDuration": "--cy-motion-spring-soft" },
+    "standard": { "easing": [0.2, 1.4, 0.5, 1],    "durationMs": 380, "stiffness": 400, "damping": 30, "mass": 1, "cssEase": "--cy-spring",        "cssDuration": "--cy-motion-spring" },
+    "bouncy":   { "easing": [0.34, 1.56, 0.64, 1], "durationMs": 450, "stiffness": 300, "damping": 20, "mass": 1, "cssEase": "--cy-spring-bouncy", "cssDuration": "--cy-motion-spring-bouncy" }
   }
 }

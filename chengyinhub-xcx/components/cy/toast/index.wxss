@@ -28,8 +28,13 @@
 }
 /* lift:底部整宽主键(高 104rpx + 提示行)之上。只给声明了 lift 的页面用,其它页位置不变。 */
 .ct.ct--lift { bottom: calc(env(safe-area-inset-bottom) + 340rpx); }
-.ct.ct--in { opacity: 1; transform: translate(-50%, 0); transition: opacity var(--cy-motion-standard) var(--cy-ease-out), transform var(--cy-motion-standard) var(--cy-ease-out); }
-.ct.ct--reduced-motion { transition: none; }
+/* 2026-12-05 弹簧原型 §8:上浮进场走柔和弹簧档(轻提示是大面,过冲最小);收起不变(上面那条,加速离场不过冲)。
+   错误提示不回弹(弹簧规则:错误态不过冲),上浮走减速收尾。 */
+.ct.ct--in { opacity: 1; transform: translate(-50%, 0); transition: opacity var(--cy-motion-standard) var(--cy-ease-out), transform var(--cy-motion-spring-soft) var(--cy-spring-soft); }
+.ct.ct--error.ct--in { transition: opacity var(--cy-motion-standard) var(--cy-ease-out), transform var(--cy-motion-standard) var(--cy-ease-out); }
+/* 减少动态效果:不上浮,只 150ms 淡入淡出 */
+.ct.ct--reduced-motion,
+.ct.ct--reduced-motion.ct--in { transform: translate(-50%, 0); transition: opacity var(--cy-motion-crossfade) linear; }
 .ct__icon { flex: none; }
 .ct--success .ct__icon { color: var(--cy-color-status-success); }
 .ct--error .ct__icon { color: var(--cy-color-status-danger); }
@@ -50,6 +55,7 @@
   transform: translate(0, 16rpx);
 }
 .ct.ct--snack.ct--in { transform: translate(0, 0); }
+.ct.ct--snack.ct--reduced-motion { transform: translate(0, 0); }
 .ct--snack .ct__text { flex: 1; min-width: 0; word-break: break-word; }
 .ct__action {
   flex: none;

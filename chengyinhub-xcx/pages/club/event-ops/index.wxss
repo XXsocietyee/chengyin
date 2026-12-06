@@ -1,3 +1,11 @@
+/* 按压松手回弹(cy-press-release:2026-12-05 弹簧原型 §2):下列宿主挂 hover-class="cy-pressed",基态原本没有
+   transform 过渡,松手硬跳回。补标准弹簧档;按住时 :not(.cy-pressed) 不命中,按下仍走按压类自己的 80ms。
+   排在本文件其它规则之前,宿主日后写了自己的 transition 照常以它为准。门禁:press-release-coverage-contract。 */
+.add-date:not(.cy-pressed),
+.correct-btn:not(.cy-pressed),
+.editing-exit:not(.cy-pressed),
+.option:not(.cy-pressed),
+.remove-date:not(.cy-pressed) { transition: var(--cy-tr-release); }
 /* ⚠️ 2026-09-02 截图对稿:Figma E1 画板 375 宽,稿上的 px 写进 wxss 一律 ×2。
    上一版把稿值直接当 rpx 写(页边 16px→写成 16rpx、行高 61px→104rpx),整页比稿窄一圈、行也矮一截。
    页边统一用 --cy-page-x(=32rpx,全仓俱乐部页同款)。 */

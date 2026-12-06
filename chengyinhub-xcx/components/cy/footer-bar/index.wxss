@@ -21,6 +21,7 @@
   background: var(--cy-color-bg-page);
   /* 2026-11-10 r2:底部按钮全站统一圆角 */
   --cy-comp-btn-radius: var(--cy-comp-bottom-btn-radius);
+  --cy-comp-btn-press-transform: var(--cy-comp-pill-btn-press);
   padding: var(--cy-comp-footer-pad-y) var(--cy-page-x);
   padding-bottom: calc(var(--cy-comp-footer-pad-y) + env(safe-area-inset-bottom));
 }

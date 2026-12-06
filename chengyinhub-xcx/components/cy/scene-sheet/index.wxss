@@ -1,4 +1,9 @@
 :host { display: block; --cy-btn-font-size: var(--cy-type-button); }
+/* 按压松手回弹(cy-press-release:2026-12-05 弹簧原型 §2):下列宿主挂 hover-class="cy-pressed",基态原本没有
+   transform 过渡,松手硬跳回。补标准弹簧档;按住时 :not(.cy-pressed) 不命中,按下仍走按压类自己的 80ms。
+   排在本文件其它规则之前,宿主日后写了自己的 transition 照常以它为准。门禁:press-release-coverage-contract。 */
+.ss__back:not(.cy-pressed),
+.ss__close:not(.cy-pressed) { transition: var(--cy-tr-release); }
 .ss {
   /* 旧别名须在弹层重新求值，否则从异色宿主页继承已计算的底色。 */
   --cy-bg-page: var(--cy-color-bg-page);
@@ -232,6 +237,7 @@
   padding: var(--cy-space-2) var(--cy-comp-sheet-body-pad-x) var(--cy-space-2);
   background: var(--cy-sheet-bg);
   --cy-comp-btn-radius: var(--cy-comp-bottom-btn-radius); /* 2026-11-10 r2 底部按钮统一圆角 */
+  --cy-comp-btn-press-transform: var(--cy-comp-pill-btn-press);
 }
 
 /* isolated 组件内全局 .cy-pressed 进不来,必须本地定义一份。

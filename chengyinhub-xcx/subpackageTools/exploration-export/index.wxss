@@ -1,4 +1,12 @@
 @import '../style/tool-ui.wxss';
+/* 按压松手回弹(cy-press-release:2026-12-05 弹簧原型 §2):下列宿主挂 hover-class="cy-pressed",基态原本没有
+   transform 过渡,松手硬跳回。补标准弹簧档;按住时 :not(.cy-pressed) 不命中,按下仍走按压类自己的 80ms。
+   排在本文件其它规则之前,宿主日后写了自己的 transition 照常以它为准。门禁:press-release-coverage-contract。 */
+.tu-btn.tu-btn--s:not(.cy-pressed),
+.tu-btn.tu-btn--w:not(.cy-pressed),
+.tu-chip:not(.cy-pressed),
+.tu-retry:not(.cy-pressed),
+.tu-row:not(.cy-pressed) { transition: var(--cy-tr-release); }
 .ex-prog { margin-top: 31rpx; }
 .ex-top { display: flex; align-items: baseline; justify-content: space-between; }
 .ex-pct { font-size: 77rpx; font-weight: 900; font-style: italic; letter-spacing: -2rpx; } /* ds-ok 原型 NRC 读数 */

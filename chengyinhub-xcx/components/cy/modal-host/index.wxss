@@ -1,5 +1,9 @@
 /* cy-modal-host · 只在 editable 时有自己的样式:正文说明 + 一行输入框,其余全交给 cy-modal */
 :host { display: block; }
+/* 按压松手回弹(cy-press-release:2026-12-05 弹簧原型 §2):下列宿主挂 hover-class="cy-pressed",基态原本没有
+   transform 过渡,松手硬跳回。补标准弹簧档;按住时 :not(.cy-pressed) 不命中,按下仍走按压类自己的 80ms。
+   排在本文件其它规则之前,宿主日后写了自己的 transition 照常以它为准。门禁:press-release-coverage-contract。 */
+.mh__contact:not(.cy-pressed) { transition: var(--cy-tr-release); }
 .mh__editable { display: flex; flex-direction: column; gap: var(--cy-space-3); text-align: left; }
 .mh__content { font-size: var(--cy-font-body); color: var(--cy-color-text-secondary); line-height: 1.5; }
 .mh__input {
