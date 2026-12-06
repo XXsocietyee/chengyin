@@ -34,8 +34,14 @@ const COMBO_MS = 5000
 const PROMPT_MS = 4200
 const GUIDE_MAX = 6
 const PATH_MAX = 12000
-const LOOP_KEEP = 200
-const LOOP_POLY_MAX = 160
+const LOOP_POLY_MAX = 96
+/* 圈的存档预算按顶点数算(≈150 个满点的圈,整数米约 150 KB)。超了不按先后丢老圈(那会让圈里散掉的雾回来) */
+const LOOP_PTS_MAX = 14400
+const LOOP_MIN_PTS = 12
+/* GDD §10:骑车以上的速度,雾照散,但不捡东西、向导不说话 */
+const FAST_MPS = 7
+/* 重放存档时贴街放宽 1 m:存档是整数米(±0.7 m),老路线抽稀过;不放宽,重开页面全城的街会比走的时候少零点几 */
+const REPLAY_SLACK_M = 1
 const FINDS_PER_DISTRICT = 16
 const FIND_GAP_M = 70
 
@@ -203,14 +209,18 @@ const RIDDLE_COPY = [
   { k: 'dead', text: '找一条没有出口的弄堂，走到底。', hint: '地图上细细的虚线，往往走不通。' },
 ]
 
+/* 存档 v2:路线与圈存成「以 o 为原点的整数米」([x, y]),一趟与一趟之间插 null 断开。
+ * v1(经纬度,每点约 22 字节)只在本 PR 的灰度里出现过,不迁移,读到就重来;
+ * 经纬度存法 1.2 万个路线点 + 200 个圈就逼近微信单 key 1 MB,写失败是静默的。整数米每点约 10 字节。 */
+const STATE_V = 2
 function emptyState() {
-  return { v: 1, o: null, path: [], loops: [], streets: {}, done: {}, found: {}, spots: {}, finds: {}, got: {}, pocket: [], stamps: [], loopsN: 0,
+  return { v: STATE_V, o: null, path: [], loops: [], streets: {}, done: {}, found: {}, spots: {}, finds: {}, got: {}, pocket: [], stamps: [], loopsN: 0,
     riddles: RIDDLE_COPY.map((r) => ({ k: r.k, done: false, hinted: false })), tierSeen: {}, mistCells: {} }
 }
 
 function normalizeState(raw) {
   const base = emptyState()
-  if (!raw || typeof raw !== 'object' || raw.v !== 1) return base
+  if (!raw || typeof raw !== 'object' || raw.v !== STATE_V) return base
   const out = Object.assign(base, raw)
   ;['path', 'loops', 'pocket', 'stamps'].forEach((k) => { if (!Array.isArray(out[k])) out[k] = [] })
   ;['streets', 'done', 'found', 'spots', 'finds', 'got', 'tierSeen', 'mistCells'].forEach((k) => { if (!out[k] || typeof out[k] !== 'object' || Array.isArray(out[k])) out[k] = {} })
@@ -227,7 +237,9 @@ function createGame(opts) {
   const now = typeof o.now === 'function' ? o.now : Date.now
   const S = normalizeState(o.state)
   let SAMP = [], SGRID = {}, STREETS = {}, DTOT = {}, DW = {}, DNAME = {}, DEADENDS = [], FINDS = [], W = 0
-  const walk = { on: false, track: [], loopFrom: 0, walkLoops: [], walkFinds: [], walkStreets: [], pctBefore: 0, combo: 0, comboT: 0, guideN: 0, lastPt: null, curSt: null, movedAt: 0, stillFired: false }
+  let rev = 0, doneDotsCache = null
+  const touch = () => { rev += 1 }
+  const walk = { on: false, track: [], cum: [0], tgrid: {}, loopFrom: 0, walkLoops: [], walkFinds: [], walkStreets: [], pctBefore: 0, combo: 0, comboT: 0, guideN: 0, lastPt: null, curSt: null, movedAt: 0, stillFired: false, gap: false, fast: false }
 
   /* 本地米坐标 */
   function origin(lat, lng) { if (!S.o) S.o = [Number(lat), Number(lng)] }
@@ -312,8 +324,19 @@ function createGame(opts) {
         if (!open) DEADENDS.push({ x: e.x, y: e.y, st: name })
       })
     })
-    /* 走过的路重放一遍:样点标记、走完的街静默补上 */
-    S.path.forEach((q) => { const p = xy(q[0], q[1]); markWalk(p.x, p.y).forEach((st) => keep(signOf(st))) })
+    /* 走过的路重放一遍:样点标记、走完的街静默补上。存档里老的那半路线隔点抽稀过(点距会到 12、24、48 m),
+       逐段按 STEP_M 补回中间点,否则抽稀后重放会漏样点、全城的街反而往回掉;一趟与一趟之间(null)不连。 */
+    let prev = null
+    S.path.forEach((q) => {
+      if (!q) { prev = null; return }
+      const n = prev ? Math.max(1, Math.ceil(hyp(q[0] - prev[0], q[1] - prev[1]) / STEP_M)) : 1
+      for (let k = 1; k <= n; k += 1) {
+        const x = prev ? lerp(prev[0], q[0], k / n) : q[0], y = prev ? lerp(prev[1], q[1], k / n) : q[1]
+        markWalk(x, y, REPLAY_SLACK_M).forEach((st) => keep(signOf(st)))
+      }
+      prev = q
+    })
+    doneDotsCache = null
     Object.keys(DTOT).forEach((d) => { if (S.tierSeen[d] == null) S.tierSeen[d] = tierOf(distPct(d)) })
     buildFinds()
   }
@@ -324,15 +347,16 @@ function createGame(opts) {
       if (L) for (let i = 0; i < L.length; i += 1) fn(SAMP[L[i]], L[i])
     }
   }
-  function markWalk(x, y) {
+  function markWalk(x, y, slack) {
     const done = []
+    const R = WALK_R + (slack || 0)
     near(x, y, 1, (s) => {
-      if (s.w || hyp(s.x - x, s.y - y) > WALK_R) return
+      if (s.w || hyp(s.x - x, s.y - y) > R) return
       s.w = true; W += 1; DW[s.d] = (DW[s.d] || 0) + 1
       const st = STREETS[s.st]
       if (st) {
         st.w += 1
-        if (!st.done && st.w / st.ids.length >= STREET_DONE) { st.done = true; S.done[st.name] = 1; done.push(st) }
+        if (!st.done && st.w / st.ids.length >= STREET_DONE) { st.done = true; S.done[st.name] = 1; doneDotsCache = null; done.push(st) }
       }
     })
     return done
@@ -377,7 +401,7 @@ function createGame(opts) {
 
   /* ---------- 谜 */
   function riddles() {
-    return S.riddles.map((r, i) => Object.assign({}, RIDDLE_COPY[i], r, { tag: tagOf(i) }))
+    return S.riddles.map((r, i) => Object.assign({}, RIDDLE_COPY[i], r, { tag: tagOf(i), done: shown(r) }))
   }
   function setLoopTarget(places, me) {
     const r = S.riddles[1]
@@ -397,6 +421,9 @@ function createGame(opts) {
     const r = S.riddles[i]
     if (!r || r.done) return
     r.done = true
+    /* 原型在 setTimeout 里才划掉这条:读数卡上的 n/3 与「还有 N 个谜」等印章落下时再变 */
+    if (delay) r.showAt = now() + delay
+    touch()
     S.stamps.push({ t: '谜', name: '第' + tagOf(i) + '个谜', day: dayKey() })
     const title = line || '答对了。'
     events.push({ k: 'riddle', i, tag: tagOf(i), text: RIDDLE_COPY[i].text, line: title, delay: delay || 0 })
@@ -406,7 +433,7 @@ function createGame(opts) {
 
   /* ---------- 提示:一次一条,按优先级;向导一趟最多说 6 句(有优先级的不算) */
   function say(m, events, delay) {
-    if (m.ic === 'cat') { if (walk.guideN >= GUIDE_MAX && !m.pri) return; walk.guideN += 1 }
+    if (m.ic === 'cat') { if (walk.fast && !m.pri) return; if (walk.guideN >= GUIDE_MAX && !m.pri) return; walk.guideN += 1 }
     events.push({ k: 'say', m: Object.assign({ ms: PROMPT_MS, pri: 0 }, m), delay: delay || 0 })
   }
 
@@ -416,44 +443,76 @@ function createGame(opts) {
     const key = f.t + ':' + f.name
     const prev = S.got[key]
     S.got[key] = { t: f.t, kind: f.kind, name: f.name, line: f.line || '', street: f.street || '', n: ((prev && prev.n) || 0) + 1 }
+    touch()
   }
 
   /* ---------- 走 */
   function startWalk(lat, lng) {
     origin(lat, lng)
     const p = xy(lat, lng)
-    Object.assign(walk, { on: true, track: [p], loopFrom: 0, walkLoops: [], walkFinds: [], walkStreets: [], pctBefore: cityPct(), combo: 0, comboT: 0, guideN: 0, lastPt: p, curSt: null, movedAt: now(), stillFired: false })
+    Object.assign(walk, { on: true, track: [], cum: [0], tgrid: {}, loopFrom: 0, loopCool: 0, walkLoops: [], walkFinds: [], walkStreets: [], pctBefore: cityPct(), combo: 0, comboT: 0, guideN: 0, lastPt: p, curSt: null, movedAt: now(), stillFired: false, gap: false, fast: false })
+    trackPush(p.x, p.y)
+    if (S.path.length && S.path[S.path.length - 1] !== null) S.path.push(null) /* 新的一趟:和上一趟断开 */
+    touch()
     const ev = []
     say({ ic: 'cat', title: '信上三个谜，随便先解哪个。', sub: '雾不会跑。', ms: 5000 }, ev)
     return ev
   }
-  function pushPath(lat, lng) {
-    S.path.push([Number(lat.toFixed(6)), Number(lng.toFixed(6))])
+  function pushPath(x, y) {
+    S.path.push([Math.round(x), Math.round(y)])
     if (S.path.length > PATH_MAX) {
-      /* 老的一半隔点抽稀:12 m 间距仍在 1.5×BAND_M 的羽化半径内,雾带不断 */
-      const half = S.path.length >> 1
-      S.path = S.path.slice(0, half).filter((_, i) => i % 2 === 0).concat(S.path.slice(half))
+      /* 老的一半隔点抽稀;一趟的头尾与断点(null)留着。雾按折线画、重放按 STEP_M 补点,抽稀不会把雾带切断 */
+      const half = S.path.length >> 1, P = S.path
+      S.path = P.slice(0, half).filter((q, i) => !q || i % 2 === 0 || !P[i - 1] || !P[i + 1]).concat(P.slice(half))
     }
   }
+  /* 本趟轨迹:网格索引 + 叉积前缀和。原型每走一步都从头扫一遍轨迹、对每个候选点切片算面积(走得越久越慢,
+     长走一步要几十到几百毫秒);这里候选点直接从 14 m 网格里取、面积 O(1),判定次序与原型逐条相同。 */
+  function trackPush(x, y) {
+    const T = walk.track, n = T.length
+    if (n) { const q = T[n - 1]; walk.cum.push(walk.cum[n - 1] + q.x * y - x * q.y) }
+    T.push({ x, y })
+    const key = Math.floor(x / LOOP_CLOSE_M) + ',' + Math.floor(y / LOOP_CLOSE_M)
+    ;(walk.tgrid[key] || (walk.tgrid[key] = [])).push(n)
+  }
+  function trackArea(i, n) {
+    const T = walk.track, a = T[i], b = T[n]
+    return Math.abs(walk.cum[n] - walk.cum[i] + b.x * a.y - a.x * b.y) / 2
+  }
+  /** 暂停后(或别的原因)位置断开:下一次定位只落点,不把中间连成一条直线(否则坐一段地铁回来,中间整条街都算走过)。 */
+  function breakPath() { if (walk.on) walk.gap = true }
   /** 一次定位。返回本次产生的反馈事件(按原型的先后顺序)。 */
   function walkTo(lat, lng, ctx) {
     const events = []
     if (!walk.on) return events
     const c = ctx || {}
     origin(lat, lng)
-    const p = xy(lat, lng), L = walk.lastPt || p
+    walk.fast = !!c.fast
+    const p = xy(lat, lng)
+    if (walk.gap) {
+      /* 断开后的第一个点:只落点。圈也从这里重新算(原型 teleport 同样把 loopFrom 挪到当前) */
+      walk.gap = false
+      walk.lastPt = p
+      if (S.path.length && S.path[S.path.length - 1] !== null) S.path.push(null)
+      walk.loopFrom = walk.track.length
+      trackPush(p.x, p.y)
+      touch()
+      onMove(p, events)
+      return events
+    }
+    const L = walk.lastPt || p
     const d = hyp(p.x - L.x, p.y - L.y)
     if (d >= STEP_M) {
       const n = Math.ceil(d / STEP_M)
       for (let k = 1; k <= n; k += 1) {
-        const x = lerp(L.x, p.x, k / n), y = lerp(L.y, p.y, k / n), q = ll(x, y)
-        walk.track.push({ x, y })
-        pushPath(q.lat, q.lng)
-        const g = geohash(q.lat, q.lng, 7)
-        if (typeof c.known === 'function' && !c.known(g)) S.mistCells[g] = 1
-        markWalk(x, y).forEach((st) => streetDone(st, events))
+        const x = lerp(L.x, p.x, k / n), y = lerp(L.y, p.y, k / n)
+        trackPush(x, y)
+        pushPath(x, y)
+        if (typeof c.known === 'function') { const q = ll(x, y), g = geohash(q.lat, q.lng, 7); if (!c.known(g)) S.mistCells[g] = 1 }
+        markWalk(x, y).forEach((st) => streetDone(st, events, { x, y }))
         checkLoop(events, c)
       }
+      touch()
       walk.lastPt = p
       walk.movedAt = now(); walk.stillFired = false
       onProgress(p, events)
@@ -461,11 +520,12 @@ function createGame(opts) {
     onMove(p, events)
     return events
   }
-  function streetDone(st, events) {
+  function streetDone(st, events, at) {
+    touch()
     const s = signOf(st)
     walk.walkStreets.push(st.name)
     S.pocket.push(s); walk.walkFinds.push(s)
-    events.push({ k: 'street', name: st.name, sign: s, ids: st.ids.slice(), from: walk.lastPt })
+    events.push({ k: 'street', name: st.name, sign: s, ids: st.ids.slice(), from: at || walk.lastPt })
     const prov = provinceIn(st.name)
     if (prov && !S.riddles[0].done) {
       S.riddles[0].answer = st.name
@@ -478,6 +538,7 @@ function createGame(opts) {
     const t = tierOf(distPct(d)), seen = S.tierSeen[d] == null ? -1 : S.tierSeen[d]
     if (t <= seen) return
     S.tierSeen[d] = t
+    touch()
     const name = DNAME[d] || '这一片', tname = TIERS[t][1]
     if (t >= 1) S.stamps.push({ t: '片区', name: name + ' · ' + tname, day: dayKey() })
     events.push({ k: 'tier', d, t, name, tier: tname })
@@ -487,21 +548,50 @@ function createGame(opts) {
   function checkLoop(events, c) {
     const T = walk.track, n = T.length - 1, p = T[n]
     if (n - walk.loopFrom < LOOP_BACK + 6) return
-    let tries = 0
-    for (let i = n - LOOP_BACK; i >= walk.loopFrom && tries < 8; i -= 1) {
+    /* 复核加的护栏:刚圈完一块,再走 LOOP_BACK 步(约 80–150 m)才看下一个圈。
+       原型的去重只认「面积差三成以内且包住旧圈中心」;沿着本趟走过的路再走一遍(蛇形重走、绕两圈不同的块)时,
+       每走一步都会圈出一个面积不同的大多边形 —— 实测 70 km 的重走一步一个圈、连震带拉镜头,一趟两千多个圈。
+       正常绕一个街块不受影响(那时后面几步都被去重挡住)。 */
+    if (n < walk.loopCool) return
+    /* 与原型的倒序扫描逐条等价:从 n-LOOP_BACK 往回,14 m 内的点算一次尝试(最多 8 次);
+       面积不够或与本趟已有的圈重复 → 原型 `i -= 10` 后循环再 `i--`,即下一个只看 ≤ i-11 的点 */
+    const gx = Math.floor(p.x / LOOP_CLOSE_M), gy = Math.floor(p.y / LOOP_CLOSE_M), cand = []
+    for (let ix = gx - 1; ix <= gx + 1; ix += 1) for (let iy = gy - 1; iy <= gy + 1; iy += 1) {
+      const B = walk.tgrid[ix + ',' + iy]
+      if (B) for (let k = 0; k < B.length; k += 1) { const i = B[k]; if (i >= walk.loopFrom && i <= n - LOOP_BACK) cand.push(i) }
+    }
+    if (!cand.length) return
+    cand.sort((a, b) => b - a)
+    let tries = 0, limit = n - LOOP_BACK
+    for (let k = 0; k < cand.length && tries < 8; k += 1) {
+      const i = cand[k]
+      if (i > limit) continue
       const q = T[i]
       if (Math.abs(q.x - p.x) > LOOP_CLOSE_M || Math.abs(q.y - p.y) > LOOP_CLOSE_M || hyp(q.x - p.x, q.y - p.y) > LOOP_CLOSE_M) continue
       tries += 1
-      const poly = T.slice(i, n + 1), area = polyArea(poly)
-      if (area < LOOP_MIN) { i -= 10; continue } /* 沿街折返:继续往前找 */
-      const dup = walk.walkLoops.some((Lp) => Math.abs(Lp.area - area) < Lp.area * 0.3 && inPoly({ x: Lp.cx, y: Lp.cy }, poly))
-      if (dup) { i -= 10; continue }
-      closeLoop(poly, events, c)
+      const area = trackArea(i, n)
+      if (area < LOOP_MIN) { limit = i - 11; continue } /* 沿街折返:继续往前找 */
+      /* 去重:原型的「面积差三成以内、包住旧圈中心」;复核再加一条 —— 绕同一块第二圈时,多边形是两圈叠在一起,
+         面积算出来是两倍,原型认不出来(绕两圈原型记 6 个圈)。面积在旧圈 0.7–2.3 倍、新多边形的中心落在旧圈里,也算同一块
+         (两圈叠在一起的多边形按奇偶规则算,旧圈中心反而在「外面」,所以只看新中心) */
+      let dup = false
+      if (walk.walkLoops.some((Lp) => area > Lp.area * 0.7 && area < Lp.area * 2.3)) {
+        const poly = T.slice(i, n + 1)
+        let cx = 0, cy = 0
+        poly.forEach((q) => { cx += q.x; cy += q.y })
+        const me = { x: cx / poly.length, y: cy / poly.length }
+        dup = walk.walkLoops.some((Lp) => (Math.abs(Lp.area - area) < Lp.area * 0.3 && inPoly({ x: Lp.cx, y: Lp.cy }, poly))
+          || (area > Lp.area * 0.7 && area < Lp.area * 2.3 && inPoly(me, Lp.poly)))
+      }
+      if (dup) { limit = i - 11; continue }
+      walk.loopCool = n + LOOP_BACK
+      closeLoop(T.slice(i, n + 1), events, c)
       return
     }
   }
   function closeLoop(poly, events, c) {
     S.loopsN += 1
+    touch()
     const area = polyArea(poly)
     let cx = 0, cy = 0, x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9
     poly.forEach((q) => { cx += q.x; cy += q.y; x0 = Math.min(x0, q.x); x1 = Math.max(x1, q.x); y0 = Math.min(y0, q.y); y1 = Math.max(y1, q.y) })
@@ -511,17 +601,32 @@ function createGame(opts) {
     const places = ((c && c.places) || []).filter((pl) => { const q = xy(pl.lat, pl.lng); return inPoly(q, poly) })
     walk.walkLoops.push({ poly, area, cx, cy })
     const stride = Math.max(1, Math.ceil(poly.length / LOOP_POLY_MAX))
-    const keepPoly = poly.filter((_, i) => i % stride === 0).map((q) => { const g = ll(q.x, q.y); return [Number(g.lat.toFixed(6)), Number(g.lng.toFixed(6))] })
+    const keepPoly = poly.filter((_, i) => i % stride === 0).map((q) => [Math.round(q.x), Math.round(q.y)])
     S.loops.push({ p: keepPoly, a: Math.round(area) })
-    if (S.loops.length > LOOP_KEEP) S.loops = S.loops.slice(-LOOP_KEEP)
+    trimLoops()
     const cll = ll(cx, cy), sw = ll(x0, y1), ne = ll(x1, y0)
     events.push({ k: 'loop', area, center: cll, sw, ne, poly: keepPoly, finds: inside.map(pub), places: places.map((pl) => pl.id), spanM: Math.max(x1 - x0, y1 - y0) })
+    /* 原型 closeLoop 里 punchPoly 晚 420 ms;这里圈立刻进存档,雾下一帧就画上,涌进去的光同时在播 */
     say({ icon: 'loop', title: '圈住了一块', sub: inside.length ? '里面有 ' + inside.length + ' 样东西露出来了' : '里面的雾散了', pri: 2 }, events)
     const r = S.riddles[1]
     if (!r.done && r.at) { const q = xy(r.at[0], r.at[1]); if (inPoly(q, poly)) solve(1, '一整圈。书都在里面。', 1700, events) }
   }
+  function loopPts() { let n = 0; S.loops.forEach((L) => { n += L.p.length }); return n }
+  function trimLoops() {
+    if (loopPts() <= LOOP_PTS_MAX) return
+    /* 一次收到预算的八成:老的那一半隔点抽稀(最少留 LOOP_MIN_PTS 个点),还不够才丢面积最小的 */
+    const goal = LOOP_PTS_MAX * 0.8
+    for (let pass = 0; pass < 4 && loopPts() > goal; pass += 1) {
+      S.loops.slice(0, S.loops.length >> 1 || 1).forEach((L) => { if (L.p.length >= LOOP_MIN_PTS * 2) L.p = L.p.filter((_, i) => i % 2 === 0) })
+    }
+    while (loopPts() > goal && S.loops.length > 1) {
+      let k = 0
+      S.loops.forEach((L, i) => { if ((L.a || 0) < (S.loops[k].a || 0)) k = i })
+      S.loops.splice(k, 1)
+    }
+  }
   function onMove(p, events) {
-    for (let i = 0; i < FINDS.length; i += 1) {
+    for (let i = 0; i < FINDS.length && !walk.fast; i += 1) {
       const f = FINDS[i]
       if (S.found[f.id]) continue
       if (hyp(f.x - p.x, f.y - p.y) <= PICK_M) pick(f, events)
@@ -538,6 +643,7 @@ function createGame(opts) {
   }
   function pick(f, events) {
     S.found[f.id] = 1
+    touch()
     const item = pub(f)
     S.pocket.push(item); walk.walkFinds.push(item)
     const t = now()
@@ -562,8 +668,10 @@ function createGame(opts) {
     say({ ic: 'cat', title: '口袋是空的。', sub: '朝有光的地方走。', pri: 1 }, ev)
     return { ok: false, events: ev }
   }
-  function keepPocket() { S.pocket.forEach(keep); S.pocket = [] }
-  function hint(i) { const r = S.riddles[i]; if (r && !r.done) r.hinted = true }
+  function keepPocket() { S.pocket.forEach(keep); S.pocket = []; touch() }
+  function hint(i) { const r = S.riddles[i]; if (r && !r.done) { r.hinted = true; touch() } }
+  /** 谜已解但印章还没落下(原型 setTimeout 里才划掉)时,显示上仍算没解。 */
+  function shown(r) { return !!r.done && !(r.showAt > now()) }
 
   function endWalk() {
     const finds = walk.walkFinds.slice()
@@ -583,7 +691,7 @@ function createGame(opts) {
   /* ---------- 读数 */
   function hud() {
     const st = walk.curSt && STREETS[walk.curSt]
-    const left = S.riddles.filter((r) => !r.done).length
+    const left = S.riddles.filter((r) => !shown(r)).length
     return {
       street: st ? { name: st.name, pct: stPct(st), done: !!st.done } : null,
       lead: left ? '还有 ' + left + ' 个谜' : '三个谜都解开了',
@@ -608,20 +716,23 @@ function createGame(opts) {
   function glows(lat, lng, extra) {
     if (!S.o) return []
     const me = xy(lat, lng), out = []
-    FINDS.forEach((f) => { if (!S.found[f.id] && !S.spots[f.id]) out.push([hyp(f.x - me.x, f.y - me.y), { lat: f.lat, lng: f.lng, c: colOf(f), x: f.x }]) })
-    ;(extra || []).forEach((p) => { const q = xy(p.lat, p.lng); out.push([hyp(q.x - me.x, q.y - me.y), { lat: p.lat, lng: p.lng, c: colOf({ t: '店', cat: p.cat }), x: q.x }]) })
+    FINDS.forEach((f) => { if (!S.found[f.id] && !S.spots[f.id]) out.push([hyp(f.x - me.x, f.y - me.y), { lat: f.lat, lng: f.lng, c: colOf(f), x: f.x, y: f.y }]) })
+    ;(extra || []).forEach((p) => { const q = xy(p.lat, p.lng); out.push([hyp(q.x - me.x, q.y - me.y), { lat: p.lat, lng: p.lng, c: colOf({ t: '店', cat: p.cat }), x: q.x, y: q.y }]) })
     return out.filter((a) => a[0] < GLOW_M).sort((a, b) => a[0] - b[0]).slice(0, MAX_GLOWS).map((a) => Object.assign({ close: 1 - a[0] / GLOW_M }, a[1]))
   }
   /** 圈出来、还没去捡的东西:地图上画成贴纸。 */
   function spotted() {
-    return FINDS.filter((f) => S.spots[f.id] && !S.found[f.id]).map((f) => ({ lat: f.lat, lng: f.lng, c: colOf(f), ch: f.kind[0] }))
+    return FINDS.filter((f) => S.spots[f.id] && !S.found[f.id]).map((f) => ({ x: f.x, y: f.y, c: colOf(f), ch: f.kind[0] }))
   }
+  /** 走完的街的样点(米)。每次重画雾都要,只在有街走完 / 重建时重算。 */
   function doneStreetSamples() {
+    if (doneDotsCache) return doneDotsCache
     const out = []
-    Object.keys(STREETS).forEach((n) => { if (STREETS[n].done) STREETS[n].ids.forEach((id) => out.push(ll(SAMP[id].x, SAMP[id].y))) })
+    Object.keys(STREETS).forEach((n) => { if (STREETS[n].done) STREETS[n].ids.forEach((id) => out.push([SAMP[id].x, SAMP[id].y])) })
+    doneDotsCache = out
     return out
   }
-  function samplesOf(ids) { return (ids || []).map((id) => SAMP[id] && ll(SAMP[id].x, SAMP[id].y)).filter(Boolean) }
+  function samplesOf(ids) { return (ids || []).map((id) => SAMP[id] && { x: SAMP[id].x, y: SAMP[id].y }).filter(Boolean) }
 
   return {
     state: () => S,
@@ -630,9 +741,15 @@ function createGame(opts) {
       if (!S.o) { const f = (places || []).find((p) => p && !p.demo && Number.isFinite(Number(p.lat))); if (f) origin(Number(f.lat), Number(f.lng)) }
       setLoopTarget(places, me)
       if (changed || !SAMP.length) rebuild()
+      if (changed) touch()
       return changed
     },
-    startWalk, walkTo, stillDue, openPocket, keepPocket, hint, endWalk, hud, home, glows, spotted, doneStreetSamples, samplesOf,
+    startWalk, walkTo, breakPath, stillDue, openPocket, keepPocket, hint, endWalk, hud, home, glows, spotted, doneStreetSamples, samplesOf,
+    /** 存档有没有变过(页面据此决定要不要写盘) */
+    rev: () => rev,
+    /** 本地米坐标的原点 [lat, lng];雾画布按它把米换成屏幕像素 */
+    origin: () => S.o,
+    xyOf(lat, lng) { return S.o ? xy(lat, lng) : null },
     riddles, cityPct, pocket: () => S.pocket.slice(), walking: () => walk.on,
     counts: () => ({ samples: SAMP.length, streets: Object.keys(STREETS).length, finds: FINDS.length, deadEnds: DEADENDS.length, walked: W }),
     streetNames: () => Object.keys(STREETS),
@@ -642,6 +759,6 @@ function createGame(opts) {
 }
 
 module.exports = {
-  BAND_M, STEP_M, WALK_R, PICK_M, GLOW_M, MAX_GLOWS, LOOP_MIN, LOOP_BACK, LOOP_CLOSE_M, STILL_MS, PROMPT_MS, TIERS, KIND, SIGN_C, GOLD, RIDDLE_C, RIDDLE_COPY,
+  FAST_MPS, BAND_M, STEP_M, WALK_R, PICK_M, GLOW_M, MAX_GLOWS, LOOP_MIN, LOOP_BACK, LOOP_CLOSE_M, STILL_MS, PROMPT_MS, TIERS, KIND, SIGN_C, GOLD, RIDDLE_C, RIDDLE_COPY,
   createGame, normalizeState, emptyState, catUri, lineIconUri, streetNameOf, provinceIn, polyArea, inPoly, tierOf, geohash, stickerUri, colOf, labelOf, rgb, ink,
 }

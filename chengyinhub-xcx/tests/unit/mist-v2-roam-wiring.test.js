@@ -5,7 +5,7 @@ const test = require('node:test')
 const fs = require('node:fs')
 const path = require('node:path')
 const store = require('../../utils/mist-v2-store.js')
-const { drawMistFog } = require('../../utils/mist-v2-fog.js')
+const { drawMistFog } = require('../../subpackageRoam/utils/mist-v2-fog.js')
 
 const ROOT = path.join(__dirname, '../..')
 const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8')
@@ -33,11 +33,13 @@ test('雾画布:在假 2D 上下文上画完,fx 播放中返回 true', () => {
   const grad = { addColorStop() {} }
   const g = new Proxy({}, { get: (t, k) => (k in t ? t[k] : (k === 'createRadialGradient' ? () => grad : () => { calls.push(k) })), set: (t, k, v) => { t[k] = v; return true } })
   const region = { southwest: { latitude: 31.19, longitude: 121.43 }, northeast: { latitude: 31.21, longitude: 121.45 } }
+  /* 引擎给的是以 origin 为原点的本地米;路线里 null 是两趟之间的断点 */
   const live = drawMistFog(g, { width: 390, height: 844 }, region, {
-    path: [[31.2, 121.44], [31.2001, 121.4401]], loops: [[[31.2, 121.44], [31.201, 121.44], [31.201, 121.441]]],
-    history: [{ lat: 31.2, lng: 121.44, r: 110 }], doneDots: [{ lat: 31.2, lng: 121.44 }],
-    spotted: [{ lat: 31.2, lng: 121.44, c: '#FF9F0A', ch: '店' }], glows: [{ lat: 31.2, lng: 121.44, c: '#0A84FF', close: 0.5, x: 1 }],
-    fx: [{ k: 'sweep', dots: [{ lat: 31.2, lng: 121.44, m: 0 }], t0: 0, dur: 1700 }], t: 100,
+    origin: [31.2, 121.44],
+    path: [[0, 0], [10, -11], null, [40, 40]], loops: [[[0, 0], [0, -111], [95, -111]]],
+    history: [{ lat: 31.2, lng: 121.44, r: 110 }], doneDots: [[0, 0]],
+    spotted: [{ x: 0, y: 0, c: '#FF9F0A', ch: '店' }], glows: [{ x: 1, y: 0, c: '#0A84FF', close: 0.5 }],
+    fx: [{ k: 'sweep', dots: [{ x: 0, y: 0, m: 0 }], t0: 0, dur: 1700 }], t: 100,
   })
   assert.equal(live, true)
   assert.ok(calls.includes('fillText') && calls.includes('stroke'))

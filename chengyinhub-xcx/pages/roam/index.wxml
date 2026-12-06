@@ -553,9 +553,8 @@
       <view class="mist-street__bar {{mist.street ? (mist.street.done ? 'is-done' : '') : 'is-off'}}"><view class="mist-street__fill" style="{{mist.street ? mist.street.bar : 'transform:scaleX(0)'}}"></view></view>
       <text class="mist-street__pct">{{mist.street ? mist.street.label : ''}}</text>
     </view>
-    <view class="mist-riddle" bindtap="openMistRiddles" aria-role="button" aria-label="今天的谜" hover-class="cy-pressed" hover-stay-time="80">
-      <image class="mist-riddle__ic" src="{{mistHelpIcon}}" aria-hidden="true" />
-      <text class="mist-riddle__n">{{mist.riddles}}</text>
+    <view class="mist-riddle" bindtap="openMistRiddles" aria-role="button" aria-label="今天的谜，解开了 {{mist.riddles}}" hover-class="cy-pressed" hover-stay-time="80">
+      <view class="mist-riddle__pill"><image class="mist-riddle__ic" src="{{mistHelpIconInk}}" aria-hidden="true" /><text class="mist-riddle__n">{{mist.riddles}}</text></view>
     </view>
   </view>
   <block wx:else>
@@ -630,7 +629,7 @@
 <!-- ══ 迷雾 v2 · 反馈层 ══ 原型的火花 / 彩纸换成物体自己的弹簧位移(业主 2026-12-05);只动 transform / opacity。 -->
 <block wx:if="{{mistOn && screen=='map'}}">
   <image class="mist-fly {{mistFly.go ? 'go-' + mistFly.go : ''}}" wx:if="{{mistFly.uri}}" src="{{mistFly.uri}}" style="{{mistFly.style}}" aria-hidden="true" />
-  <view class="mist-slam {{mistSlam.on ? 'is-in' : ''}} {{reducedMotion ? 'is-reduced' : ''}}" aria-role="status" aria-live="polite" aria-hidden="{{!mistSlam.on}}">
+  <view class="mist-slam {{mistSlam.on ? 'is-in' : (mistSlam.out ? 'is-out' : '')}} {{reducedMotion ? 'is-reduced' : ''}}" aria-role="status" aria-live="polite" aria-hidden="{{!mistSlam.on}}">
     <image class="mist-slam__stk" wx:if="{{mistSlam.uri}}" src="{{mistSlam.uri}}" aria-hidden="true" />
     <text class="mist-slam__t">{{mistSlam.title}}</text>
     <text class="mist-slam__s" wx:if="{{mistSlam.sub}}">{{mistSlam.sub}}</text>
@@ -895,8 +894,9 @@
         <text class="runner__sub">正在附近漫游{{runnerView.since ? ' · ' + runnerView.since : ''}}</text>
       </view>
     </view>
-    <view class="g3" wx:if="{{(runnerView.explorePct != null && runnerView.explorePct !== '') || (runnerView.shops != null && runnerView.shops !== '') || runnerView.elapsed}}">
-      <view class="g3__c" wx:if="{{runnerView.explorePct != null && runnerView.explorePct !== ''}}"><text class="g3__v">{{runnerView.explorePct}}%</text><text class="g3__l">地盘</text></view>
+    <!-- 迷雾 v2(业主决定):附近的人不排名,TA 的地盘 % 也不显示 -->
+    <view class="g3" wx:if="{{(!mistOn && runnerView.explorePct != null && runnerView.explorePct !== '') || (runnerView.shops != null && runnerView.shops !== '') || runnerView.elapsed}}">
+      <view class="g3__c" wx:if="{{!mistOn && runnerView.explorePct != null && runnerView.explorePct !== ''}}"><text class="g3__v">{{runnerView.explorePct}}%</text><text class="g3__l">地盘</text></view>
       <view class="g3__c" wx:if="{{runnerView.shops != null && runnerView.shops !== ''}}"><text class="g3__v">{{runnerView.shops}}</text><text class="g3__l">探店</text></view>
       <view class="g3__c" wx:if="{{runnerView.elapsed}}"><text class="g3__v">{{runnerView.elapsed}}</text><text class="g3__l">在走</text></view>
     </view>

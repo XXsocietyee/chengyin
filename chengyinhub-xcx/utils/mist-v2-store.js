@@ -21,6 +21,12 @@ function write(storage, playerId, state) {
   if (!key || !storage || typeof storage.setStorageSync !== 'function') return false
   try { storage.setStorageSync(key, state); return true } catch (e) { return false }
 }
+/** 走路途中的定期存档走异步接口:写盘不占主线程(序列化仍在 JS 线程,v2 整数米存档约 100–350 KB)。 */
+function writeAsync(storage, playerId, state) {
+  const key = keyOf(playerId)
+  if (!key || !storage || typeof storage.setStorage !== 'function') return write(storage, playerId, state)
+  try { storage.setStorage({ key, data: state, fail: () => {} }); return true } catch (e) { return false }
+}
 function clear(storage, playerId) {
   const key = keyOf(playerId)
   if (!key || !storage || typeof storage.removeStorageSync !== 'function') return true
@@ -32,4 +38,4 @@ function mistOn(app) {
   return !!(app && app.globalData && app.globalData.features && app.globalData.features.roamMistV2 === true)
 }
 
-module.exports = { PREFIX, keyOf, read, write, clear, mistOn }
+module.exports = { PREFIX, keyOf, read, write, writeAsync, clear, mistOn }
