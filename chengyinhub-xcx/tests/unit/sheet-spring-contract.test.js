@@ -360,7 +360,9 @@ test('wxml:抓手 / 头部带 data-spring,面板接 gspring 指令;根节点挂�
   assert.match(/<view class="sh__head [\s\S]*?>/.exec(wxml)[0], /data-spring="1"/)
   const panel = /<view class="sh__panel[\s\S]*?>/.exec(wxml)[0]
   assert.match(panel, /change:gspring="\{\{gs\.sheetSpring\}\}" gspring="\{\{_springCmd\}\}"/)
-  assert.match(panel, /data-spring="1" data-mask="\.sh__mask" data-rm="\{\{reducedMotion\}\}"/)
+  assert.match(panel, /data-spring="1" data-mask="\.sh__mask"/)
+  // #57 的高度跟内容走已在面板上挂了 data-rm,弹簧共用这一个,不重复写
+  assert.match(panel, /data-rm="\{\{reducedMotion\}\}"/)
   assert.match(wxml, /\{\{_springIn \? 'sh--spring-in' : ''\}\}/)
 })
 
