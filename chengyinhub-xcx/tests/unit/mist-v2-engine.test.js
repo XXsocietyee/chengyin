@@ -71,6 +71,10 @@ test('走完一条街(九成)、绕一圈(≥2800 m²)、谜一与谜二', () =>
   const r2 = events.find((e) => e.k === 'riddle' && e.i === 1)
   assert.ok(r2, '图书馆在圈里,谜二解开')
   assert.equal(r2.line, '一整圈。书都在里面。')
+  assert.equal(r2.delay, 1700)
+  /* 原型在 setTimeout 里才划掉:印章落下之前,读数卡上的 n/3 不变 */
+  assert.equal(g.hud().riddles, '0/3')
+  t += 1900
   assert.equal(g.hud().riddles, '2/3')
   assert.equal(g.hud().loops, 1)
 })

@@ -885,26 +885,27 @@ page{ background:var(--cy-color-bg-page); }
    本段不新增 @keyframes;过渡只写 transform / opacity。减少动态效果(.is-reduced)时去掉过渡。 */
 /* 读数卡头:当前这条街 + 实时进度(原型 .mstreet) */
 .mist-head{ gap:var(--cy-space-2); }
-.mist-street{ flex:1; min-width:0; display:flex; align-items:center; gap:19rpx; } /* ds-ok 原型 .mstreet gap 10px */
-.mist-street__name{ flex:none; max-width:46%; font-size:calc(25rpx * var(--cy-type-scale, 1)); font-weight:700; color:#FFFFFF; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; } /* ds-ok 原型 .mst-name 13px 700 */
-.mist-street__bar{ flex:1; min-width:0; height:12rpx; border-radius:12rpx; background:rgba(255,255,255,.12); overflow:hidden; } /* ds-ok 原型 .mst-bar 6px */
-.mist-street__fill{ width:100%; height:100%; border-radius:12rpx; background:#FFFFFF; transform-origin:left center; transition:transform .4s cubic-bezier(.2,.9,.3,1); } /* ds-ok 原型 .mst-bar i */
+.mist-street{ flex:1; min-width:0; display:flex; align-items:center; gap:15rpx; } /* ds-ok 原型 .mstreet gap 8px */
+.mist-street__name{ flex:none; max-width:230rpx; font-size:calc(27rpx * var(--cy-type-scale, 1)); font-weight:700; color:#FFFFFF; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; } /* ds-ok 原型 .mst-name 700 14px,最宽 120px */
+.mist-street__bar{ flex:1; min-width:0; height:15rpx; border-radius:8rpx; background:rgba(255,255,255,.14); overflow:hidden; } /* ds-ok 原型 .mst-bar 8px、圆角 4px */
+.mist-street__fill{ width:100%; height:100%; border-radius:8rpx; background:#FFFFFF; transform-origin:left center; transition:transform 350ms cubic-bezier(.2,.9,.25,1); } /* ds-ok 原型 .mst-bar i .35s */
 .mist-street__bar.is-done .mist-street__fill{ background:#30D158; } /* ds-ok 走完用状态绿(单色契约不放行原型的 SIGN_C 紫) */
 .mist-street__bar.is-off{ opacity:.35; }
-.mist-street__pct{ flex:none; font-size:calc(23rpx * var(--cy-type-scale, 1)); font-weight:800; color:#FFFFFF; font-variant-numeric:tabular-nums; } /* ds-ok 原型 .mstreet em */
-.mist-riddle{ flex:none; height:var(--cy-btn-h); min-width:var(--cy-btn-h); padding:0 15rpx; box-sizing:border-box; margin-right:-15rpx; display:flex; align-items:center; justify-content:center; gap:8rpx; color:#FFFFFF; } /* ds-ok 原型 .mriddle */
+.mist-street__pct{ flex:none; min-width:65rpx; text-align:right; font-size:calc(25rpx * var(--cy-type-scale, 1)); font-weight:800; color:#FFFFFF; font-variant-numeric:tabular-nums; } /* ds-ok 原型 .mstreet em 800 13px、最窄 34px、右对齐 */
+.mist-riddle{ flex:none; height:var(--cy-btn-h); min-width:var(--cy-btn-h); padding:0 4rpx; box-sizing:border-box; margin-right:-4rpx; display:flex; align-items:center; justify-content:center; } /* 热区够 88rpx;看得见的是里面那颗白药丸 */
+.mist-riddle__pill{ height:54rpx; padding:0 17rpx 0 13rpx; box-sizing:border-box; border-radius:27rpx; background:#F5F5F7; color:#000000; display:flex; align-items:center; gap:8rpx; } /* ds-ok 原型 .mriddle 白药丸 28px、黑字 */
 .mist-riddle__ic{ width:31rpx; height:31rpx; } /* ds-ok 原型 help 16px */
-.mist-riddle__n{ font-size:calc(23rpx * var(--cy-type-scale, 1)); font-weight:800; font-variant-numeric:tabular-nums; } /* ds-ok 原型 .mriddle b */
+.mist-riddle__n{ font-size:calc(24rpx * var(--cy-type-scale, 1)); font-weight:800; font-variant-numeric:tabular-nums; } /* ds-ok 原型 .mriddle 800 12.5px */
 /* 读数弹一下(原型 bump:scale 1.4 + 金色,cubic-bezier(.2,1.6,.4,1) 420ms) */
 .mist-v{ display:inline-block; transition:transform 420ms cubic-bezier(.2,1.6,.4,1); }
 .mist-v.is-bump{ transform:scale(1.4); transition-duration:120ms; }
 
 /* 顶部提示:向导头像 / 贴纸 + 标题 + 一行(原型 .mprompt) */
 .mist-prompt{ flex-direction:row; align-items:center; gap:23rpx; } /* ds-ok 原型 .mprompt gap 12px */
-.mist-prompt__ic{ flex:none; width:58rpx; height:58rpx; border-radius:50%; } /* ds-ok 原型 .mp-ic 30px */
-.mist-prompt__copy{ flex:1; min-width:0; display:flex; flex-direction:column; gap:6rpx; }
-.mist-prompt__t{ font-size:31rpx; font-weight:800; color:var(--cy-color-text-primary); } /* ds-ok 原型 b 16px 800 */
-.mist-prompt__s{ font-size:23rpx; color:var(--cy-color-text-secondary); } /* ds-ok 原型 small 12px */
+.mist-prompt__ic{ flex:none; width:65rpx; height:65rpx; border-radius:50%; } /* ds-ok 原型 .mp-ic 34px */
+.mist-prompt__copy{ flex:1; min-width:0; display:flex; flex-direction:column; gap:4rpx; }
+.mist-prompt__t{ font-size:29rpx; font-weight:600; color:var(--cy-color-text-primary); } /* ds-ok 原型 .mprompt b 600 15px */
+.mist-prompt__s{ font-size:24rpx; line-height:1.35; color:var(--cy-color-text-secondary); } /* ds-ok 原型 .mprompt small 12.5px */
 
 /* 捡到:贴纸从地图上那一点弹起(spring),再飞进口袋 */
 .mist-fly{ position:fixed; left:0; top:0; width:72rpx; height:72rpx; z-index:58; pointer-events:none; opacity:0; } /* ds-ok 原型 .mfly 36px */
@@ -912,46 +913,47 @@ page{ background:var(--cy-color-bg-page); }
 .mist-fly.go-fly{ transition:transform 560ms cubic-bezier(.3,.7,.3,1), opacity 560ms ease-in; }
 
 /* 印章:弹簧落下(原型 .mslam 的 slam 换成 transition,无墨圈) */
-.mist-slam{ position:fixed; left:50%; top:38%; z-index:59; width:560rpx; display:flex; flex-direction:column; align-items:center; text-align:center; pointer-events:none;
-  opacity:0; transform:translate(-50%,-50%) scale(1.6); transition:transform 420ms cubic-bezier(.2,1.6,.4,1), opacity 180ms ease-out; } /* ds-ok 原型 .mslam */
-.mist-slam.is-in{ opacity:1; transform:translate(-50%,-50%) scale(1); }
+.mist-slam{ position:fixed; left:50%; top:44%; z-index:59; width:600rpx; display:flex; flex-direction:column; align-items:center; text-align:center; pointer-events:none;
+  opacity:0; transform:translate(-50%,-50%) scale(1.6); } /* ds-ok 原型 .mslam:落下前的样子,不带过渡(从退场复位时瞬间回来) */
+.mist-slam.is-in{ opacity:1; transform:translate(-50%,-50%) scale(1); transition:transform 620ms cubic-bezier(.2,1.5,.35,1), opacity 200ms ease-out; } /* ds-ok 原型 slamIn .62s */
+.mist-slam.is-out{ opacity:0; transform:translate(-50%,-50%) scale(1.06); transition:transform 400ms ease, opacity 400ms ease; } /* ds-ok 原型 slamOut .4s */
 .mist-slam.is-reduced{ transition:none; }
-.mist-slam__stk{ width:254rpx; height:254rpx; } /* ds-ok 原型 132px */
-.mist-slam__t{ margin-top:23rpx; font-size:38rpx; font-weight:800; color:#FFFFFF; } /* ds-ok 原型 .mslam b 20px */
-.mist-slam__s{ margin-top:8rpx; font-size:25rpx; color:rgba(255,255,255,.72); } /* ds-ok 原型 .mslam small */
+.mist-slam__stk{ width:254rpx; height:254rpx; transform:rotate(-8deg); } /* ds-ok 原型 132px,落定在 -8° */
+.mist-slam__t{ margin-top:19rpx; font-size:50rpx; font-weight:800; line-height:1.2; color:#FFFFFF; } /* ds-ok 原型 .mslam b 800 26px */
+.mist-slam__s{ margin-top:19rpx; font-size:27rpx; line-height:1.45; color:rgba(255,255,255,.85); } /* ds-ok 原型 .mslam small 14px、.85 */
 
 /* 口袋:一张卡,轻点翻面(原型 .mrev) */
 .mist-rev-wrap{ position:fixed; left:50%; top:46%; z-index:2; display:flex; flex-direction:column; align-items:center; gap:31rpx;
   opacity:0; transform:translate(-50%,-50%) translateY(46rpx) scale(.92); transition:transform 420ms cubic-bezier(.2,1.4,.4,1), opacity 200ms ease-out; } /* ds-ok 原型 .mrev 进场 */
 .mist-rev-wrap.is-in{ opacity:1; transform:translate(-50%,-50%); }
 .mist-rev-wrap.is-reduced{ transition:none; }
-.mist-rev{ width:556rpx; height:692rpx; perspective:1600rpx; } /* ds-ok 原型 .mrev 290×360 */
+.mist-rev{ width:518rpx; height:653rpx; perspective:2496rpx; } /* ds-ok 原型 .mrev 270×340、透视 1300px */
 .mist-rev__in{ position:relative; width:100%; height:100%; transform-style:preserve-3d; transition:transform 520ms cubic-bezier(.2,.9,.3,1); }
 .mist-rev.is-flip .mist-rev__in{ transform:rotateY(180deg); }
 .mist-rev-wrap.is-reduced .mist-rev__in{ transition:none; }
-.mist-rev__face{ position:absolute; inset:0; box-sizing:border-box; border-radius:38rpx; background:#1C1C1E; border:2rpx solid rgba(255,255,255,.10); /* ds-ok 原型石墨卡 */
-  backface-visibility:hidden; -webkit-backface-visibility:hidden; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:46rpx; text-align:center; }
+.mist-rev__face{ position:absolute; inset:0; box-sizing:border-box; border-radius:69rpx; background:#1C1C1E; border:2rpx solid rgba(255,255,255,.10); /* ds-ok 原型石墨卡,圆角 36px */
+  backface-visibility:hidden; -webkit-backface-visibility:hidden; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:42rpx; text-align:center; }
 .mist-rev__back{ transform:rotateY(180deg); }
 .mist-rev__n{ position:absolute; top:31rpx; left:0; right:0; font-size:23rpx; font-weight:700; color:rgba(255,255,255,.5); font-variant-numeric:tabular-nums; } /* ds-ok 原型 .mr-n */
 .mist-rev__art{ width:288rpx; height:288rpx; } /* ds-ok 原型 150px */
 .mist-rev__art--sm{ width:123rpx; height:123rpx; } /* ds-ok 原型 64px */
-.mist-rev__label{ margin-top:31rpx; font-size:38rpx; font-weight:800; color:#FFFFFF; } /* ds-ok 原型 .mr-front b */
-.mist-rev__tip{ margin-top:10rpx; font-size:23rpx; color:rgba(255,255,255,.5); } /* ds-ok 原型 small */
-.mist-rev__name{ margin-top:23rpx; font-size:34rpx; font-weight:800; color:#FFFFFF; } /* ds-ok 原型 .mr-back b */
-.mist-rev__line{ margin-top:19rpx; font-size:27rpx; line-height:1.55; color:rgba(255,255,255,.86); } /* ds-ok 原型 .mr-back p */
-.mist-rev__foot{ margin-top:23rpx; font-size:23rpx; color:rgba(255,255,255,.5); } /* ds-ok 原型 .mr-back small */
-.mist-rev__next{ min-width:330rpx; height:var(--cy-btn-h); padding:0 46rpx; box-sizing:border-box; border-radius:var(--cy-radius-pill); background:#FFFFFF; color:#000000; /* ds-ok 原型白药丸主按钮 */
-  display:flex; align-items:center; justify-content:center; font-size:29rpx; font-weight:800; } /* ds-ok 原型白药丸 15px 800 */
+.mist-rev__label{ margin-top:15rpx; font-size:42rpx; font-weight:700; color:#FFFFFF; } /* ds-ok 原型 .mr-front b 700 22px */
+.mist-rev__tip{ margin-top:15rpx; font-size:24rpx; color:rgba(235,235,245,.62); } /* ds-ok 原型 small 12.5px、--m-ink2 */
+.mist-rev__name{ margin-top:15rpx; font-size:42rpx; font-weight:700; color:#FFFFFF; } /* ds-ok 原型 .mr-back b 700 22px */
+.mist-rev__line{ margin-top:15rpx; font-size:31rpx; line-height:1.6; color:#FFFFFF; } /* ds-ok 原型 .mr-back p 16px/1.6 */
+.mist-rev__foot{ margin-top:15rpx; font-size:24rpx; color:rgba(235,235,245,.62); } /* ds-ok 原型 .mr-back small、--m-ink2 */
+.mist-rev__next{ width:518rpx; height:104rpx; box-sizing:border-box; border-radius:52rpx; background:#FFFFFF; color:#000000; /* ds-ok 原型 .mbtn 白药丸 54px,宽同卡 270px */
+  display:flex; align-items:center; justify-content:center; font-size:33rpx; font-weight:600; } /* ds-ok 原型 .mbtn 600 17px */
 
 /* 今天的信(原型 .mriddles / .mrd) */
-.mist-rd{ display:flex; align-items:flex-start; gap:23rpx; padding:27rpx 0; border-top:2rpx solid rgba(255,255,255,.08); } /* ds-ok 原型 .mrd */
-.mist-rd__tag{ flex:none; width:50rpx; height:50rpx; border-radius:50%; background:rgba(255,255,255,.10); color:#FFFFFF; display:flex; align-items:center; justify-content:center; font-size:23rpx; font-weight:800; } /* ds-ok 原型 .mrd em */
+.mist-rd{ display:flex; align-items:flex-start; gap:23rpx; margin-top:15rpx; padding:23rpx; border-radius:35rpx; background:#2C2C2E; } /* ds-ok 原型 .mrd 卡片:padding 12px、圆角 18px、--m-surf2,行距 8px */
+.mist-rd__tag{ flex:none; width:58rpx; height:58rpx; border-radius:50%; background:rgba(255,255,255,.12); color:#FFFFFF; display:flex; align-items:center; justify-content:center; font-size:27rpx; font-weight:800; } /* ds-ok 原型 .mrd em 30px、800 14px */
 .mist-rd.is-done .mist-rd__tag{ background:#30D158; color:#000000; } /* ds-ok 原型完成绿 */
 .mist-rd__copy{ flex:1; min-width:0; display:flex; flex-direction:column; gap:8rpx; }
-.mist-rd__t{ font-size:29rpx; font-weight:700; line-height:1.45; color:var(--cy-color-text-primary); } /* ds-ok 原型 .mrd b */
-.mist-rd.is-done .mist-rd__t{ opacity:.55; }
-.mist-rd__s{ font-size:23rpx; color:var(--cy-color-text-secondary); } /* ds-ok 原型 .mrd small 12px */
-.mist-rd__hint{ display:flex; align-items:flex-start; gap:8rpx; font-size:23rpx; line-height:1.5; color:var(--cy-color-text-secondary); } /* ds-ok 原型 .hint 12px */
+.mist-rd__t{ font-size:31rpx; font-weight:600; line-height:1.45; color:var(--cy-color-text-primary); } /* ds-ok 原型 .mrd b 600 16px/1.45 */
+.mist-rd.is-done .mist-rd__t{ color:var(--cy-color-text-secondary); text-decoration:line-through; } /* 原型 .mrd.done b:灰字 + 删除线 */
+.mist-rd__s{ font-size:25rpx; line-height:1.4; color:var(--cy-color-text-secondary); } /* ds-ok 原型 .mrd small 13px */
+.mist-rd__hint{ display:flex; align-items:flex-start; gap:12rpx; font-size:25rpx; line-height:1.4; color:var(--cy-color-text-secondary); } /* ds-ok 原型 .hint 13px(金色单色契约不放行,用次级字色) */
 .mist-rd__bulb{ flex:none; width:27rpx; height:27rpx; margin-top:4rpx; } /* ds-ok 原型 bulb 14px */
 .mist-rd__btn{ flex:none; min-width:var(--cy-btn-h); height:var(--cy-btn-h); padding:0 27rpx; box-sizing:border-box; border-radius:var(--cy-radius-pill); background:rgba(255,255,255,.12); color:#FFFFFF; /* ds-ok 原型灰药丸 */
   display:flex; align-items:center; justify-content:center; font-size:25rpx; font-weight:700; } /* ds-ok 原型灰药丸 13px */

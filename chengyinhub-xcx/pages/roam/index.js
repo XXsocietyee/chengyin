@@ -5615,6 +5615,7 @@ Page({
     this._cancelEndHold();
     if (paused) {
       if (this._sessionClock) this._sessionClock.pause();
+      this._mistBreak(); // 迷雾 v2:恢复后的第一个点只落点,暂停期间挪的那段不擦雾
       this._flushTrackLine();
       this._fitRouteOverview();
     } else {
