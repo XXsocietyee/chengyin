@@ -16,40 +16,30 @@ function loadSignup() {
   return require(P)
 }
 
-test('r3 票夹:往左拖当前卡绕左边缘卷起,下一张从右侧跟手滑进;往右拖镜像', () => {
-  const { pagePoses } = loadSignup()
-  const left = pagePoses(3, 0, -150, 300)
-  assert.match(left[0], /transform-origin: 0% 50%/)
-  assert.match(left[0], /rotateY\(-35\.0deg\)/)
-  assert.match(left[0], /--curl: 0\.400/)
-  assert.match(left[1], /translate3d\(190\.0px/, '下一张 = 一卡宽 + 40 - 150')
-  assert.match(left[1], /opacity: 1/)
-  assert.match(left[2], /opacity: 0/, '其余卡不露出')
-  const right = pagePoses(3, 0, 150, 300)
-  assert.match(right[0], /transform-origin: 100% 50%/)
-  assert.match(right[0], /rotateY\(35\.0deg\)/)
-  assert.match(right[2], /translate3d\(-190\.0px/, '上一张从左侧滑进来')
-  for (const pose of left.concat(right)) assert.doesNotMatch(pose, /\b(left|top|width|height):/, '只动 transform / opacity')
-})
-
-test('r3 票夹:松手阈值 —— 80px 或快甩才翻,单张不翻', () => {
-  const { pageTurn } = loadSignup()
-  assert.equal(pageTurn(3, -100, 0), 1)
-  assert.equal(pageTurn(3, 100, 0), -1)
-  assert.equal(pageTurn(3, -30, -0.8), 1)
-  assert.equal(pageTurn(3, -30, -0.1), 0)
-  assert.equal(pageTurn(1, -200, -2), 0)
+// 2026-12-05 票夹改成 peek 卡带(业主批准 motion-components 原型):卷页 pagePoses 与松手判定 pageTurn 随整套卷页删除,
+// 松手判定原样搬进视图层 deck.wxs 的 turn(),逐卡位姿 / 弹簧 / 1·2·≥3 张由 signup-peek-carousel.test.js 驱动 WXS 覆盖。
+test('r3 票夹:松手阈值(搬到 deck.wxs)—— 80px 或快甩才翻,单张不翻', () => {
+  const vm = require('node:vm')
+  const P = path.join(root, 'subpackageMember/signup/deck.wxs')
+  const module = { exports: {} }
+  vm.runInNewContext(fs.readFileSync(P, 'utf8'), { module, Math, getDate: () => new Date() }, { filename: P })
+  const { turn } = module.exports
+  assert.equal(turn(3, -100, 0), 1)
+  assert.equal(turn(3, 100, 0), -1)
+  assert.equal(turn(3, -30, -0.8), 1)
+  assert.equal(turn(3, -30, -0.1), 0)
+  assert.equal(turn(1, -200, -2), 0)
 })
 
 test('2026-12-03 票夹顶栏:仅留左「票夹」大标题，移除右上「+」与冗余头像;F13 不再有筛选', () => {
   const wxml = read('subpackageMember/signup/index.wxml')
   assert.doesNotMatch(wxml, /class="wl-nav__add"/)
   assert.doesNotMatch(wxml, /class="wl-nav__me"/)
-  assert.match(wxml, /class="wc__curl" aria-hidden="true"/)
+  assert.doesNotMatch(wxml, /wc__curl/, '卷页层随 peek 卡带删除')
   // F13(OR-011 业主):已通关 / 未通关是标签不是筛选,顶栏只写「票夹」,没有弹出筛选
   assert.match(wxml, /<text aria-role="heading" class="wl-nav__b">票夹<\/text>/)
   assert.doesNotMatch(wxml, /toggleWalFilter|pickWalFilter|wl-pop/)
-  assert.match(wxml, /class="wc__spec" aria-hidden="true"/, '卷页镜面高光带')
+  assert.match(wxml, /class="wc__spec" data-i="\{\{index\}\}" aria-hidden="true"/, '拖动时扫过居中卡的高光带')
   assert.doesNotMatch(wxml, /wl-tab|wl-filter|wl-status/)
   const js = read('subpackageMember/signup/index.js')
   assert.match(js, /goExplore\(\) \{ wx\.switchTab\(\{ url: '\/pages\/index\/index' \}\); \}/)
