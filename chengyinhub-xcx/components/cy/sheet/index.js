@@ -2,6 +2,7 @@ const reducedMotionBehavior = require('../../../behaviors/reduced-motion.js');
 const exitMotion = require('../../../behaviors/exit-motion.js');
 const morphEntrance = require('../../../behaviors/morph-entrance.js');
 const sheetDepth = require('../../../behaviors/sheet-depth.js');
+const { contentFit, popupRelations } = require('../../../behaviors/content-fit.js');
 const { resolveMenuChrome, cachedWindowInfo } = require('../../../utils/nav-safe-area.js');
 const { withNativeBackGuard, onBackGuardLeave } = require('../../../utils/native-back-guard.js');
 const app = getApp();
@@ -32,7 +33,9 @@ function onNativeBack(vm) {
 
 Component(withNativeBackGuard({
   options: { multipleSlots: true },
-  behaviors: [reducedMotionBehavior, exitMotion(250), morphEntrance({ shellSelector: '.sh__panel' }), sheetDepth],
+  behaviors: [reducedMotionBehavior, exitMotion(250), morphEntrance({ shellSelector: '.sh__panel' }), sheetDepth, contentFit],
+  /* 高度跟内容走(behaviors/content-fit.js):弹层里的 cy-tabs 切换时自己通知,cy-pane 负责内容滑入 */
+  relations: popupRelations(),
   properties: {
     // G-2:页面已有自己的 page-container 覆盖这个弹层时传 false 让位(一页只能有一个容器)
     backGuard: { type: Boolean, value: true },

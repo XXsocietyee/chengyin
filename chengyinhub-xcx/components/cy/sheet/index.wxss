@@ -444,3 +444,42 @@
  * important 才压得过关键帧;接替的这层遮罩直接是暗的,不再淡入。页面不会暗 → 亮 → 暗闪一下。 */
 .sh--keep-mask .sh__mask { opacity: 1 !important; }
 .sh.sh--handoff-in .sh__mask { animation: none; }
+
+/* ═══ 高度跟内容走(业主 2026-12-05)· utils/wxs/fit.wxs ═══
+ * 内容一换,面板的布局高度一步到位;视觉差值由视图层弹簧写在上沿组(背景壳 / 抓手 / 标题 / 正文,模板 data-fitrise 点名)的
+ * 行内 transform 上放回 0。底部按钮区不在其中,全程不动。本文件只负责滑动期间的三件静态事:
+ *   ① 面板自己的底色让给会动的 .sh__shell(否则上沿不会动);
+ *   ② 底部按钮区盖在下移的正文之上,并把它下方的面板内距一并盖住;
+ *   ③ 面板建独立层叠上下文,背景壳才能垫在所有内容下面。
+ * 没有 transition、没有关键帧:这里的每条声明都是挂类即到位。
+ * 曲线对应的 token 是 --cy-spring-soft(另一条线在加);弹簧参数在 fit.wxs 里(刚度 260 / 阻尼 26)。 */
+.sh__shell {
+  display: none;
+  position: absolute;
+  left: 0; right: 0; top: 0;
+  height: 100%;
+  z-index: -1;
+  border-radius: var(--cy-comp-sheet-radius) var(--cy-comp-sheet-radius) 0 0;
+  background: var(--cy-comp-sheet-bg);
+  backdrop-filter: blur(var(--cy-comp-sheet-blur, 24rpx));
+  -webkit-backdrop-filter: blur(var(--cy-comp-sheet-blur, 24rpx));
+  pointer-events: none;
+}
+.sh.sh--fitting .sh__shell { display: block; }
+.sh.sh--fitting .sh__panel {
+  z-index: 0;
+  background: transparent;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+.sh.sh--fitting .sh__footer { position: relative; z-index: 1; }
+.sh.sh--fitting .sh__footer::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  top: 0;
+  left: calc(-1 * var(--cy-page-x));
+  right: calc(-1 * var(--cy-page-x));
+  bottom: calc(-1 * var(--cy-space-5));
+  background: var(--cy-comp-sheet-bg);
+}

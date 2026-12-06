@@ -1,6 +1,7 @@
 const reducedMotionBehavior = require('../../../behaviors/reduced-motion.js');
 const exitMotion = require('../../../behaviors/exit-motion.js');
 const { withNativeBackGuard, onBackGuardLeave } = require('../../../utils/native-back-guard.js');
+const { contentFit, popupRelations } = require('../../../behaviors/content-fit.js');
 
 /* G-2(2026-10-27):物理返回 = 取消(同 wx.showModal 的安卓返回);执行中或没有取消出口的提示只吞掉返回键。 */
 function onNativeBack(vm) {
@@ -10,7 +11,9 @@ function onNativeBack(vm) {
 
 Component(withNativeBackGuard({
   options: { multipleSlots: true },
-  behaviors: [reducedMotionBehavior, exitMotion(140)],
+  behaviors: [reducedMotionBehavior, exitMotion(140), contentFit],
+  /* 高度跟内容走(behaviors/content-fit.js):卡片从中心上下对称张合,按钮跟着下沿走 */
+  relations: popupRelations(),
   properties: {
     // G-2:页面已有自己的 page-container 覆盖这个弹层时传 false 让位(一页只能有一个容器)
     backGuard: { type: Boolean, value: true },
