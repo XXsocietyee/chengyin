@@ -93,7 +93,8 @@ const LAYOUT_ANIMATION_CEILING = 8 // 2026-11-23 AUDIT-1122 F10 删全局死样�
 // AUDIT-1122 F04 第二轮(附录 temp 死样式):模板编辑页删 cg-tile-select(完成方式 tiles 已无节点),135 → 134。
 // 2026-11-24 合并 F02 第二遍与 master:138 − 1(F02 st-shake)− 1(L10-138/L10-180)− 2(判定屏液面 / 气泡)= 134。
 // 2026-11-24 #969 合 master:再减 F04 cg-tile-select 一条,134 → 133。
-const KEYFRAMES_CEILING = 125
+// 2026-12-05 sheet-spring:cy-sheet 升起改成视图层弹簧(业主批准原型 §6),sh-up 与遮罩 sh-fade-in 两组随之删除,125 → 123。
+const KEYFRAMES_CEILING = 123
 
 /* 逐条豁免。**不是预算额度** —— 想加一组就得在这里写清楚为什么它不属于本门禁要防的场景,
    由 review 逐条看,而不是把上限往上抬一格了事。抬上限会让棘轮退化成台账:
@@ -257,6 +258,10 @@ const KEYFRAMES_EXEMPT = new Map([
  *   不要再抬上限。
  * 2026-09-08 名单 +npcRingSpin(分身脚下地环慢转,对齐样机)。上限仍是 130,没动。
  *   —— 这正是逐条豁免相对「抬上限」的价值:第二次新增也不用把预算再放宽一格。
+ * 2026-12-05 keyframes 125 → 123(收紧)。cy-sheet 的升起从 300ms 关键帧换成视图层弹簧
+ *   (utils/wxs/gesture.wxs sheetSpring,k260 / c26 / m1,升起途中可被手指接住),
+ *   面板 sh-up 与遮罩 sh-fade-in 两组删除;遮罩透明度改由视图层按面板位置逐帧写,
+ *   morph 进场的遮罩改用 opacity transition。新增的只有 transform / opacity,没有新关键帧、没有布局属性过渡。
  */
 
 function walk(dir, acc = []) {
