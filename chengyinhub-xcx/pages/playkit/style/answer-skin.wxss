@@ -1,0 +1,9 @@
+/* xfer-20261207 FLOW:原型「每种外观的答对记号」(stopgames 的流星 / 雨滴 / 印章 / 电线)移植成选项尾标的一次变形。
+   形状由宿主页按外观给变量(pages/play/flow.wxss 的 .look--* { --pk-ans-* }),这里只读变量;没有外观时保持原来的小方块。
+   只动 transform / box-shadow 的一次过渡,不加 @keyframes;减少动态效果时宿主把 --pk-ans-dur 设成 0。 */
+.qa__opt::after { transition: background .18s ease, transform var(--pk-ans-dur, 240ms) ease-out; }
+.qa__opt.is-right::after {
+  border-radius: var(--pk-ans-r, 2rpx); /* ds-ok 无外观时同原型 .tail */
+  transform: var(--pk-ans-tf, none);
+  box-shadow: var(--pk-ans-glow, none);
+}

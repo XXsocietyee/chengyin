@@ -255,6 +255,9 @@ page {
 }
 .v3-sec-head { padding: 0 var(--cy-space-4) var(--cy-space-4); align-items: baseline; }
 .v3-sec-head--row { padding-bottom: var(--cy-space-3); }
+/* xfer FLOW:票夹入口(原型 home.js 票夹在 pages/topic/tickets 分包页) */
+.v3-sec-head--tk { display: flex; align-items: center; justify-content: space-between; }
+.v3-sec-tk { min-width: 88rpx; min-height: 88rpx; padding: 0 var(--cy-space-3); display: flex; align-items: center; justify-content: flex-end; font-size: var(--cy-type-label); font-weight: 600; color: var(--cy-color-text-secondary); }
 .v3-cat-tabs {
   display: flex;
   align-items: center;
