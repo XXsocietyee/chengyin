@@ -246,17 +246,17 @@ test('L02-177: time-window and silent-order clocks follow the wall clock across 
   } finally { Date.now = realNow; global.setInterval = realSI; global.clearInterval = realCI; }
 });
 
-test('L02-180: sort drag sends nothing for sub-pixel moves and only the offset within a row', () => {
+test('L02-180 → 2026-12-07: sort moves rows with ↑/↓ buttons only (no drag) and ignores out-of-range moves', () => {
   const vm = mount('../../pages/playkit/components/playkit-sort/index.js', {});
-  vm.setData({ rows: [{ id: 'a' }, { id: 'b' }, { id: 'c' }], dragging: -1, dragOffset: 0, picked: -1 });
-  vm._dragFrom = 0; vm._dragAt = 0; vm._dragY = 100; vm._rowH = 60; vm._moved = true;
+  vm.setData({ rows: [{ id: 'a' }, { id: 'b' }, { id: 'c' }], verdict: '' });
+  assert.equal(typeof vm.onDragMove, 'undefined', 'drag handlers are gone (owner rule: buttons, not swipes)');
   const patches = []; const base = vm.setData; vm.setData = (p) => { patches.push(p); base(p); };
-  vm.onDragMove({ touches: [{ clientY: 110 }] });
-  vm.onDragMove({ touches: [{ clientY: 110.3 }] });
-  vm.onDragMove({ touches: [{ clientY: 115 }] });
-  assert.equal(patches.length, 2);
-  assert.deepEqual(Object.keys(patches[1]), ['dragOffset']);
-  assert.equal(vm.data.dragOffset, 15);
+  vm.onMove({ currentTarget: { dataset: { i: 0, d: 'up' } } });
+  assert.equal(patches.length, 0, 'first row cannot move up');
+  vm.onMove({ currentTarget: { dataset: { i: 0, d: 'down' } } });
+  assert.deepEqual(vm.data.rows.map((r) => r.id), ['b', 'a', 'c']);
+  vm.onMove({ currentTarget: { dataset: { i: 2, d: 'up' } } });
+  assert.deepEqual(vm.data.rows.map((r) => r.id), ['b', 'c', 'a']);
 });
 
 test('L02-134: scratch reads the canvas once per measure and still reveals past the threshold', () => {

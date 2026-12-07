@@ -75,14 +75,17 @@ test('九宫格是有厚度的棋子:黑白相间 + 实心侧壁 + 点亮按下�
   assert.ok(/\.bg__cell\.done[\s\S]{0,200}translateY\(6rpx\)/.test(s), '点亮的格子要被按下去')
 })
 
-test('抽卡是一副牌摊成扇形,不是一张孤零零的卡', () => {
+test('抽卡是一副牌摊成扇形,点哪张翻哪张(2026-12-07 原型 .rd2,按钮不要滑动)', () => {
   const s = wxss('playkit-random')
   assert.ok(hasHex(s, '#0b6adc'), '底是蓝的')
   assert.ok(hasHex(s, '#e6e3e4'), '卡是纸色')
-  for (const t of ['rotate(-2.2deg)', 'rotate(2deg)', 'rotate(5.5deg)']) {
+  for (const t of ['translateX(-140rpx) rotate(-7deg)', 'translateX(140rpx) rotate(7deg)']) {
     assert.ok(s.includes(t), '扇形的倾角丢了:' + t)
   }
-  assert.ok(s.includes('dk-fold'), '甩出去那一下没了')
+  assert.ok(!s.includes('dk-fold'), '甩出去的手势动画已随滑动一起去掉')
+  const w = fs.readFileSync(path.join(DIR, 'playkit-random/index.wxml'), 'utf8')
+  assert.ok(!/bindtouchmove|catchtouchmove/.test(w), '牌堆不再接滑动')
+  assert.match(w, /bindtap="onPick"/)
 })
 
 test('★硬币是银的、绕横轴翻、边上有滚花', () => {
