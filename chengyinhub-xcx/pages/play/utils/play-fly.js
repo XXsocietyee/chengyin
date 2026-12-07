@@ -8,6 +8,7 @@
 const RF = require('./route-fly.js');
 const protoWorld = require('./proto-world.js');
 const LC = require('./look-colors.js');
+const FM = require('./flat-map.js');
 
 const OSS_MAPS = 'https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/xfer-20261207/maps/';
 const CN = '一二三四五六七八九十';
@@ -24,6 +25,8 @@ const stripNo = (s) => String(s || '').replace(/^\s*\d+\s*[·.、]\s*/, '');
 const data = {
   routeFly: { show: false },
   briefGreet: { show: false },
+  radarImg: '', radarNorth: 0,
+  mapPopup: { show: false },
 };
 
 function methods() {
@@ -62,6 +65,7 @@ function methods() {
             const m = res && res.statusCode === 200 ? res.data : null; const L = RF.layoutFromManifest(m);
             if (!L) { fallback(); return; }
             this._flyLayout = L; this._flyImg = L.img ? base + L.img[this._flyKind()] : '';
+            this._flyFlat = L.img && L.img.flat ? base + L.img.flat[this._flyKind()] : this._flyImg;   // 原型雷达 / 导航弹层用的平面图(web/assets/map)
             this._flyPatchKm();
           },
           fail: fallback,
@@ -111,7 +115,7 @@ function methods() {
       const c = LC.colorsFor(look);
       this._flyDone = done;
       this.setData({ routeFly: { show: true, layout: L, img: this._flyImg || '', kind: this._flyKind(), glow: c.a || '#5AB8FF', /* ds-ok 原型 vmColor 兜底 */
-        me: (story.guide || '我').slice(0, 1), look: String(look.style || 'STARDUST').toLowerCase(),
+        me: (story.guide || '我').slice(0, 1), look: String(look.style || 'STARDUST').toLowerCase(), pal: String(look.palette || 'DEFAULT').toLowerCase(),
         card: { city: meta.city || '', name: this.data.topicName || '', stats, chs } } });
       return true;
     },
@@ -122,6 +126,56 @@ function methods() {
     },
     /** 对照截图(scripts/_mp2.js):飞越停在 t */
     flySeek(t) { const c = this.selectComponent('#routeFly'); if (c) c.seek(t); },
+    /** 底图图片(离屏画布能画的 Image),取一次缓存 */
+    _flatImage(cb) {
+      if (this._flatImgObj && this._flatImgObj.src === this._flyFlat) { cb(this._flatImgObj.ready ? this._flatImgObj.img : null); return; }
+      if (!this._flyFlat || !wx.createOffscreenCanvas) { cb(null); return; }
+      try {
+        const cv = wx.createOffscreenCanvas({ type: '2d', width: 1, height: 1 }); const img = cv.createImage();
+        const rec = { src: this._flyFlat, img, ready: false, cv }; this._flatImgObj = rec;
+        img.onload = () => { rec.ready = true; cb(img); }; img.onerror = () => cb(null); img.src = this._flyFlat;
+      } catch (e) { cb(null); }
+    },
+    /** 这一段:下一站在 stopPts 里的序号 - 1(stopPts[0] 是起点,第 i 站 = stopPts[i + 1]) */
+    _flatLeg() {
+      const nodes = this.data.nodes || []; const next = this.data.nextNode;
+      const i = next ? nodes.findIndex((n) => String(n.nodeId) === String(next.nodeId)) : -1;
+      return Math.max(0, i < 0 ? 0 : i);
+    },
+    /** 这一段走了几成:有定位就投到线上,没有就按本章读到几成(原型 S._readP) */
+    _flatProgress(L, si) {
+      const pl = this.data.fmPlayer;
+      const g = pl && pl.lat ? FM.progressFromGps(L, si, Number(pl.lat), Number(pl.lng)) : null;
+      if (g != null) return g;
+      const top = this._storyTop || 0; const max = Math.max(1, (this._storyScrollH || 0) - (this._winH || 700));
+      return Math.max(0, Math.min(1, top / max));
+    },
+    /** 左上雷达(原型 storyHud radar):烘图底图上画这一段、下一站、我;位置 / 进度变了才重画(≤ 2 次 / 秒) */
+    _radarPaint(force) {
+      const L = this._flyLayout;
+      if (!this.data.navMap || !L || !L.img) { if (this.data.radarImg && !this.data.navMap) this.setData({ radarImg: '' }); return; }
+      const now = Date.now(); if (!force && now - (this._radarAt || 0) < 500) return; this._radarAt = now;
+      const si = this._flatLeg(); const p = this._flatProgress(L, si); const key = si + ':' + p.toFixed(3);
+      if (!force && key === this._radarKey) return; this._radarKey = key;
+      this._flatImage((img) => {
+        const r = FM.radarView(L, si, p); const kind = this._flyKind();
+        const url = FM.render(132, 132, 2, (ctx) => FM.draw(ctx, 132, 132, L, img, kind, r.view, r.o));
+        if (url) this.setData({ radarImg: url, radarNorth: +(r.view.rot * 180 / Math.PI).toFixed(1) });
+      });
+    },
+    /** 点雷达 → 导航弹层(原型 mapPopup) */
+    openMapPopup() {
+      const L = this._flyLayout; if (!L || !L.img) { this.openStoryMap(); return; }
+      const si = this._flatLeg(); const node = (this.data.nodes || [])[si];
+      if (!node) { this.openStoryMap(); return; }
+      const lat0 = L.bounds ? (L.bounds[1] + L.bounds[3]) / 2 : 31; const mpp = 156543.03 * Math.cos(lat0 * Math.PI / 180) / Math.pow(2, L.z || 17);
+      const FMm = Math.round((RF.routeDist(L, si + 1) - RF.routeDist(L, si)) * mpp);
+      this._flatImage(() => {
+        this.setData({ mapPopup: { show: true, info: { layout: L, imgSrc: this._flyFlat, kind: this._flyKind(), si, p: this._flatProgress(L, si),
+          stop: { num: si + 1, name: String(node.name || '').replace(/^\s*\d+\s*[·.、]\s*/, ''), address: node.address || '', lat: node.lat || node.latitude, lng: node.lng || node.longitude, gcj: true, m: FMm, min: Math.max(1, Math.round(FMm / 70)) } } } });
+      });
+    },
+    closeMapPopup() { this.setData({ 'mapPopup.show': false }); },
     /** 「先听 X 说两句」(原型 greet):角色开场白 */
     openBriefGreet() {
       const story = (this._look && this._look.story) || {};

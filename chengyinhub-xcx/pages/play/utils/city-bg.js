@@ -15,4 +15,7 @@ function cityBgFor(look, frame) {
   return BASE + 'city-' + pal + '-' + f + '.jpg';
 }
 
-module.exports = { BASE: BASE, CREDIT: CREDIT, FRAMES: FRAMES, cityBgFor: cityBgFor };
+/** 预览 / 对照截图:把静帧目录指到本地(scripts/_mp2.js 的 fixture 服务);正式环境不调 */
+function setBase(b) { if (b) BASE = b; }
+
+module.exports = { BASE: BASE, CREDIT: CREDIT, FRAMES: FRAMES, cityBgFor: cityBgFor, setBase: setBase };

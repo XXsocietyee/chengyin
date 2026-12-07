@@ -157,8 +157,9 @@ test('L02-115 (owner A): unused look button styles are gone from both synced loo
   assert.match(css, /\.lk-btn--ghost \{/);
 });
 
+// 2026-12-07 parity2:包体积棘轮超了,业主「图片走 OSS、不进包」—— 这张图挪到仓库 assets/xfer-20261207/play/(上传 OSS 后由 OSS 地址加载)
 test('L02-120 (owner A, foil part): pack-foil.png is a lossless 8-bit palette PNG under 70 KB', () => {
-  const png = fs.readFileSync(path.join(ROOT, 'pages/play/assets/pack-foil.png'));
+  const png = fs.readFileSync(path.join(ROOT, '../assets/xfer-20261207/play/pack-foil.png'));
   assert.equal(png.readUInt32BE(16), 330); assert.equal(png.readUInt32BE(20), 577);
   assert.equal(png[24], 8, 'bit depth'); assert.equal(png[25], 3, 'colour type: palette');
   assert.ok(png.includes(Buffer.from('tRNS')), 'alpha kept in tRNS');
