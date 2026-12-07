@@ -20,3 +20,7 @@ page { background: var(--cy-color-bg-page); }
 .xcs-c__meta { font-size: var(--cy-type-caption); color: rgba(var(--xm-cream-rgb), .8); }
 .xcs__cards { display: block; margin: var(--cy-space-4) var(--cy-page-x, var(--cy-space-4)) 0; font-size: var(--cy-type-label); color: rgba(var(--xm-cream-rgb), .75); }
 .xcs__credit { display: block; margin: var(--cy-space-5) var(--cy-page-x, var(--cy-space-4)) 0; font-size: var(--cy-type-caption); color: rgba(var(--xm-cream-rgb), .55); line-height: 1.6; }
+/* 图还没传到 OSS / 加载失败时不留空盒子:藏青毛衣底 + 一道费尔岛红白色带 + 两粒雪(原型 xmas 示意),照片铺上来就盖住它 */
+.xcs__plate, .xcs-c { background: radial-gradient(circle at 24% 22%, var(--xm-white) 0 3rpx, transparent 5rpx), radial-gradient(circle at 76% 40%, var(--xm-white) 0 4rpx, transparent 6rpx), repeating-linear-gradient(90deg, var(--xm-red) 0 18rpx, var(--xm-cream) 18rpx 24rpx) 0 30% / 100% 10rpx no-repeat, linear-gradient(180deg, var(--xm-card), var(--xm-night)); }
+.xcs__fallback { position: absolute; left: var(--cy-space-4); bottom: var(--cy-space-3); font-size: var(--cy-type-card-title); font-weight: 700; color: var(--xm-cream); }
+.xcs__hero { position: relative; }

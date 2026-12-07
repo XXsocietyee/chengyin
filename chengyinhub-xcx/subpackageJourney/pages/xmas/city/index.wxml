@@ -1,8 +1,9 @@
 <view class="theme-dark xc">
-  <map wx:if="{{found}}" id="xmasMap" class="xc-map" subkey="{{subkey}}" layer-style="{{layerStyle}}"
+  <map wx:if="{{found && mapOn}}" id="xmasMap" class="xc-map" subkey="{{subkey}}" layer-style="{{layerStyle}}"
        longitude="{{longitude}}" latitude="{{latitude}}" scale="13" markers="{{markers}}" polyline="{{polyline}}"
        enable-rotate="{{false}}" enable-overlooking="{{false}}" show-compass="{{false}}"
-       bindmarkertap="onMarkerTap" aria-label="{{title}}地图，点起点字母或树选择路线" />
+       bindmarkertap="onMarkerTap" bindupdated="onMapUpdated" aria-label="{{title}}地图，点起点字母或树选择路线" />
+  <view wx:if="{{found}}" class="xc-scrim" style="height: {{statusBarHeight + navBarHeight + 24}}px;" aria-hidden="true" />
   <cy-nav-bar overlay custom-back title="{{title}}" bind:back="goBack" />
   <cy-empty wx:if="{{!found}}" kind="empty" title="没有这座城" />
   <view wx:if="{{found}}" class="xc-sheet">
@@ -14,10 +15,10 @@
         <view class="xc-r__main">
           <text class="xc-r__name">{{item.name}}</text>
           <text class="xc-r__meta">{{item.meta}}</text>
+          <text class="xc-r__fit">{{item.fit}}</text>
         </view>
-        <text class="xc-r__fit">{{item.fit}}</text>
       </view>
-      <text class="xc-sheet__hint">点地图上的路线，或上面的一条</text>
+      <text class="xc-sheet__hint">点上面的一条，或地图上的起点字母</text>
     </block>
     <block wx:else>
       <view class="xc-d__hd" style="--rc: {{detail.colour}};">

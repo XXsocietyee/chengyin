@@ -1,7 +1,7 @@
 <view class="theme-dark xcs">
   <view class="xcs__shell" style="padding-top: {{statusBarHeight + navBarHeight}}px;">
     <cy-nav-bar plain custom-back title="圣诞寻树" bind:back="goBack" />
-    <image class="xcs__plate" src="{{cover}}" mode="aspectFill" aria-label="《圣诞颂歌》插画，Arthur Rackham" />
+    <view class="xcs__hero"><image wx:if="{{!coverBad}}" class="xcs__plate" src="{{cover}}" mode="aspectFill" binderror="onCoverError" aria-label="《圣诞颂歌》插画，Arthur Rackham" /><view wx:else class="xcs__plate" aria-hidden="true" /><text wx:if="{{coverBad}}" class="xcs__fallback">圣诞颂歌</text></view>
     <view class="xcs__head">
       <text class="xcs__lead">选一座城。每座城有好几条散步路线，从一棵圣诞树走到下一棵，故事一段一段讲完。大多数树免费看，要买票的会标出来。</text>
     </view>
@@ -15,7 +15,7 @@
     <view class="xcs__grid">
       <view class="xcs-c" wx:for="{{cities}}" wx:key="id" data-id="{{item.id}}" bindtap="openCity"
             aria-role="button" aria-label="{{item.name}}，{{item.meta}}" hover-class="cy-pressed" hover-stay-time="80">
-        <image class="xcs-c__img" src="{{item.cover}}" mode="aspectFill" lazy-load />
+        <image wx:if="{{!item.bad}}" class="xcs-c__img" src="{{item.cover}}" mode="aspectFill" lazy-load binderror="onCityImgError" data-i="{{index}}" />
         <view class="xcs-c__shade" />
         <view class="xcs-c__txt">
           <text class="xcs-c__name">{{item.name}}</text>

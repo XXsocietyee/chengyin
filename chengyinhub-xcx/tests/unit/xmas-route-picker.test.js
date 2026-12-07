@@ -143,3 +143,12 @@ test('挂钩只占已有行:index.js / index.wxml 行数不变的单行挂钩,�
   const css = fs.readFileSync(path.join(XCX, 'pages/play/components/xmas-finale/index.wxss'), 'utf8') + fs.readFileSync(path.join(XCX, 'subpackageJourney/pages/xmas/city/index.wxss'), 'utf8') + fs.readFileSync(path.join(XCX, 'subpackageJourney/pages/xmas/index.wxss'), 'utf8')
   assert.doesNotMatch(css, /@keyframes|transition:\s*all|transition:[^;]*\b(height|width|top|left|margin|padding)\b/)
 })
+
+test('底图不写死:仓库无 key → subkey 空 + layer-style 0(官方默认);注入 key 后按星尘外观取 black 序号', () => {
+  assert.deepEqual(picker.mapBinding(), { subkey: '', layerStyle: 0 })
+  assert.deepEqual(picker.mapBinding({ subkey: 'K', black: 2, white: 1, paper: 3, cyber: 4 }), { subkey: 'K', layerStyle: 2 })
+  const wxml = fs.readFileSync(path.join(XCX, 'subpackageJourney/pages/xmas/city/index.wxml'), 'utf8')
+  assert.match(wxml, /<map wx:if="\{\{found && mapOn\}\}"[^>]*subkey="\{\{subkey\}\}" layer-style="\{\{layerStyle\}\}"/)
+  const js = fs.readFileSync(path.join(XCX, 'subpackageJourney/pages/xmas/city/index.js'), 'utf8')
+  assert.doesNotMatch(js, /layerStyle: [1-9]/)
+})
