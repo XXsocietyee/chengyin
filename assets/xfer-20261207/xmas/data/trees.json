@@ -920,7 +920,13 @@
       "https://global.hk01.com/%E7%BE%8E%E5%AE%B9%E6%89%8B%E5%B8%90/60417758/"
      ],
      "confidence": "medium",
-     "img": null
+     "img": {
+      "file": "img/hk-hysan-place.jpg",
+      "kind": "venue",
+      "author": "(Uploader)",
+      "license": "CC BY-SA 3.0",
+      "src": "https://commons.wikimedia.org/wiki/File:Hysan_Place_Causeway_Bay_NOV13.jpg"
+     }
     },
     {
      "id": "hk-citywalk",
@@ -1420,7 +1426,13 @@
       "https://businessintelligence.mo/2026/11/23/where-festive-moments-shine-galaxy-macau-launches-extraordinary-winter-experiences-with-the-dior-festive-mansion-and-more/"
      ],
      "confidence": "medium",
-     "img": null,
+     "img": {
+      "file": "img/mo-galaxy-chaumet.jpg",
+      "kind": "venue",
+      "author": "任晏延",
+      "license": "CC BY 4.0",
+      "src": "https://commons.wikimedia.org/wiki/File:Galaxy_Macau_4.jpg"
+     },
      "photo_time": "上午人少好拍",
      "say": "8米金色花园树，配法式庭园"
     },
@@ -1448,7 +1460,13 @@
       "https://global.hk01.com/亲子/60418537/"
      ],
      "confidence": "medium",
-     "img": null,
+     "img": {
+      "file": "img/mo-artyzen.jpg",
+      "kind": "venue",
+      "author": "Newstodayhoho",
+      "license": "CC BY-SA 4.0",
+      "src": "https://commons.wikimedia.org/wiki/File:Artyzen_Hotel_Macau.jpg"
+     },
      "photo_time": "任何时间",
      "say": "5.5米环保树，挂着居民手绘瓷砖"
     },
@@ -1477,7 +1495,13 @@
       "https://www.click2macao.com/2026/12/02/puai-144/"
      ],
      "confidence": "medium",
-     "img": null,
+     "img": {
+      "file": "img/mo-h853.jpg",
+      "kind": "venue",
+      "author": "Hugo F.H.C",
+      "license": "CC BY-SA 4.0",
+      "src": "https://commons.wikimedia.org/wiki/File:LISBOETA_MACAU_1.jpg"
+     },
      "photo_time": "傍晚亮灯后",
      "say": "三棵复古风圣诞树，像回到2000年"
     }
@@ -2037,7 +2061,13 @@
       "https://feng.ifeng.com/c/8yTRpCKgYC2"
      ],
      "confidence": "medium",
-     "img": null,
+     "img": {
+      "file": "img/bj-uniqlo-sanlitun.jpg",
+      "kind": "venue",
+      "author": "N509FZ",
+      "license": "CC BY-SA 4.0",
+      "src": "https://commons.wikimedia.org/wiki/File:Central_square_of_Taikoo_Li_Sanlitun_South_(20200808171717).jpg"
+     },
      "photo_time": "营业时间内",
      "say": "橱窗里的红球格子树，顺路看"
     }
