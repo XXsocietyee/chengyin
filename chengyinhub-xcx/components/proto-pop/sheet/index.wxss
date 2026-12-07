@@ -5,7 +5,7 @@
 .shw.is-on { background-color: rgba(0,0,0,.45); } /* ds-ok 原型 .shw.on */
 
 .sh { position: absolute; left: 15rpx; right: 15rpx; bottom: 15rpx; max-height: calc(100% - 192rpx); display: flex; flex-direction: column; box-sizing: border-box; /* ds-ok 原型逐值(popskin.css / v4.css,px×1.923) */
-  border-radius: 65rpx; background: var(--lk-pop, #2A2A2A); color: var(--lk-ink, #F2F2F0); box-shadow: 0 58rpx 154rpx rgba(0,0,0,.45); /* ds-ok 原型逐值(popskin.css / v4.css,px×1.923) */
+  border-radius: var(--sh-rad, 65rpx); background: var(--lk-pop, #2A2A2A); color: var(--lk-ink, #F2F2F0); box-shadow: 0 58rpx 154rpx rgba(0,0,0,.45); /* ds-ok 原型逐值(popskin.css / v4.css,px×1.923) */
   font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", "Noto Sans SC", sans-serif; /* ds-ok 原型逐值(popskin.css / v4.css,px×1.923) */
   --tsh-mute: var(--lk-mute, #9AA0AA); --tsh-ink-rgb: var(--lk-ink-rgb, 242,242,240); } /* ds-ok 原型 .sh left/right/bottom 8 / 圆角 34 */
 /* 起点量好、第一条弹簧命令到之前不画(否则整张卡先闪一帧) */

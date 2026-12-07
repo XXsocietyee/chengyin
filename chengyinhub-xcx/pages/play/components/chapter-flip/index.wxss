@@ -112,7 +112,7 @@
 .cfs__wrap { position: absolute; left: 50%; top: 365rpx; width: 577rpx; height: 808rpx; margin-left: -288.5rpx; perspective: 2115rpx; opacity: 0; transform: translateY(-231rpx) scale(.8); transition: opacity .6s ease, transform 1.2s cubic-bezier(.22,1.25,.36,1); }
 .cfs__wrap.is-in { opacity: 1; transform: none; }
 .cfs__card { position: absolute; left: 0; top: 0; right: 0; bottom: 0; transform-style: preserve-3d; }
-.cfs__face { position: absolute; left: 0; top: 0; right: 0; bottom: 0; overflow: hidden; border-radius: 42rpx; backface-visibility: hidden; -webkit-backface-visibility: hidden;
+.cfs__face { position: absolute; left: 0; top: 0; right: 0; bottom: 0; overflow: hidden; border-radius: 42rpx; /* ds-ok 原型定值 */ backface-visibility: hidden; -webkit-backface-visibility: hidden;
   background: var(--lk-pop, #1A1C26); color: var(--lk-ink, #F3EFE6); box-shadow: 0 77rpx 154rpx rgba(0,0,0,.5), inset 0 0 0 2rpx rgba(var(--lk-ink-rgb, 243,239,230), .08); } /* ds-ok 原型定值 */
 .cfs__back { transform: rotateY(180deg); padding: 31rpx; box-sizing: border-box; }
 .cfs__img { position: absolute; left: 23rpx; right: 23rpx; top: 23rpx; height: 400rpx; border-radius: 27rpx; overflow: hidden; } /* ds-ok 原型定值 */

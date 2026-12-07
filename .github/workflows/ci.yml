@@ -387,7 +387,8 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: XXsocietyee/chengyin
-          ref: 8655ab949a5cc838492cd487ae4b0edb8a21ce83
+          # #78 起 owners.json 含圣诞卡领取码。旧钉 #53 会把这份归属判成候选分支私自修改。
+          ref: 43a0d60bcdbea2e90025817c29214bdac0d13a5a
           path: .architecture-gate
           fetch-depth: 0
           persist-credentials: false
@@ -663,7 +664,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: XXsocietyee/chengyin
-          ref: 8655ab949a5cc838492cd487ae4b0edb8a21ce83
+          ref: 43a0d60bcdbea2e90025817c29214bdac0d13a5a
           path: chengyinhub-admin/target/f-private-port-verifier
           fetch-depth: 1
           persist-credentials: false

@@ -100,7 +100,7 @@ class CompiledControlSourceTest(unittest.TestCase):
         self.assertIn(b"public interface", controls.LEAF_SOURCES["architecture.leafcontrol.EmptyInterface"])
 
     def test_exact_clean_verifier_matches_both_workflow_callers_and_loads_once(self):
-        expected = "8655ab949a5cc838492cd487ae4b0edb8a21ce83"
+        expected = "43a0d60bcdbea2e90025817c29214bdac0d13a5a"
         self.assertEqual(expected, controls.VERIFIER)
         workflow = (ROOT / ".github/workflows/ci.yml").read_text()
         self.assertEqual([expected, expected], re.findall(r"(?m)^\s+ref: ([0-9a-f]{40})$", workflow))
@@ -114,7 +114,7 @@ class CompiledControlSourceTest(unittest.TestCase):
 
     def test_superseded_reviewed_verifiers_are_refused_before_loading_any_code(self):
         for wrong in ("904485a48cdc21da8b516f1223ece21e3ceca593", "fa8a9d00021969371333cc3142fc1b59eb93f6fb", "7fc4a089f2e85305a4a75bdccf910e1c0ebbd3a0", "2181ad835d2c7e6b5d5ca0f9692849c890c7d7d1", "92fd81c313766b07087858f02967f430115642ab",
-                      "9041c5a64d5416f7bcb7d5d5a2eccb812911f03c"):
+                      "9041c5a64d5416f7bcb7d5d5a2eccb812911f03c", "8655ab949a5cc838492cd487ae4b0edb8a21ce83"):
             with self.subTest(wrong=wrong), patch.object(controls, "git", return_value=wrong.encode()), \
                     patch.object(controls.importlib.util, "spec_from_file_location", side_effect=AssertionError("must not load superseded code")):
                 with self.assertRaises(ValueError): controls.load_verifier(Path("unused"))
