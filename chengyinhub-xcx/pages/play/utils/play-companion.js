@@ -11,7 +11,7 @@
 // 数据合同(后端通道补,客户端已兼容):主题详情里可选的 `companion` 对象 ——
 //   { kind: 'cat'|'postman'|'clock'|'grandpa'|'meter', name, desc, open, pokes?: { first: [], again: [], lots: [] } }
 //   没给就按主题 id 认原型那五个主题(下面 COMPANIONS);都不是就没有角色钮(不硬塞一只猫给所有主题)。
-// index.js 的 UI 门禁按行号登记:方法 / data 经 utils/story-kit-card.js 并进页面,index.js 只在已有行里加字段。
+// index.js 的 UI 门禁按行号登记:data 经 utils/story-kit-card.js 并进页面(openCompanion / closeCompanion 也写在那里,动作台账只跟一层混入),index.js 只在已有行里加字段。
 
 const { BASE } = require('./item-art.js');
 
@@ -99,18 +99,4 @@ function pokeHaptic(n) {
 
 const data = { companionInfo: null, companionOpen: false };
 
-function methods() {
-  // 写成 const 对象再返回:台账 / 处理器门禁只扫模块里 `const X = {` 的键。戳、换图、震动都在 components/play-companion 里
-  const api = {
-    /** 顶栏角色钮 → 浮卡(角色先说开场白,原型 greet / aiOpened) */
-    openCompanion() {
-      if (this.data.companionInfo && !this.data.companionOpen) this.setData({ companionOpen: true });
-    },
-    closeCompanion() {
-      if (this.data.companionOpen) this.setData({ companionOpen: false });
-    },
-  };
-  return api;
-}
-
-module.exports = { COMPANIONS, POKES, POKES_AGAIN, POKES_LOTS, KINDS, TAP_WINDOW_MS, HAPPY_MS, companionOf, pokeLine, pokeHaptic, data, methods };
+module.exports = { COMPANIONS, POKES, POKES_AGAIN, POKES_LOTS, KINDS, TAP_WINDOW_MS, HAPPY_MS, companionOf, pokeLine, pokeHaptic, data };

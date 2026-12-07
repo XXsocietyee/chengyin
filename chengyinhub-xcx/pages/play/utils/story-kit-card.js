@@ -52,7 +52,6 @@ function methods() {
   // 写成 const 对象再返回:台账 / 处理器门禁只扫模块里 `const X = {` 的键
   const api = {
     ...gameShell.methods(),   // 玩法外壳:整屏抬头 + 引子、回故事流的淡入(utils/game-shell.js)
-    ...companion.methods(),   // 陪伴角色:openCompanion / closeCompanion(utils/play-companion.js)
     /** 入口卡 → 整屏打开同一个玩法(同一局、同一个 kit,不另开会话) */
     expandPlayKit() {
       const pk = this.data.playKit || {};
@@ -93,6 +92,13 @@ function methods() {
       if ((this.data.storyTasks.rows || []).length) this.setData({ 'storyTasks.show': true, extDeck: { idx: 0, flipping: false } });   // l-play:翻页卡从第一张开始
     },
     closeStoryTasks() { this.setData({ 'storyTasks.show': false }); },
+    /** 顶栏角色钮 → 陪伴角色浮卡(utils/play-companion.js;戳、换图、震动都在 components/play-companion 里) */
+    openCompanion() {
+      if (this.data.companionInfo && !this.data.companionOpen) this.setData({ companionOpen: true });
+    },
+    closeCompanion() {
+      if (this.data.companionOpen) this.setData({ companionOpen: false });
+    },
     /** 2026-12-07 听歌识曲拖动定位:玩法组件交上来 0–1 的比例,页面持有的音频跳过去(只在这一站的音频已经在放时)。
      *  进度条立刻按新位置写一次,不等下一拍 onTimeUpdate。 */
     _seekPlayKitAudio(ratio) {
