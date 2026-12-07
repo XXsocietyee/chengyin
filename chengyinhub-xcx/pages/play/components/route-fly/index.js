@@ -28,6 +28,11 @@ Component({
     layout(L) { if (L && L.path && !this._L) this._build(L); },
   },
   lifetimes: {
+    attached() {
+      // wx:if 创建时 layout 已经在 properties 上,observer 不会为这个初值再跑,平面就不画,读数停在 0/0
+      const L = this.data.layout;
+      if (L && L.path && !this._L) this._build(L);
+    },
     detached() { this._stop(); },
   },
   methods: {
@@ -65,7 +70,7 @@ Component({
     },
     onImgLoad() { this._imgReady = true; if (this._begin && !this._begun) { this._stop(); this._begin(); } },
     /** 对照截图:停在时间线的 t(ms) */
-    seek(t) { this._stop(); this._render(this._tl.frameAt(t)); },
+    seek(t) { if (!this._tl) return; this._stop(); this._render(this._tl.frameAt(t)); },
     _stop() { if (this._timer) clearTimeout(this._timer); this._timer = null; },
     /** 点任意处:飞行中直接到终点(原型 skipped) */
     onSkip() {
