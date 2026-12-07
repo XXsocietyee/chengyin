@@ -10,6 +10,7 @@ const read = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8')
 function mountComponent(rel, props = {}) {
   let def
   const prev = global.Component
+  if (typeof global.Behavior !== 'function') global.Behavior = (b) => b
   global.Component = (d) => { def = d }
   const file = path.join(ROOT, rel)
   delete require.cache[require.resolve(file)]
@@ -97,4 +98,38 @@ test('背包道具预渲染图:按名字认原型五件,商家配了图就不用
   assert.match(bag, /art: i\.image \? '' : itemArtFor\(/)
   const wxml = read('pages/play/theme-backpack.wxml')
   assert.match(wxml, /wx:elif="\{\{item\.art\}\}" class="tb-item__art" src="\{\{item\.art\}\}" mode="aspectFit" data-i="\{\{index\}\}" binderror="onThemeItemArtError"/)
+})
+
+test('拍照审核弹出取景:底栏 从相册选 / 快门 / 重拍,提交后 WXS 绿色扫屏;AI 参考分只认服务端', () => {
+  const wxml = read('pages/playkit/components/playkit-photocheck/index.wxml')
+  assert.match(wxml, /<wxs module="wash" src="\.\.\/\.\.\/utils\/wxs\/wash\.wxs" \/>/)
+  assert.match(wxml, /class="pcw" change:on="\{\{wash\.run\}\}" on="\{\{judging \? 1 : 0\}\}"/)
+  assert.match(wxml, /bindtap="onPickAlbum"[\s\S]*?>从相册选</)
+  assert.match(wxml, /wx:if="\{\{aiScore && aiScore\.score > 0\}\}"/)
+  const wxs = read('pages/playkit/utils/wxs/wash.wxs')
+  assert.match(wxs, /var K = 210;/)
+  assert.doesNotMatch(wxs, /\bconst\b|\blet\b|=>/, 'WXS 只认 ES5')
+  const css = read('pages/playkit/components/playkit-photocheck/index.wxss').replace(/\/\*[\s\S]*?\*\//g, '')
+  assert.doesNotMatch(css, /@keyframes/)
+  const view = require('../../pages/play/utils/playkit-view.js')
+  const pick = (seg) => view.pickPlayKit({ sessionId: 1, version: 1, playKit: { photoCheck: Object.assign({ title: 't' }, seg) } })
+  assert.equal(pick({}).aiScore, null, '没给分不造分')
+  assert.equal(pick({ aiScore: { score: 0 } }).aiScore, null)
+  assert.deepEqual(pick({ aiScore: { score: 88, comment: '路名清楚' } }).aiScore, { score: 88, comment: '路名清楚', note: '' })
+})
+
+test('拍照审核:快门只开相机,「从相册选」只开相册,判定前不发任何请求', () => {
+  const calls = []
+  const prev = global.wx
+  global.wx = { chooseMedia: (o) => { calls.push(o.sourceType.join('+')); o.success({ tempFiles: [{ tempFilePath: 'wxfile://a.jpg', size: 1 }] }) }, vibrateShort() {}, getWindowInfo: () => ({}) }
+  try {
+    const vm = mountComponent('pages/playkit/components/playkit-photocheck/index.js', { show: true })
+    vm.onShoot()
+    assert.equal(vm.data.pendingPath, 'wxfile://a.jpg')
+    vm.onRetake()
+    vm.data.pendingPath = ''
+    vm.onPickAlbum()
+    assert.deepEqual(calls, ['camera', 'camera', 'album'])
+    assert.deepEqual(vm.events, [], '只预览,不上传')
+  } finally { global.wx = prev }
 })

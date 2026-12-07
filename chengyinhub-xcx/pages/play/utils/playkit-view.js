@@ -339,6 +339,9 @@ function buildPhotoCheck(seg, receipt, placeName) {
     // C1:服务端 photoVerified / rewardCeiling 原样搬,缺失即 false / 空串(不说已核验、不承诺)
     photoVerified: seg.photoVerified === true,
     rewardCeiling: sensorContract.kitFields(seg).rewardCeiling,
+    // 2026-12-07:AI 参考分只搬服务端真给的(score > 0);缺失恒为 null,组件据此不出分
+    aiScore: seg.aiScore && Number(seg.aiScore.score) > 0
+      ? { score: Number(seg.aiScore.score), comment: String(seg.aiScore.comment || ''), note: String(seg.aiScore.note || '') } : null,
     /* 取景轮廓(S1):这两个键**恒产出** —— 分发器绑了 kit.frameUrl，playkit-view-contract
        那条「绑了必须有人产出」的门禁不容忍条件产出；没配时给空串，组件据此走原来的 chooseMedia。
        ⚠️ 「商家没配 = 玩家行为逐字相同」钉在组件的取景分支入口上，不是钉在键的存在与否上。 */

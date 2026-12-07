@@ -1,18 +1,25 @@
 <!-- 拍照审核:拍一张,由页面传图 + 提交地址,判定全在服务端。
-     这一屏给一句人话判定、不过时的真实理由与剩余次数;降级(没能审)时只说没结论。 -->
+     这一屏给一句人话判定、不过时的真实理由与剩余次数;降级(没能审)时只说没结论。
+     2026-12-07 原型 → 正式(原型 games.js photoCheck 的弹出取景):整屏时取景框是顶栏下一张大圆角卡,
+     快门 / 从相册选 / 重拍或「不拍照，继续」排在屏幕底部一条栏里;提交后绿色液体涨满整屏等服务端判(wash.wxs)。
+     AI 参考分只在服务端回执带了分时出现。 -->
+<wxs module="wash" src="../../utils/wxs/wash.wxs" />
 <cy-play-stage id="cy-play-stage" skin="qadark" show="{{show}}" back-label="退出" bind:back="onClose">
   <view class="pc g-col {{reducedMotion ? 'pk--reduced' : ''}} {{_motionReset ? 'pk--reset' : ''}}">
     <view class="g-kicker pe pe--blur">{{title || '拍一张'}}</view>
     <view class="pc__note pe pe--blur" wx:if="{{shotNote}}">{{shotNote}}</view>
 
-    <view class="pc__frame is-filled pe pe--zoom" wx:if="{{pendingPath}}">
+    <view class="pc__frame {{inline ? 'pc__frame--inline' : ''}} is-filled pe pe--zoom" wx:if="{{pendingPath}}">
       <image class="pc__shot" src="{{pendingPath}}" mode="aspectFill" aria-role="img" aria-label="刚拍的照片，还没提交" />
+      <view class="pc__tag" aria-hidden="true">{{judging ? '审核中' : '已拍下'}}</view>
     </view>
-    <view class="pc__frame is-filled pe pe--zoom" wx:elif="{{lastUrl}}">
+    <view class="pc__frame {{inline ? 'pc__frame--inline' : ''}} is-filled pe pe--zoom" wx:elif="{{lastUrl}}">
       <image class="pc__shot" src="{{lastUrl}}" mode="aspectFill" aria-role="img" aria-label="上一张提交的照片" />
     </view>
-    <view class="pc__frame pe pe--zoom" wx:else>
+    <view class="pc__frame {{inline ? 'pc__frame--inline' : ''}} pe pe--zoom" wx:else>
+      <view class="pc__corners" aria-hidden="true"><view class="pc__cn pc__cn--tl"></view><view class="pc__cn pc__cn--tr"></view><view class="pc__cn pc__cn--bl"></view><view class="pc__cn pc__cn--br"></view></view>
       <cy-icon class="pc__ph" name="camera" size="72" />
+      <view class="pc__tag" aria-hidden="true">取景中</view>
     </view>
 
     <view class="pc__verdict pk-in pc__verdict--{{verdictKind}}" wx:if="{{verdict}}">{{verdict}}</view>
@@ -20,6 +27,11 @@
     <view class="pc__reason pk-in pk-in--2" wx:if="{{reason}}">{{reason}}</view>
     <view class="pc__tries" wx:if="{{verifiedNote}}">{{verifiedNote}}</view>
     <view class="pc__tries" wx:if="{{rewardNote}}">{{rewardNote}}</view>
+    <!-- AI 参考分:只在服务端回执真带了分(aiScore.score > 0)时出现;客户端不造分。最终以作者审核为准 -->
+    <view class="pc__ai pk-in" wx:if="{{aiScore && aiScore.score > 0}}" aria-role="text" aria-label="AI 参考分 {{aiScore.score}}，{{aiScore.note || '最终以作者审核为准'}}">
+      <text class="pc__ai-n">{{aiScore.score}}</text>
+      <view class="pc__ai-t"><text class="pc__ai-k">AI 参考分</text><text class="pc__ai-s">{{aiScore.comment || aiScore.note || '最终以作者审核为准'}}</text></view>
+    </view>
     <view class="pc__tries" wx:if="{{triesLabel && !verdict && !reason && !uploadFail}}">{{triesLabel}}</view>
 
     <!-- 拍物成卡:判过当场就看到这张卡(照片卡,3D 转台由后台补,见施工文档 §3.3)。
@@ -34,15 +46,30 @@
     </view>
   </view>
 
-  <view class="g-btn {{busy || judging || passed ? 'g-btn--disabled' : ''}} pe pe--up" bindtap="onShoot"
-        aria-role="button" aria-label="{{judging ? (recordOnly ? '正在保存' : '正在审核') : (busy ? '正在处理照片' : (pendingPath ? '提交这张' : '拍一张'))}}" hover-class="g-btn--press" hover-stay-time="80">
-    {{judging ? (recordOnly ? '保存中…' : '审核中…') : (busy ? '看一眼…' : (passed ? '这一张已定' : (pendingPath ? '提交这张' : (resubmit ? '重新提交' : (lastUrl ? '再拍一张' : '拍一张')))))}}
+  <view class="pc__bar {{inline ? 'pc__bar--inline' : ''}}">
+    <view class="pc__side">
+      <view class="pc__lnk" wx:if="{{!pendingPath && !judging && !passed && !busy}}" bindtap="onPickAlbum"
+            aria-role="button" aria-label="从相册选一张" hover-class="g-btn--press" hover-stay-time="80">从相册选</view>
+    </view>
+    <view class="g-btn {{busy || judging || passed ? 'g-btn--disabled' : ''}} {{!pendingPath && !resubmit && !busy && !judging && !passed ? 'pc__shutter' : ''}} pe pe--up" bindtap="onShoot"
+          aria-role="button" aria-label="{{judging ? (recordOnly ? '正在保存' : '正在审核') : (busy ? '正在处理照片' : (pendingPath ? '提交这张' : '拍一张'))}}" hover-class="g-btn--press" hover-stay-time="80">
+      {{judging ? (recordOnly ? '保存中…' : '审核中…') : (busy ? '看一眼…' : (passed ? '这一张已定' : (pendingPath ? '提交这张' : (resubmit ? '重新提交' : (lastUrl ? '再拍一张' : '拍一张')))))}}
+    </view>
+    <view class="pc__side pc__side--r">
+    <view class="pc__alt" wx:if="{{pendingPath && !judging && !passed}}" bindtap="onRetake"
+          aria-role="button" aria-label="重拍" hover-class="g-btn--press" hover-stay-time="80">重拍</view>
+    <view class="pc__alt" wx:elif="{{recordOnly && skipOffer && !passed && !judging}}" bindtap="onTextConfirm"
+          aria-role="button" aria-label="不拍照，继续" hover-class="g-btn--press" hover-stay-time="80">不拍照，继续</view>
+    </view>
   </view>
-  <view class="pc__alt" wx:if="{{pendingPath && !judging && !passed}}" bindtap="onRetake"
-        aria-role="button" aria-label="重拍" hover-class="g-btn--press" hover-stay-time="80">重拍</view>
-  <view class="pc__alt" wx:elif="{{recordOnly && skipOffer && !passed && !judging}}" bindtap="onTextConfirm"
-        aria-role="button" aria-label="不拍照，继续" hover-class="g-btn--press" hover-stay-time="80">不拍照，继续</view>
 </cy-play-stage>
+
+<!-- 绿色液体扫屏:提交后整屏涨绿等服务端判,回执到了淡出(原型 liquidWash;WXS 弹簧,只动 transform / opacity)。
+     内嵌在故事流里不出:段落祖先带 transform,fixed 层会被圈进段落(同取景层的说明)。 -->
+<view wx:if="{{show && !inline}}" class="pcw" change:on="{{wash.run}}" on="{{judging ? 1 : 0}}" data-rm="{{reducedMotion ? 1 : 0}}" aria-hidden="true">
+  <view class="pcw__fill"></view>
+  <view class="pcw__c"><text class="pcw__t">{{recordOnly ? '保存中…' : '审核中…'}}</text></view>
+</view>
 
 <!-- 取景层(现场感 S1):作者配了轮廓才进得来 —— 镜头里浮着一条轮廓，把实物套进去再按快门。
      ⚠️ 与 cy-play-stage 平级、不套在它里面:台面有 overflow:hidden 和抖动关键帧，

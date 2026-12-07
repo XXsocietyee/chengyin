@@ -232,7 +232,7 @@
   fallback="{{kit.fallback}}" tries="{{kit.tries}}" passed="{{kit.passed}}"
   flagged="{{kit.flagged}}" degraded="{{kit.degraded}}" last-reason="{{kit.lastReason}}"
   last-url="{{kit.lastUrl}}" card="{{kit.card}}"
-  photo-verified="{{kit.photoVerified}}" reward-ceiling="{{kit.rewardCeiling}}"
+  photo-verified="{{kit.photoVerified}}" reward-ceiling="{{kit.rewardCeiling}}" ai-score="{{kit.aiScore}}"
   frame-url="{{kit.frameUrl}}" frame-opacity="{{kit.frameOpacity}}" inline="{{inline}}"
   photo-fail-seq="{{kit.photoFailSeq}}" photo-fail-kind="{{kit.photoFailKind}}" judging="{{kit.photoJudging}}"
   record-only="{{kit.recordOnly}}" text-confirmed="{{kit.textConfirmed}}"

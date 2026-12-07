@@ -1,0 +1,47 @@
+// 绿色液体扫屏(2026-12-07 原型 → 正式,原型 web/src/world/dither.js liquidWash):
+// 提交照片后,一层绿从屏幕底边弹簧式涨满整屏,等服务端判;回执到了淡出。
+// 只动 transform / opacity,逐帧在渲染层算(WXS),不走 setData、不加 @keyframes。
+// 弹簧取原型 spring2 同一组参数(刚度 210 / 阻尼 19)。减少动态效果:不涨,直接淡入淡出。
+// 宿主:<view class="pcw" change:on="{{wash.run}}" on="{{0|1}}" data-rm="{{0|1}}">,里面一块 .pcw__fill。
+var K = 210;
+var C = 19;
+var DT = 1 / 60;
+
+function paint(fill, y) {
+  fill.setStyle({ transform: 'translate3d(0,' + (Math.round(y * 10000) / 100) + '%,0)', transition: 'none' });
+}
+
+function tick(ins, owner) {
+  var st = ins.getState();
+  if (!st.running) return;
+  var fill = owner.selectComponent('.pcw__fill');
+  if (!fill) { st.running = false; return; }
+  var a = -K * (st.y - st.to) - C * st.v;
+  st.v += a * DT;
+  st.y += st.v * DT;
+  if (Math.abs(st.v) < 0.005 && Math.abs(st.y - st.to) < 0.001) { st.y = st.to; st.v = 0; st.running = false; }
+  paint(fill, st.y);
+  if (st.running) owner.requestAnimationFrame(function () { tick(ins, owner); });
+}
+
+/** change:on —— 1 = 开始等判(涨上来),0 = 判完 / 没在判(淡出) */
+function run(nv, ov, owner, ins) {
+  if (!ins) return;
+  var st = ins.getState();
+  var fill = owner.selectComponent('.pcw__fill');
+  var rm = ins.getDataset().rm == 1;
+  if (nv == 1) {
+    ins.setStyle({ opacity: '1', transition: rm ? 'opacity .2s' : 'none' });
+    if (!fill) return;
+    if (rm) { st.running = false; fill.setStyle({ transform: 'none', transition: 'none' }); return; }
+    if (!st.running) { st.y = 1; st.v = 0; }
+    st.to = 0;
+    paint(fill, st.y);
+    if (!st.running) { st.running = true; owner.requestAnimationFrame(function () { tick(ins, owner); }); }
+    return;
+  }
+  st.running = false;
+  ins.setStyle({ opacity: '0', transition: 'opacity .4s ease' });
+}
+
+module.exports = { run: run, K: K, C: C };
