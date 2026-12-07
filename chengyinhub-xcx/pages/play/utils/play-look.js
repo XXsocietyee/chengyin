@@ -13,8 +13,9 @@ const TYPED_MAX = 400;
 const READ_STAGGER_S = readingMotion.READ_STAGGER_MS / 1000;
 /** 抬手前这么久内还在滚 = 这是一次拖动 / 惯性,不是点。 */
 const READ_TAP_SCROLL_MS = 150;
-/** 段落显形还在进行的窗口:最近一次显形开始后这么久内的点击只落定文字(见 skipReveal / onStoryTap)。 */
-const REVEAL_BUSY_MS = 900;
+/** 段落显形还在进行的窗口:最近一次显形开始后这么久内的点击只落定文字(见 skipReveal / onStoryTap)。
+ *  业主定原型优先(2026-12-07):纸本一笔一笔、星尘对焦都超过原来的 900ms,点一下在写完之前只落定、不翻页。 */
+const REVEAL_BUSY_MS = 2600;
 
 /** CG-ALL-23:一段正文的「打字身份」= 章 id + 段序 + 文字摘要。文字改了就是另一段,会重新逐字打一遍。 */
 function typedKey(chapterId, i, text) {
@@ -55,24 +56,58 @@ function methods() {
       return Object.assign(base, this._briefExtra ? this._briefExtra(look, base) : {});
     },
     /** parity-20261207 阅读面背景按原型 World(utils/proto-world.js):静的一层导成 .chfull 背景图,动的一层每帧画在远景画布上。
-     *  p = 读到本章几成,v = 这一帧滚了多少(原型 World.set)。 */
+     *  p = 读到本章几成,v = 这一帧滚了多少(原型 World.set)。index.js 的滚动每帧都进到这里。
+     *  末世照片在静帧里,阅读进度变了就重新烘一张(照片 oy = -40 - p·40);星尘速度在 draw 里用 v。 */
     _protoWorldFrame(ctx, cv, W, H) {
       this._winH = H; if (this._radarPaint) this._radarPaint();   // parity2 左上雷达跟着读的进度走(≤ 2 次 / 秒)
       const key = this._lookKey + '|' + ((this.data.chapter || {}).cover || '');
+      const bakeOf = (pw) => {
+        if (this._pworld !== pw) return;
+        ctx.clearRect(0, 0, W, H);
+        if (protoWorld.backdrop(pw, ctx) === false) return;
+        let url = ''; try { url = cv.toDataURL('image/jpeg', 0.8); } catch (e) { url = ''; }
+        ctx.clearRect(0, 0, W, H);
+        pw._bakedP = pw.p || 0; pw._bakeAt = Date.now();
+        if (url) this.setData({ worldBg: url });
+      };
       if (!this._pworld || this._pworld.key !== key) {
         const pw = protoWorld.create(this._look, W, H, { img: (this.data.chapter || {}).cover || this.data.topicCover, canvas: cv }); pw.key = key; this._pworld = pw;
-        const bake = () => { if (this._pworld !== pw) return; ctx.clearRect(0, 0, W, H); if (protoWorld.backdrop(pw, ctx) === false) return; let url = ''; try { url = cv.toDataURL('image/jpeg', 0.82); } catch (e) { url = ''; } ctx.clearRect(0, 0, W, H); if (url) this.setData({ worldBg: url }); };
-        pw.onImg = bake; bake();
+        pw.onImg = () => bakeOf(pw); bakeOf(pw);
       }
+      const pw = this._pworld;
       const top = this._storyTop || 0, max = Math.max(1, (this._storyScrollH || 0) - H);
-      protoWorld.set(this._pworld, top / max, this._pworldTop == null ? 0 : top - this._pworldTop);
+      protoWorld.set(pw, top / max, this._pworldTop == null ? 0 : top - this._pworldTop);
       this._pworldTop = top;
+      if (pw.fam === 'survival' && pw.img) {
+        const now = Date.now();
+        if (Math.abs((pw.p || 0) - (pw._bakedP || 0)) >= 0.04 && (!pw._bakeAt || now - pw._bakeAt >= 200)) bakeOf(pw);
+      }
       // 画布在开发者工具里压在所有层之上:背包 / 工具抽屉 / 弹层开着时不画动的那层(背景图照旧)
       if (this.data.themeBackpackOpen || this.data.sessionToolsOpen || this.data.playKit.show || this.data.chapterGate.show) return;
-      protoWorld.draw(this._pworld, ctx, Date.now(), !!this.data.reducedMotion);
+      protoWorld.draw(pw, ctx, Date.now(), !!this.data.reducedMotion);
+      if (pw.litAt) this._lookLightUp(pw.litAt);
+      this._fallWx(Date.now());
+    },
+    /** 雨和雪在字下面的 wfx 里往下落(不画进会压住字的画布)。大约每 100ms 写一次位置。星点的飞行在画布上,这里不动。 */
+    _fallWx(now) {
+      const kind = (this.data || {}).wfxKind;
+      if (!kind || kind === 'star' || (this.data || {}).reducedMotion) return;
+      if (this._wxKind !== kind || !this._wxDots) {
+        this._wxKind = kind;
+        this._wxDots = ((this.data || {}).wfxDots || []).map((d) => ({ i: d.i, x: d.x, y: d.y, d: d.d, o: d.o, x0: d.x0 != null ? d.x0 : d.x }));
+        this._wxAt = now;
+        return;
+      }
+      const dt = Math.min(0.05, Math.max(0, (now - (this._wxAt || now)) / 1000));
+      this._wxAt = now;
+      if (dt) protoWorld.fall(this._wxDots, kind, dt, now);
+      if (now - (this._wxSet || 0) < 100) return;
+      this._wxSet = now;
+      this.setData({ wfxDots: this._wxDots.map((d) => ({ i: d.i, x: +Number(d.x).toFixed(2), y: +Number(d.y).toFixed(2), d: d.d, o: d.o })) });
     },
     /** 读不懂的值回落默认(星尘 + 光圈 + 手写),老主题外观不变。 */
     _applyLook(raw) {
+      this._wxKind = '';
       // 没配过风格的老主题:标 legacy,星尘的新银河不套上去,原来的浮尘与场景光照旧
       const look = Object.assign(themeLook.normalizeLook(raw), raw ? {} : { legacy: true });
       this._look = look;
@@ -124,8 +159,17 @@ function methods() {
       // L01-037(业主 2026-11-24 默认 A):逐字特效只给每章前几段或较短的段,其余长段改用整段「浮现」,长章节不再每个字一个节点
       if (this._textSeq >= CHAR_FX_HEAD && Array.from(item.text).length > CHAR_FX_MAX_LEN) return { fx: 'rise', typedKey: tk };
       const parts = Array.from(item.text).reduce((acc, ch) => { if (acc.length && PUNCT.test(ch)) acc[acc.length - 1] += ch; else acc.push(ch); return acc; }, []);
-      return { fx, typedKey: tk, chars: parts.map((ch, k) => { const a = Math.random() * 6.283, d = 30 + Math.random() * 50;
-        return { i: k, ch, r: Math.random().toFixed(3), dx: (Math.cos(a) * d).toFixed(1), dy: (Math.sin(a) * d).toFixed(1) }; }) };
+      // 纸本的笔在逗号后停一拍、句号后停更久(原型 paperWrite:， 120ms、。 230ms)。--i 是累计笔划,CSS 乘 46ms。
+      const pen = fx === 'type' || fx === 'ink' || fx === 'drop';
+      let acc = 0;
+      const chars = parts.map((ch, k) => {
+        const a = Math.random() * 6.283, dist = 30 + Math.random() * 50;
+        const rec = { i: pen ? acc : k, ch, r: Math.random().toFixed(3), dx: (Math.cos(a) * dist).toFixed(1), dy: (Math.sin(a) * dist).toFixed(1) };
+        const stop = /[。！？…]/.test(ch), pause = /[，、；：,.]/.test(ch);
+        acc += pen ? (stop ? 6 : pause ? 4 : 1) : 1;
+        return rec;
+      });
+      return { fx, typedKey: tk, chars };
     },
     /** 本局读过(打完)的段:内存一份 + 续玩存储一份(按账号 + 局号隔离,预览不存)。 */
     _typedSet() {
@@ -148,20 +192,24 @@ function methods() {
       const list = Array.from(set).slice(-TYPED_MAX);
       storyResume.patch(this._runSessionScope ? this._runSessionScope() : null, { typed: list });
     },
-    /** 解码:这一段刚滑进屏幕时,单字先显示成乱码,分几拍逐字还原(只发这一段的 chars)。 */
+    /** 解码:这一段刚滑进屏幕时,单字先显示成乱码,再一个一个解出来(原型夜城 revealText:普通字约 36ms,标点 120ms)。 */
     _decodeLine(i) {
       const key = 'chapterParas[' + i + '].chars', para = (this.data.chapterParas || [])[i];
       if (!para || !para.chars || this.data.reducedMotion) return;
       this._decodeReal = this._decodeReal || {};
       // 原文记一份:上一轮还没还原完就又滑进来 / 点一下即走完,都按它落定,不把乱码当原文
-      const kept = this._decodeReal[i], real = kept && kept.text === para.text ? kept.real : para.chars.map((c) => c.ch), steps = 6;
+      const kept = this._decodeReal[i], real = kept && kept.text === para.text ? kept.real : para.chars.map((c) => c.ch);
       this._decodeReal[i] = { text: para.text, real };
       clearTimeout((this._decodeTimers || {})[i]); this._decodeTimers = this._decodeTimers || {};
       const tick = (k) => {
         if (pageGone(this)) { delete this._decodeTimers[i]; return; }
-        this.setData({ [key]: para.chars.map((c, j) => Object.assign({}, c, { ch: j < (real.length * k) / steps ? real[j] : GLYPH[(Math.random() * GLYPH.length) | 0], raw: j >= (real.length * k) / steps })) });
-        if (k < steps) this._decodeTimers[i] = setTimeout(() => tick(k + 1), readingMotion.READ_DECODE_TICK_MS);
-        else delete this._decodeTimers[i];
+        const paraNow = (this.data.chapterParas || [])[i];
+        if (!paraNow || !paraNow.chars) { delete this._decodeTimers[i]; return; }
+        this.setData({ [key]: paraNow.chars.map((c, j) => Object.assign({}, c, { ch: j < k ? real[j] : GLYPH[(Math.random() * GLYPH.length) | 0], raw: j >= k })) });
+        if (k < real.length) {
+          const wait = /[，。、；：！？…]/.test(real[k] || '') ? 120 : 36;
+          this._decodeTimers[i] = setTimeout(() => tick(k + 1), wait);
+        } else delete this._decodeTimers[i];
       };
       tick(0);
     },

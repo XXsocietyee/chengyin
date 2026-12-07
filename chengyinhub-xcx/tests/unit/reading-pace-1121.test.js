@@ -67,22 +67,22 @@ test('① 阅读面 token 与 JS 镜像一致,且在上限内', () => {
   assert.deepEqual(RM.CAPS, { fadeMs: 180, staggerMs: 40, charMs: 12, transitionMs: 350, waitMs: 600 })
 })
 
-test('② 故事正文显形与十二种文字动效只读阅读档,逐字 ≤12ms/字、整段 ≤350ms', () => {
+test('② 故事正文写法跟 HTML 原型(业主定原型优先,不再压进 350ms)', () => {
+  // 业主定原型优先(2026-12-07):阅读正文的笔走、对焦、玻璃滑过、乱码解出跟 HTML 原型,不再卡在 12ms/字、整段 350ms。
+  // 基础 .st-line 仍走阅读档;原型章节用更具体的 900ms 上移出模糊。作者预览(look-preview)保持短打字机,不在这次改动里。
   const css = read('pages/play/index.wxss')
   const st = css.match(/\n\.st-line\{[^}]*\}/)[0]
   assert.match(st, /transition:opacity var\(--cy-motion-read-fade\) ease, transform var\(--cy-motion-read-rise\)/)
   assert.doesNotMatch(st, /\d\.\d+s|\d+ms/, '.st-line 不再写字面时长')
   const fx = css.slice(css.indexOf('.tfx__c{'), css.indexOf('.chapter-video {'))
-  assert.doesNotMatch(fx.replace(/\/\*[\s\S]*?\*\//g, ''), /(transition|animation)[^;}]*\b\d*\.?\d+(m?s)\b(?![^;}]*var)/, '逐字 / 整段动效不写字面时长(0s 打字机除外)')
-  assert.match(fx, /\.tfx--type \.tfx__c\{ opacity:0; transition:opacity 0s linear calc\(var\(--i\) \* var\(--cy-motion-read-char\)\); \}/)
-  // 一段 40 个字:逐字类最后一个字也在 40 × 12 + 180 内落定;随机类(聚星 / 信号)整段 ≤ scatter + rise
-  for (const d of motionDecls('pages/play/index.wxss', /\.tfx--(type|ink|drop|wind) \.tfx__c$/)) {
-    for (const ms of durationsOf(d.decl, { i: 40 })) assert.ok(ms <= 40 * RM.CAPS.charMs + RM.CAPS.fadeMs, d.sel + ' ' + ms)
-    for (const ms of durationsOf(d.decl, { i: 1 })) assert.ok(ms <= RM.CAPS.charMs + RM.CAPS.fadeMs, d.sel + ' 单字 ' + ms)
-  }
-  for (const d of motionDecls('pages/play/index.wxss', /\.tfx--(gather|signal) \.tfx__c$|\.chfull__para\.tfx--\w+$|^\.st-line$/)) {
-    for (const ms of durationsOf(d.decl, { r: 1, d: '0s' })) assert.ok(ms <= RM.CAPS.transitionMs, d.sel + ' ' + ms)
-  }
+  assert.doesNotMatch(fx.replace(/\/\*[\s\S]*?\*\//g, ''), /@keyframes|animation\s*:/, '只用过渡,不新增关键帧')
+  assert.match(fx, /\.tfx--type \.tfx__c\{ opacity:0; transition:opacity 80ms linear calc\(var\(--i\) \* 46ms\); \}/)
+  assert.match(fx, /\.tfx--ink \.tfx__c\{[^}]*700ms[^}]*46ms/)
+  assert.match(fx, /\.tfx--gather \.tfx__c\{[^}]*900ms[^}]*14ms/)
+  assert.match(fx, /\.tfx--wind \.tfx__c\{[^}]*700ms[^}]*18ms/)
+  assert.match(fx, /\.chfull\.is-proto \.st-line\{ transition-duration:900ms, 900ms, 900ms; \}/)
+  assert.match(fx, /\.play--reduced-motion \.tfx__c\{ transition:none; opacity:1;/)
+  assert.match(fx, /\.play--reduced-motion \.chfull\.is-proto \.st-line\{ transition:none; opacity:1;/)
   // 同批逐条错开:JS 写进 --d 的值
   assert.equal(require('../../pages/play/utils/play-look.js').READ_STAGGER_S * 1000, RM.READ_STAGGER_MS)
   assert.match(read('pages/play/index.js'), /const d = \(order\+\+\) \* playLook\.READ_STAGGER_S;/)
@@ -168,7 +168,8 @@ test('③ 点一下即走完:解码中的段直接还原全文,刚滚过的抬�
     })
     page._decodeLine(0)
     assert.ok(page.data.chapterParas[0].chars.some((c) => c.raw), '解码开始:有字还是乱码')
-    assert.equal(pending[0].ms, RM.READ_DECODE_TICK_MS)
+    // 业主定原型优先(2026-12-07):夜城乱码按字解出,第一字 36ms,不再是 6 拍 × 30ms
+    assert.equal(pending[0].ms, 36)
 
     page._storyAt = Date.now()            // 刚滚过:这次抬手是拖动的结尾,不算点
     page.skipReveal()
