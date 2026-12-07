@@ -40,8 +40,9 @@ test('翻卡:内嵌时牌堆台面不塌(以前只剩「换一张 / 就这张」
   const dk = rule(css, '.dk');
   assert.ok(minHeightRpx(dk) >= 900, '.dk 的牌堆是绝对定位,必须有最小高');
   assert.doesNotMatch(dk, /min-height:\s*var\(--pk-card-h-tall/);
-  // 手势按钮字色读墨色,不读可能透明的底色
-  assert.doesNotMatch(rule(css, '.dk__actbtn'), /color:\s*var\(--(pk-embed-bg|bg)\b/);
+  // 2026-12-07 手势按钮(换一张 / 就这张)随滑动牌堆删除;扇面提示字同样读墨色,不读可能透明的底色
+  assert.ok(!/\.dk__actbtn\b/.test(css), '滑动提示按钮已删(按钮,不要滑动 → 点牌即翻)');
+  assert.doesNotMatch(rule(css, '.dk__hint'), /color:\s*var\(--(pk-embed-bg|bg)\b/);
 });
 
 test('分支剧情:选项字不再用 var(--bg) 压在墨色块上(预览里底色透明 → 一排空白框)', () => {
