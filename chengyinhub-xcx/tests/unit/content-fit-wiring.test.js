@@ -175,7 +175,9 @@ test('采用方:背包页签与分身引导换步都在 setData 之前通知,且
   assert.ok(body.indexOf("announceContentChange(this, '#tb-sheet'") > 0)
   assert.ok(body.indexOf('announceContentChange') < body.indexOf('this.setData('), '先通知再换内容')
   const bagView = read('pages/play/theme-backpack.wxml')
-  assert.match(bagView, /bind:close="closeThemeBackpack" id="tb-sheet" /)
+  // 2026-12-07:背包外壳改成 proto-bag 里的 proto-pop 底部卡,id 仍在这一层,页面还是 selectComponent('#tb-sheet')
+  assert.match(bagView, /<proto-bag [^>]*id="tb-sheet"/)
+  assert.match(bagView, /bind:close="closeThemeBackpack"/)
   // 2026-12-07 cloud-bag:背包内容由 components/proto-bag 排(原型 .bag2);页签经 bind:tab 回到 changeThemeBackpackTab(先通知弹层再换),
   // 换下来的内容在组件里自己从方向一侧滑入(原型 morphH,26px),页签栏在滑动块外面不跟着滑
   assert.match(bagView, /<proto-bag [^>]*bind:tab="changeThemeBackpackTab"/)

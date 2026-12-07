@@ -4,15 +4,15 @@
  * 2026-12-07 kitsC:逐值照 HTML 原型 games.css .scan2 / .scan2__qr.qr / .scan2__line 与内嵌卡 .nx__play .gk__k / .gk__t。
  * px → rpx ×1.923。字色读皮肤 --ink / --sub / --soft(整屏 qadark,内嵌读章节配色)。
  */
-.sc { color: var(--ink); align-items: stretch; text-align: left; }
+.sc { color: var(--gk-ink, var(--ink)); align-items: stretch; text-align: left; }
 .sc__q, .sc__bub, .sc__sub, .sc__pic, .sc__reply { position: relative; z-index: 1; }
 /* 眉标(.nx__play .gk__k):12px/600,.12em,mute */
-.sc__k { font-size: var(--cy-type-label); font-weight: 600; line-height: 1; letter-spacing: .12em; color: var(--sub); } /* ds-ok 原型 12px */
+.sc__k { font-size: var(--cy-type-label); font-weight: 600; line-height: 1; letter-spacing: .12em; color: var(--gk-mute, var(--sub)); } /* ds-ok 原型 12px */
 /* 标题(.nx__play .gk__t):22px/600,行高 1.5 */
 .sc__q { margin-top: 3rpx; font-size: var(--cy-type-sheet-title); font-weight: 600; line-height: 1.5; letter-spacing: .01em; } /* ds-ok 原型 22px */
 .sc__wrap { display: flex; flex-direction: column; align-items: stretch; }
 /* 取景框(.scan2):220px 见方,24px 圆角,上下 16px,居中 */
-.sc__frame { position: relative; flex: none; width: 423rpx; height: 423rpx; margin: 31rpx auto; border-radius: 46rpx; overflow: hidden; background: var(--soft); } /* ds-ok 原型 220px / 24px / 16px */
+.sc__frame { position: relative; flex: none; width: 423rpx; height: 423rpx; margin: 31rpx auto; border-radius: var(--gk-r); overflow: hidden; background: rgba(var(--gk-ink-rgb, 127,127,127), .1); } /* ds-ok 原型 .scan2 墨色 10% 底;圆角读 --gk-r */
 /* 二维码(.scan2__qr.qr):inset 40px,白底圆角 10px,托一层影 */
 .sc__qr { position: absolute; left: 77rpx; top: 77rpx; right: 77rpx; bottom: 77rpx; border-radius: 19rpx; /* ds-ok 原型圆角 / 按钮底色 */
   background-size: 100% 100%; background-repeat: no-repeat; box-shadow: 0 12rpx 35rpx rgba(0, 0, 0, .25); } /* ds-ok 原型 40px / 10px 与卡影 */
@@ -23,26 +23,26 @@
 /* 关掉动效:线不扫,停在中间亮着 */
 .sc__frame--reduced.sc__frame--go .sc__line { transition: none; transform: translateY(211rpx); }
 /* 扫一扫(.sbtn2.pri.w):通栏白胶囊 50px,14px/700,上留 18px */
-.sc__go, .sc__cont { height: 96rpx; margin-top: 35rpx; border-radius: 48rpx; display: flex; align-items: center; justify-content: center; /* ds-ok 原型圆角 / 按钮底色 */
-  background: var(--lk-a, var(--cy-comp-btn-primary-bg, #FFF)); color: var(--lk-bg, var(--cy-comp-btn-primary-fg, #111114)); /* ds-ok 原型圆角 / 按钮底色 */
+.sc__go, .sc__cont { height: 96rpx; margin-top: 35rpx; border-radius: var(--gk-btn-r, var(--gk-r)); display: flex; align-items: center; justify-content: center;
+  background: var(--gk-hi); color: var(--gk-on); /* ds-ok 原型 .sbtn2.pri：底 --gk-hi、字 --gk-on */
   font-size: var(--cy-type-body); font-weight: 700; box-shadow: 0 12rpx 42rpx rgba(255, 255, 255, .18); } /* ds-ok 原型 50px / 14px 与白光晕;底色同 play-surface .g-btn */
 .sc__go--off { opacity: .55; }
 .sc__cont { margin-top: 23rpx; }
 .sc__press { opacity: .88; }
 /* C1 那一句:按钮下一行小字 */
-.sc__sub { margin-top: 19rpx; font-size: var(--cy-type-label); line-height: 1.5; color: var(--sub); text-align: center; }
+.sc__sub { margin-top: 19rpx; font-size: var(--cy-type-label); line-height: 1.5; color: var(--gk-mute, var(--sub)); text-align: center; }
 /* 回执(.gres.ok):56px 绿勾 + 15px/500 那句话,居中 */
 .sc__mark { width: 108rpx; height: 108rpx; margin: 27rpx auto 19rpx; border-radius: 50%; display: flex; align-items: center; justify-content: center;
   background: var(--cy-color-status-success); color: var(--cy-color-action-primary-fg-on-dark); } /* ds-ok 原型 .gmark 56px */
-.sc__reply { margin: 4rpx 15rpx 12rpx; font-size: var(--cy-type-body); font-weight: 500; line-height: 1.6; color: var(--ink); text-align: center; } /* ds-ok 原型 .gres__t 15px/500 */
+.sc__reply { margin: 4rpx 15rpx 12rpx; font-size: var(--cy-type-body); font-weight: 500; line-height: 1.6; color: var(--gk-ink, var(--ink)); text-align: center; } /* ds-ok 原型 .gres__t 15px/500 */
 
 /* 商家的语音:白底黑字的气泡(三种回复长一个样的话,「回什么」这个选择就白设了) */
 .sc__bub {
   max-width: 86%;
   padding: 22rpx 28rpx;                     /* ds-ok 原型 .pv-bub 11px 14px */
-  border-radius: 28rpx;                     /* ds-ok 原型 14px */
-  background: #FFFFFF;                      /* ds-ok */
-  color: #000000;                           /* ds-ok */
+  border-radius: var(--gk-r);
+  background: var(--gk-card);
+  color: var(--gk-ink);
   font-size: var(--cy-type-body);
   line-height: 1.6;
   text-align: center;
@@ -58,18 +58,18 @@
 .sc__play {
   flex: none;
   width: 0; height: 0;
-  border-left: 22rpx solid #000000;         /* ds-ok 原型 11px */
+  border-left: 22rpx solid var(--gk-ink);   /* ds-ok 原型 11px，跟气泡字同色 */
   border-top: 14rpx solid transparent;
   border-bottom: 14rpx solid transparent;
 }
 .sc__bub--playing .sc__play {
   width: 18rpx; height: 22rpx;
   border: 0;
-  background: #000000;                      /* ds-ok 播放中改成暂停条,必须跟气泡黑字同色 */
-  box-shadow: inset 6rpx 0 0 #FFFFFF, inset -6rpx 0 0 #FFFFFF; /* ds-ok */
+  background: var(--gk-ink);                /* ds-ok 播放中改成暂停条,必须跟气泡字同色 */
+  box-shadow: inset 6rpx 0 0 var(--gk-card), inset -6rpx 0 0 var(--gk-card);
 }
 .sc__wave { flex: 1; display: flex; align-items: center; gap: 6rpx; }
-.sc__wave-b { width: 6rpx; border-radius: 4rpx; background: #000000; opacity: .55; }  /* ds-ok */
+.sc__wave-b { width: 6rpx; border-radius: 4rpx; background: var(--gk-ink); opacity: .55; } /* ds-ok 波形条 2px,跟气泡字同色 */
 .sc__sec { flex: none; font-size: var(--cy-type-label); opacity: .6; }     /* ds-ok 原型 12px */
 .sc__pic {
   width: 100%;
@@ -189,15 +189,15 @@
   align-items: center;
   justify-content: center;
   padding: 0 40rpx;                         /* ds-ok */
-  border-radius: 44rpx;                     /* ds-ok */
-  background: #FFFFFF;                      /* ds-ok */
-  color: #101014;                           /* ds-ok */
+  border-radius: var(--gk-btn-r, var(--gk-r));
+  background: var(--gk-hi);
+  color: var(--gk-on);                      /* ds-ok 原型 .sbtn2.pri */
   font-size: var(--cy-type-body);
   font-weight: 600;
 }
 .sc__act--ghost {
   background: transparent;
-  color: #FFFFFF;                           /* ds-ok */
+  color: #FFFFFF;                           /* ds-ok 相机失败面板是纯黑,字必须白 */
   border: 2rpx solid rgba(255, 255, 255, .35);  /* ds-ok */
 }
 
@@ -244,4 +244,4 @@
 }
 
 /* 内嵌档(2026-10-30 所有玩法都内嵌):整屏取景收成故事流里的一块圆角取景框;真 AR 不接管(见 _refreshAr)。 */
-.sc--embed .sc__cam { position: relative; left: auto; top: auto; right: auto; bottom: auto; height: 880rpx; border-radius: var(--cy-radius-lg); }
+.sc--embed .sc__cam { position: relative; left: auto; top: auto; right: auto; bottom: auto; height: 880rpx; border-radius: var(--gk-r, var(--cy-radius-lg)); }

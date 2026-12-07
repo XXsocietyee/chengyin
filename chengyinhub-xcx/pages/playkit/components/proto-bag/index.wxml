@@ -1,3 +1,33 @@
+<!-- 收藏飞入:中间落下 → 盖印 → 缩向顶栏背包。卡关着也在,所以放在底部卡外面。 -->
+<view wx:if="{{fly}}" class="pb-fly {{reducedMotion ? 'is-rm' : ''}}" aria-role="status" aria-label="获得{{fly.name}}">
+  <view class="pb-fly__card is-{{flyPhase}} {{fly.fam === 'paper' ? '' : 'is-light'}}" style="{{flyTo ? '--fly-to:' + flyTo + ';' : ''}}">
+    <view wx:if="{{fly.fam === 'stardust'}}" class="tok" aria-hidden="true">
+      <view class="tok__disc"><view class="tok__pic"><image wx:if="{{fly.pic}}" class="tok__img" src="{{fly.pic}}" mode="aspectFill" /></view><image class="tok__sky" src="{{fly.sky}}" /></view>
+      <text class="tok__n">{{fly.name}}</text>
+    </view>
+    <view wx:elif="{{fly.fam === 'survival'}}" class="pin" aria-hidden="true">
+      <view class="pin__b"><view class="pin__en" style="{{fly.pinStyle}}"><image class="pin__ic" src="{{fly.pinIc}}" /></view></view>
+      <view class="pin__rb"><text class="pin__t">{{fly.name}}</text></view>
+    </view>
+    <view wx:elif="{{fly.fam === 'cyber'}}" class="tkt" aria-hidden="true">
+      <view class="tkt__c">
+        <view class="tkt__band"><text class="tkt__ln">{{fly.line}}</text></view>
+        <view class="tkt__body"><text class="tkt__b">{{fly.name}}</text></view>
+        <view class="tkt__mag"></view>
+      </view>
+    </view>
+    <view wx:else class="pst" aria-hidden="true">
+      <view class="pst__in">
+        <view class="pst__pic"><image wx:if="{{fly.pic}}" class="pst__img" src="{{fly.pic}}" mode="aspectFill" /></view>
+        <text class="pst__b">{{fly.name}}</text>
+        <view class="pst__ft"><text>{{fly.city}}</text><text>{{fly.no}}</text></view>
+      </view>
+    </view>
+    <view class="pb-fly__mark">{{fly.fam === 'paper' ? '已盖' : '收'}}</view>
+  </view>
+</view>
+<!-- 原型底部卡:从顶栏背包按钮长出来。头部用自己的「背包 + 关闭」,不要卡上再来一行标题。 -->
+<proto-sheet show="{{sheetOn}}" out="{{sheetOut}}" look="{{lookClass}}" kicker="背包" head="{{false}}" anchor="{{anchor}}" top-gap="{{sheetTop}}" mask-id="bagMask" reduced-motion="{{reducedMotion}}" bind:close="onClose">
 <!-- 原型 stats.js openBag:shTop('背包') → statsStrip → stamprow(stamps.js) → .bag2__tabs → .bag2 -->
 <view class="pb {{reducedMotion ? 'is-rm' : ''}}">
   <view class="pb-top"><text class="pb-k">背包</text><view class="pb-x" bindtap="onClose" aria-role="button" aria-label="关闭背包" hover-class="pb-press" hover-stay-time="80"></view></view>
@@ -102,3 +132,4 @@
     <view hidden="{{!!detail || tabs[tabIndex].key === 'items' || tabs[tabIndex].key === 'clues'}}"><slot name="tasks" /></view>
   </view>
 </view>
+</proto-sheet>

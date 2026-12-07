@@ -14,3 +14,11 @@
 .tsh-host .dsw.is-on { background: var(--cy-comp-switch-on); } /* ds-ok 原型逐值(popskin.css / v4.css,px×1.923) */
 .tsh-host .dsw-i { top: 6rpx; left: 6rpx; width: 50rpx; height: 50rpx; background: #FFFFFF; box-shadow: 0 4rpx 12rpx rgba(0,0,0,.25); transition: transform .32s cubic-bezier(.3,1.5,.4,1); } /* ds-ok 原型 .audrow__sw i 26px */
 .tsh-host .dsw.is-on .dsw-i { transform: translateX(38rpx); background: #FFFFFF; } /* ds-ok 原型 translateX(20px) */
+/* 背景音乐 / 旁白 / 动态效果改到单独的设置卡。行还留在页面里(开关逻辑不动),这里收起来。GPS 两行的 aria-label 不同,不受影响。 */
+.tsh-host .drow:has(.dsw[aria-label="背景音乐"]),
+.tsh-host .drow:has(.dsw[aria-label="旁白"]),
+.tsh-host .drow:has(.dsw[aria-label="动态效果"]) { display: none; }
+/* 大字号:阅读段升到已有的弹窗标题档,不另加字体、不改 --cy-type-scale(那会把标题再乘一档)。标记在 theme-backpack.wxml。 */
+.cy-read-big { position: absolute; width: 0; height: 0; overflow: hidden; opacity: 0; pointer-events: none; }
+.play:has(.cy-read-big) .chfull__para,
+.play:has(.cy-read-big) .st-line { font-size: var(--cy-type-sheet-title); }

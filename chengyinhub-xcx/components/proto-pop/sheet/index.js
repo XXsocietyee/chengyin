@@ -6,7 +6,7 @@
 const reducedMotionBehavior = require('../../../behaviors/reduced-motion.js');
 const { haptic } = require('../../../utils/motion.js');
 const { tearUrl, lookKind, lookPal } = require('../deckle.js');
-const { pressOrigin, openCmd, closeCmd } = require('../origin.js');
+const { pressOrigin, openCmd, closeCmd, queryOwner } = require('../origin.js');
 
 /* 原型每种外观底部卡的圆角(px):星尘 / 末世 34、城市 22、纸本 0(毛边纸) */
 const RADIUS = { base: 34, stardust: 34, survival: 34, cyber: 22, paper: 0 };
@@ -22,6 +22,9 @@ Component({
     title: { type: String, value: '' },
     anchor: { type: String, value: '' },   /* 没有按下记录时的起点:宿主页里的选择器(如右上角 ⋯) */
     kicker: { type: String, value: '' },
+    head: { type: Boolean, value: true },   /* 背包自带「背包 + 关闭」,只要抓手和材质 */
+    topGap: { type: Number, value: 0 },     /* 顶栏让位,px;0 用样式里的默认最大高度 */
+    maskId: { type: String, value: 'tshMask' },
   },
   data: { _on: false, _ready: false, _cmd: '', _kind: 'base', _pal: 'default', _rad: 34, _tear: '' },
   observers: {
@@ -61,8 +64,8 @@ Component({
     _origin(cb) {
       const pressed = pressOrigin(this);
       if (pressed) { cb(pressed); return; }
-      const owner = this.selectOwnerComponent && this.selectOwnerComponent();
-      if (!this.data.anchor || !owner || typeof owner.createSelectorQuery !== 'function') { cb(null); return; }
+      const owner = queryOwner(this);
+      if (!this.data.anchor || !owner) { cb(null); return; }
       owner.createSelectorQuery().selectAll(this.data.anchor).boundingClientRect((list) => {
         const r = (list || []).find((x) => x && x.width > 0 && x.height > 0);
         cb(r ? { left: r.left, top: r.top, width: r.width, height: r.height } : null);
@@ -76,7 +79,7 @@ Component({
       }).exec();
     },
     /* 只认点在遮罩本身(原型 e.target === w),卡面上的点按不关 */
-    onMask(e) { if (e && e.target && e.target.id !== 'tshMask') return; this.triggerEvent('close', {}); },
+    onMask(e) { if (e && e.target && e.target.id !== this.data.maskId) return; this.triggerEvent('close', {}); },
     onX() { haptic({ type: 'light', reducedMotion: this.data.reducedMotion }); this.triggerEvent('close', {}); },
     /* morph.wxs 拖拽关闭回调 */
     onDragClose() { this.triggerEvent('close', { drag: true }); },

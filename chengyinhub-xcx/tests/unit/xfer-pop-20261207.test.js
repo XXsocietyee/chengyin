@@ -199,8 +199,11 @@ test('游玩页:右上角「更多」角菜单换成原型 openTools 底部卡,�
   assert.match(wxml.slice(open, open + 400), /out="\{\{toolsOut\}\}" look="\{\{lookClass\}\}" title="\{\{topicName\}\}" reduced-motion="\{\{reducedMotion\}\}" bind:close="toggleSessionTools"/)
   assert.match(read('pages/play/index.json'), /"tools-sheet": "\.\/components\/tools-sheet\/index"/)
   assert.match(read('pages/play/index.wxss'), /@import "\/components\/proto-pop\/sheet\/rows\.wxss";/)
-  // 工具卡是主包通用底部卡的薄壳(游玩分包 est 余量只够一层壳),没有按下记录时从右上角 ⋯ 长出来
-  assert.match(read('pages/play/components/tools-sheet/index.wxml'), /<proto-sheet show="\{\{show\}\}" out="\{\{out\}\}" look="\{\{look\}\}" kicker="游玩工具" title="\{\{title\}\}" anchor="\.fx-story__act, \.fx-lhd__more"[^>]*><slot \/><\/proto-sheet>/)
+  // 工具卡是主包通用底部卡的薄壳(游玩分包 est 余量只够一层壳),没有按下记录时从右上角 ⋯ 长出来。
+  // 设置是另一张卡,工具单里多了进入设置的一行,所以 <slot /> 后面还有这一行,不再紧挨 </proto-sheet>。
+  const tools = read('pages/play/components/tools-sheet/index.wxml')
+  assert.match(tools, /<proto-sheet show="\{\{show\}\}" out="\{\{out\}\}" look="\{\{look\}\}" kicker="游玩工具" title="\{\{title\}\}" anchor="\.fx-story__act, \.fx-lhd__more"[^>]*><slot \/><view class="tsh-row"[^>]*catchtap="openSettings"/)
+  assert.match(tools, /<proto-sheet show="\{\{settingsOn\}\}"[^>]*kicker="设置" title="游玩设置"/)
   // 整页按下弹簧 + 弹层起点
   assert.match(wxml, /<wxs src="\.\.\/\.\.\/utils\/wxs\/press\.wxs" module="press" \/>/)
   assert.match(wxml.split('\n')[0], /bindtouchstart="\{\{press\.down\}\}" bindtouchend="\{\{press\.up\}\}" bindtouchcancel="\{\{press\.up\}\}" data-press-sel="play" data-press-origin="1" data-press-rm="\{\{reducedMotion\}\}"/)

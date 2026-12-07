@@ -145,7 +145,7 @@ test('L02-114 (owner A): the nine backpack / player sheets share one tb-player-s
     assert.doesNotMatch(w, /--cy-comp-sheet-role-glass/, f);
     n += (w.match(/class="[^"]*\btb-player-sheet\b[^"]*"[^>]*style="--cy-comp-sheet-max-h:calc\(100vh - \{\{chrome\.sheetTop\}\}px\)/g) || []).length;
   }
-  assert.equal(n, 8);   // 2026-12-07 cloud-bag:物品详情并进背包弹窗本身(原型 .bag2__det),单独的详情半屏撤掉,9 → 8
+  assert.equal(n, 7);   // 2026-12-07 cloud-bag:物品详情并进背包弹窗本身,9 → 8;同日背包外壳改成 proto-pop 底部卡,不再是 cy-sheet,8 → 7
   const css = read('pages/play/theme-backpack.wxss');
   assert.match(css, /\.tb-player-sheet\{--cy-comp-sheet-blur:0px;--cy-comp-sheet-role-glass:var\(--cy-comp-sheet-player-glass\);[^}]*--cy-comp-sheet-role-btn-fg:var\(--cy-comp-sheet-player-page\);\}/);
   assert.doesNotMatch(css, /\.tb-item__ini\b/);
