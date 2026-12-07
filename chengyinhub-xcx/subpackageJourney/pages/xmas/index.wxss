@@ -2,7 +2,7 @@
 @import "./xm-tokens.wxss";
 page { background: var(--xm-bg); }
 .xcs { position: relative; min-height: 100vh; background: var(--xm-bg); color: var(--xm-ink); overflow: hidden; }
-.xcs__film { position: fixed; left: 0; top: 0; right: 0; bottom: 0; z-index: 0; pointer-events: none; overflow: hidden; }
+.xcs__film { position: fixed; left: 0; top: 0; right: 0; bottom: 0; z-index: 0; background: var(--xm-bg); pointer-events: none; overflow: hidden; }
 .xcs__film-img { position: absolute; left: -58rpx; top: -58rpx; width: calc(100% + 116rpx); height: calc(100% + 116rpx); filter: blur(6rpx) saturate(.75); }
 .xcs__film-sh { position: absolute; left: 0; top: 0; right: 0; bottom: 0; background: linear-gradient(180deg, var(--xm-film60), var(--xm-film86) 38%, var(--xm-film95)); }
 .xcs__body { position: relative; z-index: 1; padding-left: 31rpx; padding-right: 31rpx; padding-bottom: calc(77rpx + env(safe-area-inset-bottom)); box-sizing: border-box; }

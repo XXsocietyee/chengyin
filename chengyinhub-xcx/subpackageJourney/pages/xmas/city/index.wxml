@@ -3,6 +3,7 @@
      地图组件 triggerEvent('pick', { route }) / triggerEvent('tree', { id }),带 { bubbles: true, composed: true } 冒到下面这层 → onMapPick / onMapTree。 -->
 <view class="theme-dark xm xc {{sel >= 0 ? 'picked' : ''}} {{rm ? 'xc--rm' : ''}}">
   <view class="xm-mapslot" id="xmMapSlot" data-city="{{mapSlot.city}}" data-sel="{{mapSlot.sel}}" bind:pick="onMapPick" bind:tree="onMapTree" aria-label="{{title}}地图，点起点字母或路线选择">
+    <image wx:if="{{mapSlot.tree3d}}" class="xm-mapslot__pre" src="{{mapSlot.tree3d}}" aria-hidden="true" /><!-- 3D 树标记先取下来,地图层铺树时不闪 -->
   </view>
   <view class="xc-tophd" style="height: {{statusBarHeight + navBarHeight}}px;" aria-hidden="true" />
   <cy-nav-bar overlay custom-back title="{{title}}" bind:back="goBack" />
@@ -55,7 +56,7 @@
     </view>
   </view>
   <view wx:if="{{bookOpen}}" class="xbk-w {{bookIn ? 'in' : ''}}" catchtouchmove="noop">
-    <view class="xbk-scrim" bindtap="closeBook" hover-class="none" aria-hidden="true" />
+    <view class="xbk-scrim" bindtap="closeBook" hover-class="none" aria-role="button" aria-label="关闭图鉴" />
     <view class="xbk-pop" role="dialog" aria-label="{{book.title}}">
       <view class="xbk-x" bindtap="closeBook" aria-role="button" aria-label="关闭" hover-class="cy-pressed" hover-stay-time="80"><cy-icon name="close" size="28" /></view>
       <text class="xbk-k">{{book.title}}</text>
