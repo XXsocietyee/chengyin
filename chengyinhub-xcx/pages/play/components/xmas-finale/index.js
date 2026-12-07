@@ -69,20 +69,20 @@ Component({
           const x = canvas.getContext('2d');
           const load = (src) => new Promise((ok) => { if (!src) { ok(null); return; } const im = canvas.createImage(); im.onload = () => ok(im); im.onerror = () => ok(null); im.src = src; });
           const rr = (dx, dy, dw, dh, r) => { x.beginPath(); x.moveTo(dx + r, dy); x.arcTo(dx + dw, dy, dx + dw, dy + dh, r); x.arcTo(dx + dw, dy + dh, dx, dy + dh, r); x.arcTo(dx, dy + dh, dx, dy, r); x.arcTo(dx, dy, dx + dw, dy, r); x.closePath(); };
-          const cover = (im, dx, dy, dw, dh, r) => { x.save(); rr(dx, dy, dw, dh, r); x.clip(); if (im) { const s = Math.max(dw / im.width, dh / im.height), w = im.width * s, h = im.height * s; x.drawImage(im, dx + (dw - w) / 2, dy + (dh - h) / 2, w, h); } else { x.fillStyle = '#E9DFC8'; x.fillRect(dx, dy, dw, dh); } x.restore(); };
+          const cover = (im, dx, dy, dw, dh, r) => { x.save(); rr(dx, dy, dw, dh, r); x.clip(); if (im) { const s = Math.max(dw / im.width, dh / im.height), w = im.width * s, h = im.height * s; x.drawImage(im, dx + (dw - w) / 2, dy + (dh - h) / 2, w, h); } else { x.fillStyle = '#E9DFC8'; x.fillRect(dx, dy, dw, dh); } x.restore(); }; /* ds-ok 保存 / 分享图的画布色(原型 xmCardImage),canvas 读不到 CSS token */
           const tiles = info.tiles || [];
           Promise.all([load(info.plate)].concat(tiles.map((t) => load(t.src)))).then(([hd, ...ims]) => {
-            x.fillStyle = '#F7F1E3'; x.fillRect(0, 0, W, H);
+            x.fillStyle = '#F7F1E3'; x.fillRect(0, 0, W, H); /* ds-ok 保存 / 分享图的画布色(原型 xmCardImage),canvas 读不到 CSS token */
             cover(hd, 40, 40, W - 80, 260, 36);
-            const g = x.createLinearGradient(0, 160, 0, 300); g.addColorStop(0, 'rgba(10,12,28,0)'); g.addColorStop(1, 'rgba(10,12,28,.75)');
+            const g = x.createLinearGradient(0, 160, 0, 300); g.addColorStop(0, 'rgba(10,12,28,0)'); g.addColorStop(1, 'rgba(10,12,28,.75)'); /* ds-ok 保存 / 分享图的画布色(原型 xmCardImage),canvas 读不到 CSS token */
             x.fillStyle = g; rr(40, 40, W - 80, 260, 36); x.fill();
-            x.fillStyle = '#FFFFFF'; x.font = '700 72px sans-serif'; x.fillText('圣诞快乐', 80, 270);
+            x.fillStyle = '#FFFFFF'; x.font = '700 72px sans-serif'; x.fillText('圣诞快乐', 80, 270); /* ds-ok 保存 / 分享图的画布色(原型 xmCardImage),canvas 读不到 CSS token */
             const n = ims.length, top = 340, gh = 900, gap = 16;
             const rows = n === 5 ? [2, 3] : n <= 2 ? [n] : n <= 4 ? [2, n - 2] : [3, n - 3];
             let k = 0;
             rows.forEach((m, ri) => { const rh = (gh - gap * (rows.length - 1)) / rows.length, cw = (W - 80 - gap * (m - 1)) / m; for (let j = 0; j < m && k < n; j++, k++) cover(ims[k], 40 + j * (cw + gap), top + ri * (rh + gap), cw, rh, 24); });
-            x.fillStyle = '#4A3B22'; x.font = '600 36px sans-serif'; x.fillText(((info.city ? info.city + ' · ' : '') + (info.route || '')).slice(0, 26), 50, 1320);
-            x.fillStyle = '#9A7A33'; x.font = '600 32px sans-serif'; x.fillText(info.date + ' · ' + info.no + ' · 城瘾 · 圣诞寻树', 50, 1380);
+            x.fillStyle = '#4A3B22'; x.font = '600 36px sans-serif'; x.fillText(((info.city ? info.city + ' · ' : '') + (info.route || '')).slice(0, 26), 50, 1320); /* ds-ok 保存 / 分享图的画布色(原型 xmCardImage),canvas 读不到 CSS token */
+            x.fillStyle = '#9A7A33'; x.font = '600 32px sans-serif'; x.fillText(info.date + ' · ' + info.no + ' · 城瘾 · 圣诞寻树', 50, 1380); /* ds-ok 保存 / 分享图的画布色(原型 xmCardImage),canvas 读不到 CSS token */
             wx.canvasToTempFilePath({ canvas, fileType: 'jpg', quality: 0.9, success: (r) => { this._imgPath = r.tempFilePath; resolve(r.tempFilePath); }, fail: reject });
           }).catch(reject);
         });
