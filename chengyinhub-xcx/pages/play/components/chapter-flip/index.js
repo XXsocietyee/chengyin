@@ -13,6 +13,7 @@ const ambient = require('./ambient.js');
 const LC = require('../../utils/look-colors.js');
 const RM = require('../../utils/reading-motion.js');   // 2026-11-21 阅读面提速:章节门 / 通关的计时都按阅读档
 const G = require('./gates.js');   // xfer-20261207:每种外观一道章节门 + 通关纪念卡(原型 gates.js / paper.js / finale.js)
+const flipData = require('../../utils/chapter-flip-data.js');
 
 const AW = 360, AH = 378;                 // 面图分辨率(与 250×262 的面同比例)
 const NOISE = '░▒▓█▚▞■□';
@@ -67,7 +68,8 @@ Component({
     card: { type: Object, value: null },            // xfer-20261207 通关纪念卡:{ cover, kicker, chapters:[], photos:[], no }
   },
   data: { ambient: null, copy: null, quiet: false, cta: false, out: false, endCard: null, endIn: false, endOut: false, endStats: [], start: false, startIn: false,
-    variant: 'dots', pre: false, knitIn: false, pyr: null, prism: null, pyrIn: false, cap: null, capIn: false, souvenir: null, souvenirOn: false, souvenirIn: false, souvenirBack: false },
+    variant: 'dots', pre: false, knitIn: false, pyr: null, prism: null, pyrIn: false, cap: null, capIn: false, souvenir: null, souvenirOn: false, souvenirIn: false, souvenirBack: false,
+    letter: null, fogView: null, boardView: null, sheet: null, tilt: '' },
   lifetimes: {
     // xfer-gates:有外观的章节门像原型 .gate 一样先透明、再 1s 淡入(.on);老主题圆点门不变
     attached() {
@@ -97,7 +99,7 @@ Component({
         else this._paint(Date.now());
       });
     },
-    detached() { this._gone = true; this._clear(); (this._ambTimers || []).forEach(clearTimeout); },
+    detached() { this._gone = true; this._clear(); this._tiltStop(); (this._ambTimers || []).forEach(clearTimeout); },
   },
   methods: {
     noop() {},
@@ -551,35 +553,45 @@ Component({
         return;
       }
       if (v === 'board') {
-        // 城市:站牌点阵,亮点从下方飞上来就位,暗格一直在
+        // 城市:站牌点阵。视图层用同一套格子(暗格 + 亮点从下方升起),不依赖画布像素是否被截到
         const b = G.boardPoints(info.number, this._cx, 150 * S + 3.5 * 21 * S, S);
-        this._board = { b, t0: now, done: rm, pts: b.on.map((p) => ({ tx: p.x, ty: p.y, x: p.x + (Math.random() - 0.5) * 60 * S, y: p.y + (260 + Math.random() * 200) * S, d: Math.random() * 350 + p.k * 30 })) };
+        const dot = (p, i, lit) => ({ i, x: Math.round(p.x), y: Math.round(p.y), d: lit ? Math.round(Math.random() * 350 + p.k * 30) : 0 });
+        this.setData({ boardView: { d: Math.max(4, Math.round(b.cell * 0.74)), ghost: b.ghost.map((p, i) => dot(p, i, false)), on: b.on.map((p, i) => dot(p, i, true)), lit: rm } });
+        if (!rm) this._at(() => this.setData({ 'boardView.lit': true }), 30);
+        this._board = { b, t0: now, done: true, pts: b.on.map((p) => ({ tx: p.x, ty: p.y, x: p.x, y: p.y, d: 0 })) };
         return;
       }
       if (v === 'brush') {
-        // 纸本:「第N章」毛笔逐字写出,写完按上一方石印(印文取主题名前四字)
+        // 纸本:折信打开,中页竖排「第N章」,再盖上主题名前两字的印(原型 gates.js gatePaper)。视图层画信,画布石印只留给既有取样
         const n = parseInt(info.number, 10) || 1, text = '第' + G.chineseNo(n) + '章';
-        const name = String(((this.data.faces || [])[2] || {}).label || '').replace(/^通关\s*·\s*/, '') || '城印';
+        const name = String(((this.data.faces || [])[2] || {}).label || '').replace(/^通关\s*·\s*/, '');
+        const chars = Array.from(text);
         let seal = null;
-        try { const sz = Math.round(92 * S), oc = this._off(sz, sz); G.drawSeal(oc.getContext('2d'), name.slice(0, 4), sz); seal = oc; } catch (e) { seal = null; }
-        this._brush = { text: Array.from(text), t0: now, per: 520, start: 300, seal, sealAt: 300 + text.length * 520 + 200, done: rm };
-        if (!rm) this._at(() => { if (!this._gone) wx.vibrateShort({ type: 'light' }); }, this._brush.sealAt);
+        try { const sz = Math.round(92 * S), oc = this._off(sz, sz); G.drawSeal(oc.getContext('2d'), (name || chars.join('')).slice(0, 4), sz); seal = oc; } catch (e) { seal = null; }
+        this._brush = { text: chars, t0: now, per: 520, start: 300, seal, sealAt: 1500, done: true };
+        this.setData({ letter: { chars, topic: name, seal: Array.from(name).slice(0, 2).join(''), open: rm, sealed: rm } });
+        if (!rm) {
+          this._at(() => this.setData({ 'letter.open': true }), 300);
+          this._at(() => { this.setData({ 'letter.sealed': true }); if (!this._gone && wx.vibrateShort) wx.vibrateShort({ type: 'light' }); }, 1500);
+        }
         return;
       }
       if (v === 'fog') {
-        // 末世:一层本天气的天色,章节号像闪电一样被一笔笔写出来,然后雾散到一半(原型 gateFog)
+        // 末世:这一档天气的天色铺满,章号从雾里擦出来。天色和数字在视图上,画布再写一遍也盖不住「只有一行字」
+        const sky = G.fogSkyFor(this.data.look, this._colors().bg);
+        const num = String(parseInt(info.number, 10) || 1);
+        this.setData({ fogView: { bg: 'linear-gradient(180deg,' + sky[0] + ',' + sky[1] + ' 50%,' + sky[2] + ')', num, on: rm } });
+        if (!rm) this._at(() => this.setData({ 'fogView.on': true }), 500);
         const W = this._W, H = this._H;
         let layer = null, pts = [];
         try {
-          layer = this._off(Math.round(W), Math.round(H)); const g = layer.getContext('2d'), sky = G.fogSkyFor(this.data.look, this._colors().bg), gr = g.createLinearGradient(0, 0, 0, H);
+          layer = this._off(Math.round(W), Math.round(H)); const g = layer.getContext('2d'), gr = g.createLinearGradient(0, 0, 0, H);
           gr.addColorStop(0, sky[0]); gr.addColorStop(0.5, sky[1]); gr.addColorStop(1, sky[2]); g.globalAlpha = 0.9; g.fillStyle = gr; g.fillRect(0, 0, W, H); g.globalAlpha = 1;
-          const mw = 390, mh = 420, mask = this._mask(mw, mh, (m) => { m.font = '700 230px sans-serif'; m.textAlign = 'center'; m.textBaseline = 'middle'; m.fillText(String(parseInt(info.number, 10) || 1), mw / 2, mh / 2); });
+          const mw = 390, mh = 420, mask = this._mask(mw, mh, (m) => { m.font = '700 230px sans-serif'; m.textAlign = 'center'; m.textBaseline = 'middle'; m.fillText(num, mw / 2, mh / 2); });
           for (let yy = 0; yy < mh; yy += 6) for (let xx = 0; xx < mw; xx += 6) if (mask[(yy * mw + xx) * 4 + 3] > 128) pts.push([this._cx + (xx - mw / 2) * S, 150 * S + yy * S]);
           pts.sort((a, b) => (a[1] - b[1]) * 0.6 + (a[0] - b[0]) * 0.4);
         } catch (e) { layer = null; pts = []; }
-        if (!layer) { this._v = 'dots'; this._assemble({ text: info.number, top: 150 * S, dots: true }); return; }
-        this._fog = { layer, pts, i: rm ? pts.length : 0, t0: now + (rm ? 0 : 500), done: rm, clearAt: 0 };
-        if (rm) this._fogWrite(pts.length);
+        if (layer) this._fog = { layer, pts, i: pts.length, t0: now, done: true, clearAt: 0 };
         return;
       }
       if (v === 'knit') {
@@ -607,7 +619,8 @@ Component({
       const S = this._S;
       if (this._dust && this.data.mode === 'gate') { if (!G.drawDust(ctx, this._dust, now)) this._dust = null; }
       const bd = this._board;
-      if (bd) {
+      if (bd && this.data.boardView) bd.done = true;
+      else if (bd) {
         const lk = this._colors(), r = bd.b.cell * 0.37;
         ctx.globalAlpha = 1; ctx.fillStyle = 'rgba(' + (LC.luminance(lk.bg) > 0.5 ? '0,0,0' : '255,255,255') + ',.07)';
         bd.b.ghost.forEach((p) => { ctx.beginPath(); ctx.arc(p.x, p.y, r * 0.97, 0, 6.29); ctx.fill(); });
@@ -621,7 +634,8 @@ Component({
         ctx.globalAlpha = 1;
       }
       const br = this._brush;
-      if (br) {
+      if (br && this.data.letter) br.done = true;
+      else if (br) {
         // parity-20261207 原型 gatePaper(paperlook .lt__n):「第N章」竖排一列、字号 ≈ 96px、左偏;石印压在右侧、与第二字齐
         const lk = this._colors(), total = br.text.length, size = Math.min(96, 470 / Math.max(total, 3)) * S, el = now - br.t0, step = size * 1.12, x = this._cx - 46 * S, y0 = 125 * S + size / 2;
         ctx.font = '400 ' + Math.round(size) + 'px "STKaiti","Kaiti SC","KaiTi","Songti SC",serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = lk.ink;
@@ -640,7 +654,8 @@ Component({
         ctx.globalAlpha = 1;
       }
       const f = this._fog;
-      if (f) {
+      if (f && this.data.fogView) f.done = true;
+      else if (f) {
         if (!f.done && now > f.t0) { this._fogWrite(f.i + 14); if (f.i >= f.pts.length) { f.done = true; f.clearAt = now + 500; } }
         const k = f.clearAt ? E.clamp01((now - f.clearAt) / 1600) : 0;
         ctx.globalAlpha = this.data.reducedMotion ? 0.5 : 1 - 0.5 * k; ctx.drawImage(f.layer, 0, 0, this._W, this._H); ctx.globalAlpha = 1;
@@ -662,21 +677,56 @@ Component({
     _souvenirOn() { return !!(this.data.card && this.data.look && !this.data.look.legacy && this.data.look.style); },
     _showSouvenir() {
       if (this._gone || this.data.souvenirOn) return;
+      // 纪念卡一挂上,画布就从树上卸掉;先停掉画布循环,避免对着已卸的 canvas 要下一帧
+      this._stopPaint = true;
+      if (this._cv && this._raf) this._cv.cancelAnimationFrame(this._raf);
+      this._raf = 0;
+      clearTimeout(this._slowT); this._slowT = 0;
       const c = this.data.card || {}, info = this.data.info || {};
-      // xfer-gates 原型 finale.js:正面结局名(没有就写「完成」)、背面章节一二三圆标;卡 60ms 后转着落下(.sc.in)
-      const chapters = (c.chapters || []).slice(0, 8).map((t, i) => ({ n: G.chineseNo(i + 1), t }));
-      this.setData({ souvenir: { cover: c.cover || '', kicker: c.kicker || '', title: info.title || '', ending: c.ending || '完成', stats: (info.stats || []).slice(0, 4), chapters, photos: (c.photos || []).slice(0, 3), no: c.no || '' }, souvenirOn: true, quiet: true }, () => {
+      // xfer-gates 原型 finale.js:正面封面 + 日期 + 结局名 + 站数;背面整条亮线 + 各章 + 最多三张照片
+      const list = (c.chapters || []).slice(0, 8);
+      const chapters = list.map((t, i) => ({ n: G.chineseNo(i + 1), t, x: list.length <= 1 ? 50 : Math.round(8 + (84 * i) / (list.length - 1)) }));
+      const sheet = flipData.sheetFrom(c, info);
+      // souvenirOn 先落 false,节点挂上后再置 true,change:prop 才会从 -540° 起弹簧(同一次 setData 里视图层不一定收到变化)
+      this.setData({ souvenir: { cover: c.cover || '', kicker: c.kicker || '', title: info.title || '', ending: c.ending || '完成', stats: (info.stats || []).slice(0, 4), chapters, photos: (c.photos || []).slice(0, 3), no: c.no || '' }, sheet, letter: null, fogView: null, boardView: null, souvenirOn: false, quiet: true }, () => {
+        if (this._gone) return;
+        this.setData({ souvenirOn: true });
         this._confettiUntil = 0;
+        this._tiltStart();
         this._at(() => this.setData({ souvenirIn: true }), 60);
         this._at(() => this.setData({ cta: true }), 600);
         if (!this.data.reducedMotion) this._at(() => wx.vibrateShort({ type: 'medium' }), 900);   // 原型 900ms 处有提示音 + 震动;业主:不要声音,只留震动
       });
     },
-    onCardFlip() { if (!this.data.reducedMotion) wx.vibrateShort({ type: 'light' }); },
+    _tiltStart() {
+      if (this._tiltOn || this.data.reducedMotion || typeof wx === 'undefined' || typeof wx.startDeviceMotionListening !== 'function') return;
+      this._tiltOn = true;
+      try { wx.startDeviceMotionListening({ interval: 'ui', fail: () => { this._tiltOn = false; } }); }
+      catch (e) { this._tiltOn = false; return; }
+      this._onTilt = (res) => {
+        if (this._gone || !res) return;
+        const x = Math.max(-1, Math.min(1, (Number(res.gamma) || 0) / 28));
+        const y = Math.max(-1, Math.min(1, ((Number(res.beta) || 0) - 45) / 28));
+        const next = x.toFixed(2) + ',' + y.toFixed(2);
+        if (next === this.data.tilt || Date.now() - (this._tiltAt || 0) < 50) return;
+        this._tiltAt = Date.now();
+        this.setData({ tilt: next });
+      };
+      if (typeof wx.onDeviceMotionChange === 'function') wx.onDeviceMotionChange(this._onTilt);
+    },
+    _tiltStop() {
+      const listening = this._tiltOn || this._onTilt;
+      this._tiltOn = false;
+      if (!listening || typeof wx === 'undefined') { this._onTilt = null; return; }
+      if (this._onTilt && typeof wx.offDeviceMotionChange === 'function') wx.offDeviceMotionChange(this._onTilt);
+      this._onTilt = null;
+      if (typeof wx.stopDeviceMotionListening === 'function') wx.stopDeviceMotionListening({});
+    },
+    onCardFlip() { if (!this.data.reducedMotion && typeof wx !== 'undefined' && wx.vibrateShort) wx.vibrateShort({ type: 'light' }); },
 
     // ---------- 主循环 ----------
     _loop() {
-      if (this._gone) return;
+      if (this._gone || this._stopPaint) return;
       // L02-019(业主 2026-11-24 默认 A):方块落定、没有碎片 / 冲击波 / 彩带 / 爆闪时,只剩星空闪烁 ——
       // 改成每 0.1 秒画一帧;一有新动静(点下去碎开、翻页)下一帧就回到逐帧
       if (this._idle(Date.now())) {

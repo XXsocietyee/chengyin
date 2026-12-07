@@ -74,7 +74,43 @@ function buildGateFlip({ cards, chapterId, nodes, topicCover, topicName, desc, e
 }
 
 /** 通关:三面 = 倒数第二章、最后一章、金色通关面;数据只写拿得到的合计。 */
-function buildFinale({ cards, nodes, topicCover, topicName, doneCount, elapsed, score, puzzle, date }) {
+function asText(v) {
+  if (v == null) return '';
+  return String(v).trim();
+}
+function asList(v) {
+  if (!Array.isArray(v)) return [];
+  return v.map((item) => {
+    if (item == null) return '';
+    if (typeof item === 'string' || typeof item === 'number') return String(item).trim();
+    if (typeof item === 'object') return asText(item.t || item.name || item.title || item.label);
+    return '';
+  }).filter(Boolean).slice(0, 8);
+}
+/** 分数条只在拿到真比例时填长度:「3/5」或调用方给的 0–100 的 p。没有就不画假百分比。 */
+function barOf(s) {
+  if (!s || s.v == null || s.v === '') return null;
+  const v = String(s.v);
+  const m = /^(\d+)\s*\/\s*(\d+)$/.exec(v.trim());
+  let p = '';
+  if (m && Number(m[2]) > 0) p = Math.max(0, Math.min(100, Math.round(Number(m[1]) / Number(m[2]) * 100)));
+  else if (typeof s.p === 'number' && s.p >= 0 && s.p <= 100) p = Math.round(s.p);
+  return { k: s.k ? String(s.k) : '', v, p };
+}
+/** 纪念卡下面的结算单。只用卡 / info 上已经有的字段;缺的留空,不编数字。 */
+function sheetFrom(card, info) {
+  const src = card && typeof card === 'object' ? card : {};
+  const inf = info && typeof info === 'object' ? info : {};
+  const raw = Array.isArray(src.bars) ? src.bars : (Array.isArray(inf.stats) ? inf.stats : []);
+  return {
+    bars: raw.map(barOf).filter(Boolean).slice(0, 6),
+    line: asText(src.line || src.note || src.companion || inf.line || inf.note || inf.companion),
+    achievements: asList(src.achievements || inf.achievements),
+    keeps: asList(src.keeps || src.collection || inf.keeps || inf.collection),
+  };
+}
+
+function buildFinale({ cards, nodes, topicCover, topicName, doneCount, elapsed, score, puzzle, date, companion, line, note, achievements, keeps, collection, bars }) {
   const list = (cards || []).filter((c) => c && !c.opening);
   const last = list.length - 1;
   const b = last >= 0 ? face(list[last], last, nodes) : face(null, 0, nodes);
@@ -96,7 +132,13 @@ function buildFinale({ cards, nodes, topicCover, topicName, doneCount, elapsed, 
     photos,
     no: 'No. ' + String(1000 + (String(topicName || '').split('').reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) % 8999, 0))).slice(-4),
   };
+  const said = asText(companion || line || note);
+  if (said) card.line = said;
+  if (Array.isArray(achievements)) card.achievements = asList(achievements);
+  const kept = Array.isArray(keeps) ? keeps : collection;
+  if (Array.isArray(kept)) card.keeps = asList(kept);
+  if (Array.isArray(bars)) card.bars = bars;
   return { faces: [a, b, goldFace(topicCover || (b && b.cover), topicName)], info: { kicker: '全部完成', title: topicName || '主题通关', desc: '', stats }, card };  // 拿不到主题名时与通关勋章页同口径
 }
 
-module.exports = { buildGateFlip, buildFinale, faceLabel };
+module.exports = { buildGateFlip, buildFinale, faceLabel, sheetFrom };

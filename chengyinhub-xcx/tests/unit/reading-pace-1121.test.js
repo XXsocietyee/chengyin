@@ -108,7 +108,8 @@ test('② 章节门 / 登场人物 / 角色卡 / 结局 / 判定 / 勋章 / 碎�
   let n = 0
   for (const [file, re] of surfaces) {
     for (const d of motionDecls(file, re)) {
-      const cap = /flyscore/.test(d.sel) ? TOKENS['cy-motion-celebrate'] : RM.CAPS.transitionMs
+      // 业主定原型优先:换章转场(look-transition)恢复盖上 560 / 揭开 660 那一档,单条过渡最长 600ms,不再钉 350ms
+      const cap = file.indexOf('look-transition/') >= 0 ? 700 : (/flyscore/.test(d.sel) ? TOKENS['cy-motion-celebrate'] : RM.CAPS.transitionMs)
       for (const ms of durationsOf(d.decl, { d: 4 })) { n++; assert.ok(ms <= cap, file + ' ' + d.sel + ' → ' + ms + 'ms > ' + cap) }
     }
   }
@@ -129,7 +130,11 @@ test('② 计时器:章节门 / 转场 / 答对 / 勋章 / 结局「关机」/ �
 
   const lt = read('pages/play/components/look-transition/index.js')
   const ms = (k) => Number(lt.match(new RegExp('const ' + k + ' = (\\d+);'))[1])
-  assert.ok(ms('PRE_MS') + ms('COVER_MS') + ms('REVEAL_MS') <= RM.CAPS.transitionMs, '章节转场整段 ≤350ms')
+  // 业主定原型优先:旧规则把整段压进 350ms,盖上再揭开看不出来。改回压进上限之前的 40+560+660。
+  assert.equal(ms('PRE_MS'), 40)
+  assert.equal(ms('COVER_MS'), 560)
+  assert.equal(ms('REVEAL_MS'), 660)
+  assert.ok(ms('PRE_MS') + ms('COVER_MS') + ms('REVEAL_MS') > RM.CAPS.transitionMs, '整段长于旧的 350ms 上限')
 
   assert.ok(require('../../pages/play/utils/answer-right-moment.js').RIGHT_AUTO_MS <= RM.CAPS.waitMs)
   const md = read('pages/play/components/medal-screen/index.js')
