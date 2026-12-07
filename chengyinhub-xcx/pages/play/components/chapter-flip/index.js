@@ -150,8 +150,9 @@ Component({
         img.onload = () => { this._covers[i] = img; render(img); };
         img.onerror = () => render(null);
         img.src = f.cover;
-        // 线刻面上漂浮的老照片:这一章节点自己的照片,最多 3 张
-        if (style === 'engrave') (f.photos || []).slice(0, 3).forEach((url, k) => {
+        // 线刻面上漂浮的老照片:这一章节点自己的照片,最多 3 张。
+        // parity-20261207:空数组经组件属性传进来会变成 {}(开发者工具实测),.slice 抛错 → 整道星尘门黑屏;只认真数组
+        if (style === 'engrave') (Array.isArray(f.photos) ? f.photos : []).slice(0, 3).forEach((url, k) => {
           const ph = host.createImage();
           ph.onload = () => { (this._sprites[i] = this._sprites[i] || []).push({ img: ph, k }); };
           ph.src = url;

@@ -86,6 +86,7 @@ chengyinhub-xcx/scripts/_*
 # 50 个本地垃圾 —— 把「静默丢文件」换成「静默进垃圾」。要留的 driver 就逐个列在这。
 !chengyinhub-xcx/scripts/_verify_merchant_finance_shots.js
 !chengyinhub-xcx/scripts/_verify_play_roadmap_shots.js
+!chengyinhub-xcx/scripts/_shot_parity.js
 # 写回执合同的运行时自证:unknown 期间界面不卡死、状态条与主 CTA 同视野、
 # 徽章墙按 badgeCode 真回读。单测证明不了这几条,丢了只能从零重写。
 !chengyinhub-xcx/scripts/_verify_play_receipt.js
