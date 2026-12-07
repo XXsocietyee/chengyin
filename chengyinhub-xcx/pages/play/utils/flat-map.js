@@ -1,0 +1,119 @@
+// parity2 2026-12-07:平面路线图(原型 web/src/world/flatmap.js drawFlat / drawMarks / guidance),给左上小地图(雷达)与导航弹层用。
+// 底图 = 开场飞越同一张烘好的原型矢量地图(utils/route-fly.js 布局,z17 像素);画在离屏 2d 画布上导出成图片,
+// 页面只放 <image>(开发者工具里画布同层渲染会压在弹层上面)。只在位置 / 进度变了时重画。
+'use strict';
+const RF = require('./route-fly.js');
+
+const MAPKIND = {
+  light: { bg: '#F3F1EC', route: '#1D7BF5', routeC: '#0E5CC4', pin: '#FF3B30', me: '#1D7BF5' }, /* ds-ok 原型 MAPKIND.light */
+  dark: { bg: '#1C1F24', route: '#3B95FF', routeC: '#1C5FB8', pin: '#FF453A', me: '#3B95FF' }, /* ds-ok 原型 MAPKIND.dark */
+};
+const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+const lerp = (a, b, t) => a + (b - a) * t;
+
+function toScreen(x, y, W, H, v) {
+  const dx = (x - v.x) * v.s; const dy = (y - v.y) * v.s; const c = Math.cos(v.rot || 0); const s = Math.sin(v.rot || 0);
+  return { x: W / 2 + dx * c - dy * s, y: H / 2 + dx * s + dy * c };
+}
+function clampView(L, W, H, v) {
+  if ((v.rot || 0) !== 0) return v;
+  const s = Math.max(v.s, W / L.W, H / L.H); const hw = W / 2 / s; const hh = H / 2 / s;
+  return Object.assign({}, v, { s, x: clamp(v.x, hw, L.W - hw), y: clamp(v.y, hh, L.H - hh) });
+}
+function routeLine(ctx, L, d0, d1) {
+  ctx.beginPath(); const a = RF.routePos(L, d0); ctx.moveTo(a.x, a.y);
+  for (let i = 0; i < L.path.length; i++) { const d = L.cum[i]; if (d <= d0) continue; if (d >= d1) break; ctx.lineTo(L.path[i].x, L.path[i].y); }
+  const b = RF.routePos(L, Math.min(d1, L.total)); ctx.lineTo(b.x, b.y);
+}
+function roundRect(c, x, y, w, h, r) { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); }
+
+/** 原型 drawFlat(只有真实底图这一支):view = {x, y, s, rot},o = {leg:[d0,d1], next, player:{x,y,ang}, tag} */
+function draw(ctx, W, H, L, img, kind, view, o) {
+  view = clampView(L, W, H, view);
+  const M = MAPKIND[kind] || MAPKIND.dark; o = o || {}; const s = view.s;
+  ctx.save(); ctx.fillStyle = M.bg; ctx.fillRect(0, 0, W, H);
+  ctx.translate(W / 2, H / 2); ctx.rotate(view.rot || 0); ctx.scale(s, s); ctx.translate(-view.x, -view.y);
+  if (img) ctx.drawImage(img, 0, 0, L.W, L.H);
+  const lw = Math.max(7, 9 / Math.max(s, 0.5)) * 0.9;
+  if (o.leg) {
+    const d0 = o.leg[0]; const d1 = o.leg[1]; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    ctx.strokeStyle = M.routeC; ctx.lineWidth = lw + 3; routeLine(ctx, L, d0, d1); ctx.stroke();
+    ctx.strokeStyle = M.route; ctx.lineWidth = lw; routeLine(ctx, L, d0, d1); ctx.stroke();
+    if (ctx.setLineDash) { ctx.setLineDash([1, lw * 1.6]); ctx.strokeStyle = 'rgba(255,255,255,.85)'; ctx.lineWidth = lw * 0.35; routeLine(ctx, L, d0, d1); ctx.stroke(); ctx.setLineDash([]); }
+  }
+  ctx.restore();
+  if (W > 200) { ctx.save(); ctx.font = '500 8.5px -apple-system,sans-serif'; ctx.textAlign = 'right'; ctx.fillStyle = kind === 'dark' ? 'rgba(255,255,255,.45)' : 'rgba(0,0,0,.42)'; ctx.fillText('© OpenStreetMap 贡献者', W - 8, H - 8); ctx.restore(); }
+  marks(ctx, W, H, L, M, kind, view, o);
+}
+function marks(ctx, W, H, L, M, kind, view, o) {
+  if (o.next != null && o.next < L.stopPts.length) {
+    const k = o.next; const p = toScreen(L.stopPts[k].x, L.stopPts[k].y, W, H, view);
+    if (p.x > -40 && p.x < W + 40 && p.y > -40 && p.y < H + 40) {
+      ctx.save(); ctx.strokeStyle = M.pin; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(p.x, p.y, 10, 0, 6.29); ctx.stroke();
+      ctx.shadowColor = 'rgba(0,0,0,.3)'; ctx.shadowBlur = 8; ctx.shadowOffsetY = 2; ctx.fillStyle = M.pin; ctx.beginPath(); ctx.arc(p.x, p.y - 16, 13, 0, 6.29); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(p.x - 7, p.y - 9); ctx.lineTo(p.x, p.y); ctx.lineTo(p.x + 7, p.y - 9); ctx.fill(); ctx.shadowColor = 'transparent';
+      ctx.fillStyle = '#fff'; ctx.font = '700 12px -apple-system,sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(String(k), p.x, p.y - 16); ctx.restore();
+      if (o.tag) {
+        ctx.save(); ctx.font = '700 12.5px -apple-system,"PingFang SC",sans-serif'; const tw = ctx.measureText(o.tag).width + 20; const x = clamp(p.x - tw / 2, 6, W - tw - 6); const y = p.y - 62;
+        ctx.fillStyle = kind === 'dark' ? '#2C2C2E' : '#fff'; ctx.shadowColor = 'rgba(0,0,0,.18)'; ctx.shadowBlur = 10; roundRect(ctx, x, y, tw, 26, 13); ctx.fill(); ctx.shadowColor = 'transparent';
+        ctx.fillStyle = kind === 'dark' ? '#fff' : '#111'; ctx.textBaseline = 'middle'; ctx.textAlign = 'left'; ctx.fillText(o.tag, x + 10, y + 13); ctx.restore();
+      }
+    }
+  }
+  if (o.player) {
+    const p = toScreen(o.player.x, o.player.y, W, H, view); ctx.save();
+    ctx.fillStyle = 'rgba(29,123,245,.14)'; ctx.beginPath(); ctx.arc(p.x, p.y, 26, 0, 6.29); ctx.fill();
+    if (o.player.ang != null) { const a = o.player.ang + (view.rot || 0); const g = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, 46); g.addColorStop(0, 'rgba(29,123,245,.45)'); g.addColorStop(1, 'rgba(29,123,245,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.arc(p.x, p.y, 46, a - 0.45, a + 0.45); ctx.closePath(); ctx.fill(); }
+    ctx.shadowColor = 'rgba(0,0,0,.3)'; ctx.shadowBlur = 6; ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(p.x, p.y, 10, 0, 6.29); ctx.fill(); ctx.shadowColor = 'transparent'; ctx.fillStyle = M.me; ctx.beginPath(); ctx.arc(p.x, p.y, 7, 0, 6.29); ctx.fill(); ctx.restore();
+  }
+}
+
+/** 当前这一段:si = 下一站在 stopPts 里的序号 - 1;p = 这一段走了几成(0..1)。原型 playerPos / guidance */
+function legState(L, si, p) {
+  const a = RF.routeDist(L, si); const b = RF.routeDist(L, si + 1); const d = lerp(a, b, clamp(p || 0, 0, 0.96));
+  // 原型按街道转向点(L.steps)给「x 米后左 / 右转」;烘图清单没有街名,按路线方向变化 > 35° 的第一个点算转向
+  const cur = RF.routePos(L, d); const h0 = RF.heading(L, d);
+  let turn = '到达'; let toTurn = Math.max(0, b - d);
+  for (let q = d + 10; q < b - 2; q += 10) {
+    let dh = RF.heading(L, q) - h0; dh = Math.atan2(Math.sin(dh), Math.cos(dh));
+    if (Math.abs(dh) > 0.61) { turn = dh < 0 ? '左转' : '右转'; toTurn = q - d; break; }
+  }
+  toTurn = Math.max(0, toTurn);
+  return { a, b, d, pos: cur, ang: h0, turn, toTurn: Math.round(toTurn), left: Math.max(0, b - d) };
+}
+/** 真实定位 → 这一段的进度(投到线上最近点);不在图上返回 null */
+function progressFromGps(L, si, lat, lng) {
+  if (!L || !L.x0 || !isFinite(lat) || !isFinite(lng)) return null;
+  const q = RF.mercPx(L.z || 17, lng, lat); const x = q.x - L.x0; const y = q.y - L.y0;
+  if (x < 0 || y < 0 || x > L.W || y > L.H) return null;
+  const a = RF.routeDist(L, si); const b = RF.routeDist(L, si + 1); let best = a; let bd = 1e18;
+  for (let i = 0; i < L.path.length; i++) { const d = L.cum[i]; if (d < a || d > b) continue; const e = (L.path[i].x - x) * (L.path[i].x - x) + (L.path[i].y - y) * (L.path[i].y - y); if (e < bd) { bd = e; best = d; } }
+  return b > a ? (best - a) / (b - a) : 0;
+}
+
+/** 左上雷达(原型 storyHud radar):132×132,s .55,朝行进方向转 */
+function radarView(L, si, p) {
+  const g = legState(L, si, p);
+  return { view: { x: g.pos.x, y: g.pos.y, s: 0.55, rot: -(g.ang + Math.PI / 2) }, o: { leg: [g.d, g.b], next: si + 1, player: { x: g.pos.x, y: g.pos.y, ang: g.ang } }, g };
+}
+/** 导航弹层(原型 mapPopup):跟随 = 人前方 70 屏素、s 1.05;全段 = legView */
+function popupView(L, si, p, follow, W, H, tag) {
+  const g = legState(L, si, p);
+  let view;
+  if (follow) view = { x: g.pos.x + Math.cos(g.ang) * 70, y: g.pos.y + Math.sin(g.ang) * 70, s: 1.05, rot: -(g.ang + Math.PI / 2) };
+  else {
+    const A = L.stopPts[clamp(si, 0, L.stopPts.length - 1)]; const B = L.stopPts[clamp(si + 1, 0, L.stopPts.length - 1)];
+    const bw = Math.abs(A.x - B.x) + 240; const bh = Math.abs(A.y - B.y) + 240;
+    view = { x: (A.x + B.x) / 2, y: (A.y + B.y) / 2, s: Math.min(1.6, W / bw, H / bh), rot: 0 };
+  }
+  return { view, o: { leg: [g.d, g.b], next: si + 1, player: { x: g.pos.x, y: g.pos.y, ang: g.ang }, tag: follow ? null : tag }, g };
+}
+
+/** 画成图片:返回 Promise<dataURL>;img 由调用方缓存(离屏画布 createImage) */
+function render(W, H, dpr, fn) {
+  const cv = wx.createOffscreenCanvas({ type: '2d', width: Math.round(W * dpr), height: Math.round(H * dpr) });
+  const ctx = cv.getContext('2d'); ctx.scale(dpr, dpr); fn(ctx, cv);
+  try { return cv.toDataURL('image/png'); } catch (e) { return ''; }
+}
+
+module.exports = { draw, legState, progressFromGps, radarView, popupView, render, MAPKIND };
