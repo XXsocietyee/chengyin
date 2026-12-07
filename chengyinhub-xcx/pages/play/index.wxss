@@ -4,6 +4,7 @@
 @import "./theme-player-ops.wxss";
 @import "./play-overlays.wxss";
 @import "./play-topbar.wxss";
+@import "./flow.wxss";
 @import "./play-help.wxss";
 @import "./cast-play.wxss";
 @import "/style/proto-icons.wxss";

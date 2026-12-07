@@ -181,8 +181,8 @@ module.exports = { scroll: scroll, start: start, move: move, end: end };
          原生 <map> 会穿透盖在它上面的层,所以只在故事流「上面没东西」时挂载:大地图 / 章节门 / 工具菜单 /
          试玩结局 / 整屏玩法任一在场都卸掉,这时退回画出来的罗盘。 -->
     <!-- 2026-10-30 业主定稿:左上角两种显示 —— 罗盘 / 地图(GTA III 式雷达,见 utils/play-topbar.js)。罗盘点一下切地图,地图点一下进大地图,右下角收回。 -->
-    <view class="fx-story__compass {{navMap ? 'fx-story__radar is-big' : ''}}" bindtap="onNavTap" aria-role="button" aria-label="{{navMap ? '小地图，轻点打开大地图' : '罗盘，轻点切到地图'}}{{storyDistText ? '，下一站 ' + storyDistText : ''}}" hover-class="cy-pressed" hover-stay-time="80">
-      <view class="compass__dial" wx:if="{{!navMap}}"><view class="compass__n">N</view><view class="compass__dot"></view></view>
+    <view class="fx-story__compass {{navMap ? 'fx-story__radar is-big' : ''}}" bindtap="onNavTap" aria-role="button" aria-label="{{navMap ? '小地图，轻点打开大地图' : '罗盘，轻点切到地图'}}{{flowCompass.state === 'here' ? '，已到下一站' : (storyDistText ? '，下一站 ' + storyDistText : '')}}" hover-class="cy-pressed" hover-stay-time="80">
+      <view class="compass__dial {{flowCompass.state === 'here' ? 'is-here' : ''}}" wx:if="{{!navMap}}"><view class="compass__n">N</view><view class="compass__dot"></view><view class="flow-needle" wx:if="{{flowCompass.needle !== null && flowCompass.state === 'far'}}" style="transform:rotate({{flowCompass.needle}}deg)" aria-hidden="true"><view class="flow-needle__tip"></view></view></view>
       <view class="radar__disc radar__disc--big" wx:else>
         <free-map class="fx-story__radar-map" wx:if="{{!storyMap && !chapterGate.show && !sessionToolsOpen && !previewEnding.show && !themeBackpackOpen && !album.show && !playKit.show && !casebook.show && !journeyRewards.show && !advancedPlay.show && screen !== 'gamePlay' && fmStyleReady}}"
                   nodes="{{fmNodes}}" player="{{fmPlayer}}" target="{{nextNode}}"
@@ -194,7 +194,7 @@ module.exports = { scroll: scroll, start: start, move: move, end: end };
         <view class="radar__rim" wx:if="{{navRim !== null}}" style="transform:rotate({{navRim}}deg)"><view class="radar__rim-tip"></view></view>
         <view class="radar__hit"></view>
       </view>
-      <text class="compass__dist" wx:if="{{storyDistText}}">{{storyDistText}}</text>
+      <text class="compass__dist {{flowCompass.state === 'here' ? 'flow-here' : ''}}" wx:if="{{flowCompass.state === 'here' || storyDistText}}">{{flowCompass.state === 'here' ? '到了' : storyDistText}}</text>
     </view>
     <view class="radar__fold" wx:if="{{navMap}}" style="top:calc({{chrome.contentTop}}px + 216rpx)" catchtap="foldNavMap" aria-role="button" aria-label="收起成罗盘" hover-class="cy-pressed" hover-stay-time="80"><cy-icon name="back" size="24" /></view>
     <view class="fx-story__t theme-chapter-nav {{isPreview ? 'theme-chapter-nav--preview' : ''}}" style="top:{{chrome.actionTop}}px">{{topicName && topicName !== chapter.name ? topicName + ' · ' : ''}}{{chapter.name}}</view>
@@ -228,8 +228,8 @@ module.exports = { scroll: scroll, start: start, move: move, end: end };
   <!-- 罗盘小地图(2026-09-23):按需挂载的一层,不是常驻舞台。这一站 / 下一站 / 我 + 走过的线;
        下一站给「导航过去」(微信地图),站内不接管导航。 -->
   <view class="story-map" wx:if="{{storyMap && fmStyleReady}}">
-    <free-map class="story-map__map" wx:if="{{storyMap}}" nodes="{{fmNodes}}" player="{{fmPlayer}}" target="{{nextNode}}"
-              center="{{storyMapCenter}}" scale="16" map-polyline="{{fmPolyline}}" trail-polyline="{{fmTrail}}" team-pins="{{fmTeamPins}}" fit="{{!teamFollowKey}}" fit-padding="{{[140, 48, 240, 48]}}"
+    <free-map class="story-map__map" wx:if="{{storyMap}}" nodes="{{storyLeg.on && !storyLeg.all ? storyLeg.nodes : fmNodes}}" player="{{fmPlayer}}" target="{{nextNode}}"
+              center="{{storyMapCenter}}" scale="16" map-polyline="{{storyLeg.on && !storyLeg.all ? storyLeg.polyline : fmPolyline}}" trail-polyline="{{fmTrail}}" team-pins="{{fmTeamPins}}" fit="{{!teamFollowKey}}" fit-padding="{{[140, 48, 240, 48]}}"
               subkey="{{fmSubkey}}" layer-style="{{fmLayerStyle}}" tone="{{fmTone}}" palette="{{fmPalette}}" show-controls="{{false}}" show-photo-callouts="{{false}}"
               reduced-motion="{{reducedMotion}}" />
     <view class="team-rail" wx:if="{{teamRail.length}}" style="top:{{chrome.contentTop + 56}}px">
@@ -244,10 +244,13 @@ module.exports = { scroll: scroll, start: start, move: move, end: end };
     </view>
     <view class="story-map__card" wx:if="{{nextNode && !(chapterGate.show && chapterGate.held)}}">
       <view class="story-map__copy">
-        <text class="story-map__k">下一站{{storyDistText ? ' · ' + storyDistText : ''}}</text>
+        <text class="story-map__k">{{chapter.idxLabel ? chapter.idxLabel + ' · ' : ''}}下一站{{flowCompass.state === 'here' ? ' · 到了' : (storyDistText ? ' · ' + storyDistText : '')}}</text>
         <text class="story-map__t">{{nextNode.name}}</text>
+        <text class="story-map__k" wx:if="{{storyLeg.on && storyLeg.prevName}}">从 {{storyLeg.prevName}} 出发</text>
       </view>
-      <view class="story-map__go" wx:if="{{nextNode.lat && nextNode.lng}}" bindtap="openNextStopNav" aria-role="button" aria-label="用微信地图导航到{{nextNode.name}}" hover-class="cy-pressed" hover-stay-time="80">导航过去</view>
+      <view class="story-map__go" wx:if="{{nextNode.lat && nextNode.lng}}" bindtap="openNextStopNav" aria-role="button" aria-label="用微信地图导航到{{nextNode.name}}" hover-class="cy-pressed" hover-stay-time="80">导航去这里</view>
+    </view>
+    <view class="flow-legtoggle" wx:if="{{storyLeg.on}}" style="top:{{chrome.contentTop}}px" bindtap="toggleStoryLeg" aria-role="button" aria-label="{{storyLeg.all ? '只看这一段' : '看全程'}}" hover-class="cy-pressed" hover-stay-time="80">{{storyLeg.all ? '这一段' : '全程'}}
     </view>
   </view>
   <block wx:if="{{lookCity}}"><image class="look-city" src="{{lookCity}}" mode="aspectFill" aria-hidden="true" /><view class="look-city__veil" aria-hidden="true"></view><text class="look-city__credit" aria-hidden="true">{{lookCityCredit}}</text></block><canvas type="2d" id="stBack" class="fx-story__dust"></canvas><view class="look-tex"></view>
@@ -364,7 +367,11 @@ module.exports = { scroll: scroll, start: start, move: move, end: end };
     <view class="chfull__cap" aria-hidden="true"></view>
   </view>
   <canvas type="2d" id="stFront" class="fx-story__dust fx-story__dust--front"></canvas>
+  <!-- xfer FLOW:边走边听入口(原型 walkpill)—— 往下读收成圆钮,往回或到底放开;有带坐标的下一站才出 -->
+  <view class="flow-pill {{walkPill.min ? 'is-min' : ''}}" wx:if="{{nextNode.lat && !walk.show && !storyMap && !chapterGate.show && !sessionToolsOpen && !playKit.show && !advancedPlay.show}}" bindtap="openWalk" aria-role="button" aria-label="边走边听" hover-class="cy-pressed" hover-stay-time="80"><cy-icon name="walk" size="36" /><text class="flow-pill__t">边走边听</text></view>
 </view>
+<cy-walk-mode wx:if="{{chapterFull && walk.show}}" view="{{walk.view}}" out="{{walk.out}}" voice="{{walk.voice}}" voice-on="{{walk.voiceOn}}" top="{{chrome.contentTop}}" reduced-motion="{{reducedMotion}}"
+  bind:close="closeWalk" bind:nav="onWalkNav" bind:start="onWalkStart" bind:voice="onWalkVoice" />
 <!-- 游玩工具层:P-28(2026-11-02)从故事流里提到页面层,自由探索的卡包页也能打开同一份菜单。行内容未改。 -->
 <view class="tools-layer" wx:if="{{sessionToolsOpen}}">
   <!-- 游玩工具:2026-09-22 起从底栏抽屉转移到故事流右上角(用户裁决)。行内容一行未改,只换了容器与定位。 -->
@@ -593,6 +600,9 @@ module.exports = { scroll: scroll, start: start, move: move, end: end };
     <text class="st-intro__k" wx:if="{{topicAiGenerated}}">AI 生成</text><!-- 2026-11-22 业主:标题上方不放品牌 / 玩法小标;AI 生成标识是合规披露,保留 -->
     <text class="st-intro__t">{{storyIntro.title}}</text>
     <text class="st-intro__line" wx:if="{{storyIntro.line}}">{{storyIntro.line}}</text>
+    <!-- xfer FLOW:出发前(原型 showBrief)—— 路线读数 + 第一站 -->
+    <view class="flow-brief" wx:if="{{flowBrief.stats.length}}"><view class="flow-brief__s" wx:for="{{flowBrief.stats}}" wx:key="k"><text class="flow-brief__v">{{item.v}}</text><text class="flow-brief__k">{{item.k}}</text></view></view>
+    <view class="flow-first" wx:if="{{flowBrief.first}}"><cy-icon name="pin" size="32" /><view class="flow-first__c"><text class="flow-first__t">第一站 · {{flowBrief.first.name}}</text><text class="flow-first__a" wx:if="{{flowBrief.first.address}}">{{flowBrief.first.address}}</text></view></view>
   </view>
   <view class="play-back" wx:if="{{!isPreview}}" style="top:{{chrome.actionTop}}px" bindtap="goBackDetail" aria-role="button" aria-label="返回" hover-class="cy-pressed" hover-stay-time="80"><cy-icon name="back" size="34" /></view>
   <view class="st-intro__go" bindtap="startStoryIntro" aria-role="button" aria-label="开始游戏" hover-class="cy-pressed" hover-stay-time="80">开始游戏</view>

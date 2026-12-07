@@ -1,0 +1,44 @@
+// 票夹(xfer-20261207 FLOW,原型 home.js):本城编辑精选的主题叠成一摞票,点票条展开,「选择」进主题页。
+// 数据与首页编辑精选同源(/api/topic/list + home-city-lists 的城市口径),这里不另起推荐规则。
+const app = getApp()
+const homeCityLists = require('../../../utils/index/home-city-lists.js')
+const { readReducedMotion } = require('../../../utils/motion-preference.js')
+const { toTicket, layout } = require('../utils/ticket-stack.js')
+
+Page({
+  data: { tickets: [], rows: [], height: 0, state: 'loading', reduced: false },
+  onLoad(options) {
+    this._city = decodeURIComponent((options && options.city) || '')
+    this._open = 0
+    this.setData({ reduced: !!readReducedMotion() })
+    this.load()
+  },
+  load() {
+    this.setData({ state: 'loading' })
+    app.sendRequest({
+      url: '/api/topic/list', method: 'POST', auth: false, hideLoading: true,
+      data: homeCityLists.recommendedParams(this._city),
+      success: (res) => {
+        const rows = res && res.code == 200 && res.data && Array.isArray(res.data.rows) ? res.data.rows : null
+        if (!rows) { this.setData({ state: 'error' }); return }
+        const tickets = homeCityLists.rankCityThemes(rows).map(toTicket)
+        const lay = layout(tickets.length, 0)
+        this._open = 0
+        this.setData({ tickets, rows: lay.rows, height: lay.height, state: tickets.length ? 'ok' : 'empty' })
+      },
+      fail: () => this.setData({ state: 'error' }),
+    })
+  },
+  onOpen(e) {
+    const i = Number(e.currentTarget.dataset.i)
+    if (!Number.isInteger(i) || i === this._open) return
+    this._open = i
+    const lay = layout(this.data.tickets.length, i)
+    this.setData({ rows: lay.rows, height: lay.height })
+    if (wx.vibrateShort) wx.vibrateShort({ type: 'light' })
+  },
+  onGo(e) {
+    const id = e.currentTarget.dataset.id
+    if (id) wx.navigateTo({ url: '/pages/topic/index/index?id=' + id })
+  },
+})

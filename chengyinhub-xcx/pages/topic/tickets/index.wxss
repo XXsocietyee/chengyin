@@ -1,0 +1,29 @@
+/* 票夹(原型 home.js .tkh):票条叠放,展开那张 860rpx;只用 transform 过渡(弹簧曲线 = 设计系统 standard),减少动态效果时即时。 */
+page { background: var(--cy-color-bg-page); }
+.tk { min-height: 100vh; padding: 0 var(--cy-page-x) calc(var(--cy-space-8) + env(safe-area-inset-bottom)); box-sizing: border-box; }
+.tk__state { padding-top: 30vh; display: flex; flex-direction: column; align-items: center; gap: var(--cy-space-4); font-size: var(--cy-type-body); color: var(--cy-color-text-secondary); }
+.tk__retry { min-width: 88rpx; height: var(--cy-btn-h); padding: 0 var(--cy-space-5); display: flex; align-items: center; border-radius: var(--cy-radius-pill); background: var(--cy-color-action-secondary-bg); color: var(--cy-color-text-primary); }
+.tk__stack { position: relative; margin-top: var(--cy-space-4); }
+.tk__t { position: absolute; left: 0; right: 0; top: 0; height: 860rpx; border-radius: var(--cy-radius-xl); overflow: hidden; background: var(--cy-color-bg-surface);
+  transition: transform 420ms cubic-bezier(.2,.9,.25,1.08); }
+.tk--still .tk__t { transition: none; }
+.tk__head { position: relative; height: 100rpx; padding: 0 var(--cy-space-4); display: flex; align-items: center; gap: var(--cy-space-3); overflow: hidden; }
+.tk__t.is-on .tk__head { height: 420rpx; align-items: flex-end; flex-wrap: wrap; align-content: flex-end; padding-bottom: var(--cy-space-4); }
+.tk__img { position: absolute; left: 0; top: 0; width: 100%; height: 420rpx; }
+.tk__shade { position: absolute; left: 0; right: 0; bottom: 0; height: 100%; background: linear-gradient(transparent, var(--cy-color-overlay)); }
+.tk__no, .tk__n, .tk__c { position: relative; color: var(--cy-color-action-primary-fg-on-dark); }
+.tk__no { font-family: var(--cy-font-numeric); font-size: var(--cy-type-caption); opacity: .8; }
+.tk__n { flex: 1; min-width: 0; font-size: var(--cy-type-card-title); font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tk__c { font-size: var(--cy-type-caption); opacity: .85; }
+.tk__t.is-on .tk__n { flex-basis: 100%; font-size: var(--cy-type-page-title); white-space: normal; }
+.tk__body { padding: var(--cy-space-4); display: flex; flex-direction: column; gap: var(--cy-space-4); }
+.tk__d { font-size: var(--cy-type-body); line-height: 1.6; color: var(--cy-color-text-secondary); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.tk__m { display: flex; gap: var(--cy-space-5); }
+.tk__s { display: flex; flex-direction: column; }
+.tk__v { font-family: var(--cy-font-numeric); font-size: var(--cy-type-card-title); font-weight: 700; color: var(--cy-color-text-primary); }
+.tk__k { font-size: var(--cy-type-caption); color: var(--cy-color-text-tertiary); }
+.tk__perf { height: 0; border-top: 4rpx dashed var(--cy-color-border-default); margin: 0 calc(-1 * var(--cy-space-4)); }
+.tk__stub { display: flex; align-items: center; justify-content: space-between; gap: var(--cy-space-3); }
+.tk__live { flex: 1; min-width: 0; font-size: var(--cy-type-caption); color: var(--cy-color-text-secondary); }
+.tk__go { flex: none; min-width: 176rpx; height: var(--cy-btn-h); padding: 0 var(--cy-space-5); display: flex; align-items: center; justify-content: center;
+  border-radius: var(--cy-radius-pill); background: var(--cy-color-action-primary-bg); color: var(--cy-color-action-primary-fg); font-size: var(--cy-type-button); font-weight: 700; }
