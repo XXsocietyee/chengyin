@@ -1,0 +1,39 @@
+// gk-mark · 判定记号(2026-12-07 原型 web/src/world/dither.js ditherCheck / ditherCross → 正式,kitsA 车道)
+//
+// 原型:勾在 180ms 后用 520ms 从 4×4 Bayer 点阵里显出来,叉 60ms 后 240ms(快一倍)。
+// 这里分四步切类(s1–s3 三张 Bayer 遮罩,s4 实图),不加 @keyframes;减少动态时直接实图。
+// 只画记号,不碰判定 —— 对错永远来自服务端回执。
+
+const reducedMotionBehavior = require('../../../../behaviors/reduced-motion.js');
+
+/** 原型时序:ok → [延时, 每步间隔];四步(三张遮罩 + 实图) */
+function timeline(ok) {
+  return ok ? { delay: 180, step: 130 } : { delay: 60, step: 60 };
+}
+
+Component({
+  behaviors: [reducedMotionBehavior],
+  properties: {
+    ok: { type: Boolean, value: true },
+    size: { type: String, value: 'in' },   // in = 选项圆圈原位;big = 结果区
+    seq: { type: Number, value: 0 },       // 换一个值 = 重新显出一次(同一行先错后又被判)
+  },
+  data: { step: 0 },
+  observers: {
+    'ok, seq': function () { this._run(); },
+  },
+  lifetimes: {
+    attached() { this._run(); },
+    detached() { this._stop(); },
+  },
+  methods: {
+    _stop() { (this._timers || []).forEach(clearTimeout); this._timers = []; },
+    _run() {
+      this._stop();
+      if (this.data.reducedMotion) { if (this.data.step !== 4) this.setData({ step: 4 }); return; }
+      if (this.data.step !== 0) this.setData({ step: 0 });
+      const t = timeline(this.data.ok);
+      for (let s = 1; s <= 4; s++) this._timers.push(setTimeout(() => this.setData({ step: s }), t.delay + t.step * (s - 1)));
+    },
+  },
+});

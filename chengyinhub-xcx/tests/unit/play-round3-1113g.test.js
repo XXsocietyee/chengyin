@@ -66,9 +66,9 @@ test('浅色纸面:退出叉、打字、答对回执条读外观墨色,暗色外
   assert.equal(read('pages/publish/fabu/look-tokens.wxss'), tokens)
   assert.match(read('pages/playkit/components/play-stage/index.wxss'), /\.skin-qadark:not\(\.st--verdict\) \.st__back \{ color: var\(--pk-embed-back, var\(--cy-color-play-accent\)\)/)
   const qa = read('pages/playkit/components/playkit-qa/index.wxss')
-  assert.match(qa, /color: var\(--pk-embed-typed, var\(--ink\)\)/)
-  // 2026-11-24 主人规则「答对恒为成功绿」:答对回执条不再读外观墨色(见 audit-f02b-verdict-colours)
-  assert.match(qa, /\.qa__fb--ok \{ background: var\(--cy-color-status-success-soft\); color: var\(--cy-color-status-success\); \}/)
+  // 2026-12-07 业主「与 HTML 一模一样」(kitsA):输入框与回执读卡面墨色 --gk-ink(浅色纸面的卡面 token 在 gk-looks.wxss 里就是深色墨),回执是原型 .gres--quiet 的一句话
+  assert.match(qa, /\.qa__input \{[\s\S]{0,500}?color: var\(--gk-ink\);/)
+  assert.match(qa, /\.qa__fb--ok \{ background: transparent; color: var\(--gk-ink\); \}/)
 })
 
 test('拍照检查:新一次尝试与通过都清掉旧的上传失败', () => {
