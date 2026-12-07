@@ -138,11 +138,11 @@
 /* parity-20261207 原型 gateCaption(world.css .gate__c / .gate__k / .gate__t / .gate__d / .gate__go,390 宽稿 ×1.923rpx):
    底部居中,四行依次浮上 .9s;按钮跟外观(纸本方角 + 主色、城市 8px 角 + 主色、末世白底深字) */
 .cf__cap { position: absolute; left: 58rpx; right: 58rpx; bottom: calc(100rpx + env(safe-area-inset-bottom)); z-index: 3; display: flex; flex-direction: column; align-items: center; text-align: center; color: var(--lk-ink, #F5F5F2); } /* ds-ok 回落原型定值 */
-.cf__cap > view { opacity: 0; transform: translateY(27rpx); transition: opacity .9s ease, transform .9s cubic-bezier(.2,.8,.2,1); }
-.cf__cap.is-in > view { opacity: 1; transform: none; }
-.cf__cap.is-in > view:nth-child(2) { transition-delay: .12s; }
-.cf__cap.is-in > view:nth-child(3) { transition-delay: .24s; }
-.cf__cap.is-in > view:nth-child(4) { transition-delay: .4s; }
+.cf__ck, .cf__ct, .cf__cd, .cf__go { opacity: 0; transform: translateY(27rpx); transition: opacity .9s ease, transform .9s cubic-bezier(.2,.8,.2,1); }
+.cf__cap.is-in .cf__ck, .cf__cap.is-in .cf__ct, .cf__cap.is-in .cf__cd, .cf__cap.is-in .cf__go { opacity: 1; transform: none; }
+.cf__cap.is-in .cf__ct { transition-delay: .12s; }
+.cf__cap.is-in .cf__cd { transition-delay: .24s; }
+.cf__cap.is-in .cf__go { transition-delay: .4s; }
 .cf__ck { font-size: 23rpx; line-height: 1; font-weight: 600; letter-spacing: .24em; color: var(--lk-mute, rgba(245,245,242,.56)); } /* ds-ok 原型定值 */
 .cf__ct { margin: 27rpx 0 19rpx; font-size: 52rpx; line-height: 1.3; font-weight: 700; font-family: var(--lk-fd, inherit); text-shadow: 0 2rpx 35rpx rgba(0,0,0,.35); } /* ds-ok 原型定值 */
 .cf__cd { max-width: 577rpx; margin-bottom: 46rpx; font-size: 26rpx; line-height: 1.7; color: var(--lk-mute, rgba(245,245,242,.56)); } /* ds-ok 原型定值 */
@@ -154,5 +154,5 @@
 .cf--v-fog .cf__go { background: rgba(255,255,255,.92); color: #1B2224; } /* ds-ok 原型定值 */
 .cf--v-fog .cf__cap { color: #F2F5F4; text-shadow: 0 2rpx 27rpx rgba(0,0,0,.55); } /* ds-ok 原型定值 */
 .cf--v-fog .cf__ck, .cf--v-fog .cf__cd { color: rgba(242,245,244,.8); } /* ds-ok 原型定值 */
-.cf--reduced .cf__cap > view { transition: none; opacity: 1; transform: none; }
+.cf--reduced .cf__ck, .cf--reduced .cf__ct, .cf--reduced .cf__cd, .cf--reduced .cf__go { transition: none; opacity: 1; transform: none; }
 .cf--v-pyramid .cf__ct, .cf--v-board .cf__ct, .cf--v-knit .cf__ct, .cf--v-fog .cf__ct { font-family: inherit; letter-spacing: normal; } /* 原型 .gate__t 用界面字体;纸本保留楷 / 宋(--lk-fd) */

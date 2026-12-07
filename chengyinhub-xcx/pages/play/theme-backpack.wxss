@@ -147,7 +147,7 @@ image.tb-avatar{background:transparent}
 .tb-proto .tb-summary .tb-row .tb-value { order: -1; font-size: 38rpx; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; } /* ds-ok 原型定值 */
 .tb-proto .tb-summary .tb-row .tb-value-max { display: none; }
 .tb-proto .tb-summary .tb-row .tb-copy { width: 100%; }
-.tb-proto .tb-summary .tb-row .tb-name { font-size: 21rpx; font-weight: 600; opacity: .7; }
+.tb-proto .tb-summary .tb-row .tb-name { font-size: var(--cy-type-caption); font-weight: 600; opacity: .7; }
 .tb-proto .tb-pills { flex-wrap: nowrap; gap: 0; padding: 6rpx; border-radius: 28rpx; background: rgba(255,255,255,.07); } /* ds-ok 原型 .bag2__tabs */
 .tb-proto .tb-pill { flex: 1; min-height: 80rpx; border-radius: 22rpx; background: transparent; font-size: 27rpx; font-weight: 600; } /* ds-ok 原型定值 */
 .tb-proto .tb-pill.is-selected { background: var(--cy-comp-sheet-player-text); color: var(--cy-comp-sheet-player-page); }
@@ -156,6 +156,6 @@ image.tb-avatar{background:transparent}
 .tb-proto .tb-item--empty { background: rgba(255,255,255,.05); } /* ds-ok 原型 .slot 空格 */
 .tb-proto .tb-summary > .tb-purpose { display: none; }
 .tb-proto .tb-summary > .tb-total { margin-top: 10rpx; font-size: 23rpx; font-weight: 600; opacity: .7; } /* ds-ok 原型「已用 n / 6 格」 */
-.tb-proto .tb-summary > .tb-total .tb-total-unit { font-size: 23rpx; }
+.tb-proto .tb-summary > .tb-total .tb-total-unit { font-size: inherit; }
 .tb-proto .tb-summary > .tb-slots { display: flex; justify-content: flex-end; gap: 8rpx; margin-top: -30rpx; }
 .tb-proto .tb-summary .tb-slot { flex: none; width: 30rpx; height: 8rpx; border-radius: 4rpx; } /* ds-ok 原型格数短划 */

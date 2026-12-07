@@ -2342,7 +2342,7 @@ page { background: var(--cy-color-bg-page); }
 .st-intro__first{ display:flex; gap:19rpx; align-items:flex-start; margin-top:46rpx; color:var(--lk-a, #E9E2D0); } /* ds-ok 原型定值 */
 .st-intro__fb{ display:flex; flex-direction:column; color:var(--lk-mute, rgba(255,255,255,.6)); } /* ds-ok 原型定值 */
 .st-intro__fn{ margin-bottom:8rpx; font-size:29rpx; font-weight:600; color:var(--lk-ink, #FFFFFF); } /* ds-ok 原型定值 */
-.st-intro__fa{ font-size:24rpx; line-height:1.5; }
+.st-intro__fa{ font-size:var(--cy-type-caption); line-height:1.5; }
 .st-intro--brief .st-intro__go{ height:96rpx; border-radius:48rpx; font-size:29rpx; background:var(--lk-a, #E9E2D0); color:var(--lk-on-a, #0B0B0C); } /* ds-ok 原型定值 */
 /* parity-20261207 原型阅读面顶栏没有压底色带:背景走原型 World 时去掉 .fx-story__hd 的渐变 */
 .chfull.is-world .fx-story__hd { background: none; }
