@@ -12,9 +12,16 @@ Page({
     cities: picker.cityCards(),
     resume: null,
     cards: 0,
+    coverBad: false,   // 插画没传到 OSS / 加载失败:落回毛衣底 + 书名
   },
   onShow() {
     this.setData({ resume: picker.readResume(), cards: picker.cardCount() })
+  },
+  onCoverError() { this.setData({ coverBad: true }) },
+  /** 城市封面加载失败:撤掉坏图,露出毛衣底(城名本来就压在下沿深色渐变上) */
+  onCityImgError(e) {
+    const i = Number(e.currentTarget.dataset.i)
+    if (Number.isInteger(i) && this.data.cities[i]) this.setData({ ['cities[' + i + '].bad']: true })
   },
   openCity(e) {
     const id = e.currentTarget.dataset.id

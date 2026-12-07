@@ -2,6 +2,7 @@
 // 整城视图 = 每条路线一种颜色的粗描边折线 + 起点字母 + 树的小点;点路线 / 字母 / 树 → 只亮这一条,树按顺序编号,
 // 镜头收到这条路线,下边距按底部面板实际高度算(面板盖住的那截不算可见区)。不漂移、不自动转镜头。
 const DATA = require('../../data/xmas-tree-hunt.js')
+const mapStyle = require('../../../utils/map-style.js')
 
 const MARKER_DIR = '/subpackageJourney/images/xmas-markers/'
 const NAVY = '#0B1230' /* ds-ok: 原生地图 polyline 不支持 CSS token,取原型路线描边色 */
@@ -128,7 +129,7 @@ function tapToleranceM(scale, lat) {
 function fitPoints(c, sel) {
   const rs = sel >= 0 ? [c.routes[sel]] : c.routes
   const out = []
-  rs.forEach((r) => r.line.forEach(([lng, lat], k) => { if (k % 3 === 0 || k === r.line.length - 1) out.push(pt(lng, lat)) }))
+  rs.forEach((r) => r.line.forEach(([lng, lat], k) => { out.push(pt(lng, lat)) }))
   return out
 }
 
@@ -136,6 +137,15 @@ function fitPoints(c, sel) {
 function fitPadding(sheetPx, topPx) {
   const bottom = Math.max(24, Math.round(Number(sheetPx) || 0) + 24)
   return [Math.max(24, Math.round(Number(topPx) || 0) + 16), 36, bottom, 36]
+}
+
+/** 底图:按外观推(星尘 → black)读 utils/map-style.js;仓库里没有 key 时 subkey 空 + layer-style 0 = 微信官方默认底图,
+ *  上传前 scripts/release-map-style.js 注入真 key 与序号(不在页面里写死)。 */
+function mapBinding(style) {
+  const s = style || mapStyle.MAP_STYLE
+  const kind = mapStyle.kindForLook({ style: 'STARDUST', palette: 'XMAS' })
+  if (!mapStyle.configured(s)) return { subkey: '', layerStyle: 0 }
+  return mapStyle.mapStyleFor(kind, s)
 }
 
 /** 地图初始中心:所有树的外框中心(includePoints 铺图前的占位)。 */
@@ -162,4 +172,4 @@ function cardCount(store) {
   try { const a = (store || wx).getStorageSync(CARDS_KEY); return Array.isArray(a) ? a.length : 0 } catch (e) { return 0 }
 }
 
-module.exports = { cities, city, cityCards, routeCards, routeDetail, polylines, markers, routeOfMarker, routeNear, tapToleranceM, fitPoints, fitPadding, center, readResume, cardCount, hm, RESUME_KEY, CARDS_KEY, credit: DATA.credit, cover: DATA.cover }
+module.exports = { mapBinding, cities, city, cityCards, routeCards, routeDetail, polylines, markers, routeOfMarker, routeNear, tapToleranceM, fitPoints, fitPadding, center, readResume, cardCount, hm, RESUME_KEY, CARDS_KEY, credit: DATA.credit, cover: DATA.cover }

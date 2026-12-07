@@ -4,7 +4,6 @@
 // 「选择这条路线」= 打开这条路线对应主题的详情 / 购买页(pages/topic/index/index?id=)。
 const app = getApp()
 const picker = require('../xmas-picker.js')
-const mapStyle = require('../../../../utils/map-style.js')
 const { haptic } = require('../../../../utils/motion.js')
 const { readReducedMotion } = require('../../../../utils/motion-preference.js')
 
@@ -22,15 +21,16 @@ Page({
     polyline: [],
     longitude: 121.47,
     latitude: 31.23,
+    mapOn: false,   // 底图样式定下来才铺 <map>(subkey / layer-style 不能运行时改)
     subkey: '',
-    layerStyle: 1,
+    layerStyle: 0,
   },
   onLoad(options) {
     const c = picker.city(String((options && options.city) || ''))
     if (!c) { this.setData({ found: false }); return }
     this._city = c
-    const st = mapStyle.mapStyleFor('black'), ctr = picker.center(c)
-    this.setData({ title: c.name + ' · 圣诞寻树', best: c.best, routes: picker.routeCards(c), subkey: st.subkey, layerStyle: st.layerStyle,
+    const st = picker.mapBinding(), ctr = picker.center(c)
+    this.setData({ title: c.name + ' · 圣诞寻树', best: c.best, routes: picker.routeCards(c), mapOn: true, subkey: st.subkey, layerStyle: st.layerStyle,
       longitude: ctr.longitude, latitude: ctr.latitude, markers: picker.markers(c, -1), polyline: picker.polylines(c, -1) })
   },
   onReady() {
@@ -38,6 +38,7 @@ Page({
     this._map = wx.createMapContext('xmasMap', this)
     this._fit()
   },
+  onMapUpdated() { if (!this._fitted) { this._fitted = true; this._fit() } },
   /** 取景:面板量出来再 includePoints(原生 map 没铺好时会吞掉,再补一次) */
   _fit() {
     const c = this._city, sel = this.data.sel
