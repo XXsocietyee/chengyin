@@ -1,0 +1,4 @@
+/* stop games (stopgames.js): the lead line under the title, and the playthrough-only skip */
+.gk.sg .sg-lead{margin:-6px 0 12px}
+.gk.sg .sg-skip{margin-top:10px}
+.gk.sg-won .sg-skip,.gk.gk-won .sg-skip{display:none}

@@ -1,0 +1,39 @@
+/* ===== Home ticket holder (see home.js) ===== */
+.tkh .tophd{display:flex;align-items:center;justify-content:center}
+.tkh__lib{position:absolute;right:16px;top:50%;transform:translateY(-50%);height:32px;padding:0 12px;border:0;border-radius:16px;background:rgba(255,255,255,.1);color:rgba(255,255,255,.85);font:600 13px/1 var(--ui)}
+.tkh__stack{position:absolute;inset:0;overflow:hidden}
+.tkh__t{position:absolute;left:16px;right:16px;top:0;height:468px;border-radius:22px;overflow:hidden;background:#17181B;color:#F4F2EC;
+  transform:translateY(var(--y,0px));transition:transform .62s cubic-bezier(.22,1.18,.36,1),box-shadow .4s;box-shadow:0 -1px 0 rgba(255,255,255,.08) inset,0 -10px 24px rgba(0,0,0,.35)}
+.tkh:not(.in) .tkh__t{transform:translateY(calc(var(--y,0px) + 900px))}
+.tkh.in .tkh__t{transition-delay:calc(var(--i) * 45ms)}
+.tkh.in .tkh__t.on,.tkh.in.settled .tkh__t{transition-delay:0s}
+.tkh__head{position:relative;display:block;width:100%;height:50px;padding:0;border:0;background:#222;color:inherit;text-align:left;overflow:hidden;transition:height .62s cubic-bezier(.22,1.18,.36,1)}
+.tkh__t.on .tkh__head{height:196px}
+.tkh__img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 40%;transform:scale(1.04);transition:transform .9s cubic-bezier(.2,.8,.2,1)}
+.tkh__t.on .tkh__img{transform:scale(1)}
+.tkh__shade{position:absolute;inset:0;background:linear-gradient(90deg,rgba(10,10,12,.82),rgba(10,10,12,.35) 70%,rgba(10,10,12,.2))}
+.tkh__t.on .tkh__shade{background:linear-gradient(rgba(10,10,12,0) 30%,rgba(10,10,12,.78))}
+.tkh__n{position:absolute;left:16px;top:15px;font:700 17px/1.2 var(--ui);letter-spacing:.02em;transition:top .62s cubic-bezier(.22,1.18,.36,1),font-size .4s}
+.tkh__t.on .tkh__n{top:138px;font-size:26px}
+.tkh__c{position:absolute;right:16px;top:18px;font:600 12px/1 var(--ui);color:rgba(255,255,255,.78);transition:opacity .3s}
+.tkh__t.on .tkh__c{top:auto;bottom:18px;right:16px}
+.tkh__no{position:absolute;left:16px;top:14px;font:600 11px/1 ui-monospace,"SF Mono",Menlo,monospace;letter-spacing:.12em;color:rgba(255,255,255,.7);opacity:0;transition:opacity .3s}
+.tkh__t.on .tkh__no{opacity:1}
+.tkh__body{padding:16px 18px 0;opacity:0;transition:opacity .3s}
+.tkh__t.on .tkh__body{opacity:1;transition:opacity .45s .18s}
+.tkh__d{margin:0 0 16px;font:500 14px/1.55 var(--ui);color:rgba(244,242,236,.82)}
+.tkh__m{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;text-align:center}
+.tkh__m b{display:block;font:700 19px/1.1 var(--ui);font-variant-numeric:tabular-nums}
+.tkh__m span{font:500 11px/1.6 var(--ui);color:rgba(244,242,236,.6)}
+/* the perforation: a dashed tear line with a half-circle notch bitten out of each edge */
+.tkh__perf{position:relative;height:28px;margin:12px -18px 0;background:linear-gradient(90deg,rgba(255,255,255,.22) 50%,transparent 50%) 0 50%/10px 1.5px repeat-x}
+.tkh__perf::before,.tkh__perf::after{content:"";position:absolute;top:50%;width:22px;height:22px;margin-top:-11px;border-radius:50%;background:var(--bg,#0A0A0A)}
+.tkh__perf::before{left:-11px}.tkh__perf::after{right:-11px}
+.tkh__stub{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:6px 0 0}
+.tkh__stub>div{display:grid;gap:5px;min-width:0}
+.tkh__live{font:600 12px/1 var(--ui);color:#5BD38A}
+.tkh__route{font:500 12px/1.3 var(--ui);color:rgba(244,242,236,.6);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tkh__go{flex:none;height:46px;padding:0 30px;border:0;border-radius:23px;background:#F4F2EC;color:#111;font:700 16px/1 var(--ui)}
+@media (prefers-reduced-motion:reduce){.tkh__t,.tkh__head,.tkh__n,.tkh__img{transition:none!important}}
+.phone.is-mp .tkh__lib{right:auto;left:104px}
+.cp__pals [data-p=xmas]{display:none!important}

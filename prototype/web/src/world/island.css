@@ -1,0 +1,92 @@
+/* island.css — iPhone build: navigation in the Dynamic Island (island.js). The island is always black, like a real one. */
+/* the island replaces the top-left compass in the iPhone build; the mini-program keeps it */
+.phone.is-app .hud2 .navbox{display:none}
+.phone.is-app .hud2{justify-content:flex-end}
+/* an open island covers the status bar, as on a phone */
+.phone.is-app .sb{transition:opacity .18s}
+.phone.is-app.isl-exp .sb{opacity:0}
+
+.di{--isl-blue:#3B9BFF;--isl-dim:rgba(255,255,255,.64);-webkit-tap-highlight-color:transparent}
+.di:focus-visible{outline:2px solid var(--isl-blue);outline-offset:3px}
+.di.isl-nav{width:196px;margin-left:-98px}
+.di.isl-nav .di__l,.di.isl-nav .di__r,.di.isl-nav .di__big{display:none}
+.di.isl-spr{transition:none}
+.di.isl-open{z-index:78}
+
+/* compact: turn arrow on the leading side, distance on the trailing side */
+.isl-c{display:none;position:absolute;left:50%;top:0;width:196px;height:36px;margin-left:-98px;padding:0 14px 0 12px;align-items:center;justify-content:space-between;color:var(--isl-blue);font:700 14px/1 var(--ui);white-space:nowrap;pointer-events:none}
+.di.isl-nav .isl-c{display:flex;animation:isl-in .32s .12s both}
+.isl-c__a{display:block;width:21px;height:21px}
+.isl-c__t{font-variant-numeric:tabular-nums;letter-spacing:.01em}
+.isl-c svg,.isl-tile svg{display:block;width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+@keyframes isl-in{from{opacity:0}}
+
+/* expanded card (350 × 190), laid out at full size and uncovered as the island grows */
+.isl-card{position:absolute;left:50%;top:0;width:350px;height:190px;margin-left:-175px;padding:14px;display:flex;flex-direction:column;gap:8px;color:#fff;font-family:var(--ui);text-align:left;cursor:pointer;opacity:0;filter:blur(8px);transition:opacity .14s,filter .14s}
+.isl-card[hidden]{display:none}
+/* the shape opens first (about 600 ms, eased out); the content clears from a blur a beat later */
+.di.isl-show .isl-card{opacity:1;filter:none;transition:opacity .3s .2s,filter .38s .2s}
+.isl-top{display:flex;align-items:center;gap:6px;height:44px;flex:none}
+.isl-tile{flex:none;width:44px;height:44px;margin-right:4px;padding:8px;border-radius:13px;background:#0C2F5E;color:#7CC0FF}
+.isl-main{flex:1;min-width:0}
+.isl-line{display:flex;align-items:baseline;gap:5px;white-space:nowrap}
+.isl-big{font:800 24px/26px var(--ui);letter-spacing:-.01em;font-variant-numeric:tabular-nums}
+.isl-turn{min-width:0;overflow:hidden;text-overflow:ellipsis;font:700 15px/26px var(--ui);color:rgba(255,255,255,.86)}
+.isl-st{margin-top:2px;font:500 13px/16px var(--ui);color:var(--isl-dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.isl-bdg{flex:none;min-width:44px;height:44px;padding:0 6px;border-radius:13px;background:#1C1C1E;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px}
+.isl-bdg b{font:800 16px/1 var(--ui);font-variant-numeric:tabular-nums}
+.isl-bdg span{font:600 12px/1 var(--ui);color:var(--isl-dim)}
+.isl-bdg--min b{color:var(--isl-blue)}
+
+/* tilted, heading-up map: the canvas is a plane hinged just below the frame and laid back 50° */
+.isl-map{position:relative;flex:1;min-height:0;border-radius:14px 14px 30px 30px;overflow:hidden;background:#071226;perspective:300px;perspective-origin:50% 30px;isolation:isolate}
+.isl-plane{position:absolute;left:50%;top:-119px;width:520px;height:240px;margin-left:-260px;transform-origin:50% 100%;transform:rotateX(50deg);transform-style:preserve-3d}
+.isl-cv{display:block;width:520px;height:240px}
+.isl-map::before{content:"";position:absolute;z-index:2;left:0;right:0;top:0;height:34px;background:linear-gradient(#071226 0,rgba(7,18,38,.82) 34%,rgba(7,18,38,0));pointer-events:none}
+.isl-pin{position:absolute;width:0;height:0;transform-origin:0 0;transform:rotateX(-50deg) scale(var(--k,1))}
+.isl-pin b{position:absolute;left:-11px;bottom:6px;width:22px;height:22px;border-radius:50%;background:#FF453A;border:2px solid #fff;color:#fff;font:800 12px/18px var(--ui);text-align:center;font-variant-numeric:tabular-nums;box-shadow:0 2px 6px rgba(0,0,0,.45)}
+.isl-pin::after{content:"";position:absolute;left:-4px;bottom:0;border:4px solid transparent;border-bottom-width:0;border-top:7px solid #fff}
+.isl-pin.isl-far{opacity:.82}
+.isl-ring{position:absolute;width:40px;height:40px;margin:-20px 0 0 -20px;border-radius:50%;border:3px solid #FF6A60;animation:isl-ring 1.6s ease-out infinite}
+@keyframes isl-ring{from{transform:scale(.3);opacity:.9}to{transform:scale(1.5);opacity:0}}
+.isl-foot{position:absolute;z-index:3;left:0;right:0;bottom:0;height:34px;padding:0 14px 8px;display:flex;align-items:flex-end;justify-content:space-between;gap:56px;background:linear-gradient(rgba(3,8,20,0),rgba(3,8,20,.74) 70%);text-shadow:0 1px 3px rgba(2,6,16,.9);pointer-events:none}
+.isl-name{flex:1;min-width:0;font:700 13px/16px var(--ui);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.isl-left{flex:none;font:700 12px/16px var(--ui);color:#9CCBFF;font-variant-numeric:tabular-nums;white-space:nowrap}
+
+/* close affordance: a grabber under the map (the whole card collapses on tap too) */
+.isl-x{position:absolute;left:50%;bottom:0;width:72px;height:14px;margin-left:-36px;padding:0;border:0;background:none;cursor:pointer}
+.isl-x::after{content:"";position:absolute;left:50%;top:5px;width:34px;height:4px;margin-left:-17px;border-radius:2px;background:rgba(255,255,255,.3)}
+
+/* messages (islandNotify): a medium pill when compact, a slim row on top of the card when it is open */
+.isl-n{display:flex;align-items:center;color:#fff;font-family:var(--ui);text-align:left;white-space:nowrap;pointer-events:none;opacity:0;visibility:hidden;filter:blur(6px);transition:opacity .12s,filter .12s,visibility 0s .12s}
+.isl-n__tile{flex:none;display:grid;place-items:center;background:#2C2C2E;color:#fff;font-style:normal}
+.isl-n__tx{min-width:0;display:flex}
+.isl-n__tx b,.isl-n__tx span{overflow:hidden;text-overflow:ellipsis}
+.isl-n__tx span{color:var(--isl-dim)}
+.isl-msg{position:absolute;left:50%;top:0;width:300px;height:64px;margin-left:-150px;padding:0 18px 0 12px;gap:11px}
+.isl-msg .isl-n__tile{width:40px;height:40px;border-radius:12px;font:800 20px/1 var(--ui)}
+.isl-msg .isl-n__tx{flex-direction:column;gap:3px}
+.isl-msg .isl-n__tx b{font:700 15px/19px var(--ui)}
+.isl-msg .isl-n__tx span{font:500 13px/16px var(--ui)}
+.isl-row{position:absolute;left:14px;right:14px;top:12px;height:30px;gap:9px}
+.isl-row .isl-n__tile{width:28px;height:28px;border-radius:9px;font:800 15px/1 var(--ui)}
+.isl-row .isl-n__tx{align-items:baseline;gap:8px}
+.isl-row .isl-n__tx b{flex:none;max-width:62%;font:700 14px/20px var(--ui)}
+.isl-row .isl-n__tx span{font:500 13px/20px var(--ui)}
+.di.isl-msg-on .isl-msg,.di.isl-row-on .isl-row{opacity:1;visibility:visible;filter:none;transition:opacity .24s .1s,filter .3s .1s}
+.di.isl-msg-on .di__l,.di.isl-msg-on .di__r{opacity:0;transition:opacity .1s}
+
+/* progress along the current leg, running round the island's outline from the top centre */
+.isl-edge{position:absolute;left:0;top:0;width:100%;height:100%;overflow:visible;opacity:0;pointer-events:none}
+.isl-edge path{fill:none;stroke-linecap:round}
+.isl-edge__t{stroke:rgba(255,255,255,.1);stroke-width:2}
+.isl-edge__g{stroke:var(--isl-blue);stroke-width:6;opacity:.28}
+.isl-edge__p{stroke:var(--isl-blue);stroke-width:2.5}
+.isl-edge__g,.isl-edge__p{stroke-dasharray:0 1;transition:stroke-dasharray .45s linear}
+
+/* Reduce Motion: states switch, nothing travels */
+@media (prefers-reduced-motion:reduce){.phone.is-app .di{transition:none}.isl-ring{animation:none;opacity:.6}.di.isl-nav .isl-c{animation:none}.phone .di .isl-card,.phone .di .isl-n,.isl-edge__g,.isl-edge__p{transition:none}}
+html[data-rm="1"] .isl-ring{animation:none;opacity:.6}
+html[data-rm="1"] .di.isl-nav .isl-c{animation:none}
+html[data-rm="1"] .di .isl-card,html[data-rm="1"] .di .isl-n,html[data-rm="1"] .isl-edge__g,html[data-rm="1"] .isl-edge__p{transition:none}
+html[data-rm="1"] .phone.is-app .di{transition:none}

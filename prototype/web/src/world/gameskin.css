@@ -1,0 +1,237 @@
+/* gameskin.css — a designed card system for the in-story games.
+   References (owner, 2026-12-05): desdivj widget tiles (near-black card, one hot accent, grey kicker, big numeral +
+   small unit, tally bars, accent pill buttons, radius ≈ 13% of the tile); Anuar_DesignX "Light Check" (dark pill
+   track + bright thumb, state word + quiet hint, the corner badge fills with colour when the outcome is good);
+   kombai dot-matrix dial (outcome-coloured glow, inset rows); inspora dither waves (success = dither, kept in dither.js).
+   Each look gets its own card colour; text colours are picked for ≥4.5:1 on it (measured in the page).
+   Tokens live on #ph and are re-exported inside the card as the usual --ink / --mute / --acc / --bg / --card,
+   so every game's own CSS follows the card: --acc = the highlight fill, --bg = the text that sits on it. */
+
+/* ---------- tokens per look ---------- */
+#ph{--gk-base:var(--bg);--gk-card:var(--card);--gk-tile:var(--ctl);--gk-yes:#1F5F33;--gk-no:#6B2420;--gk-hi:var(--acc);--gk-on:var(--bg);--gk-ink:var(--ink);--gk-ink-rgb:var(--ink-rgb);--gk-mute:var(--mute);--gk-r:26px;--gk-tr:16px;--gk-face:var(--ui)}
+
+/* Colours are plain hex per look × palette (computed from palettes.css; contrast in the comment block at the end).
+   No color-mix() in any fill: ink.js reads fills with a digit regex and would misread color(srgb …) as black. */
+#ph[data-look=paper]{--gk-r:5px;--gk-tr:3px;--gk-face:"Songti SC","STSong","Noto Serif SC","Source Han Serif SC",serif}
+#ph[data-look=survival]{--gk-r:10px;--gk-tr:6px;--gk-face:var(--mono)}
+#ph[data-look=cyber]{--gk-r:14px;--gk-tr:10px}
+#ph[data-look=cyber][data-pal=blue]{--gk-card:#152641;--gk-tile:#1C3153;--gk-ink:#EEF2F6;--gk-ink-rgb:238,242,246;--gk-mute:#C9D0D8;--gk-hi:#9FD0FF;--gk-on:#0B0B0F;--gk-yes:#1D5948;--gk-no:#522E3F}
+#ph[data-look=cyber][data-pal=default]{--gk-card:#0D1C36;--gk-tile:#15294A;--gk-ink:#ECEBE4;--gk-ink-rgb:236,235,228;--gk-mute:#BEBEBF;--gk-hi:#F3E600;--gk-on:#0B0B0F;--gk-yes:#185240;--gk-no:#4C2737}
+#ph[data-look=cyber][data-pal=red]{--gk-card:#1B274C;--gk-tile:#21325C;--gk-ink:#FFF1EC;--gk-ink-rgb:255,241,236;--gk-mute:#E4D2D8;--gk-hi:#FF9E7A;--gk-on:#0B0B0F;--gk-yes:#215A50;--gk-no:#562F47}
+#ph[data-look=cyber][data-pal=white]{--gk-card:#142644;--gk-tile:#1B3155;--gk-ink:#FFFFFF;--gk-ink-rgb:255,255,255;--gk-mute:#E1E6EC;--gk-hi:#FF3B4E;--gk-on:#0B0B0F;--gk-yes:#1C594A;--gk-no:#512E41}
+#ph[data-look=cyber][data-pal=yellow]{--gk-card:#1B2137;--gk-tile:#212D4A;--gk-ink:#FFEBDD;--gk-ink-rgb:255,235,221;--gk-mute:#E9C8B6;--gk-hi:#FFB347;--gk-on:#0B0B0F;--gk-yes:#215641;--gk-no:#562A38}
+#ph[data-look=paper][data-pal=blue]{--gk-card:#BC9A70;--gk-tile:#B7956B;--gk-ink:#2A1E12;--gk-ink-rgb:42,30,18;--gk-mute:#2A1E12;--gk-hi:#8E2A1E;--gk-on:#FFF8EC;--gk-yes:#92AA69;--gk-no:#CD8462}
+#ph[data-look=paper][data-pal=default]{--gk-card:#EFE6CF;--gk-tile:#E2D5B6;--gk-ink:#2B241C;--gk-ink-rgb:43,36,28;--gk-mute:#5A4E3E;--gk-hi:#A3301F;--gk-on:#FFF8EC;--gk-yes:#B6E0AB;--gk-no:#F3BCA8}
+#ph[data-look=paper][data-pal=red]{--gk-card:#F6F0E2;--gk-tile:#EBE3D1;--gk-ink:#2A2420;--gk-ink-rgb:42,36,32;--gk-mute:#5D524C;--gk-hi:#B02C24;--gk-on:#FFF8EC;--gk-yes:#BBE7B9;--gk-no:#F8C4B6}
+#ph[data-look=paper][data-pal=white]{--gk-card:#F8F5EE;--gk-tile:#EDE7DC;--gk-ink:#1F1C18;--gk-ink-rgb:31,28,24;--gk-mute:#5F5950;--gk-hi:#B0302A;--gk-on:#FFF8EC;--gk-yes:#BCEAC1;--gk-no:#FAC7BF}
+#ph[data-look=paper][data-pal=yellow]{--gk-card:#EAD8B2;--gk-tile:#E0CDA6;--gk-ink:#2E2416;--gk-ink-rgb:46,36,22;--gk-mute:#47381F;--gk-hi:#8A2B1C;--gk-on:#FFF8EC;--gk-yes:#B2D697;--gk-no:#EFB293}
+#ph[data-look=stardust][data-pal=blue]{--gk-card:rgba(255,255,255,.045);--gk-tile:rgba(255,255,255,.09);--gk-ink:#F2F4EF;--gk-ink-rgb:242,244,239;--gk-mute:#A6B4AB;--gk-hi:#FFFFFF;--gk-on:#0B0B0F;--gk-yes:rgba(48,209,88,.26);--gk-no:rgba(255,69,58,.26);--gk-pop:rgba(16,18,24,.9)}
+#ph[data-look=stardust][data-pal=default]{--gk-card:rgba(255,255,255,.045);--gk-tile:rgba(255,255,255,.09);--gk-ink:#F2F2F0;--gk-ink-rgb:242,242,240;--gk-mute:#9AA0AA;--gk-hi:#FFFFFF;--gk-on:#0B0B0F;--gk-yes:rgba(48,209,88,.26);--gk-no:rgba(255,69,58,.26);--gk-pop:rgba(16,18,24,.9)}
+#ph[data-look=stardust][data-pal=red]{--gk-card:rgba(255,255,255,.045);--gk-tile:rgba(255,255,255,.09);--gk-ink:#FFF4F5;--gk-ink-rgb:255,244,245;--gk-mute:#E0AAB1;--gk-hi:#FFFFFF;--gk-on:#0B0B0F;--gk-yes:rgba(48,209,88,.26);--gk-no:rgba(255,69,58,.26);--gk-pop:rgba(16,18,24,.9)}
+#ph[data-look=stardust][data-pal=white]{--gk-card:rgba(255,255,255,.5);--gk-tile:rgba(255,255,255,.72);--gk-ink:#111318;--gk-ink-rgb:17,19,24;--gk-mute:#454B5A;--gk-hi:#111318;--gk-on:#FFFFFF;--gk-yes:rgba(48,209,88,.3);--gk-no:rgba(255,69,58,.26);--gk-pop:rgba(250,250,252,.94)}
+#ph[data-look=stardust][data-pal=yellow]{--gk-card:rgba(255,255,255,.045);--gk-tile:rgba(255,255,255,.09);--gk-ink:#FFFBEF;--gk-ink-rgb:255,251,239;--gk-mute:#DFCD9A;--gk-hi:#FFFFFF;--gk-on:#0B0B0F;--gk-yes:rgba(48,209,88,.26);--gk-no:rgba(255,69,58,.26);--gk-pop:rgba(16,18,24,.9)}
+#ph[data-look=survival][data-pal=blue]{--gk-card:#272D22;--gk-tile:#414333;--gk-ink:#EAF0E6;--gk-ink-rgb:234,240,230;--gk-mute:#D1D9CD;--gk-hi:#FFB35C;--gk-on:#150C04;--gk-yes:#2A5E32;--gk-no:#5F3328}
+#ph[data-look=survival][data-pal=default]{--gk-card:#262821;--gk-tile:#403F32;--gk-ink:#E4E7E9;--gk-ink-rgb:228,231,233;--gk-mute:#CACED2;--gk-hi:#FF8A3D;--gk-on:#150C04;--gk-yes:#295B32;--gk-no:#5E3028}
+#ph[data-look=survival][data-pal=red]{--gk-card:#2C251D;--gk-tile:#453D2E;--gk-ink:#F3E3E0;--gk-ink-rgb:243,227,224;--gk-mute:#EAD9D6;--gk-hi:#7FE6C4;--gk-on:#150C04;--gk-yes:#2D592F;--gk-no:#632D25}
+#ph[data-look=survival][data-pal=white]{--gk-card:#DEDCCE;--gk-tile:#D1CCBA;--gk-ink:#14202B;--gk-ink-rgb:20,32,43;--gk-mute:#2E3944;--gk-hi:#B4470F;--gk-on:#FFFFFF;--gk-yes:#AAD9AB;--gk-no:#E7B5A8}
+#ph[data-look=survival][data-pal=yellow]{--gk-card:#342E1E;--gk-tile:#4C442F;--gk-ink:#FFF2DC;--gk-ink-rgb:255,242,220;--gk-mute:#F0DFC3;--gk-hi:#8FD3FF;--gk-on:#150C04;--gk-yes:#335F2F;--gk-no:#693425}
+
+/* the card re-exports its tokens so every game's own rules follow it */
+#ph .gk,#ph .gfull,#ph .gentry{--ink:var(--gk-ink);--ink-rgb:var(--gk-ink-rgb);--mute:var(--gk-mute);--acc:var(--gk-hi);--bg:var(--gk-on);--card:var(--gk-card);--popc:var(--gk-card);color:var(--gk-ink)}
+
+/* ---------- the card ---------- */
+#ph .nx.gtry{background:none!important;box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;overflow:visible}
+#ph .gk--inline,#ph .nx__play .gk--inline{position:relative;padding:20px 18px 20px;border-radius:var(--gk-r);background-color:var(--gk-card);box-shadow:0 18px 40px rgba(0,0,0,.28)}
+#ph .gk--pop{position:relative;background-color:var(--gk-card);border-radius:calc(var(--gk-r) + 4px)}
+#ph .gfull{background-color:var(--gk-card)}
+#ph .gk--full{position:relative}
+#ph .gk--full .ring::before{background:var(--gk-card)}
+#ph .gk .ring::before{background:var(--gk-card)}
+#ph .gk .gmark .swal2-icon.swal2-success [class^=swal2-success-circular-line],#ph .gk .gmark .swal2-icon.swal2-success .swal2-success-fix{background:var(--gk-card)}
+
+#ph .gk .gk__k{display:flex;align-items:center;gap:6px;min-height:16px;padding-right:44px;font:600 12.5px/1.2 var(--ui);letter-spacing:.04em;color:var(--gk-mute);margin-bottom:10px}
+#ph .gk .gk__t{font-weight:700;letter-spacing:-.005em;color:var(--gk-ink);padding-right:30px}
+#ph .gk .sub,#ph .gk .hint,#ph .gk small{color:var(--gk-mute)}
+
+/* corner badge (gameskin.js): the game kind; fills with the highlight once it is solved (Anuar's sun badge) */
+.gk__ic{position:absolute;top:14px;right:14px;z-index:2;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:var(--gk-tile);pointer-events:none;transition:background .35s}
+.gk__ic i{width:16px;height:16px;background:var(--gk-hi);-webkit-mask:var(--ic) center/contain no-repeat;mask:var(--ic) center/contain no-repeat;transition:background .35s}
+.gk:has(.gres.ok)>.gk__ic,.gentry .gk__ic{background:var(--gk-hi)}
+.gk:has(.gres.ok)>.gk__ic i,.gentry .gk__ic i{background:var(--gk-on)}
+.gk--full>.gk__ic{top:104px;right:22px}
+.gk--pop>.gk__ic{top:18px;right:18px}
+
+/* ---------- choices ---------- */
+#ph .gk .opts{gap:10px}
+#ph .gk .opt{position:relative;min-height:56px;border:0;border-radius:var(--gk-tr);background:var(--gk-tile);color:var(--gk-ink);box-shadow:none;font-weight:500;transition:background .2s,color .2s,box-shadow .25s,transform .15s}
+#ph .gk .opt i{box-shadow:inset 0 0 0 1.5px var(--gk-mute)}
+#ph .gk .opt.sel{background:var(--gk-hi);color:var(--gk-on);font-weight:600}
+#ph .gk .opt.sel i{box-shadow:inset 0 0 0 6px var(--gk-on)}
+#ph .gk .opt.yes{background:var(--gk-yes)!important;color:var(--gk-ink);opacity:1}
+#ph .gk .opt.no{opacity:1;background:var(--gk-no)!important;color:var(--gk-ink)}
+
+/* buttons: accent pill for the main action, tile pill for the rest (desdivj Later / Reply) */
+#ph .gk .sbtn2,#ph .gk .cp__btn,#ph .gk .bs__btn{background:var(--gk-tile);color:var(--gk-ink);min-height:44px}
+#ph .gk .sbtn2.pri{background:var(--gk-hi);color:var(--gk-on);font-weight:700}
+#ph .gk .gin{background:var(--gk-tile);color:var(--gk-ink);box-shadow:none;border:0}
+#ph .gk .gin::placeholder{color:var(--gk-mute);opacity:1}
+#ph .gk .phrases button{background:var(--gk-tile);color:var(--gk-ink)}
+
+/* the common tiles take the card's tile colour, not a grey wash */
+#ph .gk .srt__r,#ph .gk .mt__i,#ph .gk .bg__c,#ph .gk .cls__bin,#ph .gk .hm__s,#ph .gk .hm__k,#ph .gk .bt__o,#ph .gk .mx__t,#ph .gk .scan2,#ph .gk .cd,#ph .gk .bs,#ph .gk .al,#ph .gk .d3-tier{background-color:var(--gk-tile);color:var(--gk-ink);box-shadow:none}
+#ph .gk .srt__b button{background:var(--gk-card);color:var(--gk-ink)}
+#ph .gk .mt__i.sel,#ph .gk .bg__c.on,#ph .gk .hm__s.on{background:var(--gk-hi);color:var(--gk-on)}
+#ph .gk .mt__i.done{box-shadow:inset 0 0 0 2px var(--gk-hi)}
+#ph .gk .d3-tier.is-on{background:var(--gk-hi);color:var(--gk-on);box-shadow:none}
+#ph .gk .bt__o.off,#ph .gk .bt__o.off b,#ph .gk .bt__o.off span{color:var(--gk-mute)}
+#ph .gk .cls__bin em,#ph .gk .mx__t{color:var(--gk-ink)}
+
+/* numerals: big, heavy, tabular, unit small and quiet (desdivj 171 BPM, Anuar 600 lux) */
+#ph .gk .est__v,#ph .gk .ring b,#ph .gk .swt{font-weight:800;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+#ph .gk .est{gap:4px}
+#ph .gk .est span{font-weight:700;color:var(--gk-mute)}
+#ph .gk .srt__r i{font:800 15px/1 var(--ui);color:var(--gk-hi);width:20px}
+#ph .gk .hm__s{box-shadow:inset 0 -3px 0 color-mix(in srgb,var(--gk-tile) 55%,var(--gk-ink))}
+#ph .gk .hm__s.on{box-shadow:none}
+
+/* slider: dark pill track, bright thumb (Anuar) */
+#ph .gk .est__r{-webkit-appearance:none;appearance:none;height:44px;background:transparent}
+#ph .gk .est__r::-webkit-slider-runnable-track{height:14px;border-radius:7px;background:var(--gk-tile)}
+#ph .gk .est__r::-webkit-slider-thumb{-webkit-appearance:none;width:28px;height:28px;margin-top:-7px;border-radius:50%;background:var(--gk-hi);box-shadow:0 0 0 5px color-mix(in srgb,var(--gk-hi) 28%,transparent),0 2px 6px rgba(0,0,0,.3)}
+#ph .gk .est__r::-moz-range-track{height:14px;border-radius:7px;background:var(--gk-tile)}
+#ph .gk .est__r::-moz-range-thumb{width:28px;height:28px;border:0;border-radius:50%;background:var(--gk-hi)}
+
+/* meters become tally bars (desdivj "Fern is thirsty") */
+#ph .gk .lvl{height:16px;border-radius:3px;background:var(--gk-tile);-webkit-mask:repeating-linear-gradient(90deg,#000 0 5px,transparent 5px 8px);mask:repeating-linear-gradient(90deg,#000 0 5px,transparent 5px 8px)}
+#ph .gk .lvl.big{height:26px}
+#ph .gk .lvl i{border-radius:0;background:var(--gk-hi)}
+
+/* bingo: each cell carries its number, like a ticket grid */
+#ph .gk .bg{counter-reset:gkbg}
+#ph .gk .bg__c{position:relative;counter-increment:gkbg;border-radius:var(--gk-tr)}
+#ph .gk .bg__c::before{content:counter(gkbg,decimal-leading-zero);position:absolute;left:8px;top:7px;font:700 12px/1 var(--mono);color:var(--gk-mute)}
+#ph .gk .bg__c.on::before{color:var(--gk-on)}
+
+/* entry card for full-screen / pop games */
+#ph .gentry{position:relative;background-color:var(--gk-card);color:var(--gk-ink);border-radius:var(--gk-r);min-height:76px}
+#ph .gentry span{color:var(--gk-mute)}
+#ph .gentry .gentry__i{background:var(--gk-hi);color:var(--gk-on)}
+#ph .gentry .gentry__i.has-ic{font-size:0}
+#ph .gentry .gentry__i .gk__ic{position:static;width:46px;height:46px;border-radius:inherit;background:var(--gk-hi)}
+#ph .gentry .gentry__i .gk__ic i{width:22px;height:22px}
+
+/* ---------- 星尘: clear glass over the starfield (owner 12-05: "transparent glass, not blue") ----------
+   Body is a faint white veil, no frost and no backdrop blur; the edge is a thin iridescent ring; rows are a lighter
+   glass; the main action and the selection are white with near-black text. */
+#ph[data-look=stardust] .gk--inline,#ph[data-look=stardust] .gentry{box-shadow:none;background-image:radial-gradient(120% 60% at 0% 0%,rgba(255,255,255,.06),transparent 60%)}
+#ph[data-look=stardust] .gk--inline::after,#ph[data-look=stardust] .gentry::after{content:"";position:absolute;inset:0;border-radius:inherit;padding:1px;pointer-events:none;
+  background:conic-gradient(from 200deg,rgba(255,255,255,.34),rgba(150,190,255,.38),rgba(205,150,255,.32),rgba(255,170,200,.3),rgba(255,226,160,.3),rgba(160,255,220,.3),rgba(255,255,255,.34));
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude}
+#ph[data-look=stardust] .gk--pop{background-color:var(--gk-pop);box-shadow:0 30px 80px rgba(0,0,0,.45)}
+#ph[data-look=stardust] .gfull{background-color:var(--gk-base);background-image:radial-gradient(1px 1px at 14% 22%,rgba(255,255,255,.55),transparent),radial-gradient(1px 1px at 82% 14%,rgba(255,255,255,.45),transparent),radial-gradient(1.4px 1.4px at 64% 78%,rgba(255,255,255,.35),transparent),radial-gradient(1px 1px at 30% 60%,rgba(255,255,255,.4),transparent)}
+#ph[data-look=stardust] .gk .ring::before,#ph[data-look=stardust] .gk .gmark .swal2-icon.swal2-success [class^=swal2-success-circular-line],#ph[data-look=stardust] .gk .gmark .swal2-icon.swal2-success .swal2-success-fix{background:var(--gk-base)}
+#ph[data-look=stardust] .gk--pop .ring::before,#ph[data-look=stardust] .gk--pop .gmark .swal2-icon.swal2-success [class^=swal2-success-circular-line],#ph[data-look=stardust] .gk--pop .gmark .swal2-icon.swal2-success .swal2-success-fix{background:var(--gk-pop)}
+#ph[data-look=stardust] .gk .opt,#ph[data-look=stardust] .gk .sbtn2:not(.pri),#ph[data-look=stardust] .gk .gin{box-shadow:inset 0 1px 0 rgba(255,255,255,.08)}
+#ph[data-look=stardust] .gk .opt.sel,#ph[data-look=stardust] .gk .sbtn2.pri:not([disabled]),#ph[data-look=stardust] .gk .bg__c.on,#ph[data-look=stardust] .gk .mt__i.sel{box-shadow:0 6px 22px rgba(255,255,255,.18)}
+#ph[data-look=stardust][data-pal=white] .gk--inline::after,#ph[data-look=stardust][data-pal=white] .gentry::after{opacity:.8;filter:saturate(1.4) brightness(.8)}
+#ph[data-look=stardust][data-pal=white] .gk .opt.sel,#ph[data-look=stardust][data-pal=white] .gk .sbtn2.pri:not([disabled]){box-shadow:0 6px 18px rgba(17,19,24,.18)}
+
+/* ---------- 纸本: slips of inked paper, a square vermilion seal ---------- */
+#ph[data-look=paper] .gk--inline,#ph[data-look=paper] .gk--pop,#ph[data-look=paper] .gentry,#ph[data-look=paper] .gfull{background-color:var(--gk-card);background-image:linear-gradient(rgba(255,255,255,.22),rgba(255,255,255,.22)),var(--paper-tile);background-size:auto,300px 300px;box-shadow:0 1px 1px rgba(60,40,20,.18),0 10px 28px rgba(60,40,20,.18)}
+#ph[data-look=paper] .gfull{box-shadow:none}
+#ph[data-look=paper] .gk .gk__k{font-family:var(--gk-face);letter-spacing:.24em}
+#ph[data-look=paper] .gk .gk__t{font-family:var(--gk-face)}
+#ph[data-look=paper] .gk .opt{border-bottom:0;font-family:var(--gk-face);box-shadow:0 1px 0 rgba(var(--gk-ink-rgb),.22)}
+#ph[data-look=paper] .gk .opt i{border-radius:2px}
+#ph[data-look=paper] .gk .opt.sel{box-shadow:none}
+#ph[data-look=paper] .gk .opt.sel i{border-radius:2px;box-shadow:inset 0 0 0 2px var(--gk-on);background:transparent}
+#ph[data-look=paper] .gk .srt__r,#ph[data-look=paper] .gk .mt__i,#ph[data-look=paper] .gk .bg__c,#ph[data-look=paper] .gk .cls__bin,#ph[data-look=paper] .gk .gin,#ph[data-look=paper] .gk .bt__o{border-radius:3px;box-shadow:0 1px 0 rgba(var(--gk-ink-rgb),.22)}
+#ph[data-look=paper] .gk .sbtn2{border-radius:4px}
+#ph[data-look=paper] .gk__ic{border-radius:3px}
+#ph[data-look=paper] .gk:has(.gres.ok)>.gk__ic{transform:rotate(-4deg)}
+#ph[data-look=paper][data-pal=default] .gk .mg-tone,#ph[data-look=paper][data-pal=default] .gfull .mg-tone{--mg-lite:#F6EEDA;--mg-dark:#2B241C}
+
+/* ---------- 末世: tags with a cut corner, an eyelet, a hazard strip ---------- */
+#ph[data-look=survival] .gk--inline,#ph[data-look=survival] .gk--pop,#ph[data-look=survival] .gentry{background-image:radial-gradient(60% 40% at 90% 100%,rgba(0,0,0,.18),transparent),radial-gradient(40% 30% at 8% 10%,rgba(255,240,200,.06),transparent);border-radius:3px var(--gk-r) var(--gk-r) var(--gk-r)}
+#ph[data-look=survival] .gk--inline::before,#ph[data-look=survival] .gk--pop::before{content:"";position:absolute;left:18px;right:60px;top:0;height:5px;background:repeating-linear-gradient(-45deg,var(--gk-hi) 0 7px,transparent 7px 14px);opacity:.85;pointer-events:none}
+#ph[data-look=survival] .gk .gk__k,#ph[data-look=survival] .gk .srt__r i,#ph[data-look=survival] .gk .est__v,#ph[data-look=survival] .gk .swt{font-family:var(--mono);letter-spacing:.12em}
+#ph[data-look=survival] .gk .gk__k{text-transform:uppercase}
+#ph[data-look=survival] .gk .opt,#ph[data-look=survival] .gk .sbtn2,#ph[data-look=survival] .gk .srt__r,#ph[data-look=survival] .gk .bt__o,#ph[data-look=survival] .gk .gin{clip-path:polygon(10px 0,100% 0,100% 100%,0 100%,0 10px)}
+#ph[data-look=survival] .gk .opt i{width:16px;height:16px;background:var(--gk-card);box-shadow:inset 0 0 0 3px var(--gk-mute)}
+#ph[data-look=survival] .gk .opt.sel i{background:var(--gk-hi);box-shadow:inset 0 0 0 3px var(--gk-on)}
+#ph[data-look=survival] .gk .sbtn2.pri{background:var(--gk-hi);color:var(--gk-on)}
+#ph[data-look=survival] .gk__ic{border-radius:6px}
+
+/* ---------- 城市: station board rows with A/B/C line badges, a line stripe on top ---------- */
+#ph[data-look=cyber] .gk--inline,#ph[data-look=cyber] .gentry{background-image:linear-gradient(var(--gk-hi),var(--gk-hi));background-size:100% 4px;background-repeat:no-repeat}
+#ph[data-look=cyber] .gk .gk__k{font-family:var(--mono);letter-spacing:.1em}
+#ph[data-look=cyber] .gk .gk__k::before{content:"";flex:none;width:10px;height:10px;border-radius:2px;background:var(--acc2)}
+#ph[data-look=cyber] .gk .opts{counter-reset:gkop}
+#ph[data-look=cyber] .gk .opt{counter-increment:gkop}
+#ph[data-look=cyber] .gk .opt i{width:28px;height:28px;border-radius:7px;display:grid;place-items:center;background:var(--acc2);box-shadow:none;font:800 14px/1 var(--mono);font-style:normal;color:#0B0B0F}
+#ph[data-look=cyber] .gk .opt i::before{content:counter(gkop,upper-alpha)}
+#ph[data-look=cyber] .gk .opt.sel i{background:var(--gk-on);color:var(--gk-hi);box-shadow:none}
+#ph[data-look=cyber] .gk .srt__r i,#ph[data-look=cyber] .gk .est__v,#ph[data-look=cyber] .gk .swt,#ph[data-look=cyber] .gk .ring b{font-family:var(--mono)}
+#ph[data-look=cyber] .gk__ic{border-radius:9px}
+
+@media (prefers-reduced-motion:reduce){.gk__ic,.gk__ic i,#ph .gk .opt{transition:none}}
+@media (prefers-reduced-transparency:reduce){#ph .gk--pop{background-color:var(--gk-card)!important}}
+#ph .gk .d3-tier.is-on small,#ph .gk .d3-tier.is-on *{color:var(--gk-on)}
+/* light palettes: tiles lift off the card with a soft edge */
+#ph[data-pal=white] .gk .opt,#ph[data-pal=white] .gk .hm__k,#ph[data-pal=white] .gk .hm__s,#ph[data-pal=white] .gk .mt__i,#ph[data-pal=white] .gk .bg__c,#ph[data-pal=white] .gk .cls__bin,#ph[data-pal=white] .gk .srt__r,#ph[data-pal=white] .gk .bt__o,#ph[data-pal=white] .gk .sbtn2:not(.pri),#ph[data-pal=white] .gk .gin{box-shadow:0 0 0 1px rgba(var(--gk-ink-rgb),.1),0 2px 6px rgba(var(--gk-ink-rgb),.06)}
+
+/* measured contrast (WCAG ratio) per look × palette: ink on card/tile, mute on card/tile, text on highlight, ink on correct/wrong */
+/* cyber    blue    card #152641 tile #1C3153 ink 13.5/11.6 mute 9.7/8.4 hi #9FD0FF/#0B0B0F 12.1 yes 7.2 no 10.2 */
+/* cyber    default card #0D1C36 tile #15294A ink 14.2/12.1 mute 9.1/7.8 hi #F3E600/#0B0B0F 15.1 yes 7.6 no 10.6 */
+/* cyber    red     card #1B274C tile #21325C ink 13.2/11.4 mute 10.1/8.7 hi #FF9E7A/#0B0B0F 9.8 yes 7.2 no 10.1 */
+/* cyber    white   card #142644 tile #1B3155 ink 15.1/13.0 mute 12.0/10.3 hi #FF3B4E/#0B0B0F 5.6 yes 8.1 no 11.6 */
+/* cyber    yellow  card #1B2137 tile #212D4A ink 13.8/11.8 mute 10.2/8.7 hi #FFB347/#0B0B0F 11.0 yes 7.4 no 10.2 */
+/* paper    blue    card #BC9A70 tile #B7956B ink 6.2/5.8 mute 6.2/5.8 hi #8E2A1E/#FFF8EC 8.0 yes 6.3 no 5.5 */
+/* paper    default card #EFE6CF tile #E2D5B6 ink 12.3/10.5 mute 6.5/5.6 hi #A3301F/#FFF8EC 6.6 yes 10.4 no 9.2 */
+/* paper    red     card #F6F0E2 tile #EBE3D1 ink 13.5/12.0 mute 6.7/5.9 hi #B02C24/#FFF8EC 6.2 yes 11.1 no 9.9 */
+/* paper    white   card #F8F5EE tile #EDE7DC ink 15.6/13.8 mute 6.4/5.6 hi #B0302A/#FFF8EC 6.0 yes 12.7 no 11.3 */
+/* paper    yellow  card #EAD8B2 tile #E0CDA6 ink 10.8/9.7 mute 8.1/7.3 hi #8A2B1C/#FFF8EC 8.1 yes 9.4 no 8.3 */
+/* survival blue    card #272D22 tile #414333 ink 12.2/8.7 mute 9.8/7.0 hi #FFB35C/#150C04 10.9 yes 6.6 no 9.1 */
+/* survival default card #262821 tile #403F32 ink 12.0/8.6 mute 9.4/6.7 hi #FF8A3D/#150C04 8.2 yes 6.4 no 8.8 */
+/* survival red     card #2C251D tile #453D2E ink 12.1/8.6 mute 11.1/7.9 hi #7FE6C4/#150C04 12.9 yes 6.5 no 8.7 */
+/* survival white   card #DEDCCE tile #D1CCBA ink 12.0/10.3 mute 8.5/7.3 hi #B4470F/#FFFFFF 5.5 yes 10.4 no 9.1 */
+/* survival yellow  card #342E1E tile #4C442F ink 12.2/8.7 mute 10.3/7.4 hi #8FD3FF/#150C04 11.9 yes 6.7 no 9.0 */
+/* 纸本 · 默认: the world's paper tile is dark, so the light slip lays its own colour over it (texture shows through at 10%) */
+#ph[data-look=paper][data-pal=default] .gk--inline,#ph[data-look=paper][data-pal=default] .gk--pop,#ph[data-look=paper][data-pal=default] .gentry,#ph[data-look=paper][data-pal=default] .gfull{background-image:linear-gradient(rgba(239,230,207,.9),rgba(239,230,207,.9)),var(--paper-tile)}
+/* hangman: empty letter slots must read on every card (on glass the tile colour matches the card) */
+#ph .gk .hm__s:not(.on){background-color:color-mix(in srgb,currentColor 9%,transparent);box-shadow:inset 0 -2px 0 color-mix(in srgb,currentColor 45%,transparent)}
+#ph .gk .hm__k{background-color:color-mix(in srgb,currentColor 7%,transparent)}
+/* classify: the buckets share the width whatever their count (two banks, three jobs …) and read as tappable */
+#ph .gk .cls__bins{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}
+#ph .gk .cls__bin{background-color:color-mix(in srgb,currentColor 8%,transparent)}
+/* match: both columns share row heights (a long description no longer pushes its row out of line) and tiles read as tappable */
+#ph .gk .mt__c>.mt__i{flex:1 1 0;display:grid;place-items:center;text-align:center;background-color:color-mix(in srgb,currentColor 8%,transparent)}
+#ph .gk .mt__i.sel{background-color:var(--gk-hi)}
+#ph .gk .gin{background-color:color-mix(in srgb,currentColor 8%,transparent)}
+
+/* ===== Full-screen games carry their look (owner, round 3: "full-screen games, like gacha, kept the mini-program's
+   original design"). The game no longer sits on a flat panel: the look's own world shows behind it (stars, paper,
+   sky, city) and the story underneath steps out of the way; the cards are made of the look's material. ===== */
+#ph:has(.gfull:not(.out)) .scr .rd,#ph:has(.gfull:not(.out)) .scr .hud2,#ph:has(.gfull:not(.out)) .scr .tophd,#ph:has(.gfull:not(.out)) .scr>.gauge,#ph:has(.gfull:not(.out)) .walkpill{opacity:0!important;transition:opacity .35s}
+#ph[data-look=stardust] .gfull{background:rgba(6,7,12,.38)!important;background-image:none!important}
+#ph[data-look=paper] .gfull{background-color:color-mix(in srgb,var(--gk-card) 88%,transparent)!important}
+#ph[data-look=survival] .gfull{background:linear-gradient(rgba(4,8,16,0) 0%,rgba(4,8,16,.28) 60%,rgba(4,8,16,.4))!important;background-image:none!important}
+#ph[data-look=survival][data-pal=white] .gfull{background:linear-gradient(rgba(244,242,236,0),rgba(244,242,236,.35))!important}
+#ph[data-look=cyber] .gfull{background:rgba(6,10,22,.5)!important;background-image:none!important;-webkit-backdrop-filter:blur(6px) saturate(1.2);backdrop-filter:blur(6px) saturate(1.2)}
+#ph .gfull .gk--full{background:transparent!important;box-shadow:none!important}
+
+/* 翻卡 card backs and faces, per look */
+#ph[data-look=stardust] .rd2__back{background:rgba(255,255,255,.07)!important;background-image:radial-gradient(120% 80% at 30% 0%,rgba(255,255,255,.22),transparent 60%)!important;color:rgba(255,255,255,.92);-webkit-backdrop-filter:blur(16px) saturate(1.4);backdrop-filter:blur(16px) saturate(1.4);box-shadow:inset 0 1px 0 rgba(255,255,255,.35),inset 0 0 0 .5px rgba(255,255,255,.22),0 18px 40px rgba(0,0,0,.45)!important;font-weight:500;letter-spacing:.5em}
+#ph[data-look=stardust] .rd2__front{background:rgba(255,255,255,.1)!important;color:#fff;-webkit-backdrop-filter:blur(18px) saturate(1.4);backdrop-filter:blur(18px) saturate(1.4);box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 18px 40px rgba(0,0,0,.45)!important}
+#ph[data-look=stardust] .rd2__front b{color:rgba(255,255,255,.7)}
+#ph[data-look=survival] .rd2__back{background:rgba(18,26,36,.55)!important;background-image:linear-gradient(160deg,rgba(255,255,255,.14),rgba(255,255,255,0) 45%)!important;color:var(--gk-hi);-webkit-backdrop-filter:blur(20px) saturate(1.3);backdrop-filter:blur(20px) saturate(1.3);box-shadow:inset 0 1px 0 rgba(255,255,255,.25),0 18px 40px rgba(0,0,0,.4)!important}
+#ph[data-look=survival] .rd2__front{background:rgba(232,238,244,.88)!important;color:#14202C;-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px)}
+#ph[data-look=survival] .rd2__front b{color:#4A5866}
+/* 城市: a transit card — a coloured line band across the top, the station code in mono */
+#ph[data-look=cyber] .rd2__back{background:var(--gk-card)!important;background-image:linear-gradient(var(--gk-hi),var(--gk-hi))!important;background-size:100% 30px!important;background-repeat:no-repeat!important;background-position:0 22px!important;color:var(--gk-ink);font:700 18px/1 ui-monospace,"SF Mono",Menlo,monospace;letter-spacing:.35em;box-shadow:0 18px 40px rgba(0,0,0,.45)!important}
+#ph[data-look=cyber] .rd2__front{background:#F3F1EA!important;color:#111;box-shadow:0 18px 40px rgba(0,0,0,.45)!important;background-image:linear-gradient(var(--gk-hi),var(--gk-hi))!important;background-size:100% 8px!important;background-repeat:no-repeat!important}
+#ph[data-look=cyber] .rd2__front b{color:#555}
+/* the stopwatch / countdown dial and other big round controls follow the card material */
+#ph[data-look=stardust] .gfull .swt,#ph[data-look=stardust] .gfull .sw__go,#ph[data-look=stardust] .gfull .cd{-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px)}
+
+#ph[data-look=stardust][data-pal=xmas]{--gk-card:rgba(255,255,255,.06);--gk-tile:rgba(255,255,255,.1);--gk-ink:#F4F6FC;--gk-ink-rgb:244,246,252;--gk-mute:#AEB8D6;--gk-hi:#F0C878;--gk-on:#1A1206;--gk-yes:rgba(48,209,88,.26);--gk-no:rgba(255,69,58,.26);--gk-pop:rgba(12,20,48,.9)}

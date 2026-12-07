@@ -1,0 +1,11 @@
+/* ===== vector route map (vmap.js): MapLibre canvas inside the same .m3 frame as the raster map ===== */
+.vm__map{position:absolute;inset:0;overflow:hidden}
+.vm .maplibregl-canvas-container,.vm .maplibregl-canvas{position:absolute;left:0;top:0}
+.vm .maplibregl-canvas{outline:none}
+.vm .maplibregl-marker{position:absolute;left:0;top:0;will-change:transform}
+.vm .maplibregl-ctrl-attrib,.vm .maplibregl-ctrl-logo{display:none}
+.vm .m3__haze,.vm .m3__edge{z-index:1}
+.vm__attr{position:absolute;right:12px;bottom:calc(8px + env(safe-area-inset-bottom,0px));z-index:2;font:500 9.5px/1 var(--ui,system-ui);letter-spacing:.02em;color:rgba(255,255,255,.5);pointer-events:none}
+.vm.m3--light .vm__attr{color:rgba(0,0,0,.45)}
+.route3 .vm__attr{bottom:auto;top:100px}
+.vm .m3__mk--stop .m3pin{position:absolute!important}

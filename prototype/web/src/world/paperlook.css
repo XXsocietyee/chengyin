@@ -1,0 +1,25 @@
+/* ===== 纸本 paper look: quiet real papers, ruled letter rows, the sheet while swiping (pairs with paper.js) ===== */
+/* 牛皮纸: a lighter, real kraft tan, and a darker brown-black ink, so story text stays above 7:1 */
+[data-look="paper"][data-pal="blue"]{--bg:#D2B286;--bg-rgb:210,178,134;--ink:#1E140A;--ink-rgb:30,20,10}
+
+/* story text is ink on the sheet: no glow, no shadow */
+[data-look=paper] .rd .ln{text-shadow:none;color:var(--ink)!important}
+[data-look=paper] .rd .ln .ll{will-change:clip-path}
+
+/* 红格信笺: a fine vermilion rule under every written row, in step with the line height (1.95em), so the words sit on
+   the lines; the gap after a paragraph is one more ruled row (padding, not margin), so the ruling runs on unbroken;
+   paragraphs not yet written show as blank ruled rows */
+[data-look=paper][data-pal=red] .rd .ln{background-image:repeating-linear-gradient(180deg,transparent 0,transparent calc(1.95em - 1px),rgba(178,46,36,.30) calc(1.95em - 1px),rgba(178,46,36,.30) 1.95em);background-repeat:repeat-y;background-size:100% 1.95em;margin:0 -6px!important;padding:0 6px 1.95em}
+
+/* the sheet: lift (a faint shadow drawing in from the edges) and a curl shading at the leading edge, driven from
+   paper.js by swipe speed. Never over the text in the middle; pointer-events off. */
+.pcurl,.plift{position:absolute;left:0;right:0;pointer-events:none;opacity:0;z-index:2;will-change:opacity,transform}
+.plift{top:0;bottom:0;box-shadow:inset 0 0 46px rgba(60,40,18,.16),inset 0 -24px 40px -20px rgba(60,40,18,.12)}
+.pcurl--b{bottom:0;height:120px;transform-origin:50% 100%;
+  background:linear-gradient(180deg,rgba(70,48,22,0) 0,rgba(70,48,22,.05) 52%,rgba(255,255,255,.30) 78%,rgba(255,255,255,.12) 86%,rgba(70,48,22,.20) 100%)}
+.pcurl--t{top:96px;height:110px;transform-origin:50% 0;
+  background:linear-gradient(0deg,rgba(70,48,22,0) 0,rgba(70,48,22,.05) 52%,rgba(255,255,255,.28) 80%,rgba(255,255,255,.1) 88%,rgba(70,48,22,.16) 100%)}
+[data-pal=default] .plift{box-shadow:inset 0 0 50px rgba(0,0,0,.5),inset 0 -24px 40px -20px rgba(0,0,0,.4)}
+[data-pal=default] .pcurl--b{background:linear-gradient(180deg,rgba(0,0,0,0) 0,rgba(0,0,0,.12) 52%,rgba(255,236,200,.07) 80%,rgba(255,236,200,.03) 87%,rgba(0,0,0,.45) 100%)}
+[data-pal=default] .pcurl--t{background:linear-gradient(0deg,rgba(0,0,0,0) 0,rgba(0,0,0,.12) 52%,rgba(255,236,200,.06) 82%,rgba(0,0,0,.35) 100%)}
+@media (prefers-reduced-motion:reduce){.pcurl,.plift{display:none}}
