@@ -68,6 +68,18 @@ function paletteLabel(style, palette) {
 function isXmas(look) { var n = normalizeLook(look); return n.style === 'STARDUST' && n.palette === XMAS; }
 // 底图(2026-11-22 业主):作者可单独选一套,与 utils/map-style.js KINDS 同口径;不设 = 按风格(纸本 paper、夜城 2077、其余 black)。
 var MAPS = [['white', '白'], ['black', '黑'], ['paper', '纸本'], ['2077', '2077']];
+// 通用外观项(xfer-20261207,任何主题可配;不设 = 跟随风格),与 ThemeLook.java 同口径
+var SKINS = [
+  { key: 'gate', label: '章节开场', options: [['STARDUST', '三棱锥'], ['PAPER', '纸页'], ['SURVIVAL', '雾'], ['CYBER', '光点']] },
+  { key: 'pop', label: '弹窗', options: [['STARDUST', '液态玻璃'], ['PAPER', '撕纸'], ['SURVIVAL', '雾面玻璃'], ['CYBER', '交通卡']] },
+  { key: 'bag', label: '背包', options: [['STARDUST', '星尘'], ['PAPER', '纸本'], ['SURVIVAL', '末世'], ['CYBER', '夜城']] },
+  { key: 'answer', label: '答对记号', options: [['STARDUST', '流星'], ['PAPER', '印章'], ['SURVIVAL', '雨滴'], ['CYBER', '电线']] },
+];
+var WEATHERS = [['CLEAR', '晴'], ['RAIN', '雨'], ['STORM', '雷暴'], ['SNOW', '雪'], ['FOG', '雾']];
+var PRESS = [['SPRING', '回弹'], ['PLAIN', '轻按']];
+var INTRO = [['ON', '开'], ['OFF', '关']];
+var COMPANIONS = [['NONE', '不要'], ['CAT', '猫'], ['POSTMAN', '邮差'], ['CLOCK', '大钟'], ['GRANDPA', '爷爷'], ['METER', '电表']];
+function skinOf(look, key) { var n = normalizeLook(look); return n[key] || n.style; }
 // 末世每章的时间段(2026-10-30 业主):按章节顺序存成数组,空串 = 这一章不设;只染天光,不画景物。
 var TIMES = [['DAWN', '清晨'], ['NOON', '正午'], ['DUSK', '日落'], ['NIGHT', '夜晚']];
 var MAX_TIMES = 60;
@@ -142,6 +154,8 @@ function normalizeLook(raw) {
     while (times.length && !times[times.length - 1]) times.pop();
     if (times.length) out.times = times;
   }
+  SKINS.map(function (k) { return [k.key, k.options]; }).concat([['weather', style.value === 'SURVIVAL' ? [] : WEATHERS], ['tod', TIMES], ['press', PRESS], ['intro', INTRO], ['companion', COMPANIONS]])
+    .forEach(function (k) { var v = String(src[k[0]] || '').toUpperCase(); if (has(k[1], v)) out[k[0]] = v; });
   var story = storyOf(src.story);
   if (story) out.story = story;
   return out;
@@ -183,10 +197,12 @@ function lookClass(look) {
   Object.keys(n.params).forEach(function (k) { out.push('look-' + k + '--' + n.params[k].toLowerCase()); });
   out.push('story-font--' + n.storyFont.toLowerCase());
   if (n.palette) out.push('look-palette--' + n.palette.toLowerCase());
+  ['gate', 'pop', 'bag', 'answer', 'weather', 'tod', 'press', 'intro'].forEach(function (k) { if (n[k]) out.push('look-' + k + '--' + n[k].toLowerCase()); });
   return out.join(' ');
 }
 
 module.exports = {
   STYLES: STYLES, TRANSITIONS: TRANSITIONS, STORY_FONTS: STORY_FONTS, PALETTES: PALETTES, PALETTE_LABELS: PALETTE_LABELS, XMAS: XMAS, SURVIVAL_PALETTE_CLIMATE: SURVIVAL_PALETTE_CLIMATE, paletteLabel: paletteLabel, isXmas: isXmas, MAPS: MAPS, TIMES: TIMES, TEXT_FX: TEXT_FX, STYLE_TEXT: STYLE_TEXT, DEFAULT_STYLE: DEFAULT_STYLE,
+  SKINS: SKINS, WEATHERS: WEATHERS, PRESS: PRESS, INTRO: INTRO, COMPANIONS: COMPANIONS, skinOf: skinOf,
   normalizeLook: normalizeLook, serializeLook: serializeLook, resolveTransition: resolveTransition, lookClass: lookClass, styleOf: styleOf, textFxFor: textFxFor, textFxChars: textFxChars,
 };

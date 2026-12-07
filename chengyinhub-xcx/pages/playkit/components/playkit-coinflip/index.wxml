@@ -1,23 +1,23 @@
+<!-- 2026-12-07 kitsC(业主:与 HTML 原型一模一样,原型 dice3d.js KIT.coin / dice3d.css .d3-coin):
+     台面(236px)+「正面还是反面？」大字 + 两行「正面 · … / 反面 · …」+「抛硬币」按钮。
+     点按钮或点硬币都抛,摇一摇照旧;结果永远是服务端 FLIP_COIN 给的那一面,画布只是把它翻出来。 -->
 <cy-play-stage id="cy-play-stage" show="{{show}}" back-label="退出" bind:back="onClose">
-  <view class="cf {{reducedMotion ? 'cf--reduced' : ''}}" bindtap="onFlip"
-        aria-role="button" aria-label="摇一摇手机，或点屏幕抛一次"
-        hover-class="cf--press" hover-stay-time="60">
-    <view class="cf__k pe pe--blur">{{kicker}}</view>
+  <view class="cf {{reducedMotion ? 'cf--reduced' : ''}} {{land ? 'cf--land' : ''}}">
+    <view class="cf__k pe pe--blur" wx:if="{{kicker}}">{{kicker}}</view>
 
-    <!-- 2026-12-07 原型 dice3d.js:硬币画在画布上(48 边圆盘 + 滚花侧壁 + 「正 / 反」浮雕,绕横轴翻)。
-         CSS 3D 做不出侧壁(会被压平成一条横线),画布可以。画布起不来时只出一枚静态银币,写着落定的那一面。 -->
-    <view class="cf__stage pe pe--coin">
-      <canvas wx:if="{{!coinError}}" type="2d" id="coinCanvas" class="cf__cv" binderror="onCoinCanvasError"
-              aria-role="img" aria-label="{{shown === 'TAILS' ? '反面朝上' : (shown === 'HEADS' ? '正面朝上' : big)}}" />
+    <!-- 硬币画在画布上(48 边圆盘 + 滚花侧壁 + 「正 / 反」浮雕,绕横轴翻);画布起不来时只出一枚静态银币,写着落定的那一面 -->
+    <view class="cf__stage pe pe--coin" bindtap="onFlip" aria-role="button" aria-label="{{shown ? (shown === 'TAILS' ? '反面朝上' : '正面朝上') : (flipping ? '硬币翻转中' : '抛硬币')}}"
+          hover-class="cf--press" hover-stay-time="60">
+      <canvas wx:if="{{!coinError}}" type="2d" id="coinCanvas" class="cf__cv" binderror="onCoinCanvasError" />
       <view wx:else class="cf__disc" aria-hidden="true"><text class="cf__disc-t">{{shown === 'TAILS' ? '反' : '正'}}</text></view>
     </view>
 
-    <view class="cf__big pe pe--blur">{{big}}</view>
-    <view class="cf__lab pe pe--blur">{{lab}}</view>
-    <view class="cf__hint pe pe--up"><view class="cf__hint-i"></view><text>{{hint}}</text></view>
-
-    <!-- 落面那一下撒一把彩片。用仓里的 cy-celebrate,不自己写 canvas 粒子 ——
-         那会是第二套平行实现,而且要自己处理减动效 -->
-    <cy-celebrate event-key="{{burstKey}}" />
+    <view class="cf__out" aria-live="polite">
+      <view class="cf__big">{{big}}</view>
+      <view class="cf__lab" wx:if="{{lab}}">{{lab}}</view>
+    </view>
   </view>
+  <view class="g-btn {{flipping ? 'g-btn--disabled' : ''}} pe pe--up" wx:if="{{!shown}}" bindtap="onFlip"
+        aria-role="button" aria-label="{{flipping ? '硬币翻转中' : '抛硬币'}}" aria-disabled="{{flipping}}"
+        hover-class="g-btn--press" hover-stay-time="60">{{flipping ? '翻着…' : '抛硬币'}}</view>
 </cy-play-stage>

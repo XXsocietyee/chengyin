@@ -1,9 +1,10 @@
 @import "/pages/playkit/style/play-surface.wxss";
+@import "/pages/playkit/style/gk-kit.wxss";
 
 /* cy-playkit-barter · 以物换物。沿用排序那一屏的暗台面(skin-qadark)与 --ink/--sub/--soft/--ok 皮肤变量;
    内嵌时皮肤变量由故事流那一层换成章节配色。320pt 宽屏:交换卡单列,背包换行。 */
 .bt { color: var(--ink); text-align: left; align-items: stretch; }
-.bt__title { font-size: var(--cy-type-sheet-title); font-weight: 800; line-height: 1.4; }
+.bt__title { font-size: var(--cy-type-section-title); font-weight: 800; line-height: 1.4; }
 
 /* 目标:✓ 绿 = 已达成;✗ 灰 = 还没达成;红只在服务端确认这份计划没过之后 */
 .bt__goals { display: flex; flex-wrap: wrap; gap: var(--cy-space-2); margin-top: var(--cy-space-4); }
@@ -43,7 +44,7 @@
 }
 .bt__thing-n {
   max-width: 104rpx;
-  font-size: var(--cy-type-caption);
+  font-size: var(--cy-type-label);
   color: var(--ink);
   white-space: nowrap;
   overflow: hidden;
@@ -130,7 +131,7 @@
   align-self: flex-start;
   margin-top: var(--cy-space-3);
   padding: 12rpx 0;
-  font-size: var(--cy-type-label);
+  font-size: var(--cy-type-body);
   font-weight: 700;
   color: var(--ink);
   text-decoration: underline;
@@ -145,3 +146,26 @@
 }
 
 .bt--reduced .bt__goal, .bt--reduced .bt__offer { transition: none; }
+
+/* ===== 2026-12-07 原型 games.js barter(.sub 目标 / .sh__h 手上 · 可以换 / .bt__inv / .bt__o + gameskin.css)→ 正式,kitsA 车道 =====
+ * 「目标：…」13.5px 灰;小标题 12px/600 字距 .16em 灰;手上的东西是高亮胶囊(内距 9/14、13.5px/600);
+ * 可以换的每一条是控件底圆角 14px、内距 12/14 的一块:上一行小字是谁换(13.5px 灰),下一行「给 → 得」14px/500;换不了的整块字变灰。 */
+.bt { color: var(--gk-ink); }
+.bt__title { font-weight: 700; line-height: 1.4; letter-spacing: -.005em; color: var(--gk-ink); padding-right: 58rpx; margin-bottom: 15rpx; } /* ds-ok 原型 .gk__t */
+.bt__goals { margin-top: 12rpx; }                                    /* ds-ok 原型 .sub 6px */
+.bt__goal { color: var(--gk-mute); background: transparent; }
+.bt__sh { font-size: var(--cy-type-caption); font-weight: 600; line-height: 1; letter-spacing: .16em; color: var(--gk-mute); margin: 15rpx 0; } /* ds-ok 原型 .sh__h 8px 0 */
+.bt__bag { margin: 0 0 23rpx; padding: 0; gap: 15rpx; background: transparent; box-shadow: none; } /* ds-ok 原型 .bt__inv 0 0 12px / 8px */
+.bt__thing { padding: 17rpx 27rpx; border-radius: 999rpx; background: var(--gk-hi); color: var(--gk-on); } /* ds-ok 原型 9px 14px 胶囊 */
+.bt__thing-n { font-weight: 600; color: var(--gk-on); }
+.bt__thing .bt-ic { background: var(--gk-on); }
+.bt__offers { gap: 15rpx; margin-top: 0; }                           /* ds-ok 原型 8px */
+.bt__offer { padding: 23rpx 27rpx; border: 0; border-radius: 27rpx; background: var(--gk-tile); color: var(--gk-ink); box-shadow: var(--gk-opt-sh, none); } /* ds-ok 原型 12px 14px / 14px */
+.bt__offer.is-off { opacity: 1; color: var(--gk-mute); }
+.bt__offer.is-used { background: var(--gk-tile); border: 0; box-shadow: inset 0 0 0 4rpx var(--gk-hi); }
+.bt__offer.is-used .bt__key { border: 0; color: var(--gk-hi); }
+.bt__swap { font-weight: 500; }
+.bt__key { width: auto; height: auto; border: 0; border-radius: 0; color: var(--gk-mute); font-weight: 500; }
+.bt__undo { align-self: stretch; height: 96rpx; margin-top: 35rpx; padding: 0; border-radius: var(--gk-btn-r, 48rpx); display: flex; align-items: center; justify-content: center; background: var(--gk-tile); color: var(--gk-ink); font-weight: 600; text-decoration: none; } /* ds-ok 原型 .sbtn2 50px / 18px */
+.bt__undo.is-off { opacity: .55; }
+.bt__wrong { color: var(--gk-mute); text-align: center; }

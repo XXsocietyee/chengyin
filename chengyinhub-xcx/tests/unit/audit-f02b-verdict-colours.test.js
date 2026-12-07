@@ -8,8 +8,9 @@ const path = require('node:path');
 
 const ROOT = path.join(__dirname, '../..');
 const RULES = [
-  ['pages/playkit/components/playkit-qa/index.wxss', ['.qa__opt.is-right', '.qa__opt.is-right::after', '.qa__pic.is-right .qa__pic-ring', '.qa__fb--ok', '.qa__fb--ok .qa__fb-h'], ['.qa__opt.is-wrong', '.qa__opt.is-wrong::after', '.qa__pic.is-wrong .qa__pic-ring']],
-  // 2026-12-07 kitsB:原型 KIT.pricePair 对 = .pp__i.yes 绿圈,错 = .no 只变淡缩小、不着红(业主「与 HTML 完全一致」)
+  // 2026-12-07 合入:问答文字行是 kitsA 的原型卡面(--gk-yes / --gk-no),不再读状态 token;图片圈仍是状态色
+  ['pages/playkit/components/playkit-qa/index.wxss', ['.qa__pic.is-right .qa__pic-ring'], ['.qa__pic.is-wrong .qa__pic-ring']],
+  // 2026-12-07 kitsB:原型 KIT.pricePair 对 = .pp__i.yes 绿圈,错 = .no 只变淡缩小、不着红
   ['pages/playkit/components/playkit-pricepair/index.wxss', ['.pp__i.yes'], []],
   // 2026-12-07 kitsB:原型 KIT.mixer 对 = .mx__t.yes 内圈绿,错 = .no 只变淡
   ['pages/playkit/components/playkit-mixer/index.wxss', ['.mx__t.yes'], []],

@@ -75,8 +75,11 @@ test('开场屏按外观分流:纸本写字 + 盖印,城市站牌,末世雾,圣�
   assert.ok(fog._fog && fog._fog.pts.length > 0 && fog._fog.done)
   const xmas = inst(def, { look: { style: 'STARDUST', palette: 'XMAS' } }); xmas._v = 'knit'; xmas._gateIntro(xmas.data.info)
   assert.equal(xmas.data.knitIn, true); assert.ok(xmas.assembled && xmas.assembled.dots, '减动效:针织面直接在,圆点直接落位')
-  const star = inst(def, { look: { style: 'STARDUST' } }); star._v = 'pyramid'; star._showScene = () => { star.shown = true }; star._at = () => {}; star._gateIntro(star.data.info)
-  assert.ok(star.shown); assert.equal(star._rot, 0, '第 3 章:从上一章那面转过来')
+  // xfer-gates:业主「和 HTML 一模一样」—— 星尘门是真 CSS 3D 三棱锥(原型 prism.js),不再是画布 2D 投影;转动交给 gate-prism.wxs
+  const star = inst(def, { look: { style: 'STARDUST' }, faces: [{ cover: 'p' }, { cover: 'c' }, { cover: 't' }] }); star._v = 'pyramid'; star._showScene = () => { star.shown = true }; star._at = () => {}; star._gateIntro(star.data.info)
+  assert.ok(!star.shown, '不再画画布三棱锥')
+  assert.deepEqual(star.data.pyr.faces.map((f) => f.img), ['t', 'p', 'c'], '第 3 章:这一章在 2 号面、上一章在 1 号面')
+  assert.deepEqual([star.data.prism.from, star.data.prism.to], [1, 2], '从上一章那面转过来')
   const legacy = inst(def, {}); legacy._v = 'dots'; legacy._gateIntro(legacy.data.info)
   assert.ok(legacy.assembled.dots)
 })
@@ -133,7 +136,8 @@ test('card.wxs:转着落下来停在正面;轻点翻到背面;拖动按惯性落
   const src = fs.readFileSync(path.join(DIR, 'card.wxs'), 'utf8')
   const code = src.replace(/\/\*[\s\S]*?\*\//g, '')
   assert.doesNotMatch(code, /setData|'height'|min-height|'width'/)
-  assert.deepEqual([...code.matchAll(/setStyle\(\{ '?([\w-]+)'?:/g)].map((m) => m[1]).sort(), ['background-position', 'transform'])
+  // xfer-gates:原型 .sc__glare 高光跟手指,也只写 transform
+  assert.deepEqual([...new Set([...code.matchAll(/setStyle\(\{ '?([\w-]+)'?:/g)].map((m) => m[1]))].sort(), ['background-position', 'transform'])
 })
 
 test('门与卡不加关键帧、不过渡布局属性', () => {
@@ -176,4 +180,35 @@ test('城市街景(业主决定 2):预渲染静帧走 OSS,五个时段 × 3 帧�
   assert.equal((wxml.match(/<image class="look-city" src="\{\{lookCity\}\}"/g) || []).length, 2)
   assert.match(wxml, /look-city__credit[^>]*>\{\{lookCityCredit\}\}/)
   assert.equal(cb.CREDIT, 'Littlest Tokyo · Glen Fox · CC BY 4.0')
+})
+
+/* xfer-gates:星尘门的真 3D 三棱锥(原型 prism.js pyramid(250, {tiltX:-10}))—— 面的几何、gate-prism.wxs 的转面与摆动 */
+function loadPrism(clock) {
+  const src = fs.readFileSync(path.join(ROOT, 'pages/play/utils/wxs/gate-prism.wxs'), 'utf8')
+  const module = { exports: {} }
+  vm.runInNewContext(src, { module, Math, Number, getDate: () => ({ getTime: () => clock.t }) })
+  return module.exports
+}
+test('gate-prism:面是 rotateY(i·120) translateZ(r) rotateX(tilt) 的三角面;转一面 650ms 停在这一章那面;之后 ±7° 摆;减动效直接到位不摆', () => {
+  const geo = G.prismGeom(1)
+  assert.equal(Math.round(geo.Hh), 255); assert.equal(geo.r.toFixed(2), '72.17'); assert.equal(geo.tilt.toFixed(1), '15.8')
+  const lay = G.prismLayout([{ cover: 'p' }, { cover: 'c' }, { cover: 't' }], 0, 1)
+  assert.equal(lay.rise, true, '第一章升起')
+  assert.match(lay.faces[1].style, /transform:rotateY\(120deg\) translateZ\(72\.17px\) rotateX\(15\.802deg\)/)
+  const clock = { t: 0 }, P = loadPrism(clock)
+  const rot = { style: {}, setStyle(s) { Object.assign(this.style, s) } }
+  const sh = [0, 1, 2].map(() => ({ style: {}, setStyle(s) { Object.assign(this.style, s) } }))
+  const frames = [], ins = { getState: ((st) => () => st)({}), selectComponent: () => rot, selectAllComponents: (q) => (q === '.cfp__sh' ? sh : []), requestAnimationFrame: (f) => frames.push(f) }
+  const ry = () => -Number(/rotateY\((-?[\d.]+)deg\)/.exec(rot.style.transform)[1])
+  P.arm(G.prismMotion(3, 1, false), null, ins)
+  assert.equal(ry(), 240, '先正对上一章那面')
+  const run = (ms) => { const end = clock.t + ms; while (clock.t < end && frames.length) { clock.t += 16; frames.shift()() } }
+  run(380 + 660)
+  assert.ok(Math.abs(ry() - 360) <= 7.01, '转到这一章那面(只沿一个方向转一面)')
+  assert.equal(Number(sh[0].style.opacity) < 0.1, true, '正对的面不压暗')
+  assert.ok(Number(sh[1].style.opacity) > 0.8, '背过去的面压暗到 .85')
+  run(900); assert.notEqual(ry(), 360, '转完以后左右摆')
+  const st2 = {}, ins2 = Object.assign({}, ins, { getState: () => st2 }), f0 = frames.length
+  P.arm(G.prismMotion(3, 1, true), null, ins2); frames.splice(f0).forEach((f) => f())
+  assert.equal(ry(), 360, '减动效:直接到这一章那面,不摆'); assert.equal(st2.run, false)
 })

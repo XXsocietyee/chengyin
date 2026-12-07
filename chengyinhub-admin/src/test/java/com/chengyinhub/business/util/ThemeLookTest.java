@@ -121,4 +121,22 @@ class ThemeLookTest
         assertEquals("{\"style\":\"SURVIVAL\",\"params\":{\"climate\":\"FOG\"},\"transition\":\"AUTO\",\"storyFont\":\"HAND\"}",
                 ThemeLook.normalize("{\"style\":\"SURVIVAL\",\"params\":{\"climate\":\"FOG\"}}"));
     }
+    /** xfer-20261207 HOME 编辑器:通用外观项任何主题可配,不设 = 跟随风格;键序与小程序 serializeLook 一致;圣诞不是可选的一款。 */
+    @Test
+    void universalLookOptionsAreOptionalUppercaseAndOrdered()
+    {
+        assertEquals("{\"style\":\"PAPER\",\"params\":{},\"transition\":\"AUTO\",\"storyFont\":\"HAND\",\"palette\":\"RED\","
+                        + "\"gate\":\"CYBER\",\"pop\":\"STARDUST\",\"bag\":\"SURVIVAL\",\"answer\":\"PAPER\",\"weather\":\"SNOW\",\"tod\":\"DUSK\","
+                        + "\"press\":\"PLAIN\",\"intro\":\"OFF\",\"companion\":\"CAT\"}",
+                ThemeLook.normalize("{\"companion\":\"cat\",\"intro\":\"off\",\"press\":\"plain\",\"tod\":\"dusk\",\"weather\":\"snow\",\"answer\":\"paper\","
+                        + "\"bag\":\"survival\",\"pop\":\"stardust\",\"gate\":\"cyber\",\"palette\":\"red\",\"style\":\"paper\"}"));
+        assertEquals("{\"style\":\"CYBER\",\"params\":{},\"transition\":\"AUTO\",\"storyFont\":\"HAND\"}",
+                ThemeLook.normalize("{\"style\":\"CYBER\",\"gate\":\"\",\"companion\":null}"));
+        assertThrows(IllegalArgumentException.class, () -> ThemeLook.normalize("{\"style\":\"CYBER\",\"pop\":\"XMAS\"}"));
+        assertThrows(IllegalArgumentException.class, () -> ThemeLook.normalize("{\"style\":\"CYBER\",\"gate\":\"PYRAMID\"}"));
+        assertThrows(IllegalArgumentException.class, () -> ThemeLook.normalize("{\"style\":\"CYBER\",\"weather\":\"SAND\"}"));
+        assertThrows(IllegalArgumentException.class, () -> ThemeLook.normalize("{\"style\":\"SURVIVAL\",\"weather\":\"RAIN\"}"));
+        assertThrows(IllegalArgumentException.class, () -> ThemeLook.normalize("{\"style\":\"CYBER\",\"intro\":true}"));
+        assertThrows(IllegalArgumentException.class, () -> ThemeLook.normalize("{\"style\":\"CYBER\",\"companion\":\"DOG\"}"));
+    }
 }

@@ -28,7 +28,8 @@ test('R3-2 相册查看器 / 抽卡 / 弹球 / 抛硬币 / 主按钮读外观 to
   const rj = read('pages/playkit/components/playkit-random/index.js')
   assert.doesNotMatch(rj, /#0b6adc|#d99a16|#c5372f/)   // 2026-12-07 kitsB:原型翻卡牌面是外观墨色玻璃,卡池轮转底色随详情页一起删除
   const bl = read('pages/playkit/components/playkit-ballshake/index.wxss')
-  assert.match(bl, /background: var\(--pk-embed-bg, #0a0a0b\)/)
+  // 2026-12-07 业主:与 HTML 原型一致(kitsC):弹球不再铺黑整屏,场地是 .bs 那块控件底色圆角区(读外观 --gk-tile)
+  assert.match(bl, /\.bl__field \{[^}]*background: var\(--gk-tile, rgba\(127, 127, 127, \.08\)\)/)
   assert.match(read('pages/playkit/components/playkit-coinflip/index.wxss'), /var\(--pk-card-bg, var\(--pk-embed-bg, #000\)\)/)
   assert.match(read('pages/playkit/style/play-surface.wxss'), /background: var\(--lk-a, var\(--cy-comp-btn-primary-bg, #FFF\)\);/)
 })

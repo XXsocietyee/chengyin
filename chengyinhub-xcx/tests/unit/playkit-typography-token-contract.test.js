@@ -183,17 +183,18 @@ function assertDeviation(readSource = file => fs.readFileSync(path.join(ROOT, fi
   // 2026-11-24 F02 业主默认 L02-032:掷骰「一颗 / 两颗」切换整块去掉,.dz__segb 随之删除,再去掉 1 处
   // 2026-11-24 F02 业主默认 L02-147:分支剧情永远不显示的反馈块 .br__fb / .br__fb-h 删除,再去掉 2 处
   // 2026-12-07 抽卡改点按扇面(业主「按钮,不要滑动」),牌堆下方「换一张 / 就这张」两颗手势提示按钮 .dk__actbtn 删除,再去掉 1 处
-  // 2026-12-07 kitsB:互动组改照原型 .gk 卡(业主「与 HTML 完全一致」),猜数字滚筒 / 九宫格棋子 / 猜图海报 / 预测转盘 / 找东西 / 翻卡详情页的旧字号规则随旧版删除,120 → 92
-  assert.equal(count, 92, '基线 92 处不能缩小')
+  // 2026-12-07 合入:互动组用 kitsB 基线,问答/挑战组用 kitsA/kitsC 基线,两边删掉的旧字号都不留
+  assert.equal(count, 77, '基线 77 处不能缩小')
 }
 
-test('92 处字号相对原稿的偏差不超过 4px（375px / scale=1）', () => {
+test('77 处字号相对原稿的偏差不超过 4px（375px / scale=1）', () => {
   assertDeviation()
 })
 
 test('偏差负控：显示档超限必须判红，恰好 4px 仍通过', () => {
   assertDeviation()
-  const changed = tokenSource.replace(/(--cy-play-display-xl:\s*)112rpx/, '$1' + '114rpx')
+  // 2026-12-07 业主:与 HTML 原型一致(kitsC)—— 玩法屏不再用 --cy-play-display-xl(掷骰 / 计步读数改原型 48px / 46px → data-2xl),负控改拨 data-2xl
+  const changed = tokenSource.replace(/(--cy-type-data-2xl:\s*)84rpx/, '$1' + '104rpx')
   assert.notEqual(changed, tokenSource, '负控未改变真实 token')
   assert.throws(() => assertDeviation(undefined, changed), /超过 4px/)
 })
@@ -202,12 +203,13 @@ test('偏差负控：丢声明、未知表达式、缺失或循环 token 不得�
   const file = 'pages/playkit/components/playkit-diceroll/index.wxss'
   const original = fs.readFileSync(path.join(ROOT, file), 'utf8')
   for (const replacement of ['', 'font-size: var(--cy-not-defined);', 'font-size: calc(112rpx + 2rpx);']) {
-    const changed = original.replace(/font-size:\s*var\(--cy-play-display-xl\);/, replacement)
+    // 2026-12-07 业主:与 HTML 原型一致(kitsC)—— 掷骰点数改用 data-2xl(原型 .d3-total 48px),负控跟着换样本声明
+    const changed = original.replace(/font-size:\s*var\(--cy-type-data-2xl\);/, replacement)
     assert.notEqual(changed, original)
     assert.throws(() => assertDeviation(p => p === file ? changed : fs.readFileSync(path.join(ROOT, p), 'utf8')),
       /字号声明丢失|token 缺失|无法解析字号/)
   }
-  const cyclic = tokenSource.replace(/(--cy-play-display-xl:\s*)112rpx/, '$1var(--cy-play-display-xl)')
+  const cyclic = tokenSource.replace(/(--cy-type-data-2xl:\s*)84rpx/, '$1var(--cy-type-data-2xl)')
   assert.throws(() => assertDeviation(undefined, cyclic), /token 循环/)
 })
 
@@ -216,8 +218,8 @@ test('偏差负控：追加覆盖字号或同名规则必须判红', () => {
   const file = 'pages/playkit/components/playkit-diceroll/index.wxss'
   const original = fs.readFileSync(path.join(ROOT, file), 'utf8')
   for (const changed of [
-    original.replace('font-size: var(--cy-play-display-xl);',
-      'font-size: var(--cy-play-display-xl); font-size: var(--cy-play-display-5xl);'),
+    original.replace('font-size: var(--cy-type-data-2xl);',
+      'font-size: var(--cy-type-data-2xl); font-size: var(--cy-play-display-5xl);'),
     original + '\n.dz__sum { font-size: var(--cy-play-display-5xl); }',
   ]) {
     assert.notEqual(changed, original)

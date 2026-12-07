@@ -158,5 +158,6 @@ test('显形档整屏取景时不出现玩法页的「输入地址」(用户 202
 test('显形档动效只走 transition,不新增 keyframes(全仓只减不增)', () => {
   const wxss = read('pages/playkit/components/playkit-scan/index.wxss')
   const frames = (wxss.match(/@keyframes\s+[\w-]+/g) || [])
-  assert.deepEqual(frames, ['@keyframes sc-scan'], '只允许原有的扫描线那一条')
+  // 2026-12-07 业主:与 HTML 原型一致(kitsC)—— 扫描线不再常驻循环,只在扫中后由 transition 扫一趟(.scan2.go),sc-scan 随之删除
+  assert.deepEqual(frames, [], '扫码这一屏不再有任何 @keyframes')
 })

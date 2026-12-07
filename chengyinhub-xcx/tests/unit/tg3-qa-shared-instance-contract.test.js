@@ -125,12 +125,12 @@ test('only server receipt updates produce pass/failure feedback; the next theme 
   assert.equal(mounted.instance.data.passed, false); assert.equal(mounted.instance.data.feedback, '');
   const wrong = FIRST(); Object.assign(wrong.playKit.qa, { judge: true, attempts: 1, lastFeedback: '原服务端错误回执' });
   mounted.render(wrong); assert.equal(mounted.instance.data.feedback, '原服务端错误回执');
-  assert.equal(mounted.instance.data.ctaLabel, '确认选择', 'F04:单选答错后仍是先选再确认');
+  assert.equal(mounted.instance.data.ctaLabel, '确认', 'F04:单选答错后仍是先选再确认');  // 2026-12-07 业主「与 HTML 一模一样」:原型 qaPick 主钮写「确认」
   const passed = FIRST(); Object.assign(passed.playKit.qa, { judge: true, passed: true, finished: true, attempts: 2, lastFeedback: '原服务端成功回执' });
   mounted.render(passed); assert.equal(mounted.instance.data.ctaLabel, '继续');
   mounted.instance.onCta(); assert.equal(mounted.events.at(-1).name, 'continue');
   mounted.render(SECOND()); assert.equal(mounted.instance.data.passed, false); assert.equal(mounted.instance.data.feedback, '');
-  assert.equal(mounted.instance.data.ctaLabel, '确认选择');
+  assert.equal(mounted.instance.data.ctaLabel, '确认');  // 2026-12-07 业主「与 HTML 一模一样」:原型 qaPick 主钮写「确认」
   for (const option of mounted.instance.data.optionList) {
     assert.equal(Object.hasOwn(option, 'correct'), false); assert.equal(Object.hasOwn(option, 'isCorrect'), false);
   }
