@@ -637,7 +637,8 @@ function assertNoMainMapLayer(wxml) {
     || (/class="finsheet__routemap"/.test(m) && /wx:if="\{\{routeMap\.points\.length && !routeCard\.error\}\}"/.test(m))
     || (/class="story-map__map"/.test(m) && /wx:if="\{\{storyMap\}\}"/.test(m))
     // 2026-09-23 用户:左上角常驻雷达小地图 —— 只在上面没有任何遮盖层时挂载(大地图 / 章节门 / 菜单 / 结局 / 相册 / 整屏玩法都卸掉)
-    || (/class="fx-story__radar-map"/.test(m) && /wx:if="\{\{!storyMap && !chapterGate\.show && !sessionToolsOpen && !previewEnding\.show && !themeBackpackOpen && !album\.show && !playKit\.show/.test(m)))
+    // 2026-12-07 parity2:业主「和 HTML 一模一样」—— 雷达有原型平面图(radarImg)时不铺腾讯图,仍是同一张左上雷达
+    || (/class="fx-story__radar-map"/.test(m) && /wx:if="\{\{(?:!radarImg && )?!storyMap && !chapterGate\.show && !sessionToolsOpen && !previewEnding\.show && !themeBackpackOpen && !album\.show && !playKit\.show/.test(m)))
   assert.equal(allowed.length, maps.length, '页面只允许完成页回放与路线卡、罗盘大地图与左上角雷达四张地图:' + maps.join(' | '))
   assert.ok(maps.some((m) => /class="finsheet__map-native"/.test(m)), '完成页路径回放那张不能丢')
 }

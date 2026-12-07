@@ -23,7 +23,7 @@ Component({
     pal: { type: String, value: 'default' },
     reducedMotion: { type: Boolean, value: false },
   },
-  data: { persp: '', ready: false, segs: [], pins: [], start: null, flag: null, plane: '', vars: '', cam: '', lvN: 0, pinState: [], flagOn: false, cardOn: false, cardOut: false },
+  data: { attr: '\u00a9 OpenStreetMap 贡献者', persp: '', ready: false, segs: [], pins: [], start: null, flag: null, plane: '', vars: '', cam: '', lvN: 0, pinState: [], flagOn: false, cardOn: false, cardOut: false },
   observers: {
     layout(L) { if (L && L.path && !this._L) this._build(L); },
   },

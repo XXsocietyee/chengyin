@@ -15,7 +15,7 @@
     </view>
     <view class="m3__haze"></view>
     <view class="m3__edge"></view>
-    <text class="vm__attr">© OpenStreetMap 贡献者</text>
+    <text class="vm__attr">{{attr}}</text>
   </view>
   <view class="op2__black"></view>
   <view class="m3lv" aria-live="polite"><text class="m3lv__b">{{lvN}}</text><text> / {{pins.length}} 关</text></view>
