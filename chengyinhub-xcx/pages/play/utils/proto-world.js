@@ -11,6 +11,7 @@
 const LC = require('./look-colors.js');
 
 const SKY = { clear: ['#2D5A9C', '#4E7DBC', '#A6C0E2'], snow: ['#AFC4DF', '#7D93AF', '#5C7390'], storm: ['#1A2233', '#10172A', '#090D18'], fog: ['#BDB9AE', '#C1C5C4', '#7B8784'] }; /* ds-ok 原型 weather.js WX 天色 */
+const PAPER_BASE = { DEFAULT: [28, 26, 24], BLUE: [210, 178, 134], RED: [242, 234, 216], YELLOW: [228, 208, 166], WHITE: [244, 240, 230] }; /* 原型 paper.js PAPER.base */
 const WEATHER_OF = { YELLOW: 'clear', BLUE: 'snow', DEFAULT: 'storm', RED: 'storm', WHITE: 'fog' };
 
 function rng(seed) { let a = seed >>> 0 || 1; return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
@@ -43,6 +44,8 @@ function create(look, W, H, o) {
   const w = { fam, W, H, p: 0, v: 0, t: 0, z: 0, last: 0, r: rng(7),
     C: { bg: rgbOf(col.bg), ink: rgbOf(col.ink), acc: rgbOf(col.a), light: LC.luminance(col.bg) > LC.luminance(col.ink) },
     weather: WEATHER_OF[pal] || 'storm' };
+  // parity2:纸本的纸色按原型 paper.js PAPER[pal].base(乌金笺 / 牛皮纸 / 红格信笺 / 旧纸 / 宣纸),不是外观底色
+  if (fam === 'paper' && PAPER_BASE[pal]) w.C.bg = PAPER_BASE[pal];
   init(w); prep(w);
   if (fam === 'survival' && o && o.img && o.canvas && o.canvas.createImage) {
     const img = o.canvas.createImage();
