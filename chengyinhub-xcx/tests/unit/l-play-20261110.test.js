@@ -306,9 +306,9 @@ test('城市定向地点卡:整屏照片 + 玻璃面板(lk-pop),返回在左上,
 
 test('背包插图与入场码适中码块', () => {
   const bag = read('pages/play/theme-backpack.wxml')
-  assert.match(bag, /<view wx:else class="tb-item__illus"><cy-illus name="\{\{item\.illus \|\| 'gem'\}\}" size="150"/)
-  assert.match(bag, /<view class="tb-clue__illus"><cy-illus name="clue"/)
-  assert.match(bag, /<view class="tb-avatar tb-avatar--illus"><cy-illus name="points"/)
+  // 2026-12-07 cloud-bag:业主「和 HTML 一样」—— 原型背包格 / 待领取 / 线索卡没有插图:没有静帧也没有商家图的物品是原型 .itile 字块
+  assert.match(read('pages/play/components/proto-bag/index.wxml'), /<text wx:else class="pb-tile" aria-hidden="true">\{\{item\.initial\}\}<\/text>/)
+  assert.match(bag, /<proto-bag /)
   const bagJs = read('pages/play/utils/theme-backpack.js')
   assert.match(bagJs, /illus: illusFor\(i\.name \|\| gameplay\.valueName\(i\.id, view\)\)/)
   const qr = read('pages/play/components/scene-qr-ticket/index.wxml')

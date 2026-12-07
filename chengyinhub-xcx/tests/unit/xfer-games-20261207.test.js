@@ -96,8 +96,10 @@ test('背包道具预渲染图:按名字认原型五件,商家配了图就不用
   assert.ok(manifest.files.some((m) => m.key === 'upload/xfer-20261207/items/cake.png'), 'OSS 清单登记了')
   const bag = read('pages/play/utils/theme-backpack.js')
   assert.match(bag, /art: i\.image \? '' : itemArtFor\(/)
-  const wxml = read('pages/play/theme-backpack.wxml')
-  assert.match(wxml, /wx:elif="\{\{item\.art\}\}" class="tb-item__art" src="\{\{item\.art\}\}" mode="aspectFit" data-i="\{\{index\}\}" binderror="onThemeItemArtError"/)
+  // 2026-12-07 cloud-bag:背包格搬进 components/proto-bag(原型 .bag2__slot);图挂掉经 bind:arterror 回到页面 onThemeItemArtError
+  const wxml = read('pages/play/components/proto-bag/index.wxml')
+  assert.match(wxml, /wx:elif="\{\{item\.art\}\}" class="pb-art" src="\{\{item\.art\}\}" mode="aspectFit" data-i="\{\{index\}\}" binderror="onArtError"/)
+  assert.match(read('pages/play/theme-backpack.wxml'), /bind:arterror="onThemeItemArtError"/)
 })
 
 test('拍照审核弹出取景:底栏 从相册选 / 快门 / 重拍,提交后 WXS 绿色扫屏;AI 参考分只认服务端', () => {

@@ -124,7 +124,9 @@ test('L02-112 (owner A): backpack, hint pop, spinner and press scaling follow th
   const rules = {
     'pages/play/play-help.wxss': ['.play--reduced-motion .phl__chev{transition:none}', '.play--reduced-motion .phl .cy-mm__spin{animation:none}', '.play--reduced-motion .phl-pop{animation:none}'],
     'pages/play/play-topbar.wxss': ['.play--reduced-motion .chfull__tasks--press{transform:none;}', '.play--reduced-motion .chfull .hud2{transition:none;}'],
-    'pages/play/theme-backpack.wxss': ['.play--reduced-motion .tb-item--press{transform:none}', '.play--reduced-motion .tbp{animation:none}'],
+    'pages/play/theme-backpack.wxss': ['.play--reduced-motion .tbp{animation:none}'],
+    // 2026-12-07 cloud-bag:背包格搬进 components/proto-bag,减动效由组件自己的 reduced-motion 属性挂 .is-rm
+    'pages/play/components/proto-bag/index.wxss': ['.is-rm .pb-slot--press { transform: none; }'],
   };
   for (const [file, list] of Object.entries(rules)) {
     const css = read(file);
@@ -142,7 +144,7 @@ test('L02-114 (owner A): the nine backpack / player sheets share one tb-player-s
     assert.doesNotMatch(w, /--cy-comp-sheet-role-glass/, f);
     n += (w.match(/class="[^"]*\btb-player-sheet\b[^"]*"[^>]*style="--cy-comp-sheet-max-h:calc\(100vh - \{\{chrome\.sheetTop\}\}px\)/g) || []).length;
   }
-  assert.equal(n, 9);
+  assert.equal(n, 8);   // 2026-12-07 cloud-bag:物品详情并进背包弹窗本身(原型 .bag2__det),单独的详情半屏撤掉,9 → 8
   const css = read('pages/play/theme-backpack.wxss');
   assert.match(css, /\.tb-player-sheet\{--cy-comp-sheet-blur:0px;--cy-comp-sheet-role-glass:var\(--cy-comp-sheet-player-glass\);[^}]*--cy-comp-sheet-role-btn-fg:var\(--cy-comp-sheet-player-page\);\}/);
   assert.doesNotMatch(css, /\.tb-item__ini\b/);

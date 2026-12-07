@@ -120,11 +120,11 @@ test('V3-13/14:雷达收起箭头展开时朝上;雷达底图跟主题外观(202
 })
 
 test('V3-16:背包装载一格一块;没有物品时下面是同一张底的空态', () => {
-  const wxml = read('pages/play/theme-backpack.wxml')
-  assert.match(wxml, /class="tb-slots" wx:if="\{\{themeBag\.capacity > 0 && themeBag\.capacity <= 24\}\}"/)
-  assert.match(wxml, /tbAttr\.slots\(themeBag\.used, themeBag\.capacity\)/)
-  // r2-play a1-v3-16:随身物品一行两格方块,空格是灰方块(至少两行),不再是图标 + 文案的空态卡
-  assert.match(wxml, /class="tb-items"[\s\S]*?wx:for="\{\{tbAttr\.pad\(themeBag\.items\.length\)\}\}"/)
+  // 2026-12-07 cloud-bag:业主「和 HTML 一样」—— 装载一格一块改成原型 .bag2__pips(≤24 格时画),随身物品格是原型一行三格(proto-bag)
+  const wxml = read('pages/play/components/proto-bag/index.wxml')
+  assert.match(wxml, /class="pb-pips" wx:if="\{\{pips\.length\}\}"/)
+  assert.match(read('pages/play/components/proto-bag/index.js'), /if \(cap > 0 && cap <= 24\) for \(let i = 0; i < cap; i\+\+\) pips\.push\(i < used\)/)
+  assert.match(wxml, /<view wx:for="\{\{empties\}\}" wx:key="\*this" class="pb-slot"/)
   const wxs = read('pages/play/index.wxml').match(/<wxs module="tbAttr">([\s\S]*?)<\/wxs>/)[1]
   const mod = {}
   new Function('module', wxs)(mod)
