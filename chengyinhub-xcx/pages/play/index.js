@@ -1266,7 +1266,7 @@ Page({
   _suspendForeground() {
     if (this._trail) this._trail.persist();
     if (this._teamTrail) this._teamTrail.pause();
-    this.suspendOrientLifecycle(); this._stopTopbar(); this._stopFlow();
+    this.suspendOrientLifecycle(); this._stopTopbar(); if (this._stopFlow) this._stopFlow();
     this._leadArrivalEpoch = (this._leadArrivalEpoch || 0) + 1; this._leadArriving = false;
     this._playLoadEpoch = (this._playLoadEpoch || 0) + 1;
     this._runRestoreEpoch = (this._runRestoreEpoch || 0) + 1;   // 在途的服务端恢复不再回写
@@ -4832,7 +4832,7 @@ Page({
       this._startStoryDust();   // 内部先停旧粒子(不动状态栏)
     }, 120);
   },
-  onChapterScroll(e) { this.onStoryScroll(e); this._flowScroll(e); },
+  onChapterScroll(e) { this.onStoryScroll(e); if (this._flowScroll) this._flowScroll(e); },
   showChapterGate() {
     const chapter = this.data.chapter || {};
     if (!chapter.id || chapter.ending) return;   // 结局章不弹开场门:它不是路线的第 N 章
@@ -5564,7 +5564,7 @@ Page({
       remainingGameCount: nodes.filter((node) => node.hasTemplate && (mode === 2 && Number(node.merchantId) > 0
         ? node.hasGame && !node.gameDone : !node.done)).length, canContinueGames,
       total: visibleNodes.length, merchantCount, merchantDoneCount, perkOnlyTopic, evidenceCount: evidenceKit.evidenceCards(nodes).length, seatTiles, ringSegs, searchPlaces }, () => { wx.nextTick(() => packDetail.ensure(this)); /* 细节打磨 S4:卡包流光 / 悬浮 */
-      if (chapterChanged) this.openChapterFull(); this._refreshNavRim(); this._flowSync(); if (this._finishTrailWait) this.openFinish();
+      if (chapterChanged) this.openChapterFull(); this._refreshNavRim(); if (this._flowSync) this._flowSync(); if (this._finishTrailWait) this.openFinish();
       wx.nextTick(() => this._measureDeal());   // 布局落定后才量得到瓦片/卡包的真实矩形
       // 探店日:核销完最后一家回到本页(onShow 重拉)时自动弹结算 —— 只认 allDone 上升沿,
       // 重进一个早已完成的主题不重放仪式。经典定向有自己的 completed→openFinish 链,不走这里。
@@ -5966,7 +5966,7 @@ Page({
           that._noteLocAccuracy(loc.accuracy);
           if (typeof that._noteMyTrail === 'function') that._noteMyTrail(loc);
           if (typeof that._onWalkingLocation === 'function') that._onWalkingLocation(loc);
-          that._onFlowLocation();   // xfer FLOW:罗盘针 / 到了 / 边走边听读数,读同一份定位
+          if (typeof that._onFlowLocation === 'function') that._onFlowLocation();   // xfer FLOW:罗盘针 / 到了 / 边走边听读数,读同一份定位
           /* R11 g1(j4 F7):「下一站 · Xm」与罗盘距离跟着走 —— 以前只在 rebuild 时算一次,走到站上还写着出发时的距离。
              文字没变就不 setData(取整到米 / 0.1km,每 tick 比一次很便宜)。 */
           if (that.data.nextNode) {

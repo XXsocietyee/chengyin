@@ -218,6 +218,8 @@ function methods() {
     },
     onWalkVoice() { if (typeof this.toggleStoryAudio === 'function') this.toggleStoryAudio(); this._walkTimers = (this._walkTimers || []).concat(setTimeout(() => { if (this.data.walk && this.data.walk.show) this._walkPaint() }, 300)) },
     _flowScroll(e) {
+      const d = this.data
+      if (!d.chapterFull || !(d.nextNode && d.nextNode.lat) || (d.walk && d.walk.show)) return   // 胶囊不在屏上就不写
       const det = (e && e.detail) || {}
       this._pillState = this._pillState || { last: 0, acc: 0, min: false }
       if (!this._flowViewH) { try { this._flowViewH = (wx.getWindowInfo ? wx.getWindowInfo() : wx.getSystemInfoSync()).windowHeight || 0 } catch (err) { this._flowViewH = 0 } }

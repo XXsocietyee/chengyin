@@ -18521,5 +18521,62 @@
    "errorMessage",
    "rows"
   ]
+ },
+ "C64": {
+  "data": {
+   "state": "ok",
+   "reduced": true,
+   "tickets": [
+    {
+     "id": 9,
+     "no": "No.001",
+     "name": "一猫三主",
+     "cover": "/images/route_city_cover.png",
+     "city": "上海",
+     "kind": "城市定向",
+     "sub": "三个主人，三段下午",
+     "stats": [
+      {
+       "v": "2.4",
+       "k": "公里"
+      },
+      {
+       "v": "4.9",
+       "k": "评分"
+      }
+     ],
+     "live": "30 人已报名"
+    },
+    {
+     "id": 10,
+     "no": "No.002",
+     "name": "迟到情书",
+     "cover": "/images/route_city_cover.png",
+     "city": "上海",
+     "kind": "城市定向",
+     "sub": "",
+     "stats": [],
+     "live": ""
+    }
+   ],
+   "rows": [
+    {
+     "y": 0,
+     "z": 20,
+     "on": true
+    },
+    {
+     "y": 872,
+     "z": 11,
+     "on": false
+    }
+   ],
+   "height": 984
+  },
+  "dropped": [],
+  "switchKeys": [
+   "tickets",
+   "state"
+  ]
  }
 }

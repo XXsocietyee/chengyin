@@ -10,7 +10,7 @@
 .play--reduced-motion .flow-needle{ transition:none; }
 
 /* 边走边听入口:屏底居中的胶囊;往下读收成 44px 圆钮(只缩放字,不动布局) */
-.flow-pill{ position:fixed; left:50%; bottom:calc(var(--cy-space-6) + env(safe-area-inset-bottom)); z-index:30;
+.flow-pill{ position:fixed; left:50%; bottom:calc(var(--cy-space-6) + env(safe-area-inset-bottom)); z-index:107; /* 压过 .chfull(106),低于 .story-map(108) */
   min-width:88rpx; height:88rpx; padding:0 var(--cy-space-4); box-sizing:border-box; display:flex; align-items:center; justify-content:center; gap:var(--cy-space-2);
   border-radius:var(--cy-radius-pill); background:var(--lk-pop, var(--cy-color-bg-elevated)); color:var(--lk-ink, var(--cy-color-text-primary));
   transform:translateX(-50%); transition:transform 220ms ease-out, opacity 220ms ease-out; }
@@ -20,7 +20,7 @@
 .play--reduced-motion .flow-pill, .play--reduced-motion .flow-pill__t{ transition:none; }
 
 /* 地图:这一段 ⇄ 全程 */
-.flow-legtoggle{ position:absolute; right:var(--cy-page-x); z-index:2; min-width:88rpx; height:var(--cy-btn-h); padding:0 var(--cy-space-4); box-sizing:border-box;
+.flow-legtoggle{ position:fixed; right:var(--cy-page-x); z-index:109; /* 压在 .story-map(108)上 */ min-width:88rpx; height:var(--cy-btn-h); padding:0 var(--cy-space-4); box-sizing:border-box;
   display:flex; align-items:center; justify-content:center; border-radius:var(--cy-radius-pill);
   background:var(--cy-color-overlay); color:var(--cy-color-action-primary-fg-on-dark); font-size:var(--cy-type-button); font-weight:600; }
 
