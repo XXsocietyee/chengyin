@@ -64,7 +64,7 @@ public final class ThemeLook
             "drop", "wind", "signal", "fog", "neon", "scan", "decode"));
     /** 底图:作者单独选一套,覆盖按风格推的底图;取值小写,与小程序 theme-look.js MAPS / utils/map-style.js KINDS 同口径。不传 = 按风格。 */
     private static final Set<String> MAPS = set("white", "black", "paper", "2077");
-    private static final List<String> ROOT = Arrays.asList("style", "params", "transition", "storyFont", "palette", "map", "times", "textFx");
+    private static final List<String> ROOT = Arrays.asList("style", "params", "transition", "storyFont", "palette", "map", "times", "textFx", "story");
 
     private ThemeLook()
     {
@@ -224,7 +224,79 @@ public final class ThemeLook
                 }
             }
         }
+        JsonNode story = node.path("story");
+        if (!story.isMissingNode() && !story.isNull())
+        {
+            out.set("story", story(story));
+        }
         return out.toString();
+    }
+
+    /**
+     * 出发前页的故事读数(原型 web/src/world/data.js EXTRA / POV,parity2 2026-12-07):故事年份、领路角色名与开场白、
+     * 多视角人物名。全部可选;未知子字段拒收。
+     */
+    private static ObjectNode story(JsonNode node)
+    {
+        if (!node.isObject())
+        {
+            throw new IllegalArgumentException("故事读数格式不正确");
+        }
+        ObjectNode out = JSON.createObjectNode();
+        for (Iterator<String> it = node.fieldNames(); it.hasNext(); )
+        {
+            String f = it.next();
+            if (!Arrays.asList("year", "guide", "open", "povs").contains(f))
+            {
+                throw new IllegalArgumentException("故事读数不支持字段:" + f);
+            }
+        }
+        JsonNode year = node.path("year");
+        if (!year.isMissingNode() && !year.isNull())
+        {
+            if (!year.canConvertToInt() || year.asInt() < 1 || year.asInt() > 9999)
+            {
+                throw new IllegalArgumentException("故事年份不合法");
+            }
+            out.put("year", year.asInt());
+        }
+        out.put("guide", text(node.path("guide"), 12, "领路角色"));
+        out.put("open", text(node.path("open"), 80, "开场白"));
+        JsonNode povs = node.path("povs");
+        if (!povs.isMissingNode() && !povs.isNull())
+        {
+            if (!povs.isArray() || povs.size() > 6)
+            {
+                throw new IllegalArgumentException("视角人物格式不正确");
+            }
+            ArrayNode list = out.putArray("povs");
+            for (JsonNode p : povs)
+            {
+                list.add(text(p, 8, "视角人物"));
+            }
+        }
+        if (out.path("guide").asText().isEmpty())
+        {
+            out.remove("guide");
+        }
+        if (out.path("open").asText().isEmpty())
+        {
+            out.remove("open");
+        }
+        return out;
+    }
+
+    private static String text(JsonNode v, int max, String label)
+    {
+        if (v.isMissingNode() || v.isNull())
+        {
+            return "";
+        }
+        if (!v.isTextual() || v.asText().trim().length() > max)
+        {
+            throw new IllegalArgumentException(label + "不合法");
+        }
+        return v.asText().trim();
     }
 
     private static String option(JsonNode v, Set<String> allowed, String fallback, String label)

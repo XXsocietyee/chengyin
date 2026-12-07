@@ -9,6 +9,15 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 class ThemeLookTest
 {
     @Test
+    void storyReadoutsForTheBriefPage()
+    {
+        assertEquals("{\"style\":\"STARDUST\",\"params\":{},\"transition\":\"AUTO\",\"storyFont\":\"HAND\",\"story\":{\"year\":1930,\"guide\":\"白袜团长\",\"povs\":[\"周伯\",\"林眠\"]}}",
+                ThemeLook.normalize("{\"style\":\"STARDUST\",\"story\":{\"year\":1930,\"guide\":\" 白袜团长 \",\"povs\":[\"周伯\",\"林眠\"]}}"));
+        assertThrows(IllegalArgumentException.class, () -> ThemeLook.normalize("{\"style\":\"STARDUST\",\"story\":{\"year\":0}}"));
+        assertThrows(IllegalArgumentException.class, () -> ThemeLook.normalize("{\"style\":\"STARDUST\",\"story\":{\"x\":1}}"));
+    }
+
+    @Test
     void absentKeepsOldValueAndBlankResetsToDefault()
     {
         assertNull(ThemeLook.normalize(null));
