@@ -19,6 +19,8 @@
   background: linear-gradient(115deg, rgba(255, 255, 255, 0) 30%, rgba(255, 255, 255, .5) 48%, rgba(255, 255, 255, 0) 62%); } /* ds-ok 金属高光 */
 .ms__n { margin-top: 12rpx; max-width: 300rpx; font-size: 32rpx; font-weight: 700; color: #FFFFFF; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } /* ds-ok 黑卡上的字;完成面板是浅色,主题 token 会被换成深色或品牌蓝 */
 .ms__s { font-size: var(--cy-type-label); color: var(--cy-color-play-ink-muted); }
-.ms__dots { display: flex; gap: 10rpx; margin-top: var(--cy-space-3); }
+.ms__nav { display: flex; align-items: center; gap: var(--cy-space-4); margin-top: var(--cy-space-3); }
+.ms__btn { width: 88rpx; height: 88rpx; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: var(--cy-color-play-story-text); background: rgba(255, 255, 255, .08); } /* ds-ok 2026-12-07 切换按钮(按钮,不要滑动),88rpx 触控 */
+.ms__dots { display: flex; gap: 10rpx; }
 .ms__dot { width: 12rpx; height: 12rpx; border-radius: 6rpx; background: var(--cy-color-play-story-muted); opacity: .4; transition: transform .3s ease, opacity .3s ease; } /* ds-ok: v13 动效原型定值,业主 2026-10-23 要求与原型一致 */
 .ms__dot.is-on { transform: scaleX(2.4); margin: 0 10rpx; opacity: 1; background: var(--cy-color-play-story-text); }
