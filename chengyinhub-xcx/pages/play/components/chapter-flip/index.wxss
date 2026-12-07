@@ -213,7 +213,7 @@
 .cf--gate .fold.is-open .fold__p--a, .cf--gate .fold.is-open .fold__p--c { transform: none; }
 .cf--gate .fold.is-open .fold__p--a { transition-delay: 0.45s; }
 .cf--gate .fold__k { max-width: 86%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 22rpx; font-weight: 600; letter-spacing: 0.4em; color: var(--lk-mute, rgba(36,24,15,0.56)); } /* ds-ok */
-.cf--gate .fold__ch { font-size: 52rpx; font-weight: 700; line-height: 1.05; letter-spacing: 0.08em; font-family: "Songti SC","STSong","Songti",serif; }
+.cf--gate .fold__ch { font-size: 52rpx; font-weight: 700; line-height: 1.05; letter-spacing: 0.08em; font-family: "Songti SC","STSong","Songti",serif; } /* ds-ok 折信竖排章名,跟原型字号 */
 .cf--gate .fold__rules { width: 70%; height: 2rpx; background: rgba(36,24,15,0.22); box-shadow: 0 22rpx 0 rgba(36,24,15,0.14), 0 44rpx 0 rgba(36,24,15,0.1); } /* ds-ok 信笺横线 */
 .cf--gate .fold__seal { position: absolute; right: 28rpx; bottom: 36rpx; width: 112rpx; height: 112rpx; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: #A8301F; color: #FFE9DC; font-size: 26rpx; font-weight: 700; letter-spacing: 0.04em; opacity: 0; transform: scale(1.8) rotate(-12deg); transition: opacity 0.2s ease, transform 0.35s cubic-bezier(0.3,1.6,0.5,1); } /* ds-ok 印泥与印文 */
 .cf--gate .fold.is-sealed .fold__seal { opacity: 1; transform: scale(1) rotate(-12deg); }
@@ -235,11 +235,11 @@
 .cfs__sec { padding: 20rpx 0; }
 .cfs__lab { font-size: 22rpx; letter-spacing: 0.18em; color: var(--lk-mute, rgba(243,239,230,0.6)); } /* ds-ok */
 .cfs__bar { margin-top: 16rpx; }
-.cfs__barh { display: flex; justify-content: space-between; font-size: 26rpx; }
+.cfs__barh { display: flex; justify-content: space-between; font-size: 26rpx; } /* ds-ok 纪念卡下分数行,跟卡面字号 */
 .cfs__barv { font-variant-numeric: tabular-nums; font-weight: 700; }
 .cfs__track { height: 8rpx; margin-top: 10rpx; border-radius: 999rpx; overflow: hidden; background: rgba(243,239,230,0.16); } /* ds-ok */
 .cfs__fill { height: 100%; border-radius: 999rpx; background: var(--lk-a, #FFCF7A); } /* ds-ok */
-.cfs__line { margin-top: 12rpx; font-size: 28rpx; line-height: 1.5; }
+.cfs__line { margin-top: 12rpx; font-size: 28rpx; line-height: 1.5; } /* ds-ok 纪念卡下评语,跟卡面字号 */
 .cfs__empty { margin-top: 12rpx; font-size: 26rpx; color: var(--lk-mute, rgba(243,239,230,0.6)); } /* ds-ok */
 .cfs__chips { display: flex; flex-wrap: wrap; gap: 12rpx; margin-top: 12rpx; }
 .cfs__chip { padding: 8rpx 16rpx; border-radius: 999rpx; font-size: 24rpx; background: rgba(255,207,122,0.18); } /* ds-ok */
