@@ -63,6 +63,19 @@ function layoutFromCoords(coords) {
 }
 
 function routeDist(L, k) { return L.cum[L.stopPts[clamp(k, 0, L.stopPts.length - 1)].k]; }
+/** 经纬度落到 stopPts 的最近一站(烘图清单与现算布局都带 x0/y0)。对不上返回 -1。 */
+function stopIndexFor(L, lng, lat) {
+  if (!L || !L.stopPts || L.stopPts.length < 1 || L.x0 == null || L.y0 == null) return -1;
+  const x = Number(lng); const y = Number(lat);
+  if (!isFinite(x) || !isFinite(y)) return -1;
+  const q = mercPx(L.z || Z, x, y); const px = q.x - L.x0; const py = q.y - L.y0;
+  let bi = 0; let bd = Infinity;
+  for (let i = 0; i < L.stopPts.length; i++) {
+    const p = L.stopPts[i]; const d = (p.x - px) * (p.x - px) + (p.y - py) * (p.y - py);
+    if (d < bd) { bd = d; bi = i; }
+  }
+  return bi;
+}
 function routePos(L, dist) {
   const c = L.cum; let lo = 1; let hi = c.length - 1;
   while (lo < hi) { const mid = (lo + hi) >> 1; if (c[mid] < dist) lo = mid + 1; else hi = mid; }
@@ -108,6 +121,8 @@ function bezier(x1, y1, x2, y2) {
   return (x) => { if (x <= 0) return 0; if (x >= 1) return 1; let t = x; for (let i = 0; i < 8; i++) { const e = X(t) - x; const d = dX(t); if (Math.abs(e) < 1e-5 || !d) break; t -= e / d; } return Y(clamp(t, 0, 1)); };
 }
 const EASE_BLACK = bezier(0.4, 0, 0.2, 1);
+const EASE_CLOUD = bezier(0.4, 0, 0.3, 1);          // 原型 @keyframes m3cloud 的 cubic-bezier(.4,0,.3,1),3.2s
+const CLOUD_MS = 3200;
 const EASE_STD = bezier(0.25, 0.1, 0.25, 1);          // CSS ease(.m3__haze 1.2s、.m3lv opacity .3s)
 const EASE_LV = bezier(0.2, 0.9, 0.3, 1);             // .m3lv transform .4s
 const EASE_POP = bezier(0.2, 0.9, 0.25, 1);           // .op2__pop transform .9s
@@ -156,6 +171,12 @@ function timeline(L, opt) {
     const st = { t, pins, total };
     const black = t < T_BLACK ? 1 : 1 - EASE_BLACK(clamp((t - T_BLACK) / BLACK_MS, 0, 1));
     st.black = +black.toFixed(3);
+    // 三团云:黑幕开始退的那一帧从 scale(1) opacity 0.9 放到 scale(2.6) opacity 0,3.2s。不新增关键帧,由组件每帧写样式。
+    if (t < T_BLACK) st.cloud = { o: 0, s: 1 };
+    else {
+      const e = EASE_CLOUD(clamp((t - T_BLACK) / CLOUD_MS, 0, 1));
+      st.cloud = { o: +(0.9 * (1 - e)).toFixed(3), s: +(1 + 1.6 * e).toFixed(4) };
+    }
     let cam; let d; let me;
     if (t < rideStart) { cam = Object.assign({}, f); d = 0; me = L.stopPts[0]; }
     else if (t < rideEnd) { const c = camAt(t - rideStart); cam = c; d = c.d; me = c.me; }
@@ -216,9 +237,136 @@ function popScale(k) { // .4 → 1.2(60%)→ 1,曲线 cubic-bezier(.3,1.7,.45,1)
 }
 function bumpScale(k) { return k >= 1 ? 1 : k < 0.4 ? lerp(1, 1.35, POP(k / 0.4)) : lerp(1.35, 1, POP((k - 0.4) / 0.6)); }
 
+const EASE_ETA = bezier(0.2, 0.9, 0.3, 1);            // 原型 .m3eta transform .5s cubic-bezier(.2,.9,.3,1)
+const EASE_CARD = bezier(0.2, 0.95, 0.25, 1.04);      // 原型 v4.css .rcard 1.1s
+
+/**
+ * 第二章起的章间骑行(原型 vmap.js vmLeg):镜头从当前站贴着路开到下一站(低、55°、朝行进方向),
+ * 米数和分钟按走过的比例倒数,到站后推进到下一站,路线卡从底下升起。
+ * opt = { W, H, a, b, meters, minutes, reduced }
+ * a/b 是 stopPts 下标。reduced 直接落在这一段的俯视终点,卡已在位(原型 RM.matches)。
+ */
+function legTimeline(L, opt) {
+  opt = opt || {};
+  const n = L.stopPts.length;
+  const a = clamp(opt.a | 0, 0, n - 1);
+  const b = clamp(opt.b == null ? Math.min(n - 1, a + 1) : opt.b | 0, 0, n - 1);
+  const d0 = routeDist(L, a);
+  const d1 = routeDist(L, b);
+  const span = Math.max(1, d1 - d0);
+  const A = L.stopPts[a];
+  const Bpt = L.stopPts[b];
+  const pad = 300;
+  const vw = 390;
+  const vh = 470;
+  const bw = Math.abs(A.x - Bpt.x) + pad;
+  const bh = Math.abs(A.y - Bpt.y) + pad;
+  const lvs = Math.min(1.6, vw / bw, vh / bh);
+  const pins = Math.max(0, n - 2);
+  const meters = Math.max(0, Math.round(Number(opt.meters) || 0));
+  const minutes = Math.max(1, Math.round(Number(opt.minutes) || 1));
+  const pinOf = () => {
+    const out = [];
+    for (let i = 0; i < pins; i++) {
+      const k = i + 1;
+      out.push({ on: k <= a, pass: false, sc: 1, next: k === b });
+    }
+    return out;
+  };
+  const settled = () => {
+    const end = { x: (A.x + Bpt.x) / 2, y: (A.y + Bpt.y) / 2 + 70 / lvs, s: lvs, rot: 0, tilt: 0 };
+    return {
+      t: 0, leg: true, cam: end, d: d1, me: { x: Bpt.x, y: Bpt.y }, pin: pinOf(),
+      lvN: 0, lv: { o: 0, y: -10 }, lvBump: 1, black: 0, haze: 0, flag: b === n - 1,
+      cloud: { o: 0, s: 1 }, sweep: null, card: null, legCard: { y: 0, on: true },
+      eta: { o: 0, y: -14, m: 0, min: 1, k: 1 }, done: true,
+    };
+  };
+  if (opt.reduced) return { frameAt: settled, T_END: 0, rideEnd: 0, cardAt: 0, a, b };
+
+  const WAIT = 350;
+  const RIDE = clamp((d1 - d0) / 260 * 1000, 1600, 3200);
+  const TWEEN = 1100;
+  const CARD = 1100;
+  const rideStart = WAIT;
+  const rideEnd = WAIT + RIDE;
+  const tweenEnd = rideEnd + TWEEN;
+  const T_END = tweenEnd + CARD;
+  const startRot = -Math.PI / 2 - heading(L, d0);
+  const start = { x: A.x, y: A.y, s: 1.3, tilt: 55, rot: startRot };
+  const dest = { x: Bpt.x, y: Bpt.y + 40 / 1.7, s: 1.7, tilt: 46 };
+  const cache = [];
+  let rot = startRot;
+  let last = 0;
+  for (let u = 0; u <= RIDE + STEP; u += STEP) {
+    const uu = Math.min(u, RIDE);
+    const dt = Math.min(0.05, (u - last) / 1000);
+    last = u;
+    const e = io3(clamp(uu / Math.max(1, RIDE), 0, 1));
+    const d = lerp(d0, d1, e);
+    const p = routePos(L, d);
+    const want = -Math.PI / 2 - heading(L, d);
+    let dr = want - rot;
+    dr = Math.atan2(Math.sin(dr), Math.cos(dr));
+    rot += dr * (1 - Math.exp(-dt * 3.2));
+    cache.push({ x: p.x, y: p.y, rot, d, me: p });
+    if (uu >= RIDE) break;
+  }
+  const endCam = cache[cache.length - 1];
+  const camAt = (u) => {
+    const i = clamp(Math.floor(u / STEP), 0, cache.length - 1);
+    const j = Math.min(cache.length - 1, i + 1);
+    const w = clamp(u / STEP - i, 0, 1);
+    const p = cache[i];
+    const q = cache[j];
+    return {
+      x: lerp(p.x, q.x, w), y: lerp(p.y, q.y, w), s: 1.3, tilt: 55, rot: lerp(p.rot, q.rot, w),
+      d: lerp(p.d, q.d, w), me: { x: lerp(p.me.x, q.me.x, w), y: lerp(p.me.y, q.me.y, w) },
+    };
+  };
+
+  function frameAt(t) {
+    let cam; let d; let me;
+    if (t < rideStart) { cam = start; d = d0; me = routePos(L, d0); }
+    else if (t < rideEnd) { const c = camAt(t - rideStart); cam = c; d = c.d; me = c.me; }
+    else {
+      const k = clamp((t - rideEnd) / TWEEN, 0, 1); const e = io3(k);
+      cam = {
+        x: lerp(endCam.x, dest.x, e), y: lerp(endCam.y, dest.y, e),
+        s: lerp(1.3, dest.s, e), tilt: lerp(55, dest.tilt, e), rot: endCam.rot,
+      };
+      d = d1; me = Bpt;
+    }
+    const prog = clamp((d - d0) / span, 0, 1);
+    let etaO = 0; let etaY = -14;
+    if (t >= rideStart && t < tweenEnd) {
+      etaO = EASE_STD(clamp((t - rideStart) / 300, 0, 1));
+      etaY = -14 * (1 - EASE_ETA(clamp((t - rideStart) / 500, 0, 1)));
+    } else if (t >= tweenEnd) {
+      etaO = 1 - EASE_STD(clamp((t - tweenEnd) / 300, 0, 1));
+      etaY = -14 * EASE_ETA(clamp((t - tweenEnd) / 500, 0, 1));
+    }
+    const ck = t < tweenEnd ? 0 : clamp((t - tweenEnd) / CARD, 0, 1);
+    const ce = EASE_CARD(ck);
+    const hz = t < rideStart ? 0 : t < rideEnd ? 1 : 1 - EASE_STD(clamp((t - rideEnd) / 1200, 0, 1));
+    return {
+      t, leg: true, cam, d, me: { x: me.x, y: me.y }, pin: pinOf(),
+      lvN: 0, lv: { o: 0, y: -10 }, lvBump: 1, black: 0, haze: +hz.toFixed(3), flag: b === n - 1,
+      cloud: { o: 0, s: 1 }, sweep: null, card: null,
+      legCard: { y: +((1 - ce) * 135).toFixed(2), on: ck > 0 },
+      eta: {
+        o: +etaO.toFixed(3), y: +etaY.toFixed(2),
+        m: Math.round(meters * (1 - prog)), min: Math.max(1, Math.round(minutes * (1 - prog))), k: +prog.toFixed(3),
+      },
+      done: t >= T_END,
+    };
+  }
+  return { frameAt, T_END, rideEnd, cardAt: tweenEnd, a, b };
+}
+
 /** 相机 → CSS(原型 Map3D.apply:相机点在屏 50% / 60%) */
 function camCss(c) {
   return 'transform:rotateX(' + c.tilt.toFixed(2) + 'deg) rotate(' + c.rot.toFixed(4) + 'rad) scale(' + c.s.toFixed(4) + ') translate(' + (-c.x).toFixed(1) + 'px,' + (-c.y).toFixed(1) + 'px)';
 }
 
-module.exports = { T_LOAD, layoutFromManifest, layoutFromCoords, routePos, routeDist, heading, overview, segments, timeline, camCss, mercPx, io3, bezier };
+module.exports = { T_LOAD, layoutFromManifest, layoutFromCoords, routePos, routeDist, stopIndexFor, heading, overview, segments, timeline, legTimeline, camCss, mercPx, io3, bezier };

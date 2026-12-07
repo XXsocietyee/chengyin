@@ -1,5 +1,5 @@
 <!-- 开场路线飞越(原型 vmOpening;版式 / 样式底稿由 scripts/_proto2wxml.js 从原型 .scr.vmop 导出)。 -->
-<view class="op m3--{{kind}} look-{{look}} pal-{{pal}}" style="--glow:{{glow}};{{persp}}{{vars}}" aria-role="img" aria-label="路线总览">
+<view class="op m3--{{kind}} look-{{look}} pal-{{pal}} {{leg ? 'is-leg' : ''}}" style="--glow:{{glow}};{{persp}}{{vars}}" aria-role="img" aria-label="{{leg ? '前往下一站' : '路线总览'}}">
   <view class="m3" bindtouchend="onSkip">
     <view class="m3__cam" style="{{cam}}">
       <view class="m3__plane" style="{{plane}}" wx:if="{{ready}}">
@@ -17,8 +17,24 @@
     <view class="m3__edge"></view>
     <text class="vm__attr">{{attr}}</text>
   </view>
+  <!-- 三团云:黑幕下面。放大和淡出由时间线每帧写 --clo / --cls,不用新的 @keyframes。 -->
+  <view class="m3cloud" wx:if="{{!leg && !reducedMotion}}">
+    <view class="m3cloud__i"></view>
+    <view class="m3cloud__i m3cloud__i--2"></view>
+    <view class="m3cloud__i m3cloud__i--3"></view>
+  </view>
   <view class="op2__black"></view>
-  <view class="m3lv" aria-live="polite"><text class="m3lv__b">{{lvN}}</text><text> / {{pins.length}} 关</text></view>
+  <view class="m3lv" wx:if="{{!leg}}" aria-live="polite"><text class="m3lv__b">{{lvN}}</text><text> / {{pins.length}} 关</text></view>
+  <view class="m3eta" wx:if="{{leg}}" aria-live="polite"><text class="m3eta__b">{{etaM}} 米</text><text class="m3eta__s">约 {{etaMin}} 分钟 · {{etaName}}</text><view class="m3eta__bar"></view></view>
+  <view class="rcard {{cardOut ? 'out' : ''}}" wx:if="{{leg && legOn}}">
+    <text class="rcard__k">{{legKicker}}</text>
+    <view class="rcard__row">
+      <text class="rcard__t">{{legTitle}}</text>
+      <view class="rcard__min"><text class="rcard__mb">{{legMinText}}</text><text class="rcard__ms">{{legMetersText}}</text></view>
+    </view>
+    <text class="rcard__st" wx:if="{{legAddr}}">{{legAddr}}</text>
+    <view class="rcard__go" bindtap="onGo" aria-role="button" aria-label="{{legGo}}" hover-class="rcard__go--on" hover-stay-time="80">{{legGo}}</view>
+  </view>
   <view class="op2__popw {{cardOn ? 'on' : ''}}" wx:if="{{cardOn && card}}">
     <view class="op2__pop {{cardOut ? 'out' : ''}}">
       <text class="op2__k">{{card.city}} · 一条步行路线</text>

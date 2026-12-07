@@ -29,7 +29,7 @@
 .mk--stop.pass .m3pin { background:#2D8CFF; color:#ffffff; box-shadow:0 0 0 3px #ffffff, 0 0 0 10px rgba(45,140,255,.35), 0 0 28px 10px rgba(45,140,255,.65); } /* ds-ok 原型 .m3pass */
 .m3flag { display:flex; flex-direction:column; align-items:flex-start; gap:3px; --mb:-2px; } /* ds-ok 原型定值 */
 .m3flag .m3lab { margin-left:2px; } /* ds-ok 原型定值 */
-.m3flag__svg { width:30px; height:46px; filter:drop-shadow(0 3px 4px rgba(0,0,0,.4)); } /* ds-ok 原型定值 */
+.m3flag__svg { width:30px; height:46px; filter:drop-shadow(0 3px 4px rgba(0,0,0,.4)); transform-origin:4px 14px; transform:skewY(var(--fsk, 0deg)) scaleX(var(--fsx, 1)); } /* ds-ok 原型定值;旗布摆动由时间线写 --fsk / --fsx,对应 m3wave */
 .m3me { display:flex; align-items:center; justify-content:center; width:38px; height:38px; --mb:22px; border-radius:50%; background:var(--lk-ink, #F2F2F0); color:var(--lk-bg, #0A0A0A); font-weight:700; font-size:16px; line-height:1; box-shadow:0 0 0 3px var(--glow), 0 6px 14px rgba(0,0,0,.45); } /* ds-ok 原型 .m3me */
 .m3me__b { font-weight:900; } /* ds-ok 原型定值 */
 .m3me__stem { position:absolute; left:50%; bottom:-22px; width:2px; height:20px; margin-left:-1px; background:linear-gradient(var(--glow), rgba(0,0,0,0)); } /* ds-ok 原型定值 */
@@ -40,6 +40,33 @@
 .vm__attr { position:absolute; right:12px; bottom:8px; z-index:2; font-weight:500; font-size:9.5px; line-height:1; letter-spacing:.02em; color:rgba(255,255,255,.5); } /* ds-ok 原型定值 */
 .m3--light .vm__attr { color:rgba(0,0,0,.45); } /* ds-ok 原型定值 */
 .op2__black { position:absolute; left:0; top:0; right:0; bottom:0; z-index:4; background:#000000; opacity:var(--black, 1); pointer-events:none; } /* ds-ok 原型 .op2__black */
+/* 穿过云层:三团盖住画面,从 scale(1) opacity 0.9 放到 scale(2.6) opacity 0。样式每帧由 --clo / --cls 写入。 */
+.m3cloud { position:absolute; left:0; top:0; right:0; bottom:0; z-index:3; pointer-events:none; opacity:var(--clo, 0); transform:scale(var(--cls, 1)); transform-origin:50% 50%; }
+.m3cloud__i { position:absolute; left:-30%; right:-30%; top:4%; height:46%; border-radius:50%; background:radial-gradient(circle closest-side, rgba(255,255,255,0.75), rgba(255,255,255,0)); filter:blur(6px); } /* ds-ok 原型 .m3cloud i */
+.m3cloud__i--2 { top:34%; left:-50%; }
+.m3cloud__i--3 { top:62%; right:-50%; }
+.is-leg .m3 { perspective-origin:50% 52%; } /* ds-ok 原型 .route3 跟随点在屏高 52% */
+.is-leg .m3__cam { top:52%; } /* ds-ok 原型 .route3 .m3__cam */
+.m3eta { position:absolute; left:16px; right:16px; top:112px; z-index:4; display:flex; align-items:baseline; gap:10px; padding:12px 16px 14px; border-radius:20px; background:rgba(14,18,26,0.82); color:#ffffff; opacity:var(--eo, 0); transform:translateY(var(--ey, -14px)); overflow:hidden; pointer-events:none; } /* ds-ok 原型 .m3eta */
+.m3eta__b { font-weight:800; font-size:22px; line-height:1; font-variant-numeric:tabular-nums; } /* ds-ok 原型 .m3eta b */
+.m3eta__s { flex:1; font-weight:500; font-size:13px; line-height:1.3; color:rgba(255,255,255,0.75); overflow:hidden; white-space:nowrap; text-overflow:ellipsis; } /* ds-ok 原型 .m3eta span */
+.m3eta__bar { position:absolute; left:0; bottom:0; width:100%; height:3px; transform:scaleX(var(--ek, 0)); transform-origin:0 50%; background:var(--glow, #3B9BFF); } /* ds-ok 原型 .m3eta::after;进度用 scaleX,不加 width 过渡 */
+.m3--light .m3eta { background:rgba(255,255,255,0.92); color:#111111; } /* ds-ok 原型 .m3--light~.m3eta */
+.m3--light .m3eta__s { color:#555555; } /* ds-ok 原型 .m3--light~.m3eta span */
+.rcard { position:absolute; z-index:6; left:12px; right:12px; bottom:14px; border-radius:30px; padding:16px 20px 16px; background:#1C1D22; color:#F4F5F7; box-shadow:0 20px 50px rgba(0,0,0,0.4); transform:translateY(var(--ry, 135%)); } /* ds-ok 原型 .rcard */
+.rcard.out { opacity:0; transform:translateY(12px); transition:opacity 0.3s, transform 0.3s; }
+.rcard__k { font-weight:700; font-size:12px; line-height:1.2; letter-spacing:0.12em; opacity:0.55; } /* ds-ok 原型 .rcard__k */
+.rcard__row { display:flex; align-items:flex-start; justify-content:space-between; gap:12px; margin-top:4px; }
+.rcard__t { flex:1; font-weight:800; font-size:21px; line-height:1.25; } /* ds-ok 原型 .rcard__t */
+.rcard__min { flex:none; text-align:right; }
+.rcard__mb { display:block; font-weight:800; font-size:26px; line-height:1; font-variant-numeric:tabular-nums; } /* ds-ok 原型 .rcard__min b */
+.rcard__ms { display:block; margin-top:4px; font-size:12px; line-height:1.2; opacity:0.55; } /* ds-ok 原型 .rcard__min span */
+.rcard__st { display:block; margin-top:6px; font-size:12.5px; line-height:1.3; opacity:0.7; } /* ds-ok 原型 .rcard__st */
+.rcard__go { width:100%; min-height:44px; height:46px; margin-top:12px; border-radius:23px; display:flex; align-items:center; justify-content:center; background:#F4F5F7; color:#111111; font-weight:700; font-size:16px; line-height:1; } /* ds-ok 原型 .rcard__acts .b.pri;点击区至少 44px */
+.rcard__go--on { opacity:0.85; }
+.m3--light .rcard { background:#ffffff; color:#111111; } /* ds-ok 原型浅色卡 */
+.m3--light .rcard__go { background:#111111; color:#ffffff; } /* ds-ok */
+.mk--stop.next .m3pin { background:#FF3B30; color:#ffffff; box-shadow:0 0 0 3px #ffffff, 0 0 0 9px rgba(255,59,48,0.25), 0 4px 10px rgba(0,0,0,0.4); } /* ds-ok 原型 .m3__mk--next .m3pin */
 .m3lv { position:absolute; left:50%; top:104px; z-index:4; transform:translate(-50%, var(--lvy, -10px)); display:flex; align-items:baseline; gap:2px; padding:8px 16px; border-radius:18px; background:rgba(10,14,22,.78); color:#ffffff; font-weight:500; font-size:14px; line-height:1; opacity:var(--lvo, 0); pointer-events:none; } /* ds-ok 原型 .m3lv */
 .m3lv__b { display:inline-block; font-weight:800; font-size:20px; line-height:1; font-variant-numeric:tabular-nums; color:#5AB8FF; transform:scale(var(--lvb, 1)); } /* ds-ok 原型 .m3lv b */
 /* 路线卡(原型 introCard .op2__popw / .op2__pop;皮肤按外观,原型 popskin.css) */
