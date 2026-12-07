@@ -12,11 +12,13 @@ const E = require('./engine');
 const ambient = require('./ambient.js');
 const LC = require('../../utils/look-colors.js');
 const RM = require('../../utils/reading-motion.js');   // 2026-11-21 阅读面提速:章节门 / 通关的计时都按阅读档
-const G = require('./gates.js');   // xfer-20261207:每种外观一道章节门 + 通关纪念卡(原型 gates.js / paper.js / finale.js)
+const G = require('./gates.js');
+const tilt = require('../../utils/tilt-sensor.js');   // wave-2 纪念卡光箔跟手机倾斜   // xfer-20261207:每种外观一道章节门 + 通关纪念卡(原型 gates.js / paper.js / finale.js)
 
 const AW = 360, AH = 378;                 // 面图分辨率(与 250×262 的面同比例)
 const NOISE = '░▒▓█▚▞■□';
 const LOGO_SRC = '/images/cy_logo_mark.png';
+const TILT_MS = 50;                       // wave-2 纪念卡光箔:倾斜读数 20fps 送进 card.wxs(同 theme-badge 的节流)
 const CARD_AT_MS = 600;                   // 炸开后多久立起通关卡(标题、合计、两枚按钮);原 3000,2026-11-21 提速(点一下即立起,见 onTap)
 const CONFETTI_AFTER_CARD_MS = 2400;      // g20:卡立起来之后彩纸再撒多久
 const IDLE_TICK_MS = 100;                  // L02-019:只剩星空闪烁时的画帧间隔
@@ -67,7 +69,7 @@ Component({
     card: { type: Object, value: null },            // xfer-20261207 通关纪念卡:{ cover, kicker, chapters:[], photos:[], no }
   },
   data: { ambient: null, copy: null, quiet: false, cta: false, out: false, endCard: null, endIn: false, endOut: false, endStats: [], start: false, startIn: false,
-    variant: 'dots', knitIn: false, souvenir: null, souvenirOn: false, souvenirBack: false },
+    variant: 'dots', knitIn: false, souvenir: null, souvenirOn: false, souvenirBack: false, cardTilt: '' },
   lifetimes: {
     ready() {
       this.createSelectorQuery().select('#cf').fields({ node: true, size: true }).exec((res) => {
@@ -91,7 +93,7 @@ Component({
         else this._paint(Date.now());
       });
     },
-    detached() { this._gone = true; this._clear(); (this._ambTimers || []).forEach(clearTimeout); },
+    detached() { this._gone = true; this._clear(); (this._ambTimers || []).forEach(clearTimeout); this._stopCardTilt(); },
   },
   methods: {
     noop() {},
@@ -635,11 +637,23 @@ Component({
       const c = this.data.card || {}, info = this.data.info || {};
       this.setData({ souvenir: { cover: c.cover || '', kicker: c.kicker || '', title: info.title || '', stats: (info.stats || []).slice(0, 4), chapters: (c.chapters || []).slice(0, 8), photos: (c.photos || []).slice(0, 3), no: c.no || '' }, souvenirOn: true, quiet: true }, () => {
         this._confettiUntil = 0;
+        this._startCardTilt();
         this._at(() => this.setData({ cta: true }), 600);
         if (!this.data.reducedMotion) this._at(() => wx.vibrateShort({ type: 'medium' }), 900);   // 原型 900ms 处有提示音 + 震动;业主:不要声音,只留震动
       });
     },
     onCardFlip() { if (!this.data.reducedMotion) wx.vibrateShort({ type: 'light' }); },
+    /** wave-2:纪念卡的光箔 / 微倾跟手机倾斜(原型 finale.js 的 tilt foil)。读数取整到 0.05 再比,没变不发;
+     *  卡收了 / 组件卸了 / 降低动态都不跑;传感器由 tilt-sensor 的看门狗在没人 keep 之后自己关。 */
+    _startCardTilt() {
+      if (this.data.reducedMotion || this._tiltT || this._gone) return;
+      this._tiltT = setInterval(() => {
+        if (this._gone || !this.data.souvenirOn) { this._stopCardTilt(); return; }
+        const t = tilt.keep(), q = (v) => (Math.round(v * 20) / 20).toFixed(2), v = q(t.gx) + ',' + q(t.gy);
+        if (v !== this.data.cardTilt) this.setData({ cardTilt: v });
+      }, TILT_MS);
+    },
+    _stopCardTilt() { if (this._tiltT) { clearInterval(this._tiltT); this._tiltT = 0; } },
 
     // ---------- 主循环 ----------
     _loop() {
