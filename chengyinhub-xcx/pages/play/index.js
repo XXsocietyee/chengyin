@@ -6637,6 +6637,7 @@ Page({
     });
   },
   _completePreviewNode(nodeId) {
+    const prior = (this.data.nodes || []).find(node => String(node.nodeId) === String(nodeId));
     const nodes = this.data.nodes.map(node => String(node.nodeId) === String(nodeId) && !node.done
       ? Object.assign({}, node, { done: true, doneAt: Date.now(),
         story: [node.previewKit && node.previewKit.result && node.previewKit.result.text, node.story].filter(Boolean).join('\n') }) : node);
@@ -6646,6 +6647,8 @@ Page({
       playKit: { show: false, kit: null }, 'sheet.show': false }, () => {
       this.rebuild();
       this.openChapterFull();
+      const fresh = nodes.find(node => String(node.nodeId) === String(nodeId));
+      if (fresh && fresh.done && !(prior && prior.done) && !fresh.skipped) this.issueThemeCollectible(fresh);
     });
   },
   advancePreview() {
@@ -7962,6 +7965,7 @@ Page({
       this._puzzlePersonalBest = Number(data.puzzlePersonalBest) || 0;
     }
     const node = nodes.find((n) => String(n.nodeId) === String(nodeId)) || {};
+    if (node.done && !(completionNode && completionNode.done) && !node.skipped && !(data && data.skipped)) this.issueThemeCollectible(node);
     const score = Number(data && (data.xp != null ? data.xp : data.score));
     // M8 到达双震:两次短震间隔 ~120ms,只强化到达这一处;彩蛋(light)/券(heavy)分级不动
     wx.vibrateShort({ type: 'medium' });
