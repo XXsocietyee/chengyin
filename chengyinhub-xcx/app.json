@@ -299,7 +299,9 @@
         "citystamp/index",
         "my-teams/index",
         "official-routes/index",
-        "official-route/index"
+        "official-route/index",
+        "xmas/index",
+        "xmas/city/index"
       ]
     },
     {

@@ -1,0 +1,9 @@
+{
+  "navigationStyle": "custom",
+  "navigationBarTitleText": "圣诞寻树",
+  "navigationBarTextStyle": "white",
+  "backgroundColor": "#0B1230",
+  "usingComponents": {
+    "cy-nav-bar": "/components/cy/nav-bar/index"
+  }
+}

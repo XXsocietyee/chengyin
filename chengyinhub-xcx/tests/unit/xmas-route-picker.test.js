@@ -1,0 +1,143 @@
+'use strict'
+
+/* 圣诞寻树 · 城市路线地图(subpackageRoam/xmas)与玩家页收尾(pages/play/utils/xmas-play.js)的纯逻辑。 */
+const test = require('node:test')
+const assert = require('node:assert/strict')
+const fs = require('node:fs')
+const path = require('node:path')
+
+const picker = require('../../subpackageRoam/xmas/xmas-picker.js')
+const XP = require('../../pages/play/utils/xmas-play.js')
+const XCX = path.resolve(__dirname, '../..')
+
+function memStore(init) {
+  const m = Object.assign({}, init || {})
+  return { getStorageSync: (k) => m[k], setStorageSync: (k, v) => { m[k] = v }, m }
+}
+
+test('11 座城的卡片;每城 ≤4 条路线(地图标记只做了 4 种颜色)', () => {
+  const cards = picker.cityCards()
+  assert.equal(cards.length, 11)
+  for (const c of picker.cities()) assert.ok(c.routes.length >= 1 && c.routes.length <= 4, c.id)
+  for (const f of ['d-dim.png'].concat([0, 1, 2, 3].flatMap((c) => ['s-' + c + '.png', 'd-' + c + '.png'].concat([1, 2, 3, 4, 5, 6, 7, 8].map((k) => 'n-' + c + '-' + k + '.png'))))) {
+    assert.ok(fs.existsSync(path.join(XCX, 'subpackageRoam/xmas/markers', f)), f)
+  }
+  for (const c of picker.cities()) for (const r of c.routes) assert.ok(r.stops.length <= 8, r.id + ' numbered pins go to 8')
+})
+
+test('整城视图:每条路线一条粗描边折线 + 起点字母 + 树点;选中一条:只它亮、树按顺序编号、别的变灰', () => {
+  const c = picker.city('sh')
+  const all = picker.polylines(c, -1)
+  assert.equal(all.length, c.routes.length)
+  for (const [i, p] of all.entries()) { assert.equal(p.color, c.routes[i].colour); assert.ok(p.borderWidth >= 2 && p.width >= 5) }
+  const m0 = picker.markers(c, -1)
+  assert.equal(m0.filter((m) => m.id >= 1000 && m.id < 2000).length, c.routes.length)
+  const sel = picker.polylines(c, 1)
+  assert.ok(sel[1].width > sel[0].width)
+  assert.ok(/4D$/.test(sel[0].color))
+  const m1 = picker.markers(c, 1)
+  const numbered = m1.filter((m) => /\/n-1-\d\.png$/.test(m.iconPath))
+  assert.equal(numbered.length, c.routes[1].stops.length)
+  assert.equal(m1.filter((m) => m.id >= 1000 && m.id < 2000).length, 0, '选中后不画起点字母')
+  assert.ok(m1.some((m) => /d-dim\.png$/.test(m.iconPath)))
+})
+
+test('点标记 / 点线 → 选中哪条路线', () => {
+  const c = picker.city('hk')
+  assert.equal(picker.routeOfMarker(c, 1002, -1), 2)
+  const ti = c.routes[3].stops[0]
+  assert.equal(picker.routeOfMarker(c, 2000 + ti, 3), 3)
+  assert.equal(picker.routeOfMarker(c, 99999, -1), -1)
+  const [lng, lat] = c.routes[0].line[Math.floor(c.routes[0].line.length / 2)]
+  assert.equal(picker.routeNear(c, lng, lat, 5), 0)
+  assert.equal(picker.routeNear(c, lng + 1, lat + 1, 50), -1)
+  assert.ok(picker.tapToleranceM(13, 22.3) > picker.tapToleranceM(17, 22.3))
+})
+
+test('详情面板:按顺序的树、事实、topicId;取景下边距 = 面板高度 + 留白', () => {
+  const c = picker.city('bj')
+  const d = picker.routeDetail(c, 0)
+  assert.equal(d.stops.length, c.routes[0].stops.length)
+  assert.equal(d.stops[0].k, 1)
+  assert.ok(/^99\d{5}$/.test(String(d.topicId)))
+  assert.ok(d.facts.length >= 1)
+  assert.equal(picker.routeDetail(c, 99), null)
+  const pad = picker.fitPadding(412.4, 88)
+  assert.equal(pad[2], 436)
+  assert.equal(pad[0], 104)
+  assert.ok(picker.fitPoints(c, 0).length >= 2 && picker.fitPoints(c, -1).length > picker.fitPoints(c, 0).length)
+})
+
+test('官方线路列表认得出 31 个圣诞主题;续玩记录与卡片数从本机读', () => {
+  let n = 0
+  for (const c of picker.cities()) for (const r of c.routes) { assert.ok(picker.isXmasTopic(r.topicId)); n++ }
+  assert.equal(n, 31)
+  assert.equal(picker.isXmasTopic('9913001'), false)
+  assert.equal(picker.entryLine(), '11 座城 · 31 条散步路线')
+  const topicId = picker.city('sz').routes[0].topicId
+  const s = memStore({ [picker.RESUME_KEY]: { topicId, regId: 'R1', chapter: '第二节', done: false }, [picker.CARDS_KEY]: [{ no: 'No.1' }, { no: 'No.2' }] })
+  const r = picker.readResume(s)
+  assert.equal(r.city, '深圳'); assert.equal(r.regId, 'R1'); assert.equal(r.where, '第二节')
+  assert.equal(picker.cardCount(s), 2)
+  assert.equal(picker.readResume(memStore({ [picker.RESUME_KEY]: { topicId: '1' } })), null)
+})
+
+test('玩家页:XMAS 外观或 31 个主题 id 才接管;卡片格子不含选择站;编号 / 领取码格式;同一局只存一张', () => {
+  const T = String(picker.city('sh').routes[0].topicId)
+  const info = XP.topicInfo(T)
+  assert.ok(info && info.badges)
+  assert.equal(XP.isXmas({ style: 'STARDUST', palette: 'XMAS' }, '1'), true)
+  assert.equal(XP.isXmas({ style: 'STARDUST', palette: 'XMAS', legacy: true }, '1'), false)
+  assert.equal(XP.isXmas(null, T), true)
+  assert.equal(XP.isXmas({ palette: 'BLUE' }, '9913001'), false)
+  const badgeNode = Object.keys(info.badges)[0]
+  const nodes = [{ nodeId: 9920021, name: '张园 · 树', imgUrl: 'https://x/a.jpg', done: true },
+    { nodeId: Number(badgeNode), name: '太古汇 · 大树', picUrl: 'https://x/me.jpg', done: true },
+    { nodeId: info.choice, name: '跟哪个幽灵走？', done: true }]
+  const ts = XP.tiles(nodes, info)
+  assert.equal(ts.length, 2)
+  assert.equal(ts[1].own, true); assert.equal(ts[1].earned, true); assert.equal(ts[1].badge, info.badges[badgeNode])
+  assert.equal(ts[0].name, '张园')
+  const sn = XP.serial(() => 0.5)
+  assert.match(sn.no, /^No\.\d{5}$/); assert.match(sn.code, /^[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}$/)
+  const s = memStore()
+  XP.saveCard({ runKey: 'k1', no: 'No.11111', code: 'AAAA-BBBB' }, s)
+  XP.saveCard({ runKey: 'k1', no: 'No.22222', code: 'CCCC-DDDD' }, s)
+  XP.saveCard({ runKey: 'k2', no: 'No.33333', code: 'EEEE-FFFF' }, s)
+  assert.deepEqual(XP.readCards(s).map((c) => c.no), ['No.33333', 'No.22222'])
+  assert.equal(XP.cardForRun('k1', s).code, 'CCCC-DDDD')
+  assert.equal(XP.PRIZE, null, '实物奖品未定之前不写')
+})
+
+test('收尾接管:真实通关才接管,写完成标记;试玩 / 探店日 / 非圣诞主题不接管', () => {
+  const T = String(picker.city('qd').routes[0].topicId)
+  global.wx = memStore()
+  try {
+    const m = XP.methods()
+    const page = Object.assign({ data: { allDone: true, topicId: T, regId: 'R9', nodes: [], topicName: 'x' }, _routeState: { sessionId: '77' }, _lifeEndingMeta: { title: '结局二 · 回看 2026' },
+      setData(p) { Object.assign(this.data, p) } }, m)
+    assert.equal(page._xmasFinale(false), true)
+    assert.equal(page.data.xmasFinale.show, true)
+    assert.equal(page.data.xmasFinale.city, '青岛')
+    assert.equal(page.data.xmasFinale.endingShort, '回看 2026')
+    assert.equal(global.wx.m[XP.RESUME_KEY].done, true)
+    assert.equal(page._xmasFinale(true), false)
+    page.data.isPreview = true
+    assert.equal(page._xmasFinale(false), false)
+    const other = Object.assign({ data: { allDone: true, topicId: '9913001' }, setData() {} }, m)
+    assert.equal(other._xmasFinale(false), false)
+  } finally { delete global.wx }
+})
+
+test('挂钩只占已有行:index.js / index.wxml 行数不变的单行挂钩,组件已注册', () => {
+  const js = fs.readFileSync(path.join(XCX, 'pages/play/index.js'), 'utf8')
+  assert.ok(js.indexOf("const xmasPlay = require('./utils/xmas-play.js');") > 0)
+  assert.ok(js.indexOf('...xmasPlay.methods(),') > 0)
+  assert.ok(js.indexOf('_openFinale(isShopDay) { if (this._xmasFinale(isShopDay)) return true;') > 0)
+  const wxml = fs.readFileSync(path.join(XCX, 'pages/play/index.wxml'), 'utf8')
+  assert.ok(wxml.indexOf('<xmas-finale wx:if="{{showFinish && xmasFinale.show}}"') > 0)
+  const json = JSON.parse(fs.readFileSync(path.join(XCX, 'pages/play/index.json'), 'utf8'))
+  assert.equal(json.usingComponents['xmas-finale'], '/pages/play/components/xmas-finale/index')
+  const css = fs.readFileSync(path.join(XCX, 'pages/play/components/xmas-finale/index.wxss'), 'utf8') + fs.readFileSync(path.join(XCX, 'subpackageRoam/xmas/city/index.wxss'), 'utf8') + fs.readFileSync(path.join(XCX, 'subpackageRoam/xmas/index.wxss'), 'utf8')
+  assert.doesNotMatch(css, /@keyframes|transition:\s*all|transition:[^;]*\b(height|width|top|left|margin|padding)\b/)
+})

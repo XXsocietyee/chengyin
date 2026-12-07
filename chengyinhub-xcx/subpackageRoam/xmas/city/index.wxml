@@ -1,0 +1,49 @@
+<view class="theme-dark xc">
+  <map wx:if="{{found}}" id="xmasMap" class="xc-map" subkey="{{subkey}}" layer-style="{{layerStyle}}"
+       longitude="{{longitude}}" latitude="{{latitude}}" scale="13" markers="{{markers}}" polyline="{{polyline}}"
+       enable-rotate="{{false}}" enable-overlooking="{{false}}" show-compass="{{false}}"
+       bindmarkertap="onMarkerTap" bindtap="onMapTap" aria-label="{{title}}地图，点路线或树选择路线" />
+  <view class="xc-top" style="padding-top: {{statusBarHeight}}px;">
+    <cy-nav-bar plain custom-back title="{{title}}" bind:back="goBack" />
+  </view>
+  <cy-empty wx:if="{{!found}}" kind="empty" title="没有这座城" />
+  <view wx:if="{{found}}" class="xc-sheet">
+    <block wx:if="{{sel < 0}}">
+      <text wx:if="{{best}}" class="xc-sheet__best">建议：{{best}}</text>
+      <view class="xc-r" wx:for="{{routes}}" wx:key="id" data-i="{{item.i}}" bindtap="pickRoute" style="--rc: {{item.colour}};"
+            aria-role="button" aria-label="路线 {{item.letter}}：{{item.name}}，{{item.meta}}" hover-class="cy-pressed-bg" hover-stay-time="80">
+        <text class="xc-r__l">{{item.letter}}</text>
+        <view class="xc-r__main">
+          <text class="xc-r__name">{{item.name}}</text>
+          <text class="xc-r__meta">{{item.meta}}</text>
+        </view>
+        <text class="xc-r__fit">{{item.fit}}</text>
+      </view>
+      <text class="xc-sheet__hint">点地图上的路线，或上面的一条</text>
+    </block>
+    <block wx:else>
+      <view class="xc-d__hd" style="--rc: {{detail.colour}};">
+        <text class="xc-r__l">{{detail.letter}}</text>
+        <view class="xc-r__main">
+          <text class="xc-d__name">{{detail.name}}</text>
+          <text class="xc-r__meta">{{detail.meta}}</text>
+        </view>
+      </view>
+      <scroll-view scroll-y class="xc-d__body" enhanced show-scrollbar="{{false}}">
+        <text class="xc-d__from">{{detail.from}}</text>
+        <text class="xc-d__fact" wx:for="{{detail.facts}}" wx:key="*this">{{item}}</text>
+        <view class="xc-d__stop" wx:for="{{detail.stops}}" wx:key="k" style="--rc: {{detail.colour}};">
+          <text class="xc-d__no">{{item.k}}</text>
+          <view class="xc-r__main">
+            <text class="xc-d__sname">{{item.name}}</text>
+            <text class="xc-r__meta" wx:if="{{item.sub}}">{{item.sub}}</text>
+          </view>
+        </view>
+      </scroll-view>
+      <view class="xc-d__acts">
+        <view class="xc-btn xc-btn--ghost" bindtap="backToCity" aria-role="button" aria-label="返回，看整座城的路线" hover-class="cy-pressed" hover-stay-time="80">返回</view>
+        <view class="xc-btn xc-btn--go" bindtap="chooseRoute" aria-role="button" aria-label="选择这条路线：{{detail.name}}" hover-class="cy-pressed" hover-stay-time="80">选择这条路线</view>
+      </view>
+    </block>
+  </view>
+</view>
