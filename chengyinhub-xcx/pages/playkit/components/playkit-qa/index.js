@@ -122,10 +122,6 @@ function mmss(sec) {
   const s = t % 60;
   return Math.floor(t / 60) + ':' + (s < 10 ? '0' + s : String(s));
 }
-function waveLabel(position, duration) {
-  if (position > 0) return duration > 0 ? mmss(position) + ' / ' + mmss(duration) : mmss(position);
-  return duration > 0 ? mmss(duration) : '';
-}
 
 Component({
   behaviors: [reducedMotionBehavior],
@@ -203,7 +199,6 @@ Component({
     playing: false,
     waveBars: WAVE_BARS,
     litBars: 0,
-    audioLabel: '',
     audioPos: '0:00',
     audioTotal: '',
     // 2026-12-07 原型 gameApi:判错那句 2.2s 后淡出(fbFade);判对 750ms 后收成「只留答对的一行 + 一句话」(won,原型 gk-won)
@@ -266,11 +261,10 @@ Component({
     },
     'audioPosition, audioDuration': function (position, duration) {
       const lit = waveLit(position, duration, WAVE_BARS.length);
-      const label = waveLabel(position, duration);
       // 原型 .mpl__time:左边已播、右边总长(没有时长时右边空着)
       const audioPos = mmss(position > 0 ? position : 0);
       const audioTotal = duration > 0 ? mmss(duration) : '';
-      if (lit !== this.data.litBars || label !== this.data.audioLabel || audioPos !== this.data.audioPos || audioTotal !== this.data.audioTotal) this.setData({ litBars: lit, audioLabel: label, audioPos, audioTotal });
+      if (lit !== this.data.litBars || audioPos !== this.data.audioPos || audioTotal !== this.data.audioTotal) this.setData({ litBars: lit, audioPos, audioTotal });
     },
     imageUrl() { if (this.data.imgFailed) this.setData({ imgFailed: false }); },
     answerText(value) {

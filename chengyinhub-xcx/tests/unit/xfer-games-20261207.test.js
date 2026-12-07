@@ -141,10 +141,10 @@ test('听歌识曲:文字开关换成圆钮 + 波形,已播比例点亮对应根
   assert.match(read('pages/playkit/components/playkit/index.wxml'), /audio-position="\{\{kit\.position\}\}" audio-duration="\{\{kit\.duration\}\}"/)
   const vm = mountComponent('pages/playkit/components/playkit-qa/index.js')
   const obs = vm.def.observers['audioPosition, audioDuration']
-  obs.call(vm, 0, 0); assert.equal(vm.data.litBars, 0); assert.equal(vm.data.audioLabel, '')
-  obs.call(vm, 0, 75); assert.equal(vm.data.audioLabel, '1:15')
-  // 2026-12-07 业主「与 HTML 一模一样」(kitsA):原型 musicPlayer 是 46 根条(原 17 根)
-  obs.call(vm, 30, 60); assert.equal(vm.data.litBars, 23); assert.equal(vm.data.audioLabel, '0:30 / 1:00')
+  // 2026-12-07 业主「与 HTML 一模一样」(kitsA):原型 musicPlayer 是 46 根条(原 17 根),时间是两端「已播 / 总长」(.mpl__time),不再是一枚合并标签
+  obs.call(vm, 0, 0); assert.equal(vm.data.litBars, 0); assert.equal(vm.data.audioPos, '0:00'); assert.equal(vm.data.audioTotal, '')
+  obs.call(vm, 0, 75); assert.equal(vm.data.audioTotal, '1:15')
+  obs.call(vm, 30, 60); assert.equal(vm.data.litBars, 23); assert.equal(vm.data.audioPos, '0:30'); assert.equal(vm.data.audioTotal, '1:00')
   obs.call(vm, 90, 60); assert.equal(vm.data.litBars, 46)
 })
 

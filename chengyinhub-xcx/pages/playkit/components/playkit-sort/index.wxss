@@ -72,7 +72,7 @@
 .so__no { width: 38rpx; font-family: inherit; font-style: normal; font-weight: 800; color: var(--gk-hi); } /* ds-ok 原型 20px */
 .so__label { font-weight: 500; line-height: 1.35; color: var(--gk-ink); }
 .so__btns { gap: 12rpx; }                                            /* ds-ok 原型 6px */
-.so__mv { width: 85rpx; height: 85rpx; border-radius: 19rpx; background: var(--gk-card); } /* ds-ok 原型 44px / 10px */
+.so__mv { width: 88rpx; height: 88rpx; border-radius: 19rpx; background: var(--gk-card); } /* ds-ok 原型 44px / 10px(命中区 ≥44px) */
 .so__chev { border-color: var(--gk-ink); }
 .so__row.is-right { background: var(--gk-yes); }
 .so__fb { margin-top: 31rpx; padding: 0 15rpx; border-radius: 0; background: transparent; font-weight: 500; line-height: 1.6; text-align: center; } /* ds-ok 原型 .gres 16px */
