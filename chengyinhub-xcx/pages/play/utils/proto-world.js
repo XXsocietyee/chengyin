@@ -22,7 +22,15 @@ const rgba = (c, a) => 'rgba(' + (c[0] | 0) + ',' + (c[1] | 0) + ',' + (c[2] | 0
 function handles(look) {
   if (!look || look.legacy || !look.style) return false;
   const st = String(look.style).toUpperCase(), pal = String(look.palette || '').toUpperCase();
-  return (st === 'STARDUST' && pal !== 'XMAS') || st === 'PAPER' || st === 'SURVIVAL';
+  return st === 'STARDUST' || st === 'PAPER' || st === 'SURVIVAL';
+}
+/** 字后面那层漂浮物(utils/wxs/story-lines.wxs 用 view 画,压在正文之下):星尘 = 原型 fx.js 14 颗;圣诞 = 26 片静雪;末世雪天 = 雪 */
+function particlesFor(look) {
+  if (!handles(look)) return '';
+  const st = String(look.style).toUpperCase(), pal = String(look.palette || '').toUpperCase();
+  if (st === 'STARDUST') return pal === 'XMAS' ? 'xmas' : 'star';
+  if (st === 'SURVIVAL' && WEATHER_OF[pal] === 'snow') return 'snow';
+  return '';
 }
 
 function offscreen(w, h) { return wx.createOffscreenCanvas({ type: '2d', width: Math.max(1, Math.round(w)), height: Math.max(1, Math.round(h)) }); }
@@ -30,7 +38,7 @@ function offscreen(w, h) { return wx.createOffscreenCanvas({ type: '2d', width: 
 /** look, W, H(画布 CSS 尺寸), o = { img: 本章照片 URL, canvas: 用来 createImage 的画布节点 } */
 function create(look, W, H, o) {
   const st = String(look.style).toUpperCase(), pal = String(look.palette || 'DEFAULT').toUpperCase();
-  const fam = st === 'PAPER' ? 'paper' : st === 'SURVIVAL' ? 'survival' : 'stardust';
+  const fam = st === 'PAPER' ? 'paper' : st === 'SURVIVAL' ? 'survival' : pal === 'XMAS' ? 'xmas' : 'stardust';
   const col = LC.colorsFor(look);
   const w = { fam, W, H, p: 0, v: 0, t: 0, z: 0, last: 0, r: rng(7),
     C: { bg: rgbOf(col.bg), ink: rgbOf(col.ink), acc: rgbOf(col.a), light: LC.luminance(col.bg) > LC.luminance(col.ink) },
@@ -100,6 +108,7 @@ function backdrop(w, c) {
     c.fillStyle = rgba(C.bg, 1); c.fillRect(0, 0, W, H);
     if (w.neb) { c.globalAlpha = 0.9; c.translate(W / 2, H / 2); c.drawImage(w.neb, -W * 0.7, -H * 0.7, W * 1.4, H * 1.4); }
   } else if (w.fam === 'paper') paper(w, c);
+  else if (w.fam === 'xmas') { c.restore(); return false; }
   else {
     const wx = w.weather;
     c.fillStyle = '#20262a'; c.fillRect(0, 0, W, H);   /* ds-ok 原型玻璃后的底 */
@@ -119,7 +128,9 @@ function backdrop(w, c) {
 function draw(w, c, now, reduced) {
   const t = now / 1000, dt = w.last ? Math.min(0.05, t - w.last) : 0.016; w.last = t; w.t = t; w.dt = reduced ? 0 : dt;
   c.save();
-  if (w.fam === 'stardust') stardust(w, c, true); else if (w.fam === 'survival') survival(w, c, true);
+  // 画布压在字上(开发者工具):只画星星这种针尖小点;雪 / 雨 / 飞叶 / 雾团不再画在这里(owner 12-07「雪挡字」),
+  // 雪改由 story-lines.wxs 在正文之下画;末世只留打闪的一下亮
+  if (w.fam === 'stardust') stardust(w, c, true); else if (w.fam === 'survival') flashOnly(w, c);
   c.restore();
   w.v *= 0.9;
 }
@@ -152,6 +163,14 @@ function paper(w, c) {
   c.fillStyle = 'rgba(0,0,0,.05)'; c.fillRect(W - 6, 0, 6, H);
 }
 
+function flashOnly(w, c) {
+  if (w.weather !== 'storm' || !w.dt) return;
+  const t = w.t; if (w.tb == null) w.tb = t;
+  if (t - w.tb > w.flashAt) { w.flashT = t; w.flashAt = t - w.tb + 3 + Math.random() * 5; }
+  const fl = t - w.flashT;
+  if (fl < 0.55) { const k = fl < 0.06 ? 1 : fl < 0.12 ? 0.25 : fl < 0.2 ? 0.85 : 0.7 * (1 - fl / 0.55); c.fillStyle = 'rgba(200,214,255,' + (0.22 * k).toFixed(3) + ')'; c.fillRect(0, 0, w.W, w.H); }
+}
+
 function cover(c, img, W, H, s, ox, oy) { const k = Math.max(W / img.width, H / img.height) * (s || 1); const iw = img.width * k, ih = img.height * k; c.drawImage(img, (W - iw) / 2 + (ox || 0), (H - ih) / 2 + (oy || 0), iw, ih); }
 
 function survival(w, c) {
@@ -176,4 +195,11 @@ function survival(w, c) {
   if (wx === 'fog') w.fog.forEach((f) => { f.x += f.v * 60 * dt; if (f.x - f.r > W) f.x = -f.r; const g = c.createRadialGradient(f.x, f.y, 0, f.x, f.y, f.r); g.addColorStop(0, 'rgba(220,228,232,.35)'); g.addColorStop(1, 'rgba(220,228,232,0)'); c.fillStyle = g; c.fillRect(f.x - f.r, f.y - f.r, f.r * 2, f.r * 2); });
 }
 
-module.exports = { handles, create, set, draw, backdrop, WEATHER_OF };
+/** 字后静止的雪 / 星点(原型 fx.js 的数量与大小:圣诞 26 片 0.6~2.1px、星尘 14 颗 0.7~2.6px、末世雪 40 片);固定种子,每次一样 */
+function dotsFor(kind) {
+  const N = { xmas: 26, star: 14, snow: 40 }[kind] || 0, r = rng(13), out = [];
+  for (let i = 0; i < N; i++) { const z = 0.2 + r() * 0.8, rad = kind === 'star' ? 0.7 + z * 1.9 : 0.6 + z * 1.5; out.push({ i, x: +(r() * 100).toFixed(2), y: +(r() * 100).toFixed(2), d: +(rad * 2).toFixed(1), o: +(kind === 'star' ? 0.35 + z * 0.5 : 0.22 + z * 0.38).toFixed(2) }); }
+  return out;
+}
+
+module.exports = { handles, particlesFor, dotsFor, create, set, draw, backdrop, WEATHER_OF };

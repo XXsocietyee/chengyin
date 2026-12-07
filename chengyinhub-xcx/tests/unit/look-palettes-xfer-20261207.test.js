@@ -90,14 +90,16 @@ test('圣诞的雪 / 末世雪雾:安静稀疏、只在字后面;降低动态不
   assert.equal(read('pages/publishkit/utils/publish/look-fx.js'), read('pages/play/utils/look-fx.js'))
 })
 
-test('编辑器:圣诞是第 5 个风格块(存 STARDUST + XMAS,没有配色行);末世选配色天气跟着换', () => {
+test('编辑器:圣诞不给作者选(parity-20261207 业主:只属于圣诞寻树);已是圣诞的主题显示第 5 块(没有配色行);末世选配色天气跟着换', () => {
   const page = { data: { formData: { look: '', chapters: [{}] } }, setData(patch) { for (const k of Object.keys(patch)) { const ks = k.split('.'); let o = this.data; while (ks.length > 1) o = o[ks.shift()]; o[ks[0]] = patch[k] } } }
   Object.assign(page, require('../../pages/publish/fabu/theme-look-editor.js').methods)
   page._refreshLookView()
-  assert.deepEqual(page.data.lookView.styles.map((s) => s.label), ['星尘', '纸本', '末世', '夜城', '圣诞'])
+  assert.deepEqual(page.data.lookView.styles.map((s) => s.label), ['星尘', '纸本', '末世', '夜城'])
   const tap = (m, value) => page[m]({ currentTarget: { dataset: { value } } })
   tap('onLookStyle', 'XMAS')
-  assert.equal(JSON.parse(page.data.formData.look).palette, 'XMAS')
+  assert.notEqual(JSON.parse(page.data.formData.look || '{}').palette, 'XMAS', '作者点不到圣诞')
+  page.data.formData.look = JSON.stringify({ style: 'STARDUST', palette: 'XMAS' }); page._refreshLookView()
+  assert.deepEqual(page.data.lookView.styles.map((s) => s.label), ['星尘', '纸本', '末世', '夜城', '圣诞'])
   assert.equal(page.data.lookView.palettes.length, 0, '圣诞没有配色行')
   assert.ok(page.data.lookView.styles.find((s) => s.value === 'XMAS').on)
   tap('onLookStyle', 'SURVIVAL')

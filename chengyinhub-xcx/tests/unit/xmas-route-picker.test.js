@@ -90,7 +90,7 @@ test('玩家页:XMAS 外观或 31 个主题 id 才接管;卡片格子不含选�
   assert.ok(info && info.badges)
   assert.equal(XP.isXmas({ style: 'STARDUST', palette: 'XMAS' }, '1'), true)
   assert.equal(XP.isXmas({ style: 'STARDUST', palette: 'XMAS', legacy: true }, '1'), false)
-  assert.equal(XP.isXmas(null, T), true)
+  assert.equal(XP.isXmas(null, T), false)   // parity-20261207:不再按主题 id 兜底,只认外观
   assert.equal(XP.isXmas({ palette: 'BLUE' }, '9913001'), false)
   const badgeNode = Object.keys(info.badges)[0]
   const nodes = [{ nodeId: 9920021, name: '张园 · 树', imgUrl: 'https://x/a.jpg', done: true },
@@ -116,7 +116,7 @@ test('收尾接管:真实通关才接管,写完成标记;试玩 / 探店日 / �
   global.wx = memStore()
   try {
     const m = XP.methods()
-    const page = Object.assign({ data: { allDone: true, topicId: T, regId: 'R9', nodes: [], topicName: 'x' }, _routeState: { sessionId: '77' }, _lifeEndingMeta: { title: '结局二 · 回看 2026' },
+    const page = Object.assign({ data: { allDone: true, topicId: T, regId: 'R9', nodes: [], topicName: 'x' }, _look: { style: 'STARDUST', palette: 'XMAS' }, _routeState: { sessionId: '77' }, _lifeEndingMeta: { title: '结局二 · 回看 2026' },
       setData(p) { Object.assign(this.data, p) } }, m)
     assert.equal(page._xmasFinale(false), true)
     assert.equal(page.data.xmasFinale.show, true)

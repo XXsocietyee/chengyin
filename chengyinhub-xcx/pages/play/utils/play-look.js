@@ -57,7 +57,7 @@ function methods() {
       const key = this._lookKey + '|' + ((this.data.chapter || {}).cover || '');
       if (!this._pworld || this._pworld.key !== key) {
         const pw = protoWorld.create(this._look, W, H, { img: (this.data.chapter || {}).cover || this.data.topicCover, canvas: cv }); pw.key = key; this._pworld = pw;
-        const bake = () => { if (this._pworld !== pw) return; ctx.clearRect(0, 0, W, H); protoWorld.backdrop(pw, ctx); let url = ''; try { url = cv.toDataURL('image/jpeg', 0.82); } catch (e) { url = ''; } ctx.clearRect(0, 0, W, H); if (url) this.setData({ worldBg: url }); };
+        const bake = () => { if (this._pworld !== pw) return; ctx.clearRect(0, 0, W, H); if (protoWorld.backdrop(pw, ctx) === false) return; let url = ''; try { url = cv.toDataURL('image/jpeg', 0.82); } catch (e) { url = ''; } ctx.clearRect(0, 0, W, H); if (url) this.setData({ worldBg: url }); };
         pw.onImg = bake; bake();
       }
       const top = this._storyTop || 0, max = Math.max(1, (this._storyScrollH || 0) - H);
@@ -74,7 +74,7 @@ function methods() {
       this._look = look;
       this._lookKey = JSON.stringify(look);
       // lookOn:选过风格的主题,故事流才铺章节 / 主题配色的底(老主题保持纯黑故事背景)
-      this.setData({ lookClass: themeLook.lookClass(look), lookTransition: themeLook.resolveTransition(look), lookOn: !look.legacy, lookCity: cityBg.cityBgFor(look, 0), lookCityCredit: cityBg.CREDIT, lookWorld: protoWorld.handles(look), worldBg: '', lookStar: !look.legacy && String(look.style).toUpperCase() === 'STARDUST' && String(look.palette || '').toUpperCase() !== 'XMAS' && !this.data.reducedMotion });   // parity-20261207 lookWorld:阅读面背景走原型 World(utils/proto-world.js)   // xfer-20261207 城市街景静帧(OSS)
+      this.setData({ lookClass: themeLook.lookClass(look), lookTransition: themeLook.resolveTransition(look), lookOn: !look.legacy, lookCity: cityBg.cityBgFor(look, 0), lookCityCredit: cityBg.CREDIT, lookWorld: protoWorld.handles(look), worldBg: '', wfxKind: protoWorld.particlesFor(look), wfxDots: protoWorld.dotsFor(protoWorld.particlesFor(look)), lookStar: !look.legacy && String(look.style).toUpperCase() === 'STARDUST' && String(look.palette || '').toUpperCase() !== 'XMAS' && !this.data.reducedMotion });   // parity-20261207 lookWorld:阅读面背景走原型 World(utils/proto-world.js)   // xfer-20261207 城市街景静帧(OSS)
       this._applyMapLook(look);
     },
     /** 第九轮 m4 第 2 项:底图按外观选(纸本 paper、夜城 2077、其余 black)。layer-style 不能运行时改:

@@ -26,7 +26,8 @@ function view(raw, chapters) {
     xmas,
     styleKey: n.style.toLowerCase(),
     styles: themeLook.STYLES.map((s) => ({ value: s.value, label: s.label, sw: SWATCH[s.value], on: s.value === n.style && !xmas }))
-      .concat([{ value: XMAS_TILE.value, label: XMAS_TILE.label, sw: SWATCH.XMAS, on: xmas }]),
+      // parity-20261207 业主:圣诞只属于圣诞寻树(官方 31 条路线,SQL 写入 look),不给作者选;已经是圣诞的主题才显示这一块(只读当前状态)
+      .concat(xmas ? [{ value: XMAS_TILE.value, label: XMAS_TILE.label, sw: SWATCH.XMAS, on: true }] : []),
     params: style.params.map((p) => ({ key: p.key, label: p.label, options: p.options.map((o) => ({ value: o[0], label: o[1], on: n.params[p.key] === o[0] })) })),
     // 五档在每种风格里叫法不同(纸本 = 纸名,末世 = 天气,夜城 = 时段);圣诞没有配色行
     palettes: xmas ? [] : ATMOSPHERES.map((a) => ({ value: a.value, label: themeLook.paletteLabel(n.style, a.value), note: n.style === 'STARDUST' ? a.note : '', className: a.className, on: a.value === palette })),
@@ -56,6 +57,7 @@ const methods = {
   onLookStyle(e) {
     const v = e.currentTarget.dataset.value;
     if (v === XMAS_TILE.value) {
+      if (!themeLook.isXmas(themeLook.normalizeLook(this.data.formData.look))) return;   // 圣诞不可由作者选上(见 view)
       this._patchLook((n) => { if (n.style !== 'STARDUST') { n.style = 'STARDUST'; n.params = {}; } n.palette = themeLook.XMAS; n.transition = 'AUTO'; });
       return;
     }

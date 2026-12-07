@@ -16,7 +16,8 @@ const PRIZE = null;
 const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 
 function topicInfo(topicId) { return TOPICS.byId[String(topicId)] || null; }
-function isXmas(look, topicId) { return !!(look && !look.legacy && String(look.palette || '').toUpperCase() === 'XMAS') || !!topicInfo(topicId); }
+// parity-20261207 业主「全部按配置走」:只认外观(look.palette = XMAS,圣诞寻树 31 条路线的 look 由 SQL 写入),不再按主题 id 兜底
+function isXmas(look) { return !!(look && !look.legacy && String(look.palette || '').toUpperCase() === 'XMAS'); }
 const shortName = (name) => String(name || '').split(' · ')[0];
 
 /** 花环与卡片的格子:按站序,选择站不算;自己拍的照片优先,没有就用这棵树的照片,再没有用故事插画。 */

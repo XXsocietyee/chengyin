@@ -2381,3 +2381,7 @@ page { background: var(--cy-color-bg-page); }
 .play.look--paper .chfull.is-proto .chfull__para { text-shadow: none; color: var(--lk-ink, #2A2118); } /* ds-ok 原型纸本 */
 .chfull.is-proto .chfull__cover, .chfull.is-proto .chfull__img { border-radius: 0; background: transparent; -webkit-mask-image: linear-gradient(#000 70%, transparent); mask-image: linear-gradient(#000 70%, transparent); } /* ds-ok 原型 .hero img */
 .chfull.is-proto .chfull__cover { height: auto; aspect-ratio: 4 / 3; margin: 12rpx -58rpx 65rpx; width: calc(100% + 116rpx); }
+/* parity-20261207 字后漂浮物层(原型 fx.js):在纸纹 .look-tex 之上、.chfull__stage(同 z1,DOM 在后)之下,不挡字 */
+.wfx { position: absolute; left: 0; top: 0; right: 0; bottom: 0; z-index: 1; overflow: hidden; pointer-events: none; }
+.wfx__p { position: absolute; border-radius: 50%; transform: translate(-50%, -50%); background: radial-gradient(circle, #FFFFFF 0%, rgba(255,255,255,.85) 55%, rgba(255,255,255,0) 100%); will-change: transform; } /* ds-ok 原型雪片 */
+.wfx--star .wfx__p { background: rgb(255,248,232); } /* ds-ok 原型 fx.js 星尘小点 */
