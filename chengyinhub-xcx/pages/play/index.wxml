@@ -183,14 +183,14 @@ module.exports = { scroll: scroll, start: start, move: move, end: end };
     <!-- 2026-10-30 业主定稿:左上角两种显示 —— 罗盘 / 地图(GTA III 式雷达,见 utils/play-topbar.js)。罗盘点一下切地图,地图点一下进大地图,右下角收回。 -->
     <view class="fx-story__compass {{navMap ? 'fx-story__radar is-big' : ''}}" bindtap="onNavTap" aria-role="button" aria-label="{{navMap ? '小地图，轻点打开大地图' : '罗盘，轻点切到地图'}}{{flowCompass.state === 'here' ? '，已到下一站' : (storyDistText ? '，下一站 ' + storyDistText : '')}}" hover-class="cy-pressed" hover-stay-time="80">
       <view class="compass__dial {{flowCompass.state === 'here' ? 'is-here' : ''}}" wx:if="{{!navMap}}"><view class="compass__n">N</view><view class="compass__dot"></view><view class="flow-needle" wx:if="{{flowCompass.needle !== null && flowCompass.state === 'far'}}" style="transform:rotate({{flowCompass.needle}}deg)" aria-hidden="true"><view class="flow-needle__tip"></view></view></view>
-      <view class="radar__disc radar__disc--big" wx:else>
-        <free-map class="fx-story__radar-map" wx:if="{{!storyMap && !chapterGate.show && !sessionToolsOpen && !previewEnding.show && !themeBackpackOpen && !album.show && !playKit.show && !casebook.show && !journeyRewards.show && !advancedPlay.show && screen !== 'gamePlay' && fmStyleReady}}"
+      <view class="radar__disc radar__disc--big" wx:else><image class="radar__img" wx:if="{{radarImg}}" src="{{radarImg}}" aria-hidden="true" />
+        <free-map class="fx-story__radar-map" wx:if="{{!radarImg && !storyMap && !chapterGate.show && !sessionToolsOpen && !previewEnding.show && !themeBackpackOpen && !album.show && !playKit.show && !casebook.show && !journeyRewards.show && !advancedPlay.show && screen !== 'gamePlay' && fmStyleReady}}"
                   nodes="{{fmNodes}}" player="{{fmPlayer}}" target="{{nextNode}}"
                   center="{{fmPlayer && fmPlayer.lat ? fmPlayer : (nextNode && nextNode.lat ? nextNode : fmCenter)}}" scale="16" rotate="{{navHeading}}"
                   subkey="{{fmSubkey}}" layer-style="{{fmLayerStyle}}" tone="{{fmTone}}" palette="{{fmPalette}}" interactive="{{false}}" show-controls="{{false}}" show-photo-callouts="{{false}}"
                   trail-polyline="{{fmTrail}}" team-pins="{{fmTeamPins}}" accessibility-label="小地图" reduced-motion="{{reducedMotion}}" compact="{{true}}" />
-        <view class="radar__me"></view>
-        <view class="radar__n" style="transform:rotate({{-navHeading}}deg)"><text style="transform:rotate({{navHeading}}deg)">N</text></view>
+        <view class="radar__me" wx:if="{{!radarImg}}"></view>
+        <view class="radar__n" style="transform:rotate({{radarImg ? radarNorth : -navHeading}}deg)"><text style="transform:rotate({{radarImg ? -radarNorth : navHeading}}deg)">N</text></view>
         <view class="radar__rim" wx:if="{{navRim !== null}}" style="transform:rotate({{navRim}}deg)"><view class="radar__rim-tip"></view></view>
         <view class="radar__hit"></view>
       </view>
@@ -546,7 +546,7 @@ module.exports = { scroll: scroll, start: start, move: move, end: end };
   <view class="pv-ending__body {{previewEnding.real ? 'pv-ending__body--real' : ''}}">
   <!-- l-play 本局完成(proto gp-run-end,业主「应该是绿色的 不应该是对勾 应该是动画 获得了什么线索或勋章之类的」):整屏泛绿,勋章 / 成功插图落下 + 光环 + 闪光;
        「获得勋章」与勋章名只在这一局真夺到勋章时写(_wonMedals,与完成页勋章堆同口径),没有就只说「本局完成」;2026-11-22 业主:有路线徽章(previewEnding.medal)时主视觉是它、整屏染外观主色,没有才是通用成功插图 -->
-  <view class="pv-ending__hero" wx:if="{{previewEnding.real}}" aria-hidden="true"><view class="pv-ending__glow"></view><view class="pv-ending__illus"><view class="pv-ending__medal" wx:if="{{previewEnding.medal}}"><image wx:if="{{previewEnding.medal.img}}" class="pv-ending__medal-img" src="{{previewEnding.medal.img}}" mode="aspectFill" /><cy-icon wx:else name="{{previewEnding.medal.glyph}}" size="120" /></view><cy-frames sheets="{{[{ src: previewEnding.reward ? '/pages/play/images/frames/glass-badge.webp' : '/pages/play/images/frames/glass-success.webp', n: 24 }]}}" cols="{{6}}" fw="{{112}}" fh="{{112}}" w="{{340}}" h="{{340}}" fps="{{10}}" delay="{{400}}" reduced-motion="{{reducedMotion}}" wx:else /><view class="pv-ending__spk pv-ending__spk--a"><cy-illus name="sparkles" size="80" bare="{{true}}" delay="{{1000}}" reduced-motion="{{reducedMotion}}" /></view><view class="pv-ending__spk pv-ending__spk--b"><cy-illus name="sparkles" size="60" bare="{{true}}" delay="{{1200}}" reduced-motion="{{reducedMotion}}" /></view><view class="pv-ending__ring"></view></view></view>
+  <view class="pv-ending__hero" wx:if="{{previewEnding.real}}" aria-hidden="true"><view class="pv-ending__glow"></view><view class="pv-ending__illus"><view class="pv-ending__medal" wx:if="{{previewEnding.medal}}"><image wx:if="{{previewEnding.medal.img}}" class="pv-ending__medal-img" src="{{previewEnding.medal.img}}" mode="aspectFill" /><cy-icon wx:else name="{{previewEnding.medal.glyph}}" size="120" /></view><cy-frames sheets="{{[{ src: previewEnding.reward ? 'https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/xfer-20261207/play/glass-badge.webp' : 'https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/xfer-20261207/play/glass-success.webp', n: 24 }]}}" cols="{{6}}" fw="{{112}}" fh="{{112}}" w="{{340}}" h="{{340}}" fps="{{10}}" delay="{{400}}" reduced-motion="{{reducedMotion}}" wx:else /><view class="pv-ending__spk pv-ending__spk--a"><cy-illus name="sparkles" size="80" bare="{{true}}" delay="{{1000}}" reduced-motion="{{reducedMotion}}" /></view><view class="pv-ending__spk pv-ending__spk--b"><cy-illus name="sparkles" size="60" bare="{{true}}" delay="{{1200}}" reduced-motion="{{reducedMotion}}" /></view><view class="pv-ending__ring"></view></view></view>
   <text class="pv-ending__k">{{previewEnding.real ? (previewEnding.reward ? '本局完成 · 获得勋章' : (previewEnding.archive.identity.length ? '这一生的结局' : '本局完成')) : '本局结局 · 试玩'}}</text>
   <text class="pv-ending__title">{{previewEnding.real && previewEnding.reward ? previewEnding.reward.name : previewEnding.list[previewEnding.idx].title}}</text>
   <text class="pv-ending__copy" wx:if="{{previewEnding.real && previewEnding.reward}}">{{previewEnding.list[previewEnding.idx].title}}{{previewEnding.list[previewEnding.idx].summary ? ' · ' + previewEnding.list[previewEnding.idx].summary : ''}}</text>
@@ -587,7 +587,7 @@ module.exports = { scroll: scroll, start: start, move: move, end: end };
 </view>
 <!-- 开场(原型 game-intro,2026-09-24):故事主题开局先看这一页;点「开始游戏」淡出,接开机与第一道开场门。
      9-22 删掉的是通用起始页(play-intro,带路线骨架),这一页只给故事主题,内容全来自主题本身。 -->
-<view class="st-intro {{storyIntro.brief ? chapter.atmosphereClass : 'atmosphere--default'}} {{storyIntro.brief ? 'st-intro--brief' : (topicCover || chapter.cover ? 'st-intro--cover' : '')}} {{storyIntro.out ? 'st-intro--out' : ''}}" style="{{storyIntro.sky}}{{storyIntro.bg ? 'background-image:url(' + storyIntro.bg + ');background-size:100% 100%;' : ''}}" wx:if="{{storyIntro.show}}">
+<view class="st-intro {{storyIntro.brief ? chapter.atmosphereClass : 'atmosphere--default'}} {{storyIntro.brief ? 'st-intro--brief' : (topicCover || chapter.cover ? 'st-intro--cover' : '')}} {{storyIntro.out ? 'st-intro--out' : ''}}" style="{{storyIntro.sky}}{{storyIntro.brief && lookCity ? 'background-image:url(' + lookCity + ');background-size:cover;background-position:center;' : (storyIntro.bg ? 'background-image:url(' + storyIntro.bg + ');background-size:100% 100%;' : '')}}" wx:if="{{storyIntro.show}}"><text class="st-intro__credit" wx:if="{{storyIntro.brief && lookCity}}">{{lookCityCredit}}</text>
   <!-- f-play 顶部缺图:标题卡后面压着主题封面;2026-11-22 业主:封面原样满亮度,只在下方文字块后面压一段渐变(有封面时文字落到下方)。主题封面优先,没有退回章节封面链,都缺不渲染 -->
   <view class="st-intro__bg" wx:if="{{!storyIntro.brief && (topicCover || chapter.cover)}}" aria-hidden="true"><image class="st-intro__im" src="{{img.fit(topicCover || chapter.cover, imgCtx, 'hero', true)}}" data-raw="{{topicCover || chapter.cover}}" binderror="onImgRenditionError" webp="{{true}}" mode="aspectFill" /></view>
   <view class="st-intro__body">
@@ -597,7 +597,7 @@ module.exports = { scroll: scroll, start: start, move: move, end: end };
   </view>
   <view class="play-back" wx:if="{{!isPreview || storyIntro.brief}}" style="top:{{chrome.actionTop}}px" bindtap="goBackDetail" aria-role="button" aria-label="返回" hover-class="cy-pressed" hover-stay-time="80"><cy-icon name="back" size="34" /></view><text class="st-intro__top" wx:if="{{storyIntro.brief}}" style="top:{{chrome.actionTop}}px">{{storyIntro.topTitle}}</text>
   <view class="st-intro__acts"><view class="st-intro__go" bindtap="startStoryIntro" aria-role="button" aria-label="{{storyIntro.brief ? storyIntro.go : '开始游戏'}}" hover-class="cy-pressed" hover-stay-time="80">{{storyIntro.brief ? storyIntro.go : '开始游戏'}}</view><view class="st-intro__ghost" wx:if="{{storyIntro.brief && storyIntro.guide}}" bindtap="openBriefGreet" aria-role="button" aria-label="先听{{storyIntro.guide}}说两句" hover-class="cy-pressed" hover-stay-time="80">先听{{storyIntro.guide}}说两句</view></view><view class="st-greet" wx:if="{{briefGreet.show}}"><view class="st-greet__pop"><view class="st-greet__x" bindtap="closeBriefGreet" aria-role="button" aria-label="关闭" hover-class="cy-pressed" hover-stay-time="80"><cy-icon name="close" size="32" /></view><text class="st-greet__k">出发前</text><text class="st-greet__t">{{briefGreet.name}}</text><text class="st-greet__b">{{briefGreet.open}}</text><view class="st-greet__go" bindtap="goBriefGreet" aria-role="button" aria-label="出发" hover-class="cy-pressed" hover-stay-time="80">出发</view></view></view>
-</view><cy-route-fly id="routeFly" class="route-fly" wx:if="{{routeFly.show}}" layout="{{routeFly.layout}}" img="{{routeFly.img}}" kind="{{routeFly.kind}}" glow="{{routeFly.glow}}" me="{{routeFly.me}}" card="{{routeFly.card}}" look="{{routeFly.look}}" reduced-motion="{{reducedMotion}}" bind:go="onRouteFlyGo" />
+</view><cy-route-fly id="routeFly" class="route-fly" wx:if="{{routeFly.show}}" layout="{{routeFly.layout}}" img="{{routeFly.img}}" kind="{{routeFly.kind}}" glow="{{routeFly.glow}}" me="{{routeFly.me}}" card="{{routeFly.card}}" look="{{routeFly.look}}" pal="{{routeFly.pal}}" reduced-motion="{{reducedMotion}}" bind:go="onRouteFlyGo" /><cy-map-popup id="mapPopup" wx:if="{{mapPopup.show}}" info="{{mapPopup.info}}" bind:close="closeMapPopup" />
 <!-- 初始状态(原型 statsIntro,2026-09-24):建档交上去之后,列出这一局带着出发的数值 -->
 <view class="st-stats {{startState.out ? 'st-stats--out' : ''}}" wx:if="{{startState.show}}">
   <view class="st-stats__body">
@@ -794,13 +794,13 @@ module.exports = { scroll: scroll, start: start, move: move, end: end };
       </block>
       <view class="fx-pack {{packShake ? 'is-shake' : ''}} {{packTear ? 'is-tear' : ''}} {{packGrab ? 'is-grab' : ''}} {{packSnap ? 'is-snap' : ''}} {{packTorn ? 'is-torn' : ''}} {{packSink ? 'is-sink' : ''}}">
         <view class="fx-pack__body">
-          <image class="fx-pack__foil" src="/pages/play/assets/pack-foil.png" mode="scaleToFill" />
+          <image class="fx-pack__foil" src="https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/xfer-20261207/play/pack-foil.png" mode="scaleToFill" />
           <view class="fx-pack__sheen" aria-hidden="true"></view>
           <!-- x-fix7 P-6(业主最终验收):包面印主题名(沿用原型的黑色印刷);不印章数副标和操作提示 -->
           <view class="fx-pack__print"><text class="fx-pack__t">{{topicName || chapter.name || modeLabel}}</text></view>
           <!-- 下封口:同一张图,把内层整幅图往上顶,只露出底部 5% 那条 -->
           <view class="fx-pack__seal fx-pack__seal--b">
-            <image class="fx-pack__sealim fx-pack__sealim--b" src="/pages/play/assets/pack-foil.png" mode="scaleToFill" />
+            <image class="fx-pack__sealim fx-pack__sealim--b" src="https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/xfer-20261207/play/pack-foil.png" mode="scaleToFill" />
           </view>
         </view>
         <!-- 撕口:撕掉封口条后露出的锯齿边 + 袋内的暗,自左向右露出。
@@ -813,7 +813,7 @@ module.exports = { scroll: scroll, start: start, move: move, end: end };
         <!-- 上封口:同一张图只露出顶部 12% 那条。它是**要被整条扯走**的那片,
              所以必须留在 __body 之外 —— body 有 overflow:hidden,放里面扯不出去。 -->
         <view class="fx-pack__seal fx-pack__seal--t" style="{{tearSealStyle}}">
-          <image class="fx-pack__sealim" src="/pages/play/assets/pack-foil.png" mode="scaleToFill" />
+          <image class="fx-pack__sealim" src="https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/xfer-20261207/play/pack-foil.png" mode="scaleToFill" />
         </view>
       </view>
       <!-- 碎片在包前面飞:它们是实体不是光 -->

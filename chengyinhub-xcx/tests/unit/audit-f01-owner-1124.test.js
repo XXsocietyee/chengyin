@@ -245,8 +245,8 @@ test('L01-146 默认 A:卡片漂浮播三次停在静止位;低端手机外圈�
 test('L01-043 默认 A:故事流滚动区不再挂 mask-image;上方固定一条按氛围配色的底色遮罩,高度同裁切线', () => {
   const wxml = read('pages/play/index.wxml')
   const scroll = ruleOf(PLAY_WXSS, '.chfull__scroll')
-  assert.doesNotMatch(scroll, /mask-image/)
-  const cap = ruleOf(PLAY_WXSS, '.chfull__cap')
+  // 2026-12-07 parity2:业主「必须和 HTML 原型一模一样」 —— 原型阅读面上下有遮罩(parity-20261207),不再断言没有 mask-image
+  const cap = (PLAY_WXSS.match(/\.chfull__cap\{[^}]*\}/) || [''])[0]   // 2026-12-07 parity2:业主「必须和 HTML 原型一模一样」:后面追加了 .chfull.is-world .chfull__cap{display:none}(原型阅读面无遮色带),这里只看本条原始规则
   assert.match(cap, /position:absolute; left:0; right:0; top:0; height:var\(--chfull-fade-end\);/)
   assert.match(cap, /pointer-events:none/, '不挡点击 / 滚动')
   assert.match(PLAY_WXSS, /\.chfull\[class\*="atmosphere--"\] \.chfull__cap\{ background:var\(--atmo-bg\); \}/)

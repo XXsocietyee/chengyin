@@ -1,0 +1,15 @@
+<!-- 导航弹层(原型 mapPopup,sheet neutral;版式 / 样式底稿 scripts/_proto2wxml.js) -->
+<view class="shw {{on ? 'on' : ''}}" bindtouchend="onClose" aria-hidden="true"></view>
+<view class="sh {{on ? 'on' : ''}}" aria-role="dialog" aria-label="{{title}}">
+  <view class="sh__g"></view>
+  <view class="sh__b">
+    <view class="sh__top"><text class="sh__k">{{title}}</text><view class="sh__x" bindtap="onClose" aria-role="button" aria-label="关闭" hover-class="is-press" hover-stay-time="80"><view class="sh__xi"><cy-icon name="close" size="26" /></view></view></view>
+    <view class="nav2"><view class="nav2__arr nav2__arr--{{arr}}"><view class="nav2__ch"></view></view><view class="nav2__t"><text class="nav2__b">{{turn}}</text><text class="nav2__s">{{sub}}</text></view></view>
+    <view class="mapv" bindtap="onToggle" aria-role="button" aria-label="{{follow ? '跟随,轻点看全段' : '全段,轻点跟随'}}" hover-class="is-press" hover-stay-time="80"><image class="mapv__img" src="{{map}}" wx:if="{{map}}" /><text class="mapv__lab">{{follow ? '跟随' : '全段'}}</text></view>
+    <view class="nav2__foot"><text class="nav2__fb">{{left}}</text><text>{{eta}}</text></view>
+    <view class="acts">
+      <view class="sbtn2 pri" bindtap="onNavigate" aria-role="button" aria-label="导航去这里" hover-class="is-press" hover-stay-time="80">导航去这里</view>
+      <view class="sbtn2" bindtap="onClose" aria-role="button" aria-label="好的" hover-class="is-press" hover-stay-time="80">好的</view>
+    </view>
+  </view>
+</view>

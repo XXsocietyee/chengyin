@@ -58,6 +58,7 @@ function methods(req) {
     /** 罗盘点一下 → 地图;地图点一下 → 大地图。 */
     onNavTap() {
       if (!this.data.navMap) { this._setNav(true); return; }
+      if (this.data.radarImg && this.openMapPopup) { this.openMapPopup(); return; }   // parity2:原型点雷达 → 导航弹层(mapPopup)
       this.openStoryMap();
     },
     foldNavMap() { this._setNav(false); },
@@ -65,6 +66,7 @@ function methods(req) {
       try { wx.setStorageSync(NAV_KEY, on ? 'map' : 'compass'); } catch (e) {}
       this.setData({ navMap: on, navRim: on ? rimPointer(this.data.fmPlayer, this.data.nextNode, this.data.navHeading) : null });
       if (on) this._startHeading(); else this._stopHeading();
+      if (this._radarPaint) this._radarPaint(true);
     },
     // 减少动态效果时地图保持北朝上,不跟朝向转
     _startHeading() {
