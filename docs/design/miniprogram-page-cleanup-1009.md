@@ -232,6 +232,8 @@ node --test tests/unit/page-cleanup-audit.test.js
 | `subpackageJourney/pages/seats/index` | 否 | `chengyinhub-xcx/subpackageJourney/pages/report/index.js:136` | KEEP |
 | `subpackageJourney/pages/promo/index` | 否 | `chengyinhub-xcx/pages/shezhi/shezhi.js:178` | KEEP |
 | `subpackageJourney/pages/settle/index` | 否 | `chengyinhub-xcx/pages/play/index.js:9475` | KEEP |
+| `subpackageJourney/pages/xmas/index` | 否 | `chengyinhub-xcx/subpackageRoam/official-routes/index.js`(圣诞寻树入口卡,2026-12-07) | KEEP |
+| `subpackageJourney/pages/xmas/city/index` | 否 | `chengyinhub-xcx/subpackageJourney/pages/xmas/index.js`(选城) | KEEP |
 | `pages/team/detail/index` | 否 | `chengyinhub-xcx/pages/team/join/index.js:119` | KEEP |
 | `pages/team/join/index` | 否 | `chengyinhub-xcx/pages/team/detail/index.js:172` | KEEP |
 | `subpackagePass/reveal/index` | 否 | `chengyinhub-xcx/subpackageMember/market/passes/index.js:69` | KEEP |
