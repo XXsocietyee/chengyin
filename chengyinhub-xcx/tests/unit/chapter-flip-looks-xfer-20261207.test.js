@@ -1,0 +1,146 @@
+'use strict'
+/* xfer-20261207 LOOKS:每种外观一道章节门(原型 gates.js / paper.js / xmasgame.js)与通关纪念卡(原型 finale.js)。
+ * 门 = canvas 2d / transform;卡 = card.wxs 在视图层逐帧转 rotateY(假视图层 + 可控时钟在 Node 里跑)。 */
+const assert = require('node:assert/strict')
+const test = require('node:test')
+const fs = require('node:fs')
+const path = require('node:path')
+const vm = require('node:vm')
+
+const ROOT = path.resolve(__dirname, '../..')
+const DIR = path.join(ROOT, 'pages/play/components/chapter-flip')
+const read = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8')
+const G = require('../../pages/play/components/chapter-flip/gates.js')
+const { buildFinale } = require('../../pages/play/utils/chapter-flip-data.js')
+
+test('每种外观一道门:星尘三棱锥 / 城市站牌点阵 / 纸本毛笔 + 石印 / 末世雾 / 圣诞针织面;老主题仍是圆点', () => {
+  assert.equal(G.variantFor({ style: 'STARDUST' }), 'pyramid')
+  assert.equal(G.variantFor({ style: 'STARDUST', palette: 'XMAS' }), 'knit')
+  assert.equal(G.variantFor({ style: 'CYBER', palette: 'WHITE' }), 'board')
+  assert.equal(G.variantFor({ style: 'PAPER' }), 'brush')
+  assert.equal(G.variantFor({ style: 'SURVIVAL' }), 'fog')
+  assert.equal(G.variantFor({ style: 'PAPER', legacy: true }), 'dots')
+  assert.equal(G.variantFor(null), 'dots')
+  assert.deepEqual([1, 9, 10, 12, 20, 35].map(G.chineseNo), ['一', '九', '十', '十二', '二十', '三十五'])
+})
+
+test('站牌点阵:真 5×7 字面,亮格 + 暗格 = 两位数 70 格;居中', () => {
+  const b = G.boardPoints('07', 195, 300, 1)
+  assert.equal(b.on.length + b.ghost.length, 70)
+  assert.equal(b.on.length, G.FONT[0].split('1').length - 1 + G.FONT[7].split('1').length - 1)
+  const xs = b.on.concat(b.ghost).map((p) => p.x)
+  assert.ok(Math.abs((Math.min(...xs) + Math.max(...xs)) / 2 - 195) < 0.01)
+})
+
+test('石印 / 雾天色 / 毛笔进度:纯画法,在假画布上跑得通;减动效直接写好', () => {
+  const calls = []
+  const ctx = new Proxy({}, { get: (t, k) => (k in t ? t[k] : (...a) => calls.push(k)), set: (t, k, v) => { t[k] = v; return true } })
+  G.drawSeal(ctx, '城市漫游', 92, () => 0.5)
+  assert.ok(calls.includes('fill') && calls.includes('fillText') && calls.includes('strokeRect'))
+  assert.equal(ctx.globalCompositeOperation, 'destination-out', '白文:字是挖掉的')
+  assert.equal(G.fogSky('#0E1012').length, 3)
+  assert.equal(G.brushProgress(2, 0, 520, 300, true), 1)
+  assert.equal(G.brushProgress(0, 300 + 260, 520, 300, false), 0.5)
+})
+
+function load() {
+  let def = null
+  const prev = global.Component
+  global.Component = (d) => { def = d }
+  delete require.cache[require.resolve(path.join(DIR, 'index.js'))]
+  require(path.join(DIR, 'index.js'))
+  global.Component = prev
+  return def
+}
+function inst(def, props) {
+  const c = { data: Object.assign({}, def.data, { mode: 'gate', faces: [], endInfo: null, info: { number: '03', title: '外滩' }, reducedMotion: true }, props), setData(p, cb) { Object.assign(this.data, p); if (cb) cb() }, triggerEvent() {} }
+  Object.keys(def.methods).forEach((k) => { c[k] = def.methods[k].bind(c) })
+  c._S = 1; c._W = 390; c._H = 844; c._cx = 195; c._cy = 281; c._ctx = {}; c._scene = { show: false }
+  c._off = () => ({ width: 92, getContext: () => new Proxy({}, { get: (t, k) => (k in t ? t[k] : () => ({ addColorStop() {} })), set: (t, k, v) => { t[k] = v; return true } }) })
+  c._mask = () => new Uint8ClampedArray(390 * 420 * 4).fill(255)
+  c._assemble = (o) => { c.assembled = o }
+  return c
+}
+
+test('开场屏按外观分流:纸本写字 + 盖印,城市站牌,末世雾,圣诞针织面翻起后才出圆点;星尘转三棱锥', () => {
+  const def = load()
+  const paper = inst(def, { look: { style: 'PAPER', palette: 'RED' }, faces: [{}, {}, { label: '通关 · 外滩的信' }] })
+  paper._v = 'brush'; paper._gateIntro(paper.data.info)
+  assert.deepEqual(paper._brush.text, ['第', '三', '章'])
+  assert.ok(paper._brush.seal, '石印画好了')
+  assert.equal(paper._brush.done, true, '减动效:直接写好')
+  const city = inst(def, { look: { style: 'CYBER' } }); city._v = 'board'; city._gateIntro(city.data.info)
+  assert.ok(city._board && city._board.pts.length > 10)
+  const fog = inst(def, { look: { style: 'SURVIVAL' } }); fog._v = 'fog'; fog._gateIntro(fog.data.info)
+  assert.ok(fog._fog && fog._fog.pts.length > 0 && fog._fog.done)
+  const xmas = inst(def, { look: { style: 'STARDUST', palette: 'XMAS' } }); xmas._v = 'knit'; xmas._gateIntro(xmas.data.info)
+  assert.equal(xmas.data.knitIn, true); assert.ok(xmas.assembled && xmas.assembled.dots, '减动效:针织面直接在,圆点直接落位')
+  const star = inst(def, { look: { style: 'STARDUST' } }); star._v = 'pyramid'; star._showScene = () => { star.shown = true }; star._at = () => {}; star._gateIntro(star.data.info)
+  assert.ok(star.shown); assert.equal(star._rot, 0, '第 3 章:从上一章那面转过来')
+  const legacy = inst(def, {}); legacy._v = 'dots'; legacy._gateIntro(legacy.data.info)
+  assert.ok(legacy.assembled.dots)
+})
+
+test('通关纪念卡:有外观才出(老主题仍是银色标志);数据只写真读数;不出声音', () => {
+  const f = buildFinale({ cards: [{ id: 1, title: '外滩' }, { id: 2, title: '南京路' }], nodes: [{ chapterId: 1, done: true, imgUrl: 'https://x/a.jpg' }, { chapterId: 2, imgUrl: 'https://x/b.jpg' }], topicCover: 'https://x/c.jpg,https://x/d.jpg', topicName: '外滩的信', doneCount: 1, date: new Date(2026, 11, 7) })
+  assert.deepEqual(f.card.chapters, ['外滩', '南京路'])
+  assert.deepEqual(f.card.photos, ['https://x/a.jpg'], '没到的站不露照片')
+  assert.equal(f.card.cover, 'https://x/c.jpg')
+  assert.equal(f.card.kicker, '2026.12.07')
+  const def = load()
+  const legacy = inst(def, { mode: 'finale', card: f.card, look: { style: 'STARDUST', legacy: true } })
+  assert.equal(legacy._souvenirOn(), false)
+  const c = inst(def, { mode: 'finale', card: f.card, look: { style: 'PAPER', palette: 'WHITE' }, info: f.info })
+  c._at = () => {}
+  assert.equal(c._souvenirOn(), true)
+  c._showSouvenir()
+  assert.equal(c.data.souvenirOn, true); assert.equal(c.data.souvenir.title, '外滩的信')
+  const js = read('pages/play/components/chapter-flip/index.js')
+  assert.doesNotMatch(js, /chime|InnerAudioContext|playSound/, '业主:不要 UI 声音')
+  assert.match(read('pages/play/index.wxml'), /mode="finale" faces="\{\{finale\.faces\}\}" info="\{\{finale\.info\}\}" look="\{\{finale\.look\}\}" card="\{\{finale\.card\}\}"/)
+})
+
+function loadCard(clock) {
+  const src = fs.readFileSync(path.join(DIR, 'card.wxs'), 'utf8')
+  const module = { exports: {} }
+  vm.runInNewContext(src, { module, Math, getDate: () => ({ getTime: () => clock.t }) })
+  return module.exports
+}
+function view() {
+  const card = { style: {}, setStyle(s) { Object.assign(this.style, s) } }
+  const foil = { style: {}, setStyle(s) { Object.assign(this.style, s) } }
+  const frames = [], calls = [], state = {}
+  return { card, foil, frames, calls, ins: { getState: () => state, selectComponent: () => card, selectAllComponents: () => [foil], requestAnimationFrame: (f) => frames.push(f), callMethod: (m) => calls.push(m) } }
+}
+const ry = (v) => Number(/rotateY\((-?[\d.]+)deg\)/.exec(v.card.style.transform)[1])
+
+test('card.wxs:转着落下来停在正面;轻点翻到背面;拖动按惯性落到最近一面;减动效直接到位;只写 transform / background-position', () => {
+  const clock = { t: 0 }, C = loadCard(clock), v = view()
+  const run = (n) => { for (let i = 0; i < n && v.frames.length; i++) { clock.t += 16; v.frames.shift()() } }
+  C.arm(true, false, v.ins, { getDataset: () => ({ rm: false }) })
+  run(1); assert.ok(ry(v) < -400, '从背面多转一圈半起')
+  run(600); assert.equal(ry(v), 0, '落到正面')
+  const touch = (x) => ({ touches: [{ clientX: x, clientY: 300 }], currentTarget: { dataset: {} }, instance: { getBoundingClientRect: () => ({ left: 0, top: 0, width: 300, height: 420 }) } })
+  C.start(touch(100), v.ins); C.end(touch(100), v.ins)
+  assert.deepEqual(v.calls, ['onCardFlip'])
+  run(600); assert.equal(ry(v), 180, '轻点翻到背面')
+  C.start(touch(100), v.ins); clock.t += 16; C.move(touch(160), v.ins); C.end(touch(160), v.ins)
+  run(600); assert.equal(ry(v) % 180, 0, '松手落到某一面,不停在半路')
+  assert.ok(/% /.test(v.foil.style['background-position']), '光箔跟着走')
+  const v2 = view()
+  C.arm(true, false, v2.ins, { getDataset: () => ({ rm: true }) })
+  assert.equal(ry(v2), 0); assert.equal(v2.frames.length, 0, '减动效:不跑帧')
+  const src = fs.readFileSync(path.join(DIR, 'card.wxs'), 'utf8')
+  const code = src.replace(/\/\*[\s\S]*?\*\//g, '')
+  assert.doesNotMatch(code, /setData|'height'|min-height|'width'/)
+  assert.deepEqual([...code.matchAll(/setStyle\(\{ '?([\w-]+)'?:/g)].map((m) => m[1]).sort(), ['background-position', 'transform'])
+})
+
+test('门与卡不加关键帧、不过渡布局属性', () => {
+  const css = read('pages/play/components/chapter-flip/index.wxss')
+  assert.doesNotMatch(css, /@keyframes|transition:\s*all/)
+  assert.match(css, /\.cf__knit \{[^}]*transform-origin: 50% 100%;/)
+  const wxml = read('pages/play/components/chapter-flip/index.wxml')
+  assert.match(wxml, /<wxs module="cardx" src="\.\/card\.wxs"><\/wxs>/)
+  assert.match(wxml, /change:prop="\{\{cardx\.arm\}\}"/)
+})

@@ -1652,7 +1652,7 @@ module.exports = { scroll: scroll, start: start, move: move, end: end };
 <cy-medal-screen show="{{showFinish && medalScreen.show}}" items="{{medalScreen.items}}" title="{{medalScreen.title}}" sub="{{medalScreen.sub}}"
   stats="{{medalScreen.stats}}" record="{{medalScreen.record}}" back-top="{{chrome.contentTop}}" reduced-motion="{{reducedMotion}}"
   bind:close="closeFinish" bind:primary="saveFinishCard" bind:secondary="onMedalRecords" />
-<cy-chapter-flip wx:if="{{showFinish && finale.show}}" mode="finale" faces="{{finale.faces}}" info="{{finale.info}}" reduced-motion="{{reducedMotion}}" bind:continue="closeFinale" bind:save="saveFinale" />
+<cy-chapter-flip wx:if="{{showFinish && finale.show}}" mode="finale" faces="{{finale.faces}}" info="{{finale.info}}" look="{{finale.look}}" card="{{finale.card}}" reduced-motion="{{reducedMotion}}" bind:continue="closeFinale" bind:save="saveFinale" />
 
 <!-- 终章结局信(mode2,弧形叙事布局) -->
 <view class="ending" wx:if="{{ending.show}}">
