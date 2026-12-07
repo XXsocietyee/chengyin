@@ -59,7 +59,7 @@ function methods() {
       const fallback = () => { if (this._flyFor !== id) return; this._flyLayout = RF.layoutFromCoords((this.data.nodes || []).map((n) => [Number(n.lng || n.longitude), Number(n.lat || n.latitude)]).filter((c) => c[0] && c[1])); this._flyPatchKm(); };
       try {
         wx.request({
-          url: base + id + '.json', method: 'GET', dataType: 'json',
+          url: base + id + '.json', dataType: 'json',   // OSS 上的公开静态清单(不是后端接口、不带会话)
           success: (res) => {
             if (this._flyFor !== id) return;
             const m = res && res.statusCode === 200 ? res.data : null; const L = RF.layoutFromManifest(m);

@@ -53,3 +53,8 @@ DevTools 本地需 `project.private.config.json` 关 urlCheck(已 gitignore),fix
 | 导航弹层(点雷达) | 无 → 6.5 | 🟡 | 原型转向按街道转向点,这里按路线方向变化 >35°;米数取路线长度,原型取数据 |
 | 圣诞城市路线图(xm-mapslot 用的 xmas-map 组件) | 原生 map → 烘图 23.6 / 27.6 | 🟡 | 地图层对上;原型截图时镜头还在慢漂(±8° / ±0.08 级),烘图取的是同城另一刻的镜头;面板 / 卡片属 cloud/xfer-xmas |
 | 阅读面 | — | ❌ | 原型章首后先是正文 + 「本章要走 N 站」,章节图在后面;小程序章首下直接出血大图 —— 本轮没改 |
+
+### parity2 收尾状态(2026-12-07 停工)
+- 本地全量:静态段红项已修(ds-ok 标注、44px 命中区);`npm run test:unit` 最后一次 19823 过 / 10 败 —— 其中 4 条是本车道(台账序号、雷达 free-map 条件、GET 矩阵、© / × / ✓ 伪图标)已修;另 6 条是 parity1 起与 HTML 冲突的旧断言(遮罩 / ≤350ms / 根节点 style / WXS 滚动 / 关键帧注释),已按「与 HTML 一模一样」改断言并注明;改完只跑了这几个文件(过),没再跑全量。`npm run lint` 过。
+- cloud PR:#77 gates、#79 home、#80 kitsA 已读 diff、已拍原型参考(章节门 4 外观 700/3500ms、票夹首页),**未在开发者工具里复拍、未合并、未评论**。
+- 没做:开场飞越视频烘焙(canvas 逐帧方案,脚本在本机 ~/Library/Caches/chein-proto/p2lanelogs/vidcap.py);阅读面版式;44 种玩法逐个复核。
