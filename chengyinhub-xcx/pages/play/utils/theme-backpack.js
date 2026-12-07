@@ -334,7 +334,7 @@ function methods(req) {
       }).finally(() => { this._themeSending = false; if (epoch === (this._themeEpoch || 0)) this.setData({ themeBagBusy: false }); });
     },
     onThemeBagAction(e) {
-      const d = e.currentTarget.dataset;
+      const d = e.detail && e.detail.operation ? e.detail : e.currentTarget.dataset;   // proto-bag 组件经 bind:action 带 {operation, id}
       if (d.operation === 'RECEIVE' && rewards.ended(this.data.themeBag)) return this.openThemePendingClaim(d.id);
       const item = this.data.themeBag.items.find(row => row.id === d.id);
       if (item && (d.operation === 'USE' && !item.canUse || d.operation === 'DISCARD' && !item.canDiscard)) return Promise.resolve(false);
@@ -385,7 +385,7 @@ function methods(req) {
     closeThemeItem() { this.setData({ themeItemDetail: null }); },
     /** 预渲染图(item-art.js)还没上 OSS 或加载失败:这一件回落 cy-illus 插图 */
     onThemeItemArtError(e) {
-      const i = Number(e.currentTarget.dataset.i);
+      const i = Number(e.detail && e.detail.i !== undefined ? e.detail.i : e.currentTarget.dataset.i);   // proto-bag bind:arterror {i}
       if (i >= 0 && this.data.themeBag.items[i] && this.data.themeBag.items[i].art) this.setData({ ['themeBag.items[' + i + '].art']: '' });
       if (this.data.themeItemDetail && this.data.themeItemDetail.art) this.setData({ 'themeItemDetail.art': '' });
     },
