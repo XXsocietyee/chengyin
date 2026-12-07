@@ -6,7 +6,7 @@
  * Reads the owner-approved prototype data (story.json / trees.json / paths.json, copied into
  * assets/xfer-20261207/xmas/data/) and writes:
  *   1. sql/draft_20261207_xmas_tree_hunt_31_topics.sql      31 official topics, one per walking route
- *   2. chengyinhub-xcx/subpackageRoam/data/xmas-tree-hunt.js  city → route picker data (GCJ-02 / WGS for hk+mo)
+ *   2. chengyinhub-xcx/subpackageJourney/data/xmas-tree-hunt.js  city → route picker data (GCJ-02 / WGS for hk+mo)
  *   3. chengyinhub-xcx/pages/play/utils/xmas-topics.js        the 31 topic ids (play-page theme gate fallback)
  *   4. assets/xfer-20261207/xmas/CREDITS.md                   every photo's Commons author / licence / source
  *   5. docs/handoff/xfer-20261207-oss-manifest-xmas.json            local path → OSS key (this lane's own file; looks/games lanes have -looks/-games)
@@ -34,7 +34,8 @@ const ASSET_DIR = path.join(ROOT, 'assets', 'xfer-20261207', 'xmas');
 const DATA_DIR = path.join(ASSET_DIR, 'data');
 const IMG_DIR = path.join(ASSET_DIR, 'img');
 const OUT_SQL = path.join(ROOT, 'sql', 'draft_20261207_xmas_tree_hunt_31_topics.sql');
-const OUT_CLIENT = path.join(ROOT, 'chengyinhub-xcx', 'subpackageRoam', 'data', 'xmas-tree-hunt.js');
+const OUT_CLIENT = path.join(ROOT, 'chengyinhub-xcx', 'subpackageJourney', 'data', 'xmas-tree-hunt.js');
+const OUT_ENTRY = path.join(ROOT, 'chengyinhub-xcx', 'subpackageRoam', 'utils', 'xmas-entry.js');
 const OUT_PLAY = path.join(ROOT, 'chengyinhub-xcx', 'pages', 'play', 'utils', 'xmas-topics.js');
 const OUT_CREDITS = path.join(ASSET_DIR, 'CREDITS.md');
 const OUT_MANIFEST = path.join(ROOT, 'docs', 'handoff', 'xfer-20261207-oss-manifest-xmas.json');
@@ -470,6 +471,16 @@ function buildClient(data, routes) {
     + 'module.exports = ' + body + '\n';
 }
 
+function buildEntry(data, routes) {
+  const ids = routes.map((b) => b.T);
+  const trees = new Set([].concat(...routes.map((b) => b.route.stops)));
+  return '/* 圣诞寻树入口卡(官方线路列表):31 个主题收成一张卡,任一上架才出现。scripts/xmas/build-xmas-topics.js 生成,勿手改。\n'
+    + '   页面本体在 subpackageJourney/pages/xmas(分包之间不能互相 require,这里只放 id 号段与一行字)。 */\n'
+    + 'const E = ' + JSON.stringify({ min: Math.min(...ids), max: Math.max(...ids), ids, line: data.trees.cities.length + ' 座城 · ' + trees.size + ' 棵圣诞树', cover: plateUrl(PLATES.cover), url: '/subpackageJourney/pages/xmas/index' }) + '\n'
+    + 'const SET = new Set(E.ids.map(String))\n'
+    + 'module.exports = { isXmasTopic: (id) => SET.has(String(id)), line: E.line, cover: E.cover, url: E.url, ids: E.ids }\n';
+}
+
 function buildPlayTopics(routes) {
   const byId = {};
   routes.forEach((b) => {
@@ -516,6 +527,7 @@ function build() {
     files: [
       [OUT_SQL, buildSql(data, routes)],
       [OUT_CLIENT, buildClient(data, routes)],
+      [OUT_ENTRY, buildEntry(data, routes)],
       [OUT_PLAY, buildPlayTopics(routes)],
       [OUT_CREDITS, buildCredits(data)],
       [OUT_MANIFEST, buildManifest(data)],

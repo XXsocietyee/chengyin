@@ -3,7 +3,7 @@
 const app = getApp()
 const { isBizOk } = require('../../utils/response-shape.js'); const pageMotion = require('../../utils/page-motion.js')
 const { normalizeRouteList, normalizePlatformCityTopics } = require('../utils/official-route.js')
-const xmasPicker = require('../xmas/xmas-picker.js')   // 圣诞寻树:31 个路线主题上架后收成一张入口卡
+const xmasEntry = require('../utils/xmas-entry.js')   // 圣诞寻树:31 个主题上架后收成一张入口卡
 
 const TOPIC_PAGE_SIZE = 50
 const TOPIC_MAX_PAGES = 4
@@ -14,7 +14,7 @@ Page({
     navBarHeight: app.globalData.navBarHeight,
     state: 'loading', // loading | ready | empty | error
     routes: [],
-    xmas: null,   // 圣诞寻树入口卡:列表里出现任一圣诞路线主题(=已上架)才显示
+    xmas: null,   // 圣诞寻树入口卡:列表里出现任一圣诞主题(=已上架)才显示
   },
   onLoad() { this.load() },
   load() {
@@ -27,10 +27,10 @@ Page({
     const done = () => {
       if (seq !== that._seq || --pending > 0) return
       if (!presets && !topics) { that.setData({ state: 'error' }); return }
-      const xmasLive = (topics || []).some((r) => xmasPicker.isXmasTopic(r.id))
-      const merged = (presets || []).map((r) => Object.assign({ key: 'p' + r.id, kind: 'preset' }, r)).concat((topics || []).filter((r) => !xmasPicker.isXmasTopic(r.id)))
+      const xmasLive = (topics || []).some((r) => xmasEntry.isXmasTopic(r.id))
+      const merged = (presets || []).map((r) => Object.assign({ key: 'p' + r.id, kind: 'preset' }, r)).concat((topics || []).filter((r) => !xmasEntry.isXmasTopic(r.id)))
       const routes = merged.map((r) => Object.assign({}, r, { cover: r.previewImg ? app.getImgUrl(r.previewImg) : '' }))
-      const xmas = xmasLive ? { line: xmasPicker.entryLine(), cover: xmasPicker.cover } : null
+      const xmas = xmasLive ? { line: xmasEntry.line, cover: xmasEntry.cover } : null
       pageMotion.enter(that, 'pmList'); that.setData({ routes, xmas, state: routes.length || xmas ? 'ready' : 'empty' })
     }
     app.sendRequest({
@@ -70,7 +70,7 @@ Page({
   openXmas() {
     if (this._navigating) return
     this._navigating = true
-    wx.navigateTo({ url: '/subpackageRoam/xmas/index', complete: () => { this._navigating = false } })
+    wx.navigateTo({ url: '/subpackageJourney/pages/xmas/index', complete: () => { this._navigating = false } })
   },
   goBack() {
     if (getCurrentPages().length > 1) wx.navigateBack()

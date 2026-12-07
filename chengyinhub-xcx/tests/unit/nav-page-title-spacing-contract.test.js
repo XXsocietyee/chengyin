@@ -35,10 +35,6 @@ const NAV_WITHOUT_L1_TITLE = new Set([
   'subpackageMember/market/membership/index.wxml',
   // 2026-09-05 漫游·附近的局:全屏地图页,nav overlay 居中标题,正文是地图 + 抽屉,没有 L1 大标题行。
   'subpackageRoam/nearby/index.wxml',
-  // 2026-12-07 圣诞寻树(原型 → 正式):城市列表「圣诞寻树」与城市路线地图「<城> · 圣诞寻树」都只在 cy-nav-bar 居中;
-  // 列表首屏是插画 + 城市网格,地图页是全屏地图 + 底部路线面板,都没有 L1 大标题行(同 nearby)。
-  'subpackageRoam/xmas/index.wxml',
-  'subpackageRoam/xmas/city/index.wxml',
   // 2026-09-02 剧情与玩法(Figma J1-A/B/C):标题只在 cy-nav-bar 居中,不挂 cy-page-title。
   'pages/club/topic-story/index.wxml',
   // 2026-08-27 精准停表玩一局:沉浸玩法屏,标题只在 cy-nav-bar 居中,正文首屏是刻度轮,

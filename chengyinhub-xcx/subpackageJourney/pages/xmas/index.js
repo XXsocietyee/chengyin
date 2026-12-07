@@ -20,7 +20,7 @@ Page({
     const id = e.currentTarget.dataset.id
     if (!id || this._navigating) return
     this._navigating = true
-    wx.navigateTo({ url: '/subpackageRoam/xmas/city/index?city=' + encodeURIComponent(id), complete: () => { this._navigating = false } })
+    wx.navigateTo({ url: '/subpackageJourney/pages/xmas/city/index?city=' + encodeURIComponent(id), complete: () => { this._navigating = false } })
   },
   continueRun() {
     const r = this.data.resume
@@ -32,7 +32,7 @@ Page({
     wx.navigateTo({ url, complete: () => { this._navigating = false } })
   },
   onShareAppMessage() {
-    return { title: '圣诞寻树 · 在城里走一个狄更斯的圣诞故事', path: '/subpackageRoam/xmas/index', imageUrl: picker.cover }
+    return { title: '圣诞寻树 · 在城里走一个狄更斯的圣诞故事', path: '/subpackageJourney/pages/xmas/index', imageUrl: picker.cover }
   },
   goBack() {
     if (getCurrentPages().length > 1) wx.navigateBack()

@@ -23,7 +23,7 @@
         </view>
       </view>
     </view>
-    <text wx:if="{{cards}}" class="xcs__cards">本机存着 {{cards}} 张圣诞卡，走完路线后在「我的圣诞卡」里看领取码。</text>
+    <text wx:if="{{cards}}" class="xcs__cards">本机存着 {{cards || 0}} 张圣诞卡，走完路线后在「我的圣诞卡」里看领取码。</text>
     <text class="xcs__credit">{{credit}} 插画：Arthur Rackham，1915。</text>
   </view>
 </view>

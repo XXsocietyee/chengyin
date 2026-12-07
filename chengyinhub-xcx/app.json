@@ -299,9 +299,7 @@
         "citystamp/index",
         "my-teams/index",
         "official-routes/index",
-        "official-route/index",
-        "xmas/index",
-        "xmas/city/index"
+        "official-route/index"
       ]
     },
     {
@@ -343,7 +341,9 @@
         "pages/landing/index",
         "pages/seats/index",
         "pages/promo/index",
-        "pages/settle/index"
+        "pages/settle/index",
+        "pages/xmas/index",
+        "pages/xmas/city/index"
       ]
     },
     {

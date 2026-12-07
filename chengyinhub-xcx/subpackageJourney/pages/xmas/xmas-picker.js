@@ -1,9 +1,9 @@
 // 圣诞寻树 · 城市 → 路线选择的纯逻辑(页面只 setData,这里可单测)。设计参照原型 xmasgame.js xmasCity / xmMap:
 // 整城视图 = 每条路线一种颜色的粗描边折线 + 起点字母 + 树的小点;点路线 / 字母 / 树 → 只亮这一条,树按顺序编号,
 // 镜头收到这条路线,下边距按底部面板实际高度算(面板盖住的那截不算可见区)。不漂移、不自动转镜头。
-const DATA = require('../data/xmas-tree-hunt.js')
+const DATA = require('../../data/xmas-tree-hunt.js')
 
-const MARKER_DIR = '/subpackageRoam/xmas/markers/'
+const MARKER_DIR = '/subpackageJourney/images/xmas-markers/'
 const NAVY = '#0B1230' /* ds-ok: 原生地图 polyline 不支持 CSS token,取原型路线描边色 */
 const CREAM = '#F7F1E3' /* ds-ok: 同上,原型路线外描边 */
 const DIM_ALPHA = '4D' // 没选中的路线压到 30%
@@ -144,12 +144,6 @@ function center(c) {
   return { longitude: (Math.min(...lng) + Math.max(...lng)) / 2, latitude: (Math.min(...lat) + Math.max(...lat)) / 2 }
 }
 
-const TOPIC_IDS = new Set([].concat(...DATA.cities.map((c) => c.routes.map((r) => String(r.topicId)))))
-/** 这个主题是不是 31 条圣诞路线之一(官方线路列表把它们收成一张入口卡)。 */
-function isXmasTopic(id) { return TOPIC_IDS.has(String(id)) }
-/** 入口卡的一行字:11 座城 · 31 条散步路线 */
-function entryLine() { return DATA.cities.length + ' 座城 · ' + TOPIC_IDS.size + ' 条散步路线' }
-
 /** 续玩:玩家页(xmas-play.js)记下的上一局;城市列表顶上给「继续」。 */
 function readResume(store) {
   try {
@@ -168,4 +162,4 @@ function cardCount(store) {
   try { const a = (store || wx).getStorageSync(CARDS_KEY); return Array.isArray(a) ? a.length : 0 } catch (e) { return 0 }
 }
 
-module.exports = { isXmasTopic, entryLine, cities, city, cityCards, routeCards, routeDetail, polylines, markers, routeOfMarker, routeNear, tapToleranceM, fitPoints, fitPadding, center, readResume, cardCount, hm, RESUME_KEY, CARDS_KEY, credit: DATA.credit, cover: DATA.cover }
+module.exports = { cities, city, cityCards, routeCards, routeDetail, polylines, markers, routeOfMarker, routeNear, tapToleranceM, fitPoints, fitPadding, center, readResume, cardCount, hm, RESUME_KEY, CARDS_KEY, credit: DATA.credit, cover: DATA.cover }

@@ -4,9 +4,9 @@
 // 「选择这条路线」= 打开这条路线对应主题的详情 / 购买页(pages/topic/index/index?id=)。
 const app = getApp()
 const picker = require('../xmas-picker.js')
-const mapStyle = require('../../../utils/map-style.js')
-const { haptic } = require('../../../utils/motion.js')
-const { readReducedMotion } = require('../../../utils/motion-preference.js')
+const mapStyle = require('../../../../utils/map-style.js')
+const { haptic } = require('../../../../utils/motion.js')
+const { readReducedMotion } = require('../../../../utils/motion-preference.js')
 
 Page({
   data: {
@@ -74,10 +74,10 @@ Page({
   },
   onShareAppMessage() {
     const c = this._city
-    return { title: c ? c.name + ' · 圣诞寻树' : '圣诞寻树', path: '/subpackageRoam/xmas/city/index?city=' + (c ? c.id : ''), imageUrl: c ? c.cover : picker.cover }
+    return { title: c ? c.name + ' · 圣诞寻树' : '圣诞寻树', path: '/subpackageJourney/pages/xmas/city/index?city=' + (c ? c.id : ''), imageUrl: c ? c.cover : picker.cover }
   },
   goBack() {
     if (getCurrentPages().length > 1) wx.navigateBack()
-    else wx.redirectTo({ url: '/subpackageRoam/xmas/index' })
+    else wx.redirectTo({ url: '/subpackageJourney/pages/xmas/index' })
   },
 })

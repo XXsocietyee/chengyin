@@ -633,6 +633,9 @@ const RAW = [
   // 2026-11-12 club-payout-binding:俱乐部主个人收款页(无俱乐部参数时落到错误态,真数据需主理人身份)
   ['F315', 'F315-club-payout-receiver-missing-param.png', '/pages/club/payout-receiver/index', 'player', 'missing-param', null, undefined, { selector: 'cy-page-title', min: 1 }, 'real-data', 'P1', '', '个人收款:缺俱乐部信息时给出可重试的错误态'],
   ['F316', 'F316-market-pass-order-missing-param.png', '/subpackageMember/market/pass-order/index', 'player', 'missing-param', null, undefined, { selector: 'cy-page-title', min: 1 }, 'real-data', 'P1', '', '通行证订单详情:缺订单号时给出可重试的错误态'],
+  // 2026-12-07 xfer/xmas:圣诞寻树两页(纯本地数据,不发请求):城市列表与城市路线地图(上海)
+  ['F317', 'F317-xmas-cities-normal.png', '/subpackageJourney/pages/xmas/index', 'player', 'normal', null, undefined, { selector: '.xcs-c', min: 11 }, 'real-data', 'P1', '', '圣诞寻树选城:插画 + 11 座城网格 + 继续行(有上一局时)'],
+  ['F318', 'F318-xmas-city-map-normal.png', '/subpackageJourney/pages/xmas/city/index?city=sh', 'player', 'normal', null, undefined, { selector: '.xc-r', min: 2 }, 'real-data', 'P1', '', '圣诞寻树城市路线地图:彩色粗描边路线 + 起点字母 + 底部路线面板'],
 ];
 /* eslint-enable max-len */
 
@@ -686,11 +689,12 @@ const countBy = (pred) => SHOTS.filter(pred).length;
 // 2026-11-24 以物换物(barter)新增 F105 填充态(P1 setData actionable):total 355→356、P1 217→218、actionable 335→336(P1 210→211)、F 112→113、setData 183→184。
 // 2026-11-22 业主拍板 E:孤儿页「我的模板」(旧会员分包页)删除,D27(P0 setData)退场:total 356→355、P0 130→129、actionable 336→335(P0 124→123)、D 48→47、setData 184→183;blocked 与已验 fixture 不变。
 // 2026-11-24 调音台:新增 F203(playkit-mixer 填充态,setData 一行),total 355→356、P1 217→218、actionable P1 210→211 / total 335→336、F 112→113、setData 183→184。
+// 2026-12-07 xfer/xmas:新增 F317 / F318 圣诞寻树两页(P1 real-data normal),total 357→359、P1 219→221、actionable P1 212→214 / total 337→339、F 114→116、real-data 56→58。
 const STATS = {
-  "total": 357,
+  "total": 359,
   "byPriority": {
     "P0": 129,
-    "P1": 219,
+    "P1": 221,
     "P2": 9
   },
   "blockedByPriority": {
@@ -700,9 +704,9 @@ const STATS = {
   },
   "actionable": {
     "P0": 123,
-    "P1": 212,
+    "P1": 214,
     "P2": 2,
-    "total": 337
+    "total": 339
   },
   "blocked": 20,
   "domains": {
@@ -711,12 +715,12 @@ const STATS = {
     "C": 57,
     "D": 47,
     "E": 21,
-    "F": 114
+    "F": 116
   },
   "control": {
     "setData": 185,
     "identity+setData": 110,
-    "real-data": 56,
+    "real-data": 58,
     "real-device": 6
   },
   "fixtureVerified": 16

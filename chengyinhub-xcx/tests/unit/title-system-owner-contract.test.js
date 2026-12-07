@@ -51,7 +51,7 @@ const EXPECTED_NAV_ROUTES = [
   'subpackageTools/exploration-goals/index',
   'subpackageTools/monthly-recap/index',
   'subpackageRoam/nearby/index',
-  'subpackageRoam/xmas/index', 'subpackageRoam/xmas/city/index',   // 2026-12-07 圣诞寻树:标题只在 cy-nav-bar 居中(列表 plain、地图 overlay),无 cy-page-title
+  'subpackageJourney/pages/xmas/index', 'subpackageJourney/pages/xmas/city/index',   // 2026-12-07 圣诞寻树:标题只在 cy-nav-bar 居中(列表 plain、地图 overlay),无 cy-page-title
   // 2026-08-04 收口:漫游历史从手写 .hs-back/.hs-title 换成 cy-nav-bar plain + cy-page-title
   'subpackageRoam/history/index', 'subpackageRoam/session/index',
   'pages/square/detail/index',

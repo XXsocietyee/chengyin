@@ -220,8 +220,6 @@ node --test tests/unit/page-cleanup-audit.test.js
 | `subpackageRoam/my-teams/index` | 否 | `chengyinhub-xcx/pages/roam/index.js:743` | KEEP |
 | `subpackageRoam/official-routes/index` | 否 | 入口待拍板(见 nav-route-exists 孤儿页豁免,2026-10-19 移植基线 366b846f) | KEEP |
 | `subpackageRoam/official-route/index` | 否 | `chengyinhub-xcx/subpackageRoam/official-routes/index.js:32` | KEEP |
-| `subpackageRoam/xmas/index` | 否 | `chengyinhub-xcx/subpackageRoam/official-routes/index.js`(圣诞寻树入口卡,2026-12-07) | KEEP |
-| `subpackageRoam/xmas/city/index` | 否 | `chengyinhub-xcx/subpackageRoam/xmas/index.js`(选城) | KEEP |
 | `subpackageTools/monthly-recap/index` | 否 | `chengyinhub-xcx/pages/roam/index.js:739` | KEEP |
 | `subpackageTools/exploration-goals/index` | 否 | `chengyinhub-xcx/pages/roam/index.js:720` | KEEP |
 | `subpackageTools/anniversary/index` | 否 | `chengyinhub-xcx/pages/roam/index.js:738` | KEEP |
@@ -234,6 +232,8 @@ node --test tests/unit/page-cleanup-audit.test.js
 | `subpackageJourney/pages/seats/index` | 否 | `chengyinhub-xcx/subpackageJourney/pages/report/index.js:136` | KEEP |
 | `subpackageJourney/pages/promo/index` | 否 | `chengyinhub-xcx/pages/shezhi/shezhi.js:178` | KEEP |
 | `subpackageJourney/pages/settle/index` | 否 | `chengyinhub-xcx/pages/play/index.js:9475` | KEEP |
+| `subpackageJourney/pages/xmas/index` | 否 | `chengyinhub-xcx/subpackageRoam/official-routes/index.js`(圣诞寻树入口卡,2026-12-07) | KEEP |
+| `subpackageJourney/pages/xmas/city/index` | 否 | `chengyinhub-xcx/subpackageJourney/pages/xmas/index.js`(选城) | KEEP |
 | `pages/team/detail/index` | 否 | `chengyinhub-xcx/pages/team/join/index.js:119` | KEEP |
 | `pages/team/join/index` | 否 | `chengyinhub-xcx/pages/team/detail/index.js:172` | KEEP |
 | `subpackagePass/reveal/index` | 否 | `chengyinhub-xcx/subpackageMember/market/passes/index.js:69` | KEEP |

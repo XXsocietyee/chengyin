@@ -11,7 +11,7 @@ const path = require('node:path')
 const REPO = path.resolve(__dirname, '../../..')
 const gen = require(path.join(REPO, 'scripts/xmas/build-xmas-topics.js'))
 const SQL_FILE = path.join(REPO, 'sql/draft_20261207_xmas_tree_hunt_31_topics.sql')
-const clientData = require('../../subpackageRoam/data/xmas-tree-hunt.js')
+const clientData = require('../../subpackageJourney/data/xmas-tree-hunt.js')
 const playTopics = require('../../pages/play/utils/xmas-topics.js')
 
 const RELIGIOUS = /上帝|耶稣|基督|天主|教堂|礼拜堂|祷告|祈祷|天使|魔鬼|主保佑|法水|圣经|弥撒|阿门|谢恩/
@@ -209,7 +209,7 @@ test('路线选择数据:31 条路线 topicId 与 SQL 一致,每条有折线与�
     for (const t of c.trees) assert.ok(Number.isFinite(t.lng) && Number.isFinite(t.lat))
   }
   assert.equal(n, 31)
-  assert.ok(Buffer.byteLength(fs.readFileSync(require.resolve('../../subpackageRoam/data/xmas-tree-hunt.js'))) < 80 * 1024)
+  assert.ok(Buffer.byteLength(fs.readFileSync(require.resolve('../../subpackageJourney/data/xmas-tree-hunt.js'))) < 80 * 1024)
 })
 
 test('图片:每张引用的图都在 assets/xfer-20261207/xmas/img,并在 CREDITS 与 OSS 清单里', () => {

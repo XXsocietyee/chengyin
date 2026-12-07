@@ -52,7 +52,7 @@ Component({
     walkAnother() {
       const id = this.data.info && this.data.info.cityId;
       this.triggerEvent('close');
-      wx.navigateTo({ url: id ? '/subpackageRoam/xmas/city/index?city=' + id : '/subpackageRoam/xmas/index' });
+      wx.navigateTo({ url: id ? '/subpackageJourney/pages/xmas/city/index?city=' + id : '/subpackageJourney/pages/xmas/index' });
     },
     goHome() { this.triggerEvent('close'); wx.switchTab({ url: '/pages/index/index' }); },
     /** 卡片画成一张 1080×1440 的图(保存 / 分享共用,画一次缓存) */

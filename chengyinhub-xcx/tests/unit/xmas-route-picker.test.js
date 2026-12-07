@@ -1,13 +1,14 @@
 'use strict'
 
-/* 圣诞寻树 · 城市路线地图(subpackageRoam/xmas)与玩家页收尾(pages/play/utils/xmas-play.js)的纯逻辑。 */
+/* 圣诞寻树 · 城市路线地图(subpackageJourney/pages/xmas)与玩家页收尾(pages/play/utils/xmas-play.js)的纯逻辑。 */
 const test = require('node:test')
 const assert = require('node:assert/strict')
 const fs = require('node:fs')
 const path = require('node:path')
 
-const picker = require('../../subpackageRoam/xmas/xmas-picker.js')
+const picker = require('../../subpackageJourney/pages/xmas/xmas-picker.js')
 const XP = require('../../pages/play/utils/xmas-play.js')
+const entry = require('../../subpackageRoam/utils/xmas-entry.js')
 const XCX = path.resolve(__dirname, '../..')
 
 function memStore(init) {
@@ -20,7 +21,7 @@ test('11 座城的卡片;每城 ≤4 条路线(地图标记只做了 4 种颜色
   assert.equal(cards.length, 11)
   for (const c of picker.cities()) assert.ok(c.routes.length >= 1 && c.routes.length <= 4, c.id)
   for (const f of ['d-dim.png'].concat([0, 1, 2, 3].flatMap((c) => ['s-' + c + '.png', 'd-' + c + '.png'].concat([1, 2, 3, 4, 5, 6, 7, 8].map((k) => 'n-' + c + '-' + k + '.png'))))) {
-    assert.ok(fs.existsSync(path.join(XCX, 'subpackageRoam/xmas/markers', f)), f)
+    assert.ok(fs.existsSync(path.join(XCX, 'subpackageJourney/images/xmas-markers', f)), f)
   }
   for (const c of picker.cities()) for (const r of c.routes) assert.ok(r.stops.length <= 8, r.id + ' numbered pins go to 8')
 })
@@ -70,10 +71,11 @@ test('详情面板:按顺序的树、事实、topicId;取景下边距 = 面板�
 
 test('官方线路列表认得出 31 个圣诞主题;续玩记录与卡片数从本机读', () => {
   let n = 0
-  for (const c of picker.cities()) for (const r of c.routes) { assert.ok(picker.isXmasTopic(r.topicId)); n++ }
+  for (const c of picker.cities()) for (const r of c.routes) { assert.ok(entry.isXmasTopic(r.topicId)); n++ }
   assert.equal(n, 31)
-  assert.equal(picker.isXmasTopic('9913001'), false)
-  assert.equal(picker.entryLine(), '11 座城 · 31 条散步路线')
+  assert.equal(entry.isXmasTopic('9913001'), false)
+  assert.equal(entry.line, '11 座城 · 129 棵圣诞树')
+  assert.equal(entry.url, '/subpackageJourney/pages/xmas/index')
   const topicId = picker.city('sz').routes[0].topicId
   const s = memStore({ [picker.RESUME_KEY]: { topicId, regId: 'R1', chapter: '第二节', done: false }, [picker.CARDS_KEY]: [{ no: 'No.1' }, { no: 'No.2' }] })
   const r = picker.readResume(s)
@@ -138,6 +140,6 @@ test('挂钩只占已有行:index.js / index.wxml 行数不变的单行挂钩,�
   assert.ok(wxml.indexOf('<xmas-finale wx:if="{{showFinish && xmasFinale.show}}"') > 0)
   const json = JSON.parse(fs.readFileSync(path.join(XCX, 'pages/play/index.json'), 'utf8'))
   assert.equal(json.usingComponents['xmas-finale'], '/pages/play/components/xmas-finale/index')
-  const css = fs.readFileSync(path.join(XCX, 'pages/play/components/xmas-finale/index.wxss'), 'utf8') + fs.readFileSync(path.join(XCX, 'subpackageRoam/xmas/city/index.wxss'), 'utf8') + fs.readFileSync(path.join(XCX, 'subpackageRoam/xmas/index.wxss'), 'utf8')
+  const css = fs.readFileSync(path.join(XCX, 'pages/play/components/xmas-finale/index.wxss'), 'utf8') + fs.readFileSync(path.join(XCX, 'subpackageJourney/pages/xmas/city/index.wxss'), 'utf8') + fs.readFileSync(path.join(XCX, 'subpackageJourney/pages/xmas/index.wxss'), 'utf8')
   assert.doesNotMatch(css, /@keyframes|transition:\s*all|transition:[^;]*\b(height|width|top|left|margin|padding)\b/)
 })

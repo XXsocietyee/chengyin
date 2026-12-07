@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """圣诞寻树 route-picker map markers (Tencent <map> needs image icons; numbers are baked in).
 
-Writes chengyinhub-xcx/subpackageRoam/xmas/markers/:
+Writes chengyinhub-xcx/subpackageJourney/images/xmas-markers/:
   n-<c>-<k>.png  numbered tree on route colour c (k = 1..8), 56 px → shown at 28 px
   s-<c>.png      route start letter A–F on colour c, 64 px → 32 px
   d-<c>.png      small tree dot on colour c (whole-city view), 28 px → 14 px
@@ -12,7 +12,7 @@ import pathlib
 from PIL import Image, ImageDraw, ImageFont
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
-OUT = ROOT / 'chengyinhub-xcx/subpackageRoam/xmas/markers'
+OUT = ROOT / 'chengyinhub-xcx/subpackageJourney/images/xmas-markers'
 COLS = ['#7CC8FF', '#FF8FB1', '#B9A2FF', '#7FE3C4']  # a city has at most 4 routes (test-guarded)
 NAVY, CREAM = '#0B1230', '#F7F1E3'
 FONT = ImageFont.truetype('/System/Library/Fonts/SFNSRounded.ttf', 30)
