@@ -5,7 +5,8 @@
 //   地图层归本地 lane(底图图片、3D 树、折线、缩放、飞行),画在 .xm-mapslot 里,只读 data.mapSlot:
 //     mapSlot = { city, sel, tree3d, routes[{i,id,letter,colour,on,line[[lng,lat]]}], starts[{i,letter,colour,on,lng,lat}],
 //                 trees[{id,name,lng,lat,n(第几棵,0=不在选中路线),dim,got,paid,shop,route}], padding{top,right,bottom,left}(px,底边 = 面板实测高 + 24) }
-//   地图回调:bind:pick → onMapPick({ detail: { route } });bind:tree → onMapTree({ detail: { id } })。
+//   地图组件 subpackageJourney/components/xmas-map(本地 lane):bind:route → onMapRoute({ detail: { index } });bind:tree → onMapTree({ detail: { id } })。
+//   坐标交给地图前已换成 WGS-84(烘图口径,见 xmas-picker.js gcj2wgs)。
 // 「选择这条路线」= 打开这条路线对应主题的详情 / 购买页(pages/topic/index/index?id=)。
 const app = getApp()
 const picker = require('../xmas-picker.js')
@@ -73,8 +74,8 @@ Page({
     })
   },
   pickRoute(e) { this._select(Number(e.currentTarget.dataset.i)) },
-  onMapPick(e) {
-    const i = Number(e && e.detail && e.detail.route)
+  onMapRoute(e) {
+    const i = Number(e && e.detail && e.detail.index)
     if (Number.isInteger(i) && this._city && this._city.routes[i]) this._select(i)
   },
   /** 点到一棵树:属于哪条路线就打开那条(选中的路线里有它就留着),并报树名(原型 toast) */

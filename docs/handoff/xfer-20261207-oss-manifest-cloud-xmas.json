@@ -2,9 +2,8 @@
   "bucket": "chengyin-oss",
   "region": "oss-cn-shanghai",
   "base": "https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/",
-  "note": "cloud-xmas lane (xfer-20261207): 3D tree marker for the local map lane (prototype XM_TREE3D, Microsoft Fluent Emoji 3D, MIT), the papercut bauble of the ending (prototype XM_BAUBLE), and the 30 tree photos (uploaded to the same upload/xfer-20261207/xmas/img/ path the 31 topics SQL already points node img_url at) the 图鉴 / stop cards use that were not in the xmas manifest yet (credits as in assets/xfer-20261207/xmas/CREDITS.md / prototype trees.json img.author/license).",
+  "note": "cloud-xmas lane (xfer-20261207): the papercut bauble of the ending (prototype XM_BAUBLE), and the 30 tree photos (uploaded to the same upload/xfer-20261207/xmas/img/ path the 31 topics SQL already points node img_url at) the 图鉴 / stop cards use that were not in the xmas manifest yet (credits as in assets/xfer-20261207/xmas/CREDITS.md / prototype trees.json img.author/license). The 3D tree marker (prototype XM_TREE3D) is already shipped by the local map lane as assets/xfer-20261207/xmas-map/tree3d.png, so it is not duplicated here.",
   "files": {
-    "assets/xfer-20261207/xmas-ui/tree3d.png": "upload/xfer-20261207/xmas-ui/tree3d.png",
     "assets/xfer-20261207/xmas-ui/bauble.svg": "upload/xfer-20261207/xmas-ui/bauble.svg",
     "assets/xfer-20261207/xmas-ui/img/sh-yuyuan.jpg": "upload/xfer-20261207/xmas/img/sh-yuyuan.jpg",
     "assets/xfer-20261207/xmas-ui/img/sh-moneyshops.jpg": "upload/xfer-20261207/xmas/img/sh-moneyshops.jpg",

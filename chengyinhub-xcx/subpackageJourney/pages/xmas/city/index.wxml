@@ -1,9 +1,9 @@
 <!-- 圣诞寻树 · 一座城(原型 xmasCity:地图铺满 → tophd → 玻璃面板「路线列表 ⇄ 路线说明」;图鉴弹层)。
      地图层由本地 lane 画(底图 / 3D 树 / 折线 / 缩放 / 飞行):放进 .xm-mapslot,读 mapSlot(见 index.js 顶部注释),
-     地图组件 triggerEvent('pick', { route }) / triggerEvent('tree', { id }),带 { bubbles: true, composed: true } 冒到下面这层 → onMapPick / onMapTree。 -->
+     地图组件 subpackageJourney/components/xmas-map(本地 lane):事件 route { index } → onMapRoute,tree { id } → onMapTree。 -->
 <view class="theme-dark xm xc {{sel >= 0 ? 'picked' : ''}} {{rm ? 'xc--rm' : ''}}">
-  <view class="xm-mapslot" id="xmMapSlot" data-city="{{mapSlot.city}}" data-sel="{{mapSlot.sel}}" bind:pick="onMapPick" bind:tree="onMapTree" aria-label="{{title}}地图，点起点字母或路线选择">
-    <image wx:if="{{mapSlot.tree3d}}" class="xm-mapslot__pre" src="{{mapSlot.tree3d}}" aria-hidden="true" /><!-- 3D 树标记先取下来,地图层铺树时不闪 -->
+  <view class="xm-mapslot" id="xmMapSlot" aria-label="{{title}}地图，点起点字母或路线选择">
+    <xmas-map wx:if="{{mapSlot}}" city="{{mapSlot.city}}" trees="{{mapSlot.trees}}" routes="{{mapSlot.routes}}" sel="{{mapSlot.sel}}" bind:tree="onMapTree" bind:route="onMapRoute" />
   </view>
   <view class="xc-tophd" style="height: {{statusBarHeight + navBarHeight}}px;" aria-hidden="true" />
   <cy-nav-bar overlay custom-back title="{{title}}" bind:back="goBack" />

@@ -13,7 +13,7 @@ const RESUME_KEY = 'cy_xmas_last_run'
 const CARDS_KEY = 'cy_xmas_cards_v1'
 const COL_KEY = 'cy_xmas_col_v1'   // 图鉴:玩家页(xmas-play.js)走完一站记 城id:树短名(原型 XCOL,只在本机)
 const OSS = 'https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/xfer-20261207/'
-const TREE3D = OSS + 'xmas-ui/tree3d.png'   // 原型 XM_TREE3D(地图线用)
+const TREE3D = OSS + 'xmas-map/tree3d.png'   // 原型 XM_TREE3D(本地地图 lane 已上 OSS)
 const NO = ['一', '二', '三', '四', '五', '六', '七', '八', '九', '十']
 
 function cities() { return DATA.cities }
@@ -80,6 +80,25 @@ function book(c, col) {
   return { title: c.name + ' · 圣诞树图鉴', sub: cells.filter((x) => x.got).length + ' / ' + c.trees.length + ' 棵已点亮', cells }
 }
 
+/* 坐标:路线数据内地是 GCJ-02(腾讯口径),地图层烘的是原型自己的 OSM 底图(WGS-84)→ 交给地图层前换回 WGS-84;港澳本就是 WGS-84。 */
+const WGS_CITIES = { hk: 1, mo: 1 }
+function gcjDelta(lng, lat) {
+  const a = 6378245.0, ee = 0.00669342162296594323, x = lng - 105, y = lat - 35
+  let dLat = -100 + 2 * x + 3 * y + 0.2 * y * y + 0.1 * x * y + 0.2 * Math.sqrt(Math.abs(x))
+  dLat += (20 * Math.sin(6 * x * Math.PI) + 20 * Math.sin(2 * x * Math.PI)) * 2 / 3 + (20 * Math.sin(y * Math.PI) + 40 * Math.sin(y / 3 * Math.PI)) * 2 / 3 + (160 * Math.sin(y / 12 * Math.PI) + 320 * Math.sin(y * Math.PI / 30)) * 2 / 3
+  let dLng = 300 + x + 2 * y + 0.1 * x * x + 0.1 * x * y + 0.1 * Math.sqrt(Math.abs(x))
+  dLng += (20 * Math.sin(6 * x * Math.PI) + 20 * Math.sin(2 * x * Math.PI)) * 2 / 3 + (20 * Math.sin(x * Math.PI) + 40 * Math.sin(x / 3 * Math.PI)) * 2 / 3 + (150 * Math.sin(x / 12 * Math.PI) + 300 * Math.sin(x / 30 * Math.PI)) * 2 / 3
+  const r = lat / 180 * Math.PI, m = 1 - ee * Math.sin(r) * Math.sin(r), sm = Math.sqrt(m)
+  return [dLng * 180 / (a / sm * Math.cos(r) * Math.PI), dLat * 180 / ((a * (1 - ee)) / (m * sm) * Math.PI)]
+}
+/** GCJ-02 → WGS-84(迭代反解,误差 < 1 m) */
+function gcj2wgs(lng, lat) {
+  let w = [lng, lat]
+  for (let i = 0; i < 3; i++) { const d = gcjDelta(w[0], w[1]); w = [lng - d[0], lat - d[1]] }
+  return [+w[0].toFixed(6), +w[1].toFixed(6)]
+}
+const toMap = (c, lng, lat) => (WGS_CITIES[c.id] ? [lng, lat] : gcj2wgs(lng, lat))
+
 /** 地图层(本地 lane 的 xm-mapslot)要的全部绑定:选中哪条、每条路线的折线与颜色、起点字母、每棵树(经纬度、名字、
  *  第几棵 / 压暗 / 已点亮 / 收费 / 小店)、3D 树图、以及面板盖住的下边距(px)。纯数据,不画图。 */
 function mapSlot(c, sel, col, sheetPx, topPx) {
@@ -87,11 +106,12 @@ function mapSlot(c, sel, col, sheetPx, topPx) {
   const shop = (BOOK.cities[c.id] || { t: {} }).t
   return {
     city: c.id, sel: s, tree3d: TREE3D,
-    routes: c.routes.map((r, i) => ({ i, id: r.id, letter: letter(i), colour: r.colour, on: s < 0 || s === i, line: r.line })),
-    starts: c.routes.map((r, i) => ({ i, letter: letter(i), colour: r.colour, on: s === i, lng: r.line[0][0], lat: r.line[0][1] })),
+    routes: c.routes.map((r, i) => ({ i, id: r.id, letter: letter(i), colour: r.colour, on: s < 0 || s === i,
+      line: r.line.map(([lng, lat]) => toMap(c, lng, lat)), stops: r.stops.map((ti) => c.trees[ti].id) })),
+    starts: c.routes.map((r, i) => { const p = toMap(c, r.line[0][0], r.line[0][1]); return { i, letter: letter(i), colour: r.colour, on: s === i, lng: p[0], lat: p[1] } }),
     trees: c.trees.map((t, ti) => {
-      const n = s >= 0 ? c.routes[s].stops.indexOf(ti) : -1, x = shop[t.id] || []
-      return { id: t.id, name: t.n.slice(0, 10), lng: t.lng, lat: t.lat, n: n >= 0 ? n + 1 : 0, dim: s >= 0 && n < 0,
+      const n = s >= 0 ? c.routes[s].stops.indexOf(ti) : -1, x = shop[t.id] || [], p = toMap(c, t.lng, t.lat)
+      return { id: t.id, name: t.n.slice(0, 10), lng: p[0], lat: p[1], n: n >= 0 ? n + 1 : 0, dim: s >= 0 && n < 0,
         got: !!got[colKey(c, t)], paid: !!t.paid, shop: !!x[3], route: c.routes.findIndex((r) => r.stops.indexOf(ti) >= 0) }
     }),
     padding: { top: Math.max(24, Math.round(Number(topPx) || 0) + 24), right: 40, bottom: Math.max(40, Math.round(Number(sheetPx) || 0) + 24), left: 40 },
@@ -222,4 +242,4 @@ function cardCount(store) {
   try { const a = (store || wx).getStorageSync(CARDS_KEY); return Array.isArray(a) ? a.length : 0 } catch (e) { return 0 }
 }
 
-module.exports = { mapBinding, cities, city, cityCards, cityHead, routeCards, routeDetail, book, mapSlot, readCol, clearResume, chapterNo, COL_KEY, TREE3D, polylines, markers, routeOfMarker, routeNear, tapToleranceM, fitPoints, fitPadding, center, readResume, cardCount, hm, RESUME_KEY, CARDS_KEY, credit: DATA.credit, cover: DATA.cover }
+module.exports = { mapBinding, cities, city, cityCards, cityHead, routeCards, routeDetail, book, mapSlot, gcj2wgs, readCol, clearResume, chapterNo, COL_KEY, TREE3D, polylines, markers, routeOfMarker, routeNear, tapToleranceM, fitPoints, fitPadding, center, readResume, cardCount, hm, RESUME_KEY, CARDS_KEY, credit: DATA.credit, cover: DATA.cover }

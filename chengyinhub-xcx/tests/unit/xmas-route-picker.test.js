@@ -168,7 +168,7 @@ test('城市面板 1:1 原型:头一句 + 时段、路线卡读数、说明事�
   assert.equal(b.cells.length, c.trees.length); assert.equal(b.cells.filter((x) => x.got).length, 1)
   assert.match(b.sub, /^1 \/ \d+ 棵已点亮$/); assert.ok(b.cells.every((x) => !x.src || /^https:\/\/chengyin-oss\./.test(x.src)))
   const m = picker.mapSlot(c, 1, {}, 400, 88)
-  assert.equal(m.sel, 1); assert.equal(m.padding.bottom, 424); assert.match(m.tree3d, /xmas-ui\/tree3d\.png$/)
+  assert.equal(m.sel, 1); assert.equal(m.padding.bottom, 424); assert.match(m.tree3d, /xmas-map\/tree3d\.png$/)
   assert.equal(m.trees.filter((t) => t.n > 0).length, c.routes[1].stops.length)
   assert.ok(m.trees.every((t) => typeof t.lat === 'number' && typeof t.lng === 'number'))
   const T = String(c.routes[0].topicId), s = memStore({ [picker.RESUME_KEY]: { topicId: T, chapter: '第二节' } })
