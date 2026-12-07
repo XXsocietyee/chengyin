@@ -44,7 +44,7 @@ Component({
     failureSeq: { type: Number, value: 0 },
   },
   data: {
-    cards: [], picked: -1, committed: false, skipping: false, waitLabel: '', okText: '',
+    cards: [], picked: -1, committed: false, skipping: false, waitLabel: '',
     // 派生:换个键名,别写回被 observer 监听的那几个属性
     revealKind: '', revealHead: '', revealText: '',
   },
@@ -73,13 +73,12 @@ Component({
       // 第十二轮 k7 N1:服务端已记下本人选的那一项 ⇒ 屏上就是发出去的那个
       const mine = mineIndex(d.options, d.myOptionKey);
       const waitLabel = waitLabelOf(d.closeAtHour, d.revealDays, d.revealHour, d.shopAnswers);
-      this.setData({ picked: mine, committed: mine >= 0, skipping: false, waitLabel, okText: okTextOf(waitLabel) });
+      this.setData({ picked: mine, committed: mine >= 0, skipping: false, waitLabel });
       this._paint();
     },
   },
   methods: {
     _mineIndex: mineIndex,      // 纯算法出口,供单测
-    _okText: okTextOf,
 
     _paint() {
       const d = this.data;
@@ -197,7 +196,3 @@ function waitLabelOf(closeAtHour, revealDays, revealHour, shopAnswers) {
 }
 
 /** 押定那一句(原型 '已记下你的预测 · ' + due):due 用截止 / 揭晓时间那句,去掉句号;没有可信时间就只说前半句 */
-function okTextOf(waitLabel) {
-  const due = String(waitLabel || '').replace(/[。.]+$/, '');
-  return '已记下你的预测' + (due ? ' · ' + due : '');
-}

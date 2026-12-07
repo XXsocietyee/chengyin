@@ -33,18 +33,18 @@
 
     <!-- 底栏(原型 .pv__bar):左「从相册选」· 中快门 -->
     <view class="oc__bar" wx:if="{{phase === 'cam' || phase === 'retry'}}">
-      <view class="oc__lnk" bindtap="onAlbum" aria-role="button" aria-label="从相册选" hover-class="oc--press" hover-stay-time="80">从相册选</view>
+      <view class="oc__lnk oc__bar-cell" bindtap="onAlbum" aria-role="button" aria-label="从相册选" hover-class="oc--press" hover-stay-time="80">从相册选</view>
       <view class="oc__shutter {{busy ? 'is-busy' : ''}}" bindtap="onShutter" aria-role="button"
             aria-label="{{phase === 'retry' ? '再拍一张' : '拍下'}}" hover-class="oc--press" hover-stay-time="80">
         <view class="oc__shutter-in"></view>
       </view>
-      <view></view>
+      <view class="oc__bar-cell"></view>
     </view>
 
     <image wx:if="{{objSrc}}" class="oc__obj" src="{{objSrc}}" mode="aspectFit" aria-role="img" aria-label="{{cardView.title}}" />
     <view class="oc__pdot {{formOn ? 'is-on' : ''}}"></view>
 
-    <view class="oc__form gk-skin {{formOn ? 'is-on' : ''}}" wx:if="{{cardView}}">
+    <view class="oc__form gk-skin {{formOn ? 'is-on' : ''}} {{reducedMotion ? 'pk--reduced' : ''}}" wx:if="{{cardView}}">
       <view class="oc__group">
         <view class="oc__row">
           <view class="oc__dot oc__dot--name"><cy-icon name="edit" size="24" /></view>

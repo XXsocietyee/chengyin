@@ -3,7 +3,7 @@
      对了绿圈 +「对，X被静音了」+ 继续;错了那一轨变淡 + 红叉「X一直在响」)。判定在服务端。 -->
 <cy-play-stage id="cy-play-stage" skin="none" show="{{show}}" back-label="退出"
                tries="{{maxTries}}" used="{{passed ? 0 : attempts}}" bind:back="onClose">
-  <view class="gk {{reducedMotion ? 'gk--reduced mx--reduced' : ''}} {{gkWon ? 'gk--won' : ''}} {{gkFlash ? 'gk--flash' : ''}}">
+  <view class="{{reducedMotion ? 'pk--reduced' : ''}} gk {{reducedMotion ? 'gk--reduced mx--reduced' : ''}} {{gkWon ? 'gk--won' : ''}} {{gkFlash ? 'gk--flash' : ''}}">
     <view class="gk__ic gk-badge gk-badge--play {{passed ? 'gk-badge--done' : ''}}" aria-hidden="true"><view class="gk-badge__i"></view></view>
     <view class="gk__k">调音台</view>
     <view class="gk-won__a" wx:if="{{gkWon}}">{{gkWon}}</view>
@@ -19,7 +19,7 @@
       <view class="mx__t {{item.state}} {{submitting && selectedId === item.id ? 'mx__t--busy' : ''}}" wx:for="{{rows}}" wx:key="id"
             data-id="{{item.id}}" bindtap="onPick"
             aria-role="button" aria-label="被静音的是{{item.label}}" aria-disabled="{{locked || submitting || !!cooldownLeft}}"
-            hover-class="mx__press" hover-stay-time="80">
+            hover-class="{{locked ? 'none' : 'mx__press'}}" hover-stay-time="80">
         <view class="mx__f" aria-hidden="true"><view class="mx__k" style="bottom:{{item.h}}%"></view></view>
         <text class="mx__l">{{item.label}}</text>
       </view>

@@ -30,12 +30,7 @@
 .oc__shade { position: absolute; left: 0; top: 0; right: 0; bottom: 0; pointer-events: none;
   background: linear-gradient(rgba(0, 0, 0, .55) 0, rgba(0, 0, 0, 0) 30%); } /* ds-ok 原型压暗渐变 */
 /* 四角取景框(原型 .pv__c:22px × 2px 白角,inset 22% 12% 18%) */
-.oc__c { position: absolute; left: 12%; right: 12%; top: 22%; bottom: 18%; pointer-events: none;
-  background:
-    linear-gradient(#fff, #fff) 0 0 / 42rpx 4rpx no-repeat, linear-gradient(#fff, #fff) 0 0 / 4rpx 42rpx no-repeat,
-    linear-gradient(#fff, #fff) 100% 0 / 42rpx 4rpx no-repeat, linear-gradient(#fff, #fff) 100% 0 / 4rpx 42rpx no-repeat,
-    linear-gradient(#fff, #fff) 0 100% / 42rpx 4rpx no-repeat, linear-gradient(#fff, #fff) 0 100% / 4rpx 42rpx no-repeat,
-    linear-gradient(#fff, #fff) 100% 100% / 42rpx 4rpx no-repeat, linear-gradient(#fff, #fff) 100% 100% / 4rpx 42rpx no-repeat; } /* ds-ok 原型白角 */
+.oc__c { position: absolute; left: 12%; right: 12%; top: 22%; bottom: 18%; pointer-events: none; background: linear-gradient(#fff, #fff) 0 0 / 42rpx 4rpx no-repeat, linear-gradient(#fff, #fff) 0 0 / 4rpx 42rpx no-repeat, linear-gradient(#fff, #fff) 100% 0 / 42rpx 4rpx no-repeat, linear-gradient(#fff, #fff) 100% 0 / 4rpx 42rpx no-repeat, linear-gradient(#fff, #fff) 0 100% / 42rpx 4rpx no-repeat, linear-gradient(#fff, #fff) 0 100% / 4rpx 42rpx no-repeat, linear-gradient(#fff, #fff) 100% 100% / 42rpx 4rpx no-repeat, linear-gradient(#fff, #fff) 100% 100% / 4rpx 42rpx no-repeat; } /* ds-ok 原型白角 */
 .oc__tag { position: absolute; left: 50%; bottom: 31rpx; transform: translateX(-50%); padding: 12rpx 23rpx; border-radius: var(--cy-radius-pill);
   background: rgba(0, 0, 0, .55); color: var(--cy-color-action-primary-fg-on-dark); font-size: var(--cy-type-label); font-weight: 600; line-height: 1; letter-spacing: .06em; } /* ds-ok 原型 .pv__tag 底 */
 .oc__ttl { position: absolute; left: 38rpx; right: 127rpx; top: 35rpx; z-index: 2; font-size: var(--cy-type-section-title); font-weight: 700; line-height: 1.4;
@@ -50,8 +45,8 @@
 /* 底栏(原型 .pv__bar:三栏,左链接 · 中 72px 快门) */
 .oc__bar { position: absolute; left: 42rpx; right: 42rpx; bottom: calc(env(safe-area-inset-bottom) + 54rpx); min-height: 162rpx; z-index: 3;
   display: flex; align-items: center; justify-content: space-between; }
-.oc__bar > view { flex: 1; }
-.oc__bar > .oc__shutter { flex: none; }
+.oc__bar-cell { flex: 1; }
+.oc__shutter { flex: none; }
 .oc__bar--one > .sbtn2 { flex: 1; }
 .oc__lnk { min-height: 88rpx; display: flex; align-items: center; font-size: var(--cy-type-label); font-weight: 600; color: var(--cy-color-text-primary);
   text-decoration: underline; text-underline-offset: 6rpx; }

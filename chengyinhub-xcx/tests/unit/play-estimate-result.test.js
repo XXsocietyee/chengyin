@@ -84,7 +84,7 @@ test('P-09 第三轮:交过之后滚筒收矮,只留中间那个数', () => {
   const path = require('node:path')
   const dir = path.join(__dirname, '../../pages/playkit/components/playkit-estimate')
   // 2026-12-07 kitsB:原型 KIT.estimate 没有滚筒(大数字 + 滑条,一共 54px + 44px 高),交过之后不再需要收矮
-  assert.match(fs.readFileSync(path.join(dir, 'index.wxml'), 'utf8'), /<view class="gk es /)
+  assert.match(fs.readFileSync(path.join(dir, 'index.wxml'), 'utf8'), /<view class="\{\{reducedMotion \? 'pk--reduced' : ''\}\} gk es /)
   const css = fs.readFileSync(path.join(dir, 'index.wxss'), 'utf8')
   assert.match(css, /\.est__r \{ position: relative; height: 88rpx; \}/)
   // AUDIT-1122 L01-131:变量从内联 style 收进 .chfull__kit 规则(同一元素、同一取值)
@@ -108,7 +108,7 @@ function fakeEstimate(def, stageLog) {
 }
 const RECEIPT = 'submitted, tier, guess, answer, reveal, unit, attempts';
 
-// 2026-12-07 kitsB:原型 api.bad = 红叉 + 一句(2.2s 淡出),不闪台面;api.ok = 绿勾 + 一句 + 继续,不弹判定屏
+// 2026-12-07 kitsB:retry 不进渲染,留在实例上(死数据字段门禁);原型 api.bad = 红叉 + 一句(2.2s 淡出),不闪台面;api.ok = 绿勾 + 一句 + 继续,不弹判定屏
 test('猜错还能接着猜:红叉回执,滑条与「就猜这个」不锁', () => {
   const def = loadEstimate();
   const log = [];
@@ -117,7 +117,7 @@ test('猜错还能接着猜:红叉回执,滑条与「就猜这个」不锁', () 
   c._paint(500); c._index = 500;
   c.onSubmit();
   def.observers[RECEIPT].call(c, false, 'CLOSE', 600, 0, '', '颗', 1);
-  assert.deepEqual(c.data.retry, { head: '差一点', miss: true });
+  assert.deepEqual(c._retry, { head: '差一点', miss: true });
   assert.equal(c.data.result, null);
   assert.equal(c.data.locked, false, '还能接着猜');
   assert.equal(c.data.used, 1);
@@ -128,7 +128,7 @@ test('猜错还能接着猜:红叉回执,滑条与「就猜这个」不锁', () 
   c.onSubmit();
   assert.ok(log.some((x) => x.startsWith('event:submit:')), '锁住了就交不出第二次');
   def.observers[RECEIPT].call(c, false, 'MISS', 900, 0, '', '颗', 2);
-  assert.equal(c.data.retry.head, '差得有点远');
+  assert.equal(c._retry.head, '差得有点远');
   assert.equal(c.data.gres.t, '差得有点远');
   assert.ok(!log.includes('nudge'));
   require('../../pages/playkit/utils/gk-result.js').clearTimers(c);
@@ -143,7 +143,7 @@ test('猜中:绿勾 + 档位一句 + 「继续」,不闪红', () => {
   c.onSubmit();
   def.observers[RECEIPT].call(c, true, 'HIT', 480, 480, '一共 480 颗', '颗', 3);
   assert.equal(c.data.locked, true);
-  assert.equal(c.data.retry, null);
+  assert.equal(c._retry, null);
   assert.equal(c.data.used, 2, '猜中的那一次不算失手');
   assert.deepEqual(c.data.gres, { ok: true, t: '几乎猜中！答案是 480 颗', quiet: false, fade: false });
   assert.ok(!log.includes('nudge'));
@@ -154,7 +154,7 @@ test('重进页面带着旧回执:不闪、不弹判定屏', () => {
   const log = [];
   const c = fakeEstimate(def, log);
   def.observers[RECEIPT].call(c, false, 'MISS', 900, 0, '', '', 2);
-  assert.equal(c.data.retry.head, '差得有点远');
+  assert.equal(c._retry.head, '差得有点远');
   assert.deepEqual(log, []);
 });
 
@@ -164,7 +164,7 @@ test('次数用完:收摊结果行 + 锁住;只有 maxTries>0 才给台面次数
   def.observers[RECEIPT].call(c, true, 'MISS', 900, 480, '', '颗', 2);
   assert.equal(c.data.locked, true);
   assert.equal(c.data.result.miss, true);
-  assert.equal(c.data.retry, null);
+  assert.equal(c._retry, null);
   const wxml = fs.readFileSync(path.join(__dirname, '../../pages/playkit/components/playkit-estimate/index.wxml'), 'utf8');
   assert.match(wxml, /tries="\{\{maxTries\}\}" used="\{\{used\}\}"/);
   assert.equal(c.data.gres.t, '差得有点多。答案是 480 颗');

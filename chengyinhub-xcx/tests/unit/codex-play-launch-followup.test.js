@@ -49,7 +49,8 @@ test('drawn card immediately opens its server content and unseen cards stay hidd
   const { def, instance: c } = component('playkit-random', { cards: [], drawCount: 2,
     drawn: [{ id: 'a', label: 'title', content: 'server content' }] });
   Object.values(def.observers)[0].call(c, true);
-  assert.equal(c.data.detailOn, true); assert.deepEqual(c.data.detail, { title: 'title', body: 'server content' });
+  // 2026-12-07 kitsB:原型 KIT.random 没有详情页,翻开的那张牌面就写着任务(业主「与 HTML 完全一致」)
+  const open = c.data.deck.find(x => x.opened); assert.ok(open); assert.equal(open.title, 'title'); assert.equal(open.body, 'server content'); assert.ok(c.data.picked >= 0);
   assert.equal(c.data.deck[1].opened, false); assert.equal(c.data.deck[1].body, '');
   c._clear();
 });

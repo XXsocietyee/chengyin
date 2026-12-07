@@ -99,7 +99,7 @@ test('N1:点中一项就高亮那一项;押定时发出去的就是它', () => {
   assert.deepEqual(events.pop(), { name: 'submit', detail: { key: 'B', index: 1 } })
   const wxml = fs.readFileSync(path.join(ROOT, 'pages/playkit/components/playkit-predict/index.wxml'), 'utf8')
   assert.doesNotMatch(wxml, /pd__seal|pd__ring/)
-  assert.match(wxml, /: okText\}\}/)
+  assert.match(wxml, /: '已记下你的预测 · ' \+ waitLabel\}\}/)   // 2026-12-07 kitsB:原型 api.ok('已记下你的预测 · ' + due)
 })
 
 test('N1:重进时服务端已记下本人选项 ⇒ 那一项高亮、已记下、不能再选', () => {

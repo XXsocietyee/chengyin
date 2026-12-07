@@ -2,7 +2,7 @@
      眉题 + 题目 + 文本框「写一句…」+ 一排现成短句(点一下填进去)+「留下」;空着点 → 红叉「写一句再留下」;
      服务端记下之后 → 绿勾「留在了这里，下一个人会看到」+ 继续)。 -->
 <cy-play-stage id="cy-play-stage" skin="none" show="{{show}}" back-label="退出" bind:back="onClose">
-  <view class="gk nt {{reducedMotion ? 'gk--reduced' : ''}} {{gkWon ? 'gk--won' : ''}} {{gkFlash ? 'gk--flash' : ''}}">
+  <view class="{{reducedMotion ? 'pk--reduced' : ''}} gk nt {{reducedMotion ? 'gk--reduced' : ''}} {{gkWon ? 'gk--won' : ''}} {{gkFlash ? 'gk--flash' : ''}}">
     <view class="gk__ic gk-badge gk-badge--play {{done ? 'gk-badge--done' : ''}}" aria-hidden="true"><view class="gk-badge__i"></view></view>
     <view class="gk__k">留言</view>
     <view class="gk-won__a" wx:if="{{gkWon}}">{{gkWon}}</view>

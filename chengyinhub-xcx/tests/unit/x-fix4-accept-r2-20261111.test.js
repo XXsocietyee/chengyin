@@ -40,7 +40,8 @@ test('N-7 玩家页根在 look 下给出 --pk-embed-*;抽卡屏/详情读外观�
   assert.match(r, /background-color: rgba\(var\(--lk-ink-rgb, 255, 255, 255\), \.1\);/)
   assert.match(read('pages/playkit/style/play-skins.wxss'), /--ci-scrim:var\(--pk-embed-scrim,/)
   // 其余弹层与玩法台面一并读外观色
-  assert.match(read('pages/playkit/components/playkit-bingo/index.wxss'), /\.bg__cell\.pale \{ background: var\(--lk-ink/)
+  // 2026-12-07 kitsB:原型 KIT.bingo 格子是外观卡面色(gameskin .bg__c = --gk-tile,随 --lk-ctl),不再分深浅棋子
+  assert.match(read('pages/playkit/components/playkit-bingo/index.wxss'), /\.bg__c \{[^}]*background: var\(--gk-tile\);/)
   assert.match(read('pages/play/components/fragment/index.wxss'), /var\(--lk-pop,/)
   assert.doesNotMatch(read('pages/playkit/components/playkit-stopwatch/index.wxss'), /background: rgba\(255, 255, 255, \.92\);/)
 })

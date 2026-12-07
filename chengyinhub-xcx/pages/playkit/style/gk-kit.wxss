@@ -249,3 +249,4 @@
 }
 
 .gk--reduced, .gk--reduced .sbtn2, .gk--reduced .opt, .gk--reduced .opt__i, .gk--reduced .gres { transition: none; }
+.gk--reduced .pk-in { animation: none; }   /* 结果块入场(play-surface pk-in)跟着减弱动态关掉 */

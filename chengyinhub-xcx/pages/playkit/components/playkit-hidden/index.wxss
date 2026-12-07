@@ -13,6 +13,7 @@
   background: var(--gk-tile);
 }
 .hd__scene--busy { opacity: .92; }
+.hd__scene--press { opacity: .96; }
 .hd__frame { position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: hidden; }
 .hd__img { display: block; width: 100%; height: 100%; }
 

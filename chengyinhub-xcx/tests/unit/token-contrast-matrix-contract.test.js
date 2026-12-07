@@ -232,7 +232,7 @@ test('固定终端与登记纸在暗/浅父主题中正文保持 AA，且固定�
   }
   for (const [name, vars] of Object.entries(cases)) {
     const rows = fixedStorySurfaceContrasts(vars)
-    assert.equal(rows.length, 3)
+    assert.equal(rows.length, 2)   // 2026-12-07 kitsB:登记纸随原型 KIT.profile 去掉,只剩终端两行
     assert.deepEqual(rows.filter(row => row.ratio < AA), [], name + ' 固定表面上的正文对比度不足')
   }
 })

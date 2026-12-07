@@ -6,7 +6,7 @@
       bindtouchstart="{{gs.edgeStart}}" bindtouchmove="{{gs.edgeMove}}" bindtouchend="{{gs.edgeEnd}}" bindtouchcancel="{{gs.edgeEnd}}"
       bindtransitionend="{{gs.edgeSettle}}" data-glayer="1" data-close="close" data-rm="{{reducedMotion}}">
 <cy-play-stage id="cy-play-stage" skin="none" show="{{show}}" back-label="退出" bind:back="close">
-  <view class="gk al-k {{reducedMotion ? 'gk--reduced al-k--reduced' : ''}}">
+  <view class="gk al-k {{reducedMotion ? 'gk--reduced al-k--reduced' : ''}} {{reducedMotion ? 'pk--reduced' : ''}}">
     <view class="gk__ic gk-badge gk-badge--play {{gres.ok ? 'gk-badge--done' : ''}}" aria-hidden="true"><view class="gk-badge__i"></view></view>
     <view class="gk__k">相册</view>
     <view class="gk__t">{{title || '相册'}}</view>

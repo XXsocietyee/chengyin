@@ -77,7 +77,6 @@ Component({
     head: '',
     sub: '',
     headOn: true,
-    pill: '',
     pillReady: false,
     objSrc: '',
     formOn: false,
@@ -147,7 +146,7 @@ Component({
       this._before = null;
       this.setData({
         phase: 'cam', camOn: !this._camErr, busy: false, shot: '', shotHidden: false,
-        head: '把物品放进框里', sub: '', headOn: true, pill: '', pillReady: false, objSrc: '', formOn: false, cardView: null,
+        head: '把物品放进框里', sub: '', headOn: true, pillReady: false, objSrc: '', formOn: false, cardView: null,
       });
     },
 
@@ -239,13 +238,13 @@ Component({
       this._note('机会用完了', this.data.fallback === 'pass' ? '这张先算过' : '');
     },
     _note(title, sub) {
-      this.setData({ phase: 'note', head: title, sub: sub || '', headOn: true, pill: '继续', pillReady: true });
+      this.setData({ phase: 'note', head: title, sub: sub || '', headOn: true, pillReady: true });
     },
     /** 信息态。fresh = 刚揭晓(保存按钮稍后才亮);回看直接能点「完成」。 */
     _showInfo(fresh) {
       const card = this.data.card || this.data.cardView || {};
       const src = card.cutoutUrl || card.sourceUrl || (card.frames && card.frames[0]) || '';
-      this.setData({ phase: 'info', headOn: false, objSrc: src, formOn: true, cardView: card, pill: fresh ? '保存' : '完成', pillReady: !fresh });
+      this.setData({ phase: 'info', headOn: false, objSrc: src, formOn: true, cardView: card, pillReady: !fresh });
       if (fresh) this._later(500, () => this.setData({ pillReady: true }));
     },
 
@@ -344,7 +343,7 @@ Component({
       const tMove = T.dissolve + T.hold;
       const tEnd = tMove + T.move;
       this._later(T.success, () => this.setData({ head: '成功！', sub: '' }));
-      this._later(tMove, () => this.setData({ headOn: false, pill: '保存' }));
+      this._later(tMove, () => this.setData({ headOn: false }));
       this._later(tMove + 120, () => this.setData({ formOn: true }));
       this._later(tMove + 620, () => this.setData({ pillReady: true }));
 

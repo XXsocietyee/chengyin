@@ -4,14 +4,14 @@
 <cy-play-stage id="cy-play-stage" skin="none" show="{{show}}" back-label="退出"
                limit-seconds="{{limitSeconds}}" tries="{{maxTries}}" used="{{used}}"
                bind:back="onClose" bind:verdict="onVerdict">
-  <view class="gk hd {{reducedMotion ? 'gk--reduced hd--reduced' : ''}}">
+  <view class="{{reducedMotion ? 'pk--reduced' : ''}} gk hd {{reducedMotion ? 'gk--reduced hd--reduced' : ''}}">
     <view class="gk__ic gk-badge gk-badge--play {{won ? 'gk-badge--done' : ''}}" aria-hidden="true"><view class="gk-badge__i"></view></view>
     <view class="gk__k">找东西</view>
     <view class="gk__t">{{title}}</view>
 
     <!-- 原型 .hd:3:4 圆角框。底图按原比例收在框里(不裁),坐标量的是图本身的框 .hd__frame —— 与编辑页标点同一把尺 -->
-    <view class="hd__scene {{submitting ? 'hd__scene--busy' : ''}}" bindtap="onTapScene"
-          hover-class="none" aria-role="button" aria-busy="{{submitting}}" aria-label="在图上点中藏起来的目标">
+    <view class="hd__scene {{submitting ? 'hd__scene--busy' : ''}}" bindtap="onTapScene" hover-class="hd__scene--press" hover-stay-time="60"
+          aria-role="button" aria-busy="{{submitting}}" aria-label="在图上点中藏起来的目标">
       <view class="hd__frame" style="{{frame}}">
         <image class="hd__img" wx:if="{{imageUrl}}" src="{{imageUrl}}" mode="aspectFill" bindload="onImgLoad" />
         <view class="hd__ring {{item.ok ? 'hd__ring--ok' : ''}} {{item.gone ? 'hd__ring--gone' : ''}}" wx:for="{{rings}}" wx:key="id"

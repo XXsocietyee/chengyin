@@ -26,7 +26,7 @@ test('R3-2 相册查看器 / 抽卡 / 弹球 / 抛硬币 / 主按钮读外观 to
   assert.match(alb, /background: var\(--gk-tile\);/)
   assert.doesNotMatch(alb, /background:#1C1C1E; color:#FFFFFF/)
   const rj = read('pages/playkit/components/playkit-random/index.js')
-  assert.match(rj, /const THEMES = \['var\(--pk-embed-bg, #0b6adc\)', 'var\(--lk-card, #d99a16\)', 'var\(--lk-pop, #c5372f\)'\]/)
+  assert.doesNotMatch(rj, /#0b6adc|#d99a16|#c5372f/)   // 2026-12-07 kitsB:原型翻卡牌面是外观墨色玻璃,卡池轮转底色随详情页一起删除
   const bl = read('pages/playkit/components/playkit-ballshake/index.wxss')
   assert.match(bl, /background: var\(--pk-embed-bg, #0a0a0b\)/)
   assert.match(read('pages/playkit/components/playkit-coinflip/index.wxss'), /var\(--pk-card-bg, var\(--pk-embed-bg, #000\)\)/)

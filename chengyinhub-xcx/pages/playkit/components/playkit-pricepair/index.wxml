@@ -4,7 +4,7 @@
 <cy-play-stage id="cy-play-stage" skin="none" show="{{show}}" back-label="退出"
                limit-seconds="{{limitSeconds}}" tries="{{maxTries}}" used="{{attempts}}"
                bind:back="onClose" bind:verdict="onVerdict">
-  <view class="gk {{reducedMotion ? 'gk--reduced pp--reduced' : ''}} {{gkWon ? 'gk--won' : ''}} {{gkFlash ? 'gk--flash' : ''}}">
+  <view class="{{reducedMotion ? 'pk--reduced' : ''}} gk {{reducedMotion ? 'gk--reduced pp--reduced' : ''}} {{gkWon ? 'gk--won' : ''}} {{gkFlash ? 'gk--flash' : ''}}">
     <view class="gk__ic gk-badge gk-badge--play {{passed ? 'gk-badge--done' : ''}}" aria-hidden="true"><view class="gk-badge__i"></view></view>
     <view class="gk__k">猜图</view>
     <view class="gk-won__a" wx:if="{{gkWon}}">{{gkWon}}</view>
@@ -14,7 +14,7 @@
       <view class="pp__i {{item.state}} {{submitting && chosen === index ? 'pp__i--busy' : ''}}" wx:for="{{posters}}" wx:key="id"
             data-i="{{index}}" bindtap="onPick"
             aria-role="button" aria-label="{{item.name}}" aria-disabled="{{revealed || submitting}}"
-            hover-class="pp__press" hover-stay-time="80">
+            hover-class="{{revealed ? 'none' : 'pp__press'}}" hover-stay-time="80">
         <image class="pp__img" wx:if="{{item.imageUrl}}" src="{{item.imageUrl}}" mode="aspectFill" />
         <view class="pp__ph" wx:else style="background:{{item.tint}}"></view>
       </view>

@@ -46,25 +46,13 @@
       [".dzi__sum", 0, 64.0],
       [".dzi__sub", 0, 27.0]
     ],
-    "pages/playkit/components/playkit-estimate/index.wxss": [
-      [".es__q", 0, 46.0],
-      [".es__lane", 0, 296.0],
-      [".es__unit", 0, 28.0]
-    ],
     "pages/playkit/components/playkit-match/index.wxss": [
       [".ma__prompt", 0, 44.0],
       [".ma__t", 0, 28.0],
       [".ma__fb", 0, 28.0]
     ],
     "pages/playkit/components/playkit-predict/index.wxss": [
-      [".pd__q", 0, 46.0],
-      [".pd__k", 0, 22.0],
-      [".pd__l", 0, 38.0],
-      [".pd__m", 0, 22.0],
-      [".pd__hint", 0, 24.0],
-      [".pd__reveal-h", 0, 30.0],
-      [".pd__reveal-t", 0, 26.0],
-      [".pd__seal-ch", 0, 60.0]
+      [".pd__m", 0, 22.0]
     ],
     "pages/playkit/components/playkit-qa/index.wxss": [
       [".qa__q", 0, 48.0],

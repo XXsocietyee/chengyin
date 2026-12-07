@@ -51,7 +51,7 @@ Component({
     fullReward: { type: String, value: '' },
     limitSeconds: { type: Number, value: 0 },
   },
-  data: { cells: [], filledCount: 0, ribbon: '', panel: null, gres: null, gkWon: '', gkFlash: false },
+  data: { cells: [], panel: null, gres: null, gkWon: '', gkFlash: false },
   lifetimes: { detached() { gkResult.clearTimers(this); } },
   observers: {
     'show, labels, cellSpecs, filledPositions': function (show, labels) {
@@ -76,11 +76,6 @@ Component({
             shade: shadeOf(i), filled: filled[i], inLine: inLine[i],
           };
         }),
-        filledCount: filled.filter(Boolean).length,
-        /* 领到哪一档就报哪一档,没领到整条不出 ——
-           默认摆一条灰的等于提前把奖亮出来,而这玩法的张力就在「还没连上」那一段。 */
-        ribbon: full ? (this.data.fullReward ? '九格全亮 · ' + this.data.fullReward : '')
-              : (lines > 0 && this.data.lineReward ? '连成一条线 · ' + this.data.lineReward : ''),
       });
       /* 「做成了」不是「又点亮一格」,是**又连成一条线**(或凑满九格)——
          那才是这个玩法真正兑现的时刻。同 playkit-steps:震在那条**边**上,
@@ -116,7 +111,6 @@ Component({
         },
       });
     },
-    onClosePanel() { this.setData({ panel: null }); },
     onVerdict(e) { this.triggerEvent('verdict', e.detail); },
     onClose() { this.triggerEvent('close'); },
   },

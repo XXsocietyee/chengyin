@@ -29,14 +29,14 @@
   position: relative;
   width: 16rpx;
   height: 184rpx;                          /* ds-ok 原型 96px */
-  border-radius: 8rpx;
+  border-radius: 8rpx;   /* ds-ok 原型 .mx__t i 4px */
   background: rgba(127, 127, 127, .2);     /* ds-ok 原型 推子槽 */
 }
 .mx__k {
   position: absolute;
   left: -16rpx; right: -16rpx;
   height: 28rpx;
-  border-radius: 10rpx;
+  border-radius: 10rpx;   /* ds-ok 原型 knob 5px */
   background: var(--gk-ink);
 }
 .mx__l { font-size: var(--cy-type-label); font-weight: 500; line-height: 1; }

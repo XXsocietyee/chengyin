@@ -17,7 +17,6 @@ const FAN = 3;                 // 扇面上最多摊几张(原型 d.cards.slice(
 /* 几张牌 → 各自摆在扇面哪一格 */
 const SLOTS = { 1: ['c'], 2: ['l2', 'r2'], 3: ['l', 'c', 'r'] };
 
-const THEMES = ['var(--pk-embed-bg, #0b6adc)', 'var(--lk-card, #d99a16)', 'var(--lk-pop, #c5372f)'];   /* ds-ok 卡池底色固定轮转;R3-2 主题内取外观 底 / 卡面 / 浮层色,不再饱和蓝黄红 */
 
 const reducedMotionBehavior = require('../../../../behaviors/reduced-motion.js');
 const motion = require('../../../../utils/motion.js');
@@ -26,10 +25,6 @@ const gkResult = require('../../utils/gk-result.js');
 const OK_TEXT = '完成卡上的任务后继续';   // 原型 api.ok 那一句
 
 /** 第几张 → 什么底色。按顺序轮转,不按内容猜 —— 同一张卡每次抽到必须同色。 */
-function themeFor(index) {
-  const i = Number(index);
-  return THEMES[((i >= 0 ? i : 0) % THEMES.length)];
-}
 
 /** 扇面上摆哪几张:线上从刚翻开的那张(或第一张还没翻的)起摆 3 张,靠近末尾时连着前面的一起摆;
  *  预览(商家明牌)摆前 3 张,同样盖着,点了才翻。返回 deck 下标数组。 */
@@ -64,9 +59,7 @@ Component({
     /* ⚠️ 渲染用的列表必须换个键名。observer 监听 cards 又在里面写 cards
        会自己触发自己,死循环把运行时打挂。 */
     deck: [],
-    bg: THEMES[0],
     picked: -1,         // 扇面上点中的那一张(deck 下标);-1 = 还没点
-    detailOn: false, detail: { title: '', body: '' },   // 翻开朝上的那张(卡面就是任务)
     more: false,        // 还有盖着的、还能再翻
     gres: null,
   },
@@ -110,8 +103,7 @@ Component({
       const card = this._deck[this._active];
       const detailOn = !cards.length && !!card && card.opened;
       this._preview = !!cards.length;
-      this.setData({ bg: themeFor(this._active), picked: detailOn ? this._active : -1, detailOn,
-        detail: detailOn ? { title: card.title, body: card.body } : { title: '', body: '' }, more: false });
+      this.setData({ picked: detailOn ? this._active : -1, more: false });
       this._layout();
       if (!detailOn) { this._clear(); gkResult.reset(this); return; }
       // 回执里有翻开的牌:点中的那张翻过来;刚点的那一下等它翻完(0.9s)再给结果,重进页面直接给(不震)
@@ -172,7 +164,7 @@ Component({
         return;
       }
       // 预览明牌:直接翻,0.9s 后给结果(原型 setTimeout 900)
-      this.setData({ picked: di, bg: themeFor(di), detailOn: true, detail: { title: card.title, body: card.body } });
+      this.setData({ picked: di });
       this._layout();
       this._clear();
       const open = () => {
@@ -189,7 +181,7 @@ Component({
       this._clear();
       gkResult.reset(this);
       this._fixedFan = null;
-      this.setData({ detailOn: false, picked: -1, more: false });
+      this.setData({ picked: -1, more: false });
       this._layout();
     },
     // 「继续」与退出同一个出口:宿主收起玩法

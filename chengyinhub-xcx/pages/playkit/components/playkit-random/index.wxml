@@ -2,7 +2,7 @@
      眉题 + 题目 + 三张盖着的牌摊成扇子(背面「城印」),点哪张翻哪张;其余退下,点中的居中放大翻到正面「任务」;
      0.9s 后「完成卡上的任务后继续」+ 继续)。抽到什么由服务端定:盖着的牌点一下只是请求(draw)。 -->
 <cy-play-stage id="cy-play-stage" skin="none" show="{{show}}" back-label="退出" bind:back="onClose">
-  <view class="gk rd {{reducedMotion ? 'gk--reduced rd--reduced' : ''}}">
+  <view class="{{reducedMotion ? 'pk--reduced' : ''}} gk rd {{reducedMotion ? 'gk--reduced rd--reduced' : ''}}">
     <view class="gk__ic gk-badge gk-badge--play {{gres.ok ? 'gk-badge--done' : ''}}" aria-hidden="true"><view class="gk-badge__i"></view></view>
     <view class="gk__k">翻卡</view>
     <view class="gk__t">{{deckName || '翻一张，完成卡上的任务'}}</view>

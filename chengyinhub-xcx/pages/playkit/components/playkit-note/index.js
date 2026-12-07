@@ -24,8 +24,6 @@ Component({
   },
   data: {
     text: '',
-    countLabel: '',
-    canSubmit: false,
     gres: null,
     gkWon: '',
     gkFlash: false,
@@ -46,8 +44,6 @@ Component({
       const text = done ? String(mine || '') : String(kitDraft.read(this.data.draftKey).text || '');
       this.setData({
         text,
-        countLabel: text.length + '/' + (Number(maxLength) || 0),
-        canSubmit: !done && !!text.trim(),
       });
     },
   },
@@ -59,8 +55,6 @@ Component({
       const text = e.detail.value == null ? '' : String(e.detail.value);
       this.setData({
         text,
-        countLabel: text.length + '/' + (Number(this.data.maxLength) || 0),
-        canSubmit: !!text.trim(),
       });
       kitDraft.writeSoon(this, this.data.draftKey, { text });  // L02-040
     },
@@ -69,13 +63,12 @@ Component({
       const text = String(e.currentTarget.dataset.text || '');
       this.setData({
         text,
-        countLabel: text.length + '/' + (Number(this.data.maxLength) || 0),
-        canSubmit: !!text.trim(),
       });
       kitDraft.write(this.data.draftKey, { text });
     },
     onSubmit() {
-      if (this.data.done || !this.data.canSubmit) return;
+      if (this.data.done) return;
+      if (!String(this.data.text || '').trim()) { gkResult.bad(this, '写一句再留下'); return; }   // 原型 api.bad('写一句再留下')
       // 留言提交不可撤销 —— 与作答同一档触感
       motion.haptic({ reducedMotion: this.data.reducedMotion, type: 'medium' });
       this.triggerEvent('submit', { text: this.data.text });

@@ -183,10 +183,11 @@ function assertDeviation(readSource = file => fs.readFileSync(path.join(ROOT, fi
   // 2026-11-24 F02 业主默认 L02-032:掷骰「一颗 / 两颗」切换整块去掉,.dz__segb 随之删除,再去掉 1 处
   // 2026-11-24 F02 业主默认 L02-147:分支剧情永远不显示的反馈块 .br__fb / .br__fb-h 删除,再去掉 2 处
   // 2026-12-07 抽卡改点按扇面(业主「按钮,不要滑动」),牌堆下方「换一张 / 就这张」两颗手势提示按钮 .dk__actbtn 删除,再去掉 1 处
-  assert.equal(count, 120, '基线 120 处不能缩小')
+  // 2026-12-07 kitsB:互动组改照原型 .gk 卡(业主「与 HTML 完全一致」),猜数字滚筒 / 九宫格棋子 / 猜图海报 / 预测转盘 / 找东西 / 翻卡详情页的旧字号规则随旧版删除,120 → 92
+  assert.equal(count, 92, '基线 92 处不能缩小')
 }
 
-test('120 处字号相对原稿的偏差不超过 4px（375px / scale=1）', () => {
+test('92 处字号相对原稿的偏差不超过 4px（375px / scale=1）', () => {
   assertDeviation()
 })
 
