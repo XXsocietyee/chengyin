@@ -1,4 +1,4 @@
-// cy-playkit-pricepair · 猜图(原型真源:模板编辑页 v2 · playkit guess)
+// cy-playkit-pricepair · 猜图(2026-12-07 改照原型 web/src/world/games.js KIT.pricePair:2×2 方图,点一张就交)
 //
 // ★ 正确项不下发:这个玩法整个就是「挑出正确的那张」,答案到了客户端它就只剩点击。
 // 已判过的那一张由服务端随结果返回。
@@ -12,6 +12,7 @@
 
 const reducedMotionBehavior = require('../../../../behaviors/reduced-motion.js');
 const motion = require('../../../../utils/motion.js');
+const gkResult = require('../../utils/gk-result.js');
 
 /* 底色按固定顺序轮转,不给商家配:颜色一放开,四张海报会出现十种不搭的组合。
    ⚠️ 顺序照抄原型,别按「红蓝黑紫」的直觉排 —— 实测原型是红、薰衣草、深、蓝,
@@ -51,35 +52,44 @@ Component({
     // 同 playkit-qa:派生数据换键名,别写回被监听的 items —— 那会自触发死循环
     posters: [],
     revealed: false,
-    // F04:确认前选中的那一张(可以换);submitted = 已确认、等服务端判
-    chosen: -1,
-    submitted: false,
+    chosen: -1,          // 刚点的那一张(等服务端判)
+    submitting: false,
+    gres: null,
+    gkWon: '',
+    gkFlash: false,
   },
+  lifetimes: { detached() { gkResult.clearTimers(this); } },
   observers: {
     'show, items, attempts, finished, passed, lastPickId, answerId': function (show, items) {
-      if (!show) { this._begunSig = null; this._seenAttempts = null; return; }
+      if (!show) { this._begunSig = null; this._seenAttempts = null; this._wrong = null; return; }
       const d = this.data;
-      // 次数涨了还没过 = 刚挑错:台面淡红闪一下(2026-11-24 业主);首次挂载不算
-      const tries = Number(d.attempts) || 0;
-      if (this._seenAttempts != null && tries > this._seenAttempts && !d.passed && typeof this.selectComponent === 'function') {
-        const stage = this.selectComponent('#cy-play-stage'); if (stage && stage.nudge) stage.nudge();
-      }
-      this._seenAttempts = tries;
-      this.setData({ chosen: -1, submitted: false, posters: paint(items).map(it => {
-        if (it.id === d.lastPickId) return Object.assign(it, d.passed ? { state: 'is-right', mark: '就是它' } : { state: 'is-wrong', mark: '不是' });
-        if (d.finished && it.id === d.answerId) return Object.assign(it, { state: 'is-right', mark: '正确答案' });
-        return it;
-      }), revealed: !!d.finished });
-      // L02-036
+      // L02-036:换了一组图 = 新的一局,本机记的错图与结果行清掉,台面重新开场
       const sig = JSON.stringify((items || []).map(it => it && it.id));
-      if (this._begunSig === sig) return;
-      this._begunSig = sig;
-      const stage = this.selectComponent('#cy-play-stage');
-      if (stage) stage.begin();
+      const begin = this._begunSig !== sig;
+      if (begin) { this._begunSig = sig; this._wrong = {}; gkResult.reset(this); }
+      const tries = Number(d.attempts) || 0;
+      // 次数涨了 = 刚判过一次;首次挂载(重进页面带旧回执)只摆状态,不震不弹红叉
+      const fresh = !begin && this._seenAttempts != null && tries > this._seenAttempts;
+      this._seenAttempts = tries;
+      // 原型里点错的那张一直淡着(.no 不撤);服务端只回最后一次,本局点错过的在本机记着
+      const wrong = this._wrong || (this._wrong = {});
+      if (d.lastPickId && !d.passed) wrong[d.lastPickId] = true;
+      this.setData({ chosen: -1, submitting: false, posters: paint(items).map(it => {
+        if (d.passed && it.id === d.lastPickId) return Object.assign(it, { state: 'yes' });
+        if (d.finished && it.id === d.answerId) return Object.assign(it, { state: 'yes' });
+        if (wrong[it.id]) return Object.assign(it, { state: 'no' });
+        return it;
+      }), revealed: !!d.finished || !!d.passed });
+      if (d.passed) { if (!this.data.gres || !this.data.gres.ok) gkResult.ok(this, '就是这里', { silent: !fresh, won: '猜图正确' }); }
+      else if (fresh && d.lastPickId) gkResult.bad(this, '不是这一张');
+      if (begin) {
+        const stage = this.selectComponent('#cy-play-stage');
+        if (stage) stage.begin();
+      }
     },
     failureSeq: function (value) {
-      if (!value || this.data.revealed || !this.data.submitted) return;
-      this.setData({ submitted: false });
+      if (!value || this.data.revealed || !this.data.submitting) return;
+      this.setData({ submitting: false, chosen: -1 });
     },
   },
   methods: {
@@ -87,27 +97,21 @@ Component({
     _tints: () => TINTS.slice(),
     _inkOn: inkOn,
 
-    /* F04:点海报只是选中,确认前可以换;按「确认选择」才交。 */
+    /* 原型:点一张就交(没有「确认」钮)。判定回来之前不再收第二下。 */
     onPick(e) {
-      if (this.data.revealed || this.data.submitted) return;
+      if (this.data.revealed || this.data.submitting) return;
       const i = Number(e.currentTarget.dataset.i);
-      if (!this.data.posters[i]) return;
-      motion.haptic({ reducedMotion: this.data.reducedMotion, type: 'light' });
-      this.setData({ chosen: i });
-    },
-    onConfirm() {
-      if (this.data.revealed || this.data.submitted) return;
-      const i = this.data.chosen;
       const poster = this.data.posters[i];
-      if (!poster) return;
-      motion.haptic({ reducedMotion: this.data.reducedMotion, type: 'medium' });
-      this.setData({ submitted: true });
+      if (!poster || poster.state === 'no') return;
+      motion.haptic({ reducedMotion: this.data.reducedMotion, type: 'light' });
+      this.setData({ chosen: i, submitting: true });
       /* 带上这张海报自己的 id:服务端按 id 判「是不是当前这一对里的」,
          下标在服务端那边没有意义(它手里的顺序不一定是屏上这个)。 */
       this.triggerEvent('submit', { index: i, pickId: poster.id });
     },
 
     onVerdict(e) { this.triggerEvent('verdict', e.detail); },
+    // 「继续」与退出同一个出口:宿主收起玩法;故事流里已可继续就接着走
     onClose() { this.triggerEvent('close'); },
   },
 });

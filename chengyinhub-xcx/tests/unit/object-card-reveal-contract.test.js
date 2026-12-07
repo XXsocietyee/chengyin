@@ -243,5 +243,7 @@ test('★拍物成卡是整屏不是弹窗:无抓手、无角标、底色铺满�
   assert.match(rule('.oc'), /background: var\(--cy-color-bg-surface-subtle\)/, '面板外露的是遮罩，看着还是弹窗')
   assert.ok(!/border-radius/.test(rule('.oc__sheet')), '面板还带顶部圆角')
   assert.match(wxml, /class="oc__sheet" style="top:\{\{topSafe\}\}px"/, '内容区不能越过胶囊')
-  assert.match(rule('.oc__vf'), /border-radius: var\(--cy-radius-2xl\)/, '取景框要整块圆角')
+  // 2026-12-07 kitsB:原型 .pvpop__card 34px 整块圆角(业主「与 HTML 完全一致」);原型四角取景框是 .oc__c,不是旧的白色角标
+  assert.match(rule('.oc__vf'), /border-radius: var\(--oc-vf-r\)/, '取景框要整块圆角')
+  assert.match(wxss, /--oc-vf-r: 65rpx;/)
 })

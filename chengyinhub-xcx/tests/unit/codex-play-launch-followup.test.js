@@ -29,9 +29,10 @@ test('guess-image replays only server verdict and keeps retry available until fi
     attempts: 1, finished: false, passed: false, lastPickId: 'b', answerId: '' });
   const observe = Object.values(def.observers)[0];
   observe.call(c, true, c.data.items);
-  assert.equal(c.data.posters[1].mark, '不是'); assert.equal(c.data.revealed, false);
+  // 2026-12-07 kitsB:原型 KIT.pricePair 判定只摆在图上(.yes 绿圈 / .no 变淡),不再写角标字(业主「与 HTML 完全一致」)
+  assert.equal(c.data.posters[1].state, 'no'); assert.equal(c.data.revealed, false);
   c.data.finished = true; c.data.answerId = 'a'; observe.call(c, true, c.data.items);
-  assert.equal(c.data.posters[0].mark, '正确答案'); assert.equal(c.data.revealed, true);
+  assert.equal(c.data.posters[0].state, 'yes'); assert.equal(c.data.revealed, true);
   assert.equal(pickPlayKit({ playKit: { pricePair: { lastPickId: 'b' } } }).lastPickId, 'b');
 });
 test('legacy album precedes random card; acknowledged album yields to card even after all draws', () => {
@@ -48,7 +49,8 @@ test('drawn card immediately opens its server content and unseen cards stay hidd
   const { def, instance: c } = component('playkit-random', { cards: [], drawCount: 2,
     drawn: [{ id: 'a', label: 'title', content: 'server content' }] });
   Object.values(def.observers)[0].call(c, true);
-  assert.equal(c.data.detailOn, true); assert.deepEqual(c.data.detail, { title: 'title', body: 'server content' });
+  // 2026-12-07 kitsB:原型 KIT.random 没有详情页,翻开的那张牌面就写着任务(业主「与 HTML 完全一致」)
+  const open = c.data.deck.find(x => x.opened); assert.ok(open); assert.equal(open.title, 'title'); assert.equal(open.body, 'server content'); assert.ok(c.data.picked >= 0);
   assert.equal(c.data.deck[1].opened, false); assert.equal(c.data.deck[1].body, '');
   c._clear();
 });

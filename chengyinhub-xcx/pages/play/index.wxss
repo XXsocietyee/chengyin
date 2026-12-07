@@ -2433,3 +2433,4 @@ page { background: var(--cy-color-bg-page); }
 .look--survival:not(.look-palette--white) .st-intro--brief .st-intro__body{ text-shadow:0 1px 2px rgba(6,12,22,.85), 0 0 10px rgba(6,12,22,.75); } /* ds-ok 原型 */
 .st-intro__credit{ position:absolute; left:0; right:0; bottom:8px; text-align:center; font-size:9.5px; color:rgba(255,255,255,.5); } /* ds-ok 原型 .cin__credit */
 .look--cyber .st-intro--brief .st-intro__go, .look--cyber .st-intro--brief .st-intro__ghost{ border-radius:25px; } /* ds-ok 原型定值 */
+.chfull__kit{ --gkb-pos:relative; --gkb-bottom:auto; --gkb-ov:visible; --gkb-pad:40rpx 36rpx; --gkb-r:var(--lk-r, 52rpx); --gkb-bg:var(--lk-card, rgba(255,255,255,.045)); --gkb-sh:0 36rpx 80rpx rgba(0,0,0,.28); --gkb-t:var(--cy-type-section-title); --gkb-tmb:28rpx; --gkb-tpb:0; --gkb-ic:flex; } /* ds-ok kitsB 挂钩:互动组玩法内嵌 = 原型 .gk--inline(20px 18px / 26px 圆角 / 卡底色 / 18px 题目 / 角标) */

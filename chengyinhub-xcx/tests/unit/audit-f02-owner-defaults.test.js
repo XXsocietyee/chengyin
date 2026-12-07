@@ -51,13 +51,14 @@ test('L02-021 (owner A): extension-task flip cards drop the stale stq classes so
   assert.match(read('pages/play/play-stage.wxss'), /\.xd__c\s*\{[^}]*transition:[^}]*transform/);
 });
 
-test('L02-029 (owner A): album caption, submit status and CTA stack in one column above the page count', () => {
+// 2026-12-07 kitsB:原型 KIT.album 是 .gk 一列(照片 → n / N → 说明 → 按钮)顺着排,不再绝对定位的叠层(业主「与 HTML 完全一致」)
+test('L02-029 (owner A): album caption, submit status and CTA stack in one column below the page count', () => {
   const wxml = read('pages/playkit/components/playkit-album/index.wxml');
   const wxss = read('pages/playkit/components/playkit-album/index.wxss');
-  const stack = wxml.slice(wxml.indexOf('<view class="album__stack">'), wxml.indexOf('<view class="album__back'));
-  assert.equal((stack.match(/class="album__line"/g) || []).length, 3, 'caption, submitted note and CTA block all inside the stack');
-  assert.match(wxss, /\.album__stack\{[^}]*position:absolute;[^}]*bottom:calc\(env\(safe-area-inset-bottom\) \+ 230rpx\);[^}]*flex-direction:column;/);
-  assert.doesNotMatch(wxss.match(/\.album__line\{[^}]*\}/)[0], /position:\s*absolute/, 'lines no longer share one absolute spot');
+  const col = wxml.slice(wxml.indexOf('<view class="gk al-k'), wxml.indexOf('<view class="gres'));
+  assert.equal((col.match(/class="(sub c )?album__line"/g) || []).length, 3, 'caption, submitted note and CTA block all in the one column');
+  assert.ok(col.indexOf('{{cur + 1}} / {{images.length}}') < col.indexOf('album__line'), 'page count sits right under the photo');
+  assert.doesNotMatch(wxss, /\.album__(stack|line)\{[^}]*position:\s*absolute/, 'lines no longer share one absolute spot');
 });
 
 test('L02-032 (owner A): the one/two dice toggle is gone; dice count comes only from the merchant config', () => {
@@ -175,14 +176,15 @@ test('L02-147 (owner A): the branch kit no longer carries the never-shown feedba
   assert.equal('feedback' in def.data, false);
 });
 
-test('L02-152 (owner A): bingo panel body text and borders follow the look, with the old values as fallbacks', () => {
+// 2026-12-07 kitsB:原型 KIT.bingo 没有弹出说明板,点一格的说明是格子下面一行 .sub(业主「与 HTML 完全一致」);颜色仍只读外观派生的 --gk-*
+test('L02-152 (owner A): bingo cell text and the how-to line follow the look', () => {
   const css = read('pages/playkit/components/playkit-bingo/index.wxss');
+  const wxml = read('pages/playkit/components/playkit-bingo/index.wxml');
   const body = (sel) => css.match(new RegExp(sel.replace(/[.]/g, '\\.') + '\\s*\\{([^}]*)\\}'))[1];
-  assert.match(body('.bg__panel-p'), /color: var\(--lk-mute, #3c4043\)/);
-  assert.match(body('.bg__panel'), /border-top: 6rpx solid var\(--lk-ink, #000\)/);
-  assert.match(body('.bg__panel-x'), /border: 4rpx solid var\(--lk-ink, #000\)/);
-  assert.match(body('.bg__panel-x'), /box-shadow: 0 8rpx 0 var\(--lk-ink, #000\)/);
-  assert.doesNotMatch(body('.bg__panel') + body('.bg__panel-p') + body('.bg__panel-x'), /#3c4043;|solid #000;|0 #000;/);
+  assert.match(body('.bg__c'), /color: var\(--gk-ink\)/);
+  assert.match(body('.bg__n'), /color: var\(--gk-mute\)/);
+  assert.match(wxml, /<view class="sub c" wx:if="\{\{panel\}\}"[^>]*>\{\{panel\.body\}\}<\/view>/);
+  assert.doesNotMatch(css, /#3c4043|solid #000|0 #000/);
 });
 
 test('L02-161 (owner B): the blind-taste hint is no longer built, bound or declared; the page is unchanged', () => {

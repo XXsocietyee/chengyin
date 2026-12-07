@@ -6,6 +6,7 @@
 const reducedMotionBehavior = require('../../../../behaviors/reduced-motion.js');
 const motion = require('../../../../utils/motion.js');
 const kitDraft = require('../../utils/kit-draft.js');
+const gkResult = require('../../utils/gk-result.js');
 
 Component({
   behaviors: [reducedMotionBehavior],
@@ -23,8 +24,9 @@ Component({
   },
   data: {
     text: '',
-    countLabel: '',
-    canSubmit: false,
+    gres: null,
+    gkWon: '',
+    gkFlash: false,
   },
   observers: {
     'show, done, mine, maxLength': function (show, done, mine, maxLength) {
@@ -35,15 +37,17 @@ Component({
         return;
       }
       if (done) { kitDraft.drop(this); kitDraft.clear(this.data.draftKey); }
+      // 原型 api.ok:服务端记下之后绿勾 + 一句 + 继续(重进看到已留过的不再震)
+      if (done) gkResult.ok(this, '留在了这里，下一个人会看到', { silent: !this._submitted, won: '留言' });
+      else gkResult.reset(this);
+      this._submitted = false;
       const text = done ? String(mine || '') : String(kitDraft.read(this.data.draftKey).text || '');
       this.setData({
         text,
-        countLabel: text.length + '/' + (Number(maxLength) || 0),
-        canSubmit: !done && !!text.trim(),
       });
     },
   },
-  lifetimes: { detached() { kitDraft.flush(this); } },
+  lifetimes: { detached() { kitDraft.flush(this); gkResult.clearTimers(this); } },
   pageLifetimes: { hide() { kitDraft.flush(this); } },
   methods: {
     onInput(e) {
@@ -51,8 +55,6 @@ Component({
       const text = e.detail.value == null ? '' : String(e.detail.value);
       this.setData({
         text,
-        countLabel: text.length + '/' + (Number(this.data.maxLength) || 0),
-        canSubmit: !!text.trim(),
       });
       kitDraft.writeSoon(this, this.data.draftKey, { text });  // L02-040
     },
@@ -61,13 +63,12 @@ Component({
       const text = String(e.currentTarget.dataset.text || '');
       this.setData({
         text,
-        countLabel: text.length + '/' + (Number(this.data.maxLength) || 0),
-        canSubmit: !!text.trim(),
       });
       kitDraft.write(this.data.draftKey, { text });
     },
     onSubmit() {
-      if (this.data.done || !this.data.canSubmit) return;
+      if (this.data.done) return;
+      if (!String(this.data.text || '').trim()) { gkResult.bad(this, '写一句再留下'); return; }   // 原型 api.bad('写一句再留下')
       // 留言提交不可撤销 —— 与作答同一档触感
       motion.haptic({ reducedMotion: this.data.reducedMotion, type: 'medium' });
       this.triggerEvent('submit', { text: this.data.text });

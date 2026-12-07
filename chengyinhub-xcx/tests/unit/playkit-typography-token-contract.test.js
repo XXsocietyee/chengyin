@@ -183,18 +183,11 @@ function assertDeviation(readSource = file => fs.readFileSync(path.join(ROOT, fi
   // 2026-11-24 F02 业主默认 L02-032:掷骰「一颗 / 两颗」切换整块去掉,.dz__segb 随之删除,再去掉 1 处
   // 2026-11-24 F02 业主默认 L02-147:分支剧情永远不显示的反馈块 .br__fb / .br__fb-h 删除,再去掉 2 处
   // 2026-12-07 抽卡改点按扇面(业主「按钮,不要滑动」),牌堆下方「换一张 / 就这张」两颗手势提示按钮 .dk__actbtn 删除,再去掉 1 处
-  // 2026-12-07 业主:与 HTML 原型一致(kitsC)—— 硬币 / 掷骰照原型 dice3d.js 改成「台面 + 一句 + 主按钮」,两行「摇一摇手机」提示
-  //   (.cf__hint / .dz__hint)删除,再去掉 2 处;两屏的标题 / 大字 / 说明行原稿改为原型 .gk__t 18px / .d3-big 26px / .d3-total 48px / .d3-sub 14px(×750/390)
-  // 2026-12-07 业主:与 HTML 原型一致(kitsC)—— 变色就点 / 弹球 / 罗盘 / 停表照原型 games.js KIT.react/shake/compass/stopwatch 重排:
-  //   旧 23 处(大字 HUD / 玻璃屏读数 / 刻度标签等)换成原型 .gk__k / .gk__t / .rx / .sub / .swt / .hold / .cp__* 共 20 处(原稿 px×750/390)
-  // 2026-12-07 业主:与 HTML 原型一致(kitsC)—— 安静 / 喊一嗓子 / 倒计时 / 计步照原型 games.js KIT.quiet/shout/countdown/steps 重排:
-  //   旧大字 .qt__n / .sh__n / .oc__n 换成原型 .ring b / .cd b(46px / 40px,走 --cy-type-data-2xl),计步琥珀 LCD 六处(.wk__h/pm/n/hint/dt/dd)随 LCD 撤下,共去掉 9 处
-  // 2026-12-07 业主:与 HTML 原型一致(kitsC)—— 扫码照原型 games.js KIT.scan 只留 220px 码框,空图占位 .sc__pic--empty 随之删除,再去掉 1 处
-  assert.equal(count, 105, '基线 105 处不能缩小')
+  // 2026-12-07 合入:互动组用 kitsB 基线,问答/挑战组用 kitsA/kitsC 基线,两边删掉的旧字号都不留
+  assert.equal(count, 77, '基线 77 处不能缩小')
 }
 
-// 2026-12-07 业主「与 HTML 一模一样」(kitsA):问答卡题改原型 .gk__t 18px、文字题输入框改原型 .gin 16px,基线 .qa__q 48→36、.qa__input 50→32;分支题 / 正文改原型 .gk__t 18px / .gk__p 15px,.br__q 52→36、.br__story 38→28
-test('120 处字号相对原稿的偏差不超过 4px（375px / scale=1）', () => {
+test('77 处字号相对原稿的偏差不超过 4px（375px / scale=1）', () => {
   assertDeviation()
 })
 
