@@ -130,10 +130,13 @@ Component({
         vars.push('--g' + i + 'o:' + e.toFixed(3), '--g' + i + 'y:' + (12 * (1 - e)).toFixed(2) + 'px', '--g' + i + 'b:' + (6 * (1 - e)).toFixed(2) + 'px');
       }
       if (f.lvN > (this._lastBuzz || 0)) { this._lastBuzz = f.lvN; if (this._timer) { try { wx.vibrateShort({ type: 'light' }); } catch (e) { /* 不支持震动 */ } } }
-      // 每帧一串 CSS 变量 + 相机;站点 / 读数 / 旗 / 卡片的状态很少变,setData 会自己 diff
-      const patch = { vars: vars.join(';'), cam: RF.camCss(c), pinState: pv, lvN: f.lvN, flagOn: !!f.flag, cardOn: !!f.card, legOn: !!(f.legCard && f.legCard.on) };
-      if (f.eta) { patch.etaM = f.eta.m; patch.etaMin = f.eta.min; }
-      this.setData(patch);
+      // 每帧一串 CSS 变量 + 相机;站点 / 读数 / 旗 / 卡片的状态很少变,setData 会自己 diff。
+      // 字段写死成字面量:动态 setData 门禁核不出写了哪些顶层字段。
+      const eta = f.eta || { m: 0, min: 1 };
+      this.setData({
+        vars: vars.join(';'), cam: RF.camCss(c), pinState: pv, lvN: f.lvN, flagOn: !!f.flag, cardOn: !!f.card,
+        legOn: !!(f.legCard && f.legCard.on), etaM: eta.m, etaMin: eta.min,
+      });
     },
   },
 });
