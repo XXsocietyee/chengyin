@@ -22,6 +22,7 @@ function illusFor(name) {
   return 'gem';
 }
 const themeCommand = require('./theme-command.js');
+const { itemArtFor } = require('./item-art.js');
 const toast = require('../../../utils/toast.js');
 const gameplay = require('./theme-gameplay.js');
 const rewards = require('./theme-rewards.js');
@@ -67,7 +68,7 @@ function present(view, nodes) {
   const claimOnly = rewards.ended(view);
   const items = contents.filter(i => i.kind === 'ITEM').map(i => Object.assign({}, i, {
     name: i.name || gameplay.valueName(i.id, view),
-    statLabel: gameplay.valueName(i.statKey || i.stat, view), initial: String(i.name || gameplay.valueName(i.id, view)).slice(0, 1), illus: illusFor(i.name || gameplay.valueName(i.id, view)),
+    statLabel: gameplay.valueName(i.statKey || i.stat, view), initial: String(i.name || gameplay.valueName(i.id, view)).slice(0, 1), illus: illusFor(i.name || gameplay.valueName(i.id, view)), art: i.image ? '' : itemArtFor(i.name || gameplay.valueName(i.id, view)),
     effectText: i.stat || i.statKey ? gameplay.valueName(i.statKey || i.stat, view) + ' ' + (i.delta > 0 ? '+' : '') + i.delta : i.content || '随身物资',
     canUse: !claimOnly && !i.wear && !i.worn && !!(i.stat || i.statKey) && (view.scope !== 'TEAM' || (view.availableActions || []).includes('ITEM_USE')),
     canDiscard: !claimOnly && view.allowDiscard === true && (view.scope !== 'TEAM' || (view.availableActions || []).includes('ITEM_DISCARD')),
@@ -381,6 +382,12 @@ function methods(req) {
       if (item) this.setData({ themeItemDetail: item });
     },
     closeThemeItem() { this.setData({ themeItemDetail: null }); },
+    /** 预渲染图(item-art.js)还没上 OSS 或加载失败:这一件回落 cy-illus 插图 */
+    onThemeItemArtError(e) {
+      const i = Number(e.currentTarget.dataset.i);
+      if (i >= 0 && this.data.themeBag.items[i] && this.data.themeBag.items[i].art) this.setData({ ['themeBag.items[' + i + '].art']: '' });
+      if (this.data.themeItemDetail && this.data.themeItemDetail.art) this.setData({ 'themeItemDetail.art': '' });
+    },
     showThemeItemInfo() { this.setData({ 'themeItemDetail.showInfo': true }); },
     _prepareThemeGameplayAction(input, row) {
       if (!['QUEST_RESOLVE', 'FACILITY_USE'].includes(input.operation)) return this._themeGameplayCommand(input);
