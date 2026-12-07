@@ -309,9 +309,7 @@ function draw(state, ctx, W, H, now, env) {
   return 0;
 }
 
-// ---------- 末世的天(wave-2,gap_looks #8,原型 weather.js 照 Apple 天气背景):----------
-// 只占屏幕上面约四成:同一色族的竖向渐变 + 顶上一层柔软的云(晴天换成过曝的太阳光晕,雾换成一团奶色的光),
-// 往下渐隐到主题底色 —— 正文所在的下半屏是干净的底色,不在字后面放图案。原型的 WebGL 磨砂玻璃不移植(Safari 14 fps)。
+// 末世的天(gap_looks #8,原型 weather.js):只占上四成,渐隐到底色;正文下半屏干净。WebGL 玻璃不移植。
 const SKY = {
   CLEAR: { sky: ['#2D5A9C', '#4E7DBC', '#A6C0E2'], sun: true },
   SNOW: { sky: ['#AFC4DF', '#7D93AF', '#5C7390'], cloud: ['#EEF3FA', '#C9D4E3', 0.34] },
@@ -323,7 +321,7 @@ const SKY = {
 const SKY_BAND = 0.42;
 function hexRgb(h) { const n = parseInt(String(h).slice(1), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; }
 function seeded(seed) { let x = seed >>> 0; return () => { x = (x * 1664525 + 1013904223) >>> 0; return x / 4294967296; }; }
-/** 一条云带(只画一次,宽两屏好横移):几百团柔软的圆,上亮下暗,底边渐隐。没有离屏画布(测试 / 老基础库)就不画云。 */
+/** 云带:画一次,宽两屏横移;没有离屏画布就不画。 */
 function cloudBank(mk, W, H, top, base, cover, seed) {
   const c = mk && mk(Math.round(W * 2), Math.round(H * cover + 60));
   const x = c && c.getContext && c.getContext('2d');

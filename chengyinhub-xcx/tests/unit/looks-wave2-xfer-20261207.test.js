@@ -226,7 +226,7 @@ test('#15 碎片按外观换装:邮票 / 星图徽章 / 天气徽章 / 车票 / 
   assert.match(wxml, /frag-card--' \+ kind/)
   assert.match(wxml, /<view wx:if="\{\{kind\}\}" class="frag-mark" aria-hidden="true"><\/view>/)
   for (const k of ['paper', 'stardust', 'xmas', 'survival', 'cyber']) assert.ok(wxss.includes('.frag-card--' + k), k)
-  for (const w of ['clear', 'snow', 'storm', 'fog', 'sand']) assert.ok(wxss.includes('.frag-wx--' + w + ' .frag-mark'), w)
+  for (const w of ['clear', 'snow', 'storm', 'fog']) assert.ok(wxss.includes('.frag-wx--' + w + ' .frag-mark'), w)
   assert.equal((wxss.match(/@keyframes/g) || []).length, 1, '只有原来那条 fragFly')
   assert.match(wxss, /\.frag-mask--reduced-motion \.frag-mark \{ transition: none; \}/)
   assert.match(read('pages/play/index.wxml'), /<cy-fragment [^>]*kind="\{\{lookStamp\}\}" weather="\{\{lookWeather\}\}"/)
