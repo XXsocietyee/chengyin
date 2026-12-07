@@ -329,7 +329,7 @@ module.exports = { scroll: scroll, start: start, move: move, end: end };
              内嵌玩法(auto)不出动作钮:读到就直接铺开成玩法本身,这张卡只是铺开前那一瞬的占位。 -->
         <view wx:elif="{{item.kind === 'game'}}" class="chfull__game-cue" data-nodeid="{{item.nodeId}}" data-origin="story" catchtap="openKitStart"
               aria-role="button" aria-label="{{item.go}}:{{item.text}}" hover-class="cy-pressed" hover-stay-time="80">
-          <view class="chfull__fsentry-title">{{item.text}}</view>
+          <xmas-stop wx:if="{{wfxKind === 'xmas' && xmasStops[item.nodeId]}}" stop="{{xmasStops[item.nodeId]}}" /><view wx:else class="chfull__fsentry-title">{{item.text}}</view>
         </view>
         <view wx:elif="{{item.kind === 'kit'}}" class="chfull__kit kit-tapsurface" catchtap="onKitAreaTap" hover-class="none">
           <template is="chfullKitAnchor" data="{{item, chrome}}" />

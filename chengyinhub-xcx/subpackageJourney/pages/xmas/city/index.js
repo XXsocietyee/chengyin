@@ -1,10 +1,15 @@
-// 圣诞寻树 · 一座城的路线地图(原型 xmasCity / xmMap):每条路线一种颜色的粗描边线,起点字母,树的小点。
-// 点卡片 / 字母 / 树 → 面板换成这条路线的说明(按顺序的树、事实、返回 / 选择这条路线),镜头收到这条线,
-// 下边距 = 面板实际高度(面板盖住的部分不算可见区)。不漂移、不自动转镜头;减少动态效果时也不震。
+// 圣诞寻树 · 一座城(原型 xmasCity,12-06 定稿):地图铺满,玻璃面板贴底。
+//   列表:续玩条(只认这座城的上一局)→ 粗体城市介绍 + 出发时段 → 每条路线一张卡(路线色左边条、字母圆、读数、绿色适合谁)
+//        → 左下「已点亮 / 总数 · 图鉴」+ 提示。点卡 / 地图上的起点 / 路线 / 树 → 面板换成这条路线的说明
+//        (读数、出发点、事实、按顺序的树),返回 / 选择这条路线。
+//   地图层归本地 lane(底图图片、3D 树、折线、缩放、飞行),画在 .xm-mapslot 里,只读 data.mapSlot:
+//     mapSlot = { city, sel, tree3d, routes[{i,id,letter,colour,on,line[[lng,lat]]}], starts[{i,letter,colour,on,lng,lat}],
+//                 trees[{id,name,lng,lat,n(第几棵,0=不在选中路线),dim,got,paid,shop,route}], padding{top,right,bottom,left}(px,底边 = 面板实测高 + 24) }
+//   地图回调:bind:pick → onMapPick({ detail: { route } });bind:tree → onMapTree({ detail: { id } })。
 // 「选择这条路线」= 打开这条路线对应主题的详情 / 购买页(pages/topic/index/index?id=)。
 const app = getApp()
 const picker = require('../xmas-picker.js')
-const mapStyle = require('../../../../utils/map-style.js')   // 底图 key / 序号的唯一来源(发版脚本注入)
+const toast = require('../../../../utils/toast.js')
 const { haptic } = require('../../../../utils/motion.js')
 const { readReducedMotion } = require('../../../../utils/motion-preference.js')
 
@@ -13,59 +18,74 @@ Page({
     statusBarHeight: app.globalData.statusBarHeight,
     navBarHeight: app.globalData.navBarHeight,
     found: true,
+    rm: false,
     title: '',
-    best: '',
+    head: { blurb: '', best: '', got: 0, total: 0 },
     routes: [],
     detail: null,
     sel: -1,
-    markers: [],
-    polyline: [],
-    longitude: 121.47,
-    latitude: 31.23,
-    mapOn: false,   // 底图样式定下来才铺 <map>(subkey / layer-style 不能运行时改)
-    subkey: '',
-    layerStyle: 0,
+    paneIn: false,
+    resume: null,
+    mapSlot: null,
+    bookOpen: false,
+    bookIn: false,
+    book: null,
   },
   onLoad(options) {
     const c = picker.city(String((options && options.city) || ''))
     if (!c) { this.setData({ found: false }); return }
     this._city = c
-    const st = picker.mapBinding(mapStyle.MAP_STYLE), ctr = picker.center(c)
-    this.setData({ title: c.name + ' · 圣诞寻树', best: c.best, routes: picker.routeCards(c), mapOn: true, subkey: st.subkey, layerStyle: st.layerStyle,
-      longitude: ctr.longitude, latitude: ctr.latitude, markers: picker.markers(c, -1), polyline: picker.polylines(c, -1) })
+    const rm = readReducedMotion()
+    this.setData({ rm, title: c.name + ' · 圣诞寻树', routes: picker.routeCards(c) })
   },
-  onReady() {
-    if (!this._city) return
-    this._map = wx.createMapContext('xmasMap', this)
-    this._fit()
+  onShow() {
+    const c = this._city
+    if (!c) return
+    this._col = picker.readCol()
+    const resume = picker.readResume(null, c.id)
+    this.setData({ head: picker.cityHead(c, this._col), resume: resume && !resume.done ? resume : null }, () => this._layout())
   },
-  onMapUpdated() { if (!this._fitted) { this._fitted = true; this._fit() } },
-  /** 取景:面板量出来再 includePoints(原生 map 没铺好时会吞掉,再补一次) */
-  _fit() {
-    const c = this._city, sel = this.data.sel
-    if (!c || !this._map) return
-    wx.createSelectorQuery().in(this).select('.xc-sheet').boundingClientRect((rect) => {
+  onReady() { this._paneIn() },
+  /** 面板内容换屏:淡入上浮(原型是高度 340ms 形变;这里不动高度属性,只过渡 opacity / transform) */
+  _paneIn() {
+    if (this.data.rm) { this.setData({ paneIn: true }, () => this._layout()); return }
+    this.setData({ paneIn: false }, () => setTimeout(() => this.setData({ paneIn: true }, () => this._layout()), 16))
+  },
+  /** 量面板高度 → 地图层的下边距(面板盖住的那截不算可见区) */
+  _layout() {
+    const c = this._city
+    if (!c) return
+    wx.createSelectorQuery().in(this).select('#xcSheet').boundingClientRect((rect) => {
       const top = (this.data.statusBarHeight || 0) + (this.data.navBarHeight || 0)
-      const padding = picker.fitPadding(rect ? rect.height : 320, top)
-      const points = picker.fitPoints(c, sel)
-      try { this._map.includePoints({ points, padding }) } catch (e) { /* 老基础库没有 includePoints:保持中心点 */ }
+      let winH = 844
+      try { winH = wx.getWindowInfo().windowHeight || winH } catch (e) { /* 老基础库:按 844 估 */ }
+      const sh = rect ? winH - rect.top : 330   // 面板顶到屏底(含底部留白)都算被盖住
+      this.setData({ mapSlot: picker.mapSlot(c, this.data.sel, this._col, sh, top) })
     }).exec()
   },
   _select(i) {
     const c = this._city
     if (!c || i === this.data.sel) return
     const detail = i >= 0 ? picker.routeDetail(c, i) : null
-    this.setData({ sel: i, detail, markers: picker.markers(c, i), polyline: picker.polylines(c, i) }, () => {
-      if (i >= 0) haptic({ type: 'light', reducedMotion: readReducedMotion() })
-      wx.nextTick(() => this._fit())
+    this.setData({ sel: i, detail }, () => {
+      if (i >= 0) haptic({ type: 'light', reducedMotion: this.data.rm })
+      this._paneIn()
     })
   },
   pickRoute(e) { this._select(Number(e.currentTarget.dataset.i)) },
-  onMarkerTap(e) {
-    const c = this._city
-    if (!c) return
-    const i = picker.routeOfMarker(c, e.detail && e.detail.markerId, this.data.sel)
-    if (i >= 0) this._select(i)
+  onMapPick(e) {
+    const i = Number(e && e.detail && e.detail.route)
+    if (Number.isInteger(i) && this._city && this._city.routes[i]) this._select(i)
+  },
+  /** 点到一棵树:属于哪条路线就打开那条(选中的路线里有它就留着),并报树名(原型 toast) */
+  onMapTree(e) {
+    const c = this._city, id = e && e.detail && e.detail.id
+    const ti = c ? c.trees.findIndex((t) => t.id === id) : -1
+    if (ti < 0) return
+    const sel = this.data.sel
+    const k = sel >= 0 && c.routes[sel].stops.indexOf(ti) >= 0 ? sel : c.routes.findIndex((r) => r.stops.indexOf(ti) >= 0)
+    if (k >= 0 && k !== sel) this._select(k)
+    toast(c.trees[ti].n)
   },
   backToCity() { this._select(-1) },
   chooseRoute() {
@@ -74,11 +94,51 @@ Page({
     this._navigating = true
     wx.navigateTo({ url: '/pages/topic/index/index?id=' + d.topicId, complete: () => { this._navigating = false } })
   },
+  continueRun() {
+    const r = this.data.resume
+    if (!r || this._navigating) return
+    this._navigating = true
+    const url = r.regId
+      ? '/pages/play/index?topicId=' + r.topicId + '&registrationId=' + r.regId + '&entry=ticket'
+      : '/pages/topic/index/index?id=' + r.topicId
+    wx.navigateTo({ url, complete: () => { this._navigating = false } })
+  },
+  /** 重新开始:只清续玩记录(原型 XRUN.set(null)),图鉴里点亮的树留着 */
+  restart() {
+    picker.clearResume()
+    this.setData({ resume: null }, () => this._layout())
+  },
+  openBook() {
+    const c = this._city
+    if (!c) return
+    this.setData({ book: picker.book(c, this._col || picker.readCol()), bookOpen: true, bookIn: this.data.rm }, () => {
+      if (!this.data.rm) setTimeout(() => this.setData({ bookIn: true }), 16)
+    })
+  },
+  closeBook() {
+    if (!this.data.bookOpen) return
+    if (this.data.rm) { this.setData({ bookOpen: false, bookIn: false }); return }
+    this.setData({ bookIn: false })
+    setTimeout(() => this.setData({ bookOpen: false }), 300)
+  },
+  onBookImgError(e) {
+    const i = Number(e.currentTarget.dataset.i)
+    if (Number.isInteger(i) && this.data.book && this.data.book.cells[i]) this.setData({ ['book.cells[' + i + '].bad']: true })
+  },
+  /** 点格子看大图(原型 lightbox) */
+  previewTree(e) {
+    const cells = (this.data.book && this.data.book.cells) || []
+    const cur = cells[Number(e.currentTarget.dataset.i)]
+    if (!cur || !cur.src || cur.bad) return
+    wx.previewImage({ current: cur.src, urls: cells.filter((x) => x.src && !x.bad).map((x) => x.src) })
+  },
+  noop() {},
   onShareAppMessage() {
     const c = this._city
     return { title: c ? c.name + ' · 圣诞寻树' : '圣诞寻树', path: '/subpackageJourney/pages/xmas/city/index?city=' + (c ? c.id : ''), imageUrl: c ? c.cover : picker.cover }
   },
   goBack() {
+    if (this.data.bookOpen) { this.closeBook(); return }
     if (getCurrentPages().length > 1) wx.navigateBack()
     else wx.redirectTo({ url: '/subpackageJourney/pages/xmas/index' })
   },

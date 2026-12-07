@@ -1,27 +1,85 @@
-/* 圣诞寻树 · 城市路线地图。地图铺满,面板贴底;面板是实色(无纹理、无描边),高度跟内容走(列表不滚,详情里的树单独滚) */
-.xc { --xm-night:#0B1230; --xm-navy:#141C38; --xm-card:#18234A; --xm-ctl:#222D55; --xm-white:#FFFFFF; --xm-cream:#F7F1E3; --xm-cream-rgb:247,241,227; --xm-night-rgb:11,18,48; --xm-shade-rgb:10,12,28; --xm-gold:#E9B85A; --xm-red:#B8333A; --xm-green:#7FB8A4; --xm-star:#F2CC6B; --xm-paper:#E9DFC8; --xm-ink:#2B2416; --xm-brown:#8A6A2A; } /* ds-ok 圣诞寻树冬夜色板(原型 xmasgame.js:藏青夜 / 奶油白 / 毛衣红金绿),只在这一行定义,其余行读 var(--xm-*) */
-page { background: var(--cy-color-bg-page); height: 100%; overflow: hidden; }
-.xc { position: relative; height: 100vh; color: var(--xm-cream); }
-.xc-map { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
-.xc-sheet { position: absolute; left: 0; right: 0; bottom: 0; z-index: 10; padding: var(--cy-space-4) var(--cy-page-x, var(--cy-space-4)) calc(env(safe-area-inset-bottom) + var(--cy-space-4)); border-radius: var(--cy-radius-lg) var(--cy-radius-lg) 0 0; background: var(--xm-navy); display: flex; flex-direction: column; gap: var(--cy-space-2); max-height: 60vh; box-sizing: border-box; }
-.xc-sheet__best { font-size: var(--cy-type-caption); color: rgba(var(--xm-cream-rgb), .7); }
-.xc-sheet__hint { font-size: var(--cy-type-caption); color: rgba(var(--xm-cream-rgb), .55); text-align: center; padding-top: var(--cy-space-1); }
-.xc-r { display: flex; align-items: center; gap: var(--cy-space-3); padding: var(--cy-space-2) var(--cy-space-1); border-radius: var(--cy-radius-md); }
-.xc-r__l { flex: none; width: 56rpx; height: 56rpx; line-height: 56rpx; border-radius: 50%; text-align: center; background: var(--rc); color: var(--xm-night); font-weight: 700; font-size: var(--cy-type-body); box-shadow: 0 0 0 4rpx var(--xm-night), 0 0 0 8rpx var(--xm-cream); }
-.xc-r__main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4rpx; }
-.xc-r__name { font-size: var(--cy-type-body); font-weight: 600; }
-.xc-r__meta { font-size: var(--cy-type-caption); color: rgba(var(--xm-cream-rgb), .72); }
-.xc-r__fit { font-size: var(--cy-type-caption); color: rgba(var(--xm-cream-rgb), .6); }
-.xc-d__hd { display: flex; align-items: center; gap: var(--cy-space-3); }
-.xc-d__name { font-size: var(--cy-type-card-title); font-weight: 700; }
-.xc-d__body { max-height: 26vh; }
-.xc-d__from { display: block; font-size: var(--cy-type-label); font-weight: 600; margin: var(--cy-space-2) 0 var(--cy-space-1); }
-.xc-d__fact { display: block; font-size: var(--cy-type-caption); line-height: 1.6; color: rgba(var(--xm-cream-rgb), .78); }
-.xc-d__stop { display: flex; align-items: center; gap: var(--cy-space-3); padding: var(--cy-space-2) 0; }
-.xc-d__no { flex: none; width: 44rpx; height: 44rpx; line-height: 44rpx; border-radius: 50%; text-align: center; background: var(--rc); color: var(--xm-night); font-size: var(--cy-type-caption); font-weight: 700; }
-.xc-d__sname { font-size: var(--cy-type-label); font-weight: 600; }
-.xc-d__acts { display: flex; gap: var(--cy-space-3); padding-top: var(--cy-space-2); }
-.xc-btn { flex: 1; height: 88rpx; line-height: 88rpx; text-align: center; border-radius: var(--cy-radius-pill); font-size: var(--cy-type-button); font-weight: 600; }
-.xc-btn--ghost { flex: 0 0 200rpx; background: var(--xm-ctl); color: var(--xm-cream); }
-.xc-btn--go { background: var(--xm-white); color: var(--xm-night); }
-.xc-scrim { position: absolute; left: 0; right: 0; top: 0; z-index: 5; pointer-events: none; background: linear-gradient(180deg, rgba(var(--xm-night-rgb), .88) 0%, rgba(var(--xm-night-rgb), .55) 60%, rgba(var(--xm-night-rgb), 0) 100%); }
+/* 圣诞寻树 · 一座城(原型 xmasgame.css「2 · the city map」+ 12-06 定稿 + round-3,1:1;px → rpx ×750/390)。
+   地图在 .xm-mapslot(本地 lane 画);面板是星尘玻璃(blur 22 + saturate 1.5),高度跟内容走。只过渡 opacity / transform。 */
+@import "../xm-tokens.wxss";
+page { background: var(--xm-bg); height: 100%; overflow: hidden; }
+.xc { position: relative; height: 100vh; overflow: hidden; color: var(--xm-ink); background: var(--xm-bg); }
+.xm-mapslot { position: absolute; left: 0; top: 0; right: 0; bottom: 0; background: var(--xm-bg); }
+.xc-tophd { position: absolute; left: 0; right: 0; top: 0; z-index: 5; pointer-events: none; background: linear-gradient(var(--xm-tophd), var(--xm-sh0)); }
+
+/* 面板 */
+.xc-sheet { position: absolute; left: 19rpx; right: 19rpx; bottom: calc(35rpx + env(safe-area-inset-bottom)); z-index: 6; padding: 31rpx 27rpx 27rpx; border-radius: var(--xm-r26);
+  background: var(--xm-sheet); -webkit-backdrop-filter: blur(42rpx) saturate(1.5); backdrop-filter: blur(42rpx) saturate(1.5); box-shadow: inset 0 2rpx 0 var(--xm-sheet-hi), 0 38rpx 96rpx var(--xm-sheet-sh); color: var(--xm-ink); }
+.xc-pane { display: flex; flex-direction: column; opacity: 0; transform: translateY(16rpx); transition: opacity .34s cubic-bezier(.2, .9, .3, 1), transform .34s cubic-bezier(.2, .9, .3, 1); }
+.xc-pane.in { opacity: 1; transform: none; }
+.xc-head { display: flex; flex-direction: column; gap: 6rpx; margin: 0 8rpx 23rpx; }
+.xc-head__b { font-size: var(--xm-f14); font-weight: 600; line-height: 1.45; }
+.xc-head__s { font-size: var(--xm-f11); font-weight: 500; line-height: 1.4; color: var(--xm-ink66); }
+.xc-rs { display: flex; flex-direction: column; gap: 15rpx; }
+.xr { position: relative; display: flex; gap: 23rpx; align-items: center; padding: 19rpx 23rpx; border-radius: var(--xm-r16); overflow: hidden; background: var(--xm-w07); box-shadow: inset 6rpx 0 0 var(--rc); }
+/* 路线色的一层淡染(原型面板压在本路线发光的折线上,玻璃 saturate 把路线色透上来;这里没有地图垫底,补这一层) */
+.xr::before { content: ''; position: absolute; left: 0; top: 0; right: 0; bottom: 0; background: linear-gradient(90deg, var(--rc), transparent 85%); opacity: .14; pointer-events: none; }
+.xr__i { position: relative; flex: none; width: 54rpx; height: 54rpx; line-height: 54rpx; border-radius: 50%; text-align: center; background: var(--rc); color: var(--xm-night); font-size: var(--xm-f14); font-weight: 800; }
+.xr__d { position: relative; flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6rpx; }
+.xr__b { font-size: var(--xm-f15); font-weight: 700; line-height: 1.3; }
+.xr__m { font-size: var(--xm-f12); font-weight: 500; line-height: 1.4; opacity: .62; }
+.xr__fit { margin-top: 4rpx; font-size: var(--xm-f12); font-weight: 500; line-height: 1.4; opacity: .78; color: var(--xm-mint); }
+.xc-acts { display: flex; gap: 19rpx; margin-top: 23rpx; }
+.xc-book { flex: none; width: 146rpx; min-height: 88rpx; display: flex; flex-direction: column; align-items: center; justify-content: center; border-radius: var(--xm-r23); background: var(--xm-w10); }
+.xc-book__b { font-size: var(--xm-f14); font-weight: 800; line-height: 1; }
+.xc-book__s { margin-top: 4rpx; font-size: var(--xm-f10); font-weight: 600; line-height: 1; opacity: .7; }
+.xc-hint { flex: 1; align-self: center; text-align: center; font-size: var(--xm-f12h); font-weight: 500; line-height: 1.4; color: var(--xm-mute); }
+.xc-go { flex: 1; height: 92rpx; line-height: 92rpx; text-align: center; border-radius: var(--xm-r24); background: var(--xm-acc); color: var(--xm-navy); font-size: var(--xm-f16); font-weight: 700; }
+
+/* 续玩(原型 .xcity__resume) */
+.xc-resume { display: flex; align-items: center; gap: 15rpx; margin-bottom: 19rpx; padding: 19rpx 23rpx; border-radius: var(--xm-r16); background: var(--xm-gold12); }
+.xc-resume__m { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.xc-resume__k { font-size: var(--xm-f12); font-weight: 600; line-height: 1.3; color: var(--xm-gold); }
+.xc-resume__t { font-size: var(--xm-f15); font-weight: 700; line-height: 1.35; color: var(--xm-cream2); }
+.xd-back--sm { min-width: 0; height: 88rpx; line-height: 88rpx; padding: 0 23rpx; font-size: var(--xm-f13); }
+.xc-go--sm { flex: none; height: 88rpx; line-height: 88rpx; padding: 0 35rpx; }
+
+/* 路线说明(原型 .xd__*) */
+.xc-pane--detail { max-height: 46vh; }
+.xd-hd { display: flex; gap: 23rpx; align-items: flex-start; margin-bottom: 19rpx; }
+.xd-hd__i { flex: none; width: 58rpx; height: 58rpx; line-height: 58rpx; border-radius: 50%; text-align: center; background: var(--rc); color: var(--xm-night); font-size: var(--xm-f15); font-weight: 800; }
+.xd-hd__d { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.xd-hd__b { font-size: var(--xm-f17); font-weight: 700; line-height: 1.35; color: var(--xm-ink); }
+.xd-hd__s { margin-top: 6rpx; font-size: var(--xm-f12h); font-weight: 500; line-height: 1.5; color: var(--xm-mute); }
+.xd-from { margin: -8rpx 0 15rpx 81rpx; font-size: var(--xm-f12h); font-weight: 500; line-height: 1.45; color: var(--xm-mute); }
+.xd-facts { display: flex; flex-direction: column; gap: 8rpx; margin: 0 0 19rpx 81rpx; }
+.xd-facts__t { font-size: var(--xm-f13); font-weight: 500; line-height: 1.5; color: var(--xm-fact); }
+.xd-facts__t.paid { color: var(--xm-paid); }
+.xd-stops { flex: 1; min-height: 0; margin-bottom: 23rpx; -webkit-mask-image: linear-gradient(#000 calc(100% - 54rpx), transparent); mask-image: linear-gradient(#000 calc(100% - 54rpx), transparent); }
+.xd-stop { position: relative; display: flex; flex-direction: column; padding: 12rpx 0 12rpx 58rpx; }
+.xd-stop:last-child { padding-bottom: 50rpx; }
+.xd-stop__n { position: absolute; left: 8rpx; top: 15rpx; width: 35rpx; height: 35rpx; line-height: 35rpx; border-radius: 50%; text-align: center; background: var(--xm-w10); box-shadow: inset 0 0 0 3rpx var(--rc); color: var(--xm-ink); font-size: var(--xm-f10h); font-weight: 700; }
+.xd-stop__ln { position: absolute; left: 24rpx; top: 54rpx; bottom: -12rpx; width: 3rpx; background: var(--rc); opacity: .45; }
+.xd-stop__b { font-size: var(--xm-f14); font-weight: 600; line-height: 1.4; color: var(--xm-ink); }
+.xd-stop__s { font-size: var(--xm-f12); font-weight: 500; line-height: 1.4; color: var(--xm-mute); }
+.xd-acts { margin-top: 0; }
+.xd-back { flex: none; min-width: 185rpx; height: 100rpx; line-height: 100rpx; text-align: center; border-radius: var(--xm-r26); background: var(--xm-w12); color: var(--xm-ink); font-size: var(--xm-f15); font-weight: 700; }
+.xd-acts .xc-go { height: 92rpx; line-height: 92rpx; align-self: center; }
+
+/* 图鉴(原型 xmBook → pop--xbk;弹层不描边) */
+.xbk-w { position: fixed; left: 0; top: 0; right: 0; bottom: 0; z-index: 50; display: flex; align-items: center; justify-content: center; padding: 46rpx; background: var(--xm-pop-scrim); opacity: 0; transition: opacity .3s; }
+.xbk-w.in { opacity: 1; }
+.xm { --xm-pop: rgba(12, 13, 20, .3); --xm-pop-scrim: rgba(0, 0, 0, .22); --xm-pop-sh: rgba(0, 0, 0, .4); --xm-pop-k: rgba(235, 236, 245, .8); --xm-lit: #FFD27A; --xm-r34: 65rpx; --xm-r999: 999rpx; } /* ds-ok 原型 .pop 星尘玻璃弹层 */
+.xbk-pop { position: relative; z-index: 1; width: 635rpx; padding: 50rpx 46rpx 38rpx; border-radius: var(--xm-r34); background: var(--xm-pop); -webkit-backdrop-filter: blur(23rpx) saturate(1.7) brightness(.86); backdrop-filter: blur(23rpx) saturate(1.7) brightness(.86); box-shadow: 0 46rpx 115rpx var(--xm-pop-sh); color: var(--xm-white); text-align: center; transform: translateY(24rpx) scale(.97); transition: transform .34s cubic-bezier(.2, .9, .3, 1.2); }
+.xbk-w.in .xbk-pop { transform: none; }
+.xbk-scrim { position: absolute; left: 0; top: 0; right: 0; bottom: 0; }
+.xbk-x { position: absolute; z-index: 1; right: 12rpx; top: 12rpx; width: 88rpx; height: 88rpx; display: flex; align-items: center; justify-content: center; color: var(--xm-white); }
+.xbk-k { display: block; font-size: var(--xm-f12); font-weight: 700; line-height: 1; letter-spacing: .2em; color: var(--xm-pop-k); }
+.xbk-t { display: block; margin: 19rpx 0; font-size: var(--xm-f22); font-weight: 600; line-height: 1.35; }
+.xbk { height: 808rpx; margin: 23rpx 0 8rpx; }
+.xbk-g { display: grid; grid-template-columns: repeat(3, 1fr); gap: 15rpx; }
+.xbk-c { display: flex; flex-direction: column; gap: 8rpx; padding-bottom: 12rpx; border-radius: var(--xm-r14); overflow: hidden; background: var(--xm-w06); }
+.xbk-c__img, .xbk-c__knit { display: block; width: 100%; height: 170rpx; background: var(--xm-ctl); filter: grayscale(1) brightness(.55); }
+.xbk-c.got .xbk-c__img { filter: none; }
+.xbk-c__knit { background: repeating-linear-gradient(90deg, var(--xm-red) 0 17rpx, var(--xm-ivory) 17rpx 23rpx) 0 31rpx / 100% 19rpx no-repeat, linear-gradient(var(--xm-knit), var(--xm-knit2)); }
+.xbk-c__b { padding: 0 8rpx; font-size: var(--xm-f11); font-weight: 600; line-height: 1.3; }
+.xbk-c__s { font-size: var(--xm-f10); font-weight: 500; line-height: 1; opacity: .6; }
+.xbk-c.got .xbk-c__s { color: var(--xm-lit); opacity: 1; }
+.xbk-go { margin-top: 31rpx; height: 96rpx; line-height: 96rpx; border-radius: var(--xm-r999); background: var(--xm-white); color: var(--xm-night); font-size: var(--xm-f14); font-weight: 700; letter-spacing: .06em; }
+
+/* 减少动态效果:直接到位 */
+.xc--rm .xc-pane, .xc--rm .xbk-w, .xc--rm .xbk-pop { transition: none; }
