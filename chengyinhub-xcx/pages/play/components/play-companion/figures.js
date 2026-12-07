@@ -1,7 +1,8 @@
 // 原型 web/src/world/character.js 的五个 2D 角色(CHAR_SVG),逐字照搬图形,只去掉 class(小程序 <image> 里不生效)。
 // 小程序没有 <svg> 标签:同一段 SVG 走 data URI 当图用(同抛硬币旧币面的做法)。
-// 用途:陪伴宠物的静帧在 OSS 上(utils/item-art.js petArtFor),没传上去 / 加载失败时回落到这里的矢量角色 ——
-// 与原型一致(原型没有 three.js 时 charStage 就是这一组 2D 角色)。图形是道具色,不走 token。 // ds-ok
+// 用途:静帧在 OSS 上,没传上去 / 加载失败时整只回落到这里(原型没有 three.js 时 charStage 就是这一组)。
+// 猫和大钟的待机还要单独动眼睛、尾巴、钟摆,整张静帧分不开,partUris() 从同一张 SVG 切层,不新画。
+// 图形是道具色,不走 token。 // ds-ok
 const SVG = {
   cat: "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 200 230\"><ellipse cx=\"100\" cy=\"222\" rx=\"62\" ry=\"7\"/><g> <path d=\"M146 184 C192 178 196 128 170 110\" stroke=\"#e08a40\" stroke-width=\"15\" fill=\"none\" stroke-linecap=\"round\"/> <ellipse cx=\"100\" cy=\"172\" rx=\"60\" ry=\"46\" fill=\"#f0a35a\"/><ellipse cx=\"100\" cy=\"186\" rx=\"31\" ry=\"27\" fill=\"#ffe6c8\"/> <ellipse cx=\"76\" cy=\"212\" rx=\"17\" ry=\"10\" fill=\"#f0a35a\"/><ellipse cx=\"124\" cy=\"212\" rx=\"17\" ry=\"10\" fill=\"#fff\"/> <g><path d=\"M56 74 L64 26 L94 58 Z\" fill=\"#f0a35a\"/><path d=\"M144 74 L136 26 L106 58 Z\" fill=\"#f0a35a\"/> <path d=\"M64 36 L70 60 L84 56 Z M136 36 L130 60 L116 56 Z\" fill=\"#f7b9a8\"/> <ellipse cx=\"100\" cy=\"90\" rx=\"54\" ry=\"46\" fill=\"#f0a35a\"/><path d=\"M100 46 v15 M87 48 v11 M113 48 v11\" stroke=\"#d27a32\" stroke-width=\"5\" stroke-linecap=\"round\"/> <ellipse cx=\"70\" cy=\"106\" rx=\"9\" ry=\"6\" fill=\"#f7a9a0\" opacity=\".7\"/><ellipse cx=\"130\" cy=\"106\" rx=\"9\" ry=\"6\" fill=\"#f7a9a0\" opacity=\".7\"/> <g><ellipse cx=\"80\" cy=\"86\" rx=\"7.5\" ry=\"10\" fill=\"#2a1a10\"/><ellipse cx=\"120\" cy=\"86\" rx=\"7.5\" ry=\"10\" fill=\"#2a1a10\"/><circle cx=\"82.5\" cy=\"82\" r=\"2.6\" fill=\"#fff\"/><circle cx=\"122.5\" cy=\"82\" r=\"2.6\" fill=\"#fff\"/></g> <path d=\"M95 100 h10 l-5 6 z\" fill=\"#e0607a\"/> <path d=\"M91 110 q9 7 18 0\" stroke=\"#5a2a1a\" stroke-width=\"2.6\" fill=\"none\" stroke-linecap=\"round\"/><ellipse cx=\"100\" cy=\"113\" rx=\"7\" ry=\"6\" fill=\"#7a2c2c\"/> <path d=\"M58 98 h-22 M58 104 h-20 M142 98 h22 M142 104 h20\" stroke=\"#fff\" stroke-width=\"1.6\" opacity=\".8\"/></g></g></svg>",   // ds-ok 角色图形色,逐值照原型
   postman: "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 200 230\"><ellipse cx=\"100\" cy=\"222\" rx=\"56\" ry=\"7\"/><g> <rect x=\"48\" y=\"128\" width=\"104\" height=\"94\" rx=\"34\" fill=\"#5a4632\"/><path d=\"M60 140 L140 214\" stroke=\"#3a2b1c\" stroke-width=\"8\"/><rect x=\"118\" y=\"168\" width=\"40\" height=\"34\" rx=\"6\" fill=\"#8a5a34\"/><circle cx=\"138\" cy=\"185\" r=\"5\" fill=\"#c9a14a\"/> <g><rect x=\"150\" y=\"140\" width=\"16\" height=\"44\" rx=\"8\" fill=\"#5a4632\"/><rect x=\"150\" y=\"168\" width=\"34\" height=\"24\" rx=\"2\" fill=\"#fbf4e2\" transform=\"rotate(-12 167 180)\"/><circle cx=\"172\" cy=\"178\" r=\"5\" fill=\"#b0301f\"/></g> <g><circle cx=\"100\" cy=\"92\" r=\"42\" fill=\"#f1d2b0\"/> <path d=\"M56 78 Q100 26 144 78 Z\" fill=\"#33445a\"/><rect x=\"50\" y=\"74\" width=\"100\" height=\"10\" rx=\"5\" fill=\"#26334a\"/><circle cx=\"100\" cy=\"62\" r=\"7\" fill=\"#c9a14a\"/> <path d=\"M78 94 h10 M112 94 h10\" stroke=\"#3a2b1c\" stroke-width=\"3\" stroke-linecap=\"round\"/> <g><ellipse cx=\"83\" cy=\"102\" rx=\"4\" ry=\"5\" fill=\"#2a1a10\"/><ellipse cx=\"117\" cy=\"102\" rx=\"4\" ry=\"5\" fill=\"#2a1a10\"/></g> <ellipse cx=\"72\" cy=\"114\" rx=\"7\" ry=\"4\" fill=\"#e8a38a\" opacity=\".6\"/><ellipse cx=\"128\" cy=\"114\" rx=\"7\" ry=\"4\" fill=\"#e8a38a\" opacity=\".6\"/> <path d=\"M82 118 q18 -8 36 0 q-18 6 -36 0z\" fill=\"#6b4f35\"/> <path d=\"M93 126 q7 4 14 0\" stroke=\"#7a3a2a\" stroke-width=\"2.4\" fill=\"none\" stroke-linecap=\"round\"/><ellipse cx=\"100\" cy=\"128\" rx=\"6\" ry=\"5\" fill=\"#7a2c2c\"/></g></g></svg>",   // ds-ok 角色图形色,逐值照原型
@@ -15,4 +16,49 @@ function figureUri(kind) {
   return 'data:image/svg+xml,' + encodeURIComponent(SVG[kind] || SVG.cat);
 }
 
-module.exports = { SVG, figureUri };
+// 待机要单独转的部件,从上面的 SVG 按起止标记切出来(不新画)。猫:尾巴在身体后面、眼睛在脸上;大钟:钟摆在表身前面。 // ds-ok 角色图形色,标记取自原型 CHAR_SVG
+const PART_MARK = {
+  cat: [
+    ['tail', '<path d="M146 184', 'stroke-linecap="round"/>'],
+    ['eyes', '<g><ellipse cx="80" cy="86"', 'r="2.6" fill="#fff"/></g>'], // ds-ok 角色图形色,切片标记
+  ],
+  clock: [
+    ['pend', '<g><line x1="100" y1="150"', 'fill="#b0301f"/></g>'], // ds-ok 角色图形色,切片标记
+  ],
+};
+const PART_CACHE = {};
+
+function partSvg(inner) {
+  return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 230">' + inner + '</svg>';
+}
+
+/** 猫 / 大钟 → { body, tail?, eyes?, pend? } data URI;切不开就 null,调用方留在整张静帧上 */
+function partUris(kind) {
+  if (PART_CACHE[kind]) return PART_CACHE[kind];
+  const marks = PART_MARK[kind];
+  const full = SVG[kind];
+  if (!marks || !full) return null;
+  let rest = full;
+  const out = {};
+  for (let i = 0; i < marks.length; i++) {
+    const key = marks[i][0];
+    const start = rest.indexOf(marks[i][1]);
+    const endAt = start < 0 ? -1 : rest.indexOf(marks[i][2], start);
+    if (start < 0 || endAt < 0) return null;
+    const end = endAt + marks[i][2].length;
+    const chunk = rest.slice(start, end);
+    if (chunk.charAt(0) !== '<' || chunk.charAt(chunk.length - 1) !== '>') return null;
+    out[key] = figureUriOf(partSvg(chunk));
+    rest = rest.slice(0, start) + rest.slice(end);
+  }
+  if (rest.indexOf('</svg>') < 0) return null;
+  out.body = figureUriOf(rest);
+  PART_CACHE[kind] = out;
+  return out;
+}
+
+function figureUriOf(svg) {
+  return 'data:image/svg+xml,' + encodeURIComponent(svg);
+}
+
+module.exports = { SVG, figureUri, partUris };

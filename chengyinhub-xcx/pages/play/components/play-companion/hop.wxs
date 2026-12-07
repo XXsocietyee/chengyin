@@ -1,10 +1,15 @@
-// 陪伴角色被戳的那一跳(原型 pet3d.js 的 hop / squash / shake,三根弹簧):只写 transform,逐帧在渲染层算,不走 setData、不加关键帧。
-// 弹簧取 bouncy 一档(刚度 300 / 阻尼 20)。连戳第 n 下:1 跳 + 压扁;2 跳得更高 + 歪一下;3 以后摇头;5 以后只小跳。
-// 减少动态效果:什么都不动(换图和那句话照常)。
-// 宿主:<view class="cpn__actor" change:key="{{hop.run}}" key="{{pokeKey}}" data-rm="{{0|1}}">;pokeKey 末三位(% 8)= 第几连戳
+// 陪伴角色的 transform,只写视图层,不走 setData、不加关键帧。两段互不抢同一节点:
+//   · run:被戳的那一跳(原型 pet3d.js 的 hop / squash / shake,三根弹簧,刚度 300 / 阻尼 20),写在宿主自己身上。
+//     连戳第 n 下:1 跳 + 压扁;2 跳得更高 + 歪一下;3 以后摇头;5 以后只小跳。pokeKey 末三位(% 8)= 第几连戳。
+//   · pose:待机。猫眨眼 + 摇尾巴,大钟钟摆来回摆,邮差 / 爷爷 / 电表轻微上下并点头
+//     (原型 world.css 的 blink 4.6s、tail 2.4s、pend 1.6s、idle 3.2s、nod)。
+//     部件节点由页面叠好(figures.js 切出的矢量);这里只 setStyle(transform)。
+// 减少动态效果:什么都不动(换图和那句话照常)。小数写成 0.5,微信上传才编得过。
+// 宿主:<view class="cpn__actor" change:key="{{hop.run}}" key="{{pokeKey}}" change:pose="{{hop.pose}}" pose="{{info.kind}}" data-rm data-kind data-happy>
 var K = 300;
 var C = 20;
 var DT = 1 / 60;
+var REST = 'translate3d(0,0,0) rotate(0deg) scale(1,1)';
 
 function paint(ins, st) {
   ins.setStyle({ transform: 'translate3d(0,' + (Math.round(st.y * 10) / 10) + 'px,0) rotate(' + (Math.round(st.r * 10) / 10) + 'deg) scale(' + (Math.round((2 - st.s) * 1000) / 1000) + ',' + (Math.round(st.s * 1000) / 1000) + ')' });
@@ -40,4 +45,85 @@ function run(nv, ov, owner, ins) {
   if (!st.running) { st.running = true; owner.requestAnimationFrame(function () { tick(ins, owner); }); }
 }
 
-module.exports = { run: run, K: K, C: C };
+function nowMs() { return getDate().getTime(); }
+function dec(v) { return Math.round(v * 1000) / 1000; }
+function clearTf(node) { if (node) node.setStyle({ transform: REST }); }
+
+/* blink:0–93% 睁着,95% 收到 0.1,100% 睁开 */
+function blinkY(t) {
+  var cyc = 4.6;
+  var u = (t - Math.floor(t / cyc) * cyc) / cyc;
+  if (u < 0.93) return 1;
+  if (u < 0.95) return 1 - (u - 0.93) / 0.02 * 0.9;
+  return 0.1 + (u - 0.95) / 0.05 * 0.9;
+}
+
+/* tail:2.4s 里从 0° 摆到 -14° 再回来 */
+function tailDeg(t) {
+  return -7 * (1 - Math.cos(2 * Math.PI * t / 2.4));
+}
+
+/* pend:1.6s 来回,-14° ↔ 14° */
+function pendDeg(t) {
+  return -14 * Math.cos(Math.PI * t / 1.6);
+}
+
+/* idle 3.2s:中点上移 3px、略拉高;再叠 ±1.5° 当轻微点头(原型 nod 是 3°,说话才那么快) */
+function nodTf(t) {
+  var phase = 2 * Math.PI * t / 3.2;
+  var k = (1 - Math.cos(phase)) / 2;
+  return 'translate3d(0,' + dec(-3 * k) + 'px,0) rotate(' + dec(Math.sin(phase) * 1.5) + 'deg) scale(1,' + dec(1 + 0.01 * k) + ')';
+}
+
+function idleTick(ins, owner) {
+  var st = ins.getState();
+  if (!st.idling) return;
+  var bob = ins.selectComponent('.cpn__bob');
+  if (!bob) {
+    st.miss = (st.miss || 0) + 1;
+    if (st.miss > 30) { st.idling = false; return; }
+    owner.requestAnimationFrame(function () { idleTick(ins, owner); });
+    return;
+  }
+  st.miss = 0;
+  var ds = ins.getDataset() || {};
+  var rm = ds.rm == 1;
+  var happy = ds.happy == 1;
+  var kind = ds.kind || '';
+  var mode = rm ? 'rm' : kind + (happy ? ':h' : '');
+  var tail = ins.selectComponent('.cpn__piv--tail');
+  var eyes = ins.selectComponent('.cpn__piv--eyes');
+  var pend = ins.selectComponent('.cpn__piv--pend');
+  if (mode !== st.mode) {
+    st.mode = mode;
+    clearTf(bob);
+    clearTf(tail);
+    clearTf(eyes);
+    clearTf(pend);
+  }
+  if (!rm) {
+    var t = (nowMs() - st.t0) / 1000;
+    if (kind == 'cat') {
+      if (tail) tail.setStyle({ transform: 'rotate(' + dec(tailDeg(t)) + 'deg)' });
+      if (eyes) eyes.setStyle({ transform: 'scaleY(' + dec(blinkY(t)) + ')' });
+    } else if (kind == 'clock') {
+      if (pend) pend.setStyle({ transform: 'rotate(' + dec(pendDeg(t)) + 'deg)' });
+    } else if (kind && !happy) {
+      bob.setStyle({ transform: nodTf(t) });
+    }
+  }
+  owner.requestAnimationFrame(function () { idleTick(ins, owner); });
+}
+
+/** change:pose —— 浮卡挂上就转待机;关卡拆掉节点后下一帧停 */
+function pose(nv, ov, owner, ins) {
+  if (!ins || !nv) return;
+  var st = ins.getState();
+  if (st.idling) return;
+  st.idling = true;
+  st.t0 = nowMs();
+  st.miss = 0;
+  owner.requestAnimationFrame(function () { idleTick(ins, owner); });
+}
+
+module.exports = { run: run, pose: pose, K: K, C: C };
