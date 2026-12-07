@@ -1,0 +1,3 @@
+/* 答对抖点波:盖在宿主整块上,不拦点击 */
+:host { position: absolute; left: 0; top: 0; right: 0; bottom: 0; pointer-events: none; z-index: 3; }
+.dw { width: 100%; height: 100%; }

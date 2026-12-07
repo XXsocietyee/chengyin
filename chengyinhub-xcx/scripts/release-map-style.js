@@ -11,7 +11,7 @@
  *   CY_MAP_STYLE_BLACK   black:漫游、附近、玩家搜索地图,星尘 / 末世 / 没设外观的主题(旧名 CY_MAP_LAYER_STYLE 仍认)
  *   CY_MAP_STYLE_WHITE   white:商家与编辑器地图(旧名 CY_MAP_LIGHT_STYLE 仍认)
  *   CY_MAP_STYLE_PAPER   paper:主题外观 纸本
- *   CY_MAP_STYLE_2077    2077:主题外观 夜城
+ *   CY_MAP_STYLE_2077    2077:主题外观 城市
  *   序号 = 该样式绑到这个 key 之后的序号(从 1 起)。
  *
  *   node scripts/release-map-style.js --dir <上传拷贝目录> [--require]

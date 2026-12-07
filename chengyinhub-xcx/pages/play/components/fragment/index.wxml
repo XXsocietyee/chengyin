@@ -1,6 +1,8 @@
 <view class="frag-mask {{show?'frag-mask--on':''}} {{fly?'frag-mask--fly':''}} {{reducedMotion ? 'frag-mask--reduced-motion' : ''}}" wx:if="{{show}}" catchtap="onTap" hover-class="cy-pressed" hover-stay-time="80">
-  <view class="frag-card {{flip?'frag-card--flip':''}} {{fly?'frag-card--fly':''}}">
-    <view class="frag-step">故事碎片 · {{step}}</view>
+  <view class="frag-card {{kind ? 'frag-card--' + kind : ''}} {{kind === 'survival' && weather ? 'frag-wx--' + weather : ''}} {{flip?'frag-card--flip':''}} {{fly?'frag-card--fly':''}}">
+    <!-- 外观收藏品的「戳」:邮戳 / 星图 / 天气徽章 / 车票打孔 / 针脚,翻过来之后才落下(过渡,无关键帧) -->
+    <view wx:if="{{kind}}" class="frag-mark" aria-hidden="true"></view>
+    <view class="frag-step">{{kind === 'cyber' ? '车票' : kind === 'paper' ? '邮票' : kind === 'survival' ? '天气徽章' : kind === 'stardust' ? '星图徽章' : '故事碎片'}} · {{step}}</view>
     <view class="frag-text">{{text}}</view>
     <view class="frag-tip">轻触收下</view>
   </view>

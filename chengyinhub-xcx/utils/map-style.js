@@ -3,7 +3,7 @@
 // 个性化地图集中配置:所有 <map> 共用同一个 subkey,样式只靠 layer-style(该 key 下绑定样式的序号,从 1 起)区分。
 // 仓库里永远空 key、四个序号为 0;上传前由 scripts/release-map-style.js 填进上传拷贝。
 // 四套(owner 2026-11-04 定稿):black 漫游 / 附近 / 玩家搜索地图与星尘、末世、没设外观的主题;white 商家与编辑器;
-// paper 纸本;cyber 即 2077,夜城。没填 key = 微信官方默认底图。背景、费用与接入步骤见 components/cy/free-map/DARK_MAP.md。
+// paper 纸本;cyber 即 2077,城市。没填 key = 微信官方默认底图。背景、费用与接入步骤见 components/cy/free-map/DARK_MAP.md。
 const MAP_STYLE = {
   subkey: '',
   black: 0,
@@ -29,7 +29,7 @@ function mapStyleFor(kind, style) {
   return { subkey: s.subkey, layerStyle: n };
 }
 
-/** 主题外观 → 样式:作者单独选了底图(look.map)就用它;否则纸本 paper,夜城 2077,其余 black。 */
+/** 主题外观 → 样式:作者单独选了底图(look.map)就用它;否则纸本 paper,城市 2077,其余 black。 */
 function kindForLook(look) {
   const picked = look && !look.legacy ? validKind(look.map) : '';
   if (picked) return picked;

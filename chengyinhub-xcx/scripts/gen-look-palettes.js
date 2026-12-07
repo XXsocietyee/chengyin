@@ -4,7 +4,7 @@
 //
 // 唯一来源:下面的 PAL 表 = 原型 web/src/world/palettes.css(4 种风格 × 5 档 + 星尘 × 圣诞)逐值抄来,
 //   acc → a、acc2 → b、popc → pop;纸本 5 档 = 5 种真纸(乌金笺 / 牛皮纸 / 红格信笺 / 旧纸 / 宣纸),
-//   夜城 5 档 = 一天的时段(夜晚 / 阴天 / 黎明 / 黄昏 / 白天),末世 5 档 = 天气色(雷暴 / 雪 / 沙尘暴 / 晴 / 雾)。
+//   城市 5 档 = 一天的时段(夜晚 / 阴天 / 黎明 / 黄昏 / 白天),末世 5 档 = 天气色(雷暴 / 雪 / 沙尘暴 / 晴 / 雾)。
 // 自动对比度(原型 ink.js 的思路,改成生成时算,不在运行时扫 DOM):
 //   正文墨色 ink / 弱字 mute / 次字 dim 对 底 bg、卡片 card、弹窗 pop 都要 ≥ 4.5:1,不够就往黑或白推到够;
 //   主色 a / 次色 b 对底 ≥ 3:1(大字、图形);--lk-on-a = 主色块上的字(黑白里对比更高的那个)。
@@ -70,7 +70,7 @@ const BASE = {
   SURVIVAL: '--lk-fd:-apple-system,"PingFang SC","Helvetica Neue",sans-serif; --lk-fw:700; --lk-ls:.12em; --lk-fs:-apple-system,"PingFang SC",sans-serif; --lk-fm:Menlo,"SF Mono",monospace; --lk-r:4rpx; --lk-rb:4rpx; --lk-cut:polygon(0 6rpx,14rpx 0,calc(100% - 32rpx) 0,100% 12rpx,100% calc(100% - 18rpx),calc(100% - 12rpx) 100%,22rpx 100%,0 calc(100% - 8rpx));',
   CYBER: '--lk-fd:-apple-system,"PingFang SC","Helvetica Neue",sans-serif; --lk-fw:800; --lk-ls:.08em; --lk-fs:-apple-system,"PingFang SC",sans-serif; --lk-fm:Menlo,"SF Mono",monospace; --lk-r:0rpx; --lk-rb:0rpx; --lk-cut:polygon(0 0,calc(100% - 24rpx) 0,100% 24rpx,100% 100%,24rpx 100%,0 calc(100% - 24rpx));',
 };
-const STYLE_NAME = { STARDUST: '星尘', PAPER: '纸本', SURVIVAL: '末世', CYBER: '夜城' };
+const STYLE_NAME = { STARDUST: '星尘', PAPER: '纸本', SURVIVAL: '末世', CYBER: '城市' };
 
 // ---------- 颜色运算(WCAG 2.x) ----------
 const rgb = (hex) => { const n = parseInt(hex.slice(1), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; };

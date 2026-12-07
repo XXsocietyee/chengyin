@@ -83,4 +83,17 @@ function end(e, ins) {
   kick(ins);
 }
 
-module.exports = { arm: arm, start: start, move: move, end: end, K: K, C: C };
+/* wave-2:手机倾斜 → 光箔位置 + 卡片微倾(原型 finale.js tilt foil)。宿主每 50ms 把 "gx,gy"(-1…1)写进 tilt;
+ * 拖动时手指说了算,不跟倾斜;降低动态(data-rm)不跟;卡还没挂上(没 arm 过)不跟。 */
+function tilt(nv, ov, ins, inst) {
+  var st = ins.getState();
+  if (!nv || nv === ov || st.drag || st.target == null) return;
+  var ds = inst.getDataset() || {};
+  if (flag(ds.rm)) return;
+  var p = ('' + nv).split(','), gx = parseFloat(p[0]) || 0, gy = parseFloat(p[1]) || 0;
+  st.mx = Math.max(0, Math.min(1, 0.5 + gx * 0.5));
+  st.my = Math.max(0, Math.min(1, 0.5 + gy * 0.5));
+  kick(ins);
+}
+
+module.exports = { arm: arm, start: start, move: move, end: end, tilt: tilt, K: K, C: C };

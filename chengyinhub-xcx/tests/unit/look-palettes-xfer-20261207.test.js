@@ -94,7 +94,7 @@ test('编辑器:圣诞是第 5 个风格块(存 STARDUST + XMAS,没有配色行)
   const page = { data: { formData: { look: '', chapters: [{}] } }, setData(patch) { for (const k of Object.keys(patch)) { const ks = k.split('.'); let o = this.data; while (ks.length > 1) o = o[ks.shift()]; o[ks[0]] = patch[k] } } }
   Object.assign(page, require('../../pages/publish/fabu/theme-look-editor.js').methods)
   page._refreshLookView()
-  assert.deepEqual(page.data.lookView.styles.map((s) => s.label), ['星尘', '纸本', '末世', '夜城', '圣诞'])
+  assert.deepEqual(page.data.lookView.styles.map((s) => s.label), ['星尘', '纸本', '末世', '城市', '圣诞'])
   const tap = (m, value) => page[m]({ currentTarget: { dataset: { value } } })
   tap('onLookStyle', 'XMAS')
   assert.equal(JSON.parse(page.data.formData.look).palette, 'XMAS')

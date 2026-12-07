@@ -6,6 +6,8 @@ const storyResume = require('./story-resume.js');
 const readingMotion = require('./reading-motion.js');
 const lookColors = require('./look-colors.js');
 const cityBg = require('./city-bg.js');
+const tilt = require('./tilt-sensor.js');
+const mapFlyIn = require('./map-flyin.js');
 const TYPED_MAX = 400;
 /** 同一批显形逐条错开(秒,写进 --d):阅读面 read-stagger 档。 */
 const READ_STAGGER_S = readingMotion.READ_STAGGER_MS / 1000;
@@ -13,6 +15,8 @@ const READ_STAGGER_S = readingMotion.READ_STAGGER_MS / 1000;
 const READ_TAP_SCROLL_MS = 150;
 /** 段落显形还在进行的窗口:最近一次显形开始后这么久内的点击只落定文字(见 skipReveal / onStoryTap)。 */
 const REVEAL_BUSY_MS = 900;
+/** 章节开场背景保持虚化的时长 = 阅读面自动等待上限(reading-motion CAPS.waitMs),之后由虚到实。 */
+const CIN_HOLD_MS = readingMotion.CAPS.waitMs;
 
 /** CG-ALL-23:一段正文的「打字身份」= 章 id + 段序 + 文字摘要。文字改了就是另一段,会重新逐字打一遍。 */
 function typedKey(chapterId, i, text) {
@@ -25,6 +29,12 @@ const PUNCT = /^[,.!?;:，。！？；：、」』）)…—]$/;
 /** L01-037:逐字特效的上限 —— 每章前 CHAR_FX_HEAD 段照旧逐字;之后超过 CHAR_FX_MAX_LEN 字的段改整段浮现。 */
 const CHAR_FX_HEAD = 3, CHAR_FX_MAX_LEN = 120;
 const GLYPH = 'ｱｲｳｴｵｶｷｸｹｺ01#%&*<>/=+';
+/** 碎片收藏品的样子(wave-2,gap_looks #15):老主题 = ''(原样),星尘 + 圣诞配色 = xmas,其余 = 风格名小写。 */
+function stampKind(look) {
+  if (!look || look.legacy || !look.style) return '';
+  if (look.style === 'STARDUST' && look.palette === 'XMAS') return 'xmas';
+  return String(look.style).toLowerCase();
+}
 function pageGone(page) { return !page || page._playDisposed || page._unloaded || page._detached; }
 
 function methods() {
@@ -37,10 +47,18 @@ function methods() {
       this._look = look;
       this._lookKey = JSON.stringify(look);
       // lookOn:选过风格的主题,故事流才铺章节 / 主题配色的底(老主题保持纯黑故事背景)
-      this.setData({ lookClass: themeLook.lookClass(look), lookTransition: themeLook.resolveTransition(look), lookOn: !look.legacy, lookCity: cityBg.cityBgFor(look, 0), lookCityCredit: cityBg.CREDIT });   // xfer-20261207 城市街景静帧(OSS)
+      this.setData({ lookClass: themeLook.lookClass(look), lookTransition: themeLook.resolveTransition(look), lookOn: !look.legacy, lookDepth: !look.legacy && look.style === 'STARDUST' && look.palette !== 'XMAS', lookStamp: stampKind(look), lookWeather: look.style === 'SURVIVAL' ? String((look.params || {}).climate || '').toLowerCase() : '', lookCity: cityBg.cityBgFor(look, 0), lookCityCredit: cityBg.CREDIT });   // xfer-20261207 城市街景静帧(OSS)
       this._applyMapLook(look);
+      this._syncCityFrame();
     },
-    /** 第九轮 m4 第 2 项:底图按外观选(纸本 paper、夜城 2077、其余 black)。layer-style 不能运行时改:
+    /** 城市街景静帧按章轮换(wave-2 默认:每个时段 3 帧,第 i 章取第 i % 3 帧);不是城市 / 老主题不动。 */
+    _syncCityFrame() {
+      const look = this._look;
+      if (!look || look.legacy || look.style !== 'CYBER') return;
+      const url = cityBg.cityBgFor(look, cityBg.frameForChapter((this.data || {}).chapterCards, ((this.data || {}).chapter || {}).id));
+      if (url !== (this.data || {}).lookCity) this.setData({ lookCity: url });
+    },
+    /** 第九轮 m4 第 2 项:底图按外观选(纸本 paper、城市 2077、其余 black)。layer-style 不能运行时改:
      *  第一次外观落定才放地图出来;同一页里外观真变了,先撤地图、下一拍按新样式重建,不在旧图上改属性。 */
     _applyMapLook(look) {
       const kind = mapStyle.kindForLook(look), next = mapStyle.mapStyleFor(kind), tone = mapStyle.mapToneFor(kind);
@@ -60,6 +78,53 @@ function methods() {
     _chapterTime(i) {
       const look = this._look, t = look && look.style === 'SURVIVAL' && look.times && look.times[i];
       return t ? ' look-time--' + t.toLowerCase() : '';
+    },
+    /** 风格层每帧的环境(look-fx.draw 第 6 个参数):故事流滚动位置(星尘被字带起的风)、手机倾斜(星尘的重力 / 晴天太阳微移)、
+     *  离屏画布工厂(末世云层只画一次)。倾斜只在星尘 / 末世开着、且没降低动态时才开传感器;不调就由看门狗自己关。 */
+    _lookEnv() {
+      const look = this._look;
+      const wantTilt = !!look && !look.legacy && !(this.data || {}).reducedMotion && (look.style === 'SURVIVAL' || (look.style === 'STARDUST' && look.palette !== 'XMAS'));
+      const t = wantTilt ? tilt.keep() : { gx: 0 };
+      if (!this._lookMk) this._lookMk = (w, h) => { try { return typeof wx !== 'undefined' && wx.createOffscreenCanvas ? wx.createOffscreenCanvas({ type: '2d', width: w, height: h }) : null; } catch (e) { return null; } };
+      return { top: this._storyTop || 0, gx: t.gx, mk: this._lookMk };
+    },
+    /** 章节开场(wave-2,gap_looks #10,原型 intro.js):故事流刚露出来时背景(街景静帧 / 风格画布 / 纸纹)先虚、暗,
+     *  第一段显形的同时背景由虚到实(read-transition 过渡,只动 opacity / filter);点一下正文即刻落定(skipReveal)。
+     *  章节门还盖着就不播,门收起时再调一次;老主题、降低动态不播。 */
+    _lookCinPlay() {
+      const run = () => {
+        const d = this.data || {};
+        if (pageGone(this) || !d.chapterFull || d.reducedMotion || !d.lookOn || (d.chapterGate || {}).show) return;
+        clearTimeout(this._cinTimer);
+        this.setData({ lookCin: true });
+        this._cinTimer = setTimeout(() => this._lookCinEnd(), CIN_HOLD_MS);
+      };
+      const later = typeof wx !== 'undefined' && wx.nextTick ? wx.nextTick : (fn) => setTimeout(fn, 0);
+      later(run);
+    },
+    _lookCinEnd() {
+      clearTimeout(this._cinTimer); this._cinTimer = null;
+      if (!pageGone(this) && (this.data || {}).lookCin) this.setData({ lookCin: false });
+    },
+    /** 故事流地图打开:记一笔「要飞」,等地图第一次铺好(onStoryMapUpdated)再按 map-flyin 的计划飞,免得被 fit 的框选盖掉。 */
+    _mapFlyIn() {
+      const d = this.data || {};
+      this._flyPlan = mapFlyIn.flyInPlan({ reducedMotion: d.reducedMotion, following: !!d.teamFollowKey, next: d.nextNode });
+    },
+    onStoryMapUpdated() {
+      const plan = this._flyPlan;
+      if (!plan) return;
+      this._flyPlan = null;
+      clearTimeout(this._flyTimer);
+      this._flyTimer = setTimeout(() => {
+        if (pageGone(this) || !(this.data || {}).storyMap) return;
+        const map = typeof this.selectComponent === 'function' ? this.selectComponent('#storyMap') : null;
+        const ctx = map && typeof map.getMapContext === 'function' ? map.getMapContext() : null;
+        if (!ctx || typeof ctx.moveToLocation !== 'function') return;
+        try {
+          ctx.moveToLocation({ latitude: plan.lat, longitude: plan.lng, complete: () => { if (!pageGone(this) && this.data.storyMap && typeof map.zoomIn === 'function') for (let i = 0; i < plan.zoom; i += 1) map.zoomIn(); } });
+        } catch (e) { /* 老基础库没有带坐标的 moveToLocation:停在全景,不影响使用 */ }
+      }, plan.delay);
     },
     /** 雷暴打闪:字跟着亮一下(远景画布已经整屏闪过);同一道闪只照一次。 */
     _lookLightUp(flashAt) {
@@ -141,6 +206,7 @@ function methods() {
         if (para && para.chars && real) this.setData({ ['chapterParas[' + i + '].chars']: para.chars.map((c, j) => Object.assign({}, c, { ch: real[j], raw: false })) });
       });
       this._decodeTimers = {};
+      if (this.data.lookCin) this._lookCinEnd();
       if (!this.data.readSkip) this.setData({ readSkip: true });
     },
     _resumeReveal() {
@@ -193,4 +259,4 @@ function readLiteDevice() {
   } catch (e) { return false; }
 }
 
-module.exports = { methods, typedKey, READ_STAGGER_S, readLiteDevice, CHAR_FX_HEAD, CHAR_FX_MAX_LEN };
+module.exports = { methods, typedKey, READ_STAGGER_S, readLiteDevice, CHAR_FX_HEAD, CHAR_FX_MAX_LEN, CIN_HOLD_MS, stampKind };

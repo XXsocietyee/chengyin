@@ -1,0 +1,71 @@
+/* pages/play/utils/wxs/press.wxs —— 玩家页的按压弹簧(wave-2,gap_looks #22,原型 spring.js):
+ * 按下 = 横向略收、纵向压扁一点(像按进软垫);松手 = 用当前速度弹回 1,带一点过冲再落定(x / y 两根独立弹簧,所以有一点果冻感)。
+ * 全在视图层:touchstart / touchend 起跑,ins.requestAnimationFrame 逐帧 setStyle(transform),不经逻辑层,没有 @keyframes。
+ * 弹簧 = utils/wxs/fit.wxs 同口径(刚度 260 / 阻尼 26 → 按下);松手换成更活的 300 / 20(过冲约 4%)。
+ * 与 hover-class="cy-pressed" 并用:淡一点仍由 cy-pressed 给;按压期间行内只关掉 transform 的过渡,落定后撤掉行内样式。
+ * 减动效(data-rm):什么都不做,交给 cy-pressed(其减动效版本只淡不缩)。
+ * 用法:<view class="…" hover-class="cy-pressed" bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-rm="{{reducedMotion}}"> */
+
+var DOWN = { k: 260, c: 26, x: 0.97, y: 0.94 };
+var UP = { k: 300, c: 20 };
+var MAX_DT = 0.034;
+var EPS = 0.0015;
+
+function flag(v) { return v === true || v === 'true' || v === 1 || v === '1'; }
+function now() { return getDate().getTime(); }
+
+/* 一步半隐式欧拉:返回 [x, v] */
+function step(x, v, to, dt, k, c) {
+  var n = Math.ceil(dt / 0.004), h = dt / n;
+  for (var i = 0; i < n; i++) { v += (-k * (x - to) - c * v) * h; x += v * h; }
+  return [x, v];
+}
+
+function paint(el, st) {
+  el.setStyle({ transform: 'scale(' + st.sx.toFixed(4) + ',' + st.sy.toFixed(4) + ')', 'transition-property': 'opacity' });
+}
+
+function tick(el) {
+  var st = el.getState();
+  if (!st.run) return;
+  var t = now(), dt = (t - st.t) / 1000;
+  if (dt > MAX_DT) dt = MAX_DT;
+  if (dt <= 0) dt = 0.016;
+  st.t = t;
+  var p = st.down ? DOWN : UP, tx = st.down ? DOWN.x : 1, ty = st.down ? DOWN.y : 1;
+  var a = step(st.sx, st.vx, tx, dt, p.k, p.c), b = step(st.sy, st.vy, ty, dt, p.k, p.c);
+  st.sx = a[0]; st.vx = a[1]; st.sy = b[0]; st.vy = b[1];
+  if (!st.down && Math.abs(st.sx - 1) < EPS && Math.abs(st.sy - 1) < EPS && Math.abs(st.vx) < 0.02 && Math.abs(st.vy) < 0.02) {
+    st.run = false; st.sx = 1; st.sy = 1;
+    el.setStyle({ transform: '', 'transition-property': '' });
+    return;
+  }
+  paint(el, st);
+  el.requestAnimationFrame(function () { tick(el); });
+}
+
+function kick(el) {
+  var st = el.getState();
+  if (st.sx == null) { st.sx = 1; st.sy = 1; st.vx = 0; st.vy = 0; }
+  if (st.run) return;
+  st.run = true; st.t = now();
+  el.requestAnimationFrame(function () { tick(el); });
+}
+
+function down(e) {
+  var el = e.instance, ds = (e.currentTarget && e.currentTarget.dataset) || {};
+  if (!el || flag(ds.rm)) return;
+  el.getState().down = true;
+  kick(el);
+}
+
+function up(e) {
+  var el = e.instance, ds = (e.currentTarget && e.currentTarget.dataset) || {};
+  if (!el || flag(ds.rm)) return;
+  var st = el.getState();
+  if (!st.down) return;
+  st.down = false;
+  kick(el);
+}
+
+module.exports = { down: down, up: up, step: step, DOWN: DOWN, UP: UP };

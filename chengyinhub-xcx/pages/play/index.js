@@ -2205,7 +2205,7 @@ Page({
             if (p.shape === 0) ctx.fillRect(x, y, s, s);
             else if (p.shape === 1) { ctx.beginPath(); ctx.arc(x, y, s / 2, 0, 6.2832); ctx.fill(); }
             else { ctx.beginPath(); ctx.moveTo(x, y - s / 2); ctx.lineTo(x + s / 2, y + s / 2);
-              ctx.lineTo(x - s / 2, y + s / 2); ctx.closePath(); ctx.fill(); } } /* 风格层(末世天气 / 夜城电流)只画在远景那张上,字盖在它上面 */ if (!near) { if (!that._lookFx || that._lookFx.key !== that._lookKey) { that._lookFx = lookFx.create(that._look, W, H); that._lookFx.key = that._lookKey; } lookFx.draw(that._lookFx, ctx, W, H, Date.now()); ctx.globalAlpha = 1;
+              ctx.lineTo(x - s / 2, y + s / 2); ctx.closePath(); ctx.fill(); } } /* 风格层(末世天气 / 城市电流)只画在远景那张上,字盖在它上面 */ if (!near) { if (!that._lookFx || that._lookFx.key !== that._lookKey) { that._lookFx = lookFx.create(that._look, W, H); that._lookFx.key = that._lookKey; } lookFx.draw(that._lookFx, ctx, W, H, Date.now(), that._lookEnv()); ctx.globalAlpha = 1;
           } else if (that._lookFx) { lookFx.drawFront(that._lookFx, ctx, W, H, Date.now()); that._lookLightUp(that._lookFx.flashAt); } /* 字前面:近星 / 水珠 / 沙雾;打闪时把字照亮 */
           that['_raf' + id] = cv.requestAnimationFrame(loop);
         };
@@ -4014,7 +4014,7 @@ Page({
     const n = this.data.nextNode;
     // 以下一站为中心;没有下一站(已走完)就用整条路线的中心
     const center = n && n.lat && n.lng ? { lat: Number(n.lat), lng: Number(n.lng) } : this.data.fmCenter;
-    this.setData({ storyMap: true, storyMapCenter: center, sessionToolsOpen: false });
+    this.setData({ storyMap: true, storyMapCenter: center, sessionToolsOpen: false }, () => this._mapFlyIn());   /* wave-2 相机飞入(play-look) */
     this._flushTrail(true);
   },
   closeStoryMap() {
@@ -4413,7 +4413,7 @@ Page({
       }, item, item.url ? { url: secureOwnMedia(item.url) } : {}, this._textFx(item, i))),   /* 故事流语音 / 配图升 https;文字动效:选过风格的主题才有 */
       storyChat: false,
     }, () => {
-      if (!wasOpen) this._storyTop = 0;
+      if (!wasOpen) { this._storyTop = 0; if (!readOnly) this._lookCinPlay(); }   /* wave-2 章节开场:背景由虚到实(play-look) */
       if (!readOnly) this.showChapterGate();
       if (!readOnly && !wasOpen) this._resumeStory();
       this.measureChapter();
@@ -4910,7 +4910,7 @@ Page({
     }
     this._pendingChapterGateKey = '';
     this._withLookTransition(() => this.setData({ 'chapterGate.show': false }, () => {
-      this._storyStatusBar(true); this.measureChapter(); /* 门一收就是故事流:浅底主题状态栏不闪回白字 */
+      this._storyStatusBar(true); this.measureChapter(); this._lookCinPlay(); /* 门一收就是故事流:浅底主题状态栏不闪回白字 */
       if (!this.playChapterVideo()) this.playChapterAudio(true);
     }));
   },

@@ -630,6 +630,7 @@ function methods(req) {
       return this.refreshThemeBackpack().then(() => this._themeChapterCommand('CHAPTER_END', String(index)));
     },
     _enterThemeChapter() {
+      if (typeof this._syncCityFrame === 'function') this._syncCityFrame();   // 城市静帧按章轮换(play-look.js)
       if (this._chapterReadCursor) return;
       if (!this.data.themeBag.sessionId || this.data.isPreview || this.data.isMock) return;
       const index = this._themeChapterIndex();

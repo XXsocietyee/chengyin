@@ -1,4 +1,4 @@
-// 故事流画布上的“风格层”：星尘画几颗彩色小方块 / 三角(漂浮的东西只在星尘里)；末世画会自己变的天气；夜城画电流；纸本只有纸纹理。
+// 故事流画布上的“风格层”：星尘画几颗彩色小方块 / 三角(漂浮的东西只在星尘里)；末世画会自己变的天气；城市画电流；纸本只有纸纹理。
 // 每帧由 index.js 的粒子循环调用：draw 画在字后面那张(远景),drawFront 画在字前面那张(近景,让字处在环境里)。
 // 不 setData、不碰 DOM;雷暴打闪时只记 flashAt,由页面决定要不要把字照亮。参数来自 theme-look.js。
 
@@ -66,7 +66,7 @@ function create(look, W, H) {
     const p = look.params, phases = CLIMATE[p.climate] || CLIMATE.RAIN, vol = VOL[p.volatility] || VOL.SHIFTING;
     const cur = {}; KEYS.forEach((k) => { cur[k] = (phases[0][k] || 0) * vol.amp; });
     const A = (n, f) => Array.from({ length: n }, f);
-    return { kind: 'survival', light: isLight(look), phases, vol, i: 0, until: 0, cur, g: 0, gv: 0, nextG: 0, t: 0, nextBolt: 0, strike: null, flashAt: 0,
+    return { kind: 'survival', climate: CLIMATE[p.climate] ? p.climate : 'RAIN', gx: 0, light: isLight(look), phases, vol, i: 0, until: 0, cur, g: 0, gv: 0, nextG: 0, t: 0, nextBolt: 0, strike: null, flashAt: 0,
       R: A(200, () => ({ x: Math.random() * W, y: Math.random() * H, v: 10 + Math.random() * 6, a: 0.12 + Math.random() * 0.2 })),
       D: A(140, () => ({ x: Math.random() * W, y: Math.random() * H, a: 0.1 + Math.random() * 0.28, s: 0.5 + Math.random() * 1.2, t: Math.random() * 6 })),
       B: A(10, () => ({ on: 0 })), L: A(10, () => ({ on: 0 })),
@@ -86,10 +86,14 @@ function create(look, W, H) {
     const p = look.params || {}, k = { SPARSE: 0.6, NORMAL: 1, DENSE: 1.6 }[p.density] || 1, sp = { SLOW: 1, NORMAL: 1.8, FAST: 3 }[p.drift] || 1;
     // 2026-10-30 业主:背景只放几颗小星,用方块 / 三角这种简单形状;漂浮的小东西颜色要多样,都要小
     const pal = (isLight(look) ? STAR_INK : STAR_COL)[p.tone] || (isLight(look) ? STAR_INK : STAR_COL).WHITE;
-    const piece = (front) => ({ x: Math.random() * W, y: Math.random() * H, s: front ? 2.6 + Math.random() * 1.8 : 1.2 + Math.random() * 1.6, shape: Math.random() < 0.5 ? 0 : 1,
-      c: pal[(Math.random() * pal.length) | 0], a: front ? 0.55 + Math.random() * 0.3 : 0.35 + Math.random() * 0.45, tw: Math.random() < 0.4 ? 0.6 + Math.random() * 1.4 : 0, ph: Math.random() * 6.28,
-      vx: (Math.random() - 0.5) * 0.06 * sp, vy: -(0.02 + Math.random() * 0.05) * sp * (front ? 1.6 : 1), rot: Math.random() * 6.28, vr: (Math.random() - 0.5) * 0.006 });
-    return { kind: 'stardust', back: A(Math.round(34 * k), () => piece(false)), front: A(Math.round(7 * k), () => piece(true)) };
+    // wave-2(gap_looks #6,原型 fx.js):每颗有深度 z(远 0.2 → 近 1),像雪一样受重力 + 空气阻力落下;滚动正文 = 一阵向上的风,
+    // 近的被吹得更快,风半秒左右散掉;手机倾斜 = 重力往那边偏。sp = 漂移参数(慢 / 中 / 快)放大终端速度。
+    const piece = (front) => { const z = front ? 0.82 + Math.random() * 0.18 : 0.2 + Math.random() * 0.6;
+      return { x: Math.random() * W, y: Math.random() * H, z, s: front ? 2.6 + Math.random() * 1.8 : 1.2 + Math.random() * 1.6, shape: Math.random() < 0.5 ? 0 : 1,
+        c: pal[(Math.random() * pal.length) | 0], a: front ? 0.55 + Math.random() * 0.3 : 0.35 + Math.random() * 0.45, tw: Math.random() < 0.4 ? 0.6 + Math.random() * 1.4 : 0, ph: Math.random() * 6.28,
+        vx: 0, vy: (6 + z * 16) * sp * 0.6, rot: Math.random() * 6.28, vr: (Math.random() - 0.5) * 0.006 }; };
+    return { kind: 'stardust', sp: { SLOW: 0.7, NORMAL: 1, FAST: 1.5 }[p.drift] || 0.7, wind: 0, gx: 0, last: 0, lastTop: null, dt: 1 / 60,
+      back: A(Math.round(34 * k), () => piece(false)), front: A(Math.round(7 * k), () => piece(true)) };
   }
   if (style === 'CYBER') {
     const p = look.params;
@@ -210,12 +214,30 @@ function drawSurvival(s, ctx, W, H, now) {
   ctx.globalAlpha = 1;
 }
 
-// 星尘:一颗方块或三角的小星,慢慢漂、慢慢转,一部分会闪
-function pieces(list, ctx, W, H, now) {
-  const t = now / 1000;
+/** 星尘这一帧的「风」与「重力偏向」(原型 fx.js):env.top = 故事流 scrollTop(往下读 = 字往上走 = 一阵向上的风,约半秒散掉),
+ *  env.gx = 手机左右倾斜(-1…1,页面平滑过)。每帧在远景 draw 里推进一次,近景 drawFront 读同一份。 */
+function stepWind(state, now, env) {
+  const e = env || {};
+  const dt = state.last ? Math.min(0.05, Math.max(0, (now - state.last) / 1000)) : 1 / 60;
+  state.last = now; state.dt = dt;
+  const top = Number(e.top) || 0;
+  const dTop = state.lastTop == null ? 0 : top - state.lastTop;
+  state.lastTop = top;
+  state.wind = (state.wind - dTop * 9) * Math.pow(0.02, dt);
+  state.gx += ((Math.max(-1, Math.min(1, Number(e.gx) || 0))) - state.gx) * 0.06;
+  return state;
+}
+
+// 星尘:一颗方块或三角的小星,像雪一样落(重力对阻力,近的落得快),滚动时被字带起的风往上吹,倾斜时往那边偏;一部分会闪
+function pieces(list, ctx, W, H, now, state) {
+  const t = now / 1000, st = state || { dt: 1 / 60, wind: 0, gx: 0, sp: 1 }, dt = st.dt || 1 / 60, g = 40;
   for (const q of list) {
-    q.x += q.vx; q.y += q.vy; q.rot += q.vr;
-    if (q.y < -8) { q.y = H + 8; q.x = Math.random() * W; } if (q.x < -8) q.x = W + 8; if (q.x > W + 8) q.x = -8;
+    const z = q.z == null ? 0.5 : q.z, term = (10 + z * 26) * (st.sp || 1);
+    q.vy += (g - (q.vy / term) * g) * dt + (st.wind || 0) * (0.35 + z * 0.8) * dt;
+    q.vx += (Math.sin(t * 0.6 + q.ph) * 6 + (st.gx || 0) * 14 - q.vx * 0.8) * dt;
+    q.x += q.vx * dt; q.y += q.vy * dt; q.rot += q.vr;
+    if (q.y > H + 16) { q.y = -16; q.x = Math.random() * W; q.vy = term * 0.6; } if (q.y < -40) { q.y = H + 14; q.x = Math.random() * W; }
+    if (q.x < -16) q.x = W + 16; if (q.x > W + 16) q.x = -16;
     ctx.globalAlpha = q.a * (q.tw ? 0.45 + 0.55 * Math.max(0, Math.sin(t * q.tw + q.ph)) : 1);
     ctx.fillStyle = 'rgb(' + q.c + ')';
     ctx.save(); ctx.translate(q.x, q.y); ctx.rotate(q.rot);
@@ -230,7 +252,7 @@ function pieces(list, ctx, W, H, now) {
 function drawFront(state, ctx, W, H, now) {
   if (!state) return;
   if (state.kind === 'stardust') {
-    pieces(state.front, ctx, W, H, now);
+    pieces(state.front, ctx, W, H, now, state);
     return;
   }
   if (state.kind !== 'survival') return;
@@ -276,14 +298,82 @@ function drawFront(state, ctx, W, H, now) {
   ctx.globalAlpha = 1;
 }
 
-/** 每帧画一次（远景画布）。返回当前风速，给背景照片做风推的位移用。 */
-function draw(state, ctx, W, H, now) {
+/** 每帧画一次（远景画布）。返回当前风速，给背景照片做风推的位移用。
+ *  env(可选)= { top: 故事流 scrollTop, gx: 左右倾斜 -1…1, mk(w, h): 离屏画布工厂 } —— 星尘的风 / 重力、末世云层用;不给照旧能画。 */
+function draw(state, ctx, W, H, now, env) {
   if (!state) return 0;
   if (state.kind === 'cyber') drawCyber(state, ctx, W, H, now);
-  else if (state.kind === 'stardust') pieces(state.back, ctx, W, H, now);
+  else if (state.kind === 'stardust') { stepWind(state, now, env); pieces(state.back, ctx, W, H, now, state); }
   else if (state.kind === 'xmas') drawFlakes(state.S, ctx, W, H, now, 1, 0, false);
-  else if (state.kind === 'survival') { drawSurvival(state, ctx, W, H, now); return state.w || 0; }
+  else if (state.kind === 'survival') { drawSky(state, ctx, W, H, now, env); drawSurvival(state, ctx, W, H, now); return state.w || 0; }
   return 0;
 }
 
-module.exports = { dustMod, create, draw, drawFront, isLight, LIGHT, CLIMATE, NEON };
+// 末世的天(gap_looks #8,原型 weather.js):只占上四成,渐隐到底色;正文下半屏干净。WebGL 玻璃不移植。
+const SKY = {
+  CLEAR: { sky: ['#2D5A9C', '#4E7DBC', '#A6C0E2'], sun: true },
+  SNOW: { sky: ['#AFC4DF', '#7D93AF', '#5C7390'], cloud: ['#EEF3FA', '#C9D4E3', 0.34] },
+  STORM: { sky: ['#1A2233', '#10172A', '#090D18'], cloud: ['#4A5672', '#161D2E', 0.44], glow: true },
+  RAIN: { sky: ['#7C98B6', '#557290', '#3D566F'], cloud: ['#C3CFDC', '#7A8EA3', 0.3] },
+  SAND: { sky: ['#9A7448', '#7A5A36', '#4A3622'], cloud: ['#D9B98A', '#8C6A42', 0.3] },
+  FOG: { sky: ['#BDB9AE', '#C1C5C4', '#7B8784'], haze: true },
+};
+const SKY_BAND = 0.42;
+function hexRgb(h) { const n = parseInt(String(h).slice(1), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; }
+function seeded(seed) { let x = seed >>> 0; return () => { x = (x * 1664525 + 1013904223) >>> 0; return x / 4294967296; }; }
+/** 云带:画一次,宽两屏横移;没有离屏画布就不画。 */
+function cloudBank(mk, W, H, top, base, cover, seed) {
+  const c = mk && mk(Math.round(W * 2), Math.round(H * cover + 60));
+  const x = c && c.getContext && c.getContext('2d');
+  if (!x) return null;
+  const r = seeded(seed), A = hexRgb(top), B = hexRgb(base), cw = c.width, ch = c.height;
+  for (let i = 0; i < 140; i++) {
+    const px = r() * cw, py = Math.pow(r(), 1.6) * (ch - 40) + 6, rad = 20 + r() * 70 * (1 - (py / ch) * 0.5), k = Math.min(1, (py / ch) * 1.25);
+    const col = A.map((v, j) => Math.round(v + (B[j] - v) * k)).join(',');
+    const g = x.createRadialGradient(px, py - rad * 0.3, rad * 0.1, px, py, rad);
+    g.addColorStop(0, 'rgba(' + col + ',' + (0.16 + r() * 0.14).toFixed(3) + ')'); g.addColorStop(1, 'rgba(' + col + ',0)');
+    x.fillStyle = g; x.fillRect(px - rad, py - rad, rad * 2, rad * 2);
+  }
+  return c;
+}
+function drawSky(state, ctx, W, H, now, env) {
+  const P = SKY[state.climate] || SKY.RAIN, band = H * SKY_BAND, t = now / 1000;
+  if (!state.sky) {
+    const mk = env && env.mk;
+    state.sky = { far: P.cloud ? cloudBank(mk, W, band, P.cloud[0], P.cloud[1], 1, 11) : null, near: P.cloud ? cloudBank(mk, W, band, P.cloud[0], P.cloud[1], 0.8, 23) : null, glowAt: 0, glowT: -9, glowX: 0 };
+  }
+  const sk = state.sky;
+  // 底:同色族竖向渐变,到云带底边淡进主题底色
+  const g = ctx.createLinearGradient(0, 0, 0, band);
+  const c0 = hexRgb(P.sky[0]).join(','), c1 = hexRgb(P.sky[1]).join(','), c2 = hexRgb(P.sky[2]).join(',');
+  g.addColorStop(0, 'rgba(' + c0 + ',0.9)'); g.addColorStop(0.55, 'rgba(' + c1 + ',0.55)'); g.addColorStop(1, 'rgba(' + c2 + ',0)');
+  ctx.globalAlpha = 1; ctx.fillStyle = g; ctx.fillRect(0, 0, W, band);
+  // 晴:右上角过曝的太阳光晕(不画实心圆盘),一圈很淡的彩边光环
+  if (P.sun) {
+    const sx = W * 0.84 + (state.gx || 0) * -10, sy = H * 0.075;
+    const b = ctx.createRadialGradient(sx, sy, 0, sx, sy, W * 0.75);
+    b.addColorStop(0, 'rgba(255,255,255,0.95)'); b.addColorStop(0.07, 'rgba(255,253,246,0.85)'); b.addColorStop(0.16, 'rgba(236,242,255,0.4)'); b.addColorStop(0.45, 'rgba(200,220,255,0.1)'); b.addColorStop(1, 'rgba(200,220,255,0)');
+    ctx.fillStyle = b; ctx.fillRect(0, 0, W, band);
+    const R0 = W * 0.58, h = ctx.createRadialGradient(sx, sy, R0 * 0.86, sx, sy, R0 * 1.06);
+    h.addColorStop(0, 'rgba(120,170,255,0)'); h.addColorStop(0.35, 'rgba(150,190,255,0.08)'); h.addColorStop(0.6, 'rgba(170,230,200,0.07)'); h.addColorStop(0.8, 'rgba(255,230,170,0.08)'); h.addColorStop(1, 'rgba(255,190,160,0)');
+    ctx.fillStyle = h; ctx.fillRect(0, 0, W, band);
+  }
+  // 雾:一团奶色的光,不带光芒
+  if (P.haze) {
+    const hx = W * 0.55, hy = H * 0.16, hz = ctx.createRadialGradient(hx, hy, 0, hx, hy, W * 0.5);
+    hz.addColorStop(0, 'rgba(253,247,221,0.7)'); hz.addColorStop(0.35, 'rgba(253,247,221,0.28)'); hz.addColorStop(1, 'rgba(253,247,221,0)');
+    ctx.fillStyle = hz; ctx.fillRect(0, 0, W, band);
+  }
+  // 云:两层不同速度横移 = 景深
+  if (sk.far) { const o1 = (t * 4 + (state.gx || 0) * 12) % W; ctx.drawImage(sk.far, -o1, 0); ctx.drawImage(sk.far, W * 2 - o1, 0); }
+  if (sk.near) { const o2 = (t * 9 + (state.gx || 0) * 22) % W; ctx.drawImage(sk.near, -o2, 12); ctx.drawImage(sk.near, W * 2 - o2, 12); }
+  // 雷暴:两道闪之间,云层里远处的闪电一明一暗
+  if (P.glow) {
+    if (t > sk.glowAt) { sk.glowAt = t + 0.5 + Math.random() * 1.5; sk.glowT = t; sk.glowX = W * Math.random(); }
+    const gl = t - sk.glowT;
+    if (gl < 0.22) { const a = 0.28 * (1 - gl / 0.22), r = ctx.createRadialGradient(sk.glowX, H * 0.12, 0, sk.glowX, H * 0.12, W * 0.7); r.addColorStop(0, 'rgba(170,185,255,' + a.toFixed(3) + ')'); r.addColorStop(1, 'rgba(170,185,255,0)'); ctx.fillStyle = r; ctx.fillRect(0, 0, W, band); }
+  }
+  ctx.globalAlpha = 1;
+}
+
+module.exports = { dustMod, create, draw, drawFront, isLight, LIGHT, CLIMATE, NEON, SKY, SKY_BAND, stepWind };
