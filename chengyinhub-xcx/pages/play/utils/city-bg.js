@@ -2,6 +2,8 @@
 // 图是原型 web/src/world/city.js 的同一个模型、同一套五个时段的灯光与机位逐帧渲染出来的静帧(每个时段 3 帧),
 // 源文件在仓库根 assets/xfer-20261207/city/,清单 docs/handoff/xfer-20261207-oss-manifest-looks.json,业主一次传上 OSS。
 // 模型:"Littlest Tokyo" · Glen Fox · CC BY 4.0 —— 署名必须跟着图出现(CREDIT)。
+// 五个时段就是原型 world.js 的 TIME_OF:white 白天、blue 阴天、red 黎明、yellow 黄昏、default 夜晚。
+// OSS 上已经有这五组打过光的图,按配色换 URL。不再在这张图上叠 brightness / sepia(会把已经入夜的画面再压黑一次)。
 var BASE = 'https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/xfer-20261207/city/';
 var CREDIT = 'Littlest Tokyo · Glen Fox · CC BY 4.0';
 var FRAMES = 3;

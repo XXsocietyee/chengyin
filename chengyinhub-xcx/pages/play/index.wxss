@@ -1953,8 +1953,8 @@ page { background: var(--cy-color-bg-page); }
 .look--paper.look-palette--red { --lk-tex: linear-gradient(90deg, transparent 47rpx, rgba(178,46,36,.5) 47rpx 50rpx, transparent 50rpx 55rpx, rgba(178,46,36,.38) 55rpx 56rpx, transparent 56rpx), linear-gradient(270deg, transparent 47rpx, rgba(178,46,36,.5) 47rpx 50rpx, transparent 50rpx 55rpx, rgba(178,46,36,.38) 55rpx 56rpx, transparent 56rpx), url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.75 0 0 0 0 0.68 0 0 0 0 0.56 0 0 0 0.08 0'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)'/%3E%3C/svg%3E") 0 0 / 280rpx 280rpx; --lk-tex-blend: multiply; } /* ds-ok 红格信笺:两侧朱丝栏双线 */
 .look--paper.look-palette--yellow { --lk-tex: linear-gradient(90deg, rgba(150,104,48,.20), rgba(160,114,56,.07) 30rpx, transparent 68rpx), linear-gradient(270deg, rgba(150,104,48,.20), rgba(160,114,56,.07) 30rpx, transparent 68rpx), radial-gradient(circle at 3% 22%, rgba(146,92,40,.22) 0 6rpx, transparent 14rpx), radial-gradient(circle at 97% 61%, rgba(146,92,40,.18) 0 4rpx, transparent 12rpx), radial-gradient(circle at 2% 78%, rgba(146,92,40,.16) 0 10rpx, transparent 22rpx), url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.75' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.67 0 0 0 0 0.55 0 0 0 0 0.38 0 0 0 0.12 0'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)'/%3E%3C/svg%3E") 0 0 / 280rpx 280rpx; --lk-tex-blend: multiply; } /* ds-ok 旧纸:只在左右边缘泛黄、起锈斑,写字区干净 */
 .look--paper.look-palette--white { --lk-tex: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.006 .09' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.7 0 0 0 0 0.67 0 0 0 0 0.59 0 0 0 0.16 0'/%3E%3C/filter%3E%3Crect width='240' height='240' filter='url(%23n)'/%3E%3C/svg%3E") 0 0 / 480rpx 480rpx, url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.012' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.71 0 0 0 0 0.67 0 0 0 0 0.59 0 0 0 0.1 0'/%3E%3C/filter%3E%3Crect width='300' height='300' filter='url(%23n)'/%3E%3C/svg%3E") 0 0 / 600rpx 600rpx; --lk-tex-blend: multiply; } /* ds-ok 宣纸:长纤维 + 云状纸絮 */
-/* 红格信笺:每一行字下面一道细朱线,与行高 1.95 同步(原型 paperlook.css) */
-.look--paper.look-palette--red .chfull__para.cy-story-hand { background-image: repeating-linear-gradient(180deg, transparent 0, transparent calc(1.95em - 2rpx), rgba(178,46,36,.30) calc(1.95em - 2rpx), rgba(178,46,36,.30) 1.95em); } /* ds-ok */
+/* 红格信笺:每一行字下面一道细朱线,与原型正文行高 1.9 对齐(.chfull.is-proto .chfull__para) */
+.look--paper.look-palette--red .chfull__para.cy-story-hand { background-image: repeating-linear-gradient(180deg, transparent 0, transparent calc(1.9em - 2rpx), rgba(178,46,36,.30) calc(1.9em - 2rpx), rgba(178,46,36,.30) 1.9em); } /* ds-ok */
 /* 圣诞(星尘 + XMAS):藏青毛衣针脚(内联 SVG,一针 = 两瓣带明暗的线圈),阅读区上一层深色水洗,白字对任何一针都 > 4.5:1(原型 xmas.js) */
 .look--stardust.look-palette--xmas { --lk-tex: linear-gradient(90deg, rgba(8,12,30,.2), rgba(8,12,30,.46) 12%, rgba(8,12,30,.46) 88%, rgba(8,12,30,.2)), radial-gradient(ellipse 110% 90% at 20% 8%, rgba(255,236,200,.08), rgba(0,0,0,0) 50%, rgba(4,6,18,.4) 100%), url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='16'%3E%3Cdefs%3E%3ClinearGradient id='k' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%232A3874'/%3E%3Cstop offset='.45' stop-color='%231F2B5E'/%3E%3Cstop offset='1' stop-color='%2318234D'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='18' height='16' fill='%230D1430'/%3E%3Cellipse cx='2.4' cy='4' rx='2.4' ry='6.2' transform='rotate(28 2.4 4)' fill='url(%23k)'/%3E%3Cellipse cx='6.6' cy='4' rx='2.4' ry='6.2' transform='rotate(-28 6.6 4)' fill='url(%23k)'/%3E%3Cellipse cx='11.4' cy='4' rx='2.4' ry='6.2' transform='rotate(28 11.4 4)' fill='url(%23k)'/%3E%3Cellipse cx='15.6' cy='4' rx='2.4' ry='6.2' transform='rotate(-28 15.6 4)' fill='url(%23k)'/%3E%3Cellipse cx='2.8' cy='12' rx='2.4' ry='6.2' transform='rotate(28 2.8 12)' fill='url(%23k)'/%3E%3Cellipse cx='7.0' cy='12' rx='2.4' ry='6.2' transform='rotate(-28 7.0 12)' fill='url(%23k)'/%3E%3Cellipse cx='11.8' cy='12' rx='2.4' ry='6.2' transform='rotate(28 11.8 12)' fill='url(%23k)'/%3E%3Cellipse cx='16.0' cy='12' rx='2.4' ry='6.2' transform='rotate(-28 16.0 12)' fill='url(%23k)'/%3E%3C/svg%3E") 0 0 / 36rpx 32rpx; --lk-tex-blend: normal; } /* ds-ok 毛衣针脚 + 暖灯 + 阅读水洗 */
 .look--stardust.look-palette--xmas .look-tex { background: var(--lk-tex); }
@@ -1969,6 +1969,9 @@ page { background: var(--cy-color-bg-page); }
 .look--survival.look-climate--storm { --lk-tex: radial-gradient(ellipse 80% 70% at 50% 45%, transparent 40%, rgba(0,0,0,.65) 100%); } /* ds-ok 雷暴:四周更暗 */
 .look--survival.look-climate--rain.look-edge--hp .look-tex, .look--survival.look-climate--rain.look-edge--fixed .look-tex, .look--survival.look-climate--storm.look-edge--hp .look-tex { box-shadow: inset 0 0 120rpx rgba(200,215,235,.18); } /* ds-ok 雨:玻璃边起雾 */
 .look--survival.look-edge--off .look-tex { display: none; }
+/* 雨和雷暴的雨丝在字下面(wfx)。行内把宽高都写成丝长,这里把宽压成一条。 */
+.look--survival .wfx--rain .wfx__p, .look--survival .wfx--pour .wfx__p { width: 2rpx !important; border-radius: 1rpx; background: linear-gradient(180deg, rgba(225,233,242,0), rgba(225,233,242,.72)); transform: translate(-50%, -50%) rotate(9deg); } /* ds-ok 原型 weather.js 雨丝 */
+.look--survival .wfx--pour .wfx__p { transform: translate(-50%, -50%) rotate(18deg); }
 /* 夜城:霓虹两色 + 扫描线 + 一道缓慢的扫光 */
 .look--cyber { --look-bg: #0B0B0F; --look-a: #F3E600; --look-b: #24E0E8; } /* ds-ok 黄青 */
 .look--cyber.look-neon--cyan_pink { --look-a: #2DE2E6; --look-b: #FF3B6B; } /* ds-ok */
@@ -2053,40 +2056,41 @@ page { background: var(--cy-color-bg-page); }
 .tfx__sr{ position:absolute; width:1rpx; height:1rpx; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; } /* 单字隐藏给读屏,整句由这一份念 */
 /* 逐字类:整段本身立即可见,显形交给每个字 */
 .chfull__para.tfx--type, .chfull__para.tfx--ink, .chfull__para.tfx--gather, .chfull__para.tfx--drop, .chfull__para.tfx--wind, .chfull__para.tfx--signal, .chfull__para.tfx--decode{ opacity:1; transform:none; filter:none; }
-/* 打字机:一字一字立刻出现 */
-.tfx--type .tfx__c{ opacity:0; transition:opacity 0s linear calc(var(--i) * var(--cy-motion-read-char)); }
+/* 业主定原型优先(2026-12-07):下面这些时长跟 HTML 原型 revealText / paperWrite,看得出笔走和对焦。不新增关键帧。 */
+/* 打字机:一笔一笔出现,逗号和句号的停顿写在 --i 里(46ms 一步) */
+.tfx--type .tfx__c{ opacity:0; transition:opacity 80ms linear calc(var(--i) * 46ms); }
 .tfx--type.is-in .tfx__c{ opacity:1; }
-/* 墨晕:字从洇开的墨里收拢成形 */
-.tfx--ink .tfx__c{ opacity:0; filter:blur(14rpx); transform:scale(1.35); transition:opacity var(--cy-motion-read-fade) ease calc(var(--i) * var(--cy-motion-read-char)), filter var(--cy-motion-read-rise) ease calc(var(--i) * var(--cy-motion-read-char)), transform var(--cy-motion-read-rise) cubic-bezier(.22,1,.36,1) calc(var(--i) * var(--cy-motion-read-char)); }
+/* 墨晕:湿墨约 700ms 收进纸里,笔还是 46ms 一步 */
+.tfx--ink .tfx__c{ opacity:0; filter:blur(14rpx); transform:scale(1.35); transition:opacity 700ms cubic-bezier(.3,.6,.3,1) calc(var(--i) * 46ms), filter 700ms cubic-bezier(.3,.6,.3,1) calc(var(--i) * 46ms), transform 700ms cubic-bezier(.3,.6,.3,1) calc(var(--i) * 46ms); }
 .tfx--ink.is-in .tfx__c{ opacity:1; filter:none; transform:none; }
-/* 聚星:每个字从四散的星点聚过来 */
-.tfx--gather .tfx__c{ opacity:0; filter:blur(8rpx); transform:translate(var(--dx), var(--dy)) scale(.3); transition:opacity var(--cy-motion-read-fade) ease calc(var(--r) * var(--cy-motion-read-scatter)), filter var(--cy-motion-read-rise) ease calc(var(--r) * var(--cy-motion-read-scatter)), transform var(--cy-motion-read-rise) cubic-bezier(.16,1,.3,1) calc(var(--r) * var(--cy-motion-read-scatter)); }
+/* 星尘对焦:一行里的字在 0.9s 里从虚到清,相邻字错开 14ms(原型 chFocus) */
+.tfx--gather .tfx__c{ opacity:0; filter:blur(20rpx); transform:scale(1.04); transition:opacity 900ms cubic-bezier(.2,.8,.2,1) calc(var(--i) * 14ms), filter 900ms cubic-bezier(.2,.8,.2,1) calc(var(--i) * 14ms), transform 900ms cubic-bezier(.2,.8,.2,1) calc(var(--i) * 14ms); }
 .tfx--gather.is-in .tfx__c{ opacity:1; filter:none; transform:none; }
-/* 落定:每个字从上方落下,轻轻回弹 */
-.tfx--drop .tfx__c{ opacity:0; transform:translateY(-32rpx); transition:opacity var(--cy-motion-read-fade) ease calc(var(--i) * var(--cy-motion-read-char)), transform var(--cy-motion-read-rise) cubic-bezier(.34,1.56,.64,1) calc(var(--i) * var(--cy-motion-read-char)); }
+/* 落定:字从上方落下 */
+.tfx--drop .tfx__c{ opacity:0; transform:translateY(-32rpx); transition:opacity 220ms ease calc(var(--i) * 46ms), transform 220ms cubic-bezier(.34,1.56,.64,1) calc(var(--i) * 46ms); }
 .tfx--drop.is-in .tfx__c{ opacity:1; transform:none; }
-/* 风吹:字顺着风从右边斜着吹进来 */
-.tfx--wind .tfx__c{ opacity:0; filter:blur(6rpx); transform:translateX(68rpx) skewX(-18deg); transition:opacity var(--cy-motion-read-fade) ease calc(var(--i) * var(--cy-motion-read-char)), filter var(--cy-motion-read-rise) ease calc(var(--i) * var(--cy-motion-read-char)), transform var(--cy-motion-read-rise) cubic-bezier(.22,1,.36,1) calc(var(--i) * var(--cy-motion-read-char)); }
+/* 末世:字从玻璃右边滑进来(原型 chBead 0.7s) */
+.tfx--wind .tfx__c{ opacity:0; filter:blur(6rpx); transform:translateX(68rpx) skewX(-18deg); transition:opacity 700ms ease calc(var(--i) * 18ms), filter 700ms ease calc(var(--i) * 18ms), transform 700ms cubic-bezier(.22,1,.36,1) calc(var(--i) * 18ms); }
 .tfx--wind.is-in .tfx__c{ opacity:1; filter:none; transform:none; }
 /* 信号:像接收不稳的电台,闪几下才稳住 */
-.tfx--signal .tfx__c{ opacity:0; transition:opacity var(--cy-motion-read-rise) steps(5, jump-both) calc(var(--r) * var(--cy-motion-read-scatter)); }
+.tfx--signal .tfx__c{ opacity:0; transition:opacity 700ms steps(5, jump-both) calc(var(--i) * 18ms); }
 .tfx--signal.is-in .tfx__c{ opacity:1; }
 /* 解码:乱码逐字还原(play-look _decodeLine 换字符),还没还原的字用强调色 */
 .tfx--decode .tfx__c.is-raw{ color:var(--look-b); opacity:.75; }
 /* 呼吸光:整段淡入后亮一下 */
-.chfull__para.tfx--glow{ transform:none; filter:none; transition:opacity var(--cy-motion-read-fade) ease, text-shadow var(--cy-motion-read-sweep) ease var(--cy-motion-read-fade); }
+.chfull__para.tfx--glow{ transform:none; filter:none; transition:opacity 700ms ease, text-shadow 700ms ease 160ms; }
 .chfull__para.tfx--glow.is-in{ text-shadow:0 0 30rpx var(--look-a); }
 /* 擦出:从左到右揭开 */
-.chfull__para.tfx--wipe{ opacity:1; transform:none; filter:none; clip-path:inset(0 100% 0 0); transition:clip-path var(--cy-motion-read-sweep) cubic-bezier(.65,0,.35,1); }
+.chfull__para.tfx--wipe{ opacity:1; transform:none; filter:none; clip-path:inset(0 100% 0 0); transition:clip-path 900ms cubic-bezier(.65,0,.35,1); }
 .chfull__para.tfx--wipe.is-in{ clip-path:inset(0 0 0 0); }
 /* 雾散:很虚的一整段,慢慢变清楚 */
-.chfull__para.tfx--fog{ transform:none; filter:blur(28rpx); letter-spacing:.25em; transition:opacity var(--cy-motion-read-fade) ease, filter var(--cy-motion-read-rise) ease, letter-spacing var(--cy-motion-read-rise) ease; }
+.chfull__para.tfx--fog{ transform:none; filter:blur(28rpx); letter-spacing:.25em; transition:opacity 700ms ease, filter 1100ms ease, letter-spacing 1100ms ease; }
 .chfull__para.tfx--fog.is-in{ filter:none; letter-spacing:0; }
 /* 霓虹点亮:灯管通电,闪两下亮起 */
-.chfull__para.tfx--neon{ transform:none; filter:none; transition:opacity var(--cy-motion-read-rise) steps(4, jump-both); }
+.chfull__para.tfx--neon{ transform:none; filter:none; transition:opacity 700ms steps(4, jump-both); }
 .chfull__para.tfx--neon.is-in{ text-shadow:0 0 28rpx var(--look-a); }
 /* 扫描:一道扫描线从上到下扫过,扫过的地方才出现 */
-.chfull__para.tfx--scan{ opacity:1; transform:none; filter:none; clip-path:inset(0 0 100% 0); transition:clip-path var(--cy-motion-read-sweep) linear; }
+.chfull__para.tfx--scan{ opacity:1; transform:none; filter:none; clip-path:inset(0 0 100% 0); transition:clip-path 900ms linear; }
 .chfull__para.tfx--scan.is-in{ clip-path:inset(0 0 0 0); }
 /* 减少动态:直接显示 */
 .play--reduced-motion .tfx__c{ transition:none; opacity:1; transform:none; filter:none; }
@@ -2096,6 +2100,11 @@ page { background: var(--cy-color-bg-page); }
 /* L01-008(业主 2026-11-24 默认 A):只在低端手机(.play--lite)去掉显形的模糊,只保留淡入与位移;雾散不再动画字距(整段淡入)。其他手机不变。 */
 .play--lite .st-line, .play--lite .st-line.is-in, .play--lite .tfx__c{ filter:none; }
 .play--lite .chfull__para.tfx--fog, .play--lite .chfull__para.tfx--fog.is-in{ filter:none; letter-spacing:normal; }
+/* 原型进章:段从模糊里上移清出(0.9s)。逐字的段自己把位移关掉。减弱动态和点一下即走完仍然立刻落定。 */
+.chfull.is-proto .st-line{ transition-duration:900ms, 900ms, 900ms; }
+.play--reduced-motion .chfull.is-proto .st-line{ transition:none; opacity:1; transform:none; filter:none; }
+.chfull.is-read-skip.is-proto .st-line{ transition:none; }
+.play--lite .chfull.is-proto .st-line{ filter:none; }
 
 .chapter-video { position: fixed; inset: 0; z-index: var(--cy-z-modal); background: var(--cy-color-play-page); }
 .chapter-video__film, .chapter-video__poster { position: absolute; width: 100%; height: 100%; top: 0; left: 0; }
