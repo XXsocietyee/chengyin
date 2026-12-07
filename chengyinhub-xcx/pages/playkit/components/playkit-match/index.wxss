@@ -1,10 +1,11 @@
 @import "/pages/playkit/style/play-surface.wxss";
+@import "/pages/playkit/style/gk-kit.wxss";
 
 /* cy-playkit-match · 连线(2026-10-23 主人定稿:城瘾 排序连线分类试玩原型)
    两列深色卡、中间一道缝画线;每一对一个颜色,圆点与线同色。
    线按 index.js 量到的锚点位置画,卡片高度可随文案变化。 */
 .ma { color: var(--ink); text-align: left; align-items: stretch; }
-.ma__prompt { font-size: var(--cy-type-sheet-title); font-weight: 800; line-height: 1.4; }
+.ma__prompt { font-size: var(--cy-type-section-title); font-weight: 800; line-height: 1.4; }
 .ma__cols { position: relative; margin-top: var(--cy-space-5); display: flex; align-items: flex-start; }
 .ma__col { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 24rpx; }
 .ma__gutter { flex: none; width: 96rpx; }
@@ -79,3 +80,21 @@
 .ma__fb.is-no { background: var(--cy-color-status-danger-soft); color: var(--cy-color-status-danger); }
 .ma--reduced .ma__line, .ma--reduced .ma__anchor { transition: none; }
 
+/* ===== 2026-12-07 原型 games.js match(.mt / .mt__c / .mt__i + gameskin.css)→ 正式,kitsA 车道 =====
+ * 两列等宽、列距 56px;条目 ≥46px、内距 8/10、圆角 14px、墨色 8% 底、14px/500 居中;选中 = 高亮底;连上的条目一圈 2px 高亮描边;
+ * 连线是高亮色 2.5px。行距 10px,两列同一行高。 */
+.ma { color: var(--gk-ink); }
+.ma__prompt { font-weight: 700; line-height: 1.4; letter-spacing: -.005em; color: var(--gk-ink); padding-right: 58rpx; } /* ds-ok 原型 .gk__t */
+.ma__cols { margin-top: 27rpx; }                                     /* ds-ok 原型 14px */
+.ma__col { gap: 19rpx; }                                             /* ds-ok 原型 10px */
+.ma__gutter { width: 108rpx; }                                       /* ds-ok 原型 grid gap 56px */
+.ma__card, .ma__card--r { min-height: 88rpx; padding: 15rpx 19rpx; border: 0; border-radius: 27rpx; background: rgba(var(--gk-ink-rgb, 242,242,240), .08); box-shadow: none; justify-content: center; text-align: center; } /* ds-ok 原型 46px / 8 10 / 14px / 8% */
+.ma__t { font-weight: 500; line-height: 1.3; color: var(--gk-ink); text-align: center; }
+.ma__card.is-sel { background: var(--gk-hi); box-shadow: var(--gk-sel-sh, none); }
+.ma__card.is-sel .ma__t { color: var(--gk-on); }
+.ma__card.is-paired { box-shadow: inset 0 0 0 4rpx var(--gk-hi); }  /* ds-ok 原型 .mt__i.done 2px */
+.ma__lines .ma__line { height: 5rpx; background: var(--gk-hi); }               /* ds-ok 原型 stroke 2.5px */
+.ma__anchor { opacity: 0; }
+.ma__fb { margin-top: 31rpx; padding: 0 15rpx; border-radius: 0; background: transparent; font-weight: 500; line-height: 1.6; text-align: center; color: var(--gk-ink); } /* ds-ok 原型 .gres */
+.ma__fb.is-ok, .ma__fb.is-no { background: transparent; color: var(--gk-ink); }
+.ma__fb-m { display: block; margin: 8rpx auto 19rpx; }

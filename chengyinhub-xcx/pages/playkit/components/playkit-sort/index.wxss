@@ -1,9 +1,10 @@
 @import "/pages/playkit/style/play-surface.wxss";
+@import "/pages/playkit/style/gk-kit.wxss";
 
 /* cy-playkit-sort · 排序(2026-10-23 主人定稿:城瘾 排序连线分类试玩原型)
    每行一张深色卡、行与行留缝;左边大号斜体序号;右侧 ↑ / ↓ 按钮换位。 */
 .so { color: var(--ink); text-align: left; align-items: stretch; }
-.so__prompt { font-size: var(--cy-type-sheet-title); font-weight: 800; line-height: 1.4; }
+.so__prompt { font-size: var(--cy-type-section-title); font-weight: 800; line-height: 1.4; }
 .so__list { width: 100%; margin-top: var(--cy-space-5); }
 .so__row {
   position: relative;
@@ -21,7 +22,7 @@
   flex: none;
   width: 52rpx;
   font-family: var(--cy-font-numeric);
-  font-size: var(--cy-type-section-title);
+  font-size: var(--cy-type-body);
   font-style: italic;
   font-weight: 800;
   color: var(--sub);
@@ -60,3 +61,19 @@
 .so__fb.is-ok { background: rgba(18, 160, 111, .16); color: var(--cy-color-status-success); }   /* ds-ok 同上 */
 .so__fb.is-no { background: var(--cy-color-status-danger-soft); color: var(--cy-color-status-danger); }
 .so--reduced .so__no { transition: none; }
+
+/* ===== 2026-12-07 原型 games.js sort(.srt / .srt__r / .srt__b + gameskin.css)→ 正式,kitsA 车道 =====
+ * 卡题 18px/700;行 ≥56px、内距 6/6/6/14、圆角 14px、控件底;左边序号 15px/800 高亮色、20px 宽;字 14.5px/500;
+ * 右边 ↑ / ↓ 两颗 44px 方钮(卡面底、圆角 10px),行距 8px;「确认顺序」是高亮胶囊。 */
+.so { color: var(--gk-ink); }
+.so__prompt { font-weight: 700; line-height: 1.4; letter-spacing: -.005em; color: var(--gk-ink); padding-right: 58rpx; } /* ds-ok 原型 .gk__t 30px */
+.so__list { margin-top: 27rpx; display: flex; flex-direction: column; gap: 15rpx; } /* ds-ok 原型 14px / 8px */
+.so__row { height: auto; min-height: 108rpx; margin-bottom: 0; padding: 12rpx 12rpx 12rpx 27rpx; gap: 23rpx; border-radius: 27rpx; background: var(--gk-tile); box-shadow: var(--gk-opt-sh, none); } /* ds-ok 原型 56px / 6 6 6 14 / 12px / 14px */
+.so__no { width: 38rpx; font-family: inherit; font-style: normal; font-weight: 800; color: var(--gk-hi); } /* ds-ok 原型 20px */
+.so__label { font-weight: 500; line-height: 1.35; color: var(--gk-ink); }
+.so__btns { gap: 12rpx; }                                            /* ds-ok 原型 6px */
+.so__mv { width: 85rpx; height: 85rpx; border-radius: 19rpx; background: var(--gk-card); } /* ds-ok 原型 44px / 10px */
+.so__chev { border-color: var(--gk-ink); }
+.so__row.is-right { background: var(--gk-yes); }
+.so__fb { margin-top: 31rpx; padding: 0 15rpx; border-radius: 0; background: transparent; font-weight: 500; line-height: 1.6; text-align: center; } /* ds-ok 原型 .gres 16px */
+.so__fb-m { display: block; margin: 8rpx auto 19rpx; }              /* ds-ok 原型 .gmark--d */

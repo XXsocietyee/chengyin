@@ -12,6 +12,7 @@
       </view>
     </view>
 
+    <view class="bt__sh" aria-hidden="true">手上</view>
     <view class="bt__bag pe pe--up" aria-label="背包">
       <view class="bt__thing" wx:for="{{v.bag}}" wx:key="key" aria-label="{{item.name}}">
         <view wx:if="{{item.icon}}" class="bt-ic bt-ic--{{item.icon}}" aria-hidden="true"></view>
@@ -21,6 +22,7 @@
     </view>
     <view class="bt__lost" wx:if="{{v.lostKeep}}">{{v.lostKeep}}就不在背包里了</view>
 
+    <view class="bt__sh" aria-hidden="true">可以换</view>
     <view class="bt__offers">
       <view class="bt__offer is-{{item.state}} pe pe--up" wx:for="{{v.offers}}" wx:key="id"
             data-id="{{item.id}}" bindtap="onPick"
@@ -49,7 +51,7 @@
     </view>
   </view>
 
-  <view wx:if="{{!passed}}" class="g-btn {{v.canSubmit && !submitting && !cooldownLeft ? '' : 'g-btn--disabled'}} pe pe--up" bindtap="onSubmit"
+  <view wx:if="{{!passed}}" class="g-btn gk-btn {{v.canSubmit && !submitting && !cooldownLeft ? '' : 'g-btn--disabled'}} pe pe--up" bindtap="onSubmit"
         aria-role="button" aria-label="{{submitting ? '提交中' : (cooldownLeft ? cooldownLeft + ' 秒后可提交' : '就这样换')}}" aria-disabled="{{!v.canSubmit || submitting || !!cooldownLeft}}"
         hover-class="g-btn--press" hover-stay-time="80">{{submitting ? '提交中…' : (cooldownLeft ? cooldownLeft + 's 后可重试' : '就这样换')}}</view>
 </cy-play-stage>

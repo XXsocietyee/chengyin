@@ -21,8 +21,8 @@
       [".bg__panel-x", 0, 30.0]
     ],
     "pages/playkit/components/playkit-branch/index.wxss": [
-      [".br__q", 0, 52.0],
-      [".br__story", 0, 38.0],
+      [".br__q", 0, 36.0],
+      [".br__story", 0, 28.0],
       [".br__opt", 0, 34.0],
       [".br__k", 0, 24.0],
       [".br__end", 0, 23.0]

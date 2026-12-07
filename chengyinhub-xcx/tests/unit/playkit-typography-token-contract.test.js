@@ -186,7 +186,7 @@ function assertDeviation(readSource = file => fs.readFileSync(path.join(ROOT, fi
   assert.equal(count, 120, '基线 120 处不能缩小')
 }
 
-// 2026-12-07 业主「与 HTML 一模一样」(kitsA):问答卡题改原型 .gk__t 18px、文字题输入框改原型 .gin 16px,基线 .qa__q 48→36、.qa__input 50→32
+// 2026-12-07 业主「与 HTML 一模一样」(kitsA):问答卡题改原型 .gk__t 18px、文字题输入框改原型 .gin 16px,基线 .qa__q 48→36、.qa__input 50→32;分支题 / 正文改原型 .gk__t 18px / .gk__p 15px,.br__q 52→36、.br__story 38→28
 test('120 处字号相对原稿的偏差不超过 4px（375px / scale=1）', () => {
   assertDeviation()
 })
