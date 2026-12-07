@@ -166,7 +166,7 @@ test('城市街景(业主决定 2):预渲染静帧走 OSS,五个时段 × 3 帧�
   assert.equal(cb.cityBgFor({ style: 'CYBER' }, 4), cb.BASE + 'city-default-1.jpg')
   assert.equal(cb.cityBgFor({ style: 'PAPER' }, 0), '')
   assert.equal(cb.cityBgFor({ style: 'CYBER', legacy: true }, 0), '')
-  const manifest = JSON.parse(fs.readFileSync(path.join(ROOT, '../docs/handoff/xfer-20261207-oss-manifest.json'), 'utf8')).files
+  const manifest = JSON.parse(fs.readFileSync(path.join(ROOT, '../docs/handoff/xfer-20261207-oss-manifest-looks.json'), 'utf8')).files
   for (const p of ['default', 'blue', 'red', 'yellow', 'white']) for (let k = 0; k < 3; k++) {
     const local = 'assets/xfer-20261207/city/city-' + p + '-' + k + '.jpg'
     assert.ok(fs.existsSync(path.join(ROOT, '..', local)), local)

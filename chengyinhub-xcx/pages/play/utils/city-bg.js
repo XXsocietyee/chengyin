@@ -1,6 +1,6 @@
 // 城市(夜城 CYBER)的街景背景(xfer-20261207,业主决定 2:three.js 的 3D 街道不进客户端,改成预渲染的图放 OSS)。
 // 图是原型 web/src/world/city.js 的同一个模型、同一套五个时段的灯光与机位逐帧渲染出来的静帧(每个时段 3 帧),
-// 源文件在仓库根 assets/xfer-20261207/city/,清单 docs/handoff/xfer-20261207-oss-manifest.json,业主一次传上 OSS。
+// 源文件在仓库根 assets/xfer-20261207/city/,清单 docs/handoff/xfer-20261207-oss-manifest-looks.json,业主一次传上 OSS。
 // 模型:"Littlest Tokyo" · Glen Fox · CC BY 4.0 —— 署名必须跟着图出现(CREDIT)。
 var BASE = 'https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/xfer-20261207/city/';
 var CREDIT = 'Littlest Tokyo · Glen Fox · CC BY 4.0';
