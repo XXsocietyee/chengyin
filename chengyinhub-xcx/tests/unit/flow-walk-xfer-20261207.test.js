@@ -165,6 +165,30 @@ test('答对记号:每种外观给一套变量,qa 选项尾标读它;减少动�
   assert.match(read('pages/playkit/components/playkit-qa/index.wxss'), /@import "\/pages\/playkit\/style\/answer-skin\.wxss";/)
 })
 
+test('阅读面:本章站列在章名后,章节图插在两段正文之后、站点卡之前', () => {
+  const route = flow.readingRoute(nodes, 'c1')
+  assert.equal(route.stops.length, 2)
+  assert.equal(route.stops[0].name, '霍山路')
+  assert.equal(route.stops[0].done, true)
+  assert.equal(route.stops[0].n, 1)
+  assert.equal(route.stops[1].now, true)
+  assert.equal(route.stops[1].n, 2)
+  assert.ok(route.minutes >= 1)
+  assert.equal(flow.readingRoute([{ nodeId: 9, name: '没坐标', lat: '', lng: '' }], 'c1').stops.length, 0)
+  const items = [{ kind: 'text', text: '第一段' }, { kind: 'text', text: '第二段' }, { kind: 'text', text: '第三段' }, { kind: 'game' }]
+  flow.placeChapterCover(items, { kind: 'cover', url: 'a.jpg' })
+  assert.deepEqual(items.map((it) => it.kind), ['text', 'text', 'cover', 'text', 'game'])
+  const early = [{ kind: 'text', text: '只有一段' }, { kind: 'kit' }]
+  flow.placeChapterCover(early, { kind: 'cover' })
+  assert.deepEqual(early.map((it) => it.kind), ['text', 'cover', 'kit'])
+  const wxml = read('pages/play/index.wxml')
+  const head = wxml.indexOf('class="chh"')
+  const routeAt = wxml.indexOf('本章要走')
+  const cover = wxml.indexOf("item.kind === 'cover'")
+  assert.ok(head > 0 && routeAt > head && cover > routeAt)
+  assert.match(read('pages/play/index.js'), /placeChapterCover/)
+})
+
 test('票夹:接口一行 → 一张票;展开那张占整高,其余一条;入口在首页、页面在 pages/topic 分包', () => {
   const t = tickets.toTicket({ id: 9914601, name: '一猫三主', cover: 'a.jpg,b.jpg', city: '上海市', productType: 1, averageRating: 4.86, ratingTotal: 12, signupCount: 30, totalMileage: 2.4 }, 0)
   assert.equal(t.no, 'No.001')

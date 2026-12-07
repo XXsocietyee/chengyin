@@ -4239,8 +4239,10 @@ Page({
       return /^https:\/\//.test(url) ? { narrationVoice: url, voiceKey: String(chap0.id || '') + '|' + String(b.key || url) } : null; };
     const push = (t, cond, literal, who, b) => { let voice = voiceOf(b); String(t || '').split(/\n+/).forEach((x, i) => { const p = handPara(x.trim()); const v = p && p.text; if (v) { items.push(Object.assign({ kind: 'text', text: keepNumerals(applyStoryVars(v, literal ? null : vars)), hand: p.hand, mood: curMood, odd: curOdd, cond: i === 0 && cond ? cond : '', who: who || '' }, voice)); who = ''; voice = null; } }); };   // who:说话人画在页边、只标首段(契约 Hard UI rules,不再拼「某某：」)
     const condOf = (b) => (this.data.isPreview && b.when ? String(b.condLabel || '有条件才看到') : '');
-    // 真实章节封面是叙事的第一屏，也必须进入 chapterParas，才能和正文共用近焦/渐隐测量。
-    if (this.data.chapter && this.data.chapter.cover) {
+    // 真实章节封面必须进入 chapterParas，才能和正文共用近焦/渐隐测量。
+    // 外观阅读面照原型 openChapter:不放在章名下,两段正文之后再插入(placeChapterCover)。
+    const holdCover = !!(this.data.lookOn && chap0.cover && !chap0.ending);
+    if (this.data.chapter && this.data.chapter.cover && !holdCover) {
       items.push({ kind: 'cover', text: '', url: String(this.data.chapter.cover) });
     }
     // 有块流就以块流为准:作者在故事流编辑器里怎么排,这里就怎么铺(文字/图片/音频)。
@@ -4396,6 +4398,7 @@ Page({
     // 存量章节没有块流:检定仍可内嵌;完整块流只在其所属的未完成节点处铺。
     if (inlineCheck && !(blocks && blocks.length)) items.push({ kind: 'journeyCheck', nodeId: check.nodeId, mood: curMood });
     this._pushStoryTasks(items, nodes, blocks, readOnly, curMood);   // V3-15:故事流只放故事,没写内容不再补一句系统提示;延伸任务收进一行入口
+    if (holdCover) flowWalk.placeChapterCover(items, { kind: 'cover', text: '', url: String(chap0.cover) });
     if (!readOnly && claims.length) this._claimThoughts(claims);
     // 只读回看一屏可读内容都没有(只有封面或空):不开空故事页,交给回看方按走完离开
     if (readOnly && !wasOpen && !items.some((item) => item.kind !== 'cover' && item.kind !== 'divider')) {
@@ -4407,6 +4410,7 @@ Page({
     audioSession.keepAwake('chapterFull', true);
     this.setData({
       chapterFull: true,
+      chapterRoute: (this.data.lookOn && !chap0.ending) ? flowWalk.readingRoute(nodes, chap0.id) : { minutes: 0, stops: [] },
       chapterParas: this._castParas(items).map((item, i) => Object.assign({
         i, text: '', url: '', audioKey: 'ch' + i,
         in: !!this.data.reducedMotion, dir: 'up', d: 0,
