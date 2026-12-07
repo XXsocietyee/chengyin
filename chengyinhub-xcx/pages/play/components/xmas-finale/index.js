@@ -43,9 +43,9 @@ Component({
     backToDone() { this.setData({ stage: 'done' }); },
     saveCard() { this._image().then((path) => new Promise((ok, no) => wx.saveImageToPhotosAlbum({ filePath: path, success: ok, fail: no })))
       .then(() => { toast.success('已保存到相册'); this._buzz(); })
-      .catch(() => toast('没能保存，请在设置里允许保存到相册')); },
+      .catch(() => toast('没能保存，请允许保存到相册')); },
     shareCard() {
-      if (typeof wx.showShareImageMenu !== 'function') { toast('微信版本太旧，先保存到相册再发吧'); return; }
+      if (typeof wx.showShareImageMenu !== 'function') { toast('先保存到相册再发吧'); return; }
       this._image().then((path) => wx.showShareImageMenu({ path, fail() {} }))
         .catch(() => toast('卡片没画出来，稍后再试'));
     },
