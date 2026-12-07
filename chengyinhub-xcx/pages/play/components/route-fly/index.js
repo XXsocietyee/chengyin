@@ -20,6 +20,7 @@ Component({
     me: { type: String, value: '我' },
     card: { type: Object, value: null },     // { city, name, stats:[{v,k}], chs:[{no,name,n}] }
     look: { type: String, value: 'stardust' },
+    pal: { type: String, value: 'default' },
     reducedMotion: { type: Boolean, value: false },
   },
   data: { persp: '', ready: false, segs: [], pins: [], start: null, flag: null, plane: '', vars: '', cam: '', lvN: 0, pinState: [], flagOn: false, cardOn: false, cardOut: false },
@@ -84,7 +85,12 @@ Component({
         '--black:' + f.black, '--haze:' + f.haze, '--lvo:' + f.lv.o.toFixed(3), '--lvy:' + f.lv.y.toFixed(2) + 'px', '--lvb:' + f.lvBump.toFixed(3),
         '--mx:' + f.me.x.toFixed(1) + 'px', '--my:' + f.me.y.toFixed(1) + 'px'];
       f.pin.forEach((p, i) => vars.push('--p' + i + ':' + p.sc));
-      if (f.sweep) vars.push('--k1:' + f.sweep.k.toFixed(1), '--k0:' + (f.sweep.k - f.sweep.band).toFixed(1), '--sw:1'); else vars.push('--k1:0', '--k0:0', '--sw:0');
+      // 原型的标记是屏幕上的 DOM(MapLibre Marker),远近一样大;CSS 3D 里远的会被透视缩小,这里按深度乘回去
+      const D = (this._H || 844) * 1.5; const tz = Math.sin(c.tilt * Math.PI / 180); const cr = Math.cos(c.rot); const sr = Math.sin(c.rot);
+      const kz = (q) => { const x = (q.x - c.x) * c.s; const y = (q.y - c.y) * c.s; const z = (x * sr + y * cr) * tz; return ((D - z) / D / c.s).toFixed(4); };
+      this.data.pins.forEach((q, i) => vars.push('--k' + i + ':' + kz(q)));
+      if (this.data.start) vars.push('--ks:' + kz(this.data.start), '--kf:' + kz(this.data.flag), '--km:' + kz(f.me));
+      if (f.sweep) vars.push('--sk1:' + f.sweep.k.toFixed(1), '--sk0:' + (f.sweep.k - f.sweep.band).toFixed(1), '--sw:1'); else vars.push('--sk1:0', '--sk0:0', '--sw:0');
       if (f.card) vars.push('--co:' + f.card.o, '--cy:' + f.card.y + 'px', '--cs:' + f.card.sc, '--cb:' + f.card.blur + 'px', '--cscrim:' + f.card.scrim);
       else vars.push('--co:0', '--cy:30px', '--cs:.96', '--cb:8px', '--cscrim:0');
       // 读数四格依次浮上(原型 gkIn .6s,间隔 80ms,ease)

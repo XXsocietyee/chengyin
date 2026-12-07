@@ -1,5 +1,5 @@
 {
- "note": "parity2-20261207:开场飞越 / 小地图用的底图 = 原型自己的深 / 浅色矢量地图(MapLibre,pitch 0)按路线布局烘成图(2× 内),<id>.json 记录布局(z17 Web-Mercator 像素原点 x0/y0、路线 path、站点 stops、bounds)。本地路径 → OSS key(bucket chengyin-oss,前缀 https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/)。",
+ "note": "parity2-20261207:开场飞越 / 小地图用的底图 = 原型自己的深 / 浅色矢量地图(MapLibre,pitch 0)按路线布局烘成图(2× 内),<id>.json 记录布局(z17 Web-Mercator 像素原点 x0/y0、路线 path、站点 stops、bounds)。本地路径 → OSS key(bucket chengyin-oss,前缀 https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/)。 <id>-flat-<kind>.webp = 原型平面图(web/assets/map,雷达 / 导航弹层 / 下一段用,同一布局像素)。",
  "files": {
   "assets/xfer-20261207/maps/9914601-dark.jpg": "upload/xfer-20261207/maps/9914601-dark.jpg",
   "assets/xfer-20261207/maps/9914601-light.jpg": "upload/xfer-20261207/maps/9914601-light.jpg",
@@ -15,6 +15,16 @@
   "assets/xfer-20261207/maps/9914001.json": "upload/xfer-20261207/maps/9914001.json",
   "assets/xfer-20261207/maps/9914301-dark.jpg": "upload/xfer-20261207/maps/9914301-dark.jpg",
   "assets/xfer-20261207/maps/9914301-light.jpg": "upload/xfer-20261207/maps/9914301-light.jpg",
-  "assets/xfer-20261207/maps/9914301.json": "upload/xfer-20261207/maps/9914301.json"
+  "assets/xfer-20261207/maps/9914301.json": "upload/xfer-20261207/maps/9914301.json",
+  "assets/xfer-20261207/maps/9914601-flat-dark.webp": "upload/xfer-20261207/maps/9914601-flat-dark.webp",
+  "assets/xfer-20261207/maps/9914601-flat-light.webp": "upload/xfer-20261207/maps/9914601-flat-light.webp",
+  "assets/xfer-20261207/maps/9913301-flat-dark.webp": "upload/xfer-20261207/maps/9913301-flat-dark.webp",
+  "assets/xfer-20261207/maps/9913301-flat-light.webp": "upload/xfer-20261207/maps/9913301-flat-light.webp",
+  "assets/xfer-20261207/maps/9913601-flat-dark.webp": "upload/xfer-20261207/maps/9913601-flat-dark.webp",
+  "assets/xfer-20261207/maps/9913601-flat-light.webp": "upload/xfer-20261207/maps/9913601-flat-light.webp",
+  "assets/xfer-20261207/maps/9914001-flat-dark.webp": "upload/xfer-20261207/maps/9914001-flat-dark.webp",
+  "assets/xfer-20261207/maps/9914001-flat-light.webp": "upload/xfer-20261207/maps/9914001-flat-light.webp",
+  "assets/xfer-20261207/maps/9914301-flat-dark.webp": "upload/xfer-20261207/maps/9914301-flat-dark.webp",
+  "assets/xfer-20261207/maps/9914301-flat-light.webp": "upload/xfer-20261207/maps/9914301-flat-light.webp"
  }
 }
