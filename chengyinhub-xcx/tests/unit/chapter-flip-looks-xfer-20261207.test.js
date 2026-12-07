@@ -144,3 +144,15 @@ test('门与卡不加关键帧、不过渡布局属性', () => {
   assert.match(wxml, /<wxs module="cardx" src="\.\/card\.wxs"><\/wxs>/)
   assert.match(wxml, /change:prop="\{\{cardx\.arm\}\}"/)
 })
+
+test('底图跟配色(原型 flatmap.js 浅底配浅图):星尘 / 末世的白 → white;纸本乌金笺 → black;其余不变', () => {
+  const ms = require('../../utils/map-style.js')
+  assert.equal(ms.kindForLook({ style: 'STARDUST', palette: 'WHITE' }), 'white')
+  assert.equal(ms.kindForLook({ style: 'SURVIVAL', palette: 'WHITE' }), 'white')
+  assert.equal(ms.kindForLook({ style: 'CYBER', palette: 'WHITE' }), '2077', '城市白天仍是深底')
+  assert.equal(ms.kindForLook({ style: 'PAPER', palette: 'DEFAULT' }), 'black')
+  assert.equal(ms.kindForLook({ style: 'PAPER', palette: 'RED' }), 'paper')
+  assert.equal(ms.kindForLook({ style: 'PAPER' }), 'paper', '没设配色的老纸本主题不变')
+  assert.equal(ms.kindForLook({ style: 'STARDUST', palette: 'WHITE', map: '2077' }), '2077', '作者选的底图优先')
+  assert.equal(ms.kindForLook({ style: 'STARDUST', palette: 'WHITE', legacy: true }), 'black')
+})
