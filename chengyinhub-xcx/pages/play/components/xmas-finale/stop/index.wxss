@@ -5,7 +5,9 @@
 .xnx { position: relative; margin: calc(58rpx - var(--cy-space-4)) calc(-1 * var(--cy-space-4)) calc(77rpx - var(--cy-space-4)); overflow: hidden; border-radius: var(--xm-r26); background: var(--xm-card); -webkit-backdrop-filter: blur(27rpx); backdrop-filter: blur(27rpx); color: var(--xm-ink); text-align: left; }
 .xnx__pic { position: relative; display: block; width: 100%; height: 327rpx; background: var(--xm-ctl); }
 .xnx__img { display: block; width: 100%; height: 100%; }
-.xnx__knit { position: absolute; left: 0; top: 0; right: 0; bottom: 0; background: repeating-linear-gradient(90deg, var(--xm-red) 0 17rpx, var(--xm-ivory) 17rpx 23rpx) 0 31rpx / 100% 19rpx no-repeat, repeating-linear-gradient(90deg, var(--xm-ivory) 0 6rpx, transparent 6rpx 23rpx) 0 65rpx / 100% 8rpx no-repeat, linear-gradient(var(--xm-knit), var(--xm-knit2)); }
+.xnx__knit { position: absolute; left: 0; top: 0; right: 0; bottom: 0; clip-path: inset(100% 0 0 0); transition: clip-path 1.1s steps(8, end); background: repeating-linear-gradient(90deg, var(--xm-red) 0 17rpx, var(--xm-ivory) 17rpx 23rpx) 0 31rpx / 100% 19rpx no-repeat, repeating-linear-gradient(90deg, var(--xm-ivory) 0 6rpx, transparent 6rpx 23rpx) 0 65rpx / 100% 8rpx no-repeat, linear-gradient(var(--xm-knit), var(--xm-knit2)); }
+.xnx__knit.on { clip-path: inset(0 0 0 0); }
+.xnx.rm .xnx__knit { clip-path: none; transition: none; }
 .xnx__b { padding: 27rpx 31rpx 31rpx; }
 .xnx__k { display: block; font-size: var(--xm-f12); font-weight: 600; line-height: 1.4; letter-spacing: .08em; color: var(--xm-mute); }
 .xnx__badge { display: flex; align-items: center; gap: 12rpx; margin-bottom: 12rpx; font-size: var(--xm-f12h); font-weight: 600; line-height: 1.3; color: var(--xm-gold); }

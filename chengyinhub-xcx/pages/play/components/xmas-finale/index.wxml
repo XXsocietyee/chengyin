@@ -1,10 +1,10 @@
 <!-- 圣诞寻树 · 收尾(原型 xmBaubles → xmCard → xmDone → xmCards):剪纸圣诞球拉远 → 今晚的树挂成一串 → 唯一一张圣诞卡 → 安静的完成面板 → 我的圣诞卡。 -->
 <view class="xf {{reducedMotion ? 'xf--rm' : ''}} {{inOn ? 'in' : ''}}" role="dialog" aria-label="圣诞快乐">
-  <view wx:if="{{stage === 'garland'}}" class="xbau xbau-tapsurface" bindtap="skip" hover-class="none">
+  <view wx:if="{{stage === 'garland'}}" class="xbau xbau-tapsurface {{flip ? 'flip' : ''}}" bindtap="skip" hover-class="none">
     <view class="xbau__pg xbau__pg--2">
       <canvas type="2d" id="xfSnow" class="xbau__snow" aria-hidden="true" />
       <view class="xbau__garland {{info.tiles.length > 3 ? 'two' : ''}}" role="list">
-        <view wx:for="{{info.tiles}}" wx:key="key" class="xbau__o {{index < lit ? 'on' : ''}}" role="listitem" aria-label="{{item.name}}">
+        <view wx:for="{{info.tiles}}" wx:key="key" class="xbau__o {{index < lit ? 'on' : ''}} {{swing ? 'swing' : ''}}" style="{{swing && sway[index] ? 'transform:' + sway[index] + ';' : ''}}" role="listitem" aria-label="{{item.name}}">
           <view class="xbau__str" style="height: {{item.l * 2}}rpx;" />
           <view class="xbau__ball"><image class="xbau__img" src="{{item.src}}" mode="aspectFill" /></view>
           <text class="xbau__cap">{{item.name}}</text>
@@ -22,7 +22,7 @@
     </view>
   </view>
 
-  <view wx:elif="{{stage === 'card'}}" class="xcard">
+  <view wx:elif="{{stage === 'card'}}" class="xcard {{cardIn ? 'in' : ''}}">
     <view class="xcard__c {{whole ? 'whole' : ''}}">
       <view class="xcard__hd"><image class="xcard__plate" src="{{info.plate}}" mode="aspectFill" /><view class="xcard__shade" /><text class="xcard__title">圣诞快乐</text></view>
       <view class="xcard__g" style="grid-template-columns: repeat({{info.cols}}, 1fr); grid-template-rows: repeat({{info.rows}}, 1fr);">

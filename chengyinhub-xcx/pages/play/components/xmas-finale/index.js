@@ -3,7 +3,9 @@
 //            → 一句话 +「拼成圣诞卡」;点任何地方提前揭开。雪只落在这一页的底层画布上(文字、按钮在它上面)。
 //   card     唯一的一张卡:照片逐格拼上(160ms),拼好镶金边、轻震;徽章、领取码;保存到相册 / 发给朋友 / 收好了
 //   done     底部面板升起:我的圣诞卡、结局提示、本城图鉴、再走一条、回到首页;cards = 我的圣诞卡列表
-// 只动 opacity / transform(类名过渡 + this.animate),不加 @keyframes;无声音;减少动态效果:不动、不下雪、直接到位。
+// 只动 opacity / transform / clip-path(类名过渡 + this.animate + 定时改 rotate),不加 @keyframes;无声音。
+// 彩球挂上之后按 xbauSwing 左右摆(±3°,4s,每颗提前 0.6s);拼卡时花环翻走、卡从底边翻出。
+// 减少动态效果:不摆、不翻、不下雪,色带和卡直接是终态。雪画布在字和按钮下面。
 const XP = require('../../utils/xmas-play.js');
 const toast = require('../../../../utils/toast.js');
 const { haptic } = require('../../../../utils/motion.js');
@@ -18,20 +20,20 @@ Component({
     info: { type: Object, value: null },
     reducedMotion: { type: Boolean, value: false },
   },
-  data: { stage: 'garland', bauble: BAUBLE, inOn: false, t1: false, gone: false, lit: 0, goOn: false, shown: 0, whole: false, sheetOn: false, cards: [], busy: false },
+  data: { stage: 'garland', bauble: BAUBLE, inOn: false, t1: false, gone: false, lit: 0, goOn: false, shown: 0, whole: false, sheetOn: false, cards: [], busy: false, swing: false, sway: [], flip: false, cardIn: false },
   observers: {
     info(v) { if (v && v.show && !this._started) { this._started = true; this._start(); } },
   },
   lifetimes: {
-    detached() { this._clear(); this._snowOff = true; },
+    detached() { this._clear(); this._snowOff = true; this._swingOff = true; },
   },
   methods: {
     _later(fn, ms) { (this._timers = this._timers || []).push(setTimeout(fn, ms)); },
-    _clear() { (this._timers || []).forEach(clearTimeout); this._timers = []; },
+    _clear() { (this._timers || []).forEach(clearTimeout); this._timers = []; this._swingOff = true; clearTimeout(this._swingT); },
     _buzz() { haptic({ type: 'light', reducedMotion: this.data.reducedMotion }); },
     _start() {
       const rm = this.data.reducedMotion;
-      this.setData({ stage: 'garland', inOn: rm, t1: rm, gone: false, lit: 0, goOn: false });
+      this.setData({ stage: 'garland', inOn: rm, t1: rm, gone: false, lit: 0, goOn: false, swing: false, sway: [], flip: false, cardIn: rm });
       if (rm) { this._reveal(); return; }
       this._later(() => this.setData({ inOn: true }), 16);
       const done = () => { this.setData({ t1: true }); this._later(() => this._reveal(), 900); };
@@ -49,6 +51,24 @@ Component({
       if (rm) { this.setData({ lit: n, goOn: true }); return; }
       for (let i = 1; i <= n; i++) this._later(() => this.setData({ lit: i }), 80 + (i - 1) * STEP_MS);
       this._later(() => { this.setData({ goOn: true }); this._buzz(); }, 300 + n * STEP_MS);
+      this._later(() => this._swing(n), 80 + Math.max(0, n - 1) * STEP_MS + 700);
+    },
+    /** 挂着的彩球左右摆(原型 xbauSwing)。落定之后才开始,免得和掉下来的过渡抢 transform。 */
+    _swing(n) {
+      if (this.data.reducedMotion || this._swingOff || !n) return;
+      const t0 = Date.now();
+      const tick = () => {
+        if (this._swingOff || this.data.stage !== 'garland' || this.data.flip) return;
+        const t = Date.now() - t0;
+        const sway = [];
+        for (let i = 0; i < n; i++) {
+          const phase = ((t + i * 600) % 4000) / 4000;
+          sway.push('rotate(' + (-Math.cos(phase * Math.PI * 2) * 3).toFixed(1) + 'deg)');
+        }
+        this.setData({ swing: true, sway: sway });
+        this._swingT = setTimeout(tick, 80);
+      };
+      tick();
     },
     skip() { this._reveal(); },
     /** 平静的雪(原型 xmSnow 40 片):画在花环页最底层的画布上;减少动态效果时不下 */
@@ -77,13 +97,24 @@ Component({
     },
     toCard() {
       const info = this.data.info;
-      if (!info || !this.data.goOn) return;
+      if (!info || !this.data.goOn || this.data.flip) return;
       XP.saveCard({ runKey: info.runKey, no: info.no, code: info.code, date: info.date, city: info.city, route: info.route,
         ending: info.ending, tiles: (info.tiles || []).map((t) => ({ name: t.name, own: t.own })), prize: info.prize ? info.prize.t : '' });
       this._snowOff = true;
+      this._swingOff = true;
+      clearTimeout(this._swingT);
+      if (this.data.reducedMotion) { this._openCard(); return; }
+      this.setData({ flip: true, swing: false });
+      this._later(() => this._openCard(), 520);
+    },
+    /** 花环翻走之后,圣诞卡从底边翻出来,照片再逐格拼上。 */
+    _openCard() {
+      const info = this.data.info;
+      if (!info) return;
       const rm = this.data.reducedMotion, n = (info.tiles || []).length;
-      this.setData({ stage: 'card', shown: rm ? n : 0, whole: rm });
+      this.setData({ stage: 'card', shown: rm ? n : 0, whole: rm, cardIn: rm, flip: false });
       if (rm) return;
+      this._later(() => this.setData({ cardIn: true }), 16);
       for (let i = 1; i <= n; i++) this._later(() => this.setData({ shown: i }), 200 + (i - 1) * TILE_MS);
       this._later(() => { this.setData({ whole: true }); this._buzz(); }, 300 + n * TILE_MS);
     },

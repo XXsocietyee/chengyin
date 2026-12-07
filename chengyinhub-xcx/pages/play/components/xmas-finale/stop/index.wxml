@@ -1,10 +1,10 @@
 <!-- 圣诞寻树 · 故事流里的一站(原型 nextCard 的 .nx.xnx):树的照片(点开看大图)→ 头一行 → 徽章 / 顺路经过 → 树名 → 标签 → 现场一句 → 最佳机位 / 顺路暖一暖 → 地址 → 我已到达 / 怎么走。
      走完收成照片 + 名字 + ✓。整卡的点按由外层 chfull__para 接(openKitStart);这里只接「看大图」「怎么走」。 -->
-<view class="xnx {{stop.done ? 'done xgot' : ''}}">
+<view class="xnx {{stop.done ? 'done xgot' : ''}} {{rm ? 'rm' : ''}}">
   <view wx:if="{{stop.pic && !bad}}" class="xnx__pic" catchtap="zoom" hover-class="cy-pressed" hover-stay-time="80" aria-role="button" aria-label="{{stop.name}}，点开看大图">
     <image class="xnx__img" src="{{stop.pic}}" mode="aspectFill" lazy-load binderror="onImgError" />
   </view>
-  <view wx:elif="{{stop.pic}}" class="xnx__pic"><view class="xnx__knit" /></view>
+  <view wx:elif="{{stop.pic}}" class="xnx__pic"><view class="xnx__knit {{knitOn ? 'on' : ''}}" /></view>
   <view class="xnx__b">
     <text class="xnx__k">{{stop.k}}</text>
     <view wx:if="{{stop.badge && !stop.done}}" class="xnx__badge"><text class="xnx__badge-i">{{stop.badgeNo}}</text><text>拍下这里，得徽章「{{stop.badge}}」</text></view>
