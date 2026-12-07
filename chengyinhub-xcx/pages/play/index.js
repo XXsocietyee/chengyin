@@ -105,7 +105,7 @@ const { pushScene, popScene, currentScene, exitDecision } = require('../../utils
 const finishRouteRecommendation = require('./finish-route-recommendation.js');
 const finishResult = require('./utils/finish-result.js');
 const { buildPlayRecap } = require('./recap.js'); const { buildFinishMedals, themeMedals } = require('./utils/finish-medals.js'); // 2026-10-22 完成页勋章堆
-const { summarizePuzzleScores } = require('./utils/play-puzzle-summary.js'); const chapterFlip = require('./utils/chapter-flip-data.js'); const flipGates = require('./components/chapter-flip/gates.js'); // 2026-10-28 章节翻转过场
+const { summarizePuzzleScores } = require('./utils/play-puzzle-summary.js'); const chapterFlip = require('./utils/chapter-flip-data.js'); // 2026-10-28 章节翻转过场
 const { normalizeAtmosphere, atmosphereClass, PRESETS: CHAPTER_ATMOSPHERES } = require('../../utils/chapter-atmosphere.js');
 const CHAPTER_ATMOSPHERE_VALUES = CHAPTER_ATMOSPHERES.map((item) => item.value);
 const {
@@ -180,7 +180,7 @@ const PLAY_STORY_CARD = Object.freeze({
 const { playerMapStyle, configured: mapStyleConfigured } = require('../../utils/map-style.js');
 const MAP_DARK = playerMapStyle();
 const kitCard = require('./utils/story-kit-card.js');
-const storyScene = require('./utils/story-scene.js'); const themeLook = require('./utils/theme-look.js'); const lookFx = require('./utils/look-fx.js'); /* 主题画面风格:风格层粒子 + 转场 + 故事字体 */
+const storyScene = require('./utils/story-scene.js'); const themeLook = require('./utils/theme-look.js'); const lookFx = require('./utils/look-fx.js'); const protoWorld = require('./utils/proto-world.js'); /* 主题画面风格:风格层粒子 + 转场 + 故事字体 */
 const lifeArchive = require('./utils/life-archive.js');
 const storyResume = require('./utils/story-resume.js'); const xmasPlay = require('./utils/xmas-play.js'); /* 圣诞寻树收尾(花环 → 圣诞卡 → 完成面板),挂钩见 _openFinale / _saveReadingPos */
 const { rightMoment, RIGHT_AUTO_MS } = require('./utils/answer-right-moment');
@@ -2035,7 +2035,7 @@ Page({
     if (!this.data.chapStory.show && !this.data.chapterFull) return;
     if (this.data.chapterGameAnchor) this.setData({ chapterGameAnchor: '' });
     const now = Date.now();
-    const top = e.detail.scrollTop || 0;
+    const top = e.detail.scrollTop || 0; if (e.detail.scrollHeight) this._storyScrollH = e.detail.scrollHeight;   // parity-20261207 原型 World.set(p):读到本章几成
     if (this._storyAt != null && top === this._storyTop) return;
     const dt = Math.max(8, now - (this._storyAt || now));
     this._storyVel = Math.abs(top - (this._storyTop || 0)) / dt * 16;
@@ -2184,7 +2184,7 @@ Page({
           if ((!that.data.chapStory.show && !that.data.chapterFull) || that._dust !== seed || that._playDisposed) return;
           // L01-034:被题卡 / 相册 / 全屏玩法盖住,或页面已进后台时不画,隔一会儿再看还盖不盖
           if (that._chfullCovered() || that._themeHidden) { that['_dustWait' + id] = setTimeout(loop, 400); return; }
-          ctx.clearRect(0, 0, W, H);
+          ctx.clearRect(0, 0, W, H); if (protoWorld.handles(that._look)) { if (!near) that._protoWorldFrame(ctx, cv, W, H); that['_raf' + id] = cv.requestAnimationFrame(loop); return; }   // parity-20261207 原型 World 背景(utils/play-look.js)
           const off = (that._storyTop || 0);
           // 换景:每帧往目标场景插一步(原型 k=0.025),只在远景那张画布上推进,近景读同一份
           if (!near) that._sceneCur = storyScene.step(that._sceneCur || storyScene.initial(that._sceneTarget || 'city'),
@@ -4445,25 +4445,6 @@ Page({
     if (!Array.isArray(chapter.blocks) || seen || this.data.storyIntro.show) { if (this._castGate(() => this.openChapterFull())) return; this.openChapterFull(); return; }
     this.setData({ storyIntro: Object.assign({ show: true, out: false, title: this.data.topicName || chapter.name || '', line: introLine(this.data.topicDesc) }, this._introBrief()) }, () => this._syncStatusBar());
   },
-  /** parity-20261207 原型 showBrief(出发前):有外观的主题,开场页换成原型的「出发前」版式 —— 眉标「出发前 · 午后」、
-   *  大标题、副标题、一排读数(分钟 / 公里 / 站 / 章)、第一站;没外观(老主题)仍是封面版。只放拿得到的真读数。 */
-  _introBrief() {
-    const look = this._look;
-    if (!look || look.legacy || !look.style) return { brief: false };
-    const nodes = this.data.nodes || [], meta = this._topicMeta || {}, first = nodes[0] || null;
-    const chapters = (this.data.chapterCards || []).filter((c) => c && !c.opening && !c.ending).length;
-    const stats = [
-      meta.totalTime ? { v: String(Math.round(meta.totalTime / 60)), k: '分钟' } : null,
-      meta.totalMileage ? { v: String(meta.totalMileage), k: '公里' } : null,
-      nodes.length ? { v: String(nodes.length), k: '站' } : null,
-      chapters ? { v: String(chapters), k: '章' } : null,
-    ].filter(Boolean);
-    const times = (look.times || []).map((t) => String(t).toLowerCase());
-    const when = { noon: '正午', dusk: '黄昏', night: '入夜' }[times[0]] || '午后';
-    // 末世:原型出发前的底是本配色的天气天色(weather.js WX[WEATHER_OF[pal]].sky),与雾门同一组色
-    const sky = String(look.style).toUpperCase() === 'SURVIVAL' ? flipGates.fogSkyFor(look, '') : null;
-    return { brief: true, sky: sky ? 'background:linear-gradient(180deg,' + sky.join(',') + ');' : '', kick: '出发前 · ' + when + (meta.city ? ' · ' + meta.city : ''), stats, firstName: first ? String(first.name || '') : '', firstAddr: first && !first.addressHidden ? String(first.address || '') : '' };
-  },
   /** 旁白(章节旁白 / 站点语音讲解 / 题面配音 / 故事流音频块)出声时把配乐压低,停了再抬回去。
    *  按来源计数:两路旁白交替时不会被先停的那路提前抬回。 */
   _duckBgm(source, on) {
@@ -5165,8 +5146,7 @@ Page({
     this._previewStartRows = d.startState || [];
     if (this.data.isPreview) { this._previewChapters = d.chapters || []; this._previewChapterIndex = 0; this._previewThoughts = d.thoughts || []; this._previewEndings = d.endings || []; }
     const mode = Number(d.mode) || 1, skipPack = d.productType !== undefined && d.productType !== 2;
-    that._noteStationImageContext(d);
-    that._topicMeta = { totalTime: Number(d.totalTime) || 0, totalMileage: d.totalMileage || '', city: d.city || '' };   // parity-20261207 开场「出发前」读数
+    that._noteStationImageContext(d); that._topicMeta = { totalTime: Number(d.totalTime) || 0, totalMileage: d.totalMileage || '', city: d.city || '' };   // parity-20261207 开场「出发前」读数
     const catalog = raw.map((n, i) => that.normNode(n, i, mode));
     const routeState = normalizeRouteState(d.routeState || { routeMode: d.routeMode });
     const nodes = applyRouteStateToNodes(catalog, routeState).map((node) => that._nodeForSetData(node));

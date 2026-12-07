@@ -431,7 +431,7 @@ page { background: var(--cy-color-bg-page); }
 .chfull__head{ padding:0 46rpx 15rpx; text-align:center; } /* ds-ok 原型 .settle padding 0 24px */
 .chfull__eyebrow{display:block;margin-top:var(--cy-space-1);font-size:var(--cy-type-caption);color:var(--cy-color-text-tertiary);font-weight:400;} /* ds-ok 原型 11px #E2C489 800 */
 .chfull__title{ display:block; margin-top:12rpx; font-size:50rpx; font-weight:700; line-height:var(--cy-leading-tight); color:#FFFFFF; } /* ds-ok 原型 .h2 26px/700 / 上 6px */
-.chfull__stage{position:absolute;inset:0;}
+.chfull__stage{position:absolute;inset:0;z-index:1;}
 .chfull__scroll{ height:100%; }
 /* 顶部工具区全部裁掉，正文只在工具下方显示。L01-043(业主 2026-11-24 默认 A):原先是滚动区上的 mask-image,
    每一帧滚动都要把整个滚动区离屏再合成一遍;改成压在滚动区上方、不随滚动的一条底色遮罩(按氛围配色),高度同原裁切线 --chfull-fade-end。
@@ -1544,7 +1544,7 @@ page { background: var(--cy-color-bg-page); }
 .fx-story{ position:fixed; left:0; right:0; top:0; bottom:0; z-index:106;
   background:var(--cy-color-bg-page); opacity:0; transition:opacity .26s ease; }
 .fx-story.is-open{ opacity:1; }
-.fx-story__dust{ position:absolute; left:0; right:0; top:0; bottom:0; width:100%; height:100%; }
+.fx-story__dust{ position:absolute; left:0; right:0; top:0; bottom:0; width:100%; height:100%; z-index:0; }   /* parity-20261207:远景画布现在画整张原型背景(不透明),压到正文(.chfull__stage z1)/ 顶栏之下 */
 .fx-story__dust--front{ z-index:3; pointer-events:none; }   /* 近景粒子压在字上,遮挡出景深 */
 /* 顶栏要有自己的渐隐:正文是从它底下滚过去的,不压住就会把章节名和返回钮糊掉(实拍抓到) */
 .fx-story__hd{ position:absolute; left:0; right:0; top:0; z-index:4; box-sizing:border-box;
@@ -2332,3 +2332,5 @@ page { background: var(--cy-color-bg-page); }
 .st-intro__fn{ margin-bottom:8rpx; font-size:29rpx; font-weight:600; color:var(--lk-ink, #FFFFFF); } /* ds-ok 原型定值 */
 .st-intro__fa{ font-size:24rpx; line-height:1.5; }
 .st-intro--brief .st-intro__go{ height:96rpx; border-radius:48rpx; font-size:29rpx; background:var(--lk-a, #E9E2D0); color:var(--lk-on-a, #0B0B0C); } /* ds-ok 原型定值 */
+/* parity-20261207 原型阅读面顶栏没有压底色带:背景走原型 World 时去掉 .fx-story__hd 的渐变 */
+.chfull.is-world .fx-story__hd { background: none; }
