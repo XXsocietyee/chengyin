@@ -28,7 +28,7 @@ function view(raw, chapters) {
     styles: themeLook.STYLES.map((s) => ({ value: s.value, label: s.label, sw: SWATCH[s.value], on: s.value === n.style && !xmas }))
       .concat([{ value: XMAS_TILE.value, label: XMAS_TILE.label, sw: SWATCH.XMAS, on: xmas }]),
     params: style.params.map((p) => ({ key: p.key, label: p.label, options: p.options.map((o) => ({ value: o[0], label: o[1], on: n.params[p.key] === o[0] })) })),
-    // 五档在每种风格里叫法不同(纸本 = 纸名,末世 = 天气,夜城 = 时段);圣诞没有配色行
+    // 五档在每种风格里叫法不同(纸本 = 纸名,末世 = 天气,城市 = 时段);圣诞没有配色行
     palettes: xmas ? [] : ATMOSPHERES.map((a) => ({ value: a.value, label: themeLook.paletteLabel(n.style, a.value), note: n.style === 'STARDUST' ? a.note : '', className: a.className, on: a.value === palette })),
     fonts: themeLook.STORY_FONTS.map((f) => ({ value: f[0], label: f[1], on: f[0] === n.storyFont })),
     // 文字动效:跟随风格(按风格的池子逐段轮换)或选成一种

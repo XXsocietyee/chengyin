@@ -27,7 +27,7 @@ var STYLES = [
       { key: 'volatility', label: '变化', options: [['CALM', '平稳'], ['SHIFTING', '多变'], ['VIOLENT', '剧烈']], def: 'SHIFTING' },
       { key: 'edge', label: '屏幕边缘', options: [['HP', '跟随体力'], ['FIXED', '固定'], ['OFF', '关闭']], def: 'HP' },
     ] },
-  { value: 'CYBER', label: '夜城', transition: 'SURGE',
+  { value: 'CYBER', label: '城市', transition: 'SURGE',
     params: [
       { key: 'neon', label: '霓虹', options: [['YELLOW_CYAN', '黄青'], ['CYAN_PINK', '青粉'], ['RED_CYAN', '红青']], def: 'YELLOW_CYAN' },
       { key: 'current', label: '电流', options: [['LOW', '弱'], ['MID', '中'], ['HIGH', '强']], def: 'MID' },
@@ -48,7 +48,7 @@ var STORY_FONTS = [
 // 主题配色(2026-10-30 业主:原「章节配色」提到主题层并改名):与章节配色同一套五档,每种风格把这五档映射成自己的底色。
 // 不设 = 各章沿用自己的章节配色,老主题外观不变。
 var PALETTES = [['DEFAULT', '黑'], ['BLUE', '绿'], ['RED', '红'], ['YELLOW', '黄'], ['WHITE', '白']];
-// xfer-20261207(业主决定 1):五档在每种风格里叫法不同 —— 纸本是五种真纸,末世是天气色,夜城是一天的时段(原型 palettes.js PAL_LABELS)。
+// xfer-20261207(业主决定 1):五档在每种风格里叫法不同 —— 纸本是五种真纸,末世是天气色,城市是一天的时段(原型 palettes.js PAL_LABELS)。
 var PALETTE_LABELS = {
   STARDUST: { DEFAULT: '黑', BLUE: '绿', RED: '红', YELLOW: '黄', WHITE: '白', XMAS: '圣诞' },
   PAPER: { DEFAULT: '乌金笺', BLUE: '牛皮纸', RED: '红格信笺', YELLOW: '旧纸', WHITE: '宣纸' },
@@ -59,14 +59,14 @@ var PALETTE_LABELS = {
 var XMAS = 'XMAS';
 // 末世:选配色(天气色)时顺手把天气参数换成对应的天气(原型里配色就是天气;这里天气仍是独立参数,作者可以再改)
 var SURVIVAL_PALETTE_CLIMATE = { DEFAULT: 'STORM', BLUE: 'SNOW', RED: 'SAND', YELLOW: 'CLEAR', WHITE: 'FOG' };
-/** 某风格下某档配色的名字(纸本 = 纸名,末世 = 天气,夜城 = 时段)。 */
+/** 某风格下某档配色的名字(纸本 = 纸名,末世 = 天气,城市 = 时段)。 */
 function paletteLabel(style, palette) {
   var t = PALETTE_LABELS[String(style || '').toUpperCase()] || PALETTE_LABELS.STARDUST;
   return t[String(palette || 'DEFAULT').toUpperCase()] || t.DEFAULT;
 }
 /** 是不是圣诞外观。 */
 function isXmas(look) { var n = normalizeLook(look); return n.style === 'STARDUST' && n.palette === XMAS; }
-// 底图(2026-11-22 业主):作者可单独选一套,与 utils/map-style.js KINDS 同口径;不设 = 按风格(纸本 paper、夜城 2077、其余 black)。
+// 底图(2026-11-22 业主):作者可单独选一套,与 utils/map-style.js KINDS 同口径;不设 = 按风格(纸本 paper、城市 2077、其余 black)。
 var MAPS = [['white', '白'], ['black', '黑'], ['paper', '纸本'], ['2077', '2077']];
 // 末世每章的时间段(2026-10-30 业主):按章节顺序存成数组,空串 = 这一章不设;只染天光,不画景物。
 var TIMES = [['DAWN', '清晨'], ['NOON', '正午'], ['DUSK', '日落'], ['NIGHT', '夜晚']];

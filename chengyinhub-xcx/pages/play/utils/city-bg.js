@@ -1,4 +1,4 @@
-// 城市(夜城 CYBER)的街景背景(xfer-20261207,业主决定 2:three.js 的 3D 街道不进客户端,改成预渲染的图放 OSS)。
+// 城市(CYBER,原名夜城)的街景背景(xfer-20261207,业主决定 2:three.js 的 3D 街道不进客户端,改成预渲染的图放 OSS)。
 // 图是原型 web/src/world/city.js 的同一个模型、同一套五个时段的灯光与机位逐帧渲染出来的静帧(每个时段 3 帧),
 // 源文件在仓库根 assets/xfer-20261207/city/,清单 docs/handoff/xfer-20261207-oss-manifest-looks.json,业主一次传上 OSS。
 // 模型:"Littlest Tokyo" · Glen Fox · CC BY 4.0 —— 署名必须跟着图出现(CREDIT)。
@@ -15,4 +15,12 @@ function cityBgFor(look, frame) {
   return BASE + 'city-' + pal + '-' + f + '.jpg';
 }
 
-module.exports = { BASE: BASE, CREDIT: CREDIT, FRAMES: FRAMES, cityBgFor: cityBgFor };
+/** 章序号 → 帧号:当前章在章节卡里的下标(找不到 = 第 0 章)。wave-2 默认「城市静帧按章轮换」。 */
+function frameForChapter(cards, chapterId) {
+  var list = Array.isArray(cards) ? cards : [];
+  var id = chapterId == null ? '' : String(chapterId);
+  for (var i = 0; i < list.length; i++) if (list[i] && list[i].id != null && String(list[i].id) === id) return i;
+  return 0;
+}
+
+module.exports = { BASE: BASE, CREDIT: CREDIT, FRAMES: FRAMES, cityBgFor: cityBgFor, frameForChapter: frameForChapter };
