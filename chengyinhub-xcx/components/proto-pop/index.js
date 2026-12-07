@@ -9,7 +9,7 @@
  * 关:点遮罩 / ✕ 发 close;按钮发 action(detail.value)。宿主把 show 置 false 后本组件先跑收回动画再卸载。 */
 const reducedMotionBehavior = require('../../behaviors/reduced-motion.js');
 const { haptic } = require('../../utils/motion.js');
-const { tearUrl, rough, lookKind } = require('./deckle.js');
+const { tearUrl, rough, lookKind, lookPal } = require('./deckle.js');
 const { pressOrigin, openCmd, closeCmd } = require('./origin.js');
 
 const OUT_MS = 300;   /* 原型 popw.out 0.25s 淡出 + 收回弹簧(k700 c52)大约 0.3s */
@@ -28,10 +28,10 @@ Component({
     modal: { type: Boolean, value: false },          /* 原型 o.modal:点遮罩不关 */
     origin: { type: Object, value: null },           /* 显式起点(px 矩形);不给就取刚按下的控件 */
   },
-  data: { _on: false, _in: false, _cmd: '', _kind: 'base', _tear: '', _rough: [] },
+  data: { _on: false, _in: false, _cmd: '', _kind: 'base', _pal: 'default', _tear: '', _rough: [] },
   observers: {
     show(v) { if (!this._attached) return; if (v) this._open(); else this._close(); },
-    look(v) { this.setData({ _kind: lookKind(v) }); },
+    look(v) { this.setData({ _kind: lookKind(v), _pal: lookPal(v) }); },
   },
   lifetimes: {
     attached() { this._attached = true; if (this.data.show) this._open(); },
@@ -45,7 +45,7 @@ Component({
       const kind = lookKind(this.data.look);
       const acts = this.data.acts || [];
       const seed = this._seed || (this._seed = 1 + Math.floor(Math.random() * 1e9));
-      this.setData({ _on: true, _in: false, _kind: kind, _rough: kind === 'paper' ? acts.map((a, i) => rough(seed + i + 1)) : [] }, () => {
+      this.setData({ _on: true, _in: false, _kind: kind, _pal: lookPal(this.data.look), _rough: kind === 'paper' ? acts.map((a, i) => rough(seed + i + 1)) : [] }, () => {
         const from = this.data.origin || pressOrigin(this);
         const seq = this._seq;
         this.createSelectorQuery().select('.pp').boundingClientRect((r) => {

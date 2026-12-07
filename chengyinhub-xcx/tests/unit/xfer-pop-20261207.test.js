@@ -198,7 +198,9 @@ test('游玩页:右上角「更多」角菜单换成原型 openTools 底部卡,�
   for (const label of ['扫成员票核销', '整团结算', '同行者榜', '扫码到达', '动态效果', '背景音乐', '旁白']) assert.ok(rows.includes(label), `${label} 仍在卡里`)
   assert.match(wxml.slice(open, open + 400), /out="\{\{toolsOut\}\}" look="\{\{lookClass\}\}" title="\{\{topicName\}\}" reduced-motion="\{\{reducedMotion\}\}" bind:close="toggleSessionTools"/)
   assert.match(read('pages/play/index.json'), /"tools-sheet": "\.\/components\/tools-sheet\/index"/)
-  assert.match(read('pages/play/index.wxss'), /@import "\.\/components\/tools-sheet\/rows\.wxss";/)
+  assert.match(read('pages/play/index.wxss'), /@import "\/components\/proto-pop\/sheet\/rows\.wxss";/)
+  // 工具卡是主包通用底部卡的薄壳(游玩分包 est 余量只够一层壳),没有按下记录时从右上角 ⋯ 长出来
+  assert.match(read('pages/play/components/tools-sheet/index.wxml'), /<proto-sheet show="\{\{show\}\}" out="\{\{out\}\}" look="\{\{look\}\}" kicker="游玩工具" title="\{\{title\}\}" anchor="\.fx-story__act, \.fx-lhd__more"[^>]*><slot \/><\/proto-sheet>/)
   // 整页按下弹簧 + 弹层起点
   assert.match(wxml, /<wxs src="\.\.\/\.\.\/utils\/wxs\/press\.wxs" module="press" \/>/)
   assert.match(wxml.split('\n')[0], /bindtouchstart="\{\{press\.down\}\}" bindtouchend="\{\{press\.up\}\}" bindtouchcancel="\{\{press\.up\}\}" data-press-sel="play" data-press-origin="1" data-press-rm="\{\{reducedMotion\}\}"/)
@@ -207,17 +209,20 @@ test('游玩页:右上角「更多」角菜单换成原型 openTools 底部卡,�
   assert.match(js, /\}, 380\);/, '等卡收回 ⋯ 再卸载')
 })
 
-test('弹层材质:四种外观各一套 --lkp-*,纸本纸纹走 OSS;新文件不加关键帧、不 transition: all、不描边', () => {
-  const tokens = read('pages/play/look-tokens.wxss')
-  assert.equal(read('pages/publish/fabu/look-tokens.wxss'), tokens)
-  for (const sel of ['.look--stardust {', '.look--paper {', '.look--survival {', '.look--cyber {']) assert.ok(tokens.includes(sel + ' --lkp-ink'), sel)
+test('弹层材质:四种外观各一套 --lkp-*(按 lookClass 的外观 × 配色),纸本纸纹走 OSS;新文件不加关键帧、不 transition: all、不描边', () => {
+  const tokens = read('components/proto-pop/palette.wxss')
+  for (const sel of ['.lk--stardust {', '.lk--paper {', '.lk--survival {', '.lk--cyber {']) assert.ok(tokens.includes(sel + ' --lkp-ink'), sel)
+  for (const f of ['components/proto-pop/index.wxss', 'components/proto-pop/sheet/index.wxss']) assert.match(read(f), /@import "\.\.?\/palette\.wxss";/)
+  assert.match(read('components/proto-pop/sheet/index.wxml'), /class="shw tsh-mask lk--\{\{_kind\}\} pal--\{\{_pal\}\}/)
+  const D = require('../../components/proto-pop/deckle.js')
+  assert.equal(D.lookPal('look--survival look-palette--white'), 'white'); assert.equal(D.lookPal('look--paper'), 'default')
   for (const k of ['default', 'blue', 'red', 'yellow', 'white']) assert.ok(tokens.includes(`https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/xfer-20261207/pop/pop-paper-${k}.jpg`), k)
   const manifest = JSON.parse(fs.readFileSync(path.join(ROOT, '../docs/handoff/xfer-20261207-oss-manifest-cloud-pop.json'), 'utf8'))
   for (const [local, key] of Object.entries(manifest.files)) {
     assert.ok(fs.existsSync(path.join(ROOT, '..', local)), local)
     assert.equal(key, local.replace(/^assets\//, 'upload/'))
   }
-  for (const f of ['components/proto-pop/index.wxss', 'pages/play/components/tools-sheet/index.wxss', 'pages/play/components/tools-sheet/rows.wxss']) {
+  for (const f of ['components/proto-pop/index.wxss', 'components/proto-pop/palette.wxss', 'components/proto-pop/sheet/index.wxss', 'components/proto-pop/sheet/rows.wxss']) {
     const css = read(f)
     assert.ok(!/@keyframes/.test(css), `${f} 不新增关键帧`)
     assert.ok(!/transition:\s*all/.test(css), `${f} 不 transition: all`)

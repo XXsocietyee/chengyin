@@ -1,3 +1,4 @@
+@import "./palette.wxss";
 /* proto-pop —— 原型 world.css .popw/.pop(基础)+ popskin.css 每外观一种弹层材质。1px = 1.923rpx(390 宽稿)。
  * 没有描边:边是玻璃的色散(星尘 / 末世)、纸的毛边(纸本)、或一道线路色条(城市)。
  * 只做 background-color / opacity 的过渡;形状的长出 / 收回由 morph.wxs 在视图层写 translate / scale。 */

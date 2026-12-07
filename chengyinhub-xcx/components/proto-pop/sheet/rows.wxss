@@ -1,5 +1,5 @@
 /* 游玩工具卡里的行(xfer-20261207 POP 车道,原型 v4.css .list .row / .row__b / .row>.ic + games.css .audrow__sw)。
- * 行节点在页面里(插槽),页面 index.wxss 一行 @import 本文件;只在 <tools-sheet class="tsh-host"> 里生效,漫游抽屉的 .drow 不受影响。
+ * 行节点在页面里(插槽),游玩页 index.wxss 一行 @import 本文件(放主包:游玩分包 est 余量不够);只在 <tools-sheet class="tsh-host"> 里生效,漫游抽屉的 .drow 不受影响。
  * 字色继承卡面(各外观在 tools-sheet 里给),弱字读卡面给的 --tsh-mute。 */
 .tsh-host .drow { gap: 27rpx; padding: 27rpx 0; min-height: 92rpx; color: inherit; border-top: 1rpx solid rgba(127,127,127,.18); } /* ds-ok 原型 .row gap 14 / padding 14 0 / 上边 .5px */
 .tsh-host .drow:first-child { border-top: 0; } /* ds-ok 原型逐值(popskin.css / v4.css,px×1.923) */

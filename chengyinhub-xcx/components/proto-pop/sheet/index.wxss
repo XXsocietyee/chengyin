@@ -1,4 +1,5 @@
-/* tools-sheet —— 原型 v4.css .shw/.sh/.sh__* + popskin.css 底部卡材质(.sh:not(.neutral))+ games.css .shm 内容清出。1px = 1.923rpx。
+@import "../palette.wxss";
+/* proto-pop/sheet —— 原型 v4.css .shw/.sh/.sh__* + popskin.css 底部卡材质(.sh:not(.neutral))+ games.css .shm 内容清出。1px = 1.923rpx。
  * 卡贴底,左右下各 8px,最高到顶下 100px;没有描边。长出 / 收回 / 拖拽由 components/proto-pop/morph.wxs 在视图层写 clip-path / transform。 */
 .shw { position: fixed; left: 0; top: 0; right: 0; bottom: 0; z-index: 107; background-color: rgba(0,0,0,0); transition: background-color .35s; } /* ds-ok 原型 .shw */
 .shw.is-on { background-color: rgba(0,0,0,.45); } /* ds-ok 原型 .shw.on */

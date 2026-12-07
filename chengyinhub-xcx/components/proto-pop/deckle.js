@@ -57,4 +57,10 @@ function lookKind(look) {
   return m ? m[1] : 'base';
 }
 
-module.exports = { rng, tearEdge, tearUrl, rough, lookKind };
+/* 页面 lookClass → 配色档(弹层材质里随配色变的几项按它取值,见 palette.wxss) */
+function lookPal(look) {
+  const m = /look-palette--(\w+)/.exec(String(look || ''));
+  return m ? m[1] : 'default';
+}
+
+module.exports = { rng, tearEdge, tearUrl, rough, lookKind, lookPal };

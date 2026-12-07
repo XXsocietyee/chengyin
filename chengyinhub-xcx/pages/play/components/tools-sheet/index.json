@@ -2,6 +2,6 @@
   "component": true,
   "styleIsolation": "isolated",
   "usingComponents": {
-    "cy-icon": "/components/cy/icon/index"
+    "proto-sheet": "/components/proto-pop/sheet/index"
   }
 }
