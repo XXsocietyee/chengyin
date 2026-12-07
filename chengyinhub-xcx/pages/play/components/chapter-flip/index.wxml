@@ -35,7 +35,14 @@
     <view class="cf__book-t">{{info.title}}</view>
     <view class="cf__book-rule"></view>
   </view>
-  <view class="cf__copy {{startIn ? 'is-in' : ''}} {{quiet ? 'is-quiet' : ''}}" wx:if="{{copy && !info.book}}" aria-hidden="true">
+  <!-- parity-20261207 原型 gateCaption:章序 · 站数 / 章名 / 说明 / 「开始阅读」,四行依次浮上(只动 opacity / transform);屏上任意处仍可点 -->
+  <view class="cf__cap {{capIn ? 'is-in' : ''}}" wx:if="{{cap}}">
+    <view class="cf__ck">{{cap.k}}</view>
+    <view class="cf__ct">{{cap.t}}</view>
+    <view class="cf__cd" wx:if="{{cap.d}}">{{cap.d}}</view>
+    <view class="cf__go" catchtap="onTap" aria-role="button" aria-label="开始阅读" hover-class="cf-pressed" hover-stay-time="80">开始阅读</view>
+  </view>
+  <view class="cf__copy {{startIn ? 'is-in' : ''}} {{quiet ? 'is-quiet' : ''}}" wx:if="{{copy && !info.book && !cap}}" aria-hidden="true">
     <view class="cf__k"><text wx:for="{{copy.k}}" wx:key="index" class="cf__c {{item.n ? 'is-n' : ''}}">{{item.c}}</text></view>
     <view class="cf__t"><text wx:for="{{copy.t}}" wx:key="index" class="cf__c {{item.n ? 'is-n' : ''}}">{{item.c}}</text></view>
     <view class="cf__d" wx:if="{{copy.d.length}}"><text wx:for="{{copy.d}}" wx:key="index" class="cf__c {{item.n ? 'is-n' : ''}}">{{item.c}}</text></view>

@@ -18,11 +18,11 @@ const HAS_IMG = fs.existsSync(path.join(__dirname, '_fixtures/parity'));
 
 // 与原型 GAMES 同一组主题与外观(web/src/world/data.js 的 look,调色板键大写成小程序枚举)
 const THEMES = {
-  一猫三主: { id: '9914601', look: { style: 'STARDUST', palette: 'DEFAULT' }, city: [31.2096, 121.4505] },
-  迟到情书: { id: '9913301', look: { style: 'PAPER', palette: 'YELLOW' }, city: [39.1196, 117.2017] },
-  七封信: { id: '9913601', look: { style: 'PAPER', palette: 'BLUE' }, city: [31.2165, 121.4365] },
-  爷爷的画: { id: '9914001', look: { style: 'SURVIVAL', palette: 'BLUE', climate: 'RAIN' }, city: [30.2590, 120.1480] },
-  旧物罢工: { id: '9914301', look: { style: 'CYBER', palette: 'DEFAULT' }, city: [31.2240, 121.4680] },
+  一猫三主: { cityName: '上海', id: '9914601', look: { style: 'STARDUST', palette: 'DEFAULT' }, city: [31.2096, 121.4505] },
+  迟到情书: { cityName: '天津', id: '9913301', look: { style: 'PAPER', palette: 'YELLOW' }, city: [39.1196, 117.2017] },
+  七封信: { cityName: '上海', id: '9913601', look: { style: 'PAPER', palette: 'BLUE' }, city: [31.2165, 121.4365] },
+  爷爷的画: { cityName: '杭州', id: '9914001', look: { style: 'SURVIVAL', palette: 'BLUE', climate: 'RAIN' }, city: [30.2590, 120.1480] },
+  旧物罢工: { cityName: '上海', id: '9914301', look: { style: 'CYBER', palette: 'DEFAULT' }, city: [31.2240, 121.4680] },
 };
 
 const img = (name) => (HAS_IMG && fs.existsSync(path.join(__dirname, '_fixtures/parity', name)) ? IMG + name : '');
@@ -51,7 +51,7 @@ function convert(name) {
     };
   });
   return {
-    topicId: t.id, topicName: t.name, topicDesc: t.subtitle, topicCover: cover, mode: 1, productType: 1,
+    topicId: t.id, topicName: t.name, topicDesc: t.subtitle, topicCover: cover, mode: 1, productType: 1, totalTime: t.totalTime, totalMileage: t.totalMileage, city: meta.cityName,
     look: meta.look, chapters: chapters.filter((c) => !c.ending), endings: chapters.filter((c) => c.ending), nodes,
   };
 }

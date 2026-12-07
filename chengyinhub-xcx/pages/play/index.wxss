@@ -2317,3 +2317,18 @@ page { background: var(--cy-color-bg-page); }
 .play--reduced-motion .gp2__cd-fill, .play--reduced-motion .fd-ritual__ring{ transition:none; }
 @media (prefers-reduced-motion: reduce){ .gp2__cd-fill, .fd-ritual__ring{ transition:none; } }
 .chfull__kit{ --pk-es-reel-h:860rpx; --pk-es-q-display:none; } /* ds-ok 原内联字面值;单列一条,首条 .chfull__kit 须与发布页预览变量逐条一致 */
+/* parity-20261207 原型 showBrief(world.css .brief__c / .kick / .brief__t / .brief__s / .brief__meta / .brief__first / .brief__acts,390 宽稿 ×1.923rpx):
+   有外观的主题开场 = 「出发前」:不铺封面,外观底色 / 纸纹,文字从上方 269rpx 起排;主按钮取外观主色 */
+.st-intro--brief{ background-color:var(--lk-bg, #0A0A0A); background-image:var(--lk-tex, none); padding:0 54rpx calc(env(safe-area-inset-bottom) + 77rpx); } /* ds-ok 回落原型定值 */
+.st-intro--brief .st-intro__body{ justify-content:flex-start; padding-top:269rpx; }
+.st-intro--brief .st-intro__k{ font-size:23rpx; font-weight:600; letter-spacing:.22em; color:var(--lk-mute, rgba(255,255,255,.6)); } /* ds-ok 原型定值 */
+.st-intro--brief .st-intro__t{ margin-top:27rpx; font-size:88rpx; font-weight:400; line-height:1.12; letter-spacing:.01em; font-family:var(--lk-fd, inherit); color:var(--lk-ink, #FFFFFF); } /* ds-ok 原型定值 */
+.st-intro--brief .st-intro__line{ margin-top:27rpx; max-width:577rpx; font-size:29rpx; line-height:1.75; color:var(--lk-mute, rgba(255,255,255,.6)); } /* ds-ok 原型定值 */
+.st-intro__meta{ display:flex; gap:31rpx; margin-top:42rpx; font-size:23rpx; font-weight:600; letter-spacing:.06em; color:var(--lk-mute, rgba(255,255,255,.6)); } /* ds-ok 原型定值 */
+.st-intro__m{ display:flex; flex-direction:column; }
+.st-intro__mv{ margin-bottom:12rpx; font-size:42rpx; line-height:1; font-weight:700; font-variant-numeric:tabular-nums; color:var(--lk-ink, #FFFFFF); } /* ds-ok 原型定值 */
+.st-intro__first{ display:flex; gap:19rpx; align-items:flex-start; margin-top:46rpx; color:var(--lk-a, #E9E2D0); } /* ds-ok 原型定值 */
+.st-intro__fb{ display:flex; flex-direction:column; color:var(--lk-mute, rgba(255,255,255,.6)); } /* ds-ok 原型定值 */
+.st-intro__fn{ margin-bottom:8rpx; font-size:29rpx; font-weight:600; color:var(--lk-ink, #FFFFFF); } /* ds-ok 原型定值 */
+.st-intro__fa{ font-size:24rpx; line-height:1.5; }
+.st-intro--brief .st-intro__go{ height:96rpx; border-radius:48rpx; font-size:29rpx; background:var(--lk-a, #E9E2D0); color:var(--lk-on-a, #0B0B0C); } /* ds-ok 原型定值 */

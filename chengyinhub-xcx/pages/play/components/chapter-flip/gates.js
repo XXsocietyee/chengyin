@@ -81,6 +81,14 @@ function fogSky(bgHex) {
   return [mix(1.35), mix(1), mix(0.6)];
 }
 
+/* parity-20261207 原型 weather.js WX[WEATHER_OF[palette]].sky:末世雾门的天色按配色取对应天气(黄=晴 蓝=雪 默认=暴雨 白=雾;红 = 沙尘,原型无此天,退回暴雨) */
+const WX_SKY = { clear: ['#2D5A9C', '#4E7DBC', '#A6C0E2'], snow: ['#AFC4DF', '#7D93AF', '#5C7390'], storm: ['#1A2233', '#10172A', '#090D18'], rain: ['#7C98B6', '#557290', '#3D566F'], fog: ['#BDB9AE', '#C1C5C4', '#7B8784'] }; /* ds-ok 原型天色 */
+const WEATHER_OF = { YELLOW: 'clear', BLUE: 'snow', DEFAULT: 'storm', RED: 'storm', WHITE: 'fog' };
+function fogSkyFor(look, bgHex) {
+  const pal = String((look && look.palette) || '').toUpperCase();
+  return WEATHER_OF[pal] ? WX_SKY[WEATHER_OF[pal]].slice() : fogSky(bgHex);
+}
+
 /** 毛笔逐字:第 i 个字从 at(i) 起写,每字 per 毫秒;返回 0..1 的写出比例。reduced = 全部写好。 */
 function brushProgress(i, elapsed, per, start, reduced) {
   if (reduced) return 1;
@@ -88,4 +96,11 @@ function brushProgress(i, elapsed, per, start, reduced) {
   return t < 0 ? 0 : t > 1 ? 1 : t;
 }
 
-module.exports = { variantFor, chineseNo, boardPoints, drawSeal, fogSky, brushProgress, FONT };
+/** 章首文字浮上的时刻(ms,原型 gates.js 每道门的 cap.classList.add('on')):
+ *  三棱锥第一章升起 1100、之后转一面 380+260;站牌点阵 1700+30;纸本盖印后 1800;雾里写完数字 ≈1900;圣诞针织翻起 1100 */
+function captionAt(variant, n) {
+  if (variant === 'pyramid') return n > 1 ? 640 : 1100;
+  return { board: 1730, brush: 1800, fog: 1700, knit: 1100 }[variant] || 1100;
+}
+
+module.exports = { captionAt, variantFor, chineseNo, boardPoints, drawSeal, fogSky, fogSkyFor, brushProgress, FONT };

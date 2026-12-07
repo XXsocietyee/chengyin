@@ -105,7 +105,7 @@ const { pushScene, popScene, currentScene, exitDecision } = require('../../utils
 const finishRouteRecommendation = require('./finish-route-recommendation.js');
 const finishResult = require('./utils/finish-result.js');
 const { buildPlayRecap } = require('./recap.js'); const { buildFinishMedals, themeMedals } = require('./utils/finish-medals.js'); // 2026-10-22 完成页勋章堆
-const { summarizePuzzleScores } = require('./utils/play-puzzle-summary.js'); const chapterFlip = require('./utils/chapter-flip-data.js'); // 2026-10-28 章节翻转过场
+const { summarizePuzzleScores } = require('./utils/play-puzzle-summary.js'); const chapterFlip = require('./utils/chapter-flip-data.js'); const flipGates = require('./components/chapter-flip/gates.js'); // 2026-10-28 章节翻转过场
 const { normalizeAtmosphere, atmosphereClass, PRESETS: CHAPTER_ATMOSPHERES } = require('../../utils/chapter-atmosphere.js');
 const CHAPTER_ATMOSPHERE_VALUES = CHAPTER_ATMOSPHERES.map((item) => item.value);
 const {
@@ -4443,7 +4443,26 @@ Page({
     const seen = !this.data.isPreview && !!storyResume.read(this._runSessionScope()).intro;
     // 角色 Cast v1:开场页(开始游戏)在前,起名(C)与人物表(E1)在它之后、正文之前;没有开场页时直接先过角色门
     if (!Array.isArray(chapter.blocks) || seen || this.data.storyIntro.show) { if (this._castGate(() => this.openChapterFull())) return; this.openChapterFull(); return; }
-    this.setData({ storyIntro: { show: true, out: false, title: this.data.topicName || chapter.name || '', line: introLine(this.data.topicDesc) } }, () => this._syncStatusBar());
+    this.setData({ storyIntro: Object.assign({ show: true, out: false, title: this.data.topicName || chapter.name || '', line: introLine(this.data.topicDesc) }, this._introBrief()) }, () => this._syncStatusBar());
+  },
+  /** parity-20261207 原型 showBrief(出发前):有外观的主题,开场页换成原型的「出发前」版式 —— 眉标「出发前 · 午后」、
+   *  大标题、副标题、一排读数(分钟 / 公里 / 站 / 章)、第一站;没外观(老主题)仍是封面版。只放拿得到的真读数。 */
+  _introBrief() {
+    const look = this._look;
+    if (!look || look.legacy || !look.style) return { brief: false };
+    const nodes = this.data.nodes || [], meta = this._topicMeta || {}, first = nodes[0] || null;
+    const chapters = (this.data.chapterCards || []).filter((c) => c && !c.opening && !c.ending).length;
+    const stats = [
+      meta.totalTime ? { v: String(Math.round(meta.totalTime / 60)), k: '分钟' } : null,
+      meta.totalMileage ? { v: String(meta.totalMileage), k: '公里' } : null,
+      nodes.length ? { v: String(nodes.length), k: '站' } : null,
+      chapters ? { v: String(chapters), k: '章' } : null,
+    ].filter(Boolean);
+    const times = (look.times || []).map((t) => String(t).toLowerCase());
+    const when = { noon: '正午', dusk: '黄昏', night: '入夜' }[times[0]] || '午后';
+    // 末世:原型出发前的底是本配色的天气天色(weather.js WX[WEATHER_OF[pal]].sky),与雾门同一组色
+    const sky = String(look.style).toUpperCase() === 'SURVIVAL' ? flipGates.fogSkyFor(look, '') : null;
+    return { brief: true, sky: sky ? 'background:linear-gradient(180deg,' + sky.join(',') + ');' : '', kick: '出发前 · ' + when + (meta.city ? ' · ' + meta.city : ''), stats, firstName: first ? String(first.name || '') : '', firstAddr: first && !first.addressHidden ? String(first.address || '') : '' };
   },
   /** 旁白(章节旁白 / 站点语音讲解 / 题面配音 / 故事流音频块)出声时把配乐压低,停了再抬回去。
    *  按来源计数:两路旁白交替时不会被先停的那路提前抬回。 */
@@ -5147,6 +5166,7 @@ Page({
     if (this.data.isPreview) { this._previewChapters = d.chapters || []; this._previewChapterIndex = 0; this._previewThoughts = d.thoughts || []; this._previewEndings = d.endings || []; }
     const mode = Number(d.mode) || 1, skipPack = d.productType !== undefined && d.productType !== 2;
     that._noteStationImageContext(d);
+    that._topicMeta = { totalTime: Number(d.totalTime) || 0, totalMileage: d.totalMileage || '', city: d.city || '' };   // parity-20261207 开场「出发前」读数
     const catalog = raw.map((n, i) => that.normNode(n, i, mode));
     const routeState = normalizeRouteState(d.routeState || { routeMode: d.routeMode });
     const nodes = applyRouteStateToNodes(catalog, routeState).map((node) => that._nodeForSetData(node));

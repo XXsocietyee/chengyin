@@ -67,7 +67,7 @@ Component({
     card: { type: Object, value: null },            // xfer-20261207 通关纪念卡:{ cover, kicker, chapters:[], photos:[], no }
   },
   data: { ambient: null, copy: null, quiet: false, cta: false, out: false, endCard: null, endIn: false, endOut: false, endStats: [], start: false, startIn: false,
-    variant: 'dots', knitIn: false, souvenir: null, souvenirOn: false, souvenirBack: false },
+    variant: 'dots', knitIn: false, cap: null, capIn: false, souvenir: null, souvenirOn: false, souvenirBack: false },
   lifetimes: {
     ready() {
       this.createSelectorQuery().select('#cf').fields({ node: true, size: true }).exec((res) => {
@@ -133,6 +133,13 @@ Component({
           if (this._gone) return;
           const oc = this._off(AW, AH), g = oc.getContext('2d');
           let G;
+          if (img && this.data.mode !== 'finale') {
+            // parity-20261207 原型 gatePyramid:章节门三面就是章节照片本身(彩色、铺满),不做丝网 / 线刻印刷处理
+            const s = Math.max(AW / img.width, AH / img.height);
+            g.drawImage(img, (AW - img.width * s) / 2, (AH - img.height * s) / 2, img.width * s, img.height * s);
+            this._art[i] = { canvas: oc, style: 'photo' };
+            return;
+          }
           if (img) {
             const s = Math.max(AW / img.width, AH / img.height);
             g.drawImage(img, (AW - img.width * s) / 2, (AH - img.height * s) / 2, img.width * s, img.height * s);
@@ -187,7 +194,13 @@ Component({
       const info = this.data.info || {};
       if (this._ctx && info.number) this._gateIntro(info);
       this.setData({ start: true });
-      if (info.number) ambient.start(this, { cx: this._cx, cy: this._cy });   /* 细节打磨 S2:章节号背后的光晕呼吸与星尘 */
+      // parity-20261207:有外观的章节门用原型的章首(gates.js gateCaption):第N章 · M 站 / 章名 / 说明 / 开始阅读;出现时刻跟原型每道门一致
+      if (this.data.mode === 'gate' && this._v !== 'dots' && !info.book) {
+        const n = parseInt(info.number, 10) || 0, st = (info.stats || []).find((x) => x && x.k === '站');
+        this.setData({ cap: { k: (n ? '第' + G.chineseNo(n) + '章' : '序章') + (st ? ' · ' + st.v + ' 站' : ''), t: info.title || '', d: info.desc || '' } });
+        this._at(() => this.setData({ capIn: true }), G.captionAt(this._v, n));
+      }
+      if (info.number && !this.data.cap) ambient.start(this, { cx: this._cx, cy: this._cy });   /* 细节打磨 S2:章节号背后的光晕呼吸与星尘 */
       this._at(() => this.setData({ startIn: true }), 40);
       this._decode(info, fromEnd ? RM.READ_RISE_MS : RM.READ_STAGGER_MS);   // 原 500 / 300;2026-11-22 业主:章节印(底部转圈的点阵圆)整个去掉
       this._at(() => this.setData({ cta: true }), fromEnd ? RM.READ_TRANSITION_MS : RM.READ_RISE_MS);   // 原 1100 / 900;按钮一出现就能点,屏上任意处本来就能点
@@ -416,18 +429,21 @@ Component({
     },
     _drawPyramid(ctx, now) {
       const sc = this._scene;
-      const k = this.data.reducedMotion ? 1 : E.clamp01((now - sc.t0) / 600);
-      sc.a = sc.show ? Math.max(sc.from, E.easeOutCubic(k)) : 0;
+      // parity-20261207 原型 .pyr.rise:1.4s cubic-bezier(.2,.8,.2,1),从 opacity 0 / translateY 30 / scale .9 升起(通关仍是原来 600ms 的弹出)
+      const gate = this.data.mode === 'gate', dur = gate ? 1400 : 600;
+      const k = this.data.reducedMotion ? 1 : E.clamp01((now - sc.t0) / dur), ek = gate ? E.easeOutQuart(k) : E.easeOutCubic(k);
+      sc.a = sc.show ? Math.max(sc.from, ek) : 0;
       if (sc.a <= 0.01) return;
-      const scale = this._S * (0.86 + 0.14 * E.easeOutBack(k));
-      let cx = this._cx, cy = this._cy + (1 - k) * 16 * this._S;
+      const scale = this._S * (gate ? 0.9 + 0.1 * ek : 0.86 + 0.14 * E.easeOutBack(k));
+      let cx = this._cx, cy = this._cy + (1 - (gate ? ek : k)) * (gate ? 30 : 16) * this._S;
       if (this._shakeT && now - this._shakeT < 420) { const s = (1 - (now - this._shakeT) / 420) * 5 * this._S; cx += (Math.random() - 0.5) * s * 2; cy += (Math.random() - 0.5) * s; }
-      const idle = this._turn || this.data.reducedMotion ? 0 : Math.sin(now / 1400) * 2.2;
+      // 原型 pyramid():升起 / 转面结束后才左右摆 ±7°(周期 1800ms),整体俯视 10°;通关仍 ±2.2° / 6°
+      const idle = this._turn || this.data.reducedMotion || (gate && k < 1) ? 0 : (gate ? Math.sin((now - sc.t0 - dur) / 1800) * 7 : Math.sin(now / 1400) * 2.2);
       const rot = this._rot + idle, dpr = this._dpr;
       ctx.globalAlpha = sc.a;
       for (let i = 0; i < 3; i++) {
         const art = this._art[i];
-        const q = E.faceQuad(i, rot, cx, cy, scale);
+        const q = E.faceQuad(i, rot, cx, cy, scale, gate ? -10 : undefined);
         if (!E.facing(q)) continue;
         const rel = E.faceRel(i, rot);
         ctx.save();
@@ -544,7 +560,7 @@ Component({
         const W = this._W, H = this._H;
         let layer = null, pts = [];
         try {
-          layer = this._off(Math.round(W), Math.round(H)); const g = layer.getContext('2d'), sky = G.fogSky(this._colors().bg), gr = g.createLinearGradient(0, 0, 0, H);
+          layer = this._off(Math.round(W), Math.round(H)); const g = layer.getContext('2d'), sky = G.fogSkyFor(this.data.look, this._colors().bg), gr = g.createLinearGradient(0, 0, 0, H);
           gr.addColorStop(0, sky[0]); gr.addColorStop(0.5, sky[1]); gr.addColorStop(1, sky[2]); g.globalAlpha = 0.9; g.fillStyle = gr; g.fillRect(0, 0, W, H); g.globalAlpha = 1;
           const mw = 390, mh = 420, mask = this._mask(mw, mh, (m) => { m.font = '700 230px sans-serif'; m.textAlign = 'center'; m.textBaseline = 'middle'; m.fillText(String(parseInt(info.number, 10) || 1), mw / 2, mh / 2); });
           for (let yy = 0; yy < mh; yy += 6) for (let xx = 0; xx < mw; xx += 6) if (mask[(yy * mw + xx) * 4 + 3] > 128) pts.push([this._cx + (xx - mw / 2) * S, 150 * S + yy * S]);
@@ -594,18 +610,19 @@ Component({
       }
       const br = this._brush;
       if (br) {
-        const lk = this._colors(), size = Math.min(150, 330 / (br.text.length * 0.92)) * S, el = now - br.t0, total = br.text.length, w = size * total * 0.92, x0 = this._cx - w / 2, y = 300 * S;
-        ctx.font = '900 ' + Math.round(size) + 'px "STKaiti","Kaiti SC","KaiTi","Songti SC",serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = lk.ink;
+        // parity-20261207 原型 gatePaper(paperlook .lt__n):「第N章」竖排一列、字号 ≈ 96px、左偏;石印压在右侧、与第二字齐
+        const lk = this._colors(), total = br.text.length, size = Math.min(96, 470 / Math.max(total, 3)) * S, el = now - br.t0, step = size * 1.12, x = this._cx - 46 * S, y0 = 125 * S + size / 2;
+        ctx.font = '400 ' + Math.round(size) + 'px "STKaiti","Kaiti SC","KaiTi","Songti SC",serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = lk.ink;
         br.text.forEach((ch, i) => {
           const k = G.brushProgress(i, el, br.per, br.start, br.done);
           if (k <= 0) return;
-          const cx = x0 + size * 0.92 * (i + 0.5);
-          ctx.save(); ctx.beginPath(); ctx.rect(cx - size * 0.55, y - size * 0.6, size * 1.1, size * 1.2 * k); ctx.clip();   // 一笔笔从上往下写出来
-          ctx.globalAlpha = 1; ctx.fillText(ch, cx, y); ctx.restore();
+          const cy = y0 + step * i;
+          ctx.save(); ctx.beginPath(); ctx.rect(x - size * 0.6, cy - size * 0.6, size * 1.2, size * 1.2 * k); ctx.clip();   // 一笔笔从上往下写出来
+          ctx.globalAlpha = 1; ctx.fillText(ch, x, cy); ctx.restore();
         });
         if (br.seal) {
           const k = br.done ? 1 : E.clamp01((el - br.sealAt) / 220);
-          if (k > 0) { const sc = 1 + (1 - E.easeOutCubic(k)) * 0.35, sz = br.seal.width * sc; ctx.globalAlpha = k; ctx.drawImage(br.seal, this._cx + w / 2 - sz * 0.4, y + size * 0.35 - sz / 2, sz, sz); }
+          if (k > 0) { const sc = 1 + (1 - E.easeOutCubic(k)) * 0.35, sz = br.seal.width * sc; ctx.globalAlpha = k; ctx.drawImage(br.seal, x + size * 0.62 + 46 * S - sz / 2 + 20 * S, y0 + step * 0.9 - sz / 2, sz, sz); }
           if (k >= 1) br.done = true;
         } else if (G.brushProgress(total - 1, el, br.per, br.start, br.done) >= 1) br.done = true;
         ctx.globalAlpha = 1;
