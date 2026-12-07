@@ -1967,7 +1967,7 @@ page { background: var(--cy-color-bg-page); }
 .look--survival.look-climate--storm { --lk-tex: radial-gradient(ellipse 80% 70% at 50% 45%, transparent 40%, rgba(0,0,0,.65) 100%); } /* ds-ok 雷暴:四周更暗 */
 .look--survival.look-climate--rain.look-edge--hp .look-tex, .look--survival.look-climate--rain.look-edge--fixed .look-tex, .look--survival.look-climate--storm.look-edge--hp .look-tex { box-shadow: inset 0 0 120rpx rgba(200,215,235,.18); } /* ds-ok 雨:玻璃边起雾 */
 .look--survival.look-edge--off .look-tex { display: none; }
-/* 夜城:霓虹两色 + 扫描线 + 一道缓慢的扫光 */
+/* 城市:霓虹两色 + 扫描线 + 一道缓慢的扫光 */
 .look--cyber { --look-bg: #0B0B0F; --look-a: #F3E600; --look-b: #24E0E8; } /* ds-ok 黄青 */
 .look--cyber.look-neon--cyan_pink { --look-a: #2DE2E6; --look-b: #FF3B6B; } /* ds-ok */
 .look--cyber.look-neon--red_cyan { --look-a: #FF2E4C; --look-b: #2DE2E6; } /* ds-ok */
@@ -1975,6 +1975,12 @@ page { background: var(--cy-color-bg-page); }
 .look-city { position:absolute; left:0; top:0; width:100%; height:100%; z-index:0; } /* xfer-20261207 城市街景静帧(业主决定 2,OSS 预渲染图) */
 .look-city__veil { position:absolute; left:0; top:0; right:0; bottom:0; z-index:0; pointer-events:none; background: linear-gradient(90deg, rgba(4,6,12,0), rgba(4,6,12,.34) 14%, rgba(4,6,12,.34) 86%, rgba(4,6,12,0)), linear-gradient(180deg, rgba(0,0,0,.4), rgba(0,0,0,0) 20%, rgba(0,0,0,0) 80%, rgba(0,0,0,.45)), rgba(4,6,12,.3); } /* ds-ok 原型 cityVeil:阅读列压暗,白字 >= 4.5:1 */
 .look-city__credit { position:absolute; right:24rpx; bottom:calc(16rpx + env(safe-area-inset-bottom)); z-index:1; font-size:18rpx; color:rgba(255,255,255,.5); pointer-events:none; } /* ds-ok CC BY 署名 */
+/* wave-2 章节开场(gap_looks #10,原型 intro.js;play-look _lookCinPlay):故事流刚露出来时背景先虚、暗,第一段显形时由虚到实。
+   只动 opacity / filter,时长 = 阅读面 read-transition;挂 .cin 那一下不过渡(直接到虚),摘掉时过渡回来。降低动态不挂 .cin。 */
+.chfull .look-city, .chfull .look-tex, .chfull .fx-story__dust { transition: opacity var(--cy-motion-read-transition) ease, filter var(--cy-motion-read-transition) ease; }
+.chfull.cin .look-city, .chfull.cin .look-tex { opacity: .3; filter: blur(12rpx); transition: none; }
+.chfull.cin .fx-story__dust { opacity: .2; transition: none; }
+.play--reduced-motion .chfull .look-city, .play--reduced-motion .chfull .look-tex, .play--reduced-motion .chfull .fx-story__dust { transition: none; }
 
 /* ===== 主题配色 × 风格(2026-10-30 业主;原型 v7 PAL 表):五档配色在每种风格里各有一套底色 / 字色 / 强调色。
    作用在章节的 atmosphere--* 上(主题配色设了就统一成它);星尘 = 原章节配色色板不变。根节点同时给转场层取色。 */
@@ -1989,11 +1995,11 @@ page { background: var(--cy-color-bg-page); }
 .look--survival .atmosphere--red{ --atmo-bg:#1C0A0A; --atmo-card:#2D1B1B; --atmo-control:#433131; --atmo-text:#F3E3E0; --atmo-muted:#EAD9D6; --look-a:#7FE6C4; } /* ds-ok 末世 · 沙尘暴 */
 .look--survival .atmosphere--yellow{ --atmo-bg:#2A1D0C; --atmo-card:#3B2E1D; --atmo-control:#504331; --atmo-text:#FFF2DC; --atmo-muted:#F0DFC3; --look-a:#8FD3FF; } /* ds-ok 末世 · 晴 */
 .look--survival .atmosphere--white{ --atmo-bg:#E3E9EE; --atmo-card:#D2D9DE; --atmo-control:#BEC5CB; --atmo-text:#14202B; --atmo-muted:#3B4753; --look-a:#D4561E; } /* ds-ok 末世 · 雾 */
-.look--cyber .atmosphere--default{ --atmo-bg:#0B0B0F; --atmo-card:#1D1D20; --atmo-control:#1D1D20; --atmo-text:#ECEBE4; --atmo-muted:#BEBEBF; } /* ds-ok 夜城 · 夜晚 */
-.look--cyber .atmosphere--blue{ --atmo-bg:#1C2128; --atmo-card:#262C34; --atmo-control:#262C34; --atmo-text:#EEF2F6; --atmo-muted:#C9D0D8; } /* ds-ok 夜城 · 阴天 */
-.look--cyber .atmosphere--red{ --atmo-bg:#2A2442; --atmo-card:#352E52; --atmo-control:#352E52; --atmo-text:#FFF1EC; --atmo-muted:#E4D2D8; } /* ds-ok 夜城 · 黎明 */
-.look--cyber .atmosphere--yellow{ --atmo-bg:#2A1712; --atmo-card:#3A231C; --atmo-control:#3A231C; --atmo-text:#FFEBDD; --atmo-muted:#E9C8B6; } /* ds-ok 夜城 · 黄昏 */
-.look--cyber .atmosphere--white{ --atmo-bg:#1A2230; --atmo-card:#243042; --atmo-control:#243042; --atmo-text:#FFFFFF; --atmo-muted:#E1E6EC; } /* ds-ok 夜城 · 白天 */
+.look--cyber .atmosphere--default{ --atmo-bg:#0B0B0F; --atmo-card:#1D1D20; --atmo-control:#1D1D20; --atmo-text:#ECEBE4; --atmo-muted:#BEBEBF; } /* ds-ok 城市 · 夜晚 */
+.look--cyber .atmosphere--blue{ --atmo-bg:#1C2128; --atmo-card:#262C34; --atmo-control:#262C34; --atmo-text:#EEF2F6; --atmo-muted:#C9D0D8; } /* ds-ok 城市 · 阴天 */
+.look--cyber .atmosphere--red{ --atmo-bg:#2A2442; --atmo-card:#352E52; --atmo-control:#352E52; --atmo-text:#FFF1EC; --atmo-muted:#E4D2D8; } /* ds-ok 城市 · 黎明 */
+.look--cyber .atmosphere--yellow{ --atmo-bg:#2A1712; --atmo-card:#3A231C; --atmo-control:#3A231C; --atmo-text:#FFEBDD; --atmo-muted:#E9C8B6; } /* ds-ok 城市 · 黄昏 */
+.look--cyber .atmosphere--white{ --atmo-bg:#1A2230; --atmo-card:#243042; --atmo-control:#243042; --atmo-text:#FFFFFF; --atmo-muted:#E1E6EC; } /* ds-ok 城市 · 白天 */
 .look--stardust .atmosphere--xmas{ --atmo-bg:#1A2550; --atmo-card:#131D40; --atmo-control:#22305C; --atmo-text:#F4F6FC; --atmo-muted:#AEB8D6; --look-a:#F2E6CF; } /* ds-ok 圣诞 */
 .look--stardust.look-palette--default{ --look-bg:#0A0A0A; --look-a:#E9E2D0; --look-b:#9AA0AA; } /* ds-ok 星尘 · 黑 */
 .look--stardust.look-palette--blue{ --look-bg:#0E1914; --look-a:#DCE8D2; --look-b:#A6B4AB; } /* ds-ok 星尘 · 绿 */
@@ -2011,11 +2017,11 @@ page { background: var(--cy-color-bg-page); }
 .look--survival.look-palette--red{ --look-bg:#1C0A0A; --look-a:#7FE6C4; --look-b:#B08A86; } /* ds-ok 末世 · 沙尘暴 */
 .look--survival.look-palette--yellow{ --look-bg:#2A1D0C; --look-a:#8FD3FF; --look-b:#CDB38A; } /* ds-ok 末世 · 晴 */
 .look--survival.look-palette--white{ --look-bg:#E3E9EE; --look-a:#D4561E; --look-b:#475663; } /* ds-ok 末世 · 雾 */
-.look--cyber.look-palette--default{ --look-bg:#0B0B0F; } /* ds-ok 夜城 · 夜晚 */
-.look--cyber.look-palette--blue{ --look-bg:#1C2128; } /* ds-ok 夜城 · 阴天 */
-.look--cyber.look-palette--red{ --look-bg:#2A2442; } /* ds-ok 夜城 · 黎明 */
-.look--cyber.look-palette--yellow{ --look-bg:#2A1712; } /* ds-ok 夜城 · 黄昏 */
-.look--cyber.look-palette--white{ --look-bg:#1A2230; } /* ds-ok 夜城 · 白天 */
+.look--cyber.look-palette--default{ --look-bg:#0B0B0F; } /* ds-ok 城市 · 夜晚 */
+.look--cyber.look-palette--blue{ --look-bg:#1C2128; } /* ds-ok 城市 · 阴天 */
+.look--cyber.look-palette--red{ --look-bg:#2A2442; } /* ds-ok 城市 · 黎明 */
+.look--cyber.look-palette--yellow{ --look-bg:#2A1712; } /* ds-ok 城市 · 黄昏 */
+.look--cyber.look-palette--white{ --look-bg:#1A2230; } /* ds-ok 城市 · 白天 */
 /* gen:look-palettes END atmo */
 /* ===== 末世:每章的时间段(2026-10-30 业主)—— 叠在主题配色底色上的一层天光,只染色,不画任何景物 ===== */
 .look--survival .look-time--dawn{ background-image:linear-gradient(180deg, rgba(70,100,160,.35) 0%, rgba(240,180,140,.28) 100%); } /* ds-ok 清晨:冷蓝转杏 */

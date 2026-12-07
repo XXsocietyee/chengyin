@@ -1,0 +1,55 @@
+/* 星尘故事流的「景深」(wave-2,gap_looks #10,原型 core.js onScroll):每一段按它在屏幕里的高度有一点深度 ——
+ * 屏幕下部的段在远处(往下沉一点、缩小一点、淡一点),往上读到屏幕上部时退远淡出;读到的那一段在正中最清楚。
+ * 全在视图层逐段 setStyle(transform / opacity),滚动中不经逻辑层 setData,没有 @keyframes。
+ * 滚动事件本身原样转给页面 onChapterScroll(显形 / 存档 / 自动玩法那一套照旧走),这里只多做景深。
+ * 只给还亮着(.is-in)的段上景深;没亮的段清掉行内样式,交还给显形的过渡。
+ * 关:圣诞、降低动态、对话模式、非星尘 —— 宿主把 depth 置空,change:depth 清掉所有行内样式。 */
+
+function flag(v) { return !!v && v !== 'false' && v !== '0'; }
+
+/** 纯计算:段中线距视口顶 y、视口高 H → { o, dy, s }(与原型同一组系数)。 */
+function depthAt(y, H) {
+  var t = Math.max(0, Math.min(1, (y - H * 0.56) / (H * 0.36)));
+  var u = Math.max(0, Math.min(1, (H * 0.3 - y) / (H * 0.2)));
+  return { o: (1 - t * t) * (1 - u * 0.92), dy: t * 34 - u * 14, s: 1 - t * 0.1 - u * 0.05 };
+}
+
+function clearAll(ins) {
+  var list = ins.selectAllComponents('.chfull__para');
+  for (var i = 0; i < list.length; i++) list[i].setStyle({ transform: '', opacity: '', 'transition-delay': '' });
+  var st = ins.getState(); st.dy = [];
+}
+
+function apply(box, ins) {
+  if (!box || !box.height) return;
+  var st = ins.getState(), H = box.height, list = ins.selectAllComponents('.chfull__para');
+  if (!st.dy) st.dy = [];
+  for (var i = 0; i < list.length; i++) {
+    var el = list[i];
+    if (!el.hasClass('is-in')) { if (st.dy[i] != null) { el.setStyle({ transform: '', opacity: '', 'transition-delay': '' }); st.dy[i] = null; } continue; }
+    var r = el.getBoundingClientRect();
+    if (!r) continue;
+    var y = r.top + r.height / 2 - (st.dy[i] || 0) - box.top;
+    if (y < -H || y > H * 2) continue;
+    var d = depthAt(y, H);
+    st.dy[i] = d.dy;
+    el.setStyle({ transform: 'translate3d(0,' + d.dy.toFixed(1) + 'px,0) scale(' + d.s.toFixed(3) + ')', opacity: d.o.toFixed(2), 'transition-delay': '0s' });
+  }
+}
+
+/** bindscroll:先把事件交给页面(原来的 onChapterScroll),再做景深。 */
+function scroll(e, ins) {
+  var detail = e.detail || {};
+  ins.callMethod('onChapterScroll', { detail: { scrollTop: detail.scrollTop, scrollHeight: detail.scrollHeight, deltaY: detail.deltaY } });
+  var ds = (e.currentTarget && e.currentTarget.dataset) || {};
+  if (!flag(ds.depth)) return;
+  apply(e.instance.getBoundingClientRect(), ins);
+}
+
+/** 景深开关 / 换章:清掉所有行内样式,下一次滚动按新内容重算。 */
+function reset(nv, ov, ins) {
+  if (nv === ov) return;
+  clearAll(ins);
+}
+
+module.exports = { scroll: scroll, reset: reset, depthAt: depthAt };
