@@ -8,15 +8,27 @@ var K = 90, C = 13, MAX_DT = 0.032, TAP = 6;
 function now() { return getDate().getTime(); }
 function flag(v) { return v === true || v === 'true' || v === 1 || v === '1'; }
 
+/* 拖的时候跟手指;松手后跟设备倾斜(逻辑层把 gamma/beta 写成 "x,y")。都归一到 0..1 */
+function hands(st) {
+  var hx = st.drag ? st.mx : 0.5 + (st.gx || 0) * 0.5;
+  var hy = st.drag ? st.my : 0.5 + (st.gy || 0) * 0.5;
+  if (hx < 0) hx = 0;
+  if (hx > 1) hx = 1;
+  if (hy < 0) hy = 0;
+  if (hy > 1) hy = 1;
+  return { hx: hx, hy: hy };
+}
+
 function paint(ins, st) {
+  var h = hands(st);
   var card = ins.selectComponent('.cfs__card');
   if (card) card.setStyle({ transform: 'rotateX(' + st.rx.toFixed(2) + 'deg) rotateY(' + st.ry.toFixed(2) + 'deg)' });
   var turn = ((st.ry % 360) + 360) % 360;
-  var fx = (st.mx * 100 + turn / 3.6).toFixed(1) + '% ' + (st.my * 100).toFixed(1) + '%';
+  var fx = (h.hx * 100 + turn / 3.6).toFixed(1) + '% ' + (h.hy * 100).toFixed(1) + '%';
   var foils = ins.selectAllComponents('.cfs__foil');
   for (var i = 0; i < foils.length; i++) foils[i].setStyle({ 'background-position': fx });
   /* 高光(原型 .sc__glare radial-gradient(circle at var(--fx) var(--fy))):两倍大的径向光,平移到手指处 */
-  var gx = ((st.mx * 100 + turn / 3.6) - 50) / 2, gy = (st.my * 100 - 50) / 2;
+  var gx = ((h.hx * 100 + turn / 3.6) - 50) / 2, gy = (h.hy * 100 - 50) / 2;
   var glares = ins.selectAllComponents('.cfs__glare');
   for (var j = 0; j < glares.length; j++) glares[j].setStyle({ transform: 'translate(' + gx.toFixed(1) + '%,' + gy.toFixed(1) + '%)' });
 }
@@ -31,9 +43,10 @@ function tick(ins) {
     var a = -K * (st.ry - st.target) - C * st.vy;
     st.vy += a * dt; st.ry += st.vy * dt;
   }
-  st.rx += ((st.my - 0.5) * -14 - st.rx) * 0.1;
+  var h = hands(st);
+  st.rx += ((h.hy - 0.5) * -14 - st.rx) * 0.1;
   paint(ins, st);
-  if (!st.drag && Math.abs(st.ry - st.target) < 0.05 && Math.abs(st.vy) < 0.5 && Math.abs((st.my - 0.5) * -14 - st.rx) < 0.05) {
+  if (!st.drag && Math.abs(st.gx || 0) < 0.02 && Math.abs(st.gy || 0) < 0.02 && Math.abs(st.ry - st.target) < 0.05 && Math.abs(st.vy) < 0.5 && Math.abs((h.hy - 0.5) * -14 - st.rx) < 0.05) {
     st.ry = st.target; st.run = false; paint(ins, st); return;
   }
   ins.requestAnimationFrame(function () { tick(ins); });
@@ -50,15 +63,24 @@ function kick(ins) {
 function arm(nv, ov, ins, inst) {
   if (!flag(nv)) return;
   var ds = inst.getDataset() || {}, st = ins.getState();
-  st.target = 0; st.vy = 0; st.rx = 0; st.mx = 0.5; st.my = 0.5; st.drag = false;
+  st.target = 0; st.vy = 0; st.rx = 0; st.mx = 0.5; st.my = 0.5; st.gx = 0; st.gy = 0; st.drag = false;
   if (flag(ds.rm)) { st.ry = 0; st.run = false; paint(ins, st); return; }
   st.ry = -540;
+  kick(ins);
+}
+
+function tilt(nv, ov, ins) {
+  var st = ins.getState(), p = ('' + (nv || '0,0')).split(',');
+  var gx = +p[0], gy = +p[1];
+  st.gx = gx === gx ? gx : 0; st.gy = gy === gy ? gy : 0;
+  if (typeof st.ry !== 'number') return;
   kick(ins);
 }
 
 function start(e, ins) {
   var st = ins.getState(), t = e.touches && e.touches[0];
   if (!t) return;
+  if (typeof st.ry !== 'number') { st.ry = 0; st.target = 0; st.vy = 0; st.rx = 0; st.mx = 0.5; st.my = 0.5; st.gx = st.gx || 0; st.gy = st.gy || 0; }
   st.drag = true; st.moved = 0; st.lx = t.clientX; st.lt = now(); st.vy = 0;
   st.rm = flag((e.currentTarget.dataset || {}).rm);
   kick(ins);
@@ -87,4 +109,4 @@ function end(e, ins) {
   kick(ins);
 }
 
-module.exports = { arm: arm, start: start, move: move, end: end, K: K, C: C };
+module.exports = { arm: arm, start: start, move: move, end: end, tilt: tilt, K: K, C: C };
