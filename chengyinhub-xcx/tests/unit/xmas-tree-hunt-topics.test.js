@@ -214,7 +214,7 @@ test('路线选择数据:31 条路线 topicId 与 SQL 一致,每条有折线与�
 
 test('图片:每张引用的图都在 assets/xfer-20261207/xmas/img,并在 CREDITS 与 OSS 清单里', () => {
   const credits = fs.readFileSync(path.join(REPO, 'assets/xfer-20261207/xmas/CREDITS.md'), 'utf8')
-  const manifest = JSON.parse(fs.readFileSync(path.join(REPO, 'docs/handoff/xfer-20261207-oss-manifest.json'), 'utf8'))
+  const manifest = JSON.parse(fs.readFileSync(path.join(REPO, 'docs/handoff/xfer-20261207-oss-manifest-xmas.json'), 'utf8'))
   const sql = fs.readFileSync(SQL_FILE, 'utf8')
   const urls = new Set(sql.match(/https:\/\/chengyin-oss\.oss-cn-shanghai\.aliyuncs\.com\/upload\/xfer-20261207\/xmas\/img\/[\w.-]+\.jpg/g))
   assert.ok(urls.size > 40)

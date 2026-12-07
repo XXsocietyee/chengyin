@@ -9,7 +9,7 @@
  *   2. chengyinhub-xcx/subpackageRoam/data/xmas-tree-hunt.js  city → route picker data (GCJ-02 / WGS for hk+mo)
  *   3. chengyinhub-xcx/pages/play/utils/xmas-topics.js        the 31 topic ids (play-page theme gate fallback)
  *   4. assets/xfer-20261207/xmas/CREDITS.md                   every photo's Commons author / licence / source
- *   5. docs/handoff/xfer-20261207-oss-manifest.json            local path → OSS key (merged, other lanes keep theirs)
+ *   5. docs/handoff/xfer-20261207-oss-manifest-xmas.json            local path → OSS key (this lane's own file; looks/games lanes have -looks/-games)
  *
  * The slotting re-uses the prototype's xmGame (web/src/world/xmasgame.js) one to one:
  *   - the route's trees are walked in route order; the first N-5 (at least 1 when N≥2) are 路过 stops
@@ -37,7 +37,7 @@ const OUT_SQL = path.join(ROOT, 'sql', 'draft_20261207_xmas_tree_hunt_31_topics.
 const OUT_CLIENT = path.join(ROOT, 'chengyinhub-xcx', 'subpackageRoam', 'data', 'xmas-tree-hunt.js');
 const OUT_PLAY = path.join(ROOT, 'chengyinhub-xcx', 'pages', 'play', 'utils', 'xmas-topics.js');
 const OUT_CREDITS = path.join(ASSET_DIR, 'CREDITS.md');
-const OUT_MANIFEST = path.join(ROOT, 'docs', 'handoff', 'xfer-20261207-oss-manifest.json');
+const OUT_MANIFEST = path.join(ROOT, 'docs', 'handoff', 'xfer-20261207-oss-manifest-xmas.json');
 
 const OSS_BASE = 'https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/';
 const OSS_PREFIX = 'upload/xfer-20261207/xmas/';
@@ -334,7 +334,7 @@ function buildSql(data, routes) {
   L.push('--   · cms_topic_chapter 每主题 6 章：4 节故事（blocks：image/cap/text/node）+ 2 结局章（每个块都带对象形 when）；');
   L.push('--   · cms_topic_node + cms_member_template：拍照站 photoCheck.mode=RECORD（徽章 = medal_name），路过站 validation_method=0 无玩法，');
   L.push('--     最后一站 branch 选择（ADD_TAG tag.xmas_future / tag.xmas_past）。坐标：内地 GCJ-02，香港 / 澳门保持 WGS-84。');
-  L.push('--   · 图片指向未来 OSS 地址 ' + OSS_BASE + OSS_PREFIX + 'img/…（清单 docs/handoff/xfer-20261207-oss-manifest.json，须先上传）。');
+  L.push('--   · 图片指向未来 OSS 地址 ' + OSS_BASE + OSS_PREFIX + 'img/…（清单 docs/handoff/xfer-20261207-oss-manifest-xmas.json，须先上传）。');
   L.push('--');
   L.push('-- 幂等：所有 INSERT 以显式 id + NOT EXISTS 守卫，重放不重复；号段被别的数据占用时守卫让事务失败（不覆盖任何已有行）。');
   L.push('-- 纯 DML，不改表结构。依赖列：look_json（x12）、theme_runtime_config_json / published_theme_runtime_config_json（20261004）、journey_story_json。');
@@ -498,7 +498,7 @@ function buildManifest(data) {
   let cur = {};
   try { cur = JSON.parse(fs.readFileSync(OUT_MANIFEST, 'utf8')); } catch (e) { cur = {}; }
   const out = Object.assign({ bucket: 'chengyin-oss', region: 'oss-cn-shanghai', base: OSS_BASE, files: {} }, cur);
-  const files = Object.assign({}, out.files || {});
+  const files = Object.assign({}, out.files || {});   // only this lane's images live here
   Object.keys(files).forEach((k) => { if (k.indexOf('assets/xfer-20261207/xmas/') === 0) delete files[k]; });
   for (const im of neededImages(data.trees)) files['assets/xfer-20261207/xmas/' + im.file] = OSS_PREFIX + im.file;
   out.files = Object.keys(files).sort().reduce((o, k) => { o[k] = files[k]; return o; }, {});

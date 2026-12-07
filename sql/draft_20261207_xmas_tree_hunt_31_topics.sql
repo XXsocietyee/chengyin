@@ -14,7 +14,7 @@
 --   · cms_topic_chapter 每主题 6 章：4 节故事（blocks：image/cap/text/node）+ 2 结局章（每个块都带对象形 when）；
 --   · cms_topic_node + cms_member_template：拍照站 photoCheck.mode=RECORD（徽章 = medal_name），路过站 validation_method=0 无玩法，
 --     最后一站 branch 选择（ADD_TAG tag.xmas_future / tag.xmas_past）。坐标：内地 GCJ-02，香港 / 澳门保持 WGS-84。
---   · 图片指向未来 OSS 地址 https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/xfer-20261207/xmas/img/…（清单 docs/handoff/xfer-20261207-oss-manifest.json，须先上传）。
+--   · 图片指向未来 OSS 地址 https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/xfer-20261207/xmas/img/…（清单 docs/handoff/xfer-20261207-oss-manifest-xmas.json，须先上传）。
 --
 -- 幂等：所有 INSERT 以显式 id + NOT EXISTS 守卫，重放不重复；号段被别的数据占用时守卫让事务失败（不覆盖任何已有行）。
 -- 纯 DML，不改表结构。依赖列：look_json（x12）、theme_runtime_config_json / published_theme_runtime_config_json（20261004）、journey_story_json。
