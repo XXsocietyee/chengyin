@@ -2,7 +2,7 @@
 /* 每种外观一道章节门(xfer-20261207,原型 web/src/world/gates.js / paper.js / xmasgame.js xmFlipUp)。
  * 这里只放纯函数(选哪道门、点阵坐标、中文章序、印章 / 雾 / 毛笔字的画法),画布循环仍在 index.js;
  * 全是 canvas 2d 或 transform,不加 @keyframes,不动布局。
- *   星尘  → pyramid:三棱锥,面 = 章节图;第一章升起,之后每章转一面(engine.js 的 2D 投影)
+ *   星尘  → pyramid:真 CSS 3D 三棱锥,面 = 章节图;第一章升起,之后每章转一面(utils/wxs/gate-prism.wxs)
  *   城市  → board:  站牌式 5×7 大点阵章节号,暗格也画出来
  *   纸本  → brush:  「第N章」毛笔逐字写出,再按上一方石印
  *   末世  → fog:    一层本天气的天色,章节号像闪电一样被写出,然后雾散一半
@@ -103,4 +103,56 @@ function captionAt(variant, n) {
   return { board: 1730, brush: 1800, fog: 1700, knit: 1100 }[variant] || 1100;
 }
 
-module.exports = { captionAt, variantFor, chineseNo, boardPoints, drawSeal, fogSky, fogSkyFor, brushProgress, FONT };
+/* ---------- 星尘:真 CSS 3D 三棱锥(xfer-gates,原型 prism.js pyramid(250, {tiltX:-10}) + gates.js gatePyramid) ----------
+ * 面 i 的 3D 变换写死在 WXML 行内(rotateY(i·120) translateZ(r) rotateX(tilt)),转动交给 utils/wxs/gate-prism.wxs。
+ * 三面 = [上一章, 这一章, 下一章] 各落在 (k mod 3) 号面;这里拿到的是 [上一章, 这一章, 主题封面](chapter-flip-data 的 faces),
+ * 下一章那面用主题封面(数据里没有下一章照片)。 */
+function prismGeom(S) {
+  const a = 250 * (S || 1), Hh = a * 1.02, r = a / (2 * Math.sqrt(3)), s = Math.hypot(Hh, r), tilt = Math.atan(r / Hh) * 180 / Math.PI;
+  return { a, Hh, r, s, tilt };
+}
+function prismLayout(faces, ci, S) {
+  const g = prismGeom(S), list = Array.isArray(faces) ? faces : [], src = (f) => (f && f.cover) || '';
+  const slot = ['', '', ''];
+  slot[((ci - 1) % 3 + 3) % 3] = src(list[0]);
+  slot[ci % 3] = src(list[1]);
+  slot[(ci + 1) % 3] = src(list[2]) || src(list[1]);
+  const px = (v) => v.toFixed(2) + 'px';
+  return {
+    rise: ci === 0,
+    style: 'width:' + px(g.a) + ';height:' + px(g.Hh) + ';',
+    faces: slot.map((img, i) => ({ i, img,
+      style: 'width:' + px(g.a) + ';height:' + px(g.s) + ';left:' + px(-g.a / 2) + ';top:' + px(-g.s) + ';transform:rotateY(' + (i * 120) + 'deg) translateZ(' + px(g.r) + ') rotateX(' + g.tilt.toFixed(3) + 'deg);' })),
+  };
+}
+/** 第一章:正对第 0 面、整体升起,不转;之后每章 380ms 后从上一章那面转一面到这一章(650ms,原型 easeInOutCubic) */
+function prismMotion(ci, S, rm) {
+  const g = prismGeom(S), first = ci === 0;
+  return { on: true, from: first ? 0 : (ci - 1) % 3, to: ci % 3, delay: first ? 0 : 380, ms: first ? 0 : 650, h: Number(g.Hh.toFixed(2)), x: -10, rm: !!rm };
+}
+
+/* 星尘门的尘:150 粒被引力吸进锥心,成形后(ms)引力降到 .12 慢慢绕,再 6 秒停画(原型 gateDust,rng(5) 固定种子) */
+function rng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+function dustField(W, H, ms, t0) {
+  const S = (W || 390) / 390, cx = (W || 390) / 2, cy = (H || 844) * 0.4, r = rng(5);
+  const P = Array.from({ length: 150 }, () => { const a = r() * 6.283, d = (160 + r() * 340) * S, v = (40 + r() * 50) * S;
+    return { x: cx + Math.cos(a) * d, y: cy + Math.sin(a) * d * 0.8, vx: -Math.sin(a) * v, vy: Math.cos(a) * v, s: (1 + r() * 1.8) * S, a: 0.45 + r() * 0.5, in: false }; });
+  return { P, cx, cy, S, ms, t0, last: t0 };
+}
+/** 画一帧;过了 ms + 6000 返回 false(不再画) */
+function drawDust(ctx, f, now) {
+  const dt = Math.min(0.05, Math.max(0, (now - f.last) / 1000)), t = now - f.t0, pull = t < f.ms ? 1 : 0.12, G3 = 160000 * f.S * f.S * f.S;
+  f.last = now;
+  for (const p of f.P) {
+    const dx = f.cx - p.x, dy = f.cy - p.y, d = Math.hypot(dx, dy) + 20 * f.S, g = G3 * pull / (d * d);
+    p.vx += dx / d * g * dt; p.vy += dy / d * g * dt; p.vx *= 0.985; p.vy *= 0.985; p.x += p.vx * dt; p.y += p.vy * dt;
+    if (d < 46 * f.S && t < f.ms) p.in = true;
+    const al = p.in ? Math.max(0, p.a - 0.04) : p.a; if (p.in) p.a = al;
+    if (al <= 0) continue;
+    ctx.globalAlpha = 1; ctx.fillStyle = 'rgba(255,248,232,' + al.toFixed(2) + ')';
+    ctx.beginPath(); ctx.arc(p.x, p.y, p.s, 0, 6.283); ctx.fill();
+  }
+  return t < f.ms + 6000;
+}
+
+module.exports = { captionAt, variantFor, chineseNo, boardPoints, drawSeal, fogSky, fogSkyFor, brushProgress, FONT, prismGeom, prismLayout, prismMotion, dustField, drawDust };

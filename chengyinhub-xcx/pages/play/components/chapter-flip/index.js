@@ -67,8 +67,13 @@ Component({
     card: { type: Object, value: null },            // xfer-20261207 通关纪念卡:{ cover, kicker, chapters:[], photos:[], no }
   },
   data: { ambient: null, copy: null, quiet: false, cta: false, out: false, endCard: null, endIn: false, endOut: false, endStats: [], start: false, startIn: false,
-    variant: 'dots', knitIn: false, cap: null, capIn: false, souvenir: null, souvenirOn: false, souvenirBack: false },
+    variant: 'dots', pre: false, knitIn: false, pyr: null, prism: null, pyrIn: false, cap: null, capIn: false, souvenir: null, souvenirOn: false, souvenirIn: false, souvenirBack: false },
   lifetimes: {
+    // xfer-gates:有外观的章节门像原型 .gate 一样先透明、再 1s 淡入(.on);老主题圆点门不变
+    attached() {
+      const v = G.variantFor(this.data.look);
+      if (this.data.mode === 'gate' && v !== 'dots' && !this.data.reducedMotion) this.setData({ variant: v, pre: true });
+    },
     ready() {
       this.createSelectorQuery().select('#cf').fields({ node: true, size: true }).exec((res) => {
         const item = res && res[0];
@@ -84,6 +89,7 @@ Component({
         this._t0 = Date.now();
         this._v = G.variantFor(this.data.look);
         if (this._v !== 'dots') this.setData({ variant: this._v });
+        if (this.data.pre) this._at(() => this.setData({ pre: false }), 30);
         this._initWorld();
         this._loadFaces();
         if (this.data.mode === 'finale') this._finale(); else this._gate();
@@ -208,6 +214,8 @@ Component({
     },
     _finale() {
       this._stage = 'finale';
+      // xfer-gates 原型 finale.js:有外观的通关直接是纪念卡转着落下(没有三棱锥炸开 / 彩纸);老主题仍走银色城瘾标志
+      if (this._souvenirOn()) { this._showSouvenir(); return; }
       if (this.data.reducedMotion) {      // 减弱动态:不转不炸,直接落到终态
         if (this._souvenirOn()) this._showSouvenir(); else this._assembleLogo(true);
         this.setData({ cta: true });
@@ -243,12 +251,13 @@ Component({
     /** 「读下去」/ 点任意处:方块炸散回星点,整屏淡出,交回正文(通关过场不走这里)。 */
     _continue() {
       if (this._left || this.data.mode !== 'gate') return;
-      this._left = true; ambient.stop(this); if (this._scene) this._scene.show = false; this._brush = null; this._board = null;
+      this._left = true; ambient.stop(this); if (this._scene) this._scene.show = false; this._brush = null; this._board = null; this._dust = null;
       (this._timers || []).forEach(clearTimeout); this._timers = [];
       clearInterval(this._decodeTimer); this._decodeTimer = 0;
       this._scatter();
       this.setData({ out: true });
-      this._at(() => this.triggerEvent('continue'), RM.READ_TRANSITION_MS);   // 原 420
+      // xfer-gates:外观门照原型 .gate.out 淡出 .8s、900ms 后撤下;老主题圆点门仍按阅读档
+      this._at(() => this.triggerEvent('continue'), this._v && this._v !== 'dots' ? 900 : RM.READ_TRANSITION_MS);   // 原 420
     },
     /** 点任意处:章节完成屏 → 立刻吹散并浮现下一章开场;开场屏 → 进正文。通关过场中途不响应,等按钮出来。 */
     onTap() {
@@ -262,6 +271,7 @@ Component({
     _skipFinale() {
       if (this._stage !== 'finale' || this.data.cta || this._gone) return;
       (this._timers || []).forEach(clearTimeout); this._timers = [];
+      if (this.data.souvenir) { this.setData({ souvenirIn: true, cta: true }); return; }   // xfer-gates:纪念卡途中点一下 = 卡直接落定、按钮出来
       this._turn = null; this._scene.show = false;
       if (this._souvenirOn()) this._showSouvenir(); else this._assembleLogo(true);
       this._confettiUntil = Date.now() + CONFETTI_AFTER_CARD_MS;
@@ -533,10 +543,11 @@ Component({
       const S = this._S, v = this._v, rm = !!this.data.reducedMotion, now = Date.now();
       if (v === 'pyramid') {
         // 星尘:三棱锥,三面 = 上一章 / 这一章 / 通关面;第一章直接升起正对,之后从上一章那面转过来一面(原型 gatePyramid)
-        const first = info.number === '01';
-        this._rot = first ? 120 : 0;
-        this._showScene();
-        if (!first) this._at(() => this._turnTo(120, 650, E.easeInOutBack), RM.READ_RISE_MS);
+        // xfer-gates:真 CSS 3D 三棱锥(原型 prism.js),不再是画布上的 2D 投影;转动在 utils/wxs/gate-prism.wxs
+        const ci = Math.max(0, (parseInt(info.number, 10) || 1) - 1);
+        const pyr = G.prismLayout(this.data.faces, ci, S); if (rm) pyr.rise = false;
+        this.setData({ pyr, prism: G.prismMotion(ci, S, rm) }, () => { if (pyr.rise) this._at(() => this.setData({ pyrIn: true }), 30); });
+        this._dust = rm ? null : G.dustField(this._W, this._H, ci === 0 ? 1600 : 2300, now);
         return;
       }
       if (v === 'board') {
@@ -594,6 +605,7 @@ Component({
     },
     _drawVariant(ctx, now) {
       const S = this._S;
+      if (this._dust && this.data.mode === 'gate') { if (!G.drawDust(ctx, this._dust, now)) this._dust = null; }
       const bd = this._board;
       if (bd) {
         const lk = this._colors(), r = bd.b.cell * 0.37;
@@ -651,8 +663,11 @@ Component({
     _showSouvenir() {
       if (this._gone || this.data.souvenirOn) return;
       const c = this.data.card || {}, info = this.data.info || {};
-      this.setData({ souvenir: { cover: c.cover || '', kicker: c.kicker || '', title: info.title || '', stats: (info.stats || []).slice(0, 4), chapters: (c.chapters || []).slice(0, 8), photos: (c.photos || []).slice(0, 3), no: c.no || '' }, souvenirOn: true, quiet: true }, () => {
+      // xfer-gates 原型 finale.js:正面结局名(没有就写「完成」)、背面章节一二三圆标;卡 60ms 后转着落下(.sc.in)
+      const chapters = (c.chapters || []).slice(0, 8).map((t, i) => ({ n: G.chineseNo(i + 1), t }));
+      this.setData({ souvenir: { cover: c.cover || '', kicker: c.kicker || '', title: info.title || '', ending: c.ending || '完成', stats: (info.stats || []).slice(0, 4), chapters, photos: (c.photos || []).slice(0, 3), no: c.no || '' }, souvenirOn: true, quiet: true }, () => {
         this._confettiUntil = 0;
+        this._at(() => this.setData({ souvenirIn: true }), 60);
         this._at(() => this.setData({ cta: true }), 600);
         if (!this.data.reducedMotion) this._at(() => wx.vibrateShort({ type: 'medium' }), 900);   // 原型 900ms 处有提示音 + 震动;业主:不要声音,只留震动
       });
@@ -673,7 +688,7 @@ Component({
     },
     _idle(now) {
       if (this._v === 'knit' && this.data.mode === 'gate' && !this.data.reducedMotion) return false;   // 圣诞门:雪一直在落
-      if ((this._brush && !this._brush.done) || (this._fog && !this._fog.done) || (this._board && !this._board.done) || (this._v === 'pyramid' && this._scene.show)) return false;
+      if ((this._brush && !this._brush.done) || (this._fog && !this._fog.done) || (this._board && !this._board.done) || (this._v === 'pyramid' && this._scene.show) || this._dust) return false;
       if (this._turn || this._flash || this._shards.length || this._waves.length || this._confetti.length) return false;
       if (now < this._confettiUntil || !this._tiles.length || this._sparks.some((p) => p.g)) return false;
       return this._tiles.every((t) => !t.loose && Math.abs(t.vx) + Math.abs(t.vy) < 0.05
