@@ -147,8 +147,43 @@ test('挂钩只占已有行:index.js / index.wxml 行数不变的单行挂钩,�
 test('底图不写死:仓库无 key → subkey 空 + layer-style 0(官方默认);注入 key 后按星尘外观取 black 序号', () => {
   assert.deepEqual(picker.mapBinding(), { subkey: '', layerStyle: 0 })
   assert.deepEqual(picker.mapBinding({ subkey: 'K', black: 2, white: 1, paper: 3, cyber: 4 }), { subkey: 'K', layerStyle: 2 })
+  // 2026-12-07 业主「和 HTML 原型一模一样」:城市页的地图改由本地 lane 画原型自己的暗色底图(不再铺腾讯 <map>),本页只留 .xm-mapslot 与绑定
   const wxml = fs.readFileSync(path.join(XCX, 'subpackageJourney/pages/xmas/city/index.wxml'), 'utf8')
-  assert.match(wxml, /<map wx:if="\{\{found && mapOn\}\}"[^>]*subkey="\{\{subkey\}\}" layer-style="\{\{layerStyle\}\}"/)
+  assert.match(wxml, /<view class="xm-mapslot"/)
+  assert.doesNotMatch(wxml, /<map\b/)
   const js = fs.readFileSync(path.join(XCX, 'subpackageJourney/pages/xmas/city/index.js'), 'utf8')
   assert.doesNotMatch(js, /layerStyle: [1-9]/)
+})
+
+test('城市面板 1:1 原型:头一句 + 时段、路线卡读数、说明事实、图鉴、地图层绑定、续玩只认本城', () => {
+  const c = picker.city('sh')
+  const h = picker.cityHead(c, { 'sh:兴业太古汇': 1 })
+  assert.equal(h.blurb, c.blurb); assert.equal(h.best, c.best); assert.equal(h.got, 1); assert.equal(h.total, c.trees.length)
+  const rc = picker.routeCards(c)[0]
+  assert.match(rc.meta, /^走路 [\d.]+ 公里 · 约 .+ · \d+ 棵树/); assert.ok(rc.fit)
+  const d = picker.routeDetail(c, 0)
+  assert.match(d.facts[0].t, /^故事约 .+，比走路长，可以坐下来听；中途可「今天先到这儿」，改天接着走$/)
+  assert.ok(d.stops.every((s) => s.sub.replace(' · 需购票', '').length <= 20))
+  const b = picker.book(c, { 'sh:兴业太古汇': 1 })
+  assert.equal(b.cells.length, c.trees.length); assert.equal(b.cells.filter((x) => x.got).length, 1)
+  assert.match(b.sub, /^1 \/ \d+ 棵已点亮$/); assert.ok(b.cells.every((x) => !x.src || /^https:\/\/chengyin-oss\./.test(x.src)))
+  const m = picker.mapSlot(c, 1, {}, 400, 88)
+  assert.equal(m.sel, 1); assert.equal(m.padding.bottom, 424); assert.match(m.tree3d, /xmas-map\/tree3d\.png$/)
+  assert.equal(m.trees.filter((t) => t.n > 0).length, c.routes[1].stops.length)
+  assert.ok(m.trees.every((t) => typeof t.lat === 'number' && typeof t.lng === 'number'))
+  const T = String(c.routes[0].topicId), s = memStore({ [picker.RESUME_KEY]: { topicId: T, chapter: '第二节' } })
+  assert.equal(picker.readResume(s, 'sh').route, c.routes[0].name)
+  assert.equal(picker.readResume(s, 'bj'), null)
+})
+
+test('站卡:节点字段拼出原型 xnx(标签分类、机位、徽章编号);走完记进本城图鉴', () => {
+  assert.deepEqual(XP.parseTags('需购票 · 预售30—38元 · 市集 · 有热饮 · 往年信息 · 以现场为准').map((t) => t.k), ['paid', 'rest', 'old'])
+  const T = String(picker.city('sh').routes[0].topicId), info = XP.topicInfo(T), id = Object.keys(info.badges)[1]
+  const card = XP.stopCard({ nodeId: Number(id), name: '恒隆广场 · 树', description: '一句\n免费', cardHook: '免费\n最佳机位 · 天黑后：路口竖拍', hookText: 'x', address: 'a' }, info, 3, true)
+  assert.equal(card.badgeNo, 2); assert.equal(card.k, '下一站 · 第 3 站'); assert.equal(card.say, '一句'); assert.deepEqual(card.tips, [{ b: '最佳机位 · 天黑后', s: '路口竖拍' }])
+  const s = memStore()
+  XP.collect([{ nodeId: 1, name: '恒隆广场 · 树', done: true }, { nodeId: info.choice, name: '选择', done: true }, { nodeId: 2, name: '沿途的一棵圣诞树', done: true }], info, s)
+  assert.deepEqual(Object.keys(s.m[XP.COL_KEY]), ['sh:恒隆广场'])
+  const wxml = fs.readFileSync(path.join(XCX, 'pages/play/index.wxml'), 'utf8')
+  assert.ok(wxml.indexOf('<xmas-stop wx:if="{{wfxKind === \'xmas\' && xmasStops[item.nodeId]}}" stop="{{xmasStops[item.nodeId]}}" />') > 0)
 })

@@ -44,7 +44,7 @@
     "cy-empty": "/components/cy/empty/index",
     "cy-playkit-journey-check": "/pages/playkit/components/playkit-journey-check/index",
     "cy-chapter-flip": "/pages/play/components/chapter-flip/index",
-    "xmas-finale": "/pages/play/components/xmas-finale/index",
+    "xmas-finale": "/pages/play/components/xmas-finale/index", "xmas-stop": "/pages/play/components/xmas-finale/stop/index",
     "cy-inline-error": "/components/cy/inline-error/index",
     "cy-playkit-album": "/pages/playkit/components/playkit-album/index",
     "cy-sheet": "/components/cy/sheet/index",

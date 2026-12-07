@@ -1,44 +1,97 @@
-// 圣诞寻树 · 收尾三步(原型 xmBaubles / xmCard / xmDone,2026-12-06 终审):
-//   garland  今晚走过的树挂成一串圣诞球,逐个亮起(减少动态效果:一次全亮)→「拼成圣诞卡」
-//   card     唯一的一张卡:编号、日期、城与路线、拿到的徽章、领取码;保存到相册 / 发给朋友(图片分享)/ 收好了
-//   done     安静的完成面板:我的圣诞卡(本机,随时重开)、结局提示、再走一条、回到首页
-// 只用 opacity / transform 过渡(类名切换),不加 @keyframes、不动布局属性;无声音,只在卡拼好时轻震一次。
+// 圣诞寻树 · 收尾(原型 xmBaubles / xmCard / xmDone / xmCards,2026-12-06 终审):
+//   garland  剪纸圣诞球从近处拉远(1.1s,scale 4.5 → 1)→「圣诞快乐」停 0.9s → 揭开:今晚走过的树挂成一串,逐个亮起(110ms)
+//            → 一句话 +「拼成圣诞卡」;点任何地方提前揭开。雪只落在这一页的底层画布上(文字、按钮在它上面)。
+//   card     唯一的一张卡:照片逐格拼上(160ms),拼好镶金边、轻震;徽章、领取码;保存到相册 / 发给朋友 / 收好了
+//   done     底部面板升起:我的圣诞卡、结局提示、本城图鉴、再走一条、回到首页;cards = 我的圣诞卡列表
+// 只动 opacity / transform(类名过渡 + this.animate),不加 @keyframes;无声音;减少动态效果:不动、不下雪、直接到位。
 const XP = require('../../utils/xmas-play.js');
 const toast = require('../../../../utils/toast.js');
+const { haptic } = require('../../../../utils/motion.js');
 
 const STEP_MS = 110;      // 圣诞球逐个亮起的间隔(原型 110ms)
+const TILE_MS = 160;      // 卡片照片逐格拼上(原型 160ms)
 const W = 1080, H = 1440; // 保存 / 分享图尺寸(原型 xmCardImage)
+const BAUBLE = 'https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/xfer-20261207/xmas-ui/bauble.svg';   // 原型 XM_BAUBLE
 
 Component({
   properties: {
     info: { type: Object, value: null },
     reducedMotion: { type: Boolean, value: false },
   },
-  data: { stage: 'garland', lit: 0, whole: false, cards: [], busy: false },
+  data: { stage: 'garland', bauble: BAUBLE, inOn: false, t1: false, gone: false, lit: 0, goOn: false, shown: 0, whole: false, sheetOn: false, cards: [], busy: false },
   observers: {
     info(v) { if (v && v.show && !this._started) { this._started = true; this._start(); } },
   },
   lifetimes: {
-    detached() { (this._timers || []).forEach(clearTimeout); this._timers = []; },
+    detached() { this._clear(); this._snowOff = true; },
   },
   methods: {
     _later(fn, ms) { (this._timers = this._timers || []).push(setTimeout(fn, ms)); },
+    _clear() { (this._timers || []).forEach(clearTimeout); this._timers = []; },
+    _buzz() { haptic({ type: 'light', reducedMotion: this.data.reducedMotion }); },
     _start() {
-      const n = (this.data.info && this.data.info.tiles || []).length;
-      if (this.data.reducedMotion) { this.setData({ stage: 'garland', lit: n }); return; }
-      this.setData({ stage: 'garland', lit: 0 });
-      for (let i = 1; i <= n; i++) this._later(() => this.setData({ lit: i }), 300 + i * STEP_MS);
+      const rm = this.data.reducedMotion;
+      this.setData({ stage: 'garland', inOn: rm, t1: rm, gone: false, lit: 0, goOn: false });
+      if (rm) { this._reveal(); return; }
+      this._later(() => this.setData({ inOn: true }), 16);
+      const done = () => { this.setData({ t1: true }); this._later(() => this._reveal(), 900); };
+      if (typeof this.animate === 'function') {
+        this.animate('.xbau__big', [{ scale: [4.5, 4.5], ease: 'cubic-bezier(.16,.84,.24,1)' }, { scale: [1, 1] }], 1100, done);
+      } else this._later(done, 1100);
+    },
+    /** 揭开花环(原型 show2):只走一次 */
+    _reveal() {
+      if (this._shown2) return;
+      this._shown2 = true;
+      const rm = this.data.reducedMotion, n = ((this.data.info || {}).tiles || []).length;
+      this.setData({ gone: true });
+      this._snow();
+      if (rm) { this.setData({ lit: n, goOn: true }); return; }
+      for (let i = 1; i <= n; i++) this._later(() => this.setData({ lit: i }), 80 + (i - 1) * STEP_MS);
+      this._later(() => { this.setData({ goOn: true }); this._buzz(); }, 300 + n * STEP_MS);
+    },
+    skip() { this._reveal(); },
+    /** 平静的雪(原型 xmSnow 40 片):画在花环页最底层的画布上;减少动态效果时不下 */
+    _snow() {
+      if (this.data.reducedMotion) return;
+      this.createSelectorQuery().select('#xfSnow').fields({ node: true, size: true }).exec((res) => {
+        const cv = res && res[0] && res[0].node;
+        if (!cv || this._snowOff) return;
+        const Wc = res[0].width, Hc = res[0].height;
+        cv.width = Wc; cv.height = Hc;
+        const x = cv.getContext('2d');
+        const f = Array.from({ length: 40 }, () => ({ x: Math.random() * Wc, y: Math.random() * Hc, z: 0.3 + Math.random() * 0.7 }));
+        const loop = () => {
+          if (this._snowOff || this.data.stage !== 'garland') return;
+          x.clearRect(0, 0, Wc, Hc);
+          f.forEach((p) => {
+            p.y += 0.5 + p.z * 1.4; p.x += Math.sin((p.y + p.z * 99) / 60) * 0.4;
+            if (p.y > Hc) { p.y = -4; p.x = Math.random() * Wc; }
+            x.globalAlpha = 0.35 + p.z * 0.55; x.fillStyle = '#FFFFFF'; /* ds-ok 原型雪片 */
+            x.beginPath(); x.arc(p.x, p.y, 1 + p.z * 2.2, 0, 6.29); x.fill();
+          });
+          cv.requestAnimationFrame(loop);
+        };
+        loop();
+      });
     },
     toCard() {
       const info = this.data.info;
-      if (!info) return;
+      if (!info || !this.data.goOn) return;
       XP.saveCard({ runKey: info.runKey, no: info.no, code: info.code, date: info.date, city: info.city, route: info.route,
         ending: info.ending, tiles: (info.tiles || []).map((t) => ({ name: t.name, own: t.own })), prize: info.prize ? info.prize.t : '' });
-      this.setData({ stage: 'card', whole: !!this.data.reducedMotion });
-      if (!this.data.reducedMotion) this._later(() => { this.setData({ whole: true }); this._buzz(); }, 300 + (info.tiles || []).length * 160);
+      this._snowOff = true;
+      const rm = this.data.reducedMotion, n = (info.tiles || []).length;
+      this.setData({ stage: 'card', shown: rm ? n : 0, whole: rm });
+      if (rm) return;
+      for (let i = 1; i <= n; i++) this._later(() => this.setData({ shown: i }), 200 + (i - 1) * TILE_MS);
+      this._later(() => { this.setData({ whole: true }); this._buzz(); }, 300 + n * TILE_MS);
     },
-    _buzz() { if (this.data.reducedMotion) return; try { wx.vibrateShort({ type: 'light', fail() {} }); } catch (e) { /* 震不了就算了 */ } },
-    keepCard() { this.setData({ stage: 'done', cards: XP.readCards() }); },
+    keepCard() {
+      this.setData({ stage: 'done', cards: XP.readCards(), sheetOn: this.data.reducedMotion });
+      if (!this.data.reducedMotion) this._later(() => this.setData({ sheetOn: true }), 16);
+      this._buzz();
+    },
     openCards() { this.setData({ stage: 'cards', cards: XP.readCards() }); },
     backToDone() { this.setData({ stage: 'done' }); },
     saveCard() { this._image().then((path) => new Promise((ok, no) => wx.saveImageToPhotosAlbum({ filePath: path, success: ok, fail: no })))
