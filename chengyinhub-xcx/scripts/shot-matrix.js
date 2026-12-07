@@ -356,6 +356,7 @@ const RAW = [
   ['C23', 'C23-topic-index-detail.png', '/pages/topic/index/index?id=9', 'player', 'normal', { id: 9, info: TOPIC_SHOT_INFO, loadError: false, missingTopicId: false, topicLoaded: true, activeTab: '0', routeReady: false, detailFacts: [], ratingRows: [], ratingTotal: 0, starsBox: [], uploadImages: [], isTabSticky: false, statusBarHeight: 24, navBarHeight: 88 }, undefined, TABS3, 'setData', 'P0', '', '首屏必须有真实封面；返回钮在圆圈正中'],
   ['C24', 'C24-topic-index-route.png', '/pages/topic/index/index?id=9', 'player', 'normal', { id: 9, info: TOPIC_SHOT_INFO, topicLoaded: true, activeTab: '2', routeReady: false, detailFacts: [], ratingRows: [], ratingTotal: 0, starsBox: [], uploadImages: [], isTabSticky: true, statusBarHeight: 24, navBarHeight: 88 }, 2400, TABS3, 'setData', 'P1', '', '滚到路线正文，至少显示一个章节与节点'],
   ['C25', 'C25-topic-index-missing.png', '/pages/topic/index/index', 'player', 'missing-param', { missingTopicId: true, loadError: true, topicLoaded: false, loadErrorTitle: '无法打开主题', loadErrorSub: '缺少主题信息，请返回发布广场重新选择。' }, undefined, EMPTY, 'setData', 'P1', '', '缺参态完整打开 loadError 门并显示唯一返回出口'],
+  ['C64', 'C64-topic-tickets-stack.png', '/pages/topic/tickets/index', 'player', 'normal', { state: 'ok', reduced: true, tickets: [{ id: 9, no: 'No.001', name: '一猫三主', cover: IMG, city: '上海', kind: '城市定向', sub: '三个主人，三段下午', stats: [{ v: '2.4', k: '公里' }, { v: '4.9', k: '评分' }], live: '30 人已报名' }, { id: 10, no: 'No.002', name: '迟到情书', cover: IMG, city: '上海', kind: '城市定向', sub: '', stats: [], live: '' }], rows: [{ y: 0, z: 20, on: true }, { y: 872, z: 11, on: false }], height: 984 }, undefined, { selector: '.tk__t', min: 2 }, 'setData', 'P1', '', 'xfer FLOW 票夹:展开那张有封面 / 读数 / 齿孔票根与「选择」,下面一条露封面与名字'],
   ['C26', 'C26-merchantinfo-retake.png', '/pages/topic/merchantinfo/merchantinfo?id=9', 'merchant', 'normal', { fromMerchantJoin: true, activeTab: '0', topicId: 9, isJoin: 1, coverFailed: false, heroImg: IMG, modeText: '自由定向', allNodesList: [], allChaptersList: [], chapterRecruitmentLoading: false, merchantCategoryMissing: false }, undefined, TABS3, 'identity+setData', 'P0', '', '★替换废图 48（截进 DevTools chrome）；重拍前确认窗口未被缩窄'],
   ['C27', 'C27-merchantinfo-scrolled-retake.png', '/pages/topic/merchantinfo/merchantinfo?id=9', 'merchant', 'scrolled', { fromMerchantJoin: true, activeTab: '0', topicId: 9, isJoin: 1, coverFailed: false, heroImg: IMG, modeText: '自由定向', info: { name: '苏河湾夜行', imgUrl: IMG, description: '沿苏州河完成两段城市观察。', chaptersList: [{ name: '第一章', nodes: [{ name: '河畔咖啡', cmsMemberTemplate: { title: '找到桥下的灯' } }] }] }, allNodesList: [], allChaptersList: [], chapterRecruitmentLoading: false, merchantCategoryMissing: false }, 900, TABS3, 'identity+setData', 'P0', '', '滚动前必须有主题封面、说明和节点正文；scrollApplied.moved 必须为 true'],
   ['C28', 'C28-merchantinfo-joined.png', '/pages/topic/merchantinfo/merchantinfo?id=901&topicId=9', 'merchant', 'normal', { fromMerchantJoin: false, role: 'join', regId: 901, topicId: 9, loadFailed: false, info: { topicId: 9, topicName: '外滩夜行路线', templateId: 11 }, heroImg: IMG, heroFailed: false, modeText: '自由定向', scheduleValue: '开放时间待定', stateKey: 'confirmed', stateText: '已确认承接', stateClass: 'state-ok', stateSub: '开始时间待定', showFulfillment: true, pendingCount: 5, verifiedCount: 3, totalCount: 8, assignedLabel: '承接章节', assignedValue: '黄昏信标', sharingRateText: '12%', chapterActionText: '开始接待', primaryText: '联系客服申请退出', primaryAction: 'service', primaryDisabled: false }, undefined, { selector: '.hero-status, .metrics, .card--flush', min: 3, assertTarget: 'project-join' }, 'identity+setData', 'P1', '', '商家真实承接详情入口；confirmed 状态与履约指标首屏同屏'],
@@ -687,10 +688,10 @@ const countBy = (pred) => SHOTS.filter(pred).length;
 // 2026-11-22 业主拍板 E:孤儿页「我的模板」(旧会员分包页)删除,D27(P0 setData)退场:total 356→355、P0 130→129、actionable 336→335(P0 124→123)、D 48→47、setData 184→183;blocked 与已验 fixture 不变。
 // 2026-11-24 调音台:新增 F203(playkit-mixer 填充态,setData 一行),total 355→356、P1 217→218、actionable P1 210→211 / total 335→336、F 112→113、setData 183→184。
 const STATS = {
-  "total": 357,
+  "total": 358,
   "byPriority": {
     "P0": 129,
-    "P1": 219,
+    "P1": 220,
     "P2": 9
   },
   "blockedByPriority": {
@@ -700,21 +701,21 @@ const STATS = {
   },
   "actionable": {
     "P0": 123,
-    "P1": 212,
+    "P1": 213,
     "P2": 2,
-    "total": 337
+    "total": 338
   },
   "blocked": 20,
   "domains": {
     "A": 48,
     "B": 70,
-    "C": 57,
+    "C": 58,
     "D": 47,
     "E": 21,
     "F": 114
   },
   "control": {
-    "setData": 185,
+    "setData": 186,
     "identity+setData": 110,
     "real-data": 56,
     "real-device": 6
