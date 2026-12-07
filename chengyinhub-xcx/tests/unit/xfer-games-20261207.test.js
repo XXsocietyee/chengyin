@@ -146,3 +146,19 @@ test('听歌识曲:文字开关换成圆钮 + 波形,已播比例点亮对应根
   obs.call(vm, 30, 60); assert.equal(vm.data.litBars, 9); assert.equal(vm.data.audioLabel, '0:30 / 1:00')
   obs.call(vm, 90, 60); assert.equal(vm.data.litBars, 17)
 })
+
+test('完局页逐站结果:只读服务端战报 nodes,没计分不写分,认不出的完成方式不乱写', () => {
+  const { recapRows } = require('../../pages/play/utils/finish-result.js')
+  assert.deepEqual(recapRows(null), [])
+  assert.deepEqual(recapRows({ nodes: [] }), [])
+  const rows = recapRows({ nodes: [
+    { nodeId: 1, name: '永嘉路', completionMode: 'SOLVED', score: 70, scored: true },
+    { nodeId: 2, name: '步高里', completionMode: 'SKIPPED', score: 0, scored: false },
+    { nodeId: 3, name: '邮政大楼', completionMode: 'WHATEVER', scored: true, score: 100 },
+    { nodeId: null, name: '坏数据' },
+  ] })
+  assert.deepEqual(rows.map((r) => [r.no, r.name, r.mode, r.score]), [[1, '永嘉路', '解开', '70'], [2, '步高里', '跳过', ''], [3, '邮政大楼', '', '100']])
+  const page = read('pages/play/index.js')
+  assert.match(page, /finishRecap: finishResult\.recapRows\(report\)/)
+  assert.match(read('pages/play/index.wxml'), /<view class="fsec" wx:if="\{\{finishRecap\.length\}\}">/)
+})

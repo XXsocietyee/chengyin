@@ -1511,6 +1511,16 @@ module.exports = { scroll: scroll, start: start, move: move, end: end };
     <text class="finsheet__game-ending-copy" wx:for="{{stageEnd.changed}}" wx:key="index">{{item}}</text>
     <text class="finsheet__game-ending-title" wx:if="{{stageEnd.open}}">{{stageEnd.open}}</text>
   </view>
+  <!-- 2026-12-07 原型结算单:逐站结果(服务端战报 nodes;没给就不出) -->
+  <view class="fsec" wx:if="{{finishRecap.length}}">
+    <view class="fsec__h">每一站</view>
+    <view class="fgroup">
+      <view class="frow" wx:for="{{finishRecap}}" wx:key="key" aria-role="text" aria-label="第 {{item.no}} 站 {{item.name}}{{item.mode ? '，' + item.mode : ''}}{{item.score ? '，' + item.score + ' 分' : ''}}">
+        <view class="frow__t"><text class="frow__b">{{item.name}}</text><text class="frow__s" wx:if="{{item.mode}}">{{item.mode}}</text></view>
+        <text class="frow__v" wx:if="{{item.score}}">{{item.score}}/100</text>
+      </view>
+    </view>
+  </view>
   <view class="fsec" wx:if="{{finishAchievements.length || finishMedalList.length}}">
     <view class="fsec__h">成就</view>
     <cy-finish-medals items="{{finishMedalList}}" reduced-motion="{{reducedMotion}}" /><!-- 2026-10-22 业主:多枚勋章叠放、可切换 -->
