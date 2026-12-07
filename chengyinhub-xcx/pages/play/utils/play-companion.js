@@ -4,8 +4,10 @@
 // 连戳几下话会变(第 2 下「还来！」、第 3 下以后「不理你了」)。没有 three.js 时同一个位置是一个 2D 矢量角色。
 // 正式(业主决定 2:three.js 件改 OSS 静帧):
 //   · 图 = 预渲染静帧(idle / happy 两个姿势,utils/item-art.js petArtFor),静帧没加载出来时回落到原型那组 2D 矢量角色;
-//   · 动 = 只动 transform(WXS 弹簧,见 components/play-companion/hop.wxs),减少动态效果时不动;
-//   · 戳 = 震动(motion.haptic,不出声)+ 一句短话。没有语音、没有音效(业主:不要 UI 声音)。
+//   · 动 = 待机和被戳都只动 transform(components/play-companion/hop.wxs,无关键帧)。
+//     待机:猫眨眼 + 摇尾巴,大钟钟摆来回摆,邮差 / 爷爷 / 电表轻微上下并点头(原型 world.css 的 blink / tail / pend / idle / nod)。
+//     猫和大钟的静帧分不出眼睛、尾巴、钟摆,待机改用 figures.js 里已有的矢量角色;减少动态效果时待机和跳跃都不动。
+//   · 戳 = 跳一下、换开心的静帧、震动(motion.haptic,不出声)+ 一句短话。没有语音、没有音效(业主:不要 UI 声音)。
 //   · AI 聊天(原型 buildAI)属于后端通道:这里不接,也不留输入框。
 //
 // 数据合同(后端通道补,客户端已兼容):主题详情里可选的 `companion` 对象 ——
