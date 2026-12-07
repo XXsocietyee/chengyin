@@ -126,21 +126,15 @@ test('★问答的选项照试玩台 .qaopt(2026-10-23 用户:「回到试玩台
     '答案框不能是灰盒子 —— 盒子把「写答案」变成「填表格」')
 })
 
-test('猜数字是滚筒:一格一个数,上下两个不翻转', () => {
+// 2026-12-07 kitsB:原型 web/src/world/games.js KIT.estimate 是「大数字 + 滑条」,不是滚筒(业主「与 HTML 完全一致」)
+test('猜数字照原型:大数字 + 单位 + 滑条,一格一个数', () => {
   const s = wxss('playkit-estimate')
   const m = wxml('playkit-estimate')
   const j = js('playkit-estimate')
-  /* 2026-09-11 纠正:上一版钉的是「上下两条是镜像(scaleY(-1))」—— 那是我自己加的,
-     原型那段渲染里写明「字形一个都不翻」,它第一版翻过来才是错的。
-     邻数靠缩、糊、淡三样连续变化读出距离。 */
-  assert.equal(s.includes('scaleY(-1)'), false, '邻数不翻转 —— 翻过来的数字没人认得出是 499')
-  assert.ok(/blur\(\d+rpx\)/.test(s) && s.includes('scale(.92)'), '邻数要缩要糊，否则读不出远近')
-  /* 它是滚轮:500 的邻居就该是 499 和 501。跳格的话中间那个数和上下两个不连续。 */
   assert.ok(/span <= 2000\) return 1/.test(j), '常见量程必须一格一个数，不许跳格')
-  assert.ok(s.includes('mask-image'), '滚筒上下要淡出，才看着无头无尾')
-  assert.ok(m.includes('picker-view'), '手势交给原生 picker-view')
-  assert.equal(/<input/.test(m), false,
-    '这一屏不是打字输入 —— 打字要人心里先有个数，滚轮是让人滑到差不多')
+  assert.ok(m.includes('<slider') && m.includes('class="est__v"'), '大数字 + 原生 slider 收手势')
+  assert.ok(s.includes('--es-fs-v: 104rpx'), '数字 54px')
+  assert.equal(/<input/.test(m), false, '这一屏不是打字输入')
 })
 
 test('猜图的底色顺序照原型,深色那格字要翻浅', () => {
@@ -157,7 +151,7 @@ test('猜图的底色顺序照原型,深色那格字要翻浅', () => {
 
 test('★题干使用统一 sheet-title token /800/1.35', () => {
   const SPEC = /font-size: var\(--cy-type-sheet-title\);[\s\S]{0,120}?font-weight: 800;[\s\S]{0,120}?line-height: 1\.35;/
-  for (const n of ['playkit-bingo', 'playkit-estimate']) {
+  for (const n of ['playkit-bingo']) {   // 2026-12-07 kitsB:猜数字改照原型 .gk__t(整屏 22px / 内嵌 18px,700)
     assert.match(wxss(n), SPEC, n + ' 的题干没按 .hdr .t 的实测值来')
   }
 })

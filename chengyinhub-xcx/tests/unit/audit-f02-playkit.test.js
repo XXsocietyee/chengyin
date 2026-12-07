@@ -222,14 +222,15 @@ test('L02-036: pricepair and estimate run the count-in once per showing, not per
   assert.equal(begins, 1);
 });
 
-test('L02-042: estimate reel shows the submitted guess and stays put while locked', () => {
+// 2026-12-07 kitsB:原型 KIT.estimate 是滑条不是滚筒(业主「与 HTML 完全一致」),onScroll → onSlide
+test('L02-042: estimate slider shows the submitted guess and stays put while locked', () => {
   const es = mount('../../pages/playkit/components/playkit-estimate/index.js', {});
   es.setProps({ show: true, min: 0, max: 1000 });
   es.setProps({ submitted: true, tier: 'CLOSE', guess: 320, answer: 300 });
   assert.equal(es.data.locked, true);
   assert.equal(es.data.curText, '320');
   const before = es.data.curText;
-  es.onScroll({ detail: { value: [0] } });
+  es.onSlide({ detail: { value: 0 } });
   assert.equal(es.data.curText, before);
 });
 
