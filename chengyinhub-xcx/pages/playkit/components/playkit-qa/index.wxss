@@ -61,7 +61,7 @@
 .qa__play { flex: none; width: 88rpx; height: 88rpx; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: var(--ink); }
 .qa__tri { width: 0; height: 0; margin-left: 6rpx; border-style: solid; border-width: 14rpx 0 14rpx 22rpx; border-color: transparent transparent transparent var(--bg); }
 .qa__pause { width: 20rpx; height: 26rpx; border-left: 7rpx solid var(--bg); border-right: 7rpx solid var(--bg); box-sizing: border-box; }
-.qa__wave { flex: 1; min-width: 0; height: 72rpx; display: flex; align-items: center; gap: 8rpx; overflow: hidden; }
+.qa__wave { flex: 1; min-width: 0; height: 88rpx; display: flex; align-items: center; gap: 8rpx; overflow: hidden; }
 .qa__bar { flex: none; width: 8rpx; border-radius: var(--cy-radius-pill); background: var(--sub); opacity: .45; }
 .qa__bar--on { background: var(--ink); opacity: 1; }
 .qa__atime { flex: none; font-family: var(--cy-font-numeric); font-size: var(--cy-type-caption); color: var(--sub); }
@@ -321,3 +321,32 @@
   font-size: var(--cy-type-label); color: var(--sub); text-decoration: underline;
 }
 .qa--reduced .qa__cells, .qa--reduced .qa__radio, .qa--reduced .qa__rule { transition: none; }
+
+/* 2026-12-07 拍照打卡取景卡 + 底栏 + 扫屏(原型 qaShot → photoCheck 的弹出取景,与 playkit-photocheck 同一套值) */
+.qs__frame { position: relative; flex: none; height: 40vh; margin-bottom: var(--cy-space-4); overflow: hidden; border-radius: var(--gk-r, var(--cy-radius-xl)); background: var(--cy-comp-crop-stage-bg); box-shadow: 0 48rpx 140rpx rgba(0, 0, 0, .5); } /* ds-ok 投影:原型 .pvpop__card 浮起的卡影,装饰值 */
+.qs__frame::after { content: ""; position: absolute; left: 0; top: 0; right: 0; bottom: 0; pointer-events: none;
+  background: linear-gradient(rgba(0, 0, 0, .45) 0, rgba(0, 0, 0, 0) 22%, rgba(0, 0, 0, 0) 60%, rgba(0, 0, 0, .55) 100%); } /* ds-ok 原型 .pv::after 压暗,标签字压得住 */
+.qs__frame--inline { height: 320rpx; border-radius: var(--cy-radius-xl); box-shadow: none; background: var(--soft); border: 2rpx dashed var(--cy-color-border-strong); }
+.qs__frame--inline::after { display: none; }
+.qs__shot { width: 100%; height: 100%; display: block; }
+.qs__tag { position: absolute; left: 50%; bottom: 32rpx; z-index: 2; transform: translateX(-50%); padding: 8rpx 24rpx; border-radius: var(--cy-radius-pill);
+  background: var(--cy-color-overlay); color: var(--cy-color-action-primary-fg-on-dark); font-size: var(--cy-type-label); font-weight: 600; letter-spacing: .08em; }
+.qs__corners { position: absolute; left: 14%; right: 14%; top: 22%; bottom: 30%; pointer-events: none; }
+.qs__cn { position: absolute; width: 44rpx; height: 44rpx; border-color: var(--cy-color-action-primary-fg-on-dark); border-style: solid; border-width: 0; }
+.qs__cn--tl { left: 0; top: 0; border-left-width: 4rpx; border-top-width: 4rpx; border-top-left-radius: var(--cy-radius-sm); }
+.qs__cn--tr { right: 0; top: 0; border-right-width: 4rpx; border-top-width: 4rpx; border-top-right-radius: var(--cy-radius-sm); }
+.qs__cn--bl { left: 0; bottom: 0; border-left-width: 4rpx; border-bottom-width: 4rpx; border-bottom-left-radius: var(--cy-radius-sm); }
+.qs__cn--br { right: 0; bottom: 0; border-right-width: 4rpx; border-bottom-width: 4rpx; border-bottom-right-radius: var(--cy-radius-sm); }
+.qs__frame--inline .qs__corners { border-color: var(--sub); }
+.qs__bar { position: absolute; left: var(--cy-page-x); right: var(--cy-page-x); bottom: calc(env(safe-area-inset-bottom) + 48rpx); z-index: 5;
+  display: flex; align-items: center; gap: var(--cy-space-3); }
+.qs__side { flex: 1; min-width: 0; display: flex; justify-content: flex-start; }
+.qs__bar .g-btn { position: relative; left: auto; right: auto; bottom: auto; margin-top: 0; flex: none; min-width: 280rpx; padding: 0 var(--cy-space-5); box-sizing: border-box; }
+.qs__bar .g-btn.qs__shutter { min-width: 0; width: 144rpx; height: 144rpx; padding: 0; border-radius: 50%; color: transparent; overflow: hidden;
+  background: var(--cy-color-action-primary-fg-on-dark); box-shadow: 0 0 0 8rpx rgba(255, 255, 255, .28), 0 16rpx 40rpx rgba(0, 0, 0, .3); } /* ds-ok 外圈光环与投影是装饰(原型 .pv__shutter) */
+.qs__lnk { min-height: 88rpx; display: flex; align-items: center; font-size: var(--cy-type-body); font-weight: 600; color: var(--ink); }
+.pcw { position: fixed; left: 0; top: 0; width: 100%; height: 100vh; z-index: calc(var(--cy-z-sheet) + 1); pointer-events: none; overflow: hidden; opacity: 0; }
+.pcw__fill { position: absolute; left: -12%; right: -12%; top: -12%; bottom: -12%; transform: translate3d(0, 100%, 0);
+  background: radial-gradient(120% 90% at 30% 20%, #d7ff8a 0, #a6f04f 38%, #63d13d 72%, #2fae4a 100%); opacity: .92; } /* ds-ok 原型 .gwash__fill 绿 */
+.pcw__c { position: absolute; left: 0; right: 0; top: 44%; display: flex; justify-content: center; }
+.pcw__t { font-size: var(--cy-type-body); font-weight: 600; color: var(--cy-color-text-on-light); } /* 强制深字压亮绿,对比 > 9:1 */

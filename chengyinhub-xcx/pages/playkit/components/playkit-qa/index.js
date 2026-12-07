@@ -196,6 +196,8 @@ Component({
     waveBars: WAVE_BARS,
     litBars: 0,
     audioLabel: '',
+    // 2026-12-07 拍照打卡取景卡(原型 qaShot → photoCheck 的弹出取景):刚交上去的那张照片,换站清空
+    shotPath: '',
     feedback: '',
     answerShown: '',
     shownFeedbackImages: [],
@@ -293,6 +295,7 @@ Component({
       const fresh = this._qaIdentity !== identity || this._qaVisible !== !!show;
       this._qaIdentity = identity;
       if (fresh) this._submittedText = '';
+      if (fresh && this.data.shotPath) this.setData({ shotPath: '' });
       if (fresh) { this._strikeKey = strikeKey(this.data.sessionId, this.data.nodeId); this._strikes = loadStrikes(this._strikeKey); this._ruleOpen = -1; this._ruleClosed = -1; this._ruleHot = 0; this._lastHotRule = 0; }
       this._qaVisible = !!show;
       if (!show) return;
@@ -517,6 +520,19 @@ Component({
       this.setData({ playing: !this.data.playing });
       this.triggerEvent('audio', { playing: this.data.playing });
     },
+    /** 2026-12-07 听歌识曲拖动定位(原型 musicPlayer 的 seek):点波形上哪儿就跳到哪儿。
+     *  音频归页面(pages/play 的 _seekPlayKitAudio),这里只算比例 0–1 交上去;没开始放(还不知道时长)不响应。 */
+    onSeekWave(e) {
+      const x = e && e.detail && Number(e.detail.x);
+      if (!(this.data.audioDuration > 0) || !(x >= 0)) return;
+      this.createSelectorQuery().select('.qa__wave').boundingClientRect((rect) => {
+        if (!rect || !(rect.width > 0)) return;
+        const ratio = Math.max(0, Math.min(1, (x - rect.left) / rect.width));
+        const lit = Math.round(ratio * WAVE_BARS.length);
+        if (lit !== this.data.litBars) this.setData({ litBars: lit });
+        this.triggerEvent('seek', { ratio });
+      }).exec();
+    },
 
     onPick(e) {
       if (this.data.finished || this.data.passed || this.data.submitted) return;
@@ -606,30 +622,43 @@ Component({
         return;
       }
       if (this.data.mode === 'shot') {
-        if (this._choosingMedia) return;
-        const context = this._qaContext();
-        if (!this._isQaContextCurrent(context)) return;
-        this._choosingMedia = true;
-        /* 拍照:交上来的是**图片地址**,不是「我拍过了」。判不了照片内容,
-           但得留痕 —— 商家事后想看玩家到底交了什么,这是唯一的证据。 */
-        wx.chooseMedia({
-          count: 1, mediaType: ['image'], sourceType: ['camera', 'album'], sizeType: ['compressed'],
-          success: (res) => {
-            this._choosingMedia = false;
-            if (!this._isQaContextCurrent(context)) return;
-            const file = (res && res.tempFiles && res.tempFiles[0]) || {};
-            const path = file.tempFilePath || '';
-            if (!path) { cyToast('没拿到照片'); return; }
-            this.setData({ submitted: true, ctaLabel: '上传中…' });
-            // 带上真实 size:页面交给共享上传入口按生产 10MB 预检(超限不发网络、给可操作提示)。
-            // 拿不到 size 时按未知处理(size undefined),仍由服务端拦截,不伪造。
-            this.triggerEvent('shoot', { tempFilePath: path, size: file.size });
-          },
-          fail: (err) => { this._choosingMedia = false; if (this._isQaContextCurrent(context)) mediaDenied.guideIfDenied(err); },
-        });
+        // 整屏底栏(原型 pv__bar):中间快门只开相机,左边「从相册选」只开相册;内嵌没有底栏,照旧两样都给
+        this._chooseShot(this.data.inline ? ['camera', 'album'] : ['camera']);
         return;
       }
       // 单选与多选都由按钮提交(F04:单选先选可换,确认才算)
+      this._ctaAfterShot();
+    },
+    /** 底栏「从相册选」:与快门同一条提交链,只是选图来源不同 */
+    onShotAlbum() {
+      if (this.data.mode !== 'shot' || this.data.ctaDisabled || this.data.finished || this.data.passed || this.data.submitted) return;
+      if (this.data.cooldownLeft > 0) return;
+      this._chooseShot(['album']);
+    },
+    _chooseShot(sources) {
+      if (this._choosingMedia) return;
+      const context = this._qaContext();
+      if (!this._isQaContextCurrent(context)) return;
+      this._choosingMedia = true;
+      /* 拍照:交上来的是**图片地址**,不是「我拍过了」。判不了照片内容,
+         但得留痕 —— 商家事后想看玩家到底交了什么,这是唯一的证据。 */
+      wx.chooseMedia({
+        count: 1, mediaType: ['image'], sourceType: sources, sizeType: ['compressed'],
+        success: (res) => {
+          this._choosingMedia = false;
+          if (!this._isQaContextCurrent(context)) return;
+          const file = (res && res.tempFiles && res.tempFiles[0]) || {};
+          const path = file.tempFilePath || '';
+          if (!path) { cyToast('没拿到照片'); return; }
+          this.setData({ submitted: true, ctaLabel: '上传中…', shotPath: path });
+          // 带上真实 size:页面交给共享上传入口按生产 10MB 预检(超限不发网络、给可操作提示)。
+          // 拿不到 size 时按未知处理(size undefined),仍由服务端拦截,不伪造。
+          this.triggerEvent('shoot', { tempFilePath: path, size: file.size });
+        },
+        fail: (err) => { this._choosingMedia = false; if (this._isQaContextCurrent(context)) mediaDenied.guideIfDenied(err); },
+      });
+    },
+    _ctaAfterShot() {
       if (this.data.cooldownLeft > 0) return;
       if (this.data.mode === 'pick') {
         if (this.data.judge === false) {
