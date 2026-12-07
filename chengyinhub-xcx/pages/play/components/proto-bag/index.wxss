@@ -55,9 +55,9 @@
 /* 末世:珐琅天气徽章(popskin.css .pin.pin--s,--u .52px) */
 .pin { display: flex; flex-direction: column; align-items: center; width: 158rpx; text-align: center; color: var(--pb-ink); }
 .pin__b { position: relative; width: 124rpx; height: 124rpx; padding: 6rpx; box-sizing: border-box; border-radius: 50%; background: conic-gradient(from 210deg, #f6f8fa, #9aa3ad, #eef1f4, #78828d, #dfe4e8, #f6f8fa); box-shadow: 0 14rpx 30rpx rgba(0,0,0,.38), inset 0 -2rpx 3rpx rgba(0,0,0,.25); } /* ds-ok 原型银边 */
-.pin__en { position: relative; width: 100%; height: 100%; border-radius: 50%; overflow: hidden; display: flex; align-items: center; justify-content: center; background: linear-gradient(180deg, var(--s0), var(--s1) 55%, var(--s2)); box-shadow: inset 0 3rpx 4rpx rgba(0,0,0,.28), inset 0 -8rpx 16rpx rgba(0,0,0,.18); }
+.pin__en { position: relative; width: 100%; height: 100%; border-radius: 50%; overflow: hidden; display: flex; align-items: center; justify-content: center; background: linear-gradient(180deg, var(--s0), var(--s1) 55%, var(--s2)); box-shadow: inset 0 3rpx 4rpx rgba(0,0,0,.28), inset 0 -8rpx 16rpx rgba(0,0,0,.18); } /* ds-ok 原型珐琅阴影 */
 .pin__en::after { content: ""; position: absolute; left: 14%; right: 14%; top: 5%; height: 38%; border-radius: 50%; background: linear-gradient(180deg, rgba(255,255,255,.42), rgba(255,255,255,0)); } /* ds-ok 原型珐琅高光 */
-.pin__ic { width: 54%; height: 54%; filter: drop-shadow(0 2rpx 2rpx rgba(0,0,0,.35)); }
+.pin__ic { width: 54%; height: 54%; filter: drop-shadow(0 2rpx 2rpx rgba(0,0,0,.35)); } /* ds-ok 原型珐琅阴影 */
 .pin__rb { position: relative; z-index: 1; margin-top: -17rpx; max-width: 100%; box-sizing: border-box; padding: 8rpx 19rpx; background: linear-gradient(180deg, #26303a, #161d24); color: #fff; clip-path: polygon(0 0, 100% 0, calc(100% - 10rpx) 50%, 100% 100%, 0 100%, 10rpx 50%); } /* ds-ok 原型飘带 */
 .pin__t { display: block; max-width: 127rpx; font-size: 21rpx; font-weight: 700; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } /* ds-ok 原型 11px */
 
