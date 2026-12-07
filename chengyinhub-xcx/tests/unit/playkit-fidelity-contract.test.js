@@ -112,18 +112,16 @@ test('★硬币是银的、绕横轴翻、边上有滚花(2026-12-07 起画在�
   assert.match(src, /COIN_FLIP_MS = 2200/)
 })
 
-test('★问答的选项照试玩台 .qaopt(2026-10-23 用户:「回到试玩台的样子」,取代 09-23 的整卡):细线文字行、选中只染字和尾巴方块', () => {
+// 2026-12-07 业主「与 HTML 一模一样」(kitsA):原型 qaPick 的选项是控件底圆角行 + 左边圆圈(gameskin .opt),取代 10-23 的细线文字行
+test('★问答的选项照原型 .opt:控件底圆角行、左边圆圈、对错铺卡面绿 / 红底,判过的那一行圈原位换点阵记号', () => {
   const s = wxss('playkit-qa')
-  assert.ok(/\.qa__opts \{[^}]*background: transparent/.test(s), '选项外面没有卡')
-  assert.ok(/\.qa__opt \{[^}]*border-bottom: 1rpx solid var\(--soft\)/.test(s), '行与行之间是细线')
-  assert.ok(/\.qa__opt--first \{[^}]*border-top: 1rpx solid var\(--soft\)/.test(s), '第一行上面也有一道线')
-  /* r2 b2-ug-02:选项配了图时是另一种版式(.qa__opts--pic 图卡网格),细线文字行的判据只管纯文字行 */
-  assert.equal(/(?<!--pic )\.qa__opt \{[^}]*border-radius/.test(s), false, '单行不许有圆角 —— 那又变回一颗颗按钮')
-  assert.equal(/(?<!--pic )\.qa__opt\.is-(right|wrong) \{[^}]*background/.test(s), false, '对错只染字，不铺整行色块')
-  // 2026-11-24 主人规则:过恒为成功绿,不随皮肤 --ok 变
-  assert.ok(/\.qa__opt\.is-right::after \{ background: var\(--cy-color-status-success\)/.test(s), '尾巴方块跟着对错变色')
-  assert.ok(/\.qa__input \{[\s\S]{0,400}?background: transparent/.test(s),
-    '答案框不能是灰盒子 —— 盒子把「写答案」变成「填表格」')
+  const kit = fs.readFileSync(path.join(__dirname, '../../pages/playkit/style/gk-kit.wxss'), 'utf8')
+  assert.match(s, /@import "\/pages\/playkit\/style\/gk-kit\.wxss";/)
+  assert.match(kit, /\.gk-opt \{[^}]*min-height: 108rpx;[^}]*border-radius: var\(--gk-tr\); background: var\(--gk-tile\)/)
+  assert.match(kit, /\.gk-opt__i \{[^}]*border-radius: var\(--gk-i-r, 50%\)/)
+  assert.match(s, /\.qa__opt\.is-right \{ background: var\(--gk-yes\)/)
+  assert.match(s, /\.qa__opt\.is-wrong \{ background: var\(--gk-no\)/)
+  assert.match(s, /\.qa__input \{[\s\S]{0,400}?height: 100rpx;/)
 })
 
 test('猜数字是滚筒:一格一个数,上下两个不翻转', () => {

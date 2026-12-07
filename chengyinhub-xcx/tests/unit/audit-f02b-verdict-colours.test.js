@@ -8,7 +8,8 @@ const path = require('node:path');
 
 const ROOT = path.join(__dirname, '../..');
 const RULES = [
-  ['pages/playkit/components/playkit-qa/index.wxss', ['.qa__opt.is-right', '.qa__opt.is-right::after', '.qa__pic.is-right .qa__pic-ring', '.qa__fb--ok', '.qa__fb--ok .qa__fb-h'], ['.qa__opt.is-wrong', '.qa__opt.is-wrong::after', '.qa__pic.is-wrong .qa__pic-ring']],
+  // 2026-12-07 业主「与 HTML 一模一样」(kitsA):文字选项行改原型 .opt(对 / 错 = 卡面 --gk-yes / --gk-no 绿 / 红底,圈原位是固定 #34C759 / #FF3B30 的点阵记号 gk-mark),不再读状态 token;图片选项照旧
+  ['pages/playkit/components/playkit-qa/index.wxss', ['.qa__pic.is-right .qa__pic-ring'], ['.qa__pic.is-wrong .qa__pic-ring']],
   ['pages/playkit/components/playkit-pricepair/index.wxss', ['.pp__poster.is-right .pp__tile'], ['.pp__poster.is-wrong .pp__tile']],
   ['pages/playkit/components/playkit-journey-check/index.wxss', ['.jc__fill.is-ok', '.jc__dc.is-ok', '.jc__verdict--ok'], ['.jc__fill.is-no', '.jc__dc.is-no', '.jc__verdict--no']],
   ['pages/playkit/components/playkit-photocheck/index.wxss', ['.pc__verdict--ok'], ['.pc__verdict--no']],

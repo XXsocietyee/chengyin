@@ -143,8 +143,9 @@ test('听歌识曲:文字开关换成圆钮 + 波形,已播比例点亮对应根
   const obs = vm.def.observers['audioPosition, audioDuration']
   obs.call(vm, 0, 0); assert.equal(vm.data.litBars, 0); assert.equal(vm.data.audioLabel, '')
   obs.call(vm, 0, 75); assert.equal(vm.data.audioLabel, '1:15')
-  obs.call(vm, 30, 60); assert.equal(vm.data.litBars, 9); assert.equal(vm.data.audioLabel, '0:30 / 1:00')
-  obs.call(vm, 90, 60); assert.equal(vm.data.litBars, 17)
+  // 2026-12-07 业主「与 HTML 一模一样」(kitsA):原型 musicPlayer 是 46 根条(原 17 根)
+  obs.call(vm, 30, 60); assert.equal(vm.data.litBars, 23); assert.equal(vm.data.audioLabel, '0:30 / 1:00')
+  obs.call(vm, 90, 60); assert.equal(vm.data.litBars, 46)
 })
 
 test('完局页逐站结果:只读服务端战报 nodes,没计分不写分,认不出的完成方式不乱写', () => {

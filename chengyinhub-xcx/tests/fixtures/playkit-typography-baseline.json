@@ -87,9 +87,9 @@
       [".pp__pz", 0, 23.0]
     ],
     "pages/playkit/components/playkit-qa/index.wxss": [
-      [".qa__q", 0, 48.0],
+      [".qa__q", 0, 36.0],
       [".qa__audio, .qa__lead", 0, 30.0],
-      [".qa__input", 0, 50.0],
+      [".qa__input", 0, 32.0],
       [".qa__opt", 0, 34.0],
       [".qa__opt-k", 0, 24.0],
       [".qa__shot-lead", 0, 54.0],
