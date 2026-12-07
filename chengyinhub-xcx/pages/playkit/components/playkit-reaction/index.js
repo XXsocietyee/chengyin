@@ -8,10 +8,14 @@
 //
 // ★ 等待时长随机(1.4–4.2 秒)。这里只显示本机从变绿到点击的时间差，
 // 按既有协议提交，最终结果仍由服务端处理。
+//
+// 2026-12-07 业主:与 HTML 原型一致(kitsC · games.js KIT.react):题目在上、底部一块 300px 圆角色块就是按钮;
+// 等待「等它变色…」→ 变色「点！」→「N 毫秒」,隔 900ms 自动进下一轮;抢跑「太早了」,隔 900ms 自动重新等待。
 
 const WAIT_MIN_MS = 1400;
 const WAIT_MAX_MS = 4200;
 const MIN_HUMAN_MS = 120;      // 与后端 AdvancedGameRuntimeServiceImpl 同值
+const NEXT_MS = 900;           // 原型 setTimeout(arm, 900):一轮成绩 / 抢跑之后自动回到等待
 
 const reducedMotionBehavior = require('../../../../behaviors/reduced-motion.js');
 const motion = require('../../../../utils/motion.js');
@@ -50,7 +54,7 @@ Component({
     phase: 'idle',        // idle | wait | go | early | done
     big: '—',
     unit: '',
-    sub: '点一下开始',
+    sub: '',
   },
   observers: {
     'show, rounds': function (show, rounds) {
@@ -61,7 +65,7 @@ Component({
       this._configSignature = signature;
       this._abortRound();
       this._closed = false;
-      this.setData({ phase: 'idle', big: '—', unit: '', sub: '点一下开始' });
+      this.setData({ phase: 'idle', big: '—', unit: '', sub: '' });
       // 变色就点没有限时或倒数。重开仅重置台面，不提交旧测量。
       const stage = this.selectComponent('#cy-play-stage');
       if (stage && !this._hidden && !this._detached) stage.begin();
@@ -77,6 +81,17 @@ Component({
 
     _stop() { if (this._timer) { clearTimeout(this._timer); this._timer = null; } },
 
+    /** 原型的 setTimeout(arm, 900):停在这一态 900ms 后自动回到等待;期间点一下照旧直接开下一轮。 */
+    _later(phase) {
+      const epoch = this._roundEpoch;
+      this._stop();
+      this._timer = setTimeout(() => {
+        if (!this._active(epoch) || this.data.phase !== phase) return;
+        this._timer = null;
+        this._arm();
+      }, NEXT_MS);
+    },
+
     _active(epoch) {
       return !this._hidden && !this._closed && !this._detached && this.data.show
         && (epoch === undefined || epoch === this._roundEpoch);
@@ -88,7 +103,7 @@ Component({
       const done = this.data.phase === 'done';
       this.setData({
         phase: done ? 'done' : 'idle', big: '—', unit: '',
-        sub: done ? '这一局结束了' : '刚才中断了，点一下重来',
+        sub: done ? '这一局结束了' : '',
       });
     },
 
@@ -97,7 +112,7 @@ Component({
       if (!this._active()) return;
       const epoch = this._roundEpoch = (this._roundEpoch || 0) + 1;
       this._goAt = null;
-      this.setData({ phase: 'wait', big: '等', unit: '', sub: '变绿再点 —— 早点了算抢跑' });
+      this.setData({ phase: 'wait', big: '等它变色…', unit: '', sub: '' });
       /* 开表要报给服务端:成绩按服务器时间复核,不先开表提交会被判成「还没开始」。
          第一轮报一次就够,服务端记的是这一局的起点。 */
       // 开表那一刻手里的号是上一局的;只有这次开表后服务端新发的号才随成绩交
@@ -123,7 +138,8 @@ Component({
         this._roundEpoch = (this._roundEpoch || 0) + 1;
         this._stop(); this._goAt = null;
         motion.haptic({ reducedMotion: this.data.reducedMotion, type: 'light' });
-        this.setData({ phase: 'early', big: '抢跑', unit: '', sub: '绿了才能点。点一下重来' });
+        this.setData({ phase: 'early', big: '太早了', unit: '', sub: '' });
+        this._later('early');
         return;
       }
 
@@ -133,7 +149,8 @@ Component({
       this._goAt = null;
       // 低于人类反应下限的不收:那是提前按住不放蹭出来的,后端也会判抢跑
       if (ms < MIN_HUMAN_MS) {
-        this.setData({ phase: 'early', big: '抢跑', unit: '', sub: '这个快得不像人手。点一下重来' });
+        this.setData({ phase: 'early', big: '太早了', unit: '', sub: '' });
+        this._later('early');
         return;
       }
 
@@ -144,7 +161,8 @@ Component({
 
       if (doneCount < (this.data.rounds || 3)) {
         this.setData({ phase: 'idle', big: ms + '', unit: '毫秒',
-          sub: doneCount + '/' + (this.data.rounds || 3) + ' 轮 · 点一下进入下一轮' });
+          sub: doneCount + '/' + (this.data.rounds || 3) + ' 轮' });
+        this._later('idle');
         return;
       }
 

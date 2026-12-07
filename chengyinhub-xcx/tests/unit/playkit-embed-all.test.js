@@ -34,10 +34,13 @@ test('整屏 fixed 的玩法内嵌时收成一块;扫码内嵌不接真 AR;弹�
   assert.match(read('pages/playkit/components/playkit-dailysign/index.wxss'), /\.ds--embed \{ position: relative;/)
   assert.match(read('pages/playkit/components/playkit-scan/index.wxss'), /\.sc--embed \.sc__cam \{ position: relative;/)
   assert.match(read('pages/playkit/components/playkit-scan/index.js'), /const live = !this\.data\.inline && shouldUseAr/)
+  // 2026-12-07 业主:与 HTML 原型一致(kitsC · games.css .bs):整屏与内嵌都是同一块 320×400 圆角场地,墙 = 场地四边
   const js = read('pages/playkit/components/playkit-ballshake/index.js')
-  const rpx = Number(js.match(/const EMBED_H_RPX = (\d+);/)[1])
-  assert.match(read('pages/playkit/components/playkit-ballshake/index.wxss'), new RegExp('\\.bl--embed \\{ position: relative; height: ' + rpx + 'rpx;'))
-  assert.match(js, /this\._h = this\.data\.inline \? EMBED_H_RPX \* \(info\.windowWidth \/ 750\) : info\.windowHeight;/)
+  const w = Number(js.match(/const FIELD_W_RPX = (\d+);/)[1])
+  const h = Number(js.match(/const FIELD_H_RPX = (\d+);/)[1])
+  assert.match(read('pages/playkit/components/playkit-ballshake/index.wxss'), new RegExp('\\.bl__field \\{[^}]*width: ' + w + 'rpx;[^}]*height: ' + h + 'rpx;'))
+  assert.match(js, /this\._w = FIELD_W_RPX \* \(info\.windowWidth \/ 750\);/)
+  assert.match(js, /this\._h = FIELD_H_RPX \* \(info\.windowWidth \/ 750\);/)
 })
 
 test('皮肤表:每个色值都有内嵌通道,整屏缺省逐字是原型值', () => {

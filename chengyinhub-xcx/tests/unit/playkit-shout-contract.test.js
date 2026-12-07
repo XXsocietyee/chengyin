@@ -240,7 +240,9 @@ test('屏上只说人话:过线时一句「别停」,安全提示只留一句短
 
 test('wxss:只有 transition 没有 keyframes,无 tag 选择器', () => {
   assert.ok(!/@keyframes/.test(WXSS), '契约 §6.1 关键帧只减不增');
-  assert.match(WXSS, /transition: background/);
+  // 2026-12-07 业主:与 HTML 原型一致(kitsC)—— 不再整屏烧绿(原型没有),按下圆钮 scale(.96) 走 transform 过渡
+  assert.match(WXSS, /transition: transform/);
+  assert.doesNotMatch(WXSS, /conic-gradient\(/, '小程序渲染层不认 conic-gradient');
   assert.ok(!/(^|\})\s*(view|text|button)\s*\{/.test(WXSS));
 });
 

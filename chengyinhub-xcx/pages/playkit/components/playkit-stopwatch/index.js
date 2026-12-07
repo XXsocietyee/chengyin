@@ -1,6 +1,9 @@
-// cy-playkit-stopwatch · 精准停表(原型真源:模板编辑页 v2 的试玩台 #kit2 · 549 精准停表)
+// cy-playkit-stopwatch · 精准停表
+// 2026-12-07 业主:与 HTML 原型一致(kitsC · games.js KIT.stopwatch + games.css .swt / .hold / .sw__b):
+// 题目在上,72px 读数 0.00,3 秒后读数模糊成「?.??」;一颗 150px 圆钮「开始 / 停 / 再来一次」;
+// 底下一行「目标 N 秒 · 3 秒后数字会藏起来」。没有 3-2-1,按「开始」当下就走。
 //
-// 盲停:表一走起来,走动的数字就藏了 —— 目标和容差不藏,它们是规则,不是答案。
+// 盲停:表一走起来,走动的数字就藏了 —— 目标不藏,它是规则,不是答案。
 // 不藏数字的话这题是「读秒」不是「估时」,谁都满分。
 //
 // ★ 容差在这个玩法里**不是**秘密,要下发:玩家得先知道才谈得上瞄准。
@@ -10,22 +13,12 @@
 // 后端用 START_CHALLENGE 的服务端经过时间检查上报值的合理性上界，
 // 命中仍按本机上报的停表毫秒数计算，不是服务端精确测量。
 
-const TICK_MS = 50;                 // 与原型同值
-const HIDE_AFTER_MS = 1000;         // 开跑 1 秒后数字消失
-const MASK = '––:––.––';
-const EYEBROW = '精准停表';
-const CAP_ON = '1 秒后数字会藏起来';
-const CAP_HID = '凭感觉，点屏幕停';
+const TICK_MS = 50;
+const HIDE_AFTER_MS = 3000;         // 原型 s < 3 ? s.toFixed(2) : '?.??'
+const MASK = '?.??';
 
-/** 走动读数:秒,两位小数。原型 secs()。 */
+/** 走动读数:秒,两位小数。原型 s.toFixed(2)。 */
 const secs = (ms) => (Math.max(0, ms) / 1000).toFixed(2);
-
-/** 底部那颗表:mm:ss.xx。原型 cs()。 */
-function clockText(ms) {
-  const t = Math.max(0, ms) / 1000;
-  const m = Math.floor(t / 60);
-  return String(m).padStart(2, '0') + ':' + (t - m * 60).toFixed(2).padStart(5, '0');
-}
 
 /** 差多少秒。早停与晚停一视同仁,取绝对值。 */
 const diffSeconds = (elapsedMs, targetSeconds) =>
@@ -47,7 +40,7 @@ Component({
   behaviors: [reducedMotionBehavior],
   properties: {
     show: { type: Boolean, value: false },
-    // 准备屏最上面那行小字。原型写死这一句;商家填了标题就用商家的
+    // 题目(原型 .gk__t);商家没填就用原型那句「心里默数，在第 N 秒停下」
     kicker: { type: String, value: '' },
     targetSeconds: { type: Number, value: 10 },
     toleranceMs: { type: Number, value: 300 },
@@ -58,13 +51,9 @@ Component({
     rewardCeiling: { type: String, value: '' },
   },
   data: {
-    phase: 'intro',                          // intro | run | paused | over
-    eyebrow: EYEBROW,
+    phase: 'intro',                          // intro | run | over
     big: '0.00',
     hidden: false,
-    timeText: '00:00.00',
-    cap: CAP_ON,
-    round: 1,
     targetText: '10.000',
     tolText: '0.300',
     dev: '',                                 // 没停准时的偏差「早 2.40 秒」
@@ -84,10 +73,7 @@ Component({
       this._configSignature = signature;
       this._stop();
       this.setData({
-        phase: 'intro', big: '0.00', hidden: false, timeText: '00:00.00',
-        cap: CAP_ON, round: 1,
-        // 商家没填标题就用原型那句 —— 空着的话这一屏最上面会缺一行
-        eyebrow: String(kicker || '').trim() || EYEBROW,
+        phase: 'intro', big: '0.00', hidden: false, dev: '',
         targetText: Number(target || 0).toFixed(3),
         tolText: (Number(tol || 0) / 1000).toFixed(3),
       });
@@ -102,10 +88,15 @@ Component({
     _abort() {
       if (this.data.phase === 'intro') return;
       this._stop();
-      this.setData({ phase: 'intro', big: '0.00', hidden: false, timeText: '00:00.00', cap: CAP_ON });
+      this.setData({ phase: 'intro', big: '0.00', hidden: false, dev: '' });
     },
 
-    /** 「开始」→ 台面数 3-2-1 → bind:run 回到这儿真正开跑 */
+    /** 圆钮一颗管三件事(原型 .sw__b):开始 → 停 → 没停准时「再来一次」 */
+    onBtn() {
+      if (this.data.phase === 'intro') this.onStart(); else this.onStop();
+    },
+
+    /** 「开始」→ 台面 begin(停表不数 3-2-1,原型按下就走)→ bind:run 回到这儿真正开跑 */
     onStart() {
       const stage = this.selectComponent('#cy-play-stage');
       if (stage) stage.begin(); else this.onRun();
@@ -116,7 +107,7 @@ Component({
       this._t0 = Date.now();
       // 开局那一刻手里的号是上一局的;只有这一局开表后服务端新发的号才随成绩交
       this._attemptAtRun = this.data.attemptId;
-      this.setData({ phase: 'run', big: '0.00', hidden: false, timeText: '00:00.00', cap: CAP_ON });
+      this.setData({ phase: 'run', big: '0.00', hidden: false, dev: '' });
       this._stop();
       this._timer = setInterval(() => this._tick(), TICK_MS);
       // 开表要报给服务端，用于检查本机上报用时的合理性上界；
@@ -130,31 +121,16 @@ Component({
       if (ms > (this.data.targetSeconds + 30) * 1000) { this._abort(); return; }
       if (ms >= HIDE_AFTER_MS) {
         // 藏起来之后每拍再 setData 一次是白刷:屏上那两处已经不动了
-        if (!this.data.hidden) this.setData({ hidden: true, cap: CAP_HID, timeText: MASK });
+        if (!this.data.hidden) this.setData({ hidden: true, big: MASK });
         return;
       }
       const big = secs(ms);
-      const timeText = clockText(ms);
-      if (big !== this.data.big || timeText !== this.data.timeText) this.setData({ big, timeText });
+      if (big !== this.data.big) this.setData({ big });
     },
 
-    onPause() {
-      if (this.data.phase === 'run') {
-        this._stop();
-        this._paused = Date.now() - this._t0;
-        this.setData({ phase: 'paused' });
-        return;
-      }
-      if (this.data.phase !== 'paused') return;
-      this._t0 = Date.now() - this._paused;
-      this.setData({ phase: 'run' });
-      this._timer = setInterval(() => this._tick(), TICK_MS);
-    },
-
-    /** 整个舞台就是「停」的按钮。暂停中不接受停 —— 那等于把表停在自己挑的一刻 */
     onStop() {
       // 停完还有次数时停在这一屏,读数留着;再点一下开下一局(原型那颗「再来一局」)
-      if (this.data.phase === 'over') { this.setData({ round: this.data.round + 1 }); this.onRun(); return; }
+      if (this.data.phase === 'over') { this.onRun(); return; }
       if (this.data.phase !== 'run' || this._settled) return;  // L02-175
       this._stop();
       const elapsed = Date.now() - this._t0;
@@ -175,8 +151,7 @@ Component({
       this._settled = !!(hit || exhausted);
       this.setData({
         phase: hit || exhausted ? 'run' : 'over',
-        big: secs(elapsed), hidden: false, timeText: clockText(elapsed),
-        cap: detail,
+        big: secs(elapsed), hidden: false,
         dev: detail,
         left: stage ? stage.data.triesLeft : 0,
       });

@@ -88,6 +88,9 @@ Component({
     outlineFailed: false,
     // CG-ALL-29:拍完先在框里预览,玩家点「提交这张」才交给页面上传;没提交就不上传
     pendingPath: '',
+    // 2026-12-07 kitsC:刚交出去的那张(本地临时路径)。原型提交后卡里还是这张照片(糊开等绿色液体),
+    // 不能一提交就退回空取景框;上传失败(要重拍)或换了新的一张就清掉。只用来显示,不再上传。
+    sentPath: '',
     // 只记录站上相机被拒后才亮出「不拍照，继续」
     skipOffer: false,
     // 取景层顶部安全位置(px),避让状态栏与微信胶囊
@@ -105,8 +108,9 @@ Component({
       if (n <= (this._seenFailSeq || 0)) return;
       this._seenFailSeq = n;
       const submit = kind === 'submit';
-      this.setData({ uploadFail: submit ? '提交失败，照片已保留' : '上传失败，请重拍', resubmit: submit, busy: false });
+      this.setData({ uploadFail: submit ? '提交失败，照片已保留' : '上传失败，请重拍', resubmit: submit, busy: false, sentPath: submit ? this.data.sentPath : '' });
     },
+    show: function (on) { if (!on && this.data.sentPath) this.setData({ sentPath: '' }); },
     judging: function (on) { if (on) this.setData({ uploadFail: '', resubmit: false }); },
     'photoVerified, rewardCeiling, passed': function (photoVerified, rewardCeiling, passed) {
       this.setData({
@@ -220,7 +224,7 @@ Component({
     /** CG-ALL-29:预览里点「提交这张」才把临时路径交给页面去上传 + 提交。 */
     _submitPending() {
       const path = this.data.pendingPath;
-      this.setData({ pendingPath: '' });
+      this.setData({ pendingPath: '', sentPath: path || '' });
       if (!path) return;
       motion.haptic({ reducedMotion: this.data.reducedMotion, type: 'medium' });
       this.triggerEvent('shoot', { tempFilePath: path, size: this._pendingSize });
@@ -279,7 +283,7 @@ Component({
       }
       // CG-ALL-29:先预览,不上传;玩家点「提交这张」才交出去
       this._pendingSize = size;
-      this.setData({ pendingPath: tempFilePath, skipOffer: false });
+      this.setData({ pendingPath: tempFilePath, sentPath: '', skipOffer: false });
     },
 
     /** 轮廓图自身加载失败:只藏掉那条线，取景器与快门照常。 */
