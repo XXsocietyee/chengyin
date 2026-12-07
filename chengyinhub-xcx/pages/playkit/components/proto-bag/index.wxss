@@ -121,6 +121,18 @@
 .pb-sbtn.pri { background: var(--pb-ink); color: var(--pb-bg); }
 .pb-back { display: flex; align-items: center; justify-content: center; min-height: 85rpx; margin-top: 15rpx; font-size: 27rpx; font-weight: 600; line-height: 1; color: var(--pb-mute); text-decoration: underline; text-underline-offset: 6rpx; } /* ds-ok 原型 .bag2__back 14px */
 
+/* 收藏飞入:落下 → 盖印 → 缩向背包。只动 transform / opacity。 */
+.pb-fly { position: fixed; left: 0; top: 0; right: 0; bottom: 0; z-index: 140; display: flex; align-items: center; justify-content: center; pointer-events: none; }
+.pb-fly__card { position: relative; display: inline-flex; opacity: 0; transform: translateY(-115rpx) rotate(-8deg) scale(2.16); transition: transform 0.72s cubic-bezier(0.3, 0.7, 0.2, 1), opacity 0.36s linear; }
+.pb-fly__card.is-drop { opacity: 0; transform: translateY(-115rpx) rotate(-8deg) scale(2.16); transition: none; }
+.pb-fly__card.is-in, .pb-fly__card.is-marked { opacity: 1; transform: translateY(0) rotate(-3deg) scale(1.6); }
+.pb-fly__card.is-tobag { opacity: 0; transform: var(--fly-to, translateY(-480px) rotate(11deg) scale(0.14)); transition: transform 0.62s cubic-bezier(0.3, 0.7, 0.2, 1), opacity 0.2s linear 0.42s; }
+.pb-fly__mark { position: absolute; left: 50%; top: 42%; z-index: 2; width: 92rpx; height: 92rpx; margin-left: -46rpx; margin-top: -46rpx; display: flex; align-items: center; justify-content: center; color: #8A2B1C; font-size: 22rpx; font-weight: 700; letter-spacing: 0.12em; line-height: 1; opacity: 0; transform: rotate(-8deg) scale(1.35); transition: opacity 0.15s linear 0.1s, transform 0.3s cubic-bezier(0.3, 1.6, 0.5, 1) 0.1s; } /* ds-ok 原型邮票朱色 */
+.pb-fly__card.is-marked .pb-fly__mark, .pb-fly__card.is-tobag .pb-fly__mark { opacity: 0.92; transform: rotate(-6deg) scale(1); }
+.pb-fly__card.is-light .pb-fly__mark { color: #FFFFFF; } /* ds-ok */
+.pb-fly.is-rm .pb-fly__card { opacity: 1; transform: none; transition: none; }
+.pb-fly.is-rm .pb-fly__mark { opacity: 0.92; transform: rotate(-6deg) scale(1); transition: none; }
+
 /* 减少动效:不滑不淡,选中块直接到位 */
 .is-rm .pb-ind, .is-rm .pb-tab, .is-rm .pb-body, .is-rm .pb-st__fill, .is-rm .pb-slot { transition: none; }
 .is-rm .pb-body.is-in-r, .is-rm .pb-body.is-in-l { transform: none; opacity: 1; }

@@ -1,9 +1,40 @@
 'use strict';
 /* tools-sheet:游玩页「游玩工具」(xfer-20261207 POP 车道,原型 stop.js openTools)。
- * 替换右上角「更多」角菜单:一张原型底部卡(components/proto-pop/sheet,主包),从按下的 ⋯ 里长出来、收回 ⋯。
- * 行由页面插进来(行内容与守卫一字不改),行样式见同目录 rows.wxss(页面 index.wxss 一行 @import)。
+ * 一张原型底部卡,从按下的 ⋯ 里长出来。行由页面插进来。
+ * 「设置」再开一张卡:动态效果 / 大字号 / 角色语音 / 背景音乐,开关仍调页面上原来的方法。
  *   <tools-sheet class="tsh-host" show="{{sessionToolsOpen}}" out="{{toolsOut}}" look="{{lookClass}}" title="{{topicName}}"
  *                reduced-motion="{{reducedMotion}}" bind:close="toggleSessionTools"> …行… </tools-sheet> */
+const { recordPressOrigin } = require('../../../../components/proto-pop/origin.js');
+
+function pageOf(comp) {
+  const seen = [];
+  let cur = comp;
+  while (cur && seen.indexOf(cur) < 0 && seen.length < 8) {
+    seen.push(cur);
+    if (typeof cur.toggleReducedMotion === 'function') return cur;
+    if (typeof cur.selectOwnerComponent !== 'function') break;
+    cur = cur.selectOwnerComponent();
+  }
+  if (typeof getCurrentPages === 'function') {
+    try {
+      const pages = getCurrentPages();
+      const page = pages && pages.length ? pages[pages.length - 1] : null;
+      if (page && typeof page.toggleReducedMotion === 'function') return page;
+    } catch (e) { /* 单测里没有页面栈 */ }
+  }
+  return null;
+}
+
+function prefsOf(page) {
+  const d = (page && page.data) || {};
+  return [
+    { key: 'motion', label: '动态效果', on: !d.reducedMotion },
+    { key: 'type', label: '大字号', on: !!d.readingBig },
+    { key: 'voice', label: '角色语音', on: !!d.narrationOn },
+    { key: 'music', label: '背景音乐', on: d.themeBgmOn !== false },
+  ];
+}
+
 Component({
   options: { multipleSlots: false },
   properties: {
@@ -13,7 +44,36 @@ Component({
     title: { type: String, value: '' },
     reducedMotion: { type: Boolean, value: false },
   },
+  data: { settingsOn: false, settingsOut: false, prefs: [] },
+  lifetimes: { detached() { clearTimeout(this._setT); } },
   methods: {
     onClose(e) { this.triggerEvent('close', (e && e.detail) || {}); },
+    /* 设置行在组件里面,按下记录要交回页面,底部卡才能从这行长出来。 */
+    onPressOrigin(r) {
+      const page = pageOf(this);
+      if (page && typeof page.onPressOrigin === 'function') page.onPressOrigin(r);
+      else recordPressOrigin(page || this, r);
+    },
+    openSettings() {
+      clearTimeout(this._setT);
+      this.setData({ settingsOn: true, settingsOut: false, prefs: prefsOf(pageOf(this)) });
+    },
+    closeSettings() {
+      clearTimeout(this._setT);
+      if (!this.data.settingsOn) return;
+      if (this.data.reducedMotion) { this.setData({ settingsOn: false, settingsOut: false }); return; }
+      this.setData({ settingsOut: true });
+      this._setT = setTimeout(() => this.setData({ settingsOn: false, settingsOut: false }), 380);
+    },
+    onPref(e) {
+      const key = e.currentTarget.dataset.key;
+      const page = pageOf(this);
+      if (!page) return;
+      if (key === 'motion' && page.toggleReducedMotion) page.toggleReducedMotion();
+      else if (key === 'type' && page.toggleReadingBig) page.toggleReadingBig();
+      else if (key === 'voice' && page.toggleNarration) page.toggleNarration();
+      else if (key === 'music' && page.toggleThemeBgm) page.toggleThemeBgm();
+      this.setData({ prefs: prefsOf(page) });
+    },
   },
 });

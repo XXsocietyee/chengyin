@@ -1,9 +1,7 @@
-<!-- 背包:原型 1:1(components/proto-bag ← prototype stats.js openBag 的 .bag2 + statsStrip + stamps.js 收藏行,2026-12-07)。
-     外壳仍是 cy-sheet;归零 / 报错等提示与「线索」「任务」两页是页面自己的 WXML,经具名 slot 放进去,事件照旧落到页面方法上。
-     物品详情在同一张弹窗里换内容(原型 .bag2__det),使用 / 丢弃 / 装进背包都经 bind:action 回到 onThemeBagAction。 -->
-<cy-sheet show="{{themeBackpackOpen && !themePlanKey && !themeItemDetail && !themeCostChoice && !themeQuestChoice && !themeRewardPreview && !themePendingClaim && !themeTradeForm}}" title="" closable="{{false}}" handle="{{true}}" footer="{{false}}" bind:close="closeThemeBackpack" id="tb-sheet" class="tb-player-sheet" style="--cy-comp-sheet-max-h:calc(100vh - {{chrome.sheetTop}}px)">
-<view class="tb-sheet tb-sheet--popup">
-<proto-bag bag="{{themeBag}}" tab="{{themeBackpackTab}}" tabs="{{themeBagTabs}}" look-class="{{lookOn ? lookClass : ''}}" nodes="{{themeBackpackOpen ? nodes : []}}" city="{{topicCity}}" busy="{{themeBagBusy}}" reduced-motion="{{reducedMotion}}" bind:close="closeThemeBackpack" bind:tab="changeThemeBackpackTab" bind:action="onThemeBagAction" bind:arterror="onThemeItemArtError">
+<!-- 背包外壳是 proto-bag 里的 proto-sheet:从顶栏背包按钮长出来,材质跟外观。线索 / 任务 / 提示仍经具名 slot 进来。
+     cy-read-big 挂在页面上,大字号把阅读段升到已有的标题档。 -->
+<view class="cy-read-big" wx:if="{{readingBig}}" aria-hidden="true"></view>
+<proto-bag bag="{{themeBag}}" id="tb-sheet" show="{{themeBackpackOpen && !themePlanKey && !themeItemDetail && !themeCostChoice && !themeQuestChoice && !themeRewardPreview && !themePendingClaim && !themeTradeForm}}" tab="{{themeBackpackTab}}" tabs="{{themeBagTabs}}" look-class="{{lookOn ? lookClass : ''}}" nodes="{{themeBackpackOpen ? nodes : []}}" city="{{topicCity}}" busy="{{themeBagBusy}}" reduced-motion="{{reducedMotion}}" sheet-top="{{chrome.sheetTop}}" anchor=".ptb-bag" bind:close="closeThemeBackpack" bind:tab="changeThemeBackpackTab" bind:action="onThemeBagAction" bind:arterror="onThemeItemArtError">
 <view slot="notice">
 <text class="tb-purpose tb-ended" wx:if="{{themeBag.claimOnly}}">本局已结束，仅可领取待领奖励</text>
 <view class="tb-group tb-outcome" wx:if="{{r5OutcomeReply}}" aria-live="polite"><text class="tb-heading">{{r5OutcomeReply.statusText}}</text></view>
@@ -45,8 +43,6 @@
 
 </view>
 </proto-bag>
-</view>
-</cy-sheet>
 <cy-sheet show="{{!!themeCostChoice}}" title="" closable="{{false}}" handle="{{true}}" footer="{{true}}" bind:close="closeThemeCostChoice" class="tb-player-sheet" style="--cy-comp-sheet-max-h:calc(100vh - {{chrome.sheetTop}}px)">
 <view class="tb-sheet"><view class="tb-close" bindtap="closeThemeCostChoice" aria-label="关闭面板" hover-class="cy-pressed" hover-stay-time="80" aria-role="button"><cy-icon name="close-sm" size="32" /></view>
 <text class="tb-title">选择费用</text><text class="tb-purpose">{{themeCostChoice.row.title}}</text><view class="tb-group" wx:if="{{themeCostChoice}}"><view class="tb-row {{item.affordable ? '' : 'is-disabled'}}" wx:for="{{themeCostChoice.row.costOptions}}" wx:key="index" data-index="{{index}}" bindtap="selectThemeCostOption" aria-label="{{item.label}} {{item.amountText}} {{item.affordable ? '' : item.shortfallText}}" hover-class="cy-pressed" hover-stay-time="80" aria-role="button"><view class="tb-avatar tb-select-icon">费<view class="tb-check" wx:if="{{themeCostChoice.selected === index}}"><cy-icon name="check" size="24" /></view></view><view class="tb-copy"><text class="tb-name">{{item.label}}</text><text class="tb-purpose">{{item.amountText}}</text><text class="tb-purpose tb-warning" wx:if="{{!item.affordable}}">{{item.shortfallText}}</text></view></view></view>

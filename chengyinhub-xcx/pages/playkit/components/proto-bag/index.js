@@ -1,6 +1,6 @@
 // proto-bag:玩家背包弹窗的内容(2026-12-07 原型 1:1 —— prototype/web/src/world/stats.js openBag 的 .bag2、
 // stats.js statsStrip 的读数卡、stamps.js 的徽章行;样式取 games.css / popskin.css 的计算值,390 宽稿 ×750/390 换 rpx)。
-// 外壳仍是页面上的 <cy-sheet id="tb-sheet">(theme-backpack.wxml);这里只排里面:顶行「背包 + 关闭」、三格读数卡、
+// 外壳是本组件里的 proto-sheet(从顶栏背包按钮长出来,材质跟外观)。顶行「背包 + 关闭」、三格读数卡、
 // 本外观的徽章行(星尘星图徽章 / 纸本邮票 / 末世天气徽章 / 城市车票)、分段页签(选中块滑动)、物品格、待领取、空态、
 // 物品详情(在同一张弹窗里换内容,高度跟着走)。线索 / 任务两页和归零、报错等提示仍是页面自己的 WXML,经具名 slot 放进来,
 // 事件照旧落到页面方法上。数值、物品、动作结果全部来自服务端回读(themeBag),这里不算任何东西。
@@ -8,6 +8,7 @@
 const reducedMotionBehavior = require('../../../../behaviors/reduced-motion.js');
 const { announceContentChange, tabDirection } = require('../../../../behaviors/content-fit.js');
 const { haptic } = require('../../../../utils/motion.js');
+const { hostPage } = require('../../../../components/proto-pop/origin.js');
 
 const SHEET = '#tb-sheet';
 // 读数卡:原型 hp / sta / luck 三格,图标与色(games.css .stats__c--*)按 key 认,其余属性用星
@@ -119,8 +120,11 @@ if (typeof Component === 'function') Component({
     nodes: { type: Array, value: [] },
     city: { type: String, value: '' },
     busy: { type: Boolean, value: false },
+    show: { type: Boolean, value: false },
+    anchor: { type: String, value: '.ptb-bag' },
+    sheetTop: { type: Number, value: 0 },
   },
-  data: { stats: [], stamps: null, empties: [], pips: [], tabIndex: 0, detail: null, enter: '' },
+  data: { stats: [], stamps: null, empties: [], pips: [], tabIndex: 0, detail: null, enter: '', sheetOn: false, sheetOut: false, fly: null, flyPhase: 'drop', flyTo: '' },
   observers: {
     'bag, lookClass, nodes, city': function (bag, lookClass, nodes, city) {
       const b = bag || {};
@@ -131,6 +135,7 @@ if (typeof Component === 'function') Component({
       const detail = this.data.detail && items.find((it) => it.id === this.data.detail.id) || null;
       this.setData({ stats: statModel(b.valueRows), stamps: stampModel(nodes, lookClass, city), empties: slotModel(items, cap), pips, detail });
     },
+    show(v) { if (this._attached) this._syncSheet(!!v); },
     'tab, tabs': function (tab, tabs) {
       const i = Math.max(0, (tabs || []).findIndex((t) => t.key === tab));
       if (i !== this.data.tabIndex) this._slide(i > this.data.tabIndex ? 'r' : 'l');
@@ -173,8 +178,100 @@ if (typeof Component === 'function') Component({
       this.triggerEvent('action', { operation: d.operation, id: d.id });
     },
     onArtError(e) { this.triggerEvent('arterror', { i: Number(e.currentTarget.dataset.i) }); },
+    /* 页面 show 变假时先收回按钮,再卸卡。减少动效直接卸。 */
+    _syncSheet(open) {
+      clearTimeout(this._sheetT);
+      if (open) { this.setData({ sheetOn: true, sheetOut: false }); return; }
+      if (!this.data.sheetOn) return;
+      if (this.data.reducedMotion) { this.setData({ sheetOn: false, sheetOut: false }); return; }
+      this.setData({ sheetOut: true });
+      this._sheetT = setTimeout(() => {
+        if (!this._attached || this.data.show) return;
+        this.setData({ sheetOn: false, sheetOut: false });
+      }, 380);
+    },
+    _readReadingBig() {
+      let on = false;
+      try { on = typeof wx !== 'undefined' && wx.getStorageSync('play.readingBig') === true; } catch (e) { return; }
+      const page = hostPage(this);
+      if (page && page.data && page.data.readingBig !== on) page.setData({ readingBig: on });
+    },
+    /* 走完一站:收藏落到屏幕中间,盖印,再缩向顶栏背包。页面在 onComplete / _completePreviewNode 调 issueThemeCollectible。 */
+    issueCollectible(node) {
+      if (!node || node.skipped || this.data.fly) return false;
+      const id = node.id != null ? node.id : node.nodeId;
+      const key = String(id != null ? id : (node.name || node.title || ''));
+      if (!key || (this._flown && this._flown[key])) return false;
+      const copy = Object.assign({}, node, {
+        id: id != null ? id : node.id,
+        name: node.name || node.title || '',
+        done: true,
+        skipped: false,
+        photo: node.photo || node.imgUrl || node.image || node.cover || '',
+      });
+      const list = Array.isArray(this.data.nodes) ? this.data.nodes.slice() : [];
+      const idx = list.findIndex((n) => n && (n.id === copy.id || n.nodeId === copy.id));
+      if (idx >= 0) list[idx] = Object.assign({}, list[idx], copy);
+      else list.push(copy);
+      const model = stampModel(list, this.data.lookClass, this.data.city);
+      if (!model || model.hidden) return false;
+      const row = model.rows.find((r) => r.key === key) || model.rows[model.rows.length - 1];
+      if (!row) return false;
+      this._flown = this._flown || {};
+      this._flown[key] = true;
+      clearTimeout(this._flyT);
+      const fly = { fam: model.fam, pinStyle: model.pinStyle, pinIc: model.pinIc, weatherName: model.weatherName, key: row.key, name: row.name, no: row.no, pic: row.pic, city: row.city, sky: row.sky || '', line: row.line || 1 };
+      if (this.data.reducedMotion) {
+        this.setData({ fly, flyPhase: 'marked', flyTo: '' });
+        haptic({ type: 'light', reducedMotion: true });
+        this._flyT = setTimeout(() => this._flyEnd(), 1400);
+        return true;
+      }
+      this.setData({ fly, flyPhase: 'drop', flyTo: '' });
+      this._flyT = setTimeout(() => {
+        if (!this._attached) return;
+        this.setData({ flyPhase: 'in' });
+        this._flyT = setTimeout(() => {
+          if (!this._attached) return;
+          this.setData({ flyPhase: 'marked' });
+          haptic({ type: 'light', reducedMotion: false });
+          this._flyT = setTimeout(() => this._flyToBag(), 1430);
+        }, 520);
+      }, 32);
+      return true;
+    },
+    _flyToBag() {
+      if (!this._attached) return;
+      const page = hostPage(this);
+      const go = (dx, dy) => {
+        if (!this._attached) return;
+        const to = 'translate(' + (Math.round(dx * 10) / 10) + 'px, ' + (Math.round(dy * 10) / 10) + 'px) rotate(11deg) scale(0.14)';
+        this.setData({ flyPhase: 'tobag', flyTo: to });
+        this._flyT = setTimeout(() => this._flyEnd(), 680);
+      };
+      if (!page || typeof page.createSelectorQuery !== 'function' || typeof this.createSelectorQuery !== 'function') { go(0, -480); return; }
+      page.createSelectorQuery().select('.ptb-bag').boundingClientRect((bag) => {
+        this.createSelectorQuery().select('.pb-fly__card').boundingClientRect((card) => {
+          if (!bag || !card || !(bag.width > 0) || !(card.width > 0)) { go(0, -480); return; }
+          go(bag.left + bag.width / 2 - (card.left + card.width / 2), bag.top + bag.height / 2 - (card.top + card.height / 2));
+        }).exec();
+      }).exec();
+    },
+    _flyEnd() { if (this._attached) this.setData({ fly: null, flyPhase: 'drop', flyTo: '' }); },
   },
-  lifetimes: { detached() { clearTimeout(this._enterT); } },
+  lifetimes: {
+    attached() {
+      this._attached = true;
+      if (this.data.show) this.setData({ sheetOn: true, sheetOut: false });
+      this._readReadingBig();
+    },
+    detached() {
+      this._attached = false;
+      clearTimeout(this._enterT);
+      clearTimeout(this._sheetT);
+      clearTimeout(this._flyT);
+    },
+  },
 });
 
 module.exports = { statModel, stampModel, slotModel, lookFamily, tabDirection };
