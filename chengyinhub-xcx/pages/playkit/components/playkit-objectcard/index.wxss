@@ -1,3 +1,5 @@
+@import "/pages/playkit/style/play-surface.wxss";
+@import "/pages/playkit/style/gk-kit.wxss";
 /* 拍物成卡 · 当场揭晓。尺寸逐项照样稿(390pt 宽的手机稿,1pt ≈ 1.92rpx)。
    深色:面板 = surface-subtle,卡片 = elevated,主色 = 文字白(9-18 规则:无白底,主按钮反色中性)。
    ⚠️ 不新增 @keyframes(仓内只减不增):点阵、上移都由 canvas 逐帧画,转圈由 setData 转角度。 */
@@ -6,50 +8,70 @@
 .oc__sheet { position: absolute; left: 0; right: 0; bottom: 0; overflow: hidden; background: var(--cy-color-bg-surface-subtle); }
 .oc__stage { position: absolute; left: 0; top: 0; width: 100%; height: 100%; z-index: 2; pointer-events: none; }
 
-.oc__head { position: absolute; left: 0; right: 0; top: 24rpx; padding: 0 180rpx; text-align: center; z-index: 3; transition: opacity 0.25s; } /* ds-ok 两侧让出右上角「继续」胶囊的宽度,长标题折行而不是钻到胶囊底下(2026-10-27 实测) */
+/* 揭晓 / 信息态的标题 */
+.oc__head { position: absolute; left: 0; right: 0; top: 24rpx; padding: 0 64rpx; text-align: center; z-index: 3; transition: opacity 0.25s; }
 .oc__head.is-off { opacity: 0; }
 .oc__title { font-size: var(--cy-type-sheet-title); line-height: 62rpx; font-weight: 600; color: var(--cy-color-text-primary); }
-.oc__hints { display: flex; justify-content: center; gap: 28rpx; margin-top: 12rpx; line-height: 32rpx; }
-.oc__hint { display: flex; align-items: center; font-size: var(--cy-type-caption); color: var(--cy-color-text-tertiary); }
-.oc__hint::before { content: ''; width: 22rpx; height: 22rpx; margin-right: 8rpx; background-size: contain; background-repeat: no-repeat; }
-.oc__hint--center::before { background-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2014%2014%22%20fill%3D%22none%22%20stroke%3D%22%23919191%22%20stroke-width%3D%221.4%22%3E%3Ccircle%20cx%3D%227%22%20cy%3D%227%22%20r%3D%224.5%22%2F%3E%3Cpath%20d%3D%22M7%200v3M7%2011v3M0%207h3M11%207h3%22%2F%3E%3C%2Fsvg%3E"); }
-.oc__hint--bright::before { background-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2014%2014%22%20fill%3D%22none%22%20stroke%3D%22%23919191%22%20stroke-width%3D%221.4%22%3E%3Ccircle%20cx%3D%227%22%20cy%3D%227%22%20r%3D%222.8%22%2F%3E%3Cpath%20d%3D%22M7%20.5v2M7%2011.5v2M.5%207h2M11.5%207h2M2.4%202.4l1.4%201.4M10.2%2010.2l1.4%201.4M2.4%2011.6l1.4-1.4M10.2%203.8l1.4-1.4%22%2F%3E%3C%2Fsvg%3E"); }
-.oc__hint--clear::before { width: 24rpx; background-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2015%2014%22%20fill%3D%22none%22%20stroke%3D%22%23919191%22%20stroke-width%3D%221.4%22%3E%3Cpath%20d%3D%22M1%207s2.4-4.5%206.5-4.5S14%207%2014%207s-2.4%204.5-6.5%204.5S1%207%201%207z%22%2F%3E%3Ccircle%20cx%3D%227.5%22%20cy%3D%227%22%20r%3D%222%22%2F%3E%3C%2Fsvg%3E"); }
-/* 判定说明只在标题下方,不和右上「继续」胶囊同排:不必再让出胶囊宽度,铺到页边距;
-   取景框顶在 170rpx,标题之下只放得下两行 —— 原先只有约 260rpx 宽,AI 给的一句理由折成四行压到照片上(实走复核) */
-.oc__sub { margin: 12rpx -148rpx 0; font-size: var(--cy-type-caption); line-height: 32rpx; color: var(--cy-color-text-tertiary);
-  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; } /* ds-ok 与 .oc__head 两侧 180rpx 留白对冲,回到 32rpx 页边距 */
+.oc__sub { margin-top: 12rpx; font-size: var(--cy-type-caption); line-height: 32rpx; color: var(--cy-color-text-tertiary); }
 
-/* 取景框(9-24 用户:再大一点、上下留白居中):左右各 32rpx。上沿 = 标题区底(24 + 62 + 12 + 32 = 130rpx)+ 40,
-   下沿 = 按钮行顶(110 + 127 = 237rpx,再加安全区)+ 40 —— 两段留白相等。改标题区或按钮行高度时两边一起算 */
-.oc__vf { position: absolute; left: 32rpx; right: 32rpx; top: 170rpx; bottom: calc(env(safe-area-inset-bottom) + 277rpx);
-  border-radius: var(--cy-radius-2xl); overflow: hidden; background: var(--cy-color-bg-surface); z-index: 1; }
+/* 取景卡(原型 .pvpop__card 终版:安全区下 96px、左右 14px、高 min(56%,470px)、34px 圆角、0 24px 70px 卡影)。
+   面板 .oc__sheet 已从胶囊下面开始,所以卡顶只再留一小段。 */
+.oc { --oc-vf-r: 65rpx; } /* ds-ok 原型 34px 圆角 */
+/* 共用结果零件(gk-kit.wxss)的勾色在 .gk 上定义,这一屏没有 .gk 外框,在根上补同值 */
+.oc { --gk-mark-ok: #34C759; --gk-mark-no: #FF3B30; --gk-mark-ink: #FFFFFF; } /* ds-ok 同 gk-kit.wxss .gk 定义 */
+.oc__vf { position: absolute; left: 27rpx; right: 27rpx; top: 16rpx; height: min(56vh, 904rpx);
+  border-radius: var(--oc-vf-r); overflow: hidden; background: var(--cy-comp-crop-stage-bg); z-index: 1;
+  box-shadow: 0 48rpx 140rpx rgba(0, 0, 0, .5); } /* ds-ok 原型 .pvpop__card 卡影 */
 .oc__live { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
 .oc__live.is-dim { opacity: 0.45; }
 .oc__live--off { display: flex; align-items: center; justify-content: center; padding: 0 64rpx; box-sizing: border-box;
   text-align: center; font-size: var(--cy-type-label); color: var(--cy-color-text-tertiary); }
+/* 上沿压暗,题目压得住(原型 .pvpop__card .pv::after 终版) */
+.oc__shade { position: absolute; left: 0; top: 0; right: 0; bottom: 0; pointer-events: none;
+  background: linear-gradient(rgba(0, 0, 0, .55) 0, rgba(0, 0, 0, 0) 30%); } /* ds-ok 原型压暗渐变 */
+/* 四角取景框(原型 .pv__c:22px × 2px 白角,inset 22% 12% 18%) */
+.oc__c { position: absolute; left: 12%; right: 12%; top: 22%; bottom: 18%; pointer-events: none;
+  background:
+    linear-gradient(#fff, #fff) 0 0 / 42rpx 4rpx no-repeat, linear-gradient(#fff, #fff) 0 0 / 4rpx 42rpx no-repeat,
+    linear-gradient(#fff, #fff) 100% 0 / 42rpx 4rpx no-repeat, linear-gradient(#fff, #fff) 100% 0 / 4rpx 42rpx no-repeat,
+    linear-gradient(#fff, #fff) 0 100% / 42rpx 4rpx no-repeat, linear-gradient(#fff, #fff) 0 100% / 4rpx 42rpx no-repeat,
+    linear-gradient(#fff, #fff) 100% 100% / 42rpx 4rpx no-repeat, linear-gradient(#fff, #fff) 100% 100% / 4rpx 42rpx no-repeat; } /* ds-ok 原型白角 */
+.oc__tag { position: absolute; left: 50%; bottom: 31rpx; transform: translateX(-50%); padding: 12rpx 23rpx; border-radius: var(--cy-radius-pill);
+  background: rgba(0, 0, 0, .55); color: var(--cy-color-action-primary-fg-on-dark); font-size: var(--cy-type-label); font-weight: 600; line-height: 1; letter-spacing: .06em; } /* ds-ok 原型 .pv__tag 底 */
+.oc__ttl { position: absolute; left: 38rpx; right: 127rpx; top: 35rpx; z-index: 2; font-size: var(--cy-type-section-title); font-weight: 700; line-height: 1.4;
+  color: var(--cy-color-action-primary-fg-on-dark); text-shadow: 0 2rpx 16rpx rgba(0, 0, 0, .5); } /* ds-ok 原型 .pvpop__ttl 字影 */
+.oc__x { position: absolute; right: 23rpx; top: 23rpx; z-index: 3; width: 88rpx; height: 88rpx; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center; background: rgba(0, 0, 0, .42); color: var(--cy-color-action-primary-fg-on-dark); } /* ds-ok 原型 .pvpop__x 底 */
 
-.oc__ctrls { position: absolute; left: 0; right: 0; bottom: calc(env(safe-area-inset-bottom) + 110rpx); height: 127rpx;
-  display: flex; justify-content: center; align-items: center; gap: 142rpx; z-index: 3; }
-.oc__sq { width: 88rpx; height: 88rpx; border-radius: var(--cy-radius-md); background: var(--cy-color-bg-raised);
-  display: flex; align-items: center; justify-content: center; color: var(--cy-color-text-primary); }
-.oc__shutter { width: 127rpx; height: 127rpx; border-radius: 50%; box-sizing: border-box; border: 6rpx solid var(--cy-color-text-primary);
+/* 卡下一句(原型 .pvpop__box .sub:14px、居中、白 .92) */
+.oc__req { position: absolute; left: 42rpx; right: 42rpx; top: calc(16rpx + min(56vh, 904rpx) + 32rpx); z-index: 3; text-align: center;
+  font-size: var(--cy-type-body); line-height: 1.55; color: var(--cy-color-text-secondary); }
+
+/* 底栏(原型 .pv__bar:三栏,左链接 · 中 72px 快门) */
+.oc__bar { position: absolute; left: 42rpx; right: 42rpx; bottom: calc(env(safe-area-inset-bottom) + 54rpx); min-height: 162rpx; z-index: 3;
+  display: flex; align-items: center; justify-content: space-between; }
+.oc__bar > view { flex: 1; }
+.oc__bar > .oc__shutter { flex: none; }
+.oc__bar--one > .sbtn2 { flex: 1; }
+.oc__lnk { min-height: 88rpx; display: flex; align-items: center; font-size: var(--cy-type-label); font-weight: 600; color: var(--cy-color-text-primary);
+  text-decoration: underline; text-underline-offset: 6rpx; }
+.oc__shutter { width: 138rpx; height: 138rpx; border-radius: 50%; box-sizing: border-box; box-shadow: inset 0 0 0 8rpx var(--cy-color-text-primary);
   display: flex; align-items: center; justify-content: center; }
-.oc__shutter-in { width: 100rpx; height: 100rpx; border-radius: 50%; background: var(--cy-color-text-primary); transition: transform 0.12s; }
+.oc__shutter-in { width: 108rpx; height: 108rpx; border-radius: 50%; background: var(--cy-color-text-primary); transition: transform 0.12s; }
 .oc__shutter.is-busy .oc__shutter-in { transform: scale(0.86); opacity: 0.6; }
 .oc--press { opacity: 0.7; }
 
-/* iOS 式小菊花:8 根辐条,整组按 45° 一格转 */
-.oc__spin { position: absolute; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 146rpx); width: 54rpx; height: 54rpx;
-  margin-left: -27rpx; z-index: 3; }
-.oc__spoke { position: absolute; left: 24rpx; top: 0; width: 6rpx; height: 16rpx; border-radius: 3rpx; /* ds-ok: 菊花辐条 6rpx 宽,圆角取半宽 */
-  background: var(--cy-color-text-secondary); transform-origin: 3rpx 27rpx; }
+/* 绿色液体扫屏(原型 .gwash,与拍照审核同一层):整屏盖层、不挡点击;涨的位移由 utils/wxs/wash.wxs 逐帧写 transform */
+.pcw { position: fixed; left: 0; top: 0; width: 100%; height: 100vh; z-index: var(--cy-z-modal); pointer-events: none; overflow: hidden; opacity: 0; }
+.pcw__fill { position: absolute; left: -12%; right: -12%; top: -12%; bottom: -12%; transform: translate3d(0, 100%, 0);
+  background: radial-gradient(120% 90% at 30% 20%, #d7ff8a 0, #a6f04f 38%, #63d13d 72%, #2fae4a 100%); opacity: .92; } /* ds-ok 原型 .gwash__fill 绿 */
+.pcw__c { position: absolute; left: 0; right: 0; top: 44%; display: flex; flex-direction: column; align-items: center; gap: 20rpx; }
+.pcw__t { font-size: var(--cy-type-body); font-weight: 600; color: var(--cy-color-text-on-light); } /* 强制深字压亮绿,对比 > 9:1 */
 
-.oc__pill { position: absolute; right: 38rpx; top: 50rpx; z-index: 5; padding: 15rpx 31rpx; border-radius: var(--cy-radius-pill);
-  font-size: var(--cy-type-body); font-weight: 600; background: var(--cy-color-bg-raised); color: var(--cy-color-text-primary);
-  opacity: 0; pointer-events: none; transition: opacity 0.3s, background 0.3s, color 0.3s; }
-.oc__pill.is-on { opacity: 1; pointer-events: auto; }
-.oc__pill.is-ready { background: var(--cy-color-text-primary); color: var(--cy-color-bg-page); }
+/* 等判时的小菊花(原型 .gwash__spin 的位置):8 根辐条,整组按 45° 一格转 */
+.oc__spin { position: relative; width: 54rpx; height: 54rpx; }
+.oc__spoke { position: absolute; left: 24rpx; top: 0; width: 6rpx; height: 16rpx; border-radius: 3rpx; /* ds-ok: 菊花辐条 6rpx 宽,圆角取半宽 */
+  background: var(--cy-color-text-on-light); transform-origin: 3rpx 27rpx; }
 
 /* 信息态:物品框中心 222pt、250×200pt(与 canvas 里浮上来的终点同一个框,不然交接那一下会跳) */
 .oc__obj { position: absolute; left: 50%; top: 235rpx; width: 480rpx; height: 384rpx; margin-left: -240rpx; z-index: 3; }
@@ -74,5 +96,11 @@
 .oc__saved { padding: 28rpx 31rpx 0; text-align: center; font-size: var(--cy-type-caption); color: var(--cy-color-text-tertiary); }
 
 /* 减弱动态效果:表单、按钮、标题直接给终态,不做过渡 */
-.oc--reduced .oc__form, .oc--reduced .oc__pill, .oc--reduced .oc__head, .oc--reduced .oc__pdot,
+.oc--reduced .oc__form, .oc--reduced .oc__head, .oc--reduced .oc__pdot,
 .oc--reduced .oc__shutter-in { transition: none; }
+
+/* 信息卡末尾的结果块(原型 api.ok + .aicard):共用零件在 style/gk-kit.wxss */
+.oc .gres { margin-top: 28rpx; }
+.oc__ai { display: flex; align-items: baseline; justify-content: center; gap: 16rpx; margin: 0 0 8rpx;
+  font-size: var(--cy-type-label); line-height: 1.4; color: var(--cy-color-text-secondary); }
+.oc__ai-b { padding: 10rpx 20rpx; border-radius: var(--cy-radius-sm); background: var(--cy-color-bg-raised); font-weight: 700; color: var(--cy-color-text-primary); }

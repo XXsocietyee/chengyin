@@ -2,9 +2,6 @@
 @import "/pages/playkit/style/gk-kit.wxss";
 
 /* cy-playkit-estimate · 猜数字(原型 games.css .est / gameskin.css 大数字 + 滑条) */
-.es {
-  --es-fs-v: 104rpx;   /* ds-ok 原型 .est__v 54px */
-}
 /* 整屏:数字与滑条落在题目下方的余白里(题目 margin-bottom:auto 把它们顶到底,原型 .gk--full) */
 .est {
   display: flex;
@@ -14,7 +11,7 @@
   margin: 16rpx 0 28rpx;
 }
 .est__v {
-  font-size: var(--es-fs-v);
+  font-size: var(--cy-play-display-xl);   /* 原型 .est__v 54px → HUD 读数档 56px */
   font-weight: 800;
   line-height: 1;
   letter-spacing: -.03em;
@@ -22,7 +19,7 @@
   color: var(--gk-ink);
 }
 .est__u {
-  font-size: var(--gk-fs-opt);
+  font-size: var(--cy-type-body);
   font-weight: 700;
   line-height: 1;
   color: var(--gk-mute);

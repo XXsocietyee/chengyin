@@ -9,17 +9,6 @@
       [".bl__unit", 0, 26.0],
       [".bl__sub", 0, 28.0]
     ],
-    "pages/playkit/components/playkit-bingo/index.wxss": [
-      [".bg__q", 0, 46.0],
-      [".bg__lock", 0, 30.0],
-      [".bg__t", 0, 21.0],
-      [".bg__how", 0, 18.0],
-      [".bg__ribbon", 0, 28.0],
-      [".bg__tally", 0, 26.0],
-      [".bg__panel-h", 0, 36.0],
-      [".bg__panel-p", 0, 28.0],
-      [".bg__panel-x", 0, 30.0]
-    ],
     "pages/playkit/components/playkit-branch/index.wxss": [
       [".br__q", 0, 52.0],
       [".br__story", 0, 38.0],
@@ -62,11 +51,6 @@
       [".es__lane", 0, 296.0],
       [".es__unit", 0, 28.0]
     ],
-    "pages/playkit/components/playkit-hidden/index.wxss": [
-      [".hd__q", 0, 46.0],
-      [".hd__prog", 0, 26.0],
-      [".hd__chip", 0, 24.0]
-    ],
     "pages/playkit/components/playkit-match/index.wxss": [
       [".ma__prompt", 0, 44.0],
       [".ma__t", 0, 28.0],
@@ -81,10 +65,6 @@
       [".pd__reveal-h", 0, 30.0],
       [".pd__reveal-t", 0, 26.0],
       [".pd__seal-ch", 0, 60.0]
-    ],
-    "pages/playkit/components/playkit-pricepair/index.wxss": [
-      [".pp__nm", 0, 27.0],
-      [".pp__pz", 0, 23.0]
     ],
     "pages/playkit/components/playkit-qa/index.wxss": [
       [".qa__q", 0, 48.0],

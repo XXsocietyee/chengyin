@@ -9,7 +9,10 @@ const path = require('node:path');
 const ROOT = path.join(__dirname, '../..');
 const RULES = [
   ['pages/playkit/components/playkit-qa/index.wxss', ['.qa__opt.is-right', '.qa__opt.is-right::after', '.qa__pic.is-right .qa__pic-ring', '.qa__fb--ok', '.qa__fb--ok .qa__fb-h'], ['.qa__opt.is-wrong', '.qa__opt.is-wrong::after', '.qa__pic.is-wrong .qa__pic-ring']],
-  ['pages/playkit/components/playkit-pricepair/index.wxss', ['.pp__poster.is-right .pp__tile'], ['.pp__poster.is-wrong .pp__tile']],
+  // 2026-12-07 kitsB:原型 KIT.pricePair 对 = .pp__i.yes 绿圈,错 = .no 只变淡缩小、不着红(业主「与 HTML 完全一致」)
+  ['pages/playkit/components/playkit-pricepair/index.wxss', ['.pp__i.yes'], []],
+  // 2026-12-07 kitsB:原型 KIT.mixer 对 = .mx__t.yes 内圈绿,错 = .no 只变淡
+  ['pages/playkit/components/playkit-mixer/index.wxss', ['.mx__t.yes'], []],
   ['pages/playkit/components/playkit-journey-check/index.wxss', ['.jc__fill.is-ok', '.jc__dc.is-ok', '.jc__verdict--ok'], ['.jc__fill.is-no', '.jc__dc.is-no', '.jc__verdict--no']],
   ['pages/playkit/components/playkit-photocheck/index.wxss', ['.pc__verdict--ok'], ['.pc__verdict--no']],
   ['pages/playkit/components/playkit-hangman/index.wxss', ['.hm__cell.is-ok', '.hm__fb'], ['.hm__in.is-wrong', '.hm__err']],
@@ -18,7 +21,8 @@ const RULES = [
   ['pages/playkit/components/playkit-sort/index.wxss', ['.so__row.is-right .so__no', '.so__fb.is-ok'], ['.so__fb.is-no']],
   ['pages/playkit/components/playkit-classify/index.wxss', ['.cf__fb.is-ok'], ['.cf__fb.is-no']],
   ['pages/playkit/components/playkit-accusation/index.wxss', [], ['.ac__end--bad .ac__vt', '.ac__err']],
-  ['pages/playkit/components/playkit-hidden/index.wxss', ['.hd__dot', '.hd__dot::after', '.hd__chip.is-found'], []],
+  // 2026-12-07 kitsB:原型 KIT.hidden 命中是 .hd__ring.ok 绿圈,没有点 / 清单(业主「与 HTML 完全一致」)
+  ['pages/playkit/components/playkit-hidden/index.wxss', ['.hd__ring--ok'], []],
   ['pages/playkit/components/playkit-typein/index.wxss', ['.ti__done'], []],
 ];
 

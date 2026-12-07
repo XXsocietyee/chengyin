@@ -20,8 +20,8 @@ const CELL = 7;
 const T = { success: 450, dissolve: 1300, hold: 450, move: 650 };
 /** 信息态物品框(rpx,面板坐标):中心 427、480×384 —— 与 wxss 的 .oc__obj 同一个框。 */
 const OBJ_RPX = { cy: 427, w: 480, h: 384 };
-/** 取景框圆角(rpx),与 .oc__vf 的 --cy-radius-2xl 一致。 */
-const VF_RADIUS_RPX = 44;
+/** 取景框圆角(rpx),与 .oc__vf 的 --oc-vf-r 一致(2026-12-07 原型 .pvpop__card 34px)。 */
+const VF_RADIUS_RPX = 65;
 
 function loadImage(canvas, src) {
   return new Promise((resolve, reject) => {

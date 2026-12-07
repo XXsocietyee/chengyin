@@ -138,6 +138,8 @@ Component({
     retry: null,
     used: 0,
     gres: null,
+    gkWon: '',
+    gkFlash: false,
   },
   lifetimes: { detached() { gkResult.clearTimers(this); } },
   observers: {
@@ -156,7 +158,7 @@ Component({
       // 第十二轮 k7 N2:服务端把这一局重开了(回执从「交过」回到「没交」)⇒ 解锁,「就猜这个」重新能交
       const reset = !result && !!this.data.result;
       this.setData({ retry, used: usedTries(attempts, tier), submitting: false, result, locked: !!result || (!reset && this.data.locked) });
-      if (result) gkResult.ok(this, okLine({ tier, answer, unit }), { silent: !fresh });
+      if (result) gkResult.ok(this, okLine({ tier, answer, unit }), { silent: !fresh, won: '猜 ' + fmt(guess) + (unit || '') });   // 原型 result '猜 ' + r.value + d.unit
       else if (fresh && retry) gkResult.bad(this, retry.head);
       else if (reset) gkResult.reset(this);
       // L02-042

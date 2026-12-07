@@ -4,9 +4,10 @@
 <cy-play-stage id="cy-play-stage" skin="none" show="{{show}}" back-label="退出"
                limit-seconds="{{limitSeconds}}" tries="{{maxTries}}" used="{{used}}"
                bind:back="onClose" bind:verdict="onVerdict">
-  <view class="gk es {{reducedMotion ? 'gk--reduced' : ''}}">
+  <view class="gk es {{reducedMotion ? 'gk--reduced' : ''}} {{gkWon ? 'gk--won' : ''}} {{gkFlash ? 'gk--flash' : ''}}">
     <view class="gk__ic gk-badge gk-badge--play {{result ? 'gk-badge--done' : ''}}" aria-hidden="true"><view class="gk-badge__i"></view></view>
     <view class="gk__k">猜数字</view>
+    <view class="gk-won__a" wx:if="{{gkWon}}">{{gkWon}}</view>
     <view class="gk__t">{{title}}</view>
 
     <view class="est" aria-role="text" aria-label="{{curText}}{{unit}}">

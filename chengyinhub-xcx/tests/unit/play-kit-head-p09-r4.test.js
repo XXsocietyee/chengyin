@@ -43,7 +43,7 @@ test('页面:猜数字在场时顶栏改用 kitTop 与胶囊右边距,题目写�
 test('猜数字组件:内嵌与整屏都显示题目,字号按档切换', () => {
   const wxml = read('pages/playkit/components/playkit-estimate/index.wxml')
   assert.match(wxml, /<view class="gk__t">\{\{title\}\}<\/view>/)
-  assert.match(read('pages/playkit/style/gk-kit.wxss'), /--gk-fs-t: var\(--gkb-t, 42rpx\);/)
+  assert.match(read('pages/playkit/style/gk-kit.wxss'), /font-size: var\(--gkb-t, var\(--cy-type-sheet-title\)\);/)
 })
 
 test('交过之后不再留「这一关结束了」灰钮;「继续故事」仍在故事流里', () => {

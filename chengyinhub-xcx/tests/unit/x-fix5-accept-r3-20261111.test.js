@@ -21,8 +21,9 @@ test('R3-2 整屏玩法 / 相册 / 判定 / 检定宿主都挂外观类,look-tok
 })
 
 test('R3-2 相册查看器 / 抽卡 / 弹球 / 抛硬币 / 主按钮读外观 token,无外观时回落原色', () => {
+  // 2026-12-07 kitsB:原型 KIT.album / KIT.random 用玩法卡 token(--gk-*,随外观走),不再有白色筒壁与蓝黄红牌底(业主「与 HTML 完全一致」)
   const alb = read('pages/playkit/components/playkit-album/index.wxss')
-  assert.match(alb, /background:var\(--alb-bg, #F4F4F6\)/)
+  assert.match(alb, /background: var\(--gk-tile\);/)
   assert.doesNotMatch(alb, /background:#1C1C1E; color:#FFFFFF/)
   const rj = read('pages/playkit/components/playkit-random/index.js')
   assert.match(rj, /const THEMES = \['var\(--pk-embed-bg, #0b6adc\)', 'var\(--lk-card, #d99a16\)', 'var\(--lk-pop, #c5372f\)'\]/)

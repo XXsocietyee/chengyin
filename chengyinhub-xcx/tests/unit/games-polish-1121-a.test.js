@@ -35,14 +35,14 @@ test('倒计时:内嵌时油面那块有固定最小高(子元素全绝对定位
   assert.ok(wxml.indexOf('class="g-btn') > wxml.lastIndexOf('</view>\n\n  <!--'), '按钮应排在 .oc 之后');
 });
 
-test('翻卡:内嵌时牌堆台面不塌(以前只剩「换一张 / 就这张」)', () => {
+// 2026-12-07 kitsB:原型 KIT.random 的牌堆 .rd2 在玩法卡的流里、自带 250px 高(不再绝对定位,不会塌)(业主「与 HTML 完全一致」)
+test('翻卡:牌堆有自己的高度,不塌(以前只剩「换一张 / 就这张」)', () => {
   const css = kit('random', 'wxss');
-  const dk = rule(css, '.dk');
-  assert.ok(minHeightRpx(dk) >= 900, '.dk 的牌堆是绝对定位,必须有最小高');
-  assert.doesNotMatch(dk, /min-height:\s*var\(--pk-card-h-tall/);
-  // 2026-12-07 手势按钮(换一张 / 就这张)随滑动牌堆删除;扇面提示字同样读墨色,不读可能透明的底色
+  const deck = css.match(/\.rd2 \{([^}]*)\}/)[1];
+  assert.ok(Number((deck.match(/height:\s*(\d+)rpx/) || [])[1]) >= 450, '.rd2 自带牌堆高度');
+  assert.doesNotMatch(deck, /position:\s*absolute/);
   assert.ok(!/\.dk__actbtn\b/.test(css), '滑动提示按钮已删(按钮,不要滑动 → 点牌即翻)');
-  assert.doesNotMatch(rule(css, '.dk__hint'), /color:\s*var\(--(pk-embed-bg|bg)\b/);
+  assert.match(kit('random', 'wxml'), /<view class="sub c" wx:if="\{\{picked < 0\}\}">点一张翻开<\/view>/, '扇面提示字是玩法卡的 .sub(读 --gk-mute)');
 });
 
 test('分支剧情:选项字不再用 var(--bg) 压在墨色块上(预览里底色透明 → 一排空白框)', () => {

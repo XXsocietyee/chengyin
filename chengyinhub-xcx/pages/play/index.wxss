@@ -2419,4 +2419,4 @@ page { background: var(--cy-color-bg-page); }
 .st-intro--brief .st-intro__first{ margin-top:24px; gap:10px; }
 .st-intro--brief .st-intro__fn{ font-size:15px; line-height:22.5px; margin-bottom:4px; }
 .st-intro--brief .st-intro__fa{ font-size:12.5px; line-height:18.75px; }
-.chfull__kit{ --gkb-pos:relative; --gkb-bottom:auto; --gkb-ov:visible; --gkb-pad:40rpx 36rpx; --gkb-r:var(--lk-r, 52rpx); --gkb-bg:var(--lk-card, rgba(255,255,255,.045)); --gkb-sh:0 36rpx 80rpx rgba(0,0,0,.28); --gkb-t:35rpx; --gkb-tmb:28rpx; --gkb-tpb:0; --gkb-ic:flex; } /* ds-ok kitsB 挂钩:互动组玩法内嵌 = 原型 .gk--inline(20px 18px / 26px 圆角 / 卡底色 / 18px 题目 / 角标) */
+.chfull__kit{ --gkb-pos:relative; --gkb-bottom:auto; --gkb-ov:visible; --gkb-pad:40rpx 36rpx; --gkb-r:var(--lk-r, 52rpx); --gkb-bg:var(--lk-card, rgba(255,255,255,.045)); --gkb-sh:0 36rpx 80rpx rgba(0,0,0,.28); --gkb-t:var(--cy-type-section-title); --gkb-tmb:28rpx; --gkb-tpb:0; --gkb-ic:flex; } /* ds-ok kitsB 挂钩:互动组玩法内嵌 = 原型 .gk--inline(20px 18px / 26px 圆角 / 卡底色 / 18px 题目 / 角标) */

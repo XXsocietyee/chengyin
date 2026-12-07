@@ -1,34 +1,38 @@
-<!-- 留言:写一句留给后来的人。presets 是商家给的现成短句(点一下就填),
-     previous 是前面的人留下的 — 先看见别人写了什么,才知道可以写什么。 -->
-<cy-play-stage id="cy-play-stage" skin="qadark" show="{{show}}" back-label="退出" bind:back="onClose">
-  <view class="nt g-col {{reducedMotion ? 'pk--reduced' : ''}}">
-    <view class="g-kicker pe pe--blur">{{title || '留一句'}}</view>
-    <view class="nt__prompt pk-in" wx:if="{{prompt}}">{{prompt}}</view>
+<!-- cy-playkit-note · 留言(2026-12-07 原型 web/src/world/games.js KIT.note 一比一:
+     眉题 + 题目 + 文本框「写一句…」+ 一排现成短句(点一下填进去)+「留下」;空着点 → 红叉「写一句再留下」;
+     服务端记下之后 → 绿勾「留在了这里，下一个人会看到」+ 继续)。 -->
+<cy-play-stage id="cy-play-stage" skin="none" show="{{show}}" back-label="退出" bind:back="onClose">
+  <view class="gk nt {{reducedMotion ? 'gk--reduced' : ''}} {{gkWon ? 'gk--won' : ''}} {{gkFlash ? 'gk--flash' : ''}}">
+    <view class="gk__ic gk-badge gk-badge--play {{done ? 'gk-badge--done' : ''}}" aria-hidden="true"><view class="gk-badge__i"></view></view>
+    <view class="gk__k">留言</view>
+    <view class="gk-won__a" wx:if="{{gkWon}}">{{gkWon}}</view>
+    <view class="gk__t">{{prompt || title || '给下一个走到这里的人留一句话'}}</view>
 
-    <view class="nt__previous pk-in pk-in--2" wx:if="{{previous.length}}">
-      <view class="nt__previous-k">前面的人写过</view>
-      <view class="nt__previous-i" wx:for="{{previous}}" wx:key="index">
-        <text class="nt__previous-t">{{item.text}}</text>
-        <text class="nt__previous-at" wx:if="{{item.at}}">{{item.at}}</text>
+    <!-- 前面的人留过的(原型没有;线上有这份数据才出,排得安静,不抢文本框) -->
+    <view class="nt__prev" wx:if="{{previous.length}}">
+      <view class="nt__prev-i" wx:for="{{previous}}" wx:key="index">{{item.text}}</view>
+    </view>
+
+    <textarea class="gin gin--ta" value="{{text}}" maxlength="{{maxLength}}" disabled="{{done}}"
+              placeholder="写一句…" placeholder-class="gin__ph" bindinput="onInput"
+              aria-label="{{prompt || title || '写下你的留言'}}"></textarea>
+
+    <view class="phrases" wx:if="{{!done && presets.length}}">
+      <view class="phrase" wx:for="{{presets}}" wx:key="*this" data-text="{{item}}" bindtap="onPickPreset"
+            aria-role="button" aria-label="用这句：{{item}}" hover-class="phrase--press" hover-stay-time="80">{{item}}</view>
+    </view>
+
+    <view class="acts" wx:if="{{!done}}">
+      <view class="sbtn2 pri" bindtap="onSubmit" aria-role="button" aria-label="留下" hover-class="sbtn2--press" hover-stay-time="80">留下</view>
+    </view>
+
+    <view class="gres pk-in {{gres.ok ? 'gres--ok' : 'gres--bad'}} {{gres.fade ? 'gres--fade' : ''}}" wx:if="{{gres}}" aria-role="status">
+      <view class="gmark {{gres.ok ? '' : 'gmark--no'}}" aria-label="{{gres.ok ? '正确' : '不对'}}">
+        <view class="gmark__ck" wx:if="{{gres.ok}}"></view>
+        <block wx:else><view class="gmark__x1"></view><view class="gmark__x2"></view></block>
       </view>
+      <view class="gres__t" wx:if="{{gres.t}}">{{gres.t}}</view>
+      <view class="sbtn2 pri" wx:if="{{gres.ok}}" bindtap="onClose" aria-role="button" aria-label="继续" hover-class="sbtn2--press" hover-stay-time="80">继续</view>
     </view>
-
-    <textarea class="nt__input" value="{{text}}" maxlength="{{maxLength}}" disabled="{{done}}"
-              placeholder="写在下面" placeholder-class="nt__input-ph"
-              bindinput="onInput" auto-height
-              aria-label="{{prompt || '写下你的留言'}}"></textarea>
-    <view class="nt__count pe pe--fade">{{countLabel}}</view>
-
-    <view class="nt__presets" wx:if="{{!done && presets.length}}">
-      <view class="nt__preset pe pe--pop" wx:for="{{presets}}" wx:key="*this" data-text="{{item}}" bindtap="onPickPreset"
-            aria-role="button" aria-label="用这句：{{item}}" hover-class="nt__preset--press" hover-stay-time="80">{{item}}</view>
-    </view>
-
-    <view class="nt__done" wx:if="{{done}}">这句已经留在这儿了</view>
-  </view>
-
-  <view class="g-btn {{canSubmit ? '' : 'g-btn--disabled'}} pe pe--up" bindtap="onSubmit"
-        aria-role="button" aria-label="{{done ? '已经留过了' : '留下这句'}}" hover-class="g-btn--press" hover-stay-time="80">
-    {{done ? '已留下' : '留下这句'}}
   </view>
 </cy-play-stage>

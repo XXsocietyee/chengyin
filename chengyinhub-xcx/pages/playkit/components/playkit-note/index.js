@@ -6,6 +6,7 @@
 const reducedMotionBehavior = require('../../../../behaviors/reduced-motion.js');
 const motion = require('../../../../utils/motion.js');
 const kitDraft = require('../../utils/kit-draft.js');
+const gkResult = require('../../utils/gk-result.js');
 
 Component({
   behaviors: [reducedMotionBehavior],
@@ -25,6 +26,9 @@ Component({
     text: '',
     countLabel: '',
     canSubmit: false,
+    gres: null,
+    gkWon: '',
+    gkFlash: false,
   },
   observers: {
     'show, done, mine, maxLength': function (show, done, mine, maxLength) {
@@ -35,6 +39,10 @@ Component({
         return;
       }
       if (done) { kitDraft.drop(this); kitDraft.clear(this.data.draftKey); }
+      // 原型 api.ok:服务端记下之后绿勾 + 一句 + 继续(重进看到已留过的不再震)
+      if (done) gkResult.ok(this, '留在了这里，下一个人会看到', { silent: !this._submitted, won: '留言' });
+      else gkResult.reset(this);
+      this._submitted = false;
       const text = done ? String(mine || '') : String(kitDraft.read(this.data.draftKey).text || '');
       this.setData({
         text,
@@ -43,7 +51,7 @@ Component({
       });
     },
   },
-  lifetimes: { detached() { kitDraft.flush(this); } },
+  lifetimes: { detached() { kitDraft.flush(this); gkResult.clearTimers(this); } },
   pageLifetimes: { hide() { kitDraft.flush(this); } },
   methods: {
     onInput(e) {

@@ -66,20 +66,21 @@ test('★变色就点的三档信号色照抄 Human Benchmark 那套约定', () 
   assert.ok(hasHex(s, '#0f172a'), '判完那档')
 })
 
-test('九宫格是有厚度的棋子:黑白相间 + 实心侧壁 + 点亮按下去', () => {
+// 2026-12-07 kitsB:原型 games.css .bg / .bg__c + gameskin.css 编号角标(业主「与 HTML 完全一致」),不再是黑白棋子
+test('九宫格照原型:三列编号格,点亮 = 卡面高亮色并微微放大', () => {
   const s = wxss('playkit-bingo')
-  assert.ok(/0 8rpx 0 #000/.test(s), '厚度靠实心投影当侧壁，不是柔影')
-  assert.ok(hasHex(s, '#ffffff') && hasHex(s, '#111114'), '黑白相间')
-  assert.ok(hasHex(s, '#3fd2d2'), '点亮是青')
-  assert.ok(hasHex(s, '#fc7ebd'), '连成线转粉')
-  assert.ok(/\.bg__cell\.done[\s\S]{0,200}translateY\(6rpx\)/.test(s), '点亮的格子要被按下去')
+  const w = fs.readFileSync(path.join(DIR, 'playkit-bingo/index.wxml'), 'utf8')
+  assert.ok(/grid-template-columns: repeat\(3, minmax\(0, 1fr\)\)/.test(s), '三列')
+  assert.ok(/\.bg__c\.on \{[^}]*background: var\(--gk-hi\);[^}]*transform: scale\(1\.03\)/.test(s), '点亮是高亮色 + 放大')
+  assert.match(w, /class="bg__n"[^>]*>\{\{item\.n\}\}</, '每格左上角有编号')
 })
 
 test('抽卡是一副牌摊成扇形,点哪张翻哪张(2026-12-07 原型 .rd2,按钮不要滑动)', () => {
   const s = wxss('playkit-random')
-  assert.ok(hasHex(s, '#0b6adc'), '底是蓝的')
-  assert.ok(hasHex(s, '#e6e3e4'), '卡是纸色')
-  for (const t of ['translateX(-140rpx) rotate(-7deg)', 'translateX(140rpx) rotate(7deg)']) {
+  // 2026-12-07 kitsB:原型 web/src/world 的 .rd2 在玩法卡底上(没有蓝底),牌 160×228、各偏 70px(业主「与 HTML 完全一致」)
+  assert.ok(s.includes('perspective: 1730rpx'), '牌堆有 900px 透视')
+  assert.ok(s.includes('rotateY(180deg)'), '点中的那张绕 Y 轴翻到正面')
+  for (const t of ['translateX(-135rpx) rotate(-7deg)', 'translateX(135rpx) rotate(7deg)']) {
     assert.ok(s.includes(t), '扇形的倾角丢了:' + t)
   }
   assert.ok(!s.includes('dk-fold'), '甩出去的手势动画已随滑动一起去掉')
@@ -133,7 +134,7 @@ test('猜数字照原型:大数字 + 单位 + 滑条,一格一个数', () => {
   const j = js('playkit-estimate')
   assert.ok(/span <= 2000\) return 1/.test(j), '常见量程必须一格一个数，不许跳格')
   assert.ok(m.includes('<slider') && m.includes('class="est__v"'), '大数字 + 原生 slider 收手势')
-  assert.ok(s.includes('--es-fs-v: 104rpx'), '数字 54px')
+  assert.ok(s.includes('font-size: var(--cy-play-display-xl);'), '数字 54px → HUD 读数档')
   assert.equal(/<input/.test(m), false, '这一屏不是打字输入')
 })
 
@@ -151,8 +152,10 @@ test('猜图的底色顺序照原型,深色那格字要翻浅', () => {
 
 test('★题干使用统一 sheet-title token /800/1.35', () => {
   const SPEC = /font-size: var\(--cy-type-sheet-title\);[\s\S]{0,120}?font-weight: 800;[\s\S]{0,120}?line-height: 1\.35;/
-  for (const n of ['playkit-bingo']) {   // 2026-12-07 kitsB:猜数字改照原型 .gk__t(整屏 22px / 内嵌 18px,700)
-    assert.match(wxss(n), SPEC, n + ' 的题干没按 .hdr .t 的实测值来')
+  // 2026-12-07 kitsB:猜数字 / 九宫格都改照原型 .gk__t(整屏 22px / 内嵌 18px,700),共用 style/gk-kit.wxss
+  for (const n of ['playkit-bingo', 'playkit-estimate']) {
+    assert.match(fs.readFileSync(path.join(DIR, n, 'index.wxml'), 'utf8'), /<view class="gk__t"[^>]*>\{\{title\}\}<\/view>/, n)
+    assert.match(wxss(n), /@import "\/pages\/playkit\/style\/gk-kit\.wxss";/, n)
   }
 })
 
