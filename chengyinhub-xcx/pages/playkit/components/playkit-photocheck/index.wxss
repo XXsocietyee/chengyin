@@ -78,7 +78,7 @@
 .pc__ai { margin: 0 0 15rpx; display: flex; align-items: baseline; justify-content: center; gap: 15rpx; font-size: var(--cy-type-label); font-weight: 500; line-height: 1.4; color: var(--ink); }
 .pc__ai-n { padding: 10rpx 19rpx; border-radius: 19rpx; background: var(--soft); font-size: var(--cy-type-label); font-weight: 700; line-height: 1; color: var(--ink); } /* ds-ok 原型 .aicard b 13px、10px 圆角 */
 .pc__ai-s { opacity: .85; }
-.pc__cont { margin-top: 23rpx; height: 96rpx; border-radius: 48rpx; display: flex; align-items: center; justify-content: center;
+.pc__cont { margin-top: 23rpx; height: 96rpx; border-radius: 48rpx; display: flex; align-items: center; justify-content: center; /* ds-ok 原型 .gres .sbtn2 胶囊 */
   background: var(--pc-go-bg); color: var(--pc-go-fg); font-size: var(--cy-type-button); font-weight: 700; box-shadow: 0 12rpx 42rpx rgba(255, 255, 255, .18); } /* ds-ok 原型 .gres .sbtn2.pri.w */
 
 /* 绿色液体扫屏(原型 .gwash):整屏盖层(不是底栏,所以按 100vh 铺满、不贴 bottom)、不挡点击;涨的位移由 utils/wxs/wash.wxs 逐帧写 transform */

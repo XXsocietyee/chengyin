@@ -7,7 +7,7 @@
     <view class="oc__k pe pe--blur">倒计时</view>
     <view class="oc__t pe pe--blur">{{kicker}}</view>
 
-    <view class="oc__lamp pe pe--up" aria-role="timer" aria-label="还剩 {{clock}}">
+    <view class="oc__lamp pe pe--up" aria-role="timer" aria-label="还剩 {{left}} 秒">
       <view class="oc__oil" style="transform:translateY({{oilY}}%)"></view>
       <!-- L02-033 -->
       <text class="oc__n">{{left}}</text>

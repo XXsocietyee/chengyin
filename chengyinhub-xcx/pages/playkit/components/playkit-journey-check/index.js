@@ -72,8 +72,6 @@ Component({
     rollVisible: true,
     settleVisible: true,
     rerollVisible: false,
-    verdictText: '',
-    marginText: '',
     natTag: '',
     landed: true,       // 骰子停稳之前不读数:点数、过线与否都等它落地
     holding: false,
@@ -117,8 +115,6 @@ Component({
       if (r !== prev) { this._clearSettleBeat(); }
       this.setData({
         rerollVisible: canReroll(r),
-        verdictText: r ? (r.success ? '过线了' : '没过线') : '',
-        marginText: marginText(r),
         natTag: natTag(r),
         verdictLine: verdictLine(r),
         cmp: r && r.total != null && r.dc != null && Number(r.total) < Number(r.dc) ? ' < ' : ' ≥ ',

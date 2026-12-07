@@ -51,8 +51,6 @@ Component({
     mode: 'goal',              // goal 设目标 / run 数步数
     goalText: '6,000',
     stepsText: '0',
-    leftText: '6,000',
-    pct: 0,
     scale: 0,        // 0–1,直接喂 scaleX
     done: false,
     ctaLabel: '同步微信运动',
@@ -83,8 +81,6 @@ Component({
         mode: (this.data.goalLocked || steps > 0) ? 'run' : 'goal',
         goalText: group(this._goal),
         stepsText: group(steps),
-        leftText: group(left),
-        pct: percent(steps, this._goal),
         scale: Number((percent(steps, this._goal) / 100).toFixed(3)),
         done,
         ctaLabel: done ? '落章' : (this.data.syncing ? '同步中…' : '同步微信运动'),

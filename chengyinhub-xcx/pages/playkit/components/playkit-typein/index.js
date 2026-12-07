@@ -51,7 +51,6 @@ Component({
     mistyped: false,
     typed: '',
     attemptLabel: '',
-    canSubmit: false,
     locked: false,
     submitting: false,
     off: '',                                    // 终端打对后「关机」:off → gone
@@ -64,7 +63,7 @@ Component({
       if (!seq || this.data.phase !== 'arming') return;
       this._firstKey = null;
       this._t0 = 0;
-      this.setData({ phase: 'intro', typed: '', canSubmit: false, submitting: false });
+      this.setData({ phase: 'intro', typed: '', submitting: false });
     },
     startConfirmed(confirmed) {
       if (!confirmed || this.data.phase !== 'arming') return;
@@ -111,7 +110,6 @@ Component({
         nextKey: (target || '').charAt(0),
         mistyped: false,
         off: '',
-        canSubmit: false,
         submitting: false,
         attemptLabel: tries > 0 ? ('第 ' + Math.min(tries, (Number(attempts) || 0) + 1) + ' / ' + tries + ' 次') : '',
         // 打对了就锁住:服务端也不会再收
@@ -178,7 +176,7 @@ Component({
 
     onRun() {
       this._t0 = Date.now();
-      this.setData({ phase: 'run', typed: '', canSubmit: false, mistyped: false });
+      this.setData({ phase: 'run', typed: '', mistyped: false });
       this._startBar();
       // 服务端确认开表后才启动本地计时，网络等待不计入玩家输入时间。
       if (this._firstKey != null) {
@@ -208,7 +206,7 @@ Component({
       const same = this.data.caseSensitive ? typed : typed.toLowerCase();
       const expected = this.data.caseSensitive ? target : target.toLowerCase();
       this.setData({ typed, ghost: target.slice(typed.length), nextKey: target.charAt(typed.length),
-        mistyped: same !== expected.slice(0, typed.length), canSubmit: !!typed.trim() });
+        mistyped: same !== expected.slice(0, typed.length) });
       if (typed.length === target.length) this.onSubmit();
     },
 
@@ -218,12 +216,12 @@ Component({
       const target = this.data.target || '';
       const same = this.data.caseSensitive ? typed : typed.toLowerCase();
       const expected = this.data.caseSensitive ? target : target.toLowerCase();
-      this.setData({ typed, canSubmit: !!typed.trim(), mistyped: expected.indexOf(same) !== 0 });
+      this.setData({ typed, mistyped: expected.indexOf(same) !== 0 });
       if (target && same === expected) this.onSubmit();
     },
 
     onSubmit() {
-      if (this.data.locked || this.data.submitting || this.data.phase !== 'run' || !this.data.canSubmit) return;
+      if (this.data.locked || this.data.submitting || this.data.phase !== 'run' || !(this._forceSubmit || String(this.data.typed || '').trim())) return;
       // 交卷不可撤销 —— 与作答同一档触感。提交中锁住按钮:幂等键能兜住重复,但连点两次
       // 会多发一次请求,等回读那段时间里按钮看着还能点
       this.setData({ submitting: true });
@@ -232,7 +230,7 @@ Component({
       clearTimeout(this._submitGuard);
       this._submitGuard = setTimeout(() => {
         this._submitGuard = null;
-        if (this.data.submitting) this.setData({ submitting: false, canSubmit: !!String(this.data.typed || '').trim() });
+        if (this.data.submitting) this.setData({ submitting: false });
       }, SUBMIT_WAIT_MS);
       const stage = this.selectComponent('#cy-play-stage');
       if (stage) stage._stopAll();
@@ -247,8 +245,9 @@ Component({
       if (this.data.r5) return;
       if (!e.detail || !e.detail.timedOut || this.data.phase !== 'run' || this.data.submitting) return;
       // 超时也交给宿主结算本次尝试；作者预览与正式游玩共用同一反馈链。
-      this.setData({ canSubmit: true });
+      this._forceSubmit = true;
       this.onSubmit();
+      this._forceSubmit = false;
     },
 
     onDeadline() { if (this.data.r5) this.triggerEvent('refresh'); },
