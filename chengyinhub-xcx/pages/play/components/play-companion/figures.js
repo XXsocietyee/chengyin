@@ -20,10 +20,10 @@ function figureUri(kind) {
 const PART_MARK = {
   cat: [
     ['tail', '<path d="M146 184', 'stroke-linecap="round"/>'],
-    ['eyes', '<g><ellipse cx="80" cy="86"', 'r="2.6" fill="#fff"/></g>'],
+    ['eyes', '<g><ellipse cx="80" cy="86"', 'r="2.6" fill="#fff"/></g>'], // ds-ok 角色图形色,切片标记
   ],
   clock: [
-    ['pend', '<g><line x1="100" y1="150"', 'fill="#b0301f"/></g>'],
+    ['pend', '<g><line x1="100" y1="150"', 'fill="#b0301f"/></g>'], // ds-ok 角色图形色,切片标记
   ],
 };
 const PART_CACHE = {};

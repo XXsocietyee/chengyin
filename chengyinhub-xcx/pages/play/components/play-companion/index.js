@@ -32,9 +32,9 @@ Component({
   observers: {
     'show, info': function (show, info) {
       clearTimeout(this._poseTimer);
-      const patch = this._partPatch();
+      const pose = this._partState();
       if (!show || !info) {
-        if (patch) this.setData(patch);
+        this._syncParts(pose);
         return;
       }
       this._taps = 0;
@@ -43,26 +43,35 @@ Component({
       const figureSrc = this._figureKind === info.kind ? this.data.figureSrc : figureUri(info.kind);
       this._figureKind = info.kind;
       // 开场白(原型 greet / aiOpened);作者没写就从第一组戳台词里挑一句,不空着
-      this.setData(Object.assign({ line: info.open || pokeLine(info, 1, 0), happy: false, figureSrc: figureSrc }, patch || {}));
+      this.setData({
+        line: info.open || pokeLine(info, 1, 0),
+        happy: false,
+        figureSrc: figureSrc,
+        parts: pose.parts,
+        showParts: pose.showParts,
+      });
     },
-    reducedMotion: function () { this._syncParts(); },
+    reducedMotion: function () { this._syncParts(this._partState()); },
   },
   lifetimes: {
     detached() { clearTimeout(this._poseTimer); },
   },
   methods: {
     /** 猫 / 大钟在非减少动态效果时用矢量层待机;主题还没到或切不开就保持现状 */
-    _partPatch() {
+    _partState() {
       const info = this.data.info;
       const kind = info && info.kind;
       const parts = (kind === 'cat' || kind === 'clock') ? partUris(kind) : null;
       const showParts = !!(parts && this.data.reducedMotion !== true);
-      if (this.data.showParts === showParts && this.data.parts === parts) return null;
-      return { parts: parts, showParts: showParts };
+      return {
+        parts: parts,
+        showParts: showParts,
+        changed: this.data.showParts !== showParts || this.data.parts !== parts,
+      };
     },
-    _syncParts() {
-      const patch = this._partPatch();
-      if (patch) this.setData(patch);
+    _syncParts(pose) {
+      if (!pose.changed) return;
+      this.setData({ parts: pose.parts, showParts: pose.showParts });
     },
     /** 戳一下(按钮语义,不是滑动):1.8 秒内再戳算连戳 */
     onPoke() {
