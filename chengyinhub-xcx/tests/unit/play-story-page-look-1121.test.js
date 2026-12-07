@@ -22,7 +22,7 @@ test('故事流画布不再画场景光:没有斜光束 / 整屏光晕 / 散景'
   assert.ok(!/createLinearGradient\(W, 0, 0, H\)/.test(js), '右上到左下的斜光带不再画')
   assert.ok(!/_bokeh/.test(js), '散景光斑不再画')
   // 画布循环仍在:浮尘与风格层(behaviour 不变)
-  assert.match(js, /lookFx\.draw\(that\._lookFx, ctx, W, H, Date\.now\(\)\)/)
+  assert.match(js, /lookFx\.draw\(that\._lookFx, ctx, W, H, Date\.now\(\)(, that\._lookEnv\(\))?\)/)   // wave-2:第 6 个参数传环境(滚动 / 倾斜 / 离屏画布)
   assert.match(js, /paint\('stBack', false\);\n    paint\('stFront', true\);/)
 })
 
