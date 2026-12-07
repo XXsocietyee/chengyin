@@ -38,3 +38,18 @@ test('完成页勋章堆:没有拖动手势,上一枚 / 下一枚按钮轮转', 
   vm.onPrev(); assert.deepEqual(vm.data.order, [2, 0, 1])
   assert.match(vm.data.poses[2], /z-index:4/)
 })
+
+test('通关勋章屏:勋章堆不接拖动,两侧上一枚 / 下一枚按钮;没落定时先落定', () => {
+  const wxml = read('pages/play/components/medal-screen/index.wxml')
+  assert.doesNotMatch(wxml, /class="mstack"[^>]*bindtouch/, '勋章堆不再接滑动')
+  assert.match(wxml, /bindtap="onPrev" aria-role="button" aria-label="上一枚"/)
+  assert.match(wxml, /bindtap="onNext" aria-role="button" aria-label="下一枚"/)
+  const vm = mountComponent('pages/play/components/medal-screen/index.js', { on: true, stats: [] })
+  vm._order = [0, 1, 2]
+  vm.onNext(); assert.deepEqual(vm.data.order, [1, 2, 0])
+  vm.onPrev(); vm.onPrev(); assert.deepEqual(vm.data.order, [2, 0, 1])
+  vm.data.on = false
+  vm.onNext()
+  assert.equal(vm.data.on, true, '没落定时点按钮 = 落定,不切')
+  assert.deepEqual(vm.data.order, [2, 0, 1])
+})

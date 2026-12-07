@@ -29,6 +29,13 @@
 .mname__b { font-size: 29rpx; font-weight: 700; } /* ds-ok: v13 动效原型定值,业主 2026-10-23 要求与原型一致 */
 .mname__s { margin-top: 6rpx; font-size: 23rpx; color: #8E8E93; } /* ds-ok */
 .mdots { display: flex; justify-content: center; gap: 10rpx; margin-top: 15rpx; }
+/* 2026-12-07 勋章堆两侧的 上一枚 / 下一枚(按钮,不要滑动):与返回钮同一款暗圆钮,热区 88rpx */
+.mnav { position: absolute; top: 410rpx; z-index: 4; width: 88rpx; height: 88rpx; border-radius: 50%; background: rgba(28,28,30,.72); display: flex; align-items: center; justify-content: center; } /* ds-ok 同 .md__back */
+.mnav--l { left: 40rpx; }
+.mnav--r { right: 40rpx; }
+.mnav__chev { width: 18rpx; height: 18rpx; border-left: 4rpx solid #fff; border-bottom: 4rpx solid #fff; } /* ds-ok 同 .md__chev */
+.mnav__chev--l { transform: translateX(3rpx) rotate(45deg); }
+.mnav__chev--r { transform: translateX(-3rpx) rotate(225deg); }
 .mdot { width: 27rpx; height: 10rpx; border-radius: 6rpx; background: rgba(255,255,255,.3); transform: scaleX(.37); transition: transform .3s, background .3s; } /* ds-ok */
 .mdot.on { transform: none; background: #fff; } /* ds-ok */
 .mdots { gap: 0; }
