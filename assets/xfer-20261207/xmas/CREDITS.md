@@ -34,6 +34,7 @@
 | img/hk-mira-place.jpg | 美丽华广场 · 7.5米点唱机树 | Keun PAgosau LVHSOVH | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:HK_TST_尖沙咀_Tsim_Sha_Tsui_彌敦道_Nathan_Road_Mira_Place_March_2021_SS2.jpg |
 | img/hk-tste-grape-tree.jpg | 尖东百周年花园 · 8米太空提子树 | Joybot | CC BY-SA 2.0 | https://commons.wikimedia.org/wiki/File:Urban_Council_Centenary_Garden,_Tsim_Sha_Tsui_East_(43265549734).jpg |
 | img/hk-hopewell.jpg | 合和商场 · 6米中庭树 | Kathumpol | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Hopewell_Centre_Hong_Kong.jpg |
+| img/hk-hysan-place.jpg | 希慎广场 · 7米Dior姜饼树 | (Uploader) | CC BY-SA 3.0 | https://commons.wikimedia.org/wiki/File:Hysan_Place_Causeway_Bay_NOV13.jpg |
 | img/mo-bg-1.jpg | 城市封面 | Pauloleong2002 | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Christmas_market_in_Macau.jpg |
 | img/mo-bg-2.jpg | 城市封面 | Rudolph.A.furtado | Public domain | https://commons.wikimedia.org/wiki/File:%27Senado_Square%27_during_Christmas_festivities..jpg |
 | img/mo-bg-3.jpg | 城市封面 | Kounosu | CC BY-SA 3.0 | https://commons.wikimedia.org/wiki/File:Senado_Square_in_Macau01.jpg |
@@ -45,11 +46,15 @@
 | img/mo-cod.jpg | 新濠天地 · 8米金色几何树 | Bita RmJohnson Liuosa | CC0 | https://commons.wikimedia.org/wiki/File:MC_澳門_Macau_路氹城_Cotai_City_of_Dreams_shopping_mall_lobby_Christmas_tree_November_2023_R12S_01.jpg |
 | img/mo-mgm-cotai.jpg | 美狮美高梅 · 视博广场巨树 | Hugo F.H.C | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:MGM_COTAI.jpg |
 | img/mo-studio-city.jpg | 新濠影汇 · 8米可口可乐冰雪树 | Doraemon.tvb | CC BY-SA 3.0 | https://commons.wikimedia.org/wiki/File:Studio_City_Macau_02.jpg |
+| img/mo-galaxy-chaumet.jpg | 银河时尚汇 · 8米Chaumet花园树 | 任晏延 | CC BY 4.0 | https://commons.wikimedia.org/wiki/File:Galaxy_Macau_4.jpg |
+| img/mo-artyzen.jpg | 雅辰酒店 · 5.5米手绘砖树 | Newstodayhoho | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Artyzen_Hotel_Macau.jpg |
+| img/mo-h853.jpg | 葡京人H853 · 复古风圣诞树 | Hugo F.H.C | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:LISBOETA_MACAU_1.jpg |
 | img/bj-bg-1.jpg | 城市封面 | ping lin | CC BY-SA 3.0 | https://commons.wikimedia.org/wiki/File:%E8%B2%B4%E8%B3%93%E6%A8%93%E5%89%8D%E8%81%96%E8%AA%95%E6%A8%B9_-_panoramio.jpg |
 | img/bj-bg-2.jpg | 城市封面 | ping lin | CC BY-SA 3.0 | https://commons.wikimedia.org/wiki/File:%E8%81%96%E8%AA%95%E6%A8%B9_-_panoramio.jpg |
 | img/bj-bg-3.jpg | 城市封面 | WiNG | CC BY-SA 3.0 | https://commons.wikimedia.org/wiki/File:Sanlitun_Village_Fountain_Night_View.jpg |
 | img/bj-taikooli.jpg | 三里屯太古里 · 心愿之树 | SPLCorp | CC BY-SA 3.0 | https://commons.wikimedia.org/wiki/File:%E4%B8%89%E9%87%8C%E5%B1%AF%E5%A4%AA%E5%8F%A4%E9%87%8C%E5%8C%97%E5%8C%BA1.jpg |
 | img/bj-bulgari.jpg | 宝格丽酒店 · 5米蓝杉 | Windmemories | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:20200120_Bulgari_Hotel_Beijing.jpg |
+| img/bj-uniqlo-sanlitun.jpg | 三里屯南区 · 优衣库橱窗树 | N509FZ | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Central_square_of_Taikoo_Li_Sanlitun_South_(20200808171717).jpg |
 | img/sz-bg-1.jpg | 城市封面 | wanghongliu | CC BY-SA 3.0 | https://commons.wikimedia.org/wiki/File:%E5%9C%A3%E8%AF%9E%E5%BF%AB%E4%B9%90_Merry_Christmas_-_panoramio.jpg |
 | img/sz-bg-2.jpg | 城市封面 | wanghongliu | CC BY-SA 3.0 | https://commons.wikimedia.org/wiki/File:%E7%BA%A2%E7%81%AF%E7%AC%BC%E4%B8%8E%E8%93%9D%E5%9C%A3%E8%AF%9E%E6%A0%91_-_panoramio.jpg |
 | img/sz-bg-3.jpg | 城市封面 | wanghongliu | CC BY-SA 3.0 | https://commons.wikimedia.org/wiki/File:Shenzhen_CBD_-_panoramio.jpg |
