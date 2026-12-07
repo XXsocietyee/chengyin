@@ -26,3 +26,7 @@
 .xst.on .xst__c { background:var(--rc); } /* ds-ok */
 .xst__b { color:var(--rc); font-weight:800; font-size:13px; line-height:1; } /* ds-ok 原型定值 */
 .xst.on .xst__b { color:#101633; } /* ds-ok */
+.xm--rm .xm__img--b, .xm--rm .xr, .xm--rm .xmk, .xm--rm .xst, .xm--rm .xst__c { transition: none; }
+.xr__hit { position:absolute; left:-8px; right:-8px; top:-22px; height:44px; }
+.xr__hit--on { opacity:.65; }
+.xmk__hit { position:absolute; left:-22px; width:44px; top:-44px; height:44px; }

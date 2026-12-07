@@ -242,4 +242,11 @@ function cardCount(store) {
   try { const a = (store || wx).getStorageSync(CARDS_KEY); return Array.isArray(a) ? a.length : 0 } catch (e) { return 0 }
 }
 
-module.exports = { mapBinding, cities, city, cityCards, cityHead, routeCards, routeDetail, book, mapSlot, gcj2wgs, readCol, clearResume, chapterNo, COL_KEY, TREE3D, polylines, markers, routeOfMarker, routeNear, tapToleranceM, fitPoints, fitPadding, center, readResume, cardCount, hm, RESUME_KEY, CARDS_KEY, credit: DATA.credit, cover: DATA.cover }
+/* 原型 tools/build_world.py（业主 12-07）：hidden 城留在 trees 数据里，选城页不展示、城市页不打开。
+   客户端包没有 hidden 字段，这四座与原型 trees.json 一致。city() / cityCards() 仍返回全部，数据文件不改。 */
+const HIDDEN_PAGE = { hrb: 1, qd: 1, tj: 1, xa: 1 }
+function cityHidden(c) { return !!(c && (c.hidden || HIDDEN_PAGE[c.id])) }
+function isHiddenCity(id) { return cityHidden(DATA.cities.find((c) => c.id === id)) }
+function listedCities(collected) { return cityCards(collected).filter((c) => !isHiddenCity(c.id)) }
+
+module.exports = { mapBinding, cities, city, cityCards, listedCities, cityHidden, isHiddenCity, cityHead, routeCards, routeDetail, book, mapSlot, gcj2wgs, readCol, clearResume, chapterNo, COL_KEY, TREE3D, polylines, markers, routeOfMarker, routeNear, tapToleranceM, fitPoints, fitPadding, center, readResume, cardCount, hm, RESUME_KEY, CARDS_KEY, credit: DATA.credit, cover: DATA.cover }

@@ -11,7 +11,7 @@ Page({
     navBarHeight: app.globalData.navBarHeight,
     cover: picker.cover,
     credit: picker.credit,
-    cities: picker.cityCards(),
+    cities: picker.listedCities(),
     ready: false,
     coverBad: false,   // 插画没传到 OSS / 加载失败:只剩夜色渐变
   },
@@ -22,7 +22,7 @@ Page({
     if (!this.data.ready) setTimeout(() => this.setData({ ready: true }), 16)
   },
   onShow() {
-    this.setData({ cities: picker.cityCards(picker.readCol()).map((c, i) => Object.assign(c, { bad: !!(this.data.cities[i] && this.data.cities[i].bad) })) })
+    this.setData({ cities: picker.listedCities(picker.readCol()).map((c, i) => Object.assign(c, { bad: !!(this.data.cities[i] && this.data.cities[i].bad) })) })
   },
   onCoverError() { this.setData({ coverBad: true }) },
   /** 城市照片加载失败:撤掉坏图,露出毛衣底(原型 .xcs__knit) */
@@ -32,7 +32,7 @@ Page({
   },
   openCity(e) {
     const id = e.currentTarget.dataset.id
-    if (!id || this._navigating) return
+    if (!id || picker.isHiddenCity(id) || this._navigating) return
     this._navigating = true
     wx.navigateTo({ url: '/subpackageJourney/pages/xmas/city/index?city=' + encodeURIComponent(id), complete: () => { this._navigating = false } })
   },

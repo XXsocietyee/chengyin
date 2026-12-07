@@ -4,11 +4,12 @@
 page { background: var(--xm-bg); height: 100%; overflow: hidden; }
 .xc { position: relative; height: 100vh; overflow: hidden; color: var(--xm-ink); background: var(--xm-bg); }
 .xm-mapslot { position: absolute; left: 0; top: 0; right: 0; bottom: 0; background: var(--xm-bg); }
+.xc-nomap { position: absolute; left: 0; right: 0; top: 40%; z-index: 4; text-align: center; font-size: var(--xm-f13); font-weight: 500; color: var(--xm-mute); }
 .xc-tophd { position: absolute; left: 0; right: 0; top: 0; z-index: 5; pointer-events: none; background: linear-gradient(var(--xm-tophd), var(--xm-sh0)); }
 
 /* 面板 */
 .xc-sheet { position: absolute; left: 19rpx; right: 19rpx; bottom: calc(35rpx + env(safe-area-inset-bottom)); z-index: 6; padding: 31rpx 27rpx 27rpx; border-radius: var(--xm-r26);
-  background: var(--xm-sheet); -webkit-backdrop-filter: blur(42rpx) saturate(1.5); backdrop-filter: blur(42rpx) saturate(1.5); box-shadow: inset 0 2rpx 0 var(--xm-sheet-hi), 0 38rpx 96rpx var(--xm-sheet-sh); color: var(--xm-ink); }
+  background: var(--xm-sheet); -webkit-backdrop-filter: blur(42rpx) saturate(1.5); backdrop-filter: blur(42rpx) saturate(1.5); box-shadow: 0 38rpx 96rpx var(--xm-sheet-sh); color: var(--xm-ink); }
 .xc-pane { display: flex; flex-direction: column; opacity: 0; transform: translateY(16rpx); transition: opacity .34s cubic-bezier(.2, .9, .3, 1), transform .34s cubic-bezier(.2, .9, .3, 1); }
 .xc-pane.in { opacity: 1; transform: none; }
 .xc-head { display: flex; flex-direction: column; gap: 6rpx; margin: 0 8rpx 23rpx; }

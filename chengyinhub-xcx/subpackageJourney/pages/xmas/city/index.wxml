@@ -3,8 +3,9 @@
      地图组件 subpackageJourney/components/xmas-map(本地 lane):事件 route { index } → onMapRoute,tree { id } → onMapTree。 -->
 <view class="theme-dark xm xc {{sel >= 0 ? 'picked' : ''}} {{rm ? 'xc--rm' : ''}}">
   <view class="xm-mapslot" id="xmMapSlot" aria-label="{{title}}地图，点起点字母或路线选择">
-    <xmas-map wx:if="{{mapSlot}}" city="{{mapSlot.city}}" trees="{{mapSlot.trees}}" routes="{{mapSlot.routes}}" sel="{{mapSlot.sel}}" bind:tree="onMapTree" bind:route="onMapRoute" />
+    <xmas-map wx:if="{{mapSlot}}" city="{{mapSlot.city}}" trees="{{mapSlot.trees}}" routes="{{mapSlot.routes}}" sel="{{mapSlot.sel}}" bind:tree="onMapTree" bind:route="onMapRoute" bind:fail="onMapFail" />
   </view>
+  <view wx:if="{{found && nomap}}" class="xc-nomap">地图加载失败，仍可直接选路线出发</view>
   <view class="xc-tophd" style="height: {{statusBarHeight + navBarHeight}}px;" aria-hidden="true" />
   <cy-nav-bar overlay custom-back title="{{title}}" bind:back="goBack" />
   <cy-empty wx:if="{{!found}}" kind="empty" title="没有这座城" />
