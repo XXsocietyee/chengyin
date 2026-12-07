@@ -472,10 +472,14 @@ function buildClient(data, routes) {
 
 function buildPlayTopics(routes) {
   const byId = {};
-  routes.forEach((b) => { byId[b.T] = { city: b.city.id, cityName: b.city.name, route: b.route.id, routeName: b.route.name }; });
+  routes.forEach((b) => {
+    const badges = {};
+    b.nodes.forEach((n) => { if (n.badge) badges[n.id] = n.badge; });
+    byId[b.T] = { city: b.city.id, cityName: b.city.name, route: b.route.id, routeName: b.route.name, choice: b.nodes[b.nodes.length - 1].id, badges };
+  });
   return '/* 圣诞寻树 31 个主题 id(scripts/xmas/build-xmas-topics.js 生成,勿手改)。\n'
     + '   look 线把 palette XMAS 接进 theme-look.js 之前,玩家页用它认出这些主题(xmas-play.js isXmas 的兜底)。 */\n'
-    + 'module.exports = ' + JSON.stringify({ min: ID_BASE, max: ID_LAST, byId }) + '\n';
+    + 'module.exports = ' + JSON.stringify({ min: ID_BASE, max: ID_LAST, card: plateUrl(PLATES.card), byId }) + '\n';
 }
 
 function buildCredits(data) {

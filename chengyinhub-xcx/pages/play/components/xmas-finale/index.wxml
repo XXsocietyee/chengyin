@@ -1,0 +1,81 @@
+<view class="xf {{reducedMotion ? 'xf--rm' : ''}}" role="dialog" aria-label="圣诞快乐">
+  <view wx:if="{{stage === 'garland'}}" class="xf-pg">
+    <view class="xf-garland" role="list">
+      <view class="xf-string" />
+      <view wx:for="{{info.tiles}}" wx:key="key" class="xf-o {{index < lit ? 'on' : ''}}" style="--i: {{index}}; --n: {{info.tiles.length}};" role="listitem" aria-label="{{item.name}}">
+        <view class="xf-o__cap" />
+        <image class="xf-o__img" src="{{item.src}}" mode="aspectFill" />
+        <text class="xf-o__name">{{item.name}}</text>
+      </view>
+    </view>
+    <view class="xf-t {{lit >= info.tiles.length ? 'on' : ''}}">
+      <text class="xf-t__b">这一晚，你们走过 {{info.walked}} 棵树{{info.shot ? '，拍下 ' + info.shot + ' 张' : ''}}</text>
+      <text class="xf-t__s">愿我们每一个人，都平安喜乐</text>
+    </view>
+    <view class="xf-go {{lit >= info.tiles.length ? 'on' : ''}}" bindtap="toCard" aria-role="button" aria-label="拼成圣诞卡" hover-class="cy-pressed" hover-stay-time="80">拼成圣诞卡</view>
+  </view>
+
+  <view wx:elif="{{stage === 'card'}}" class="xf-pg xf-pg--card">
+    <view class="xf-card {{whole ? 'whole' : ''}}">
+      <view class="xf-card__hd">
+        <image class="xf-card__plate" src="{{info.plate}}" mode="aspectFill" />
+        <view class="xf-card__shade" />
+        <text class="xf-card__title">圣诞快乐</text>
+      </view>
+      <view class="xf-card__grid xf-card__grid--{{info.tiles.length > 6 ? 6 : info.tiles.length}}">
+        <view wx:for="{{info.tiles}}" wx:key="key" class="xf-card__t {{whole ? 'on' : ''}}" style="--i: {{index}};">
+          <image class="xf-card__img" src="{{item.src}}" mode="aspectFill" />
+          <text wx:if="{{item.story}}" class="xf-card__tag">故事插画</text>
+        </view>
+      </view>
+      <view class="xf-card__ft">
+        <text class="xf-card__route">{{info.city ? info.city + ' · ' : ''}}{{info.route}}</text>
+        <text class="xf-card__no">{{info.date}} · {{info.no}}</text>
+      </view>
+    </view>
+    <view wx:if="{{info.earned.length}}" class="xf-badges">
+      <text wx:for="{{info.earned}}" wx:key="*this" class="xf-badge">✦ {{item}}</text>
+    </view>
+    <view class="xf-code">
+      <text class="xf-code__k">{{info.prize ? '这张卡可以领取 ' + info.prize.t : '领取码'}}</text>
+      <text class="xf-code__v">{{info.code}}</text>
+      <text wx:if="{{info.prize}}" class="xf-code__k">{{info.prize.where}} · {{info.prize.until}}前</text>
+    </view>
+    <view class="xf-acts">
+      <view class="xf-btn xf-btn--go" bindtap="saveCard" aria-role="button" aria-label="保存到相册" hover-class="cy-pressed" hover-stay-time="80">{{busy ? '正在画…' : '保存到相册'}}</view>
+      <view class="xf-btn xf-btn--ghost" bindtap="shareCard" aria-role="button" aria-label="发给朋友" hover-class="cy-pressed" hover-stay-time="80">发给朋友</view>
+    </view>
+    <text class="xf-link" bindtap="keepCard" aria-role="button" aria-label="收好了">收好了</text>
+  </view>
+
+  <view wx:elif="{{stage === 'done'}}" class="xf-pg xf-pg--done">
+    <view class="xf-done">
+      <text class="xf-done__t">今晚的圣诞树都收好了</text>
+      <text class="xf-done__s">圣诞卡和领取码都存在本机。</text>
+      <view class="xf-row" bindtap="openCards" aria-role="button" aria-label="我的圣诞卡，{{cards.length}} 张" hover-class="cy-pressed-bg" hover-stay-time="80">
+        <text class="xf-row__k">我的圣诞卡</text><text class="xf-row__v">{{cards.length}} 张 ›</text>
+      </view>
+      <text wx:if="{{info.endingShort}}" class="xf-done__end">这个故事有两个结局 · 你看到了「{{info.endingShort}}」，下次可以跟另一个幽灵走。</text>
+      <view class="xf-btn xf-btn--go" bindtap="walkAnother" aria-role="button" aria-label="再走一条" hover-class="cy-pressed" hover-stay-time="80">再走一条{{info.city ? ' · ' + info.city : ''}}</view>
+      <text class="xf-link" bindtap="goHome" aria-role="button" aria-label="回到首页">回到首页</text>
+    </view>
+  </view>
+
+  <view wx:else class="xf-pg xf-pg--done">
+    <view class="xf-done">
+      <text class="xf-done__t">我的圣诞卡</text>
+      <text class="xf-done__s">{{cards.length ? '领奖时出示领取码' : '走完一条路线就会有一张'}}</text>
+      <scroll-view scroll-y class="xf-cards">
+        <view wx:for="{{cards}}" wx:key="no" class="xf-row xf-row--card">
+          <view class="xf-row__main">
+            <text class="xf-row__k">{{item.city ? item.city + ' · ' : ''}}{{item.route}}</text>
+            <text class="xf-row__s">{{item.date}} · {{item.no}}</text>
+          </view>
+          <text class="xf-row__code" aria-label="领取码 {{item.code}}">{{item.code}}</text>
+        </view>
+      </scroll-view>
+      <text class="xf-link" bindtap="backToDone" aria-role="button" aria-label="返回">返回</text>
+    </view>
+  </view>
+  <canvas type="2d" id="xfCanvas" class="xf-canvas" />
+</view>
