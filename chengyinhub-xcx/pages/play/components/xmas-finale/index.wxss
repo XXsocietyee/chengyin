@@ -43,7 +43,7 @@
 .xf-btn { flex: 1; height: 92rpx; line-height: 92rpx; text-align: center; border-radius: var(--cy-radius-pill); font-size: var(--cy-type-button); font-weight: 600; }
 .xf-btn--go { background: var(--xm-white); color: var(--xm-night); }
 .xf-btn--ghost { background: var(--xm-ctl); color: var(--xm-cream); }
-.xf-link { padding: 16rpx 32rpx; font-size: var(--cy-type-body); color: rgba(var(--xm-cream-rgb), .8); }
+.xf-link { padding: 16rpx 32rpx; line-height: 56rpx; min-height: 88rpx; box-sizing: border-box; font-size: var(--cy-type-body); color: rgba(var(--xm-cream-rgb), .8); }
 .xf-pg--done { justify-content: flex-end; }
 .xf-done { width: 100%; display: flex; flex-direction: column; gap: 20rpx; align-items: stretch; }
 .xf-done__t { font-size: var(--cy-type-sheet-title); font-weight: 700; }
