@@ -1,7 +1,7 @@
 // 背包物品的预渲染图(2026-12-07 原型 → 正式;业主决定 2:three.js 件改成 OSS 上的静帧)。
 // 原型 web/src/world/items3d.js 的五件道具按名字认:桂花糕 / 凉茶 / 护身符 / 创可贴 / 旧车票。
 // 物品自己配了图(item.image)时永远用商家的图;认不出就返回 '',照旧走 cy-illus 插图。
-// 图在 OSS(assets/xfer-20261207/items/ → docs/handoff/xfer-20261207-oss-manifest.json),没传上去之前 binderror 会回落插图。
+// 图在 OSS(assets/xfer-20261207/items/ → docs/handoff/xfer-20261207-oss-manifest-games.json),没传上去之前 binderror 会回落插图。
 
 const BASE = 'https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/xfer-20261207/';
 

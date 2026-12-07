@@ -92,7 +92,7 @@ test('背包道具预渲染图:按名字认原型五件,商家配了图就不用
   assert.equal(petArtFor(9913301, 'happy'), BASE + 'pet/postman-happy.png')
   assert.equal(petArtFor(1), BASE + 'pet/cat-idle.png')
   for (const f of ['cake', 'tea', 'charm', 'plaster', 'ticket']) assert.ok(fs.existsSync(path.join(ROOT, '..', 'assets/xfer-20261207/items', f + '.png')), f + ' 源图在仓里待上传')
-  const manifest = JSON.parse(read('../docs/handoff/xfer-20261207-oss-manifest.json'))
+  const manifest = JSON.parse(read('../docs/handoff/xfer-20261207-oss-manifest-games.json'))
   assert.ok(manifest.files.some((m) => m.key === 'upload/xfer-20261207/items/cake.png'), 'OSS 清单登记了')
   const bag = read('pages/play/utils/theme-backpack.js')
   assert.match(bag, /art: i\.image \? '' : itemArtFor\(/)
