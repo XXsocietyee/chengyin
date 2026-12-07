@@ -10,8 +10,8 @@ module.exports = {
     return k < 0 ? 0 : (k > 1 ? 1 : k);
   },
   /* 两半环的转角:右半先走 0–180°,过半再轮到左半(原型 conic 的替代,见 wxss) */
-  r: function (k) { return -135 + (k < .5 ? k : .5) * 360; },
-  l: function (k) { return -135 + (k > .5 ? k - .5 : 0) * 360; }
+  r: function (k) { return -135 + (k < 0.5 ? k : 0.5) * 360; },
+  l: function (k) { return -135 + (k > 0.5 ? k - 0.5 : 0) * 360; }
 };
 </wxs>
 <block wx:for="{{stageKeys}}" wx:key="*this" wx:for-item="stageKey">
