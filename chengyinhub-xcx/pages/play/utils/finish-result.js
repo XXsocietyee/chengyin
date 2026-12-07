@@ -60,4 +60,23 @@ function finishDateLabelAt(value) {
   return parts ? parts.month + '月' + parts.day + '日 周' + '日一二三四五六'[parts.weekday] : ''
 }
 
-module.exports = { resolveFinishResult, readReport, reportQuery, reportTiming, finishDateLabelAt }
+// 2026-12-07 原型 → 正式(原型 stamps.js 结算单 recap):完局页逐站结果行。
+// 只读服务端战报 nodes(PlayerRunReportVO.NodeScore):站名、完成方式、谜题分(/100)。
+// 完成方式只认后端 PuzzleScorePolicy 三个码;没计分(scored=false)的站不写分,不拿 0 冒充。
+// 战报没给 nodes(老后端 / 读失败)就整块不出,不用本机站点状态拼一份。
+const RECAP_MODE = { SOLVED: '解开', REVEALED: '看了答案', SKIPPED: '跳过' }
+function recapRows(report) {
+  const nodes = report && Array.isArray(report.nodes) ? report.nodes : []
+  return nodes.filter((n) => n && n.nodeId != null && n.name).map((n, i) => {
+    const scored = n.scored === true && Number.isFinite(Number(n.score))
+    return {
+      key: String(n.nodeId),
+      no: i + 1,
+      name: String(n.name),
+      mode: RECAP_MODE[n.completionMode] || '',
+      score: scored ? String(Math.max(0, Math.round(Number(n.score)))) : '',
+    }
+  })
+}
+
+module.exports = { resolveFinishResult, readReport, reportQuery, reportTiming, finishDateLabelAt, recapRows }

@@ -12,6 +12,7 @@
 
 const reducedMotionBehavior = require('../../../../behaviors/reduced-motion.js');
 const motion = require('../../../../utils/motion.js');
+const kitKind = require('../../utils/kit-kind.js');
 
 /** 剩余 / 总时长 → 条还剩多长。总时长缺失时画满,不能读成「已超时」。 */
 function limitPercent(leftSeconds, totalSeconds) {
@@ -31,6 +32,18 @@ function shellHeadOf(comp) {
     if (head && typeof head === 'object' && (head.station || head.chapter || head.lead)) return head;
   }
   return null;
+}
+
+/** 种类角标(2026-12-07 原型 gameskin.js):沿宿主往上找 cy-playkit 的 kit,认出是哪一类玩法。找不到 ⇒ '' 不画角标。 */
+function kindOfHost(comp) {
+  let owner = comp;
+  for (let i = 0; i < 3; i++) {
+    owner = owner && typeof owner.selectOwnerComponent === 'function' ? owner.selectOwnerComponent() : null;
+    if (!owner || !owner.data) return '';
+    const kit = owner.data.kit;
+    if (kit && typeof kit === 'object' && kit.type) return kitKind.kindOf(kit);
+  }
+  return '';
 }
 
 /* 烧穿那一下的时长,与 WXSS 里 burnaway 同值;两边错开会出现「烧完了还停在黑屏上」 */
@@ -84,12 +97,16 @@ Component({
     peOn: 0,
     // 玩法外壳抬头(utils/game-shell.js shellHead):{ station, chapter, lead, label } 或 null
     head: null,
+    // 种类角标(utils/kit-kind.js):qa / reason / play / challenge / luck / scan;'' = 不画
+    kind: '',
   },
   observers: {
     show: function (show) {
       /* 外壳抬头与 show 同一拍写进 data:第一帧就带着站名 / 引子画出来,不先空一帧再补(补的那一下就是跳动) */
       const head = show ? shellHeadOf(this) : null;
       if (head !== this.data.head) this.setData({ head });
+      const kind = show && head ? kindOfHost(this) : '';
+      if (kind !== this.data.kind) this.setData({ kind });
       this._clearEnter();
       if (!show || this.data.reducedMotion) { if (this.data.peGo !== 1 || this.data.peOn) this.setData({ peGo: 1, peOn: 0 }); return; }
       this.setData({ peGo: 0, peOn: 1 });

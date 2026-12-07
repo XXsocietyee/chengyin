@@ -56,6 +56,15 @@
   height: auto;
   border-radius: var(--cy-radius-md);
 }
+/* 听歌识曲播放器(原型 musicPlayer):圆钮 + 波形 + 时长;波形条高与音乐角同一组(不随机,不抖) */
+.qa__player { display: flex; align-items: center; gap: var(--cy-space-3); margin-top: var(--cy-space-3); padding: var(--cy-space-3); border-radius: var(--cy-radius-lg); background: var(--soft); }
+.qa__play { flex: none; width: 88rpx; height: 88rpx; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: var(--ink); }
+.qa__tri { width: 0; height: 0; margin-left: 6rpx; border-style: solid; border-width: 14rpx 0 14rpx 22rpx; border-color: transparent transparent transparent var(--bg); }
+.qa__pause { width: 20rpx; height: 26rpx; border-left: 7rpx solid var(--bg); border-right: 7rpx solid var(--bg); box-sizing: border-box; }
+.qa__wave { flex: 1; min-width: 0; height: 72rpx; display: flex; align-items: center; gap: 8rpx; overflow: hidden; }
+.qa__bar { flex: none; width: 8rpx; border-radius: var(--cy-radius-pill); background: var(--sub); opacity: .45; }
+.qa__bar--on { background: var(--ink); opacity: 1; }
+.qa__atime { flex: none; font-family: var(--cy-font-numeric); font-size: var(--cy-type-caption); color: var(--sub); }
 .qa__audio, .qa__lead {
   font-size: var(--cy-type-body);
   line-height: 1.75;

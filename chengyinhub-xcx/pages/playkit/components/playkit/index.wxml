@@ -124,7 +124,7 @@
   attempt-id="{{kit.attemptId}}" reward-ceiling="{{kit.rewardCeiling}}"
   bind:start="onStart" bind:submit="onSubmit" bind:verdict="onVerdict" bind:close="onClose" />
 
-<cy-playkit-qa wx:elif="{{kit.type === 'qa'}}" inline="{{inline}}" audio-playing="{{kit.playing}}"
+<cy-playkit-qa wx:elif="{{kit.type === 'qa'}}" inline="{{inline}}" audio-playing="{{kit.playing}}" audio-position="{{kit.position}}" audio-duration="{{kit.duration}}"
   session-id="{{kit.sessionId}}" node-id="{{kit.nodeId}}"
   show="{{show}}" mode="{{kit.mode}}" theme="{{kit.theme}}" title="{{kit.title}}"
   image-url="{{kit.imageUrl}}" image-alt="{{kit.imageAlt}}" reference-url="{{kit.referenceUrl}}" audio-url="{{kit.audioUrl}}" lead="{{kit.lead}}"
@@ -232,7 +232,7 @@
   fallback="{{kit.fallback}}" tries="{{kit.tries}}" passed="{{kit.passed}}"
   flagged="{{kit.flagged}}" degraded="{{kit.degraded}}" last-reason="{{kit.lastReason}}"
   last-url="{{kit.lastUrl}}" card="{{kit.card}}"
-  photo-verified="{{kit.photoVerified}}" reward-ceiling="{{kit.rewardCeiling}}"
+  photo-verified="{{kit.photoVerified}}" reward-ceiling="{{kit.rewardCeiling}}" ai-score="{{kit.aiScore}}"
   frame-url="{{kit.frameUrl}}" frame-opacity="{{kit.frameOpacity}}" inline="{{inline}}"
   photo-fail-seq="{{kit.photoFailSeq}}" photo-fail-kind="{{kit.photoFailKind}}" judging="{{kit.photoJudging}}"
   record-only="{{kit.recordOnly}}" text-confirmed="{{kit.textConfirmed}}"

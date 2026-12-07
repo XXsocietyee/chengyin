@@ -641,7 +641,7 @@ Page({
     finishMedals: 0, finishMedalList: [], finishAchievements: [], finishDateLabel: '', medalScreen: { show: false, items: [], title: '', sub: '', stats: [], record: null }, finishSnap: '', finishSnapError: false, finishPhotos: [], canReplayJournal: false,
     branchPath: [],
     finishRouteRecommendation: null,
-    finishResult: null,
+    finishResult: null, finishRecap: [],
     voucher: { show: false },
     ticket: { show: false, url: '', code: '', loading: false, expiresAt: 0 },
     // B 通关轨迹回顾层(2D):只连已完成节点、按真实走法排序,渐进描线 + 成就气泡。
@@ -9582,7 +9582,7 @@ Page({
     const finishView = this._finishViewContext();
     const settle = (report, state) => {
       if (!this._isFinishViewCurrent(finishView) || !this.data.showFinish) return;
-      this.setData({ finishResult: finishResult.resolveFinishResult(report, local, state) });
+      this.setData({ finishResult: finishResult.resolveFinishResult(report, local, state), finishRecap: finishResult.recapRows(report) });
       const timing = finishResult.reportTiming(report);
       if (timing && timing.elapsedSeconds > 0) {
         this._reportElapsed = timing.elapsedSeconds; this._reportElapsedKey = this._finishKey();

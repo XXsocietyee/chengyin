@@ -1,0 +1,155 @@
+{
+  "bucketBase": "https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/xfer-20261207/",
+  "files": [
+    {
+      "local": "assets/xfer-20261207/items/cake.png",
+      "key": "upload/xfer-20261207/items/cake.png",
+      "url": "https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/xfer-20261207/items/cake.png"
+    },
+    {
+      "local": "assets/xfer-20261207/items/cake.webp",
+      "key": "upload/xfer-20261207/items/cake.webp",
+      "url": "https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/xfer-20261207/items/cake.webp"
+    },
+    {
+      "local": "assets/xfer-20261207/items/charm.png",
+      "key": "upload/xfer-20261207/items/charm.png",
+      "url": "https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/xfer-20261207/items/charm.png"
+    },
+    {
+      "local": "assets/xfer-20261207/items/charm.webp",
+      "key": "upload/xfer-20261207/items/charm.webp",
+      "url": "https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/xfer-20261207/items/charm.webp"
+    },
+    {
+      "local": "assets/xfer-20261207/items/plaster.png",
+      "key": "upload/xfer-20261207/items/plaster.png",
+      "url": "https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/xfer-20261207/items/plaster.png"
+    },
+    {
+      "local": "assets/xfer-20261207/items/plaster.webp",
+      "key": "upload/xfer-20261207/items/plaster.webp",
+      "url": "https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/xfer-20261207/items/plaster.webp"
+    },
+    {
+      "local": "assets/xfer-20261207/items/tea.png",
+      "key": "upload/xfer-20261207/items/tea.png",
+      "url": "https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/xfer-20261207/items/tea.png"
+    },
+    {
+      "local": "assets/xfer-20261207/items/tea.webp",
+      "key": "upload/xfer-20261207/items/tea.webp",
+      "url": "https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/xfer-20261207/items/tea.webp"
+    },
+    {
+      "local": "assets/xfer-20261207/items/ticket.png",
+      "key": "upload/xfer-20261207/items/ticket.png",
+      "url": "https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/xfer-20261207/items/ticket.png"
+    },
+    {
+      "local": "assets/xfer-20261207/items/ticket.webp",
+      "key": "upload/xfer-20261207/items/ticket.webp",
+      "url": "https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/xfer-20261207/items/ticket.webp"
+    },
+    {
+      "local": "assets/xfer-20261207/pet/cat-happy.png",
+      "key": "upload/xfer-20261207/pet/cat-happy.png",
+      "url": "https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/xfer-20261207/pet/cat-happy.png"
+    },
+    {
+      "local": "assets/xfer-20261207/pet/cat-happy.webp",
+      "key": "upload/xfer-20261207/pet/cat-happy.webp",
+      "url": "https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/xfer-20261207/pet/cat-happy.webp"
+    },
+    {
+      "local": "assets/xfer-20261207/pet/cat-idle.png",
+      "key": "upload/xfer-20261207/pet/cat-idle.png",
+      "url": "https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/xfer-20261207/pet/cat-idle.png"
+    },
+    {
+      "local": "assets/xfer-20261207/pet/cat-idle.webp",
+      "key": "upload/xfer-20261207/pet/cat-idle.webp",
+      "url": "https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/xfer-20261207/pet/cat-idle.webp"
+    },
+    {
+      "local": "assets/xfer-20261207/pet/clock-happy.png",
+      "key": "upload/xfer-20261207/pet/clock-happy.png",
+      "url": "https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/xfer-20261207/pet/clock-happy.png"
+    },
+    {
+      "local": "assets/xfer-20261207/pet/clock-happy.webp",
+      "key": "upload/xfer-20261207/pet/clock-happy.webp",
+      "url": "https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/xfer-20261207/pet/clock-happy.webp"
+    },
+    {
+      "local": "assets/xfer-20261207/pet/clock-idle.png",
+      "key": "upload/xfer-20261207/pet/clock-idle.png",
+      "url": "https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/xfer-20261207/pet/clock-idle.png"
+    },
+    {
+      "local": "assets/xfer-20261207/pet/clock-idle.webp",
+      "key": "upload/xfer-20261207/pet/clock-idle.webp",
+      "url": "https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/xfer-20261207/pet/clock-idle.webp"
+    },
+    {
+      "local": "assets/xfer-20261207/pet/grandpa-happy.png",
+      "key": "upload/xfer-20261207/pet/grandpa-happy.png",
+      "url": "https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/xfer-20261207/pet/grandpa-happy.png"
+    },
+    {
+      "local": "assets/xfer-20261207/pet/grandpa-happy.webp",
+      "key": "upload/xfer-20261207/pet/grandpa-happy.webp",
+      "url": "https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/xfer-20261207/pet/grandpa-happy.webp"
+    },
+    {
+      "local": "assets/xfer-20261207/pet/grandpa-idle.png",
+      "key": "upload/xfer-20261207/pet/grandpa-idle.png",
+      "url": "https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/xfer-20261207/pet/grandpa-idle.png"
+    },
+    {
+      "local": "assets/xfer-20261207/pet/grandpa-idle.webp",
+      "key": "upload/xfer-20261207/pet/grandpa-idle.webp",
+      "url": "https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/xfer-20261207/pet/grandpa-idle.webp"
+    },
+    {
+      "local": "assets/xfer-20261207/pet/meter-happy.png",
+      "key": "upload/xfer-20261207/pet/meter-happy.png",
+      "url": "https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/xfer-20261207/pet/meter-happy.png"
+    },
+    {
+      "local": "assets/xfer-20261207/pet/meter-happy.webp",
+      "key": "upload/xfer-20261207/pet/meter-happy.webp",
+      "url": "https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/xfer-20261207/pet/meter-happy.webp"
+    },
+    {
+      "local": "assets/xfer-20261207/pet/meter-idle.png",
+      "key": "upload/xfer-20261207/pet/meter-idle.png",
+      "url": "https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/xfer-20261207/pet/meter-idle.png"
+    },
+    {
+      "local": "assets/xfer-20261207/pet/meter-idle.webp",
+      "key": "upload/xfer-20261207/pet/meter-idle.webp",
+      "url": "https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/xfer-20261207/pet/meter-idle.webp"
+    },
+    {
+      "local": "assets/xfer-20261207/pet/postman-happy.png",
+      "key": "upload/xfer-20261207/pet/postman-happy.png",
+      "url": "https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/xfer-20261207/pet/postman-happy.png"
+    },
+    {
+      "local": "assets/xfer-20261207/pet/postman-happy.webp",
+      "key": "upload/xfer-20261207/pet/postman-happy.webp",
+      "url": "https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/xfer-20261207/pet/postman-happy.webp"
+    },
+    {
+      "local": "assets/xfer-20261207/pet/postman-idle.png",
+      "key": "upload/xfer-20261207/pet/postman-idle.png",
+      "url": "https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/xfer-20261207/pet/postman-idle.png"
+    },
+    {
+      "local": "assets/xfer-20261207/pet/postman-idle.webp",
+      "key": "upload/xfer-20261207/pet/postman-idle.webp",
+      "url": "https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/xfer-20261207/pet/postman-idle.webp"
+    }
+  ]
+}

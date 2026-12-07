@@ -299,16 +299,20 @@ test('L02-045: qa and scan audio buttons follow the page-owned playing state', (
   }
 });
 
-test('L02-046: dragging a card sends one small path setData per move', () => {
+test('L02-046 → 2026-12-07: random is a tap fan (no swipe); tapping a face-down card only asks the server', () => {
   const vm = mount('../../pages/playkit/components/playkit-random/index.js', { reducedMotion: false });
-  vm._deck = [{ id: 'a' }, { id: 'b' }]; vm._active = 0; vm._dragging = true; vm._x0 = 100; vm._w = 300;
-  vm.setData({ deck: [{ id: 'a', art: 'x'.repeat(2000), cls: '', style: '' }, { id: 'b', art: 'y'.repeat(2000) }] });
-  const patches = []; const base = vm.setData; vm.setData = (p) => { patches.push(p); base(p); };
-  vm.onMove({ touches: [{ clientX: 40 }] });
-  assert.equal(patches.length, 1);
-  assert.ok(!('deck' in patches[0]));
-  assert.ok(JSON.stringify(patches[0]).length < 300);
-  assert.match(vm.data.deck[0].style, /translate/);
+  assert.equal(typeof vm.onMove, 'undefined', 'swipe handlers are gone (owner rule: buttons, not swipes)');
+  vm._deck = [{ id: 'a', opened: false }, { id: 'b', opened: false }, { id: 'c', opened: false }, { id: 'd', opened: false }];
+  vm._preview = false;
+  vm._layout();
+  assert.deepEqual(vm.data.deck.map((c) => c.cls), ['dk__card--l', 'dk__card--c', 'dk__card--r'], 'fan of three');
+  const events = []; vm.triggerEvent = (name, detail) => events.push([name, detail]);
+  vm.onPick({ currentTarget: { dataset: { di: 1 } } });
+  vm.onPick({ currentTarget: { dataset: { di: 1 } } });
+  vm.onPick({ currentTarget: { dataset: { di: 2 } } });
+  assert.deepEqual(events, [['draw', { index: 1 }]], 'one request, no repeat, other cards locked while waiting');
+  assert.match(vm.data.deck[1].cls, /is-pick/);
+  assert.match(vm.data.deck[0].cls, /is-gone/);
 });
 
 test('L02-048: quiethold sends no setData for frames that change nothing', () => {

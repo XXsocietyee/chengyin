@@ -68,6 +68,8 @@ Component({
     recordOnly: { type: Boolean, value: false },
     // 只记录站上本局是文字确认继续的(服务端 state.photoCheck.textConfirmed),不是拍了照
     textConfirmed: { type: Boolean, value: false },
+    // 2026-12-07:服务端回执里的 AI 参考分 { score, comment, note };没给就是 null,屏上不出分(不造占位分)
+    aiScore: { type: Object, value: null },
   },
   data: {
     busy: false,
@@ -185,15 +187,22 @@ Component({
         this.setData({ framing: true, outlineFailed: false });
         return;
       }
-      this.chooseViaMedia();
+      this.chooseViaMedia(['camera']);
+    },
+
+    /** 2026-12-07 底栏「从相册选」(原型 pv__bar 的 从相册选):直接开相册,同样只是拿一张图,判定照旧在服务端 */
+    onPickAlbum() {
+      if (this.data.busy || this.data.judging || this.data.passed || this.data.pendingPath) return;
+      if (this.data.uploadFail) this.setData({ uploadFail: '', resubmit: false });
+      this.chooseViaMedia(['album']);
     },
 
     /** 原来那条路:相册/系统相机选一张。没配轮廓时的默认，也是取景失败后的回落。 */
-    chooseViaMedia() {
+    chooseViaMedia(sources) {
       // busy 与改版前一致:选图期间按钮压在「看一眼…」，连点不会起第二个选择器
       this.setData({ framing: false, busy: true });
       wx.chooseMedia({
-        count: 1, mediaType: ['image'], sourceType: ['camera', 'album'], sizeType: ['compressed'],
+        count: 1, mediaType: ['image'], sourceType: Array.isArray(sources) && sources.length ? sources : ['camera', 'album'], sizeType: ['compressed'],
         success: (res) => {
           const file = (res && res.tempFiles && res.tempFiles[0]) || {};
           this._emitShot(file.tempFilePath || '', file.size, !res);

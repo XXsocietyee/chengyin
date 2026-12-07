@@ -1,7 +1,7 @@
 @import "/pages/playkit/style/play-surface.wxss";
 
 /* cy-playkit-sort · 排序(2026-10-23 主人定稿:城瘾 排序连线分类试玩原型)
-   每行一张深色卡、行与行留缝;左边大号斜体序号;按住拖动那行抬起跟手。 */
+   每行一张深色卡、行与行留缝;左边大号斜体序号;右侧 ↑ / ↓ 按钮换位。 */
 .so { color: var(--ink); text-align: left; align-items: stretch; }
 .so__prompt { font-size: var(--cy-type-sheet-title); font-weight: 800; line-height: 1.4; }
 .so__list { width: 100%; margin-top: var(--cy-space-5); }
@@ -39,20 +39,14 @@
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
 }
-/* 把手:三道细杠,整行都能拖,这里只是告诉人「能拖」 */
-.so__grip { flex: none; width: 36rpx; display: flex; flex-direction: column; gap: 6rpx; opacity: .5; }
-.so__grip-i { height: 4rpx; border-radius: 2rpx; background: var(--ink); }   /* ds-ok 玩法屏装饰细节圆角,照原型 */
-.so__press { opacity: .88; }
-/* 点选:描一圈白边,序号亮起来 */
-.so__row.is-pick { box-shadow: inset 0 0 0 4rpx var(--ink); }
-.so__row.is-pick .so__no { color: var(--ink); }
-/* 正在拖的那一行:抬起来、带投影、压在别的行上面(跟手的位移由 wxml 内联 transform 给) */
-.so__row.is-dragging {
-  z-index: 3;
-  background: rgba(255, 255, 255, .12);       /* ds-ok 暗台面上抬一级 */
-  box-shadow: 0 36rpx 80rpx rgba(0, 0, 0, .6);   /* ds-ok 抬起那行的投影,照原型 */
-  transition: none;
-}
+/* ↑ / ↓ 换位按钮(原型 .srt__b):两个 88rpx(44px)圆钮,够得着、读屏能点;首行的 ↑ 与末行的 ↓ 置灰 */
+.so__btns { flex: none; display: flex; gap: 12rpx; }
+.so__mv { width: 88rpx; height: 88rpx; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: rgba(255, 255, 255, .08); }   /* ds-ok 暗台面上抬一级 */
+.so__mv--off { opacity: .3; }
+.so__chev { width: 18rpx; height: 18rpx; border-left: 4rpx solid var(--ink); border-top: 4rpx solid var(--ink); }
+.so__chev--up { transform: translateY(4rpx) rotate(45deg); }
+.so__chev--down { transform: translateY(-4rpx) rotate(225deg); }
+.so__press { opacity: .7; }
 /* 只有整体通过才逐行变绿(那意味着每一位都对);判错不逐行标红 —— 服务端不给逐位置对错 */
 .so__row.is-right { background: rgba(18, 160, 111, .18); }   /* ds-ok 成功色软底,与 --ok 同源 */
 .so__row.is-right .so__no { color: var(--cy-color-status-success); }

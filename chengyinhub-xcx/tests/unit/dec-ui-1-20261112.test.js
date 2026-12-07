@@ -32,27 +32,21 @@ function accusation() {
   const inst = Object.assign({ data: { suspects: [{ id: 1 }, { id: 2 }, { id: 3 }], cur: 0, confirmOpen: false, reducedMotion: true }, setData(p) { Object.assign(this.data, p) } }, def.methods)
   return { inst, timers, restore: () => { global.setTimeout = realSet } }
 }
-const touch = (x, y) => ({ touches: [{ clientX: x, clientY: y }], changedTouches: [{ clientX: x, clientY: y }] })
 
-test('D-56:翻页卡左滑 = 下一位,右滑 = 上一位;短滑与竖向滑动不翻,点按照旧', () => {
+test('D-56 → 2026-12-07:翻页卡不再接滑动,上一位 / 下一位 两颗箭头 + 点按卡片翻页', () => {
   const { inst, timers, restore } = accusation()
   try {
-    const swipe = (from, to) => { inst.onDeckTouchStart(touch(...from)); inst.onDeckTouchEnd(touch(...to)); while (timers.length) timers.shift()() }
-    swipe([300, 200], [200, 205])
-    assert.equal(inst.data.cur, 1, '左滑翻到下一位')
-    swipe([100, 200], [220, 190])
-    assert.equal(inst.data.cur, 0, '右滑翻回上一位')
-    swipe([100, 200], [110, 200])
-    assert.equal(inst.data.cur, 0, '位移不够不翻')
-    swipe([200, 100], [140, 260])
-    assert.equal(inst.data.cur, 0, '竖向为主(卡内滚动)不翻')
-    swipe([100, 200], [20, 200]); swipe([100, 200], [20, 200]); swipe([100, 200], [20, 200])
-    assert.equal(inst.data.cur, 0, '到末尾回到第一位')
+    assert.equal(typeof inst.onDeckTouchStart, 'undefined', '滑动翻页已去掉(业主「按钮,不要滑动」)')
     inst.onFlipNext(); while (timers.length) timers.shift()()
-    assert.equal(inst.data.cur, 1, '点按仍翻下一位')
+    assert.equal(inst.data.cur, 1, '下一位')
+    inst.onFlipPrev(); while (timers.length) timers.shift()()
+    assert.equal(inst.data.cur, 0, '上一位')
+    inst.onFlipPrev(); while (timers.length) timers.shift()()
+    assert.equal(inst.data.cur, 2, '第一位往前回到最后一位')
   } finally { restore() }
   const wxml = read('pages/playkit/components/playkit-accusation/index.wxml')
-  assert.match(wxml, /class="ac__deck"[^>]*bindtouchstart="onDeckTouchStart" bindtouchend="onDeckTouchEnd"/)
+  assert.doesNotMatch(wxml, /bindtouchstart|bindtouchend/)
+  assert.match(wxml, /catchtap="onFlipPrev" aria-role="button" aria-label="上一位"/)
   assert.match(wxml, /bindtap="onFlipNext"/)
   assert.doesNotMatch(read('pages/playkit/components/playkit-accusation/index.wxss'), /@keyframes/)
 })

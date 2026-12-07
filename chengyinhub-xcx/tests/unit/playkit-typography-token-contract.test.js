@@ -182,10 +182,11 @@ function assertDeviation(readSource = file => fs.readFileSync(path.join(ROOT, fi
   // 2026-11-24 F02 第二遍:停表 .sw__hat-s 在 wxml 里没有节点(死样式),删除,再去掉 1 处
   // 2026-11-24 F02 业主默认 L02-032:掷骰「一颗 / 两颗」切换整块去掉,.dz__segb 随之删除,再去掉 1 处
   // 2026-11-24 F02 业主默认 L02-147:分支剧情永远不显示的反馈块 .br__fb / .br__fb-h 删除,再去掉 2 处
-  assert.equal(count, 121, '基线 121 处不能缩小')
+  // 2026-12-07 抽卡改点按扇面(业主「按钮,不要滑动」),牌堆下方「换一张 / 就这张」两颗手势提示按钮 .dk__actbtn 删除,再去掉 1 处
+  assert.equal(count, 120, '基线 120 处不能缩小')
 }
 
-test('121 处字号相对原稿的偏差不超过 4px（375px / scale=1）', () => {
+test('120 处字号相对原稿的偏差不超过 4px（375px / scale=1）', () => {
   assertDeviation()
 })
 

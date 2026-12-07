@@ -100,6 +100,9 @@ image.tb-avatar{background:transparent}
 .tb-item--press{transform:scale(.97)}
 .tb-item--empty{background:var(--cy-comp-sheet-player-surface-strong);box-shadow:none}
 .tb-item__img{position:absolute;left:0;top:0;width:100%;height:100%}
+/* 2026-12-07 原型三维道具的预渲染静帧(utils/item-art.js):透明底,居中留白,不裁 */
+.tb-item__art{position:absolute;left:12%;top:8%;width:76%;height:76%}
+.tb-avatar--art{background:transparent}
 .tb-item__ft{position:absolute;left:0;right:0;bottom:0;display:flex;align-items:center;gap:var(--cy-space-2);padding:var(--cy-space-3);background:linear-gradient(180deg,transparent,rgba(0,0,0,.62))} /* ds-ok 图上文字压暗 */
 .tb-item__name{flex:1;min-width:0;font-size:var(--cy-type-label);font-weight:600;color:var(--cy-comp-sheet-player-text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .tb-item__qty{flex:none;font-size:var(--cy-type-label);color:var(--cy-comp-sheet-player-text-secondary);font-variant-numeric:tabular-nums}

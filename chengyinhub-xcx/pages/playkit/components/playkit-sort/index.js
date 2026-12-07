@@ -58,9 +58,6 @@ Component({
   data: {
     // ⚠️ 派生行换键名(rows),别写回被监听的 items —— 那会自触发死循环(见 playkit-observer-selfloop)
     rows: [],
-    dragging: -1,
-    dragOffset: 0,      // 正在拖那一行相对它当前格子的偏移(px),跟手
-    picked: -1,         // 点选对调:先点的那一行
     verdict: '',        // '' 未判 / 'ok' 通过 / 'no' 判错
     submitting: false,
     cooldownLeft: 0,
@@ -81,7 +78,7 @@ Component({
       const serverOrder = (this.data.lastOrder || []).length ? this.data.lastOrder : null;
       const kept = this.data.passed && (serverOrder || passedOrders[signature]);
       const rows = kept ? kept.map((id) => paint(items).find((r) => r.id === id)).filter(Boolean) : paint(items);
-      this.setData({ rows, dragging: -1, dragOffset: 0, picked: -1, verdict: kept ? 'ok' : '', submitting: false });
+      this.setData({ rows, verdict: kept ? 'ok' : '', submitting: false });
       const stage = this.selectComponent('#cy-play-stage');
       if (stage) stage.begin();
     },
@@ -106,64 +103,17 @@ Component({
   methods: {
     _moveRow: moveRow,
 
-    /** 拖拽:按下时量一次行高(含行间距),移动时那一行跟手;越过半行就和邻居换位,
-     *  换完把偏移扣掉一行,手指下面始终是同一行。 */
-    onDragStart(e) {
-      if (this.data.verdict === 'ok') return;   // 过了就别再动;判错还要重排再交
-      const i = Number(e.currentTarget.dataset.i);
-      this._dragFrom = i;
-      this._dragAt = i;
-      this._dragY = (e.touches && e.touches[0]) ? e.touches[0].clientY : 0;
-      this._moved = false;
-      wx.createSelectorQuery().in(this).select('.so__list').boundingClientRect((rect) => {
-        const n = this.data.rows.length;
-        this._rowH = (rect && rect.height > 0 && n > 0) ? rect.height / n : 0;
-      }).exec();
-    },
-    onDragMove(e) {
-      if (this._dragFrom == null || !(this._rowH > 0)) return;
-      const y = (e.touches && e.touches[0]) ? e.touches[0].clientY : this._dragY;
-      const dy = y - this._dragY;
-      if (!this._moved) {
-        if (Math.abs(dy) < 8) return;
-        this._moved = true;
-        motion.haptic({ reducedMotion: this.data.reducedMotion, type: 'light' });
-      }
-      const n = this.data.rows.length;
-      const target = Math.max(0, Math.min(n - 1, this._dragFrom + Math.round(dy / this._rowH)));
-      const dragOffset = Math.round(dy - (target - this._dragFrom) * this._rowH);
-      if (target === this._dragAt) {
-        // L02-180: 同一行里手指没挪满 1px 就不发;dragging / picked 只在变了时带上
-        const d = this.data;
-        if (d.dragging === target && d.dragOffset === dragOffset && d.picked === -1) return;
-        if (d.dragging === target && d.picked === -1) { this.setData({ dragOffset }); return; }
-        this.setData({ dragging: target, dragOffset, picked: -1 });
-        return;
-      }
-      const rows = moveRow(this.data.rows, this._dragAt, target);
-      this._dragAt = target;
+    /** 2026-12-07 原型 → 正式(业主规则「按钮,不要滑动」,原型胜出):每行右侧 ↑ / ↓ 两个按钮,
+     *  点一下和上 / 下一行对调。去掉了按住拖动与「先点一行再点另一行」对调 —— 一个手势都不留。 */
+    onMove(e) {
+      if (this.data.verdict === 'ok' || this.data.finished) return;   // 过了就别再动;判错还要重排再交
+      const ds = (e && e.currentTarget && e.currentTarget.dataset) || {};
+      const i = Number(ds.i);
+      const to = i + (ds.d === 'up' ? -1 : 1);
+      const rows = moveRow(this.data.rows, i, to);
+      if (rows === this.data.rows) return;
       motion.haptic({ reducedMotion: this.data.reducedMotion, type: 'light' });
-      this.setData({ rows, dragging: target, dragOffset, picked: -1, verdict: '' });
-    },
-    onDragEnd() {
-      const moved = this._moved;
-      this._dragFrom = null;
-      this._rowH = 0;
-      if (moved) this._releasedAt = Date.now();   // 紧跟着的那次 tap 不算点选
-      if (this.data.dragging >= 0 || this.data.dragOffset) this.setData({ dragging: -1, dragOffset: 0 });
-    },
-    /** 点选对调:先点一行(描边),再点另一行两行对调;点同一行取消 */
-    onTapRow(e) {
-      if (this.data.verdict === 'ok') return;
-      if (this._releasedAt && Date.now() - this._releasedAt < 400) return;
-      const i = Number(e.currentTarget.dataset.i);
-      const p = this.data.picked;
-      if (p < 0) { motion.haptic({ reducedMotion: this.data.reducedMotion, type: 'light' }); this.setData({ picked: i }); return; }
-      if (p === i) { this.setData({ picked: -1 }); return; }
-      const rows = this.data.rows.slice();
-      const t = rows[p]; rows[p] = rows[i]; rows[i] = t;
-      motion.haptic({ reducedMotion: this.data.reducedMotion, type: 'medium' });
-      this.setData({ rows, picked: -1, verdict: '' });
+      this.setData({ rows, verdict: '' });
     },
 
     onSubmit() {
