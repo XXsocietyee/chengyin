@@ -6,6 +6,7 @@
 /* 玩法卡字号 / 行圆角(原型 px × 750/390);台面 .gk-skin 上定义,玩法组件经 CSS 变量继承读 */
 .gk-skin {
   --gk-fs-k: 24rpx; --gk-fs-t: 35rpx; --gk-fs-opt: 29rpx; --gk-fs-btn: 27rpx; --gk-fs-sub: 26rpx; --gk-fs-res: 28rpx; --gk-fs-res-q: 30rpx; --gk-fs-in: 31rpx; --gk-fs-row: 28rpx; --gk-fs-num: 29rpx; --gk-fs-hm: 50rpx; --gk-fs-key: 37rpx; --gk-fs-sh: 23rpx; /* ds-ok 原型字号 12.5/18/15/14/13.5/14.5/15.5/16/14.5/15/26/19/12px */
+  --gk-on: var(--lk-on-a, var(--lk-bg, #0B0B0F));                  /* ds-ok 高亮底上的字:先读外观「强调色上的字」,不读 --bg(内嵌预览里 --bg 可能是透明,选中行的字会消失) */
   --gk-tr: 31rpx;                                                    /* ds-ok 原型 --gk-tr 16px(gk-looks.wxss 逐外观覆盖) */
 }
 .gk-look--paper { --gk-r: 10rpx; --gk-tr: 6rpx; } /* ds-ok 原型 --gk-r / --gk-tr */

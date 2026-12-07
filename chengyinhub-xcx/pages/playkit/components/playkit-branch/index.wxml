@@ -15,7 +15,7 @@
             aria-role="button" aria-label="{{item.t}}" aria-selected="{{chosen === index}}" aria-disabled="{{!writable || picked >= 0}}"
             hover-class="br__press" hover-stay-time="80">
         <view class="gk-opt__i" aria-hidden="true"></view>
-        <view class="br__t gk-opt__t">{{item.t}}</view>
+        <view class="br__t">{{item.t}}</view>
       </view>
     </view>
 
