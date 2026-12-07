@@ -62,8 +62,10 @@ function project(view) {
     else if (usable && layer.free === true) state = 'free';
     else if (usable && cost != null && cost > 0) state = 'cost';
     else if (usable && cost === 0) state = 'free';   // 作者明确标 0 = 免费,不消耗共享次数
-    rows.push({ level: layer.level, type, label: TYPE_LABEL[type] || '提示', state, cost: state === 'cost' ? cost : 0,
-      action: { review: '重看', gated: '需先看上一层', free: '免费', cost: cost + ' 积分', unavailable: '暂不可用' }[state],
+    // 2026-12-07 原型 hints.js「用幸运值换提示」:后端通道在层上标 costUnit: 'LUCK' 才换单位;没标照旧是积分(价格永远由服务端给)
+    const unit = layer.costUnit === 'LUCK' ? '点幸运值' : '积分';
+    rows.push({ level: layer.level, type, label: TYPE_LABEL[type] || '提示', state, cost: state === 'cost' ? cost : 0, unit,
+      action: { review: '重看', gated: '需先看上一层', free: '免费', cost: cost + ' ' + unit, unavailable: '暂不可用' }[state],
       hintChallenge: layer.hintChallenge || rootChallenge || null,
       content: null, contentType: '', charge: '', pending: false, error: '' });
     previousUnlocked = unlocked;
@@ -276,7 +278,7 @@ function methods(send) {
         }
         return this._helpUse(row, false);
       }
-      modal.show({ title: row.label, content: '查看将消耗 ' + row.cost + ' 积分',
+      modal.show({ title: row.label, content: '查看将消耗 ' + row.cost + ' ' + (row.unit || '积分'),
         confirmText: '查看', success: res => { if (res.confirm && this._helpCurrent(c)) this._helpUse(row, false); } });
     },
     _helpUse(row, recovering) {
