@@ -84,7 +84,10 @@ function loadPage() {
 }
 
 test('俱乐部活动卡的日期、星期和时刻都按上海显示', () => {
+  const previousNow = Date.now;
   const previousTZ = process.env.TZ;
+  // 钉住"现在"：夹具结束日 2026-12-07 一过，活动就算过期，本测试会随日历变红（与下一条 C-19 同法）
+  Date.now = () => Date.parse('2026-11-06T16:40:00+08:00');
   try {
     for (const zone of ['America/Los_Angeles', 'UTC', 'Asia/Shanghai']) {
       process.env.TZ = zone;
@@ -99,6 +102,7 @@ test('俱乐部活动卡的日期、星期和时刻都按上海显示', () => {
       assert.equal(page.data.upcomingTopics[0].timeText, '周三 9月30日, 00:00', zone);
     }
   } finally {
+    Date.now = previousNow;
     if (previousTZ === undefined) delete process.env.TZ;
     else process.env.TZ = previousTZ;
   }
