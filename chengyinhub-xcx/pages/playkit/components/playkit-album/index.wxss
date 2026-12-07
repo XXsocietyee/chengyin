@@ -3,7 +3,7 @@
 
 /* cy-playkit-album · 相册(原型 games.css .al / .al__img / alIn,gameskin.css .al 底色 = 小块色) */
 /* 根层只是侧滑返回的手势层:铺满、透明,台面(cy-play-stage)画底色、退出钮与抬头 */
-.album { position:fixed; left:0; right:0; top:0; bottom:0; z-index:118; overflow:hidden; } /* ds-ok 原 z 档不变 */
+.album { position:fixed; left:0; right:0; top:0; bottom:0; z-index:118; overflow:hidden; background: var(--pk-embed-bg, var(--cy-color-bg-page)); } /* ds-ok 原 z 档不变;底色同台面(外观底 / 页面底),侧滑时不透出下层 */
 
 .al-k { --al-r: 36rpx; }   /* ds-ok 原型 .al 18px */
 /* 照片:宽满、3:4、18px 圆角,没图时是小块色 */
