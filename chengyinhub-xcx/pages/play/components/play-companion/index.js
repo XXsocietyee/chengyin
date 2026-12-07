@@ -20,8 +20,8 @@ Component({
     happy: false,
     figure: false,
     figureSrc: '',
+    // 每戳一下换值:WXS 读它起跳。末三位是这一下是第几连戳(1–7),高位是序号 —— 只走 change: 通道,不另设字段
     pokeKey: 0,
-    taps: 0,
   },
   observers: {
     'show, info': function (show, info) {
@@ -33,7 +33,7 @@ Component({
       const figureSrc = this._figureKind === info.kind ? this.data.figureSrc : figureUri(info.kind);
       this._figureKind = info.kind;
       // 开场白(原型 greet / aiOpened);作者没写就从第一组戳台词里挑一句,不空着
-      this.setData({ line: info.open || pokeLine(info, 1, 0), happy: false, taps: 0, figureSrc });
+      this.setData({ line: info.open || pokeLine(info, 1, 0), happy: false, figureSrc });
     },
   },
   lifetimes: {
@@ -51,7 +51,7 @@ Component({
       const line = pokeLine(info, n, this._seq || 0);
       if (n <= 2) this._seq = (this._seq || 0) + 1;
       motion.haptic({ reducedMotion: this.data.reducedMotion, type: pokeHaptic(n) });
-      this.setData({ taps: n, pokeKey: this.data.pokeKey + 1, happy: true, line: line || this.data.line });
+      this.setData({ pokeKey: (Math.floor(this.data.pokeKey / 8) + 1) * 8 + Math.min(n, 7), happy: true, line: line || this.data.line });
       clearTimeout(this._poseTimer);
       this._poseTimer = setTimeout(() => { if (this.data.happy) this.setData({ happy: false }); }, HAPPY_MS);
     },

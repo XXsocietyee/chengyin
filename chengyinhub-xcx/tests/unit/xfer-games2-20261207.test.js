@@ -104,7 +104,7 @@ test('硬币 / 六面骰组件不再占关键帧,画布坏了有静态兜底', (
   assert.match(coin, /wx:else class="cf__disc"/);
   const dice = read('pages/playkit/components/playkit-diceroll/index.wxml');
   assert.equal((dice.match(/id="d6Canvas"/g) || []).length, 2, '整屏与内嵌各一块画布(两套构图互斥)');
-  assert.match(dice, /wx:if="\{\{d6Error\}\}" wx:for="\{\{dice\}\}"/, '画布坏了才出静态点位骰子');
+  assert.equal((dice.match(/catchtap="onRetryD6"/g) || []).length, 2, '画布坏了出静态点位骰子 + 一句说明 + 重试');
   assert.ok(!fs.existsSync(path.join(ROOT, 'pages/playkit/components/playkit-coinflip/faces.js')), 'SVG 币面模块已删');
 });
 
@@ -298,13 +298,13 @@ test('陪伴浮卡组件:戳一下换开心图 + 震动 + 一句话,1.8 秒内�
     assert.match(vm.data.figureSrc, /^data:image\/svg\+xml,/);
     vm.onPoke();
     assert.equal(vm.data.happy, true);
-    assert.equal(vm.data.taps, 1);
+    assert.equal(vm.data.pokeKey % 8, 1);
     assert.equal(vm.data.line, c.POKES.clock[0]);
     vm.onPoke(); vm.onPoke();
-    assert.equal(vm.data.taps, 3);
+    assert.equal(vm.data.pokeKey % 8, 3, '第 3 下连戳');
     assert.equal(vm.data.line, c.POKES_LOTS.clock[0]);
     assert.deepEqual(haptics, ['light', 'medium', 'heavy']);
-    assert.equal(vm.data.pokeKey, 3);
+    assert.equal(Math.floor(vm.data.pokeKey / 8), 3, '每戳一下换值');
     vm.onImgError();
     assert.equal(vm.data.figure, true);
     vm.def.lifetimes.detached.call(vm);

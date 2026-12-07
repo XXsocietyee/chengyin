@@ -214,3 +214,8 @@
 
 /* 细节打磨二期 L1/L5/L7 */
 .d20__total { font-variant-numeric: tabular-nums; }
+
+/* 画布起不来时的一行说明 + 重试(同 D20 的 .d20__error) */
+.dz__fb { font-size: var(--cy-type-caption); opacity: .7; text-align: center; }
+.dz__fb--stage { position: absolute; left: 0; right: 0; bottom: 0; }
+.dz__retry { display: inline-flex; align-items: center; min-height: 88rpx; padding: 0 var(--cy-space-3); text-decoration: underline; } /* ds-ok: 44px 热区 */

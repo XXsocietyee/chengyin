@@ -42,7 +42,6 @@ Component({
   data: {
     coinError: false,   // 画布起不来 → 静态银币兜底
     shown: '',          // 落定的那一面('HEADS' / 'TAILS'),静态兜底币面读它
-    idle: true,
     big: '正面还是反面？',
     lab: '',
     hint: '摇一摇手机',
@@ -67,7 +66,7 @@ Component({
       if (lab !== d.lab) this.setData({ lab });
       // L02-034
       const f = normalizeFace(d.face);
-      if (f) { this.setData({ idle: false, shown: f }); this._settle(f, true); }
+      if (f) { this.setData({ shown: f }); this._settle(f, true); }
       else this._dropFailedFlip();
       this._mountCoin();
     },
@@ -76,7 +75,7 @@ Component({
       this._stopFlipGuard();
       const f = normalizeFace(face);
       if (!f) { this._result = ''; this._dropFailedFlip(); return; }
-      this.setData({ idle: false, big: '翻着…', lab: '' });
+      this.setData({ big: '翻着…', lab: '' });
       this._stop();
       if (this._coin) {
         // 画布在:翻到那一面,落定回调里再报结果;减少动态效果时直接摆好(回调同步回来)
@@ -147,8 +146,8 @@ Component({
       const d = this.data;
       const lab = d.headsLabel + ' · ' + d.headsAction + '\n' + d.tailsLabel + ' · ' + d.tailsAction;
       if (this._coin) this._coin.idle(this.data.reducedMotion);
-      if (d.idle && !d.shown && d.big === '正面还是反面？' && d.lab === lab && d.hint === '摇一摇手机') return;
-      this.setData({ idle: true, shown: '', big: '正面还是反面？', lab, hint: '摇一摇手机' });
+      if (!d.shown && d.big === '正面还是反面？' && d.lab === lab && d.hint === '摇一摇手机') return;
+      this.setData({ shown: '', big: '正面还是反面？', lab, hint: '摇一摇手机' });
     },
     _onShake() {
       if (this._hidden || !this.data.show) return;

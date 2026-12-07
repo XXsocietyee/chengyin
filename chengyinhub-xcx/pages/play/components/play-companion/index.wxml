@@ -6,7 +6,7 @@
   <view class="cpn__card" aria-role="dialog" aria-label="{{info.name}}">
     <view class="cpn__bub" aria-live="polite">{{line}}</view>
     <view class="cpn__stage" bindtap="onPoke" aria-role="button" aria-label="戳一下{{info.name}}" hover-class="cpn__stage--press" hover-stay-time="60">
-      <view class="cpn__actor" change:key="{{hop.run}}" key="{{pokeKey}}" data-n="{{taps}}" data-rm="{{reducedMotion ? 1 : 0}}">
+      <view class="cpn__actor" change:key="{{hop.run}}" key="{{pokeKey}}" data-rm="{{reducedMotion ? 1 : 0}}">
         <block wx:if="{{!figure}}">
           <image class="cpn__img {{happy ? 'is-off' : ''}}" src="{{info.idle}}" mode="aspectFit" binderror="onImgError" />
           <image class="cpn__img cpn__img--top {{happy ? '' : 'is-off'}}" src="{{info.happy}}" mode="aspectFit" binderror="onImgError" />

@@ -41,12 +41,15 @@
     <!-- 2026-12-07 原型 dice3d.js:骰子画在画布上(倒角立方体 + 点位,落到服务端给的那一面);画布起不来才出下面的静态点位骰子 -->
     <canvas wx:if="{{!d6Error}}" type="2d" id="d6Canvas" class="dzi__cv pe pe--fade" binderror="onD6CanvasError"
             aria-role="img" aria-label="{{rolling ? '骰子旋转中' : (sum ? '骰点 ' + sum : '六面骰')}}" />
-    <view class="dzi__dice" wx:else>
-      <view class="dzi__die pe pe--fade" wx:for="{{dice}}" wx:key="i">
-        <view class="dzi__pip" wx:for="{{item.pips}}" wx:for-item="pip" wx:key="k"
-              style="visibility:{{pip.on ? 'visible' : 'hidden'}}"></view>
+    <block wx:else>
+      <view class="dzi__dice">
+        <view class="dzi__die pe pe--fade" wx:for="{{dice}}" wx:key="i">
+          <view class="dzi__pip" wx:for="{{item.pips}}" wx:for-item="pip" wx:key="k"
+                style="visibility:{{pip.on ? 'visible' : 'hidden'}}"></view>
+        </view>
       </view>
-    </view>
+      <view class="dz__fb">立体骰子没显示出来，点数照样算。<text class="dz__retry" catchtap="onRetryD6" aria-role="button" aria-label="重试显示立体骰子" hover-class="g-btn--press" hover-stay-time="80">重试</text></view>
+    </block>
     <view class="dzi__out">
       <text class="dzi__sum" wx:if="{{sum}}">{{sum}}</text>
       <text class="dzi__sub">{{sub}}</text>
@@ -70,13 +73,16 @@
       <canvas wx:if="{{!d6Error}}" type="2d" id="d6Canvas" class="dz__cv" binderror="onD6CanvasError"
               aria-role="img" aria-label="{{rolling ? '骰子旋转中' : (sum ? '骰点 ' + sum : '六面骰')}}" />
       <!-- 两颗一模一样:一白一紫会让人以为两颗的规则不同,而它们只是两颗一样的骰子 -->
-      <view class="dz__die" wx:if="{{d6Error}}" wx:for="{{dice}}" wx:key="i"
-            style="left:calc(50% - 37px + {{item.dx}}px);top:calc(50% - 37px)">
-        <view class="dz__pip" wx:for="{{item.pips}}" wx:for-item="pip" wx:key="k"
-              style="visibility:{{pip.on ? 'visible' : 'hidden'}}"></view>
-      </view>
-      <view class="dz__sh" wx:if="{{d6Error}}" wx:for="{{dice}}" wx:key="i"
-            style="left:calc(50% - 33px + {{item.dx}}px);top:calc(50% + 29px)"></view>
+      <block wx:else>
+        <view class="dz__die" wx:for="{{dice}}" wx:key="i"
+              style="left:calc(50% - 37px + {{item.dx}}px);top:calc(50% - 37px)">
+          <view class="dz__pip" wx:for="{{item.pips}}" wx:for-item="pip" wx:key="k"
+                style="visibility:{{pip.on ? 'visible' : 'hidden'}}"></view>
+        </view>
+        <view class="dz__sh" wx:for="{{dice}}" wx:key="i"
+              style="left:calc(50% - 33px + {{item.dx}}px);top:calc(50% + 29px)"></view>
+        <view class="dz__fb dz__fb--stage">立体骰子没显示出来，点数照样算。<text class="dz__retry" catchtap="onRetryD6" aria-role="button" aria-label="重试显示立体骰子" hover-class="g-btn--press" hover-stay-time="80">重试</text></view>
+      </block>
     </view>
 
     <view class="dz__out">

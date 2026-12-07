@@ -218,6 +218,7 @@ Component({
       this._d6Settled = null;
       if (settled) this._settle(settled);
     },
+    onRetryD6() { this._d6Key = null; this._mountD6(); },
     onD20CanvasError() {
       this._destroyD20();
       this.setData({ d20Error: true, d20Rolling: false });

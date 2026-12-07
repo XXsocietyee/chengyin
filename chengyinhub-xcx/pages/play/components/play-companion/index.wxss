@@ -1,8 +1,8 @@
 /* cy-play-companion · 陪伴角色浮卡。颜色全走 token / 外观变量(--lk-*,没有外观落回玩家深色系);无描边、无关键帧。
    换姿势只动 opacity,跳只动 transform(hop.wxs)。 */
 .cpn { position: fixed; left: 0; top: 0; right: 0; bottom: 0; z-index: var(--cy-z-sheet); display: flex; align-items: flex-end; justify-content: center;
-  padding: 0 var(--cy-page-x) calc(env(safe-area-inset-bottom) + var(--cy-space-5)); box-sizing: border-box; }
-.cpn__scrim { position: absolute; left: 0; top: 0; right: 0; bottom: 0; background: var(--cy-color-overlay); }
+  padding: 0 var(--cy-page-x) calc(env(safe-area-inset-bottom) + var(--cy-space-5)); box-sizing: border-box; background: var(--cy-color-overlay); }
+.cpn__scrim { position: absolute; left: 0; top: 0; right: 0; bottom: 0; }   /* 压暗在 .cpn 自己身上,这一层只接「点空白处收起」 */
 .cpn__card { position: relative; width: 100%; display: flex; flex-direction: column; align-items: center; gap: var(--cy-space-3);
   padding: var(--cy-space-5) var(--cy-space-5) var(--cy-space-4); box-sizing: border-box; border-radius: var(--lk-r, var(--cy-radius-xl));
   background: var(--lk-card, var(--cy-color-bg-elevated)); color: var(--lk-ink, var(--cy-color-text-primary)); }

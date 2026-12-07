@@ -8,7 +8,7 @@
          CSS 3D 做不出侧壁(会被压平成一条横线),画布可以。画布起不来时只出一枚静态银币,写着落定的那一面。 -->
     <view class="cf__stage pe pe--coin">
       <canvas wx:if="{{!coinError}}" type="2d" id="coinCanvas" class="cf__cv" binderror="onCoinCanvasError"
-              aria-role="img" aria-label="{{idle ? '硬币' : (shown === 'TAILS' ? '反面朝上' : (shown === 'HEADS' ? '正面朝上' : '硬币翻转中'))}}" />
+              aria-role="img" aria-label="{{shown === 'TAILS' ? '反面朝上' : (shown === 'HEADS' ? '正面朝上' : big)}}" />
       <view wx:else class="cf__disc" aria-hidden="true"><text class="cf__disc-t">{{shown === 'TAILS' ? '反' : '正'}}</text></view>
     </view>
 
