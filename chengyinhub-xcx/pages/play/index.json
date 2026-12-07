@@ -32,6 +32,7 @@
     "cy-role-card": "/pages/play/components/role-card/index",
     "cy-playkit": "/pages/playkit/components/playkit/index",
     "cy-play-verdict": "/pages/play/components/play-verdict/index",
+    "cy-play-companion": "/pages/play/components/play-companion/index",
     "cy-ai-score-card": "/pages/play/components/ai-score-card/index",
     "cy-toast": "/components/cy/toast/index",
     "cy-loading-mask": "/components/cy/loading-mask/index",

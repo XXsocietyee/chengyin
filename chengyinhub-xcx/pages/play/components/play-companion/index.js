@@ -1,0 +1,65 @@
+// cy-play-companion · 陪伴角色浮卡(2026-12-07 原型 pet3d.js / character.js → 正式)。
+// 静帧 + transform 动效:戳一下 → 跳(WXS 弹簧,./hop.wxs,只动 transform)+ 换开心的那张图 + 震动 + 一句短话;
+// 连戳越多话越变、震得越重(原型 tap 的四档)。没有声音、没有 AI 聊天(后端通道)。
+// 静帧在 OSS(info.idle / info.happy,utils/play-companion.js companionOf);任一张加载失败 → 改画原型的 2D 矢量角色(./figures.js)。
+
+const reducedMotionBehavior = require('../../../../behaviors/reduced-motion.js');
+const motion = require('../../../../utils/motion.js');
+const { pokeLine, pokeHaptic, TAP_WINDOW_MS, HAPPY_MS } = require('../../utils/play-companion.js');
+const { figureUri } = require('./figures.js');
+
+Component({
+  behaviors: [reducedMotionBehavior],
+  properties: {
+    show: { type: Boolean, value: false },
+    // companionOf() 的结果:{ kind, name, desc, open, first, again, lots, idle, happy };null = 这个主题没有角色
+    info: { type: Object, value: null },
+  },
+  data: {
+    line: '',
+    happy: false,
+    figure: false,
+    figureSrc: '',
+    pokeKey: 0,
+    taps: 0,
+  },
+  observers: {
+    'show, info': function (show, info) {
+      clearTimeout(this._poseTimer);
+      if (!show || !info) return;
+      this._taps = 0;
+      this._tapAt = 0;
+      this._seq = 0;
+      const figureSrc = this._figureKind === info.kind ? this.data.figureSrc : figureUri(info.kind);
+      this._figureKind = info.kind;
+      // 开场白(原型 greet / aiOpened);作者没写就从第一组戳台词里挑一句,不空着
+      this.setData({ line: info.open || pokeLine(info, 1, 0), happy: false, taps: 0, figureSrc });
+    },
+  },
+  lifetimes: {
+    detached() { clearTimeout(this._poseTimer); },
+  },
+  methods: {
+    /** 戳一下(按钮语义,不是滑动):1.8 秒内再戳算连戳 */
+    onPoke() {
+      const info = this.data.info;
+      if (!info || !this.data.show) return;
+      const now = Date.now();
+      const n = now - (this._tapAt || 0) < TAP_WINDOW_MS ? (this._taps || 0) + 1 : 1;
+      this._taps = n;
+      this._tapAt = now;
+      const line = pokeLine(info, n, this._seq || 0);
+      if (n <= 2) this._seq = (this._seq || 0) + 1;
+      motion.haptic({ reducedMotion: this.data.reducedMotion, type: pokeHaptic(n) });
+      this.setData({ taps: n, pokeKey: this.data.pokeKey + 1, happy: true, line: line || this.data.line });
+      clearTimeout(this._poseTimer);
+      this._poseTimer = setTimeout(() => { if (this.data.happy) this.setData({ happy: false }); }, HAPPY_MS);
+    },
+    /** 静帧没加载出来(还没传 OSS / 断网):这一局改画 2D 矢量角色 */
+    onImgError() {
+      if (!this.data.figure) this.setData({ figure: true });
+    },
+    onClose() { this.triggerEvent('close'); },
+    noop() {},
+  },
+});

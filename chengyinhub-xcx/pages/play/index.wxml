@@ -218,6 +218,7 @@ module.exports = { scroll: scroll, start: start, move: move, end: end };
     <view class="fx-story__acts">
       <!-- 按主题实际配置显隐：只有主题启用了背包/物品容量时才显示背包按钮；只有已有线索时才显示线索册 -->
       <view class="fx-story__act" wx:if="{{themeBag.inventoryEnabled && (themeBag.capacity > 0 || themeBag.items.length > 0)}}" bindtap="openThemeBackpack" aria-role="button" aria-label="背包" hover-class="cy-pressed" hover-stay-time="80"><view class="ptb-bag" aria-hidden="true"></view></view>
+      <view class="fx-story__act fx-story__chr" wx:if="{{companionInfo}}" bindtap="openCompanion" aria-role="button" aria-label="和{{companionInfo.name}}说话" hover-class="cy-pressed" hover-stay-time="80"><text class="fx-story__chr-t" aria-hidden="true">{{companionInfo.name[0]}}</text><image class="fx-story__chr-av" src="{{companionInfo.idle}}" mode="aspectFill" aria-hidden="true" /></view>
       <view class="fx-story__act" wx:if="{{themeBag.clues.length > 0}}" bindtap="openClueDrawer" aria-role="button" aria-label="线索册" hover-class="cy-pressed" hover-stay-time="80"><cy-icon name="draft" size="30" /></view>
       <view class="fx-story__act" wx:if="{{helpHere.on(helpPanel, advancedPlay, playKit)}}" bindtap="openHelpPanel" aria-role="button" aria-label="提示" hover-class="cy-pressed" hover-stay-time="80"><cy-icon name="info" size="30" /></view>
       <view class="fx-story__act" wx:if="{{hasCasebook && !themeBag.clues.length}}" bindtap="openCasebook" aria-role="button" aria-label="案件册" hover-class="cy-pressed" hover-stay-time="80"><cy-icon name="draft" size="30" /></view>
@@ -333,7 +334,7 @@ module.exports = { scroll: scroll, start: start, move: move, end: end };
         <view wx:elif="{{item.kind === 'kit'}}" class="chfull__kit kit-tapsurface" catchtap="onKitAreaTap" hover-class="none">
           <template is="chfullKitAnchor" data="{{item, chrome}}" />
           <view wx:if="{{playKit.card}}" class="chfull__kitcard" data-origin="card" catchtap="openKitStart" aria-role="button" aria-label="打开{{playKit.cardLabel ? playKit.cardLabel + '，' : ''}}{{advancedPlay.node.name || playKit.kit.title || playKit.kit.kicker || '玩法'}}" hover-class="chfull__kitcard--press" hover-stay-time="80"><view class="chfull__kitcard-cover"><image wx:if="{{advancedPlay.node.gamePhoto}}" class="chfull__kitcard-img" src="{{img.one(advancedPlay.node.gamePhoto)}}" mode="aspectFill" lazy-load="true" /><view wx:else class="chfull__kitcard-img photo-tex" aria-hidden="true"></view></view>
-            <view class="chfull__kitcard-copy"><text class="chfull__kitcard-type" wx:if="{{playKit.cardLabel}}">{{playKit.cardLabel}}</text><text class="chfull__kitcard-title">{{advancedPlay.node.name || playKit.kit.title || playKit.kit.kicker || '玩法'}}</text></view>
+            <view class="chfull__kitcard-copy"><view class="chfull__kitcard-type" wx:if="{{playKit.cardLabel}}"><view wx:if="{{playKit.cardKind}}" class="kk-badge kk-badge--{{playKit.cardKind}}" aria-hidden="true"><view class="kk-badge__i"></view></view><text>{{playKit.cardLabel}}</text></view><text class="chfull__kitcard-title">{{advancedPlay.node.name || playKit.kit.title || playKit.kit.kicker || '玩法'}}</text></view>
             <view class="chfull__kitcard-play" aria-hidden="true"><view class="chfull__kitcard-tri"></view></view>
           </view>
           <cy-playkit wx:else kit="{{playKit.kit}}" show="{{!(playKit.show && !playKit.pop)}}" inline="{{true}}" bind:kitaction="onPlayKitAction" />
@@ -1822,6 +1823,8 @@ module.exports = { scroll: scroll, start: start, move: move, end: end };
 <!-- v5.1/v5.2 新玩法分发器:kit 由 cy-advanced-game 抛上来的权威会话视图派生
      (见 utils/playkit-view.js)。这些壳是独立 sheet,套不进面板自己那层 sheet,所以渲染在这里。 -->
 <cy-playkit id="playKit" class="pk-lookhost {{lookClass}}" kit="{{playKit.kit}}" show="{{playKit.show && !playKit.pop}}" shell-head="{{playKit.head}}" bind:kitaction="onPlayKitAction" bind:verdicttap="onKitVerdictTap" /><!-- l-play:分支剧情在居中弹窗里(play-stage.wxml),不盖整屏 -->
+<!-- 2026-12-07 陪伴角色浮卡(原型 pet3d.js / character.js):顶栏角色钮打开;静帧 + 戳一下的弹簧跳 + 震动 + 一句话,无声音 -->
+<cy-play-companion class="pk-lookhost {{lookClass}}" show="{{companionOpen}}" info="{{companionInfo}}" bind:close="closeCompanion" />
 <cy-play-verdict class="pk-lookhost {{lookClass}}" show="{{r5Verdict.show}}" kind="{{r5Verdict.kind}}" text="{{r5Verdict.text}}" images="{{r5Verdict.images}}" remember="{{r5Verdict.remember}}" cta-label="{{r5Verdict.cta}}" closable="{{true}}" bind:close="closeR5Verdict" />
 
 <!-- R14 旅程检定(入口在 encounter.allowedActions,与 playKit 是两套;
