@@ -56,8 +56,8 @@ function qrDataUri(seed) {
     }
   });
   const svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="-2 -2 ' + (N + 4) + ' ' + (N + 4) + '" shape-rendering="crispEdges">'
-    + '<rect x="-2" y="-2" width="' + (N + 4) + '" height="' + (N + 4) + '" rx="1.4" fill="#fff"/>'
-    + '<path d="' + p + '" fill="#111"/></svg>';
+    + '<rect x="-2" y="-2" width="' + (N + 4) + '" height="' + (N + 4) + '" rx="1.4" fill="#fff"/>' /* ds-ok 原型 qrCode() 白底 */
+    + '<path d="' + p + '" fill="#111"/></svg>'; /* ds-ok 原型 qrCode() 黑模块 */
   return 'data:image/svg+xml,' + encodeURIComponent(svg);
 }
 

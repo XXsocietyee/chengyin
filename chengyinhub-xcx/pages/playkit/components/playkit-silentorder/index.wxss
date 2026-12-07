@@ -54,5 +54,5 @@
 }
 /* 认输后的收尾(.mg-so__over + 通栏「继续」) */
 .so__over { margin-top: 23rpx; text-align: center; font-size: 27rpx; font-weight: 500; line-height: 1.6; color: var(--pk-embed-sub, var(--cy-color-text-secondary)); } /* ds-ok 原型 14px/500,上 12px */
-.so__cont { margin-top: 35rpx; height: 96rpx; border-radius: 48rpx; display: flex; align-items: center; justify-content: center;
+.so__cont { margin-top: 35rpx; height: 96rpx; border-radius: 48rpx; display: flex; align-items: center; justify-content: center; /* ds-ok 原型圆角 / 按钮底色 */
   background: var(--lk-a, var(--cy-comp-btn-primary-bg, #FFF)); color: var(--lk-bg, var(--cy-comp-btn-primary-fg, #111114)); font-size: 30rpx; font-weight: 700; } /* ds-ok 原型 .sbtn2.pri.w 50px / 15.5px,上 18px;底色同 play-surface .g-btn */

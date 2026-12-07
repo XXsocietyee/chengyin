@@ -35,7 +35,7 @@
     linear-gradient(var(--pc-cn), var(--pc-cn)) 0 100% / 42rpx 4rpx no-repeat, linear-gradient(var(--pc-cn), var(--pc-cn)) 0 100% / 4rpx 42rpx no-repeat,
     linear-gradient(var(--pc-cn), var(--pc-cn)) 100% 100% / 42rpx 4rpx no-repeat, linear-gradient(var(--pc-cn), var(--pc-cn)) 100% 100% / 4rpx 42rpx no-repeat; } /* ds-ok 原型 22px × 2px 角标 */
 /* 底部胶囊「取景中 / 已拍下」(.pv__tag:bottom 16px,6px 12px,12.5px/600,.06em) */
-.pc__tag { position: absolute; left: 50%; bottom: 31rpx; z-index: 2; transform: translateX(-50%); padding: 12rpx 23rpx; border-radius: 27rpx;
+.pc__tag { position: absolute; left: 50%; bottom: 31rpx; z-index: 2; transform: translateX(-50%); padding: 12rpx 23rpx; border-radius: 27rpx; /* ds-ok 原型圆角 / 按钮底色 */
   background: var(--cy-color-overlay); color: var(--cy-color-action-primary-fg-on-dark); font-size: var(--cy-type-label); font-weight: 600; line-height: 1; letter-spacing: .06em; white-space: nowrap; } /* ds-ok 原型 14px 圆角 */
 /* 标题压在卡左上(.pvpop__ttl:top 18 left 20 right 66,18px/700,白字带投影) */
 .pc__ttl { position: absolute; left: 38rpx; right: 127rpx; top: 35rpx; z-index: 2; font-size: var(--cy-type-section-title); font-weight: 700; line-height: 1.4;
@@ -58,10 +58,10 @@
 .pc__shutter { grid-column: 2; width: 138rpx; height: 138rpx; border-radius: 50%; box-shadow: inset 0 0 0 8rpx var(--ink); display: flex; align-items: center; justify-content: center; } /* ds-ok 原型 72px */
 .pc__shutter-i { width: 108rpx; height: 108rpx; border-radius: 50%; background: var(--ink); } /* ds-ok 原型 56px */
 /* 提交(.pv__bar .sbtn2.pri):白胶囊 50px 高、最窄 132px,15.5px/700 */
-.pc__go { grid-column: 2; min-width: 254rpx; height: 96rpx; padding: 0 38rpx; box-sizing: border-box; border-radius: 48rpx; display: flex; align-items: center; justify-content: center;
+.pc__go { grid-column: 2; min-width: 254rpx; height: 96rpx; padding: 0 38rpx; box-sizing: border-box; border-radius: 48rpx; display: flex; align-items: center; justify-content: center; /* ds-ok 原型圆角 / 按钮底色 */
   background: var(--pc-go-bg); color: var(--pc-go-fg); font-size: var(--cy-type-button); font-weight: 700; box-shadow: 0 12rpx 42rpx rgba(255, 255, 255, .18); } /* ds-ok 原型 50px / 132px / 15.5px 与白光晕 */
 /* 重拍(.pv__bar .sbtn2):灰胶囊,最窄 76px */
-.pc__again { grid-column: 1; justify-self: start; min-width: 146rpx; height: 96rpx; padding: 0 38rpx; box-sizing: border-box; border-radius: 48rpx; display: flex; align-items: center; justify-content: center;
+.pc__again { grid-column: 1; justify-self: start; min-width: 146rpx; height: 96rpx; padding: 0 38rpx; box-sizing: border-box; border-radius: 48rpx; display: flex; align-items: center; justify-content: center; /* ds-ok 原型圆角 / 按钮底色 */
   background: var(--soft); color: var(--ink); font-size: var(--cy-type-button); font-weight: 600; box-shadow: inset 0 2rpx 0 rgba(255, 255, 255, .08); } /* ds-ok 原型 50px / 76px / 15.5px 与上缘高光 */
 .pc__shutter.g-btn--disabled, .pc__go.g-btn--disabled { opacity: .55; }
 .pc__go.g-btn--disabled { background: var(--pc-go-bg); color: var(--pc-go-fg); box-shadow: none; }
