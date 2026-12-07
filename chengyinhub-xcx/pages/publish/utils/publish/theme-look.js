@@ -142,7 +142,26 @@ function normalizeLook(raw) {
     while (times.length && !times[times.length - 1]) times.pop();
     if (times.length) out.times = times;
   }
+  var story = storyOf(src.story);
+  if (story) out.story = story;
   return out;
+}
+
+/** parity2 2026-12-07 出发前读数(原型 data.js EXTRA / POV):故事年份、领路角色、开场白、视角人物;与后端 ThemeLook.story 同口径。 */
+function storyOf(s) {
+  if (!s || typeof s !== 'object') return null;
+  var out = {};
+  var y = parseInt(s.year, 10);
+  if (y >= 1 && y <= 9999) out.year = y;
+  var guide = String(s.guide || '').trim().slice(0, 12);
+  if (guide) out.guide = guide;
+  var open = String(s.open || '').trim().slice(0, 80);
+  if (open) out.open = open;
+  if (Array.isArray(s.povs)) {
+    var povs = s.povs.slice(0, 6).map(function (p) { return String(p || '').trim().slice(0, 8); }).filter(Boolean);
+    if (povs.length) out.povs = povs;
+  }
+  return Object.keys(out).length ? out : null;
 }
 
 /** 写：存成紧凑 JSON；与默认完全相同时存空串，老主题不因打开过编辑器就多出一份配置。 */

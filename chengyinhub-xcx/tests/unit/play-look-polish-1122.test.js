@@ -99,7 +99,8 @@ test('开场页:封面满亮度、渐变只在下方文字块后面、不放「�
   const intro = wxml.slice(wxml.indexOf('<view class="st-intro '), wxml.indexOf('<view class="st-intro__go"'))
   assert.doesNotMatch(intro, /城瘾 ·|modeLabel/)
   assert.match(intro, /<text class="st-intro__k" wx:if="\{\{topicAiGenerated\}\}">AI 生成<\/text>/, 'AI 生成标识(合规披露)保留')
-  assert.match(intro, /\{\{topicCover \|\| chapter\.cover \? 'st-intro--cover' : ''\}\}/)
+  // 2026-12-07 parity2:业主「必须和 HTML 原型一模一样」—— 有外观时是原型「出发前」版式,封面版只给没外观的老主题
+  assert.match(intro, /\(topicCover \|\| chapter\.cover \? 'st-intro--cover' : ''\)\}\}/)
   const css = read('pages/play/index.wxss')
   const im = css.match(/\.st-intro__im\{[^}]*\}/)[0]
   assert.doesNotMatch(im, /opacity|filter|blur|saturate/, '封面不压暗、不模糊、不去饱和')

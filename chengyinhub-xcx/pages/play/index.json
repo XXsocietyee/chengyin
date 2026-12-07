@@ -53,7 +53,8 @@
     "cy-back-guard": "/components/cy/back-guard/index",
     "cy-look-transition": "/pages/play/components/look-transition/index",
     "cy-illus": "/pages/play/components/cy-illus/index",
-    "cy-frames": "/pages/play/components/cy-frames/index"
+    "cy-frames": "/pages/play/components/cy-frames/index",
+    "cy-route-fly": "/pages/play/components/route-fly/index"
   },
   "componentPlaceholder": {
     "cy-slide-confirm": "view",

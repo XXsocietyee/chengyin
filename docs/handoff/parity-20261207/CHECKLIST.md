@@ -32,3 +32,14 @@ fixture 用 `chengyinhub-xcx/scripts/_shot_parity.js`(5 个官方主题的真内
 | 圣诞寻树 | 城市选择、路线图(深色底图、3D 树标记)、路线卡、针织翻起、花环 → 卡 → 完成 | ❌ 未逐屏重做 |
 | 编辑器 | 作者可选「圣诞」 | ✅ 去掉(只属于圣诞寻树,已是圣诞的主题才显示) |
 | 圣诞判定 | 按主题 id 兜底 | ✅ 只认 look |
+
+## parity2(2026-12-07,方法 A+B:原型 DOM 导出 + 像素差;地图 = 原型自己的矢量图烘成图)
+
+工具(dev-only,不进包):`chengyinhub-xcx/scripts/_proto2wxml.js`(原型某状态 → WXML/WXSS 底稿)、`scripts/_pixdiff.py`(两边裁成 390×844,
+通道差 > 32 且非孤立点记为不同,出热力图)、`scripts/_mp2.js`(DevTools 9471:喂 fixture、执行步骤、`flySeek(t)` 逐帧截图)。
+原型侧用虚拟时钟(performance.now / rAF / setTimeout / CSS 动画按虚拟时间推进)按 120ms 取帧,两边同一 t 对比。
+DevTools 本地需 `project.private.config.json` 关 urlCheck(已 gitignore),fixture 服务 `python3 -m http.server 8793`(scripts/_fixtures/parity)。
+
+| 屏 | 差异 % 之前 → 之后 | 状态 | 剩下的差 |
+|---|---|---|---|
+| 出发前 · 一猫三主 | 12.82 → 3.91 | ✅ | 系统字体(数字 SF vs PingFang 字宽)、状态栏 / 胶囊(系统绘制) |

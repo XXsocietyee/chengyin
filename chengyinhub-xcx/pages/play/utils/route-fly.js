@@ -1,0 +1,222 @@
+/* 开场路线飞越(原型 web/src/world/vmap.js vmOpening + map3d.js Map3D,parity2 2026-12-07)。
+ * 纯函数:路线布局(z17 Web-Mercator 像素)、沿线取点、相机时间线。组件 components/route-fly 只负责把 frameAt(t) 画出来。
+ * 布局两种来源(任何主题都走同一套,含玩家上传):
+ *   ① 烘好的底图清单(OSS maps/<topicId>.json:原型自己的深 / 浅矢量地图按路线烘成图 + 路线 path + 站点 stops);
+ *   ② 没有清单 → 用站点经纬度现算(原型 vmCustomLayout:z17 像素、圆角 + Chaikin 平滑),没有底图只有底色。 */
+'use strict';
+
+const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+const lerp = (a, b, t) => a + (b - a) * t;
+const io3 = (x) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
+const smoother = (x) => x * x * x * (x * (x * 6 - 15) + 10);
+const sm = (x) => x * x * (3 - 2 * x);
+const Z = 17;
+
+function mercPx(z, lng, lat) {
+  const n = 256 * Math.pow(2, z); const s = Math.sin(lat * Math.PI / 180);
+  return { x: (lng + 180) / 360 * n, y: (0.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI)) * n };
+}
+function roundCorners(pts, R) {
+  if (pts.length < 3) return pts; const out = [pts[0]];
+  for (let i = 1; i < pts.length - 1; i++) {
+    const a = pts[i - 1]; const b = pts[i]; const c = pts[i + 1];
+    const d1 = Math.hypot(b.x - a.x, b.y - a.y); const d2 = Math.hypot(c.x - b.x, c.y - b.y);
+    const r = Math.min(R, d1 * 0.45, d2 * 0.45); if (r < 2) { out.push(b); continue; }
+    const p1 = { x: b.x + (a.x - b.x) / d1 * r, y: b.y + (a.y - b.y) / d1 * r }; const p2 = { x: b.x + (c.x - b.x) / d2 * r, y: b.y + (c.y - b.y) / d2 * r };
+    for (let k = 0; k <= 6; k++) { const t = k / 6; const u = 1 - t; out.push({ x: u * u * p1.x + 2 * u * t * b.x + t * t * p2.x, y: u * u * p1.y + 2 * u * t * b.y + t * t * p2.y }); }
+  }
+  out.push(pts[pts.length - 1]); return out;
+}
+function smoothPath(pts) {
+  let p = pts;
+  for (let it = 0; it < 2; it++) {
+    const q = [p[0]];
+    for (let i = 0; i < p.length - 1; i++) { const a = p[i]; const b = p[i + 1]; q.push({ x: a.x * 0.75 + b.x * 0.25, y: a.y * 0.75 + b.y * 0.25 }, { x: a.x * 0.25 + b.x * 0.75, y: a.y * 0.25 + b.y * 0.75 }); }
+    q.push(p[p.length - 1]); p = q;
+  }
+  return p;
+}
+function withCum(path) { const cum = [0]; for (let k = 1; k < path.length; k++) cum.push(cum[k - 1] + Math.hypot(path[k].x - path[k - 1].x, path[k].y - path[k - 1].y)); return cum; }
+
+/** ① 烘图清单 → 布局 */
+function layoutFromManifest(m) {
+  if (!m || !Array.isArray(m.path) || m.path.length < 2) return null;
+  const path = m.path.map((p) => ({ x: p[0], y: p[1] }));
+  const cum = withCum(path);
+  const stopPts = (m.stops || []).map((s) => ({ x: s[0], y: s[1], k: clamp(s[2] | 0, 0, path.length - 1) }));
+  return { W: m.W, H: m.H, path, cum, stopPts, total: cum[cum.length - 1], km: m.km, x0: m.x0, y0: m.y0, z: m.z || Z, img: m.img || null, baked: true };
+}
+/** ② 站点经纬度([[lng, lat]...],起点 + 各站)→ 布局(原型 vmCustomLayout);stops 默认每个点一站 */
+function layoutFromCoords(coords) {
+  const pts = (coords || []).filter((c) => c && isFinite(c[0]) && isFinite(c[1]));
+  if (pts.length < 2) return null;
+  const P0 = pts.map(([lng, lat]) => mercPx(Z, lng, lat));
+  const xs = P0.map((p) => p.x); const ys = P0.map((p) => p.y);
+  const x0 = Math.min(...xs) - 520; const y0 = Math.min(...ys) - 520;
+  const raw = P0.map((p) => ({ x: p.x - x0, y: p.y - y0 }));
+  const path = smoothPath(roundCorners(raw, 34)); const cum = withCum(path);
+  const near = (x, y) => { let bi = 0; let bd = 1e18; path.forEach((p, i) => { const d = (p.x - x) * (p.x - x) + (p.y - y) * (p.y - y); if (d < bd) { bd = d; bi = i; } }); return bi; };
+  const stopPts = raw.map((q) => { const i = near(q.x, q.y); return { x: path[i].x, y: path[i].y, k: i }; });
+  for (let k = 1; k < stopPts.length; k++) if (stopPts[k].k <= stopPts[k - 1].k) { stopPts[k].k = Math.min(path.length - 1, stopPts[k - 1].k + 1); Object.assign(stopPts[k], path[stopPts[k].k]); }
+  const mpp = 156543.03 * Math.cos(pts[0][1] * Math.PI / 180) / Math.pow(2, Z);
+  return { W: Math.max(...xs) - x0 + 520, H: Math.max(...ys) - y0 + 520, path, cum, stopPts, total: cum[cum.length - 1], km: +(cum[cum.length - 1] * mpp / 1000).toFixed(2), x0, y0, z: Z, img: null, baked: false };
+}
+
+function routeDist(L, k) { return L.cum[L.stopPts[clamp(k, 0, L.stopPts.length - 1)].k]; }
+function routePos(L, dist) {
+  const c = L.cum; let lo = 1; let hi = c.length - 1;
+  while (lo < hi) { const mid = (lo + hi) >> 1; if (c[mid] < dist) lo = mid + 1; else hi = mid; }
+  const i = Math.max(1, lo); const a = L.path[i - 1]; const b = L.path[i];
+  const t = clamp((dist - c[i - 1]) / Math.max(1, c[i] - c[i - 1]), 0, 1);
+  return { x: lerp(a.x, b.x, t), y: lerp(a.y, b.y, t), ang: Math.atan2(b.y - a.y, b.x - a.x) };
+}
+function heading(L, d) {
+  const a = routePos(L, clamp(d, 0, L.total)); const b = routePos(L, clamp(d + 70, 0, L.total));
+  if (Math.hypot(b.x - a.x, b.y - a.y) < 1) return a.ang; return Math.atan2(b.y - a.y, b.x - a.x);
+}
+/** 原型 m3Overview(L, 390, 844 × .74):整条线 + 320 留白放满屏,中心下移 30 屏素 */
+function overview(L, W, H) {
+  const xs = L.path.map((p) => p.x); const ys = L.path.map((p) => p.y);
+  const bw = Math.max(...xs) - Math.min(...xs) + 320; const bh = Math.max(...ys) - Math.min(...ys) + 320;
+  const s = Math.min(W / bw, H / bh);
+  return { x: (Math.max(...xs) + Math.min(...xs)) / 2, y: (Math.max(...ys) + Math.min(...ys)) / 2 + 30 / s, s, rot: 0, tilt: 0 };
+}
+
+/** 画线用的段:每段 ≥ 6 屏素,带累计距离(灯亮到哪由 CSS 按 --d 自己裁) */
+function segments(L, minLen) {
+  const out = []; const p = L.path; let i = 0; minLen = minLen || 6;
+  while (i < p.length - 1) {
+    let j = i + 1; while (j < p.length - 1 && L.cum[j] - L.cum[i] < minLen) j++;
+    const a = p[i]; const b = p[j]; const len = L.cum[j] - L.cum[i];
+    out.push({ x: +a.x.toFixed(1), y: +a.y.toFixed(1), len: +len.toFixed(1), ang: +(Math.atan2(b.y - a.y, b.x - a.x) * 180 / Math.PI).toFixed(2), c: +L.cum[i].toFixed(1) });
+    i = j;
+  }
+  return out;
+}
+
+/* ---------- 时间线(原型 vmOpening,单位 ms;t = 0 是飞越屏出现) ---------- */
+const T_BLACK = 250;          // 地图就绪后 sleep(250) 黑幕开始退
+const BLACK_MS = 1200;        // .op2__black transition 1.2s cubic-bezier(.4,0,.2,1)
+const STEP = 1000 / 60;
+
+/** 三次贝塞尔缓动(CSS cubic-bezier) */
+function bezier(x1, y1, x2, y2) {
+  const cx = 3 * x1; const bx = 3 * (x2 - x1) - cx; const ax = 1 - cx - bx;
+  const cy = 3 * y1; const by = 3 * (y2 - y1) - cy; const ay = 1 - cy - by;
+  const X = (t) => ((ax * t + bx) * t + cx) * t; const Y = (t) => ((ay * t + by) * t + cy) * t; const dX = (t) => (3 * ax * t + 2 * bx) * t + cx;
+  return (x) => { if (x <= 0) return 0; if (x >= 1) return 1; let t = x; for (let i = 0; i < 8; i++) { const e = X(t) - x; const d = dX(t); if (Math.abs(e) < 1e-5 || !d) break; t -= e / d; } return Y(clamp(t, 0, 1)); };
+}
+const EASE_BLACK = bezier(0.4, 0, 0.2, 1);
+const EASE_STD = bezier(0.25, 0.1, 0.25, 1);          // CSS ease(.m3__haze 1.2s、.m3lv opacity .3s)
+const EASE_LV = bezier(0.2, 0.9, 0.3, 1);             // .m3lv transform .4s
+const EASE_POP = bezier(0.2, 0.9, 0.25, 1);           // .op2__pop transform .9s
+const POP = bezier(0.3, 1.7, 0.45, 1);                // m3pop .6s
+
+/** 一次时间线:camera / 亮到哪 / 关卡数 / 各层透明度 —— 全是 t 的函数(镜头转向按 60fps 积分,积分结果缓存) */
+function timeline(L, opt) {
+  opt = opt || {}; const W = opt.W || 390; const H = opt.H || 844;
+  const ov = overview(L, W, H * 0.74); const total = L.total;
+  const pins = Math.max(0, L.stopPts.length - 2);
+  const pinD = []; for (let k = 1; k <= pins; k++) pinD.push(routeDist(L, k));
+  const SP = 2400; const R0 = SP * 0.55; const RIDE = clamp(total / 420 * 1000, 3200, 6000); const ACC = 900; const DEC = 700;
+  const T = R0 + RIDE; const turns = -Math.PI * 1.1;
+  const vmax = total / (RIDE - (ACC + DEC) / 2);
+  const dist = (u) => {
+    if (u <= 0) return 0; if (u < ACC) return vmax * u * u / (2 * ACC);
+    const a = vmax * ACC / 2; if (u < RIDE - DEC) return a + vmax * (u - ACC);
+    const w = Math.min(DEC, u - (RIDE - DEC)); return Math.min(total, a + vmax * (RIDE - DEC - ACC) + vmax * (w - w * w / (2 * DEC)));
+  };
+  const f = { x: ov.x, y: ov.y, s: ov.s * 1.02, rot: 0, tilt: 0 };
+  const rideStart = T_BLACK + STEP;          // 第一帧 rAF
+  const rideEnd = rideStart + T;
+  const TWEEN = 1200; const tweenEnd = rideEnd + TWEEN;
+  const SWEEP = 1250; const cardAt = tweenEnd + 800 + 30;
+  // 积分:骑行段每 1/60 s 一帧(与原型 rAF 同步长),缓存相机
+  const cache = []; let endCam = null;
+  (function integrate() {
+    let rot = f.rot; let s = f.s; let last = 0;
+    for (let u = 0; u <= T + STEP; u += STEP) {
+      const uu = Math.min(u, T); const dt = Math.min(0.05, (u - last) / 1000); last = u;
+      const k = clamp(uu / SP, 0, 1); const e = smoother(k); const d = dist(uu - R0); const p = routePos(L, d);
+      const ang = turns * (1 - e); const rr = (1 - e) * 110 / Math.max(0.3, s);
+      const x = lerp(f.x, p.x, e) + Math.cos(ang) * rr; const y = lerp(f.y, p.y, e) + Math.sin(ang) * rr;
+      s = Math.exp(lerp(Math.log(f.s), Math.log(1.25), e)); const tilt = 56 * sm(clamp((k - 0.08) / 0.92, 0, 1));
+      const want = -Math.PI / 2 - heading(L, d); let dr = want - rot; dr = Math.atan2(Math.sin(dr), Math.cos(dr)); rot += dr * (1 - Math.exp(-dt * (k < 1 ? 2.2 : 3)));
+      cache.push({ x, y, s, tilt, rot: rot + ang * 0.3 * (1 - e), d, me: p });
+      if (uu >= T) break;
+    }
+    endCam = cache[cache.length - 1];
+  })();
+  const camAt = (u) => { const i = clamp(Math.floor(u / STEP), 0, cache.length - 1); const j = Math.min(cache.length - 1, i + 1); const a = cache[i]; const b = cache[j]; const w = clamp(u / STEP - i, 0, 1);
+    return { x: lerp(a.x, b.x, w), y: lerp(a.y, b.y, w), s: lerp(a.s, b.s, w), tilt: lerp(a.tilt, b.tilt, w), rot: lerp(a.rot, b.rot, w), d: lerp(a.d, b.d, w), me: { x: lerp(a.me.x, b.me.x, w), y: lerp(a.me.y, b.me.y, w) } }; };
+
+  function frameAt(t) {
+    const st = { t, pins, total };
+    const black = t < T_BLACK ? 1 : 1 - EASE_BLACK(clamp((t - T_BLACK) / BLACK_MS, 0, 1));
+    st.black = +black.toFixed(3);
+    let cam; let d; let me;
+    if (t < rideStart) { cam = Object.assign({}, f); d = 0; me = L.stopPts[0]; }
+    else if (t < rideEnd) { const c = camAt(t - rideStart); cam = c; d = c.d; me = c.me; }
+    else {
+      const SN = L.stopPts[L.stopPts.length - 1]; d = total; me = SN;
+      const k = clamp((t - rideEnd) / TWEEN, 0, 1); const e = io3(k); const from = endCam;
+      let dr = 0 - from.rot; dr = Math.atan2(Math.sin(dr), Math.cos(dr));
+      cam = { x: lerp(from.x, ov.x, e), y: lerp(from.y, ov.y, e), s: lerp(from.s, ov.s, e), tilt: lerp(from.tilt, 0, e), rot: lerp(from.rot, from.rot + dr, e) };
+    }
+    st.cam = cam; st.d = d; st.me = { x: me.x, y: me.y };
+    // 关卡:经过即亮,数字跳一下,300ms 的「经过」光圈
+    let lit = 0; const passAt = [];
+    for (let i = 0; i < pins; i++) {
+      let when = null;
+      if (t >= rideStart) {
+        // 经过时刻:二分骑行缓存里 d 跨过站距的那一帧
+        let lo = 0; let hi = cache.length - 1;
+        if (cache[hi].d >= pinD[i]) { while (lo < hi) { const m = (lo + hi) >> 1; if (cache[m].d >= pinD[i]) hi = m; else lo = m + 1; } when = rideStart + lo * STEP; }
+        else when = rideEnd;
+      }
+      passAt.push(when);
+      if (when != null && t >= when) lit++;
+    }
+    st.lit = lit;
+    st.pin = passAt.map((w, i) => {
+      const on = w != null && t >= w; const pass = on && t - w < 300;
+      let sc = 1; if (on && t - w < 600) sc = popScale((t - w) / 600);
+      if (t >= tweenEnd) { const w2 = tweenEnd + i * 70; if (t < w2) sc = 0.4; else if (t - w2 < 600) sc = popScale((t - w2) / 600); }
+      return { on, pass, sc: +sc.toFixed(3) };
+    });
+    // 读数「n / 7 关」:黑幕退时出现,到终点 900ms 后收起
+    const lvOnAt = T_BLACK; const lvOffAt = rideEnd + 900;
+    if (t < lvOnAt) st.lv = { o: 0, y: -10 };
+    else if (t < lvOffAt) { const k = clamp((t - lvOnAt) / 300, 0, 1); const k2 = clamp((t - lvOnAt) / 400, 0, 1); st.lv = { o: EASE_STD(k), y: -10 * (1 - EASE_LV(k2)) }; }
+    else { const k = clamp((t - lvOffAt) / 300, 0, 1); const k2 = clamp((t - lvOffAt) / 400, 0, 1); st.lv = { o: 1 - EASE_STD(k), y: -10 * EASE_LV(k2) }; }
+    st.lvN = t >= rideEnd ? pins : lit;
+    const lastBump = passAt.filter((w) => w != null && t >= w).pop();
+    st.lvBump = lastBump != null && t - lastBump < 450 ? bumpScale((t - lastBump) / 450) : 1;
+    // 地平线雾:m3-low 期间 1,前后 1.2s ease
+    const hz = t < T_BLACK ? 0 : t < rideEnd ? EASE_STD(clamp((t - T_BLACK) / 1200, 0, 1)) : 1 - EASE_STD(clamp((t - rideEnd) / 1200, 0, 1));
+    st.haze = +hz.toFixed(3);
+    st.flag = t >= rideEnd;
+    st.base = t >= rideEnd;          // 底线(虚点)飞的时候不画,到终点后才出来(.m3--draw)
+    // 走完一遍的白光(m3-done 后 1.25s)
+    const sk = t >= tweenEnd ? clamp((t - tweenEnd) / SWEEP, 0, 1) : -1;
+    st.sweep = sk < 0 || sk >= 1 ? null : { k: lerp(-0.02, 1.08, io3(sk)) * total, band: 0.07 * total };
+    // 路线卡
+    const ck = t < cardAt ? -1 : clamp((t - cardAt) / 900, 0, 1);
+    st.card = ck < 0 ? null : { o: +clamp((t - cardAt) / 700, 0, 1).toFixed(3), y: +(30 * (1 - EASE_POP(ck))).toFixed(2), sc: +(0.96 + 0.04 * EASE_POP(ck)).toFixed(4), blur: +(8 * (1 - clamp((t - cardAt) / 700, 0, 1))).toFixed(2), scrim: +(0.28 * EASE_STD(clamp((t - cardAt) / 800, 0, 1))).toFixed(3) };
+    st.done = t >= cardAt + 900;
+    return st;
+  }
+  return { frameAt, ov, T_END: cardAt + 900, cardAt, rideEnd, tweenEnd, f };
+}
+function popScale(k) { // .4 → 1.2(60%)→ 1,曲线 cubic-bezier(.3,1.7,.45,1) 逐段
+  if (k <= 0) return 0.4; if (k >= 1) return 1;
+  return k < 0.6 ? lerp(0.4, 1.2, POP(k / 0.6)) : lerp(1.2, 1, POP((k - 0.6) / 0.4));
+}
+function bumpScale(k) { return k >= 1 ? 1 : k < 0.4 ? lerp(1, 1.35, POP(k / 0.4)) : lerp(1.35, 1, POP((k - 0.4) / 0.6)); }
+
+/** 相机 → CSS(原型 Map3D.apply:相机点在屏 50% / 60%) */
+function camCss(c) {
+  return 'transform:rotateX(' + c.tilt.toFixed(2) + 'deg) rotate(' + c.rot.toFixed(4) + 'rad) scale(' + c.s.toFixed(4) + ') translate(' + (-c.x).toFixed(1) + 'px,' + (-c.y).toFixed(1) + 'px)';
+}
+
+module.exports = { layoutFromManifest, layoutFromCoords, routePos, routeDist, heading, overview, segments, timeline, camCss, mercPx, io3, bezier };
