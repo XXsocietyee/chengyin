@@ -2,10 +2,8 @@
   <map wx:if="{{found}}" id="xmasMap" class="xc-map" subkey="{{subkey}}" layer-style="{{layerStyle}}"
        longitude="{{longitude}}" latitude="{{latitude}}" scale="13" markers="{{markers}}" polyline="{{polyline}}"
        enable-rotate="{{false}}" enable-overlooking="{{false}}" show-compass="{{false}}"
-       bindmarkertap="onMarkerTap" bindtap="onMapTap" aria-label="{{title}}地图，点路线或树选择路线" />
-  <view class="xc-top" style="padding-top: {{statusBarHeight}}px;">
-    <cy-nav-bar plain custom-back title="{{title}}" bind:back="goBack" />
-  </view>
+       bindmarkertap="onMarkerTap" aria-label="{{title}}地图，点起点字母或树选择路线" />
+  <cy-nav-bar overlay custom-back title="{{title}}" bind:back="goBack" />
   <cy-empty wx:if="{{!found}}" kind="empty" title="没有这座城" />
   <view wx:if="{{found}}" class="xc-sheet">
     <block wx:if="{{sel < 0}}">

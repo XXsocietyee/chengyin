@@ -1,10 +1,9 @@
 /* 圣诞寻树 · 城市列表:冬夜底色(原型 #141C38 / #0B1230);插画单独成图,文字只在实色底或照片下沿的深色渐变上 */
-page { background: #0B1230; }
-.xcs { min-height: 100vh; color: #F7F1E3; position: relative; }
+page { background: var(--cy-color-bg-page); }
+.xcs { min-height: 100vh; color: #F7F1E3; position: relative; background: var(--cy-color-bg-page); }
 .xcs__plate { display: block; width: calc(100% - 2 * var(--cy-page-x, var(--cy-space-4))); height: 340rpx; margin: var(--cy-space-2) auto 0; border-radius: var(--cy-radius-lg); background: #18234A; }
 .xcs__shell { position: relative; padding-bottom: calc(env(safe-area-inset-bottom) + var(--cy-space-6)); }
-.xcs__head { padding: var(--cy-space-6) var(--cy-page-x, var(--cy-space-4)) var(--cy-space-4); display: flex; flex-direction: column; gap: var(--cy-space-2); }
-.xcs__title { font-size: var(--cy-type-page-title); font-weight: 700; letter-spacing: 4rpx; }
+.xcs__head { padding: var(--cy-space-4) var(--cy-page-x, var(--cy-space-4)); display: flex; flex-direction: column; gap: var(--cy-space-2); }
 .xcs__lead { font-size: var(--cy-type-body); line-height: 1.7; color: rgba(247, 241, 227, .82); }
 .xcs-resume { margin: 0 var(--cy-page-x, var(--cy-space-4)) var(--cy-space-4); padding: var(--cy-space-3) var(--cy-space-4); border-radius: var(--cy-radius-lg); background: #18234A; display: flex; align-items: center; gap: var(--cy-space-3); }
 .xcs-resume__main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4rpx; }

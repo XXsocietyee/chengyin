@@ -10,7 +10,7 @@
       <cy-error wx:elif="{{state === 'error'}}" title="线路加载失败" retry="重试" bind:retry="load" class="cy-fade-in" />
       <cy-empty wx:elif="{{state === 'empty'}}" kind="empty" title="还没有上架的官方线路" class="cy-fade-in" />
       <block wx:else>
-        <view wx:if="{{xmas}}" class="orl-card orl-xmas" bindtap="openXmas" aria-role="button" aria-label="圣诞寻树，{{xmas.line}}" hover-class="cy-pressed" hover-stay-time="80">
+        <view wx:if="{{xmas}}" class="orl-card orl-xmas cy-fade-in" bindtap="openXmas" aria-role="button" aria-label="圣诞寻树，{{xmas.line}}" hover-class="cy-pressed" hover-stay-time="80">
           <image class="orl-card__cover" src="{{xmas.cover}}" mode="aspectFill" />
           <view class="orl-card__body">
             <text class="orl-card__name">圣诞寻树</text>

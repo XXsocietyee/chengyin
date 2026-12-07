@@ -453,7 +453,7 @@ function buildClient(data, routes) {
     const bg = (c.bgs || [])[0];
     return {
       id: c.id, name: c.name, blurb: c.blurb || '', best: c.best_time || '', cover: bg ? ossUrl(imgRel(bg.file)) : plateUrl(PLATES.cover),
-      trees: trees.map((t) => { const [lng, lat] = toMap(c.id, t.lng, t.lat); return { id: t.id, n: short(t), name: t.name, lng: r5(lng), lat: r5(lat), addr: clip(t.addr || t.venue || '', 24), paid: t.free === false ? 1 : 0, say: clip(t.say || t.style || '', 40) }; }),
+      trees: trees.map((t) => { const [lng, lat] = toMap(c.id, t.lng, t.lat); return { id: t.id, n: short(t), lng: r5(lng), lat: r5(lat), addr: clip(t.addr || t.venue || '', 24), paid: t.free === false ? 1 : 0 }; }),
       routes: rs.map((b, i) => {
         const r = b.route, f = routeFacts(c, r, b.trees);
         const raw = (data.paths[r.id] && data.paths[r.id].length > 1) ? data.paths[r.id] : [[r.start.lng, r.start.lat]].concat(b.trees.map((t) => [t.lng, t.lat]));

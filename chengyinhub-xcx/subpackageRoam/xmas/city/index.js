@@ -1,5 +1,5 @@
 // 圣诞寻树 · 一座城的路线地图(原型 xmasCity / xmMap):每条路线一种颜色的粗描边线,起点字母,树的小点。
-// 点卡片 / 字母 / 树 / 线 → 面板换成这条路线的说明(按顺序的树、事实、返回 / 选择这条路线),镜头收到这条线,
+// 点卡片 / 字母 / 树 → 面板换成这条路线的说明(按顺序的树、事实、返回 / 选择这条路线),镜头收到这条线,
 // 下边距 = 面板实际高度(面板盖住的部分不算可见区)。不漂移、不自动转镜头;减少动态效果时也不震。
 // 「选择这条路线」= 打开这条路线对应主题的详情 / 购买页(pages/topic/index/index?id=)。
 const app = getApp()
@@ -64,14 +64,6 @@ Page({
     if (!c) return
     const i = picker.routeOfMarker(c, e.detail && e.detail.markerId, this.data.sel)
     if (i >= 0) this._select(i)
-  },
-  onMapTap(e) {
-    const c = this._city, d = e && e.detail
-    if (!c || !d || d.longitude == null || !this._map) return
-    this._map.getScale({ success: (res) => {
-      const i = picker.routeNear(c, Number(d.longitude), Number(d.latitude), picker.tapToleranceM(res && res.scale, Number(d.latitude)))
-      if (i >= 0) this._select(i)
-    } })
   },
   backToCity() { this._select(-1) },
   chooseRoute() {

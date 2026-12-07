@@ -2,7 +2,7 @@
   "navigationStyle": "custom",
   "navigationBarTitleText": "圣诞寻树",
   "navigationBarTextStyle": "white",
-  "backgroundColor": "#0B1230",
+  "backgroundColor": "#000000",
   "usingComponents": {
     "cy-nav-bar": "/components/cy/nav-bar/index"
   }

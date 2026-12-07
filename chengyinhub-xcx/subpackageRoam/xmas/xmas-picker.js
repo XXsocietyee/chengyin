@@ -80,7 +80,7 @@ function markers(c, sel) {
     const size = order >= 0 ? 28 : 14
     out.push({ id: 2000 + ti, longitude: t.lng, latitude: t.lat, width: size, height: size, anchor: { x: 0.5, y: 0.5 },
       iconPath: MARKER_DIR + icon, zIndex: order >= 0 ? 30 + order : 5,
-      ariaLabel: (order >= 0 ? '第 ' + (order + 1) + ' 棵，' : '') + t.name })
+      ariaLabel: (order >= 0 ? '第 ' + (order + 1) + ' 棵，' : '') + t.n })
   })
   if (sel < 0) {
     c.routes.forEach((r, i) => {

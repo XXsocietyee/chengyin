@@ -34,7 +34,7 @@
       </view>
     </view>
     <view wx:if="{{info.earned.length}}" class="xf-badges">
-      <text wx:for="{{info.earned}}" wx:key="*this" class="xf-badge">✦ {{item}}</text>
+      <text wx:for="{{info.earned}}" wx:key="*this" class="xf-badge">{{item}}</text>
     </view>
     <view class="xf-code">
       <text class="xf-code__k">{{info.prize ? '这张卡可以领取 ' + info.prize.t : '领取码'}}</text>
@@ -45,7 +45,7 @@
       <view class="xf-btn xf-btn--go" bindtap="saveCard" aria-role="button" aria-label="保存到相册" hover-class="cy-pressed" hover-stay-time="80">{{busy ? '正在画…' : '保存到相册'}}</view>
       <view class="xf-btn xf-btn--ghost" bindtap="shareCard" aria-role="button" aria-label="发给朋友" hover-class="cy-pressed" hover-stay-time="80">发给朋友</view>
     </view>
-    <text class="xf-link" bindtap="keepCard" aria-role="button" aria-label="收好了">收好了</text>
+    <text class="xf-link" bindtap="keepCard" aria-role="button" aria-label="收好了" hover-class="cy-pressed" hover-stay-time="80">收好了</text>
   </view>
 
   <view wx:elif="{{stage === 'done'}}" class="xf-pg xf-pg--done">
@@ -53,11 +53,11 @@
       <text class="xf-done__t">今晚的圣诞树都收好了</text>
       <text class="xf-done__s">圣诞卡和领取码都存在本机。</text>
       <view class="xf-row" bindtap="openCards" aria-role="button" aria-label="我的圣诞卡，{{cards.length}} 张" hover-class="cy-pressed-bg" hover-stay-time="80">
-        <text class="xf-row__k">我的圣诞卡</text><text class="xf-row__v">{{cards.length}} 张 ›</text>
+        <text class="xf-row__k">我的圣诞卡</text><text class="xf-row__v">{{cards.length}} 张</text>
       </view>
       <text wx:if="{{info.endingShort}}" class="xf-done__end">这个故事有两个结局 · 你看到了「{{info.endingShort}}」，下次可以跟另一个幽灵走。</text>
       <view class="xf-btn xf-btn--go" bindtap="walkAnother" aria-role="button" aria-label="再走一条" hover-class="cy-pressed" hover-stay-time="80">再走一条{{info.city ? ' · ' + info.city : ''}}</view>
-      <text class="xf-link" bindtap="goHome" aria-role="button" aria-label="回到首页">回到首页</text>
+      <text class="xf-link" bindtap="goHome" aria-role="button" aria-label="回到首页" hover-class="cy-pressed" hover-stay-time="80">回到首页</text>
     </view>
   </view>
 
@@ -74,7 +74,7 @@
           <text class="xf-row__code" aria-label="领取码 {{item.code}}">{{item.code}}</text>
         </view>
       </scroll-view>
-      <text class="xf-link" bindtap="backToDone" aria-role="button" aria-label="返回">返回</text>
+      <text class="xf-link" bindtap="backToDone" aria-role="button" aria-label="返回" hover-class="cy-pressed" hover-stay-time="80">返回</text>
     </view>
   </view>
   <canvas type="2d" id="xfCanvas" class="xf-canvas" />

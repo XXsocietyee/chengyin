@@ -220,6 +220,8 @@ node --test tests/unit/page-cleanup-audit.test.js
 | `subpackageRoam/my-teams/index` | 否 | `chengyinhub-xcx/pages/roam/index.js:743` | KEEP |
 | `subpackageRoam/official-routes/index` | 否 | 入口待拍板(见 nav-route-exists 孤儿页豁免,2026-10-19 移植基线 366b846f) | KEEP |
 | `subpackageRoam/official-route/index` | 否 | `chengyinhub-xcx/subpackageRoam/official-routes/index.js:32` | KEEP |
+| `subpackageRoam/xmas/index` | 否 | `chengyinhub-xcx/subpackageRoam/official-routes/index.js`(圣诞寻树入口卡,2026-12-07) | KEEP |
+| `subpackageRoam/xmas/city/index` | 否 | `chengyinhub-xcx/subpackageRoam/xmas/index.js`(选城) | KEEP |
 | `subpackageTools/monthly-recap/index` | 否 | `chengyinhub-xcx/pages/roam/index.js:739` | KEEP |
 | `subpackageTools/exploration-goals/index` | 否 | `chengyinhub-xcx/pages/roam/index.js:720` | KEEP |
 | `subpackageTools/anniversary/index` | 否 | `chengyinhub-xcx/pages/roam/index.js:738` | KEEP |

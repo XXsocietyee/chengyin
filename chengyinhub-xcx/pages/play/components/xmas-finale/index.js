@@ -4,6 +4,7 @@
 //   done     安静的完成面板:我的圣诞卡(本机,随时重开)、结局提示、再走一条、回到首页
 // 只用 opacity / transform 过渡(类名切换),不加 @keyframes、不动布局属性;无声音,只在卡拼好时轻震一次。
 const XP = require('../../utils/xmas-play.js');
+const toast = require('../../../../utils/toast.js');
 
 const STEP_MS = 110;      // 圣诞球逐个亮起的间隔(原型 110ms)
 const W = 1080, H = 1440; // 保存 / 分享图尺寸(原型 xmCardImage)
@@ -41,12 +42,12 @@ Component({
     openCards() { this.setData({ stage: 'cards', cards: XP.readCards() }); },
     backToDone() { this.setData({ stage: 'done' }); },
     saveCard() { this._image().then((path) => new Promise((ok, no) => wx.saveImageToPhotosAlbum({ filePath: path, success: ok, fail: no })))
-      .then(() => { wx.showToast({ title: '已保存到相册', icon: 'none' }); this._buzz(); })
-      .catch(() => wx.showToast({ title: '没能保存，请在设置里允许保存到相册', icon: 'none' })); },
+      .then(() => { toast.success('已保存到相册'); this._buzz(); })
+      .catch(() => toast('没能保存，请在设置里允许保存到相册')); },
     shareCard() {
-      if (typeof wx.showShareImageMenu !== 'function') { wx.showToast({ title: '微信版本太旧，先保存到相册再发吧', icon: 'none' }); return; }
+      if (typeof wx.showShareImageMenu !== 'function') { toast('微信版本太旧，先保存到相册再发吧'); return; }
       this._image().then((path) => wx.showShareImageMenu({ path, fail() {} }))
-        .catch(() => wx.showToast({ title: '卡片没画出来，稍后再试', icon: 'none' }));
+        .catch(() => toast('卡片没画出来，稍后再试'));
     },
     walkAnother() {
       const id = this.data.info && this.data.info.cityId;
