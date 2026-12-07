@@ -102,6 +102,23 @@ const buildOptions = (list) => (list || []).map((o, i) => ({
   state: '',
 }));
 
+/* 听歌识曲的波形(2026-12-07 原型 music.js):17 根定高竖条,与音乐角同一组高度(不随机,重渲染不抖);
+   已播比例点亮对应根数。进度 / 时长由页面写回,组件不持有音频。 */
+const WAVE_BARS = [16, 38, 60, 30, 52, 22, 44, 66, 36, 58, 28, 50, 20, 42, 64, 34, 24];
+function waveLit(position, duration, n) {
+  if (!(duration > 0) || !(position > 0)) return 0;
+  return Math.round(Math.min(1, position / duration) * n);
+}
+function mmss(sec) {
+  const t = sec > 0 ? Math.floor(sec) : 0;
+  const s = t % 60;
+  return Math.floor(t / 60) + ':' + (s < 10 ? '0' + s : String(s));
+}
+function waveLabel(position, duration) {
+  if (position > 0) return duration > 0 ? mmss(position) + ' / ' + mmss(duration) : mmss(position);
+  return duration > 0 ? mmss(duration) : '';
+}
+
 Component({
   behaviors: [reducedMotionBehavior],
   properties: {
@@ -118,6 +135,9 @@ Component({
     imageAlt: { type: String, value: '' },
     referenceUrl: { type: String, value: '' },   // CG-10-D-3:看不清时的资料图(内容配了才有)       // CG-ALL-13:题图读不出时的替代文字(服务端没给就用通用一句)
     audioUrl: { type: String, value: '' },
+    // 2026-12-07 听歌识曲波形:页面音频的进度 / 时长(秒),由页面写在 playKit.kit.position / duration
+    audioPosition: { type: Number, value: 0 },
+    audioDuration: { type: Number, value: 0 },
     lead: { type: String, value: '' },
     options: { type: Array, value: [] },
     letterPool: { type: Object, value: null },    // F03:{ chars, answerLength };只在打字题且服务端给了时才有
@@ -173,6 +193,9 @@ Component({
     selectAll: -1,
     typeWrong: false,
     playing: false,
+    waveBars: WAVE_BARS,
+    litBars: 0,
+    audioLabel: '',
     feedback: '',
     answerShown: '',
     shownFeedbackImages: [],
@@ -195,6 +218,11 @@ Component({
     cooldownPct: 0,
   },
   observers: {
+    'audioPosition, audioDuration': function (position, duration) {
+      const lit = waveLit(position, duration, WAVE_BARS.length);
+      const label = waveLabel(position, duration);
+      if (lit !== this.data.litBars || label !== this.data.audioLabel) this.setData({ litBars: lit, audioLabel: label });
+    },
     imageUrl() { if (this.data.imgFailed) this.setData({ imgFailed: false }); },
     answerText(value) {
       const answerShown = qaFeedback(value);

@@ -626,6 +626,9 @@ function pickPlayKit(view, now) {
         imageAlt: typeof seg.imageAlt === 'string' ? seg.imageAlt.trim() : '',   // CG-ALL-13:服务端给了才有
         referenceUrl: referenceUrlOf(seg, view),   // CG-10-D-3:题物看不清时的资料图,配了才有(支持 remoteFallbackImage 兜底)
         audioUrl: seg.audioUrl || '',
+        // 2026-12-07 听歌识曲波形:进度 / 时长由页面音频 onTimeUpdate 写回(_togglePlayKitAudio),初值 0
+        position: 0,
+        duration: 0,
         // 选项文案要给,**哪个是对的不给** —— 判定回来之后才知道
         /* UG-02:选项图只在服务端给了可显示地址时出现;没给或是 media-asset 引用就只显示文字 */
         options: questo.qaOptions(seg.options),

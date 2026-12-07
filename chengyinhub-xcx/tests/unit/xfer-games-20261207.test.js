@@ -133,3 +133,16 @@ test('拍照审核:快门只开相机,「从相册选」只开相册,判定前�
     assert.deepEqual(vm.events, [], '只预览,不上传')
   } finally { global.wx = prev }
 })
+
+test('听歌识曲:文字开关换成圆钮 + 波形,已播比例点亮对应根数,进度来自页面', () => {
+  const wxml = read('pages/playkit/components/playkit-qa/index.wxml')
+  assert.doesNotMatch(wxml, />\{\{playing \? '暂停' : '播放这段'\}\}</, '文字开关已换掉')
+  assert.match(wxml, /class="qa__bar \{\{index < litBars \? 'qa__bar--on' : ''\}\}"/)
+  assert.match(read('pages/playkit/components/playkit/index.wxml'), /audio-position="\{\{kit\.position\}\}" audio-duration="\{\{kit\.duration\}\}"/)
+  const vm = mountComponent('pages/playkit/components/playkit-qa/index.js')
+  const obs = vm.def.observers['audioPosition, audioDuration']
+  obs.call(vm, 0, 0); assert.equal(vm.data.litBars, 0); assert.equal(vm.data.audioLabel, '')
+  obs.call(vm, 0, 75); assert.equal(vm.data.audioLabel, '1:15')
+  obs.call(vm, 30, 60); assert.equal(vm.data.litBars, 9); assert.equal(vm.data.audioLabel, '0:30 / 1:00')
+  obs.call(vm, 90, 60); assert.equal(vm.data.litBars, 17)
+})
