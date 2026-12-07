@@ -204,19 +204,15 @@ test('L02-140: album glass measures the width once and lets go of its timers and
   } finally { global.clearTimeout = realClear; }
 });
 
-test('L02-141: coin faces are built once and not resent when the copy did not change', () => {
+test('L02-141: coin copy is the only thing resent; the canvas coin carries no face strings over the bridge', () => {
   const vm = mount('../../pages/playkit/components/playkit-coinflip/index.js', { headsLabel: '正', headsAction: '喝', tailsLabel: '反', tailsAction: '唱' }, { onAccelerometerChange() {}, offAccelerometerChange() {}, startAccelerometer() {}, stopAccelerometer() {} });
   vm.setProps({ show: true });
-  const faceB = vm.data.faceB;
-  assert.ok(vm.data.faceA.startsWith('data:image/svg+xml') && faceB.startsWith('data:image/svg+xml'));
+  assert.ok(!('faceA' in vm.data) && !('faceB' in vm.data), '2026-12-07 硬币画在画布上,不再过桥两张十几 KB 的 SVG 串');
   const patches = []; const base = vm.setData; vm.setData = (p) => { patches.push(p); base(p); };
   vm.setProps({ show: false }); vm.setProps({ show: true });
-  assert.ok(patches.every((p) => !('faceA' in p) && !('faceB' in p)), 'reopen with the same copy sends no face');
+  assert.ok(patches.every((p) => !('lab' in p)), 'reopen with the same copy sends no label');
   vm.setProps({ tailsAction: '跳' });
-  assert.ok(patches.some((p) => p.lab && p.lab.includes('跳') && !('faceA' in p)));
-  vm.setProps({ headsAction: '跑' });
-  const sent = patches.find((p) => 'faceA' in p);
-  assert.ok(sent && sent.faceA !== faceB && sent.faceB === faceB);
+  assert.ok(patches.some((p) => p.lab && p.lab.includes('跳')));
 });
 
 test('L02-177: time-window and silent-order clocks follow the wall clock across a background stay', () => {

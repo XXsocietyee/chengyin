@@ -4,14 +4,12 @@
         hover-class="cf--press" hover-stay-time="60">
     <view class="cf__k pe pe--blur">{{kicker}}</view>
 
+    <!-- 2026-12-07 原型 dice3d.js:硬币画在画布上(48 边圆盘 + 滚花侧壁 + 「正 / 反」浮雕,绕横轴翻)。
+         CSS 3D 做不出侧壁(会被压平成一条横线),画布可以。画布起不来时只出一枚静态银币,写着落定的那一面。 -->
     <view class="cf__stage pe pe--coin">
-      <view class="cf__coin {{idle ? 'cf__coin--idle' : ''}}" style="{{coinStyle}}">
-        <!-- 面是 SVG 压出来的:小程序没有 <svg> 标签,同一段 SVG 走 data URI 当图用 -->
-        <view class="cf__face cf__face--a"><image class="cf__svg" src="{{faceA}}" mode="aspectFit" /></view>
-        <view class="cf__face cf__face--b"><image class="cf__svg" src="{{faceB}}" mode="aspectFit" /></view>
-        <!-- 侧壁(60 片薄条围成圆柱)在小程序里做不出来:这一层的 3D 会被压平,
-             六十片会摊成一条横穿屏幕的虚线。滚花的齿画在两个面自己的 SVG 里了。 -->
-      </view>
+      <canvas wx:if="{{!coinError}}" type="2d" id="coinCanvas" class="cf__cv" binderror="onCoinCanvasError"
+              aria-role="img" aria-label="{{idle ? '硬币' : (shown === 'TAILS' ? '反面朝上' : (shown === 'HEADS' ? '正面朝上' : '硬币翻转中'))}}" />
+      <view wx:else class="cf__disc" aria-hidden="true"><text class="cf__disc-t">{{shown === 'TAILS' ? '反' : '正'}}</text></view>
     </view>
 
     <view class="cf__big pe pe--blur">{{big}}</view>
