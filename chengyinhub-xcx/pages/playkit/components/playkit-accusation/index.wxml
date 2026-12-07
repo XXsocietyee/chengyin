@@ -32,7 +32,7 @@
       <!-- 嫌疑人翻页卡:一次一张;点卡片 / 右下箭头 / 「再想想」翻到下一张;D-56 左右滑也翻 -->
       <view class="ac__err {{wrongAttempt ? 'is-show' : ''}}" aria-live="polite">{{wrongAttempt ? (retryShown || '还不是这个人，继续调查') : ''}}</view>
 
-      <view class="ac__deck" wx:if="{{suspects.length}}" bindtouchstart="onDeckTouchStart" bindtouchend="onDeckTouchEnd">
+      <view class="ac__deck" wx:if="{{suspects.length}}">
         <view wx:for="{{suspects}}" wx:key="id"
               class="ac__fcard {{index === cur ? 'is-on' : ''}} {{index === outIdx ? 'is-out' : ''}} {{index === inIdx ? 'is-in' : ''}}"
               data-i="{{index}}" bindtap="onFlipNext" aria-role="button" aria-hidden="{{index !== cur}}"
@@ -49,6 +49,7 @@
         </view>
         <!-- 圆点 + 右下角箭头压在卡组底部(原型 .flipctl 在卡下;这里叠在卡上,底栏之上一定露得出来) -->
         <view class="ac__ctl" wx:if="{{suspects.length > 1}}">
+          <view class="ac__arrow" catchtap="onFlipPrev" aria-role="button" aria-label="上一位" hover-class="ac__press" hover-stay-time="80"><cy-icon name="back" size="32" /></view>
           <view class="ac__dots" aria-hidden="true"><view class="ac__dot {{index === cur ? 'is-on' : ''}}" wx:for="{{suspects}}" wx:key="id"></view></view>
           <view class="ac__arrow" catchtap="onFlipNext" aria-role="button" aria-label="下一位" hover-class="ac__press" hover-stay-time="80"><cy-icon name="chevron-right" size="32" /></view>
         </view>

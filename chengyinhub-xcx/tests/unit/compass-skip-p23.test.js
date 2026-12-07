@@ -41,7 +41,8 @@ test('跳过按钮只听服务端的 canSkip;跳过过的站显示「已跳过�
   assert.equal(skipped.skipped, true);
   const wxml = read('pages/playkit/components/playkit-compass/index.wxml');
   assert.match(wxml, /wx:if="\{\{phase === 'idle' && !done && canSkip\}\}" class="cp__skip" bindtap="onSkip"/);
-  assert.match(wxml, />跳过这一站</);
+  // 2026-12-07 业主:与 HTML 原型一致(kitsC):跳过入口是原型 .cp__skip 下划线链接「已经看到它了」,读屏名仍是「跳过这一站」
+  assert.match(wxml, /aria-label="跳过这一站"[\s\S]*?>已经看到它了</);
   assert.match(wxml, /wx:elif="\{\{done && skipped\}\}" class="g-sub cp__s">这一站已跳过</);
   assert.match(wxml, /wx:if="\{\{done && !skipped\}\}" class="cp__done"/);
   // 跳过的站不亮绿:绿色是「对准了」,跳过不是对准

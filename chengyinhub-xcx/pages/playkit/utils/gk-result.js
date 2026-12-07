@@ -1,0 +1,62 @@
+// 玩法卡结果行(原型 web/src/world/games.js gameApi 的 ok / bad,2026-12-07 kitsB)。
+//
+//   ok(text)  → 绿勾 + 一句 + 「继续」(一局只结一次;判定来自服务端回执,这里只负责摆出来)
+//   bad(text) → 红叉 + 一句,2.2s 开始淡出、2.7s 收掉(原型 setTimeout 2200 / 2700);新的一句顶掉旧的
+// 组件 data 里放 gres: null;WXML 用 style/gk-kit.wxss 的 .gres / .gmark。触感走 utils/motion.js haptic(没有声音)。
+//   内嵌(故事流里)对了以后 750ms:卡闪一圈绿,收成「眉题 + 结果一句 + 结果行」(原型 games.js 的 gk-won / gkFlash);
+//   整屏不收。哪一档由 .gk 的计算样式 position 认(内嵌 relative / 整屏 absolute,见 gk-kit.wxss),组件不用另传属性。
+//   WXML:.gk 上挂 {{gkWon ? 'gk--won' : ''}} {{gkFlash ? 'gk--flash' : ''}},眉题后放 <view class="gk-won__a" wx:if="{{gkWon}}">{{gkWon}}</view>。
+
+const motion = require('../../../utils/motion.js');
+
+const FADE_MS = 2200;
+const DROP_MS = 2700;
+const WON_MS = 750;      // 原型 setTimeout(…, 750)
+const FLASH_MS = 225;    // 原型 gkFlash .9s 的 25% 处是峰值,之后退掉
+
+function clearTimers(comp) {
+  if (!comp) return;
+  if (comp._gresFade) { clearTimeout(comp._gresFade); comp._gresFade = null; }
+  if (comp._gresDrop) { clearTimeout(comp._gresDrop); comp._gresDrop = null; }
+  if (comp._gresWon) { clearTimeout(comp._gresWon); comp._gresWon = null; }
+  if (comp._gresFlash) { clearTimeout(comp._gresFlash); comp._gresFlash = null; }
+}
+
+/** 内嵌才收:量 .gk 的 position。量不到(单测 / 还没布局)就不收 —— 宁可多留几行,不把整屏玩法收成一条。 */
+function collapseIfInline(comp, won) {
+  if (typeof wx === 'undefined' || typeof wx.createSelectorQuery !== 'function') return;
+  const q = wx.createSelectorQuery().in(comp);
+  q.select('.gk').fields({ computedStyle: ['position'] }, (res) => {
+    if (!res || res.position !== 'relative' || !comp.data.gres || !comp.data.gres.ok) return;
+    const reduced = !!(comp.data && comp.data.reducedMotion);
+    comp.setData({ gkWon: won, gkFlash: !reduced });
+    if (!reduced) comp._gresFlash = setTimeout(() => { comp._gresFlash = null; comp.setData({ gkFlash: false }); }, FLASH_MS);
+  }).exec();
+}
+
+function ok(comp, text, opts) {
+  if (!comp) return;
+  clearTimers(comp);
+  const quiet = !!(opts && opts.quiet);
+  if (!(opts && opts.silent)) motion.haptic({ reducedMotion: comp.data && comp.data.reducedMotion, type: 'medium' });
+  comp.setData({ gres: { ok: true, t: String(text || ''), quiet, fade: false } });
+  const won = opts && opts.won ? String(opts.won) : '';
+  if (won) comp._gresWon = setTimeout(() => { comp._gresWon = null; collapseIfInline(comp, won); }, opts && opts.silent ? 0 : WON_MS);
+}
+
+function bad(comp, text, opts) {
+  if (!comp) return;
+  clearTimers(comp);
+  const quiet = !!(opts && opts.quiet);
+  if (!(opts && opts.silent)) motion.haptic({ reducedMotion: comp.data && comp.data.reducedMotion, type: 'heavy' });
+  comp.setData({ gres: { ok: false, t: String(text || ''), quiet, fade: false } });
+  comp._gresFade = setTimeout(() => { comp._gresFade = null; if (comp.data.gres && !comp.data.gres.ok) comp.setData({ 'gres.fade': true }); }, FADE_MS);
+  comp._gresDrop = setTimeout(() => { comp._gresDrop = null; if (comp.data.gres && !comp.data.gres.ok) comp.setData({ gres: null }); }, DROP_MS);
+}
+
+function reset(comp) {
+  clearTimers(comp);
+  if (comp && comp.data && (comp.data.gres || comp.data.gkWon)) comp.setData({ gres: null, gkWon: '', gkFlash: false });
+}
+
+module.exports = { ok, bad, reset, clearTimers, FADE_MS, DROP_MS, WON_MS };

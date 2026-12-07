@@ -23,6 +23,9 @@ Component({
   },
   data: {
     clock: '00:00',
+    // 2026-12-07 kitsC(原型 KIT.silentorder):认输说话之后这一屏先收尾 —— 码压暗、一句「你开口了…」+ 继续,
+    // 点「继续」才把 giveup 交给页面收起这一屏
+    ended: false,
   },
   observers: {
     'elapsedSeconds, show': function (elapsedSeconds, show) {
@@ -32,7 +35,8 @@ Component({
       // L02-177: 记起点时刻,每跳按墙钟算已过秒数 —— 切后台回来不会慢半拍
       this._t0 = Date.now() - this._elapsed * 1000;
       this.setData({ clock: formatElapsed(this._elapsed) });
-      if (show) this._start();
+      if (!show) { if (this.data.ended) this.setData({ ended: false }); return; }
+      if (!this.data.ended) this._start();
     },
   },
   lifetimes: {
@@ -42,7 +46,7 @@ Component({
   pageLifetimes: {
     hide() { this._stop(); },
     show() {
-      if (!this.data.show || !this._t0 || this._timer) return;
+      if (!this.data.show || !this._t0 || this._timer || this.data.ended) return;
       this._tick();
       this._start();
     },
@@ -63,10 +67,16 @@ Component({
     },
 
     onGiveUp() {
+      if (this.data.ended) return;
       this._stop();
       this._t0 = 0;   // 放弃后回前台不再续表
       // 放弃是不可逆的(这一轮表演就结束了),给 medium —— 与「作答」同级
       motion.haptic({ reducedMotion: this.data.reducedMotion, type: 'medium' });
+      this.setData({ ended: true, clock: formatElapsed(this._elapsed || 0) });
+    },
+    /** 收尾那一屏的「继续」:这时才交 giveup,页面收起这一屏(沉默点单不判定通关,不上报) */
+    onGiveUpDone() {
+      if (!this.data.ended) return;
       this.triggerEvent('giveup', { elapsedSeconds: this._elapsed || 0 });
     },
     onClose() { this.triggerEvent('close'); },

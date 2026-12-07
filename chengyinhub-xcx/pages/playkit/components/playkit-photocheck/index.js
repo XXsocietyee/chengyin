@@ -68,6 +68,8 @@ Component({
     recordOnly: { type: Boolean, value: false },
     // 只记录站上本局是文字确认继续的(服务端 state.photoCheck.textConfirmed),不是拍了照
     textConfirmed: { type: Boolean, value: false },
+    // 2026-12-07:服务端回执里的 AI 参考分 { score, comment, note };没给就是 null,屏上不出分(不造占位分)
+    aiScore: { type: Object, value: null },
   },
   data: {
     busy: false,
@@ -86,6 +88,9 @@ Component({
     outlineFailed: false,
     // CG-ALL-29:拍完先在框里预览,玩家点「提交这张」才交给页面上传;没提交就不上传
     pendingPath: '',
+    // 2026-12-07 kitsC:刚交出去的那张(本地临时路径)。原型提交后卡里还是这张照片(糊开等绿色液体),
+    // 不能一提交就退回空取景框;上传失败(要重拍)或换了新的一张就清掉。只用来显示,不再上传。
+    sentPath: '',
     // 只记录站上相机被拒后才亮出「不拍照，继续」
     skipOffer: false,
     // 取景层顶部安全位置(px),避让状态栏与微信胶囊
@@ -103,8 +108,9 @@ Component({
       if (n <= (this._seenFailSeq || 0)) return;
       this._seenFailSeq = n;
       const submit = kind === 'submit';
-      this.setData({ uploadFail: submit ? '提交失败，照片已保留' : '上传失败，请重拍', resubmit: submit, busy: false });
+      this.setData({ uploadFail: submit ? '提交失败，照片已保留' : '上传失败，请重拍', resubmit: submit, busy: false, sentPath: submit ? this.data.sentPath : '' });
     },
+    show: function (on) { if (!on && this.data.sentPath) this.setData({ sentPath: '' }); },
     judging: function (on) { if (on) this.setData({ uploadFail: '', resubmit: false }); },
     'photoVerified, rewardCeiling, passed': function (photoVerified, rewardCeiling, passed) {
       this.setData({
@@ -185,15 +191,22 @@ Component({
         this.setData({ framing: true, outlineFailed: false });
         return;
       }
-      this.chooseViaMedia();
+      this.chooseViaMedia(['camera']);
+    },
+
+    /** 2026-12-07 底栏「从相册选」(原型 pv__bar 的 从相册选):直接开相册,同样只是拿一张图,判定照旧在服务端 */
+    onPickAlbum() {
+      if (this.data.busy || this.data.judging || this.data.passed || this.data.pendingPath) return;
+      if (this.data.uploadFail) this.setData({ uploadFail: '', resubmit: false });
+      this.chooseViaMedia(['album']);
     },
 
     /** 原来那条路:相册/系统相机选一张。没配轮廓时的默认，也是取景失败后的回落。 */
-    chooseViaMedia() {
+    chooseViaMedia(sources) {
       // busy 与改版前一致:选图期间按钮压在「看一眼…」，连点不会起第二个选择器
       this.setData({ framing: false, busy: true });
       wx.chooseMedia({
-        count: 1, mediaType: ['image'], sourceType: ['camera', 'album'], sizeType: ['compressed'],
+        count: 1, mediaType: ['image'], sourceType: Array.isArray(sources) && sources.length ? sources : ['camera', 'album'], sizeType: ['compressed'],
         success: (res) => {
           const file = (res && res.tempFiles && res.tempFiles[0]) || {};
           this._emitShot(file.tempFilePath || '', file.size, !res);
@@ -211,7 +224,7 @@ Component({
     /** CG-ALL-29:预览里点「提交这张」才把临时路径交给页面去上传 + 提交。 */
     _submitPending() {
       const path = this.data.pendingPath;
-      this.setData({ pendingPath: '' });
+      this.setData({ pendingPath: '', sentPath: path || '' });
       if (!path) return;
       motion.haptic({ reducedMotion: this.data.reducedMotion, type: 'medium' });
       this.triggerEvent('shoot', { tempFilePath: path, size: this._pendingSize });
@@ -270,7 +283,7 @@ Component({
       }
       // CG-ALL-29:先预览,不上传;玩家点「提交这张」才交出去
       this._pendingSize = size;
-      this.setData({ pendingPath: tempFilePath, skipOffer: false });
+      this.setData({ pendingPath: tempFilePath, sentPath: '', skipOffer: false });
     },
 
     /** 轮廓图自身加载失败:只藏掉那条线，取景器与快门照常。 */

@@ -88,3 +88,110 @@
 .cf__book-k { font-size: 22rpx; letter-spacing: .6em; padding-left: .6em; color: var(--lk-mute, rgba(245,245,242,.56)); } /* ds-ok 同 .cf__k 回落值;padding 抵掉末字字距,居中不偏 */
 .cf__book-t { margin-top: 28rpx; font-size: 64rpx; font-weight: 600; line-height: 1.3; letter-spacing: .06em; font-family: var(--lk-fd, inherit); } /* ds-ok 契约 E2 章首大标题 */
 .cf__book-rule { margin-top: 40rpx; width: 56rpx; height: 1px; background: currentColor; opacity: .4; }
+
+/* ===== xfer-20261207 每种外观一道章节门(gates.js)与通关纪念卡(card.wxs)。只用 transform / opacity / 画布,不加关键帧 ===== */
+/* 纸本门:页面就是本档那张纸 */
+.cf--v-brush.cf--gate { background-image: var(--lk-tex, none); }
+/* 圣诞门:针织面绕底边翻起(this.animate 驱动;落定态由 is-in 给) */
+.cf--v-knit { perspective: 1800rpx; }
+.cf__knit { position: absolute; left: 0; top: 0; right: 0; bottom: 0; transform-origin: 50% 100%; backface-visibility: hidden; -webkit-backface-visibility: hidden; opacity: 0; background: var(--lk-tex, linear-gradient(#1F2B5E, #18234D)); } /* ds-ok 回落藏青 */
+.cf__knit.is-in { opacity: 1; }
+.cf__band { position: absolute; left: 0; right: 0; top: calc(env(safe-area-inset-top) + 192rpx); height: 60rpx; opacity: .7;
+  background: repeating-linear-gradient(90deg, #B8333A 0 18rpx, #EFE7D6 18rpx 24rpx) 0 0 / 100% 20rpx no-repeat, repeating-linear-gradient(90deg, #EFE7D6 0 6rpx, transparent 6rpx 24rpx) 0 36rpx / 100% 8rpx no-repeat; } /* ds-ok 费尔岛色带 */
+.cf__band--b { top: auto; bottom: calc(300rpx + env(safe-area-inset-bottom)); transform: scaleY(-1); }
+.cf--reduced .cf__knit { opacity: 1; }
+
+/* 通关纪念卡 —— xfer-gates 1:1 原型 v4.css .fin2 .sc__top / .sc / .sc__card / .sc__face / .sc__img / .sc__body / .sc__k / .sc__t / .sc__e /
+   .sc__stats / .sc__no / .sc__map / .sc__chs / .sc__ph / .sc__foil / .sc__glare / .sc__hint / .sc__acts(390 宽稿 ×1.923rpx)。
+   卡转着落下 = 类切换的 opacity .6s + transform 1.2s cubic-bezier(.22,1.25,.36,1);转动 / 光箔 / 高光在 card.wxs */
+.cfs { position: absolute; left: 0; top: 0; right: 0; bottom: 0; }
+.cfs__top { position: absolute; left: 0; right: 0; top: 200rpx; text-align: center; color: var(--lk-ink, #F3EFE6); opacity: 0; transform: translateY(19rpx); transition: opacity .9s .4s, transform .9s .4s; } /* ds-ok 原型定值 */
+.cfs.is-on .cfs__top { opacity: 1; transform: none; }
+.cfs__tk { font-size: 23rpx; line-height: 1; font-weight: 600; letter-spacing: .3em; color: var(--lk-mute, rgba(243,239,230,.6)); } /* ds-ok 原型定值 */
+.cfs__tt { margin-top: 15rpx; font-size: 46rpx; line-height: 1.3; font-weight: 700; } /* ds-ok 原型定值 */
+.cfs__wrap { position: absolute; left: 50%; top: 365rpx; width: 577rpx; height: 808rpx; margin-left: -288.5rpx; perspective: 2115rpx; opacity: 0; transform: translateY(-231rpx) scale(.8); transition: opacity .6s ease, transform 1.2s cubic-bezier(.22,1.25,.36,1); }
+.cfs__wrap.is-in { opacity: 1; transform: none; }
+.cfs__card { position: absolute; left: 0; top: 0; right: 0; bottom: 0; transform-style: preserve-3d; }
+.cfs__face { position: absolute; left: 0; top: 0; right: 0; bottom: 0; overflow: hidden; border-radius: 42rpx; /* ds-ok 原型定值 */ backface-visibility: hidden; -webkit-backface-visibility: hidden;
+  background: var(--lk-pop, #1A1C26); color: var(--lk-ink, #F3EFE6); box-shadow: 0 77rpx 154rpx rgba(0,0,0,.5), inset 0 0 0 2rpx rgba(var(--lk-ink-rgb, 243,239,230), .08); } /* ds-ok 原型定值 */
+.cfs__back { transform: rotateY(180deg); padding: 31rpx; box-sizing: border-box; }
+.cfs__img { position: absolute; left: 23rpx; right: 23rpx; top: 23rpx; height: 400rpx; border-radius: 27rpx; overflow: hidden; } /* ds-ok 原型定值 */
+.cfs__img--none { background: linear-gradient(160deg, rgba(var(--lk-a-rgb, 255,207,122), .5), rgba(var(--lk-a-rgb, 255,207,122), .08)); } /* ds-ok 没有封面时的外观色块 */
+.cfs__body { position: absolute; left: 38rpx; right: 38rpx; top: 450rpx; }
+.cfs__k { font-size: 23rpx; line-height: 1; font-weight: 600; letter-spacing: .14em; font-family: var(--lk-fm, monospace); color: var(--lk-mute, rgba(243,239,230,.6)); } /* ds-ok 原型定值 */
+.cfs__t { margin: 15rpx 0 8rpx; font-size: 54rpx; line-height: 1.15; font-weight: 800; } /* ds-ok 原型定值 */
+.cfs__e { font-size: 26rpx; line-height: 1.4; font-weight: 500; color: var(--lk-a, #FFCF7A); } /* ds-ok 原型定值 */
+.cfs__stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12rpx; margin-top: 31rpx; font-size: 23rpx; line-height: 1; font-weight: 500; color: var(--lk-mute, rgba(243,239,230,.6)); } /* ds-ok 原型定值 */
+.cfs__st { display: flex; flex-direction: column; }
+.cfs__sv { display: block; margin-bottom: 10rpx; font-size: 33rpx; line-height: 1; font-weight: 700; color: var(--lk-ink, #F3EFE6); font-variant-numeric: tabular-nums; } /* ds-ok 原型定值 */
+.cfs__sl { display: block; }
+.cfs__no { position: absolute; right: 38rpx; top: 450rpx; font-size: 20rpx; line-height: 1; font-weight: 700; font-family: var(--lk-fm, monospace); color: var(--lk-mute, rgba(243,239,230,.6)); } /* ds-ok 原型定值 */
+.cfs__map { position: relative; height: 365rpx; border-radius: 27rpx; overflow: hidden; } /* ds-ok 原型定值 */
+.cfs__mapi { width: 100%; height: 100%; }
+.cfs__chs { display: flex; flex-direction: column; gap: 12rpx; margin: 27rpx 4rpx; font-size: 25rpx; line-height: 1.35; font-weight: 500; } /* ds-ok 原型定值 */
+.cfs__ch { display: flex; gap: 15rpx; align-items: center; }
+.cfs__chn { flex: none; width: 38rpx; height: 38rpx; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: var(--lk-a, #FFCF7A); color: var(--lk-bg, #05060F); font-size: 23rpx; line-height: 1; font-weight: 700; } /* ds-ok 原型定值 */
+.cfs__cht { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cfs__ph { display: flex; gap: 12rpx; }
+.cfs__phi { flex: 1; min-width: 0; height: 123rpx; border-radius: 15rpx; } /* ds-ok 原型定值 */
+/* 光箔(color-dodge 彩虹,background-position 跟手指)+ 高光(放大两倍的径向光,translate 跟手指),都由 card.wxs 写 */
+.cfs__foil { position: absolute; left: 0; top: 0; right: 0; bottom: 0; pointer-events: none; mix-blend-mode: color-dodge; opacity: .42; filter: saturate(1.2);
+  background: repeating-linear-gradient(115deg, #FF6BD6 0%, #FFE36B 6%, #6BFFD2 12%, #6B8BFF 18%, #FF6BD6 24%); background-size: 300% 300%; background-position: 50% 50%; } /* ds-ok 原型 .sc__foil */
+.cfs__glare { position: absolute; left: -50%; top: -50%; width: 200%; height: 200%; pointer-events: none; mix-blend-mode: overlay; background: radial-gradient(circle at 50% 50%, rgba(255,255,255,.75), rgba(255,255,255,0) 22.5%); } /* ds-ok 原型 .sc__glare */
+.cfs__hint { position: absolute; left: 0; right: 0; top: 1204rpx; text-align: center; font-size: 23rpx; line-height: 1; font-weight: 500; color: var(--lk-mute, rgba(243,239,230,.6)); } /* ds-ok 原型定值 */
+.cfs__acts { position: absolute; left: 46rpx; right: 46rpx; bottom: calc(65rpx + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 19rpx; }
+.cfs__btn { height: 96rpx; border-radius: 48rpx; display: flex; align-items: center; justify-content: center; font-size: 29rpx; line-height: 1; font-weight: 800; background: var(--lk-ink, #F3EFE6); color: var(--lk-bg, #05060F); } /* ds-ok 原型 .fin__acts button */
+.cfs__btn--s { background: var(--lk-ctl, rgba(255,255,255,.08)); color: var(--lk-ink, #F3EFE6); border: 1rpx solid rgba(var(--lk-ink-rgb, 243,239,230), .16); } /* ds-ok 原型 .fin__acts button.s */
+.cf--reduced .cfs__top, .cf--reduced .cfs__wrap { transition: none; opacity: 1; transform: none; }
+/* 每种外观一种卡面(原型 [data-look=*] .sc__face / .sc__foil;组件样式隔离,按根节点 cf--v-* 分。星尘 = 星尘与圣诞;纸本 = brush;末世 = fog;城市 = board) */
+.cf--v-pyramid .cfs__face, .cf--v-knit .cfs__face { background: radial-gradient(120% 80% at 50% 0%, #1D1F26, #08080A); } /* ds-ok 原型定值 */
+.cf--v-pyramid .cfs__foil, .cf--v-knit .cfs__foil { opacity: .22; filter: saturate(.25); background: radial-gradient(3rpx 3rpx at 20% 30%, #FFFFFF, transparent), radial-gradient(2rpx 2rpx at 70% 60%, #FFFFFF, transparent), repeating-linear-gradient(115deg, #C9D2E8 0%, #FFFFFF 8%, #A9B2C8 16%, #C9D2E8 24%); background-size: 231rpx 231rpx, 173rpx 173rpx, 300% 300%; } /* ds-ok 原型定值 */
+.cf--v-brush .cfs__face { background: var(--lk-card, #F4EEE0); border-radius: 12rpx; box-shadow: 0 58rpx 115rpx rgba(40,25,5,.4); } /* ds-ok 原型定值 */
+.cf--v-brush .cfs__foil { opacity: .18; mix-blend-mode: multiply; filter: none; background: repeating-linear-gradient(115deg, #B0301F 0 2%, transparent 2% 12%); background-size: 300% 300%; } /* ds-ok 原型定值 */
+.cf--v-brush .cfs__t { font-family: var(--lk-fd, serif); }
+.cf--v-brush .cfs__img { border-radius: 6rpx; } /* ds-ok 原型定值 */
+.cf--v-fog .cfs__face { background: rgba(220,228,230,.2); backdrop-filter: blur(46rpx) saturate(1.3); -webkit-backdrop-filter: blur(46rpx) saturate(1.3); color: #F2F5F4; } /* ds-ok 原型定值 */
+.cf--v-fog .cfs__k, .cf--v-fog .cfs__stats, .cf--v-fog .cfs__no { color: rgba(242,245,244,.7); } /* ds-ok 原型定值 */
+.cf--v-fog .cfs__sv { color: #F2F5F4; } /* ds-ok 原型定值 */
+.cf--v-fog .cfs__foil { opacity: .25; background: radial-gradient(rgba(255,255,255,.5) 2rpx, transparent 2.7rpx), repeating-linear-gradient(115deg, #FFE8C4 0%, #C8F0FF 10%, #FFE8C4 20%); background-size: 8rpx 8rpx, 300% 300%; } /* ds-ok 原型定值 */
+.cf--v-board .cfs__face { border-radius: 27rpx; background: linear-gradient(160deg, rgba(var(--lk-b-rgb, 25,240,255), .2), var(--lk-bg, #05050A)); } /* ds-ok 原型定值 */
+.cf--v-board .cfs__foil { opacity: .5; }
+/* parity-20261207 原型 gateCaption(world.css .gate__c / .gate__k / .gate__t / .gate__d / .gate__go,390 宽稿 ×1.923rpx):
+   底部居中,四行依次浮上 .9s;按钮跟外观(纸本方角 + 主色、城市 8px 角 + 主色、末世白底深字) */
+.cf__cap { position: absolute; left: 58rpx; right: 58rpx; bottom: calc(100rpx + env(safe-area-inset-bottom)); z-index: 3; display: flex; flex-direction: column; align-items: center; text-align: center; color: var(--lk-ink, #F5F5F2); } /* ds-ok 回落原型定值 */
+.cf__ck, .cf__ct, .cf__cd, .cf__go { opacity: 0; transform: translateY(27rpx); transition: opacity .9s ease, transform .9s cubic-bezier(.2,.8,.2,1); }
+.cf__cap.is-in .cf__ck, .cf__cap.is-in .cf__ct, .cf__cap.is-in .cf__cd, .cf__cap.is-in .cf__go { opacity: 1; transform: none; }
+.cf__cap.is-in .cf__ct { transition-delay: .12s; }
+.cf__cap.is-in .cf__cd { transition-delay: .24s; }
+.cf__cap.is-in .cf__go { transition-delay: .4s; }
+.cf__ck { font-size: 23rpx; line-height: 1; font-weight: 600; letter-spacing: .24em; color: var(--lk-mute, rgba(245,245,242,.56)); } /* ds-ok 原型定值 */
+.cf__ct { margin: 27rpx 0 19rpx; font-size: 52rpx; line-height: 1.3; font-weight: 700; font-family: var(--lk-fd, inherit); text-shadow: 0 2rpx 35rpx rgba(0,0,0,.35); } /* ds-ok 原型定值 */
+.cf__cd { max-width: 577rpx; margin-bottom: 46rpx; font-size: 26rpx; line-height: 1.7; color: var(--lk-mute, rgba(245,245,242,.56)); } /* ds-ok 原型定值 */
+.cf__go { height: 96rpx; min-width: 385rpx; padding: 0 50rpx; box-sizing: border-box; border-radius: 48rpx; display: flex; align-items: center; justify-content: center; background: var(--lk-ink, #F5F5F2); color: var(--lk-bg, #111111); font-size: 30rpx; font-weight: 700; } /* ds-ok 原型定值 */
+.cf--v-brush .cf__go { border-radius: 8rpx; background: var(--lk-a, #B8452A); } /* ds-ok 原型定值 */
+.cf--v-brush .cf__ct { text-shadow: none; }
+.cf--v-board .cf__go { border-radius: 15rpx; background: var(--lk-a, #F3E600); color: var(--lk-bg, #111111); } /* ds-ok 原型定值 */
+.cf--v-board .cf__cap { text-shadow: 0 2rpx 31rpx rgba(0,0,0,.5); } /* ds-ok 原型定值 */
+.cf--v-fog .cf__go { background: rgba(255,255,255,.92); color: #1B2224; } /* ds-ok 原型定值 */
+.cf--v-fog .cf__cap { color: #F2F5F4; text-shadow: 0 2rpx 27rpx rgba(0,0,0,.55); } /* ds-ok 原型定值 */
+.cf--v-fog .cf__ck, .cf--v-fog .cf__cd { color: rgba(242,245,244,.8); } /* ds-ok 原型定值 */
+.cf--reduced .cf__ck, .cf--reduced .cf__ct, .cf--reduced .cf__cd, .cf--reduced .cf__go { transition: none; opacity: 1; transform: none; }
+.cf--v-pyramid .cf__ct, .cf--v-board .cf__ct, .cf--v-knit .cf__ct, .cf--v-fog .cf__ct { font-family: inherit; letter-spacing: normal; } /* 原型 .gate__t 用界面字体;纸本保留楷 / 宋(--lk-fd) */
+/* xfer-gates 星尘门:真 CSS 3D 三棱锥(原型 v4.css .pyr / .pyr__rot / .pyr__f / .pyr__win / .pyr__sh / .pyr__ln / .pyr.rise / .gate__stage)。
+   转动只动 .cfp__rot 的 transform、压暗只动 .cfp__sh 的 opacity(gate-prism.wxs);升起 = 类切换的 opacity / transform 过渡,不加关键帧 */
+.cfp__stage { position: absolute; left: 0; right: 0; top: 288rpx; z-index: 2; display: flex; justify-content: center; pointer-events: none; }
+.cfp { position: relative; perspective: 2115rpx; perspective-origin: 50% 30%; }
+.cfp--rise { opacity: 0; transform: translateY(58rpx) scale(.9); transition: opacity 1.4s cubic-bezier(.2,.8,.2,1), transform 1.4s cubic-bezier(.2,.8,.2,1); }
+.cfp--rise.is-in { opacity: 1; transform: none; }
+.cfp__rot { position: absolute; left: 50%; top: 0; width: 0; height: 0; transform-style: preserve-3d; transform: translateY(490rpx) rotateX(-10deg); }
+.cfp__f { position: absolute; transform-origin: 50% 100%; transform-style: preserve-3d; clip-path: polygon(50% 0, 100% 100%, 0 100%); -webkit-clip-path: polygon(50% 0, 100% 100%, 0 100%); backface-visibility: hidden; -webkit-backface-visibility: hidden; background: #050505; } /* ds-ok 原型 .pyr__f 底色 */
+.cfp__win, .cfp__sh, .cfp__hl, .cfp__ln { position: absolute; left: 0; top: 0; right: 0; bottom: 0; pointer-events: none; }
+.cfp__img { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
+.cfp__sh { background: linear-gradient(100deg, rgba(0,0,0,.2), rgba(0,0,0,1)); opacity: 0; } /* ds-ok 原型 .pyr__sh */
+.cfp__hl { background: linear-gradient(160deg, rgba(255,255,255,.16), rgba(255,255,255,0) 40%); } /* ds-ok 原型 .pyr__f::after */
+.cfp__ln { background: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Cpolygon points='50,9 92,94 8,94' fill='none' stroke='rgba(255,255,255,.55)' stroke-width='.6' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat; } /* ds-ok 原型 .pyr__ln 内三角 */
+/* xfer-gates 外观门的进出(原型 v4.css .gate / .gate.on / .gate.out):1s 淡入,.8s 淡出 */
+.cf--gate.cf--v-pyramid, .cf--gate.cf--v-board, .cf--gate.cf--v-brush, .cf--gate.cf--v-fog, .cf--gate.cf--v-knit { transition: opacity 1s ease; }
+.cf--gate.is-pre { opacity: 0; transition: none; }
+.cf--gate.cf--v-pyramid.is-out, .cf--gate.cf--v-board.is-out, .cf--gate.cf--v-brush.is-out, .cf--gate.cf--v-fog.is-out, .cf--gate.cf--v-knit.is-out { transition: opacity .8s ease; }
+.cf--reduced.cf--gate { transition: none; }

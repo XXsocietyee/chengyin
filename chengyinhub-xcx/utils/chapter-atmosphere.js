@@ -20,6 +20,7 @@ const LEGACY_ALIAS = {
 function normalizeAtmosphere(value) {
   const normalized = String(value || 'DEFAULT').trim().toUpperCase()
   if (VALUE_SET.has(normalized)) return normalized
+  if (normalized === 'XMAS') return normalized // 圣诞外观的主题配色(星尘 + XMAS,xfer-20261207):只来自主题层,章节编辑器不出这一档
   return LEGACY_ALIAS[normalized] || 'DEFAULT'
 }
 

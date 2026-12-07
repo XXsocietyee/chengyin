@@ -1,13 +1,14 @@
+<wxs module="wash" src="../../utils/wxs/wash.wxs" />
 <!-- 三种问答共用这一屏,模式由玩法本身决定(type / pick / shot),不从 chip 读。
      铺成三个组件的话,同一处改动要改三遍,而它们的差别只在中间那一块。
      ⚠️ 逐值照原型 playkit.html 的 .hdr / .qabody / .qaopt / .qaentry / .qafb。 -->
 <cy-play-stage id="cy-play-stage" skin="{{theme === 'light' ? 'qa' : 'qadark'}}" show="{{show}}" back-label="退出"
                limit-seconds="{{finished ? 0 : limitSeconds}}" tries="{{triesCap}}" used="{{passed ? 0 : attempts}}"
                bind:back="onClose" bind:verdict="onVerdict" bind:burn="onBurn">
-  <view class="g-col qa {{burning ? 'qa--burning' : ''}} {{reducedMotion ? 'pk--reduced qa--reduced' : ''}}">
+  <view class="g-col qa {{won ? 'qa--won' : ''}} {{burning ? 'qa--burning' : ''}} {{reducedMotion ? 'pk--reduced qa--reduced' : ''}}">
     <!-- 拍照那一档的大字默认回落成题干(见 advanced-game-preview 的 shotLead)。
          两处印同一句话时,只留中间那一句 —— 上面再来一遍是重复,不是强调。 -->
-    <view class="qa__q pe pe--blur" wx:if="{{!(mode === 'shot' && shotLead === title)}}">{{title}}<text class="qa__multi-tag" wx:if="{{mode === 'pick' && multi}}">多选</text></view>
+    <view class="qa__q gk-t pe pe--blur" wx:if="{{!(mode === 'shot' && shotLead === title)}}">{{title}}<text class="qa__multi-tag" wx:if="{{mode === 'pick' && multi}}">多选</text></view>
 
     <view class="qa__body">
       <!-- 题干附件:商家没配就整块不出。没内容就不要显示提示语 -->
@@ -20,9 +21,16 @@
       </view>
       <view class="qa__ref" wx:if="{{referenceUrl}}" bindtap="onOpenReference" aria-role="button" aria-label="看不清？查看资料图" hover-class="qa__press" hover-stay-time="80">看不清？查看资料图</view>
       <view class="qa__ref" wx:elif="{{imageUrl}}" bindtap="onPreviewQuestion" aria-role="button" aria-label="现场被围挡或找不到，查看实景参考图继续" hover-class="qa__press" hover-stay-time="80">现场被围挡/找不到？查看实景参考图继续</view>
-      <view class="qa__audio" wx:if="{{audioUrl}}" bindtap="onToggleAudio"
-            aria-role="button" aria-label="{{playing ? '暂停题目音频' : '播放题目音频'}}"
-            hover-class="qa__press" hover-stay-time="80">{{playing ? '暂停' : '播放这段'}}</view>
+      <!-- 听歌识曲(2026-12-07 原型 music.js musicPlayer):圆形播放钮 + 波形(已播段点亮)+ 时长;音频归页面,进度由页面 playKit.kit.position / duration 写回 -->
+      <view class="qa__player" wx:if="{{audioUrl}}">
+        <view class="qa__play" bindtap="onToggleAudio" aria-role="button" aria-label="{{playing ? '暂停题目音频' : '播放题目音频'}}"
+              hover-class="qa__press" hover-stay-time="80"><view class="{{playing ? 'qa__pause' : 'qa__tri'}}"></view></view>
+        <view class="qa__pl-b">
+          <view class="qa__pl-t"><text class="qa__pl-n">听这一段</text><text class="qa__pl-s">可以反复听，听完再选</text></view>
+          <view class="qa__wave {{audioDuration > 0 ? 'qa__wave--seek' : ''}}" bindtap="onSeekWave" hover-class="qa__press" hover-stay-time="80" aria-role="slider" aria-label="{{audioDuration > 0 ? '点波形跳到这一段，已播 ' + audioPos + ' / 共 ' + audioTotal : '题目音频波形'}}"><view wx:for="{{waveBars}}" wx:key="*this" class="qa__bar {{index < litBars ? 'qa__bar--on' : ''}}" style="height:{{item}}rpx"></view></view>
+          <view class="qa__pl-time"><text>{{audioPos || '0:00'}}</text><text>{{audioTotal || ''}}</text></view>
+        </view>
+      </view>
 
       <!-- 前置步骤:先做点什么再答(闭眼盲品那类)。商家没填就不出 -->
       <!-- 拍照那一档的大字用的就是 lead,这里再画一遍就是同一句话印两遍 -->
@@ -51,10 +59,10 @@
               aria-role="button" aria-label="清空" aria-disabled="{{!poolCanClear}}" hover-class="{{poolCanClear ? 'lp__press' : ''}}" hover-stay-time="80">清空</view>
       </block>
       <block wx:elif="{{mode === 'type'}}">
-        <input class="qa__input {{typeWrong ? 'qa__input--wrong' : ''}}" value="{{typed}}" bindinput="onInput" confirm-type="done"
+        <input class="qa__input gk-gin {{typeWrong ? 'qa__input--wrong' : ''}}" value="{{typed}}" bindinput="onInput" confirm-type="done"
                disabled="{{passed || finished}}" focus="{{typeWrong && selectAll > 0}}"
                selection-start="{{typeWrong && selectAll > 0 ? 0 : -1}}" selection-end="{{typeWrong && selectAll > 0 ? selectAll : -1}}"
-               placeholder="在这里作答" placeholder-class="qa__ph" bindconfirm="onSubmitText" />
+               placeholder="输入答案" placeholder-class="qa__ph gk-gin-ph" bindconfirm="onSubmitText" />
       </block>
 
       <!-- ② 选项作答。每一条的文案、对错、反馈都在它自己里面 -->
@@ -115,20 +123,17 @@
         </view>
       </view>
 
-      <view class="qa__opts" wx:elif="{{mode === 'pick'}}">
-        <view class="qa__opt {{item.state}} {{index === 0 ? 'qa__opt--first' : ''}}"
+      <!-- 2026-12-07 原型 qaPick(games.js optionList + markIn):控件底圆角行,左边圆圈;判过的那一行圆圈原位换成点阵 ✓ / ✗,整行弹回一下 -->
+      <view class="qa__opts gk-opts" wx:elif="{{mode === 'pick'}}">
+        <view class="qa__opt gk-opt {{item.state}} {{popIdx === index ? popPhase : ''}} {{index === 0 ? 'qa__opt--first' : ''}}"
               wx:for="{{optionList}}" wx:key="k"
               data-i="{{index}}" bindtap="onPick"
               aria-disabled="{{finished || passed || submitted}}" aria-selected="{{item.state === 'is-on'}}" aria-role="button" aria-label="选项 {{item.key}}:{{item.t}}{{item.alt && item.alt !== item.t ? '，' + item.alt : ''}}"
               hover-class="qa__press" hover-stay-time="80">
-          <view class="qa__opt-main">
-            <view class="qa__opt-k">{{item.key}}</view>
-            <!-- 这儿原先还有「选项配图」和「选项配音」两个角标。删掉的理由:**商家配不了** ——
-                 选项配置只有 {id, label, fb, correct},pickPlayKit 也只过桥 {id, t},
-                 img / audio 全链路没有一处产出。留着它只在夹具里演:实测选项 B 空出一个
-                 方框、选项 C 多一个播放角标,而玩家永远看不到。要做就连配置一起做。 -->
-            <view class="qa__opt-t">{{item.t}}</view>
-          </view>
+          <cy-gk-mark wx:if="{{item.state === 'is-right' || item.state === 'is-wrong'}}" class="gk-opt__m" ok="{{item.state === 'is-right'}}" size="in" />
+          <view wx:else class="gk-opt__i" aria-hidden="true"></view>
+          <view class="qa__opt-k">{{item.key}}</view>
+          <view class="qa__opt-t gk-opt__t">{{item.t}}</view>
           <view class="qa__opt-tag" wx:if="{{item.chosen}}">你的选择</view>
           <view class="qa__opt-tag" wx:if="{{item.answer}}">正确答案</view>
         </view>
@@ -136,15 +141,24 @@
 
       <!-- ③ 拍照打卡:提示词大字摆在正中,那句话就是这一屏 -->
       <block wx:else>
+        <!-- 2026-12-07 原型 qaShot → photoCheck 的弹出取景:一张大圆角取景卡(取景角 + 取景中 / 审核中 / 已通过 标签),
+             交上去的那张照片就留在卡里。判定照旧在服务端;内嵌时是一块普通的虚线框。 -->
+        <view class="qs__frame {{inline ? 'qs__frame--inline' : ''}} pe pe--zoom">
+          <image wx:if="{{shotPath}}" class="qs__shot" src="{{shotPath}}" mode="aspectFill" aria-role="img" aria-label="刚交上去的照片" />
+          <view wx:else class="qs__corners" aria-hidden="true"><view class="qs__cn qs__cn--tl"></view><view class="qs__cn qs__cn--tr"></view><view class="qs__cn qs__cn--bl"></view><view class="qs__cn qs__cn--br"></view></view>
+          <view class="qs__tag" aria-hidden="true">{{shotPath ? (passed ? '已通过' : (submitted ? '审核中' : '已拍下')) : '取景中'}}</view>
+        </view>
         <view class="{{shotLead === title ? 'qa__shot-lead' : 'qa__lead'}} pe pe--blur">{{shotLead}}</view>
         <view class="qa__shot-note" wx:if="{{shotNote}}">{{shotNote}}</view>
       </block>
 
       <view class="qa__shot-note" wx:if="{{submitted && !finished && !passed && !feedback}}" aria-live="polite">正在确认答案</view>
-      <view class="qa__fb qa__fb-enter {{passed ? 'qa__fb--ok' : (attempts > 0 || typeWrong ? 'qa__fb--no' : '')}}"
-            wx:if="{{feedback || shownFeedbackImages.length || (judge !== false && (passed || attempts > 0))}}">
+      <view class="qa__fb qa__fb-enter {{fbFade ? 'qa__fb--fade' : ''}} {{passed ? 'qa__fb--ok' : (attempts > 0 || typeWrong ? 'qa__fb--no' : '')}}"
+            wx:if="{{!fbGone && (feedback || shownFeedbackImages.length || (judge !== false && (passed || attempts > 0)))}}">
         <!-- 过了就一直写着结果:拍照题过了以后 finished 也为真,原来整块被藏掉,屏上只剩题面,看不出照片过没过(实走复核) -->
-        <view class="qa__fb-h" wx:if="{{judge !== false && (passed || !finished)}}">{{fbHead}}</view>
+        <!-- 2026-12-07 原型:选项题是就地判定(gres--quiet,没有大记号、没有抬头);文字题是整块结果 —— 56px 点阵 ✓ / ✗ 在上,一句话在下 -->
+        <cy-gk-mark wx:if="{{mode === 'type' && judge !== false && (passed || typeWrong)}}" class="qa__fb-m" ok="{{passed}}" size="big" seq="{{attempts}}" />
+        <view class="qa__fb-h" wx:if="{{mode !== 'pick' && mode !== 'type' && judge !== false && (passed || !finished)}}">{{fbHead}}</view>
         {{feedback || (judge !== false && multi && attempts > 0 && !finished && !passed ? '还不对，可以再选一次。' : '')}}
         <view class="qa__media" wx:for="{{shownFeedbackImages}}" wx:key="*this"
               data-i="{{index}}" bindtap="onPreviewFeedback" aria-role="button" aria-label="查看反馈图片"
@@ -161,10 +175,28 @@
     </view>
   </view>
 
+  <!-- 拍照打卡整屏底栏(原型 pv__bar):左「从相册选」· 中快门(只开相机)· 右留空。过了以后回到下面那颗「继续」 -->
+  <view wx:if="{{mode === 'shot' && !inline && !passed && !finished}}" class="qs__bar">
+    <view class="qs__side">
+      <view class="qs__lnk" wx:if="{{!submitted && cooldownLeft <= 0}}" bindtap="onShotAlbum"
+            aria-role="button" aria-label="从相册选一张" hover-class="qa__press" hover-stay-time="80">从相册选</view>
+    </view>
+    <view class="g-btn {{ctaDisabled || submitted || cooldownLeft > 0 ? 'g-btn--disabled' : ''}} {{!submitted && cooldownLeft <= 0 && !ctaDisabled ? 'qs__shutter' : ''}}"
+          bindtap="onCta" aria-role="button" aria-label="{{cooldownLeft > 0 ? '冷却中 ' + cooldownLeft + ' 秒' : (submitted ? '正在上传' : '拍一张')}}" aria-disabled="{{ctaDisabled || submitted || cooldownLeft > 0}}"
+          hover-class="g-btn--press" hover-stay-time="80">{{cooldownLeft > 0 ? cooldownLeft + ' 秒后重试' : ctaLabel}}</view>
+    <view class="qs__side"></view>
+  </view>
   <!-- 故事流内嵌且已答对:下面就是「继续故事」,这里不再叠一枚同义的「继续」(实走复核:两枚白按钮上下摞着) -->
-  <view wx:if="{{!(inline && (passed || finished || ctaLabel === '继续'))}}" class="g-btn {{ctaDisabled || submitted || cooldownLeft > 0 ? 'g-btn--disabled' : ''}} {{burning ? 'qa__cta--burn' : ''}}"
+  <view wx:elif="{{!(inline && (passed || finished || ctaLabel === '继续'))}}" class="g-btn gk-btn {{ctaDisabled || submitted || cooldownLeft > 0 ? 'g-btn--disabled' : ''}} {{burning ? 'qa__cta--burn' : ''}}"
         bindtap="onCta"
         aria-role="button" aria-label="{{cooldownLeft > 0 ? '冷却中 ' + cooldownLeft + ' 秒' : ctaLabel}}" aria-disabled="{{ctaDisabled || submitted || cooldownLeft > 0}}" hover-class="g-btn--press" hover-stay-time="80">
     {{cooldownLeft > 0 ? cooldownLeft + ' 秒后重试' : ctaLabel}}
   </view>
 </cy-play-stage>
+
+<!-- 绿色液体扫屏(原型 liquidWash,同拍照审核的 wash.wxs):照片交上去、等服务端判的那一段整屏涨绿,回执到了淡出。
+     只在整屏拍照打卡出;内嵌在故事流里不出(段落祖先带 transform,fixed 层会被圈进段落)。 -->
+<view wx:if="{{show && !inline && mode === 'shot'}}" class="pcw" change:on="{{wash.run}}" on="{{submitted && !passed && !finished && !feedback ? 1 : 0}}" data-rm="{{reducedMotion ? 1 : 0}}" aria-hidden="true">
+  <view class="pcw__fill"></view>
+  <view class="pcw__c"><text class="pcw__t">审核中…</text></view>
+</view>

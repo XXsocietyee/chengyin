@@ -1,0 +1,322 @@
+/* style/gk-kit.wxss —— 玩法卡外框 + 共用零件(2026-12-07 kitsB,原型 web/src/world/games.css + gameskin.css 逐值换算,px → rpx ×750/390)。
+ *
+ * 类名与原型同名:.gk / .gk__k / .gk__t / .sub / .acts / .sbtn2 / .gres / .gmark / .opts / .opt / .gin / .phrases。
+ * kitsA 车道若在 xfer/parity2 上另有同名共用结果标记,以那份为准合并(这份只被「互动」组 11 个玩法引入)。
+ *
+ * 两档同一份样式,由故事流那层的 CSS 变量切(pages/play/index.wxss 的 .chfull__kit 一行挂钩,变量能穿组件边界):
+ *   整屏(原型 .gfull .gk--full):铺满台面,题目把内容顶到下面(margin-bottom:auto),按钮贴底;
+ *   内嵌(原型 .gk--inline):故事流里一张卡,卡底色 / 大圆角 / 投影 / 右上角种类角标。
+ * 颜色只读 --gk-*(style/gameskin.wxss,由 cy-play-stage 的 .gk-skin 给,跟外观 --lk-* 走);字号接全站 --cy-type-*(偏差 ≤1px,跟系统字号缩放):
+ *   12.5px 眉题 = label,13.5–15px 正文 / 按钮 = body,16px 输入 = card-title,题目 整屏 22px = sheet-title / 内嵌 18px = section-title(--gkb-t)。
+ * 没有新 @keyframes:结果块入场复用 play-surface.wxss 的 pk-in;其余只走 opacity / transform / 颜色过渡。
+ */
+@import "/pages/playkit/style/gameskin.wxss";
+
+.gk {
+  --gk-tr: calc(var(--gk-r, 52rpx) * .62);   /* 原型 --gk-tr:小块圆角 ≈ 卡圆角的 0.62(星尘 26 → 16) */
+  --gk-mark-ok: #34C759;  /* ds-ok 原型 ditherCheck 绿 */
+  --gk-mark-no: #FF3B30;  /* ds-ok 原型 ditherCross 红 */
+  --gk-mark-ink: #FFFFFF; /* ds-ok 原型 勾 / 叉 白线 */
+  position: var(--gkb-pos, absolute);
+  left: 0; right: 0; top: 0;
+  bottom: var(--gkb-bottom, 0);
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  overflow-y: var(--gkb-ov, auto);
+  -webkit-overflow-scrolling: touch;
+  padding: var(--gkb-pad, var(--pk-top, 208rpx) 44rpx calc(80rpx + env(safe-area-inset-bottom)));   /* ds-ok 原型 .gk--full 104px 22px 40px */
+  border-radius: var(--gkb-r, 0);
+  background: var(--gkb-bg, transparent);
+  box-shadow: var(--gkb-sh, none);
+  color: var(--gk-ink);
+  text-align: left;
+}
+
+/* 右上角种类角标(原型 .gk__ic 32px / 16px):整屏时台面抬头已有同一枚,这里只在内嵌显示 */
+.gk__ic.gk-badge {
+  display: var(--gkb-ic, none);
+  position: absolute;
+  top: 28rpx; right: 28rpx;
+  z-index: 2;
+  width: 64rpx; height: 64rpx;
+  pointer-events: none;
+}
+.gk__ic .gk-badge__i { width: 32rpx; height: 32rpx; }
+
+.gk__k {
+  display: flex;
+  align-items: center;
+  min-height: 32rpx;
+  padding-right: 88rpx;
+  margin-bottom: 20rpx;
+  font-size: var(--cy-type-label);
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: .04em;
+  color: var(--gk-mute);
+}
+.gk__t {
+  padding-right: 60rpx;
+  margin-bottom: var(--gkb-tmb, auto);      /* 整屏:把下面的内容顶到底(原型 .gk--full>.gk__t margin-bottom:auto) */
+  padding-bottom: var(--gkb-tpb, 36rpx);
+  font-size: var(--gkb-t, var(--cy-type-sheet-title));
+  font-weight: 700;
+  line-height: 1.4;
+  letter-spacing: -.005em;
+  color: var(--gk-ink);
+}
+.gk .sub {
+  margin: 12rpx 0 20rpx;
+  font-size: var(--cy-type-body);
+  line-height: 1.55;
+  color: var(--gk-mute);
+}
+.gk .sub.c { text-align: center; }
+
+/* 按钮:主动作高亮胶囊,其余同底色胶囊(原型 .sbtn2 / .sbtn2.pri,高 50px) */
+.acts { display: flex; gap: 20rpx; margin-top: 36rpx; }
+.acts .sbtn2 { flex: 1; }
+.sbtn2 {
+  box-sizing: border-box;
+  min-height: 96rpx;
+  padding: 0 38rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--cy-radius-pill);
+  background: var(--gk-tile);
+  color: var(--gk-ink);
+  font-size: var(--cy-type-body);
+  font-weight: 600;
+  line-height: 1;
+  box-shadow: inset 0 2rpx 0 rgba(255, 255, 255, .08);   /* ds-ok 原型 inset 0 1px 0 */
+  transition: opacity .2s ease, transform .15s ease;
+}
+.sbtn2.pri {
+  background: var(--gk-hi);
+  color: var(--gk-on);
+  font-weight: 700;
+  box-shadow: 0 12rpx 44rpx rgba(255, 255, 255, .18);   /* ds-ok 原型 0 6px 22px */
+}
+.sbtn2--off { opacity: .55; }
+.sbtn2--press { opacity: .85; transform: scale(.97); }
+
+/* 结果(原型 api.ok / api.bad 的 .gres):对 = 绿勾 + 一句 + 「继续」;错 = 红叉 + 一句,2.2s 后淡出 */
+.gres {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  margin-top: 32rpx;
+  transition: opacity .45s ease;
+}
+.gres--fade { opacity: 0; }
+.gres__t {
+  max-width: 600rpx;
+  margin: 4rpx 16rpx 12rpx;
+  font-size: var(--cy-type-body);
+  font-weight: 500;
+  line-height: 1.6;
+  color: var(--gk-ink);
+}
+.gres .sbtn2 { margin-top: 24rpx; width: 100%; }
+.gres--quiet { margin-top: 36rpx; }
+.gres--quiet .gres__t { font-size: var(--cy-type-body); line-height: 1.7; }
+.gres--bad.gres--quiet .gres__t { color: var(--gk-mute); }
+
+/* 勾 / 叉(原型 ditherCheck / ditherCross,56px 实心圆 + 白线) */
+.gmark {
+  position: relative;
+  flex: none;
+  width: 108rpx; height: 108rpx;
+  margin: 8rpx 0 20rpx;
+  border-radius: 50%;
+  background: var(--gk-mark-ok);
+}
+.gmark--no { background: var(--gk-mark-no); }
+.gmark__ck {
+  position: absolute;
+  left: 30rpx; top: 30rpx;
+  width: 46rpx; height: 22rpx;
+  border-left: 10rpx solid var(--gk-mark-ink);
+  border-bottom: 10rpx solid var(--gk-mark-ink);
+  border-radius: 4rpx;
+  transform: rotate(-45deg);
+}
+.gmark__x1, .gmark__x2 {
+  position: absolute;
+  left: 30rpx; top: 49rpx;
+  width: 48rpx; height: 10rpx;
+  border-radius: 5rpx;
+  background: var(--gk-mark-ink);
+  transform: rotate(45deg);
+}
+.gmark__x2 { transform: rotate(-45deg); }
+
+/* 选项(原型 .opts / .opt,gameskin 着色) */
+.opts { display: flex; flex-direction: column; gap: 20rpx; margin: 8rpx 0 4rpx; }
+.opt {
+  position: relative;
+  box-sizing: border-box;
+  min-height: 112rpx;
+  padding: 24rpx 32rpx;
+  display: flex;
+  align-items: center;
+  gap: 24rpx;
+  border-radius: var(--gk-tr);
+  background: var(--gk-tile);
+  color: var(--gk-ink);
+  font-size: var(--cy-type-body);
+  font-weight: 500;
+  line-height: 1.45;
+  text-align: left;
+  transition: background .2s ease, color .2s ease, transform .15s ease;
+}
+.opt__i {
+  flex: none;
+  width: 40rpx; height: 40rpx;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 3rpx var(--gk-mute);
+  transition: box-shadow .2s ease;
+}
+.opt--sel { background: var(--gk-hi); color: var(--gk-on); font-weight: 600; }
+.opt--sel .opt__i { box-shadow: inset 0 0 0 12rpx var(--gk-on); }
+.opt--yes { background: var(--gk-yes); color: var(--gk-ink); }
+.opt--no { background: var(--gk-no); color: var(--gk-ink); }
+.opt--press { transform: scale(.985); }
+
+/* 输入(原型 .gin / .gin.ta / .phrases / .pf__l) */
+.gin {
+  box-sizing: border-box;
+  width: 100%;
+  height: 104rpx;
+  padding: 0 32rpx;
+  border-radius: var(--gk-tr);
+  background: var(--gk-tile);
+  color: var(--gk-ink);
+  font-size: var(--cy-type-card-title);
+  font-weight: 500;
+}
+.gin--ta { height: 184rpx; padding: 28rpx 32rpx; line-height: 1.5; }
+.gin__ph { color: var(--gk-mute); }
+.phrases { display: flex; flex-wrap: wrap; gap: 16rpx; margin-top: 20rpx; }
+.phrase {
+  box-sizing: border-box;
+  min-height: 88rpx;
+  padding: 0 28rpx;
+  display: flex;
+  align-items: center;
+  border-radius: var(--cy-radius-pill);
+  background: var(--gk-tile);
+  color: var(--gk-ink);
+  font-size: var(--cy-type-body);
+  font-weight: 500;
+  box-shadow: inset 0 0 0 2rpx rgba(var(--lk-ink-rgb, 242, 242, 240), .14);   /* ds-ok 原型 1px solid rgba(ink,.14) */
+}
+.phrase--press { opacity: .8; }
+.pf__l {
+  display: block;
+  margin: 24rpx 0 16rpx;
+  font-size: var(--cy-type-label);
+  font-weight: 600;
+  line-height: 1;
+  color: var(--gk-mute);
+}
+
+/* 内嵌对了以后收成一条(原型 .gk.gk-won):只留眉题、结果一句、对的那个选项和结果行;先闪一圈绿(原型 gkFlash,
+   这里用 box-shadow 过渡代替关键帧:挂上 gk--flash 快速亮起,摘掉后慢慢退)。高度直接收,不做高度过渡(布局属性) */
+.gk { transition: box-shadow .68s ease-out; }
+.gk--flash { box-shadow: 0 0 0 6rpx rgba(52, 199, 89, .9), 0 0 80rpx rgba(52, 199, 89, .55); transition: box-shadow .22s ease-out; }   /* ds-ok 原型 gkFlash 峰值 */
+.gk--won > view:not(.gk__k):not(.gk__ic):not(.gres):not(.gk-won__a):not(.opts),
+.gk--won > image, .gk--won > text, .gk--won > slider, .gk--won > input, .gk--won > textarea { display: none; }
+.gk--won .opt:not(.opt--yes) { display: none; }
+.gk-won__a {
+  margin: 4rpx 0 8rpx;
+  font-size: var(--gkb-t, var(--cy-type-sheet-title));
+  font-weight: 700;
+  line-height: 1.4;
+  color: var(--gk-ink);
+}
+.gk--won .gres { margin-top: 20rpx; }
+.gk--won .gres__t {
+  font-size: var(--cy-type-body);
+  line-height: 1.6;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.gk--reduced, .gk--reduced .sbtn2, .gk--reduced .opt, .gk--reduced .opt__i, .gk--reduced .gres { transition: none; }
+.gk--reduced .pk-in { animation: none; }   /* 结果块入场(play-surface pk-in)跟着减弱动态关掉 */
+
+/* ---- kitsA 共用零件（类名 gk-，与上面互动组的 .gk / .opt 不重叠）---- */
+/* style/gk-kit.wxss —— 问答 / 推理九个玩法共用的卡面语言(2026-12-07 原型 → 正式,kitsA 车道)。
+ * 真源:原型 web/src/world/games.css + gameskin.css(在 390×844 下读的计算样式,px × 750/390 → rpx)。
+ *   卡(.gk--inline)  padding 20/18 · 圆角 --gk-r(26px)· 底 --gk-card · 阴影 0 18 40 .28;星尘是透明玻璃 + 一圈虹彩发丝边
+ *   眉标(.gk__k)    12.5px / 600 / .04em / --gk-mute,右上角 32px 圆形种类角标
+ *   题(.gk__t)      18px / 700 / 1.4,下距 14px
+ *   选项(.opt)      ≥56px,内距 12/16,圆角 --gk-tr(16px),底 --gk-tile,左边 20px 圆圈;选中 = 高亮底 + 圈收成 6px 粗环
+ *   主钮(.sbtn2.pri) 50px 胶囊,高亮底;次钮同尺寸、控件底;禁用 .55
+ *   结果(.gres)     居中一段字 14.5px(就地判定 15.5px / 1.7),错的那条 2.2s 后淡出
+ * 颜色只读 --gk-*(gameskin.wxss 派生 + gk-looks.wxss 逐外观覆盖);字号走 gk-looks.wxss 在台面 .gk-skin 上定义的 --gk-fs-*。
+ * 逐外观的形状差异(纸本方圈 / 星尘行顶高光 …)走 gk-looks.wxss 在台面上定义的 --gk-opt-sh / --gk-sel-sh / --gk-i-r / --gk-btn-r(玩法组件样式隔离,看不到台面的类)。
+ * 卡框 / 眉标 / 判定圈在 gk-frame.wxss(只由 play-stage 引入)。没有新 @keyframes:「弹回」是类切换 + transition(transform)。 */
+
+/* 题 / 引子 / 段落 */
+.gk-t { font-size: var(--gk-fs-t); font-weight: 700; line-height: 1.4; letter-spacing: -.005em; color: var(--gk-ink); padding-right: 58rpx; margin-bottom: 27rpx; text-align: left; } /* ds-ok 原型 30px / 14px */
+.gk-p { font-size: var(--gk-fs-opt); line-height: 1.7; color: var(--gk-mute); margin-bottom: 23rpx; text-align: left; } /* ds-ok 原型 .gk__p 15px/1.7 */
+.gk-sub { font-size: var(--gk-fs-sub); line-height: 1.55; color: var(--gk-mute); margin: 12rpx 0 19rpx; text-align: left; } /* ds-ok 原型 .sub 6px 0 10px */
+.gk-sh { font-size: var(--gk-fs-sh); font-weight: 600; line-height: 1; letter-spacing: .16em; color: var(--gk-mute); margin: 15rpx 0; } /* ds-ok 原型 .sh__h 8px 0 */
+
+/* ---------- 选项 ---------- */
+.gk-opts { display: flex; flex-direction: column; gap: 19rpx; margin: 8rpx 0 4rpx; width: 100%; } /* ds-ok 原型 10px / 4px 0 2px */
+.gk-opt {
+  position: relative; display: flex; align-items: center; gap: 23rpx;
+  min-height: 108rpx; padding: 23rpx 31rpx; box-sizing: border-box; width: 100%; /* ds-ok 原型 56px / 12px 16px */
+  border-radius: var(--gk-tr); background: var(--gk-tile); color: var(--gk-ink);
+  font-size: var(--gk-fs-opt); font-weight: 500; line-height: 1.45; text-align: left;
+  box-shadow: var(--gk-opt-sh, none);
+  transition: background .2s ease, color .2s ease, transform .15s ease;
+}
+.gk-opt__i { flex: none; width: 38rpx; height: 38rpx; border-radius: var(--gk-i-r, 50%); box-sizing: border-box; box-shadow: inset 0 0 0 3rpx var(--gk-mute); transition: box-shadow .2s ease, background .2s ease; } /* ds-ok 原型 20px / 1.5px */
+.gk-opt__t { flex: 1; min-width: 0; }
+.gk-opt.is-sel { background: var(--gk-hi); color: var(--gk-on); font-weight: 600; box-shadow: var(--gk-sel-sh, none); }
+.gk-opt.is-sel .gk-opt__i { box-shadow: inset 0 0 0 12rpx var(--gk-on); }   /* ds-ok 原型 6px 粗环 */
+.gk-opt.is-yes { background: var(--gk-yes); color: var(--gk-ink); }
+.gk-opt.is-no { background: var(--gk-no); color: var(--gk-ink); }
+.gk-opt.is-off { opacity: .55; }
+/* 判定记号落在圆圈原位(原型 markIn):圈换成 22px 的点阵 ✓ / ✗,整行从 .95 弹回(cubic-bezier(.3,1.6,.45,1) .55s) */
+.gk-opt__m { flex: none; width: 42rpx; height: 42rpx; } /* ds-ok 原型 .gmark--in 22px */
+.gk-opt.is-pop { transform: scale(.95); transition: none; }
+.gk-opt.is-back { transition: transform .55s cubic-bezier(.3, 1.6, .45, 1), background .2s ease, color .2s ease; }
+.pk--reduced .gk-opt, .pk--reduced .gk-opt.is-back { transition: none; }
+
+/* ---------- 按钮(原型 .sbtn2):叠在 .g-btn 上,只改外观,位置仍由 --pk-btn-* 决定 ---------- */
+.g-btn.gk-btn {
+  height: 96rpx; min-height: 88rpx; padding: 0 38rpx; border-radius: var(--gk-btn-r, 48rpx); /* ds-ok 原型 50px / 25px / 20px */
+  background: var(--gk-hi); color: var(--gk-on); box-shadow: var(--gk-sel-sh, none);
+  font-size: var(--gk-fs-btn); font-weight: 700; letter-spacing: 0;
+  display: flex; align-items: center; justify-content: center;
+  transition: opacity .2s ease, transform .15s ease;
+}
+.g-btn.gk-btn.g-btn--disabled { background: var(--gk-hi); color: var(--gk-on); opacity: .55; box-shadow: none; }
+.g-btn.gk-btn--sec { background: var(--gk-tile); color: var(--gk-ink); font-weight: 600; }
+.gk-acts { display: flex; gap: 19rpx; margin-top: 35rpx; width: 100%; } /* ds-ok 原型 .acts 10px / 18px */
+.gk-act { flex: 1; height: 96rpx; border-radius: 48rpx; display: flex; align-items: center; justify-content: center; background: var(--gk-tile); color: var(--gk-ink); font-size: var(--gk-fs-btn); font-weight: 600; } /* ds-ok 原型 .sbtn2 */
+.gk-act.is-off { opacity: .55; }
+
+/* ---------- 输入(原型 .gin) ---------- */
+.gk-gin { width: 100%; height: 100rpx; padding: 0 31rpx; box-sizing: border-box; border-radius: var(--gk-tr); border: 0; background: rgba(var(--gk-ink-rgb, 242,242,240), .08); color: var(--gk-ink); font-size: var(--gk-fs-in); font-weight: 500; text-align: left; } /* ds-ok 原型 52px / 0 16px / currentColor 8% */
+.gk-gin-ph { color: var(--gk-mute); font-weight: 500; }
+
+/* ---------- 结果(原型 .gres) ---------- */
+.gk-res { display: flex; flex-direction: column; align-items: center; text-align: center; margin-top: 31rpx; opacity: 1; transition: opacity .45s ease; } /* ds-ok 原型 16px */
+.gk-res--quiet { margin-top: 35rpx; }                               /* ds-ok 原型 18px */
+.gk-res__t { font-size: var(--gk-fs-res); font-weight: 500; line-height: 1.6; color: var(--gk-ink); margin: 4rpx 15rpx 12rpx; max-width: 577rpx; } /* ds-ok 原型 2px 8px 6px / 300px */
+.gk-res--quiet .gk-res__t { font-size: var(--gk-fs-res-q); line-height: 1.7; }
+.gk-res--bad.gk-res--quiet .gk-res__t { color: var(--gk-mute); }
+.gk-res--fade { opacity: 0; }
+.gk-res__m { margin: 4rpx 0 19rpx; }                                /* ds-ok 原型 .gmark--d 4px 0 10px */
+

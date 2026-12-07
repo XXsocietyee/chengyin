@@ -285,7 +285,8 @@ test('游玩工具抽屉:开关是真开关，用不了的行画成失效态，�
   assert.doesNotMatch(wxml, /bindtap="onLocationRowTap"[\s\S]{0,400}?class="darr"/)
   // 抽屉到屏底内部滚动,行数多不会把三键顶出屏外
   // 2026-10-23 弹层动效:收起先淡出(toolsOut → is-out),再卸载
-  assert.match(wxml, /<scroll-view class="tools tools--corner \{\{toolsOut \? 'is-out' : ''\}\}" scroll-y/)
+  // xfer-20261207 POP:业主「与 HTML 一模一样」—— 角菜单换成原型 openTools 底部卡 <tools-sheet>,行原样插在卡里,锚点跟着换;收起仍走 toolsOut,卡内部滚动在组件里
+  assert.match(wxml, /<tools-sheet wx:if="\{\{sessionToolsOpen\}\}" class="tsh-host" show="\{\{sessionToolsOpen\}\}" out="\{\{toolsOut\}\}"/)
   assert.match(wxss, /\.tools\{[^}]*max-height/)
   // 标签和动作对不上的那一行已收口:onGoTap 与 onSheetGoTap 逐行同义,只留后者
   assert.doesNotMatch(wxml, /bindtap="onGoTap"/)

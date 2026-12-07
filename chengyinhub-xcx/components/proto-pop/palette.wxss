@@ -1,0 +1,24 @@
+/* 弹层材质变量 --lkp-*(xfer-20261207 POP 车道,原型 popskin.css)。随配色变的几项按外观 × 配色给值;
+   proto-pop / proto-pop/sheet 的根节点挂 lk--<外观> pal--<配色>(由页面 lookClass 解析),组件按外观只换结构。
+   放在组件里(主包)而不是 pages/play/look-tokens.wxss:游玩分包 est 只剩 1.7KB 余量。 */
+.lk--stardust { --lkp-ink:#FFFFFF; --lkp-ink-rgb:255,255,255; --lkp-mute:rgba(235,236,245,.76); --lkp-gt:.3; --lkp-gt-sh:.46; } /* ds-ok 原型 popskin.css 星尘:白字、玻璃透明度 .3 / 底部卡 .46 */
+.lk--stardust.pal--white { --lkp-gt:.68; --lkp-gt-sh:.68; } /* ds-ok 浅天配色:玻璃压深到 .68,白字仍 >= 4.5:1 */
+.lk--paper { --lkp-ink:var(--lk-ink); --lkp-ink-rgb:var(--lk-ink-rgb); --lkp-mute:var(--lk-mute); --lkp-lbl:#FBF6EC; --lkp-vig:rgba(110,70,20,.06); --lkp-lift:rgba(40,24,6,.34); --lkp-paper:url("https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/xfer-20261207/pop/pop-paper-white.jpg"); } /* ds-ok 原型 popskin.css 纸本:印泥字色 / 纸边暗角 / 托起的影子 */
+.lk--paper.pal--default { --lkp-lbl:#1C1A18; --lkp-vig:rgba(0,0,0,.22); --lkp-lift:rgba(0,0,0,.6); --lkp-paper:url("https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/xfer-20261207/pop/pop-paper-default.jpg"); } /* ds-ok 乌金笺 */
+.lk--paper.pal--blue { --lkp-paper:url("https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/xfer-20261207/pop/pop-paper-blue.jpg"); } /* 牛皮纸 */
+.lk--paper.pal--red { --lkp-paper:url("https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/xfer-20261207/pop/pop-paper-red.jpg"); } /* 红格信笺 */
+.lk--paper.pal--yellow { --lkp-paper:url("https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/xfer-20261207/pop/pop-paper-yellow.jpg"); } /* 旧纸 */
+.lk--survival { --lkp-ink:#FFFFFF; --lkp-ink-rgb:255,255,255; --lkp-mute:rgba(255,255,255,.88); --lkp-wx:rgba(30,38,48,.62); --lkp-wx-hi:rgba(255,255,255,.05); --lkp-go:#FFFFFF; --lkp-go-ink:#14202B; --lkp-rim-a:rgba(0,214,255,.42); --lkp-rim-b:rgba(255,110,70,.38); --lkp-drop:rgba(0,0,0,.34); } /* ds-ok 原型 popskin.css 末世 · 雷暴 */
+.lk--survival.pal--red { --lkp-wx:rgba(38,52,66,.6); } /* ds-ok 雨 */
+.lk--survival.pal--blue { --lkp-wx:rgba(52,72,98,.74); --lkp-wx-hi:rgba(235,244,255,.06); } /* ds-ok 雪 */
+.lk--survival.pal--yellow { --lkp-wx:rgba(22,76,146,.7); --lkp-wx-hi:rgba(255,236,200,.06); } /* ds-ok 晴 */
+.lk--survival.pal--white { --lkp-wx:rgba(248,242,232,.76); --lkp-wx-hi:rgba(255,250,240,.2); --lkp-ink:#1B1F24; --lkp-ink-rgb:27,31,36; --lkp-mute:#454B53; --lkp-go:#1B1F24; --lkp-go-ink:#FFFFFF; --lkp-rim-a:rgba(0,170,255,.45); --lkp-rim-b:rgba(255,100,60,.4); --lkp-drop:rgba(60,50,30,.22); } /* ds-ok 雾:暖色雾玻璃,深字 */
+.lk--cyber { --lkp-ink:#F4F5F7; --lkp-ink-rgb:244,245,247; --lkp-mute:#A9AEB8; } /* ds-ok 原型 popskin.css 城市:交通卡卡纸上的字 */
+/* 末世玻璃上的凝水:雷暴 / 雨是水点,雪是细霜,晴是一角日光,雾是一层薄雾(原型 popskin.css ::before) */
+.lk--survival { --lkp-fleck:radial-gradient(2.1rpx 3.1rpx at 22% 30%, rgba(255,255,255,.22), transparent), radial-gradient(2.7rpx 4.2rpx at 68% 62%, rgba(255,255,255,.16), transparent), radial-gradient(1.7rpx 2.5rpx at 44% 82%, rgba(255,255,255,.2), transparent), radial-gradient(3.5rpx 5rpx at 84% 18%, rgba(255,255,255,.14), transparent); --lkp-fleck-size:117rpx 140rpx, 171rpx 129rpx, 83rpx 187rpx, 217rpx 194rpx; } /* ds-ok */
+.lk--survival.pal--blue { --lkp-fleck:radial-gradient(1.9rpx 1.9rpx at 22% 30%, rgba(255,255,255,.2), transparent), radial-gradient(2.5rpx 2.5rpx at 68% 62%, rgba(255,255,255,.16), transparent), radial-gradient(1.5rpx 1.5rpx at 44% 82%, rgba(255,255,255,.2), transparent); --lkp-fleck-size:90rpx 102rpx, 137rpx 117rpx, 71rpx 171rpx; } /* ds-ok 雪 */
+.lk--survival.pal--yellow { --lkp-fleck:radial-gradient(90% 60% at 88% -6%, rgba(255,226,170,.3), transparent 62%); --lkp-fleck-size:100% 100%; } /* ds-ok 晴 */
+.lk--survival.pal--white { --lkp-fleck:radial-gradient(120% 70% at 20% 110%, rgba(255,236,210,.5), transparent 60%), radial-gradient(90% 60% at 90% -10%, rgba(255,255,255,.6), transparent 60%); --lkp-fleck-size:100% 100%; } /* ds-ok 雾 */
+/* 纸本主按钮的印泥斑(原型 popskin.css --speck):浅纸上是纸色斑,乌金笺上是墨色斑 */
+.lk--paper { --lkp-speck:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='70'%3E%3Cfilter id='f'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' seed='7'/%3E%3CfeColorMatrix values='0 0 0 0 .98 0 0 0 0 .96 0 0 0 0 .92 8 0 0 0 -5.9'/%3E%3C/filter%3E%3Crect width='140' height='70' filter='url(%23f)'/%3E%3C/svg%3E"); }
+.lk--paper.pal--default { --lkp-speck:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='70'%3E%3Cfilter id='f'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' seed='7'/%3E%3CfeColorMatrix values='0 0 0 0 .11 0 0 0 0 .1 0 0 0 0 .09 8 0 0 0 -5.9'/%3E%3C/filter%3E%3Crect width='140' height='70' filter='url(%23f)'/%3E%3C/svg%3E"); }

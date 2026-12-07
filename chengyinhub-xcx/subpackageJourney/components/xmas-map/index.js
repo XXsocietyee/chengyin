@@ -1,0 +1,95 @@
+// 圣诞寻树城市路线图(原型 web/src/world/xmasgame.js xmMap,parity2 2026-12-07):放进 cloud/xfer-xmas 留的 xm-mapslot。
+//   底图 = 原型自己的深蓝矢量地图按「全城」与「每条路线」两种镜头烘成图(OSS xmas-map/xmas-<city>-<all|rN>.jpg,
+//   清单 xmas-<city>.json 记每个镜头的 center / zoom / 尺寸);树(3D 圣诞树标记 + 名字 / ✓ / 序号)、路线(各自颜色 + 光)、
+//   起点字母都按 Web Mercator 从同一个镜头投到屏上。选路线 = 换到那条路线的镜头(图交叉淡入,标记 transform 过渡)。
+//   不能拖(原型 interactive:false);点树 / 起点 / 路线由父页处理(事件 tree / start / route)。
+const OSS = 'https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/xfer-20261207/xmas-map/';
+const XROUTE_COL = ['#7CC8FF', '#FF8FB1', '#B9A2FF', '#7FE3C4', '#FFB27A', '#E6E9F2']; /* ds-ok 原型 XROUTE_COL */
+
+function mercX(lng) { return (lng + 180) / 360; }
+function mercY(lat) { const s = Math.sin(lat * Math.PI / 180); return 0.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI); }
+/** 镜头(MapLibre center / zoom,512 瓦片)→ 屏上像素 */
+function project(v, lng, lat) {
+  const ws = 512 * Math.pow(2, v.zoom); const b = (v.bearing || 0) * Math.PI / 180;
+  const dx = (mercX(lng) - mercX(v.center[0])) * ws; const dy = (mercY(lat) - mercY(v.center[1])) * ws;
+  // MapLibre 有 padding 时 center 落在去掉 padding 后的中点
+  const pd = v.padding || {}; const cx = (pd.left || 0) + (v.W - (pd.left || 0) - (pd.right || 0)) / 2; const cy = (pd.top || 0) + (v.H - (pd.top || 0) - (pd.bottom || 0)) / 2;
+  return { x: cx + dx * Math.cos(-b) - dy * Math.sin(-b), y: cy + dx * Math.sin(-b) + dy * Math.cos(-b) };
+}
+
+Component({
+  properties: {
+    city: { type: String, value: '' },        // sh / hk / …
+    base: { type: String, value: '' },        // 图与清单的目录(默认 OSS;开发者工具里给本地)
+    trees: { type: Array, value: [] },        // [{ id, name, lng, lat(WGS-84,与烘图同坐标), got, paid, shop }]
+    routes: { type: Array, value: [] },       // [{ line: [[lng, lat]...], start: { lng, lat }, stops: [treeId] }]
+    sel: { type: Number, value: -1 },
+  },
+  data: { treeSrc: '', imgA: '', imgB: '', showB: false, marks: [], starts: [], segs: [], reduced: false },
+  lifetimes: {
+    attached() {
+      let reduced = false;
+      try { reduced = !!require('../../../utils/motion-preference.js').readReducedMotion(); } catch (e) { reduced = false; }
+      if (reduced) this.setData({ reduced: true });
+    },
+    ready() { this._measure(); },
+  },
+  observers: {
+    'city, base': function () { this._load(); },
+    'trees, routes, sel': function () { if (this._meta) this._layout(); },
+  },
+  methods: {
+    _measure() {
+      wx.createSelectorQuery().in(this).select('.xm').boundingClientRect((rect) => {
+        if (!rect || !rect.width || !rect.height) return;
+        const prev = this._box;
+        this._box = { w: rect.width, h: rect.height };
+        if (this._meta && (!prev || prev.w !== rect.width || prev.h !== rect.height)) this._layout();
+      }).exec();
+    },
+    _load() {
+      const city = this.data.city; if (!city) return;
+      const base = this.data.base || OSS;
+      const bad = () => { this.triggerEvent('fail'); };
+      wx.request({ url: base + 'xmas-' + city + '.json', dataType: 'json', success: (res) => {
+        if (!res || res.statusCode !== 200 || !res.data || !res.data.all) { bad(); return; }
+        this._meta = res.data; this._base = base; this.setData({ treeSrc: base + 'tree3d.png' }); this._layout();
+      }, fail: bad });
+    },
+    _layout() {
+      const sel = this.data.sel; const key = sel >= 0 && this._meta['r' + sel] ? 'r' + sel : 'all'; const v = this._meta[key];
+      const sx = this._box && v.W ? this._box.w / v.W : 1;
+      const sy = this._box && v.H ? this._box.h / v.H : 1;
+      const px = (n) => +(n * sx).toFixed(1);
+      const py = (n) => +(n * sy).toFixed(1);
+      const src = this._base + 'xmas-' + this.data.city + '-' + key + '.jpg';
+      // 两层图交替:新镜头的图淡入,旧的留在下面(原型 map.easeTo 的 1.4s 镜头过渡)
+      let imgA = this.data.imgA; let imgB = this.data.imgB; let showB = this.data.showB;
+      if (!imgA) { imgA = src; showB = false; } else if ((showB ? imgB : imgA) !== src) { if (showB) { imgA = src; showB = false; } else { imgB = src; showB = true; } }
+      const trees = this.data.trees || [];
+      // 数据两种形状都收:原型 {name, stops:[treeId]} / 小程序 data/xmas-tree-hunt.js {n, stops:[树序号], line}
+      const routes = (this.data.routes || []).map((r) => ({ line: r.line || [], start: r.start || (r.line && r.line[0] ? { lng: r.line[0][0], lat: r.line[0][1] } : { lng: 0, lat: 0 }),
+        stops: (r.stops || []).map((x) => (typeof x === 'number' ? (trees[x] || {}).id : x)) }));
+      const route = sel >= 0 ? routes[sel] : null;
+      const marks = trees.map((t) => {
+        const p = project(v, t.lng, t.lat); const n = route ? route.stops.indexOf(t.id) : -1;
+        return { id: t.id, name: String(t.name || t.n || '').split(' · ')[0].slice(0, 10), x: px(p.x), y: py(p.y), got: !!t.got, paid: !!t.paid, shop: !!t.shop,
+          dim: !!route && n < 0, n: n >= 0 ? n + 1 : 0 };
+      });
+      const starts = routes.map((r, i) => { const p = project(v, r.start.lng, r.start.lat); return { i, k: String.fromCharCode(65 + i), x: px(p.x), y: py(p.y), c: XROUTE_COL[i % XROUTE_COL.length], on: i === sel }; });
+      const segs = [];
+      routes.forEach((r, i) => {
+        const pts = (r.line || []).map((q) => project(v, q[0], q[1]));
+        for (let k = 1; k < pts.length; k++) {
+          const a = pts[k - 1]; const b = pts[k];
+          const dx = (b.x - a.x) * sx; const dy = (b.y - a.y) * sy; const len = Math.hypot(dx, dy); if (len < 0.5) continue;
+          segs.push({ key: i + '-' + k, i: i, letter: String.fromCharCode(65 + i), x: px(a.x), y: py(a.y), len: +len.toFixed(1), ang: +(Math.atan2(dy, dx) * 180 / Math.PI).toFixed(2), c: XROUTE_COL[i % XROUTE_COL.length], off: sel >= 0 && sel !== i });
+        }
+      });
+      this.setData({ imgA, imgB, showB, marks, starts, segs });
+    },
+    onTree(e) { this.triggerEvent('tree', { id: e.currentTarget.dataset.id }); },
+    onStart(e) { this.triggerEvent('route', { index: Number(e.currentTarget.dataset.i) }); },
+    onSeg(e) { this.triggerEvent('route', { index: Number(e.currentTarget.dataset.i) }); },
+  },
+});

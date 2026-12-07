@@ -1,5 +1,7 @@
 @import "/pages/playkit/style/play-surface.wxss";
 @import "/pages/playkit/style/letter-pool.wxss";
+@import "/pages/playkit/style/answer-skin.wxss";
+@import "/pages/playkit/style/gk-kit.wxss";
 
 /* cy-playkit-qa · 三种问答共用一屏(原型真源:模板编辑页 v2 · playkit qa)
  * 配色只有黑白两版:暗版给夜里的店内(默认),亮版给白天的街区。不给自由配色 ——
@@ -9,11 +11,13 @@
 .qa { color: var(--ink); }
 
 /* 题干在顶上(原型 .hdr 落在 84px),答题区在题干和按钮中间那块空里居中 */
+/* 2026-12-07 原型卡题 .gk__t:18px / 700 / 1.4,下距 14px(gk-kit.wxss .gk-t,这里不再另给字号) */
 .qa__q {
-  font-size: var(--cy-play-question-size, var(--cy-type-sheet-title));     /* ds-ok 原型 .phone[data-skin=qa] .hdr .t 24px;内嵌档 = 原型 .card .ct 22px */
-  font-weight: var(--pk-q-weight, 800);
-  line-height: 1.38;
-  letter-spacing: -.01em;
+  font-size: var(--cy-type-section-title);   /* 原型 .gk__t 18px */
+  font-weight: 700;
+  line-height: 1.4;
+  letter-spacing: -.005em;
+  color: var(--gk-ink);
 }
 .qa__multi-tag {
   display: inline-block;
@@ -56,6 +60,20 @@
   height: auto;
   border-radius: var(--cy-radius-md);
 }
+/* 听歌识曲播放器(原型 musicPlayer):圆钮 + 波形 + 时长;波形条高与音乐角同一组(不随机,不抖) */
+/* 听歌识曲播放器(2026-12-07 原型 music.js .mplayer,逐值):灰 12% 底圆角 24px 一条;左 54px 墨色圆钮,右边「听这一段 / 可以反复听，听完再选」+ 44px 高的波形 + 两端时间 */
+.qa__player { display: flex; align-items: center; gap: 27rpx; margin: 8rpx 0 31rpx; padding: 27rpx 31rpx 23rpx 27rpx; border-radius: 46rpx; background: rgba(127, 127, 127, .12); } /* ds-ok 原型 14/16/12/14 · 24px · rgba(127,127,127,.12) */
+.qa__play { flex: none; width: 104rpx; height: 104rpx; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: var(--gk-ink); } /* ds-ok 原型 54px */
+.qa__tri { width: 0; height: 0; margin-left: 6rpx; border-style: solid; border-width: 16rpx 0 16rpx 26rpx; border-color: transparent transparent transparent var(--gk-on); }
+.qa__pause { width: 24rpx; height: 30rpx; border-left: 8rpx solid var(--gk-on); border-right: 8rpx solid var(--gk-on); box-sizing: border-box; }
+.qa__pl-b { flex: 1; min-width: 0; }
+.qa__pl-t { display: flex; align-items: baseline; gap: 15rpx; margin-bottom: 12rpx; }
+.qa__pl-n { font-size: var(--cy-type-body); font-weight: 700; color: var(--gk-ink); }
+.qa__pl-s { font-size: var(--cy-type-label); color: var(--gk-mute); }
+.qa__wave { width: 100%; height: 85rpx; display: flex; align-items: center; gap: 4rpx; overflow: hidden; } /* ds-ok 原型 44px / 2px */
+.qa__bar { flex: 1; min-width: 0; border-radius: 4rpx; background: var(--gk-ink); opacity: .28; } /* ds-ok 原型波形条 2px 圆角 */
+.qa__bar--on { background: var(--gk-ink); opacity: 1; }
+.qa__pl-time { display: flex; justify-content: space-between; margin-top: 4rpx; font-family: var(--cy-font-numeric); font-size: var(--cy-type-label); font-weight: 600; color: var(--gk-mute); }
 .qa__audio, .qa__lead {
   font-size: var(--cy-type-body);
   line-height: 1.75;
@@ -65,22 +83,21 @@
 
 /* 答案是一条**发丝下划线**,不是一个灰盒子。
    盒子会把「写答案」变成「填表格」;一条线只说「这儿写」。 */
+/* 2026-12-07 原型 qaText .gin:52px 高的控件底圆角框(墨色 8%),16px / 500;不再是发丝下划线。
+   ⚠️ input 在小程序里不会跟着 font-size 长高,高度写死 100rpx(52px)。 */
 .qa__input {
   width: 100%;
-  background: transparent;
-  border-bottom: 4rpx solid var(--soft);
-  /* ⚠️ input 在小程序里**不会**跟着 font-size 长高:默认那点高度装不下 50rpx 的字,
-     placeholder 会被从中间切掉(截图才看得出来,不报错)。高度按原型算死:
-     25px 的字 + 上下各 13px = 56px。 */
-  height: 112rpx;
-  padding: 0 4rpx;
+  height: 100rpx;                         /* ds-ok 原型 .gin 52px */
+  padding: 0 31rpx;                       /* ds-ok 原型 0 16px */
   box-sizing: border-box;
-  font-size: var(--cy-type-sheet-title);
-  font-weight: 800;
+  border-radius: var(--gk-tr);
+  background: rgba(var(--gk-ink-rgb, 242,242,240), .08); /* ds-ok 原型 currentColor 8% */
+  font-size: var(--cy-type-card-title);   /* 原型 .gin 16px */
+  font-weight: 500;
   text-align: left;
-  color: var(--pk-embed-typed, var(--ink));   /* 浅色纸面外观读外观墨色,不是白字落在浅底上 */
+  color: var(--gk-ink);
 }
-.qa__ph { color: var(--sub); font-weight: 600; }
+.qa__ph { color: var(--gk-mute); font-weight: 500; }
 
 /* 选项 = 试玩台 .qaopt 的细线文字行(2026-10-23 用户:「回到试玩台的样子」,取代 09-23 的白色整卡)。
    没选是灰字;选中往右让一截、加粗、尾巴亮一个小方块;对 = 成功绿(status-success),错 = 危险红(status-danger),只染字和方块。
@@ -89,53 +106,18 @@
   width: 100%;
   background: transparent;
 }
-.qa__opt {
-  display: flex;
-  align-items: center;
-  gap: 28rpx;                             /* ds-ok 原型 .qaopt gap 14px */
-  width: 100%;
-  padding: 38rpx 4rpx;                    /* ds-ok 原型 .qaopt 19px 2px */
-  text-align: left;
-  box-sizing: border-box;
-  border-bottom: 1rpx solid var(--soft);
-  font-size: var(--cy-type-card-title);
-  font-weight: 500;
-  line-height: 1.4;
-  color: var(--sub);
-  transition: color .18s ease, opacity .22s ease;
-}
-.qa__opt--first { border-top: 1rpx solid var(--soft); }
-.qa__opt::after {
-  content: '';
-  flex: none;
-  margin-left: auto;
-  width: 14rpx; height: 14rpx;            /* ds-ok 原型 .qaopt .tail 7px */
-  border-radius: 2rpx;                    /* ds-ok 同上 */
-  background: transparent;
-  transition: background .18s ease;
-}
-.qa__opt-main { display: flex; align-items: center; gap: 28rpx; flex: 1; min-width: 0; transition: transform .18s ease; }
-.qa__opt.is-on    { color: var(--ink); font-weight: 700; background: var(--soft); } /* 只变字重看不出选中(实走 A21) */
-.qa__opt.is-right { color: var(--cy-color-status-success); font-weight: 700; }
-.qa__opt.is-wrong { color: var(--cy-color-status-danger); font-weight: 700; }
-.qa__opt.is-on .qa__opt-main,
-.qa__opt.is-right .qa__opt-main,
-.qa__opt.is-wrong .qa__opt-main { transform: translateX(20rpx); }   /* ds-ok 原型 .qaopt.on padding-left 10px */
-.qa__opt.is-on::after    { background: var(--ink); }
-.qa__opt.is-right::after { background: var(--cy-color-status-success); }
-.qa__opt.is-wrong::after { background: var(--cy-color-status-danger); }
-.qa__opt.is-dim   { color: var(--soft); }
-.qa__opt-k {
-  flex: none;
-  width: 28rpx;                           /* ds-ok 原型 .qaopt .k 14px */
-  font-family: var(--cy-font-numeric);
-  font-size: var(--cy-type-label);
-  font-weight: 600;
-  color: var(--sub);
-}
-.qa__opt.is-on .qa__opt-k,
-.qa__opt.is-right .qa__opt-k,
-.qa__opt.is-wrong .qa__opt-k { color: inherit; }
+/* 2026-12-07 原型 → 正式(业主「与 HTML 一模一样」,kitsA):选项是原型 gameskin 的控件底圆角行(.opt),不再是发丝线文字行。
+   ≥56px · 内距 12/16 · 圆角 --gk-tr · 左边 20px 圆圈;选中 = 高亮底 + 圈收成粗环;对 / 错 = --gk-yes / --gk-no 底 + 圈原位换成点阵 ✓ / ✗(gk-mark)。
+   颜色、圆角、字号都读台面上的 --gk-*(style/gk-looks.wxss);行本身的规则在 style/gk-kit.wxss 的 .gk-opt。 */
+.qa__opt { width: 100%; font-size: var(--cy-type-body); }   /* 原型 .opt 15px */
+.qa__opt.is-on    { background: var(--gk-hi); color: var(--gk-on); font-weight: 600; box-shadow: var(--gk-sel-sh, none); }
+.qa__opt.is-right { background: var(--gk-yes); color: var(--gk-ink); }
+.qa__opt.is-wrong { background: var(--gk-no); color: var(--gk-ink); }
+.qa__opt.is-on .gk-opt__i { box-shadow: inset 0 0 0 12rpx var(--gk-on); }   /* ds-ok 原型 6px 粗环 */
+.qa__opt.is-dim   { opacity: .55; }
+/* 答对之后(原型 gk-won,判对 750ms 后):只留答对的那一行和一句话,其余收起 */
+.qa--won .qa__opt.is-dim, .qa--won .qa__lead, .qa--won .qa__player { display: none; }
+.qa__opt-k { display: none; font-size: var(--cy-type-label); }
 /* 选项文案占满剩下的宽度 */
 .qa__opt-t { flex: 1; min-width: 0; }
 /* 交卷后的「你的选择 / 正确答案」只是小标签,不能跟选项文案平分宽度(原先复用 .qa__opt-t,整行被挤成三栏) */
@@ -158,18 +140,22 @@
 @keyframes qa-fb { from { opacity: 0; transform: translateY(16rpx); } to { opacity: 1; transform: none; } }
 .qa--reduced .qa__fb-enter { animation: none; }
 
+/* 2026-12-07 原型就地判定 .gres--quiet:没有底块,居中一句 15.5px / 1.7;错的那句是次要灰,2.2s 后淡出(qa__fb--fade) */
 .qa__fb {
   flex: none;
   width: 100%;
   box-sizing: border-box;
-  padding: 30rpx;                         /* ds-ok 原型 .qafb 15px */
-  border-radius: 28rpx;                   /* ds-ok 原型 14px */
-  background: var(--soft);
-  font-size: var(--cy-type-body);
+  padding: 0 15rpx;                       /* ds-ok 原型 .gres__t 0 8px */
+  font-size: var(--cy-type-card-title);   /* 原型 .gres--quiet 15.5px */
+  font-weight: 500;
   line-height: 1.7;
-  color: var(--ink);
-  text-align: left;
+  color: var(--gk-ink);
+  text-align: center;
+  opacity: 1;
+  transition: opacity .45s ease;
 }
+.qa__fb--fade { opacity: 0; }
+.qa__fb-m { display: block; margin: 8rpx auto 19rpx; }   /* ds-ok 原型 .gmark--d 4px 0 10px */
 .qa__fb-h {
   margin-bottom: 8rpx;                    /* ds-ok 原型 4px */
   font-size: var(--cy-type-label);
@@ -195,13 +181,12 @@
 
 /* 多选的服务端回执条:整体通过绿、没通过红 —— 服务端不给逐项对错,这一条就是全部结论 */
 /* 2026-11-24 主人规则:答对恒为成功绿,不随路线外观(纸面外观原先改读外观墨色 --pk-embed-fb-*,已撤) */
-.qa__fb--ok { background: var(--cy-color-status-success-soft); color: var(--cy-color-status-success); }
+.qa__fb--ok { background: transparent; color: var(--gk-ink); }
 .qa__fb--ok .qa__fb-h { color: var(--cy-color-status-success); }   /* 2026-11-24 主人规则:「答对了」恒为成功绿,不读外观墨色 / 皮肤灰 */
-.qa__fb--no { padding:var(--cy-space-2) 0; background:transparent; color:var(--cy-color-status-danger); }
+.qa__fb--no { background: transparent; color: var(--gk-mute); }
 
 /* P-10 打字题答错:下划线变红,反馈条用同一套红;下一次输入即清。只做颜色过渡,不抖动 */
-.qa__input { transition: border-color .2s ease; }
-.qa__input--wrong { border-bottom-color: var(--cy-color-status-danger); }
+.qa__input--wrong { box-shadow: inset 0 0 0 3rpx var(--cy-color-status-danger); }
 
 /* ===== 图片选项(l-kits 2026-11-10,照 proto/game page.css .imgopts--bare / .imgopt,px × 2 = rpx) =====
  * 没有底、没有卡:图就是选项。字母 + 文案压在图下沿的渐变上(图上的字永远白,不随外观翻转);
@@ -312,3 +297,32 @@
   font-size: var(--cy-type-label); color: var(--sub); text-decoration: underline;
 }
 .qa--reduced .qa__cells, .qa--reduced .qa__radio, .qa--reduced .qa__rule { transition: none; }
+
+/* 2026-12-07 拍照打卡取景卡 + 底栏 + 扫屏(原型 qaShot → photoCheck 的弹出取景,与 playkit-photocheck 同一套值) */
+.qs__frame { position: relative; flex: none; height: 40vh; margin-bottom: var(--cy-space-4); overflow: hidden; border-radius: var(--gk-r, var(--cy-radius-xl)); background: var(--cy-comp-crop-stage-bg); box-shadow: 0 48rpx 140rpx rgba(0, 0, 0, .5); } /* ds-ok 投影:原型 .pvpop__card 浮起的卡影,装饰值 */
+.qs__frame::after { content: ""; position: absolute; left: 0; top: 0; right: 0; bottom: 0; pointer-events: none;
+  background: linear-gradient(rgba(0, 0, 0, .45) 0, rgba(0, 0, 0, 0) 22%, rgba(0, 0, 0, 0) 60%, rgba(0, 0, 0, .55) 100%); } /* ds-ok 原型 .pv::after 压暗,标签字压得住 */
+.qs__frame--inline { height: 320rpx; border-radius: var(--cy-radius-xl); box-shadow: none; background: var(--soft); border: 2rpx dashed var(--cy-color-border-strong); }
+.qs__frame--inline::after { display: none; }
+.qs__shot { width: 100%; height: 100%; display: block; }
+.qs__tag { position: absolute; left: 50%; bottom: 32rpx; z-index: 2; transform: translateX(-50%); padding: 8rpx 24rpx; border-radius: var(--cy-radius-pill);
+  background: var(--cy-color-overlay); color: var(--cy-color-action-primary-fg-on-dark); font-size: var(--cy-type-label); font-weight: 600; letter-spacing: .08em; }
+.qs__corners { position: absolute; left: 14%; right: 14%; top: 22%; bottom: 30%; pointer-events: none; }
+.qs__cn { position: absolute; width: 44rpx; height: 44rpx; border-color: var(--cy-color-action-primary-fg-on-dark); border-style: solid; border-width: 0; }
+.qs__cn--tl { left: 0; top: 0; border-left-width: 4rpx; border-top-width: 4rpx; border-top-left-radius: var(--cy-radius-sm); }
+.qs__cn--tr { right: 0; top: 0; border-right-width: 4rpx; border-top-width: 4rpx; border-top-right-radius: var(--cy-radius-sm); }
+.qs__cn--bl { left: 0; bottom: 0; border-left-width: 4rpx; border-bottom-width: 4rpx; border-bottom-left-radius: var(--cy-radius-sm); }
+.qs__cn--br { right: 0; bottom: 0; border-right-width: 4rpx; border-bottom-width: 4rpx; border-bottom-right-radius: var(--cy-radius-sm); }
+.qs__frame--inline .qs__corners { border-color: var(--sub); }
+.qs__bar { position: absolute; left: var(--cy-page-x); right: var(--cy-page-x); bottom: calc(env(safe-area-inset-bottom) + 48rpx); z-index: 5;
+  display: flex; align-items: center; gap: var(--cy-space-3); }
+.qs__side { flex: 1; min-width: 0; display: flex; justify-content: flex-start; }
+.qs__bar .g-btn { position: relative; left: auto; right: auto; bottom: auto; margin-top: 0; flex: none; min-width: 280rpx; padding: 0 var(--cy-space-5); box-sizing: border-box; }
+.qs__bar .g-btn.qs__shutter { min-width: 0; width: 144rpx; height: 144rpx; padding: 0; border-radius: 50%; color: transparent; overflow: hidden;
+  background: var(--cy-color-action-primary-fg-on-dark); box-shadow: 0 0 0 8rpx rgba(255, 255, 255, .28), 0 16rpx 40rpx rgba(0, 0, 0, .3); } /* ds-ok 外圈光环与投影是装饰(原型 .pv__shutter) */
+.qs__lnk { min-height: 88rpx; display: flex; align-items: center; font-size: var(--cy-type-body); font-weight: 600; color: var(--ink); }
+.pcw { position: fixed; left: 0; top: 0; width: 100%; height: 100vh; z-index: calc(var(--cy-z-sheet) + 1); pointer-events: none; overflow: hidden; opacity: 0; }
+.pcw__fill { position: absolute; left: -12%; right: -12%; top: -12%; bottom: -12%; transform: translate3d(0, 100%, 0);
+  background: radial-gradient(120% 90% at 30% 20%, #d7ff8a 0, #a6f04f 38%, #63d13d 72%, #2fae4a 100%); opacity: .92; } /* ds-ok 原型 .gwash__fill 绿 */
+.pcw__c { position: absolute; left: 0; right: 0; top: 44%; display: flex; justify-content: center; }
+.pcw__t { font-size: var(--cy-type-body); font-weight: 600; color: var(--cy-color-text-on-light); } /* 强制深字压亮绿,对比 > 9:1 */

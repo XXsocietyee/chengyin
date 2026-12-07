@@ -10,6 +10,9 @@
  */
 @import "/pages/playkit/style/play-surface.wxss";
 @import "/pages/playkit/style/play-skins.wxss";
+@import "/pages/playkit/style/gameskin.wxss";
+@import "/pages/playkit/style/gk-looks.wxss";
+@import "/pages/playkit/style/gk-frame.wxss";
 .st {
   /* ★ 内嵌档(契约 §1.5,2026-09-18):四边贴死的整屏台面之外,还有一条「在故事流里」的路。
      它由**故事流那一层的 CSS 变量**切进来,不需要 24 个 kit 各传一个 inline 属性 ——
@@ -161,6 +164,7 @@
   min-width: 0;
 }
 .st__head-k { display: flex; align-items: baseline; gap: var(--cy-space-2); min-width: 0; }
+.st__head-k .gk-badge { align-self: center; } /* 2026-12-07 种类角标(style/gameskin.wxss)与站名同一行 */
 .st__head-s, .st__head-c, .st__head-l { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .st__head-s { flex: none; max-width: 100%; font-size: var(--cy-type-caption); font-weight: 700; color: var(--ink); letter-spacing: .02em; }
 .st__head-c { flex: 1; min-width: 0; font-size: var(--cy-type-caption); color: var(--sub); }

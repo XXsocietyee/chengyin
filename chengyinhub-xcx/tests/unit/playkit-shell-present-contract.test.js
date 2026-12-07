@@ -98,8 +98,9 @@ test('★玩法屏的外壳只能三选一,独立壳限定相册、签到与拍�
     assert.ok(['stage', 'sheet', 'dual', 'bare'].includes(k), `冒出了没见过的外壳形状:${k}`)
   }
   const bare = [...shells()].filter(([, v]) => v === 'bare').map(([k]) => k)
-  // album 复用既有玻璃相册，没有限时或判定屏；objectcard 是既有独立全屏相机与揭晓流程，不使用通用玩法台面。
-  assert.deepEqual(bare.sort(), ['album', 'dailysign', 'objectcard'],
+  // objectcard 是既有独立全屏相机与揭晓流程，不使用通用玩法台面。
+  // 2026-12-07 kitsB:相册改照原型 KIT.album(一张图 + 上一张 / 下一张),进了通用台面 cy-play-stage,不再是独立壳
+  assert.deepEqual(bare.sort(), ['dailysign', 'objectcard'],
     `独立壳仅允许相册、签到和拍物相机，实际:${bare.join(', ')}\n` +
     '  自己从零搭 = 退出键/限时条/判定屏各写一份，改一处漏一处。')
 })

@@ -8,8 +8,10 @@ const TONE = { WHITE: null, WARM: [255, 214, 160], COOL: [190, 215, 255] };
 const STAR_COL = { WHITE: ['255,255,255', '255,214,160', '190,215,255', '255,182,206', '170,240,210', '214,196,255'], WARM: ['255,214,160', '255,190,150', '255,236,200', '255,182,206'], COOL: ['190,215,255', '170,240,230', '214,196,255', '235,244,255'] };
 const STAR_INK = { WHITE: ['40,44,56', '176,110,40', '50,90,170', '180,60,110', '30,130,100', '100,70,170'], WARM: ['176,110,40', '170,80,50', '120,84,40', '180,60,110'], COOL: ['50,90,170', '30,120,130', '100,70,170', '40,44,56'] };
 
-/** 浅底(主题配色选了白)时粒子画深色,否则白底上看不见(2026-10-30 业主)。 */
-function isLight(look) { return !!look && look.palette === 'WHITE'; }
+/** 浅底时粒子画深色,否则浅底上看不见(2026-10-30 业主)。xfer-20261207 起浅底不止白:纸本的牛皮纸 / 红格信笺 / 旧纸 / 宣纸都是浅纸;
+ *  这张表与 scripts/gen-look-palettes.js 按底色亮度算出的浅底一致(tests/unit/look-palettes-xfer-20261207.test.js 钉住)。 */
+const LIGHT = { 'STARDUST:WHITE': 1, 'PAPER:BLUE': 1, 'PAPER:RED': 1, 'PAPER:YELLOW': 1, 'PAPER:WHITE': 1, 'SURVIVAL:WHITE': 1 };
+function isLight(look) { return !!look && !!LIGHT[look.style + ':' + look.palette]; }
 const INK = [24, 26, 32];
 
 /** 现有星尘的修正量：n = 显示比例，speed = 漂移倍数，col = 颜色覆盖（null 沿用场景色）；still = 不跟场景的风走。 */
@@ -37,9 +39,26 @@ const CLIMATE = {
   RAIN: [{ t: 7, wind: 0.4, rain: 0.55 }, { t: 7, wind: 1.2, rain: 0.9 }, { t: 6, wind: 0.2, rain: 0.35 }, { t: 7, wind: -0.8, rain: 0.75 }],
   STORM: [{ t: 6, wind: 0.9, rain: 0.6, bolt: 1 }, { t: 7, wind: 2.8, rain: 0.8, debris: 0.6, gust: 1, bolt: 1 }, { t: 8, wind: 1.6, rain: 1, bolt: 1 }, { t: 6, wind: -2.4, rain: 0.85, debris: 0.4, gust: 1, bolt: 1 }],
   SAND: [{ t: 7, wind: 0.6, dust: 0.45 }, { t: 6, wind: 1.9, dust: 0.8, debris: 0.35, gust: 1 }, { t: 8, wind: 3.2, dust: 1, debris: 0.5, gust: 1 }, { t: 6, wind: 1, dust: 0.55 }],
+  // xfer-20261207:原型末世的「雪 / 雾」两档天气(palettes.js PAL_LABELS);雪 = 慢慢落的雪片,雾 = 几团慢慢漂的雾
+  SNOW: [{ t: 8, wind: 0.2, snow: 0.6 }, { t: 7, wind: 0.7, snow: 0.9 }, { t: 7, wind: -0.3, snow: 0.45 }],
+  FOG: [{ t: 9, wind: 0.15, fog: 0.7 }, { t: 8, wind: 0.3, fog: 1 }, { t: 8, wind: 0.1, fog: 0.55 }],
 };
 const VOL = { CALM: { amp: 0.5, len: 1.6 }, SHIFTING: { amp: 1, len: 1 }, VIOLENT: { amp: 1.4, len: 0.6 } };
-const KEYS = ['wind', 'rain', 'dust', 'debris'];
+const KEYS = ['wind', 'rain', 'dust', 'debris', 'snow', 'fog'];
+
+// 雪片:深处小而淡、近处大而亮,终端速度下落 + 左右轻摆(原型 fx.js 圣诞「稀疏、安静」的雪)。全部画在字后面那张画布上。
+function flakes(n, W, H) { return Array.from({ length: n }, () => { const z = 0.2 + Math.random() * 0.8; return { x: Math.random() * W, y: Math.random() * H, z, ph: Math.random() * 6.28 }; }); }
+function drawFlakes(list, ctx, W, H, now, amount, wind, light) {
+  const n = Math.round(Math.min(1, amount) * list.length), t = now / 1000;
+  ctx.fillStyle = light ? 'rgb(90,104,124)' : 'rgb(255,255,255)';
+  for (let i = 0; i < n; i++) {
+    const p = list[i];
+    p.y += 0.25 + p.z * 0.65; p.x += Math.sin(t * 0.5 + p.ph) * 0.25 + (wind || 0) * (0.4 + p.z);
+    if (p.y > H + 6) { p.y = -6; p.x = Math.random() * W; } if (p.x < -6) p.x = W + 6; if (p.x > W + 6) p.x = -6;
+    ctx.globalAlpha = 0.22 + p.z * 0.38; ctx.beginPath(); ctx.arc(p.x, p.y, 0.6 + p.z * 1.6, 0, 6.2832); ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+}
 
 function create(look, W, H) {
   const style = look && look.style;
@@ -54,7 +73,12 @@ function create(look, W, H) {
       // 字前面:玻璃上的水珠(雨 / 雷暴)、贴脸飞过的沙(沙尘暴)、几缕近处的雨
       G: A(16, () => ({ x: Math.random() * W, y: 40 + Math.random() * (H - 80), r: 3 + Math.random() * 6, born: 0, run: 0 })),
       F: A(24, () => ({ x: Math.random() * W, y: Math.random() * H, v: 22 + Math.random() * 10, a: 0.06 + Math.random() * 0.1 })),
-      Z: A(7, (v, i) => ({ x: Math.random() * W, y: (i + 0.5) * H / 7, r: 120 + Math.random() * 120, a: 0.5 + Math.random() * 0.5 })) };
+      Z: A(7, (v, i) => ({ x: Math.random() * W, y: (i + 0.5) * H / 7, r: 120 + Math.random() * 120, a: 0.5 + Math.random() * 0.5 })),
+      S: flakes(90, W, H), M: A(5, (v, i) => ({ x: Math.random() * W, y: (i + 0.5) * H / 5, r: 160 + Math.random() * 140, a: 0.5 + Math.random() * 0.5 })) };
+  }
+  if (style === 'STARDUST' && !look.legacy && look.palette === 'XMAS') {
+    // 圣诞:稀疏、安静的雪(原型 fx.js:26 片,全在字后面);降低动态时页面不跑画布循环,雪自然停
+    return { kind: 'xmas', S: flakes(26, W, H) };
   }
   if (style === 'STARDUST' && !look.legacy) {
     // 星尘:近处几颗大而虚的星从字前面慢慢飘过,另有几块漂浮物(远的在字后,近的在字前)
@@ -152,6 +176,15 @@ function drawSurvival(s, ctx, W, H, now) {
   for (let i = 0; i < nD; i++) { const q = s.D[i]; q.t += 0.015; q.x += w * 2.1 + 0.15 + Math.sin(q.t) * 0.2; q.y += Math.sin(q.t * 0.7) * 0.25;
     if (q.x > W + 20) { q.x = -20; q.y = Math.random() * H; } if (q.x < -20) { q.x = W + 20; q.y = Math.random() * H; }
     ctx.globalAlpha = q.a; ctx.beginPath(); ctx.arc(q.x, q.y, q.s, 0, 6.2832); ctx.fill(); }
+  // 雪 / 雾(xfer-20261207)
+  if (c.snow > 0.02) drawFlakes(s.S, ctx, W, H, now, c.snow, w * 0.5, s.light);
+  if (c.fog > 0.02) {
+    const fc = s.light ? '255,255,255' : '150,158,168';
+    s.M.forEach((z) => { z.x += 0.15 + w * 0.5; if (z.x - z.r > W) { z.x = -z.r; z.y = Math.random() * H; }
+      const g = ctx.createRadialGradient(z.x, z.y, 0, z.x, z.y, z.r);
+      g.addColorStop(0, 'rgba(' + fc + ',' + (0.32 * z.a * Math.min(1, c.fog)) + ')'); g.addColorStop(1, 'rgba(' + fc + ',0)');
+      ctx.globalAlpha = 1; ctx.fillStyle = g; ctx.fillRect(z.x - z.r, z.y - z.r, z.r * 2, z.r * 2); });
+  }
   // 风线
   if (aw > 1.1 && Math.random() < (aw - 1) * 0.05) { const l = s.L.find((x) => !x.on); if (l) Object.assign(l, { on: 1, len: 80 + Math.random() * 160, y: 60 + Math.random() * (H - 120), v: w * (7 + Math.random() * 4), a: (0.035 + Math.random() * 0.05) * Math.min(1, (aw - 1) / 1.6), bend: (Math.random() - 0.5) * 14 }, { x: w > 0 ? -250 : W + 10 }); }
   ctx.strokeStyle = s.light ? 'rgb(70,78,90)' : 'rgb(220,226,232)'; ctx.lineWidth = 0.8;
@@ -248,8 +281,9 @@ function draw(state, ctx, W, H, now) {
   if (!state) return 0;
   if (state.kind === 'cyber') drawCyber(state, ctx, W, H, now);
   else if (state.kind === 'stardust') pieces(state.back, ctx, W, H, now);
+  else if (state.kind === 'xmas') drawFlakes(state.S, ctx, W, H, now, 1, 0, false);
   else if (state.kind === 'survival') { drawSurvival(state, ctx, W, H, now); return state.w || 0; }
   return 0;
 }
 
-module.exports = { dustMod, create, draw, drawFront, isLight, CLIMATE, NEON };
+module.exports = { dustMod, create, draw, drawFront, isLight, LIGHT, CLIMATE, NEON };

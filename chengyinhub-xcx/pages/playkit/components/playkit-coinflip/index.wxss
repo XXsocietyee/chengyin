@@ -1,16 +1,11 @@
 @import "/pages/playkit/style/play-surface.wxss";
 
-/* cy-playkit-coinflip · 抛硬币(逐块照抄原型 playkit.html 的 .cn / .cncoin / .cnface / .cnrim)
- *
- * 照参考视频改的三件事,前两版都做错了:
- *   ① 是**银**不是金 —— 冷灰 + 强高光,不是暖黄;
- *   ② 边是**滚花**的 —— 转到侧面能看见一圈密齿,所以侧壁得真做出来:
- *      60 片薄条沿圆周排成一个圆柱,不是一条 box-shadow 假装的厚度;
- *   ③ 绕**竖轴之外的横轴**转 —— 抛硬币本来就是上下翻,绕竖轴那是转陀螺。
- * ⚠️ 整段是玩法道具色,ds-ok。值照抄原型。
+/* cy-playkit-coinflip · 抛硬币(2026-12-07 kitsC:逐值照原型 dice3d.css .d3-coin / .d3-stage--coin / .d3-out--short / .d3-big / .d3-lab)
+ * 原型 390px 画布:1px = 750/390 rpx。硬币材质跟外观走(画布读自己的 color / border-color / outline-color)。
+ * 内嵌(故事流)由宿主给 --pk-col-pos / --pk-card-pad 等变量,整屏缺省值不变。
  */
 .cf {
-  position: var(--pk-col-pos, absolute);   /* 故事流内嵌 = 定高卡片(同 ballshake 的 bl--embed),整屏不变 */
+  position: var(--pk-col-pos, absolute);   /* 故事流内嵌 = 流里的一块,整屏铺满 */
   min-height: var(--pk-card-h, 0);
   border-radius: var(--pk-card-radius, 0);
   overflow: hidden;
@@ -19,89 +14,90 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 48rpx;                                /* ds-ok 原型 24px */
-  padding: var(--pk-card-pad, calc(env(safe-area-inset-top) + 180rpx) 52rpx 120rpx);   /* 内嵌:故事流给 --pk-card-pad,不再留整屏的顶部让位 */
+  padding: var(--pk-card-pad, calc(env(safe-area-inset-top) + 180rpx) 40rpx calc(env(safe-area-inset-bottom) + 200rpx));   /* ds-ok 整屏底部让位给贴底的 .g-btn */
   box-sizing: border-box;
   text-align: center;
-  background: var(--pk-card-bg, var(--pk-embed-bg, #000));  /* ds-ok 原型 .cn;内嵌透明(V3-10/53 不要底色);R3-2 整屏跟外观底 */
-  color: var(--pk-embed-ink, #f2f3f5);       /* ds-ok 原型 .cn */
+  background: var(--pk-card-bg, var(--pk-embed-bg, #000));  /* ds-ok 内嵌透明;整屏跟外观底 */
+  color: var(--pk-embed-ink, #f2f3f5);       /* ds-ok 原型 --ink 星尘 */
 }
-.cf__k { font-size: var(--cy-type-caption); font-weight: 800; letter-spacing: 6rpx; opacity: .5; }  /* ds-ok 硬币的金属面,逐值照原型 */
+/* 商家填的标题:原型卡片 .gk__t(内嵌靠左,整屏居中) */
+.cf__k {
+  align-self: stretch;
+  margin-bottom: 26rpx;                      /* ds-ok 原型 .gk__t margin-bottom 14px */
+  font-size: var(--cy-type-section-title);   /* 原型 .gk__t 18px */
+  font-weight: 700;
+  line-height: 1.4;
+  text-align: var(--pk-col-text, center);
+}
 
+/* 台面:原型 .d3-stage--coin 236px */
 .cf__stage {
-  height: 460rpx;                            /* ds-ok 原型 .cnstage 230px */
+  position: relative;
+  width: 100%;
+  height: 454rpx;                            /* ds-ok 原型 .d3-stage--coin 236px */
+  flex: none;
   display: flex;
   align-items: center;
   justify-content: center;
-  perspective: 2400rpx;                      /* ds-ok 原型 1200px */
 }
-.cf__coin {
-  position: relative;
+/* 画布读三样颜色:color = 墨色(材质)、border-color = 底色(浮雕暗部)、outline-color = 强调色 */
+.cf__cv {
+  width: 100%;
+  height: 100%;
+  color: var(--gk-ink, var(--pk-embed-ink, #f2f3f5));         /* ds-ok 原型 .d3-cv color:var(--ink) */
+  border: 0 solid var(--gk-on, #0a0a0a);                       /* ds-ok 原型 .d3-cv border:0 solid var(--bg) */
+  outline: 0 solid var(--gk-hi, var(--pk-embed-ink, #f2f3f5)); /* ds-ok 原型 .d3-cv outline:0 solid var(--acc) */
+  transform-origin: 50% 72%;
+  transition: transform .3s cubic-bezier(.3, 1.6, .5, 1);      /* 原型 thud:SPR 弹簧 300ms 回到 1 */
+}
+/* 落定那一拍:压扁(原型 SPR.set x 1.07 y .93),下一拍放开弹回 */
+.cf--land .cf__cv { transform: scale(1.07, .93); transition: none; }
+/* 画布起不来时的静态银币:一圈 conic 明暗交替当滚花,叠一处主光斑。不动 */
+.cf__disc {
   width: 356rpx;                             /* ds-ok 原型 178px */
   height: 356rpx;
-  transform-style: preserve-3d;
-  transition: transform 2.2s cubic-bezier(.2, .62, .14, 1);
-}
-/* 停着的时候慢慢自转:晃看不出它有两面,翻才看得出。
-   带一点固定的 rotateY 倾角,不然正对着看是个平圆。 */
-.cf__coin--idle { animation: cf-spin 9s linear infinite; }
-@keyframes cf-spin {
-  from { transform: rotateY(-9deg) rotateX(0deg); }
-  to   { transform: rotateY(-9deg) rotateX(360deg); }
-}
-.cf--reduced .cf__coin { transition: none; }
-.cf--reduced .cf__coin--idle { animation: none; }
-
-.cf__face {
-  position: absolute;
-  left: 0; right: 0; top: 0; bottom: 0;
   border-radius: 50%;
-  backface-visibility: hidden;
-  overflow: hidden;
-  /* 滚花的读法:一圈 conic 明暗交替(车出来的齿),叠一处主光斑(radial),
-     边缘往里压暗一圈(inset)。只用一条 radial 看着像塑料 —— 塑料才只有一个高光。 */
+  display: flex;
+  align-items: center;
+  justify-content: center;
   background:                                /* ds-ok 以下三层照抄原型 .cnface */
     radial-gradient(56% 56% at 33% 25%, rgba(255,255,255,.8), rgba(255,255,255,0) 64%),  /* ds-ok 硬币的金属面,逐值照原型 */
     conic-gradient(from 208deg at 50% 50%,
       #b4bac3 0deg, #eef1f4 34deg, #949ba6 76deg, #dadee4 124deg, #8b929d 166deg,  /* ds-ok 硬币的金属面,逐值照原型 */
       #e6e9ee 210deg, #8f96a1 258deg, #dfe3e8 306deg, #b4bac3 360deg),  /* ds-ok 硬币的金属面,逐值照原型 */
     #b4bac3;  /* ds-ok 硬币的金属面,逐值照原型 */
-  box-shadow: inset 0 0 48rpx rgba(18,22,28,.42),  /* ds-ok 硬币的金属面,逐值照原型 */
-              inset 0 4rpx 10rpx rgba(255,255,255,.55),  /* ds-ok 硬币的金属面,逐值照原型 */
-              inset 0 -6rpx 14rpx rgba(18,22,28,.3);  /* ds-ok 硬币的金属面,逐值照原型 */
+  box-shadow: inset 0 0 48rpx rgba(18,22,28,.42);  /* ds-ok 硬币的金属面,逐值照原型 */
 }
-.cf__svg { width: 100%; height: 100%; display: block; }
-.cf__face--a { transform: translateZ(14rpx); }
-.cf__face--b { transform: rotateX(180deg) translateZ(14rpx); }
+.cf__disc-t { font-size: var(--cy-type-page-title); font-weight: 800; color: var(--cy-color-text-on-light); }
 
-.cf__big { font-size: var(--cy-type-page-title); font-weight: 900; letter-spacing: -.6rpx; }   /* ds-ok 原型 .cnbig 30px */
-.cf__lab {
-  font-size: var(--cy-type-body);
-  opacity: .66;
-  line-height: 1.8;
-  white-space: pre-line;
-}
-.cf__hint {
+/* 台面下面:原型 .d3-out--short(min-height 66px,居中,行距 6px) */
+.cf__out {
+  width: 100%;
+  min-height: 127rpx;                        /* ds-ok 原型 66px */
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 16rpx;
-  font-size: var(--cy-type-label);
-  letter-spacing: 1.5rpx;                    /* ds-ok 原型 .06em */
-  opacity: .5;
+  gap: 12rpx;                                /* ds-ok 原型 6px */
 }
-.cf__hint-i {
-  width: 36rpx; height: 36rpx;
-  border: 4rpx solid currentColor;
-  border-radius: 10rpx;  /* ds-ok 硬币的金属面,逐值照原型 */
-  animation: cf-shake .9s ease-in-out infinite;
+/* 原型 .d3-big 900 26px/1.25 -.01em */
+.cf__big {
+  font-size: var(--cy-type-display);
+  font-weight: 900;
+  line-height: 1.25;
+  letter-spacing: -.01em;
+  transition: transform .5s cubic-bezier(.2, 1.2, .3, 1), opacity .5s cubic-bezier(.2, 1.2, .3, 1);   /* 原型 d3-pop */
 }
-@keyframes cf-shake {
-  0%, 100% { transform: rotate(-13deg); }    /* ds-ok 原型 cnshake ±13deg */
-  50%      { transform: rotate(13deg); }
+.cf--land .cf__big { transform: translateY(-38rpx) scale(1.18); opacity: 0; transition: none; }   /* ds-ok 原型 d3-pop 起点 -20px */
+/* 原型 .d3-lab 14px/1.75 mute,两行 */
+.cf__lab {
+  font-size: var(--cy-type-body);
+  line-height: 1.75;
+  color: var(--gk-mute, var(--pk-embed-sub));
+  white-space: pre-line;
 }
-.cf--reduced .cf__hint-i { animation: none; }
 
-/* 整屏可点就要有回应。只减淡不动别的 —— 这两屏点下去直接出结果,
-   没有回应的话人会以为没点着,于是连点,而连点在这儿意味着连抛。 */
+.cf--reduced .cf__cv, .cf--reduced .cf__big { transition: none; }
+
+/* 点硬币也抛:按下只减淡一点,不动别的 */
 .cf--press { opacity: .96; }

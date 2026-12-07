@@ -5,7 +5,7 @@
 <!-- ⚠️ --pk-top 必须把顶上这两行(限时条 / 还能错)算进去。原型里它们是 `flex:none`
      排在流里、天然把内容顶下去(见 .tlimit);我们为了让各屏自己刷底色做成了绝对定位,
      那就得手动让位 —— 2026-09-16 实证:限时条接通那天起,它正好压在题干上。 -->
-<view class="st st-tapsurface skin-{{skin || 'none'}} {{verdict ? 'st--verdict' : ''}} {{flash ? 'st--flash' : ''}}" wx:if="{{show}}" bindtap="onStageTap" hover-class="none" style="--pk-top:{{contentTop}}px;--pe-go:{{peGo}};--pe-on:{{peOn}}">
+<view class="st st-tapsurface gk-skin {{gkLook}} {{card ? 'gk-card' : ''}} {{reducedMotion ? 'pk--reduced' : ''}} skin-{{skin || 'none'}} {{verdict ? 'st--verdict' : ''}} {{flash ? 'st--flash' : ''}}" wx:if="{{show}}" bindtap="onStageTap" hover-class="none" style="--pk-top:{{contentTop}}px;--pe-go:{{peGo}};--pe-on:{{peOn}}">
   <view class="st__back" style="top:{{topPad + 12}}px" catchtap="onBack"
         aria-role="button" aria-label="退出这个玩法"
         hover-class="st__press" hover-stay-time="80"><cy-icon name="back" size="40" /></view>
@@ -15,7 +15,7 @@
        内嵌在故事流里时故事就在上面,与返回钮一起由 --pk-back-display:none 收起。占的是返回钮那一行本来空着的位置,不挪内容。 -->
   <view class="st__tex" aria-hidden="true"></view>
   <view class="st__head" wx:if="{{head}}" style="top:{{topPad + 12}}px" aria-role="text" aria-label="{{head.label}}">
-    <view class="st__head-k"><text class="st__head-s">{{head.station}}</text><text class="st__head-c" wx:if="{{head.chapter}}">{{head.chapter}}</text></view>
+    <view class="st__head-k"><view wx:if="{{kind}}" class="gk-badge gk-badge--{{kind}} {{verdict === 'win' || doneTap ? 'gk-badge--done' : ''}} {{reducedMotion ? 'pk--reduced' : ''}}" aria-hidden="true"><view class="gk-badge__i"></view></view><text class="st__head-s">{{head.station}}</text><text class="st__head-c" wx:if="{{head.chapter}}">{{head.chapter}}</text></view>
     <view class="st__head-l" wx:if="{{head.lead}}">{{head.lead}}</view>
   </view>
 
@@ -38,7 +38,11 @@
        内容的上边距改由 --pk-top 传给 .g-col(见 style/play-surface.wxss)—— 用
        topPad(真实状态栏高)算,不用 env():env(safe-area-inset-top) 在开发者工具里
        只有十几 px,照它调完真机会差三十多 px。 -->
+  <!-- 玩法卡框(2026-12-07 原型 inlineShell):内嵌时眉标写玩法名,右上角种类角标(判对后填满高亮色) -->
+  <view class="gk-k" wx:if="{{card && cardLabel}}">{{cardLabel}}</view>
+  <view wx:if="{{card && cardKind}}" class="gk-badge gk-badge--card gk-badge--{{cardKind}} {{verdict === 'win' || doneTap ? 'gk-badge--done' : ''}} {{reducedMotion ? 'pk--reduced' : ''}}" aria-hidden="true"><view class="gk-badge__i"></view></view>
   <view class="st__body"><slot></slot></view>
+  <view wx:if="{{card}}" class="gk-ring {{ringBad ? 'gk-ring--bad' : ''}} {{ringOn ? 'gk-ring--on' : ''}}" aria-hidden="true"></view>
 
   <cy-play-countin show="{{countingIn}}" bind:done="onCountedIn" />
   <cy-play-calibrate show="{{calibrating}}" label="{{calibrateLabel}}" ms="{{calibrateMs}}"

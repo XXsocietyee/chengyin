@@ -1,0 +1,43 @@
+// 陪伴角色被戳的那一跳(原型 pet3d.js 的 hop / squash / shake,三根弹簧):只写 transform,逐帧在渲染层算,不走 setData、不加关键帧。
+// 弹簧取 bouncy 一档(刚度 300 / 阻尼 20)。连戳第 n 下:1 跳 + 压扁;2 跳得更高 + 歪一下;3 以后摇头;5 以后只小跳。
+// 减少动态效果:什么都不动(换图和那句话照常)。
+// 宿主:<view class="cpn__actor" change:key="{{hop.run}}" key="{{pokeKey}}" data-rm="{{0|1}}">;pokeKey 末三位(% 8)= 第几连戳
+var K = 300;
+var C = 20;
+var DT = 1 / 60;
+
+function paint(ins, st) {
+  ins.setStyle({ transform: 'translate3d(0,' + (Math.round(st.y * 10) / 10) + 'px,0) rotate(' + (Math.round(st.r * 10) / 10) + 'deg) scale(' + (Math.round((2 - st.s) * 1000) / 1000) + ',' + (Math.round(st.s * 1000) / 1000) + ')' });
+}
+
+function tick(ins, owner) {
+  var st = ins.getState();
+  if (!st.running) return;
+  st.vy += (-K * st.y - C * st.vy) * DT;
+  st.y += st.vy * DT;
+  st.vs += (-K * (st.s - 1) - C * st.vs) * DT;
+  st.s += st.vs * DT;
+  st.vr += (-K * st.r - C * st.vr) * DT;
+  st.r += st.vr * DT;
+  var still = Math.abs(st.y) < 0.2 && Math.abs(st.vy) < 2 && Math.abs(st.s - 1) < 0.002 && Math.abs(st.vs) < 0.02 && Math.abs(st.r) < 0.1 && Math.abs(st.vr) < 1;
+  if (still) { st.y = 0; st.vy = 0; st.s = 1; st.vs = 0; st.r = 0; st.vr = 0; st.running = false; }
+  paint(ins, st);
+  if (st.running) owner.requestAnimationFrame(function () { tick(ins, owner); });
+}
+
+/** change:key —— pokeKey 每戳一下加 1 */
+function run(nv, ov, owner, ins) {
+  if (!ins || !(nv > 0)) return;
+  var ds = ins.getDataset();
+  if (ds.rm == 1) return;
+  var n = (nv % 8) || 1;
+  var st = ins.getState();
+  if (st.y === undefined) { st.y = 0; st.vy = 0; st.s = 1; st.vs = 0; st.r = 0; st.vr = 0; }
+  if (n <= 1) { st.vy -= 520; st.vs -= 1.6; }
+  else if (n === 2) { st.vy -= 640; st.vs -= 1.2; st.vr += (Math.floor(nv / 8) % 2 ? 1 : -1) * 260; }
+  else if (n < 5) { st.vy -= 300; st.vr += (Math.floor(nv / 8) % 2 ? 1 : -1) * 520; }
+  else { st.vy -= 200; }
+  if (!st.running) { st.running = true; owner.requestAnimationFrame(function () { tick(ins, owner); }); }
+}
+
+module.exports = { run: run, K: K, C: C };

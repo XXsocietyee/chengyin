@@ -90,7 +90,8 @@ test('游玩页模板:两张全屏层挂在游玩页上,菜单第一行是联系
   assert.match(wxml, /<include src="play-overlays.wxml" \/>/);
   assert.doesNotMatch(wxml, /orient-lifecycle\.wxml/);
   assert.doesNotMatch(wxml, /原局守卫申诉|记录号/);
-  const tools = wxml.slice(wxml.indexOf('<scroll-view class="tools tools--corner'));
+  // xfer-20261207 POP:业主「与 HTML 一模一样」—— 角菜单换成原型 openTools 底部卡 <tools-sheet>,行原样插在卡里,锚点跟着换
+  const tools = wxml.slice(wxml.indexOf('<tools-sheet wx:if="{{sessionToolsOpen}}"'));
   assert.ok(tools.indexOf('callPlayContact') < tools.indexOf('openThemeHistory'), '联系主办在菜单第一行');
   for (const word of ['我的角色', '本局用时', '当前得分', '同行者榜', '本次到达未记录', '暂列']) assert.ok(wxml.includes(word), word);
   assert.match(overlaysWxml, /aria-label="我的角色"/);

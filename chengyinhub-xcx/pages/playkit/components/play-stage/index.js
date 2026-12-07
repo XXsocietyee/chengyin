@@ -12,6 +12,7 @@
 
 const reducedMotionBehavior = require('../../../../behaviors/reduced-motion.js');
 const motion = require('../../../../utils/motion.js');
+const kitKind = require('../../utils/kit-kind.js');
 
 /** 剩余 / 总时长 → 条还剩多长。总时长缺失时画满,不能读成「已超时」。 */
 function limitPercent(leftSeconds, totalSeconds) {
@@ -31,6 +32,56 @@ function shellHeadOf(comp) {
     if (head && typeof head === 'object' && (head.station || head.chapter || head.lead)) return head;
   }
   return null;
+}
+
+/** 种类角标(2026-12-07 原型 gameskin.js):沿宿主往上找 cy-playkit 的 kit,认出是哪一类玩法。找不到 ⇒ '' 不画角标。 */
+function kindOfHost(comp) {
+  let owner = comp;
+  for (let i = 0; i < 3; i++) {
+    owner = owner && typeof owner.selectOwnerComponent === 'function' ? owner.selectOwnerComponent() : null;
+    if (!owner || !owner.data) return '';
+    const kit = owner.data.kit;
+    if (kit && typeof kit === 'object' && kit.type) return kitKind.kindOf(kit);
+  }
+  return '';
+}
+
+/* ---------- 玩法卡框(2026-12-07 原型 games.js inlineShell + gameskin.css,kitsA 车道) ----------
+ * 原型里嵌在故事流里的玩法是一张卡:眉标写玩法名、右上角种类角标、卡面颜色按外观 × 配色。
+ * 先只给问答 / 推理九种(本车道);其余玩法的内嵌布局各有自己的定高 / 绝对定位,由各自车道把 type 加进 CARD_TYPES 再开。 */
+const CARD_TYPES = { qa: true, hangman: true, branch: true, sort: true, match: true, classify: true, barter: true };
+/* 原型 KIT_LABEL(games.js);问答按模式分三种:选项 / 文字 / 听歌识曲(有题目音频),拍照模式是拍照打卡 */
+const KIT_LABEL = { hangman: '逐字猜词', branch: '分支剧情', sort: '排序', match: '连线', classify: '分类', barter: '以物换物' };
+function kitLabel(kit) {
+  if (!kit || !kit.type) return '';
+  if (kit.type === 'qa') {
+    const mode = String(kit.mode || '').toLowerCase();
+    if (mode === 'shot') return '拍照打卡';
+    if (mode === 'type') return '文字问答';
+    return kit.audioUrl ? '听歌识曲' : '选项问答';
+  }
+  return KIT_LABEL[kit.type] || '';
+}
+/** 玩家页根上的 lookClass(look--stardust … look-palette--blue)→ 台面上的 gk-look--* gk-pal--*(gk-looks.wxss 认) */
+function gkLookClass(lookClass) {
+  const s = ' ' + String(lookClass || '') + ' ';
+  const look = /\slook--([a-z]+)\s/.exec(s);
+  if (!look) return '';
+  const pal = /\slook-palette--([a-z]+)\s/.exec(s);
+  return 'gk-look--' + look[1] + ' gk-pal--' + (pal ? pal[1] : 'default');
+}
+/** 沿宿主往上:第一层是玩法组件(inline 属性),再往上找 cy-playkit 的 kit 与玩家页的 lookClass(最多五层) */
+function cardOfHost(comp) {
+  let owner = comp, inline = null, kit = null, lookClass = '';
+  for (let i = 0; i < 5; i++) {
+    owner = owner && typeof owner.selectOwnerComponent === 'function' ? owner.selectOwnerComponent() : null;
+    if (!owner || !owner.data) break;
+    if (inline === null && typeof owner.data.inline === 'boolean') inline = owner.data.inline;
+    if (!kit && owner.data.kit && typeof owner.data.kit === 'object' && owner.data.kit.type) kit = owner.data.kit;
+    if (typeof owner.data.lookClass === 'string') { lookClass = owner.data.lookClass; break; }
+  }
+  const card = !!(inline && kit && CARD_TYPES[kit.type]);
+  return { card, label: card ? kitLabel(kit) : '', kind: card ? kitKind.kindOf(kit) : '', look: gkLookClass(lookClass) };
 }
 
 /* 烧穿那一下的时长,与 WXSS 里 burnaway 同值;两边错开会出现「烧完了还停在黑屏上」 */
@@ -84,12 +135,28 @@ Component({
     peOn: 0,
     // 玩法外壳抬头(utils/game-shell.js shellHead):{ station, chapter, lead, label } 或 null
     head: null,
+    // 种类角标(utils/kit-kind.js):qa / reason / play / challenge / luck / scan;'' = 不画
+    kind: '',
+    // 玩法卡框(cardOfHost):内嵌时台面本身是一张卡,眉标 + 右上角种类角标;gkLook = 外观 × 配色类(gk-looks.wxss)
+    card: false,
+    cardLabel: '',
+    cardKind: '',
+    gkLook: '',
+    // 判定圈(原型 dither.js .dring):对 = 彩虹边亮一下,错 = 红边;只在卡框里
+    ringOn: false,
+    ringBad: false,
   },
   observers: {
     show: function (show) {
       /* 外壳抬头与 show 同一拍写进 data:第一帧就带着站名 / 引子画出来,不先空一帧再补(补的那一下就是跳动) */
       const head = show ? shellHeadOf(this) : null;
       if (head !== this.data.head) this.setData({ head });
+      const kind = show && head ? kindOfHost(this) : '';
+      if (kind !== this.data.kind) this.setData({ kind });
+      const c = show ? cardOfHost(this) : { card: false, label: '', kind: '', look: '' };
+      if (c.card !== this.data.card || c.label !== this.data.cardLabel || c.kind !== this.data.cardKind || c.look !== this.data.gkLook) {
+        this.setData({ card: c.card, cardLabel: c.label, cardKind: c.kind, gkLook: c.look });
+      }
       this._clearEnter();
       if (!show || this.data.reducedMotion) { if (this.data.peGo !== 1 || this.data.peOn) this.setData({ peGo: 1, peOn: 0 }); return; }
       this.setData({ peGo: 0, peOn: 1 });
@@ -130,7 +197,7 @@ Component({
         }
       } catch (e) { /* 读不到就用默认 44,不让一次读取失败把整屏顶掉 */ }
     },
-    detached() { this._stopAll(); this._stopServerDeadline(); this._clearEnter(); if (this._flashT) { clearTimeout(this._flashT); this._flashT = null; } },
+    detached() { this._stopAll(); this._stopServerDeadline(); this._clearEnter(); if (this._flashT) { clearTimeout(this._flashT); this._flashT = null; } if (this._ringT) { clearTimeout(this._ringT); this._ringT = null; } },
   },
   pageLifetimes: { hide() { this._stopTick(); this._stopServerDeadline(); },
     show() {
@@ -278,6 +345,16 @@ Component({
       if (this._flashT) clearTimeout(this._flashT);
       this.setData({ flash: true });
       this._flashT = setTimeout(() => { this._flashT = null; this.setData({ flash: false }); }, 60);
+      this.ring(true);
+    },
+
+    /** 判定圈(原型 dither.js .dring):卡框外一圈发丝边亮起再淡。对 = 彩虹 1.9s,错 = 红 0.7s。
+        只在卡框里;减弱动态不画(WXSS 里 .pk--reduced 直接藏)。玩法判对时调 stage.ring(false)。 */
+    ring(bad) {
+      if (!this.data.card || this.data.reducedMotion) return;
+      if (this._ringT) clearTimeout(this._ringT);
+      this.setData({ ringOn: true, ringBad: !!bad });
+      this._ringT = setTimeout(() => { this._ringT = null; this.setData({ ringOn: false }); }, bad ? 350 : 900);
     },
 
     /** 判定结束(通过 / 失败 / 超时)或玩法自判完成(doneTap)后整屏点一下继续 / 退出。向外冒泡跨组件,宿主 cy-playkit 接住收起。 */

@@ -16,9 +16,10 @@ const LEAD_ROWS = [
 
 /** 抽出游玩工具菜单(scroll-view.tools)的整段内容。2026-09-22 起它从底栏抽屉挪到故事流右上角。 */
 function toolsDrawer() {
-  const start = WXML.indexOf('<scroll-view class="tools');
+  // xfer-20261207 POP:业主「与 HTML 一模一样」—— 角菜单换成原型 openTools 底部卡 <tools-sheet>,行原样插在卡里,锚点跟着换
+  const start = WXML.indexOf('<tools-sheet wx:if="{{sessionToolsOpen}}"');
   assert.notEqual(start, -1, '找不到上滑工具抽屉');
-  const end = WXML.indexOf('</scroll-view>', start);
+  const end = WXML.indexOf('</tools-sheet>', start);
   assert.notEqual(end, -1, '工具抽屉没有闭合');
   return WXML.slice(start, end);
 }

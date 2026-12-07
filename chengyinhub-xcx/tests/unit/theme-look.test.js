@@ -111,7 +111,7 @@ test('画面风格(2026-10-30 业主,对齐原型 v7):预览常驻;风格 → �
   assert.ok(look.STORY_FONTS.some(f => f[0] === 'BOLD'), '新增粗斜字体')
   const java = read('../chengyinhub-system/src/main/java/com/chengyinhub/business/util/ThemeLook.java')
   assert.match(java, /STORY_FONTS = set\("HAND", "SONG", "KAI", "HEI", "BOLD"\)/)
-  assert.match(java, /PALETTES = set\("DEFAULT", "BLUE", "RED", "YELLOW", "WHITE"\)/)
+  assert.match(java, /PALETTES = set\("DEFAULT", "BLUE", "RED", "YELLOW", "WHITE", "XMAS"\)/) // xfer-20261207:+ 圣诞(只配星尘)
 
   const sheet = read('pages/publish/fabu/look-sheet.wxml')
   assert.match(sheet, /<cy-look-preview class="look-pin" embedded="\{\{true\}\}" show="\{\{lookSheetShow\}\}" look="\{\{lookView\.look\}\}" \/>/, '预览常驻、钉在顶部')
@@ -132,7 +132,7 @@ test('画面风格(2026-10-30 业主,对齐原型 v7):预览常驻;风格 → �
   tap('onLookPalette', { value: 'YELLOW' })
   tap('onLookFont', { value: 'BOLD' })
   assert.deepEqual(JSON.parse(page.data.formData.look), { style: 'PAPER', params: { paper: 'XUAN', grain: 'MEDIUM', stamp: 'VERIFIED' }, transition: 'AUTO', storyFont: 'BOLD', palette: 'YELLOW' })
-  assert.equal(page.data.lookView.summary, '纸本 · 黄 · 粗斜')
+  assert.equal(page.data.lookView.summary, '纸本 · 旧纸 · 粗斜', 'xfer-20261207:纸本的黄 = 旧纸')
   tap('onLookStyle', { value: 'CYBER' })
   const n = JSON.parse(page.data.formData.look)
   assert.equal(n.palette, 'YELLOW', '换风格:主题配色保留'); assert.equal(n.storyFont, 'BOLD', '换风格:字体保留'); assert.equal(n.params.neon, 'YELLOW_CYAN', '换风格:参数回新风格默认')
@@ -141,7 +141,7 @@ test('画面风格(2026-10-30 业主,对齐原型 v7):预览常驻;风格 → �
   const play = read('pages/play/index.js')
   assert.equal((play.match(/atmosphereClass\(this\._themePalette\(/g) || []).length, 3)
   const wxss = read('pages/play/index.wxss')
-  assert.match(wxss, /\.look--paper \.atmosphere--yellow\{ --atmo-bg:#E6DCC4;/, '纸本 × 黄 = 牛皮纸(原型 v7)')
+  assert.match(wxss, /\.look--paper \.atmosphere--yellow\{ --atmo-bg:#E4D0A6;/, '纸本 × 黄 = 旧纸(xfer-20261207 原型 palettes.css)')
   assert.ok(!/look-climate--\w+ \{ --look-bg/.test(wxss) && !/look-paper--(xuan|card) \{ --look-bg/.test(wxss), '参数不改底色')
   assert.match(wxss, /\.story-font--bold \.cy-story-hand \{[^}]*font-weight: 900; font-style: italic;/)
 
@@ -151,8 +151,8 @@ test('画面风格(2026-10-30 业主,对齐原型 v7):预览常驻;风格 → �
 
 test('星尘与末世优化(2026-10-30 业主):字处在环境里、浅底深色粒子、末世四种天气 + 每章时间段', () => {
   const surv = look.STYLES.find(s => s.value === 'SURVIVAL')
-  assert.deepEqual(surv.params[0].options.map(o => o[0]), ['CLEAR', 'RAIN', 'STORM', 'SAND'], '天气:晴 / 雨 / 雷暴 / 沙尘暴')
-  assert.deepEqual(Object.keys(fx.CLIMATE), ['CLEAR', 'RAIN', 'STORM', 'SAND'])
+  assert.deepEqual(surv.params[0].options.map(o => o[0]), ['CLEAR', 'RAIN', 'STORM', 'SAND', 'SNOW', 'FOG'], '天气:晴 / 雨 / 雷暴 / 沙尘暴 + 雪 / 雾(xfer-20261207)')
+  assert.deepEqual(Object.keys(fx.CLIMATE), ['CLEAR', 'RAIN', 'STORM', 'SAND', 'SNOW', 'FOG'])
   assert.ok(fx.CLIMATE.STORM.every(p => p.bolt), '雷暴每一段都会打闪')
   // 每章时间段:只在末世里,按章节顺序,尾部空的不存
   assert.deepEqual(look.normalizeLook({ style: 'SURVIVAL', times: ['dawn', '', 'dusk', ''] }).times, ['DAWN', '', 'DUSK'])
@@ -216,7 +216,7 @@ test('整流程走查修正(2026-10-30):预览带风格、故事流铺主题底�
   // 故事流根节点:章节故事流 chfull 一律铺本路线的章节 / 主题配色(2026-11-21 业主:别每条路线都同一种底);自由探索 fx-story 仍只给选过风格的主题
   const wxml = read('pages/play/index.wxml')
   assert.equal((wxml.match(/\{\{lookOn \? chapter\.atmosphereClass : ''\}\}/g) || []).length, 1, '自由探索 fx-story 一处')
-  assert.match(wxml, /<view class="chfull [^"]*\{\{chapter\.atmosphereClass\}\}" wx:if="\{\{chapterFull\}\}"/)
+  assert.match(wxml, /<view class="chfull [^"]*\{\{chapter\.atmosphereClass\}\}"(?: style="[^"]*")? wx:if="\{\{chapterFull\}\}"/)   // 2026-12-07 parity2:业主「必须和 HTML 原型一模一样」:根节点多了原型 World 背景图 style
   const look = read('pages/play/utils/play-look.js')
   assert.match(look, /lookOn: !look\.legacy/)
   assert.match(read('pages/play/index.wxss'), /\.fx-story\[class\*="atmosphere--"\]\{ background:var\(--atmo-bg\);/)
@@ -267,7 +267,8 @@ test('故事文字动效(2026-10-30 业主定稿原型 v3):每段滑进来播一
   assert.match(wxml, /<text wx:if="\{\{item\.chars\}\}" class="tfx__sr">\{\{item\.text\}\}<\/text>/, '拆成单字后整句仍给读屏')
   for (const fx of ['type', 'ink', 'gather', 'drop', 'wind', 'signal']) assert.match(wxss, new RegExp('\\.tfx--' + fx + '\\.is-in \\.tfx__c\\{'), fx + ' 在 is-in 时显形')
   for (const fx of ['glow', 'wipe', 'fog', 'neon', 'scan']) assert.match(wxss, new RegExp('\\.chfull__para\\.tfx--' + fx + '\\.is-in\\{'), fx)
-  const tfxCss = wxss.slice(wxss.indexOf('/* ===== 故事文字动效'))
+  const tfxStart = wxss.indexOf('/* ===== 故事文字动效'), tfxNext = wxss.indexOf('/* =====', tfxStart + 10)
+  const tfxCss = wxss.slice(tfxStart, tfxNext > 0 ? tfxNext : undefined).replace(/\/\*[\s\S]*?\*\//g, '')   // 2026-12-07 parity2:业主「必须和 HTML 原型一模一样」:后面各车道追加的原型样式不算在故事文字动效这一节里
   assert.ok(!/@keyframes|animation\s*:/.test(tfxCss), '只用过渡,不新增关键帧')
   assert.match(tfxCss, /\.play--reduced-motion \.tfx__c\{ transition:none; opacity:1;/)
 

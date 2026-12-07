@@ -1,5 +1,6 @@
 @import "/pages/playkit/style/play-surface.wxss";
 @import "/pages/playkit/style/letter-pool.wxss";
+@import "/pages/playkit/style/gk-kit.wxss";
 
 /* cy-playkit-hangman · 逐字猜词(UG-01,l-kits 2026-11-10 照 proto/game page.css .hang / .tiles / .tile / .hang__in,px × 2 = rpx)。
    问答暗版皮肤;整屏居中;格子 68×84rpx;圆角 / 切角 / 字体读主题外观 --lk-*,没有外观时落回皮肤色。 */
@@ -18,7 +19,7 @@
 .hm--inline .hm__stage { padding-bottom: 0; }
 .hm__q {
   font-family: var(--lk-fd, inherit);
-  font-size: var(--cy-type-sheet-title);  /* ds-ok 原型 .hang__q 22px */
+  font-size: var(--cy-type-section-title);  /* ds-ok 原型 .hang__q 22px */
   font-weight: var(--lk-fw, 800);
   letter-spacing: var(--lk-ls, normal);
   line-height: 1.5;
@@ -50,7 +51,7 @@
   clip-path: var(--lk-cut, none);
   background: var(--soft);
   font-family: var(--lk-fm, var(--cy-font-numeric));
-  font-size: var(--cy-type-sheet-title);   /* ds-ok 原型 .tile 20px */
+  font-size: var(--cy-type-display);   /* ds-ok 原型 .tile 20px */
   font-weight: 700;
   color: var(--ink);
   transition: transform var(--cy-motion-standard) var(--cy-ease-spring-soft, cubic-bezier(.34, 1.3, .64, 1)), background-color var(--cy-motion-standard) ease, border-color var(--cy-motion-standard) ease, color var(--cy-motion-standard) ease;
@@ -77,7 +78,7 @@
   background: var(--soft);
   text-align: center;
   font-family: var(--lk-fm, var(--cy-font-numeric));
-  font-size: var(--cy-type-section-title);   /* ds-ok 原型 18px */
+  font-size: var(--cy-type-card-title);   /* ds-ok 原型 18px */
   font-weight: 600;
   letter-spacing: .3em;
   color: var(--ink);
@@ -88,7 +89,7 @@
 .hm__err {
   min-height: 36rpx;
   margin-top: var(--cy-space-2);
-  font-size: var(--cy-type-label);
+  font-size: var(--cy-type-body);
   font-weight: 600;
   color: var(--cy-color-status-danger);
   opacity: 0;
@@ -120,3 +121,30 @@
 .hm__how-link { min-height: 88rpx; display: flex; align-items: center; padding: 0 var(--cy-space-3); font-size: var(--cy-type-body); color: var(--cy-color-play-accent); text-decoration: underline; }
 .hm__how-body { max-width: 100%; padding: var(--cy-space-3) var(--cy-space-4); box-sizing: border-box; border-radius: var(--cy-radius-md); border: 1rpx solid var(--cy-color-border-subtle); font-size: var(--cy-type-body); line-height: 1.5; color: var(--cy-color-text-secondary); }
 .hm__q, .hm__how, .hm__board, .hm__in, .hm__err, .hm__fb, .hm__pass { flex-shrink: 0; }
+
+/* ===== 2026-12-07 原型 games.js hangman(.hm / .hm__s / .hm__pool / .hm__k + gameskin.css)→ 正式,kitsA 车道 =====
+ * 题是卡题(左对齐 18px/700);格子 52×60px、圆角 14px、26px/600:已有字 = 高亮底,空格 = 墨色 9% 底 + 底边 2px 墨色 45%;
+ * 候选字 46px 方键、圆角 12px、墨色 7% 底、19px/600,间距 8px 居中折行。判错:56px 点阵 ✗ + 一句灰字;判对:✓ + 「补全了：…」。 */
+.hm { color: var(--gk-ink); }
+.hm__stage { align-items: stretch; padding-bottom: 0; }
+.hm__q { font-family: inherit; font-weight: 700; letter-spacing: -.005em; line-height: 1.4; text-align: left; color: var(--gk-ink); margin-bottom: 27rpx; } /* ds-ok 原型 .gk__t 14px */
+.hm__board { margin: 12rpx 0 35rpx; gap: 19rpx; justify-content: center; } /* ds-ok 原型 .hm 6px 0 18px / 10px */
+.hm__word-row { gap: 19rpx; }                                        /* ds-ok 原型 10px */
+.hm__cell { width: 100rpx; height: 115rpx; line-height: 115rpx; border: 0; border-radius: 27rpx; clip-path: none; font-family: inherit; font-weight: 600; color: var(--gk-ink); background: rgba(var(--gk-ink-rgb, 242,242,240), .09); box-shadow: inset 0 -4rpx 0 rgba(var(--gk-ink-rgb, 242,242,240), .45); } /* ds-ok 原型 .hm__s 52×60 / 14px / 9% / 2px 45% */
+.hm__cell.is-given, .hm__cell.is-typed { background: var(--gk-hi); color: var(--gk-on); box-shadow: none; }
+.hm__cell.is-active { box-shadow: inset 0 0 0 4rpx var(--gk-hi); }
+.hm__cell.is-ok { box-shadow: none; }
+.hm .lp__grid { max-width: none; margin-top: 0; gap: 15rpx; }        /* ds-ok 原型 .hm__pool gap 8px */
+.hm .lp__row { gap: 15rpx; }
+.hm .lp__key { flex: none; width: 88rpx; max-width: none; height: 88rpx; line-height: 88rpx; border: 0; border-radius: 23rpx; clip-path: none; background: rgba(var(--gk-ink-rgb, 242,242,240), .07); font-family: inherit; font-size: var(--cy-type-section-title); font-weight: 600; color: var(--gk-ink); } /* ds-ok 原型 .hm__k 46px / 12px / 7% / 19px */
+.hm .lp__key.is-used { opacity: .3; background: rgba(var(--gk-ink-rgb, 242,242,240), .07); }
+.hm .lp__clear { border-radius: var(--gk-btn-r, 48rpx); color: var(--gk-ink); } /* ds-ok 原型 .sbtn2 胶囊 */
+.hm__in { width: 100%; height: 100rpx; border: 0; border-radius: var(--gk-tr); clip-path: none; background: rgba(var(--gk-ink-rgb, 242,242,240), .08); font-family: inherit; color: var(--gk-ink); } /* ds-ok 原型 .gin 52px */
+.hm__in.is-wrong { box-shadow: inset 0 0 0 3rpx var(--cy-color-status-danger); }
+.hm__res { display: flex; flex-direction: column; align-items: center; margin-top: 31rpx; opacity: 1; transition: opacity .45s ease; } /* ds-ok 原型 .gres 16px */
+.hm__res--fade { opacity: 0; }
+.hm__res-m { margin: 8rpx 0 19rpx; }                                 /* ds-ok 原型 .gmark--d */
+.hm__err { min-height: 0; margin-top: 0; transform: none; font-weight: 500; line-height: 1.6; text-align: center; }
+.hm__fb { margin-top: 0; font-family: inherit; font-weight: 500; letter-spacing: 0; line-height: 1.6; }
+.hm__won-a { font-size: var(--cy-type-section-title); font-weight: 700; line-height: 1.4; color: var(--gk-ink); margin: 4rpx 0 8rpx; text-align: left; } /* ds-ok 原型 .gk-won__a 18px */
+.hm--won .hm__q, .hm--won .hm__board, .hm--won .hm__how { display: none; }

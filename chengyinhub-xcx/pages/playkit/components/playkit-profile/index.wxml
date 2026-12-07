@@ -1,63 +1,48 @@
-<!-- 出生登记:一张表填完就有了身份。头像可选、题目来自商家配置(1–8 条)。
-     整屏台面与十九个玩法共用 cy-play-stage(退出 / 判定屏都是它那套):
-     这一屏没有计时也没有次数,台面只负责退出与判定层。 -->
-<view class="pf-shell {{inline ? 'pf-shell--inline' : ''}}">
-<cy-play-stage id="cy-play-stage" skin="qadark" show="{{show}}" back-label="退出" bind:back="onClose">
-  <view class="pf g-col {{inline ? 'pf--inline' : ''}} {{reducedMotion ? 'pk--reduced' : ''}}">
-    <view class="g-kicker pe pe--blur">{{title || '出生登记'}}</view>
-    <view class="pf__lead pk-in" wx:if="{{lead}}">{{lead}}</view>
+<!-- cy-playkit-profile · 角色建档(2026-12-07 原型 web/src/world/games.js KIT.profile 一比一:
+     眉题 + 题目 + 每题一行小标签(.pf__l)+ 一个输入框(占位就是作者给的例子)+「建档」;
+     有一项空着 → 红叉「每一项都填一下」;服务端落档之后 → 绿勾「档案已建好，后面的故事会用到它」+ 继续)。
+     点选题(kind=pick)与头像位是线上配置,原型里没有:点选题用同一排短句胶囊,头像放在最后一行。 -->
+<cy-play-stage id="cy-play-stage" skin="none" show="{{show}}" back-label="退出" bind:back="onClose">
+  <view class="{{reducedMotion ? 'pk--reduced' : ''}} gk pf {{reducedMotion ? 'gk--reduced' : ''}} {{gkWon ? 'gk--won' : ''}} {{gkFlash ? 'gk--flash' : ''}}">
+    <view class="gk__ic gk-badge gk-badge--play {{done ? 'gk-badge--done' : ''}}" aria-hidden="true"><view class="gk-badge__i"></view></view>
+    <view class="gk__k">角色建档</view>
+    <view class="gk-won__a" wx:if="{{gkWon}}">{{gkWon}}</view>
+    <view class="gk__t">{{title || '给自己建一份档案'}}</view>
+    <view class="sub" wx:if="{{lead}}">{{lead}}</view>
 
-    <!-- 2026-09-24 按原型:刚交上去时答案一行行像墨迹写进档案(pf--inked),写完盖章 -->
-    <view class="pf__summary {{inked ? 'pf--inked' : ''}} pe pe--flipx">
-      <view class="pf__form-title">{{title || '登记表'}}</view>
-      <view class="pf__row pe pe--up" wx:for="{{summary}}" wx:key="key">
-        <text class="pf__row-label">{{item.label}}</text>
-        <text class="pf__row-answer {{item.answer ? 'is-filled' : ''}}" style="transition-delay:{{index * 0.25}}s">{{item.answer}}</text>
+    <block wx:for="{{rows}}" wx:key="key">
+      <view class="pf__l">{{item.label}}</view>
+      <input wx:if="{{item.kind !== 'pick'}}" class="gin" value="{{form[item.key]}}" maxlength="{{item.maxLength}}"
+             disabled="{{done}}" placeholder="{{item.placeholder}}" placeholder-class="gin__ph"
+             data-key="{{item.key}}" bindinput="onInput" aria-label="{{item.label}}" />
+      <view class="phrases pf__opts" wx:else>
+        <view class="phrase {{form[item.key] === opt.key ? 'pf__opt--on' : ''}}" wx:for="{{item.options}}" wx:for-item="opt" wx:key="key"
+              data-key="{{item.key}}" data-opt="{{opt.key}}" bindtap="onPick"
+              aria-role="radio" aria-checked="{{form[item.key] === opt.key}}"
+              hover-class="phrase--press" hover-stay-time="80">{{opt.label || opt.key}}</view>
       </view>
-    </view>
+    </block>
 
-    <view class="pf__progress" wx:if="{{!done}}">
-      <view class="pf__previous" wx:if="{{step > 0}}" bindtap="onPrevious" hover-class="pf__opt--press"
-            aria-role="button" aria-label="上一题">上一题</view>
-      <text wx:else></text>
-      <text>{{step + 1}} / {{totalSteps}}</text>
-    </view>
-
-    <!-- 头像是最后一步；上传成功后才允许提交必填头像。 -->
-    <view class="pf__ava" wx:if="{{avatarStep || (done && avatarUrl)}}" bindtap="onAvatar"
-          aria-role="button" aria-label="{{avatarUrl ? '换一张头像' : '选一张头像'}}"
-          hover-class="pf__ava--press" hover-stay-time="80">
-      <image wx:if="{{avatarUrl}}" class="pf__ava-img" src="{{avatarUrl}}" mode="aspectFill" />
-      <view wx:else class="pf__ava-ph"><cy-icon name="camera" size="52" /></view>
-      <view class="pf__ava-t">{{avatarUrl ? '换一张' : (avatarRequired ? '放一张照片' : '放张照片（可选）')}}<text class="pf__req" wx:if="{{avatarRequired}}" aria-hidden="true">*</text></view>
-    </view>
-
-    <view class="pf__qs pk-in pk-in--2" wx:if="{{currentQuestion && !done}}">
-      <view class="pf__q">
-        <view class="pf__label">
-          <text>{{currentQuestion.label || currentQuestion.key}}</text><text class="pf__req" aria-hidden="true">*</text>
-        </view>
-        <input wx:if="{{currentQuestion.kind !== 'pick'}}" class="pf__input"
-               value="{{form[currentQuestion.key]}}" maxlength="{{currentQuestion.maxLength || 12}}"
-               placeholder="写在这里" placeholder-class="pf__input-ph"
-               data-key="{{currentQuestion.key}}" bindinput="onInput"
-               aria-label="{{currentQuestion.label || currentQuestion.key}}" />
-        <view class="pf__opts" wx:if="{{currentQuestion.options.length}}">
-          <view class="pf__opt {{form[currentQuestion.key] === opt.key ? 'is-on' : ''}}"
-                wx:for="{{currentQuestion.options}}" wx:for-item="opt" wx:key="key"
-                data-key="{{currentQuestion.key}}" data-opt="{{opt.key}}" bindtap="onPick"
-                aria-role="radio" aria-checked="{{form[currentQuestion.key] === opt.key}}"
-                hover-class="pf__opt--press" hover-stay-time="80">{{opt.label || opt.key}}</view>
-        </view>
-        <view class="pf__count" wx:if="{{currentQuestion.kind !== 'pick'}}">{{form[currentQuestion.key].length || 0}} / {{currentQuestion.maxLength || 12}}</view>
+    <block wx:if="{{avatarEnabled}}">
+      <view class="pf__l">{{avatarRequired ? '放一张照片' : '放张照片（可选）'}}</view>
+      <view class="pf__ava" bindtap="onAvatar" aria-role="button" aria-label="{{avatarUrl ? '换一张头像' : '选一张头像'}}"
+            hover-class="phrase--press" hover-stay-time="80">
+        <image wx:if="{{avatarUrl}}" class="pf__ava-img" src="{{avatarUrl}}" mode="aspectFill" />
+        <cy-icon wx:else name="camera" size="44" />
       </view>
+    </block>
+
+    <view class="acts" wx:if="{{!done}}">
+      <view class="sbtn2 pri" bindtap="onSubmit" aria-role="button" aria-label="建档" hover-class="sbtn2--press" hover-stay-time="80">{{ctaLabel}}</view>
     </view>
 
-    <view class="pf__seal {{sealed ? 'is-on' : ''}}" wx:if="{{done}}" aria-role="text" aria-label="档案已提交，各项指标在范围内">各项指标在范围内</view>
+    <view class="gres pk-in {{gres.ok ? 'gres--ok' : 'gres--bad'}} {{gres.fade ? 'gres--fade' : ''}}" wx:if="{{gres}}" aria-role="status">
+      <view class="gmark {{gres.ok ? '' : 'gmark--no'}}" aria-label="{{gres.ok ? '正确' : '不对'}}">
+        <view class="gmark__ck" wx:if="{{gres.ok}}"></view>
+        <block wx:else><view class="gmark__x1"></view><view class="gmark__x2"></view></block>
+      </view>
+      <view class="gres__t" wx:if="{{gres.t}}">{{gres.t}}</view>
+      <view class="sbtn2 pri" wx:if="{{gres.ok}}" bindtap="onClose" aria-role="button" aria-label="继续" hover-class="sbtn2--press" hover-stay-time="80">继续</view>
+    </view>
   </view>
-
-  <view class="g-btn {{ctaDisabled ? 'g-btn--disabled' : ''}} {{inline ? 'pf__submit--inline' : ''}}" bindtap="onSubmit"
-        aria-role="button" aria-label="{{ctaLabel}}" aria-disabled="{{ctaDisabled}}"
-        hover-class="g-btn--press" hover-stay-time="80">{{ctaLabel}}</view>
 </cy-play-stage>
-</view>

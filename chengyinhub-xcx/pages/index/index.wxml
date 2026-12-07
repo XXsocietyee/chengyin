@@ -93,8 +93,9 @@
 
       <!-- 编辑精选：紧跟 Banner，作为首页第 2 磁吸屏 -->
       <view id="sec-reco" class="v3-sec v3-sec-reco v3-sec-snap" wx:if="{{recoHero || recoCards.length || listErr.recommendedTopicList || listLoading.recommendedTopicList}}" style="min-height:{{sectionMinH}}px;{{pm_recommendedTopicList === 1 ? '--pm-r:1;' : (pm_recommendedTopicList === 2 ? '--pm-r-d:.32s;--pm-r-s:1;' : '')}}">
-        <view class="v3-sec-head v3-sec-head--row">
+        <view class="v3-sec-head v3-sec-head--row v3-sec-head--tk">
           <text class="v3-sec-title">编辑精选</text>
+          <view class="v3-sec-tk" bindtap="goTickets" aria-role="button" aria-label="票夹，把编辑精选叠成一摞票" hover-class="cy-pressed" hover-stay-time="80">票夹</view>
         </view>
         <!-- 首页分类 Tab：只保留「自由探索」和「城市定向」两种 -->
         <view class="v3-cat-tabs">

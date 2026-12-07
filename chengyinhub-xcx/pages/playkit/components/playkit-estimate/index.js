@@ -1,4 +1,4 @@
-// cy-playkit-estimate · 猜数字(逐块照抄原型 playkit.html 的 GAMES.estimate)
+// cy-playkit-estimate · 猜数字(2026-12-07 改照原型 web/src/world/games.js KIT.estimate:大数字 + 滑条 + 「就猜这个」)
 //
 // 是**滚筒**不是输入框。屏上只留三个数:中间那个是实的,上下两个是它的镜像 ——
 // 翻过来、发虚、发淡。上一版我做成打字输入,那是另一个玩法:
@@ -14,6 +14,7 @@
 
 const reducedMotionBehavior = require('../../../../behaviors/reduced-motion.js');
 const motion = require('../../../../utils/motion.js');
+const gkResult = require('../../utils/gk-result.js');
 
 /** 滚筒的刻度。
  *  ★ 它是**滚轮**:中间是 500,上下就该是 499 和 501。跳着走的话那不叫滚轮,
@@ -83,6 +84,15 @@ function usedTries(attempts, tier) {
   return tier === 'HIT' ? Math.max(0, n - 1) : n;
 }
 
+/** 原型的结果句:按档位一句 + 「答案是 X 单位」。档位与真值都来自服务端回执(交之前不在客户端)。 */
+const TIER_WORD = { HIT: '几乎猜中！', CLOSE: '很接近。', MISS: '差得有点多。' };
+function okLine(r) {
+  const o = r || {};
+  if (!o.tier) return '';
+  const answer = fmt(o.answer);
+  return (TIER_WORD[o.tier] || TIER_WORD.MISS) + (answer !== '' ? '答案是 ' + answer + (o.unit ? ' ' + o.unit : '') : '');
+}
+
 /** 开局停在哪一格:量程正中。停在 0 会让人以为还没开始,停在答案附近是作弊。 */
 function initialIndex(ticks) {
   return ticks.length ? Math.floor(ticks.length / 2) : 0;
@@ -118,16 +128,19 @@ Component({
     failureSeq: { type: Number, value: 0 },
   },
   data: {
-    ticks: [],
-    pickerValue: [0],
-    curText: '0', prevText: '', nextText: '',
+    index: 0,
+    lastIndex: 0,
+    ratio: 0,
+    curText: '0',
     locked: false,
     submitting: false,
     result: null,
-    retry: null,
     used: 0,
-    hit: false,
+    gres: null,
+    gkWon: '',
+    gkFlash: false,
   },
+  lifetimes: { detached() { gkResult.clearTimers(this); } },
   observers: {
     failureSeq: function (value) {
       if (!value || this.data.locked) return;
@@ -137,30 +150,26 @@ Component({
     'submitted, tier, guess, answer, reveal, unit, attempts': function (submitted, tier, guess, answer, reveal, unit, attempts) {
       const result = resultLine({ submitted, tier, guess, answer, reveal, unit });
       const retry = retryLine({ submitted, tier, attempts });
-      // 只认本机刚交上去的那一次回执(重进页面带着旧回执不闪、不弹判定屏)
+      // 只认本机刚交上去的那一次回执(重进页面带着旧回执不再震)
       const fresh = !!this._pending && Number(attempts) > (this._seenAttempts || 0);
       if (fresh) this._pending = false;
       this._seenAttempts = Number(attempts) > 0 ? Number(attempts) : 0;
-      this.setData({ retry, used: usedTries(attempts, tier), hit: !!result && tier === 'HIT', submitting: false });
-      // 新的一次没猜中:台面淡红闪一下(stage.nudge);新的一次猜中:台面的「通过」判定屏,整屏点一下继续
-      const stage = fresh && tier && typeof this.selectComponent === 'function' ? this.selectComponent('#cy-play-stage') : null;
-      if (stage && tier !== 'HIT' && stage.nudge) stage.nudge();
-      if (stage && tier === 'HIT' && result && stage.win) stage.win(result.detail || result.head);
-      // 第十二轮 k7 N2:服务端把这一局重开了(回执从「交过」回到「没交」)⇒ 解锁,「就这个数」重新能交。
-      // 以前 locked 只增不减,重开后按钮要么不见、要么点了不发,只能退出再进
+      // 第十二轮 k7 N2:服务端把这一局重开了(回执从「交过」回到「没交」)⇒ 解锁,「就猜这个」重新能交
       const reset = !result && !!this.data.result;
-      this.setData({ result, locked: !!result || (!reset && this.data.locked) });
+      this._retry = retry;
+      this.setData({ used: usedTries(attempts, tier), submitting: false, result, locked: !!result || (!reset && this.data.locked) });
+      if (result) gkResult.ok(this, okLine({ tier, answer, unit }), { silent: !fresh, won: '猜 ' + fmt(guess) + (unit || '') });   // 原型 result '猜 ' + r.value + d.unit
+      else if (fresh && retry) gkResult.bad(this, retry.head);
+      else if (reset) gkResult.reset(this);
       // L02-042
-      if (result && this._ticks) { const g = nearestIndex(this._ticks, guess); this.setData({ pickerValue: [g] }); this._paint(g); }
+      if (result && this._ticks) this._paint(nearestIndex(this._ticks, guess));
     },
     'show, min, max': function (show, min, max) {
       if (!show) { this._begunSig = null; if (this.data.submitting) this.setData({ submitting: false }); return; }
       const ticks = buildTicks(min, max);
-      const i = (this.data.result || this.data.retry) ? nearestIndex(ticks, this.data.guess) : initialIndex(ticks);
+      const i = (this.data.result || this._retry) ? nearestIndex(ticks, this.data.guess) : initialIndex(ticks);
       this._ticks = ticks;
-      this.setData({
-        ticks, pickerValue: [i], locked: !!this.data.result, submitting: false,
-      });
+      this.setData({ lastIndex: Math.max(0, ticks.length - 1), locked: !!this.data.result, submitting: false });
       this._paint(i);
       // L02-036
       const sig = min + ':' + max;
@@ -177,26 +186,23 @@ Component({
     _resultLine: resultLine,
     _retryLine: retryLine,
     _usedTries: usedTries,
+    _okLine: okLine,
 
-    /** 三条道各画一个数。上下两条是镜像,内容就是相邻的那个数。 */
+    /** 大数字 + 滑钮位置一起跟着当前格走。 */
     _paint(i) {
       const t = this._ticks || [];
-      this._index = i;
-      this.setData({
-        curText: String(t[i] == null ? '' : t[i]),
-        prevText: String(t[i - 1] == null ? '' : t[i - 1]),
-        nextText: String(t[i + 1] == null ? '' : t[i + 1]),
-      });
+      const last = Math.max(0, t.length - 1);
+      const k = Math.max(0, Math.min(last, Number(i) || 0));
+      this._index = k;
+      this.setData({ index: k, ratio: last > 0 ? Number((k / last).toFixed(4)) : 0, curText: String(t[k] == null ? '' : t[k]) });
     },
 
-    onScroll(e) {
-      const i = Number((e.detail.value || [])[0]) || 0;
+    onSlide(e) {
+      const i = Number(e.detail && e.detail.value) || 0;
       if (i === this._index) return;
       // L02-042
-      if (this.data.locked) { this.setData({ pickerValue: [this._index] }); return; }
+      if (this.data.locked) { this._paint(this._index); return; }
       this._paint(i);
-      // 每过一格给一下轻触感 —— 滚筒有没有"咔哒"是它像不像实物的关键
-      motion.haptic({ reducedMotion: this.data.reducedMotion, type: 'light' });
     },
 
     onSubmit() {
@@ -210,6 +216,7 @@ Component({
     },
 
     onVerdict(e) { this.triggerEvent('verdict', e.detail); },
+    // 「继续」与退出同一个出口:宿主收起玩法;故事流里已可继续就接着走(pages/play closePlayKit)
     onClose() { this.triggerEvent('close'); },
   },
 });

@@ -1,63 +1,43 @@
-<!-- 调音台 · 2026-11-24 业主批准原型(第 6 站「谁把声音删掉了」):几条轨各一行,行里是装饰波形与静音开关;
-     点行 = 选中,点开关 = 开 / 关这一轨;底下只有一颗「就是这一轨」,选中的那一轨开着才点得了。
-     答对:台面「通过」章,点任意处收章,露出复原前 / 复原后对比卡。 -->
-<cy-play-stage id="cy-play-stage" skin="qadark" show="{{show}}" back-label="退出"
+<!-- cy-playkit-mixer · 调音台(2026-12-07 原型 web/src/world/games.js KIT.mixer 一比一:
+     眉题 + 题目 +「▶ 播放这一段」+ 一排四列推子;点哪一轨就是说「被静音的是它」——
+     对了绿圈 +「对，X被静音了」+ 继续;错了那一轨变淡 + 红叉「X一直在响」)。判定在服务端。 -->
+<cy-play-stage id="cy-play-stage" skin="none" show="{{show}}" back-label="退出"
                tries="{{maxTries}}" used="{{passed ? 0 : attempts}}" bind:back="onClose">
-  <view class="g-col mx {{reducedMotion ? 'pk--reduced mx--reduced' : ''}}">
-    <view class="mx__title pe pe--blur">{{title}}</view>
+  <view class="{{reducedMotion ? 'pk--reduced' : ''}} gk {{reducedMotion ? 'gk--reduced mx--reduced' : ''}} {{gkWon ? 'gk--won' : ''}} {{gkFlash ? 'gk--flash' : ''}}">
+    <view class="gk__ic gk-badge gk-badge--play {{passed ? 'gk-badge--done' : ''}}" aria-hidden="true"><view class="gk-badge__i"></view></view>
+    <view class="gk__k">调音台</view>
+    <view class="gk-won__a" wx:if="{{gkWon}}">{{gkWon}}</view>
+    <view class="gk__t">{{title}}</view>
 
-    <view class="mx__list" wx:if="{{phase === 'play'}}">
-      <view class="mx__row {{item.on ? '' : 'is-muted'}} {{selectedId === item.id ? 'is-on' : ''}} pe pe--up"
-            wx:for="{{rows}}" wx:key="id">
-        <view class="mx__pick" data-id="{{item.id}}" bindtap="onPick"
-              aria-role="radio" aria-checked="{{selectedId === item.id}}"
-              aria-label="{{item.label}}{{item.on ? '' : '，静音'}}"
-              hover-class="mx__press" hover-stay-time="80">
-          <view class="mx__dot" aria-hidden="true"></view>
-          <view class="mx__name">{{item.label}}</view>
-          <view class="mx__wave" aria-hidden="true">
-            <view class="mx__bar" wx:for="{{item.bars}}" wx:for-item="h" wx:for-index="bi" wx:key="bi" style="height:{{h}}%"></view>
-            <view class="mx__strike"></view>
-          </view>
-        </view>
-        <view class="mx__sw" data-id="{{item.id}}" catchtap="onSwitch"
-              aria-role="switch" aria-checked="{{item.on}}" aria-label="{{item.label}}{{item.on ? '，开着' : '，静音'}}"
-              hover-class="mx__press" hover-stay-time="80">
-          <view class="mx__state" wx:if="{{!item.on}}">静音</view>
-          <view class="mx__track"><view class="mx__thumb"></view></view>
-        </view>
+    <view class="acts mx__acts">
+      <view class="sbtn2 {{hasAudio ? '' : 'sbtn2--off'}}" bindtap="onPlay"
+            aria-role="button" aria-label="{{playing ? '停止播放' : '播放这一段'}}" aria-disabled="{{!hasAudio}}"
+            hover-class="sbtn2--press" hover-stay-time="80"><view class="mx__mark {{playing ? 'mx__mark--stop' : ''}}" aria-hidden="true"></view>{{playing ? '停止' : '播放这一段'}}</view>
+    </view>
+
+    <view class="mx">
+      <view class="mx__t {{item.state}} {{submitting && selectedId === item.id ? 'mx__t--busy' : ''}}" wx:for="{{rows}}" wx:key="id"
+            data-id="{{item.id}}" bindtap="onPick"
+            aria-role="button" aria-label="被静音的是{{item.label}}" aria-disabled="{{locked || submitting || !!cooldownLeft}}"
+            hover-class="{{locked ? 'none' : 'mx__press'}}" hover-stay-time="80">
+        <view class="mx__f" aria-hidden="true"><view class="mx__k" style="bottom:{{item.h}}%"></view></view>
+        <text class="mx__l">{{item.label}}</text>
       </view>
     </view>
 
-    <view class="mx__fb" wx:if="{{phase === 'play' && feedback}}" aria-role="alert">{{feedback}}</view>
-    <view class="pk-cd" wx:if="{{phase === 'play' && cooldownLeft > 0}}" aria-live="polite">
+    <view class="pk-cd" wx:if="{{cooldownLeft && !passed}}" aria-live="polite">
       <text class="pk-cd__t">线索核对冷却中，{{cooldownLeft}} 秒后可再次提交</text>
       <view class="pk-cd__bar"><view class="pk-cd__fill" style="transform:scaleX({{cooldownPct / 100}})"></view></view>
     </view>
 
-    <view class="ab" wx:if="{{phase === 'ab'}}">
-      <view class="ab__seg">
-        <view class="ab__s {{seg === 'before' ? 'is-on' : ''}}" data-seg="before" bindtap="onSeg"
-              aria-role="button" aria-label="复原前，{{seg === 'before' && playing ? '点一下停' : '点一下播放'}}"
-              hover-class="mx__press" hover-stay-time="80">复原前</view>
-        <view class="ab__s {{seg === 'after' ? 'is-on' : ''}}" data-seg="after" bindtap="onSeg"
-              aria-role="button" aria-label="复原后，{{seg === 'after' && playing ? '点一下停' : '点一下播放'}}"
-              hover-class="mx__press" hover-stay-time="80">复原后</view>
+    <view class="gres pk-in {{gres.ok ? 'gres--ok' : 'gres--bad'}} {{gres.fade ? 'gres--fade' : ''}}" wx:if="{{gres}}" aria-role="status">
+      <view class="gmark {{gres.ok ? '' : 'gmark--no'}}" aria-label="{{gres.ok ? '正确' : '不对'}}">
+        <view class="gmark__ck" wx:if="{{gres.ok}}"></view>
+        <block wx:else><view class="gmark__x1"></view><view class="gmark__x2"></view></block>
       </view>
-      <view class="ab__viz {{seg === 'after' ? 'is-after' : ''}}" aria-hidden="true">
-        <view class="ab__bar" wx:for="{{abBars}}" wx:for-item="h" wx:for-index="bi" wx:key="bi" style="height:{{h}}%"></view>
-        <view class="ab__track {{playing ? 'is-run' : ''}}" style="transform:translateX({{head}}%)"><view class="ab__head"></view></view>
-      </view>
-      <view class="ab__cap" aria-live="polite">{{seg === 'after' ? captionAfter : captionBefore}}</view>
+      <view class="gres__t" wx:if="{{gres.t}}">{{gres.t}}</view>
+      <view class="gres__t mx__cap" wx:if="{{gres.ok && captionAfter}}">{{captionAfter}}</view>
+      <view class="sbtn2 pri" wx:if="{{gres.ok}}" bindtap="onClose" aria-role="button" aria-label="继续" hover-class="sbtn2--press" hover-stay-time="80">继续</view>
     </view>
   </view>
-
-  <view wx:if="{{phase === 'play' && !finished}}" class="g-btn {{ready && !submitting && !cooldownLeft ? '' : 'g-btn--disabled'}} pe pe--up" bindtap="onConfirm"
-        aria-role="button" aria-label="{{submitting ? '提交中' : (cooldownLeft ? cooldownLeft + ' 秒后可提交' : '就是这一轨')}}" aria-disabled="{{!ready || submitting || !!cooldownLeft}}" hover-class="g-btn--press" hover-stay-time="80">
-    <text wx:if="{{cooldownLeft}}">{{cooldownLeft}}s 后可重试</text><text wx:else>就是这一轨</text>
-  </view>
-
-  <view class="mx__edge {{edge ? 'is-on' : ''}} {{reducedMotion ? 'mx__edge--reduced' : ''}}" aria-hidden="true"></view>
-  <view wx:if="{{phase === 'stamp'}}" class="mx__catch" bindtap="onStampTap"
-        aria-role="button" aria-label="通过，点一下继续" hover-class="mx__press" hover-stay-time="80"></view>
 </cy-play-stage>

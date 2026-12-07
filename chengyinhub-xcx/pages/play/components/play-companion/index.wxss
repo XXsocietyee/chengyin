@@ -1,0 +1,24 @@
+/* cy-play-companion · 陪伴角色浮卡。颜色全走 token / 外观变量(--lk-*,没有外观落回玩家深色系);无描边、无关键帧。
+   换姿势只动 opacity,跳只动 transform(hop.wxs)。 */
+.cpn { position: fixed; left: 0; top: 0; right: 0; bottom: 0; z-index: var(--cy-z-sheet); display: flex; align-items: flex-end; justify-content: center;
+  padding: 0 var(--cy-page-x) calc(env(safe-area-inset-bottom) + var(--cy-space-5)); box-sizing: border-box; background: var(--cy-color-overlay); }
+.cpn__scrim { position: absolute; left: 0; top: 0; right: 0; bottom: 0; }   /* 压暗在 .cpn 自己身上,这一层只接「点空白处收起」 */
+.cpn__card { position: relative; width: 100%; display: flex; flex-direction: column; align-items: center; gap: var(--cy-space-3);
+  padding: var(--cy-space-5) var(--cy-space-5) var(--cy-space-4); box-sizing: border-box; border-radius: var(--lk-r, var(--cy-radius-xl));
+  background: var(--lk-card, var(--cy-color-bg-elevated)); color: var(--lk-ink, var(--cy-color-text-primary)); }
+.cpn__bub { align-self: stretch; min-height: 88rpx; padding: var(--cy-space-3) var(--cy-space-4); box-sizing: border-box; border-radius: var(--cy-radius-lg);
+  background: var(--lk-ctl, var(--cy-color-bg-surface-strong)); font-size: var(--cy-type-body); line-height: 1.6; }
+.cpn__stage { position: relative; width: 400rpx; height: 440rpx; display: flex; align-items: flex-end; justify-content: center; }
+.cpn__stage--press { opacity: .96; }
+.cpn__scrim--press { opacity: .96; }
+.cpn__actor { position: relative; width: 360rpx; height: 400rpx; transform-origin: 50% 100%; z-index: 1; }
+.cpn__img { position: absolute; left: 0; top: 0; width: 100%; height: 100%; transition: opacity .18s ease; }
+.cpn__img.is-off { opacity: 0; }
+.cpn__shadow { position: absolute; left: 25%; right: 25%; bottom: 0; height: 28rpx; border-radius: 50%;
+  background: radial-gradient(50% 50% at 50% 50%, rgba(0, 0, 0, .35) 0%, rgba(0, 0, 0, 0) 100%); } /* ds-ok 接触阴影,装饰值 */
+.cpn__who { display: flex; flex-direction: column; align-items: center; gap: var(--cy-space-1); text-align: center; }
+.cpn__n { font-size: var(--cy-type-section-title); font-weight: 700; }
+.cpn__d { font-size: var(--cy-type-caption); color: var(--lk-mute, var(--cy-color-text-secondary)); }
+.cpn__btn { align-self: stretch; min-height: 96rpx; display: flex; align-items: center; justify-content: center; border-radius: var(--cy-radius-pill);
+  background: var(--lk-a, var(--cy-comp-btn-primary-bg)); color: var(--lk-bg, var(--cy-comp-btn-primary-fg)); font-size: var(--cy-type-button); font-weight: 700; }
+.cpn__btn--press { opacity: .88; }
