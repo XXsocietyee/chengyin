@@ -300,6 +300,56 @@ class PlayKitPhotoCheckRuntimeTest {
         assertNoNewPhotoEffects();
     }
 
+    // ==================== 2026-12-07 AI 参考分投影(客户端读 photoCheck.aiScore,缺失即不出分) ====================
+
+    @Test
+    void AI参考分_模型判过时投影置信度与理由() {
+        session = running(CHECK_CONFIG);
+        arm();
+        modelSays("{\"pass\":true,\"confidence\":86,\"reason\":\"窗框和街景都在画面里\"}");
+
+        Map<?, ?> kit = kit(act("photo-ai-1"));
+        Map<?, ?> ai = (Map<?, ?>) kit.get("aiScore");
+        assertTrue(ai != null, "模型真给了「拍到了」就要有参考分:" + kit);
+        assertEquals(86, ai.get("score"));
+        assertTrue(String.valueOf(ai.get("comment")).contains("窗框"));
+        assertEquals("最终以商家审核为准", ai.get("note"));
+    }
+
+    @Test
+    void AI参考分_模型说没拍到不给分_不把否定置信度当分数() {
+        session = running(CHECK_CONFIG);
+        arm();
+        modelSays("{\"pass\":false,\"confidence\":92,\"reason\":\"只有一堵墙\"}");
+
+        Map<?, ?> kit = kit(act("photo-ai-no-1"));
+        assertFalse(kit.containsKey("aiScore"), "否定结论的 92 不是 92 分:" + kit);
+    }
+
+    @Test
+    void AI参考分_降级与未提交都不给分() {
+        session = running(CHECK_CONFIG);
+        arm();
+        modelHasNoKey();
+        Map<?, ?> kit = kit(act("photo-ai-degraded-1"));
+        assertFalse(kit.containsKey("aiScore"), "拿不到结论不造占位分:" + kit);
+
+        com.fasterxml.jackson.databind.node.ObjectNode untouched = new com.fasterxml.jackson.databind.ObjectMapper().createObjectNode();
+        assertEquals(null, AdvancedGameRuntimeServiceImpl.photoAiScore(untouched), "还没拍过不出分");
+        assertEquals(null, AdvancedGameRuntimeServiceImpl.photoAiScore(null));
+    }
+
+    @Test
+    void AI参考分_老会话没有lastModelPass时只认verdict_PASS() {
+        com.fasterxml.jackson.databind.ObjectMapper json = new com.fasterxml.jackson.databind.ObjectMapper();
+        com.fasterxml.jackson.databind.node.ObjectNode legacyPass = json.createObjectNode()
+                .put("tries", 1).put("degraded", false).put("verdict", "PASS").put("lastConfidence", 77).put("lastReason", "拍到了");
+        assertEquals(77, AdvancedGameRuntimeServiceImpl.photoAiScore(legacyPass).get("score"));
+        com.fasterxml.jackson.databind.node.ObjectNode legacyReject = json.createObjectNode()
+                .put("tries", 1).put("degraded", false).put("lastConfidence", 77).put("lastReason", "没拍到");
+        assertEquals(null, AdvancedGameRuntimeServiceImpl.photoAiScore(legacyReject));
+    }
+
     // ==================== 通过 / 兜底 / 降级后恢复 ====================
 
     @Test
