@@ -136,3 +136,26 @@ image.tb-avatar{background:transparent}
 
 /* L02-114(业主 2026-11-24 默认 A):背包与玩家操作 9 个半屏共用的玩家配色,原先逐个内联在 style 上;只有 --cy-comp-sheet-max-h 随顶栏变,仍内联 */
 .tb-player-sheet{--cy-comp-sheet-blur:0px;--cy-comp-sheet-role-glass:var(--cy-comp-sheet-player-glass);--cy-comp-sheet-role-text:var(--cy-comp-sheet-player-text);--cy-comp-sheet-role-text-secondary:var(--cy-comp-sheet-player-text-secondary);--cy-comp-sheet-role-muted:var(--cy-comp-sheet-player-muted);--cy-comp-sheet-role-surface:var(--cy-comp-sheet-player-surface);--cy-comp-sheet-role-divider:var(--cy-comp-sheet-player-divider);--cy-comp-sheet-role-btn-bg:var(--cy-comp-sheet-player-text);--cy-comp-sheet-role-btn-fg:var(--cy-comp-sheet-player-page);}
+/* parity-20261207 原型背包(stop.js openBag + stats.js / stamps.js 的 .bag2,390 宽稿 ×1.923rpx),只作用于选过外观的主题(.tb-proto):
+   小标「背包」+ 关闭圆钮;三格读数卡(数值在上、名在下、细条);整宽分段页签;物品一行三格方块。
+   2026-12-07 业主「和 HTML 一样」取代 11-10 的「一行两格」。 */
+.tb-proto .tb-head__title { font-size: 23rpx; font-weight: 600; color: var(--cy-comp-sheet-player-text-secondary, rgba(255,255,255,.6)); } /* ds-ok 原型 .sh__k */
+.tb-proto .tb-summary { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 15rpx; padding: 0; background: none; box-shadow: none; }
+.tb-proto .tb-summary > .tb-purpose, .tb-proto .tb-summary > .tb-total, .tb-proto .tb-summary > .tb-slots, .tb-proto .tb-summary > .tb-meter { grid-column: 1 / -1; order: 2; }
+.tb-proto .tb-summary .tb-row { flex-direction: column; align-items: flex-start; gap: 6rpx; padding: 18rpx 20rpx 16rpx; border-top: none; border-radius: 24rpx; background: rgba(255,255,255,.06); } /* ds-ok 原型 .stat */
+.tb-proto .tb-summary .tb-row .tb-avatar { display: none; }
+.tb-proto .tb-summary .tb-row .tb-value { order: -1; font-size: 38rpx; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; } /* ds-ok 原型定值 */
+.tb-proto .tb-summary .tb-row .tb-value-max { display: none; }
+.tb-proto .tb-summary .tb-row .tb-copy { width: 100%; }
+.tb-proto .tb-summary .tb-row .tb-name { font-size: 21rpx; font-weight: 600; opacity: .7; }
+.tb-proto .tb-pills { flex-wrap: nowrap; gap: 0; padding: 6rpx; border-radius: 28rpx; background: rgba(255,255,255,.07); } /* ds-ok 原型 .bag2__tabs */
+.tb-proto .tb-pill { flex: 1; min-height: 80rpx; border-radius: 22rpx; background: transparent; font-size: 27rpx; font-weight: 600; } /* ds-ok 原型定值 */
+.tb-proto .tb-pill.is-selected { background: var(--cy-comp-sheet-player-text); color: var(--cy-comp-sheet-player-page); }
+.tb-proto .tb-items { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 15rpx; }
+.tb-proto .tb-item { border-radius: 24rpx; box-shadow: inset 0 0 0 2rpx rgba(255,255,255,.06); } /* ds-ok 原型 .slot */
+.tb-proto .tb-item--empty { background: rgba(255,255,255,.05); } /* ds-ok 原型 .slot 空格 */
+.tb-proto .tb-summary > .tb-purpose { display: none; }
+.tb-proto .tb-summary > .tb-total { margin-top: 10rpx; font-size: 23rpx; font-weight: 600; opacity: .7; } /* ds-ok 原型「已用 n / 6 格」 */
+.tb-proto .tb-summary > .tb-total .tb-total-unit { font-size: 23rpx; }
+.tb-proto .tb-summary > .tb-slots { display: flex; justify-content: flex-end; gap: 8rpx; margin-top: -30rpx; }
+.tb-proto .tb-summary .tb-slot { flex: none; width: 30rpx; height: 8rpx; border-radius: 4rpx; } /* ds-ok 原型格数短划 */

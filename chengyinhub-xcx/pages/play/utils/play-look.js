@@ -63,6 +63,8 @@ function methods() {
       const top = this._storyTop || 0, max = Math.max(1, (this._storyScrollH || 0) - H);
       protoWorld.set(this._pworld, top / max, this._pworldTop == null ? 0 : top - this._pworldTop);
       this._pworldTop = top;
+      // 画布在开发者工具里压在所有层之上:背包 / 工具抽屉 / 弹层开着时不画动的那层(背景图照旧)
+      if (this.data.themeBackpackOpen || this.data.sessionToolsOpen || this.data.playKit.show || this.data.chapterGate.show) return;
       protoWorld.draw(this._pworld, ctx, Date.now(), !!this.data.reducedMotion);
     },
     /** 读不懂的值回落默认(星尘 + 光圈 + 手写),老主题外观不变。 */

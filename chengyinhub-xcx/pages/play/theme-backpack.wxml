@@ -1,6 +1,6 @@
 <!-- 背包以底部弹窗形式呈现（<cy-sheet>），物品详情 / 选择费用等子面板在打开时自动切至对应子弹窗 -->
 <cy-sheet show="{{themeBackpackOpen && !themePlanKey && !themeItemDetail && !themeCostChoice && !themeQuestChoice && !themeRewardPreview && !themePendingClaim && !themeTradeForm}}" title="" closable="{{false}}" handle="{{true}}" footer="{{false}}" bind:close="closeThemeBackpack" id="tb-sheet" class="tb-player-sheet" style="--cy-comp-sheet-max-h:calc(100vh - {{chrome.sheetTop}}px)">
-<view class="tb-sheet tb-sheet--popup">
+<view class="tb-sheet tb-sheet--popup {{lookOn ? 'tb-proto' : ''}}">
 <view class="tb-head"><text class="tb-title tb-head__title">背包</text><view class="tb-close" bindtap="closeThemeBackpack" aria-label="关闭背包" hover-class="cy-pressed" hover-stay-time="80" aria-role="button"><cy-icon name="close-sm" size="32" /></view></view>
 <view class="tb-summary tb-group">
  <block wx:if="{{themeBag.capacity > 0}}"><text class="tb-purpose">背包装载</text><text class="tb-total {{themeBag.used >= themeBag.capacity ? 'tb-warning' : ''}}">{{themeBag.used}} <text class="tb-total-unit">/ {{themeBag.capacity}} 格</text></text></block>
