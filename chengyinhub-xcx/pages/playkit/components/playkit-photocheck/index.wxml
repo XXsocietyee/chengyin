@@ -1,65 +1,68 @@
 <!-- 拍照审核:拍一张,由页面传图 + 提交地址,判定全在服务端。
      这一屏给一句人话判定、不过时的真实理由与剩余次数;降级(没能审)时只说没结论。
-     2026-12-07 原型 → 正式(原型 games.js photoCheck 的弹出取景):整屏时取景框是顶栏下一张大圆角卡,
-     快门 / 从相册选 / 重拍或「不拍照，继续」排在屏幕底部一条栏里;提交后绿色液体涨满整屏等服务端判(wash.wxs)。
-     AI 参考分只在服务端回执带了分时出现。 -->
+     2026-12-07 kitsC 与 HTML 原型 games.js KIT.photoCheck 逐项一致:顶栏下一张圆角取景卡从上弹下来(.pvpop__card),
+     标题压在卡左上、右上 ✕、四角括号、底部「取景中 / 已拍下」;页底一条栏 从相册选 | 72px 快门 | 跳过拍照,
+     拍下后换成 重拍 / 提交;提交后绿色液体涨满整屏等服务端判(wash.wxs);AI 参考分只在服务端回执带了分时出现。
+     整屏时台面的返回钮与抬头让给卡上的 ✕(原型弹层盖住顶栏)。 -->
 <wxs module="wash" src="../../utils/wxs/wash.wxs" />
-<cy-play-stage id="cy-play-stage" skin="qadark" show="{{show}}" back-label="退出" bind:back="onClose">
-  <view class="pc g-col {{reducedMotion ? 'pk--reduced' : ''}} {{_motionReset ? 'pk--reset' : ''}}">
-    <view class="g-kicker pe pe--blur">{{title || '拍一张'}}</view>
-    <view class="pc__note pe pe--blur" wx:if="{{shotNote}}">{{shotNote}}</view>
-
-    <view class="pc__frame {{inline ? 'pc__frame--inline' : ''}} is-filled pe pe--zoom" wx:if="{{pendingPath}}">
-      <image class="pc__shot" src="{{pendingPath}}" mode="aspectFill" aria-role="img" aria-label="刚拍的照片，还没提交" />
-      <view class="pc__tag" aria-hidden="true">{{judging ? '审核中' : '已拍下'}}</view>
-    </view>
-    <view class="pc__frame {{inline ? 'pc__frame--inline' : ''}} is-filled pe pe--zoom" wx:elif="{{lastUrl}}">
-      <image class="pc__shot" src="{{lastUrl}}" mode="aspectFill" aria-role="img" aria-label="上一张提交的照片" />
-    </view>
-    <view class="pc__frame {{inline ? 'pc__frame--inline' : ''}} pe pe--zoom" wx:else>
-      <view class="pc__corners" aria-hidden="true"><view class="pc__cn pc__cn--tl"></view><view class="pc__cn pc__cn--tr"></view><view class="pc__cn pc__cn--bl"></view><view class="pc__cn pc__cn--br"></view></view>
-      <cy-icon class="pc__ph" name="camera" size="72" />
-      <view class="pc__tag" aria-hidden="true">取景中</view>
-    </view>
-
-    <view class="pc__verdict pk-in pc__verdict--{{verdictKind}}" wx:if="{{verdict}}">{{verdict}}</view>
-    <view class="pc__verdict pk-in pc__verdict--no" wx:if="{{uploadFail && !verdict && !passed}}" aria-role="status">{{uploadFail}}</view>
-    <view class="pc__reason pk-in pk-in--2" wx:if="{{reason}}">{{reason}}</view>
-    <view class="pc__tries" wx:if="{{verifiedNote}}">{{verifiedNote}}</view>
-    <view class="pc__tries" wx:if="{{rewardNote}}">{{rewardNote}}</view>
-    <!-- AI 参考分:只在服务端回执真带了分(aiScore.score > 0)时出现;客户端不造分。最终以作者审核为准 -->
-    <view class="pc__ai pk-in" wx:if="{{aiScore && aiScore.score > 0}}" aria-role="text" aria-label="AI 参考分 {{aiScore.score}}，{{aiScore.note || '最终以作者审核为准'}}">
-      <text class="pc__ai-n">{{aiScore.score}}</text>
-      <view class="pc__ai-t"><text class="pc__ai-k">AI 参考分</text><text class="pc__ai-s">{{aiScore.comment || aiScore.note || '最终以作者审核为准'}}</text></view>
-    </view>
-    <view class="pc__tries" wx:if="{{triesLabel && !verdict && !reason && !uploadFail}}">{{triesLabel}}</view>
-
-    <!-- 拍物成卡:判过当场就看到这张卡(照片卡,3D 转台由后台补,见施工文档 §3.3)。
-         卡只在「真判过 + 回包真带回了这张卡」时出现 —— 铸卡失败时宁可不演,
-         也不许摆一张册子里根本不存在的卡。 -->
-    <view class="pc__card" wx:if="{{passed && card}}">
-      <view class="pc__card-stage">
-        <cy-spin-card frames="{{card.frames}}" title="{{card.title}}"
-                      caption="{{card.caption}}" card-style="{{card.cardStyle}}" />
+<cy-play-stage id="cy-play-stage" skin="qadark" show="{{show}}" back-label="退出" bind:back="onClose" style="{{inline ? '' : '--pk-back-display:none'}}">
+  <view class="pc {{inline ? 'pc--inline' : ''}} {{reducedMotion ? 'pk--reduced' : ''}} {{_motionReset ? 'pk--reset' : ''}}" style="--pc-top:{{viewfinderTop}}px">
+    <view class="pc__pop" aria-role="dialog" aria-label="拍照">
+      <view class="pc__pv {{judging ? 'is-washing' : ''}}">
+        <image wx:if="{{pendingPath || sentPath || lastUrl}}" class="pc__shot" src="{{pendingPath || sentPath || lastUrl}}" mode="aspectFill"
+               aria-role="img" aria-label="{{pendingPath ? '刚拍的照片，还没提交' : '提交的照片'}}" />
+        <block wx:else>
+          <cy-icon class="pc__ph" name="camera" size="72" />
+          <view class="pc__c" aria-hidden="true"></view>
+        </block>
+        <view class="pc__tag" aria-hidden="true">{{pendingPath || sentPath || lastUrl ? '已拍下' : '取景中'}}</view>
       </view>
-      <text class="pc__card-note">{{card.generating ? '已收进藏品册 · 3D 生成中，稍后在藏品册里转着看' : '已收进藏品册'}}</text>
+      <view class="pc__ttl">{{title || '拍一张'}}</view>
+      <view class="pc__x" wx:if="{{!inline}}" bindtap="onClose"
+            aria-role="button" aria-label="先不拍，回到故事" hover-class="pc--press" hover-stay-time="80"><cy-icon name="close" size="44" /></view>
     </view>
-  </view>
 
-  <view class="pc__bar {{inline ? 'pc__bar--inline' : ''}}">
-    <view class="pc__side">
-      <view class="pc__lnk" wx:if="{{!pendingPath && !judging && !passed && !busy}}" bindtap="onPickAlbum"
-            aria-role="button" aria-label="从相册选一张" hover-class="g-btn--press" hover-stay-time="80">从相册选</view>
-    </view>
-    <view class="g-btn {{busy || judging || passed ? 'g-btn--disabled' : ''}} {{!pendingPath && !resubmit && !busy && !judging && !passed ? 'pc__shutter' : ''}} pe pe--up" bindtap="onShoot"
-          aria-role="button" aria-label="{{judging ? (recordOnly ? '正在保存' : '正在审核') : (busy ? '正在处理照片' : (pendingPath ? '提交这张' : '拍一张'))}}" hover-class="g-btn--press" hover-stay-time="80">
-      {{judging ? (recordOnly ? '保存中…' : '审核中…') : (busy ? '看一眼…' : (passed ? '这一张已定' : (pendingPath ? '提交这张' : (resubmit ? '重新提交' : (lastUrl ? '再拍一张' : '拍一张')))))}}
-    </view>
-    <view class="pc__side pc__side--r">
-    <view class="pc__alt" wx:if="{{pendingPath && !judging && !passed}}" bindtap="onRetake"
-          aria-role="button" aria-label="重拍" hover-class="g-btn--press" hover-stay-time="80">重拍</view>
-    <view class="pc__alt" wx:elif="{{recordOnly && skipOffer && !passed && !judging}}" bindtap="onTextConfirm"
-          aria-role="button" aria-label="不拍照，继续" hover-class="g-btn--press" hover-stay-time="80">不拍照，继续</view>
+    <view class="pc__box pe">
+      <view class="pc__sub" wx:if="{{shotNote && !verdict && !uploadFail}}">{{shotNote}}</view>
+      <view class="pc__verdict pk-in pc__verdict--{{verdictKind}}" wx:if="{{verdict}}">{{verdict}}</view>
+      <view class="pc__mark pk-in" wx:if="{{passed && verdictKind === 'ok'}}" aria-hidden="true"><cy-icon name="check" size="60" /></view>
+      <view class="pc__verdict pk-in pc__verdict--no" wx:if="{{uploadFail && !verdict && !passed}}" aria-role="status">{{uploadFail}}</view>
+      <view class="pc__reason pk-in pk-in--2" wx:if="{{reason}}">{{reason}}</view>
+      <view class="pc__tries" wx:if="{{verifiedNote}}">{{verifiedNote}}</view>
+      <view class="pc__tries" wx:if="{{rewardNote}}">{{rewardNote}}</view>
+      <!-- AI 参考分:只在服务端回执真带了分(aiScore.score > 0)时出现;客户端不造分。最终以作者审核为准(原型 .aicard) -->
+      <view class="pc__ai pk-in" wx:if="{{aiScore && aiScore.score > 0}}" aria-role="text" aria-label="AI 参考分 {{aiScore.score}}，{{aiScore.comment || aiScore.note || '最终以作者审核为准'}}">
+        <text class="pc__ai-n">AI 参考分 {{aiScore.score}}</text><text class="pc__ai-s">{{aiScore.comment || aiScore.note || '最终以作者审核为准'}}</text>
+      </view>
+      <view class="pc__tries" wx:if="{{triesLabel && !verdict && !reason && !uploadFail}}">{{triesLabel}}</view>
+
+      <!-- 拍物成卡:判过当场就看到这张卡(照片卡,3D 转台由后台补,见施工文档 §3.3)。
+           卡只在「真判过 + 回包真带回了这张卡」时出现 —— 铸卡失败时宁可不演,
+           也不许摆一张册子里根本不存在的卡。 -->
+      <view class="pc__card" wx:if="{{passed && card}}">
+        <view class="pc__card-stage">
+          <cy-spin-card frames="{{card.frames}}" title="{{card.title}}"
+                        caption="{{card.caption}}" card-style="{{card.cardStyle}}" />
+        </view>
+        <text class="pc__card-note">{{card.generating ? '已收进藏品册 · 3D 生成中，稍后在藏品册里转着看' : '已收进藏品册'}}</text>
+      </view>
+
+      <!-- 底栏(原型 .pv__bar):1fr | 快门 / 提交 | 1fr。左:从相册选(拍下后换成 重拍);右:跳过拍照(只记录站相机被拒后才有) -->
+      <view class="pc__bar" wx:if="{{!passed}}">
+        <view class="pc__again" wx:if="{{pendingPath && !judging}}" bindtap="onRetake"
+              aria-role="button" aria-label="重拍" hover-class="pc--press" hover-stay-time="80">重拍</view>
+        <view class="pc__lnk" wx:elif="{{!judging && !busy && !resubmit}}" bindtap="onPickAlbum"
+              aria-role="button" aria-label="从相册选一张" hover-class="pc--press" hover-stay-time="80">从相册选</view>
+        <view class="{{!pendingPath && !resubmit && !judging ? 'pc__shutter' : 'pc__go'}} {{busy || judging || passed ? 'g-btn--disabled' : ''}}" bindtap="onShoot"
+              aria-role="button" aria-label="{{judging ? (recordOnly ? '正在保存' : '正在审核') : (busy ? '正在处理照片' : (pendingPath ? '提交这张' : (resubmit ? '重新提交' : '拍照')))}}" hover-class="pc--press" hover-stay-time="80">
+          <view wx:if="{{!pendingPath && !resubmit && !judging}}" class="pc__shutter-i"></view>
+          <text wx:else>{{judging ? (recordOnly ? '保存中…' : '审核中…') : (pendingPath ? '提交' : '重新提交')}}</text>
+        </view>
+        <view class="pc__lnk pc__lnk--r" wx:if="{{recordOnly && skipOffer && !passed && !judging}}" bindtap="onTextConfirm"
+              aria-role="button" aria-label="跳过拍照" hover-class="pc--press" hover-stay-time="80">跳过拍照</view>
+      </view>
+      <view class="pc__cont pk-in" wx:if="{{passed && !inline}}" bindtap="onClose"
+            aria-role="button" aria-label="继续" hover-class="pc--press" hover-stay-time="80">继续</view>
     </view>
   </view>
 </cy-play-stage>

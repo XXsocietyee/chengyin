@@ -36,6 +36,8 @@
       </view>
     </view>
 
+    <!-- 2026-12-07 原型 gres:56px 点阵 ✓ / ✗ 在上,一句话在下 -->
+    <cy-gk-mark wx:if="{{verdict}}" class="ma__fb-m" ok="{{verdict === 'ok'}}" size="big" seq="{{attempts}}" />
     <view class="ma__fb {{verdict === 'ok' ? 'is-ok' : 'is-no'}}" wx:if="{{verdict}}">
       {{verdict === 'ok' ? '全连对了' : '还有没连对的，点一下解开重连'}}
     </view>
@@ -45,8 +47,8 @@
     </view>
   </view>
   <!-- 2026-11-24 业主:除了答题确认不留按钮 —— 过了之后整屏点一下继续(台面 done-tap),不再出「继续」钮 -->
-  <view wx:if="{{verdict !== 'ok'}}" class="g-btn {{pairedCount >= total && total > 0 && verdict !== 'ok' && !submitting && !(cooldownLeft > 0) ? '' : 'g-btn--disabled'}} pe pe--up" bindtap="onSubmit"
+  <view wx:if="{{verdict !== 'ok'}}" class="g-btn gk-btn {{pairedCount >= total && total > 0 && verdict !== 'ok' && !submitting && !(cooldownLeft > 0) ? '' : 'g-btn--disabled'}} pe pe--up" bindtap="onSubmit"
         aria-role="button" aria-label="{{cooldownLeft > 0 ? '冷却中 ' + cooldownLeft + ' 秒' : (submitting ? '提交中' : '提交连好的线')}}" aria-disabled="{{pairedCount < total || !(total > 0) || submitting || cooldownLeft > 0}}" hover-class="g-btn--press" hover-stay-time="80">
-    {{cooldownLeft > 0 ? cooldownLeft + ' 秒后重试' : (submitting ? '提交中…' : '连好了')}}
+    {{cooldownLeft > 0 ? cooldownLeft + ' 秒后重试' : (submitting ? '提交中…' : '确认连线')}}
   </view>
 </cy-play-stage>

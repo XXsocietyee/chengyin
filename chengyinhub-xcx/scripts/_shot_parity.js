@@ -18,11 +18,11 @@ const HAS_IMG = fs.existsSync(path.join(__dirname, '_fixtures/parity'));
 
 // 与原型 GAMES 同一组主题与外观(web/src/world/data.js 的 look,调色板键大写成小程序枚举)
 const THEMES = {
-  一猫三主: { cityName: '上海', id: '9914601', look: { style: 'STARDUST', palette: 'DEFAULT' }, city: [31.2096, 121.4505] },
-  迟到情书: { cityName: '天津', id: '9913301', look: { style: 'PAPER', palette: 'YELLOW' }, city: [39.1196, 117.2017] },
-  七封信: { cityName: '上海', id: '9913601', look: { style: 'PAPER', palette: 'BLUE' }, city: [31.2165, 121.4365] },
-  爷爷的画: { cityName: '杭州', id: '9914001', look: { style: 'SURVIVAL', palette: 'BLUE', climate: 'RAIN' }, city: [30.2590, 120.1480] },
-  旧物罢工: { cityName: '上海', id: '9914301', look: { style: 'CYBER', palette: 'DEFAULT' }, city: [31.2240, 121.4680] },
+  一猫三主: { cityName: '上海', id: '9914601', look: { style: 'STARDUST', palette: 'DEFAULT', story: { year: 1930, guide: '白袜团长', open: '喵。你也是来找我的？先说好，下午三点我要去永嘉路墙根晒太阳。', povs: ['周伯', '林眠', '小苏'] } }, city: [31.2096, 121.4505] },
+  迟到情书: { cityName: '天津', id: '9913301', look: { style: 'PAPER', palette: 'YELLOW', story: { year: 1925, guide: '慢邮差老周', open: '这封信在我包里压了很久了。你帮我一起把它送到，好不好？' } }, city: [39.1196, 117.2017] },
+  七封信: { cityName: '上海', id: '9913601', look: { style: 'PAPER', palette: 'BLUE', story: { year: 1937, guide: '海关大钟', open: '当——。我在外滩数了快一百年的整点。七张明信片，你找到第几张了？' } }, city: [31.2165, 121.4365] },
+  爷爷的画: { cityName: '杭州', id: '9914001', look: { style: 'SURVIVAL', palette: 'BLUE', climate: 'RAIN', story: { year: 1138, guide: '爷爷', open: '你拿着我的画来啦？那半幅留白，我一直想等人帮我补上。' } }, city: [30.2590, 120.1480] },
+  旧物罢工: { cityName: '上海', id: '9914301', look: { style: 'CYBER', palette: 'DEFAULT', story: { year: 1984, guide: '老电表', open: '同志你好。本表已正式罢工，诉求清单贴在窗台上，请你过目。' } }, city: [31.2240, 121.4680] },
 };
 
 const img = (name) => (HAS_IMG && fs.existsSync(path.join(__dirname, '_fixtures/parity', name)) ? IMG + name : '');

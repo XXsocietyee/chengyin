@@ -10,7 +10,9 @@ function host() {
   const file = require.resolve('../../pages/playkit/components/playkit-scan/index.js'); delete require.cache[file]; require(file);
   const events = [];
   const component = { ...definition.methods, data: { ...definition.data, show: true, sessionId: 51, reply: '', imageUrl: '', audioUrl: '', overlayUrl: '' },
-    triggerEvent: (name, detail) => events.push({ name, detail }) };
+    triggerEvent: (name, detail) => events.push({ name, detail }),
+    // 2026-12-07 业主:与 HTML 原型一致(kitsC)—— 扫中后扫描线扫一趟要 setData(sweeping),宿主补上
+    setData(patch) { Object.assign(this.data, patch); } };
   return { component, definition, app, events, callback: () => pending };
 }
 

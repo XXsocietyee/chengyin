@@ -58,28 +58,29 @@ test('皮肤表逐字对应原型 .phone[data-skin=…]', () => {
   }
 })
 
-test('★变色就点的三档信号色照抄 Human Benchmark 那套约定', () => {
+// 2026-12-07 业主:与 HTML 原型一致(kitsC):games.css .rx:not(.go) #8E2B26 / .rx.go #34C759,抢跑与读数都在红色块上
+test('★变色就点的信号色照原型 .rx:等待红 #8E2B26、变色绿 #34C759', () => {
   const s = wxss('playkit-reaction')
-  assert.ok(hasHex(s, '#c5372f'), '等待期必须是红 —— 上一版用深蓝灰，那个颜色不说话')
-  assert.ok(hasHex(s, '#22c55e'), '变绿那档是 #22c55e,不是随便一个绿')
-  assert.ok(hasHex(s, '#1b1b22'), '抢跑单独一态')
-  assert.ok(hasHex(s, '#0f172a'), '判完那档')
+  assert.ok(hasHex(s, '#8E2B26'), '等待期必须是原型那块暗红')
+  assert.ok(hasHex(s, '#34C759'), '变色那档是 #34C759,不是随便一个绿')
+  assert.match(s, /\.rx \{[^}]*height: 577rpx;/, '色块 300px 高')
 })
 
-test('九宫格是有厚度的棋子:黑白相间 + 实心侧壁 + 点亮按下去', () => {
+// 2026-12-07 kitsB:原型 games.css .bg / .bg__c + gameskin.css 编号角标(业主「与 HTML 完全一致」),不再是黑白棋子
+test('九宫格照原型:三列编号格,点亮 = 卡面高亮色并微微放大', () => {
   const s = wxss('playkit-bingo')
-  assert.ok(/0 8rpx 0 #000/.test(s), '厚度靠实心投影当侧壁，不是柔影')
-  assert.ok(hasHex(s, '#ffffff') && hasHex(s, '#111114'), '黑白相间')
-  assert.ok(hasHex(s, '#3fd2d2'), '点亮是青')
-  assert.ok(hasHex(s, '#fc7ebd'), '连成线转粉')
-  assert.ok(/\.bg__cell\.done[\s\S]{0,200}translateY\(6rpx\)/.test(s), '点亮的格子要被按下去')
+  const w = fs.readFileSync(path.join(DIR, 'playkit-bingo/index.wxml'), 'utf8')
+  assert.ok(/grid-template-columns: repeat\(3, minmax\(0, 1fr\)\)/.test(s), '三列')
+  assert.ok(/\.bg__c\.on \{[^}]*background: var\(--gk-hi\);[^}]*transform: scale\(1\.03\)/.test(s), '点亮是高亮色 + 放大')
+  assert.match(w, /class="bg__n"[^>]*>\{\{item\.n\}\}</, '每格左上角有编号')
 })
 
 test('抽卡是一副牌摊成扇形,点哪张翻哪张(2026-12-07 原型 .rd2,按钮不要滑动)', () => {
   const s = wxss('playkit-random')
-  assert.ok(hasHex(s, '#0b6adc'), '底是蓝的')
-  assert.ok(hasHex(s, '#e6e3e4'), '卡是纸色')
-  for (const t of ['translateX(-140rpx) rotate(-7deg)', 'translateX(140rpx) rotate(7deg)']) {
+  // 2026-12-07 kitsB:原型 web/src/world 的 .rd2 在玩法卡底上(没有蓝底),牌 160×228、各偏 70px(业主「与 HTML 完全一致」)
+  assert.ok(s.includes('perspective: 1730rpx'), '牌堆有 900px 透视')
+  assert.ok(s.includes('rotateY(180deg)'), '点中的那张绕 Y 轴翻到正面')
+  for (const t of ['translateX(-135rpx) rotate(-7deg)', 'translateX(135rpx) rotate(7deg)']) {
     assert.ok(s.includes(t), '扇形的倾角丢了:' + t)
   }
   assert.ok(!s.includes('dk-fold'), '甩出去的手势动画已随滑动一起去掉')
@@ -112,35 +113,27 @@ test('★硬币是银的、绕横轴翻、边上有滚花(2026-12-07 起画在�
   assert.match(src, /COIN_FLIP_MS = 2200/)
 })
 
-test('★问答的选项照试玩台 .qaopt(2026-10-23 用户:「回到试玩台的样子」,取代 09-23 的整卡):细线文字行、选中只染字和尾巴方块', () => {
+// 2026-12-07 业主「与 HTML 一模一样」(kitsA):原型 qaPick 的选项是控件底圆角行 + 左边圆圈(gameskin .opt),取代 10-23 的细线文字行
+test('★问答的选项照原型 .opt:控件底圆角行、左边圆圈、对错铺卡面绿 / 红底,判过的那一行圈原位换点阵记号', () => {
   const s = wxss('playkit-qa')
-  assert.ok(/\.qa__opts \{[^}]*background: transparent/.test(s), '选项外面没有卡')
-  assert.ok(/\.qa__opt \{[^}]*border-bottom: 1rpx solid var\(--soft\)/.test(s), '行与行之间是细线')
-  assert.ok(/\.qa__opt--first \{[^}]*border-top: 1rpx solid var\(--soft\)/.test(s), '第一行上面也有一道线')
-  /* r2 b2-ug-02:选项配了图时是另一种版式(.qa__opts--pic 图卡网格),细线文字行的判据只管纯文字行 */
-  assert.equal(/(?<!--pic )\.qa__opt \{[^}]*border-radius/.test(s), false, '单行不许有圆角 —— 那又变回一颗颗按钮')
-  assert.equal(/(?<!--pic )\.qa__opt\.is-(right|wrong) \{[^}]*background/.test(s), false, '对错只染字，不铺整行色块')
-  // 2026-11-24 主人规则:过恒为成功绿,不随皮肤 --ok 变
-  assert.ok(/\.qa__opt\.is-right::after \{ background: var\(--cy-color-status-success\)/.test(s), '尾巴方块跟着对错变色')
-  assert.ok(/\.qa__input \{[\s\S]{0,400}?background: transparent/.test(s),
-    '答案框不能是灰盒子 —— 盒子把「写答案」变成「填表格」')
+  const kit = fs.readFileSync(path.join(__dirname, '../../pages/playkit/style/gk-kit.wxss'), 'utf8')
+  assert.match(s, /@import "\/pages\/playkit\/style\/gk-kit\.wxss";/)
+  assert.match(kit, /\.gk-opt \{[^}]*min-height: 108rpx;[^}]*border-radius: var\(--gk-tr\); background: var\(--gk-tile\)/)
+  assert.match(kit, /\.gk-opt__i \{[^}]*border-radius: var\(--gk-i-r, 50%\)/)
+  assert.match(s, /\.qa__opt\.is-right \{ background: var\(--gk-yes\)/)
+  assert.match(s, /\.qa__opt\.is-wrong \{ background: var\(--gk-no\)/)
+  assert.match(s, /\.qa__input \{[\s\S]{0,400}?height: 100rpx;/)
 })
 
-test('猜数字是滚筒:一格一个数,上下两个不翻转', () => {
+// 2026-12-07 kitsB:原型 web/src/world/games.js KIT.estimate 是「大数字 + 滑条」,不是滚筒(业主「与 HTML 完全一致」)
+test('猜数字照原型:大数字 + 单位 + 滑条,一格一个数', () => {
   const s = wxss('playkit-estimate')
   const m = wxml('playkit-estimate')
   const j = js('playkit-estimate')
-  /* 2026-09-11 纠正:上一版钉的是「上下两条是镜像(scaleY(-1))」—— 那是我自己加的,
-     原型那段渲染里写明「字形一个都不翻」,它第一版翻过来才是错的。
-     邻数靠缩、糊、淡三样连续变化读出距离。 */
-  assert.equal(s.includes('scaleY(-1)'), false, '邻数不翻转 —— 翻过来的数字没人认得出是 499')
-  assert.ok(/blur\(\d+rpx\)/.test(s) && s.includes('scale(.92)'), '邻数要缩要糊，否则读不出远近')
-  /* 它是滚轮:500 的邻居就该是 499 和 501。跳格的话中间那个数和上下两个不连续。 */
   assert.ok(/span <= 2000\) return 1/.test(j), '常见量程必须一格一个数，不许跳格')
-  assert.ok(s.includes('mask-image'), '滚筒上下要淡出，才看着无头无尾')
-  assert.ok(m.includes('picker-view'), '手势交给原生 picker-view')
-  assert.equal(/<input/.test(m), false,
-    '这一屏不是打字输入 —— 打字要人心里先有个数，滚轮是让人滑到差不多')
+  assert.ok(m.includes('<slider') && m.includes('class="est__v"'), '大数字 + 原生 slider 收手势')
+  assert.ok(s.includes('font-size: var(--cy-play-display-xl);'), '数字 54px → HUD 读数档')
+  assert.equal(/<input/.test(m), false, '这一屏不是打字输入')
 })
 
 test('猜图的底色顺序照原型,深色那格字要翻浅', () => {
@@ -157,8 +150,10 @@ test('猜图的底色顺序照原型,深色那格字要翻浅', () => {
 
 test('★题干使用统一 sheet-title token /800/1.35', () => {
   const SPEC = /font-size: var\(--cy-type-sheet-title\);[\s\S]{0,120}?font-weight: 800;[\s\S]{0,120}?line-height: 1\.35;/
+  // 2026-12-07 kitsB:猜数字 / 九宫格都改照原型 .gk__t(整屏 22px / 内嵌 18px,700),共用 style/gk-kit.wxss
   for (const n of ['playkit-bingo', 'playkit-estimate']) {
-    assert.match(wxss(n), SPEC, n + ' 的题干没按 .hdr .t 的实测值来')
+    assert.match(fs.readFileSync(path.join(DIR, n, 'index.wxml'), 'utf8'), /<view class="gk__t"[^>]*>\{\{title\}\}<\/view>/, n)
+    assert.match(wxss(n), /@import "\/pages\/playkit\/style\/gk-kit\.wxss";/, n)
   }
 })
 
@@ -179,32 +174,27 @@ test('★副标题一律不显示 —— 原型 .hdr .s{display:none},那是「�
   }
 })
 
-test('★精准停表照的是试玩台 #kit2 那块浅色玻璃屏,不是主手机的皮肤表', () => {
+// 2026-12-07 业主:与 HTML 原型一致(kitsC):games.js KIT.stopwatch + games.css .swt / .hold —— 72px 读数、
+// 3 秒后模糊、150px 圆钮「开始 / 停 / 再来一次」、一行「目标 N 秒 · 3 秒后数字会藏起来」;不再是 #kit2 浅色玻璃屏
+test('★精准停表照原型 .swt / .hold:大读数 + 圆钮 + 一行目标说明', () => {
   const s = wxss('playkit-stopwatch')
-  assert.ok(hasHex(s, '#F2F4F6'), '底色是 #F2F4F6 —— 走 skin-* 那套会变成深色屏')
-  // 2026-11-21 主人「所有玩法一种主按钮」:停表也用共享 .g-btn(白胶囊自带内描边与投影,浅底上托得住)
-  assert.match(wxml('playkit-stopwatch'), /class="g-btn[ "]/, '停表的主按钮走共享 .g-btn')
-  assert.doesNotMatch(s, /\.sw__btn \{/, '不再保留停表自己的一套黑按钮')
-  assert.ok(/font-size: var\(--cy-play-display-4xl\)/.test(s), '走动的大数字使用 4xl 展示 token')
-  assert.ok(/font-size: var\(--cy-play-display-2xl\)/.test(s), '准备屏的目标秒数使用 2xl 展示 token')
-  assert.ok(/font-size: var\(--cy-type-data-xl\)/.test(s), '准备屏的误差使用 data-xl token')
+  assert.doesNotMatch(s, /#F2F4F6/i, '不再套 #kit2 浅色玻璃底')
+  assert.ok(/\.swt \{[^}]*font-size: var\(--cy-play-display-2xl\)/.test(s), '读数 72px 走 2xl 展示 token')
+  assert.ok(/\.swt--blind \{[^}]*filter: blur\(/.test(s), '藏起来是模糊,不是整块消失')
+  assert.ok(/\.sw__b \{[^}]*width: 288rpx;[^}]*border-radius: 50%/.test(s), '150px 圆钮')
+  assert.doesNotMatch(s, /\.swt[^{]*\{[^}]*transition:[^;]*filter/, '只许过渡 transform / opacity')
 
   const m = wxml('playkit-stopwatch')
-  assert.doesNotMatch(m, /<view>开跑 1 秒后数字会消失<\/view>|<view>点屏幕任意处停<\/view>/,
-    '上线口径不重复准备屏说明行')
-  assert.match(m, /\{\{targetText\}\}/)
+  assert.match(m, /目标 \{\{targetText \* 1\}\} 秒 · 3 秒后数字会藏起来/)
   assert.match(m, /\{\{tolText\}\}/)
-  assert.match(m, /aria-label="\{\{phase === 'over' \? '再来一局' : '点屏幕任意处停'\}\}"/)
+  assert.match(m, /'开始' : phase === 'over' \? '再来一次' : '停'/)
   assert.doesNotMatch(m, /本机测量读数|切到后台会中断本机计时/, '不摆系统说明行')
-
-  assert.ok(m.includes('目标') && m.includes('误差'), '目标 / 误差是一对带标签的数，不是一句说明')
-  assert.ok(/—— · ——/.test(m), '数字藏了要有两道破折号占位，不能整块消失')
 })
 
 test('★负控:随便改一个值,上面的断言必须判红', () => {
   const s = wxss('playkit-reaction')
-  const broken = s.replace(/#22c55e/i, '#12b886')
+  const broken = s.replace(/#34C759/i, '#12b886')
   assert.notEqual(broken, s, '负控必须真的改动了输入')
-  assert.equal(/#22c55e/i.test(broken), false,
+  assert.equal(/#34C759/i.test(broken), false,
     '坏版本里那个绿确实没了 —— 上面第二条会因此判红')
 })

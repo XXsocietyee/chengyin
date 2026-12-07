@@ -1,82 +1,15 @@
-// cy-playkit-predict · 竞猜转盘(逐值照抄原型 playkit.html 的 GAMES.predict)
+// cy-playkit-predict · 预测(2026-12-07 改照原型 web/src/world/games.js KIT.predict:一列选项 + 「就选它」)
 //
-// 选项排在一个**圆柱面**上慢慢转过来,不是竖排列表。转盘让人「等到自己想押的那张」,
-// 列表让人「扫一眼挑一个」—— 后者押注的分量就没了。
-//
-// ★ 押完**不当场出结果**:到点由商家公布,可能是三天后。所以这一屏没有判定屏。
-// 硬套一张「答对/答错」上去就是骗人 —— 那个时刻答案还不存在。
-//
-// 几何全部照原型:
-//   ARC 是一张卡自己占的角度,GAP 是卡与卡之间的空,STEP = 两者之和。
-//   周期是 N × STEP 而不是 360° —— 五张 ×35° = 175°,任何一张都不会转到 ±90° 之外,
-//   于是没有背面,也就没有「翻不翻」这个判断,不会出现同一张卡半边镜像。
-//   半径由「卡宽 = 这段弧的弧长」定死:R = 卡宽 / ARC(弧度)。
-
-const ARC = 30;              // 一张卡占的角度
-const GAP = 5;               // 卡与卡之间的空
-const STEP = ARC + GAP;
-const CW = 276;              // 卡宽 rpx(原型 138px)
-const CH = 372;              // 卡高 rpx(原型 186px)
-const K = 10;                // 每张切几条
-const SW = CW / K;           // 一条的宽
-const OVER = 1.6;            // 条与条留一点重叠,免得接缝透光(原型 0.8px)
-const D2R = Math.PI / 180;
-const R = CW / (ARC * D2R);  // 弧长 = 卡宽 ⇒ 半径
-
-const TICK_MS = 16;
-const V_MIN = 0.05, V_MAX = 0.90;   // 卡位附近慢、两张之间快
+// ★ 押完**不当场出结果**:到点由商家公布,可能是三天后。押定那一下只出「已记下你的预测 · 揭晓时间」(原型 api.ok),
+// 揭晓 / 作废由服务端回执带来,再写成同一块里的一句。旧版圆柱转盘与火漆印是更早一版原型(playkit.html)的样子,已按新原型去掉。
 
 const reducedMotionBehavior = require('../../../../behaviors/reduced-motion.js');
 const motion = require('../../../../utils/motion.js');
-
-/** 当前角速度。2.6 次方 —— 指数越高,卡位附近的低速区越宽,只有两张之间才提速。 */
-function speedAt(angle) {
-  const frac = (((angle % STEP) + STEP) % STEP) / STEP;
-  return V_MIN + (V_MAX - V_MIN) * Math.pow(Math.sin(Math.PI * frac), 2.6);
-}
-
-/** 第 i 张卡此刻的角度。周期是 N×STEP,不是 360°。 */
-function cardAngle(i, angle, n) {
-  const period = n * STEP;
-  let a = (i * STEP - angle) % period;
-  if (a > period / 2) a -= period;
-  if (a < -period / 2) a += period;
-  return a;
-}
-
-/** 从当前角度转到第 i 张正中还差多少度(走近路;周期 N×STEP)。 */
-function parkDelta(angle, i, n) {
-  return cardAngle(i, angle, n || 1);
-}
 
 /** 服务端记下的本人选项在第几张;没有或对不上就是 -1。 */
 function mineIndex(options, key) {
   if (!key) return -1;
   return (options || []).findIndex((o, i) => String(o.key || ('k' + i)) === String(key));
-}
-
-/** 一张卡的十条竖条。每条里放一份整张卡,往左错开自己那一格再裁掉多余的。 */
-function slicesFor() {
-  const out = [];
-  for (let j = 0; j < K; j++) {
-    // 这一条在卡面上的角度偏移:从卡的左缘往右走
-    const da = -ARC / 2 + ARC * ((j + 0.5) / K);
-    const x = Math.sin(da * D2R) * R;
-    const z = Math.cos(da * D2R) * R;
-    out.push({
-      i: j,
-      box: 'width:' + (SW + OVER).toFixed(2) + 'rpx;height:' + CH + 'rpx;'
-         + 'margin-left:' + (-(SW + OVER) / 2).toFixed(2) + 'rpx;margin-top:' + (-CH / 2) + 'rpx;'
-         + 'transform:translate3d(' + x.toFixed(2) + 'rpx,0,' + z.toFixed(2) + 'rpx) rotateY(' + da.toFixed(2) + 'deg);',
-      /* 这份卡面往左错开自己那一格。
-         ⚠️ 符号别写反:切片盒被 margin-left 居中过,所以卡面还要再往左半格。
-         写成 +(SW+OVER)/2 的话每条都往右挪一点,整张卡被拉宽、字也对不上缝。
-         对照原型实测:j=0 时 left = -0.4px(SW=13.8, OVER=0.8)。 */
-      face: 'width:' + CW + 'rpx;height:' + CH + 'rpx;left:'
-          + (-(j * SW) - (SW + OVER) / 2 + SW / 2).toFixed(2) + 'rpx;',
-    });
-  }
-  return out;
 }
 
 Component({
@@ -111,9 +44,7 @@ Component({
     failureSeq: { type: Number, value: 0 },
   },
   data: {
-    // L02-004
-    slices: slicesFor(),
-    cards: [], wraps: [], picked: -1, committed: false, skipping: false, waitLabel: '',
+    cards: [], picked: -1, committed: false, skipping: false, waitLabel: '',
     // 派生:换个键名,别写回被 observer 监听的那几个属性
     revealKind: '', revealHead: '', revealText: '',
   },
@@ -122,8 +53,9 @@ Component({
       if (!value || this.data.myOptionKey || this.data.skipped) return;
       if (this.data.skipping) { this.setData({ skipping: false }); return; }
       if (!this.data.committed) return;
+      // 提交失败:撤回乐观的「已记下」,选项解锁重提
       this.setData({ committed: false });
-      if (this.data.show && !this.data.reducedMotion) this._spin();
+      this._paint();
     },
     'show, settleStatus, settledOption, won, shopAnswers': function (show) {
       if (!show) return;
@@ -136,91 +68,40 @@ Component({
       });
     },
     'show, options, closeAtHour, revealDays, revealHour, shopAnswers, myOptionKey': function (show) {
-      if (!show) { this._stop(); return; }
+      if (!show) return;
       const d = this.data;
-      this._angle = 0;
-      this._n = (d.options || []).length || 1;
-      // 第十二轮 k7 N1:服务端已记下本人选的那一张 ⇒ 转盘停在那张上、印盖在那张上,屏上就是发出去的那个
+      // 第十二轮 k7 N1:服务端已记下本人选的那一项 ⇒ 屏上就是发出去的那个
       const mine = mineIndex(d.options, d.myOptionKey);
-      if (mine >= 0) this._angle = mine * STEP;
-      this.setData({
-        picked: mine, committed: mine >= 0, skipping: false,
-        waitLabel: waitLabelOf(d.closeAtHour, d.revealDays, d.revealHour, d.shopAnswers),
-      });
-      this._paint(true);
-      if (!d.reducedMotion && mine < 0) this._spin();
+      const waitLabel = waitLabelOf(d.closeAtHour, d.revealDays, d.revealHour, d.shopAnswers);
+      this.setData({ picked: mine, committed: mine >= 0, skipping: false, waitLabel });
+      this._paint();
     },
-  },
-  lifetimes: { detached() { this._stop(); } },
-  pageLifetimes: {
-    hide() { this._stop(); },
-    // L02-038
-    show() { if (this.data.show && !this.data.committed && !this.data.reducedMotion && !this._timer) this._spin(); },
   },
   methods: {
-    _speedAt: speedAt,        // 纯算法出口,供单测
-    _parkDelta: parkDelta,
-    _mineIndex: mineIndex,
-    _cardAngle: cardAngle,
-    _slicesFor: slicesFor,
-    _geometry: () => ({ ARC, GAP, STEP, CW, CH, K, R: Number(R.toFixed(2)) }),
+    _mineIndex: mineIndex,      // 纯算法出口,供单测
 
-    _stop() { if (this._timer) { clearInterval(this._timer); this._timer = null; } },
-
-    /** ⚠️ 转盘用 setInterval 不用 rAF:页面不渲染时 rAF 会整个停掉,
-     *  回来时转盘卡在半路,而卡在两张之间是没法点的。 */
-    _spin() {
-      this._stop();
-      this._timer = setInterval(() => {
-        if (this.data.committed) return;
-        // 第十二轮 k7 N1:点中一张后转盘把它转到正中停住,不再自己转走 ——
-        // 「选」印盖在正中那张上,停住才保证印下就是点中、发出去的那一张
-        if (this.data.picked >= 0) {
-          const left = parkDelta(this._angle, this.data.picked, this._n);
-          if (Math.abs(left) < 0.01) return;
-          this._angle += Math.sign(left) * Math.min(Math.abs(left), V_MAX * 4);
-        } else this._angle += speedAt(this._angle);
-        this._paint();
-      }, TICK_MS);
-    },
-    /** 停到第 i 张(降低动态时直接停到位,不转) */
-    _park(i) {
-      if (this.data.reducedMotion || !this._timer) { this._angle = i * STEP; this._paint(); }
-    },
-
-    // L02-004
-    _paint(full) {
-      const opts = this.data.options || [];
-      const n = opts.length || 1;
-      const wrapOf = (i) => {
-        const a = cardAngle(i, this._angle, n);
-        // 出画的淡出:真正的接缝落在屏幕外
-        const vis = Math.abs(a) < 64;
-        const op = Math.abs(a) < 55 ? 1 : Math.max(0, (64 - Math.abs(a)) / 9);
-        return 'transform:rotateY(' + a.toFixed(2) + 'deg);opacity:' + (vis ? op.toFixed(2) : 0)
-            + ';z-index:' + Math.round(500 - Math.abs(a) * 4) + ';';
-      };
-      const wraps = opts.map((o, i) => wrapOf(i));
-      if (full || (this.data.cards || []).length !== opts.length) {
-        this.setData({ wraps, cards: opts.map((o, i) => ({
+    _paint() {
+      const d = this.data;
+      const locked = d.committed || d.closed || d.skipped;
+      this.setData({ cards: (d.options || []).map((o, i) => {
+        const sel = d.picked === i;
+        return {
           key: o.key || ('k' + i),
           label: o.label || ('选项 ' + (i + 1)),
           meta: o.meta || '',
-          sel: this.data.picked === i,
-        })) });
-        return;
-      }
-      // L02-004: 每帧只发各卡的变换串(wraps),卡面数据不再过桥
-      const prev = this.data.wraps || [];
-      if (wraps.some((w, i) => w !== prev[i])) this.setData({ wraps });
+          sel,
+          cls: sel ? 'opt--sel' : (locked ? 'opt--locked' : ''),
+        };
+      }) });
     },
 
     onPick(e) {
       if (this.data.committed || this.data.closed || this.data.skipped) return;
       const i = Number(e.currentTarget.dataset.i);
+      if (!(this.data.options || [])[i]) return;
+      motion.haptic({ reducedMotion: this.data.reducedMotion, type: 'light' });
       this.setData({ picked: i });
-      this._park(i);
-      this._paint(true);
+      this._paint();
     },
     onCommit() {
       // 这一轮已关:不选，继续。服务端复核确实已关才记跳过,0 分、不发这一段的奖励
@@ -233,15 +114,13 @@ Component({
       if (this.data.committed || this.data.picked < 0) return;
       // 「做成了」= 押定这一下。它不可逆,给 medium
       motion.haptic({ reducedMotion: this.data.reducedMotion, type: 'medium' });
-      this._stop();
-      // 印只盖在正中那张上:先把点中的那张摆正再落印(还在转向途中也一样)
-      this._angle = this.data.picked * STEP;
-      this._paint(true);
       this.setData({ committed: true });
+      this._paint();
       const opt = (this.data.options || [])[this.data.picked] || {};
       this.triggerEvent('submit', { key: opt.key, index: this.data.picked });
     },
-    onClose() { this._stop(); this.triggerEvent('close'); },
+    // 「继续」与退出同一个出口:宿主收起玩法;故事流里已可继续就接着走
+    onClose() { this.triggerEvent('close'); },
   },
 });
 
@@ -315,3 +194,5 @@ function waitLabelOf(closeAtHour, revealDays, revealHour, shopAnswers) {
   if (closeSay) return closeSay + '，之后由商家给出答案。';
   return '';
 }
+
+/** 押定那一句(原型 '已记下你的预测 · ' + due):due 用截止 / 揭晓时间那句,去掉句号;没有可信时间就只说前半句 */

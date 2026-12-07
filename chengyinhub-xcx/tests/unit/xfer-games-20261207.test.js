@@ -96,8 +96,10 @@ test('背包道具预渲染图:按名字认原型五件,商家配了图就不用
   assert.ok(manifest.files.some((m) => m.key === 'upload/xfer-20261207/items/cake.png'), 'OSS 清单登记了')
   const bag = read('pages/play/utils/theme-backpack.js')
   assert.match(bag, /art: i\.image \? '' : itemArtFor\(/)
-  const wxml = read('pages/play/theme-backpack.wxml')
-  assert.match(wxml, /wx:elif="\{\{item\.art\}\}" class="tb-item__art" src="\{\{item\.art\}\}" mode="aspectFit" data-i="\{\{index\}\}" binderror="onThemeItemArtError"/)
+  // 2026-12-07 cloud-bag:背包格搬进 components/proto-bag(原型 .bag2__slot);图挂掉经 bind:arterror 回到页面 onThemeItemArtError
+  const wxml = read('pages/playkit/components/proto-bag/index.wxml')
+  assert.match(wxml, /wx:elif="\{\{item\.art\}\}" class="pb-art" src="\{\{item\.art\}\}" mode="aspectFit" data-i="\{\{index\}\}" binderror="onArtError"/)
+  assert.match(read('pages/play/theme-backpack.wxml'), /bind:arterror="onThemeItemArtError"/)
 })
 
 test('拍照审核弹出取景:底栏 从相册选 / 快门 / 重拍,提交后 WXS 绿色扫屏;AI 参考分只认服务端', () => {
@@ -141,10 +143,11 @@ test('听歌识曲:文字开关换成圆钮 + 波形,已播比例点亮对应根
   assert.match(read('pages/playkit/components/playkit/index.wxml'), /audio-position="\{\{kit\.position\}\}" audio-duration="\{\{kit\.duration\}\}"/)
   const vm = mountComponent('pages/playkit/components/playkit-qa/index.js')
   const obs = vm.def.observers['audioPosition, audioDuration']
-  obs.call(vm, 0, 0); assert.equal(vm.data.litBars, 0); assert.equal(vm.data.audioLabel, '')
-  obs.call(vm, 0, 75); assert.equal(vm.data.audioLabel, '1:15')
-  obs.call(vm, 30, 60); assert.equal(vm.data.litBars, 9); assert.equal(vm.data.audioLabel, '0:30 / 1:00')
-  obs.call(vm, 90, 60); assert.equal(vm.data.litBars, 17)
+  // 2026-12-07 业主「与 HTML 一模一样」(kitsA):原型 musicPlayer 是 46 根条(原 17 根),时间是两端「已播 / 总长」(.mpl__time),不再是一枚合并标签
+  obs.call(vm, 0, 0); assert.equal(vm.data.litBars, 0); assert.equal(vm.data.audioPos, '0:00'); assert.equal(vm.data.audioTotal, '')
+  obs.call(vm, 0, 75); assert.equal(vm.data.audioTotal, '1:15')
+  obs.call(vm, 30, 60); assert.equal(vm.data.litBars, 23); assert.equal(vm.data.audioPos, '0:30'); assert.equal(vm.data.audioTotal, '1:00')
+  obs.call(vm, 90, 60); assert.equal(vm.data.litBars, 46)
 })
 
 test('完局页逐站结果:只读服务端战报 nodes,没计分不写分,认不出的完成方式不乱写', () => {

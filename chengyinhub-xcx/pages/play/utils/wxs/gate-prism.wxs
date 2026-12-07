@@ -1,0 +1,56 @@
+// 星尘章节门的三棱锥(xfer-gates 2026-12-07,原型 web/src/world/prism.js pyramid() + gates.js gatePyramid)。
+// 三个面是真正的 CSS 3D 三角面(WXML .cfp__f:rotateY(i·120) translateZ(r) rotateX(tilt),clip-path 三角、背面不可见),
+// 这里只在视图层逐帧转 rotor:translateY(Hh) rotateX(x) rotateY(-rot),并按每面偏离正面的角度压暗、排前后(原型 tick)。
+// 不经逻辑层 setData;没有 @keyframes。转面缓动 = 原型 easeInOutCubic;转完以后 ±7° / 1800ms 左右摆(原型 sway,手机倾斜 TILT 不接)。
+// 减少动态效果(rm):直接落到目标面,不摆。
+// prop = { on, from, to, delay, ms, h, x, rm }:from / to 是面序号(0..2),h = 锥高 px,x = 俯视角(原型 tiltX -10)。
+
+function now() { return getDate().getTime(); }
+function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
+function ease(t) { return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; }
+
+/* 目标角:沿正方向找离当前最近的 i·120(原型 turnTo dir>=0 分支) */
+function target(i, rot) { var t = i * 120; while (t < rot - 1) t += 360; return t; }
+
+function paint(ins, st, t) {
+  var k = st.ms > 0 ? clamp((t - st.t0) / st.ms, 0, 1) : 1;
+  if (t < st.t0) k = 0;
+  st.rot = st.from + (st.to - st.from) * ease(k);
+  var sway = (!st.rm && k >= 1) ? Math.sin(t / 1800) * 7 : 0, rot = st.rot + sway;
+  var rotor = ins.selectComponent('.cfp__rot');
+  if (!rotor) { st.run = false; return 1; }   // 门已卸下:停下逐帧
+  if (rotor) rotor.setStyle({ transform: 'translateY(' + st.h + 'px) rotateX(' + st.x + 'deg) rotateY(' + (-rot).toFixed(3) + 'deg)' });
+  var sh = ins.selectAllComponents('.cfp__sh'), fs = ins.selectAllComponents('.cfp__f');
+  for (var i = 0; i < 3; i++) {
+    var rel = ((i * 120 - rot) % 360 + 540) % 360 - 180, a = Math.abs(rel);
+    if (sh[i]) sh[i].setStyle({ opacity: clamp(a / 80, 0, 0.85).toFixed(3) });
+    if (fs[i]) fs[i].setStyle({ 'z-index': 10 - Math.round(a / 30) });
+  }
+  return k;
+}
+
+function tick(ins) {
+  var st = ins.getState();
+  if (!st.run) return;
+  var k = paint(ins, st, now());
+  if (!st.run || (st.rm && k >= 1)) { st.run = false; return; }
+  ins.requestAnimationFrame(function () { tick(ins); });
+}
+
+function arm(nv, ov, ins) {
+  var st = ins.getState();
+  if (!nv || !nv.on) { st.run = false; return; }
+  var t = now();
+  st.h = (nv.h) * 1 || 255; st.x = nv.x == null ? -10 : nv.x * 1; st.rm = !!nv.rm;
+  var from = ((nv.from) * 1 || 0) * 120;
+  st.from = from; st.rot = from;
+  st.to = target((nv.to) * 1 || 0, from);
+  st.t0 = t + (st.rm ? 0 : ((nv.delay) * 1 || 0));
+  st.ms = st.rm ? 0 : ((nv.ms) * 1 || 0);
+  paint(ins, st, t);
+  if (st.run) return;
+  st.run = true;
+  ins.requestAnimationFrame(function () { tick(ins); });
+}
+
+module.exports = { arm: arm, ease: ease, target: target };

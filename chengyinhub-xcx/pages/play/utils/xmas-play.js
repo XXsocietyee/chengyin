@@ -9,6 +9,7 @@ const TOPICS = require('./xmas-topics.js');
 
 const RESUME_KEY = 'cy_xmas_last_run';
 const CARDS_KEY = 'cy_xmas_cards_v1';
+const COL_KEY = 'cy_xmas_col_v1';   // 图鉴(原型 XCOL):城id:树短名 → 时间戳;城市面板「已点亮 / 总数」读它
 const MAX_CARDS = 40;
 /* 领取码对应的实物奖品:业主还没定(原型写的是「圣诞限定明信片一套 · 活动合作门店 · 12 月 31 日前」)。
    定之前不写奖品,卡上只留编号与领取码,避免承诺一个不存在的礼物。 */
@@ -68,14 +69,70 @@ function finaleModel(page, now) {
   const runKey = String(d.topicId || '') + ':' + String((page._routeState || {}).sessionId || d.regId || '');
   const old = cardForRun(runKey);
   const sn = old ? { no: old.no, code: old.code } : serial();
-  const ts = tiles(d.nodes, info);
+  const ts = tiles(d.nodes, info).map((t, i, a) => Object.assign(t, {
+    l: 20 + (i * 7) % 28,                                   // 圣诞球挂绳长短(原型 calc(20px + (var(--i) * 7px) % 28px))
+    span: a.length === 5 ? (i < 2 ? 3 : 2) : 0,             // 卡片拼图:5 张 = 上 2 下 3(原型 xmCard)
+  }));
+  const n = ts.length, cols = n === 5 ? 6 : n <= 4 ? 2 : 3;
+  let got = 0;
+  try { const col = store().getStorageSync(COL_KEY) || {}; got = info ? Object.keys(col).filter((k) => k.indexOf(info.city + ':') === 0).length : 0; } catch (e) { got = 0; }
   const ending = String((page._lifeEndingMeta || {}).title || '');
   return {
     show: true, runKey, no: sn.no, code: sn.code, date: old ? old.date : dateLabel(now),
     city: info ? info.cityName : '', cityId: info ? info.city : '', route: info ? info.routeName : String(d.topicName || ''),
     ending, endingShort: ending.replace(/^结局[一二]\s*·\s*/, ''), plate: TOPICS.card, prize: PRIZE,
-    tiles: ts, walked: ts.length, shot: ts.filter((t) => t.own).length, earned: ts.filter((t) => t.earned).map((t) => t.badge),
+    tiles: ts, cols, rows: n === 5 ? 2 : Math.max(1, Math.ceil(n / cols)), got, walked: ts.length, shot: ts.filter((t) => t.own).length, earned: ts.filter((t) => t.earned).map((t) => t.badge),
   };
+}
+
+/* ---------- 站卡(原型 nextCard 的 xnx:照片、头一行、徽章行、树名、标签、现场一句、最佳机位、顺路暖一暖、地址)----------
+   全从服务端节点字段来(SQL 把原型 trees.json 写进了 description / card_hook_long / hook_text / img_url),不在包里放树资料。 */
+const TAG_RUNS = [['往年信息', '以现场为准', 'old'], ['商场', '洗手间', '可歇脚', 'rest'], ['酒店大堂', '可进去暖和', 'rest'], ['市集', '有热饮', 'rest'], ['小店', '可以坐坐', 'rest']];
+/** 「免费 · 商场 · 洗手间 · 可歇脚 · 往年信息 · 以现场为准」→ [{t, k}](原型 .xnx__tags 的 free / paid / rest / old) */
+function parseTags(line) {
+  const parts = String(line || '').split(' · ').map((x) => x.trim()).filter(Boolean), out = [];
+  for (let i = 0; i < parts.length;) {
+    const run = TAG_RUNS.find((r) => r.slice(0, -1).every((w, j) => parts[i + j] === w));
+    if (run) { const n = run.length - 1; out.push({ t: parts.slice(i, i + n).join(' · '), k: run[n] }); i += n; continue; }
+    if (parts[i] === '需购票') {
+      const fee = parts[i + 1] && !TAG_RUNS.some((r) => r[0] === parts[i + 1]) && !/^(免费|小店|市集|教堂|酒店大堂|约 )/.test(parts[i + 1]) ? parts[i + 1] : '';
+      out.push({ t: '需购票' + (fee ? ' · ' + fee : ''), k: 'paid' }); i += fee ? 2 : 1; continue;
+    }
+    out.push({ t: parts[i], k: parts[i] === '免费' ? 'free' : '' }); i += 1;
+  }
+  return out;
+}
+/** 一个节点 → 站卡数据。next:这是下一站;no:第几站(1 起) */
+function stopCard(n, info, no, next) {
+  if (!n) return null;
+  const hook = String(n.cardHook || '').split('\n').map((x) => x.trim()).filter(Boolean);
+  const tips = [], tags = [];
+  hook.forEach((ln) => {
+    const m = ln.match(/^(最佳机位[^：]*|顺路暖一暖)：(.+)$/);
+    if (m) tips.push({ b: m[1], s: m[2] }); else if (!tags.length) parseTags(ln).forEach((t) => tags.push(t));
+  });
+  const badge = (info && info.badges && info.badges[String(n.nodeId)]) || '';
+  const badgeNo = badge ? Object.keys(info.badges).indexOf(String(n.nodeId)) + 1 : 0;
+  const pass = !badge && /顺路经过/.test(String(n.hookText || ''));
+  const shot = !!n.picUrl, done = !!n.done;
+  return {
+    nodeId: n.nodeId, name: String(n.name || ''), pic: String(n.imgUrl || '').split(',')[0],
+    k: done ? '第 ' + no + ' 棵 · ' + (pass ? '已路过 · 收进图鉴' : shot ? '已拍下 · 收进图鉴' : '已到过') : (next ? '下一站 · ' : '') + '第 ' + no + ' 站',
+    badge, badgeNo, pass, tags, say: String(n.description || '').split('\n')[0], tips, addr: done ? '' : String(n.address || ''),
+    lat: Number(n.lat) || 0, lng: Number(n.lng) || 0, done, okText: pass ? '已路过' : shot ? '已拍下' : '到过了，没拍照',
+  };
+}
+/** 本城图鉴:走完的树记进本机(原型 XCOL.add);anywhere 站(沿途的一棵圣诞树)不记 */
+function collect(nodes, info, s) {
+  if (!info || !info.city) return;
+  const done = (nodes || []).filter((n) => n && n.done && Number(n.nodeId) !== Number(info.choice) && !/^沿途/.test(String(n.name || '')));
+  if (!done.length) return;
+  try {
+    const st = store(s), col = st.getStorageSync(COL_KEY) || {};
+    let changed = false;
+    done.forEach((n) => { const k = info.city + ':' + shortName(n.name); if (!col[k]) { col[k] = Date.now(); changed = true; } });
+    if (changed) st.setStorageSync(COL_KEY, col);
+  } catch (e) { /* 记不下就不亮 */ }
 }
 
 function methods() {
@@ -84,6 +141,7 @@ function methods() {
     _xmasFinale(isShopDay) {
       const d = this.data || {};
       if (!d.allDone || isShopDay || d.isPreview || d.isMock || !isXmas(this._look, d.topicId)) return false;
+      collect(d.nodes, topicInfo(d.topicId));
       const model = finaleModel(this);
       this.setData({ xmasFinale: model });
       noteRun({ topicId: String(d.topicId), regId: d.regId ? String(d.regId) : '', chapter: '', done: true });
@@ -93,14 +151,26 @@ function methods() {
     _xmasNote() {
       const d = this.data || {};
       if (d.isPreview || d.isMock || !isXmas(this._look, d.topicId)) return;
+      this._xmasStops();
       const chapter = String((d.chapter || {}).name || '');
       if (this._xmasNoted === chapter) return;
       this._xmasNoted = chapter;
       noteRun({ topicId: String(d.topicId), regId: d.regId ? String(d.regId) : '', chapter: chapter.split(' · ')[0], done: false });
+    },
+    /** 故事流里的站卡(index.wxml 的 chfull__para kind=game 一行挂钩读 xmasStops[nodeId]);节点完成态变了才重算 */
+    _xmasStops() {
+      const d = this.data || {}, info = topicInfo(d.topicId), nodes = (d.nodes || []).filter((n) => n && (!info || Number(n.nodeId) !== Number(info.choice)));
+      const sig = nodes.map((n) => n.nodeId + (n.done ? '+' : '-') + (n.picUrl ? 'p' : '')).join(',');
+      if (this._xmasStopSig === sig) return;
+      this._xmasStopSig = sig;
+      const nextId = (nodes.find((n) => !n.done) || {}).nodeId, map = {};
+      nodes.forEach((n, i) => { map[n.nodeId] = stopCard(n, info, i + 1, n.nodeId === nextId); });
+      this.setData({ xmasStops: map });
+      collect(d.nodes, info);
     },
     closeXmasFinale() { this.setData({ 'xmasFinale.show': false }); },
   };
   return api;
 }
 
-module.exports = { methods, isXmas, topicInfo, tiles, serial, dateLabel, readCards, saveCard, cardForRun, noteRun, finaleModel, RESUME_KEY, CARDS_KEY, PRIZE };
+module.exports = { methods, isXmas, topicInfo, tiles, serial, dateLabel, readCards, saveCard, cardForRun, noteRun, finaleModel, parseTags, stopCard, collect, RESUME_KEY, CARDS_KEY, COL_KEY, PRIZE };

@@ -1,0 +1,30 @@
+/* 原型 v4.css .shw / .sh.neutral / .nav2 / .mapv / .acts / .sbtn2(px 原样);只用 transform / opacity / background 过渡 */
+.shw { position:fixed; left:0; top:0; right:0; bottom:0; z-index:140; background:rgba(0,0,0,0); transition:background .35s; } /* ds-ok 原型定值 */
+.shw.on { background:rgba(0,0,0,.45); } /* ds-ok 原型定值 */
+.sh { position:fixed; left:8px; right:8px; bottom:8px; z-index:141; max-height:calc(100% - 100px); display:flex; flex-direction:column; border-radius:34px; background:#1C1C1E; color:#ffffff; font-family:-apple-system,"PingFang SC","Helvetica Neue",sans-serif; box-shadow:0 30px 80px rgba(0,0,0,.45); transform:translateY(110%); transition:transform .6s cubic-bezier(.22,1.15,.36,1); } /* ds-ok 原型 .sh.neutral */
+.sh.on { transform:none; } /* ds-ok 原型定值 */
+.sh__g { flex:none; width:36px; height:5px; border-radius:3px; background:#ffffff; opacity:.18; margin:8px auto 0; } /* ds-ok */
+.sh__b { padding:16px 22px 30px; } /* ds-ok 原型定值 */
+.sh__top { display:flex; justify-content:space-between; align-items:center; min-height:30px; margin-bottom:8px; } /* ds-ok 原型定值 */
+.sh__k { font-weight:600; font-size:12px; line-height:1; letter-spacing:.16em; color:#8E8E93; } /* ds-ok 原型 --mute */
+.sh__x { width:44px; height:44px; margin:-7px -7px -7px 0; border-radius:50%; display:flex; align-items:center; justify-content:center; } /* ds-ok 原型定值 */
+.sh__xi { width:30px; height:30px; border-radius:50%; display:flex; align-items:center; justify-content:center; background:rgba(255,255,255,.1); color:#ffffff; font-size:18px; line-height:30px; text-align:center; } /* ds-ok */
+.nav2 { display:flex; align-items:center; gap:14px; margin:2px 0 12px; } /* ds-ok 原型定值 */
+.nav2__t { display:flex; flex-direction:column; } /* ds-ok 原型定值 */
+.nav2__b { display:block; font-weight:700; font-size:22px; line-height:1.2; } /* ds-ok 原型定值 */
+.nav2__s { font-weight:500; font-size:14px; line-height:1.4; color:#8E8E93; } /* ds-ok */
+.nav2__arr { flex:none; position:relative; width:52px; height:52px; border-radius:14px; background:#1D7BF5; } /* ds-ok 原型 */
+.nav2__ch { position:absolute; left:50%; top:50%; width:18px; height:18px; margin:-6px 0 0 -9px; border-left:5px solid #ffffff; border-top:5px solid #ffffff; transform:rotate(45deg); box-sizing:content-box; } /* ds-ok */
+.nav2__arr--l .nav2__ch { transform:rotate(-45deg); margin:-9px 0 0 -6px; } /* ds-ok 原型定值 */
+.nav2__arr--r .nav2__ch { transform:rotate(135deg); margin:-9px 0 0 -12px; } /* ds-ok 原型定值 */
+.nav2__arr--end { background:#FF3B30; } /* ds-ok */
+.nav2__arr--end .nav2__ch { border:0; width:14px; height:14px; margin:-7px; border-radius:50%; background:#ffffff; } /* ds-ok 原型定值 */
+.mapv { position:relative; border-radius:20px; overflow:hidden; margin:4px 0 12px; height:440px; background:#1C1F24; } /* ds-ok 原型 MAPKIND.dark.bg */
+.mapv__img { display:block; width:100%; height:440px; } /* ds-ok 原型定值 */
+.mapv__lab { position:absolute; right:10px; top:10px; height:28px; padding:0 11px; border-radius:14px; background:rgba(255,255,255,.92); color:#111111; font-weight:600; font-size:12px; line-height:28px; box-shadow:0 2px 8px rgba(0,0,0,.15); } /* ds-ok */
+.nav2__foot { font-weight:500; font-size:13px; line-height:1.5; color:#8E8E93; } /* ds-ok */
+.nav2__fb { font-weight:700; font-size:17px; line-height:1; color:#ffffff; margin-right:8px; } /* ds-ok 原型定值 */
+.acts { display:flex; gap:10px; margin-top:18px; } /* ds-ok 原型定值 */
+.sbtn2 { flex:1; height:50px; border-radius:25px; padding:0 20px; display:flex; align-items:center; justify-content:center; font-weight:600; font-size:15.5px; line-height:1; background:rgba(255,255,255,.1); color:#ffffff; box-shadow:inset 1.2px 1.2px 1.5px -.6px rgba(0,214,255,.65), inset -1.2px -1.2px 1.5px -.6px rgba(255,110,70,.6); transition:transform .15s, opacity .2s; } /* ds-ok */
+.sbtn2.pri { background:#ffffff; color:#0b0b10; box-shadow:inset 1.2px 1.2px 1.5px -.6px rgba(0,180,255,.55), inset -1.2px -1.2px 1.5px -.6px rgba(255,90,60,.5), 0 8px 22px rgba(0,0,0,.28); } /* ds-ok 原型(星尘 popskin 也作用在 neutral 弹层的按钮上) */
+.is-press { transform:scale(.97); opacity:.85; } /* ds-ok 原型定值 */

@@ -2,10 +2,12 @@
   "navigationStyle": "custom",
   "navigationBarTitleText": "圣诞寻树",
   "navigationBarTextStyle": "white",
-  "backgroundColor": "#0B1230",
+  "backgroundColor": "#1A2550",
   "disableScroll": true,
   "usingComponents": {
     "cy-nav-bar": "/components/cy/nav-bar/index",
-    "cy-empty": "/components/cy/empty/index"
+    "cy-empty": "/components/cy/empty/index",
+    "cy-icon": "/components/cy/icon/index",
+    "xmas-map": "/subpackageJourney/components/xmas-map/index"
   }
 }

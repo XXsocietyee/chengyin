@@ -236,6 +236,10 @@ test('L02-177: time-window and silent-order clocks follow the wall clock across 
     so.def.pageLifetimes.show.call(so);
     assert.equal(so.data.clock, '00:35');
     so.onGiveUp();
+    // 2026-12-07 业主:与 HTML 原型一致(kitsC)—— 认输先收尾(码压暗 + 一句 + 继续),点「继续」才交 giveup
+    assert.equal(so.triggered.length, 0);
+    assert.equal(so.data.ended, true);
+    so.onGiveUpDone();
     assert.equal(so.triggered[0][1].elapsedSeconds, 35);
     const n = ticks.length; so.def.pageLifetimes.show.call(so);
     assert.equal(ticks.length, n, 'no restart after giving up');
@@ -414,20 +418,21 @@ test('L02-170: photocheck takes the camera context from the component, like obje
   assert.doesNotMatch(fs.readFileSync(path.join(__dirname, '../../pages/playkit/components/playkit-photocheck/index.wxml'), 'utf8'), /\{\{lastUrl \? 'is-filled' : ''\}\}/);
 });
 
-test('L02-030: ballshake sends nothing for ticks where the ball did not move, and hits/flash only on a hit', () => {
+// 2026-12-07 业主:与 HTML 原型一致(kitsC · games.js KIT.shake):原型没有拖尾与撞边闪光,这两个字段随之去掉
+test('L02-030: ballshake sends nothing for ticks where the ball did not move, and hits only on a hit', () => {
   const vm = mount('../../pages/playkit/components/playkit-ballshake/index.js', {});
   const attempt = { phase: 'running', lastFrame: Date.now(), startedAt: Date.now() };
   vm._attempt = attempt; vm._current = () => true;
-  vm.setData({ running: true, ball: { x: 100, y: 100 }, trail: [], hits: 0, flash: '', goal: 99 });
+  vm.setData({ running: true, ball: { x: 100, y: 100 }, hits: 0, goal: 99 });
   Object.assign(vm, { _x: 100, _y: 100, _vx: 0, _vy: 0, _gx: 0, _gy: 0, _r: 20, _w: 375, _h: 600, _hits: 0 });
   const patches = []; const base = vm.setData; vm.setData = (p) => { patches.push(p); base(p); };
   vm._step();
   assert.equal(patches.length, 0, 'still ball: no setData');
   vm._vx = 5; vm._step();
-  assert.deepEqual(Object.keys(patches[0]).sort(), ['ball', 'trail']);
+  assert.deepEqual(Object.keys(patches[0]).sort(), ['ball']);
   vm._x = 10; vm._vx = -5; vm._step();
-  assert.deepEqual(Object.keys(patches[1]).sort(), ['ball', 'flash', 'hits', 'trail']);
-  assert.equal(patches[1].flash, 'left');
+  assert.deepEqual(Object.keys(patches[1]).sort(), ['ball', 'hits']);
+  assert.equal(patches[1].hits, 1);
 });
 
 test('L02-156: the daily-sign poster layout engine lives in utils/dailysign-poster.js; the component only requires it', () => {

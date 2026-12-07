@@ -54,6 +54,8 @@ test('双骰落面后未选中者渐隐，权威骰移至中央放大，减少�
   dice.roll(false);
   t.mock.timers.tick(250); canvas.step();
   assert.notDeepEqual(canvas.calls, before, '旋转必须改变投影面的坐标');
+  // 2026-12-07 业主:与 HTML 原型一致(kitsC)—— dice3d.js 掷出那一段走满 ROLL_MS = 220π 毫秒才落定;回执在这之后到
+  t.mock.timers.tick(450); canvas.step();
   dice.settle([1, 20], 20, false);
   t.mock.timers.tick(1200); canvas.step();
   assert.equal(done, 0, '双骰落面后应先展示选择动画，再完成');

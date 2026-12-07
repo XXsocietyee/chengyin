@@ -1,0 +1,31 @@
+<!-- 开场路线飞越(原型 vmOpening;版式 / 样式底稿由 scripts/_proto2wxml.js 从原型 .scr.vmop 导出)。 -->
+<view class="op m3--{{kind}} look-{{look}} pal-{{pal}}" style="--glow:{{glow}};{{persp}}{{vars}}" aria-role="img" aria-label="路线总览">
+  <view class="m3" bindtouchend="onSkip">
+    <view class="m3__cam" style="{{cam}}">
+      <view class="m3__plane" style="{{plane}}" wx:if="{{ready}}">
+        <image class="m3__img" src="{{img}}" wx:if="{{img}}" mode="scaleToFill" bindload="onImgLoad" binderror="onImgLoad" />
+        <view class="seg seg--base" wx:for="{{segs}}" wx:key="c" style="left:{{item.x}}px;top:{{item.y}}px;--len:{{item.len}};--c:{{item.c}};transform:rotate({{item.ang}}deg)"></view>
+        <view class="seg seg--lit" wx:for="{{segs}}" wx:key="c" style="left:{{item.x}}px;top:{{item.y}}px;--len:{{item.len}};--c:{{item.c}};transform:rotate({{item.ang}}deg)"><view class="seg__in"></view></view>
+        <view class="seg seg--sweep" wx:for="{{segs}}" wx:key="c" style="left:{{item.x}}px;top:{{item.y}}px;--len:{{item.len}};--c:{{item.c}};transform:rotate({{item.ang}}deg)"></view>
+        <view class="mk" style="left:{{start.x}}px;top:{{start.y}}px;--kk:var(--ks)"><view class="mk__c m3start"><view class="m3start__i"></view><text class="m3lab">起点</text></view></view>
+        <view class="mk mk--stop {{pinState[index]}}" wx:for="{{pins}}" wx:key="n" style="left:{{item.x}}px;top:{{item.y}}px;--ps:var(--p{{index}});--kk:var(--k{{index}})"><view class="mk__c m3pin"><text class="m3pin__b">{{item.n}}</text></view></view>
+        <view class="mk mk--flag {{flagOn ? 'on' : ''}}" style="left:{{flag.x}}px;top:{{flag.y}}px;--kk:var(--kf)"><view class="mk__c m3flag"><text class="m3lab">终点</text><image class="m3flag__svg" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMCA0NiIgd2lkdGg9IjMwIiBoZWlnaHQ9IjQ2Ij48cmVjdCB4PSIxIiB5PSIxIiB3aWR0aD0iMi4yIiBoZWlnaHQ9IjQ1IiByeD0iMS4xIiBmaWxsPSIjZmZmIiBzdHJva2U9InJnYmEoMCwwLDAsLjM1KSIgc3Ryb2tlLXdpZHRoPSIuNiIvPjxyZWN0IHg9IjMiIHk9IjIiIHdpZHRoPSIyNSIgaGVpZ2h0PSIyMCIgZmlsbD0iI2ZmZiIgc3Ryb2tlPSJyZ2JhKDAsMCwwLC40KSIgc3Ryb2tlLXdpZHRoPSIuNiIvPjxnIGZpbGw9IiMxMTEiPjxyZWN0IHg9IjMiIHk9IjIiIHdpZHRoPSI1IiBoZWlnaHQ9IjUiLz48cmVjdCB4PSIxMyIgeT0iMiIgd2lkdGg9IjUiIGhlaWdodD0iNSIvPjxyZWN0IHg9IjIzIiB5PSIyIiB3aWR0aD0iNSIgaGVpZ2h0PSI1Ii8+PHJlY3QgeD0iOCIgeT0iNyIgd2lkdGg9IjUiIGhlaWdodD0iNSIvPjxyZWN0IHg9IjE4IiB5PSI3IiB3aWR0aD0iNSIgaGVpZ2h0PSI1Ii8+PHJlY3QgeD0iMyIgeT0iMTIiIHdpZHRoPSI1IiBoZWlnaHQ9IjUiLz48cmVjdCB4PSIxMyIgeT0iMTIiIHdpZHRoPSI1IiBoZWlnaHQ9IjUiLz48cmVjdCB4PSIyMyIgeT0iMTIiIHdpZHRoPSI1IiBoZWlnaHQ9IjUiLz48cmVjdCB4PSI4IiB5PSIxNyIgd2lkdGg9IjUiIGhlaWdodD0iNSIvPjxyZWN0IHg9IjE4IiB5PSIxNyIgd2lkdGg9IjUiIGhlaWdodD0iNSIvPjwvZz48L3N2Zz4=" /></view></view>
+        <view class="mk mk--me" style="--kk:var(--km)"><view class="mk__c m3me"><text class="m3me__b">{{me}}</text><view class="m3me__stem"></view></view></view>
+      </view>
+    </view>
+    <view class="m3__haze"></view>
+    <view class="m3__edge"></view>
+    <text class="vm__attr">{{attr}}</text>
+  </view>
+  <view class="op2__black"></view>
+  <view class="m3lv" aria-live="polite"><text class="m3lv__b">{{lvN}}</text><text> / {{pins.length}} 关</text></view>
+  <view class="op2__popw {{cardOn ? 'on' : ''}}" wx:if="{{cardOn && card}}">
+    <view class="op2__pop {{cardOut ? 'out' : ''}}">
+      <text class="op2__k">{{card.city}} · 一条步行路线</text>
+      <text class="op2__t">{{card.name}}</text>
+      <view class="op2__stats"><view class="op2__s" wx:for="{{card.stats}}" wx:key="k"><text class="op2__v">{{item.v}}</text><text>{{item.k}}</text></view></view>
+      <view class="op2__chs"><view class="op2__ch" wx:for="{{card.chs}}" wx:key="no"><text class="op2__i">{{item.no}}</text><text class="op2__n">{{item.name}}</text><text class="op2__e">{{item.n}} 站</text></view></view>
+      <view class="op2__go" bindtap="onGo" aria-role="button" aria-label="进入第一章" hover-class="op2__go--on" hover-stay-time="80">进入第一章</view>
+    </view>
+  </view>
+</view>

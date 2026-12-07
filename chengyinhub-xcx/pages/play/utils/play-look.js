@@ -49,11 +49,15 @@ function methods() {
       const when = { noon: '正午', dusk: '黄昏', night: '入夜' }[times[0]] || '午后';
       // 末世:原型出发前的底是本配色的天气天色(weather.js WX[WEATHER_OF[pal]].sky),与雾门同一组色
       const sky = String(look.style).toUpperCase() === 'SURVIVAL' ? flipGates.fogSkyFor(look, '') : null;
-      return { brief: true, sky: sky ? 'background:linear-gradient(180deg,' + sky.join(',') + ');' : '', kick: '出发前 · ' + when + (meta.city ? ' · ' + meta.city : ''), stats, firstName: first ? String(first.name || '') : '', firstAddr: first && !first.addressHidden ? String(first.address || '') : '' };
+      const base = { brief: true, sky: sky ? 'background:linear-gradient(180deg,' + sky.join(',') + ');' : '', kick: '出发前 · ' + when + (meta.city ? ' · ' + meta.city : ''), stats, firstName: first ? String(first.name || '') : '', firstAddr: first && !first.addressHidden ? String(first.address || '') : '' };
+      // parity2:原型 showBrief 的读数(年 / 视角 / 领路角色)与路线清单的 km;顺手去取路线清单、画背景
+      if (this._flyPrep) this._flyPrep();
+      return Object.assign(base, this._briefExtra ? this._briefExtra(look, base) : {});
     },
     /** parity-20261207 阅读面背景按原型 World(utils/proto-world.js):静的一层导成 .chfull 背景图,动的一层每帧画在远景画布上。
      *  p = 读到本章几成,v = 这一帧滚了多少(原型 World.set)。 */
     _protoWorldFrame(ctx, cv, W, H) {
+      this._winH = H; if (this._radarPaint) this._radarPaint();   // parity2 左上雷达跟着读的进度走(≤ 2 次 / 秒)
       const key = this._lookKey + '|' + ((this.data.chapter || {}).cover || '');
       if (!this._pworld || this._pworld.key !== key) {
         const pw = protoWorld.create(this._look, W, H, { img: (this.data.chapter || {}).cover || this.data.topicCover, canvas: cv }); pw.key = key; this._pworld = pw;

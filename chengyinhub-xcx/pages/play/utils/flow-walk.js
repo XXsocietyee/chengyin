@@ -106,6 +106,39 @@ function legView(input) {
   return { on: true, nodes: legNodes, polyline: prev ? buildPlayRoute([prev, next], 'classic') : [], prevName: prev ? (prev.name || '') : '' }
 }
 
+/** 阅读面章首(原型 openChapter chapterRoute):本章带坐标的站,编号按整条路线,当前站高亮。
+ *  分钟 = 站与站之间的步行时间(80 米/分钟);没有距离时按每站至少 2 分钟,句子形状与原型一致。 */
+function readingRoute(nodes, chapterId) {
+  const all = (nodes || []).filter(hasXY)
+  const stops = chapterStops(nodes, chapterId)
+  if (!stops.length) return { minutes: 0, stops: [] }
+  let walked = 0
+  for (let i = 1; i < stops.length; i++) walked += meters(stops[i - 1], stops[i])
+  const minutes = walked > 0 ? walkMinutes(walked) : Math.max(2, stops.length * 2)
+  const next = stops.find((n) => !n.done)
+  return {
+    minutes,
+    stops: stops.map((n) => {
+      const i = all.findIndex((x) => sameId(x.nodeId, n.nodeId))
+      return { id: n.nodeId, n: i >= 0 ? i + 1 : 0, name: n.name || '', done: !!n.done, now: !!(next && sameId(next.nodeId, n.nodeId)) }
+    }),
+  }
+}
+
+/** 原型 openChapter:章节图不放在章名下。两段正文之后插入;两段不够、先遇到站点卡,就插在站点卡前。 */
+function placeChapterCover(items, cover) {
+  let texts = 0
+  let at = items.length
+  for (let i = 0; i < items.length; i++) {
+    const k = items[i] && items[i].kind
+    if (k === 'game' || k === 'kit' || k === 'journeyCheck') { at = i; break }
+    if (k === 'text') { texts += 1; if (texts >= 2) { at = i + 1; break } }
+  }
+  if (texts < 2 && at === items.length) at = Math.min(texts, items.length)
+  items.splice(at, 0, cover)
+  return items
+}
+
 /** 出发前:路线读数(站数 / 公里 / 分钟,有才出)+ 第一站。 */
 function briefView(input) {
   const o = input || {}
@@ -142,6 +175,7 @@ const data = {
   flowCompass: { needle: null, state: '', text: '' },
   storyLeg: { on: false, all: false, nodes: [], polyline: [], prevName: '' },
   flowBrief: { stats: [], first: null },
+  chapterRoute: { minutes: 0, stops: [] },
 }
 
 function methods() {
@@ -154,6 +188,7 @@ function methods() {
         flowCompass: compassView(this._loc, d.nextNode, this._flowHeading || 0),
         storyLeg: Object.assign({}, leg, { all: !!(d.storyLeg && d.storyLeg.all) }),
       }
+      if (d.chapterFull && d.lookOn && d.chapter && !d.chapter.ending) patch.chapterRoute = readingRoute(d.nodes, d.chapter.id)
       if (d.storyIntro && d.storyIntro.show) {
         const cards = d.chapterCards || []
         const sum = (f) => cards.reduce((a, c) => a + (parseFloat(f(c)) || 0), 0)
@@ -258,5 +293,5 @@ function methods() {
 
 module.exports = {
   data, methods, walkView, compassView, legView, briefView, pillTuck, chapterStops, needleAngle, walkMinutes,
-  WALK_M_PER_MIN, NEAR_METERS,
+  readingRoute, placeChapterCover, WALK_M_PER_MIN, NEAR_METERS,
 }

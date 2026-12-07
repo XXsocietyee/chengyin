@@ -62,8 +62,9 @@ test('unknown/numeric accuracy is not invented as precision; low enums remain wa
 test('finished submission ignores late start failures and watchdog callbacks',()=>{
   const h=host();h.kit.onStart();const fail=h.starts[0].fail,timers=h.history.map(t=>t.fn);h.continuous();const before=JSON.stringify(h.kit.data);fail();for(const fn of timers)fn();assert.equal(JSON.stringify(h.kit.data),before);assert.equal(h.toasts.length,0);assert.equal(h.events.filter(e=>e.name==='submit').length,1);
 });
+// 2026-12-07 业主:与 HTML 原型一致(kitsC):原型没有保持进度环,holdPct 随之去掉
 test('finite extreme headings and targets remain finite for all presentation numbers',()=>{
-  const h=host({props:{target:-1e308}});h.kit.onStart();h.sample(1e308);h.tick(100);for(const key of ['heading','needleDeg','roseDeg','holdPct'])assert.ok(Number.isFinite(h.kit.data[key]),key);assert.equal(results(h).length,0);
+  const h=host({props:{target:-1e308}});h.kit.onStart();h.sample(1e308);h.tick(100);for(const key of ['heading','needleDeg','roseDeg'])assert.ok(Number.isFinite(h.kit.data[key]),key);assert.equal(results(h).length,0);
 });
 test('authoritative done readback stops a live run without another submission',()=>{
   const h=host();h.kit.onStart();h.sample(0);h.kit.data.done=true;h.def.observers.done.call(h.kit,true);h.tick(5000);h.kit.onStart();assert.equal(h.handlers.size,0);assert.equal(h.tasks.size,0);assert.equal(results(h).length,0);assert.equal(h.starts.length,1);

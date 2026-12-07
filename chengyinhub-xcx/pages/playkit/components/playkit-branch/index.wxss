@@ -1,4 +1,5 @@
 @import "/pages/playkit/style/play-surface.wxss";
+@import "/pages/playkit/style/gk-kit.wxss";
 
 /* cy-playkit-branch · 分支剧情(逐值照抄原型 playkit.html 的 .qastory / .qaopt)
  * 值来自在浏览器里对着原型读回来的 computed style。原型 375px 画布,1px = 2rpx。
@@ -7,7 +8,7 @@
 
 /* 分支的题干比问答更重:它是一段故事的开头,不是一道题 */
 .br__q {
-  font-size: var(--cy-play-question-size, var(--cy-type-display));     /* ds-ok 原型 .phone[data-skin=branch] .hdr .t 26px;内嵌档 = 原型 .card .ct 22px */
+  font-size: var(--cy-type-section-title);     /* ds-ok 原型 .phone[data-skin=branch] .hdr .t 26px;内嵌档 = 原型 .card .ct 22px */
   font-weight: var(--pk-q-weight, 900);
   line-height: 1.32;
 }
@@ -22,7 +23,7 @@
   justify-content: var(--pk-row-justify, center);
   min-height: 0;
   width: 100%;
-  font-size: var(--cy-type-section-title);
+  font-size: var(--cy-type-body);
   line-height: 1.85;
   color: var(--ink);
   white-space: pre-wrap;
@@ -42,7 +43,7 @@
   box-sizing: border-box;
   text-align: left;
   border-bottom: 1rpx solid var(--soft);
-  font-size: var(--cy-type-card-title);
+  font-size: var(--cy-type-body);
   font-weight: 500;
   line-height: 1.4;
   color: var(--sub);
@@ -73,3 +74,16 @@
   letter-spacing: 6rpx;
   opacity: .5;
 }
+
+/* ===== 2026-12-07 原型 games.js branch(popShell .gk--pop:标题 .gk__t / 正文 .gk__p / 选项 .opt / 「确认」)→ 正式,kitsA 车道 =====
+ * 题 18px/700 左对齐;正文 15px/1.7 次要色、下距 12px;选项与选项问答同一种控件底圆角行 + 左边圆圈(选中 = 高亮底 + 粗环);
+ * 走到终点:正文就是结局,下面一颗「就这样」(主钮)。 */
+.br { color: var(--gk-ink); }
+.br__q { font-weight: 700; line-height: 1.4; letter-spacing: -.005em; color: var(--gk-ink); padding-right: 58rpx; margin-bottom: 27rpx; } /* ds-ok 原型 .gk__t */
+.br__story { flex: none; display: block; line-height: 1.7; color: var(--gk-mute); margin-bottom: 23rpx; } /* ds-ok 原型 .gk__p 15px/1.7 · 12px */
+.br__opt.is-on { background: var(--gk-hi); color: var(--gk-on); font-weight: 600; box-shadow: var(--gk-sel-sh, none); }
+.br__opt.is-on .gk-opt__i { box-shadow: inset 0 0 0 12rpx var(--gk-on); } /* ds-ok 原型 6px 粗环 */
+.br__opt.is-off { opacity: .55; }
+.br__end { display: none; }
+.br__opt { min-height: 108rpx; padding: 23rpx 31rpx; gap: 23rpx; border-bottom: 0; border-radius: var(--gk-tr); background: var(--gk-tile); color: var(--gk-ink); box-shadow: var(--gk-opt-sh, none); } /* ds-ok 原型 .opt 56px / 12 16 */
+.br__opt--first { border-top: 0; }

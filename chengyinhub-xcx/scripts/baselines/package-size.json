@@ -14,9 +14,9 @@
     "packageLimitBytes": 1996800
   },
   "total": {
-    "note": "2026-11-22 AUDIT-1122 A3:全部包(主包 + 全部分包)est 合计的棘轮(口径 = package-graph estimate,资源按 A1 全部计入)。只许往下调,余量不超过 64KB。硬上限按微信「整个小程序所有分包合计 20MB」的保守读法 × 1950/2048 安全系数 = 19500KB;微信现行总上限(各文档说法 16MB / 20MB / 30MB 不一)与 DevTools 真编译总量都待业主在开发者工具里读出后回填 devtoolsTotalBytes。 2026-12-07 圣诞寻树(xfer/xmas)调高:subpackageRoam +113KB est(两页 + 42KB 路线数据 + 40KB 地图编号标记图)、pages/play +25KB est(收尾组件);新增功能的真实体积,图片全部走 OSS,主包不变。棘轮按实测重置,余量仍 64KB。",
-    "estBytes": 17949852,
-    "estCeilingBytes": 18015388,
+    "note": "2026-11-22 AUDIT-1122 A3:全部包(主包 + 全部分包)est 合计的棘轮(口径 = package-graph estimate,资源按 A1 全部计入)。只许往下调,余量不超过 64KB。硬上限按微信「整个小程序所有分包合计 20MB」的保守读法 × 1950/2048 安全系数 = 19500KB;微信现行总上限(各文档说法 16MB / 20MB / 30MB 不一)与 DevTools 真编译总量都待业主在开发者工具里读出后回填 devtoolsTotalBytes。 2026-12-07 圣诞寻树(xfer/xmas)调高:subpackageRoam +113KB est(两页 + 42KB 路线数据 + 40KB 地图编号标记图)、pages/play +25KB est(收尾组件);新增功能的真实体积,图片全部走 OSS,主包不变。棘轮按实测重置,余量仍 64KB。 2026-12-07 原型合入再调高 97KB:弹层、背包、玩法皮肤、章门都是源码(proto-pop / proto-bag / gk-*.wxss / chapter-flip),没有新图片。实测 18114543,棘轮按实测重置,余量仍 64KB。",
+    "estBytes": 18114543,
+    "estCeilingBytes": 18180079,
     "estLimitBytes": 19968000,
     "devtoolsTotalBytes": null
   }

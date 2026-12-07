@@ -1,61 +1,114 @@
 @import "/pages/playkit/style/play-surface.wxss";
 
-/* cy-playkit-shout · 喊一嗓子(原型真源:模板编辑页 v2 · playkit shout) */
-/* 与 quiethold 同一骨架、颜色语义反过来:那边红=要出事,这边绿=在成事。
-   动效只走 transition(契约 §6.1 关键帧只减不增)。 */
+/* cy-playkit-shout · 喊一嗓子。2026-12-07 kitsC:逐值照 HTML 原型(games.css .lvl.big / .hold,
+ * gameskin.css 分段电平条;390 宽稿 ×1.923rpx)。颜色只读台面的 --gk-*(gameskin.wxss)。
+ * 动效只走 transition(契约 §6.1 关键帧只减不增)。 */
 .sh {
-  position: var(--pk-col-pos, absolute);   /* 故事流内嵌 = 定高卡片(同 ballshake 的 bl--embed),整屏不变 */
-  min-height: var(--pk-card-h, 0);
-  border-radius: var(--pk-card-radius, 0);
-  overflow: hidden;
+  position: var(--pk-col-pos, absolute);
   left: 0; right: 0; top: 0; bottom: 0;
   display: flex;
   flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 40rpx;                                                       /* ds-ok 原型 20px */
-  padding: var(--pk-card-pad, 112rpx 56rpx 68rpx);                  /* ds-ok 原型 56px 28px 34px;内嵌由故事流给 */
-  text-align: center;
-  transition: background var(--cy-dur) linear;
-  background: var(--pk-card-bg, linear-gradient(180deg, #0d1512, #050a08));   /* ds-ok 内嵌透明(V3-10/53) */
+  box-sizing: border-box;
+  padding: var(--pk-col-pad, var(--pk-top, 120rpx) 42rpx calc(env(safe-area-inset-bottom) + 77rpx));   /* ds-ok 原型 .gk--full 104px 22px 40px */
+  overflow-y: var(--pk-col-overflow, auto);
+  color: var(--gk-ink, var(--ink));
+  text-align: left;
 }
-/* 过线:整屏透出绿 —— 人在喊的时候不会盯数字,余光里的颜色才是反馈 */
-.sh--on { background: var(--pk-card-bg, linear-gradient(180deg, #0d1f16, #050a08)); }  /* ds-ok 内嵌透明 */
-
 .sh__k {
   font-size: var(--cy-type-label);
-  font-weight: 800;
-  letter-spacing: 7rpx;                                             /* ds-ok 原型 3.6px */
-  color: #e8f0ea;                                                   /* ds-ok */
-  opacity: .68;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: 1rpx;                   /* ds-ok 原型 .5px */
+  color: var(--gk-mute, var(--sub));
+  margin-bottom: 19rpx;                   /* ds-ok 原型 10px */
 }
+.sh__t {
+  font-size: var(--cy-type-section-title);
+  font-weight: 700;
+  line-height: 1.4;
+  letter-spacing: -.005em;
+  color: var(--gk-ink, var(--ink));
+  margin-bottom: 27rpx;                   /* ds-ok 原型 14px */
+}
+/* 大号电平条:原型 gameskin .lvl.big —— 26px 高、5px 一格;填充走 scaleX */
+.sh__lvl {
+  flex: none;
+  height: 50rpx;                          /* ds-ok 原型 26px */
+  margin: 23rpx 0;                        /* ds-ok 原型 12px */
+  border-radius: 6rpx;                    /* ds-ok 原型 3px */
+  overflow: hidden;
+  background: var(--gk-tile, var(--soft));
+  -webkit-mask: repeating-linear-gradient(90deg, #000 0 10rpx, transparent 10rpx 15rpx);   /* ds-ok 原型 5px / 3px 分段 */
+  mask: repeating-linear-gradient(90deg, #000 0 10rpx, transparent 10rpx 15rpx);           /* ds-ok 同上 */
+}
+.sh__lvl-i {
+  width: 100%;
+  height: 100%;
+  background: var(--gk-hi, var(--accent));
+  transform-origin: 0 50%;
+  transition: transform .08s linear;
+}
+/* 圆钮:原型 .hold —— 150px,高亮色按「连续喊了几成」顺时针铺满整面,外圈 10px 卡面色。
+   小程序渲染层不认锥形渐变(渲成实心灰盘,见 ring-meter):扇面用两半裁切 + 旋转半盘(边框粗 = 半径),只动 transform。 */
+.sh__hold {
+  position: relative;
+  flex: none;
+  width: 288rpx;                          /* ds-ok 原型 150px */
+  height: 288rpx;                         /* ds-ok 原型 150px */
+  margin: 35rpx auto 15rpx;               /* ds-ok 原型 18px auto 8px */
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  overflow: hidden;
+  background: rgba(127, 127, 127, .15);   /* ds-ok 原型 .hold 底色 */
+  color: var(--gk-ink, var(--ink));
+  font-size: var(--cy-type-button);
+  font-weight: 600;
+  line-height: 1;
+  transition: transform .15s ease;
+}
+.sh__half { position: absolute; top: 0; bottom: 0; width: 50%; overflow: hidden; }
+.sh__half--r { right: 0; }
+.sh__half--l { left: 0; }
+.sh__fill {
+  position: absolute;
+  top: 0;
+  width: 200%;
+  height: 100%;
+  box-sizing: border-box;
+  border-radius: 50%;
+  border: 144rpx solid transparent;       /* ds-ok 半径:边框铺满整面 = 扇面 */
+}
+.sh__half--r .sh__fill { left: -100%; border-top-color: var(--gk-hi, var(--accent)); border-right-color: var(--gk-hi, var(--accent)); }
+.sh__half--l .sh__fill { left: 0; border-bottom-color: var(--gk-hi, var(--accent)); border-left-color: var(--gk-hi, var(--accent)); }
+.sh__rim {
+  position: absolute;
+  left: 0; right: 0; top: 0; bottom: 0;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 19rpx var(--gk-card, var(--soft));   /* ds-ok 原型 inset 10px */
+}
+.sh__label { position: relative; }
+.sh__hold--press { transform: scale(.96); }
+.pk--reduced .sh__lvl-i, .pk--reduced .sh__hold { transition: none; }
 .sh__s {
   font-size: var(--cy-type-body);
-  line-height: 1.75;
-  max-width: 24em;
-  color: #e8f0ea;                                                   /* ds-ok */
-  opacity: .75;
+  line-height: 1.55;
+  text-align: center;
+  color: var(--gk-mute, var(--sub));
+  margin: 12rpx 0 19rpx;                  /* ds-ok 原型 .sub 6px 0 10px */
 }
-.sh__safe { font-size: var(--cy-type-caption); opacity: .6; }
-/* 第十一轮 i1 跳过这一站:次要按钮,描边不填色,不抢「开始」 */
+/* 跳过这一站:次要按钮,描边不填色 */
 .sh__skip {
-  width: 100%;
+  flex: none;
   min-height: 88rpx;
-  margin-top: var(--cy-space-3);
+  margin-top: var(--cy-space-2);
   display: flex; align-items: center; justify-content: center;
   border-radius: var(--cy-radius-pill);
   box-shadow: inset 0 0 0 2rpx currentColor;
+  color: var(--gk-mute, var(--sub));
   font-size: var(--cy-type-label);
   font-weight: 700;
-  opacity: .8;
   transition: opacity .16s ease;
 }
 .sh__skip--press { opacity: .6; }
-.sh__n {
-  font-size: var(--cy-play-display-3xl);
-  line-height: 1;
-  letter-spacing: -5rpx;                                            /* ds-ok 原型 -2.46px */
-  color: #f0ece5;                                                   /* ds-ok 未过线:中性白,不骗人说快了 */
-  transition: color var(--cy-dur-fast) linear;
-}
-.sh--on .sh__n { color: #3ecf8e; }                                  /* ds-ok 过线绿 */
