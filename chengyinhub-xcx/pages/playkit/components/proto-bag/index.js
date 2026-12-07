@@ -194,7 +194,9 @@ if (typeof Component === 'function') Component({
       let on = false;
       try { on = typeof wx !== 'undefined' && wx.getStorageSync('play.readingBig') === true; } catch (e) { return; }
       const page = hostPage(this);
-      if (page && page.data && page.data.readingBig !== on) page.setData({ readingBig: on });
+      if (!page || !page.data || page.data.readingBig === on || typeof page.setData !== 'function') return;
+      this._readPage = page;
+      this._readPage.setData({ readingBig: on });
     },
     /* 走完一站:收藏落到屏幕中间,盖印,再缩向顶栏背包。页面在 onComplete / _completePreviewNode 调 issueThemeCollectible。 */
     issueCollectible(node) {
