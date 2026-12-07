@@ -98,7 +98,7 @@ test('2) 翻卡有正文就把这句写在卡面上,标题退成眉标', () => {
   assert.match(card, /<view class="dk__tag">\{\{item\.body \? item\.title : '任务'\}\}<\/view>/);
   assert.match(card, /<view class="dk__line">\{\{item\.body \|\| item\.title\}\}<\/view>/);
   const css = read('pages/playkit/components/playkit-random/index.wxss');
-  assert.match(rule(css, '.dk__line'), /font-size:\s*var\(--rd-fs-line\)/);
+  assert.match(rule(css, '.dk__line'), /font-size:\s*var\(--cy-type-card-title\)/);
   // 范例数据真的带正文到卡面上
   const draft = catalog.applyToConfig(config.defaultConfig(), 'random', { demo: true });
   const kit = preview.buildPreviewKit(draft, { title: '', limitSeconds: 0 });

@@ -4,7 +4,7 @@
      出卡之后照旧是点阵散掉、物品上移 + 信息卡(施工文档第四版 §3.1 §3.2),末尾一块原型的结果:绿勾「藏品卡已收进背包」+ AI 生成 + 继续。
      判定全在服务端:这里只拍、只报临时路径(bind:shoot),回来的结果由页面经 kit 属性送回。 -->
 <wxs module="wash" src="../../utils/wxs/wash.wxs" />
-<view class="oc gk-skin {{reducedMotion ? 'oc--reduced' : ''}}" wx:if="{{show}}">
+<view class="oc {{reducedMotion ? 'oc--reduced' : ''}}" wx:if="{{show}}">
   <view class="oc__sheet" style="top:{{topSafe}}px">
     <canvas type="2d" id="ocStage" class="oc__stage"></canvas>
 
@@ -44,7 +44,7 @@
     <image wx:if="{{objSrc}}" class="oc__obj" src="{{objSrc}}" mode="aspectFit" aria-role="img" aria-label="{{cardView.title}}" />
     <view class="oc__pdot {{formOn ? 'is-on' : ''}}"></view>
 
-    <view class="oc__form {{formOn ? 'is-on' : ''}}" wx:if="{{cardView}}">
+    <view class="oc__form gk-skin {{formOn ? 'is-on' : ''}}" wx:if="{{cardView}}">
       <view class="oc__group">
         <view class="oc__row">
           <view class="oc__dot oc__dot--name"><cy-icon name="edit" size="24" /></view>
@@ -75,7 +75,7 @@
     </view>
 
     <!-- 收尾一句(这张过了 / 机会用完了 / 没能审):卡下面一颗「继续」 -->
-    <view class="oc__bar oc__bar--one" wx:if="{{phase === 'note'}}">
+    <view class="oc__bar oc__bar--one gk-skin" wx:if="{{phase === 'note'}}">
       <view class="sbtn2 pri {{pillReady ? '' : 'sbtn2--off'}}" bindtap="onPill" aria-role="button" aria-label="继续" hover-class="sbtn2--press" hover-stay-time="80">继续</view>
     </view>
   </view>

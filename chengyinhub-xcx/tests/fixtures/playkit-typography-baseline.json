@@ -83,13 +83,9 @@
       [".qt__n", 0, 164.0]
     ],
     "pages/playkit/components/playkit-random/index.wxss": [
-      [".dk__tag", 0, 18.0],
-      [".dk__h", 0, 34.0],
-      [".dk__deckname", 0, 23.0],
-      [".dk__pill", 0, 21.0],
-      [".dk__dh", 0, 58.0],
-      [".dk__dbody", 0, 30.0],
-      [".dk__dback", 0, 28.0]
+      [".dk__seal", 0, 44.0],
+      [".dk__tag", 0, 24.0],
+      [".dk__line", 0, 32.0]
     ],
     "pages/playkit/components/playkit-reaction/index.wxss": [
       [".rx__big", 0, 168.0],

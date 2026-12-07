@@ -43,8 +43,9 @@ function mount(rel, extra) {
 
 test('猜数字:单位「颗」贴在中间那个数后面,不再单独一行落在左下角', () => {
   const w = stripComments(kit('estimate', 'wxml'))
-  assert.match(w, /<view class="es__lane es__lane--mid"><view class="es__num">\{\{curText\}\}<text class="es__unit" wx:if="\{\{unit\}\}">\{\{unit\}\}<\/text><\/view><\/view>/)
-  assert.equal((w.match(/es__unit/g) || []).length, 1, '单位只出现一次,且在数字里')
+  // 2026-12-07 kitsB:原型 KIT.estimate .est = 大数字 + 小单位同一行(业主「与 HTML 完全一致」)
+  assert.match(w, /<text class="est__v">\{\{curText\}\}<\/text><text class="est__u" wx:if="\{\{unit\}\}">\{\{unit\}\}<\/text>/)
+  assert.equal((w.match(/est__u/g) || []).length, 1, '单位只出现一次,且在数字里')
 })
 
 test('连线:锚点代替空心圈;线按真实位置画;减弱动效不播画线过渡', () => {
