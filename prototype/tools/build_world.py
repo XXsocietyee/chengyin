@@ -38,6 +38,11 @@ def main():
     xm = {'trees': None, 'story': None, 'index': None, 'paths': None}
     for k, f in (('trees', pathlib.Path(os.environ['XMAS_TREES']) if os.environ.get('XMAS_TREES') else xd / 'trees.json'), ('story', xd / 'story.json'), ('index', ROOT / 'web' / 'assets' / 'vmap' / 'xmas-index.json'), ('paths', xd / 'paths.json')):
         if f.exists(): xm[k] = json.loads(f.read_text())
+    if xm['trees']:   # owner 12-07: hidden cities stay in trees.json for later but nothing of them reaches the page
+        xm['trees']['cities'] = [c for c in xm['trees']['cities'] if not c.get('hidden')]
+        keep = {r['id'] for c in xm['trees']['cities'] for r in c['routes']}
+        if xm['paths']: xm['paths'] = {k: v for k, v in xm['paths'].items() if k in keep}
+        if xm['index']: xm['index'] = {k: v for k, v in xm['index'].items() if k in {c['id'] for c in xm['trees']['cities']}}
     xmas = json.dumps(xm, ensure_ascii=False, separators=(',', ':')).replace('</', '<\\/')
     js = (ROOT / 'web' / 'src' / 'vendor' / 'confetti.browser.min.js').read_text() + '\n' + '\n'.join((SRC / f).read_text() for f in JS).replace('/*__GAMES__*/null', data).replace('/*__XMAS__*/null', xmas)
     mj = ROOT / 'web' / 'src' / 'data' / 'routes.json'

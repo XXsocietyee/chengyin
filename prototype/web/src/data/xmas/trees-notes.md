@@ -1,3 +1,11 @@
+# 2026-12-07 重建：只收 2026 年的树
+
+业主决定（2026-12-07）："圣诞树必须是今年最新的。" `trees.json` 按 `/Users/fanning/xfer/trees2026/group-A/B/C.json` 的核实结果重建：
+只留 CONFIRMED_2026 且今年确实是圣诞树的点（非树装置、灯光节、宗教场所全部去掉），`season` 统一 "2026"，来源换成 2026 年链接。
+上线 7 城：香港、澳门、上海、深圳、北京、成都、广州。哈尔滨、天津、青岛、西安标 `"hidden": true`，数据原样保留（仍是往年信息），
+`tools/build_world.py` 构建时去掉，`tools/audit_xmas.py` 跳过；等各自有 ≥5 棵确认的 2026 树再放出。
+新加的点没有照片（`img: null`，界面用占位）。原备份在 `/Users/fanning/xfer/trees2026/backup/`。下面是 12-05 版的说明，仅作历史参考。
+
 # 圣诞寻树 · 数据说明（2026-12-05）
 
 数据文件：`trees.json`（同目录）。坐标全部为 WGS-84，来自 OSM Nominatim（原始响应缓存在 `~/Library/Caches/chein-proto/xmas/geo/`）。路线 km 按直线距离 ×1.2 估算，mins 含每站约 8 分钟停留。

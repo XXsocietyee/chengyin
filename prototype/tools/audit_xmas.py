@@ -7,6 +7,7 @@ Rules checked
   the prologue's present tense), snow + Scrooge looking at a tree in both endings
 - routes: first and last stop a big free tree (kind not shop/street/church, style without 非树/未证实, free, confidence not low),
   2+ stops, start = first stop, walking path present and ≤ 3.6 km, km/mins filled
+- hidden cities ("hidden": true) are skipped for trees/routes
 - trees: coordinates inside the city's map box, at least one source, every img file present on disk with author/licence/src
 - maps: overview bundle for every city in the index and on disk; every detail bundle on disk
 
@@ -64,8 +65,9 @@ for f in ('subtitle', 'credit'):
 chars = sum(len(t) for _, _, t in lines)
 
 # ---- trees, routes ----
-nr = nt = 0
+nr = nt = 0; nh = 0
 for c in TR['cities']:
+    if c.get('hidden'): nh += 1; continue   # owner 12-07: hidden cities (no confirmed 2026 trees yet) show nothing and are not audited
     lo = [min(t['lng'] for t in c['trees']), min(t['lat'] for t in c['trees'])]
     trees = {t['id']: t for t in c['trees']}; nt += len(trees)
     for t in c['trees']:
@@ -106,5 +108,5 @@ for c in TR['cities']:
 
 for w in warn: print('·', w)
 for b in bad: print('✗', b)
-print(f"{len(TR['cities'])} cities · {nr} routes · {nt} places · story {chars:,} chars · {len(bad)} problems · {len(warn)} warnings")
+print(f"{len(TR['cities']) - nh} cities ({nh} hidden) · {nr} routes · {nt} places · story {chars:,} chars · {len(bad)} problems · {len(warn)} warnings")
 sys.exit(1 if bad else 0)
