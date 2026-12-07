@@ -7,9 +7,9 @@
 .sc { color: var(--ink); align-items: stretch; text-align: left; }
 .sc__q, .sc__bub, .sc__sub, .sc__pic, .sc__reply { position: relative; z-index: 1; }
 /* 眉标(.nx__play .gk__k):12px/600,.12em,mute */
-.sc__k { font-size: 23rpx; font-weight: 600; line-height: 1; letter-spacing: .12em; color: var(--sub); } /* ds-ok 原型 12px */
+.sc__k { font-size: var(--cy-type-label); font-weight: 600; line-height: 1; letter-spacing: .12em; color: var(--sub); } /* ds-ok 原型 12px */
 /* 标题(.nx__play .gk__t):22px/600,行高 1.5 */
-.sc__q { margin-top: 3rpx; font-size: 42rpx; font-weight: 600; line-height: 1.5; letter-spacing: .01em; } /* ds-ok 原型 22px */
+.sc__q { margin-top: 3rpx; font-size: var(--cy-type-sheet-title); font-weight: 600; line-height: 1.5; letter-spacing: .01em; } /* ds-ok 原型 22px */
 .sc__wrap { display: flex; flex-direction: column; align-items: stretch; }
 /* 取景框(.scan2):220px 见方,24px 圆角,上下 16px,居中 */
 .sc__frame { position: relative; flex: none; width: 423rpx; height: 423rpx; margin: 31rpx auto; border-radius: 46rpx; overflow: hidden; background: var(--soft); } /* ds-ok 原型 220px / 24px / 16px */
@@ -25,7 +25,7 @@
 /* 扫一扫(.sbtn2.pri.w):通栏白胶囊 50px,14px/700,上留 18px */
 .sc__go, .sc__cont { height: 96rpx; margin-top: 35rpx; border-radius: 48rpx; display: flex; align-items: center; justify-content: center;
   background: var(--lk-a, var(--cy-comp-btn-primary-bg, #FFF)); color: var(--lk-bg, var(--cy-comp-btn-primary-fg, #111114));
-  font-size: 27rpx; font-weight: 700; box-shadow: 0 12rpx 42rpx rgba(255, 255, 255, .18); } /* ds-ok 原型 50px / 14px 与白光晕;底色同 play-surface .g-btn */
+  font-size: var(--cy-type-body); font-weight: 700; box-shadow: 0 12rpx 42rpx rgba(255, 255, 255, .18); } /* ds-ok 原型 50px / 14px 与白光晕;底色同 play-surface .g-btn */
 .sc__go--off { opacity: .55; }
 .sc__cont { margin-top: 23rpx; }
 .sc__press { opacity: .88; }
@@ -34,7 +34,7 @@
 /* 回执(.gres.ok):56px 绿勾 + 15px/500 那句话,居中 */
 .sc__mark { width: 108rpx; height: 108rpx; margin: 27rpx auto 19rpx; border-radius: 50%; display: flex; align-items: center; justify-content: center;
   background: var(--cy-color-status-success); color: var(--cy-color-action-primary-fg-on-dark); } /* ds-ok 原型 .gmark 56px */
-.sc__reply { margin: 4rpx 15rpx 12rpx; font-size: 29rpx; font-weight: 500; line-height: 1.6; color: var(--ink); text-align: center; } /* ds-ok 原型 .gres__t 15px/500 */
+.sc__reply { margin: 4rpx 15rpx 12rpx; font-size: var(--cy-type-body); font-weight: 500; line-height: 1.6; color: var(--ink); text-align: center; } /* ds-ok 原型 .gres__t 15px/500 */
 
 /* 商家的语音:白底黑字的气泡(三种回复长一个样的话,「回什么」这个选择就白设了) */
 .sc__bub {

@@ -62,7 +62,7 @@
 .jc__fill.is-no, .jc__dc.is-no { background: var(--cy-color-status-danger); }
 .jc__dc-n { position: absolute; top: -40rpx; left: 50%; transform: translateX(-50%); font-size: var(--cy-type-body); font-weight: 800; line-height: 1; color: var(--ink); white-space: nowrap; font-variant-numeric: tabular-nums; }   /* ds-ok 原型 .d3-dc b 15px/800,top -21px */
 .jc__ticks { position: relative; height: 27rpx; margin-top: 17rpx; font-size: var(--cy-type-caption); font-weight: 500; line-height: 1; color: var(--sub); font-variant-numeric: tabular-nums; }   /* ds-ok 原型 .d3-ticks 14px / 9px */
-.jc__ticks text { position: absolute; top: 0; transform: translateX(-50%); }
+.jc__tick { position: absolute; top: 0; transform: translateX(-50%); }
 
 /* 台面(原型 .d3-stage 214px):画布读自己的 color = 墨色(材质)、border-color = 底色(数字)、outline-color = 强调色(天然 20)。
    天然 20 时后面亮一圈强调色(原型 .is-crit::before;不呼吸 —— 不加关键帧) */
@@ -182,3 +182,4 @@
 .jc__act--ghost { flex: 1.45 1 0; background: var(--gk-tile, var(--soft)); color: var(--gk-ink, var(--ink)); }
 /* L02-171(业主 2026-11-24 默认 A):「接受结果」与所有玩法主按钮(play-surface .g-btn)同一套配色,主题内取外观色 */
 .jc__act-main { background: var(--lk-a, var(--cy-comp-btn-primary-bg, #FFF)); color: var(--lk-bg, var(--cy-comp-btn-primary-fg, #111114)); }   /* ds-ok 与 .g-btn 同值 */
+.jc--press { opacity: .96; }

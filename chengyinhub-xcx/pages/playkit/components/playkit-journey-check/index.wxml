@@ -24,12 +24,12 @@
         <view class="jc__clip"><view class="jc__fill {{receipt && landed ? (receipt.success ? 'is-ok' : 'is-no') : ''}}" style="transform:translateX({{receipt && landed ? trackFill - 100 : -100}}%)"></view></view>
         <view class="jc__dc {{landed ? (receipt.success ? 'is-ok' : 'is-no') : ''}}" wx:if="{{receipt}}" style="left:{{trackDc}}%"><text class="jc__dc-n">{{receipt.dc}}</text></view>
       </view>
-      <view class="jc__ticks"><text style="left:0%">1</text><text style="left:21.05%">5</text><text style="left:47.37%">10</text><text style="left:73.68%">15</text><text style="left:100%">20</text></view>
+      <view class="jc__ticks"><text class="jc__tick" style="left:0%">1</text><text class="jc__tick" style="left:21.05%">5</text><text class="jc__tick" style="left:47.37%">10</text><text class="jc__tick" style="left:73.68%">15</text><text class="jc__tick" style="left:100%">20</text></view>
     </view>
 
     <!-- 结算后不再画骰子:点数已经读过,结算文案接管这一屏;三维骰是原生画布,留着会压在整屏判定上面 -->
     <view class="jc__stage {{landed && receipt.nat === 'CRIT' ? 'is-crit' : ''}} pe pe--drop" wx:if="{{!receipt || (!receipt.settled && !receipt.detailsHidden)}}"
-          bindtap="onRoll" aria-role="img" aria-label="{{receipt ? '骰点 ' + receipt.dice : '二十面骰'}}" hover-class="none">
+          bindtap="onRoll" aria-role="button" aria-label="{{receipt ? '骰点 ' + receipt.dice : '掷二十面骰'}}" hover-class="jc--press" hover-stay-time="60">
       <canvas type="2d" id="jcCanvas" class="jc__canvas" />
       <view class="jc__error" wx:if="{{dieError}}">骰子暂时显示不出来，不影响掷骰</view>
     </view>

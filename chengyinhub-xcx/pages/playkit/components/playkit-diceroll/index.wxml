@@ -18,10 +18,10 @@
           <view class="d20__clip"><view class="d20__fill {{d20 ? (d20.ok ? 'is-ok' : 'is-no') : ''}}" style="transform:translateX({{d20 ? d20.fill - 100 : -100}}%)"></view></view>
           <view class="d20__dc" style="left:{{dc < 1 ? 0 : (dc > 20 ? 100 : (dc - 1) / 19 * 100)}}%"><text class="d20__dc-n">{{dc}}</text></view>
         </view>
-        <view class="d20__ticks"><text style="left:0%">1</text><text style="left:21.05%">5</text><text style="left:47.37%">10</text><text style="left:73.68%">15</text><text style="left:100%">20</text></view>
+        <view class="d20__ticks"><text class="d20__tick" style="left:0%">1</text><text class="d20__tick" style="left:21.05%">5</text><text class="d20__tick" style="left:47.37%">10</text><text class="d20__tick" style="left:73.68%">15</text><text class="d20__tick" style="left:100%">20</text></view>
       </view>
-      <view class="d20__stage {{d20 && d20.crit ? 'is-crit' : ''}} pe pe--fade" bindtap="onRollTap" aria-role="img"
-            aria-label="{{d20Rolling ? '二十面骰旋转中' : (result ? '骰点 ' + result.values : '二十面骰')}}" hover-class="none">
+      <view class="d20__stage {{d20 && d20.crit ? 'is-crit' : ''}} pe pe--fade" bindtap="onRollTap" aria-role="button"
+            aria-label="{{d20Rolling ? '二十面骰旋转中' : (result ? '骰点 ' + result.values : '掷二十面骰')}}" hover-class="dz--press" hover-stay-time="60">
         <canvas type="2d" id="d20Canvas" class="d20__canvas" binderror="onD20CanvasError" />
       </view>
       <view class="d20__error" wx:if="{{d20Error}}">骰子暂时无法显示。

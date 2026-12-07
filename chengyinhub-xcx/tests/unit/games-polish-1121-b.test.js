@@ -125,8 +125,8 @@ test('内嵌时 --bg 透明:实心底上的字不再取 --bg(选中项 / 结局�
 })
 
 test('一种主按钮:停表 / 计步改用共享 .g-btn,不再各有一套黑胶囊 / 琥珀方块', () => {
-  assert.match(kit('stopwatch', 'wxml'), /class="g-btn pe pe--up"[^>]*bindtap="onStart"/)
-  assert.match(kit('stopwatch', 'wxml'), /class="g-btn" bindtap="onStop"/)
+  // 2026-12-07 业主:与 HTML 原型一致(kitsC · games.js KIT.stopwatch)—— 停表主按钮是原型 .hold.sw__b 150px 圆钮(开始 / 停 / 再来一次),一颗按钮走到底
+  assert.match(kit('stopwatch', 'wxml'), /class="sw__b"[^>]*bindtap="onBtn"/)
   assert.doesNotMatch(kit('stopwatch', 'wxss'), /\.sw__btn/)
   assert.match(kit('walk', 'wxml'), /class="g-btn \{\{syncing \? 'g-btn--disabled' : ''\}\}" bindtap="onCta"/)
   assert.doesNotMatch(kit('walk', 'wxss'), /\.wk__cta/)

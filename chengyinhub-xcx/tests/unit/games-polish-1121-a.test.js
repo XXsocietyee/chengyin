@@ -76,7 +76,8 @@ test('弹球 / 掷骰子 / 安静 / 喊一嗓子 / 罗盘:主按钮都是统一 
   const dice = kit('diceroll', 'wxml');
   const diceBtns = mainButtons(dice);
   assert.ok(diceBtns.some(b => /bindtap="onRoll"/.test(b[0]) && /掷骰子/.test(b[1])), '内嵌骰子主按钮应写「掷骰子」');
-  assert.ok(diceBtns.some(b => /掷 D20/.test(b[1])), 'D20 主按钮应写「掷 D20」');
+  // 2026-12-07 业主:与 HTML 原型一致(kitsC · dice3d.js d20Game)—— D20 主按钮是按住蓄力的「按住摇骰，松手掷出」
+  assert.ok(diceBtns.some(b => /d20__roll/.test(b[0])) && /class="d20__roll-t">[^<]*按住摇骰，松手掷出/.test(dice), 'D20 主按钮应写「按住摇骰，松手掷出」');
   // 旧的各自按钮样式已撤
   for (const [name, sel] of [['ballshake', '.bl__b'], ['quiethold', '.qt__b'], ['shout', '.sh__b'], ['compass', '.cp__b'], ['diceroll', '.dzi__roll']]) {
     assert.ok(!kit(name, 'wxss').includes(sel + ' {'), name + ' 仍留着自己的主按钮样式 ' + sel);

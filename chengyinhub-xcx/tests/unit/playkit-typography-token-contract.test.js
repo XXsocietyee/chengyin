@@ -189,7 +189,8 @@ function assertDeviation(readSource = file => fs.readFileSync(path.join(ROOT, fi
   //   旧 23 处(大字 HUD / 玻璃屏读数 / 刻度标签等)换成原型 .gk__k / .gk__t / .rx / .sub / .swt / .hold / .cp__* 共 20 处(原稿 px×750/390)
   // 2026-12-07 业主:与 HTML 原型一致(kitsC)—— 安静 / 喊一嗓子 / 倒计时 / 计步照原型 games.js KIT.quiet/shout/countdown/steps 重排:
   //   旧大字 .qt__n / .sh__n / .oc__n 换成原型 .ring b / .cd b(46px / 40px,走 --cy-type-data-2xl),计步琥珀 LCD 六处(.wk__h/pm/n/hint/dt/dd)随 LCD 撤下,共去掉 9 处
-  assert.equal(count, 106, '基线 106 处不能缩小')
+  // 2026-12-07 业主:与 HTML 原型一致(kitsC)—— 扫码照原型 games.js KIT.scan 只留 220px 码框,空图占位 .sc__pic--empty 随之删除,再去掉 1 处
+  assert.equal(count, 105, '基线 105 处不能缩小')
 }
 
 test('120 处字号相对原稿的偏差不超过 4px（375px / scale=1）', () => {
@@ -198,7 +199,8 @@ test('120 处字号相对原稿的偏差不超过 4px（375px / scale=1）', () 
 
 test('偏差负控：显示档超限必须判红，恰好 4px 仍通过', () => {
   assertDeviation()
-  const changed = tokenSource.replace(/(--cy-play-display-xl:\s*)112rpx/, '$1' + '114rpx')
+  // 2026-12-07 业主:与 HTML 原型一致(kitsC)—— 玩法屏不再用 --cy-play-display-xl(掷骰 / 计步读数改原型 48px / 46px → data-2xl),负控改拨 data-2xl
+  const changed = tokenSource.replace(/(--cy-type-data-2xl:\s*)84rpx/, '$1' + '104rpx')
   assert.notEqual(changed, tokenSource, '负控未改变真实 token')
   assert.throws(() => assertDeviation(undefined, changed), /超过 4px/)
 })
@@ -213,7 +215,7 @@ test('偏差负控：丢声明、未知表达式、缺失或循环 token 不得�
     assert.throws(() => assertDeviation(p => p === file ? changed : fs.readFileSync(path.join(ROOT, p), 'utf8')),
       /字号声明丢失|token 缺失|无法解析字号/)
   }
-  const cyclic = tokenSource.replace(/(--cy-play-display-xl:\s*)112rpx/, '$1var(--cy-play-display-xl)')
+  const cyclic = tokenSource.replace(/(--cy-type-data-2xl:\s*)84rpx/, '$1var(--cy-type-data-2xl)')
   assert.throws(() => assertDeviation(undefined, cyclic), /token 循环/)
 })
 

@@ -104,7 +104,7 @@
 .d20__dc { position: absolute; top: -15rpx; bottom: -15rpx; width: 4rpx; margin-left: -2rpx; border-radius: 2rpx; background: var(--ink); }   /* ds-ok 原型 .d3-dc 2px / -8px */
 .d20__dc-n { position: absolute; top: -40rpx; left: 50%; transform: translateX(-50%); font-size: var(--cy-type-body); font-weight: 800; line-height: 1; color: var(--ink); white-space: nowrap; font-variant-numeric: tabular-nums; }   /* ds-ok 原型 .d3-dc b 15px/800,top -21px */
 .d20__ticks { position: relative; height: 27rpx; margin-top: 17rpx; font-size: var(--cy-type-caption); font-weight: 500; line-height: 1; color: var(--sub); font-variant-numeric: tabular-nums; }   /* ds-ok 原型 .d3-ticks 14px / 9px */
-.d20__ticks text { position: absolute; top: 0; transform: translateX(-50%); }
+.d20__tick { position: absolute; top: 0; transform: translateX(-50%); }
 
 /* 台面(原型 .d3-stage 214px);天然 20 时后面亮一圈强调色(原型 .is-crit::before;不呼吸 —— 不加关键帧) */
 .d20__stage { position: relative; width: 100%; height: 412rpx; flex: none; }   /* ds-ok 原型 .d3-stage 214px */

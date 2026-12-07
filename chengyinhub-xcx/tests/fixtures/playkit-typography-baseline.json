@@ -118,11 +118,10 @@
       [".rx__s", 0, 27.0]
     ],
     "pages/playkit/components/playkit-scan/index.wxss": [
-      [".sc__q", 0, 34.0],
+      [".sc__q", 0, 42.0],
       [".sc__bub", 0, 27.0],
       [".sc__sec", 0, 24.0],
       [".sc__sub", 0, 24.0],
-      [".sc__pic--empty", 0, 24.0],
       [".sc__camoff-h", 0, 34.0],
       [".sc__camoff-t", 0, 26.0],
       [".sc__act", 0, 28.0],
