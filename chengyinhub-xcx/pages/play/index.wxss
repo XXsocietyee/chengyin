@@ -9,6 +9,7 @@
 @import "./cast-play.wxss";
 @import "/style/proto-icons.wxss";
 @import "/style/proto-sheet.wxss";
+@import "/components/proto-pop/sheet/rows.wxss";
 /* 城瘾 · 游玩页(深色地图沉浸版) —— 视觉真值见 docs/游玩页-深色地图沉浸版-对接说明.md
  *
  * DS v2 迁移(Batch 2 · Immersive · 模板库 §7):
