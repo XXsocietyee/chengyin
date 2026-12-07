@@ -1,29 +1,20 @@
-<view class="theme-dark xcs">
-  <view class="xcs__shell" style="padding-top: {{statusBarHeight + navBarHeight}}px;">
-    <cy-nav-bar plain custom-back title="圣诞寻树" bind:back="goBack" />
-    <view class="xcs__hero"><image wx:if="{{!coverBad}}" class="xcs__plate" src="{{cover}}" mode="aspectFill" binderror="onCoverError" aria-label="《圣诞颂歌》插画，Arthur Rackham" /><view wx:else class="xcs__plate" aria-hidden="true" /><text wx:if="{{coverBad}}" class="xcs__fallback">圣诞颂歌</text></view>
-    <view class="xcs__head">
-      <text class="xcs__lead">选一座城。每座城有好几条散步路线，从一棵圣诞树走到下一棵，故事一段一段讲完。大多数树免费看，要买票的会标出来。</text>
-    </view>
-    <view wx:if="{{resume}}" class="xcs-resume" bindtap="continueRun" aria-role="button" aria-label="继续上次：{{resume.city}} {{resume.route}}" hover-class="cy-pressed" hover-stay-time="80">
-      <view class="xcs-resume__main">
-        <text class="xcs-resume__k">{{resume.done ? '上次走完了' : '上次走到'}}</text>
-        <text class="xcs-resume__t">{{resume.city}} · {{resume.route}}{{resume.where ? ' · ' + resume.where : ''}}</text>
-      </view>
-      <text class="xcs-resume__go">{{resume.done ? '再看看' : '继续'}}</text>
-    </view>
+<!-- 圣诞寻树 · 选一座城(原型 xmasCities:.xcs__film 插画铺底 → tophd → .xcs__lead → 两列城市照片 → 出处)。 -->
+<view class="theme-dark xm xcs {{ready ? 'in' : ''}}">
+  <view class="xcs__film" aria-hidden="true"><image wx:if="{{!coverBad}}" class="xcs__film-img" src="{{cover}}" mode="aspectFill" binderror="onCoverError" /><view class="xcs__film-sh" /></view>
+  <cy-nav-bar overlay custom-back title="圣诞寻树" bind:back="goBack" />
+  <view class="xcs__body" style="padding-top: {{statusBarHeight + navBarHeight}}px;">
+    <view class="xcs__lead"><text class="xcs__lead-b">选一座城</text><text class="xcs__lead-s">每座城有好几条路线、好几个起点。大多数树免费看，要买票的会标出来。</text></view>
     <view class="xcs__grid">
-      <view class="xcs-c" wx:for="{{cities}}" wx:key="id" data-id="{{item.id}}" bindtap="openCity"
+      <view class="xcs__c" wx:for="{{cities}}" wx:key="id" style="--i: {{item.i}};" data-id="{{item.id}}" bindtap="openCity"
             aria-role="button" aria-label="{{item.name}}，{{item.meta}}" hover-class="cy-pressed" hover-stay-time="80">
-        <image wx:if="{{!item.bad}}" class="xcs-c__img" src="{{item.cover}}" mode="aspectFill" lazy-load binderror="onCityImgError" data-i="{{index}}" />
-        <view class="xcs-c__shade" />
-        <view class="xcs-c__txt">
-          <text class="xcs-c__name">{{item.name}}</text>
-          <text class="xcs-c__meta">{{item.meta}}</text>
-        </view>
+        <image wx:if="{{!item.bad}}" class="xcs__img" src="{{item.cover}}" mode="aspectFill" lazy-load binderror="onCityImgError" data-i="{{index}}" />
+        <view wx:else class="xcs__knit" />
+        <view class="xcs__sh" />
+        <text class="xcs__name">{{item.name}}</text>
+        <text class="xcs__n">{{item.meta}}</text>
+        <text wx:if="{{item.lit}}" class="xcs__got">{{item.lit}}</text>
       </view>
     </view>
-    <text wx:if="{{cards}}" class="xcs__cards">本机存着 {{cards || 0}} 张圣诞卡，走完路线后在「我的圣诞卡」里看领取码。</text>
-    <text class="xcs__credit">{{credit}} 插画：Arthur Rackham，1915。</text>
+    <text class="xcs__credit">{{credit}}</text>
   </view>
 </view>
