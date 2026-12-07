@@ -8,6 +8,8 @@ const RF = require('../../utils/route-fly.js');
 
 const TICK = 16;
 const EASE = RF.bezier(0.25, 0.1, 0.25, 1);
+/** '#RRGGBB' → rgba(…, a) */
+function alpha(hex, a) { const n = parseInt(String(hex || '').replace('#', ''), 16) || 0; return 'rgba(' + ((n >> 16) & 255) + ',' + ((n >> 8) & 255) + ',' + (n & 255) + ',' + a + ')'; }
 
 Component({
   properties: {
@@ -20,7 +22,7 @@ Component({
     look: { type: String, value: 'stardust' },
     reducedMotion: { type: Boolean, value: false },
   },
-  data: { ready: false, segs: [], pins: [], start: null, flag: null, plane: '', vars: '', cam: '', lvN: 0, pinState: [], flagOn: false, cardOn: false, cardOut: false },
+  data: { persp: '', ready: false, segs: [], pins: [], start: null, flag: null, plane: '', vars: '', cam: '', lvN: 0, pinState: [], flagOn: false, cardOn: false, cardOut: false },
   observers: {
     layout(L) { if (L && L.path && !this._L) this._build(L); },
   },
@@ -38,7 +40,7 @@ Component({
       const pins = pts.slice(1, -1).map((p, i) => ({ i, n: i + 1, x: +p.x.toFixed(1), y: +p.y.toFixed(1) }));
       const S0 = pts[0]; const SN = pts[pts.length - 1];
       this._W = W; this._H = H;
-      this.setData({ segs, pins, pinState: pins.map(() => ''), start: { x: S0.x, y: S0.y }, flag: { x: SN.x, y: SN.y }, plane: 'width:' + Math.round(L.W) + 'px;height:' + Math.round(L.H) + 'px', ready: true }, () => {
+      this.setData({ persp: '--persp:' + Math.round(H * 1.5) + 'px;--glowa:' + alpha(this.data.glow, 0.65), segs, pins, pinState: pins.map(() => ''), start: { x: S0.x, y: S0.y }, flag: { x: SN.x, y: SN.y }, plane: 'width:' + Math.round(L.W) + 'px;height:' + Math.round(L.H) + 'px', ready: true }, () => {
         this._render(this._tl.frameAt(0));
         if (this._autoplay !== false) this.play();
       });
@@ -46,14 +48,21 @@ Component({
     play() {
       this._stop();
       if (this.data.reducedMotion) { this._render(this._tl.frameAt(this._tl.T_END)); return; }
-      this._t0 = Date.now() - (this._skipTo || 0); this._skipTo = 0;
-      const loop = () => {
-        const t = Date.now() - this._t0;
-        this._render(this._tl.frameAt(t));
-        if (t < this._tl.T_END) this._timer = setTimeout(loop, TICK);
+      // 原型:Promise.race([地图就绪, 2.5s]) 后再 250ms 黑幕开始退;时间线里「就绪」按 T_LOAD 算,这里把真实就绪对齐过去
+      const begin = () => {
+        if (this._begun) return; this._begun = true;
+        this._t0 = Date.now() - RF.T_LOAD;
+        const loop = () => {
+          const t = Date.now() - this._t0;
+          this._render(this._tl.frameAt(t));
+          if (t < this._tl.T_END) this._timer = setTimeout(loop, TICK);
+        };
+        loop();
       };
-      loop();
+      this._begin = begin;
+      if (!this.data.img || this._imgReady) begin(); else this._timer = setTimeout(begin, 2500);
     },
+    onImgLoad() { this._imgReady = true; if (this._begin && !this._begun) { this._stop(); this._begin(); } },
     /** 对照截图:停在时间线的 t(ms) */
     seek(t) { this._stop(); this._render(this._tl.frameAt(t)); },
     _stop() { if (this._timer) clearTimeout(this._timer); this._timer = null; },
@@ -61,7 +70,7 @@ Component({
     onSkip() {
       if (!this._tl || this.data.cardOn) return;
       const t = Date.now() - this._t0;
-      if (t < this._tl.rideEnd) this._t0 = Date.now() - this._tl.rideEnd;
+      if (this._begun && t < this._tl.rideEnd) this._t0 = Date.now() - this._tl.rideEnd;
     },
     onGo() {
       if (this._going) return; this._going = true;
@@ -71,7 +80,7 @@ Component({
     _render(f) {
       const c = f.cam;
       const pv = f.pin.map((p) => (p.on ? 'on' : '') + (p.pass ? ' pass' : ''));
-      const vars = ['--s:' + c.s.toFixed(4), '--rot:' + c.rot.toFixed(4) + 'rad', '--tilt:' + c.tilt.toFixed(2) + 'deg', '--d:' + f.d.toFixed(1),
+      const vars = ['--s:' + c.s.toFixed(4), '--is:' + (1 / c.s).toFixed(4), '--nrot:' + (-c.rot).toFixed(4) + 'rad', '--ntilt:' + (-c.tilt).toFixed(2) + 'deg', '--rot:' + c.rot.toFixed(4) + 'rad', '--tilt:' + c.tilt.toFixed(2) + 'deg', '--d:' + f.d.toFixed(1),
         '--black:' + f.black, '--haze:' + f.haze, '--lvo:' + f.lv.o.toFixed(3), '--lvy:' + f.lv.y.toFixed(2) + 'px', '--lvb:' + f.lvBump.toFixed(3),
         '--mx:' + f.me.x.toFixed(1) + 'px', '--my:' + f.me.y.toFixed(1) + 'px'];
       f.pin.forEach((p, i) => vars.push('--p' + i + ':' + p.sc));

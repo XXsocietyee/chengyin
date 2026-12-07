@@ -95,7 +95,8 @@ function segments(L, minLen) {
 }
 
 /* ---------- 时间线(原型 vmOpening,单位 ms;t = 0 是飞越屏出现) ---------- */
-const T_BLACK = 250;          // 地图就绪后 sleep(250) 黑幕开始退
+const T_WAIT = 250;           // 地图就绪后 sleep(250) 黑幕开始退
+const T_LOAD = 167;           // 原型地图就绪用时(虚拟时钟拟合:骑行 t0 ≈ 417ms);对照截图按这个,真机按图片实际 load
 const BLACK_MS = 1200;        // .op2__black transition 1.2s cubic-bezier(.4,0,.2,1)
 const STEP = 1000 / 60;
 
@@ -115,6 +116,7 @@ const POP = bezier(0.3, 1.7, 0.45, 1);                // m3pop .6s
 /** 一次时间线:camera / 亮到哪 / 关卡数 / 各层透明度 —— 全是 t 的函数(镜头转向按 60fps 积分,积分结果缓存) */
 function timeline(L, opt) {
   opt = opt || {}; const W = opt.W || 390; const H = opt.H || 844;
+  const T_BLACK = (opt.load == null ? T_LOAD : opt.load) + T_WAIT;
   const ov = overview(L, W, H * 0.74); const total = L.total;
   const pins = Math.max(0, L.stopPts.length - 2);
   const pinD = []; for (let k = 1; k <= pins; k++) pinD.push(routeDist(L, k));
@@ -127,7 +129,7 @@ function timeline(L, opt) {
     const w = Math.min(DEC, u - (RIDE - DEC)); return Math.min(total, a + vmax * (RIDE - DEC - ACC) + vmax * (w - w * w / (2 * DEC)));
   };
   const f = { x: ov.x, y: ov.y, s: ov.s * 1.02, rot: 0, tilt: 0 };
-  const rideStart = T_BLACK + STEP;          // 第一帧 rAF
+  const rideStart = T_BLACK;                 // 原型骑行循环的 t0 = 黑幕开始退的那一刻
   const rideEnd = rideStart + T;
   const TWEEN = 1200; const tweenEnd = rideEnd + TWEEN;
   const SWEEP = 1250; const cardAt = tweenEnd + 800 + 30;
@@ -219,4 +221,4 @@ function camCss(c) {
   return 'transform:rotateX(' + c.tilt.toFixed(2) + 'deg) rotate(' + c.rot.toFixed(4) + 'rad) scale(' + c.s.toFixed(4) + ') translate(' + (-c.x).toFixed(1) + 'px,' + (-c.y).toFixed(1) + 'px)';
 }
 
-module.exports = { layoutFromManifest, layoutFromCoords, routePos, routeDist, heading, overview, segments, timeline, camCss, mercPx, io3, bezier };
+module.exports = { T_LOAD, layoutFromManifest, layoutFromCoords, routePos, routeDist, heading, overview, segments, timeline, camCss, mercPx, io3, bezier };

@@ -1,9 +1,9 @@
 <!-- 开场路线飞越(原型 vmOpening;版式 / 样式底稿由 scripts/_proto2wxml.js 从原型 .scr.vmop 导出)。 -->
-<view class="op m3--{{kind}} look-{{look}}" style="--glow:{{glow}};{{vars}}" aria-role="img" aria-label="路线总览">
+<view class="op m3--{{kind}} look-{{look}}" style="--glow:{{glow}};{{persp}}{{vars}}" aria-role="img" aria-label="路线总览">
   <view class="m3" bindtouchend="onSkip">
     <view class="m3__cam" style="{{cam}}">
       <view class="m3__plane" style="{{plane}}" wx:if="{{ready}}">
-        <image class="m3__img" src="{{img}}" wx:if="{{img}}" mode="scaleToFill" />
+        <image class="m3__img" src="{{img}}" wx:if="{{img}}" mode="scaleToFill" bindload="onImgLoad" binderror="onImgLoad" />
         <view class="seg seg--base" wx:for="{{segs}}" wx:key="c" style="left:{{item.x}}px;top:{{item.y}}px;--len:{{item.len}};--c:{{item.c}};transform:rotate({{item.ang}}deg)"></view>
         <view class="seg seg--lit" wx:for="{{segs}}" wx:key="c" style="left:{{item.x}}px;top:{{item.y}}px;--len:{{item.len}};--c:{{item.c}};transform:rotate({{item.ang}}deg)"><view class="seg__in"></view></view>
         <view class="seg seg--sweep" wx:for="{{segs}}" wx:key="c" style="left:{{item.x}}px;top:{{item.y}}px;--len:{{item.len}};--c:{{item.c}};transform:rotate({{item.ang}}deg)"></view>

@@ -11,6 +11,14 @@ const LC = require('./look-colors.js');
 
 const OSS_MAPS = 'https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/xfer-20261207/maps/';
 const CN = '一二三四五六七八九十';
+const NOT_KIT = ['schemaVersion', 'mistakeCooldownSec', 'hintLadder', 'outcomeRules'];
+/** 一站的玩法种类(高级配置里第一个玩法键;没有就按校验方式) */
+function kitOf(n) {
+  let adv = n && n.adv;
+  if (!adv && n && n.advancedConfigJson) { try { adv = JSON.parse(n.advancedConfigJson); } catch (e) { adv = null; } }
+  const k = adv && typeof adv === 'object' ? Object.keys(adv).find((x) => NOT_KIT.indexOf(x) < 0 && adv[x]) : '';
+  return k || (n && n.gameKind) || '';
+}
 const stripNo = (s) => String(s || '').replace(/^\s*\d+\s*[·.、]\s*/, '');
 
 const data = {
@@ -95,8 +103,8 @@ function methods() {
       if (!si.brief || !L || !L.path || L.path.length < 2) return false;
       const look = this._look || {};
       const nodes = this.data.nodes || [];
-      const chs = (this.data.chapterCards || []).filter((c) => c && !c.opening && !c.ending).map((c, i) => ({ no: CN[i] || String(i + 1), name: c.name || '', n: nodes.filter((n) => String(n.chapterId) === String(c.id)).length }));
-      const games = new Set(nodes.map((n) => n.gameTitle || n.playName || '').filter(Boolean)).size;
+      const chs = (this.data.chapterCards || []).filter((c) => c && !c.opening && !c.ending).map((c, i) => ({ no: CN[i] || String(i + 1), name: c.title || c.name || '', n: nodes.filter((n) => String(n.chapterId) === String(c.id)).length }));
+      const games = new Set(nodes.map(kitOf).filter(Boolean)).size;   // 原型 kitKey:每站玩法种类去重
       const meta = this._topicMeta || {};
       const stats = [{ v: String(L.km || meta.totalMileage || ''), k: '公里' }, meta.totalTime ? { v: String(Math.round(meta.totalTime / 60)), k: '分钟' } : null, { v: String(nodes.length), k: '站' }, games ? { v: String(games), k: '个玩法' } : null].filter(Boolean);
       const story = look.story || {};

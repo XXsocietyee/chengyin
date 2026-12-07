@@ -1,7 +1,7 @@
 /* 开场路线飞越 —— 底稿:scripts/_proto2wxml.js 从原型 #ph > .scr.vmop 导出(games.css .m3* / .op2__* + vmap.css + popskin.css),
    px 原样保留(3D 相机按屏素算);所有动效由 index.js 每帧写的 CSS 变量驱动,这里不加 @keyframes、不加过渡。 */
 .op { position:absolute; left:0; top:0; right:0; bottom:0; overflow:hidden; font-family:-apple-system,"PingFang SC","Helvetica Neue",sans-serif; --s:1; --rot:0rad; --tilt:0deg; --d:0; }
-.m3 { position:absolute; left:0; top:0; right:0; bottom:0; overflow:hidden; perspective:150vh; perspective-origin:50% 60%; background:#0b1220; } /* ds-ok 原型 VMPAL.dark.bg;MapLibre 视距 = 1.5 × 屏高,跟随点在屏高 60% */
+.m3 { position:absolute; left:0; top:0; right:0; bottom:0; overflow:hidden; perspective:var(--persp, 1266px); perspective-origin:50% 60%; background:#0b1220; } /* ds-ok 原型 VMPAL.dark.bg;MapLibre 视距 = 1.5 × 屏高,跟随点在屏高 60% */
 .m3--light .m3 { background:#eeeeec; } /* ds-ok 原型 VMPAL.light.bg */
 .m3__cam { position:absolute; left:50%; top:60%; width:0; height:0; transform-style:preserve-3d; transform-origin:0 0; }
 .m3__plane { position:absolute; left:0; top:0; transform-style:preserve-3d; }
@@ -11,33 +11,33 @@
 .seg--base { height:calc(4.5px / var(--s)); margin-top:calc(-2.25px / var(--s)); width:calc(var(--len) * 1px); transform-origin:0 50%; background-image:radial-gradient(circle closest-side, rgba(255,255,255,.34) 0, rgba(255,255,255,.34) 90%, rgba(255,255,255,0) 100%); background-size:calc(10.8px / var(--s)) 100%; background-repeat:repeat-x; } /* ds-ok 原型 route-base 虚点 */
 .m3--light .seg--base { background-image:radial-gradient(circle closest-side, rgba(20,24,32,.34) 0, rgba(20,24,32,.34) 90%, rgba(20,24,32,0) 100%); } /* ds-ok 原型 VMPAL.light.base */
 .seg--lit { height:calc(26px / var(--s)); margin-top:calc(-13px / var(--s)); margin-left:calc(-3px / var(--s)); transform-origin:calc(3px / var(--s)) 50%; overflow:hidden; border-radius:0; width:clamp(0px, calc((var(--d) - var(--c)) * 1px + 6px / var(--s)), calc(var(--len) * 1px + 6px / var(--s))); }
-.seg__in { position:absolute; left:0; top:calc(10px / var(--s)); height:calc(6px / var(--s)); width:calc(var(--len) * 1px + 6px / var(--s)); border-radius:999px; background:var(--glow); box-shadow:0 0 calc(9px / var(--s)) calc(2px / var(--s)) var(--glow); }
+.seg__in { position:absolute; left:0; top:calc(10px / var(--s)); height:calc(6px / var(--s)); width:calc(var(--len) * 1px + 6px / var(--s)); border-radius:999px; background:var(--glow); box-shadow:0 0 calc(9px / var(--s)) calc(3px / var(--s)) var(--glowa, rgba(90,184,255,.65)); } /* ds-ok 原型 route-glow:宽 16、模糊 9、不透明 .65 */
 .m3--light .seg__in { box-shadow:none; }
-.seg--sweep { --a:clamp(0px, calc((var(--k0) - var(--c)) * 1px), calc(var(--len) * 1px)); --b:clamp(0px, calc((var(--k1) - var(--c)) * 1px), calc(var(--len) * 1px)); margin-left:var(--a); width:calc(var(--b) - var(--a)); height:calc(8px / var(--s)); margin-top:calc(-4px / var(--s)); transform-origin:calc(var(--a) * -1) 50%; background:#ffffff; opacity:var(--sw, 0); } /* ds-ok 原型 route-sweep 白光 */
+.seg--sweep { margin-left:clamp(0px, calc((var(--k0) - var(--c)) * 1px), calc(var(--len) * 1px)); width:calc(clamp(0px, calc((var(--k1) - var(--c)) * 1px), calc(var(--len) * 1px)) - clamp(0px, calc((var(--k0) - var(--c)) * 1px), calc(var(--len) * 1px))); height:calc(8px / var(--s)); margin-top:calc(-4px / var(--s)); transform-origin:calc(clamp(0px, calc((var(--k0) - var(--c)) * 1px), calc(var(--len) * 1px)) * -1) 50%; background:#ffffff; opacity:var(--sw, 0); } /* ds-ok 原型 route-sweep 白光 */
 /* 标记:平面上的点,子元素反向转回来立在屏上(原型 .m3__mk>*) */
 .mk { position:absolute; width:0; height:0; transform-style:preserve-3d; }
-.mk__c { position:absolute; left:0; bottom:0; transform-origin:0 100%; transform:rotate(calc(var(--rot) * -1)) rotateX(calc(var(--tilt) * -1)) scale(calc(1 / var(--s))) translateX(-50%); }
+.mk__c { position:absolute; left:0; bottom:0; transform-origin:0 100%; transform:rotate(var(--nrot)) rotateX(var(--ntilt)) scale(var(--is)) translate(-50%, calc(var(--mb, 0px) * -1)); } /* 反向角 / 倒数由 index.js 每帧算好(calc 除法在 scale() 里开发者工具不认) */
 .mk--me { left:var(--mx); top:var(--my); z-index:3; }
-.m3start { display:flex; flex-direction:column; align-items:center; gap:4px; margin-bottom:-9px; }
+.m3start { display:flex; flex-direction:column; align-items:center; gap:4px; --mb:-9px; }
 .m3start__i { order:2; width:18px; height:18px; border-radius:50%; background:#ffffff; box-shadow:inset 0 0 0 5px var(--glow), 0 2px 6px rgba(0,0,0,.4); } /* ds-ok 原型 .m3start i */
 .m3lab { order:1; padding:3px 8px; border-radius:9px; background:rgba(17,19,24,.82); color:#ffffff; font-weight:700; font-size:11px; line-height:1.2; letter-spacing:.06em; white-space:nowrap; } /* ds-ok 原型 .m3start span */
 .m3--light .m3lab { background:#ffffff; color:#111111; box-shadow:0 1px 4px rgba(0,0,0,.18); } /* ds-ok 原型 .m3--light .m3start span */
-.mk--stop .mk__c { margin-bottom:-4px; scale:var(--ps, 1); }
+.mk--stop .mk__c { --mb:-4px; scale:var(--ps, 1); }
 .m3pin { display:flex; align-items:center; justify-content:center; width:30px; height:30px; border-radius:50%; background:#5b616b; box-shadow:0 0 0 3px #ffffff, 0 6px 14px rgba(0,0,0,.5); color:#ffffff; font-weight:700; font-size:14px; line-height:1; } /* ds-ok 原型 .m3pin(games.css 904 覆盖) */
 .m3pin__b { font-weight:900; }
 .mk--stop.on .m3pin { background:var(--glow); color:#111111; } /* ds-ok 原型 .m3__mk--stop.on */
 .mk--stop.pass .m3pin { background:#2D8CFF; color:#ffffff; box-shadow:0 0 0 3px #ffffff, 0 0 0 10px rgba(45,140,255,.35), 0 0 28px 10px rgba(45,140,255,.65); } /* ds-ok 原型 .m3pass */
-.m3flag { display:flex; flex-direction:column; align-items:flex-start; gap:3px; margin-bottom:-2px; }
+.m3flag { display:flex; flex-direction:column; align-items:flex-start; gap:3px; --mb:-2px; }
 .m3flag .m3lab { margin-left:2px; }
 .m3flag__svg { width:30px; height:46px; filter:drop-shadow(0 3px 4px rgba(0,0,0,.4)); }
-.m3me { display:flex; align-items:center; justify-content:center; width:38px; height:38px; margin-bottom:22px; border-radius:50%; background:var(--lk-ink, #F2F2F0); color:var(--lk-bg, #0A0A0A); font-weight:700; font-size:16px; line-height:1; box-shadow:0 0 0 3px var(--glow), 0 6px 14px rgba(0,0,0,.45); } /* ds-ok 原型 .m3me */
+.m3me { display:flex; align-items:center; justify-content:center; width:38px; height:38px; --mb:22px; border-radius:50%; background:var(--lk-ink, #F2F2F0); color:var(--lk-bg, #0A0A0A); font-weight:700; font-size:16px; line-height:1; box-shadow:0 0 0 3px var(--glow), 0 6px 14px rgba(0,0,0,.45); } /* ds-ok 原型 .m3me */
 .m3me__b { font-weight:900; }
 .m3me__stem { position:absolute; left:50%; bottom:-22px; width:2px; height:20px; margin-left:-1px; background:linear-gradient(var(--glow), rgba(0,0,0,0)); }
 .m3__haze { position:absolute; left:0; top:0; right:0; bottom:0; z-index:1; background:linear-gradient(#0b1220 0, rgba(11,18,32,.85) 12%, rgba(11,18,32,0) 38%); opacity:var(--haze, 0); } /* ds-ok 原型 .m3__haze */
 .m3--light .m3__haze { background:linear-gradient(#eceae4 0, rgba(236,234,228,.85) 12%, rgba(236,234,228,0) 38%); } /* ds-ok */
 .m3__edge { position:absolute; left:0; top:0; right:0; bottom:0; z-index:1; box-shadow:inset 0 0 70px rgba(0,0,0,.55); }
 .m3--light .m3__edge { box-shadow:inset 0 0 60px rgba(0,0,0,.12); }
-.vm__attr { position:absolute; right:12px; bottom:calc(8px + env(safe-area-inset-bottom)); z-index:2; font-weight:500; font-size:9.5px; line-height:1; letter-spacing:.02em; color:rgba(255,255,255,.5); }
+.vm__attr { position:absolute; right:12px; bottom:8px; z-index:2; font-weight:500; font-size:9.5px; line-height:1; letter-spacing:.02em; color:rgba(255,255,255,.5); }
 .m3--light .vm__attr { color:rgba(0,0,0,.45); }
 .op2__black { position:absolute; left:0; top:0; right:0; bottom:0; z-index:4; background:#000000; opacity:var(--black, 1); pointer-events:none; } /* ds-ok 原型 .op2__black */
 .m3lv { position:absolute; left:50%; top:104px; z-index:4; transform:translate(-50%, var(--lvy, -10px)); display:flex; align-items:baseline; gap:2px; padding:8px 16px; border-radius:18px; background:rgba(10,14,22,.78); color:#ffffff; font-weight:500; font-size:14px; line-height:1; opacity:var(--lvo, 0); pointer-events:none; } /* ds-ok 原型 .m3lv */
@@ -65,3 +65,4 @@
 /* 星尘:中性玻璃 + 色散边(原型 popskin.css stardust) */
 .look-stardust .op2__pop { --pink:#ffffff; --pmute:rgba(235,236,245,.76); color:#ffffff; background:radial-gradient(140% 110% at 50% 42%, rgba(0,0,0,0) 56%, rgba(0,0,0,.24)), rgba(12,13,20,.3); -webkit-backdrop-filter:blur(12px) saturate(1.7) brightness(.86); backdrop-filter:blur(12px) saturate(1.7) brightness(.86); box-shadow:inset 2px 2px 4px -2px rgba(0,214,255,.4), inset -2px -2px 4px -2px rgba(255,96,64,.36), 0 24px 60px rgba(0,0,0,.4); } /* ds-ok 原型定值 */
 .look-stardust .op2__go { background:#ffffff; color:#0b0b10; box-shadow:inset 1.2px 1.2px 1.5px -.6px rgba(0,180,255,.55), inset -1.2px -1.2px 1.5px -.6px rgba(255,90,60,.5), 0 8px 22px rgba(0,0,0,.28); } /* ds-ok 原型定值 */
+.look-stardust .op2__pop::after { content:""; position:absolute; left:0; top:0; right:0; bottom:0; z-index:2; border-radius:inherit; padding:1.25px; opacity:.9; pointer-events:none; background:conic-gradient(from 210deg, rgba(0,220,255,0) 0deg, rgba(0,220,255,.9) 24deg, rgba(80,96,255,.8) 42deg, rgba(190,90,255,.45) 58deg, rgba(0,0,0,0) 80deg, rgba(0,0,0,0) 148deg, rgba(255,176,40,.8) 174deg, rgba(255,70,96,.75) 196deg, rgba(0,0,0,0) 222deg, rgba(0,0,0,0) 288deg, rgba(110,255,190,.6) 318deg, rgba(0,220,255,0) 360deg); -webkit-mask:linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite:xor; mask-composite:exclude; } /* ds-ok 原型 popskin --chroma 色散边 */
