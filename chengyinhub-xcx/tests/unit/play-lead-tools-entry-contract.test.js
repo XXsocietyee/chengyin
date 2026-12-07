@@ -26,7 +26,8 @@ function parseAttributes(tag) {
 function leadToolRows(wxml) {
   // 抽屉 2026-09-09 换成 scroll-view(到屏底内部滚动),锚点跟着走
   // 2026-09-22 从底栏转移到故事流右上角,容器多了 tools--corner 修饰类 ⇒ 锚点去掉尾引号
-  const toolsStart = wxml.indexOf('<scroll-view class="tools')
+  // xfer-20261207 POP:业主「与 HTML 一模一样」—— 角菜单换成原型 openTools 底部卡 <tools-sheet>,行原样插在卡里,锚点跟着换
+  const toolsStart = wxml.indexOf('<tools-sheet wx:if="{{sessionToolsOpen}}"')
   assert.notEqual(toolsStart, -1, '游玩工具抽屉必须存在')
   return [...wxml.slice(toolsStart).matchAll(/<view class="drow"[^>]*>/g)]
     .map((match) => parseAttributes(match[0]))

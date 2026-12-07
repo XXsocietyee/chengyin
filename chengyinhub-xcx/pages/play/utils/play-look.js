@@ -1,3 +1,4 @@
+const protoWorld = require('./proto-world.js');
 // 主题画面风格在玩家页的两个入口(theme-look.js 读 / look-transition 转场)。从 index.js 抽出:
 // 那个文件的 UI 门禁基线按行号登记,新方法放这里,index.js 只留单行挂钩,行号不动。
 const themeLook = require('./theme-look.js');
@@ -5,6 +6,8 @@ const mapStyle = require('../../../utils/map-style.js');
 const storyResume = require('./story-resume.js');
 const readingMotion = require('./reading-motion.js');
 const lookColors = require('./look-colors.js');
+const cityBg = require('./city-bg.js');
+const flipGates = require('../components/chapter-flip/gates.js');
 const TYPED_MAX = 400;
 /** 同一批显形逐条错开(秒,写进 --d):阅读面 read-stagger 档。 */
 const READ_STAGGER_S = readingMotion.READ_STAGGER_MS / 1000;
@@ -29,6 +32,45 @@ function pageGone(page) { return !page || page._playDisposed || page._unloaded |
 function methods() {
   // 写成 const 对象再返回:台账 / 处理器门禁(xcx-scan)只扫模块里 `const X = {` 的键
   const api = {
+    /** parity-20261207 原型 showBrief(出发前):有外观的主题,开场页换成原型的「出发前」版式 —— 眉标「出发前 · 午后」、
+     *  大标题、副标题、一排读数(分钟 / 公里 / 站 / 章)、第一站;没外观(老主题)仍是封面版。只放拿得到的真读数。 */
+    _introBrief() {
+      const look = this._look;
+      if (!look || look.legacy || !look.style) return { brief: false };
+      const nodes = this.data.nodes || [], meta = this._topicMeta || {}, first = nodes[0] || null;
+      const chapters = (this.data.chapterCards || []).filter((c) => c && !c.opening && !c.ending).length;
+      const stats = [
+        meta.totalTime ? { v: String(Math.round(meta.totalTime / 60)), k: '分钟' } : null,
+        meta.totalMileage ? { v: String(meta.totalMileage), k: '公里' } : null,
+        nodes.length ? { v: String(nodes.length), k: '站' } : null,
+        chapters ? { v: String(chapters), k: '章' } : null,
+      ].filter(Boolean);
+      const times = (look.times || []).map((t) => String(t).toLowerCase());
+      const when = { noon: '正午', dusk: '黄昏', night: '入夜' }[times[0]] || '午后';
+      // 末世:原型出发前的底是本配色的天气天色(weather.js WX[WEATHER_OF[pal]].sky),与雾门同一组色
+      const sky = String(look.style).toUpperCase() === 'SURVIVAL' ? flipGates.fogSkyFor(look, '') : null;
+      const base = { brief: true, sky: sky ? 'background:linear-gradient(180deg,' + sky.join(',') + ');' : '', kick: '出发前 · ' + when + (meta.city ? ' · ' + meta.city : ''), stats, firstName: first ? String(first.name || '') : '', firstAddr: first && !first.addressHidden ? String(first.address || '') : '' };
+      // parity2:原型 showBrief 的读数(年 / 视角 / 领路角色)与路线清单的 km;顺手去取路线清单、画背景
+      if (this._flyPrep) this._flyPrep();
+      return Object.assign(base, this._briefExtra ? this._briefExtra(look, base) : {});
+    },
+    /** parity-20261207 阅读面背景按原型 World(utils/proto-world.js):静的一层导成 .chfull 背景图,动的一层每帧画在远景画布上。
+     *  p = 读到本章几成,v = 这一帧滚了多少(原型 World.set)。 */
+    _protoWorldFrame(ctx, cv, W, H) {
+      this._winH = H; if (this._radarPaint) this._radarPaint();   // parity2 左上雷达跟着读的进度走(≤ 2 次 / 秒)
+      const key = this._lookKey + '|' + ((this.data.chapter || {}).cover || '');
+      if (!this._pworld || this._pworld.key !== key) {
+        const pw = protoWorld.create(this._look, W, H, { img: (this.data.chapter || {}).cover || this.data.topicCover, canvas: cv }); pw.key = key; this._pworld = pw;
+        const bake = () => { if (this._pworld !== pw) return; ctx.clearRect(0, 0, W, H); if (protoWorld.backdrop(pw, ctx) === false) return; let url = ''; try { url = cv.toDataURL('image/jpeg', 0.82); } catch (e) { url = ''; } ctx.clearRect(0, 0, W, H); if (url) this.setData({ worldBg: url }); };
+        pw.onImg = bake; bake();
+      }
+      const top = this._storyTop || 0, max = Math.max(1, (this._storyScrollH || 0) - H);
+      protoWorld.set(this._pworld, top / max, this._pworldTop == null ? 0 : top - this._pworldTop);
+      this._pworldTop = top;
+      // 画布在开发者工具里压在所有层之上:背包 / 工具抽屉 / 弹层开着时不画动的那层(背景图照旧)
+      if (this.data.themeBackpackOpen || this.data.sessionToolsOpen || this.data.playKit.show || this.data.chapterGate.show) return;
+      protoWorld.draw(this._pworld, ctx, Date.now(), !!this.data.reducedMotion);
+    },
     /** 读不懂的值回落默认(星尘 + 光圈 + 手写),老主题外观不变。 */
     _applyLook(raw) {
       // 没配过风格的老主题:标 legacy,星尘的新银河不套上去,原来的浮尘与场景光照旧
@@ -36,7 +78,7 @@ function methods() {
       this._look = look;
       this._lookKey = JSON.stringify(look);
       // lookOn:选过风格的主题,故事流才铺章节 / 主题配色的底(老主题保持纯黑故事背景)
-      this.setData({ lookClass: themeLook.lookClass(look), lookTransition: themeLook.resolveTransition(look), lookOn: !look.legacy });
+      this.setData({ lookClass: themeLook.lookClass(look), lookTransition: themeLook.resolveTransition(look), lookOn: !look.legacy, lookCity: cityBg.cityBgFor(look, 0), lookCityCredit: cityBg.CREDIT, lookWorld: protoWorld.handles(look), worldBg: '', wfxKind: protoWorld.particlesFor(look), wfxDots: protoWorld.dotsFor(protoWorld.particlesFor(look)), lookStar: !look.legacy && String(look.style).toUpperCase() === 'STARDUST' && String(look.palette || '').toUpperCase() !== 'XMAS' && !this.data.reducedMotion });   // parity-20261207 lookWorld:阅读面背景走原型 World(utils/proto-world.js)   // xfer-20261207 城市街景静帧(OSS)
       this._applyMapLook(look);
     },
     /** 第九轮 m4 第 2 项:底图按外观选(纸本 paper、夜城 2077、其余 black)。layer-style 不能运行时改:

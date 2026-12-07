@@ -65,31 +65,19 @@ test('L02-003: blindtaste recovers by close/reopen after a network failure', () 
   assert.equal(vm.data.answering, false);
 });
 
-test('L02-004: predict wheel ticks only send the per-card transform strings, slices live once', () => {
-  const vm = mount('../../pages/playkit/components/playkit-predict/index.js', { reducedMotion: true });
+// 2026-12-07 kitsB:原型 KIT.predict 是一列选项(stop.js optionList),没有转盘 —— 不再逐帧 setData、也没有计时器要续转(业主「与 HTML 完全一致」)
+test('L02-004/L02-038: predict option list paints once per pick and runs no timer', () => {
+  const vm = mount('../../pages/playkit/components/playkit-predict/index.js', { reducedMotion: false });
   const patches = [];
   const base = vm.setData;
   vm.setData = (p) => { patches.push(p); base(p); };
   vm.setProps({ show: true, options: [{ key: 'A', label: 'a' }, { key: 'B', label: 'b' }, { key: 'C', label: 'c' }] });
-  assert.equal(vm.data.slices.length, 10);
-  assert.ok(vm.data.cards.every((c) => !('slices' in c)));
+  assert.equal(vm.data.cards.length, 3);
+  assert.equal(vm._timer, undefined, 'no spin timer');
   patches.length = 0;
-  vm._angle += 3;
-  vm._paint();
-  assert.equal(patches.length, 1);
-  assert.deepEqual(Object.keys(patches[0]), ['wraps']);
-  assert.ok(JSON.stringify(patches[0]).length < 400);
-});
-
-test('L02-038: predict wheel resumes spinning when the page shows again', () => {
-  const vm = mount('../../pages/playkit/components/playkit-predict/index.js', { reducedMotion: false });
-  vm.setProps({ show: true, options: [{ key: 'A' }, { key: 'B' }] });
-  assert.ok(vm._timer);
-  vm.def.pageLifetimes.hide.call(vm);
-  assert.equal(vm._timer, null);
-  vm.def.pageLifetimes.show.call(vm);
-  assert.ok(vm._timer);
-  vm._stop();
+  vm.onPick({ currentTarget: { dataset: { i: 1 } } });
+  assert.equal(vm.data.cards[1].cls, 'opt--sel');
+  assert.ok(patches.length <= 2);
 });
 
 test('L02-005: pickPlayKit maps hiddenObject foundIds and missCount', () => {
@@ -115,10 +103,12 @@ test('L02-005/L02-036: hidden counts server hits and does not replay the count-i
   vm.setProps({ targets: t(['a']) });
   assert.equal(vm.data.foundCount, 1);
   vm.setProps({ used: 1 });
-  assert.equal(nudges, 1);
+  // 2026-12-07 kitsB:原型 KIT.hidden 没中只散掉那一圈,不闪台面;全找到是「找到了」结果行,不弹判定屏(业主「与 HTML 完全一致」)
+  assert.equal(nudges, 0);
   vm.setProps({ targets: t(['a', 'b']) });
   assert.equal(vm.data.foundCount, 2);
-  assert.equal(wins, 1);
+  assert.equal(wins, 0);
+  assert.equal(vm.data.gres.t, '找到了');
   assert.equal(begins, 1, 'count-in ran only once');
 });
 
@@ -222,14 +212,15 @@ test('L02-036: pricepair and estimate run the count-in once per showing, not per
   assert.equal(begins, 1);
 });
 
-test('L02-042: estimate reel shows the submitted guess and stays put while locked', () => {
+// 2026-12-07 kitsB:原型 KIT.estimate 是滑条不是滚筒(业主「与 HTML 完全一致」),onScroll → onSlide
+test('L02-042: estimate slider shows the submitted guess and stays put while locked', () => {
   const es = mount('../../pages/playkit/components/playkit-estimate/index.js', {});
   es.setProps({ show: true, min: 0, max: 1000 });
   es.setProps({ submitted: true, tier: 'CLOSE', guess: 320, answer: 300 });
   assert.equal(es.data.locked, true);
   assert.equal(es.data.curText, '320');
   const before = es.data.curText;
-  es.onScroll({ detail: { value: [0] } });
+  es.onSlide({ detail: { value: 0 } });
   assert.equal(es.data.curText, before);
 });
 
@@ -277,13 +268,13 @@ test('L02-040: note and profile drafts are written once after typing stops, and 
     assert.deepEqual(store['cy_kit_draft:n1'], { text: 'abc' });
 
     const prof = mount('../../pages/playkit/components/playkit-profile/index.js', { draftKey: 'p1' }, wxStore);
-    prof.setData({ questions: [{ key: 'name', kind: 'text', maxLength: 12 }], step: 0, form: {}, currentQuestion: { key: 'name' } });
+    prof.setData({ questions: [{ key: 'name', kind: 'text', maxLength: 12 }], form: {} });
     let calls = 0; const base = prof.setData; prof.setData = (p, cb) => { calls += 1; base(p); if (cb) cb(); };
     writes = 0;
     prof.onInput({ currentTarget: { dataset: { key: 'name' } }, detail: { value: '阿' } });
     assert.equal(calls, 1, 'one setData per keystroke');
     assert.equal(prof.data.form.name, '阿');
-    assert.equal(prof.data.ctaLabel, '完成建档');
+    assert.equal(prof.data.ctaLabel, '建档');   // 2026-12-07 kitsB:原型 KIT.profile 按钮「建档」,一屏一张表(业主「与 HTML 完全一致」)
     fns.forEach((fn) => fn());
     assert.equal(writes, 1);
   } finally { global.setTimeout = realSet; }
@@ -299,16 +290,20 @@ test('L02-045: qa and scan audio buttons follow the page-owned playing state', (
   }
 });
 
-test('L02-046: dragging a card sends one small path setData per move', () => {
+test('L02-046 → 2026-12-07: random is a tap fan (no swipe); tapping a face-down card only asks the server', () => {
   const vm = mount('../../pages/playkit/components/playkit-random/index.js', { reducedMotion: false });
-  vm._deck = [{ id: 'a' }, { id: 'b' }]; vm._active = 0; vm._dragging = true; vm._x0 = 100; vm._w = 300;
-  vm.setData({ deck: [{ id: 'a', art: 'x'.repeat(2000), cls: '', style: '' }, { id: 'b', art: 'y'.repeat(2000) }] });
-  const patches = []; const base = vm.setData; vm.setData = (p) => { patches.push(p); base(p); };
-  vm.onMove({ touches: [{ clientX: 40 }] });
-  assert.equal(patches.length, 1);
-  assert.ok(!('deck' in patches[0]));
-  assert.ok(JSON.stringify(patches[0]).length < 300);
-  assert.match(vm.data.deck[0].style, /translate/);
+  assert.equal(typeof vm.onMove, 'undefined', 'swipe handlers are gone (owner rule: buttons, not swipes)');
+  vm._deck = [{ id: 'a', opened: false }, { id: 'b', opened: false }, { id: 'c', opened: false }, { id: 'd', opened: false }];
+  vm._preview = false;
+  vm._layout();
+  assert.deepEqual(vm.data.deck.map((c) => c.cls), ['dk__card--l', 'dk__card--c', 'dk__card--r'], 'fan of three');
+  const events = []; vm.triggerEvent = (name, detail) => events.push([name, detail]);
+  vm.onPick({ currentTarget: { dataset: { di: 1 } } });
+  vm.onPick({ currentTarget: { dataset: { di: 1 } } });
+  vm.onPick({ currentTarget: { dataset: { di: 2 } } });
+  assert.deepEqual(events, [['draw', { index: 1 }]], 'one request, no repeat, other cards locked while waiting');
+  assert.match(vm.data.deck[1].cls, /is-pick/);
+  assert.match(vm.data.deck[0].cls, /is-gone/);
 });
 
 test('L02-048: quiethold sends no setData for frames that change nothing', () => {

@@ -51,6 +51,7 @@ const EXPECTED_NAV_ROUTES = [
   'subpackageTools/exploration-goals/index',
   'subpackageTools/monthly-recap/index',
   'subpackageRoam/nearby/index',
+  'subpackageJourney/pages/xmas/index', 'subpackageJourney/pages/xmas/city/index',   // 2026-12-07 圣诞寻树:标题只在 cy-nav-bar 居中(列表 plain、地图 overlay),无 cy-page-title
   // 2026-08-04 收口:漫游历史从手写 .hs-back/.hs-title 换成 cy-nav-bar plain + cy-page-title
   'subpackageRoam/history/index', 'subpackageRoam/session/index',
   'pages/square/detail/index',
@@ -98,6 +99,7 @@ const EXPECTED_NAV_ROUTES = [
   'pages/team/detail/index', 'pages/team/join/index',
   // 2026-09-19 +1:批复1-a=2 partner 页复活(cy-nav-bar 出标题,无 cy-page-title)。
   'pages/topic/pricing/partner/index',
+  'pages/topic/tickets/index',   // 2026-12-07 xfer FLOW 票夹
   'pages/topic/pricing/index',
   'pages/play/circle/index',
   'pages/merchant/apply/index', 'pages/merchant/ledger/index', 'pages/merchant/ledger/order-detail/index', 'pages/merchant/ledger/batch-detail/index', 'pages/merchant/profile/index',
@@ -375,7 +377,8 @@ function assertTitleInventory(readSource = read) {
   // 2026-11-22 −1:孤儿页 subpackageMember/mytemplate 删除(由 myproject?type=template 取代)⇒ 166。
   // 2026-11-22 #895 +1(custom 导航,无标题):玩法组件分包占位页 pages/playkit/index ⇒ 167。
   // 2026-11-22 主包瘦身 +1(custom 导航,无标题):创作组件分包占位页 pages/publishkit/index ⇒ 168。
-  assert.equal(rows.length, 168, '注册页面盘点数量发生漂移,需重新核对标题规范')
+  // 2026-12-07 圣诞寻树 +2(custom 导航 + cy-nav-bar 标题):subpackageRoam/xmas 城市列表与城市路线地图 ⇒ 170;xfer FLOW +1 pages/topic/tickets(custom 导航 + cy-nav-bar 居中标题「票夹」)⇒ 171。
+  assert.equal(rows.length, 171, '注册页面盘点数量发生漂移,需重新核对标题规范')
   // 2026-11-13 pass-mini +1(custom 导航):通行证订单详情 market/pass-order ⇒ 173;custom 172。
   // 2026-11-19 PG-020/PG-021 −2(均 custom 导航)⇒ custom 170。
   // 2026-11-19 PG-034/PG-040/PG-042 −4(均 custom 导航)⇒ custom 166。
@@ -383,7 +386,8 @@ function assertTitleInventory(readSource = read) {
   // 2026-11-22 −1:mytemplate 删除(custom 导航)⇒ custom 166。
   // 2026-11-22 #895 +1:pages/playkit/index 占位页 custom 导航 ⇒ 167。
   // 2026-11-22 +1:pages/publishkit/index 占位页 custom 导航 ⇒ 168。
-  assert.equal(rows.filter((row) => row.custom).length, 168)
+  // 2026-12-07 +2:圣诞寻树两页 custom 导航 ⇒ 170;xfer FLOW +1 pages/topic/tickets(custom 导航 + cy-nav-bar 居中标题「票夹」)⇒ 171。
+  assert.equal(rows.filter((row) => row.custom).length, 171)
   // 2026-09-02:+2 俱乐部客户列表与客户详情(club/customers、club/customer-detail),
   //   均为 custom 导航 + cy-nav-bar + cy-page-title 的普通二级页 = 133；custom 导航 129 + 2 = 131。
   const knownRoutes = new Set(routes)

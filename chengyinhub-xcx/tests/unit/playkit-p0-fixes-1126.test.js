@@ -429,14 +429,13 @@ test('(f) hangman / sort / match / estimate / pricePair / predict / hidden / mix
     show: true, items: [{ id: 'p1', name: '一' }, { id: 'p2', name: '二' }],
   });
   try {
-    pp.onPick({ currentTarget: { dataset: { i: 0 } } });
-    pp.onConfirm(); pp.onConfirm();
+    // 2026-12-07 kitsB:原型 KIT.pricePair 点一张就交、没有确认钮(业主「与 HTML 完全一致」)
+    pp.onPick({ currentTarget: { dataset: { i: 0 } } }); pp.onPick({ currentTarget: { dataset: { i: 0 } } });
     assert.equal(pp.events.length, 1);
-    assert.equal(pp.data.submitted, true);
+    assert.equal(pp.data.submitting, true);
     pp.setProps({ failureSeq: 1 });
-    assert.equal(pp.data.submitted, false);
-    assert.equal(pp.data.chosen, 0, '失败复位保留当前选中项');
-    pp.onConfirm();
+    assert.equal(pp.data.submitting, false);
+    pp.onPick({ currentTarget: { dataset: { i: 0 } } });
     assert.equal(pp.events.length, 2);
   } finally { pp.restore(); }
 
@@ -475,13 +474,13 @@ test('(f) hangman / sort / match / estimate / pricePair / predict / hidden / mix
     show: true, tracks: [{ id: 'drum', label: '鼓', muted: false }, { id: 'voc', label: '人声', muted: true }],
   });
   try {
-    mx.onSwitch({ currentTarget: { dataset: { id: 'voc' } } });
-    mx.onConfirm(); mx.onConfirm();
+    // 2026-12-07 kitsB:原型 KIT.mixer 点一列推子就交、没有开关与确认钮(业主「与 HTML 完全一致」)
+    mx.onPick({ currentTarget: { dataset: { id: 'voc' } } }); mx.onPick({ currentTarget: { dataset: { id: 'voc' } } });
     assert.equal(mx.events.length, 1);
     assert.equal(mx.data.submitting, true);
     mx.setProps({ failureSeq: 1 });
     assert.equal(mx.data.submitting, false);
-    mx.onConfirm();
+    mx.onPick({ currentTarget: { dataset: { id: 'voc' } } });
     assert.equal(mx.events.length, 2);
   } finally { mx.restore(); }
 });

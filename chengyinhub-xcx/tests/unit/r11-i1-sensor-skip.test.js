@@ -61,8 +61,10 @@ test('计步:跳过与报失败不走微信运动同步那条路;读不到微信
 });
 
 test('跳过之后主按钮收起、开局入口不再响应(rig 走查:跳过后「开始」仍可点,服务端回「这一站已经跳过了」)', () => {
-  for (const [c, cls, h] of [['ballshake', 'g-btn', 'onStart'], ['quiethold', 'g-btn', 'onStart'], ['shout', 'g-btn', 'onStart'], ['walk', 'g-btn', 'onCta']]) {
-    assert.match(read(`pages/playkit/components/playkit-${c}/index.wxml`), new RegExp(`wx:(?:el)?if="\\{\\{!skipped\\}\\}" class="${cls} `), c);
+  // 2026-12-07 业主:与 HTML 原型一致(kitsC)—— 喊一嗓子的开局入口是原型 .hold 那颗 150px 圆钮(sh__hold);
+  // 安静挑战的「开始」照原型点了就收起(开局中也不出),所以条件里允许在 !skipped 之后再并上别的条件
+  for (const [c, cls, h] of [['ballshake', 'g-btn', 'onStart'], ['quiethold', 'g-btn', 'onStart'], ['shout', 'sh__hold', 'onStart'], ['walk', 'g-btn', 'onCta']]) {
+    assert.match(read(`pages/playkit/components/playkit-${c}/index.wxml`), new RegExp(`wx:(?:el)?if="\\{\\{!skipped(?: &&[^"]*)?\\}\\}" class="${cls}[ "]`), c);
     assert.match(read(`pages/playkit/components/playkit-${c}/index.js`), new RegExp(`${h}\\(\\) \\{\\n      if \\(this\\.data\\.skipped\\) return;`), c);
   }
 });

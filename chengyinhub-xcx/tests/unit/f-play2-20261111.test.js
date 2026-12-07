@@ -7,9 +7,10 @@ const path = require('node:path');
 const WXML = fs.readFileSync(path.join(__dirname, '../../pages/play/index.wxml'), 'utf8');
 
 function toolsMenu() {
-  const start = WXML.indexOf('<scroll-view class="tools tools--corner');
+  // xfer-20261207 POP:业主「与 HTML 一模一样」—— 角菜单换成原型 openTools 底部卡 <tools-sheet>,行原样插在卡里,锚点跟着换
+  const start = WXML.indexOf('<tools-sheet wx:if="{{sessionToolsOpen}}"');
   assert.notEqual(start, -1, '找不到游玩工具菜单');
-  return WXML.slice(start, WXML.indexOf('</scroll-view>', start));
+  return WXML.slice(start, WXML.indexOf('</tools-sheet>', start));
 }
 
 // 菜单 max-height 52vh、不显示滚动条,rig 实测正好切在第 8 行下沿。队长的放行 / 核销 / 结算原来排在第 9 行以后,

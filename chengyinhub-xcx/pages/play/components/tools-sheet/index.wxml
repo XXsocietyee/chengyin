@@ -1,0 +1,2 @@
+<!-- 没有按下记录时从右上角 ⋯ 长出来(故事流 .fx-story__act / 卡包页 .fx-lhd__more) -->
+<proto-sheet show="{{show}}" out="{{out}}" look="{{look}}" kicker="游玩工具" title="{{title}}" anchor=".fx-story__act, .fx-lhd__more" reduced-motion="{{reducedMotion}}" bind:close="onClose"><slot /></proto-sheet>

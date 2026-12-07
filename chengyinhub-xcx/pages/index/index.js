@@ -1252,6 +1252,7 @@ Page({
 
   onImgFadeLoad(e) { imgFade.onImgFadeLoad.call(this, e) },
   onImgRenditionError(e) { imageUrl.onImgRenditionError.call(this, e) }, // 缩略图出错退回原图一次 + 会话熔断
+  goTickets() { wx.navigateTo({ url: '/pages/topic/tickets/index?city=' + encodeURIComponent(this.data.city || '') }); }, // xfer FLOW 票夹(分包页)
   goTopic: function (e) {
     wx.navigateTo({
       url: '/pages/topic/index/index?id=' + e.currentTarget.dataset.id,

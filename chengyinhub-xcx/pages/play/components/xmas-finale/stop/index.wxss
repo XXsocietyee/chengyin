@@ -1,0 +1,33 @@
+/* 圣诞寻树 · 站卡(原型 xmasgame.css「3 · the tree stop card」+ family walk pass + round-3,1:1;px → rpx ×750/390)。 */
+.xnx { --xm-card: #131D40; --xm-ink: #F4F6FC; --xm-mute: #AEB8D6; --xm-navy: #1A2550; --xm-ctl: #22305C; --xm-gold: #F2CC6B; --xm-gold2: #E2B65A; --xm-btn-ink: #121833; --xm-lit: #FFD27A; --xm-mint: #9BE8CF; --xm-red: #B8333A; --xm-ivory: #EFE7D6; --xm-knit: #1F2B5E; --xm-knit2: #18234D; } /* ds-ok 原型 palettes.css 星尘 · 圣诞 + xmasgame.css 色 */
+.xnx { --xm-free: rgba(242, 230, 207, .9); --xm-paid: rgba(232, 160, 164, .9); --xm-paid-ink: #3A0E12; --xm-rest: rgba(127, 227, 196, .14); --xm-tag: rgba(244, 246, 252, .1); --xm-old: rgba(244, 246, 252, .35); --xm-pass: rgba(247, 243, 234, .7); } /* ds-ok 原型标签半透明色 */
+.xnx { --xm-r26: 50rpx; --xm-r18: 35rpx; --xm-r9: 17rpx; --xm-f11: 21rpx; --xm-f12: 23rpx; --xm-f12h: 24rpx; --xm-f13: 25rpx; --xm-f15: 29rpx; --xm-f18: 35rpx; } /* ds-ok 原型圆角 / 字号 px×750/390 */
+.xnx { position: relative; margin: calc(58rpx - var(--cy-space-4)) calc(-1 * var(--cy-space-4)) calc(77rpx - var(--cy-space-4)); overflow: hidden; border-radius: var(--xm-r26); background: var(--xm-card); -webkit-backdrop-filter: blur(27rpx); backdrop-filter: blur(27rpx); color: var(--xm-ink); text-align: left; }
+.xnx__pic { position: relative; display: block; width: 100%; height: 327rpx; background: var(--xm-ctl); }
+.xnx__img { display: block; width: 100%; height: 100%; }
+.xnx__knit { position: absolute; left: 0; top: 0; right: 0; bottom: 0; background: repeating-linear-gradient(90deg, var(--xm-red) 0 17rpx, var(--xm-ivory) 17rpx 23rpx) 0 31rpx / 100% 19rpx no-repeat, repeating-linear-gradient(90deg, var(--xm-ivory) 0 6rpx, transparent 6rpx 23rpx) 0 65rpx / 100% 8rpx no-repeat, linear-gradient(var(--xm-knit), var(--xm-knit2)); }
+.xnx__b { padding: 27rpx 31rpx 31rpx; }
+.xnx__k { display: block; font-size: var(--xm-f12); font-weight: 600; line-height: 1.4; letter-spacing: .08em; color: var(--xm-mute); }
+.xnx__badge { display: flex; align-items: center; gap: 12rpx; margin-bottom: 12rpx; font-size: var(--xm-f12h); font-weight: 600; line-height: 1.3; color: var(--xm-gold); }
+.xnx__badge--pass { color: var(--xm-pass); }
+.xnx__badge-i { flex: none; width: 38rpx; height: 38rpx; line-height: 38rpx; border-radius: 50%; text-align: center; background: var(--xm-gold2); color: var(--xm-btn-ink); font-size: var(--xm-f11); font-weight: 800; }
+.xnx__t { display: block; margin: 12rpx 0 8rpx; font-size: var(--xm-f18); font-weight: 700; line-height: 1.35; }
+.xnx__tags { display: flex; flex-wrap: wrap; gap: 12rpx; margin: 15rpx 0 4rpx; }
+.xnx__tag { padding: 6rpx 15rpx; border-radius: var(--xm-r9); background: var(--xm-tag); font-size: var(--xm-f13); font-weight: 600; line-height: 1.3; }
+.xnx__tag.free { background: var(--xm-free); color: var(--xm-navy); }
+.xnx__tag.paid { background: var(--xm-paid); color: var(--xm-paid-ink); }
+.xnx__tag.rest { background: var(--xm-rest); color: var(--xm-mint); }
+.xnx__tag.old { background: transparent; box-shadow: inset 0 0 0 2rpx var(--xm-old); opacity: .85; }
+.xnx__style { display: block; margin-top: 15rpx; font-size: var(--xm-f15); font-weight: 500; line-height: 1.55; opacity: .78; }
+.xnx__tip { display: flex; gap: 15rpx; margin-top: 12rpx; }
+.xnx__tip-b { flex: none; max-width: 270rpx; font-size: var(--xm-f13); font-weight: 700; line-height: 1.5; opacity: .7; }
+.xnx__tip-s { flex: 1; min-width: 0; font-size: var(--xm-f15); font-weight: 500; line-height: 1.55; }
+.xnx__a { display: block; margin-top: 4rpx; font-size: var(--xm-f12h); line-height: 1.5; color: var(--xm-mute); }
+.xnx__r { display: flex; align-items: center; justify-content: space-between; gap: 15rpx; margin-top: 23rpx; font-size: var(--xm-f13); }
+.xnx__go { min-height: 85rpx; display: inline-flex; align-items: center; padding: 0 31rpx; border-radius: var(--xm-r18); background: var(--xm-ink); color: var(--xm-navy); font-size: var(--xm-f15); font-weight: 700; }
+.xnx__how { min-height: 85rpx; display: inline-flex; align-items: center; padding: 0 12rpx; font-size: var(--xm-f15); font-weight: 600; color: var(--xm-mute); text-decoration: underline; }
+.xnx__r--done { justify-content: flex-start; gap: 12rpx; margin-top: 8rpx; color: var(--xm-lit); }
+.xnx__ok { font-weight: 800; }
+/* 收好的站:只留照片、名字和一个勾(原型 .nx.xnx.done) */
+.xnx.done .xnx__pic { height: 185rpx; }
+.xnx.xgot .xnx__pic { box-shadow: inset 0 -6rpx 0 var(--xm-lit); }

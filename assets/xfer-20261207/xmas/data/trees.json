@@ -1,0 +1,6379 @@
+{
+ "generated": "2026-12-05",
+ "cities": [
+  {
+   "id": "sh",
+   "name": "上海",
+   "center": [
+    121.45904,
+    31.228
+   ],
+   "blurb": "梧桐小马路到外滩江边，大树小店一路收集",
+   "best_time": "16:00 出发，蓝调时刻亮灯",
+   "bgs": [
+    {
+     "file": "img/sh-bg-1.jpg",
+     "kind": "tree",
+     "author": "Another Believer",
+     "license": "CC BY-SA 4.0",
+     "src": "https://commons.wikimedia.org/wiki/File:201512_Christmas_tree_at_People%27s_Square_station_transfer_concourse_1.jpg"
+    },
+    {
+     "file": "img/sh-bg-2.jpg",
+     "kind": "venue",
+     "author": "KimonBerlin",
+     "license": "CC BY-SA 2.0",
+     "src": "https://commons.wikimedia.org/wiki/File:Shanghai-_riverfront_at_night_(710173221).jpg"
+    },
+    {
+     "file": "img/sh-bg-3.jpg",
+     "kind": "venue",
+     "author": "MNXANL",
+     "license": "CC BY-SA 4.0",
+     "src": "https://commons.wikimedia.org/wiki/File:202001_Night_at_Jing_An_Kerry_Centre.jpg"
+    }
+   ],
+   "routes": [
+    {
+     "id": "sh-a",
+     "name": "南京西路 · 大树一条线",
+     "km": 4.0,
+     "mins": 99,
+     "start": {
+      "name": "张园西区W12",
+      "lng": 121.4555,
+      "lat": 31.2283,
+      "how": "地铁2/12/13号线南京西路站"
+     },
+     "stops": [
+      "sh-zhangyuan",
+      "sh-hkri",
+      "sh-plaza66",
+      "sh-plusone",
+      "sh-sof",
+      "sh-hihi",
+      "sh-kerry"
+     ]
+    },
+    {
+     "id": "sh-b",
+     "name": "南京西路 · 反着走一遍（从嘉里出发）",
+     "km": 4.0,
+     "mins": 99,
+     "start": {
+      "name": "静安嘉里中心南广场",
+      "lng": 121.44459,
+      "lat": 31.22587,
+      "how": "地铁1/7号线常熟路站"
+     },
+     "stops": [
+      "sh-kerry",
+      "sh-hihi",
+      "sh-sof",
+      "sh-plusone",
+      "sh-plaza66",
+      "sh-hkri",
+      "sh-zhangyuan"
+     ]
+    },
+    {
+     "id": "sh-d",
+     "name": "北外滩到外滩源 · 江边市集",
+     "km": 3.3,
+     "mins": 83,
+     "start": {
+      "name": "上海半岛酒店大堂",
+      "lng": 121.48476,
+      "lat": 31.24326,
+      "how": "地铁12号线国际客运中心站"
+     },
+     "stops": [
+      "sh-peninsula",
+      "sh-rockbund",
+      "sh-bulgari",
+      "sh-bundcentral",
+      "sh-peacehotel",
+      "sh-waldorf"
+     ]
+    },
+    {
+     "id": "sh-e",
+     "name": "新天地 · 石库门星光",
+     "km": 2.4,
+     "mins": 64,
+     "start": {
+      "name": "新天地马当路入口",
+      "lng": 121.47044,
+      "lat": 31.22193,
+      "how": "地铁10/13号线新天地站"
+     },
+     "stops": [
+      "sh-xintiandi",
+      "sh-langham-xtd",
+      "sh-k11",
+      "sh-xtd-market",
+      "sh-dongtaili"
+     ]
+    }
+   ],
+   "trees": [
+    {
+     "id": "sh-hkri",
+     "name": "兴业太古汇 · 北广场大树",
+     "venue": "兴业太古汇北广场",
+     "kind": "landmark",
+     "lng": 121.45852,
+     "lat": 31.23098,
+     "addr": "静安区南京西路789号",
+     "free": true,
+     "fee": "",
+     "height_m": null,
+     "style": "往年北广场主题大树，2024年为糖果树",
+     "season": "2024 (往年)",
+     "dates": "往年11月下旬—元旦",
+     "lights": "unknown",
+     "photo": "北广场南京西路人行道，后退十步竖拍",
+     "eat": [
+      "太古汇B1美食",
+      "吴江路小吃"
+     ],
+     "sources": [
+      "https://en.shio.gov.cn/TrueCMS/shxwbgs/voices/content/20241208231123044.htm",
+      "https://www.trip.com/moments/poi-hkri-taikoo-hui-33144936/"
+     ],
+     "confidence": "low",
+     "img": {
+      "file": "img/sh-hkri.jpg",
+      "kind": "venue",
+      "author": "HKR International",
+      "license": "Attribution",
+      "src": "https://commons.wikimedia.org/wiki/File:HKRI_Taikoo_Hui_from_above.jpg"
+     },
+     "photo_time": "天黑后灯更亮",
+     "say": "往年北广场立主题大树，2024年是糖果树"
+    },
+    {
+     "id": "sh-zhangyuan",
+     "name": "张园 · 石库门里的星运树",
+     "venue": "张园西区W12",
+     "kind": "landmark",
+     "lng": 121.4555,
+     "lat": 31.2283,
+     "addr": "静安区茂名北路/威海路 张园西区",
+     "free": true,
+     "fee": "",
+     "height_m": null,
+     "style": "2025年Dior假日快闪的星运圣诞树",
+     "season": "2025 (往年)",
+     "dates": "2025年至2026年1月4日",
+     "lights": "unknown",
+     "photo": "茂名北路弄口，带石库门门楣竖拍",
+     "eat": [
+      "张园内咖啡",
+      "吴江路小吃"
+     ],
+     "sources": [
+      "https://www.sohu.com/a/966997237_120769"
+     ],
+     "confidence": "medium",
+     "img": {
+      "file": "img/sh-zhangyuan.jpg",
+      "kind": "venue",
+      "author": "Juan Antonio Segal",
+      "license": "CC BY 2.0",
+      "src": "https://commons.wikimedia.org/wiki/File:Zhang_Yuan,_Shanghai,_China_2024_(54281266535).jpg"
+     },
+     "photo_time": "傍晚蓝调时分",
+     "say": "往年Dior快闪星运树，立在石库门弄堂里"
+    },
+    {
+     "id": "sh-plaza66",
+     "name": "恒隆广场 · 金光小熊树",
+     "venue": "恒隆广场",
+     "kind": "landmark",
+     "lng": 121.44885,
+     "lat": 31.22981,
+     "addr": "静安区南京西路1266号",
+     "free": true,
+     "fee": "",
+     "height_m": null,
+     "style": "2025年金色灯光大树，挂满制服小熊",
+     "season": "2025 (往年)",
+     "dates": "往年11月下旬—元旦",
+     "lights": "unknown",
+     "photo": "南京西路正门前广场，蹲低仰拍整棵树",
+     "eat": [
+      "恒隆B1咖啡",
+      "梅龙镇广场餐厅"
+     ],
+     "sources": [
+      "https://www.donews.com/news/detail/4/6313324.html"
+     ],
+     "confidence": "low",
+     "img": {
+      "file": "img/sh-plaza66.jpg",
+      "kind": "venue",
+      "author": "MNXANL",
+      "license": "CC BY-SA 4.0",
+      "src": "https://commons.wikimedia.org/wiki/File:201907_Plaza_66_Shanghai.jpg"
+     },
+     "photo_time": "天黑后灯更亮",
+     "say": "2025年是金色灯光大树，挂满制服小熊"
+    },
+    {
+     "id": "sh-hihi",
+     "name": "hihi vintage · 橱窗金色圣诞树",
+     "venue": "巨鹿路858号",
+     "kind": "shop",
+     "lng": 121.4448,
+     "lat": 31.2214,
+     "addr": "静安区巨鹿路858号",
+     "free": true,
+     "fee": "",
+     "height_m": null,
+     "style": "古着店橱窗里的金色圣诞树",
+     "season": "往年",
+     "dates": "12月",
+     "lights": "unknown",
+     "photo": "巨鹿路对面人行道，平拍整面橱窗",
+     "eat": [
+      "PLUSONE咖啡（巨鹿路794号）"
+     ],
+     "sources": [
+      "https://my.trip.com/moments/detail/shanghai-2-127809264?locale=zh-MY"
+     ],
+     "confidence": "low",
+     "img": {
+      "file": "img/sh-hihi.jpg",
+      "kind": "venue",
+      "author": "Antigng",
+      "license": "CC BY-SA 4.0",
+      "src": "https://commons.wikimedia.org/wiki/File:%E5%B7%A8%E9%B9%BF%E8%B7%AF868-892%E5%8F%B7%E4%BD%8F%E5%AE%85.jpg"
+     },
+     "photo_time": "天黑后灯更亮",
+     "say": "往年橱窗里摆金色圣诞树的古着店"
+    },
+    {
+     "id": "sh-sof",
+     "name": "Sof garden · 南法花园圣诞版",
+     "venue": "巨鹿路853号",
+     "kind": "shop",
+     "lng": 121.445,
+     "lat": 31.2213,
+     "addr": "静安区巨鹿路853号",
+     "free": true,
+     "fee": "",
+     "height_m": null,
+     "style": "花园餐厅换上圣诞主题布置",
+     "season": "往年",
+     "dates": "12月",
+     "lights": "unknown",
+     "photo": "院门口退两步，花园和招牌一起拍",
+     "eat": [
+      "店内brunch"
+     ],
+     "sources": [
+      "https://my.trip.com/moments/detail/shanghai-2-127809264?locale=zh-MY"
+     ],
+     "confidence": "low",
+     "img": {
+      "file": "img/sh-sof.jpg",
+      "kind": "venue",
+      "author": "Livelikerw",
+      "license": "CC BY-SA 3.0",
+      "src": "https://commons.wikimedia.org/wiki/File:Julu_Rd..JPG"
+     },
+     "photo_time": "天黑后灯更亮",
+     "say": "南法风花园餐厅，往年圣诞换节日布置"
+    },
+    {
+     "id": "sh-plusone",
+     "name": "PLUSONE · 洋房咖啡圣诞布置",
+     "venue": "巨鹿路794号",
+     "kind": "shop",
+     "lng": 121.44553,
+     "lat": 31.22158,
+     "addr": "静安区巨鹿路794号",
+     "free": true,
+     "fee": "",
+     "height_m": null,
+     "style": "两层小洋房咖啡店，节日装饰",
+     "season": "往年",
+     "dates": "12月",
+     "lights": "unknown",
+     "photo": "巨鹿路对面人行道，仰拍整栋小洋房",
+     "eat": [
+      "PLUSONE咖啡"
+     ],
+     "sources": [
+      "https://my.trip.com/moments/detail/shanghai-2-127809264?locale=zh-MY"
+     ],
+     "confidence": "low",
+     "img": {
+      "file": "img/sh-plusone.jpg",
+      "kind": "venue",
+      "author": "oichikawa",
+      "license": "CC BY 3.0",
+      "src": "https://commons.wikimedia.org/wiki/File:%E5%B7%A8%E9%B9%BF%E8%B7%AF_-_panoramio.jpg"
+     },
+     "photo_time": "天黑后灯更亮",
+     "say": "两层小洋房咖啡店，往年有节日装饰"
+    },
+    {
+     "id": "sh-kerry",
+     "name": "静安嘉里中心 · 狂想马戏城树",
+     "venue": "静安嘉里中心南广场",
+     "kind": "landmark",
+     "lng": 121.44459,
+     "lat": 31.22587,
+     "addr": "静安区南京西路1515号",
+     "free": true,
+     "fee": "",
+     "height_m": 20,
+     "style": "彩色火箭般的马戏城堡树，动物角色动态灯光",
+     "season": "2026",
+     "dates": "11月19日—次年1月3日",
+     "lights": "傍晚亮灯，具体时间未公布",
+     "photo": "南广场正前方后退，竖拍收进树顶",
+     "eat": [
+      "安义路小店咖啡",
+      "南广场冬日市集（12/4起）"
+     ],
+     "sources": [
+      "https://www.163.com/dy/article/LCBSAMRG055040N3.html",
+      "https://www.sohu.com/a/1109789246_391486",
+      "https://www.smartshanghai.com/articles/activities/shanghai-christmas-markets-2026"
+     ],
+     "confidence": "high",
+     "img": {
+      "file": "img/sh-kerry.jpg",
+      "kind": "venue",
+      "author": "MNXANL",
+      "license": "CC BY-SA 4.0",
+      "src": "https://commons.wikimedia.org/wiki/File:202001_Night_at_Jing_An_Kerry_Centre.jpg"
+     },
+     "photo_time": "傍晚亮灯后",
+     "say": "约20米马戏城堡树，动物角色随灯光动"
+    },
+    {
+     "id": "sh-yuyuan",
+     "name": "愚园路 · 整条街圣诞布置",
+     "venue": "愚园路（江苏路段）",
+     "kind": "landmark",
+     "lng": 121.4245,
+     "lat": 31.2209,
+     "addr": "长宁区愚园路（江苏路一带）",
+     "free": true,
+     "fee": "",
+     "height_m": null,
+     "style": "老洋房沿街橱窗和店门圣诞装饰",
+     "season": "2025 (往年)",
+     "dates": "2025年12月6日—2026年1月1日",
+     "lights": "11:00—22:00",
+     "photo": "江苏路口往西，沿街竖拍梧桐和橱窗",
+     "eat": [
+      "bebaked（愚园路1107号）"
+     ],
+     "sources": [
+      "https://zhuanlan.zhihu.com/p/1986474393422026461",
+      "https://m.sohu.com/a/840290585_121924583/"
+     ],
+     "confidence": "medium",
+     "img": {
+      "file": "img/sh-yuyuan.jpg",
+      "kind": "venue",
+      "author": "MNXANL",
+      "license": "CC BY-SA 4.0",
+      "src": "https://commons.wikimedia.org/wiki/File:201907_Intersection_of_Yuyuan_Road_and_Yuyuan_Road_Branch.jpg"
+     },
+     "photo_time": "傍晚店灯亮起",
+     "say": "老洋房沿街橱窗做圣诞装饰，2025年有"
+    },
+    {
+     "id": "sh-moneyshops",
+     "name": "MONEY SHOPS · 窗台巨型驯鹿头",
+     "venue": "愚园路1381-2号",
+     "kind": "shop",
+     "lng": 121.4178,
+     "lat": 31.221,
+     "addr": "长宁区愚园路1381-2号",
+     "free": true,
+     "fee": "",
+     "height_m": null,
+     "style": "两层小楼窗台探出卡通驯鹿头",
+     "season": "2025 (往年)",
+     "dates": "12月",
+     "lights": "unknown",
+     "photo": "马路对面，仰拍二楼窗台驯鹿头",
+     "eat": [
+      "店内面包甜品"
+     ],
+     "sources": [
+      "https://zhuanlan.zhihu.com/p/1986474393422026461"
+     ],
+     "confidence": "medium",
+     "img": {
+      "file": "img/sh-moneyshops.jpg",
+      "kind": "venue",
+      "author": "Livelikerw",
+      "license": "CC BY-SA 3.0",
+      "src": "https://commons.wikimedia.org/wiki/File:Yuyuan_Rd._Shanghai.JPG"
+     },
+     "photo_time": "白天光线好",
+     "say": "往年二楼窗台探出巨大卡通驯鹿头"
+    },
+    {
+     "id": "sh-lapie",
+     "name": "ARTIST LA PIE · 老俱乐部圣诞屋",
+     "venue": "愚园路1389号",
+     "kind": "shop",
+     "lng": 121.4175,
+     "lat": 31.2209,
+     "addr": "长宁区愚园路1389号",
+     "free": true,
+     "fee": "",
+     "height_m": null,
+     "style": "1936年老俱乐部改的法式面包店，全屋圣诞",
+     "season": "2025 (往年)",
+     "dates": "12月",
+     "lights": "unknown",
+     "photo": "门口台阶前退几步，拍全老房门面",
+     "eat": [
+      "法式面包",
+      "热可可"
+     ],
+     "sources": [
+      "https://zhuanlan.zhihu.com/p/1986474393422026461"
+     ],
+     "confidence": "medium",
+     "img": {
+      "file": "img/sh-lapie.jpg",
+      "kind": "venue",
+      "author": "Livelikerw",
+      "license": "CC BY-SA 3.0",
+      "src": "https://commons.wikimedia.org/wiki/File:Lane_1112_Yuyuan_Rd._Shanghai.JPG"
+     },
+     "photo_time": "天黑后灯更亮",
+     "say": "1936年老俱乐部改的面包店，往年全屋圣诞"
+    },
+    {
+     "id": "sh-paulaner",
+     "name": "北外滩宝莱纳 · 江边圣诞市集",
+     "venue": "宝莱纳北外滩店",
+     "kind": "market",
+     "lng": 121.49272,
+     "lat": 31.24929,
+     "addr": "虹口区东大名路500号",
+     "free": false,
+     "fee": "入场券30元，可抵餐饮",
+     "height_m": null,
+     "style": "小木屋+圣诞树+江景露台，可拍三件套",
+     "season": "2026",
+     "dates": "12月4日—27日 周五至日+12/24-25",
+     "lights": "周五16:00、周末14:00开至21:00",
+     "photo": "江边露台，树和陆家嘴同框横拍",
+     "eat": [
+      "德式香肠",
+      "热红酒"
+     ],
+     "sources": [
+      "https://www.smartshanghai.com/event/2026-paulaner-christkindlmarkt-at-the-north-bund",
+      "https://www.wanderinchina.com/destinations/shanghai/christmas-markets-guide/"
+     ],
+     "confidence": "medium",
+     "img": {
+      "file": "img/sh-paulaner.jpg",
+      "kind": "venue",
+      "author": "David Zhang from Canada",
+      "license": "CC BY-SA 2.0",
+      "src": "https://commons.wikimedia.org/wiki/File:Pudong_CBD_viewed_from_the_North_Bund_in_Shanghai.jpg"
+     },
+     "photo_time": "16:00后蓝调时分",
+     "say": "江边圣诞市集，木屋、圣诞树和江景"
+    },
+    {
+     "id": "sh-rockbund",
+     "name": "外滩源 · 德国圣诞市集巨树",
+     "venue": "外滩源圆明园路",
+     "kind": "market",
+     "lng": 121.4837,
+     "lat": 31.2436,
+     "addr": "黄浦区圆明园路（北京东路至南苏州路）",
+     "free": false,
+     "fee": "预售30—38元，现场40—48元",
+     "height_m": null,
+     "style": "老建筑间木屋市集，巨型圣诞树+人造雪",
+     "season": "2026",
+     "dates": "11月25日—12月27日，周一二闭市",
+     "lights": "周三至五15:00、周末12:00开至22:00",
+     "photo": "圆明园路北口回望，老建筑和树同框",
+     "eat": [
+      "德国香肠",
+      "热红酒"
+     ],
+     "sources": [
+      "https://www.smartshanghai.com/event/christkindlmarkt-on-the-bund-2026",
+      "https://asiapopups.com/shanghai/events/bund-christkindlmarkt-2026/"
+     ],
+     "confidence": "high",
+     "img": {
+      "file": "img/sh-rockbund.jpg",
+      "kind": "venue",
+      "author": "Livelikerw",
+      "license": "CC BY-SA 3.0",
+      "src": "https://commons.wikimedia.org/wiki/File:Yuanmingyuan_Apartments_Rockbund_Shanghai.JPG"
+     },
+     "photo_time": "天黑后至22:00",
+     "say": "老建筑间的德式木屋市集，有巨树和人造雪"
+    },
+    {
+     "id": "sh-peninsula",
+     "name": "半岛酒店 · 大堂传统圣诞树",
+     "venue": "上海半岛酒店大堂",
+     "kind": "hotel",
+     "lng": 121.48476,
+     "lat": 31.24326,
+     "addr": "黄浦区中山东一路32号",
+     "free": true,
+     "fee": "",
+     "height_m": null,
+     "style": "大堂茶座彩球大树，可从二楼俯拍",
+     "season": "2023 (往年)",
+     "dates": "通常11月下旬点灯",
+     "lights": "unknown",
+     "photo": "二楼回廊栏杆边，俯拍大堂整棵树",
+     "eat": [
+      "大堂茶座下午茶"
+     ],
+     "sources": [
+      "https://www.peninsula.com/-/media/files/shanghai/newsroom/2023/2023-the-peninsula-shanghai-festive-press-release-_sc.pdf",
+      "https://www.meet-in-shanghai.net/cn/guide/the-shanghai-christmas-tree-map-is-here-lighting-up-your-whole-winter-833181/"
+     ],
+     "confidence": "medium",
+     "img": {
+      "file": "img/sh-peninsula.jpg",
+      "kind": "venue",
+      "author": "そらみみ (Soramimi)",
+      "license": "CC BY-SA 4.0",
+      "src": "https://commons.wikimedia.org/wiki/File:The_Peninsula_Shanghai_at_night.jpg"
+     },
+     "photo_time": "天黑后灯更亮",
+     "say": "往年大堂茶座立彩球大树，二楼可俯拍"
+    },
+    {
+     "id": "sh-waldorf",
+     "name": "外滩华尔道夫 · 驯鹿雪橇树",
+     "venue": "华尔道夫酒店",
+     "kind": "hotel",
+     "lng": 121.4863,
+     "lat": 31.23572,
+     "addr": "黄浦区中山东一路2号",
+     "free": true,
+     "fee": "",
+     "height_m": null,
+     "style": "高大圣诞树，树下驯鹿和雪橇",
+     "season": "2022 (往年)",
+     "dates": "12月",
+     "lights": "unknown",
+     "photo": "大堂入口正对树，后退竖拍",
+     "eat": [
+      "廊吧Long Bar"
+     ],
+     "sources": [
+      "https://www.meet-in-shanghai.net/cn/guide/the-shanghai-christmas-tree-map-is-here-lighting-up-your-whole-winter-833181/"
+     ],
+     "confidence": "low",
+     "img": {
+      "file": "img/sh-waldorf.jpg",
+      "kind": "venue",
+      "author": "David Berkowitz from New York, NY, USA",
+      "license": "CC BY 2.0",
+      "src": "https://commons.wikimedia.org/wiki/File:Waldorf_Astoria_-_The_Bund_-_Shanghai,_China_(9067025468).jpg"
+     },
+     "photo_time": "天黑后灯更亮",
+     "say": "往年大堂立高大圣诞树，树下有驯鹿雪橇"
+    },
+    {
+     "id": "sh-xintiandi",
+     "name": "新天地 · 星愿绮旅星光船",
+     "venue": "新天地马当路入口",
+     "kind": "landmark",
+     "lng": 121.47044,
+     "lat": 31.22193,
+     "addr": "黄浦区马当路/兴业路 新天地",
+     "free": true,
+     "fee": "",
+     "height_m": null,
+     "style": "满载星光的船+雪屋邮局，不是传统树",
+     "season": "2026",
+     "dates": "11月26日—次年1月3日",
+     "lights": "傍晚亮灯",
+     "photo": "马当路入口正面，平拍整艘星光船",
+     "eat": [
+      "新天地北里餐厅",
+      "石库门咖啡"
+     ],
+     "sources": [
+      "https://www.163.com/dy/article/LCP13IGJ055040N3.html"
+     ],
+     "confidence": "high",
+     "img": {
+      "file": "img/sh-xintiandi.jpg",
+      "kind": "venue",
+      "author": "xiquinhosilva",
+      "license": "CC BY 2.0",
+      "src": "https://commons.wikimedia.org/wiki/File:Xintiandi_21741-Shanghai_(33049647215).jpg"
+     },
+     "photo_time": "傍晚亮灯后",
+     "say": "满载星光的船配雪屋邮局，不是传统树"
+    },
+    {
+     "id": "sh-xtd-market",
+     "name": "新天地时尚二期 · 英伦暖冬市集",
+     "venue": "新天地时尚二期",
+     "kind": "market",
+     "lng": 121.4707,
+     "lat": 31.21933,
+     "addr": "黄浦区马当路/自忠路沿街",
+     "free": true,
+     "fee": "",
+     "height_m": null,
+     "style": "61个摊位的英伦冬日市集（树未确认）",
+     "season": "2026",
+     "dates": "12月23日—27日",
+     "lights": "unknown",
+     "photo": "马当路人行道，沿木屋一排斜着拍",
+     "eat": [
+      "炸鱼薯条",
+      "热红酒"
+     ],
+     "sources": [
+      "https://www.163.com/dy/article/LCP13IGJ055040N3.html",
+      "https://www.smartshanghai.com/articles/activities/shanghai-christmas-markets-2026"
+     ],
+     "confidence": "medium",
+     "img": {
+      "file": "img/sh-xtd-market.jpg",
+      "kind": "venue",
+      "author": "N509FZ",
+      "license": "CC BY-SA 4.0",
+      "src": "https://commons.wikimedia.org/wiki/File:Xintiandi_Style_I_(20250610164106).jpg"
+     },
+     "photo_time": "12月23日—27日傍晚",
+     "say": "61个摊位的英伦冬日市集，树未确认"
+    },
+    {
+     "id": "sh-dongtaili",
+     "name": "东台里 · 冬日亮灯",
+     "venue": "东台里",
+     "kind": "landmark",
+     "lng": 121.4779,
+     "lat": 31.2198,
+     "addr": "黄浦区东台路一带",
+     "free": true,
+     "fee": "",
+     "height_m": null,
+     "style": "新街区冬日灯景（树未确认）",
+     "season": "2026",
+     "dates": "11月27日起",
+     "lights": "傍晚亮灯",
+     "photo": "东台路街口往里，竖拍街区灯景",
+     "eat": [
+      "街区咖啡"
+     ],
+     "sources": [
+      "https://www.163.com/dy/article/LCP13IGJ055040N3.html"
+     ],
+     "confidence": "low",
+     "img": null,
+     "photo_time": "傍晚亮灯后",
+     "say": "新开街区的冬日灯景，树未确认"
+    },
+    {
+     "id": "sh-bfc",
+     "name": "BFC · 小羊肖恩旋转木羊",
+     "venue": "BFC外滩金融中心北区广场",
+     "kind": "market",
+     "lng": 121.4936,
+     "lat": 31.229,
+     "addr": "黄浦区中山东二路600号",
+     "free": true,
+     "fee": "部分体验收费",
+     "height_m": null,
+     "style": "旋转木羊+羊毛大雪+枫泾路木屋市集",
+     "season": "2026",
+     "dates": "11月28日—次年1月10日",
+     "lights": "周末及节日定时飘'羊毛雪'",
+     "photo": "北区广场靠江一侧，带外滩江景拍",
+     "eat": [
+      "枫泾路炸鱼薯条",
+      "热红酒、糖炒栗子"
+     ],
+     "sources": [
+      "https://www.sh.chinanews.com.cn/shms/2026-11-29/151575.shtml",
+      "https://www.sohu.com/a/1108671302_120578424"
+     ],
+     "confidence": "high",
+     "img": {
+      "file": "img/sh-bfc.jpg",
+      "kind": "venue",
+      "author": "GillyBerlin",
+      "license": "CC BY 2.0",
+      "src": "https://commons.wikimedia.org/wiki/File:The_Bund_Finance_Center_in_Shanghai.jpg"
+     },
+     "photo_time": "周末飘雪时",
+     "say": "旋转木羊配定时“羊毛雪”，旁有木屋市集"
+    },
+    {
+     "id": "sh-ifc",
+     "name": "上海国金中心 · 卡地亚红盒树",
+     "venue": "上海ifc商场一楼中庭",
+     "kind": "landmark",
+     "lng": 121.49795,
+     "lat": 31.2382,
+     "addr": "浦东新区世纪大道8号",
+     "free": true,
+     "fee": "",
+     "height_m": 10,
+     "style": "十米高红盒+猎豹元素圣诞树（2025）",
+     "season": "2025 (往年)",
+     "dates": "2025年11月25日亮灯",
+     "lights": "unknown",
+     "photo": "一楼中庭正面仰拍，或二楼俯拍",
+     "eat": [
+      "ifc商场B1"
+     ],
+     "sources": [
+      "http://www.bangcity.cn/index.php/shanghaiifcshangchangshengdanqijingleyuan/"
+     ],
+     "confidence": "medium",
+     "img": {
+      "file": "img/sh-ifc.jpg",
+      "kind": "venue",
+      "author": "MNXANL",
+      "license": "CC BY-SA 4.0",
+      "src": "https://commons.wikimedia.org/wiki/File:201805_IFC_Mall_Shanghai.jpg"
+     },
+     "photo_time": "天黑后灯更亮",
+     "say": "2025年是10米卡地亚红盒+猎豹元素树"
+    },
+    {
+     "id": "sh-pdkerry",
+     "name": "浦东嘉里城 · 松鼠云杉树",
+     "venue": "浦东嘉里城户外中庭",
+     "kind": "landmark",
+     "lng": 121.55936,
+     "lat": 31.21465,
+     "addr": "浦东新区芳甸路1155号",
+     "free": true,
+     "fee": "",
+     "height_m": 12,
+     "style": "倾斜云杉配森林动物和亮灯小窗",
+     "season": "2026",
+     "dates": "11月20日起",
+     "lights": "unknown",
+     "photo": "户外中庭正面，蹲低拍倾斜树身",
+     "eat": [
+      "嘉里城餐厅"
+     ],
+     "sources": [
+      "https://www.163.com/dy/article/LCBSAMRG055040N3.html"
+     ],
+     "confidence": "high",
+     "img": {
+      "file": "img/sh-pdkerry.jpg",
+      "kind": "venue",
+      "author": "Weixi Zeng",
+      "license": "CC BY-SA 3.0",
+      "src": "https://commons.wikimedia.org/wiki/File:Pudong_Kerry_Center_-_panoramio.jpg"
+     },
+     "photo_time": "天黑后灯更亮",
+     "say": "12米倾斜云杉，挂森林动物和亮灯小窗"
+    },
+    {
+     "id": "sh-grandgateway",
+     "name": "港汇恒隆 · 15米悬浮树",
+     "venue": "港汇恒隆广场中庭",
+     "kind": "landmark",
+     "lng": 121.43311,
+     "lat": 31.19624,
+     "addr": "徐汇区虹桥路1号",
+     "free": true,
+     "fee": "",
+     "height_m": 15,
+     "style": "穹顶吊起的螺旋悬浮圣诞树（2025）",
+     "season": "2025 (往年)",
+     "dates": "2025年12月10日—2026年1月5日",
+     "lights": "商场营业时间",
+     "photo": "中庭高层栏杆边，俯拍悬浮树螺旋",
+     "eat": [
+      "港汇B1美食"
+     ],
+     "sources": [
+      "https://hea.china.com/articles/20251210/202512101779108.html",
+      "https://www.xhby.net/content/s693918aae4b06c51c87442ba.html"
+     ],
+     "confidence": "medium",
+     "img": {
+      "file": "img/sh-grandgateway.jpg",
+      "kind": "venue",
+      "author": "MNXANL",
+      "license": "CC BY-SA 4.0",
+      "src": "https://commons.wikimedia.org/wiki/File:201609_Grand_Gateway_Horizontal.jpg"
+     },
+     "photo_time": "营业时间内",
+     "say": "2025年是穹顶吊起的15米螺旋悬浮树"
+    },
+    {
+     "id": "sh-peacehotel",
+     "name": "和平饭店 · 八角亭8米大堂树",
+     "venue": "费尔蒙和平饭店",
+     "kind": "hotel",
+     "lng": 121.485078,
+     "lat": 31.241084,
+     "addr": "黄浦区南京东路20号",
+     "free": true,
+     "fee": "",
+     "height_m": 8,
+     "style": "大堂八角亭下8米高圣诞树，餐厅酒吧同步换圣诞装饰",
+     "season": "2025 (往年)",
+     "dates": "往年11月底亮灯至12月底",
+     "lights": "unknown",
+     "photo": "大堂八角亭穹顶下仰拍整棵树",
+     "photo_time": "晚上大堂灯更暖",
+     "say": "往年大堂八角亭立8米圣诞树",
+     "eat": [
+      "和平饭店下午茶",
+      "南京东路小吃"
+     ],
+     "sources": [
+      "https://www.ulife-media.com/sys-nd/364.html",
+      "https://www.bangcity.cn/index.php/shanghaihepingfandian2025-shengdanliangdengyishi/"
+     ],
+     "confidence": "high",
+     "img": null
+    },
+    {
+     "id": "sh-bundcentral",
+     "name": "外滩中央 · 中庭大树与人造雪",
+     "venue": "外滩中央广场",
+     "kind": "mall",
+     "lng": 121.482891,
+     "lat": 31.239708,
+     "addr": "黄浦区九江路128号（南京东路近中山东一路）",
+     "free": true,
+     "fee": "",
+     "height_m": null,
+     "style": "穹顶中庭立大圣诞树，傍晚起整点有人造雪，往年门外有手作市集",
+     "season": "2025 (往年)",
+     "dates": "往年12月中下旬",
+     "lights": "unknown",
+     "photo": "中庭二楼栏杆边俯拍树和穹顶",
+     "photo_time": "傍晚整点看落雪",
+     "say": "往年中庭大树，傍晚整点会飘人造雪",
+     "eat": [
+      "商场内餐厅",
+      "南京东路小吃"
+     ],
+     "sources": [
+      "https://hk.trip.com/moments/theme/poi-city-32466732-guides-993135/"
+     ],
+     "confidence": "low",
+     "img": null
+    },
+    {
+     "id": "sh-bulgari",
+     "name": "宝格丽酒店 · 总商会前节日树丛",
+     "venue": "上海宝格丽酒店 / 上海总商会旧址",
+     "kind": "hotel",
+     "lng": 121.477579,
+     "lat": 31.244987,
+     "addr": "静安区北苏州路470号（河南北路33号）",
+     "free": true,
+     "fee": "",
+     "height_m": null,
+     "style": "大堂节日树顶嵌八芒星，总商会大楼前户外一簇节日树",
+     "season": "2025 (往年)",
+     "dates": "往年11月26日点灯，持续到年底",
+     "lights": "unknown",
+     "photo": "总商会门楼前，树丛和老建筑同框",
+     "photo_time": "天黑后",
+     "say": "往年总商会门前一簇节日树，八芒星顶",
+     "eat": [
+      "苏河湾餐厅"
+     ],
+     "sources": [
+      "https://www.ulife-media.com/sys-nd/363.html",
+      "https://www.cosmopolitancn.com/cosmo/detail/45729"
+     ],
+     "confidence": "medium",
+     "img": {
+      "file": "img/sh-bulgari.jpg",
+      "kind": "venue",
+      "author": "Fayhoo",
+      "license": "CC BY-SA 3.0",
+      "src": "https://commons.wikimedia.org/wiki/File:The_Former_Office_Building_of_Shanghai_Chamber_of_Commerce.jpg"
+     }
+    },
+    {
+     "id": "sh-langham-xtd",
+     "name": "新天地朗廷 · 白色星球大堂树",
+     "venue": "上海新天地朗廷酒店",
+     "kind": "hotel",
+     "lng": 121.469892,
+     "lat": 31.223725,
+     "addr": "黄浦区马当路99号",
+     "free": true,
+     "fee": "",
+     "height_m": null,
+     "style": "大堂巨型白色圣诞树，挂银色星星和蓝色星球，蓝银白配色",
+     "season": "2025 (往年)",
+     "dates": "往年11月25日至12月31日",
+     "lights": "unknown",
+     "photo": "大堂入口退几步拍整棵白树",
+     "photo_time": "晚上",
+     "say": "往年大堂一棵白色星球圣诞树",
+     "eat": [
+      "大堂酒吧圣诞下午茶"
+     ],
+     "sources": [
+      "http://www.travelleisure.org.cn/index/details.php?id=15724",
+      "https://www.163.com/dy/article/KFPUCN5N0518S8GJ.html"
+     ],
+     "confidence": "high",
+     "img": null
+    },
+    {
+     "id": "sh-k11",
+     "name": "上海K11 · 铃动圣诞树与飘雪",
+     "venue": "上海K11购物艺术中心",
+     "kind": "mall",
+     "lng": 121.469023,
+     "lat": 31.225492,
+     "addr": "黄浦区淮海中路300号",
+     "free": true,
+     "fee": "",
+     "height_m": null,
+     "style": "WAKUKU&SIINONO主题铃动圣诞树，配飘雪仪式",
+     "season": "2025 (往年)",
+     "dates": "往年12月",
+     "lights": "unknown",
+     "photo": "淮海路入口一侧拍树和人流",
+     "photo_time": "傍晚飘雪时",
+     "say": "往年潮玩主题圣诞树，还有飘雪",
+     "eat": [
+      "商场内餐厅"
+     ],
+     "sources": [
+      "https://www.ellechina.com/fashion/news/a69909989/k11-shanghai-new-records-in-2025-christmas-season/"
+     ],
+     "confidence": "medium",
+     "img": null
+    }
+   ]
+  },
+  {
+   "id": "hk",
+   "name": "香港",
+   "center": [
+    114.16746,
+    22.28908
+   ],
+   "blurb": "冬日小镇三区连灯，维港边一路收集大树",
+   "best_time": "17:00 出发，18:00 亮灯后看光影秀",
+   "bgs": [
+    {
+     "file": "img/hk-bg-1.jpg",
+     "kind": "tree",
+     "author": "Habactmas",
+     "license": "CC BY-SA 3.0",
+     "src": "https://commons.wikimedia.org/wiki/File:HK_Xmas_海港城_Harbour_City_night_R02_12-2009_Entrance.JPG"
+    },
+    {
+     "file": "img/hk-bg-2.jpg",
+     "kind": "venue",
+     "author": "R10Ewal",
+     "license": "CC BY-SA 3.0",
+     "src": "https://commons.wikimedia.org/wiki/File:HK_Causeway_Bay_Kai_Chiu_Road_night_Hysan_Place_Christmas_lighting_Dec-2012.JPG"
+    },
+    {
+     "file": "img/hk-bg-3.jpg",
+     "kind": "tree",
+     "author": "Treaezta Suhomra",
+     "license": "CC BY-SA 4.0",
+     "src": "https://commons.wikimedia.org/wiki/File:HK_上環_Sheung_Wan_摩利臣街_Morrison_Street_永樂街_Wing_Lok_Street_public_square_假日行人坊_Holiday_bazaar_Xmas_tree_decorations_lighting_December_2020_SS2_02.jpg"
+    }
+   ],
+   "routes": [
+    {
+     "id": "hk-a",
+     "name": "中环 · 广场与老建筑",
+     "km": 3.9,
+     "mins": 104,
+     "start": {
+      "name": "皇后像广场花园",
+      "lng": 114.160117,
+      "lat": 22.281775,
+      "how": "港铁中环站K出口（遮打花园）"
+     },
+     "stops": [
+      "hk-statue-square",
+      "hk-pacific-place",
+      "hk-chater-road",
+      "hk-mandarin-lobby",
+      "hk-landmark",
+      "hk-ifc",
+      "hk-central-market",
+      "hk-tai-kwun"
+     ]
+    },
+    {
+     "id": "hk-b",
+     "name": "湾仔到铜锣湾 · 利东街到利园",
+     "km": 3.9,
+     "mins": 92,
+     "start": {
+      "name": "时代广场露天广场",
+      "lng": 114.182106,
+      "lat": 22.278358,
+      "how": "港铁湾仔站，往利东街出口"
+     },
+     "stops": [
+      "hk-times-square",
+      "hk-hopewell",
+      "hk-lee-tung",
+      "hk-hysan-place",
+      "hk-fashion-walk",
+      "hk-lee-gardens"
+     ]
+    },
+    {
+     "id": "hk-c",
+     "name": "西九到尖沙咀 · 海滨树线",
+     "km": 4.7,
+     "mins": 109,
+     "start": {
+      "name": "西九文化区艺术公园",
+      "lng": 114.154556,
+      "lat": 22.301195,
+      "how": "港铁柯士甸站步行至M+，约10分钟"
+     },
+     "stops": [
+      "hk-westk",
+      "hk-china-hk-city",
+      "hk-mira-place",
+      "hk-k11-artmall",
+      "hk-peninsula",
+      "hk-tst-clocktower",
+      "hk-harbour-city"
+     ]
+    },
+    {
+     "id": "hk-d",
+     "name": "尖沙咀 · 酒店与尖东星光",
+     "km": 4.1,
+     "mins": 101,
+     "start": {
+      "name": "尖沙咀钟楼",
+      "lng": 114.169537,
+      "lat": 22.293592,
+      "how": "天星小轮尖沙咀码头"
+     },
+     "stops": [
+      "hk-tst-clocktower",
+      "hk-harbour-city",
+      "hk-china-hk-city",
+      "hk-peninsula",
+      "hk-k11-artmall",
+      "hk-mira-place",
+      "hk-tste-grape-tree"
+     ]
+    }
+   ],
+   "trees": [
+    {
+     "id": "hk-statue-square",
+     "name": "皇后像广场 · 22米冬日小镇巨树",
+     "venue": "皇后像广场花园",
+     "kind": "landmark",
+     "lng": 114.160117,
+     "lat": 22.281775,
+     "addr": "中环遮打道皇后像广场",
+     "free": true,
+     "fee": "",
+     "height_m": 22,
+     "style": "巨型圣诞树+12米蒸汽火车+木屋市集",
+     "season": "2026",
+     "dates": "11月18日—次年1月5日",
+     "lights": "18:00 亮灯，19:00起光影秀",
+     "photo": "广场内退远竖拍，让汇丰总行入镜",
+     "eat": [
+      "市集木屋小食",
+      "历山大厦咖啡"
+     ],
+     "sources": [
+      "https://www.discoverhongkong.com/eng/events/hong-kong-winterfest/winter-wonderland-in-central.html",
+      "https://www.sassymamahk.com/christmas-events-best-festive-displays-around-hong-kong/",
+      "https://kuyijourney.com/spots/christmas-events-list/"
+     ],
+     "confidence": "high",
+     "img": {
+      "file": "img/hk-statue-square.jpg",
+      "kind": "tree",
+      "author": "Ceeseven",
+      "license": "CC BY-SA 4.0",
+      "src": "https://commons.wikimedia.org/wiki/File:Christmas_Tree_in_Statue_Square_in_2017.jpg"
+     },
+     "photo_time": "19:00光影秀",
+     "say": "22米巨树，配12米蒸汽火车和木屋市集"
+    },
+    {
+     "id": "hk-mandarin-lobby",
+     "name": "文华东方 · 大堂圣诞树",
+     "venue": "香港文华东方酒店大堂",
+     "kind": "hotel",
+     "lng": 114.159396,
+     "lat": 22.281885,
+     "addr": "中环干诺道中5号",
+     "free": true,
+     "fee": "",
+     "height_m": null,
+     "style": "经典酒店大堂树",
+     "season": "2026",
+     "dates": "12月",
+     "lights": "unknown",
+     "photo": "大堂入口内侧拍，别挡住客通道",
+     "eat": [
+      "文华饼店"
+     ],
+     "sources": [
+      "https://www.mandarinoriental.com/en/hong-kong/victoria-harbour/festive-season"
+     ],
+     "confidence": "medium",
+     "img": {
+      "file": "img/hk-mandarin-lobby.jpg",
+      "kind": "tree",
+      "author": "Matt @ PEK",
+      "license": "CC BY-SA 2.0",
+      "src": "https://commons.wikimedia.org/wiki/File:Christmas_tree_at_the_Mandarin_Oriental,_Hong_Kong_-_20091225.jpg"
+     },
+     "photo_time": "天黑后灯更亮",
+     "say": "文华东方大堂的经典圣诞树"
+    },
+    {
+     "id": "hk-landmark",
+     "name": "置地广场 · 告罗士打酒店圣诞",
+     "venue": "置地广场中庭",
+     "kind": "landmark",
+     "lng": 114.157892,
+     "lat": 22.281109,
+     "addr": "中环皇后大道中15号",
+     "free": true,
+     "fee": "Stage Pass 港币80（可选）",
+     "height_m": null,
+     "style": "1930年代告罗士打酒店复刻+动态钟楼",
+     "season": "2026",
+     "dates": "11月20日—次年1月3日",
+     "lights": "灯光秀每30分钟一场",
+     "photo": "中庭二楼回廊，俯拍钟楼和布景",
+     "eat": [
+      "MO Bar",
+      "中庭咖啡"
+     ],
+     "sources": [
+      "https://www.sassymamahk.com/christmas-events-best-festive-displays-around-hong-kong/",
+      "https://www.stheadline.com/hot-place/3626084/"
+     ],
+     "confidence": "high",
+     "img": {
+      "file": "img/hk-landmark.jpg",
+      "kind": "tree",
+      "author": "Sendraiclaurei",
+      "license": "CC BY-SA 3.0",
+      "src": "https://commons.wikimedia.org/wiki/File:HK_Central_Landmark_mall_interior_evening_03_Christmas_decoration_Dec-2012.JPG"
+     },
+     "photo_time": "每30分钟灯光秀",
+     "say": "复刻1930年代告罗士打酒店，钟楼会动"
+    },
+    {
+     "id": "hk-central-market",
+     "name": "中环街市 · 冰场中央7米树",
+     "venue": "中环街市地下溜冰场",
+     "kind": "market",
+     "lng": 114.155419,
+     "lat": 22.284027,
+     "addr": "中环皇后大道中93号",
+     "free": true,
+     "fee": "溜冰另收费",
+     "height_m": 7,
+     "style": "冰蓝牛仔圣诞，冰场中央立树",
+     "season": "2026",
+     "dates": "冰场12月9日—次年1月3日",
+     "lights": "10:00—22:00",
+     "photo": "一楼回廊栏杆边，俯拍冰场和树",
+     "eat": [
+      "市集小摊",
+      "兰芳园奶茶"
+     ],
+     "sources": [
+      "https://www.stheadline.com/hot-place/3626084/",
+      "https://www.jetsoguide.com/冬日必訪！中環街市打造「冰藍牛仔聖誕」璀璨登/"
+     ],
+     "confidence": "high",
+     "img": {
+      "file": "img/hk-central-market.jpg",
+      "kind": "venue",
+      "author": "LN9267",
+      "license": "CC BY-SA 4.0",
+      "src": "https://commons.wikimedia.org/wiki/File:Central_Market_entry_26-06-2023.jpg"
+     },
+     "photo_time": "傍晚灯亮后",
+     "say": "冰场中央立7米树，冰蓝牛仔圣诞主题"
+    },
+    {
+     "id": "hk-tai-kwun",
+     "name": "大馆 · 检阅广场12米树",
+     "venue": "大馆检阅广场",
+     "kind": "landmark",
+     "lng": 114.154009,
+     "lat": 22.281156,
+     "addr": "中环荷李活道10号",
+     "free": true,
+     "fee": "部分马戏演出收费",
+     "height_m": 12,
+     "style": "彩绘玻璃风灯饰大树",
+     "season": "2026",
+     "dates": "12月1日—次年1月3日",
+     "lights": "08:00—23:00",
+     "photo": "检阅广场东侧，以警察总部作背景",
+     "eat": [
+      "泰昌饼家蛋挞"
+     ],
+     "sources": [
+      "https://www.sassymamahk.com/christmas-events-best-festive-displays-around-hong-kong/",
+      "https://kuyijourney.com/spots/christmas-events-list/",
+      "https://www.stheadline.com/hot-place/3626084/"
+     ],
+     "confidence": "high",
+     "img": {
+      "file": "img/hk-tai-kwun.jpg",
+      "kind": "venue",
+      "author": "Wpcpey",
+      "license": "CC BY-SA 4.0",
+      "src": "https://commons.wikimedia.org/wiki/File:Tai_Kwun_Police_Headquarters_Block_201806.jpg"
+     },
+     "photo_time": "天黑后灯更亮",
+     "say": "12米大树，灯饰做成彩绘玻璃风"
+    },
+    {
+     "id": "hk-lee-tung",
+     "name": "利东街 · 8米星光礼物树",
+     "venue": "利东街行人街",
+     "kind": "shop",
+     "lng": 114.172418,
+     "lat": 22.275775,
+     "addr": "湾仔利东街",
+     "free": true,
+     "fee": "",
+     "height_m": 8,
+     "style": "红蝴蝶结礼物树+人造飘雪",
+     "season": "2026",
+     "dates": "11月20日—次年1月3日",
+     "lights": "17:00 亮灯，19:00起飘雪",
+     "photo": "街中段往北竖拍，整条红蝴蝶结入镜",
+     "eat": [
+      "利东街咖啡店",
+      "再兴烧腊"
+     ],
+     "sources": [
+      "https://www.sassymamahk.com/christmas-events-best-festive-displays-around-hong-kong/",
+      "https://www.stheadline.com/hot-place/3626084/"
+     ],
+     "confidence": "high",
+     "img": {
+      "file": "img/hk-lee-tung.jpg",
+      "kind": "tree",
+      "author": "Streetdeck",
+      "license": "CC BY-SA 4.0",
+      "src": "https://commons.wikimedia.org/wiki/File:Chinese_Wikinews_Lee_Tung_Street@2020_Christmas.jpg"
+     },
+     "photo_time": "19:00后飘雪",
+     "say": "8米红蝴蝶结礼物树，晚上有人造飘雪"
+    },
+    {
+     "id": "hk-times-square",
+     "name": "时代广场 · 圣诞老人总部双树",
+     "venue": "时代广场露天广场",
+     "kind": "landmark",
+     "lng": 114.182106,
+     "lat": 22.278358,
+     "addr": "铜锣湾勿地臣街1号",
+     "free": true,
+     "fee": "",
+     "height_m": 8,
+     "style": "铜色星光树+小树木屋村",
+     "season": "2026",
+     "dates": "11月30日—次年1月3日",
+     "lights": "10:00—22:00",
+     "photo": "罗素街口，横拍广场全景",
+     "eat": [
+      "罗素街茶餐厅"
+     ],
+     "sources": [
+      "https://konggokhk.com/times_square_santa_wonder_headquarters_christmas_hong_kong_2026/",
+      "https://www.stheadline.com/hot-place/3626084/"
+     ],
+     "confidence": "high",
+     "img": {
+      "file": "img/hk-times-square.jpg",
+      "kind": "tree",
+      "author": "Bernard Spragg. NZ",
+      "license": "CC0",
+      "src": "https://commons.wikimedia.org/wiki/File:Christmas_Time_Square.HK_(16032629431).jpg"
+     },
+     "photo_time": "傍晚亮灯后",
+     "say": "铜色星光树，旁边是小树木屋村"
+    },
+    {
+     "id": "hk-lee-gardens",
+     "name": "利园区 · 精灵村灯光（无大树）",
+     "venue": "兰芳道一带",
+     "kind": "landmark",
+     "lng": 114.184176,
+     "lat": 22.278596,
+     "addr": "铜锣湾希慎道、兰芳道",
+     "free": true,
+     "fee": "",
+     "height_m": null,
+     "style": "外墙投影精灵工坊+户外酒吧",
+     "season": "2026",
+     "dates": "11月25日—次年1月3日",
+     "lights": "19:00—22:00",
+     "photo": "兰芳道与白沙道交界，看外墙投影",
+     "eat": [
+      "户外精灵酒吧",
+      "希慎广场美食"
+     ],
+     "sources": [
+      "https://www.sassymamahk.com/christmas-events-best-festive-displays-around-hong-kong/",
+      "https://travelprnews.com/article/hong-kong-winterfest-expands-to-three-districts-with-christmas-light-shows-and-100000-spending-rewards/"
+     ],
+     "confidence": "medium",
+     "img": {
+      "file": "img/hk-lee-gardens.jpg",
+      "kind": "tree",
+      "author": "Bernard Spragg. NZ",
+      "license": "CC0",
+      "src": "https://commons.wikimedia.org/wiki/File:Christmas_display._Lee_Gardens.HK_(15838859488).jpg"
+     },
+     "photo_time": "19:00后投影",
+     "say": "外墙投影精灵工坊，这里没有大树"
+    },
+    {
+     "id": "hk-westk",
+     "name": "西九艺术公园 · 维港边12米树",
+     "venue": "西九文化区艺术公园",
+     "kind": "landmark",
+     "lng": 114.154556,
+     "lat": 22.301195,
+     "addr": "西九文化区博物馆道18号",
+     "free": true,
+     "fee": "",
+     "height_m": 12,
+     "style": "海滨圣诞小镇+市集",
+     "season": "2026",
+     "dates": "12月4日—次年1月3日",
+     "lights": "平日14:00—23:00",
+     "photo": "草坡高处，以维港天际线作背景",
+     "eat": [
+      "海滨市集",
+      "M+附近餐厅"
+     ],
+     "sources": [
+      "https://www.sassymamahk.com/christmas-events-best-festive-displays-around-hong-kong/",
+      "https://thehkhub.com/westk-christmas-2026-the-12-metre-tree-christmas-market-dates-and-live-music/"
+     ],
+     "confidence": "high",
+     "img": {
+      "file": "img/hk-westk.jpg",
+      "kind": "venue",
+      "author": "LN9267",
+      "license": "CC BY-SA 4.0",
+      "src": "https://commons.wikimedia.org/wiki/File:West_Kowloon_Cultural_District_Art_Park_19-05-2021(7).jpg"
+     },
+     "photo_time": "日落后蓝调时分",
+     "say": "海滨圣诞小镇里的12米大树，有市集"
+    },
+    {
+     "id": "hk-china-hk-city",
+     "name": "中港城 · 6米港式霓虹树",
+     "venue": "中港城户外",
+     "kind": "landmark",
+     "lng": 114.167708,
+     "lat": 22.299968,
+     "addr": "尖沙咀广东道33号",
+     "free": true,
+     "fee": "",
+     "height_m": 6,
+     "style": "港式霓虹招牌风+车尾箱市集",
+     "season": "2026",
+     "dates": "12月",
+     "lights": "unknown",
+     "photo": "广东道入口外侧平台，正面拍树",
+     "eat": [
+      "中港城茶楼"
+     ],
+     "sources": [
+      "https://www.sassymamahk.com/christmas-events-best-festive-displays-around-hong-kong/",
+      "https://www.voguehk.com/zh/article/art-lifestyle/xmas-menu-2026/"
+     ],
+     "confidence": "medium",
+     "img": {
+      "file": "img/hk-china-hk-city.jpg",
+      "kind": "venue",
+      "author": "HO KA SHOW WINKY",
+      "license": "CC BY-SA 4.0",
+      "src": "https://commons.wikimedia.org/wiki/File:HK_TST_Kln_Park_footbridge_view_Canton_Road_China_Hong_Kong_Centre_Nov-2015_DSC.JPG"
+     },
+     "photo_time": "天黑后灯更亮",
+     "say": "6米树做成港式霓虹招牌风，有市集"
+    },
+    {
+     "id": "hk-harbour-city",
+     "name": "海港城 · 8米白色走入式树",
+     "venue": "海运大厦露天广场",
+     "kind": "landmark",
+     "lng": 114.167605,
+     "lat": 22.295224,
+     "addr": "尖沙咀广东道海运大厦外",
+     "free": true,
+     "fee": "拍照亭港币60（可选）",
+     "height_m": 8,
+     "style": "60周年火车站大堂+小树小熊",
+     "season": "2026",
+     "dates": "11月19日—次年1月3日",
+     "lights": "10:00—22:00",
+     "photo": "广场入口正面，树和车站布景同框",
+     "eat": [
+      "海运大厦咖啡"
+     ],
+     "sources": [
+      "https://www.sassymamahk.com/christmas-events-best-festive-displays-around-hong-kong/",
+      "https://hk.trip.com/blog/tsim-sha-tsui-christmas/",
+      "https://kuyijourney.com/spots/christmas-events-list/"
+     ],
+     "confidence": "high",
+     "img": {
+      "file": "img/hk-harbour-city.jpg",
+      "kind": "tree",
+      "author": "Ceeseven",
+      "license": "CC BY-SA 4.0",
+      "src": "https://commons.wikimedia.org/wiki/File:Christmas_Decoration_outside_Harbour_City_in_Nov_2015.JPG"
+     },
+     "photo_time": "傍晚亮灯后",
+     "say": "8米白色走入式树，配火车站大堂布景"
+    },
+    {
+     "id": "hk-tst-clocktower",
+     "name": "尖沙咀钟楼 · 冬日小镇光影",
+     "venue": "尖沙咀钟楼",
+     "kind": "landmark",
+     "lng": 114.169537,
+     "lat": 22.293592,
+     "addr": "尖沙咀梳士巴利道",
+     "free": true,
+     "fee": "",
+     "height_m": null,
+     "style": "钟楼主舞台+太空馆投影（无树）",
+     "season": "2026",
+     "dates": "11月18日—次年1月5日",
+     "lights": "19:00—23:00",
+     "photo": "天星码头前，钟楼和太空馆同框",
+     "eat": [
+      "天星码头小卖"
+     ],
+     "sources": [
+      "https://hk.trip.com/blog/tsim-sha-tsui-christmas/",
+      "https://www.sassymamahk.com/christmas-events-best-festive-displays-around-hong-kong/"
+     ],
+     "confidence": "high",
+     "img": {
+      "file": "img/hk-tst-clocktower.jpg",
+      "kind": "venue",
+      "author": "Enochlau",
+      "license": "CC BY-SA 3.0",
+      "src": "https://commons.wikimedia.org/wiki/File:Tsim_Sha_Tsui_Clock_Tower_night.jpg"
+     },
+     "photo_time": "19:00后投影",
+     "say": "钟楼主舞台加太空馆外墙投影，没有树"
+    },
+    {
+     "id": "hk-peninsula",
+     "name": "半岛酒店 · 大堂巨树",
+     "venue": "香港半岛酒店大堂",
+     "kind": "hotel",
+     "lng": 114.171788,
+     "lat": 22.295066,
+     "addr": "尖沙咀梳士巴利道22号",
+     "free": true,
+     "fee": "",
+     "height_m": null,
+     "style": "大堂高耸灯树",
+     "season": "2026",
+     "dates": "11月20日起",
+     "lights": "unknown",
+     "photo": "大堂入口内侧拍树，外墙到对面拍",
+     "eat": [
+      "半岛下午茶（收费）"
+     ],
+     "sources": [
+      "https://www.travelturtle.world/news/the-peninsula-hong-kong-celebrates-the-arrival-of-festive-season/",
+      "https://www.peninsula.com/en/global-pages/festive-campaign-2026"
+     ],
+     "confidence": "medium",
+     "img": {
+      "file": "img/hk-peninsula.jpg",
+      "kind": "venue",
+      "author": "dawvon (Flickr)",
+      "license": "CC BY 2.0",
+      "src": "https://commons.wikimedia.org/wiki/File:The_Peninsula_Hong_Kong_Night_View_2006.jpg"
+     },
+     "photo_time": "天黑后灯更亮",
+     "say": "半岛酒店大堂里的高耸灯树"
+    },
+    {
+     "id": "hk-k11-artmall",
+     "name": "K11购物艺术馆 · 金色水晶树",
+     "venue": "K11 Art Mall户外广场",
+     "kind": "landmark",
+     "lng": 114.173593,
+     "lat": 22.297641,
+     "addr": "尖沙咀河内道18号",
+     "free": true,
+     "fee": "",
+     "height_m": null,
+     "style": "约2000串水晶垂饰金树",
+     "season": "2026",
+     "dates": "至次年1月2日",
+     "lights": "unknown",
+     "photo": "河内道入口广场，正面仰拍",
+     "eat": [
+      "K11地库美食"
+     ],
+     "sources": [
+      "https://www.stheadline.com/hot-place/3626084/",
+      "https://www.voguehk.com/zh/article/art-lifestyle/xmas-menu-2026/"
+     ],
+     "confidence": "medium",
+     "img": {
+      "file": "img/hk-k11-artmall.jpg",
+      "kind": "venue",
+      "author": "Yakeu Woangibar 3005",
+      "license": "CC BY-SA 4.0",
+      "src": "https://commons.wikimedia.org/wiki/File:HK_TST_尖沙咀_Tsim_Sha_Tsui_河內道_18_Hanoi_Road_K11_Shopping_mall_entrance_September_2020_SS2.jpg"
+     },
+     "photo_time": "天黑后灯更亮",
+     "say": "约2000串水晶垂饰挂成的金色树"
+    },
+    {
+     "id": "hk-mira-place",
+     "name": "美丽华广场 · 7.5米点唱机树",
+     "venue": "美丽华广场",
+     "kind": "shop",
+     "lng": 114.172583,
+     "lat": 22.30088,
+     "addr": "尖沙咀弥敦道132号",
+     "free": true,
+     "fee": "",
+     "height_m": 7.5,
+     "style": "80年代复古餐厅风点唱机树",
+     "season": "2026",
+     "dates": "11月10日—次年1月3日",
+     "lights": "户外灯17:00—00:00",
+     "photo": "弥敦道Mira Steps，正面拍树",
+     "eat": [
+      "美丽华B1美食"
+     ],
+     "sources": [
+      "https://www.stheadline.com/hot-place/3626084/",
+      "https://kuyijourney.com/spots/christmas-events-list/"
+     ],
+     "confidence": "medium",
+     "img": {
+      "file": "img/hk-mira-place.jpg",
+      "kind": "venue",
+      "author": "Keun PAgosau LVHSOVH",
+      "license": "CC BY-SA 4.0",
+      "src": "https://commons.wikimedia.org/wiki/File:HK_TST_尖沙咀_Tsim_Sha_Tsui_彌敦道_Nathan_Road_Mira_Place_March_2021_SS2.jpg"
+     },
+     "photo_time": "17:00后户外灯亮",
+     "say": "7.5米点唱机树，80年代复古餐厅风"
+    },
+    {
+     "id": "hk-tste-grape-tree",
+     "name": "尖东百周年花园 · 8米太空提子树",
+     "venue": "市政局百周年纪念花园",
+     "kind": "landmark",
+     "lng": 114.176489,
+     "lat": 22.299077,
+     "addr": "尖沙咀东部麽地道",
+     "free": true,
+     "fee": "",
+     "height_m": 8,
+     "style": "行星+防骗吉祥物提子太空树",
+     "season": "2026",
+     "dates": "11月17日—次年1月3日",
+     "lights": "18:00—23:00",
+     "photo": "喷水池南侧，以LED外墙作背景",
+     "eat": [
+      "尖东海滨长廊"
+     ],
+     "sources": [
+      "https://global.hk01.com/18区新闻/60411962/",
+      "https://www.dotdotnews.com/a/202611/17/AP6afc5eb3e4b091a65a2fddbf.html"
+     ],
+     "confidence": "high",
+     "img": {
+      "file": "img/hk-tste-grape-tree.jpg",
+      "kind": "venue",
+      "author": "Joybot",
+      "license": "CC BY-SA 2.0",
+      "src": "https://commons.wikimedia.org/wiki/File:Urban_Council_Centenary_Garden,_Tsim_Sha_Tsui_East_(43265549734).jpg"
+     },
+     "photo_time": "18:00后亮灯",
+     "say": "8米太空树，挂行星和防骗吉祥物提子"
+    },
+    {
+     "id": "hk-ifc",
+     "name": "ifc商场 · 圣诞后勤总部",
+     "venue": "国际金融中心商场",
+     "kind": "mall",
+     "lng": 114.158765,
+     "lat": 22.285227,
+     "addr": "中环金融街8号 ifc商场1楼中庭",
+     "free": true,
+     "fee": "",
+     "height_m": null,
+     "style": "1楼中庭双层高圣诞老人后勤总部装置，有驯鹿、精灵和种圣诞树互动",
+     "season": "2025 (往年)",
+     "dates": "往年11月21日至1月1日 10:30-22:00",
+     "lights": "unknown",
+     "photo": "1楼椭圆中庭正面拍装置",
+     "photo_time": "任何时间",
+     "say": "往年中庭搭起圣诞老人后勤总部",
+     "eat": [
+      "ifc商场餐厅"
+     ],
+     "sources": [
+      "http://ifc.com.hk/xmas2025/tc/",
+      "https://www.nextstophongkong.com/best-hong-kong-shopping-mall-christmas-display/"
+     ],
+     "confidence": "high",
+     "img": {
+      "file": "img/hk-ifc.jpg",
+      "kind": "venue",
+      "author": "Bahnfrend",
+      "license": "CC BY-SA 4.0",
+      "src": "https://commons.wikimedia.org/wiki/File:IFC_Mall,_2006_(01).jpg"
+     }
+    },
+    {
+     "id": "hk-chater-road",
+     "name": "遮打道 · 星光长廊30棵树",
+     "venue": "遮打道",
+     "kind": "street",
+     "lng": 114.160033,
+     "lat": 22.281445,
+     "addr": "中环遮打道（皇后像广场至置地广场一段）",
+     "free": true,
+     "fee": "",
+     "height_m": null,
+     "style": "整段街道立30多棵发光树和节日装置",
+     "season": "2025 (往年)",
+     "dates": "往年11月底至1月初",
+     "lights": "unknown",
+     "photo": "遮打道中段向西拍树列",
+     "photo_time": "天黑后",
+     "say": "往年遮打道两旁排了30多棵发光树",
+     "eat": [
+      "中环街市小吃"
+     ],
+     "sources": [
+      "https://www.hk01.com/%E6%97%85%E9%81%8A/60304331/%E8%81%96%E8%AA%95%E6%A8%B9%E6%89%93%E5%8D%A12025-20%E5%A4%A7%E6%8E%A8%E4%BB%8B-%E4%B8%AD%E7%92%B020%E7%B1%B3%E6%88%B6%E5%A4%96%E8%81%96%E8%AA%95%E6%A8%B9-60%E6%A3%B5%E8%81%96%E8%AA%95%E6%A8%B9%E6%A3%AE%E6%9E%97",
+      "https://ovolohotels.com/ovolo/blog/hong-kong-winterfest-lights-trees-harbour-moments-from-central/"
+     ],
+     "confidence": "high",
+     "img": {
+      "file": "img/hk-chater-road.jpg",
+      "kind": "venue",
+      "author": "MATOWU HAUDOSM",
+      "license": "CC0",
+      "src": "https://commons.wikimedia.org/wiki/File:HK_Central_Chater_Road_Alexander_House_September_2025_N13P_06.jpg"
+     }
+    },
+    {
+     "id": "hk-pacific-place",
+     "name": "太古广场 · 圣诞火车站",
+     "venue": "太古广场",
+     "kind": "mall",
+     "lng": 114.165252,
+     "lat": 22.277276,
+     "addr": "金钟金钟道88号",
+     "free": true,
+     "fee": "",
+     "height_m": null,
+     "style": "全场变成圣诞中央车站，圣诞列车载着动物角色",
+     "season": "2025 (往年)",
+     "dates": "往年11月15日至1月4日 10:00-22:00",
+     "lights": "unknown",
+     "photo": "中庭月台场景前",
+     "photo_time": "任何时间",
+     "say": "往年整个商场布置成圣诞火车站",
+     "eat": [
+      "商场内餐厅"
+     ],
+     "sources": [
+      "https://www.nextstophongkong.com/best-hong-kong-shopping-mall-christmas-display/",
+      "https://www.thehari.com/hong-kong/wan-chai-and-cwb-places-to-go-in-christmas/"
+     ],
+     "confidence": "high",
+     "img": {
+      "file": "img/hk-pacific-place.jpg",
+      "kind": "venue",
+      "author": "WiNG",
+      "license": "CC BY 3.0",
+      "src": "https://commons.wikimedia.org/wiki/File:HK_Pacific_Place_201207.jpg"
+     }
+    },
+    {
+     "id": "hk-starstreet",
+     "name": "星街小区 · 暖灯小树与橱窗",
+     "venue": "星街小区",
+     "kind": "street",
+     "lng": 114.168608,
+     "lat": 22.275951,
+     "addr": "湾仔星街、月街、日街一带",
+     "free": true,
+     "fee": "",
+     "height_m": null,
+     "style": "巷子挂暖色灯串，小圣诞树和节日橱窗",
+     "season": "2025 (往年)",
+     "dates": "往年12月",
+     "lights": "unknown",
+     "photo": "星街斜坡往下拍灯串",
+     "photo_time": "天黑后",
+     "say": "往年小巷挂暖灯串，店门口摆小圣诞树",
+     "eat": [
+      "星街咖啡店"
+     ],
+     "sources": [
+      "https://www.thehari.com/hong-kong/wan-chai-and-cwb-places-to-go-in-christmas/"
+     ],
+     "confidence": "medium",
+     "img": {
+      "file": "img/hk-starstreet.jpg",
+      "kind": "venue",
+      "author": "姒姓賢寧",
+      "license": "CC BY-SA 4.0",
+      "src": "https://commons.wikimedia.org/wiki/File:Star_Street,_Wan_Chai_part_1_in_February_2022.jpg"
+     }
+    },
+    {
+     "id": "hk-hopewell",
+     "name": "合和中心 · 6米雪景树",
+     "venue": "合和中心",
+     "kind": "mall",
+     "lng": 114.171643,
+     "lat": 22.27463,
+     "addr": "湾仔皇后大道东183号 3楼中庭",
+     "free": true,
+     "fee": "",
+     "height_m": 6,
+     "style": "北欧森林风装置，约6米披雪圣诞树",
+     "season": "2025 (往年)",
+     "dates": "往年12月",
+     "lights": "unknown",
+     "photo": "3楼中庭正面拍雪树",
+     "photo_time": "任何时间",
+     "say": "往年3楼中庭有棵6米披雪的树",
+     "eat": [
+      "合和食街"
+     ],
+     "sources": [
+      "https://www.thehari.com/hong-kong/wan-chai-and-cwb-places-to-go-in-christmas/"
+     ],
+     "confidence": "medium",
+     "img": {
+      "file": "img/hk-hopewell.jpg",
+      "kind": "venue",
+      "author": "Kathumpol",
+      "license": "CC BY-SA 4.0",
+      "src": "https://commons.wikimedia.org/wiki/File:Hopewell_Centre_Hong_Kong.jpg"
+     }
+    },
+    {
+     "id": "hk-hysan-place",
+     "name": "希慎广场 · 花朵灯光走廊",
+     "venue": "希慎广场",
+     "kind": "mall",
+     "lng": 114.183765,
+     "lat": 22.279806,
+     "addr": "铜锣湾轩尼诗道500号",
+     "free": true,
+     "fee": "",
+     "height_m": null,
+     "style": "中庭和户外走廊铺满花朵灯饰与装置艺术，连到利园",
+     "season": "2025 (往年)",
+     "dates": "往年11月至1月初",
+     "lights": "unknown",
+     "photo": "门口户外走廊拍花灯",
+     "photo_time": "天黑后",
+     "say": "往年中庭和走廊挂满花朵灯",
+     "eat": [
+      "商场内餐厅"
+     ],
+     "sources": [
+      "https://www.thehari.com/hong-kong/wan-chai-and-cwb-places-to-go-in-christmas/",
+      "https://www.sassymamahk.com/christmas-events-best-festive-displays-around-hong-kong/"
+     ],
+     "confidence": "medium",
+     "img": null
+    },
+    {
+     "id": "hk-fashion-walk",
+     "name": "Fashion Walk · 街头灯光区",
+     "venue": "Fashion Walk 名店坊",
+     "kind": "street",
+     "lng": 114.185922,
+     "lat": 22.281534,
+     "addr": "铜锣湾记利佐治街",
+     "free": true,
+     "fee": "",
+     "height_m": null,
+     "style": "街道和商场外墙挂节日灯，有一段主题灯光区",
+     "season": "2025 (往年)",
+     "dates": "往年12月",
+     "lights": "unknown",
+     "photo": "记利佐治街口拍灯光街景",
+     "photo_time": "天黑后",
+     "say": "往年街面和外墙挂满节日灯",
+     "eat": [
+      "百德新街餐厅"
+     ],
+     "sources": [
+      "https://www.thehari.com/hong-kong/wan-chai-and-cwb-places-to-go-in-christmas/"
+     ],
+     "confidence": "low",
+     "img": {
+      "file": "img/hk-fashion-walk.jpg",
+      "kind": "venue",
+      "author": "Iskciedlam",
+      "license": "CC BY-SA 3.0",
+      "src": "https://commons.wikimedia.org/wiki/File:HK_Causeway_Bay_%E7%99%BE%E5%BE%B7%E6%96%B0%E8%A1%97_Paterson_Street_%E5%90%8D%E5%BA%97%E5%9D%8A_Fashion_Walk_Mar-2013.JPG"
+     }
+    }
+   ]
+  },
+  {
+   "id": "mo",
+   "name": "澳门",
+   "center": [
+    113.5529,
+    22.16929
+   ],
+   "blurb": "葡式前地看童话树，路氹度假村比巨树",
+   "best_time": "17:00 出发，前地亮灯后转路氹",
+   "bgs": [
+    {
+     "file": "img/mo-bg-1.jpg",
+     "kind": "tree",
+     "author": "Pauloleong2002",
+     "license": "CC BY-SA 4.0",
+     "src": "https://commons.wikimedia.org/wiki/File:Christmas_market_in_Macau.jpg"
+    },
+    {
+     "file": "img/mo-bg-2.jpg",
+     "kind": "tree",
+     "author": "Rudolph.A.furtado",
+     "license": "Public domain",
+     "src": "https://commons.wikimedia.org/wiki/File:%27Senado_Square%27_during_Christmas_festivities..jpg"
+    },
+    {
+     "file": "img/mo-bg-3.jpg",
+     "kind": "tree",
+     "author": "Kounosu",
+     "license": "CC BY-SA 3.0",
+     "src": "https://commons.wikimedia.org/wiki/File:Senado_Square_in_Macau01.jpg"
+    }
+   ],
+   "routes": [
+    {
+     "id": "mo-a",
+     "name": "澳门半岛 · 世遗圣诞线",
+     "km": 3.9,
+     "mins": 91,
+     "start": {
+      "name": "议事亭前地",
+      "lng": 113.53999,
+      "lat": 22.193827,
+      "how": "新马路西段，巴士新马路站"
+     },
+     "stops": [
+      "mo-senado",
+      "mo-se-cathedral",
+      "mo-nam-van",
+      "mo-felicidade",
+      "mo-st-pauls",
+      "mo-tap-seac"
+     ]
+    },
+    {
+     "id": "mo-b",
+     "name": "南湾到新口岸 · 光影节线",
+     "km": 4.6,
+     "mins": 96,
+     "start": {
+      "name": "澳门美高梅天幕广场",
+      "lng": 113.548048,
+      "lat": 22.185799,
+      "how": "南湾湖畔，巴士南湾站"
+     },
+     "stops": [
+      "mo-mgm-praca",
+      "mo-nape-xmas",
+      "mo-tap-seac",
+      "mo-fishermans-wharf",
+      "mo-science-center"
+     ]
+    },
+    {
+     "id": "mo-c",
+     "name": "路氹西 · 度假村巨树线",
+     "km": 3.2,
+     "mins": 69,
+     "start": {
+      "name": "银河时尚汇欧珀大堂",
+      "lng": 113.554569,
+      "lat": 22.147445,
+      "how": "可乘酒店免费穿梭巴士"
+     },
+     "stops": [
+      "mo-galaxy",
+      "mo-venetian",
+      "mo-parisian",
+      "mo-londoner"
+     ]
+    },
+    {
+     "id": "mo-d",
+     "name": "老氹仔到路氹东 · 葡韵到冰雪",
+     "km": 4.7,
+     "mins": 103,
+     "start": {
+      "name": "澳门威尼斯人钟楼前",
+      "lng": 113.560165,
+      "lat": 22.146716,
+      "how": "官也街步行约5分钟"
+     },
+     "stops": [
+      "mo-venetian",
+      "mo-cod",
+      "mo-mgm-cotai",
+      "mo-londoner",
+      "mo-parisian",
+      "mo-studio-city"
+     ]
+    }
+   ],
+   "trees": [
+    {
+     "id": "mo-felicidade",
+     "name": "福隆新街 · 永利星光冬日市集",
+     "venue": "福隆新街",
+     "kind": "market",
+     "lng": 113.537614,
+     "lat": 22.194314,
+     "addr": "澳门福隆新街",
+     "free": true,
+     "fee": "",
+     "height_m": null,
+     "style": "红窗老街节日灯+拍照装置（未说有树）",
+     "season": "2026",
+     "dates": "12/18—20、12/24—26、12/31",
+     "lights": "unknown",
+     "photo": "街口往里竖拍，两侧红窗灯串入镜",
+     "eat": [
+      "义顺牛奶"
+     ],
+     "sources": [
+      "https://global.hk01.com/亲子/60418537/"
+     ],
+     "confidence": "medium",
+     "img": {
+      "file": "img/mo-felicidade.jpg",
+      "kind": "venue",
+      "author": "Pauloleong2002",
+      "license": "CC BY-SA 4.0",
+      "src": "https://commons.wikimedia.org/wiki/File:%22Rua_da_Felicidade%22_at_night.jpg"
+     },
+     "photo_time": "市集日傍晚",
+     "say": "红窗老街挂节日灯和拍照装置，未说有树"
+    },
+    {
+     "id": "mo-senado",
+     "name": "议事亭前地 · 发光方块童话树",
+     "venue": "议事亭前地",
+     "kind": "landmark",
+     "lng": 113.53999,
+     "lat": 22.193827,
+     "addr": "澳门议事亭前地",
+     "free": true,
+     "fee": "",
+     "height_m": null,
+     "style": "发光方块叠成，底座童话城堡和礼物",
+     "season": "2026",
+     "dates": "12月上旬—次年1月上旬",
+     "lights": "入夜亮灯",
+     "photo": "喷水池旁，朝民政总署方向拍树",
+     "eat": [
+      "义顺牛奶",
+      "黄枝记云吞面"
+     ],
+     "sources": [
+      "https://global.hk01.com/亲子/60418537/",
+      "https://www.bastillepost.com/hongkong/article/17274921",
+      "https://hk.trip.com/blog/macau-christmas-activities/"
+     ],
+     "confidence": "high",
+     "img": {
+      "file": "img/mo-senado.jpg",
+      "kind": "tree",
+      "author": "Cdip150",
+      "license": "Public domain",
+      "src": "https://commons.wikimedia.org/wiki/File:MacauLargoDoSenado2010Xmas1.jpg"
+     },
+     "photo_time": "入夜亮灯后",
+     "say": "发光方块叠成的树，底座是童话城堡"
+    },
+    {
+     "id": "mo-se-cathedral",
+     "name": "大堂前地 · 广场圣诞布置",
+     "venue": "大堂前地",
+     "kind": "landmark",
+     "lng": 113.541148,
+     "lat": 22.193722,
+     "addr": "澳门大堂前地",
+     "free": true,
+     "fee": "",
+     "height_m": null,
+     "style": "市政署的节日布置（这里不是树）",
+     "season": "2026",
+     "dates": "12月上旬—次年1月上旬",
+     "lights": "unknown",
+     "photo": "前地中央，以老建筑立面作背景",
+     "eat": [
+      "板樟堂葡挞"
+     ],
+     "sources": [
+      "https://www.bastillepost.com/hongkong/article/17274921"
+     ],
+     "confidence": "medium",
+     "img": {
+      "file": "img/mo-se-cathedral.jpg",
+      "kind": "venue",
+      "author": "Bahnfrend",
+      "license": "CC BY-SA 4.0",
+      "src": "https://commons.wikimedia.org/wiki/File:Largo_da_Sé_(Macau),_2023_(01).jpg"
+     },
+     "photo_time": "天黑后灯更亮",
+     "say": "市政署布置的节日景，这里不是树"
+    },
+    {
+     "id": "mo-st-pauls",
+     "name": "大三巴前地 · 世遗节日灯",
+     "venue": "大三巴牌坊前地",
+     "kind": "church",
+     "lng": 113.54086,
+     "lat": 22.197457,
+     "addr": "澳门大三巴街",
+     "free": true,
+     "fee": "",
+     "height_m": null,
+     "style": "节日灯组（未说有树）",
+     "season": "2026",
+     "dates": "12月上旬—次年1月上旬",
+     "lights": "入夜亮灯",
+     "photo": "台阶底部仰拍，牌坊和灯组同框",
+     "eat": [
+      "大三巴街杏仁饼"
+     ],
+     "sources": [
+      "https://www.bastillepost.com/hongkong/article/17274921",
+      "https://hk.trip.com/blog/macau-christmas-activities/"
+     ],
+     "confidence": "medium",
+     "img": {
+      "file": "img/mo-st-pauls.jpg",
+      "kind": "venue",
+      "author": "Abasaa",
+      "license": "Public domain",
+      "src": "https://commons.wikimedia.org/wiki/File:Night_at_Ruins_of_St._Paul%27s_(Macau)_01.JPG"
+     },
+     "photo_time": "入夜亮灯后",
+     "say": "世遗牌坊前的节日灯组，未说有树"
+    },
+    {
+     "id": "mo-tap-seac",
+     "name": "塔石广场 · 圣诞市集大树",
+     "venue": "塔石广场",
+     "kind": "market",
+     "lng": 113.547134,
+     "lat": 22.198116,
+     "addr": "澳门塔石广场",
+     "free": true,
+     "fee": "",
+     "height_m": null,
+     "style": "市集大树，旋转木马和小火车",
+     "season": "2026",
+     "dates": "12月18日—次年1月2日",
+     "lights": "市集14:00—23:00",
+     "photo": "广场北侧，以葡式建筑作背景拍树",
+     "eat": [
+      "市集美食摊"
+     ],
+     "sources": [
+      "https://www.bastillepost.com/hongkong/article/17274921",
+      "https://global.hk01.com/亲子/60418537/"
+     ],
+     "confidence": "high",
+     "img": {
+      "file": "img/mo-tap-seac.jpg",
+      "kind": "venue",
+      "author": "LN9267",
+      "license": "CC BY-SA 4.0",
+      "src": "https://commons.wikimedia.org/wiki/File:Praça_do_Tap_Seac_18-06-2023(1).jpg"
+     },
+     "photo_time": "天黑后灯更亮",
+     "say": "市集大树，有旋转木马和小火车"
+    },
+    {
+     "id": "mo-nam-van",
+     "name": "南湾湖 · 光影节节日区",
+     "venue": "南湾湖畔",
+     "kind": "landmark",
+     "lng": 113.538557,
+     "lat": 22.185468,
+     "addr": "澳门南湾湖畔",
+     "free": true,
+     "fee": "",
+     "height_m": null,
+     "style": "光影节南湾展区装置（非树）",
+     "season": "2026",
+     "dates": "12月5日—次年1月10日",
+     "lights": "18:00—22:00",
+     "photo": "湖畔长廊，以旅游塔作背景",
+     "eat": [
+      "南湾湖畔餐厅"
+     ],
+     "sources": [
+      "https://www.gov.mo/zh-hant/news/1282867/",
+      "https://global.hk01.com/亲子/60418537/"
+     ],
+     "confidence": "high",
+     "img": {
+      "file": "img/mo-nam-van.jpg",
+      "kind": "venue",
+      "author": "Cafejunkie",
+      "license": "CC BY-SA 3.0",
+      "src": "https://commons.wikimedia.org/wiki/File:Macau_night_tower.JPG"
+     },
+     "photo_time": "18:00—22:00",
+     "say": "光影节南湾展区装置，不是圣诞树"
+    },
+    {
+     "id": "mo-mgm-praca",
+     "name": "澳门美高梅 · 天幕广场巨树",
+     "venue": "澳门美高梅天幕广场",
+     "kind": "hotel",
+     "lng": 113.548048,
+     "lat": 22.185799,
+     "addr": "澳门孙逸仙大马路澳门美高梅",
+     "free": true,
+     "fee": "",
+     "height_m": null,
+     "style": "玻璃穹顶下金色彩球巨树",
+     "season": "2025 (往年)",
+     "dates": "往年12月",
+     "lights": "广场24小时开放",
+     "photo": "二楼回廊，俯拍树和玻璃穹顶",
+     "eat": [
+      "美高梅内餐厅"
+     ],
+     "sources": [
+      "https://hk.trip.com/moments/poi-mgm-grand-praca-24601470/",
+      "https://hk.trip.com/blog/macau-christmas-activities/"
+     ],
+     "confidence": "low",
+     "img": {
+      "file": "img/mo-mgm-praca.jpg",
+      "kind": "tree",
+      "author": "Underbar dk",
+      "license": "CC BY-SA 4.0",
+      "src": "https://commons.wikimedia.org/wiki/File:MGM_Macau,_December_24,_2024_129.jpg"
+     },
+     "photo_time": "白天天光最好",
+     "say": "往年玻璃穹顶下立金色彩球巨树"
+    },
+    {
+     "id": "mo-science-center",
+     "name": "科学馆前地 · 天文台灯组+光雕",
+     "venue": "澳门科学馆前地",
+     "kind": "landmark",
+     "lng": 113.556484,
+     "lat": 22.186393,
+     "addr": "澳门孙逸仙大马路澳门科学馆",
+     "free": true,
+     "fee": "",
+     "height_m": null,
+     "style": "巨型天文台灯组+外墙光雕",
+     "season": "2026",
+     "dates": "12月5日—次年1月10日",
+     "lights": "光雕18:00—22:00每15分钟",
+     "photo": "前地海边，灯组和友谊大桥同框",
+     "eat": [
+      "渔人码头餐厅"
+     ],
+     "sources": [
+      "https://www.bastillepost.com/hongkong/article/17274921",
+      "https://www.news.cn/gangao/20261205/e54cb45545c947859e04e010b00d7389/c.html"
+     ],
+     "confidence": "high",
+     "img": {
+      "file": "img/mo-science-center.jpg",
+      "kind": "venue",
+      "author": "Seader",
+      "license": "CC0",
+      "src": "https://commons.wikimedia.org/wiki/File:Macao_Science_Center_2011.JPG"
+     },
+     "photo_time": "18:00后看光雕",
+     "say": "巨型天文台灯组，外墙有光雕表演"
+    },
+    {
+     "id": "mo-galaxy",
+     "name": "澳门银河 · 7.5米Dior树",
+     "venue": "银河时尚汇欧珀大堂",
+     "kind": "hotel",
+     "lng": 113.554569,
+     "lat": 22.147445,
+     "addr": "路氹城澳门银河",
+     "free": true,
+     "fee": "",
+     "height_m": 7.5,
+     "style": "幸运星树顶，胡桃夹子和摇摇木马",
+     "season": "2026",
+     "dates": "11月20日—次年1月2日",
+     "lights": "市集11:00—21:00",
+     "photo": "欧珀大堂正面，竖拍收进树顶星",
+     "eat": [
+      "东翼广场冬日市集"
+     ],
+     "sources": [
+      "https://businessintelligence.mo/2026/11/23/",
+      "https://www.allinmedia.com.hk/2026/11/24/"
+     ],
+     "confidence": "high",
+     "img": {
+      "file": "img/mo-galaxy.jpg",
+      "kind": "venue",
+      "author": "任晏延",
+      "license": "CC BY 4.0",
+      "src": "https://commons.wikimedia.org/wiki/File:Galaxy_Macau_4.jpg"
+     },
+     "photo_time": "上午人少好拍",
+     "say": "7.5米Dior树，顶上幸运星配胡桃夹子"
+    },
+    {
+     "id": "mo-venetian",
+     "name": "威尼斯人 · 钟楼前13米金红树",
+     "venue": "澳门威尼斯人钟楼前",
+     "kind": "hotel",
+     "lng": 113.560165,
+     "lat": 22.146716,
+     "addr": "路氹金光大道威尼斯人",
+     "free": true,
+     "fee": "",
+     "height_m": 13,
+     "style": "金色球饰配红丝绒",
+     "season": "2026",
+     "dates": "至次年1月3日",
+     "lights": "入夜外墙亮灯",
+     "photo": "钟楼对面湖边，树和钟楼同框",
+     "eat": [
+      "大运河美食广场"
+     ],
+     "sources": [
+      "https://macaudailytimes.com.mo/sands-china-unveils-christmas-installations-across-three-resorts.html",
+      "https://global.hk01.com/亲子/60418537/"
+     ],
+     "confidence": "high",
+     "img": {
+      "file": "img/mo-venetian.jpg",
+      "kind": "venue",
+      "author": "soeperbaby",
+      "license": "CC BY 2.0",
+      "src": "https://commons.wikimedia.org/wiki/File:The_Venetian_Macao_Night_View_201104.jpg"
+     },
+     "photo_time": "入夜亮灯后",
+     "say": "13米大树，金色球饰配红丝绒"
+    },
+    {
+     "id": "mo-parisian",
+     "name": "巴黎人 · 17米倒挂缎结树",
+     "venue": "澳门巴黎人中庭",
+     "kind": "hotel",
+     "lng": 113.561681,
+     "lat": 22.143631,
+     "addr": "路氹金光大道巴黎人",
+     "free": true,
+     "fee": "",
+     "height_m": 17,
+     "style": "倒挂树配巨型缎带蝴蝶结",
+     "season": "2026",
+     "dates": "11月1日—次年1月3日",
+     "lights": "铁塔入夜亮灯",
+     "photo": "正门进入后喷泉旁，仰拍倒挂树",
+     "eat": [
+      "巴黎人美食街"
+     ],
+     "sources": [
+      "https://macaudailytimes.com.mo/sands-china-unveils-christmas-installations-across-three-resorts.html",
+      "https://hk.trip.com/blog/macau-christmas-activities/",
+      "https://eastweek.stheadline.com/fungba/22582/"
+     ],
+     "confidence": "high",
+     "img": {
+      "file": "img/mo-parisian.jpg",
+      "kind": "venue",
+      "author": "Shantham11",
+      "license": "CC BY-SA 4.0",
+      "src": "https://commons.wikimedia.org/wiki/File:The_Parisian_Macao_at_night.jpg"
+     },
+     "photo_time": "上午人少好拍",
+     "say": "17米倒挂树，挂巨型缎带蝴蝶结"
+    },
+    {
+     "id": "mo-londoner",
+     "name": "伦敦人 · G Bear奇妙季",
+     "venue": "澳门伦敦人",
+     "kind": "hotel",
+     "lng": 113.565335,
+     "lat": 22.145811,
+     "addr": "路氹金光大道伦敦人",
+     "free": true,
+     "fee": "",
+     "height_m": null,
+     "style": "G Bear 主题灯装，以现场为准",
+     "season": "2026",
+     "dates": "至次年1月3日",
+     "lights": "unknown",
+     "photo": "正门外，以大本钟复刻作背景",
+     "eat": [
+      "伦敦人名店美食"
+     ],
+     "sources": [
+      "https://macaudailytimes.com.mo/sands-china-unveils-christmas-installations-across-three-resorts.html",
+      "https://hk.trip.com/blog/macau-christmas-activities/"
+     ],
+     "confidence": "medium",
+     "img": {
+      "file": "img/mo-londoner.jpg",
+      "kind": "venue",
+      "author": "Kamfutiam Georgez",
+      "license": "CC0",
+      "src": "https://commons.wikimedia.org/wiki/File:MC_澳門_Macau_路氹_Cotai_倫敦人酒店_Londoner_Hotel_night_November_2023_R12S_01.jpg"
+     },
+     "photo_time": "天黑后灯更亮",
+     "say": "G Bear 主题灯装，往年有没有树以现场为准"
+    },
+    {
+     "id": "mo-taipa-houses",
+     "name": "龙环葡韵 · 绿屋前蓝白灯树",
+     "venue": "龙环葡韵住宅式博物馆",
+     "kind": "landmark",
+     "lng": 113.559733,
+     "lat": 22.15394,
+     "addr": "氹仔海边马路龙环葡韵",
+     "free": true,
+     "fee": "",
+     "height_m": null,
+     "style": "蓝白灯海+金星树顶",
+     "season": "2025 (往年)",
+     "dates": "往年12月",
+     "lights": "unknown",
+     "photo": "海边马路台阶上，以绿屋作背景",
+     "eat": [
+      "官也街榴莲雪糕"
+     ],
+     "sources": [
+      "https://utravel.com.hk/news/detail/20082196/",
+      "https://www.hopetrip.com/news/detail-5376.html"
+     ],
+     "confidence": "low",
+     "img": {
+      "file": "img/mo-taipa-houses.jpg",
+      "kind": "venue",
+      "author": "SH6188",
+      "license": "CC BY-SA 4.0",
+      "src": "https://commons.wikimedia.org/wiki/File:Taipa_Houses–Museum_5.jpg"
+     },
+     "photo_time": "傍晚蓝调时分",
+     "say": "往年绿屋前是蓝白灯海，树顶有金星"
+    },
+    {
+     "id": "mo-cod",
+     "name": "新濠天地 · 8米金色几何树",
+     "venue": "新濠天地大堂",
+     "kind": "hotel",
+     "lng": 113.566413,
+     "lat": 22.149179,
+     "addr": "路氹连贯公路新濠天地",
+     "free": true,
+     "fee": "",
+     "height_m": 8,
+     "style": "几何棱线金树配驯鹿和永生花",
+     "season": "2026",
+     "dates": "11月23日—次年1月1日",
+     "lights": "泡泡秀每日数场",
+     "photo": "大堂正面拍树，南门花园拍驯鹿",
+     "eat": [
+      "新濠天地美食"
+     ],
+     "sources": [
+      "https://news.nextapple.com/eattravel/20261128/ED894CE1673EB6AB8A145BAB7AB8A6B3",
+      "https://global.hk01.com/亲子/60418537/"
+     ],
+     "confidence": "high",
+     "img": {
+      "file": "img/mo-cod.jpg",
+      "kind": "tree",
+      "author": "Bita RmJohnson Liuosa",
+      "license": "CC0",
+      "src": "https://commons.wikimedia.org/wiki/File:MC_澳門_Macau_路氹城_Cotai_City_of_Dreams_shopping_mall_lobby_Christmas_tree_November_2023_R12S_01.jpg"
+     },
+     "photo_time": "泡泡秀时段",
+     "say": "8米几何棱线金树，配驯鹿和永生花"
+    },
+    {
+     "id": "mo-mgm-cotai",
+     "name": "美狮美高梅 · 视博广场巨树",
+     "venue": "美狮美高梅视博广场",
+     "kind": "hotel",
+     "lng": 113.568009,
+     "lat": 22.14588,
+     "addr": "路氹体育馆大马路美狮美高梅",
+     "free": true,
+     "fee": "",
+     "height_m": null,
+     "style": "玻璃天幕下巨型树+圣诞村",
+     "season": "2026",
+     "dates": "11月30日—次年1月17日",
+     "lights": "表演时间未公布",
+     "photo": "二层回廊俯拍，树和天幕同框",
+     "eat": [
+      "美狮美高梅美食"
+     ],
+     "sources": [
+      "https://global.hk01.com/亲子/60418537/",
+      "https://www.mgm.mo/en"
+     ],
+     "confidence": "medium",
+     "img": {
+      "file": "img/mo-mgm-cotai.jpg",
+      "kind": "venue",
+      "author": "Hugo F.H.C",
+      "license": "CC BY-SA 4.0",
+      "src": "https://commons.wikimedia.org/wiki/File:MGM_COTAI.jpg"
+     },
+     "photo_time": "白天天光最好",
+     "say": "玻璃天幕下的巨型树和圣诞村"
+    },
+    {
+     "id": "mo-studio-city",
+     "name": "新濠影汇 · 8米可口可乐冰雪树",
+     "venue": "新濠影汇一楼时代广场",
+     "kind": "hotel",
+     "lng": 113.560719,
+     "lat": 22.141021,
+     "addr": "路氹连贯公路新濠影汇",
+     "free": true,
+     "fee": "雪房和游戏需代币",
+     "height_m": 8,
+     "style": "红白可乐树+北极熊+人造雪",
+     "season": "2026",
+     "dates": "11月23日—次年1月3日",
+     "lights": "12:00—21:00",
+     "photo": "北极熊旁，以红色小屋作背景",
+     "eat": [
+      "影汇美食街"
+     ],
+     "sources": [
+      "https://hk.trip.com/blog/macau-christmas-activities/",
+      "https://global.hk01.com/亲子/60418537/",
+      "https://travel.udn.com/travel/story/120672/9899954"
+     ],
+     "confidence": "high",
+     "img": {
+      "file": "img/mo-studio-city.jpg",
+      "kind": "venue",
+      "author": "Doraemon.tvb",
+      "license": "CC BY-SA 3.0",
+      "src": "https://commons.wikimedia.org/wiki/File:Studio_City_Macau_02.jpg"
+     },
+     "photo_time": "12:00—21:00",
+     "say": "8米红白可乐树，配北极熊和人造雪"
+    },
+    {
+     "id": "mo-nape-xmas",
+     "name": "新口岸 · 缤纷圣诞街区",
+     "venue": "广州街至北京街一带",
+     "kind": "street",
+     "lng": 113.547,
+     "lat": 22.191,
+     "addr": "大堂区新口岸广州街至北京街",
+     "free": true,
+     "fee": "",
+     "height_m": null,
+     "style": "开放式圣诞街区，六组大型灯饰打卡装置，有圣诞树和定时飘雪",
+     "season": "2025 (往年)",
+     "dates": "往年12月6日至1月11日 16:00-22:00",
+     "lights": "16:00 亮灯",
+     "photo": "广州街步行段看树和飘雪",
+     "photo_time": "周末傍晚有巡游",
+     "say": "往年整段街变圣诞街区，还有飘雪",
+     "eat": [
+      "新口岸葡国餐厅"
+     ],
+     "sources": [
+      "https://www.macaodaily.com/html/2025-12/11/content_1876040.htm"
+     ],
+     "confidence": "high",
+     "img": null
+    },
+    {
+     "id": "mo-fishermans-wharf",
+     "name": "渔人码头 · 励骏广场圣诞树",
+     "venue": "澳门渔人码头",
+     "kind": "landmark",
+     "lng": 113.55603,
+     "lat": 22.192754,
+     "addr": "大堂区友谊大马路 渔人码头励骏广场",
+     "free": true,
+     "fee": "",
+     "height_m": null,
+     "style": "广场立节日圣诞树，配欧式街景",
+     "season": "2025 (往年)",
+     "dates": "往年12月",
+     "lights": "unknown",
+     "photo": "励骏广场把树和罗马竞技场一起拍",
+     "photo_time": "天黑后",
+     "say": "往年励骏广场立了棵圣诞树",
+     "eat": [
+      "码头内餐厅"
+     ],
+     "sources": [
+      "https://www.threads.com/@the_trip_addict/post/DSmPPQeEqGb"
+     ],
+     "confidence": "low",
+     "img": {
+      "file": "img/mo-fishermans-wharf.jpg",
+      "kind": "venue",
+      "author": "Diego Delso",
+      "license": "CC BY-SA 3.0",
+      "src": "https://commons.wikimedia.org/wiki/File:Fisherman%27s_Wharf,_Macao,_2013-08-08,_DD_08.jpg"
+     }
+    }
+   ]
+  },
+  {
+   "id": "hrb",
+   "name": "哈尔滨",
+   "center": [
+    126.60173,
+    45.75996
+   ],
+   "blurb": "中央大街面包石路上，老建筑穹顶配圣诞灯",
+   "best_time": "15:30 出发，16:30 天黑亮灯",
+   "bgs": [
+    {
+     "file": "img/hrb-bg-1.jpg",
+     "kind": "venue",
+     "author": "SmallSonMarex",
+     "license": "CC BY-SA 4.0",
+     "src": "https://commons.wikimedia.org/wiki/File:Saint_Sophia_Cathedral,_Harbin_06.01.2026.jpg"
+    },
+    {
+     "file": "img/hrb-bg-2.jpg",
+     "kind": "venue",
+     "author": "闫恩铭 / Enming Yan",
+     "license": "CC BY-SA 4.0",
+     "src": "https://commons.wikimedia.org/wiki/File:Central_Street_(Zhongyang_Dajie),_Harbin_3.jpg"
+    }
+   ],
+   "routes": [
+    {
+     "id": "hrb-a",
+     "name": "中央大街 · 老街寻树",
+     "km": 2.5,
+     "mins": 66,
+     "start": {
+      "name": "中央大街中段",
+      "lng": 126.614,
+      "lat": 45.769,
+      "how": "地铁2号线中央大街站"
+     },
+     "stops": [
+      "hrb-zydj-tree",
+      "hrb-duijiaoxiang",
+      "hrb-sophia",
+      "hrb-modern",
+      "hrb-xiwudao"
+     ]
+    }
+   ],
+   "trees": [
+    {
+     "id": "hrb-zydj-tree",
+     "name": "中央大街 · 光影灯树",
+     "venue": "中央大街中段",
+     "kind": "landmark",
+     "lng": 126.614,
+     "lat": 45.769,
+     "addr": "道里区中央大街中段",
+     "free": true,
+     "fee": "",
+     "height_m": null,
+     "style": "生长烟花、七彩悬浮灯树（非圣诞树）",
+     "season": "2025 (往年)",
+     "dates": "2025年12月18日全面点亮",
+     "lights": "16:30—23:00",
+     "photo": "街中央往北拍，灯树连成一条线",
+     "eat": [
+      "马迭尔冰棍"
+     ],
+     "sources": [
+      "https://www.chinanews.com.cn/sh/2025/12-22/10538413.shtml",
+      "http://hlj.cnr.cn/zlseb/20251219/t20251219_527465801.shtml"
+     ],
+     "confidence": "medium",
+     "img": {
+      "file": "img/hrb-zydj-tree.jpg",
+      "kind": "venue",
+      "author": "SmallSonMarex",
+      "license": "CC BY-SA 4.0",
+      "src": "https://commons.wikimedia.org/wiki/File:Zhongyang_Street,_Central_Street,_Harbin_06.01.2026.jpg"
+     },
+     "photo_time": "16:30亮灯后",
+     "say": "往年中央大街的七彩悬浮灯树，非圣诞树"
+    },
+    {
+     "id": "hrb-modern",
+     "name": "马迭尔宾馆 · 街头装饰树",
+     "venue": "马迭尔宾馆前",
+     "kind": "landmark",
+     "lng": 126.61356,
+     "lat": 45.77107,
+     "addr": "道里区中央大街89号",
+     "free": true,
+     "fee": "",
+     "height_m": null,
+     "style": "街心装饰树，背景是百年宾馆",
+     "season": "往年",
+     "dates": "12月",
+     "lights": "unknown",
+     "photo": "宾馆对面，树和百年老楼同框",
+     "eat": [
+      "马迭尔西餐"
+     ],
+     "sources": [
+      "https://post.smzdm.com/p/a82wv4x0/"
+     ],
+     "confidence": "low",
+     "img": {
+      "file": "img/hrb-modern.jpg",
+      "kind": "venue",
+      "author": "Hehua",
+      "license": "CC BY 4.0",
+      "src": "https://commons.wikimedia.org/wiki/File:%E9%A9%AC%E8%BF%AD%E5%B0%94%E5%AE%BE%E9%A6%86_20220610-1.jpg"
+     },
+     "photo_time": "天黑后灯更亮",
+     "say": "往年马迭尔宾馆前的街心装饰树"
+    },
+    {
+     "id": "hrb-xiwudao",
+     "name": "西五道街口 · 圣诞老人和树",
+     "venue": "中央大街西五道街口",
+     "kind": "landmark",
+     "lng": 126.6135,
+     "lat": 45.77289,
+     "addr": "道里区中央大街与西五道街交口",
+     "free": true,
+     "fee": "",
+     "height_m": null,
+     "style": "圣诞老人+圣诞树打卡点",
+     "season": "2025 (往年)",
+     "dates": "2025年12月5日起",
+     "lights": "主题灯饰",
+     "photo": "西五道街口，圣诞老人和树同框",
+     "eat": [
+      "华梅西餐厅（中央大街112号）"
+     ],
+     "sources": [
+      "https://zhuanlan.zhihu.com/p/1982473035803018535"
+     ],
+     "confidence": "medium",
+     "img": {
+      "file": "img/hrb-xiwudao.jpg",
+      "kind": "venue",
+      "author": "EditQ",
+      "license": "CC BY-SA 4.0",
+      "src": "https://commons.wikimedia.org/wiki/File:Harbin_Central_Street_at_night_12.jpg"
+     },
+     "photo_time": "天黑后灯更亮",
+     "say": "往年街口有圣诞老人和圣诞树打卡点"
+    },
+    {
+     "id": "hrb-sophia",
+     "name": "索菲亚广场 · 穹顶升月光影",
+     "venue": "索菲亚广场",
+     "kind": "landmark",
+     "lng": 126.62128,
+     "lat": 45.76819,
+     "addr": "道里区透笼街88号",
+     "free": true,
+     "fee": "进馆约30元，广场免费",
+     "height_m": null,
+     "style": "5米月亮升至40米配光影秀（有没有树以现场为准）",
+     "season": "2025 (往年)",
+     "dates": "2025年12月27日—2026年3月3日",
+     "lights": "18:30、19:30 光影秀",
+     "photo": "广场南侧退远，仰拍整座穹顶",
+     "eat": [
+      "周边俄式面包房"
+     ],
+     "sources": [
+      "http://heb.bendibao.com/tour/2025125/83361.shtm",
+      "https://www.sohu.com/a/969746902_121123818"
+     ],
+     "confidence": "low",
+     "img": {
+      "file": "img/hrb-sophia.jpg",
+      "kind": "venue",
+      "author": "Garosio33",
+      "license": "CC0",
+      "src": "https://commons.wikimedia.org/wiki/File:Harbin_Ice_%26_Snow_Festival_2026_-_Saint_Sophia_Cathedral.jpg"
+     },
+     "photo_time": "往年18:30光影秀",
+     "say": "往年冬季有月亮升空光影秀，有没有树以现场为准"
+    },
+    {
+     "id": "hrb-xicheng",
+     "name": "西城红场 · 下沉广场粉树",
+     "venue": "西城红场下沉广场",
+     "kind": "landmark",
+     "lng": 126.58615,
+     "lat": 45.70203,
+     "addr": "南岗区哈西大街 西城红场",
+     "free": true,
+     "fee": "",
+     "height_m": null,
+     "style": "粉红色圣诞树",
+     "season": "2025 (往年)",
+     "dates": "2025年12月19日—2026年1月3日",
+     "lights": "unknown",
+     "photo": "下沉广场正面，退远竖拍整棵树",
+     "eat": [
+      "商场内餐厅"
+     ],
+     "sources": [
+      "http://heb.bendibao.com/jieri/20251223/83506.shtm"
+     ],
+     "confidence": "medium",
+     "img": {
+      "file": "img/hrb-xicheng.jpg",
+      "kind": "venue",
+      "author": "H2v5o68z",
+      "license": "CC0",
+      "src": "https://commons.wikimedia.org/wiki/File:%E5%93%88%E5%B0%94%E6%BB%A8%E8%A5%BF%E5%9F%8E%E7%BA%A2%E5%9C%BA.jpg"
+     },
+     "photo_time": "天黑后灯更亮",
+     "say": "往年下沉广场立粉红色圣诞树"
+    },
+    {
+     "id": "hrb-icesnow",
+     "name": "冰雪大世界 · 冰灯园区（收费）",
+     "venue": "哈尔滨冰雪大世界",
+     "kind": "landmark",
+     "lng": 126.5619,
+     "lat": 45.7766,
+     "addr": "松北区太阳岛西侧",
+     "free": false,
+     "fee": "成人328元，12月24日后开园",
+     "height_m": null,
+     "style": "第二十八届冰雪园区（圣诞树未公布）",
+     "season": "2026",
+     "dates": "12月24日后开园，以公告为准",
+     "lights": "冰灯夜景",
+     "photo": "园内主塔前退远，竖拍冰灯",
+     "eat": [
+      "园内热饮"
+     ],
+     "sources": [
+      "https://www.chinanews.com.cn/sh/2026/12-04/10742559.shtml",
+      "https://hlj.cnr.cn/zlseb/20261204/t20261204_527892347.shtml"
+     ],
+     "confidence": "medium",
+     "img": {
+      "file": "img/hrb-icesnow.jpg",
+      "kind": "venue",
+      "author": "Original uploader was LiYan at zh.wikipedia",
+      "license": "CC BY-SA 3.0",
+      "src": "https://commons.wikimedia.org/wiki/File:Harbin_Ice_Festival.jpg"
+     },
+     "photo_time": "天黑后冰灯亮",
+     "say": "收费冰雪园区，今年有没有树未公布"
+    },
+    {
+     "free": true,
+     "fee": "",
+     "height_m": null,
+     "season": "往年",
+     "lights": "unknown",
+     "img": {
+      "file": "img/hrb-duijiaoxiang.jpg",
+      "kind": "venue",
+      "author": "Jonashtand",
+      "license": "CC BY-SA 4.0",
+      "src": "https://commons.wikimedia.org/wiki/File:201906_Harbin_Central_Street_at_night_08.jpg"
+     },
+     "id": "hrb-duijiaoxiang",
+     "name": "37号对角巷 · 魔法咖啡馆圣诞布景",
+     "venue": "37号对角巷",
+     "kind": "shop",
+     "lng": 126.611867,
+     "lat": 45.768568,
+     "addr": "道里区霞曼街37号（中央尚座公寓隔壁院内）",
+     "style": "魔法学院风咖啡馆，圣诞布景到元旦后",
+     "dates": "12月至元旦后",
+     "photo": "院子门口拍店招和布景",
+     "photo_time": "傍晚亮灯后",
+     "say": "中央大街旁的魔法风咖啡馆，往年有圣诞布景",
+     "eat": [
+      "店内热饮"
+     ],
+     "sources": [
+      "https://hk.trip.com/moments/detail/harbin-151-127711508/"
+     ],
+     "confidence": "low"
+    }
+   ]
+  },
+  {
+   "id": "bj",
+   "name": "北京",
+   "center": [
+    116.42289,
+    39.91711
+   ],
+   "blurb": "王府井酒店大堂到三里屯礼盒楼，红墙城里找树",
+   "best_time": "16:30 出发，17:30 老建筑亮灯",
+   "bgs": [
+    {
+     "file": "img/bj-bg-1.jpg",
+     "kind": "tree",
+     "author": "ping lin",
+     "license": "CC BY-SA 3.0",
+     "src": "https://commons.wikimedia.org/wiki/File:%E8%B2%B4%E8%B3%93%E6%A8%93%E5%89%8D%E8%81%96%E8%AA%95%E6%A8%B9_-_panoramio.jpg"
+    },
+    {
+     "file": "img/bj-bg-2.jpg",
+     "kind": "tree",
+     "author": "ping lin",
+     "license": "CC BY-SA 3.0",
+     "src": "https://commons.wikimedia.org/wiki/File:%E8%81%96%E8%AA%95%E6%A8%B9_-_panoramio.jpg"
+    },
+    {
+     "file": "img/bj-bg-3.jpg",
+     "kind": "venue",
+     "author": "WiNG",
+     "license": "CC BY-SA 3.0",
+     "src": "https://commons.wikimedia.org/wiki/File:Sanlitun_Village_Fountain_Night_View.jpg"
+    }
+   ],
+   "routes": [
+    {
+     "id": "bj-a",
+     "name": "王府井 · 酒店大堂寻树",
+     "km": 3.2,
+     "mins": 81,
+     "start": {
+      "name": "王府中環",
+      "lng": 116.40357,
+      "lat": 39.91121,
+      "how": "地铁1号线王府井站A口"
+     },
+     "stops": [
+      "bj-wfcentral",
+      "bj-dfjy",
+      "bj-dongtang",
+      "bj-waldorf",
+      "bj-peninsula",
+      "bj-lijun"
+     ]
+    },
+    {
+     "id": "bj-b",
+     "name": "建外到国贸 · 经典红金树",
+     "km": 4.5,
+     "mins": 100,
+     "start": {
+      "name": "北京瑞吉酒店大堂",
+      "lng": 116.434,
+      "lat": 39.90938,
+      "how": "地铁1/2号线建国门站"
+     },
+     "stops": [
+      "bj-stregis",
+      "bj-friendship",
+      "bj-cwmall",
+      "bj-ffc",
+      "bj-kerry",
+      "bj-chinaworld"
+     ]
+    },
+    {
+     "id": "bj-c",
+     "name": "三里屯到亮马河 · 礼盒与蓝杉",
+     "km": 3.0,
+     "mins": 61,
+     "start": {
+      "name": "三里屯太古里北区N8",
+      "lng": 116.4483,
+      "lat": 39.93713,
+      "how": "地铁10号线团结湖站"
+     },
+     "stops": [
+      "bj-taikooli",
+      "bj-sanlitun-soho",
+      "bj-bulgari"
+     ]
+    }
+   ],
+   "trees": [
+    {
+     "id": "bj-dfjy",
+     "name": "东方君悦 · 蓝色系大堂树",
+     "venue": "北京东方君悦大酒店大堂",
+     "kind": "hotel",
+     "lng": 116.40844,
+     "lat": 39.90845,
+     "addr": "东城区东长安街1号东方广场",
+     "free": true,
+     "fee": "",
+     "height_m": null,
+     "style": "2025年换蓝色系，往年粉色水晶风",
+     "season": "2025 (往年)",
+     "dates": "约12月初—元旦",
+     "lights": "室内暖光",
+     "photo": "大堂正门内侧，正对树竖拍",
+     "eat": [
+      "东方新天地B1美食街"
+     ],
+     "sources": [
+      "https://www.xiaohongshu.com/explore/692a26f2000000001e02be7b",
+      "https://news.qq.com/rain/a/20241210A03PSL00"
+     ],
+     "confidence": "medium",
+     "img": {
+      "file": "img/bj-dfjy.jpg",
+      "kind": "venue",
+      "author": "EditQ",
+      "license": "CC BY-SA 4.0",
+      "src": "https://commons.wikimedia.org/wiki/File:Oriental_Plaza,_Beijing_1.jpg"
+     },
+     "photo_time": "天黑后灯更亮",
+     "say": "2025年换成蓝色系，更早是粉色水晶风"
+    },
+    {
+     "id": "bj-wfcentral",
+     "name": "王府中環 · 甜梦工厂中庭",
+     "venue": "王府中環",
+     "kind": "landmark",
+     "lng": 116.40357,
+     "lat": 39.91121,
+     "addr": "东城区王府井大街269号",
+     "free": true,
+     "fee": "",
+     "height_m": null,
+     "style": "糖果工厂主题中庭（树待实拍确认）",
+     "season": "2026",
+     "dates": "12月5日亮灯",
+     "lights": "19:00 亮灯仪式",
+     "photo": "东座1F中庭正面，仰拍装置",
+     "eat": [
+      "商场内餐厅"
+     ],
+     "sources": [
+      "https://weibo.com/2/detail/5372364617155584",
+      "https://m.bj.bendibao.com/news/305464.html"
+     ],
+     "confidence": "medium",
+     "img": {
+      "file": "img/bj-wfcentral.jpg",
+      "kind": "venue",
+      "author": "N509FZ",
+      "license": "CC BY-SA 4.0",
+      "src": "https://commons.wikimedia.org/wiki/File:Southeast_facade_of_WF_Central_(20210529190615).jpg"
+     },
+     "photo_time": "天黑后灯更亮",
+     "say": "糖果工厂主题中庭，有没有树待确认"
+    },
+    {
+     "id": "bj-dongtang",
+     "name": "王府井东堂广场 · 门前圣诞树",
+     "venue": "王府井大街老建筑前广场",
+     "kind": "landmark",
+     "lng": 116.40594,
+     "lat": 39.91594,
+     "addr": "东城区王府井大街74号",
+     "free": true,
+     "fee": "",
+     "height_m": null,
+     "style": "传统绿树配小雪人，对称庄重",
+     "season": "2025 (往年)",
+     "dates": "约12月初—年底",
+     "lights": "约17:30 亮灯",
+     "photo": "广场南侧中轴线，老建筑和树对称拍",
+     "eat": [
+      "王府中環餐饮",
+      "灯市口小吃"
+     ],
+     "sources": [
+      "https://news.qq.com/rain/a/20241210A03PSL00",
+      "https://hk.trip.com/moments/detail/beijing-1-127256844/",
+      "https://travelnews.qunar.com/qa_strategy/beijing-2026-christmas-activities-guide"
+     ],
+     "confidence": "high",
+     "img": {
+      "file": "img/bj-dongtang.jpg",
+      "kind": "venue",
+      "author": "BrokenSphere",
+      "license": "CC BY-SA 3.0",
+      "src": "https://commons.wikimedia.org/wiki/File:St._Joseph%27s_Cathedral,_Beijing.JPG"
+     },
+     "photo_time": "往年17:30亮灯",
+     "say": "往年老建筑前立传统绿树，配小雪人"
+    },
+    {
+     "id": "bj-waldorf",
+     "name": "华尔道夫 · 冷光大堂小树",
+     "venue": "北京华尔道夫酒店大堂",
+     "kind": "hotel",
+     "lng": 116.40778,
+     "lat": 39.9146,
+     "addr": "东城区金鱼胡同5-15号",
+     "free": true,
+     "fee": "",
+     "height_m": null,
+     "style": "2025年蓝色冷光，小而人气高",
+     "season": "2025 (往年)",
+     "dates": "12月",
+     "lights": "冷色灯",
+     "photo": "大堂入口处正面拍，常需排队",
+     "eat": [
+      "金鱼胡同周边"
+     ],
+     "sources": [
+      "https://hk.trip.com/moments/theme/poi-the-peninsula-beijing-21144235-guides-993135/",
+      "https://news.qq.com/rain/a/20241210A03PSL00"
+     ],
+     "confidence": "medium",
+     "img": {
+      "file": "img/bj-waldorf.jpg",
+      "kind": "venue",
+      "author": "N509FZ",
+      "license": "CC BY-SA 4.0",
+      "src": "https://commons.wikimedia.org/wiki/File:Waldorf_Astoria_Beijing_(20220908154535).jpg"
+     },
+     "photo_time": "天黑后灯更亮",
+     "say": "2025年是蓝色冷光小树，人气很高"
+    },
+    {
+     "id": "bj-peninsula",
+     "name": "王府半岛 · 大堂树林+雪屋",
+     "venue": "王府半岛酒店大堂",
+     "kind": "hotel",
+     "lng": 116.41029,
+     "lat": 39.91371,
+     "addr": "东城区金鱼胡同8号",
+     "free": true,
+     "fee": "",
+     "height_m": null,
+     "style": "2025年多棵绿树配雪屋",
+     "season": "2025 (往年)",
+     "dates": "12月",
+     "lights": "暖光",
+     "photo": "大堂雪屋前，树林和雪屋同框",
+     "eat": [
+      "金鱼胡同周边"
+     ],
+     "sources": [
+      "https://hk.trip.com/moments/theme/poi-the-peninsula-beijing-21144235-attraction-993137/",
+      "https://news.qq.com/rain/a/20241210A03PSL00"
+     ],
+     "confidence": "medium",
+     "img": {
+      "file": "img/bj-peninsula.jpg",
+      "kind": "venue",
+      "author": "N509FZ",
+      "license": "CC BY-SA 4.0",
+      "src": "https://commons.wikimedia.org/wiki/File:The_Peninsula_Beijing_(20220908154859).jpg"
+     },
+     "photo_time": "天黑后灯更亮",
+     "say": "2025年大堂摆多棵绿树配雪屋"
+    },
+    {
+     "id": "bj-lijun",
+     "name": "励骏酒店 · 金灯古典树",
+     "venue": "北京励骏酒店大堂",
+     "kind": "hotel",
+     "lng": 116.41265,
+     "lat": 39.9134,
+     "addr": "东城区金宝街90-92号",
+     "free": true,
+     "fee": "",
+     "height_m": null,
+     "style": "金色灯光，童话古典装饰",
+     "season": "2025 (往年)",
+     "dates": "12月",
+     "lights": "暖金光",
+     "photo": "二楼平台广角，俯拍大堂树",
+     "eat": [
+      "金宝街餐厅"
+     ],
+     "sources": [
+      "https://m.bj.bendibao.com/news/305464.html"
+     ],
+     "confidence": "medium",
+     "img": null,
+     "photo_time": "天黑后灯更亮",
+     "say": "往年金色灯光、童话古典风的树"
+    },
+    {
+     "id": "bj-stregis",
+     "name": "北京瑞吉 · 白金镜面树",
+     "venue": "北京瑞吉酒店大堂",
+     "kind": "hotel",
+     "lng": 116.434,
+     "lat": 39.90938,
+     "addr": "朝阳区建国门外大街21号",
+     "free": true,
+     "fee": "",
+     "height_m": null,
+     "style": "白金色树挂复古镜面，旋梯同装饰",
+     "season": "2025 (往年)",
+     "dates": "12月",
+     "lights": "暖白光",
+     "photo": "大堂旋转楼梯旁，树和楼梯同框",
+     "eat": [
+      "国际俱乐部周边"
+     ],
+     "sources": [
+      "https://m.bj.bendibao.com/news/305464.html",
+      "https://www.xiaohongshu.com/explore/6924355400000000190257ea"
+     ],
+     "confidence": "medium",
+     "img": {
+      "file": "img/bj-stregis.jpg",
+      "kind": "venue",
+      "author": "N509FZ",
+      "license": "CC BY-SA 4.0",
+      "src": "https://commons.wikimedia.org/wiki/File:Beijing_International_Club_building_complex_(20200601152125).jpg"
+     },
+     "photo_time": "天黑后灯更亮",
+     "say": "2025年白金树挂复古镜面，旋梯同装饰"
+    },
+    {
+     "id": "bj-friendship",
+     "name": "友谊商店 · 红树与胡桃夹子",
+     "venue": "北京友谊商店后花园",
+     "kind": "shop",
+     "lng": 116.43726,
+     "lat": 39.90789,
+     "addr": "朝阳区建国门外大街17号",
+     "free": true,
+     "fee": "",
+     "height_m": null,
+     "style": "红色圣诞树、胡桃夹子、围巾大树",
+     "season": "2025 (往年)",
+     "dates": "12月",
+     "lights": "16:00—17:00 去赶亮灯",
+     "photo": "后花园红树前，平拍树和胡桃夹子",
+     "eat": [
+      "秀水街一带"
+     ],
+     "sources": [
+      "https://travelnews.qunar.com/qa_strategy/beijing-2026-christmas-activities-guide"
+     ],
+     "confidence": "low",
+     "img": {
+      "file": "img/bj-friendship.jpg",
+      "kind": "venue",
+      "author": "TurnOnTheNight",
+      "license": "CC BY-SA 4.0",
+      "src": "https://commons.wikimedia.org/wiki/File:Beijing_Friendship_Store_20251001145745.jpg"
+     },
+     "photo_time": "16:00后等亮灯",
+     "say": "往年后花园有红树、胡桃夹子和围巾树"
+    },
+    {
+     "id": "bj-chinaworld",
+     "name": "中国大饭店 · 吊灯下红金树",
+     "venue": "中国大饭店大堂",
+     "kind": "hotel",
+     "lng": 116.45296,
+     "lat": 39.90882,
+     "addr": "朝阳区建国门外大街1号",
+     "free": true,
+     "fee": "",
+     "height_m": null,
+     "style": "红金绿经典配色，雪花小车和锡兵",
+     "season": "2025 (往年)",
+     "dates": "12月",
+     "lights": "吊灯+树灯",
+     "photo": "大堂金色吊灯下，竖拍树和吊灯",
+     "eat": [
+      "国贸商城B1"
+     ],
+     "sources": [
+      "https://m.bj.bendibao.com/news/305464.html",
+      "https://news.qq.com/rain/a/20241210A03PSL00"
+     ],
+     "confidence": "high",
+     "img": {
+      "file": "img/bj-chinaworld.jpg",
+      "kind": "venue",
+      "author": "N509FZ",
+      "license": "CC BY-SA 4.0",
+      "src": "https://commons.wikimedia.org/wiki/File:China_World_Hotel_(20170823113821).jpg"
+     },
+     "photo_time": "天黑后灯更亮",
+     "say": "往年红金绿配色，配雪花小车和锡兵"
+    },
+    {
+     "id": "bj-cwmall",
+     "name": "国贸商城 · 北区中庭树",
+     "venue": "国贸商城北区中庭",
+     "kind": "landmark",
+     "lng": 116.45224,
+     "lat": 39.91146,
+     "addr": "朝阳区建国门外大街1号国贸商城北区",
+     "free": true,
+     "fee": "",
+     "height_m": null,
+     "style": "北区中庭圣诞树（造型未详）",
+     "season": "2025 (往年)",
+     "dates": "11月下旬起",
+     "lights": "unknown",
+     "photo": "北区中庭正面，后退竖拍整棵树",
+     "eat": [
+      "商场内餐厅"
+     ],
+     "sources": [
+      "https://www.xiaohongshu.com/explore/6924355400000000190257ea"
+     ],
+     "confidence": "low",
+     "img": {
+      "file": "img/bj-cwmall.jpg",
+      "kind": "venue",
+      "author": "CNHowey",
+      "license": "CC0",
+      "src": "https://commons.wikimedia.org/wiki/File:China_World_Trade_Center_in_January_2024.jpg"
+     },
+     "photo_time": "天黑后灯更亮",
+     "say": "往年北区中庭有圣诞树，造型未详"
+    },
+    {
+     "id": "bj-kerry",
+     "name": "嘉里中心 · 奶油蛋糕户外树",
+     "venue": "北京嘉里中心",
+     "kind": "landmark",
+     "lng": 116.45439,
+     "lat": 39.9125,
+     "addr": "朝阳区光华路1号",
+     "free": true,
+     "fee": "",
+     "height_m": null,
+     "style": "像奶油雪蛋糕，树下松鼠抱礼物",
+     "season": "2024 (往年)",
+     "dates": "11月中旬起",
+     "lights": "每晚亮灯",
+     "photo": "光华路一侧正面，蹲低拍树下松鼠",
+     "eat": [
+      "嘉里中心商场"
+     ],
+     "sources": [
+      "https://news.qq.com/rain/a/20241210A03PSL00",
+      "https://www.hopetrip.com/news/detail-4955.html"
+     ],
+     "confidence": "medium",
+     "img": {
+      "file": "img/bj-kerry.jpg",
+      "kind": "venue",
+      "author": "Another Believer",
+      "license": "CC BY-SA 4.0",
+      "src": "https://commons.wikimedia.org/wiki/File:Beijing_Kerry_Centre_(November_2016)_-_495.jpg"
+     },
+     "photo_time": "每晚亮灯后",
+     "say": "往年像奶油雪蛋糕，树下松鼠抱礼物"
+    },
+    {
+     "id": "bj-taikooli",
+     "name": "三里屯太古里 · 心愿之树",
+     "venue": "三里屯太古里北区N8",
+     "kind": "landmark",
+     "lng": 116.4483,
+     "lat": 39.93713,
+     "addr": "朝阳区三里屯路19号北区",
+     "free": true,
+     "fee": "",
+     "height_m": null,
+     "style": "礼盒楼体装置+星点心愿之树",
+     "season": "2026",
+     "dates": "11月26日起",
+     "lights": "每晚18:00 飘雪灯光秀",
+     "photo": "北区N8前庭，楼体和树同框竖拍",
+     "eat": [
+      "太古里北区餐厅"
+     ],
+     "sources": [
+      "https://www.163.com/dy/article/LD53EJJL0514R9OJ.html",
+      "https://travelnews.qunar.com/qa_strategy/beijing-2026-christmas-activities-guide"
+     ],
+     "confidence": "high",
+     "img": {
+      "file": "img/bj-taikooli.jpg",
+      "kind": "venue",
+      "author": "SPLCorp",
+      "license": "CC BY-SA 3.0",
+      "src": "https://commons.wikimedia.org/wiki/File:%E4%B8%89%E9%87%8C%E5%B1%AF%E5%A4%AA%E5%8F%A4%E9%87%8C%E5%8C%97%E5%8C%BA1.jpg"
+     },
+     "photo_time": "18:00飘雪灯光秀",
+     "say": "礼盒造型楼体装置，配星点心愿之树"
+    },
+    {
+     "id": "bj-bulgari",
+     "name": "宝格丽酒店 · 5米蓝杉",
+     "venue": "北京宝格丽酒店大堂",
+     "kind": "hotel",
+     "lng": 116.45157,
+     "lat": 39.94647,
+     "addr": "朝阳区新源南路8号院（亮马河畔）",
+     "free": true,
+     "fee": "",
+     "height_m": 5,
+     "style": "科罗拉多蓝杉，蓝白礼盒和B字挂饰",
+     "season": "2026",
+     "dates": "11月25日亮灯",
+     "lights": "室内",
+     "photo": "大堂入口雪橇旁，正面拍蓝杉",
+     "eat": [
+      "亮马河沿岸"
+     ],
+     "sources": [
+      "https://www.ellemen.com/information/a74527062/2026/",
+      "https://jingdaily.com/intels/2026-11/26/bvlgari-hotel-beijing-lights-up-for-the-holidays"
+     ],
+     "confidence": "high",
+     "img": {
+      "file": "img/bj-bulgari.jpg",
+      "kind": "venue",
+      "author": "Windmemories",
+      "license": "CC BY-SA 4.0",
+      "src": "https://commons.wikimedia.org/wiki/File:20200120_Bulgari_Hotel_Beijing.jpg"
+     },
+     "photo_time": "天黑后灯更亮",
+     "say": "5米科罗拉多蓝杉，挂蓝白礼盒和B字"
+    },
+    {
+     "id": "bj-xishiku",
+     "name": "西什库 · 哥特门前大树",
+     "venue": "西什库大街老建筑前院",
+     "kind": "landmark",
+     "lng": 116.37253,
+     "lat": 39.92393,
+     "addr": "西城区西什库大街33号",
+     "free": true,
+     "fee": "",
+     "height_m": null,
+     "style": "哥特尖拱前的中央大树",
+     "season": "2025 (往年)",
+     "dates": "11月底—年底",
+     "lights": "黄昏亮灯",
+     "photo": "前院中轴线上后退，尖拱和树对称拍",
+     "eat": [
+      "西四一带小吃"
+     ],
+     "sources": [
+      "https://you.ctrip.com/sight/beijing1/107688/s1-d-d-p1.html",
+      "https://www.visitbeijing.com.cn/article/47QllpLLIMw"
+     ],
+     "confidence": "high",
+     "img": {
+      "file": "img/bj-xishiku.jpg",
+      "kind": "venue",
+      "author": "N509FZ",
+      "license": "CC BY-SA 4.0",
+      "src": "https://commons.wikimedia.org/wiki/File:Xishiku_Church_(20240405125952).jpg"
+     },
+     "photo_time": "黄昏亮灯后",
+     "say": "往年哥特尖拱前立一棵中央大树"
+    },
+    {
+     "id": "bj-skp",
+     "name": "北京SKP · 八芒星发光树",
+     "venue": "北京SKP一层中庭",
+     "kind": "landmark",
+     "lng": 116.4727,
+     "lat": 39.90855,
+     "addr": "朝阳区建国路87号",
+     "free": true,
+     "fee": "",
+     "height_m": null,
+     "style": "镂空发光森林树，树下旋转八芒星",
+     "season": "2025 (往年)",
+     "dates": "12月",
+     "lights": "灯光秀",
+     "photo": "1F中庭正面，等灯光秀时拍",
+     "eat": [
+      "华贸周边餐厅"
+     ],
+     "sources": [
+      "https://www.douyin.com/video/7586248757239483682"
+     ],
+     "confidence": "medium",
+     "img": {
+      "file": "img/bj-skp.jpg",
+      "kind": "venue",
+      "author": "N509FZ",
+      "license": "CC BY-SA 4.0",
+      "src": "https://commons.wikimedia.org/wiki/File:SKP_Beijing_(20180415180620).jpg"
+     },
+     "photo_time": "天黑后灯更亮",
+     "say": "2025年是镂空发光树，树下旋转八芒星"
+    },
+    {
+     "id": "bj-universal",
+     "name": "环球影城 · 22米星耀树",
+     "venue": "北京环球度假区好莱坞大道",
+     "kind": "landmark",
+     "lng": 116.67779,
+     "lat": 39.85484,
+     "addr": "通州区北京环球度假区",
+     "free": false,
+     "fee": "需乐园门票，约290元起",
+     "height_m": 22,
+     "style": "玫瑰金、银、蓝三色巨树",
+     "season": "2026",
+     "dates": "11月20日—次年1月3日",
+     "lights": "17:00—20:00 每半小时飘雪",
+     "photo": "好莱坞大道上退远，竖拍22米全树",
+     "eat": [
+      "园内餐厅"
+     ],
+     "sources": [
+      "https://news.qq.com/rain/a/20261110A0906V00",
+      "https://deeparrival.com/news/universal-beijing-winter-holiday-november-20-2026/"
+     ],
+     "confidence": "high",
+     "img": {
+      "file": "img/bj-universal.jpg",
+      "kind": "venue",
+      "author": "Hhhh2",
+      "license": "CC BY-SA 4.0",
+      "src": "https://commons.wikimedia.org/wiki/File:Universal_Beijing_Resort.jpg"
+     },
+     "photo_time": "17:00后飘雪",
+     "say": "22米玫瑰金、银、蓝三色巨树"
+    },
+    {
+     "free": true,
+     "fee": "",
+     "height_m": null,
+     "season": "2025 (往年)",
+     "lights": "unknown",
+     "img": {
+      "file": "img/bj-ffc.jpg",
+      "kind": "venue",
+      "author": "Zheng Zhou",
+      "license": "CC BY-SA 4.0",
+      "src": "https://commons.wikimedia.org/wiki/File:Beijing_Fortune_Financial_Center_(FFC).jpg"
+     },
+     "id": "bj-ffc",
+     "name": "财富购物中心 · 门口圣诞装置",
+     "venue": "财富购物中心（FFC）",
+     "kind": "mall",
+     "lng": 116.452729,
+     "lat": 39.916157,
+     "addr": "朝阳区东三环中路7号",
+     "style": "正门和一层布置圣诞老人等节日装置，亮灯后更有氛围",
+     "dates": "12月",
+     "photo": "正门外广场，连门头一起拍",
+     "photo_time": "天黑亮灯后",
+     "say": "往年门口摆圣诞老人装置，是国贸圣诞线一站",
+     "eat": [
+      "商场内餐厅"
+     ],
+     "sources": [
+      "https://www.xiaohongshu.com/explore/6924355400000000190257ea",
+      "https://m.bj.bendibao.com/news/355821.html"
+     ],
+     "confidence": "medium"
+    },
+    {
+     "free": true,
+     "fee": "",
+     "height_m": null,
+     "season": "2025 (往年)",
+     "lights": "unknown",
+     "img": {
+      "file": "img/bj-rosewood.jpg",
+      "kind": "venue",
+      "author": "Max12Max",
+      "license": "CC BY-SA 4.0",
+      "src": "https://commons.wikimedia.org/wiki/File:Jing_Guang_Center.jpg"
+     },
+     "id": "bj-rosewood",
+     "name": "北京瑰丽酒店 · 大堂圣诞布置",
+     "venue": "北京瑰丽酒店",
+     "kind": "hotel",
+     "lng": 116.45452,
+     "lat": 39.918825,
+     "addr": "朝阳区朝阳门外大街甲6号",
+     "style": "酒店大堂节日布置（往年国贸圣诞线打卡点）",
+     "dates": "12月",
+     "photo": "大堂入口处，别挡住客人通道",
+     "photo_time": "傍晚前人少",
+     "say": "往年国贸圣诞citywalk常去的酒店大堂",
+     "eat": [
+      "酒店大堂酒廊"
+     ],
+     "sources": [
+      "https://www.xiaohongshu.com/explore/6924355400000000190257ea"
+     ],
+     "confidence": "low"
+    },
+    {
+     "free": true,
+     "fee": "",
+     "height_m": null,
+     "season": "往年",
+     "lights": "unknown",
+     "img": {
+      "file": "img/bj-sanlitun-soho.jpg",
+      "kind": "venue",
+      "author": "Annierrr",
+      "license": "CC BY-SA 4.0",
+      "src": "https://commons.wikimedia.org/wiki/File:Sanlitun_SOHO_1.jpg"
+     },
+     "id": "bj-sanlitun-soho",
+     "name": "三里屯SOHO · 雪树与礼盒树",
+     "venue": "三里屯SOHO（近机电院）",
+     "kind": "shop",
+     "lng": 116.447434,
+     "lat": 39.93092,
+     "addr": "朝阳区工体北路8号三里屯SOHO",
+     "style": "TWOI店一楼雪景大树，二楼礼盒堆成的树；隔壁机电院往年有大树",
+     "dates": "12月",
+     "photo": "SOHO底商门口，顺路去机电院",
+     "photo_time": "天黑后",
+     "say": "往年SOHO和机电院一带圣诞布置密集",
+     "eat": [
+      "SOHO底商咖啡"
+     ],
+     "sources": [
+      "https://www.163.com/dy/article/JK0SDRO30522ABCF.html",
+      "https://news.qq.com/rain/a/20250107A02Z7500"
+     ],
+     "confidence": "low"
+    }
+   ]
+  },
+  {
+   "id": "sz",
+   "name": "深圳",
+   "center": [
+    113.99228,
+    22.54061
+   ],
+   "blurb": "后海、福田、宝安三片商圈，海风里找大树",
+   "best_time": "17:00 出发，天黑亮灯后逛",
+   "bgs": [
+    {
+     "file": "img/sz-bg-1.jpg",
+     "kind": "venue",
+     "author": "wanghongliu",
+     "license": "CC BY-SA 3.0",
+     "src": "https://commons.wikimedia.org/wiki/File:%E5%9C%A3%E8%AF%9E%E5%BF%AB%E4%B9%90_Merry_Christmas_-_panoramio.jpg"
+    },
+    {
+     "file": "img/sz-bg-2.jpg",
+     "kind": "venue",
+     "author": "wanghongliu",
+     "license": "CC BY-SA 3.0",
+     "src": "https://commons.wikimedia.org/wiki/File:%E7%BA%A2%E7%81%AF%E7%AC%BC%E4%B8%8E%E8%93%9D%E5%9C%A3%E8%AF%9E%E6%A0%91_-_panoramio.jpg"
+    },
+    {
+     "file": "img/sz-bg-3.jpg",
+     "kind": "venue",
+     "author": "wanghongliu",
+     "license": "CC BY-SA 3.0",
+     "src": "https://commons.wikimedia.org/wiki/File:Shenzhen_CBD_-_panoramio.jpg"
+    }
+   ],
+   "routes": [
+    {
+     "id": "sz-a",
+     "name": "南山后海 · 万象灯树",
+     "km": 1.8,
+     "mins": 44,
+     "start": {
+      "name": "深圳湾万象城",
+      "lng": 113.938911,
+      "lat": 22.517903,
+      "how": "地铁2/11号线后海站"
+     },
+     "stops": [
+      "sz-sbmixc",
+      "sz-huoxi",
+      "sz-coastal"
+     ]
+    },
+    {
+     "id": "sz-b",
+     "name": "福田CBD · 屋顶花火",
+     "km": 3.1,
+     "mins": 69,
+     "start": {
+      "name": "福田星河COCO Park天台",
+      "lng": 114.048865,
+      "lat": 22.536388,
+      "how": "地铁1/3号线购物公园站"
+     },
+     "stops": [
+      "sz-cocopark",
+      "sz-futian-shangrila",
+      "sz-oneavenue",
+      "sz-pafc"
+     ]
+    },
+    {
+     "id": "sz-d",
+     "name": "宝安中心 · 星光街与鎏金树",
+     "km": 3.3,
+     "mins": 59,
+     "start": {
+      "name": "前海壹方城L1星辰街",
+      "lng": 113.883461,
+      "lat": 22.555341,
+      "how": "地铁1/5/11号线宝安中心站"
+     },
+     "stops": [
+      "sz-uniwalk",
+      "sz-haiya"
+     ]
+    }
+   ],
+   "trees": [
+    {
+     "id": "sz-sbmixc",
+     "name": "深圳湾万象城 · 13米胡桃夹子树",
+     "venue": "深圳湾万象城",
+     "kind": "landmark",
+     "lng": 113.938911,
+     "lat": 22.517903,
+     "addr": "南山区科苑南路2888号",
+     "free": true,
+     "fee": "",
+     "height_m": 13,
+     "style": "胡桃夹子士兵+旋转木马，Dior城堡",
+     "season": "2026",
+     "dates": "至次年1月3日",
+     "lights": "城堡傍晚亮灯至22:00",
+     "photo": "D区拍大树，B区东广场拍城堡",
+     "eat": [
+      "商场内餐厅"
+     ],
+     "sources": [
+      "https://www.wenweipo.com/a/202612/04/AP6b1153c8e4b028ec0196a436.html"
+     ],
+     "confidence": "high",
+     "img": {
+      "file": "img/sz-sbmixc.jpg",
+      "kind": "venue",
+      "author": "NAN LIU",
+      "license": "CC BY-SA 4.0",
+      "src": "https://commons.wikimedia.org/wiki/File:MixC_Shenzhen_Bay_2.jpg"
+     },
+     "photo_time": "城堡傍晚亮灯",
+     "say": "13米胡桃夹子树，配旋转木马和Dior城堡"
+    },
+    {
+     "id": "sz-huoxi",
+     "name": "火玺·园 · 大堂巨树红丝绒结",
+     "venue": "火玺·园深圳湾店",
+     "kind": "shop",
+     "lng": 113.935398,
+     "lat": 22.515425,
+     "addr": "南山区创业路1777号海信南方大厦1层",
+     "free": false,
+     "fee": "需店内用餐，建议预约",
+     "height_m": null,
+     "style": "英伦复古大堂，巨树配红丝绒蝴蝶结",
+     "season": "2026",
+     "dates": "节日期间",
+     "lights": "unknown",
+     "photo": "大堂入口，正面拍树和红丝绒结",
+     "eat": [
+      "本店新派粤菜"
+     ],
+     "sources": [
+      "https://global.hk01.com/%E6%97%85%E6%B8%B8/60407832/"
+     ],
+     "confidence": "medium",
+     "img": null,
+     "photo_time": "天黑后灯更亮",
+     "say": "英伦复古大堂，巨树系红丝绒蝴蝶结"
+    },
+    {
+     "id": "sz-coastal",
+     "name": "海岸城 · 圣诞树森林",
+     "venue": "海岸城购物中心",
+     "kind": "landmark",
+     "lng": 113.930169,
+     "lat": 22.520192,
+     "addr": "南山区文心五路33号",
+     "free": true,
+     "fee": "",
+     "height_m": null,
+     "style": "松树林+毛绒熊+蛋糕树屋",
+     "season": "2025 (往年)",
+     "dates": "2025年至12月26日",
+     "lights": "unknown",
+     "photo": "户外广场，蹲低拍树林和毛绒熊",
+     "eat": [
+      "商场餐饮"
+     ],
+     "sources": [
+      "http://sz.bendibao.com/xiuxian/20251117/994673.shtm"
+     ],
+     "confidence": "medium",
+     "img": {
+      "file": "img/sz-coastal.jpg",
+      "kind": "venue",
+      "author": "そらみみ",
+      "license": "CC BY-SA 4.0",
+      "src": "https://commons.wikimedia.org/wiki/File:Shenzhen_Coastal_City_at_dusk_1.jpg"
+     },
+     "photo_time": "天黑后灯更亮",
+     "say": "往年松树林配毛绒熊和蛋糕树屋"
+    },
+    {
+     "id": "sz-cocopark",
+     "name": "星河COCO Park · 14米屋顶花火树",
+     "venue": "福田星河COCO Park天台",
+     "kind": "landmark",
+     "lng": 114.048865,
+     "lat": 22.536388,
+     "addr": "福田区福华三路268号",
+     "free": true,
+     "fee": "",
+     "height_m": 14,
+     "style": "屋顶花火灯光树，入夜像蜡烛",
+     "season": "2026",
+     "dates": "至次年1月10日",
+     "lights": "夜间亮灯",
+     "photo": "天台空中花园，退远竖拍整棵树",
+     "eat": [
+      "B1 Hi0755街区"
+     ],
+     "sources": [
+      "https://www.wenweipo.com/a/202612/04/AP6b1153c8e4b028ec0196a436.html",
+      "https://www.gotrip.hk/%e6%b7%b1%e5%9c%b3/%e7%a6%8f%e7%94%b0%e6%98%9f%e6%b2%b3cocopark-20%e5%91%a8%e5%b9%b4%e6%85%b6-1919534/"
+     ],
+     "confidence": "high",
+     "img": {
+      "file": "img/sz-cocopark.jpg",
+      "kind": "venue",
+      "author": "Dinkun Chen",
+      "license": "CC BY-SA 4.0",
+      "src": "https://commons.wikimedia.org/wiki/File:SKY_PLAZA_IN_COCO_PARK,_SHENZHEN_(49).jpg"
+     },
+     "photo_time": "天黑后亮灯",
+     "say": "14米屋顶花火灯光树，夜里像根蜡烛"
+    },
+    {
+     "id": "sz-pafc",
+     "name": "平安金融中心 · 户外广场巨树",
+     "venue": "平安金融中心户外广场",
+     "kind": "landmark",
+     "lng": 114.05047,
+     "lat": 22.536411,
+     "addr": "福田区益田路5033号",
+     "free": true,
+     "fee": "",
+     "height_m": null,
+     "style": "往年户外巨树（2017年达30米）",
+     "season": "2017 (往年)",
+     "dates": "unknown",
+     "lights": "unknown",
+     "photo": "户外广场仰拍，树和塔楼同框",
+     "eat": [
+      "商场餐厅"
+     ],
+     "sources": [
+      "https://jiaju.sina.cn/zixun/20171220/6349141240566841576.shtml"
+     ],
+     "confidence": "low",
+     "img": {
+      "file": "img/sz-pafc.jpg",
+      "kind": "venue",
+      "author": "Chris from Shenzhen, China",
+      "license": "CC BY-SA 2.0",
+      "src": "https://commons.wikimedia.org/wiki/File:PingAn_Finance_Centre_at_Night_Shenzhen_City_China_(41379919314).jpg"
+     },
+     "photo_time": "天黑后灯更亮",
+     "say": "往年户外巨树，2017年曾达30米"
+    },
+    {
+     "id": "sz-upperhills",
+     "name": "深业上城 · 11米绒绒熊树",
+     "venue": "深业上城L1中庭",
+     "kind": "landmark",
+     "lng": 114.065116,
+     "lat": 22.560157,
+     "addr": "福田区皇岗路5001号",
+     "free": true,
+     "fee": "",
+     "height_m": 11,
+     "style": "绒绒熊主题，树下小木屋",
+     "season": "2025 (往年)",
+     "dates": "2025年12月5日—2026年1月3日",
+     "lights": "有点灯和飘雪",
+     "photo": "L1中庭正面拍树，L3小镇拍木屋",
+     "eat": [
+      "L3小镇餐吧"
+     ],
+     "sources": [
+      "https://m.bendibao.com/show995142.html",
+      "http://sz.bendibao.com/xiuxian/2025121/995228.shtm"
+     ],
+     "confidence": "medium",
+     "img": {
+      "file": "img/sz-upperhills.jpg",
+      "kind": "venue",
+      "author": "K3liu",
+      "license": "CC BY-SA 4.0",
+      "src": "https://commons.wikimedia.org/wiki/File:Shum_Yip_Upperhills_Towers2020.jpg"
+     },
+     "photo_time": "天黑后灯更亮",
+     "say": "2025年是11米绒绒熊树，树下有小木屋"
+    },
+    {
+     "id": "sz-starbucks-uh",
+     "name": "星巴克深业上城 · 红丝带外立面",
+     "venue": "星巴克深业上城小镇店",
+     "kind": "shop",
+     "lng": 114.063558,
+     "lat": 22.559236,
+     "addr": "福田区皇岗路5001号深业上城L3",
+     "free": true,
+     "fee": "",
+     "height_m": null,
+     "style": "红墙配红白3D丝带（不是树）",
+     "season": "2026",
+     "dates": "unknown",
+     "lights": "unknown",
+     "photo": "店门外退几步，仰拍丝带外立面",
+     "eat": [
+      "圣诞特饮"
+     ],
+     "sources": [
+      "https://global.hk01.com/%E6%97%85%E6%B8%B8/60407832/"
+     ],
+     "confidence": "medium",
+     "img": {
+      "file": "img/sz-starbucks-uh.jpg",
+      "kind": "venue",
+      "author": "Husyewl Lmsiuyu RAUOM",
+      "license": "CC0",
+      "src": "https://commons.wikimedia.org/wiki/File:SZ_%E6%B7%B1%E5%9C%B3_Shenzhen_%E7%A6%8F%E7%94%B0_Futian_%E5%BD%A9%E7%94%B0%E8%B7%AF_Caitian_Road_%E6%B7%B1%E6%A5%AD%E4%B8%8A%E5%9F%8E_SHUM_YIP_UpperHills_LOFT_URBANUS_mall_November_2023_R12S_224.jpg"
+     },
+     "photo_time": "白天光线好",
+     "say": "红墙配红白3D丝带的外立面，不是树"
+    },
+    {
+     "id": "sz-uniwalk",
+     "name": "前海壹方城 · 星光绮境巨树",
+     "venue": "前海壹方城L1星辰街",
+     "kind": "landmark",
+     "lng": 113.883461,
+     "lat": 22.555341,
+     "addr": "宝安区新湖路99号",
+     "free": true,
+     "fee": "",
+     "height_m": null,
+     "style": "星光巨树，不定时人工飘雪",
+     "season": "2026",
+     "dates": "11月18日起",
+     "lights": "已亮灯",
+     "photo": "L1星辰街正面，等飘雪时竖拍",
+     "eat": [
+      "商场餐饮"
+     ],
+     "sources": [
+      "https://utravel.com.hk/news/detail/20119386/"
+     ],
+     "confidence": "high",
+     "img": {
+      "file": "img/sz-uniwalk.jpg",
+      "kind": "venue",
+      "author": "SYSHLWO MSRPSL SUNGA",
+      "license": "CC BY-SA 4.0",
+      "src": "https://commons.wikimedia.org/wiki/File:SZ_%E6%B7%B1%E5%9C%B3_Shenzhen_%E5%AF%B6%E5%AE%89_%E5%A3%B9%E6%96%B9%E5%9F%8E%E8%B3%BC%E7%89%A9%E4%B8%AD%E5%BF%83_Bao%27An_Uniwalk_Mall_void_Sinomax_May_2023_Px3.jpg"
+     },
+     "photo_time": "天黑后灯更亮",
+     "say": "星光巨树，会不定时人工飘雪"
+    },
+    {
+     "id": "sz-haiya",
+     "name": "海雅缤纷城 · 15米鎏金许愿树",
+     "venue": "海雅缤纷城1号门外广场",
+     "kind": "landmark",
+     "lng": 113.901131,
+     "lat": 22.562646,
+     "addr": "宝安区建安一路99号",
+     "free": true,
+     "fee": "",
+     "height_m": 15,
+     "style": "金色圆球+米白珠串，旁有旋转木马",
+     "season": "2025 (往年)",
+     "dates": "2025年至12月25日",
+     "lights": "往年18:00后整点飘雪",
+     "photo": "1号门外广场，树和旋转木马同框",
+     "eat": [
+      "商场餐饮"
+     ],
+     "sources": [
+      "https://m.bendibao.com/show995142.html"
+     ],
+     "confidence": "medium",
+     "img": {
+      "file": "img/sz-haiya.jpg",
+      "kind": "venue",
+      "author": "Mx. Granger",
+      "license": "CC0",
+      "src": "https://commons.wikimedia.org/wiki/File:HaiYa_Mega_Mall_1.jpg"
+     },
+     "photo_time": "往年18:00后飘雪",
+     "say": "往年15米鎏金许愿树，旁有旋转木马"
+    },
+    {
+     "id": "sz-mixc-luohu",
+     "name": "罗湖万象城 · 魔法之森云杉",
+     "venue": "深圳万象城",
+     "kind": "landmark",
+     "lng": 114.105702,
+     "lat": 22.542397,
+     "addr": "罗湖区宝安南路1881号",
+     "free": true,
+     "fee": "",
+     "height_m": 13,
+     "style": "挪威云杉原型树+21米树屋",
+     "season": "2025 (往年)",
+     "dates": "2025年12月1日—2026年1月4日",
+     "lights": "往年整点飘雪",
+     "photo": "二期广场退远，竖拍云杉和树屋",
+     "eat": [
+      "KKMall餐饮"
+     ],
+     "sources": [
+      "https://chat.shenchuang.com/hd/20251224/1689483.shtml"
+     ],
+     "confidence": "medium",
+     "img": {
+      "file": "img/sz-mixc-luohu.jpg",
+      "kind": "venue",
+      "author": "Dinkun Chen",
+      "license": "CC BY-SA 4.0",
+      "src": "https://commons.wikimedia.org/wiki/File:Shenzhen_MIXC_(1).jpg"
+     },
+     "photo_time": "往年整点飘雪",
+     "say": "2025年是云杉原型树，配21米树屋"
+    },
+    {
+     "id": "sz-mixcworld",
+     "name": "万象天地 · 400本书搭的书树",
+     "venue": "华润万象天地高街",
+     "kind": "landmark",
+     "lng": 113.951127,
+     "lat": 22.544933,
+     "addr": "南山区深南大道9668号",
+     "free": true,
+     "fee": "",
+     "height_m": 10,
+     "style": "书本搭成，顶部金色松果发光",
+     "season": "2025 (往年)",
+     "dates": "2025年至2026年1月4日",
+     "lights": "往年有飘雪",
+     "photo": "高街丁字路口，仰拍书树顶松果",
+     "eat": [
+      "里巷热红酒摊"
+     ],
+     "sources": [
+      "http://sz.bendibao.com/xiuxian/20251121/994887.shtm"
+     ],
+     "confidence": "medium",
+     "img": {
+      "file": "img/sz-mixcworld.jpg",
+      "kind": "venue",
+      "author": "Charlie fong",
+      "license": "CC BY-SA 4.0",
+      "src": "https://commons.wikimedia.org/wiki/File:Huarun_Wanxiang_World_in_Nanshan2021.jpg"
+     },
+     "photo_time": "天黑后灯更亮",
+     "say": "2025年用400本书搭树，顶上金松果发光"
+    },
+    {
+     "id": "sz-k11ecoast",
+     "name": "K11 ECOAST · 12米魔法学院树",
+     "venue": "K11 ECOAST南馆户外广场",
+     "kind": "landmark",
+     "lng": 113.910248,
+     "lat": 22.474324,
+     "addr": "南山区蛇口太子湾",
+     "free": true,
+     "fee": "",
+     "height_m": 12,
+     "style": "挂四大学院徽章的庆典树",
+     "season": "2026",
+     "dates": "12月5日—次年2月20日",
+     "lights": "unknown",
+     "photo": "南馆9号门外广场，正面竖拍",
+     "eat": [
+      "太子湾海边餐厅"
+     ],
+     "sources": [
+      "https://utravel.com.hk/news/detail/20121527/"
+     ],
+     "confidence": "medium",
+     "img": {
+      "file": "img/sz-k11ecoast.jpg",
+      "kind": "venue",
+      "author": "NAN LIU",
+      "license": "CC BY-SA 2.0",
+      "src": "https://commons.wikimedia.org/wiki/File:K11_Shenzhen.jpg"
+     },
+     "photo_time": "天黑后灯更亮",
+     "say": "12米庆典树，挂四大学院徽章"
+    },
+    {
+     "id": "sz-futian-shangrila",
+     "name": "福田香格里拉 · 大堂旋转木马圣诞",
+     "venue": "深圳福田香格里拉大酒店",
+     "kind": "hotel",
+     "lng": 114.052389,
+     "lat": 22.53892,
+     "addr": "福田区益田路4088号",
+     "free": true,
+     "fee": "",
+     "height_m": null,
+     "style": "大堂穹顶挂满小彩球，配童话旋转木马",
+     "season": "2025 (往年)",
+     "dates": "往年12月上旬至12月25日",
+     "lights": "unknown",
+     "photo": "大堂中央仰拍穹顶彩球和木马",
+     "photo_time": "傍晚灯亮后",
+     "say": "往年大堂摆旋转木马，穹顶挂满彩球，可进去看看",
+     "eat": [
+      "大堂酒廊下午茶"
+     ],
+     "sources": [
+      "https://k.sina.com.cn/article_6427438064_17f1aebf00010197xk.html"
+     ],
+     "confidence": "medium",
+     "img": {
+      "file": "img/sz-futian-shangrila.jpg",
+      "kind": "venue",
+      "author": "WAOSNMAH wocnaprm",
+      "license": "CC0",
+      "src": "https://commons.wikimedia.org/wiki/File:SZ_%E6%B7%B1%E5%9C%B3_Shenzhen_%E7%A6%8F%E7%94%B0_Futian_%E9%A6%99%E6%A0%BC%E9%87%8C%E6%8B%89%E9%85%92%E5%BA%97_Shangri-La_Hotel_June_2025_R12S_66.jpg"
+     }
+    },
+    {
+     "id": "sz-oneavenue",
+     "name": "卓悦中心 · 中央大街圣诞快闪",
+     "venue": "One Avenue 卓悦中心",
+     "kind": "mall",
+     "lng": 114.059962,
+     "lat": 22.540302,
+     "addr": "福田区深南大道2005号",
+     "free": true,
+     "fee": "",
+     "height_m": null,
+     "style": "中央大街8米兔朱迪+芥末熊圣诞快闪，平安夜飘雪",
+     "season": "2025 (往年)",
+     "dates": "往年12月5日至次年1月5日",
+     "lights": "unknown",
+     "photo": "中央大街兔朱迪前，连快闪一起拍",
+     "photo_time": "16:00后飘雪时段",
+     "say": "往年中央大街有圣诞快闪，平安夜和圣诞会飘雪",
+     "eat": [
+      "商场内餐厅"
+     ],
+     "sources": [
+      "https://www.szdaily.com/content/2025-12/10/content_31803370.htm",
+      "http://sz.bendibao.com/xiuxian/2025125/995465.shtm"
+     ],
+     "confidence": "medium",
+     "img": {
+      "file": "img/sz-oneavenue.jpg",
+      "kind": "venue",
+      "author": "ShenzhenPages",
+      "license": "CC BY-SA 4.0",
+      "src": "https://commons.wikimedia.org/wiki/File:Huawei_Store_at_One_Avenue_in_Shenzhen,_China.jpg"
+     }
+    }
+   ]
+  },
+  {
+   "id": "gz",
+   "name": "广州",
+   "center": [
+    113.30428,
+    23.12036
+   ],
+   "blurb": "天河路音乐盒到珠江边灯光节，再去沙面老街",
+   "best_time": "17:00 出发，18:30 灯光节开场",
+   "bgs": [
+    {
+     "file": "img/gz-bg-1.jpg",
+     "kind": "tree",
+     "author": "CRCHF",
+     "license": "CC BY-SA 3.0",
+     "src": "https://commons.wikimedia.org/wiki/File:Christmas_tree_at_Comic_City_20150102.jpg"
+    },
+    {
+     "file": "img/gz-bg-2.jpg",
+     "kind": "venue",
+     "author": "そらみみ",
+     "license": "CC BY-SA 4.0",
+     "src": "https://commons.wikimedia.org/wiki/File:Huacheng_Square_and_Canton_Tower_at_night_1.jpg"
+    },
+    {
+     "file": "img/gz-bg-3.jpg",
+     "kind": "venue",
+     "author": "PQ77wd",
+     "license": "CC BY-SA 4.0",
+     "src": "https://commons.wikimedia.org/wiki/File:Lighting_Tower_2_for_the_7th._Guangzhou_International_Light_Festival.jpg"
+    }
+   ],
+   "routes": [
+    {
+     "id": "gz-a",
+     "name": "天河路 · 音乐盒与声林",
+     "km": 2.7,
+     "mins": 69,
+     "start": {
+      "name": "天环广场北广场",
+      "lng": 113.31926,
+      "lat": 23.134818,
+      "how": "地铁1/3号线体育西路站B口"
+     },
+     "stops": [
+      "gz-parccentral",
+      "gz-tianhecity",
+      "gz-liuyun",
+      "gz-mandarin",
+      "gz-taikoohui"
+     ]
+    },
+    {
+     "id": "gz-b",
+     "name": "珠江新城 · 金树与灯光节",
+     "km": 3.7,
+     "mins": 82,
+     "start": {
+      "name": "天德广场户外",
+      "lng": 113.327373,
+      "lat": 23.116841,
+      "how": "地铁5号线猎德站"
+     },
+     "stops": [
+      "gz-tiande",
+      "gz-conrad",
+      "gz-haixinsha",
+      "gz-huacheng",
+      "gz-k11"
+     ]
+    }
+   ],
+   "trees": [
+    {
+     "id": "gz-parccentral",
+     "name": "天环 · 16米时光音乐盒",
+     "venue": "天环广场北广场",
+     "kind": "landmark",
+     "lng": 113.31926,
+     "lat": 23.134818,
+     "addr": "天河区天河路218号",
+     "free": true,
+     "fee": "17时后需免费预约",
+     "height_m": 16,
+     "style": "金色穹顶+旋转水晶球（非传统树）",
+     "season": "2026",
+     "dates": "11月20日—次年1月10日",
+     "lights": "17:00—22:00分时段",
+     "photo": "北广场正面，退远拍全穹顶",
+     "eat": [
+      "天河路商圈"
+     ],
+     "sources": [
+      "https://gd.sina.com.cn/news/gz/2026-11-20/detail-inizkqie3984449.shtml",
+      "http://news.10jqka.com.cn/20261205/c682574304.shtml"
+     ],
+     "confidence": "high",
+     "img": {
+      "file": "img/gz-parccentral.jpg",
+      "kind": "venue",
+      "author": "Wpcpey",
+      "license": "CC BY-SA 4.0",
+      "src": "https://commons.wikimedia.org/wiki/File:Parc_Central_Night_view_201606.jpg"
+     },
+     "photo_time": "17:00后亮灯",
+     "say": "16米金色穹顶音乐盒，不是传统树"
+    },
+    {
+     "id": "gz-taikoohui",
+     "name": "太古汇 · 6米声林星愿树",
+     "venue": "太古汇西门外",
+     "kind": "landmark",
+     "lng": 113.327121,
+     "lat": 23.136919,
+     "addr": "天河区天河路383号",
+     "free": true,
+     "fee": "",
+     "height_m": 6,
+     "style": "钟铃与管风琴声音树，整点报时",
+     "season": "2026",
+     "dates": "至次年1月3日",
+     "lights": "unknown",
+     "photo": "西门外正面竖拍树，进商场看声之森",
+     "eat": [
+      "太古汇MU层餐厅"
+     ],
+     "sources": [
+      "https://www.dotdotnews.com/a/202612/05/AP6b138831e4b076e7d571fcb0.html"
+     ],
+     "confidence": "high",
+     "img": {
+      "file": "img/gz-taikoohui.jpg",
+      "kind": "venue",
+      "author": "Dinkun Chen",
+      "license": "CC BY-SA 4.0",
+      "src": "https://commons.wikimedia.org/wiki/File:TAIKOO_HUI,_GUANGZHOU_(22).jpg"
+     },
+     "photo_time": "整点听报时",
+     "say": "6米声音树，钟铃和管风琴整点报时"
+    },
+    {
+     "id": "gz-tiande",
+     "name": "天德广场 · 九紫天德树",
+     "venue": "天德广场户外",
+     "kind": "landmark",
+     "lng": 113.327373,
+     "lat": 23.116841,
+     "addr": "天河区临江大道一带",
+     "free": true,
+     "fee": "",
+     "height_m": null,
+     "style": "紫色水晶折光主题树",
+     "season": "2026",
+     "dates": "2026年冬季",
+     "lights": "往年每晚19:00亮灯",
+     "photo": "户外广场靠江一侧，带珠江夜景",
+     "eat": [
+      "猎德一带餐厅"
+     ],
+     "sources": [
+      "https://gd.sina.com.cn/news/gz/2026-11-20/detail-inizkqie3984449.shtml",
+      "https://m.gz.bendibao.com/tour/364012.html"
+     ],
+     "confidence": "medium",
+     "img": null,
+     "photo_time": "往年19:00亮灯",
+     "say": "紫色水晶折光主题树"
+    },
+    {
+     "id": "gz-conrad",
+     "name": "康莱德酒店 · 广州塔同框巨树",
+     "venue": "广州康莱德酒店门口",
+     "kind": "hotel",
+     "lng": 113.326498,
+     "lat": 23.1185,
+     "addr": "天河区兴民路222号天汇广场",
+     "free": true,
+     "fee": "",
+     "height_m": null,
+     "style": "大型挂饰圣诞树，不定时飘雪",
+     "season": "2025 (往年)",
+     "dates": "2025年12月",
+     "lights": "往年18:30后亮灯",
+     "photo": "酒店门口往南拍，树和广州塔同框",
+     "eat": [
+      "天汇IGC餐饮"
+     ],
+     "sources": [
+      "https://m.gz.bendibao.com/tour/363991.html",
+      "https://www.sohu.com/a/959407071_121117451"
+     ],
+     "confidence": "medium",
+     "img": {
+      "file": "img/gz-conrad.jpg",
+      "kind": "venue",
+      "author": "Wpcpey",
+      "license": "CC BY 4.0",
+      "src": "https://commons.wikimedia.org/wiki/File:Conrad_Guangzhou_Lobby_2019.JPG"
+     },
+     "photo_time": "往年18:30后亮灯",
+     "say": "往年门口大树会飘雪，能和广州塔同框"
+    },
+    {
+     "id": "gz-k11",
+     "name": "K11 · 鎏金森林圣诞树",
+     "venue": "广州K11西门外",
+     "kind": "landmark",
+     "lng": 113.320887,
+     "lat": 23.120586,
+     "addr": "天河区珠江东路6号",
+     "free": true,
+     "fee": "",
+     "height_m": null,
+     "style": "金色森林艺术树，多年返场",
+     "season": "2025 (往年)",
+     "dates": "往年11月中—次年1月初",
+     "lights": "往年每晚17:00亮灯",
+     "photo": "L1西门外正面，竖拍金色树林",
+     "eat": [
+      "周大福金融中心一带"
+     ],
+     "sources": [
+      "https://m.gz.bendibao.com/tour/363991.html",
+      "https://m.winshang.com/news729446.html"
+     ],
+     "confidence": "medium",
+     "img": {
+      "file": "img/gz-k11.jpg",
+      "kind": "venue",
+      "author": "Wpcpey",
+      "license": "CC BY-SA 4.0",
+      "src": "https://commons.wikimedia.org/wiki/File:SEPHORA_in_K11_Guangzhou_2019.jpg"
+     },
+     "photo_time": "往年17:00亮灯",
+     "say": "往年金色森林艺术树，多年返场"
+    },
+    {
+     "id": "gz-huacheng",
+     "name": "花城广场 · 灯光节光影",
+     "venue": "花城广场",
+     "kind": "landmark",
+     "lng": 113.318984,
+     "lat": 23.122531,
+     "addr": "天河区珠江新城花城广场",
+     "free": true,
+     "fee": "",
+     "height_m": null,
+     "style": "广州国际灯光节装置（非树）",
+     "season": "2026",
+     "dates": "12月4日—14日",
+     "lights": "日落后",
+     "photo": "中轴线上南望，灯光和广州塔同框",
+     "eat": [
+      "K11、高德置地"
+     ],
+     "sources": [
+      "https://news.dayoo.com/guangzhou/202612/05/139995_55030762.htm"
+     ],
+     "confidence": "high",
+     "img": {
+      "file": "img/gz-huacheng.jpg",
+      "kind": "venue",
+      "author": "そらみみ",
+      "license": "CC BY-SA 4.0",
+      "src": "https://commons.wikimedia.org/wiki/File:Huacheng_Square_at_night_1.jpg"
+     },
+     "photo_time": "日落后",
+     "say": "广州国际灯光节装置，不是圣诞树"
+    },
+    {
+     "id": "gz-haixinsha",
+     "name": "海心沙 · 灯光节主会场",
+     "venue": "海心沙亚运公园",
+     "kind": "landmark",
+     "lng": 113.31864,
+     "lat": 23.114492,
+     "addr": "天河区海心沙亚运公园",
+     "free": true,
+     "fee": "免费但需实名预约",
+     "height_m": null,
+     "style": "灯光节主会场36组作品（非树）",
+     "season": "2026",
+     "dates": "12月4日—14日",
+     "lights": "18:30 / 19:45 / 21:00",
+     "photo": "看台高处，面向广州塔拍全场",
+     "eat": [
+      "花城广场周边"
+     ],
+     "sources": [
+      "https://news.dayoo.com/guangzhou/202612/05/139995_55030762.htm",
+      "https://m.21jingji.com/article/20261130/herald/4f8f2477d097c5e230fbe173cbca04b4.html"
+     ],
+     "confidence": "high",
+     "img": {
+      "file": "img/gz-haixinsha.jpg",
+      "kind": "venue",
+      "author": "Nissangeniss",
+      "license": "CC BY-SA 4.0",
+      "src": "https://commons.wikimedia.org/wiki/File:Asian%27s_Games_Park_of_Haixinsha_(20210630).jpg"
+     },
+     "photo_time": "18:30起看场次",
+     "say": "灯光节主会场，36组作品，不是树"
+    },
+    {
+     "id": "gz-lourdes",
+     "name": "沙面 · 哥特小楼",
+     "venue": "沙面大街14号老建筑",
+     "kind": "landmark",
+     "lng": 113.24238,
+     "lat": 23.110078,
+     "addr": "荔湾区沙面大街14号",
+     "free": true,
+     "fee": "",
+     "height_m": null,
+     "style": "法式哥特小老建筑（有没有树以现场为准）",
+     "season": "往年",
+     "dates": "unknown",
+     "lights": "unknown",
+     "photo": "沙面大街老建筑正门外，竖拍全立面",
+     "eat": [
+      "沙面西餐厅"
+     ],
+     "sources": [
+      "https://k.sina.cn/article_6526437033_p1850186a900100nqpg.html"
+     ],
+     "confidence": "low",
+     "img": {
+      "file": "img/gz-lourdes.jpg",
+      "kind": "venue",
+      "author": "善行者无疆",
+      "license": "CC BY 2.5",
+      "src": "https://commons.wikimedia.org/wiki/File:Shamian_Church_of_Our_Lady_of_Lourdes_Chapel_20221223-A.jpg"
+     },
+     "photo_time": "白天光线好",
+     "say": "沙面法式哥特小老建筑，有没有树以现场为准"
+    },
+    {
+     "id": "gz-whiteswan",
+     "name": "白天鹅宾馆 · 江畔园林圣诞树",
+     "venue": "白天鹅宾馆户外园林",
+     "kind": "hotel",
+     "lng": 113.237377,
+     "lat": 23.108514,
+     "addr": "荔湾区沙面南街1号",
+     "free": true,
+     "fee": "",
+     "height_m": null,
+     "style": "园林户外区大圣诞树和灯光",
+     "season": "2024 (往年)",
+     "dates": "unknown",
+     "lights": "unknown",
+     "photo": "户外江畔园林，树和江面同框",
+     "eat": [
+      "宾馆早茶"
+     ],
+     "sources": [
+      "https://flyert.com/forum.php?mod=viewthread&tid=3816261"
+     ],
+     "confidence": "low",
+     "img": {
+      "file": "img/gz-whiteswan.jpg",
+      "kind": "venue",
+      "author": "古海岸遗址",
+      "license": "CC BY-SA 4.0",
+      "src": "https://commons.wikimedia.org/wiki/File:Guangzhou_Liwan_Baitian%60e_Binguan_2024-09-30_17.14.37.jpg"
+     },
+     "photo_time": "天黑后灯更亮",
+     "say": "往年户外园林有大圣诞树和灯光"
+    },
+    {
+     "id": "gz-tianhecity",
+     "name": "天河城 · 北广场20米旋转木马",
+     "venue": "天河城",
+     "kind": "mall",
+     "lng": 113.31726,
+     "lat": 23.13505,
+     "addr": "天河区天河路208号",
+     "free": true,
+     "fee": "",
+     "height_m": 20,
+     "style": "冬季森林星河主题，北广场20米旋转木马，中庭星光",
+     "season": "2025 (往年)",
+     "dates": "往年12月",
+     "lights": "unknown",
+     "photo": "北广场退到马路边拍整座木马",
+     "photo_time": "天黑后",
+     "say": "往年冬季北广场摆20米旋转木马，配星河灯",
+     "eat": [
+      "商场内餐厅"
+     ],
+     "sources": [
+      "https://m.winshang.com/news737744.html"
+     ],
+     "confidence": "medium",
+     "img": {
+      "file": "img/gz-tianhecity.jpg",
+      "kind": "venue",
+      "author": "钉钉",
+      "license": "CC BY-SA 4.0",
+      "src": "https://commons.wikimedia.org/wiki/File:Teemall,_Guangzhou.jpg"
+     }
+    },
+    {
+     "id": "gz-liuyun",
+     "name": "六运小区 · 小店圣诞布置",
+     "venue": "六运小区",
+     "kind": "street",
+     "lng": 113.31761,
+     "lat": 23.13286,
+     "addr": "天河区天河南街道六运小区",
+     "free": true,
+     "fee": "",
+     "height_m": null,
+     "style": "咖啡店和小店门口各自摆圣诞树、挂彩灯",
+     "season": "2025 (往年)",
+     "dates": "往年12月",
+     "lights": "unknown",
+     "photo": "巷子里找店门口的小树拍",
+     "photo_time": "傍晚",
+     "say": "往年很多小店门口摆圣诞树，边逛边收集",
+     "eat": [
+      "六运小区咖啡店"
+     ],
+     "sources": [
+      "https://www.rednote.com/discovery/item/692c19ca000000001b025684"
+     ],
+     "confidence": "low",
+     "img": null
+    },
+    {
+     "id": "gz-mandarin",
+     "name": "广州文华东方 · 大堂圣诞树",
+     "venue": "广州文华东方酒店",
+     "kind": "hotel",
+     "lng": 113.327714,
+     "lat": 23.137186,
+     "addr": "天河区天河路389号（太古汇楼上）",
+     "free": true,
+     "fee": "",
+     "height_m": null,
+     "style": "酒店大堂摆圣诞树，对外开放拍照",
+     "season": "2025 (往年)",
+     "dates": "往年12月",
+     "lights": "unknown",
+     "photo": "大堂树前拍，别开闪光灯",
+     "photo_time": "任意时段",
+     "say": "往年大堂圣诞树对外开放，拍照别开闪光",
+     "eat": [
+      "太古汇餐厅"
+     ],
+     "sources": [
+      "https://www.xiaohongshu.com/explore/6952089d000000001e031f1e"
+     ],
+     "confidence": "low",
+     "img": {
+      "file": "img/gz-mandarin.jpg",
+      "kind": "venue",
+      "author": "Lệ Xuân",
+      "license": "CC BY-SA 4.0",
+      "src": "https://commons.wikimedia.org/wiki/File:170414_Mandarin_Oriental_Hotel,_Tianhe_Rd,_Guangzhou.jpg"
+     }
+    }
+   ]
+  },
+  {
+   "id": "cd",
+   "name": "成都",
+   "center": [
+    104.09129,
+    30.65061
+   ],
+   "blurb": "东大街两棵星愿树，到建设路的 18 米星光树",
+   "best_time": "17:00 出发，18:30 亮灯",
+   "bgs": [
+    {
+     "file": "img/cd-bg-1.jpg",
+     "kind": "venue",
+     "author": "Eftetf",
+     "license": "CC BY-SA 4.0",
+     "src": "https://commons.wikimedia.org/wiki/File:Taikoo_Li_Chengdu_%26_Daci_Temple_at_Night.jpg"
+    },
+    {
+     "file": "img/cd-bg-2.jpg",
+     "kind": "venue",
+     "author": "BenBen",
+     "license": "CC BY 1.0",
+     "src": "https://commons.wikimedia.org/wiki/File:Chunxilu.jpeg"
+    },
+    {
+     "file": "img/cd-bg-3.jpg",
+     "kind": "venue",
+     "author": "No machine-readable author provided. BenBen assumed (based on copyright claims).",
+     "license": "CC BY-SA 3.0",
+     "src": "https://commons.wikimedia.org/wiki/File:CHUNXILU.jpg"
+    }
+   ],
+   "routes": [
+    {
+     "id": "cd-b",
+     "name": "东大街 · 两棵星愿树",
+     "km": 1.0,
+     "mins": 26,
+     "start": {
+      "name": "成都光环购物公园户外",
+      "lng": 104.108961,
+      "lat": 30.637999,
+      "how": "地铁2号线东大路站G口"
+     },
+     "stops": [
+      "cd-guanghuan",
+      "cd-icd"
+     ]
+    },
+    {
+     "id": "cd-d",
+     "name": "建设路 · 18米星光树",
+     "km": 4.4,
+     "mins": 80,
+     "start": {
+      "name": "成都SM广场1号门外",
+      "lng": 104.1118,
+      "lat": 30.669,
+      "how": "建设南路SM广场公交站"
+     },
+     "stops": [
+      "cd-sm",
+      "cd-binjiang-tianjie",
+      "cd-mixc"
+     ]
+    }
+   ],
+   "trees": [
+    {
+     "id": "cd-ifs",
+     "name": "IFS · 17米户外星光树",
+     "venue": "成都IFS七层雕塑庭院",
+     "kind": "landmark",
+     "lng": 104.079069,
+     "lat": 30.657727,
+     "addr": "锦江区红星路三段1号",
+     "free": true,
+     "fee": "",
+     "height_m": 17,
+     "style": "数千颗可编程LED星光",
+     "season": "2026",
+     "dates": "11月27日起",
+     "lights": "夜间闪烁",
+     "photo": "7层屋顶庭院，树和爬墙熊猫同框",
+     "eat": [
+      "春熙路小吃"
+     ],
+     "sources": [
+      "https://www.sohu.com/a/1110261187_122066679"
+     ],
+     "confidence": "high",
+     "img": {
+      "file": "img/cd-ifs.jpg",
+      "kind": "venue",
+      "author": "David Xuang",
+      "license": "CC BY-SA 4.0",
+      "src": "https://commons.wikimedia.org/wiki/File:The_panda_at_IFS_Chengdu_from_Hongxing_Road.jpg"
+     },
+     "photo_time": "天黑后星光闪",
+     "say": "17米户外树，由数千颗可编程LED组成"
+    },
+    {
+     "id": "cd-taikooli",
+     "name": "太古里 · 蒸汽朋克时光飞艇",
+     "venue": "成都远洋太古里",
+     "kind": "landmark",
+     "lng": 104.0805,
+     "lat": 30.6558,
+     "addr": "锦江区中纱帽街8号",
+     "free": true,
+     "fee": "",
+     "height_m": null,
+     "style": "时光飞艇装置（非树）",
+     "season": "2026",
+     "dates": "至次年1月3日",
+     "lights": "夜间灯束",
+     "photo": "漫广场回头拍，飞艇和大慈寺同框",
+     "eat": [
+      "太古里咖啡"
+     ],
+     "sources": [
+      "https://weibo.com/2/detail/5367647249105592"
+     ],
+     "confidence": "medium",
+     "img": {
+      "file": "img/cd-taikooli.jpg",
+      "kind": "venue",
+      "author": "EditQ",
+      "license": "CC0",
+      "src": "https://commons.wikimedia.org/wiki/File:Sino-Ocean_Taikoo_Li_Chengdu_1.jpg"
+     },
+     "photo_time": "天黑后灯束亮",
+     "say": "蒸汽朋克时光飞艇装置，不是树"
+    },
+    {
+     "id": "cd-guanghuan",
+     "name": "光环购物公园 · 16米万灯星愿树",
+     "venue": "成都光环购物公园户外",
+     "kind": "landmark",
+     "lng": 104.108961,
+     "lat": 30.637999,
+     "addr": "锦江区东大街东大路段333号",
+     "free": true,
+     "fee": "",
+     "height_m": 16,
+     "style": "10万颗星灯组成+星幕市集",
+     "season": "2026",
+     "dates": "11月13日起",
+     "lights": "每晚18:30亮灯",
+     "photo": "户外公园区正面，退远竖拍全树",
+     "eat": [
+      "星幕市集"
+     ],
+     "sources": [
+      "https://m.cd.bendibao.com/xiuxian/216461.shtm"
+     ],
+     "confidence": "medium",
+     "img": {
+      "file": "img/cd-guanghuan.jpg",
+      "kind": "venue",
+      "author": "来斤小仓鼠吧",
+      "license": "CC BY-SA 4.0",
+      "src": "https://commons.wikimedia.org/wiki/File:Hall_of_Chengdu_Global_Center.jpeg"
+     },
+     "photo_time": "18:30亮灯后",
+     "say": "16米树由10万颗星灯组成，旁有市集"
+    },
+    {
+     "id": "cd-icd",
+     "name": "环贸ICD · 8米音乐旋转树",
+     "venue": "成都环贸广场ICD",
+     "kind": "landmark",
+     "lng": 104.112569,
+     "lat": 30.63273,
+     "addr": "锦江区东大街",
+     "free": true,
+     "fee": "",
+     "height_m": 8,
+     "style": "会旋转的音乐圣诞树",
+     "season": "2026",
+     "dates": "11月13日起",
+     "lights": "unknown",
+     "photo": "L2中庭或西广场，等树转起来拍",
+     "eat": [
+      "东大街一带餐厅"
+     ],
+     "sources": [
+      "https://m.cd.bendibao.com/xiuxian/216465.shtm",
+      "https://m.cd.bendibao.com/xiuxian/216461.shtm"
+     ],
+     "confidence": "medium",
+     "img": null,
+     "photo_time": "天黑后灯更亮",
+     "say": "8米音乐圣诞树，会旋转"
+    },
+    {
+     "id": "cd-pinganqiao",
+     "name": "平安桥老院子 · 院中圣诞树",
+     "venue": "西华门街老院子",
+     "kind": "landmark",
+     "lng": 104.059323,
+     "lat": 30.666368,
+     "addr": "青羊区西华门街25号",
+     "free": true,
+     "fee": "",
+     "height_m": null,
+     "style": "院子中央高大圣诞树，旁有雕像",
+     "season": "2024 (往年)",
+     "dates": "unknown",
+     "lights": "unknown",
+     "photo": "院内雕像前，树和雕像同框",
+     "eat": [
+      "人民公园鹤鸣茶社"
+     ],
+     "sources": [
+      "https://news.qq.com/rain/a/20241225A09PVM00"
+     ],
+     "confidence": "low",
+     "img": {
+      "file": "img/cd-pinganqiao.jpg",
+      "kind": "venue",
+      "author": "BODHICITTA",
+      "license": "CC BY 2.0",
+      "src": "https://commons.wikimedia.org/wiki/File:Cathedral_of_the_Immaculate_Conception_in_Chengdu.jpg"
+     },
+     "photo_time": "天黑后灯更亮",
+     "say": "往年院中立高大圣诞树，旁有雕像"
+    },
+    {
+     "id": "cd-raffles",
+     "name": "来福士 · 12米星光冰晶树",
+     "venue": "成都来福士广场",
+     "kind": "landmark",
+     "lng": 104.065336,
+     "lat": 30.634076,
+     "addr": "武侯区人民南路四段3号",
+     "free": true,
+     "fee": "",
+     "height_m": 12,
+     "style": "冰晶树顶有星+白色森林阶梯",
+     "season": "2026",
+     "dates": "12月5日亮灯，飘雪至1月1日",
+     "lights": "飘雪日17:00—20:00",
+     "photo": "2F水景平台，正面拍树和阶梯",
+     "eat": [
+      "雪顶星愿集市"
+     ],
+     "sources": [
+      "https://m.cd.bendibao.com/xiuxian/216459.shtm"
+     ],
+     "confidence": "high",
+     "img": {
+      "file": "img/cd-raffles.jpg",
+      "kind": "venue",
+      "author": "来斤小仓鼠吧",
+      "license": "CC BY-SA 4.0",
+      "src": "https://commons.wikimedia.org/wiki/File:Raffles_City_Chengdu_01.jpg"
+     },
+     "photo_time": "飘雪日17:00后",
+     "say": "12米冰晶树，树顶有星，配白色森林阶梯"
+    },
+    {
+     "id": "cd-sm",
+     "name": "SM广场 · 18米星光树",
+     "venue": "成都SM广场1号门外",
+     "kind": "landmark",
+     "lng": 104.1118,
+     "lat": 30.669,
+     "addr": "成华区二环路东二段29号",
+     "free": true,
+     "fee": "",
+     "height_m": 18,
+     "style": "星光圣诞树，星光蜜境主题",
+     "season": "2026",
+     "dates": "11月21日起",
+     "lights": "12/19—20、24—25有飘雪",
+     "photo": "1号门外广场，退远竖拍整棵树",
+     "eat": [
+      "建设路美食街"
+     ],
+     "sources": [
+      "https://m.cd.bendibao.com/xiuxian/216465.shtm",
+      "https://m.cd.bendibao.com/xiuxian/216463.shtm"
+     ],
+     "confidence": "medium",
+     "img": null,
+     "photo_time": "飘雪日傍晚",
+     "say": "18米星光圣诞树，星光蜜境主题"
+    },
+    {
+     "id": "cd-mixc",
+     "name": "万象城 · 万象广场圣诞树",
+     "venue": "成都万象城万象广场",
+     "kind": "landmark",
+     "lng": 104.112756,
+     "lat": 30.651204,
+     "addr": "成华区双庆路8号",
+     "free": true,
+     "fee": "",
+     "height_m": null,
+     "style": "往年蓝色调大树配白色星星灯",
+     "season": "2022 (往年)",
+     "dates": "unknown",
+     "lights": "unknown",
+     "photo": "万象广场退远，竖拍整棵树",
+     "eat": [
+      "万象城餐饮"
+     ],
+     "sources": [
+      "https://k.sina.cn/article_2304042662_8954e6a601900d1bw.html"
+     ],
+     "confidence": "low",
+     "img": {
+      "file": "img/cd-mixc.jpg",
+      "kind": "venue",
+      "author": "CTUTFU333",
+      "license": "CC BY-SA 4.0",
+      "src": "https://commons.wikimedia.org/wiki/File:Mixc_Chengdu.jpg"
+     },
+     "photo_time": "天黑后灯更亮",
+     "say": "往年蓝色调大树，挂白色星星灯"
+    },
+    {
+     "id": "cd-skp",
+     "name": "SKP · 下沉广场冬日森林",
+     "venue": "成都SKP下沉广场",
+     "kind": "landmark",
+     "lng": 104.067875,
+     "lat": 30.57145,
+     "addr": "高新区天府大道北段2001号",
+     "free": true,
+     "fee": "",
+     "height_m": null,
+     "style": "2025年冬日森林主题",
+     "season": "2025 (往年)",
+     "dates": "unknown",
+     "lights": "unknown",
+     "photo": "下沉广场水幕盒子前，平拍布景",
+     "eat": [
+      "交子公园商圈"
+     ],
+     "sources": [
+      "https://m.sohu.com/a/972492165_120578424"
+     ],
+     "confidence": "low",
+     "img": {
+      "file": "img/cd-skp.jpg",
+      "kind": "venue",
+      "author": "Mrsabuydee",
+      "license": "CC BY 4.0",
+      "src": "https://commons.wikimedia.org/wiki/File:Chengdu_SKP.jpg"
+     },
+     "photo_time": "天黑后灯更亮",
+     "say": "2025年是冬日森林主题布景"
+    },
+    {
+     "id": "cd-binjiang-tianjie",
+     "name": "龙湖滨江天街 · 18米麻将圣诞树",
+     "venue": "龙湖成都滨江天街",
+     "kind": "mall",
+     "lng": 104.122544,
+     "lat": 30.667786,
+     "addr": "成华区成华大道杉板桥路266号（3号门外广场）",
+     "free": true,
+     "fee": "",
+     "height_m": 18,
+     "style": "层叠立方体LED巨树，屏幕轮播“中”“发”麻将图案，周边雪屋木屋市集",
+     "season": "2025 (往年)",
+     "dates": "往年11月下旬至圣诞，周末及24日晚有人工飘雪",
+     "lights": "unknown",
+     "photo": "3号门外广场正面退远拍整树",
+     "photo_time": "19:00后看飘雪",
+     "say": "往年用麻将块堆的18米LED圣诞树",
+     "eat": [
+      "商场内餐厅"
+     ],
+     "sources": [
+      "https://news.qq.com/rain/a/20250930A08D9A00",
+      "https://m.cd.bendibao.com/xiuxian/203524.shtm"
+     ],
+     "confidence": "high",
+     "img": null
+    }
+   ]
+  },
+  {
+   "id": "qd",
+   "name": "青岛",
+   "center": [
+    120.34346,
+    36.06024
+   ],
+   "blurb": "红瓦老城老建筑到海边灯塔，带着海风找树",
+   "best_time": "15:30 出发，17:00 灯塔边点灯",
+   "bgs": [
+    {
+     "file": "img/qd-bg-1.jpg",
+     "kind": "venue",
+     "author": "hani.img",
+     "license": "CC BY 2.0",
+     "src": "https://commons.wikimedia.org/wiki/File:Qingdao_at_night.jpg"
+    },
+    {
+     "file": "img/qd-bg-2.jpg",
+     "kind": "venue",
+     "author": "Hessel4321",
+     "license": "CC BY-SA 4.0",
+     "src": "https://commons.wikimedia.org/wiki/File:Qingdao_city_night_scene_from_Fushan_Bay.jpg"
+    },
+    {
+     "file": "img/qd-bg-3.jpg",
+     "kind": "venue",
+     "author": "Castelfranco at Russian Wikipedia (Дмитрий Фиронов)",
+     "license": "CC BY-SA 3.0",
+     "src": "https://commons.wikimedia.org/wiki/File:Night_Qingdao.JPG"
+    }
+   ],
+   "routes": [
+    {
+     "id": "qd-b",
+     "name": "信号山下 · 老城到灯塔",
+     "km": 4.8,
+     "mins": 92,
+     "start": {
+      "name": "江苏路基督教堂",
+      "lng": 120.32312,
+      "lat": 36.06503,
+      "how": "地铁3/4号线人民会堂站"
+     },
+     "stops": [
+      "qd-jiangsu",
+      "qd-catholic",
+      "qd-yinyu",
+      "qd-jazz"
+     ]
+    },
+    {
+     "id": "qd-c",
+     "name": "太平角 · 商场大树到海边",
+     "km": 3.4,
+     "mins": 84,
+     "start": {
+      "name": "青岛万象城L1中庭",
+      "lng": 120.37237,
+      "lat": 36.06707,
+      "how": "地铁2/3号线五四广场站"
+     },
+     "stops": [
+      "qd-mixc",
+      "qd-mixc-park",
+      "qd-haitian-mall",
+      "qd-xingxing",
+      "qd-wintertown",
+      "qd-sof"
+     ]
+    }
+   ],
+   "trees": [
+    {
+     "id": "qd-yinyu",
+     "name": "银鱼巷 · 带窗户的圣诞树",
+     "venue": "银鱼巷",
+     "kind": "shop",
+     "lng": 120.30939,
+     "lat": 36.06701,
+     "addr": "市南区宁阳路与寿康路交汇处",
+     "free": true,
+     "fee": "",
+     "height_m": null,
+     "style": "带窗户的树，复古小店圣诞装饰",
+     "season": "2025 (往年)",
+     "dates": "12月",
+     "lights": "unknown",
+     "photo": "巷北口往里拍，树和小店同框",
+     "eat": [
+      "巷内咖啡馆"
+     ],
+     "sources": [
+      "https://m.qd.bendibao.com/xiuxian/100048.shtm"
+     ],
+     "confidence": "medium",
+     "img": null,
+     "photo_time": "天黑后灯更亮",
+     "say": "往年有带窗户的树和复古小店装饰"
+    },
+    {
+     "id": "qd-catholic",
+     "name": "浙江路 · 哥特双塔广场",
+     "venue": "浙江路双塔老建筑广场",
+     "kind": "landmark",
+     "lng": 120.31565,
+     "lat": 36.06801,
+     "addr": "市南区浙江路15号",
+     "free": true,
+     "fee": "进馆10元，广场免费",
+     "height_m": null,
+     "style": "哥特双塔（门前有没有树以现场为准）",
+     "season": "往年",
+     "dates": "12月",
+     "lights": "外立面灯光",
+     "photo": "广场台阶下，仰拍哥特双塔",
+     "eat": [
+      "劈柴院小吃"
+     ],
+     "sources": [
+      "https://m.qd.bendibao.com/xiuxian/80465.shtm"
+     ],
+     "confidence": "low",
+     "img": {
+      "file": "img/qd-catholic.jpg",
+      "kind": "venue",
+      "author": "Windmemories",
+      "license": "CC BY-SA 4.0",
+      "src": "https://commons.wikimedia.org/wiki/File:20151213_St._Michael%27s_Cathedral,_Qingdao_01.jpg"
+     },
+     "photo_time": "傍晚灯亮时",
+     "say": "哥特双塔老建筑，门前有没有树以现场为准"
+    },
+    {
+     "id": "qd-jiangsu",
+     "name": "江苏路老钟楼 · 平安夜彩灯树",
+     "venue": "江苏路钟楼老建筑",
+     "kind": "landmark",
+     "lng": 120.32312,
+     "lat": 36.06503,
+     "addr": "市南区江苏路15号",
+     "free": true,
+     "fee": "",
+     "height_m": null,
+     "style": "往年院内外彩灯和圣诞树",
+     "season": "往年",
+     "dates": "平安夜崇拜",
+     "lights": "彩灯",
+     "photo": "院门外仰拍钟楼",
+     "eat": [
+      "信号山下咖啡"
+     ],
+     "sources": [
+      "https://qingdaochurch.com/news_detail.asp?AutoID=4395",
+      "https://www.qingdaochurch.com/news_detail.asp?AutoID=5327"
+     ],
+     "confidence": "low",
+     "img": {
+      "file": "img/qd-jiangsu.jpg",
+      "kind": "venue",
+      "author": "StefanTsingtauer",
+      "license": "CC BY-SA 4.0",
+      "src": "https://commons.wikimedia.org/wiki/File:%E9%9D%92%E5%B2%9B%E6%B1%9F%E8%8B%8F%E8%B7%AF%E5%9F%BA%E7%9D%A3%E6%95%99%E5%A0%82_2014-01-23.jpg"
+     },
+     "photo_time": "天黑后灯更亮",
+     "say": "往年平安夜院内外有彩灯和圣诞树"
+    },
+    {
+     "id": "qd-jazz",
+     "name": "小青岛爵士小镇 · 灯塔下巨树",
+     "venue": "琴屿路小青岛",
+     "kind": "market",
+     "lng": 120.32492,
+     "lat": 36.05331,
+     "addr": "市南区琴屿路",
+     "free": true,
+     "fee": "部分项目收费",
+     "height_m": null,
+     "style": "以海和灯塔为背景的巨树+下雪圣诞屋",
+     "season": "2025 (往年)",
+     "dates": "2025年11月27日—2026年1月2日",
+     "lights": "17:00 点灯",
+     "photo": "琴屿路堤岸回望，树和灯塔同框",
+     "eat": [
+      "琴屿路市集"
+     ],
+     "sources": [
+      "https://m.qd.bendibao.com/xiuxian/100048.shtm",
+      "https://view.inews.qq.com/a/20251224A06OJO00"
+     ],
+     "confidence": "medium",
+     "img": {
+      "file": "img/qd-jazz.jpg",
+      "kind": "venue",
+      "author": "StefanTsingtauer",
+      "license": "CC BY-SA 4.0",
+      "src": "https://commons.wikimedia.org/wiki/File:%E5%B0%8F%E9%9D%92%E5%B2%9B%E7%81%AF%E5%A1%94_Leuchtturm_Insel_Xiaoqingdao%EF%BC%8CQingdao.jpg"
+     },
+     "photo_time": "往年17:00点灯",
+     "say": "往年海边巨树，背景是小青岛灯塔"
+    },
+    {
+     "id": "qd-mixc",
+     "name": "青岛万象城 · 13米坚果镇树",
+     "venue": "青岛万象城L1中庭",
+     "kind": "landmark",
+     "lng": 120.37237,
+     "lat": 36.06707,
+     "addr": "市南区山东路6号",
+     "free": true,
+     "fee": "",
+     "height_m": 13,
+     "style": "坚果镇主题，小松鼠巨树",
+     "season": "2025 (往年)",
+     "dates": "2025年11月27日起",
+     "lights": "平安夜18:30管弦乐",
+     "photo": "L1中庭正面拍，或楼上栏杆俯拍",
+     "eat": [
+      "二期北区L4酒肆"
+     ],
+     "sources": [
+      "https://m.qd.bendibao.com/xiuxian/100019.shtm",
+      "https://news.qq.com/rain/a/20251223A06L1W00"
+     ],
+     "confidence": "high",
+     "img": null,
+     "photo_time": "天黑后灯更亮",
+     "say": "往年13米坚果镇树，挂小松鼠"
+    },
+    {
+     "id": "qd-mixc-park",
+     "name": "万象城外广场 · 雪屋树林",
+     "venue": "青岛万象城外广场",
+     "kind": "market",
+     "lng": 120.3735,
+     "lat": 36.0662,
+     "addr": "市南区山东路6号外广场2、3号门",
+     "free": true,
+     "fee": "",
+     "height_m": null,
+     "style": "约3000㎡雪松林加雪屋",
+     "season": "2025 (往年)",
+     "dates": "12月19日—28日市集",
+     "lights": "傍晚亮灯",
+     "photo": "山东路外广场，雪屋和树林同框",
+     "eat": [
+      "市集热饮"
+     ],
+     "sources": [
+      "https://m.qd.bendibao.com/xiuxian/100019.shtm"
+     ],
+     "confidence": "medium",
+     "img": null,
+     "photo_time": "傍晚亮灯后",
+     "say": "往年约3000㎡雪松林配雪屋"
+    },
+    {
+     "id": "qd-wintertown",
+     "name": "冬日小镇 · 领事馆旧址点灯",
+     "venue": "比利时领事馆旧址",
+     "kind": "market",
+     "lng": 120.3572,
+     "lat": 36.0524,
+     "addr": "市南区太平角一路21号",
+     "free": false,
+     "fee": "门票约24.9元（含代金券）",
+     "height_m": null,
+     "style": "点灯仪式+木屋市集",
+     "season": "2025 (往年)",
+     "dates": "2025年11月27日—12月28日 周四至日",
+     "lights": "17:00、18:00、19:00 亮灯",
+     "photo": "院内木屋前，带上领事馆旧址",
+     "eat": [
+      "市集小吃"
+     ],
+     "sources": [
+      "https://m.qd.bendibao.com/xiuxian/54635.shtm"
+     ],
+     "confidence": "medium",
+     "img": null,
+     "photo_time": "往年17:00点灯",
+     "say": "往年旧领事馆院里点灯，有木屋市集"
+    },
+    {
+     "id": "qd-xingxing",
+     "name": "遇见米兰 · 星星市集庭院",
+     "venue": "青岛遇见米兰",
+     "kind": "market",
+     "lng": 120.359,
+     "lat": 36.0525,
+     "addr": "市南区湛山二路2号甲",
+     "free": true,
+     "fee": "",
+     "height_m": null,
+     "style": "串灯烛光庭院市集（树未写明）",
+     "season": "2025 (往年)",
+     "dates": "2025年11月21日—12月24日 周五至日",
+     "lights": "串灯",
+     "photo": "庭院入口，串灯和庭院一起拍",
+     "eat": [
+      "热红酒、可露丽"
+     ],
+     "sources": [
+      "https://m.qd.bendibao.com/xiuxian/100019.shtm"
+     ],
+     "confidence": "low",
+     "img": null,
+     "photo_time": "天黑后串灯亮",
+     "say": "往年串灯烛光庭院市集，树未写明"
+    },
+    {
+     "id": "qd-sof",
+     "name": "Sof Cafe · 海边圣诞树",
+     "venue": "太平角Sof Cafe",
+     "kind": "shop",
+     "lng": 120.356,
+     "lat": 36.0506,
+     "addr": "市南区太平角一路33号东",
+     "free": true,
+     "fee": "",
+     "height_m": null,
+     "style": "礁石海边的圣诞树",
+     "season": "2025 (往年)",
+     "dates": "12月",
+     "lights": "蓝调时刻",
+     "photo": "店外海边，树和海一起横拍",
+     "eat": [
+      "Sof Cafe 人均约90元"
+     ],
+     "sources": [
+      "https://www.xiaohongshu.com/explore/693f92ff000000001e00e0ed",
+      "https://zhuanlan.zhihu.com/p/14610496663"
+     ],
+     "confidence": "medium",
+     "img": null,
+     "photo_time": "傍晚蓝调时分",
+     "say": "往年礁石海边摆的圣诞树"
+    },
+    {
+     "id": "qd-yuehui",
+     "name": "悦荟广场 · 2F打卡树",
+     "venue": "青岛悦荟广场",
+     "kind": "landmark",
+     "lng": 120.35653,
+     "lat": 36.10566,
+     "addr": "市北区人民路269号",
+     "free": true,
+     "fee": "",
+     "height_m": null,
+     "style": "商场圣诞打卡装置",
+     "season": "2025 (往年)",
+     "dates": "至2026年1月3日",
+     "lights": "unknown",
+     "photo": "2F必胜客门口，正面拍装置",
+     "eat": [
+      "商场内餐厅"
+     ],
+     "sources": [
+      "https://news.qq.com/rain/a/20251223A06L1W00"
+     ],
+     "confidence": "low",
+     "img": null,
+     "photo_time": "天黑后灯更亮",
+     "say": "往年商场2F的圣诞打卡装置"
+    },
+    {
+     "id": "qd-haitian-mall",
+     "name": "海天MALL · 中庭圣诞树与市集",
+     "venue": "海天MALL（海天中心）",
+     "kind": "mall",
+     "lng": 120.364257,
+     "lat": 36.056569,
+     "addr": "市南区香港西路48号",
+     "free": true,
+     "fee": "",
+     "height_m": null,
+     "style": "中庭彩色巨型圣诞树，入夜亮灯，旁有圣诞市集摊位",
+     "season": "2025 (往年)",
+     "dates": "往年12月13-14日、20-28日市集 10:00-20:00",
+     "lights": "unknown",
+     "photo": "1楼中庭俯拍树和市集",
+     "photo_time": "入夜亮灯后",
+     "say": "往年中庭有彩色大圣诞树和圣诞市集",
+     "eat": [
+      "商场内餐厅"
+     ],
+     "sources": [
+      "https://zhuanlan.zhihu.com/p/1976293553681487800"
+     ],
+     "confidence": "medium",
+     "img": null
+    },
+    {
+     "id": "qd-yibao",
+     "name": "怡堡小镇 · 德式冬日市集大树",
+     "venue": "怡堡酒店（龙马社·怡堡戏剧度假区）",
+     "kind": "market",
+     "lng": 120.328174,
+     "lat": 36.06546,
+     "addr": "市南区龙山路26号",
+     "free": true,
+     "fee": "",
+     "height_m": null,
+     "style": "涂鸦小木屋围着超大圣诞树，热红酒和Live乐队",
+     "season": "2024 (往年)",
+     "dates": "往年12月20日至元旦",
+     "lights": "unknown",
+     "photo": "庭院木屋前拍大树",
+     "photo_time": "傍晚乐队开唱",
+     "say": "往年庭院里有木屋市集和超大圣诞树",
+     "eat": [
+      "市集热红酒"
+     ],
+     "sources": [
+      "https://m.qd.bendibao.com/xiuxian/96113.shtm",
+      "https://qd.ifeng.com/c/8fpl2PMuW0o"
+     ],
+     "confidence": "low",
+     "img": null
+    }
+   ]
+  },
+  {
+   "id": "tj",
+   "name": "天津",
+   "center": [
+    117.19559,
+    39.12696
+   ],
+   "blurb": "老建筑、洋楼和海河，树少但夜景足",
+   "best_time": "16:30 出发，海河边看亮灯",
+   "bgs": [
+    {
+     "file": "img/tj-bg-1.jpg",
+     "kind": "venue",
+     "author": "kele_jb1984",
+     "license": "CC BY-SA 2.0",
+     "src": "https://commons.wikimedia.org/wiki/File:%E7%82%AB%E5%BD%A9%E6%B4%A5%E9%97%A86Tianjin_Jinwan_Plaza.jpg"
+    },
+    {
+     "file": "img/tj-bg-2.jpg",
+     "kind": "venue",
+     "author": "马士雯",
+     "license": "CC BY-SA 2.0",
+     "src": "https://commons.wikimedia.org/wiki/File:Jinwan_Plaza,_Haihe_River,_Tianjin.jpg"
+    }
+   ],
+   "routes": [
+    {
+     "id": "tj-a",
+     "name": "金街到海河 · 商场大树",
+     "km": 3.9,
+     "mins": 79,
+     "start": {
+      "name": "天津恒隆广场L1中庭",
+      "lng": 117.194,
+      "lat": 39.12673,
+      "how": "地铁1/3号线营口道站"
+     },
+     "stops": [
+      "tj-hanglung",
+      "tj-fourseasons",
+      "tj-xikai",
+      "tj-stregis"
+     ]
+    },
+    {
+     "id": "tj-b",
+     "name": "五大道到小白楼 · 洋楼灯树",
+     "km": 3.1,
+     "mins": 63,
+     "start": {
+      "name": "民园广场",
+      "lng": 117.19869,
+      "lat": 39.11132,
+      "how": "地铁1号线小白楼站"
+     },
+     "stops": [
+      "tj-minyuan",
+      "tj-fourseasons",
+      "tj-ritz"
+     ]
+    },
+    {
+     "id": "tj-c",
+     "name": "海河两岸 · 灯光到津湾",
+     "km": 3.5,
+     "mins": 74,
+     "start": {
+      "name": "恒隆广场",
+      "lng": 117.194,
+      "lat": 39.12673,
+      "how": "狮子林桥东头公交站"
+     },
+     "stops": [
+      "tj-hanglung",
+      "tj-stregis",
+      "tj-yifeng",
+      "tj-jinwan"
+     ]
+    }
+   ],
+   "trees": [
+    {
+     "id": "tj-xikai",
+     "name": "西开 · 三圆顶老建筑广场",
+     "venue": "滨江道尽头老建筑前广场",
+     "kind": "landmark",
+     "lng": 117.18761,
+     "lat": 39.11704,
+     "addr": "和平区西宁道9号",
+     "free": true,
+     "fee": "",
+     "height_m": null,
+     "style": "罗马式三圆顶（门前有没有树以现场为准）",
+     "season": "2025 (往年)",
+     "dates": "12月下旬",
+     "lights": "外立面夜景灯",
+     "photo": "滨江道尽头，正对老建筑拍全立面",
+     "eat": [
+      "滨江道小吃"
+     ],
+     "sources": [
+      "https://m.tj.bendibao.com/jieri/57086_2.shtm",
+      "https://s.visitbeijing.com.cn/attraction/120428"
+     ],
+     "confidence": "low",
+     "img": {
+      "file": "img/tj-xikai.jpg",
+      "kind": "venue",
+      "author": "Regina800809",
+      "license": "CC BY-SA 3.0",
+      "src": "https://commons.wikimedia.org/wiki/File:St._Joseph_Cathedral_(Tianjin).JPG"
+     },
+     "photo_time": "天黑后外立面亮",
+     "say": "罗马式三圆顶老建筑，门前有没有树以现场为准"
+    },
+    {
+     "id": "tj-hanglung",
+     "name": "恒隆广场 · 中庭圣诞树",
+     "venue": "天津恒隆广场L1中庭",
+     "kind": "landmark",
+     "lng": 117.194,
+     "lat": 39.12673,
+     "addr": "和平区兴安路166号",
+     "free": true,
+     "fee": "",
+     "height_m": null,
+     "style": "2025年冰雪小镇主题中庭",
+     "season": "2025 (往年)",
+     "dates": "2025年约11月29日起",
+     "lights": "中庭灯",
+     "photo": "L1中庭正面，退远拍整个布景",
+     "eat": [
+      "商场内餐厅"
+     ],
+     "sources": [
+      "https://www.sina.cn/media/5109202031",
+      "http://m.winshang.com/news719880.html"
+     ],
+     "confidence": "medium",
+     "img": null,
+     "photo_time": "天黑后灯更亮",
+     "say": "2025年是冰雪小镇主题中庭"
+    },
+    {
+     "id": "tj-stregis",
+     "name": "瑞吉金融街 · 喷泉大堂巨树",
+     "venue": "天津瑞吉金融街酒店大堂",
+     "kind": "hotel",
+     "lng": 117.19133,
+     "lat": 39.12834,
+     "addr": "和平区张自忠路158号",
+     "free": true,
+     "fee": "",
+     "height_m": null,
+     "style": "大堂巨型树配喷泉",
+     "season": "往年",
+     "dates": "12月",
+     "lights": "unknown",
+     "photo": "大堂喷泉旁，树和喷泉同框",
+     "eat": [
+      "海河畔餐厅"
+     ],
+     "sources": [
+      "http://tj.sina.cn/syzx/wy/2018-12-07/detail-ihprknvt5910078.d.html"
+     ],
+     "confidence": "low",
+     "img": {
+      "file": "img/tj-stregis.jpg",
+      "kind": "venue",
+      "author": "墨色鲜艳",
+      "license": "CC BY 2.0",
+      "src": "https://commons.wikimedia.org/wiki/File:%E5%A4%A9%E6%B4%A5%E6%B5%B7%E6%B2%B3%E6%B4%A5%E9%97%A8%E5%BB%BA%E7%AD%91%E7%BE%A4.jpg"
+     },
+     "photo_time": "天黑后灯更亮",
+     "say": "往年大堂立巨型树，旁边是喷泉"
+    },
+    {
+     "id": "tj-jinwan",
+     "name": "津湾广场 · 北欧许愿树",
+     "venue": "津湾广场",
+     "kind": "landmark",
+     "lng": 117.20301,
+     "lat": 39.13193,
+     "addr": "和平区解放北路48号",
+     "free": true,
+     "fee": "冰场另收费",
+     "height_m": null,
+     "style": "北欧小镇风许愿树和生命之树灯",
+     "season": "2024 (往年)",
+     "dates": "2024年12月22日起",
+     "lights": "傍晚",
+     "photo": "海河边平台，树和河景同框",
+     "eat": [
+      "解放北路咖啡"
+     ],
+     "sources": [
+      "https://m.winshang.com/news730368.html",
+      "https://m.tj.bendibao.com/xiuxian/152291.shtm"
+     ],
+     "confidence": "low",
+     "img": {
+      "file": "img/tj-jinwan.jpg",
+      "kind": "venue",
+      "author": "Leiem",
+      "license": "CC BY-SA 4.0",
+      "src": "https://commons.wikimedia.org/wiki/File:Jinwan_Plaza,_2019.jpg"
+     },
+     "photo_time": "傍晚亮灯后",
+     "say": "往年北欧小镇风许愿树和生命之树灯"
+    },
+    {
+     "id": "tj-minyuan",
+     "name": "民园广场 · 五大道冬日灯树",
+     "venue": "民园广场",
+     "kind": "landmark",
+     "lng": 117.19869,
+     "lat": 39.11132,
+     "addr": "和平区重庆道83号",
+     "free": true,
+     "fee": "",
+     "height_m": null,
+     "style": "行道树彩灯（圣诞树仅网友图集）",
+     "season": "往年",
+     "dates": "12月",
+     "lights": "行道树灯",
+     "photo": "广场回廊下，拍行道树彩灯",
+     "eat": [
+      "KAFO（常德道25号）"
+     ],
+     "sources": [
+      "http://tj.sina.cn/news/2019-11-09/detail-iicezuev8300378.d.html"
+     ],
+     "confidence": "low",
+     "img": {
+      "file": "img/tj-minyuan.jpg",
+      "kind": "venue",
+      "author": "xiquinhosilva",
+      "license": "CC BY 2.0",
+      "src": "https://commons.wikimedia.org/wiki/File:Minyuan_Stadium_21416-Tianjin_(49063957902).jpg"
+     },
+     "photo_time": "天黑后灯更亮",
+     "say": "往年行道树挂彩灯，圣诞树不确定"
+    },
+    {
+     "id": "tj-ritz",
+     "name": "丽思卡尔顿 · 姜饼屋大堂树",
+     "venue": "天津丽思卡尔顿酒店大堂",
+     "kind": "hotel",
+     "lng": 117.20878,
+     "lat": 39.12018,
+     "addr": "和平区大沽北路167号",
+     "free": true,
+     "fee": "",
+     "height_m": null,
+     "style": "标志性大堂树+手工姜饼屋",
+     "season": "2025 (往年)",
+     "dates": "11月底/12月初点灯",
+     "lights": "暖光",
+     "photo": "大堂树下，树和姜饼屋同框",
+     "eat": [
+      "大堂吧下午茶"
+     ],
+     "sources": [
+      "https://m.163.com/dy/article/KG23TBBE0524BGLI.html",
+      "http://www.micecn.com/articles/show/10464"
+     ],
+     "confidence": "medium",
+     "img": {
+      "file": "img/tj-ritz.jpg",
+      "kind": "venue",
+      "author": "N509FZ",
+      "license": "CC BY-SA 4.0",
+      "src": "https://commons.wikimedia.org/wiki/File:The_Ritz-Carlton,_Tianjin_(20200515103110).jpg"
+     },
+     "photo_time": "天黑后灯更亮",
+     "say": "往年大堂标志性大树，配手工姜饼屋"
+    },
+    {
+     "id": "tj-wanghailou",
+     "name": "望海楼 · 哥特夜景",
+     "venue": "狮子林桥头老建筑",
+     "kind": "landmark",
+     "lng": 117.18897,
+     "lat": 39.14675,
+     "addr": "河北区狮子林大街292号",
+     "free": true,
+     "fee": "",
+     "height_m": null,
+     "style": "山字形哥特立面（有没有树以现场为准）",
+     "season": "往年",
+     "dates": "12月",
+     "lights": "夜景灯",
+     "photo": "狮子林桥头，拍老建筑哥特立面",
+     "eat": [
+      "意风区西餐"
+     ],
+     "sources": [
+      "https://m.ctrip.com/webapp/you/sight/tianjin154/10631.html"
+     ],
+     "confidence": "low",
+     "img": {
+      "file": "img/tj-wanghailou.jpg",
+      "kind": "venue",
+      "author": "Xrdtj",
+      "license": "CC BY-SA 3.0",
+      "src": "https://commons.wikimedia.org/wiki/File:%E6%9C%9B%E6%B5%B7%E6%A5%BC%E6%95%99%E5%A0%82.jpg"
+     },
+     "photo_time": "天黑后夜景灯",
+     "say": "山字形哥特立面老建筑，有没有树以现场为准"
+    },
+    {
+     "id": "tj-yifeng",
+     "name": "意风区 · 冬令时点灯",
+     "venue": "马可波罗广场",
+     "kind": "landmark",
+     "lng": 117.19236,
+     "lat": 39.13343,
+     "addr": "河北区自由道马可波罗广场",
+     "free": true,
+     "fee": "冰场另收费",
+     "height_m": null,
+     "style": "街区点灯+哥特风市集（有没有树以现场为准）",
+     "season": "2025 (往年)",
+     "dates": "2025年12月—2026年3月",
+     "lights": "18:30—23:00",
+     "photo": "马可波罗广场柱前，竖拍柱子和灯",
+     "eat": [
+      "意风区西餐"
+     ],
+     "sources": [
+      "http://tj.bendibao.com/xiuxian/20251210/163448.shtm"
+     ],
+     "confidence": "low",
+     "img": {
+      "file": "img/tj-yifeng.jpg",
+      "kind": "venue",
+      "author": "xiquinhosilva",
+      "license": "CC BY 2.0",
+      "src": "https://commons.wikimedia.org/wiki/File:Italian_Style_Town_21302-Tianjin_(48709350582).jpg"
+     },
+     "photo_time": "往年18:30亮灯",
+     "say": "往年街区点灯和市集，有没有树以现场为准"
+    },
+    {
+     "free": true,
+     "fee": "",
+     "height_m": null,
+     "season": "2025 (往年)",
+     "lights": "unknown",
+     "img": null,
+     "id": "tj-fourseasons",
+     "name": "天津四季酒店 · 热气球星灯树",
+     "venue": "天津四季酒店",
+     "kind": "hotel",
+     "lng": 117.191946,
+     "lat": 39.119142,
+     "addr": "和平区赤峰道138号",
+     "style": "缀满星灯与热气球的圣诞树，往年11月27日点灯",
+     "dates": "11月27日起",
+     "photo": "酒店入口进门的大堂区",
+     "photo_time": "傍晚",
+     "say": "往年点亮星灯热气球圣诞树，就在金街边",
+     "eat": [
+      "大堂酒廊下午茶"
+     ],
+     "sources": [
+      "https://press.fourseasons.com/zh/tianjin/hotel-news/2025/festive-season-2/"
+     ],
+     "confidence": "medium"
+    },
+    {
+     "free": true,
+     "fee": "",
+     "height_m": null,
+     "season": "2025 (往年)",
+     "lights": "17:30 飘雪",
+     "img": null,
+     "id": "tj-kerry",
+     "name": "天津嘉里汇 · 中庭飘雪与冬日市集",
+     "venue": "天津嘉里汇",
+     "kind": "mall",
+     "lng": 117.210573,
+     "lat": 39.126374,
+     "addr": "河东区海河东路与六纬路交口",
+     "style": "A馆L1中庭平安夜人工飘雪，L3连廊北欧冬日市集",
+     "dates": "往年12月24日",
+     "photo": "A馆L1中庭二楼栏杆往下拍",
+     "photo_time": "平安夜17:30后",
+     "say": "往年平安夜中庭飘雪，还有北欧冬日市集",
+     "eat": [
+      "L3冬日市集热饮"
+     ],
+     "sources": [
+      "http://tj.bendibao.com/xiuxian/20251223/163905.shtm"
+     ],
+     "confidence": "medium"
+    }
+   ]
+  },
+  {
+   "id": "xa",
+   "name": "西安",
+   "center": [
+    108.943,
+    34.255
+   ],
+   "blurb": "城墙根下，老街配圣诞树",
+   "best_time": "16:30 出发，17:40 天黑亮灯后",
+   "bgs": [
+    {
+     "file": "img/xa-bg-1.jpg",
+     "kind": "bg",
+     "author": "TarnishedPath",
+     "license": "CC BY-SA 4.0",
+     "src": "https://commons.wikimedia.org/wiki/File:Bell_Tower_of_Xi%27an_at_night.jpg"
+    },
+    {
+     "file": "img/xa-bg-2.jpg",
+     "kind": "bg",
+     "author": "Ghrkya",
+     "license": "CC BY-SA 4.0",
+     "src": "https://commons.wikimedia.org/wiki/File:2024%E5%B9%B4%E8%A5%BF%E5%AE%89%E5%9F%8E%E5%A2%99%E7%81%AF%E4%BC%9A%E4%B8%AD%E7%9A%84%E6%B0%B8%E5%AE%81%E9%97%A8%E5%A4%9C%E6%99%AF.jpg"
+    },
+    {
+     "file": "img/xa-bg-3.jpg",
+     "kind": "bg",
+     "author": "Windmemories",
+     "license": "CC BY-SA 4.0",
+     "src": "https://commons.wikimedia.org/wiki/File:20230924_Giant_Wild_Goose_Pagoda_at_night_01.jpg"
+    }
+   ],
+   "trees": [
+    {
+     "id": "xa-skp",
+     "name": "西安SKP · 中庭圣诞树",
+     "venue": "西安SKP",
+     "kind": "mall",
+     "lng": 108.94413,
+     "lat": 34.24927,
+     "addr": "碑林区长安北路261号",
+     "free": true,
+     "fee": "",
+     "height_m": null,
+     "style": "1F中庭大树：2024年是粉色爱心毛绒圣诞树；2025年是旋转木马+圣诞树场景，木马可免费预约乘坐，不坐也能在场景里拍",
+     "season": "2025 (往年)",
+     "dates": "12月上旬—12月31日",
+     "lights": "unknown（2025场景 11:00—19:00 开放）",
+     "photo": "1F中庭栏杆边退后，竖拍整棵树",
+     "eat": [
+      "SKP B1 食街",
+      "南门里湘子庙街小馆"
+     ],
+     "sources": [
+      "https://news.qq.com/rain/a/20251212A06VGH00",
+      "https://m.sohu.com/a/833960679_681384/",
+      "https://m.xa.bendibao.com/jieri/135741.shtm"
+     ],
+     "confidence": "high",
+     "img": {
+      "file": "img/xa-skp.jpg",
+      "kind": "venue",
+      "author": "Bob Wehn",
+      "license": "CC BY-SA 4.0",
+      "src": "https://commons.wikimedia.org/wiki/File:Exit_C_to_shopping_mall_at_YONGNINGMEN_Station,_Xi%27an_Metro_(Oct_6,_2023).jpg"
+     },
+     "photo_time": "白天开放时段",
+     "say": "往年1F中庭布置圣诞树，2025年配木马"
+    },
+    {
+     "id": "xa-zhongda",
+     "name": "中大国际 · 南大街淡紫圣诞树",
+     "venue": "中大国际(南大街店)",
+     "kind": "mall",
+     "lng": 108.94152,
+     "lat": 34.2556,
+     "addr": "碑林区南大街30号",
+     "free": true,
+     "fee": "",
+     "height_m": null,
+     "style": "门外超大淡紫色圣诞树+圣诞主题长廊；往年还有巨型礼物盒、整片圣诞红，一楼有两层楼高的室内树",
+     "season": "2025 (往年)",
+     "dates": "12月上旬—元旦",
+     "lights": "unknown",
+     "photo": "南大街人行道，斜对门口拍树和长廊",
+     "eat": [
+      "德福巷咖啡/面包店",
+      "南大街老李家biangbiang面"
+     ],
+     "sources": [
+      "https://www.sohu.com/a/968979738_681384",
+      "https://m.xa.bendibao.com/jieri/136246.shtm",
+      "https://m.xa.bendibao.com/jieri/135741.shtm"
+     ],
+     "confidence": "high",
+     "img": {
+      "file": "img/xa-zhongda.jpg",
+      "kind": "venue",
+      "author": "源義信",
+      "license": "CC BY 4.0",
+      "src": "https://commons.wikimedia.org/wiki/File:2023-10-07_%E8%A5%BF%E5%AE%89%E5%8D%97%E5%A4%A7%E8%A1%97_South_Street,_Hsi-an.jpg"
+     },
+     "photo_time": "天黑后灯更亮",
+     "say": "往年门外立超大淡紫色树和圣诞长廊"
+    },
+    {
+     "id": "xa-xiangzimiao",
+     "name": "湘子庙街 · 古建配圣诞",
+     "venue": "湘子庙街",
+     "kind": "street",
+     "lng": 108.93837,
+     "lat": 34.25402,
+     "addr": "碑林区湘子庙街",
+     "free": true,
+     "fee": "",
+     "height_m": null,
+     "style": "青砖古建和小店门口的圣诞装饰，落叶不扫，古色古香里带点圣诞味",
+     "season": "2025 (往年)",
+     "dates": "12月中旬—圣诞",
+     "lights": "unknown",
+     "photo": "湘子庙门口往东，竖拍整条街",
+     "eat": [
+      "街边咖啡馆",
+      "湘子庙街烤肉"
+     ],
+     "sources": [
+      "https://m.xa.bendibao.com/jieri/136246.shtm",
+      "https://xa.bendibao.com/jieri/20241219/136246.shtm"
+     ],
+     "confidence": "medium",
+     "img": {
+      "file": "img/xa-xiangzimiao.jpg",
+      "kind": "venue",
+      "author": "猫猫的日记本",
+      "license": "CC BY-SA 3.0",
+      "src": "https://commons.wikimedia.org/wiki/File:Xiangzi_Temple_01_2011-07.JPG"
+     },
+     "photo_time": "傍晚店灯亮起",
+     "say": "往年青砖古建和小店门口有圣诞装饰"
+    },
+    {
+     "id": "xa-defuxiang",
+     "name": "德福巷 · 小店圣诞装扮",
+     "venue": "德福巷",
+     "kind": "street",
+     "lng": 108.9393,
+     "lat": 34.25533,
+     "addr": "碑林区德福巷",
+     "free": true,
+     "fee": "",
+     "height_m": null,
+     "style": "面包店、茶馆、咖啡店、烤肉店一家挨一家，各自做圣诞装扮，风格都不一样",
+     "season": "2025 (往年)",
+     "dates": "12月中旬—圣诞",
+     "lights": "unknown",
+     "photo": "巷子中段往北，拍两侧店招灯串",
+     "eat": [
+      "德福巷面包店",
+      "德福巷茶馆"
+     ],
+     "sources": [
+      "https://m.xa.bendibao.com/jieri/136246.shtm",
+      "https://xa.bendibao.com/jieri/20241219/136246.shtm"
+     ],
+     "confidence": "medium",
+     "img": {
+      "file": "img/xa-defuxiang.jpg",
+      "kind": "venue",
+      "author": "Codas",
+      "license": "CC BY-SA 4.0",
+      "src": "https://commons.wikimedia.org/wiki/File:Defu_Alley_(%E5%BE%B7%E7%A6%8F%E5%B7%B7).jpg"
+     },
+     "photo_time": "傍晚店灯亮起",
+     "say": "往年一家家小店各做各的圣诞装扮"
+    },
+    {
+     "id": "xa-wuxingjie",
+     "name": "五星街 · 中西合璧老建筑",
+     "venue": "五星街17号老建筑",
+     "kind": "landmark",
+     "lng": 108.92904,
+     "lat": 34.25784,
+     "addr": "莲湖区五星街17号",
+     "free": true,
+     "fee": "",
+     "height_m": null,
+     "style": "中西合璧的老建筑，平安夜前后院里有节日布置；只拍外观",
+     "season": "2024 (往年)",
+     "dates": "平安夜—圣诞",
+     "lights": "unknown",
+     "photo": "五星街上隔院门拍立面，不进院拍",
+     "eat": [
+      "甜水井街小吃",
+      "冰窖巷"
+     ],
+     "sources": [
+      "http://xa.bendibao.com/jieri/20241216/136069.shtm",
+      "https://www.xiaohongshu.com/explore/694a5edb000000001e02048d"
+     ],
+     "confidence": "high",
+     "img": {
+      "file": "img/xa-wuxingjie.jpg",
+      "kind": "venue",
+      "author": "K.Y.K.Z.K.",
+      "license": "CC BY-SA 4.0",
+      "src": "https://commons.wikimedia.org/wiki/File:St._Francis_Cathedral,_Xi%27an.jpg"
+     },
+     "photo_time": "傍晚灯亮时",
+     "say": "中西合璧的老建筑，往年平安夜前后有节日布置"
+    },
+    {
+     "id": "xa-nanxinjie",
+     "name": "南新街老建筑 · 集贤巷",
+     "venue": "南新街集贤巷老建筑",
+     "kind": "landmark",
+     "lng": 108.94861,
+     "lat": 34.26229,
+     "addr": "新城区南新街集贤巷1号",
+     "free": true,
+     "fee": "",
+     "height_m": null,
+     "style": "1919 年的小老建筑，不算大，过节时门口很热闹",
+     "season": "往年",
+     "dates": "平安夜—圣诞",
+     "lights": "unknown",
+     "photo": "集贤巷口，拍老建筑门头",
+     "eat": [
+      "东大街小吃",
+      "端履门老字号"
+     ],
+     "sources": [
+      "https://m.xa.bendibao.com/tour/48688_4.shtm",
+      "https://m.xa.bendibao.com/xiuxian/58754.shtm"
+     ],
+     "confidence": "medium",
+     "img": null,
+     "photo_time": "天黑后灯更亮",
+     "say": "1919 年的小老建筑，往年平安夜门口热闹，以现场为准"
+    },
+    {
+     "id": "xa-minleyuan",
+     "name": "民乐园 · 会下雪的圣诞小木屋",
+     "venue": "皇城里·民乐园文化街区",
+     "kind": "street",
+     "lng": 108.95721,
+     "lat": 34.26671,
+     "addr": "新城区东新街—解放路之间",
+     "free": true,
+     "fee": "",
+     "height_m": null,
+     "style": "步行街里的圣诞小木屋会“下雪”，可在屋外拍，也可进屋点咖啡甜品；不少店门口摆了圣诞树",
+     "season": "2024 (往年)",
+     "dates": "12月中旬—圣诞",
+     "lights": "unknown",
+     "photo": "小木屋正面，等人工雪飘起时拍",
+     "eat": [
+      "民乐园老字号小吃",
+      "解放路饺子馆"
+     ],
+     "sources": [
+      "https://m.xa.bendibao.com/jieri/136246.shtm",
+      "https://m.sohu.com/a/837000422_681384/"
+     ],
+     "confidence": "medium",
+     "img": {
+      "file": "img/xa-minleyuan.jpg",
+      "kind": "venue",
+      "author": "monicker",
+      "license": "CC BY-SA 3.0",
+      "src": "https://commons.wikimedia.org/wiki/File:%E6%B0%91%E4%B9%90%E5%9B%AD%E6%AD%A5%E8%A1%8C%E8%A1%97%E4%B8%9C%E9%97%A8%E5%8F%A3_-_panoramio.jpg"
+     },
+     "photo_time": "飘雪时最好",
+     "say": "往年步行街圣诞小木屋会人工下雪"
+    },
+    {
+     "id": "xa-sofitel",
+     "name": "索菲特传奇 · 人民大厦大堂树",
+     "venue": "西安索菲特传奇酒店（人民大厦）",
+     "kind": "hotel",
+     "lng": 108.955,
+     "lat": 34.26642,
+     "addr": "新城区东新街319号",
+     "free": true,
+     "fee": "",
+     "height_m": null,
+     "style": "苏式老建筑大堂里的云杉圣诞树，金色蝴蝶结、铃铛和暖灯；1953大堂吧有圣诞下午茶（另付费）",
+     "season": "2023 (往年)",
+     "dates": "12月上旬—元旦",
+     "lights": "unknown",
+     "photo": "大堂入口内侧，树和老穹顶同框",
+     "eat": [
+      "1953大堂吧圣诞下午茶",
+      "民乐园小吃"
+     ],
+     "sources": [
+      "http://xa.bendibao.com/tour/20231218/121824.shtm",
+      "https://www.flyert.com.cn/forum.php?mod=viewthread&tid=4737977&page=1&from=space"
+     ],
+     "confidence": "medium",
+     "img": {
+      "file": "img/xa-sofitel.jpg",
+      "kind": "venue",
+      "author": "Kcx36",
+      "license": "CC BY-SA 4.0",
+      "src": "https://commons.wikimedia.org/wiki/File:%E8%A5%BF%E5%AE%89%E4%BA%BA%E6%B0%91%E5%A4%A7%E5%8E%A6.jpg"
+     },
+     "photo_time": "天黑后灯更亮",
+     "say": "苏式老大堂里的云杉树，往年挂金结铃铛"
+    },
+    {
+     "id": "xa-laocaichang",
+     "name": "老菜场 · 城墙根圣诞街区",
+     "venue": "老菜场市井文化创意街区",
+     "kind": "street",
+     "lng": 108.963,
+     "lat": 34.2548,
+     "addr": "碑林区建国门内信义巷5号",
+     "free": true,
+     "fee": "",
+     "height_m": null,
+     "style": "平绒厂老厂房改的街区，酒吧、甜品店门口圣诞装扮，推出圣诞限定；城墙就在旁边",
+     "season": "2025 (往年)",
+     "dates": "12月中旬—圣诞",
+     "lights": "unknown",
+     "photo": "巷口取景，把城墙轮廓带进来",
+     "eat": [
+      "老菜场酒吧",
+      "老菜场甜品店"
+     ],
+     "sources": [
+      "https://m.xa.bendibao.com/jieri/136246.shtm",
+      "http://xa.bendibao.com/tour/202217/91809.shtm"
+     ],
+     "confidence": "medium",
+     "img": null,
+     "photo_time": "傍晚蓝调时分",
+     "say": "老厂房改的街区，往年店门口做圣诞装扮"
+    },
+    {
+     "id": "xa-mixc",
+     "name": "西安万象城 · 巨型星光树",
+     "venue": "西安万象城",
+     "kind": "mall",
+     "lng": 108.94459,
+     "lat": 34.19761,
+     "addr": "雁塔区长安南路（电视塔旁）",
+     "free": true,
+     "fee": "",
+     "height_m": null,
+     "style": "冬日小镇布景：巨型星光树、圣诞礼物盒、Labubu等泡泡玛特雕塑；顺路看57米“生命之树”",
+     "season": "2025 (往年)",
+     "dates": "11月下旬—元旦",
+     "lights": "18:00 后灯光装置最好看",
+     "photo": "1号门外广场正面，竖拍星光树",
+     "eat": [
+      "万象城餐饮层",
+      "万象天地冬日市集"
+     ],
+     "sources": [
+      "https://m.xa.bendibao.com/xiuxian/146288.shtm",
+      "https://www.tang.org.cn/74563.html",
+      "https://www.sohu.com/a/968979738_681384"
+     ],
+     "confidence": "high",
+     "img": {
+      "file": "img/xa-mixc.jpg",
+      "kind": "venue",
+      "author": "H2v5o68z",
+      "license": "CC0",
+      "src": "https://commons.wikimedia.org/wiki/File:Xi%27an_MIXC_1.jpg"
+     },
+     "photo_time": "18:00后最好看",
+     "say": "往年冬日小镇布景，有巨型星光树"
+    },
+    {
+     "id": "xa-mixcworld",
+     "name": "西安万象天地 · 街区巨型圣诞树",
+     "venue": "西安万象天地",
+     "kind": "mall",
+     "lng": 108.94697,
+     "lat": 34.2009,
+     "addr": "雁塔区雁展路1111号",
+     "free": true,
+     "fee": "",
+     "height_m": null,
+     "style": "开放街区十字路口立巨型圣诞树，飘雪时最出片；2025年方形广场有童话小镇冬日市集（20多个摊位）",
+     "season": "2025 (往年)",
+     "dates": "12月上旬—1月初",
+     "lights": "unknown",
+     "photo": "街区十字路口一角，仰拍树顶",
+     "eat": [
+      "方形广场冬日市集",
+      "万象天地街区餐厅"
+     ],
+     "sources": [
+      "https://news.qq.com/rain/a/20241221A07JD900",
+      "https://m.sohu.com/a/833960679_681384/",
+      "https://news.qq.com/rain/a/20251212A06VGH00"
+     ],
+     "confidence": "high",
+     "img": null,
+     "photo_time": "飘雪时最出片",
+     "say": "往年开放街区十字路口立巨型圣诞树"
+    },
+    {
+     "id": "xa-renaissance",
+     "name": "西安万丽酒店 · 点灯大树",
+     "venue": "西安万丽酒店",
+     "kind": "hotel",
+     "lng": 108.94981,
+     "lat": 34.19633,
+     "addr": "雁塔区汇新路355号",
+     "free": true,
+     "fee": "",
+     "height_m": null,
+     "style": "每年办圣诞点灯仪式：合唱、气球雨，巨型圣诞树亮起；地铁直连，步行5分钟到万象城",
+     "season": "2025 (往年)",
+     "dates": "12月上旬—元旦",
+     "lights": "点灯仪式在12月初（2025为12月7日前后）",
+     "photo": "大堂树正面，避开前台人流拍",
+     "eat": [
+      "酒店圣诞自助（另付费）",
+      "万象城餐饮"
+     ],
+     "sources": [
+      "https://www.xianease.com/2025/12/07/%E7%92%80%E7%92%A8%E6%98%9F%E5%85%89%E6%98%A0%E7%88%B1%E5%BF%83%EF%BC%8C%E8%A5%BF%E5%AE%89%E4%B8%87%E4%B8%BD%E5%9C%A3%E8%AF%9E%E7%82%B9%E7%81%AF%E4%BB%AA%E5%BC%8F%E6%B8%A9%E6%9A%96%E5%90%AF%E5%B9%95/",
+      "https://www.trip.com/moments/detail/xi-an-7-158737699/"
+     ],
+     "confidence": "medium",
+     "img": null,
+     "photo_time": "天黑后灯更亮",
+     "say": "往年12月初办点灯仪式，有巨型圣诞树"
+    },
+    {
+     "id": "xa-gpark",
+     "name": "老城根G PARK · 冬日童话街区",
+     "venue": "老城根G PARK",
+     "kind": "mall",
+     "lng": 108.91382,
+     "lat": 34.28624,
+     "addr": "莲湖区星火路22号",
+     "free": true,
+     "fee": "",
+     "height_m": null,
+     "style": "几乎每家店门口一棵圣诞树，水晶广场和下沉广场做冰雪童话小镇，造雪机定时飘雪",
+     "season": "2025 (往年)",
+     "dates": "11月中旬—1月中旬",
+     "lights": "unknown",
+     "photo": "LG下沉广场，等定时飘雪时拍",
+     "eat": [
+      "方所咖啡",
+      "老城根餐饮街"
+     ],
+     "sources": [
+      "https://m.xa.bendibao.com/jieri/135741.shtm",
+      "https://www.sohu.com/a/968979738_681384",
+      "https://m.sohu.com/a/833960679_681384/"
+     ],
+     "confidence": "medium",
+     "img": null,
+     "photo_time": "飘雪时最出片",
+     "say": "往年几乎每家店门口一棵树，定时飘雪"
+    },
+    {
+     "id": "xa-westin",
+     "name": "西安威斯汀 · 大堂圣诞树",
+     "venue": "西安威斯汀大酒店",
+     "kind": "hotel",
+     "lng": 108.95748,
+     "lat": 34.21629,
+     "addr": "雁塔区慈恩路66号",
+     "free": true,
+     "fee": "",
+     "height_m": null,
+     "style": "挑高中庭里的“火树银花”主题圣诞树，背景能看到大雁塔方向",
+     "season": "2023 (往年)",
+     "dates": "12月—元旦",
+     "lights": "unknown",
+     "photo": "大堂中庭，树和红扇吊饰同框",
+     "eat": [
+      "酒店圣诞下午茶（另付费）",
+      "大悦城餐饮"
+     ],
+     "sources": [
+      "http://xa.bendibao.com/tour/20231218/121824.shtm"
+     ],
+     "confidence": "low",
+     "img": null,
+     "photo_time": "天黑后灯更亮",
+     "say": "往年挑高中庭的“火树银花”主题树"
+    }
+   ],
+   "routes": [
+    {
+     "id": "xa-a",
+     "name": "南门 · 老街夹两棵大树",
+     "km": 2.0,
+     "mins": 52,
+     "start": {
+      "name": "西安SKP",
+      "lng": 108.94413,
+      "lat": 34.24927,
+      "how": "地铁2号线永宁门站C口"
+     },
+     "stops": [
+      "xa-skp",
+      "xa-xiangzimiao",
+      "xa-defuxiang",
+      "xa-zhongda"
+     ]
+    },
+    {
+     "id": "xa-b",
+     "name": "东大街 · 老街到人民大厦",
+     "km": 4.4,
+     "mins": 98,
+     "start": {
+      "name": "中大国际(南大街店)",
+      "lng": 108.94152,
+      "lat": 34.2556,
+      "how": "地铁2/6号线钟楼站"
+     },
+     "stops": [
+      "xa-zhongda",
+      "xa-xiangzimiao",
+      "xa-defuxiang",
+      "xa-nanxinjie",
+      "xa-minleyuan",
+      "xa-sofitel"
+     ]
+    },
+    {
+     "id": "xa-c",
+     "name": "长安南路 · 万象双树",
+     "km": 1.5,
+     "mins": 40,
+     "start": {
+      "name": "西安万象天地",
+      "lng": 108.94697,
+      "lat": 34.2009,
+      "how": "地铁2号线电视塔站"
+     },
+     "stops": [
+      "xa-mixcworld",
+      "xa-renaissance",
+      "xa-mixc"
+     ]
+    }
+   ]
+  }
+ ]
+}

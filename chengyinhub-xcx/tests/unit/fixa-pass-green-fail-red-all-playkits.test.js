@@ -66,7 +66,7 @@ test('the audited rows map exactly to success / danger tokens', () => {
     ['playkit-journey-check', '.jc__mod.is-held .jc__mod-v', 'success'],
     ['playkit-barter', '.bt__goal.is-met', 'success'],
     ['playkit-barter', '.bt__goal.is-failed', 'danger'],
-    ['playkit-note', '.nt__done', 'success'],
+    // 2026-12-07 kitsB:原型 KIT.note 留下之后是共用 .gres 绿勾(gk-kit.wxss --gk-mark-ok),不再有 .nt__done 绿字(业主「与 HTML 完全一致」)
     ['playkit-blindtaste', '.bt__foot', 'success'],
   ];
   for (const [kit, sel, kind] of EXPECT) {

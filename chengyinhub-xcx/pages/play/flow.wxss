@@ -1,0 +1,43 @@
+/* xfer-20261207 FLOW 车道:罗盘针 / 到了 / 边走边听入口 / 地图「这一段 ⇄ 全程」/ 出发前读数。
+   只管排版与行为态,颜色一律读外观变量(--lk-*,LOOKS 车道管)或 --cy-* token;只动 transform / opacity,无 @keyframes。 */
+
+/* 罗盘针:指向下一站(没开朝向 = 正北朝上);到了 = 罗盘底换成主色,针收起 */
+.flow-needle{ position:absolute; left:0; top:0; right:0; bottom:0; display:flex; justify-content:center; transition:transform 300ms ease-out; }
+.flow-needle__tip{ margin-top:6rpx; width:0; height:0; border-style:solid; border-width:0 10rpx 22rpx; border-color:transparent transparent var(--lk-a, var(--cy-color-brand)); }
+.compass__dial.is-here{ background:var(--lk-a, var(--cy-color-brand)); }
+.compass__dial.is-here .compass__n, .compass__dial.is-here .compass__dot{ opacity:0; }
+.compass__dist.flow-here{ color:var(--lk-a, var(--cy-color-brand)); font-weight:700; }
+.play--reduced-motion .flow-needle{ transition:none; }
+
+/* 边走边听入口:屏底居中的胶囊;往下读收成 44px 圆钮(只缩放字,不动布局) */
+.flow-pill{ position:fixed; left:50%; bottom:calc(var(--cy-space-6) + env(safe-area-inset-bottom)); z-index:107; /* 压过 .chfull(106),低于 .story-map(108) */
+  min-width:88rpx; height:88rpx; padding:0 var(--cy-space-4); box-sizing:border-box; display:flex; align-items:center; justify-content:center; gap:var(--cy-space-2);
+  border-radius:var(--cy-radius-pill); background:var(--lk-pop, var(--cy-color-bg-elevated)); color:var(--lk-ink, var(--cy-color-text-primary));
+  transform:translateX(-50%); transition:transform 220ms ease-out, opacity 220ms ease-out; }
+.flow-pill__t{ font-size:var(--cy-type-button); font-weight:600; transition:opacity 160ms ease-out; }
+.flow-pill.is-min{ transform:translateX(-50%) scale(.86); }
+.flow-pill.is-min .flow-pill__t{ opacity:0; position:absolute; }
+.play--reduced-motion .flow-pill, .play--reduced-motion .flow-pill__t{ transition:none; }
+
+/* 地图:这一段 ⇄ 全程 */
+.flow-legtoggle{ position:fixed; right:var(--cy-page-x); z-index:109; /* 压在 .story-map(108)上 */ min-width:88rpx; height:var(--cy-btn-h); padding:0 var(--cy-space-4); box-sizing:border-box;
+  display:flex; align-items:center; justify-content:center; border-radius:var(--cy-radius-pill);
+  background:var(--cy-color-overlay); color:var(--cy-color-action-primary-fg-on-dark); font-size:var(--cy-type-button); font-weight:600; }
+
+/* 出发前:路线读数 + 第一站 */
+.flow-brief{ margin-top:var(--cy-space-4); display:flex; gap:var(--cy-space-5); }
+.flow-brief__s{ display:flex; align-items:baseline; gap:var(--cy-space-1); }
+.flow-brief__v{ font-family:var(--cy-font-numeric); font-size:var(--cy-type-card-title); font-weight:700; color:var(--lk-ink, var(--cy-color-text-primary)); }
+.flow-brief__k{ font-size:var(--cy-type-caption); color:var(--lk-mute, var(--cy-color-text-secondary)); }
+.flow-first{ margin-top:var(--cy-space-4); display:flex; align-items:flex-start; gap:var(--cy-space-2); color:var(--lk-ink, var(--cy-color-text-primary)); }
+.flow-first__c{ flex:1; min-width:0; display:flex; flex-direction:column; gap:var(--cy-space-1); }
+.flow-first__t{ font-size:var(--cy-type-body); font-weight:700; }
+.flow-first__a{ font-size:var(--cy-type-caption); color:var(--lk-mute, var(--cy-color-text-secondary)); }
+
+/* 答对记号(原型 stopgames 每种外观一套):星尘 = 发光的星点,纸本 = 斜盖的印,末世 = 一滴雨,城市 = 一截亮线;圣诞随星尘。
+   变量穿过组件边界给 playkit-qa(pages/playkit/style/answer-skin.wxss 读)。 */
+.look--stardust{ --pk-ans-r:50%; --pk-ans-tf:scale(1.5); --pk-ans-glow:0 0 16rpx rgba(var(--lk-a-rgb), .9); }
+.look--paper{ --pk-ans-r:0; --pk-ans-tf:rotate(-12deg) scale(1.9); --pk-ans-glow:none; }
+.look--survival{ --pk-ans-r:50% 50% 50% 0; --pk-ans-tf:rotate(-45deg) scale(1.6); --pk-ans-glow:none; }
+.look--cyber{ --pk-ans-r:0; --pk-ans-tf:scaleX(3.4); --pk-ans-glow:0 0 12rpx rgba(var(--lk-a-rgb), .9); }
+.play--reduced-motion{ --pk-ans-dur:0ms; }

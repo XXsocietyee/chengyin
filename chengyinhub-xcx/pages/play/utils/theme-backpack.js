@@ -22,6 +22,7 @@ function illusFor(name) {
   return 'gem';
 }
 const themeCommand = require('./theme-command.js');
+const { itemArtFor } = require('./item-art.js');
 const toast = require('../../../utils/toast.js');
 const gameplay = require('./theme-gameplay.js');
 const rewards = require('./theme-rewards.js');
@@ -67,7 +68,7 @@ function present(view, nodes) {
   const claimOnly = rewards.ended(view);
   const items = contents.filter(i => i.kind === 'ITEM').map(i => Object.assign({}, i, {
     name: i.name || gameplay.valueName(i.id, view),
-    statLabel: gameplay.valueName(i.statKey || i.stat, view), initial: String(i.name || gameplay.valueName(i.id, view)).slice(0, 1), illus: illusFor(i.name || gameplay.valueName(i.id, view)),
+    statLabel: gameplay.valueName(i.statKey || i.stat, view), initial: String(i.name || gameplay.valueName(i.id, view)).slice(0, 1), illus: illusFor(i.name || gameplay.valueName(i.id, view)), art: i.image ? '' : itemArtFor(i.name || gameplay.valueName(i.id, view)),
     effectText: i.stat || i.statKey ? gameplay.valueName(i.statKey || i.stat, view) + ' ' + (i.delta > 0 ? '+' : '') + i.delta : i.content || '随身物资',
     canUse: !claimOnly && !i.wear && !i.worn && !!(i.stat || i.statKey) && (view.scope !== 'TEAM' || (view.availableActions || []).includes('ITEM_USE')),
     canDiscard: !claimOnly && view.allowDiscard === true && (view.scope !== 'TEAM' || (view.availableActions || []).includes('ITEM_DISCARD')),
@@ -86,6 +87,7 @@ function present(view, nodes) {
   const valueRows = [];
   if (view.hpEnabled) valueRows.push({ key: 'hp', name: names.hp, value: view.hp, max: view.hpMax, zero: view.awaitingChallenge || view.zeroHp && view.zeroHp.phase !== 'HEALTHY' });
   if (view.luckEnabled) valueRows.push({ key: 'luck', name: names.luck, value: view.luck, max: view.luckMax });
+  if (typeof view.stamina === 'number') valueRows.push({ key: 'stamina', name: names.stamina || '体力', value: view.stamina, max: typeof view.staminaMax === 'number' ? view.staminaMax : undefined });   // 2026-12-07 原型 stats.js 体力:后端通道补 stamina / staminaMax,没给就不出这一行
   if (view.actionLimit > 0) valueRows.push({ key: 'actions', name: names.action, value: view.actions, max: view.actionLimit });
   (view.attributes || []).filter(row => row.visible !== false && !String(row.key).startsWith('sys.')).forEach(row => valueRows.push({ key: row.key, name: row.label, value: row.value, max: row.max }));
   const challenge = view.challenge || {};
@@ -332,7 +334,7 @@ function methods(req) {
       }).finally(() => { this._themeSending = false; if (epoch === (this._themeEpoch || 0)) this.setData({ themeBagBusy: false }); });
     },
     onThemeBagAction(e) {
-      const d = e.currentTarget.dataset;
+      const d = e.detail && e.detail.operation ? e.detail : e.currentTarget.dataset;   // proto-bag 组件经 bind:action 带 {operation, id}
       if (d.operation === 'RECEIVE' && rewards.ended(this.data.themeBag)) return this.openThemePendingClaim(d.id);
       const item = this.data.themeBag.items.find(row => row.id === d.id);
       if (item && (d.operation === 'USE' && !item.canUse || d.operation === 'DISCARD' && !item.canDiscard)) return Promise.resolve(false);
@@ -381,6 +383,12 @@ function methods(req) {
       if (item) this.setData({ themeItemDetail: item });
     },
     closeThemeItem() { this.setData({ themeItemDetail: null }); },
+    /** 预渲染图(item-art.js)还没上 OSS 或加载失败:这一件回落 cy-illus 插图 */
+    onThemeItemArtError(e) {
+      const i = Number(e.detail && e.detail.i !== undefined ? e.detail.i : e.currentTarget.dataset.i);   // proto-bag bind:arterror {i}
+      if (i >= 0 && this.data.themeBag.items[i] && this.data.themeBag.items[i].art) this.setData({ ['themeBag.items[' + i + '].art']: '' });
+      if (this.data.themeItemDetail && this.data.themeItemDetail.art) this.setData({ 'themeItemDetail.art': '' });
+    },
     showThemeItemInfo() { this.setData({ 'themeItemDetail.showInfo': true }); },
     _prepareThemeGameplayAction(input, row) {
       if (!['QUEST_RESOLVE', 'FACILITY_USE'].includes(input.operation)) return this._themeGameplayCommand(input);

@@ -1,0 +1,24 @@
+<!-- 陪伴角色浮卡(原型 pet3d.js / character.js):一张浮卡,上面一句话气泡,中间是角色,点它会跳会回话,底下名字 + 「回到故事」。
+     无描边(业主:弹层不要描边);点空白处收起。静帧两张(平常 / 开心)叠着同时加载,换姿势只切透明度,不闪。 -->
+<wxs module="hop" src="./hop.wxs" />
+<view wx:if="{{show && info}}" class="cpn" catchtouchmove="noop">
+  <view class="cpn__scrim" bindtap="onClose" aria-role="button" aria-label="收起角色" hover-class="cpn__scrim--press" hover-stay-time="60"></view>
+  <view class="cpn__card" aria-role="dialog" aria-label="{{info.name}}">
+    <view class="cpn__bub" aria-live="polite">{{line}}</view>
+    <view class="cpn__stage" bindtap="onPoke" aria-role="button" aria-label="戳一下{{info.name}}" hover-class="cpn__stage--press" hover-stay-time="60">
+      <view class="cpn__actor" change:key="{{hop.run}}" key="{{pokeKey}}" data-rm="{{reducedMotion ? 1 : 0}}">
+        <block wx:if="{{!figure}}">
+          <image class="cpn__img {{happy ? 'is-off' : ''}}" src="{{info.idle}}" mode="aspectFit" binderror="onImgError" />
+          <image class="cpn__img cpn__img--top {{happy ? '' : 'is-off'}}" src="{{info.happy}}" mode="aspectFit" binderror="onImgError" />
+        </block>
+        <image wx:else class="cpn__img" src="{{figureSrc}}" mode="aspectFit" />
+      </view>
+      <view class="cpn__shadow" aria-hidden="true"></view>
+    </view>
+    <view class="cpn__who">
+      <text class="cpn__n">{{info.name}}</text>
+      <text class="cpn__d" wx:if="{{info.desc}}">{{info.desc}}</text>
+    </view>
+    <view class="cpn__btn" bindtap="onClose" aria-role="button" aria-label="回到故事" hover-class="cpn__btn--press" hover-stay-time="80">回到故事</view>
+  </view>
+</view>

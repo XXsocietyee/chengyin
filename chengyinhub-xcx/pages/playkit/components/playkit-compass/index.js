@@ -8,6 +8,9 @@
 // ★ 判定在服务端复核(容差同样验一遍),客户端只做呈现,不做裁决。
 // ★ 禁止当到店凭证或有金额的完成条件 —— 罗盘读数在室内偏几十度是常事,
 //   拿它换真金白银的东西,第一周就会做成一个没人能赢的活动。
+//
+// 2026-12-07 业主:与 HTML 原型一致(kitsC · games.js KIT.compass / games.css .cp*):240px 表盘、N/E/S/W 方位字随朝向反转、
+// 红针朝上、目标圆点、对准时一圈绿;「朝向 N° · …」一行。交上去的方位永远是罗盘真实读数(不提供手动转向)。
 
 const motion = require('../../../../utils/motion.js');
 // L02-162: 和其他玩法同一个减少动态效果来源(随系统设置变化,不只在挂载时读一次)
@@ -58,34 +61,11 @@ function smoothHeading(raw, prev) {
   return (((prev + EMA_ALPHA * delta) % 360) + 360) % 360;
 }
 
-/** 转向提示:只说往哪边、还差多少度,不另立规则。 */
-function turnText(delta) {
-  const n = Math.round(Math.abs(delta));
-  return (delta > 0 ? '往右转 ' : '往左转 ') + n + '°';
-}
-
 /** 读数不稳:Android 给枚举串;iOS 的 accuracy 是相对磁北的偏角、不表精度,不据此判 */
 const LOW_ACCURACY = ['low', 'unreliable', 'no-contact'];
 function isLowAccuracy(accuracy) {
   return typeof accuracy === 'string' && LOW_ACCURACY.indexOf(accuracy) !== -1;
 }
-
-// 刻度尺:每 5° 一格、30° 一道长刻度并标度数,四个正方位换成方位字
-/** 容差区:顶上 ±tolerance 那一段,每 2.5° 一根短棒(固定在屏上,不随刻度盘转) */
-function zoneBars(tol) {
-  tol = typeof tol === 'number' && Number.isFinite(tol) && tol > 0 ? Math.min(180, tol) : 15;
-  const n = Math.floor(tol / 2.5);
-  const bars = Array.from({ length: n * 2 + 1 }, (_, i) => (i - n) * 2.5);
-  // 容差不是 2.5 的整数倍时补上两端,画出来的区不能比判定区窄
-  return n * 2.5 < tol ? [-tol].concat(bars, [tol]) : bars;
-}
-
-const TICKS = Array.from({ length: 72 }, (_, i) => ({ deg: i * 5, major: i % 6 === 0 }));
-const CARDINAL = { 0: '北', 90: '东', 180: '南', 270: '西' };
-const LABELS = Array.from({ length: 12 }, (_, i) => {
-  const deg = i * 30;
-  return { deg, text: CARDINAL[deg] || String(deg), cardinal: !!CARDINAL[deg], north: deg === 0 };
-});
 
 Component({
   behaviors: [reducedMotionBehavior],
@@ -107,18 +87,12 @@ Component({
   data: {
     stageKeys: [0],
     phase: 'idle',       // idle = 还没开始 / run = 表在走
-    heading: 0,          // 当前朝向(屏上那个大数)
-    needleDeg: 0,        // 连续针角,transform 用它
+    heading: 0,          // 当前朝向(「朝向 N°」)
+    needleDeg: 0,        // 目标圆点的连续转角(目标 - 朝向),transform 用它
     aligned: false,
-    holdLeft: '0.0',
     noData: false,
-    ticks: TICKS,
-    labels: LABELS,
-    roseDeg: 0,          // 刻度盘反转角(连续轨道,同针角)
-    hasHeading: false,   // 拿到过朝向才画方位字,没朝向时方位字是假的
-    zoneBars: zoneBars(15),
-    holdPct: 0,
-    turnHint: '',
+    roseDeg: 0,          // 方位字反转角(连续轨道,同上)
+    hasHeading: false,   // 拿到过朝向才画目标圆点,没朝向时它的位置是假的
     lowAccuracy: false,
     driftHint: false,
     rewardNote: '',
@@ -128,7 +102,6 @@ Component({
     // L02-035
     show(v) { if (!v) { if (!this.data.done) this._sent = false; this._abort(); } else this._closed = false; },
     done(v) { if (v) this._abort(); },
-    tolerance(v) { this.setData({ zoneBars: zoneBars(v > 0 ? v : 15) }); },
   },
   lifetimes: {
     detached() { this._detached = true; this._abort(); },
@@ -145,9 +118,7 @@ Component({
     _continuous: continuous,
     _signedDelta: signedDelta,
     _smoothHeading: smoothHeading,
-    _turnText: turnText,
     _isLowAccuracy: isLowAccuracy,
-    _zoneBars: zoneBars,
 
     _current(attempt) {
       return !!attempt && this._attempt === attempt && !this._hidden && !this._closed
@@ -182,7 +153,7 @@ Component({
       this.setData({
         // L02-035: 只有服务端记下了才停在 done。交出去但没记上，收起后仍是待命，可以再交。
         stageKeys: [this.data.stageKeys[0] + 1], phase: this._sent && this.data.done ? 'done' : 'idle',
-        aligned: false, noData: false, hasHeading: false, holdPct: 0, holdLeft: '0.0', turnHint: '', lowAccuracy: false, driftHint: false,
+        aligned: false, noData: false, hasHeading: false, lowAccuracy: false, driftHint: false,
       });
     },
     _failed(attempt, unsupported) {
@@ -213,7 +184,7 @@ Component({
         startedAt: Date.now(), runAt: 0, lastFrame: null, frames: 0, lastAligned: false, unalignedSince: null, driftNotified: false, startReturned: false, succeeded: false };
       this._heading = null; this._held = 0; this._lowAccuracy = false;
       this._prevNeedle = null; this._prevRose = null;
-      this.setData({ phase: 'idle', hasHeading: false, noData: false, aligned: false, holdPct: 0, turnHint: '', lowAccuracy: false, driftHint: false });
+      this.setData({ phase: 'idle', hasHeading: false, noData: false, aligned: false, lowAccuracy: false, driftHint: false });
       if (typeof wx.startCompass !== 'function' || typeof wx.onCompassChange !== 'function'
         || typeof wx.offCompassChange !== 'function' || typeof wx.stopCompass !== 'function'
         || typeof this.data.target !== 'number' || !Number.isFinite(this.data.target)) {
@@ -231,7 +202,7 @@ Component({
         if (!this._current(attempt) || attempt.phase !== 'run') return;
         if (!res || typeof res.direction !== 'number' || !Number.isFinite(res.direction)) {
           attempt.lastAligned = false; this._held = 0;
-          this.setData({ aligned: false, hasHeading: false, holdPct: 0, holdLeft: this._holdTotal().toFixed(1) });
+          this.setData({ aligned: false, hasHeading: false });
           return;
         }
         const now = Date.now();
@@ -284,8 +255,8 @@ Component({
       attempt.runAt = Date.now();
       attempt.driftNotified = false;
       attempt.unalignedSince = null;
-      this.setData({ phase: 'run', aligned: false, noData: false, holdLeft: this._holdTotal().toFixed(1),
-        hasHeading: false, roseDeg: 0, holdPct: 0, turnHint: '', lowAccuracy: false, driftHint: false });
+      this.setData({ phase: 'run', aligned: false, noData: false,
+        hasHeading: false, roseDeg: 0, lowAccuracy: false, driftHint: false });
       this._timer = setInterval(() => { if (this._current(attempt)) this._tick(); }, TICK_MS);
       // 罗盘不计时,开表只为领服务端这一次的挑战身份;开表那一刻手里的号是上一次的,不算
       attempt.attemptAtRun = this.data.attemptId;
@@ -320,22 +291,20 @@ Component({
         this.triggerEvent('readfail', { drift: true });
       }
       const target = this._target;
-      const aligned = angleDiff(this._heading, target) <= this._tolerance();
-      const needle = continuous(target - this._heading, this._prevNeedle);
+      const eff = this._heading;
+      const aligned = angleDiff(eff, target) <= this._tolerance();
+      const needle = continuous(target - eff, this._prevNeedle);
       this._prevNeedle = needle;
-      const rose = continuous(-this._heading, this._prevRose);
+      const rose = continuous(-eff, this._prevRose);
       this._prevRose = rose;
 
       if (aligned && this._held >= this._holdTotal() && attempt.frames >= 2) { this._finish(); return; }
 
       const d = this.data;
-      const heading = normalize(this._heading);
-      const holdPct = Math.min(99, Math.floor(Math.max(0, this._held / this._holdTotal()) * 100));
-      const turnHint = turnText(signedDelta(target, this._heading));
-      const holdLeft = Math.max(0, this._holdTotal() - this._held).toFixed(1);
-      // L02-143: 每 100ms 只有针和刻度盘一定在转;其余几项没变就不跟着过桥
-      const cur = [heading, true, aligned, holdPct, turnHint, this._lowAccuracy, holdLeft];
-      if (cur.every((v, i) => v === [d.heading, d.hasHeading, d.aligned, d.holdPct, d.turnHint, d.lowAccuracy, d.holdLeft][i])) {
+      const heading = normalize(eff);
+      // L02-143: 每 100ms 只有目标圆点和方位字一定在转;其余几项没变就不跟着过桥
+      const cur = [heading, true, aligned, this._lowAccuracy];
+      if (cur.every((v, i) => v === [d.heading, d.hasHeading, d.aligned, d.lowAccuracy][i])) {
         if (needle !== d.needleDeg || rose !== d.roseDeg) this.setData({ needleDeg: needle, roseDeg: rose });
         return;
       }
@@ -345,10 +314,7 @@ Component({
         roseDeg: rose,
         hasHeading: true,
         aligned,
-        holdPct,
-        turnHint,
         lowAccuracy: this._lowAccuracy,
-        holdLeft,
       });
     },
 
@@ -362,7 +328,7 @@ Component({
       this._sent = true; attempt.phase = 'reporting';
       // 本地保持满了先报上去。服务端还没把这一站记成 done 时，不能停在 done 上让人交不了第二次。
       const recorded = this.data.done === true;
-      this.setData({ phase: recorded ? 'done' : 'idle', holdPct: 100 });
+      this.setData({ phase: recorded ? 'done' : 'idle' });
       motion.haptic({ reducedMotion: this.data.reducedMotion, type: 'medium' });
       const stage = attempt.stage;
       if (stage) stage.win('对准了，保持了 ' + this._holdTotal() + ' 秒');

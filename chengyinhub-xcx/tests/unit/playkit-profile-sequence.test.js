@@ -10,7 +10,7 @@ const draftStub = { read: k => drafts[k] || {}, write: (k, v) => { if (k) drafts
 function profile(questions, avatar = {}, draftKey = '') {
   let spec;
   vm.runInNewContext(fs.readFileSync(require.resolve('../../pages/playkit/components/playkit-profile/index.js'), 'utf8'), {
-    Component: value => { spec = value; }, require: p => (/kit-draft/.test(p) ? draftStub : { haptic() {} }), wx: {},
+    Component: value => { spec = value; }, require: p => (/kit-draft/.test(p) ? draftStub : /gk-result/.test(p) ? require('../../pages/playkit/utils/gk-result.js') : { haptic() {} }), wx: {},
     setTimeout: (fn, ms) => setTimeout(fn, ms), clearTimeout: id => clearTimeout(id),
   });
   const c = { data: JSON.parse(JSON.stringify(spec.data)), ...spec.methods, events: [],
@@ -29,64 +29,56 @@ function profile(questions, avatar = {}, draftKey = '') {
   return { c, update };
 }
 
-test('建档逐题回答，最后才提交整张表；可返回修改，选项摘要显示文案', () => {
+// 2026-12-07 kitsB:原型 KIT.profile 是一屏填完整张表 +「建档」,缺项红叉「每一项都填一下」(业主「与 HTML 完全一致」),不再逐题翻页
+test('建档一屏填完，缺一项不提交只给红叉；齐了提交整张表，点选题报选项 key', () => {
   const { c } = profile([
     { key: 'name', label: '姓名', kind: 'text', required: true, maxLength: 12 },
     { key: 'job', label: '梦想', kind: 'pick', required: true,
       options: [{ key: 'artist', label: '画家' }] },
   ]);
-  assert.equal(c.data.currentQuestion.key, 'name');
+  assert.deepEqual(JSON.parse(JSON.stringify(c.data.rows.map(r => r.key))), ['name', 'job']);
   c.onSubmit();
   assert.equal(c.events.length, 0);
+  assert.equal(c.data.gres.ok, false);
+  assert.equal(c.data.gres.t, '每一项都填一下');
   c.onInput({ currentTarget: { dataset: { key: 'name' } }, detail: { value: '小满' } });
   c.onSubmit();
-  assert.equal(c.events.length, 0, '中途不能结算');
-  assert.equal(c.data.currentQuestion.key, 'job');
+  assert.equal(c.events.length, 0, '还差一项不能结算');
   c.onPick({ currentTarget: { dataset: { key: 'job', opt: 'artist' } } });
-  assert.equal(c.data.summary[1].answer, '画家');
-  c.onPrevious();
-  assert.equal(c.data.form.name, '小满');
-  c.onSubmit();
   c.onSubmit();
   assert.equal(c.events.length, 1);
   assert.equal(c.events[0].name, 'submit');
   assert.deepEqual(JSON.parse(JSON.stringify(c.events[0].detail.answers)), { name: '小满', job: 'artist' });
+  require('../../pages/playkit/utils/gk-result.js').clearTimers(c);
 });
 
-test('登记逐题必须作答，旧配置选填也不能空白跳过，空格不算答案', () => {
+test('登记每题必须作答，旧配置选填也不能空白跳过，空格不算答案', () => {
   const { c } = profile([
     { key: 'name', kind: 'text', required: false },
     { key: 'gender', kind: 'pick', options: [{ key: 'unsaid', label: '不想说' }] },
   ]);
-  c.onSubmit();
-  assert.equal(c.data.step, 0);
   c.onInput({ currentTarget: { dataset: { key: 'name' } }, detail: { value: '  ' } });
-  c.onSubmit();
-  assert.equal(c.data.step, 0);
-  c.onInput({ currentTarget: { dataset: { key: 'name' } }, detail: { value: '小城' } });
-  c.onSubmit();
+  c.onPick({ currentTarget: { dataset: { key: 'gender', opt: 'unsaid' } } });
   c.onSubmit();
   assert.equal(c.events.length, 0);
-  c.onPick({ currentTarget: { dataset: { key: 'gender', opt: 'unsaid' } } });
+  c.onInput({ currentTarget: { dataset: { key: 'name' } }, detail: { value: '小城' } });
   c.onSubmit();
   assert.equal(c.events.length, 1);
 });
 
-test('必填头像作为最后一步，上传回填不清空答案，超长输入不能前进', () => {
+test('必填头像要先上传，上传回填不清空答案，超长输入不能提交；已建档不能再提交', () => {
   const { c, update } = profile([
     { key: 'name', label: '姓名', kind: 'text', required: true, maxLength: 2 },
   ], { enabled: true, required: true });
+  assert.equal(c.data.avatarEnabled, true);
   c.onInput({ currentTarget: { dataset: { key: 'name' } }, detail: { value: '超长名字' } });
   c.onSubmit();
-  assert.equal(c.data.step, 0);
+  assert.equal(c.events.length, 0);
   c.onInput({ currentTarget: { dataset: { key: 'name' } }, detail: { value: '小满' } });
   c.onSubmit();
-  assert.equal(c.data.avatarStep, true);
-  c.onSubmit();
-  assert.equal(c.events.length, 0);
+  assert.equal(c.events.length, 0, '必填头像还没传');
   update({ avatarUrl: '/profile/avatar.png' });
   assert.equal(c.data.form.name, '小满');
-  assert.equal(c.data.avatarStep, true);
   c.onSubmit();
   assert.equal(c.events[0].detail.avatarUrl, '/profile/avatar.png');
   update({ done: true, answers: { name: '小满' } });
@@ -94,6 +86,7 @@ test('必填头像作为最后一步，上传回填不清空答案，超长输�
   c.onSubmit();
   assert.equal(c.data.form.name, '小满');
   assert.equal(c.events.length, 1, '已建档不能再提交');
+  assert.equal(c.data.gres.t, '档案已建好，后面的故事会用到它');
 });
 
 test('登记问题读取、保存、预览统一必答，旧选填配置不能产生空白跳过路径', () => {
@@ -163,36 +156,28 @@ test('咔哒:作者试玩按条件已满足演,答案改写成定好的那一项
   assert.deepEqual(same.kit.overrides, [])
 })
 
-test('填了一半的建档:退出重进接着填(同一题、已填的还在);提交后草稿清掉', () => {
+// 2026-12-07 kitsB:原型一屏一张表,草稿只存填了什么,不再存第几题
+test('填了一半的建档:退出重进接着填(已填的还在);提交后草稿清掉', () => {
   const qs = [{ key: 'name', label: '姓名', kind: 'text', required: true, maxLength: 12 },
     { key: 'city', label: '出生地', kind: 'text', required: true, maxLength: 12 }]
   const first = profile(qs, {}, 'k1').c
   first.onInput({ currentTarget: { dataset: { key: 'name' } }, detail: { value: '阿猫' } })
-  first.onSubmit()                     // 下一题
-  assert.equal(JSON.stringify(drafts.k1), JSON.stringify({ form: { name: '阿猫', city: '' }, step: 1 }))
+  assert.equal(JSON.stringify(drafts.k1), JSON.stringify({ form: { name: '阿猫', city: '' } }))
   const again = profile(qs, {}, 'k1')
   assert.equal(again.c.data.form.name, '阿猫')
-  assert.equal(again.c.data.step, 1)
   again.update({ done: true, answers: { name: '阿猫', city: '上海' } })
   assert.equal(drafts.k1, undefined)
 })
 
-test('刚交上去:答案像墨迹写进档案,写完盖章;重进看到的已登记档案直接是盖好的', (t) => {
-  t.mock.timers.enable({ apis: ['setTimeout'] });
+// 2026-12-07 kitsB:原型 KIT.profile 没有墨迹 / 盖章,落档 = api.ok 绿勾一句 + 继续(业主「与 HTML 完全一致」)
+test('刚交上去:绿勾「档案已建好」;重进看到已登记档案同样是这一句', () => {
   const questions = [{ key: 'name', label: '姓名', kind: 'text', required: true, maxLength: 12 }];
   const { c, update } = profile(questions);
   c.onInput({ currentTarget: { dataset: { key: 'name' } }, detail: { value: '小满' } });
   c.onSubmit();
   update({ done: true, answers: { name: '小满' } });
-  assert.equal(c.data.inked, false, '先是空白');
-  assert.equal(c.data.sealed, false);
-  t.mock.timers.tick(50);
-  assert.equal(c.data.inked, true, '一行行写进去');
-  assert.equal(c.data.sealed, false, '写完才盖章');
-  t.mock.timers.tick(1100);
-  assert.equal(c.data.sealed, true);
+  assert.deepEqual(c.data.gres, { ok: true, t: '档案已建好，后面的故事会用到它', quiet: false, fade: false });
   const again = profile(questions);
   again.update({ done: true, answers: { name: '小满' } });
-  assert.equal(again.c.data.inked, true);
-  assert.equal(again.c.data.sealed, true, '不是刚交的，不重放');
+  assert.equal(again.c.data.gres.ok, true);
 });
