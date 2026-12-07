@@ -12,7 +12,7 @@ const LC = require('../../pages/play/utils/look-colors.js')
 
 test('look-colors 是 look-tokens.wxss 四种外观 × 五种配色 --lk-a / --lk-ink / --lk-bg 的逐字镜像', () => {
   const css = read('pages/play/look-tokens.wxss')
-  const re = /\.look--(\w+)\.look-palette--(\w+), \.look--\w+ \.atmosphere--\w+ \{([^}]*)\}/g
+  const re = /^\.look--(\w+)\.look-palette--(\w+), \.look--\w+ \.atmosphere--\w+ \{([^}]*)\}/gm
   let m, n = 0
   while ((m = re.exec(css))) {
     const v = {}
@@ -20,8 +20,8 @@ test('look-colors 是 look-tokens.wxss 四种外观 × 五种配色 --lk-a / --l
     assert.deepEqual(LC.LOOK_COLORS[m[1].toUpperCase()][m[2].toUpperCase()], v, m[1] + '/' + m[2])
     n++
   }
-  assert.equal(n, 20)
-  assert.deepEqual(LC.colorsFor({ style: 'CYBER', palette: 'BLUE' }), { a: '#2DE2E6', ink: '#E4F4EA', bg: '#06120D' })
+  assert.equal(n, 21, '4 × 5 + 星尘 × 圣诞(xfer-20261207)')
+  assert.deepEqual(LC.colorsFor({ style: 'CYBER', palette: 'BLUE' }), { a: '#9FD0FF', ink: '#EEF2F6', bg: '#1C2128' }, '城市 · 阴天(原型)')
   assert.deepEqual(LC.colorsFor({ style: 'PAPER' }), LC.LOOK_COLORS.PAPER.DEFAULT, '没设配色按黑')
   assert.deepEqual(LC.colorsFor({ style: 'STARDUST', legacy: true }), LC.LEGACY, '老主题回落原型金')
   assert.deepEqual(LC.colorsFor(null), LC.LEGACY)
@@ -263,10 +263,13 @@ test('通行证页 / 主题库 / 通行证列表:不做玻璃、通行证入口�
 
 test('玻璃配方只给星尘:模糊 22px(44rpx)· 饱和 1.7 · 高光边 · 斜向反光 · 噪点;纸本 / 末世 / 夜城没有 backdrop-filter', () => {
   const css = read('pages/play/look-tokens.wxss')
-  assert.match(css, /\.look--stardust \.lk-pop, \.look--stardust \.lk-card, \.look--stardust \.lk-btn--ghost, \.look--stardust \.lk-chip \{[^}]*backdrop-filter: blur\(44rpx\) saturate\(1\.7\)/)
+  assert.match(css, /\.look--stardust \.lk-card, \.look--stardust \.lk-btn--ghost, \.look--stardust \.lk-chip \{[^}]*backdrop-filter: blur\(44rpx\) saturate\(1\.7\)/)
+  // xfer-20261207(原型 popskin.css):星尘弹层是清透液态玻璃 + 色散边
+  assert.match(css, /\.look--stardust \.lk-pop \{[^}]*backdrop-filter: blur\(24rpx\) saturate\(1\.7\) brightness\(\.86\)/)
   assert.match(css, /\.look--stardust \.lk-pop::before, \.look--stardust \.lk-card::before \{[^}]*feTurbulence[^}]*opacity='\.03'/)
   assert.match(css, /\.look--stardust \.lk-pop::before[^{]*\{[^}]*linear-gradient\(115deg/)
-  for (const st of ['paper', 'survival', 'cyber']) {
+  // 末世弹层是磨砂天气玻璃(原型 popskin.css,xfer-20261207);纸本 / 城市不做玻璃
+  for (const st of ['paper', 'cyber']) {
     const rules = css.split('\n').filter((l) => l.includes('.look--' + st + ' ') && !l.includes('.look--stardust'))
     assert.ok(rules.length && rules.every((l) => !/backdrop-filter/.test(l)), st + ' 不做玻璃')
   }

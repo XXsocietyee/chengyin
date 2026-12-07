@@ -7,6 +7,7 @@
 .look-sw--paper { background: linear-gradient(135deg, #E6DCC4 60%, #A3281D 60%); } /* ds-ok 风格示意色 */
 .look-sw--survival { background: repeating-linear-gradient(105deg, transparent 0 10rpx, rgba(255,255,255,.18) 10rpx 12rpx), linear-gradient(135deg, #0E1012 55%, #FF8A3D 55%); } /* ds-ok 风格示意色 */
 .look-sw--cyber { background: linear-gradient(135deg, #0B0B0F 55%, #F3E600 55%); box-shadow: inset 0 0 0 3rpx #24E0E8; } /* ds-ok 风格示意色 */
+.look-sw--xmas { background: radial-gradient(circle at 30% 30%, #FFFFFF 0 3rpx, transparent 5rpx), radial-gradient(circle at 72% 58%, #FFFFFF 0 4rpx, transparent 6rpx), repeating-linear-gradient(90deg, #B8333A 0 18rpx, #EFE7D6 18rpx 24rpx) 0 70% / 100% 10rpx no-repeat, linear-gradient(#1F2B5E, #18234D); } /* ds-ok 圣诞示意:藏青毛衣 + 一道费尔岛色带 + 雪 */
 .look-style__name { font-size: var(--cy-type-body, 28rpx); color: var(--cy-color-text-primary); }
 .look-font--SONG { font-family: "Songti SC", "STSong", serif; } /* ds-ok 系统宋体预览 */
 .look-font--KAI { font-family: "Kaiti SC", "STKaiti", "KaiTi", serif; } /* ds-ok 系统楷体预览 */
@@ -28,26 +29,29 @@
 /* 第十二轮 k8(j3 F18):滚到预览底下的标题原来被切成半截字 —— 预览下沿加一道同底色的渐隐,滑进去的字是淡出而不是被一刀切 */
 .look-pin { box-shadow: 0 28rpx 24rpx -4rpx var(--cy-comp-sheet-bg); }
 /* 主题配色色卡跟着所选风格变:同一档「黄」在纸本里是牛皮纸、在末世里是热浪的焦土(原型 v7 PAL) */
-.look-pal--stardust .atmosphere-swatch--default{ background:#0A0A0A; color:#F2F2F0; } /* ds-ok 原型 v7 PAL */
-.look-pal--stardust .atmosphere-swatch--blue{ background:#0E1914; color:#F2F4EF; } /* ds-ok 原型 v7 PAL */
-.look-pal--stardust .atmosphere-swatch--red{ background:#2A0E12; color:#FFF4F5; } /* ds-ok 原型 v7 PAL */
-.look-pal--stardust .atmosphere-swatch--yellow{ background:#2A2208; color:#FFFBEF; } /* ds-ok 原型 v7 PAL */
-.look-pal--stardust .atmosphere-swatch--white{ background:#F5F6F8; color:#111318; } /* ds-ok 原型 v7 PAL */
-.look-pal--paper .atmosphere-swatch--default{ background:#1D1B18; color:#ECE6D8; } /* ds-ok 原型 v7 PAL */
-.look-pal--paper .atmosphere-swatch--blue{ background:#1A2620; color:#EEEBDF; } /* ds-ok 原型 v7 PAL */
-.look-pal--paper .atmosphere-swatch--red{ background:#3A1A17; color:#F4E6DC; } /* ds-ok 原型 v7 PAL */
-.look-pal--paper .atmosphere-swatch--yellow{ background:#E6DCC4; color:#2B241A; } /* ds-ok 原型 v7 PAL */
-.look-pal--paper .atmosphere-swatch--white{ background:#F4F1EA; color:#1E1C19; } /* ds-ok 原型 v7 PAL */
-.look-pal--survival .atmosphere-swatch--default{ background:#0E1012; color:#E4E7E9; } /* ds-ok 原型 v7 PAL */
-.look-pal--survival .atmosphere-swatch--blue{ background:#111A14; color:#EAF0E6; } /* ds-ok 原型 v7 PAL */
-.look-pal--survival .atmosphere-swatch--red{ background:#1C0A0A; color:#F3E3E0; } /* ds-ok 原型 v7 PAL */
-.look-pal--survival .atmosphere-swatch--yellow{ background:#2A1D0C; color:#FFF2DC; } /* ds-ok 原型 v7 PAL */
-.look-pal--survival .atmosphere-swatch--white{ background:#E3E9EE; color:#14202B; } /* ds-ok 原型 v7 PAL */
-.look-pal--cyber .atmosphere-swatch--default{ background:#0B0B0F; color:#ECEBE4; } /* ds-ok 原型 v7 PAL */
-.look-pal--cyber .atmosphere-swatch--blue{ background:#06120D; color:#E4F4EA; } /* ds-ok 原型 v7 PAL */
-.look-pal--cyber .atmosphere-swatch--red{ background:#12060A; color:#FFE8EA; } /* ds-ok 原型 v7 PAL */
-.look-pal--cyber .atmosphere-swatch--yellow{ background:#100E04; color:#FFF6CC; } /* ds-ok 原型 v7 PAL */
-.look-pal--cyber .atmosphere-swatch--white{ background:#E6E7EA; color:#101216; } /* ds-ok 原型 v7 PAL */
+/* gen:look-palettes BEGIN swatch (scripts/gen-look-palettes.js 生成,勿手改) */
+.look-pal--stardust .atmosphere-swatch--default{ background:#0A0A0A; color:#F2F2F0; } /* ds-ok 星尘 · 黑 */
+.look-pal--stardust .atmosphere-swatch--blue{ background:#0E1914; color:#F2F4EF; } /* ds-ok 星尘 · 绿 */
+.look-pal--stardust .atmosphere-swatch--red{ background:#2A0E12; color:#FFF4F5; } /* ds-ok 星尘 · 红 */
+.look-pal--stardust .atmosphere-swatch--yellow{ background:#2A2208; color:#FFFBEF; } /* ds-ok 星尘 · 黄 */
+.look-pal--stardust .atmosphere-swatch--white{ background:#F5F6F8; color:#111318; } /* ds-ok 星尘 · 白 */
+.look-pal--stardust .atmosphere-swatch--xmas{ background:#1A2550; color:#F4F6FC; } /* ds-ok 星尘 · 圣诞 */
+.look-pal--paper .atmosphere-swatch--default{ background:#1C1A18; color:#EEE6D2; } /* ds-ok 纸本 · 乌金笺 */
+.look-pal--paper .atmosphere-swatch--blue{ background:#B08C62; color:#2A1E12; } /* ds-ok 纸本 · 牛皮纸 */
+.look-pal--paper .atmosphere-swatch--red{ background:#F2EAD8; color:#2A2420; } /* ds-ok 纸本 · 红格信笺 */
+.look-pal--paper .atmosphere-swatch--yellow{ background:#E4D0A6; color:#2E2416; } /* ds-ok 纸本 · 旧纸 */
+.look-pal--paper .atmosphere-swatch--white{ background:#F4F0E6; color:#1F1C18; } /* ds-ok 纸本 · 宣纸 */
+.look-pal--survival .atmosphere-swatch--default{ background:#0E1012; color:#E4E7E9; } /* ds-ok 末世 · 雷暴 */
+.look-pal--survival .atmosphere-swatch--blue{ background:#111A14; color:#EAF0E6; } /* ds-ok 末世 · 雪 */
+.look-pal--survival .atmosphere-swatch--red{ background:#1C0A0A; color:#F3E3E0; } /* ds-ok 末世 · 沙尘暴 */
+.look-pal--survival .atmosphere-swatch--yellow{ background:#2A1D0C; color:#FFF2DC; } /* ds-ok 末世 · 晴 */
+.look-pal--survival .atmosphere-swatch--white{ background:#E3E9EE; color:#14202B; } /* ds-ok 末世 · 雾 */
+.look-pal--cyber .atmosphere-swatch--default{ background:#0B0B0F; color:#ECEBE4; } /* ds-ok 夜城 · 夜晚 */
+.look-pal--cyber .atmosphere-swatch--blue{ background:#1C2128; color:#EEF2F6; } /* ds-ok 夜城 · 阴天 */
+.look-pal--cyber .atmosphere-swatch--red{ background:#2A2442; color:#FFF1EC; } /* ds-ok 夜城 · 黎明 */
+.look-pal--cyber .atmosphere-swatch--yellow{ background:#2A1712; color:#FFEBDD; } /* ds-ok 夜城 · 黄昏 */
+.look-pal--cyber .atmosphere-swatch--white{ background:#1A2230; color:#FFFFFF; } /* ds-ok 夜城 · 白天 */
+/* gen:look-palettes END swatch */
 .look-row__k--chapter { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* 细节打磨二期 L1/L5/L7 */

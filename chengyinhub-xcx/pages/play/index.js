@@ -10516,7 +10516,9 @@ Page({
       doneCount: this.data.doneCount, elapsed: sec > 0 ? formatElapsed(sec) : '', score: this.data.finishScore,
       puzzle: { score: this.data.finishPuzzleScore, count: this.data.finishPuzzleCount },
     });
-    this.setData({ finale: Object.assign({ show: true }, flip) });
+    // xfer-20261207:通关纪念卡跟外观(老主题没有外观 = 仍是银色城瘾标志)
+    const look = this._look ? { style: this._look.style, palette: this._look.palette || '', legacy: !!this._look.legacy } : null;
+    this.setData({ finale: Object.assign({ show: true, look }, flip) });
     return true;
   },
   closeFinale() {

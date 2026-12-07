@@ -12,6 +12,7 @@ const E = require('./engine');
 const ambient = require('./ambient.js');
 const LC = require('../../utils/look-colors.js');
 const RM = require('../../utils/reading-motion.js');   // 2026-11-21 阅读面提速:章节门 / 通关的计时都按阅读档
+const G = require('./gates.js');   // xfer-20261207:每种外观一道章节门 + 通关纪念卡(原型 gates.js / paper.js / finale.js)
 
 const AW = 360, AH = 378;                 // 面图分辨率(与 250×262 的面同比例)
 const NOISE = '░▒▓█▚▞■□';
@@ -63,8 +64,10 @@ Component({
     info: { type: Object, value: {} },              // 这一章 / 通关:{ kicker, title, desc, stats:[{v,k}] }
     reducedMotion: { type: Boolean, value: false },
     look: { type: Object, value: null },            // l-icons:{ style, palette, legacy },圆点章节号 / 章节印的颜色
+    card: { type: Object, value: null },            // xfer-20261207 通关纪念卡:{ cover, kicker, chapters:[], photos:[], no }
   },
-  data: { ambient: null, copy: null, quiet: false, cta: false, out: false, endCard: null, endIn: false, endOut: false, endStats: [], start: false, startIn: false },
+  data: { ambient: null, copy: null, quiet: false, cta: false, out: false, endCard: null, endIn: false, endOut: false, endStats: [], start: false, startIn: false,
+    variant: 'dots', knitIn: false, souvenir: null, souvenirOn: false, souvenirBack: false },
   lifetimes: {
     ready() {
       this.createSelectorQuery().select('#cf').fields({ node: true, size: true }).exec((res) => {
@@ -79,6 +82,8 @@ Component({
         this._safeB = info.safeArea && info.screenHeight ? Math.max(0, info.screenHeight - info.safeArea.bottom) : 0;
         this._cx = W / 2; this._cy = H * 0.333;
         this._t0 = Date.now();
+        this._v = G.variantFor(this.data.look);
+        if (this._v !== 'dots') this.setData({ variant: this._v });
         this._initWorld();
         this._loadFaces();
         if (this.data.mode === 'finale') this._finale(); else this._gate();
@@ -114,7 +119,7 @@ Component({
     /** 面图:章节封面 → 灰度 → 印刷处理 → 外框/内框/标签。封面缺失或加载失败时用渐变灰度,面仍是设计过的样子。 */
     _loadFaces() {
       // L02-018
-      if (this.data.mode !== 'finale') {
+      if (this.data.mode !== 'finale' && this._v !== 'pyramid') {
         const f = (this.data.faces || [])[0];
         if (!f || !f.cover) return;
         const img = this._off(4, 4).createImage();
@@ -179,7 +184,7 @@ Component({
       if (this._stage === 'start' || this._gone) return;
       this._stage = 'start';
       const info = this.data.info || {};
-      if (this._ctx && info.number) this._assemble({ text: info.number, top: 150 * this._S, dots: true });
+      if (this._ctx && info.number) this._gateIntro(info);
       this.setData({ start: true });
       if (info.number) ambient.start(this, { cx: this._cx, cy: this._cy });   /* 细节打磨 S2:章节号背后的光晕呼吸与星尘 */
       this._at(() => this.setData({ startIn: true }), 40);
@@ -190,7 +195,7 @@ Component({
     _finale() {
       this._stage = 'finale';
       if (this.data.reducedMotion) {      // 减弱动态:不转不炸,直接落到终态
-        this._assembleLogo(true);
+        if (this._souvenirOn()) this._showSouvenir(); else this._assembleLogo(true);
         this.setData({ cta: true });
         this._decode(this.data.info, 0);
         return;
@@ -217,13 +222,14 @@ Component({
       // g20 第三轮(业主「彩纸要回来,通关卡留着」):彩纸原来 2.6 秒就停撒、通关卡 3 秒才出,卡一立起来屏上就只剩零星几片。
       // 改成一直撒到卡出来之后 CONFETTI_AFTER_CARD_MS,卡和彩纸同屏;片子、颜色、下落都不变。
       this._confettiUntil = Date.now() + CARD_AT_MS + CONFETTI_AFTER_CARD_MS;
-      this._at(() => this._assembleLogo(false), 240);
+      if (this._souvenirOn()) this._at(() => this._showSouvenir(), 240);
+      else this._at(() => this._assembleLogo(false), 240);
       this._at(() => { this.setData({ quiet: false, cta: true }); this._decode(this.data.info, 0); ambient.start(this, { cx: this._cx, cy: this._cy, rays: true }); }, CARD_AT_MS);   /* 细节打磨 S3:通关卡背后的光芒与光晕 */
     },
     /** 「读下去」/ 点任意处:方块炸散回星点,整屏淡出,交回正文(通关过场不走这里)。 */
     _continue() {
       if (this._left || this.data.mode !== 'gate') return;
-      this._left = true; ambient.stop(this);
+      this._left = true; ambient.stop(this); if (this._scene) this._scene.show = false; this._brush = null; this._board = null;
       (this._timers || []).forEach(clearTimeout); this._timers = [];
       clearInterval(this._decodeTimer); this._decodeTimer = 0;
       this._scatter();
@@ -243,7 +249,7 @@ Component({
       if (this._stage !== 'finale' || this.data.cta || this._gone) return;
       (this._timers || []).forEach(clearTimeout); this._timers = [];
       this._turn = null; this._scene.show = false;
-      this._assembleLogo(true);
+      if (this._souvenirOn()) this._showSouvenir(); else this._assembleLogo(true);
       this._confettiUntil = Date.now() + CONFETTI_AFTER_CARD_MS;
       this.setData({ quiet: false, cta: true });
       this._decode(this.data.info, 0);
@@ -504,6 +510,137 @@ Component({
       for (let i = 0; i < n; i++) this._confetti.push({ x: this._cx + (Math.random() - 0.5) * 60, y: this._cy, vx: (Math.random() - 0.5) * 12, vy: -6 - Math.random() * 8, r: Math.random() * 6, vr: (Math.random() - 0.5) * 0.3, s: 4 + Math.random() * 5, c: E.PAL.confetti[i % 5], f: Math.random() * 6, life: 0 });
     },
 
+    // ---------- xfer-20261207:每种外观一道章节门(gates.js)----------
+    /** 开场屏的「这一章」时刻:按外观分流;老主题仍是圆点章节号。 */
+    _gateIntro(info) {
+      const S = this._S, v = this._v, rm = !!this.data.reducedMotion, now = Date.now();
+      if (v === 'pyramid') {
+        // 星尘:三棱锥,三面 = 上一章 / 这一章 / 通关面;第一章直接升起正对,之后从上一章那面转过来一面(原型 gatePyramid)
+        const first = info.number === '01';
+        this._rot = first ? 120 : 0;
+        this._showScene();
+        if (!first) this._at(() => this._turnTo(120, 650, E.easeInOutBack), RM.READ_RISE_MS);
+        return;
+      }
+      if (v === 'board') {
+        // 城市:站牌点阵,亮点从下方飞上来就位,暗格一直在
+        const b = G.boardPoints(info.number, this._cx, 150 * S + 3.5 * 21 * S, S);
+        this._board = { b, t0: now, done: rm, pts: b.on.map((p) => ({ tx: p.x, ty: p.y, x: p.x + (Math.random() - 0.5) * 60 * S, y: p.y + (260 + Math.random() * 200) * S, d: Math.random() * 350 + p.k * 30 })) };
+        return;
+      }
+      if (v === 'brush') {
+        // 纸本:「第N章」毛笔逐字写出,写完按上一方石印(印文取主题名前四字)
+        const n = parseInt(info.number, 10) || 1, text = '第' + G.chineseNo(n) + '章';
+        const name = String(((this.data.faces || [])[2] || {}).label || '').replace(/^通关\s*·\s*/, '') || '城印';
+        let seal = null;
+        try { const sz = Math.round(92 * S), oc = this._off(sz, sz); G.drawSeal(oc.getContext('2d'), name.slice(0, 4), sz); seal = oc; } catch (e) { seal = null; }
+        this._brush = { text: Array.from(text), t0: now, per: 520, start: 300, seal, sealAt: 300 + text.length * 520 + 200, done: rm };
+        if (!rm) this._at(() => { if (!this._gone) wx.vibrateShort({ type: 'light' }); }, this._brush.sealAt);
+        return;
+      }
+      if (v === 'fog') {
+        // 末世:一层本天气的天色,章节号像闪电一样被一笔笔写出来,然后雾散到一半(原型 gateFog)
+        const W = this._W, H = this._H;
+        let layer = null, pts = [];
+        try {
+          layer = this._off(Math.round(W), Math.round(H)); const g = layer.getContext('2d'), sky = G.fogSky(this._colors().bg), gr = g.createLinearGradient(0, 0, 0, H);
+          gr.addColorStop(0, sky[0]); gr.addColorStop(0.5, sky[1]); gr.addColorStop(1, sky[2]); g.globalAlpha = 0.9; g.fillStyle = gr; g.fillRect(0, 0, W, H); g.globalAlpha = 1;
+          const mw = 390, mh = 420, mask = this._mask(mw, mh, (m) => { m.font = '700 230px sans-serif'; m.textAlign = 'center'; m.textBaseline = 'middle'; m.fillText(String(parseInt(info.number, 10) || 1), mw / 2, mh / 2); });
+          for (let yy = 0; yy < mh; yy += 6) for (let xx = 0; xx < mw; xx += 6) if (mask[(yy * mw + xx) * 4 + 3] > 128) pts.push([this._cx + (xx - mw / 2) * S, 150 * S + yy * S]);
+          pts.sort((a, b) => (a[1] - b[1]) * 0.6 + (a[0] - b[0]) * 0.4);
+        } catch (e) { layer = null; pts = []; }
+        if (!layer) { this._v = 'dots'; this._assemble({ text: info.number, top: 150 * S, dots: true }); return; }
+        this._fog = { layer, pts, i: rm ? pts.length : 0, t0: now + (rm ? 0 : 500), done: rm, clearAt: 0 };
+        if (rm) this._fogWrite(pts.length);
+        return;
+      }
+      if (v === 'knit') {
+        // 圣诞:毛衣针织面从底边翻起(this.animate 只动 transform / opacity),随后暖金圆点章节号就位
+        this._flakes = Array.from({ length: 80 }, () => ({ x: Math.random() * this._W, y: Math.random() * this._H, z: 0.3 + Math.random() * 0.7 }));
+        if (rm || typeof this.animate !== 'function') { this.setData({ knitIn: true }); this._assemble({ text: info.number, top: 150 * S, dots: true }); return; }
+        this.setData({ knitIn: true }, () => {
+          this.animate('.cf__knit', [{ offset: 0, rotateX: -88, opacity: 0.2, ease: 'cubic-bezier(.2,.8,.2,1)' }, { offset: 0.78, rotateX: 8, opacity: 1, ease: 'cubic-bezier(.2,.8,.2,1)' }, { offset: 1, rotateX: 0, opacity: 1 }], 1100, () => {
+            if (this._gone) return;
+            wx.vibrateShort({ type: 'light' });
+            this._assemble({ text: info.number, top: 150 * S, dots: true });
+          });
+        });
+        return;
+      }
+      this._assemble({ text: info.number, top: 150 * S, dots: true });
+    },
+    _fogWrite(upto) {
+      const f = this._fog; if (!f) return;
+      const g = f.layer.getContext('2d'), S = this._S;
+      g.fillStyle = 'rgba(226,232,255,.92)';
+      for (; f.i < Math.min(upto, f.pts.length); f.i++) { g.beginPath(); g.arc(f.pts[f.i][0], f.pts[f.i][1], 9 * S, 0, 6.29); g.fill(); }
+    },
+    _drawVariant(ctx, now) {
+      const S = this._S;
+      const bd = this._board;
+      if (bd) {
+        const lk = this._colors(), r = bd.b.cell * 0.37;
+        ctx.globalAlpha = 1; ctx.fillStyle = 'rgba(' + (LC.luminance(lk.bg) > 0.5 ? '0,0,0' : '255,255,255') + ',.07)';
+        bd.b.ghost.forEach((p) => { ctx.beginPath(); ctx.arc(p.x, p.y, r * 0.97, 0, 6.29); ctx.fill(); });
+        let left = 0; ctx.fillStyle = lk.a;
+        bd.pts.forEach((p) => {
+          const k = bd.done ? 1 : E.clamp01((now - bd.t0 - p.d) / 1000), e = 1 - Math.pow(1 - k, 3);
+          if (k < 1) left++;
+          ctx.globalAlpha = k; ctx.beginPath(); ctx.arc(p.x + (p.tx - p.x) * e, p.y + (p.ty - p.y) * e, r, 0, 6.29); ctx.fill();
+        });
+        if (!left) bd.done = true;
+        ctx.globalAlpha = 1;
+      }
+      const br = this._brush;
+      if (br) {
+        const lk = this._colors(), size = Math.min(150, 330 / (br.text.length * 0.92)) * S, el = now - br.t0, total = br.text.length, w = size * total * 0.92, x0 = this._cx - w / 2, y = 300 * S;
+        ctx.font = '900 ' + Math.round(size) + 'px "STKaiti","Kaiti SC","KaiTi","Songti SC",serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = lk.ink;
+        br.text.forEach((ch, i) => {
+          const k = G.brushProgress(i, el, br.per, br.start, br.done);
+          if (k <= 0) return;
+          const cx = x0 + size * 0.92 * (i + 0.5);
+          ctx.save(); ctx.beginPath(); ctx.rect(cx - size * 0.55, y - size * 0.6, size * 1.1, size * 1.2 * k); ctx.clip();   // 一笔笔从上往下写出来
+          ctx.globalAlpha = 1; ctx.fillText(ch, cx, y); ctx.restore();
+        });
+        if (br.seal) {
+          const k = br.done ? 1 : E.clamp01((el - br.sealAt) / 220);
+          if (k > 0) { const sc = 1 + (1 - E.easeOutCubic(k)) * 0.35, sz = br.seal.width * sc; ctx.globalAlpha = k; ctx.drawImage(br.seal, this._cx + w / 2 - sz * 0.4, y + size * 0.35 - sz / 2, sz, sz); }
+          if (k >= 1) br.done = true;
+        } else if (G.brushProgress(total - 1, el, br.per, br.start, br.done) >= 1) br.done = true;
+        ctx.globalAlpha = 1;
+      }
+      const f = this._fog;
+      if (f) {
+        if (!f.done && now > f.t0) { this._fogWrite(f.i + 14); if (f.i >= f.pts.length) { f.done = true; f.clearAt = now + 500; } }
+        const k = f.clearAt ? E.clamp01((now - f.clearAt) / 1600) : 0;
+        ctx.globalAlpha = this.data.reducedMotion ? 0.5 : 1 - 0.5 * k; ctx.drawImage(f.layer, 0, 0, this._W, this._H); ctx.globalAlpha = 1;
+        if (f.clearAt && k < 1) f.done = false; else if (f.clearAt) f.done = true;
+      }
+    },
+    /** 圣诞门的雪:深处小而淡、近处大而亮;减动效时停在原地。 */
+    _drawSnow(ctx) {
+      const W = this._W, H = this._H, rm = this.data.reducedMotion;
+      ctx.fillStyle = '#FFFFFF';   /* ds-ok 雪 */
+      (this._flakes || []).forEach((p) => {
+        if (!rm) { p.y += 0.5 + p.z * 1.4; p.x += Math.sin((p.y + p.z * 99) / 60) * 0.4; if (p.y > H) { p.y = -4; p.x = Math.random() * W; } }
+        ctx.globalAlpha = 0.35 + p.z * 0.55; ctx.beginPath(); ctx.arc(p.x, p.y, 1 + p.z * 2.2, 0, 6.29); ctx.fill();
+      });
+      ctx.globalAlpha = 1;
+    },
+
+    // ---------- xfer-20261207:通关纪念卡(原型 finale.js;card.wxs 管转动)----------
+    _souvenirOn() { return !!(this.data.card && this.data.look && !this.data.look.legacy && this.data.look.style); },
+    _showSouvenir() {
+      if (this._gone || this.data.souvenirOn) return;
+      const c = this.data.card || {}, info = this.data.info || {};
+      this.setData({ souvenir: { cover: c.cover || '', kicker: c.kicker || '', title: info.title || '', stats: (info.stats || []).slice(0, 4), chapters: (c.chapters || []).slice(0, 8), photos: (c.photos || []).slice(0, 3), no: c.no || '' }, souvenirOn: true, quiet: true }, () => {
+        this._confettiUntil = 0;
+        this._at(() => this.setData({ cta: true }), 600);
+        if (!this.data.reducedMotion) this._at(() => wx.vibrateShort({ type: 'medium' }), 900);   // 原型 900ms 处有提示音 + 震动;业主:不要声音,只留震动
+      });
+    },
+    onCardFlip() { if (!this.data.reducedMotion) wx.vibrateShort({ type: 'light' }); },
+
     // ---------- 主循环 ----------
     _loop() {
       if (this._gone) return;
@@ -517,6 +654,8 @@ Component({
       this._raf = this._cv.requestAnimationFrame(() => { this._paint(Date.now()); this._loop(); });
     },
     _idle(now) {
+      if (this._v === 'knit' && this.data.mode === 'gate' && !this.data.reducedMotion) return false;   // 圣诞门:雪一直在落
+      if ((this._brush && !this._brush.done) || (this._fog && !this._fog.done) || (this._board && !this._board.done) || (this._v === 'pyramid' && this._scene.show)) return false;
       if (this._turn || this._flash || this._shards.length || this._waves.length || this._confetti.length) return false;
       if (now < this._confettiUntil || !this._tiles.length || this._sparks.some((p) => p.g)) return false;
       return this._tiles.every((t) => !t.loose && Math.abs(t.vx) + Math.abs(t.vy) < 0.05
@@ -532,7 +671,10 @@ Component({
         this._rot = tr.from + (tr.to - tr.from) * tr.ease(p);
         if (p >= 1) { this._turn = null; this._rot = tr.to % 360; if (tr.done) tr.done(); }
       }
-      this._stars.forEach((s) => { ctx.globalAlpha = 0.18 + 0.32 * (0.5 + 0.5 * Math.sin(now / 1000 * s.s + s.p)); ctx.fillStyle = E.PAL.star; ctx.fillRect(s.x, s.y, s.r, s.r); });
+      const gate = this.data.mode === 'gate';
+      if (gate && this._v === 'knit') this._drawSnow(ctx);
+      else if (!gate || (this._v !== 'fog' && this._v !== 'brush')) this._stars.forEach((s) => { ctx.globalAlpha = 0.18 + 0.32 * (0.5 + 0.5 * Math.sin(now / 1000 * s.s + s.p)); ctx.fillStyle = E.PAL.star; ctx.fillRect(s.x, s.y, s.r, s.r); });
+      this._drawVariant(ctx, now);
       this._drawTiles(ctx, now);
       this._drawPyramid(ctx, now);
       this._drawShards(ctx);

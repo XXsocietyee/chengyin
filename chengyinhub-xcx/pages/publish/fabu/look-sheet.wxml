@@ -39,7 +39,7 @@
       </view>
     </view>
 
-    <view class="chapter-atmosphere look-palettes">
+    <view class="chapter-atmosphere look-palettes" wx:if="{{lookView.palettes.length}}">
       <view class="chapter-atmosphere__head"><text>主题配色</text></view>
       <scroll-view class="chapter-atmosphere__list" scroll-x enhanced show-scrollbar="{{false}}">
         <view class="chapter-atmosphere__track look-pal--{{lookView.styleKey}}">
