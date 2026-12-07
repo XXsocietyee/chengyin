@@ -18,7 +18,7 @@
     <text class="xcs__credit">{{credit}}</text>
   </view>
   <!-- 开场毛衣:从底边翻起,针脚从下往上逐行出现,雪在标题卡片下面。点一下或织完就翻走。 -->
-  <view wx:if="{{knit}}" class="xk {{knitIn ? 'in' : ''}} {{knitOut ? 'out' : ''}}" bindtap="leaveKnit" catchtouchmove="hold">
+  <view wx:if="{{knit}}" class="xk xk-tapsurface {{knitIn ? 'in' : ''}} {{knitOut ? 'out' : ''}}" bindtap="leaveKnit" hover-class="none" catchtouchmove="hold">
     <view class="xk__p">
       <canvas type="2d" id="xkKnit" class="xk__cv" />
       <view class="xk__t {{knitOn ? 'on' : ''}}">
