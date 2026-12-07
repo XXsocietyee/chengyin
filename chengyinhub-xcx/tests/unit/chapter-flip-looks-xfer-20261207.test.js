@@ -156,3 +156,24 @@ test('底图跟配色(原型 flatmap.js 浅底配浅图):星尘 / 末世的白 �
   assert.equal(ms.kindForLook({ style: 'STARDUST', palette: 'WHITE', map: '2077' }), '2077', '作者选的底图优先')
   assert.equal(ms.kindForLook({ style: 'STARDUST', palette: 'WHITE', legacy: true }), 'black')
 })
+
+test('城市街景(业主决定 2):预渲染静帧走 OSS,五个时段 × 3 帧都在仓库根 assets 与清单里;署名跟着图', () => {
+  const cb = require('../../pages/play/utils/city-bg.js')
+  const config = require('../../utils/config.js')
+  const url = cb.cityBgFor({ style: 'CYBER', palette: 'WHITE' }, 0)
+  assert.equal(url, 'https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/xfer-20261207/city/city-white-0.jpg')
+  assert.equal(config.isTrustedAssetUrl(url), true, '图片白名单')
+  assert.equal(cb.cityBgFor({ style: 'CYBER' }, 4), cb.BASE + 'city-default-1.jpg')
+  assert.equal(cb.cityBgFor({ style: 'PAPER' }, 0), '')
+  assert.equal(cb.cityBgFor({ style: 'CYBER', legacy: true }, 0), '')
+  const manifest = JSON.parse(fs.readFileSync(path.join(ROOT, '../docs/handoff/xfer-20261207-oss-manifest.json'), 'utf8')).files
+  for (const p of ['default', 'blue', 'red', 'yellow', 'white']) for (let k = 0; k < 3; k++) {
+    const local = 'assets/xfer-20261207/city/city-' + p + '-' + k + '.jpg'
+    assert.ok(fs.existsSync(path.join(ROOT, '..', local)), local)
+    assert.equal(manifest[local], 'upload/xfer-20261207/city/city-' + p + '-' + k + '.jpg')
+  }
+  const wxml = read('pages/play/index.wxml')
+  assert.equal((wxml.match(/<image class="look-city" src="\{\{lookCity\}\}"/g) || []).length, 2)
+  assert.match(wxml, /look-city__credit[^>]*>\{\{lookCityCredit\}\}/)
+  assert.equal(cb.CREDIT, 'Littlest Tokyo · Glen Fox · CC BY 4.0')
+})

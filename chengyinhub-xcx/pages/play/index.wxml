@@ -250,7 +250,7 @@ module.exports = { scroll: scroll, start: start, move: move, end: end };
       <view class="story-map__go" wx:if="{{nextNode.lat && nextNode.lng}}" bindtap="openNextStopNav" aria-role="button" aria-label="用微信地图导航到{{nextNode.name}}" hover-class="cy-pressed" hover-stay-time="80">导航过去</view>
     </view>
   </view>
-  <canvas type="2d" id="stBack" class="fx-story__dust"></canvas><view class="look-tex"></view>
+  <block wx:if="{{lookCity}}"><image class="look-city" src="{{lookCity}}" mode="aspectFill" aria-hidden="true" /><view class="look-city__veil" aria-hidden="true"></view><text class="look-city__credit" aria-hidden="true">{{lookCityCredit}}</text></block><canvas type="2d" id="stBack" class="fx-story__dust"></canvas><view class="look-tex"></view>
   <view class="chfull__stage" style="--chfull-fade-end:max(340rpx, calc({{chrome.contentTop}}px + var(--cy-btn-h) + var(--cy-space-4)))">
     <scroll-view class="chfull__scroll st-scroll story-tapsurface" hover-class="none" scroll-y enhanced bounces show-scrollbar="{{false}}"
                  bindscroll="onChapterScroll" bindtouchend="skipReveal" bindtap="onStoryTap" scroll-into-view="{{chapterGameAnchor}}" scroll-with-animation>
@@ -969,7 +969,7 @@ module.exports = { scroll: scroll, start: start, move: move, end: end };
   <!-- ③ 章节剧情全屏故事流。两张 canvas 夹住文字:后面那张是远景,前面那张的近景粒子会盖过字 -->
   <view class="fx-story {{readSkip ? 'is-read-skip' : ''}} {{chapStory.open ? 'is-open' : ''}} {{lookLit ? 'is-lit' : ''}} {{lookOn ? chapter.atmosphereClass : ''}}" wx:if="{{mode==2 && chapStory.show}}"
         aria-role="dialog" aria-modal="true" aria-label="{{chapStory.title}} 剧情">
-    <canvas type="2d" id="stBack" class="fx-story__dust"></canvas><view class="look-tex"></view>
+    <block wx:if="{{lookCity}}"><image class="look-city" src="{{lookCity}}" mode="aspectFill" aria-hidden="true" /><view class="look-city__veil" aria-hidden="true"></view><text class="look-city__credit" aria-hidden="true">{{lookCityCredit}}</text></block><canvas type="2d" id="stBack" class="fx-story__dust"></canvas><view class="look-tex"></view>
     <view class="fx-story__hd" style="padding-top:{{chrome.actionTop}}px">
       <view class="fx-story__back" bindtap="closeChapStory" aria-role="button" aria-label="收起，回到卡片"
             hover-class="cy-pressed" hover-stay-time="80"><cy-icon name="back" size="34" /></view>
