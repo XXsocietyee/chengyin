@@ -16,6 +16,16 @@ function effectivePalette(n, chapters) {
   return normalizeAtmosphere(first && first.atmospherePreset);
 }
 
+const FOLLOW = { value: '', label: '跟随风格' };
+function extraRows(n) {
+  const row = (key, label, list, first) => ({ key, label, options: (first ? [first] : []).map((o) => ({ value: o.value, label: o.label, on: !n[key] }))
+    .concat(list.map((o) => ({ value: o[0], label: o[1], on: (n[key] || (first ? '' : list[0][0])) === o[0] }))) });
+  return themeLook.SKINS.map((sk) => row(sk.key, sk.label, sk.options, FOLLOW))
+    .concat(n.style === 'SURVIVAL' ? [] : [row('weather', '天气', themeLook.WEATHERS, FOLLOW)])
+    .concat([row('tod', '时段', themeLook.TIMES, FOLLOW), row('intro', '开场云层', themeLook.INTRO), row('press', '按压', themeLook.PRESS),
+      row('companion', '陪伴角色', themeLook.COMPANIONS, { value: '', label: '跟随主题' })]);
+}
+
 function view(raw, chapters) {
   const n = themeLook.normalizeLook(raw), style = themeLook.styleOf(n.style), palette = effectivePalette(n, chapters);
   const label = (list, v) => (list.find((x) => x[0] === v) || [, ''])[1];
@@ -37,6 +47,10 @@ function view(raw, chapters) {
     // 末世:每章一个时间段(按章节顺序),再点一次取消
     times: n.style !== 'SURVIVAL' ? [] : (chapters || []).map((c, i) => ({ index: i, name: c.name || ('第 ' + (i + 1) + ' 章'),
       options: themeLook.TIMES.map((t) => ({ value: t[0], label: t[1], on: !!n.times && n.times[i] === t[0] })) })),
+    // xfer-20261207 HOME:通用外观项(任何主题可配,圣诞不在其中)。每行第一格「跟随风格 / 跟随主题」= 不设。
+    extras: extraRows(n),
+    // 样张:弹窗材质 + 答对记号 + 按压,按「实际会用哪一款」(设了用设的,否则跟随风格)画,点选即变
+    sample: { pop: themeLook.skinOf(n, 'pop').toLowerCase(), answer: themeLook.skinOf(n, 'answer').toLowerCase(), plain: n.press === 'PLAIN' },
     summary: (xmas ? XMAS_TILE.label : style.label + ' · ' + themeLook.paletteLabel(n.style, palette)) + ' · ' + label(themeLook.STORY_FONTS, n.storyFont),
   };
 }
@@ -62,13 +76,18 @@ const methods = {
       return;
     }
     // 从圣诞换回别的风格:配色回黑(XMAS 只属于星尘,同原型 restyle)
-    this._patchLook((n) => { if (n.palette === themeLook.XMAS) n.palette = 'DEFAULT'; if (n.style !== v) { n.style = v; n.params = {}; } n.transition = 'AUTO'; });
+    this._patchLook((n) => { if (n.palette === themeLook.XMAS) n.palette = 'DEFAULT'; if (n.style !== v) { n.style = v; n.params = {}; } if (v === 'SURVIVAL') delete n.weather; n.transition = 'AUTO'; });
   },
   onLookParam(e) { const d = e.currentTarget.dataset; this._patchLook((n) => { n.params[d.key] = d.value; }); },
   // 末世的配色就是天气色:选配色时天气参数跟着换成对应天气(作者之后仍可单独改天气)
   onLookPalette(e) {
     const v = e.currentTarget.dataset.value;
     this._patchLook((n) => { n.palette = v; if (n.style === 'SURVIVAL' && themeLook.SURVIVAL_PALETTE_CLIMATE[v]) n.params.climate = themeLook.SURVIVAL_PALETTE_CLIMATE[v]; });
+  },
+  // 通用外观项:空值 = 跟随(删掉这一项);「开场云层 开」「按压 回弹」是默认,也删掉,存最短
+  onLookExtra(e) {
+    const d = e.currentTarget.dataset;
+    this._patchLook((n) => { if (d.value && !(d.key === 'intro' && d.value === 'ON') && !(d.key === 'press' && d.value === 'SPRING')) n[d.key] = d.value; else delete n[d.key]; });
   },
   onLookFont(e) { const v = e.currentTarget.dataset.value; this._patchLook((n) => { n.storyFont = v; }); },
   onLookTextFx(e) { const v = e.currentTarget.dataset.value; this._patchLook((n) => { if (v) n.textFx = v; else delete n.textFx; }); },

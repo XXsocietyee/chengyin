@@ -64,7 +64,16 @@ public final class ThemeLook
             "drop", "wind", "signal", "fog", "neon", "scan", "decode"));
     /** 底图:作者单独选一套,覆盖按风格推的底图;取值小写,与小程序 theme-look.js MAPS / utils/map-style.js KINDS 同口径。不传 = 按风格。 */
     private static final Set<String> MAPS = set("white", "black", "paper", "2077");
-    private static final List<String> ROOT = Arrays.asList("style", "params", "transition", "storyFont", "palette", "map", "times", "textFx", "story");
+    /** 通用外观项(xfer-20261207,任何主题可配):章节开场 / 弹窗 / 背包 / 答对记号各选一种外观的那一款;不传 = 跟随风格。顺序即输出顺序。 */
+    private static final List<String> SKIN_KEYS = Arrays.asList("gate", "pop", "bag", "answer");
+    /** 全主题天气(末世用自己的 climate 参数,不收这一项)。 */
+    private static final Set<String> WEATHERS = set("CLEAR", "RAIN", "STORM", "SNOW", "FOG");
+    private static final Set<String> PRESS = set("SPRING", "PLAIN");
+    private static final Set<String> INTRO = set("ON", "OFF");
+    /** 陪伴角色,与小程序 play-companion.js KINDS 同口径(存大写);NONE = 不要;不传 = 跟随主题。 */
+    private static final Set<String> COMPANIONS = set("NONE", "CAT", "POSTMAN", "CLOCK", "GRANDPA", "METER");
+    private static final List<String> ROOT = Arrays.asList("style", "params", "transition", "storyFont", "palette", "map", "times", "textFx", "story",
+            "gate", "pop", "bag", "answer", "weather", "tod", "press", "intro", "companion");
 
     private ThemeLook()
     {
@@ -224,6 +233,18 @@ public final class ThemeLook
                 }
             }
         }
+        for (String key : SKIN_KEYS)
+        {
+            optional(out, node.path(key), key, STYLES.keySet(), "外观项");
+        }
+        if (optional(out, node.path("weather"), "weather", WEATHERS, "天气") && "SURVIVAL".equals(style))
+        {
+            throw new IllegalArgumentException("末世用自己的天气参数");
+        }
+        optional(out, node.path("tod"), "tod", TIMES, "时段");
+        optional(out, node.path("press"), "press", PRESS, "按压效果");
+        optional(out, node.path("intro"), "intro", INTRO, "开场云层");
+        optional(out, node.path("companion"), "companion", COMPANIONS, "陪伴角色");
         JsonNode story = node.path("story");
         if (!story.isMissingNode() && !story.isNull())
         {
@@ -297,6 +318,17 @@ public final class ThemeLook
             throw new IllegalArgumentException(label + "不合法");
         }
         return v.asText().trim();
+    }
+
+    /** 可选枚举项:没传 / 空串不写;否则校验后按大写写入 out。返回是否写入。 */
+    private static boolean optional(ObjectNode out, JsonNode v, String key, Set<String> allowed, String label)
+    {
+        if (v.isMissingNode() || v.isNull() || upper(v).isEmpty())
+        {
+            return false;
+        }
+        out.put(key, option(v, allowed, "", label + ":" + key));
+        return true;
     }
 
     private static String option(JsonNode v, Set<String> allowed, String fallback, String label)
