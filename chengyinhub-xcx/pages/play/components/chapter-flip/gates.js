@@ -63,7 +63,7 @@ function drawSeal(g, text, size, rnd) {
   }
   g.closePath(); g.fill();
   const chars = Array.from(String(text || '城印')).slice(0, 4);
-  g.globalCompositeOperation = 'destination-out'; g.fillStyle = '#000'; g.strokeStyle = '#000';
+  g.globalCompositeOperation = 'destination-out'; g.fillStyle = '#000'; g.strokeStyle = '#000';   /* ds-ok 挖字遮罩,不上屏 */
   const cols = chars.length > 2 ? 2 : 1, rows = Math.ceil(chars.length / cols), cw = (s - pad * 4) / cols, rh = (s - pad * 4) / rows;
   g.font = '900 ' + Math.round(Math.min(cw, rh) * 0.92) + 'px "STKaiti","Kaiti SC","KaiTi","Songti SC",serif';
   g.textAlign = 'center'; g.textBaseline = 'middle';

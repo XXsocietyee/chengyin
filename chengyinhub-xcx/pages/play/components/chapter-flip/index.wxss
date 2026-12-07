@@ -109,7 +109,7 @@
 .cfs__tt { margin-top: 12rpx; font-size: 38rpx; font-weight: 700; font-family: var(--lk-fd, inherit); color: var(--lk-ink, #F5F5F2); } /* ds-ok 回落原型定值 */
 .cfs__wrap { width: 580rpx; height: 820rpx; perspective: 2400rpx; }
 .cfs__card { position: relative; width: 100%; height: 100%; transform-style: preserve-3d; }
-.cfs__face { position: absolute; left: 0; top: 0; right: 0; bottom: 0; overflow: hidden; border-radius: 36rpx; backface-visibility: hidden; -webkit-backface-visibility: hidden;
+.cfs__face { position: absolute; left: 0; top: 0; right: 0; bottom: 0; overflow: hidden; border-radius: var(--cy-radius-xl); backface-visibility: hidden; -webkit-backface-visibility: hidden;
   background-color: var(--lk-card, #2A2A2C); color: var(--lk-ink, #F5F5F2); box-shadow: 0 40rpx 100rpx rgba(0,0,0,.45); } /* ds-ok 回落原型定值;阴影黑 */
 .cfs__back { transform: rotateY(180deg); padding: 44rpx 40rpx; box-sizing: border-box; display: flex; flex-direction: column; gap: 32rpx; }
 .cfs__img { display: block; width: 100%; height: 440rpx; }
@@ -123,11 +123,11 @@
 .cfs__sl { font-size: 22rpx; color: var(--lk-mute, rgba(245,245,242,.56)); } /* ds-ok 回落原型定值 */
 .cfs__no { position: absolute; right: 32rpx; bottom: 28rpx; font-size: 22rpx; letter-spacing: .14em; font-family: var(--lk-fm, inherit); color: var(--lk-mute, rgba(245,245,242,.56)); } /* ds-ok 编号 */
 .cfs__chs { display: flex; flex-direction: column; gap: 18rpx; }
-.cfs__ch { display: flex; gap: 20rpx; align-items: baseline; font-size: 28rpx; }
+.cfs__ch { display: flex; gap: 20rpx; align-items: baseline; font-size: var(--cy-type-body); }
 .cfs__chn { min-width: 44rpx; font-family: var(--lk-fm, inherit); color: var(--lk-a, #E9C47C); } /* ds-ok 回落原型金 */
 .cfs__cht { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cfs__ph { display: flex; gap: 16rpx; margin-top: auto; }
-.cfs__phi { flex: 1; height: 200rpx; border-radius: 16rpx; }
+.cfs__phi { flex: 1; height: 200rpx; border-radius: var(--cy-radius-sm); }
 /* 光箔:跟手指位置走(card.wxs 写 background-position),浅浅一层彩虹反光 */
 .cfs__foil { position: absolute; left: 0; top: 0; right: 0; bottom: 0; pointer-events: none; background: linear-gradient(115deg, rgba(255,255,255,0) 30%, rgba(255,214,160,.2) 42%, rgba(160,220,255,.2) 50%, rgba(255,160,220,.16) 58%, rgba(255,255,255,0) 70%); background-size: 300% 300%; background-position: 50% 50%; } /* ds-ok 光箔 */
 .cfs__hint { margin-top: 28rpx; font-size: 23rpx; letter-spacing: .12em; color: var(--lk-mute, rgba(245,245,242,.56)); } /* ds-ok 回落原型定值 */
