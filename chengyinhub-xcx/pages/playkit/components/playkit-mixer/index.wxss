@@ -3,6 +3,9 @@
 
 /* cy-playkit-mixer · 调音台(原型 games.css .mx / .mx__t / .mx__t i::after;gameskin 着色) */
 .mx__acts { margin-top: 0; }
+/* 播放 / 停止:边框三角和实心方块,不用字符 */
+.mx__mark { width: 0; height: 0; margin-right: 12rpx; border-style: solid; border-width: 11rpx 0 11rpx 18rpx; border-color: transparent transparent transparent currentColor; } /* ds-ok 字形三角 */
+.mx__mark--stop { width: 18rpx; height: 18rpx; border: 0; background: currentColor; }
 .mx {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));

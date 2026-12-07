@@ -202,7 +202,9 @@ test('每个可点的都有 aria-label 与 hover-class;不新增 @keyframes;对�
   });
   assert.doesNotMatch(wxss, /@keyframes/);
   assert.doesNotMatch(wxss, /shake/);
-  assert.match(wxml, /▶ 播放这一段/);
+  assert.match(wxml, /mx__mark/);
+  assert.match(wxml, /播放这一段/);
+  assert.doesNotMatch(wxml.replace(/<!--[\s\S]*?-->/g, ''), /▶|■/);
   assert.match(wxml, />继续</, '原型 api.ok 带「继续」');
   assert.match(wxml, /gmark__x1/, '错有红叉,不只是变淡');
   assert.match(wxss, /mx--reduced/);

@@ -12,7 +12,7 @@
     <view class="acts mx__acts">
       <view class="sbtn2 {{hasAudio ? '' : 'sbtn2--off'}}" bindtap="onPlay"
             aria-role="button" aria-label="{{playing ? '停止播放' : '播放这一段'}}" aria-disabled="{{!hasAudio}}"
-            hover-class="sbtn2--press" hover-stay-time="80">{{playing ? '■ 停止' : '▶ 播放这一段'}}</view>
+            hover-class="sbtn2--press" hover-stay-time="80"><view class="mx__mark {{playing ? 'mx__mark--stop' : ''}}" aria-hidden="true"></view>{{playing ? '停止' : '播放这一段'}}</view>
     </view>
 
     <view class="mx">
