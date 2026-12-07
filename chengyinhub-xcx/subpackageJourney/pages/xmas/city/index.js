@@ -4,6 +4,7 @@
 // 「选择这条路线」= 打开这条路线对应主题的详情 / 购买页(pages/topic/index/index?id=)。
 const app = getApp()
 const picker = require('../xmas-picker.js')
+const mapStyle = require('../../../../utils/map-style.js')   // 底图 key / 序号的唯一来源(发版脚本注入)
 const { haptic } = require('../../../../utils/motion.js')
 const { readReducedMotion } = require('../../../../utils/motion-preference.js')
 
@@ -29,7 +30,7 @@ Page({
     const c = picker.city(String((options && options.city) || ''))
     if (!c) { this.setData({ found: false }); return }
     this._city = c
-    const st = picker.mapBinding(), ctr = picker.center(c)
+    const st = picker.mapBinding(mapStyle.MAP_STYLE), ctr = picker.center(c)
     this.setData({ title: c.name + ' · 圣诞寻树', best: c.best, routes: picker.routeCards(c), mapOn: true, subkey: st.subkey, layerStyle: st.layerStyle,
       longitude: ctr.longitude, latitude: ctr.latitude, markers: picker.markers(c, -1), polyline: picker.polylines(c, -1) })
   },
