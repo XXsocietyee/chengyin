@@ -1,20 +1,28 @@
-<!-- 玩法正文:整屏(半屏 cy-sheet)与内嵌(故事流原位)两处 include 同一份,不复制。 -->
+<!-- 玩法正文:整屏(半屏 cy-sheet)与内嵌(故事流原位)两处 include 同一份,不复制。
+     2026-12-07 kitsC 与 HTML 原型 moregames.js KIT.silentorder 逐项一致:眉标、标题、规则,150px 见证码,
+     「已表演 MM:SS」正计时 + 认输说话;认输后码压暗、一句收尾 + 继续。
+     见证码是服务端发的真码,由店员用微信扫 —— 原型里那颗「演示 · 店员扫到了」是演示按钮,不上正式。 -->
   <view class="so">
-    <view class="pk-eyebrow">{{eyebrow}}</view>
-    <view class="pk-title">{{title}}</view>
-    <view class="pk-desc">{{rule}}</view>
+    <view class="so__k">{{eyebrow}}</view>
+    <view class="so__t">{{title}}</view>
+    <view class="so__desc" wx:if="{{rule}}">{{rule}}</view>
 
-    <view class="so__qr">
+    <view class="so__qr {{ended ? 'is-off' : ''}} {{reducedMotion ? 'so--reduced' : ''}}">
       <image wx:if="{{qrUrl}}" class="so__qr-img" src="{{qrUrl}}" mode="aspectFit"
              aria-role="img" aria-label="见证码，请店员扫描" />
       <view wx:else class="so__qr-empty">见证码生成中</view>
     </view>
-    <view class="so__qr-cap">见证码 · 店员猜中后扫这里</view>
+    <view class="so__cap">见证码 · 店员猜中后扫这里</view>
 
-    <view class="so__foot">
-      <view class="so__timer"><cy-icon name="clock" size="26" /><text>已表演 {{clock}}</text></view>
+    <view class="so__foot" wx:if="{{!ended}}">
+      <view class="so__timer"><cy-icon name="clock" size="36" /><text>已表演 {{clock}}</text></view>
       <view class="so__giveup" bindtap="onGiveUp"
             aria-role="button" aria-label="认输说话，结束本次沉默点单"
-            hover-class="cy-pressed" hover-stay-time="80"><text>认输说话</text><cy-icon name="arrow-right" size="26" /></view>
+            hover-class="cy-pressed" hover-stay-time="80"><text>认输说话</text><cy-icon name="arrow-right" size="32" /></view>
     </view>
+    <block wx:else>
+      <view class="so__over">你开口了，这一轮沉默点单到此为止 · 已表演 {{clock}}</view>
+      <view class="so__cont" bindtap="onGiveUpDone"
+            aria-role="button" aria-label="继续" hover-class="cy-pressed" hover-stay-time="80">继续</view>
+    </block>
   </view>
