@@ -9,6 +9,7 @@ const RF = require('./route-fly.js');
 const protoWorld = require('./proto-world.js');
 const LC = require('./look-colors.js');
 const FM = require('./flat-map.js');
+const flowWalk = require('./flow-walk.js');
 
 const OSS_MAPS = 'https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/xfer-20261207/maps/';
 const CN = '一二三四五六七八九十';
@@ -21,6 +22,13 @@ function kitOf(n) {
   return k || (n && n.gameKind) || '';
 }
 const stripNo = (s) => String(s || '').replace(/^\s*\d+\s*[·.、]\s*/, '');
+function nodeLL(n) {
+  if (!n) return null;
+  const lng = Number(n.lng != null ? n.lng : n.longitude);
+  const lat = Number(n.lat != null ? n.lat : n.latitude);
+  if (!isFinite(lng) || !isFinite(lat) || (lat === 0 && lng === 0)) return null;
+  return { lng, lat };
+}
 
 const data = {
   routeFly: { show: false },
@@ -52,11 +60,13 @@ function methods() {
     },
     /** 进页拿到主题后调一次:取烘好的路线清单(失败 → 站点现算),顺手把出发前背景画出来 */
     _flyPrep() {
+      flowWalk.attachRide(this);
       const id = String(this.data.topicId || '');
       if (!id || this._flyFor === id) return;
       this._flyFor = id; this._flyLayout = null; this._flyImg = '';
       const base = this._flyBase || OSS_MAPS;
-      const fallback = () => { if (this._flyFor !== id) return; this._flyLayout = RF.layoutFromCoords((this.data.nodes || []).map((n) => [Number(n.lng || n.longitude), Number(n.lat || n.latitude)]).filter((c) => c[0] && c[1])); this._flyPatchKm(); };
+      const ready = () => { if (typeof this._maybeLeg === 'function') this._maybeLeg(); };
+      const fallback = () => { if (this._flyFor !== id) return; this._flyLayout = RF.layoutFromCoords((this.data.nodes || []).map((n) => [Number(n.lng || n.longitude), Number(n.lat || n.latitude)]).filter((c) => c[0] && c[1])); this._flyPatchKm(); ready(); };
       try {
         wx.request({
           url: base + id + '.json', dataType: 'json',   // OSS 上的公开静态清单(不是后端接口、不带会话)
@@ -66,7 +76,7 @@ function methods() {
             if (!L) { fallback(); return; }
             this._flyLayout = L; this._flyImg = L.img ? base + L.img[this._flyKind()] : '';
             this._flyFlat = L.img && L.img.flat ? base + L.img.flat[this._flyKind()] : this._flyImg;   // 原型雷达 / 导航弹层用的平面图(web/assets/map)
-            this._flyPatchKm();
+            this._flyPatchKm(); ready();
           },
           fail: fallback,
         });
@@ -121,8 +131,86 @@ function methods() {
     },
     onRouteFlyGo() {
       const done = this._flyDone; this._flyDone = null;
-      this.setData({ 'routeFly.show': false });
-      if (done) done();
+      this.setData({ 'routeFly.show': false }, () => { if (done) done(); if (typeof this._maybeLeg === 'function') this._maybeLeg(); });
+    },
+    /** 非开场章(第二章起)换章时播章间骑行。第一次见到的章只记下,不播(重进不重放)。 */
+    _chapterOrd() {
+      const ch = this.data.chapter || {};
+      const cards = (this.data.chapterCards || []).filter((c) => c && !c.opening && !c.ending);
+      const i = cards.findIndex((c) => String(c.id) === String(ch.id));
+      if (i >= 0) return i;
+      const label = String(ch.idxLabel || '') + String(ch.name || '');
+      const num = /第\s*(\d+)\s*章/.exec(label);
+      if (num) return Math.max(0, Number(num[1]) - 1);
+      const zh = /第\s*([一二三四五六七八九十])\s*章/.exec(label);
+      if (zh) return Math.max(0, CN.indexOf(zh[1]));
+      return 0;
+    },
+    _layoutNow() {
+      if (this._flyLayout && this._flyLayout.path && this._flyLayout.path.length >= 2) return this._flyLayout;
+      const coords = (this.data.nodes || []).map((n) => { const q = nodeLL(n); return q ? [q.lng, q.lat] : null; }).filter(Boolean);
+      if (coords.length < 2) return null;
+      return RF.layoutFromCoords(coords);
+    },
+    /** fromRoute:故事流正在铺这一章(openChapterFull → readingRoute),这时 chapterFull 可能还没落上。 */
+    _maybeLeg(fromRoute) {
+      flowWalk.attachRide(this);
+      const ch = this.data.chapter || {};
+      const id = ch.id != null ? String(ch.id) : '';
+      if (!id || ch.ending) return;
+      if (!fromRoute && !this.data.chapterFull) return;
+      const prev = this._legPrev;
+      if (prev == null) { this._legPrev = id; return; }
+      if (prev === id) return;
+      if (ch.opening) { this._legPrev = id; return; }
+      if (this._flyDone || (this.data.routeFly && this.data.routeFly.show)) return;
+      if (this.data.storyIntro && this.data.storyIntro.show) return;
+      if (this._chapterOrd() < 1) { this._legPrev = id; return; }
+      const L = this._layoutNow();
+      if (!L) { if (!this._flyFor && typeof this._flyPrep === 'function') this._flyPrep(); return; }
+      const started = this._legStart(L);
+      if (started === false) return;
+      this._legPrev = id;
+    },
+    /** 返回 false = 下一站还没到,先不记这一章,等下一次再试。 */
+    _legStart(L) {
+      const ch = this.data.chapter || {};
+      const nodes = this.data.nodes || [];
+      const next = this.data.nextNode;
+      const leg = flowWalk.legView({ nodes, fmNodes: this.data.fmNodes, nextNode: next, chapter: ch });
+      if (!leg.on) return false;
+      const prev = leg.fromId != null ? nodes.find((n) => String(n.nodeId) === String(leg.fromId)) : null;
+      const nxt = nodes.find((n) => String(n.nodeId) === String(leg.toId)) || next;
+      const pll = nodeLL(prev); const nll = nodeLL(nxt);
+      let a = pll ? RF.stopIndexFor(L, pll.lng, pll.lat) : -1;
+      let b = nll ? RF.stopIndexFor(L, nll.lng, nll.lat) : -1;
+      if (b < 0) b = Math.min(L.stopPts.length - 1, Math.max(0, a) + 1);
+      if (a < 0) a = Math.max(0, b - 1);
+      if (b <= a) b = Math.min(L.stopPts.length - 1, a + 1);
+      if (b <= a || !L.stopPts[a] || !L.stopPts[b]) return 'skip';
+      const ord = this._chapterOrd();
+      const cn = CN[ord] || String(ord + 1);
+      let meters = leg.meters;
+      if (meters == null) {
+        const lat0 = L.bounds ? (L.bounds[1] + L.bounds[3]) / 2 : (nll ? nll.lat : 31);
+        const mpp = 156543.03 * Math.cos(lat0 * Math.PI / 180) / Math.pow(2, L.z || 17);
+        meters = Math.max(0, Math.round((RF.routeDist(L, b) - RF.routeDist(L, a)) * mpp));
+      }
+      const minutes = leg.minutes || Math.max(1, Math.round(meters / 80));
+      const name = stripNo((nxt && nxt.name) || '下一站');
+      const look = this._look || {};
+      const c = LC.colorsFor(look);
+      const story = look.story || {};
+      this.setData({ routeFly: {
+        show: true, layout: L, img: this._flyImg || '', kind: this._flyKind(), glow: c.a || '#5AB8FF', /* ds-ok 原型 vmColor 兜底 */
+        me: (story.guide || '我').slice(0, 1), look: String(look.style || 'STARDUST').toLowerCase(), pal: String(look.palette || 'DEFAULT').toLowerCase(),
+        card: {
+          leg: true, a, b, meters, minutes, etaName: name.slice(0, 10),
+          kicker: '第' + cn + '章 · 下一站', title: name, addr: String((nxt && nxt.address) || '').slice(0, 30),
+          go: '开始第' + cn + '章',
+        },
+      } });
+      return true;
     },
     /** 对照截图(scripts/_mp2.js):飞越停在 t */
     flySeek(t) { const c = this.selectComponent('#routeFly'); if (c) c.seek(t); },

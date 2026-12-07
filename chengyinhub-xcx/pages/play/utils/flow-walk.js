@@ -7,7 +7,9 @@
  *      不另开 GPS;朝向只在这一屏开着时听(减少动态效果时不听,箭头按正北朝上)。
  *      业主规则:没有提示音(原型 chime / dirPing 全部去掉),旁白是内容 —— 作者配了整章旁白才给开关。
  *   2. 罗盘:针指向下一站(没开朝向 = 正北朝上),50 米内显示「到了」。
- *   3. 地图只看这一段(原型 chapterLeg):本章走过的站打勾,下一站高亮,线只画「上一站 → 下一站」;
+ *   3. 地图只看这一段(原型 chapterLeg):本章走过的站打勾,下一站高亮,线只画「上一站 → 下一站」。
+ *      玩家看见的章间骑行(贴着路开、倒数米数分钟、再出卡)由页面 _maybeLeg 接到 route-fly;
+ *      这里给出这一段的起止与米数 / 分钟,并在章节铺开时通知那一层。
  *      「导航去这里」仍交给微信地图(wx.openLocation,节点坐标本来就是 GCJ-02,原样传)。
  *   4. 出发前(原型 showBrief):开场页多一行路线读数和「第一站」卡。
  *
@@ -86,10 +88,19 @@ function walkView(input) {
  * 只看这一段:本章走过的站(打勾)+ 下一站(高亮),线只连「上一站 → 下一站」。
  * fmNodes 是页面已经算好的地图点(编号 / 状态 / 图),这里只挑、不改口径。
  */
+/** 章间骑行挂上的页面。readingRoute 在故事流铺开时通知它(第二章起才播)。 */
+let rideHost = null
+function attachRide(page) { rideHost = page || null }
+function notifyRide() {
+  if (rideHost && typeof rideHost._maybeLeg === 'function') {
+    try { rideHost._maybeLeg(true) } catch (e) { /* 骑行层没接上时,章列照常 */ }
+  }
+}
+
 function legView(input) {
   const o = input || {}
   const next = hasXY(o.nextNode) ? o.nextNode : null
-  if (!next) return { on: false, nodes: [], polyline: [], prevName: '' }
+  if (!next) return { on: false, nodes: [], polyline: [], prevName: '', meters: null, minutes: null, fromId: null, toId: null }
   const nodes = o.nodes || []
   const fm = o.fmNodes || []
   const chapterId = (o.chapter || {}).id
@@ -103,7 +114,11 @@ function legView(input) {
   const legNodes = visited.map((n) => pick(n, 'completed'))
   if (prev && !visited.some((n) => sameId(n.nodeId, prev.nodeId))) legNodes.push(pick(prev, 'completed'))
   legNodes.push(pick(next, 'target'))
-  return { on: true, nodes: legNodes, polyline: prev ? buildPlayRoute([prev, next], 'classic') : [], prevName: prev ? (prev.name || '') : '' }
+  const walked = prev ? Math.round(meters({ lat: Number(prev.lat), lng: Number(prev.lng) }, { lat: Number(next.lat), lng: Number(next.lng) })) : null
+  return {
+    on: true, nodes: legNodes, polyline: prev ? buildPlayRoute([prev, next], 'classic') : [], prevName: prev ? (prev.name || '') : '',
+    meters: walked, minutes: walkMinutes(walked), fromId: prev ? prev.nodeId : null, toId: next.nodeId,
+  }
 }
 
 /** 阅读面章首(原型 openChapter chapterRoute):本章带坐标的站,编号按整条路线,当前站高亮。
@@ -111,11 +126,12 @@ function legView(input) {
 function readingRoute(nodes, chapterId) {
   const all = (nodes || []).filter(hasXY)
   const stops = chapterStops(nodes, chapterId)
-  if (!stops.length) return { minutes: 0, stops: [] }
+  if (!stops.length) { notifyRide(); return { minutes: 0, stops: [] } }
   let walked = 0
   for (let i = 1; i < stops.length; i++) walked += meters(stops[i - 1], stops[i])
   const minutes = walked > 0 ? walkMinutes(walked) : Math.max(2, stops.length * 2)
   const next = stops.find((n) => !n.done)
+  notifyRide()
   return {
     minutes,
     stops: stops.map((n) => {
@@ -196,6 +212,7 @@ function methods() {
       }
       this.setData(patch)
       if (d.walk && d.walk.show) this._walkPaint()
+      if (typeof this._maybeLeg === 'function') this._maybeLeg()
     },
     /** 页面已有的定位回调里调(不新开定位)。只在读数变了才 setData。 */
     _onFlowLocation() {
@@ -293,5 +310,5 @@ function methods() {
 
 module.exports = {
   data, methods, walkView, compassView, legView, briefView, pillTuck, chapterStops, needleAngle, walkMinutes,
-  readingRoute, placeChapterCover, WALK_M_PER_MIN, NEAR_METERS,
+  readingRoute, placeChapterCover, attachRide, WALK_M_PER_MIN, NEAR_METERS,
 }
