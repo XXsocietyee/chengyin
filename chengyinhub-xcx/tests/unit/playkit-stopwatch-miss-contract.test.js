@@ -71,11 +71,16 @@ test('负控:停准了不进 over,走台面胜利屏', () => {
   assert.equal(vm.calls[0][0], 'win');
 });
 
-test('over 屏:结论 + 「再来一局」按钮替掉计时条,按钮接的是 onStop(开下一局)', () => {
-  assert.match(WXML, /wx:if="\{\{phase === 'over'\}\}"><view class="sw__miss-i"><cy-icon name="close-sm" size="28" \/><\/view>没停准/);
-  assert.match(WXML, /<view class="sw__foot" wx:if="\{\{phase === 'over'\}\}">[\s\S]*?bindtap="onStop"[\s\S]*?再来一局/);
-  assert.match(WXML, /<view class="sw__bar" wx:else>/, '计时条只在非 over 时出现');
-  assert.match(WXML, /<cy-play-stage[^>]*skin="glass"/, '浅色玻璃屏要给台面浅色皮肤，否则还能错 / 倒数是暗版');
+// 2026-12-07 业主:与 HTML 原型一致(kitsC · games.js KIT.stopwatch):没停准时同一颗圆钮变「再来一次」,
+// 偏差与还剩几次写在钮下;原型是星尘深色整屏,不再套 #kit2 浅色玻璃皮肤
+test('over 屏:偏差 + 还剩几次 + 圆钮变「再来一次」,按钮接的是 onBtn → onStop(开下一局)', () => {
+  assert.match(WXML, /<block wx:if="\{\{phase === 'over'\}\}">[\s\S]*?\{\{dev\}\}[\s\S]*?还有 \{\{left\}\} 次机会/);
+  assert.match(WXML, /class="sw__b" bindtap="onBtn"[\s\S]*?phase === 'over' \? '再来一次' : '停'/);
+  const vm = load(3);
+  vm.onRun(); vm._t0 = Date.now() - 7600; vm.onBtn();
+  assert.equal(vm.data.phase, 'over');
+  vm.onBtn();
+  assert.equal(vm.data.phase, 'run', '再点一下开下一局');
 });
 
 

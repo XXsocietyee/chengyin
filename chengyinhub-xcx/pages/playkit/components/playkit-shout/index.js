@@ -21,7 +21,8 @@ Component({
     canSkip: { type: Boolean, value: false },
     skipped: { type: Boolean, value: false },
   },
-  data: { left: '5.0', loud: false, running: false, preparing: false, stageKeys: [0], rewardNote: '', micDenied: false },
+  // level:电平条 0–1(相对过线那条线,满格 = 够响);只用于显示,不参与判定。rm:减弱动效(给样式用)
+  data: { left: '5.0', loud: false, running: false, preparing: false, stageKeys: [0], rewardNote: '', micDenied: false, level: 0, rm: false },
   observers: {
     rewardCeiling(value) { this.setData({ rewardNote: rewardNote(value) }); },
     'show, seconds': function (show, seconds) {
@@ -36,7 +37,7 @@ Component({
     },
   },
   lifetimes: {
-    attached() { this._rm = readReducedMotion(); },
+    attached() { this._rm = readReducedMotion(); if (this._rm) this.setData({ rm: true }); },
     detached() { this._detached = true; this._abort(); },
   },
   pageLifetimes: {
@@ -44,6 +45,14 @@ Component({
     show() { this._hidden = false; },
   },
   methods: {
+    /** 电平条读数:峰值相对过线那条线(没校准时相对上限),量化到 1/40 格、100ms 节流;没变就给 null。只给人看,不参与判定 */
+    _level(peak, now) {
+      const top = this._hot > 0 ? this._hot : 0.72;
+      const level = Math.round(Math.min(1, Math.max(0, peak / top)) * 40) / 40;
+      if (level === this.data.level || now - (this._levelAt || 0) < 100) return null;
+      this._levelAt = now;
+      return level;
+    },
     _total() { const n = this.data.seconds; return typeof n === 'number' && Number.isFinite(n) && n > 0 ? n : 5; },
     _current(attempt) { return !!attempt && this._attempt === attempt && this.data.show && !this._hidden && !this._closed && !this._detached; },
     _stageAttempt(e) {
@@ -75,7 +84,7 @@ Component({
       // L02-191: 台面只在真开过一局时才停掉换新(打开 / 关闭 / 切后台没开局就不白白重挂)
       if (a) { if (stage) stage._stopAll(); this._retiredStage = stage; }
       const key = this.data.stageKeys[0] + (a ? 1 : 0);
-      this.setData({ running: false, preparing: false, loud: false,
+      this.setData({ running: false, preparing: false, loud: false, level: 0,
         left: this._total().toFixed(1), stageKeys: [key] }, () => {
         if (after && this.data.stageKeys[0] === key && this.data.show && !this._hidden && !this._closed && !this._detached) after();
       });
@@ -151,13 +160,18 @@ Component({
           if (a.frameAt !== null && now - a.frameAt >= GAP_MS) { this._failure(a); return; }
           a.frameAt = now; a.frameSeq += 1; this._peak = peak;
           this._armWatchdog(a, GAP_MS);
-          if (a.phase !== 'running') return;
+          const level = this._level(peak, now);
+          if (a.phase !== 'running') { if (level !== null) this.setData({ level }); return; }
           const loud = bandOf(peak, this._mid, this._hot) === 'hot';
           if (a.runAt !== null && a.runLoud && loud) this._held += Math.min(0.1, Math.max(0, (now - a.runAt) / 1000));
           else this._held = 0; // 掉线清零，不能攒着喊。
           a.runAt = now; a.runLoud = loud; a.samples += 1;
           const left = Math.max(0, this._total() - this._held).toFixed(1);
-          if (loud !== this.data.loud || left !== this.data.left) this.setData({ loud, left });  // L02-048
+          if (loud !== this.data.loud || left !== this.data.left || level !== null) {  // L02-048
+            const patch = { loud, left };
+            if (level !== null) patch.level = level;
+            this.setData(patch);
+          }
           if (this._held >= this._total()) this._finish();
         };
         const onError = error => this._failure(a, error);

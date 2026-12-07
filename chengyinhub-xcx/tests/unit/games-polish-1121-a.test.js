@@ -21,18 +21,22 @@ const minHeightRpx = (body) => {
 // 主按钮 = cy-play-stage 的直接子节点、带 .g-btn、标签非空
 const mainButtons = (wxml) => [...wxml.matchAll(/<view\b[^>]*class="g-btn\b[^"]*"[^>]*>([\s\S]*?)<\/view>/g)];
 
-test('倒计时:内嵌时油面那块有固定最小高(子元素全绝对定位,不撑高就是一片空白),主按钮是统一 .g-btn', () => {
+test('倒计时:内嵌时不塌成 0 高,主按钮是统一 .g-btn', () => {
+  // 2026-12-07 业主:与 HTML 原型一致(kitsC)—— 原型 .gk--full 是顺排的一列(标题 / 油灯 .cd / 整宽按钮),
+  // .oc 里不再有整块绝对定位的油面,内嵌时由内容撑高,不再需要固定最小高;按钮照原型排在油灯之后、同一列里。
   const css = kit('countdown', 'wxss');
-  assert.ok(minHeightRpx(rule(css, '.oc')) >= 600, '.oc 内嵌时会塌成 0 高');
-  assert.doesNotMatch(rule(css, '.oc'), /min-height:\s*var\(--pk-card-h/);
+  const oc = rule(css, '.oc');
+  assert.match(oc, /display: flex;/);
+  assert.match(oc, /flex-direction: column;/);
+  assert.doesNotMatch(oc, /min-height:\s*var\(--pk-card-h/);
+  assert.match(rule(css, '.oc__lamp'), /height: \d+rpx;/, '油灯有自己的高,内嵌撑得起来');
   assert.doesNotMatch(css, /\.oc__b \{/, '旧的白底描边胶囊应已撤掉');
   const wxml = kit('countdown', 'wxml');
   const btns = mainButtons(wxml);
   assert.equal(btns.length, 1);
   assert.match(btns[0][1], /开始/);
   assert.match(btns[0][0], /bindtap="onStart"/);
-  // 按钮在 .oc 之外(stage 直接子节点):内嵌时跟在油面后面,不压进绝对定位的油里
-  assert.ok(wxml.indexOf('class="g-btn') > wxml.lastIndexOf('</view>\n\n  <!--'), '按钮应排在 .oc 之后');
+  assert.ok(wxml.indexOf('class="g-btn') > wxml.indexOf('class="oc__lamp'), '按钮应排在油灯之后');
 });
 
 test('翻卡:内嵌时牌堆台面不塌(以前只剩「换一张 / 就这张」)', () => {
@@ -57,9 +61,12 @@ test('分支剧情:选项字不再用 var(--bg) 压在墨色块上(预览里底�
 });
 
 test('弹球 / 掷骰子 / 安静 / 喊一嗓子 / 罗盘:主按钮都是统一 .g-btn,标签非空且字色不读透明底', () => {
+  // 2026-12-07 业主:与 HTML 原型一致(kitsC)—— 喊一嗓子的开局入口是原型 .hold 那颗 150px 圆钮(sh__hold,下面单独钉)
   const cases = {
-    ballshake: /开始/, quiethold: /开始/, shout: /开始/, compass: /开始/,
+    ballshake: /开始/, quiethold: /开始/, compass: /开始/,
   };
+  const hold = kit('shout', 'wxml').match(/<view\b[^>]*class="sh__hold"[^>]*>([\s\S]*?)<\/view>\s*<!--/);
+  assert.ok(hold && /bindtap="onStart"/.test(hold[0]) && /开始/.test(hold[1]), 'shout 圆钮应是开局入口、标签有「开始」');
   for (const [name, label] of Object.entries(cases)) {
     const btns = mainButtons(kit(name, 'wxml'));
     assert.ok(btns.length >= 1, name + ' 没有 .g-btn 主按钮');

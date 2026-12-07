@@ -37,6 +37,7 @@ Component({
   },
   data: {
     clock: '00:00',
+    left: 0,         // 灯上那个数:剩余整秒(原型 .cd b);clock 仍给读屏
     oilY: 0,
     running: false,
     finished: false,
@@ -51,6 +52,7 @@ Component({
       this._stop();
       this.setData({
         clock: formatElapsed(seconds > 0 ? seconds : 0),
+        left: seconds > 0 ? seconds : 0,
         oilY: 0, running: false, finished: false,
       });
     },
@@ -65,7 +67,7 @@ Component({
       const left = remainSeconds(elapsed, total);
       const clock = formatElapsed(left);
       const oilY = oilPercent(elapsed, total);
-      if (clock !== this.data.clock || oilY !== this.data.oilY) this.setData({ clock, oilY });
+      if (clock !== this.data.clock || oilY !== this.data.oilY) this.setData({ clock, left, oilY });
       if (left > 0) return;
       this._stop();
       this.setData({ running: false, finished: true });
@@ -77,7 +79,7 @@ Component({
     onStart() {
       if (this.data.running) return;
       this._t0 = Date.now();
-      this.setData({ running: true, finished: false, oilY: 0 });
+      this.setData({ running: true, finished: false, oilY: 0, left: this.data.seconds > 0 ? this.data.seconds : 0 });
       this._stop();
       this._timer = setInterval(() => this._tick(), 1000);
       this.triggerEvent('start');

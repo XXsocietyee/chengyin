@@ -58,12 +58,12 @@ test('皮肤表逐字对应原型 .phone[data-skin=…]', () => {
   }
 })
 
-test('★变色就点的三档信号色照抄 Human Benchmark 那套约定', () => {
+// 2026-12-07 业主:与 HTML 原型一致(kitsC):games.css .rx:not(.go) #8E2B26 / .rx.go #34C759,抢跑与读数都在红色块上
+test('★变色就点的信号色照原型 .rx:等待红 #8E2B26、变色绿 #34C759', () => {
   const s = wxss('playkit-reaction')
-  assert.ok(hasHex(s, '#c5372f'), '等待期必须是红 —— 上一版用深蓝灰，那个颜色不说话')
-  assert.ok(hasHex(s, '#22c55e'), '变绿那档是 #22c55e,不是随便一个绿')
-  assert.ok(hasHex(s, '#1b1b22'), '抢跑单独一态')
-  assert.ok(hasHex(s, '#0f172a'), '判完那档')
+  assert.ok(hasHex(s, '#8E2B26'), '等待期必须是原型那块暗红')
+  assert.ok(hasHex(s, '#34C759'), '变色那档是 #34C759,不是随便一个绿')
+  assert.match(s, /\.rx \{[^}]*height: 577rpx;/, '色块 300px 高')
 })
 
 test('九宫格是有厚度的棋子:黑白相间 + 实心侧壁 + 点亮按下去', () => {
@@ -179,32 +179,27 @@ test('★副标题一律不显示 —— 原型 .hdr .s{display:none},那是「�
   }
 })
 
-test('★精准停表照的是试玩台 #kit2 那块浅色玻璃屏,不是主手机的皮肤表', () => {
+// 2026-12-07 业主:与 HTML 原型一致(kitsC):games.js KIT.stopwatch + games.css .swt / .hold —— 72px 读数、
+// 3 秒后模糊、150px 圆钮「开始 / 停 / 再来一次」、一行「目标 N 秒 · 3 秒后数字会藏起来」;不再是 #kit2 浅色玻璃屏
+test('★精准停表照原型 .swt / .hold:大读数 + 圆钮 + 一行目标说明', () => {
   const s = wxss('playkit-stopwatch')
-  assert.ok(hasHex(s, '#F2F4F6'), '底色是 #F2F4F6 —— 走 skin-* 那套会变成深色屏')
-  // 2026-11-21 主人「所有玩法一种主按钮」:停表也用共享 .g-btn(白胶囊自带内描边与投影,浅底上托得住)
-  assert.match(wxml('playkit-stopwatch'), /class="g-btn[ "]/, '停表的主按钮走共享 .g-btn')
-  assert.doesNotMatch(s, /\.sw__btn \{/, '不再保留停表自己的一套黑按钮')
-  assert.ok(/font-size: var\(--cy-play-display-4xl\)/.test(s), '走动的大数字使用 4xl 展示 token')
-  assert.ok(/font-size: var\(--cy-play-display-2xl\)/.test(s), '准备屏的目标秒数使用 2xl 展示 token')
-  assert.ok(/font-size: var\(--cy-type-data-xl\)/.test(s), '准备屏的误差使用 data-xl token')
+  assert.doesNotMatch(s, /#F2F4F6/i, '不再套 #kit2 浅色玻璃底')
+  assert.ok(/\.swt \{[^}]*font-size: var\(--cy-play-display-2xl\)/.test(s), '读数 72px 走 2xl 展示 token')
+  assert.ok(/\.swt--blind \{[^}]*filter: blur\(/.test(s), '藏起来是模糊,不是整块消失')
+  assert.ok(/\.sw__b \{[^}]*width: 288rpx;[^}]*border-radius: 50%/.test(s), '150px 圆钮')
+  assert.doesNotMatch(s, /\.swt[^{]*\{[^}]*transition:[^;]*filter/, '只许过渡 transform / opacity')
 
   const m = wxml('playkit-stopwatch')
-  assert.doesNotMatch(m, /<view>开跑 1 秒后数字会消失<\/view>|<view>点屏幕任意处停<\/view>/,
-    '上线口径不重复准备屏说明行')
-  assert.match(m, /\{\{targetText\}\}/)
+  assert.match(m, /目标 \{\{targetText \* 1\}\} 秒 · 3 秒后数字会藏起来/)
   assert.match(m, /\{\{tolText\}\}/)
-  assert.match(m, /aria-label="\{\{phase === 'over' \? '再来一局' : '点屏幕任意处停'\}\}"/)
+  assert.match(m, /'开始' : phase === 'over' \? '再来一次' : '停'/)
   assert.doesNotMatch(m, /本机测量读数|切到后台会中断本机计时/, '不摆系统说明行')
-
-  assert.ok(m.includes('目标') && m.includes('误差'), '目标 / 误差是一对带标签的数，不是一句说明')
-  assert.ok(/—— · ——/.test(m), '数字藏了要有两道破折号占位，不能整块消失')
 })
 
 test('★负控:随便改一个值,上面的断言必须判红', () => {
   const s = wxss('playkit-reaction')
-  const broken = s.replace(/#22c55e/i, '#12b886')
+  const broken = s.replace(/#34C759/i, '#12b886')
   assert.notEqual(broken, s, '负控必须真的改动了输入')
-  assert.equal(/#22c55e/i.test(broken), false,
+  assert.equal(/#34C759/i.test(broken), false,
     '坏版本里那个绿确实没了 —— 上面第二条会因此判红')
 })

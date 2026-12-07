@@ -93,7 +93,7 @@ const LAYOUT_ANIMATION_CEILING = 8 // 2026-11-23 AUDIT-1122 F10 删全局死样�
 // AUDIT-1122 F04 第二轮(附录 temp 死样式):模板编辑页删 cg-tile-select(完成方式 tiles 已无节点),135 → 134。
 // 2026-11-24 合并 F02 第二遍与 master:138 − 1(F02 st-shake)− 1(L10-138/L10-180)− 2(判定屏液面 / 气泡)= 134。
 // 2026-11-24 #969 合 master:再减 F04 cg-tile-select 一条,134 → 133。
-const KEYFRAMES_CEILING = 117 // 2026-12-07 xfer/games2:硬币与六面骰改画在画布上(d20-renderer createCoinRenderer / createD6Renderer),cf-spin / cf-shake / dz-roll / dz-shake 四组删除,121 → 117。此前 xfer/games:抽卡改成点按扇面(业主「按钮,不要滑动」),dk-fold / dk-chflow / dk-spring-l / dk-spring-r 四组随滑动牌堆删除,125 → 121
+const KEYFRAMES_CEILING = 116 // 2026-12-07 kitsC:弹球照原型 KIT.shake 去掉撞边闪光,bl-edge 一组删除,117 → 116。 2026-12-07 xfer/games2:硬币与六面骰改画在画布上(d20-renderer createCoinRenderer / createD6Renderer),cf-spin / cf-shake / dz-roll / dz-shake 四组删除,121 → 117。此前 xfer/games:抽卡改成点按扇面(业主「按钮,不要滑动」),dk-fold / dk-chflow / dk-spring-l / dk-spring-r 四组随滑动牌堆删除,125 → 121
 
 /* 逐条豁免。**不是预算额度** —— 想加一组就得在这里写清楚为什么它不属于本门禁要防的场景,
    由 review 逐条看,而不是把上限往上抬一格了事。抬上限会让棘轮退化成台账:

@@ -9,7 +9,7 @@
 const reducedMotionBehavior = require('../../../../behaviors/reduced-motion.js');
 const replayMotionBehavior = require('../../behaviors/replay-motion.js');
 const motion = require('../../../../utils/motion.js');
-const { createD20Renderer } = require('../../utils/d20-renderer.js');
+const { createD20Renderer, PALETTE_FIELDS } = require('../../utils/d20-renderer.js');
 
 
 /** 重掷条件:掷过、没结算、没重掷过,且幸运还有剩。回执里 luck 缺省时不猜。 */
@@ -23,6 +23,11 @@ function canReroll(receipt) {
    按住摇骰蓄力、松手掷出;难度线随点数涨,过线变绿、差一点变红;天然 20 镀金,天然 1 只是演出。
    成败永远照回执,这里只演。 */
 const HOLD_FULL_MS = 1400;
+/* 2026-12-07 kitsC(原型 dice3d.js d20Game):落定后停一拍再收口 —— 成功、或失败但没幸运可花时自动结算(原型 720ms,减少动态 120ms);
+   失败还有幸运时给「用 1 点幸运值重掷 / 接受结果」。结算仍是同一个 settle 事件,判定照旧在服务端。 */
+const SETTLE_BEAT_MS = 720;
+const SETTLE_BEAT_RM_MS = 120;
+const LAND_MS = 50;
 /** 难度条:1–20 的位置(百分比)。加值把达成值推过 20 时贴满,不出界 */
 function trackPct(n) { return Math.max(0, Math.min(100, (Number(n) - 1) / 19 * 100)); }
 /** 过线 / 差几点 —— 结果屏那一行,算法出口供单测 */
@@ -31,9 +36,20 @@ function marginText(receipt) {
   const diff = Number(receipt.total) - Number(receipt.dc);
   return diff > 0 ? '过线 ' + diff + ' 点' : diff === 0 ? '正好过线' : '差 ' + (-diff) + ' 点';   // 第十二轮 k8:点数正好等于难度读「正好过线」,不写「过线 0 点」
 }
+/** 天然 20 / 天然 1 那一行(原型 d3-nat):成败照回执,只有回执的成败与点数比较相反时才补一句「直接成功 / 直接失败」 */
 function natTag(receipt) {
   if (!receipt) return '';
-  return receipt.nat === 'CRIT' ? '天然 20' : (receipt.nat === 'FUMBLE' ? '天然 1 · 手滑了' : '');
+  const known = receipt.total != null && receipt.dc != null, over = known && Number(receipt.total) >= Number(receipt.dc);
+  if (receipt.nat === 'CRIT') return known && receipt.success && !over ? '天然 20 · 不看点数，直接成功' : '天然 20';
+  if (receipt.nat === 'FUMBLE') return known && !receipt.success && over ? '天然 1 · 手滑了，直接失败' : '天然 1 · 手滑了';
+  return '';
+}
+/** 结果屏的判定行(原型 d3-verdict):大成功 / 大失败 / 过线 n 点 / 正好过线 / 差 n 点 */
+function verdictLine(receipt) {
+  if (!receipt) return '';
+  if (receipt.nat === 'CRIT' && receipt.success) return '大成功';
+  if (receipt.nat === 'FUMBLE' && !receipt.success) return '大失败';
+  return marginText(receipt) || (receipt.success ? '过线了' : '没过线');
 }
 
 Component({
@@ -61,6 +77,12 @@ Component({
     natTag: '',
     landed: true,       // 骰子停稳之前不读数:点数、过线与否都等它落地
     holding: false,
+    rolling: false,     // 掷出去了、回执还没到:按钮读「骰子在转…」
+    rerolling: false,   // 重掷请求在路上:旧结果先收起
+    settling: false,    // 停一拍自动结算 / 结算请求在路上:不出按钮
+    land: false,        // 落定那一拍(骰子压扁、点数在起点),下一拍放开由过渡弹回
+    verdictLine: '',
+    cmp: ' ≥ ',
     trackFill: 0,
     trackDc: 0,
     dieError: false,
@@ -72,12 +94,18 @@ Component({
     },
     // 请求失败(没有新回执、loading 落下):放开按钮让玩家再掷;骰子自己最多转 8 秒就停
     loading: function (loading) {
-      if (loading || !this._rolling || this.data.receipt) return;
+      if (loading) return;
+      // 重掷 / 结算请求失败(回执没变):把按钮还给玩家
+      if (this.data.rerolling || (this.data.settling && !this._settleTimer)) {
+        const r = this.data.receipt;
+        if (!r || !r.settled) this.setData({ rerolling: false, settling: false });
+      }
+      if (!this._rolling || this.data.receipt) return;
       clearTimeout(this._rollReset);
-      this._rollReset = setTimeout(() => { if (!this.data.receipt && !this.data.loading) this._rolling = false; }, 300);
+      this._rollReset = setTimeout(() => { if (!this.data.receipt && !this.data.loading) { this._rolling = false; this.setData({ rolling: false }); } }, 300);
     },
     'show, tier, receipt': function (show, tier, receipt) {
-      if (!show) return;
+      if (!show) { const armed = !!this._settleTimer; this._clearSettleBeat(); if (armed) this.setData({ settling: false }); return; }
       const r = receipt || null;
       /* 重掷要重播骰子。判据是「上一次也是没结算的掷」—— 那种情况 wx:elif 分支不切换、
          骰子个数不变,节点全部复用,jc-die 与 .72s/.82s 的错峰读数一条都不播。
@@ -86,16 +114,21 @@ Component({
       if (r && !r.settled && prev && !prev.settled && r !== prev) this.replayMotion();
       const fresh = !!r && !r.settled && r !== prev && !(prev && prev.dice && r.dice && prev.dice.join() === r.dice.join() && prev.rerolled === r.rerolled);
       this._seenReceipt = r;
+      if (r !== prev) { this._clearSettleBeat(); }
       this.setData({
         rerollVisible: canReroll(r),
         verdictText: r ? (r.success ? '过线了' : '没过线') : '',
         marginText: marginText(r),
         natTag: natTag(r),
+        verdictLine: verdictLine(r),
+        cmp: r && r.total != null && r.dc != null && Number(r.total) < Number(r.dc) ? ' < ' : ' ≥ ',
         trackFill: r ? trackPct(r.total) : 0,
         trackDc: r ? trackPct(r.dc) : 0,
       });
+      if (r !== prev && (this.data.rolling || this.data.rerolling || this.data.settling)) this.setData({ rolling: false, rerolling: false, settling: false });
       if (r && (r.settled || r.detailsHidden)) { this._destroyDie(); this.setData({ landed: true }); return; }   // 画布随 wx:if 卸掉,渲染器跟着停
       this._syncDie(r, fresh);
+      this._armSettleBeat();
     },
   },
   lifetimes: {
@@ -103,6 +136,8 @@ Component({
     detached() {
       this._dieMounted = false;
       clearTimeout(this._rollReset); this._rollReset = null;
+      clearTimeout(this._landTimer); this._landTimer = null;
+      clearTimeout(this._settleTimer); this._settleTimer = null;
       this._stopHold(); this._destroyDie();
     },
   },
@@ -125,7 +160,7 @@ Component({
       this._destroyDie();
       const version = this._dieVersion;
       wx.nextTick(() => {
-        this.createSelectorQuery().select('#jcCanvas').fields({ node: true, size: true }).exec((res) => {
+        this.createSelectorQuery().select('#jcCanvas').fields({ node: true, size: true, computedStyle: PALETTE_FIELDS }).exec((res) => {
           if (version !== this._dieVersion) return;
           const item = res && res[0];
           if (!item || !item.node || !item.width || !item.height) { this.setData({ dieError: true, landed: true }); return; }
@@ -133,6 +168,7 @@ Component({
             const info = wx.getWindowInfo ? wx.getWindowInfo() : wx.getSystemInfoSync();
             this._die = createD20Renderer(item.node, item.width, item.height, count, info.pixelRatio, () => this._onLanded(), () => this.setData({ dieError: true, landed: true }));
             this._dieN = count;
+            if (this._die.setPalette) this._die.setPalette(item);
             if (r && r.dice && r.dice.length === count) { this._die.settle(r.dice, r.kept, true); this._die.setGold(r.nat === 'CRIT'); }
           } catch (error) { this.setData({ dieError: true, landed: true }); }
         });
@@ -152,8 +188,35 @@ Component({
     _onLanded() {
       const r = this.data.receipt;
       if (this._die && r) this._die.setGold(r.nat === 'CRIT');
-      if (!this.data.landed && r) motion.haptic({ reducedMotion: this.data.reducedMotion, type: r.success ? 'medium' : 'heavy' });
+      const fresh = !this.data.landed && r;
+      if (fresh) motion.haptic({ reducedMotion: this.data.reducedMotion, type: r.success ? 'medium' : 'heavy' });
       this.setData({ landed: true });
+      if (fresh && !this.data.reducedMotion) {
+        // 原型 thud + d3-pop:先摆到起点,下一拍放开,由 wxss 的 transform / opacity 过渡弹回
+        this.setData({ land: true });
+        clearTimeout(this._landTimer);
+        this._landTimer = setTimeout(() => { this._landTimer = null; this.setData({ land: false }); }, LAND_MS);
+      }
+      this._armSettleBeat();
+    },
+    /** 落定后停一拍自动结算:还没结算、不在等判、没得重掷、允许结算时才排;重进页面的旧回执同样适用(那一下本来就该结算) */
+    _armSettleBeat() {
+      const r = this.data.receipt;
+      if (this._settleTimer || !r || r.settled || r.pending || r.detailsHidden || !this.data.landed || this.data.rerollVisible
+        || !this.data.settleVisible || this.data.unknown || this.data.rerolling) return;
+      if (!this.data.settling) this.setData({ settling: true });
+      this._settleTimer = setTimeout(() => {
+        this._settleTimer = null;
+        const before = this.data.receipt;
+        this._settleSent = false;
+        this.onSettle();
+        // 没发出去(加载中 / 权限变了):把「接受结果」还给玩家
+        if (!this.data.loading && this.data.receipt === before && !this._settleSent) this.setData({ settling: false });
+        this._settleSent = false;
+      }, this.data.reducedMotion ? SETTLE_BEAT_RM_MS : SETTLE_BEAT_MS);
+    },
+    _clearSettleBeat() {
+      if (this._settleTimer) { clearTimeout(this._settleTimer); this._settleTimer = null; }
     },
 
     /* ---------- 按住摇骰 ---------- */
@@ -186,6 +249,7 @@ Component({
     _throw() {
       if (!this._canRoll()) return;
       this._rolling = true;
+      this.setData({ rolling: true });
       if (this._die) this._die.roll(this.data.reducedMotion);
       motion.haptic({ reducedMotion: this.data.reducedMotion, type: 'medium' });
       this.triggerEvent('action', { action: 'roll' });
@@ -193,6 +257,7 @@ Component({
     onReroll() {
       if (this.data.unknown || this.data.loading || !this.data.rerollVisible) return;
       this._rolling = true;
+      this.setData({ rerolling: true });
       if (this._die) this._die.roll(this.data.reducedMotion);
       motion.haptic({ reducedMotion: this.data.reducedMotion, type: 'medium' });
       this.triggerEvent('action', { action: 'reroll' });
@@ -201,6 +266,8 @@ Component({
       if (this.data.unknown || this.data.loading || !this.data.receipt || this.data.receipt.settled || this.data.receipt.pending) return;
       if (this.data.r5 && !this.data.allowedActions.includes('SUBMIT_CHECK')) return;
       motion.haptic({ reducedMotion: this.data.reducedMotion, type: 'medium' });
+      this._settleSent = true;
+      this.setData({ settling: true });
       this.triggerEvent('action', { action: 'settle' });
     },
     onClose() { this.triggerEvent('close'); },

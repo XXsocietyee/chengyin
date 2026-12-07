@@ -183,7 +183,13 @@ function assertDeviation(readSource = file => fs.readFileSync(path.join(ROOT, fi
   // 2026-11-24 F02 业主默认 L02-032:掷骰「一颗 / 两颗」切换整块去掉,.dz__segb 随之删除,再去掉 1 处
   // 2026-11-24 F02 业主默认 L02-147:分支剧情永远不显示的反馈块 .br__fb / .br__fb-h 删除,再去掉 2 处
   // 2026-12-07 抽卡改点按扇面(业主「按钮,不要滑动」),牌堆下方「换一张 / 就这张」两颗手势提示按钮 .dk__actbtn 删除,再去掉 1 处
-  assert.equal(count, 120, '基线 120 处不能缩小')
+  // 2026-12-07 业主:与 HTML 原型一致(kitsC)—— 硬币 / 掷骰照原型 dice3d.js 改成「台面 + 一句 + 主按钮」,两行「摇一摇手机」提示
+  //   (.cf__hint / .dz__hint)删除,再去掉 2 处;两屏的标题 / 大字 / 说明行原稿改为原型 .gk__t 18px / .d3-big 26px / .d3-total 48px / .d3-sub 14px(×750/390)
+  // 2026-12-07 业主:与 HTML 原型一致(kitsC)—— 变色就点 / 弹球 / 罗盘 / 停表照原型 games.js KIT.react/shake/compass/stopwatch 重排:
+  //   旧 23 处(大字 HUD / 玻璃屏读数 / 刻度标签等)换成原型 .gk__k / .gk__t / .rx / .sub / .swt / .hold / .cp__* 共 20 处(原稿 px×750/390)
+  // 2026-12-07 业主:与 HTML 原型一致(kitsC)—— 安静 / 喊一嗓子 / 倒计时 / 计步照原型 games.js KIT.quiet/shout/countdown/steps 重排:
+  //   旧大字 .qt__n / .sh__n / .oc__n 换成原型 .ring b / .cd b(46px / 40px,走 --cy-type-data-2xl),计步琥珀 LCD 六处(.wk__h/pm/n/hint/dt/dd)随 LCD 撤下,共去掉 9 处
+  assert.equal(count, 106, '基线 106 处不能缩小')
 }
 
 test('120 处字号相对原稿的偏差不超过 4px（375px / scale=1）', () => {
@@ -201,7 +207,8 @@ test('偏差负控：丢声明、未知表达式、缺失或循环 token 不得�
   const file = 'pages/playkit/components/playkit-diceroll/index.wxss'
   const original = fs.readFileSync(path.join(ROOT, file), 'utf8')
   for (const replacement of ['', 'font-size: var(--cy-not-defined);', 'font-size: calc(112rpx + 2rpx);']) {
-    const changed = original.replace(/font-size:\s*var\(--cy-play-display-xl\);/, replacement)
+    // 2026-12-07 业主:与 HTML 原型一致(kitsC)—— 掷骰点数改用 data-2xl(原型 .d3-total 48px),负控跟着换样本声明
+    const changed = original.replace(/font-size:\s*var\(--cy-type-data-2xl\);/, replacement)
     assert.notEqual(changed, original)
     assert.throws(() => assertDeviation(p => p === file ? changed : fs.readFileSync(path.join(ROOT, p), 'utf8')),
       /字号声明丢失|token 缺失|无法解析字号/)
@@ -215,8 +222,8 @@ test('偏差负控：追加覆盖字号或同名规则必须判红', () => {
   const file = 'pages/playkit/components/playkit-diceroll/index.wxss'
   const original = fs.readFileSync(path.join(ROOT, file), 'utf8')
   for (const changed of [
-    original.replace('font-size: var(--cy-play-display-xl);',
-      'font-size: var(--cy-play-display-xl); font-size: var(--cy-play-display-5xl);'),
+    original.replace('font-size: var(--cy-type-data-2xl);',
+      'font-size: var(--cy-type-data-2xl); font-size: var(--cy-play-display-5xl);'),
     original + '\n.dz__sum { font-size: var(--cy-play-display-5xl); }',
   ]) {
     assert.notEqual(changed, original)

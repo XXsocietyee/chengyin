@@ -53,9 +53,12 @@ test('D6 渲染器:roll 转起来,settle 落到服务端点数后才回调;减�
   t.mock.timers.tick(300); canvas.step();
   assert.notEqual(JSON.stringify(canvas.calls), before, '旋转必须改变投影');
   dice.settle([4], false);
+  // 2026-12-07 业主:与 HTML 原型一致(kitsC)—— 掷出那一段走满 ROLL_MS(220π ≈ 691ms)才开始 1150ms 落定
   t.mock.timers.tick(600); canvas.step();
   assert.equal(done, 0, '还在落');
   t.mock.timers.tick(700); canvas.step();
+  assert.equal(done, 0, '落定要走满 1150ms');
+  t.mock.timers.tick(500); canvas.step();
   assert.equal(done, 1, '落定那一刻回调一次');
   assert.equal(canvas.pending, 0, '落定后不再请求帧');
   dice.roll(true);
@@ -154,6 +157,9 @@ test('六面骰组件:画布在时等落定回调才报点数和,画布坏了立
   try {
     vm.setProps({ values: [3] });
     assert.equal(vm.data.sum, 0, '还在落:不先报和');
+    // 2026-12-07 业主:与 HTML 原型一致(kitsC)—— 先走满掷出段(ROLL_MS),再 1150ms 落定
+    now += 700; canvas.step();
+    assert.equal(vm.data.sum, 0, '掷出段刚走完:开始落定');
     now += 1200; canvas.step();
     assert.equal(vm.data.sum, 3, '落定那一刻报和');
     assert.ok(vm.triggered.some((t) => t[0] === 'settled'));

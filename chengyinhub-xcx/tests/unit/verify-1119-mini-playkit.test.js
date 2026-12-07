@@ -174,7 +174,8 @@ test('CG-ALL-12 / CG-ALL-29 只记录站相机被拒:亮出「不拍照，继续
     inst.onShoot()
   } finally { global.wx = prevWx }
   assert.deepEqual(inst.events, [['shoot', { tempFilePath: 'wxfile://a.jpg', size: 1 }]])
-  assert.match(read('pages/playkit/components/playkit-photocheck/index.wxml'), /wx:elif="\{\{recordOnly && skipOffer && !passed && !judging\}\}" bindtap="onTextConfirm"/)
+  // 2026-12-07 业主:与 HTML 原型一致(kitsC)—— 底栏右格单独一条「跳过拍照」(.pv__bar .lnk2),不再跟在重拍后面当 elif;亮出条件不变
+  assert.match(read('pages/playkit/components/playkit-photocheck/index.wxml'), /wx:if="\{\{recordOnly && skipOffer && !passed && !judging\}\}" bindtap="onTextConfirm"/)
   if (saved) require.cache[modalPath] = saved; else delete require.cache[modalPath]
 })
 
