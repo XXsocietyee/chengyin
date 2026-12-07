@@ -5054,7 +5054,7 @@ Page({
       // 作者配得再对,一取这个名字就被顶掉,看到的仍是写死在 JS 里的那份。
       that._topicAudioUrl = d.topicAudioUrl || '';
       that.setData({
-        loading: false, emptyTip: '', emptyKind: '', topicId: d.topicId || '', topicName, topicDesc: d.topicDesc || '', topicCover: d.topicCover || '', topicAiGenerated: d.topicAiGenerated === true,
+        loading: false, emptyTip: '', emptyKind: '', topicId: d.topicId || '', companionInfo: kitCard.companionOf(d.topicId, d.companion), topicName, topicDesc: d.topicDesc || '', topicCover: d.topicCover || '', topicAiGenerated: d.topicAiGenerated === true,
         narrationAvailable: hasVoice(d, nodes), musicAvailable: hasMusic(d),
         mode, playContact: playOverlays.contact(d.contact), packOpen: skipPack || that.data.packOpen, headIn: skipPack || that.data.headIn,
         modeLabel: mode == 2 ? '自由探索' : '城市定向',
@@ -5163,7 +5163,7 @@ Page({
     that._passExpiresAt = d.expiresAt || '';
     that._topicAudioUrl = d.topicAudioUrl || '';
     this.setData({
-      loading: false, emptyTip: '', emptyKind: '', topicId: d.topicId || '', topicName: d.topicName || this._entryTopicName || '', topicDesc: d.topicDesc || '', topicCover: d.topicCover || '', topicAiGenerated: d.topicAiGenerated === true, mode,
+      loading: false, emptyTip: '', emptyKind: '', topicId: d.topicId || '', companionInfo: kitCard.companionOf(d.topicId, d.companion), topicName: d.topicName || this._entryTopicName || '', topicDesc: d.topicDesc || '', topicCover: d.topicCover || '', topicAiGenerated: d.topicAiGenerated === true, mode,
       narrationAvailable: hasVoice(d, nodes), musicAvailable: hasMusic(d),
       modeLabel: mode == 2 ? '自由探索' : '城市定向', packOpen: skipPack || that.data.packOpen, headIn: skipPack || that.data.headIn,
       routeNotice: that._routeNoticeForState(routeState),
@@ -8635,7 +8635,7 @@ Page({
   onPlayKitAction(e) {
     const evt = e.detail || {};
     const detail = evt.detail || {};
-    if (this.data.isPreview && !['close', 'requestclose', 'namechange', 'toggle', 'audio'].includes(evt.action)) {
+    if (this.data.isPreview && !['close', 'requestclose', 'namechange', 'toggle', 'audio', 'seek'].includes(evt.action)) {
       const game = this.selectComponent('#advancedGame');
       if (!game || !game.previewKitAction(evt)) cyToast('预览中可跳过此玩法');
       return;
@@ -8673,6 +8673,7 @@ Page({
         // 音乐角抛 'toggle' —— 两个名字同一件事,以前只有 toggle 有人接。
         this._togglePlayKitAudio(!!detail.playing);
         return;
+      case 'seek': this._seekPlayKitAudio(detail.ratio); return;   // 听歌识曲点波形定位(utils/story-kit-card.js)
       case 'refresh':
         if (evt.type !== 'typein' || !this._kit().r5) { this._submitPlayKitAction(evt.action, detail); return; }
         { const adv = this.selectComponent('#advancedGame');   // typein r5 的刷新 = 回 /state 问一次,同 open(L01-112 不再隐式贯穿)

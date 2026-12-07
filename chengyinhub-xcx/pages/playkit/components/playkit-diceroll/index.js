@@ -11,7 +11,7 @@ const ROLL_MS = 900;
 const reducedMotionBehavior = require('../../../../behaviors/reduced-motion.js');
 const motion = require('../../../../utils/motion.js');
 const { createShakeDetector, holdAccelerometer } = require('../../utils/play-shake.js');
-const { createD20Renderer } = require('../../utils/d20-renderer.js');
+const { createD20Renderer, createD6Renderer } = require('../../utils/d20-renderer.js');
 
 /* 骰面点位:九宫格里哪几格有点。1 在中心、2 走对角,与真骰子一致 —— 
    随便摆的话玩家一眼看得出不对劲,虽然说不上哪儿不对。 */
@@ -65,6 +65,8 @@ Component({
   data: {
     d20Rolling: false,
     d20Error: false,
+    // 2026-12-07 六面骰画在画布上(createD6Renderer);画布起不来才回落到静态点位骰子
+    d6Error: false,
     dice: [],
     rolling: false,
     sum: 0,
@@ -74,6 +76,7 @@ Component({
   },
   observers: {
     'show, mode, rollMode': function () { this._mountD20(); },
+    'show, inline, mode': function () { this._mountD6(); },
     result: function (result) {
       if (!this._d20 || !result) return;
       clearTimeout(this._d20Timeout);
@@ -109,6 +112,15 @@ Component({
           : (list.join(' + ') + '，两颗只比大小'),
         hint: '再摇一次',
       };
+      /* 画布在:骰子落到服务端给的那一面,落定那一刻(onDone)再报和;减少动态效果时直接落定 */
+      if (this._d6) {
+        this._d6Settled = settled;
+        if (!this.data.reducedMotion) this.setData({ rolling: true, sum: 0, sub: settled.sub, hint: settled.hint });
+        this._stop();
+        try { this._d6.settle(list, !!this.data.reducedMotion); }
+        catch (error) { this._d6Settled = null; this.onD6CanvasError(); this._settle(settled); }
+        return;
+      }
       if (this.data.reducedMotion) { this._settle(settled); return; }
       /* 字段写死成字面量,不 Object.assign:动态 setData 门禁核不出写了哪些顶层字段。
          滚动这一拍先把点数和清零 —— 骰子还在转就报和,等于结果比动作先到。 */
@@ -121,12 +133,12 @@ Component({
     /* 摇一摇就扔。与抛硬币共用同一个识别器 —— 各写一份的话阈值迟早不一样,
        而阈值不一样意味着同一个动作在两屏里一个认一个不认。 */
     attached() { this._shake = createShakeDetector(() => this.onRoll()); },
-    ready() { this._d20Mounted = true; this._mountD20(); },
-    detached() { this._d20Mounted = false; this._destroyD20(); this._stop(); this._offShake(); clearTimeout(this._rollGuard); },
+    ready() { this._d20Mounted = true; this._mountD20(); this._mountD6(); },
+    detached() { this._d20Mounted = false; this._destroyD20(); this._destroyD6(); this._stop(); this._offShake(); clearTimeout(this._rollGuard); },
   },
   pageLifetimes: {
-    hide() { this._hidden = true; this._offShake(); this._destroyD20(); },
-    show() { this._hidden = false; this._onShake(); this._mountD20(); },
+    hide() { this._hidden = true; this._offShake(); this._destroyD20(); this._destroyD6(); },
+    show() { this._hidden = false; this._onShake(); this._mountD20(); this._mountD6(); },
   },
   methods: {
     _destroyD20() {
@@ -164,6 +176,49 @@ Component({
         });
       });
     },
+    _destroyD6() {
+      this._d6Key = null;
+      this._d6Version = (this._d6Version || 0) + 1;
+      if (this._d6) this._d6.dispose();
+      this._d6 = null;
+    },
+    /** 六面骰的画布(整屏 / 内嵌各一块,同 id #d6Canvas,两套构图互斥)。已有点数就直接摆好,不重播 */
+    _mountD6() {
+      if (!this._d20Mounted) return;
+      const key = [this.data.show, this.data.mode, this.data.inline].join(':');
+      if (this._d6Key === key) return;
+      this._destroyD6();
+      this._d6Key = key;
+      if (!this.data.show || this.data.mode === 'd20') return;
+      const version = this._d6Version;
+      if (this.data.d6Error) this.setData({ d6Error: false });
+      wx.nextTick(() => {
+        this.createSelectorQuery().select('#d6Canvas').fields({ node: true, size: true }).exec((res) => {
+          if (version !== this._d6Version) return;
+          const item = res && res[0];
+          if (!item || !item.node || !item.width || !item.height) { this.onD6CanvasError(); return; }
+          try {
+            const info = wx.getWindowInfo ? wx.getWindowInfo() : wx.getSystemInfoSync();
+            this._d6 = createD6Renderer(item.node, item.width, item.height, this._count || 1, info.pixelRatio, () => {
+              const settled = this._d6Settled;
+              this._d6Settled = null;
+              if (settled) this._settle(settled);
+            }, () => this.onD6CanvasError());
+            const list = (this.data.values || []).filter((n) => n >= 1 && n <= 6);
+            if (list.length) this._d6.settle(list, true);
+          } catch (error) { this.onD6CanvasError(); }
+        });
+      });
+    },
+    /** 画布坏了:落回静态点位骰子;正在等落定的那一下立刻报出来,不让按钮卡在「掷出去了…」 */
+    onD6CanvasError() {
+      this._destroyD6();
+      this.setData({ d6Error: true });
+      const settled = this._d6Settled;
+      this._d6Settled = null;
+      if (settled) this._settle(settled);
+    },
+    onRetryD6() { this._d6Key = null; this._mountD6(); },
     onD20CanvasError() {
       this._destroyD20();
       this.setData({ d20Error: true, d20Rolling: false });
@@ -234,9 +289,12 @@ Component({
           try { this._d20.roll(this.data.reducedMotion); }
           catch (error) { this.onD20CanvasError(); }
         }
+      } else if (this._d6) {
+        try { this._d6.roll(this.data.reducedMotion); }
+        catch (error) { this.onD6CanvasError(); }
       }
       this.triggerEvent('roll', { diceCount: this._count || 1 });
     },
-    onClose() { this._destroyD20(); this._stop(); this.triggerEvent('close'); },
+    onClose() { this._destroyD20(); this._destroyD6(); this._stop(); this.triggerEvent('close'); },
   },
 });

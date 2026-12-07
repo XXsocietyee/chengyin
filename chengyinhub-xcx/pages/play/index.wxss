@@ -2111,7 +2111,14 @@ page { background: var(--cy-color-bg-page); }
   display:flex; align-items:center; justify-content:center; background:var(--cy-comp-sheet-player-elevated); color:var(--cy-comp-sheet-player-text); }
 .chfull__kitcard-img{ position:absolute; left:0; top:0; width:100%; height:100%; }
 .chfull__kitcard-copy{ flex:1; min-width:0; display:flex; flex-direction:column; gap:var(--cy-space-1); }
-.chfull__kitcard-type{ font-size:var(--cy-type-label); color:var(--cy-comp-sheet-player-text-secondary); }
+.chfull__kitcard-type{ font-size:var(--cy-type-label); color:var(--cy-comp-sheet-player-text-secondary); display:flex; align-items:center; gap:var(--cy-space-1); }
+/* 2026-12-07 入口卡种类角标(原型 gameskin.js,与玩法台面抬头同一组图形 pages/playkit/style/gameskin.wxss):
+   入口卡只会是 玩一玩 / 挑战 / 问答 三类(KIT_CARD_META.kind),这里只带这三枚,不整份搬。图形色 = 外观高亮色,压控件底 ≥ 3:1 */
+.kk-badge{ flex:none; width:36rpx; height:36rpx; border-radius:50%; display:flex; align-items:center; justify-content:center; background:var(--lk-ctl, var(--cy-color-bg-surface-strong)); }
+.kk-badge__i{ width:20rpx; height:20rpx; background:var(--lk-a, var(--cy-color-text-primary)); -webkit-mask-size:contain; mask-size:contain; -webkit-mask-repeat:no-repeat; mask-repeat:no-repeat; -webkit-mask-position:center; mask-position:center; }
+.kk-badge--qa .kk-badge__i{ -webkit-mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M4 4h16a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-8l-5 4v-4H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z'/%3E%3C/svg%3E"); mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M4 4h16a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-8l-5 4v-4H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z'/%3E%3C/svg%3E"); }
+.kk-badge--play .kk-badge__i{ -webkit-mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect x='2' y='2' width='9' height='9' rx='2.5'/%3E%3Crect x='13' y='2' width='9' height='9' rx='2.5' opacity='.45'/%3E%3Crect x='2' y='13' width='9' height='9' rx='2.5' opacity='.45'/%3E%3Crect x='13' y='13' width='9' height='9' rx='2.5'/%3E%3C/svg%3E"); mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect x='2' y='2' width='9' height='9' rx='2.5'/%3E%3Crect x='13' y='2' width='9' height='9' rx='2.5' opacity='.45'/%3E%3Crect x='2' y='13' width='9' height='9' rx='2.5' opacity='.45'/%3E%3Crect x='13' y='13' width='9' height='9' rx='2.5'/%3E%3C/svg%3E"); }
+.kk-badge--challenge .kk-badge__i{ -webkit-mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M13.5 1L4 14h7l-1.5 9L20 10h-7z'/%3E%3C/svg%3E"); mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M13.5 1L4 14h7l-1.5 9L20 10h-7z'/%3E%3C/svg%3E"); }
 .chfull__kitcard-title{ font-weight:700;  font-size:var(--cy-type-body); color:var(--cy-comp-sheet-player-text); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .chfull__kitcard-play{ flex:none; width:var(--cy-btn-h); height:var(--cy-btn-h); border-radius:50%; display:flex; align-items:center; justify-content:center;
   background:var(--cy-comp-sheet-player-text); }
@@ -2162,6 +2169,10 @@ page { background: var(--cy-color-bg-page); }
 .leadbar { transition: var(--cy-tr-press); }
 .leadbar-retry { transition: var(--cy-tr-press); }
 .fx-story__act { transition: var(--cy-tr-press); }
+/* 2026-12-07 顶栏角色钮(原型 .cb--chr):圆里是角色静帧的脸,静帧没加载出来时露出底下的名字首字 */
+.fx-story__chr { position: relative; overflow: hidden; }
+.fx-story__chr-t { font-size: var(--cy-type-label); font-weight: 700; }
+.fx-story__chr-av { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
 .fx-story__kitback { transition: var(--cy-tr-press); }
 .fx-story__compass { transition: var(--cy-tr-press); }
 .story-map__back { transition: var(--cy-tr-press); }

@@ -87,6 +87,7 @@ function present(view, nodes) {
   const valueRows = [];
   if (view.hpEnabled) valueRows.push({ key: 'hp', name: names.hp, value: view.hp, max: view.hpMax, zero: view.awaitingChallenge || view.zeroHp && view.zeroHp.phase !== 'HEALTHY' });
   if (view.luckEnabled) valueRows.push({ key: 'luck', name: names.luck, value: view.luck, max: view.luckMax });
+  if (typeof view.stamina === 'number') valueRows.push({ key: 'stamina', name: names.stamina || '体力', value: view.stamina, max: typeof view.staminaMax === 'number' ? view.staminaMax : undefined });   // 2026-12-07 原型 stats.js 体力:后端通道补 stamina / staminaMax,没给就不出这一行
   if (view.actionLimit > 0) valueRows.push({ key: 'actions', name: names.action, value: view.actions, max: view.actionLimit });
   (view.attributes || []).filter(row => row.visible !== false && !String(row.key).startsWith('sys.')).forEach(row => valueRows.push({ key: row.key, name: row.label, value: row.value, max: row.max }));
   const challenge = view.challenge || {};

@@ -1,3 +1,4 @@
+<wxs module="wash" src="../../utils/wxs/wash.wxs" />
 <!-- 三种问答共用这一屏,模式由玩法本身决定(type / pick / shot),不从 chip 读。
      铺成三个组件的话,同一处改动要改三遍,而它们的差别只在中间那一块。
      ⚠️ 逐值照原型 playkit.html 的 .hdr / .qabody / .qaopt / .qaentry / .qafb。 -->
@@ -24,7 +25,7 @@
       <view class="qa__player" wx:if="{{audioUrl}}">
         <view class="qa__play" bindtap="onToggleAudio" aria-role="button" aria-label="{{playing ? '暂停题目音频' : '播放题目音频'}}"
               hover-class="qa__press" hover-stay-time="80"><view class="{{playing ? 'qa__pause' : 'qa__tri'}}"></view></view>
-        <view class="qa__wave" aria-hidden="true"><view wx:for="{{waveBars}}" wx:key="*this" class="qa__bar {{index < litBars ? 'qa__bar--on' : ''}}" style="height:{{item}}rpx"></view></view>
+        <view class="qa__wave {{audioDuration > 0 ? 'qa__wave--seek' : ''}}" bindtap="onSeekWave" hover-class="qa__press" hover-stay-time="80" aria-role="slider" aria-label="{{audioDuration > 0 ? '点波形跳到这一段，' + audioLabel : '题目音频波形'}}"><view wx:for="{{waveBars}}" wx:key="*this" class="qa__bar {{index < litBars ? 'qa__bar--on' : ''}}" style="height:{{item}}rpx"></view></view>
         <text class="qa__atime" wx:if="{{audioLabel}}">{{audioLabel}}</text>
       </view>
 
@@ -140,6 +141,13 @@
 
       <!-- ③ 拍照打卡:提示词大字摆在正中,那句话就是这一屏 -->
       <block wx:else>
+        <!-- 2026-12-07 原型 qaShot → photoCheck 的弹出取景:一张大圆角取景卡(取景角 + 取景中 / 审核中 / 已通过 标签),
+             交上去的那张照片就留在卡里。判定照旧在服务端;内嵌时是一块普通的虚线框。 -->
+        <view class="qs__frame {{inline ? 'qs__frame--inline' : ''}} pe pe--zoom">
+          <image wx:if="{{shotPath}}" class="qs__shot" src="{{shotPath}}" mode="aspectFill" aria-role="img" aria-label="刚交上去的照片" />
+          <view wx:else class="qs__corners" aria-hidden="true"><view class="qs__cn qs__cn--tl"></view><view class="qs__cn qs__cn--tr"></view><view class="qs__cn qs__cn--bl"></view><view class="qs__cn qs__cn--br"></view></view>
+          <view class="qs__tag" aria-hidden="true">{{shotPath ? (passed ? '已通过' : (submitted ? '审核中' : '已拍下')) : '取景中'}}</view>
+        </view>
         <view class="{{shotLead === title ? 'qa__shot-lead' : 'qa__lead'}} pe pe--blur">{{shotLead}}</view>
         <view class="qa__shot-note" wx:if="{{shotNote}}">{{shotNote}}</view>
       </block>
@@ -165,10 +173,28 @@
     </view>
   </view>
 
+  <!-- 拍照打卡整屏底栏(原型 pv__bar):左「从相册选」· 中快门(只开相机)· 右留空。过了以后回到下面那颗「继续」 -->
+  <view wx:if="{{mode === 'shot' && !inline && !passed && !finished}}" class="qs__bar">
+    <view class="qs__side">
+      <view class="qs__lnk" wx:if="{{!submitted && cooldownLeft <= 0}}" bindtap="onShotAlbum"
+            aria-role="button" aria-label="从相册选一张" hover-class="qa__press" hover-stay-time="80">从相册选</view>
+    </view>
+    <view class="g-btn {{ctaDisabled || submitted || cooldownLeft > 0 ? 'g-btn--disabled' : ''}} {{!submitted && cooldownLeft <= 0 && !ctaDisabled ? 'qs__shutter' : ''}}"
+          bindtap="onCta" aria-role="button" aria-label="{{cooldownLeft > 0 ? '冷却中 ' + cooldownLeft + ' 秒' : (submitted ? '正在上传' : '拍一张')}}" aria-disabled="{{ctaDisabled || submitted || cooldownLeft > 0}}"
+          hover-class="g-btn--press" hover-stay-time="80">{{cooldownLeft > 0 ? cooldownLeft + ' 秒后重试' : ctaLabel}}</view>
+    <view class="qs__side"></view>
+  </view>
   <!-- 故事流内嵌且已答对:下面就是「继续故事」,这里不再叠一枚同义的「继续」(实走复核:两枚白按钮上下摞着) -->
-  <view wx:if="{{!(inline && (passed || finished || ctaLabel === '继续'))}}" class="g-btn {{ctaDisabled || submitted || cooldownLeft > 0 ? 'g-btn--disabled' : ''}} {{burning ? 'qa__cta--burn' : ''}}"
+  <view wx:elif="{{!(inline && (passed || finished || ctaLabel === '继续'))}}" class="g-btn {{ctaDisabled || submitted || cooldownLeft > 0 ? 'g-btn--disabled' : ''}} {{burning ? 'qa__cta--burn' : ''}}"
         bindtap="onCta"
         aria-role="button" aria-label="{{cooldownLeft > 0 ? '冷却中 ' + cooldownLeft + ' 秒' : ctaLabel}}" aria-disabled="{{ctaDisabled || submitted || cooldownLeft > 0}}" hover-class="g-btn--press" hover-stay-time="80">
     {{cooldownLeft > 0 ? cooldownLeft + ' 秒后重试' : ctaLabel}}
   </view>
 </cy-play-stage>
+
+<!-- 绿色液体扫屏(原型 liquidWash,同拍照审核的 wash.wxs):照片交上去、等服务端判的那一段整屏涨绿,回执到了淡出。
+     只在整屏拍照打卡出;内嵌在故事流里不出(段落祖先带 transform,fixed 层会被圈进段落)。 -->
+<view wx:if="{{show && !inline && mode === 'shot'}}" class="pcw" change:on="{{wash.run}}" on="{{submitted && !passed && !finished && !feedback ? 1 : 0}}" data-rm="{{reducedMotion ? 1 : 0}}" aria-hidden="true">
+  <view class="pcw__fill"></view>
+  <view class="pcw__c"><text class="pcw__t">审核中…</text></view>
+</view>

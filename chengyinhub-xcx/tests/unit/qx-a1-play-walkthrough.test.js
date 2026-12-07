@@ -29,7 +29,7 @@ test('V3-10/53/11:要整屏的玩法内嵌时只放入口卡,其余玩法真内�
   const coin = kitCard.playKitState({}, { type: 'coinflip' }, true, false)
   // r2-play a1-v3-10-53:入口卡多带类型名与图标(非卡时为空串)
   // l-play 2026-11-10:多两个字段 —— pop(分支剧情的入口卡点开是居中弹窗)、cardIllus(没有配图时入口卡上的插图)
-  assert.deepEqual(coin, { show: false, kit: { type: 'coinflip' }, readyForBase: false, card: false, pop: false, cardLabel: '', cardIcon: '', cardIllus: '' })
+  assert.deepEqual(coin, { show: false, kit: { type: 'coinflip' }, readyForBase: false, card: false, pop: false, cardLabel: '', cardIcon: '', cardIllus: '', cardKind: '' })
   for (const type of ['album', 'ballshake', 'reaction', 'countdown']) {
     const s = kitCard.playKitState({}, { type }, true, false)
     assert.equal(s.card, true, type + ' 内嵌时应是入口卡')
@@ -38,7 +38,7 @@ test('V3-10/53/11:要整屏的玩法内嵌时只放入口卡,其余玩法真内�
   // 已经从卡点开的整屏:会话视图刷新不把它收回
   assert.equal(kitCard.playKitState({ card: true, show: true }, { type: 'album' }, true, true).show, true)
   // 作者配了整屏:照旧整屏,不是卡
-  assert.deepEqual(kitCard.playKitState({}, { type: 'album' }, false, false), { show: true, kit: { type: 'album' }, readyForBase: false, card: false, pop: false, cardLabel: '', cardIcon: '', cardIllus: '' })
+  assert.deepEqual(kitCard.playKitState({}, { type: 'album' }, false, false), { show: true, kit: { type: 'album' }, readyForBase: false, card: false, pop: false, cardLabel: '', cardIcon: '', cardIllus: '', cardKind: '' })
 })
 
 test('V3-10/53/11:入口卡点开整屏;关整屏只收回到卡,能继续就接着走故事', () => {

@@ -21,7 +21,7 @@ function itemArtFor(name) {
 }
 
 /* 宠物(原型 pet3d.js)五套装扮 × 两个姿势,按主题 id 选装扮(原型 character.js CHAR_KIND);其它主题用 cat。
-   宠物陪伴的入口还没有(列为 L 项),这里先把图的约定放好,供后续接入。 */
+   陪伴角色浮卡(components/play-companion,utils/play-companion.js companionOf)用同一组图。 */
 const PET_KIND = { 9914601: 'cat', 9913301: 'postman', 9913601: 'clock', 9914001: 'grandpa', 9914301: 'meter' };
 function petArtFor(topicId, pose) {
   const kind = PET_KIND[Number(topicId)] || 'cat';

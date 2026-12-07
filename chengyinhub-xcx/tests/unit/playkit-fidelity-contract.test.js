@@ -88,21 +88,28 @@ test('抽卡是一副牌摊成扇形,点哪张翻哪张(2026-12-07 原型 .rd2,�
   assert.match(w, /bindtap="onPick"/)
 })
 
-test('★硬币是银的、绕横轴翻、边上有滚花', () => {
+test('★硬币是银的、绕横轴翻、边上有滚花(2026-12-07 起画在画布上)', () => {
   const s = wxss('playkit-coinflip')
-  assert.ok(s.includes('conic-gradient'), '滚花靠 conic 明暗交替，一条 radial 看着像塑料')
-  assert.ok(/rotateX\(180deg\)/.test(s), '绕横轴翻 —— 绕竖轴那是转陀螺')
-  assert.ok(hasHex(s, '#000'), '底必须黑，不然高光加载失败')
+  const w = fs.readFileSync(path.join(DIR, 'playkit-coinflip/index.wxml'), 'utf8')
   const j = js('playkit-coinflip')
-  /* 2026-09-11:侧壁那六十片薄条已删。小程序会把这一层的 3D 压平,六十片摊成一条
-     横穿屏幕的虚线(用户截图里问的就是它)。滚花现在只在两个面自己的 SVG 里 ——
-     faces.js 的 common() 用两圈 dash 描边画齿,所以判据换成它,坏掉照样红。 */
-  assert.ok(!/cf__slice/.test(s), '侧壁薄条不能回来:这一层 3D 在小程序里会被压平成一条横线')
-  const f = fs.readFileSync(path.join(DIR, 'playkit-coinflip/faces.js'), 'utf8')
-  assert.ok(/ring\(80\.5/.test(f) && /ring\(69/.test(f), '面上的两圈滚花齿丢了，硬币会读成塑料片')
-  // 动画时长两边必须一致,否则「转完了」和「显示结果」错开
-  assert.equal((j.match(/const SPIN_MS = (\d+)/) || [])[1], '2200')
-  assert.ok(s.includes('2.2s'), 'CSS 那条过渡也必须是 2.2s')
+  /* 2026-12-07 原型 dice3d.js → 正式:CSS 3D 硬币(两张 SVG 面 + 2.2s transition + 两组关键帧)退场,
+     改由 utils/d20-renderer.js 的 createCoinRenderer 画:48 边圆盘、明暗相间的滚花侧壁、绕横轴翻。
+     侧壁薄条在 CSS 里会被压平成一条横线 —— 画布里是真圆柱,所以判据换到网格上。 */
+  assert.match(w, /<canvas[^>]*type="2d"[^>]*id="coinCanvas"/, '硬币画在 2d 画布上')
+  assert.ok(!/@keyframes/.test(s), '硬币不再占关键帧')
+  assert.ok(!/cf__slice|cf__face/.test(s), 'CSS 3D 硬币不能回来')
+  assert.ok(s.includes('conic-gradient'), '静态兜底银币的滚花靠 conic 明暗交替')
+  assert.ok(hasHex(s, '#000'), '底必须黑，不然高光加载失败')
+  assert.equal((j.match(/const SPIN_MS = (\d+)/) || [])[1], '2200', '没有画布时的兜底时长与画布翻转同值')
+  const r = require('../../pages/playkit/utils/d20-renderer.js')
+  const coin = r.meshCoin()
+  const rims = coin.faces.filter((f) => f.rim)
+  assert.equal(rims.length, 48, '侧壁 48 片')
+  assert.ok(rims.some((f) => f.tone < 1) && rims.some((f) => f.tone === 1), '滚花:明暗相间')
+  assert.deepEqual(coin.faces.filter((f) => f.value).map((f) => f.value), [1, 2], '两面:正 / 反')
+  const src = fs.readFileSync(path.join(__dirname, '../../pages/playkit/utils/d20-renderer.js'), 'utf8')
+  assert.match(src, /axisAngle\(\[1, 0, 0\], ang\)/, '绕横轴翻 —— 绕竖轴那是转陀螺')
+  assert.match(src, /COIN_FLIP_MS = 2200/)
 })
 
 test('★问答的选项照试玩台 .qaopt(2026-10-23 用户:「回到试玩台的样子」,取代 09-23 的整卡):细线文字行、选中只染字和尾巴方块', () => {
