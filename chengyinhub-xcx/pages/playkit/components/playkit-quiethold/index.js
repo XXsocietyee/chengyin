@@ -213,9 +213,7 @@ Component({
       const left = Math.max(0, this._total() - this._held).toFixed(1);
       // L02-048:没变的帧不发 setData;电平条按 100ms 节流并入同一次
       if (band !== this.data.band || left !== this.data.left || level !== null) {
-        const patch = { band, left };
-        if (level !== null) patch.level = level;
-        this.setData(patch);
+        this.setData({ band, left, level: level === null ? this.data.level : level });
       }
       if (this._held >= this._total()) this._finish(true);
     },

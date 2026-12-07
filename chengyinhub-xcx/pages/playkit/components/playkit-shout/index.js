@@ -168,9 +168,7 @@ Component({
           a.runAt = now; a.runLoud = loud; a.samples += 1;
           const left = Math.max(0, this._total() - this._held).toFixed(1);
           if (loud !== this.data.loud || left !== this.data.left || level !== null) {  // L02-048
-            const patch = { loud, left };
-            if (level !== null) patch.level = level;
-            this.setData(patch);
+            this.setData({ loud, left, level: level === null ? this.data.level : level });
           }
           if (this._held >= this._total()) this._finish();
         };

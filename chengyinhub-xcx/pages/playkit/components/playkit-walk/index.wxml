@@ -14,7 +14,7 @@ module.exports = {
     <view class="wk__t pe pe--blur">{{mode === 'goal' ? '今天想走多少' : (done ? '走到了' : '走够 ' + goalText + ' 步')}}</view>
 
     <view class="wk__ring pe pe--up" aria-role="text"
-          aria-label="{{mode === 'goal' ? '今日目标 ' + goalText + ' 步' : '已走 ' + stepsText + ' 步，目标 ' + goalText + ' 步'}}">
+          aria-label="{{mode === 'goal' ? '今日目标 ' + goalText + ' 步' : '已走 ' + stepsText + ' 步，还差 ' + leftText + ' 步，' + pct + '%'}}">
       <view class="wk__trk" aria-hidden="true"></view>
       <view class="wk__half wk__half--r" aria-hidden="true"><view class="wk__fill" style="transform:rotate({{w.r(scale)}}deg)"></view></view>
       <view class="wk__half wk__half--l" aria-hidden="true"><view class="wk__fill" style="transform:rotate({{w.l(scale)}}deg)"></view></view>
