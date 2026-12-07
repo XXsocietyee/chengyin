@@ -43,7 +43,7 @@
 .m3lv { position:absolute; left:50%; top:104px; z-index:4; transform:translate(-50%, var(--lvy, -10px)); display:flex; align-items:baseline; gap:2px; padding:8px 16px; border-radius:18px; background:rgba(10,14,22,.78); color:#ffffff; font-weight:500; font-size:14px; line-height:1; opacity:var(--lvo, 0); pointer-events:none; } /* ds-ok 原型 .m3lv */
 .m3lv__b { display:inline-block; font-weight:800; font-size:20px; line-height:1; font-variant-numeric:tabular-nums; color:#5AB8FF; transform:scale(var(--lvb, 1)); } /* ds-ok 原型 .m3lv b */
 /* 路线卡(原型 introCard .op2__popw / .op2__pop;皮肤按外观,原型 popskin.css) */
-.op2__popw { position:absolute; left:0; top:0; right:0; bottom:0; z-index:5; display:flex; align-items:center; justify-content:center; padding:22px; background:rgba(0,0,0,var(--cscrim, 0)); }
+.op2__popw { position:absolute; left:0; top:0; right:0; bottom:0; z-index:5; transform:translateZ(1px); display:flex; align-items:center; justify-content:center; padding:22px; background:rgba(0,0,0,var(--cscrim, 0)); }
 .op2__pop { position:relative; width:100%; box-sizing:border-box; padding:28px 22px 22px; border-radius:32px; display:flex; flex-direction:column; opacity:var(--co, 0); transform:translateY(var(--cy, 30px)) scale(var(--cs, .96)); filter:blur(var(--cb, 8px)); box-shadow:0 40px 90px rgba(0,0,0,.4); }
 .op2__pop.out { opacity:0; transform:scale(.97); transition:opacity .3s, transform .3s; }
 .op2__k { font-weight:600; font-size:12px; line-height:1; letter-spacing:.1em; color:var(--pmute); text-align:center; }

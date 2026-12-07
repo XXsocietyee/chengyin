@@ -1,0 +1,10 @@
+<!-- 圣诞城市路线图(原型 xmMap;树 / 起点 / 路线按镜头投影,底图是烘好的图) -->
+<view class="xm" aria-role="img" aria-label="路线图">
+  <image class="xm__img" src="{{imgA}}" wx:if="{{imgA}}" mode="scaleToFill" />
+  <image class="xm__img xm__img--b {{showB ? 'on' : ''}}" src="{{imgB}}" wx:if="{{imgB}}" mode="scaleToFill" />
+  <view class="xr {{item.off ? 'off' : ''}}" wx:for="{{segs}}" wx:key="key" style="left:{{item.x}}px;top:{{item.y}}px;width:{{item.len}}px;transform:rotate({{item.ang}}deg);--rc:{{item.c}}"><view class="xr__c"></view><view class="xr__k"></view><view class="xr__l"></view></view>
+  <view class="xmk {{item.got ? 'got' : ''}} {{item.paid ? 'paid' : ''}} {{item.shop ? 'shop' : ''}} {{item.dim ? 'dim' : ''}}" wx:for="{{marks}}" wx:key="id" style="transform:translate({{item.x}}px, {{item.y}}px)" data-id="{{item.id}}" bindtap="onTree" aria-role="button" aria-label="{{item.name}}" hover-class="xmk--on" hover-stay-time="80">
+    <view class="xmk__in"><image class="xmk__3d" src="{{treeSrc}}" /><text class="xmk__n">{{item.name}}</text><text class="xmk__num" wx:if="{{item.n}}">{{item.n}}</text><text class="xmk__ok" wx:if="{{item.got}}">✓</text></view>
+  </view>
+  <view class="xst {{item.on ? 'on' : ''}}" wx:for="{{starts}}" wx:key="i" style="transform:translate({{item.x}}px, {{item.y}}px);--rc:{{item.c}}" data-i="{{item.i}}" bindtap="onStart" aria-role="button" aria-label="路线 {{item.k}}" hover-class="xmk--on" hover-stay-time="80"><text class="xst__b">{{item.k}}</text></view>
+</view>

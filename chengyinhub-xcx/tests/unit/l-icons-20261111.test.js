@@ -162,7 +162,13 @@ test('cy-frames 只有一份规范实现(pages/play);subpackageMember / subpacka
 
 // ---------- 资产与分包 ----------
 test('玻璃序列帧在用它的分包里,每枚 24 帧 112px、6 列,单枚不超过 64 KB;主包没有新资产', () => {
-  const list = [['pages/play/images/frames/glass-badge.webp', 'pages/play/index.wxml'], ['pages/play/images/frames/glass-success.webp', 'pages/play/index.wxml'], ['subpackageMember/images/frames/glass-key.webp', 'subpackageMember/market/membership/index.wxml']]
+  // 2026-12-07 parity2:包体积棘轮超了,业主「图片走 OSS」—— 游玩页两枚玻璃序列帧挪到仓库 assets/xfer-20261207/play/,页面用 OSS 地址
+  for (const f of ['glass-badge.webp', 'glass-success.webp']) {
+    const st = fs.statSync(path.join(ROOT, '../assets/xfer-20261207/play', f))
+    assert.ok(st.size > 10000 && st.size <= 65536, f + ' ' + st.size)
+    assert.ok(read('pages/play/index.wxml').includes('upload/xfer-20261207/play/' + f), '游玩页用 OSS 上的 ' + f)
+  }
+  const list = [['subpackageMember/images/frames/glass-key.webp', 'subpackageMember/market/membership/index.wxml']]
   for (const [f, user] of list) {
     const st = fs.statSync(path.join(ROOT, f))
     assert.ok(st.size > 10000 && st.size <= 65536, f + ' ' + st.size)
@@ -172,7 +178,7 @@ test('玻璃序列帧在用它的分包里,每枚 24 帧 112px、6 列,单枚不
   assert.ok(!fs.existsSync(path.join(ROOT, 'subpackageMember/images/frames/glass-pass.webp')), 'glass-pass 已无调用者,不留孤儿资产')
   assert.ok(!fs.existsSync(path.join(ROOT, 'images/frames')), '主包里没有序列帧')
   const idx = read('pages/play/index.wxml')
-  assert.match(idx, /<cy-frames sheets="\{\{\[\{ src: previewEnding\.reward \? '\/pages\/play\/images\/frames\/glass-badge\.webp' : '\/pages\/play\/images\/frames\/glass-success\.webp', n: 24 \}\]\}\}" cols="\{\{6\}\}" fw="\{\{112\}\}" fh="\{\{112\}\}" w="\{\{340\}\}" h="\{\{340\}\}"/)
+  assert.match(idx, /<cy-frames sheets="\{\{\[\{ src: previewEnding\.reward \? 'https:\/\/chengyin-oss\.oss-cn-shanghai\.aliyuncs\.com\/upload\/xfer-20261207\/play\/glass-badge\.webp' : 'https:\/\/chengyin-oss\.oss-cn-shanghai\.aliyuncs\.com\/upload\/xfer-20261207\/play\/glass-success\.webp', n: 24 \}\]\}\}" cols="\{\{6\}\}" fw="\{\{112\}\}" fh="\{\{112\}\}" w="\{\{340\}\}" h="\{\{340\}\}"/)
   assert.equal(JSON.parse(read('pages/play/index.json')).usingComponents['cy-frames'], '/pages/play/components/cy-frames/index')
 })
 
