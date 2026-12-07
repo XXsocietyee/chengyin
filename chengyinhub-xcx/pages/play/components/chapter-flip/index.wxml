@@ -1,4 +1,3 @@
-<wxs module="cardx" src="./card.wxs"></wxs>
 <view class="cf cf--{{mode}} cf--v-{{variant}} {{out ? 'is-out' : ''}} {{reducedMotion ? 'cf--reduced' : ''}}" catchtouchmove="noop" bindtap="onTap" hover-class="cf-tap" hover-stay-time="80" aria-role="{{mode === 'gate' ? 'button' : 'dialog'}}" aria-label="{{mode === 'gate' ? (endCard ? endCard.kicker : info.title) + '，轻点继续' : info.title}}">
   <view class="cf__amb" wx:if="{{ambient.on}}" aria-hidden="true">
     <view class="cf__rays" wx:if="{{ambient.rays}}" style="{{ambient.haloStyle}}"></view>
@@ -79,3 +78,4 @@
     <view class="cf__pill cf__pill--p" catchtap="onSave" aria-role="button" aria-label="保存通关卡" hover-class="cf-pressed" hover-stay-time="80">保存通关卡</view>
   </view>
 </view>
+<wxs module="cardx" src="./card.wxs"></wxs>
