@@ -72,7 +72,7 @@ function methods() {
       this._look = look;
       this._lookKey = JSON.stringify(look);
       // lookOn:选过风格的主题,故事流才铺章节 / 主题配色的底(老主题保持纯黑故事背景)
-      this.setData({ lookClass: themeLook.lookClass(look), lookTransition: themeLook.resolveTransition(look), lookOn: !look.legacy, lookCity: cityBg.cityBgFor(look, 0), lookCityCredit: cityBg.CREDIT, lookWorld: protoWorld.handles(look), worldBg: '' });   // parity-20261207 lookWorld:阅读面背景走原型 World(utils/proto-world.js)   // xfer-20261207 城市街景静帧(OSS)
+      this.setData({ lookClass: themeLook.lookClass(look), lookTransition: themeLook.resolveTransition(look), lookOn: !look.legacy, lookCity: cityBg.cityBgFor(look, 0), lookCityCredit: cityBg.CREDIT, lookWorld: protoWorld.handles(look), worldBg: '', lookStar: !look.legacy && String(look.style).toUpperCase() === 'STARDUST' && String(look.palette || '').toUpperCase() !== 'XMAS' && !this.data.reducedMotion });   // parity-20261207 lookWorld:阅读面背景走原型 World(utils/proto-world.js)   // xfer-20261207 城市街景静帧(OSS)
       this._applyMapLook(look);
     },
     /** 第九轮 m4 第 2 项:底图按外观选(纸本 paper、夜城 2077、其余 black)。layer-style 不能运行时改:

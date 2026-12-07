@@ -1,0 +1,24 @@
+// parity-20261207 原型 openChapter() 的 onScroll(web/src/world/core.js):星尘外观里,每一段随它在屏上的位置
+// 变淡、下沉、缩小 —— 下方 56%~92% 渐隐下沉(最多 34px、缩 10%),上方 30% 以内渐隐上提(最多 14px)。
+// 每帧在视图层直接 setStyle(不经逻辑层 setData),再把滚动交回页面的 onChapterScroll。
+// 只在 data-star = 星尘(非圣诞)且没开减弱动态时生效;其它外观每段满不透明、不动(原型同)。
+var clamp = function (x, a, b) { return x < a ? a : (x > b ? b : x); };
+function apply(e, ins) {
+  var host = e.instance, ds = host.getDataset() || {};
+  if (!ds.star || !host.getBoundingClientRect) return;
+  var box = host.getBoundingClientRect(), H = box.height || 1;
+  var list = ins.selectAllComponents('.chfull__para');
+  for (var i = 0; i < list.length; i++) {
+    var el = list[i], r = el.getBoundingClientRect();
+    if (!r || !r.height) continue;
+    var y = r.top - box.top + r.height / 2;
+    var t = clamp((y - H * 0.56) / (H * 0.36), 0, 1), u = clamp((H * 0.3 - y) / (H * 0.2), 0, 1);
+    var o = (1 - t * t) * (1 - u * 0.92);
+    el.setStyle({ opacity: o.toFixed(2), transform: 'translate3d(0,' + (t * 34 - u * 14).toFixed(1) + 'px,0) scale(' + (1 - t * 0.1 - u * 0.05).toFixed(3) + ')' });
+  }
+}
+function scroll(e, ins) {
+  apply(e, ins);
+  ins.callMethod('onChapterScroll', { detail: { scrollTop: e.detail.scrollTop, scrollHeight: e.detail.scrollHeight } });
+}
+module.exports = { scroll: scroll };

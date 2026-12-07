@@ -17,7 +17,7 @@
 <!-- 文档二 L5 p-bag:背包属性行按类型画星级 / 小条(theme-backpack.wxml 用;include 不带 wxs,声明放宿主) -->
 <wxs module="tbAttr">function stars(v, max) { var a = []; for (var i = 0; i < max && i < 10; i++) a.push(i < v); return a; } function slots(used, cap) { var a = []; for (var i = 0; i < cap && i < 24; i++) a.push(i < used); return a; } function pct(v, max) { return max > 0 ? Math.max(0, Math.min(100, Math.round(v * 100 / max))) : 0; } function pad(n) { var t = n < 4 ? 4 : n + n % 2; var a = []; for (var i = n; i < t; i++) a.push(i); return a; } module.exports = { stars: stars, slots: slots, pct: pct, pad: pad };</wxs>
 <wxs src="../../utils/wxs/list-key.wxs" module="lk" /><wxs src="./utils/wxs/station-title.wxs" module="stationTitle" />
-<wxs src="../../utils/wxs/display-label.wxs" module="dl" />
+<wxs src="../../utils/wxs/display-label.wxs" module="dl" /><wxs src="./utils/wxs/story-lines.wxs" module="slines" />
 <wxs module="psheetScene">var IDS = { 'play-activity-detail': true, 'roam-task-list': true, 'roam-poi-detail': true, 'roam-discover': true, 'roam-history': true, 'roam-session': true, 'game-coupon-wallet': true, 'qr-coupon': true, 'qr-group-code': true, 'qr-citynode': true, 'qr-ticket': true, 'roam-stamp-album': true }; function has(id) { return IDS[id] === true; } module.exports = { has: has };</wxs>
 <!-- L01-125:游玩工具抽屉里两种模式共用的两行(各自顺序不同,所以用模板而不是挪出分支) -->
 <!-- L01-124:完成页抬头(日期眉标 / 标题 / 结果)在路线卡版与无地图版各用一次 -->
@@ -169,7 +169,7 @@ module.exports = { scroll: scroll, start: start, move: move, end: end };
      卡头那个展开钮打开。上面是章节标题,中间那块(稿上 390×473 实线框)只放正文:
      书页式阅读栏(左对齐、段距一档 token,2026-11-21 业主),向上滑时字从小变大 + 渐显,滑走的渐隐 —— 与旅程手记(Tesseract)同一套观感。
      下面三格读数与三键栏沿用运行栈,不另做一套。 -->
-<view class="chfull {{lookWorld ? 'is-world' : ''}} {{readSkip ? 'is-read-skip' : ''}} {{storyChat ? 'is-chat' : ''}} {{navMap ? 'is-navmap' : ''}} {{lookLit ? 'is-lit' : ''}} {{chapter.atmosphereClass}}" style="{{worldBg && lookWorld ? 'background:url(' + worldBg + ') center / 100% 100% no-repeat' : ''}}" wx:if="{{chapterFull}}" hidden="{{screen === 'gamePlay' || album.show || (playKit.show && !playKit.pop) || (advancedPlay.show && !playKit.kit && !(journeyCheck.show && journeyCheck.present === 'inline'))}}">
+<view class="chfull {{lookOn ? 'is-proto' : ''}} {{lookWorld ? 'is-world' : ''}} {{readSkip ? 'is-read-skip' : ''}} {{storyChat ? 'is-chat' : ''}} {{navMap ? 'is-navmap' : ''}} {{lookLit ? 'is-lit' : ''}} {{chapter.atmosphereClass}}" style="{{worldBg && lookWorld ? 'background:url(' + worldBg + ') center / 100% 100% no-repeat' : ''}}" wx:if="{{chapterFull}}" hidden="{{screen === 'gamePlay' || album.show || (playKit.show && !playKit.pop) || (advancedPlay.show && !playKit.kit && !(journeyCheck.show && journeyCheck.present === 'inline'))}}">
   <!-- P-09 第四轮(业主):猜数字的题目和返回、微信胶囊在同一行(返回右边、胶囊左边,最多两行),不再单独一行压在圆钮下面 -->
   <view class="fx-story__hd {{advancedPlay.show && playKit.kit && !playKit.card ? 'is-kit' : ''}} {{advancedPlay.show && playKit.kit.type === 'estimate' ? 'is-kitq' : ''}}" style="{{advancedPlay.show && playKit.kit.type === 'estimate' ? 'padding-top:' + chrome.kitTop + 'px;padding-right:' + chrome.actionRight + 'px' : 'padding-top:' + chrome.contentTop + 'px'}}">
     <!-- P-09(2026-11-02 业主):整屏玩法在场时不显示左上地图与主题标题,换成返回;题目由玩法自己写在屏上 -->
@@ -254,13 +254,13 @@ module.exports = { scroll: scroll, start: start, move: move, end: end };
   <block wx:if="{{lookCity}}"><image class="look-city" src="{{lookCity}}" mode="aspectFill" aria-hidden="true" /><view class="look-city__veil" aria-hidden="true"></view><text class="look-city__credit" aria-hidden="true">{{lookCityCredit}}</text></block><canvas type="2d" id="stBack" class="fx-story__dust"></canvas><view class="look-tex"></view>
   <view class="chfull__stage" style="--chfull-fade-end:max(340rpx, calc({{chrome.contentTop}}px + var(--cy-btn-h) + var(--cy-space-4)))">
     <scroll-view class="chfull__scroll st-scroll story-tapsurface" hover-class="none" scroll-y enhanced bounces show-scrollbar="{{false}}"
-                 bindscroll="onChapterScroll" bindtouchend="skipReveal" bindtap="onStoryTap" scroll-into-view="{{chapterGameAnchor}}" scroll-with-animation>
-      <view class="chfull__pad"></view>
+                 bindscroll="{{slines.scroll}}" data-star="{{lookStar}}" bindtouchend="skipReveal" bindtap="onStoryTap" scroll-into-view="{{chapterGameAnchor}}" scroll-with-animation>
+      <view class="chfull__pad"></view><view class="chh" wx:if="{{lookOn && !chapter.ending}}"><text class="chh__k">{{chapter.idxLabel || ''}}{{chapter.idxLabel && topicName ? ' · ' : ''}}{{topicName}}</text><text class="chh__t">{{chapter.name}}</text></view><!-- parity-20261207 原型 openChapter .chh:章序 · 主题名 / 章名 -->
       <!-- ⚠️ 外层 .chfull__para 每项一个,不能按类型拆成不同类名:measureChapter 用
            selectAll('.chfull__para') 按下标对齐 chapterParas,少一个就整屏焦点错位。 -->
       <view wx:for="{{chapterParas}}" wx:key="i" id="{{item.nodeId ? 'chapter-game-' + item.nodeId : 'chapter-block-' + item.i}}" class="chfull__para st-line {{item.kind !== 'text' ? 'chfull__para--wide' : (item.hand ? 'cy-story-note' : 'cy-story-hand')}} {{item.who ? 'chfull__para--who' : ''}} {{item.drop && !item.chars ? 'chfull__para--drop' : ''}} {{item.in ? 'is-in' : ''}} {{item.dir === 'down' ? 'from-top' : ''}} {{item.odd ? 'odd' + item.odd : ''}} {{item.flick ? 'is-flick' : ''}} {{item.fx ? 'tfx tfx--' + item.fx : ''}}"
             style="--d:{{item.d}}s">
-        <image wx:if="{{item.kind === 'cover'}}" class="chfull__cover" src="{{img.fit(item.url, imgCtx, 'hero', true)}}" data-raw="{{item.url}}" binderror="onImgRenditionError" webp="{{true}}" mode="aspectFit" />
+        <image wx:if="{{item.kind === 'cover'}}" class="chfull__cover" src="{{img.fit(item.url, imgCtx, 'hero', true)}}" data-raw="{{item.url}}" binderror="onImgRenditionError" webp="{{true}}" mode="{{lookOn ? 'aspectFill' : 'aspectFit'}}" />
         <image wx:elif="{{item.kind === 'image'}}" class="chfull__img" src="{{img.fit(item.url, imgCtx, 'card', true)}}" data-raw="{{item.url}}" binderror="onImgRenditionError" webp="{{true}}" mode="widthFix" lazy-load="true"
                aria-role="img" aria-label="{{item.altText || '章节配图'}}" />
         <!-- 相册(块类型 dream;2026-09-24 用户):故事流里一条圆角照片带,一直匀速往前滚,下面带镜面倒影;点一下打开白底全屏(下方 .album)。
