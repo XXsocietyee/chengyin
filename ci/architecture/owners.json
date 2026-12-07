@@ -1954,6 +1954,18 @@
         "forbidden_backrefs": ["com.chengyinhub.web.controller.api.ApiRegistrationSeatInvitationController", "com.chengyinhub.web.service.play.PlayerJourneySeatsApplication"]
       },
       {
+        "id": "XC_XMAS_CARD",
+        "module": "chengyinhub-admin",
+        "members": ["com.chengyinhub.web.service.verify.XmasCardClaimApplication", "com.chengyinhub.web.service.verify.XmasCardClaimCode"],
+        "forbidden_backrefs": ["com.chengyinhub.web.controller.api.ApiXmasCardController", "com.chengyinhub.common.core.controller.BaseController"]
+      },
+      {
+        "id": "XC_XMAS_CARD_API",
+        "module": "chengyinhub-admin",
+        "members": ["com.chengyinhub.web.controller.api.ApiXmasCardController"],
+        "forbidden_backrefs": ["com.chengyinhub.web.controller.api.ApiVerifyController"]
+      },
+      {
         "id": "Q_VIDEO_BOUNTY",
         "module": "chengyinhub-system",
         "members": ["com.chengyinhub.business.service.IVideoBountyService", "com.chengyinhub.business.service.impl.VideoBountyServiceImpl"],
@@ -2733,6 +2745,8 @@
       ["Q_VIDEO_BOUNTY", "Q_VIDEO_BOUNTY_STORAGE"],
       ["Q_VIDEO_BOUNTY", "SHARED_BUSINESS_AUDIT_PORT"],
       ["Q_VIDEO_BOUNTY_API", "Q_VIDEO_BOUNTY"],
+      ["XC_XMAS_CARD", "SHARED_BUSINESS_AUDIT_PORT"],
+      ["XC_XMAS_CARD_API", "XC_XMAS_CARD"],
       ["Q_WORKSHOP", "B_PAYMENT_FACADE"],
       ["Q_WORKSHOP", "B_VERIFIED_PAYMENT_FACT_DTO"],
       ["Q_WORKSHOP", "Q_WORKSHOP_STORAGE"],
