@@ -39,9 +39,9 @@
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
 }
-/* ↑ / ↓ 换位按钮(原型 .srt__b):两个 72rpx 圆钮,够得着、读屏能点;首行的 ↑ 与末行的 ↓ 置灰 */
+/* ↑ / ↓ 换位按钮(原型 .srt__b):两个 88rpx(44px)圆钮,够得着、读屏能点;首行的 ↑ 与末行的 ↓ 置灰 */
 .so__btns { flex: none; display: flex; gap: 12rpx; }
-.so__mv { width: 72rpx; height: 72rpx; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: rgba(255, 255, 255, .08); }   /* ds-ok 暗台面上抬一级 */
+.so__mv { width: 88rpx; height: 88rpx; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: rgba(255, 255, 255, .08); }   /* ds-ok 暗台面上抬一级 */
 .so__mv--off { opacity: .3; }
 .so__chev { width: 18rpx; height: 18rpx; border-left: 4rpx solid var(--ink); border-top: 4rpx solid var(--ink); }
 .so__chev--up { transform: translateY(4rpx) rotate(45deg); }

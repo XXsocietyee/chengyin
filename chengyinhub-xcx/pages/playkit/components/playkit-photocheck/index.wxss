@@ -62,8 +62,8 @@
 .pc__lnk { min-height: 88rpx; display: flex; align-items: center; font-size: var(--cy-type-body); font-weight: 600; color: var(--ink); }
 .pc__bar .pc__alt { position: relative; left: auto; right: auto; bottom: auto; margin-top: 0; }
 
-/* 绿色液体扫屏(原型 .gwash):整屏、不挡点击;涨的位移由 utils/wxs/wash.wxs 逐帧写 transform */
-.pcw { position: fixed; left: 0; top: 0; right: 0; bottom: 0; z-index: calc(var(--cy-z-sheet) + 1); pointer-events: none; overflow: hidden; opacity: 0; }
+/* 绿色液体扫屏(原型 .gwash):整屏盖层(不是底栏,所以按 100vh 铺满、不贴 bottom)、不挡点击;涨的位移由 utils/wxs/wash.wxs 逐帧写 transform */
+.pcw { position: fixed; left: 0; top: 0; width: 100%; height: 100vh; z-index: calc(var(--cy-z-sheet) + 1); pointer-events: none; overflow: hidden; opacity: 0; }
 .pcw__fill { position: absolute; left: -12%; right: -12%; top: -12%; bottom: -12%; transform: translate3d(0, 100%, 0);
   background: radial-gradient(120% 90% at 30% 20%, #d7ff8a 0, #a6f04f 38%, #63d13d 72%, #2fae4a 100%); opacity: .92; } /* ds-ok 原型 .gwash__fill 绿 */
 .pcw__c { position: absolute; left: 0; right: 0; top: 44%; display: flex; justify-content: center; }
