@@ -26,30 +26,31 @@
     </view>
   </view>
   <block wx:else>
-  <view class="ti g-col {{reducedMotion ? 'pk--reduced' : ''}} {{_motionReset ? 'pk--reset' : ''}}">
-    <view class="g-kicker pe pe--blur">{{title || '打出这行字'}}</view>
+  <!-- 2026-12-07 kitsC:逐项照 HTML 原型 KIT.typeIn(games.js)—— 眉标「输入挑战」+ 标题,目标那行(22px 衬线),
+       输入框(占位就是那行字,打偏了描红),下面一条随时间退的分段条。打到一字不差自动交;判定仍在服务端。 -->
+  <view class="ti {{reducedMotion ? 'pk--reduced' : ''}} {{_motionReset ? 'pk--reset' : ''}}">
+    <view class="ti__k pe pe--blur">输入挑战</view>
+    <view class="ti__t pe pe--blur" wx:if="{{title}}">{{title}}</view>
     <view class="ti__attempt" wx:if="{{attemptLabel}}">{{attemptLabel}}</view>
 
-    <view class="ti__target pk-in">{{target}}</view>
+    <view class="ti__line pk-in">{{target}}</view>
 
     <block wx:if="{{phase === 'intro'}}">
       <!-- 第十二轮 k7 N8:交错了不再悄悄回到「开始」:这一行先说没打对 -->
       <view class="ti__hint pe pe--up">{{attempts > 0 && !passed ? (wrongFeedback || '没打对，再打一次') : r5 ? (deadlineAt ? '在限时挑战结束前完成输入' : '不限时，一字不差地打完它') : seconds + ' 秒内一字不差地打完它'}}</view>
     </block>
     <block wx:else>
-      <input class="ti__input" value="{{typed}}" disabled="{{locked || phase !== 'run'}}"
-             placeholder="在这里打" placeholder-class="ti__input-ph"
+      <input class="ti__input {{mistyped ? 'ti__input--err' : ''}}" value="{{typed}}" disabled="{{locked || submitting || phase !== 'run'}}"
+             placeholder="{{target}}" placeholder-class="ti__input-ph"
              confirm-type="done" bindinput="onInput" bindconfirm="onSubmit"
              aria-label="照着上面那行打一遍" />
+      <view class="ti__bar" wx:if="{{barOn}}" aria-hidden="true"><view class="ti__bar-i" style="transform:scaleX({{barScale}});transition-duration:{{barDur}}s"></view></view>
     </block>
 
     <view class="ti__done pk-in" wx:if="{{passed}}">一字不差</view>
-  </view>
 
-  <view class="g-btn" wx:if="{{phase === 'intro' && !locked}}" bindtap="onStart"
-        aria-role="button" aria-label="开始" hover-class="g-btn--press" hover-stay-time="80">开始</view>
-  <view class="g-btn {{canSubmit && !submitting ? '' : 'g-btn--disabled'}}" wx:else bindtap="onSubmit"
-        aria-role="button" aria-label="{{passed ? '已完成' : '打完提交'}}"
-        hover-class="g-btn--press" hover-stay-time="80">{{passed ? '已完成' : (phase === 'arming' ? '正在连接…' : submitting ? '提交中…' : '打完提交')}}</view>
+    <view class="g-btn" wx:if="{{phase === 'intro' && !locked}}" bindtap="onStart"
+          aria-role="button" aria-label="开始" hover-class="g-btn--press" hover-stay-time="80">开始</view>
+  </view>
   </block>
 </cy-play-stage>

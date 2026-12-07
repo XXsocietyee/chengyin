@@ -91,7 +91,7 @@ Component({
     failureSeq: { type: Number, value: 0 },
     mistakeCooldownSec: { type: Number, value: 0 },
   },
-  data: { groups: [], active: -1, pop: -1, typedText: '', focused: false, cursor: 0, blankCount: 0, overLimit: false, submitting: false, verdict: '', canSubmit: false,
+  data: { won: false, groups: [], active: -1, pop: -1, typedText: '', focused: false, cursor: 0, blankCount: 0, overLimit: false, submitting: false, verdict: '', canSubmit: false,
     poolOn: false, poolRows: [], canClear: false, howtoOpen: false, passShown: '', wrongShown: '',
     DEFAULT_HOWTO: '一格填一个字或字母；拼音不写声调，ü 用 V 代替。',
     cooldownLeft: 0, cooldownPct: 0 },
@@ -114,6 +114,14 @@ Component({
       }
       const canSubmit = !this.data.overLimit && !!hangmanPayload(this.data.slots, this._typed, '');
       this.setData({ submitting: false, canSubmit });
+    },
+    /* 2026-12-07 原型 gk-won:判对 750ms 后收起,只留答案一行 + ✓ + 「补全了：…」;一打开就是已答对的旧视图 = 直接收起 */
+    'solved, show': function (solved, show) {
+      clearTimeout(this._wonT);
+      if (!solved || !show) { if (show && !solved) this._hmSawOpen = true; if (this.data.won) this.setData({ won: false }); return; }
+      if (this.data.won) return;
+      if (!this._hmSawOpen || this.data.reducedMotion) { this.setData({ won: true }); return; }
+      this._wonT = setTimeout(() => this.setData({ won: true }), 750);
     },
     'show, slots, solved, inputMode, pool': function (show, slots, solved, inputMode, pool) {
       // L02-037
@@ -170,7 +178,7 @@ Component({
       }
     },
   },
-  lifetimes: { detached() { clearCooldown(this); this._clearPop(); } },
+  lifetimes: { detached() { clearCooldown(this); this._clearPop(); clearTimeout(this._wonT); } },
   methods: {
     onToggleHowto() { this.setData({ howtoOpen: !this.data.howtoOpen }); },
     onOpenReference() {

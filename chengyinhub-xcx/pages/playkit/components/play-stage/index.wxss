@@ -11,6 +11,8 @@
 @import "/pages/playkit/style/play-surface.wxss";
 @import "/pages/playkit/style/play-skins.wxss";
 @import "/pages/playkit/style/gameskin.wxss";
+@import "/pages/playkit/style/gk-looks.wxss";
+@import "/pages/playkit/style/gk-frame.wxss";
 .st {
   /* ★ 内嵌档(契约 §1.5,2026-09-18):四边贴死的整屏台面之外,还有一条「在故事流里」的路。
      它由**故事流那一层的 CSS 变量**切进来,不需要 24 个 kit 各传一个 inline 属性 ——

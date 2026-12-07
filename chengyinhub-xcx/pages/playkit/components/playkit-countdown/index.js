@@ -9,7 +9,6 @@
 // ⚠️ 用 setInterval 钉住,并且每一拍都重新拿 Date.now() 对时,不做 seconds-- 累加:
 // 小程序切后台时 timer 会被限频甚至停掉,累加法回来会少算 —— 那等于白送时间。
 
-const { formatElapsed } = require('../../../../utils/play-ui-contract.js');
 
 const reducedMotionBehavior = require('../../../../behaviors/reduced-motion.js');
 const motion = require('../../../../utils/motion.js');
@@ -36,7 +35,7 @@ Component({
     doneText: { type: String, value: '' },
   },
   data: {
-    clock: '00:00',
+    left: 0,         // 灯上那个数:剩余整秒(原型 .cd b),读屏同读它
     oilY: 0,
     running: false,
     finished: false,
@@ -50,7 +49,7 @@ Component({
       this._configSignature = signature;
       this._stop();
       this.setData({
-        clock: formatElapsed(seconds > 0 ? seconds : 0),
+        left: seconds > 0 ? seconds : 0,
         oilY: 0, running: false, finished: false,
       });
     },
@@ -63,9 +62,8 @@ Component({
       const total = this.data.seconds > 0 ? this.data.seconds : 0;
       const elapsed = Date.now() - this._t0;      // 每拍对时,不累加
       const left = remainSeconds(elapsed, total);
-      const clock = formatElapsed(left);
       const oilY = oilPercent(elapsed, total);
-      if (clock !== this.data.clock || oilY !== this.data.oilY) this.setData({ clock, oilY });
+      if (left !== this.data.left || oilY !== this.data.oilY) this.setData({ left, oilY });
       if (left > 0) return;
       this._stop();
       this.setData({ running: false, finished: true });
@@ -77,7 +75,7 @@ Component({
     onStart() {
       if (this.data.running) return;
       this._t0 = Date.now();
-      this.setData({ running: true, finished: false, oilY: 0 });
+      this.setData({ running: true, finished: false, oilY: 0, left: this.data.seconds > 0 ? this.data.seconds : 0 });
       this._stop();
       this._timer = setInterval(() => this._tick(), 1000);
       this.triggerEvent('start');

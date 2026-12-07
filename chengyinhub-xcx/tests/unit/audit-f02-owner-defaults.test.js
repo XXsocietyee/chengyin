@@ -51,13 +51,14 @@ test('L02-021 (owner A): extension-task flip cards drop the stale stq classes so
   assert.match(read('pages/play/play-stage.wxss'), /\.xd__c\s*\{[^}]*transition:[^}]*transform/);
 });
 
-test('L02-029 (owner A): album caption, submit status and CTA stack in one column above the page count', () => {
+// 2026-12-07 kitsB:原型 KIT.album 是 .gk 一列(照片 → n / N → 说明 → 按钮)顺着排,不再绝对定位的叠层(业主「与 HTML 完全一致」)
+test('L02-029 (owner A): album caption, submit status and CTA stack in one column below the page count', () => {
   const wxml = read('pages/playkit/components/playkit-album/index.wxml');
   const wxss = read('pages/playkit/components/playkit-album/index.wxss');
-  const stack = wxml.slice(wxml.indexOf('<view class="album__stack">'), wxml.indexOf('<view class="album__back'));
-  assert.equal((stack.match(/class="album__line"/g) || []).length, 3, 'caption, submitted note and CTA block all inside the stack');
-  assert.match(wxss, /\.album__stack\{[^}]*position:absolute;[^}]*bottom:calc\(env\(safe-area-inset-bottom\) \+ 230rpx\);[^}]*flex-direction:column;/);
-  assert.doesNotMatch(wxss.match(/\.album__line\{[^}]*\}/)[0], /position:\s*absolute/, 'lines no longer share one absolute spot');
+  const col = wxml.slice(wxml.indexOf('<view class="gk al-k'), wxml.indexOf('<view class="gres'));
+  assert.equal((col.match(/class="(sub c )?album__line"/g) || []).length, 3, 'caption, submitted note and CTA block all in the one column');
+  assert.ok(col.indexOf('{{cur + 1}} / {{images.length}}') < col.indexOf('album__line'), 'page count sits right under the photo');
+  assert.doesNotMatch(wxss, /\.album__(stack|line)\{[^}]*position:\s*absolute/, 'lines no longer share one absolute spot');
 });
 
 test('L02-032 (owner A): the one/two dice toggle is gone; dice count comes only from the merchant config', () => {
@@ -124,7 +125,9 @@ test('L02-112 (owner A): backpack, hint pop, spinner and press scaling follow th
   const rules = {
     'pages/play/play-help.wxss': ['.play--reduced-motion .phl__chev{transition:none}', '.play--reduced-motion .phl .cy-mm__spin{animation:none}', '.play--reduced-motion .phl-pop{animation:none}'],
     'pages/play/play-topbar.wxss': ['.play--reduced-motion .chfull__tasks--press{transform:none;}', '.play--reduced-motion .chfull .hud2{transition:none;}'],
-    'pages/play/theme-backpack.wxss': ['.play--reduced-motion .tb-item--press{transform:none}', '.play--reduced-motion .tbp{animation:none}'],
+    'pages/play/theme-backpack.wxss': ['.play--reduced-motion .tbp{animation:none}'],
+    // 2026-12-07 cloud-bag:背包格搬进 components/proto-bag,减动效由组件自己的 reduced-motion 属性挂 .is-rm
+    'pages/playkit/components/proto-bag/index.wxss': ['.is-rm .pb-slot--press { transform: none; }'],
   };
   for (const [file, list] of Object.entries(rules)) {
     const css = read(file);
@@ -142,7 +145,7 @@ test('L02-114 (owner A): the nine backpack / player sheets share one tb-player-s
     assert.doesNotMatch(w, /--cy-comp-sheet-role-glass/, f);
     n += (w.match(/class="[^"]*\btb-player-sheet\b[^"]*"[^>]*style="--cy-comp-sheet-max-h:calc\(100vh - \{\{chrome\.sheetTop\}\}px\)/g) || []).length;
   }
-  assert.equal(n, 9);
+  assert.equal(n, 8);   // 2026-12-07 cloud-bag:物品详情并进背包弹窗本身(原型 .bag2__det),单独的详情半屏撤掉,9 → 8
   const css = read('pages/play/theme-backpack.wxss');
   assert.match(css, /\.tb-player-sheet\{--cy-comp-sheet-blur:0px;--cy-comp-sheet-role-glass:var\(--cy-comp-sheet-player-glass\);[^}]*--cy-comp-sheet-role-btn-fg:var\(--cy-comp-sheet-player-page\);\}/);
   assert.doesNotMatch(css, /\.tb-item__ini\b/);
@@ -175,14 +178,15 @@ test('L02-147 (owner A): the branch kit no longer carries the never-shown feedba
   assert.equal('feedback' in def.data, false);
 });
 
-test('L02-152 (owner A): bingo panel body text and borders follow the look, with the old values as fallbacks', () => {
+// 2026-12-07 kitsB:原型 KIT.bingo 没有弹出说明板,点一格的说明是格子下面一行 .sub(业主「与 HTML 完全一致」);颜色仍只读外观派生的 --gk-*
+test('L02-152 (owner A): bingo cell text and the how-to line follow the look', () => {
   const css = read('pages/playkit/components/playkit-bingo/index.wxss');
+  const wxml = read('pages/playkit/components/playkit-bingo/index.wxml');
   const body = (sel) => css.match(new RegExp(sel.replace(/[.]/g, '\\.') + '\\s*\\{([^}]*)\\}'))[1];
-  assert.match(body('.bg__panel-p'), /color: var\(--lk-mute, #3c4043\)/);
-  assert.match(body('.bg__panel'), /border-top: 6rpx solid var\(--lk-ink, #000\)/);
-  assert.match(body('.bg__panel-x'), /border: 4rpx solid var\(--lk-ink, #000\)/);
-  assert.match(body('.bg__panel-x'), /box-shadow: 0 8rpx 0 var\(--lk-ink, #000\)/);
-  assert.doesNotMatch(body('.bg__panel') + body('.bg__panel-p') + body('.bg__panel-x'), /#3c4043;|solid #000;|0 #000;/);
+  assert.match(body('.bg__c'), /color: var\(--gk-ink\)/);
+  assert.match(body('.bg__n'), /color: var\(--gk-mute\)/);
+  assert.match(wxml, /<view class="sub c" wx:if="\{\{panel\}\}"[^>]*>\{\{panel\.body\}\}<\/view>/);
+  assert.doesNotMatch(css, /#3c4043|solid #000|0 #000/);
 });
 
 test('L02-161 (owner B): the blind-taste hint is no longer built, bound or declared; the page is unchanged', () => {
@@ -236,7 +240,8 @@ test('L02-185 (owner A): silent-order and time-window colours are declared once,
   for (const sel of ['so__timer', 'so__giveup']) {
     const rules = so.match(new RegExp('\\.' + sel + '\\s*\\{[^}]*\\}', 'g'));
     assert.equal(rules.length, 1, sel);
-    assert.match(rules[0], /color: var\(--cy-color-playkit-silent\)/);
+    // 2026-12-07 业主:与 HTML 原型一致(kitsC)—— 计时 / 认输读外观强调色(原型 .mg-so__timer / __giveup 的 var(--acc)),仍只声明一次
+    assert.match(rules[0], /color: var\(--pk-embed-accent, var\(--cy-color-text-primary\)\)/);
   }
   const tw = strip('pages/playkit/components/playkit-timewindow/index.wxss').match(/\.tw__window\s*\{[^}]*\}/g);
   assert.equal(tw.length, 1);

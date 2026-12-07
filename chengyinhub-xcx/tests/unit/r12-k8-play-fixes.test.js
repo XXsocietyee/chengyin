@@ -98,8 +98,9 @@ for (const [comp, fail] of [['playkit-quiethold', '_micFailure'], ['playkit-shou
 
 test('N11:相册主动作画成主按钮,收起相册退成次按钮;开着相册交完照片后自动收起,重开已完成的相册不自动收', () => {
   const wxml = fs.readFileSync(path.join(ROOT, 'pages/playkit/components/playkit-album/index.wxml'), 'utf8')
-  assert.match(wxml, /bindtap="onCta" class="album__cta"/)
-  assert.match(wxml, /album__back \{\{completionEnabled && !done \? 'album__back--ghost' : ''\}\}/)
+  // 2026-12-07 kitsB:原型 KIT.album 退出走台面返回钮,主动作是 .sbtn2.pri;完成前「下一张」让出高亮(业主「与 HTML 完全一致」)
+  assert.match(wxml, /bindtap="onCta" class="sbtn2 pri album__cta"/)
+  assert.match(wxml, /class="sbtn2 \{\{completionEnabled && !done \? '' : 'pri'\}\}" bindtap="onNext"/)
   const prev = { Component: global.Component }
   let c = null
   global.Component = (x) => { c = x }

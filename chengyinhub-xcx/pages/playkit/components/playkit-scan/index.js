@@ -16,8 +16,12 @@ const cyToast = require('../../../../utils/toast.js');
 const { shouldUseAr, arSupported, pillOf } = require('./ar-gate.js');
 // C1:扫码比对节点静态码 —— 只证明码对得上,不证明人在现场
 const { SCAN_MATCH_NOTE } = require('../../utils/sensor-contract.js');
+const { qrDataUri } = require('./qr-look.js');
 
 const TITLE = '扫描这一站的二维码';
+// 扫中交出去后扫描线扫下来(原型 1.2s 一趟)、按钮压暗;1.5s(原型出结果的那一拍)服务端还没把回执发回来
+// (码不对 / 网络慢)就放开重扫 —— 回执晚到照样换成结果
+const SWEEP_HOLD_MS = 1500;
 // AR 迟迟放不下 / 认不出:15 秒后自动回落屏幕叠加 —— 服务端早已算过这一站,画面不能一直卡在「找地面」
 const AR_GIVE_UP_MS = 15000;
 
@@ -73,6 +77,10 @@ Component({
     titleText: TITLE,
     matchNote: SCAN_MATCH_NOTE,
     playing: false,
+    // 2026-12-07 kitsC:取景框里那张装饰二维码(原型 qrCode(d.title),按标题做种子;不编码任何东西)
+    qrSrc: '',
+    // 扫中交给服务端比对的那几秒:扫描线从上扫到下(原型 .scan2.go),「扫一扫」压暗
+    sweeping: false,
     /* 语音条那七根竖线的高度,逐值照原型 .pv-wave i:nth-child(n)。
        ⚠️ 组件 wxss 里 :nth-child 不生效(静默失效,不报错),所以高度走 data。 */
     wave: [16, 30, 42, 24, 36, 18, 26],
@@ -95,6 +103,8 @@ Component({
   observers: {
     'show, sessionId': function () {
       this._scanEpoch = (this._scanEpoch || 0) + 1; this._scanning = false; this._lastCode = '';
+      clearTimeout(this._sweepTimer); this._sweepTimer = null;
+      if (this.data.sweeping) this.setData({ sweeping: false });
     },
     'show, kind, title': function (show, kind) {
       if (!show) {
@@ -109,6 +119,7 @@ Component({
         playing: false,
         kindKey: kindKey,
         titleText: String(this.data.title || '').trim() || TITLE,
+        qrSrc: qrDataUri(String(this.data.title || '').trim() || TITLE),
         camLive: kindKey === '显形' && !this._camErr && cameraScanCodeSupported(),
         overlayW: clampScale(this.properties.overlayScale) + '%',
       });
@@ -123,8 +134,8 @@ Component({
   lifetimes: {
     detached() {
       this._scanEpoch = (this._scanEpoch || 0) + 1;
-      clearTimeout(this._overTimer); clearTimeout(this._arTimer); clearTimeout(this._codeTimer);
-      this._overTimer = this._arTimer = this._codeTimer = null;
+      clearTimeout(this._overTimer); clearTimeout(this._arTimer); clearTimeout(this._codeTimer); clearTimeout(this._sweepTimer);
+      this._overTimer = this._arTimer = this._codeTimer = this._sweepTimer = null;
     },
   },
   methods: {
@@ -138,7 +149,7 @@ Component({
      * 取消扫码不报错:那是玩家改主意,不是出事。
      */
     onScan() {
-      if (this._scanning || this.data.reply || this.data.imageUrl || this.data.audioUrl || this.data.overlayUrl) return;   // 已经扫过了
+      if (this._scanning || this.data.sweeping || this.data.reply || this.data.imageUrl || this.data.audioUrl || this.data.overlayUrl) return;   // 已经扫过了
       const app = getApp(), owner = app.getUserID(), generation = app._loginEpoch;
       const sessionId = this.data.sessionId, epoch = this._scanEpoch;
       const current = () => this.data.show && epoch === this._scanEpoch && sessionId === this.data.sessionId
@@ -153,9 +164,20 @@ Component({
           if (!code) { cyToast('没读到码'); return; }
           motion.haptic({ reducedMotion: this.data.reducedMotion, type: 'light' });
           this.triggerEvent('scanned', { code: code });
+          this._sweep(epoch);   // 先交码,再演扫描线:呈现不挡提交
         },
         fail: () => { if (current()) this._scanning = false; },
       });
+    },
+
+    /** 扫中、等服务端回执的那几秒:扫描线扫下来(纯呈现,判定只认服务端回来的 reply / 图 / 语音)。 */
+    _sweep(epoch) {
+      this.setData({ sweeping: true });
+      clearTimeout(this._sweepTimer);
+      this._sweepTimer = setTimeout(() => {
+        this._sweepTimer = null;
+        if (epoch === this._scanEpoch && this.data.sweeping) this.setData({ sweeping: false });
+      }, SWEEP_HOLD_MS);
     },
 
     /** 显形档的页内取景:camera 逐帧回调同一个码,所以同一串码只交一次。

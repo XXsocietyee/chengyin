@@ -1,37 +1,29 @@
-<cy-play-stage id="cy-play-stage" skin="bingo" show="{{show}}" back-label="退出"
+<!-- cy-playkit-bingo · 九宫格(2026-12-07 原型 web/src/world/games.js KIT.bingo 一比一:
+     眉题 + 题目 + 3×3 编号格(点亮 = 高亮色);点一格在下面一行说它怎么亮;
+     连成一线 / 九格全亮(服务端记账)出绿勾一句 + 继续)。点亮发生在别的节点,这一屏只呈现。 -->
+<cy-play-stage id="cy-play-stage" skin="none" show="{{show}}" back-label="退出"
                limit-seconds="{{limitSeconds}}"
                bind:back="onClose" bind:verdict="onVerdict">
-  <view class="g-col bg {{reducedMotion ? 'bg--reduced' : ''}}">
-    <!-- ⚠️ 原型里 header(title, sub) 的第二个参数**不显示**:.hdr .s{display:none}。
-         那是「删除提示语」那条拍板的结果 —— 屏幕上已经摆着能点的东西了,
-         再写一句怎么点,等于承认那个东西自己说不清楚。副标题只留给读屏器。 -->
-    <view class="bg__q pe pe--blur" aria-label="{{title}}，本周任务">{{title}}</view>
+  <view class="{{reducedMotion ? 'pk--reduced' : ''}} gk {{reducedMotion ? 'gk--reduced bg--reduced' : ''}} {{gkWon ? 'gk--won' : ''}} {{gkFlash ? 'gk--flash' : ''}}">
+    <view class="gk__ic gk-badge gk-badge--play {{gres.ok ? 'gk-badge--done' : ''}}" aria-hidden="true"><view class="gk-badge__i"></view></view>
+    <view class="gk__k">九宫格</view>
+    <view class="gk-won__a" wx:if="{{gkWon}}">{{gkWon}}</view>
+    <view class="gk__t" aria-label="{{title}}">{{title}}</view>
 
-    <!-- 领到奖才出横幅。默认摆一条灰的等于提前把奖亮出来,
-         而这个玩法的全部张力就在「还没连上」那一段 -->
-    <view class="bg__ribbon pe pe--pop" wx:if="{{ribbon}}">{{ribbon}}</view>
-
-    <!-- 每一格自己是一块有厚度的棋子:黑白相间,点亮的按下去 -->
-    <view class="bg__board">
-      <view class="bg__cell {{item.shade}} {{item.filled ? 'done' : ''}} {{item.inLine ? 'line' : ''}} pe pe--pop"
-            wx:for="{{cells}}" wx:key="i" data-i="{{index}}" bindtap="onCell"
+    <view class="bg">
+      <view class="bg__c {{item.filled ? 'on' : ''}}" wx:for="{{cells}}" wx:key="i" data-i="{{index}}" bindtap="onCell"
             aria-role="button" aria-label="{{item.t}}，{{item.how}}{{item.filled ? '，已点亮' : ''}}"
-            hover-class="cy-pressed" hover-stay-time="80">
-        <!-- 扫码格和玩法格用不同图标:它们要做的事不是一回事 -->
-        <cy-icon class="bg__lock" name="{{item.filled ? 'check' : (item.kind === 'scan' ? 'qr-scan' : 'play')}}" size="30" />
-        <view class="bg__t">{{item.t}}</view>
-        <view class="bg__how">{{item.how}}</view>
+            hover-class="bg__press" hover-stay-time="80">
+        <text class="bg__n" aria-hidden="true">{{item.n}}</text>
+        <text class="bg__t">{{item.t}}</text>
       </view>
     </view>
+    <view class="sub c" wx:if="{{panel}}" aria-live="polite">{{panel.body}}</view>
 
-    <view class="bg__tally pe pe--up">已完成 {{filledCount}} / 9</view>
-
-    <!-- 点一格看它要怎么亮。扫码格说清楚为什么只认扫码 -->
-    <view class="bg__panel" wx:if="{{panel}}">
-      <view class="bg__panel-h">{{panel.t}}</view>
-      <view class="bg__panel-p">{{panel.body}}</view>
-      <view class="bg__panel-x" bindtap="onClosePanel" aria-role="button" aria-label="收起"
-            hover-class="cy-pressed" hover-stay-time="80">知道了</view>
+    <view class="gres pk-in gres--ok" wx:if="{{gres}}" aria-role="status">
+      <view class="gmark" aria-label="正确"><view class="gmark__ck"></view></view>
+      <view class="gres__t" wx:if="{{gres.t}}">{{gres.t}}</view>
+      <view class="sbtn2 pri" bindtap="onClose" aria-role="button" aria-label="继续" hover-class="sbtn2--press" hover-stay-time="80">继续</view>
     </view>
   </view>
 </cy-play-stage>

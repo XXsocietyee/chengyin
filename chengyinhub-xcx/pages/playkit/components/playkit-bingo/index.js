@@ -1,4 +1,4 @@
-// cy-playkit-bingo · 九宫格(原型真源:模板编辑页 v2 · playkit bingo)
+// cy-playkit-bingo · 九宫格(2026-12-07 改照原型 web/src/world/games.js KIT.bingo:编号格 + 连线出结果行)
 //
 // 主题级的格子:走到一处点亮一格,连成线换奖。它不是一次玩完的玩法 ——
 // 所以这一屏只**呈现**进度,点亮发生在别的节点,由服务端记账。
@@ -15,6 +15,7 @@
 
 const reducedMotionBehavior = require('../../../../behaviors/reduced-motion.js');
 const motion = require('../../../../utils/motion.js');
+const gkResult = require('../../utils/gk-result.js');
 
 /** 棋盘深浅:(行 + 列) 取模。
  *  ⚠️ 写成 (行 + 序号) % 2 会把中间一整列涂黑 —— 原型里踩过。 */
@@ -50,7 +51,8 @@ Component({
     fullReward: { type: String, value: '' },
     limitSeconds: { type: Number, value: 0 },
   },
-  data: { cells: [], filledCount: 0, ribbon: '', panel: null },
+  data: { cells: [], panel: null, gres: null, gkWon: '', gkFlash: false },
+  lifetimes: { detached() { gkResult.clearTimers(this); } },
   observers: {
     'show, labels, cellSpecs, filledPositions': function (show, labels) {
       const filledPositions = this.data.filledPositions;
@@ -66,7 +68,7 @@ Component({
           const spec = (this.data.cellSpecs || [])[i] || {};
           const how = spec.how || '走到即亮';
           return {
-            i, no: i + 1,
+            i, no: i + 1, n: (i < 9 ? '0' : '') + (i + 1),
             t: spec.t || (labels || [])[i] || '',
             how: how,
             // 扫码格 vs 玩法格:按「怎么点亮」里有没有「扫码」分,与原型同一条判据
@@ -74,19 +76,19 @@ Component({
             shade: shadeOf(i), filled: filled[i], inLine: inLine[i],
           };
         }),
-        filledCount: filled.filter(Boolean).length,
-        /* 领到哪一档就报哪一档,没领到整条不出 ——
-           默认摆一条灰的等于提前把奖亮出来,而这玩法的张力就在「还没连上」那一段。 */
-        ribbon: full ? (this.data.fullReward ? '九格全亮 · ' + this.data.fullReward : '')
-              : (lines > 0 && this.data.lineReward ? '连成一条线 · ' + this.data.lineReward : ''),
       });
       /* 「做成了」不是「又点亮一格」,是**又连成一条线**(或凑满九格)——
          那才是这个玩法真正兑现的时刻。同 playkit-steps:震在那条**边**上,
          首屏就已经连成的不该凭空震,已连成后再进来也不该重复震。 */
       const crossed = this._lastLines !== undefined && lines > this._lastLines;
       const justFull = this._lastFull !== undefined && full && !this._lastFull;
-      if (crossed || justFull) {
-        motion.haptic({ reducedMotion: this.data.reducedMotion, type: 'medium' });
+      /* 原型 api.ok:连成一线 → 绿勾 + 一句 + 继续。首屏就已连成的照样摆出来(静默),只有刚连上那一下才震 */
+      if (lines > 0 || full) {
+        const reward = full ? this.data.fullReward : this.data.lineReward;
+        const text = (full ? '九格全亮！' : '连成一线！') + (reward ? reward + ' 已放进背包' : '奖励已放进背包');
+        if (!this.data.gres || this.data.gres.t !== text) gkResult.ok(this, text, { silent: !(crossed || justFull), won: '九宫格连线' });
+      } else if (this.data.gres) {
+        gkResult.reset(this);
       }
       this._lastLines = lines;
       this._lastFull = full;
@@ -99,6 +101,7 @@ Component({
       const i = Number(e.currentTarget.dataset.i);
       const c = this.data.cells[i];
       if (!c || c.filled) return;
+      motion.haptic({ reducedMotion: this.data.reducedMotion, type: 'light' });
       this.setData({
         panel: {
           t: c.t,
@@ -108,7 +111,6 @@ Component({
         },
       });
     },
-    onClosePanel() { this.setData({ panel: null }); },
     onVerdict(e) { this.triggerEvent('verdict', e.detail); },
     onClose() { this.triggerEvent('close'); },
   },

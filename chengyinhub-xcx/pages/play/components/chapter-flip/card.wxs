@@ -15,6 +15,10 @@ function paint(ins, st) {
   var fx = (st.mx * 100 + turn / 3.6).toFixed(1) + '% ' + (st.my * 100).toFixed(1) + '%';
   var foils = ins.selectAllComponents('.cfs__foil');
   for (var i = 0; i < foils.length; i++) foils[i].setStyle({ 'background-position': fx });
+  /* 高光(原型 .sc__glare radial-gradient(circle at var(--fx) var(--fy))):两倍大的径向光,平移到手指处 */
+  var gx = ((st.mx * 100 + turn / 3.6) - 50) / 2, gy = (st.my * 100 - 50) / 2;
+  var glares = ins.selectAllComponents('.cfs__glare');
+  for (var j = 0; j < glares.length; j++) glares[j].setStyle({ transform: 'translate(' + gx.toFixed(1) + '%,' + gy.toFixed(1) + '%)' });
 }
 
 function tick(ins) {

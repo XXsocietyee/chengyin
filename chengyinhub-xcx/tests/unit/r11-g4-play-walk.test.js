@@ -8,8 +8,10 @@ const read = rel => fs.readFileSync(path.join(ROOT, rel), 'utf8')
 
 test('预测「不选，继续」之后:卡面不再说「转到想选的那张，点它」,也不出「就选这个」', () => {
   const wxml = read('pages/playkit/components/playkit-predict/index.wxml')
-  assert.match(wxml, /class="pd__hint" wx:if="\{\{!revealKind && !skipped\}\}"/)
-  assert.match(wxml, /wx:elif="\{\{!skipped\}\}" class="g-btn/)
+  // 2026-12-07 kitsB:原型 KIT.predict 一列选项 + 「就选它」(.sbtn2.pri),没有转盘提示行(业主「与 HTML 完全一致」)
+  assert.doesNotMatch(wxml, /转到想选的那张/)
+  assert.match(wxml, /<view class="acts" wx:elif="\{\{!committed && !skipped\}\}">/)
+  assert.match(wxml, /<view class="opts" wx:if="\{\{!\(closed && !myOptionKey\) && !skipped\}\}">/)
   const js = read('pages/playkit/components/playkit-predict/index.js')
   assert.match(js, /skipped: \{ type: Boolean, value: false \}/)
   assert.match(js, /if \(this\.data\.committed \|\| this\.data\.closed \|\| this\.data\.skipped\) return;/)
@@ -20,8 +22,10 @@ test('预测「不选，继续」之后:卡面不再说「转到想选的那张�
   assert.ok(view)
 })
 
+// 2026-12-07 kitsB:原型 KIT.predict 的说明与按钮都在 .gk 正常流里(选项 → 就选它 → 结果),不再绝对定位,不会压卡(业主「与 HTML 完全一致」)
 test('预测故事流内嵌:提示行落到卡和按钮之间,不压在卡底', () => {
-  assert.match(read('pages/playkit/components/playkit-predict/index.wxss'), /bottom: calc\(env\(safe-area-inset-bottom\) \+ var\(--pk-hint-bottom, 190rpx\)\)/)
+  const wxss = read('pages/playkit/components/playkit-predict/index.wxss')
+  assert.doesNotMatch(wxss, /position:\s*absolute/)
   assert.match(read('pages/playkit/components/playkit/index.wxml'), /--pk-btn-bottom:40rpx;--pk-hint-bottom:140rpx/)
 })
 
