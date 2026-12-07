@@ -28,12 +28,19 @@ Page({
     paneIn: false,
     resume: null,
     mapSlot: null,
+    nomap: false,
     bookOpen: false,
     bookIn: false,
     book: null,
   },
   onLoad(options) {
-    const c = picker.city(String((options && options.city) || ''))
+    const id = String((options && options.city) || '')
+    if (picker.isHiddenCity(id)) {
+      this.setData({ found: false })
+      wx.redirectTo({ url: '/subpackageJourney/pages/xmas/index' })
+      return
+    }
+    const c = picker.city(id)
     if (!c) { this.setData({ found: false }); return }
     this._city = c
     const rm = readReducedMotion()
@@ -74,6 +81,7 @@ Page({
     })
   },
   pickRoute(e) { this._select(Number(e.currentTarget.dataset.i)) },
+  onMapFail() { this.setData({ nomap: true }) },
   onMapRoute(e) {
     const i = Number(e && e.detail && e.detail.index)
     if (Number.isInteger(i) && this._city && this._city.routes[i]) this._select(i)
