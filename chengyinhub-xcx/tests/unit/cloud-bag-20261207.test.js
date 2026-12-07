@@ -8,7 +8,7 @@ const fs = require('fs')
 const path = require('path')
 const ROOT = path.join(__dirname, '../..')
 const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8')
-const pb = require('../../pages/play/components/proto-bag/index.js')
+const pb = require('../../pages/playkit/components/proto-bag/index.js')
 
 test('游玩页只有一颗背包入口,在原型 .hud2__r 的位置(进度药丸之后),带件数角标', () => {
   const wxml = read('pages/play/index.wxml')
@@ -18,17 +18,17 @@ test('游玩页只有一颗背包入口,在原型 .hud2__r 的位置(进度药�
   assert.match(acts, /^<view class="fx-story__acts">\s*<!--[^>]*-->\s*<view class="fx-story__act" wx:if="[^"]*" bindtap="openThemeBackpack"/)
   assert.ok(wxml.indexOf('theme-gpill') < wxml.indexOf('bindtap="openThemeBackpack"'), '进度药丸在背包之前')
   assert.match(acts, /<text class="pbag-n" wx:if="\{\{themeBag\.items\.length \+ themeBag\.clues\.length\}\}"/)
-  assert.match(read('pages/play/index.json'), /"proto-bag": "\/pages\/play\/components\/proto-bag\/index"/)
+  assert.match(read('pages/play/index.json'), /"proto-bag": "\/pages\/playkit\/components\/proto-bag\/index"/)
 })
 
 test('背包弹窗:proto-bag 排内容,页面的线索 / 任务 / 提示经具名 slot 放进去,动作回到原页面方法', () => {
   const bag = read('pages/play/theme-backpack.wxml')
   assert.match(bag, /<proto-bag bag="\{\{themeBag\}\}"[^>]*bind:close="closeThemeBackpack" bind:tab="changeThemeBackpackTab" bind:action="onThemeBagAction" bind:arterror="onThemeItemArtError">/)
   for (const s of ['notice', 'clues', 'tasks']) assert.match(bag, new RegExp('<view slot="' + s + '"'))
-  const view = read('pages/play/components/proto-bag/index.wxml')
+  const view = read('pages/playkit/components/proto-bag/index.wxml')
   for (const s of ['notice', 'clues', 'tasks']) assert.match(view, new RegExp('<slot name="' + s + '" />'))
   for (const copy of ['背包', '已用 ', '待领取', '装进背包', '背包还是空的', '效果', '占格', '来自', '丢弃', '使用', '返回背包']) assert.ok(view.includes(copy), copy)
-  assert.match(read('pages/play/components/proto-bag/index.json'), /"component": true/)
+  assert.match(read('pages/playkit/components/proto-bag/index.json'), /"component": true/)
   // 页面动作方法认组件事件的 detail
   const js = read('pages/play/utils/theme-backpack.js')
   assert.match(js, /const d = e\.detail && e\.detail\.operation \? e\.detail : e\.currentTarget\.dataset;/)
@@ -38,7 +38,7 @@ test('读数卡按原型顺序 生命值 / 体力 / 幸运值,低于 1/4 标红;
   const rows = pb.statModel([{ key: 'luck', name: '幸运值', value: 3, max: 5 }, { key: 'hp', name: '生命值', value: 1, max: 5 }, { key: 'stamina', name: '体力', value: 10, max: 10 }, { key: 'x', name: '能量', value: 1, max: 2 }])
   assert.deepEqual(rows.map((r) => [r.key, r.p, r.low]), [['hp', '0.200', true], ['stamina', '1.000', false], ['luck', '0.600', false]])
   assert.ok(rows.every((r) => r.src.startsWith('data:image/svg+xml')))
-  const css = read('pages/play/components/proto-bag/index.wxss')
+  const css = read('pages/playkit/components/proto-bag/index.wxss')
   assert.match(css, /\.pb-st__fill \{[^}]*transition: transform/)
   assert.doesNotMatch(css, /transition:[^;]*\b(width|height|left|top|margin|padding)\b/)
   assert.doesNotMatch(css, /transition: all|@keyframes/)
@@ -57,7 +57,7 @@ test('收藏随外观换,只发走完的站;圣诞配色不发(另有徽章)', (
   const tkt = pb.stampModel(nodes, 'look--cyber', '')
   assert.equal(tkt.kind.unit, '张'); assert.deepEqual(tkt.rows.map((r) => r.line), [1, 2])
   assert.equal(pb.stampModel(nodes, 'look--stardust look-palette--xmas', '').hidden, true)
-  assert.doesNotMatch(read('pages/play/components/proto-bag/index.js'), /99\d{5}/, '不认主题 id')
+  assert.doesNotMatch(read('pages/playkit/components/proto-bag/index.js'), /99\d{5}/, '不认主题 id')
 })
 
 test('格子:有容量按容量画(≤24),没容量补满整行且至少两行', () => {

@@ -97,7 +97,7 @@ test('背包道具预渲染图:按名字认原型五件,商家配了图就不用
   const bag = read('pages/play/utils/theme-backpack.js')
   assert.match(bag, /art: i\.image \? '' : itemArtFor\(/)
   // 2026-12-07 cloud-bag:背包格搬进 components/proto-bag(原型 .bag2__slot);图挂掉经 bind:arterror 回到页面 onThemeItemArtError
-  const wxml = read('pages/play/components/proto-bag/index.wxml')
+  const wxml = read('pages/playkit/components/proto-bag/index.wxml')
   assert.match(wxml, /wx:elif="\{\{item\.art\}\}" class="pb-art" src="\{\{item\.art\}\}" mode="aspectFit" data-i="\{\{index\}\}" binderror="onArtError"/)
   assert.match(read('pages/play/theme-backpack.wxml'), /bind:arterror="onThemeItemArtError"/)
 })

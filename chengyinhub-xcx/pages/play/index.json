@@ -53,13 +53,14 @@
     "cy-back-guard": "/components/cy/back-guard/index",
     "cy-look-transition": "/pages/play/components/look-transition/index",
     "cy-illus": "/pages/play/components/cy-illus/index",
-    "proto-bag": "/pages/play/components/proto-bag/index",
+    "proto-bag": "/pages/playkit/components/proto-bag/index",
     "cy-frames": "/pages/play/components/cy-frames/index",
     "cy-route-fly": "/pages/play/components/route-fly/index",
     "cy-map-popup": "/pages/play/components/map-popup/index"
   },
   "componentPlaceholder": {
     "cy-slide-confirm": "view",
+    "proto-bag": "view",
     "cy-scene-roam-task-list": "view",
     "cy-scene-roam-history": "view",
     "cy-scene-roam-session": "view",

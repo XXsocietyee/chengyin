@@ -179,9 +179,9 @@ test('采用方:背包页签与分身引导换步都在 setData 之前通知,且
   // 2026-12-07 cloud-bag:背包内容由 components/proto-bag 排(原型 .bag2);页签经 bind:tab 回到 changeThemeBackpackTab(先通知弹层再换),
   // 换下来的内容在组件里自己从方向一侧滑入(原型 morphH,26px),页签栏在滑动块外面不跟着滑
   assert.match(bagView, /<proto-bag [^>]*bind:tab="changeThemeBackpackTab"/)
-  const pbView = read('pages/play/components/proto-bag/index.wxml')
+  const pbView = read('pages/playkit/components/proto-bag/index.wxml')
   assert.ok(pbView.indexOf('class="pb-tabs"') < pbView.indexOf('class="pb-body'), '页签栏留在滑动内容外面,不跟着滑')
-  assert.match(read('pages/play/components/proto-bag/index.js'), /announceContentChange\(owner, SHEET, dir\)/)
+  assert.match(read('pages/playkit/components/proto-bag/index.js'), /announceContentChange\(owner, SHEET, dir\)/)
 
   const npc = read('pages/merchant/decor/ai-npc/index.js')
   const go = npc.slice(npc.indexOf('_goIntro(step) {'), npc.indexOf('_introBeats(step) {'))
