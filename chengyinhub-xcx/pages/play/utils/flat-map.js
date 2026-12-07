@@ -39,10 +39,10 @@ function draw(ctx, W, H, L, img, kind, view, o) {
     const d0 = o.leg[0]; const d1 = o.leg[1]; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
     ctx.strokeStyle = M.routeC; ctx.lineWidth = lw + 3; routeLine(ctx, L, d0, d1); ctx.stroke();
     ctx.strokeStyle = M.route; ctx.lineWidth = lw; routeLine(ctx, L, d0, d1); ctx.stroke();
-    if (ctx.setLineDash) { ctx.setLineDash([1, lw * 1.6]); ctx.strokeStyle = 'rgba(255,255,255,.85)'; ctx.lineWidth = lw * 0.35; routeLine(ctx, L, d0, d1); ctx.stroke(); ctx.setLineDash([]); }
+    if (ctx.setLineDash) { ctx.setLineDash([1, lw * 1.6]); ctx.strokeStyle = 'rgba(255,255,255,.85)'; ctx.lineWidth = lw * 0.35; routeLine(ctx, L, d0, d1); ctx.stroke(); ctx.setLineDash([]); } /* ds-ok 原型 flatmap.js 定值 */
   }
   ctx.restore();
-  if (W > 200) { ctx.save(); ctx.font = '500 8.5px -apple-system,sans-serif'; ctx.textAlign = 'right'; ctx.fillStyle = kind === 'dark' ? 'rgba(255,255,255,.45)' : 'rgba(0,0,0,.42)'; ctx.fillText('© OpenStreetMap 贡献者', W - 8, H - 8); ctx.restore(); }
+  if (W > 200) { ctx.save(); ctx.font = '500 8.5px -apple-system,sans-serif'; ctx.textAlign = 'right'; ctx.fillStyle = kind === 'dark' ? 'rgba(255,255,255,.45)' : 'rgba(0,0,0,.42)'; ctx.fillText('© OpenStreetMap 贡献者', W - 8, H - 8); ctx.restore(); } /* ds-ok 原型 flatmap.js 定值 */
   marks(ctx, W, H, L, M, kind, view, o);
 }
 function marks(ctx, W, H, L, M, kind, view, o) {
@@ -50,21 +50,21 @@ function marks(ctx, W, H, L, M, kind, view, o) {
     const k = o.next; const p = toScreen(L.stopPts[k].x, L.stopPts[k].y, W, H, view);
     if (p.x > -40 && p.x < W + 40 && p.y > -40 && p.y < H + 40) {
       ctx.save(); ctx.strokeStyle = M.pin; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(p.x, p.y, 10, 0, 6.29); ctx.stroke();
-      ctx.shadowColor = 'rgba(0,0,0,.3)'; ctx.shadowBlur = 8; ctx.shadowOffsetY = 2; ctx.fillStyle = M.pin; ctx.beginPath(); ctx.arc(p.x, p.y - 16, 13, 0, 6.29); ctx.fill();
+      ctx.shadowColor = 'rgba(0,0,0,.3)'; ctx.shadowBlur = 8; ctx.shadowOffsetY = 2; ctx.fillStyle = M.pin; ctx.beginPath(); ctx.arc(p.x, p.y - 16, 13, 0, 6.29); ctx.fill(); /* ds-ok 原型 flatmap.js 定值 */
       ctx.beginPath(); ctx.moveTo(p.x - 7, p.y - 9); ctx.lineTo(p.x, p.y); ctx.lineTo(p.x + 7, p.y - 9); ctx.fill(); ctx.shadowColor = 'transparent';
-      ctx.fillStyle = '#fff'; ctx.font = '700 12px -apple-system,sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(String(k), p.x, p.y - 16); ctx.restore();
+      ctx.fillStyle = '#fff'; ctx.font = '700 12px -apple-system,sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(String(k), p.x, p.y - 16); ctx.restore(); /* ds-ok 原型 flatmap.js 定值 */
       if (o.tag) {
         ctx.save(); ctx.font = '700 12.5px -apple-system,"PingFang SC",sans-serif'; const tw = ctx.measureText(o.tag).width + 20; const x = clamp(p.x - tw / 2, 6, W - tw - 6); const y = p.y - 62;
-        ctx.fillStyle = kind === 'dark' ? '#2C2C2E' : '#fff'; ctx.shadowColor = 'rgba(0,0,0,.18)'; ctx.shadowBlur = 10; roundRect(ctx, x, y, tw, 26, 13); ctx.fill(); ctx.shadowColor = 'transparent';
-        ctx.fillStyle = kind === 'dark' ? '#fff' : '#111'; ctx.textBaseline = 'middle'; ctx.textAlign = 'left'; ctx.fillText(o.tag, x + 10, y + 13); ctx.restore();
+        ctx.fillStyle = kind === 'dark' ? '#2C2C2E' : '#fff'; ctx.shadowColor = 'rgba(0,0,0,.18)'; ctx.shadowBlur = 10; roundRect(ctx, x, y, tw, 26, 13); ctx.fill(); ctx.shadowColor = 'transparent'; /* ds-ok 原型 flatmap.js 定值 */
+        ctx.fillStyle = kind === 'dark' ? '#fff' : '#111'; ctx.textBaseline = 'middle'; ctx.textAlign = 'left'; ctx.fillText(o.tag, x + 10, y + 13); ctx.restore(); /* ds-ok 原型 flatmap.js 定值 */
       }
     }
   }
   if (o.player) {
     const p = toScreen(o.player.x, o.player.y, W, H, view); ctx.save();
-    ctx.fillStyle = 'rgba(29,123,245,.14)'; ctx.beginPath(); ctx.arc(p.x, p.y, 26, 0, 6.29); ctx.fill();
-    if (o.player.ang != null) { const a = o.player.ang + (view.rot || 0); const g = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, 46); g.addColorStop(0, 'rgba(29,123,245,.45)'); g.addColorStop(1, 'rgba(29,123,245,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.arc(p.x, p.y, 46, a - 0.45, a + 0.45); ctx.closePath(); ctx.fill(); }
-    ctx.shadowColor = 'rgba(0,0,0,.3)'; ctx.shadowBlur = 6; ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(p.x, p.y, 10, 0, 6.29); ctx.fill(); ctx.shadowColor = 'transparent'; ctx.fillStyle = M.me; ctx.beginPath(); ctx.arc(p.x, p.y, 7, 0, 6.29); ctx.fill(); ctx.restore();
+    ctx.fillStyle = 'rgba(29,123,245,.14)'; ctx.beginPath(); ctx.arc(p.x, p.y, 26, 0, 6.29); ctx.fill(); /* ds-ok 原型 flatmap.js 定值 */
+    if (o.player.ang != null) { const a = o.player.ang + (view.rot || 0); const g = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, 46); g.addColorStop(0, 'rgba(29,123,245,.45)'); g.addColorStop(1, 'rgba(29,123,245,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.arc(p.x, p.y, 46, a - 0.45, a + 0.45); ctx.closePath(); ctx.fill(); } /* ds-ok 原型 flatmap.js 定值 */
+    ctx.shadowColor = 'rgba(0,0,0,.3)'; ctx.shadowBlur = 6; ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(p.x, p.y, 10, 0, 6.29); ctx.fill(); ctx.shadowColor = 'transparent'; ctx.fillStyle = M.me; ctx.beginPath(); ctx.arc(p.x, p.y, 7, 0, 6.29); ctx.fill(); ctx.restore(); /* ds-ok 原型 flatmap.js 定值 */
   }
 }
 

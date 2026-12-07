@@ -216,7 +216,7 @@ test('整流程走查修正(2026-10-30):预览带风格、故事流铺主题底�
   // 故事流根节点:章节故事流 chfull 一律铺本路线的章节 / 主题配色(2026-11-21 业主:别每条路线都同一种底);自由探索 fx-story 仍只给选过风格的主题
   const wxml = read('pages/play/index.wxml')
   assert.equal((wxml.match(/\{\{lookOn \? chapter\.atmosphereClass : ''\}\}/g) || []).length, 1, '自由探索 fx-story 一处')
-  assert.match(wxml, /<view class="chfull [^"]*\{\{chapter\.atmosphereClass\}\}" wx:if="\{\{chapterFull\}\}"/)
+  assert.match(wxml, /<view class="chfull [^"]*\{\{chapter\.atmosphereClass\}\}"(?: style="[^"]*")? wx:if="\{\{chapterFull\}\}"/)   // 2026-12-07 parity2:业主「必须和 HTML 原型一模一样」:根节点多了原型 World 背景图 style
   const look = read('pages/play/utils/play-look.js')
   assert.match(look, /lookOn: !look\.legacy/)
   assert.match(read('pages/play/index.wxss'), /\.fx-story\[class\*="atmosphere--"\]\{ background:var\(--atmo-bg\);/)
@@ -267,7 +267,8 @@ test('故事文字动效(2026-10-30 业主定稿原型 v3):每段滑进来播一
   assert.match(wxml, /<text wx:if="\{\{item\.chars\}\}" class="tfx__sr">\{\{item\.text\}\}<\/text>/, '拆成单字后整句仍给读屏')
   for (const fx of ['type', 'ink', 'gather', 'drop', 'wind', 'signal']) assert.match(wxss, new RegExp('\\.tfx--' + fx + '\\.is-in \\.tfx__c\\{'), fx + ' 在 is-in 时显形')
   for (const fx of ['glow', 'wipe', 'fog', 'neon', 'scan']) assert.match(wxss, new RegExp('\\.chfull__para\\.tfx--' + fx + '\\.is-in\\{'), fx)
-  const tfxCss = wxss.slice(wxss.indexOf('/* ===== 故事文字动效'))
+  const tfxStart = wxss.indexOf('/* ===== 故事文字动效'), tfxNext = wxss.indexOf('/* =====', tfxStart + 10)
+  const tfxCss = wxss.slice(tfxStart, tfxNext > 0 ? tfxNext : undefined).replace(/\/\*[\s\S]*?\*\//g, '')   // 2026-12-07 parity2:业主「必须和 HTML 原型一模一样」:后面各车道追加的原型样式不算在故事文字动效这一节里
   assert.ok(!/@keyframes|animation\s*:/.test(tfxCss), '只用过渡,不新增关键帧')
   assert.match(tfxCss, /\.play--reduced-motion \.tfx__c\{ transition:none; opacity:1;/)
 

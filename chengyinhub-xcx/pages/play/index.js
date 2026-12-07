@@ -5146,7 +5146,7 @@ Page({
     this._previewStartRows = d.startState || [];
     if (this.data.isPreview) { this._previewChapters = d.chapters || []; this._previewChapterIndex = 0; this._previewThoughts = d.thoughts || []; this._previewEndings = d.endings || []; }
     const mode = Number(d.mode) || 1, skipPack = d.productType !== undefined && d.productType !== 2;
-    that._noteStationImageContext(d); that._topicMeta = { totalTime: Number(d.totalTime) || 0, totalMileage: d.totalMileage || '', city: d.city || '' }; that._flyBase = d.mapBase || '';   // parity-20261207 开场「出发前」读数;parity2 预览可指定烘图清单目录
+    that._noteStationImageContext(d); that._topicMeta = { totalTime: Number(d.totalTime) || 0, totalMileage: d.totalMileage || '', city: d.city || '' }; that._flyBase = d.mapBase || ''; if (d.cityBase) require('./utils/city-bg.js').setBase(d.cityBase);   // parity-20261207 开场「出发前」读数;parity2 预览可指定烘图清单目录
     const catalog = raw.map((n, i) => that.normNode(n, i, mode));
     const routeState = normalizeRouteState(d.routeState || { routeMode: d.routeMode });
     const nodes = applyRouteStateToNodes(catalog, routeState).map((node) => that._nodeForSetData(node));

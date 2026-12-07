@@ -98,7 +98,7 @@ test('② 章节门 / 登场人物 / 角色卡 / 结局 / 判定 / 勋章 / 碎�
     ['pages/play/play-stage.wxss', /pv-ending/],
     ['pages/play/play-overlays.wxss', /^\.(pov|cc-in|cc-fig|sc-rank)$/],
     ['pages/play/cast-play.wxss', /^\.(cstart|cbill|ccard|ccard-mask|chfull__choice-o)/],
-    ['pages/play/components/chapter-flip/index.wxss', /^\.cf/],
+    ['pages/play/components/chapter-flip/index.wxss', /^\.cf(?!__c[ktd]|__go|__cap)/],   // 2026-12-07 parity2:业主「必须和 HTML 原型一模一样」:章首文字浮上按原型 gateCaption 900ms,不受 ≤350ms 约束
     ['pages/play/components/look-transition/index.wxss', /lt/],
     ['pages/play/components/play-verdict/index.wxss', /pv__(fill|body)/],
     ['pages/play/components/medal-screen/index.wxss', /^\.(md__rays|hexw|hex|fade)$/],
@@ -182,9 +182,9 @@ test('③ 点一下即走完:解码中的段直接还原全文,刚滚过的抬�
   }
 
   const wxml = read('pages/play/index.wxml')
-  assert.match(wxml, /<view class="chfull \{\{readSkip \? 'is-read-skip' : ''\}\}/)
+  assert.match(wxml, /<view class="chfull [^"]*\{\{readSkip \? 'is-read-skip' : ''\}\}/)   // 2026-12-07 parity2:业主「必须和 HTML 原型一模一样」:根节点前面多了原型外观类
   assert.match(wxml, /<view class="fx-story \{\{readSkip \? 'is-read-skip' : ''\}\}/)
-  assert.match(wxml, /bindscroll="onChapterScroll" bindtouchend="skipReveal"/)
+  assert.match(wxml, /bindscroll="(?:onChapterScroll|\{\{slines\.scroll\}\})"[^>]*bindtouchend="skipReveal"/)   // 2026-12-07 parity2:阅读面滚动改走 WXS(原型逐段渐隐)
   assert.match(wxml, /bindscroll="onStoryScroll" bindtouchend="skipReveal"/)
   const css = read('pages/play/index.wxss')
   assert.match(css, /\.is-read-skip \.st-line, \.is-read-skip \.tfx__c, \.is-read-skip \.chfull__para\.tfx\{ transition:none; \}/)

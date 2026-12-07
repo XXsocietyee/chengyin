@@ -544,7 +544,7 @@ module.exports = { scroll: scroll, start: start, move: move, end: end };
   <view class="pv-ending__body {{previewEnding.real ? 'pv-ending__body--real' : ''}}">
   <!-- l-play 本局完成(proto gp-run-end,业主「应该是绿色的 不应该是对勾 应该是动画 获得了什么线索或勋章之类的」):整屏泛绿,勋章 / 成功插图落下 + 光环 + 闪光;
        「获得勋章」与勋章名只在这一局真夺到勋章时写(_wonMedals,与完成页勋章堆同口径),没有就只说「本局完成」;2026-11-22 业主:有路线徽章(previewEnding.medal)时主视觉是它、整屏染外观主色,没有才是通用成功插图 -->
-  <view class="pv-ending__hero" wx:if="{{previewEnding.real}}" aria-hidden="true"><view class="pv-ending__glow"></view><view class="pv-ending__illus"><view class="pv-ending__medal" wx:if="{{previewEnding.medal}}"><image wx:if="{{previewEnding.medal.img}}" class="pv-ending__medal-img" src="{{previewEnding.medal.img}}" mode="aspectFill" /><cy-icon wx:else name="{{previewEnding.medal.glyph}}" size="120" /></view><cy-frames sheets="{{[{ src: previewEnding.reward ? '/pages/play/images/frames/glass-badge.webp' : '/pages/play/images/frames/glass-success.webp', n: 24 }]}}" cols="{{6}}" fw="{{112}}" fh="{{112}}" w="{{340}}" h="{{340}}" fps="{{10}}" delay="{{400}}" reduced-motion="{{reducedMotion}}" wx:else /><view class="pv-ending__spk pv-ending__spk--a"><cy-illus name="sparkles" size="80" bare="{{true}}" delay="{{1000}}" reduced-motion="{{reducedMotion}}" /></view><view class="pv-ending__spk pv-ending__spk--b"><cy-illus name="sparkles" size="60" bare="{{true}}" delay="{{1200}}" reduced-motion="{{reducedMotion}}" /></view><view class="pv-ending__ring"></view></view></view>
+  <view class="pv-ending__hero" wx:if="{{previewEnding.real}}" aria-hidden="true"><view class="pv-ending__glow"></view><view class="pv-ending__illus"><view class="pv-ending__medal" wx:if="{{previewEnding.medal}}"><image wx:if="{{previewEnding.medal.img}}" class="pv-ending__medal-img" src="{{previewEnding.medal.img}}" mode="aspectFill" /><cy-icon wx:else name="{{previewEnding.medal.glyph}}" size="120" /></view><cy-frames sheets="{{[{ src: previewEnding.reward ? 'https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/xfer-20261207/play/glass-badge.webp' : 'https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/xfer-20261207/play/glass-success.webp', n: 24 }]}}" cols="{{6}}" fw="{{112}}" fh="{{112}}" w="{{340}}" h="{{340}}" fps="{{10}}" delay="{{400}}" reduced-motion="{{reducedMotion}}" wx:else /><view class="pv-ending__spk pv-ending__spk--a"><cy-illus name="sparkles" size="80" bare="{{true}}" delay="{{1000}}" reduced-motion="{{reducedMotion}}" /></view><view class="pv-ending__spk pv-ending__spk--b"><cy-illus name="sparkles" size="60" bare="{{true}}" delay="{{1200}}" reduced-motion="{{reducedMotion}}" /></view><view class="pv-ending__ring"></view></view></view>
   <text class="pv-ending__k">{{previewEnding.real ? (previewEnding.reward ? '本局完成 · 获得勋章' : (previewEnding.archive.identity.length ? '这一生的结局' : '本局完成')) : '本局结局 · 试玩'}}</text>
   <text class="pv-ending__title">{{previewEnding.real && previewEnding.reward ? previewEnding.reward.name : previewEnding.list[previewEnding.idx].title}}</text>
   <text class="pv-ending__copy" wx:if="{{previewEnding.real && previewEnding.reward}}">{{previewEnding.list[previewEnding.idx].title}}{{previewEnding.list[previewEnding.idx].summary ? ' · ' + previewEnding.list[previewEnding.idx].summary : ''}}</text>
@@ -792,13 +792,13 @@ module.exports = { scroll: scroll, start: start, move: move, end: end };
       </block>
       <view class="fx-pack {{packShake ? 'is-shake' : ''}} {{packTear ? 'is-tear' : ''}} {{packGrab ? 'is-grab' : ''}} {{packSnap ? 'is-snap' : ''}} {{packTorn ? 'is-torn' : ''}} {{packSink ? 'is-sink' : ''}}">
         <view class="fx-pack__body">
-          <image class="fx-pack__foil" src="/pages/play/assets/pack-foil.png" mode="scaleToFill" />
+          <image class="fx-pack__foil" src="https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/xfer-20261207/play/pack-foil.png" mode="scaleToFill" />
           <view class="fx-pack__sheen" aria-hidden="true"></view>
           <!-- x-fix7 P-6(业主最终验收):包面印主题名(沿用原型的黑色印刷);不印章数副标和操作提示 -->
           <view class="fx-pack__print"><text class="fx-pack__t">{{topicName || chapter.name || modeLabel}}</text></view>
           <!-- 下封口:同一张图,把内层整幅图往上顶,只露出底部 5% 那条 -->
           <view class="fx-pack__seal fx-pack__seal--b">
-            <image class="fx-pack__sealim fx-pack__sealim--b" src="/pages/play/assets/pack-foil.png" mode="scaleToFill" />
+            <image class="fx-pack__sealim fx-pack__sealim--b" src="https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/xfer-20261207/play/pack-foil.png" mode="scaleToFill" />
           </view>
         </view>
         <!-- 撕口:撕掉封口条后露出的锯齿边 + 袋内的暗,自左向右露出。
@@ -811,7 +811,7 @@ module.exports = { scroll: scroll, start: start, move: move, end: end };
         <!-- 上封口:同一张图只露出顶部 12% 那条。它是**要被整条扯走**的那片,
              所以必须留在 __body 之外 —— body 有 overflow:hidden,放里面扯不出去。 -->
         <view class="fx-pack__seal fx-pack__seal--t" style="{{tearSealStyle}}">
-          <image class="fx-pack__sealim" src="/pages/play/assets/pack-foil.png" mode="scaleToFill" />
+          <image class="fx-pack__sealim" src="https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/xfer-20261207/play/pack-foil.png" mode="scaleToFill" />
         </view>
       </view>
       <!-- 碎片在包前面飞:它们是实体不是光 -->

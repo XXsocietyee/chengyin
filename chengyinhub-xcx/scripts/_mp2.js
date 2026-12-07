@@ -16,6 +16,7 @@ const PORT = Number(process.env.WX_AUTO_PORT || 9471);
   if (theme && theme !== '-') {
     const d = convert(theme);
     d.mapBase = process.env.MAP_BASE || 'http://127.0.0.1:8793/maps/';
+    d.cityBase = process.env.CITY_BASE || 'http://127.0.0.1:8793/city/';
     for (let k = 0; k < 4; k++) {
       await mp.reLaunch('/pages/play/index?preview=1'); await wait(2500);
       if (await mp.evaluate(() => { const p = getCurrentPages().slice(-1)[0]; return !!(p && p.applyPreviewData); })) break;
