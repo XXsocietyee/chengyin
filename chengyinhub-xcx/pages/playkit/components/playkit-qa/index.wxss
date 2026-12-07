@@ -347,16 +347,19 @@
   width: 14rpx;
   height: 14rpx;
   background: var(--gk-hi);
-  border-radius: var(--pk-ans-r, 2rpx);
+  border-radius: var(--pk-ans-r);
   transform: var(--pk-ans-tf, none);
   box-shadow: var(--pk-ans-glow, none);
 }
-.qa__tr.is-right .qa__dot {
+.qa__tr.is-right::after {
+  content: "";
+  align-self: center;
+  flex: none;
   width: 14rpx;
   height: 14rpx;
-  border: 0;
+  margin-right: 8rpx;
   background: var(--gk-hi);
-  border-radius: var(--pk-ans-r, 2rpx);
+  border-radius: var(--pk-ans-r);
   transform: var(--pk-ans-tf, none);
   box-shadow: var(--pk-ans-glow, none);
 }
@@ -365,7 +368,7 @@
   height: 14rpx;
   margin: 12rpx auto;
   background: var(--gk-hi);
-  border-radius: var(--pk-ans-r, 2rpx);
+  border-radius: var(--pk-ans-r);
   transform: var(--pk-ans-tf, none);
   box-shadow: var(--pk-ans-glow, none);
 }

@@ -16,7 +16,7 @@
   gap: 16rpx;
   padding: 0 20rpx 0 24rpx;
   box-sizing: border-box;
-  border-radius: var(--gk-tr, 28rpx);
+  border-radius: var(--gk-tr);
   background: rgba(var(--gk-ink-rgb, 242,242,240), .08);
   position: relative;
   box-shadow: var(--cy-depth-rest);

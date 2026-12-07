@@ -13,7 +13,7 @@
   margin-left: -200rpx;
   box-sizing: border-box;
   padding: 36rpx;
-  border-radius: var(--gk-r, 44rpx);
+  border-radius: var(--gk-r);
   background: var(--gk-card);
   color: var(--gk-ink);
   display: flex;
@@ -33,7 +33,7 @@
   width: 240rpx;
   padding: 18rpx 24rpx;
   box-sizing: border-box;
-  border-radius: var(--gk-r, 24rpx);
+  border-radius: var(--gk-r);
   background: var(--gk-card);
   color: var(--gk-ink);
   font-size: var(--cy-type-label);

@@ -40,7 +40,7 @@
 .sc__bub {
   max-width: 86%;
   padding: 22rpx 28rpx;                     /* ds-ok 原型 .pv-bub 11px 14px */
-  border-radius: var(--gk-r, 28rpx);
+  border-radius: var(--gk-r);
   background: var(--gk-card);
   color: var(--gk-ink);
   font-size: var(--cy-type-body);
@@ -69,7 +69,7 @@
   box-shadow: inset 6rpx 0 0 var(--gk-card), inset -6rpx 0 0 var(--gk-card);
 }
 .sc__wave { flex: 1; display: flex; align-items: center; gap: 6rpx; }
-.sc__wave-b { width: 6rpx; border-radius: 4rpx; background: var(--gk-ink); opacity: .55; }
+.sc__wave-b { width: 6rpx; border-radius: 4rpx; background: var(--gk-ink); opacity: .55; } /* ds-ok 波形条 2px,跟气泡字同色 */
 .sc__sec { flex: none; font-size: var(--cy-type-label); opacity: .6; }     /* ds-ok 原型 12px */
 .sc__pic {
   width: 100%;
