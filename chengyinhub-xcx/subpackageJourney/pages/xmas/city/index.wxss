@@ -49,7 +49,7 @@ page { background: var(--xm-bg); height: 100%; overflow: hidden; }
 .xd-facts { display: flex; flex-direction: column; gap: 8rpx; margin: 0 0 19rpx 81rpx; }
 .xd-facts__t { font-size: var(--xm-f13); font-weight: 500; line-height: 1.5; color: var(--xm-fact); }
 .xd-facts__t.paid { color: var(--xm-paid); }
-.xd-stops { flex: 1; min-height: 0; margin-bottom: 23rpx; -webkit-mask-image: linear-gradient(#000 calc(100% - 54rpx), transparent); mask-image: linear-gradient(#000 calc(100% - 54rpx), transparent); }
+.xd-stops { flex: 1; min-height: 0; margin-bottom: 23rpx; -webkit-mask-image: linear-gradient(#000 calc(100% - 54rpx), transparent); mask-image: linear-gradient(#000 calc(100% - 54rpx), transparent); } /* ds-ok mask 只取透明度,颜色无关 */
 .xd-stop { position: relative; display: flex; flex-direction: column; padding: 12rpx 0 12rpx 58rpx; }
 .xd-stop:last-child { padding-bottom: 50rpx; }
 .xd-stop__n { position: absolute; left: 8rpx; top: 15rpx; width: 35rpx; height: 35rpx; line-height: 35rpx; border-radius: 50%; text-align: center; background: var(--xm-w10); box-shadow: inset 0 0 0 3rpx var(--rc); color: var(--xm-ink); font-size: var(--xm-f10h); font-weight: 700; }
