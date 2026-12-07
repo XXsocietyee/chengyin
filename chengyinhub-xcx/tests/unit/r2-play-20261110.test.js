@@ -141,10 +141,14 @@ test('a1-v3-21 / c4-ug-05:提示是居中弹窗(关闭右上);背包是底部弹
   assert.doesNotMatch(help, /<cy-sheet/)
   assert.match(help, /<view class="phl-pop" wx:if="\{\{helpPanel\.show\}\}">/)
   assert.match(read('pages/play/play-help.wxss'), /\.phl-pop\{[^}]*z-index:var\(--cy-z-modal\);[^}]*align-items:center;justify-content:center/)
-  // 2026-12-04:#44(412b3d39)「背包恢复底部弹窗」:背包从整屏页(左上返回)改回 <cy-sheet> 底部弹窗,右上 × 关闭;
+  // 2026-12-04:#44(412b3d39)「背包恢复底部弹窗」:背包从整屏页(左上返回)改回底部弹窗,右上 × 关闭;
   // 子面板(物品详情 / 选择费用等)打开时背包弹窗让位,不叠两层。断言新事实,并钉住整屏页不再回来。
+  // 2026-12-07 业主:背包从按下的按钮长出,不再用通用 cy-sheet。外壳是 proto-bag 里的 proto-pop 底部卡(proto-sheet)。
   const bag = read('pages/play/theme-backpack.wxml')
-  assert.match(bag, /<cy-sheet show="\{\{themeBackpackOpen && !themePlanKey && !themeItemDetail[^"]*\}\}"[^>]*bind:close="closeThemeBackpack"/)
+  assert.doesNotMatch(bag, /<cy-sheet show="\{\{themeBackpackOpen && !themePlanKey && !themeItemDetail/)
+  assert.match(bag, /<proto-bag [^>]*show="\{\{themeBackpackOpen && !themePlanKey && !themeItemDetail[^"]*\}\}"[^>]*bind:close="closeThemeBackpack"/)
+  assert.match(read('pages/playkit/components/proto-bag/index.wxml'), /<proto-sheet [^>]*bind:close="onClose"/)
+  assert.match(read('pages/playkit/components/proto-bag/index.json'), /"proto-sheet": "\/components\/proto-pop\/sheet\/index"/)
   // 2026-12-07 cloud-bag:关闭钮在 proto-bag 里(原型 .sh__x),经 bind:close 回到 closeThemeBackpack
   assert.match(bag, /<proto-bag [^>]*bind:close="closeThemeBackpack"/)
   assert.match(read('pages/playkit/components/proto-bag/index.wxml'), /class="pb-x" bindtap="onClose"/)

@@ -289,6 +289,20 @@ function methods(req) {
         hpEnabled: typeof player.hp === 'number', authorityEpoch: player.authorityEpoch }));
     },
     closeThemeBackpack() { this.setData({ themeBackpackOpen: false }); },
+    /* 大字号:阅读段用已有的 --cy-type-sheet-title,不另加字体。本机偏好,跟减少动效一样不跟账号走。 */
+    toggleReadingBig() {
+      const on = !this.data.readingBig;
+      try { if (typeof wx !== 'undefined') wx.setStorageSync('play.readingBig', on); } catch (e) { /* 没写上就只改这一屏 */ }
+      this.setData({ readingBig: on });
+    },
+    /* 走完一站,收藏先落到屏幕中间再缩进顶栏背包。
+     * 玩家页 pages/play/index.js 这次不改。正式游玩在 onComplete 里、节点第一次被标成 done(patchCompleted 写回 nodes 之后)
+     * 调 this.issueThemeCollectible(node);试玩在 _completePreviewNode 里同样调一次。跳过的站不要调。组件按节点 id 去重。 */
+    issueThemeCollectible(node) {
+      const bag = typeof this.selectComponent === 'function' ? this.selectComponent('#tb-sheet') : null;
+      if (!bag || typeof bag.issueCollectible !== 'function') return false;
+      return bag.issueCollectible(node);
+    },
     // 2026-12-05 业主:点页签,弹窗高度跟着内容滑到新高度(behaviors/content-fit.js);内容按页签顺序的方向滑入
     changeThemeBackpackTab(e) {
       const key = e.currentTarget && e.currentTarget.dataset.key || e.detail.key;
@@ -648,4 +662,4 @@ function methods(req) {
   };
   return bagMethods;
 }
-module.exports = { present, methods, data: Object.assign({}, trade.data, plans.data, { zeroHpView: null, zeroHpCountdown: '', zeroHpBusy: false, zeroHpError: '', zeroHpPermissionDenied: false, themeBag: { contents: [], items: [], clues: [], slots: [], pendingRows: [], actionRows: [], challengeNodes: [], planRows: [], tradeTargets: [], tradeRows: [], used: 0, capacity: 6, hpEnabled: false }, themeBackpackOpen: false, themeBackpackTab: 'items', themeBagTabs: [{ key: 'items', label: '物品' }, { key: 'clues', label: '线索' }, { key: 'game', label: '任务' }], themeCostChoice: null, themeRewardPreview: null, themePendingClaim: null, themeItemDetail: null, themeQuestChoice: null, themeBagBusy: false, themeBagUnknown: false, themeBagError: '', themeQuestReceiptText: '' }) };
+module.exports = { present, methods, data: Object.assign({}, trade.data, plans.data, { zeroHpView: null, zeroHpCountdown: '', zeroHpBusy: false, zeroHpError: '', zeroHpPermissionDenied: false, themeBag: { contents: [], items: [], clues: [], slots: [], pendingRows: [], actionRows: [], challengeNodes: [], planRows: [], tradeTargets: [], tradeRows: [], used: 0, capacity: 6, hpEnabled: false }, themeBackpackOpen: false, themeBackpackTab: 'items', themeBagTabs: [{ key: 'items', label: '物品' }, { key: 'clues', label: '线索' }, { key: 'game', label: '任务' }], themeCostChoice: null, themeRewardPreview: null, themePendingClaim: null, themeItemDetail: null, themeQuestChoice: null, themeBagBusy: false, themeBagUnknown: false, themeBagError: '', themeQuestReceiptText: '', readingBig: false }) };
