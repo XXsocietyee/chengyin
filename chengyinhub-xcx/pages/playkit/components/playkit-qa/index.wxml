@@ -158,6 +158,7 @@
         <!-- 过了就一直写着结果:拍照题过了以后 finished 也为真,原来整块被藏掉,屏上只剩题面,看不出照片过没过(实走复核) -->
         <!-- 2026-12-07 原型:选项题是就地判定(gres--quiet,没有大记号、没有抬头);文字题是整块结果 —— 56px 点阵 ✓ / ✗ 在上,一句话在下 -->
         <cy-gk-mark wx:if="{{mode === 'type' && judge !== false && (passed || typeWrong)}}" class="qa__fb-m" ok="{{passed}}" size="big" seq="{{attempts}}" />
+        <view wx:if="{{passed && mode !== 'pick'}}" class="qa__ans" aria-hidden="true"></view>
         <view class="qa__fb-h" wx:if="{{mode !== 'pick' && mode !== 'type' && judge !== false && (passed || !finished)}}">{{fbHead}}</view>
         {{feedback || (judge !== false && multi && attempts > 0 && !finished && !passed ? '还不对，可以再选一次。' : '')}}
         <view class="qa__media" wx:for="{{shownFeedbackImages}}" wx:key="*this"

@@ -1,8 +1,8 @@
 @import '../../../../style/addr-tap.wxss';
 /* cy-playkit-dailysign · 今日城市签(2026-09-05 重做:打印机 + 热敏小票)
  *
- * 这一屏是**纸的世界**:浅灰台面、拉丝银打印机、白色热敏小票、黑字。它刻意不跟深/浅主题走 ——
- * 换了色就不是一张小票了,所以下面的色值是标注过的刻意值(ds-ok),不是漏掉的 token。
+ * 小票卡面跟当前外观走(--gk-card / --gk-ink / --gk-mute / --gk-r)。
+ * 打印机、螺丝、出纸槽是金属件,色值固定。画布海报读不到变量,票面回落色仍写在 var() 兜底里,和 dailysign-poster.js 同一批数。
  * 尺寸按 375px 稿 ×2 映射到 rpx;字号能落 token 的落 token。 */
 .ds {
   position: fixed;
@@ -32,15 +32,15 @@
 .ds__navbtn {
   width: 88rpx; height: 88rpx;
   display: flex; align-items: center; justify-content: center;
-  border-radius: var(--cy-radius-pill);
-  background: #FFFFFF;                              /* ds-ok 台面上的白圆钮 */
-  box-shadow: 0 2rpx 8rpx rgba(20, 22, 26, .12);    /* ds-ok 纸的世界:热敏纸/台面/墨,刻意不随主题 */
-  color: #17191C;                                   /* ds-ok 纸的世界:热敏纸/台面/墨,刻意不随主题 */
+  border-radius: var(--gk-r, var(--cy-radius-pill));
+  background: var(--gk-card, #FFFFFF);
+  box-shadow: 0 2rpx 8rpx rgba(20, 22, 26, .12);
+  color: var(--gk-ink, #17191C);
 }
 .ds__navbtn--ghost { background: transparent; box-shadow: none; }
 .ds__navt { display: flex; flex-direction: column; align-items: center; }
 .ds__navb { font-size: var(--cy-type-card-title); font-weight: 600; }
-.ds__navs { margin-top: 4rpx; font-size: var(--cy-type-label); color: #8A9099; }   /* ds-ok 纸上的淡墨 */
+.ds__navs { margin-top: 4rpx; font-size: var(--cy-type-label); color: var(--gk-mute, #8A9099); }
 
 /* ── 打印机:拉丝银厚板 + 内凹出纸槽 ── */
 .ds__printer {
@@ -74,9 +74,9 @@
 /* 撕完槽里留的一截锯齿纸头 */
 .ds__stub {
   position: absolute; left: 40rpx; right: 40rpx; top: 57rpx; height: 14rpx;
-  background: linear-gradient(-45deg, transparent 8rpx, #FFFFFF 0) 0 100% / 16rpx 12rpx repeat-x,   /* ds-ok 纸 */
-              linear-gradient(45deg, transparent 8rpx, #FFFFFF 0) 8rpx 100% / 16rpx 12rpx repeat-x,   /* ds-ok 纸 */
-              linear-gradient(#FFFFFF, #FFFFFF) 0 0 / 100% 4rpx no-repeat;                             /* ds-ok 纸 */
+  background: linear-gradient(-45deg, transparent 8rpx, var(--gk-card, #FFFFFF) 0) 0 100% / 16rpx 12rpx repeat-x,
+              linear-gradient(45deg, transparent 8rpx, var(--gk-card, #FFFFFF) 0) 8rpx 100% / 16rpx 12rpx repeat-x,
+              linear-gradient(var(--gk-card, #FFFFFF), var(--gk-card, #FFFFFF)) 0 0 / 100% 4rpx no-repeat;
 }
 /* 四颗埋头螺丝:金属件才有的细节 */
 .ds__screw {
@@ -113,46 +113,47 @@
 .ds__slip {
   position: relative;
   padding: 20rpx 28rpx 14rpx;
-  background: #FFFFFF;                              /* ds-ok 热敏纸 */
-  color: #17191C;                                   /* ds-ok 热敏字 */
+  border-radius: var(--gk-r, 0);
+  background: var(--gk-card, #FFFFFF);              /* ds-ok 热敏纸回落 #FFFFFF,与 dailysign-poster.js paper 同值 */
+  color: var(--gk-ink, #17191C);                    /* ds-ok 热敏字回落 #17191C,与海报 ink 同值 */
   box-shadow: 0 28rpx 56rpx -12rpx rgba(20, 22, 26, .35), 0 2rpx 4rpx rgba(20, 22, 26, .12);   /* ds-ok 纸的世界:热敏纸/台面/墨,刻意不随主题 */
 }
 /* 底边锯齿(撕之前就有:上一张撕走留下的) */
 .ds__slip::after {
   content: '';
   position: absolute; left: 0; right: 0; bottom: -16rpx; height: 18rpx;
-  background: linear-gradient(-45deg, transparent 12rpx, #FFFFFF 0) 0 0 / 24rpx 18rpx,     /* ds-ok 纸 */
-              linear-gradient(45deg, transparent 12rpx, #FFFFFF 0) 12rpx 0 / 24rpx 18rpx;   /* ds-ok 纸 */
+  background: linear-gradient(-45deg, transparent 12rpx, var(--gk-card, #FFFFFF) 0) 0 0 / 24rpx 18rpx,
+              linear-gradient(45deg, transparent 12rpx, var(--gk-card, #FFFFFF) 0) 12rpx 0 / 24rpx 18rpx;
 }
 /* 撕下来之后顶边也是锯齿(撕口) */
 .ds__paper.is-torn .ds__slip::before {
   content: '';
   position: absolute; left: 0; right: 0; top: -16rpx; height: 18rpx;
-  background: linear-gradient(135deg, transparent 12rpx, #FFFFFF 0) 0 0 / 24rpx 18rpx,     /* ds-ok 纸 */
-              linear-gradient(225deg, transparent 12rpx, #FFFFFF 0) 12rpx 0 / 24rpx 18rpx;  /* ds-ok 纸 */
+  background: linear-gradient(135deg, transparent 12rpx, var(--gk-card, #FFFFFF) 0) 0 0 / 24rpx 18rpx,
+              linear-gradient(225deg, transparent 12rpx, var(--gk-card, #FFFFFF) 0) 12rpx 0 / 24rpx 18rpx;
 }
 .ds__row { display: flex; justify-content: space-between; align-items: baseline; }
 .ds__t { font-size: var(--cy-type-body); font-weight: 600; }
-.ds__d { font-family: var(--cy-font-numeric); font-size: var(--cy-type-label); color: #5B6169; }   /* ds-ok 纸的世界:热敏纸/台面/墨,刻意不随主题 */
-.ds__hr { height: 0; border-top: 2rpx dashed #D7DAE0; margin: 12rpx 0; }   /* ds-ok 热敏纸上的虚线 */
+.ds__d { font-family: var(--cy-font-numeric); font-size: var(--cy-type-label); color: var(--gk-mute, #5B6169); }
+.ds__hr { height: 0; border-top: 2rpx dashed var(--gk-mute, #D7DAE0); margin: 12rpx 0; }   /* ds-ok 虚线回落 #D7DAE0,与海报 rule 同值 */
 .ds__od { display: flex; align-items: center; justify-content: space-between; gap: 16rpx; }
 .ds__od-c { display: flex; flex-direction: column; }
 .ds__od-c--r { align-items: flex-end; text-align: right; }
-.ds__k { font-size: var(--cy-type-micro); color: #8A9099; }   /* ds-ok 纸上的淡墨 */
+.ds__k { font-size: var(--cy-type-micro); color: var(--gk-mute, #8A9099); }   /* ds-ok 淡墨回落 #8A9099,与海报 faint 同值 */
 .ds__addr { margin-top: 2rpx; font-size: var(--cy-type-body); font-weight: 700; line-height: 1.3; word-break: break-all; }
 .ds__big { margin-top: 2rpx; font-size: 44rpx; font-weight: 700; letter-spacing: -1rpx; line-height: 1.1; }   /* ds-ok 票面主视觉,稿 26px */
-.ds__sm { margin-top: 4rpx; font-family: var(--cy-font-numeric); font-size: var(--cy-type-caption); color: #5B6169; }   /* ds-ok 纸的世界:热敏纸/台面/墨,刻意不随主题 */
+.ds__sm { margin-top: 4rpx; font-family: var(--cy-font-numeric); font-size: var(--cy-type-caption); color: var(--gk-mute, #5B6169); }
 .ds__grid { display: flex; gap: 16rpx; }
 .ds__cell { flex: 1; display: flex; flex-direction: column; min-width: 0; }
 .ds__v { margin-top: 4rpx; font-size: var(--cy-type-body); font-weight: 600; }
 .ds__photo { display: block; width: 100%; height: 200rpx; border-radius: 6rpx; }   /* ds-ok 热敏纸上印的照片只切一点角,sm(16rpx) 会像贴纸 */
-.ds__photo-k { display: flex; justify-content: space-between; margin-top: 8rpx; font-size: var(--cy-type-micro); color: #8A9099; }   /* ds-ok 纸的世界:热敏纸/台面/墨,刻意不随主题 */
+.ds__photo-k { display: flex; justify-content: space-between; margin-top: 8rpx; font-size: var(--cy-type-micro); color: var(--gk-mute, #8A9099); }
 .ds__poemwrap { position: relative; margin-top: 12rpx; }
 .ds__scratch {
   display: block;
   min-height: 92rpx;            /* lines 还没到时刮层别塌成 0 高 */
-  border-radius: var(--cy-radius-sm);
-  background: #F5F6F8;          /* ds-ok 签文那块的淡底 */
+  border-radius: var(--gk-tr, var(--cy-radius-sm));
+  background: var(--gk-tile, #F5F6F8);          /* ds-ok 签文底回落 #F5F6F8,与海报 poemBg 同值 */
 }
 .ds__poem {
   min-height: 92rpx;            /* 未领取时签文为空，刮层和直接揭示仍要能点到 */
@@ -161,7 +162,7 @@
   font-size: var(--cy-type-body);
   font-weight: 600;
   line-height: 1.8;
-  color: #17191C;               /* ds-ok 纸的世界:热敏纸/台面/墨,刻意不随主题 */
+  color: var(--gk-ink, #17191C);
 }
 /* 撕之前盖在刮层上:把触摸交给拖拽,顺便说明为什么刮不动 */
 .ds__lock {
@@ -169,18 +170,18 @@
   z-index: 3;
   display: flex; align-items: center; justify-content: center;
   border-radius: var(--cy-radius-sm);
-  background: #C9CDD3;          /* ds-ok 和刮层同色,看起来就是那层 */
+  background: #C9CDD3;          /* ds-ok 刮层涂层,必须和 wxml cover-color 同色,不是卡面 */
   font-size: var(--cy-type-label);
-  color: #6E747D;               /* ds-ok 纸的世界:热敏纸/台面/墨,刻意不随主题 */
+  color: var(--gk-mute, #6E747D);
 }
 .ds__barcode { display: flex; align-items: flex-end; justify-content: center; height: 36rpx; margin: 2rpx auto 0; width: 82%; }
-.ds__bar { height: 100%; background: #17191C; }   /* ds-ok 条码 */
+.ds__bar { height: 100%; background: var(--gk-ink, #17191C); }   /* ds-ok 条码墨,回落与海报 ink 同值 */
 
-.ds__hint { display: flex; align-items: center; justify-content: center; gap: 12rpx; min-height: 44rpx; text-align: center; font-size: var(--cy-type-label); color: #8A9099; }   /* ds-ok 纸的世界:热敏纸/台面/墨,刻意不随主题 */
+.ds__hint { display: flex; align-items: center; justify-content: center; gap: 12rpx; min-height: 44rpx; text-align: center; font-size: var(--cy-type-label); color: var(--gk-mute, #8A9099); }
 .ds__alt {
   padding: 8rpx 12rpx;
   font-size: var(--cy-type-label);
-  color: #6E747D;               /* ds-ok 纸的世界:热敏纸/台面/墨,刻意不随主题 */
+  color: var(--gk-mute, #6E747D);
   text-decoration: underline;
   text-underline-offset: 6rpx;
 }
@@ -189,15 +190,15 @@
 .ds__cta { margin-top: var(--cy-space-1); }
 /* 纸的世界里主 CTA 是深墨底白字(反色中性,同规范「主按钮=背景反色」,只是这页背景是浅的) */
 .ds__cta {
-  --cy-comp-btn-primary-bg: var(--cy-color-text-primary);   /* ds-ok 浅台面上的反色 */
-  --cy-comp-btn-primary-fg: var(--cy-color-text-inverse);   /* ds-ok 纸的世界:热敏纸/台面/墨,刻意不随主题 */
+  --cy-comp-btn-primary-bg: var(--gk-hi, var(--cy-color-text-primary));   /* ds-ok 原型 .sbtn2.pri 底 --gk-hi */
+  --cy-comp-btn-primary-fg: var(--gk-on, var(--cy-color-text-inverse));   /* ds-ok 原型 .sbtn2.pri 字 --gk-on */
 }
 .cy-pressed { opacity: .88; }
 
 /* 内嵌档(2026-10-30 所有玩法都内嵌):整屏的纸台收成故事流里的一块,打印机与小票照旧;
    不 fixed、不压 modal 层,高度由内容撑开(打印机 + 出纸余量)。 */
 .ds--embed { position: relative; left: auto; right: auto; top: auto; bottom: auto; z-index: auto;
-  min-height: 1100rpx; margin: 0 var(--cy-page-x); border-radius: var(--cy-radius-lg); overflow: hidden; }
+  min-height: 1100rpx; margin: 0 var(--cy-page-x); border-radius: var(--gk-r, var(--cy-radius-lg)); overflow: hidden; }
 .ds--embed .ds__stage { padding-top: var(--cy-space-6); }
 
 /* 细节打磨二期 L1/L5/L7 */

@@ -76,9 +76,9 @@
 .oc__form { position: absolute; left: 27rpx; right: 27rpx; top: 677rpx; z-index: 3; opacity: 0; transform: translateY(115rpx);
   transition: opacity 0.45s, transform 0.55s cubic-bezier(0.2, 0.9, 0.25, 1); pointer-events: none; }
 .oc__form.is-on { opacity: 1; transform: none; pointer-events: auto; }
-.oc__group { background: var(--cy-color-bg-elevated); border-radius: var(--cy-radius-lg); overflow: hidden; }
-.oc__row { display: flex; align-items: center; height: 100rpx; padding: 0 31rpx; font-size: var(--cy-type-body); color: var(--cy-color-text-primary); }
-.oc__row + .oc__row { border-top: 1rpx solid var(--cy-color-border-subtle); }
+.oc__group { background: var(--gk-card, var(--cy-color-bg-elevated)); border-radius: var(--gk-r, var(--cy-radius-lg)); overflow: hidden; color: var(--gk-ink, var(--cy-color-text-primary)); }
+.oc__row { display: flex; align-items: center; height: 100rpx; padding: 0 31rpx; font-size: var(--cy-type-body); color: var(--gk-ink, var(--cy-color-text-primary)); }
+.oc__row + .oc__row { border-top: 1rpx solid rgba(var(--gk-ink-rgb, 17, 19, 24), .12); }
 .oc__dot { width: 50rpx; height: 50rpx; border-radius: 50%; margin-right: 21rpx; flex: none;
   display: flex; align-items: center; justify-content: center; color: #FFFFFF; /* ds-ok: 行图标照视频,白线条压在彩色圆底上 */ }
 .oc__dot--name { background: #9DBE74; /* ds-ok: 行图标底色照 FullPack 视频 */ }
@@ -86,9 +86,9 @@
 .oc__dot--place { background: #7C8D58; /* ds-ok: 行图标底色照 FullPack 视频 */ }
 .oc__k { flex: none; }
 .oc__v { flex: 1; min-width: 0; margin-left: 24rpx; text-align: right; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.oc__v--dim { color: var(--cy-color-text-tertiary); }
-.oc__sec { padding: 42rpx 31rpx 15rpx; font-size: var(--cy-type-label); color: var(--cy-color-text-tertiary); }
-.oc__saved { padding: 28rpx 31rpx 0; text-align: center; font-size: var(--cy-type-caption); color: var(--cy-color-text-tertiary); }
+.oc__v--dim { color: var(--gk-mute, var(--cy-color-text-tertiary)); }
+.oc__sec { padding: 42rpx 31rpx 15rpx; font-size: var(--cy-type-label); color: var(--gk-mute, var(--cy-color-text-tertiary)); }
+.oc__saved { padding: 28rpx 31rpx 0; text-align: center; font-size: var(--cy-type-caption); color: var(--gk-mute, var(--cy-color-text-tertiary)); }
 
 /* 减弱动态效果:表单、按钮、标题直接给终态,不做过渡 */
 .oc--reduced .oc__form, .oc--reduced .oc__head, .oc--reduced .oc__pdot,
@@ -97,5 +97,5 @@
 /* 信息卡末尾的结果块(原型 api.ok + .aicard):共用零件在 style/gk-kit.wxss */
 .oc .gres { margin-top: 28rpx; }
 .oc__ai { display: flex; align-items: baseline; justify-content: center; gap: 16rpx; margin: 0 0 8rpx;
-  font-size: var(--cy-type-label); line-height: 1.4; color: var(--cy-color-text-secondary); }
-.oc__ai-b { padding: 10rpx 20rpx; border-radius: var(--cy-radius-sm); background: var(--cy-color-bg-raised); font-weight: 700; color: var(--cy-color-text-primary); }
+  font-size: var(--cy-type-label); line-height: 1.4; color: var(--gk-mute, var(--cy-color-text-secondary)); }
+.oc__ai-b { padding: 10rpx 20rpx; border-radius: var(--gk-tr, var(--cy-radius-sm)); background: var(--gk-tile, var(--cy-color-bg-raised)); font-weight: 700; color: var(--gk-ink, var(--cy-color-text-primary)); }

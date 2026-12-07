@@ -8,7 +8,7 @@
  * 一放开,同一条路线上的题会出现十种不搭的皮肤。 */
 /* 底色由 stage 的皮肤类给(skin-qa / skin-qadark),这里只继承墨色 —— 
    壳自己再写一份 background 的话,改皮肤要改两处,迟早对不上 */
-.qa { color: var(--ink); }
+.qa { color: var(--gk-ink, var(--ink)); }
 
 /* 题干在顶上(原型 .hdr 落在 84px),答题区在题干和按钮中间那块空里居中 */
 /* 2026-12-07 原型卡题 .gk__t:18px / 700 / 1.4,下距 14px(gk-kit.wxss .gk-t,这里不再另给字号) */
@@ -326,3 +326,46 @@
   background: radial-gradient(120% 90% at 30% 20%, #d7ff8a 0, #a6f04f 38%, #63d13d 72%, #2fae4a 100%); opacity: .92; } /* ds-ok 原型 .gwash__fill 绿 */
 .pcw__c { position: absolute; left: 0; right: 0; top: 44%; display: flex; justify-content: center; }
 .pcw__t { font-size: var(--cy-type-body); font-weight: 600; color: var(--cy-color-text-on-light); } /* 强制深字压亮绿,对比 > 9:1 */
+
+/* 答对记号:形状读 flow.wxss 的 --pk-ans-*(星 / 印 / 雨滴 / 电线),颜色读 --gk-hi。
+   answer-skin 已经把圆角、变形、光晕写在 .qa__opt.is-right::after 上,这里只把它画出来。 */
+.qa__opt.is-right::after {
+  content: "";
+  flex: none;
+  align-self: center;
+  width: 14rpx;
+  height: 14rpx;
+  margin-left: 12rpx;
+  background: var(--gk-hi);
+}
+.qa__pic.is-right::after {
+  content: "";
+  position: absolute;
+  right: 20rpx;
+  top: 20rpx;
+  z-index: 3;
+  width: 14rpx;
+  height: 14rpx;
+  background: var(--gk-hi);
+  border-radius: var(--pk-ans-r, 2rpx);
+  transform: var(--pk-ans-tf, none);
+  box-shadow: var(--pk-ans-glow, none);
+}
+.qa__tr.is-right .qa__dot {
+  width: 14rpx;
+  height: 14rpx;
+  border: 0;
+  background: var(--gk-hi);
+  border-radius: var(--pk-ans-r, 2rpx);
+  transform: var(--pk-ans-tf, none);
+  box-shadow: var(--pk-ans-glow, none);
+}
+.qa__ans {
+  width: 14rpx;
+  height: 14rpx;
+  margin: 12rpx auto;
+  background: var(--gk-hi);
+  border-radius: var(--pk-ans-r, 2rpx);
+  transform: var(--pk-ans-tf, none);
+  box-shadow: var(--pk-ans-glow, none);
+}

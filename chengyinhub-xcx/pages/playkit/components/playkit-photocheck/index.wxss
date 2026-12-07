@@ -4,11 +4,11 @@
  * 2026-12-07 kitsC:逐值照 HTML 原型 games.css 的 .pvpop / .pv / .pv__bar / .aicard(取的是后写那几条生效值,
  * 见 777-802 / 817-818 / 942-955)。px → rpx ×1.923。字色读皮肤 --ink / --sub / --soft(整屏 qadark,内嵌读章节配色);
  * 压在照片上的字恒白。⚠️ 本仓没有全局 border-box。 */
-.pc { position: absolute; left: 0; top: 0; right: 0; bottom: 0; color: var(--ink);
-  --pc-go-bg: var(--cy-color-action-primary-fg-on-dark); --pc-go-fg: var(--cy-color-text-on-light); }
+.pc { position: absolute; left: 0; top: 0; right: 0; bottom: 0; color: var(--gk-ink, var(--ink));
+  --pc-go-bg: var(--gk-hi); --pc-go-fg: var(--gk-on); }
 /* 内嵌在故事流里:主钮跟玩法屏主按钮同一条(浅色纸面上白胶囊会糊进底色) */
 .pc--inline { position: relative; display: flex; flex-direction: column;
-  --pc-go-bg: var(--lk-a, var(--cy-comp-btn-primary-bg, #FFF)); --pc-go-fg: var(--lk-bg, var(--cy-comp-btn-primary-fg, #111114)); } /* ds-ok 同 play-surface .g-btn */
+  --pc-go-bg: var(--gk-hi); --pc-go-fg: var(--gk-on); } /* ds-ok 原型 .sbtn2.pri */
 
 /* 取景卡(.pvpop__card):顶栏下 96px 起,左右 14px,高 min(56%, 470px),圆角 34px,从上弹下来(原型 spring2 210/19 ≈ 下面这条带回弹的曲线)。
    起落读台面的入场开关 --pe-go(0 → 1),只动 transform;减弱动态 / 内嵌时不动。 */
@@ -48,35 +48,35 @@
 /* 页底控件(.pvpop__box:贴底,左右 22px,底 28px + 安全区;淡入跟台面 .pe) */
 .pc__box { position: absolute; left: 0; right: 0; bottom: 0; z-index: 2; padding: 0 42rpx calc(54rpx + env(safe-area-inset-bottom)); text-align: center; }
 .pc--inline .pc__box { position: relative; padding: 28rpx 0 0; }
-.pc__sub { margin: 0 0 27rpx; font-size: var(--cy-type-body); line-height: 1.55; color: var(--sub); } /* ds-ok 原型 .sub 14px,下留 14px */
+.pc__sub { margin: 0 0 27rpx; font-size: var(--cy-type-body); line-height: 1.55; color: var(--gk-mute, var(--sub)); } /* ds-ok 原型 .sub 14px,下留 14px */
 .pc__bar { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 19rpx; min-height: 162rpx; } /* ds-ok 原型 .pv__bar 84px 高、10px 间距 */
 /* 从相册选 / 跳过拍照:下划线文字钮,热区 44px(.pv__bar .lnk / .lnk2) */
 .pc__lnk { grid-column: 1; justify-self: start; min-height: 88rpx; padding: 0 12rpx; display: flex; align-items: center;
-  font-size: var(--cy-type-body); font-weight: 600; color: var(--ink); opacity: .88; text-decoration: underline; text-underline-offset: 6rpx; } /* ds-ok 原型 14px/600 */
+  font-size: var(--cy-type-body); font-weight: 600; color: var(--gk-ink, var(--ink)); opacity: .88; text-decoration: underline; text-underline-offset: 6rpx; } /* ds-ok 原型 14px/600 */
 .pc__lnk--r { grid-column: 3; justify-self: end; }
 /* 快门(.pv__shutter):72px 白圈 4px + 56px 白芯 */
-.pc__shutter { grid-column: 2; width: 138rpx; height: 138rpx; border-radius: 50%; box-shadow: inset 0 0 0 8rpx var(--ink); display: flex; align-items: center; justify-content: center; } /* ds-ok 原型 72px */
-.pc__shutter-i { width: 108rpx; height: 108rpx; border-radius: 50%; background: var(--ink); } /* ds-ok 原型 56px */
+.pc__shutter { grid-column: 2; width: 138rpx; height: 138rpx; border-radius: 50%; box-shadow: inset 0 0 0 8rpx var(--gk-ink, var(--ink)); display: flex; align-items: center; justify-content: center; } /* ds-ok 原型 72px */
+.pc__shutter-i { width: 108rpx; height: 108rpx; border-radius: 50%; background: var(--gk-ink, var(--ink)); } /* ds-ok 原型 56px */
 /* 提交(.pv__bar .sbtn2.pri):白胶囊 50px 高、最窄 132px,15.5px/700 */
-.pc__go { grid-column: 2; min-width: 254rpx; height: 96rpx; padding: 0 38rpx; box-sizing: border-box; border-radius: 48rpx; display: flex; align-items: center; justify-content: center; /* ds-ok 原型圆角 / 按钮底色 */
+.pc__go { grid-column: 2; min-width: 254rpx; height: 96rpx; padding: 0 38rpx; box-sizing: border-box; border-radius: var(--gk-btn-r, var(--gk-r)); display: flex; align-items: center; justify-content: center;
   background: var(--pc-go-bg); color: var(--pc-go-fg); font-size: var(--cy-type-button); font-weight: 700; box-shadow: 0 12rpx 42rpx rgba(255, 255, 255, .18); } /* ds-ok 原型 50px / 132px / 15.5px 与白光晕 */
 /* 重拍(.pv__bar .sbtn2):灰胶囊,最窄 76px */
-.pc__again { grid-column: 1; justify-self: start; min-width: 146rpx; height: 96rpx; padding: 0 38rpx; box-sizing: border-box; border-radius: 48rpx; display: flex; align-items: center; justify-content: center; /* ds-ok 原型圆角 / 按钮底色 */
-  background: var(--soft); color: var(--ink); font-size: var(--cy-type-button); font-weight: 600; box-shadow: inset 0 2rpx 0 rgba(255, 255, 255, .08); } /* ds-ok 原型 50px / 76px / 15.5px 与上缘高光 */
+.pc__again { grid-column: 1; justify-self: start; min-width: 146rpx; height: 96rpx; padding: 0 38rpx; box-sizing: border-box; border-radius: var(--gk-btn-r, var(--gk-r)); display: flex; align-items: center; justify-content: center;
+  background: var(--gk-tile); color: var(--gk-ink); font-size: var(--cy-type-button); font-weight: 600; box-shadow: inset 0 2rpx 0 rgba(255, 255, 255, .08); } /* ds-ok 原型次按钮:控件底 --gk-tile、字 --gk-ink */
 .pc__shutter.g-btn--disabled, .pc__go.g-btn--disabled { opacity: .55; }
 .pc__go.g-btn--disabled { background: var(--pc-go-bg); color: var(--pc-go-fg); box-shadow: none; }
 /* 结果(.gk-won__a 18px/700 + .gmark 56px 绿勾 + .gres__t 15px/500 + 通栏「继续」) */
-.pc__verdict { margin: 4rpx 0 8rpx; text-align: left; font-size: var(--cy-type-section-title); font-weight: 700; line-height: 1.4; color: var(--ink); }
+.pc__verdict { margin: 4rpx 0 8rpx; text-align: left; font-size: var(--cy-type-section-title); font-weight: 700; line-height: 1.4; color: var(--gk-ink, var(--ink)); }
 .pc__verdict--ok { color: var(--cy-color-status-success); }
 .pc__verdict--no { color: var(--cy-color-status-danger); }
 .pc__mark { width: 108rpx; height: 108rpx; margin: 8rpx auto 19rpx; border-radius: 50%; display: flex; align-items: center; justify-content: center;
   background: var(--cy-color-status-success); color: var(--cy-color-action-primary-fg-on-dark); } /* ds-ok 原型 .gmark 56px */
 /* 不过时的真实理由(服务端 lastReason) */
-.pc__reason { margin: 4rpx 15rpx 12rpx; font-size: var(--cy-type-body); font-weight: 500; line-height: 1.6; color: var(--ink); } /* ds-ok 原型 .gres__t 15px/500 */
-.pc__tries { margin: 0 0 15rpx; font-size: var(--cy-type-label); line-height: 1.5; color: var(--sub); }
+.pc__reason { margin: 4rpx 15rpx 12rpx; font-size: var(--cy-type-body); font-weight: 500; line-height: 1.6; color: var(--gk-ink, var(--ink)); } /* ds-ok 原型 .gres__t 15px/500 */
+.pc__tries { margin: 0 0 15rpx; font-size: var(--cy-type-label); line-height: 1.5; color: var(--gk-mute, var(--sub)); }
 /* AI 参考分(.aicard):左一枚 13px/700 胶囊,右一句 12.5px 说明 */
-.pc__ai { margin: 0 0 15rpx; display: flex; align-items: baseline; justify-content: center; gap: 15rpx; font-size: var(--cy-type-label); font-weight: 500; line-height: 1.4; color: var(--ink); }
-.pc__ai-n { padding: 10rpx 19rpx; border-radius: 19rpx; background: var(--soft); font-size: var(--cy-type-label); font-weight: 700; line-height: 1; color: var(--ink); } /* ds-ok 原型 .aicard b 13px、10px 圆角 */
+.pc__ai { margin: 0 0 15rpx; display: flex; align-items: baseline; justify-content: center; gap: 15rpx; font-size: var(--cy-type-label); font-weight: 500; line-height: 1.4; color: var(--gk-ink, var(--ink)); }
+.pc__ai-n { padding: 10rpx 19rpx; border-radius: var(--gk-tr, 19rpx); background: var(--gk-tile); font-size: var(--cy-type-label); font-weight: 700; line-height: 1; color: var(--gk-ink); } /* ds-ok 原型 .aicard 控件底 */
 .pc__ai-s { opacity: .85; }
 .pc__cont { margin-top: 23rpx; height: 96rpx; border-radius: 48rpx; display: flex; align-items: center; justify-content: center; /* ds-ok 原型 .gres .sbtn2 胶囊 */
   background: var(--pc-go-bg); color: var(--pc-go-fg); font-size: var(--cy-type-button); font-weight: 700; box-shadow: 0 12rpx 42rpx rgba(255, 255, 255, .18); } /* ds-ok 原型 .gres .sbtn2.pri.w */

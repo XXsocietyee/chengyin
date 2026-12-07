@@ -9,22 +9,22 @@
   font-size: var(--cy-type-sheet-title);
   font-weight: 900;
   line-height: 1.35;
-  color: var(--ink);
+  color: var(--gk-ink, var(--ink));
 }
 
 /* 三步:走到哪一步亮到哪一步 */
 .bt .pk-steps { margin-top: var(--cy-space-4); display: flex; justify-content: center; gap: var(--cy-space-6); }
-.bt__step { display: flex; flex-direction: column; align-items: center; gap: var(--cy-space-1); color: var(--sub); }
+.bt__step { display: flex; flex-direction: column; align-items: center; gap: var(--cy-space-1); color: var(--gk-mute, var(--sub)); }
 .bt__step-no {
   width: 60rpx; height: 60rpx; border-radius: 50%;
-  box-sizing: border-box; border: 3rpx solid var(--soft);
+  box-sizing: border-box; border: 3rpx solid var(--gk-mute, var(--soft));
   display: flex; align-items: center; justify-content: center;
   font-family: var(--cy-font-numeric); font-size: var(--cy-type-body); font-style: italic; font-weight: 800;
   transition: background .3s ease, color .3s ease, border-color .3s ease;
 }
 .bt__step-l { font-size: var(--cy-type-caption); }
-.bt__step.is-on { color: var(--ink); }
-.bt__step.is-on .bt__step-no { border-color: var(--ink); color: var(--ink); font-weight: 800; }
+.bt__step.is-on { color: var(--gk-ink, var(--ink)); }
+.bt__step.is-on .bt__step-no { border-color: var(--gk-ink, var(--ink)); color: var(--gk-ink, var(--ink)); font-weight: 800; }
 
 /* 小样杯:杯子挨个抬一下,像店员刚摆上桌 */
 .bt__cups { margin-top: 80rpx; display: flex; justify-content: center; align-items: flex-end; gap: var(--cy-space-5); }
@@ -33,13 +33,13 @@
 .bt__glass {
   position: relative; width: 104rpx; height: 128rpx; overflow: hidden;
   box-sizing: border-box;
-  border: 3rpx solid rgba(255, 255, 255, .35); border-top: 0;   /* ds-ok 暗台面上的玻璃杯描边 */
+  border: 3rpx solid rgba(var(--gk-ink-rgb, 255, 255, 255), .35); border-top: 0;   /* ds-ok 杯壁跟卡面墨色,浅色档不再是一条白边 */
   border-radius: 0 0 28rpx 28rpx;   /* ds-ok 玩法屏装饰细节圆角,照原型 */
 }
 .bt__tea { position: absolute; left: 0; right: 0; bottom: 0; height: 62%; background: linear-gradient(#c8a25e, #8a6326); opacity: .9; } /* ds-ok 茶汤色,只用在杯子里 */
-.bt__cup-k { font-family: var(--cy-font-numeric); font-size: var(--cy-type-section-title); font-style: italic; font-weight: 800; color: var(--sub); }
-.bt__cup.is-lift .bt__cup-k { color: var(--ink); }
-.bt__hint { margin-top: var(--cy-space-5); font-size: var(--cy-type-body); color: var(--sub); }
+.bt__cup-k { font-family: var(--cy-font-numeric); font-size: var(--cy-type-section-title); font-style: italic; font-weight: 800; color: var(--gk-mute, var(--sub)); }
+.bt__cup.is-lift .bt__cup-k { color: var(--gk-ink, var(--ink)); }
+.bt__hint { margin-top: var(--cy-space-5); font-size: var(--cy-type-body); color: var(--gk-mute, var(--sub)); }
 .bt__hint--q { margin: 0 0 var(--cy-space-3); }
 
 /* 作答:试玩台的 .qaopt 细线行。选中往右让一截(transform,不动版面) */
@@ -47,16 +47,16 @@
 .bt__opt {
   display: flex; align-items: center; gap: 28rpx;   /* ds-ok 原型 .qaopt gap 14px */
   padding: 38rpx 4rpx;                               /* ds-ok 原型 .qaopt 19px 2px */
-  border-bottom: 1rpx solid var(--soft);
-  font-size: var(--cy-type-card-title); font-weight: 500; color: var(--sub);
+  border-bottom: 1rpx solid rgba(var(--gk-ink-rgb, 242, 242, 240), .22);
+  font-size: var(--cy-type-card-title); font-weight: 500; color: var(--gk-mute, var(--sub));
   opacity: 0; transform: translateY(20rpx);
   transition: opacity .4s ease, transform .4s ease, color .18s ease;
 }
-.bt__opt--first { border-top: 1rpx solid var(--soft); }
+.bt__opt--first { border-top: 1rpx solid rgba(var(--gk-ink-rgb, 242, 242, 240), .22); }
 .bt__opts.is-open .bt__opt { opacity: 1; transform: none; }
 .bt__opt::after { content: ''; flex: none; margin-left: auto; width: 14rpx; height: 14rpx; border-radius: 2rpx; } /* ds-ok 原型 .tail 7px */
-.bt__opt.is-on { color: var(--ink); font-weight: 700; transform: translateX(20rpx); }
-.bt__opt.is-on::after { background: var(--ink); }
+.bt__opt.is-on { color: var(--gk-ink, var(--ink)); font-weight: 700; transform: translateX(20rpx); }
+.bt__opt.is-on::after { background: var(--gk-hi, var(--ink)); }
 .bt__opt-k { width: 28rpx; font-family: var(--cy-font-numeric); font-size: var(--cy-type-body); font-style: italic; font-weight: 800; }
 .bt__press { opacity: .7; }
 .bt__foot { margin-top: var(--cy-space-3); font-size: var(--cy-type-label); color: var(--cy-color-status-success); }
