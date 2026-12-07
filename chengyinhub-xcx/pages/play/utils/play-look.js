@@ -57,6 +57,7 @@ function methods() {
     /** parity-20261207 阅读面背景按原型 World(utils/proto-world.js):静的一层导成 .chfull 背景图,动的一层每帧画在远景画布上。
      *  p = 读到本章几成,v = 这一帧滚了多少(原型 World.set)。 */
     _protoWorldFrame(ctx, cv, W, H) {
+      this._winH = H; if (this._radarPaint) this._radarPaint();   // parity2 左上雷达跟着读的进度走(≤ 2 次 / 秒)
       const key = this._lookKey + '|' + ((this.data.chapter || {}).cover || '');
       if (!this._pworld || this._pworld.key !== key) {
         const pw = protoWorld.create(this._look, W, H, { img: (this.data.chapter || {}).cover || this.data.topicCover, canvas: cv }); pw.key = key; this._pworld = pw;

@@ -184,14 +184,14 @@ module.exports = { scroll: scroll, start: start, move: move, end: end };
     <!-- 2026-10-30 业主定稿:左上角两种显示 —— 罗盘 / 地图(GTA III 式雷达,见 utils/play-topbar.js)。罗盘点一下切地图,地图点一下进大地图,右下角收回。 -->
     <view class="fx-story__compass {{navMap ? 'fx-story__radar is-big' : ''}}" bindtap="onNavTap" aria-role="button" aria-label="{{navMap ? '小地图，轻点打开大地图' : '罗盘，轻点切到地图'}}{{flowCompass.state === 'here' ? '，已到下一站' : (storyDistText ? '，下一站 ' + storyDistText : '')}}" hover-class="cy-pressed" hover-stay-time="80">
       <view class="compass__dial {{flowCompass.state === 'here' ? 'is-here' : ''}}" wx:if="{{!navMap}}"><view class="compass__n">N</view><view class="compass__dot"></view><view class="flow-needle" wx:if="{{flowCompass.needle !== null && flowCompass.state === 'far'}}" style="transform:rotate({{flowCompass.needle}}deg)" aria-hidden="true"><view class="flow-needle__tip"></view></view></view>
-      <view class="radar__disc radar__disc--big" wx:else>
-        <free-map class="fx-story__radar-map" wx:if="{{!storyMap && !chapterGate.show && !sessionToolsOpen && !previewEnding.show && !themeBackpackOpen && !album.show && !playKit.show && !casebook.show && !journeyRewards.show && !advancedPlay.show && screen !== 'gamePlay' && fmStyleReady}}"
+      <view class="radar__disc radar__disc--big" wx:else><image class="radar__img" wx:if="{{radarImg}}" src="{{radarImg}}" aria-hidden="true" />
+        <free-map class="fx-story__radar-map" wx:if="{{!radarImg && !storyMap && !chapterGate.show && !sessionToolsOpen && !previewEnding.show && !themeBackpackOpen && !album.show && !playKit.show && !casebook.show && !journeyRewards.show && !advancedPlay.show && screen !== 'gamePlay' && fmStyleReady}}"
                   nodes="{{fmNodes}}" player="{{fmPlayer}}" target="{{nextNode}}"
                   center="{{fmPlayer && fmPlayer.lat ? fmPlayer : (nextNode && nextNode.lat ? nextNode : fmCenter)}}" scale="16" rotate="{{navHeading}}"
                   subkey="{{fmSubkey}}" layer-style="{{fmLayerStyle}}" tone="{{fmTone}}" palette="{{fmPalette}}" interactive="{{false}}" show-controls="{{false}}" show-photo-callouts="{{false}}"
                   trail-polyline="{{fmTrail}}" team-pins="{{fmTeamPins}}" accessibility-label="小地图" reduced-motion="{{reducedMotion}}" compact="{{true}}" />
-        <view class="radar__me"></view>
-        <view class="radar__n" style="transform:rotate({{-navHeading}}deg)"><text style="transform:rotate({{navHeading}}deg)">N</text></view>
+        <view class="radar__me" wx:if="{{!radarImg}}"></view>
+        <view class="radar__n" style="transform:rotate({{radarImg ? radarNorth : -navHeading}}deg)"><text style="transform:rotate({{radarImg ? -radarNorth : navHeading}}deg)">N</text></view>
         <view class="radar__rim" wx:if="{{navRim !== null}}" style="transform:rotate({{navRim}}deg)"><view class="radar__rim-tip"></view></view>
         <view class="radar__hit"></view>
       </view>
@@ -585,7 +585,7 @@ module.exports = { scroll: scroll, start: start, move: move, end: end };
 </view>
 <!-- 开场(原型 game-intro,2026-09-24):故事主题开局先看这一页;点「开始游戏」淡出,接开机与第一道开场门。
      9-22 删掉的是通用起始页(play-intro,带路线骨架),这一页只给故事主题,内容全来自主题本身。 -->
-<view class="st-intro {{storyIntro.brief ? chapter.atmosphereClass : 'atmosphere--default'}} {{storyIntro.brief ? 'st-intro--brief' : (topicCover || chapter.cover ? 'st-intro--cover' : '')}} {{storyIntro.out ? 'st-intro--out' : ''}}" style="{{storyIntro.sky}}{{storyIntro.bg ? 'background-image:url(' + storyIntro.bg + ');background-size:100% 100%;' : ''}}" wx:if="{{storyIntro.show}}">
+<view class="st-intro {{storyIntro.brief ? chapter.atmosphereClass : 'atmosphere--default'}} {{storyIntro.brief ? 'st-intro--brief' : (topicCover || chapter.cover ? 'st-intro--cover' : '')}} {{storyIntro.out ? 'st-intro--out' : ''}}" style="{{storyIntro.sky}}{{storyIntro.brief && lookCity ? 'background-image:url(' + lookCity + ');background-size:cover;background-position:center;' : (storyIntro.bg ? 'background-image:url(' + storyIntro.bg + ');background-size:100% 100%;' : '')}}" wx:if="{{storyIntro.show}}"><text class="st-intro__credit" wx:if="{{storyIntro.brief && lookCity}}">{{lookCityCredit}}</text>
   <!-- f-play 顶部缺图:标题卡后面压着主题封面;2026-11-22 业主:封面原样满亮度,只在下方文字块后面压一段渐变(有封面时文字落到下方)。主题封面优先,没有退回章节封面链,都缺不渲染 -->
   <view class="st-intro__bg" wx:if="{{!storyIntro.brief && (topicCover || chapter.cover)}}" aria-hidden="true"><image class="st-intro__im" src="{{img.fit(topicCover || chapter.cover, imgCtx, 'hero', true)}}" data-raw="{{topicCover || chapter.cover}}" binderror="onImgRenditionError" webp="{{true}}" mode="aspectFill" /></view>
   <view class="st-intro__body">
@@ -595,7 +595,7 @@ module.exports = { scroll: scroll, start: start, move: move, end: end };
   </view>
   <view class="play-back" wx:if="{{!isPreview || storyIntro.brief}}" style="top:{{chrome.actionTop}}px" bindtap="goBackDetail" aria-role="button" aria-label="返回" hover-class="cy-pressed" hover-stay-time="80"><cy-icon name="back" size="34" /></view><text class="st-intro__top" wx:if="{{storyIntro.brief}}" style="top:{{chrome.actionTop}}px">{{storyIntro.topTitle}}</text>
   <view class="st-intro__acts"><view class="st-intro__go" bindtap="startStoryIntro" aria-role="button" aria-label="{{storyIntro.brief ? storyIntro.go : '开始游戏'}}" hover-class="cy-pressed" hover-stay-time="80">{{storyIntro.brief ? storyIntro.go : '开始游戏'}}</view><view class="st-intro__ghost" wx:if="{{storyIntro.brief && storyIntro.guide}}" bindtap="openBriefGreet" aria-role="button" aria-label="先听{{storyIntro.guide}}说两句" hover-class="cy-pressed" hover-stay-time="80">先听{{storyIntro.guide}}说两句</view></view><view class="st-greet" wx:if="{{briefGreet.show}}"><view class="st-greet__pop"><view class="st-greet__x" bindtap="closeBriefGreet" aria-role="button" aria-label="关闭" hover-class="cy-pressed" hover-stay-time="80"><cy-icon name="close" size="32" /></view><text class="st-greet__k">出发前</text><text class="st-greet__t">{{briefGreet.name}}</text><text class="st-greet__b">{{briefGreet.open}}</text><view class="st-greet__go" bindtap="goBriefGreet" aria-role="button" aria-label="出发" hover-class="cy-pressed" hover-stay-time="80">出发</view></view></view>
-</view><cy-route-fly id="routeFly" class="route-fly" wx:if="{{routeFly.show}}" layout="{{routeFly.layout}}" img="{{routeFly.img}}" kind="{{routeFly.kind}}" glow="{{routeFly.glow}}" me="{{routeFly.me}}" card="{{routeFly.card}}" look="{{routeFly.look}}" reduced-motion="{{reducedMotion}}" bind:go="onRouteFlyGo" />
+</view><cy-route-fly id="routeFly" class="route-fly" wx:if="{{routeFly.show}}" layout="{{routeFly.layout}}" img="{{routeFly.img}}" kind="{{routeFly.kind}}" glow="{{routeFly.glow}}" me="{{routeFly.me}}" card="{{routeFly.card}}" look="{{routeFly.look}}" pal="{{routeFly.pal}}" reduced-motion="{{reducedMotion}}" bind:go="onRouteFlyGo" /><cy-map-popup id="mapPopup" wx:if="{{mapPopup.show}}" info="{{mapPopup.info}}" bind:close="closeMapPopup" />
 <!-- 初始状态(原型 statsIntro,2026-09-24):建档交上去之后,列出这一局带着出发的数值 -->
 <view class="st-stats {{startState.out ? 'st-stats--out' : ''}}" wx:if="{{startState.show}}">
   <view class="st-stats__body">
