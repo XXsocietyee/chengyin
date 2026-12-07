@@ -40,7 +40,7 @@ public final class ThemeLook
                 "grain", set("LIGHT", "MEDIUM", "HEAVY"),
                 "stamp", set("VERIFIED", "VISITED", "SEAL")));
         s.put("SURVIVAL", params(
-                "climate", set("CLEAR", "RAIN", "STORM", "SAND"),
+                "climate", set("CLEAR", "RAIN", "STORM", "SAND", "SNOW", "FOG"),
                 "volatility", set("CALM", "SHIFTING", "VIOLENT"),
                 "edge", set("HP", "FIXED", "OFF")));
         s.put("CYBER", params(
@@ -52,8 +52,10 @@ public final class ThemeLook
     private static final Set<String> TRANSITIONS = set("AUTO", "FADE", "IRIS", "PAGE", "WIPE", "SHUTTER", "PIXEL", "WARP",
             "GUST", "STATIC", "GLITCH", "SURGE", "INK", "CURTAIN", "ZOOM");
     private static final Set<String> STORY_FONTS = set("HAND", "SONG", "KAI", "HEI", "BOLD");
-    /** 主题配色:与章节配色同一套五档;不传 = 各章沿用自己的章节配色(老主题外观不变)。 */
-    private static final Set<String> PALETTES = set("DEFAULT", "BLUE", "RED", "YELLOW", "WHITE");
+    /** 主题配色:与章节配色同一套五档;不传 = 各章沿用自己的章节配色(老主题外观不变)。
+     *  XMAS = 第 5 种外观「圣诞」(星尘 + XMAS,业主 2026-12-06 决定 4),只允许配在星尘上。 */
+    private static final Set<String> PALETTES = set("DEFAULT", "BLUE", "RED", "YELLOW", "WHITE", "XMAS");
+    private static final String XMAS = "XMAS";
     /** 末世每章的时间段,按章节顺序;空串 = 该章不设。 */
     private static final Set<String> TIMES = set("DAWN", "NOON", "DUSK", "NIGHT");
     private static final int MAX_TIMES = 60;
@@ -149,7 +151,12 @@ public final class ThemeLook
         JsonNode palette = node.path("palette");
         if (!palette.isMissingNode() && !palette.isNull() && !upper(palette).isEmpty())
         {
-            out.put("palette", option(palette, PALETTES, "DEFAULT", "主题配色"));
+            String pal = option(palette, PALETTES, "DEFAULT", "主题配色");
+            if (XMAS.equals(pal) && !"STARDUST".equals(style))
+            {
+                throw new IllegalArgumentException("圣诞配色只能用在星尘风格");
+            }
+            out.put("palette", pal);
         }
         JsonNode map = node.path("map");
         if (!map.isMissingNode() && !map.isNull())

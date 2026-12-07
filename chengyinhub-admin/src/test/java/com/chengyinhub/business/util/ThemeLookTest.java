@@ -99,4 +99,17 @@ class ThemeLookTest
         assertThrows(IllegalArgumentException.class, () -> ThemeLook.normalize("{\"style\":\"CYBER\",\"map\":{}}"));
         assertThrows(IllegalArgumentException.class, () -> ThemeLook.normalize("{\"style\":\"CYBER\",\"map\":1}"));
     }
+
+    @Test
+    void xmasPaletteOnlyOnStardustAndSurvivalHasSnowAndFog()
+    {
+        // xfer-20261207:第 5 种外观「圣诞」= 星尘 + XMAS;别的风格配 XMAS 拒绝
+        assertEquals("{\"style\":\"STARDUST\",\"params\":{},\"transition\":\"AUTO\",\"storyFont\":\"HAND\",\"palette\":\"XMAS\"}",
+                ThemeLook.normalize("{\"style\":\"stardust\",\"palette\":\"xmas\"}"));
+        assertThrows(IllegalArgumentException.class, () -> ThemeLook.normalize("{\"style\":\"PAPER\",\"palette\":\"XMAS\"}"));
+        assertEquals("{\"style\":\"SURVIVAL\",\"params\":{\"climate\":\"SNOW\"},\"transition\":\"AUTO\",\"storyFont\":\"HAND\"}",
+                ThemeLook.normalize("{\"style\":\"SURVIVAL\",\"params\":{\"climate\":\"snow\"}}"));
+        assertEquals("{\"style\":\"SURVIVAL\",\"params\":{\"climate\":\"FOG\"},\"transition\":\"AUTO\",\"storyFont\":\"HAND\"}",
+                ThemeLook.normalize("{\"style\":\"SURVIVAL\",\"params\":{\"climate\":\"FOG\"}}"));
+    }
 }

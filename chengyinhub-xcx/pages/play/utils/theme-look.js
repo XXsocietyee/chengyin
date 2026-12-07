@@ -23,7 +23,7 @@ var STYLES = [
     ] },
   { value: 'SURVIVAL', label: '末世', transition: 'GUST',
     params: [
-      { key: 'climate', label: '天气', options: [['CLEAR', '晴'], ['RAIN', '雨'], ['STORM', '雷暴'], ['SAND', '沙尘暴']], def: 'RAIN' },
+      { key: 'climate', label: '天气', options: [['CLEAR', '晴'], ['RAIN', '雨'], ['STORM', '雷暴'], ['SAND', '沙尘暴'], ['SNOW', '雪'], ['FOG', '雾']], def: 'RAIN' },
       { key: 'volatility', label: '变化', options: [['CALM', '平稳'], ['SHIFTING', '多变'], ['VIOLENT', '剧烈']], def: 'SHIFTING' },
       { key: 'edge', label: '屏幕边缘', options: [['HP', '跟随体力'], ['FIXED', '固定'], ['OFF', '关闭']], def: 'HP' },
     ] },
@@ -48,6 +48,24 @@ var STORY_FONTS = [
 // 主题配色(2026-10-30 业主:原「章节配色」提到主题层并改名):与章节配色同一套五档,每种风格把这五档映射成自己的底色。
 // 不设 = 各章沿用自己的章节配色,老主题外观不变。
 var PALETTES = [['DEFAULT', '黑'], ['BLUE', '绿'], ['RED', '红'], ['YELLOW', '黄'], ['WHITE', '白']];
+// xfer-20261207(业主决定 1):五档在每种风格里叫法不同 —— 纸本是五种真纸,末世是天气色,夜城是一天的时段(原型 palettes.js PAL_LABELS)。
+var PALETTE_LABELS = {
+  STARDUST: { DEFAULT: '黑', BLUE: '绿', RED: '红', YELLOW: '黄', WHITE: '白', XMAS: '圣诞' },
+  PAPER: { DEFAULT: '乌金笺', BLUE: '牛皮纸', RED: '红格信笺', YELLOW: '旧纸', WHITE: '宣纸' },
+  SURVIVAL: { DEFAULT: '雷暴', BLUE: '雪', RED: '沙尘暴', YELLOW: '晴', WHITE: '雾' },
+  CYBER: { DEFAULT: '夜晚', BLUE: '阴天', RED: '黎明', YELLOW: '黄昏', WHITE: '白天' },
+};
+// 第 5 种外观「圣诞」= 星尘 + 配色 XMAS(业主决定 4);XMAS 只对星尘有效,别的风格读到一律丢掉。与 ThemeLook.java 同口径。
+var XMAS = 'XMAS';
+// 末世:选配色(天气色)时顺手把天气参数换成对应的天气(原型里配色就是天气;这里天气仍是独立参数,作者可以再改)
+var SURVIVAL_PALETTE_CLIMATE = { DEFAULT: 'STORM', BLUE: 'SNOW', RED: 'SAND', YELLOW: 'CLEAR', WHITE: 'FOG' };
+/** 某风格下某档配色的名字(纸本 = 纸名,末世 = 天气,夜城 = 时段)。 */
+function paletteLabel(style, palette) {
+  var t = PALETTE_LABELS[String(style || '').toUpperCase()] || PALETTE_LABELS.STARDUST;
+  return t[String(palette || 'DEFAULT').toUpperCase()] || t.DEFAULT;
+}
+/** 是不是圣诞外观。 */
+function isXmas(look) { var n = normalizeLook(look); return n.style === 'STARDUST' && n.palette === XMAS; }
 // 底图(2026-11-22 业主):作者可单独选一套,与 utils/map-style.js KINDS 同口径;不设 = 按风格(纸本 paper、夜城 2077、其余 black)。
 var MAPS = [['white', '白'], ['black', '黑'], ['paper', '纸本'], ['2077', '2077']];
 // 末世每章的时间段(2026-10-30 业主):按章节顺序存成数组,空串 = 这一章不设;只染天光,不画景物。
@@ -114,7 +132,7 @@ function normalizeLook(raw) {
     transition: has(TRANSITIONS, transition) ? transition : 'AUTO',
     storyFont: has(STORY_FONTS, storyFont) ? storyFont : 'HAND',
   };
-  if (has(PALETTES, palette)) out.palette = palette;
+  if (has(PALETTES, palette) || (palette === XMAS && style.value === 'STARDUST')) out.palette = palette;
   var map = String(src.map == null ? '' : src.map).toLowerCase();
   if (has(MAPS, map)) out.map = map;
   var textFx = String(src.textFx || '').toLowerCase();
@@ -150,6 +168,6 @@ function lookClass(look) {
 }
 
 module.exports = {
-  STYLES: STYLES, TRANSITIONS: TRANSITIONS, STORY_FONTS: STORY_FONTS, PALETTES: PALETTES, MAPS: MAPS, TIMES: TIMES, TEXT_FX: TEXT_FX, STYLE_TEXT: STYLE_TEXT, DEFAULT_STYLE: DEFAULT_STYLE,
+  STYLES: STYLES, TRANSITIONS: TRANSITIONS, STORY_FONTS: STORY_FONTS, PALETTES: PALETTES, PALETTE_LABELS: PALETTE_LABELS, XMAS: XMAS, SURVIVAL_PALETTE_CLIMATE: SURVIVAL_PALETTE_CLIMATE, paletteLabel: paletteLabel, isXmas: isXmas, MAPS: MAPS, TIMES: TIMES, TEXT_FX: TEXT_FX, STYLE_TEXT: STYLE_TEXT, DEFAULT_STYLE: DEFAULT_STYLE,
   normalizeLook: normalizeLook, serializeLook: serializeLook, resolveTransition: resolveTransition, lookClass: lookClass, styleOf: styleOf, textFxFor: textFxFor, textFxChars: textFxChars,
 };
