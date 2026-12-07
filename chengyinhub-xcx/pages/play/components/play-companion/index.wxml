@@ -2,7 +2,7 @@
      无描边(业主:弹层不要描边);点空白处收起。静帧两张(平常 / 开心)叠着同时加载,换姿势只切透明度,不闪。 -->
 <wxs module="hop" src="./hop.wxs" />
 <view wx:if="{{show && info}}" class="cpn" catchtouchmove="noop">
-  <view class="cpn__scrim" bindtap="onClose" aria-role="button" aria-label="收起角色"></view>
+  <view class="cpn__scrim" bindtap="onClose" aria-role="button" aria-label="收起角色" hover-class="cpn__scrim--press" hover-stay-time="60"></view>
   <view class="cpn__card" aria-role="dialog" aria-label="{{info.name}}">
     <view class="cpn__bub" aria-live="polite">{{line}}</view>
     <view class="cpn__stage" bindtap="onPoke" aria-role="button" aria-label="戳一下{{info.name}}" hover-class="cpn__stage--press" hover-stay-time="60">

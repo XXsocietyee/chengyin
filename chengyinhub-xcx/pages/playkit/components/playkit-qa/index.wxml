@@ -25,7 +25,7 @@
       <view class="qa__player" wx:if="{{audioUrl}}">
         <view class="qa__play" bindtap="onToggleAudio" aria-role="button" aria-label="{{playing ? '暂停题目音频' : '播放题目音频'}}"
               hover-class="qa__press" hover-stay-time="80"><view class="{{playing ? 'qa__pause' : 'qa__tri'}}"></view></view>
-        <view class="qa__wave {{audioDuration > 0 ? 'qa__wave--seek' : ''}}" bindtap="onSeekWave" aria-role="slider" aria-label="{{audioDuration > 0 ? '点波形跳到这一段，' + audioLabel : '题目音频波形'}}"><view wx:for="{{waveBars}}" wx:key="*this" class="qa__bar {{index < litBars ? 'qa__bar--on' : ''}}" style="height:{{item}}rpx"></view></view>
+        <view class="qa__wave {{audioDuration > 0 ? 'qa__wave--seek' : ''}}" bindtap="onSeekWave" hover-class="qa__press" hover-stay-time="80" aria-role="slider" aria-label="{{audioDuration > 0 ? '点波形跳到这一段，' + audioLabel : '题目音频波形'}}"><view wx:for="{{waveBars}}" wx:key="*this" class="qa__bar {{index < litBars ? 'qa__bar--on' : ''}}" style="height:{{item}}rpx"></view></view>
         <text class="qa__atime" wx:if="{{audioLabel}}">{{audioLabel}}</text>
       </view>
 

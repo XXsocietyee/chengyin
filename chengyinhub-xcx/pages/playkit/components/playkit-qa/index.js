@@ -627,7 +627,32 @@ Component({
         return;
       }
       // 单选与多选都由按钮提交(F04:单选先选可换,确认才算)
-      this._ctaAfterShot();
+      if (this.data.cooldownLeft > 0) return;
+      if (this.data.mode === 'pick') {
+        if (this.data.judge === false) {
+          const index = this.data.optionList.findIndex(o => o.state === 'is-on');
+          if (index < 0) return;
+          this.setData({ submitted: true, ctaDisabled: true });
+          this.triggerEvent('submit', { mode: 'pick', index, optionId: this.data.optionList[index].id });
+        } else if (this.data.multi) this._submitPick();
+        else this._confirmSingle();
+        return;
+      }
+      if (this.data.poolOn) {
+        const spec = this._poolSpec();
+        const input = spec ? letterPool.joined(this._qaPool || letterPool.empty(), spec.slots) : '';
+        if (!input) return;
+        this._submittedText = input;
+        this.setData({ submitted: true, ctaDisabled: true });
+        motion.haptic({ reducedMotion: this.data.reducedMotion, type: 'medium' });
+        this.triggerEvent('submit', { mode: 'type', input });
+        return;
+      }
+      if (!String(this.data.typed || '').trim()) return;
+      this._submittedText = this.data.typed;
+      this.setData({ submitted: true, ctaDisabled: true });
+      motion.haptic({ reducedMotion: this.data.reducedMotion, type: 'medium' });
+      this.triggerEvent('submit', { mode: 'type', input: this.data.typed });
     },
     /** 底栏「从相册选」:与快门同一条提交链,只是选图来源不同 */
     onShotAlbum() {
@@ -657,34 +682,6 @@ Component({
         },
         fail: (err) => { this._choosingMedia = false; if (this._isQaContextCurrent(context)) mediaDenied.guideIfDenied(err); },
       });
-    },
-    _ctaAfterShot() {
-      if (this.data.cooldownLeft > 0) return;
-      if (this.data.mode === 'pick') {
-        if (this.data.judge === false) {
-          const index = this.data.optionList.findIndex(o => o.state === 'is-on');
-          if (index < 0) return;
-          this.setData({ submitted: true, ctaDisabled: true });
-          this.triggerEvent('submit', { mode: 'pick', index, optionId: this.data.optionList[index].id });
-        } else if (this.data.multi) this._submitPick();
-        else this._confirmSingle();
-        return;
-      }
-      if (this.data.poolOn) {
-        const spec = this._poolSpec();
-        const input = spec ? letterPool.joined(this._qaPool || letterPool.empty(), spec.slots) : '';
-        if (!input) return;
-        this._submittedText = input;
-        this.setData({ submitted: true, ctaDisabled: true });
-        motion.haptic({ reducedMotion: this.data.reducedMotion, type: 'medium' });
-        this.triggerEvent('submit', { mode: 'type', input });
-        return;
-      }
-      if (!String(this.data.typed || '').trim()) return;
-      this._submittedText = this.data.typed;
-      this.setData({ submitted: true, ctaDisabled: true });
-      motion.haptic({ reducedMotion: this.data.reducedMotion, type: 'medium' });
-      this.triggerEvent('submit', { mode: 'type', input: this.data.typed });
     },
 
     /** 页面拿到服务端判定后回调这里。组件不自己判对错。 */
