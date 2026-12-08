@@ -211,3 +211,23 @@ play-countin(3-2-1)/ play-calibrate(传感器校准)原型里没有对应物,没
 - **Mini program static checks**:它红只是因为上面两条单测;现在随之转绿。
 
 验证(最终树):`npm run lint` 过;`ds-hardcode-gate.sh --ci` 过;`ci/xcx-check.sh` 过;`npm run test:unit` 19924 项,19923 过、1 跳过、**0 挂**。
+
+## 第 5 轮(coordinator:并入 master、把包体积瘦回棘轮内)
+
+并入 master `4c9e63d4`(pop #123 / read #118 等),无冲突。**A3 仍然红,而且靠本车道瘦身到不了绿**,账如下(`package-graph.js` estimate):
+
+| | 全部包 est 合计 | 相对棘轮 17896.1KB |
+|---|---|---|
+| master `4c9e63d4` 自己 | 17891.6KB | 只剩 4.5KB |
+| 本分支 | 17945.4KB | 超 49.3KB |
+| 本车道净增 | +53.8KB(pages/playkit 752,070 → 807,337;预算 +150KB) | — |
+
+要绿,本车道的净增得压到 4.5KB 以内,也就是把移植撤掉九成以上。增量摊在约 45 个文件里,最大的单项是:拍照取景卡的弹簧(`pop.wxs` 3.9KB)、判定点阵波(`dither-wave.js` 3.5KB)、台面(`play-stage` js + wxss 4.2KB)、检定(4.7KB)、计步卡(4.5KB)、绿色水圈(1.9KB),其余每个文件 0.5–2KB,都是原型对齐的实际代码,没有可丢的资源文件(`--unreached` 列出的那几张图在主包、由首页按 key 拼路径在用)。
+
+这一轮能做的都做了:
+- 重复样式已在第 4 轮收成共享文件(水圈、眉标);
+- 撤掉第 2 轮自己画的「结果行点阵勾四种外形」(`utils/answer-skin.js` + `gk-mark` 的四条规则,约 2KB):没有原型依据,「答对记号读 look_json.answer」由 theme #122 的选项尾标规则承担。
+
+没有改 `scripts/baselines/package-size.json`。要合入只有两条路:主车道按简报在集成时重定这条棘轮,或者指定本车道砍掉哪几项移植(比如点阵波 + 取景卡弹簧 + 计步卡 ≈ 12KB,仍差 37KB)。「Mini program static checks」本身没有静态红项,它红只是因为这条单测。
+
+验证(最终树):`npm run lint` 过;`ds-hardcode-gate.sh --ci` 过;`ci/xcx-check.sh` 过;`npm run test:unit` 19935 项,19933 过、1 跳过、1 挂(A3)。
