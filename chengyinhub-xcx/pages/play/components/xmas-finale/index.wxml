@@ -62,7 +62,7 @@
     </view>
     <!-- 我的圣诞卡(原型 xmCards → listSheet):玻璃底板压在完成面板上,领取码在右边 -->
     <view wx:if="{{stage === 'cards'}}" class="xshw {{cardsOn ? 'on' : ''}} {{cardsOut ? 'out' : ''}}" catchtouchmove="noop">
-      <view class="xshw__scrim" bindtap="backToDone" hover-class="none" aria-role="button" aria-label="关闭我的圣诞卡" />
+      <view class="xshw-scrim" bindtap="backToDone" hover-class="none" aria-role="button" aria-label="关闭我的圣诞卡" />
       <view class="xsh" role="dialog" aria-label="我的圣诞卡">
         <view class="xsh__g" aria-hidden="true" />
         <view class="xsh__b">

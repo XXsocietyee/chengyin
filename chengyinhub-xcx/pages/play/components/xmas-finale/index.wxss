@@ -80,7 +80,7 @@
 .xf { --xm-shw: rgba(0, 0, 0, .45); --xm-sh: rgba(12, 13, 20, .46); --xm-sh-sh: rgba(0, 0, 0, .4); --xm-sh-k: rgba(235, 236, 245, .76); --xm-sh-x: rgba(255, 255, 255, .1); --xm-sh-i: rgba(127, 127, 127, .14); --xm-sh-ink: #0B0B10; --xm-sh-btn: rgba(0, 0, 0, .28); --xm-r34: 65rpx; --xm-r11: 21rpx; --xm-r3: 6rpx; --xm-r999: 999rpx; --xm-f12: 23rpx; --xm-f15h: 30rpx; } /* ds-ok 原型 .shw / .sh 星尘玻璃底板取值 */
 .xshw { position: absolute; left: 0; top: 0; right: 0; bottom: 0; z-index: 5; background: var(--xm-shw); opacity: 0; transition: opacity .35s; }
 .xshw.on { opacity: 1; }
-.xshw__scrim { position: absolute; left: 0; top: 0; right: 0; bottom: 0; }
+.xshw-scrim { position: absolute; left: 0; top: 0; right: 0; bottom: 0; }
 .xsh { position: absolute; left: 15rpx; right: 15rpx; bottom: 15rpx; display: flex; flex-direction: column; border-radius: var(--xm-r34); background: var(--xm-sh); -webkit-backdrop-filter: blur(23rpx) saturate(1.7) brightness(.86); backdrop-filter: blur(23rpx) saturate(1.7) brightness(.86); box-shadow: 0 46rpx 115rpx var(--xm-sh-sh); color: var(--xm-white); transform: translateY(110%); transition: transform .6s cubic-bezier(.22, 1.15, .36, 1); }
 .xshw.on .xsh { transform: none; }
 .xshw.out .xsh { transform: translateY(110%); transition: transform .3s ease-in; }

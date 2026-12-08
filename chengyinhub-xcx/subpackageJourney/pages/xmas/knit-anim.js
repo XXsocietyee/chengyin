@@ -50,9 +50,11 @@ function fabric(ctx, W, Hc, yoke, flipY) {
         const g = ctx.createLinearGradient(0, -R * 0.75, 0, R * 0.75);
         g.addColorStop(0, shade(base, hi * j)); g.addColorStop(0.45, shade(base, j)); g.addColorStop(1, shade(base, lo * j));
         ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(0, 0, S * 0.27, R * 0.78, 0, 0, 6.29); ctx.fill();
-        ctx.strokeStyle = shade(base, 1.35); ctx.globalAlpha = plain ? 0.1 : 0.18; ctx.lineWidth = 0.35;
-        for (let f = 0; f < 3; f++) { const o = (f - 1) * S * 0.08; ctx.beginPath(); ctx.moveTo(o, -R * 0.6); ctx.quadraticCurveTo(o + S * 0.06, 0, o, R * 0.6); ctx.stroke(); }
-        ctx.globalAlpha = 1;
+        if (!plain) {   // 纤维丝:原型每针都画;藏青平针上是 0.35px、10% 的线,看不出来,手机上省掉这 2.7 万笔,只留花带的
+          ctx.strokeStyle = shade(base, 1.35); ctx.globalAlpha = 0.18; ctx.lineWidth = 0.35;
+          for (let f = 0; f < 3; f++) { const o = (f - 1) * S * 0.08; ctx.beginPath(); ctx.moveTo(o, -R * 0.6); ctx.quadraticCurveTo(o + S * 0.06, 0, o, R * 0.6); ctx.stroke(); }
+          ctx.globalAlpha = 1;
+        }
         ctx.restore();
       }
     }

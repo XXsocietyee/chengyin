@@ -39,6 +39,7 @@ Page({
     flip: null,      // { title, sub }:选定路线后的毛衣翻板
     flipOn: false,
     flipGo: false,
+    flipPre: false,  // 翻起之前先立在 -88°(免得动画接手前闪一帧平的)
   },
   onLoad(options) {
     const id = String((options && options.city) || '')
@@ -113,7 +114,8 @@ Page({
     if (!d || !c || this._navigating || this.data.flip) return
     this._flipTopic = d.topicId
     this._flipGone = false
-    this.setData({ flip: { title: '圣诞颂歌', sub: c.name + ' · ' + d.name }, flipOn: false, flipGo: false }, () => {
+    const turn = !this.data.rm && typeof this.animate === 'function'
+    this.setData({ flip: { title: '圣诞颂歌', sub: c.name + ' · ' + d.name }, flipOn: false, flipGo: false, flipPre: turn }, () => {
       this._flipKnit()
       const settled = () => {
         if (this._flipGone || !this.data.flip) return
@@ -122,7 +124,7 @@ Page({
         this._flipGoT = setTimeout(() => { if (!this._flipGone) this.setData({ flipGo: true }) }, 400)
         this._flipAutoT = setTimeout(() => this.leaveFlip(), this.data.rm ? 2400 : 2600)
       }
-      if (this.data.rm || typeof this.animate !== 'function') { settled(); return }
+      if (!turn) { settled(); return }
       // 原型:rotateX −88° → 过头到 8°(78%)→ 放平,1100ms;透视 900px 写在 .xflip 上
       this.animate('#xflipP', [{ offset: 0, rotateX: -88, opacity: 0.2, ease: FLIP_EASE }, { offset: 0.78, rotateX: 8, opacity: 1, ease: FLIP_EASE }, { offset: 1, rotateX: 0, opacity: 1 }], 1100, settled)
     })
@@ -157,7 +159,7 @@ Page({
         knit.snow(ctx, flakes, W, H, still)
         if (!still) this._flipRaf = node.requestAnimationFrame(loop)
       }
-      loop()
+      try { loop() } catch (e) { knit.panel(ctx, W, H, safeTop / k, safeBottom / k) }   // 离屏画布贴不上来:直接铺毛衣,不落雪
     })
   },
   /** 翻走(点一下 / 到时间),再去这条路线的主题页 */
@@ -177,7 +179,7 @@ Page({
     const node = this._flipNode
     if (node && this._flipRaf && node.cancelAnimationFrame) node.cancelAnimationFrame(this._flipRaf)
     this._flipNode = null
-    if (this.data.flip) this.setData({ flip: null, flipOn: false, flipGo: false })
+    if (this.data.flip) this.setData({ flip: null, flipOn: false, flipGo: false, flipPre: false })
   },
   onUnload() {
     this._flipDead = true

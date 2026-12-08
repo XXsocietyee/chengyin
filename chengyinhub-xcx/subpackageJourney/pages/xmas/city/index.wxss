@@ -85,6 +85,7 @@ page { background: var(--xm-bg); height: 100%; overflow: hidden; }
 .xflip { position: fixed; left: 0; top: 0; right: 0; bottom: 0; z-index: 95; overflow: hidden; background: var(--xm-flip); perspective: 1731rpx; perspective-origin: 50% 100%; }
 .xm { --xm-flip: #0B1026; --xm-flip-card: rgba(10, 14, 36, .82); --xm-flip-sh: rgba(0, 0, 0, .35); --xm-flip-tsh: rgba(0, 0, 0, .55); --xm-flip-sub: rgba(247, 243, 234, .85); --xm-flip-ink: #121833; --xm-f36: 69rpx; } /* ds-ok 原型 .xflip / .xflip__t / .xflip__go 取值 */
 .xflip__p { position: absolute; left: 0; top: 0; right: 0; bottom: 0; transform-origin: 50% 100%; backface-visibility: hidden; }
+.xflip__p--pre { transform: rotateX(-88deg); opacity: .2; } /* 原型翻起的第一帧;this.animate 接手后由它写 */
 .xflip__knit { position: absolute; left: 0; top: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; }
 .xflip__t { position: absolute; left: 69rpx; right: 69rpx; top: 38%; z-index: 2; display: flex; flex-direction: column; align-items: center; padding: 42rpx 35rpx 38rpx; border-radius: var(--xm-r24); text-align: center; color: var(--xm-cream2); background: var(--xm-flip-card); box-shadow: 0 35rpx 77rpx var(--xm-flip-sh); opacity: 0; transform: translateY(23rpx); transition: opacity .7s, transform .7s; }
 .xflip__t.on { opacity: 1; transform: none; }
