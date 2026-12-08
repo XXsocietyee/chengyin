@@ -9,11 +9,12 @@
  *   圣诞  → knit:   只在第一章:整块毛衣针织面从底边翻起(原型 xmFlipUp)、标题卡 +「出发」,翻走以后接星尘三棱锥(原型 xmStart → chapterGate);之后各章直接是三棱锥
  *   老主题 / 没配外观 → dots:原来的圆点章节号 */
 
-/** look = { style, palette, legacy }。四档外观各走自己的门,不掉回圆点;没配 style / 老主题才是 dots。圣诞仍是针织翻面,不改成逐行织。 */
+/** look = { style, palette, legacy, gate? }。四档外观各走自己的门,不掉回圆点;没配 style / 老主题才是 dots。圣诞仍是针织翻面,不改成逐行织。
+ *  gate = 作者单选的章节开场款式(theme-look SKINS / skinOf),设了就用那一款(proto-1208 theme AU-X1)。 */
 function variantFor(look) {
   if (!look || look.legacy) return 'dots';
-  const st = String(look.style || '').trim().toUpperCase(), pal = String(look.palette || '').trim().toUpperCase();
-  if (st === 'STARDUST') return pal === 'XMAS' ? 'knit' : 'pyramid';
+  const st = String(look.gate || look.style || '').trim().toUpperCase(), pal = String(look.palette || '').trim().toUpperCase();
+  if (st === 'STARDUST') return pal === 'XMAS' && !look.gate ? 'knit' : 'pyramid';
   if (st === 'CYBER') return 'board';
   if (st === 'PAPER') return 'brush';
   if (st === 'SURVIVAL') return 'fog';

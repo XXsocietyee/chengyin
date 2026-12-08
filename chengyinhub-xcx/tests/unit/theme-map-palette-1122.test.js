@@ -43,7 +43,7 @@ test('normalize:map 只留四种合法值(大小写不敏感),错值 / 不传都
     assert.equal(look.normalizeLook({ style: 'CYBER', map: 2077 }).map, '2077');
     ['', 'night', null, undefined, {}, 1].forEach((m) => assert.equal('map' in look.normalizeLook({ style: 'CYBER', map: m }), false, String(m)));
     assert.equal('map' in look.normalizeLook(null), false);
-    assert.equal(look.serializeLook({ style: 'STARDUST' }), '', '没设 map 的默认外观仍存空串');
+    assert.equal('map' in JSON.parse(look.serializeLook({ style: 'STARDUST' })), false, '没设 map 不出现 map');   // audit AU-X3:明确选了星尘也存(否则玩家页当老主题)
     assert.equal(JSON.parse(look.serializeLook({ style: 'PAPER', map: '2077' })).map, '2077');
   });
 });

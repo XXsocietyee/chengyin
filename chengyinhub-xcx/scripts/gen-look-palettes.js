@@ -58,7 +58,7 @@ const PAL = {
 };
 // 每种风格的五档叫什么(原型 palettes.js PAL_LABELS;星尘仍是颜色名)
 const LABELS = {
-  STARDUST: { DEFAULT: '黑', BLUE: '绿', RED: '红', YELLOW: '黄', WHITE: '白', XMAS: '圣诞' },
+  STARDUST: { DEFAULT: '黑', BLUE: '松绿', RED: '红', YELLOW: '黄', WHITE: '白', XMAS: '圣诞' },
   PAPER: { DEFAULT: '乌金笺', BLUE: '牛皮纸', RED: '红格信笺', YELLOW: '旧纸', WHITE: '宣纸' },
   SURVIVAL: { DEFAULT: '雷暴', BLUE: '雪', RED: '雨', YELLOW: '晴', WHITE: '雾' },
   CYBER: { DEFAULT: '夜晚', BLUE: '阴天', RED: '黎明', YELLOW: '黄昏', WHITE: '白天' },
@@ -70,7 +70,7 @@ const BASE = {
   SURVIVAL: '--lk-fd:-apple-system,"PingFang SC","Helvetica Neue",sans-serif; --lk-fw:700; --lk-ls:.12em; --lk-fs:-apple-system,"PingFang SC",sans-serif; --lk-fm:Menlo,"SF Mono",monospace; --lk-r:4rpx; --lk-rb:4rpx; --lk-cut:polygon(0 6rpx,14rpx 0,calc(100% - 32rpx) 0,100% 12rpx,100% calc(100% - 18rpx),calc(100% - 12rpx) 100%,22rpx 100%,0 calc(100% - 8rpx));',
   CYBER: '--lk-fd:-apple-system,"PingFang SC","Helvetica Neue",sans-serif; --lk-fw:800; --lk-ls:.08em; --lk-fs:-apple-system,"PingFang SC",sans-serif; --lk-fm:Menlo,"SF Mono",monospace; --lk-r:0rpx; --lk-rb:0rpx; --lk-cut:polygon(0 0,calc(100% - 24rpx) 0,100% 24rpx,100% 100%,24rpx 100%,0 calc(100% - 24rpx));',
 };
-const STYLE_NAME = { STARDUST: '星尘', PAPER: '纸本', SURVIVAL: '末世', CYBER: '夜城' };
+const STYLE_NAME = { STARDUST: '星尘', PAPER: '纸本', SURVIVAL: '末世', CYBER: '城市' };
 
 // ---------- 颜色运算(WCAG 2.x) ----------
 const rgb = (hex) => { const n = parseInt(hex.slice(1), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; };
