@@ -147,7 +147,7 @@ const SAMPLE = {
   hidden: ['hiddenObject', { title: '在图里找到藏起来的猫', imageUrl: '', hotspots: [{ label: '猫' }] }],
   predict: ['predict', { question: '明天下午三点，团长会出现在哪条街？', options: [{ key: 'a', label: '永嘉路' }, { key: 'b', label: '襄阳南路' }, { key: 'c', label: '建国西路' }] }],
   random: ['random', { deckName: '翻一张，完成卡上的任务', cards: [{ text: '找一扇蓝色的门，拍下来' }, { text: '问一位路人：这条路以前叫什么？' }, { text: '在梧桐下站一分钟，听听风' }, { text: '找到一块写着年份的门牌' }] }],
-  profile: ['profile', { title: '给自己建一份档案', questions: [{ key: 'code', kind: 'text', label: '你的代号', placeholder: '比如：夜行者', maxLength: 12 }, { key: 'want', kind: 'text', label: '你最想找回的东西', placeholder: '比如：一封信', maxLength: 12 }] }],
+  profile: ['profile', { title: '给自己建一份档案', questions: [{ key: 'code', kind: 'text', label: '你的代号', placeholder: '比如：夜行者', maxLength: 12 }, { key: 'want', kind: 'text', label: '你最想找回的东西', placeholder: '比如：一封信', maxLength: 12 }, { key: 'pace', kind: 'text', label: '你走路快还是慢', placeholder: '快 / 慢', maxLength: 12 }] }],
   note: ['note', { title: '给下一个走到这里的人留一句话', presets: ['抬头看屋檐', '慢一点走', '右手边有惊喜', '这里的风很好'] }],
   mixer: ['mixer', { title: '这首老歌里，哪一轨被静音了？', tracks: [{ label: '钢琴' }, { label: '小号' }, { label: '鼓' }, { label: '人声' }] }],
   bingo: ['bingo', {}],
@@ -179,6 +179,27 @@ const VIEW_SEG = {
   album: ['album', { images: [] }],
 };
 
+const BINGO_DEMO = { title: '走到一处点亮一格，连成一线就换奖', cells: ['永嘉路', '慎成里', '嘉澜庭', '襄阳南路', '步高里', '建国西路', '陕西南路', '衡山路', '复兴中路'], lit: [0, 1, 4] };
+
+/* 呈现方式(原型 games.js modeOf):KIT_FULL → 整屏;KIT_POP → 居中弹层;其余 → 阅读页正文里的一张内嵌卡。
+ * 小程序里同一份名单在 pages/play/utils/story-kit-card.js(KIT_FULLSCREEN_FROM_CARD / KIT_POP_FROM_CARD),这里直接读它,不另抄一份。
+ * 内嵌档的摆法与玩家页一致:playKit.show = false 时,正文流里 kind:'kit' 那一段渲染 <cy-playkit inline>(index.wxml)。 */
+function presentOf(kit) {
+  const card = require('../pages/play/utils/story-kit-card.js');
+  const type = kit && kit.type;
+  if (card.KIT_FULLSCREEN_FROM_CARD.indexOf(type) >= 0) return 'full';
+  if (card.KIT_POP_FROM_CARD.indexOf(type) >= 0) return 'pop';
+  // 拍物成卡是盖在故事上的取景卡(分发器里 mode === 'CARD' && !inline 才走它),不进正文流
+  if (type === 'photocheck' && kit.mode === 'CARD') return 'full';
+  return 'inline';
+}
+/** 交给页面的 setData 补丁:整屏 / 弹层走外壳 #playKit;内嵌把正文换成只有这一段玩法卡(原型 tryGame 的内嵌档也是顶栏下只有这一张卡) */
+function gamePatch(kit, forceFull) {
+  const present = forceFull ? 'full' : presentOf(kit);
+  if (present !== 'inline') return { present, data: { playKit: { show: true, kit, readyForBase: false } } };
+  return { present, data: { playKit: { show: false, kit, readyForBase: false, card: false, pop: false }, readSkip: true, chapterParas: [{ i: 0, kind: 'kit', d: 0 }] } };
+}
+
 function kitFor(key, opts) {
   const o = opts || {};
   if (GAME_KEYS.indexOf(key) < 0) throw new Error('unknown game ' + key);
@@ -188,7 +209,8 @@ function kitFor(key, opts) {
     const [seg, cfg] = VIEW_SEG[key];
     const { pickPlayKit } = require('../pages/play/utils/playkit-view.js');
     const segVal = Object.assign({}, cfg);
-    if (key === 'album') segVal.images = [img('a.jpg'), img('b.jpg')].filter(Boolean);
+    // 原型 DEMO.album 是 4 张(imgs: [0, 1, 2, 3]);_fixtures/parity 下有几张用几张
+    if (key === 'album') { segVal.title = '翻一翻这一路的旧照片'; segVal.images = [img('a.jpg'), img('b.jpg'), img('c.jpg'), img('d.jpg')].filter(Boolean); }
     const view = { sessionId: 'harness', version: 1, status: 'RUNNING', config: key === 'album' ? { outcomeRulesVersion: 1 } : {}, playKit: { [seg]: segVal } };
     kit = pickPlayKit(view, new Date());
   } else {
@@ -204,6 +226,10 @@ function kitFor(key, opts) {
     }
   }
   if (!kit) throw new Error('no kit for ' + key);
+  // 九宫格:编辑器试玩的构造器自带一副「老张咖啡…」示例盘;对比原型要用原型 DEMO.bingo 的题面、地名和已点亮的三格(lit: [0, 1, 4])
+  // 相册:会话视图给出的是「玩家补照片」的相册(images 空、要上传);原型 DEMO.album 是翻看作者放的 4 张 —— 把作者图当作要翻的那几张,不出上传入口
+  if (key === 'album') Object.assign(kit, { title: '翻一翻这一路的旧照片', images: (kit.images && kit.images.length) ? kit.images : (kit.authorImages || []), completionEnabled: false });
+  if (key === 'bingo') Object.assign(kit, { title: BINGO_DEMO.title, cellSpecs: BINGO_DEMO.cells.map((t) => ({ t, how: '' })), filledPositions: BINGO_DEMO.lit.slice() });
   return Object.assign(kit, { sessionId: kit.sessionId || 'harness', version: kit.version || 1, present: kit.present || 'full', harnessKey: key });
 }
 
@@ -268,6 +294,7 @@ function plan(env) {
 }
 
 module.exports = {
+  presentOf, gamePatch, BINGO_DEMO,
   STATES, THEME_KEYS, KIT_GROUPS, GAME_KEYS, PHASES, STATE_STEPS, NO_VERDICT,
   parseList, themeKeys, stateList, gameList, phaseList, shotName, gameShotName, lookShotName, lookSlug,
   parseLook, lookMatrix, isLoopback, syntheticTopic, kitFor, verdictPatch, plan, main: (env) => main(env),
@@ -409,13 +436,15 @@ async function shootGames(mp, OUT, env, manifest) {
       await freshPreview(mp, topic);
       // 先到阅读页(外观 / 章节配色已落),再把 kit 交给整屏玩法外壳 #playKit(index.wxml cy-playkit)
       for (const st of ['startIntro', 'skipFly', 'awaitGate', 'continueGate', ['wait', 1000]]) await runStep(mp, st);
-      await mp.evaluate((k) => { const p = getCurrentPages().slice(-1)[0]; p.setData({ playKit: { show: true, kit: k, readyForBase: false } }); }, kit);
+      // 2026-12-08:按原型 modeOf 分档(GAME_MODE=full 可强制回到一律整屏的旧拍法);内嵌档的 kit 放进正文流,不再交给整屏外壳
+      const gp = gamePatch(kit, env.GAME_MODE === 'full');
+      await mp.evaluate((d) => { const p = getCurrentPages().slice(-1)[0]; p.setData(d); }, gp.data);
       await sleep(900);
       if (phase !== 'start') { await mp.evaluate((pt) => { const p = getCurrentPages().slice(-1)[0]; p.setData({ 'playKit.kit': Object.assign({}, p.data.playKit.kit, pt) }); }, patch); await sleep(1400); }
       await assertPreview(mp);
       const name = gameShotName(look, key, phase);
       await mp.screenshot({ path: path.join(OUT, name + '.png') });
-      manifest.push({ name, key, phase, type: kit.type, notes: [] });
+      manifest.push({ name, key, phase, type: kit.type, present: gp.present, notes: [] });
       console.log('shot', name);
     }
   }

@@ -72,3 +72,32 @@ test('生产护栏:只有回环地址算安全', () => {
   for (const u of ['http://127.0.0.1:8080', 'http://localhost/api', 'ws://127.0.0.1:9451', 'http://[::1]:80/x']) assert.equal(h.isLoopback(u), true, u);
   for (const u of ['', 'https://api.example.com', 'http://127.0.0.1.example.com', 'https://localhost.evil.com', 'http://10.0.0.1']) assert.equal(h.isLoopback(u), false, u);
 });
+
+test('玩法呈现方式跟原型 modeOf:整屏 / 弹层 / 内嵌三档,名单读玩家页 story-kit-card.js;内嵌档的 kit 放进正文流而不是整屏外壳(2026-12-08 games-r2 反馈)', () => {
+  const present = (k) => h.presentOf(h.kitFor(k));
+  // 原型 games.js:KIT_FULL = album shake react countdown predict random stopwatch hidden;KIT_POP = branch
+  for (const k of ['album', 'shake', 'react', 'countdown', 'predict', 'random', 'stopwatch', 'hidden']) assert.equal(present(k), 'full', k);
+  assert.equal(present('branch'), 'pop');
+  for (const k of ['qaPick', 'qaText', 'music', 'hangman', 'sort', 'match', 'classify', 'barter', 'estimate', 'pricePair', 'profile', 'note', 'mixer', 'bingo']) assert.equal(present(k), 'inline', k);
+  assert.equal(present('objectCard'), 'full', '拍物成卡是盖在故事上的取景卡');
+  const inl = h.gamePatch(h.kitFor('sort'));
+  assert.equal(inl.present, 'inline');
+  assert.equal(inl.data.playKit.show, false, '内嵌:playKit.show = false,正文流里的 kind:kit 段渲染 <cy-playkit inline>');
+  assert.deepEqual(inl.data.chapterParas, [{ i: 0, kind: 'kit', d: 0 }]);
+  assert.equal(inl.data.readSkip, true);
+  const full = h.gamePatch(h.kitFor('predict'));
+  assert.equal(full.data.playKit.show, true); assert.equal(full.data.chapterParas, undefined);
+  assert.equal(h.gamePatch(h.kitFor('sort'), true).data.playKit.show, true, 'GAME_MODE=full 回到一律整屏');
+  assert.match(require('node:fs').readFileSync(require('node:path').join(__dirname, '../../pages/play/index.wxml'), 'utf8'),
+    /<cy-playkit wx:else kit="\{\{playKit\.kit\}\}" show="\{\{!\(playKit\.show && !playKit\.pop\)\}\}" inline="\{\{true\}\}"/, '玩家页内嵌段的写法变了,gamePatch 要跟着改');
+});
+
+test('演示内容跟原型 DEMO:九宫格是九个地名 + 已点亮 0/1/4,建档三项,相册最多四张', () => {
+  const b = h.kitFor('bingo');
+  assert.equal(b.title, '走到一处点亮一格，连成一线就换奖');
+  assert.deepEqual(b.cellSpecs.map((c) => c.t), ['永嘉路', '慎成里', '嘉澜庭', '襄阳南路', '步高里', '建国西路', '陕西南路', '衡山路', '复兴中路']);
+  assert.deepEqual(b.filledPositions, [0, 1, 4]);
+  assert.deepEqual(h.kitFor('profile').questions.map((q) => q.label), ['你的代号', '你最想找回的东西', '你走路快还是慢']);
+  const al = h.kitFor('album', { img: (n) => 'http://x/' + n });
+  assert.equal(al.images.length, 4);
+});

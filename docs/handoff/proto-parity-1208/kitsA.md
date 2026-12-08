@@ -134,6 +134,7 @@
 
 - `pages/playkit/style/{gk-kit,gk-looks,gameskin,gk-frame,letter-pool}.wxss`、`pages/playkit/components/gk-mark/index.wxss`
 - `pages/playkit/utils/{gk-result,mistake-cooldown}.js`(ROUND2 指给本车道),新增 `utils/{gk-inline,gk-answer}.js`
+- `scripts/_shot_states.js`(玩法模式的呈现方式与演示内容,见「对 games-r2 的回应」)、`scripts/shared-copies.json`(撤掉玩法分包的 cy-illus 副本登记)
 - 上面列出的单测。**没有动** `pages/playkit/components/play-stage/**`、分发器 `playkit/**`、`pages/play/index.*`、`app.json`、`scripts/baselines/package-size.json`;没有新增图片(所以没有 OSS 清单)。
 
 ## 检查结果
@@ -157,6 +158,15 @@ head `fc19a2b9`(已合入当时最新的 master),工作区不动的情况下跑�
 2. **列表为空(sort / barter / profile)**:用线上分发器的属性绑定 + master 上 `_shot_states.js` 的 SAMPLE 题面,在 node 里把 23 个组件各挂了一遍(桩运行时):当前分支头上 sort 出 4 行、barter 3 个交换项、profile 2 个输入、match 4+4、classify 3 箱 6 项,观察器都不抛错。预览拍的那一刻(约 15:10 UTC)我的分支上正好是几次「进行中快照」推送(14:50–15:05,四个核对代理还在改同一批文件),很可能拍到了改到一半的代码。请用当前分支头重拍。
 3. **呈现方式**:小程序里内嵌 / 弹层 / 整屏的名单在 `pages/play/utils/story-kit-card.js`(`KIT_FULLSCREEN_FROM_CARD` = album、ballshake、reaction、countdown、predict、random、stopwatch、hidden;`KIT_POP_FROM_CARD` = branch),与原型 `KIT_FULL` / `KIT_POP` 逐项相同。sort、music 看起来是整屏,是因为 master 上的 `_shot_states.js` 对每个玩法都是 `p.setData({ playKit: { show: true, kit } })` —— 一律交给整屏外壳 `#playKit`,没有走故事流里的内嵌卡。要比内嵌卡,脚本需要把 kit 放进阅读页当前站再拍(脚本归 harness 车道,带 kitFixture 的那一版没有推到任何分支,我没有改)。
 4. **album 只有一个按钮**:SAMPLE 里 `album.images` 只有 `_fixtures/parity` 下存在的 a.jpg / b.jpg,目录不在仓库里时是空数组;组件在没有图时不出「上一张 / 下一张」和页码(有图就出)。给 4 张图(原型 DEMO 是 4 张)即可。
+
+## 对 games-r2(FEEDBACK-games-r2.md)的回应
+
+r2 表里星尘那一列的数字与 r1 逐位相同(sort 37.41、qaPick 6.81 …),截图上的时钟是 6:55–7:21(约 14:55–15:21 UTC),也就是说星尘没有重拍,末世 / 城市是在我修掉 `gk-answer.js`(15:17 UTC,`0fe243f3`)之前或同时拍的。看了 pair-sample、末世 sort、城市 qaPick 三张图,现象和 r1 一样。**以下都没有在开发者工具里验证过。**
+
+1. **呈现方式(已改拍摄脚本)**:玩家页本来就按原型 `modeOf` 分三档(名单在 `story-kit-card.js`,与原型 `KIT_FULL` / `KIT_POP` 逐项相同):`playKit.show = false` 时,正文流里 `kind:'kit'` 那一段渲染 `<cy-playkit inline>`。之前所有玩法看起来都是整屏,是因为 `scripts/_shot_states.js` 对每个玩法都 `setData({ playKit: { show: true, kit } })`。现在脚本新增 `presentOf(kit)` / `gamePatch(kit)`:整屏 / 弹层照旧走外壳;内嵌档改成 `playKit.show = false` + 把正文换成只有这一段玩法卡(`chapterParas: [{ kind: 'kit' }]`、`readSkip: true`),与原型 `tryGame` 内嵌档「顶栏下只有这一张卡」对应。`GAME_MODE=full` 可回到一律整屏的旧拍法。manifest 多了一列 `present`。**风险**:章首标题(`.chh`)还在正文顶上,会比原型多一行;正文逐行显现的逻辑我只用 `readSkip` 关掉,没实机看过这张卡是否第一帧就可见。
+2. **演示内容(已改拍摄脚本)**:九宫格换成原型 DEMO 的题面、九个地名和已点亮的 0 / 1 / 4(之前用的是编辑器试玩自带的「老张咖啡…」一盘,而截图里连这盘的字也没出来,见第 3 条);建档补上第三项「你走路快还是慢」;相册改成翻看 4 张作者图、不出上传入口(会话视图构造出来的是「玩家补照片」的相册,所以之前是一个空框 + 上传钮)。相册 / 找东西 / 猜图的图片仍取决于 `_fixtures/parity` 里有没有文件。
+3. **列表内容为空(未解决,需要主车道看一眼控制台)**:sort 没有行、match 没有块、classify 没有卡和箱、barter 没有物品、profile 没有输入框、bingo 的格子没有字 —— 共同点是「直接绑定的属性(题目)出来了,由 `observers` 从数组属性派生出来的数据全没有」。我核对过:① 每一次推送里 sort 的 JS 都是自洽的(不是拍到改了一半);② 用线上分发器的绑定 + SAMPLE 题面在 node 里把 23 个组件挂了一遍,派生数据都在、观察器不抛错;③ 这些组件不引用出过问题的 `gk-answer.js`。所以原因要么在真机运行时(观察器抛了我本地桩看不到的错),要么在预览包的合并结果里。**请在开发者工具里打开 sort,把控制台第一条报错贴给我**;在那之前我没有可改的依据,不想盲改 23 个组件。
+4. qaPick / music / predict 整屏空白对应 `gk-answer.js` 的问题,`0fe243f3` 之后应当恢复,需重拍确认。
 
 ## 需要主车道决定
 
