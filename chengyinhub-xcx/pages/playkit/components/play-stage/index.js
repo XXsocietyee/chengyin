@@ -122,7 +122,8 @@ function cardOfHost(comp) {
     if (typeof owner.data.lookClass === 'string') { lookClass = owner.data.lookClass; break; }
   }
   const card = !!(inline && kit && CARD_TYPES[kit.type]);
-  return { card, label: card ? kitLabel(kit) : '', kind: card ? kitKind.kindOf(kit) : '', look: gkLookClass(lookClass) };
+  /* inl:内嵌但卡不是台面画的(「互动」组自己的 .gk)—— gk-looks.wxss 按 .gk-inl 把那张卡也接到逐外观卡面上 */
+  return { card, inl: !!(inline && kit && !card), label: card ? kitLabel(kit) : '', kind: card ? kitKind.kindOf(kit) : '', look: gkLookClass(lookClass) };
 }
 
 /* 烧穿那一下的时长,与 WXSS 里 burnaway 同值;两边错开会出现「烧完了还停在黑屏上」 */
@@ -182,6 +183,7 @@ Component({
     cardLabel: '',
     cardKind: '',
     gkLook: '',
+    gkInl: false,
     // 判定圈(原型 dither.js .dring):对 = 彩虹边亮一下,错 = 红边;只在卡框里
     ringOn: false,
     ringBad: false,
@@ -197,7 +199,8 @@ Component({
       if (head !== this.data.head) this.setData({ head });
       const kind = show && head ? kindOfHost(this) : '';
       if (kind !== this.data.kind) this.setData({ kind });
-      const c = show ? cardOfHost(this) : { card: false, label: '', kind: '', look: '' };
+      const c = show ? cardOfHost(this) : { card: false, inl: false, label: '', kind: '', look: '' };
+      if (c.inl !== this.data.gkInl) this.setData({ gkInl: c.inl });
       if (c.card !== this.data.card || c.label !== this.data.cardLabel || c.kind !== this.data.cardKind || c.look !== this.data.gkLook) {
         this.setData({ card: c.card, cardLabel: c.label, cardKind: c.kind, gkLook: c.look });
       }

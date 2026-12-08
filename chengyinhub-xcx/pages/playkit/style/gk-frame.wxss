@@ -10,6 +10,7 @@
   background-color: var(--gk-card);
   box-shadow: 0 35rpx 77rpx rgba(0, 0, 0, .28);                      /* ds-ok 原型 0 18px 40px */
   color: var(--gk-ink);
+  -webkit-backdrop-filter: var(--gk-bd, none); backdrop-filter: var(--gk-bd, none);   /* 末世:卡后磨砂(原型 games.css:908) */
 }
 .gk-look--stardust.st.gk-card,
 .gk-look--stardust.gk-entry {

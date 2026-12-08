@@ -27,11 +27,22 @@
   -webkit-overflow-scrolling: touch;
   padding: var(--gkb-pad, var(--pk-top, 208rpx) 44rpx calc(80rpx + env(safe-area-inset-bottom)));   /* ds-ok 原型 .gk--full 104px 22px 40px */
   border-radius: var(--gkb-r, 0);
-  background: var(--gkb-bg, transparent);
+  background-color: var(--gkb-bg, transparent);
+  background-image: var(--gkb-bgi, none); background-size: var(--gkb-bgs, auto); background-repeat: no-repeat;   /* 逐外观卡面(gk-looks.wxss .gk-inl.*) */
+  -webkit-backdrop-filter: var(--gkb-bd, none); backdrop-filter: var(--gkb-bd, none);
   box-shadow: var(--gkb-sh, none);
   color: var(--gk-ink);
   text-align: left;
 }
+
+/* 内嵌卡的逐外观边饰(原型 .gk--inline::after / ::before;--gkb-edge / --gkb-strip 由 gk-looks.wxss 在内嵌 + 该外观时给 "",否则不生成) */
+.gk::after {
+  content: var(--gkb-edge, none); position: absolute; left: 0; top: 0; right: 0; bottom: 0; border-radius: inherit; border: 1px solid transparent; pointer-events: none;
+  opacity: var(--gkb-edge-o, 1); filter: var(--gkb-edge-f, none);
+  background: conic-gradient(from 200deg, rgba(255,255,255,.34), rgba(150,190,255,.38), rgba(205,150,255,.32), rgba(255,170,200,.3), rgba(255,226,160,.3), rgba(160,255,220,.3), rgba(255,255,255,.34)) border-box; /* ds-ok 原型星尘虹彩发丝边 */
+  -webkit-mask: linear-gradient(#000 0 0) padding-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; /* ds-ok 遮罩色 */
+}
+.gk::before { content: var(--gkb-strip, none); position: absolute; left: 35rpx; right: 115rpx; top: 0; height: 10rpx; opacity: .85; pointer-events: none; background: repeating-linear-gradient(-45deg, var(--gk-hi) 0 13rpx, transparent 13rpx 27rpx); } /* 原型末世警示斜纹 18 / 60 / 5px */
 
 /* 右上角种类角标(原型 .gk__ic 32px / 16px):整屏时台面抬头已有同一枚,这里只在内嵌显示 */
 .gk__ic.gk-badge {
@@ -87,7 +98,8 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  border-radius: var(--cy-radius-pill);
+  border-radius: var(--gk-btn-r, var(--cy-radius-pill));   /* 纸本 4px / 城市 8px(gk-looks.wxss) */
+  clip-path: var(--gk-clip, none);                           /* 末世:左上切角 */
   background: var(--gk-tile);
   color: var(--gk-ink);
   font-size: var(--cy-type-body);
@@ -316,7 +328,7 @@
 .g-btn.gk-btn.g-btn--disabled { background: var(--gk-hi); color: var(--gk-on); opacity: .55; box-shadow: none; }
 .g-btn.gk-btn--sec { background: var(--gk-tile); color: var(--gk-ink); font-weight: 600; }
 .gk-acts { display: flex; gap: 19rpx; margin-top: 35rpx; width: 100%; } /* ds-ok 原型 .acts 10px / 18px */
-.gk-act { flex: 1; height: 96rpx; border-radius: 48rpx; display: flex; align-items: center; justify-content: center; background: var(--gk-tile); color: var(--gk-ink); font-size: var(--gk-fs-btn); font-weight: 600; } /* ds-ok 原型 .sbtn2 */
+.gk-act { flex: 1; height: 96rpx; border-radius: var(--gk-btn-r, 48rpx); clip-path: var(--gk-clip, none); display: flex; align-items: center; justify-content: center; background: var(--gk-tile); color: var(--gk-ink); font-size: var(--gk-fs-btn); font-weight: 600; } /* ds-ok 原型 .sbtn2 */
 .gk-act.is-off { opacity: .55; }
 
 /* ---------- 输入(原型 .gin) ---------- */
@@ -335,3 +347,6 @@
 .so .so__row,
 .bt .bt__offer { border-radius: var(--gk-bin-r, 27rpx); }
 
+
+/* 末世:选项 / 按钮 / 排序行 / 换物出价 / 输入左上切一个 10px 的角(原型 gameskin.css:159;--gk-clip 只在末世有值) */
+.opt, .gin, .gk-opt, .g-btn.gk-btn, .gk-gin, .so .so__row, .bt .bt__offer { clip-path: var(--gk-clip, none); }
