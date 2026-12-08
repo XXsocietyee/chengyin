@@ -27,6 +27,8 @@ function attach(relativePath, windowInfo, capsule, legacyApi = false) {
       if (request.endsWith('native-back-guard.js')) return { withNativeBackGuard: (definition) => definition }
       // 2026-12-05 弹层高度跟内容走:cy-sheet / cy-modal 多挂一个 behavior 与 relations,沙箱里给空的
       if (request.endsWith('behaviors/content-fit.js')) return { contentFit: {}, popupRelations: () => ({}) }
+      // proto/pop-1208:剧情全文卡带外观时用原型底部卡材质(毛边 / 起点两个纯函数模块),沙箱里用真模块
+      if (/components\/proto-pop\/(deckle|origin)\.js$/.test(request)) return require('../../components/proto-pop/' + request.split('/').pop())
       throw new Error('Unexpected dependency: ' + request)
     },
   }

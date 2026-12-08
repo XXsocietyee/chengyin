@@ -55,10 +55,10 @@
     "cy-look-transition": "/pages/play/components/look-transition/index",
     "cy-illus": "/pages/play/components/cy-illus/index",
     "proto-bag": "/pages/playkit/components/proto-bag/index",
+    "proto-pop": "/components/proto-pop/index",
     "cy-frames": "/pages/play/components/cy-frames/index",
     "cy-route-fly": "/pages/play/components/route-fly/index",
-    "cy-map-popup": "/pages/play/components/map-popup/index",
-    "proto-pop": "/components/proto-pop/index"
+    "cy-map-popup": "/pages/play/components/map-popup/index"
   },
   "componentPlaceholder": {
     "cy-slide-confirm": "view",

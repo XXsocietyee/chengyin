@@ -5,6 +5,7 @@
  *   <tools-sheet class="tsh-host" show="{{sessionToolsOpen}}" out="{{toolsOut}}" look="{{lookClass}}" title="{{topicName}}"
  *                reduced-motion="{{reducedMotion}}" bind:close="toggleSessionTools"> …行… </tools-sheet> */
 const { recordPressOrigin } = require('../../../../components/proto-pop/origin.js');
+const modal = require('../../../../utils/modal.js');
 
 function pageOf(comp) {
   const seen = [];
@@ -54,6 +55,14 @@ Component({
       const page = pageOf(this);
       if (page && typeof page.onPressOrigin === 'function') page.onPressOrigin(r);
       else recordPressOrigin(page || this, r);
+    },
+    /* 原型 leaveConfirm:先问一句(弹窗按外观换皮),确认后走页面原有的返回 */
+    onLeave() {
+      const page = pageOf(this);
+      if (!page || typeof page.goBackDetail !== 'function') return;
+      this.triggerEvent('close', {});
+      modal.show({ title: '回到主题列表？', content: '进度会保存在这一站，回来时从这里继续。', cancelText: '留在故事里', confirmText: '回到主题',
+        success: (res) => { if (res && res.confirm) page.goBackDetail(); } });
     },
     openSettings() {
       clearTimeout(this._setT);

@@ -33,8 +33,9 @@ test('CG-ALL-25 章节门开着时弹窗压在门(130)之上并用近乎不透�
   assert.match(mask[1], /rgba\(8,8,8,\.96\)/)
   const sheet = css.match(/\.play--gate \.sheet,[^{]*\{([^}]*)\}/)
   assert.match(sheet[1], /z-index:132/)
-  for (const sel of ['.gp2mask', '.finmask', '.chpick-mask']) assert.ok(mask[0].includes('.play--gate ' + sel), sel)
-  for (const sel of ['.gp2', '.finsheet', '.chpick']) assert.ok(sheet[0].includes('.play--gate ' + sel), sel)
+  // proto/pop-1208:选章是 proto-pop(自带遮罩与层级),.chpick 样式已删
+  for (const sel of ['.gp2mask', '.finmask']) assert.ok(mask[0].includes('.play--gate ' + sel), sel)
+  for (const sel of ['.gp2', '.finsheet']) assert.ok(sheet[0].includes('.play--gate ' + sel), sel)
 })
 
 // 从页面源码里按花括号配平取出一个方法,包成对象方法真调(不加载整页)
