@@ -93,7 +93,8 @@ function cardOfHost(comp) {
       break;
     }
   }
-  const card = !!(inline && kit && CARD_TYPES[kit.type]);
+  /* kitsB r4:拍照打卡(qa 拍照档)与拍照审核一样是原型的取景卡 .pvpop,不套 .gk--inline 卡框 */
+  const card = !!(inline && kit && CARD_TYPES[kit.type]) && !(kit.type === 'qa' && String(kit.mode || '').toLowerCase() === 'shot');
   return { card, label: card ? kitLabel(kit) : '', kind: card ? kitKind.kindOf(kit) : '', look: gkLookClass(lookClass), inline: inline === true, world, full: inline !== true && kit ? (FULL_LABEL[kit.type] || '') : '', fullKind: inline !== true && kit && FULL_LABEL[kit.type] ? kitKind.kindOf(kit) : '' };
 }
 
