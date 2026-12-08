@@ -5222,7 +5222,7 @@ Page({
       // 作者配得再对,一取这个名字就被顶掉,看到的仍是写死在 JS 里的那份。
       that._topicAudioUrl = d.topicAudioUrl || '';
       that.setData({
-        loading: false, emptyTip: '', emptyKind: '', topicId: d.topicId || '', companionInfo: kitCard.companionOf(d.topicId, d.companion), topicName, topicDesc: d.topicDesc || '', topicCover: d.topicCover || '', topicAiGenerated: d.topicAiGenerated === true,
+        loading: false, emptyTip: '', emptyKind: '', topicId: d.topicId || '', companionInfo: kitCard.companionOf(d.topicId, d.companion, themeLook.normalizeLook(d.look)), topicName, topicDesc: d.topicDesc || '', topicCover: d.topicCover || '', topicAiGenerated: d.topicAiGenerated === true,
         narrationAvailable: hasVoice(d, nodes), musicAvailable: hasMusic(d),
         mode, playContact: playOverlays.contact(d.contact), packOpen: skipPack || that.data.packOpen, headIn: skipPack || that.data.headIn,
         modeLabel: mode == 2 ? '自由探索' : '城市定向',
@@ -5331,7 +5331,7 @@ Page({
     that._passExpiresAt = d.expiresAt || '';
     that._topicAudioUrl = d.topicAudioUrl || '';
     this.setData({
-      loading: false, emptyTip: '', emptyKind: '', topicId: d.topicId || '', companionInfo: kitCard.companionOf(d.topicId, d.companion), topicName: d.topicName || this._entryTopicName || '', topicDesc: d.topicDesc || '', topicCover: d.topicCover || '', topicAiGenerated: d.topicAiGenerated === true, mode,
+      loading: false, emptyTip: '', emptyKind: '', topicId: d.topicId || '', companionInfo: kitCard.companionOf(d.topicId, d.companion, themeLook.normalizeLook(d.look)), topicName: d.topicName || this._entryTopicName || '', topicDesc: d.topicDesc || '', topicCover: d.topicCover || '', topicAiGenerated: d.topicAiGenerated === true, mode,
       narrationAvailable: hasVoice(d, nodes), musicAvailable: hasMusic(d),
       modeLabel: mode == 2 ? '自由探索' : '城市定向', packOpen: skipPack || that.data.packOpen, headIn: skipPack || that.data.headIn,
       routeNotice: that._routeNoticeForState(routeState),
@@ -10734,12 +10734,16 @@ Page({
   openSettlement() {
     if (this.data.isPreview || this.data.isMock || !this.data.allDone) return;
     const q = this._runQuery(false);
-    if (q) wx.navigateTo({ url: '/subpackageJourney/pages/settle/index?' + q });
+    if (!q || this._navLock) return;   // audit AU-B3:成绩 / 战报连点只压一页(锁到这次跳转结束)
+    this._navLock = true;
+    wx.navigateTo({ url: '/subpackageJourney/pages/settle/index?' + q, complete: () => { this._navLock = false; } });
   },
   openRunReport() {
     if (this.data.isPreview || this.data.isMock) return;
     const q = this._runQuery(true);
-    if (q) wx.navigateTo({ url: '/subpackageJourney/pages/report/index?' + q });
+    if (!q || this._navLock) return;   // audit AU-B3
+    this._navLock = true;
+    wx.navigateTo({ url: '/subpackageJourney/pages/report/index?' + q, complete: () => { this._navLock = false; } });
   },
 });
 

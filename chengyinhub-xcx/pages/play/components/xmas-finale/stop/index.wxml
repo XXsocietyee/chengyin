@@ -21,5 +21,11 @@
       </view>
     </block>
     <view wx:else class="xnx__r xnx__r--done"><cy-icon class="xnx__ok" name="check" size="30" /><text>{{stop.okText}}</text></view>
+    <text wx:if="{{stop.done && stop.sit}}" class="xnx__sit">{{stop.sit}}</text>
+  </view>
+  <!-- 徽章条(原型 .xbadge):拍完这一站从顶上落下来,2.6s 后收走 -->
+  <view wx:if="{{badgeShow}}" class="xbadge {{badgeOn ? 'on' : ''}}" role="status" aria-label="获得徽章：{{stop.badge}}">
+    <text class="xbadge__i">{{stop.badgeNo}}</text>
+    <view class="xbadge__d"><text class="xbadge__k">获得徽章 · {{stop.badgeGot}} / {{stop.badgeTotal}}</text><text class="xbadge__b">{{stop.badge}}</text></view>
   </view>
 </view>

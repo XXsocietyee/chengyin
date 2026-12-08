@@ -286,7 +286,7 @@ test('陪伴角色:服务端 companion 优先,没给按原型五个主题认,都
   assert.equal(c.pokeLine(cat, 5, 0), '', '5 下以后只跳不说');
   assert.deepEqual([1, 2, 3, 6].map(c.pokeHaptic), ['light', 'medium', 'heavy', 'heavy']);
   const js = read('pages/play/index.js');
-  assert.equal((js.match(/companionInfo: kitCard\.companionOf\(d\.topicId, d\.companion\)/g) || []).length, 2, '两条主题加载路径都带上角色');
+  assert.equal((js.match(/companionInfo: kitCard\.companionOf\(d\.topicId, d\.companion, themeLook\.normalizeLook\(d\.look\)\)/g) || []).length, 2, /* audit 1208 AU-X2:角色也读主题 look_json.companion */ '两条主题加载路径都带上角色');
   const wxml = read('pages/play/index.wxml');
   assert.match(wxml, /wx:if="\{\{companionInfo\}\}" bindtap="openCompanion"/);
   assert.match(wxml, /<cy-play-companion [^>]*show="\{\{companionOpen\}\}" info="\{\{companionInfo\}\}" bind:close="closeCompanion"/);

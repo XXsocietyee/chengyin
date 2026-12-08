@@ -158,9 +158,9 @@ test('R30 切换章节只关闭视频，选择章节仍保留真实旁白的真�
   assert.equal(inferActionClass('onPickChapter',
     expandHandlerBody('onPickChapter', stopped, null, { modules: true }), helpers), 'external')
   for (const controls of [ledger.controls, readCurrentLedger().controls]) {
-    const tools = controls.find(item => item.id === 'pages/play/index.wxml:464:bindtap:openStackOrChaptersFromTools:75')   // 2026-12-07 阅读列在章名后加了一行,绑定行号 463 → 464,序号未变
+    const tools = controls.find(item => item.id === 'pages/play/index.wxml:465:bindtap:openStackOrChaptersFromTools:78')   // 2026-12-08 proto/xmas:更多里加了圣诞三行(一行 WXML),行号 464 → 465、序号 75 → 78   // 2026-12-07 阅读列在章名后加了一行,绑定行号 463 → 464,序号未变
     // 2026-11-10 qx-s2 staging 合并树:play/index.wxml 各线增行后选章行 525 → 530(仅行号位移,同一 bindtap 与序号)
-    const pick = controls.find(item => item.id === 'pages/play/index.wxml:640:bindtap:onPickChapter:101')   // 2026-12-07 阅读列增行后 639 → 640,序号未变
+    const pick = controls.find(item => item.id === 'pages/play/index.wxml:641:bindtap:onPickChapter:104')   // 2026-12-08 proto/xmas:同上,640 → 641、101 → 104   // 2026-12-07 阅读列增行后 639 → 640,序号未变
     //   // l-play:include + 地点卡 / 结局段增行,530 → 534;f-compliance 紧急求助行 534 → 535、序号 76 → 77(仅位移)
     assert.ok(tools)
     assert.equal(tools.actionClass, 'state')
