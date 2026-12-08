@@ -52,10 +52,7 @@
        CTA 与进度轨等宽(都是 375 - 2×--cy-page-x),所以只需要「上移 + 纵向压扁」,
        全程 transform / opacity / border-radius,一个布局属性都不动。 -->
   <view class="morph" wx:if="{{morph}}" aria-hidden="true"
-        style="left:{{morph.x}}px; top:{{morph.y}}px; width:{{morph.w}}px; height:{{morph.h}}px;
-               transform: translate({{morphRun ? morph.dx : 0}}px, {{morphRun ? morph.dy : 0}}px)
-                          scale({{morphRun ? morph.sx : 1}}, {{morphRun ? morph.sy : 1}});
-               border-radius: {{morphRun ? 3 : 999}}px;">
+        style="left:{{morph.x}}px; top:{{morph.y}}px; width:{{morph.w}}px; height:{{morph.h}}px; transform: translate({{morphRun ? morph.dx : 0}}px, {{morphRun ? morph.dy : 0}}px) scale({{morphRun ? morph.sx : 1}}, {{morphRun ? morph.sy : 1}}); border-radius: {{morphRun ? 3 : 999}}px;">
     <view class="morph__track" style="opacity:{{morphRun ? 1 : 0}}"></view>
     <view class="morph__fill" style="transform: scaleX({{morphRun ? morph.fx : 1}})"></view>
   </view>
