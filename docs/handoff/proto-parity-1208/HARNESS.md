@@ -17,6 +17,7 @@ DevTools 里把 5 个官方主题 × 9 个原型状态拍成与 `shots/proto/<th
 npm i --no-save miniprogram-automator                # 或设 NODE_PATH 指向已装的那份
 # 可选：章节图和封面（同 _shot_parity.js）、开场飞行底图（同 _mp2.js 的 MAP_BASE / CITY_BASE）
 #   cp <proto>/web/assets/{covers,chapters}/*.jpg scripts/_fixtures/parity/ && (cd scripts/_fixtures/parity && python3 -m http.server 8765 --bind 127.0.0.1)
+#   相册 / 找东西 / 猜图的演示图就用这批原名（99146 那条路线：9914611–9914613.jpg + 封面 9914601.jpg），不需要另外改名
 # DevTools：设置 → 安全 → 打开服务端口；详情 → 本地设置 → 勾选「不校验合法域名」
 
 # 1) 5 主题 × 9 状态 → $OUT/<theme>-<state>.png

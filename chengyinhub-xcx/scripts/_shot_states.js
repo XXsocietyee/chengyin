@@ -181,6 +181,14 @@ const VIEW_SEG = {
 
 const BINGO_DEMO = { title: '走到一处点亮一格，连成一线就换奖', cells: ['永嘉路', '慎成里', '嘉澜庭', '襄阳南路', '步高里', '建国西路', '陕西南路', '衡山路', '复兴中路'], lit: [0, 1, 4] };
 
+// 原型试玩用的图:文件名就是原型 web/assets/chapters|covers 下的原名(HARNESS.md 让拷进 _fixtures/parity 的那一批),
+// 取原型对比图所在的那条路线(99146):PIC(i) = 第 i % 3 站配图;猜图 = 三站配图 + 封面去重后的前 4 张
+const DEMO_PICS = {
+  album: ['9914611.jpg', '9914612.jpg', '9914613.jpg', '9914611.jpg'],
+  hidden: '9914611.jpg',
+  pricePair: ['9914611.jpg', '9914612.jpg', '9914613.jpg', '9914601.jpg'],
+};
+
 function kitFor(key, opts) {
   const o = opts || {};
   if (GAME_KEYS.indexOf(key) < 0) throw new Error('unknown game ' + key);
@@ -190,16 +198,16 @@ function kitFor(key, opts) {
     const [seg, cfg] = VIEW_SEG[key];
     const { pickPlayKit } = require('../pages/play/utils/playkit-view.js');
     const segVal = Object.assign({}, cfg);
-    // 原型 DEMO.album 是 4 张(imgs: [0, 1, 2, 3]);_fixtures/parity 下有几张用几张
-    if (key === 'album') segVal.images = [img('a.jpg'), img('b.jpg'), img('c.jpg'), img('d.jpg')].filter(Boolean);
+    // 原型 DEMO.album 是 4 张(imgs: [0, 1, 2, 3] → PIC(i) = 这条路线第 i % 3 站的配图);_fixtures/parity 下有几张用几张
+    if (key === 'album') segVal.images = DEMO_PICS.album.map(img).filter(Boolean);
     const view = { sessionId: 'harness', version: 1, status: 'RUNNING', config: key === 'album' ? { outcomeRulesVersion: 1 } : {}, playKit: { [seg]: segVal } };
     kit = pickPlayKit(view, new Date());
   } else {
     const P = require('../pages/publish/utils/publish/advanced-game-preview.js');
     const [builder, cfg] = SAMPLE[key];
     const c = JSON.parse(JSON.stringify(cfg));
-    if (key === 'hidden') c.imageUrl = img('hidden.jpg');
-    if (key === 'pricePair') c.items = c.items.map((it, i) => Object.assign({}, it, { img: img('p' + i + '.jpg') }));
+    if (key === 'hidden') c.imageUrl = img(DEMO_PICS.hidden);
+    if (key === 'pricePair') c.items = c.items.map((it, i) => Object.assign({}, it, { imageUrl: img(DEMO_PICS.pricePair[i % 4]) }));
     if (key === 'accusation') {
       kit = P.buildPreviewKit({ qa: Object.assign({ enabled: true }, c), accusation: { enabled: true, suspects: c.options.map((op) => ({ id: op.id, identity: '', testimony: [{ key: 't1', text: '那天傍晚我在弄堂口。' }] })) } }, {});
     } else {
@@ -217,7 +225,8 @@ function kitFor(key, opts) {
   }
   if (!kit) throw new Error('no kit for ' + key);
   // 相册:会话视图给出的是「玩家补照片」的相册(images 空、要上传);原型 DEMO.album 是翻看作者放的 4 张 —— 把作者图当作要翻的那几张,不出上传入口
-  if (key === 'album') Object.assign(kit, { title: '翻一翻这一路的旧照片', images: (kit.images && kit.images.length) ? kit.images : (kit.authorImages || []), completionEnabled: false });
+  // 组件读 images[i].url(同完成回执的形状),作者图是一串地址,这里包成 { url }
+  if (key === 'album') Object.assign(kit, { title: '翻一翻这一路的旧照片', images: (kit.images && kit.images.length) ? kit.images : (kit.authorImages || []).map((url) => ({ url })), completionEnabled: false });
   // 九宫格:编辑器试玩的构造器自带一副「老张咖啡…」示例盘;对比原型要用原型 DEMO.bingo 的题面、地名和已点亮的三格(lit: [0, 1, 4])
   // 逐字猜词:构造器只在给了答案时才排格子(这里按约定不带答案),所以直接摆出原型 DEMO.hangman 的样子 —— 「霞 _ 路」+ 七个候选字;空格里不放字,判定字段一个不带
   if (key === 'hangman') Object.assign(kit, { title: '补出这条老马路的名字', inputMode: 'pool', slots: [{ i: 0, kind: 'PREFILLED', ch: '霞' }, { i: 1, kind: 'BLANK', ch: '' }, { i: 2, kind: 'PREFILLED', ch: '路' }], pool: Array.from('霞飞路淮海南京') });

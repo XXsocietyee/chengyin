@@ -96,6 +96,12 @@ test('演示内容跟原型 DEMO:九宫格是九个地名 + 已点亮 0/1/4,建�
   const al = h.kitFor('album', { img: (n) => 'http://x/' + n });
   assert.equal(al.images.length, 4);
   assert.equal(al.completionEnabled, false);
+  // games-r4:相册 / 找东西 / 猜图没图 —— 夹具要的文件名(a.jpg、hidden.jpg、p0.jpg)不在 HARNESS.md 让拷的那批里;
+  // 现在用原型 assets 的原名,且形状是组件真读的那个(相册 images[i].url、猜图 items[i].imageUrl)
+  assert.deepEqual(al.images.map((x) => x.url), ['http://x/9914611.jpg', 'http://x/9914612.jpg', 'http://x/9914613.jpg', 'http://x/9914611.jpg']);
+  assert.equal(h.kitFor('hidden', { img: (n) => 'http://x/' + n }).imageUrl, 'http://x/9914611.jpg');
+  assert.deepEqual(h.kitFor('pricePair', { img: (n) => 'http://x/' + n }).items.map((x) => x.imageUrl),
+    ['http://x/9914611.jpg', 'http://x/9914612.jpg', 'http://x/9914613.jpg', 'http://x/9914601.jpg']);
 });
 
 test('玩法 kit 交给页面前在逻辑层里重过一遍 JSON:数组得是逻辑层自己的 Array,否则 type: Array 的属性落回 [](games-r3:列表全空)', () => {
