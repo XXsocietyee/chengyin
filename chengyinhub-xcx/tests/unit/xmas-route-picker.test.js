@@ -75,7 +75,7 @@ test('官方线路列表认得出 13 个圣诞主题;续玩记录与卡片数从
   for (const c of picker.cities()) for (const r of c.routes) { assert.ok(entry.isXmasTopic(r.topicId)); n++ }
   assert.equal(n, 13)
   assert.equal(entry.isXmasTopic('9913001'), false)
-  assert.equal(entry.line, '7 座城 · 40 棵圣诞树')
+  assert.equal(entry.line, '7 座城 · 13 条散步路线')   // 2026-12-08:原型 homeExtras routeLine
   assert.equal(entry.url, '/subpackageJourney/pages/xmas/index')
   const topicId = picker.city('sz').routes[0].topicId
   const s = memStore({ [picker.RESUME_KEY]: { topicId, regId: 'R1', chapter: '第二节', done: false }, [picker.CARDS_KEY]: [{ no: 'No.1' }, { no: 'No.2' }] })
@@ -157,15 +157,16 @@ test('底图不写死:仓库无 key → subkey 空 + layer-style 0(官方默认)
 })
 
 test('城市面板 1:1 原型:头一句 + 时段、路线卡读数、说明事实、图鉴、地图层绑定、续玩只认本城', () => {
-  const c = picker.city('sh')
-  const h = picker.cityHead(c, { 'sh:兴业太古汇': 1 })
+  const c = picker.city('hk')   // 2026-12-08:2026 数据里上海只有一条路线,换成四条路线的香港
+  const LIT = { ['hk:' + c.trees[0].n]: 1 }
+  const h = picker.cityHead(c, LIT)
   assert.equal(h.blurb, c.blurb); assert.equal(h.best, c.best); assert.equal(h.got, 1); assert.equal(h.total, c.trees.length)
   const rc = picker.routeCards(c)[0]
   assert.match(rc.meta, /^走路 [\d.]+ 公里 · 约 .+ · \d+ 棵树/); assert.ok(rc.fit)
   const d = picker.routeDetail(c, 0)
   assert.match(d.facts[0].t, /^故事约 .+，比走路长，可以坐下来听；中途可「今天先到这儿」，改天接着走$/)
   assert.ok(d.stops.every((s) => s.sub.replace(' · 需购票', '').length <= 20))
-  const b = picker.book(c, { 'sh:兴业太古汇': 1 })
+  const b = picker.book(c, LIT)
   assert.equal(b.cells.length, c.trees.length); assert.equal(b.cells.filter((x) => x.got).length, 1)
   assert.match(b.sub, /^1 \/ \d+ 棵已点亮$/); assert.ok(b.cells.every((x) => !x.src || /^https:\/\/chengyin-oss\./.test(x.src)))
   const m = picker.mapSlot(c, 1, {}, 400, 88)
@@ -173,7 +174,7 @@ test('城市面板 1:1 原型:头一句 + 时段、路线卡读数、说明事�
   assert.equal(m.trees.filter((t) => t.n > 0).length, c.routes[1].stops.length)
   assert.ok(m.trees.every((t) => typeof t.lat === 'number' && typeof t.lng === 'number'))
   const T = String(c.routes[0].topicId), s = memStore({ [picker.RESUME_KEY]: { topicId: T, chapter: '第二节' } })
-  assert.equal(picker.readResume(s, 'sh').route, c.routes[0].name)
+  assert.equal(picker.readResume(s, 'hk').route, c.routes[0].name)
   assert.equal(picker.readResume(s, 'bj'), null)
 })
 
