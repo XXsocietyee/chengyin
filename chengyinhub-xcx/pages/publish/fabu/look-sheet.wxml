@@ -1,5 +1,5 @@
-<!-- 画面风格(theme-look-editor.js,2026-10-30 业主):预览常驻在上方;下方依次:风格 → 这种风格的参数 → 主题配色(原章节配色,提到主题层)→ 字体。
-     转场与其余参数由系统按风格配好,作者不再逐项选。点选即生效,不另设保存键。 -->
+<!-- 画面风格(theme-look-editor.js;proto-1208 theme 车道):预览常驻在上方;下方依次:一键预设 → 风格 → 主题配色 → 高级
+     (画面 / 文字 / 弹窗与组件 / 天气与时段 / 开场与动效 / 陪伴)。点选即生效,不另设保存键。圣诞不在可选里。 -->
 <cy-sheet show="{{lookSheetShow}}" back-guard="{{false}}" bind:close="closeLookEditor">
   <block wx:if="{{mounted.look}}"><!-- L03-228:第一次打开才建 -->
   <view class="node-sheet look-sheet">
@@ -9,33 +9,23 @@
     </view>
     <view class="node-sheet__titlebar"><text class="node-sheet__name node-sheet__name--static">画面风格</text></view>
 
-    <cy-look-preview class="look-pin" embedded="{{true}}" show="{{lookSheetShow}}" look="{{lookView.look}}" />
+    <cy-look-preview class="look-pin" embedded="{{true}}" show="{{lookSheetShow}}" look="{{lookView.look}}" sky="{{lookView.sky}}" bind:pop="onLookPopTry" />
+
+    <scroll-view class="look-presets" scroll-x enhanced show-scrollbar="{{false}}">
+      <view class="look-presets__track">
+        <view wx:for="{{lookView.presets}}" wx:key="key" class="look-preset look-pal--{{item.styleKey}} {{item.on ? 'is-on' : ''}}" data-key="{{item.key}}" bindtap="onLookPreset"
+              aria-role="button" aria-label="套用预设{{item.label}}" aria-selected="{{item.on}}" hover-class="cy-pressed" hover-stay-time="80">
+          <view class="look-preset__sw atmosphere-swatch--{{item.pal}} look-font--{{item.font}}">文</view>
+          <text class="look-preset__name">{{item.label}}</text>
+        </view>
+      </view>
+    </scroll-view>
 
     <view class="look-styles">
       <view wx:for="{{lookView.styles}}" wx:key="value" class="look-style {{item.on ? 'is-on' : ''}}" data-value="{{item.value}}" bindtap="onLookStyle"
             aria-role="button" aria-label="选择{{item.label}}风格" aria-selected="{{item.on}}" hover-class="cy-pressed" hover-stay-time="80">
         <view class="look-sw {{item.sw}}"></view>
         <text class="look-style__name">{{item.label}}</text>
-      </view>
-    </view>
-
-    <view class="node-card look-card" wx:if="{{lookView.params.length}}">
-      <view wx:for="{{lookView.params}}" wx:for-item="p" wx:key="key" class="look-row">
-        <text class="look-row__k">{{p.label}}</text>
-        <view class="look-chips">
-          <view wx:for="{{p.options}}" wx:key="value" class="look-chip {{item.on ? 'is-on' : ''}}" data-key="{{p.key}}" data-value="{{item.value}}" bindtap="onLookParam"
-                aria-role="button" aria-label="{{p.label}}:{{item.label}}" aria-selected="{{item.on}}" hover-class="cy-pressed" hover-stay-time="80">{{item.label}}</view>
-        </view>
-      </view>
-    </view>
-
-    <view class="node-card look-card" wx:if="{{lookView.times.length}}">
-      <view wx:for="{{lookView.times}}" wx:for-item="ch" wx:key="index" class="look-row">
-        <text class="look-row__k look-row__k--chapter">{{ch.name}}</text>
-        <view class="look-chips">
-          <view wx:for="{{ch.options}}" wx:key="value" class="look-chip {{item.on ? 'is-on' : ''}}" data-index="{{ch.index}}" data-value="{{item.value}}" bindtap="onLookTime"
-                aria-role="button" aria-label="{{ch.name}}:{{item.label}}" aria-selected="{{item.on}}" hover-class="cy-pressed" hover-stay-time="80">{{item.label}}</view>
-        </view>
       </view>
     </view>
 
@@ -52,38 +42,51 @@
       </scroll-view>
     </view>
 
-    <view class="look-sample" aria-hidden="true">
-      <view class="look-sample__pop look-sample__pop--{{lookView.sample.pop}}">
-        <view class="look-sample__opt look-sample__opt--{{lookView.sample.answer}}"><text>答对了</text><view class="look-sample__mark"></view></view>
-        <view class="look-sample__btn {{lookView.sample.plain ? 'is-plain' : ''}}" hover-class="{{lookView.sample.plain ? 'look-sample__btn--dim' : 'look-sample__btn--spring'}}" hover-stay-time="120">按一下</view>
-      </view>
-    </view>
-    <view class="node-card look-card">
-      <view wx:for="{{lookView.extras}}" wx:for-item="x" wx:key="key" class="look-row">
-        <text class="look-row__k">{{x.label}}</text>
-        <view class="look-chips">
-          <view wx:for="{{x.options}}" wx:key="value" class="look-chip {{item.on ? 'is-on' : ''}}" data-key="{{x.key}}" data-value="{{item.value}}" bindtap="onLookExtra"
-                aria-role="button" aria-label="{{x.label}}:{{item.label}}" aria-selected="{{item.on}}" hover-class="cy-pressed" hover-stay-time="80">{{item.label}}</view>
-        </view>
-      </view>
-    </view>
 
-    <view class="node-card look-card">
-      <view class="look-row">
-        <text class="look-row__k">字体</text>
-        <view class="look-chips">
-          <view wx:for="{{lookView.fonts}}" wx:key="value" class="look-chip look-font--{{item.value}} {{item.on ? 'is-on' : ''}}" data-value="{{item.value}}" bindtap="onLookFont"
-                aria-role="button" aria-label="字体：{{item.label}}" aria-selected="{{item.on}}" hover-class="cy-pressed" hover-stay-time="80">{{item.label}}</view>
-        </view>
-      </view>
-      <view class="look-row">
-        <text class="look-row__k">文字动效</text>
-        <view class="look-chips">
-          <view wx:for="{{lookView.textFxs}}" wx:key="value" class="look-chip {{item.on ? 'is-on' : ''}}" data-value="{{item.value}}" bindtap="onLookTextFx"
-                aria-role="button" aria-label="文字动效：{{item.label}}" aria-selected="{{item.on}}" hover-class="cy-pressed" hover-stay-time="80">{{item.label}}</view>
-        </view>
-      </view>
+    <view class="look-adv {{lookView.adv ? 'is-open' : ''}}" bindtap="onLookAdvanced" aria-role="button" aria-label="高级" aria-expanded="{{lookView.adv}}" hover-class="cy-pressed" hover-stay-time="80">
+      <text class="look-adv__t">高级</text><cy-icon class="look-adv__i" name="chevron-right" size="32" />
     </view>
+    <block wx:if="{{lookView.adv}}">
+      <view wx:for="{{lookView.groups}}" wx:for-item="g" wx:key="key" class="look-group">
+        <text class="look-group__h">{{g.label}}</text>
+        <view class="node-card look-card">
+          <view wx:for="{{g.rows}}" wx:for-item="x" wx:key="key" class="look-row">
+            <text class="look-row__k">{{x.label}}</text>
+            <view class="look-chips">
+              <view wx:for="{{x.options}}" wx:key="value" class="look-chip {{x.kind === 'font' ? 'look-font--' + item.value : ''}} {{item.on ? 'is-on' : ''}}" data-kind="{{x.kind}}" data-key="{{x.key}}" data-value="{{item.value}}" bindtap="onLookPick"
+                    aria-role="button" aria-label="{{x.label}}:{{item.label}}" aria-selected="{{item.on}}" hover-class="cy-pressed" hover-stay-time="80">{{item.label}}</view>
+            </view>
+          </view>
+          <view wx:for="{{g.chapters}}" wx:for-item="ch" wx:key="index" class="look-row look-row--chapter">
+            <text class="look-row__k look-row__k--chapter">{{ch.name}}</text>
+            <view class="look-chips">
+              <view wx:for="{{ch.weathers}}" wx:key="value" class="look-chip {{item.on ? 'is-on' : ''}}" data-index="{{ch.index}}" data-value="{{item.value}}" bindtap="onLookWeather"
+                    aria-role="button" aria-label="天气 {{ch.name}}:{{item.label}}" aria-selected="{{item.on}}" hover-class="cy-pressed" hover-stay-time="80">{{item.label}}</view>
+            </view>
+            <view class="look-chips look-chips--sub">
+              <view wx:for="{{ch.times}}" wx:key="value" class="look-chip {{item.on ? 'is-on' : ''}}" data-index="{{ch.index}}" data-value="{{item.value}}" bindtap="onLookTime"
+                    aria-role="button" aria-label="时段 {{ch.name}}:{{item.label}}" aria-selected="{{item.on}}" hover-class="cy-pressed" hover-stay-time="80">{{item.label}}</view>
+            </view>
+          </view>
+          <block wx:if="{{g.key === 'pal'}}">
+            <view class="look-row look-row--field">
+              <text class="look-row__k">名字</text>
+              <input class="look-field" value="{{g.guide}}" maxlength="12" placeholder="领路角色" data-key="guide" bindblur="onLookStory" aria-label="陪伴角色名字" />
+            </view>
+            <view class="look-row look-row--field">
+              <text class="look-row__k">开场白</text>
+              <input class="look-field" value="{{g.open}}" maxlength="80" placeholder="出发前说的一句话" data-key="open" bindblur="onLookStory" aria-label="陪伴角色开场白" />
+            </view>
+          </block>
+        </view>
+      </view>
+    </block>
   </view>
   </block>
 </cy-sheet>
+<!-- 预览卡上点「确认」:真的游玩页底部卡(components/proto-pop/sheet,游玩工具 / 背包用的同一个),从按下的按钮长出来,材质按当前外观(含单选的弹窗款式与按压) -->
+<view class="pk-lookhost {{lookView.cls}}" wx:if="{{lookPop}}">
+  <proto-sheet show="{{lookPop}}" out="{{lookPopOut}}" look="{{lookView.cls}}" kicker="问题 · 底部弹窗" title="永嘉路改名之前叫什么？" mask-id="lookPopMask" bind:close="onLookPopClose">
+    <view class="look-pop__go lk-btn lk-btn--primary" bindtap="onLookPopClose" aria-role="button" aria-label="确认" hover-class="cy-pressed" hover-stay-time="80">确认</view>
+  </proto-sheet>
+</view>

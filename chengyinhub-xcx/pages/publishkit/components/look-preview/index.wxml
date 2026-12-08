@@ -1,14 +1,24 @@
 <!-- 画面风格预览:常驻在画面风格面板顶部的示例画面,随作者切换风格 / 预设即时变化(2026-10-30 业主)。
+     proto-1208 theme:加上答对记号(按单选款式)、玩法卡(玩家页 .lk-card / .lk-btn,按下是玩家页同一份弹簧 press.wxs)、第一章天光;卡上「弹窗」请宿主弹真组件。
      两个调用方都是常驻用法,原先的底部弹出半屏(看转场 + 使用这个风格)无人用,已删(L04-029)。 -->
+<wxs src="../../../../utils/wxs/press.wxs" module="press" />
 <view class="lp lp--embedded">
-  <view class="lp__frame lpv {{cls}}">
+  <view class="lp__frame lpv {{cls}} {{sky}}">
     <canvas type="2d" id="lpfx" class="lp__fx"></canvas>
     <view class="lp__tex"></view>
+    <view class="lp__tint"></view>
     <view class="lp__body">
-      <text class="lp__kick">{{sample.kick}}</text>
       <text class="lp__title">{{sample.title}}</text>
       <view class="lp__story tfx tfx--{{fx}} {{fxIn ? 'is-in' : ''}}"><text wx:if="{{chars}}" wx:for="{{chars}}" wx:for-item="c" wx:key="i" class="tfx__c {{c.raw ? 'is-raw' : ''}}" style="--i:{{c.i}};--r:{{c.r}};--dx:{{c.dx}}px;--dy:{{c.dy}}px">{{c.ch}}</text><block wx:if="{{!chars}}">{{sample.story}}</block></view>
-      <view class="lp__opt" wx:if="{{sample.opt}}"><text class="lp__opt-k">A</text><text>{{sample.opt}}</text></view>
+      <!-- 原型组件库(core.js showGallery):阅读行下面一张「问题 · 底部弹窗」卡,两项选项(选中的那项是答对记号)+ 确认 -->
+      <view class="lp__kit lk-card">
+        <text class="lp__kit-k">问题 · 底部弹窗</text>
+        <text class="lp__kit-t">永嘉路改名之前叫什么？</text>
+        <view class="lp__opt lp__opt--{{ans}} is-sel"><view class="lp__mark"></view><text class="lp__opt-t">西爱咸斯路</text></view>
+        <view class="lp__opt"><view class="lp__ring"></view><text class="lp__opt-t">霞飞路</text></view>
+        <view class="lp__go lk-btn lk-btn--primary {{plain ? 'is-plain' : ''}}" bindtap="onPop" bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-press-rm="{{reducedMotion || plain}}"
+              aria-role="button" aria-label="确认,看弹窗" hover-class="cy-pressed" hover-stay-time="80">确认</view>
+      </view>
     </view>
     <canvas type="2d" id="lpfront" class="lp__fx lp__fx--front"></canvas>
   </view>

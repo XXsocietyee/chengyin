@@ -1,8 +1,10 @@
-// 发布页「画面风格」(2026-10-30 业主,对齐原型 v7):预览常驻;风格 → 这种风格自己的参数 →(末世)每章时间段 → 主题配色 → 故事字体。
-// 主题配色 = 原章节配色提到主题层(同五档),每种风格把五档映射成自己的底色;转场跟随风格,作者不选。
+// 发布页「画面风格」(2026-10-30 业主,对齐原型 v7;proto-1208 theme 车道:预设 + 高级):预览常驻;一键预设 → 风格 → 主题配色 → 高级
+// (画面 / 文字 / 弹窗与组件 / 天气与时段 / 开场与动效 / 陪伴)。任何作者与官方主题同一套工具,圣诞(XMAS)除外。
+// 主题配色 = 原章节配色提到主题层(同五档),每种风格把五档映射成自己的底色。
 // 存在 formData.look(JSON 字符串),保存时随 payload.look 上送,后端 ThemeLook 严格校验。
 const themeLook = require('../utils/publish/theme-look.js');
 const { PRESETS: ATMOSPHERES, normalizeAtmosphere } = require('../../../utils/chapter-atmosphere.js');
+const presets = require('./look-presets.js');
 
 const SWATCH = { STARDUST: 'look-sw--stardust', PAPER: 'look-sw--paper', SURVIVAL: 'look-sw--survival', CYBER: 'look-sw--cyber', XMAS: 'look-sw--xmas' };
 // xfer-20261207:第 5 种外观「圣诞」= 星尘 + 配色 XMAS(业主决定 4)。作者看到的是第 5 个风格块,存的仍是 STARDUST + palette XMAS;
@@ -17,24 +19,53 @@ function effectivePalette(n, chapters) {
 }
 
 const FOLLOW = { value: '', label: '跟随风格' };
-function extraRows(n) {
-  const row = (key, label, list, first) => ({ key, label, options: (first ? [first] : []).map((o) => ({ value: o.value, label: o.label, on: !n[key] }))
-    .concat(list.map((o) => ({ value: o[0], label: o[1], on: (n[key] || (first ? '' : list[0][0])) === o[0] }))) });
-  return themeLook.SKINS.map((sk) => row(sk.key, sk.label, sk.options, FOLLOW))
-    .concat(n.style === 'SURVIVAL' ? [] : [row('weather', '天气', themeLook.WEATHERS, FOLLOW)])
-    .concat([row('tod', '时段', themeLook.TIMES, FOLLOW), row('intro', '开场云层', themeLook.INTRO), row('press', '按压', themeLook.PRESS),
-      row('companion', '陪伴角色', themeLook.COMPANIONS, { value: '', label: '跟随主题' })]);
+const FOLLOW_THEME = { value: '', label: '跟随主题' };
+/** 一行可选项:first = 「跟随」格(值为空);没有 first 时默认值是 list 第一项。kind = 点选时走哪个处理(见 onLookPick)。 */
+function row(n, kind, key, label, list, first, current) {
+  const cur = current !== undefined ? current : n[key];
+  return { kind, key, label, options: (first ? [first] : []).map((o) => ({ value: o.value, label: o.label, on: !cur }))
+    .concat(list.map((o) => ({ value: o[0], label: o[1], on: (cur || (first ? '' : list[0][0])) === o[0] }))) };
+}
+// 「高级」分组(proto-1208 theme 车道):画面 / 文字 / 弹窗与组件 / 天气与时段 / 开场与动效 / 陪伴。每一项与玩家页同一份取值,点选即生效。
+function groups(n, chapters) {
+  const style = themeLook.styleOf(n.style);
+  const skin = (k) => { const sk = themeLook.SKINS.find((x) => x.key === k); return row(n, 'extra', k, sk.label, sk.options, FOLLOW); };
+  const story = n.story || {};
+  return [
+    { key: 'scene', label: '画面', rows: style.params.map((p) => row(n, 'param', p.key, p.label, p.options, null, n.params[p.key]))
+      .concat([row(n, 'extra', 'map', '底图', themeLook.MAPS, FOLLOW)]) },
+    { key: 'text', label: '文字', rows: [row(n, 'font', 'storyFont', '字体', themeLook.STORY_FONTS),
+      row(n, 'fx', 'textFx', '文字动效', themeLook.TEXT_FX, FOLLOW)] },
+    { key: 'parts', label: '弹窗与组件', rows: ['gate', 'pop', 'bag', 'answer'].map(skin).concat([row(n, 'extra', 'press', '按压', themeLook.PRESS)]) },
+    { key: 'sky', label: '天气与时段', rows: (n.style === 'SURVIVAL' ? [] : [row(n, 'extra', 'weather', '天气', themeLook.WEATHERS, FOLLOW)])
+      .concat([row(n, 'extra', 'tod', '时段', themeLook.TIMES, FOLLOW)]),
+      // 每章天气 / 时段:任何风格都有;空 = 跟随上面的主题天气 / 时段,再点一次取消
+      chapters: (chapters || []).map((c, i) => ({ index: i, name: c.name || ('第 ' + (i + 1) + ' 章'),
+        weathers: row(n, 'cw', 'weathers', '天气', themeLook.WEATHERS, FOLLOW_THEME, (n.weathers || [])[i] || '').options,
+        times: row(n, 'ct', 'times', '时段', themeLook.TIMES, FOLLOW_THEME, (n.times || [])[i] || '').options })) },
+    { key: 'motion', label: '开场与动效', rows: [row(n, 'extra', 'intro', '开场云层', themeLook.INTRO),
+      row(n, 'extra', 'transition', '转场', themeLook.TRANSITIONS.filter((t) => t[0] !== 'AUTO'), FOLLOW, n.transition === 'AUTO' ? '' : n.transition)] },
+    { key: 'pal', label: '陪伴', rows: [row(n, 'extra', 'companion', '陪伴角色', themeLook.COMPANIONS, FOLLOW_THEME)],
+      guide: story.guide || '', open: story.open || '' },
+  ];
 }
 
-function view(raw, chapters) {
+function view(raw, chapters, adv) {
   const n = themeLook.normalizeLook(raw), style = themeLook.styleOf(n.style), palette = effectivePalette(n, chapters);
   const label = (list, v) => (list.find((x) => x[0] === v) || [, ''])[1];
   const xmas = themeLook.isXmas(n);
+  const preset = presets.matchPreset(n);
+  const c0 = themeLook.chapterLook(n, 0);
   return {
     look: Object.assign({}, n, { palette }),
+    // 真组件(proto-sheet)用的外观类:与玩家页根节点同一份 lookClass
+    cls: themeLook.lookClass(Object.assign({}, n, { palette })),
     themed: !!n.palette,
     xmas,
+    adv: !!adv,
     styleKey: n.style.toLowerCase(),
+    // 一键预设:五个官方主题的外观 + 每种风格一套;色卡 = 该套的风格 × 配色底色,字 = 该套的字体
+    presets: presets.PRESETS.map((p) => { const l = presets.presetLook(p); return { key: p.key, label: p.label, styleKey: l.style.toLowerCase(), pal: l.palette.toLowerCase(), font: l.storyFont, on: p.key === preset }; }),
     styles: themeLook.STYLES.map((s) => ({ value: s.value, label: s.label, sw: SWATCH[s.value], on: s.value === n.style && !xmas }))
       // parity-20261207 业主:圣诞只属于圣诞寻树(官方 31 条路线,SQL 写入 look),不给作者选;已经是圣诞的主题才显示这一块(只读当前状态)
       .concat(xmas ? [{ value: XMAS_TILE.value, label: XMAS_TILE.label, sw: SWATCH.XMAS, on: true }] : []),
@@ -42,32 +73,40 @@ function view(raw, chapters) {
     // 五档在每种风格里叫法不同(纸本 = 纸名,末世 = 天气,夜城 = 时段);圣诞没有配色行
     palettes: xmas ? [] : ATMOSPHERES.map((a) => ({ value: a.value, label: themeLook.paletteLabel(n.style, a.value), note: n.style === 'STARDUST' ? a.note : '', className: a.className, on: a.value === palette })),
     fonts: themeLook.STORY_FONTS.map((f) => ({ value: f[0], label: f[1], on: f[0] === n.storyFont })),
-    // 文字动效:跟随风格(按风格的池子逐段轮换)或选成一种
-    textFxs: [{ value: '', label: '跟随风格', on: !n.textFx }].concat(themeLook.TEXT_FX.map((t) => ({ value: t[0], label: t[1], on: t[0] === n.textFx }))),
-    // 末世:每章一个时间段(按章节顺序),再点一次取消
-    times: n.style !== 'SURVIVAL' ? [] : (chapters || []).map((c, i) => ({ index: i, name: c.name || ('第 ' + (i + 1) + ' 章'),
-      options: themeLook.TIMES.map((t) => ({ value: t[0], label: t[1], on: !!n.times && n.times[i] === t[0] })) })),
-    // xfer-20261207 HOME:通用外观项(任何主题可配,圣诞不在其中)。每行第一格「跟随风格 / 跟随主题」= 不设。
-    extras: extraRows(n),
-    // 样张:弹窗材质 + 答对记号 + 按压,按「实际会用哪一款」(设了用设的,否则跟随风格)画,点选即变
-    sample: { pop: themeLook.skinOf(n, 'pop').toLowerCase(), answer: themeLook.skinOf(n, 'answer').toLowerCase(), plain: n.press === 'PLAIN' },
+    groups: groups(n, chapters),
+    // 预览:第一章实际的时段 / 天气(章节设了用章节的)
+    sky: (c0.tod ? 'look-time--' + c0.tod.toLowerCase() : '') + (c0.weather ? ' look-wx--' + c0.weather.toLowerCase() : ''),
     summary: (xmas ? XMAS_TILE.label : style.label + ' · ' + themeLook.paletteLabel(n.style, palette)) + ' · ' + label(themeLook.STORY_FONTS, n.storyFont),
   };
 }
 
-const data = { lookSheetShow: false, lookView: view(null) };
+const data = { lookSheetShow: false, lookAdv: false, lookPop: false, lookPopOut: false, lookView: view(null) };
 
 const methods = {
-  _refreshLookView() { this.setData({ lookView: view(this.data.formData.look, this.data.formData.chapters) }); },
+  _refreshLookView() { this.setData({ lookView: view(this.data.formData.look, this.data.formData.chapters, this.data.lookAdv) }); },
   openLookEditor() { this._refreshLookView(); this.setData({ lookSheetShow: true, 'mounted.look': true }); },
-  closeLookEditor() { this.setData({ lookSheetShow: false }); },
+  closeLookEditor() { clearTimeout(this._lookPopT); this.setData({ lookSheetShow: false, lookPop: false, lookPopOut: false }); },
   _patchLook(fn) {
     const n = themeLook.normalizeLook(this.data.formData.look);
     fn(n);
     const raw = themeLook.serializeLook(n);
-    this.setData({ 'formData.look': raw, lookView: view(raw, this.data.formData.chapters) });
+    this.setData({ 'formData.look': raw, lookView: view(raw, this.data.formData.chapters, this.data.lookAdv) });
   },
-  // 换风格:参数换成新风格的默认,主题配色与字体保留;转场始终跟随风格
+  // 一键预设:整组换成这套(作者写的每章天气 / 时段、故事读数、底图保留)
+  onLookPreset(e) {
+    const key = e.currentTarget.dataset.key;
+    this._patchLook((n) => { const next = presets.applyPreset(n, key); Object.keys(n).forEach((k) => delete n[k]); Object.assign(n, next); });
+  },
+  onLookAdvanced() { this.setData({ lookAdv: !this.data.lookAdv, 'lookView.adv': !this.data.lookAdv }); },
+  // 预览卡上点「确认」:用真的游玩页底部卡(components/proto-pop/sheet)按当前外观弹一次;关时先跑收回(out)再卸载
+  onLookPopTry() { clearTimeout(this._lookPopT); this.setData({ lookPop: true, lookPopOut: false }); },
+  onLookPopClose() {
+    if (!this.data.lookPop) return;
+    this.setData({ lookPopOut: true });
+    clearTimeout(this._lookPopT);
+    this._lookPopT = setTimeout(() => this.setData({ lookPop: false, lookPopOut: false }), 320);
+  },
+  // 换风格:参数换成新风格的默认,主题配色与字体保留;转场回到跟随风格
   onLookStyle(e) {
     const v = e.currentTarget.dataset.value;
     if (v === XMAS_TILE.value) {
@@ -84,19 +123,37 @@ const methods = {
     const v = e.currentTarget.dataset.value;
     this._patchLook((n) => { n.palette = v; if (n.style === 'SURVIVAL' && themeLook.SURVIVAL_PALETTE_CLIMATE[v]) n.params.climate = themeLook.SURVIVAL_PALETTE_CLIMATE[v]; });
   },
-  // 通用外观项:空值 = 跟随(删掉这一项);「开场云层 开」「按压 回弹」是默认,也删掉,存最短
+  // 通用外观项:空值 = 跟随(删掉这一项);「开场云层 开」「按压 回弹」是默认,也删掉,存最短;转场空 = AUTO
   onLookExtra(e) {
     const d = e.currentTarget.dataset;
-    this._patchLook((n) => { if (d.value && !(d.key === 'intro' && d.value === 'ON') && !(d.key === 'press' && d.value === 'SPRING')) n[d.key] = d.value; else delete n[d.key]; });
+    this._patchLook((n) => {
+      if (d.key === 'transition') { n.transition = d.value || 'AUTO'; return; }
+      if (d.value && !(d.key === 'intro' && d.value === 'ON') && !(d.key === 'press' && d.value === 'SPRING')) n[d.key] = d.value; else delete n[d.key];
+    });
   },
   onLookFont(e) { const v = e.currentTarget.dataset.value; this._patchLook((n) => { n.storyFont = v; }); },
   onLookTextFx(e) { const v = e.currentTarget.dataset.value; this._patchLook((n) => { if (v) n.textFx = v; else delete n.textFx; }); },
-  onLookTime(e) {
-    const d = e.currentTarget.dataset, i = Number(d.index);
-    this._patchLook((n) => { const t = (n.times || []).slice(); while (t.length <= i) t.push(''); t[i] = t[i] === d.value ? '' : d.value; n.times = t; });
+  // 高级里的一行:按 data-kind 交给对应处理
+  onLookPick(e) {
+    const kind = e.currentTarget.dataset.kind;
+    if (kind === 'param') return this.onLookParam(e);
+    if (kind === 'font') return this.onLookFont(e);
+    if (kind === 'fx') return this.onLookTextFx(e);
+    return this.onLookExtra(e);
+  },
+  _chapterPick(field, i, value) {
+    this._patchLook((n) => { const t = (n[field] || []).slice(); while (t.length <= i) t.push(''); t[i] = !value || t[i] === value ? '' : value; n[field] = t; });
+  },
+  // 每章时段 / 天气:按章节顺序,再点一次取消(= 跟随主题)
+  onLookTime(e) { const d = e.currentTarget.dataset; this._chapterPick('times', Number(d.index), d.value); },
+  onLookWeather(e) { const d = e.currentTarget.dataset; this._chapterPick('weathers', Number(d.index), d.value); },
+  // 陪伴角色的名字 / 开场白(look.story.guide / open,与出发前页同一份)
+  onLookStory(e) {
+    const key = e.currentTarget.dataset.key, max = key === 'guide' ? 12 : 80, v = String((e.detail && e.detail.value) || '').slice(0, max);
+    this._patchLook((n) => { const st = Object.assign({}, n.story || {}); if (v.trim()) st[key] = v; else delete st[key]; n.story = st; });
   },
   /** 保存 payload 用：与默认相同时上送空串（= 默认风格）。 */
   _lookPayload() { return themeLook.serializeLook(this.data.formData.look); },
 };
 
-module.exports = { data, methods, view };
+module.exports = { data, methods, view, groups };
