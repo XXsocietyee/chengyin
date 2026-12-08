@@ -131,7 +131,11 @@ function methods() {
     },
     onRouteFlyGo() {
       const done = this._flyDone; this._flyDone = null;
-      this.setData({ 'routeFly.show': false }, () => { if (done) done(); if (typeof this._maybeLeg === 'function') this._maybeLeg(); });
+      const reveal = this._legReveal; this._legReveal = null;
+      this.setData({ 'routeFly.show': false }, () => {
+        if (done) done();
+        if (reveal) reveal();
+      });
     },
     /** 非开场章(第二章起)换章时播章间骑行。第一次见到的章只记下,不播(重进不重放)。 */
     _chapterOrd() {
@@ -152,25 +156,62 @@ function methods() {
       if (coords.length < 2) return null;
       return RF.layoutFromCoords(coords);
     },
-    /** fromRoute:故事流正在铺这一章(openChapterFull → readingRoute),这时 chapterFull 可能还没落上。 */
-    _maybeLeg(fromRoute) {
+    /** 正文已经铺开的章不再补播。章间骑行只在 openChapterFull 露正文之前由 _beginChapterLeg 起。 */
+    _maybeLeg() {
       flowWalk.attachRide(this);
+      if (this._legHold || this._flyDone || (this.data.routeFly && this.data.routeFly.show)) return;
+      const id = (this.data.chapter || {}).id;
+      if (this.data.chapterFull && this._shownChapterId != null && String(id) === String(this._shownChapterId)) return;
+      this._beginChapterLeg();
+    },
+    /** 第二章起、序数正好 +1 时,先播章间骑行。没有路线、减弱动态、或这一段还接不上,返回 false,调用方照常铺正文。 */
+    _beginChapterLeg() {
+      if (this._legHold) return true;
+      if (this.data.reducedMotion || this._flyDone) return false;
+      if (this.data.storyIntro && this.data.storyIntro.show) return false;
+      if (this.data.routeFly && this.data.routeFly.show) {
+        if (this.data.routeFly.card && this.data.routeFly.card.leg) {
+          this._legHold = true;
+          if (!this._legReveal) this._legReveal = () => this._revealChapterAfterLeg();
+          return true;
+        }
+        return false;
+      }
       const ch = this.data.chapter || {};
       const id = ch.id != null ? String(ch.id) : '';
-      if (!id || ch.ending) return;
-      if (!fromRoute && !this.data.chapterFull) return;
-      const prev = this._legPrev;
-      if (prev == null) { this._legPrev = id; return; }
-      if (prev === id) return;
-      if (ch.opening) { this._legPrev = id; return; }
-      if (this._flyDone || (this.data.routeFly && this.data.routeFly.show)) return;
-      if (this.data.storyIntro && this.data.storyIntro.show) return;
-      if (this._chapterOrd() < 1) { this._legPrev = id; return; }
+      if (!id || ch.ending || ch.opening) return false;
+      const ord = this._chapterOrd();
+      if (this._legOrd == null || ord !== this._legOrd + 1 || ord < 1) return false;
       const L = this._layoutNow();
-      if (!L) { if (!this._flyFor && typeof this._flyPrep === 'function') this._flyPrep(); return; }
-      const started = this._legStart(L);
-      if (started === false) return;
-      this._legPrev = id;
+      if (!L) return false;
+      if (this._legStart(L) !== true) return false;
+      this._legHold = true;
+      this._legReveal = () => this._revealChapterAfterLeg();
+      return true;
+    },
+    /** 玩家点了路线卡:收起骑行,再放章节门和居中升起。 */
+    _revealChapterAfterLeg() {
+      this._legHold = false;
+      const wasOpen = !!this._legWasOpen;
+      this._legWasOpen = false;
+      if (typeof this._noteChapterShown === 'function') this._noteChapterShown();
+      if (typeof this.showChapterGate === 'function') this.showChapterGate();
+      const unveil = () => {
+        if (!wasOpen && typeof this._resumeStory === 'function') this._resumeStory();
+        if (typeof this.measureChapter === 'function') this.measureChapter();
+        if (typeof this._scheduleChapterEntrance === 'function') this._scheduleChapterEntrance(false, false);
+        const gateUp = !!(this.data.chapterGate && this.data.chapterGate.show);
+        if (!gateUp && typeof this.playChapterVideo === 'function' && !this.playChapterVideo(true) && typeof this.playChapterAudio === 'function') this.playChapterAudio(true);
+      };
+      if (this.data.chRide) this.setData({ chRide: false }, unveil);
+      else unveil();
+    },
+    _noteChapterShown() {
+      const ch = this.data.chapter || {};
+      if (ch.id == null || ch.ending) return;
+      this._shownChapterId = String(ch.id);
+      this._legOrd = this._chapterOrd();
+      this._legPrev = String(ch.id);
     },
     /** 返回 false = 下一站还没到,先不记这一章,等下一次再试。 */
     _legStart(L) {
