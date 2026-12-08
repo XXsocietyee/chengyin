@@ -56,7 +56,8 @@ test('分支剧情:选项字不再用 var(--bg) 压在墨色块上(预览里底�
     assert.doesNotMatch(rule(css, sel), /color:\s*var\(--(bg|pk-embed-bg)\b/, sel);
   }
   assert.doesNotMatch(rule(css, '.br__opts'), /background:\s*var\(--ink\)/);
-  assert.match(rule(css, '.br__opt'), /color:\s*var\(--sub\)/);
+  // 2026-12-08 第二轮:选项字的生效值一直是后写那条的 --gk-ink(原型 .opt 墨色);前面那条 var(--sub) 早被盖住,这次作为死声明清掉了 —— 改钉生效的那条
+  assert.match(css, /\.br__opt \{[^}]*background: var\(--gk-tile\); color: var\(--gk-ink\);/);
   // 2026-12-08 改:选中行照原型 .opt.sel = 高亮底 + 高亮上的字(--gk-hi / --gk-on,gk-looks 逐外观给,不读 --bg);被盖住的旧墨色规则已删
   assert.match(css, /\.br__opt\.is-on \{ background: var\(--gk-hi\); color: var\(--gk-on\);/);
   assert.match(kit('branch', 'wxml'), /<view class="br__t">\{\{item\.t\}\}<\/view>/);
