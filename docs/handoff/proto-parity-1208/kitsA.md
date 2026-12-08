@@ -138,12 +138,14 @@
 
 ## 检查结果
 
-- **单测(CI,PR #126,head `faa04ac5`)**:20 个「Mini impacted tests」分片 17 绿 3 红。分片 8(`playkit-entrance-motion-contract`)与分片 13(`press-feedback-resolves-contract`)是本 PR 引入的,已在 `58821ab5` 修掉,本地复跑相关契约全绿;分片 12 只红一条 `play-package-split-guard` 预下载上限(1288 过 / 1 败,见下面第 1 条),仍是红的。
-- **本地全量 `npm run test:unit`**:三次都在 `pretest:unit` 的「source changed during generation」上中止(跑的同时工作区在变),没有拿到本地总数;以 CI 分片为准。
-- **`npm run lint`**:exit 0(head `0fe243f3`)。
+全部在合入 master `4c276540` 之后的 head `96dbdcf1` 上、工作区不动的情况下跑完:
+
+- **`npm run test:unit`(本地全量)**:19907 条,**19905 过 / 1 败 / 1 跳过**。唯一失败是 `play-package-split-guard`「预下载…每页合计 est < 2MB」(见文末第 1 条)。
+- **CI(PR #126,同一 head)**:20 个「Mini impacted tests」分片 19 绿,分片 12 红在同一条预下载上限;「Mini program static gates」绿。
+- **`npm run lint`**:exit 0。
 - **`bash chengyinhub-xcx/scripts/ds-hardcode-gate.sh --ci`**:exit 0。
-- **`bash ci/xcx-check.sh`**:第 2 轮开始前那一版通过;中途一次红在指认的孤儿 handler `onFlipPrev`(已修,「上一位」按钮按业主 2026-12-07 的决定留着);最后一版的本地结果被随后的 master 合并打断,以 CI 的「Mini program static gates」为准。
-- **包体积(`package-graph.estimate`,合入 master `4c276540` 后)**:`pages/playkit` 799320 字节,master 751158,**+48162 字节(约 +47KB)**;`pages/play` 1958030 对 1958952(−0.9KB)。没有新增图片。
+- **`bash ci/xcx-check.sh`**:exit 0(「小程序静态门:通过」)。
+- **包体积(`package-graph.estimate`)**:`pages/playkit` 799320 字节,master 751158,**+48162 字节(约 +47KB,预算 +150KB)**;`pages/play` 1958030 对 1958952(−0.9KB)。没有新增图片。
 
 ## 对主车道 games-r1 热力图(FEEDBACK-games-r1.md)的回应
 
