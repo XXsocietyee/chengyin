@@ -260,6 +260,38 @@ function methods() {
       clearTimeout(this._heroTimer);
       this._heroTimer = setTimeout(() => { if (!pageGone(this)) this.setData({ heroBox: { show: false, on: false, url: '', cap: '' } }); }, this.data.reducedMotion ? 0 : 320);
     },
+    /** AU-B2 留白仪式中切到后台再回来:onHide 已经停了加速度计和计时,这里按当时的方式接上 ——
+     *  手动模式继续数,感应模式重新听「正面朝下」;已读的秒数不清零。 */
+    _resumeFaceDownRitual() {
+      const st = this.data.faceDown;
+      if (!st || !st.show || st.done || this._faceDownAccel || this._faceDownTimer) return;
+      if (st.fallbackMode) { this.setData({ 'faceDown.active': true }); this._tickFaceDown(); return; }
+      if (st.active) this.setData({ 'faceDown.active': false });
+      if (typeof wx === 'undefined' || typeof wx.onAccelerometerChange !== 'function') return;
+      const onAccel = (res) => {
+        const cur = this.data.faceDown;
+        if (!cur || !cur.show || cur.done || cur.fallbackMode) return;
+        const down = Number(res && res.z) > 0.72;
+        if (down === this._faceDownDown) return;
+        this._faceDownDown = down;
+        this.setData({ 'faceDown.active': down });
+        if (down) this._tickFaceDown();
+        else if (this._faceDownTimer) { clearInterval(this._faceDownTimer); this._faceDownTimer = null; }
+      };
+      this._faceDownAccel = onAccel;
+      try {
+        if (typeof wx.startAccelerometer === 'function') wx.startAccelerometer({ interval: 'normal' });
+        wx.onAccelerometerChange(onAccel);
+      } catch (e) { /* 感应起不来:仍可点「手动开始」 */ }
+    },
+    /** AU-06 故事页返回(原型 core.js leaveConfirm):先问一句,选「回到主题」才离开;进度本来就按站存着。 */
+    openLeaveConfirm() { this.setData({ 'leavePop.show': true, 'leavePop.keep': true }); },
+    closeLeaveConfirm() { if ((this.data.leavePop || {}).show) this.setData({ 'leavePop.show': false }); },
+    onLeaveConfirm(e) {
+      const leave = !!(e && e.detail && Number(e.detail.value) === 1);
+      this.closeLeaveConfirm();
+      if (leave && typeof this.goBackDetail === 'function') this.goBackDetail();
+    },
     /** 点一下即走完(2026-11-21 业主「读得快的人会着急」):显形 / 逐字 / 解码途中点正文,
      *  在屏的段直接落定、全文可见(.is-read-skip 去掉过渡);不拦这次点击本身(按钮照常响应)。
      *  挂在故事流 scroll-view 的 touchend 上(不是 tap:正文面不是按钮,不该有按压态);

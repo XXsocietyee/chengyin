@@ -2435,6 +2435,13 @@ page { background: var(--cy-color-bg-page); }
 .chfull.is-proto.is-navmap .hud2 { opacity: 1; transform: none; pointer-events: auto; }
 .chfull.is-proto .radar__fold { width: 54rpx; height: 54rpx; background: var(--lk-ink, #F2F2F0); color: var(--lk-bg, #0A0A0A); } /* ds-ok 原型 .nav__fold 28px */
 .play--reduced-motion .chfull.is-proto .fx-story__t.theme-chapter-nav { transition: none; }
+/* 末世阅读面不压暗角(原型 weather.js 的天是通透的:上沿云、下半平静;暗角是旧稿留下的,lead r2 量到整屏偏深灰) */
+.play.look--survival .chfull.is-proto .look-tex { background: none; box-shadow: none; }
+/* AU-06 故事页返回圆钮(原型 .tophd > .cb:左 16px、与微信胶囊同一行、42px 玻璃圆;纸本米白、城市切角) */
+.rd-back { position: fixed; left: 31rpx; z-index: 106; width: 88rpx; height: 88rpx; display: flex; align-items: center; justify-content: center; color: var(--lk-ink, #F2F2F0); } /* ds-ok 回落星尘;热区 44px,看得见的圆 42px 画在 ::before */
+.rd-back::before { content: ""; position: absolute; left: 4rpx; top: 4rpx; right: 4rpx; bottom: 4rpx; z-index: -1; border-radius: 50%; background: rgba(var(--lk-ink-rgb, 242,242,240), .08); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); } /* ds-ok 原型 --glass */
+.rd-back.look--paper::before { background: rgba(255,252,244,.7); } /* ds-ok 原型纸本 .cb */
+.rd-back.look--cyber::before { border-radius: 0; clip-path: polygon(0 0, calc(100% - 15rpx) 0, 100% 15rpx, 100% 100%, 15rpx 100%, 0 calc(100% - 15rpx)); background: rgba(25,240,255,.1); } /* ds-ok 原型城市 .cb */
 /* 角色钮:强调色实心圆,里面是角色名第一个字(原型 .cb__av 19px 标题字体) */
 .chfull.is-proto .fx-story__act.fx-story__chr { background: var(--lk-a, #E9E2D0); color: var(--lk-on-a, #0A0A0A); backdrop-filter: none; -webkit-backdrop-filter: none; } /* ds-ok 回落星尘 */
 .chfull.is-proto .fx-story__chr-t { font-family: var(--lk-fd, serif); font-size: 37rpx; font-weight: 400; line-height: 1; } /* ds-ok 原型 .cb__av 19px */

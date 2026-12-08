@@ -124,8 +124,11 @@ function legView(input) {
 /** 阅读面章首(原型 openChapter chapterRoute):本章带坐标的站,编号按整条路线,当前站高亮。
  *  分钟 = 站与站之间的步行时间(80 米/分钟);没有距离时按每站至少 2 分钟,句子形状与原型一致。 */
 function readingRoute(nodes, chapterId) {
-  const all = (nodes || []).filter(hasXY)
-  const stops = chapterStops(nodes, chapterId)
+  // proto-1208(lead r2:「本章要走 N 站」没出来):原型 chapterRoute 列的是本章所有站;站点没带坐标时不再整块不出,编号按整条路线的顺序
+  const located = (nodes || []).some(hasXY)
+  const all = located ? (nodes || []).filter(hasXY) : (nodes || []).filter((n) => n && n.nodeId != null)
+  let stops = chapterStops(nodes, chapterId)
+  if (!stops.length && !located) { const own = all.filter((n) => chapterId != null && chapterId !== '' && sameId(n.chapterId, chapterId)); stops = own.length ? own : all }
   if (!stops.length) { notifyRide(); return { minutes: 0, stops: [] } }
   let walked = 0
   for (let i = 1; i < stops.length; i++) walked += meters(stops[i - 1], stops[i])
@@ -148,7 +151,8 @@ function placeChapterCover(items, cover) {
   for (let i = 0; i < items.length; i++) {
     const k = items[i] && items[i].kind
     if (k === 'game' || k === 'kit' || k === 'journeyCheck') { at = i; break }
-    if (k === 'text') { texts += 1; if (texts >= 2) { at = i + 1; break } }
+    // 原型 openChapter:一个文字块的各行都铺完才看要不要插图,所以图落在「累计够两行的那个块」的末尾,不拆开一个块
+    if (k === 'text') { texts += 1; if (texts >= 2) { at = i + 1; while (at < items.length && items[at] && items[at].kind === 'text' && items[at].blk != null && items[at].blk === items[i].blk) at += 1; break } }
   }
   if (texts < 2 && at === items.length) at = Math.min(texts, items.length)
   items.splice(at, 0, cover)
@@ -231,7 +235,7 @@ function methods() {
     /** 到站震两下,快到了(150 米)轻震一下;每站各一次。没有声音(业主规则)。 */
     _walkPing(view) {
       const n = view && view.next
-      if (!n || n.meters == null || typeof wx === 'undefined' || typeof wx.vibrateShort !== 'function') return
+      if (!n || n.meters == null || this.data.reducedMotion || typeof wx === 'undefined' || typeof wx.vibrateShort !== 'function') return   // 减少动态效果时不震(AUDIT [noRM])
       const key = String(n.nodeId)
       this._walkPinged = this._walkPinged || {}
       const was = this._walkPinged[key] || ''

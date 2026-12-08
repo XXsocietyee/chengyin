@@ -2121,7 +2121,7 @@ module.exports = { scroll: scroll, start: start, move: move, end: end };
   </view>
 </view>
 <!-- xfer FLOW(2026-12-07):边走边听入口 / 边走边听 / 地图「这一段 ⇄ 全程」放在模板末尾,不挪上方控件的台账行号与序号 -->
-<view class="flow-pill {{walkPill.min ? 'is-min' : ''}} {{lookOn ? 'flow-pill--proto' : ''}}" wx:if="{{chapterFull && nextNode.lat && !walk.show && !storyMap && !chapterGate.show && !sessionToolsOpen && !playKit.show && !advancedPlay.show && !album.show && screen !== 'gamePlay'}}" bindtap="openWalk" aria-role="button" aria-label="边走边听" hover-class="cy-pressed" hover-stay-time="80"><cy-icon wx:if="{{!lookOn}}" name="walk" size="36" /><view wx:else class="flow-pill__i" aria-hidden="true"></view><text class="flow-pill__t">边走边听</text></view>
+<view class="flow-pill {{walkPill.min ? 'is-min' : ''}} {{lookOn ? 'flow-pill--proto ' + lookClass : ''}}" wx:if="{{chapterFull && nextNode.lat && !walk.show && !storyMap && !chapterGate.show && !sessionToolsOpen && !themeBackpackOpen && !heroBox.show && !clueDrawer.show && !casebook.show && !journeyRewards.show && !companionOpen && !mapPopup.show && !playKit.show && !advancedPlay.show && !album.show && screen !== 'gamePlay'}}" bindtap="openWalk" aria-role="button" aria-label="边走边听" hover-class="cy-pressed" hover-stay-time="80"><cy-icon wx:if="{{!lookOn}}" name="walk" size="36" /><view wx:else class="flow-pill__i" aria-hidden="true"></view><text class="flow-pill__t">边走边听</text></view>
 <cy-walk-mode wx:if="{{chapterFull && walk.show}}" view="{{walk.view}}" out="{{walk.out}}" voice="{{walk.voice}}" voice-on="{{walk.voiceOn}}" top="{{chrome.contentTop}}" reduced-motion="{{reducedMotion}}"
   bind:close="closeWalk" bind:nav="onWalkNav" bind:start="onWalkStart" bind:voice="onWalkVoice" />
 <view class="flow-legtoggle" wx:if="{{storyMap && fmStyleReady && storyLeg.on}}" style="top:{{chrome.contentTop}}px" bindtap="toggleStoryLeg" aria-role="button" aria-label="{{storyLeg.all ? '只看这一段' : '看全程'}}" hover-class="cy-pressed" hover-stay-time="80">{{storyLeg.all ? '这一段' : '全程'}}</view>
@@ -2131,3 +2131,6 @@ module.exports = { scroll: scroll, start: start, move: move, end: end };
   <text class="lbx__cap" wx:if="{{heroBox.cap}}">{{heroBox.cap}}</text>
   <view class="lbx__x" style="top:{{chrome.contentTop}}px" aria-hidden="true"><cy-icon name="close" size="36" /></view>
 </view>
+<!-- proto-1208 READ · AU-06 故事页左上的返回圆钮(原型 storyHud circleBtn('back') → leaveConfirm):点一下先问「回到主题列表？」。放在文件末尾,理由同上 -->
+<view class="rd-back {{lookClass}}" wx:if="{{chapterFull && lookOn && !isPreview && !walk.show && !storyMap && !chapterGate.show && !playKit.show && !advancedPlay.show && !album.show && !heroBox.show && screen !== 'gamePlay'}}" style="top:{{chrome.actionTop}}px" bindtap="openLeaveConfirm" aria-role="button" aria-label="返回" hover-class="cy-pressed" hover-stay-time="80"><cy-icon name="back" size="34" /></view>
+<proto-pop wx:if="{{leavePop.show || leavePop.keep}}" show="{{leavePop.show}}" look="{{lookClass}}" kicker="暂停" title="回到主题列表？" body="进度会保存在这一站，回来时从这里继续。" acts="{{leavePop.acts}}" reduced-motion="{{reducedMotion}}" bind:action="onLeaveConfirm" bind:close="closeLeaveConfirm" />
