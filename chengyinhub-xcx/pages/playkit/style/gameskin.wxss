@@ -48,3 +48,12 @@
 .gk-badge--challenge .gk-badge__i { -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M13.5 1L4 14h7l-1.5 9L20 10h-7z'/%3E%3C/svg%3E"); mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M13.5 1L4 14h7l-1.5 9L20 10h-7z'/%3E%3C/svg%3E"); }
 .gk-badge--luck .gk-badge__i { -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill-rule='evenodd' d='M5 2h14a3 3 0 0 1 3 3v14a3 3 0 0 1-3 3H5a3 3 0 0 1-3-3V5a3 3 0 0 1 3-3zm2.5 3.5a2 2 0 1 0 0 4 2 2 0 0 0 0-4zm9 9a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM12 10a2 2 0 1 0 0 4 2 2 0 0 0 0-4z'/%3E%3C/svg%3E"); mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill-rule='evenodd' d='M5 2h14a3 3 0 0 1 3 3v14a3 3 0 0 1-3 3H5a3 3 0 0 1-3-3V5a3 3 0 0 1 3-3zm2.5 3.5a2 2 0 1 0 0 4 2 2 0 0 0 0-4zm9 9a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM12 10a2 2 0 1 0 0 4 2 2 0 0 0 0-4z'/%3E%3C/svg%3E"); }
 .gk-badge--scan .gk-badge__i { -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M2 2h7v3H5v4H2zM15 2h7v7h-3V5h-4zM2 15h3v4h4v3H2zM19 15h3v7h-7v-3h4z'/%3E%3Crect x='8' y='8' width='8' height='8' rx='1.5'/%3E%3C/svg%3E"); mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M2 2h7v3H5v4H2zM15 2h7v7h-3V5h-4zM2 15h3v4h4v3H2zM19 15h3v7h-7v-3h4z'/%3E%3Crect x='8' y='8' width='8' height='8' rx='1.5'/%3E%3C/svg%3E"); }
+/* 按压(2026-12-08 原型 web/src/world/spring.js):按下 = 挤扁(x / y 两根弹簧,k 520 c 30,约 0.14s 到位),松开 = 弹回并略过头再落定(k 300 c 11)。
+ * 小程序的按压只有 hover-class,用两段 transition 表达同一条曲线;各玩法:
+ *   .x { transition: transform var(--liq-out); }   .x--press { transform: scale(.93, .9); transition: transform var(--liq-in); }   宽于 200px 的控件用 scale(.975, .96)
+ * 变量挂在台面根,能穿进各玩法组件。减弱动态:时长归零(原型 reduceMotion() 时不挤)。 */
+.gk-skin {
+  --liq-in: .14s cubic-bezier(.25, .7, .35, 1);
+  --liq-out: .52s cubic-bezier(.3, 2.1, .45, 1);
+}
+.gk-skin.pk--reduced { --liq-in: 0s linear; --liq-out: 0s linear; }
