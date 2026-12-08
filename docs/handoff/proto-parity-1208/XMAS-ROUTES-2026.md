@@ -138,7 +138,7 @@
 | 原型 `prototype/tools/audit_xmas.py`（同一份 trees/paths） | `10 cities (1 hidden) · 16 routes · 88 places · 0 problems · 0 warnings`（20 张小红书照片用空占位文件代替；不放占位时只报「image file missing」） |
 | `node --test tests/unit/xmas-tree-hunt-topics.test.js tests/unit/xmas-route-picker.test.js tests/unit/xfer-xmas-20261207.test.js` | 28 通过 |
 | `npm run lint`、`bash chengyinhub-xcx/scripts/ds-hardcode-gate.sh --ci` | 通过 |
-| `npm run test:unit` | 19869：19868 通过、1 跳过、0 失败 |
+| `npm run test:unit`（合入最新 proto/xmas-1208 后） | 19877：19876 通过、1 跳过、0 失败 |
 
 改了的旧单测（城数 7→10、路线 13→16、隐藏城只剩哈尔滨；图片测试认 `img/xhs/` 且查本文件的导出清单），每处写了一行原因。`subpackageJourney/pages/xmas/xmas-picker.js` 的 `HIDDEN_PAGE` 只留哈尔滨。
 
