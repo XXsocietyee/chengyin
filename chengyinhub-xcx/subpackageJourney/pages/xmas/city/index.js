@@ -94,7 +94,7 @@ Page({
     const sel = this.data.sel
     const k = sel >= 0 && c.routes[sel].stops.indexOf(ti) >= 0 ? sel : c.routes.findIndex((r) => r.stops.indexOf(ti) >= 0)
     if (k >= 0 && k !== sel) this._select(k)
-    toast(c.trees[ti].n)
+    toast(picker.treeToast(c, c.trees[ti]))
   },
   backToCity() { this._select(-1) },
   chooseRoute() {

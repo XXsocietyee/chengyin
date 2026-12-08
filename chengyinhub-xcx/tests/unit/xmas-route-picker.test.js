@@ -16,9 +16,10 @@ function memStore(init) {
   return { getStorageSync: (k) => m[k], setStorageSync: (k, v) => { m[k] = v }, m }
 }
 
-test('11 座城的卡片;每城 ≤4 条路线(地图标记只做了 4 种颜色)', () => {
+test('7 座城的卡片(隐藏城市不出);每城 ≤4 条路线(地图标记只做了 4 种颜色)', () => {
   const cards = picker.cityCards()
-  assert.equal(cards.length, 11)
+  assert.equal(cards.length, 7)
+  for (const id of ['hrb', 'tj', 'qd', 'xa']) assert.ok(!picker.cities().some((c) => c.id === id), id)
   for (const c of picker.cities()) assert.ok(c.routes.length >= 1 && c.routes.length <= 4, c.id)
   for (const f of ['d-dim.png'].concat([0, 1, 2, 3].flatMap((c) => ['s-' + c + '.png', 'd-' + c + '.png'].concat([1, 2, 3, 4, 5, 6, 7, 8].map((k) => 'n-' + c + '-' + k + '.png'))))) {
     assert.ok(fs.existsSync(path.join(XCX, 'subpackageJourney/images/xmas-markers', f)), f)
@@ -27,7 +28,7 @@ test('11 座城的卡片;每城 ≤4 条路线(地图标记只做了 4 种颜色
 })
 
 test('整城视图:每条路线一条粗描边折线 + 起点字母 + 树点;选中一条:只它亮、树按顺序编号、别的变灰', () => {
-  const c = picker.city('sh')
+  const c = picker.city('hk')   // 2026-12-07 起上海只剩 1 条路线,用 4 条路线的香港
   const all = picker.polylines(c, -1)
   assert.equal(all.length, c.routes.length)
   for (const [i, p] of all.entries()) { assert.equal(p.color, c.routes[i].colour); assert.ok(p.borderWidth >= 2 && p.width >= 5) }
@@ -56,7 +57,7 @@ test('点标记 / 点线 → 选中哪条路线', () => {
 })
 
 test('详情面板:按顺序的树、事实、topicId;取景下边距 = 面板高度 + 留白', () => {
-  const c = picker.city('bj')
+  const c = picker.city('mo')   // 需要 ≥2 条路线(整城取景比单条多)
   const d = picker.routeDetail(c, 0)
   assert.equal(d.stops.length, c.routes[0].stops.length)
   assert.equal(d.stops[0].k, 1)
@@ -69,12 +70,12 @@ test('详情面板:按顺序的树、事实、topicId;取景下边距 = 面板�
   assert.ok(picker.fitPoints(c, 0).length >= 2 && picker.fitPoints(c, -1).length > picker.fitPoints(c, 0).length)
 })
 
-test('官方线路列表认得出 31 个圣诞主题;续玩记录与卡片数从本机读', () => {
+test('官方线路列表认得出 13 个圣诞主题;续玩记录与卡片数从本机读', () => {
   let n = 0
   for (const c of picker.cities()) for (const r of c.routes) { assert.ok(entry.isXmasTopic(r.topicId)); n++ }
-  assert.equal(n, 31)
+  assert.equal(n, 13)
   assert.equal(entry.isXmasTopic('9913001'), false)
-  assert.equal(entry.line, '11 座城 · 129 棵圣诞树')
+  assert.equal(entry.line, '7 座城 · 13 条散步路线')   // 2026-12-08:原型 homeExtras routeLine
   assert.equal(entry.url, '/subpackageJourney/pages/xmas/index')
   const topicId = picker.city('sz').routes[0].topicId
   const s = memStore({ [picker.RESUME_KEY]: { topicId, regId: 'R1', chapter: '第二节', done: false }, [picker.CARDS_KEY]: [{ no: 'No.1' }, { no: 'No.2' }] })
@@ -84,7 +85,7 @@ test('官方线路列表认得出 31 个圣诞主题;续玩记录与卡片数从
   assert.equal(picker.readResume(memStore({ [picker.RESUME_KEY]: { topicId: '1' } })), null)
 })
 
-test('玩家页:XMAS 外观或 31 个主题 id 才接管;卡片格子不含选择站;编号 / 领取码格式;同一局只存一张', () => {
+test('玩家页:XMAS 外观或 13 个主题 id 才接管;卡片格子不含选择站;编号 / 领取码格式;同一局只存一张', () => {
   const T = String(picker.city('sh').routes[0].topicId)
   const info = XP.topicInfo(T)
   assert.ok(info && info.badges)
@@ -112,7 +113,7 @@ test('玩家页:XMAS 外观或 31 个主题 id 才接管;卡片格子不含选�
 })
 
 test('收尾接管:真实通关才接管,写完成标记;试玩 / 探店日 / 非圣诞主题不接管', () => {
-  const T = String(picker.city('qd').routes[0].topicId)
+  const T = String(picker.city('gz').routes[0].topicId)   // 青岛已隐藏
   global.wx = memStore()
   try {
     const m = XP.methods()
@@ -120,7 +121,7 @@ test('收尾接管:真实通关才接管,写完成标记;试玩 / 探店日 / �
       setData(p) { Object.assign(this.data, p) } }, m)
     assert.equal(page._xmasFinale(false), true)
     assert.equal(page.data.xmasFinale.show, true)
-    assert.equal(page.data.xmasFinale.city, '青岛')
+    assert.equal(page.data.xmasFinale.city, '广州')
     assert.equal(page.data.xmasFinale.endingShort, '回看 2026')
     assert.equal(global.wx.m[XP.RESUME_KEY].done, true)
     assert.equal(page._xmasFinale(true), false)
@@ -156,15 +157,16 @@ test('底图不写死:仓库无 key → subkey 空 + layer-style 0(官方默认)
 })
 
 test('城市面板 1:1 原型:头一句 + 时段、路线卡读数、说明事实、图鉴、地图层绑定、续玩只认本城', () => {
-  const c = picker.city('sh')
-  const h = picker.cityHead(c, { 'sh:兴业太古汇': 1 })
+  const c = picker.city('hk')   // 2026-12-08:2026 数据里上海只有一条路线,换成四条路线的香港
+  const LIT = { ['hk:' + c.trees[0].n]: 1 }
+  const h = picker.cityHead(c, LIT)
   assert.equal(h.blurb, c.blurb); assert.equal(h.best, c.best); assert.equal(h.got, 1); assert.equal(h.total, c.trees.length)
   const rc = picker.routeCards(c)[0]
   assert.match(rc.meta, /^走路 [\d.]+ 公里 · 约 .+ · \d+ 棵树/); assert.ok(rc.fit)
   const d = picker.routeDetail(c, 0)
   assert.match(d.facts[0].t, /^故事约 .+，比走路长，可以坐下来听；中途可「今天先到这儿」，改天接着走$/)
   assert.ok(d.stops.every((s) => s.sub.replace(' · 需购票', '').length <= 20))
-  const b = picker.book(c, { 'sh:兴业太古汇': 1 })
+  const b = picker.book(c, LIT)
   assert.equal(b.cells.length, c.trees.length); assert.equal(b.cells.filter((x) => x.got).length, 1)
   assert.match(b.sub, /^1 \/ \d+ 棵已点亮$/); assert.ok(b.cells.every((x) => !x.src || /^https:\/\/chengyin-oss\./.test(x.src)))
   const m = picker.mapSlot(c, 1, {}, 400, 88)
@@ -172,7 +174,7 @@ test('城市面板 1:1 原型:头一句 + 时段、路线卡读数、说明事�
   assert.equal(m.trees.filter((t) => t.n > 0).length, c.routes[1].stops.length)
   assert.ok(m.trees.every((t) => typeof t.lat === 'number' && typeof t.lng === 'number'))
   const T = String(c.routes[0].topicId), s = memStore({ [picker.RESUME_KEY]: { topicId: T, chapter: '第二节' } })
-  assert.equal(picker.readResume(s, 'sh').route, c.routes[0].name)
+  assert.equal(picker.readResume(s, 'hk').route, c.routes[0].name)
   assert.equal(picker.readResume(s, 'bj'), null)
 })
 
