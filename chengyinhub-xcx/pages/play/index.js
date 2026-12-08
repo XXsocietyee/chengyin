@@ -4284,20 +4284,18 @@ Page({
       if (para && para.height) { tops.push(para.top); bots.push(para.bottom); }
       const blockCenter = (Math.min.apply(null, tops) + Math.max.apply(null, bots)) / 2;
       const shift = Math.round(((scroll.top + scroll.height / 2) - blockCenter) * 10) / 10;
-      const step = (phase, extra, ms, next) => {
-        this.setData(Object.assign({ chEnter: phase }, extra || {}), () => {
-          if (gen !== this._chEnterGen || this._playDisposed || !this.data.chapterFull) return;
-          if (next) this._enterLater(ms, next);
-        });
+      const later = (ms, next) => {
+        if (gen !== this._chEnterGen || this._playDisposed || !this.data.chapterFull) return;
+        if (next) this._enterLater(ms, next);
       };
-      step('hold', { chShift: shift }, 32, () => {
-        step('arm', null, 32, () => {
-          step('on', null, 360, () => {
-            step('go', { chShift: 0 }, 1300, () => {
-              if (this.data.chEnter) this.setData({ chEnter: '', chShift: 0 });
-            });
-          });
-        });
+      this.setData({ chEnter: 'hold', chShift: shift }, () => {
+        later(32, () => this.setData({ chEnter: 'arm' }, () => {
+          later(32, () => this.setData({ chEnter: 'on' }, () => {
+            later(360, () => this.setData({ chEnter: 'go', chShift: 0 }, () => {
+              later(1300, () => { if (this.data.chEnter) this.setData({ chEnter: '', chShift: 0 }); });
+            }));
+          }));
+        }));
       });
     });
   },
