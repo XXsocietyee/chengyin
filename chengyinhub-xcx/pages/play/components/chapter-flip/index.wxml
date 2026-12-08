@@ -97,12 +97,14 @@
     <view class="cf__pill cf__pill--p" catchtap="onSave" aria-role="button" aria-label="保存通关卡" hover-class="cf-pressed" hover-stay-time="80">保存通关卡</view>
   </view>
   </view>
-  <!-- xfer-gates 通关纪念卡:通关 / 收下《》的纪念 → .cfs__spin 从 rotateY(-540deg) 用只过渡 transform 的弹簧曲线落下;轻点翻 180°、拖动、光箔仍在 card.wxs。结算单只渲染调用方传来的分数、评语、成就、收藏 -->
-  <scroll-view scroll-y enhanced show-scrollbar="{{false}}" class="cfs {{souvenirOn ? 'is-on' : ''}}" wx:if="{{souvenir}}">
+  <!-- proto-gates-1208 通关纪念卡(原型 finale.js + v4.css .fin2/.sc*,固定版式不滚动):通关 / 收下《》的纪念 104px → 卡 190px(300×420,从上方落下,
+       同时 card.wxs 用原型的弹簧 k90 / c13 从 rotateY(-540deg) 转到正面)→ 提示 626px → 底部三颗钮。轻点翻 180°、拖动带惯性、高光跟手指 / 倾斜。
+       「看这一趟的记录」升起原型 stamps.js recapSheet 的底部弹层,只渲染调用方传来的分数、评语、成就、收藏 -->
+  <view class="cfs {{souvenirOn ? 'is-on' : ''}}" wx:if="{{souvenir}}" catchtouchmove="noop">
     <view class="cfs__top"><view class="cfs__tk">通关</view><view class="cfs__tt">收下《{{souvenir.title}}》的纪念</view></view>
-    <view class="cfs__wrap {{souvenirIn ? 'is-in' : ''}}" data-rm="{{reducedMotion}}" prop="{{souvenirOn}}" change:prop="{{cardx.arm}}" tilt="{{tilt}}" change:tilt="{{cardx.tilt}}" bindtouchstart="{{cardx.start}}" catchtouchmove="{{cardx.move}}" bindtouchend="{{cardx.end}}" bindtouchcancel="{{cardx.end}}"
+    <view class="cfs__wrap {{souvenirIn ? 'is-in' : ''}}" data-rm="{{reducedMotion}}" prop="{{souvenirIn}}" change:prop="{{cardx.arm}}" tilt="{{tilt}}" change:tilt="{{cardx.tilt}}" bindtouchstart="{{cardx.start}}" catchtouchmove="{{cardx.move}}" bindtouchend="{{cardx.end}}" bindtouchcancel="{{cardx.end}}"
           aria-role="button" aria-label="通关纪念卡,轻点翻面" hover-class="none">
-      <view class="cfs__spin"><view class="cfs__card">
+      <view class="cfs__card">
         <view class="cfs__face cfs__front">
           <view class="cfs__img {{souvenir.cover ? '' : 'cfs__img--none'}}" aria-hidden="true"><image wx:if="{{souvenir.cover}}" class="cfs__mapi" src="{{souvenir.cover}}" mode="aspectFill" /></view>
           <view class="cfs__body">
@@ -120,31 +122,43 @@
           <view class="cfs__ph" wx:if="{{souvenir.photos.length}}"><image class="cfs__phi" wx:for="{{souvenir.photos}}" wx:key="index" src="{{item}}" mode="aspectFill" aria-hidden="true" /></view>
           <view class="cfs__foil"></view><view class="cfs__glare"></view>
         </view>
-      </view></view>
+      </view>
     </view>
     <view class="cfs__hint">左右拖动转一转 · 轻点翻面</view>
-    <view class="cfs__sheet" wx:if="{{sheet.show}}">
-      <view class="rc__score" wx:if="{{sheet.score}}">
-        <text class="rc__score-n">{{sheet.score.total}}</text>
-        <text class="rc__score-u">{{sheet.score.of}}</text>
-        <view class="rc__score-i"><view class="rc__score-f" style="width:{{sheet.score.w}};"></view></view>
-      </view>
-      <view class="rc__say" wx:if="{{sheet.line}}">
-        <text class="rc__who" wx:if="{{sheet.who}}">{{sheet.who}}</text>
-        <text class="rc__verdict">{{sheet.line}}</text>
-      </view>
-      <view class="rc__chips" wx:if="{{sheet.achievements.length}}"><text class="rc__chip" wx:for="{{sheet.achievements}}" wx:key="index">{{item}}</text></view>
-      <scroll-view scroll-x enhanced show-scrollbar="{{false}}" class="stamprow" wx:if="{{sheet.keeps.length}}">
-        <view class="stamprow__l">
-          <view class="keep keep--{{sheet.kind}}" wx:for="{{sheet.keeps}}" wx:key="index"><view class="keep__mark"></view><text class="keep__n">{{item}}</text></view>
-        </view>
-      </scroll-view>
-    </view>
     <view class="cfs__acts" wx:if="{{cta}}">
       <view class="cfs__btn" catchtap="onSave" aria-role="button" aria-label="生成分享卡 · 发朋友圈" hover-class="cf-pressed" hover-stay-time="80">生成分享卡 · 发朋友圈</view>
-      <view class="cfs__btn cfs__btn--s" catchtap="onClose" aria-role="button" aria-label="看这一趟的记录" hover-class="cf-pressed" hover-stay-time="80">看这一趟的记录</view>
+      <view class="cfs__btn cfs__btn--s" catchtap="onClose" aria-role="button" aria-label="再走一条线" hover-class="cf-pressed" hover-stay-time="80">再走一条线</view>
+      <view class="cfs__btn cfs__btn--s" catchtap="onRecap" aria-role="button" aria-label="看这一趟的记录" hover-class="cf-pressed" hover-stay-time="80">看这一趟的记录</view>
     </view>
-  </scroll-view>
+    <view class="cfs__shw {{recapOn ? 'is-on' : ''}}" wx:if="{{sheet.show && recap}}" catchtap="onRecapClose" aria-role="button" aria-label="关闭这一趟的记录" hover-class="none">
+      <view class="cfs__sheet" catchtap="noop" aria-role="dialog" aria-label="这一趟">
+        <view class="cfs__grab"></view>
+        <scroll-view scroll-y enhanced show-scrollbar="{{false}}" class="cfs__shb">
+          <view class="cfs__shtop"><text class="cfs__shk">这一趟</text><view class="cfs__shx" catchtap="onRecapClose" aria-role="button" aria-label="关闭" hover-class="cf-pressed" hover-stay-time="80"><view class="cfs__shxi"></view></view></view>
+          <view class="cfs__shh">{{souvenir.title}}</view>
+          <view class="rc__score" wx:if="{{sheet.score}}">
+            <text class="rc__score-n">{{sheet.score.total}}</text>
+            <text class="rc__score-u">{{sheet.score.of}}</text>
+            <view class="rc__score-i"><view class="rc__score-f" style="width:{{sheet.score.w}};"></view></view>
+          </view>
+          <block wx:if="{{sheet.line}}">
+            <view class="cfs__shl">他们怎么看你</view>
+            <view class="rc__say"><text class="rc__who" wx:if="{{sheet.who}}">{{sheet.who}}</text><text class="rc__verdict">{{sheet.line}}</text></view>
+          </block>
+          <block wx:if="{{sheet.achievements.length}}">
+            <view class="cfs__shl">成就</view>
+            <view class="rc__chips"><text class="rc__chip" wx:for="{{sheet.achievements}}" wx:key="index">{{item}}</text></view>
+          </block>
+          <scroll-view scroll-x enhanced show-scrollbar="{{false}}" class="stamprow" wx:if="{{sheet.keeps.length}}">
+            <view class="stamprow__l">
+              <view class="keep keep--{{sheet.kind}}" wx:for="{{sheet.keeps}}" wx:key="index"><view class="keep__mark"></view><text class="keep__n">{{item}}</text></view>
+            </view>
+          </scroll-view>
+          <view class="cfs__btn cfs__shok" catchtap="onRecapClose" aria-role="button" aria-label="好的" hover-class="cf-pressed" hover-stay-time="80">好的</view>
+        </scroll-view>
+      </view>
+    </view>
+  </view>
 </view>
 <wxs module="cardx" src="./card.wxs"></wxs>
 <wxs module="prismx" src="../../utils/wxs/gate-prism.wxs"></wxs>

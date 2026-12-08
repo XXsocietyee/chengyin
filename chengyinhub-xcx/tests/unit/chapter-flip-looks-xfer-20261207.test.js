@@ -170,18 +170,18 @@ function view() {
 }
 const ry = (v) => Number(/rotateY\((-?[\d.]+)deg\)/.exec(v.card.style.transform)[1])
 
-test('card.wxs:进场 rotateY(-540) 用只过渡 transform 的弹簧曲线;轻点翻到背面;拖动按惯性落到最近一面;减动效直接到位;只写 transform / background-position', () => {
+test('card.wxs:进场从 rotateY(-540) 跑原型弹簧(k90 / c13)落到正面;轻点翻到背面;拖动按惯性落到最近一面;减动效直接到位;只写 transform / background-position', () => {
+  // proto-gates-1208:原型 finale.js 的进场是逐帧弹簧(过冲 ≈ +19°),不是一条 1s 贝塞尔;所以 .cfs__spin 那层 CSS 过渡退场,弹簧回到 card.wxs
   const css = read('pages/play/components/chapter-flip/index.wxss').replace(/\/\*[\s\S]*?\*\//g, '')
-  const spin = css.match(/\.cfs__spin \{[^}]*\}/)[0]
-  assert.match(spin, /transform:\s*rotateY\(-540deg\)/)
-  assert.match(spin, /transition:\s*transform\s+1s\s+cubic-bezier\(\.19,\s*2\.1,\s*\.2,\s*\.8\)/)
-  assert.doesNotMatch(spin, /transition:[^;]*opacity|transition:\s*all/)
-  assert.match(css, /\.cfs__wrap\.is-in \.cfs__spin \{[^}]*transform:\s*rotateY\(0deg\)/)
+  assert.doesNotMatch(css, /cfs__spin/)
+  assert.doesNotMatch(read('pages/play/components/chapter-flip/index.wxml'), /cfs__spin/)
   const clock = { t: 0 }, C = loadCard(clock), v = view()
   const run = (n) => { for (let i = 0; i < n && v.frames.length; i++) { clock.t += 16; v.frames.shift()() } }
   C.arm(true, false, v.ins, { getDataset: () => ({ rm: false }) })
-  assert.equal(ry(v), 0, '交互层停在正面,-540 在外层 CSS')
-  assert.equal(v.frames.length, 0, '进场不逐帧转')
+  assert.equal(ry(v), -540, '从 -540° 起')
+  let peak = -540; for (let i = 0; i < 200 && v.frames.length; i++) { clock.t += 16; v.frames.shift()(); peak = Math.max(peak, ry(v)) }
+  assert.ok(peak > 15 && peak < 23, '原型弹簧的过冲约 +19°,实际 ' + peak)
+  assert.equal(ry(v), 0, '停在正面'); assert.equal(v.frames.length, 0, '停稳后不再跑帧')
   const touch = (x) => ({ touches: [{ clientX: x, clientY: 300 }], currentTarget: { dataset: {} }, instance: { getBoundingClientRect: () => ({ left: 0, top: 0, width: 300, height: 420 }) } })
   C.start(touch(100), v.ins); C.end(touch(100), v.ins)
   assert.deepEqual(v.calls, ['onCardFlip'])

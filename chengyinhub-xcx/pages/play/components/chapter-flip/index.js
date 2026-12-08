@@ -69,7 +69,7 @@ Component({
   },
   data: { ambient: null, copy: null, quiet: false, cta: false, out: false, endCard: null, endIn: false, endOut: false, endStats: [], start: false, startIn: false,
     variant: 'dots', pre: false, knitIn: false, pyr: null, prism: null, pyrIn: false, cap: null, capIn: false, souvenir: null, souvenirOn: false, souvenirIn: false, souvenirBack: false,
-    gp: null, fogView: null, boardView: null, sheet: null, tilt: '' },
+    gp: null, fogView: null, boardView: null, sheet: null, tilt: '', recap: false, recapOn: false },
   lifetimes: {
     // xfer-gates:有外观的章节门像原型 .gate 一样先透明、再 1s 淡入(.on);老主题圆点门不变
     attached() {
@@ -334,6 +334,12 @@ Component({
     },
     onSave() { this.triggerEvent('save'); },
     onClose() { this.triggerEvent('continue'); },
+    /** 「看这一趟的记录」:有结算内容就升起底部弹层(原型 recapSheet),没有就照旧进下一屏 */
+    onRecap() {
+      if (!(this.data.sheet && this.data.sheet.show)) { this.triggerEvent('continue'); return; }
+      this.setData({ recap: true }, () => this._at(() => this.setData({ recapOn: true }), 30));
+    },
+    onRecapClose() { this.setData({ recapOn: false }); this._at(() => this.setData({ recap: false }), 380); },
 
     // ---------- 文字逐字解码(三棱锥转动时,标题、说明、数据从左到右一格格换上) ----------
     _decode(info, delay) {
