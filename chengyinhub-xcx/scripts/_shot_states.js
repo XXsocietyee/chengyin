@@ -140,14 +140,14 @@ const SAMPLE = {
   sort: ['sort', { prompt: '按年代从早到晚排好', items: [{ label: '外滩开埠 1843' }, { label: '大世界开业 1917' }, { label: '国际饭店落成 1934' }, { label: '东方明珠落成 1994' }] }],
   match: ['match', { prompt: '把老路名和今天的路名连起来', left: [{ label: '霞飞路' }, { label: '静安寺路' }, { label: '福煦路' }, { label: '贝当路' }], right: [{ label: '淮海中路' }, { label: '南京西路' }, { label: '延安中路' }, { label: '衡山路' }] }],
   classify: ['classify', { prompt: '这些建筑各是什么风格？', bins: [{ label: '石库门' }, { label: '新古典' }, { label: '装饰艺术' }], items: [{ label: '步高里' }, { label: '海关大楼' }, { label: '国际饭店' }, { label: '建业里' }, { label: '和平饭店' }, { label: '汇丰银行' }] }],
-  barter: ['barter', { title: '用手上的东西换到一张老唱片', items: [{ id: 'cake', name: '一包桂花糕' }, { id: 'key', name: '一把旧钥匙' }, { id: 'stamp', name: '一枚邮票' }, { id: 'disc', name: '老唱片' }], start: ['cake'], goals: [{ label: '换到老唱片', need: 'disc' }], offers: [{ give: 'cake', get: 'key' }, { give: 'key', get: 'stamp' }, { give: 'stamp', get: 'disc' }] }],
+  barter: ['barter', { title: '用手上的东西换到一张老唱片', items: [{ id: 'cake', name: '一包桂花糕' }, { id: 'key', name: '一把旧钥匙' }, { id: 'stamp', name: '一枚邮票' }, { id: 'disc', name: '老唱片' }, { id: 'map', name: '一张地图' }], start: ['cake'], goals: [{ label: '老唱片', need: 'disc' }], offers: [{ key: '弄堂口的阿婆', give: 'cake', get: 'key' }, { key: '邮政大楼门卫', give: 'key', get: 'stamp' }, { key: '唱片店老板', give: 'stamp', get: 'disc' }, { key: '路过的学生', give: 'cake', get: 'map' }] }],
   accusation: ['qa', { mode: 'PICK', title: '是谁把信藏进了邮筒？', options: [{ id: 's1', label: '邮差老周' }, { id: 's2', label: '弄堂口的阿婆' }, { id: 's3', label: '唱片店老板' }] }],
   estimate: ['estimate', { title: '国际饭店落成时，它有多少米高？', min: 20, max: 150, unit: '米' }],
   pricePair: ['pricePair', { title: '哪一张是这一章写到的地方？', items: [{ label: 'A' }, { label: 'B' }, { label: 'C' }, { label: 'D' }] }],
   hidden: ['hiddenObject', { title: '在图里找到藏起来的猫', imageUrl: '', hotspots: [{ label: '猫' }] }],
   predict: ['predict', { question: '明天下午三点，团长会出现在哪条街？', options: [{ key: 'a', label: '永嘉路' }, { key: 'b', label: '襄阳南路' }, { key: 'c', label: '建国西路' }] }],
   random: ['random', { deckName: '翻一张，完成卡上的任务', cards: [{ text: '找一扇蓝色的门，拍下来' }, { text: '问一位路人：这条路以前叫什么？' }, { text: '在梧桐下站一分钟，听听风' }, { text: '找到一块写着年份的门牌' }] }],
-  profile: ['profile', { title: '给自己建一份档案', questions: [{ key: 'code', kind: 'text', label: '你的代号', placeholder: '比如：夜行者', maxLength: 12 }, { key: 'want', kind: 'text', label: '你最想找回的东西', placeholder: '比如：一封信', maxLength: 12 }] }],
+  profile: ['profile', { title: '给自己建一份档案', questions: [{ key: 'code', kind: 'text', label: '你的代号', placeholder: '比如：夜行者', maxLength: 12 }, { key: 'want', kind: 'text', label: '你最想找回的东西', placeholder: '比如：一封信', maxLength: 12 }, { key: 'pace', kind: 'text', label: '你走路快还是慢', placeholder: '快 / 慢', maxLength: 12 }] }],
   note: ['note', { title: '给下一个走到这里的人留一句话', presets: ['抬头看屋檐', '慢一点走', '右手边有惊喜', '这里的风很好'] }],
   mixer: ['mixer', { title: '这首老歌里，哪一轨被静音了？', tracks: [{ label: '钢琴' }, { label: '小号' }, { label: '鼓' }, { label: '人声' }] }],
   bingo: ['bingo', {}],
@@ -179,6 +179,8 @@ const VIEW_SEG = {
   album: ['album', { images: [] }],
 };
 
+const BINGO_DEMO = { title: '走到一处点亮一格，连成一线就换奖', cells: ['永嘉路', '慎成里', '嘉澜庭', '襄阳南路', '步高里', '建国西路', '陕西南路', '衡山路', '复兴中路'], lit: [0, 1, 4] };
+
 function kitFor(key, opts) {
   const o = opts || {};
   if (GAME_KEYS.indexOf(key) < 0) throw new Error('unknown game ' + key);
@@ -188,7 +190,8 @@ function kitFor(key, opts) {
     const [seg, cfg] = VIEW_SEG[key];
     const { pickPlayKit } = require('../pages/play/utils/playkit-view.js');
     const segVal = Object.assign({}, cfg);
-    if (key === 'album') segVal.images = [img('a.jpg'), img('b.jpg')].filter(Boolean);
+    // 原型 DEMO.album 是 4 张(imgs: [0, 1, 2, 3]);_fixtures/parity 下有几张用几张
+    if (key === 'album') segVal.images = [img('a.jpg'), img('b.jpg'), img('c.jpg'), img('d.jpg')].filter(Boolean);
     const view = { sessionId: 'harness', version: 1, status: 'RUNNING', config: key === 'album' ? { outcomeRulesVersion: 1 } : {}, playKit: { [seg]: segVal } };
     kit = pickPlayKit(view, new Date());
   } else {
@@ -209,6 +212,16 @@ function kitFor(key, opts) {
     }
   }
   if (!kit) throw new Error('no kit for ' + key);
+  // 相册:会话视图给出的是「玩家补照片」的相册(images 空、要上传);原型 DEMO.album 是翻看作者放的 4 张 —— 把作者图当作要翻的那几张,不出上传入口
+  if (key === 'album') Object.assign(kit, { title: '翻一翻这一路的旧照片', images: (kit.images && kit.images.length) ? kit.images : (kit.authorImages || []), completionEnabled: false });
+  // 九宫格:编辑器试玩的构造器自带一副「老张咖啡…」示例盘;对比原型要用原型 DEMO.bingo 的题面、地名和已点亮的三格(lit: [0, 1, 4])
+  // 逐字猜词:构造器只在给了答案时才排格子(这里按约定不带答案),所以直接摆出原型 DEMO.hangman 的样子 —— 「霞 _ 路」+ 七个候选字;空格里不放字,判定字段一个不带
+  if (key === 'hangman') Object.assign(kit, { title: '补出这条老马路的名字', inputMode: 'pool', slots: [{ i: 0, kind: 'PREFILLED', ch: '霞' }, { i: 1, kind: 'BLANK', ch: '' }, { i: 2, kind: 'PREFILLED', ch: '路' }], pool: Array.from('霞飞路淮海南京') });
+  // 听歌识曲:有题目音频才出播放器(原型 DEMO.music.audio);地址指向截图素材服务,不放就只是不出声
+  if (key === 'music' && !kit.audioUrl) kit.audioUrl = (o.audioBase || 'http://127.0.0.1:8765/') + 'quiz-sijige.mp3';
+  // 翻卡:原型开局是四张盖着的牌(DEMO.random.cards 四条任务此刻还没翻出来);线上盖牌数由 drawCount 给,牌面文字服务端翻开才下发
+  if (key === 'random') Object.assign(kit, { cards: [], drawCount: 4 });
+  if (key === 'bingo') Object.assign(kit, { title: BINGO_DEMO.title, cellSpecs: BINGO_DEMO.cells.map((t) => ({ t, how: '' })), filledPositions: BINGO_DEMO.lit.slice() });
   return Object.assign(kit, { sessionId: kit.sessionId || 'harness', version: kit.version || 1, present: kit.present || 'full', harnessKey: key });
 }
 
@@ -431,6 +444,11 @@ async function shootGames(mp, OUT, env, manifest) {
       const mount = gameMount(kit);
       await mp.evaluate((pk, inline) => {
         const p = getCurrentPages().slice(-1)[0];
+        /* ★ 在小程序逻辑层里把参数重新过一遍 JSON(2026-12-08 games-r3:所有玩法的列表都是空的 —— 选项 / 行 / 地名 / 音轨一条不出,题目和按钮却在)。
+           evaluate 的参数是开发者工具那一侧反序列化后递进来的,数组不是逻辑层这个运行环境自己的 Array;
+           组件属性声明的是 type: Array,这种「外来数组」过不了类型校验,落回缺省的 [] —— 标量和对象不受影响,所以只丢列表。
+           线上的 kit 来自 wx.request,在逻辑层里解析,没有这个问题。 */
+        pk = JSON.parse(JSON.stringify(pk));
         const d = { playKit: pk };
         if (inline) {
           // 内嵌:正文末尾补一段玩法块(与 index.js 生成的 { kind: 'kit', nodeId, mood } 同形),并滚到它(原型 rd.scrollTo(card.offsetTop - 220))
@@ -442,7 +460,7 @@ async function shootGames(mp, OUT, env, manifest) {
         p.setData(d);
       }, mount.playKit, mount.inline);
       await sleep(900);
-      if (phase !== 'start') { await mp.evaluate((pt) => { const p = getCurrentPages().slice(-1)[0]; p.setData({ 'playKit.kit': Object.assign({}, p.data.playKit.kit, pt) }); }, patch); await sleep(1400); }
+      if (phase !== 'start') { await mp.evaluate((pt) => { const p = getCurrentPages().slice(-1)[0]; p.setData({ 'playKit.kit': JSON.parse(JSON.stringify(Object.assign({}, p.data.playKit.kit, pt))) }); }, patch); await sleep(1400); }
       await assertPreview(mp);
       const name = gameShotName(look, key, phase);
       await mp.screenshot({ path: path.join(OUT, name + '.png') });

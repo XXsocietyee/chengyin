@@ -86,3 +86,34 @@ test('玩法呈现:原型 KIT_FULL / KIT_POP 进整屏外壳,其余内嵌在阅�
     assert.equal(m.playKit.kit.present, full ? 'full' : 'inline', key + ' present');
   }
 });
+
+test('演示内容跟原型 DEMO:九宫格是九个地名 + 已点亮 0/1/4,建档三项,相册最多四张(2026-12-08 games-r2/r3 反馈)', () => {
+  const b = h.kitFor('bingo');
+  assert.equal(b.title, '走到一处点亮一格，连成一线就换奖');
+  assert.deepEqual(b.cellSpecs.map((c) => c.t), ['永嘉路', '慎成里', '嘉澜庭', '襄阳南路', '步高里', '建国西路', '陕西南路', '衡山路', '复兴中路']);
+  assert.deepEqual(b.filledPositions, [0, 1, 4]);
+  assert.deepEqual(h.kitFor('profile').questions.map((q) => q.label), ['你的代号', '你最想找回的东西', '你走路快还是慢']);
+  const al = h.kitFor('album', { img: (n) => 'http://x/' + n });
+  assert.equal(al.images.length, 4);
+  assert.equal(al.completionEnabled, false);
+});
+
+test('玩法 kit 交给页面前在逻辑层里重过一遍 JSON:数组得是逻辑层自己的 Array,否则 type: Array 的属性落回 [](games-r3:列表全空)', () => {
+  const src = fs.readFileSync(path.join(__dirname, '../../scripts/_shot_states.js'), 'utf8');
+  assert.match(src, /pk = JSON\.parse\(JSON\.stringify\(pk\)\);\s*const d = \{ playKit: pk \};/);
+  assert.match(src, /'playKit\.kit': JSON\.parse\(JSON\.stringify\(Object\.assign\(\{\}, p\.data\.playKit\.kit, pt\)\)\)/);
+});
+
+test('演示内容跟原型 DEMO(续):逐字猜词「霞 _ 路」+ 七个候选字、以物换物四个交换项带人名、听歌识曲带播放器', () => {
+  const hm = h.kitFor('hangman');
+  assert.deepEqual(hm.slots.map((x) => x.kind === 'BLANK' ? '_' : x.ch).join(''), '霞_路');
+  assert.deepEqual(hm.pool, ['霞', '飞', '路', '淮', '海', '南', '京']);
+  assert.equal(hm.inputMode, 'pool');
+  const bt = h.kitFor('barter');
+  assert.deepEqual(bt.offers.map((x) => x.key), ['弄堂口的阿婆', '邮政大楼门卫', '唱片店老板', '路过的学生']);
+  assert.match(h.kitFor('music').audioUrl, /quiz-sijige\.mp3$/);
+  const rd = h.kitFor('random');
+  assert.deepEqual([rd.cards.length, rd.drawCount], [0, 4], '翻卡:四张盖着的牌');
+  // 仍然不带任何答案字段
+  for (const k of ['hangman', 'barter', 'music', 'bingo']) assert.ok(!/"(answer|answerId|correct|answerOrder|pairs)"/.test(JSON.stringify(h.kitFor(k))), k);
+});

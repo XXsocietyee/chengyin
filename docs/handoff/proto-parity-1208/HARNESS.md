@@ -120,7 +120,7 @@ node scripts/_shot_states.js --plan     # 不连 DevTools，只列出要写的�
 | fly-mid / fly-end / map 依赖飞行底图 | `_flyLayout` 要靠 `MAP_BASE` / `CITY_BASE` 的本地图源（同 `_mp2.js`）。没有图源时 `notes` 会写 `route fly never appeared` 或 `mapPopup not shown`，gate 状态会退回成直接进章 |
 | finale 帧可能是空白 | lead 用旧脚本拍的 finale0-2 是空白；这里沿用同一个 `_openFinale` 入口，只是等到 4 秒。如果还是空白，需要从 `finishView` 的真实入口（`_isFinishViewCurrent`）进入，可能要加一个只在预览模式生效的测试钩子（目前**没有**加） |
 | bag 在预览里可能是空背包 | `themeBag` 来自服务端；preview fixture 不带 inventory，所以拍到的是空的 proto-bag。原型 `openBag` 用的是 6 格加照片和线索 |
-| 玩法模式只走整屏外壳 | 原型 `modeOf` 有 inline、full、pop 三种；内嵌到故事流的 inline 档没拍（要经 `openChapterFull` 的 `kind:'kit'` 段） |
+| ~~玩法模式只走整屏外壳~~(2026-12-08 kitsA 改) | 现在按原型 `modeOf` 分档:`presentOf(kit)` 读玩家页 `story-kit-card.js` 的名单,内嵌档用 `gamePatch` 把 kit 放进正文流(`playKit.show=false` + `chapterParas:[{kind:'kit'}]` + `readSkip`);`GAME_MODE=full` 回到旧拍法。**这条改动没在开发者工具里跑过** |
 | 玩法和外观没有原型参考图 | `_pixdiff_batch` 支持 `games/` 和 `looks/` 子目录配对；要做原型参考，需要在 mp.html 里用 `tryGame(k)` 逐个拍，这次没拍 |
 | 截图尺寸 | `_pixdiff.py` 会把 DevTools 截图缩放到 390×844 再比；模拟器请选 390×844 的机型，比如 iPhone 12/13/14，否则比例会失真 |
 
