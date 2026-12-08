@@ -1,13 +1,12 @@
 <wxs module="mo" src="../morph.wxs" />
-<wxs module="press" src="../../../utils/wxs/press.wxs" />
 <view wx:if="{{show}}" id="{{maskId}}" class="shw tsh-mask lk--{{_kind}} pal--{{_pal}} {{_on ? 'is-on' : ''}}" bindtap="onMask" catchtouchmove="noop" hover-class="none" aria-role="button" aria-label="收起{{kicker || title}}">
-  <view class="sh sh--{{_kind}} shm {{_ready ? 'is-ready' : ''}}" change:cmd="{{mo.sheetCmd}}" cmd="{{_cmd}}" data-rm="{{reducedMotion}}" data-rad="{{_rad}}" style="{{'--sh-rad:' + _rad + 'px;' + (_tear ? '--tear:' + _tear : '') + (topGap > 0 ? '--sh-max:calc(100vh - ' + topGap + 'px);' : '')}}" aria-role="dialog" aria-label="{{kicker || title}}">
+  <view class="sh sh--{{_kind}} shm {{_ready ? 'is-ready' : ''}}" change:cmd="{{mo.sheetCmd}}" cmd="{{_cmd}}" data-rm="{{reducedMotion}}" data-rad="{{_rad}}" style="{{'--sh-rad:' + _radRpx + 'rpx;' + (_tear ? '--tear:' + _tear : '') + (topGap > 0 ? '--sh-max:calc(100vh - ' + topGap + 'px);' : '')}}" aria-role="dialog" aria-label="{{kicker || title}}">
     <view class="sh__g" catchtouchstart="{{mo.dragStart}}" catchtouchmove="{{mo.dragMove}}" catchtouchend="{{mo.dragEnd}}" catchtouchcancel="{{mo.dragEnd}}"></view>
     <scroll-view class="sh__b" scroll-y enhanced show-scrollbar="{{false}}">
       <view class="sh__in">
         <view wx:if="{{head}}" class="sh__top" bindtouchstart="{{mo.dragStart}}" catchtouchmove="{{mo.dragMove}}" bindtouchend="{{mo.dragEnd}}" bindtouchcancel="{{mo.dragEnd}}">
           <text class="sh__k">{{kicker}}</text>
-          <view class="sh__x" catchtap="onX" bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-press-rm="{{reducedMotion}}" aria-role="button" aria-label="关闭" hover-class="sh__x--on" hover-stay-time="80"><cy-icon name="close" size="27" /></view>
+          <view class="sh__x" catchtap="onX" data-press-rm="{{reducedMotion}}" aria-role="button" aria-label="关闭" hover-class="sh__x--on" hover-stay-time="80"><cy-icon name="close" size="27" /></view>
         </view>
         <text wx:if="{{head && title}}" class="sh__h2">{{title}}</text>
         <view class="sh__list"><slot /></view>
