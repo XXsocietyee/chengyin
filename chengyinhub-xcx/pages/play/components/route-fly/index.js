@@ -6,6 +6,7 @@
 // 整个平面只用 CSS 3D(perspective + rotateX + rotate + scale + translate)移动 —— 相机每帧只 setData 一串 CSS 变量。
 // 时间线是 t 的纯函数(utils/route-fly.js timeline),seek(t) 给对照截图用。点任意处跳过飞行。无声音,经过站点轻震。
 const RF = require('../../utils/route-fly.js');
+const deckle = require('../../../../components/proto-pop/deckle.js'); // 纸本路线卡的毛边 / 印字边,与弹层同一份(主包)
 
 const TICK = 16;
 const PERSP = 820; // 原型 games.css:334 .m3 perspective,屏素,不跟屏高
@@ -26,10 +27,16 @@ Component({
     reducedMotion: { type: Boolean, value: false },
   },
   data: {
-    attr: '\u00a9 OpenStreetMap 贡献者', persp: '', ready: false, segs: [], pins: [], start: null, flag: null, plane: '', vars: '', cam: '', lvN: 0, pinState: [], flagOn: false, cardOn: false, cardOut: false,
+    attr: '\u00a9 OpenStreetMap 贡献者', persp: '', ready: false, segs: [], pins: [], start: null, flag: null, plane: '', vars: '', cam: '', lvN: 0, pinState: [], flagOn: false, cardOn: false, cardOut: false, tear: '', rough: '',
     leg: false, legOn: false, etaM: 0, etaMin: 1, etaName: '', legKicker: '', legTitle: '', legAddr: '', legMinText: '', legMetersText: '', legGo: '',
   },
   observers: {
+    // proto/home-1208 纸本路线卡(原型 popskin.js tearEdge / psRough):卡一出现就按实际尺寸生成毛边遮罩与按钮印字边
+    cardOn(on) {
+      if (!on || this.data.look !== 'paper' || this._tearAsked) return;
+      this._tearAsked = true; // 每帧 setData 都会进这里,只量一次;卡片节点下一拍才在
+      wx.nextTick(() => this.createSelectorQuery().select('.op2__pop').boundingClientRect((r) => { if (r && r.width) this.setData({ tear: deckle.tearUrl(r.width, r.height, 11), rough: deckle.rough(12) }); }).exec());
+    },
     layout(L) { if (L && L.path && !this._L) this._build(L); },
   },
   lifetimes: {

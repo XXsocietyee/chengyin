@@ -1,3 +1,4 @@
+<wxs module="press" src="../../../../utils/wxs/press.wxs" /><!-- proto/home-1208:「进入第一章」按下的液体弹簧(原型 spring.js LIQ_PRESS 含 .op2__go) -->
 <!-- 开场路线飞越(原型 vmOpening;版式 / 样式底稿由 scripts/_proto2wxml.js 从原型 .scr.vmop 导出)。 -->
 <view class="op m3--{{kind}} look-{{look}} pal-{{pal}} {{leg ? 'is-leg' : ''}}" style="--glow:{{glow}};{{persp}}{{vars}}" aria-role="img" aria-label="{{leg ? '前往下一站' : '路线总览'}}">
   <view class="m3" bindtouchend="onSkip">
@@ -36,12 +37,12 @@
     <view class="rcard__go" bindtap="onGo" aria-role="button" aria-label="{{legGo}}" hover-class="rcard__go--on" hover-stay-time="80">{{legGo}}</view>
   </view>
   <view class="op2__popw {{cardOn ? 'on' : ''}}" wx:if="{{cardOn && card}}">
-    <view class="op2__pop {{cardOut ? 'out' : ''}}">
+    <view class="op2__pop {{cardOut ? 'out' : ''}}" style="{{tear ? '--tear:' + tear : ''}}">
       <text class="op2__k">{{card.city}} · 一条步行路线</text>
       <text class="op2__t">{{card.name}}</text>
       <view class="op2__stats"><view class="op2__s" wx:for="{{card.stats}}" wx:key="k"><text class="op2__v">{{item.v}}</text><text>{{item.k}}</text></view></view>
       <view class="op2__chs"><view class="op2__ch" wx:for="{{card.chs}}" wx:key="no"><text class="op2__i">{{item.no}}</text><text class="op2__n">{{item.name}}</text><text class="op2__e">{{item.n}} 站</text></view></view>
-      <view class="op2__go" bindtap="onGo" aria-role="button" aria-label="进入第一章" hover-class="op2__go--on" hover-stay-time="80">进入第一章</view>
+      <view class="op2__go" style="{{rough ? 'clip-path:' + rough : ''}}" bindtap="onGo" bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-press-rm="{{reducedMotion}}" aria-role="button" aria-label="进入第一章" hover-class="op2__go--on" hover-stay-time="80">进入第一章</view>
     </view>
   </view>
 </view>
