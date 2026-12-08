@@ -11,12 +11,13 @@
 .qa { color: var(--gk-ink, var(--ink)); }
 
 /* 题干在顶上(原型 .hdr 落在 84px),答题区在题干和按钮中间那块空里居中 */
-/* 2026-12-07 原型卡题 .gk__t:18px / 700 / 1.4,下距 14px(gk-kit.wxss .gk-t,这里不再另给字号) */
+/* 故事流内嵌题干是 .nx__play .gk__t:22px / 700 / 1.5,下距 18px。字号走稿值 22px 的 sheet-title(新代不许裸 rpx)。 */
 .qa__q {
-  font-size: var(--cy-type-section-title);   /* 原型 .gk__t 18px */
+  font-size: var(--cy-type-sheet-title);
   font-weight: 700;
-  line-height: 1.4;
+  line-height: 1.5;
   letter-spacing: -.005em;
+  margin-bottom: 35rpx;
   color: var(--gk-ink);
 }
 .qa__multi-tag {
@@ -70,9 +71,10 @@
 .qa__pl-t { display: flex; align-items: baseline; gap: 15rpx; margin-bottom: 12rpx; }
 .qa__pl-n { font-size: var(--cy-type-body); font-weight: 700; color: var(--gk-ink); }
 .qa__pl-s { font-size: var(--cy-type-label); color: var(--gk-mute); }
-.qa__wave { width: 100%; height: 85rpx; display: flex; align-items: center; gap: 4rpx; overflow: hidden; } /* ds-ok 原型 44px / 2px */
-.qa__bar { flex: 1; min-width: 0; border-radius: 4rpx; background: var(--gk-ink); opacity: .28; } /* ds-ok 原型波形条 2px 圆角 */
-.qa__bar--on { background: var(--gk-ink); opacity: 1; }
+.qa__wave { width: 100%; height: 85rpx; display: flex; align-items: center; gap: 4rpx; } /* 原型 .mpl__wave 44px / gap 2px;不裁切,播放头 scaleY(1.25) 才露得出 */
+.qa__bar { flex: 1; min-width: 4rpx; border-radius: 4rpx; background: rgba(127, 127, 127, .38); opacity: 1; transition: background .2s ease, transform .2s ease; }
+.qa__bar--on { background: var(--cy-color-play-accent); opacity: 1; }
+.qa--reduced .qa__bar { transition: none; }
 .qa__pl-time { display: flex; justify-content: space-between; margin-top: 4rpx; font-family: var(--cy-font-numeric); font-size: var(--cy-type-label); font-weight: 600; color: var(--gk-mute); }
 .qa__audio, .qa__lead {
   font-size: var(--cy-type-body);
@@ -109,7 +111,7 @@
 /* 2026-12-07 原型 → 正式(业主「与 HTML 一模一样」,kitsA):选项是原型 gameskin 的控件底圆角行(.opt),不再是发丝线文字行。
    ≥56px · 内距 12/16 · 圆角 --gk-tr · 左边 20px 圆圈;选中 = 高亮底 + 圈收成粗环;对 / 错 = --gk-yes / --gk-no 底 + 圈原位换成点阵 ✓ / ✗(gk-mark)。
    颜色、圆角、字号都读台面上的 --gk-*(style/gk-looks.wxss);行本身的规则在 style/gk-kit.wxss 的 .gk-opt。 */
-.qa__opt { width: 100%; font-size: var(--cy-type-body); }   /* 原型 .opt 15px */
+.qa__opt { width: 100%; padding: 27rpx 35rpx; font-size: var(--cy-type-card-title); }   /* 故事流 .nx__play .opt:内距 14/18px,字 16px;行高 56px 仍由 .gk-opt 的 108rpx 给 */
 .qa__opt.is-on    { background: var(--gk-hi); color: var(--gk-on); font-weight: 600; box-shadow: var(--gk-sel-sh, none); }
 .qa__opt.is-right { background: var(--gk-yes); color: var(--gk-ink); }
 .qa__opt.is-wrong { background: var(--gk-no); color: var(--gk-ink); }
@@ -155,7 +157,7 @@
   transition: opacity .45s ease;
 }
 .qa__fb--fade { opacity: 0; }
-.qa__fb-m { display: block; margin: 8rpx auto 19rpx; }   /* ds-ok 原型 .gmark--d 4px 0 10px */
+.qa__fb-m { display: block; width: 108rpx; height: 108rpx; margin: 8rpx auto 19rpx; }   /* 原型 .gmark--d 4px 0 10px,56px 章居中;宿主不给宽时 auto 边距贴左 */
 .qa__fb-h {
   margin-bottom: 8rpx;                    /* ds-ok 原型 4px */
   font-size: var(--cy-type-label);
