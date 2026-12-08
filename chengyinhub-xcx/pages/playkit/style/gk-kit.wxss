@@ -31,6 +31,7 @@
   box-shadow: var(--gkb-sh, none);
   color: var(--gk-ink);
   text-align: left;
+  text-shadow: none;   /* 同 gk-frame.wxss:不继承正文段落的字影 */
 }
 
 /* 内嵌卡的逐外观卡面(原型 .gk--inline × data-look):玩法自己内嵌时挂 .gk--inl(utils/gk-inline.js),才把 --gkb-* 换成外观给的 --gki-*;

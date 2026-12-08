@@ -10,6 +10,7 @@
   background-color: var(--gk-card);
   box-shadow: 0 35rpx 77rpx rgba(0, 0, 0, .28);                      /* ds-ok 原型 0 18px 40px */
   color: var(--gk-ink);
+  text-shadow: none;   /* 正文段落给字加的压暗投影(play/index.wxss .chfull__para)会继承进卡里,把字糊成一圈黑边(games-r4 实拍);卡有自己的底,不需要 */
   -webkit-backdrop-filter: var(--gk-bd, none); backdrop-filter: var(--gk-bd, none);   /* 末世:卡后磨砂(原型 games.css:908) */
 }
 .gk-look--stardust.st.gk-card,
