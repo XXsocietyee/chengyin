@@ -17,6 +17,8 @@
           aria-role="button" aria-label="{{phase === 'intro' ? '开始' : phase === 'over' ? (left > 0 ? '再来一次，还有 ' + left + ' 次机会' : '再来一次') : '停'}}">{{phase === 'intro' ? '开始' : phase === 'over' ? '再来一次' : '停'}}</view>
     <view class="sw__s">目标 {{targetText * 1}} 秒 · 3 秒后数字会藏起来</view>
     <view class="sw__s" wx:if="{{rewardNote}}">{{rewardNote}}</view>
+    <!-- 早了还是晚了(线上既有信息,原型没有):没停准时留一小行,读屏标签也念它 -->
+    <view class="sw__s" wx:if="{{phase === 'over' && dev}}">{{dev}}<block wx:if="{{left > 0}}"> · 还有 {{left}} 次机会</block></view>
     <view class="sw__res pk-in {{gres.fade ? 'sw__res--fade' : ''}}" wx:if="{{gres}}" aria-role="status" aria-live="polite">
       <cy-gk-mark class="sw__res-m" ok="{{gres.ok}}" size="big" />
       <!-- 容差是这个玩法的规则(不是秘密):没停准时跟在那一句后面,玩家才知道差多少算准 -->

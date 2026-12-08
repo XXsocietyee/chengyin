@@ -13,6 +13,8 @@
       <text class="rx__big">{{big === '—' ? (phase === 'done' ? '这一局结束了' : '点一下开始') : big}}</text>
       <text wx:if="{{unit}}" class="rx__u">{{unit}}</text>
     </view>
+    <!-- 轮次进度(线上既有信息,原型色块上只有读数):结果行出来前留一小行 -->
+    <view class="rx__s" wx:if="{{sub && !gres}}">{{sub}}</view>
     <view class="rk__res pk-in {{gres.fade ? 'rk__res--fade' : ''}}" wx:if="{{gres}}" aria-role="status" aria-live="polite">
       <cy-gk-mark class="rk__res-m" ok="{{gres.ok}}" size="big" />
       <view class="rx__s" wx:if="{{gres.t}}">{{gres.t}}</view>

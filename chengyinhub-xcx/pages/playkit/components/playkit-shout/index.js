@@ -22,7 +22,7 @@ Component({
     skipped: { type: Boolean, value: false },
   },
   // level:电平条 0–1(相对过线那条线,满格 = 够响);只用于显示,不参与判定。rm:减弱动效(给样式用)
-  data: { left: '5.0', loud: false, running: false, preparing: false, stageKeys: [0], rewardNote: '', micDenied: false, level: 0, rm: false,
+  data: { left: '5.0', loud: false, running: false, preparing: false, stageKeys: [0], rewardNote: '', micDenied: false, level: 0, reducedMotion: false,
     res: null, won: '' },   // 结果行(原型 .gres)与内嵌判对后的那一句(原型 .gk-won__a)
   observers: {
     rewardCeiling(value) { this.setData({ rewardNote: rewardNote(value) }); },
@@ -38,7 +38,7 @@ Component({
     },
   },
   lifetimes: {
-    attached() { this._rm = readReducedMotion(); if (this._rm) this.setData({ rm: true }); },
+    attached() { this._rm = readReducedMotion(); if (this._rm) this.setData({ reducedMotion: true }); },
     detached() { this._detached = true; this._abort(); },
   },
   pageLifetimes: {
