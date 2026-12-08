@@ -27,7 +27,7 @@ var STYLES = [
       { key: 'volatility', label: '变化', options: [['CALM', '平稳'], ['SHIFTING', '多变'], ['VIOLENT', '剧烈']], def: 'SHIFTING' },
       { key: 'edge', label: '屏幕边缘', options: [['HP', '跟随体力'], ['FIXED', '固定'], ['OFF', '关闭']], def: 'HP' },
     ] },
-  { value: 'CYBER', label: '夜城', transition: 'SURGE',
+  { value: 'CYBER', label: '城市', transition: 'SURGE',   // audit AU-X9:原型 core.js:28 / panel.js 叫「城市」
     params: [
       { key: 'neon', label: '霓虹', options: [['YELLOW_CYAN', '黄青'], ['CYAN_PINK', '青粉'], ['RED_CYAN', '红青']], def: 'YELLOW_CYAN' },
       { key: 'current', label: '电流', options: [['LOW', '弱'], ['MID', '中'], ['HIGH', '强']], def: 'MID' },
@@ -47,10 +47,11 @@ var STORY_FONTS = [
 ];
 // 主题配色(2026-10-30 业主:原「章节配色」提到主题层并改名):与章节配色同一套五档,每种风格把这五档映射成自己的底色。
 // 不设 = 各章沿用自己的章节配色,老主题外观不变。
-var PALETTES = [['DEFAULT', '黑'], ['BLUE', '绿'], ['RED', '红'], ['YELLOW', '黄'], ['WHITE', '白']];
+var PALETTES = [['DEFAULT', '黑'], ['BLUE', '松绿'],   // audit AU-X9:原型 panel.js P_PALS 蓝档叫「松绿」
+  ['RED', '红'], ['YELLOW', '黄'], ['WHITE', '白']];
 // xfer-20261207(业主决定 1):五档在每种风格里叫法不同 —— 纸本是五种真纸,末世是天气色,夜城是一天的时段(原型 palettes.js PAL_LABELS)。末世红档在 weather.js 里改叫雨。
 var PALETTE_LABELS = {
-  STARDUST: { DEFAULT: '黑', BLUE: '绿', RED: '红', YELLOW: '黄', WHITE: '白', XMAS: '圣诞' },
+  STARDUST: { DEFAULT: '黑', BLUE: '松绿', RED: '红', YELLOW: '黄', WHITE: '白', XMAS: '圣诞' },
   PAPER: { DEFAULT: '乌金笺', BLUE: '牛皮纸', RED: '红格信笺', YELLOW: '旧纸', WHITE: '宣纸' },
   SURVIVAL: { DEFAULT: '雷暴', BLUE: '雪', RED: '雨', YELLOW: '晴', WHITE: '雾' },
   CYBER: { DEFAULT: '夜晚', BLUE: '阴天', RED: '黎明', YELLOW: '黄昏', WHITE: '白天' },
@@ -72,7 +73,7 @@ var MAPS = [['white', '白'], ['black', '黑'], ['paper', '纸本'], ['2077', '2
 var SKINS = [
   { key: 'gate', label: '章节开场', options: [['STARDUST', '三棱锥'], ['PAPER', '纸页'], ['SURVIVAL', '雾'], ['CYBER', '光点']] },
   { key: 'pop', label: '弹窗', options: [['STARDUST', '液态玻璃'], ['PAPER', '撕纸'], ['SURVIVAL', '雾面玻璃'], ['CYBER', '交通卡']] },
-  { key: 'bag', label: '背包', options: [['STARDUST', '星尘'], ['PAPER', '纸本'], ['SURVIVAL', '末世'], ['CYBER', '夜城']] },
+  { key: 'bag', label: '背包', options: [['STARDUST', '星尘'], ['PAPER', '纸本'], ['SURVIVAL', '末世'], ['CYBER', '城市']] },
   { key: 'answer', label: '答对记号', options: [['STARDUST', '流星'], ['PAPER', '印章'], ['SURVIVAL', '雨滴'], ['CYBER', '电线']] },
 ];
 var WEATHERS = [['CLEAR', '晴'], ['RAIN', '雨'], ['STORM', '雷暴'], ['SNOW', '雪'], ['FOG', '雾']];
@@ -193,9 +194,11 @@ function storyOf(s) {
 }
 
 /** 写：存成紧凑 JSON；与默认完全相同时存空串，老主题不因打开过编辑器就多出一份配置。 */
+// audit AU-X3(proto-1208 theme):作者明确选了「星尘」(带 style)就存下来 —— 与默认同值也存,否则玩家页把它当没配外观的老主题(圆点门、无星尘背景)。
+// 只有完全没选过风格(没有 style)才存空串。
 function serializeLook(look) {
   var n = normalizeLook(look);
-  if (JSON.stringify(n) === JSON.stringify(normalizeLook(null))) return '';
+  if (!parse(look).style && JSON.stringify(n) === JSON.stringify(normalizeLook(null))) return '';
   return JSON.stringify(n);
 }
 

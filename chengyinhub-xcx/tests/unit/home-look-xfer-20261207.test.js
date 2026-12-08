@@ -33,7 +33,7 @@ test('通用外观项:读写往返、默认不落库、lookClass 只多出作者
   assert.equal(n.gate, 'CYBER'); assert.equal(n.pop, undefined); assert.equal(n.bag, 'SURVIVAL'); assert.equal(n.companion, 'CAT')
   assert.equal(look.skinOf(n, 'pop'), 'PAPER', '没设 = 跟随风格')
   assert.equal(look.normalizeLook({ style: 'SURVIVAL', weather: 'RAIN' }).weather, undefined, '末世用自己的天气参数')
-  assert.equal(look.serializeLook({ style: 'STARDUST' }), '')
+  assert.equal(JSON.parse(look.serializeLook({ style: 'STARDUST' })).style, 'STARDUST')   // audit AU-X3:明确选了星尘也存(否则玩家页当老主题)
   assert.match(look.lookClass(n), / look-gate--cyber look-bag--survival look-answer--paper look-weather--snow look-tod--dusk look-press--plain look-intro--off$/)
   // 键序与后端规范输出一致(后端测试 universalLookOptionsAreOptionalUppercaseAndOrdered 用同一串)
   assert.deepEqual(Object.keys(JSON.parse(look.serializeLook(Object.assign({}, n, { palette: 'RED' })))),
@@ -58,7 +58,7 @@ test('编辑器:每项一行,首格跟随;点默认值(开场云层 开 / 按压
   tap('onLookExtra', { key: 'intro', value: 'OFF' })
   assert.equal(JSON.parse(page.data.formData.look).intro, 'OFF')
   tap('onLookExtra', { key: 'intro', value: 'ON' })
-  assert.equal(page.data.formData.look, '')
+  assert.equal(JSON.parse(page.data.formData.look).intro, undefined)   // audit AU-X3:明确选了星尘也存(否则玩家页当老主题);默认值仍不落这一项
   tap('onLookExtra', { key: 'weather', value: 'FOG' })
   tap('onLookStyle', { value: 'SURVIVAL' })
   assert.equal(JSON.parse(page.data.formData.look).weather, undefined)

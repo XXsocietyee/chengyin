@@ -1995,14 +1995,14 @@ page { background: var(--cy-color-bg-page); }
 .look--survival .atmosphere--red{ --atmo-bg:#1C0A0A; --atmo-card:#2D1B1B; --atmo-control:#433131; --atmo-text:#F3E3E0; --atmo-muted:#EAD9D6; --look-a:#7FE6C4; } /* ds-ok 末世 · 雨 */
 .look--survival .atmosphere--yellow{ --atmo-bg:#2A1D0C; --atmo-card:#3B2E1D; --atmo-control:#504331; --atmo-text:#FFF2DC; --atmo-muted:#F0DFC3; --look-a:#8FD3FF; } /* ds-ok 末世 · 晴 */
 .look--survival .atmosphere--white{ --atmo-bg:#E3E9EE; --atmo-card:#D2D9DE; --atmo-control:#BEC5CB; --atmo-text:#14202B; --atmo-muted:#3B4753; --look-a:#D4561E; } /* ds-ok 末世 · 雾 */
-.look--cyber .atmosphere--default{ --atmo-bg:#0B0B0F; --atmo-card:#1D1D20; --atmo-control:#1D1D20; --atmo-text:#ECEBE4; --atmo-muted:#BEBEBF; } /* ds-ok 夜城 · 夜晚 */
-.look--cyber .atmosphere--blue{ --atmo-bg:#1C2128; --atmo-card:#262C34; --atmo-control:#262C34; --atmo-text:#EEF2F6; --atmo-muted:#C9D0D8; } /* ds-ok 夜城 · 阴天 */
-.look--cyber .atmosphere--red{ --atmo-bg:#2A2442; --atmo-card:#352E52; --atmo-control:#352E52; --atmo-text:#FFF1EC; --atmo-muted:#E4D2D8; } /* ds-ok 夜城 · 黎明 */
-.look--cyber .atmosphere--yellow{ --atmo-bg:#2A1712; --atmo-card:#3A231C; --atmo-control:#3A231C; --atmo-text:#FFEBDD; --atmo-muted:#E9C8B6; } /* ds-ok 夜城 · 黄昏 */
-.look--cyber .atmosphere--white{ --atmo-bg:#1A2230; --atmo-card:#243042; --atmo-control:#243042; --atmo-text:#FFFFFF; --atmo-muted:#E1E6EC; } /* ds-ok 夜城 · 白天 */
+.look--cyber .atmosphere--default{ --atmo-bg:#0B0B0F; --atmo-card:#1D1D20; --atmo-control:#1D1D20; --atmo-text:#ECEBE4; --atmo-muted:#BEBEBF; } /* ds-ok 城市 · 夜晚 */
+.look--cyber .atmosphere--blue{ --atmo-bg:#1C2128; --atmo-card:#262C34; --atmo-control:#262C34; --atmo-text:#EEF2F6; --atmo-muted:#C9D0D8; } /* ds-ok 城市 · 阴天 */
+.look--cyber .atmosphere--red{ --atmo-bg:#2A2442; --atmo-card:#352E52; --atmo-control:#352E52; --atmo-text:#FFF1EC; --atmo-muted:#E4D2D8; } /* ds-ok 城市 · 黎明 */
+.look--cyber .atmosphere--yellow{ --atmo-bg:#2A1712; --atmo-card:#3A231C; --atmo-control:#3A231C; --atmo-text:#FFEBDD; --atmo-muted:#E9C8B6; } /* ds-ok 城市 · 黄昏 */
+.look--cyber .atmosphere--white{ --atmo-bg:#1A2230; --atmo-card:#243042; --atmo-control:#243042; --atmo-text:#FFFFFF; --atmo-muted:#E1E6EC; } /* ds-ok 城市 · 白天 */
 .look--stardust .atmosphere--xmas{ --atmo-bg:#1A2550; --atmo-card:#131D40; --atmo-control:#22305C; --atmo-text:#F4F6FC; --atmo-muted:#AEB8D6; --look-a:#F2E6CF; } /* ds-ok 圣诞 */
 .look--stardust.look-palette--default{ --look-bg:#0A0A0A; --look-a:#E9E2D0; --look-b:#9AA0AA; } /* ds-ok 星尘 · 黑 */
-.look--stardust.look-palette--blue{ --look-bg:#0E1914; --look-a:#DCE8D2; --look-b:#A6B4AB; } /* ds-ok 星尘 · 绿 */
+.look--stardust.look-palette--blue{ --look-bg:#0E1914; --look-a:#DCE8D2; --look-b:#A6B4AB; } /* ds-ok 星尘 · 松绿 */
 .look--stardust.look-palette--red{ --look-bg:#2A0E12; --look-a:#FFB8AC; --look-b:#E0AAB1; } /* ds-ok 星尘 · 红 */
 .look--stardust.look-palette--yellow{ --look-bg:#2A2208; --look-a:#F2D58A; --look-b:#DFCD9A; } /* ds-ok 星尘 · 黄 */
 .look--stardust.look-palette--white{ --look-bg:#F5F6F8; --look-a:#111318; --look-b:#575E6C; } /* ds-ok 星尘 · 白 */
@@ -2017,11 +2017,11 @@ page { background: var(--cy-color-bg-page); }
 .look--survival.look-palette--red{ --look-bg:#1C0A0A; --look-a:#7FE6C4; --look-b:#B08A86; } /* ds-ok 末世 · 雨 */
 .look--survival.look-palette--yellow{ --look-bg:#2A1D0C; --look-a:#8FD3FF; --look-b:#CDB38A; } /* ds-ok 末世 · 晴 */
 .look--survival.look-palette--white{ --look-bg:#E3E9EE; --look-a:#D4561E; --look-b:#475663; } /* ds-ok 末世 · 雾 */
-.look--cyber.look-palette--default{ --look-bg:#0B0B0F; } /* ds-ok 夜城 · 夜晚 */
-.look--cyber.look-palette--blue{ --look-bg:#1C2128; } /* ds-ok 夜城 · 阴天 */
-.look--cyber.look-palette--red{ --look-bg:#2A2442; } /* ds-ok 夜城 · 黎明 */
-.look--cyber.look-palette--yellow{ --look-bg:#2A1712; } /* ds-ok 夜城 · 黄昏 */
-.look--cyber.look-palette--white{ --look-bg:#1A2230; } /* ds-ok 夜城 · 白天 */
+.look--cyber.look-palette--default{ --look-bg:#0B0B0F; } /* ds-ok 城市 · 夜晚 */
+.look--cyber.look-palette--blue{ --look-bg:#1C2128; } /* ds-ok 城市 · 阴天 */
+.look--cyber.look-palette--red{ --look-bg:#2A2442; } /* ds-ok 城市 · 黎明 */
+.look--cyber.look-palette--yellow{ --look-bg:#2A1712; } /* ds-ok 城市 · 黄昏 */
+.look--cyber.look-palette--white{ --look-bg:#1A2230; } /* ds-ok 城市 · 白天 */
 /* gen:look-palettes END atmo */
 /* ===== 每章的时间段(2026-10-30 业主,末世起步;proto-1208 theme 车道放开到所有风格)—— 叠在背景上的一层天光,只染色,不画任何景物。
    阅读面(.chfull)的背景是原型 World 烘的图(行内 background),所以天光画在单独的 .look-tint 层上(背景之上、正文之下);fx-story 仍染自身。

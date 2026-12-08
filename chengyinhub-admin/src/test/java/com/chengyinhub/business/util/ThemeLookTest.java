@@ -17,6 +17,16 @@ class ThemeLookTest
         assertThrows(IllegalArgumentException.class, () -> ThemeLook.normalize("{\"style\":\"STARDUST\",\"story\":{\"x\":1}}"));
     }
 
+    /** audit AU-X11:与小程序 theme-look.js storyOf 同口径(tests/unit/theme-look-universal-1208.test.js 用同一组输入断言同一结果)。 */
+    @Test
+    void storyTruncatesLikeTheClient()
+    {
+        assertEquals("{\"style\":\"STARDUST\",\"params\":{},\"transition\":\"AUTO\",\"storyFont\":\"HAND\",\"story\":{\"guide\":\"一二三四五六七八九十一二\",\"povs\":[\"甲\",\"一二三四五六七八\",\"丙\",\"丁\",\"戊\"]}}",
+                ThemeLook.normalize("{\"style\":\"STARDUST\",\"story\":{\"guide\":\" 一二三四五六七八九十一二三 \",\"povs\":[\"甲\",\"一二三四五六七八九\",\" \",\"丙\",\"丁\",\"戊\",\"己\"]}}"));
+        assertEquals("{\"style\":\"STARDUST\",\"params\":{},\"transition\":\"AUTO\",\"storyFont\":\"HAND\"}",
+                ThemeLook.normalize("{\"style\":\"STARDUST\",\"story\":{\"guide\":\" \",\"povs\":[]}}"));
+    }
+
     @Test
     void absentKeepsOldValueAndBlankResetsToDefault()
     {

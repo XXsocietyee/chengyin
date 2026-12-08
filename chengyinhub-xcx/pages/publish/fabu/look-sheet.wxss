@@ -31,7 +31,7 @@
 /* 主题配色色卡跟着所选风格变:同一档「黄」在纸本里是牛皮纸、在末世里是热浪的焦土(原型 v7 PAL) */
 /* gen:look-palettes BEGIN swatch (scripts/gen-look-palettes.js 生成,勿手改) */
 .look-pal--stardust .atmosphere-swatch--default{ background:#0A0A0A; color:#F2F2F0; } /* ds-ok 星尘 · 黑 */
-.look-pal--stardust .atmosphere-swatch--blue{ background:#0E1914; color:#F2F4EF; } /* ds-ok 星尘 · 绿 */
+.look-pal--stardust .atmosphere-swatch--blue{ background:#0E1914; color:#F2F4EF; } /* ds-ok 星尘 · 松绿 */
 .look-pal--stardust .atmosphere-swatch--red{ background:#2A0E12; color:#FFF4F5; } /* ds-ok 星尘 · 红 */
 .look-pal--stardust .atmosphere-swatch--yellow{ background:#2A2208; color:#FFFBEF; } /* ds-ok 星尘 · 黄 */
 .look-pal--stardust .atmosphere-swatch--white{ background:#F5F6F8; color:#111318; } /* ds-ok 星尘 · 白 */
@@ -46,11 +46,11 @@
 .look-pal--survival .atmosphere-swatch--red{ background:#1C0A0A; color:#F3E3E0; } /* ds-ok 末世 · 雨 */
 .look-pal--survival .atmosphere-swatch--yellow{ background:#2A1D0C; color:#FFF2DC; } /* ds-ok 末世 · 晴 */
 .look-pal--survival .atmosphere-swatch--white{ background:#E3E9EE; color:#14202B; } /* ds-ok 末世 · 雾 */
-.look-pal--cyber .atmosphere-swatch--default{ background:#0B0B0F; color:#ECEBE4; } /* ds-ok 夜城 · 夜晚 */
-.look-pal--cyber .atmosphere-swatch--blue{ background:#1C2128; color:#EEF2F6; } /* ds-ok 夜城 · 阴天 */
-.look-pal--cyber .atmosphere-swatch--red{ background:#2A2442; color:#FFF1EC; } /* ds-ok 夜城 · 黎明 */
-.look-pal--cyber .atmosphere-swatch--yellow{ background:#2A1712; color:#FFEBDD; } /* ds-ok 夜城 · 黄昏 */
-.look-pal--cyber .atmosphere-swatch--white{ background:#1A2230; color:#FFFFFF; } /* ds-ok 夜城 · 白天 */
+.look-pal--cyber .atmosphere-swatch--default{ background:#0B0B0F; color:#ECEBE4; } /* ds-ok 城市 · 夜晚 */
+.look-pal--cyber .atmosphere-swatch--blue{ background:#1C2128; color:#EEF2F6; } /* ds-ok 城市 · 阴天 */
+.look-pal--cyber .atmosphere-swatch--red{ background:#2A2442; color:#FFF1EC; } /* ds-ok 城市 · 黎明 */
+.look-pal--cyber .atmosphere-swatch--yellow{ background:#2A1712; color:#FFEBDD; } /* ds-ok 城市 · 黄昏 */
+.look-pal--cyber .atmosphere-swatch--white{ background:#1A2230; color:#FFFFFF; } /* ds-ok 城市 · 白天 */
 /* gen:look-palettes END swatch */
 .look-row__k--chapter { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 

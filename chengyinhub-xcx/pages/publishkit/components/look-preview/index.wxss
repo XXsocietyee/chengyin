@@ -21,7 +21,7 @@
 /* 主题配色 × 风格:与玩家页同一张表(原型 v7 PAL);底色只由配色决定,参数只改纹理 / 霓虹 */
 /* gen:look-palettes BEGIN preview (scripts/gen-look-palettes.js 生成,勿手改) */
 .lpv.look--stardust.look-palette--default { --lp-bg: #0A0A0A; --lp-ink: #F2F2F0; --lp-title: #F2F2F0; --lp-acc: #E9E2D0; --lp-acc2: #9AA0AA; --lp-mute: #9AA0AA; --lp-soft: rgba(255,255,255,.06); } /* ds-ok 黑 */
-.lpv.look--stardust.look-palette--blue { --lp-bg: #0E1914; --lp-ink: #F2F4EF; --lp-title: #F2F4EF; --lp-acc: #DCE8D2; --lp-acc2: #A6B4AB; --lp-mute: #A6B4AB; --lp-soft: rgba(255,255,255,.06); } /* ds-ok 绿 */
+.lpv.look--stardust.look-palette--blue { --lp-bg: #0E1914; --lp-ink: #F2F4EF; --lp-title: #F2F4EF; --lp-acc: #DCE8D2; --lp-acc2: #A6B4AB; --lp-mute: #A6B4AB; --lp-soft: rgba(255,255,255,.06); } /* ds-ok 松绿 */
 .lpv.look--stardust.look-palette--red { --lp-bg: #2A0E12; --lp-ink: #FFF4F5; --lp-title: #FFF4F5; --lp-acc: #FFB8AC; --lp-acc2: #E0AAB1; --lp-mute: #E0AAB1; --lp-soft: rgba(255,255,255,.06); } /* ds-ok 红 */
 .lpv.look--stardust.look-palette--yellow { --lp-bg: #2A2208; --lp-ink: #FFFBEF; --lp-title: #FFFBEF; --lp-acc: #F2D58A; --lp-acc2: #DFCD9A; --lp-mute: #DFCD9A; --lp-soft: rgba(255,255,255,.06); } /* ds-ok 黄 */
 .lpv.look--stardust.look-palette--white { --lp-bg: #F5F6F8; --lp-ink: #111318; --lp-title: #111318; --lp-acc: #111318; --lp-acc2: #575E6C; --lp-mute: #565D6B; --lp-soft: rgba(0,0,0,.06); } /* ds-ok 白 */

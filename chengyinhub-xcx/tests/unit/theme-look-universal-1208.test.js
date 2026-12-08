@@ -178,3 +178,30 @@ test('其余项:风格参数 / 配色 / 字体 / 文字动效 / 转场 / 底图 
   for (const [v] of themeLook.TRANSITIONS) if (v !== 'AUTO') assert.equal(themeLook.resolveTransition({ style: 'CYBER', transition: v }), v);
   for (const [v] of themeLook.MAPS) assert.equal(mapStyle.kindForLook(look({ map: v })), v);
 });
+
+test('audit AU-X1 / X3 / X9 / X11:各组件读的款式与 skinOf 同口径;只选星尘也存;城市 / 松绿;故事读数与后端同口径', () => {
+  // AU-X1:章节开场 / 背包 / 弹窗的消费方拿到的是 lookClass 字符串或 look 对象,结果逐一等于 themeLook.skinOf
+  const def = componentDef('pages/playkit/components/proto-bag/index.js');
+  const want = { STARDUST: 'pyramid', PAPER: 'brush', SURVIVAL: 'fog', CYBER: 'board' };
+  for (const style of STYLES) for (const k of STYLES) {
+    const n = look({ style, gate: k, bag: k, pop: k });
+    assert.equal(gates.variantFor(n), want[themeLook.skinOf(n, 'gate')]);
+    assert.equal(deckle.lookKind(themeLook.lookClass(n)), themeLook.skinOf(n, 'pop').toLowerCase());
+    const self = { data: { detail: null }, setData(p) { Object.assign(this.data, p); } };
+    def.observers['bag, lookClass, nodes, city'].call(self, {}, themeLook.lookClass(n), [], '');
+    assert.equal(deckle.lookKind(self.data.sheetLook), themeLook.skinOf(n, 'bag').toLowerCase());
+  }
+  // AU-X3:作者明确选了星尘(默认值)也存下来,玩家页不会把它当没配外观的老主题
+  assert.notEqual(themeLook.serializeLook({ style: 'STARDUST' }), '');
+  assert.equal(themeLook.serializeLook(null), '');
+  assert.equal(themeLook.serializeLook({}), '');
+  // AU-X9:原型的名字
+  assert.equal(themeLook.styleOf('CYBER').label, '城市');
+  assert.equal(themeLook.paletteLabel('STARDUST', 'BLUE'), '松绿');
+  // AU-X11:与 ThemeLookTest.storyTruncatesLikeTheClient 同一组输入、同一结果
+  assert.deepEqual(themeLook.normalizeLook({ style: 'STARDUST', story: { guide: ' 一二三四五六七八九十一二三 ', povs: ['甲', '一二三四五六七八九', ' ', '丙', '丁', '戊', '己'] } }).story,
+    { guide: '一二三四五六七八九十一二', povs: ['甲', '一二三四五六七八', '丙', '丁', '戊'] });
+  assert.equal(themeLook.normalizeLook({ style: 'STARDUST', story: { guide: ' ', povs: [] } }).story, undefined);
+  const java = read('../chengyinhub-admin/src/test/java/com/chengyinhub/business/util/ThemeLookTest.java');
+  assert.match(java, /void storyTruncatesLikeTheClient\(\)/);
+});

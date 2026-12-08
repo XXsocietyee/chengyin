@@ -229,14 +229,20 @@ public final class ThemeLook
         JsonNode story = node.path("story");
         if (!story.isMissingNode() && !story.isNull())
         {
-            out.set("story", story(story));
+            ObjectNode s = story(story);
+            if (s.size() > 0)
+            {
+                out.set("story", s);
+            }
         }
         return out.toString();
     }
 
     /**
      * 出发前页的故事读数(原型 web/src/world/data.js EXTRA / POV,parity2 2026-12-07):故事年份、领路角色名与开场白、
-     * 多视角人物名。全部可选;未知子字段拒收。
+     * 多视角人物名。全部可选;未知子字段 / 非文本拒收。
+     * audit AU-X11(proto-1208 theme):长度与小程序 theme-look.js storyOf 同口径 —— 去首尾空白后截断(领路角色 12、开场白 80、
+     * 视角人物最多 6 个各 8 字),空的视角人物丢掉,整段都空就不写 story;不再因为超长拒收。
      */
     private static ObjectNode story(JsonNode node)
     {
@@ -267,14 +273,22 @@ public final class ThemeLook
         JsonNode povs = node.path("povs");
         if (!povs.isMissingNode() && !povs.isNull())
         {
-            if (!povs.isArray() || povs.size() > 6)
+            if (!povs.isArray())
             {
                 throw new IllegalArgumentException("视角人物格式不正确");
             }
-            ArrayNode list = out.putArray("povs");
-            for (JsonNode p : povs)
+            ArrayNode list = JSON.createArrayNode();
+            for (int i = 0; i < povs.size() && i < 6; i++)
             {
-                list.add(text(p, 8, "视角人物"));
+                String p = text(povs.get(i), 8, "视角人物");
+                if (!p.isEmpty())
+                {
+                    list.add(p);
+                }
+            }
+            if (list.size() > 0)
+            {
+                out.set("povs", list);
             }
         }
         if (out.path("guide").asText().isEmpty())
@@ -294,11 +308,12 @@ public final class ThemeLook
         {
             return "";
         }
-        if (!v.isTextual() || v.asText().trim().length() > max)
+        if (!v.isTextual())
         {
             throw new IllegalArgumentException(label + "不合法");
         }
-        return v.asText().trim();
+        String t = v.asText().strip();
+        return t.length() > max ? t.substring(0, max) : t;
     }
 
     /**

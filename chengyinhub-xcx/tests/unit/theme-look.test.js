@@ -42,7 +42,7 @@ test('未配置 / 读不懂 → 默认星尘 + 跟随风格(光圈) + 手写,老
   assert.equal(look.resolveTransition(null), 'IRIS')
   assert.deepEqual(look.normalizeLook('{bad'), def)
   assert.deepEqual(look.normalizeLook({ style: 'SUN', transition: 'BOOM', storyFont: 'COMIC' }), def)
-  assert.equal(look.serializeLook(def), '')
+  assert.equal(look.serializeLook(null), ''); assert.equal(look.serializeLook('{bad'), '')   // audit AU-X3:明确选了星尘也存(否则玩家页当老主题);没选过风格仍存空串
 })
 
 test('参数只认本风格的键,错值回落该参数默认;换风格不串参数', () => {
@@ -288,7 +288,7 @@ test('故事文字动效(2026-10-30 业主定稿原型 v3):每段滑进来播一
   page.onLookTextFx({ currentTarget: { dataset: { value: 'decode' } } })
   assert.equal(JSON.parse(page.data.formData.look).textFx, 'decode')
   page.onLookTextFx({ currentTarget: { dataset: { value: '' } } })
-  assert.equal(page.data.formData.look, '', '回到跟随风格 = 不存')
+  assert.equal(JSON.parse(page.data.formData.look).textFx, undefined, '回到跟随风格 = 不存这一项')   // audit AU-X3:明确选了星尘也存(否则玩家页当老主题)
   assert.match(read('pages/publishkit/components/look-preview/index.wxml'), /class="lp__story tfx tfx--\{\{fx\}\} \{\{fxIn \? 'is-in' : ''\}\}"/)
 })
 
