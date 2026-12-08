@@ -855,7 +855,8 @@ test('章节剧情复用探店日故事流并连接章节开场', () => {
   assert.doesNotMatch(storyWxml, /chfull__eyebrow/)
   // 2026-10-30 业主:顶栏标题要带主题名 ——「主题名 · 章节名」,主题名为空或与章节同名时只显示章节名
   assert.match(storyWxml, /class="fx-story__t[^"\n]*"[^>]*>\{\{topicName && topicName !== chapter\.name \? topicName \+ ' · ' : ''\}\}\{\{chapter\.name\}\}/)
-  assert.match(storyWxml, /item\.kind === 'cover'[^>]*class="chfull__cover"/,
+  // proto-1208 READ:章节图外面多一层圆角框(原型 .hero,点开看大图),图本身仍是 .chfull__cover、仍在同一个 .chfull__para 里
+  assert.match(storyWxml, /item\.kind === 'cover'[^>]*>\s*<image class="chfull__cover hero__img"/,
     '主物件进入与正文相同的滚动衰减序列')
   assert.match(storyWxml, /<scroll-view class="chfull__scroll[^"]*"[^>]*bindtap="onStoryTap"/,
     '章末不画按钮:点屏幕走 onStoryTap,读到底时接 continueChapterStory(2026-11-24 业主)')

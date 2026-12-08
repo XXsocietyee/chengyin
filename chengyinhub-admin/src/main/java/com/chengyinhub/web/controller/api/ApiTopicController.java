@@ -2872,6 +2872,15 @@ public class ApiTopicController extends BaseController {
             if (tierPair[1] != null) topic.setDifficulty(tierPair[1]);
             topic.setViewCount(browseMap.getOrDefault(topic.getId(), 0L));
         }
+        // 票夹票面(原型 home.js:城市 · 外观名,读数 章 / 外观):公开列表一次批量带上 look_json 与章数,
+        // 小程序不必再逐张票读详情。发布态外观本来就由 info-to-user 公开下发;读不到(老库没有这一列)不影响列表本身。
+        if (publicList && cmsTopicMapper != null && !topicIds.isEmpty()) {
+            try {
+                applyTicketFace(list, cmsTopicMapper.selectTicketFaceByIds(topicIds));
+            } catch (RuntimeException e) {
+                logger.warn("topicList 票面外观 / 章数批量读取失败,列表照常返回", e);
+            }
+        }
         // CU-M-29:发起协作邀约页按目标类型标出「不在招商期」的主题,别让商家选完填完才被写闸拒。
         // 判据与 CoopInviteServiceImpl.assertInviteWindowOpen 同一份:俱乐部走 ClubCoopWindowPolicy
         // (免费开放池主题豁免),商家走 RecruitmentWindowPolicy。只有「我的主题」才算,公开列表不碰。
@@ -3387,6 +3396,24 @@ public class ApiTopicController extends BaseController {
      * 未解锁章节的预告 VO：只含非剧透字段，locked=true。
      * 节点只给 id/name/address/经纬度/imgUrl/sortId/businessTime；分支图主题不给任何节点。
      */
+    /** 把 selectTicketFaceByIds 的行(id / lookJson / chapterCount)回填到列表;没有对应行的主题不动。 */
+    static void applyTicketFace(List<CmsTopic> list, List<Map<String, Object>> rows) {
+        if (list == null || rows == null) return;
+        Map<Long, Map<String, Object>> byId = new HashMap<>();
+        for (Map<String, Object> row : rows) {
+            if (row == null || row.get("id") == null) continue;
+            byId.put(Long.valueOf(String.valueOf(row.get("id"))), row);
+        }
+        for (CmsTopic topic : list) {
+            Map<String, Object> row = topic == null ? null : byId.get(topic.getId());
+            if (row == null) continue;
+            Object look = row.get("lookJson");
+            topic.setLookJson(look == null ? null : String.valueOf(look));
+            Object count = row.get("chapterCount");
+            topic.setChapterCount(count == null ? 0 : Integer.valueOf(String.valueOf(count)));
+        }
+    }
+
     /** F07:站图可见性统一走 StationImageVisibility;第一站 = 全部章节里 sortId 最小的站。 */
     static void hideLaterStationImages(List<TopicChapterVO> chapters, Integer productType, Set<Long> visibleNodeIds) {
         if (chapters == null || !com.chengyinhub.business.service.support.StationImageVisibility.hidesLaterStations(productType)) return;

@@ -11,12 +11,12 @@ const picker = require('../../subpackageJourney/pages/xmas/xmas-picker.js')
 const XCX = path.resolve(__dirname, '../..')
 const read = (rel) => fs.readFileSync(path.join(XCX, rel), 'utf8')
 
-const HIDDEN = ['hrb', 'qd', 'tj', 'xa']
+const HIDDEN = ['hrb']   // 2026-12-08 xmasroutes:青岛 / 天津 / 西安按小红书 2026 笔记放开,只剩哈尔滨隐藏
 
 // 2026-12-08 proto/xmas:只上 2026 年确认的树(PR #70 的数据)——隐藏城不再写进客户端数据,所以 city() 取不到、cityCards 只有 7 张。
 test('选城页只列出未隐藏的城；隐藏城不进客户端数据，旧链接仍被认出', () => {
   const listed = picker.listedCities()
-  assert.equal(listed.length, 7)
+  assert.equal(listed.length, 10)
   for (const id of HIDDEN) {
     assert.equal(listed.some((c) => c.id === id), false, id)
     assert.equal(picker.isHiddenCity(id), true)
@@ -26,7 +26,7 @@ test('选城页只列出未隐藏的城；隐藏城不进客户端数据，旧�
   assert.equal(picker.isHiddenCity('nope'), false)
   assert.equal(picker.cityHidden({ id: 'sh', hidden: true }), true)
   assert.equal(picker.cityHidden({ id: 'sh' }), false)
-  assert.equal(picker.cityCards().length, 7)
+  assert.equal(picker.cityCards().length, 10)
   // 原型 xmasCities:卡片读数是整座城的树(不只路线上的)
   assert.equal(listed[0].meta, '9 棵树 · 1 条路线')
   assert.match(read('subpackageJourney/pages/xmas/index.js'), /listedCities/)
