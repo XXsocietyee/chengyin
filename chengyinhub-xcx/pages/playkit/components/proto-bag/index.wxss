@@ -3,7 +3,7 @@
    原型里的 rgba(127,127,127,α) 中性灰是外观无关的定值,逐行标 ds-ok。 */
 .pb { --pb-ink: var(--lk-ink, var(--cy-comp-sheet-player-text)); --pb-mute: var(--lk-mute, var(--cy-comp-sheet-player-text-secondary)); --pb-bg: var(--lk-bg, var(--cy-comp-sheet-player-page)); --pb-acc: var(--lk-a, var(--cy-comp-sheet-player-text)); --pb-on-acc: var(--lk-on-a, var(--cy-comp-sheet-player-page)); --pb-ink-rgb: var(--lk-ink-rgb, 255,255,255); --pb-grey: 127,127,127; } /* ds-ok 原型中性灰 rgba(127,127,127,α) */
 .pb { color: var(--pb-ink); font-size: var(--cy-type-body); }
-.pb-press { opacity: .72; }
+.is-rm .pb-press { opacity: .72; } /* 减少动态效果才压暗;平时按下的挤压由 utils/wxs/press.wxs 的弹簧写 scale */
 
 /* shTop:小标「背包」+ 30px 关闭圆钮(热区 44px) */
 .pb-top { display: flex; align-items: center; justify-content: space-between; height: 58rpx; margin-bottom: 12rpx; }
@@ -17,6 +17,7 @@
 .pb-st { position: relative; display: grid; grid-template-columns: auto 1fr; align-items: center; column-gap: 12rpx; row-gap: 4rpx; min-height: 112rpx; box-sizing: border-box; padding: 17rpx 23rpx 23rpx; border-radius: 31rpx; background: rgba(var(--pb-grey), .12); color: var(--pb-mute); } /* ds-ok 原型 .sh .stats__c 16px */
 .pb-st__ic { width: 33rpx; height: 33rpx; }
 .pb-st__v { font-size: 37rpx; font-weight: 700; line-height: 1; color: var(--pb-ink); font-variant-numeric: tabular-nums; } /* ds-ok 原型 19px */
+.pb-st.is-off { opacity: .55; }
 .pb-st.is-low .pb-st__v { color: var(--cy-color-status-danger); }
 .pb-st__n { grid-column: 1 / -1; font-size: 23rpx; font-weight: 500; line-height: 1.2; } /* ds-ok 原型 12px */
 .pb-st__bar { position: absolute; left: 23rpx; right: 23rpx; bottom: 10rpx; height: 4rpx; border-radius: 2rpx; overflow: hidden; background: rgba(var(--pb-grey), .35); } /* ds-ok 原型 .stats__c i */
@@ -78,8 +79,9 @@
 
 /* 物品 / 线索 / 任务:三页叠在同一格,透明度交叉淡入,并带原型 bagIn 的短 translateY(8px ×750/390)。未选中页不 display:none。 */
 .pb-stage { position: relative; }
-.pb-pane { position: absolute; left: 0; right: 0; top: 0; opacity: 0; transform: translateY(15rpx); pointer-events: none; transition: opacity .38s ease-out, transform .38s ease-out; }
-.pb-pane.on { position: relative; z-index: 1; opacity: 1; transform: translateY(0); pointer-events: auto; }
+/* 三页都在树上,换页一步到位(原型 fill() 直接换内容);滑入由 .pb-body 的方向位移做,卡高由 proto-sheet 滑 */
+.pb-pane { position: absolute; left: 0; right: 0; top: 0; opacity: 0; pointer-events: none; }
+.pb-pane.on { position: relative; z-index: 1; opacity: 1; pointer-events: auto; }
 /* 进出物品详情:整块从方向一侧 26px 淡入(原型 bagInR / bagInL) */
 .pb-body { transition: transform .42s cubic-bezier(.3, 0, .2, 1), opacity .42s cubic-bezier(.3, 0, .2, 1); }
 .pb-body.is-in-r { transform: translateX(50rpx); opacity: 0; transition: none; }
@@ -92,7 +94,7 @@
 .pb-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 19rpx; margin-bottom: 15rpx; }
 .pb-slot { aspect-ratio: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12rpx; min-width: 0; border-radius: 35rpx; background: rgba(var(--pb-grey), .1); box-shadow: inset 0 0 0 2rpx rgba(var(--pb-grey), .14); transition: transform .12s; } /* ds-ok 原型 .bag2__slot 18px */
 .pb-slot.has { background: rgba(var(--pb-grey), .16); }
-.pb-slot--press { transform: scale(.96); }
+.is-rm .pb-slot--press { opacity: .72; } /* 平时由 press.wxs 的弹簧挤压 */
 .pb-slot__n { max-width: 90%; font-size: 24rpx; font-weight: 600; line-height: 1.2; color: var(--pb-ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } /* ds-ok 原型 12.5px */
 /* 物品格:预渲染静帧(原型 itile--3d 58px)/ 商家图 / 字块(原型 .itile 44px) */
 .pb-art { width: 112rpx; height: 112rpx; filter: drop-shadow(0 8rpx 12rpx rgba(0,0,0,.28)); } /* ds-ok 原型 */
@@ -139,6 +141,4 @@
 
 /* 减少动效:不滑不淡,选中块直接到位 */
 .is-rm .pb-ind, .is-rm .pb-tab, .is-rm .pb-body, .is-rm .pb-pane, .is-rm .pb-st__fill, .is-rm .pb-slot { transition: none; }
-.is-rm .pb-pane { transform: none; }
 .is-rm .pb-body.is-in-r, .is-rm .pb-body.is-in-l { transform: none; opacity: 1; }
-.is-rm .pb-slot--press { transform: none; }

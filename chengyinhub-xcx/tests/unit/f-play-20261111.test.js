@@ -132,7 +132,8 @@ test('地点卡距离跟着定位走:开着的卡每一跳重算,走到站上不
 
 test('V3-08 选章弹窗不在「没走完才显示」的块里:走完一局后「切换章节」能真的弹出来;城市定向多章也有入口', () => {
   const wxml = read('pages/play/index.wxml');
-  const pick = wxml.indexOf('<view class="chpick" wx:if="{{chapterPick.show}}">');
+  // proto/pop-1208:选章改成原型的居中弹窗(walk.js「切换章节」pop--list),位置要求不变
+  const pick = wxml.indexOf('<proto-pop id="chpick" show="{{chapterPick.show}}"');
   const gate = '<block wx:if="{{!screen && (!allDone || canContinueGames) && !emptyTip && !loading && !chapterFull}}">';
   const blockStart = wxml.indexOf(gate);
   assert.ok(pick > 0 && blockStart > 0 && pick < blockStart, '选章弹窗在 allDone 守卫块之前,不受它管');
@@ -143,11 +144,13 @@ test('V3-08 选章弹窗不在「没走完才显示」的块里:走完一局后�
 
 test('V3-09 选章每行带完成态:已完成写「已完成」,未解锁压暗,判据与 onPickChapter 同一个 chapterReadState', () => {
   const wxml = read('pages/play/index.wxml');
-  assert.match(wxml, /chapterPick\.states\[index\] === 'locked' \? 'is-locked' : ''/);
-  // REV-AUTO L01-089 回归:分隔符只在后面确有地点数 / 里程时才加(渲染结果见 play-chapter-pick-sub.test.js)
-  assert.match(wxml, /<text class="chpick__sub">\{\{chapterPick\.states\[index\] === 'completed' \? '已完成' \+ \(item\.nodeCount \|\| item\.mileage \? ' · ' : ''\) : ''\}\}/);
-  assert.match(read('pages/play/index.wxss'), /\.chpick__row\.is-locked\{ opacity:\.4; \}/);
-  assert.match(read('pages/play/index.js'), /'chapterPick\.states': this\._chapterPickStates\(\)/);
+  // proto/pop-1208:原型选章是 pop--list 的一列按钮,状态由 chapterPickActs 写在行尾(原来写在 chpick__sub 模板里)
+  assert.match(wxml, /<proto-pop id="chpick"[^>]* list [^>]*acts="\{\{chapterPick\.acts\}\}"[^>]*bind:action="onPickChapterAct"/);
+  const { chapterPickActs } = require('../../pages/play/utils/play-stage-pops.js');
+  const acts = chapterPickActs([{ meta: '第 1 章', title: '甲' }, { meta: '', title: '第 2 章' }, { meta: '第 3 章', title: '丙' }], ['completed', 'open', 'locked'], 1, '');
+  assert.deepEqual(acts.map((a) => [a.text, a.note, a.ghost, a.disabled]), [['第 1 章\u3000甲', '已完成', true, false], ['第 2 章', '', false, false], ['第 3 章\u3000丙', '未解锁', true, true]]);
+  assert.match(read('components/proto-pop/index.wxss'), /\.pp__go\.is-off \{ opacity: \.4; \}/);
+  assert.match(read('pages/play/index.js'), /const states = this\._chapterPickStates\(\); this\.setData\(\{ 'chapterPick\.show': true[^;]*'chapterPick\.states': states, 'chapterPick\.acts': this\._chapterPickActs\(states,/);
   const api = require('../../pages/play/utils/play-stage-pops.js').methods();
   const page = Object.assign({}, api, { _historyNodes: [], data: {
     chapterCards: [{ id: 1, blocks: [{ type: 'node', nodeId: '11' }] }, { id: 2, blocks: [{ type: 'node', nodeId: '22' }] }, { id: 3, locked: true }],

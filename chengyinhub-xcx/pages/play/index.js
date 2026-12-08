@@ -511,7 +511,7 @@ Page({
     snapActive: false,   // L01-132 离屏画布 #snapcv 只在绘制队列有活时挂载
     searchPlaces: [],   // 顶部输入地址的候选,见 _searchPlaces
     // 自由探索选章弹窗:切换章节=先选章(cur=当前章下标),选完地点卡只出该章的点
-    chapterPick: { show: false, cur: 0, states: [] },
+    chapterPick: { show: false, cur: 0, states: [], acts: [] },
     // 章节内容全屏态(Figma 3963:14970):一次一段、居中,滚动时按距屏心远近算 scale/opacity/blur
     chapterFull: false, chapterParas: [], readSkip: false, chEnter: '', chShift: 0, chRide: false, routeInFlow: false, heroBox: { show: false, on: false, url: '', cap: '' }, leavePop: { show: false, keep: false, acts: [{ text: '留在故事里', value: 0, ghost: true }, { text: '回到主题', value: 1 }] },
     paperCurlB: '0.000', paperCurlBs: '0.350', paperCurlT: '0.000', paperCurlTs: '0.350', paperLift: '0.000',
@@ -1611,7 +1611,7 @@ Page({
     if (this.data.chapterCards.length > 1) {
       const idx = this.data.chapterCards.findIndex(c => String(c.id) === String(this.data.chapter.id));
       this.closeChapterFull();
-      this.setData({ 'chapterPick.show': true, 'chapterPick.cur': Math.max(0, idx), 'chapterPick.states': this._chapterPickStates() }); return;
+      const states = this._chapterPickStates(); this.setData({ 'chapterPick.show': true, 'chapterPick.cur': Math.max(0, idx), 'chapterPick.states': states, 'chapterPick.acts': this._chapterPickActs(states, Math.max(0, idx)) }); return;
     }
     // 地点卡层已删:唯一的选点面就是卡包(用户裁决「完整地点列表=卡包」),别让入口点了没反应。
     this.setData({ packOpen: true });
@@ -2857,6 +2857,7 @@ Page({
     this.closeHero();
   },
   closeChapterPick() { this.setData({ 'chapterPick.show': false }); },
+  onPickChapterAct(e) { return this.onPickChapter({ currentTarget: { dataset: { idx: e && e.detail ? e.detail.value : null } } }); },   /* proto/pop-1208:选章改用原型居中弹窗(proto-pop list),按钮下标交回原判据 */
   onPickChapter(e) {
     const value = e && e.currentTarget && e.currentTarget.dataset && e.currentTarget.dataset.idx;
     if (value == null || value === '' || !this._isPlayAccountCurrent()) return false;

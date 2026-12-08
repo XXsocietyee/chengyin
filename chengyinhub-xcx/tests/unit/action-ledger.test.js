@@ -160,7 +160,8 @@ test('R30 切换章节只关闭视频，选择章节仍保留真实旁白的真�
   for (const controls of [ledger.controls, readCurrentLedger().controls]) {
     const tools = controls.find(item => item.id === 'pages/play/index.wxml:465:bindtap:openStackOrChaptersFromTools:78')   // 2026-12-08 proto/xmas:更多里加了圣诞三行(一行 WXML),行号 464 → 465、序号 75 → 78   // 2026-12-07 阅读列在章名后加了一行,绑定行号 463 → 464,序号未变
     // 2026-11-10 qx-s2 staging 合并树:play/index.wxml 各线增行后选章行 525 → 530(仅行号位移,同一 bindtap 与序号)
-    const pick = controls.find(item => item.id === 'pages/play/index.wxml:641:bindtap:onPickChapter:104')   // 2026-12-08 proto/xmas:同上,640 → 641、101 → 104   // 2026-12-07 阅读列增行后 639 → 640,序号未变
+    // proto/pop-1208:选章改成原型的居中弹窗(proto-pop list),控件从行上的 bindtap 变成弹窗的 bind:action → onPickChapterAct(转回 onPickChapter);真机门不变
+    const pick = controls.find(item => item.id === 'pages/play/index.wxml:636:bind:action:onPickChapterAct:102')   // 合 master(proto/xmas 更多里加行)后 635 → 636、99 → 102
     //   // l-play:include + 地点卡 / 结局段增行,530 → 534;f-compliance 紧急求助行 534 → 535、序号 76 → 77(仅位移)
     assert.ok(tools)
     assert.equal(tools.actionClass, 'state')
@@ -200,6 +201,7 @@ test('R30 真实关闭链的 resume=false 不启动旁白，默认恢复仍调�
       _chapterVideoScope: () => 'scope', _sessionKey: () => 'session',
       closeAlbum() {}, _stopStoryDust() {}, _chapterFromCard: card => card,
       _chapterPickStates: () => [],   // 2026-11-11 f-play V3-09:选章行带完成态(play-stage-pops),这里只验音频门
+      _chapterPickActs: () => [],     // proto/pop-1208:选章弹窗的按钮列(play-stage-pops),这里只验音频门
       setData(patch, callback) { Object.assign(this.data, patch); if (callback) callback() },
     })
     page.openStackOrChaptersFromTools()

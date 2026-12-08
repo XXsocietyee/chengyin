@@ -69,4 +69,9 @@ function recordPressOrigin(page, r) {
   page._pressOrigin = { left: r.left, top: r.top, width: r.width, height: r.height, at: Date.now() };
 }
 
-module.exports = { FRESH_MS, pressOrigin, openCmd, closeCmd, recordPressOrigin, queryOwner, hostPage };
+/* 弹层里按下的控件记到栈顶页(原型 LAST_PRESS) */
+const pressOriginBehavior = (typeof Behavior === 'function' ? Behavior : (o) => o)({
+  methods: { onPressOrigin(r) { const c = ownerChain(null); recordPressOrigin(c[c.length - 1] || this, r); } },
+});
+
+module.exports = { FRESH_MS, pressOrigin, openCmd, closeCmd, recordPressOrigin, queryOwner, hostPage, pressOriginBehavior };

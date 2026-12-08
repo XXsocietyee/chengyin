@@ -123,7 +123,7 @@ function down(e, owner) {
   if (truthy(ds.pressOrigin) && r && owner && typeof owner.callMethod === 'function') {
     owner.callMethod('onPressOrigin', { left: r.left, top: r.top, width: r.width, height: r.height });
   }
-  if (truthy(ds.pressRm) || truthy(tds.pressRm)) return;
+  if (truthy(ds.pressRm) || truthy(tds.pressRm) || ('' + ds.pressLook).indexOf('look-press--plain') >= 0) return;
   var hs = host.getState();
   if (hs.pressed && hs.pressed !== target.inst) release(hs);
   hs.pressed = target.inst;
