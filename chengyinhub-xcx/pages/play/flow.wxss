@@ -40,6 +40,11 @@
 .look--paper{ --pk-ans-r:0; --pk-ans-tf:rotate(-12deg) scale(1.9); --pk-ans-glow:none; }
 .look--survival{ --pk-ans-r:50% 50% 50% 0; --pk-ans-tf:rotate(-45deg) scale(1.6); --pk-ans-glow:none; }
 .look--cyber{ --pk-ans-r:0; --pk-ans-tf:scaleX(3.4); --pk-ans-glow:0 0 12rpx rgba(var(--lk-a-rgb), .9); }
+/* proto-1208 theme:作者单选「答对记号」(look-answer--<款>)压过风格默认;值与上面四行同一套 */
+.play.look-answer--stardust{ --pk-ans-r:50%; --pk-ans-tf:scale(1.5); --pk-ans-glow:0 0 16rpx rgba(var(--lk-a-rgb), .9); }
+.play.look-answer--paper{ --pk-ans-r:0; --pk-ans-tf:rotate(-12deg) scale(1.9); --pk-ans-glow:none; }
+.play.look-answer--survival{ --pk-ans-r:50% 50% 50% 0; --pk-ans-tf:rotate(-45deg) scale(1.6); --pk-ans-glow:none; }
+.play.look-answer--cyber{ --pk-ans-r:0; --pk-ans-tf:scaleX(3.4); --pk-ans-glow:0 0 12rpx rgba(var(--lk-a-rgb), .9); }
 .play--reduced-motion{ --pk-ans-dur:0ms; }
 
 /* 玩法卡 token 挂在页面 .look--* 上,让不在 cy-play-stage 里的玩法(每日一签、物件卡、沉默点单)也能继承。

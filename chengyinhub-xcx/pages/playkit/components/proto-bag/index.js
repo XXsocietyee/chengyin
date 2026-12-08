@@ -55,7 +55,12 @@ function tokSky(i, name) {
   return svgUri('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">' + dust + '<path ' + line + ' d="' + d + '"/><path ' + line + ' d="' + br + '"/>' + stars + '</svg>');
 }
 
+/** 背包材质:作者单选了背包款式(look-bag--<款>,theme-look SKINS)用那一款,否则跟随风格 */
+function bagSkin(lookClass) { const m = /look-bag--(stardust|paper|survival|cyber)\b/.exec(String(lookClass || '')); return m ? m[1] : ''; }
+/** 交给 proto-sheet 的类:去掉弹窗款式(背包不跟弹窗走),设了背包款式就借 look-pop-- 通道把材质交给它 */
+function bagSheetLook(lookClass) { const k = bagSkin(lookClass); return String(lookClass || '').replace(/\s*look-pop--\w+/g, '') + (k ? ' look-pop--' + k : ''); }
 function lookFamily(lookClass) {
+  const skin = bagSkin(lookClass); if (skin) return skin;
   const c = ' ' + String(lookClass || '') + ' ';
   if (c.indexOf(' look--stardust ') >= 0) return 'stardust';
   if (c.indexOf(' look--survival ') >= 0) return 'survival';
@@ -133,7 +138,7 @@ if (typeof Component === 'function') Component({
     anchor: { type: String, value: '.ptb-bag' },
     sheetTop: { type: Number, value: 0 },
   },
-  data: { stats: [], stamps: null, empties: [], pips: [], tabIndex: 0, detail: null, enter: '', sheetOn: false, sheetOut: false, fly: null, flyPhase: 'drop', flyTo: '' },
+  data: { sheetLook: '', stats: [], stamps: null, empties: [], pips: [], tabIndex: 0, detail: null, enter: '', sheetOn: false, sheetOut: false, fly: null, flyPhase: 'drop', flyTo: '' },
   observers: {
     'bag, lookClass, nodes, city': function (bag, lookClass, nodes, city) {
       const b = bag || {};
@@ -142,7 +147,7 @@ if (typeof Component === 'function') Component({
       const pips = [];
       if (cap > 0 && cap <= 24) for (let i = 0; i < cap; i++) pips.push(i < used);
       const detail = this.data.detail && items.find((it) => it.id === this.data.detail.id) || null;
-      this.setData({ stats: statModel(b.valueRows, b.names || null), stamps: stampModel(nodes, lookClass, city), empties: slotModel(items, cap), pips, detail });
+      this.setData({ sheetLook: bagSheetLook(lookClass), stats: statModel(b.valueRows, b.names || null), stamps: stampModel(nodes, lookClass, city), empties: slotModel(items, cap), pips, detail });
     },
     show(v) { if (this._attached) this._syncSheet(!!v); },
     'tab, tabs': function (tab, tabs) {

@@ -51,9 +51,10 @@ function rough(seed) {
   return `polygon(${pts.join(',')})`;
 }
 
-/* 页面 lookClass(如 "look--paper look-palette--red")→ 弹层材质族 */
+/* 页面 lookClass(如 "look--paper look-palette--red")→ 弹层材质族;作者单选了弹窗款式(look-pop--<款>,theme-look SKINS)就用那一款 */
 function lookKind(look) {
-  const m = /look--(stardust|paper|survival|cyber)\b/.exec(String(look || ''));
+  const s = String(look || '');
+  const m = /look-pop--(stardust|paper|survival|cyber)\b/.exec(s) || /look--(stardust|paper|survival|cyber)\b/.exec(s);
   return m ? m[1] : 'base';
 }
 

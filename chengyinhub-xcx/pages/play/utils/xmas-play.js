@@ -5,6 +5,7 @@
 // 只有一个挂钩:index.js 的 _openFinale 第一句问 _xmasFinale(这里的 methods 混进 Page);另有一个续玩记录挂在
 // _saveReadingPos(把「上次走到哪一节」记给城市列表的「继续」用,位置本身仍由 story-resume 存)。
 // 认主题:look.palette === 'XMAS'(looks 线接通后);接通前用 31 个主题 id 兜底(xmas-topics.js,生成物)。
+const toast = require('../../../utils/toast.js');
 const TOPICS = require('./xmas-topics.js');
 
 const RESUME_KEY = 'cy_xmas_last_run';
@@ -17,6 +18,23 @@ const PRIZE = null;
 const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 
 function topicInfo(topicId) { return TOPICS.byId[String(topicId)] || null; }
+/** 这条圣诞主题的城市 / 路线 / 徽章 / 选择站(AU-X10:不靠 id)。官方 13 条先查生成的表;表里没有的(复制 / 另建的圣诞主题,
+ *  外观同样是 XMAS)从主题名「圣诞寻树 · 城 · 路线」和节点自己的 hook_text(「得徽章「…」」/ 选择站)推出来。 */
+function infoFor(topicId, topicName, nodes) {
+  const hit = topicInfo(topicId);
+  if (hit) return hit;
+  const parts = String(topicName || '').split(' · ');
+  const cityName = parts.length >= 3 ? parts[1] : '';
+  const known = cityName ? Object.keys(TOPICS.byId).map((k) => TOPICS.byId[k]).find((x) => x.cityName === cityName) : null;
+  const badges = {};
+  let choice = 0;
+  (nodes || []).forEach((n) => {
+    if (!n) return;
+    const h = String(n.hookText || ''), m = h.match(/得徽章「(.+?)」/);
+    if (m) badges[String(n.nodeId)] = m[1]; else if (/跟哪个幽灵走/.test(h)) choice = n.nodeId;
+  });
+  return { city: known ? known.city : '', cityName, trees: known ? known.trees : 0, route: '', routeName: cityName ? parts.slice(2).join(' · ') : String(topicName || ''), choice, badges };
+}
 // parity-20261207 业主「全部按配置走」:只认外观(look.palette = XMAS,圣诞寻树 31 条路线的 look 由 SQL 写入),不再按主题 id 兜底
 function isXmas(look) { return !!(look && !look.legacy && String(look.palette || '').toUpperCase() === 'XMAS'); }
 const shortName = (name) => String(name || '').split(' · ')[0];
@@ -65,7 +83,7 @@ function noteRun(fields, s) {
 
 /** 完成层要的全部数据(页面只 setData 这一份)。 */
 function finaleModel(page, now) {
-  const d = page.data || {}, info = topicInfo(d.topicId);
+  const d = page.data || {}, info = infoFor(d.topicId, d.topicName, d.nodes);
   const runKey = String(d.topicId || '') + ':' + String((page._routeState || {}).sessionId || d.regId || '');
   const old = cardForRun(runKey);
   const sn = old ? { no: old.no, code: old.code } : serial();
@@ -81,7 +99,7 @@ function finaleModel(page, now) {
     show: true, runKey, no: sn.no, code: sn.code, date: old ? old.date : dateLabel(now),
     city: info ? info.cityName : '', cityId: info ? info.city : '', route: info ? info.routeName : String(d.topicName || ''),
     ending, endingShort: ending.replace(/^结局[一二]\s*·\s*/, ''), plate: TOPICS.card, prize: PRIZE,
-    tiles: ts, cols, rows: n === 5 ? 2 : Math.max(1, Math.ceil(n / cols)), got, walked: ts.length, shot: ts.filter((t) => t.own).length, earned: ts.filter((t) => t.earned).map((t) => t.badge),
+    tiles: ts, cols, rows: n === 5 ? 2 : Math.max(1, Math.ceil(n / cols)), got, total: info ? info.trees || 0 : 0, walked: ts.length, shot: ts.filter((t) => t.own).length, earned: ts.filter((t) => t.earned).map((t) => t.badge),
   };
 }
 
@@ -120,6 +138,9 @@ function stopCard(n, info, no, next) {
     k: done ? '第 ' + no + ' 棵 · ' + (pass ? '已路过 · 收进图鉴' : shot ? '已拍下 · 收进图鉴' : '已到过') : (next ? '下一站 · ' : '') + '第 ' + no + ' 站',
     badge, badgeNo, pass, tags, say: String(n.description || '').split('\n')[0], tips, addr: done ? '' : String(n.address || ''),
     lat: Number(n.lat) || 0, lng: Number(n.lng) || 0, done, okText: pass ? '已路过' : shot ? '已拍下' : '到过了，没拍照',
+    // 原型 .xnx__sit:走完这一站,后面一段故事够长就提示坐下来听(生成器把这句写在节点的 fragment_text 里)
+    sit: done ? String(n.fragmentText || '').trim().replace(/。$/, '') : '',
+    badgeTotal: badge ? Object.keys(info.badges).length : 0,
   };
 }
 /** 本城图鉴:走完的树记进本机(原型 XCOL.add);anywhere 站(沿途的一棵圣诞树)不记 */
@@ -135,13 +156,21 @@ function collect(nodes, info, s) {
   } catch (e) { /* 记不下就不亮 */ }
 }
 
+/** 更多里圣诞主题自己的几行(原型 openTools:下一棵树 / 本城图鉴的读数) */
+function toolsModel(nodes, info, s) {
+  const next = (nodes || []).find((n) => n && !n.done);
+  let got = 0;
+  try { const col = store(s).getStorageSync(COL_KEY) || {}; got = info ? Object.keys(col).filter((k) => k.indexOf(info.city + ':') === 0).length : 0; } catch (e) { got = 0; }
+  return { hasNext: !!next, next: next ? String(next.name || '').split(' · ')[0] : '都走完了', city: info ? info.cityName : '', book: info ? got + ' / ' + (info.trees || 0) : '' };
+}
+
 function methods() {
   const api = {
     /** 圣诞主题:接管通关过场(花环 → 卡 → 完成面板)。不是圣诞主题、试玩、探店日 → false,走原来的通关过场。 */
     _xmasFinale(isShopDay) {
       const d = this.data || {};
       if (!d.allDone || isShopDay || d.isPreview || d.isMock || !isXmas(this._look, d.topicId)) return false;
-      collect(d.nodes, topicInfo(d.topicId));
+      collect(d.nodes, infoFor(d.topicId, d.topicName, d.nodes));
       const model = finaleModel(this);
       this.setData({ xmasFinale: model });
       noteRun({ topicId: String(d.topicId), regId: d.regId ? String(d.regId) : '', chapter: '', done: true });
@@ -159,18 +188,41 @@ function methods() {
     },
     /** 故事流里的站卡(index.wxml 的 chfull__para kind=game 一行挂钩读 xmasStops[nodeId]);节点完成态变了才重算 */
     _xmasStops() {
-      const d = this.data || {}, info = topicInfo(d.topicId), nodes = (d.nodes || []).filter((n) => n && (!info || Number(n.nodeId) !== Number(info.choice)));
-      const sig = nodes.map((n) => n.nodeId + (n.done ? '+' : '-') + (n.picUrl ? 'p' : '')).join(',');
+      const d = this.data || {}, info = infoFor(d.topicId, d.topicName, d.nodes), nodes = (d.nodes || []).filter((n) => n && (!info || Number(n.nodeId) !== Number(info.choice)));
+      const sig = nodes.map((n) => n.nodeId + (n.done ? '+' : '-') + (n.picUrl ? 'p' : '') + (n.fragmentText ? 'f' : '')).join(',');
       if (this._xmasStopSig === sig) return;
       this._xmasStopSig = sig;
       const nextId = (nodes.find((n) => !n.done) || {}).nodeId, map = {};
-      nodes.forEach((n, i) => { map[n.nodeId] = stopCard(n, info, i + 1, n.nodeId === nextId); });
-      this.setData({ xmasStops: map });
+      const earned = nodes.filter((n) => n.done && info.badges[String(n.nodeId)]).length;   // 原型 xmBadgeShow「获得徽章 · n / 总数」
+      nodes.forEach((n, i) => { map[n.nodeId] = Object.assign(stopCard(n, info, i + 1, n.nodeId === nextId), { badgeGot: earned }); });
       collect(d.nodes, info);
+      this.setData({ xmasStops: map, xmasTools: toolsModel(nodes, info) });
+    },
+    /** 更多 ·「今天先到这儿」(原型 xmSave → toast → 回首页):记下读到哪一节,离开游玩页;进度本来就在服务端,下次从城市页「继续」接着走 */
+    xmasPause() {
+      const d = this.data || {};
+      this._xmasNoted = '';
+      this._xmasNote();
+      if (d.sessionToolsOpen && this.closeSessionTools) this.closeSessionTools();
+      toast('已保存，下次从这里接着走');
+      setTimeout(() => wx.navigateBack({ fail() { wx.switchTab({ url: '/pages/index/index' }); } }), 220);
+    },
+    /** 更多 ·「下一棵树」(原型 → mapPopup;都走完了只提示) */
+    xmasNextTree() {
+      const t = (this.data || {}).xmasTools;
+      if (this.data.sessionToolsOpen && this.closeSessionTools) this.closeSessionTools();
+      if (!t || !t.hasNext) { toast('这条路线的树都走完了'); return; }
+      setTimeout(() => { if (this.openMapPopup) this.openMapPopup(); }, 220);
+    },
+    /** 更多 ·「本城图鉴」(原型 xmBook):图鉴在城市页,带 book=1 过去直接打开 */
+    xmasBook() {
+      const d = this.data || {}, info = infoFor(d.topicId, d.topicName, d.nodes);
+      if (d.sessionToolsOpen && this.closeSessionTools) this.closeSessionTools();
+      wx.navigateTo({ url: info.city ? '/subpackageJourney/pages/xmas/city/index?city=' + info.city + '&book=1' : '/subpackageJourney/pages/xmas/index' });
     },
     closeXmasFinale() { this.setData({ 'xmasFinale.show': false }); },
   };
   return api;
 }
 
-module.exports = { methods, isXmas, topicInfo, tiles, serial, dateLabel, readCards, saveCard, cardForRun, noteRun, finaleModel, parseTags, stopCard, collect, RESUME_KEY, CARDS_KEY, COL_KEY, PRIZE };
+module.exports = { infoFor, toolsModel, methods, isXmas, topicInfo, tiles, serial, dateLabel, readCards, saveCard, cardForRun, noteRun, finaleModel, parseTags, stopCard, collect, RESUME_KEY, CARDS_KEY, COL_KEY, PRIZE };
