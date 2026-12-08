@@ -194,7 +194,7 @@ test('票夹:接口一行 → 一张票;展开那张占整高,其余一条;入�
   assert.equal(t.no, 'No.001')
   assert.equal(t.cover, 'a.jpg')
   assert.equal(t.city, '上海')
-  assert.equal(t.kind, '城市定向')
+  assert.equal(t.kind, '') // proto/home-1208:原型票面这里是外观名(home.js:21),没有「城市定向」;外观名由详情到了以后 withInfo 补
   assert.deepEqual(t.stats, [{ v: '2.4', k: '公里' }, { v: '4.9', k: '评分' }])
   assert.equal(t.live, '30 人已报名')
   const lay = tickets.layout(3, 1)

@@ -14,6 +14,31 @@ const HEAD = 96         // rpx,票条封面高(原型 .tkh__head 50px)
 const HEAD_ON = 377     // rpx,展开那张封面高(原型 196px)
 const WIDTH = 688       // rpx,票宽(390px 屏 − 左右各 16px)
 
+// 外观名(原型 core.js:28 LOOK_NAME;票面右上「城市 · 外观」与读数第 4 格)。圣诞 = 星尘 + 配色 XMAS(业主决定 4)。
+// 只认 look_json 的 style / palette 两个枚举,不看主题 id。pages/play/utils/theme-look.js 在别的分包,这里只留这张名字表。
+const LOOK_NAME = { STARDUST: '星尘', PAPER: '纸本', SURVIVAL: '末世', CYBER: '城市' }
+function lookName(lookJson) {
+  let look = lookJson
+  if (typeof look === 'string') { try { look = look ? JSON.parse(look) : null } catch (e) { look = null } }
+  const style = String((look && look.style) || 'STARDUST').toUpperCase()
+  if (style === 'STARDUST' && String((look && look.palette) || '').toUpperCase() === 'XMAS') return '圣诞'
+  return LOOK_NAME[style] || LOOK_NAME.STARDUST
+}
+
+/**
+ * 主题详情(/api/topic/info-to-user)到了以后把票补成原型的样子(home.js:21-23):
+ * 右上 = 城市 · 外观名;读数 = 分钟 / 公里 / 章 / 外观。列表接口不带 look_json 与章数,所以每张票(最多 5 张)各读一次详情。
+ */
+function withInfo(ticket, info) {
+  if (!ticket || !info) return ticket
+  const look = lookName(info.lookJson)
+  const chapters = Number(info.totalChapterCount) || (Array.isArray(info.chaptersList) ? info.chaptersList.length : 0)
+  const stats = ticket.stats.filter((s) => s.k === '分钟' || s.k === '公里')
+  if (chapters > 0) stats.push({ v: String(chapters), k: '章' })
+  stats.push({ v: look, k: '外观' })
+  return Object.assign({}, ticket, { kind: look, stats })
+}
+
 /** /api/topic/list 的一行 → 一张票(字段只取接口有的,没有就不出;不编造「今天 N 人走过」)。 */
 function toTicket(item, i) {
   const x = item || {}
@@ -35,7 +60,7 @@ function toTicket(item, i) {
     name: x.name || '',
     cover: String(x.cover || x.imgUrl || '').split(/[,;]/)[0],
     city,
-    kind: Number(x.productType) === 1 ? '城市定向' : (Number(x.productType) === 2 ? '自由探索' : ''),
+    kind: '',   // 原型这里是外观名,由 withInfo 补;详情没到之前只出城市,不放「城市定向 / 自由探索」(原型没有这个词)
     sub: x.subtitle || x.introduction || x.description || '',
     stats: stats.slice(0, 4),
     live: seen > 0 ? seen + ' 人已报名' : (views > 0 ? views + ' 人看过' : ''),
@@ -67,4 +92,4 @@ function coverFit(w, h) {
   return { h: H, top: -Math.round((H - HEAD_ON) * 0.4) }
 }
 
-module.exports = { toTicket, layout, coverFit, STRIP, STRIP_MANY, GAP, FULL, HEAD, HEAD_ON }
+module.exports = { toTicket, withInfo, lookName, layout, coverFit, STRIP, STRIP_MANY, GAP, FULL, HEAD, HEAD_ON }
