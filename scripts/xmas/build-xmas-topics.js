@@ -76,7 +76,10 @@ const LOOK = { style: 'STARDUST', params: { density: 'NORMAL', drift: 'SLOW', to
 
 /* ------------------------------------------------------------------ helpers */
 const ossUrl = (rel) => OSS_BASE + OSS_PREFIX + rel;
-const imgRel = (file) => 'img/' + path.basename(file);
+/* 2026-12-08: Xiaohongshu photos keep their `xhs/<noteId>-<k>.jpg` name (the lead stages them under img/xhs/); every other image is flat under img/ */
+const XHS = (file) => String(file || '').indexOf('xhs/') === 0;
+const imgRel = (file) => (XHS(file) ? 'img/' + file : 'img/' + path.basename(file));
+const isXhsImg = (im) => !!(im && XHS(im.file));
 const plateUrl = (n) => ossUrl('img/' + n + '.jpg');
 const short = (t) => (t ? String(t.name).split(' · ')[0] : '');
 const hm = (m) => (m >= 90 ? (Math.round(m / 30) / 2) + ' 小时' : m + ' 分钟');
@@ -154,7 +157,7 @@ function visible(trees) {
 /* every picture a published topic, the route picker or the 图鉴 points at: every tree of a visible city, city covers, the Rackham plates */
 function neededImages(trees) {
   const out = [], seen = new Set();
-  const add = (file, meta) => { const b = path.basename(file); if (seen.has(b)) return; seen.add(b); out.push(Object.assign({ file: 'img/' + b }, meta || {})); };
+  const add = (file, meta) => { const b = imgRel(file); if (seen.has(b)) return; seen.add(b); out.push(Object.assign({}, meta || {}, { file: b })); };
   for (const p of PLATES.chapters.concat([PLATES.cover, PLATES.card], PLATES.extra)) add(p + '.jpg', { kind: 'plate', author: 'Arthur Rackham (1867–1939)', license: 'Public domain (published 1915; author died 1939)', src: 'A Christmas Carol, illustrated edition, William Heinemann, London 1915 — scans via Wikimedia Commons (exact file page not recorded by the prototype)' });
   for (const c of trees.cities) {
     for (const b of c.bgs || []) add(b.file, b);
@@ -289,7 +292,9 @@ function topicDescription(story, city, r, b) {
   if (f.old.length) parts.push(f.old.length + ' 处是往年信息，以现场为准。');
   if (f.cold) parts.push(f.cold + '。');
   parts.push('故事的最后有一个选择：跟哪个幽灵走，决定你读到哪一个结局。');
-  parts.push(story.credit + ' 插画：Arthur Rackham，1915。地点照片来自 Wikimedia Commons，作者与许可写在每一站。');
+  const xhs = b.trees.some((t) => isXhsImg(t.img)), commons = b.trees.some((t) => t.img && !isXhsImg(t.img));
+  parts.push(story.credit + ' 插画：Arthur Rackham，1915。' + (!xhs ? '地点照片来自 Wikimedia Commons，作者与许可写在每一站。'
+    : '地点照片来自' + (commons ? ' Wikimedia Commons 和' : '') + '小红书笔记，作者与来源写在每一站。'));
   return parts.join('\n');
 }
 function nodeTexts(city, n) {
@@ -299,7 +304,7 @@ function nodeTexts(city, n) {
   if (t.lights && t.lights !== 'unknown') tags.push(t.lights);
   if (t.height_m) tags.push('约 ' + t.height_m + ' 米');
   if (isOld(t)) tags.push('往年信息 · 以现场为准');
-  const credit = t.img ? '照片：' + (t.img.author || '佚名') + ' / Wikimedia Commons / ' + (t.img.license || '') : '';
+  const credit = !t.img ? '' : isXhsImg(t.img) ? '照片：' + (t.img.author || '小红书') + ' · ' + t.img.src : '照片：' + (t.img.author || '佚名') + ' / Wikimedia Commons / ' + (t.img.license || '');
   const say = t.say || t.style || '';
   const desc = [say, tags.join(' · '), credit].filter(Boolean).join('\n');
   const tip = t.photo ? '最佳机位' + (t.photo_time ? ' · ' + t.photo_time : '') + '：' + t.photo : '';
@@ -493,7 +498,7 @@ function buildBook(data) {
   for (const c of data.trees.cities) {
     if (!c.routes.length) continue;
     const t = {};
-    for (const x of c.trees) t[x.id] = [x.name, x.img && x.img.file ? path.basename(x.img.file, '.jpg') : '', x.free === false ? 1 : 0, x.kind === 'shop' ? 1 : 0, x.say || ''];
+    for (const x of c.trees) t[x.id] = [x.name, x.img && x.img.file ? imgRel(x.img.file).slice(4).replace(/\.jpg$/, '') : '', x.free === false ? 1 : 0, x.kind === 'shop' ? 1 : 0, x.say || ''];
     cities[c.id] = { bt: c.best_time || '', t };
   }
   return '/* 圣诞寻树 · 图鉴与地图标记补充数据:每棵树 [全名, 图片名, 需购票, 小店, 现场一句]。scripts/xmas/build-xmas-topics.js 生成,勿手改。\n'

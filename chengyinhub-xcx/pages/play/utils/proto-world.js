@@ -4,7 +4,7 @@
 //   纸本:按配色烘一张纸(乌金笺金箔 / 牛皮纸短纤维 / 红格信笺 / 旧纸锈斑 / 宣纸长纤维)。两侧朱丝栏和行下朱线在 index.wxss。
 //   末世:weather.js 的天。黄晴(太阳)、蓝雪、默认雷暴、红雨(WEATHER_OF.red = rain,不再是沙尘)、白雾。
 //         天色渐变 + 右上太阳 + 上沿云银 + 本章照片随 p 上移(oy = -40 - p·40)。雨和雪不画在画布上(画布在开发者工具里会压住字),
-//         交给字下面的 wfx,fall() 每帧改它们的位置。
+//         交给字下面的 wfx,位置由 wxs/story-lines.wxs 在视图层每帧写。
 // 静的一层 backdrop() 导成 JPEG 当 .chfull 背景;动的一层每帧 draw()。城市仍由 city-bg.js 的分时段静帧负责。不碰 DOM。
 'use strict';
 const LC = require('./look-colors.js');
@@ -73,11 +73,6 @@ function create(look, W, H, o) {
     weather: (o && o.weather && WX[String(o.weather).toLowerCase()]) ? String(o.weather).toLowerCase() : (WEATHER_OF[pal] || 'storm') };   // 末世:本章设了天气用本章的天色
   if (fam === 'paper') w.C.bg = sheet.base;
   init(w); prep(w);
-  if (fam === 'survival' && o && o.img && o.canvas && o.canvas.createImage) {
-    const img = o.canvas.createImage();
-    img.onload = () => { w.img = img; if (w.onImg) w.onImg(); };
-    img.src = o.img;
-  }
   return w;
 }
 
@@ -249,11 +244,7 @@ function paintSky(w, c) {
   const g = c.createLinearGradient(0, 0, 0, H);
   g.addColorStop(0, P.sky[0]); g.addColorStop(0.5, P.sky[1]); g.addColorStop(1, P.sky[2]);
   c.fillStyle = g; c.fillRect(0, 0, W, H);
-  if (w.img) {
-    c.save(); c.globalAlpha = 0.5;
-    cover(c, w.img, W + 80, H + 120, 1.05, -20, -40 - (w.p || 0) * 40);
-    c.restore();
-  }
+  // proto-1208(lead r2:末世是一片平的深灰):原型 weather.js 的 d_survival 只有天色渐变、云、雨雪,不叠本章照片(那是被它替换掉的 world.js 旧版)
   if (P.sun) paintSun(c, W, H);
   if (P.haze) paintHaze(c, W, H);
   if (P.cloud) paintClouds(c, W, H, P.cloud);
@@ -334,7 +325,6 @@ function flashOnly(w, c) {
   }
 }
 
-function cover(c, img, W, H, s, ox, oy) { const k = Math.max(W / img.width, H / img.height) * (s || 1); const iw = img.width * k, ih = img.height * k; c.drawImage(img, (W - iw) / 2 + (ox || 0), (H - ih) / 2 + (oy || 0), iw, ih); }
 
 /** 字后的雪 / 星 / 雨丝。雨的 d 是丝的长度(px),雪和星的 d 是直径。 */
 function dotsFor(kind) {
@@ -348,33 +338,9 @@ function dotsFor(kind) {
     else if (kind === 'star') { d = +((0.7 + z * 1.9) * 2).toFixed(1); o = +(0.35 + z * 0.5).toFixed(2); }
     else { const rad = z < 0.55 ? 0.6 + z * 1.5 : 1.4 + z * 2.4; d = +(rad * 2).toFixed(1); o = +(0.22 + z * 0.38).toFixed(2); }
     const x = +(r() * 100).toFixed(2);
-    out.push({ i, x, y: +(r() * 100).toFixed(2), d, o, x0: x });
+    out.push({ i, x, y: +(r() * 100).toFixed(2), d, o, z: +z.toFixed(3) });
   }
   return out;
 }
 
-/** 雨丝 / 雪片往下走一拍(dt 秒)。百分比坐标,走出屏底就从顶上接回。星点不动,飞行在画布上。 */
-function fall(dots, kind, dt, now) {
-  if (!dots || !dt) return dots;
-  const rain = kind === 'rain' || kind === 'pour', pour = kind === 'pour', t = now || 0;
-  for (let i = 0; i < dots.length; i++) {
-    const p = dots[i];
-    if (p.x0 == null) p.x0 = p.x;
-    if (rain) {
-      const z = clamp(((p.d || 9) - (pour ? 18 : 9)) / (pour ? 42 : 22), 0, 1);
-      const sp = (pour ? 40 : 22) + z * (pour ? 50 : 40);
-      p.y += sp * dt; p.x -= sp * dt * (pour ? 0.5 : 0.16);
-    } else {
-      const z = clamp((p.d || 2) / 8, 0, 1);
-      const sp = (kind === 'xmas' ? 2 : 3) + z * (kind === 'xmas' ? 4 : 6);
-      p.y += sp * dt;
-      p.x += Math.sin(t / 700 + p.i) * (kind === 'xmas' ? 0.08 : 0.15) * dt * 40;
-    }
-    if (p.y > 108) { p.y = -8; p.x = p.x0; }
-    if (p.x < -12) p.x = 108;
-    if (p.x > 112) p.x = -6;
-  }
-  return dots;
-}
-
-module.exports = { handles, particlesFor, dotsFor, fall, create, set, draw, backdrop, WEATHER_OF, WX, PAPER };
+module.exports = { handles, particlesFor, dotsFor, create, set, draw, backdrop, WEATHER_OF, WX, PAPER };

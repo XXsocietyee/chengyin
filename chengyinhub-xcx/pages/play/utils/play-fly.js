@@ -99,11 +99,19 @@ function methods() {
         const sys = wx.getWindowInfo ? wx.getWindowInfo() : wx.getSystemInfoSync();
         const W = sys.windowWidth || 390; const H = sys.windowHeight || 844;
         const cv = wx.createOffscreenCanvas({ type: '2d', width: W, height: H }); const ctx = cv.getContext('2d');
-        const pw = protoWorld.create(look, W, H, { img: this.data.topicCover, canvas: cv });
+        // proto/home-1208:原型 weather.js 的天不画主题照片(wxBase 只有天色渐变 + 云),这里不再传 img —— 之前半透明封面把雪天的蓝灰压成了深灰(r2 yeye-intro 84%)
+        const pw = protoWorld.create(look, W, H, { canvas: cv });
         const bake = () => {
           ctx.clearRect(0, 0, W, H);
           if (protoWorld.backdrop(pw, ctx) === false) return;
           protoWorld.draw(pw, ctx, Date.now(), true);
+          // 雪天:原型 230 片雪(weather.js:40 / 84-87 的大小与透明度),烘成一帧静的,在字的下面
+          if (pw.weather === 'snow') for (let i = 0; i < 230; i++) {
+            const x = pw.r() * W, y = pw.r() * H, z = Math.pow(pw.r(), 1.8);
+            const rad = z < 0.55 ? 1 + z * 2.4 : z < 0.9 ? 2.6 + (z - 0.55) * 9 : 6 + (z - 0.9) * 70;
+            if (z > 0.55) { const g = ctx.createRadialGradient(x, y, 0, x, y, rad); g.addColorStop(0, 'rgba(255,255,255,' + (z > 0.9 ? 0.55 : 0.8) + ')'); g.addColorStop(1, 'rgba(255,255,255,0)'); ctx.fillStyle = g; } else ctx.fillStyle = 'rgba(255,255,255,' + (0.55 + z * 0.4).toFixed(2) + ')';
+            ctx.beginPath(); ctx.arc(x, y, rad, 0, 6.29); ctx.fill();
+          }
           let url = ''; try { url = cv.toDataURL('image/jpeg', 0.86); } catch (e) { url = ''; }
           if (url && this.data.storyIntro && this.data.storyIntro.show) this.setData({ 'storyIntro.bg': url });
         };

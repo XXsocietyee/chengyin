@@ -4,7 +4,8 @@
 const app = getApp()
 const homeCityLists = require('../../../utils/index/home-city-lists.js')
 const { readReducedMotion } = require('../../../utils/motion-preference.js')
-const { toTicket, layout, coverFit } = require('../utils/ticket-stack.js')
+const { toTicket, withInfo, layout, coverFit } = require('../utils/ticket-stack.js')
+const INFO_WAIT_MS = 2500   // 等详情补外观名 / 章数的上限;到点先把票夹亮出来,晚到的再补进票面
 
 Page({
   data: { tickets: [], rows: [], fits: [], height: 0, state: 'loading', reduced: false, entered: false },
@@ -14,7 +15,7 @@ Page({
     this.setData({ reduced: !!readReducedMotion() })
     this.load()
   },
-  onUnload() { clearTimeout(this._enterTimer) },
+  onUnload() { this._gone = true; clearTimeout(this._enterTimer); clearTimeout(this._infoTimer) },
   load() {
     this.setData({ state: 'loading', entered: false })
     app.sendRequest({
@@ -24,11 +25,32 @@ Page({
         const rows = res && res.code == 200 && res.data && Array.isArray(res.data.rows) ? res.data.rows : null
         if (!rows) { this.setData({ state: 'error' }); return }
         const tickets = homeCityLists.rankCityThemes(rows).map(toTicket)
-        const lay = layout(tickets.length, 0)
-        this._open = 0
-        this.setData({ tickets, rows: lay.rows, fits: tickets.map(() => coverFit(0, 0)), height: lay.height, state: tickets.length ? 'ok' : 'empty', entered: this.data.reduced })
-        // 先在屏外画一帧,再给 entered 让整摞弹上来(原型 requestAnimationFrame(() => el.classList.add('in')))
-        if (!this.data.reduced) this._enterTimer = setTimeout(() => this.setData({ entered: true }), 34)
+        if (!tickets.length) { this.setData({ tickets: [], state: 'empty' }); return }
+        // 原型票面要外观名和章数(home.js:21-23)。新后端的列表行自带(toTicket 已补好,faced);后端还没发版时才每张票读一次公开详情,齐了(或 2.5s)再亮票夹
+        const seq = this._seq = (this._seq || 0) + 1
+        const need = tickets.map((t, i) => (t.faced ? -1 : i)).filter((i) => i >= 0)
+        let left = need.length, shown = false
+        const show = () => {
+          if (shown || this._gone || seq !== this._seq) return
+          shown = true; clearTimeout(this._infoTimer)
+          const lay = layout(tickets.length, 0)
+          this._open = 0
+          this.setData({ tickets, rows: lay.rows, fits: tickets.map(() => coverFit(0, 0)), height: lay.height, state: 'ok', entered: this.data.reduced })
+          // 先在屏外画一帧,再给 entered 让整摞弹上来(原型 requestAnimationFrame(() => el.classList.add('in')))
+          if (!this.data.reduced) this._enterTimer = setTimeout(() => this.setData({ entered: true }), 34)
+        }
+        if (!need.length) { show(); return }
+        need.forEach((i) => app.sendRequest({
+          url: '/api/topic/info-to-user', method: 'POST', auth: false, hideLoading: true, data: { id: tickets[i].id },
+          fail: () => {},   // 读不到就保持只有城市 / 分钟 / 公里的票面,不弹错(票夹本身已经可用)
+          success: (r) => {
+            if (this._gone || seq !== this._seq || !r || r.code != 200 || !r.data) return
+            tickets[i] = withInfo(tickets[i], r.data)
+            if (shown) this.setData({ ['tickets[' + i + ']']: tickets[i] })
+          },
+          complete: () => { if (--left <= 0) show() },
+        }))
+        this._infoTimer = setTimeout(show, INFO_WAIT_MS)
       },
       fail: () => this.setData({ state: 'error' }),
     })

@@ -16,10 +16,10 @@ function memStore(init) {
   return { getStorageSync: (k) => m[k], setStorageSync: (k, v) => { m[k] = v }, m }
 }
 
-test('7 座城的卡片(隐藏城市不出);每城 ≤4 条路线(地图标记只做了 4 种颜色)', () => {
+test('10 座城的卡片(隐藏城市不出,2026-12-08 起只剩哈尔滨);每城 ≤4 条路线(地图标记只做了 4 种颜色)', () => {
   const cards = picker.cityCards()
-  assert.equal(cards.length, 7)
-  for (const id of ['hrb', 'tj', 'qd', 'xa']) assert.ok(!picker.cities().some((c) => c.id === id), id)
+  assert.equal(cards.length, 10)
+  for (const id of ['hrb']) assert.ok(!picker.cities().some((c) => c.id === id), id)
   for (const c of picker.cities()) assert.ok(c.routes.length >= 1 && c.routes.length <= 4, c.id)
   for (const f of ['d-dim.png'].concat([0, 1, 2, 3].flatMap((c) => ['s-' + c + '.png', 'd-' + c + '.png'].concat([1, 2, 3, 4, 5, 6, 7, 8].map((k) => 'n-' + c + '-' + k + '.png'))))) {
     assert.ok(fs.existsSync(path.join(XCX, 'subpackageJourney/images/xmas-markers', f)), f)
@@ -70,12 +70,12 @@ test('详情面板:按顺序的树、事实、topicId;取景下边距 = 面板�
   assert.ok(picker.fitPoints(c, 0).length >= 2 && picker.fitPoints(c, -1).length > picker.fitPoints(c, 0).length)
 })
 
-test('官方线路列表认得出 13 个圣诞主题;续玩记录与卡片数从本机读', () => {
+test('官方线路列表认得出 16 个圣诞主题;续玩记录与卡片数从本机读', () => {
   let n = 0
   for (const c of picker.cities()) for (const r of c.routes) { assert.ok(entry.isXmasTopic(r.topicId)); n++ }
-  assert.equal(n, 13)
+  assert.equal(n, 16)   // 2026-12-08 xmasroutes:+青岛 / 天津 / 西安各一条
   assert.equal(entry.isXmasTopic('9913001'), false)
-  assert.equal(entry.line, '7 座城 · 60 棵圣诞树')   // 2026-12-08:原型 homeExtras 读数,数整座城的树(不只路线上的 40 棵)
+  assert.equal(entry.line, '10 座城 · 88 棵圣诞树')   // 2026-12-08:原型 homeExtras 读数,数整座城的树(不只路线上的 40 棵)
   assert.equal(entry.url, '/subpackageJourney/pages/xmas/index')
   const topicId = picker.city('sz').routes[0].topicId
   const s = memStore({ [picker.RESUME_KEY]: { topicId, regId: 'R1', chapter: '第二节', done: false }, [picker.CARDS_KEY]: [{ no: 'No.1' }, { no: 'No.2' }] })
@@ -85,7 +85,7 @@ test('官方线路列表认得出 13 个圣诞主题;续玩记录与卡片数从
   assert.equal(picker.readResume(memStore({ [picker.RESUME_KEY]: { topicId: '1' } })), null)
 })
 
-test('玩家页:XMAS 外观或 13 个主题 id 才接管;卡片格子不含选择站;编号 / 领取码格式;同一局只存一张', () => {
+test('玩家页:XMAS 外观或 16 个主题 id 才接管;卡片格子不含选择站;编号 / 领取码格式;同一局只存一张', () => {
   const T = String(picker.city('sh').routes[0].topicId)
   const info = XP.topicInfo(T)
   assert.ok(info && info.badges)
@@ -250,7 +250,7 @@ test('AU-X10 复制出来的圣诞主题(不在 id 表里)照样有徽章、城�
   assert.equal(XP.infoFor(1, '随便一个主题', []).city, '')
   const ticket = require('../../pages/topic/utils/xmas-ticket.js')
   assert.equal(ticket.no, 'No.000'); assert.equal(ticket.goLabel, '去选城市'); assert.equal(ticket.url, '/subpackageJourney/pages/xmas/index')
-  assert.deepEqual(ticket.stats, [[7, '座城'], [60, '棵树'], ['免费', '多数'], ['圣诞', '外观']])
+  assert.deepEqual(ticket.stats, [[10, '座城'], [88, '棵树'], ['免费', '多数'], ['圣诞', '外观']])   // 2026-12-08 xmasroutes:+青岛 / 天津 / 西安
   assert.equal(ticket.isXmasTopic(T), true); assert.equal(ticket.isXmasTopic(1), false)
   const stopJs = fs.readFileSync(path.join(XCX, 'pages/play/components/xmas-finale/stop/index.js'), 'utf8')
   assert.match(stopJs, /'stop\.done': function/); assert.match(stopJs, /was !== false \|\| !done/); assert.match(stopJs, /\}, 2600\)/)
