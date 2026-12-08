@@ -190,3 +190,15 @@ play-countin(3-2-1)/ play-calibrate(传感器校准)原型里没有对应物,没
 | pages/playkit | 750,780 | 808,251 | **+56.1KB**(预算 +150KB) |
 
 没有新增图片进包(`assets/xfer-20261208/kitsB/` 为空,不需要 OSS 清单);没有新 @keyframes、没有新页面 / 路由;没有改 `scripts/baselines/package-size.json`。
+
+## 第 3 轮(lead `FEEDBACK-games-r1.md`,DevTools 首批结果:steps 16.5%、react 37.8%)
+
+| 反馈 | 查到的原因 | 改了什么 | 仍未完成 |
+|---|---|---|---|
+| 呈现方式要跟原型 `modeOf`(整屏 / 弹窗 / 内嵌) | 游玩页本来就按同一张表分(`story-kit-card.js` 的 `KIT_FULLSCREEN_FROM_CARD` = 原型 `KIT_FULL`);是截图脚本 `_shot_states.js` 把每个玩法都 `present:'full'` 塞进整屏外壳 | `scripts/_shot_states.js` 加 `gameMount(kit)`:用游玩页真实的 `playKitState` 判 —— 整屏 / 弹窗那批进 `#playKit`,其余在正文末尾补一段 `kind:'kit'` 由故事流里的内嵌 `cy-playkit` 渲染并滚到它。本车道 15 个里:整屏 = react / shake / countdown / stopwatch,其余 11 个内嵌 | **驱动那几行没在 DevTools 里跑过**(云端没有),只有纯函数单测;kitsA 的 sort / music 等也会跟着变成内嵌 |
+| react 打开停在「点一下开始」 | 线上要点第一下才开表 | `playkit-reaction` 打开就 `_arm()`(红「等它变色…」→ 自己转绿),开表事件仍只报一次;切后台回来仍是「点一下开始」。新增属性 `autoArm`(默认开) | 原型参考图里的绿「点！」是截图时刻碰巧已变绿,不是初始态;等待时长仍是 1.4–4.2s(原型 0.9–2.7s),截图时落在红还是绿看时机 |
+| steps 16.5% | 线上计步段下发的是 `walk`(整屏「同步微信运动」),原型是正文里的一张环形卡 | 分发器:`walk` 在内嵌、目标已锁、没有读失败 / 跳过时改画 `cy-playkit-steps`(原型那张卡,带卡框);其余情况仍是 `playkit-walk` | 原型参考图是走够后的「走够了 + 继续」(演示会自己走),这边起始态是 426 / 600 的环 |
+| 题面跟原型演示数据对不上 | 夹具没给题目,落到构造器默认眉题(「变绿就点」「撞够 30 次」「别出声」等) | 夹具补 react / shake / quiet / compass / shout / stopwatch / dice 的原型题目 | — |
+| 四个外观逐个对 | 看了 15 个玩法 × 4 外观的原型参考图:卡色 / 按钮 / 圆角已由 `gk-looks.wxss` 变量覆盖;缺的是本车道自带眉标类没吃到逐外观的眉标处理,以及末世 / 城市的等宽读数 | 9 个玩法的眉标(`xx__k`)读 `--gk-k-case / -mark / -font / -ls`(末世大写 + 等宽 + .12em,城市前置小方块);停表读数、计步 / 安静环里的数字读 `--gk-num-font`;`gk-looks.wxss` 加两行变量 | **只对了原型参考图,没有小程序侧截图可比**;末世卡顶的斜纹条、城市卡顶的亮线是否已由卡框画出没法在这里确认 |
+
+验证(本轮最终树):`npm run lint` 过;`ds-hardcode-gate.sh --ci` 过;`ci/xcx-check.sh` 过;`npm run test:unit` 19910 项,19908 过、1 跳过、1 挂(仍是上面那条预下载合计)。

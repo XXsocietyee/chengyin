@@ -232,3 +232,7 @@
 .jc--press { opacity: .96; }
 /* 按下:原型 spring.js 的按压(宽按钮压到 x .975 / y .96);这里是 transform 过渡,松手弹回 */
 .g-btn.gk-btn.jc__roll.g-btn--press, .g-btn.gk-btn.jc__go.g-btn--press { transform: scale(.975, .96); }
+
+/* 逐外观的眉标(原型 gameskin.css:末世大写 + 等宽 + 字距,城市前面一枚小方块;变量在 style/gk-looks.wxss,没有外观时全是默认值) */
+.jc__k { gap: 12rpx; text-transform: var(--gk-k-case, none); font-family: var(--gk-k-font, inherit); letter-spacing: var(--gk-k-ls, .04em); }
+.jc__k::before { content: var(--gk-k-mark, none); flex: none; width: var(--gk-k-s, 0); height: var(--gk-k-s, 0); border-radius: var(--gk-k-r, 0); background: var(--gk-k-bg, transparent); }

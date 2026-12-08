@@ -132,3 +132,8 @@
 }
 .sw__go--press { transform: scale(.975, .96); transition: transform .12s ease-out, opacity .2s ease; }
 .sw--rm .sw__res, .sw--rm .sw__go, .sw--rm .sw__go--press { transition: none; transform: none; }
+
+/* 逐外观的眉标(原型 gameskin.css:末世大写 + 等宽 + 字距,城市前面一枚小方块;变量在 style/gk-looks.wxss,没有外观时全是默认值) */
+.sw__k { display: flex; align-items: center; gap: 12rpx; text-transform: var(--gk-k-case, none); font-family: var(--gk-k-font, inherit); letter-spacing: var(--gk-k-ls, .04em); }
+.sw__k::before { content: var(--gk-k-mark, none); flex: none; width: var(--gk-k-s, 0); height: var(--gk-k-s, 0); border-radius: var(--gk-k-r, 0); background: var(--gk-k-bg, transparent); }
+.swt { font-family: var(--gk-num-font, var(--cy-font-numeric)); letter-spacing: var(--gk-num-ls, -.03em); } /* 原型末世 / 城市的读数用等宽字 */

@@ -202,6 +202,12 @@
   ar-mode="{{kit.arMode}}" marker-url="{{kit.markerUrl}}" model-url="{{kit.modelUrl}}"
   bind:scanned="onScanned" bind:audio="onAudio" bind:close="onClose" />
 
+<!-- 2026-12-08 kitsB(lead games-r1):线上的计步段下发的是 walk。内嵌在故事流里时按原型 KIT.steps 画成那张环形卡(cy-playkit-steps);
+     目标没锁(玩家自己调步数)、读步数失败 / 可跳过 / 已跳过这几态原型没有,仍交给下面的 cy-playkit-walk。刷新 = 原来的同步(页面对 walk 的任何动作都是读微信运动并提交)。 -->
+<cy-playkit-steps wx:elif="{{kit.type === 'walk' && inline && kit.goalLocked && !kit.readError && !kit.canSkip && !kit.skipped}}"
+  show="{{show}}" inline="{{inline}}" steps="{{kit.steps}}" goal="{{kit.goal}}" refreshing="{{kit.syncing}}"
+  bind:refresh="onRefresh" bind:close="onClose" />
+
 <cy-playkit-walk wx:elif="{{kit.type === 'walk'}}"
   show="{{show}}" goal="{{kit.goal}}" steps="{{kit.steps}}" syncing="{{kit.syncing}}"
   goal-locked="{{kit.goalLocked}}" read-error="{{kit.readError}}"

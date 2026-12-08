@@ -34,7 +34,8 @@ function host(props = {}) {
     return Object.assign({data,setData(patch,cb) {Object.assign(data,patch);if(cb)cb();}},def.methods);
   }
   const def = load(FILE), stageDef = load('pages/playkit/components/play-stage/index');
-  const component = instance(def,{show:true,...props});
+  // kitsB 1208:线上改成打开就开始等变色(原型 KIT.react);这一套恢复用例钉的是「点第一下才开表」之后的时序,所以默认关掉自动开局,另有一条专门测自动开局
+  const component = instance(def,{show:true,autoArm:false,...props});
   const stage = instance(stageDef,{show:true,reducedMotion:true});
   stage.triggerEvent = (name,detail) => {if(name==='verdict') component.onVerdict({detail});};
   component.selectComponent = () => stage;
@@ -182,4 +183,10 @@ test('pass shows the prototype result row instead of the stage verdict; a miss s
   assert.equal(m.stage.data.verdict,'fail');assert.equal(m.component.data.gres,null);assert.equal(count(m,'submit'),1);
   const view=fs.readFileSync(path.join(ROOT,FILE+'.wxml'),'utf8');
   assert.match(view,/<cy-gk-mark[^>]*ok="{{gres\.ok}}"[^>]*size="big"/);assert.match(view,/wx:if="{{gres\.ok}}" catchtap="onClose"[\s\S]*?>继续</);assert.match(view,/self-result="{{gres\.ok === true}}"/);
+});
+test('kitsB 1208: 打开就开始等变色(原型 KIT.react arm()),开表事件只报一次;第一下点在变绿后直接计一轮',()=>{
+  const h=host({rounds:1,goalMs:400,autoArm:true});
+  assert.equal(h.component.data.phase,'wait');assert.equal(h.component.data.big,'等它变色…');assert.equal(count(h,'start'),1);
+  h.tick(4300);assert.equal(h.component.data.phase,'go');
+  h.tick(250);h.tap();assert.equal(count(h,'submit'),1);assert.equal(count(h,'start'),1);
 });

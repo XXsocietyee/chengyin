@@ -10,7 +10,7 @@ module.exports = {
   l: function (p) { var k = p / 100; return -135 + (k > 0.5 ? k - 0.5 : 0) * 360; }
 };
 </wxs>
-<cy-play-stage id="cy-play-stage" show="{{show}}" back-label="退出" self-result done-tap="{{reached}}" bind:back="onClose">
+<cy-play-stage id="cy-play-stage" show="{{show}}" back-label="退出" card-type="steps" card-inline="{{inline}}" self-result done-tap="{{reached}}" bind:back="onClose">
   <view class="sp {{reducedMotion ? 'pk--reduced' : ''}}">
     <view class="sp__k pe pe--blur">计步挑战</view>
     <view wx:if="{{won}}" class="sp__won">{{won}}</view>

@@ -46,3 +46,7 @@
   --gk-i-fs: 27rpx; --gk-i-fg: #0B0B0F; --gk-i-mark: counter(gkop, upper-alpha); /* ds-ok 原型城市序号 28px 盒 / 7px 圆角 / 14px 字 / #0B0B0F */
   --gk-i-sel-sh: none; --gk-i-sel-bg: var(--gk-on); --gk-i-sel-fg: var(--gk-hi);
 }
+/* 2026-12-08 kitsB(lead games-r1 · 四个外观逐个对):原型 gameskin.css 157 / 174 —— 末世的眉标和读数换等宽字、字距 .12em;城市的读数换等宽字。
+   等宽字族用页面外观给的 --lk-fm(look-tokens.wxss);挑战 / 决定类玩法各自的眉标(xx__k)和大读数读这几个变量。 */
+.gk-look--survival { --gk-k-font: var(--lk-fm, monospace); --gk-k-ls: .12em; --gk-num-font: var(--lk-fm, monospace); --gk-num-ls: .12em; }
+.gk-look--cyber { --gk-num-font: var(--lk-fm, monospace); }

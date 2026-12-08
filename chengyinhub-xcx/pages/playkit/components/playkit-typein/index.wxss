@@ -175,3 +175,7 @@
 .ti--off { transform: scaleY(.004); filter: brightness(3); transition: transform .45s steps(6), filter .45s ease; }
 .ti--gone { transform: scaleX(0) scaleY(.004); opacity: 0; transition: transform .3s ease, opacity .3s ease; }
 .pk--reduced.ti--off, .pk--reduced.ti--gone { transition: none; }
+
+/* 逐外观的眉标(原型 gameskin.css:末世大写 + 等宽 + 字距,城市前面一枚小方块;变量在 style/gk-looks.wxss,没有外观时全是默认值) */
+.ti__k { gap: 12rpx; text-transform: var(--gk-k-case, none); font-family: var(--gk-k-font, inherit); letter-spacing: var(--gk-k-ls, .04em); }
+.ti__k::before { content: var(--gk-k-mark, none); flex: none; width: var(--gk-k-s, 0); height: var(--gk-k-s, 0); border-radius: var(--gk-k-r, 0); background: var(--gk-k-bg, transparent); }

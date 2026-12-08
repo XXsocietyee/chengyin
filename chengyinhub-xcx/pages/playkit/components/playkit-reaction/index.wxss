@@ -104,3 +104,7 @@
 }
 .rk__go--press { transform: scale(.975, .96); transition: transform .12s ease-out, opacity .2s ease; }
 .rk--rm .rk__res, .rk--rm .rk__go, .rk--rm .rk__go--press { transition: none; transform: none; }
+
+/* 逐外观的眉标(原型 gameskin.css:末世大写 + 等宽 + 字距,城市前面一枚小方块;变量在 style/gk-looks.wxss,没有外观时全是默认值) */
+.rk__k { display: flex; align-items: center; gap: 12rpx; text-transform: var(--gk-k-case, none); font-family: var(--gk-k-font, inherit); letter-spacing: var(--gk-k-ls, .04em); }
+.rk__k::before { content: var(--gk-k-mark, none); flex: none; width: var(--gk-k-s, 0); height: var(--gk-k-s, 0); border-radius: var(--gk-k-r, 0); background: var(--gk-k-bg, transparent); }

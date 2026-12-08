@@ -52,6 +52,8 @@ function passed(times, goalMs) {
 Component({
   behaviors: [reducedMotionBehavior],
   properties: {
+    // 打开就开始等变色(原型 KIT.react);false = 等玩家点第一下(恢复类单测钉的旧开局)
+    autoArm: { type: Boolean, value: true },
     show: { type: Boolean, value: false },
     kicker: { type: String, value: '变绿就点' },
     rounds: { type: Number, value: 3 },
@@ -79,6 +81,9 @@ Component({
       // 变色就点没有限时或倒数。重开仅重置台面，不提交旧测量。
       const stage = this.selectComponent('#cy-play-stage');
       if (stage && !this._hidden && !this._detached) stage.begin();
+      // 2026-12-08 kitsB(lead games-r1):原型 KIT.react 一打开就 arm() —— 红「等它变色…」,随后自己转绿;不再停在「点一下开始」等第一下。
+      // 切后台 / 被打断回来仍是「点一下开始」(_abortRound):那时人不一定在看屏,不替玩家开表。
+      if (this.data.autoArm && !this._hidden && !this._detached) this._arm();
     },
   },
   lifetimes: { detached() { this._detached = true; this._abortRound(); gkResult.clearTimers(this); } },
