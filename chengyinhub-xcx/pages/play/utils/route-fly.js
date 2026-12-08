@@ -348,7 +348,9 @@ function legTimeline(L, opt) {
     }
     const ck = t < tweenEnd ? 0 : clamp((t - tweenEnd) / CARD, 0, 1);
     const ce = EASE_CARD(ck);
-    const hz = t < rideStart ? 0 : t < rideEnd ? 1 : 1 - EASE_STD(clamp((t - rideEnd) / 1200, 0, 1));
+    // 地平线雾:章间从建屏就是低机位 .m3--leg(vmap.js:217),opacity 收到 1(games.css:352)。
+    // 不抄 m3haze 关键帧(games.css:353-354)。开场仍由 timeline() 在 m3-low 前后做 1.2s ease。
+    const hz = 1;
     return {
       t, leg: true, cam, d, me: { x: me.x, y: me.y }, pin: pinOf(),
       lvN: 0, lv: { o: 0, y: -10 }, lvBump: 1, black: 0, haze: +hz.toFixed(3), flag: b === n - 1,
