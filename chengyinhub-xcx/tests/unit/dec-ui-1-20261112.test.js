@@ -46,9 +46,7 @@ test('D-56 → 2026-12-07:翻页卡不再接滑动,上一位 / 下一位 两颗�
   } finally { restore() }
   const wxml = read('pages/playkit/components/playkit-accusation/index.wxml')
   assert.doesNotMatch(wxml, /bindtouchstart|bindtouchend/)
-  // 2026-12-08 原型对齐:原型 .mg-ac__ctl 只有左边圆点 + 右边一枚「下一位」箭头;上一位仍可用(onFlipPrev 还在),界面上靠「再想想 / 下一位」转一圈回来
-  assert.doesNotMatch(wxml, /aria-label="上一位"/)
-  assert.match(wxml, /class="ac__arrow" catchtap="onFlipNext" aria-role="button" aria-label="下一位"/)
+  assert.match(wxml, /catchtap="onFlipPrev" aria-role="button" aria-label="上一位"/)
   assert.match(wxml, /bindtap="onFlipNext"/)
   assert.doesNotMatch(read('pages/playkit/components/playkit-accusation/index.wxss'), /@keyframes/)
 })

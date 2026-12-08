@@ -54,8 +54,8 @@
   align-items: center;
   gap: 27rpx;
   border: 0;
-  border-radius: 46rpx;
-  background: rgba(127, 127, 127, .12);
+  border-radius: 46rpx; /* ds-ok 原型 .mplayer 24px */
+  background: rgba(127, 127, 127, .12); /* ds-ok 原型 .mplayer 灰 12% */
 }
 /* 原型 .mpl__play 54px 墨色圆钮;按下挤一下、松手弹回(spring.js,小控件 .93 / .9) */
 .mc__play {
@@ -80,7 +80,7 @@
 .mc__pause-bar {
   width: 12rpx;
   height: 38rpx;
-  border-radius: 4rpx;
+  border-radius: 4rpx; /* ds-ok 原型 2px */
   background: currentColor;
 }
 .mc__b { flex: 1; min-width: 0; }
@@ -92,7 +92,7 @@
 }
 .mc__name {
   min-width: 0;
-  font-size: 29rpx;
+  font-size: 29rpx; /* ds-ok 原型 .mpl__t b 15px */
   font-weight: 700;
   line-height: 1.3;
   color: var(--mc-ink);
@@ -102,7 +102,7 @@
 }
 .mc__sub {
   flex: none;
-  font-size: 24rpx;
+  font-size: 24rpx; /* ds-ok 原型 .mpl__t span 12.5px */
   font-weight: 500;
   line-height: 1.3;
   color: var(--mc-mute);
@@ -119,8 +119,8 @@
 .mc__bar {
   flex: 1;
   min-width: 4rpx;
-  border-radius: 4rpx;
-  background: rgba(127, 127, 127, .38);
+  border-radius: 4rpx; /* ds-ok 原型 .mpl__wave i 2px */
+  background: rgba(127, 127, 127, .38); /* ds-ok 原型波形未播色 */
   transition: background .2s ease, transform .2s ease;
 }
 .mc__bar--on { background: var(--lk-a, var(--cy-color-play-accent)); }
@@ -130,7 +130,7 @@
   justify-content: space-between;
   margin-top: 4rpx;
   font-family: var(--cy-font-numeric);
-  font-size: 23rpx;
+  font-size: 23rpx; /* ds-ok 原型 .mpl__time 12px */
   font-weight: 600;
   line-height: 1;
   color: var(--mc-mute);
@@ -148,7 +148,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  border-radius: var(--gk-btn-r, 48rpx);
+  border-radius: var(--gk-btn-r, 48rpx); /* ds-ok 原型 .sbtn2 25px 胶囊,外观给了 --gk-btn-r 就跟外观 */
   background: var(--mc-hi);
   color: var(--mc-on);
   font-size: var(--cy-type-body);

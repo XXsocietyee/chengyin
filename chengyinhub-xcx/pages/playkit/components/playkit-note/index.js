@@ -27,7 +27,6 @@ Component({
     gres: null,
     gkWon: '',
     gkFlash: false,
-    gresSeq: 0,   // 每判一次 +1:同一颗红叉再显出一遍(原型每次 api.bad 都换一块新的 .gres)
   },
   observers: {
     'show, done, mine, maxLength': function (show, done, mine, maxLength) {
@@ -69,7 +68,12 @@ Component({
     },
     onSubmit() {
       if (this.data.done) return;
-      if (!String(this.data.text || '').trim()) { this.setData({ gresSeq: this.data.gresSeq + 1 }); gkResult.bad(this, '写一句再留下'); return; }   // 原型 api.bad('写一句再留下')
+      if (!String(this.data.text || '').trim()) {
+        // 原型每次 api.bad 都换一块新的 .gres:先收掉上一块,红叉才会再从点阵里显出一遍
+        if (this.data.gres) this.setData({ gres: null });
+        gkResult.bad(this, '写一句再留下');
+        return;
+      }   // 原型 api.bad('写一句再留下')
       // 留言提交不可撤销 —— 与作答同一档触感
       motion.haptic({ reducedMotion: this.data.reducedMotion, type: 'medium' });
       this.triggerEvent('submit', { text: this.data.text });
