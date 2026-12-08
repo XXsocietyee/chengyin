@@ -16,7 +16,7 @@
       <view class="d20__track pe pe--fade" aria-hidden="true">
         <view class="d20__bar">
           <view class="d20__clip"><view class="d20__fill {{d20 ? (d20.ok ? 'is-ok' : 'is-no') : ''}}" style="transform:translateX({{d20 ? d20.fill - 100 : -100}}%)"></view></view>
-          <view class="d20__dc" style="left:{{dc < 1 ? 0 : (dc > 20 ? 100 : (dc - 1) / 19 * 100)}}%"><text class="d20__dc-n">{{dc}}</text></view>
+          <view class="d20__dc-slide" style="transform:translateX({{dc < 1 ? 0 : (dc > 20 ? 100 : (dc - 1) / 19 * 100)}}%)"><view class="d20__dc"><text class="d20__dc-n">{{dc}}</text></view></view>
         </view>
         <view class="d20__ticks"><text class="d20__tick" style="left:0%">1</text><text class="d20__tick" style="left:21.05%">5</text><text class="d20__tick" style="left:47.37%">10</text><text class="d20__tick" style="left:73.68%">15</text><text class="d20__tick" style="left:100%">20</text></view>
       </view>
