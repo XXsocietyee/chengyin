@@ -8,6 +8,7 @@
 const RF = require('../../utils/route-fly.js');
 
 const TICK = 16;
+const PERSP = 820; // 原型 games.css:334 .m3 perspective,屏素,不跟屏高
 const EASE = RF.bezier(0.25, 0.1, 0.25, 1);
 /** '#RRGGBB' → rgba(…, a) */
 function alpha(hex, a) { const n = parseInt(String(hex || '').replace('#', ''), 16) || 0; return 'rgba(' + ((n >> 16) & 255) + ',' + ((n >> 8) & 255) + ',' + (n & 255) + ',' + a + ')'; }
@@ -55,9 +56,8 @@ Component({
       const pts = L.stopPts;
       const pins = pts.slice(1, -1).map((p, i) => ({ i, n: i + 1, x: +p.x.toFixed(1), y: +p.y.toFixed(1) }));
       const S0 = pts[0]; const SN = pts[pts.length - 1];
-      this._W = W; this._H = H;
       this.setData({
-        persp: '--persp:' + Math.round(H * 1.5) + 'px;--glowa:' + alpha(this.data.glow, 0.65), segs, pins, pinState: pins.map(() => ''), start: { x: S0.x, y: S0.y }, flag: { x: SN.x, y: SN.y }, plane: 'width:' + Math.round(L.W) + 'px;height:' + Math.round(L.H) + 'px', ready: true,
+        persp: '--glowa:' + alpha(this.data.glow, 0.65), segs, pins, pinState: pins.map(() => ''), start: { x: S0.x, y: S0.y }, flag: { x: SN.x, y: SN.y }, plane: 'width:' + Math.round(L.W) + 'px;height:' + Math.round(L.H) + 'px', ready: true,
         leg, etaName: card.etaName || '', legKicker: card.kicker || '', legTitle: card.title || '', legAddr: card.addr || '',
         legMinText: (card.minutes || 1) + ' 分', legMetersText: '步行 · ' + (card.meters || 0) + ' 米', legGo: card.go || '开始',
       }, () => {
@@ -108,8 +108,8 @@ Component({
         '--mx:' + f.me.x.toFixed(1) + 'px', '--my:' + f.me.y.toFixed(1) + 'px',
         '--clo:' + cloud.o, '--cls:' + cloud.s];
       f.pin.forEach((p, i) => vars.push('--p' + i + ':' + p.sc));
-      // 原型的标记是屏幕上的 DOM(MapLibre Marker),远近一样大;CSS 3D 里远的会被透视缩小,这里按深度乘回去
-      const D = (this._H || 844) * 1.5; const tz = Math.sin(c.tilt * Math.PI / 180); const cr = Math.cos(c.rot); const sr = Math.sin(c.rot);
+      // 原型的标记是屏幕上的 DOM(MapLibre Marker),远近一样大;CSS 3D 里远的会被透视缩小,这里按深度乘回去。视距与 .m3 perspective 同一 820px。
+      const D = PERSP; const tz = Math.sin(c.tilt * Math.PI / 180); const cr = Math.cos(c.rot); const sr = Math.sin(c.rot);
       const kz = (q) => { const x = (q.x - c.x) * c.s; const y = (q.y - c.y) * c.s; const z = (x * sr + y * cr) * tz; return ((D - z) / D / c.s).toFixed(4); };
       this.data.pins.forEach((q, i) => vars.push('--k' + i + ':' + kz(q)));
       if (this.data.start) vars.push('--ks:' + kz(this.data.start), '--kf:' + kz(this.data.flag), '--km:' + kz(f.me));

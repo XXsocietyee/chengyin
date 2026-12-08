@@ -11,23 +11,27 @@
 .ppw--paper.is-on { background-color: rgba(30,20,8,.38); } /* ds-ok 原型 popskin.css */
 .ppw--survival.is-on { background-color: rgba(0,0,0,.18); } /* ds-ok 原型 popskin.css */
 
-.pp { position: relative; width: 100%; max-width: 635rpx; box-sizing: border-box; padding: 50rpx 46rpx 38rpx; text-align: center; opacity: 0; transition: opacity .18s; /* ds-ok 原型逐值(popskin.css / v4.css,px×1.923) */
-  background: var(--lk-pop, #2A2A2A); color: var(--lk-ink, #F2F2F0); border-radius: 54rpx; box-shadow: 0 58rpx 154rpx rgba(0,0,0,.45); /* ds-ok 原型逐值(popskin.css / v4.css,px×1.923) */
+.pp { position: relative; width: 100%; max-width: 635rpx; box-sizing: border-box; padding: 50rpx 46rpx 38rpx; text-align: center; opacity: 0; transition: opacity .18s; border: none; outline: none; /* ds-ok 原型逐值(popskin.css / v4.css,px×1.923) */
+  background: var(--lk-pop, #2A2A2A); color: var(--lk-ink, #F2F2F0); border-radius: 54rpx; box-shadow: 0 58rpx 154rpx rgba(0,0,0,.45); /* ds-ok 原型逐值(popskin.css / v4.css,px×1.923)。弹层没有描边环 */
   font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", "Noto Sans SC", sans-serif; } /* ds-ok 原型 .pop 330px / 26 24 20 / 圆角 28 */
 .ppw.is-on .pp { opacity: 1; } /* ds-ok 原型逐值(popskin.css / v4.css,px×1.923) */
-.pp__x { position: absolute; right: 23rpx; top: 23rpx; z-index: 3; width: 62rpx; height: 62rpx; border-radius: 50%; display: flex; align-items: center; justify-content: center; /* ds-ok 原型逐值(popskin.css / v4.css,px×1.923) */
-  background: rgba(127,127,127,.15); color: inherit; } /* ds-ok 原型 .pop__x 32px / 右上 12px */
+.pp__x { position: absolute; right: 23rpx; top: 23rpx; z-index: 3; width: 62rpx; height: 62rpx; border: none; outline: none; border-radius: 50%; display: flex; align-items: center; justify-content: center; /* ds-ok 原型逐值(popskin.css / v4.css,px×1.923) */
+  background: rgba(127,127,127,.15); color: inherit; transition: transform .42s cubic-bezier(.2,1.4,.5,1); } /* ds-ok 原型 .pop__x 32px / 右上 12px。松手偏软 */
 .pp__x::after { content: ""; position: absolute; left: 50%; top: 50%; width: 88rpx; height: 88rpx; transform: translate(-50%, -50%); } /* 点按区 44px */ /* ds-ok 原型逐值(popskin.css / v4.css,px×1.923) */
-.pp__x--on { opacity: .8; } /* ds-ok 原型逐值(popskin.css / v4.css,px×1.923) */
+.pp__x--on { transform: scale(.93, .9); transition: transform .16s cubic-bezier(.4,0,.2,1); } /* 按下偏重:spring.js k520 c30,目标 .93×.9 */
 .pp__k { display: block; font-weight: 700; font-size: 23rpx; line-height: 1; letter-spacing: .22em; opacity: .7; } /* ds-ok 原型 .pop__k 12px */
 .pp__t { display: block; margin: 19rpx 0; font-weight: 700; font-size: 42rpx; line-height: 1.35; } /* ds-ok 原型 .pop__t 22px / margin 10px 0 */
 .pp__b { display: block; max-height: 538rpx; overflow-y: auto; text-align: left; white-space: pre-line; font-size: 28rpx; line-height: 1.8; opacity: .88; /* ds-ok 原型逐值(popskin.css / v4.css,px×1.923) */
   font-family: "Noto Serif SC", "Songti SC", serif; } /* ds-ok 原型 .pop__b 14.5px/1.8 */
 .pp__acts { display: flex; gap: 15rpx; margin-top: 31rpx; } /* ds-ok 原型 .pop__acts gap 8 / mt 16 */
-.pp__go { flex: 1; min-width: 0; height: 96rpx; display: flex; align-items: center; justify-content: center; gap: 15rpx; font-weight: 700; font-size: 27rpx; line-height: 1; letter-spacing: .06em; /* ds-ok 原型逐值(popskin.css / v4.css,px×1.923) */
-  border-radius: 48rpx; background: var(--lk-ink, #F2F2F0); color: var(--lk-bg, #0A0A0A); } /* ds-ok 原型 .pop__go 50px / 14px / 圆角 25 */
+.pp__go { flex: 1; min-width: 0; height: 96rpx; display: flex; align-items: center; justify-content: center; gap: 15rpx; font-weight: 700; font-size: 27rpx; line-height: 1; letter-spacing: .06em; border: none; outline: none; /* ds-ok 原型逐值(popskin.css / v4.css,px×1.923) */
+  border-radius: 48rpx; background: var(--lk-ink, #F2F2F0); color: var(--lk-bg, #0A0A0A); transition: transform .42s cubic-bezier(.2,1.4,.5,1); } /* ds-ok 原型 .pop__go 50px / 14px / 圆角 25。松手偏软 k300 c11 */
 .pp__go--ghost { background: rgba(127,127,127,.18); color: inherit; } /* ds-ok 原型 .pop__go.ghost */
-.pp__go--on { opacity: .86; } /* ds-ok 原型逐值(popskin.css / v4.css,px×1.923) */
+.pp__go--on { transform: scale(.93, .9); transition: transform .16s cubic-bezier(.4,0,.2,1); } /* 按下偏重:spring.js k520 c30 */
+.ppw.is-rm .pp__x,
+.ppw.is-rm .pp__x--on,
+.ppw.is-rm .pp__go,
+.ppw.is-rm .pp__go--on { transform: none; transition: none; }
 
 /* ---------- 星尘:清透液态玻璃,星野透得过来,不被配色染色;边缘是真玻璃的色散 ---------- */
 .pp--stardust { color: #FFFFFF; border-radius: 65rpx; /* ds-ok 原型逐值(popskin.css / v4.css,px×1.923) */

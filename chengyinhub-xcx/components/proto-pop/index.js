@@ -28,10 +28,10 @@ Component({
     modal: { type: Boolean, value: false },          /* 原型 o.modal:点遮罩不关 */
     origin: { type: Object, value: null },           /* 显式起点(px 矩形);不给就取刚按下的控件 */
   },
-  data: { _on: false, _in: false, _cmd: '', _kind: 'base', _pal: 'default', _tear: '', _rough: [], _plain: false },   // _plain:外观「按压 · 轻按」不弹簧
+  data: { _on: false, _in: false, _cmd: '', _kind: 'base', _pal: 'default', _tear: '', _rough: [] },
   observers: {
     show(v) { if (!this._attached) return; if (v) this._open(); else this._close(); },
-    look(v) { this.setData({ _kind: lookKind(v), _pal: lookPal(v), _plain: /look-press--plain\b/.test(String(v || '')) }); },
+    look(v) { this.setData({ _kind: lookKind(v), _pal: lookPal(v) }); },
   },
   lifetimes: {
     attached() { this._attached = true; if (this.data.show) this._open(); },

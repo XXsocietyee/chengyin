@@ -15,7 +15,7 @@
     </view>
     <!-- 滑条(原型 .est__r:深色胶囊轨 + 亮色圆钮):画出来的轨和钮在下面,原生 slider 透明盖在上面只收手势 -->
     <view class="est__r {{locked ? 'est__r--off' : ''}}">
-      <view class="est__track"></view>
+      <view class="est__track"><view class="est__fill" style="transform:scaleX({{ratio}})"></view></view>
       <view class="est__thumb" style="left:calc((100% - 54rpx) * {{ratio}})"></view>
       <slider class="est__native" min="0" max="{{lastIndex}}" step="1" value="{{index}}" disabled="{{locked}}"
               block-size="28" bindchanging="onSlide" bindchange="onSlide" aria-label="估一个数，左右拖动" />

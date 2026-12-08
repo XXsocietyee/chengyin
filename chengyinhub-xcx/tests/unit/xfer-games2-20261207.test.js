@@ -286,8 +286,7 @@ test('陪伴角色:服务端 companion 优先,没给按原型五个主题认,都
   assert.equal(c.pokeLine(cat, 5, 0), '', '5 下以后只跳不说');
   assert.deepEqual([1, 2, 3, 6].map(c.pokeHaptic), ['light', 'medium', 'heavy', 'heavy']);
   const js = read('pages/play/index.js');
-  // proto-1208 theme:第三个参数带上主题外观,作者在外观里选的陪伴角色(look.companion)对玩家自建主题也生效
-  assert.equal((js.match(/companionInfo: kitCard\.companionOf\(d\.topicId, d\.companion, that\._look\)/g) || []).length, 2, '两条主题加载路径都带上角色');
+  assert.equal((js.match(/companionInfo: kitCard\.companionOf\(d\.topicId, d\.companion, themeLook\.normalizeLook\(d\.look\)\)/g) || []).length, 2, /* audit 1208 AU-X2:角色也读主题 look_json.companion */ '两条主题加载路径都带上角色');
   const wxml = read('pages/play/index.wxml');
   assert.match(wxml, /wx:if="\{\{companionInfo\}\}" bindtap="openCompanion"/);
   assert.match(wxml, /<cy-play-companion [^>]*show="\{\{companionOpen\}\}" info="\{\{companionInfo\}\}" bind:close="closeCompanion"/);
@@ -326,6 +325,250 @@ test('陪伴浮卡组件:戳一下换开心图 + 震动 + 一句话,1.8 秒内�
   assert.doesNotMatch(css, /@keyframes|border:/, '不加关键帧、浮卡无描边');
   const figures = require('../../pages/play/components/play-companion/figures.js');
   assert.deepEqual(Object.keys(figures.SVG), c.KINDS);
+});
+
+function svgOf(uri) {
+  assert.match(uri, /^data:image\/svg\+xml,/);
+  const svg = decodeURIComponent(uri.slice('data:image/svg+xml,'.length));
+  assert.equal((svg.match(/<svg\b/g) || []).length, 1);
+  assert.ok(svg.endsWith('</svg>'));
+  return svg;
+}
+
+test('陪伴待机切片:右耳、时分针、电表针和均衡条从原 SVG 切出,身体不留第二份;减少动态效果不叠矢量层', () => {
+  const figures = require('../../pages/play/components/play-companion/figures.js');
+  const c = require('../../pages/play/utils/play-companion.js');
+  const cat = figures.partUris('cat');
+  const clock = figures.partUris('clock');
+  const meter = figures.partUris('meter');
+  assert.ok(cat && clock && meter);
+  assert.equal(figures.partUris('postman'), null);
+  assert.equal(figures.partUris('grandpa'), null);
+  const catEar = svgOf(cat.ear);
+  const catBody = svgOf(cat.body);
+  assert.match(catEar, /M144 74 L136 26 L106 58/);
+  assert.doesNotMatch(catEar, /M56 74/);
+  assert.doesNotMatch(catBody, /M144 74 L136 26 L106 58/);
+  assert.match(catBody, /M56 74 L64 26 L94 58/);
+  assert.match(catBody, /M136 36 L130 60 L116 56/);
+  assert.match(svgOf(cat.tail), /M146 184/);
+  assert.doesNotMatch(catBody, /M146 184/);
+  assert.match(svgOf(cat.eyes), /cx="80" cy="86"/);
+  const handH = svgOf(clock.handH);
+  const handM = svgOf(clock.handM);
+  const clockBody = svgOf(clock.body);
+  assert.match(handH, /x2="100" y2="76"/);
+  assert.doesNotMatch(handH, /x2="120"/);
+  assert.match(handM, /x2="120" y2="98"/);
+  assert.doesNotMatch(handM, /y2="76"/);
+  assert.doesNotMatch(clockBody, /y2="76"/);
+  assert.doesNotMatch(clockBody, /x2="120" y2="98"/);
+  assert.match(svgOf(clock.pend), /y1="150"/);
+  assert.match(clockBody, /cy="98" r="40"/);
+  const needle = svgOf(meter.needle);
+  const meterBody = svgOf(meter.body);
+  assert.match(needle, /x1="100" y1="112" x2="100" y2="72"/);
+  assert.match(needle, /#ff3df2/);
+  assert.doesNotMatch(needle, /<circle/);
+  assert.doesNotMatch(meterBody, /y2="72"/);
+  assert.match(meterBody, /cy="112" r="5"/);
+  assert.match(meterBody, /kWh/);
+  for (let i = 0; i < 5; i++) {
+    const bar = svgOf(meter['eq' + i]);
+    assert.match(bar, /fill="#19f0ff"/);
+    assert.equal((bar.match(/<rect\b/g) || []).length, 1, '第 ' + i + ' 根均衡条');
+    assert.doesNotMatch(meterBody, new RegExp(bar.match(/<rect\b[^/]*\/>/)[0].replace(/[.*+?^${}()|[\]\\]/g, '\\$&')));
+  }
+  assert.equal(cat.eq0, undefined);
+  assert.equal(clock.needle, undefined);
+  const wxml = read('pages/play/components/play-companion/index.wxml');
+  const partsAt = wxml.indexOf('class="cpn__parts');
+  const parts = wxml.slice(partsAt);
+  assert.ok(parts.indexOf('cpn__piv--ear') < parts.indexOf('src="{{parts.body}}"'), '右耳在身体后面,头才盖得住耳根');
+  assert.ok(parts.indexOf('src="{{parts.body}}"') < parts.indexOf('cpn__piv--hand-h'));
+  assert.ok(parts.indexOf('cpn__piv--hand-h') < parts.indexOf('cpn__piv--hand-m'));
+  assert.ok(parts.indexOf('src="{{parts.body}}"') < parts.indexOf('cpn__piv--needle'));
+  assert.match(wxml, /data-happy="\{\{happy \? 1 : 0\}\}"/);
+  assert.match(wxml, /data-rm="\{\{reducedMotion \? 1 : 0\}\}"/);
+  const css = read('pages/play/components/play-companion/index.wxss');
+  assert.match(css, /\.cpn__piv--ear \{ transform-origin: 62\.5% 26\.087%; \}/);
+  assert.match(css, /\.cpn__piv--hand-m \{ transform-origin: 50% 42\.609%; \}/);
+  assert.match(css, /\.cpn__piv--needle \{ transform-origin: 50% 48\.696%; \}/);
+  assert.match(css, /\.cpn__piv--eq4 \{ transform-origin: 50% 79\.130%; \}/);
+  assert.doesNotMatch(css, /@keyframes|transition:\s*all/);
+  assert.doesNotMatch(css, /transition:[^;{}]*(?:width|height|top|left|margin)/);
+  const js = read('pages/play/components/play-companion/index.js');
+  assert.match(js, /this\.setData\(\{ parts: pose\.parts, showParts: pose\.showParts \}\)/);
+  assert.doesNotMatch(js, /Object\.assign|setData\(\s*[A-Za-z_]/);
+  const vm = mount('../../pages/play/components/play-companion/index.js', {});
+  vm.setProps({ show: true, info: c.companionOf(9914301), reducedMotion: true });
+  assert.equal(vm.data.showParts, false, '减少动态效果:电表留在静帧上');
+  vm.setProps({ reducedMotion: false });
+  assert.equal(vm.data.showParts, true);
+  assert.match(vm.data.parts.needle, /^data:image\/svg\+xml,/);
+  assert.match(vm.data.parts.eq0, /^data:image\/svg\+xml,/);
+  vm.setProps({ info: c.companionOf(9914601) });
+  assert.equal(vm.data.showParts, true);
+  assert.match(vm.data.parts.ear, /svg/);
+  vm.setProps({ reducedMotion: true });
+  assert.equal(vm.data.showParts, false, '减少动态效果:猫也不切右耳');
+  vm.setProps({ info: c.companionOf(9913301), reducedMotion: false });
+  assert.equal(vm.data.parts, null);
+  assert.equal(vm.data.showParts, false);
+  vm.setProps({ info: c.companionOf(9914001) });
+  assert.equal(vm.data.parts, null, '爷爷不拆');
+});
+
+function loadHop() {
+  const src = read('pages/play/components/play-companion/hop.wxs');
+  let now = 0;
+  const mod = { exports: {} };
+  new Function('getDate', 'module', 'exports', src)(() => new Date(now), mod, mod.exports);
+  return { api: mod.exports, at(ms) { now = ms; } };
+}
+
+const PIVOTS = ['cpn__bob', 'cpn__piv--tail', 'cpn__piv--eyes', 'cpn__piv--ear', 'cpn__piv--pend', 'cpn__piv--hand-h', 'cpn__piv--hand-m', 'cpn__piv--needle', 'cpn__piv--eq0', 'cpn__piv--eq1', 'cpn__piv--eq2', 'cpn__piv--eq3', 'cpn__piv--eq4'];
+
+function stage(dataset, names) {
+  const nodes = {};
+  (names || PIVOTS).forEach((name) => {
+    nodes[name] = { styles: [], setStyle(s) { this.styles.push(s.transform); } };
+  });
+  const queue = [];
+  const ins = {
+    hopped: [],
+    getState: () => ins._st || (ins._st = {}),
+    getDataset: () => dataset,
+    selectComponent: (sel) => nodes[sel.slice(1)] || null,
+    setStyle(s) { this.hopped.push(s.transform); },
+  };
+  return {
+    ins,
+    nodes,
+    owner: { requestAnimationFrame(fn) { queue.push(fn); } },
+    step() { const fn = queue.shift(); if (!fn) throw new Error('no frame'); fn(); },
+  };
+}
+
+function lastTf(node) { assert.ok(node && node.styles.length, 'timer wrote a transform'); return node.styles[node.styles.length - 1]; }
+function degOf(tf) {
+  const all = [...String(tf).matchAll(/rotate\((-?\d+(?:\.\d+)?)deg\)/g)];
+  assert.ok(all.length, tf);
+  return Number(all[all.length - 1][1]);
+}
+function near(actual, expected, what) {
+  assert.ok(Math.abs(actual - expected) < 0.05, what + ' got ' + actual + ' want ' + expected);
+}
+
+test('陪伴待机计时器:右耳 5s、分针 12s/说话 1.4s、时针 90s、电表针 2.6s/说话 0.25s 写 transform;减少动态效果不写', () => {
+  const wxs = read('pages/play/components/play-companion/hop.wxs');
+  assert.doesNotMatch(wxs, /(^|[^\d.])\.\d/, 'WXS 小数写成 0.5');
+  assert.doesNotMatch(wxs, /\bconst\b|\blet\b|=>|@keyframes|mouth|chr__mo/);
+  const hop = loadHop();
+  const cat = stage({ rm: '0', kind: 'cat', happy: '0' });
+  hop.at(0);
+  hop.api.pose('cat', '', cat.owner, cat.ins);
+  hop.at(0);
+  cat.step();
+  near(degOf(lastTf(cat.nodes['cpn__piv--ear'])), 0, '右耳起点');
+  hop.at(1200);
+  cat.step();
+  near(degOf(lastTf(cat.nodes['cpn__piv--tail'])), -14, '尾巴仍摆到 -14°');
+  hop.at(4370);
+  cat.step();
+  near(Number(/scaleY\((-?\d+(?:\.\d+)?)\)/.exec(lastTf(cat.nodes['cpn__piv--eyes']))[1]), 0.1, '眼睛仍眨到 0.1');
+  hop.at(4650);
+  cat.step();
+  near(degOf(lastTf(cat.nodes['cpn__piv--ear'])), 12, '右耳 5s 的 93% 转到 12°');
+
+  const clock = stage({ rm: '0', kind: 'clock', happy: '0' });
+  hop.at(0);
+  hop.api.pose('clock', '', clock.owner, clock.ins);
+  hop.at(1600);
+  clock.step();
+  near(degOf(lastTf(clock.nodes['cpn__piv--pend'])), 14, '钟摆仍摆到 14°');
+  hop.at(3000);
+  clock.step();
+  near(degOf(lastTf(clock.nodes['cpn__piv--hand-m'])), 90, '分针 12s 走到 90°');
+  near(degOf(lastTf(clock.nodes['cpn__piv--hand-h'])), 12, '时针 90s 走到 12°');
+
+  const talking = stage({ rm: '0', kind: 'clock', happy: '1' });
+  hop.at(0);
+  hop.api.pose('clock', '', talking.owner, talking.ins);
+  hop.at(700);
+  talking.step();
+  near(degOf(lastTf(talking.nodes['cpn__piv--hand-m'])), 180, '说话时分针 1.4s');
+  near(degOf(lastTf(talking.nodes['cpn__piv--hand-h'])), 2.8, '时针说话时仍是 90s');
+
+  const meter = stage({ rm: '0', kind: 'meter', happy: '0' });
+  hop.at(0);
+  hop.api.pose('meter', '', meter.owner, meter.ins);
+  hop.at(0);
+  meter.step();
+  near(degOf(lastTf(meter.nodes['cpn__piv--needle'])), -40, '电表针起点 -40°');
+  assert.doesNotMatch(lastTf(meter.nodes['cpn__piv--eq0']), /scaleY/, '不说话时均衡条不动');
+  hop.at(1600);
+  meter.step();
+  assert.doesNotMatch(lastTf(meter.nodes['cpn__bob']), /-3px/, '拆开的电表不再整张点头');
+  hop.at(2600);
+  meter.step();
+  near(degOf(lastTf(meter.nodes['cpn__piv--needle'])), 30, '电表针 2.6s 走到 30°');
+
+  const loud = stage({ rm: '0', kind: 'meter', happy: '1' });
+  hop.at(0);
+  hop.api.pose('meter', '', loud.owner, loud.ins);
+  hop.at(0);
+  loud.step();
+  near(Number(/scaleY\((-?\d+(?:\.\d+)?)\)/.exec(lastTf(loud.nodes['cpn__piv--eq0']))[1]), 0.3, '说话时第一根从 0.3 起跳');
+  near(Number(/scaleY\((-?\d+(?:\.\d+)?)\)/.exec(lastTf(loud.nodes['cpn__piv--eq2']))[1]), 1, '第三根延迟 0.12s,开场还是 1');
+  hop.at(200);
+  loud.step();
+  near(Number(/scaleY\((-?\d+(?:\.\d+)?)\)/.exec(lastTf(loud.nodes['cpn__piv--eq0']))[1]), 1.6, '均衡条 0.2s 拉到 1.6');
+  hop.at(250);
+  loud.step();
+  near(degOf(lastTf(loud.nodes['cpn__piv--needle'])), 30, '说话时电表针 0.25s');
+
+  const quiet = stage({ rm: '1', kind: 'cat', happy: '0' });
+  hop.at(0);
+  hop.api.pose('cat', '', quiet.owner, quiet.ins);
+  hop.at(4650);
+  quiet.step();
+  near(degOf(lastTf(quiet.nodes['cpn__piv--ear'])), 0, '减少动态效果右耳不动');
+  const quietClock = stage({ rm: '1', kind: 'clock', happy: '1' });
+  hop.at(0);
+  hop.api.pose('clock', '', quietClock.owner, quietClock.ins);
+  hop.at(3000);
+  quietClock.step();
+  near(degOf(lastTf(quietClock.nodes['cpn__piv--hand-m'])), 0, '减少动态效果指针不动');
+  near(degOf(lastTf(quietClock.nodes['cpn__piv--hand-h'])), 0, '减少动态效果时针不动');
+  const quietMeter = stage({ rm: '1', kind: 'meter', happy: '1' });
+  hop.at(0);
+  hop.api.pose('meter', '', quietMeter.owner, quietMeter.ins);
+  hop.at(250);
+  quietMeter.step();
+  near(degOf(lastTf(quietMeter.nodes['cpn__piv--needle'])), 0, '减少动态效果电表针不动');
+  assert.doesNotMatch(lastTf(quietMeter.nodes['cpn__piv--eq0']), /scaleY/, '减少动态效果均衡条不动');
+  hop.api.run(9, 0, { requestAnimationFrame() { throw new Error('减少动态效果不该排下一帧'); } }, quiet.ins);
+  assert.equal(quiet.ins.hopped.length, 0, '减少动态效果不跳');
+
+  const post = stage({ rm: '0', kind: 'postman', happy: '0' });
+  hop.at(0);
+  hop.api.pose('postman', '', post.owner, post.ins);
+  hop.at(1600);
+  post.step();
+  assert.match(lastTf(post.nodes['cpn__bob']), /translate3d\(0,-3px,0\)/, '邮差仍点头');
+  const grandpa = stage({ rm: '0', kind: 'grandpa', happy: '0' });
+  hop.at(0);
+  hop.api.pose('grandpa', '', grandpa.owner, grandpa.ins);
+  hop.at(1600);
+  grandpa.step();
+  assert.match(lastTf(grandpa.nodes['cpn__bob']), /translate3d\(0,-3px,0\)/, '爷爷仍点头');
+  const bare = stage({ rm: '0', kind: 'meter', happy: '0' }, ['cpn__bob']);
+  hop.at(0);
+  hop.api.pose('meter', '', bare.owner, bare.ins);
+  hop.at(1600);
+  bare.step();
+  assert.match(lastTf(bare.nodes['cpn__bob']), /-3px/, '电表切不开时仍整张点头');
 });
 
 test('体力 / 幸运值换提示:后端没给字段时什么都不变', () => {

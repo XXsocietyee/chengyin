@@ -18,6 +18,7 @@
 const { BASE } = require('./item-art.js');
 
 const KINDS = ['cat', 'postman', 'clock', 'grandpa', 'meter'];
+const KIND_NAME = { cat: '猫', postman: '邮差', clock: '大钟', grandpa: '爷爷', meter: '电表' };   // 编辑器 theme-look.js COMPANIONS 同名
 
 /* 原型 data.js EXTRA[topicId].char(只取界面要用的 名字 / 一句介绍 / 开场白),主题 id 是正式库里的真实主题 */
 const COMPANIONS = {
@@ -55,29 +56,25 @@ const HAPPY_MS = 1300;        // 原型 expr('happy', 1.3)
 
 const lines = (list) => (Array.isArray(list) ? list.map((x) => String(x || '').trim()).filter(Boolean).slice(0, 6) : []);
 
-/* 外观里选了角色(look.companion)却没写名字时的默认名(theme-look COMPANIONS 同口径) */
-const KIND_NAME = { cat: '猫', postman: '邮差', clock: '大钟', grandpa: '爷爷', meter: '电表' };
-
-/**
- * 主题 → 陪伴角色;服务端给了 companion 就用它(字段逐项兜底),没给按主题 id 认原型五个主题;都不是 → null。
- * proto-1208 theme 车道:look = 主题外观(theme-look normalizeLook)。作者在外观里选了陪伴角色(look.companion)就按它出,
- * 名字 / 开场白取外观的故事读数(look.story.guide / open)—— 玩家自建主题与官方主题同一条路;NONE = 不要角色。
- */
+/** 主题 → 陪伴角色;服务端给了 companion 就用它(字段逐项兜底),没给按主题 id 认原型五个主题;都不是 → null */
 function companionOf(topicId, server, look) {
-  const pick = String((look && look.companion) || '').toLowerCase();
+  // audit AU-X2:外观是通用的 —— 主题自己的 look_json.companion(编辑器可选)优先,NONE = 不要角色;
+  // 名字 / 开场白取 look.story.guide / open。主题 id 表只作为没配外观时的兜底(原型五个正式主题)。
+  const lk = look && typeof look === 'object' ? look : null;
+  const pick = lk ? String(lk.companion || '').toLowerCase() : '';
   if (pick === 'none') return null;
-  const story = (look && look.story) || {};
-  const local = COMPANIONS[Number(topicId)] || null;
+  const story = (lk && lk.story) || {};
+  const own = KINDS.indexOf(pick) >= 0 ? { kind: pick, name: story.guide || KIND_NAME[pick], desc: '', open: story.open || '' } : null;
+  const local = own || COMPANIONS[Number(topicId)] || null;
   const s = server && typeof server === 'object' ? server : null;
-  const chosen = KINDS.indexOf(pick) >= 0 ? pick : '';
-  if (!s && !local && !chosen) return null;
-  const kind = chosen || (s && KINDS.indexOf(s.kind) >= 0 ? s.kind : (local ? local.kind : 'cat'));
+  if (!s && !local) return null;
+  const kind = s && KINDS.indexOf(s.kind) >= 0 ? s.kind : (local ? local.kind : 'cat');
   const pokes = (s && s.pokes) || {};
   return {
     kind,
-    name: String((s && s.name) || (local && local.name) || story.guide || KIND_NAME[kind] || '').slice(0, 12),
+    name: String((s && s.name) || (local && local.name) || '').slice(0, 12),
     desc: String((s && s.desc) || (local && local.desc) || '').slice(0, 30),
-    open: String((s && s.open) || (local && local.open) || story.open || '').slice(0, 80),
+    open: String((s && s.open) || (local && local.open) || '').slice(0, 80),
     first: lines(pokes.first),
     again: lines(pokes.again),
     lots: lines(pokes.lots),

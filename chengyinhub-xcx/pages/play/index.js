@@ -513,7 +513,8 @@ Page({
     // 自由探索选章弹窗:切换章节=先选章(cur=当前章下标),选完地点卡只出该章的点
     chapterPick: { show: false, cur: 0, states: [] },
     // 章节内容全屏态(Figma 3963:14970):一次一段、居中,滚动时按距屏心远近算 scale/opacity/blur
-    chapterFull: false, chapterParas: [], readSkip: false,
+    chapterFull: false, chapterParas: [], readSkip: false, chEnter: '', chShift: 0, chRide: false, routeInFlow: false,
+    paperCurlB: '0.000', paperCurlBs: '0.350', paperCurlT: '0.000', paperCurlTs: '0.350', paperLift: '0.000',
     // 相册(2026-09-24 用户):故事流里一条一直滚动的圆角照片带,点开是白底全屏(3D 弯折卡 + 彩光 + 倒影)
     album: { show: false, cur: 0, title: '', images: [] },
     // 开场页(原型 game-intro,2026-09-24):故事主题开局先看这一页,这一局只看一次
@@ -1295,6 +1296,8 @@ Page({
     this._answerRightPending = null;
     this._stopStationBgm();
     this._stopThemeBgm();
+    if (this._paperTimer) { clearTimeout(this._paperTimer); this._paperTimer = null; }
+    this._paperRun = false;
     this._playDisposed = true;
     if (this._leadVerificationWorkflow) { this._leadVerificationWorkflow.destroy(); this._leadVerificationWorkflow = null; }
     this._themeRecordsDisposed = true;
@@ -2033,6 +2036,7 @@ Page({
    *  只记方向和位移喂给粒子,显形一律等停下来那一刻(70ms 内没有新的滚动事件)。 */
   onStoryScroll(e) {
     if (!this.data.chapStory.show && !this.data.chapterFull) return;
+    this._paperNote(e);
     if (this.data.chapterGameAnchor) this.setData({ chapterGameAnchor: '' });
     const now = Date.now();
     const top = e.detail.scrollTop || 0; if (e.detail.scrollHeight) this._storyScrollH = e.detail.scrollHeight;   // parity-20261207 原型 World.set(p):读到本章几成
@@ -4213,7 +4217,96 @@ Page({
     this._stopFaceDownRitual();
     this.setData({ 'faceDown.show': false, 'faceDown.active': false });
   },
+  /** 章首入场(原型 mp.html openChapter):章名 + 第一段先居中,其余 opacity 0 / translateY(35rpx),再升起。减弱动态整段跳过。 */
+  _clearChapterEntrance() {
+    (this._chEnterTimers || []).forEach((t) => clearTimeout(t));
+    this._chEnterTimers = [];
+  },
+  _enterLater(ms, fn) {
+    const gen = this._chEnterGen;
+    const t = setTimeout(() => {
+      this._chEnterTimers = (this._chEnterTimers || []).filter((x) => x !== t);
+      if (gen !== this._chEnterGen || this._playDisposed || !this.data.chapterFull) return;
+      if (this.data.reducedMotion) { if (this.data.chEnter) this.setData({ chEnter: '', chShift: 0 }); return; }
+      fn();
+    }, ms);
+    this._chEnterTimers = (this._chEnterTimers || []).concat(t);
+  },
+  _scheduleChapterEntrance(readOnly, wasOpen) {
+    this._clearChapterEntrance();
+    this._chEnterGen = (this._chEnterGen || 0) + 1;
+    const chap = this.data.chapter || {};
+    const eligible = !!(this.data.lookOn && !chap.ending && !readOnly && !wasOpen && !this.data.reducedMotion);
+    if (!eligible) {
+      const gateUp = !!(this.data.chapterGate && this.data.chapterGate.show);
+      if (!(wasOpen && gateUp)) this._chEnterPending = false;
+      if (this.data.chEnter) this.setData({ chEnter: '', chShift: 0 });
+      return;
+    }
+    if (this.data.chapterGate && this.data.chapterGate.show) {
+      this._chEnterPending = true;
+      return;
+    }
+    this._chEnterPending = false;
+    this._runChapterEntrance();
+  },
+  _chapterEntranceQuery(done) {
+    let q = null;
+    try {
+      if (typeof this.createSelectorQuery === 'function') q = this.createSelectorQuery();
+      else if (typeof wx !== 'undefined' && typeof wx.createSelectorQuery === 'function') q = wx.createSelectorQuery();
+    } catch (e) { q = null; }
+    if (!q || typeof q.select !== 'function' || typeof q.exec !== 'function') { done(null); return; }
+    try {
+      let cur = q;
+      const queue = (sel) => {
+        if (!cur || typeof cur.select !== 'function') return false;
+        const selected = cur.select(sel);
+        const host = selected && typeof selected.boundingClientRect === 'function' ? selected : cur;
+        if (typeof host.boundingClientRect !== 'function') return false;
+        const next = host.boundingClientRect();
+        cur = next && typeof next.select === 'function' ? next : q;
+        return true;
+      };
+      if (!queue('.chfull__scroll') || !queue('.chh') || !queue('.ch-cin__keep')) { done(null); return; }
+      q.exec((res) => done(res || null));
+    } catch (e) { done(null); }
+  },
+  _runChapterEntrance(attempt) {
+    const gen = this._chEnterGen;
+    if (this._playDisposed || !this.data.chapterFull || this.data.reducedMotion) return;
+    this._chapterEntranceQuery((res) => {
+      if (gen !== this._chEnterGen || this._playDisposed || !this.data.chapterFull) return;
+      if (this.data.reducedMotion) { if (this.data.chEnter) this.setData({ chEnter: '', chShift: 0 }); return; }
+      const scroll = res && res[0], title = res && res[1], para = res && res[2];
+      if (!scroll || !scroll.height || ((!title || !title.height) && (!para || !para.height))) {
+        if ((attempt || 0) < 2) this._enterLater(50, () => this._runChapterEntrance((attempt || 0) + 1));
+        return;
+      }
+      const tops = [], bots = [];
+      if (title && title.height) { tops.push(title.top); bots.push(title.bottom); }
+      if (para && para.height) { tops.push(para.top); bots.push(para.bottom); }
+      const blockCenter = (Math.min.apply(null, tops) + Math.max.apply(null, bots)) / 2;
+      const shift = Math.round(((scroll.top + scroll.height / 2) - blockCenter) * 10) / 10;
+      const later = (ms, next) => {
+        if (gen !== this._chEnterGen || this._playDisposed || !this.data.chapterFull) return;
+        if (next) this._enterLater(ms, next);
+      };
+      this.setData({ chEnter: 'hold', chShift: shift }, () => {
+        later(32, () => this.setData({ chEnter: 'arm' }, () => {
+          later(32, () => this.setData({ chEnter: 'on' }, () => {
+            later(360, () => this.setData({ chEnter: 'go', chShift: 0 }, () => {
+              later(1300, () => { if (this.data.chEnter) this.setData({ chEnter: '', chShift: 0 }); });
+            }));
+          }));
+        }));
+      });
+    });
+  },
   openChapterFull() {
+    this._clearChapterEntrance();
+    this._chEnterGen = (this._chEnterGen || 0) + 1;
+    if (this.data.chEnter) this.setData({ chEnter: '', chShift: 0 });
     const readOnly = !!this._chapterReadCursor;
     if (readOnly && this._historyReadAttempted && !this._currentCompletedHistory()) { if (typeof this._afterFinishLeave === 'function') this._afterFinishLeave(); return; }
     const wasOpen = this.data.chapterFull;
@@ -4406,23 +4499,40 @@ Page({
       if (typeof this._afterFinishLeave === 'function') this._afterFinishLeave();
       return;
     }
+    // 原型 intro.js:first.after(cr)。有正文时路线跟在第一段后;没有正文时 lead 路线仍在章名下。
+    let routeInFlow = false;
+    if (this.data.lookOn && !chap0.ending) {
+      const firstText = items.find((it) => it && it.kind === 'text');
+      if (firstText) { firstText.routeAfter = true; routeInFlow = true; }
+    }
+    const chapterKey = chap0.id != null ? String(chap0.id) : '';
+    const chapterChanged = !readOnly && this._shownChapterId != null && this._shownChapterId !== chapterKey;
+    const freshOpen = !readOnly && (!wasOpen || chapterChanged);
+    const wasHolding = !!this._legHold;
+    const legHold = !readOnly && typeof this._beginChapterLeg === 'function' && this._beginChapterLeg();
+    if (legHold && !wasHolding) this._legWasOpen = wasOpen;
     this._reviewPending = false;
     audioSession.keepAwake('chapterFull', true);
     this.setData({
       chapterFull: true,
+      chRide: !!legHold,
+      routeInFlow,
       chapterRoute: (this.data.lookOn && !chap0.ending) ? flowWalk.readingRoute(nodes, chap0.id) : { minutes: 0, stops: [] },
       chapterParas: this._castParas(items).map((item, i) => Object.assign({
         i, text: '', url: '', audioKey: 'ch' + i,
-        in: !!this.data.reducedMotion, dir: 'up', d: 0,
+        in: !!this.data.reducedMotion || !!(item.routeAfter && freshOpen), dir: 'up', d: 0,
       }, item, item.url ? { url: secureOwnMedia(item.url) } : {}, this._textFx(item, i))),   /* 故事流语音 / 配图升 https;文字动效:选过风格的主题才有 */
       storyChat: false,
     }, () => {
       if (!wasOpen) this._storyTop = 0;
+      if (!readOnly) this._enterThemeChapter();
+      if (legHold) return;
+      if (!readOnly && typeof this._noteChapterShown === 'function') this._noteChapterShown();
       if (!readOnly) this.showChapterGate();
       if (!readOnly && !wasOpen) this._resumeStory();
       this.measureChapter();
-      if (!this.data.chapterGate.show && !this.playChapterVideo(!wasOpen)) this.playChapterAudio(true);
-      if (!readOnly) this._enterThemeChapter();
+      this._scheduleChapterEntrance(readOnly, !freshOpen);
+      if (!this.data.chapterGate.show && !this.playChapterVideo(freshOpen)) this.playChapterAudio(true);
     });
   },
   /** 延伸阅读卡:点一下展开 / 收起。高度变了要重量一次几何(measureChapter 按 .chfull__para 对齐焦点)。 */
@@ -4836,6 +4946,66 @@ Page({
       this._startStoryDust();   // 内部先停旧粒子(不动状态栏)
     }, 120);
   },
+  /** 纸本卷边(原型 paper.js paperSheet)。只在已有的章节滚动回调里记 scrollTop,不另挂监听。上拉卷下沿,下拉卷上沿。 */
+  _paperNote(e) {
+    if (this._playDisposed || !this.data.chapterFull || this.data.reducedMotion) return;
+    if (String(this.data.lookClass || '').indexOf('look--paper') < 0) return;
+    const detail = (e && e.detail) || {};
+    this._paperTop = detail.scrollTop || 0;
+    if (this._paperRun) return;
+    this._paperRun = true;
+    if (this._paperLast == null) this._paperLast = this._paperTop;
+    this._paperLt = Date.now() - 16;
+    this._paperTick();
+  },
+  _paperTick() {
+    if (this._paperTimer) { clearTimeout(this._paperTimer); this._paperTimer = null; }
+    if (this._playDisposed || !this._paperRun || !this.data.chapterFull || this.data.reducedMotion
+      || String(this.data.lookClass || '').indexOf('look--paper') < 0) {
+      this._paperHalt();
+      return;
+    }
+    const now = Date.now();
+    const st = this._paperTop || 0;
+    const dt = Math.min(64, Math.max(8, now - (this._paperLt || now)));
+    const inst = (st - (this._paperLast || 0)) / dt;
+    this._paperLast = st;
+    this._paperLt = now;
+    let v = this._paperV || 0;
+    v += (inst - v) * 0.3;
+    this._paperV = v;
+    const amt = Math.min(1, Math.abs(v) / 2.4);
+    const tb = v > 0.02 ? amt : 0;
+    const tt = v < -0.02 ? amt : 0;
+    let lb = this._paperLb || 0;
+    let ltp = this._paperLtp || 0;
+    lb += (tb - lb) * (tb > lb ? 0.35 : 0.09);
+    ltp += (tt - ltp) * (tt > ltp ? 0.35 : 0.09);
+    this._paperLb = lb;
+    this._paperLtp = ltp;
+    const lf = Math.max(lb, ltp);
+    if (Math.abs(inst) < 0.001 && lf < 0.004) { this._paperHalt(); return; }
+    const paperCurlB = lb.toFixed(3);
+    const paperCurlT = ltp.toFixed(3);
+    const paperLift = (lf * 0.9).toFixed(3);
+    const paperCurlBs = (0.35 + 0.65 * lb).toFixed(3);
+    const paperCurlTs = (0.35 + 0.65 * ltp).toFixed(3);
+    if (paperCurlB !== this.data.paperCurlB || paperCurlT !== this.data.paperCurlT || paperLift !== this.data.paperLift
+      || paperCurlBs !== this.data.paperCurlBs || paperCurlTs !== this.data.paperCurlTs) {
+      this.setData({ paperCurlB: paperCurlB, paperCurlBs: paperCurlBs, paperCurlT: paperCurlT, paperCurlTs: paperCurlTs, paperLift: paperLift });
+    }
+    this._paperTimer = setTimeout(() => { this._paperTimer = null; this._paperTick(); }, 16);
+  },
+  _paperHalt() {
+    this._paperRun = false;
+    this._paperV = 0;
+    this._paperLb = 0;
+    this._paperLtp = 0;
+    if (this._paperTimer) { clearTimeout(this._paperTimer); this._paperTimer = null; }
+    if (!this._playDisposed && (this.data.paperLift !== '0.000' || this.data.paperCurlB !== '0.000' || this.data.paperCurlT !== '0.000')) {
+      this.setData({ paperCurlB: '0.000', paperCurlT: '0.000', paperLift: '0.000' });
+    }
+  },
   onChapterScroll(e) { this.onStoryScroll(e); if (this._flowScroll) this._flowScroll(e); },
   showChapterGate() {
     const chapter = this.data.chapter || {};
@@ -4916,6 +5086,7 @@ Page({
     this._withLookTransition(() => this.setData({ 'chapterGate.show': false }, () => {
       this._storyStatusBar(true); this.measureChapter(); /* 门一收就是故事流:浅底主题状态栏不闪回白字 */
       if (!this.playChapterVideo()) this.playChapterAudio(true);
+      if (this._chEnterPending) { this._chEnterPending = false; this._runChapterEntrance(); }
     }));
   },
   /** 滑动核销确认:真正的核销是商家扫玩家的码,这里只是玩家侧把码亮出来并标记本次已出示。
@@ -5058,7 +5229,7 @@ Page({
       // 作者配得再对,一取这个名字就被顶掉,看到的仍是写死在 JS 里的那份。
       that._topicAudioUrl = d.topicAudioUrl || '';
       that.setData({
-        loading: false, emptyTip: '', emptyKind: '', topicId: d.topicId || '', companionInfo: kitCard.companionOf(d.topicId, d.companion, that._look), topicName, topicDesc: d.topicDesc || '', topicCover: d.topicCover || '', topicAiGenerated: d.topicAiGenerated === true,
+        loading: false, emptyTip: '', emptyKind: '', topicId: d.topicId || '', companionInfo: kitCard.companionOf(d.topicId, d.companion, themeLook.normalizeLook(d.look)), topicName, topicDesc: d.topicDesc || '', topicCover: d.topicCover || '', topicAiGenerated: d.topicAiGenerated === true,
         narrationAvailable: hasVoice(d, nodes), musicAvailable: hasMusic(d),
         mode, playContact: playOverlays.contact(d.contact), packOpen: skipPack || that.data.packOpen, headIn: skipPack || that.data.headIn,
         modeLabel: mode == 2 ? '自由探索' : '城市定向',
@@ -5167,7 +5338,7 @@ Page({
     that._passExpiresAt = d.expiresAt || '';
     that._topicAudioUrl = d.topicAudioUrl || '';
     this.setData({
-      loading: false, emptyTip: '', emptyKind: '', topicId: d.topicId || '', companionInfo: kitCard.companionOf(d.topicId, d.companion, that._look), topicName: d.topicName || this._entryTopicName || '', topicDesc: d.topicDesc || '', topicCover: d.topicCover || '', topicAiGenerated: d.topicAiGenerated === true, mode,
+      loading: false, emptyTip: '', emptyKind: '', topicId: d.topicId || '', companionInfo: kitCard.companionOf(d.topicId, d.companion, themeLook.normalizeLook(d.look)), topicName: d.topicName || this._entryTopicName || '', topicDesc: d.topicDesc || '', topicCover: d.topicCover || '', topicAiGenerated: d.topicAiGenerated === true, mode,
       narrationAvailable: hasVoice(d, nodes), musicAvailable: hasMusic(d),
       modeLabel: mode == 2 ? '自由探索' : '城市定向', packOpen: skipPack || that.data.packOpen, headIn: skipPack || that.data.headIn,
       routeNotice: that._routeNoticeForState(routeState),
@@ -10526,6 +10697,8 @@ Page({
       cards: this.data.chapterCards, nodes: this.data.nodes, topicCover: this.data.topicCover, topicName: this.data.topicName,
       doneCount: this.data.doneCount, elapsed: sec > 0 ? formatElapsed(sec) : '', score: this.data.finishScore,
       puzzle: { score: this.data.finishPuzzleScore, count: this.data.finishPuzzleCount },
+      achievements: this.data.finishAchievements,
+      keeps: [].concat(this.data.finishStamps || [], this.data.finishMedalList || []),
     });
     // xfer-20261207:通关纪念卡跟外观(老主题没有外观 = 仍是银色城瘾标志)
     const look = this._look ? { style: this._look.style, palette: this._look.palette || '', legacy: !!this._look.legacy } : null;
@@ -10563,12 +10736,16 @@ Page({
   openSettlement() {
     if (this.data.isPreview || this.data.isMock || !this.data.allDone) return;
     const q = this._runQuery(false);
-    if (q) wx.navigateTo({ url: '/subpackageJourney/pages/settle/index?' + q });
+    if (!q || this._navLock) return;   // audit AU-B3:成绩 / 战报连点只压一页(锁到这次跳转结束)
+    this._navLock = true;
+    wx.navigateTo({ url: '/subpackageJourney/pages/settle/index?' + q, complete: () => { this._navLock = false; } });
   },
   openRunReport() {
     if (this.data.isPreview || this.data.isMock) return;
     const q = this._runQuery(true);
-    if (q) wx.navigateTo({ url: '/subpackageJourney/pages/report/index?' + q });
+    if (!q || this._navLock) return;   // audit AU-B3
+    this._navLock = true;
+    wx.navigateTo({ url: '/subpackageJourney/pages/report/index?' + q, complete: () => { this._navLock = false; } });
   },
 });
 

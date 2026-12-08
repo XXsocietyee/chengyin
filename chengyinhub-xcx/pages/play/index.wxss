@@ -2421,18 +2421,21 @@ page { background: var(--cy-color-bg-page); }
 .st-intro__top{ position:fixed; left:123rpx; right:212rpx; z-index:122; margin-top:-3.8rpx; height:80.8rpx; line-height:80.8rpx; font-size:28rpx; font-weight:700; color:var(--lk-ink, #F2F2F0); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; } /* ds-ok 原型 .tophd__t 14.5px */
 .st-intro__pov{ margin-top:38rpx; font-size:26rpx; font-weight:500; line-height:1.6; color:var(--lk-mute, rgba(255,255,255,.6)); } /* ds-ok 原型 .brief__pov 13.5px */
 .st-intro__povb{ font-weight:700; color:var(--lk-a, #E9E2D0); } /* ds-ok 原型 .brief__pov b */
-.st-greet{ position:fixed; left:0; top:0; right:0; bottom:0; z-index:123; display:flex; align-items:center; justify-content:center; padding:0 42rpx; background:rgba(0,0,0,.28); } /* ds-ok 原型 .popw */
-.st-greet__x{ position:absolute; right:16px; top:16px; width:44px; height:44px; border-radius:50%; display:flex; align-items:center; justify-content:center; background:rgba(255,255,255,.1); color:#FFFFFF; } /* ds-ok 原型 .pop__x(星尘) */
-.st-greet__pop{ position:relative; width:100%; box-sizing:border-box; padding:54rpx 42rpx 42rpx; border-radius:65rpx; display:flex; flex-direction:column; align-items:center; background:rgba(30,31,37,.92); color:#FFFFFF; } /* ds-ok 原型星尘弹层(无毛玻璃兜底色) */
-.st-greet__k{ font-size:23rpx; font-weight:600; letter-spacing:.2em; color:rgba(235,236,245,.8); } /* ds-ok */
-.st-greet__t{ margin-top:19rpx; font-size:42rpx; font-weight:600; line-height:1.35; } /* ds-ok 原型定值 */
-.st-greet__b{ margin-top:23rpx; font-size:29rpx; line-height:1.7; color:rgba(255,255,255,.92); text-align:center; } /* ds-ok */
-.st-greet__go{ margin-top:42rpx; width:100%; height:96rpx; border-radius:48rpx; display:flex; align-items:center; justify-content:center; background:#FFFFFF; color:#0B0B10; font-size:29rpx; font-weight:700; } /* ds-ok */
+/* audit AU-01 原型 .pop--chr:角色台 270px(world.css:915),气泡 .cbub(world.css:883-888),弹层本身走 proto-pop 按外观换皮 */
+.st-greet__stage{ position:relative; height:519rpx; margin-top:19rpx; display:flex; align-items:flex-end; justify-content:center; }
+.st-greet__bub{ position:absolute; z-index:1; left:15rpx; right:15rpx; top:-12rpx; padding:27rpx 31rpx; border-radius:38rpx; background:rgba(255,255,255,.94); color:#141414; font-size:29rpx; font-weight:500; line-height:1.65; text-align:left; box-shadow:0 23rpx 58rpx rgba(0,0,0,.25); } /* ds-ok 原型 .cbub 逐值 */
+.st-greet__bub::after{ content:""; position:absolute; left:50%; bottom:-17rpx; margin-left:-17rpx; border:17rpx solid transparent; border-bottom:0; border-top-color:rgba(255,255,255,.94); } /* ds-ok 原型 .cbub::after */
+.look--cyber .st-greet__bub{ border-radius:0; background:#0B0D1C; color:var(--lk-b, #24E0E8); } /* ds-ok 原型城市 .cbub */
+.look--cyber .st-greet__bub::after{ border-top-color:#0B0D1C; } /* ds-ok */
+.look--survival .st-greet__bub{ border-radius:15rpx; background:#F1EBDE; } /* ds-ok 原型末世 .cbub */
+.look--survival .st-greet__bub::after{ border-top-color:#F1EBDE; } /* ds-ok */
+.st-greet__img{ width:440rpx; height:380rpx; }
 .route-fly{ position:fixed; left:0; top:0; right:0; bottom:0; z-index:130; display:block; background:#0b1220; } /* ds-ok 原型 VMPAL.dark.bg,图未到时的底 */
 /* parity2 出发前:原型是 390 屏的 px 定值,rpx 在开发者工具里会向下取整,这里直接给 px */
 .st-intro--brief .st-intro__body{ padding-top:140px; } /* ds-ok 原型定值 */
 .st-intro--brief .st-intro__kick{ font-size:12px; line-height:12px; letter-spacing:.22em; } /* ds-ok 原型定值 */
 .st-intro--brief .st-intro__t{ margin-top:14px; font-size:46px; line-height:51.5px; } /* ds-ok 原型定值 */
+.look--survival .st-intro--brief .st-intro__t, .look--cyber .st-intro--brief .st-intro__t{ font-size:44px; line-height:49.3px; } /* ds-ok audit AU-02 原型 world.css:95 末世 / 城市 44px */
 .st-intro--brief .st-intro__line{ margin-top:14px; font-size:15px; line-height:26.25px; max-width:300px; } /* ds-ok 原型定值 */
 .st-intro--brief .st-intro__meta{ margin-top:22px; gap:16px; font-size:12px; line-height:12px; } /* ds-ok 原型定值 */
 .st-intro--brief .st-intro__m text{ display:block; line-height:12px; } /* ds-ok 原型定值 */
@@ -2456,3 +2459,52 @@ page { background: var(--cy-color-bg-page); }
 .st-intro__credit{ position:absolute; left:0; right:0; bottom:8px; text-align:center; font-size:9.5px; color:rgba(255,255,255,.5); } /* ds-ok 原型 .cin__credit */
 .look--cyber .st-intro--brief .st-intro__go, .look--cyber .st-intro--brief .st-intro__ghost{ border-radius:25px; } /* ds-ok 原型定值 */
 .chfull__kit{ --gkb-pos:relative; --gkb-bottom:auto; --gkb-ov:visible; --gkb-pad:40rpx 36rpx; --gkb-r:var(--lk-r, 52rpx); --gkb-bg:var(--lk-card, rgba(255,255,255,.045)); --gkb-sh:0 36rpx 80rpx rgba(0,0,0,.28); --gkb-t:var(--cy-type-section-title); --gkb-tmb:28rpx; --gkb-tpb:0; --gkb-ic:flex; } /* ds-ok kitsB 挂钩:互动组玩法内嵌 = 原型 .gk--inline(20px 18px / 26px 圆角 / 卡底色 / 18px 题目 / 角标) */
+/* 章首入场(原型 mp.html .cin / intro.js)。18px→35rpx、10px→19rpx(×750/390)。只过渡 transform / opacity。hold 无过渡,arm 先挂上过渡,on 章名淡入,go 整块升起。 */
+.chfull.ch-cin .ch-cin__hide,
+.chfull.ch-cin .ch-route,
+.chfull.ch-cin .chfull__runfoot { opacity: 0; transform: translateY(35rpx); filter: none; transition: none; }
+.chfull.ch-cin--arm .ch-cin__hide,
+.chfull.ch-cin--arm .ch-route,
+.chfull.ch-cin--arm .chfull__runfoot,
+.chfull.ch-cin--on .ch-cin__hide,
+.chfull.ch-cin--on .ch-route,
+.chfull.ch-cin--on .chfull__runfoot { transition: opacity 0.9s cubic-bezier(0.2, 0.8, 0.2, 1), transform 1s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.chfull.ch-cin--go .ch-cin__hide,
+.chfull.ch-cin--go .ch-route,
+.chfull.ch-cin--go .chfull__runfoot { opacity: 1; transform: none; transition: opacity 0.9s cubic-bezier(0.2, 0.8, 0.2, 1), transform 1s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.chfull.ch-cin--arm .ch-cin__in,
+.chfull.ch-cin--on .ch-cin__in,
+.chfull.ch-cin--go .ch-cin__in { transition: transform 1.25s cubic-bezier(0.65, 0, 0.2, 1); }
+.chfull.ch-cin .ch-cin__keep { opacity: 1; transform: none; filter: none; transition: none; }
+.chfull.ch-cin .chh { opacity: 0; transform: translateY(19rpx); transition: none; }
+.chfull.ch-cin--arm .chh,
+.chfull.ch-cin--on .chh,
+.chfull.ch-cin--go .chh { transition: opacity 1.1s, transform 1.2s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.chfull.ch-cin--on .chh,
+.chfull.ch-cin--go .chh { opacity: 1; transform: none; }
+.chfull.ch-cin .fx-story__hd { opacity: 0; transition: none; }
+.chfull.ch-cin--arm .fx-story__hd,
+.chfull.ch-cin--on .fx-story__hd,
+.chfull.ch-cin--go .fx-story__hd { transition: opacity 0.9s; }
+.chfull.ch-cin--go .fx-story__hd { opacity: 1; }
+.play--reduced-motion .chfull.ch-cin .ch-cin__in,
+.play--reduced-motion .chfull.ch-cin .ch-cin__hide,
+.play--reduced-motion .chfull.ch-cin .ch-route,
+.play--reduced-motion .chfull.ch-cin .chfull__runfoot,
+.play--reduced-motion .chfull.ch-cin .ch-cin__keep,
+.play--reduced-motion .chfull.ch-cin .chh,
+.play--reduced-motion .chfull.ch-cin .fx-story__hd { opacity: 1; transform: none; filter: none; transition: none; }
+/* 纸本卷边(原型 paperlook.css)。120px→231rpx,96px→185rpx,110px→212rpx,46px→88rpx,24px→46rpx,40px→77rpx,20px→38rpx,50px→96rpx。只改 opacity / scaleY,不过渡。 */
+.pcurl, .plift { position: absolute; left: 0; right: 0; pointer-events: none; opacity: 0; z-index: 2; }
+.plift { top: 0; bottom: 0; }
+.pcurl--b { bottom: 0; height: 231rpx; transform-origin: 50% 100%; }
+.pcurl--t { top: 185rpx; height: 212rpx; transform-origin: 50% 0; }
+.look--paper .plift, .look--paper.look-palette--default .plift { box-shadow: inset 0 0 96rpx rgba(0,0,0,.5), inset 0 -46rpx 77rpx -38rpx rgba(0,0,0,.4); } /* ds-ok 原型乌金笺 .plift */
+.look--paper .pcurl--b, .look--paper.look-palette--default .pcurl--b { background: linear-gradient(180deg, rgba(0,0,0,0) 0, rgba(0,0,0,.12) 52%, rgba(255,236,200,.07) 80%, rgba(255,236,200,.03) 87%, rgba(0,0,0,.45) 100%); } /* ds-ok 原型乌金笺 .pcurl--b */
+.look--paper .pcurl--t, .look--paper.look-palette--default .pcurl--t { background: linear-gradient(0deg, rgba(0,0,0,0) 0, rgba(0,0,0,.12) 52%, rgba(255,236,200,.06) 82%, rgba(0,0,0,.35) 100%); } /* ds-ok 原型乌金笺 .pcurl--t */
+.look--paper.look-palette--blue .plift, .look--paper.look-palette--red .plift, .look--paper.look-palette--yellow .plift, .look--paper.look-palette--white .plift { box-shadow: inset 0 0 88rpx rgba(60,40,18,.16), inset 0 -46rpx 77rpx -38rpx rgba(60,40,18,.12); } /* ds-ok 原型浅纸 .plift */
+.look--paper.look-palette--blue .pcurl--b, .look--paper.look-palette--red .pcurl--b, .look--paper.look-palette--yellow .pcurl--b, .look--paper.look-palette--white .pcurl--b { background: linear-gradient(180deg, rgba(70,48,22,0) 0, rgba(70,48,22,.05) 52%, rgba(255,255,255,.30) 78%, rgba(255,255,255,.12) 86%, rgba(70,48,22,.20) 100%); } /* ds-ok 原型浅纸 .pcurl--b */
+.look--paper.look-palette--blue .pcurl--t, .look--paper.look-palette--red .pcurl--t, .look--paper.look-palette--yellow .pcurl--t, .look--paper.look-palette--white .pcurl--t { background: linear-gradient(0deg, rgba(70,48,22,0) 0, rgba(70,48,22,.05) 52%, rgba(255,255,255,.28) 80%, rgba(255,255,255,.10) 88%, rgba(70,48,22,.16) 100%); } /* ds-ok 原型浅纸 .pcurl--t */
+.play:not(.look--paper) .plift, .play:not(.look--paper) .pcurl, .play--reduced-motion .plift, .play--reduced-motion .pcurl { display: none; }
+/* 章间骑行时新章先挂上,滚动区和顶栏章名先藏住,点路线卡之后再露。 */
+.chfull.ch-ride .chfull__scroll, .chfull.ch-ride .fx-story__t { opacity: 0; }

@@ -67,22 +67,14 @@ test('章节开场:选哪一款,章节门就是哪一款(与风格无关)', () =
   assert.match(read('pages/play/index.js'), /gate: this\._look\.gate \|\| '', legacy: !!this\._look\.legacy \}/);
 });
 
-test('弹窗:选哪一款,居中弹窗与工具底卡就用哪一款材质;按压「轻按」时弹层里的按钮不弹簧', () => {
+test('弹窗:选哪一款,居中弹窗与工具底卡就用哪一款材质', () => {
   for (const style of STYLES) for (const pop of STYLES) {
     assert.equal(deckle.lookKind(themeLook.lookClass(look({ style, pop }))), pop.toLowerCase(), style + ' + 弹窗 ' + pop);
+    assert.equal(deckle.lookKind(themeLook.lookClass(look({ style, pop }))), themeLook.skinOf(look({ style, pop }), 'pop').toLowerCase(), '与 skinOf 同口径');
   }
   assert.equal(deckle.lookKind(themeLook.lookClass(look({ style: 'PAPER' }))), 'paper', '不设 = 跟随风格');
-  const pop = componentDef('components/proto-pop/index.js');
-  const sheet = componentDef('components/proto-pop/sheet/index.js');
-  for (const def of [pop, sheet]) {
-    const self = { data: {}, setData(p) { Object.assign(this.data, p); } };
-    def.observers.look.call(self, themeLook.lookClass(look({ press: 'PLAIN' })));
-    assert.equal(self.data._plain, true);
-    def.observers.look.call(self, themeLook.lookClass(look({})));
-    assert.equal(self.data._plain, false);
-  }
-  assert.equal((read('components/proto-pop/index.wxml').match(/data-press-rm="\{\{reducedMotion \|\| _plain\}\}"/g) || []).length, 2);
-  assert.match(read('components/proto-pop/sheet/index.wxml'), /data-press-rm="\{\{reducedMotion \|\| _plain\}\}"/);
+  // audit PR #116 起弹层里的按钮不再挂 press 弹簧(只有整页委托),所以「按压」只管玩家页根节点(见下一条)
+  assert.ok(!/press\.down/.test(read('components/proto-pop/sheet/index.wxml')));
 });
 
 test('背包:选哪一款,背包的外壳与收藏就是哪一款;背包不跟弹窗款式走', () => {

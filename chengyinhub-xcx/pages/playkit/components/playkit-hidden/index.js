@@ -129,6 +129,16 @@ Component({
       gkResult.ok(this, '找到了', { silent: true });
     },
     _clearRingTimers() { (this._ringTimers || []).forEach(clearTimeout); this._ringTimers = []; },
+    /** 新圈先以 1.8 倍、全透明挂上,下一帧再缩回(原型 ringIn)。减动效不走这一下。 */
+    _armRing(id) {
+      const fire = () => {
+        const rings = this.data.rings || [];
+        if (!rings.some((r) => r.id === id && r.pop)) return;
+        this.setData({ rings: rings.map((r) => (r.id === id ? Object.assign({}, r, { pop: false }) : r)) });
+      };
+      if (wx.nextTick) wx.nextTick(fire);
+      else setTimeout(fire, 16);
+    },
     /** 等判的那一圈 → 转绿留下 */
     _keepPending() {
       const id = this._pendingRing; this._pendingRing = null;
@@ -164,7 +174,11 @@ Component({
         this._seq = (this._seq || 0) + 1;
         const id = 'r' + this._seq;
         this._pendingRing = id;
-        this.setData({ submitting: true, rings: (this.data.rings || []).concat([{ id, x: p.x, y: p.y, ok: false, gone: false }]) });
+        const pop = !this.data.reducedMotion;
+        const ring = { id, x: p.x, y: p.y, ok: false, gone: false };
+        if (pop) ring.pop = true;
+        this.setData({ submitting: true, rings: (this.data.rings || []).concat([ring]) });
+        if (pop) this._armRing(id);
         this.triggerEvent('submit', p);
       }).exec();
     },

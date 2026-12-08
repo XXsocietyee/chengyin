@@ -156,16 +156,19 @@
 .bt__goal { color: var(--gk-mute); background: transparent; }
 .bt__sh { font-size: var(--cy-type-caption); font-weight: 600; line-height: 1; letter-spacing: .16em; color: var(--gk-mute); margin: 15rpx 0; } /* ds-ok 原型 .sh__h 8px 0 */
 .bt__bag { margin: 0 0 23rpx; padding: 0; gap: 15rpx; background: transparent; box-shadow: none; } /* ds-ok 原型 .bt__inv 0 0 12px / 8px */
-.bt__thing { padding: 17rpx 27rpx; border-radius: 999rpx; background: var(--gk-hi); color: var(--gk-on); } /* ds-ok 原型 9px 14px 胶囊 */
-.bt__thing-n { font-weight: 600; color: var(--gk-on); }
-.bt__thing .bt-ic { background: var(--gk-on); }
+.bt__thing { flex-direction: row; width: auto; max-width: 100%; align-items: center; gap: 8rpx; padding: 17rpx 27rpx; border-radius: 999rpx; background: var(--gk-hi); color: var(--gk-on); } /* ds-ok 原型 9px 14px 文字胶囊 */
+.bt__thing-n { max-width: 280rpx; font-size: var(--cy-type-label); font-weight: 600; line-height: 1; color: var(--gk-on); }
+.bt__thing .bt-ic { width: 28rpx; height: 28rpx; background: var(--gk-on); }
+.bt__thing .bt-ic--glyph { font-size: var(--cy-type-caption); }
 .bt__offers { gap: 15rpx; margin-top: 0; }                           /* ds-ok 原型 8px */
-.bt__offer { padding: 23rpx 27rpx; border: 0; border-radius: 27rpx; background: var(--gk-tile); color: var(--gk-ink); box-shadow: var(--gk-opt-sh, none); } /* ds-ok 原型 12px 14px / 14px */
+.bt__offer { flex-direction: column; align-items: stretch; gap: 6rpx; padding: 23rpx 27rpx; border: 0; border-radius: 27rpx; background: var(--gk-tile); color: var(--gk-ink); box-shadow: var(--gk-opt-sh, none); text-align: left; } /* ds-ok 原型 12px 14px / 14px;上小字下交换 */
+.bt__meta { display: flex; align-items: baseline; justify-content: space-between; gap: 12rpx; }
+.bt__cant { flex: none; font-size: var(--cy-type-caption); font-weight: 600; line-height: 1; color: var(--gk-mute); }
 .bt__offer.is-off { opacity: 1; color: var(--gk-mute); }
 .bt__offer.is-used { background: var(--gk-tile); border: 0; box-shadow: inset 0 0 0 4rpx var(--gk-hi); }
 .bt__offer.is-used .bt__key { border: 0; color: var(--gk-hi); }
-.bt__swap { font-weight: 500; }
-.bt__key { width: auto; height: auto; border: 0; border-radius: 0; color: var(--gk-mute); font-weight: 500; }
+.bt__swap { font-weight: 500; line-height: 1.4; }
+.bt__key { width: auto; height: auto; border: 0; border-radius: 0; color: var(--gk-mute); font-weight: 500; font-size: var(--cy-type-label); line-height: 1.55; }
 .bt__undo { align-self: stretch; height: 96rpx; margin-top: 35rpx; padding: 0; border-radius: var(--gk-btn-r, 48rpx); display: flex; align-items: center; justify-content: center; background: var(--gk-tile); color: var(--gk-ink); font-weight: 600; text-decoration: none; } /* ds-ok 原型 .sbtn2 50px / 18px */
 .bt__undo.is-off { opacity: .55; }
 .bt__wrong { color: var(--gk-mute); text-align: center; }

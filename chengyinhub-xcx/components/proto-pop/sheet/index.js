@@ -8,8 +8,10 @@ const { haptic } = require('../../../utils/motion.js');
 const { tearUrl, lookKind, lookPal } = require('../deckle.js');
 const { pressOrigin, openCmd, closeCmd, queryOwner } = require('../origin.js');
 
-/* 原型每种外观底部卡的圆角(px):星尘 / 末世 34、城市 22、纸本 0(毛边纸) */
+/* 圆角两套:data-rad 给 clip-path,单位是布局 px(与 getBoundingClientRect 一致)。
+ * 画出来的 --sh-rad 是 rpx(px×750/390):星尘 / 末世 34→65,城市 22→42,纸本 0(平的毛边纸)。 */
 const RADIUS = { base: 34, stardust: 34, survival: 34, cyber: 22, paper: 0 };
+const RADIUS_RPX = { base: 65, stardust: 65, survival: 65, cyber: 42, paper: 0 };
 
 
 Component({
@@ -26,7 +28,7 @@ Component({
     topGap: { type: Number, value: 0 },     /* 顶栏让位,px;0 用样式里的默认最大高度 */
     maskId: { type: String, value: 'tshMask' },
   },
-  data: { _on: false, _ready: false, _cmd: '', _kind: 'base', _pal: 'default', _rad: 34, _tear: '', _plain: false },   // _plain:外观「按压 · 轻按」不弹簧
+  data: { _on: false, _ready: false, _cmd: '', _kind: 'base', _pal: 'default', _rad: 34, _radRpx: 65, _tear: '' },
   observers: {
     'show, out': function (show, out) {
       if (!this._attached) return;   /* 首次挂载由 attached 接手:还没进节点树时量不到起点 */
@@ -34,7 +36,7 @@ Component({
       else if (show && out) this._close();
       else { this._opened = false; this.setData({ _on: false, _cmd: '' }); }
     },
-    look(v) { const k = lookKind(v); this.setData({ _kind: k, _pal: lookPal(v), _rad: RADIUS[k], _plain: /look-press--plain\b/.test(String(v || '')) }); },
+    look(v) { const k = lookKind(v); this.setData({ _kind: k, _pal: lookPal(v), _rad: RADIUS[k], _radRpx: RADIUS_RPX[k] }); },
   },
   lifetimes: {
     attached() { this._attached = true; if (this.data.show && !this.data.out) this._open(); },
@@ -48,7 +50,7 @@ Component({
       this._seq = (this._seq || 0) + 1;
       const seq = this._seq;
       const kind = lookKind(this.data.look);
-      this.setData({ _kind: kind, _pal: lookPal(this.data.look), _rad: RADIUS[kind], _on: false, _ready: false, _cmd: '' }, () => {
+      this.setData({ _kind: kind, _pal: lookPal(this.data.look), _rad: RADIUS[kind], _radRpx: RADIUS_RPX[kind], _on: false, _ready: false, _cmd: '' }, () => {
         this._origin((from) => {
           if (seq !== this._seq) return;
           this.setData({ _on: true, _ready: true, _cmd: openCmd(seq, from) });
