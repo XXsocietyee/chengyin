@@ -323,11 +323,35 @@
 .qs__bar .g-btn.qs__shutter { min-width: 0; width: 144rpx; height: 144rpx; padding: 0; border-radius: 50%; color: transparent; overflow: hidden;
   background: var(--cy-color-action-primary-fg-on-dark); box-shadow: 0 0 0 8rpx rgba(255, 255, 255, .28), 0 16rpx 40rpx rgba(0, 0, 0, .3); } /* ds-ok 外圈光环与投影是装饰(原型 .pv__shutter) */
 .qs__lnk { min-height: 88rpx; display: flex; align-items: center; font-size: var(--cy-type-body); font-weight: 600; color: var(--ink); }
+/* 2026-12-08 kitsB:原型 qaShot 的审核中与拍照审核同一层(games.css .gwash + dither.js liquidWash)—— 从「提交」往外长的圆 + 点纹 + 转圈,逐字同 playkit-photocheck/index.wxss 的 .pcw*(wash.wxs circle 档切类) */
 .pcw { position: fixed; left: 0; top: 0; width: 100%; height: 100vh; z-index: calc(var(--cy-z-sheet) + 1); pointer-events: none; overflow: hidden; opacity: 0; }
-.pcw__fill { position: absolute; left: -12%; right: -12%; top: -12%; bottom: -12%; transform: translate3d(0, 100%, 0);
-  background: radial-gradient(120% 90% at 30% 20%, #d7ff8a 0, #a6f04f 38%, #63d13d 72%, #2fae4a 100%); opacity: .92; } /* ds-ok 原型 .gwash__fill 绿 */
-.pcw__c { position: absolute; left: 0; right: 0; top: 44%; display: flex; justify-content: center; }
-.pcw__t { font-size: var(--cy-type-body); font-weight: 600; color: var(--cy-color-text-on-light); } /* 强制深字压亮绿,对比 > 9:1 */
+.pcw__fill { position: absolute; left: -12%; right: -12%; top: -12%; bottom: -12%;
+  background: radial-gradient(120% 90% at 30% 20%, #d7ff8a 0, #a6f04f 38%, #63d13d 72%, #2fae4a 100%); opacity: .9; filter: blur(18px); /* ds-ok 原型 .gwash__fill 绿 */
+  -webkit-clip-path: circle(0 at 50% 91.7%); clip-path: circle(0 at 50% 91.7%); transition: opacity .6s; }
+.pcw--on .pcw__fill { -webkit-clip-path: circle(160% at 50% 91.7%); clip-path: circle(160% at 50% 91.7%);
+  transition: -webkit-clip-path .95s cubic-bezier(.3, .7, .2, 1), clip-path .95s cubic-bezier(.3, .7, .2, 1), opacity .6s; }
+.pcw--out .pcw__fill { -webkit-clip-path: circle(160% at 50% 91.7%); clip-path: circle(160% at 50% 91.7%); opacity: 0; }
+/* 点阵纹(.gwash__dots:8px 一格的白点,.45s 后 .5s 淡到 .55) */
+.pcw__dots { position: absolute; left: 0; top: 0; right: 0; bottom: 0; opacity: 0;
+  background-image: radial-gradient(rgba(255, 255, 255, .6) 2rpx, transparent 3rpx); background-size: 15rpx 15rpx; } /* ds-ok 原型 .gwash__dots 1px 点 / 8px 格 */
+.pcw--on .pcw__dots { opacity: .55; transition: opacity .5s .45s; }
+.pcw--out .pcw__dots { transition: opacity .5s; }
+/* 正中偏上(top 44%):26px 转圈 + 「审核中」14px/600 白字,间距 10px;.5s 后 .4s 淡入 */
+.pcw__c { position: absolute; left: 0; right: 0; top: 44%; transform: translateY(-50%); display: flex; flex-direction: column; align-items: center; opacity: 0; }
+.pcw--on .pcw__c { opacity: 1; transition: opacity .4s .5s; }
+.pcw--out .pcw__c { transition: opacity .4s; }
+.pcw__spin { width: 50rpx; height: 50rpx; box-sizing: border-box; border-radius: 50%; border: 6rpx solid rgba(11, 42, 16, .2); border-top-color: #0b2a10; } /* ds-ok 原型 .gwash__spin 26px / 3px 深绿 */
+/* 转圈:原型 gspin .8s linear infinite。不加关键帧 —— 挂上 .pcw--on 起一条 80s 的匀速过渡转 100 圈(同样 .8s 一圈;服务端判分 45s 超时,够用) */
+.pcw--on .pcw__spin { transform: rotate(36000deg); transition: transform 80s linear; }
+.pcw__t { margin-top: 19rpx; font-size: var(--cy-type-body); font-weight: 600; line-height: 1; color: #fff; } /* ds-ok 原型 .gwash__c span 白字,上留 10px */
+/* 判完那一圈光环(.gwash__ring:60px,屏高 30% 处;scale .2 → 12 由 wash.wxs 写) */
+.pcw__ring { position: absolute; left: 50%; top: 30%; width: 115rpx; height: 115rpx; margin: -58rpx 0 0 -58rpx; border-radius: 50%; opacity: 0; transform: scale(.2);
+  box-shadow: 0 0 0 4rpx rgba(255, 255, 255, .85), 0 0 58rpx 15rpx rgba(190, 255, 140, .5), inset 0 0 38rpx rgba(255, 255, 255, .4); } /* ds-ok 原型 .gwash__ring 60px 与三层光 */
+/* 减少动态效果:不漫、不糊、不转,整层淡入淡出(wash.wxs 写宿主 opacity) */
+.pcw--rm .pcw__fill { -webkit-clip-path: none; clip-path: none; filter: none; transition: none; }
+.pcw--rm .pcw__dots, .pcw--rm .pcw__c { transition: none; }
+.pcw--rm .pcw__spin { transform: none; transition: none; }
+.pcw--rm .pcw__ring { display: none; }
 
 /* 答对记号:形状读 flow.wxss 的 --pk-ans-*(星 / 印 / 雨滴 / 电线),颜色读 --gk-hi。
    answer-skin 已经把圆角、变形、光晕写在 .qa__opt.is-right::after 上,这里只把它画出来。 */
