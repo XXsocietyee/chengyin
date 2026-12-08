@@ -14,20 +14,29 @@
   text-align: left;
 }
 .ti__k {
+  display: flex;
+  align-items: center;
+  min-height: 31rpx;                      /* ds-ok 原型 .gk__k 16px */
+  padding-right: 85rpx;                   /* ds-ok 原型 44px:让开右上角 32px 种类角标 */
   font-size: var(--cy-type-label);
   font-weight: 600;
   line-height: 1.2;
-  letter-spacing: 1rpx;                   /* ds-ok 原型 .5px */
+  letter-spacing: .04em;
   color: var(--gk-mute, var(--sub));
   margin-bottom: 19rpx;                   /* ds-ok 原型 10px */
 }
+/* 题目 18px:内嵌(卡里)下距 14px;整屏把下面的内容顶到底(原型 .gk--full>.gk__t margin-bottom:auto / padding-bottom 18px)。
+   哪一档由故事流那层的 --gkb-tmb / --gkb-tpb 切(pages/play/index.wxss .chfull__kit,变量能穿组件边界)。
+   字号只能直接读 --cy-type-*(字号契约),所以整屏那档原型的 22px 没跟,仍是 18px。 */
 .ti__t {
+  padding-right: 58rpx;                   /* ds-ok 原型 30px */
   font-size: var(--cy-type-section-title);
   font-weight: 700;
   line-height: 1.4;
   letter-spacing: -.005em;
   color: var(--gk-ink, var(--ink));
-  margin-bottom: 27rpx;                   /* ds-ok 原型 14px */
+  margin-bottom: var(--gkb-tmb, auto);
+  padding-bottom: var(--gkb-tpb, 35rpx);  /* ds-ok 原型 18px */
 }
 .ti__attempt {
   font-size: var(--cy-type-label);
@@ -58,11 +67,13 @@
   height: 100rpx;                         /* ds-ok 原型 52px */
   box-sizing: border-box;
   padding: 0 31rpx;                       /* ds-ok 原型 16px */
-  border-radius: 31rpx;                   /* ds-ok 原型 16px */
-  background: var(--gk-tile, var(--soft));
+  border-radius: var(--gk-tr, 31rpx);     /* ds-ok 原型 16px(--gk-tr,跟外观) */
+  background: rgba(var(--gk-ink-rgb, 242, 242, 240), .08);   /* ds-ok 原型 gameskin .gin:currentColor 8% */
+  box-shadow: var(--gk-opt-sh, none);     /* 原型 星尘 inset 0 1px 0 行顶高光,由台面 gk-looks 给 */
   color: var(--gk-ink, var(--ink));
   font-size: var(--cy-type-button);
   font-weight: 500;
+  text-align: left;
 }
 .ti__input--err { box-shadow: inset 0 0 0 3rpx #FF453A; }   /* ds-ok 原型 .gin.err 1.5px */
 .ti__input-ph { color: var(--gk-mute, var(--sub)); opacity: 1; }
@@ -85,13 +96,6 @@
   transition: transform 0s linear;        /* 时长由 wxml 行内 transition-duration 给(= 剩余秒数) */
 }
 .pk--reduced .ti__bar-i { transition: none; }
-.ti__done {
-  margin-top: var(--cy-space-4);
-  text-align: center;
-  font-size: var(--cy-type-section-title);
-  font-weight: 700;
-  color: var(--cy-color-status-success);
-}
 /* 主按钮:仍是全玩法共用的那一颗 .g-btn(2026-11-21 统一),这里按 HTML 原型 .sbtn2.pri.w 改成跟在内容后面的
    50px 高整宽胶囊、高亮底 + 底色字(2026-12-07 kitsC)。 */
 .ti .g-btn {
@@ -99,18 +103,51 @@
   left: auto; right: auto; bottom: auto;
   flex: none;
   height: 96rpx;                          /* ds-ok 原型 50px */
-  margin-top: 35rpx;                      /* ds-ok 原型 .acts 18px */
-  border-radius: 48rpx;                   /* ds-ok 原型 25px */
+  margin-top: 0;
+  border-radius: var(--gk-btn-r, 48rpx);  /* ds-ok 原型 25px;纸本 / 赛博的方角由台面 gk-looks 给 */
   background: var(--gk-hi, var(--accent));
   color: var(--gk-on, var(--bg));
-  font-size: var(--cy-type-button);
+  font-size: var(--cy-type-body);
   font-weight: 700;
-  box-shadow: 0 12rpx 42rpx rgba(255, 255, 255, .18);   /* ds-ok 原型 星尘 .sbtn2.pri */
+  line-height: 1;
+  box-shadow: var(--gk-sel-sh, none);     /* 原型 星尘 .sbtn2.pri 的光晕 0 6px 22px 由台面 gk-looks 按外观给 */
   transition: transform .15s ease, opacity .2s ease;
 }
+.ti__acts { flex: none; margin-top: 35rpx; }   /* ds-ok 原型 .acts 18px */
 .ti .g-btn--press { transform: scale(.97); opacity: .88; }
 .ti .g-btn--disabled { opacity: .55; box-shadow: none; }   /* 原型 .sbtn2[disabled] */
 .pk--reduced .g-btn { transition: none; }
+
+/* 结果(原型 gameApi ok / bad 的 .gres):点阵记号 56px + 一句 + 「继续」;错的那条 2.2s 后 .45s 淡出。入场复用 pk-in(不加关键帧)。 */
+.ti__res {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  margin-top: 31rpx;                      /* ds-ok 原型 .gres 16px */
+}
+.ti__fade { flex: none; transition: opacity .45s ease; }
+.ti__fade--on { opacity: 0; }
+.ti__res--won { margin-top: 19rpx; }       /* ds-ok 原型 .gk-won .gres 10px */
+.ti__res-m { margin: 8rpx 0 19rpx; }       /* ds-ok 原型 .gmark--d 4px 0 10px */
+.ti__res-t {
+  max-width: 577rpx;                      /* ds-ok 原型 300px */
+  margin: 4rpx 15rpx 12rpx;               /* ds-ok 原型 2px 8px 6px */
+  font-size: var(--cy-type-body);
+  font-weight: 500;
+  line-height: 1.6;
+  color: var(--gk-ink, var(--ink));
+}
+.ti .ti__res .g-btn { align-self: stretch; margin-top: 23rpx; }   /* ds-ok 原型 .gres .sbtn2 12px / 100% */
+/* 内嵌判对后收成一条(原型 .gk-won):眉标下面一句结果 18px/700 */
+.ti__won {
+  margin: 4rpx 0 8rpx;                    /* ds-ok 原型 .gk-won__a 2px 0 4px */
+  font-size: var(--cy-type-section-title);
+  font-weight: 700;
+  line-height: 1.4;
+  color: var(--gk-ink, var(--ink));
+}
+.pk--reduced .ti__fade { transition: none; }
 
 /* 终端固定暗面与白字，不随父主题翻转。 */
 .terminal { position:absolute; inset:0; display:flex; flex-direction:column; background:var(--cy-color-play-terminal-page); color:var(--cy-color-play-accent); font-family:Menlo,Consolas,monospace; }

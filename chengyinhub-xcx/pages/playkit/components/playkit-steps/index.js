@@ -1,5 +1,4 @@
-const { stepIcons, stepsA11yLabel } = require('../../utils/playkit-steps.js');
-// cy-playkit-steps · 计步挑战(Figma v5.1,node 48:270)
+// cy-playkit-steps · 计步挑战(2026-12-08 kitsB:照 HTML 原型 KIT.steps 重排;原 Figma v5.1 node 48:270 半屏撤掉)
 //
 // 步数来源是微信运动(wx.getWeRunData),取数与解密归页面/服务端;组件只负责画。
 // 「刷新步数」发事件而不是自己拉:授权弹窗要挂在页面的用户手势上下文里。
@@ -22,22 +21,22 @@ const motion = require('../../../../utils/motion.js');
 Component({
   behaviors: [reducedMotionBehavior],
   properties: {
-    inline: { type: Boolean, value: false }, // 故事流内嵌:不出半屏,原位渲染
+    inline: { type: Boolean, value: false }, // 故事流内嵌:台面画成原型 .gk--inline 卡,走够后收成一条
     show:       { type: Boolean, value: false },
-    eyebrow:    { type: String,  value: '低碳行动 · 今日步数' },
-    // 图标行的读屏文案。⚠️ 刻意不叫 stepsLabel:本组件 data 里已有同名字段(千分位步数),
-    // 撞名会让读屏器念出「4,286」而不是步骤说明 —— 比没有 aria-label 更糟。
-    stepsA11y: { type: String, value: stepsA11yLabel('steps') },
+    eyebrow:    { type: String,  value: '低碳行动 · 今日步数' },   // 眉标照原型固定写「计步挑战」,这个属性不再画(分发器照旧传)
+    // 原型的题目(「在这条路上走够 600 步」);宿主没给就按目标写一句
+    title:      { type: String,  value: '' },
     steps:      { type: Number,  value: 0 },
     goal:       { type: Number,  value: 0 },
+    // 减排 / 还差两行原型里没有,不再画;属性留着,分发器照旧传,不报未声明
     co2Label:   { type: String,  value: '' },
     remainLabel:{ type: String,  value: '' },
     refreshing: { type: Boolean, value: false },
   },
   data: {
-    stepIcons: stepIcons('steps'),
-
     percent: 0,
+    reached: false,        // 走够了:出结果行(原型 api.ok('走够了'))
+    won: '',               // 内嵌走够后收成一条时的那一句(原型 .gk-won__a「N 步」)
     stepsLabel: '0',
     goalLabel: '0',
   },
@@ -50,14 +49,26 @@ Component({
       if (this._reachedGoal !== undefined && !this._reachedGoal && percent >= 100) {
         motion.haptic({ reducedMotion: this.data.reducedMotion, type: 'medium' });
       }
+      const crossed = this._reachedGoal === false && percent >= 100;
       this._reachedGoal = percent >= 100;
+      const reached = percent >= 100;
+      const won = reached ? groupThousands(goal) + ' 步' : '';
+      if (this._wonT) { clearTimeout(this._wonT); this._wonT = null; }
       this.setData({
         percent: percent,
         stepsLabel: groupThousands(steps),
         goalLabel: groupThousands(goal),
+        reached: reached,
+        // 内嵌才收成一条(原型整屏不收);打开时已经走够的直接是收好的样子,刚走够的先让人看见环满(原型 750ms)
+        won: reached && this.data.inline && !crossed ? won : '',
       });
+      if (!crossed) return;
+      const stage = this.selectComponent('#cy-play-stage');
+      if (stage && typeof stage.ring === 'function') stage.ring(false);   // 原型判对的那一圈
+      if (this.data.inline) this._wonT = setTimeout(() => { this._wonT = null; if (this.data.reached) this.setData({ won: won }); }, 750);
     },
   },
+  lifetimes: { detached() { if (this._wonT) { clearTimeout(this._wonT); this._wonT = null; } } },
   methods: {
     _groupThousands: groupThousands,   // 纯算法出口,供单测
     _stepPercent: stepPercent,

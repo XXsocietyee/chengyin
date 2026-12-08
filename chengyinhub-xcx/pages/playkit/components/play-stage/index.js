@@ -54,7 +54,7 @@ const CARD_TYPES = { qa: true, hangman: true, branch: true, sort: true, match: t
 /* 2026-12-08 kitsB(挑战 / 决定 / 营销):原型里这些也是内嵌的一张 .gk--inline 卡(games.js modeOf === 'inline')。
  * 它们各自画了眉标(xx__k),所以不进 KIT_LABEL(台面不再写一遍),只要卡框 + 右上角种类角标 + 判定圈。
  * 整屏那四个(弹球 / 变色就点 / 倒计时 / 精准停表,原型 KIT_FULL)不在这里;拍照审核是盖在故事上的取景卡(原型 .pvpop),也不在。 */
-['quiethold', 'compass', 'shout', 'typein', 'journeycheck', 'coinflip', 'diceroll', 'scan'].forEach((t) => { CARD_TYPES[t] = true; });
+['quiethold', 'compass', 'shout', 'typein', 'journeycheck', 'coinflip', 'diceroll', 'scan', 'steps'].forEach((t) => { CARD_TYPES[t] = true; });
 /* 原型 KIT_LABEL(games.js);问答按模式分三种:选项 / 文字 / 听歌识曲(有题目音频),拍照模式是拍照打卡 */
 const KIT_LABEL = { hangman: '逐字猜词', branch: '分支剧情', sort: '排序', match: '连线', classify: '分类', barter: '以物换物' };
 function kitLabel(kit) {

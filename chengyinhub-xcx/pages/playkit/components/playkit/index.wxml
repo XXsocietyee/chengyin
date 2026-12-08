@@ -47,7 +47,7 @@
   bind:toggle="onToggle" bind:close="onClose" />
 
 <cy-playkit-steps wx:elif="{{kit.type === 'steps'}}"
-  show="{{show}}" inline="{{inline}}" eyebrow="{{kit.eyebrow}}" steps="{{kit.steps}}" goal="{{kit.goal}}"
+  show="{{show}}" inline="{{inline}}" eyebrow="{{kit.eyebrow}}" title="{{kit.title}}" steps="{{kit.steps}}" goal="{{kit.goal}}"
   co2-label="{{kit.co2Label}}" remain-label="{{kit.remainLabel}}" refreshing="{{kit.refreshing}}"
   bind:refresh="onRefresh" bind:close="onClose" />
 

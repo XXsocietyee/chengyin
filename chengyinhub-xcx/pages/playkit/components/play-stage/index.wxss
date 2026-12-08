@@ -163,7 +163,9 @@
 .gk-look--cyber .st__world-img { filter: blur(6px) saturate(1.2); }                                               /* 原型 backdrop-filter:blur(6px) saturate(1.2):后面只有这张图,直接糊它 */
 /* 整屏入场(原型 games.css .gfull → .gfull.on):淡入 .45s,1.04 缩回 1 用 .55s cubic-bezier(.2,.8,.2,1)。
    只在入场那两秒挂着(fullIn 与 peOn 同收),之后根上不留 transform;减弱动态不挂。 */
-.st--fullin { opacity: var(--pe-go, 1); transform: scale(calc(1.04 - var(--pe-go, 1) * .04)); transition: opacity .45s ease, transform .55s cubic-bezier(.2, .8, .2, 1); }
+/* 注入点(kitsB 拍照审核):原型的拍照站不是 .gfull,是盖在故事上的 .pvpop(遮罩淡入 + 取景卡弹簧掉下来);
+   宿主给 --pk-fullin-o:1 / --pk-fullin-t:none 就不走整屏这条淡入缩回。缺省值 = 逐字原样。 */
+.st--fullin { opacity: var(--pk-fullin-o, var(--pe-go, 1)); transform: var(--pk-fullin-t, scale(calc(1.04 - var(--pe-go, 1) * .04))); transition: opacity .45s ease, transform .55s cubic-bezier(.2, .8, .2, 1); }
 /* 判定那一下的点阵波(原型 .dwave):铺满整张卡 / 整屏,不接触摸;只在那一秒存在 */
 .st__wave { position: absolute; left: 0; top: 0; width: 100%; height: 100%; z-index: 6; pointer-events: none; border-radius: inherit; }
 .st__head {

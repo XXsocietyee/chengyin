@@ -52,7 +52,7 @@
                      bind:tick="onCalibrateTick" bind:done="onCalibrated" />
   <!-- 答错一下淡红闪(nudge);2026-11-24 业主:不要整屏抖动,轻轻闪一下红可以 -->
   <view class="st__flash" aria-hidden="true"></view>
-  <view class="st__cue" wx:if="{{doneTap && !verdict}}" aria-hidden="true">轻点任意处继续</view>
+  <view class="st__cue" wx:if="{{doneTap && !verdict && !selfResult}}" aria-hidden="true">轻点任意处继续</view>
   <cy-play-verdict show="{{verdict !== '' && !selfResult}}" kind="{{verdict}}" neutral="{{verdictNeutral}}"
                    timed-out="{{timedOut}}" text="{{verdictText}}" />
 </view>
