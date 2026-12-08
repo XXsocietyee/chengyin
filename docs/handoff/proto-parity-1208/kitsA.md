@@ -138,7 +138,12 @@
 
 ## 检查结果
 
-@@CHECKS@@
+- **单测(CI,PR #126,head `faa04ac5`)**:20 个「Mini impacted tests」分片 17 绿 3 红。分片 8(`playkit-entrance-motion-contract`)与分片 13(`press-feedback-resolves-contract`)是本 PR 引入的,已在 `58821ab5` 修掉,本地复跑相关契约全绿;分片 12 只红一条 `play-package-split-guard` 预下载上限(1288 过 / 1 败,见下面第 1 条),仍是红的。
+- **本地全量 `npm run test:unit`**:三次都在 `pretest:unit` 的「source changed during generation」上中止(跑的同时工作区在变),没有拿到本地总数;以 CI 分片为准。
+- **`npm run lint`**:exit 0(head `0fe243f3`)。
+- **`bash chengyinhub-xcx/scripts/ds-hardcode-gate.sh --ci`**:exit 0。
+- **`bash ci/xcx-check.sh`**:第 2 轮开始前那一版通过;中途一次红在指认的孤儿 handler `onFlipPrev`(已修,「上一位」按钮按业主 2026-12-07 的决定留着);最后一版的本地结果被随后的 master 合并打断,以 CI 的「Mini program static gates」为准。
+- **包体积(`package-graph.estimate`,合入 master `4c276540` 后)**:`pages/playkit` 799320 字节,master 751158,**+48162 字节(约 +47KB)**;`pages/play` 1958030 对 1958952(−0.9KB)。没有新增图片。
 
 ## 对主车道 games-r1 热力图(FEEDBACK-games-r1.md)的回应
 
@@ -151,7 +156,7 @@
 
 ## 需要主车道决定
 
-1. **预下载上限(现在是红的)**:`play-package-split-guard`「预下载…每页合计 est < 2MB」—— `pages/topic/index/index` 预下载 `subpackageMember + pages/playkit`,master 只剩约 36KB 余量,本分支 `pages/playkit` 比 master 多约 @@DELTA@@KB,合计越线。增长摊在三十来个文件上(最大一处 5.6KB),删不出十几 KB 而不回退已移植的样式;简报给的 +150KB 与这条上限冲突,请在集成时一并定(拆包 / 调预下载 / 重设基线)。
+1. **预下载上限(现在是红的)**:`play-package-split-guard`「预下载…每页合计 est < 2MB」—— `pages/topic/index/index` 预下载 `subpackageMember + pages/playkit`,master 只剩约 36KB 余量,本分支 `pages/playkit` 比 master 多约 47KB,合计越线。增长摊在三十来个文件上(最大一处 5.6KB),删不出十几 KB 而不回退已移植的样式;简报给的 +150KB 与这条上限冲突,请在集成时一并定(拆包 / 调预下载 / 重设基线)。
 2. 到站「双震」(`pages/play/index.js:8142`)与台面 `win()` 的一下,和原型「判对只震一组」冲突(见第 2 轮表)。
 3. classify:原型最后一放即判、错了重置;这里保留「分好了」提交,免得误触烧服务端次数。
 4. accusation:原型结案后把卡收成「结案 · 名字」,会盖掉作者写的结局段,未搬。
