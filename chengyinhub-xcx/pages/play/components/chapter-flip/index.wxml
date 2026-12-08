@@ -5,9 +5,18 @@
     <view class="cf__halo" style="{{ambient.haloStyle}}"></view>
     <view wx:for="{{ambient.sparks}}" wx:key="i" class="cf__spl cf__spl-{{item.i}}" style="left:{{item.left}}%;top:{{item.top}}px;"></view>
   </view>
-  <!-- xfer-20261207 圣诞门:一块毛衣针织面从底边翻起来(card 外的 this.animate 只动 transform / opacity),上下各一道费尔岛色带 -->
-  <view class="cf__knit {{knitIn ? 'is-in' : ''}}" wx:if="{{variant === 'knit'}}" aria-hidden="true"><view class="cf__band"></view><view class="cf__band cf__band--b"></view></view>
+  <!-- proto-gates-1208 圣诞开场(原型 xmasgame.js xmFlipUp):整块毛衣针织面从底边翻起(1.1s,this.animate 只动 transform / opacity),上下各一条 160px 的费尔岛花带,
+       落定后标题卡浮上、0.4s 后「出发」亮起;2.6s 或点一下,针织面向后翻走(0.52s),接着才是这一章的门。只在第一章出;雪在画布上,落在标题卡下面 -->
+  <view class="cf__knit {{knitIn ? 'is-in' : ''}}" wx:if="{{variant === 'knit'}}" aria-hidden="true">
+    <image wx:if="{{knit.fabric}}" class="cf__kfab" src="{{knit.fabric}}" mode="aspectFill" />
+    <view class="cf__band"><image wx:if="{{knit.band}}" class="cf__kband" src="{{knit.band}}" mode="aspectFill" /></view>
+    <view class="cf__band cf__band--b"><image wx:if="{{knit.band}}" class="cf__kband" src="{{knit.band}}" mode="aspectFill" /></view>
+  </view>
   <canvas type="2d" id="cf" class="cf__fx" aria-hidden="true"></canvas>
+  <block wx:if="{{variant === 'knit' && knit}}">
+    <view class="xflip__t {{knit.t ? 'on' : ''}}"><text class="xflip__tb">{{knit.title}}</text><text class="xflip__ts" wx:if="{{knit.sub}}">{{knit.sub}}</text></view>
+    <view class="xflip__go {{knit.go ? 'on' : ''}}" catchtap="onKnitGo" aria-role="button" aria-label="出发" hover-class="cf-pressed" hover-stay-time="80">出发</view>
+  </block>
   <!-- proto-gates-1208 四道门的视图层照原型 gates.js / paper.js 逐值移植(开发者工具截不到 canvas,所以形状都在视图上):
        末世 = 天色 .9 盖在 gate__under 上,章号对角擦出,写完整层淡到 .5;纸本 = 毛笔竖写「第N章」+ 白文石印按下;城市 = 5×7 站牌点阵,亮点从下方散点飞入 -->
   <block wx:if="{{fogView}}">

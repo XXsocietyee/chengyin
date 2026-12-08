@@ -77,7 +77,7 @@ function inst(def, props) {
   return c
 }
 
-test('开场屏按外观分流:纸本写字 + 盖印,城市站牌,末世雾,圣诞针织面翻起后才出圆点;星尘转三棱锥', () => {
+test('开场屏按外观分流:纸本写字 + 盖印,城市站牌,末世雾,圣诞针织开场后接三棱锥;星尘转三棱锥', () => {
   const def = load()
   const paper = inst(def, { look: { style: 'PAPER', palette: 'RED' }, faces: [{}, {}, { label: '通关 · 外滩的信' }] })
   paper._v = 'brush'; paper._gateIntro(paper.data.info)
@@ -96,8 +96,15 @@ test('开场屏按外观分流:纸本写字 + 盖印,城市站牌,末世雾,圣�
   assert.ok(fog._fog && fog._fog.pts.length > 0 && fog._fog.done)
   assert.match(fog.data.fogView.bg, /rgba\(\d+,\d+,\d+,\.9\)/, '原型:天色以 .9 盖在 gate__under 上')
   assert.equal(G.fogSkyFor({ palette: 'RED' }, '')[0], '#7C98B6', '原型 weather.js:红 = 雨')
-  const xmas = inst(def, { look: { style: 'STARDUST', palette: 'XMAS' } }); xmas._v = 'knit'; xmas._gateIntro(xmas.data.info)
-  assert.equal(xmas.data.knitIn, true); assert.ok(xmas.assembled && xmas.assembled.dots, '减动效:针织面直接在,圆点直接落位')
+  // proto-gates-1208:原型 xmStart = xmFlipUp(针织开场 + 标题卡 + 出发)→ chapterGate(星尘三棱锥);所以圣诞不再是「针织面 + 圆点章号」,第二章起直接三棱锥
+  const xmas = inst(def, { look: { style: 'STARDUST', palette: 'XMAS' }, info: { number: '01', title: '外滩' }, faces: [{}, { cover: 'c' }, { label: '通关 · 圣诞寻树 · 上海 · 南京西路' }] }); xmas._v = 'knit'; xmas._at = () => {}; xmas._toStart(false)
+  assert.equal(xmas._stage, 'knit'); assert.equal(xmas.data.knitIn, true)
+  assert.deepEqual([xmas.data.knit.title, xmas.data.knit.sub, xmas.data['knit.t']], ['圣诞寻树', '上海 · 南京西路', true], '减动效:针织面直接在,标题卡直接出')
+  assert.match(xmas.data.knit.band, /upload\/xfer-20261208\/gates\/xmas-knit-band\.jpg$/)
+  clearTimeout(xmas._knitAuto); xmas.onTap()
+  assert.equal(xmas._v, 'pyramid', '翻走以后接三棱锥门'); assert.ok(xmas.data.pyr && !xmas.assembled, '不再落圆点章号')
+  const xmas2 = inst(def, { look: { style: 'STARDUST', palette: 'XMAS' }, faces: [{ cover: 'p' }, { cover: 'c' }, { cover: 't' }] }); xmas2._v = 'knit'; xmas2._at = () => {}; xmas2._toStart(false)
+  assert.equal(xmas2.data.knit, null); assert.equal(xmas2._v, 'pyramid', '第三章:不再出开场,直接三棱锥')
   // xfer-gates:业主「和 HTML 一模一样」—— 星尘门是真 CSS 3D 三棱锥(原型 prism.js),不再是画布 2D 投影;转动交给 gate-prism.wxs
   const star = inst(def, { look: { style: 'STARDUST' }, faces: [{ cover: 'p' }, { cover: 'c' }, { cover: 't' }] }); star._v = 'pyramid'; star._showScene = () => { star.shown = true }; star._at = () => {}; star._gateIntro(star.data.info)
   assert.ok(!star.shown, '不再画画布三棱锥')

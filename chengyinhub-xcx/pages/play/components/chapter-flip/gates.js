@@ -6,7 +6,7 @@
  *   城市  → board:  站牌式 5×7 大点阵章节号,暗格也画出来
  *   纸本  → brush:  「第N章」毛笔竖写(每字 620ms、间隔 520ms),再按上一方白文石印(原型 paper.js 覆盖了 gates.js 的折信)
  *   末世  → fog:    一层本天气的天色,章节号像闪电一样被写出,然后雾散一半
- *   圣诞  → knit:   一块毛衣针织面从底边翻起来(只用 transform),雪落,章节号用暖金圆点
+ *   圣诞  → knit:   只在第一章:整块毛衣针织面从底边翻起(原型 xmFlipUp)、标题卡 +「出发」,翻走以后接星尘三棱锥(原型 xmStart → chapterGate);之后各章直接是三棱锥
  *   老主题 / 没配外观 → dots:原来的圆点章节号 */
 
 /** look = { style, palette, legacy }。四档外观各走自己的门,不掉回圆点;没配 style / 老主题才是 dots。圣诞仍是针织翻面,不改成逐行织。 */
@@ -96,6 +96,14 @@ function brushProgress(i, elapsed, per, start, reduced) {
   return t < 0 ? 0 : t > 1 ? 1 : t;
 }
 
+/* 圣诞开场的两张针织图(原型 xmas.js knitFabric 导出;仓库根 assets/xfer-20261208/gates/,清单 docs/handoff/xfer-20261208-oss-manifest-gates.json) */
+const KNIT_BASE = 'https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/xfer-20261208/gates/';
+const KNIT = { fabric: KNIT_BASE + 'xmas-knit-fabric.jpg', band: KNIT_BASE + 'xmas-knit-band.jpg', up: 1100, go: 400, hold: 2600, holdReduced: 2400, away: 520 };
+/** 圣诞开场标题卡:主题名按「 · 」拆,第一段是大字,其余是小字(原型:'圣诞颂歌' / 城市 · 路线) */
+function knitTitle(topicName, fallback) {
+  const parts = String(topicName || '').split(/\s*·\s*/).filter(Boolean);
+  return { title: parts[0] || String(fallback || ''), sub: parts.slice(1).join(' · ') };
+}
 /** 「第N章」几个字(原型 '第' + chapterNo(ci) + '章') */
 function brushChars(n) { return Array.from('第' + chineseNo(Math.max(1, n || 1)) + '章'); }
 /** 纸本门的时刻(原型 paper.js gatePaper):第 i 字 300 + i·520 起写、写 620;印 300 + 字数·520 + 200 按下;章首 +900 */
@@ -171,4 +179,4 @@ function drawDust(ctx, f, now) {
   return t < f.ms + 6000;
 }
 
-module.exports = { brushChars, brushTimes, sealLayout, boardScatter, FOG, captionAt, variantFor, chineseNo, boardPoints, drawSeal, fogSky, fogSkyFor, brushProgress, FONT, prismGeom, prismLayout, prismMotion, dustField, drawDust };
+module.exports = { KNIT, knitTitle, brushChars, brushTimes, sealLayout, boardScatter, FOG, captionAt, variantFor, chineseNo, boardPoints, drawSeal, fogSky, fogSkyFor, brushProgress, FONT, prismGeom, prismLayout, prismMotion, dustField, drawDust };

@@ -69,7 +69,7 @@ Component({
   },
   data: { ambient: null, copy: null, quiet: false, cta: false, out: false, endCard: null, endIn: false, endOut: false, endStats: [], start: false, startIn: false,
     variant: 'dots', pre: false, knitIn: false, pyr: null, prism: null, pyrIn: false, cap: null, capIn: false, souvenir: null, souvenirOn: false, souvenirIn: false, souvenirBack: false,
-    gp: null, fogView: null, boardView: null, sheet: null, tilt: '', recap: false, recapOn: false },
+    gp: null, fogView: null, boardView: null, sheet: null, tilt: '', recap: false, recapOn: false, knit: null },
   lifetimes: {
     // xfer-gates:有外观的章节门像原型 .gate 一样先透明、再 1s 淡入(.on);老主题圆点门不变
     attached() {
@@ -106,6 +106,7 @@ Component({
     _clear() {
       (this._timers || []).forEach(clearTimeout); this._timers = [];
       clearInterval(this._decodeTimer); this._decodeTimer = 0;
+      clearTimeout(this._knitAuto); this._knitAuto = 0;
       if (this._cv && this._raf) this._cv.cancelAnimationFrame(this._raf);
       this._raf = 0;
       clearTimeout(this._slowT); this._slowT = 0;
@@ -198,8 +199,13 @@ Component({
     /** 章节开始屏:星点锁成方块章节号(序章没有数字),章眉 / 章名 / 说明 / 数据逐字解码,「读下去」亮起;点了才进。 */
     _toStart(fromEnd) {
       if (this._stage === 'start' || this._gone) return;
-      this._stage = 'start';
       const info = this.data.info || {};
+      // 圣诞(原型 xmStart):第一章先出针织开场,翻走以后才是门;门本身就是星尘三棱锥
+      if (this._v === 'knit' && this.data.mode === 'gate') {
+        if ((parseInt(info.number, 10) || 0) <= 1 && !this._knitDone) { this._knitOpen(info); return; }
+        this._v = 'pyramid'; this.setData({ variant: 'pyramid', knitIn: false, knit: null });
+      }
+      this._stage = 'start';
       if (this._ctx && info.number) this._gateIntro(info);
       this.setData({ start: true });
       // parity-20261207:有外观的章节门用原型的章首(gates.js gateCaption):第N章 · M 站 / 章名 / 说明 / 开始阅读;出现时刻跟原型每道门一致
@@ -267,6 +273,7 @@ Component({
       if (this.data.mode !== 'gate') return;
       if (this._stage === 'end') { (this._timers || []).forEach(clearTimeout); this._timers = []; this._dissolve(); return; }
       if (this._stage === 'dissolve') return;
+      if (this._stage === 'knit') { this._knitLeave(); return; }
       this._continue();
     },
     /** 通关过场途中点一下:不等转完 / 炸完,直接落到通关卡(标志拼好、文字落定、按钮可点);卡已立起时不响应。 */
@@ -547,6 +554,35 @@ Component({
 
     // ---------- xfer-20261207:每种外观一道章节门(gates.js)----------
     /** 开场屏的「这一章」时刻:按外观分流;老主题仍是圆点章节号。 */
+    /** 圣诞开场(原型 xmFlipUp):针织面翻起 1.1s → 标题卡 → 0.4s 后「出发」→ 2.6s 或点一下翻走 0.52s → 回到 _toStart 出门 */
+    _knitOpen(info) {
+      this._stage = 'knit';
+      const rm = !!this.data.reducedMotion, K = G.KNIT;
+      const name = String(((this.data.faces || [])[2] || {}).label || '').replace(/^通关\s*·\s*/, '');
+      const tt = G.knitTitle(name, info.title);
+      this._flakes = Array.from({ length: 80 }, () => ({ x: Math.random() * this._W, y: Math.random() * this._H, z: 0.3 + Math.random() * 0.7 }));
+      const shown = () => {
+        if (this._gone || this._stage !== 'knit') return;
+        if (!rm && wx.vibrateShort) wx.vibrateShort({ type: 'light' });
+        this.setData({ 'knit.t': true });
+        this._at(() => this.setData({ 'knit.go': true }), K.go);
+        this._knitAuto = setTimeout(() => this._knitLeave(), rm ? K.holdReduced : K.hold);
+      };
+      this.setData({ knit: { fabric: K.fabric, band: K.band, title: tt.title, sub: tt.sub, t: false, go: false }, knitIn: true }, () => {
+        if (rm || typeof this.animate !== 'function') { shown(); return; }
+        const ease = 'cubic-bezier(.2,.8,.2,1)';
+        this.animate('.cf__knit', [{ offset: 0, rotateX: -88, opacity: 0.2, ease }, { offset: 0.78, rotateX: 8, opacity: 1, ease }, { offset: 1, rotateX: 0, opacity: 1 }], K.up, shown);
+      });
+    },
+    _knitLeave() {
+      if (this._gone || this._stage !== 'knit' || this._knitGone) return;
+      this._knitGone = true; clearTimeout(this._knitAuto);
+      this.setData({ 'knit.t': false, 'knit.go': false });
+      const done = () => { if (this._gone) return; this._knitDone = true; this._stage = ''; this._toStart(false); };
+      if (this.data.reducedMotion || typeof this.animate !== 'function') { done(); return; }
+      this.animate('.cf__knit', [{ offset: 0, rotateX: 0, opacity: 1, ease: 'cubic-bezier(.6,0,.8,.4)' }, { offset: 1, rotateX: 80, opacity: 0 }], G.KNIT.away, done);
+    },
+    onKnitGo() { this._knitLeave(); },
     _gateIntro(info) {
       const S = this._S, v = this._v, rm = !!this.data.reducedMotion, now = Date.now();
       if (v === 'pyramid') {
@@ -605,19 +641,6 @@ Component({
           pts.sort((a, b) => (a[1] - b[1]) * 0.6 + (a[0] - b[0]) * 0.4);
         } catch (e) { layer = null; pts = []; }
         if (layer) this._fog = { layer, pts, i: pts.length, t0: now, done: true, clearAt: 0 };
-        return;
-      }
-      if (v === 'knit') {
-        // 圣诞:毛衣针织面从底边翻起(this.animate 只动 transform / opacity),随后暖金圆点章节号就位
-        this._flakes = Array.from({ length: 80 }, () => ({ x: Math.random() * this._W, y: Math.random() * this._H, z: 0.3 + Math.random() * 0.7 }));
-        if (rm || typeof this.animate !== 'function') { this.setData({ knitIn: true }); this._assemble({ text: info.number, top: 150 * S, dots: true }); return; }
-        this.setData({ knitIn: true }, () => {
-          this.animate('.cf__knit', [{ offset: 0, rotateX: -88, opacity: 0.2, ease: 'cubic-bezier(.2,.8,.2,1)' }, { offset: 0.78, rotateX: 8, opacity: 1, ease: 'cubic-bezier(.2,.8,.2,1)' }, { offset: 1, rotateX: 0, opacity: 1 }], 1100, () => {
-            if (this._gone) return;
-            wx.vibrateShort({ type: 'light' });
-            this._assemble({ text: info.number, top: 150 * S, dots: true });
-          });
-        });
         return;
       }
       this._assemble({ text: info.number, top: 150 * S, dots: true });

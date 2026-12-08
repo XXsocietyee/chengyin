@@ -93,13 +93,24 @@
 /* ===== xfer-20261207 每种外观一道章节门(gates.js)与通关纪念卡(card.wxs)。只用 transform / opacity / 画布,不加关键帧 ===== */
 /* 纸本门:页面就是本档那张纸 */
 .cf--v-brush.cf--gate { background-image: var(--lk-tex, none); }
-/* 圣诞门:针织面绕底边翻起(this.animate 驱动;落定态由 is-in 给) */
-.cf--v-knit { perspective: 1800rpx; }
+/* proto-gates-1208 圣诞开场(原型 xmasgame.css:197-208 / 282 .xflip*,390 宽稿 ×750/390):底色 #0B1026,针织面绕底边翻起(perspective 900px),
+   花带 160px 高(上 96px、下 150px,下面那条上下翻转);标题卡 38% 高、左右 36px;「出发」左右 28px、底 56px、高 52px */
+.cf--v-knit { perspective: 1731rpx; }
+.cf--v-knit.cf--gate { background: #0B1026; } /* ds-ok 原型 .xflip */
 .cf__knit { position: absolute; left: 0; top: 0; right: 0; bottom: 0; transform-origin: 50% 100%; backface-visibility: hidden; -webkit-backface-visibility: hidden; opacity: 0; background: var(--lk-tex, linear-gradient(#1F2B5E, #18234D)); } /* ds-ok 回落藏青 */
 .cf__knit.is-in { opacity: 1; }
-.cf__band { position: absolute; left: 0; right: 0; top: calc(env(safe-area-inset-top) + 192rpx); height: 60rpx; opacity: .7;
-  background: repeating-linear-gradient(90deg, #B8333A 0 18rpx, #EFE7D6 18rpx 24rpx) 0 0 / 100% 20rpx no-repeat, repeating-linear-gradient(90deg, #EFE7D6 0 6rpx, transparent 6rpx 24rpx) 0 36rpx / 100% 8rpx no-repeat; } /* ds-ok 费尔岛色带 */
-.cf__band--b { top: auto; bottom: calc(300rpx + env(safe-area-inset-bottom)); transform: scaleY(-1); }
+.cf__kfab { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
+.cf__band { position: absolute; left: 0; right: 0; top: calc(env(safe-area-inset-top) + 185rpx); height: 308rpx; overflow: hidden;
+  background: repeating-linear-gradient(90deg, #B8333A 0 18rpx, #EFE7D6 18rpx 24rpx) 0 0 / 100% 46rpx no-repeat, repeating-linear-gradient(90deg, #B8333A 0 18rpx, #EFE7D6 18rpx 24rpx) 0 100% / 100% 46rpx no-repeat; } /* ds-ok 花带图没到时的两道红边 */
+.cf__kband { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
+.cf__band--b { top: auto; bottom: calc(288rpx + env(safe-area-inset-bottom)); transform: scaleY(-1); }
+.xflip__t { position: absolute; left: 69rpx; right: 69rpx; top: 38%; z-index: 2; padding: 42rpx 35rpx 38rpx; border-radius: 46rpx; background: rgba(10,14,36,.82); box-shadow: 0 35rpx 77rpx rgba(0,0,0,.35); text-align: center; color: #F7F3EA; opacity: 0; transform: translateY(23rpx); transition: opacity .7s, transform .7s; pointer-events: none; } /* ds-ok 原型 .xflip__t */
+.xflip__t.on { opacity: 1; transform: none; }
+.xflip__tb { display: block; font-size: 69rpx; line-height: 1.2; font-weight: 700; letter-spacing: .08em; text-shadow: 0 6rpx 35rpx rgba(0,0,0,.55); } /* ds-ok 原型 .xflip__t b 36px */
+.xflip__ts { display: block; margin-top: 19rpx; font-size: 29rpx; line-height: 1.5; font-weight: 500; color: rgba(247,243,234,.85); } /* ds-ok 原型 .xflip__t span 15px */
+.xflip__go { position: absolute; left: 54rpx; right: 54rpx; bottom: calc(108rpx + env(safe-area-inset-bottom)); z-index: 2; height: 100rpx; border-radius: 50rpx; display: flex; align-items: center; justify-content: center; background: #F7F1E3; color: #121833; font-size: 31rpx; line-height: 1; font-weight: 700; opacity: 0; transition: opacity .5s; } /* ds-ok 原型 .xflip__go */
+.xflip__go.on { opacity: 1; }
+.cf--reduced .xflip__t, .cf--reduced .xflip__go { transition: none; }
 .cf--reduced .cf__knit { opacity: 1; }
 
 /* 通关纪念卡 —— xfer-gates 1:1 原型 v4.css .fin2 .sc__top / .sc / .sc__card / .sc__face / .sc__img / .sc__body / .sc__k / .sc__t / .sc__e /
