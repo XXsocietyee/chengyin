@@ -17,6 +17,7 @@
 .pb-st { position: relative; display: grid; grid-template-columns: auto 1fr; align-items: center; column-gap: 12rpx; row-gap: 4rpx; min-height: 112rpx; box-sizing: border-box; padding: 17rpx 23rpx 23rpx; border-radius: 31rpx; background: rgba(var(--pb-grey), .12); color: var(--pb-mute); } /* ds-ok 原型 .sh .stats__c 16px */
 .pb-st__ic { width: 33rpx; height: 33rpx; }
 .pb-st__v { font-size: 37rpx; font-weight: 700; line-height: 1; color: var(--pb-ink); font-variant-numeric: tabular-nums; } /* ds-ok 原型 19px */
+.pb-st.is-off { opacity: .55; }
 .pb-st.is-low .pb-st__v { color: var(--cy-color-status-danger); }
 .pb-st__n { grid-column: 1 / -1; font-size: 23rpx; font-weight: 500; line-height: 1.2; } /* ds-ok 原型 12px */
 .pb-st__bar { position: absolute; left: 23rpx; right: 23rpx; bottom: 10rpx; height: 4rpx; border-radius: 2rpx; overflow: hidden; background: rgba(var(--pb-grey), .35); } /* ds-ok 原型 .stats__c i */

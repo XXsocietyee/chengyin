@@ -221,3 +221,66 @@ test('剧情全文卡:带外观时用本外观的底部卡材质,从按下的那
     assert.deepEqual([plain.data.on, plain.data.kind, plain.data.cmd], [true, 'base', ''], '没有外观:保持原来的全屏叙事页')
   } finally { global.Component = saved.Component; global.getCurrentPages = saved.getCurrentPages }
 })
+
+// ---------- 第二轮(lead DevTools 反馈 r2 + AUDIT AU-07 / AU-09 / AU-X5 / AU-X6 / AU-B7) ----------
+test('r2 游玩工具:行按原型 openTools 排 —— 音乐/旁白卡 → 圆角卡一列 → 主题名 → 普通行 → 设置 → 回到主题列表;处理函数与行号不动', () => {
+  const wxml = read('pages/play/index.wxml')
+  const a = wxml.indexOf('<tools-sheet wx:if'); const blk = wxml.slice(a, wxml.indexOf('</tools-sheet>', a))
+  const tagOf = (needle) => { const i = blk.indexOf(needle); assert.ok(i > 0, needle); const m = /data-t="(\w+)"/.exec(blk.slice(i, i + 900)); return m && m[1] }
+  assert.deepEqual(['onRunToggleFromTools', 'openStackOrChaptersFromTools', 'openRightsFromTools', 'openBoardFromTools'].map((h) => tagOf('bindtap="' + h + '"')), ['c2', 'c3', 'c5', 'c8'])
+  assert.equal(tagOf('bindtap="leadUnlockFromTools"'), 'c0', '领队的行仍在最上面')
+  assert.equal(tagOf('bindtap="onScanArriveFromTools"'), 'l2', '原型没有的真实功能留在列表靠后,不删')
+  assert.equal((blk.match(/bindtap="onLocationRowTap"[^>]*data-t="c6"/g) || []).length, 2)
+  assert.equal((blk.match(/bindtap="onLocationRowTap"[^>]*data-t="c7"/g) || []).length, 1)
+  assert.match(wxml, /bindtap="openJournalFromTools"[^>]*data-t="c4">/)
+  assert.match(wxml, /bindtap="openTicketFromTools"[^>]*data-t="c5">/)
+  const css = read('components/proto-pop/sheet/rows.wxss')
+  const order = (t) => Number(new RegExp('\\.tsh-host \\.drow\\[data-t="' + t + '"\\] \\{ order: (-?\\d+);').exec(css)[1])
+  const seq = ['c0', 'c2', 'c3', 'c4', 'c6', 'c7', 'c8'].map(order)
+  assert.deepEqual(seq, seq.slice().sort((x, y) => x - y), '卡的先后与原型一致')
+  assert.ok(Number(/\.tsh-host \.tsh-shelf \{ order: (-?\d+);/.exec(css)[1]) < order('c2') && order('c0') < Number(/\.tsh-host \.tsh-shelf \{ order: (-?\d+);/.exec(css)[1]))
+  assert.match(css, /\.tsh-host \.drow\[data-t\^="c"\] \{ order: -5; margin: 0 0 15rpx; padding: 23rpx 27rpx;[^}]*border-radius: 35rpx; background: rgba\(127,127,127,\.12\);/)
+  const own = read('pages/play/components/tools-sheet/index.wxss')
+  assert.match(own, /\.tsh-h2 \{ order: -1;/); assert.match(own, /\.tsh-row \{ order: 3; \}/); assert.match(own, /\.tsh-row--leave \{ order: 4; \}/)
+  const tw = read('pages/play/components/tools-sheet/index.wxml')
+  assert.ok(tw.indexOf('class="tsh-h2"') < tw.indexOf('catchtap="openSettings"') && tw.indexOf('catchtap="openSettings"') < tw.indexOf('catchtap="onLeave"'))
+  assert.match(read('pages/play/components/tools-sheet/index.js'), /title: '回到主题列表？', content: '进度会保存在这一站，回来时从这里继续。', cancelText: '留在故事里', confirmText: '回到主题'/)
+})
+
+test('r2 背包:顶上恒有三格(生命值 / 体力 / 幸运值);这条线没开的一项写「—」,不编数字', () => {
+  const pb = require('../../pages/playkit/components/proto-bag/index.js')
+  assert.deepEqual(pb.statModel([], null).map((r) => [r.key, r.name, r.value, r.off]), [['hp', '生命值', '—', true], ['stamina', '体力', '—', true], ['luck', '幸运值', '—', true]])
+  const mixed = pb.statModel([{ key: 'luck', name: '运气', value: 3, max: 5 }], { hp: '心' })
+  assert.deepEqual(mixed.map((r) => [r.key, r.name, r.value, !!r.off]), [['hp', '心', '—', true], ['stamina', '体力', '—', true], ['luck', '运气', 3, false]])
+  assert.equal(pb.statModel([{ key: 'hp', value: 1 }]).length, 1, '不传 names 的旧调用不补格')
+  assert.match(read('pages/playkit/components/proto-bag/index.js'), /stats: statModel\(b\.valueRows, b\.names \|\| null\)/)
+})
+
+test('r2 导航弹层:没有烘好的平面图也出(只写站名和定位算得出的距离,不画图、不估);AU-B7 弹层开着时返回键先关这一层', () => {
+  const fly = read('pages/play/utils/play-fly.js')
+  assert.match(fly, /if \(!L \|\| !L\.img\) \{ this\.setData\(\{ mapPopup: \{ show: true, info: mapPopupPlain\(node, si,/)
+  let def = null
+  const saved = { Component: global.Component, getCurrentPages: global.getCurrentPages }
+  global.Component = (d) => { def = d }; global.getCurrentPages = () => []
+  try {
+    delete require.cache[require.resolve('../../pages/play/components/map-popup/index.js')]
+    require('../../pages/play/components/map-popup/index.js')
+    const c = Object.assign({ data: Object.assign({}, def.data), setData(o) { Object.assign(this.data, o) } }, def.methods)
+    c._plain({ si: 1, plain: true, stop: { num: 2, name: '老银行', m: 210, min: 3 } })
+    assert.deepEqual([c.data.title, c.data.turn, c.data.sub, c.data.left, c.data.eta, c.data.map], ['导航 · 第 2 站', '210 米后到达', '老银行', '210 米', '约 3 分钟 · 老银行', ''])
+    c._plain({ si: 0, plain: true, stop: { num: 1, name: '老银行', m: 0, min: 0 } })
+    assert.deepEqual([c.data.turn, c.data.left, c.data.eta], ['前往下一站', '', '老银行'], '没有定位:不写距离')
+  } finally { global.Component = saved.Component; global.getCurrentPages = saved.getCurrentPages }
+  assert.match(read('pages/play/components/map-popup/index.wxml'), /<view class="mapv" wx:if="\{\{map\}\}"/)
+  assert.match(read('components/proto-pop/index.wxml'), /<cy-back-guard show="\{\{show\}\}" bind:back="onBack" \/>/)
+  assert.match(read('components/proto-pop/sheet/index.wxml'), /<cy-back-guard show="\{\{show && !out\}\}" bind:back="onBack" \/>/)
+  assert.match(read('pages/play/components/story-sheet/index.wxml'), /<cy-back-guard show="\{\{show\}\}" bind:back="onClose" \/>/)
+})
+
+test('AU-09 轻提示:带外观的游玩页按原型 .toast(600 / 行高 1.5 / 只淡入);别处的 cy-toast 不变', () => {
+  const css = read('components/cy/toast/index.wxss')
+  assert.match(css, /line-height: var\(--cy-toast-lh, 1\.4\);/)
+  assert.match(css, /font-weight: var\(--cy-toast-weight, inherit\);/)
+  assert.match(css, /transform: translate\(-50%, var\(--cy-toast-rise, 16rpx\)\);/)
+  assert.match(read('components/proto-pop/sheet/rows.wxss'), /\[class\*="look--"\] #cy-toast \{[^}]*--cy-toast-weight: 600; --cy-toast-lh: 1\.5; --cy-toast-rise: 0rpx; \}/)
+})

@@ -41,8 +41,9 @@ Component({
   data: { on: false, out: false, follow: true, map: '', turn: '', sub: '', left: '', eta: '', arr: 's', title: '', kind: 'base', light: false, rough: [] },
   observers: {
     info(v) {
-      if (!v || !v.layout) return;
-      try { this._paint(); } catch (e) { this._err = String(e && e.message || e); }
+      if (!v || (!v.layout && !v.plain)) return;
+      if (v.plain) this._plain(v);   // 没有平面图:只写站名和拿得到的距离,不画图
+      else { try { this._paint(); } catch (e) { this._err = String(e && e.message || e); } }
       if (this.data.on || this._closing) return;
       if (this._arm) clearTimeout(this._arm);
       this._arm = setTimeout(() => { this._arm = null; if (!this._closing) this.setData({ on: true }); }, 30);
@@ -59,6 +60,14 @@ Component({
     detached() { if (this._arm) clearTimeout(this._arm); if (this._leave) clearTimeout(this._leave); this._arm = this._leave = null; },
   },
   methods: {
+    _plain(v) {
+      const st = v.stop || {}; const m = Number(st.m) || 0;
+      this.setData({
+        map: '', title: '导航 · 第 ' + (st.num || v.si + 1) + ' 站', arr: m > 0 ? 'end' : 's',
+        turn: m > 0 ? m + ' 米后到达' : '前往下一站', sub: st.name || '',
+        left: m > 0 ? m + ' 米' : '', eta: (m > 0 ? '约 ' + Math.max(1, st.min || 1) + ' 分钟 · ' : '') + (st.name || ''),
+      });
+    },
     _paint() { loadImg(this.data.info.imgSrc, (img) => { try { this._draw(img); } catch (e) { this._err = String(e && e.message || e); } }); },
     _draw(img) {
       const v = this.data.info; const L = v.layout; const st = v.stop || {};

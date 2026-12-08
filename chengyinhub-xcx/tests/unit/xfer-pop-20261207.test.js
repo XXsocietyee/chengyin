@@ -202,7 +202,8 @@ test('游玩页:右上角「更多」角菜单换成原型 openTools 底部卡,�
   // 工具卡是主包通用底部卡的薄壳(游玩分包 est 余量只够一层壳),没有按下记录时从右上角 ⋯ 长出来。
   // 设置是另一张卡,工具单里多了进入设置的一行,所以 <slot /> 后面还有这一行,不再紧挨 </proto-sheet>。
   const tools = read('pages/play/components/tools-sheet/index.wxml')
-  assert.match(tools, /<proto-sheet show="\{\{show\}\}" out="\{\{out\}\}" look="\{\{look\}\}" kicker="游玩工具" title="\{\{title\}\}" anchor="\.fx-story__act, \.fx-lhd__more"[^>]*><slot \/><view class="tsh-row"[^>]*catchtap="openSettings"/)
+  // proto/pop-1208 r2:原型 openTools 的主题名排在圆角卡之后、普通行之前,所以不再交给卡头,改由 <slot /> 后的 .tsh-h2 按 order 排进列表
+  assert.match(tools, /<proto-sheet show="\{\{show\}\}" out="\{\{out\}\}" look="\{\{look\}\}" kicker="游玩工具" anchor="\.fx-story__act, \.fx-lhd__more"[^>]*><slot \/><text wx:if="\{\{title\}\}" class="tsh-h2">\{\{title\}\}<\/text><view class="tsh-row"[^>]*catchtap="openSettings"/)
   assert.match(tools, /<proto-sheet show="\{\{settingsOn\}\}"[^>]*kicker="设置" title="游玩设置"/)
   // 整页按下弹簧 + 弹层起点
   assert.match(wxml, /<wxs src="\.\.\/\.\.\/utils\/wxs\/press\.wxs" module="press" \/>/)

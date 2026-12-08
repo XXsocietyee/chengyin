@@ -16,3 +16,8 @@
 .tsh-sw.is-on .tsh-sw__i { transform: translateX(35rpx); background: #FFFFFF; } /* ds-ok */
 .tsh-swrow.is-rm .tsh-sw,
 .tsh-swrow.is-rm .tsh-sw__i { transition: none; }
+
+/* 原型 openTools:主题名在那一列圆角卡之后、普通行之前;设置 / 回到主题列表是最后两行(顺序用 order,行由 rows.wxss 排在前后) */
+.tsh-h2 { order: -1; display: block; margin: 0 0 15rpx; font-weight: 700; font-size: 40rpx; line-height: 1.38; color: inherit; } /* ds-ok 原型 .sh h2 21px / 下 8px */
+.tsh-row { order: 3; }
+.tsh-row--leave { order: 4; }

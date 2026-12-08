@@ -91,13 +91,23 @@ function stampModel(nodes, lookClass, city) {
 }
 
 /** themeBag.valueRows → 三格读数卡(原型顺序:生命值 / 体力 / 幸运值) */
-function statModel(rows) {
-  return (Array.isArray(rows) ? rows : []).slice().sort((a, b) => (a.key in STAT_ORDER ? STAT_ORDER[a.key] : 9) - (b.key in STAT_ORDER ? STAT_ORDER[b.key] : 9)).slice(0, 3).map((r) => {
+function statModel(rows, names) {
+  const list = (Array.isArray(rows) ? rows : []).slice().sort((a, b) => (a.key in STAT_ORDER ? STAT_ORDER[a.key] : 9) - (b.key in STAT_ORDER ? STAT_ORDER[b.key] : 9)).slice(0, 3).map((r) => {
     const v = Number(r.value) || 0, m = Number(r.max) > 0 ? Number(r.max) : 0;
     const p = m ? Math.max(0, Math.min(1, v / m)) : 1;
     const ic = STAT_IC[r.key] || 'luck';
     return { key: r.key, ic, src: STAT_SRC[ic], name: r.name, value: v, max: m, p: p.toFixed(3), low: m > 0 && p <= 0.25 };
   });
+  /* 原型 stats.js statsStrip:背包顶上恒有三格(生命值 / 体力 / 幸运值)。这条线没开的那一项也占一格,数值写「—」、条是空的 —— 不编数字。 */
+  if (names !== undefined) {
+    const n = names || {};
+    [['hp', n.hp || '生命值'], ['stamina', n.stamina || '体力'], ['luck', n.luck || '幸运值']].forEach(([key, name]) => {
+      if (list.length >= 3 || list.some((r) => STAT_IC[r.key] === STAT_IC[key])) return;
+      list.push({ key, ic: STAT_IC[key], src: STAT_SRC[STAT_IC[key]], name, value: '—', max: 0, p: '0', low: false, off: true });
+    });
+    list.sort((a, b) => (a.key in STAT_ORDER ? STAT_ORDER[a.key] : 9) - (b.key in STAT_ORDER ? STAT_ORDER[b.key] : 9));
+  }
+  return list;
 }
 
 /** 格子:有容量按容量画(最多 24 格,原型 6 格);没有容量按件数补满整行,至少两行 */
@@ -133,7 +143,7 @@ if (typeof Component === 'function') Component({
       const pips = [];
       if (cap > 0 && cap <= 24) for (let i = 0; i < cap; i++) pips.push(i < used);
       const detail = this.data.detail && items.find((it) => it.id === this.data.detail.id) || null;
-      this.setData({ stats: statModel(b.valueRows), stamps: stampModel(nodes, lookClass, city), empties: slotModel(items, cap), pips, detail });
+      this.setData({ stats: statModel(b.valueRows, b.names || null), stamps: stampModel(nodes, lookClass, city), empties: slotModel(items, cap), pips, detail });
     },
     show(v) { if (this._attached) this._syncSheet(!!v); },
     'tab, tabs': function (tab, tabs) {

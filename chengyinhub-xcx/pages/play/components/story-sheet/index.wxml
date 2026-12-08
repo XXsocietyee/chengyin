@@ -23,3 +23,4 @@
     </scroll-view>
   </view>
 </view>
+<cy-back-guard show="{{show}}" bind:back="onClose" /><!-- AU-B7:开着时物理返回 / 侧滑先关这一层,不直接离开游玩页 -->

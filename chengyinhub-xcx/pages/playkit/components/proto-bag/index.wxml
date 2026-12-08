@@ -34,7 +34,7 @@
   <view class="pb-top"><text class="pb-k">背包</text><view class="pb-x" bindtap="onClose" aria-role="button" aria-label="关闭背包" hover-class="pb-press" hover-stay-time="80"></view></view>
 
   <view class="pb-stats" wx:if="{{stats.length}}">
-    <view wx:for="{{stats}}" wx:key="key" class="pb-st {{item.low ? 'is-low' : ''}}" aria-label="{{item.name}} {{item.value}}{{item.max ? '，共 ' + item.max : ''}}">
+    <view wx:for="{{stats}}" wx:key="key" class="pb-st {{item.low ? 'is-low' : ''}} {{item.off ? 'is-off' : ''}}" aria-label="{{item.name}}{{item.off ? '，这条线没有' : ' ' + item.value}}{{item.max ? '，共 ' + item.max : ''}}">
       <image class="pb-st__ic" src="{{item.src}}" aria-hidden="true" />
       <text class="pb-st__v">{{item.value}}</text>
       <view class="pb-st__bar" aria-hidden="true"><view class="pb-st__fill" style="transform:scaleX({{item.p}})"></view></view>

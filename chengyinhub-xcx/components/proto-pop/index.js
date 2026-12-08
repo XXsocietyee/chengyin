@@ -65,6 +65,8 @@ Component({
     },
     /* 只认点在遮罩本身(原型 e.target === w),弹窗面上的点按不关 */
     onMask(e) { if (this.data.modal || (e && e.target && e.target.id !== 'ppMask')) return; this.triggerEvent('close', {}); },
+    /* cy-back-guard:安卓物理返回 / iOS 侧滑 = 关这一层(与点 ✕ 同一条路) */
+    onBack() { this.triggerEvent('close', { back: true }); },
     onX() { haptic({ type: 'light', reducedMotion: this.data.reducedMotion }); this.triggerEvent('close', {}); },
     onAct(e) {
       const i = Number(e.currentTarget.dataset.i);

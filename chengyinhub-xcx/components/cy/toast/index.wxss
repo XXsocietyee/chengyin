@@ -17,11 +17,12 @@
   border: 2rpx solid var(--cy-border-card);
   color: var(--cy-text-title);
   font-size: var(--cy-font-body);
-  line-height: 1.4;
+  line-height: var(--cy-toast-lh, 1.4);
+  font-weight: var(--cy-toast-weight, inherit);   /* 带主题外观的游玩页按原型 .toast 给 600 / 1.5 / 只淡入(见 components/proto-pop/sheet/rows.wxss);别处不设,保持原样 */
   pointer-events: none;
   box-shadow: var(--cy-depth-float);
   opacity: 0;
-  transform: translate(-50%, 16rpx);
+  transform: translate(-50%, var(--cy-toast-rise, 16rpx));
   /* 2026-10-23 弹层动效:收起比出现快一档 —— 出现 standard(220)减速收尾,收起 toast-out(150)加速离场。
      起点态(没有 .ct--in)上挂的是收起那条,.ct--in 上挂出现那条:transition 取的是目标态的声明。 */
   transition: opacity var(--cy-motion-toast-out) var(--cy-ease-accelerate), transform var(--cy-motion-toast-out) var(--cy-ease-accelerate);
