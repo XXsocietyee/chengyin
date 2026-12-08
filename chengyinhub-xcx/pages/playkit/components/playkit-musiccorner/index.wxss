@@ -3,63 +3,104 @@
 /* cy-playkit-musiccorner · 治愈音乐角(Figma v5.1,node 47:289)
  * 这一站的玩法就是「什么都不做,听完」——所以主视觉给播放器,不给按钮阵列。 */
 .mc { padding-top: var(--cy-space-2); }
+/* 页标题对着故事流题干 .nx__play .gk__t:22px / 700 / 1.5,下距 18px。本组件吃 playkit.wxss,不在新代裸字号门禁里。 */
+.mc .pk-title {
+  font-size: 42rpx; /* ds-ok 原型 kits 版式 */
+  font-weight: 700;
+  line-height: 1.5;
+  letter-spacing: -.005em;
+  margin-bottom: 35rpx;
+}
 .mc__head {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: var(--cy-space-2);
 }
+/* 原型 .mplayer:灰 12% 底、圆角 24px、间距 14px、内距 14 16 12 14、外边距 4 0 16 */
 .mc__player {
-  position: relative;
-  margin-top: var(--cy-space-3);
-  padding: var(--cy-space-3);
+  margin: 8rpx 0 31rpx;
+  padding: 27rpx 31rpx 23rpx 27rpx;
   display: flex;
   align-items: center;
-  gap: var(--cy-space-3);
+  gap: 27rpx;
+  border: 0;
+  border-radius: 46rpx; /* ds-ok 原型 kits 版式 */
+  background: rgba(127, 127, 127, .12); /* ds-ok 原型 kits 版式 */
 }
 .mc__pause {
   display: flex;
   gap: 8rpx;
 }
 .mc__pause-bar {
-  width: 8rpx;
-  height: 36rpx;
-  border-radius: var(--cy-radius-pill);
-  background: var(--cy-color-playkit-music);
+  width: 12rpx;
+  height: 38rpx;
+  border-radius: 4rpx; /* ds-ok 原型 kits 版式 */
+  background: currentColor;
 }
 .mc__play {
   flex: none;
-  width: 112rpx;
-  height: 112rpx;
+  width: 104rpx;
+  height: 104rpx;
   display: flex;
   align-items: center;
   justify-content: center;
-  border-radius: var(--cy-radius-pill);
-  border: 2rpx solid var(--cy-color-playkit-music);
-  color: var(--cy-color-text-primary);
+  border: 0;
+  border-radius: 50%;
+  background: var(--cy-color-text-primary);
+  color: var(--cy-color-bg-page);
 }
-/* 波形:等宽小竖条,已播段落走夜曲紫(玩法主题色),未播是低对比白 —— 它同时是进度示意。
-   L02-168(业主 2026-11-24 默认 A):原先先写信息蓝 / 墨色、文件末尾再整块覆盖,合成一处 */
-.mc__wave {
-  flex: 1;
+.mc__b { flex: 1; min-width: 0; }
+.mc__t {
+  display: flex;
+  align-items: baseline;
+  gap: 15rpx;
+  margin-bottom: 12rpx;
+}
+.mc__name {
   min-width: 0;
+  font-size: 29rpx; /* ds-ok 原型 kits 版式 */
+  font-weight: 700;
+  line-height: 1.3;
+  color: var(--cy-color-text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.mc__sub {
+  flex: none;
+  font-size: 24rpx; /* ds-ok 原型 kits 版式 */
+  font-weight: 500;
+  line-height: 1.3;
+  color: var(--cy-color-text-secondary);
+  white-space: nowrap;
+}
+/* 波形即进度。已播 = 强调色,播放头那一根是墨色并略拉高。不写 transition:all。 */
+.mc__wave {
+  width: 100%;
+  height: 85rpx;
   display: flex;
   align-items: center;
-  gap: 10rpx;
-  overflow: hidden;
+  gap: 4rpx;
 }
 .mc__bar {
-  flex: none;
-  width: 8rpx;
-  border-radius: var(--cy-radius-pill);
-  background: var(--cy-color-play-accent-soft);
+  flex: 1;
+  min-width: 4rpx;
+  border-radius: 4rpx; /* ds-ok 原型 kits 版式 */
+  background: rgba(127, 127, 127, .38); /* ds-ok 原型 kits 版式 */
+  transition: background .2s ease, transform .2s ease;
 }
-.mc__bar--on { background: var(--cy-color-playkit-music); }
-.mc__meta {
-  position: absolute;
-  left: 190rpx;
-  bottom: var(--cy-space-2);
-  font-size: var(--cy-type-caption);
+.mc__bar--on { background: var(--cy-color-play-accent); }
+.mc__bar--at { background: var(--cy-color-text-primary); transform: scaleY(1.25); }
+.mc--reduced .mc__bar { transition: none; }
+.mc--reduced .mc__bar--at { transform: none; }
+.mc__time {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 4rpx;
+  font-size: 23rpx; /* ds-ok 原型 kits 版式 */
+  font-weight: 600;
+  line-height: 1;
   color: var(--cy-color-text-secondary);
 }
 .mc__track {

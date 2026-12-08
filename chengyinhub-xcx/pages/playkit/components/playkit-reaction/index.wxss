@@ -22,7 +22,7 @@
   margin-bottom: 19rpx;                            /* ds-ok 原型 10px */
 }
 .rk__t {
-  font-size: var(--cy-type-sheet-title);          /* 原型 .gk--full>.gk__t 22px */
+  font-size: var(--cy-type-sheet-title);          /* 原型 .gk--full>.gk__t 22px,最近的全站档 */
   font-weight: 700;
   line-height: 1.4;
   letter-spacing: -.2rpx;                          /* ds-ok 原型 -.11px */
@@ -33,22 +33,24 @@
 .rx {
   width: 100%;
   height: 577rpx;                                  /* ds-ok 原型 .rx 300px */
-  border-radius: var(--gk-r, 46rpx);                /* ds-ok 原型 .rx 色块圆角跟外观 --gk-r;红/绿信号色不改 */
+  border-radius: 46rpx;                            /* ds-ok 原型 .rx 24px,不跟卡圆角 --gk-r */
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 12rpx;
+  gap: 0.15em;
   background: #8E2B26;                             /* ds-ok 原型 .rx:not(.go) */
   color: #FFFFFF;                                  /* ds-ok 原型 .rx */
   font-weight: 700;
   line-height: 1;
   text-shadow: 0 2rpx 6rpx rgba(0, 0, 0, .45);     /* ds-ok 原型 0 1px 3px */
+  transition: background .05s;                     /* 原型 .rx 等红 → 就绪绿 */
 }
 /* 颜色本身就是规则:红等、绿点 —— 玩法信号色,不是界面色 */
 .rx--go { background: #34C759; }                   /* ds-ok 原型 .rx.go */
 /* 按下只减淡、不改色:颜色承载着「能不能点」 */
 .rx--press { opacity: .96; }
-.rx__big { font-size: var(--cy-type-sheet-title); font-variant-numeric: tabular-nums; }  /* 原型 .rx 24px */
+.rk--rm .rx { transition: none; }
+.rx__big { font-size: var(--cy-type-sheet-title); font-variant-numeric: tabular-nums; }  /* 原型 .rx 24px,最近的全站档 */
 .rx__u { font-size: var(--cy-type-sheet-title); }
 .rx__s {
   margin: 12rpx 0 19rpx;                           /* ds-ok 原型 .sub 6px 0 10px */
