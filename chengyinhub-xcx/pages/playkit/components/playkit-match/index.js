@@ -90,7 +90,6 @@ Component({
     rightRows: [],
     selected: '',
     selectedSide: '',
-    pairedCount: 0,
     total: 0,
     verdict: '',          // '' 未判 / 'ok' 通过 / 'no' 判错 / 'inc' 没连满就点了确认(原型「还有没连上的」,不经服务端)
     won: false,           // 内嵌判对后收起(原型 gk-won):只留眉标、「连线全对」和结果块
@@ -168,13 +167,13 @@ Component({
       this._pairs = pairs;
       const side = selected ? (selectedSide || this._selectedSide || '') : '';
       this._selectedSide = side;
+      this._pairedCount = pairs.length;   // 只给 onSubmit 自己读,不进视图
       const leftRows = paintSide(l, 'l', pairs), rightRows = paintSide(r, 'r', pairs);
       const fresh = this.data.reducedMotion ? '' : (freshKey || '');
       this.setData({
         selected: selected,
         selectedSide: side,
         leftRows, rightRows,
-        pairedCount: pairs.length,
         total: l.length,
         verdict: '',
         fbFade: false,
@@ -259,7 +258,7 @@ Component({
       // 已通过 / 在途提交不再交:防止连点烧次数或撞「已结束」
       if (this.data.verdict === 'ok' || this.data.passed || this.data.submitting || this.data.cooldownLeft > 0) return;
       // 原型:没连满点「确认连线」→ 红叉「还有没连上的」,2.2s 后淡掉。什么都不交(少一条服务端会整条打回),也不算一次作答
-      if (!canSubmit(this.data.pairedCount, this.data.total)) {
+      if (!canSubmit(this._pairedCount || 0, this.data.total)) {
         if (!(this.data.total > 0)) return;
         clearTimeout(this._fadeT);
         this.setData({ verdict: 'inc', fbFade: false });

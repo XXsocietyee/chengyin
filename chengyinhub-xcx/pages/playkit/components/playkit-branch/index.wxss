@@ -103,7 +103,7 @@
 
 /* ===== 2026-12-08 第二轮:对着原型的计算样式再核一遍(.gk--pop,px × 750/390) =====
  * 正文 .gk__p 与选项 .opt 都是 15px(原来走 body 档 28rpx = 14.5px);选项的过渡带 box-shadow .25s,圈从 1.5px 细环收成 6px 粗环有 .2s 过渡。 */
-.br__story, .br__opt { font-size: var(--gk-fs-opt, var(--cy-type-body)); }
+.br__story, .br__opt { font-size: var(--cy-type-body); }
 .br__opt.pe { transition: opacity var(--pe-run, 200ms) ease-out, filter var(--pe-run, 200ms) ease-out, transform var(--liq-out, .5s cubic-bezier(.3, 2, .45, 1)), background .2s ease, color .2s ease, box-shadow .25s ease; }
 .br__opt .gk-opt__i { transition: box-shadow .2s ease, background .2s ease; }
 .br--reduced .br__opt.pe, .br--reduced .br__opt .gk-opt__i { transition: none; }

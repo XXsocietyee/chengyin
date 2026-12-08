@@ -133,13 +133,13 @@
  * ⑤ 选项按下 = 原型 spring.js 的挤扁(宽过 200px:.975 / .96),不再变淡;选中的那行保留右移 10px。 */
 .bt--card { padding: 38rpx 35rpx; gap: 0; align-items: stretch; overflow: visible; }   /* ds-ok 原型 .gk--inline 20px 18px */
 .bt--card .gk__k { text-align: left; }
-.bt__title { font-size: calc(35rpx * var(--cy-type-scale, 1)); }    /* ds-ok 原型 .gk__t 18px */
-.bt__step, .bt__step-l { font-size: var(--gk-fs-sh, var(--cy-type-caption)); }        /* 原型 12px */
-.bt__step-no { font-size: var(--gk-fs-btn, var(--cy-type-body)); }                    /* 原型 14px */
-.bt__cup-k { font-size: calc(33rpx * var(--cy-type-scale, 1)); }    /* ds-ok 原型 .mg-bt__cup b 17px */
-.bt__hint--q { font-size: var(--gk-fs-btn, var(--cy-type-body)); }                    /* 原型 .mg-bt__q 14px */
-.bt__opt { font-size: var(--gk-fs-in, var(--cy-type-card-title)); }                   /* 原型 16px */
-.bt__opt-k { font-size: var(--gk-fs-btn, var(--cy-type-body)); }                      /* 原型 14px */
+.bt__title { font-size: var(--cy-type-section-title); }    /* ds-ok 原型 .gk__t 18px */
+.bt__step, .bt__step-l { font-size: var(--cy-type-caption); }        /* 原型 12px */
+.bt__step-no { font-size: var(--cy-type-body); }                    /* 原型 14px */
+.bt__cup-k { font-size: var(--cy-type-card-title); }    /* ds-ok 原型 .mg-bt__cup b 17px */
+.bt__hint--q { font-size: var(--cy-type-body); }                    /* 原型 .mg-bt__q 14px */
+.bt__opt { font-size: var(--cy-type-card-title); }                   /* 原型 16px */
+.bt__opt-k { font-size: var(--cy-type-body); }                      /* 原型 14px */
 .g-btn.gk-btn { margin-top: 35rpx; }                                 /* ds-ok 原型 .acts 18px(故事流给的 --pk-btn-mt 是 20px) */
 .bt__opts.is-open .bt__opt.bt__opt--press { opacity: 1; transform: scale(.975, .96); }
 .bt__opts.is-open .bt__opt.is-on.bt__opt--press { transform: translateX(19rpx) scale(.975, .96); }
@@ -154,5 +154,5 @@
 .bt__dark { gap: 38rpx; }                                            /* ds-ok 原型 20px */
 .bt__breath { border: 3rpx solid rgba(127, 127, 127, .45); }         /* ds-ok 原型 1.5px 中性灰 45% */
 .bt__breath.is-in { border-color: rgba(127, 127, 127, .85); }        /* ds-ok 原型 85% */
-.bt__count { font-family: inherit; font-size: 85rpx; line-height: 1; color: #F2F2F0; } /* ds-ok 原型 italic 800 44px / --mg-lite */
-.bt__dark-t { font-size: var(--gk-fs-btn, var(--cy-type-body)); line-height: 1.5; color: #F2F2F0; opacity: .62; } /* ds-ok 原型 14px / 1.5 / --mg-lite 62% */
+.bt__count { font-family: inherit; font-size: var(--cy-type-data-2xl); line-height: 1; color: #F2F2F0; } /* ds-ok 原型 italic 800 44px / --mg-lite */
+.bt__dark-t { font-size: var(--cy-type-body); line-height: 1.5; color: #F2F2F0; opacity: .62; } /* ds-ok 原型 14px / 1.5 / --mg-lite 62% */
