@@ -37,6 +37,7 @@ Component({
   data: {
     left: 0,         // 灯上那个数:剩余整秒(原型 .cd b),读屏同读它
     oilY: 0,
+    oilK: 1,         // 剩油比例 1→0,灯身用 scaleY 从底缩(不另加数字关键帧)
     running: false,
     finished: false,
   },
@@ -50,7 +51,7 @@ Component({
       this._stop();
       this.setData({
         left: seconds > 0 ? seconds : 0,
-        oilY: 0, running: false, finished: false,
+        oilY: 0, oilK: 1, running: false, finished: false,
       });
     },
   },
@@ -63,7 +64,8 @@ Component({
       const elapsed = Date.now() - this._t0;      // 每拍对时,不累加
       const left = remainSeconds(elapsed, total);
       const oilY = oilPercent(elapsed, total);
-      if (left !== this.data.left || oilY !== this.data.oilY) this.setData({ left, oilY });
+      const oilK = (100 - oilY) / 100;
+      if (left !== this.data.left || oilY !== this.data.oilY) this.setData({ left, oilY, oilK });
       if (left > 0) return;
       this._stop();
       this.setData({ running: false, finished: true });
@@ -75,7 +77,7 @@ Component({
     onStart() {
       if (this.data.running) return;
       this._t0 = Date.now();
-      this.setData({ running: true, finished: false, oilY: 0, left: this.data.seconds > 0 ? this.data.seconds : 0 });
+      this.setData({ running: true, finished: false, oilY: 0, oilK: 1, left: this.data.seconds > 0 ? this.data.seconds : 0 });
       this._stop();
       this._timer = setInterval(() => this._tick(), 1000);
       this.triggerEvent('start');

@@ -5,9 +5,10 @@
  * 见 777-802 / 817-818 / 942-955)。px → rpx ×1.923。字色读皮肤 --ink / --sub / --soft(整屏 qadark,内嵌读章节配色);
  * 压在照片上的字恒白。⚠️ 本仓没有全局 border-box。 */
 .pc { position: absolute; left: 0; top: 0; right: 0; bottom: 0; color: var(--gk-ink, var(--ink));
+  background: rgba(6, 8, 18, .9); /* ds-ok 原型 .pvpop.on */
   --pc-go-bg: var(--gk-hi); --pc-go-fg: var(--gk-on); }
 /* 内嵌在故事流里:主钮跟玩法屏主按钮同一条(浅色纸面上白胶囊会糊进底色) */
-.pc--inline { position: relative; display: flex; flex-direction: column;
+.pc--inline { position: relative; display: flex; flex-direction: column; background: transparent;
   --pc-go-bg: var(--gk-hi); --pc-go-fg: var(--gk-on); } /* ds-ok 原型 .sbtn2.pri */
 
 /* 取景卡(.pvpop__card):顶栏下 96px 起,左右 14px,高 min(56%, 470px),圆角 34px,从上弹下来(原型 spring2 210/19 ≈ 下面这条带回弹的曲线)。
@@ -33,12 +34,15 @@
     linear-gradient(var(--pc-cn), var(--pc-cn)) 0 0 / 42rpx 4rpx no-repeat, linear-gradient(var(--pc-cn), var(--pc-cn)) 0 0 / 4rpx 42rpx no-repeat,
     linear-gradient(var(--pc-cn), var(--pc-cn)) 100% 0 / 42rpx 4rpx no-repeat, linear-gradient(var(--pc-cn), var(--pc-cn)) 100% 0 / 4rpx 42rpx no-repeat,
     linear-gradient(var(--pc-cn), var(--pc-cn)) 0 100% / 42rpx 4rpx no-repeat, linear-gradient(var(--pc-cn), var(--pc-cn)) 0 100% / 4rpx 42rpx no-repeat,
-    linear-gradient(var(--pc-cn), var(--pc-cn)) 100% 100% / 42rpx 4rpx no-repeat, linear-gradient(var(--pc-cn), var(--pc-cn)) 100% 100% / 4rpx 42rpx no-repeat; } /* ds-ok 原型 22px × 2px 角标 */
+    linear-gradient(var(--pc-cn), var(--pc-cn)) 100% 100% / 42rpx 4rpx no-repeat, linear-gradient(var(--pc-cn), var(--pc-cn)) 100% 100% / 4rpx 42rpx no-repeat;
+  opacity: .85; transition: opacity .3s; } /* ds-ok 原型 .pv__c .85,拍下后 .3s 淡出 */
+.pc__pv.is-taken .pc__c { opacity: 0; }
+.pk--reduced .pc__c { transition: none; }
 /* 底部胶囊「取景中 / 已拍下」(.pv__tag:bottom 16px,6px 12px,12.5px/600,.06em) */
 .pc__tag { position: absolute; left: 50%; bottom: 31rpx; z-index: 2; transform: translateX(-50%); padding: 12rpx 23rpx; border-radius: 27rpx; /* ds-ok 原型圆角 / 按钮底色 */
   background: var(--cy-color-overlay); color: var(--cy-color-action-primary-fg-on-dark); font-size: var(--cy-type-label); font-weight: 600; line-height: 1; letter-spacing: .06em; white-space: nowrap; } /* ds-ok 原型 14px 圆角 */
 /* 标题压在卡左上(.pvpop__ttl:top 18 left 20 right 66,18px/700,白字带投影) */
-.pc__ttl { position: absolute; left: 38rpx; right: 127rpx; top: 35rpx; z-index: 2; font-size: var(--cy-type-section-title); font-weight: 700; line-height: 1.4;
+.pc__ttl { position: absolute; left: 38rpx; right: 127rpx; top: 35rpx; z-index: 2; font-size: 35rpx; /* ds-ok 原型 .pvpop__ttl 18px */ font-weight: 700; line-height: 1.4;
   color: var(--cy-color-action-primary-fg-on-dark); text-shadow: 0 2rpx 15rpx rgba(0, 0, 0, .5); } /* ds-ok 原型标题投影 */
 /* 右上 ✕(.pvpop__x:top 12 right 12,44px 圆,rgba(0,0,0,.42)) */
 .pc__x { position: absolute; right: 23rpx; top: 23rpx; z-index: 3; width: 88rpx; height: 88rpx; border-radius: 50%; display: flex; align-items: center; justify-content: center;
@@ -49,6 +53,13 @@
 .pc__box { position: absolute; left: 0; right: 0; bottom: 0; z-index: 2; padding: 0 42rpx calc(54rpx + env(safe-area-inset-bottom)); text-align: center; }
 .pc--inline .pc__box { position: relative; padding: 28rpx 0 0; }
 .pc__sub { margin: 0 0 27rpx; font-size: var(--cy-type-body); line-height: 1.55; color: var(--gk-mute, var(--sub)); } /* ds-ok 原型 .sub 14px,下留 14px */
+.pc:not(.pc--inline) .pc__sub { color: rgba(255, 255, 255, .82); } /* ds-ok 原型 .pvpop__box .sub */
+.pc:not(.pc--inline) .pc__lnk { color: rgba(255, 255, 255, .88); opacity: 1; } /* ds-ok 原型 .pv__bar .lnk */
+.pc:not(.pc--inline) .pc__shutter { box-shadow: inset 0 0 0 8rpx #fff; } /* ds-ok 原型 .pv__shutter 4px 白圈 */
+.pc:not(.pc--inline) .pc__shutter-i { background: #fff; } /* ds-ok 原型 .pv__shutter i */
+.pc:not(.pc--inline) .pc__reason { color: #fff; } /* ds-ok 原型 .pvpop__box .gres__t */
+.pc:not(.pc--inline) .pc__ai { color: rgba(255, 255, 255, .85); } /* ds-ok 原型 .aicard */
+.pc:not(.pc--inline) .pc__ai-n { border-radius: 19rpx; background: rgba(255, 255, 255, .18); color: #fff; } /* ds-ok 原型 .aicard b 10px */
 .pc__bar { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 19rpx; min-height: 162rpx; } /* ds-ok 原型 .pv__bar 84px 高、10px 间距 */
 /* 从相册选 / 跳过拍照:下划线文字钮,热区 44px(.pv__bar .lnk / .lnk2) */
 .pc__lnk { grid-column: 1; justify-self: start; min-height: 88rpx; padding: 0 12rpx; display: flex; align-items: center;

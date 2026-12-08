@@ -62,7 +62,7 @@
   height: 35rpx;                                   /* ds-ok 原型 18px 行高 */
   margin: -17rpx 0 0 -20rpx;
   text-align: center;
-  font-size: var(--cy-type-body);                  /* 原型 .cp__rose b 15px */
+  font-size: 29rpx;                                /* ds-ok 原型 .cp__rose b 15px */
   font-weight: 700;
   line-height: 35rpx;                              /* ds-ok 原型 18px */
   color: var(--gk-mute, var(--pk-embed-sub, var(--sub)));
@@ -83,6 +83,7 @@
   margin-left: -4rpx;
   border-radius: 4rpx;                             /* ds-ok 原型 2px */
   background: linear-gradient(#FF453A, rgba(255, 69, 58, 0)); /* ds-ok 原型 .cp__needle */
+  transform-origin: 50% 100%;                      /* 原型针轴在盘心;转向只走 transform,不加滑动 */
 }
 /* 目标圆点:整层转到「目标 - 朝向」,圆点在半径 104px 处 */
 .cp__arrow {
@@ -152,3 +153,16 @@
   font-weight: 500;
   color: #34C759;                                  /* ds-ok 对准绿 */
 }
+/* 开始:尺寸照原型 .cp__btn(48px / 圆角 24 / 15px),填色仍是主操作高亮。对准绿圈仍是 .cp--on 的 .cp__ring。 */
+.g-btn {
+  height: 92rpx;                                   /* ds-ok 原型 .cp__btn 48px */
+  border-radius: 46rpx;                            /* ds-ok 原型 24px */
+  font-size: 29rpx;                                /* ds-ok 原型 15px */
+  font-weight: 600;
+  background: var(--gk-hi, var(--accent));
+  color: var(--gk-on, var(--bg));
+  box-shadow: none;
+  transition: transform .15s ease, opacity .2s ease;
+}
+.g-btn--press { transform: scale(.97); opacity: .88; }
+.cp--rm ~ .g-btn { transition: none; }
