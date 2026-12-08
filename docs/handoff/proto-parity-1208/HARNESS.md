@@ -123,3 +123,10 @@ node scripts/_shot_states.js --plan     # 不连 DevTools，只列出要写的�
 | 玩法模式只走整屏外壳 | 原型 `modeOf` 有 inline、full、pop 三种；内嵌到故事流的 inline 档没拍（要经 `openChapterFull` 的 `kind:'kit'` 段） |
 | 玩法和外观没有原型参考图 | `_pixdiff_batch` 支持 `games/` 和 `looks/` 子目录配对；要做原型参考，需要在 mp.html 里用 `tryGame(k)` 逐个拍，这次没拍 |
 | 截图尺寸 | `_pixdiff.py` 会把 DevTools 截图缩放到 390×844 再比；模拟器请选 390×844 的机型，比如 iPhone 12/13/14，否则比例会失真 |
+
+## 检查结果（推送前，分支 proto/harness-1208）
+
+- `node --test tests/unit/shot-states-harness.test.js`：7/7 通过
+- `npm run test:unit`：19868 条，19867 通过，0 失败，1 跳过（A3 包体积测试这次也没有红）
+- `npm run lint`：通过；`bash chengyinhub-xcx/scripts/ds-hardcode-gate.sh --ci`：退出码 0；`bash ci/xcx-check.sh`：小程序静态门通过
+- 包体积变化：0。只改了 `scripts/_*`、`tests/`、`docs/` 和根 `.gitignore`，都在 packOptions 之外，没有新增图片
