@@ -14,7 +14,7 @@ An earlier lane (xfer-20261207 POP) had already ported the four pop-up materials
 
 | State | Prototype screenshot | Difference found | Fix commit | Still open (why) |
 |---|---|---|---|---|
-| Chapter list (切换章节) | `pop/*-chapters.jpg` | Mini-program showed an old bottom sheet with cover thumbnails (`.chpick`). Prototype (`walk.js`) is a centred `pop--list`: kicker 切换章节, title 跳到哪一章？, one 48px button per chapter, current chapter primary. | `aac7f802` | Prototype rows carry no status; I kept one word at the row end (已完成 / 到访后解锁 / 未解锁) because locked chapters must stay explained. Dead `.chpick*` rules remain in `pages/play/index.wxss` (two tests still assert them; left for the play-page lane). |
+| Chapter list (切换章节) | `pop/*-chapters.jpg` | Mini-program showed an old bottom sheet with cover thumbnails (`.chpick`). Prototype (`walk.js`) is a centred `pop--list`: kicker 切换章节, title 跳到哪一章？, one 48px button per chapter, current chapter primary. | `aac7f802` | Prototype rows carry no status; I kept one word at the row end (已完成 / 到访后解锁 / 未解锁) because locked chapters must stay explained. The orphaned `.chpick*` styles were deleted in round 2. |
 | Confirm / modal | `pop/*-confirm.jpg`, `pop/*-rights.jpg` | `proto-pop` existed but nothing used it; every confirm on the play page rendered the generic `cy-modal`. | `7fd9b66f` | Dialogs with a text input or a customer-service button, and registered danger confirms (`cy-danger-confirm`), still use the old skin. |
 | Navigation pop-up (`mapPopup`) | `pop/*-map.jpg` | PR #98 had replaced the `mapPopup` port with the `vmap.js` route card (no map, different copy and buttons). Restored `mapPopup` (turn arrow, baked flat map with 跟随/全段, metres + ETA, 导航去这里 / 好的) and rebuilt it on the shared sheet: grows out of the radar, drag down to close, light card on a light map, buttons per look. Layout converted px → rpx. | `7fd9b66f` | **Overrides part of PR #98** — see "Decisions". |
 | Backpack sheet | `pop/*-bag.jpg`, `*-bagclues.jpg`, `*-bagtasks.jpg` | Card height jumped on tab change (the height glide was wired to `cy-sheet`, but the bag now sits in `proto-sheet`). Tab change was a vertical cross-fade; prototype slides the new page in horizontally from the direction of travel (26px). | `7fd9b66f` | No pinned primary button: the bag has no primary action and `proto-sheet` has no footer slot yet. Single entry (top-bar bag button) was already done by an earlier lane. |
@@ -47,28 +47,42 @@ An earlier lane (xfer-20261207 POP) had already ported the four pop-up materials
 
 Each carries a one-line reason in the test: `f-play-20261111`, `fe-story-visit-gate`, `play-chapter-pick-sub` (rewritten), `action-ledger` (chapter-pick control id), `audit-f02-owner-defaults`, `audit-f02tail-owner-defaults`, `content-fit-wiring`, `popup-navigation-height-runtime` (two new sandbox dependencies). New: `tests/unit/proto-pop-1208.test.js`.
 
+## Round 2 (lead DevTools feedback r2 + audit items)
+
+| Item | What changed | Commit | Still open |
+|---|---|---|---|
+| Tools sheet rows | Rows follow the prototype's `openTools` order: music / narration card → rounded cards (暂停这一局 · 切换章节 · 旅程手记 · 我的权益 / 入场码 · 自动记录足迹 · 到点提醒 · 同行者榜) → topic name → plain rows → 设置 → 回到主题列表 (new, with the prototype's leave confirm). Page rows only gained a `data-t` marker; handlers and line numbers are untouched. | `0ed68435` | Real features the prototype does not have (扫码到达, 本局读数, 得分, leader rows…) are kept: leader rows stay on top, the rest sit lower in the list. 同行者榜 keeps its name rather than 同路的人 (a test pins the word and it is a leaderboard). |
+| Backpack stat tiles | Always three tiles (生命值 / 体力 / 幸运值). A stat the topic does not track shows "—" with an empty bar; no invented numbers. | `0ed68435` | — |
+| Navigation pop-up without a baked map | Opens anyway with the stop name and, when location gives one, the distance; no map block and no estimate. | `0ed68435` | The prototype always has a map; drawing one needs the baked layout. |
+| AU-X5 nav card colours | Superseded: the pop-up is the prototype's `mapPopup` again, whose card is neutral by design (dark, light on a light map); buttons and close button follow the look. | `7fd9b66f` | — |
+| AU-07 centred pop-ups | Plain confirms on look pages use `proto-pop` via the modal host; chapter list and the tools "leave" confirm too. | `7fd9b66f`, `0ed68435` | Input / customer-service dialogs and registered danger confirms keep `cy-modal`. |
+| AU-09 toast | Weight 600, line-height 1.5, fade only, on top of the colours from round 1. | `0ed68435` | Bottom offset left alone: a test requires the lifted toast to clear the start button. Duration stays 2.0s (prototype 2.2s). |
+| AU-X6 story sheet background | Done in round 1 (look material). | `70b05fbf` | — |
+| AU-B7 back key | Pop-up, bottom sheet (bag, tools, settings, navigation) and story sheet close on Android back / iOS swipe instead of leaving the page. | `0ed68435` | Full-screen play, node sheet, walk and finale belong to other lanes. |
+| "Plain press" topic option (theme lane) | Controls inside pop-ups honour `press: PLAIN` like the page does. The sheet close button no longer has a spring (the prototype's list never included it). | `47ac65a8`, `f074e97d` | — |
+
 ## Verification
 
-Run on the branch head after merging `master` (595c288f):
+On head `f074e97d` (master 50fb6743 merged):
 
 | Check | Result |
 |---|---|
-| `npm run test:unit` (full) | 19,874 tests: **19,872 pass, 1 fail**, 1 skipped |
-| `npm run lint` | pass |
-| `bash chengyinhub-xcx/scripts/ds-hardcode-gate.sh --ci` | pass |
-| `bash ci/xcx-check.sh` | pass |
+| `npm run test:unit` (full) | 19,904 tests: **19,903 pass, 0 fail**, 1 skipped |
+| GitHub CI on the PR head | 28 checks passed, 6 skipped, 0 failed |
+| `npm run lint`, `ds-hardcode-gate.sh --ci`, `ci/xcx-check.sh` | pass on the previous head `47ac65a8`; re-running on `f074e97d` when this was written (CI's static jobs already pass on it) |
 
-The one failing test is `主包静态资源与源码总字节不超过棘轮基线` (`startup-perf-guard`), and **this lane causes it**: main-package source is 3,105,995B against a 3,095,934B ceiling (master is 3,092,861B). The lane adds about 13KB of raw source to the main package, inside the +20KB MAIN budget. I did not edit `scripts/baselines/package-size.json`, as instructed; it needs the lead's re-baseline. The A3 size test passes on current master.
+Still not rendered in WeChat DevTools by this lane.
 
-## Package size (est, `scripts/lib/package-graph.js`), against master 595c288f
+## Package size
 
-| Package | master | This branch | Delta | Budget |
-|---|---|---|---|---|
-| MAIN | 1,986,737 | 1,993,619 | +6.7KB | +20KB |
-| pages/play | 1,942,347 | 1,950,494 | +8.0KB | +40KB |
-| pages/playkit | 750,780 | 751,125 | +0.3KB | — |
+| | master 50fb6743 | This branch | Limit |
+|---|---|---|---|
+| MAIN source bytes (ratchet) | 3,093,010 | 3,095,702 | 3,095,934 |
+| MAIN est | 1,986,802 | 1,991,538 (+4.6KB) | +20KB budget |
+| pages/play est | — | 1,996,368 = 1949.6KB | 1950KB hard cap |
+| pages/playkit est | 751,158 | 752,070 (+0.9KB) | — |
 
-Against the pre-integration master the MAIN delta was +18.5KB: most of that was `components/proto-pop/index.*` becoming reachable, which the audit lane's greeting pop-up has since done on master as well.
+Both ratchets pass, but with almost no room: **232 bytes** under the MAIN source ceiling and **0.4KB** under the play cap. To get there I moved the play-only row stylesheet out of the main package (`pages/play/proto-rows.wxss`), deleted the orphaned `.chpick` styles, and shortened repeated gate comments. The next lane to add anything to MAIN or pages/play will go red, so the baseline / play package needs the lead's attention.
 
 ## How to see each state in DevTools
 
@@ -78,6 +92,6 @@ Open `pages/play/index` on a topic whose `look_json` style is STARDUST, PAPER, S
 - Confirm: any `modal.show` on the play page.
 - Navigation: tap the top-left radar once the baked map has loaded.
 - Backpack: top-bar bag button, then switch 物品 / 线索 / 任务 and open an item.
-- Tools / settings: ⋯, then 设置.
+- Tools / settings: ⋯, then 设置; 回到主题列表 is the last row.
 - Story sheet: 旅程手记 → tap a row.
 - Toast: any `app.tips` on the play page.
