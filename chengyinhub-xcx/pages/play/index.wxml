@@ -363,7 +363,7 @@ module.exports = { scroll: scroll, start: start, move: move, end: end };
       <!-- E2 页脚(2026-11-21 业主「字压在一起」):跟在章末流里,不再钉在屏底压住最后一段 -->
       <view class="chfull__runfoot" wx:if="{{cast.on && cast.footer}}" aria-hidden="true">{{cast.footer}}</view>
       <view class="chfull__pad"></view></view>
-    </scroll-view>
+    </scroll-view><view class="plift" aria-hidden="true" style="opacity:{{paperLift}}"></view><view class="pcurl pcurl--t" aria-hidden="true" style="opacity:{{paperCurlT}};transform:scaleY({{paperCurlTs}})"></view><view class="pcurl pcurl--b" aria-hidden="true" style="opacity:{{paperCurlB}};transform:scaleY({{paperCurlBs}})"></view>
     <view class="chfull__cap" aria-hidden="true"></view>
   </view>
   <canvas type="2d" id="stFront" class="fx-story__dust fx-story__dust--front"></canvas>

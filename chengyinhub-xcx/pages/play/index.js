@@ -514,6 +514,7 @@ Page({
     chapterPick: { show: false, cur: 0, states: [] },
     // 章节内容全屏态(Figma 3963:14970):一次一段、居中,滚动时按距屏心远近算 scale/opacity/blur
     chapterFull: false, chapterParas: [], readSkip: false, chEnter: '', chShift: 0, routeInFlow: false,
+    paperCurlB: '0.000', paperCurlBs: '0.350', paperCurlT: '0.000', paperCurlTs: '0.350', paperLift: '0.000',
     // 相册(2026-09-24 用户):故事流里一条一直滚动的圆角照片带,点开是白底全屏(3D 弯折卡 + 彩光 + 倒影)
     album: { show: false, cur: 0, title: '', images: [] },
     // 开场页(原型 game-intro,2026-09-24):故事主题开局先看这一页,这一局只看一次
@@ -1295,6 +1296,8 @@ Page({
     this._answerRightPending = null;
     this._stopStationBgm();
     this._stopThemeBgm();
+    if (this._paperTimer) { clearTimeout(this._paperTimer); this._paperTimer = null; }
+    this._paperRun = false;
     this._playDisposed = true;
     if (this._leadVerificationWorkflow) { this._leadVerificationWorkflow.destroy(); this._leadVerificationWorkflow = null; }
     this._themeRecordsDisposed = true;
@@ -2033,6 +2036,7 @@ Page({
    *  只记方向和位移喂给粒子,显形一律等停下来那一刻(70ms 内没有新的滚动事件)。 */
   onStoryScroll(e) {
     if (!this.data.chapStory.show && !this.data.chapterFull) return;
+    this._paperNote(e);
     if (this.data.chapterGameAnchor) this.setData({ chapterGameAnchor: '' });
     const now = Date.now();
     const top = e.detail.scrollTop || 0; if (e.detail.scrollHeight) this._storyScrollH = e.detail.scrollHeight;   // parity-20261207 原型 World.set(p):读到本章几成
@@ -4932,6 +4936,66 @@ Page({
       this._settleStory();
       this._startStoryDust();   // 内部先停旧粒子(不动状态栏)
     }, 120);
+  },
+  /** 纸本卷边(原型 paper.js paperSheet)。只在已有的章节滚动回调里记 scrollTop,不另挂监听。上拉卷下沿,下拉卷上沿。 */
+  _paperNote(e) {
+    if (this._playDisposed || !this.data.chapterFull || this.data.reducedMotion) return;
+    if (String(this.data.lookClass || '').indexOf('look--paper') < 0) return;
+    const detail = (e && e.detail) || {};
+    this._paperTop = detail.scrollTop || 0;
+    if (this._paperRun) return;
+    this._paperRun = true;
+    if (this._paperLast == null) this._paperLast = this._paperTop;
+    this._paperLt = Date.now() - 16;
+    this._paperTick();
+  },
+  _paperTick() {
+    if (this._paperTimer) { clearTimeout(this._paperTimer); this._paperTimer = null; }
+    if (this._playDisposed || !this._paperRun || !this.data.chapterFull || this.data.reducedMotion
+      || String(this.data.lookClass || '').indexOf('look--paper') < 0) {
+      this._paperHalt();
+      return;
+    }
+    const now = Date.now();
+    const st = this._paperTop || 0;
+    const dt = Math.min(64, Math.max(8, now - (this._paperLt || now)));
+    const inst = (st - (this._paperLast || 0)) / dt;
+    this._paperLast = st;
+    this._paperLt = now;
+    let v = this._paperV || 0;
+    v += (inst - v) * 0.3;
+    this._paperV = v;
+    const amt = Math.min(1, Math.abs(v) / 2.4);
+    const tb = v > 0.02 ? amt : 0;
+    const tt = v < -0.02 ? amt : 0;
+    let lb = this._paperLb || 0;
+    let ltp = this._paperLtp || 0;
+    lb += (tb - lb) * (tb > lb ? 0.35 : 0.09);
+    ltp += (tt - ltp) * (tt > ltp ? 0.35 : 0.09);
+    this._paperLb = lb;
+    this._paperLtp = ltp;
+    const lf = Math.max(lb, ltp);
+    if (Math.abs(inst) < 0.001 && lf < 0.004) { this._paperHalt(); return; }
+    const paperCurlB = lb.toFixed(3);
+    const paperCurlT = ltp.toFixed(3);
+    const paperLift = (lf * 0.9).toFixed(3);
+    const paperCurlBs = (0.35 + 0.65 * lb).toFixed(3);
+    const paperCurlTs = (0.35 + 0.65 * ltp).toFixed(3);
+    if (paperCurlB !== this.data.paperCurlB || paperCurlT !== this.data.paperCurlT || paperLift !== this.data.paperLift
+      || paperCurlBs !== this.data.paperCurlBs || paperCurlTs !== this.data.paperCurlTs) {
+      this.setData({ paperCurlB: paperCurlB, paperCurlBs: paperCurlBs, paperCurlT: paperCurlT, paperCurlTs: paperCurlTs, paperLift: paperLift });
+    }
+    this._paperTimer = setTimeout(() => { this._paperTimer = null; this._paperTick(); }, 16);
+  },
+  _paperHalt() {
+    this._paperRun = false;
+    this._paperV = 0;
+    this._paperLb = 0;
+    this._paperLtp = 0;
+    if (this._paperTimer) { clearTimeout(this._paperTimer); this._paperTimer = null; }
+    if (!this._playDisposed && (this.data.paperLift !== '0.000' || this.data.paperCurlB !== '0.000' || this.data.paperCurlT !== '0.000')) {
+      this.setData({ paperCurlB: '0.000', paperCurlT: '0.000', paperLift: '0.000' });
+    }
   },
   onChapterScroll(e) { this.onStoryScroll(e); if (this._flowScroll) this._flowScroll(e); },
   showChapterGate() {
