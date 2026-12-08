@@ -27,7 +27,8 @@ function lookName(lookJson) {
 
 /**
  * 主题详情(/api/topic/info-to-user)到了以后把票补成原型的样子(home.js:21-23):
- * 右上 = 城市 · 外观名;读数 = 分钟 / 公里 / 章 / 外观。列表接口不带 look_json 与章数,所以每张票(最多 5 张)各读一次详情。
+ * 右上 = 城市 · 外观名;读数 = 分钟 / 公里 / 章 / 外观。新后端的列表行自带 lookJson + chapterCount(toTicket 直接用);
+ * 后端还没发版时列表行没有 chapterCount,页面才退回每张票(最多 5 张)各读一次详情再调这里。
  */
 function withInfo(ticket, info) {
   if (!ticket || !info) return ticket
@@ -54,7 +55,9 @@ function toTicket(item, i) {
   const seen = Number(x.signupCount || x.enrollCount || x.joinCount)
   const views = Number(x.viewCount)
   const city = String(x.city || x.cityName || x.addressName || '').replace(/市$/, '')
-  return {
+  // 列表行自带票面读数(后端 selectTicketFaceByIds):chapterCount 有值 = 新后端,直接出原型票面,不再逐票读详情
+  const faced = x.chapterCount != null
+  const base = {
     id: x.id,
     no: 'No.' + String(i + 1).padStart(3, '0'),
     name: x.name || '',
@@ -65,7 +68,9 @@ function toTicket(item, i) {
     stats: stats.slice(0, 4),
     live: seen > 0 ? seen + ' 人已报名' : (views > 0 ? views + ' 人看过' : ''),
     route: '一条步行路线' + (city ? ' · ' + city : ''),
+    faced,
   }
+  return faced ? withInfo(base, { lookJson: x.lookJson, totalChapterCount: x.chapterCount }) : base
 }
 
 /** 每张票的 Y(rpx)与层级:展开那张占 FULL,其余各占一条(原型 layout())。height = 最后一张的底。 */

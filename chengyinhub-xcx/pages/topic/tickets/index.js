@@ -26,9 +26,10 @@ Page({
         if (!rows) { this.setData({ state: 'error' }); return }
         const tickets = homeCityLists.rankCityThemes(rows).map(toTicket)
         if (!tickets.length) { this.setData({ tickets: [], state: 'empty' }); return }
-        // 原型票面要外观名和章数(home.js:21-23),列表接口没有:每张票读一次公开详情,齐了(或 2.5s)再亮票夹,免得票面先出一版再跳字
+        // 原型票面要外观名和章数(home.js:21-23)。新后端的列表行自带(toTicket 已补好,faced);后端还没发版时才每张票读一次公开详情,齐了(或 2.5s)再亮票夹
         const seq = this._seq = (this._seq || 0) + 1
-        let left = tickets.length, shown = false
+        const need = tickets.map((t, i) => (t.faced ? -1 : i)).filter((i) => i >= 0)
+        let left = need.length, shown = false
         const show = () => {
           if (shown || this._gone || seq !== this._seq) return
           shown = true; clearTimeout(this._infoTimer)
@@ -38,12 +39,13 @@ Page({
           // 先在屏外画一帧,再给 entered 让整摞弹上来(原型 requestAnimationFrame(() => el.classList.add('in')))
           if (!this.data.reduced) this._enterTimer = setTimeout(() => this.setData({ entered: true }), 34)
         }
-        tickets.forEach((t, i) => app.sendRequest({
-          url: '/api/topic/info-to-user', method: 'POST', auth: false, hideLoading: true, data: { id: t.id },
+        if (!need.length) { show(); return }
+        need.forEach((i) => app.sendRequest({
+          url: '/api/topic/info-to-user', method: 'POST', auth: false, hideLoading: true, data: { id: tickets[i].id },
           fail: () => {},   // 读不到就保持只有城市 / 分钟 / 公里的票面,不弹错(票夹本身已经可用)
           success: (r) => {
             if (this._gone || seq !== this._seq || !r || r.code != 200 || !r.data) return
-            tickets[i] = withInfo(t, r.data)
+            tickets[i] = withInfo(tickets[i], r.data)
             if (shown) this.setData({ ['tickets[' + i + ']']: tickets[i] })
           },
           complete: () => { if (--left <= 0) show() },

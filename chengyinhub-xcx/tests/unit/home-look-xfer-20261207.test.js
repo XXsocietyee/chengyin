@@ -85,6 +85,12 @@ test('票夹:原型尺寸(px × 750/390)、多于 5 张票条变窄、封面按 
   assert.equal(tickets.lookName(''), '星尘'); assert.equal(tickets.lookName({ style: 'cyber' }), '城市'); assert.equal(tickets.lookName('{"style":"SURVIVAL"}'), '末世')
   assert.equal(tickets.lookName('{"style":"STARDUST","palette":"XMAS"}'), '圣诞'); assert.equal(tickets.lookName('{"style":"PAPER","palette":"XMAS"}'), '纸本'); assert.equal(tickets.lookName('{bad'), '星尘')
   assert.equal(tickets.withInfo(t, null), t)
+  // 列表行自带 lookJson + chapterCount(后端 selectTicketFaceByIds)时直接出原型票面,页面不再逐票读详情
+  const faced = tickets.toTicket({ id: 2, name: '旧物罢工', city: '上海', totalTime: 60, lookJson: '{"style":"CYBER"}', chapterCount: 3 }, 0)
+  assert.equal(faced.faced, true); assert.equal(faced.kind, '城市'); assert.deepEqual(faced.stats, [{ v: '60', k: '分钟' }, { v: '3', k: '章' }, { v: '城市', k: '外观' }])
+  assert.equal(t.faced, false)
+  const js = read('pages/topic/tickets/index.js')
+  assert.match(js, /t\.faced \? -1 : i/); assert.match(js, /if \(!need\.length\) \{ show\(\); return \}/)
   assert.match(wxml, /transition-delay:\{\{rows\[index\]\.on \? 0 : index \* 45\}\}ms/, '原型 .tkh.in .tkh__t 逐张 45ms')
   assert.match(wxss, /--tk-spring: \.62s cubic-bezier\(\.22,1\.18,\.36,1\);/)
   assert.match(wxss, /\.tk__t\.is-on \.tk__n \{ transform: translateY\(236rpx\) scale\(1\.53\); \}/)
