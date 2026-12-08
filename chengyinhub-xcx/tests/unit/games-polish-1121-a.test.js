@@ -65,8 +65,8 @@ test('弹球 / 掷骰子 / 安静 / 喊一嗓子 / 罗盘:主按钮都是统一 
   const cases = {
     ballshake: /开始/, quiethold: /开始/,
   };
-  // kitsB 1208:罗盘按原型改成卡内 .cp__btns 那一行的 .cp__btn(流里一行,不再贴底 .g-btn),入口仍是 onStart「开始」
-  assert.match(kit('compass', 'wxml'), /<view class="cp__btn" bindtap="onStart"/);
+  // 2026-12-08 kitsB: 原型 KIT.compass 的按钮在卡里顺着排(.cp__btns 那一行),不是贴底的 .g-btn;罗盘的「开始」单独钉
+  assert.match(kit('compass', 'wxml'), /class="[^"]*cp__btns[^"]*"[\s\S]*?bindtap="onStart"[\s\S]*?开始/, 'compass 的「开始」应在 .cp__btns 那一行');
   const hold = kit('shout', 'wxml').match(/<view\b[^>]*class="sh__hold"[^>]*>([\s\S]*?)<\/view>\s*<!--/);
   assert.ok(hold && /bindtap="onStart"/.test(hold[0]) && /开始/.test(hold[1]), 'shout 圆钮应是开局入口、标签有「开始」');
   for (const [name, label] of Object.entries(cases)) {

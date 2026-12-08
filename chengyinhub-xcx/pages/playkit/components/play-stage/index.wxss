@@ -166,6 +166,14 @@
 /* 注入点(kitsB 拍照审核):原型的拍照站不是 .gfull,是盖在故事上的 .pvpop(遮罩淡入 + 取景卡弹簧掉下来);
    宿主给 --pk-fullin-o:1 / --pk-fullin-t:none 就不走整屏这条淡入缩回。缺省值 = 逐字原样。 */
 .st--fullin { opacity: var(--pk-fullin-o, var(--pe-go, 1)); transform: var(--pk-fullin-t, scale(calc(1.04 - var(--pe-go, 1) * .04))); transition: opacity .45s ease, transform .55s cubic-bezier(.2, .8, .2, 1); }
+/* 整屏顶栏(原型 .tophd):返回钮墨色 8% 底 + 14px 糊,右边 14.5px/700 的玩法名;右上角 32px 种类角标(原型 .gk--full 里的 .gk__ic,顶 104 / 右 22)。
+   返回钮保持 88rpx(触控下限,原型 44px)。只在认出外观时换底色(.st--look),老主题照旧。 */
+.st--look .st__back { background: rgba(var(--gk-ink-rgb, 242, 242, 240), .08); color: var(--gk-ink); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
+.st__title { position: absolute; left: calc(var(--cy-page-x) + 88rpx + 8rpx); right: 212rpx; z-index: 12; height: 88rpx; display: var(--pk-back-display, flex); align-items: center; /* ds-ok 原型 left 64 / right 110px;88rpx = 返回钮同高 */
+  font-size: var(--cy-type-body); font-weight: 700; line-height: 1.3; color: var(--gk-ink, var(--ink)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none; }
+.st--verdict .st__title, .st--verdict .st__fullic { display: none; }
+.gk-badge.st__fullic { position: absolute; right: 42rpx; z-index: 12; width: 62rpx; height: 62rpx; display: var(--pk-back-display, flex); pointer-events: none; } /* ds-ok 原型 .gk__ic 32px / 右 22px */
+.st__fullic .gk-badge__i { width: 31rpx; height: 31rpx; } /* ds-ok 原型 16px */
 /* 判定那一下的点阵波(原型 .dwave):铺满整张卡 / 整屏,不接触摸;只在那一秒存在 */
 .st__wave { position: absolute; left: 0; top: 0; width: 100%; height: 100%; z-index: 6; pointer-events: none; border-radius: inherit; }
 .st__head {
