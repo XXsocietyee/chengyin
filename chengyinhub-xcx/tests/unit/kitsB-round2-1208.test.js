@@ -8,7 +8,6 @@ const path = require('node:path');
 const ROOT = path.join(__dirname, '..', '..');
 const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8');
 const judgeHaptic = require('../../pages/playkit/utils/judge-haptic.js');
-const answerSkin = require('../../pages/playkit/utils/answer-skin.js');
 const themeLook = require('../../pages/play/utils/theme-look.js');
 
 function fakeHaptics() { const calls = []; return { calls, vibrateShort(o) { calls.push(o.type); } }; }
@@ -121,31 +120,8 @@ test('AU-B7:整屏玩法 / 整屏检定开着时挂返回守卫,返回 = 玩法�
   assert.match(body, /closePlayKit\(\)/);
 });
 
-test('答对记号:与 themeLook.skinOf(look, \'answer\') 同值;没单独设时跟外观走', () => {
-  for (const style of ['STARDUST', 'PAPER', 'SURVIVAL', 'CYBER']) {
-    for (const answer of ['', 'STARDUST', 'PAPER', 'SURVIVAL', 'CYBER']) {
-      const look = answer ? { style, answer } : { style };
-      const got = answerSkin.fromLookClass(themeLook.lookClass(look));
-      assert.equal(got.skin, themeLook.skinOf(look, 'answer').toLowerCase(), style + '/' + answer);
-      assert.equal(got.explicit, !!answer);
-    }
-  }
-  assert.deepEqual(answerSkin.fromLookClass(''), { skin: '', explicit: false });
-});
-
-test('答对记号:记号组件沿宿主读 lookClass;四种皮肤各有形,判定色不变', () => {
-  const page = { data: { lookClass: themeLook.lookClass({ style: 'STARDUST', answer: 'PAPER' }) } };
-  const kit = { data: {}, selectOwnerComponent: () => page };
-  const mark = { selectOwnerComponent: () => kit };
-  assert.deepEqual(answerSkin.ofHost(mark), { skin: 'paper', explicit: true });
-  const wxss = read('pages/playkit/components/gk-mark/index.wxss');
-  for (const s of ['stardust', 'paper', 'survival', 'cyber']) assert.match(wxss, new RegExp('\\.gkm--a-' + s + '\\b'));
-  const shaped = wxss.split('\n').filter((l) => /gkm--a-\w+ \.gkm__g/.test(l));
-  assert.equal(shaped.length, 3);
-  shaped.forEach((l) => assert.match(l, /fill='%2334C759'/));
-  assert.match(read('pages/playkit/components/gk-mark/index.wxml'), /ok && skin \? 'gkm--a-' \+ skin : ''/);
-});
-
+// 结果行点阵勾的四种外形(本车道第 2 轮自己画的,原型游戏里各外观同一枚勾)在第 5 轮撤掉:包体积超棘轮,且没有原型依据。
+// 「答对记号读 look_json.answer」由选项尾标那四行(theme 车道 #122)承担。
 test('答对记号:选项尾标的形状变量也认 look-answer--*,且排在 look--* 之后', () => {
   const css = read('pages/play/flow.wxss');
   for (const s of ['stardust', 'paper', 'survival', 'cyber']) {
