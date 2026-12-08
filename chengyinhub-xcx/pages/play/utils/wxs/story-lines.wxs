@@ -1,24 +1,180 @@
-// parity-20261207 原型 openChapter() 的 onScroll(web/src/world/core.js):星尘外观里,每一段随它在屏上的位置
-// 变淡、下沉、缩小 —— 下方 56%~92% 渐隐下沉(最多 34px、缩 10%),上方 30% 以内渐隐上提(最多 14px)。
-// 每帧在视图层直接 setStyle(不经逻辑层 setData),再把滚动交回页面的 onChapterScroll。
-// 只在 data-star = 星尘(非圣诞)且没开减弱动态时生效;其它外观每段满不透明、不动(原型同)。
+// 阅读面在视图层做的三件事,都对照 HTML 原型,都不经逻辑层 setData:
+// 1) 逐段渐隐(原型 core.js openChapter 的 onScroll):星尘外观里,每一段随它在屏上的位置变淡、下沉、缩小 ——
+//    下方 56%~92% 渐隐下沉(最多 34px、缩 10%),上方 30% 以内渐隐上提(最多 14px)。其它外观每段满不透明、不动。
+// 2) 背景跟着字走(原型 paper.js scrollSurface / glass.js scroll / city.js):带 .pw-move 的层按 data-k 的比例跟滚动位移,
+//    data-loop = 1 的层首尾相接无限滚(纸、玻璃),否则走到头停住(城市街景)。章节图按它在屏上的高度前后倾一点(原型 fx.js heroTilt)。
+// 3) 字后漂浮物(原型 fx.js attachFX / weather.js):星尘的小点、圣诞的雪按重力往下落,滚动正文时被一阵往上的风带起,
+//    风约半秒散掉后继续落;末世的雪片、雨丝匀速落。全在字下面那层(.wfx),不盖字。每帧 requestAnimationFrame 写 transform。
+// 减弱动态(data-rm = 1)时三件都不做。小数写成 0.5 这种带前导 0 的形式,微信上传才编得过。
 var clamp = function (x, a, b) { return x < a ? a : (x > b ? b : x); };
-function apply(e, ins) {
-  var host = e.instance, ds = host.getDataset() || {};
-  if (!ds.star || !host.getBoundingClientRect) return;
+var FX = { kind: '', P: null, W: 0, H: 0, wind: 0, lastTop: -1, last: 0, on: false, tok: 0, seed: 13, miss: 0 };
+
+function rnd() {
+  FX.seed = (FX.seed * 9301 + 49297) % 233280;
+  return FX.seed / 233280;
+}
+
+/* ---------- 1) 逐段渐隐 + 章节图倾斜 ---------- */
+function lines(host, ins, star) {
+  if (!host.getBoundingClientRect) return;
   var box = host.getBoundingClientRect(), H = box.height || 1;
   var list = ins.selectAllComponents('.chfull__para');
   for (var i = 0; i < list.length; i++) {
-    var el = list[i], r = el.getBoundingClientRect();
+    var el = list[i], hero = el.hasClass && el.hasClass('chfull__para--hero');
+    if (!star && !hero) continue;
+    var r = el.getBoundingClientRect();
     if (!r || !r.height) continue;
     var y = r.top - box.top + r.height / 2;
-    var t = clamp((y - H * 0.56) / (H * 0.36), 0, 1), u = clamp((H * 0.3 - y) / (H * 0.2), 0, 1);
-    var o = (1 - t * t) * (1 - u * 0.92);
-    el.setStyle({ opacity: o.toFixed(2), transform: 'translate3d(0,' + (t * 34 - u * 14).toFixed(1) + 'px,0) scale(' + (1 - t * 0.1 - u * 0.05).toFixed(3) + ')' });
+    if (star) {
+      var t = clamp((y - H * 0.56) / (H * 0.36), 0, 1), u = clamp((H * 0.3 - y) / (H * 0.2), 0, 1);
+      var o = (1 - t * t) * (1 - u * 0.92);
+      // 章节图那一段只跟着变淡:位移和缩放交给下面的倾斜(原型里 heroTilt 每帧盖掉 onScroll 给图写的 transform)
+      if (hero) el.setStyle({ opacity: o.toFixed(2) });
+      else el.setStyle({ opacity: o.toFixed(2), transform: 'translate3d(0,' + (t * 34 - u * 14).toFixed(1) + 'px,0) scale(' + (1 - t * 0.1 - u * 0.05).toFixed(3) + ')' });
+    }
+  }
+  // 章节图:在屏上偏下时上沿往后仰、偏上时往前倾(±3°),图在框里反向挪一点,像隔着窗看(原型 fx.js heroTilt 的阅读位置那一半;手机倾角那一半视图层拿不到)
+  var hs = ins.selectAllComponents('.hero'), ps = ins.selectAllComponents('.hero__img');
+  for (var j = 0; j < hs.length; j++) {
+    var hr = hs[j].getBoundingClientRect();
+    if (!hr || !hr.height || hr.top > box.top + H || hr.top + hr.height < box.top) continue;
+    var k = clamp((hr.top + hr.height / 2 - box.top - H / 2) / H, -1, 1);
+    hs[j].setStyle({ transform: 'perspective(900px) rotateX(' + (k * -3).toFixed(2) + 'deg)' });
+    if (ps[j]) ps[j].setStyle({ transform: 'scale(1.08) translate3d(0,' + (k * 10).toFixed(1) + 'px,0)' });
   }
 }
-function scroll(e, ins) {
-  apply(e, ins);
-  ins.callMethod('onChapterScroll', { detail: { scrollTop: e.detail.scrollTop, scrollHeight: e.detail.scrollHeight } });
+
+/* ---------- 2) 背景跟着字走 ---------- */
+function surfaces(host, ins, top) {
+  var list = ins.selectAllComponents('.pw-move');
+  if (!list || !list.length) return;
+  var H = 0;
+  for (var i = 0; i < list.length; i++) {
+    var el = list[i], st = el.getState(), ds = el.getDataset() || {};
+    if (!st.span) {
+      if (!H && host.getBoundingClientRect) H = host.getBoundingClientRect().height || 0;
+      var r = el.getBoundingClientRect ? el.getBoundingClientRect() : null;
+      st.span = r && H ? Math.max(0, r.height - H) : 0;
+      if (!st.span) continue;
+    }
+    var d = top * (ds.k ? ds.k * 1 : 1), o;
+    if (ds.loop == 1) { o = d % st.span; if (o < 0) o += st.span; } else o = clamp(d, 0, st.span);
+    o = Math.round(o * 10) / 10;
+    if (o === st.o) continue;
+    st.o = o;
+    el.setStyle({ transform: 'translate3d(0,' + (-o) + 'px,0)' });
+  }
 }
-module.exports = { scroll: scroll };
+
+/* ---------- 3) 字后漂浮物 ---------- */
+function seedDots(kind, els, W, H) {
+  var P = [], i, z, n = els.length, ds;
+  FX.seed = 13;
+  for (i = 0; i < n; i++) {
+    if (kind === 'star' || kind === 'xmas') {
+      ds = els[i].getDataset ? (els[i].getDataset() || {}) : {};
+      z = ds.z ? ds.z * 1 : 0.2 + rnd() * 0.8;   // 大的近、落得快:深度跟页面给每颗定的大小一致
+      P.push({ x: rnd() * W, y: rnd() * H, z: z, vy: 12 + z * 22, vx: 0, ph: rnd() * 6.28 });
+    } else if (kind === 'snow') {
+      ds = els[i].getDataset ? (els[i].getDataset() || {}) : {};
+      z = ds.z ? ds.z * 1 : Math.pow(rnd(), 1.8);
+      P.push({ x: rnd() * W, y: rnd() * H, z: z, ph: rnd() * 6.28 });
+    } else {
+      ds = els[i].getDataset ? (els[i].getDataset() || {}) : {};
+      z = ds.z ? ds.z * 1 : Math.pow(rnd(), 2.2);
+      P.push({ x: rnd() * W * 1.5, y: rnd() * H, z: z });
+    }
+  }
+  return P;
+}
+
+function stepDots(dt, t) {
+  var kind = FX.kind, P = FX.P, W = FX.W, H = FX.H, i, p, term, sp;
+  var xmas = kind === 'xmas';
+  // 风:约半秒散掉(原型 wind *= 0.02^dt)
+  FX.wind *= Math.pow(0.02, dt);
+  for (i = 0; i < P.length; i++) {
+    p = P[i];
+    if (kind === 'star' || xmas) {
+      term = xmas ? 6 + p.z * 10 : 10 + p.z * 26;
+      p.vy += (40 - (p.vy / term) * 40) * dt + FX.wind * (0.35 + p.z * 0.8) * dt;
+      p.vx += (Math.sin(t * (xmas ? 0.5 : 0.6) + p.ph) * 6 - p.vx * 0.8) * dt;
+      p.x += p.vx * dt; p.y += p.vy * dt;
+      if (p.y > H + 16) { p.y = -16; p.x = rnd() * W; p.vy = term * 0.6; }
+      if (p.y < -40) { p.y = H + 14; p.x = rnd() * W; }
+      if (p.x < -16) p.x = W + 16;
+      if (p.x > W + 16) p.x = -16;
+    } else if (kind === 'snow') {
+      p.y += (18 + p.z * 60) * dt;
+      p.x += Math.sin(t * 0.7 + p.ph) * (6 + p.z * 18) * dt;
+      if (p.y > H + 12) { p.y = -12; p.x = rnd() * W; }
+    } else {
+      sp = (kind === 'rain' ? 380 + p.z * 520 : 620 + p.z * 1000) * dt;
+      p.y += sp; p.x -= sp * (kind === 'rain' ? 0.16 : 0.5);
+      if (p.y > H + 40) { p.y = -60; p.x = rnd() * W * 1.5; }
+    }
+  }
+}
+
+function paintDots(els) {
+  var P = FX.P, rot = FX.kind === 'rain' ? ' rotate(9deg)' : (FX.kind === 'pour' ? ' rotate(27deg)' : '');
+  for (var i = 0; i < els.length && i < P.length; i++) {
+    els[i].setStyle({ left: '0px', top: '0px', transform: 'translate3d(' + P[i].x.toFixed(1) + 'px,' + P[i].y.toFixed(1) + 'px,0) translate(-50%,-50%)' + rot });
+  }
+}
+
+function frame(owner, tok) {
+  if (tok !== FX.tok || !FX.on) return;
+  var els = owner.selectAllComponents('.wfx__p');
+  if (!els || !els.length) {
+    // 这层暂时不在(被整屏玩法 / 弹层卸掉):等它回来,等太久就停,下次 kind 变化或滚动再起
+    FX.miss += 1;
+    if (FX.miss > 120) { FX.on = false; return; }
+    owner.requestAnimationFrame(function () { frame(owner, tok); });
+    return;
+  }
+  FX.miss = 0;
+  var now = getDate().getTime();
+  if (!FX.P || FX.P.length !== els.length || !FX.W) {
+    var host = owner.selectComponent('.wfx'), box = host && host.getBoundingClientRect ? host.getBoundingClientRect() : null;
+    FX.W = (box && box.width) || 390; FX.H = (box && box.height) || 844;
+    FX.P = seedDots(FX.kind, els, FX.W, FX.H);
+    FX.last = now;
+  }
+  var dt = Math.min(0.05, Math.max(0, (now - FX.last) / 1000));
+  FX.last = now;
+  stepDots(dt, now / 1000);
+  paintDots(els);
+  owner.requestAnimationFrame(function () { frame(owner, tok); });
+}
+
+function start(owner) {
+  if (FX.on || !FX.kind) return;
+  FX.on = true; FX.miss = 0; FX.tok += 1; FX.last = getDate().getTime();
+  var tok = FX.tok;
+  owner.requestAnimationFrame(function () { frame(owner, tok); });
+}
+
+/** change:kind —— .wfx 挂上 / 外观换了 / 减弱动态开关变了。nv = 'star' | 'xmas' | 'snow' | 'rain' | 'pour' | ''。 */
+function drift(nv, ov, owner, ins) {
+  var ds = ins && ins.getDataset ? (ins.getDataset() || {}) : {};
+  FX.on = false; FX.tok += 1; FX.P = null; FX.W = 0; FX.wind = 0; FX.lastTop = -1;
+  FX.kind = ds.rm == 1 ? '' : (nv || '');
+  if (FX.kind) start(owner);
+}
+
+function scroll(e, ins) {
+  var host = e.instance, ds = host.getDataset() || {}, top = e.detail.scrollTop || 0;
+  if (ds.rm != 1) {
+    lines(host, ins, !!ds.star);
+    surfaces(host, ins, top);
+    // 往下读 = 字往上走:这一下位移变成一阵往上的风(星尘 9、圣诞 3.5),只对会被风带起的两种生效
+    if (FX.kind === 'star' || FX.kind === 'xmas') {
+      if (FX.lastTop >= 0) FX.wind += -(top - FX.lastTop) * (FX.kind === 'xmas' ? 3.5 : 9);
+      FX.lastTop = top;
+    }
+    if (FX.kind && !FX.on) start(ins);
+  }
+  ins.callMethod('onChapterScroll', { detail: { scrollTop: top, scrollHeight: e.detail.scrollHeight } });
+}
+module.exports = { scroll: scroll, drift: drift };

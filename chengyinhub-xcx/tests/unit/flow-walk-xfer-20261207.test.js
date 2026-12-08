@@ -147,7 +147,8 @@ test('组件:44px 以上带字的按钮;减少动态效果即时;只动 transfor
     assert.match(m[0], /hover-class="cy-pressed"/)
   }
   assert.match(wxss, /\.wk__btn \{ min-width: 88rpx; min-height: 88rpx;/)
-  assert.match(wxss, /\.wk--still, \.wk--still \.wk__arrow, \.wk--still \.wk__fill \{ transition: none; \}/)
+  // proto-1208 READ:原型边走边听没有进度条(walk.js openWalk),这一屏只剩箭头有过渡
+  assert.match(wxss, /\.wk--still, \.wk--still \.wk__arrow \{ transition: none; \}/)
   for (const f of ['pages/play/components/walk-mode/index.wxss', 'pages/play/flow.wxss', 'pages/topic/tickets/index.wxss', 'pages/playkit/style/answer-skin.wxss']) {
     const css = read(f).replace(/\/\*[\s\S]*?\*\//g, '')
     assert.doesNotMatch(css, /@keyframes/, f)
@@ -174,7 +175,8 @@ test('阅读面:本章站列在章名后,章节图插在两段正文之后、站
   assert.equal(route.stops[1].now, true)
   assert.equal(route.stops[1].n, 2)
   assert.ok(route.minutes >= 1)
-  assert.equal(flow.readingRoute([{ nodeId: 9, name: '没坐标', lat: '', lng: '' }], 'c1').stops.length, 0)
+  // proto-1208 READ(lead r2):原型 chapterRoute 列本章所有站,不看坐标;整条线都没坐标时照样列出来
+  assert.equal(flow.readingRoute([{ nodeId: 9, name: '没坐标', lat: '', lng: '' }], 'c1').stops.length, 1)
   const items = [{ kind: 'text', text: '第一段' }, { kind: 'text', text: '第二段' }, { kind: 'text', text: '第三段' }, { kind: 'game' }]
   flow.placeChapterCover(items, { kind: 'cover', url: 'a.jpg' })
   assert.deepEqual(items.map((it) => it.kind), ['text', 'text', 'cover', 'text', 'game'])

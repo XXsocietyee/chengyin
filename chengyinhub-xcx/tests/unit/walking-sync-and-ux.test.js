@@ -183,7 +183,8 @@ test('游玩页线索解锁、半高抽屉、实景参考图、扣放仪式与�
   assert.doesNotMatch(playWxss, /\.fx-story__hd\.is-kitq \.fx-story__acts\{\s*display:\s*none;/);
   assert.doesNotMatch(playWxml, /class="play-dock"/);
   assert.match(playWxml, /themeBag\.inventoryEnabled && \(themeBag\.capacity > 0 \|\| themeBag\.items\.length > 0\)/);
-  assert.match(playWxml, /wx:if="\{\{themeBag\.clues\.length > 0\}\}" bindtap="openClueDrawer"/);
+  // proto-1208 READ:有外观的主题顶栏只留一个背包入口(原型 storyHud),线索册钮只在老主题出
+  assert.match(playWxml, /wx:if="\{\{themeBag\.clues\.length > 0 && !lookOn\}\}" bindtap="openClueDrawer"/);
   assert.match(playWxml, /class="clue-drawer"/);
   assert.match(playWxml, /现场被围挡\/找不到？查看实景参考图继续/);
   assert.match(playWxml, /class="fd-ritual"/);
