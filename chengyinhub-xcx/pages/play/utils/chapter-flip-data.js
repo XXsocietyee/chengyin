@@ -117,6 +117,23 @@ function scoreFrom(src) {
   if (ratio) return { total: ratio[1], of: '分 / ' + ratio[2], w: Number(hit.p).toFixed(1) + '%' };
   return { total: String(hit.v), of: hit.k || '', w: Number(hit.p).toFixed(1) + '%' };
 }
+/** 谜题总分 / (题数 × 100)。每题在 play-puzzle-summary 里已夹到 0–100,所以满分就是 count × 100。
+ *  count 不是正数、或 score 不是有限数时不出条,也不编评语。探索值是另一个参数,不进这条。 */
+function puzzleRatio(puzzle) {
+  if (!puzzle || typeof puzzle !== 'object') return null;
+  const count = puzzle.count, total = puzzle.score;
+  if (typeof count !== 'number' || !Number.isFinite(count) || !(count > 0)) return null;
+  if (typeof total !== 'number' || !Number.isFinite(total)) return null;
+  const max = count * 100;
+  return { score: total, max: max, pct: Math.max(0, Math.min(1, total / max)) };
+}
+/** 原型 stamps.js recapSheet 的四档评语。只在调用方没写 line / note / companion 时用。 */
+function verdictLine(pct) {
+  if (pct >= 0.9) return '这条街你比我还熟，下回换你带我走。';
+  if (pct >= 0.7) return '走得稳，看得细。有几处你停下来多看了一眼，我都记着。';
+  if (pct >= 0.4) return '路是走完了，有些地方还可以再来一趟慢慢看。';
+  return '不急，这条街不会跑，改天我们再走一遍。';
+}
 /** 纪念卡下面的结算单(原型 stamps.js recapSheet 的分数条 / 评语 / 成就 / 这一外观的收藏)。
  *  只用卡 / info 上已经有的字段;没传的槽留空,不编成就、收藏或同伴那句话。 */
 function sheetFrom(card, info, variant) {
@@ -162,6 +179,12 @@ function buildFinale({ cards, nodes, topicCover, topicName, doneCount, elapsed, 
   };
   const said = asText(companion || line || note);
   if (said) card.line = said;
+  const ratio = puzzleRatio(puzzle);
+  if (ratio) {
+    card.score = ratio.score;
+    card.max = ratio.max;
+    if (!said) card.line = verdictLine(ratio.pct);
+  }
   if (Array.isArray(achievements)) card.achievements = asList(achievements);
   const kept = Array.isArray(keeps) ? keeps : collection;
   if (Array.isArray(kept)) card.keeps = asList(kept);
