@@ -390,6 +390,9 @@ test('内嵌检定有真实 play-stage 壳和同一动作回执，独立全屏�
   assert.doesNotMatch(wxml, /cy-playkit-journey-check class="pk-lookhost[^>]*\binline=/)
   assert.match(shell, /<cy-play-stage[^>]*card-type="journeycheck" card-inline="\{\{inline\}\}"/)
   assert.match(shell, /class="jc__k" wx:if="\{\{inline\}\}">D20 三档难度</)
+  // kitsB r2:内嵌卡的题目 = 这一站的名字(原型 .gk__t);整屏那份不传、也不画
+  assert.match(wxml, /<cy-playkit-journey-check inline="\{\{true\}\}" show="\{\{journeyCheck\.show\}\}" title="\{\{advancedPlay\.node\.name\}\}"/)
+  assert.match(shell, /class="jc__t" wx:if="\{\{inline && title && !won\}\}">\{\{title\}\}</)
 })
 
 
