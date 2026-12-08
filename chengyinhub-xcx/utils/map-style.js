@@ -83,7 +83,7 @@ function kindForLookJson(raw) {
     try { look = raw.trim() ? JSON.parse(raw) : null; } catch (e) { look = null; }
   }
   if (!look || typeof look !== 'object') return 'black';
-  return kindForLook({ style: String(look.style || '').toUpperCase(), map: look.map, params: look.params });
+  return kindForLook({ style: String(look.style || '').toUpperCase(), map: look.map, params: look.params, palette: look.palette });   // audit AU-X8:配色也要带上(纸本乌金笺→black,白→white,同游玩页)
 }
 
 /** 主题 look_json → 主题配色(DEFAULT / BLUE / RED / YELLOW / WHITE);没设、读不懂 = ''。 */

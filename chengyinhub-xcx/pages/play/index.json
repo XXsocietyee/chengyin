@@ -57,7 +57,8 @@
     "proto-bag": "/pages/playkit/components/proto-bag/index",
     "cy-frames": "/pages/play/components/cy-frames/index",
     "cy-route-fly": "/pages/play/components/route-fly/index",
-    "cy-map-popup": "/pages/play/components/map-popup/index"
+    "cy-map-popup": "/pages/play/components/map-popup/index",
+    "proto-pop": "/components/proto-pop/index"
   },
   "componentPlaceholder": {
     "cy-slide-confirm": "view",
