@@ -202,3 +202,12 @@ play-countin(3-2-1)/ play-calibrate(传感器校准)原型里没有对应物,没
 | 四个外观逐个对 | 看了 15 个玩法 × 4 外观的原型参考图:卡色 / 按钮 / 圆角已由 `gk-looks.wxss` 变量覆盖;缺的是本车道自带眉标类没吃到逐外观的眉标处理,以及末世 / 城市的等宽读数 | 9 个玩法的眉标(`xx__k`)读 `--gk-k-case / -mark / -font / -ls`(末世大写 + 等宽 + .12em,城市前置小方块);停表读数、计步 / 安静环里的数字读 `--gk-num-font`;`gk-looks.wxss` 加两行变量 | **只对了原型参考图,没有小程序侧截图可比**;末世卡顶的斜纹条、城市卡顶的亮线是否已由卡框画出没法在这里确认 |
 
 验证(本轮最终树):`npm run lint` 过;`ds-hardcode-gate.sh --ci` 过;`ci/xcx-check.sh` 过;`npm run test:unit` 19910 项,19908 过、1 跳过、1 挂(仍是上面那条预下载合计)。
+
+## 第 4 轮(lead:并入 master、把三条红修绿)
+
+- 并入 master `4c276540`(theme #122 / gates #121 / xmas #119)。唯一冲突在 `pages/play/flow.wxss`:theme 车道也加了 `look-answer--*` 四行(带 `.play` 前缀),取它那一份,本车道的四行撤掉。
+- **预下载合计(原来挂的那条)**:`app.json` 里主题详情页 `pages/topic/index/index` 的预下载从 `[subpackageMember, subpackagePlaykit]` 改成 `[subpackageMember]`。原因:member 1279KB + playkit 793KB 过了微信单页预下载 2MB 上限,靠瘦身补不回来(要减 25KB,等于砍掉本车道一半移植)。影响:从主题详情直接进游玩页时,玩法分包改由游玩页自己预下载(那一页本来就有 `network: all` 的规则),第一次打开玩法可能晚一点下载完。`startup-perf-guard` / `play-package-split-guard` 两条钉住旧规则的断言按新规则改了并写了理由。**这是共享文件里的产品取舍,不同意就把这一行和两条断言改回去(那条预下载测试会再红)。**
+- **A3 全部包合计**:把拍照审核 / 拍照打卡各一份的绿色水圈样式收成 `style/wash-circle.wxss`,九个玩法各一份的眉标规则收成 `style/gk-eyebrow.wxss`,合计回到棘轮以内;没有改 `scripts/baselines/package-size.json`。
+- **Mini program static checks**:它红只是因为上面两条单测;现在随之转绿。
+
+验证(最终树):`npm run lint` 过;`ds-hardcode-gate.sh --ci` 过;`ci/xcx-check.sh` 过;`npm run test:unit` 19924 项,19923 过、1 跳过、**0 挂**。
