@@ -19,7 +19,7 @@
   display: flex;
   flex-direction: column;
   box-sizing: border-box;
-  padding: var(--pk-card-pad, var(--pk-top, 200rpx) 42rpx calc(env(safe-area-inset-bottom) + 77rpx)); /* ds-ok 原型 .gk--full 104px 22px 40px */
+  padding: var(--pk-card-pad, var(--pk-top, 200rpx) 42rpx max(77rpx, calc(env(safe-area-inset-bottom) + 12rpx))); /* ds-ok 原型 .gk--full 104px 22px 40px */
   color: var(--gk-ink, var(--pk-embed-ink, var(--ink)));
 }
 .rk__k {

@@ -202,7 +202,10 @@ function kitFor(key, opts) {
     } else {
       kit = P._builders[builder](c);
       // 原型 DEMO.check 的 attr: ['敏捷', 2]:掷之前就列着这一条加值(编辑器试玩构造器不带 mods,这里按会话视图的形状补上)
-      if (key === 'check') kit.mods = [{ label: '敏捷', value: 2, held: true }];
+      // 起始态是「还没抛 / 还没掷」:编辑器试玩构造器自带一个演示结果(face / values),留着的话 start 那张拍到的是结果行
+      if (key === 'coin') delete kit.face;
+      if (key === 'dice') delete kit.values;
+      if (key === 'check') { kit.mods = [{ label: '敏捷', value: 2, held: true }]; kit.title = '翻过这道矮墙？'; }   // 题目 = 原型 DEMO.check.title(线上是这一站的名字)
     }
   }
   if (!kit) throw new Error('no kit for ' + key);
@@ -239,6 +242,8 @@ function verdictPatch(key, phase, kit) {
   if (k.type === 'diceroll' && k.mode === 'd20') p.result = { values: [ok ? 15 : 3], kept: ok ? 15 : 3, total: (ok ? 15 : 3) + (k.modifier || 0), success: ok, text: ok ? k.successText : k.failText, sandbox: true, modifierSource: 'TEMPLATE_FIXED' };
   if (k.type === 'estimate') Object.assign(p, { submitted: true, locked: ok });
   if (k.type === 'compass' || k.type === 'quiethold' || k.type === 'shout') p.success = ok;
+  if (key === 'coin') return { done: true, finished: true, face: 'HEADS' };       // 「完成」那张:服务端回的那一面
+  if (key === 'dice') return { done: true, finished: true, values: [5] };
   if (NO_VERDICT.indexOf(key) >= 0) return { done: true, finished: true, claimed: true, revealed: true, named: true };
   return p;
 }

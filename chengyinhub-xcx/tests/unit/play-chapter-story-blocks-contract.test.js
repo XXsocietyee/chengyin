@@ -438,9 +438,10 @@ test('罗盘点开小地图;没有带坐标的地点时照旧回卡包;导航交
   assert.equal(stored.cy_play_nav_mode, 'compass')
 
   const wxml = read('pages/play/index.wxml')
-  assert.match(wxml, /class="fx-story__compass \{\{navMap \? 'fx-story__radar is-big' : ''\}\}" bindtap="onNavTap"/)
+  // kitsB r2(lead games-r3):正文里摆着玩法卡 / 检定卡时小地图收成罗盘小钮(原型玩法进行中只有 N 小钮),所以「大圆地图」多了这两个条件
+  assert.match(wxml, /class="fx-story__compass \{\{\(navMap && !playKit\.kit && !journeyCheck\.show\) \? 'fx-story__radar is-big' : ''\}\}" bindtap="onNavTap"/)
   assert.match(wxml, /<free-map class="fx-story__radar-map"[^>]*rotate="\{\{navHeading\}\}"/, '雷达跟朝向转')
-  assert.match(wxml, /class="radar__fold" wx:if="\{\{navMap\}\}"[^>]*catchtap="foldNavMap"/)
+  assert.match(wxml, /class="radar__fold" wx:if="\{\{\(navMap && !playKit\.kit && !journeyCheck\.show\)\}\}"[^>]*catchtap="foldNavMap"/)
   assert.match(wxml, /<free-map class="story-map__map" wx:if="\{\{storyMap\}\}"/)
 })
 

@@ -98,6 +98,8 @@ Component({
     unknown: { type: Boolean, value: false },
     show: { type: Boolean, value: false },
     loading: { type: Boolean, value: false },
+    // 内嵌卡的题目(原型 .gk__t = 这一站的名字「翻过这道矮墙？」);整屏那份不画
+    title: { type: String, value: '' },
     skill: { type: String, value: '' },
     tier: { type: String, value: '' },
     mods: { type: Array, value: [] },        // 题面条件修正:[{label,value,held}]

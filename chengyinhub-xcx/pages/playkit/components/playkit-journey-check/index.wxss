@@ -233,4 +233,4 @@
 .jc--press { opacity: .96; }
 /* 按下:原型 spring.js 的按压(宽按钮压到 x .975 / y .96);这里是 transform 过渡,松手弹回 */
 .g-btn.gk-btn.jc__roll.g-btn--press, .g-btn.gk-btn.jc__go.g-btn--press { transform: scale(.975, .96); }
-
+.jc__t { align-self: stretch; padding: 0 58rpx 35rpx 0; font-size: var(--cy-type-section-title); font-weight: 700; line-height: 1.4; color: var(--gk-ink, var(--ink)); text-align: left; } /* ds-ok 原型 .gk__t 18px/700,右留 30px、下 18px */

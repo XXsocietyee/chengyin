@@ -9,7 +9,7 @@
   display: flex;
   flex-direction: column;
   box-sizing: border-box;
-  padding: var(--pk-col-pad, var(--pk-top, 120rpx) 42rpx calc(env(safe-area-inset-bottom) + 77rpx));   /* ds-ok 原型 .gk--full 104px 22px 40px */
+  padding: var(--pk-col-pad, var(--pk-top, 120rpx) 42rpx max(77rpx, calc(env(safe-area-inset-bottom) + 12rpx)));   /* ds-ok 原型 .gk--full 104px 22px 40px */
   overflow-y: var(--pk-col-overflow, auto);
   color: var(--gk-ink, var(--ink));
   text-align: left;
