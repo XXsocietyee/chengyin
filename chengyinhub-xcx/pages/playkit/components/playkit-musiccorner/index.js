@@ -45,7 +45,8 @@ Component({
     timeTot: '',
   },
   observers: {
-    'playing, position, show': function () { this._unlock(); },
+    /* 重进时已经在播 / 播过一段:「继续」直接是亮的(只写 canGo,不回写被监听的字段) */
+    'playing, position, show': function (playing, position) { if (!this.data.canGo && (playing || position > 0)) this.setData({ canGo: true }); },
     'position, duration': function (position, duration) {
       this.setData({
         litBars: litBarCount(position, duration, BAR_HEIGHTS.length),
@@ -55,8 +56,6 @@ Component({
     },
   },
   methods: {
-    /** 重进时已经在播 / 播过一段:「继续」直接是亮的 */
-    _unlock() { if (!this.data.canGo && (this.data.playing || this.data.position > 0)) this.setData({ canGo: true }); },
     _formatTime: formatTime,       // 纯算法出口,供单测
     _litBarCount: litBarCount,
 
