@@ -250,7 +250,7 @@ test('AU-X10 复制出来的圣诞主题(不在 id 表里)照样有徽章、城�
   assert.equal(XP.infoFor(1, '随便一个主题', []).city, '')
   const ticket = require('../../pages/topic/utils/xmas-ticket.js')
   assert.equal(ticket.no, 'No.000'); assert.equal(ticket.goLabel, '去选城市'); assert.equal(ticket.url, '/subpackageJourney/pages/xmas/index')
-  assert.deepEqual(ticket.stats, [[7, '座城'], [60, '棵树'], ['免费', '多数'], ['圣诞', '外观']])
+  assert.deepEqual(ticket.stats, [[10, '座城'], [88, '棵树'], ['免费', '多数'], ['圣诞', '外观']])   // 2026-12-08 xmasroutes:+青岛 / 天津 / 西安
   assert.equal(ticket.isXmasTopic(T), true); assert.equal(ticket.isXmasTopic(1), false)
   const stopJs = fs.readFileSync(path.join(XCX, 'pages/play/components/xmas-finale/stop/index.js'), 'utf8')
   assert.match(stopJs, /'stop\.done': function/); assert.match(stopJs, /was !== false \|\| !done/); assert.match(stopJs, /\}, 2600\)/)
