@@ -170,7 +170,6 @@ module.exports = { scroll: scroll, start: start, move: move, end: end };
      卡头那个展开钮打开。上面是章节标题,中间那块(稿上 390×473 实线框)只放正文:
      书页式阅读栏(左对齐、段距一档 token,2026-11-21 业主),向上滑时字从小变大 + 渐显,滑走的渐隐 —— 与旅程手记(Tesseract)同一套观感。
      下面三格读数与三键栏沿用运行栈,不另做一套。 -->
-<!-- 2026-12-08 kitsB r2(lead games-r3):正文里摆着玩法卡 / 检定卡时,左上角的小地图收成罗盘小钮、底部「边走边听」不出(原型玩法进行中只有 N 小钮,没有这两样)。 -->
 <view class="chfull {{lookOn ? 'is-proto' : ''}} {{lookWorld ? 'is-world' : ''}} {{readSkip ? 'is-read-skip' : ''}} {{storyChat ? 'is-chat' : ''}} {{(navMap && !playKit.kit && !journeyCheck.show) ? 'is-navmap' : ''}} {{lookLit ? 'is-lit' : ''}} {{chEnter ? 'ch-cin ch-cin--' + chEnter : ''}} {{chRide ? 'ch-ride' : ''}} {{chapter.atmosphereClass}}" style="{{worldBg && lookWorld && !lookSheet ? 'background:url(' + worldBg + ') center / 100% 100% no-repeat' : ''}}" wx:if="{{chapterFull}}" hidden="{{screen === 'gamePlay' || album.show || (playKit.show && !playKit.pop) || (advancedPlay.show && !playKit.kit && !(journeyCheck.show && journeyCheck.present === 'inline'))}}">
   <!-- P-09 第四轮(业主):猜数字的题目和返回、微信胶囊在同一行(返回右边、胶囊左边,最多两行),不再单独一行压在圆钮下面 -->
   <view class="fx-story__hd {{advancedPlay.show && playKit.kit && !playKit.card ? 'is-kit' : ''}} {{advancedPlay.show && playKit.kit.type === 'estimate' ? 'is-kitq' : ''}}" style="{{advancedPlay.show && playKit.kit.type === 'estimate' ? 'padding-top:' + chrome.kitTop + 'px;padding-right:' + chrome.actionRight + 'px' : 'padding-top:' + chrome.contentTop + 'px'}}">
