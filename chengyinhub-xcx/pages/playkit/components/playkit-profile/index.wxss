@@ -8,6 +8,13 @@
 /* 点选题:同一排短句胶囊,选中的取高亮色(与 .opt--sel 同口径) */
 .pf__opts { margin-top: 0; }
 .pf__opt--on { background: var(--gk-hi); color: var(--gk-on); }
+/* 输入框:原型 .gin 52px 高、内距 0 16px、底 = 墨色 8%、行顶 1px 高光(共用 .gin 是 104rpx / 控件底) */
+.pf .gin { height: 100rpx; padding: 0 31rpx; background: rgba(var(--gk-ink-rgb, 242, 242, 240), .08); box-shadow: var(--gk-opt-sh, none); }   /* ds-ok 原型 52px / 16px / currentColor 8% */
+.pf .pf__l { margin: 23rpx 0 15rpx; }   /* ds-ok 原型 12px 0 8px */
+.pf .phrase { transition: transform var(--liq-out, .5s cubic-bezier(.3, 2, .45, 1)); }
+.pf .phrase--press { opacity: 1; transform: scale(.93, .9); transition: transform var(--liq-in, .14s cubic-bezier(.2, .8, .3, 1)); }
+.pf.gk--reduced .phrase { transition: none; }
+.pf.gk--reduced .phrase--press { transform: none; opacity: .8; }
 /* 头像位:与输入框同高的方块 */
 .pf__ava {
   width: 104rpx; height: 104rpx;
@@ -18,3 +25,11 @@
   color: var(--gk-mute);
 }
 .pf__ava-img { width: 100%; height: 100%; }
+
+/* 判定记号(原型 .gmark--d:点阵里显出的 56px 勾 / 叉,外距 4px 0 10px)+ 按压回弹(原型 spring.js LIQ_PRESS:
+   宽过 200px 的钮压到 .975 / .96,松手带一点过冲弹回;时长与曲线读台面的 --liq-in / --liq-out) */
+.gmark-d { margin: 8rpx 0 19rpx; }
+.gk .sbtn2 { transition: opacity .2s ease, transform var(--liq-out, .5s cubic-bezier(.3, 2, .45, 1)); }
+.gk .sbtn2--press { opacity: 1; transform: scale(.975, .96); transition: transform var(--liq-in, .14s cubic-bezier(.2, .8, .3, 1)); }
+.gk.gk--reduced .sbtn2 { transition: none; }
+.gk.gk--reduced .sbtn2--press { transform: none; opacity: .85; }

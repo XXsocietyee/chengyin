@@ -3,61 +3,35 @@
 
 /* cy-playkit-sort · 排序(2026-10-23 主人定稿:城瘾 排序连线分类试玩原型)
    每行一张深色卡、行与行留缝;左边大号斜体序号;右侧 ↑ / ↓ 按钮换位。 */
-.so { color: var(--ink); text-align: left; align-items: stretch; }
-.so__prompt { font-size: var(--cy-type-section-title); font-weight: 800; line-height: 1.4; }
-.so__list { width: 100%; margin-top: var(--cy-space-5); }
+.so { text-align: left; align-items: stretch; }
+.so__prompt { font-size: var(--cy-type-section-title); }
+.so__list { width: 100%; }
 .so__row {
   position: relative;
   display: flex;
   align-items: center;
-  gap: 28rpx;
-  height: 128rpx;
-  margin-bottom: 20rpx;
-  padding: 0 28rpx 0 32rpx;
   box-sizing: border-box;
-  border-radius: 32rpx;                    /* ds-ok 原型 .srow 16px */
-  background: var(--soft);
 }
 .so__no {
   flex: none;
-  width: 52rpx;
-  font-family: var(--cy-font-numeric);
   font-size: var(--cy-type-body);
-  font-style: italic;
-  font-weight: 800;
-  color: var(--sub);
-  transition: color .2s ease;
-}
+  transition: color .2s ease; }
 .so__img { flex: none; width: 72rpx; height: 72rpx; border-radius: var(--cy-radius-sm); }
 .so__label {
   flex: 1;
   min-width: 0;
   font-size: var(--cy-type-body);
-  font-weight: 600;
-  line-height: 1.35;
-  overflow: hidden;
-  display: -webkit-box;
   -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-}
+  -webkit-box-orient: vertical; }
 /* ↑ / ↓ 换位按钮(原型 .srt__b):两个 88rpx(44px)圆钮,够得着、读屏能点;首行的 ↑ 与末行的 ↓ 置灰 */
-.so__btns { flex: none; display: flex; gap: 12rpx; }
-.so__mv { width: 88rpx; height: 88rpx; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: rgba(255, 255, 255, .08); }   /* ds-ok 暗台面上抬一级 */
-.so__mv--off { opacity: .3; }
-.so__chev { width: 18rpx; height: 18rpx; border-left: 4rpx solid var(--ink); border-top: 4rpx solid var(--ink); }
-.so__chev--up { transform: translateY(4rpx) rotate(45deg); }
-.so__chev--down { transform: translateY(-4rpx) rotate(225deg); }
-.so__press { opacity: .7; }
+.so__btns { flex: none; display: flex; }
+.so__mv { display: flex; align-items: center; justify-content: center; }   /* ds-ok 暗台面上抬一级 */
+
 /* 只有整体通过才逐行变绿(那意味着每一位都对);判错不逐行标红 —— 服务端不给逐位置对错 */
-.so__row.is-right { background: rgba(18, 160, 111, .18); }   /* ds-ok 成功色软底,与 --ok 同源 */
+   /* ds-ok 成功色软底,与 --ok 同源 */
 .so__row.is-right .so__no { color: var(--cy-color-status-success); }
 .so__fb {
-  margin-top: var(--cy-space-2);
-  padding: var(--cy-space-3) var(--cy-space-4);
-  border-radius: var(--cy-radius-md);
-  font-size: var(--cy-type-body);
-  font-weight: 700;
-}
+  font-size: var(--cy-type-body); }
 .so__fb.is-ok { background: rgba(18, 160, 111, .16); color: var(--cy-color-status-success); }   /* ds-ok 同上 */
 .so__fb.is-no { background: var(--cy-color-status-danger-soft); color: var(--cy-color-status-danger); }
 .so--reduced .so__no { transition: none; }
@@ -68,12 +42,41 @@
 .so { color: var(--gk-ink); }
 .so__prompt { font-weight: 700; line-height: 1.4; letter-spacing: -.005em; color: var(--gk-ink); padding-right: 58rpx; } /* ds-ok 原型 .gk__t 30px */
 .so__list { margin-top: 27rpx; display: flex; flex-direction: column; gap: 15rpx; } /* ds-ok 原型 14px / 8px */
-.so__row { height: auto; min-height: 108rpx; margin-bottom: 0; padding: 12rpx 12rpx 12rpx 27rpx; gap: 23rpx; border-radius: 27rpx; background: var(--gk-tile); box-shadow: var(--gk-opt-sh, none); } /* ds-ok 原型 56px / 6 6 6 14 / 12px / 14px */
-.so__no { width: 38rpx; font-family: inherit; font-style: normal; font-weight: 800; line-height: 1; color: var(--gk-hi); } /* ds-ok 原型 20px / 行高 1 */
+.so__row { height: auto; min-height: 108rpx; margin-bottom: 0; padding: 12rpx 12rpx 12rpx 27rpx; gap: 23rpx; border-radius: 27rpx; background: var(--gk-tile); } /* ds-ok 原型 56px / 6 6 6 14 / 12px / 14px */
+.so__no { width: 38rpx; font-style: normal; font-weight: 800; line-height: 1; color: var(--gk-hi); } /* ds-ok 原型 20px / 行高 1 */
 .so__label { display: block; overflow: visible; font-weight: 500; line-height: 1.35; color: var(--gk-ink); } /* 原型 .srt__r span 不截两行 */
 .so__btns { gap: 12rpx; }                                            /* ds-ok 原型 6px */
 .so__mv { width: 88rpx; height: 88rpx; border-radius: 25rpx; background: var(--gk-card); } /* ds-ok 原型 44px 命中区 / 圆角 13px */
-.so__chev { border-color: var(--gk-ink); }
+.so__ar { font-size: var(--cy-type-card-title); font-weight: 600; line-height: 1; color: var(--gk-ink); } /* ds-ok 原型 .srt__b button 17px/600 的 ↑ ↓ 字形 */
+/* 按压(原型 spring.js):按下挤到 .93/.9,松手带过冲弹回;时长与曲线由台面给(--liq-in / --liq-out) */
+.so__mv { transition: transform var(--liq-out, .5s cubic-bezier(.3, 2, .45, 1)); }
+.so__mv.so__mv--press { transform: scale(.93, .9); transition: transform var(--liq-in, .14s cubic-bezier(.2, .8, .3, 1)); }
+.so--reduced .so__mv { transition: none; }
 .so__row.is-right { background: var(--gk-yes); }
-.so__fb { margin-top: 31rpx; padding: 0 15rpx; border-radius: 0; background: transparent; font-weight: 500; line-height: 1.6; text-align: center; } /* ds-ok 原型 .gres 16px */
+.so__fb { margin-top: 31rpx; padding: 0 15rpx; border-radius: 0; background: transparent; font-weight: 500; line-height: 1.6; text-align: center; color: var(--gk-ink); transition: opacity .45s; } /* ds-ok 原型 .gres 16px;.gres__t 墨色 */
+.so__fb.is-ok, .so__fb.is-no { background: transparent; color: var(--gk-ink); } /* 原型 .gres__t:对错都是墨色字,颜色只在 ✓ / ✗ 上 */
+.so__fb-m { transition: opacity .45s; }
+.so__fb.is-fade, .so__fb-m.is-fade { opacity: 0; }                  /* 原型 .gres.bad 2.2s 后 .fade */
 .so__fb-m { display: block; margin: 8rpx auto 19rpx; }              /* ds-ok 原型 .gmark--d */
+
+/* ===== 2026-12-08 第二轮:逐值核对原型 390×844 计算样式(games.css .srt* / .gres / .gk-won + gameskin.css),kitsA 车道 =====
+ * 末世 / 城市的序号用等宽;行的边只在纸本 / 白配色有(--gk-row-sh),星尘行顶高光只属于选项;
+ * 首行 ↑ / 末行 ↓ 原型不置灰;结果块 = .gres(上 16px,记号 4/10px,一句 2/8/6px);
+ * 内嵌:卡里只留原型那几道距离(列距 0、按钮上 18px),结果块在按钮下面,判对 750ms 后收成「眉标 + 排序全对 + 结果块」。 * 字号:全站门禁(playkit-typography-token-contract)只许 --cy-type-* 且同名规则不重复写字号,所以沿用第一轮接的全站档(与原型差 ≤1px,个别显示字 ≤3px),这里不再逐 rpx 改。 */
+.so__no { font-family: var(--gk-num-font, inherit); } /* 原型:末世 / 城市的序号用等宽 */
+.so__row { box-shadow: var(--gk-row-sh, none); }
+.so__mv--off { opacity: 1; }                                         /* 原型两颗钮一直是亮的,到头了点了不动 */
+.so__res { margin-top: 31rpx; transition: opacity .45s; }            /* ds-ok 原型 .gres 16px;.gres.fade opacity .45s */
+.so__res.is-fade { opacity: 0; }
+.so__res-b { display: flex; flex-direction: column; align-items: center; text-align: center; animation-duration: .4s; } /* 原型 gkIn .4s;复用 play-surface 的 pk-in,不加关键帧 */
+.so__res .so__fb-m { margin: 8rpx 0 19rpx; }                         /* ds-ok 原型 .gmark--d 4px 0 10px */
+.so__res .so__fb { margin: 4rpx 15rpx 12rpx; padding: 0; max-width: 577rpx; } /* ds-ok 原型 .gres__t 2px 8px 6px / 300px / 14.5px */
+.so--reduced .so__res, .so__res--reduced { transition: none; }
+.so--reduced .so__res-b, .so__res--reduced .so__res-b { animation: none; }
+.so--in { gap: 0; }
+.so--in .so__row.is-right { background: var(--gk-tile); }            /* 原型判对后行不变色:绿在记号和抖点波上 */
+.so--in .so__row.is-right .so__no { color: var(--gk-hi); }
+.g-btn.gk-btn.so__cta--in { margin-top: 35rpx; }                     /* ds-ok 原型 .acts 18px */
+.so--in.so--won .so__prompt, .so--in.so--won .so__list, .so--in.so--won .pk-cd { display: none; } /* 原型 .gk.gk-won>*:not(.gk__k):not(.gres):not(.gk-won__a) */
+.so__won-a { margin: 4rpx 0 8rpx; font-size: var(--cy-type-section-title); font-weight: 700; line-height: 1.4; color: var(--gk-ink); text-align: left; } /* ds-ok 原型 .gk-won__a 2px 0 4px,18px */
+.so__res--won { margin-top: 19rpx; }                                 /* ds-ok 原型 .gk-won .gres 10px */

@@ -4,7 +4,7 @@
 <cy-play-stage id="cy-play-stage" skin="none" show="{{show}}" back-label="退出"
                limit-seconds="{{limitSeconds}}" tries="{{maxTries}}" used="{{used}}"
                bind:back="onClose" bind:verdict="onVerdict">
-  <view class="{{reducedMotion ? 'pk--reduced' : ''}} gk hd {{reducedMotion ? 'gk--reduced hd--reduced' : ''}}">
+  <view class="{{reducedMotion ? 'pk--reduced' : ''}} gk {{gkInl ? 'gk--inl' : ''}} hd {{reducedMotion ? 'gk--reduced hd--reduced' : ''}}">
     <view class="gk__ic gk-badge gk-badge--play {{won ? 'gk-badge--done' : ''}}" aria-hidden="true"><view class="gk-badge__i"></view></view>
     <view class="gk__k">找东西</view>
     <view class="gk__t">{{title}}</view>
@@ -14,17 +14,15 @@
           aria-role="button" aria-busy="{{submitting}}" aria-label="在图上点中藏起来的目标">
       <view class="hd__frame" style="{{frame}}">
         <image class="hd__img" wx:if="{{imageUrl}}" src="{{imageUrl}}" mode="aspectFill" bindload="onImgLoad" />
-        <view class="hd__ring {{item.pop ? 'hd__ring--pop' : ''}} {{item.ok ? 'hd__ring--ok' : ''}} {{item.gone ? 'hd__ring--gone' : ''}}" wx:for="{{rings}}" wx:key="id"
+        <view class="hd__ring {{item.pop ? 'hd__ring--pop' : ''}} {{item.ok ? 'hd__ring--ok' : ''}}" wx:for="{{rings}}" wx:key="id"
               style="left:{{item.x}}%;top:{{item.y}}%" aria-hidden="true"></view>
       </view>
     </view>
-    <view class="sub c" wx:if="{{!gres}}">点图里你觉得藏着的位置{{total > 1 ? ' · ' + foundCount + ' / ' + total : ''}}</view>
+    <!-- 原型这行提示找到之后也留着(结果块排在它下面) -->
+    <view class="sub c">点图里你觉得藏着的位置{{total > 1 ? ' · ' + foundCount + ' / ' + total : ''}}</view>
 
     <view class="gres pk-in {{gres.ok ? 'gres--ok' : 'gres--bad'}} {{gres.quiet ? 'gres--quiet' : ''}} {{gres.fade ? 'gres--fade' : ''}}" wx:if="{{gres}}" aria-role="status">
-      <view class="gmark {{gres.ok ? '' : 'gmark--no'}}" wx:if="{{!gres.quiet}}" aria-label="{{gres.ok ? '正确' : '不对'}}">
-        <view class="gmark__ck" wx:if="{{gres.ok}}"></view>
-        <block wx:else><view class="gmark__x1"></view><view class="gmark__x2"></view></block>
-      </view>
+      <cy-gk-mark class="gmark-d" wx:if="{{!gres.quiet}}" ok="{{gres.ok}}" size="big" />
       <view class="gres__t" wx:if="{{gres.t}}">{{gres.t}}</view>
       <view class="sbtn2 pri" wx:if="{{gres.ok}}" bindtap="onClose" aria-role="button" aria-label="继续" hover-class="sbtn2--press" hover-stay-time="80">继续</view>
     </view>

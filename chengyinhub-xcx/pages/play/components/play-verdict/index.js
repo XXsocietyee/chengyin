@@ -1,7 +1,8 @@
 // cy-play-verdict · 全局判定屏(原型真源:模板编辑页 v2 · playkit 的 liquidWin / failScreen)
 //
 // 为什么是组件而不是各玩法自己画:十九个玩法各发明一套判定屏,玩家会以为自己在玩不同的产品。
-// 这里只有两张 —— 猜中了(「通过」章),没猜中(两个字 + 一下淡红闪;2026-11-24 起不再整屏铺红、不晃)。
+// 这里只有两张 —— 猜中了(点阵绿勾 + 一句 + 「继续」),没猜中(点阵红叉 + 两个字)。2026-12-08 起照原型 games.js gameApi 的 .gres:
+// 不盖「通过」章、不整屏铺绿;判错的红由台面抖点波给,这里不另闪。
 //
 // 「两个字」是产品拍板:配了限时且走到点是「时间到」,其余(次数用完之类)是「失败」。
 // 不写「这一关限时 N 秒,没在里面做完就算没过」—— 那是写给刚失败的人看的规则说明,
@@ -39,7 +40,6 @@ Component({
   data: {
     rising: false,
     word: '失败',
-    flash: false,
     shownText: '',
     leaving: false,
   },
@@ -52,11 +52,6 @@ Component({
       // 先挂上再涨:同一帧里设 true 的话过渡没有起点,会直接就位、看不见涌上来那一下
       this._clear();
       this._raf = setTimeout(() => this.setData({ rising: true }), 20);
-      // 判负只闪一下淡红(挂上即亮,下一拍摘掉、靠过渡淡出),不铺整屏红
-      if (kind === 'fail' && !this.data.reducedMotion) {
-        this.setData({ flash: true });
-        this._flashT = setTimeout(() => { this._flashT = null; this.setData({ flash: false }); }, 60);
-      }
     },
   },
   lifetimes: { detached() { this._clear(); } },
@@ -64,7 +59,6 @@ Component({
     _clear() {
       if (this._raf) { clearTimeout(this._raf); this._raf = null; }
       if (this._leaveT) { clearTimeout(this._leaveT); this._leaveT = null; }
-      if (this._flashT) { clearTimeout(this._flashT); this._flashT = null; }
     },
     /* 一下回到故事:先淡出(FADE_SWAP_MS,与 --cy-motion-fade-swap 同值),淡完才抛 close —— 页面收起时已经看不见它,
        不会「啪」地一下换屏。减弱动态 / 连点:直接抛,只抛一次。 */

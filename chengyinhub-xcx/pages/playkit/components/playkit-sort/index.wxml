@@ -2,8 +2,10 @@
      右侧 ↑ / ↓ 按钮换位(2026-12-07 原型胜出,按钮不要滑动)。 -->
 <cy-play-stage id="cy-play-stage" skin="qadark" show="{{show}}" done-tap="{{verdict === 'ok' && !inline}}" back-label="退出"
                bind:back="onClose">
-  <view class="g-col so {{reducedMotion ? 'pk--reduced so--reduced' : ''}}">
+  <view class="g-col so {{inline ? 'so--in' : ''}} {{won ? 'so--won' : ''}} {{reducedMotion ? 'pk--reduced' : ''}} {{reducedMotion ? 'so--reduced' : ''}}">
     <view class="so__prompt pe pe--blur">{{prompt}}</view>
+    <!-- 原型 gk-won__a:内嵌判对 750ms 后卡收成「眉标 + 这一行 + 结果」(games.js gameApi.ok 的 result) -->
+    <view class="so__won-a" wx:if="{{won && inline}}">排序全对</view>
 
     <view class="so__list">
       <!-- 回执只有整体对错:判错时**不**逐行标红(服务端不给逐位置对错,
@@ -13,29 +15,35 @@
         <view class="so__no">{{index + 1}}</view>
         <image class="so__img" wx:if="{{item.img}}" src="{{item.img}}" mode="aspectFill" aria-role="img" aria-label="待排项配图" />
         <view class="so__label">{{item.label}}</view>
-        <view class="so__btns" wx:if="{{verdict !== 'ok'}}">
+        <view class="so__btns" wx:if="{{verdict !== 'ok' || inline}}">
           <view class="so__mv {{index === 0 ? 'so__mv--off' : ''}}" data-i="{{index}}" data-d="up" bindtap="onMove"
-                aria-role="button" aria-label="把第 {{index + 1}} 位「{{item.label}}」上移" aria-disabled="{{index === 0}}" hover-class="so__press" hover-stay-time="80"><view class="so__chev so__chev--up"></view></view>
+                aria-role="button" aria-label="把第 {{index + 1}} 位「{{item.label}}」上移" aria-disabled="{{index === 0}}" hover-class="so__mv--press" hover-stay-time="80"><text class="so__ar">↑</text></view>
           <view class="so__mv {{index === rows.length - 1 ? 'so__mv--off' : ''}}" data-i="{{index}}" data-d="down" bindtap="onMove"
-                aria-role="button" aria-label="把第 {{index + 1}} 位「{{item.label}}」下移" aria-disabled="{{index === rows.length - 1}}" hover-class="so__press" hover-stay-time="80"><view class="so__chev so__chev--down"></view></view>
+                aria-role="button" aria-label="把第 {{index + 1}} 位「{{item.label}}」下移" aria-disabled="{{index === rows.length - 1}}" hover-class="so__mv--press" hover-stay-time="80"><text class="so__ar">↓</text></view>
         </view>
       </view>
     </view>
 
-    <!-- 反馈条:判错也要说清楚「这一次不扣生命」,不然玩家不知道自己损失了什么 -->
-    <!-- 2026-12-07 原型 gres:56px 点阵 ✓ / ✗ 在上,一句话在下 -->
-    <cy-gk-mark wx:if="{{verdict}}" class="so__fb-m" ok="{{verdict === 'ok'}}" size="big" seq="{{attempts}}" />
-    <view class="so__fb {{verdict === 'ok' ? 'is-ok' : 'is-no'}}" wx:if="{{verdict}}">
-      {{verdict === 'ok' ? '全排对了' : (finished ? '次数用完了，这次不扣生命' : '还没排对，挪一挪再交')}}
-    </view>
+    <!-- 反馈:判错也要说清楚「这一次不扣生命」,不然玩家不知道自己损失了什么 -->
+    <!-- 原型 .gres:56px 点阵 ✓ / ✗ 在上,一句话在下,整块一起进、判错的 2.2s 后一起淡。整屏档排在列里;内嵌档排在按钮下面(见下) -->
+    <view class="so__res {{fbFade ? 'is-fade' : ''}}" wx:if="{{verdict && !inline}}"><view class="so__res-b pk-in">
+      <cy-gk-mark class="so__fb-m" ok="{{verdict === 'ok'}}" size="big" seq="{{attempts}}" />
+      <view class="so__fb {{verdict === 'ok' ? 'is-ok' : 'is-no'}}">{{verdict === 'ok' ? '顺序全对' : (finished ? '次数用完了，这次不扣生命' : '还没排对，挪一挪再交')}}</view>
+    </view></view>
     <view class="pk-cd" wx:if="{{cooldownLeft > 0}}" aria-live="polite">
       <text class="pk-cd__t">线索核对冷却中，{{cooldownLeft}} 秒后可再次提交</text>
       <view class="pk-cd__bar"><view class="pk-cd__fill" style="transform:scaleX({{cooldownPct / 100}})"></view></view>
     </view>
   </view>
-  <!-- 2026-11-24 业主:除了答题确认不留按钮 —— 过了之后整屏点一下继续(台面 done-tap),不再出「继续」钮 -->
-  <view wx:if="{{verdict !== 'ok' && !finished}}" class="g-btn gk-btn {{rows.length && verdict !== 'ok' && !submitting && !(cooldownLeft > 0) ? '' : 'g-btn--disabled'}} pe pe--up" bindtap="onSubmit"
-        aria-role="button" aria-label="{{cooldownLeft > 0 ? '冷却中 ' + cooldownLeft + ' 秒' : (submitting ? '提交中' : '提交排好的顺序')}}" aria-disabled="{{!rows.length || submitting || cooldownLeft > 0}}" hover-class="g-btn--press" hover-stay-time="80">
+  <!-- 2026-11-24 业主:除了答题确认不留按钮 —— 过了之后整屏点一下继续(台面 done-tap),不再出「继续」钮。
+       内嵌档(原型 inlineShell):「确认顺序」在判对后还留 750ms,等卡收起才一起收掉;结果块排在按钮下面(原型 box.append(list, acts) 之后才是 .gres) -->
+  <view wx:if="{{(verdict !== 'ok' && !finished) || (inline && verdict === 'ok' && !won)}}" class="g-btn gk-btn {{inline ? 'so__cta--in' : ''}} {{rows.length && verdict !== 'ok' && !submitting && !(cooldownLeft > 0) ? '' : 'g-btn--disabled'}} pe pe--up" bindtap="onSubmit"
+        aria-role="button" aria-label="{{cooldownLeft > 0 ? '冷却中 ' + cooldownLeft + ' 秒' : (submitting ? '提交中' : '提交排好的顺序')}}" aria-disabled="{{!rows.length || submitting || cooldownLeft > 0 || verdict === 'ok'}}" hover-class="g-btn--press" hover-stay-time="80">
     {{cooldownLeft > 0 ? cooldownLeft + ' 秒后重试' : (submitting ? '提交中…' : '确认顺序')}}
   </view>
+  <!-- 淡出(opacity 过渡)在外层、入场(pk-in)在里层:pk-in 末帧 opacity:1 会一直压着同一节点上的淡出 -->
+  <view class="so__res {{won ? 'so__res--won' : ''}} {{fbFade ? 'is-fade' : ''}} {{reducedMotion ? 'so__res--reduced' : ''}}" wx:if="{{verdict && inline}}"><view class="so__res-b pk-in">
+    <cy-gk-mark class="so__fb-m" ok="{{verdict === 'ok'}}" size="big" seq="{{attempts}}" />
+    <view class="so__fb {{verdict === 'ok' ? 'is-ok' : 'is-no'}}">{{verdict === 'ok' ? '顺序全对' : (finished ? '次数用完了，这次不扣生命' : '还没排对，挪一挪再交')}}</view>
+  </view></view>
 </cy-play-stage>

@@ -206,7 +206,8 @@ test('每个可点的都有 aria-label 与 hover-class;不新增 @keyframes;对�
   assert.match(wxml, /播放这一段/);
   assert.doesNotMatch(wxml.replace(/<!--[\s\S]*?-->/g, ''), /▶|■/);
   assert.match(wxml, />继续</, '原型 api.ok 带「继续」');
-  assert.match(wxml, /gmark__x1/, '错有红叉,不只是变淡');
+  // 2026-12-08 原型对齐(kitsA):红叉改用点阵显出的 cy-gk-mark(原型 ditherCross),不再是 .gmark__x1 两根线
+  assert.match(wxml, /<cy-gk-mark[^>]*ok="\{\{gres\.ok\}\}"/, '错有红叉,不只是变淡');
   assert.match(wxss, /mx--reduced/);
 });
 

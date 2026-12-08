@@ -29,6 +29,9 @@ function componentFactory() {
       if (id.endsWith('/utils/letter-pool.js')) return require('../../pages/playkit/utils/letter-pool.js');
       // 反馈句段首「[手写]」标记剥离,纯字符串函数
       if (id.endsWith('/utils/hand-mark.js')) return require('../../pages/playkit/utils/hand-mark.js');
+      // 2026-12-08 原型对齐:判定那一下的触感 / 抖点波收进 gk-result(转给台面),答对记号皮肤是 Behavior;都不判题、不发请求
+      if (id.endsWith('/utils/gk-result.js')) return require('../../pages/playkit/utils/gk-result.js');
+      if (id.endsWith('/utils/gk-answer.js')) return {};
       throw new Error('Unexpected component port ' + id);
     },
   }, { filename: file });

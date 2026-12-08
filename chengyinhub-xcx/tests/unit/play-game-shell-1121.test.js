@@ -199,7 +199,7 @@ test('高级玩法面板:底栏不再是灰掉的「先完成上面的玩法」,
   assert.match(read('pages/play/index.wxml'), /<cy-advanced-game id="advancedGame"[^>]*continue-label="\{\{chapterFull \? '继续故事' : ''\}\}"/)
 })
 
-test('结果屏:作者反馈用故事字、「X会记住这件事」留着,点一下先淡出(≤240ms)再回故事;减弱动态直接收', async () => {
+test('结果屏:作者反馈一句(原型 .gres__t)、「X会记住这件事」留着,点一下先淡出(≤240ms)再回故事;减弱动态直接收', async () => {
   const def = loadComponent('pages/play/components/play-verdict/index.js')
   assert.equal(def.properties.remember.value, '')
   assert.equal(def.properties.ctaLabel.value, '')
@@ -215,11 +215,12 @@ test('结果屏:作者反馈用故事字、「X会记住这件事」留着,点�
   assert.deepEqual(still.events.map((e) => e.name), ['close'])
   const wxml = read('pages/play/components/play-verdict/index.wxml')
   assert.match(wxml, /<view class="pv__remember" wx:if="\{\{remember\}\}">\{\{remember\}\}<\/view>/)
-  // 2026-11-24:不画「继续」钮,整屏点一下;收尾说法并进判定屏自己的读屏标签
+  // 2026-12-08 改:判对画原型的「继续」主钮(.pv__go,aria-hidden),点的仍是整屏;收尾说法仍并进判定屏自己的读屏标签
   assert.match(wxml, /closable \? '，轻点' \+ \(ctaLabel \|\| '继续'\) : ''/)
-  assert.doesNotMatch(wxml, /pv__cta/)
+  assert.match(wxml, /<view class="pv__go" wx:if="\{\{kind === 'win'\}\}" aria-hidden="true"/)
   const wxss = read('pages/play/components/play-verdict/index.wxss')
-  assert.match(wxss, /\.pv__text \{[^}]*font-family: var\(--cy-story-font, 'CyStoryHand'/)
+  // 2026-12-08 改:原型 .gres__t 是界面字(500 14.5px/1.6),结果那句不再用故事手写字
+  assert.match(read('pages/play/components/play-verdict/index.wxss'), /\.pv__text \{[^}]*font-weight: 500;\s*line-height: 1\.6;/)
   assert.match(wxss, /\.pv--closable \.pv__fill \{ background: var\(--pk-embed-bg, var\(--cy-color-bg-page\)\); \}/, '跟外观,没外观回落原暗底')
   assert.match(wxss, /\.pv \{ transition: opacity var\(--cy-motion-fade-swap\)/)
   const page = read('pages/play/index.wxml')

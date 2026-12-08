@@ -1,20 +1,17 @@
 <!-- 判定屏只有两张:猜中了走 win,其余走 fail。凡是「猜中了」都走这一个,
      每个玩法自己发明一套的话,玩家会以为自己在玩不同的产品。 -->
-<view class="pv pv-tapsurface pv--{{kind}} {{neutral ? 'pv--neutral' : ''}} {{rising ? 'pv--on' : ''}} {{reducedMotion ? 'pv--reduced' : ''}} {{closable ? 'pv--closable' : ''}} {{leaving ? 'pv--leaving' : ''}} {{flash ? 'pv--flash' : ''}}" wx:if="{{show}}" bindtap="onTap" hover-class="none"
+<view class="pv pv-tapsurface pv--{{kind}} {{neutral ? 'pv--neutral' : ''}} {{rising ? 'pv--on' : ''}} {{reducedMotion ? 'pv--reduced' : ''}} {{closable ? 'pv--closable' : ''}} {{leaving ? 'pv--leaving' : ''}}" wx:if="{{show}}" bindtap="onTap" hover-class="none"
       aria-role="alert" aria-label="{{(kind === 'win' ? ('通过。' + (text || '')) : word) + (closable ? '，轻点' + (ctaLabel || '继续') : '')}}">
-  <!-- 2026-11-24 业主:不要晃动的效果 —— 液面、浪尖、气泡都撤了,底色淡入;答错只有一下淡红闪(pv__flash) -->
+  <!-- 2026-12-08 原型 games.js gameApi.ok / bad 的 .gres:点阵显出的绿勾 / 红叉(dither.js ditherCheck / ditherCross,56px)+ 一句话 + 「继续」主钮。
+       底色是外观自己的底,不再整屏铺成功绿、不盖「通过」章;判错那一下的红由台面的抖点波给(play-stage ring(true)),这里不再另闪。 -->
   <view class="pv__fill"></view>
-  <view class="pv__flash"></view>
 
   <view class="pv__body">
-    <!-- 赢:一枚盖上去的「通过」章(2026-11-23 业主:原来那枚柠檬绿卡通对勾在年代 / 黑色电影外观里跳戏),颜色跟路线外观(见 wxss .pv__stamp),只落章一次、不循环;
-         中性判定不画:选的是去向不是答案,盖章读起来就是「答对了」(实走 A35 复核) -->
-    <view class="pv__art" wx:if="{{kind === 'win' && !neutral}}">
-      <view class="pv__stamp"><view class="pv__stamp-in">通过</view></view>
-    </view>
-    <!-- 输:「失败」插图 + 两个字。规则说明是写给刚失败的人看的,那个时候没人读 -->
+    <!-- 赢:绿勾从点阵里显出来;中性判定不画(选的是去向不是答案,原型 api.done 也没有记号) -->
+    <view class="pv__art" wx:if="{{kind === 'win' && !neutral}}"><gk-mark wx:if="{{rising}}" ok="{{true}}" size="big" /></view>
+    <!-- 输:红叉 + 两个字。规则说明是写给刚失败的人看的,那个时候没人读 -->
     <block wx:elif="{{kind !== 'win'}}">
-      <view class="pv__art"><cy-illus wx:if="{{rising}}" name="fail" size="{{200}}" reduced-motion="{{reducedMotion}}" /></view>
+      <view class="pv__art"><gk-mark wx:if="{{rising}}" ok="{{false}}" size="big" /></view>
       <view class="pv__word">{{word}}</view>
     </block>
     <!-- 2026-10-22 玩法模板「结果反馈」:成功 / 失败反馈的文字与配图就落在这一屏(照试玩台 liquidWin 的 txt)。
@@ -25,7 +22,9 @@
     </view>
     <!-- 角色信任:这一站改了谁的信任,结果屏也留着「X会记住这件事」(与故事流 .chfull__remember 同一句) -->
     <view class="pv__remember" wx:if="{{remember}}">{{remember}}</view>
-    <!-- 不留「继续」钮(2026-11-24 业主):独立弹出与台面内均整屏点一下继续,只留极弱提示 -->
+    <!-- 「继续」(原型 sbtn('继续', …, 'pri w')):画成主钮,点的仍是整屏(独立弹出 = 收起回故事;台面里由台面接) -->
+    <view class="pv__go" wx:if="{{kind === 'win'}}" aria-hidden="true" hover-class="pv__go--press" hover-stay-time="80">{{ctaLabel || '继续'}}</view>
   </view>
-  <view class="pv__cue" aria-hidden="true">{{ctaLabel ? ('轻点' + ctaLabel) : '轻点任意处继续'}}</view>
+  <!-- 判负是终局(次数用完 / 时间到),原型没有这一屏:不画主钮,只留极弱提示,整屏点一下退出 -->
+  <view class="pv__cue" wx:if="{{kind !== 'win'}}" aria-hidden="true">{{ctaLabel ? ('轻点' + ctaLabel) : '轻点任意处继续'}}</view>
 </view>

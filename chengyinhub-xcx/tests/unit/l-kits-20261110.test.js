@@ -24,15 +24,17 @@ test('cy-illus:同一标签里重复的属性只留第一个 —— data URI 的
   }
 })
 
-test('判定屏:赢 = 跟外观的「通过」章(2026-11-23 取代成功插图),输 = 失败插图 + 两个字;中性判定不画', () => {
+// 2026-12-08 改:原型(design/prototype-web games.js gameApi 的 .gres)结果是点阵勾 / 叉 + 一句 + 「继续」,不再盖「通过」章、不用失败插图
+test('判定屏:赢 = 点阵绿勾,输 = 点阵红叉 + 两个字(原型 ditherCheck / ditherCross);中性判定不画', () => {
   const wxml = read('pages/play/components/play-verdict/index.wxml')
-  assert.match(wxml, /<view class="pv__art" wx:if="\{\{kind === 'win' && !neutral\}\}">\s*<view class="pv__stamp">/)
-  assert.match(wxml, /<cy-illus wx:if="\{\{rising\}\}" name="fail"[^>]*\/><\/view>\s*<view class="pv__word">\{\{word\}\}<\/view>/)
-  assert.ok(!/pv__tick/.test(wxml), '对勾已退场')
+  assert.match(wxml, /<view class="pv__art" wx:if="\{\{kind === 'win' && !neutral\}\}"><gk-mark wx:if="\{\{rising\}\}" ok="\{\{true\}\}" size="big" \/><\/view>/)
+  assert.match(wxml, /<gk-mark wx:if="\{\{rising\}\}" ok="\{\{false\}\}" size="big" \/><\/view>\s*<view class="pv__word">\{\{word\}\}<\/view>/)
+  assert.ok(!/pv__tick|pv__stamp|cy-illus/.test(wxml), '对勾方块 / 通过章 / 失败插图都已退场')
   const json = JSON.parse(read('pages/play/components/play-verdict/index.json'))
-  assert.equal(json.usingComponents['cy-illus'], '/pages/play/components/cy-illus/index')
+  assert.equal(json.usingComponents['gk-mark'], '/pages/playkit/components/gk-mark/index')
+  assert.equal(json.componentPlaceholder['gk-mark'], 'view', '跨分包组件要占位')
   const wxss = read('pages/play/components/play-verdict/index.wxss')
-  assert.ok(!/pv__tick/.test(wxss))
+  assert.ok(!/pv__tick|pv__stamp/.test(wxss))
 })
 
 test('本 lane 四个组件不新增 @keyframes、不写 transition: all、不写裸字号', () => {

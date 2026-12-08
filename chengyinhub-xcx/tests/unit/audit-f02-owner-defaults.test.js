@@ -55,7 +55,9 @@ test('L02-021 (owner A): extension-task flip cards drop the stale stq classes so
 test('L02-029 (owner A): album caption, submit status and CTA stack in one column below the page count', () => {
   const wxml = read('pages/playkit/components/playkit-album/index.wxml');
   const wxss = read('pages/playkit/components/playkit-album/index.wxss');
-  const col = wxml.slice(wxml.indexOf('<view class="gk al-k'), wxml.indexOf('<view class="gres'));
+  // 2026-12-08 kitsA:卡根上多了逐外观内嵌卡面的 gkInl 绑定(class="gk {{gkInl …}} al-k"),锚点改认 al-k 那一行
+  const col = wxml.slice(wxml.search(/<view class="gk [^"]*\bal-k\b/), wxml.indexOf('<view class="gres'));
+  assert.ok(col.length > 0, 'album column found');
   assert.equal((col.match(/class="(sub c )?album__line"/g) || []).length, 3, 'caption, submitted note and CTA block all in the one column');
   assert.ok(col.indexOf('{{cur + 1}} / {{images.length}}') < col.indexOf('album__line'), 'page count sits right under the photo');
   assert.doesNotMatch(wxss, /\.album__(stack|line)\{[^}]*position:\s*absolute/, 'lines no longer share one absolute spot');
@@ -207,10 +209,13 @@ test('L02-168 (owner A): diyname, music corner and match keep one declaration pe
   const count = (css, sel) => (css.match(new RegExp('(^|\\n|\\})\\s*' + sel.replace(/[.]/g, '\\.') + '\\s*\\{', 'g')) || []).length;
   const dn = strip('pages/playkit/components/playkit-diyname/index.wxss');
   assert.equal(count(dn, '.dn__input'), 1); assert.equal(count(dn, '.dn__chip'), 1);
-  assert.match(dn, /\.dn__input \{[^}]*border: 3rpx solid var\(--cy-color-playkit-craft\)/);
-  assert.match(dn, /\.dn__chip \{[^}]*border: 2rpx solid var\(--cy-color-playkit-craft\);[^}]*background: rgba\(46, 196, 182, \.16\)/);
+  // 2026-12-08 原型对齐(kitsA):原型 .mg-dn__in / .mg-dn__chip 的描边是外观高亮色 var(--acc)、底是灰 12%,不再是调配蓝
+  assert.match(dn, /\.dn__input \{[^}]*border: 3rpx solid var\(--gk-hi\)/);
+  assert.match(dn, /\.dn__chip \{[^}]*border: 2rpx solid var\(--gk-hi\);[^}]*background: var\(--dn-fill\)/);
   const mc = strip('pages/playkit/components/playkit-musiccorner/index.wxss');
-  for (const sel of ['.mc__bar--on', '.mc__track-fill', '.mc__play', '.mc__pause-bar']) assert.equal(count(mc, sel), 1, sel);
+  // 2026-12-08 原型对齐(kitsA):原型 KIT.musiccorner 的进度只有波形,波形下面那条 .mc__track 已撤
+  for (const sel of ['.mc__bar--on', '.mc__play', '.mc__pause-bar']) assert.equal(count(mc, sel), 1, sel);
+  assert.equal(count(mc, '.mc__track-fill'), 0);
   assert.doesNotMatch(mc, /status-info/);
   const ma = strip('pages/playkit/components/playkit-match/index.wxss');
   assert.equal(count(ma, '.ma__card'), 1);
@@ -230,9 +235,10 @@ test('L02-171 (owner A): the journey-check verdict button uses the same colours 
 
 test('L02-174 (owner A): the music-corner continue button takes its width and gap from a class, not an inline style', () => {
   const body = read('pages/playkit/components/playkit-musiccorner/body.wxml');
-  assert.match(body, /<cy-btn class="mc__cta" variant="secondary" bindtap="onClose">继续<\/cy-btn>/);
-  assert.doesNotMatch(body, /<cy-btn[^>]*style=/);
-  assert.match(read('pages/playkit/components/playkit-musiccorner/index.wxss'), /\.mc__cta \{ width: 100%; margin-top: var\(--cy-space-4\); \}/);
+  // 2026-12-08 原型对齐(kitsA):原型 KIT.musiccorner 的「继续」是 .sbtn2.pri.w 主胶囊(按过播放才亮),不再是 cy-btn 次按钮;宽度 / 上距仍由类给,不写行内样式
+  assert.match(body, /<view class="mc__go \{\{canGo \? '' : 'mc__go--off'\}\}" bindtap="onGo"/);
+  assert.doesNotMatch(body, /class="mc__go[^>]*style=/);
+  assert.match(read('pages/playkit/components/playkit-musiccorner/index.wxss'), /\.mc__go \{[^}]*width: 100%;[^}]*margin-top: 35rpx;/);
 });
 
 test('L02-185 (owner A): silent-order and time-window colours are declared once, with the value that applies', () => {

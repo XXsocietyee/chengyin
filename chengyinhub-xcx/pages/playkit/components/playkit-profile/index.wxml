@@ -3,7 +3,7 @@
      有一项空着 → 红叉「每一项都填一下」;服务端落档之后 → 绿勾「档案已建好，后面的故事会用到它」+ 继续)。
      点选题(kind=pick)与头像位是线上配置,原型里没有:点选题用同一排短句胶囊,头像放在最后一行。 -->
 <cy-play-stage id="cy-play-stage" skin="none" show="{{show}}" back-label="退出" bind:back="onClose">
-  <view class="{{reducedMotion ? 'pk--reduced' : ''}} gk pf {{reducedMotion ? 'gk--reduced' : ''}} {{gkWon ? 'gk--won' : ''}} {{gkFlash ? 'gk--flash' : ''}}">
+  <view class="{{reducedMotion ? 'pk--reduced' : ''}} gk {{gkInl ? 'gk--inl' : ''}} pf {{reducedMotion ? 'gk--reduced' : ''}} {{gkWon ? 'gk--won' : ''}} {{gkFlash ? 'gk--flash' : ''}}">
     <view class="gk__ic gk-badge gk-badge--play {{done ? 'gk-badge--done' : ''}}" aria-hidden="true"><view class="gk-badge__i"></view></view>
     <view class="gk__k">角色建档</view>
     <view class="gk-won__a" wx:if="{{gkWon}}">{{gkWon}}</view>
@@ -32,15 +32,13 @@
       </view>
     </block>
 
-    <view class="acts" wx:if="{{!done}}">
+    <!-- 原型:建档成功后按钮还在,750ms 后随整张卡一起收(.gk-won);整屏不收,所以整屏照旧落档即撤 -->
+    <view class="acts" wx:if="{{!done || gkInl}}">
       <view class="sbtn2 pri" bindtap="onSubmit" aria-role="button" aria-label="建档" hover-class="sbtn2--press" hover-stay-time="80">{{ctaLabel}}</view>
     </view>
 
     <view class="gres pk-in {{gres.ok ? 'gres--ok' : 'gres--bad'}} {{gres.fade ? 'gres--fade' : ''}}" wx:if="{{gres}}" aria-role="status">
-      <view class="gmark {{gres.ok ? '' : 'gmark--no'}}" aria-label="{{gres.ok ? '正确' : '不对'}}">
-        <view class="gmark__ck" wx:if="{{gres.ok}}"></view>
-        <block wx:else><view class="gmark__x1"></view><view class="gmark__x2"></view></block>
-      </view>
+      <cy-gk-mark class="gmark-d" ok="{{gres.ok}}" size="big" />
       <view class="gres__t" wx:if="{{gres.t}}">{{gres.t}}</view>
       <view class="sbtn2 pri" wx:if="{{gres.ok}}" bindtap="onClose" aria-role="button" aria-label="继续" hover-class="sbtn2--press" hover-stay-time="80">继续</view>
     </view>

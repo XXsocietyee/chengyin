@@ -39,8 +39,6 @@
                   hover-class="{{item.used ? '' : 'lp__press'}}" hover-stay-time="80">{{item.ch}}</view>
           </view>
         </view>
-        <cy-gk-mark wx:if="{{verdict === 'no'}}" class="hm__res-m" ok="{{false}}" size="big" />
-        <view class="hm__err {{verdict === 'no' ? 'is-show' : ''}}" aria-live="polite">{{verdict === 'no' ? (wrongShown || '还不对，再看看题面') : ''}}</view>
         <view class="lp__clear {{canClear ? '' : 'is-off'}}" bindtap="onClearPool"
               aria-role="button" aria-label="清空" aria-disabled="{{!canClear}}" hover-class="{{canClear ? 'lp__press' : ''}}" hover-stay-time="80">清空</view>
       </block>
@@ -49,8 +47,7 @@
         <input class="hm__in {{verdict === 'no' || overLimit ? 'is-wrong' : ''}}" value="{{typedText}}" focus="{{focused}}" cursor="{{cursor}}"
                bindinput="onInput" bindfocus="onFocus" bindblur="onBlur" confirm-type="done" bindconfirm="onSubmit"
                aria-label="逐字猜词输入框" />
-        <cy-gk-mark wx:if="{{verdict === 'no'}}" class="hm__res-m" ok="{{false}}" size="big" />
-        <view class="hm__err {{verdict === 'no' || overLimit ? 'is-show' : ''}}" aria-live="polite">{{overLimit ? ('最多填 ' + blankCount + ' 个字') : (verdict === 'no' ? (wrongShown || '还不对，再看看题面') : '')}}</view>
+        <view class="hm__err hm__err--limit is-show" wx:if="{{overLimit}}" aria-live="polite">最多填 {{blankCount}} 个字</view>
       </block>
 
       <view class="pk-cd" wx:if="{{!solved && cooldownLeft > 0}}" aria-live="polite">
@@ -58,9 +55,18 @@
         <view class="pk-cd__bar"><view class="pk-cd__fill" style="transform:scaleX({{cooldownPct / 100}})"></view></view>
       </view>
 
+      <!-- 内嵌(原型 inlineShell):「提交」排在卡里、判定那一块(.gres)在它下面 —— 原型 api.bad 把 .gres 追加在卡的最后,出现 / 淡出都不顶动上面的东西 -->
+      <view wx:if="{{inline && !solved}}" class="g-btn gk-btn hm__cta--in {{canSubmit && !submitting && !cooldownLeft ? '' : 'g-btn--disabled'}}" bindtap="onSubmit"
+            aria-role="button" aria-label="{{submitting ? '提交中' : (cooldownLeft ? cooldownLeft + ' 秒后可提交' : '提交')}}" aria-disabled="{{!canSubmit || submitting || !!cooldownLeft}}" hover-class="g-btn--press" hover-stay-time="80">{{submitting ? '提交中…' : (cooldownLeft ? cooldownLeft + 's 后可重试' : '提交')}}</view>
+      <!-- 判错(原型 api.bad 的 .gres.bad):56px 点阵 ✗ + 一句,2.2s 开始淡、2.7s 收掉;键盘与字母池两种输入共用这一处 -->
+      <view class="hm__res hm__res--bad pk-in {{errFade ? 'hm__res--fade' : ''}}" wx:if="{{!solved && verdict === 'no' && !errGone}}">
+        <cy-gk-mark class="hm__res-m" ok="{{false}}" size="big" />
+        <view class="hm__err is-show" aria-live="polite">{{wrongShown || '还不对，再看看题面'}}</view>
+      </view>
+
       <!-- 2026-12-07 原型 hangman 判对 + gk-won:收起后只留答案一行,下面 56px 点阵 ✓ 与「补全了：…」 -->
       <view class="hm__won-a" wx:if="{{won}}">{{display}}</view>
-      <view class="hm__res" wx:if="{{solved}}">
+      <view class="hm__res pk-in" wx:if="{{solved}}">
         <cy-gk-mark class="hm__res-m" ok="{{true}}" size="big" />
         <view class="hm__fb" aria-live="polite">补全了：{{display}}</view>
       </view>
@@ -68,6 +74,6 @@
     </view>
   </view>
   <!-- 2026-11-24 业主:除了答题确认不留按钮 —— 过了之后整屏点一下继续(台面 done-tap),不再出「继续」钮 -->
-  <view wx:if="{{!solved}}" class="g-btn gk-btn {{canSubmit && !submitting && !cooldownLeft ? '' : 'g-btn--disabled'}}" bindtap="onSubmit"
+  <view wx:if="{{!solved && !inline}}" class="g-btn gk-btn {{canSubmit && !submitting && !cooldownLeft ? '' : 'g-btn--disabled'}}" bindtap="onSubmit"
         aria-role="button" aria-label="{{submitting ? '提交中' : (cooldownLeft ? cooldownLeft + ' 秒后可提交' : '提交')}}" aria-disabled="{{!canSubmit || submitting || !!cooldownLeft}}" hover-class="g-btn--press" hover-stay-time="80">{{submitting ? '提交中…' : (cooldownLeft ? cooldownLeft + 's 后可重试' : '提交')}}</view>
 </cy-play-stage>

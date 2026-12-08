@@ -1,8 +1,10 @@
 const { stepIcons, stepsA11yLabel } = require('../../utils/playkit-steps.js');
 const motion = require('../../../../utils/motion.js');
+const gkResult = require('../../utils/gk-result.js');
 const reducedMotionBehavior = require('../../../../behaviors/reduced-motion.js');
 const cyToast = require('../../../../utils/toast.js');
 const { startCooldown, clearCooldown } = require('../../utils/mistake-cooldown.js');
+const gkInline = require('../../utils/gk-inline.js');   // gkInl:嵌在故事流里 = 自己画原型那张卡(盲品没有 inline 属性,读分发器的)
 // cy-playkit-blindtaste · 闭眼盲品(2026-10-23 主人定稿:城瘾 D20 与盲品试玩原型)
 //
 // 三步:领小样 → 按住闭眼 3 秒 → 睁眼作答。闭眼是这个玩法的规则本身,所以做成一个
@@ -16,7 +18,7 @@ const TASTE_SECONDS = 3;
 function startStage(selectedKey, locked) { return selectedKey || locked ? 2 : 0; }
 
 Component({
-  behaviors: [reducedMotionBehavior],
+  behaviors: [reducedMotionBehavior, gkInline],
   data: {
     stepIcons: stepIcons('blindtaste'),
     stage: 0,           // 0 领小样 · 1 闭眼尝 · 2 作答
@@ -52,6 +54,8 @@ Component({
       if (!show) { this._stopTaste(); clearCooldown(this); if (this.data.answering || this.data.cooldownLeft) this.setData({ answering: false, cooldownLeft: 0, cooldownPct: 0 }); return; }
       if (this._seenAttempts == null) this._seenAttempts = Number(this.data.attempts) || 0;
       if (selectedKey || locked) { clearCooldown(this); if (this.data.cooldownLeft) this.setData({ cooldownLeft: 0, cooldownPct: 0 }); }
+      // 刚交完这一次、服务端认了:台面画一次彩色点阵波(原型 api.ok → ditherWave)
+      if (selectedKey && this.data.answering) { const st = this.selectComponent('#cy-play-stage'); gkResult.judge(this, false); }
       const stage = startStage(selectedKey, locked);
       if (stage === 2 || this._shownOnce !== true) {
         this._shownOnce = true;
@@ -65,6 +69,8 @@ Component({
       this._seenAttempts = now;
       if (seen == null || now <= seen || this.data.locked || this.data.selectedKey) return;
       if (this.data.answering) this.setData({ answering: false });
+      // 判错:台面过一次红色点阵波(原型 api.bad)
+      const st = this.selectComponent('#cy-play-stage'); gkResult.judge(this, true);
       startCooldown(this, this.data.mistakeCooldownSec);
     },
   },

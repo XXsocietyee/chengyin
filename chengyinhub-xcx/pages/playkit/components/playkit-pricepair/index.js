@@ -11,7 +11,7 @@
 // 这行字是骗人的。
 
 const reducedMotionBehavior = require('../../../../behaviors/reduced-motion.js');
-const motion = require('../../../../utils/motion.js');
+const gkInline = require('../../utils/gk-inline.js');
 const gkResult = require('../../utils/gk-result.js');
 
 /* 底色按固定顺序轮转,不给商家配:颜色一放开,四张海报会出现十种不搭的组合。
@@ -33,8 +33,11 @@ const paint = (list) => (list || []).map((it, i) => ({
   state: '', mark: '',
 }));
 
+/** 原型 gameApi:判对 = 彩色抖点波(台面 ring(false)),判错 = 红波(台面 nudge());波由台面画,这里只报一声 */
+function stageWave(comp, bad) { gkResult.judge(comp, bad); }
+
 Component({
-  behaviors: [reducedMotionBehavior],
+  behaviors: [reducedMotionBehavior, gkInline],
   properties: {
     show: { type: Boolean, value: false },
     title: { type: String, value: '' },
@@ -80,8 +83,8 @@ Component({
         if (wrong[it.id]) return Object.assign(it, { state: 'no' });
         return it;
       }), revealed: !!d.finished || !!d.passed });
-      if (d.passed) { if (!this.data.gres || !this.data.gres.ok) gkResult.ok(this, '就是这里', { silent: !fresh, won: '猜图正确' }); }
-      else if (fresh && d.lastPickId) gkResult.bad(this, '不是这一张');
+      if (d.passed) { if (!this.data.gres || !this.data.gres.ok) { gkResult.ok(this, '就是这里', { silent: !fresh, won: '猜图正确' }); if (fresh) stageWave(this, false); } }
+      else if (fresh && d.lastPickId) { gkResult.bad(this, '不是这一张'); stageWave(this, true); }
       if (begin) {
         const stage = this.selectComponent('#cy-play-stage');
         if (stage) stage.begin();
@@ -103,7 +106,6 @@ Component({
       const i = Number(e.currentTarget.dataset.i);
       const poster = this.data.posters[i];
       if (!poster || poster.state === 'no') return;
-      motion.haptic({ reducedMotion: this.data.reducedMotion, type: 'light' });
       this.setData({ chosen: i, submitting: true });
       /* 带上这张海报自己的 id:服务端按 id 判「是不是当前这一对里的」,
          下标在服务端那边没有意义(它手里的顺序不一定是屏上这个)。 */
