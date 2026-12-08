@@ -87,6 +87,7 @@
   line-height: 1.4;
   letter-spacing: -.005em;
   color: var(--gk-ink);
+  font-family: var(--gk-t-font, inherit);
 }
 .gk .sub {
   margin: 12rpx 0 20rpx;
