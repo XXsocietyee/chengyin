@@ -11,6 +11,11 @@
  *   3. chengyinhub-xcx/pages/play/utils/xmas-topics.js        the topic ids (play-page theme gate fallback)
  *   4. assets/xfer-20261207/xmas/CREDITS.md                   every photo's Commons author / licence / source
  *   5. docs/handoff/xfer-20261207-oss-manifest-xmas.json            local path → OSS key (this lane's own file; looks/games lanes have -looks/-games)
+ *   6. chengyinhub-xcx/subpackageJourney/pages/xmas/xmas-book.js   the 图鉴 / map extras of every tree of a visible city: [full name, image, paid, shop, one line]
+ *
+ * To add a tree or a city later (2026-12-08): see scripts/xmas/README.md — edit assets/xfer-20261207/xmas/data/trees.json
+ * (and paths.json for a route), drop the photo into assets/xfer-20261207/xmas/img/, run this script, then re-bake the
+ * city's map with scripts/xmas/bake-xmas-maps.js.
  *
  * The slotting re-uses the prototype's xmGame (web/src/world/xmasgame.js) one to one:
  *   - the route's trees are walked in route order; the first N-5 (at least 1 when N≥2) are 路过 stops
@@ -41,6 +46,7 @@ const DATA_DIR = path.join(ASSET_DIR, 'data');
 const IMG_DIR = path.join(ASSET_DIR, 'img');
 const OUT_SQL = path.join(ROOT, 'sql', 'draft_20261207_xmas_tree_hunt_31_topics.sql');
 const OUT_CLIENT = path.join(ROOT, 'chengyinhub-xcx', 'subpackageJourney', 'data', 'xmas-tree-hunt.js');
+const OUT_BOOK = path.join(ROOT, 'chengyinhub-xcx', 'subpackageJourney', 'pages', 'xmas', 'xmas-book.js');
 const OUT_ENTRY = path.join(ROOT, 'chengyinhub-xcx', 'subpackageRoam', 'utils', 'xmas-entry.js');
 const OUT_PLAY = path.join(ROOT, 'chengyinhub-xcx', 'pages', 'play', 'utils', 'xmas-topics.js');
 const OUT_CREDITS = path.join(ASSET_DIR, 'CREDITS.md');
@@ -144,15 +150,14 @@ function visible(trees) {
   return Object.assign({}, trees, { cities: trees.cities.filter((c) => !c.hidden) });
 }
 
-/* every picture a published topic or the route picker points at: route trees, city covers, the Rackham plates */
+/* every picture a published topic, the route picker or the 图鉴 points at: every tree of a visible city, city covers, the Rackham plates */
 function neededImages(trees) {
   const out = [], seen = new Set();
   const add = (file, meta) => { const b = path.basename(file); if (seen.has(b)) return; seen.add(b); out.push(Object.assign({ file: 'img/' + b }, meta || {})); };
   for (const p of PLATES.chapters.concat([PLATES.cover, PLATES.card], PLATES.extra)) add(p + '.jpg', { kind: 'plate', author: 'Arthur Rackham (1867–1939)', license: 'Public domain (published 1915; author died 1939)', src: 'A Christmas Carol, illustrated edition, William Heinemann, London 1915 — scans via Wikimedia Commons (exact file page not recorded by the prototype)' });
   for (const c of trees.cities) {
     for (const b of c.bgs || []) add(b.file, b);
-    const used = new Set([].concat(...c.routes.map((r) => r.stops)));
-    for (const t of c.trees) if (used.has(t.id) && t.img && t.img.file) add(t.img.file, Object.assign({ tree: t.name }, t.img));
+    for (const t of c.trees) if (t.img && t.img.file) add(t.img.file, Object.assign({ tree: t.name }, t.img));
   }
   return out;
 }
@@ -459,8 +464,7 @@ function buildSql(data, routes) {
 function buildClient(data, routes) {
   const cities = data.trees.cities.map((c) => {
     const rs = routes.filter((b) => b.city.id === c.id);
-    const used = new Set([].concat(...rs.map((b) => b.route.stops)));
-    const trees = c.trees.filter((t) => used.has(t.id));
+    const trees = c.trees;   // every tree of the city (prototype xmasCities / xmBook / xmMap count and draw city.trees, on a route or not)
     const tIndex = new Map(trees.map((t, i) => [t.id, i]));
     const bg = (c.bgs || [])[0];
     return {
@@ -471,7 +475,7 @@ function buildClient(data, routes) {
         const raw = (data.paths[r.id] && data.paths[r.id].length > 1) ? data.paths[r.id] : [[r.start.lng, r.start.lat]].concat(b.trees.map((t) => [t.lng, t.lat]));
         const line = simplify(raw, 10).map(([x, y]) => toMap(c.id, x, y)).map(([x, y]) => [r5(x), r5(y)]);
         return { id: r.id, topicId: b.T, name: r.name, km: r.km, mins: r.mins, story: b.storyMin, colour: ROUTE_COLOURS[i % ROUTE_COLOURS.length],
-          from: startName(r, b.trees), how: r.start.how || '', stops: r.stops.map((id) => tIndex.get(id)), photos: b.photoCount,
+          from: startName(r, b.trees), how: r.start.how || '', start: toMap(c.id, r.start.lng, r.start.lat).map(r5), stops: r.stops.map((id) => tIndex.get(id)), photos: b.photoCount,
           fit: f.fit, paid: f.paid.map((t) => short(t) + (t.fee ? ' ' + t.fee : '')), old: f.old.length, rest: f.rest, cold: f.cold, line };
       }),
     };
@@ -482,12 +486,25 @@ function buildClient(data, routes) {
     + 'module.exports = ' + body + '\n';
 }
 
+/* 图鉴 + 地图标记的补充:每棵树 [全名, 图片名(没有照片 = ''), 需购票, 小店, 现场一句(点树时的提示)] —— 原型 xmBook / xmMap / 点树 toast */
+function buildBook(data) {
+  const cities = {};
+  for (const c of data.trees.cities) {
+    if (!c.routes.length) continue;
+    const t = {};
+    for (const x of c.trees) t[x.id] = [x.name, x.img && x.img.file ? path.basename(x.img.file, '.jpg') : '', x.free === false ? 1 : 0, x.kind === 'shop' ? 1 : 0, x.say || ''];
+    cities[c.id] = { bt: c.best_time || '', t };
+  }
+  return '/* 圣诞寻树 · 图鉴与地图标记补充数据:每棵树 [全名, 图片名, 需购票, 小店, 现场一句]。scripts/xmas/build-xmas-topics.js 生成,勿手改。\n'
+    + '   图片在 OSS upload/xfer-20261207/xmas/img/<名>.jpg。 */\n'
+    + 'module.exports = ' + JSON.stringify({ img: ossUrl('img/'), cities }) + '\n';
+}
+
 function buildEntry(data, routes) {
   const ids = routes.map((b) => b.T);
-  const trees = new Set([].concat(...routes.map((b) => b.route.stops)));
   return '/* 圣诞寻树入口卡(官方线路列表):' + routes.length + ' 个主题收成一张卡,任一上架才出现。scripts/xmas/build-xmas-topics.js 生成,勿手改。\n'
     + '   页面本体在 subpackageJourney/pages/xmas(分包之间不能互相 require,这里只放 id 号段与一行字)。 */\n'
-    + 'const E = ' + JSON.stringify({ min: Math.min(...ids), max: Math.max(...ids), ids, line: data.trees.cities.length + ' 座城 · ' + trees.size + ' 棵圣诞树', cover: plateUrl(PLATES.cover), url: '/subpackageJourney/pages/xmas/index' }) + '\n'
+    + 'const E = ' + JSON.stringify({ min: Math.min(...ids), max: Math.max(...ids), ids, line: data.trees.cities.length + ' 座城 · ' + routes.length + ' 条散步路线' /* 原型 homeExtras routeLine */, cover: plateUrl(PLATES.cover), url: '/subpackageJourney/pages/xmas/index' }) + '\n'
     + 'const SET = new Set(E.ids.map(String))\n'
     + 'module.exports = { isXmasTopic: (id) => SET.has(String(id)), line: E.line, cover: E.cover, url: E.url, ids: E.ids }\n';
 }
@@ -538,6 +555,7 @@ function build() {
     files: [
       [OUT_SQL, buildSql(data, routes)],
       [OUT_CLIENT, buildClient(data, routes)],
+      [OUT_BOOK, buildBook(data)],
       [OUT_ENTRY, buildEntry(data, routes)],
       [OUT_PLAY, buildPlayTopics(routes)],
       [OUT_CREDITS, buildCredits(data)],

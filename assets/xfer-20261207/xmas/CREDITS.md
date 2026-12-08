@@ -15,8 +15,10 @@
 | img/sh-bg-1.jpg | 城市封面 | Another Believer | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:201512_Christmas_tree_at_People%27s_Square_station_transfer_concourse_1.jpg |
 | img/sh-bg-2.jpg | 城市封面 | KimonBerlin | CC BY-SA 2.0 | https://commons.wikimedia.org/wiki/File:Shanghai-_riverfront_at_night_(710173221).jpg |
 | img/sh-bg-3.jpg | 城市封面 | MNXANL | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:202001_Night_at_Jing_An_Kerry_Centre.jpg |
+| img/sh-kerry.jpg | 静安嘉里中心 · 狂想马戏城树 | MNXANL | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:202001_Night_at_Jing_An_Kerry_Centre.jpg |
 | img/sh-rockbund.jpg | 外滩源 · 德国圣诞市集巨树 | Livelikerw | CC BY-SA 3.0 | https://commons.wikimedia.org/wiki/File:Yuanmingyuan_Apartments_Rockbund_Shanghai.JPG |
 | img/sh-peninsula.jpg | 半岛酒店 · 大堂传统圣诞树 | そらみみ (Soramimi) | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:The_Peninsula_Shanghai_at_night.jpg |
+| img/sh-pdkerry.jpg | 浦东嘉里城 · 松鼠云杉树 | Weixi Zeng | CC BY-SA 3.0 | https://commons.wikimedia.org/wiki/File:Pudong_Kerry_Center_-_panoramio.jpg |
 | img/sh-bulgari.jpg | 宝格丽酒店 · 47楼酒吧节日树 | Fayhoo | CC BY-SA 3.0 | https://commons.wikimedia.org/wiki/File:The_Former_Office_Building_of_Shanghai_Chamber_of_Commerce.jpg |
 | img/hk-bg-1.jpg | 城市封面 | Habactmas | CC BY-SA 3.0 | https://commons.wikimedia.org/wiki/File:HK_Xmas_海港城_Harbour_City_night_R02_12-2009_Entrance.JPG |
 | img/hk-bg-2.jpg | 城市封面 | R10Ewal | CC BY-SA 3.0 | https://commons.wikimedia.org/wiki/File:HK_Causeway_Bay_Kai_Chiu_Road_night_Hysan_Place_Christmas_lighting_Dec-2012.JPG |
@@ -52,14 +54,18 @@
 | img/bj-bg-1.jpg | 城市封面 | ping lin | CC BY-SA 3.0 | https://commons.wikimedia.org/wiki/File:%E8%B2%B4%E8%B3%93%E6%A8%93%E5%89%8D%E8%81%96%E8%AA%95%E6%A8%B9_-_panoramio.jpg |
 | img/bj-bg-2.jpg | 城市封面 | ping lin | CC BY-SA 3.0 | https://commons.wikimedia.org/wiki/File:%E8%81%96%E8%AA%95%E6%A8%B9_-_panoramio.jpg |
 | img/bj-bg-3.jpg | 城市封面 | WiNG | CC BY-SA 3.0 | https://commons.wikimedia.org/wiki/File:Sanlitun_Village_Fountain_Night_View.jpg |
+| img/bj-peninsula.jpg | 王府半岛 · 大堂树林+雪屋 | N509FZ | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:The_Peninsula_Beijing_(20220908154859).jpg |
 | img/bj-taikooli.jpg | 三里屯太古里 · 心愿之树 | SPLCorp | CC BY-SA 3.0 | https://commons.wikimedia.org/wiki/File:%E4%B8%89%E9%87%8C%E5%B1%AF%E5%A4%AA%E5%8F%A4%E9%87%8C%E5%8C%97%E5%8C%BA1.jpg |
 | img/bj-bulgari.jpg | 宝格丽酒店 · 5米蓝杉 | Windmemories | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:20200120_Bulgari_Hotel_Beijing.jpg |
+| img/bj-universal.jpg | 环球影城 · 22米星耀树 | Hhhh2 | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Universal_Beijing_Resort.jpg |
 | img/bj-uniqlo-sanlitun.jpg | 三里屯南区 · 优衣库橱窗树 | N509FZ | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Central_square_of_Taikoo_Li_Sanlitun_South_(20200808171717).jpg |
 | img/sz-bg-1.jpg | 城市封面 | wanghongliu | CC BY-SA 3.0 | https://commons.wikimedia.org/wiki/File:%E5%9C%A3%E8%AF%9E%E5%BF%AB%E4%B9%90_Merry_Christmas_-_panoramio.jpg |
 | img/sz-bg-2.jpg | 城市封面 | wanghongliu | CC BY-SA 3.0 | https://commons.wikimedia.org/wiki/File:%E7%BA%A2%E7%81%AF%E7%AC%BC%E4%B8%8E%E8%93%9D%E5%9C%A3%E8%AF%9E%E6%A0%91_-_panoramio.jpg |
 | img/sz-bg-3.jpg | 城市封面 | wanghongliu | CC BY-SA 3.0 | https://commons.wikimedia.org/wiki/File:Shenzhen_CBD_-_panoramio.jpg |
+| img/sz-sbmixc.jpg | 深圳湾万象城 · 13米胡桃夹子树 | NAN LIU | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:MixC_Shenzhen_Bay_2.jpg |
 | img/sz-cocopark.jpg | 星河COCO Park · 14米屋顶花火树 | Dinkun Chen | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:SKY_PLAZA_IN_COCO_PARK,_SHENZHEN_(49).jpg |
 | img/sz-uniwalk.jpg | 前海壹方城 · 星光绮境巨树 | SYSHLWO MSRPSL SUNGA | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:SZ_%E6%B7%B1%E5%9C%B3_Shenzhen_%E5%AF%B6%E5%AE%89_%E5%A3%B9%E6%96%B9%E5%9F%8E%E8%B3%BC%E7%89%A9%E4%B8%AD%E5%BF%83_Bao%27An_Uniwalk_Mall_void_Sinomax_May_2023_Px3.jpg |
+| img/sz-k11ecoast.jpg | K11 ECOAST · 12米魔法学院树 | NAN LIU | CC BY-SA 2.0 | https://commons.wikimedia.org/wiki/File:K11_Shenzhen.jpg |
 | img/sz-oneavenue.jpg | 卓悦中心 · 6米旋转星光树 | ShenzhenPages | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Huawei_Store_at_One_Avenue_in_Shenzhen,_China.jpg |
 | img/gz-bg-1.jpg | 城市封面 | CRCHF | CC BY-SA 3.0 | https://commons.wikimedia.org/wiki/File:Christmas_tree_at_Comic_City_20150102.jpg |
 | img/gz-bg-2.jpg | 城市封面 | そらみみ | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Huacheng_Square_and_Canton_Tower_at_night_1.jpg |
@@ -68,4 +74,6 @@
 | img/cd-bg-1.jpg | 城市封面 | Eftetf | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Taikoo_Li_Chengdu_%26_Daci_Temple_at_Night.jpg |
 | img/cd-bg-2.jpg | 城市封面 | BenBen | CC BY 1.0 | https://commons.wikimedia.org/wiki/File:Chunxilu.jpeg |
 | img/cd-bg-3.jpg | 城市封面 | No machine-readable author provided. BenBen assumed (based on copyright claims). | CC BY-SA 3.0 | https://commons.wikimedia.org/wiki/File:CHUNXILU.jpg |
+| img/cd-ifs.jpg | IFS · 17米户外星光树 | David Xuang | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:The_panda_at_IFS_Chengdu_from_Hongxing_Road.jpg |
 | img/cd-guanghuan.jpg | 光环购物公园 · 16米万灯星愿树 | 来斤小仓鼠吧 | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Hall_of_Chengdu_Global_Center.jpeg |
+| img/cd-raffles.jpg | 来福士 · 12米星光冰晶树 | 来斤小仓鼠吧 | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Raffles_City_Chengdu_01.jpg |
