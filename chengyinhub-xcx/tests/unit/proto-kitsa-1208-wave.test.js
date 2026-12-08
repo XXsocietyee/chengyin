@@ -118,3 +118,14 @@ test('答对记号单项皮肤:读 look_json.answer(lookClass 里的 look-answer
   assert.match(read('pages/playkit/components/playkit-branch/index.wxml'), /class="br__opts gk-opts \{\{gkAns\}\}"/);
   assert.match(read('pages/playkit/components/playkit-predict/index.wxml'), /class="opts \{\{gkAns\}\}"/);
 });
+
+test('纸本的玩法题目是楷体(games-r5 qaText:原型 games.css:813),其余外观不设', () => {
+  const fs2 = require('fs'); const path2 = require('path');
+  const rd = (p) => fs2.readFileSync(path2.join(__dirname, '../..', p), 'utf8');
+  const looks = rd('pages/playkit/style/gk-looks.wxss');
+  assert.match(looks, /\.gk-look--paper \{ --gk-t-font: "Kaiti SC"/);
+  assert.equal((looks.match(/--gk-t-font:/g) || []).length, 1);
+  assert.match(rd('pages/playkit/style/gk-kit.wxss'), /\.gk__t \{[^}]*font-family: var\(--gk-t-font, inherit\)/);
+  assert.match(rd('pages/playkit/components/playkit-qa/index.wxss'), /\.qa--in \.qa__q \{ font-family: var\(--gk-t-font, inherit\)/);
+  assert.match(rd('pages/playkit/components/playkit-hangman/index.wxss'), /\.hm--inline \.hm__q \{ font-family: var\(--gk-t-font, inherit\)/);
+});

@@ -144,4 +144,4 @@
 .hm--reduced .hm__res { transition: none; }
 .hm .lp__clear { align-self: center; }                               /* 「清空」是原型没有的辅助动作(这里先放字、交卷才判):收成居中的小胶囊,不撑满一行去抢「提交」 */
 /* 内嵌卡的题干:同 playkit-qa —— 原型内嵌卡 .gk__t 18px / 1.4 / 下距 14px(games-r4 实拍对照) */
-.hm--inline .hm__q { font-size: var(--cy-type-section-title); line-height: 1.4; margin-bottom: 27rpx; }
+.hm--inline .hm__q { font-family: var(--gk-t-font, inherit); font-size: var(--cy-type-section-title); line-height: 1.4; margin-bottom: 27rpx; }

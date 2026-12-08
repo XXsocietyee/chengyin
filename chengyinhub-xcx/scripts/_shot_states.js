@@ -317,7 +317,7 @@ function plan(env) {
 module.exports = {
   STATES, THEME_KEYS, KIT_GROUPS, GAME_KEYS, PHASES, STATE_STEPS, NO_VERDICT,
   parseList, themeKeys, stateList, gameList, phaseList, shotName, gameShotName, lookShotName, lookSlug,
-  parseLook, lookMatrix, isLoopback, syntheticTopic, kitFor, gameMount, verdictPatch, plan, main: (env) => main(env),
+  parseLook, lookMatrix, isLoopback, syntheticTopic, kitFor, gameMount, waitRuntime, verdictPatch, plan, main: (env) => main(env),
 };
 
 /* ===================== DevTools 驱动(miniprogram-automator) ===================== */
@@ -336,8 +336,22 @@ async function connect(port) {
 }
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
+/** 刚启动的开发者工具:逻辑层还没装好 wx.request / App 就去 mock 会抛「wx.request not exists」,整轮全挂(games-r5)。等到两样都在再往下走。 */
+async function waitRuntime(mp, opts) {
+  const o = opts || {};
+  const tries = o.tries || 60;
+  for (let i = 0; i < tries; i++) {
+    let ok = false;
+    try { ok = await mp.evaluate(() => typeof wx !== 'undefined' && typeof wx.request === 'function' && typeof getApp === 'function' && !!getApp()); } catch (e) { ok = false; }
+    if (ok) return true;
+    await (o.sleep || sleep)(o.gapMs || 500);
+  }
+  throw new Error('mini-program runtime not ready: wx.request / getApp() still missing after ' + tries + ' tries');
+}
+
 /** 生产护栏:基址非回环 → 只放行回环请求;返回读到的基址 */
 async function guardNetwork(mp) {
+  await waitRuntime(mp);
   const base = await mp.evaluate(() => { const a = getApp(); return (a && a.globalData && a.globalData.siteBaseUrl) || ''; });
   if (isLoopback(base)) return { base, mocked: false };
   for (const m of ['request', 'uploadFile', 'downloadFile', 'connectSocket']) {

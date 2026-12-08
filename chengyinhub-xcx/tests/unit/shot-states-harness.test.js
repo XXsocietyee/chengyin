@@ -129,3 +129,14 @@ test('拍物成卡走整屏外壳(取景层盖在故事上),不进正文流;普�
   assert.equal(h.gameMount(h.kitFor('objectCard')).playKit.show, true);
   assert.equal(h.gameMount(h.kitFor('sort')).inline, true);
 });
+
+test('护栏之前先等运行时:wx.request 和 App 都在了才去 mock(games-r5:刚启动的开发者工具报 wx.request not exists)', async () => {
+  let n = 0;
+  const mp = { evaluate: async () => { n += 1; if (n === 1) throw new Error('wx.request not exists'); return n >= 4; } };
+  assert.equal(await h.waitRuntime(mp, { sleep: async () => {}, tries: 10 }), true);
+  assert.equal(n, 4);
+  await assert.rejects(() => h.waitRuntime({ evaluate: async () => false }, { sleep: async () => {}, tries: 3 }), /not ready/);
+  const src = fs.readFileSync(path.join(__dirname, '../../scripts/_shot_states.js'), 'utf8');
+  const guard = src.slice(src.indexOf('async function guardNetwork'));
+  assert.ok(guard.indexOf('await waitRuntime(mp)') > 0 && guard.indexOf('await waitRuntime(mp)') < guard.indexOf('mockWxMethod'), '等运行时要排在 mock 之前');
+});

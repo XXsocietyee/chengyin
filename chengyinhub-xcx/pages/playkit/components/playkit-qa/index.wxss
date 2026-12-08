@@ -395,7 +395,7 @@
  * 原来 .g-col 的 24rpx 列距 + .qa__body 的 26rpx 行距 + 按钮 48rpx 叠在这些距离上,整张卡比原型高出一截。整屏档不动。 */
 .qa--in { gap: 0; }
 /* 内嵌卡的题干(games-r4 实拍对照):主车道的原型参考图是 tryGame 的内嵌卡,题干是 .gk__t —— 18px / 1.4 / 下距 14px(games.css:4),不是站点卡里 .nx__play 的 22px;整屏仍是 22px */
-.qa--in .qa__q { font-size: var(--cy-type-section-title); line-height: 1.4; margin-bottom: 27rpx; }
+.qa--in .qa__q { font-family: var(--gk-t-font, inherit); font-size: var(--cy-type-section-title); line-height: 1.4; margin-bottom: 27rpx; }
 .qa--in .qa__body { gap: 0; justify-content: flex-start; }
 .qa--in .qa__media, .qa--in .qa__ref, .qa--in .qa__tb, .qa--in .pk-cd, .qa--in .qa__shot-note, .qa--in .lp__slots { margin-bottom: 26rpx; }
 .qa--in .qa__lead { margin: 12rpx 0 19rpx; }                         /* ds-ok 原型 .sub 6px 0 10px */

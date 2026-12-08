@@ -10,6 +10,7 @@
   --gk-tr: 31rpx;                                                    /* ds-ok 原型 --gk-tr 16px(gk-looks.wxss 逐外观覆盖) */
 }
 .gk-look--paper { --gk-r: 10rpx; --gk-tr: 6rpx; } /* ds-ok 原型 --gk-r / --gk-tr */
+.gk-look--paper { --gk-t-font: "Kaiti SC", "STKaiti", "Songti SC", "Noto Serif SC", serif; } /* ds-ok 原型 games.css:813 纸本的玩法题目是楷体(同章名、正文);其余外观不设 = 跟随界面字体 */
 .gk-look--survival { --gk-r: 19rpx; --gk-tr: 12rpx; --gk-i-r: 50%; --gk-btn-r: 48rpx; } /* ds-ok 原型 --gk-r / --gk-tr;末世的选项圆圈仍是圆的(gameskin.css:160 只改成 16px、3px 环)、按钮仍是 25px 胶囊再切一个角(:159);故事流给内嵌的 --gk-i-r:0 / --gk-btn-r:0 在卡里改回来(games-r4 实拍:方框 + 直角按钮) */
 .gk-look--cyber { --gk-r: 27rpx; --gk-tr: 19rpx; } /* ds-ok 原型 --gk-r / --gk-tr */
 .gk-look--stardust { --gk-r: 50rpx; --gk-tr: 31rpx; } /* ds-ok 原型 --gk-r / --gk-tr */
