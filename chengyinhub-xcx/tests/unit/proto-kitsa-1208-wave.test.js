@@ -93,11 +93,15 @@ test('卡面:末世 = 磨砂玻璃 + 左上切角;互动组内嵌卡按外观取
 });
 
 test('答对记号单项皮肤:读 look_json.answer(lookClass 里的 look-answer--*),不只认外观;不认主题 id', () => {
-  const prev = global.Behavior; global.Behavior = (b) => b;
+  /* 真机上 Behavior() 返回字符串标识:桩也返回字符串,导出上挂属性会像真机严格模式那样直接红 */
+  const prev = global.Behavior; let def = null; global.Behavior = (b) => { def = b; return Object.freeze('behavior-id'); };
   const file = path.join(ROOT, 'pages/playkit/utils/gk-answer.js');
   delete require.cache[require.resolve(file)];
-  const gkAnswer = require(file);
+  const exported = require(file);
   global.Behavior = prev;
+  assert.equal(exported, 'behavior-id', 'gk-answer.js 只导出 Behavior 本身');
+  assert.match(read('pages/playkit/utils/gk-inline.js'), /^module\.exports = Behavior\(\{/m);
+  const gkAnswer = Object.assign({ lifetimes: def.lifetimes }, require(path.join(ROOT, 'pages/playkit/utils/gk-look-host.js')));
   assert.equal(gkAnswer.answerClassOf('look--stardust look-palette--blue look-answer--paper story-font--kai'), 'gk-ans--paper');
   assert.equal(gkAnswer.answerClassOf('look--cyber look-palette--blue'), '', '没单独选 = 跟外观');
   assert.equal(gkAnswer.answerClassOf('look--cyber look-answer--bogus'), '');

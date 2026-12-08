@@ -7,7 +7,7 @@ const motion = require('../../../../utils/motion.js');
 // 2026-08-27 触感:只落在「提交」这一下;输入与点备选是过程,不给手感。
 // 2026-12-08 原型 KIT.diyname:服务端存下名字(named)那一下再给一次成功触感,750ms 后收成「作品命名 · 名字」一条(原型 gk-won)。
 const WON_MS = 750;
-const { lookClassOfHost } = require('../../utils/gk-answer.js');
+const { lookClassOfHost } = require('../../utils/gk-look-host.js');
 /** 玩家页根上的 lookClass(look--stardust … look-palette--blue)→ gk-look--* gk-pal--*(gk-looks.wxss 认;与 cy-play-stage 同口径)。
  *  这一屏不套台面,卡面的外观类由自己挂;只读 look_json 生成的类名,不认主题 id。 */
 function gkLookClass(lookClass) {

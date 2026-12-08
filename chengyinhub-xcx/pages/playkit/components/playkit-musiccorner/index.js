@@ -39,7 +39,7 @@ function litBarCount(position, duration, barCount) {
 }
 
 const reducedMotionBehavior = require('../../../../behaviors/reduced-motion.js');
-const { lookClassOfHost } = require('../../utils/gk-answer.js');
+const { lookClassOfHost } = require('../../utils/gk-look-host.js');
 // 2026-08-27 触感:落在播放/暂停开关上,light 档(会被反复切换,重了变吵)。
 Component({
   behaviors: [reducedMotionBehavior],
