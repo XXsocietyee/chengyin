@@ -513,7 +513,7 @@ Page({
     // 自由探索选章弹窗:切换章节=先选章(cur=当前章下标),选完地点卡只出该章的点
     chapterPick: { show: false, cur: 0, states: [] },
     // 章节内容全屏态(Figma 3963:14970):一次一段、居中,滚动时按距屏心远近算 scale/opacity/blur
-    chapterFull: false, chapterParas: [], readSkip: false, chEnter: '', chShift: 0, routeInFlow: false,
+    chapterFull: false, chapterParas: [], readSkip: false, chEnter: '', chShift: 0, chRide: false, routeInFlow: false,
     paperCurlB: '0.000', paperCurlBs: '0.350', paperCurlT: '0.000', paperCurlTs: '0.350', paperLift: '0.000',
     // 相册(2026-09-24 用户):故事流里一条一直滚动的圆角照片带,点开是白底全屏(3D 弯折卡 + 彩光 + 倒影)
     album: { show: false, cur: 0, title: '', images: [] },
@@ -4505,25 +4505,34 @@ Page({
       const firstText = items.find((it) => it && it.kind === 'text');
       if (firstText) { firstText.routeAfter = true; routeInFlow = true; }
     }
+    const chapterKey = chap0.id != null ? String(chap0.id) : '';
+    const chapterChanged = !readOnly && this._shownChapterId != null && this._shownChapterId !== chapterKey;
+    const freshOpen = !readOnly && (!wasOpen || chapterChanged);
+    const wasHolding = !!this._legHold;
+    const legHold = !readOnly && typeof this._beginChapterLeg === 'function' && this._beginChapterLeg();
+    if (legHold && !wasHolding) this._legWasOpen = wasOpen;
     this._reviewPending = false;
     audioSession.keepAwake('chapterFull', true);
     this.setData({
       chapterFull: true,
+      chRide: !!legHold,
       routeInFlow,
       chapterRoute: (this.data.lookOn && !chap0.ending) ? flowWalk.readingRoute(nodes, chap0.id) : { minutes: 0, stops: [] },
       chapterParas: this._castParas(items).map((item, i) => Object.assign({
         i, text: '', url: '', audioKey: 'ch' + i,
-        in: !!this.data.reducedMotion || !!(item.routeAfter && !readOnly && !wasOpen), dir: 'up', d: 0,
+        in: !!this.data.reducedMotion || !!(item.routeAfter && freshOpen), dir: 'up', d: 0,
       }, item, item.url ? { url: secureOwnMedia(item.url) } : {}, this._textFx(item, i))),   /* 故事流语音 / 配图升 https;文字动效:选过风格的主题才有 */
       storyChat: false,
     }, () => {
       if (!wasOpen) this._storyTop = 0;
+      if (!readOnly) this._enterThemeChapter();
+      if (legHold) return;
+      if (!readOnly && typeof this._noteChapterShown === 'function') this._noteChapterShown();
       if (!readOnly) this.showChapterGate();
       if (!readOnly && !wasOpen) this._resumeStory();
       this.measureChapter();
-      this._scheduleChapterEntrance(readOnly, wasOpen);
-      if (!this.data.chapterGate.show && !this.playChapterVideo(!wasOpen)) this.playChapterAudio(true);
-      if (!readOnly) this._enterThemeChapter();
+      this._scheduleChapterEntrance(readOnly, !freshOpen);
+      if (!this.data.chapterGate.show && !this.playChapterVideo(freshOpen)) this.playChapterAudio(true);
     });
   },
   /** 延伸阅读卡:点一下展开 / 收起。高度变了要重量一次几何(measureChapter 按 .chfull__para 对齐焦点)。 */

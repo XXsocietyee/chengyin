@@ -8,8 +8,8 @@
  *      业主规则:没有提示音(原型 chime / dirPing 全部去掉),旁白是内容 —— 作者配了整章旁白才给开关。
  *   2. 罗盘:针指向下一站(没开朝向 = 正北朝上),50 米内显示「到了」。
  *   3. 地图只看这一段(原型 chapterLeg):本章走过的站打勾,下一站高亮,线只画「上一站 → 下一站」。
- *      玩家看见的章间骑行(贴着路开、倒数米数分钟、再出卡)由页面 _maybeLeg 接到 route-fly;
- *      这里给出这一段的起止与米数 / 分钟,并在章节铺开时通知那一层。
+ *      玩家看见的章间骑行(贴着路开、倒数米数分钟、再出卡)由 openChapterFull 在正文露出来之前
+ *      调 _beginChapterLeg;这里只给出这一段的起止与米数 / 分钟。
  *      「导航去这里」仍交给微信地图(wx.openLocation,节点坐标本来就是 GCJ-02,原样传)。
  *   4. 出发前(原型 showBrief):开场页多一行路线读数和「第一站」卡。
  *
@@ -88,7 +88,7 @@ function walkView(input) {
  * 只看这一段:本章走过的站(打勾)+ 下一站(高亮),线只连「上一站 → 下一站」。
  * fmNodes 是页面已经算好的地图点(编号 / 状态 / 图),这里只挑、不改口径。
  */
-/** 章间骑行挂上的页面。readingRoute 在故事流铺开时通知它(第二章起才播)。 */
+/** 章间骑行挂上的页面。正文已经在屏上时 _maybeLeg 不再补播。 */
 let rideHost = null
 function attachRide(page) { rideHost = page || null }
 function notifyRide() {
