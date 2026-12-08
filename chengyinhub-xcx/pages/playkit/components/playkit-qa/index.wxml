@@ -126,7 +126,7 @@
       </view>
 
       <!-- 2026-12-07 原型 qaPick(games.js optionList + markIn):控件底圆角行,左边圆圈;判过的那一行圆圈原位换成点阵 ✓ / ✗,整行弹回一下 -->
-      <view class="qa__opts gk-opts" wx:elif="{{mode === 'pick'}}">
+      <view class="qa__opts gk-opts {{gkAns}}" wx:elif="{{mode === 'pick'}}">
         <view class="qa__opt gk-opt {{item.state}} {{popIdx === index ? popPhase : ''}} {{index === 0 ? 'qa__opt--first' : ''}}"
               wx:for="{{optionList}}" wx:key="k"
               data-i="{{index}}" bindtap="onPick"

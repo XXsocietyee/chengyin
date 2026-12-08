@@ -4,7 +4,9 @@
 // 揭晓 / 作废由服务端回执带来,再写成同一块里的一句。旧版圆柱转盘与火漆印是更早一版原型(playkit.html)的样子,已按新原型去掉。
 
 const reducedMotionBehavior = require('../../../../behaviors/reduced-motion.js');
-const motion = require('../../../../utils/motion.js');
+const gkAnswer = require('../../utils/gk-answer.js');
+const gkInline = require('../../utils/gk-inline.js');
+const gkResult = require('../../utils/gk-result.js');
 
 /** 服务端记下的本人选项在第几张;没有或对不上就是 -1。 */
 function mineIndex(options, key) {
@@ -13,14 +15,10 @@ function mineIndex(options, key) {
 }
 
 /** 原型 gameApi:判对 = 彩色抖点波(台面 ring(false)),判错 = 红波(台面 nudge());波由台面画,这里只报一声 */
-function stageWave(comp, bad) {
-  const stage = typeof comp.selectComponent === 'function' ? comp.selectComponent('#cy-play-stage') : null;
-  if (!stage) return;
-  if (bad) { if (stage.nudge) stage.nudge(); } else if (stage.ring) stage.ring(false);
-}
+function stageWave(comp, bad) { gkResult.judge(comp, bad); }
 
 Component({
-  behaviors: [reducedMotionBehavior],
+  behaviors: [reducedMotionBehavior, gkInline, gkAnswer],
   properties: {
     show: { type: Boolean, value: false },
     question: { type: String, value: '' },
@@ -106,7 +104,6 @@ Component({
       if (this.data.committed || this.data.closed || this.data.skipped) return;
       const i = Number(e.currentTarget.dataset.i);
       if (!(this.data.options || [])[i]) return;
-      motion.haptic({ reducedMotion: this.data.reducedMotion, type: 'light' });
       this.setData({ picked: i });
       this._paint();
     },
@@ -120,7 +117,6 @@ Component({
       }
       if (this.data.committed || this.data.picked < 0) return;
       // 「做成了」= 押定这一下。它不可逆,给 medium
-      motion.haptic({ reducedMotion: this.data.reducedMotion, type: 'medium' });
       this.setData({ committed: true });
       this._paint();
       stageWave(this, false);   // 原型 api.ok('已记下你的预测 …'):押定即起波

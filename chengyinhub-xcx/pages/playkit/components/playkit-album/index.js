@@ -5,6 +5,7 @@
 // 「看完了」只是这一屏的读数:旧相册只展示和关闭,不结算、不发奖励(R5 只发证据事件 shoot / submit)。
 const modal = require('../../../../utils/modal.js');
 const reducedMotionBehavior = require('../../../../behaviors/reduced-motion.js');
+const gkInline = require('../../utils/gk-inline.js');
 const gkResult = require('../../utils/gk-result.js');
 
 const DONE_MS = 600;   // 原型:翻到最后一张后 600ms 才说「看完了」
@@ -12,7 +13,7 @@ const SEEN_TEXT = '看完了';
 
 Component({
   // qx-u1:侧滑返回读减动效(直接关、不播滑出)
-  behaviors: [reducedMotionBehavior],
+  behaviors: [reducedMotionBehavior, gkInline],
   properties: {
     show: { type: Boolean, value: false, observer(value) {
       this._shownAt = value ? Date.now() : 0;

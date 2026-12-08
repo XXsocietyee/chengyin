@@ -4,7 +4,7 @@
 <cy-play-stage id="cy-play-stage" skin="none" show="{{show}}" back-label="退出"
                limit-seconds="{{limitSeconds}}" tries="{{maxTries}}" used="{{used}}"
                bind:back="onClose" bind:verdict="onVerdict">
-  <view class="{{reducedMotion ? 'pk--reduced' : ''}} gk hd {{reducedMotion ? 'gk--reduced hd--reduced' : ''}}">
+  <view class="{{reducedMotion ? 'pk--reduced' : ''}} gk {{gkInl ? 'gk--inl' : ''}} hd {{reducedMotion ? 'gk--reduced hd--reduced' : ''}}">
     <view class="gk__ic gk-badge gk-badge--play {{won ? 'gk-badge--done' : ''}}" aria-hidden="true"><view class="gk-badge__i"></view></view>
     <view class="gk__k">找东西</view>
     <view class="gk__t">{{title}}</view>

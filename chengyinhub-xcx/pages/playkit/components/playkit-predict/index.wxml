@@ -2,12 +2,12 @@
      眉题 + 题目(整屏把选项顶到底)+ 一列带圆点的选项 + 「就选它」;押定之后绿勾 + 「已记下你的预测 · 揭晓时间」+ 继续)。
      押完不当场判对错:答案事后由商家给,揭晓 / 作废由服务端回执带来,写成安静的一行。 -->
 <cy-play-stage id="cy-play-stage" skin="none" show="{{show}}" back-label="退出" bind:back="onClose">
-  <view class="{{reducedMotion ? 'pk--reduced' : ''}} gk pd {{reducedMotion ? 'gk--reduced' : ''}}">
+  <view class="{{reducedMotion ? 'pk--reduced' : ''}} gk {{gkInl ? 'gk--inl' : ''}} pd {{reducedMotion ? 'gk--reduced' : ''}}">
     <view class="gk__ic gk-badge gk-badge--play {{committed || revealKind ? 'gk-badge--done' : ''}}" aria-hidden="true"><view class="gk-badge__i"></view></view>
     <view class="gk__k">预测</view>
     <view class="gk__t">{{question}}</view>
 
-    <view class="opts" wx:if="{{!(closed && !myOptionKey) && !skipped}}">
+    <view class="opts {{gkAns}}" wx:if="{{!(closed && !myOptionKey) && !skipped}}">
       <view class="opt {{item.cls}}" wx:for="{{cards}}" wx:key="key" data-i="{{index}}" bindtap="onPick"
             aria-role="button" aria-label="{{item.label}}" aria-selected="{{item.sel}}"
             hover-class="opt--press" hover-stay-time="60">

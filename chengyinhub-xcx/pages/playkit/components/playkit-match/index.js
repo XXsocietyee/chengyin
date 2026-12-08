@@ -11,7 +11,7 @@
 // 整体通过才全部变绿(那意味着每条连线都在答案里)。
 
 const reducedMotionBehavior = require('../../../../behaviors/reduced-motion.js');
-const motion = require('../../../../utils/motion.js');
+const gkResult = require('../../utils/gk-result.js');
 const { startCooldown, clearCooldown } = require('../../utils/mistake-cooldown.js');
 
 /** 一列条目 → 本地行。badge = 它在 pairs 里的序号 +1(0 = 还没连),渲染时按 verdict 上色。 */
@@ -124,7 +124,7 @@ Component({
         clearTimeout(this._fadeT);
         if (fresh || this.data.submitting || this.data.cooldownLeft) this.setData({ verdict: 'ok', submitting: false, cooldownLeft: 0, cooldownPct: 0, fbFade: false });
         // 判对:台面画一次彩色点阵波 + 彩虹圈(原型 api.ok → ditherWave);只在刚交完这一次画
-        if (fresh && this._submitted) { const stage = this.selectComponent('#cy-play-stage'); if (stage && stage.ring) stage.ring(false); }
+        if (fresh && this._submitted) { gkResult.judge(this, false); }
         return;
       }
       if (seen != null && now <= seen) return;
@@ -134,8 +134,7 @@ Component({
       this._fadeT = setTimeout(() => { if (this.data.verdict === 'no') this.setData({ fbFade: true }); }, 2200);   // 原型 api.bad:2.2s 后淡掉
       // 判错整块抖一下(原型 .phone.shake);不逐条标红 —— 服务端只给整体对错
       if (!passed) {
-        const stage = this.selectComponent('#cy-play-stage');
-        if (stage && stage.nudge) stage.nudge();
+        gkResult.judge(this, true);
         startCooldown(this, this.data.mistakeCooldownSec);
       }
     },
@@ -205,14 +204,12 @@ Component({
       // 先点右列再点左列:直接配对
       if (this.data.selected && this._selectedSide === 'r') {
         const rightId = this.data.selected;
-        motion.haptic({ reducedMotion: this.data.reducedMotion, type: 'medium' });
         const next = (this._pairs || [])
           .filter((p) => p[0] !== id && p[1] !== rightId)
           .concat([[id, rightId]]);
         this._paintPairs(next, '', null, null, id + '-' + rightId, '');
         return;
       }
-      motion.haptic({ reducedMotion: this.data.reducedMotion, type: 'light' });
       const same = this._selectedSide === 'l' && this.data.selected === id;
       this._selectedSide = same ? '' : 'l';
       this.setData({ selected: same ? '' : id, selectedSide: this._selectedSide });
@@ -229,7 +226,6 @@ Component({
       // 先点左列再点右列:配对
       if (this.data.selected && this._selectedSide === 'l') {
         const leftId = this.data.selected;
-        motion.haptic({ reducedMotion: this.data.reducedMotion, type: 'medium' });
         // 左边若已连过别人、或右边被占着,先把旧线拆掉再连 —— 一一对应
         const next = (this._pairs || [])
           .filter((p) => p[0] !== leftId && p[1] !== id)
@@ -238,13 +234,11 @@ Component({
         return;
       }
       // 支持先点右列选中,再点左列配对
-      motion.haptic({ reducedMotion: this.data.reducedMotion, type: 'light' });
       const same = this._selectedSide === 'r' && this.data.selected === id;
       this._selectedSide = same ? '' : 'r';
       this.setData({ selected: same ? '' : id, selectedSide: this._selectedSide });
     },
     _unpair(keep, selected, selectedSide) {
-      motion.haptic({ reducedMotion: this.data.reducedMotion, type: 'light' });
       this._paintPairs(this._pairs.filter(keep), selected, null, null, '', selectedSide);
     },
 
@@ -252,7 +246,6 @@ Component({
       // 已通过 / 在途提交不再交:防止连点烧次数或撞「已结束」
       if (!canSubmit(this.data.pairedCount, this.data.total) || this.data.verdict === 'ok' || this.data.passed || this.data.submitting || this.data.cooldownLeft > 0) return;
       this.setData({ submitting: true });
-      motion.haptic({ reducedMotion: this.data.reducedMotion, type: 'medium' });
       // ★ 只报玩家连的那些,不报对错 —— 对错在服务端
       this._submitted = true;
       this.triggerEvent('submit', { pairs: (this._pairs || []).map((p) => [p[0], p[1]]) });

@@ -207,7 +207,7 @@ Component({
     _shoot(path, size) {
       if (!path) { this.setData({ busy: false }); cyToast('没拿到照片'); return; }
       this._pending = { path, size };
-      motion.haptic({ reducedMotion: this.data.reducedMotion, type: 'light' });   // 原型 vibrate(12)
+      motion.haptic({ reducedMotion: this.data.reducedMotion, type: 'light' });   // 原型 games.js:220 vibrate(12):拍下那一下,不是提交时
       const snap = !this.data.reducedMotion;
       this.setData({ phase: 'taken', busy: false, camOn: false, shot: path, shotHidden: false, snap });
       if (snap) this._later(40, () => { if (this.data.snap) this.setData({ snap: false }); });
@@ -222,7 +222,6 @@ Component({
       const size = this._pending.size;
       this._pending = null;
       this._before = this._snapshot();
-      motion.haptic({ reducedMotion: this.data.reducedMotion, type: 'medium' });
       this.setData({
         phase: 'proc', busy: false, camOn: false, shot: path, shotHidden: false,
         head: '处理中…', sub: '背景越干净，效果越好', headOn: true,

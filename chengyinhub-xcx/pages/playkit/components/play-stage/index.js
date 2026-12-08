@@ -14,47 +14,6 @@ const reducedMotionBehavior = require('../../../../behaviors/reduced-motion.js')
 const motion = require('../../../../utils/motion.js');
 const kitKind = require('../../utils/kit-kind.js');
 
-/* ---------- 判定那一下(2026-12-08 原型 web/src/world/dither.js ditherWave,逐值移植) ----------
- * 对:一圈有序抖点(4×4 Bayer)从按下的那个控件往外扫,橙 → 红 → 品红 → 紫 → 蓝,1050ms;整块像水滴一样软软晃一下。
- * 错:同一种语言,更快(520ms)、全红、铺满整块,横向顶一下。
- * 画在台面上一张 2D canvas(1 CSS px 一格,5px 网格,和原型同),用完即卸;不加 @keyframes。减弱动态:整段不画。 */
-const BAYER4 = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map((v) => (v + .5) / 16);
-const WAVE_CELL = 5;
-const WAVE_MS = { ok: 1050, bad: 520 };
-function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
-/** 一帧抖点。t ∈ [0,1];返回这一帧要画的格子 [x, y, 色] —— 纯函数,单测直接比对原型的数。 */
-function waveCells(W, H, ox, oy, t, bad) {
-  const cols = Math.ceil(W / WAVE_CELL), rows = Math.ceil(H / WAVE_CELL);
-  const maxR = Math.max(Math.hypot(ox, oy), Math.hypot(W - ox, oy), Math.hypot(ox, H - oy), Math.hypot(W - ox, H - oy));
-  const bw = bad ? Math.max(160, maxR * .95) : Math.max(90, maxR * .5);
-  const e = 1 - Math.pow(1 - t, 2.2), R = e * (maxR + bw), out = [];
-  for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) {
-    const cx = i * WAVE_CELL + WAVE_CELL / 2, cy = j * WAVE_CELL + WAVE_CELL / 2, u = (R - Math.hypot(cx - ox, cy - oy)) / bw;
-    if (u <= 0 || u >= 1) continue;
-    const k = Math.pow(Math.sin(u * Math.PI), .7) * (1 - t * .35);
-    if (k <= BAYER4[(i & 3) + (j & 3) * 4]) continue;
-    const hue = bad ? ((356 + u * 16 + Math.sin(cy * .03) * 5) % 360) : ((38 - u * 190 + Math.sin(cx * .01 + t * 3) * 14) % 360 + 360) % 360;
-    const col = u < .06 ? (bad ? '#ffd9d6' : '#fff') /* ds-ok 原型波前 */
-      : bad ? 'hsl(' + hue.toFixed(0) + ',92%,' + (36 + (1 - u) * 26).toFixed(0) + '%)' : 'hsl(' + hue.toFixed(0) + ',96%,' + (58 + (1 - u) * 10).toFixed(0) + '%)';
-    out.push([i * WAVE_CELL, j * WAVE_CELL, col]);
-  }
-  return out;
-}
-/** 整块软晃(原型 SPR.set + springTo(el,1,1,k,c);x / y 两根弹簧刚度不同,所以像水滴):按 1/240s 子步积分,每 1/30s 取一帧交给 this.animate。 */
-function wobbleFrames(bad) {
-  const k = bad ? 420 : 200, c = bad ? 13 : 9, dt = 1 / 240;
-  let x = bad ? 1.03 : .985, y = bad ? .985 : 1.02, vx = bad ? -3 : 0, vy = 0;
-  const frames = [{ scale: [x, y] }];
-  for (let n = 1; n <= 72; n++) {
-    for (let i = 0; i < 8; i++) { vx += (-k * (x - 1) - c * vx) * dt; vy += (-k * .82 * (y - 1) - c * .9 * vy) * dt; x += vx * dt; y += vy * dt; }
-    if (Math.abs(x - 1) + Math.abs(y - 1) + Math.abs(vx) + Math.abs(vy) < .0015) break;
-    frames.push({ scale: [Math.round(x * 10000) / 10000, Math.round(y * 10000) / 10000] });
-  }
-  frames.push({ scale: [1, 1] });
-  frames.forEach((f, i) => { f.offset = i / (frames.length - 1); f.ease = 'linear'; });
-  return { frames, ms: Math.round((frames.length - 1) * 1000 / 30) };
-}
-
 /** 剩余 / 总时长 → 条还剩多长。总时长缺失时画满,不能读成「已超时」。 */
 function limitPercent(leftSeconds, totalSeconds) {
   if (!(totalSeconds > 0)) return 100;
@@ -122,8 +81,7 @@ function cardOfHost(comp) {
     if (typeof owner.data.lookClass === 'string') { lookClass = owner.data.lookClass; break; }
   }
   const card = !!(inline && kit && CARD_TYPES[kit.type]);
-  /* inl:内嵌但卡不是台面画的(「互动」组自己的 .gk)—— gk-looks.wxss 按 .gk-inl 把那张卡也接到逐外观卡面上 */
-  return { card, inl: !!(inline && kit && !card), label: card ? kitLabel(kit) : '', kind: card ? kitKind.kindOf(kit) : '', look: gkLookClass(lookClass) };
+  return { card, label: card ? kitLabel(kit) : '', kind: card ? kitKind.kindOf(kit) : '', look: gkLookClass(lookClass) };
 }
 
 /* 烧穿那一下的时长,与 WXSS 里 burnaway 同值;两边错开会出现「烧完了还停在黑屏上」 */
@@ -167,6 +125,7 @@ Component({
     countingIn: false,
     calibrating: false,
     verdict: '',
+    flash: false,
     verdictText: '',
     verdictNeutral: false,
     timedOut: false,
@@ -183,14 +142,9 @@ Component({
     cardLabel: '',
     cardKind: '',
     gkLook: '',
-    gkInl: false,
     // 判定圈(原型 dither.js .dring):对 = 彩虹边亮一下,错 = 红边;只在卡框里
     ringOn: false,
     ringBad: false,
-    // 抖点波(原型 ditherWave):waveOn 才挂 canvas;chroma = 文字色散那一下;wonFlash = 判对 750ms 后卡边一圈绿
-    waveOn: false,
-    chroma: '',
-    wonFlash: false,
   },
   observers: {
     show: function (show) {
@@ -199,8 +153,7 @@ Component({
       if (head !== this.data.head) this.setData({ head });
       const kind = show && head ? kindOfHost(this) : '';
       if (kind !== this.data.kind) this.setData({ kind });
-      const c = show ? cardOfHost(this) : { card: false, inl: false, label: '', kind: '', look: '' };
-      if (c.inl !== this.data.gkInl) this.setData({ gkInl: c.inl });
+      const c = show ? cardOfHost(this) : { card: false, label: '', kind: '', look: '' };
       if (c.card !== this.data.card || c.label !== this.data.cardLabel || c.kind !== this.data.cardKind || c.look !== this.data.gkLook) {
         this.setData({ card: c.card, cardLabel: c.label, cardKind: c.kind, gkLook: c.look });
       }
@@ -244,7 +197,7 @@ Component({
         }
       } catch (e) { /* 读不到就用默认 44,不让一次读取失败把整屏顶掉 */ }
     },
-    detached() { this._stopAll(); this._stopServerDeadline(); this._clearEnter(); if (this._ringT) { clearTimeout(this._ringT); this._ringT = null; } this._stopWave(); },
+    detached() { this._stopAll(); this._stopServerDeadline(); this._clearEnter(); if (this._flashT) { clearTimeout(this._flashT); this._flashT = null; } if (this._ringT) { clearTimeout(this._ringT); this._ringT = null; } },
   },
   pageLifetimes: { hide() { this._stopTick(); this._stopServerDeadline(); },
     show() {
@@ -273,8 +226,6 @@ Component({
     },
 
     _limitPercent: limitPercent,        // 纯算法出口,供单测
-    _waveCells: waveCells,
-    _wobbleFrames: wobbleFrames,
     _shellHeadOf: shellHeadOf,
 
     _stopServerDeadline() { if (this._serverTick) clearInterval(this._serverTick); this._serverTick = null; },
@@ -364,7 +315,6 @@ Component({
       this._done = true;
       this._stopTick(); this._stopDeadline();
       motion.haptic({ reducedMotion: this.data.reducedMotion, type: 'medium' });
-      if (!(opts && opts.neutral)) this.ring(false);
       this.setData({ verdict: 'win', verdictText: text || '', verdictNeutral: !!(opts && opts.neutral), timedOut: false });
       this.triggerEvent('verdict', { kind: 'win' });
     },
@@ -374,7 +324,6 @@ Component({
       this._done = true;
       this._stopTick(); this._stopDeadline();
       motion.haptic({ reducedMotion: this.data.reducedMotion, type: 'medium' });
-      this.ring(true);
       this.setData({ verdict: 'fail', verdictText: '', timedOut: !!timedOut });
       this.triggerEvent('verdict', { kind: 'fail', timedOut: !!timedOut });
     },
@@ -389,80 +338,23 @@ Component({
       this._burn = setTimeout(() => { this._burn = null; this.fail(true); }, BURN_MS);
     },
 
-    /** 答错时玩法调 stage.nudge()(2026-12-08 原型 gameApi.bad → ditherWave(box, LAST_PRESS, true)):
-        全红抖点波铺过整块、横向顶一下,卡框外红圈一闪。原来的淡红闪撤掉(原型没有)。减弱动态:都不画,判错的信息仍在那一行的红上。 */
+    /** 答错时玩法会调 stage.nudge()。2026-10-29 业主不要整屏抖动;2026-11-24 业主:答错轻轻闪一下红可以。
+        挂上即亮、下一拍摘掉,靠过渡淡出(不加 keyframes);减弱动态不闪,判错的信息仍在那一行的红上。 */
     nudge() {
       if (this.data.reducedMotion) return;
+      if (this._flashT) clearTimeout(this._flashT);
+      this.setData({ flash: true });
+      this._flashT = setTimeout(() => { this._flashT = null; this.setData({ flash: false }); }, 60);
       this.ring(true);
     },
 
-    /** 判对 / 判错那一下(原型 dither.js):抖点波 + 文字色散 + 整块软晃,卡框里再加外圈(.dring,对 = 彩虹 1.9s,错 = 红 0.7s)。
-        玩法判对时调 stage.ring(false),判错调 stage.nudge();win() / fail() 自己也会带一次,400ms 内同向只画一次。 */
+    /** 判定圈(原型 dither.js .dring):卡框外一圈发丝边亮起再淡。对 = 彩虹 1.9s,错 = 红 0.7s。
+        只在卡框里;减弱动态不画(WXSS 里 .pk--reduced 直接藏)。玩法判对时调 stage.ring(false)。 */
     ring(bad) {
-      bad = !!bad;
-      if (this.data.reducedMotion || !this.data.show) return;
-      const now = Date.now();
-      if (this._waveAt && now - this._waveAt < 400 && this._waveBad === bad) return;
-      this._waveAt = now; this._waveBad = bad;
-      this._wave(bad);
-      if (!this.data.card) return;
+      if (!this.data.card || this.data.reducedMotion) return;
       if (this._ringT) clearTimeout(this._ringT);
-      if (this._wonT) { clearTimeout(this._wonT); this._wonT = null; }
-      this.setData({ ringOn: true, ringBad: bad });
-      /* 原型 @keyframes dring:30% 处最亮,之后淡完 —— 亮到顶就摘类,剩下交给过渡 */
-      this._ringT = setTimeout(() => { this._ringT = null; this.setData({ ringOn: false }); }, bad ? 210 : 570);
-      /* 原型 gameApi(won):判对 750ms 后卡收起,同时卡边一圈绿闪一下(gkFlash .9s,25% 处最亮) */
-      if (!bad) this._wonT = setTimeout(() => {
-        this.setData({ wonFlash: true });
-        this._wonT = setTimeout(() => { this._wonT = null; this.setData({ wonFlash: false }); }, 225);
-      }, 750);
-    },
-    /** 记下最后一次按在哪(原型 LAST_PRESS):波从那儿扫出去。只记坐标,不拦事件。 */
-    onPressAt(e) {
-      const t = e && e.touches && e.touches[0];
-      if (t) this._press = { x: t.clientX, y: t.clientY };
-    },
-    _stopWave() {
-      this._waveSeq = (this._waveSeq || 0) + 1;
-      if (this._chromaT) { clearTimeout(this._chromaT); this._chromaT = null; }
-      if (this._wonT) { clearTimeout(this._wonT); this._wonT = null; }
-    },
-    _wave(bad) {
-      this._stopWave();
-      const seq = this._waveSeq;
-      const end = () => { if (seq === this._waveSeq && this.data.waveOn) this.setData({ waveOn: false }); };
-      /* 文字色散(原型 dchroma .6s / dchromaBad .45s):25–30% 处最重,之后淡完 */
-      this.setData({ waveOn: true, chroma: bad ? 'bad' : 'ok' });
-      this._chromaT = setTimeout(() => { this._chromaT = null; this.setData({ chroma: '' }); }, bad ? 135 : 150);
-      /* 整块软晃:卡框里晃卡,整屏晃内容层(台面根是 fixed,不动它) */
-      if (typeof this.animate === 'function') {
-        const sel = this.data.card ? '.st' : '.st__body', w = wobbleFrames(bad);
-        try { this.animate(sel, w.frames, w.ms, () => { try { this.clearAnimation(sel, { scale: true }); } catch (e) { /* 节点已卸 */ } }); } catch (e) { /* 低版本基础库没有 animate:只少这一晃 */ }
-      }
-      if (typeof this.createSelectorQuery !== 'function') { end(); return; }
-      setTimeout(() => {
-        if (seq !== this._waveSeq) return;
-        this.createSelectorQuery().select('.gk-wave').fields({ node: true, size: true, rect: true }).exec((res) => {
-          const r = res && res[0], cv = r && r.node;
-          if (seq !== this._waveSeq) return;
-          if (!cv || !(r.width > 0) || !(r.height > 0)) { end(); return; }
-          const W = Math.round(r.width), H = Math.round(r.height);
-          cv.width = W; cv.height = H;
-          const ctx = cv.getContext('2d'), p = this._press;
-          const ox = p ? clamp(p.x - r.left, 0, W) : W / 2, oy = p ? clamp(p.y - r.top, 0, H) : H - 24;
-          const t0 = Date.now(), dur = bad ? WAVE_MS.bad : WAVE_MS.ok;
-          const raf = typeof cv.requestAnimationFrame === 'function' ? (fn) => cv.requestAnimationFrame(fn) : (fn) => setTimeout(fn, 16);
-          const step = () => {
-            if (seq !== this._waveSeq) return;
-            const t = clamp((Date.now() - t0) / dur, 0, 1);
-            ctx.clearRect(0, 0, W, H);
-            const cells = waveCells(W, H, ox, oy, t, bad);
-            for (let i = 0; i < cells.length; i++) { ctx.fillStyle = cells[i][2]; ctx.fillRect(cells[i][0], cells[i][1], WAVE_CELL - 1, WAVE_CELL - 1); }
-            if (t < 1) raf(step); else end();
-          };
-          raf(step);
-        });
-      }, 30);
+      this.setData({ ringOn: true, ringBad: !!bad });
+      this._ringT = setTimeout(() => { this._ringT = null; this.setData({ ringOn: false }); }, bad ? 350 : 900);
     },
 
     /** 判定结束(通过 / 失败 / 超时)或玩法自判完成(doneTap)后整屏点一下继续 / 退出。向外冒泡跨组件,宿主 cy-playkit 接住收起。 */

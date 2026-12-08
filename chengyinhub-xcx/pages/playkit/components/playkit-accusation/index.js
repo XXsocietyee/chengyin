@@ -8,6 +8,7 @@
 
 const reducedMotionBehavior = require('../../../../behaviors/reduced-motion.js');
 const motion = require('../../../../utils/motion.js');
+const gkResult = require('../../utils/gk-result.js');
 
 const FLIP_MS = 480;    // = --cy-motion-flip(MOTION.md §2.1);减少动态效果时 10ms
 /* 便签在板上的位置与倾斜(原型三张:左上 / 中下 / 右上;再多的循环错开,最多画 6 张) */
@@ -66,7 +67,7 @@ Component({
       if (!value || !this._submitted) return;
       this._submitted = false;
       const stage = this.selectComponent('#cy-play-stage');
-      if (stage && stage.nudge) stage.nudge();
+      gkResult.judge(this, true);
     },
     retryNote(value) {
       const retryShown = stripLeadingHandMark(value);
@@ -82,7 +83,7 @@ Component({
       if (this._submitted && show && (illus === 'success' || illus === 'fail')) {
         this._submitted = false;
         const stage = this.selectComponent('#cy-play-stage');
-        if (stage) { if (illus === 'success') { if (stage.ring) stage.ring(false); } else if (stage.nudge) stage.nudge(); }
+        if (stage) { if (illus === 'success') { gkResult.judge(this, false); } else gkResult.judge(this, true); }
       }
       if (!ending) { this.setData({ endOn: false }); return; }
       // 结果整屏:先落起点样式,两帧后再加 is-on 让标题 / 结局段 / 按钮依次升上来(减少动态效果直接终态)

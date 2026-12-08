@@ -1,5 +1,6 @@
 const { stepIcons, stepsA11yLabel } = require('../../utils/playkit-steps.js');
 const motion = require('../../../../utils/motion.js');
+const gkResult = require('../../utils/gk-result.js');
 const reducedMotionBehavior = require('../../../../behaviors/reduced-motion.js');
 const cyToast = require('../../../../utils/toast.js');
 const { startCooldown, clearCooldown } = require('../../utils/mistake-cooldown.js');
@@ -53,7 +54,7 @@ Component({
       if (this._seenAttempts == null) this._seenAttempts = Number(this.data.attempts) || 0;
       if (selectedKey || locked) { clearCooldown(this); if (this.data.cooldownLeft) this.setData({ cooldownLeft: 0, cooldownPct: 0 }); }
       // 刚交完这一次、服务端认了:台面画一次彩色点阵波(原型 api.ok → ditherWave)
-      if (selectedKey && this.data.answering) { const st = this.selectComponent('#cy-play-stage'); if (st && st.ring) st.ring(false); }
+      if (selectedKey && this.data.answering) { const st = this.selectComponent('#cy-play-stage'); gkResult.judge(this, false); }
       const stage = startStage(selectedKey, locked);
       if (stage === 2 || this._shownOnce !== true) {
         this._shownOnce = true;
@@ -68,7 +69,7 @@ Component({
       if (seen == null || now <= seen || this.data.locked || this.data.selectedKey) return;
       if (this.data.answering) this.setData({ answering: false });
       // 判错:台面过一次红色点阵波(原型 api.bad)
-      const st = this.selectComponent('#cy-play-stage'); if (st && st.nudge) st.nudge();
+      const st = this.selectComponent('#cy-play-stage'); gkResult.judge(this, true);
       startCooldown(this, this.data.mistakeCooldownSec);
     },
   },

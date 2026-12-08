@@ -21,7 +21,6 @@ function litBarCount(position, duration, barCount) {
 }
 
 const reducedMotionBehavior = require('../../../../behaviors/reduced-motion.js');
-const motion = require('../../../../utils/motion.js');
 // 2026-08-27 触感:落在播放/暂停开关上,light 档(会被反复切换,重了变吵)。
 Component({
   behaviors: [reducedMotionBehavior],
@@ -61,7 +60,6 @@ Component({
 
     onToggle() {
       // 播放/暂停是开关型动作:轻一档就够,重了会在连续切换时变吵
-      motion.haptic({ reducedMotion: this.data.reducedMotion });
       // 原型 onPlay:按下播放那一下就放行(不等音频真的出声 —— 加载失败也不能把人卡在这一站)
       if (!this.data.canGo) this.setData({ canGo: true });
       this.triggerEvent('toggle', { playing: !this.data.playing });

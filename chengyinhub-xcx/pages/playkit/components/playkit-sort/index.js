@@ -9,7 +9,7 @@
 // 整体通过才逐行变绿(那意味着每一位都对)。
 
 const reducedMotionBehavior = require('../../../../behaviors/reduced-motion.js');
-const motion = require('../../../../utils/motion.js');
+const gkResult = require('../../utils/gk-result.js');
 const { startCooldown, clearCooldown } = require('../../utils/mistake-cooldown.js');
 
 /** items → 本地行。就三个字段 —— 对错由 wxml 按 verdict 上色,别把答案状态混进来。 */
@@ -95,14 +95,13 @@ Component({
       if (!passed && !this.data.finished) this._fadeT = setTimeout(() => { if (this.data.verdict === 'no') this.setData({ fbFade: true }); }, 2200);
       // 判错整列抖一下(原型 .phone.shake);不逐行标红 —— 服务端只给整体对错
       if (!passed) {
-        const stage = this.selectComponent('#cy-play-stage');
-        if (stage && stage.nudge) stage.nudge();
+        gkResult.judge(this, true);
         if (!this.data.finished) startCooldown(this, this.data.mistakeCooldownSec);
       } else {
         clearCooldown(this);
         if (this.data.cooldownLeft) this.setData({ cooldownLeft: 0, cooldownPct: 0 });
         // 判对:台面画一次彩色点阵波 + 彩虹圈(原型 api.ok → ditherWave);重进已通过的旧视图不再画
-        if (fresh && this._submittedOrder) { const stage = this.selectComponent('#cy-play-stage'); if (stage && stage.ring) stage.ring(false); }
+        if (fresh && this._submittedOrder) { gkResult.judge(this, false); }
       }
     },
   },
@@ -119,7 +118,6 @@ Component({
       const to = i + (ds.d === 'up' ? -1 : 1);
       const rows = moveRow(this.data.rows, i, to);
       if (rows === this.data.rows) return;
-      motion.haptic({ reducedMotion: this.data.reducedMotion, type: 'light' });
       clearTimeout(this._fadeT);
       this.setData({ rows, verdict: '', fbFade: false });
     },
@@ -128,7 +126,6 @@ Component({
       // 已通过 / 已结束 / 在途提交均不再交:防止连点烧次数或撞「已结束」
       if (!canSubmit(this.data.rows) || this.data.verdict === 'ok' || this.data.passed || this.data.finished || this.data.submitting || this.data.cooldownLeft > 0) return;
       this.setData({ submitting: true });
-      motion.haptic({ reducedMotion: this.data.reducedMotion, type: 'medium' });
       // ★ 只报顺序,不报对错 —— 对错在服务端
       this._submittedOrder = this.data.rows.map((r) => r.id);
       this.triggerEvent('submit', { order: this._submittedOrder });
