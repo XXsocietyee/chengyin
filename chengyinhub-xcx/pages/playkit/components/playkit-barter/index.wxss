@@ -7,7 +7,7 @@
 .bt__title { font-size: var(--cy-type-section-title); }
 
 /* 目标:✓ 绿 = 已达成;✗ 灰 = 还没达成;红只在服务端确认这份计划没过之后 */
-.bt__goals { display: flex; flex-wrap: wrap; gap: var(--cy-space-2); }
+.bt__goals { flex-wrap: wrap; gap: var(--cy-space-2); }
 .bt__goal {
   display: flex;
   align-items: center;
@@ -84,13 +84,12 @@
 
 .bt__key {
   flex: none;
-  display: flex;
   align-items: center;
   justify-content: center;
   box-sizing: border-box;
   font-family: var(--cy-font-numeric); }
 .bt__offer.is-used .bt__key { border-style: dashed; border-color: var(--sub); }
-.bt__swap { flex: 1; min-width: 0; display: flex; align-items: center; flex-wrap: wrap; gap: 10rpx; font-size: var(--cy-type-body); }
+.bt__swap { flex: 1; min-width: 0; display: flex; align-items: center; flex-wrap: wrap; font-size: var(--cy-type-body); }
 .bt__swap-n { white-space: nowrap; }
 
 .g-btn--press { opacity: .88; }
@@ -120,11 +119,11 @@
 .bt__thing .bt-ic { width: 28rpx; height: 28rpx; background: var(--gk-on); }
 .bt__thing .bt-ic--glyph { font-size: var(--cy-type-caption); }
 .bt__offers { gap: 15rpx; margin-top: 0; }                           /* ds-ok 原型 8px */
-.bt__offer { flex-direction: column; align-items: stretch; gap: 6rpx; padding: 23rpx 27rpx; border: 0; border-radius: 27rpx; background: var(--gk-tile); color: var(--gk-ink); box-shadow: var(--gk-opt-sh, none); text-align: left; } /* ds-ok 原型 12px 14px / 14px;上小字下交换 */
+.bt__offer { flex-direction: column; align-items: stretch; padding: 23rpx 27rpx; border: 0; border-radius: 27rpx; background: var(--gk-tile); color: var(--gk-ink); text-align: left; } /* ds-ok 原型 12px 14px / 14px;上小字下交换 */
 .bt__meta { display: flex; align-items: baseline; justify-content: space-between; gap: 12rpx; }
 .bt__cant { flex: none; font-size: var(--cy-type-caption); font-weight: 600; line-height: 1; color: var(--gk-mute); }
 .bt__offer.is-off { opacity: 1; color: var(--gk-mute); }
-.bt__offer.is-used { background: var(--gk-tile); border: 0; box-shadow: inset 0 0 0 4rpx var(--gk-hi); }
+.bt__offer.is-used { background: var(--gk-tile); border: 0; }
 .bt__offer.is-used .bt__key { border: 0; color: var(--gk-hi); }
 .bt__swap { font-weight: 500; line-height: 1.4; }
 .bt__key { width: auto; height: auto; border: 0; border-radius: 0; color: var(--gk-mute); font-weight: 500; font-size: var(--cy-type-label); line-height: 1.55; }

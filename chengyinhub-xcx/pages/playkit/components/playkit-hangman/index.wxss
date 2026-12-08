@@ -11,19 +11,11 @@
   width: 100%;
   display: flex;
   flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  padding-bottom: 160rpx;                 /* ds-ok 让出底部按钮,视觉中心不压到按钮上 */
+  justify-content: center;                 /* ds-ok 让出底部按钮,视觉中心不压到按钮上 */
   box-sizing: border-box;
 }
 .hm--inline .hm__stage { padding-bottom: 0; }
 .hm__q {
-  font-family: var(--lk-fd, inherit);
-  font-size: var(--cy-type-sheet-title);  /* 故事流题干 22px,走稿值 token */
-  font-weight: var(--lk-fw, 800);
-  letter-spacing: var(--lk-ls, normal);
-  line-height: 1.5;
-  text-align: center;
   max-width: 100%;
   word-break: keep-all;                   /* 短题面不在字中间折行(「一只 / 猫」),超宽才折 */
   overflow-wrap: anywhere;
@@ -32,28 +24,15 @@
 .hm__board {
   display: flex;
   flex-wrap: wrap;
-  justify-content: center;
   align-items: center;
-  gap: 24rpx 28rpx;
   margin-top: var(--cy-space-6);           /* ds-ok 原型 .hang__q margin-bottom 26px */
   max-width: 100%;
 }
 .hm__word-row { display: flex; flex-wrap: nowrap; }   /* ds-ok 原型 .tiles gap 7px */
 .hm__cell {
   flex: none;
-  width: 68rpx;                            /* ds-ok 原型 .tile 34×42px */
-  height: 84rpx;
-  line-height: 84rpx;
   text-align: center;
   box-sizing: border-box;
-  border: 1rpx solid rgba(var(--lk-ink-rgb, 255, 255, 255), .2);   /* ds-ok 原型 --lk-line */
-  border-radius: calc(var(--lk-r, 28rpx) / 2); /* ds-ok: 上线波次原型逐值(装饰 / 品牌色块) */
-  clip-path: var(--lk-cut, none);
-  background: var(--soft);
-  font-family: var(--lk-fm, var(--cy-font-numeric));
-  font-size: var(--cy-type-display);   /* ds-ok 原型 .tile 20px */
-  font-weight: 700;
-  color: var(--ink);
   transition: transform var(--cy-motion-standard) var(--cy-ease-spring-soft, cubic-bezier(.34, 1.3, .64, 1)), background-color var(--cy-motion-standard) ease, border-color var(--cy-motion-standard) ease, color var(--cy-motion-standard) ease;
 }
 .hm__cell.is-given { background: var(--lk-ctl, rgba(var(--lk-ink-rgb, 255, 255, 255), .14)); }   /* ds-ok 原型 .tile.pre 深一档 */
@@ -61,27 +40,19 @@
 /* 每填一格弹一下(原型 tilePop 50% scale 1.18):组件把 pop 指到那一格 220ms,过渡来回就是那一下,不用关键帧 */
 .hm__cell.is-pop { transform: scale(1.18); }
 /* 答对:格子依次变绿(原型每格隔 70ms) */
-.hm__cell.is-ok { background: var(--cy-color-status-success); border-color: var(--cy-color-status-success); color: #fff; transition-delay: calc(var(--i, 0) * 70ms); }   /* ds-ok 成功绿上的白字 */
+.hm__cell.is-ok { border-color: var(--cy-color-status-success); }   /* ds-ok 成功绿上的白字 */
 .hm__sep { font-size: var(--cy-type-body); font-weight: 800; color: var(--sub); }
 .hm__press { opacity: .88; }
 /* 输入框就在格子下面(原型 .hang__in 260px 宽) */
 .hm__in {
-  width: 520rpx;
-  max-width: 100%;
-  height: 92rpx;                           /* ds-ok 原型 12px 上下内边距 + 18px 字 */
+  max-width: 100%;                           /* ds-ok 原型 12px 上下内边距 + 18px 字 */
   margin-top: var(--cy-space-5);           /* ds-ok 原型 18px */
   padding: 0 28rpx;
   box-sizing: border-box;
-  border: 1rpx solid rgba(var(--lk-ink-rgb, 255, 255, 255), .2);   /* ds-ok 原型 --lk-line */
-  border-radius: var(--lk-r, var(--cy-radius-lg));
-  clip-path: var(--lk-cut, none);
-  background: var(--soft);
   text-align: center;
-  font-family: var(--lk-fm, var(--cy-font-numeric));
   font-size: var(--cy-type-card-title);   /* ds-ok 原型 18px */
   font-weight: 600;
   letter-spacing: .3em;
-  color: var(--ink);
   transition: border-color var(--cy-motion-fast) ease;
 }
 .hm__in.is-wrong { border-color: var(--cy-color-status-danger); }
@@ -126,7 +97,7 @@
 .hm__cell.is-ok { box-shadow: none; }
 .hm .lp__grid { max-width: none; margin-top: 0; gap: 15rpx; }        /* ds-ok 原型 .hm__pool gap 8px */
 .hm .lp__row { gap: 15rpx; }
-.hm .lp__key { flex: none; width: 88rpx; max-width: none; height: 88rpx; line-height: 88rpx; border: 0; border-radius: 23rpx; clip-path: none; background: rgba(var(--gk-ink-rgb, 242,242,240), .07); font-family: inherit; font-size: var(--cy-type-section-title); font-weight: 600; color: var(--gk-ink); } /* ds-ok 原型 .hm__k 46px / 12px / 7% / 19px */
+.hm .lp__key { flex: none; width: 88rpx; max-width: none; height: 88rpx; line-height: 88rpx; border: 0; border-radius: 23rpx; clip-path: none; background: rgba(var(--gk-ink-rgb, 242,242,240), .07); font-family: inherit; font-weight: 600; color: var(--gk-ink); } /* ds-ok 原型 .hm__k 46px / 12px / 7% / 19px */
 .hm .lp__key.is-used { opacity: .25; background: rgba(var(--gk-ink-rgb, 242,242,240), .07); } /* 原型 .hm__k:disabled */
 .hm .lp__clear { border-radius: var(--gk-btn-r, 48rpx); color: var(--gk-ink); } /* ds-ok 原型 .sbtn2 胶囊 */
 .hm__in { width: 100%; height: 100rpx; border: 0; border-radius: var(--gk-tr); clip-path: none; background: rgba(var(--gk-ink-rgb, 242,242,240), .08); font-family: inherit; color: var(--gk-ink); } /* ds-ok 原型 .gin 52px */

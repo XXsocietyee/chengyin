@@ -8,24 +8,16 @@
 
 /* 分支的题干比问答更重:它是一段故事的开头,不是一道题 */
 .br__q {
-  font-size: var(--cy-type-section-title);     /* ds-ok 原型 .phone[data-skin=branch] .hdr .t 26px;内嵌档 = 原型 .card .ct 22px */
-  font-weight: var(--pk-q-weight, 900);
-  line-height: 1.32;
+  font-size: var(--cy-type-section-title);
 }
 /* 正文保留换行:商家写的分段是叙事节奏的一部分 */
 .br__story {
-  /* 正文占住题面和选项之间那块空当并居中(原型正文落在 276~417,不是贴着题面)。
-     顶着题面排的话,一屏的下半截全是空的。 */
-  flex: 1;
-  display: flex;
   align-items: center;
   /* 内嵌档(故事流卡片)正文靠左,跟标题齐;整屏档照旧居中 */
   justify-content: var(--pk-row-justify, center);
   min-height: 0;
   width: 100%;
   font-size: var(--cy-type-body);
-  line-height: 1.85;
-  color: var(--ink);
   white-space: pre-wrap;
   text-align: left;
 }
@@ -36,17 +28,11 @@
 .br__opt {
   display: flex;
   align-items: center;
-  gap: 24rpx;
   width: 100%;
-  min-height: 108rpx;                     /* ds-ok 原型 .opt2 56px */
-  padding: 30rpx 4rpx;
   box-sizing: border-box;
   text-align: left;
-  border-bottom: 1rpx solid var(--soft);
   font-size: var(--cy-type-body);
   font-weight: 500;
-  line-height: 1.4;
-  color: var(--sub);
   transition: background .2s ease, color .2s ease, transform .15s ease;
 }
 
@@ -95,7 +81,7 @@
 .g-btn.gk-btn { margin-top: 35rpx; transition: transform var(--liq-out, .5s cubic-bezier(.3, 2, .45, 1)), opacity .2s ease; } /* ds-ok 原型 .acts 18px */
 .g-btn.gk-btn.g-btn--press { opacity: 1; transform: scale(.975, .96); transition: transform var(--liq-in, .14s cubic-bezier(.2, .8, .3, 1)), opacity .2s ease; }
 .g-btn.gk-btn.g-btn--disabled.g-btn--press { opacity: .55; transform: none; }
-.br__opt.pe { transition: opacity var(--pe-run, 200ms) ease-out, filter var(--pe-run, 200ms) ease-out, transform var(--liq-out, .5s cubic-bezier(.3, 2, .45, 1)), background .2s ease, color .2s ease; }
+
 .br__opt.br__press { opacity: 1; transform: scale(.975, .96); transition: transform var(--liq-in, .14s cubic-bezier(.2, .8, .3, 1)), background .2s ease, color .2s ease; }
 .br__opt.is-off.br__press { transform: none; }
 .br--reduced .br__opt, .br--reduced .g-btn.gk-btn { transition: none; }

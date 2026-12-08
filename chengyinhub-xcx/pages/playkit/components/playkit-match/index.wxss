@@ -75,12 +75,12 @@
 .ma__cols { margin-top: 27rpx; align-items: stretch; }                /* ds-ok 原型 14px;两列拉成一样高 */
 .ma__col { gap: 19rpx; align-self: stretch; }                        /* ds-ok 原型 10px */
 .ma__gutter { width: 108rpx; }                                       /* ds-ok 原型 grid gap 56px */
-.ma__card, .ma__card--r { height: auto; flex: 1 1 auto; min-height: 88rpx; padding: 15rpx 19rpx; border: 0; border-radius: var(--gk-tr); background: rgba(var(--gk-ink-rgb, 242,242,240), .08); box-shadow: none; justify-content: center; text-align: center; transform: scale(1); transition: background .2s, transform var(--liq-out, .5s cubic-bezier(.3, 2, .45, 1)); } /* ds-ok 原型连线条目 8% 墨底;圆角读 --gk-tr;选中只动 transform */
+.ma__card, .ma__card--r { height: auto; flex: 1 1 auto; min-height: 88rpx; padding: 15rpx 19rpx; border: 0; background: rgba(var(--gk-ink-rgb, 242,242,240), .08); justify-content: center; text-align: center; transform: scale(1); transition: background .2s, transform var(--liq-out, .5s cubic-bezier(.3, 2, .45, 1)); } /* ds-ok 原型连线条目 8% 墨底;圆角读 --gk-tr;选中只动 transform */
 .ma__t { display: block; overflow: visible; font-weight: 500; line-height: 1.3; color: var(--gk-ink); text-align: center; }
-.ma__card.is-sel { background: var(--gk-hi); box-shadow: var(--gk-sel-sh, none); transform: scale(1.03); } /* 原型 .mt__i.sel */
+.ma__card.is-sel { background: var(--gk-hi); transform: scale(1.03); } /* 原型 .mt__i.sel */
 .ma__card.is-sel .ma__t { color: var(--gk-on); }
-.ma__card.is-paired { box-shadow: inset 0 0 0 4rpx var(--gk-hi); }  /* ds-ok 原型 .mt__i.done 2px */
-.ma__card--r.is-paired { box-shadow: none; }                        /* 原型只给左列那一项加 .done 描边,右列靠连线说明 */
+
+
 /* 连线:原型是一条 S 形三次曲线(2.5px 圆头,高亮色),用 .5s 从左画到右。盒子铺高亮色,曲线形状由行内 SVG 遮罩给(index.js curveFor) */
 .ma__lines .ma__line { height: auto; border-radius: 0; background: var(--gk-hi); -webkit-mask-size: 100% 100%; mask-size: 100% 100%; -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat; transition: transform .5s ease, background var(--cy-motion-fast) ease; } /* 原型 drawL .5s */
 .ma__lines .ma__line.is-new { transition: none; }

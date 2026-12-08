@@ -10,13 +10,7 @@
   position: relative;
   display: flex;
   align-items: center;
-  gap: 28rpx;
-  height: 128rpx;
-  margin-bottom: 20rpx;
-  padding: 0 28rpx 0 32rpx;
   box-sizing: border-box;
-  border-radius: 32rpx;                    /* ds-ok 原型 .srow 16px */
-  background: var(--soft);
 }
 .so__no {
   flex: none;
@@ -32,7 +26,7 @@
 /* ↑ / ↓ 换位按钮(原型 .srt__b):两个 88rpx(44px)圆钮,够得着、读屏能点;首行的 ↑ 与末行的 ↓ 置灰 */
 .so__btns { flex: none; display: flex; }
 .so__mv { display: flex; align-items: center; justify-content: center; }   /* ds-ok 暗台面上抬一级 */
-.so__mv--off { opacity: .3; }
+
 /* 只有整体通过才逐行变绿(那意味着每一位都对);判错不逐行标红 —— 服务端不给逐位置对错 */
    /* ds-ok 成功色软底,与 --ok 同源 */
 .so__row.is-right .so__no { color: var(--cy-color-status-success); }
@@ -48,8 +42,8 @@
 .so { color: var(--gk-ink); }
 .so__prompt { font-weight: 700; line-height: 1.4; letter-spacing: -.005em; color: var(--gk-ink); padding-right: 58rpx; } /* ds-ok 原型 .gk__t 30px */
 .so__list { margin-top: 27rpx; display: flex; flex-direction: column; gap: 15rpx; } /* ds-ok 原型 14px / 8px */
-.so__row { height: auto; min-height: 108rpx; margin-bottom: 0; padding: 12rpx 12rpx 12rpx 27rpx; gap: 23rpx; border-radius: 27rpx; background: var(--gk-tile); box-shadow: var(--gk-opt-sh, none); } /* ds-ok 原型 56px / 6 6 6 14 / 12px / 14px */
-.so__no { width: 38rpx; font-family: inherit; font-style: normal; font-weight: 800; line-height: 1; color: var(--gk-hi); } /* ds-ok 原型 20px / 行高 1 */
+.so__row { height: auto; min-height: 108rpx; margin-bottom: 0; padding: 12rpx 12rpx 12rpx 27rpx; gap: 23rpx; border-radius: 27rpx; background: var(--gk-tile); } /* ds-ok 原型 56px / 6 6 6 14 / 12px / 14px */
+.so__no { width: 38rpx; font-style: normal; font-weight: 800; line-height: 1; color: var(--gk-hi); } /* ds-ok 原型 20px / 行高 1 */
 .so__label { display: block; overflow: visible; font-weight: 500; line-height: 1.35; color: var(--gk-ink); } /* 原型 .srt__r span 不截两行 */
 .so__btns { gap: 12rpx; }                                            /* ds-ok 原型 6px */
 .so__mv { width: 88rpx; height: 88rpx; border-radius: 25rpx; background: var(--gk-card); } /* ds-ok 原型 44px 命中区 / 圆角 13px */

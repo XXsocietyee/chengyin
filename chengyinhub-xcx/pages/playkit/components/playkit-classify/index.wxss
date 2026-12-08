@@ -7,19 +7,9 @@
 .cf__prompt { font-size: var(--cy-type-section-title); }
 .cf__stack { position: relative; flex: none; }
 .cf__card {
-  position: absolute;
-  left: 50%; top: 36rpx;
-  width: 400rpx; height: 400rpx;
-  margin-left: -200rpx;
   box-sizing: border-box;
-  padding: 36rpx;
-  border-radius: var(--gk-r);
-  background: var(--gk-card);
-  color: var(--gk-ink);
-  display: flex;
   flex-direction: column;
-  justify-content: space-between;
-  box-shadow: 0 40rpx 100rpx rgba(0, 0, 0, .5);   /* ds-ok 照原型 */
+  justify-content: space-between;   /* ds-ok 照原型 */
 }
 .cf__card.is-back { transform: translateY(-20rpx) scale(.92); opacity: .5; }
 .cf__card.is-back2 { transform: translateY(-40rpx) scale(.84); opacity: .25; }
@@ -27,14 +17,9 @@
 .cf__card-t { font-size: var(--cy-type-section-title); }
 .cf__bins { display: grid; }
 .cf__bin {
-  min-height: 216rpx;
-  padding: 28rpx 28rpx 24rpx;
   box-sizing: border-box;
-  border-radius: 36rpx;                       /* ds-ok 原型 .bin 18px */
-  background: var(--soft);
   display: flex;
   flex-direction: column;
-  gap: 16rpx;
 }
 .cf__bin-h { display: flex; }
 .cf__bin-t { min-width: 0; font-size: var(--cy-type-body); }
@@ -46,9 +31,6 @@
   min-height: 64rpx;
   padding: 14rpx 24rpx;
   box-sizing: border-box;
-  border-radius: var(--cy-radius-pill);
-  background: rgba(255, 255, 255, .14);       /* ds-ok 暗台面上抬一级;--cy-color-bg-raised 在这里解析成浅色 */
-  color: var(--ink);
   font-size: var(--cy-type-caption);
 }
    /* ds-ok 成功色软底,与 --ok 同源 */
@@ -70,7 +52,7 @@
 .cf--reduced .cf__card { transition: none; }
 .cf__card-t { font-weight: 600; line-height: 1.3; color: var(--gk-on); }
 .cf__bins { gap: 15rpx; margin-top: 0; }                            /* ds-ok 原型 8px;列数由一行等分 */
-.cf__bin { min-width: 0; min-height: 0; padding: 31rpx 12rpx 23rpx; gap: 12rpx; border-radius: var(--gk-tr); background: rgba(var(--gk-ink-rgb, 242,242,240), .08); align-items: center; text-align: center; } /* ds-ok 原型分类箱 8% 墨底;圆角读 --gk-tr */
+.cf__bin { min-width: 0; min-height: 0; padding: 31rpx 12rpx 23rpx; gap: 12rpx; background: rgba(var(--gk-ink-rgb, 242,242,240), .08); align-items: center; text-align: center; } /* ds-ok 原型分类箱 8% 墨底;圆角读 --gk-tr */
 .cf__bin-h { flex-direction: column; align-items: center; gap: 12rpx; }
 .cf__bin-t { flex: none; font-weight: 600; line-height: 1.2; color: var(--gk-ink); }
 .cf__bin-n { font-family: inherit; font-style: normal; font-weight: 500; line-height: 1; color: var(--gk-ink); }

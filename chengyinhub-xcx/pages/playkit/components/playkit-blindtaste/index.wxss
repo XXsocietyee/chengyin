@@ -13,9 +13,8 @@
 .bt__step { display: flex; flex-direction: column; align-items: center; color: var(--gk-mute, var(--sub)); }
 .bt__step-no {
   width: 58rpx; height: 58rpx; border-radius: 50%;   /* ds-ok 原型 30px */
-  box-sizing: border-box; border: 3rpx solid var(--gk-mute, var(--soft));
-  display: flex; align-items: center; justify-content: center;
-  font-family: var(--cy-font-numeric); font-size: var(--cy-type-body); font-style: italic; font-weight: 800;
+  box-sizing: border-box;
+  display: flex; align-items: center; justify-content: center; font-style: italic; font-weight: 800;
   transition: color .3s ease, border-color .3s ease;
 }
 
@@ -28,8 +27,7 @@
 .bt__cup.is-lift { transform: translateY(-27rpx); }   /* ds-ok 原型 -14px */
 .bt__glass {
   position: relative; width: 100rpx; height: 123rpx; overflow: hidden;   /* ds-ok 原型 52×64px */
-  box-sizing: border-box;
-  border: 3rpx solid rgba(var(--gk-ink-rgb, 255, 255, 255), .35); border-top: 0;   /* ds-ok 杯壁跟卡面墨色,浅色档不再是一条白边 */
+  box-sizing: border-box;   /* ds-ok 杯壁跟卡面墨色,浅色档不再是一条白边 */
   border-radius: 0 0 27rpx 27rpx;   /* ds-ok 原型底圆角 14px */
 }
 .bt__tea { position: absolute; left: 0; right: 0; bottom: 0; height: 62%; } /* ds-ok 茶汤色,只用在杯子里 */
@@ -43,9 +41,7 @@
 .bt__opt {
   display: flex; align-items: center; gap: 27rpx;   /* ds-ok 原型 .mg-bt__opt gap 14px */
   box-sizing: border-box; width: 100%; min-height: 108rpx;   /* ds-ok 原型 56px */
-  padding: 33rpx 4rpx;                               /* ds-ok 原型 17px 2px */
-  border-bottom: 1rpx solid rgba(var(--gk-ink-rgb, 242, 242, 240), .22);
-  font-size: var(--cy-type-card-title); font-weight: 500; color: var(--gk-mute, var(--sub));
+  padding: 33rpx 4rpx; font-weight: 500; color: var(--gk-mute, var(--sub));
   opacity: 0; transform: translateY(19rpx);          /* ds-ok 原型 10px */
   transition: opacity .4s ease, transform .4s ease, color .18s ease;
 }
@@ -63,7 +59,6 @@
   position: absolute; left: -10%; right: -10%; height: 56%; z-index: 20;
   background: #000;                                  /* ds-ok 闭眼就是纯黑,不随皮肤 */
   pointer-events: none;
-  transition: transform .55s cubic-bezier(.6, 0, .3, 1);
 }
 .bt__lid--top { top: 0; border-radius: 0 0 50% 50% / 0 0 34% 34%; transform: translateY(-104%); }
 .bt__lid--bot { bottom: 0; border-radius: 50% 50% 0 0 / 34% 34% 0 0; transform: translateY(104%); }
@@ -73,21 +68,21 @@
 .bt__dark {
   position: absolute; left: 0; right: 0; top: 0; bottom: 0; z-index: 21;
   background: #000;                                  /* ds-ok 合上之后整屏纯黑,眼皮弧线两侧不留缝 */
-  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--cy-space-5);
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
   opacity: 0; pointer-events: none;
   transition: opacity .22s ease;
 }
 .bt--closed ~ .bt__dark { opacity: 1; transition: opacity .4s ease .35s; }
 .bt__breath {
   width: 231rpx; height: 231rpx; border-radius: 50%;   /* ds-ok 原型 120px */
-  box-sizing: border-box; border: 3rpx solid rgba(255, 255, 255, .18);   /* ds-ok 黑底上的呼吸圈 */
+  box-sizing: border-box;   /* ds-ok 黑底上的呼吸圈 */
   display: flex; align-items: center; justify-content: center;
   transform: scale(.92);
   transition: transform 1s ease-in-out, border-color 1s ease-in-out;
 }
-.bt__breath.is-in { transform: scale(1.06); border-color: rgba(255, 255, 255, .35); } /* ds-ok 同上 */
-.bt__count { font-family: var(--cy-font-numeric); font-size: var(--cy-type-display); font-style: italic; font-weight: 800; color: #F6F6F8; } /* ds-ok 闭眼黑底上的字 */
-.bt__dark-t { font-size: var(--cy-type-body); letter-spacing: 4rpx; color: #8A8A92; } /* ds-ok 同上 */
+.bt__breath.is-in { transform: scale(1.06); } /* ds-ok 同上 */
+.bt__count { font-style: italic; font-weight: 800; } /* ds-ok 闭眼黑底上的字 */
+.bt__dark-t { letter-spacing: 4rpx; } /* ds-ok 同上 */
 
 .bt--reduced .bt__cup, .bt--reduced .bt__cup-k, .bt--reduced .bt__opt, .bt--reduced ~ .bt__lid, .bt--reduced ~ .bt__dark, .bt--reduced .bt__breath { transition: none; }
 /* 内嵌档(2026-10-30 所有玩法都内嵌):台面不裁切,睁眼时收在块外的眼皮会露在故事流上 ——
@@ -103,21 +98,21 @@
  * 小样杯 52×64、杯壁 1.5px 中性灰、杯里是高亮色 60%(不是茶汤渐变)、字母 17px;题目下 40px;
  * 作答行:上 22px、问句 14px、行线 1px 中性灰 30%、选中尾点墨色;答对后别的行淡到 40%、那一行尾点高亮色;
  * 三颗底部按钮都是原型 .sbtn2.pri(50px 高亮胶囊,走 gk-kit 的 .g-btn.gk-btn)。 */
-.bt__title { margin-top: 0; align-self: stretch; text-align: center; padding-right: 58rpx; font-size: var(--cy-type-section-title); font-weight: 700; line-height: 1.4; letter-spacing: -.005em; } /* ds-ok 原型 .gk__t */
+.bt__title { margin-top: 0; align-self: stretch; text-align: center; padding-right: 58rpx; font-weight: 700; line-height: 1.4; letter-spacing: -.005em; } /* ds-ok 原型 .gk__t */
 .bt .pk-steps { margin-top: 31rpx; gap: 46rpx; }                     /* ds-ok 原型 .gk__t 14px + 2px / 24px */
 .bt__step { gap: 8rpx; font-size: var(--cy-type-caption); line-height: 1.3; }         /* ds-ok 原型 4px / 12px */
-.bt__step-no { border: 3rpx solid rgba(127, 127, 127, .4); font-family: inherit; font-size: var(--cy-type-body); line-height: 1; } /* ds-ok 原型 1.5px 中性灰 / 14px */
+.bt__step-no { border: 3rpx solid rgba(127, 127, 127, .4); font-family: inherit; line-height: 1; } /* ds-ok 原型 1.5px 中性灰 / 14px */
 .bt__step-l { font-size: var(--cy-type-caption); }                                    /* ds-ok 原型 12px */
 .bt__cups { margin-top: 77rpx; padding-bottom: 12rpx; gap: 38rpx; }  /* ds-ok 原型 40px / 6px / 20px */
 .bt__cup { gap: 15rpx; }                                             /* ds-ok 原型 8px */
 .bt__glass { border: 3rpx solid rgba(127, 127, 127, .65); border-top: 0; } /* ds-ok 原型杯壁 */
 .bt__tea { background: var(--gk-hi, var(--ink)); opacity: .6; }      /* 原型 .mg-bt__glass i:高亮色 60% */
-.bt__cup-k { font-family: inherit; font-size: var(--cy-type-card-title); line-height: 1; } /* ds-ok 原型 17px */
+.bt__cup-k { font-family: inherit; line-height: 1; } /* ds-ok 原型 17px */
 .bt__opts { margin-top: 42rpx; margin-bottom: 0; }                   /* ds-ok 原型 22px;按钮跟在卡里,不再留 240rpx */
-.bt__hint--q { margin: 0 0 23rpx; font-size: var(--cy-type-body); line-height: 1.5; } /* ds-ok 原型 .mg-bt__q 14px / 12px */
-.bt__opt { border-bottom: 1px solid rgba(127, 127, 127, .3); font-size: var(--cy-type-card-title); line-height: 1.3; } /* ds-ok 原型 16px / 行线 */
+.bt__hint--q { margin: 0 0 23rpx; line-height: 1.5; } /* ds-ok 原型 .mg-bt__q 14px / 12px */
+.bt__opt { border-bottom: 1px solid rgba(127, 127, 127, .3); line-height: 1.3; } /* ds-ok 原型 16px / 行线 */
 .bt__opt--first { border-top: 1px solid rgba(127, 127, 127, .3); }   /* ds-ok 同上 */
-.bt__opt-k { width: 27rpx; font-family: inherit; font-size: var(--cy-type-body); line-height: 1; } /* ds-ok 原型 14px */
+.bt__opt-k { width: 27rpx; font-family: inherit; line-height: 1; } /* ds-ok 原型 14px */
 .bt__opt.is-on::after { background: var(--gk-ink, var(--ink)); }    /* 原型 .is-on i:墨色 */
 .bt__opt.is-right::after { background: var(--gk-hi, var(--ink)); }  /* 原型 .is-right i:高亮色 */
 .bt__opts.is-lock .bt__opt { opacity: .4; }                          /* 原型 .is-lock :not(.is-right) */
