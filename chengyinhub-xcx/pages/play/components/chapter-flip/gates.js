@@ -4,9 +4,9 @@
  * 全是 canvas 2d 或 transform,不加 @keyframes,不动布局。
  *   星尘  → pyramid:真 CSS 3D 三棱锥,面 = 章节图;第一章升起,之后每章转一面(utils/wxs/gate-prism.wxs)
  *   城市  → board:  站牌式 5×7 大点阵章节号,暗格也画出来
- *   纸本  → brush:  「第N章」毛笔逐字写出,再按上一方石印
+ *   纸本  → brush:  「第N章」毛笔竖写(每字 620ms、间隔 520ms),再按上一方白文石印(原型 paper.js 覆盖了 gates.js 的折信)
  *   末世  → fog:    一层本天气的天色,章节号像闪电一样被写出,然后雾散一半
- *   圣诞  → knit:   一块毛衣针织面从底边翻起来(只用 transform),雪落,章节号用暖金圆点
+ *   圣诞  → knit:   只在第一章:整块毛衣针织面从底边翻起(原型 xmFlipUp)、标题卡 +「出发」,翻走以后接星尘三棱锥(原型 xmStart → chapterGate);之后各章直接是三棱锥
  *   老主题 / 没配外观 → dots:原来的圆点章节号 */
 
 /** look = { style, palette, legacy }。四档外观各走自己的门,不掉回圆点;没配 style / 老主题才是 dots。圣诞仍是针织翻面,不改成逐行织。 */
@@ -81,12 +81,12 @@ function fogSky(bgHex) {
   return [mix(1.35), mix(1), mix(0.6)];
 }
 
-/* parity-20261207 原型 weather.js WX[WEATHER_OF[palette]].sky:末世雾门的天色按配色取对应天气(黄=晴 蓝=雪 默认=暴雨 白=雾;红 = 沙尘,原型无此天,退回暴雨) */
+/* 原型 weather.js WX[WEATHER_OF[palette]].sky:末世雾门的天色按配色取对应天气(黄=晴 蓝=雪 默认=暴雨 白=雾;红 = 雨,weather.js:11 WEATHER_OF.red = 'rain') */
 const WX_SKY = { clear: ['#2D5A9C', '#4E7DBC', '#A6C0E2'], snow: ['#AFC4DF', '#7D93AF', '#5C7390'], storm: ['#1A2233', '#10172A', '#090D18'], rain: ['#7C98B6', '#557290', '#3D566F'], fog: ['#BDB9AE', '#C1C5C4', '#7B8784'] }; /* ds-ok 原型天色 */
-const WEATHER_OF = { YELLOW: 'clear', BLUE: 'snow', DEFAULT: 'storm', RED: 'storm', WHITE: 'fog' };
+const WEATHER_OF = { YELLOW: 'clear', BLUE: 'snow', DEFAULT: 'storm', RED: 'rain', WHITE: 'fog' };
 function fogSkyFor(look, bgHex) {
   const pal = String((look && look.palette) || '').toUpperCase();
-  return WEATHER_OF[pal] ? WX_SKY[WEATHER_OF[pal]].slice() : fogSky(bgHex);
+  return WX_SKY[WEATHER_OF[pal] || 'storm'].slice();   /* 原型 gateFog:查不到天气就用暴雨天色,不再拿外观底色推 */
 }
 
 /** 毛笔逐字:第 i 个字从 at(i) 起写,每字 per 毫秒;返回 0..1 的写出比例。reduced = 全部写好。 */
@@ -96,11 +96,35 @@ function brushProgress(i, elapsed, per, start, reduced) {
   return t < 0 ? 0 : t > 1 ? 1 : t;
 }
 
-/** 章首文字浮上的时刻(ms,原型 gates.js 每道门的 cap.classList.add('on')):
- *  三棱锥第一章升起 1100、之后转一面 380+260;站牌点阵 1700+30;纸本盖印后 1800;雾里写完数字 ≈1900;圣诞针织翻起 1100 */
+/* 圣诞开场的两张针织图(原型 xmas.js knitFabric 导出;仓库根 assets/xfer-20261208/gates/,清单 docs/handoff/xfer-20261208-oss-manifest-gates.json) */
+const KNIT_BASE = 'https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/xfer-20261208/gates/';
+const KNIT = { fabric: KNIT_BASE + 'xmas-knit-fabric.jpg', band: KNIT_BASE + 'xmas-knit-band.jpg', up: 1100, go: 400, hold: 2600, holdReduced: 2400, away: 520 };
+/** 圣诞开场标题卡:主题名按「 · 」拆,第一段是大字,其余是小字(原型:'圣诞颂歌' / 城市 · 路线) */
+function knitTitle(topicName, fallback) {
+  const parts = String(topicName || '').split(/\s*·\s*/).filter(Boolean);
+  return { title: parts[0] || String(fallback || ''), sub: parts.slice(1).join(' · ') };
+}
+/** 「第N章」几个字(原型 '第' + chapterNo(ci) + '章') */
+function brushChars(n) { return Array.from('第' + chineseNo(Math.max(1, n || 1)) + '章'); }
+/** 纸本门的时刻(原型 paper.js gatePaper):第 i 字 300 + i·520 起写、写 620;印 300 + 字数·520 + 200 按下;章首 +900 */
+function brushTimes(count) { const end = 300 + count * 520; return { start: 300, per: 520, write: 620, seal: end + 200, caption: end + 900 }; }
+/** 白文石印的排字(原型 sealCanvas):最多四字;三字以上两列,自右向左、每列自上而下。返回 { n, cols:[[右列...],[左列...]] } */
+function sealLayout(text) {
+  const chars = Array.from(String(text || '城印')).slice(0, 4), cols = chars.length > 2 ? 2 : 1, rows = Math.ceil(chars.length / cols), out = [];
+  for (let c = 0; c < cols; c++) out.push(chars.slice(c * rows, c * rows + rows));
+  return { n: chars.length, cols: out };
+}
+/** 站牌亮点的起飞(原型 gateDots):从落点下方 260-460px、左右 ±30px 起,延迟 = 随机 0-350ms + (位 × 5 + 列) × 30ms */
+function boardScatter(p, rnd) { const r = rnd || Math.random; return { dx: Math.round((r() - 0.5) * 60), dy: Math.round(260 + r() * 200), d: Math.round(r() * 350 + p.k * 30) }; }
+/** 雾门的时刻:500 起写(原型每帧 14 点,一位数 ≈ 450ms 写完)→ 再 500 整层淡到 .5(1.6s)→ 再 400 章首 */
+const FOG = { write: 500, wrote: 950, clear: 1450, caption: 1850 };
+
+/** 章首文字浮上的时刻(ms,原型每道门的 cap.classList.add('on')):
+ *  三棱锥第一章升起 1100、之后转一面 380+260;站牌点阵 1700+30;纸本盖印后(字数·520+1200);雾散开后 400;圣诞针织翻起 1100 */
 function captionAt(variant, n) {
   if (variant === 'pyramid') return n > 1 ? 640 : 1100;
-  return { board: 1730, brush: 1800, fog: 1700, knit: 1100 }[variant] || 1100;
+  if (variant === 'brush') return brushTimes(brushChars(n).length).caption;
+  return { board: 1730, fog: FOG.caption, knit: 1100 }[variant] || 1100;
 }
 
 /* ---------- 星尘:真 CSS 3D 三棱锥(xfer-gates,原型 prism.js pyramid(250, {tiltX:-10}) + gates.js gatePyramid) ----------
@@ -155,4 +179,4 @@ function drawDust(ctx, f, now) {
   return t < f.ms + 6000;
 }
 
-module.exports = { captionAt, variantFor, chineseNo, boardPoints, drawSeal, fogSky, fogSkyFor, brushProgress, FONT, prismGeom, prismLayout, prismMotion, dustField, drawDust };
+module.exports = { KNIT, knitTitle, brushChars, brushTimes, sealLayout, boardScatter, FOG, captionAt, variantFor, chineseNo, boardPoints, drawSeal, fogSky, fogSkyFor, brushProgress, FONT, prismGeom, prismLayout, prismMotion, dustField, drawDust };
