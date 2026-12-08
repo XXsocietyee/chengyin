@@ -12,6 +12,7 @@ const reducedMotionBehavior = require('../../../../behaviors/reduced-motion.js')
 const motion = require('../../../../utils/motion.js');
 const { pokeLine, pokeHaptic, TAP_WINDOW_MS, HAPPY_MS } = require('../../utils/play-companion.js');
 const { figureUri, partUris } = require('./figures.js');
+const G = require('../chapter-flip/gates.js');   // 震动节拍(原型 pet3d.js:227-231 的多段)
 
 Component({
   behaviors: [reducedMotionBehavior],
@@ -75,6 +76,8 @@ Component({
       if (!pose.changed) return;
       this.setData({ parts: pose.parts, showParts: pose.showParts });
     },
+    /** 手指按下角色的那一下(原型 pet3d.js:231 vibrate(6)) */
+    onPress() { if (this.data.info && this.data.show) G.buzz(G.HAPTIC.press, this.data.reducedMotion); },
     /** 戳一下(按钮语义,不是滑动):1.8 秒内再戳算连戳 */
     onPoke() {
       const info = this.data.info;
@@ -85,7 +88,9 @@ Component({
       this._tapAt = now;
       const line = pokeLine(info, n, this._seq || 0);
       if (n <= 2) this._seq = (this._seq || 0) + 1;
-      motion.haptic({ reducedMotion: this.data.reducedMotion, type: pokeHaptic(n) });
+      // 原型:第 1 下 12、第 2 下 14、第 3 下 [8,40,8]、之后 [6,30,6,30,6]
+      if (n >= 3) G.buzz(n === 3 ? G.HAPTIC.pokeLots : G.HAPTIC.pokeAway, this.data.reducedMotion);
+      else motion.haptic({ reducedMotion: this.data.reducedMotion, type: pokeHaptic(n) });
       this.setData({ pokeKey: (Math.floor(this.data.pokeKey / 8) + 1) * 8 + Math.min(n, 7), happy: true, line: line || this.data.line });
       clearTimeout(this._poseTimer);
       this._poseTimer = setTimeout(() => { if (this.data.happy) this.setData({ happy: false }); }, HAPPY_MS);

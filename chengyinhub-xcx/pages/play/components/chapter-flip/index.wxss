@@ -92,7 +92,8 @@
 
 /* ===== xfer-20261207 每种外观一道章节门(gates.js)与通关纪念卡(card.wxs)。只用 transform / opacity / 画布,不加关键帧 ===== */
 /* 纸本门:页面就是本档那张纸 */
-.cf--v-brush.cf--gate { background-image: var(--lk-tex, none); }
+.cf--v-brush.cf--gate, .cf--v-brush.cf--finale { background-image: var(--lk-tex, none); }   /* 原型 gate / finale 都铺这一档的纸 */
+.cf--v-fog .cfs__top, .cf--v-fog .cfs__hint { color: #F2F5F4; text-shadow: 0 2rpx 27rpx rgba(0,0,0,.35); } /* ds-ok 天色上的字,同雾门章首 */
 /* proto-gates-1208 圣诞开场(原型 xmasgame.css:197-208 / 282 .xflip*,390 宽稿 ×750/390):底色 #0B1026,针织面绕底边翻起(perspective 900px),
    花带 160px 高(上 96px、下 150px,下面那条上下翻转);标题卡 38% 高、左右 36px;「出发」左右 28px、底 56px、高 52px */
 .cf--v-knit { perspective: 1731rpx; }

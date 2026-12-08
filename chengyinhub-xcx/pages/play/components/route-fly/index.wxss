@@ -22,11 +22,11 @@
 .m3start__i { order:2; width:18px; height:18px; border-radius:50%; background:#ffffff; box-shadow:inset 0 0 0 5px var(--glow), 0 2px 6px rgba(0,0,0,.4); } /* ds-ok 原型 .m3start i */
 .m3lab { order:1; padding:3px 8px; border-radius:9px; background:rgba(17,19,24,.82); color:#ffffff; font-weight:700; font-size:11px; line-height:1.2; letter-spacing:.06em; white-space:nowrap; } /* ds-ok 原型 .m3start span */
 .m3--light .m3lab { background:#ffffff; color:#111111; box-shadow:0 1px 4px rgba(0,0,0,.18); } /* ds-ok 原型 .m3--light .m3start span */
-.mk--stop .mk__c { --mb:-12px; scale:var(--ps, 1); } /* ds-ok 原型 games.css:360 .m3pin margin-bottom:-12px */
-.m3pin { display:flex; align-items:center; justify-content:center; width:24px; height:24px; border-radius:50%; background:#5b616b; box-shadow:0 0 0 2.5px #ffffff, 0 3px 8px rgba(0,0,0,.35); color:#ffffff; font-weight:700; font-size:11.5px; line-height:1; } /* ds-ok 原型 games.css:360 .m3pin 24px */
+.mk--stop .mk__c { --mb:-4px; scale:var(--ps, 1); } /* ds-ok 原型最后生效的是 games.css:903-904:立在点上、margin-bottom:-4px */
+.m3pin { display:flex; align-items:center; justify-content:center; width:30px; height:30px; border-radius:50%; background:#5b616b; box-shadow:0 0 0 3px #ffffff, 0 6px 14px rgba(0,0,0,.5); color:#ffffff; font-weight:700; font-size:14px; line-height:1; } /* ds-ok 原型 games.css:904 站点圆牌 30px / 14px / 白环 3px(覆盖 :360 的 24px) */
 .m3pin__b { font-weight:900; } /* ds-ok 原型定值 */
 .mk--stop.on .m3pin { background:var(--glow); color:#111111; } /* ds-ok 原型 .m3__mk--stop.on */
-.mk--stop.pass .m3pin { background:#2D8CFF; color:#ffffff; box-shadow:0 0 0 3px #ffffff, 0 0 0 10px rgba(45,140,255,.35), 0 0 28px 10px rgba(45,140,255,.65); } /* ds-ok 原型 .m3pass */
+.mk--stop.pass .m3pin { background:#2D8CFF; color:#ffffff; } /* ds-ok 原型 .m3pass */
 .m3flag { display:flex; flex-direction:column; align-items:flex-start; gap:3px; --mb:-2px; } /* ds-ok 原型定值 */
 .m3flag .m3lab { margin-left:2px; } /* ds-ok 原型定值 */
 .m3flag__svg { width:30px; height:46px; filter:drop-shadow(0 3px 4px rgba(0,0,0,.4)); transform-origin:4px 14px; transform:skewY(var(--fsk, 0deg)) scaleX(var(--fsx, 1)); } /* ds-ok 原型定值;旗布摆动由时间线写 --fsk / --fsx,对应 m3wave */
@@ -69,8 +69,7 @@
 .rcard__go--on { opacity:0.85; }
 .m3--light .rcard { background:#ffffff; color:#111111; } /* ds-ok 原型浅色卡 */
 .m3--light .rcard__go { background:#111111; color:#ffffff; } /* ds-ok */
-.mk--stop.next .mk__c { --mb:-15px; } /* ds-ok 原型 games.css:364 下一站 margin-bottom:-15px */
-.mk--stop.next .m3pin { width:30px; height:30px; font-size:13px; background:#FF3B30; color:#ffffff; box-shadow:0 0 0 3px #ffffff, 0 0 0 9px rgba(255,59,48,0.25), 0 4px 10px rgba(0,0,0,0.4); } /* ds-ok 原型 games.css:364 下一站 30px */
+.mk--stop.next .m3pin { background:#FF3B30; color:#ffffff; } /* ds-ok 原型 games.css:364 下一站红牌;尺寸 / 白环 / 下沉量被 :904 的 !important 统一成和别的站一样 */
 .m3lv { position:absolute; left:50%; top:104px; z-index:4; transform:translate(-50%, var(--lvy, -10px)); display:flex; align-items:baseline; gap:2px; padding:8px 16px; border-radius:18px; background:rgba(10,14,22,.78); color:#ffffff; font-weight:500; font-size:14px; line-height:1; opacity:var(--lvo, 0); pointer-events:none; } /* ds-ok 原型 .m3lv */
 .m3lv__b { display:inline-block; font-weight:800; font-size:20px; line-height:1; font-variant-numeric:tabular-nums; color:#5AB8FF; transform:scale(var(--lvb, 1)); } /* ds-ok 原型 .m3lv b */
 /* 路线卡(原型 introCard .op2__popw / .op2__pop;皮肤按外观,原型 popskin.css) */

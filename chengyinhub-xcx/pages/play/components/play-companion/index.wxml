@@ -7,7 +7,7 @@
   <view class="cpn__scrim" bindtap="onClose" aria-role="button" aria-label="收起角色" hover-class="cpn__scrim--press" hover-stay-time="60"></view>
   <view class="cpn__card" aria-role="dialog" aria-label="{{info.name}}">
     <view class="cpn__bub" aria-live="polite">{{line}}</view>
-    <view class="cpn__stage" bindtap="onPoke" aria-role="button" aria-label="戳一下{{info.name}}" hover-class="cpn__stage--press" hover-stay-time="60">
+    <view class="cpn__stage" bindtap="onPoke" bindtouchstart="onPress" aria-role="button" aria-label="戳一下{{info.name}}" hover-class="cpn__stage--press" hover-stay-time="60">
       <view class="cpn__actor" change:key="{{hop.run}}" key="{{pokeKey}}" change:pose="{{hop.pose}}" pose="{{info.kind}}" data-rm="{{reducedMotion ? 1 : 0}}" data-kind="{{info.kind}}" data-happy="{{happy ? 1 : 0}}">
         <view class="cpn__bob">
           <block wx:if="{{!figure}}">

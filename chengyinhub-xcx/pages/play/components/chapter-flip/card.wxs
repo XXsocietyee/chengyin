@@ -104,7 +104,7 @@ function end(e, ins) {
   if (!st.drag) return;
   st.drag = false;
   if (st.moved < TAP) { st.target += 180; ins.callMethod('onCardFlip'); }
-  else { var proj = st.ry + st.vy * 0.35; st.target = Math.round(proj / 180) * 180; }
+  else { var proj = st.ry + st.vy * 0.35; st.target = Math.round(proj / 180) * 180; ins.callMethod('onCardSnap'); }
   st.mx = 0.5; st.my = 0.5;
   if (st.rm) { st.ry = st.target; st.vy = 0; st.rx = 0; paint(ins, st); st.run = false; return; }
   kick(ins);

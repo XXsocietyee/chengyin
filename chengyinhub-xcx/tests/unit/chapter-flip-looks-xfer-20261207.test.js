@@ -278,3 +278,22 @@ test('gate-prism:面是 rotateY(i·120) translateZ(r) rotateX(tilt) 的三角面
   P.arm(G.prismMotion(3, 1, true), null, ins2); frames.splice(f0).forEach((f) => f())
   assert.equal(ry(), 360, '减动效:直接到这一章那面,不摆'); assert.equal(st2.run, false)
 })
+
+/* proto-gates-1208 r2:原型的震动节拍(AUDIT 震动表 gates 各行)、通关屏的天色底、纪念卡陀螺仪随页面前后台(AU-B11)、站点圆牌 30px */
+test('r2:震动节拍按原型的间隔连发;末世通关屏铺这一档天色;陀螺仪切后台就停;站点圆牌用原型最后生效的 30px', () => {
+  assert.deepEqual(G.pulses([10, 50, 10, 50, 30]), [{ at: 0, type: 'light' }, { at: 60, type: 'light' }, { at: 120, type: 'heavy' }])
+  assert.deepEqual(G.pulses([6, 30, 14]).map((p) => p.at + ':' + p.type), ['0:light', '36:medium'])
+  assert.deepEqual(G.buzz(G.HAPTIC.flag, true), [], '减动效不震')
+  assert.match(G.finaleBackdrop({ style: 'SURVIVAL', palette: 'BLUE' }), /#AFC4DF,#7D93AF 50%,#5C7390/)
+  assert.equal(G.finaleBackdrop({ style: 'PAPER', palette: 'BLUE' }), '')
+  const def = load()
+  assert.equal(typeof def.pageLifetimes.hide, 'function'); assert.equal(typeof def.pageLifetimes.show, 'function')
+  const js = read('pages/play/components/chapter-flip/index.js')
+  for (const k of ['seal', 'cardLand', 'cardSnap', 'cardFlip', 'dissolve']) assert.match(js, new RegExp('G\\.HAPTIC\\.' + k))
+  assert.match(read('pages/play/components/route-fly/index.js'), /G\.buzz\(G\.HAPTIC\.flag/)
+  assert.match(read('pages/play/components/play-companion/index.js'), /G\.HAPTIC\.pokeLots : G\.HAPTIC\.pokeAway/)
+  assert.match(read('pages/play/components/play-companion/index.wxml'), /bindtap="onPoke" bindtouchstart="onPress"/)
+  const css = read('pages/play/components/route-fly/index.wxss')
+  assert.match(css, /\.m3pin \{[^}]*width:30px; height:30px;[^}]*font-size:14px;/)
+  assert.match(css, /\.mk--stop \.mk__c \{ --mb:-4px;/)
+})

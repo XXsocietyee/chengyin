@@ -104,6 +104,26 @@ function knitTitle(topicName, fallback) {
   const parts = String(topicName || '').split(/\s*·\s*/).filter(Boolean);
   return { title: parts[0] || String(fallback || ''), sub: parts.slice(1).join(' · ') };
 }
+/* 原型的震动是 navigator.vibrate 的节拍([震, 停, 震 …] 毫秒);微信只有 vibrateShort 三档,这里按同样的间隔连发:
+ * ≤10ms → light,≤18ms → medium,更长 → heavy。返回 [{ at, type }] */
+function pulses(pattern) {
+  const list = Array.isArray(pattern) ? pattern : [pattern], out = []; let at = 0;
+  list.forEach((ms, i) => { if (i % 2 === 0) out.push({ at, type: ms <= 10 ? 'light' : ms <= 18 ? 'medium' : 'heavy' }); at += Number(ms) || 0; });
+  return out;
+}
+/** 按节拍震;减动效或不支持震动时不震。返回定时器 id(组件卸载时可清) */
+function buzz(pattern, reduced) {
+  if (reduced || typeof wx === 'undefined' || typeof wx.vibrateShort !== 'function') return [];
+  const fire = (type) => { try { const r = wx.vibrateShort({ type, fail() {} }); if (r && typeof r.catch === 'function') r.catch(() => {}); } catch (e) { /* 不支持震动 */ } };
+  return pulses(pattern).map((p) => (p.at ? setTimeout(() => fire(p.type), p.at) : (fire(p.type), 0)));
+}
+const HAPTIC = { flag: [10, 50, 10, 50, 30], dissolve: [8, 30, 8], seal: [6, 30, 14], cardLand: [10, 40, 20], cardSnap: [6], cardFlip: [8], pokeLots: [8, 40, 8], pokeAway: [6, 30, 6, 30, 6], press: [6] };   /* 原型 map3d.js:85 / finale.js:20,66,68 / paper.js:115 / pet3d.js:227-231 */
+/** 通关屏的底(原型 finale 的 World 画布):末世 = 这一档天气的天色三段;其余外观用自己的底色 / 纸纹(样式里) */
+function finaleBackdrop(look) {
+  if (variantFor(look) !== 'fog') return '';
+  const sky = fogSkyFor(look, '');
+  return 'background:linear-gradient(180deg,' + sky[0] + ',' + sky[1] + ' 50%,' + sky[2] + ');';
+}
 /** 「第N章」几个字(原型 '第' + chapterNo(ci) + '章') */
 function brushChars(n) { return Array.from('第' + chineseNo(Math.max(1, n || 1)) + '章'); }
 /** 纸本门的时刻(原型 paper.js gatePaper):第 i 字 300 + i·520 起写、写 620;印 300 + 字数·520 + 200 按下;章首 +900 */
@@ -179,4 +199,4 @@ function drawDust(ctx, f, now) {
   return t < f.ms + 6000;
 }
 
-module.exports = { KNIT, knitTitle, brushChars, brushTimes, sealLayout, boardScatter, FOG, captionAt, variantFor, chineseNo, boardPoints, drawSeal, fogSky, fogSkyFor, brushProgress, FONT, prismGeom, prismLayout, prismMotion, dustField, drawDust };
+module.exports = { pulses, buzz, HAPTIC, finaleBackdrop, KNIT, knitTitle, brushChars, brushTimes, sealLayout, boardScatter, FOG, captionAt, variantFor, chineseNo, boardPoints, drawSeal, fogSky, fogSkyFor, brushProgress, FONT, prismGeom, prismLayout, prismMotion, dustField, drawDust };

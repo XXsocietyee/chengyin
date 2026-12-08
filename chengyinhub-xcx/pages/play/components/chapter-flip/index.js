@@ -69,7 +69,7 @@ Component({
   },
   data: { ambient: null, copy: null, quiet: false, cta: false, out: false, endCard: null, endIn: false, endOut: false, endStats: [], start: false, startIn: false,
     variant: 'dots', pre: false, knitIn: false, pyr: null, prism: null, pyrIn: false, cap: null, capIn: false, souvenir: null, souvenirOn: false, souvenirIn: false, souvenirBack: false,
-    gp: null, fogView: null, boardView: null, sheet: null, tilt: '', recap: false, recapOn: false, knit: null },
+    gp: null, fogView: null, boardView: null, sheet: null, tilt: '', recap: false, recapOn: false, knit: null, finBg: '' },
   lifetimes: {
     // xfer-gates:有外观的章节门像原型 .gate 一样先透明、再 1s 淡入(.on);老主题圆点门不变
     attached() {
@@ -100,6 +100,11 @@ Component({
       });
     },
     detached() { this._gone = true; this._clear(); this._tiltStop(); (this._ambTimers || []).forEach(clearTimeout); },
+  },
+  // AU-B11:纪念卡的陀螺仪只在页面在前台时听;切到后台停,回来(卡还在)再接上
+  pageLifetimes: {
+    hide() { this._tiltStop(); },
+    show() { if (!this._gone && this.data.souvenirOn) this._tiltStart(); },
   },
   methods: {
     noop() {},
@@ -294,6 +299,7 @@ Component({
       this._stage = 'dissolve';
       const go = () => { this._stage = 'end-done'; this.setData({ endCard: null, endOut: false, endStats: [] }); this._toStart(true); };
       if (this.data.reducedMotion) { go(); return; }
+      G.buzz(G.HAPTIC.dissolve, false);   // 原型 finale.js:20 章末文字散开 [8,30,8]
       this._spawnFineDust();
       this._scatter();
       this.setData({ endOut: true });
@@ -615,7 +621,7 @@ Component({
         if (!rm) {
           this._at(() => this.setData({ 'gp.on': true }), 30);
           this._at(() => {
-            if (!this._gone && wx.vibrateShort) wx.vibrateShort({ type: 'light' });
+            if (!this._gone) G.buzz(G.HAPTIC.seal, rm);   // 原型 paper.js:115 [6,30,14]
             // 原型 @keyframes press .42s cubic-bezier(.3,1.5,.5,1):放大 1.5 / -6° → 60% 处压到 .96 / -3° → 落定 1 / -3°、.95
             if (typeof this.animate !== 'function') { this.setData({ 'gp.press': true }); return; }
             const ease = 'cubic-bezier(.3,1.5,.5,1)';
@@ -724,14 +730,14 @@ Component({
       const chapters = list.map((t, i) => ({ n: G.chineseNo(i + 1), t, x: list.length <= 1 ? 50 : Math.round(8 + (84 * i) / (list.length - 1)) }));
       const sheet = flipData.sheetFrom(c, info, this._v);
       // souvenirOn 先落 false,节点挂上后再置 true,change:prop 才会从 -540° 起弹簧(同一次 setData 里视图层不一定收到变化)
-      this.setData({ souvenir: { cover: c.cover || '', kicker: c.kicker || '', title: info.title || '', ending: c.ending || '完成', stats: (info.stats || []).slice(0, 4), chapters, photos: (c.photos || []).slice(0, 3), no: c.no || '' }, sheet, gp: null, fogView: null, boardView: null, souvenirOn: false, quiet: true }, () => {
+      this.setData({ souvenir: { cover: c.cover || '', kicker: c.kicker || '', title: info.title || '', ending: c.ending || '完成', stats: (info.stats || []).slice(0, 4), chapters, photos: (c.photos || []).slice(0, 3), no: c.no || '' }, sheet, gp: null, fogView: null, boardView: null, souvenirOn: false, quiet: true, finBg: G.finaleBackdrop(this.data.look) }, () => {
         if (this._gone) return;
         this.setData({ souvenirOn: true });
         this._confettiUntil = 0;
         this._tiltStart();
         this._at(() => this.setData({ souvenirIn: true }), 60);
         this._at(() => this.setData({ cta: true }), 600);
-        if (!this.data.reducedMotion) this._at(() => wx.vibrateShort({ type: 'medium' }), 900);   // 原型 900ms 处有提示音 + 震动;业主:不要声音,只留震动
+        this._at(() => G.buzz(G.HAPTIC.cardLand, this.data.reducedMotion), 900);   // 原型 900ms 处有提示音 + 震动;业主:不要声音,只留震动
       });
     },
     _tiltStart() {
@@ -758,7 +764,9 @@ Component({
       this._onTilt = null;
       if (typeof wx.stopDeviceMotionListening === 'function') wx.stopDeviceMotionListening({});
     },
-    onCardFlip() { if (!this.data.reducedMotion && typeof wx !== 'undefined' && wx.vibrateShort) wx.vibrateShort({ type: 'light' }); },
+    onCardFlip() { G.buzz(G.HAPTIC.cardFlip, this.data.reducedMotion); },
+    /** 拖动松手、卡吸到最近一面(原型 finale.js:66 vibrate(6)) */
+    onCardSnap() { G.buzz(G.HAPTIC.cardSnap, this.data.reducedMotion); },
 
     // ---------- 主循环 ----------
     _loop() {

@@ -6,6 +6,7 @@
 // 整个平面只用 CSS 3D(perspective + rotateX + rotate + scale + translate)移动 —— 相机每帧只 setData 一串 CSS 变量。
 // 时间线是 t 的纯函数(utils/route-fly.js timeline),seek(t) 给对照截图用。点任意处跳过飞行。无声音,经过站点轻震。
 const RF = require('../../utils/route-fly.js');
+const G = require('../chapter-flip/gates.js');   // 震动节拍(原型 navigator.vibrate 的多段)
 
 const TICK = 16;
 const PERSP = 820; // 原型 games.css:334 .m3 perspective,屏素,不跟屏高
@@ -134,6 +135,8 @@ Component({
         const k = Math.max(0, Math.min(1, (f.t - this._tl.cardAt - i * 80) / 600)); const e = EASE(k);
         vars.push('--g' + i + 'o:' + e.toFixed(3), '--g' + i + 'y:' + (12 * (1 - e)).toFixed(2) + 'px', '--g' + i + 'b:' + (6 * (1 - e)).toFixed(2) + 'px');
       }
+      // 到终点、旗子展开那一下(原型 map3d.js:85 / vmap.js vibrate([10,50,10,50,30]));只在真的播放时震,seek 对照截图不震
+      if (f.flag && !this._flagBuzz && !this._leg) { this._flagBuzz = true; if (this._timer) G.buzz(G.HAPTIC.flag, this.data.reducedMotion); }
       if (f.lvN > (this._lastBuzz || 0)) { this._lastBuzz = f.lvN; if (this._timer) { try { wx.vibrateShort({ type: 'light' }); } catch (e) { /* 不支持震动 */ } } }
       // 每帧一串 CSS 变量 + 相机;站点 / 读数 / 旗 / 卡片的状态很少变,setData 会自己 diff。
       // 字段写死成字面量:动态 setData 门禁核不出写了哪些顶层字段。
