@@ -2,7 +2,7 @@
      2026-11-21:去掉像单选框的空心圈,线从两张卡内侧的小锚点画出(按真实位置量,不按行高推算)。 -->
 <cy-play-stage id="cy-play-stage" skin="qadark" show="{{show}}" done-tap="{{verdict === 'ok' && !inline}}" back-label="退出"
                bind:back="onClose">
-  <view class="g-col ma {{inline ? 'ma--in' : ''}} {{won ? 'ma--won' : ''}} {{reducedMotion ? 'pk--reduced ma--reduced' : ''}}">
+  <view class="g-col ma {{inline ? 'ma--in' : ''}} {{won ? 'ma--won' : ''}} {{reducedMotion ? 'pk--reduced' : ''}} {{reducedMotion ? 'ma--reduced' : ''}}">
     <view class="ma__prompt pe pe--blur">{{prompt}}</view>
     <!-- 原型 gk-won__a:内嵌判对 750ms 后卡收成「眉标 + 这一行 + 结果」(games.js api.ok('全部连对', '连线全对')) -->
     <view class="ma__won-a" wx:if="{{won && inline}}">连线全对</view>

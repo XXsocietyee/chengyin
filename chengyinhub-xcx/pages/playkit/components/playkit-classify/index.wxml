@@ -2,7 +2,7 @@
      分类箱里数字加一。放进去的小标签留着(点一下拿回来重放)—— 原型没有这一行,是服务端「整体判、可改」合同要的。 -->
 <cy-play-stage id="cy-play-stage" skin="qadark" show="{{show}}" back-label="退出"
                bind:back="onClose">
-  <view class="g-col cf {{gkInl ? 'cf--in' : ''}} {{won ? 'cf--won' : ''}} {{reducedMotion ? 'pk--reduced cf--reduced' : ''}}">
+  <view class="g-col cf {{gkInl ? 'cf--in' : ''}} {{won ? 'cf--won' : ''}} {{reducedMotion ? 'pk--reduced' : ''}} {{reducedMotion ? 'cf--reduced' : ''}}">
     <view class="cf__prompt pe pe--blur">{{prompt}}</view>
     <!-- 原型 gk-won__a:内嵌判对 750ms 后卡收成「眉标 + 这一行 + 结果」(games.js api.ok('全部分对', '分类全对')) -->
     <view class="cf__won-a" wx:if="{{won && gkInl}}">分类全对</view>

@@ -219,3 +219,4 @@
 /* 证词卡按下(保留原有的轻压;卡大于 200px,用宽控件那一档) */
 .ac__fcard.is-on.ac__fcard--press { transform: scale(.975, .96); transition: transform var(--liq-in, .14s cubic-bezier(.2, .8, .3, 1)); }
 .ac--reduced .ac__fcard.is-on.ac__fcard--press { transform: none; }
+.ac--reduced .gk-badge, .ac--reduced .gk-badge__i { transition: none; }   /* 角标的减弱动态跟根上的开关,不在角标上再挂一次 pk--reduced */

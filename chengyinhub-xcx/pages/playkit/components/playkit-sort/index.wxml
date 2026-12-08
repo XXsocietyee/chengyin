@@ -2,7 +2,7 @@
      右侧 ↑ / ↓ 按钮换位(2026-12-07 原型胜出,按钮不要滑动)。 -->
 <cy-play-stage id="cy-play-stage" skin="qadark" show="{{show}}" done-tap="{{verdict === 'ok' && !inline}}" back-label="退出"
                bind:back="onClose">
-  <view class="g-col so {{inline ? 'so--in' : ''}} {{won ? 'so--won' : ''}} {{reducedMotion ? 'pk--reduced so--reduced' : ''}}">
+  <view class="g-col so {{inline ? 'so--in' : ''}} {{won ? 'so--won' : ''}} {{reducedMotion ? 'pk--reduced' : ''}} {{reducedMotion ? 'so--reduced' : ''}}">
     <view class="so__prompt pe pe--blur">{{prompt}}</view>
     <!-- 原型 gk-won__a:内嵌判对 750ms 后卡收成「眉标 + 这一行 + 结果」(games.js gameApi.ok 的 result) -->
     <view class="so__won-a" wx:if="{{won && inline}}">排序全对</view>

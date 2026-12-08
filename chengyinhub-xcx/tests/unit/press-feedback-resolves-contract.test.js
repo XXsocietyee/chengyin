@@ -71,7 +71,8 @@ function unresolved(wxmlPath) {
   const isolated = /"component"\s*:\s*true/.test(meta) && !/addGlobalClass|apply-shared/.test(meta) && !sharedByJs
   let css = readCss(wxmlPath.replace(/\.wxml$/, '.wxss'))
   // 2026-12-08:被 <include> 进宿主的片段(同目录 body.wxml,自己没有 wxss / json)用的是宿主 index.wxss —— 按宿主的表查,不然片段里的按压类全被误判成没定义
-  if (!css && path.basename(wxmlPath) === 'body.wxml') css = readCss(path.join(path.dirname(wxmlPath), 'index.wxss'))
+  // 2026-12-08 第二轮:片段不只叫 body.wxml(盲品的 btns.wxml 也是被 index.wxml include 的)—— 凡是自己没有 wxss、同目录有宿主 index.wxss 的片段都按宿主查
+  if (!css && path.basename(wxmlPath) !== 'index.wxml') css = readCss(path.join(path.dirname(wxmlPath), 'index.wxss'))
   if (!isolated) css += readCss(path.join(ROOT, 'app.wxss'))
   return [...new Set(hoverClasses(fs.readFileSync(wxmlPath, 'utf8')))]
     .filter((c) => !new RegExp('\\.' + c.replace(/-/g, '\\-') + '\\s*[,{:]').test(css))

@@ -7,7 +7,7 @@
        台面的卡框名单里没有指认(play-stage 归别的车道),所以卡画在玩法自己身上,底栏也排进卡里 -->
   <view class="g-col ac {{inline ? 'ac--inline ac--card gk--inl' : 'ac--full'}} {{reducedMotion ? 'pk--reduced' : ''}} {{reducedMotion ? 'ac--reduced' : ''}}">
     <block wx:if="{{inline}}">
-      <view class="gk__ic gk-badge gk-badge--qa {{illus === 'success' ? 'gk-badge--done' : ''}} {{reducedMotion ? 'pk--reduced' : ''}}" aria-hidden="true"><view class="gk-badge__i"></view></view>
+      <view class="gk__ic gk-badge gk-badge--qa {{illus === 'success' ? 'gk-badge--done' : ''}}" aria-hidden="true"><view class="gk-badge__i"></view></view>
       <view class="gk__k">指认</view>
     </block>
     <!-- 原型:题目(.gk__t)在结论那一态也留在卡顶(root.replaceChildren 只换 .mg-ac);整屏档结论是 fixed 盖住的,不受影响 -->
