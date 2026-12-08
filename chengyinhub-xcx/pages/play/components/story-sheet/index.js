@@ -11,8 +11,7 @@ const { resolveMenuChrome } = require('../../../../utils/nav-safe-area.js');
 // proto/pop-1208:页面带主题外观时,这张卡用本外观的底部卡材质(原型 popskin.css .sh),从按下的那一行长出来、收回去(spring.js sheetMorph)。
 const { lookKind, lookPal, tearUrl } = require('../../../../components/proto-pop/deckle.js');
 const { pressOrigin, openCmd, closeCmd } = require('../../../../components/proto-pop/origin.js');
-const RADIUS = { base: 34, stardust: 34, survival: 34, cyber: 22, paper: 0 };       // clip-path 用的布局 px
-const RADIUS_RPX = { base: 65, stardust: 65, survival: 65, cyber: 42, paper: 0 };   // 画出来的圆角(px×750/390)
+const RADIUS_RPX = { base: 65, stardust: 65, survival: 65, cyber: 42, paper: 0 };   // 画出来的圆角(px×750/390);clip-path 用的布局 px 在模板里按外观给(34 / 22 / 0)
 const OUT_MS = 380;   // 原型 sheet.close:.out 后 380ms 移除
 
 Component({
@@ -32,14 +31,14 @@ Component({
     look: { type: String, value: '' },
   },
   // panelTop / closeTop 为 null 时不下发内联 style,由 WXSS 里的兜底值接住(见 index.wxss)
-  data: { paras: [], panelTop: null, closeTop: null, on: false, ready: false, dim: false, cmd: '', kind: 'base', pal: 'default', rad: 34, radRpx: 65, tear: '' },
+  data: { paras: [], panelTop: null, closeTop: null, on: false, ready: false, dim: false, cmd: '', kind: 'base', pal: 'default', radRpx: 65, tear: '' },
   lifetimes: {
     attached() { this._attached = true; this._layout(); if (this.data.show) this._open(); },
     detached() { this._attached = false; this._seq = (this._seq || 0) + 1; if (this._outT) clearTimeout(this._outT); if (this._tearT) clearTimeout(this._tearT); this._outT = this._tearT = null; },
   },
   observers: {
     show(v) { if (!this._attached) return; if (v) this._open(); else this._close(); },
-    look(v) { const k = lookKind(v); this.setData({ kind: k, pal: lookPal(v), rad: RADIUS[k], radRpx: RADIUS_RPX[k] }); },
+    look(v) { const k = lookKind(v); this.setData({ kind: k, pal: lookPal(v), radRpx: RADIUS_RPX[k] }); },
     text(v) {
       const raw = String(v == null ? '' : v);
       this.setData({ paras: raw.split('\n').filter((s) => s.trim() !== '') });
@@ -79,7 +78,7 @@ Component({
       const seq = this._seq;
       const kind = lookKind(this.data.look);
       const from = pressOrigin(this);
-      this.setData({ on: true, ready: false, dim: false, cmd: '', kind, pal: lookPal(this.data.look), rad: RADIUS[kind], radRpx: RADIUS_RPX[kind] }, () => {
+      this.setData({ on: true, ready: false, dim: false, cmd: '', kind, pal: lookPal(this.data.look), radRpx: RADIUS_RPX[kind] }, () => {
         if (seq !== this._seq || kind === 'base') return;
         this.setData({ ready: true, dim: true, cmd: openCmd(seq, from) });
         if (kind === 'paper') this._tearT = setTimeout(() => { this._tearT = null; this._deckle(seq); }, 80);
