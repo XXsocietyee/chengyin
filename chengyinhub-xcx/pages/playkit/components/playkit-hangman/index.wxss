@@ -40,7 +40,7 @@
 /* 每填一格弹一下(原型 tilePop 50% scale 1.18):组件把 pop 指到那一格 220ms,过渡来回就是那一下,不用关键帧 */
 .hm__cell.is-pop { transform: scale(1.18); }
 /* 答对:格子依次变绿(原型每格隔 70ms) */
-.hm__cell.is-ok { border-color: var(--cy-color-status-success); }   /* ds-ok 成功绿上的白字 */
+.hm__cell.is-ok { border-color: var(--cy-color-status-success); }
 .hm__sep { font-size: var(--cy-type-body); font-weight: 800; color: var(--sub); }
 .hm__press { opacity: .88; }
 /* 输入框就在格子下面(原型 .hang__in 260px 宽) */

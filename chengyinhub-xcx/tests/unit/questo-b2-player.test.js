@@ -277,7 +277,8 @@ test('UG-01 l-kits:输入什么格子按顺序填什么;预填 / 分隔符跳过
   const wxss = fs.readFileSync(path.join(ROOT, 'pages/playkit/components/playkit-hangman/index.wxss'), 'utf8')
   assert.match(wxss, /\.hm__cell\.is-pop \{ transform: scale\(1\.18\); \}/, '每填一格弹一下走过渡,不加关键帧')
   assert.doesNotMatch(wxss, /@keyframes/)
-  assert.match(wxss, /\.hm__cell\.is-ok \{[^}]*transition-delay: calc\(var\(--i, 0\) \* 70ms\)/, '答对格子依次变绿')
+  // 2026-12-08 原型对齐:原型补全后的格子就是 .hm__s.on(高亮底),不另染绿、不逐格延时 —— 旧的「依次变绿」规则已被后写规则盖住,这次连同死声明一起清掉
+  assert.match(wxss, /\.hm__cell\.is-ok \{ background: var\(--gk-hi\); color: var\(--gk-on\); transition-delay: 0s; \}/, '答对格子 = 高亮底,不逐格延时')
   assert.match(wxss, /\.hm--reduced \.hm__cell\.is-pop, \.hm--reduced \.hm__cell\.is-active \{ transform: none; \}/, '减少动态效果:终态')
 })
 function hangmanPayloadOf(slots, typed) { return questo.hangmanPayload(slots, typed, '') }
