@@ -7,7 +7,7 @@
     <view class="gk__k">翻卡</view>
     <view class="gk__t">{{deckName || '翻一张，完成卡上的任务'}}</view>
 
-    <view class="rd2">
+    <view class="rd2 {{picked >= 0 ? 'drawn' : ''}}">
       <view class="dk__card {{item.cls}}" wx:for="{{deck}}" wx:key="id" data-di="{{item.di}}" bindtap="onPick"
             aria-role="button" aria-label="{{item.opened ? '任务：' + (item.body || item.title) : '翻开第 ' + (index + 1) + ' 张'}}"
             hover-class="dk__press" hover-stay-time="80">

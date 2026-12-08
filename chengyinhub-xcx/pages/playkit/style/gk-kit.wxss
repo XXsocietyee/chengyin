@@ -105,14 +105,14 @@
   font-size: var(--cy-type-body);
   font-weight: 600;
   line-height: 1;
-  box-shadow: inset 0 2rpx 0 rgba(255, 255, 255, .08);   /* ds-ok 原型 inset 0 1px 0 */
+  box-shadow: var(--gk-opt-sh, none);   /* 星尘行顶高光;其余外观没有(gk-looks.wxss) */
   transition: opacity .2s ease, transform var(--liq-out, .15s ease);
 }
 .sbtn2.pri {
   background: var(--gk-hi);
   color: var(--gk-on);
   font-weight: 700;
-  box-shadow: 0 12rpx 44rpx rgba(255, 255, 255, .18);   /* ds-ok 原型 0 6px 22px */
+  box-shadow: var(--gk-sel-sh, none);   /* 星尘才有光晕(原型 gameskin.css:135) */
 }
 .sbtn2--off { opacity: .55; }
 /* 按压(原型 spring.js):宽钮挤到 .975 / .96,并排的半宽钮(<200px)挤到 .93 / .9;松开过头再落定(--liq-out)。不再变淡 */
@@ -222,7 +222,7 @@
   font-size: var(--cy-type-card-title);
   font-weight: 500;
 }
-.gin--ta { height: 184rpx; padding: 28rpx 32rpx; line-height: 1.5; }
+.gin--ta { height: 177rpx; padding: 27rpx 31rpx; line-height: 1.5; } /* ds-ok 原型 92px / 14px 16px */
 .gin__ph { color: var(--gk-mute); }
 .phrases { display: flex; flex-wrap: wrap; gap: 16rpx; margin-top: 20rpx; }
 .phrase {

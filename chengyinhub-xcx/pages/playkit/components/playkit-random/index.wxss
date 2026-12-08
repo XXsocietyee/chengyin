@@ -82,6 +82,7 @@
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 6;
 }
+.rd2.drawn .dk__press { scale: none; }   /* 原型 .rd2.drawn:翻开之后牌不再接点按 */
 .dk__press { scale: .93 .9; transition: transform .8s cubic-bezier(.2, .8, .2, 1), opacity .4s ease, scale var(--liq-in, .14s cubic-bezier(.2, .8, .3, 1)); }   /* ds-ok 原型 LIQ_PRESS(.gk button,160px 宽 → .93 / .9) */
 .rd__again { margin-top: 20rpx; }
 .rd--reduced .dk__card, .rd--reduced .dk__face { transition: none; }

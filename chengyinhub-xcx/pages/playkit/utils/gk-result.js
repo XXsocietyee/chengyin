@@ -34,11 +34,18 @@ function collapseIfInline(comp, won) {
   }).exec();
 }
 
+/** 判定那一下的抖点波(原型 gameApi.ok / bad → ditherWave):交给台面画。找不到台面(不在 cy-play-stage 里的玩法 / 单测)就不画。 */
+function wave(comp, isBad) {
+  const stage = comp && typeof comp.selectComponent === 'function' ? comp.selectComponent('#cy-play-stage') : null;
+  if (!stage) return;
+  if (isBad) { if (typeof stage.nudge === 'function') stage.nudge(); } else if (typeof stage.ring === 'function') stage.ring(false);
+}
+
 function ok(comp, text, opts) {
   if (!comp) return;
   clearTimers(comp);
   const quiet = !!(opts && opts.quiet);
-  if (!(opts && opts.silent)) motion.haptic({ reducedMotion: comp.data && comp.data.reducedMotion, type: 'medium' });
+  if (!(opts && opts.silent)) { motion.haptic({ reducedMotion: comp.data && comp.data.reducedMotion, type: 'medium' }); wave(comp, false); }
   comp.setData({ gres: { ok: true, t: String(text || ''), quiet, fade: false } });
   const won = opts && opts.won ? String(opts.won) : '';
   if (won) comp._gresWon = setTimeout(() => { comp._gresWon = null; collapseIfInline(comp, won); }, opts && opts.silent ? 0 : WON_MS);
@@ -48,7 +55,7 @@ function bad(comp, text, opts) {
   if (!comp) return;
   clearTimers(comp);
   const quiet = !!(opts && opts.quiet);
-  if (!(opts && opts.silent)) motion.haptic({ reducedMotion: comp.data && comp.data.reducedMotion, type: 'heavy' });
+  if (!(opts && opts.silent)) { motion.haptic({ reducedMotion: comp.data && comp.data.reducedMotion, type: 'heavy' }); wave(comp, true); }
   comp.setData({ gres: { ok: false, t: String(text || ''), quiet, fade: false } });
   comp._gresFade = setTimeout(() => { comp._gresFade = null; if (comp.data.gres && !comp.data.gres.ok) comp.setData({ 'gres.fade': true }); }, FADE_MS);
   comp._gresDrop = setTimeout(() => { comp._gresDrop = null; if (comp.data.gres && !comp.data.gres.ok) comp.setData({ gres: null }); }, DROP_MS);

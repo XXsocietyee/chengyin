@@ -49,7 +49,7 @@ function curveFor(seg) {
   if (!(w > 0)) return null;
   const h = Math.abs(dy) + CURVE_PAD * 2;
   const ya = dy >= 0 ? CURVE_PAD : h - CURVE_PAD, yb = dy >= 0 ? h - CURVE_PAD : CURVE_PAD;
-  const svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + w + ' ' + h + '" preserveAspectRatio="none"><path d="M0 ' + ya + ' C ' + (w / 2) + ' ' + ya + ', ' + (w / 2) + ' ' + yb + ', ' + w + ' ' + yb + '" fill="none" stroke="#000" stroke-width="2.5" stroke-linecap="round"/></svg>';
+  const svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + w + ' ' + h + '" preserveAspectRatio="none"><path d="M0 ' + ya + ' C ' + (w / 2) + ' ' + ya + ', ' + (w / 2) + ' ' + yb + ', ' + w + ' ' + yb + '" fill="none" stroke="black" stroke-width="2.5" stroke-linecap="round"/></svg>';
   return { bx: seg.x, by: Math.round((seg.y - ya) * 10) / 10, bw: w, bh: Math.round(h * 10) / 10, mask: 'data:image/svg+xml,' + encodeURIComponent(svg).replace(/'/g, '%27').replace(/\(/g, '%28').replace(/\)/g, '%29') };
 }
 /** pairs + 量到的锚点 → 连线列表。anchors 键 = 'l:<左 id>' / 'r:<右 id>'。fresh 那条先收成 0 长,下一拍画出来 */

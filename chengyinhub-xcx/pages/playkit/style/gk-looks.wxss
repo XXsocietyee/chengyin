@@ -59,3 +59,6 @@
 .gk-inl.gk-look--survival { --gkb-r: 6rpx var(--gk-r) var(--gk-r) var(--gk-r); --gkb-bd: var(--gk-bd); --gkb-strip: "";
   --gkb-bgi: radial-gradient(60% 40% at 90% 100%, rgba(0, 0, 0, .18), transparent), radial-gradient(40% 30% at 8% 10%, rgba(255, 240, 200, .06), transparent); } /* ds-ok 原型末世 */
 .gk-inl.gk-look--cyber { --gkb-bgi: linear-gradient(var(--gk-hi), var(--gk-hi)); --gkb-bgs: 100% 8rpx; }
+/* 行 / 格的边(原型 gameskin.css:148 纸本、:181 白配色):九宫格等读 --gk-row-sh */
+.gk-look--paper { --gk-row-sh: 0 2rpx 0 rgba(var(--gk-ink-rgb), .22); }
+.gk-pal--white { --gk-row-sh: 0 0 0 2rpx rgba(var(--gk-ink-rgb), .1), 0 4rpx 12rpx rgba(var(--gk-ink-rgb), .06); }
