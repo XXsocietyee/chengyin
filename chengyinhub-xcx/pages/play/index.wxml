@@ -1,4 +1,4 @@
-<view class="play {{lookClass}} {{reducedMotion ? 'play--reduced-motion' : ''}} {{liteDevice ? 'play--lite' : ''}} {{story.show ? 'play--scaled' : ''}} {{chapterFull && chapterGate.show ? 'play--gate' : ''}}" style="--cy-psheet-max-h: calc(100vh - {{chrome.sheetTop}}px)" bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-press-sel="play" data-press-origin="1" data-press-rm="{{reducedMotion}}">
+<view class="play {{lookClass}} {{reducedMotion ? 'play--reduced-motion' : ''}} {{liteDevice ? 'play--lite' : ''}} {{story.show ? 'play--scaled' : ''}} {{chapterFull && chapterGate.show ? 'play--gate' : ''}} {{readingBig ? 'play--read-big' : ''}}" style="--cy-psheet-max-h: calc(100vh - {{chrome.sheetTop}}px)" bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-press-sel="play" data-press-origin="1" data-press-rm="{{reducedMotion}}">
   <cy-toast id="cy-toast" lift />
   <cy-look-transition id="lookTx" kind="{{lookTransition}}" reduced-motion="{{reducedMotion}}" />
   <include src="theme-backpack.wxml" />
@@ -170,7 +170,7 @@ module.exports = { scroll: scroll, start: start, move: move, end: end };
      卡头那个展开钮打开。上面是章节标题,中间那块(稿上 390×473 实线框)只放正文:
      书页式阅读栏(左对齐、段距一档 token,2026-11-21 业主),向上滑时字从小变大 + 渐显,滑走的渐隐 —— 与旅程手记(Tesseract)同一套观感。
      下面三格读数与三键栏沿用运行栈,不另做一套。 -->
-<view class="chfull {{lookOn ? 'is-proto' : ''}} {{lookWorld ? 'is-world' : ''}} {{readSkip ? 'is-read-skip' : ''}} {{storyChat ? 'is-chat' : ''}} {{navMap ? 'is-navmap' : ''}} {{lookLit ? 'is-lit' : ''}} {{chapter.atmosphereClass}}" style="{{worldBg && lookWorld ? 'background:url(' + worldBg + ') center / 100% 100% no-repeat' : ''}}" wx:if="{{chapterFull}}" hidden="{{screen === 'gamePlay' || album.show || (playKit.show && !playKit.pop) || (advancedPlay.show && !playKit.kit && !(journeyCheck.show && journeyCheck.present === 'inline'))}}">
+<view class="chfull {{lookOn ? 'is-proto' : ''}} {{lookWorld ? 'is-world' : ''}} {{readSkip ? 'is-read-skip' : ''}} {{storyChat ? 'is-chat' : ''}} {{navMap ? 'is-navmap' : ''}} {{lookLit ? 'is-lit' : ''}} {{chapter.atmosphereClass}} {{chEnter ? 'ch-cin ch-cin--' + chEnter : ''}}" style="{{worldBg && lookWorld ? 'background:url(' + worldBg + ') center / 100% 100% no-repeat' : ''}}" wx:if="{{chapterFull}}" hidden="{{screen === 'gamePlay' || album.show || (playKit.show && !playKit.pop) || (advancedPlay.show && !playKit.kit && !(journeyCheck.show && journeyCheck.present === 'inline'))}}">
   <!-- P-09 第四轮(业主):猜数字的题目和返回、微信胶囊在同一行(返回右边、胶囊左边,最多两行),不再单独一行压在圆钮下面 -->
   <view class="fx-story__hd {{advancedPlay.show && playKit.kit && !playKit.card ? 'is-kit' : ''}} {{advancedPlay.show && playKit.kit.type === 'estimate' ? 'is-kitq' : ''}}" style="{{advancedPlay.show && playKit.kit.type === 'estimate' ? 'padding-top:' + chrome.kitTop + 'px;padding-right:' + chrome.actionRight + 'px' : 'padding-top:' + chrome.contentTop + 'px'}}">
     <!-- P-09(2026-11-02 业主):整屏玩法在场时不显示左上地图与主题标题,换成返回;题目由玩法自己写在屏上 -->
@@ -256,11 +256,12 @@ module.exports = { scroll: scroll, start: start, move: move, end: end };
   <view class="chfull__stage" style="--chfull-fade-end:max(340rpx, calc({{chrome.contentTop}}px + var(--cy-btn-h) + var(--cy-space-4)))">
     <scroll-view class="chfull__scroll st-scroll story-tapsurface" hover-class="none" scroll-y enhanced bounces show-scrollbar="{{false}}"
                  bindscroll="{{slines.scroll}}" data-star="{{lookStar}}" bindtouchend="skipReveal" bindtap="onStoryTap" scroll-into-view="{{chapterGameAnchor}}" scroll-with-animation>
+      <view class="ch-cin__in" style="{{chEnter ? 'transform:translateY(' + chShift + 'px)' : ''}}">
       <view class="chfull__pad"></view><view class="chh" wx:if="{{lookOn && !chapter.ending}}"><text class="chh__k">{{chapter.idxLabel || ''}}{{chapter.idxLabel && topicName ? ' · ' : ''}}{{topicName}}</text><text class="chh__t">{{chapter.name}}</text></view><!-- parity-20261207 原型 openChapter .chh:章序 · 主题名 / 章名 -->
-      <view class="ch-route" wx:if="{{lookOn && !chapter.ending && chapterRoute.stops.length}}"><text class="ch-route__k">本章要走 {{chapterRoute.stops.length}} 站 · 约 {{chapterRoute.minutes}} 分钟</text><view class="ch-route__i {{item.now ? 'is-now' : ''}} {{item.done ? 'is-done' : ''}}" wx:for="{{chapterRoute.stops}}" wx:key="id"><view class="ch-route__n" aria-hidden="true"><cy-icon wx:if="{{item.done}}" name="check" size="22" /><text wx:else>{{item.n}}</text></view><text class="ch-route__t">{{item.name}}</text></view></view><!-- 原型 chapterRoute:章名后、正文前。章节图在两段正文之后,不在这里 -->
+      <view class="ch-route" wx:if="{{lookOn && !chapter.ending && chapterRoute.stops.length && !routeInFlow}}"><text class="ch-route__k">本章要走 {{chapterRoute.stops.length}} 站 · 约 {{chapterRoute.minutes}} 分钟</text><view class="ch-route__i {{item.now ? 'is-now' : ''}} {{item.done ? 'is-done' : ''}}" wx:for="{{chapterRoute.stops}}" wx:key="id"><view class="ch-route__n" aria-hidden="true"><cy-icon wx:if="{{item.done}}" name="check" size="22" /><text wx:else>{{item.n}}</text></view><text class="ch-route__t">{{item.name}}</text></view></view><!-- 没有正文时路线留在章名下。有正文时跟在第一段后;这份源码留在封面判断前 -->
       <!-- ⚠️ 外层 .chfull__para 每项一个,不能按类型拆成不同类名:measureChapter 用
            selectAll('.chfull__para') 按下标对齐 chapterParas,少一个就整屏焦点错位。 -->
-      <view wx:for="{{chapterParas}}" wx:key="i" id="{{item.nodeId ? 'chapter-game-' + item.nodeId : 'chapter-block-' + item.i}}" class="chfull__para st-line {{item.kind !== 'text' ? 'chfull__para--wide' : (item.hand ? 'cy-story-note' : 'cy-story-hand')}} {{item.who ? 'chfull__para--who' : ''}} {{item.drop && !item.chars ? 'chfull__para--drop' : ''}} {{item.in ? 'is-in' : ''}} {{item.dir === 'down' ? 'from-top' : ''}} {{item.odd ? 'odd' + item.odd : ''}} {{item.flick ? 'is-flick' : ''}} {{item.fx ? 'tfx tfx--' + item.fx : ''}}"
+      <view wx:for="{{chapterParas}}" wx:key="i" id="{{item.nodeId ? 'chapter-game-' + item.nodeId : 'chapter-block-' + item.i}}" class="chfull__para st-line {{item.kind !== 'text' ? 'chfull__para--wide' : (item.hand ? 'cy-story-note' : 'cy-story-hand')}} {{item.who ? 'chfull__para--who' : ''}} {{item.drop && !item.chars ? 'chfull__para--drop' : ''}} {{item.in ? 'is-in' : ''}} {{item.dir === 'down' ? 'from-top' : ''}} {{item.odd ? 'odd' + item.odd : ''}} {{item.flick ? 'is-flick' : ''}} {{item.fx ? 'tfx tfx--' + item.fx : ''}} {{item.routeAfter ? 'ch-cin__keep' : ''}} {{chEnter && !item.routeAfter ? 'ch-cin__hide' : ''}}"
             style="--d:{{item.d}}s">
         <image wx:if="{{item.kind === 'cover'}}" class="chfull__cover" src="{{img.fit(item.url, imgCtx, 'hero', true)}}" data-raw="{{item.url}}" binderror="onImgRenditionError" webp="{{true}}" mode="{{lookOn ? 'aspectFill' : 'aspectFit'}}" />
         <image wx:elif="{{item.kind === 'image'}}" class="chfull__img" src="{{img.fit(item.url, imgCtx, 'card', true)}}" data-raw="{{item.url}}" binderror="onImgRenditionError" webp="{{true}}" mode="widthFix" lazy-load="true"
@@ -358,11 +359,13 @@ module.exports = { scroll: scroll, start: start, move: move, end: end };
         </view>
         <!-- 正文段:说话人(who)画在左侧页边、与首行齐平,不拼「某某：」;有配音的台词下面一行「▶︎ 0:08」,改了信任跟一句「X会记住这件事」—— 都在同一个 .chfull__para 里 -->
         <block wx:else><view wx:if="{{item.who}}" class="chfull__who" data-i="{{item.i}}" catchtap="openCastCard" aria-role="{{item.whoId ? 'button' : 'text'}}" aria-label="{{item.who}}" hover-class="{{item.whoId ? 'cy-pressed' : 'none'}}" hover-stay-time="80">{{item.who}}</view><text class="chfull__cond" wx:if="{{item.cond}}">{{item.cond}}</text><text wx:if="{{item.chars}}" wx:for="{{item.chars}}" wx:for-item="c" wx:key="i" class="tfx__c {{c.raw ? 'is-raw' : ''}}" style="--i:{{c.i}};--r:{{c.r}};--dx:{{c.dx}}px;--dy:{{c.dy}}px" aria-hidden="true">{{c.ch}}</text><block wx:if="{{!item.chars}}"><text wx:if="{{item.drop}}" class="chfull__drop" aria-hidden="true">{{item.drop}}</text>{{item.drop ? item.rest : item.text}}</block><text wx:if="{{item.chars}}" class="tfx__sr">{{item.text}}</text><view wx:if="{{item.voice}}" class="chfull__vrow" data-i="{{item.i}}" catchtap="playCastLine" aria-role="button" aria-label="播放这一句{{item.dur ? '，' + item.dur : ''}}" hover-class="cy-pressed" hover-stay-time="80"><cy-icon name="play" size="20" /><text wx:if="{{item.dur}}" class="chfull__vrow-t">{{item.dur}}</text></view><view wx:if="{{item.remember}}" class="chfull__remember">{{item.remember}}</view></block>
+        <view class="ch-route" wx:if="{{item.routeAfter && chapterRoute.stops.length}}"><text class="ch-route__k">本章要走 {{chapterRoute.stops.length}} 站 · 约 {{chapterRoute.minutes}} 分钟</text><view class="ch-route__i {{stop.now ? 'is-now' : ''}} {{stop.done ? 'is-done' : ''}}" wx:for="{{chapterRoute.stops}}" wx:for-item="stop" wx:key="id"><view class="ch-route__n" aria-hidden="true"><cy-icon wx:if="{{stop.done}}" name="check" size="22" /><text wx:else>{{stop.n}}</text></view><text class="ch-route__t">{{stop.name}}</text></view></view>
       </view>
       <!-- 2026-11-24 业主:故事流里除了「我已到达」和答题确认不留按钮。章末 / 玩完 = 点屏幕继续(onStoryTap),不出「继续探索 / 继续故事」 -->
       <!-- E2 页脚(2026-11-21 业主「字压在一起」):跟在章末流里,不再钉在屏底压住最后一段 -->
       <view class="chfull__runfoot" wx:if="{{cast.on && cast.footer}}" aria-hidden="true">{{cast.footer}}</view>
       <view class="chfull__pad"></view>
+      </view>
     </scroll-view>
     <view class="chfull__cap" aria-hidden="true"></view>
   </view>
@@ -520,6 +523,7 @@ module.exports = { scroll: scroll, start: start, move: move, end: end };
         <!-- 动态效果是本机偏好,就地能翻 —— 真开关,不带箭头、不跳页。
              ⚠️ 这一行此前被写在「设置」那一行的内部(标签没闭合就插了新行),
              于是屏上出现两行「设置」,里外两层还都可点。 -->
+        <view class="tsh-shelf">
         <view class="drow" wx:if="{{musicAvailable}}">
           <view class="dic pic pic--play"></view>
           <view class="dcopy"><text class="dt">背景音乐</text></view>
@@ -534,6 +538,7 @@ module.exports = { scroll: scroll, start: start, move: move, end: end };
           <view class="dic pic pic--gear"></view>
           <view class="dcopy"><text class="dt">动态效果</text><text class="ds">{{reducedMotion ? '已减少' : '正常播放'}}</text></view>
           <view class="dsw {{reducedMotion ? '' : 'is-on'}}" catchtap="toggleReducedMotion" aria-role="switch" aria-checked="{{!reducedMotion}}" aria-label="动态效果" hover-class="cy-pressed" hover-stay-time="80"><view class="dsw-i"></view></view>
+        </view>
         </view>
 </tools-sheet>
 
@@ -785,10 +790,7 @@ module.exports = { scroll: scroll, start: start, move: move, end: end };
              合成一层的话,关键帧里的 transform 会把内联的 rotate 冲掉;
              改用 var() 塞进关键帧又在老安卓 webview 上不稳 —— 两层最省心。 -->
         <view class="fx-ray" wx:for="{{blastRays}}" wx:key="id" style="transform:rotate({{item.a}}deg)">
-          <view class="fx-ray__b"
-                style="width:{{item.w}}px;height:{{item.len}}px;margin-left:-{{item.w / 2}}px;
-                       animation-duration:{{item.dur}}ms;
-                       background:linear-gradient(0deg,{{item.c}} 0%,rgba(255,255,255,.92) 42%,rgba(255,255,255,0) 100%)"></view>
+          <view class="fx-ray__b" style="width:{{item.w}}px;height:{{item.len}}px;margin-left:-{{item.w / 2}}px;animation-duration:{{item.dur}}ms;background:linear-gradient(0deg,{{item.c}} 0%,rgba(255,255,255,.92) 42%,rgba(255,255,255,0) 100%)"></view>
         </view>
       </block>
       <view class="fx-pack {{packShake ? 'is-shake' : ''}} {{packTear ? 'is-tear' : ''}} {{packGrab ? 'is-grab' : ''}} {{packSnap ? 'is-snap' : ''}} {{packTorn ? 'is-torn' : ''}} {{packSink ? 'is-sink' : ''}}">
@@ -816,10 +818,7 @@ module.exports = { scroll: scroll, start: start, move: move, end: end };
         </view>
       </view>
       <!-- 碎片在包前面飞:它们是实体不是光 -->
-      <view class="fx-shard" wx:if="{{packBurst}}" wx:for="{{blastShards}}" wx:key="id"
-            style="width:{{item.w}}px;height:{{item.h}}px;background:{{item.c}};
-                   animation-duration:{{item.dur}}ms;
-                   --dx:{{item.dx}}px;--dy:{{item.dy}}px;--srot:{{item.rot}}deg"></view>
+      <view class="fx-shard" wx:if="{{packBurst}}" wx:for="{{blastShards}}" wx:key="id" style="width:{{item.w}}px;height:{{item.h}}px;background:{{item.c}};animation-duration:{{item.dur}}ms;--dx:{{item.dx}}px;--dy:{{item.dy}}px;--srot:{{item.rot}}deg"></view>
     </view>
   </scroll-view>
 

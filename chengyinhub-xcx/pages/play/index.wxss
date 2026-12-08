@@ -2451,3 +2451,38 @@ page { background: var(--cy-color-bg-page); }
 .st-intro__credit{ position:absolute; left:0; right:0; bottom:8px; text-align:center; font-size:9.5px; color:rgba(255,255,255,.5); } /* ds-ok 原型 .cin__credit */
 .look--cyber .st-intro--brief .st-intro__go, .look--cyber .st-intro--brief .st-intro__ghost{ border-radius:25px; } /* ds-ok 原型定值 */
 .chfull__kit{ --gkb-pos:relative; --gkb-bottom:auto; --gkb-ov:visible; --gkb-pad:40rpx 36rpx; --gkb-r:var(--lk-r, 52rpx); --gkb-bg:var(--lk-card, rgba(255,255,255,.045)); --gkb-sh:0 36rpx 80rpx rgba(0,0,0,.28); --gkb-t:var(--cy-type-section-title); --gkb-tmb:28rpx; --gkb-tpb:0; --gkb-ic:flex; } /* ds-ok kitsB 挂钩:互动组玩法内嵌 = 原型 .gk--inline(20px 18px / 26px 圆角 / 卡底色 / 18px 题目 / 角标) */
+/* 章首入场(原型 mp.html .cin / intro.js)。18px→35rpx、10px→19rpx(×750/390)。只过渡 transform / opacity。hold 无过渡,arm 先挂上过渡,on 章名淡入,go 整块升起。 */
+.chfull.ch-cin .ch-cin__hide,
+.chfull.ch-cin .ch-route,
+.chfull.ch-cin .chfull__runfoot { opacity: 0; transform: translateY(35rpx); filter: none; transition: none; }
+.chfull.ch-cin--arm .ch-cin__hide,
+.chfull.ch-cin--arm .ch-route,
+.chfull.ch-cin--arm .chfull__runfoot,
+.chfull.ch-cin--on .ch-cin__hide,
+.chfull.ch-cin--on .ch-route,
+.chfull.ch-cin--on .chfull__runfoot { transition: opacity 0.9s cubic-bezier(0.2, 0.8, 0.2, 1), transform 1s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.chfull.ch-cin--go .ch-cin__hide,
+.chfull.ch-cin--go .ch-route,
+.chfull.ch-cin--go .chfull__runfoot { opacity: 1; transform: none; transition: opacity 0.9s cubic-bezier(0.2, 0.8, 0.2, 1), transform 1s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.chfull.ch-cin--arm .ch-cin__in,
+.chfull.ch-cin--on .ch-cin__in,
+.chfull.ch-cin--go .ch-cin__in { transition: transform 1.25s cubic-bezier(0.65, 0, 0.2, 1); }
+.chfull.ch-cin .ch-cin__keep { opacity: 1; transform: none; filter: none; transition: none; }
+.chfull.ch-cin .chh { opacity: 0; transform: translateY(19rpx); transition: none; }
+.chfull.ch-cin--arm .chh,
+.chfull.ch-cin--on .chh,
+.chfull.ch-cin--go .chh { transition: opacity 1.1s, transform 1.2s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.chfull.ch-cin--on .chh,
+.chfull.ch-cin--go .chh { opacity: 1; transform: none; }
+.chfull.ch-cin .fx-story__hd { opacity: 0; transition: none; }
+.chfull.ch-cin--arm .fx-story__hd,
+.chfull.ch-cin--on .fx-story__hd,
+.chfull.ch-cin--go .fx-story__hd { transition: opacity 0.9s; }
+.chfull.ch-cin--go .fx-story__hd { opacity: 1; }
+.play--reduced-motion .chfull.ch-cin .ch-cin__in,
+.play--reduced-motion .chfull.ch-cin .ch-cin__hide,
+.play--reduced-motion .chfull.ch-cin .ch-route,
+.play--reduced-motion .chfull.ch-cin .chfull__runfoot,
+.play--reduced-motion .chfull.ch-cin .ch-cin__keep,
+.play--reduced-motion .chfull.ch-cin .chh,
+.play--reduced-motion .chfull.ch-cin .fx-story__hd { opacity: 1; transform: none; filter: none; transition: none; }
