@@ -98,7 +98,7 @@
   display: flex;
   justify-content: space-between;
   margin-top: 4rpx;
-  font-size: 23rpx;
+  font-size: 23rpx; /* ds-ok 原型 kits 版式 */
   font-weight: 600;
   line-height: 1;
   color: var(--cy-color-text-secondary);
