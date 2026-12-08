@@ -16,9 +16,6 @@
   --dn-fill: rgba(127, 127, 127, .12);                  /* ds-ok 原型 .mg-dn__shot / __in / __chip 底 */
 }
 .dn { position: relative; padding-top: var(--cy-space-2); color: var(--gk-ink); text-align: left; }
-/* 内嵌:一张卡,卡的下半截(按钮)在 .dn__cta--card 里接着画 —— 两块共用一张底,中间不留缝 */
-.dn--card { padding: 38rpx 35rpx 0; border-radius: var(--gk-r) var(--gk-r) 0 0; background: var(--gk-card); } /* ds-ok 原型 .gk--inline 20px 18px */
-.dn__cta--card { padding: 0 35rpx 38rpx; border-radius: 0 0 var(--gk-r) var(--gk-r); background: var(--gk-card); }
 .dn__ic.gk-badge { position: absolute; top: 27rpx; right: 27rpx; z-index: 2; width: 62rpx; height: 62rpx; } /* ds-ok 原型 .gk__ic 14px / 32px */
 .dn__ic .gk-badge__i { width: 31rpx; height: 31rpx; }
 .dn__k {
@@ -86,11 +83,10 @@
 .dn--reduced .dn__chip--press, .dn--reduced .dn__go--press { transform: none; }
 
 /* ===== 2026-12-08 第二轮:逐值核对原型 390×844 计算样式(moregames.css .mg-dn* + games.css .gres--quiet / .gk-won + gameskin.css),kitsA 车道 =====
- * ① 卡面按外观 × 配色:内嵌时最外层 .dn-frame 就是原型 .gk--inline(gk-kit.wxss 的 .gk--inl:星尘透明玻璃 + 虹彩发丝边、纸本两层暖影、末世磨砂 + 警示斜纹、城市顶上一条高亮色),
- *    外观类由组件自己从玩家页 lookClass 读来挂上(gk-looks.wxss 给 --gk-* / --gki-*);正文和按钮两块不再各刷一层底。没有外观时落回上面的派生值。
+ * ① 卡面按外观 × 配色:内嵌时 .dn 整块就是原型 .gk--inline,主钮排在卡里(gk-kit.wxss 的 .gk--inl:星尘透明玻璃 + 虹彩发丝边、纸本两层暖影、末世磨砂 + 警示斜纹、城市顶上一条高亮色),
+ *    外观类由组件自己从玩家页 lookClass 读来挂上(gk-looks.wxss 给 --gk-* / --gki-*)。没有外观时落回上面的派生值。
  * ② 存下之后(原型 api.ok(…, true)):结果一句上 18px、15.5px/1.7,「继续」上 12px、15.5px;750ms 收起后结果一句上 10px、15px/1.6、最多两行。 */
-.dn-frame { position: relative; border-radius: var(--gki-r, var(--gk-r, var(--lk-r, 50rpx))); background-color: var(--gki-bg, var(--gk-card, var(--lk-card, rgba(255, 255, 255, .045)))); box-shadow: var(--gki-sh, none); } /* ds-ok 原型 --gk-r 26px / 星尘卡底 */
-.dn--card, .dn__cta--card { border-radius: 0; background: transparent; }
+.dn--card { padding: 38rpx 35rpx; border-radius: var(--gki-r, var(--gk-r, var(--lk-r, 50rpx))); background-color: var(--gki-bg, var(--gk-card)); box-shadow: var(--gki-sh, none); } /* ds-ok 原型 .gk--inline 20px 18px / --gk-r 26px */
 .dn__res { margin: 39rpx 15rpx 12rpx; }                              /* ds-ok 原型 .gres--quiet 18px + .gres__t 2px 8px 6px */
 .dn__res--won { margin-top: 23rpx; font-size: 29rpx; line-height: 1.6; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; } /* ds-ok 原型 .gk-won .gres 10px;.gres__t 15px / 1.6 两行 */
 .dn__cta--res { padding-top: 23rpx; }                                /* ds-ok 原型 .gres .sbtn2 12px */

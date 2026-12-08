@@ -146,8 +146,7 @@
  * 内嵌:卡里只留原型那几道距离(列距 0、按钮上 18px)。 */
 .bt__title { font-size: var(--gk-fs-t, var(--cy-type-section-title)); }
 .bt__goals { display: block; margin: 12rpx 0 19rpx; font-size: var(--gk-fs-sub, var(--cy-type-body)); line-height: 1.55; color: var(--gk-mute); } /* ds-ok 原型 .sub 6px 0 10px */
-.bt__goal { display: inline; padding: 0; border-radius: 0; background: transparent; font-size: inherit; font-weight: 400; line-height: inherit; color: var(--gk-mute); }
-.bt__goal.is-met, .bt__goal.is-failed { background: transparent; color: var(--gk-ink); }
+.bt__goals .bt__goal { display: inline; padding: 0; border-radius: 0; background: transparent; font-size: inherit; font-weight: 400; line-height: inherit; } /* 达成 / 没达成的字色仍是上面的成功 / 危险色,只是不再有胶囊底 */
 .bt__sh { font-size: var(--gk-fs-sh, var(--cy-type-caption)); }
 .bt__thing-n { font-size: var(--gk-fs-sub, var(--cy-type-label)); }
 .bt__offer { gap: 0; box-shadow: var(--gk-row-sh, none); }
