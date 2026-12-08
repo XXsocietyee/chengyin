@@ -138,14 +138,16 @@
 
 ## 检查结果
 
-全部在合入 master `4c276540` 之后的 head `96dbdcf1` 上、工作区不动的情况下跑完:
+head `fc19a2b9`(已合入当时最新的 master),工作区不动的情况下跑完:
 
-- **`npm run test:unit`(本地全量)**:19907 条,**19905 过 / 1 败 / 1 跳过**。唯一失败是 `play-package-split-guard`「预下载…每页合计 est < 2MB」(见文末第 1 条)。
-- **CI(PR #126,同一 head)**:20 个「Mini impacted tests」分片 19 绿,分片 12 红在同一条预下载上限;「Mini program static gates」绿。
-- **`npm run lint`**:exit 0。
-- **`bash chengyinhub-xcx/scripts/ds-hardcode-gate.sh --ci`**:exit 0。
-- **`bash ci/xcx-check.sh`**:exit 0(「小程序静态门:通过」)。
-- **包体积(`package-graph.estimate`)**:`pages/playkit` 799320 字节,master 751158,**+48162 字节(约 +47KB,预算 +150KB)**;`pages/play` 1958030 对 1958952(−0.9KB)。没有新增图片。
+- **CI(PR #126)**:全部通过 —— 20 个「Mini impacted tests」分片、「Mini program static gates」、Fast gates、Backend tests 都是绿的(29 项成功、5 项按范围跳过、0 失败)。
+- **`npm run test:unit`(本地全量,前一个提交上)**:19920 条,19918 过 / 1 败 / 1 跳过;那 1 条是 `games-polish-1121-a` 里钉着已被盖住的分支选项字色声明,已在本 head 改钉生效规则,CI 上为绿。
+- **`npm run lint`**:exit 0。**`ds-hardcode-gate.sh --ci`**:exit 0。**`ci/xcx-check.sh`**:exit 0。
+- **包体积(`package-graph.estimate`)**:`pages/playkit` 754674 字节(master 752070,+2.5KB);主题详情页预下载合计约 2016KB(上限 2048KB);全部包合计 17893.3KB(棘轮 17896.1KB)。没有新增图片。
+
+**体积是怎么回到线内的**(协调人 17:03 UTC 的要求:不许放宽测试):
+1. 玩法分包里有一份 `cy-illus` 插图组件副本(约 47KB),第 1 轮把指认的结案 / 失败插图换成原型的点阵 ✓ / ✗ 之后,它只剩「结果确认中」一处在用,而原型没有这一态。现在该态只留那一行字,副本目录和 `scripts/shared-copies.json` 里的登记一起撤掉(其余三个分包的副本不动)。
+2. 九个玩法样式里「前面那条被后面同名选择器盖住」的声明清掉约 5KB(只删同选择器、同属性、且后面还有一条的声明,层叠结果不变;没有合并规则、没有改顺序)。**这一步没有在真机上看过**,靠的是规则本身与 483 条相关单测。
 
 ## 对主车道 games-r1 热力图(FEEDBACK-games-r1.md)的回应
 
@@ -158,7 +160,7 @@
 
 ## 需要主车道决定
 
-1. **预下载上限(现在是红的)**:`play-package-split-guard`「预下载…每页合计 est < 2MB」—— `pages/topic/index/index` 预下载 `subpackageMember + pages/playkit`,master 只剩约 36KB 余量,本分支 `pages/playkit` 比 master 多约 47KB,合计越线。增长摊在三十来个文件上(最大一处 5.6KB),删不出十几 KB 而不回退已移植的样式;简报给的 +150KB 与这条上限冲突,请在集成时一并定(拆包 / 调预下载 / 重设基线)。
+1. ~~预下载上限~~:已解决(见「检查结果」),测试没有放宽。
 2. 到站「双震」(`pages/play/index.js:8142`)与台面 `win()` 的一下,和原型「判对只震一组」冲突(见第 2 轮表)。
 3. classify:原型最后一放即判、错了重置;这里保留「分好了」提交,免得误触烧服务端次数。
 4. accusation:原型结案后把卡收成「结案 · 名字」,会盖掉作者写的结局段,未搬。
