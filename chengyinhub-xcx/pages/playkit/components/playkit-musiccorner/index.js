@@ -42,6 +42,8 @@ Component({
     litBars: 0,
     percent: 0,
     positionLabel: '',
+    timeCur: '0:00',
+    timeTot: '',
   },
   observers: {
     'position, duration': function (position, duration) {
@@ -52,6 +54,8 @@ Component({
         // 没开始播时不写「0:00」:知道时长就写时长,不知道就不写;播放中写「进度 / 时长」(实走复核)
         positionLabel: position > 0 ? (duration > 0 ? formatTime(position) + ' / ' + formatTime(duration) : formatTime(position))
           : (duration > 0 ? formatTime(duration) : ''),
+        timeCur: position > 0 ? formatTime(position) : '0:00',
+        timeTot: duration > 0 ? formatTime(duration) : '',
       });
     },
   },
