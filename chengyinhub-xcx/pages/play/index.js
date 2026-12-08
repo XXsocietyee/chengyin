@@ -11,6 +11,7 @@ const { safeDecode } = require('../../utils/safe-decode.js');
 const stationImage = require('./utils/station-image.js');
 const cyToast = require('../../utils/toast.js');
 const motion = require('../../utils/motion.js');
+const playShake = require('../../utils/play-shake.js');
 const app = getApp();
 const discoverNav = require('../../utils/discover-nav.js');
 const bgTracker = require('../../utils/location/bg-tracker.js');
@@ -4171,11 +4172,8 @@ Page({
         if (down) this._tickFaceDown();
         else if (this._faceDownTimer) { clearInterval(this._faceDownTimer); this._faceDownTimer = null; }
       };
-      this._faceDownAccel = onAccel;
-      try {
-        if (typeof wx.startAccelerometer === 'function') wx.startAccelerometer({ interval: 'normal' });
-        wx.onAccelerometerChange(onAccel);
-      } catch (e) {}
+      // AU-B9:共用的引用计数(utils/play-shake.js),不自己 start / stop
+      this._faceDownAccel = playShake.holdAccelerometer(wx, onAccel);
     }
   },
   _tickFaceDown() {
@@ -4197,14 +4195,9 @@ Page({
   },
   _stopFaceDownRitual() {
     if (this._faceDownTimer) { clearInterval(this._faceDownTimer); this._faceDownTimer = null; }
-    const hadAccel = !!this._faceDownAccel;
-    if (this._faceDownAccel && typeof wx !== 'undefined' && typeof wx.offAccelerometerChange === 'function') {
-      try { wx.offAccelerometerChange(this._faceDownAccel); } catch (e) {}
-    }
-    if (hadAccel && typeof wx !== 'undefined' && typeof wx.stopAccelerometer === 'function') {
-      try { wx.stopAccelerometer(); } catch (e) {}
-    }
+    const releaseAccel = this._faceDownAccel;
     this._faceDownAccel = null;
+    if (typeof releaseAccel === 'function') releaseAccel();
     this._faceDownDown = false;
   },
   startFaceDownFallback() {
@@ -8764,6 +8757,11 @@ Page({
   /** 故事流里内嵌的玩法:玩的时候点它自己的控件;玩完(readyForBase)点玩法区任意处回故事。 */
   onKitAreaTap() {
     if (this.data.playKit.readyForBase) this.continueStoryGame();
+  },
+  /** AU-B7:整屏玩法开着时的物理返回 / 侧滑 = 玩法左上角的「退出」(检定在上就先收检定) */
+  onGameStageBack() {
+    if (this.data.journeyCheck.show && this.data.journeyCheck.present !== 'inline') { this.closeJourneyCheck(); return; }
+    if (this.data.playKit.show && !this.data.playKit.pop) this.closePlayKit();
   },
   closePlayKit() {
     if (this._collapseKitCard()) return; this._stopPlayKitAudio();   // V3-10/53/11:入口卡点开的整屏只收回到卡

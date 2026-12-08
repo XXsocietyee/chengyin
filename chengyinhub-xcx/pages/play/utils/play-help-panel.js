@@ -11,6 +11,7 @@
 // ★ 分数明细只搬服务端 helpReceipt;NOT_SCORED 显示「本题不计分」,绝不写 0 分;积分与解谜分分开列。
 const { id } = require('./orient-score-view.js');
 const modal = require('../../../utils/modal.js');
+const { holdAccelerometer } = require('../../../utils/play-shake.js');
 const morph = require('../../../utils/morph-success.js');
 
 const BASE = '/api/play/help';
@@ -188,14 +189,10 @@ function methods(send) {
     },
     closeHelpPanel() { this._stopHintCharge(); this._helpSet({ show: false, charge: null }); },
     _stopHintCharge() {
-      const hadAccel = !!this._hintChargeAccel;
-      if (this._hintChargeAccel && typeof wx !== 'undefined' && typeof wx.offAccelerometerChange === 'function') {
-        try { wx.offAccelerometerChange(this._hintChargeAccel); } catch (e) {}
-      }
-      if (hadAccel && typeof wx !== 'undefined' && typeof wx.stopAccelerometer === 'function') {
-        try { wx.stopAccelerometer(); } catch (e) {}
-      }
+      // AU-B9:放手而不是直接 stopAccelerometer —— 摇球 / 硬币 / 骰子还握着同一个传感器时不能把它关死
+      const release = this._hintChargeAccel;
       this._hintChargeAccel = null;
+      if (typeof release === 'function') release();
       this._hintChargeRow = null;
       this._hintChargeContext = null;
       const cur = this.data && this.data.helpPanel && this.data.helpPanel.charge;
@@ -230,11 +227,8 @@ function methods(send) {
             this.tapHintChargeOrb();
           }
         };
-        this._hintChargeAccel = handler;
-        try {
-          if (typeof wx.startAccelerometer === 'function') wx.startAccelerometer({ interval: 'ui' });
-          wx.onAccelerometerChange(handler);
-        } catch (e) {}
+        // AU-B9:走共用的引用计数(utils/play-shake.js holdAccelerometer);拿不到传感器时轻点光球是退路
+        this._hintChargeAccel = holdAccelerometer(wx, handler);
       }
     },
     tapHintChargeOrb() {
