@@ -1,6 +1,9 @@
 # proto/kitsB-1208 — 挑战 / 决定 / 营销 15 个玩法 + 整屏玩法外壳
 
-车道:kitsB · 分支 `proto/kitsB-1208`(自 master,已并入 PR #104 / #105 / #110)· 日期 2026-12-08
+车道:kitsB · 分支 `proto/kitsB-1208`(第 2 轮已并入 master `9efec70d`,含 PR #112 = Cursor #94–#111)· 日期 2026-12-08
+
+**进度:15 / 15 个玩法都过了一遍并改了源码**(计步 steps、变色就点 react、弹球 shake、安静 quiet、罗盘 compass、喊一嗓子 shout、倒计时 countdown、精准停表 stopwatch、拍照审核 photoCheck、拍照打卡 qaShot、D20 检定 check、输入 typeIn、硬币 coin、骰子 dice、扫码 scan)+ 整屏外壳。
+其中 qaShot 只换了「审核中」那一层(它的屏在 kitsA 的 `playkit-qa` 里,见该节);每个玩法没搬完的地方都写在各表最后一列和文末「仍未完成」里。
 
 原型真源:`origin/design/prototype-web` 的 `prototype/web/mp.html`(390×844,默认外观 星尘 / default)。
 参考截图在本目录 `kitsB/<原型 key>-<序号>-<状态>.jpg`(47 张,每张 ≤ 60KB),由无头 Chromium 驱动 `tryGame('<key>')` 逐状态截出;
@@ -17,6 +20,39 @@
 | 整屏入场 | — (动效) | 原型 `.gfull → .on`:淡入 .45s + scale 1.04 → 1 用 .55s cubic-bezier(.2,.8,.2,1);正式没有整屏入场 | `3cf10c3c` `.st--fullin`(只在入场那两秒挂着) | 退场(原型 `.out` 淡出 + 缩到 .98,500ms)没做:台面由宿主 `wx:if="{{show}}"` 直接摘掉,要做得改宿主的收起时序(不在本车道文件内) |
 | 内嵌卡框 | `kitsB/quiet-0-ready.jpg` 等 | 原型内嵌玩法都是一张 `.gk--inline` 卡(20/18 内距、26px 圆角、卡色、星尘虹彩发丝边、右上角种类角标);正式这一框只给了问答 / 推理九种,本车道 8 种内嵌时没有卡框 | `3cf10c3c` `CARD_TYPES` 加 quiethold / compass / shout / typein / journeycheck / coinflip / diceroll / scan;不经 cy-playkit 的检定用 `card-type` / `card-inline` 直给 | — |
 | 判对 / 判错反馈 | — (动效,原型 dither.js `ditherWave`) | 原型:彩色有序抖动点阵从刚按下的控件往外扫过整张卡(对 1050ms / 错 红色 520ms),内容同时弹一下(弹簧);正式只有卡外那圈发丝边 | `fe0e81ee` `utils/dither-wave.js` + 台面 2D 画布,经 `stage.ring(bad)` 触发;弹簧采样成 `this.animate` 关键帧 | 文字的彩色错位重影(原型 `dchroma`,text-shadow 关键帧)没做:不能加 @keyframes,`this.animate` 也不支持 text-shadow |
+
+## 变色就点 react → playkit-reaction(整屏)
+
+| 状态 | 原型截图 | 差异 | 修复 | 仍未完成(原因) |
+|---|---|---|---|---|
+| 等变色 | `kitsB/react-0-wait.jpg` | 眉标 / 题目不是原型 `.gk--full` 的 104/22/40 内距与 22px 标题;色块按压只是变淡 | `8fe98742` 眉标 + 题目在上(margin-bottom:auto),300px 圆角色块贴底;按压照 spring.js 大件(.975 × .96 回弹) | 第一轮要先点一下色块才开始等(「点一下开始」),原型一打开就在等:开局要等服务端 START,且成绩从这一下起算 |
+| 变色 | `kitsB/react-1-go.jpg` | — | 绿「点！」 | — |
+| 读数 | `kitsB/react-2-ms.jpg` | 轮次进度「1/3 轮」写在色块上(原型只有「N 毫秒」) | 色块只留读数;轮次只留在实例上 | — |
+| 抢跑 | `kitsB/react-3-early.jpg` | 「太早了」写在色块上并判整局输 | 原型 `api.bad('太早了')`:色块下一行红叉 + 一句(2.2s 淡出),色块立刻重新等;一下重震 + 台面点阵波(红) | — |
+| 完成 | — | 台面绿色判定屏 | 原型 `api.ok`:绿勾 +「最快 N 毫秒」+「继续」(台面 `self-result`,判定照记) | 没达到目标毫秒(线上规则,原型没有)仍是台面失败屏 |
+
+## 弹球 shake → playkit-ballshake(整屏)
+
+| 状态 | 原型截图 | 差异 | 修复 | 仍未完成(原因) |
+|---|---|---|---|---|
+| 玩 | `kitsB/shake-0-play.jpg` | 版式不是眉标 + 题目 + 320×400 场地 + 一行计数 + ◀▲▼▶;方向键按压只变淡 | `8fe98742` 逐值照 `.bs / .bs__btns / .bs__btn`;方向键小件弹簧(.93 × .9),每推一下轻震,撞边轻震 | 开局前有「开始」和「拿成你打算玩的姿势」校准(原型直接开始):传感器要校零、次数要服务端开局;球是 DOM 圆不是画布径向渐变;限时 / 本队挑战两态原型没有,保留原样 |
+| 撞够 | `kitsB/shake-1-done.jpg` | 台面判定屏 | 方向键下面绿勾 +「撞够了 N 次」+「继续」 | 限时到点仍走台面失败屏 |
+
+## 倒计时 countdown → playkit-countdown(整屏)
+
+| 状态 | 原型截图 | 差异 | 修复 | 仍未完成(原因) |
+|---|---|---|---|---|
+| 烧着 | `kitsB/countdown-0-burning.jpg` | 油位一秒一跳;主按钮写死星尘圆角 / 光晕 | `8fe98742` 油灯 120×190、油位连续退(每拍把下一秒的油位交给 1s 线性 transform 过渡);按钮跟外观(`--gk-btn-r` / `--gk-sel-sh`) | **合同不同**:原型是「找到了」= 赢、油烧完 = 输;服务端 SUBMIT_COUNTDOWN 只认「到点了」,所以主按钮仍是「开始 → 计时中」,到点才是完成 |
+| 结束 | `kitsB/countdown-1-found.jpg` | 到点只换一句字 | 主按钮下面绿勾 + 商家那句话 +「继续」+ 点阵波 + 一次判对触感 | 文案是商家配置的那句,不是「在油烧完前找到了」 |
+
+## 精准停表 stopwatch → playkit-stopwatch(整屏)
+
+| 状态 | 原型截图 | 差异 | 修复 | 仍未完成(原因) |
+|---|---|---|---|---|
+| 就绪 / 跑 | `kitsB/stopwatch-0-ready.jpg`、`kitsB/stopwatch-1-running.jpg` | 版式 / 字号;圆钮按压 | `8fe98742` 72px 读数、150px 圆钮「开始 / 停 / 再来一次」、一行「目标 N 秒 · 3 秒后数字会藏起来」;按压照 `.hold:active` | 开局有 3-2-1(原型没有):成绩从第一毫秒起算 |
+| 藏数 | `kitsB/stopwatch-2-blind.jpg` | 3 秒后直接换字 | 两层读数换透明度 .3s(清楚的一层 / 糊的 `?.??` 一层;不过渡 filter) | — |
+| 没停准 | `kitsB/stopwatch-3-missed.jpg` | 偏差写成一段说明 +「还有 N 次机会」 | 红叉 +「差了 X 秒」(带容差,2.2s 淡出),圆钮变「再来一次」,一下重震 | 右上角「还能错」那排点、次数用完的台面失败屏原型没有(线上规则) |
+| 停准 | — | 台面判定屏 | 绿勾 +「差 X 秒」+「继续」 | — |
 
 ## 安静挑战 quiet → playkit-quiethold
 
@@ -102,3 +138,41 @@
 | 扫码 扫描中 | `kitsB/scan-1-scanning.jpg` | 禁用钮还带光晕 | .55、无光晕 | 原型扫描线 1.2s 扫完弹回顶部,这里停在底部 |
 | 扫码 结果 | `kitsB/scan-2-result.jpg` | 勾是图标;内嵌没有继续;回执到了没有触感 / 判定圈 | `.gres` 行:点阵勾 + 回复(或语音泡 / 图)+ 继续;本次扫的回执才震 + 圈;收成「扫码」 | — |
 
+## 第 2 轮(ROUND2-kits.md · AUDIT §3–§4)
+
+| 项 | 原型 / 审计 | 之前 | 现在 | 仍未完成 |
+|---|---|---|---|---|
+| 判对触感 | games.js:74 `[15,40,25]` 一次 | 台面 `win` 震一下 + 玩法自己再震一下(安静 / 喊 / 罗盘 / 计步 / 倒计时 / 走路各两三下) | 新增 `utils/judge-haptic.js`:一下轻的,55ms 后一下稍重的(`wx.vibrateShort` 定时串起来,经 `motion.haptic`,减少动态不震);按极性去重(判对 1.2s 内只出一次)。台面 `win` 和本车道玩法都走它,台面里不再有别的触感 | `utils/gk-result.js` 归 kitsA,没动:硬币 / 扫码 / 罗盘的结果行经它震,在 kitsA 把它改成图案之前是单下 medium;页面 `onComplete` 那两下(pages/play/index.js:8142)归 read |
+| 判错触感 | games.js:77 `60` 一次 | 台面 `fail` medium | `judgeHaptic.bad` 一下 heavy(300ms 去重);变色就点抢跑、停表没停准同 | `mistake-cooldown.js` 那下轻的归 kitsA |
+| 检定 | dice3d.js:305 按住 8、:317 掷出 20、:340 没过线还能重掷 40、结算 = api.ok | 落地按成败震;点「接受结果」震 | 按住轻、掷出 / 重掷 medium、落地不震;只有「没过线且还能重掷」一下 heavy;结算回执到了出判对图案 | :276 选档那下没有对应:档位是作者定的,玩家不选 |
+| 骰子 / 硬币 | 点下去 `vibrate(20)`,落地不震 | 点下去 light + 落地再震 | 点下去 medium,落地只压扁;520ms 后结果行出判对图案 | — |
+| 拍照快门 | games.js:220 拍下那一下 | (第 1 轮已改)拍下轻震,提交不震 | 判过那一下改走判对图案 | — |
+| AU-B9 加速度计 | — | 提示充能(play-help-panel.js)和留白仪式(index.js)各自 `start / stopAccelerometer`,收起时把摇球 / 硬币 / 骰子的传感器一起关掉 | 两处都改成 `utils/play-shake.js` 的 `holdAccelerometer`(引用计数,读数只给最上面的持有者) | — |
+| AU-B7 物理返回 | — | 整屏玩法开着时安卓返回 / iOS 侧滑直接退出游玩页 | `pages/play/index.wxml` 加一行 `cy-back-guard`(整屏玩法或整屏检定开着时挂),返回 = 玩法左上角的「退出」(`onGameStageBack`) | 守卫挂着时页面自己 `wx.navigateBack` 要先 `releaseNativeBackGuards`(现有调用点没有在玩法开着时退页的);编辑页试玩没挂(那一页有自己的 page-container) |
+| 答对记号读 look_json.answer | AU-X1 | 选项尾标的形状变量只按 `.look--<外观>` | `pages/play/flow.wxss` 加 `.look-answer--*` 四行(作者单独设了就盖过外观,与 `themeLook.skinOf(look,'answer')` 同值);结果行的点阵勾(`cy-gk-mark`)经 `utils/answer-skin.js` 读同一个值:没单独设 = 原型那枚圆,设了换形(流星 圆 + 光 / 印章 斜方章 / 雨滴 / 电线),判定色不变 | 四种形状原型游戏里没有(原型游戏的勾各外观同一枚),是按编辑页样张的说法画的,**没有参考截图可比** |
+| qaShot 审核中 | games.css `.gwash` | 从底往上涨的平绿 | `playkit-qa` 的 `.pcw` 换成与拍照审核同一层(圆 + 点纹 + 转圈,`wash.wxs` circle 档) | qaShot 其余差异见「拍照审核」节末 |
+
+并入 master 后的门禁修补:`死数据字段门禁`红了 4 条(反应 `sub`、停表 `dev` / `left` 只进读屏标签,拍照 `snapMs` 只进 data-*)—— 前三个挪到实例字段,`snapMs` 改由 `washed` 推出。
+
+## 动了别的车道的文件
+
+| 文件 | 改了什么 | 为什么 |
+|---|---|---|
+| `pages/play/index.wxml` | `<cy-playkit-journey-check>` 加 `inline`(第 1 轮);加一行 `cy-back-guard`(AU-B7) | 指派给本车道的审计项 |
+| `pages/play/index.js` | 自动接着走的排除名单(第 1 轮);`onGameStageBack`;留白仪式改 `holdAccelerometer` | 同上 / AU-B9 |
+| `pages/play/utils/play-help-panel.js` | 提示充能改 `holdAccelerometer` | AU-B9 |
+| `pages/play/flow.wxss` | `.look-answer--*` 四行 | 答对记号读 look_json.answer |
+| `pages/playkit/components/playkit-qa/index.{wxml,wxss}` | 只换 `.pcw` 那一层 | qaShot 审核中(kitsA 的文件,和它的改动可能要手工合一下) |
+| `pages/playkit/components/playkit-shout`(本车道) | `rm` → `reducedMotion` | 入场动效合同要求根上是 `reducedMotion ? 'pk--reduced'` |
+
+没有动 `utils/gk-result.js`、`play-verdict`、`mistake-cooldown.js`(kitsA)。
+
+## 仍未完成(汇总)
+
+1. **没有小程序侧截图 / 像素对比**:云端没有微信开发者工具,以上都是按原型渲染值改源码 + 单测 / 门禁;≤5% 要主车道在 DevTools 里量。
+2. **合同不同、没法照搬的**:倒计时(原型「找到了」/ 烧完判负,服务端只认到点);罗盘没有「◀ 左转 / 右转 ▶」(会变成伪造读数);喊一嗓子不是「按住喊」(只认麦克风);检定三档由作者定、掷前不显示 DC 和幸运值;拍照结果文案是服务端那几句;反应 / 弹球 / 停表 / 输入开局要等服务端开局(多一步「开始」或 3-2-1)。
+3. **动效缺口**:整屏退场(淡出 + 缩到 .98,500ms)没做(台面由宿主 `wx:if` 直接摘);整屏时世界是静帧;判定时文字的彩色错位重影(text-shadow 关键帧,不能加 @keyframes);内嵌收卡不滑高(不过渡 height);扫码线停在底部不弹回;审核中的转圈是一条 80s 线性过渡。
+4. **qaShot**:取景卡落下 / 重拍 + 提交两步 / 关闭钮 / 题目叠字仍是 `playkit-qa` 的旧版式(kitsA 的文件,本车道只换了绿层)。
+5. **计步**:线上 steps 段实际渲染的是 `playkit-walk`;`playkit-steps` 按原型重写了但线上走不到,`playkit-walk` 没有卡框和结果行。
+6. **字号**:原型的 26px / 13.5px / 15.5px 等没有对应的全站字号档,取了最近一档(字号契约只认 `var(--cy-type-*)`)。
+7. **包体积**:见下。
