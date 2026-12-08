@@ -11,11 +11,12 @@ const reducedMotionBehavior = require('../../behaviors/reduced-motion.js');
 const { haptic } = require('../../utils/motion.js');
 const { tearUrl, rough, lookKind, lookPal } = require('./deckle.js');
 const { pressOrigin, openCmd, closeCmd } = require('./origin.js');
+const pressOriginBehavior = require('./press.js');
 
 const OUT_MS = 300;   /* 原型 popw.out 0.25s 淡出 + 收回弹簧(k700 c52)大约 0.3s */
 
 Component({
-  behaviors: [reducedMotionBehavior],
+  behaviors: [reducedMotionBehavior, pressOriginBehavior],
   options: { multipleSlots: false },
   properties: {
     show: { type: Boolean, value: false },
@@ -25,6 +26,7 @@ Component({
     body: { type: String, value: '' },
     acts: { type: Array, value: [] },
     closable: { type: Boolean, value: true },
+    list: { type: Boolean, value: false },           /* 原型 cls:'pop--list':按钮竖排成一列(切换章节) */
     modal: { type: Boolean, value: false },          /* 原型 o.modal:点遮罩不关 */
     origin: { type: Object, value: null },           /* 显式起点(px 矩形);不给就取刚按下的控件 */
   },
@@ -67,7 +69,7 @@ Component({
     onAct(e) {
       const i = Number(e.currentTarget.dataset.i);
       const a = (this.data.acts || [])[i];
-      if (!a) return;
+      if (!a || a.disabled) return;   /* 没解锁的章:看得见、点不进(action 只带下标,判定仍在宿主 / 服务端) */
       haptic({ type: 'light', reducedMotion: this.data.reducedMotion });
       this.triggerEvent('action', { value: a.value, index: i });
     },

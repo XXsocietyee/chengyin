@@ -632,26 +632,7 @@ module.exports = { scroll: scroll, start: start, move: move, end: end };
      「核销」两个模式都需要 ⇒ 提到地图右侧常驻圆钮,不跟模式相关的动作挤同一排。 -->
 <!-- f-play V3-08:选章放在「没走完才显示」的块外面 —— 原来在块里,走完一局(allDone)之后点「切换章节」数据开了、弹窗永远不渲染。 -->
   <!-- ===== 章节选择弹窗(自由探索:切换章节先选章,选完白卡换成该章的商家/地点)===== -->
-<view class="chpick-mask" catchtouchmove="noop" wx:if="{{chapterPick.show}}" bindtap="closeChapterPick" aria-role="button" aria-label="关闭章节选择" hover-class="cy-pressed" hover-stay-time="80"></view>
-<view class="chpick" wx:if="{{chapterPick.show}}">
-  <view class="chpick__grab"></view>
-  <view class="chpick__hd">选择章节</view>
-  <view class="chpick__row {{index==chapterPick.cur?'is-on':''}} {{chapterPick.states[index] === 'locked' ? 'is-locked' : ''}} {{chapterPick.states[index] === 'visit' ? 'is-visit' : ''}}" wx:for="{{chapterCards}}" wx:key="key"
-        data-idx="{{index}}" bindtap="onPickChapter" aria-role="button" aria-label="{{item.title}}{{chapterPick.states[index] === 'completed' ? '，已完成' : (chapterPick.states[index] === 'locked' ? '，未解锁' : (chapterPick.states[index] === 'visit' ? (storyExpired ? '，' + feText.expired : '，到访后解锁') : ''))}}" aria-disabled="{{chapterPick.states[index] === 'locked'}}" hover-class="cy-pressed" hover-stay-time="80">
-    <view class="chpick__cover">
-      <image wx:if="{{item.cover}}" src="{{img.fit(img.first(item.cover), imgCtx, 'half', true)}}" data-raw="{{img.first(item.cover)}}" binderror="onImgRenditionError" webp="{{true}}" mode="aspectFill" />
-      <cy-icon wx:else name="flag" size="40" />
-    </view>
-    <view class="chpick__copy">
-      <text class="chpick__meta">{{item.meta}}{{item.category ? ' · ' + item.category : ''}}</text>
-      <text class="chpick__title">{{item.title}}</text>
-      <text class="chpick__sub" wx:if="{{chapterPick.states[index] === 'visit'}}">{{storyExpired ? feText.expired : '到访后解锁'}}</text>
-      <block wx:else><text class="chpick__sub">{{chapterPick.states[index] === 'completed' ? '已完成' + (item.nodeCount || item.mileage ? ' · ' : '') : ''}}{{item.nodeCount ? item.nodeCount + ' 处地点' : ''}}{{item.mileage ? (item.nodeCount ? ' · ' : '') + item.mileage : ''}}</text></block>
-    </view>
-    <cy-icon wx:if="{{chapterPick.states[index] === 'visit'}}" class="chpick__check" name="lock" size="32" />
-    <cy-icon wx:elif="{{index==chapterPick.cur}}" class="chpick__check" name="check" size="40" />
-  </view>
-</view>
+<proto-pop id="chpick" show="{{chapterPick.show}}" look="{{lookClass}}" list kicker="切换章节" title="跳到哪一章？" acts="{{chapterPick.acts}}" reduced-motion="{{reducedMotion}}" bind:action="onPickChapterAct" bind:close="closeChapterPick" /><!-- proto/pop-1208:原型 walk.js「切换章节」= 居中弹窗 pop--list(每外观一种材质,从按下的那一行长出来) -->
 <block wx:if="{{!screen && (!allDone || canContinueGames) && !emptyTip && !loading && !chapterFull}}">
 
   <!-- ===== 导航态顶部条(Figma 3962:14212)=====
