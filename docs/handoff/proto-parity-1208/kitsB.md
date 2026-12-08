@@ -206,7 +206,7 @@ play-countin(3-2-1)/ play-calibrate(传感器校准)原型里没有对应物,没
 ## 第 4 轮(lead:并入 master、把三条红修绿)
 
 - 并入 master `4c276540`(theme #122 / gates #121 / xmas #119)。唯一冲突在 `pages/play/flow.wxss`:theme 车道也加了 `look-answer--*` 四行(带 `.play` 前缀),取它那一份,本车道的四行撤掉。
-- **预下载合计(原来挂的那条)**:`app.json` 里主题详情页 `pages/topic/index/index` 的预下载从 `[subpackageMember, subpackagePlaykit]` 改成 `[subpackageMember]`。原因:member 1279KB + playkit 793KB 过了微信单页预下载 2MB 上限,靠瘦身补不回来(要减 25KB,等于砍掉本车道一半移植)。影响:从主题详情直接进游玩页时,玩法分包改由游玩页自己预下载(那一页本来就有 `network: all` 的规则),第一次打开玩法可能晚一点下载完。`startup-perf-guard` / `play-package-split-guard` 两条钉住旧规则的断言按新规则改了并写了理由。**这是共享文件里的产品取舍,不同意就把这一行和两条断言改回去(那条预下载测试会再红)。**
+- **预下载合计(原来挂的那条)**:`app.json` 里主题详情页 `pages/topic/index/index` 的预下载从 `[subpackageMember, subpackagePlaykit]` 改成 `[subpackageMember]`。原因:member 1279KB + playkit 790KB 过了微信单页预下载 2MB 上限,靠瘦身补不回来(还要再减约 21KB)。影响:从主题详情直接进游玩页时,玩法分包改由游玩页自己预下载(那一页本来就有 `network: all` 的规则),第一次打开玩法可能晚一点下载完。`startup-perf-guard` / `play-package-split-guard` 两条钉住旧规则的断言按新规则改了并写了理由。**这是共享文件里的产品取舍,不同意就把这一行和两条断言改回去(那条预下载测试会再红)。**
 - **A3 全部包合计**:把拍照审核 / 拍照打卡各一份的绿色水圈样式收成 `style/wash-circle.wxss`,九个玩法各一份的眉标规则收成 `style/gk-eyebrow.wxss`,合计回到棘轮以内;没有改 `scripts/baselines/package-size.json`。
 - **Mini program static checks**:它红只是因为上面两条单测;现在随之转绿。
 
