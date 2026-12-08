@@ -4,6 +4,7 @@ const gkResult = require('../../utils/gk-result.js');
 const reducedMotionBehavior = require('../../../../behaviors/reduced-motion.js');
 const cyToast = require('../../../../utils/toast.js');
 const { startCooldown, clearCooldown } = require('../../utils/mistake-cooldown.js');
+const gkInline = require('../../utils/gk-inline.js');   // gkInl:嵌在故事流里 = 自己画原型那张卡(盲品没有 inline 属性,读分发器的)
 // cy-playkit-blindtaste · 闭眼盲品(2026-10-23 主人定稿:城瘾 D20 与盲品试玩原型)
 //
 // 三步:领小样 → 按住闭眼 3 秒 → 睁眼作答。闭眼是这个玩法的规则本身,所以做成一个
@@ -17,7 +18,7 @@ const TASTE_SECONDS = 3;
 function startStage(selectedKey, locked) { return selectedKey || locked ? 2 : 0; }
 
 Component({
-  behaviors: [reducedMotionBehavior],
+  behaviors: [reducedMotionBehavior, gkInline],
   data: {
     stepIcons: stepIcons('blindtaste'),
     stage: 0,           // 0 领小样 · 1 闭眼尝 · 2 作答

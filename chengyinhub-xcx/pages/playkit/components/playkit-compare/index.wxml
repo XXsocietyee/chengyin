@@ -2,7 +2,13 @@
      两条时间线逐条并排,顺序就是题面不打乱;点一行标出、再点取消,标好了交。 -->
 <cy-play-stage id="cy-play-stage" skin="qadark" show="{{show}}" back-label="退出"
                bind:back="onClose">
-  <view class="g-col so {{inline ? 'so--in' : ''}} {{won ? 'so--won' : ''}} {{reducedMotion ? 'so--reduced' : ''}}">
+  <!-- 内嵌(原型 inlineShell .gk--inline):这一块自己就是那张卡 —— 卡面按外观(gk-kit.wxss .gk--inl 读台面给的 --gki-*)、眉标「时间轴对照」、右上角种类角标(标对后填满高亮色);
+       台面的卡框名单里没有时间轴对照(play-stage 归别的车道),所以卡画在玩法自己身上,按钮也排进卡里 -->
+  <view class="g-col so {{inline ? 'so--in cp--card gk--inl' : ''}} {{won ? 'so--won' : ''}} {{reducedMotion ? 'so--reduced' : ''}}">
+    <block wx:if="{{inline}}">
+      <view class="gk__ic gk-badge gk-badge--reason {{verdict === 'ok' ? 'gk-badge--done' : ''}} {{reducedMotion ? 'pk--reduced' : ''}}" aria-hidden="true"><view class="gk-badge__i"></view></view>
+      <view class="gk__k">时间轴对照</view>
+    </block>
     <view class="so__prompt pe pe--blur">{{prompt}}</view>
     <!-- 原型 gk-won__a:内嵌判对 750ms 后卡收成「眉标 + 这一行」(moregames.js api.ok('', '时间轴对照 · 全标对了', true)) -->
     <view class="so__won-a" wx:if="{{won && inline}}">时间轴对照 · 全标对了</view>
@@ -25,14 +31,19 @@
     <view class="cp__fb {{verdict === 'ok' ? 'is-ok' : 'is-no'}}" wx:if="{{verdict}}">
       {{verdict === 'ok' ? '全标对了' : (finished ? '次数用完了，这次不扣生命' : '还没标对，再对照一遍')}}
     </view>
+    <!-- 内嵌:按钮在卡里(原型 box.append(root, foot));标对 / 次数用完之后往下走用故事流自己的「继续」 -->
+    <view wx:if="{{inline && verdict !== 'ok' && !finished}}" class="g-btn gk-btn so__cta--in {{markedCount ? '' : 'g-btn--disabled'}} pe pe--up" bindtap="onSubmit"
+          aria-role="button" aria-label="提交标出的条目" aria-disabled="{{!markedCount}}" hover-class="g-btn--press" hover-stay-time="80">
+      就标这些
+    </view>
   </view>
 
   <view wx:if="{{(verdict === 'ok' || finished) && !inline}}" class="g-btn gk-btn pe pe--up" bindtap="onClose"
         aria-role="button" aria-label="继续" hover-class="g-btn--press" hover-stay-time="80">
     继续
   </view>
-  <view wx:elif="{{verdict !== 'ok' && !finished}}" class="g-btn gk-btn {{inline ? 'so__cta--in' : ''}} {{markedCount ? '' : 'g-btn--disabled'}} pe pe--up" bindtap="onSubmit"
-        aria-role="button" aria-label="提交标出的条目" hover-class="g-btn--press" hover-stay-time="80">
+  <view wx:elif="{{!inline && verdict !== 'ok' && !finished}}" class="g-btn gk-btn {{markedCount ? '' : 'g-btn--disabled'}} pe pe--up" bindtap="onSubmit"
+        aria-role="button" aria-label="提交标出的条目" aria-disabled="{{!markedCount}}" hover-class="g-btn--press" hover-stay-time="80">
     就标这些
   </view>
 </cy-play-stage>

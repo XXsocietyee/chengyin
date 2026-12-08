@@ -1,0 +1,8 @@
+<!-- 底部主钮三态(原型 foot.replaceChildren(got | hold | go)):index.wxml 两处 include 同一份 ——
+     内嵌成卡时排在卡里(原型 .acts 在 .gk--inline 里),整屏时贴台面底边。 -->
+  <view class="g-btn gk-btn pe pe--up" wx:if="{{stage === 0}}" bindtap="onGot"
+        aria-role="button" aria-label="小样拿到了" hover-class="g-btn--press" hover-stay-time="80">小样拿到了</view>
+  <view class="g-btn gk-btn" wx:elif="{{stage === 1}}" bindtouchstart="onEyesClose" bindtouchend="onEyesOpen" bindtouchcancel="onEyesOpen" bindtap="onEyesTap"
+        aria-role="button" aria-label="按住闭眼，尝完松手" hover-class="g-btn--press" hover-stay-time="80">按住，闭上眼</view>
+  <view class="g-btn gk-btn {{!chosenKey || answering || cooldownLeft ? 'g-btn--disabled' : ''}}" wx:elif="{{stage === 2 && !selectedKey && !locked}}" bindtap="onConfirm"
+        aria-role="button" aria-label="{{cooldownLeft ? cooldownLeft + ' 秒后可确认' : '确认选择'}}" aria-disabled="{{!chosenKey || answering || !!cooldownLeft}}" hover-class="g-btn--press" hover-stay-time="80">{{cooldownLeft ? cooldownLeft + 's 后可重试' : '确认选择'}}</view>

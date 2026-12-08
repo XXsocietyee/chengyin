@@ -2,8 +2,11 @@
      领小样 → 按住闭眼(眼皮上下合拢、屏幕全黑、倒数 3 秒) → 睁眼作答(试玩台的细线行)。
      中途松手 = 偷看,要重新闭眼。对错由服务端判,这一屏只发 answer。 -->
 <cy-play-stage id="cy-play-stage" skin="qadark" show="{{show}}" back-label="退出" bind:back="onClose">
-  <view class="bt g-col {{reducedMotion ? 'pk--reduced bt--reduced' : ''}} {{eyes === 'closed' ? 'bt--closed' : ''}} {{eyes === 'peek' ? 'bt--peek' : ''}}">
-    <view class="g-kicker pe pe--blur">{{eyebrow}}</view>
+  <!-- 2026-12-08 原型 inlineShell:嵌在故事流里时这一块就是一张卡(.gk--inline × 外观:卡面读台面外观类给的 --gki-*,style/gk-kit.wxss 的 .gk--inl),
+       眉标是卡眉(.gk__k)、右上角问答类角标、三颗主钮排在卡里。台面的卡框名单(play-stage CARD_TYPES)里没有盲品,所以卡由玩法自己画。整屏照旧无框。 -->
+  <view class="bt g-col {{gkInl ? 'bt--card gk--inl' : ''}} {{reducedMotion ? 'pk--reduced bt--reduced' : ''}} {{eyes === 'closed' ? 'bt--closed' : ''}} {{eyes === 'peek' ? 'bt--peek' : ''}}">
+    <view wx:if="{{gkInl}}" class="gk__ic gk-badge gk-badge--qa {{selectedKey ? 'gk-badge--done' : ''}}" aria-hidden="true"><view class="gk-badge__i"></view></view>
+    <view class="{{gkInl ? 'gk__k' : 'g-kicker'}} pe pe--blur">{{eyebrow}}</view>
     <view class="bt__title pe pe--blur">{{title || '闭上眼，尝一口，猜猜是哪一种'}}</view>
 
     <!-- 三步:走到哪一步就亮到哪一步。整句步骤只给读屏 -->
@@ -39,6 +42,7 @@
       </view>
       <view class="bt__foot" wx:if="{{xpLabel}}">{{xpLabel}}</view>
     </view>
+    <block wx:if="{{gkInl}}"><include src="btns.wxml" /></block>
   </view>
 
   <!-- 眼皮:上下两片黑合拢;合上之后中间一个呼吸圈倒数 -->
@@ -49,10 +53,5 @@
     <text class="bt__dark-t">{{count > 0 ? '别睁眼，慢慢尝' : '尝好了，松手睁眼'}}</text>
   </view>
 
-  <view class="g-btn gk-btn pe pe--up" wx:if="{{stage === 0}}" bindtap="onGot"
-        aria-role="button" aria-label="小样拿到了" hover-class="g-btn--press" hover-stay-time="80">小样拿到了</view>
-  <view class="g-btn gk-btn" wx:elif="{{stage === 1}}" bindtouchstart="onEyesClose" bindtouchend="onEyesOpen" bindtouchcancel="onEyesOpen" bindtap="onEyesTap"
-        aria-role="button" aria-label="按住闭眼，尝完松手" hover-class="g-btn--press" hover-stay-time="80">按住，闭上眼</view>
-  <view class="g-btn gk-btn {{!chosenKey || answering || cooldownLeft ? 'g-btn--disabled' : ''}}" wx:elif="{{stage === 2 && !selectedKey && !locked}}" bindtap="onConfirm"
-        aria-role="button" aria-label="{{cooldownLeft ? cooldownLeft + ' 秒后可确认' : '确认选择'}}" aria-disabled="{{!chosenKey || answering || !!cooldownLeft}}" hover-class="g-btn--press" hover-stay-time="80">{{cooldownLeft ? cooldownLeft + 's 后可重试' : '确认选择'}}</view>
+  <block wx:if="{{!gkInl}}"><include src="btns.wxml" /></block>
 </cy-play-stage>

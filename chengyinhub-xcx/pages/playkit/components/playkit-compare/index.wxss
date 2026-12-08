@@ -33,3 +33,4 @@
 .cp__text { font-size: var(--gk-fs-row, var(--cy-type-body)); }
 .cp__fb { font-size: var(--gk-fs-btn, var(--cy-type-body)); }
 .so--in.so--won .cp__side, .so--in.so--won .cp__list, .so--in.so--won .cp__fb { display: none; } /* 原型 .gk-won:.mg-cp 整块收起 */
+.cp--card { position: relative; padding: 38rpx 35rpx; }               /* ds-ok 原型 .gk--inline 20px 18px;卡面 / 圆角 / 边饰走 .gk--inl */
