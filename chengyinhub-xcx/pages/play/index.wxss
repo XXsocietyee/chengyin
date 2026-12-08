@@ -1992,7 +1992,7 @@ page { background: var(--cy-color-bg-page); }
 .look--paper .atmosphere--white{ --atmo-bg:#F4F0E6; --atmo-card:#F8F5EE; --atmo-control:#E6E1D6; --atmo-text:#1F1C18; --atmo-muted:#5F5950; --look-a:#B0302A; } /* ds-ok 纸本 · 宣纸 */
 .look--survival .atmosphere--default{ --atmo-bg:#0E1012; --atmo-card:#1F2123; --atmo-control:#353739; --atmo-text:#E4E7E9; --atmo-muted:#CACED2; --look-a:#FF8A3D; } /* ds-ok 末世 · 雷暴 */
 .look--survival .atmosphere--blue{ --atmo-bg:#111A14; --atmo-card:#232B25; --atmo-control:#38413A; --atmo-text:#EAF0E6; --atmo-muted:#D1D9CD; --look-a:#FFB35C; } /* ds-ok 末世 · 雪 */
-.look--survival .atmosphere--red{ --atmo-bg:#1C0A0A; --atmo-card:#2D1B1B; --atmo-control:#433131; --atmo-text:#F3E3E0; --atmo-muted:#EAD9D6; --look-a:#7FE6C4; } /* ds-ok 末世 · 沙尘暴 */
+.look--survival .atmosphere--red{ --atmo-bg:#1C0A0A; --atmo-card:#2D1B1B; --atmo-control:#433131; --atmo-text:#F3E3E0; --atmo-muted:#EAD9D6; --look-a:#7FE6C4; } /* ds-ok 末世 · 雨 */
 .look--survival .atmosphere--yellow{ --atmo-bg:#2A1D0C; --atmo-card:#3B2E1D; --atmo-control:#504331; --atmo-text:#FFF2DC; --atmo-muted:#F0DFC3; --look-a:#8FD3FF; } /* ds-ok 末世 · 晴 */
 .look--survival .atmosphere--white{ --atmo-bg:#E3E9EE; --atmo-card:#D2D9DE; --atmo-control:#BEC5CB; --atmo-text:#14202B; --atmo-muted:#3B4753; --look-a:#D4561E; } /* ds-ok 末世 · 雾 */
 .look--cyber .atmosphere--default{ --atmo-bg:#0B0B0F; --atmo-card:#1D1D20; --atmo-control:#1D1D20; --atmo-text:#ECEBE4; --atmo-muted:#BEBEBF; } /* ds-ok 夜城 · 夜晚 */
@@ -2014,7 +2014,7 @@ page { background: var(--cy-color-bg-page); }
 .look--paper.look-palette--white{ --look-bg:#F4F0E6; --look-a:#B0302A; --look-b:#5F5950; } /* ds-ok 纸本 · 宣纸 */
 .look--survival.look-palette--default{ --look-bg:#0E1012; --look-a:#FF8A3D; --look-b:#8E959A; } /* ds-ok 末世 · 雷暴 */
 .look--survival.look-palette--blue{ --look-bg:#111A14; --look-a:#FFB35C; --look-b:#95A392; } /* ds-ok 末世 · 雪 */
-.look--survival.look-palette--red{ --look-bg:#1C0A0A; --look-a:#7FE6C4; --look-b:#B08A86; } /* ds-ok 末世 · 沙尘暴 */
+.look--survival.look-palette--red{ --look-bg:#1C0A0A; --look-a:#7FE6C4; --look-b:#B08A86; } /* ds-ok 末世 · 雨 */
 .look--survival.look-palette--yellow{ --look-bg:#2A1D0C; --look-a:#8FD3FF; --look-b:#CDB38A; } /* ds-ok 末世 · 晴 */
 .look--survival.look-palette--white{ --look-bg:#E3E9EE; --look-a:#D4561E; --look-b:#475663; } /* ds-ok 末世 · 雾 */
 .look--cyber.look-palette--default{ --look-bg:#0B0B0F; } /* ds-ok 夜城 · 夜晚 */

@@ -43,7 +43,7 @@
 .look-pal--paper .atmosphere-swatch--white{ background:#F4F0E6; color:#1F1C18; } /* ds-ok 纸本 · 宣纸 */
 .look-pal--survival .atmosphere-swatch--default{ background:#0E1012; color:#E4E7E9; } /* ds-ok 末世 · 雷暴 */
 .look-pal--survival .atmosphere-swatch--blue{ background:#111A14; color:#EAF0E6; } /* ds-ok 末世 · 雪 */
-.look-pal--survival .atmosphere-swatch--red{ background:#1C0A0A; color:#F3E3E0; } /* ds-ok 末世 · 沙尘暴 */
+.look-pal--survival .atmosphere-swatch--red{ background:#1C0A0A; color:#F3E3E0; } /* ds-ok 末世 · 雨 */
 .look-pal--survival .atmosphere-swatch--yellow{ background:#2A1D0C; color:#FFF2DC; } /* ds-ok 末世 · 晴 */
 .look-pal--survival .atmosphere-swatch--white{ background:#E3E9EE; color:#14202B; } /* ds-ok 末世 · 雾 */
 .look-pal--cyber .atmosphere-swatch--default{ background:#0B0B0F; color:#ECEBE4; } /* ds-ok 夜城 · 夜晚 */

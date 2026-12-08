@@ -48,17 +48,17 @@ var STORY_FONTS = [
 // 主题配色(2026-10-30 业主:原「章节配色」提到主题层并改名):与章节配色同一套五档,每种风格把这五档映射成自己的底色。
 // 不设 = 各章沿用自己的章节配色,老主题外观不变。
 var PALETTES = [['DEFAULT', '黑'], ['BLUE', '绿'], ['RED', '红'], ['YELLOW', '黄'], ['WHITE', '白']];
-// xfer-20261207(业主决定 1):五档在每种风格里叫法不同 —— 纸本是五种真纸,末世是天气色,夜城是一天的时段(原型 palettes.js PAL_LABELS)。
+// xfer-20261207(业主决定 1):五档在每种风格里叫法不同 —— 纸本是五种真纸,末世是天气色,夜城是一天的时段(原型 palettes.js PAL_LABELS)。末世红档在 weather.js 里改叫雨。
 var PALETTE_LABELS = {
   STARDUST: { DEFAULT: '黑', BLUE: '绿', RED: '红', YELLOW: '黄', WHITE: '白', XMAS: '圣诞' },
   PAPER: { DEFAULT: '乌金笺', BLUE: '牛皮纸', RED: '红格信笺', YELLOW: '旧纸', WHITE: '宣纸' },
-  SURVIVAL: { DEFAULT: '雷暴', BLUE: '雪', RED: '沙尘暴', YELLOW: '晴', WHITE: '雾' },
+  SURVIVAL: { DEFAULT: '雷暴', BLUE: '雪', RED: '雨', YELLOW: '晴', WHITE: '雾' },
   CYBER: { DEFAULT: '夜晚', BLUE: '阴天', RED: '黎明', YELLOW: '黄昏', WHITE: '白天' },
 };
 // 第 5 种外观「圣诞」= 星尘 + 配色 XMAS(业主决定 4);XMAS 只对星尘有效,别的风格读到一律丢掉。与 ThemeLook.java 同口径。
 var XMAS = 'XMAS';
 // 末世:选配色(天气色)时顺手把天气参数换成对应的天气(原型里配色就是天气;这里天气仍是独立参数,作者可以再改)
-var SURVIVAL_PALETTE_CLIMATE = { DEFAULT: 'STORM', BLUE: 'SNOW', RED: 'SAND', YELLOW: 'CLEAR', WHITE: 'FOG' };
+var SURVIVAL_PALETTE_CLIMATE = { DEFAULT: 'STORM', BLUE: 'SNOW', RED: 'RAIN', YELLOW: 'CLEAR', WHITE: 'FOG' };
 /** 某风格下某档配色的名字(纸本 = 纸名,末世 = 天气,夜城 = 时段)。 */
 function paletteLabel(style, palette) {
   var t = PALETTE_LABELS[String(style || '').toUpperCase()] || PALETTE_LABELS.STARDUST;
