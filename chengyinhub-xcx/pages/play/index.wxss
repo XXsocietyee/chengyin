@@ -1972,7 +1972,7 @@ page { background: var(--cy-color-bg-page); }
 .look--survival.look-edge--off .look-tex { display: none; }
 /* 雨和雷暴的雨丝在字下面(wfx)。行内把宽高都写成丝长,这里把宽压成一条。 */
 .look--survival .wfx--rain .wfx__p, .look--survival .wfx--pour .wfx__p { width: 2rpx !important; border-radius: 1rpx; background: linear-gradient(180deg, rgba(225,233,242,0), rgba(225,233,242,.72)); transform: translate(-50%, -50%) rotate(9deg); } /* ds-ok 原型 weather.js 雨丝 */
-.look--survival .wfx--pour .wfx__p { transform: translate(-50%, -50%) rotate(18deg); }
+.look--survival .wfx--pour .wfx__p { transform: translate(-50%, -50%) rotate(27deg); } /* 原型 weather.js 雷暴斜率 .5 */
 /* 夜城:霓虹两色 + 扫描线 + 一道缓慢的扫光 */
 .look--cyber { --look-bg: #0B0B0F; --look-a: #F3E600; --look-b: #24E0E8; } /* ds-ok 黄青 */
 .look--cyber.look-neon--cyan_pink { --look-a: #2DE2E6; --look-b: #FF3B6B; } /* ds-ok */
@@ -2065,8 +2065,23 @@ page { background: var(--cy-color-bg-page); }
 .tfx--ink .tfx__c{ opacity:0; filter:blur(14rpx); transform:scale(1.35); transition:opacity 700ms cubic-bezier(.3,.6,.3,1) calc(var(--i) * 46ms), filter 700ms cubic-bezier(.3,.6,.3,1) calc(var(--i) * 46ms), transform 700ms cubic-bezier(.3,.6,.3,1) calc(var(--i) * 46ms); }
 .tfx--ink.is-in .tfx__c{ opacity:1; filter:none; transform:none; }
 /* 星尘对焦:一行里的字在 0.9s 里从虚到清,相邻字错开 14ms(原型 chFocus) */
-.tfx--gather .tfx__c{ opacity:0; filter:blur(20rpx); transform:scale(1.04); transition:opacity 900ms cubic-bezier(.2,.8,.2,1) calc(var(--i) * 14ms), filter 900ms cubic-bezier(.2,.8,.2,1) calc(var(--i) * 14ms), transform 900ms cubic-bezier(.2,.8,.2,1) calc(var(--i) * 14ms); }
+.tfx--gather .tfx__c{ opacity:0; filter:blur(20rpx); transition:opacity 900ms cubic-bezier(.2,.8,.2,1) calc(var(--i) * 14ms), filter 900ms cubic-bezier(.2,.8,.2,1) calc(var(--i) * 14ms), transform 900ms cubic-bezier(.2,.8,.2,1) calc(var(--i) * 14ms); }
 .tfx--gather.is-in .tfx__c{ opacity:1; filter:none; transform:none; }
+/* proto-1208 跟随外观时的三处定值(play-look LOOK_FX;--i 已换算成各自一步的毫秒):
+   纸本的笔:字一露出来墨是湿的(深一点、往纸里洇一点),约 700ms 收干(原型 paperWrite 的 wet / bleed → ink / dry);
+   城市打字:一个字一步到位,没有淡入(原型 chType 1ms steps);
+   末世凝结:整段从 5px 的虚里清出来,单字 0.7s 一颗一颗凝出(原型 .ln.mist + chBead)。 */
+.look--paper .tfx--type .tfx__c{ text-shadow:0 0 1rpx rgba(var(--lk-ink-rgb, 42,33,24), .9), 0 0 5rpx rgba(var(--lk-ink-rgb, 42,33,24), .3); transition:opacity 80ms linear calc(var(--i) * 46ms), text-shadow 700ms cubic-bezier(.3,.6,.3,1) calc(var(--i) * 46ms); } /* ds-ok 回落纸本墨色 */
+.look--paper .tfx--type.is-in .tfx__c{ text-shadow:0 0 0 rgba(var(--lk-ink-rgb, 42,33,24), 0), 0 0 0 rgba(var(--lk-ink-rgb, 42,33,24), 0); } /* ds-ok 回落纸本墨色 */
+.look--cyber .tfx--type .tfx__c{ transition:opacity 1ms steps(1, end) calc(var(--i) * 46ms); }
+.chfull__para.tfx--mist{ opacity:1; transform:none; filter:blur(10rpx); transition:filter 1500ms ease-out; }
+.chfull__para.tfx--mist.is-in{ filter:none; }
+.tfx--mist .tfx__c{ opacity:0; transition:opacity 700ms ease-out calc(var(--i) * 1ms); }
+.tfx--mist.is-in .tfx__c{ opacity:1; }
+.play--lite .chfull__para.tfx--mist{ filter:none; }
+.play--reduced-motion .tfx.tfx--type .tfx__c, .play--reduced-motion .tfx.tfx--mist .tfx__c, .is-read-skip .tfx.tfx--type .tfx__c, .is-read-skip .tfx.tfx--mist .tfx__c{ transition:none; }
+.play--reduced-motion .tfx.tfx--type .tfx__c, .play--reduced-motion .tfx.tfx--mist .tfx__c{ opacity:1; text-shadow:none; }
+.play--reduced-motion .chfull__para.tfx.tfx--mist{ filter:none; transition:none; }
 /* 落定:字从上方落下 */
 .tfx--drop .tfx__c{ opacity:0; transform:translateY(-32rpx); transition:opacity 220ms ease calc(var(--i) * 46ms), transform 220ms cubic-bezier(.34,1.56,.64,1) calc(var(--i) * 46ms); }
 .tfx--drop.is-in .tfx__c{ opacity:1; transform:none; }
@@ -2382,8 +2397,8 @@ page { background: var(--cy-color-bg-page); }
 /* parity-20261207 原型阅读面(world.css / v4.css .rd / .rd__in / .chh / .ln / .hero,mp 版终值):
    正文从 300px 起;上 150→250px、下 80px 用遮罩渐隐(代替纯色顶带);段落 16px/1.9、墨色 86%、段距 22px;章节图出血 30px、4:3、下沿 30% 渐隐 */
 .chfull.is-proto .chfull__cap { display: none; }
-.chfull.is-proto .chfull__scroll { -webkit-mask-image: linear-gradient(transparent 0, transparent 288rpx, #000 481rpx, #000 calc(100% - 154rpx), transparent); mask-image: linear-gradient(transparent 0, transparent 288rpx, #000 481rpx, #000 calc(100% - 154rpx), transparent); } /* ds-ok 原型遮罩 */
-.chfull.is-proto .chfull__pad:first-child { height: 577rpx; }
+.chfull.is-proto .chfull__scroll { -webkit-mask-image: linear-gradient(transparent 0, transparent 227rpx, #000 377rpx, #000 calc(100% - 135rpx), transparent); mask-image: linear-gradient(transparent 0, transparent 227rpx, #000 377rpx, #000 calc(100% - 135rpx), transparent); } /* ds-ok 原型 v4.css .rd 遮罩终值 118 / 196 / 70px */
+.chfull.is-proto .chfull__pad:first-child { height: 435rpx; } /* 原型 v4.css .rd__in padding-top:58%(390 宽 = 226px) */
 .chfull.is-proto .chh { display: flex; flex-direction: column; margin: 0 58rpx 65rpx; }
 .chfull.is-proto .ch-route { margin: -27rpx 58rpx 65rpx; }
 .chfull.is-proto .ch-route__k { display: block; font-size: 23rpx; line-height: 1; font-weight: 700; letter-spacing: .16em; color: var(--lk-mute, rgba(242,242,240,.6)); margin-bottom: 19rpx; } /* ds-ok 原型 .cr__k 12px */
@@ -2397,11 +2412,37 @@ page { background: var(--cy-color-bg-page); }
 .chfull.is-proto .chfull__para { font-size: 31rpx; line-height: 1.9; font-weight: 400; color: rgba(var(--lk-ink-rgb, 242,242,240), .86); margin-bottom: 42rpx; text-shadow: 0 2rpx 20rpx rgba(0,0,0,.55); } /* ds-ok 原型 .ln */
 .play.look--paper .chfull.is-proto .chfull__para { text-shadow: none; color: var(--lk-ink, #2A2118); } /* ds-ok 原型纸本 */
 .chfull.is-proto .chfull__cover, .chfull.is-proto .chfull__img { border-radius: 0; background: transparent; -webkit-mask-image: linear-gradient(#000 70%, transparent); mask-image: linear-gradient(#000 70%, transparent); } /* ds-ok 原型 .hero img */
-.chfull.is-proto .chfull__cover { height: auto; aspect-ratio: 4 / 3; margin: 12rpx -58rpx 65rpx; width: calc(100% + 116rpx); }
+.chfull.is-proto .chfull__cover { height: auto; aspect-ratio: 4 / 3; margin: 0; width: 100%; }
+/* proto-1208 原型 .hero(v4.css / games.css):出血到屏边、18px 圆角框、框里的图略放大留出倾斜时挪动的余量;倾斜由 story-lines.wxs 写 */
+.chfull.is-proto .hero { display: block; margin: 12rpx -58rpx 65rpx; border-radius: 35rpx; overflow: hidden; transform-style: preserve-3d; will-change: transform; } /* ds-ok 原型 .rd .hero 18px */
+.chfull.is-proto .hero__img { display: block; transform: scale(1.08); will-change: transform; }
+.play.look--paper .chfull.is-proto .hero__img { filter: sepia(.25) contrast(1.05); }
+.play--reduced-motion .chfull.is-proto .hero__img { transform: none; }
 /* parity-20261207 字后漂浮物层(原型 fx.js):在纸纹 .look-tex 之上、.chfull__stage(同 z1,DOM 在后)之下,不挡字 */
 .wfx { position: absolute; left: 0; top: 0; right: 0; bottom: 0; z-index: 1; overflow: hidden; pointer-events: none; }
 .wfx__p { position: absolute; border-radius: 50%; transform: translate(-50%, -50%); background: radial-gradient(circle, #FFFFFF 0%, rgba(255,255,255,.85) 55%, rgba(255,255,255,0) 100%); will-change: transform; } /* ds-ok 原型雪片 */
 .wfx--star .wfx__p { background: rgb(255,248,232); } /* ds-ok 原型 fx.js 星尘小点 */
+.look--stardust.look-palette--white .wfx--star .wfx__p { background: rgb(70,72,96); } /* ds-ok 原型 fx.js 浅底用深色点 */
+/* proto-1208 背景跟着字走(原型 paper.js scrollSurface / glass.js scroll / city.js):位移由 story-lines.wxs 写在 .pw-move 上 */
+.pw-move { will-change: transform; }
+.pw-sheet { position: absolute; left: 0; top: 0; width: 100%; height: 300%; z-index: 0; pointer-events: none; }
+.pw-sheet__t { height: 33.3334%; background-size: 100% 100%; background-repeat: no-repeat; }
+.pw-sheet__t--flip { transform: scaleY(-1); }
+.pw-glass { position: absolute; left: 0; top: 0; width: 100%; height: calc(100% + 640rpx); z-index: 0; pointer-events: none; opacity: .5; background-image: linear-gradient(115deg, rgba(255,255,255,0) 30%, rgba(255,255,255,.07) 38%, rgba(255,255,255,0) 46%, rgba(255,255,255,0) 68%, rgba(255,255,255,.04) 74%, rgba(255,255,255,0) 80%), url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 0.09 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E"); background-size: 100% 640rpx, 320rpx 320rpx; background-repeat: repeat-y, repeat; } /* ds-ok 原型 glass.js:玻璃的磨砂颗粒和两道斜反光,跟正文一起滚 */
+.chfull .look-city.pw-move { height: 116%; }
+.play--reduced-motion .pw-glass { display: none; }
+/* proto-1208 章节图点开的大图(原型 games.css .lbx,390 宽稿 ×1.923rpx):底 .32s 压暗;图从原位弹簧长出(play-look openHeroPic);图说和关闭钮晚 .15~.22s 出 */
+.lbx { position: fixed; left: 0; top: 0; right: 0; bottom: 0; z-index: 120; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 135rpx 35rpx 77rpx; box-sizing: border-box; background: rgba(0,0,0,0); transition: background-color .32s; } /* ds-ok 原型定值 */
+.lbx.is-on { background: rgba(0,0,0,.86); } /* ds-ok 原型定值 */
+.lbx__img { width: 100%; max-height: 1077rpx; border-radius: 35rpx; overflow: hidden; box-shadow: 0 58rpx 154rpx rgba(0,0,0,.6); transform-origin: 50% 50%; opacity: 0; } /* ds-ok 原型 18px 圆角 / 投影 */
+.lbx.is-on .lbx__img { opacity: 1; }
+.lbx__pic { display: block; width: 100%; background: #000000; } /* ds-ok 原型定值 */
+.lbx__cap { max-width: 635rpx; margin-top: 35rpx; text-align: center; font-size: 31rpx; font-weight: 500; line-height: 1.7; color: #F4F3EE; opacity: 0; transform: translateY(15rpx); transition: opacity .35s .22s, transform .45s .22s cubic-bezier(.2,.8,.2,1); } /* ds-ok 原型 .lbx__cap 16px */
+.lbx.look--paper .lbx__cap { font-family: var(--lk-fd, serif); }
+.lbx.is-on .lbx__cap { opacity: 1; transform: none; }
+.lbx__x { position: absolute; right: 31rpx; width: 88rpx; height: 88rpx; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: rgba(255,255,255,.16); color: #FFFFFF; opacity: 0; transition: opacity .3s .15s; } /* ds-ok 原型 .lbx__x 44px */
+.lbx.is-on .lbx__x { opacity: 1; }
+.play--reduced-motion .lbx, .play--reduced-motion .lbx__cap, .play--reduced-motion .lbx__x { transition: none; }
 /* parity2 2026-12-07 出发前(原型 showBrief;底稿 scripts/_proto2wxml.js 导出的 .brief__c / .tophd / .brief__acts) */
 .st-intro__acts{ position:relative; display:flex; flex-direction:column; gap:15rpx; } /* ds-ok 原型定值 */
 .st-intro--brief .st-intro__acts{ position:absolute; left:46.2rpx; right:46.2rpx; bottom:76.9rpx; gap:15.4rpx; } /* ds-ok 原型定值 */

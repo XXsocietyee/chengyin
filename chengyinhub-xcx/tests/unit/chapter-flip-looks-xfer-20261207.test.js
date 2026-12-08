@@ -236,7 +236,8 @@ test('城市街景(业主决定 2):预渲染静帧走 OSS,五个时段 × 3 帧�
     assert.equal(manifest[local], 'upload/xfer-20261207/city/city-' + p + '-' + k + '.jpg')
   }
   const wxml = read('pages/play/index.wxml')
-  assert.equal((wxml.match(/<image class="look-city" src="\{\{lookCity\}\}"/g) || []).length, 2)
+  // proto-1208 READ:阅读面那张街景跟着正文走(原型 city.js:路随滚动往前),多一个 pw-move 类和位移比例
+  assert.equal((wxml.match(/<image class="look-city(?: pw-move" data-k="0\.08)?" src="\{\{lookCity\}\}"/g) || []).length, 2)
   assert.match(wxml, /look-city__credit[^>]*>\{\{lookCityCredit\}\}/)
   assert.equal(cb.CREDIT, 'Littlest Tokyo · Glen Fox · CC BY 4.0')
 })
