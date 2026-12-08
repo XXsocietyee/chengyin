@@ -25,8 +25,8 @@
   background: rgba(127,127,127,.16); color: var(--tsh-mute); transition: transform .42s cubic-bezier(.2,1.4,.5,1); } /* ds-ok 原型 .sh__x 30px。松手偏软 */
 .sh__x::after { content: ""; position: absolute; left: 50%; top: 50%; width: 88rpx; height: 88rpx; transform: translate(-50%, -50%); } /* 点按区 44px */ /* ds-ok 原型逐值(popskin.css / v4.css,px×1.923) */
 .sh__x--on { transform: scale(.93, .9); transition: transform .16s cubic-bezier(.4,0,.2,1); } /* 按下偏重:spring.js k520 c30 */
-.sh__x[data-press-rm="true"],
-.sh__x[data-press-rm="true"].sh__x--on { transform: none; transition: none; }
+.shw.is-rm .sh__x,
+.shw.is-rm .sh__x--on { transform: none; transition: none; }
 .sh__h2 { display: block; margin: 0 0 15rpx; font-weight: 700; font-size: 40rpx; line-height: 1.38; } /* ds-ok 原型 .sh h2 21px */
 .sh__list { display: flex; flex-direction: column; } /* ds-ok 原型逐值(popskin.css / v4.css,px×1.923) */
 

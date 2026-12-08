@@ -1,13 +1,13 @@
 <wxs module="mo" src="./morph.wxs" />
-<view wx:if="{{_on}}" id="ppMask" class="ppw pp-mask ppw--{{_kind}} lk--{{_kind}} pal--{{_pal}} {{_in ? 'is-on' : ''}}" bindtap="onMask" catchtouchmove="noop" hover-class="none" aria-role="dialog" aria-label="{{title || kicker}}">
+<view wx:if="{{_on}}" id="ppMask" class="ppw pp-mask ppw--{{_kind}} lk--{{_kind}} pal--{{_pal}} {{_in ? 'is-on' : ''}} {{reducedMotion ? 'is-rm' : ''}}" bindtap="onMask" catchtouchmove="noop" hover-class="none" aria-role="dialog" aria-label="{{title || kicker}}">
   <view class="pp pp--{{_kind}}" change:cmd="{{mo.popCmd}}" cmd="{{_cmd}}" data-rm="{{reducedMotion}}" style="{{_tear ? '--tear:' + _tear : ''}}">
-    <view wx:if="{{closable}}" class="pp__x" catchtap="onX" data-press-rm="{{reducedMotion}}" aria-role="button" aria-label="关闭" hover-class="pp__x--on" hover-stay-time="80"><cy-icon name="close" size="31" /></view>
+    <view wx:if="{{closable}}" class="pp__x" catchtap="onX" aria-role="button" aria-label="关闭" hover-class="pp__x--on" hover-stay-time="80"><cy-icon name="close" size="31" /></view>
     <text wx:if="{{kicker}}" class="pp__k">{{kicker}}</text>
     <text wx:if="{{title}}" class="pp__t">{{title}}</text>
     <text wx:if="{{body}}" class="pp__b">{{body}}</text>
     <slot />
     <view wx:if="{{acts.length}}" class="pp__acts">
-      <view wx:for="{{acts}}" wx:key="text" class="pp__go {{item.ghost ? 'pp__go--ghost' : 'pp__go--pri'}}" data-i="{{index}}" catchtap="onAct" data-press-rm="{{reducedMotion}}" style="{{_rough[index] ? 'clip-path:' + _rough[index] + ';-webkit-clip-path:' + _rough[index] : ''}}" aria-role="button" aria-label="{{item.text}}" hover-class="pp__go--on" hover-stay-time="80">{{item.text}}</view>
+      <view wx:for="{{acts}}" wx:key="text" class="pp__go {{item.ghost ? 'pp__go--ghost' : 'pp__go--pri'}}" data-i="{{index}}" catchtap="onAct" style="{{_rough[index] ? 'clip-path:' + _rough[index] + ';-webkit-clip-path:' + _rough[index] : ''}}" aria-role="button" aria-label="{{item.text}}" hover-class="pp__go--on" hover-stay-time="80">{{item.text}}</view>
     </view>
   </view>
 </view>

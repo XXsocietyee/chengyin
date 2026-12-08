@@ -28,10 +28,10 @@
   border-radius: 48rpx; background: var(--lk-ink, #F2F2F0); color: var(--lk-bg, #0A0A0A); transition: transform .42s cubic-bezier(.2,1.4,.5,1); } /* ds-ok 原型 .pop__go 50px / 14px / 圆角 25。松手偏软 k300 c11 */
 .pp__go--ghost { background: rgba(127,127,127,.18); color: inherit; } /* ds-ok 原型 .pop__go.ghost */
 .pp__go--on { transform: scale(.93, .9); transition: transform .16s cubic-bezier(.4,0,.2,1); } /* 按下偏重:spring.js k520 c30 */
-.pp__x[data-press-rm="true"],
-.pp__x[data-press-rm="true"].pp__x--on,
-.pp__go[data-press-rm="true"],
-.pp__go[data-press-rm="true"].pp__go--on { transform: none; transition: none; }
+.ppw.is-rm .pp__x,
+.ppw.is-rm .pp__x--on,
+.ppw.is-rm .pp__go,
+.ppw.is-rm .pp__go--on { transform: none; transition: none; }
 
 /* ---------- 星尘:清透液态玻璃,星野透得过来,不被配色染色;边缘是真玻璃的色散 ---------- */
 .pp--stardust { color: #FFFFFF; border-radius: 65rpx; /* ds-ok 原型逐值(popskin.css / v4.css,px×1.923) */

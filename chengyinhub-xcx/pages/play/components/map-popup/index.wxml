@@ -16,7 +16,7 @@
       <text class="rcard__addr">{{addr}}</text>
     </view>
     <view class="rcard__acts">
-      <view class="rcard__b rcard__b--pri" bindtap="onStart" data-press-rm="{{reducedMotion}}" aria-role="button" aria-label="{{startLabel}}" hover-class="is-press" hover-stay-time="80">{{startLabel}}</view>
-      <view class="rcard__b" bindtap="onNavigate" data-press-rm="{{reducedMotion}}" aria-role="button" aria-label="腾讯地图" hover-class="is-press" hover-stay-time="80">腾讯地图</view>
+      <view class="rcard__b rcard__b--pri" bindtap="onStart" aria-role="button" aria-label="{{startLabel}}" hover-class="is-press" hover-stay-time="80">{{startLabel}}</view>
+      <view class="rcard__b" bindtap="onNavigate" aria-role="button" aria-label="腾讯地图" hover-class="is-press" hover-stay-time="80">腾讯地图</view>
     </view>
 </view>

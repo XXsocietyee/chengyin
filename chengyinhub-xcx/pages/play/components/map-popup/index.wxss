@@ -21,5 +21,5 @@
 .rcard__b--pri { flex: 1.6; background: #F4F5F7; color: #111111; } /* ds-ok 原型 .rcard .b.pri = --ink / --bg */
 .rcard__b.is-press { transform: scale(.93, .9); transition: transform .16s cubic-bezier(.4,0,.2,1); }
 .rcard__b--pri.is-press { transform: scale(.975, .96); }
-.rcard__b[data-press-rm="true"],
-.rcard__b[data-press-rm="true"].is-press { transform: none; transition: none; }
+.rcard.is-rm .rcard__b,
+.rcard.is-rm .rcard__b.is-press { transform: none; transition: none; }

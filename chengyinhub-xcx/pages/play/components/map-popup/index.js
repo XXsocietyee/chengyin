@@ -23,16 +23,26 @@ Component({
       if (!v || !v.stop) return;
       const st = v.stop;
       const num = st.num || (Number(v.si) || 0) + 1;
-      const next = {
+      // 字段写死成字面量:动态 setData 门禁核不出写了哪些顶层字段。
+      if (this.data.on) {
+        this.setData({
+          kicker: '第 ' + num + ' 站 · 下一站',
+          title: st.name || '',
+          minText: (st.min || 0) + ' 分',
+          meterText: '步行 · ' + (st.m || 0) + ' 米',
+          addr: String(st.address || '').slice(0, 30),
+          startLabel: '开始第 ' + num + ' 站',
+        });
+        return;
+      }
+      this.setData({
         kicker: '第 ' + num + ' 站 · 下一站',
         title: st.name || '',
         minText: (st.min || 0) + ' 分',
         meterText: '步行 · ' + (st.m || 0) + ' 米',
         addr: String(st.address || '').slice(0, 30),
         startLabel: '开始第 ' + num + ' 站',
-      };
-      if (this.data.on) { this.setData(next); return; }
-      this.setData(next);
+      });
       if (this._arm) clearTimeout(this._arm);
       this._arm = setTimeout(() => { this._arm = null; if (!this._closing) this.setData({ on: true }); }, 30);
     },
