@@ -118,7 +118,7 @@ test('卡高跟内容走:减少动态效果不滑;滑到一半再换从当前可
 test('弹窗 list 模式(原型 games.css .pop.pop--list)+ 禁用行;弹窗 / 底部卡 / 背包 / 导航的按钮接真弹簧而不是 hover 过渡近似', () => {
   const wxml = read('components/proto-pop/index.wxml')
   assert.match(wxml, /class="pp pp--\{\{_kind\}\} \{\{list \? 'pp--list' : ''\}\}"/)
-  assert.match(wxml, /catchtouchstart="\{\{press\.down\}\}" catchtouchend="\{\{press\.up\}\}" catchtouchcancel="\{\{press\.up\}\}" data-press-sel="\.pp__go, \.pp__x" data-press-origin="1"/)
+  assert.match(wxml, /catchtouchstart="\{\{press\.down\}\}" catchtouchend="\{\{press\.up\}\}" catchtouchcancel="\{\{press\.up\}\}" data-press-sel="\.pp__go, \.pp__x" data-press-origin="1" data-press-rm="\{\{reducedMotion \|\| _plain\}\}"/)
   assert.match(wxml, /data-press-off="\{\{item\.disabled\}\}"/)
   const css = read('components/proto-pop/index.wxss')
   assert.match(css, /\.pp--list \.pp__acts \{ flex-direction: column;[^}]*gap: 15rpx/)
@@ -128,8 +128,14 @@ test('弹窗 list 模式(原型 games.css .pop.pop--list)+ 禁用行;弹窗 / �
     assert.doesNotMatch(c, /--on \{[^}]*transform: scale/, `${f}:按下不再用 CSS scale 近似(会和弹簧写的 scale 叠乘)`)
     assert.doesNotMatch(c, /@keyframes|transition:\s*all/, f)
   }
-  assert.match(read('components/proto-pop/sheet/index.wxml'), /class="sh__x" catchtap="onX" catchtouchstart="\{\{press\.down\}\}"/)
-  assert.match(read('pages/playkit/components/proto-bag/index.wxml'), /data-press-sel="\.pb-x, \.pb-tab, \.pb-sbtn, \.pb-btn, \.pb-back, \.pb-slot\.has" data-press-origin="1"/)
+  // 底部卡的关闭钮不挂弹簧(原型 LIQ_PRESS 不含 .sh__x);主题选了「轻按」(look-press--plain)时各内容委托都不弹
+  assert.doesNotMatch(read('components/proto-pop/sheet/index.wxml'), /press\.down/)
+  assert.match(read('components/proto-pop/index.js'), /_plain: \/look-press--plain\/\.test\(v\)/)
+  for (const f of ['pages/play/components/map-popup/index', 'pages/playkit/components/proto-bag/index', 'pages/play/components/tools-sheet/index']) {
+    assert.match(read(f + '.wxml'), /data-press-rm="\{\{reducedMotion \|\| plain\}\}"/, f)
+    assert.match(read(f + '.js'), /plain: \/look-press--plain\/\.test\(v\)/, f)
+  }
+  assert.match(read('pages/playkit/components/proto-bag/index.wxml'), /data-press-sel="\.pb-x, \.pb-tab, \.pb-sbtn, \.pb-btn, \.pb-back, \.pb-slot\.has" data-press-origin="1" data-press-rm="\{\{reducedMotion \|\| plain\}\}"/)
   // 弹层里按下的控件矩形记到栈顶页(原型 LAST_PRESS 是整页一个)
   const saved = global.getCurrentPages
   const page = {}

@@ -38,7 +38,7 @@ Component({
     info: { type: Object, value: null },   // { layout, imgSrc, kind, si, p, stop:{ num, name, m, min, lat, lng, address, gcj } }
     look: { type: String, value: '' },     // 页面 lookClass:卡面是中性的,卡里的按钮 / 关闭钮按本外观(原型 popskin 也作用在 neutral 卡的按钮上)
   },
-  data: { on: false, out: false, follow: true, map: '', turn: '', sub: '', left: '', eta: '', arr: 's', title: '', kind: 'base', light: false, rough: [] },
+  data: { on: false, out: false, follow: true, map: '', turn: '', sub: '', left: '', eta: '', arr: 's', title: '', kind: 'base', light: false, rough: [], plain: false },
   observers: {
     info(v) {
       if (!v || (!v.layout && !v.plain)) return;
@@ -48,6 +48,7 @@ Component({
       if (this._arm) clearTimeout(this._arm);
       this._arm = setTimeout(() => { this._arm = null; if (!this._closing) this.setData({ on: true }); }, 30);
     },
+    look(v) { this.setData({ plain: /look-press--plain/.test(v) }); },   /* 主题选了「轻按」就不弹 */
     'look, info': function (look, info) {
       const kind = lookKind(look);
       const light = !!info && info.kind === 'light';   /* 原型 S.mapKind === 'light' ⇒ .sh.neutral.light */

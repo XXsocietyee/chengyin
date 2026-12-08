@@ -24,8 +24,7 @@
 .sh__x { position: relative; flex: none; width: 58rpx; height: 58rpx; border: none; outline: none; border-radius: 50%; display: flex; align-items: center; justify-content: center; /* ds-ok */
   background: rgba(127,127,127,.16); color: var(--tsh-mute); } /* ds-ok 原型 .sh__x 30px */
 .sh__x::after { content: ""; position: absolute; left: 50%; top: 50%; width: 88rpx; height: 88rpx; transform: translate(-50%, -50%); } /* 点按区 44px */ /* ds-ok */
-/* 减少动态效果:不跑弹簧,按下只压暗一档 */
-.shw.is-rm .sh__x--on { opacity: .72; }
+.sh__x--on { opacity: .72; }
 .sh__h2 { display: block; margin: 0 0 15rpx; font-weight: 700; font-size: 40rpx; line-height: 1.38; } /* ds-ok 原型 .sh h2 21px */
 .sh__list { display: flex; flex-direction: column; }
 

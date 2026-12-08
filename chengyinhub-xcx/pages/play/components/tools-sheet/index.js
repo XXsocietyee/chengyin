@@ -46,7 +46,8 @@ Component({
     title: { type: String, value: '' },
     reducedMotion: { type: Boolean, value: false },
   },
-  data: { settingsOn: false, settingsOut: false, prefs: [] },
+  data: { settingsOn: false, settingsOut: false, prefs: [], plain: false },
+  observers: { look(v) { this.setData({ plain: /look-press--plain/.test(v) }); } },   /* 主题选了「轻按」就不弹 */
   lifetimes: { detached() { clearTimeout(this._setT); } },
   methods: {
     onClose(e) { this.triggerEvent('close', (e && e.detail) || {}); },

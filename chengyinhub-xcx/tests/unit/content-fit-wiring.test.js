@@ -186,7 +186,7 @@ test('采用方:背包页签与分身引导换步都在 setData 之前通知,且
   // proto/pop-1208:背包外壳是 proto-sheet(不是 cy-sheet),页面那一声通知由 proto-bag.contentWillChange 接住,转给自己的底部卡滑高度、并让新内容横向滑入
   const pb = read('pages/playkit/components/proto-bag/index.js')
   assert.match(pb, /contentWillChange\(dir\) \{[\s\S]*?selectComponent\('#pbSheet'\)[\s\S]*?sheet\.contentWillChange\(\)[\s\S]*?this\._slide\(dir > 0 \? 'r' : 'l'\)/)
-  assert.match(pbView, /<proto-sheet id="pbSheet" switching /)
+  assert.match(pbView, /<proto-sheet show="\{\{sheetOn\}\}"[^>]* id="pbSheet" switching /)
 
   const npc = read('pages/merchant/decor/ai-npc/index.js')
   const go = npc.slice(npc.indexOf('_goIntro(step) {'), npc.indexOf('_introBeats(step) {'))
