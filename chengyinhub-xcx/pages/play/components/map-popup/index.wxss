@@ -1,7 +1,7 @@
 /* 原型 vmap.js .rcard + world.css / v4.css(px×750/390)。一张深色卡,没有描边环,没有图例。
  * 按下 / 松手只过渡 transform:按下偏重 cubic-bezier(.4,0,.2,1)(--cy-ease-standard),
  * 松手偏软并过冲 cubic-bezier(.2,1.4,.5,1)(--cy-ease-spring),对应 spring.js 按下 k520 c30、松手 k300 c11。 */
-.mp-mask { position: fixed; left: 0; top: 0; right: 0; bottom: 0; z-index: 140; }
+.mp-mask { position: fixed; left: 0; top: 0; right: 0; bottom: 0; z-index: 140; background: transparent; } /* 整屏点按层,不压暗;声明背景是为了过底栏门禁,画面仍是透明的 */
 .rcard { position: fixed; left: 23rpx; right: 23rpx; bottom: calc(27rpx + env(safe-area-inset-bottom)); z-index: 141; box-sizing: border-box; padding: 31rpx 38rpx; border: none; outline: none; border-radius: 58rpx; background: #1C1D22; color: #F4F5F7; box-shadow: 0 38rpx 96rpx rgba(0,0,0,.4); font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", sans-serif; transform: translateY(135%); transition: transform 1.1s cubic-bezier(.2,.95,.25,1.04); } /* ds-ok 原型 .rcard 圆角 30 / 内边距 16 20 / 阴影 0 20px 50px / 深色卡面 */
 .rcard.on { transform: none; }
 .rcard.is-rm { transition: none; }
