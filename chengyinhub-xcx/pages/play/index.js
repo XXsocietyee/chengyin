@@ -514,6 +514,7 @@ Page({
     chapterPick: { show: false, cur: 0, states: [] },
     // 章节内容全屏态(Figma 3963:14970):一次一段、居中,滚动时按距屏心远近算 scale/opacity/blur
     chapterFull: false, chapterParas: [], readSkip: false,
+    chapterCin: '', cinShift: 0, cinTitleOn: false,
     // 相册(2026-09-24 用户):故事流里一条一直滚动的圆角照片带,点开是白底全屏(3D 弯折卡 + 彩光 + 倒影)
     album: { show: false, cur: 0, title: '', images: [] },
     // 开场页(原型 game-intro,2026-09-24):故事主题开局先看这一页,这一局只看一次
@@ -4408,13 +4409,20 @@ Page({
     }
     this._reviewPending = false;
     audioSession.keepAwake('chapterFull', true);
+    const chapterParas = this._castParas(items).map((item, i) => Object.assign({
+      i, text: '', url: '', audioKey: 'ch' + i,
+      in: !!this.data.reducedMotion, dir: 'up', d: 0,
+    }, item, item.url ? { url: secureOwnMedia(item.url) } : {}, this._textFx(item, i)));   /* 故事流语音 / 配图升 https;文字动效:选过风格的主题才有 */
+    let routeAfter = false;
+    chapterParas.forEach((item) => { if (!routeAfter && item.kind === 'text') { item.routeAfter = true; routeAfter = true; } });
+    const cin = !readOnly && !wasOpen && this.data.lookOn && !this.data.reducedMotion && !chap0.ending && routeAfter;
+    clearTimeout(this._cinTimer); clearTimeout(this._cinTimer2); clearTimeout(this._cinTimer3);
     this.setData({
       chapterFull: true,
+      routeLead: !routeAfter,
+      chapterCin: cin ? 'hold' : '', cinShift: 0, cinTitleOn: false,
       chapterRoute: (this.data.lookOn && !chap0.ending) ? flowWalk.readingRoute(nodes, chap0.id) : { minutes: 0, stops: [] },
-      chapterParas: this._castParas(items).map((item, i) => Object.assign({
-        i, text: '', url: '', audioKey: 'ch' + i,
-        in: !!this.data.reducedMotion, dir: 'up', d: 0,
-      }, item, item.url ? { url: secureOwnMedia(item.url) } : {}, this._textFx(item, i))),   /* 故事流语音 / 配图升 https;文字动效:选过风格的主题才有 */
+      chapterParas,
       storyChat: false,
     }, () => {
       if (!wasOpen) this._storyTop = 0;
@@ -4423,7 +4431,43 @@ Page({
       this.measureChapter();
       if (!this.data.chapterGate.show && !this.playChapterVideo(!wasOpen)) this.playChapterAudio(true);
       if (!readOnly) this._enterThemeChapter();
+      if (cin) {
+        if (this.data.chapterGate && this.data.chapterGate.show) { this._cinAfterGate = true; this.setData({ chapterCin: '' }); }
+        else this._measureCin();
+      }
     });
+  },
+  /** 原型章节开场:章名和第一段先停在屏心,其余先藏着,再升回阅读位。只过渡 transform / opacity。 */
+  _measureCin() {
+    if (this._playDisposed || this.data.chapterCin !== 'hold') return;
+    const query = this.createSelectorQuery && this.createSelectorQuery();
+    if (!query) { this._riseCin(); return; }
+    query.select('.chfull__scroll').boundingClientRect();
+    query.select('.chh').boundingClientRect();
+    query.select('.chfull__para.is-lead').boundingClientRect();
+    query.exec((res) => {
+      if (this._playDisposed || this.data.chapterCin !== 'hold') return;
+      const scroll = res && res[0], chh = res && res[1], lead = res && res[2];
+      let shift = 0;
+      if (scroll && (chh || lead)) {
+        const top = Math.min(chh ? chh.top : 1e9, lead ? lead.top : 1e9);
+        const bot = Math.max(chh ? chh.bottom : -1e9, lead ? lead.bottom : -1e9);
+        shift = Math.round(scroll.top + scroll.height / 2 - (top + bot) / 2);
+      }
+      this.setData({ cinShift: shift, cinTitleOn: true });
+      this._cinTimer = setTimeout(() => {
+        if (this._playDisposed || this.data.chapterCin !== 'hold') return;
+        this.setData({ chapterCin: 'arm' });
+        this._cinTimer2 = setTimeout(() => this._riseCin(), 50);
+      }, 900);
+    });
+  },
+  _riseCin() {
+    if (this._playDisposed) return;
+    this.setData({ chapterCin: 'rise', cinShift: 0 });
+    this._cinTimer3 = setTimeout(() => {
+      if (!this._playDisposed) this.setData({ chapterCin: '', cinShift: 0, cinTitleOn: false });
+    }, 1300);
   },
   /** 延伸阅读卡:点一下展开 / 收起。高度变了要重量一次几何(measureChapter 按 .chfull__para 对齐焦点)。 */
   toggleOptionalRead(e) {
@@ -4916,6 +4960,7 @@ Page({
     this._withLookTransition(() => this.setData({ 'chapterGate.show': false }, () => {
       this._storyStatusBar(true); this.measureChapter(); /* 门一收就是故事流:浅底主题状态栏不闪回白字 */
       if (!this.playChapterVideo()) this.playChapterAudio(true);
+      if (this._cinAfterGate) { this._cinAfterGate = false; this.setData({ chapterCin: 'hold', cinShift: 0, cinTitleOn: false }, () => this._measureCin()); }
     }));
   },
   /** 滑动核销确认:真正的核销是商家扫玩家的码,这里只是玩家侧把码亮出来并标记本次已出示。
