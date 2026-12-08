@@ -13,11 +13,11 @@
         <text class="cf__card-n">{{placed + 1}} / {{total}}</text>
         <text class="cf__card-t">{{item.label}}</text>
       </view>
-      <view class="cf__ghost {{ghost.go ? 'is-go' : ''}}" wx:if="{{ghost}}" style="{{ghost.go ? 'transform:translate(' + ghost.dx + 'rpx, 420rpx) scale(.4)' : ''}}" aria-hidden="true">{{ghost.label}}</view>
+      <view class="cf__ghost {{ghost.go ? 'is-go' : ''}}" wx:if="{{ghost}}" style="{{ghost.go ? 'transform:translate(calc(-50% + ' + ghost.dx + 'rpx), 160rpx) scale(.4)' : ''}}" aria-hidden="true">{{ghost.label}}</view>
     </view>
 
     <!-- 分类箱:点它把最上面那张放进去;里面是放进来的小标签,点一下拿回来 -->
-    <view class="cf__bins" style="grid-template-columns:repeat({{binRows.length > 3 ? 2 : binRows.length}}, 1fr)">
+    <view class="cf__bins" style="grid-template-columns:repeat({{binRows.length || 1}}, 1fr)">
       <view class="cf__bin pe pe--up" wx:for="{{binRows}}" wx:key="id" wx:for-item="bin"
             data-b="{{bin.id}}" data-bi="{{index}}" bindtap="onDropTop"
             aria-role="button" aria-label="把这一张放进「{{bin.label}}」，里面已有 {{bin.count}} 条" hover-class="cf__press" hover-stay-time="80">
