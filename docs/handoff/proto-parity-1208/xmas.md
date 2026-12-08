@@ -60,3 +60,29 @@
 - `xmas-route-picker.test.js`：入口卡一行；城市面板用例从上海换成香港（上海现在只有一条路线）。
 
 每处都在测试里写了一行原因。
+
+## 六、验证（提交 69009187 的工作树）
+
+| 命令 | 结果 |
+|---|---|
+| `npm run lint`（chengyinhub-xcx） | 通过 |
+| `bash chengyinhub-xcx/scripts/ds-hardcode-gate.sh --ci` | 通过 |
+| `bash ci/xcx-check.sh` | 通过（「全量可点击控件动作台账」那一门要先跑 `node ci/prepare-mini-artifacts.js`，它绑定当前提交） |
+| `npm run test:unit` | 19861 条：19859 通过、1 失败、1 跳过。失败的是 `A3:全部包合计 est 不超过棚线与硬上限`（brief 里说明的已知红） |
+| `node scripts/xmas/build-xmas-topics.js --check` | 通过 |
+| 原型 `tools/audit_xmas.py` | 0 problems · 0 warnings |
+
+没有做的验证：微信开发者工具里的真实渲染和像素比对；真机上的翻板、画布、`backdrop-filter`。
+
+## 七、包体积（`scripts/lib/package-graph.js` estimate，对 master）
+
+| 包 | master | 本分支 | 变化 |
+|---|---|---|---|
+| subpackageJourney | 330,069 | 299,454 | −30,615（预算 +120KB） |
+| pages/play | 1,941,641 | 1,921,501 | −20,140 |
+| pages/playkit | 750,780 | 746,626 | −4,154 |
+| subpackageRoam | 682,314 | 682,179 | −135 |
+| MAIN | 1,974,675 | 1,974,588 | −87 |
+| pages/publish、pages/publishkit | — | — | 各 +5 字节（估算跟着共享文件变，本分支没有改这两个包的文件） |
+
+没有改 `scripts/baselines/package-size.json`。新图片都在 `assets/`，不进包。
