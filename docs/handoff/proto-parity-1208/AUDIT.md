@@ -88,4 +88,5 @@ wx.vibrateShort 一次只有一下，多段图案需定时串联（flow-walk.js:
 - `npm run lint`：通过。
 - `bash chengyinhub-xcx/scripts/ds-hardcode-gate.sh --ci`：红在 playkit-musiccorner / playkit-qa 的 wxss（来自 integrate-1208 合入的 kitsA 改动，不是本车道文件）；本车道新增行均带 token 或 `/* ds-ok */`。
 - `bash ci/xcx-check.sh`：除上条外，「全量可点击控件动作台账」的 verify-mini-artifacts（生成物 sha）在本容器 master 上同样红，属环境/生成物问题。
-- 单测：tests/unit/audit-companion-look-1208.test.js 4/4；相关已有测试通过。全量结果见 PR。
+- 全量 `npm run test:unit`（修测试前）：19865 项，19861 过、3 挂；3 项都是本车道改了行为后旧断言没跟上（结算/战报连点锁的桩不回调 complete、星尘白配色改白底图、角色调用多带 look），已按新行为改测试并各写一行理由，单跑 audit-f01-1122-play 40/40、theme-map-palette-1122 10/10、xfer-games2-20261207 14/14、audit-companion-look-1208 4/4。没有见到 A3 包体积那条失败。
+- 包体积：相对 integrate-1208 只改 14 个文件、+75/−24 行，没有新增图片；pages/play 不到 +1KB，MAIN 0。
