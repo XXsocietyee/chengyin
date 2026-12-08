@@ -99,11 +99,13 @@
   border-radius: 10rpx;   /* ds-ok 原型 .d3-fill */
   background: var(--gk-ink, var(--ink));
   transform: translateX(-100%);
-  transition: transform .9s cubic-bezier(.2, .8, .2, 1);   /* 原型 .d3-fill(颜色直接换,只过渡 transform) */
+  transition: transform .9s cubic-bezier(.2, .8, .2, 1), background-color .3s ease;   /* 原型 .d3-fill:translateX 涨到 0,再淡背景色;不动画 width */
 }
 .d20__fill.is-ok { background: var(--cy-color-status-success); }
 .d20__fill.is-no { background: var(--cy-color-status-danger); }
-.d20__dc { position: absolute; top: -15rpx; bottom: -15rpx; width: 4rpx; margin-left: -2rpx; border-radius: 2rpx; background: var(--gk-ink, var(--ink)); }   /* ds-ok 原型 .d3-dc 2px / -8px */
+/* 原型 .d3-dc 过渡 left。left 每帧触发布局,改成满宽轨道 translateX */
+.d20__dc-slide { position: absolute; left: 0; top: -15rpx; bottom: -15rpx; width: 100%; transform: translateX(0%); transition: transform .4s cubic-bezier(.2, .8, .2, 1); pointer-events: none; }
+.d20__dc { position: absolute; left: 0; top: 0; bottom: 0; width: 4rpx; margin-left: -2rpx; border-radius: 2rpx; background: var(--gk-ink, var(--ink)); }   /* ds-ok 原型 .d3-dc 2px / -8px */
 .d20__dc-n { position: absolute; top: -40rpx; left: 50%; transform: translateX(-50%); font-size: var(--cy-type-body); font-weight: 800; line-height: 1; color: var(--gk-ink, var(--ink)); white-space: nowrap; font-variant-numeric: tabular-nums; }   /* ds-ok 原型 .d3-dc b 15px/800,top -21px */
 .d20__ticks { position: relative; height: 27rpx; margin-top: 17rpx; font-size: var(--cy-type-caption); font-weight: 500; line-height: 1; color: var(--gk-mute, var(--sub)); font-variant-numeric: tabular-nums; }   /* ds-ok 原型 .d3-ticks 14px / 9px */
 .d20__tick { position: absolute; top: 0; transform: translateX(-50%); }
@@ -150,4 +152,4 @@
 .d20__charge { position: absolute; left: 0; top: 0; bottom: 0; width: 100%; background: var(--gk-on); opacity: .24; transform-origin: 0 50%; transform: scaleX(0); pointer-events: none; }   /* ds-ok 原型 .d3-charge background:var(--bg)，--bg 即 --gk-on */
 .d20__charge.is-on { transform: scaleX(1); transition: transform 1.4s linear; }
 .d20__roll-t { position: relative; }
-.pk--reduced .d20__fill, .pk--reduced .d20__canvas, .pk--reduced .d20__total, .pk--reduced .d20__stage::before { transition: none; }
+.pk--reduced .d20__fill, .pk--reduced .d20__canvas, .pk--reduced .d20__total, .pk--reduced .d20__stage::before, .pk--reduced .d20__dc-slide { transition: none; }

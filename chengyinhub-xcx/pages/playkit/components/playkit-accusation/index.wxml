@@ -25,7 +25,7 @@
       <view class="ac__board pk-in" wx:if="{{boardImg || pins.length}}" aria-role="group" aria-label="{{boardAlt || '线索板'}}">
         <image wx:if="{{boardImg}}" class="ac__board-img" src="{{boardImg}}" mode="aspectFill" aria-hidden="true" />
         <view class="ac__pin" wx:for="{{pins}}" wx:key="id" style="left:{{item.x}}rpx;top:{{item.y}}rpx;--rot:{{item.rot}}deg"
-              data-i="{{index}}" bindtap="onOpenClue" aria-role="button" aria-label="线索：{{item.name}}" hover-class="ac__pin--press" hover-stay-time="80">{{item.name}}</view>
+              data-i="{{index}}" bindtap="onOpenClue" aria-role="button" aria-label="线索：{{item.name}}" hover-class="ac__pin--press" hover-stay-time="80"><view class="ac__pin-t">{{item.name}}</view></view>
       </view>
       <view class="ac__intro" wx:for="{{intro}}" wx:key="index" wx:if="{{item.kind === 'text'}}">{{item.text}}</view>
 
@@ -49,9 +49,9 @@
         </view>
         <!-- 圆点 + 右下角箭头压在卡组底部(原型 .flipctl 在卡下;这里叠在卡上,底栏之上一定露得出来) -->
         <view class="ac__ctl" wx:if="{{suspects.length > 1}}">
-          <view class="ac__arrow" catchtap="onFlipPrev" aria-role="button" aria-label="上一位" hover-class="ac__press" hover-stay-time="80"><cy-icon name="back" size="32" /></view>
+          <view class="ac__arrow" catchtap="onFlipPrev" aria-role="button" aria-label="上一位" hover-class="ac__press" hover-stay-time="80"><cy-icon name="back" size="38" /></view>
           <view class="ac__dots" aria-hidden="true"><view class="ac__dot {{index === cur ? 'is-on' : ''}}" wx:for="{{suspects}}" wx:key="id"></view></view>
-          <view class="ac__arrow" catchtap="onFlipNext" aria-role="button" aria-label="下一位" hover-class="ac__press" hover-stay-time="80"><cy-icon name="chevron-right" size="32" /></view>
+          <view class="ac__arrow" catchtap="onFlipNext" aria-role="button" aria-label="下一位" hover-class="ac__press" hover-stay-time="80"><cy-icon name="chevron-right" size="38" /></view>
         </view>
       </view>
     </block>

@@ -11,17 +11,30 @@ const ROOT = path.resolve(__dirname, '../..')
 const DIR = path.join(ROOT, 'pages/play/components/chapter-flip')
 const read = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8')
 const G = require('../../pages/play/components/chapter-flip/gates.js')
-const { buildFinale } = require('../../pages/play/utils/chapter-flip-data.js')
+const { buildFinale, sheetFrom } = require('../../pages/play/utils/chapter-flip-data.js')
 
-test('每种外观一道门:星尘三棱锥 / 城市站牌点阵 / 纸本毛笔 + 石印 / 末世雾 / 圣诞针织面;老主题仍是圆点', () => {
+test('每种外观一道门:星尘三棱锥 / 城市站牌点阵 / 纸本折信 + 印 / 末世雾 / 圣诞针织面;四档不掉回圆点;老主题仍是圆点', () => {
   assert.equal(G.variantFor({ style: 'STARDUST' }), 'pyramid')
+  assert.equal(G.variantFor({ style: ' stardust ' }), 'pyramid')
   assert.equal(G.variantFor({ style: 'STARDUST', palette: 'XMAS' }), 'knit')
   assert.equal(G.variantFor({ style: 'CYBER', palette: 'WHITE' }), 'board')
+  assert.equal(G.variantFor({ style: 'cyber' }), 'board')
   assert.equal(G.variantFor({ style: 'PAPER' }), 'brush')
+  assert.equal(G.variantFor({ style: ' PAPER ' }), 'brush')
   assert.equal(G.variantFor({ style: 'SURVIVAL' }), 'fog')
+  assert.equal(G.variantFor({ style: 'Survival' }), 'fog')
+  for (const style of ['STARDUST', 'PAPER', 'SURVIVAL', 'CYBER']) assert.notEqual(G.variantFor({ style }), 'dots', style)
   assert.equal(G.variantFor({ style: 'PAPER', legacy: true }), 'dots')
   assert.equal(G.variantFor(null), 'dots')
+  assert.equal(G.variantFor({}), 'dots')
+  assert.equal(G.variantFor({ style: '  ' }), 'dots')
   assert.deepEqual([1, 9, 10, 12, 20, 35].map(G.chineseNo), ['一', '九', '十', '十二', '二十', '三十五'])
+  const wxml = read('pages/play/components/chapter-flip/index.wxml')
+  assert.match(wxml, /class="cfp/)
+  assert.match(wxml, /fold__seal/)
+  assert.match(wxml, /class="fog/)
+  assert.match(wxml, /class="bd /)
+  assert.match(read('pages/play/components/chapter-flip/index.wxss'), /\.cf__knit \{[^}]*transform-origin: 50% 100%;/)
 })
 
 test('站牌点阵:真 5×7 字面,亮格 + 暗格 = 两位数 70 格;居中', () => {
@@ -103,6 +116,36 @@ test('通关纪念卡:有外观才出(老主题仍是银色标志);数据只写�
   assert.match(read('pages/play/index.wxml'), /mode="finale" faces="\{\{finale\.faces\}\}" info="\{\{finale\.info\}\}" look="\{\{finale\.look\}\}" card="\{\{finale\.card\}\}"/)
 })
 
+test('结算单:分数条、评语、成就、外观收藏;没传的槽留空,不编占位句', () => {
+  const empty = sheetFrom({}, {})
+  assert.equal(empty.show, false)
+  assert.equal(empty.score, null)
+  assert.equal(empty.line, '')
+  assert.equal(empty.who, '')
+  assert.deepEqual(empty.achievements, [])
+  assert.deepEqual(empty.keeps, [])
+  const full = sheetFrom({ score: 80, max: 100, line: '走得稳', who: '白袜', achievements: ['一次答对'], keeps: ['外滩', '南京路'] }, {}, 'board')
+  assert.equal(full.score.total, '80')
+  assert.equal(full.score.of, '分 / 100')
+  assert.equal(full.score.w, '80.0%')
+  assert.equal(full.kind, 'ticket')
+  assert.equal(full.who, '白袜')
+  assert.deepEqual(full.achievements, ['一次答对'])
+  assert.equal(sheetFrom({ keeps: ['甲'] }, {}, 'brush').kind, 'paper')
+  assert.equal(sheetFrom({ keeps: ['甲'] }, {}, 'fog').kind, 'pin')
+  assert.equal(sheetFrom({ keeps: ['甲'] }, {}, 'pyramid').kind, 'token')
+  assert.equal(sheetFrom({ keeps: ['甲'] }, {}, 'knit').kind, 'token')
+  assert.equal(sheetFrom({ bars: [{ v: '3/5', k: '分' }] }).score.of, '分 / 5')
+  assert.equal(sheetFrom({}, { stats: [{ v: '9', k: '站' }] }).score, null)
+  const wxml = read('pages/play/components/chapter-flip/index.wxml')
+  assert.doesNotMatch(wxml, /没有分数|没有评语|没有成就|没有收藏/)
+  assert.match(wxml, /class="rc__score"/)
+  assert.match(wxml, /class="rc__say"/)
+  assert.match(wxml, /class="rc__chips"/)
+  assert.match(wxml, /class="stamprow"/)
+  assert.match(wxml, /keep--\{\{sheet\.kind\}\}/)
+})
+
 function loadCard(clock) {
   const src = fs.readFileSync(path.join(DIR, 'card.wxs'), 'utf8')
   const module = { exports: {} }
@@ -117,12 +160,18 @@ function view() {
 }
 const ry = (v) => Number(/rotateY\((-?[\d.]+)deg\)/.exec(v.card.style.transform)[1])
 
-test('card.wxs:转着落下来停在正面;轻点翻到背面;拖动按惯性落到最近一面;减动效直接到位;只写 transform / background-position', () => {
+test('card.wxs:进场 rotateY(-540) 用只过渡 transform 的弹簧曲线;轻点翻到背面;拖动按惯性落到最近一面;减动效直接到位;只写 transform / background-position', () => {
+  const css = read('pages/play/components/chapter-flip/index.wxss').replace(/\/\*[\s\S]*?\*\//g, '')
+  const spin = css.match(/\.cfs__spin \{[^}]*\}/)[0]
+  assert.match(spin, /transform:\s*rotateY\(-540deg\)/)
+  assert.match(spin, /transition:\s*transform\s+1s\s+cubic-bezier\(\.19,\s*2\.1,\s*\.2,\s*\.8\)/)
+  assert.doesNotMatch(spin, /transition:[^;]*opacity|transition:\s*all/)
+  assert.match(css, /\.cfs__wrap\.is-in \.cfs__spin \{[^}]*transform:\s*rotateY\(0deg\)/)
   const clock = { t: 0 }, C = loadCard(clock), v = view()
   const run = (n) => { for (let i = 0; i < n && v.frames.length; i++) { clock.t += 16; v.frames.shift()() } }
   C.arm(true, false, v.ins, { getDataset: () => ({ rm: false }) })
-  run(1); assert.ok(ry(v) < -400, '从背面多转一圈半起')
-  run(600); assert.equal(ry(v), 0, '落到正面')
+  assert.equal(ry(v), 0, '交互层停在正面,-540 在外层 CSS')
+  assert.equal(v.frames.length, 0, '进场不逐帧转')
   const touch = (x) => ({ touches: [{ clientX: x, clientY: 300 }], currentTarget: { dataset: {} }, instance: { getBoundingClientRect: () => ({ left: 0, top: 0, width: 300, height: 420 }) } })
   C.start(touch(100), v.ins); C.end(touch(100), v.ins)
   assert.deepEqual(v.calls, ['onCardFlip'])

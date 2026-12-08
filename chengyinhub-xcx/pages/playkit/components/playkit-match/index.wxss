@@ -85,12 +85,12 @@
  * 连线是高亮色 2.5px。行距 10px,两列同一行高。 */
 .ma { color: var(--gk-ink); }
 .ma__prompt { font-weight: 700; line-height: 1.4; letter-spacing: -.005em; color: var(--gk-ink); padding-right: 58rpx; } /* ds-ok 原型 .gk__t */
-.ma__cols { margin-top: 27rpx; }                                     /* ds-ok 原型 14px */
-.ma__col { gap: 19rpx; }                                             /* ds-ok 原型 10px */
+.ma__cols { margin-top: 27rpx; align-items: stretch; }                /* ds-ok 原型 14px;两列拉成一样高 */
+.ma__col { gap: 19rpx; align-self: stretch; }                        /* ds-ok 原型 10px */
 .ma__gutter { width: 108rpx; }                                       /* ds-ok 原型 grid gap 56px */
-.ma__card, .ma__card--r { min-height: 88rpx; padding: 15rpx 19rpx; border: 0; border-radius: var(--gk-tr); background: rgba(var(--gk-ink-rgb, 242,242,240), .08); box-shadow: none; justify-content: center; text-align: center; } /* ds-ok 原型连线条目 8% 墨底;圆角读 --gk-tr */
-.ma__t { font-weight: 500; line-height: 1.3; color: var(--gk-ink); text-align: center; }
-.ma__card.is-sel { background: var(--gk-hi); box-shadow: var(--gk-sel-sh, none); }
+.ma__card, .ma__card--r { height: auto; flex: 1 1 auto; min-height: 88rpx; padding: 15rpx 19rpx; border: 0; border-radius: var(--gk-tr); background: rgba(var(--gk-ink-rgb, 242,242,240), .08); box-shadow: none; justify-content: center; text-align: center; transform: scale(1); transition: background .2s, transform .2s; } /* ds-ok 原型连线条目 8% 墨底;圆角读 --gk-tr;选中只动 transform */
+.ma__t { display: block; overflow: visible; font-weight: 500; line-height: 1.3; color: var(--gk-ink); text-align: center; }
+.ma__card.is-sel { background: var(--gk-hi); box-shadow: var(--gk-sel-sh, none); transform: scale(1.03); } /* 原型 .mt__i.sel */
 .ma__card.is-sel .ma__t { color: var(--gk-on); }
 .ma__card.is-paired { box-shadow: inset 0 0 0 4rpx var(--gk-hi); }  /* ds-ok 原型 .mt__i.done 2px */
 .ma__lines .ma__line { height: 5rpx; background: var(--gk-hi); }               /* ds-ok 原型 stroke 2.5px */
@@ -98,3 +98,4 @@
 .ma__fb { margin-top: 31rpx; padding: 0 15rpx; border-radius: 0; background: transparent; font-weight: 500; line-height: 1.6; text-align: center; color: var(--gk-ink); } /* ds-ok 原型 .gres */
 .ma__fb.is-ok, .ma__fb.is-no { background: transparent; color: var(--gk-ink); }
 .ma__fb-m { display: block; margin: 8rpx auto 19rpx; }
+.ma--reduced .ma__card { transition: none; }

@@ -47,7 +47,7 @@
   font-weight: 500;
   line-height: 1.4;
   color: var(--sub);
-  transition: background .18s ease, color .18s ease;
+  transition: background .2s ease, color .2s ease, transform .15s ease;
 }
 .br__opt--first { border-top: 1rpx solid var(--soft); }
 .br__k {
@@ -83,7 +83,7 @@
 .br__story { flex: none; display: block; line-height: 1.7; color: var(--gk-mute); margin-bottom: 23rpx; } /* ds-ok 原型 .gk__p 15px/1.7 · 12px */
 .br__opt.is-on { background: var(--gk-hi); color: var(--gk-on); font-weight: 600; box-shadow: var(--gk-sel-sh, none); }
 .br__opt.is-on .gk-opt__i { box-shadow: inset 0 0 0 12rpx var(--gk-on); } /* ds-ok 原型 6px 粗环 */
-.br__opt.is-off { opacity: .55; }
+.br__opt.is-off { opacity: 1; }
 .br__end { display: none; }
-.br__opt { min-height: 108rpx; padding: 23rpx 31rpx; gap: 23rpx; border-bottom: 0; border-radius: var(--gk-tr); background: var(--gk-tile); color: var(--gk-ink); box-shadow: var(--gk-opt-sh, none); } /* ds-ok 原型 .opt 56px / 12 16 */
+.br__opt { min-height: 108rpx; padding: 23rpx 31rpx; gap: 23rpx; line-height: 1.45; border-bottom: 0; border-radius: var(--gk-tr); background: var(--gk-tile); color: var(--gk-ink); box-shadow: var(--gk-opt-sh, none); } /* 原型 .opt 56px / 12 16 / 15px/1.45 */
 .br__opt--first { border-top: 0; }
