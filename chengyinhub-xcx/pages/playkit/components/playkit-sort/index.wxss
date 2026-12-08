@@ -80,3 +80,29 @@
 .so__fb-m { transition: opacity .45s; }
 .so__fb.is-fade, .so__fb-m.is-fade { opacity: 0; }                  /* 原型 .gres.bad 2.2s 后 .fade */
 .so__fb-m { display: block; margin: 8rpx auto 19rpx; }              /* ds-ok 原型 .gmark--d */
+
+/* ===== 2026-12-08 第二轮:逐值核对原型 390×844 计算样式(games.css .srt* / .gres / .gk-won + gameskin.css),kitsA 车道 =====
+ * 字号改读台面给的原型档(--gk-fs-*:题 18px、行 14.5px、序号 15px);↑↓ 17px;行的边只在纸本 / 白配色有(--gk-row-sh),星尘行顶高光只属于选项;
+ * 首行 ↑ / 末行 ↓ 原型不置灰;结果块 = .gres(上 16px,记号 4/10px,一句 2/8/6px);
+ * 内嵌:卡里只留原型那几道距离(列距 0、按钮上 18px),结果块在按钮下面,判对 750ms 后收成「眉标 + 排序全对 + 结果块」。 */
+.so__prompt { font-size: var(--gk-fs-t, var(--cy-type-section-title)); }
+.so__no { font-size: var(--gk-fs-num, var(--cy-type-body)); font-family: var(--gk-num-font, inherit); } /* 原型:末世 / 城市的序号用等宽 */
+.so__label { font-size: var(--gk-fs-row, var(--cy-type-body)); }
+.so__ar { font-size: 33rpx; }                                        /* ds-ok 原型 .srt__b button 17px */
+.so__row { box-shadow: var(--gk-row-sh, none); }
+.so__mv--off { opacity: 1; }                                         /* 原型两颗钮一直是亮的,到头了点了不动 */
+.so__res { margin-top: 31rpx; transition: opacity .45s; }            /* ds-ok 原型 .gres 16px;.gres.fade opacity .45s */
+.so__res.is-fade { opacity: 0; }
+.so__res-b { display: flex; flex-direction: column; align-items: center; text-align: center; animation-duration: .4s; } /* 原型 gkIn .4s;复用 play-surface 的 pk-in,不加关键帧 */
+.so__res .so__fb-m { margin: 8rpx 0 19rpx; }                         /* ds-ok 原型 .gmark--d 4px 0 10px */
+.so__res .so__fb { margin: 4rpx 15rpx 12rpx; padding: 0; max-width: 577rpx; font-size: var(--gk-fs-res, var(--cy-type-body)); } /* ds-ok 原型 .gres__t 2px 8px 6px / 300px / 14.5px */
+.so--reduced .so__res, .so__res--reduced { transition: none; }
+.so--reduced .so__res-b, .so__res--reduced .so__res-b { animation: none; }
+.so--in { gap: 0; }
+.so--in .so__row.is-right { background: var(--gk-tile); }            /* 原型判对后行不变色:绿在记号和抖点波上 */
+.so--in .so__row.is-right .so__no { color: var(--gk-hi); }
+.g-btn.gk-btn.so__cta--in { margin-top: 35rpx; }                     /* ds-ok 原型 .acts 18px */
+.so--in.so--won .so__prompt, .so--in.so--won .so__list, .so--in.so--won .pk-cd { display: none; } /* 原型 .gk.gk-won>*:not(.gk__k):not(.gres):not(.gk-won__a) */
+.so__won-a { margin: 4rpx 0 8rpx; font-size: var(--gk-fs-t, var(--cy-type-section-title)); font-weight: 700; line-height: 1.4; color: var(--gk-ink); text-align: left; } /* ds-ok 原型 .gk-won__a 2px 0 4px,18px */
+.so__res--won { margin-top: 19rpx; }                                 /* ds-ok 原型 .gk-won .gres 10px */
+.so__res--won .so__fb { font-size: var(--gk-fs-opt, var(--cy-type-body)); } /* 原型 .gk-won .gres__t 15px / 1.6 */

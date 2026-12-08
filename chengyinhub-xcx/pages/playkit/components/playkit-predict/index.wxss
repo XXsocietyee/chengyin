@@ -5,7 +5,6 @@
 .pd__l { flex: 1; min-width: 0; }
 .pd__m { margin-left: 12rpx; font-size: var(--cy-type-label); color: var(--gk-mute); }
 .opt--sel .pd__m { color: var(--gk-on); }
-.opt--locked { opacity: .55; }
 
 /* 选择行:games.css 后写的 .gk .opts 行距 14px。行高 56px、内距 12/16、圆点 20px 按原型 .opt,px×750/390。
    过渡只留 background / transform / opacity。 */
@@ -18,17 +17,26 @@
   padding: 23rpx 31rpx;                  /* ds-ok 原型 12px 16px */
   gap: 23rpx;                            /* ds-ok 原型 12px */
   box-shadow: var(--gk-opt-sh, none);    /* 星尘行顶 1px 高光(gk-looks.wxss 逐外观给) */
-  transition: background .2s ease, opacity .3s ease, transform var(--liq-out, .5s cubic-bezier(.3, 2, .45, 1));
+  transition: background .2s ease, color .2s ease, box-shadow .25s ease, transform var(--liq-out, .5s cubic-bezier(.3, 2, .45, 1));   /* 原型 gameskin.css:66 background .2s, color .2s, box-shadow .25s;transform 是松手回弹 */
 }
 .pd .opt--sel { box-shadow: var(--gk-sel-sh, none); }   /* 原型选中行光晕 0 6px 22px */
-.pd .opt--press { transform: scale(.975, .96); transition: transform var(--liq-in, .14s cubic-bezier(.2, .8, .3, 1)); }
+.pd .opt--press { transform: scale(.975, .96); transition: background .2s ease, color .2s ease, box-shadow .25s ease, transform var(--liq-in, .14s cubic-bezier(.2, .8, .3, 1)); }
 .pd .opt__i {
   width: 38rpx;                          /* ds-ok 原型 20px */
   height: 38rpx;
-  transition: background .2s ease, opacity .2s ease;
+  transition: background .2s ease, box-shadow .2s ease, transform .35s cubic-bezier(.3, 1.8, .5, 1);   /* 原型 .opt i box-shadow .2s, background .2s;选中那一下圆点弹一下(原型 v4.css .opt.sel i pop2 .35s cubic-bezier(.3,1.8,.5,1)) */
 }
+/* 圆点弹一下(原型 games.css pop2:从 .6 起,过冲到 1.12 再落回 1):先无过渡缩到 .6,下一拍带过冲曲线放回 —— 类切换 + transform 过渡,不加关键帧 */
+.pd .pd__i--pop { transform: scale(.6); transition: none; }
+/* 选项入场(原型 v4.css optIn:从下 16px、.97、透明起,.5s cubic-bezier(.22,1.2,.36,1),逐行晚 50ms):
+   pd--pre 无过渡摆到起点,下一拍换 pd--in 过渡回原位,走完摘掉(之后按压 / 选中用上面那套过渡)。减少动态不走这一段。 */
+.pd--pre .opt { opacity: 0; transform: translateY(31rpx) scale(.97); transition: none; }
+.pd--in .opt { transition: opacity .5s cubic-bezier(.22, 1.2, .36, 1), transform .5s cubic-bezier(.22, 1.2, .36, 1); }
+.pd--in .opt:nth-child(2) { transition-delay: .05s; }
+.pd--in .opt:nth-child(3) { transition-delay: .1s; }
+.pd--in .opt:nth-child(4) { transition-delay: .15s; }
 .pd.gk--reduced .opt, .pd.gk--reduced .opt__i { transition: none; }
-.pd.gk--reduced .opt--press { transform: none; }
+.pd.gk--reduced .opt--press, .pd.gk--reduced .pd__i--pop { transform: none; }
 
 /* 判定记号(原型 .gmark--d:点阵里显出的 56px 勾 / 叉,外距 4px 0 10px)+ 按压回弹(原型 spring.js LIQ_PRESS:
    宽过 200px 的钮压到 .975 / .96,松手带一点过冲弹回;时长与曲线读台面的 --liq-in / --liq-out) */

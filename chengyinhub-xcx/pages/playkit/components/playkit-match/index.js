@@ -62,6 +62,9 @@ function pairLines(pairs, anchors, origin, freshKey) {
   }).filter(Boolean);
 }
 
+/** 原型 gameApi.ok:判对 750ms 后内嵌卡收起(games.js setTimeout(…, 750)) */
+const WON_MS = 750;
+
 /** 连满才让提交:左右一一对应,少一条服务端不收,按钮亮着也没意义。 */
 function canSubmit(pairedCount, total) {
   return total > 0 && pairedCount >= total;
@@ -89,7 +92,8 @@ Component({
     selectedSide: '',
     pairedCount: 0,
     total: 0,
-    verdict: '',          // '' 未判 / 'ok' 通过 / 'no' 判错
+    verdict: '',          // '' 未判 / 'ok' 通过 / 'no' 判错 / 'inc' 没连满就点了确认(原型「还有没连上的」,不经服务端)
+    won: false,           // 内嵌判对后收起(原型 gk-won):只留眉标、「连线全对」和结果块
     lines: [],
     submitting: false,
     cooldownLeft: 0,
@@ -102,12 +106,13 @@ Component({
       this.setData({ submitting: false });
     },
     'show, left, right': function (show, left, right) {
-      if (!show) { this._configSignature = ''; if (this.data.submitting) this.setData({ submitting: false }); return; }
+      if (!show) { this._configSignature = ''; this._clearWon(); if (this.data.submitting || this.data.won) this.setData({ submitting: false, won: false }); return; }
       // 服务端回流会把同值的题面数组再赋一遍:题面没变就不重置台面(与停表 / typein 的签名同口径)
       const signature = JSON.stringify([left, right]);
       if (signature === this._configSignature) return;
       this._configSignature = signature;
-      if (this.data.submitting) this.setData({ submitting: false });
+      this._clearWon();
+      if (this.data.submitting || this.data.won) this.setData({ submitting: false, won: false });
       this._paintPairs([], '', left, right);
       const stage = this.selectComponent('#cy-play-stage');
       if (stage) stage.begin();
@@ -125,6 +130,7 @@ Component({
         if (fresh || this.data.submitting || this.data.cooldownLeft) this.setData({ verdict: 'ok', submitting: false, cooldownLeft: 0, cooldownPct: 0, fbFade: false });
         // 判对:台面画一次彩色点阵波 + 彩虹圈(原型 api.ok → ditherWave);只在刚交完这一次画
         if (fresh && this._submitted) { gkResult.judge(this, false); }
+        this._armWon(fresh && !!this._submitted && !this.data.reducedMotion);
         return;
       }
       if (seen != null && now <= seen) return;
@@ -139,8 +145,15 @@ Component({
       }
     },
   },
-  lifetimes: { detached() { clearTimeout(this._drawT); clearTimeout(this._fadeT); clearCooldown(this); } },
+  lifetimes: { detached() { clearTimeout(this._drawT); clearTimeout(this._fadeT); clearCooldown(this); this._clearWon(); } },
   methods: {
+    _clearWon() { if (this._wonT) { clearTimeout(this._wonT); this._wonT = null; } },
+    /** 判对后收起:刚交完的这一次等 750ms(原型),重进旧视图 / 减少动态直接收 */
+    _armWon(wait) {
+      if (this.data.won || this._wonT) return;
+      if (!wait) { this.setData({ won: true }); return; }
+      this._wonT = setTimeout(() => { this._wonT = null; if (this.data.verdict === 'ok') this.setData({ won: true }); }, WON_MS);
+    },
     _paintSide: paintSide,      // 纯算法出口,供单测
     _pairLines: pairLines,
     _lineFor: lineFor,
@@ -244,7 +257,15 @@ Component({
 
     onSubmit() {
       // 已通过 / 在途提交不再交:防止连点烧次数或撞「已结束」
-      if (!canSubmit(this.data.pairedCount, this.data.total) || this.data.verdict === 'ok' || this.data.passed || this.data.submitting || this.data.cooldownLeft > 0) return;
+      if (this.data.verdict === 'ok' || this.data.passed || this.data.submitting || this.data.cooldownLeft > 0) return;
+      // 原型:没连满点「确认连线」→ 红叉「还有没连上的」,2.2s 后淡掉。什么都不交(少一条服务端会整条打回),也不算一次作答
+      if (!canSubmit(this.data.pairedCount, this.data.total)) {
+        if (!(this.data.total > 0)) return;
+        clearTimeout(this._fadeT);
+        this.setData({ verdict: 'inc', fbFade: false });
+        this._fadeT = setTimeout(() => { if (this.data.verdict === 'inc') this.setData({ fbFade: true }); }, 2200);
+        return;
+      }
       this.setData({ submitting: true });
       // ★ 只报玩家连的那些,不报对错 —— 对错在服务端
       this._submitted = true;

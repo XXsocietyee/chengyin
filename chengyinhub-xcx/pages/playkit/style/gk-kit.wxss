@@ -122,6 +122,7 @@
   box-shadow: var(--gk-sel-sh, none);   /* 星尘才有光晕(原型 gameskin.css:135) */
 }
 .sbtn2--off { opacity: .55; }
+.sbtn2.pri.sbtn2--off { box-shadow: none; }   /* 原型 gameskin.css:135 .sbtn2.pri:not([disabled]) 才有光晕:禁用的主钮没有 */
 /* 按压(原型 spring.js):宽钮挤到 .975 / .96,并排的半宽钮(<200px)挤到 .93 / .9;松开过头再落定(--liq-out)。不再变淡 */
 .sbtn2--press { transform: scale(.975, .96); transition: opacity .2s ease, transform var(--liq-in, .14s ease); }
 .acts .sbtn2--press { transform: scale(.93, .9); }
@@ -137,7 +138,7 @@
 }
 .gres--fade { opacity: 0; }
 .gres__t {
-  max-width: 600rpx;
+  max-width: 577rpx;   /* ds-ok 原型 .gres__t 300px */
   margin: 4rpx 16rpx 12rpx;
   font-size: var(--cy-type-body);
   font-weight: 500;
@@ -261,7 +262,7 @@
    这里用 box-shadow 过渡代替关键帧:挂上 gk--flash 快速亮起,摘掉后慢慢退)。高度直接收,不做高度过渡(布局属性) */
 .gk { transition: box-shadow .68s ease-out; }
 .gk--flash { box-shadow: 0 0 0 6rpx rgba(52, 199, 89, .9), 0 0 80rpx rgba(52, 199, 89, .55); transition: box-shadow .22s ease-out; }   /* ds-ok 原型 gkFlash 峰值 */
-.gk--won > view:not(.gk__k):not(.gk__ic):not(.gres):not(.gk-won__a):not(.opts),
+.gk--won > view:not(.gk__k):not(.gres):not(.gk-won__a):not(.opts),
 .gk--won > image, .gk--won > text, .gk--won > slider, .gk--won > input, .gk--won > textarea { display: none; }
 .gk--won .opt:not(.opt--yes) { display: none; }
 .gk-won__a {

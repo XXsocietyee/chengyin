@@ -2,8 +2,26 @@
 //
 // 组件不持有 InnerAudioContext:音频要跨弹窗生命周期继续播(用户可能收起面板继续走路),
 // 播放器归页面,组件只把"播/停"意图往上抛,并按 position/duration 画进度。
-// 稿 47:299-47:314 的 17 根波形条高度照抄,不随机 —— 随机波形每次重渲染都在抖。
-const BAR_HEIGHTS = [16, 38, 60, 30, 52, 22, 44, 66, 36, 58, 28, 50, 20, 42, 64, 34, 24];
+// 2026-12-08 原型 music.js musicPlayer:46 根条,高 = (22 + |sin(i·.5 + r·2)|·50 + r·28)% × 44px(原来是旧稿的 17 根)。
+// 种子固定 —— 波形不表示真实响度,只要每次重渲染都一样、不抖;高度换成 rpx(44px = 85rpx)。与听歌识曲(playkit-qa)同一条公式。
+const BAR_HEIGHTS = (function () {
+  let seed = 11;
+  const r = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
+  const out = [];
+  for (let i = 0; i < 46; i++) { const pct = Math.min(100, 22 + Math.abs(Math.sin(i * 0.5 + r() * 2)) * 50 + r() * 28); out.push(Math.round(85 * pct / 100)); }
+  return out;
+}());
+const DEFAULT_HINT = '按下播放就可以继续；音乐会一直陪你走到下一站。';   // 原型 KIT.musiccorner 的 .sub.c,逐字
+
+/** 玩家页根上的 lookClass(look--stardust … look-palette--blue)→ gk-look--* gk-pal--*(style/gk-looks.wxss 认;与台面 play-stage 同一套写法)。
+ *  音乐角内嵌时不套台面,卡面自己画,所以自己带这两个类;没有外观(编辑页试玩 / 老主题)= 空,落回故事流给的那张卡。 */
+function gkLookClass(lookClass) {
+  const s = ' ' + String(lookClass || '') + ' ';
+  const look = /\slook--([a-z]+)\s/.exec(s);
+  if (!look) return '';
+  const pal = /\slook-palette--([a-z]+)\s/.exec(s);
+  return 'gk-look--' + look[1] + ' gk-pal--' + (pal ? pal[1] : 'default');
+}
 
 /** 纯函数:秒 → M:SS(歌曲长度不会到小时) */
 function formatTime(seconds) {
@@ -21,6 +39,7 @@ function litBarCount(position, duration, barCount) {
 }
 
 const reducedMotionBehavior = require('../../../../behaviors/reduced-motion.js');
+const { lookClassOfHost } = require('../../utils/gk-answer.js');
 // 2026-08-27 触感:落在播放/暂停开关上,light 档(会被反复切换,重了变吵)。
 Component({
   behaviors: [reducedMotionBehavior],
@@ -34,7 +53,7 @@ Component({
     duration:  { type: Number,  value: 0 },   // 秒
     position:  { type: Number,  value: 0 },   // 秒
     playing:   { type: Boolean, value: false },
-    hint:      { type: String,  value: '' },
+    hint:      { type: String,  value: '' },   // 2026-12-08 起不显示:说明句照原型写死(defaultHint);属性留着,分发器还在绑
   },
   data: {
     bars: BAR_HEIGHTS,
@@ -42,6 +61,14 @@ Component({
     canGo: false,   // 原型 KIT.musiccorner:按过一次播放,「继续」才亮
     timeCur: '0:00',
     timeTot: '',
+    gkLook: '',     // 内嵌时的外观类(逐外观卡面);半屏不带
+    defaultHint: DEFAULT_HINT,
+  },
+  lifetimes: {
+    attached() {
+      const cls = this.data.inline ? gkLookClass(lookClassOfHost(this)) : '';
+      if (cls !== this.data.gkLook) this.setData({ gkLook: cls });
+    },
   },
   observers: {
     'playing, position, show': function () { this._unlock(); },
@@ -58,6 +85,7 @@ Component({
     _unlock() { if (!this.data.canGo && (this.data.playing || this.data.position > 0)) this.setData({ canGo: true }); },
     _formatTime: formatTime,       // 纯算法出口,供单测
     _litBarCount: litBarCount,
+    _gkLookClass: gkLookClass,
 
     onToggle() {
       // 播放/暂停是开关型动作:轻一档就够,重了会在连续切换时变吵

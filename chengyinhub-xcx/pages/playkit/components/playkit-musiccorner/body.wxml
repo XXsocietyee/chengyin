@@ -1,7 +1,7 @@
 <!-- 玩法正文:整屏(半屏 cy-sheet)与内嵌(故事流原位)两处 include 同一份,不复制。
      2026-12-08 原型 music.js KIT.musiccorner 一比一:眉标 + 题 + 播放器(圆钮 / 曲名 + 「治愈音乐角」/ 波形即进度 / 两端时间)
      + 居中一句说明 + 「继续」主钮(按过播放才亮)。原型没有波形下面那条进度条,已撤。内嵌时这一块就是原型 .gk--inline 那张卡(--gkb-* 由故事流给)。 -->
-  <view class="mc gk-skin {{reducedMotion ? 'mc--reduced' : ''}}">
+  <view class="mc gk-skin {{gkLook ? 'mc--look ' + gkLook : ''}} {{reducedMotion ? 'mc--reduced' : ''}}">
     <view class="mc__ic gk-badge gk-badge--qa" aria-hidden="true"><view class="gk-badge__i"></view></view>
     <view class="mc__head">
       <view class="mc__k">{{eyebrow}}</view>
@@ -26,7 +26,7 @@
           <text class="mc__sub">治愈音乐角</text>
         </view>
         <view class="mc__wave">
-          <view class="mc__bar {{playing && litBars > 0 && index === litBars - 1 ? 'mc__bar--at' : (index < litBars ? 'mc__bar--on' : '')}}"
+          <view class="mc__bar {{playing && index === litBars ? 'mc__bar--at' : (index < litBars ? 'mc__bar--on' : '')}}"
                 wx:for="{{bars}}" wx:key="*this"
                 style="height:{{item || 16}}rpx"></view>
         </view>
@@ -34,7 +34,8 @@
       </view>
     </view>
 
-    <view class="mc__hint" wx:if="{{hint}}">{{hint}}</view>
+    <!-- 原型这句是玩法自己的固定说明(.sub.c),不是作者内容;页面还在传的旧句(playkit-view.js「坐下来，听完这一首」)不再显示 -->
+    <view class="mc__hint">{{defaultHint}}</view>
     <!-- 音乐角不判定通关:原型「继续」按过一次播放就亮(没有这颗按钮时玩家只能下拉关面板才走得了,实走 A25) -->
     <view class="mc__go {{canGo ? '' : 'mc__go--off'}}" bindtap="onGo"
           aria-role="button" aria-label="继续" aria-disabled="{{!canGo}}"

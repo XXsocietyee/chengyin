@@ -134,9 +134,10 @@ Component({
       }
       this._render(next);
     },
+    /** 原型「重来」:bag = d.start.slice() —— 整份预演清空,背包回到开局(不是只退一步) */
     onUndo() {
       if (this._locked() || !(this._order || []).length) return;
-      this._render(plan.undo((this._order || [])));
+      this._render([]);
     },
     onSubmit() {
       if (this._locked() || !(this._order || []).length || this.data.cooldownLeft > 0) return;

@@ -23,9 +23,14 @@ function toPercent(touchX, touchY, rect) {
   return { x: Number(x.toFixed(2)), y: Number(y.toFixed(2)) };
 }
 
-/* 原型 KIT.hidden:没中那一圈 700ms 后收掉(淡出走 .hd__ring--gone 的 opacity 过渡) */
-const RING_FADE_MS = 200;
+/* 原型 KIT.hidden:没中的那一圈,点下去 700ms 整圈收走(setTimeout(() => ring.remove(), 700),不淡出)。
+   线上要等服务端回执才知道中没中,所以钟从点下去那一刻算:回执来得早就等满 700ms,来得晚就立刻收。 */
 const RING_DROP_MS = 700;
+function ringDropDelay(tapAt, now) {
+  const waited = Number(now) - Number(tapAt);
+  if (!Number.isFinite(waited) || waited < 0) return RING_DROP_MS;
+  return Math.max(0, RING_DROP_MS - waited);
+}
 
 /** 台面里按底图原比例收一个不裁的画框,给百分比(台面开场有缩放动画,量出来的像素会变,比例不会)。 */
 function containFrame(box, img) {
@@ -67,7 +72,7 @@ Component({
          带着这样的 target 就照它画绿圈、计数,不重开一局;全找到就是「找到了」。正式游玩下发的 targets 不带这些字段。 */
       const found = (this.data.targets || []).filter(t => t && t.found && Number.isFinite(t.x) && Number.isFinite(t.y));
       if (found.length) {
-        const rings = found.map(t => ({ id: 'f' + t.id, x: t.x, y: t.y, ok: true, gone: false }));
+        const rings = found.map(t => ({ id: 'f' + t.id, x: t.x, y: t.y, ok: true }));
         this.setData({ rings, foundCount: rings.length, submitting: false });
         if (rings.length >= this.data.total) this._win();
         return;
@@ -111,6 +116,7 @@ Component({
   methods: {
     _toPercent: toPercent,      // 纯算法出口,供单测
     _containFrame: containFrame,
+    _ringDropDelay: ringDropDelay,
     onImgLoad(e) {
       const d = (e && e.detail) || {};
       this._imgSize = d.width > 0 && d.height > 0 ? { width: d.width, height: d.height } : null;
@@ -145,17 +151,14 @@ Component({
       if (!id) return;
       this.setData({ rings: (this.data.rings || []).map(r => r.id === id ? Object.assign({}, r, { ok: true }) : r) });
     },
-    /** 等判的那一圈 → 淡掉再收走(原型 setTimeout(() => ring.remove(), 700)) */
+    /** 等判的那一圈 → 点下去满 700ms 整圈收走(原型 setTimeout(() => ring.remove(), 700),不淡出) */
     _dropPending() {
       const id = this._pendingRing; this._pendingRing = null;
       if (!id) return;
       this._ringTimers = this._ringTimers || [];
       this._ringTimers.push(setTimeout(() => {
-        this.setData({ rings: (this.data.rings || []).map(r => r.id === id ? Object.assign({}, r, { gone: true }) : r) });
-      }, RING_FADE_MS));
-      this._ringTimers.push(setTimeout(() => {
         this.setData({ rings: (this.data.rings || []).filter(r => r.id !== id) });
-      }, RING_DROP_MS));
+      }, ringDropDelay(this._pendingAt, Date.now())));
     },
 
     onTapScene(e) {
@@ -173,8 +176,9 @@ Component({
         this._seq = (this._seq || 0) + 1;
         const id = 'r' + this._seq;
         this._pendingRing = id;
+        this._pendingAt = Date.now();
         const pop = !this.data.reducedMotion;
-        const ring = { id, x: p.x, y: p.y, ok: false, gone: false };
+        const ring = { id, x: p.x, y: p.y, ok: false };
         if (pop) ring.pop = true;
         this.setData({ submitting: true, rings: (this.data.rings || []).concat([ring]) });
         if (pop) this._armRing(id);

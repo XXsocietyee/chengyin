@@ -94,8 +94,17 @@ Component({
   data: { won: false, groups: [], active: -1, pop: -1, typedText: '', focused: false, cursor: 0, blankCount: 0, overLimit: false, submitting: false, verdict: '', canSubmit: false,
     poolOn: false, poolRows: [], canClear: false, howtoOpen: false, passShown: '', wrongShown: '',
     DEFAULT_HOWTO: '一格填一个字或字母；拼音不写声调，ü 用 V 代替。',
-    cooldownLeft: 0, cooldownPct: 0 },
+    cooldownLeft: 0, cooldownPct: 0,
+    errFade: false, errGone: false },   // 判错那一块(原型 .gres.bad):2.2s 开始淡、2.7s 收掉
   observers: {
+    /* 原型 gameApi.bad:setTimeout(fade, 2200) / setTimeout(remove, 2700)。每判一次错重新计时;换了状态(改字 / 答对)立刻收。 */
+    verdict(value) {
+      clearTimeout(this._errT1); clearTimeout(this._errT2);
+      if (this.data.errFade || this.data.errGone) this.setData({ errFade: false, errGone: false });
+      if (value !== 'no') return;
+      this._errT1 = setTimeout(() => this.setData({ errFade: true }), 2200);
+      this._errT2 = setTimeout(() => this.setData({ errGone: true }), 2700);
+    },
     feedback(value) {
       const passShown = stripLeadingHandMark(value);
       if (passShown !== this.data.passShown) this.setData({ passShown });
@@ -178,7 +187,7 @@ Component({
       }
     },
   },
-  lifetimes: { detached() { clearCooldown(this); this._clearPop(); clearTimeout(this._wonT); } },
+  lifetimes: { detached() { clearCooldown(this); this._clearPop(); clearTimeout(this._wonT); clearTimeout(this._errT1); clearTimeout(this._errT2); } },
   methods: {
     onToggleHowto() { this.setData({ howtoOpen: !this.data.howtoOpen }); },
     onOpenReference() {

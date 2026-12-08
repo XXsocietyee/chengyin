@@ -1,4 +1,5 @@
 @import "/pages/playkit/style/play-surface.wxss";
+@import "/pages/playkit/style/gk-kit.wxss";
 
 /* cy-playkit-accusation · 指认结案(UG-03/04,照 moregames.css .mg-ac,px × 750/390 = rpx)。
    问答暗版皮肤;弹窗 / 卡片的底、圆角、切角、字体读主题外观 --lk-*,没有外观时落回玩家弹层 token。只动 transform / opacity,不新增关键帧。 */
@@ -193,3 +194,39 @@
 .ac-cl__p { margin-top: 12rpx; font-family: inherit; font-size: var(--cy-type-body); color: var(--gk-mute, var(--sub)); }
 .ac--reduced .ac__pin, .ac--reduced .ac__arrow, .ac--reduced .ac__ghost, .ac--reduced .ac__go, .ac--reduced .ac__vb, .ac--reduced .ac__end-btn { transition: none; }
 .ac--reduced .ac__vb { opacity: 1; transform: none; }
+
+/* ===== 2026-12-08 第二轮:逐值核对原型 390×844 计算样式(moregames.css .mg-ac* / .mg-pop / .mg-cf* / .mg-cl* + gameskin.css),kitsA 车道 =====
+ * ① 内嵌 = 一张玩法卡(原型 .gk--inline):内距 20/18px,卡面 / 圆角 / 边饰走 gk-kit.wxss 的 .gk--inl(读台面外观类给的 --gki-*),眉标 .gk__k、角标 .gk__ic;
+ *    卡里只留原型那几道距离(列距 0;底栏上 14px,排在卡里)。
+ * ② 卡里 --popc = --card = 卡底色(gameskin.css:40):便签、嫌疑人卡、头像圈都是卡底色,不是弹层底;图钉 = 高亮色。
+ * ③ 弹窗在卡外:主钮 = 世界墨色底 + 世界底色字(原型 .sbtn2.pri 15.5px/600),「收起」= 中性灰 16%;字色读外观 --lk-*。
+ * ④ 字号逐值:便签 12、引子 / 证词 / 副句 14、指错 13、名字 17、头像字 20、无图首字 40、确认标题 22 / 头像字 26、结局段 15、继续 15.5px。
+ * ⑤ 卡组底部只有「下一位」一颗箭头,圆点靠左(原型 .mg-ac__ctl)。 */
+.ac--card { position: relative; padding: 38rpx 35rpx; gap: 0; }      /* ds-ok 原型 .gk--inline 20px 18px */
+.ac__q { font-size: var(--gk-fs-t, var(--cy-type-section-title)); }
+.ac__pin { max-width: 231rpx; padding: 12rpx 15rpx; background: var(--gk-card, var(--lk-pop, var(--cy-comp-sheet-player-bg))); color: var(--gk-ink, var(--ink)); font-size: var(--gk-fs-sh, var(--cy-type-caption)); } /* ds-ok 原型 120px / 6px 8px / 12px,底 --popc = 卡底色 */
+.ac__pin::before { top: -8rpx; width: 13rpx; height: 13rpx; margin-left: -6rpx; background: var(--gk-hi, var(--lk-a, var(--accent))); } /* ds-ok 原型图钉 7px,--acc */
+.ac__intro { font-size: var(--gk-fs-btn, var(--cy-type-body)); }
+.ac__err { font-size: 25rpx; }                                       /* ds-ok 原型 .mg-ac__err 13px */
+.ac__fcard { background: var(--gk-card, var(--lk-pop, var(--cy-comp-sheet-player-bg))); }
+.ac__cov--none { font-size: 77rpx; }                                 /* ds-ok 原型 .mg-ac__cov--none 40px */
+.ac__av { border-color: var(--gk-card, var(--lk-pop, var(--cy-comp-sheet-player-bg))); font-size: 38rpx; } /* ds-ok 原型 20px;描边 = 卡底色 */
+.ac__name { font-size: 33rpx; }                                      /* ds-ok 原型 .mg-ac__name 17px */
+.ac__role { font-size: var(--gk-fs-k, var(--cy-type-label)); }
+.ac__testi { font-size: var(--gk-fs-btn, var(--cy-type-body)); }
+.ac__bar--in { margin-top: 27rpx; }                                  /* ds-ok 原型 .mg-ac__bar 14px */
+.ac__ghost, .ac__bar .ac__go { font-size: var(--gk-fs-btn, var(--cy-type-body)); clip-path: var(--gk-clip, none); }
+.ac__ghost { box-shadow: var(--gk-opt-sh, none); }                   /* 行顶高光只有星尘有(原型 gameskin.css:134) */
+.ac__end-art { margin-bottom: 42rpx; }                               /* ds-ok 原型 .mg-ac__art 22px */
+.ac__vs { font-size: var(--gk-fs-opt, var(--cy-type-body)); }
+.ac__vb .ac__end-btn { font-size: var(--gk-fs-res-q, var(--cy-type-body)); clip-path: var(--gk-clip, none); }
+.ac-cf__panel { color: var(--lk-ink, var(--gk-ink, var(--cy-comp-sheet-player-text))); }
+.ac-cf__ava { font-size: 50rpx; }                                    /* ds-ok 原型 .mg-cf__ava 26px */
+.ac-cf__title { font-size: 42rpx; }                                  /* ds-ok 原型 .mg-cf__t 22px */
+.ac-cf__sub, .ac-cl__p { font-size: var(--gk-fs-btn, var(--cy-type-body)); color: var(--lk-mute, var(--gk-mute, var(--cy-comp-sheet-player-text-secondary))); }
+.ac-cf__btn, .ac-cf__ghost { font-size: var(--gk-fs-res-q, var(--cy-type-body)); font-weight: 600; }
+.ac-cf__btn { background: var(--lk-ink, var(--gk-ink, #F2F2F0)); color: var(--lk-bg, #0A0A0A); } /* ds-ok 原型弹窗主钮 --ink 底 / --bg 字(无外观兜底 = 原型星尘值) */
+.ac-cf__ghost { background: rgba(127, 127, 127, .16); color: var(--lk-ink, var(--gk-ink, var(--ink))); } /* ds-ok 原型 .sbtn2 */
+.ac-cf__text { font-size: var(--gk-fs-btn, var(--cy-type-body)); color: var(--lk-mute, var(--gk-mute, var(--sub))); }
+.ac-cl__h { font-size: var(--gk-fs-t, var(--cy-type-section-title)); }
+.ac-cl__t { font-size: var(--gk-fs-in, var(--cy-type-card-title)); }

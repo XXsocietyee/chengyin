@@ -30,6 +30,8 @@ function markedIds(sides) {
 }
 
 const { holdSubmit, releaseSubmit } = require('../../utils/submit-hold.js');
+/** 原型 gameApi.ok:判对 750ms 后内嵌卡收起(games.js setTimeout(…, 750)) */
+const WON_MS = 750;
 
 Component({
   behaviors: [reducedMotionBehavior],
@@ -49,10 +51,11 @@ Component({
     sides: [],
     markedCount: 0,
     verdict: '',        // '' 未判 / 'ok' 通过 / 'no' 判错
+    won: false,         // 内嵌判对后收起(原型 gk-won):只留眉标和「时间轴对照 · 全标对了」
   },
   observers: {
     'show, left, right': function (show, left, right) {
-      if (!show) { this._configSignature = ''; return; }
+      if (!show) { this._configSignature = ''; this._clearWon(); if (this.data.won) this.setData({ won: false }); return; }
       // 服务端回流会把同值的题面再赋一遍:题面没变就不重置台面
       const signature = JSON.stringify([left, right]);
       if (signature === this._configSignature) return;
@@ -60,7 +63,9 @@ Component({
       // 交过就按服务端记的上一次标法摆(重进页面也在);没交过从空白开始
       const sides = paint(left, right, this.data.attempts > 0 ? this.data.lastMarked : []);
       const verdict = this.data.attempts > 0 ? (this.data.passed ? 'ok' : (this.data.finished ? 'no' : '')) : '';
-      this.setData({ sides, markedCount: markedIds(sides).length, verdict });
+      this._clearWon();
+      // 一打开就是标对过的旧视图:直接是收起的样子,不等 750ms
+      this.setData({ sides, markedCount: markedIds(sides).length, verdict, won: verdict === 'ok' });
       const stage = this.selectComponent('#cy-play-stage');
       if (stage) stage.begin();
     },
@@ -75,11 +80,19 @@ Component({
       if (!passed) { gkResult.judge(this, true); }
       // 判对:台面画一次彩色点阵波(原型 api.ok → ditherWave);只在刚交完这一次画,重进旧视图不画
       else if (fresh && this._submitted && stage && stage.ring) stage.ring(false);
+      if (passed) this._armWon(fresh && !!this._submitted && !this.data.reducedMotion);
     },
   },
   // L02-157 / L02-159: 卸载时清掉守卫与演出定时器
-  lifetimes: { detached() { releaseSubmit(this); } },
+  lifetimes: { detached() { releaseSubmit(this); this._clearWon(); } },
   methods: {
+    _clearWon() { if (this._wonT) { clearTimeout(this._wonT); this._wonT = null; } },
+    /** 判对后收起:刚交完的这一次等 750ms(原型),重进旧视图 / 减少动态直接收 */
+    _armWon(wait) {
+      if (this.data.won || this._wonT) return;
+      if (!wait) { this.setData({ won: true }); return; }
+      this._wonT = setTimeout(() => { this._wonT = null; if (this.data.verdict === 'ok') this.setData({ won: true }); }, WON_MS);
+    },
     _paint: paint,          // 纯算法出口,供单测
     _markedIds: markedIds,
 

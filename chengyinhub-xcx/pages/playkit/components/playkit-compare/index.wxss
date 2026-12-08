@@ -25,3 +25,11 @@
 .cp__fb.is-ok { background: rgba(52, 199, 89, .2); }                 /* ds-ok 原型 .mg-fb.is-ok */
 .cp__fb.is-no { background: rgba(255, 59, 48, .16); }                /* ds-ok 原型 .mg-fb.is-no */
 .so--reduced .cp__row, .so--reduced .cp__time { transition: none; }
+
+/* ===== 2026-12-08 第二轮:逐值核对原型 390×844 计算样式(moregames.css .mg-cp* / .mg-fb),kitsA 车道 =====
+ * 小标题 13px、时间 15px、反馈条 14px 读台面给的原型字号档;内嵌的列距 / 按钮上距 / 判对收起沿用排序那一套(.so--in / .so__cta--in / .so--won)。 */
+.cp__side { font-size: 25rpx; }                                      /* ds-ok 原型 .mg-cp__side 13px */
+.cp__time { font-size: var(--gk-fs-num, var(--cy-type-body)); }
+.cp__text { font-size: var(--gk-fs-row, var(--cy-type-body)); }
+.cp__fb { font-size: var(--gk-fs-btn, var(--cy-type-body)); }
+.so--in.so--won .cp__side, .so--in.so--won .cp__list, .so--in.so--won .cp__fb { display: none; } /* 原型 .gk-won:.mg-cp 整块收起 */

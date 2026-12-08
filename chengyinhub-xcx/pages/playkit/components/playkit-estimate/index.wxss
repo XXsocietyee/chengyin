@@ -28,33 +28,32 @@
 
 /* 滑条:高 44px 的热区,中间 14px 深色胶囊轨,28px 亮色圆钮 + 一圈淡光(原型 ::-webkit-slider-*) */
 .est__r { position: relative; height: 88rpx; }
-.est__r--off { opacity: .55; }
 .est__track {
   position: absolute;
   left: 0; right: 0; top: 30.5rpx;
   height: 27rpx;                       /* ds-ok 原型轨 14px */
   border-radius: var(--cy-radius-pill);
   background: var(--gk-tile);
-  overflow: hidden;
 }
-/* 已滑过的一段是原型 range 的 accent-color。铺满轨再 scaleX,不改宽度。 */
-.est__fill {
-  position: absolute;
-  left: 0; top: 0;
-  width: 100%; height: 100%;
-  background: var(--gk-hi);
-  transform-origin: 0 50%;
-  pointer-events: none;
-}
+/* 轨上没有「已滑过」的填色:原型 gameskin.css:98 把 range 设成 appearance:none,轨整条都是 --gk-tile。
+   圆钮外那圈光是 color-mix(--gk-hi 28%)(不是外观强调色 --lk-a:星尘的 --gk-hi 是纯白);小程序没有 color-mix,
+   用一层同色 28% 透明的圆垫在钮下面,叠出来是同一个颜色。投影在最底下(原型 box-shadow 里它排在光圈后面)。 */
 .est__thumb {
   position: absolute;
   top: 17rpx;
   width: 54rpx; height: 54rpx;
   border-radius: 50%;
-  background: var(--gk-hi);
-  box-shadow: 0 0 0 10rpx rgba(var(--lk-a-rgb, 255, 255, 255), .28), 0 4rpx 12rpx rgba(0, 0, 0, .3);   /* ds-ok 原型 0 0 0 5px hi 28% / 0 2px 6px */
+  box-shadow: 0 4rpx 12rpx rgba(0, 0, 0, .3);   /* ds-ok 原型 0 2px 6px rgba(0,0,0,.3) */
   pointer-events: none;
 }
+.est__thumb::before, .est__thumb::after {
+  content: "";
+  position: absolute;
+  left: 0; top: 0; right: 0; bottom: 0;
+  border-radius: 50%;
+  background: var(--gk-hi);
+}
+.est__thumb::before { left: -10rpx; top: -10rpx; right: -10rpx; bottom: -10rpx; opacity: .28; }   /* 原型 0 0 0 5px color-mix(--gk-hi 28%) */
 .est__native {
   position: absolute;
   left: 0; right: 0; top: 0; bottom: 0;

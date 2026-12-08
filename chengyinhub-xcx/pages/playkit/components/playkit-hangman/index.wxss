@@ -163,3 +163,22 @@
 .hm__cell.hm__press { opacity: 1; transform: scale(.93, .9); transition: transform var(--liq-in, .14s cubic-bezier(.2, .8, .3, 1)); }
 .hm--reduced .lp__key, .hm--reduced .g-btn.gk-btn { transition: none; }
 .hm--reduced .lp__key.lp__press, .hm--reduced .hm__cell.hm__press, .hm--reduced .g-btn.gk-btn.g-btn--press { transform: none; }
+
+/* ===== 2026-12-08 第二轮:对着原型的计算样式再核一遍(390 宽,故事流 .nx__play;px × 750/390) =====
+ * 题 22px(原来走 sheet-title 是 44rpx,多 1px)、右让 30px 给角标;格里的字 26px(原来 display 档 56rpx = 29px);候选字 19px;
+ * 候选字不再按「每行 7 个」排 —— 原型 .hm__pool 是一条居中折行的流(gap 8px),7 个 46px 的键在 294px 宽的卡里放不下,会顶出卡外;
+ * 「提交」上距 18px(原型 .acts;故事流给的 --pk-btn-mt 是 20px);判错那一块是原型 .gres.bad:上 16px、记号 4/10px、句子 2/8/6px,2.2s 淡出。 */
+.hm__q { font-size: calc(42rpx * var(--cy-type-scale, 1)); padding-right: 58rpx; box-sizing: border-box; align-self: stretch; } /* ds-ok 原型 .nx__play .gk__t 22px / 右让 30px */
+.hm__cell { font-size: var(--gk-fs-hm, var(--cy-type-display)); }    /* 原型 .hm__s 26px */
+.hm__cell.is-ok { background: var(--gk-hi); color: var(--gk-on); transition-delay: 0s; }   /* 原型补全后格子就是 .hm__s.on(高亮底),不另染绿、不逐格延时 */
+.hm .lp__grid { flex-direction: row; flex-wrap: wrap; justify-content: center; }
+.hm .lp__row { display: contents; }
+.hm .lp__key { font-size: var(--gk-fs-key, var(--cy-type-section-title)); }   /* 原型 .hm__k 19px */
+.g-btn.gk-btn { margin-top: 35rpx; }                                 /* ds-ok 原型 .acts 18px */
+.hm__res { align-self: stretch; }
+.hm__res--bad { margin-top: 31rpx; }                                 /* ds-ok 原型 .gres 16px */
+.hm__err, .hm__fb { margin: 4rpx 15rpx 12rpx; font-size: var(--gk-fs-res, var(--cy-type-body)); }   /* ds-ok 原型 .gres__t 2px 8px 6px / 14.5px */
+.hm--won .hm__fb { font-size: var(--gk-fs-opt, var(--cy-type-body)); }   /* 原型 .gk-won .gres__t 15px */
+.hm__err--limit { margin: 12rpx 0 0; color: var(--cy-color-status-danger); }   /* 「最多填 N 个字」是输入提示不是判定,留在输入框下面 */
+.hm--reduced .hm__res { transition: none; }
+.hm .lp__clear { align-self: center; }                               /* 「清空」是原型没有的辅助动作(这里先放字、交卷才判):收成居中的小胶囊,不撑满一行去抢「提交」 */

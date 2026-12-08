@@ -14,7 +14,7 @@
           aria-role="button" aria-busy="{{submitting}}" aria-label="在图上点中藏起来的目标">
       <view class="hd__frame" style="{{frame}}">
         <image class="hd__img" wx:if="{{imageUrl}}" src="{{imageUrl}}" mode="aspectFill" bindload="onImgLoad" />
-        <view class="hd__ring {{item.pop ? 'hd__ring--pop' : ''}} {{item.ok ? 'hd__ring--ok' : ''}} {{item.gone ? 'hd__ring--gone' : ''}}" wx:for="{{rings}}" wx:key="id"
+        <view class="hd__ring {{item.pop ? 'hd__ring--pop' : ''}} {{item.ok ? 'hd__ring--ok' : ''}}" wx:for="{{rings}}" wx:key="id"
               style="left:{{item.x}}%;top:{{item.y}}%" aria-hidden="true"></view>
       </view>
     </view>

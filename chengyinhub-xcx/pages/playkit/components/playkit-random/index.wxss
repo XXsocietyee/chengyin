@@ -56,9 +56,11 @@
   background-position: var(--gk-rd-back-pos, 0 0);
   background-repeat: no-repeat;
   box-shadow: var(--gk-rd-back-sh, inset 0 2rpx 0 rgba(var(--lk-ink-rgb, 255, 255, 255), .35), inset 0 0 0 1rpx rgba(var(--lk-ink-rgb, 255, 255, 255), .22), 0 35rpx 77rpx rgba(0, 0, 0, .45));   /* ds-ok 原型 0 18px 40px */
-  color: var(--gk-rd-back-ink, var(--gk-ink));
+  color: var(--gk-rd-back-ink, rgba(var(--lk-ink-rgb, 255, 255, 255), .92));   /* ds-ok 原型星尘「城印」rgba(255,255,255,.92);纸本 / 末世给了自己的字色,不再被压成 92% */
+  -webkit-backdrop-filter: var(--gk-rd-back-bd, blur(31rpx) saturate(1.4));   /* 原型星尘 blur(16px) saturate(1.4):叠在下面那张牌的「城印」透上来是糊的,不是清楚的字 */
+  backdrop-filter: var(--gk-rd-back-bd, blur(31rpx) saturate(1.4));
 }
-.dk__seal { font-size: var(--cy-type-sheet-title); font-weight: var(--gk-rd-seal-w, 500); font-family: var(--gk-rd-seal-font, inherit); line-height: 1; letter-spacing: var(--gk-rd-seal-ls, .5em); opacity: .92; }   /* ds-ok 原型 22px;星尘 500 / .5em,纸本 700 / .3em */
+.dk__seal { font-size: var(--cy-type-sheet-title); font-weight: var(--gk-rd-seal-w, 500); font-family: var(--gk-rd-seal-font, inherit); line-height: 1; letter-spacing: var(--gk-rd-seal-ls, .5em); }   /* ds-ok 原型 22px;星尘 500 / .5em,纸本 700 / .3em */
 /* 正面:先转过去 180°(原型 .rd2__front rotateY(180deg)) */
 .dk__front {
   transform: rotateY(180deg);
@@ -68,6 +70,8 @@
   background-repeat: no-repeat;
   box-shadow: var(--gk-rd-front-sh, inset 0 2rpx 0 rgba(var(--lk-ink-rgb, 255, 255, 255), .4), 0 35rpx 77rpx rgba(0, 0, 0, .45));   /* ds-ok 原型 */
   color: var(--gk-rd-front-ink, var(--gk-ink));
+  -webkit-backdrop-filter: var(--gk-rd-front-bd, blur(35rpx) saturate(1.4));   /* 原型星尘 blur(18px) saturate(1.4) */
+  backdrop-filter: var(--gk-rd-front-bd, blur(35rpx) saturate(1.4));
   opacity: 0;
 }
 .dk__card.is-face .dk__front { opacity: 1; }

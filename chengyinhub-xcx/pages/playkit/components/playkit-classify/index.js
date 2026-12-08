@@ -7,7 +7,10 @@
 // 只出整体提示条并允许继续改;整体通过才逐条变绿 + 行尾「对」。
 
 const reducedMotionBehavior = require('../../../../behaviors/reduced-motion.js');
+const gkInline = require('../../utils/gk-inline.js');   // 这一局是不是嵌在故事流里(gkInl):本组件没有 inline 属性,读分发器的
 const gkResult = require('../../utils/gk-result.js');
+/** 原型 gameApi.ok:判对 750ms 后内嵌卡收起(games.js setTimeout(…, 750)) */
+const WON_MS = 750;
 
 /** items → 本地行。bin 是玩家选的分类箱 id,空串 = 还没分。 */
 function paint(items) {
@@ -47,7 +50,7 @@ const { holdSubmit, releaseSubmit } = require('../../utils/submit-hold.js');
 const { startCooldown, clearCooldown } = require('../../utils/mistake-cooldown.js');
 
 Component({
-  behaviors: [reducedMotionBehavior],
+  behaviors: [reducedMotionBehavior, gkInline],
   properties: {
     show: { type: Boolean, value: false },
     prompt: { type: String, value: '' },
@@ -66,16 +69,19 @@ Component({
     binRows: [],
     cardPre: false,       // 下一张落进来之前的起点(原型 dropIn);下一拍放开
     fbFade: false,        // 判错那句 2.2s 后淡掉(原型 api.bad)
+    won: false,           // 内嵌判对后收起(原型 gk-won):只留眉标、「分类全对」和结果块
     cooldownLeft: 0,
     cooldownPct: 0,
   },
   observers: {
     'show, items, bins': function (show, items, bins) {
-      if (!show) { this._configSignature = ''; return; }
+      if (!show) { this._configSignature = ''; this._clearWon(); if (this.data.won) this.setData({ won: false }); return; }
       // 服务端回流会把同值的题面数组再赋一遍:题面没变就不重置台面(与停表 / typein 的签名同口径)
       const signature = JSON.stringify([items, bins]);
       if (signature === this._configSignature) return;
       this._configSignature = signature;
+      this._clearWon();
+      if (this.data.won) this.setData({ won: false });
       const rows = paint(items);
       // 逐条归属只喂逻辑(牌堆 / 分类箱由它派生),不直接渲染:放实例字段,不进 data
       this._rows = rows;
@@ -100,12 +106,20 @@ Component({
         if (this.data.cooldownLeft) this.setData({ cooldownLeft: 0, cooldownPct: 0 });
         // 判对:台面画一次彩色点阵波 + 彩虹圈(原型 api.ok → ditherWave);只在刚交完这一次画
         if (fresh && this._submitted) { gkResult.judge(this, false); }
+        this._armWon(fresh && !!this._submitted && !this.data.reducedMotion);
       }
     },
   },
   // L02-157 / L02-159: 卸载时清掉守卫与演出定时器
-  lifetimes: { detached() { clearTimeout(this._dropT); clearTimeout(this._fadeT); clearCooldown(this); releaseSubmit(this); } },
+  lifetimes: { detached() { clearTimeout(this._dropT); clearTimeout(this._fadeT); clearCooldown(this); releaseSubmit(this); this._clearWon(); } },
   methods: {
+    _clearWon() { if (this._wonT) { clearTimeout(this._wonT); this._wonT = null; } },
+    /** 判对后收起:刚交完的这一次等 750ms(原型),重进旧视图 / 减少动态直接收 */
+    _armWon(wait) {
+      if (this.data.won || this._wonT) return;
+      if (!wait) { this.setData({ won: true }); return; }
+      this._wonT = setTimeout(() => { this._wonT = null; if (this.data.verdict === 'ok') this.setData({ won: true }); }, WON_MS);
+    },
     _paint: paint,              // 纯算法出口,供单测
     _canSubmit: canSubmit,
 

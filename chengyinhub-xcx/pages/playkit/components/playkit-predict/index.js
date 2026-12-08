@@ -17,6 +17,30 @@ function mineIndex(options, key) {
 /** 原型 gameApi:判对 = 彩色抖点波(台面 ring(false)),判错 = 红波(台面 nudge());波由台面画,这里只报一声 */
 function stageWave(comp, bad) { gkResult.judge(comp, bad); }
 
+const STEP_MS = 40;        // 「先摆到起点、下一拍再放开」的那一拍(与 playkit-qa 的 _popRow 同)
+const OPT_IN_MS = 700;     // 原型 optIn .5s + 末行晚 .15s,留 50ms 收尾
+
+function clearFx(comp) {
+  if (comp._inT) { clearTimeout(comp._inT); comp._inT = null; }
+  if (comp._popT) { clearTimeout(comp._popT); comp._popT = null; }
+}
+/** 选项入场(原型 optIn):先无过渡摆到起点,下一拍过渡回原位,走完摘掉类。减少动态时原样显示。 */
+function playEntrance(comp) {
+  if (comp.data.reducedMotion) return;
+  if (comp._inT) clearTimeout(comp._inT);
+  comp.setData({ optIn: 'pd--pre' });
+  comp._inT = setTimeout(() => {
+    comp.setData({ optIn: 'pd--in' });
+    comp._inT = setTimeout(() => { comp._inT = null; comp.setData({ optIn: '' }); }, OPT_IN_MS);
+  }, STEP_MS);
+}
+/** 选中那一下圆点弹一下(原型 .opt.sel i → pop2):popI 那一行先缩到 .6,下一拍带过冲放回。 */
+function releaseDot(comp) {
+  if (comp._popT) clearTimeout(comp._popT);
+  if (!(comp.data.popI >= 0)) return;
+  comp._popT = setTimeout(() => { comp._popT = null; if (comp.data.popI >= 0) comp.setData({ popI: -1 }); }, STEP_MS);
+}
+
 Component({
   behaviors: [reducedMotionBehavior, gkInline, gkAnswer],
   properties: {
@@ -50,9 +74,12 @@ Component({
   },
   data: {
     cards: [], picked: -1, committed: false, skipping: false, waitLabel: '',
+    optIn: '',          // 选项入场的两拍:'pd--pre'(起点)→ 'pd--in'(过渡回原位)→ ''
+    popI: -1,           // 刚选中、圆点正在弹的那一行
     // 派生:换个键名,别写回被 observer 监听的那几个属性
     revealKind: '', revealHead: '', revealText: '',
   },
+  lifetimes: { detached() { clearFx(this); } },
   observers: {
     failureSeq: function (value) {
       if (!value || this.data.myOptionKey || this.data.skipped) return;
@@ -73,17 +100,20 @@ Component({
       });
     },
     'show, options, closeAtHour, revealDays, revealHour, shopAnswers, myOptionKey': function (show) {
-      if (!show) return;
+      if (!show) { this._entered = false; clearFx(this); return; }
       const d = this.data;
       // 第十二轮 k7 N1:服务端已记下本人选的那一项 ⇒ 屏上就是发出去的那个
       const mine = mineIndex(d.options, d.myOptionKey);
       const waitLabel = waitLabelOf(d.closeAtHour, d.revealDays, d.revealHour, d.shopAnswers);
-      this.setData({ picked: mine, committed: mine >= 0, skipping: false, waitLabel });
+      this.setData({ picked: mine, committed: mine >= 0, skipping: false, waitLabel, popI: -1 });
       this._paint();
+      // 这一屏刚打开:选项逐行入场一次(原型 optIn)。回执 / 配置再变不重播
+      if (!this._entered) { this._entered = true; playEntrance(this); }
     },
   },
   methods: {
     _mineIndex: mineIndex,      // 纯算法出口,供单测
+
 
     _paint() {
       const d = this.data;
@@ -95,7 +125,7 @@ Component({
           label: o.label || ('选项 ' + (i + 1)),
           meta: o.meta || '',
           sel,
-          cls: sel ? 'opt--sel' : (locked ? 'opt--locked' : ''),
+          cls: sel ? 'opt--sel' : (locked ? 'opt--locked' : ''),   // opt--locked 只是个记号:原型押定之后其余选项不变淡
         };
       }) });
     },
@@ -104,8 +134,10 @@ Component({
       if (this.data.committed || this.data.closed || this.data.skipped) return;
       const i = Number(e.currentTarget.dataset.i);
       if (!(this.data.options || [])[i]) return;
-      this.setData({ picked: i });
+      const again = this.data.picked === i;   // 原型重点已选的那一行:类没变,圆点不再弹
+      this.setData({ picked: i, popI: again || this.data.reducedMotion ? -1 : i });
       this._paint();
+      releaseDot(this);
     },
     onCommit() {
       // 这一轮已关:不选，继续。服务端复核确实已关才记跳过,0 分、不发这一段的奖励
@@ -186,17 +218,17 @@ function dayText(days) {
 function waitLabelOf(closeAtHour, revealDays, revealHour, shopAnswers) {
   const close = hourText(closeAtHour);
   // 本站没有承接商家:只说截止,不承诺谁给答案
-  if (shopAnswers === false) return close ? '今天 ' + close + ' 截止。' : '';
+  if (shopAnswers === false) return close ? '今天 ' + close + ' 截止' : '';
   const reveal = hourText(revealHour);
   const days = typeof revealDays === 'number' && Number.isInteger(revealDays)
     && revealDays >= 0 && revealDays <= 30 ? revealDays : -1;
 
   const closeSay = close ? '今天 ' + close + ' 截止' : '';
   const revealSay = (days >= 0 && reveal) ? dayText(days) + ' ' + reveal + ' 由商家给出答案' : '';
-  if (closeSay && revealSay) return closeSay + '，' + revealSay + '。';
-  if (revealSay) return revealSay + '。';
-  if (closeSay) return closeSay + '，之后由商家给出答案。';
+  /* 这一句接在「已记下你的预测 · 」后面(原型 api.ok('已记下你的预测 · ' + d.due),due = '明天 15:00 公布'):句末不带句号;
+     拿不到可信时间就是空串,那一行只说「已记下你的预测」(index.wxml)。 */
+  if (closeSay && revealSay) return closeSay + '，' + revealSay;
+  if (revealSay) return revealSay;
+  if (closeSay) return closeSay + '，之后由商家给出答案';
   return '';
 }
-
-/** 押定那一句(原型 '已记下你的预测 · ' + due):due 用截止 / 揭晓时间那句,去掉句号;没有可信时间就只说前半句 */

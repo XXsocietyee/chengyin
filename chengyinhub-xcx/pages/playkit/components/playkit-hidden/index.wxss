@@ -12,13 +12,14 @@
   overflow: hidden;
   background: var(--gk-tile);
 }
-.hd__scene--busy { opacity: .92; }
+.hd__scene--busy { pointer-events: none; }   /* 等服务端判这一下的时候不再接第二下;样子不变(原型没有「等待」的样子,起的那一圈就是反馈) */
 .hd__scene--press { opacity: 1; }   /* 原型图面按下没有反馈(.hd 不在 LIQ_PRESS 里),点哪儿起一圈就是反馈 */
 .hd__frame { position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: hidden; }
 .hd__img { display: block; width: 100%; height: 100%; }
 
-/* 点哪儿起一圈:56px 白圈,从 1.8 倍缩回(原型 ringIn,用 transform / opacity,不加关键帧);
-   没中淡掉;中了换 3px 绿圈 + 圈外压暗。圈色是 box-shadow,不放进 transition。 */
+/* 点哪儿起一圈:56px 白圈,从 1.8 倍缩回(原型 ringIn .5s,用 transform / opacity,不加关键帧);
+   没中:点下去 0.7s 整圈直接收走,不淡(原型 setTimeout(() => ring.remove(), 700));
+   中了:白圈换 3px 绿圈 + 圈外压暗,0.6s 过渡过去(原型 .hd__ring.ok transition:box-shadow .6s)。 */
 .hd__ring {
   position: absolute;
   width: 108rpx; height: 108rpx;          /* ds-ok 原型 56px */
@@ -31,11 +32,9 @@
   transition: transform .5s ease, opacity .5s ease;
 }
 .hd__ring--pop { opacity: 0; transform: scale(1.8); }
-.hd__ring--ok { box-shadow: 0 0 0 6rpx var(--cy-color-status-success), 0 0 0 1921rpx rgba(0, 0, 0, .45); }   /* ds-ok 原型 3px 绿 + 压暗 .45;过恒为成功绿(2026-11-24 主人规则) */
-.hd__ring--gone { opacity: 0; }
+.hd__ring--ok { box-shadow: 0 0 0 6rpx var(--cy-color-status-success), 0 0 0 1921rpx rgba(0, 0, 0, .45); transition: transform .5s ease, opacity .5s ease, box-shadow .6s ease; }   /* ds-ok 原型 3px 绿 + 压暗 .45;过恒为成功绿(2026-11-24 主人规则) */
 .hd--reduced .hd__ring { transition: none; }
 .hd--reduced .hd__ring--pop { opacity: 1; transform: none; }
-.hd--reduced .hd__ring--gone { opacity: 0; }
 
 /* 判定记号(原型 .gmark--d:点阵里显出的 56px 勾 / 叉,外距 4px 0 10px)+ 按压回弹(原型 spring.js LIQ_PRESS:
    宽过 200px 的钮压到 .975 / .96,松手带一点过冲弹回;时长与曲线读台面的 --liq-in / --liq-out) */
