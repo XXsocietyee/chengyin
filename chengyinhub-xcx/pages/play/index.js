@@ -513,7 +513,7 @@ Page({
     // 自由探索选章弹窗:切换章节=先选章(cur=当前章下标),选完地点卡只出该章的点
     chapterPick: { show: false, cur: 0, states: [] },
     // 章节内容全屏态(Figma 3963:14970):一次一段、居中,滚动时按距屏心远近算 scale/opacity/blur
-    chapterFull: false, chapterParas: [], readSkip: false, chEnter: '', chShift: 0, chRide: false, routeInFlow: false,
+    chapterFull: false, chapterParas: [], readSkip: false, chEnter: '', chShift: 0, chRide: false, routeInFlow: false, heroBox: { show: false, on: false, url: '', cap: '' }, leavePop: { show: false, keep: false, acts: [{ text: '留在故事里', value: 0, ghost: true }, { text: '回到主题', value: 1 }] },
     paperCurlB: '0.000', paperCurlBs: '0.350', paperCurlT: '0.000', paperCurlTs: '0.350', paperLift: '0.000',
     // 相册(2026-09-24 用户):故事流里一条一直滚动的圆角照片带,点开是白底全屏(3D 弯折卡 + 彩光 + 倒影)
     album: { show: false, cur: 0, title: '', images: [] },
@@ -873,13 +873,13 @@ Page({
       && !this._userPaused && !this._restoredRun) this._sessionClock.resume();
     this.restoreGuardAppeal();
     this._syncCommunityEntry();
-    this._themeHidden = false; this._startThemePoll();
+    this._themeHidden = false; this._startThemePoll(); if (this.data.lead && this.data.lead.exists && !this.data.lead.ended) this._startLeadPoll();   // AU-B1:锁屏回来把带领场轮询续上,「等待放行」才会走
     if (this.data.gpsOk && !this.data.allDone && this.data.runState !== 'paused') this.watchLocation();
     else if (this._locAsked && !this.data.gpsOk && !this.data.isPreview && !this.data.isMock) this._recheckLocationSetting();   // E-C5 回前台:系统里已开启就静默定位
     if (this._teamTrail && this._watching) this._teamTrail.start();
     if (this._teamPatchPending) { this._teamPatchPending = false; this._applyTeams(this._teams); }
     this._flushTrail(true);
-    this._startZeroHpTimer();
+    this._startZeroHpTimer(); if (this._resumeFaceDownRitual) this._resumeFaceDownRitual();   // AU-B2
     if (this.data.chapterFull && !this.data.chapterGate.show) this.measureChapter();
     else if (this.data.chapStory.show) this._startStoryDust();
     if (this.data.chapterFull) audioSession.keepAwake('chapterFull', true);
@@ -2713,7 +2713,7 @@ Page({
 
   /** 导航行:整卡是进分身对话,这一行单独接管,catchtap 在 wxml 那侧靠独立 view 分开。
    *  没有坐标就不假装能导航 —— 提示一句比打开一张空白地图诚实。 */
-  openHeroNav() {
+  openHeroNav() { if (this._navHaptic) this._navHaptic();   // proto-1208 原型 openInMaps vibrate(10)
     const node = (this.data.nodes || []).find((n) => String(n.nodeId) === String(this.data.hero.node.nodeId));
     const lng = node && Number(node.lng), lat = node && Number(node.lat);
     if (!lng || !lat) { cyToast('这家还没标位置'); return; }
@@ -4041,7 +4041,7 @@ Page({
     });
   },
   /** 导航交给微信地图:站内不接管导航(#1140 的口径,退出小程序用外部地图零损失)。 */
-  openNextStopNav() {
+  openNextStopNav() { if (this._navHaptic) this._navHaptic();   // proto-1208 原型 openInMaps vibrate(10)
     const n = this.data.nextNode;
     if (!n || !n.lat || !n.lng) return;
     wx.openLocation({ latitude: Number(n.lat), longitude: Number(n.lng), name: n.name || '', address: n.address || '', scale: 17 });
@@ -4292,7 +4292,7 @@ Page({
         if (gen !== this._chEnterGen || this._playDisposed || !this.data.chapterFull) return;
         if (next) this._enterLater(ms, next);
       };
-      this.setData({ chEnter: 'hold', chShift: shift }, () => {
+      clearTimeout(this._chEnterSafe); this._chEnterSafe = setTimeout(() => { if (!this._playDisposed && this.data.chEnter) this.setData({ chEnter: '', chShift: 0 }); }, 2600); this.setData({ chEnter: 'hold', chShift: shift }, () => {   // proto-1208 保险:入场不许卡在半路(正文偏下、路线清单不出)
         later(32, () => this.setData({ chEnter: 'arm' }, () => {
           later(32, () => this.setData({ chEnter: 'on' }, () => {
             later(360, () => this.setData({ chEnter: 'go', chShift: 0 }, () => {
@@ -4330,7 +4330,7 @@ Page({
     // 章节配音:正文段 / 台词块 / 章节卡的 voice 存为 narrationVoice(与 Cast 播音按钮 boolean item.voice 隔离);key 按章 + 块,重铺整章也认得是同一段
     const voiceOf = (b) => { const url = b && typeof b.voice === 'string' ? secureOwnMedia(b.voice.trim()) : '';
       return /^https:\/\//.test(url) ? { narrationVoice: url, voiceKey: String(chap0.id || '') + '|' + String(b.key || url) } : null; };
-    const push = (t, cond, literal, who, b) => { let voice = voiceOf(b); String(t || '').split(/\n+/).forEach((x, i) => { const p = handPara(x.trim()); const v = p && p.text; if (v) { items.push(Object.assign({ kind: 'text', text: keepNumerals(applyStoryVars(v, literal ? null : vars)), hand: p.hand, mood: curMood, odd: curOdd, cond: i === 0 && cond ? cond : '', who: who || '' }, voice)); who = ''; voice = null; } }); };   // who:说话人画在页边、只标首段(契约 Hard UI rules,不再拼「某某：」)
+    const push = (t, cond, literal, who, b) => { let voice = voiceOf(b); const blk = (this._textBlk = (this._textBlk || 0) + 1); /* proto-1208 同一个文字块拆出的段记同一个号,章节图排在整块之后 */ String(t || '').split(/\n+/).forEach((x, i) => { const p = handPara(x.trim()); const v = p && p.text; if (v) { items.push(Object.assign({ kind: 'text', blk, text: keepNumerals(applyStoryVars(v, literal ? null : vars)), hand: p.hand, mood: curMood, odd: curOdd, cond: i === 0 && cond ? cond : '', who: who || '' }, voice)); who = ''; voice = null; } }); };   // who:说话人画在页边、只标首段(契约 Hard UI rules,不再拼「某某：」)
     const condOf = (b) => (this.data.isPreview && b.when ? String(b.condLabel || '有条件才看到') : '');
     // 真实章节封面必须进入 chapterParas，才能和正文共用近焦/渐隐测量。
     // 外观阅读面照原型 openChapter:不放在章名下,两段正文之后再插入(placeChapterCover)。
@@ -6761,7 +6761,7 @@ Page({
     this._probeJourneyCheck(node);
   },
   // P0 导航逃生门:微信内置地图看真实街道(写法同 topic/index goLocation)
-  sheetNav() {
+  sheetNav() { if (this._navHaptic) this._navHaptic();   // proto-1208 原型 openInMaps vibrate(10)
     const n = this.data.sheet && this.data.sheet.node;
     if (!n || !n.lat || !n.lng) return;
     wx.openLocation({
@@ -7790,7 +7790,7 @@ Page({
           const wc = answerWrong ? that.data.wrongCount + 1 : that.data.wrongCount;
           if (answerWrong) that._stageEvent('wrong_answer', g.nodeId);   // CG-01-P2-9
           if (answerWrong) {
-            motion.haptic({ reducedMotion: that.data.reducedMotion, type: 'light' });
+            motion.haptic({ reducedMotion: that.data.reducedMotion, type: 'heavy' });   // proto-1208 原型 stop.js 答错 60ms 一下长震,light 太轻
             that._startPlayCooldown(cooldownSecondsFor({
               mistakeCooldownSec: g.mistakeCooldownSec,
               difficulty: g.difficulty || that.data.topicDifficulty || '',
@@ -8139,8 +8139,8 @@ Page({
     if (node.done && !(completionNode && completionNode.done) && !node.skipped && !(data && data.skipped)) this.issueThemeCollectible(node);
     const score = Number(data && (data.xp != null ? data.xp : data.score));
     // M8 到达双震:两次短震间隔 ~120ms,只强化到达这一处;彩蛋(light)/券(heavy)分级不动
-    wx.vibrateShort({ type: 'medium' });
-    setTimeout(() => { if (effectsCurrent()) wx.vibrateShort({ type: 'medium' }); }, 120);
+    motion.haptic({ type: 'light', reducedMotion: this.data.reducedMotion });   // proto-1208 原型 stop.js 答对 [15,40,25]:一短、停 40ms、一稍长;走 haptic() 以尊重减少动态效果
+    setTimeout(() => { if (effectsCurrent()) motion.haptic({ type: 'medium', reducedMotion: this.data.reducedMotion }); }, 55);
     // 飞字(双轨文案:探索值升等级,区别于可抵现积分)
     if (Number.isFinite(score) && score > 0 && data.firstTime !== false) {
       this.setData({ flyScore: true, flyText: '+' + score + ' 探索值' });
@@ -8744,8 +8744,8 @@ Page({
      这一下依次判:刚把正在显形的字落定(skipReveal)→ 不动;本站玩法玩完 → 回故事;
      章末且已读到底 → 进下一章 / 下一站 / 结局(原「继续探索」);否则往下翻大半屏。
      正文里能点的东西(名字、相册、音频、延伸阅读、选项、玩法卡)都是 catchtap,不会连带翻页。 */
-  onStoryTap() {
-    if (this._tapSettledAt && Date.now() - this._tapSettledAt < 400) { this._tapSettledAt = 0; return; }
+  onStoryTap(e) {
+    if (this._tapSettledAt && Date.now() - this._tapSettledAt < 400) { this._tapSettledAt = 0; return; } if (this.openHeroPic && this.openHeroPic(e)) return;   // proto-1208 点在章节图上 = 看大图,不翻页
     if (this.data.advancedPlay.show && this.data.playKit.kit && this.data.playKit.readyForBase) { this.continueStoryGame(); return; }
     const endReady = storyEndReady(this.data.chapterParas);
     this.createSelectorQuery().select('.chfull__scroll').fields({ node: true, size: true, scrollOffset: true }).exec((res) => {

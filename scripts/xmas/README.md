@@ -41,6 +41,8 @@
 
    没写 `author` / `license` / `src` 的图不要放。没有照片的树，图鉴里显示毛衣底。
 
+   小红书照片写 `"file": "xhs/<笔记id>-<k>.jpg"`（`src` = 笔记链接，另写 `photo_credit`），图不进仓库：放到 `assets/xfer-20261207/xmas/img/xhs/`，OSS key 是 `upload/xfer-20261207/xmas/img/xhs/<同名>`，生成器照此写 SQL、图鉴和清单。
+
 3. 要让这棵树进路线：把它的 `id` 加进该路线的 `stops`（按走的顺序），并更新 `paths.json` 里这条路线的折线和路线的 `km` / `mins`。只加进 `trees` 不进路线的树，仍会出现在地图和图鉴里。
 
 4. 重新生成：
@@ -66,7 +68,7 @@
 
 ## 放开一座隐藏的城
 
-西安、哈尔滨、天津、青岛在 `trees.json` 里带 `"hidden": true`，生成器整座跳过。放开时：
+哈尔滨在 `trees.json` 里带 `"hidden": true`，生成器整座跳过（西安、天津、青岛 2026-12-08 已按小红书笔记放开，见 `docs/handoff/proto-parity-1208/XMAS-ROUTES-2026.md`）。放开时：
 
 1. 补够树和至少一条路线（首尾都是免费的大树），删掉这座城的 `"hidden": true`。
 2. 城市封面在 `bgs[0]`，图放 `assets/xfer-20261207/xmas/img/`。

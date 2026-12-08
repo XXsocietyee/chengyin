@@ -1,5 +1,5 @@
 <view class="theme-dark tk {{entered ? 'tk--in' : ''}} {{reduced ? 'tk--still' : ''}}">
-  <cy-nav-bar title="主题" />
+  <cy-nav-bar title="主题" title-align="left" />
   <view class="tk__state" wx:if="{{state === 'loading'}}" aria-live="polite">正在取票</view>
   <view class="tk__state" wx:elif="{{state === 'error'}}">
     <text>票夹没取到</text>

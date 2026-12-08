@@ -1,6 +1,6 @@
 'use strict'
 
-/* 圣诞寻树 13 个官方主题(2026-12-07 起只收今年的树:7 城 13 路线,哈尔滨/天津/青岛/西安隐藏;文件名沿用 sql/draft_20261207_xmas_tree_hunt_31_topics.sql)与路线选择数据的护栏:
+/* 圣诞寻树 16 个官方主题(2026-12-07 起只收今年的树;2026-12-08 xmasroutes 按小红书笔记放开青岛/天津/西安:10 城 16 路线,只剩哈尔滨隐藏;文件名沿用 sql/draft_20261207_xmas_tree_hunt_31_topics.sql)与路线选择数据的护栏:
    生成物与生成器一致、数量、必填字段、业主文字规则(无宗教词 / 讲述人不自称 / 禁用人名)、每个站点都有坐标、
    结局块一律对象形 when、分支选项挂 ADD_TAG。规则与原型 tools/audit_xmas.py 同口径。 */
 const test = require('node:test')
@@ -54,8 +54,8 @@ test('生成物与生成器一致(改数据请重跑 node scripts/xmas/build-xma
   }
 })
 
-test('13 条路线 = 13 个主题,id 在新号段且不重叠', () => {
-  assert.equal(routes.length, 13)
+test('16 条路线 = 16 个主题,id 在新号段且不重叠', () => {
+  assert.equal(routes.length, 16)
   const all = []
   for (const b of routes) {
     assert.ok(b.T >= gen.ID_BASE && b.T <= gen.ID_LAST)
@@ -64,18 +64,18 @@ test('13 条路线 = 13 个主题,id 在新号段且不重叠', () => {
     for (const n of b.nodes) { assert.ok(n.id < b.T + 40 && n.tplId < b.T + 60) }
   }
   assert.equal(new Set(all).size, all.length)
-  assert.equal(Object.keys(playTopics.byId).length, 13)
+  assert.equal(Object.keys(playTopics.byId).length, 16)
 })
 
 test('SQL:每条 INSERT 的 JSON 字面量都能解析,数量对得上,上架状态为 0,价格 9.90', () => {
   const sql = fs.readFileSync(SQL_FILE, 'utf8')
   const count = (re) => (sql.match(re) || []).length
-  assert.equal(count(/^INSERT INTO cms_topic \(/gm), 13)
-  assert.equal(count(/^INSERT INTO cms_topic_chapter \(/gm), 13 * 6)
+  assert.equal(count(/^INSERT INTO cms_topic \(/gm), 16)
+  assert.equal(count(/^INSERT INTO cms_topic_chapter \(/gm), 16 * 6)
   const stops = routes.reduce((a, b) => a + b.nodes.length, 0)
   assert.equal(count(/^INSERT INTO cms_topic_node \(/gm), stops)
   assert.equal(count(/^INSERT INTO cms_member_template \(/gm), stops)
-  assert.equal(count(/^INSERT INTO product_role \(/gm), 13)
+  assert.equal(count(/^INSERT INTO product_role \(/gm), 16)
   assert.match(sql, /^START TRANSACTION;$/m)
   assert.match(sql, /^COMMIT;$/m)
   assert.match(sql, /-- {3}UPDATE cms_topic SET status=1, user_status=1/)
@@ -85,9 +85,9 @@ test('SQL:每条 INSERT 的 JSON 字面量都能解析,数量对得上,上架状
     if (!/^[[{]/.test(s)) continue
     JSON.parse(s); jsonLiterals++
   }
-  assert.ok(jsonLiterals > 13 * 6)
+  assert.ok(jsonLiterals > 16 * 6)
   const topicRows = statements(sql, 'cms_topic')
-  assert.equal(topicRows.length, 13)
+  assert.equal(topicRows.length, 16)
   for (const row of topicRows) {
     assert.match(row, /, '0', 0, 0, 0, 0, 1, 9\.90, NULL, /, 'is_template=0 status=0 user_status=0 merchant_status=0 self_play=1 price 9.90')
   }
@@ -97,10 +97,10 @@ test('每个主题:城市 adcode、look STARDUST+XMAS、两结局(结局一带 H
   const sql = fs.readFileSync(SQL_FILE, 'utf8')
   const lits = sqlStrings(sql)
   const looks = lits.filter((s) => s.indexOf('"style"') >= 0).map((s) => JSON.parse(s))
-  assert.equal(looks.length, 13)
+  assert.equal(looks.length, 16)
   for (const l of looks) { assert.equal(l.style, 'STARDUST'); assert.equal(l.palette, 'XMAS') }
   const journeys = lits.filter((s) => s.indexOf('"ending":{"endings"') >= 0).map((s) => JSON.parse(s))
-  assert.equal(journeys.length, 13)
+  assert.equal(journeys.length, 16)
   for (const j of journeys) {
     const [e1, e2] = j.ending.endings
     assert.deepEqual(e1.when, [{ op: 'HAS_TAG', value: gen.TAG_FUTURE }])
@@ -108,15 +108,15 @@ test('每个主题:城市 adcode、look STARDUST+XMAS、两结局(结局一带 H
     assert.ok(e1.chapterId && e2.chapterId && e1.chapterId !== e2.chapterId)
   }
   const runtimes = lits.filter((s) => s.indexOf('"card":{"cover"') >= 0).map((s) => JSON.parse(s))
-  assert.equal(runtimes.length, 26, 'theme_runtime_config_json + published 副本')
+  assert.equal(runtimes.length, 32, 'theme_runtime_config_json + published 副本')
   for (const r of runtimes) {
     assert.equal(r.endings.filter((e) => e.fallback).length, 1)
     for (const f of r.card.fields) assert.ok(['scene', 'ending', 'hp', 'luck', 'actions', 'medals', 'items', 'story', 'rescue'].includes(f))
   }
-  for (const c of ['310100', '810000', '820000', '110100', '440300', '440100', '510100']) {
+  for (const c of ['310100', '810000', '820000', '110100', '440300', '440100', '510100', '370200', '120100', '610100']) {
     assert.ok(sql.indexOf(", 1, 1, '" + c + "', ") > 0, 'city_code ' + c)
   }
-  for (const c of ['230100', '370200', '120100', '610100']) {   // hidden cities (哈尔滨/青岛/天津/西安): no topic
+  for (const c of ['230100']) {   // hidden city (哈尔滨): no topic
     assert.ok(sql.indexOf(", 1, 1, '" + c + "', ") < 0, 'hidden city_code ' + c)
   }
 })
@@ -164,7 +164,7 @@ test('站点:每站有坐标(内地 GCJ-02 有偏移、港澳 WGS 原值),拍照
   const lits = sqlStrings(sql).filter((s) => /^\{"schemaVersion":1,"(photoCheck|branch)"/.test(s)).map((s) => JSON.parse(s))
   const photos = lits.filter((c) => c.photoCheck), branches = lits.filter((c) => c.branch)
   assert.equal(photos.length, routes.reduce((a, b) => a + b.nodes.filter((n) => n.badge).length, 0))
-  assert.equal(branches.length, 13)
+  assert.equal(branches.length, 16)
   for (const p of photos) {
     assert.equal(p.photoCheck.mode, 'RECORD')
     assert.ok(p.photoCheck.title.length <= 64 && p.photoCheck.requirement.length <= 60 && p.photoCheck.maxTries >= 1)
@@ -197,7 +197,7 @@ test('文字规则:无宗教词、讲述人不自称阿姨/奶奶、不出现弗
   for (const s of sqlStrings(sql)) { assert.doesNotMatch(s, RELIGIOUS); assert.doesNotMatch(s, BANNED_NAMES) }
 })
 
-test('路线选择数据:13 条路线 topicId 与 SQL 一致,每条有折线与有序站点,站点坐标齐全', () => {
+test('路线选择数据:16 条路线 topicId 与 SQL 一致,每条有折线与有序站点,站点坐标齐全', () => {
   const ids = new Set(routes.map((b) => b.T))
   let n = 0
   for (const c of clientData.cities) {
@@ -211,7 +211,7 @@ test('路线选择数据:13 条路线 topicId 与 SQL 一致,每条有折线与�
     }
     for (const t of c.trees) assert.ok(Number.isFinite(t.lng) && Number.isFinite(t.lat))
   }
-  assert.equal(n, 13)
+  assert.equal(n, 16)
   assert.ok(Buffer.byteLength(fs.readFileSync(require.resolve('../../subpackageJourney/data/xmas-tree-hunt.js'))) < 80 * 1024)
 })
 
@@ -219,11 +219,14 @@ test('图片:每张引用的图都在 assets/xfer-20261207/xmas/img,并在 CREDI
   const credits = fs.readFileSync(path.join(REPO, 'assets/xfer-20261207/xmas/CREDITS.md'), 'utf8')
   const manifest = JSON.parse(fs.readFileSync(path.join(REPO, 'docs/handoff/xfer-20261207-oss-manifest-xmas.json'), 'utf8'))
   const sql = fs.readFileSync(SQL_FILE, 'utf8')
-  const urls = new Set(sql.match(/https:\/\/chengyin-oss\.oss-cn-shanghai\.aliyuncs\.com\/upload\/xfer-20261207\/xmas\/img\/[\w.-]+\.jpg/g))
+  const urls = new Set(sql.match(/https:\/\/chengyin-oss\.oss-cn-shanghai\.aliyuncs\.com\/upload\/xfer-20261207\/xmas\/img\/(xhs\/)?[\w.-]+\.jpg/g))
   assert.ok(urls.size > 30)   // 13 条路线(2026-12-07):38 张
+  /* 2026-12-08 xmasroutes:小红书照片(img/xhs/<笔记id>-<k>.jpg)不进仓库,由负责人按 docs/handoff/proto-parity-1208/XMAS-ROUTES-2026.md 的清单放进来再上传 */
+  const xhsList = fs.readFileSync(path.join(REPO, 'docs/handoff/proto-parity-1208/XMAS-ROUTES-2026.md'), 'utf8')
   for (const u of urls) {
-    const file = 'img/' + u.split('/').pop()
-    assert.ok(fs.existsSync(path.join(REPO, 'assets/xfer-20261207/xmas', file)), file)
+    const file = u.slice(u.indexOf('/xmas/img/') + 6)
+    if (file.indexOf('img/xhs/') === 0) assert.ok(xhsList.indexOf('`' + file.slice(4) + '`') >= 0, 'export list ' + file)
+    else assert.ok(fs.existsSync(path.join(REPO, 'assets/xfer-20261207/xmas', file)), file)
     assert.ok(credits.indexOf('| ' + file + ' |') >= 0, 'credit ' + file)
     assert.equal(manifest.files['assets/xfer-20261207/xmas/' + file], 'upload/xfer-20261207/xmas/' + file)
   }
