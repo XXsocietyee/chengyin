@@ -171,6 +171,8 @@ test('★取景器起不来（相机被拒 / 设备不支持）：立刻回落 c
   assert.ok(String(wx.toasts[0] || '').length > 0, '回落要给玩家一句话:' + wx.toasts)
 
   // 记性测试:回落过一次后再点快门，不许又去撞同一个坏镜头
+  // 2026-12-08 kitsB: 原型提交后 重拍 / 提交 压暗不可点(等页面上传);这里先模拟页面回了「没传上去」,再点快门
+  inst.setData({ sending: false })
   const again = fakeWx()
   try {
     inst.onShoot()
