@@ -25,7 +25,7 @@ DevTools 里看这些屏:`pages/play/index`,五个官方主题(9914601 一猫三
 | 文字显形 · 每种外观 | (动效,看原型 intro.js revealText / paper.js paperWrite) | 跟随外观时在 3~4 种里轮换(聚星 / 浮现 / 呼吸光…);原型每种外观只有一种:星尘逐行对焦、纸本笔写、末世凝结、城市打字 | 6a8b1616 | 纸本原型按真实折行裁切,这里按字给同样的节奏(每字 ≈32ms、逗号停 77ms、句号 148ms);星尘按每行约 20 字估行 |
 | 纸本正文 | `read/read-paper-yellow-top.jpg`、`read/read-paper-red-top.jpg` | 16px / 1.9 系统字;原型 18px / 1.95 楷体、字距 .02em;红格信笺行线跟 1.95em 行高、段距是一行格;路线清单是一张小笺 | ac6c1bae | 原型用 CY WenKai 网络字体,包里没有,落到 Kaiti SC / STKaiti。牛皮纸配色 token(#B08C62 / 原型 #D2B286)在生成文件里,不归本车道 |
 | 末世 / 城市正文 | `read/read-survival-default-top.jpg`、`read/read-cyber-default-top.jpg` | 末世缺字后的三层暗晕和顶栏后的暗带;城市圆钮是圆的(原型切角 8px、青色 10% 底) | ac6c1bae | — |
-| 顶栏 | `read/read-stardust-default-top.jpg` | 标题 13px(原型 14.5px);玻璃圆钮透明度 .1(原型 .08);角色钮是灰玻璃(原型强调色实心圆 + 标题字体首字) | ac6c1bae + 本次收尾提交 | 角色钮的呼吸动画要 @keyframes,棘轮不许加,没做 |
+| 顶栏 | `read/read-stardust-default-top.jpg` | 标题 13px(原型 14.5px);玻璃圆钮透明度 .1(原型 .08);角色钮是灰玻璃(原型强调色实心圆 + 标题字体首字) | ac6c1bae、e0fea11a | 角色钮的呼吸动画要 @keyframes,棘轮不许加,没做 |
 | 顶栏 · 读数 | 同上 | 故事面上有生命值、头像 + 属性行;原型故事面不放读数(在背包顶上) | 6a8b1616 | 生命值挪到背包顶上一行(改了别的车道的 `theme-backpack.wxml` 一行);角色卡仍从「更多 → 我的角色」进 |
 | 顶栏 · 背包入口 | 同上 | 背包钮 + 线索册钮 + 「更多」里的「背包与任务」三个入口;有外观的主题现在只有顶栏一个背包钮(线索在背包的线索页签) | 6a8b1616 | 案件册钮(另一份内容)保留 |
 | 左上雷达 | `read/topbar-radar-stardust.jpg`、`read/topbar-radar-cyber.jpg` | 雷达开着时右边一排按钮被藏起、标题不动;原型标题上移淡出、按钮留着,收起钮是墨色小圆 | ac6c1bae | 雷达盘面本身(底图 / 路线)没动 |
