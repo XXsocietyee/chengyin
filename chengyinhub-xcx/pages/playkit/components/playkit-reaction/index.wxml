@@ -1,7 +1,7 @@
 <!-- 2026-12-07 业主:与 HTML 原型一致(kitsC · games.js KIT.react + games.css .rx):
      眉标 + 题目在上,底部一块 300px 高的圆角色块就是按钮 —— 红「等它变色…」、绿「点！」、读数「N 毫秒」、抢跑「太早了」。 -->
 <cy-play-stage id="cy-play-stage" show="{{show}}" back-label="退出" bind:back="onClose" bind:verdict="onVerdict">
-  <view class="rk">
+  <view class="rk {{reducedMotion ? 'rk--rm' : ''}}">
     <view class="rk__k">变色就点</view>
     <view class="rk__t">{{kicker || '屏幕一变色就点'}}</view>
     <view class="rx {{phase === 'go' ? 'rx--go' : ''}}" bindtap="onTap"
