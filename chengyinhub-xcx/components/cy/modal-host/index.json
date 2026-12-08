@@ -2,6 +2,7 @@
   "component": true,
   "usingComponents": {
     "cy-modal": "/components/cy/modal/index",
+    "proto-pop": "/components/proto-pop/index",
     "cy-danger-confirm": "/components/cy/danger-confirm/index",
     "cy-inline-error": "/components/cy/inline-error/index"
   }

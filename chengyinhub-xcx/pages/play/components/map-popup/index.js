@@ -1,8 +1,28 @@
-// 导航弹层(原型 vmap.js vmLeg 的 .rcard,2026-12-07):一张深色卡,下一站摘要。
-//   眉标 / 站名 / 分钟 / 步行米数 / 地址(最多 30 字)/ 「开始第 N 站」+「腾讯地图」。
-//   不画图例,不放腾讯 <map>;去导航仍走 wx.openLocation(WGS-84 → GCJ-02,港澳除外由宿主标 gcj)。
+// 导航弹层(原型 web/src/world/core.js mapPopup,parity2 2026-12-07):点左上雷达打开。
+//   导航 · 第 N 站 / 转向箭头 + 「x 米后左转 · 进入 某路」/ 平面路线图(点一下在「跟随」与「全段」间切换)/ 剩余米数 + 约几分钟 /
+//   「导航去这里」(wx.openLocation,WGS-84 → GCJ-02)+「好的」。底图 = 开场飞越同一张烘图(utils/flat-map.js 画成图片)。
+const FM = require('../../utils/flat-map.js');
 const reducedMotionBehavior = require('../../../../behaviors/reduced-motion.js');
+const pressOriginBehavior = require('../../../../components/proto-pop/press.js');
+const { lookKind, rough } = require('../../../../components/proto-pop/deckle.js');
 
+const OUT_MS = 380;   /* 原型 sheet.close:.out 后 380ms 移除 */
+
+const MW = 342; const MH = 440;
+const IMGS = {};
+/** 底图要离屏画布自己 createImage 出来的对象(setData 传不了 Image) */
+function loadImg(src, cb) {
+  if (!src || !wx.createOffscreenCanvas) { cb(null); return; }
+  const rec = IMGS[src];
+  if (rec) { if (rec.ready) cb(rec.img); else rec.wait.push(cb); return; }
+  try {
+    const cv = wx.createOffscreenCanvas({ type: '2d', width: 1, height: 1 }); const img = cv.createImage();
+    const r = IMGS[src] = { img, ready: false, wait: [cb], cv };
+    img.onload = () => { r.ready = true; r.wait.forEach((f) => f(img)); r.wait = []; };
+    img.onerror = () => { r.wait.forEach((f) => f(null)); r.wait = []; delete IMGS[src]; };
+    img.src = src;
+  } catch (e) { cb(null); }
+}
 /** 原型 wgsToGcj:OSM 坐标是 WGS-84,微信地图要 GCJ-02(港澳除外) */
 function wgsToGcj(lng, lat) {
   const a = 6378245; const ee = 0.00669342162296594323; const PI = Math.PI;
@@ -13,49 +33,47 @@ function wgsToGcj(lng, lat) {
 }
 
 Component({
-  behaviors: [reducedMotionBehavior],
+  behaviors: [reducedMotionBehavior, pressOriginBehavior],
   properties: {
-    info: { type: Object, value: null },   // { si, stop:{ num, name, m, min, lat, lng, address, gcj } }
+    info: { type: Object, value: null },   // { layout, imgSrc, kind, si, p, stop:{ num, name, m, min, lat, lng, address, gcj } }
+    look: { type: String, value: '' },     // 页面 lookClass:卡面是中性的,卡里的按钮 / 关闭钮按本外观(原型 popskin 也作用在 neutral 卡的按钮上)
   },
-  data: { on: false, kicker: '', title: '', minText: '', meterText: '', addr: '', startLabel: '' },
+  data: { on: false, out: false, follow: true, map: '', turn: '', sub: '', left: '', eta: '', arr: 's', title: '', kind: 'base', light: false, rough: [] },
   observers: {
     info(v) {
-      if (!v || !v.stop) return;
-      const st = v.stop;
-      const num = st.num || (Number(v.si) || 0) + 1;
-      // 字段写死成字面量:动态 setData 门禁核不出写了哪些顶层字段。
-      if (this.data.on) {
-        this.setData({
-          kicker: '第 ' + num + ' 站 · 下一站',
-          title: st.name || '',
-          minText: (st.min || 0) + ' 分',
-          meterText: '步行 · ' + (st.m || 0) + ' 米',
-          addr: String(st.address || '').slice(0, 30),
-          startLabel: '开始第 ' + num + ' 站',
-        });
-        return;
-      }
-      this.setData({
-        kicker: '第 ' + num + ' 站 · 下一站',
-        title: st.name || '',
-        minText: (st.min || 0) + ' 分',
-        meterText: '步行 · ' + (st.m || 0) + ' 米',
-        addr: String(st.address || '').slice(0, 30),
-        startLabel: '开始第 ' + num + ' 站',
-      });
+      if (!v || !v.layout) return;
+      try { this._paint(); } catch (e) { this._err = String(e && e.message || e); }
+      if (this.data.on || this._closing) return;
       if (this._arm) clearTimeout(this._arm);
       this._arm = setTimeout(() => { this._arm = null; if (!this._closing) this.setData({ on: true }); }, 30);
     },
-  },
-  lifetimes: {
-    detached() {
-      if (this._arm) clearTimeout(this._arm);
-      if (this._leave) clearTimeout(this._leave);
+    'look, info': function (look, info) {
+      const kind = lookKind(look);
+      const light = !!info && info.kind === 'light';   /* 原型 S.mapKind === 'light' ⇒ .sh.neutral.light */
+      if (kind === this.data.kind && light === this.data.light) return;
+      const seed = this._seed || (this._seed = 1 + Math.floor(Math.random() * 1e9));
+      this.setData({ kind, light, rough: kind === 'paper' ? [rough(seed + 1), rough(seed + 2)] : [] });
     },
   },
+  lifetimes: {
+    detached() { if (this._arm) clearTimeout(this._arm); if (this._leave) clearTimeout(this._leave); this._arm = this._leave = null; },
+  },
   methods: {
-    noop() {},
-    onStart() { this.onClose(); },
+    _paint() { loadImg(this.data.info.imgSrc, (img) => { try { this._draw(img); } catch (e) { this._err = String(e && e.message || e); } }); },
+    _draw(img) {
+      const v = this.data.info; const L = v.layout; const st = v.stop || {};
+      const r = FM.popupView(L, v.si, v.p, this.data.follow, MW, MH, String(st.name || '').slice(0, 12));
+      const g = r.g; const k = Math.max(0, Math.min(1, v.p || 0)); const m = Math.max(0, Math.round((st.m || 0) * (1 - k)));
+      const url = FM.render(MW, MH, 2, (ctx) => FM.draw(ctx, MW, MH, L, img, v.kind, r.view, r.o));
+      this.setData({
+        map: url, title: '导航 · 第 ' + (st.num || v.si + 1) + ' 站',
+        arr: g.turn === '左转' ? 'l' : g.turn === '右转' ? 'r' : g.turn === '到达' ? 'end' : 's',
+        turn: g.turn === '到达' ? m + ' 米后到达' : Math.round(g.toTurn * (st.m || 0) / Math.max(1, g.b - g.a)) + ' 米后' + g.turn,
+        sub: g.turn === '到达' ? (st.name || '') : '前往 ' + (st.name || ''),
+        left: m + ' 米', eta: '约 ' + Math.max(1, Math.ceil((st.min || 1) * (1 - k))) + ' 分钟 · ' + (st.name || ''),
+      });
+    },
+    onToggle() { this.setData({ follow: !this.data.follow }, () => this._paint()); },
     onNavigate() {
       const st = (this.data.info || {}).stop || {};
       let lng = Number(st.lng); let lat = Number(st.lat);
@@ -66,8 +84,8 @@ Component({
     },
     onClose() {
       if (this._closing) return; this._closing = true;
-      this.setData({ on: false });
-      this._leave = setTimeout(() => this.triggerEvent('close'), this.data.reducedMotion ? 0 : 700);
+      this.setData({ out: true });   /* proto-sheet 收回按下的雷达(没有起点时落到屏外) */
+      this._leave = setTimeout(() => { this._leave = null; this.triggerEvent('close'); }, this.data.reducedMotion ? 0 : OUT_MS);
     },
   },
 });

@@ -1,3 +1,4 @@
+<wxs module="press" src="../../../../utils/wxs/press.wxs" /><!-- 背包里的按钮 / 页签 / 格子:按下的液体弹簧(原型 spring.js LIQ_PRESS) -->
 <!-- 收藏飞入:中间落下 → 盖印 → 缩向顶栏背包。卡关着也在,所以放在底部卡外面。 -->
 <view wx:if="{{fly}}" class="pb-fly {{reducedMotion ? 'is-rm' : ''}}" aria-role="status" aria-label="获得{{fly.name}}">
   <view class="pb-fly__card is-{{flyPhase}} {{fly.fam === 'paper' ? '' : 'is-light'}}" style="{{flyTo ? '--fly-to:' + flyTo + ';' : ''}}">
@@ -27,9 +28,9 @@
   </view>
 </view>
 <!-- 原型底部卡:从顶栏背包按钮长出来。头部用自己的「背包 + 关闭」,不要卡上再来一行标题。 -->
-<proto-sheet show="{{sheetOn}}" out="{{sheetOut}}" look="{{lookClass}}" kicker="背包" head="{{false}}" anchor="{{anchor}}" top-gap="{{sheetTop}}" mask-id="bagMask" reduced-motion="{{reducedMotion}}" bind:close="onClose">
+<proto-sheet id="pbSheet" switching show="{{sheetOn}}" out="{{sheetOut}}" look="{{lookClass}}" kicker="背包" head="{{false}}" anchor="{{anchor}}" top-gap="{{sheetTop}}" mask-id="bagMask" reduced-motion="{{reducedMotion}}" bind:close="onClose">
 <!-- 原型 stats.js openBag:shTop('背包') → statsStrip → stamprow(stamps.js) → .bag2__tabs → .bag2 -->
-<view class="pb {{reducedMotion ? 'is-rm' : ''}}">
+<view class="pb {{reducedMotion ? 'is-rm' : ''}}" catchtouchstart="{{press.down}}" catchtouchend="{{press.up}}" catchtouchcancel="{{press.up}}" data-press-sel=".pb-x, .pb-tab, .pb-sbtn, .pb-btn, .pb-back, .pb-slot.has" data-press-origin="1" data-press-rm="{{reducedMotion}}">
   <view class="pb-top"><text class="pb-k">背包</text><view class="pb-x" bindtap="onClose" aria-role="button" aria-label="关闭背包" hover-class="pb-press" hover-stay-time="80"></view></view>
 
   <view class="pb-stats" wx:if="{{stats.length}}">

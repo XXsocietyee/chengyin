@@ -6,11 +6,11 @@
 // 事件照旧落到页面方法上。数值、物品、动作结果全部来自服务端回读(themeBag),这里不算任何东西。
 // 事件:close · tab {key} · action {operation, id}(页面 onThemeBagAction)· arterror {i}(页面 onThemeItemArtError)
 const reducedMotionBehavior = require('../../../../behaviors/reduced-motion.js');
-const { announceContentChange, tabDirection } = require('../../../../behaviors/content-fit.js');
+const { tabDirection } = require('../../../../behaviors/content-fit.js');
+const pressOriginBehavior = require('../../../../components/proto-pop/press.js');
 const { haptic } = require('../../../../utils/motion.js');
 const { hostPage } = require('../../../../components/proto-pop/origin.js');
 
-const SHEET = '#tb-sheet';
 // 读数卡:原型 hp / sta / luck 三格,图标与色(games.css .stats__c--*)按 key 认,其余属性用星
 const STAT_ORDER = { hp: 0, stamina: 1, sta: 1, luck: 2 };
 const STAT_IC = { hp: 'hp', stamina: 'sta', sta: 'sta', luck: 'luck' };
@@ -111,7 +111,7 @@ function slotModel(items, capacity) {
 
 if (typeof Component === 'function') Component({
   options: { multipleSlots: true },
-  behaviors: [reducedMotionBehavior],
+  behaviors: [reducedMotionBehavior, pressOriginBehavior],
   properties: {
     bag: { type: Object, value: null },
     tab: { type: String, value: 'items' },
@@ -138,7 +138,7 @@ if (typeof Component === 'function') Component({
     show(v) { if (this._attached) this._syncSheet(!!v); },
     'tab, tabs': function (tab, tabs) {
       const i = Math.max(0, (tabs || []).findIndex((t) => t.key === tab));
-      // 三页都留在树上,由 .pb-pane 的透明度 / translateY 交叉淡入。这里不再整块拆掉再滑。
+      // 三页都留在树上(换页不拆节点)。换页的滑入与卡高由页面先调本组件的 contentWillChange(见下)。
       this.setData({ tabIndex: i });
     },
   },
@@ -150,17 +150,26 @@ if (typeof Component === 'function') Component({
       if (this.data.detail) this.setData({ detail: null });
       if (key && key !== this.data.tab) this.triggerEvent('tab', { key });
     },
-    /** stats.js morphH:新内容从方向一侧 26px 处淡入(只动 transform / opacity);高度交给 cy-sheet 的 content-fit */
+    /** stats.js morphH:新内容从方向一侧 26px 处淡入(只动 transform / opacity);高度由 proto-sheet 的 sheetFit 滑过去 */
     _slide(dir) {
       if (this.data.reducedMotion) return;
       clearTimeout(this._enterT);
       this.setData({ enter: dir });
       this._enterT = setTimeout(() => this.setData({ enter: '' }), 34);
     },
+    /* 卡里的内容要换(页面 changeThemeBackpackTab 经 announceContentChange(this, '#tb-sheet', dir) 调到这里,详情进出自己调):
+     * 先让底部卡记下当前高度(proto-sheet.contentWillChange → morph.wxs sheetFit),内容一换卡高就滑过去(原型 .bag2.morph .55s,不回弹);
+     * 新内容从切换方向一侧 26px 处横向滑入(原型 bagInR / bagInL)。 */
+    contentWillChange(dir) {
+      if (!this.data.sheetOn || this.data.sheetOut) return false;
+      const sheet = typeof this.selectComponent === 'function' ? this.selectComponent('#pbSheet') : null;
+      const ok = !!(sheet && typeof sheet.contentWillChange === 'function' && sheet.contentWillChange());
+      if (dir) this._slide(dir > 0 ? 'r' : 'l');
+      return ok;
+    },
     _morph(dir) {
-      const owner = typeof this.selectOwnerComponent === 'function' ? this.selectOwnerComponent() : null;
-      if (!announceContentChange(owner, SHEET, dir)) haptic({ reducedMotion: this.data.reducedMotion });
-      this._slide(dir > 0 ? 'r' : 'l');
+      this.contentWillChange(dir);
+      haptic({ reducedMotion: this.data.reducedMotion });
     },
     openItem(e) {
       const items = (this.data.bag && this.data.bag.items) || [];

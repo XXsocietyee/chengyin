@@ -1,22 +1,14 @@
-<!-- 导航弹层:原型 vmap.js 路线卡 .rcard(一章下一站)。一张深色卡,路线摘要;不画图例、不放腾讯 <map>。 -->
-<view class="mp-mask" bindtap="onClose" hover-class="none" catchtouchmove="noop"></view>
-<view class="rcard {{on ? 'on' : ''}} {{reducedMotion ? 'is-rm' : ''}}" catchtouchmove="noop" aria-role="dialog" aria-label="{{kicker}}">
-    <view class="rcard__row">
-      <view class="rcard__main">
-        <text class="rcard__k">{{kicker}}</text>
-        <text class="rcard__t">{{title}}</text>
-      </view>
-      <view class="rcard__min">
-        <text class="rcard__mb">{{minText}}</text>
-        <text class="rcard__ms">{{meterText}}</text>
-      </view>
+<wxs module="press" src="../../../../utils/wxs/press.wxs" />
+<!-- 导航弹层(原型 core.js mapPopup = sheet(…, {cls:'neutral'})):点左上雷达,卡从雷达里长出来(spring.js sheetMorph),往下拖 / 点遮罩 / 好的 收回。
+     卡面中性(浅底图时是浅卡),按钮与关闭钮按本外观。底图是烘出来的平面图,不放腾讯 <map>。 -->
+<proto-sheet show="{{on}}" out="{{out}}" look="{{look}}" neutral light="{{light}}" kicker="{{title}}" anchor=".fx-story__compass" mask-id="mapMask" reduced-motion="{{reducedMotion}}" bind:close="onClose">
+  <view class="mpv mpv--{{kind}} {{light ? 'is-light' : ''}} {{reducedMotion ? 'is-rm' : ''}}" catchtouchstart="{{press.down}}" catchtouchend="{{press.up}}" catchtouchcancel="{{press.up}}" data-press-sel=".sbtn2" data-press-origin="1" data-press-rm="{{reducedMotion}}">
+    <view class="nav2"><view class="nav2__arr nav2__arr--{{arr}}"><view class="nav2__ch"></view></view><view class="nav2__t"><text class="nav2__b">{{turn}}</text><text class="nav2__s">{{sub}}</text></view></view>
+    <view class="mapv" bindtap="onToggle" aria-role="button" aria-label="{{follow ? '跟随,轻点看全段' : '全段,轻点跟随'}}" hover-class="mapv--on" hover-stay-time="80"><image class="mapv__img" src="{{map}}" wx:if="{{map}}" /><text class="mapv__lab">{{follow ? '跟随' : '全段'}}</text></view>
+    <view class="nav2__foot"><text class="nav2__fb">{{left}}</text><text>{{eta}}</text></view>
+    <view class="acts">
+      <view class="sbtn2 pri" bindtap="onNavigate" style="{{rough[0] ? 'clip-path:' + rough[0] + ';-webkit-clip-path:' + rough[0] : ''}}" aria-role="button" aria-label="导航去这里" hover-class="sbtn2--on" hover-stay-time="80">导航去这里</view>
+      <view class="sbtn2" bindtap="onClose" style="{{rough[1] ? 'clip-path:' + rough[1] + ';-webkit-clip-path:' + rough[1] : ''}}" aria-role="button" aria-label="好的" hover-class="sbtn2--on" hover-stay-time="80">好的</view>
     </view>
-    <view class="rcard__st" wx:if="{{addr}}">
-      <view class="rcard__pin" aria-hidden="true"></view>
-      <text class="rcard__addr">{{addr}}</text>
-    </view>
-    <view class="rcard__acts">
-      <view class="rcard__b rcard__b--pri" bindtap="onStart" aria-role="button" aria-label="{{startLabel}}" hover-class="is-press" hover-stay-time="80">{{startLabel}}</view>
-      <view class="rcard__b" bindtap="onNavigate" aria-role="button" aria-label="腾讯地图" hover-class="is-press" hover-stay-time="80">腾讯地图</view>
-    </view>
-</view>
+  </view>
+</proto-sheet>

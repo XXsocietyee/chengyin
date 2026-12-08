@@ -22,11 +22,10 @@
 .sh__top { display: flex; justify-content: space-between; align-items: center; min-height: 58rpx; margin-bottom: 15rpx; } /* ds-ok 原型 .sh__top */
 .sh__k { font-weight: 600; font-size: 23rpx; line-height: 1; letter-spacing: .16em; color: var(--tsh-mute); } /* ds-ok 原型 .sh__k 12px */
 .sh__x { position: relative; flex: none; width: 58rpx; height: 58rpx; border: none; outline: none; border-radius: 50%; display: flex; align-items: center; justify-content: center; /* ds-ok 原型逐值(popskin.css / v4.css,px×1.923) */
-  background: rgba(127,127,127,.16); color: var(--tsh-mute); transition: transform .42s cubic-bezier(.2,1.4,.5,1); } /* ds-ok 原型 .sh__x 30px。松手偏软 */
+  background: rgba(127,127,127,.16); color: var(--tsh-mute); } /* ds-ok 原型 .sh__x 30px。按下的挤压由 utils/wxs/press.wxs 的弹簧写 scale */
 .sh__x::after { content: ""; position: absolute; left: 50%; top: 50%; width: 88rpx; height: 88rpx; transform: translate(-50%, -50%); } /* 点按区 44px */ /* ds-ok 原型逐值(popskin.css / v4.css,px×1.923) */
-.sh__x--on { transform: scale(.93, .9); transition: transform .16s cubic-bezier(.4,0,.2,1); } /* 按下偏重:spring.js k520 c30 */
-.shw.is-rm .sh__x,
-.shw.is-rm .sh__x--on { transform: none; transition: none; }
+/* 减少动态效果:不跑弹簧,按下只压暗一档 */
+.shw.is-rm .sh__x--on { opacity: .72; }
 .sh__h2 { display: block; margin: 0 0 15rpx; font-weight: 700; font-size: 40rpx; line-height: 1.38; } /* ds-ok 原型 .sh h2 21px */
 .sh__list { display: flex; flex-direction: column; } /* ds-ok 原型逐值(popskin.css / v4.css,px×1.923) */
 
@@ -67,3 +66,19 @@
   box-shadow: inset 0 10rpx 0 var(--lk-a, #F3E600), 0 58rpx 154rpx rgba(0,0,0,.5); } /* ds-ok 原型 popskin.css 城市 */
 .sh--cyber .sh__k { letter-spacing: .12em; color: var(--lk-a, #F3E600); font-family: Menlo, "SF Mono", ui-monospace, monospace; } /* ds-ok */
 .sh--cyber .sh__x { background: #262830; color: #F4F5F7; border-radius: 19rpx; } /* ds-ok */
+
+/* ---------- 带切换的弹层(业主规则):悬浮卡,离两侧和底 24rpx,四角都圆,没有描边 ---------- */
+.sh--float { left: 24rpx; right: 24rpx; bottom: 24rpx; }
+
+/* ---------- 中性卡(原型 v4.css .sh.neutral):导航。卡面不随外观换材质,卡里的关闭钮 / 眉标仍是本外观的 ---------- */
+.sh--neutral { background: #1C1C1E; color: #FFFFFF; --tsh-mute: #8E8E93; --tsh-ink-rgb: 255,255,255; box-shadow: 0 58rpx 154rpx rgba(0,0,0,.5); } /* ds-ok 原型 .sh.neutral 实测 rgb(28,28,30) / 0 30px 80px .5 */
+.sh--neutral.is-light { background: #F2F2F7; color: #111111; --tsh-mute: #6E6E73; --tsh-ink-rgb: 17,17,17; } /* ds-ok 原型 .sh.neutral.light */
+.sh--neutral.shl--survival { color: #F2F5F4; --tsh-mute: rgba(242,245,244,.66); --tsh-ink-rgb: 242,245,244; } /* ds-ok 原型末世实测 */
+.sh--neutral .sh__x { background: rgba(var(--tsh-ink-rgb), .1); color: inherit; } /* ds-ok */
+.sh--neutral.shl--stardust .sh__x { box-shadow: inset 2rpx 2rpx 2rpx -1rpx rgba(0,214,255,.6), inset -2rpx -2rpx 2rpx -1rpx rgba(255,110,70,.55); } /* ds-ok 星尘色散边 */
+.sh--neutral.shl--paper .sh__x { background: rgba(var(--tsh-ink-rgb), .08); } /* ds-ok */
+.sh--neutral.shl--paper .sh__g { border-radius: 0; height: 4rpx; width: 88rpx; } /* ds-ok 原型 [data-look=paper] .sh__g 46×2 */
+.sh--neutral.shl--paper .sh__k { letter-spacing: .3em; font-family: "Songti SC", "Noto Serif SC", serif; } /* ds-ok */
+.sh--neutral.shl--survival .sh__x { background: rgba(242,245,244,.16); } /* ds-ok */
+.sh--neutral.shl--cyber .sh__x { background: #262830; color: #F4F5F7; border-radius: 19rpx; } /* ds-ok */
+.sh--neutral.shl--cyber .sh__k { color: #FFFFFF; letter-spacing: .12em; font-family: Menlo, "SF Mono", ui-monospace, monospace; } /* ds-ok 原型城市实测 */

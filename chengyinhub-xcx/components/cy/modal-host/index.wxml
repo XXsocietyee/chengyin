@@ -1,4 +1,7 @@
-<cy-modal show="{{show}}" title="{{title}}" content="{{editable || contact ? '' : content}}" confirm-text="{{confirmText}}" cancel-text="{{cancelText}}"
+<!-- proto/pop-1208:页面带主题外观(游玩页 lookClass)时,普通确认框用原型的居中弹窗材质(popskin.css 每外观一种),从按下的控件长出来;
+     带输入框 / 客服按钮的仍走 cy-modal -->
+<proto-pop wx:if="{{look}}" show="{{show}}" look="{{look}}" title="{{title}}" body="{{content}}" acts="{{acts}}" closable="{{showCancel}}" modal="{{!maskClosable}}" bind:action="onPopAction" bind:close="onCancel" />
+<cy-modal wx:else show="{{show}}" title="{{title}}" content="{{editable || contact ? '' : content}}" confirm-text="{{confirmText}}" cancel-text="{{cancelText}}"
   show-cancel="{{showCancel}}" mask-closable="{{maskClosable}}" danger="{{danger}}" bind:confirm="onConfirm" bind:cancel="onCancel">
   <view wx:if="{{editable}}" class="mh__editable">
     <text wx:if="{{content}}" class="mh__content">{{content}}</text>
