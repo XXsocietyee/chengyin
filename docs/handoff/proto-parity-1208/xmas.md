@@ -71,20 +71,20 @@
 
 每处都在测试里写了一行原因。
 
-## 六、验证（提交 69009187 的工作树）
+## 六、验证（提交 432b7db1，已合入当时的 master）
 
 | 命令 | 结果 |
 |---|---|
 | `npm run lint`（chengyinhub-xcx） | 通过 |
 | `bash chengyinhub-xcx/scripts/ds-hardcode-gate.sh --ci` | 通过 |
 | `bash ci/xcx-check.sh` | 通过（「全量可点击控件动作台账」那一门要先跑 `node ci/prepare-mini-artifacts.js`，它绑定当前提交） |
-| `npm run test:unit` | 19861 条：19859 通过、1 失败、1 跳过。失败的是 `A3:全部包合计 est 不超过棚线与硬上限`（brief 里说明的已知红） |
+| `npm run test:unit` | 19877 条：19876 通过、0 失败、1 跳过（合入 master 之前那次是 19861 条里只红 A3 包体积，master 已修） |
 | `node scripts/xmas/build-xmas-topics.js --check` | 通过 |
 | 原型 `tools/audit_xmas.py` | 0 problems · 0 warnings |
 
-没有做的验证：微信开发者工具里的真实渲染和像素比对；真机上的翻板、画布、`backdrop-filter`。
+没有做的验证：微信开发者工具里的真实渲染和像素比对；真机上的翻板、画布、徽章条的 fixed 定位、`backdrop-filter`。
 
-## 七、包体积（`scripts/lib/package-graph.js` estimate，对 master）
+## 七、包体积（`scripts/lib/package-graph.js` estimate，对开工时的 master e483e8fc，量于提交 69009187；之后的改动只加了约 4KB 代码）
 
 | 包 | master | 本分支 | 变化 |
 |---|---|---|---|
