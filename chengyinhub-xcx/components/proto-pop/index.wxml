@@ -1,7 +1,7 @@
 <wxs module="mo" src="./morph.wxs" />
 <wxs module="press" src="../../utils/wxs/press.wxs" />
 <view wx:if="{{_on}}" id="ppMask" class="ppw pp-mask ppw--{{_kind}} lk--{{_kind}} pal--{{_pal}} {{_in ? 'is-on' : ''}}" bindtap="onMask" catchtouchmove="noop" hover-class="none" aria-role="dialog" aria-label="{{title || kicker}}">
-  <view class="pp pp--{{_kind}}" change:cmd="{{mo.popCmd}}" cmd="{{_cmd}}" data-rm="{{reducedMotion}}" style="{{_tear ? '--tear:' + _tear : ''}}">
+  <view class="pp pp--{{_kind}} {{_plain ? 'pp--plain' : ''}}" change:cmd="{{mo.popCmd}}" cmd="{{_cmd}}" data-rm="{{reducedMotion}}" style="{{_tear ? '--tear:' + _tear : ''}}">
     <view wx:if="{{closable}}" class="pp__x" catchtap="onX" bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-press-rm="{{reducedMotion || _plain}}" aria-role="button" aria-label="关闭" hover-class="pp__x--on" hover-stay-time="80"><cy-icon name="close" size="31" /></view>
     <text wx:if="{{kicker}}" class="pp__k">{{kicker}}</text>
     <text wx:if="{{title}}" class="pp__t">{{title}}</text>

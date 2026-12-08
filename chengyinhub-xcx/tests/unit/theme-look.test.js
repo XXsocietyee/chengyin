@@ -114,9 +114,10 @@ test('画面风格(2026-10-30 业主,对齐原型 v7):预览常驻;风格 → �
   assert.match(java, /PALETTES = set\("DEFAULT", "BLUE", "RED", "YELLOW", "WHITE", "XMAS"\)/) // xfer-20261207:+ 圣诞(只配星尘)
 
   const sheet = read('pages/publish/fabu/look-sheet.wxml')
-  assert.match(sheet, /<cy-look-preview class="look-pin" embedded="\{\{true\}\}" show="\{\{lookSheetShow\}\}" look="\{\{lookView\.look\}\}" \/>/, '预览常驻、钉在顶部')
+  assert.match(sheet, /<cy-look-preview class="look-pin" embedded="\{\{true\}\}" show="\{\{lookSheetShow\}\}" look="\{\{lookView\.look\}\}" sky="\{\{lookView\.sky\}\}" bind:pop="onLookPopTry" \/>/, '预览常驻、钉在顶部')
   const at = (k) => sheet.indexOf(k)
-  assert.ok(at('cy-look-preview') < at('onLookStyle') && at('onLookStyle') < at('onLookParam') && at('onLookParam') < at('onLookPalette') && at('onLookPalette') < at('onLookFont'), '预览 → 风格 → 参数 → 主题配色 → 字体')
+  // proto-1208 theme:预览 → 一键预设 → 风格 → 主题配色 → 高级(参数 / 字体等分组进了高级)
+  assert.ok(at('cy-look-preview') < at('onLookPreset') && at('onLookPreset') < at('onLookStyle') && at('onLookStyle') < at('onLookPalette') && at('onLookPalette') < at('onLookAdvanced') && at('onLookAdvanced') < at('onLookPick'), '预览 → 预设 → 风格 → 主题配色 → 高级')
   assert.match(sheet, /<text>主题配色<\/text>/)
   for (const gone of ['onLookTransition', 'lookPreview.show']) assert.ok(!sheet.includes(gone), '作者面板不再有 ' + gone)
   assert.match(read('pages/publish/fabu/index.wxml'), /class="chapter-atmosphere" wx:if="\{\{formData\.productType === 1 && !lookView\.themed\}\}"/, '设了主题配色,章节里不再单设')
@@ -194,12 +195,13 @@ test('星尘与末世优化(2026-10-30 业主):字处在环境里、浅底深色
   assert.match(wxss, /\.look-time--dusk \.look-tint, \.fx-story\.look-time--dusk\{ background-image:/)   // proto-1208 theme:天光画在 .look-tint 层,任何风格都有
   assert.ok(!/look-climate--(winter|heat|bunker)/.test(wxss), '旧气候的样式已清掉')
 
-  // 编辑器:末世才出现每章时间段,再点一次取消
+  // 编辑器:每章时间段(proto-1208 theme:所有风格都有,不再只限末世),再点一次取消
   const page = { data: { formData: { look: '', chapters: [{ name: '早班渡轮' }, { name: '日落之前' }] } }, setData(patch) { for (const k of Object.keys(patch)) { const ks = k.split('.'); let o = this.data; while (ks.length > 1) o = o[ks.shift()]; o[ks[0]] = patch[k] } } }
   Object.assign(page, require('../../pages/publish/fabu/theme-look-editor.js').methods)
-  page._refreshLookView(); assert.equal(page.data.lookView.times.length, 0, '星尘没有时间段')
+  const skyChapters = () => page.data.lookView.groups.find(g => g.key === 'sky').chapters
+  page._refreshLookView(); assert.deepEqual(skyChapters().map(t => t.name), ['早班渡轮', '日落之前'], '星尘也有每章时间段')
   page.onLookStyle({ currentTarget: { dataset: { value: 'SURVIVAL' } } })
-  assert.deepEqual(page.data.lookView.times.map(t => t.name), ['早班渡轮', '日落之前'])
+  assert.deepEqual(skyChapters().map(t => t.name), ['早班渡轮', '日落之前'])
   page.onLookTime({ currentTarget: { dataset: { index: 1, value: 'DUSK' } } })
   assert.deepEqual(JSON.parse(page.data.formData.look).times, ['', 'DUSK'])
   page.onLookTime({ currentTarget: { dataset: { index: 1, value: 'DUSK' } } })
@@ -274,11 +276,15 @@ test('故事文字动效(2026-10-30 业主定稿原型 v3):每段滑进来播一
 
   // 编辑器:画面风格面板「字体」下面一行「文字动效」:跟随风格 + 13 种;预览示例正文跟着播
   const sheet = read('pages/publish/fabu/look-sheet.wxml')
-  assert.ok(sheet.indexOf('>字体<') < sheet.indexOf('>文字动效<') && sheet.indexOf('>文字动效<') > 0, '在字体下面')
+  // proto-1208 theme:字体与文字动效进了「高级 · 文字」一组,行由数据驱动(字体在前、文字动效在后)
+  assert.match(sheet, /wx:for="\{\{lookView\.groups\}\}"/)
   const page = { data: { formData: { look: '' } }, setData(patch) { for (const k of Object.keys(patch)) { const ks = k.split('.'); let o = this.data; while (ks.length > 1) o = o[ks.shift()]; o[ks[0]] = patch[k] } } }
   Object.assign(page, require('../../pages/publish/fabu/theme-look-editor.js').methods)
   page._refreshLookView()
-  assert.equal(page.data.lookView.textFxs.length, 14); assert.equal(page.data.lookView.textFxs[0].label, '跟随风格'); assert.equal(page.data.lookView.textFxs[0].on, true)
+  const textRows = page.data.lookView.groups.find(g => g.key === 'text').rows
+  assert.deepEqual(textRows.map(r => r.label), ['字体', '文字动效'], '在字体下面')
+  const textFxs = textRows[1].options
+  assert.equal(textFxs.length, 14); assert.equal(textFxs[0].label, '跟随风格'); assert.equal(textFxs[0].on, true)
   page.onLookTextFx({ currentTarget: { dataset: { value: 'decode' } } })
   assert.equal(JSON.parse(page.data.formData.look).textFx, 'decode')
   page.onLookTextFx({ currentTarget: { dataset: { value: '' } } })

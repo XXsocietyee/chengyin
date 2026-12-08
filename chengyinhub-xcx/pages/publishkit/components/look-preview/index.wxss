@@ -53,12 +53,14 @@
 .lpv.look--cyber .lp__tex { background: repeating-linear-gradient(180deg, transparent 0 4rpx, rgba(0,0,0,.22) 4rpx 6rpx); } /* ds-ok 扫描线 */
 /* 常驻在面板顶部时不留半屏的下边距,高度让位给下面的风格与预设 */
 .lp--embedded { padding-bottom: 0; }
-.lp--embedded .lp__frame { height: 480rpx; }
-/* 末世:第一章的时间段,与玩家页同一层天光 */
-.lpv.look--survival.look-time--dawn { background-image: linear-gradient(180deg, rgba(70,100,160,.35) 0%, rgba(240,180,140,.28) 100%); } /* ds-ok */
-.lpv.look--survival.look-time--noon { background-image: linear-gradient(180deg, rgba(255,255,255,.10) 0%, rgba(255,250,225,.06) 100%); } /* ds-ok */
-.lpv.look--survival.look-time--dusk { background-image: linear-gradient(180deg, rgba(60,40,110,.35) 0%, rgba(240,130,70,.42) 100%); } /* ds-ok */
-.lpv.look--survival.look-time--night { background-image: linear-gradient(180deg, rgba(0,4,16,.45) 0%, rgba(0,4,16,.2) 100%); } /* ds-ok */
+.lp--embedded .lp__frame { height: 760rpx; }   /* proto-1208:多放答对记号与一张玩法卡 */
+/* 第一章的时段 / 天气(任何风格),与玩家页 pages/play/index.wxss .look-tint 同一层天光 */
+.lp__tint { position: absolute; left: 0; top: 0; right: 0; bottom: 0; pointer-events: none; }
+.look-time--dawn .lp__tint { background-image: linear-gradient(180deg, rgba(70,100,160,.35) 0%, rgba(240,180,140,.28) 100%); } /* ds-ok */
+.look-time--noon .lp__tint { background-image: linear-gradient(180deg, rgba(255,255,255,.10) 0%, rgba(255,250,225,.06) 100%); } /* ds-ok */
+.look-time--dusk .lp__tint { background-image: linear-gradient(180deg, rgba(60,40,110,.35) 0%, rgba(240,130,70,.42) 100%); } /* ds-ok */
+.look-time--night .lp__tint { background-image: linear-gradient(180deg, rgba(0,4,16,.45) 0%, rgba(0,4,16,.2) 100%); } /* ds-ok */
+.look-wx--fog .lp__tint::after { content: ''; position: absolute; left: 0; top: 0; right: 0; bottom: 0; background: linear-gradient(180deg, rgba(200,204,204,.28) 0%, rgba(193,197,196,.12) 55%, rgba(123,135,132,.22) 100%); } /* ds-ok 原型 WX.fog */
 .lp__fx--front { z-index: 2; pointer-events: none; }
 
 /* ===== 故事文字动效:与玩家页 pages/play/index.wxss 同一套(选择器从 .chfull__para 换成 .lp__story);选了就在示例正文上重播一次。
@@ -101,3 +103,18 @@
 /* 扫描:一道扫描线从上到下扫过,扫过的地方才出现 */
 .lp__story.tfx--scan{ opacity:1; transform:none; filter:none; clip-path:inset(0 0 100% 0); transition:clip-path var(--cy-motion-read-sweep) linear; }
 .lp__story.tfx--scan.is-in{ clip-path:inset(0 0 0 0); }
+
+/* ===== proto-1208 theme:原型组件库的问题卡(.lk-card / .lk-btn 是玩家页同名类)+ 答对记号(值与玩家页 pages/play/flow.wxss --pk-ans-* 同一套) ===== */
+.lp__kit { display: flex; flex-direction: column; gap: 14rpx; margin-top: 24rpx; padding: 28rpx; }
+.lp__kit-k { font-size: var(--cy-type-caption); letter-spacing: .12em; color: var(--lk-a); }
+.lp__kit-t { font-size: var(--cy-type-card-title); font-weight: 700; color: var(--lk-ink); }
+.lp__kit .lp__opt { margin-top: 0; display: flex; align-items: center; gap: 20rpx; min-height: 80rpx; padding: 0 24rpx; border-left: 0; border-radius: var(--lk-r); background: rgba(var(--lk-ink-rgb), .06); font-size: var(--cy-type-body); color: var(--lk-ink); }
+.lp__kit .lp__opt.is-sel { background: rgba(var(--lk-ink-rgb), .12); }
+.lp__opt-t { flex: 1; }
+.lp__mark { width: 14rpx; height: 14rpx; margin: 0 8rpx; background: var(--lk-a); border-radius: var(--pk-ans-r); transform: var(--pk-ans-tf); box-shadow: var(--pk-ans-glow); }
+.lp__ring { width: 26rpx; height: 26rpx; border-radius: 50%; box-shadow: inset 0 0 0 2rpx rgba(var(--lk-ink-rgb), .45); }
+.lp__opt--stardust { --pk-ans-r:50%; --pk-ans-tf:scale(1.5); --pk-ans-glow:0 0 16rpx rgba(var(--lk-a-rgb), .9); }
+.lp__opt--paper { --pk-ans-r:0; --pk-ans-tf:rotate(-12deg) scale(1.9); --pk-ans-glow:none; }
+.lp__opt--survival { --pk-ans-r:50% 50% 50% 0; --pk-ans-tf:rotate(-45deg) scale(1.6); --pk-ans-glow:none; }
+.lp__opt--cyber { --pk-ans-r:0; --pk-ans-tf:scaleX(3.4); --pk-ans-glow:0 0 12rpx rgba(var(--lk-a-rgb), .9); }
+.lp__go.lk-btn { min-height: 88rpx; margin-top: 6rpx; }

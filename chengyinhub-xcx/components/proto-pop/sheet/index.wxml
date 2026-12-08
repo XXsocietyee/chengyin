@@ -1,7 +1,7 @@
 <wxs module="mo" src="../morph.wxs" />
 <wxs module="press" src="../../../utils/wxs/press.wxs" />
 <view wx:if="{{show}}" id="{{maskId}}" class="shw tsh-mask lk--{{_kind}} pal--{{_pal}} {{_on ? 'is-on' : ''}}" bindtap="onMask" catchtouchmove="noop" hover-class="none" aria-role="button" aria-label="收起{{kicker || title}}">
-  <view class="sh sh--{{_kind}} shm {{_ready ? 'is-ready' : ''}}" change:cmd="{{mo.sheetCmd}}" cmd="{{_cmd}}" data-rm="{{reducedMotion}}" data-rad="{{_rad}}" style="{{'--sh-rad:' + _rad + 'px;' + (_tear ? '--tear:' + _tear : '') + (topGap > 0 ? '--sh-max:calc(100vh - ' + topGap + 'px);' : '')}}" aria-role="dialog" aria-label="{{kicker || title}}">
+  <view class="sh sh--{{_kind}} shm {{_ready ? 'is-ready' : ''}} {{_plain ? 'sh--plain' : ''}}" change:cmd="{{mo.sheetCmd}}" cmd="{{_cmd}}" data-rm="{{reducedMotion}}" data-rad="{{_rad}}" style="{{'--sh-rad:' + _rad + 'px;' + (_tear ? '--tear:' + _tear : '') + (topGap > 0 ? '--sh-max:calc(100vh - ' + topGap + 'px);' : '')}}" aria-role="dialog" aria-label="{{kicker || title}}">
     <view class="sh__g" catchtouchstart="{{mo.dragStart}}" catchtouchmove="{{mo.dragMove}}" catchtouchend="{{mo.dragEnd}}" catchtouchcancel="{{mo.dragEnd}}"></view>
     <scroll-view class="sh__b" scroll-y enhanced show-scrollbar="{{false}}">
       <view class="sh__in">
