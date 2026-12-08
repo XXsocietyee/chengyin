@@ -139,8 +139,9 @@
       <view class="cfs__btn cfs__btn--s" catchtap="onClose" aria-role="button" aria-label="再走一条线" hover-class="cf-pressed" hover-stay-time="80">再走一条线</view>
       <view class="cfs__btn cfs__btn--s" catchtap="onRecap" aria-role="button" aria-label="看这一趟的记录" hover-class="cf-pressed" hover-stay-time="80">看这一趟的记录</view>
     </view>
-    <view class="cfs__shw {{recapOn ? 'is-on' : ''}}" wx:if="{{sheet.show && recap}}" catchtap="onRecapClose" aria-role="button" aria-label="关闭这一趟的记录" hover-class="none">
-      <view class="cfs__sheet" catchtap="noop" aria-role="dialog" aria-label="这一趟">
+    <view class="cfs__shw {{recapOn ? 'is-on' : ''}}" wx:if="{{sheet.show && recap}}">
+      <view class="cfs__dim cfs-scrim" catchtap="onRecapClose" aria-role="button" aria-label="关闭这一趟的记录" hover-class="none"></view>
+      <view class="cfs__sheet" aria-role="dialog" aria-label="这一趟">
         <view class="cfs__grab"></view>
         <scroll-view scroll-y enhanced show-scrollbar="{{false}}" class="cfs__shb">
           <view class="cfs__shtop"><text class="cfs__shk">这一趟</text><view class="cfs__shx" catchtap="onRecapClose" aria-role="button" aria-label="关闭" hover-class="cf-pressed" hover-stay-time="80"><view class="cfs__shxi"></view></view></view>

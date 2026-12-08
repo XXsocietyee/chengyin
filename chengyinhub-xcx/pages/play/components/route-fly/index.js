@@ -98,8 +98,11 @@ Component({
       this.setData({ cardOut: true });
       setTimeout(() => this.triggerEvent('go'), 300);
     },
-    /** 「腾讯地图」:交给页面打开步行导航(原型 mpHandoff);有下一站坐标(card.nav)才出这颗钮 */
-    onNav() { this.triggerEvent('nav'); },
+    /** 「腾讯地图」(原型 mpHandoff):有下一站坐标(card.nav = { lng, lat, name, address })才出这颗钮;直接打开位置,由微信地图接步行导航,卡片留着 */
+    onNav() {
+      const n = (this.data.card || {}).nav;
+      if (n && n.lng && n.lat) wx.openLocation({ longitude: Number(n.lng), latitude: Number(n.lat), name: n.name || '', address: n.address || '', scale: 17 });
+    },
     _render(f) {
       const c = f.cam;
       const pv = f.pin.map((p) => (p.on ? 'on' : '') + (p.pass ? ' pass' : '') + (p.next ? ' next' : ''));

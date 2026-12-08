@@ -243,8 +243,9 @@
 .cfp__wash { position: absolute; left: 0; top: 0; right: 0; bottom: 0; background: linear-gradient(165deg, rgba(var(--lk-a-rgb, 233,196,124), 0.92), rgba(18,14,22,0.9) 70%); } /* ds-ok 没有照片时锥面仍看得出 */
 /* 结算单:原型 games.css .rc__score / .rc__say / .rc__chips + .stamprow__l(390 宽稿 ×750/390)。没传的槽不渲染,不写占位句 */
 /* proto-gates-1208 结算单 = 原型 stamps.js recapSheet 的底部弹层(v4.css:38-42 .shw / .sh):遮罩 .45,弹层左右下各 8px、圆角 34px,从下方 110% 升起 .6s */
-.cfs__shw { position: absolute; left: 0; top: 0; right: 0; bottom: 0; z-index: 5; background: rgba(0,0,0,0); transition: background-color .35s; } /* ds-ok 原型 .shw */
-.cfs__shw.is-on { background: rgba(0,0,0,.45); } /* ds-ok 原型 .shw.on */
+.cfs__shw { position: absolute; left: 0; top: 0; right: 0; bottom: 0; z-index: 5; }
+.cfs__dim { position: absolute; left: 0; top: 0; right: 0; bottom: 0; background: rgba(0,0,0,.45); opacity: 0; transition: opacity .35s; } /* ds-ok 原型 .shw / .shw.on 遮罩 */
+.cfs__shw.is-on .cfs__dim { opacity: 1; }
 .cfs__sheet { position: absolute; left: 15rpx; right: 15rpx; bottom: calc(15rpx + env(safe-area-inset-bottom)); max-height: calc(100% - 192rpx); display: flex; flex-direction: column; border-radius: 65rpx; background: var(--lk-pop, #1E1F25); color: var(--lk-ink, #F3EFE6); box-shadow: 0 58rpx 154rpx rgba(0,0,0,.45); transform: translateY(110%); transition: transform .6s cubic-bezier(.22,1.15,.36,1); } /* ds-ok 原型 .sh */
 .cfs__shw.is-on .cfs__sheet { transform: none; }
 .cfs__grab { flex: none; width: 69rpx; height: 10rpx; margin: 15rpx auto 0; border-radius: 6rpx; background: var(--lk-ink, #F3EFE6); opacity: .18; } /* ds-ok 原型 .sh__g */
@@ -258,7 +259,7 @@
 .cfs__shxi::after { transform: rotate(-45deg); }
 .cfs__shh { margin-bottom: 15rpx; font-size: 40rpx; line-height: 1.38; font-weight: 600; letter-spacing: .01em; } /* ds-ok 原型 .sh h2 21px */
 .cfs__shok { margin-top: 31rpx; }
-.cf--reduced .cfs__shw, .cf--reduced .cfs__sheet { transition: none; }
+.cf--reduced .cfs__dim, .cf--reduced .cfs__sheet { transition: none; }
 .rc__score { position: relative; display: flex; align-items: baseline; gap: 15rpx; padding-bottom: 27rpx; margin: 12rpx 0 27rpx; }
 .rc__score-n { font-size: 108rpx; font-weight: 800; line-height: 1; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; } /* ds-ok 原型 56px 分数 */
 .rc__score-u { font-size: 29rpx; font-weight: 600; line-height: 1; color: var(--lk-mute, rgba(243,239,230,0.6)); } /* ds-ok */

@@ -133,11 +133,6 @@ function methods() {
       const done = this._flyDone; this._flyDone = null;
       this.setData({ 'routeFly.show': false }, () => { if (done) done(); if (typeof this._maybeLeg === 'function') this._maybeLeg(); });
     },
-    /** 章间路线卡的「腾讯地图」(原型 mpHandoff):打开下一站的位置,由微信地图接步行导航 */
-    onRouteFlyNav() {
-      const n = this._legNext; const ll = n ? nodeLL(n) : null;
-      if (ll) wx.openLocation({ longitude: ll.lng, latitude: ll.lat, name: stripNo(n.name || ''), address: n.address || '', scale: 17 });
-    },
     /** 非开场章(第二章起)换章时播章间骑行。第一次见到的章只记下,不播(重进不重放)。 */
     _chapterOrd() {
       const ch = this.data.chapter || {};
@@ -187,7 +182,6 @@ function methods() {
       const prev = leg.fromId != null ? nodes.find((n) => String(n.nodeId) === String(leg.fromId)) : null;
       const nxt = nodes.find((n) => String(n.nodeId) === String(leg.toId)) || next;
       const pll = nodeLL(prev); const nll = nodeLL(nxt);
-      this._legNext = nll ? nxt : null;
       let a = pll ? RF.stopIndexFor(L, pll.lng, pll.lat) : -1;
       let b = nll ? RF.stopIndexFor(L, nll.lng, nll.lat) : -1;
       if (b < 0) b = Math.min(L.stopPts.length - 1, Math.max(0, a) + 1);
@@ -213,7 +207,7 @@ function methods() {
         card: {
           leg: true, a, b, meters, minutes, etaName: name.slice(0, 10),
           kicker: '第' + cn + '章 · 下一站', title: name, addr: String((nxt && nxt.address) || '').slice(0, 30),
-          go: '开始第' + cn + '章', nav: !!nll,
+          go: '开始第' + cn + '章', nav: nll ? { lng: nll.lng, lat: nll.lat, name: name, address: String((nxt && nxt.address) || '') } : null,   /* 原型路线卡的「腾讯地图」 */
         },
       } });
       return true;
