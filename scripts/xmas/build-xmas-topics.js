@@ -5,9 +5,10 @@
  *
  * Reads the owner-approved prototype data (story.json / trees.json / paths.json, copied into
  * assets/xfer-20261207/xmas/data/) and writes:
- *   1. sql/draft_20261207_xmas_tree_hunt_31_topics.sql      31 official topics, one per walking route
+ *   1. sql/draft_20261207_xmas_tree_hunt_31_topics.sql      one official topic per walking route (13 since 2026-12-07; the
+ *                                                           file name and the 31-slot id range are kept from the first cut)
  *   2. chengyinhub-xcx/subpackageJourney/data/xmas-tree-hunt.js  city → route picker data (GCJ-02 / WGS for hk+mo)
- *   3. chengyinhub-xcx/pages/play/utils/xmas-topics.js        the 31 topic ids (play-page theme gate fallback)
+ *   3. chengyinhub-xcx/pages/play/utils/xmas-topics.js        the topic ids (play-page theme gate fallback)
  *   4. assets/xfer-20261207/xmas/CREDITS.md                   every photo's Commons author / licence / source
  *   5. docs/handoff/xfer-20261207-oss-manifest-xmas.json            local path → OSS key (this lane's own file; looks/games lanes have -looks/-games)
  *
@@ -17,6 +18,11 @@
  *     the last moment; a moment without a tree reads its `alt` paragraph and has no stop;
  *   - the last stave closes with the choice (a branch kit, ADD_TAG tag.xmas_future / tag.xmas_past);
  *   - the two endings are chapters whose blocks carry the object-form `when` (server ignores the array form).
+ *
+ * Owner decision 2026-12-07: only this year's (2026) trees. Cities marked "hidden": true in trees.json (哈尔滨 / 天津 /
+ * 青岛 / 西安 until each has ≥5 confirmed 2026 trees) stay in the data but are skipped here: no topic, no picker entry,
+ * no image. Topics are numbered over the visible routes in file order (T = ID_BASE + 100·k), so the count went
+ * 31 → 13 (7 cities) and ids 9920001–9921201 are in use; ID_LAST still closes the 31-slot range reserved for this seed.
  *
  * usage:
  *   node scripts/xmas/build-xmas-topics.js                 # regenerate from the copied data
@@ -45,7 +51,7 @@ const OSS_PREFIX = 'upload/xfer-20261207/xmas/';
 const SEED_TAG = 'seed_xmas_tree_hunt_20261207';
 const MEMBER_ID = 100000;          // platform account (official topics, see migration_seed_official_solo_story_topics_20260823)
 const PRICE = '9.90';              // owner decision 2026-12-06: ¥9.9 per route
-/* fresh id range: topic T = 9920001 + 100·k (k = 0..30), chapters T+10.., nodes T+20.., templates T+40..
+/* fresh id range (31 slots reserved, the visible routes use the first ones): topic T = 9920001 + 100·k (k = 0..30), chapters T+10.., nodes T+20.., templates T+40..
    (the 20 official topics use 9913001–9915151 the same way; nothing in the repo uses 9920001–9923099). */
 const ID_BASE = 9920001;
 const ID_STEP = 100;
@@ -121,7 +127,7 @@ function refreshFromSource(web) {
   const src = path.join(web, 'src', 'data', 'xmas');
   fs.mkdirSync(DATA_DIR, { recursive: true });
   for (const f of ['story.json', 'trees.json', 'paths.json']) fs.copyFileSync(path.join(src, f), path.join(DATA_DIR, f));
-  const trees = JSON.parse(fs.readFileSync(path.join(DATA_DIR, 'trees.json'), 'utf8'));
+  const trees = visible(JSON.parse(fs.readFileSync(path.join(DATA_DIR, 'trees.json'), 'utf8')));
   const want = new Set(neededImages(trees).map((x) => path.basename(x.file)));
   fs.mkdirSync(IMG_DIR, { recursive: true });
   for (const f of fs.readdirSync(IMG_DIR)) if (!want.has(f)) fs.unlinkSync(path.join(IMG_DIR, f));
@@ -130,7 +136,12 @@ function refreshFromSource(web) {
 
 function loadData() {
   const read = (f) => JSON.parse(fs.readFileSync(path.join(DATA_DIR, f), 'utf8'));
-  return { story: read('story.json'), trees: read('trees.json'), paths: read('paths.json') };
+  return { story: read('story.json'), trees: visible(read('trees.json')), paths: read('paths.json') };
+}
+
+/* hidden cities (owner 2026-12-07: not enough confirmed 2026 trees yet) are kept in trees.json but never published */
+function visible(trees) {
+  return Object.assign({}, trees, { cities: trees.cities.filter((c) => !c.hidden) });
 }
 
 /* every picture a published topic or the route picker points at: route trees, city covers, the Rackham plates */
@@ -321,10 +332,10 @@ function buildSql(data, routes) {
   const ids = routes.map((b) => b.T);
   L.push('-- runner: requires=transaction');
   L.push('-- ============================================================================');
-  L.push('-- 圣诞寻树：31 个官方主题（一条散步路线 = 一个主题），2026-12-07 原型 → 正式数据（草稿，未执行）');
+  L.push('-- 圣诞寻树：' + routes.length + ' 个官方主题（一条散步路线 = 一个主题），2026-12-07 原型 → 正式数据（草稿，未执行）');
   L.push('--');
   L.push('-- 生成：node scripts/xmas/build-xmas-topics.js（勿手改；改数据请改 assets/xfer-20261207/xmas/data/ 后重新生成）');
-  L.push('-- 来源：业主定稿 story.json（序 + 4 节 + 选择 + 2 结局）、trees.json（11 城 / 31 路线）、paths.json。');
+  L.push('-- 来源：业主定稿 story.json（序 + 4 节 + 选择 + 2 结局）、trees.json（' + data.trees.cities.length + ' 城 / ' + routes.length + ' 路线；隐藏城市不出）、paths.json。');
   L.push('--');
   L.push('-- 做什么：');
   L.push('--   · cms_topic ' + ids.length + ' 行（id ' + ID_BASE + '–' + (ID_BASE + ID_STEP * (ids.length - 1)) + '，步长 100），member_id=100000 平台自营、topic_type=1、product_type=1、');
@@ -341,8 +352,8 @@ function buildSql(data, routes) {
   L.push('-- 纯 DML，不改表结构。依赖列：look_json（x12）、theme_runtime_config_json / published_theme_runtime_config_json（20261004）、journey_story_json。');
   L.push('--');
   L.push('-- 校验（执行后只读）：');
-  L.push('--   SELECT COUNT(*) FROM cms_topic WHERE create_by=\'' + SEED_TAG + '\';                                  -- 期望 31');
-  L.push('--   SELECT COUNT(*) FROM cms_topic_chapter WHERE create_by=\'' + SEED_TAG + '\';                          -- 期望 186');
+  L.push('--   SELECT COUNT(*) FROM cms_topic WHERE create_by=\'' + SEED_TAG + '\';                                  -- 期望 ' + routes.length);
+  L.push('--   SELECT COUNT(*) FROM cms_topic_chapter WHERE create_by=\'' + SEED_TAG + '\';                          -- 期望 ' + routes.length * 6);
   L.push('--   SELECT COUNT(*) FROM cms_topic_node WHERE create_by=\'' + SEED_TAG + '\' AND (longitude IS NULL OR latitude IS NULL); -- 期望 0');
   L.push('--   SELECT id, name, user_status FROM cms_topic WHERE id BETWEEN ' + ID_BASE + ' AND ' + ID_LAST + ' ORDER BY id;');
   L.push('--');
@@ -474,7 +485,7 @@ function buildClient(data, routes) {
 function buildEntry(data, routes) {
   const ids = routes.map((b) => b.T);
   const trees = new Set([].concat(...routes.map((b) => b.route.stops)));
-  return '/* 圣诞寻树入口卡(官方线路列表):31 个主题收成一张卡,任一上架才出现。scripts/xmas/build-xmas-topics.js 生成,勿手改。\n'
+  return '/* 圣诞寻树入口卡(官方线路列表):' + routes.length + ' 个主题收成一张卡,任一上架才出现。scripts/xmas/build-xmas-topics.js 生成,勿手改。\n'
     + '   页面本体在 subpackageJourney/pages/xmas(分包之间不能互相 require,这里只放 id 号段与一行字)。 */\n'
     + 'const E = ' + JSON.stringify({ min: Math.min(...ids), max: Math.max(...ids), ids, line: data.trees.cities.length + ' 座城 · ' + trees.size + ' 棵圣诞树', cover: plateUrl(PLATES.cover), url: '/subpackageJourney/pages/xmas/index' }) + '\n'
     + 'const SET = new Set(E.ids.map(String))\n'
@@ -488,7 +499,7 @@ function buildPlayTopics(routes) {
     b.nodes.forEach((n) => { if (n.badge) badges[n.id] = n.badge; });
     byId[b.T] = { city: b.city.id, cityName: b.city.name, route: b.route.id, routeName: b.route.name, choice: b.nodes[b.nodes.length - 1].id, badges };
   });
-  return '/* 圣诞寻树 31 个主题 id(scripts/xmas/build-xmas-topics.js 生成,勿手改)。\n'
+  return '/* 圣诞寻树 ' + routes.length + ' 个主题 id(scripts/xmas/build-xmas-topics.js 生成,勿手改)。\n'
     + '   look 线把 palette XMAS 接进 theme-look.js 之前,玩家页用它认出这些主题(xmas-play.js isXmas 的兜底)。 */\n'
     + 'module.exports = ' + JSON.stringify({ min: ID_BASE, max: ID_LAST, card: plateUrl(PLATES.card), byId }) + '\n';
 }
