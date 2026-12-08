@@ -558,7 +558,8 @@ test('故事玩法只在服务端确认完成后自动衔接，重复回包不�
   page.data.advancedPlay = { show: true, node }
   let continued = 0
   page.continueStoryGame = () => { continued++ }
-  const detail = { nodeId: 51, readyForBase: false, playKit: { typeIn: { title: '开机' } } }
+  // 2026-12-08 kitsB: 原型里输入挑战判对后留着结果行等玩家点「继续」,不再自动衔接;这条换成仍自动衔接的倒计时来钉
+  const detail = { nodeId: 51, readyForBase: false, playKit: { countdown: { title: '开机', seconds: 5 } } }
   page.onAdvancedSession({ detail })
   assert.equal(continued, 0)
   page.onAdvancedSession({ detail: { ...detail, readyForBase: true } })

@@ -67,6 +67,8 @@ function kitLabel(kit) {
   }
   return KIT_LABEL[kit.type] || '';
 }
+/* 整屏四个(原型 KIT_FULL)的顶栏标题 = 玩法名(原型 fullShell 的 .tophd__t = KIT_LABEL[key]),右上角种类角标(.gk__ic) */
+const FULL_LABEL = { reaction: '变色就点', ballshake: '弹球', countdown: '倒计时', stopwatch: '精准停表' };
 /** 玩家页根上的 lookClass(look--stardust … look-palette--blue)→ 台面上的 gk-look--* gk-pal--*(gk-looks.wxss 认) */
 function gkLookClass(lookClass) {
   const s = ' ' + String(lookClass || '') + ' ';
@@ -91,7 +93,7 @@ function cardOfHost(comp) {
     }
   }
   const card = !!(inline && kit && CARD_TYPES[kit.type]);
-  return { card, label: card ? kitLabel(kit) : '', kind: card ? kitKind.kindOf(kit) : '', look: gkLookClass(lookClass), inline: inline === true, world };
+  return { card, label: card ? kitLabel(kit) : '', kind: card ? kitKind.kindOf(kit) : '', look: gkLookClass(lookClass), inline: inline === true, world, full: inline !== true && kit ? (FULL_LABEL[kit.type] || '') : '', fullKind: inline !== true && kit && FULL_LABEL[kit.type] ? kitKind.kindOf(kit) : '' };
 }
 
 /* 烧穿那一下的时长,与 WXSS 里 burnaway 同值;两边错开会出现「烧完了还停在黑屏上」 */
@@ -166,6 +168,8 @@ Component({
        入场 = 淡入 .45s + 1.04 → 1 缩回 .55s(games.css .gfull / .gfull.on)。内嵌(故事流里)两样都没有。 */
     worldBg: '',
     fullIn: false,
+    fullTitle: '',
+    fullKind: '',
     // 判定那一下的点阵波(utils/dither-wave.js):画布只在这一下存在
     waveOn: false,
   },
@@ -181,6 +185,7 @@ Component({
       if (c.card !== this.data.card || c.label !== this.data.cardLabel || c.kind !== this.data.cardKind || c.look !== this.data.gkLook) {
         this.setData({ card: c.card, cardLabel: c.label, cardKind: c.kind, gkLook: c.look });
       }
+      if ((c.full || '') !== this.data.fullTitle) this.setData({ fullTitle: c.full || '', fullKind: c.fullKind || '' });
       const world = show && !c.inline && !this.data.cardInline ? c.world : '';
       if (world !== this.data.worldBg) this.setData({ worldBg: world });
       this._clearEnter();

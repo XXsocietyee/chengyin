@@ -158,7 +158,8 @@ test('整屏台面:抬头沿宿主找 cy-playkit 的 shellHead,与 show 同一�
   assert.equal(def.methods._shellHeadOf(bare), null)
   assert.equal(def.methods._shellHeadOf(instance(def, {}, {})), null, '基础库没有 selectOwnerComponent 也不炸')
   const wxml = read('pages/playkit/components/play-stage/index.wxml')
-  assert.match(wxml, /<view class="st__head" wx:if="\{\{head\}\}" style="top:\{\{topPad \+ 12\}\}px"/, '与返回钮同一行,不挪内容起点')
+  // 2026-12-08 kitsB: 原型 fullShell 整屏四个玩法的顶栏写玩法名(fullTitle),这时不再叠站名抬头
+  assert.match(wxml, /<view class="st__head" wx:if="\{\{head && !fullTitle\}\}" style="top:\{\{topPad \+ 12\}\}px"/, '与返回钮同一行,不挪内容起点')
   assert.match(wxml, /<view class="st__tex" aria-hidden="true"><\/view>/)
   const wxss = read('pages/playkit/components/play-stage/index.wxss')
   assert.match(wxss, /\.st__head \{[^}]*display: var\(--pk-back-display, flex\);/, '内嵌在故事流里与返回钮一起收起')
