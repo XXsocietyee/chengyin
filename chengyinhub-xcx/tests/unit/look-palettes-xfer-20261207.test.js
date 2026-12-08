@@ -34,7 +34,7 @@ test('自动对比度(原型 ink.js 改成生成时算):正文 / 弱字 / 次字
 test('配色就是原型:纸本 5 种真纸、城市 = 时段、末世 = 天气;名字随风格变', () => {
   assert.deepEqual(look.PALETTE_LABELS.PAPER, { DEFAULT: '乌金笺', BLUE: '牛皮纸', RED: '红格信笺', YELLOW: '旧纸', WHITE: '宣纸' })
   assert.deepEqual(look.PALETTE_LABELS.CYBER, { DEFAULT: '夜晚', BLUE: '阴天', RED: '黎明', YELLOW: '黄昏', WHITE: '白天' })
-  assert.deepEqual(look.PALETTE_LABELS.SURVIVAL, { DEFAULT: '雷暴', BLUE: '雪', RED: '沙尘暴', YELLOW: '晴', WHITE: '雾' })
+  assert.deepEqual(look.PALETTE_LABELS.SURVIVAL, { DEFAULT: '雷暴', BLUE: '雪', RED: '雨', YELLOW: '晴', WHITE: '雾' })
   assert.deepEqual(look.PALETTE_LABELS, gen.LABELS)
   assert.equal(look.paletteLabel('PAPER', 'RED'), '红格信笺')
   // 原型 palettes.css 的几个关键值(纸本 / 城市是整套换掉的)

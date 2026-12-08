@@ -1,8 +1,27 @@
 @import "/pages/playkit/style/play-surface.wxss";
 @import "/pages/playkit/style/gk-kit.wxss";
 
-/* cy-playkit-predict · 预测(原型 .opts / .opt / .opt i,gameskin 着色;版式全在 gk-kit.wxss) */
+/* cy-playkit-predict · 预测(原型 games.css .gk .opts 14px 行距;选项行按 .opt) */
 .pd__l { flex: 1; min-width: 0; }
 .pd__m { margin-left: 12rpx; font-size: var(--cy-type-label); color: var(--gk-mute); }
 .opt--sel .pd__m { color: var(--gk-on); }
 .opt--locked { opacity: .55; }
+
+/* 选择行:games.css 后写的 .gk .opts 行距 14px。行高 56px、内距 12/16、圆点 20px 按原型 .opt,px×750/390。
+   过渡只留 background / transform / opacity。 */
+.pd .opts {
+  gap: 27rpx;                            /* ds-ok 原型 14px */
+  margin-top: 8rpx;                      /* ds-ok 原型 4px */
+}
+.pd .opt {
+  min-height: 108rpx;                    /* ds-ok 原型 56px */
+  padding: 23rpx 31rpx;                  /* ds-ok 原型 12px 16px */
+  gap: 23rpx;                            /* ds-ok 原型 12px */
+  transition: background .2s ease, transform .15s ease, opacity .3s ease;
+}
+.pd .opt__i {
+  width: 38rpx;                          /* ds-ok 原型 20px */
+  height: 38rpx;
+  transition: background .2s ease, opacity .2s ease;
+}
+.pd.gk--reduced .opt, .pd.gk--reduced .opt__i { transition: none; }

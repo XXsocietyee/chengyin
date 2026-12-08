@@ -1,12 +1,12 @@
 <!-- 玩法正文:整屏(半屏 cy-sheet)与内嵌(故事流原位)两处 include 同一份,不复制。 -->
-  <view class="mc">
+  <view class="mc {{reducedMotion ? 'mc--reduced' : ''}}">
     <view class="mc__head">
       <view class="pk-eyebrow">{{eyebrow}}</view>
       <view wx:if="{{arrived}}" class="pk-pill pk-pill--ok"><cy-icon name="pin" size="24" /><text>到点</text></view>
     </view>
     <view class="pk-title">{{title}}</view>
 
-    <view class="pk-card mc__player">
+    <view class="mc__player">
       <view class="mc__play" bindtap="onToggle"
             aria-role="button" aria-label="{{playing ? '暂停店主的歌单' : '播放店主的歌单'}}"
             hover-class="cy-pressed" hover-stay-time="80">
@@ -17,12 +17,18 @@
           <view class="mc__pause-bar"></view>
         </view>
       </view>
-      <view class="mc__wave">
-        <view class="mc__bar {{index < litBars ? 'mc__bar--on' : ''}}"
-              wx:for="{{bars}}" wx:key="*this"
-              style="height:{{item || 16}}rpx"></view>
+      <view class="mc__b">
+        <view class="mc__t">
+          <text class="mc__name">{{trackName}}</text>
+          <text class="mc__sub">治愈音乐角</text>
+        </view>
+        <view class="mc__wave">
+          <view class="mc__bar {{playing && litBars > 0 && index === litBars - 1 ? 'mc__bar--at' : (index < litBars ? 'mc__bar--on' : '')}}"
+                wx:for="{{bars}}" wx:key="*this"
+                style="height:{{item || 16}}rpx"></view>
+        </view>
+        <view class="mc__time"><text>{{timeCur}}</text><text>{{timeTot}}</text></view>
       </view>
-      <view class="mc__meta">{{trackName}}{{positionLabel ? ' · ' + positionLabel : ''}}</view>
     </view>
 
     <view class="pk-desc pk-desc--dim">{{hint}}</view>

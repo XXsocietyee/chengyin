@@ -1,9 +1,9 @@
 /* 开场路线飞越 —— 底稿:scripts/_proto2wxml.js 从原型 #ph > .scr.vmop 导出(games.css .m3* / .op2__* + vmap.css + popskin.css),
    px 原样保留(3D 相机按屏素算);所有动效由 index.js 每帧写的 CSS 变量驱动,这里不加 @keyframes、不加过渡。 */
 .op { position:absolute; left:0; top:0; right:0; bottom:0; overflow:hidden; font-family:-apple-system,"PingFang SC","Helvetica Neue",sans-serif; --s:1; --rot:0rad; --tilt:0deg; --d:0; } /* ds-ok 原型定值 */
-.m3 { position:absolute; z-index:0; left:0; top:0; right:0; bottom:0; overflow:hidden; perspective:var(--persp, 1266px); perspective-origin:50% 60%; background:#0b1220; } /* ds-ok 原型 VMPAL.dark.bg;MapLibre 视距 = 1.5 × 屏高,跟随点在屏高 60% */
+.m3 { position:absolute; z-index:0; left:0; top:0; right:0; bottom:0; overflow:hidden; perspective:820px; perspective-origin:50% 30%; background:#0b1220; } /* ds-ok 原型 games.css:334 perspective 820px、原点 50% 30%;VMPAL.dark.bg */
 .m3--light .m3 { background:#eeeeec; } /* ds-ok 原型 VMPAL.light.bg */
-.m3__cam { position:absolute; left:50%; top:60%; width:0; height:0; transform-style:preserve-3d; transform-origin:0 0; } /* ds-ok 原型定值 */
+.m3__cam { position:absolute; left:50%; top:60%; width:0; height:0; transform-style:preserve-3d; transform-origin:0 0; } /* ds-ok 原型 games.css:336 left 50% top 60% */
 .m3__plane { position:absolute; left:0; top:0; transform-style:preserve-3d; } /* ds-ok 原型定值 */
 .m3__img { position:absolute; left:0; top:0; width:100%; height:100%; } /* ds-ok 原型定值 */
 /* 路线:每段一条,灯亮到哪由 --d(沿线屏素)裁;线宽按 1/s 换算成屏幕上的定宽(原型 MapLibre line-width) */
@@ -22,8 +22,8 @@
 .m3start__i { order:2; width:18px; height:18px; border-radius:50%; background:#ffffff; box-shadow:inset 0 0 0 5px var(--glow), 0 2px 6px rgba(0,0,0,.4); } /* ds-ok 原型 .m3start i */
 .m3lab { order:1; padding:3px 8px; border-radius:9px; background:rgba(17,19,24,.82); color:#ffffff; font-weight:700; font-size:11px; line-height:1.2; letter-spacing:.06em; white-space:nowrap; } /* ds-ok 原型 .m3start span */
 .m3--light .m3lab { background:#ffffff; color:#111111; box-shadow:0 1px 4px rgba(0,0,0,.18); } /* ds-ok 原型 .m3--light .m3start span */
-.mk--stop .mk__c { --mb:-4px; scale:var(--ps, 1); } /* ds-ok 原型定值 */
-.m3pin { display:flex; align-items:center; justify-content:center; width:30px; height:30px; border-radius:50%; background:#5b616b; box-shadow:0 0 0 3px #ffffff, 0 6px 14px rgba(0,0,0,.5); color:#ffffff; font-weight:700; font-size:14px; line-height:1; } /* ds-ok 原型 .m3pin(games.css 904 覆盖) */
+.mk--stop .mk__c { --mb:-12px; scale:var(--ps, 1); } /* ds-ok 原型 games.css:360 .m3pin margin-bottom:-12px */
+.m3pin { display:flex; align-items:center; justify-content:center; width:24px; height:24px; border-radius:50%; background:#5b616b; box-shadow:0 0 0 2.5px #ffffff, 0 3px 8px rgba(0,0,0,.35); color:#ffffff; font-weight:700; font-size:11.5px; line-height:1; } /* ds-ok 原型 games.css:360 .m3pin 24px */
 .m3pin__b { font-weight:900; } /* ds-ok 原型定值 */
 .mk--stop.on .m3pin { background:var(--glow); color:#111111; } /* ds-ok 原型 .m3__mk--stop.on */
 .mk--stop.pass .m3pin { background:#2D8CFF; color:#ffffff; box-shadow:0 0 0 3px #ffffff, 0 0 0 10px rgba(45,140,255,.35), 0 0 28px 10px rgba(45,140,255,.65); } /* ds-ok 原型 .m3pass */
@@ -33,7 +33,7 @@
 .m3me { display:flex; align-items:center; justify-content:center; width:38px; height:38px; --mb:22px; border-radius:50%; background:var(--lk-ink, #F2F2F0); color:var(--lk-bg, #0A0A0A); font-weight:700; font-size:16px; line-height:1; box-shadow:0 0 0 3px var(--glow), 0 6px 14px rgba(0,0,0,.45); } /* ds-ok 原型 .m3me */
 .m3me__b { font-weight:900; } /* ds-ok 原型定值 */
 .m3me__stem { position:absolute; left:50%; bottom:-22px; width:2px; height:20px; margin-left:-1px; background:linear-gradient(var(--glow), rgba(0,0,0,0)); } /* ds-ok 原型定值 */
-.m3__haze { position:absolute; left:0; top:0; right:0; bottom:0; z-index:1; background:linear-gradient(#0b1220 0, rgba(11,18,32,.85) 12%, rgba(11,18,32,0) 38%); opacity:var(--haze, 0); } /* ds-ok 原型 .m3__haze */
+.m3__haze { position:absolute; left:0; top:0; right:0; bottom:0; z-index:1; background:linear-gradient(#0b1220 0, rgba(11,18,32,.85) 12%, rgba(11,18,32,0) 38%); opacity:var(--haze, 0); } /* ds-ok 原型 games.css:350 默认 0;低机位由时间线 --haze 收到 1(games.css:352),不新增 m3haze 关键帧 */
 .m3--light .m3__haze { background:linear-gradient(#eceae4 0, rgba(236,234,228,.85) 12%, rgba(236,234,228,0) 38%); } /* ds-ok */
 .m3__edge { position:absolute; left:0; top:0; right:0; bottom:0; z-index:1; box-shadow:inset 0 0 70px rgba(0,0,0,.55); } /* ds-ok 原型定值 */
 .m3--light .m3__edge { box-shadow:inset 0 0 60px rgba(0,0,0,.12); } /* ds-ok 原型定值 */
@@ -45,8 +45,7 @@
 .m3cloud__i { position:absolute; left:-30%; right:-30%; top:4%; height:46%; border-radius:50%; background:radial-gradient(circle closest-side, rgba(255,255,255,0.75), rgba(255,255,255,0)); filter:blur(6px); } /* ds-ok 原型 .m3cloud i */
 .m3cloud__i--2 { top:34%; left:-50%; }
 .m3cloud__i--3 { top:62%; right:-50%; }
-.is-leg .m3 { perspective-origin:50% 52%; } /* ds-ok 原型 .route3 跟随点在屏高 52% */
-.is-leg .m3__cam { top:52%; } /* ds-ok 原型 .route3 .m3__cam */
+.is-leg .m3__cam { top:52%; } /* ds-ok 原型 games.css:337 .route3 .m3__cam;透视原点仍是 50% 30% */
 .m3eta { position:absolute; left:16px; right:16px; top:112px; z-index:4; display:flex; align-items:baseline; gap:10px; padding:12px 16px 14px; border-radius:20px; background:rgba(14,18,26,0.82); color:#ffffff; opacity:var(--eo, 0); transform:translateY(var(--ey, -14px)); overflow:hidden; pointer-events:none; } /* ds-ok 原型 .m3eta */
 .m3eta__b { font-weight:800; font-size:22px; line-height:1; font-variant-numeric:tabular-nums; } /* ds-ok 原型 .m3eta b */
 .m3eta__s { flex:1; font-weight:500; font-size:13px; line-height:1.3; color:rgba(255,255,255,0.75); overflow:hidden; white-space:nowrap; text-overflow:ellipsis; } /* ds-ok 原型 .m3eta span */
@@ -66,7 +65,8 @@
 .rcard__go--on { opacity:0.85; }
 .m3--light .rcard { background:#ffffff; color:#111111; } /* ds-ok 原型浅色卡 */
 .m3--light .rcard__go { background:#111111; color:#ffffff; } /* ds-ok */
-.mk--stop.next .m3pin { background:#FF3B30; color:#ffffff; box-shadow:0 0 0 3px #ffffff, 0 0 0 9px rgba(255,59,48,0.25), 0 4px 10px rgba(0,0,0,0.4); } /* ds-ok 原型 .m3__mk--next .m3pin */
+.mk--stop.next .mk__c { --mb:-15px; } /* ds-ok 原型 games.css:364 下一站 margin-bottom:-15px */
+.mk--stop.next .m3pin { width:30px; height:30px; font-size:13px; background:#FF3B30; color:#ffffff; box-shadow:0 0 0 3px #ffffff, 0 0 0 9px rgba(255,59,48,0.25), 0 4px 10px rgba(0,0,0,0.4); } /* ds-ok 原型 games.css:364 下一站 30px */
 .m3lv { position:absolute; left:50%; top:104px; z-index:4; transform:translate(-50%, var(--lvy, -10px)); display:flex; align-items:baseline; gap:2px; padding:8px 16px; border-radius:18px; background:rgba(10,14,22,.78); color:#ffffff; font-weight:500; font-size:14px; line-height:1; opacity:var(--lvo, 0); pointer-events:none; } /* ds-ok 原型 .m3lv */
 .m3lv__b { display:inline-block; font-weight:800; font-size:20px; line-height:1; font-variant-numeric:tabular-nums; color:#5AB8FF; transform:scale(var(--lvb, 1)); } /* ds-ok 原型 .m3lv b */
 /* 路线卡(原型 introCard .op2__popw / .op2__pop;皮肤按外观,原型 popskin.css) */

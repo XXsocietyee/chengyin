@@ -4,7 +4,7 @@
 //
 // 唯一来源:下面的 PAL 表 = 原型 web/src/world/palettes.css(4 种风格 × 5 档 + 星尘 × 圣诞)逐值抄来,
 //   acc → a、acc2 → b、popc → pop;纸本 5 档 = 5 种真纸(乌金笺 / 牛皮纸 / 红格信笺 / 旧纸 / 宣纸),
-//   夜城 5 档 = 一天的时段(夜晚 / 阴天 / 黎明 / 黄昏 / 白天),末世 5 档 = 天气色(雷暴 / 雪 / 沙尘暴 / 晴 / 雾)。
+//   夜城 5 档 = 一天的时段(夜晚 / 阴天 / 黎明 / 黄昏 / 白天),末世 5 档 = 天气色(雷暴 / 雪 / 雨 / 晴 / 雾)。
 // 自动对比度(原型 ink.js 的思路,改成生成时算,不在运行时扫 DOM):
 //   正文墨色 ink / 弱字 mute / 次字 dim 对 底 bg、卡片 card、弹窗 pop 都要 ≥ 4.5:1,不够就往黑或白推到够;
 //   主色 a / 次色 b 对底 ≥ 3:1(大字、图形);--lk-on-a = 主色块上的字(黑白里对比更高的那个)。
@@ -60,7 +60,7 @@ const PAL = {
 const LABELS = {
   STARDUST: { DEFAULT: '黑', BLUE: '绿', RED: '红', YELLOW: '黄', WHITE: '白', XMAS: '圣诞' },
   PAPER: { DEFAULT: '乌金笺', BLUE: '牛皮纸', RED: '红格信笺', YELLOW: '旧纸', WHITE: '宣纸' },
-  SURVIVAL: { DEFAULT: '雷暴', BLUE: '雪', RED: '沙尘暴', YELLOW: '晴', WHITE: '雾' },
+  SURVIVAL: { DEFAULT: '雷暴', BLUE: '雪', RED: '雨', YELLOW: '晴', WHITE: '雾' },
   CYBER: { DEFAULT: '夜晚', BLUE: '阴天', RED: '黎明', YELLOW: '黄昏', WHITE: '白天' },
 };
 // 每种风格的字体 / 圆角 / 切角(与配色无关,原样保留)
