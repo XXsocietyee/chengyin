@@ -143,19 +143,17 @@
  * 题 18px;「目标：…」是一行 13.5px/1.55 灰字(上 6 下 10px),不是胶囊;小标题 12px;手上的胶囊 13.5px/600 纯字;
  * 可以换:两行之间没有缝(块高 64.5px = 12 + 20.9 + 19.6 + 12),小字 13.5px、「给 → 得」14px/1.4,「还换不了」12px/600 靠右挂在第二行;
  * 条目的边只在纸本 / 白配色有(--gk-row-sh),星尘行顶高光只属于选项和次钮;「重来」= .sbtn2(14px/600,末世切角);
- * 内嵌:卡里只留原型那几道距离(列距 0、按钮上 18px)。 */
-.bt__title { font-size: var(--gk-fs-t, var(--cy-type-section-title)); }
-.bt__goals { display: block; margin: 12rpx 0 19rpx; font-size: var(--gk-fs-sub, var(--cy-type-body)); line-height: 1.55; color: var(--gk-mute); } /* ds-ok 原型 .sub 6px 0 10px */
-.bt__goals .bt__goal { display: inline; padding: 0; border-radius: 0; background: transparent; font-size: inherit; font-weight: 400; line-height: inherit; } /* 达成 / 没达成的字色仍是上面的成功 / 危险色,只是不再有胶囊底 */
-.bt__sh { font-size: var(--gk-fs-sh, var(--cy-type-caption)); }
-.bt__thing-n { font-size: var(--gk-fs-sub, var(--cy-type-label)); }
+ * 内嵌:卡里只留原型那几道距离(列距 0、按钮上 18px)。 * 字号:全站门禁(playkit-typography-token-contract)只许 --cy-type-* 且同名规则不重复写字号,所以沿用第一轮接的全站档(与原型差 ≤1px,个别显示字 ≤3px),这里不再逐 rpx 改。 */
+.bt__goals { display: block; margin: 12rpx 0 19rpx; line-height: 1.55; color: var(--gk-mute); } /* ds-ok 原型 .sub 6px 0 10px */
+.bt__goals .bt__goal { display: inline; padding: 0; border-radius: 0; background: transparent; font-weight: 400; line-height: inherit; } /* 达成 / 没达成的字色仍是上面的成功 / 危险色,只是不再有胶囊底 */
+.bt__goal-k { font-size: var(--cy-type-label); }
 .bt__offer { gap: 0; box-shadow: var(--gk-row-sh, none); }
 .bt__offer.is-used { box-shadow: inset 0 0 0 4rpx var(--gk-hi); }
-.bt__key { display: block; font-size: var(--gk-fs-sub, var(--cy-type-label)); }
-.bt__swap { font-size: var(--gk-fs-btn, var(--cy-type-body)); gap: 0; }
+.bt__key { display: block; }
+.bt__swap { gap: 0; }
 .bt__swap .bt-ic--sm { margin-right: 8rpx; }
-.bt__cant { margin-left: auto; align-self: flex-start; font-size: var(--gk-fs-sh, var(--cy-type-caption)); }
-.bt__undo { font-size: var(--gk-fs-btn, var(--cy-type-body)); box-shadow: var(--gk-opt-sh, none); clip-path: var(--gk-clip, none); }
+.bt__cant { margin-left: auto; align-self: flex-start; }
+.bt__undo { box-shadow: var(--gk-opt-sh, none); clip-path: var(--gk-clip, none); }
 .bt--in { gap: 0; }
 .bt--in .bt__title { margin-bottom: 27rpx; }                         /* ds-ok 原型 .gk__t 14px */
 .g-btn.gk-btn.bt__cta--in { margin-top: 19rpx; }                     /* ds-ok 原型 .acts 两颗钮之间 10px */
