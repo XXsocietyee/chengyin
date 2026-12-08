@@ -2,8 +2,8 @@
 /* cy-playkit-dailysign · 今日城市签(2026-09-05 重做:打印机 + 热敏小票)
  *
  * 小票卡面跟当前外观走(--gk-card / --gk-ink / --gk-mute / --gk-r)。
- * 打印机、螺丝、出纸槽是金属件,色值固定。画布海报读不到变量,票面回落色仍写在 var() 兜底里,和 dailysign-poster.js 同一批数。
- * 尺寸按 375px 稿 ×2 映射到 rpx;字号能落 token 的落 token。 */
+ * 打印机、螺丝、出纸槽是金属件。画布海报读不到变量,票面回落色仍写在 var() 兜底里,和 dailysign-poster.js 同一批数。
+ * 尺寸按原型 px ×750/390 取整到 rpx。拉丝是 repeating-linear-gradient,不是位图。 */
 .ds {
   position: fixed;
   left: 0; right: 0; top: 0; bottom: 0;
@@ -46,48 +46,48 @@
 .ds__printer {
   position: relative;
   z-index: 3;
-  height: 112rpx;
-  margin: 24rpx 8rpx 0;
-  border-radius: var(--cy-radius-md);
+  height: 108rpx; /* ds-ok 原型 .mg-ds__printer 高 56px */
+  margin: 23rpx 8rpx 0; /* ds-ok 原型 12px 4px 0 */
+  border-radius: 23rpx; /* ds-ok 原型 12px */
   overflow: hidden;
-  background: #B9BCC2 url(data:image/jpeg;base64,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) 0 0 / 256rpx 132rpx repeat;   /* ds-ok 拉丝银:横向无缝颗粒 tile 平铺(3.5KB,走 wxss 不占「图片/音频」那条主包棘轮;受光在 .ds__sheen) */
-  box-shadow: 0 36rpx 60rpx -20rpx rgba(20, 22, 26, .45),   /* ds-ok 板落在台面上的影 */
-              0 2rpx 0 rgba(255, 255, 255, .55) inset,       /* ds-ok 上沿倒角高光 */
-              0 -2rpx 0 rgba(0, 0, 0, .22) inset,            /* ds-ok 下沿暗线 */
-              0 0 0 2rpx rgba(60, 64, 70, .55);              /* ds-ok 边框 */
+  background: var(--gk-mute, #B9BCC2); /* ds-ok 原型板底 var(--mute),无外观回落拉丝银 */
+  box-shadow: 0 35rpx 58rpx -19rpx rgba(0, 0, 0, .5), /* ds-ok 原型 0 18px 30px -10px */
+              inset 0 2rpx 0 rgba(255, 255, 255, .55), /* ds-ok 上沿倒角高光 */
+              inset 0 -2rpx 0 rgba(0, 0, 0, .25); /* ds-ok 下沿暗线 */
 }
 .ds__sheen {
   position: absolute; left: 0; right: 0; top: 0; bottom: 0;
-  background: linear-gradient(180deg, rgba(255,255,255,.18) 0%, rgba(255,255,255,0) 22%, rgba(0,0,0,0) 60%, rgba(0,0,0,.16) 100%),   /* ds-ok 金属受光:上亮下暗是材质,不是主题色 */
-              linear-gradient(90deg, rgba(0,0,0,.14), rgba(0,0,0,0) 8%, rgba(0,0,0,0) 92%, rgba(0,0,0,.14));                        /* ds-ok 两侧收暗:同上,金属板的边缘 */
+  background: repeating-linear-gradient(0deg, rgba(255,255,255,.07) 0 2rpx, rgba(0,0,0,.05) 2rpx 4rpx, rgba(255,255,255,0) 4rpx 6rpx), /* ds-ok 原型拉丝 */
+              linear-gradient(180deg, rgba(255,255,255,.3), rgba(255,255,255,0) 22%, rgba(0,0,0,0) 60%, rgba(0,0,0,.24)), /* ds-ok 上亮下暗 */
+              linear-gradient(90deg, rgba(0,0,0,.2), rgba(0,0,0,0) 8%, rgba(0,0,0,0) 92%, rgba(0,0,0,.2)); /* ds-ok 两侧收暗 */
 }
 .ds__slot {
-  position: absolute; left: 32rpx; right: 32rpx; top: 41rpx; height: 30rpx;
+  position: absolute; left: 31rpx; right: 31rpx; top: 38rpx; height: 29rpx; /* ds-ok 原型槽 left/right 16px top 20px 高 15px */
   border-radius: 4rpx;                              /* ds-ok 出纸槽是机加工硬边,不该吃圆角档位 */
   overflow: hidden;
-  background: #141517;                              /* ds-ok 槽底 */
-  box-shadow: inset 0 6rpx 10rpx rgba(0, 0, 0, .95),    /* ds-ok 槽内深阴影:金属件的凹槽,不是主题色 */
-              inset 0 -2rpx 0 rgba(255, 255, 255, .08),  /* ds-ok 槽底反光,同上 */
-              0 2rpx 0 rgba(255, 255, 255, .65),         /* ds-ok 槽口一线高光,同上 */
-              0 -2rpx 0 rgba(0, 0, 0, .35);              /* ds-ok 槽口上沿暗线,同上 */
+  background: #141517;                              /* ds-ok 槽底,对应原型 var(--mg-dark) */
+  box-shadow: inset 0 6rpx 10rpx rgba(0, 0, 0, .9),    /* ds-ok 槽内深阴影 */
+              inset 0 -2rpx 0 rgba(255, 255, 255, .08),  /* ds-ok 槽底反光 */
+              0 2rpx 0 rgba(255, 255, 255, .6),         /* ds-ok 槽口一线高光 */
+              0 -2rpx 0 rgba(0, 0, 0, .35);              /* ds-ok 槽口上沿暗线 */
 }
-/* 撕完槽里留的一截锯齿纸头 */
+/* 撕完槽里留的一截锯齿纸头:沿用票面渐变,不另加图片 */
 .ds__stub {
-  position: absolute; left: 40rpx; right: 40rpx; top: 57rpx; height: 14rpx;
-  background: linear-gradient(-45deg, transparent 8rpx, var(--gk-card, #FFFFFF) 0) 0 100% / 16rpx 12rpx repeat-x, /* ds-ok 撕口锯齿回落热敏纸 #FFFFFF */
-              linear-gradient(45deg, transparent 8rpx, var(--gk-card, #FFFFFF) 0) 8rpx 100% / 16rpx 12rpx repeat-x, /* ds-ok 撕口锯齿回落热敏纸 #FFFFFF */
+  position: absolute; left: 38rpx; right: 38rpx; top: 54rpx; height: 13rpx; /* ds-ok 原型 left/right 20px top 28px 高 7px */
+  background: linear-gradient(-45deg, transparent 8rpx, var(--gk-card, #FFFFFF) 0) 0 100% / 15rpx 12rpx repeat-x, /* ds-ok 撕口锯齿回落热敏纸 #FFFFFF */
+              linear-gradient(45deg, transparent 8rpx, var(--gk-card, #FFFFFF) 0) 8rpx 100% / 15rpx 12rpx repeat-x, /* ds-ok 撕口锯齿回落热敏纸 #FFFFFF */
               linear-gradient(var(--gk-card, #FFFFFF), var(--gk-card, #FFFFFF)) 0 0 / 100% 4rpx no-repeat; /* ds-ok 撕口锯齿回落热敏纸 #FFFFFF */
 }
-/* 四颗埋头螺丝:金属件才有的细节 */
+/* 四颗埋头螺丝 */
 .ds__screw {
   position: absolute; width: 12rpx; height: 12rpx; border-radius: var(--cy-radius-pill);
-  background: radial-gradient(circle at 40% 35%, #EEF0F3, #8E939A 60%, #5C6168);   /* ds-ok 螺丝头 */
-  box-shadow: 0 2rpx 0 rgba(255, 255, 255, .5), inset 0 0 0 2rpx rgba(0, 0, 0, .25);   /* ds-ok 纸的世界:热敏纸/台面/墨,刻意不随主题 */
+  background: radial-gradient(circle at 40% 35%, rgba(255,255,255,.9), rgba(255,255,255,.2) 60%, rgba(0,0,0,.4)); /* ds-ok 原型螺丝头 */
+  box-shadow: 0 2rpx 0 rgba(255, 255, 255, .45), inset 0 0 0 2rpx rgba(0, 0, 0, .28); /* ds-ok 原型 0 1px 0 / inset 1px */
 }
-.ds__screw--tl { left: 18rpx; top: 12rpx; }
-.ds__screw--tr { right: 18rpx; top: 12rpx; }
-.ds__screw--bl { left: 18rpx; bottom: 12rpx; }
-.ds__screw--br { right: 18rpx; bottom: 12rpx; }
+.ds__screw--tl { left: 17rpx; top: 12rpx; } /* ds-ok 原型 9px / 6px */
+.ds__screw--tr { right: 17rpx; top: 12rpx; } /* ds-ok 原型 9px / 6px */
+.ds__screw--bl { left: 17rpx; bottom: 12rpx; } /* ds-ok 原型 9px / 6px */
+.ds__screw--br { right: 17rpx; bottom: 12rpx; } /* ds-ok 原型 9px / 6px */
 
 /* ── 小票 ── */
 /* 出纸口下面的窗:纸在窗里滚出来,窗外看不见 */
@@ -96,8 +96,8 @@
   z-index: 2;
   flex: 1;
   min-height: 0;
-  margin: -56rpx 44rpx 0;
-  padding: 56rpx 16rpx 52rpx;   /* 底部留白 ≥ 撕下后的下移量 + 底边锯齿,签号别被窗底裁掉 */
+  margin: -54rpx 27rpx 0; /* ds-ok 原型 .mg-ds__wrap -28px 14px 0,票宽跟这道边 */
+  padding: 54rpx 15rpx 52rpx; /* ds-ok 原型上 28px 左右 8px;底仍留给撕口,不过渡 padding */
   overflow: hidden;
 }
 .ds__paper {
@@ -112,25 +112,24 @@
 .ds__paper.is-torn { transform: translateY(10rpx); }   /* 撕下来了,离开出纸口(用 transform,不动 margin:布局属性动画每帧触发 layout) */
 .ds__slip {
   position: relative;
-  padding: 20rpx 28rpx 14rpx;
-  border-radius: var(--gk-r, 0);
-  background: var(--gk-card, #FFFFFF);              /* ds-ok 热敏纸回落 #FFFFFF,与 dailysign-poster.js paper 同值 */
-  color: var(--gk-ink, #17191C);                    /* ds-ok 热敏字回落 #17191C,与海报 ink 同值 */
-  box-shadow: 0 28rpx 56rpx -12rpx rgba(20, 22, 26, .35), 0 2rpx 4rpx rgba(20, 22, 26, .12);   /* ds-ok 纸的世界:热敏纸/台面/墨,刻意不随主题 */
+  padding: 19rpx 27rpx 15rpx; /* ds-ok 原型 .mg-ds__slip 10px 14px 8px */
+  background: var(--gk-card, #FFFFFF);              /* ds-ok 浅票面,回落 #FFFFFF,与 dailysign-poster.js paper 同值 */
+  color: var(--gk-ink, #17191C);                    /* ds-ok 深字,回落 #17191C,与海报 ink 同值 */
+  box-shadow: 0 27rpx 54rpx -12rpx rgba(0, 0, 0, .4), 0 2rpx 4rpx rgba(0, 0, 0, .14); /* ds-ok 原型 0 14px 28px -6px */
 }
 /* 底边锯齿(撕之前就有:上一张撕走留下的) */
 .ds__slip::after {
   content: '';
-  position: absolute; left: 0; right: 0; bottom: -16rpx; height: 18rpx;
-  background: linear-gradient(-45deg, transparent 12rpx, var(--gk-card, #FFFFFF) 0) 0 0 / 24rpx 18rpx, /* ds-ok 底边锯齿回落热敏纸 #FFFFFF */
-              linear-gradient(45deg, transparent 12rpx, var(--gk-card, #FFFFFF) 0) 12rpx 0 / 24rpx 18rpx; /* ds-ok 底边锯齿回落热敏纸 #FFFFFF */
+  position: absolute; left: 0; right: 0; bottom: -15rpx; height: 17rpx; /* ds-ok 原型底边 -8px / 9px */
+  background: linear-gradient(-45deg, transparent 12rpx, var(--gk-card, #FFFFFF) 0) 0 0 / 23rpx 17rpx, /* ds-ok 底边锯齿回落热敏纸 #FFFFFF */
+              linear-gradient(45deg, transparent 12rpx, var(--gk-card, #FFFFFF) 0) 12rpx 0 / 23rpx 17rpx; /* ds-ok 底边锯齿回落热敏纸 #FFFFFF */
 }
 /* 撕下来之后顶边也是锯齿(撕口) */
 .ds__paper.is-torn .ds__slip::before {
   content: '';
-  position: absolute; left: 0; right: 0; top: -16rpx; height: 18rpx;
-  background: linear-gradient(135deg, transparent 12rpx, var(--gk-card, #FFFFFF) 0) 0 0 / 24rpx 18rpx, /* ds-ok 顶边撕口回落热敏纸 #FFFFFF */
-              linear-gradient(225deg, transparent 12rpx, var(--gk-card, #FFFFFF) 0) 12rpx 0 / 24rpx 18rpx; /* ds-ok 顶边撕口回落热敏纸 #FFFFFF */
+  position: absolute; left: 0; right: 0; top: -15rpx; height: 17rpx; /* ds-ok 原型撕口 -8px / 9px */
+  background: linear-gradient(135deg, transparent 12rpx, var(--gk-card, #FFFFFF) 0) 0 0 / 23rpx 17rpx, /* ds-ok 顶边撕口回落热敏纸 #FFFFFF */
+              linear-gradient(225deg, transparent 12rpx, var(--gk-card, #FFFFFF) 0) 12rpx 0 / 23rpx 17rpx; /* ds-ok 顶边撕口回落热敏纸 #FFFFFF */
 }
 .ds__row { display: flex; justify-content: space-between; align-items: baseline; }
 .ds__t { font-size: var(--cy-type-body); font-weight: 600; }
@@ -198,8 +197,8 @@
 /* 内嵌档(2026-10-30 所有玩法都内嵌):整屏的纸台收成故事流里的一块,打印机与小票照旧;
    不 fixed、不压 modal 层,高度由内容撑开(打印机 + 出纸余量)。 */
 .ds--embed { position: relative; left: auto; right: auto; top: auto; bottom: auto; z-index: auto;
-  min-height: 1100rpx; margin: 0 var(--cy-page-x); border-radius: var(--gk-r, var(--cy-radius-lg)); overflow: hidden; }
-.ds--embed .ds__stage { padding-top: var(--cy-space-6); }
+  min-height: 1100rpx; margin: 0 var(--cy-page-x); border-radius: 38rpx; overflow: hidden; } /* ds-ok 原型 .mg-ds 圆角 20px */
+.ds--embed .ds__stage { padding: 35rpx 23rpx 27rpx; } /* ds-ok 原型 .mg-ds padding 18px 12px 14px */
 
 /* 细节打磨二期 L1/L5/L7 */
 .ds__navbtn { transition: var(--cy-tr-press); }
