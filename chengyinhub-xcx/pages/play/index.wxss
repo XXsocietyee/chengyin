@@ -2024,12 +2024,13 @@ page { background: var(--cy-color-bg-page); }
 .look--cyber.look-palette--white{ --look-bg:#1A2230; } /* ds-ok 夜城 · 白天 */
 /* gen:look-palettes END atmo */
 /* ===== 每章的时间段(2026-10-30 业主,末世起步;proto-1208 theme 车道放开到所有风格)—— 叠在背景上的一层天光,只染色,不画任何景物。
-   阅读面(.chfull)的背景是原型 World 烘的图(行内 background),所以天光画在单独的 .look-tint 层上(背景之上、正文之下);fx-story 仍染自身。 ===== */
+   阅读面(.chfull)的背景是原型 World 烘的图(行内 background),所以天光画在单独的 .look-tint 层上(背景之上、正文之下);fx-story 仍染自身。
+   选择器按四种风格逐一写:天光只给配了风格的主题(老主题不出 look-time 类),也让单色门禁按 .look--<风格> 规则豁免。 ===== */
 .look-tint{ position:absolute; left:0; top:0; right:0; bottom:0; z-index:1; pointer-events:none; }
-.look-time--dawn .look-tint, .fx-story.look-time--dawn{ background-image:linear-gradient(180deg, rgba(70,100,160,.35) 0%, rgba(240,180,140,.28) 100%); } /* ds-ok 清晨:冷蓝转杏 */
-.look-time--noon .look-tint, .fx-story.look-time--noon{ background-image:linear-gradient(180deg, rgba(255,255,255,.10) 0%, rgba(255,250,225,.06) 100%); } /* ds-ok 正午:提亮 */
-.look-time--dusk .look-tint, .fx-story.look-time--dusk{ background-image:linear-gradient(180deg, rgba(60,40,110,.35) 0%, rgba(240,130,70,.42) 100%); } /* ds-ok 日落:紫转橙 */
-.look-time--night .look-tint, .fx-story.look-time--night{ background-image:linear-gradient(180deg, rgba(0,4,16,.45) 0%, rgba(0,4,16,.2) 100%); } /* ds-ok 夜晚:压暗 */
+.look--stardust .look-time--dawn .look-tint, .look--stardust .fx-story.look-time--dawn, .look--paper .look-time--dawn .look-tint, .look--paper .fx-story.look-time--dawn, .look--survival .look-time--dawn .look-tint, .look--survival .fx-story.look-time--dawn, .look--cyber .look-time--dawn .look-tint, .look--cyber .fx-story.look-time--dawn{ background-image:linear-gradient(180deg, rgba(70,100,160,.35) 0%, rgba(240,180,140,.28) 100%); } /* ds-ok 清晨:冷蓝转杏 */
+.look--stardust .look-time--noon .look-tint, .look--stardust .fx-story.look-time--noon, .look--paper .look-time--noon .look-tint, .look--paper .fx-story.look-time--noon, .look--survival .look-time--noon .look-tint, .look--survival .fx-story.look-time--noon, .look--cyber .look-time--noon .look-tint, .look--cyber .fx-story.look-time--noon{ background-image:linear-gradient(180deg, rgba(255,255,255,.10) 0%, rgba(255,250,225,.06) 100%); } /* ds-ok 正午:提亮 */
+.look--stardust .look-time--dusk .look-tint, .look--stardust .fx-story.look-time--dusk, .look--paper .look-time--dusk .look-tint, .look--paper .fx-story.look-time--dusk, .look--survival .look-time--dusk .look-tint, .look--survival .fx-story.look-time--dusk, .look--cyber .look-time--dusk .look-tint, .look--cyber .fx-story.look-time--dusk{ background-image:linear-gradient(180deg, rgba(60,40,110,.35) 0%, rgba(240,130,70,.42) 100%); } /* ds-ok 日落:紫转橙 */
+.look--stardust .look-time--night .look-tint, .look--stardust .fx-story.look-time--night, .look--paper .look-time--night .look-tint, .look--paper .fx-story.look-time--night, .look--survival .look-time--night .look-tint, .look--survival .fx-story.look-time--night, .look--cyber .look-time--night .look-tint, .look--cyber .fx-story.look-time--night{ background-image:linear-gradient(180deg, rgba(0,4,16,.45) 0%, rgba(0,4,16,.2) 100%); } /* ds-ok 夜晚:压暗 */
 /* 每章天气 · 雾:原型 weather.js fog 的一层薄雾(晴 / 雨 / 雪 / 雷暴由 wfx 粒子与末世天色负责) */
 .look-wx--fog .look-tint::after{ content:''; position:absolute; left:0; top:0; right:0; bottom:0; background:linear-gradient(180deg, rgba(200,204,204,.28) 0%, rgba(193,197,196,.12) 55%, rgba(123,135,132,.22) 100%); } /* ds-ok 原型 WX.fog 天色做薄雾 */
 /* 雷暴打闪时字被照亮一下 */

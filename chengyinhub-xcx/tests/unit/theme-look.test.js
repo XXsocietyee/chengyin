@@ -192,7 +192,7 @@ test('星尘与末世优化(2026-10-30 业主):字处在环境里、浅底深色
   assert.match(js, /lookFx\.drawFront\(that\._lookFx, ctx, W, H, Date\.now\(\)\); that\._lookLightUp\(that\._lookFx\.flashAt\);/)
   assert.equal((js.match(/\+ this\._chapterTime\(/g) || []).length, 3)
   assert.equal((wxml.match(/\{\{lookLit \? 'is-lit' : ''\}\}/g) || []).length, 2)
-  assert.match(wxss, /\.look-time--dusk \.look-tint, \.fx-story\.look-time--dusk\{ background-image:/)   // proto-1208 theme:天光画在 .look-tint 层,任何风格都有
+  assert.match(wxss, /\.look--cyber \.look-time--dusk \.look-tint, \.look--cyber \.fx-story\.look-time--dusk\{ background-image:/)   // proto-1208 theme:天光画在 .look-tint 层,任何风格都有
   assert.ok(!/look-climate--(winter|heat|bunker)/.test(wxss), '旧气候的样式已清掉')
 
   // 编辑器:每章时间段(proto-1208 theme:所有风格都有,不再只限末世),再点一次取消

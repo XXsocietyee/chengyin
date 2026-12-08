@@ -134,7 +134,7 @@ test('天气与时段:主题级与每章都生效,任何风格都有;晴 / 雾 /
   }
   assert.equal(protoWorld.particlesFor(look({ style: 'STARDUST', palette: 'XMAS' }), 'RAIN'), 'xmas', '圣诞的雪不被换掉');
   const wxss = read('pages/play/index.wxss');
-  for (const [t] of themeLook.TIMES) assert.match(wxss, new RegExp('\\.look-time--' + t.toLowerCase() + ' \\.look-tint, \\.fx-story\\.look-time--' + t.toLowerCase() + '\\{ background-image:'));
+  for (const [t] of themeLook.TIMES) for (const st of STYLES) assert.match(wxss, new RegExp('\\.look--' + st.toLowerCase() + ' \\.look-time--' + t.toLowerCase() + ' \\.look-tint, \\.look--' + st.toLowerCase() + ' \\.fx-story\\.look-time--' + t.toLowerCase() + '[,{]'), st + ' ' + t);
   assert.match(wxss, /\.look-wx--fog \.look-tint::after\{/);
   assert.match(wxss, /^\.wfx--rain \.wfx__p, \.wfx--pour \.wfx__p \{/m, '雨丝样式不再只限末世');
   assert.match(read('pages/play/index.wxml'), /<view class="look-tex"><\/view><view class="look-tint" aria-hidden="true"><\/view><view class="wfx wfx--/);
