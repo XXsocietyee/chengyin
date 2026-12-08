@@ -1,85 +1,153 @@
-# kitsA · 问答 / 推理 / 互动 21 个玩法对齐原型(proto/kitsA-1208)
+# kitsA · 问答 / 推理 / 互动 21 个玩法对齐原型(proto/kitsA-1208,第 2 轮)
 
-原型:`origin/design/prototype-web` 的 `prototype/web/mp.html`,390×844,`OVR={style:null,pal:null}; startGame(GAMES[0])` 后经 `tryGame(key)` 打开;逐状态截图 + 导出渲染后的 DOM 与计算样式(px→rpx ×750/390),与小程序 WXML / WXSS / JS 逐值比对后移植。
-参考截图在 `docs/handoff/proto-parity-1208/kitsA/<原型 key>-<状态>.jpg`(80 张,均 ≤150KB;g0 初始、sel 选中、bad 判错、ok 判对瞬间、won 判对 750ms 后收起)。
+**完成度:21 / 21 个玩法都逐状态核对并修过一遍**(另加原型后来并进这三组的指认、盲品、对照、命名 4 个,共 25 个原型 key、23 个组件)。「核对过」不等于「零差异」:每个玩法剩下的差异都写在各行最后一列,需要主理人拍板的集中在文末。
 
-**没有在微信开发者工具里看过**:本车道跑在云端,所有结论来自原型渲染值与小程序源码的比对,像素差需主车道实测。
+**没有在微信开发者工具里看过。** 本车道跑在云端:结论来自原型 `prototype/web/mp.html`(390×844 无头 Chromium,导出 DOM 与计算样式,px→rpx ×750/390)与小程序 WXML / WXSS / JS 的逐值比对,加单测。像素差(目标 ≤5%)需主车道实测。
 
-## 共用层(台面 / 卡面 / 判定)
+参考截图:`docs/handoff/proto-parity-1208/kitsA/<原型 key>-<状态>.jpg`(80 张,均 ≤150KB;g0 初始、sel 选中、bad 判错、ok 判对瞬间、won 判对 750ms 后收起)。没截到的状态(sort 全部、classify 判错 / 判对、compare 判错 / 判对、accusation 结局、blindTaste 作答)按源码 + 计算样式核对,表里写「—」。
+
+## 第 2 轮新增(ROUND2-kits.md)
+
+| 项 | 原型 | 之前 | 现在 | 仍未完成(原因) |
+|---|---|---|---|---|
+| 台面归属 | — | 第 1 轮把抖点波、文字色散、绿闪、`.gk-inl` 写进了 `play-stage/**` | **全部撤回**:`play-stage` 三个文件与 master 逐字相同;`gk-frame.wxss` 只多一行末世卡后磨砂。波由 kitsB 的台面画,本车道只经 `stage.ring(false)` / `stage.nudge()` 报一声 | 文字色散(`dchroma`)和台面卡的判对绿闪(`gkFlash`)随撤回丢了:都要挂在台面根上,请 kitsB / 主车道决定要不要加 |
+| 判对触感 | games.js:74 `[15,40,25]` 一次 | gk-result 一下 medium + 各玩法自己的若干下 + 台面 + 页面 | `gk-result.js` `hapticOk`:轻一下、55ms 后中一下;同一玩法实例 400ms 内只一组。问答 / 推理 / 互动 19 个玩法里其余 `motion.haptic` 全部去掉(原型这些玩法只在判对 / 判错时震) | 还会多震的两处不在本车道:台面 `win()` / `fail()` 里的一下(kitsB 负责去掉);`pages/play/index.js:8142` 到站「双震」(M8),玩法完成后点继续时会再来两下 —— 该文件不归本车道,跨分包也没法引用 gk-result,**未动** |
+| 判错触感 | games.js:77 `60` 一次 | heavy + 冷却条再补一下 light | `hapticBad` 一下 heavy;`mistake-cooldown.js` 不再震 | — |
+| 减弱动态 | 不震 | — | 两种都走 `motion.haptic({ reducedMotion })`,开了就不震 | — |
+| 互动组内嵌卡面 | `.gk--inline` × data-look | 靠台面根上的 `.gk-inl` | 外观类只给变量 `--gki-*`(gk-looks.wxss),玩法自己内嵌时在 `.gk` 上挂 `.gk--inl` 才读(`utils/gk-inline.js`,10 个玩法 + 分类 / 盲品 / 指认 / 对照 / 命名) | — |
+| 答对记号单项皮肤 | 编辑器「答对记号」流星 / 印章 / 雨滴 / 电线 | `look-answer--*` 类发出来但没人读,记号只跟外观 | `utils/gk-answer.js` 读页面 `lookClass` 里的 `look-answer--*`,在选项组上挂 `gk-ans--*`;`gk-kit.wxss` 按它整组换掉选项记号变量。接了有选项记号的三个:问答、分支、预测 | 没单独选时不挂类、照旧跟外观。只按 look_json,不认主题 id。真机效果未看 |
+| 收起后的角标 | 收起的卡不显示右上角标 | 一直显示 | `gk-kit.wxss` `.gk--won` 不再排除 `.gk__ic` | 这条共用规则也作用于 kitsB 用同一收起的玩法 |
+
+## 问答(qaPick / qaText / music / hangman / branch + musiccorner、blindTaste)
+
+| 玩法 · 状态 | 原型截图(kitsA/) | 差异 | 修复 | 仍未完成(原因) |
+|---|---|---|---|---|
+| qaPick · 初始 | qaPick-g0.jpg | 题目 44rpx(原型 22px = 42rpx);选项字 32rpx(原型 16px = 31rpx) | `playkit-qa/index.wxss` | 选项依次入场(`optIn` .5s、错 50ms)没搬:要新关键帧,且与 2026-11-21「首屏立刻可读」规则冲突 |
+| qaPick · 选中 | qaPick-sel.jpg | 选项过渡缺 `box-shadow .25s`;圆圈细环变粗环没有 `.2s` 过渡 | `playkit-qa/index.wxss`(减弱动态下关掉) | 圆圈过冲弹一下(`pop2` .35s)没搬:要新关键帧 |
+| qaPick · 判错 | qaPick-bad.jpg | 错的那行丢了行顶高光;反馈句缺 `.gres__t` 的边距(2/8/6px),卡矮 8px;入场是 .26s / 16rpx,原型 `gkIn` 是 .4s / 12px + 6px 模糊;安静句 32rpx(原型 15.5px) | `index.wxss` `index.wxml`:沿用已有 `qa-fb` 关键帧改成 `gkIn` 的值(没加新关键帧),句子包进 `.qa__fb-t` | — |
+| qaPick · 判对 | qaPick-ok.jpg | 无(`--gk-yes` 底、彩虹细边、圆圈位 22px 记号、600 字重) | — | 原型把「继续」放在卡里;内嵌时小程序藏掉自己的按钮,由故事流画继续(`pages/play`,不是本车道) |
+| qaPick · 收起 | qaPick-won.jpg | 两行截断加在整个反馈块上(会把 56px 记号也算进去);句子 28rpx(原型 15px) | 截断挪到 `.qa__fb-t`,字号 `--gk-fs-opt` | 绿闪与高度滑动归台面 / gk-result |
+| qaText · 初始 | qaText-g0.jpg | 输入为空时「提交」变淡 .55;原型按钮一直是亮的(空点无反应)。输入字 32rpx 对 16px | `index.wxml`:空输入不再挂变淡类(`aria-disabled` 与点击保护不变) | — |
+| qaText · 判错 | qaText-bad.jpg | 输入框多了红色内描边(原型输入框不变);句子缺边距 | `index.wxss` | 判错后聚焦并全选保留(现有行为,原型没有) |
+| qaText · 判对 / 收起 | qaText-ok.jpg qaText-won.jpg | 收起后记号丢了 4px 上边距 | 去掉那条 `margin-top:0` | 同 qaPick 的「继续」 |
+| music · 初始 | music-g0.jpg | 播放器里曲名没有 1.3 行高和单行省略;副标缺 500 字重;时间行用了等宽字体(原型 UI 字体 + tabular-nums、12px) | `index.wxss` | 纸本外观的播放器变体(6px 圆角、墨色 5%)没搬:要在 `gk-looks.wxss` 加外观变量 |
+| music · 播放中 | — | 已播的条用了 `--cy-color-play-accent`(原型 `--acc`);播放头是最后一根亮条(原型是它后面那根) | 条用 `--gk-hi`;播放头 = `index === litBars` | — |
+| hangman · 初始 | hangman-g0.jpg | 每行 7 个 46px 键在 294px 卡里放不下会溢出,原型是一条居中换行的流;格字 56rpx(29px)对 26px;题目 44rpx 且没有 30px 右让位;提交钮上距 20px 对 18px | `playkit-hangman/index.wxss`:字池换行(`.lp__row { display: contents }`)、字号、间距 | 交互因约束不同:原型点一个键判一个;这里放好字再「提交」给服务端判,所以保留「清空」「提交」。「怎么填」一行(CG-01-P2-5)保留 |
+| hangman · 判错 | hangman-bad.jpg | ✗ 和句子夹在字池与「清空」之间、没有 16px 上距、不淡出、把按钮顶下去 | `index.wxml`:卡底一块 `.hm__res--bad`(内嵌时提交钮进卡);`index.js`:2.2s 淡、2.7s 撤 | 句子是服务端回话或「还不对，再看看题面」,不是「第 N 格不是「X」」(没有逐格判) |
+| hangman · 判对 / 收起 | hangman-ok.jpg hangman-won.jpg | 解开的格带着旧「绿色逐格」规则的 70ms 延迟;句子字号不对 | `index.wxss` | 解开时字池立刻消失(原型多留 750ms);卡里没有「继续」(同 qa) |
+| branch · 初始 / 选中 | branch-g0.jpg branch-sel.jpg | 正文和选项字 28rpx(14.5px)对 15px;选项过渡缺 `box-shadow .25s`、圆圈缺 `.2s` | `playkit-branch/index.wxss` | 弹层外框(液态玻璃、30px 圆角、背后模糊)由台面画,未比对 |
+| branch · 结尾 | branch-end.jpg | 原型在卡里显示标题 + 正文 +「就这样」;这里结尾走 `stage.win(body, {neutral:true})`,判定块显示正文 +「继续」 | — | **未改**:继续的通路是台面 `verdicttap` → `closePlayKit`,不敢盲改 |
+| musiccorner · 初始 | musiccorner-g0.jpg | 波形 17 根(原型 46);提示句是页面传的「坐下来，听完这一首」(原型固定「按下播放就可以继续；音乐会一直陪你走到下一站。」);内嵌卡没有逐外观材质;题目 44rpx、时间行等宽、按钮 28rpx 对 14px | `playkit-musiccorner/index.js` `body.wxml` `index.wxss`:46 根、从宿主页取外观类、卡读 `--gki-*` | `hint` 属性还声明着但不再显示;`pages/play/utils/playkit-view.js:788` 仍传旧句(不是本车道文件)。「到点」胶囊保留 |
+| musiccorner · 播放中 | — | 播放头是最后一根亮条 | `body.wxml` | 点波形跳播没搬:分发器没给这个玩法绑 seek 事件 |
+| blindTaste · 初始 / 第 1 步 | blindTaste-g0.jpg blindTaste-stage1.jpg | 在故事里没有卡:台面式眉标、没有角标、按钮在外面;若干字号差 .5–1px;按钮上距 20px 对 18px | `playkit-blindtaste/index.wxml` + 新 `btns.wxml` + `index.wxss` + `index.js`(接 `gkInline`):内嵌时根是一张卡 | 卡由玩法自己画(台面 `CARD_TYPES` 里没有盲品) |
+| blindTaste · 闭眼 | — | 眼睑 #000(原型 #0A0A0A);呼吸圈白 18%→35%(原型灰 45%→85%);倒数 56rpx 等宽(原型 44px 斜体);提示是灰(原型浅色 62%) | `index.wxss` | 内嵌时眼睑只盖住玩法区域,盖不到整屏:fixed 层被故事段落的 transform 困住 |
+| blindTaste · 作答 / 判错 / 判对 | — | 选项按压变淡 .7(原型挤扁);冷却条是共用红字样式(原型红 14% 底、无边、墨字、3px 轨);字号 | `index.wxss` | 没有结果句和卡内「继续」/ 收起:玩法收不到反馈文案。`xpLabel` 一行保留 |
+
+## 推理(sort / match / classify / barter + accusation、compare、diyname)
+
+| 玩法 · 状态 | 原型截图(kitsA/) | 差异 | 修复 | 仍未完成(原因) |
+|---|---|---|---|---|
+| sort · 初始 | —(未截;源码 + 计算样式) | 内嵌卡在原型间距上又叠了 24rpx 列距和 48rpx 按钮上距;行带了只有选项才有的星尘行顶高光;第一条 ↑ / 最后一条 ↓ 被置灰;末世 / 城市序号不是等宽 | `playkit-sort/index.wxss` | 字号留在 `--cy-type-*`(差 ≤1px);末世序号字距 .12em 没搬(要外观变量);每次换位的行重入场(`gkIn .3s`)没搬 |
+| sort · 判错 | — | 结果是「记号 + 31rpx + 文字」放在按钮上方;原型是按钮下方一块 `.gres`(上 16px、记号 4/10px、文字 2/8/6px) | `index.wxml` `index.wxss`:新 `.so__res` 块 | 文案仍是「还没排对，挪一挪再交」:服务端不回错在哪一条 |
+| sort · 判对 / 收起 | — | 不收起;行变绿、箭头和按钮立刻消失。原型行不变,750ms 后收成眉标 +「排序全对」+ 结果 | `index.js` `won` + 750ms;`index.wxml` `.so__won-a` | 卡内没有「继续」(故事流自己有);绿闪和高度滑动归台面 |
+| match · 初始 / 选中 / 已连 | match-g0.jpg match-link.jpg | 块圆角跟 `--gk-tr`,原型固定 14px(纸本 3px);白配色 / 纸本没有块边;同样的内嵌间距;没连完时按钮置灰(原型一直亮) | `playkit-match/index.wxss` `index.wxml` | 纸本 / 白配色下原型的外观阴影盖掉了已连的环(特异性副作用),这里保留环可见 |
+| match · 没连完就确认 | — | 缺这个状态。原型显示 ✗ +「还有没连上的」,不提交 | `index.js` `onSubmit`:本地 `verdict:'inc'`,2.2s 淡,不发请求 | 原型此处还有红波和 60ms 震动,**未加**(本轮触感调用冻结在 gk-result) |
+| match · 判错 / 判对 / 收起 | — | 同 sort 的结果块位置;不收起 | `.ma__res`、`won`、`.ma__won-a`「连线全对」 | 判错文案泛泛(服务端不给条数);卡内没有「继续」 |
+| classify · 初始 / 放了一张 | classify-g0.jpg classify-one.jpg | 多了「还有 N 条没分」一行和置灰的「分好了」;空箱高了 12rpx;箱圆角跟 `--gk-tr`(原型固定 16px,纸本 3px);内嵌间距;题目下缺 14px | `playkit-classify/index.wxml` `.wxss` `.js`(接 `gk-inline`) | **结构差异**:原型最后一放即判、错了重置;这里放完才出「分好了」并可取回。自动提交会因误触烧掉一次服务端次数 —— **请主理人定** |
+| classify · 判错 / 判对 / 收起 | — | 结果块间距;不收起 | `.cf__res`、`won`、`.cf__won-a`「分类全对」 | 判错文案泛泛;卡内没有「继续」 |
+| barter · 初始 / 换一次 | barter-g0.jpg barter-one.jpg | 目标是图标胶囊(原型一行灰字「目标：…」);没配图标的背包块显示首字圆;「还换不了」在第一行(原型挂在第二行右侧);次钮是「撤回上一步」(原型「重来」,一直亮);主钮「就这样换」一直显示 | `playkit-barter/index.wxml` `.js` `.wxss`:「目标：」行、「重来」清空整份计划、本地预演达成目标才出主钮 | 线上独有的留着(多目标、已用环、次数点、提交时服务端重放);块的 `pop2` 入场没搬 |
+| barter · 判对 | — | 原型:卡内 ✓ +「换到了X」+ 收成「换到 X」;这里走 `stage.win('')` 的判定块 | — | **未改**:判定呈现在台面 / play-verdict 的通路上 |
+| accusation · 初始 | accusation-g0.jpg | 内嵌没有卡框 / 眉标 / 角标(不在台面卡名单里);便签、嫌疑人卡、头像圈用了弹层色(卡里应是卡底色);图钉是世界强调色;内嵌间距和 48rpx 底栏上距(原型 14px);多了「上一位」箭头;「再想想」在所有外观都带星尘高光;判定态标题消失 | `playkit-accusation/index.wxml` `.wxss`:自己画卡(`ac--card gk--inl`、眉标「指认」、角标) | 台面若以后把指认加进 `CARD_TYPES` 会出现两层框,要去掉一层 |
+| accusation · 确认 / 线索弹窗 | accusation-confirm.jpg | 主钮用了卡高亮色(弹窗在卡外,应是世界墨色底 + 世界底色字、600);「收起」用块色(原型中性灰 16%);文字色读 `--gk-*` 而非世界色 | `index.wxss` | 弹窗字号留在全站令牌(22px 标题 → 44rpx 等) |
+| accusation · 判错 / 结案 / 失败 | — | 插图下距 44 → 42rpx;无图首字小了 7px。其余一致(112px 记号、30px/900、.5/.8/1.3s 依次升起) | `index.wxss` | **有意未搬**:原型结案约 1.85s 后把卡收成「结案 · 名字」,会盖掉作者写的结局段 —— **请主理人定** |
+| compare · 初始 / 已标 | compare-g0.jpg compare-pick.jpg | 内嵌没有卡框 / 眉标 / 角标;块间 24rpx、按钮 48rpx;标签 / 时间 / 反馈字号各差 1rpx;锁定行还有按压反馈 | `playkit-compare/index.wxml` `.wxss`:自己画卡(「时间轴对照」) | 同指认的双框提醒 |
+| compare · 判错 / 判对 / 收起 | — | 通过后不收起 | `index.js` `won` + 750ms;`.so__won-a`「时间轴对照 · 全标对了」 | 内嵌卡内没有「继续」 |
+| diyname · 初始 / 选了备选 | diyname-g0.jpg diyname-sel.jpg | 卡是两半拼的 `--lk-card` 平涂,没有逐外观材质 | `playkit-diyname/body.wxml` `index.js` `index.wxss`:整张卡、读页面 `lookClass`、卡走 `.gk--inl` | 备选胶囊 88rpx(点按目标下限),原型 44px = 85rpx;「演示：…」一行是演示文案,未搬 |
+| diyname · 已存 / 收起 | diyname-ok.jpg diyname-won.jpg | 结果行混用了收起前后的值;「继续」14px / 上距 18px(原型 15.5px / 12px) | `body.wxml` `index.wxss` | 结果入场(`gkIn`)和绿闪没搬 |
+
+## 互动之一(estimate / pricePair / hidden / predict / random)
+
+| 玩法 · 状态 | 原型截图(kitsA/) | 差异 | 修复 | 仍未完成(原因) |
+|---|---|---|---|---|
+| estimate · 初始 | estimate-g0.jpg | 滑轨多了一段高亮「已填」;原型滑轨是纯 `--gk-tile`。滑块光晕用了 `--lk-a`,原型是 `--gk-hi` 28% | `playkit-estimate/index.wxml` `.wxss`:去掉 `.est__fill`,光晕改 `--gk-hi` .28 | 大数字 112rpx(58px)对原型 54px:没有 104rpx 档的字号令牌,`playkit-fidelity-contract` 钉着令牌 |
+| estimate · 已提交(收起前 / 整屏) | — | 一锁定「就猜这个」就消失、滑杆变淡 .55;原型两样都不变,结果接在下面 | `index.wxml`:`.acts` 不再随 `locked` 撤(按钮失效 + `aria-disabled`);去掉 `.est__r--off` | 原型有 4 档结果(含「有点远。」),服务端只回 HIT / CLOSE / MISS |
+| estimate · 收起 | estimate-won.jpg | 无 | — | 结果句 28rpx 对 15 / 15.5px(≤1px,令牌) |
+| pricePair · 初始 | pricePair-g0.jpg | 图块多了 `--gk-tile` 底;按压用 `transform`,已标错的图块挤不动、松手没有回弹 | `playkit-pricepair/index.wxss`:去底,按压改独立 `scale` 属性 + `--liq-in/out` | 等服务端时图块变淡 .7(原型没有等待态),保留作为唯一的在途反馈 |
+| pricePair · 判错 | pricePair-bad.jpg | 无(.3 透明 + .96、红叉 +「不是这一张」、2.2s 淡 / 2.7s 撤) | — | — |
+| pricePair · 判对 / 收起 | pricePair-won.jpg | 圈色是成功令牌 #22C55E,原型 #34C759 | — | **未改**:2026-11-24 业主规则(`fixa-pass-green-fail-red-all-playkits`、`audit-f02b-verdict-colours`)把通过态钉在令牌上 |
+| hidden · 初始 | hidden-g0.jpg | 等服务端时画面变淡 .92 | `playkit-hidden/index.wxss`:忙时只 `pointer-events:none` | 图按自身比例留边,原型是 `cover` 裁切;保留(点位是整图百分比,裁切可能把目标裁掉) |
+| hidden · 点空 | — | 点空的圈从回执后 200ms 起淡出;原型点下 700ms 后直接撤 | `index.js`:`ringDropDelay()` 从点下起算 700ms,不淡 | 原型第三次点空给的提示行(「提示：在画面右半边」)没搬 —— 服务端不下发位置 |
+| hidden · 找到 | hidden-ok.jpg | 白圈直接跳成绿;原型 `box-shadow .6s` 过渡 | `index.wxss`:`.hd__ring--ok` 加 `box-shadow .6s` | 绿用令牌(同 pricePair) |
+| predict · 初始 | predict-g0.jpg | 选项没有依次入场(原型 `optIn`:上移 16px、.97、.5s、每条错 50ms);禁用主钮还带星尘光晕 | `playkit-predict/index.js` `.wxml` `.wxss`:两步切类 `pd--pre` → `pd--in`(不加关键帧,减弱动态跳过);`gk-kit.wxss`:禁用主钮无光晕 | 错峰让入场多了 ≤150ms,而 2026-11-21「不再错峰」规则曾把共用 `.pe` 入场的错峰去掉 —— 这里按原型,**请主理人确认** |
+| predict · 选中 | predict-sel.jpg | 圆点不弹(原型 `pop2`:.6 起、过冲、.35s);选项过渡缺 `color .2s` / `box-shadow .25s` | `index.js` `popI` 切换;`.wxss` `.pd__i--pop` | 选项字 28rpx 对 15px(令牌) |
+| predict · 已押 | predict-ok.jpg | 「就选它」被藏、未选项变淡 .55;原型按钮留着、不变淡。结果句末尾多「。」,没有时间时留下悬空的「 · 」 | `index.wxml`:按钮留到商家开奖;去掉 `.opt--locked` 变淡;`index.js` `waitLabelOf` 不带句号 | 线上文案(截止 + 开奖时间)比原型「明天 15:00 公布」长;已开奖三态原型没有参考 |
+| random · 初始(星尘) | random-g0.jpg | 牌面没有背后磨砂,下面那张的「城印」会清楚地透上来;.92 透明度套在了所有外观的印上(原型只是星尘的字色) | `playkit-random/index.wxss`:牌背 16px / 牌面 18px `backdrop-filter`(`--gk-rd-back-bd` / `--gk-rd-front-bd`);.92 收进默认印色 | 3D 翻转里的磨砂在微信渲染器上**未验证**;原有的透明度交叉淡入兜底还在 |
+| random · 初始(纸本 / 城市 / 末世) | random-g0-paper.jpg random-g0-cyber.jpg random-g0-survival.jpg | 纸本:无。城市:印字 22px,原型 18px。末世:拿到的是星尘的磨砂(16px sat 1.4),原型 20px sat 1.3 | — | **未改**:两处都要在 `gk-looks.wxss` 加逐外观变量;城市字号还要过字号门禁 |
+| random · 翻开 | random-pick.jpg | 牌面「任务」标签是 `--gk-mute`,原型星尘是白 .7 | — | **未改**:`games-polish-1121-review` 在一次白底白字事故后钉了 `--gk-mute`。几何、时序(翻面 0.8s、900ms 出结果)、文案一致 |
+
+## 互动之二(profile / note / mixer / objectCard / bingo / album)
+
+| 玩法 · 状态 | 原型截图(kitsA/) | 差异 | 修复 | 仍未完成(原因) |
+|---|---|---|---|---|
+| profile · 初始 | profile-g0.jpg | 无(结构、文案、标签间距 12/8px、输入框 52px/16px 圆角、「建档」50px 胶囊、宽钮按压 .975/.96 均一致) | — | 字号走 `--cy-type-*`,与原型差 ≤1px(如按钮 14.5 对 14px) |
+| profile · 判错 | profile-bad.jpg | 原型每次判错都换一块新的 `.gres.bad`(红叉重播);这里复用旧块 | `playkit-profile/index.js`:`gkResult.bad` 前先清 `gres` | — |
+| profile · 判对→收起 | profile-ok.jpg | ①收起前 750ms 原型仍留着「建档」,这里一 `done` 就撤;②收起后右上角标应隐藏;③结果句最宽 300px,这里 600rpx | ①`playkit-profile/index.wxml` `.acts` 改 `wx:if="{{!done \|\| gkInl}}"`;②③ `gk-kit.wxss` | 「继续」原型 15.5px,这里 14.5px(共用 `.sbtn2` 令牌) |
+| note · 初始 | note-g0.jpg | 「留下」是 322px 宽钮,按压应为 .975/.96,这里继承了 .93/.9 | `playkit-note/index.wxss` | 字数上限原型 60,这里由服务端配(默认 40);历史留言列表是线上独有 |
+| note · 选短语 / 判错 | note-bad.jpg | 无 | — | — |
+| note · 判对→收起 | note-ok.jpg note-won.jpg | 同 profile:短语和「留下」在 `done` 时立刻消失 | `playkit-note/index.wxml`:按 `!done \|\| gkInl` 留到收起 | — |
+| mixer · 初始 | mixer-g0.jpg | ①音轨圆角原型四种外观都是 16px,这里跟 `--gk-tr`(纸本 3px 等);②播放钮是整宽,按压应 .975/.96 | `playkit-mixer/index.wxss` | 播放图标是 CSS 三角而非 `▶` 字形,另有「停止」态(真音频),保留 |
+| mixer · 判错 | mixer-bad.jpg | 原型 `.no` 立刻变淡;这里有 .25s 透明度/阴影过渡 | `playkit-mixer/index.wxss`:只留按压 transform 过渡 | — |
+| mixer · 判对 | mixer-ok.jpg | 原型计算样式里选中音轨没有绿圈(`gameskin.css:81` 盖掉了) | — | **未改**:`audit-f02b-verdict-colours.test.js` 要求保留 2px 绿圈,留给主理人定 |
+| mixer · 收起 | mixer-won.jpg | 角标仍显示 | `gk-kit.wxss` | — |
+| bingo · 初始 | bingo-g0.jpg | ①纸本 / 白配色下点亮的格丢了边线;②格内数字有 .35s 颜色过渡,原型没有 | `playkit-bingo/index.wxss` | ①原型常驻的「演示：点一格 = 走到那里」是演示文案,未移植;②星尘白点亮格光晕原型白 .18,这里用深色 `--gk-sel-sh`(变量在 `gk-looks.wxss`);③格字 13.5 对 14.5px 令牌 |
+| bingo · 纸本 | bingo-paper.jpg | 同上一行的点亮格修复;3px 圆角与墨线已一致 | — | — |
+| bingo · 连线→收起 | bingo-ok.jpg bingo-won.jpg | 无(「连成一线！奖励已放进背包」、收起标题「九宫格连线」) | (角标走 `gk-kit.wxss`) | — |
+| album · 初始(整屏) | album-g0.jpg | 原型第一张照片淡入(.6s),这里直接出现 | `playkit-album/index.js`:`show` 时走 `_paint(0)` | 整屏壳的开合动效与卡内角标位置归台面(kitsB) |
+| album · 下一张 | album-next.jpg | 无 | — | — |
+| album · 看完 | album-ok.jpg | 原型把结果行滚进视野(60ms 后 `scrollIntoView`),这里不滚 | — | **未做**:3:4 照片下结果行和「继续」落在首屏以下,需把 `.gk` 根换成 `scroll-view`,没有真机不敢动 |
+| objectCard · 取景 | objectCard-g0.jpg | ①四角框透明度 .85;②关闭图标 22px;③底栏与提示 .15s 后 .35s 淡入;④「从相册选」「跳过拍照」按压应挤扁 .93/.9;⑤卡标题应是这一站的标题,这里写死「把物品放进框里」 | `playkit-objectcard/index.wxss` `.wxml` `.js`(新增 `title` 属性) | ⑤**未通**:分发器 `playkit/index.wxml:222` 没把 `title` 传进来(不是本车道文件),需加 `title="{{kit.title}}"`;提示色纸本下原型是白、其余是 `--gk-mute`,这里统一白 .82 |
+| objectCard · 已拍下 | objectCard-taken.jpg | 四角框应 .3s 淡出,这里瞬间消失 | `.oc__c` 保持挂载 + `.is-off` | — |
+| objectCard · 审核中 | objectCard-wash.jpg | ①转圈应是 26px 圆环 .8s 匀速;②缺白点阵 .55;③中间那组应在 44% 处、.5s 后淡入 | `playkit-objectcard/index.wxss` `.wxml` `.js` | 绿色仍从底部涨(共用 `wash.wxs`),不是从按下的钮长成圆;底下照片不糊;结尾没有扩散圈(要关键帧) |
+| objectCard · 结果 | objectCard-ok.jpg | 原型停在取景卡上收起成「拍物成卡 ✓ 藏品卡已收进背包」;这里走线上的揭示→信息卡流程,结果块在末尾 | — | **未改**:现有线上流程,「AI 生成」标识需保留 |
+
+字号说明:`playkit-typography-token-contract` 只许玩法屏用 `var(--cy-type-*)`,所以多数字号落在全站档上,与原型差 ≤1px(个别显示档差 2–3px);没有改这条门禁。
+
+## 第 1 轮已做、本轮未变的共用层
 
 | 状态 | 原型截图 | 差异 | 修复提交 | 仍未完成(原因) |
 |---|---|---|---|---|
-| 判对那一下 | kitsA/shared-wave-ok.jpg | 只有卡框外圈亮一下,没有原型的彩色抖点波、文字色散、整块软晃 | 7bf24cfa:play-stage 逐值移植 `dither.js ditherWave`(5px 网格、4×4 Bayer、1050ms、从按下处扫出),软晃用原型两根弹簧积分后交给 `this.animate` | 波画在 1 倍 canvas 上(与原型同),真机清晰度待看 |
-| 判错那一下 | kitsA/shared-wave-bad.jpg | 是一下淡红闪(原型没有) | 7bf24cfa:改成全红抖点波 520ms + 横向顶一下;淡红闪撤掉 | — |
-| 判对 750ms 后 | kitsA/shared-won-flash.jpg | 没有卡边一圈绿(gkFlash) | 7bf24cfa:`.gk-wonflash` | 卡收起时高度是直接变(原型 `morphH` 滑动高度;不许过渡布局属性) |
-| 外圈 `.dring` | 同上 | 时序不对(原型 30% 处到 .95 再淡) | 7bf24cfa | — |
-| 按压 | — | 各处是变淡 / 轻缩 | 7bf24cfa、04c32486:`--liq-in / --liq-out` 两段曲线挂台面;共用按钮、选项、短语、字块挤扁回弹 | 弹簧是两段贝塞尔近似(hover-class 做不了真弹簧) |
-| 末世卡面 | kitsA/shared-look-survival.jpg | 实心橄榄卡;原型是半透明磨砂 + 左上切角,圆圈 16px,按钮是带切角的胶囊 | 33d18f06 | 整屏玩法背后的磨砂没做(台面底色归外观车道) |
+| 按压 | — | 各处是变淡 / 轻缩 | 04c32486:`--liq-in / --liq-out` 两段曲线;按钮、选项、短语、字块挤扁回弹 | 两段贝塞尔近似(hover-class 做不了真弹簧) |
+| 末世卡面 | kitsA/shared-look-survival.jpg | 实心橄榄卡;原型半透明磨砂 + 左上切角 | 33d18f06 | 整屏玩法背后的磨砂没做(台面底色归外观车道) |
 | 城市按钮 | kitsA/shared-look-cyber.jpg | 胶囊;原型 8px | 33d18f06 | — |
-| 互动组内嵌卡 | kitsA/shared-look-paper.jpg 等 | 11 个玩法的内嵌卡只有一种卡面(固定投影),不跟外观 | 33d18f06:台面认出内嵌后挂 `.gk-inl`,按外观给星尘虹彩发丝边 / 纸本暖影 / 末世斜纹 / 城市顶条 | 纸本的纸纹贴图没搬(图片不进包) |
-| 判定屏 play-verdict | kitsA/qaPick-ok.jpg | 整屏成功绿 + 「通过」章 + 「轻点继续」 | aa0350a9:原型 `.gres` —— 56px 点阵勾 / 叉、一句 14.5px/1.6、整宽 50px「继续」主钮,底色用外观的底 | 判负是终局屏,原型没有对应;保留两个字 + 弱提示。原型的结果块是接在玩法内容下面,这里仍是盖住内容的一层 |
-| 结果行接波 | — | 互动组的 `gk-result` 不通知台面 | 23614510 | — |
-| 主钮光晕 / 输入框 | — | `.sbtn2.pri` 白光晕写死给所有外观;`.gin` 104rpx 控件底 | 23614510、a5 提交:光晕只留星尘;输入 52px、墨色 8% | — |
-| 翻卡牌面 | kitsA/random-g0-paper.jpg 等 | 所有外观都是星尘玻璃牌 | 互动第一批提交:`--gk-rd-*` 纸本 / 末世 / 城市 | 城市 18px 等宽印字、星尘牌后磨砂未搬 |
+| 判定屏 play-verdict | kitsA/qaPick-ok.jpg | 整屏成功绿 +「通过」章 | aa0350a9:56px 点阵勾 / 叉、一句、整宽「继续」主钮 | 判负是终局屏,原型没有对应;原型的结果块接在玩法内容下面,这里仍是盖住内容的一层 |
+| 翻卡牌面 | kitsA/random-g0-paper.jpg 等 | 所有外观都是星尘玻璃牌 | cf72fd36 | 见上表 random 行 |
 
-## 逐玩法
+## 改了的测试(旧外观 / 旧行为与原型冲突,各在测试里写了一行原因)
 
-| 玩法 | 状态 | 原型截图 | 差异 | 修复 | 仍未完成(原因) |
-|---|---|---|---|---|---|
-| qaPick / qaText / music | g0 | qaPick-g0 / qaText-g0 / music-g0 | 内嵌卡多叠了间距(题→内容 59rpx,原型 35) | `.qa--in` 归零,按钮 35rpx | 选项依次入场 `optIn` 没搬(要新 @keyframes) |
-| qaPick | bad | qaPick-bad | 判错那句在按钮上方 | 挪到按钮下方 | — |
-| qaPick | ok / won | qaPick-ok / qaPick-won | 对的那行有尾方块、没有彩虹细边;收起后还留着题目 | 加 1.5px 彩虹环,收起只留眉标 + 对的那行 + 一句 | 收起卡里的「继续」不显示(故事流自己有继续,现有合同测试) |
-| qaText | bad / ok / won | qaText-bad / -ok / -won | 判错句是灰的;收起后还留输入框、没有答案行 | `.qa__won-a` 18px/700,输入收起 | — |
-| music | g0 | music-g0 | 播放三角 / 暂停条偏小 | 改到 17×22 / 6×20px | — |
-| hangman | g0 / bad / ok / won | hangman-* | 判对不通知台面;结果句染绿 / 红 | 接 `ring(false)`,结果句用墨色 | 原型逐字即判、没有「清空 / 提交」;这里整词交服务端判,两颗保留。错字抖动没搬(要 @keyframes) |
-| musiccorner | g0 | musiccorner-g0 | 旧版式:波形下多一条进度条、次要按钮一直可点、没有卡 / 角标 | 按原型重排;「继续」按过一次播放才亮 | 不在 play-stage 里,所以没有逐外观卡面和抖点波(挪进去要改双壳合同测试) |
-| branch | g0 / sel | branch-g0 / branch-sel | 段落间距被撑大,按压是变淡 | 间距归零,按钮 35rpx,挤扁回弹 | 原型是居中玻璃弹窗、从按下处长出、以「就这样」收尾(branch-end);这里仍是内嵌卡 + 中性判定屏 —— 弹层宿主不在本车道 |
-| sort | g0 / bad | sort-g0 / sort-bad | ↑↓ 是 CSS 折角;结果句染色且不消失;文案「全排对了」 | 17px 字形箭头,2.2s 淡出,「顺序全对」,接波 | 判错文案仍是泛泛一句(服务端不给位置) |
-| match | g0 / link | match-g0 / match-link | 连线是直线,两列都描边 | S 形曲线(内联 SVG 遮罩,.5s 画出),只描左列 | 遮罩曲线需在开发者工具里看一眼 |
-| classify | g0 / one | classify-g0 / classify-one | 物品卡圆角跟外观(原型固定 18px),有原型没有的飞走残影 | 35rpx,去残影,下一张 .45s 落入 | 原型最后一放即自动判、错了重置;这里保留「分好了」提交(否则烧服务端次数) |
-| barter | g0 / one | barter-g0 / barter-one | 按压变淡 | 宽控件挤扁回弹 | 原型即点即换 + 「重来」;这里是先排计划再提交 + 「撤回上一步」。箭头保留图标组件(仓内不许字符当图标) |
-| compare | g0 / pick | compare-g0 / compare-pick | 套用排序的行样式 | 自己的 `.cp__*` 行、标签、反馈条 | — |
-| accusation | g0 / confirm | accusation-g0 / accusation-confirm | 板、图钉、卡、弹窗都有 1rpx 描边;弹窗缩放滑入;结局用插图 + 红标题 | 去描边,弹窗只淡入,结局用 112px 点阵勾 / 叉 | 「上一位」箭头保留(原型靠滑动,滑动不许做唯一入口) |
-| blindTaste | g0 / stage1 | blindTaste-g0 / blindTaste-stage1 | 标题 900、茶色渐变杯、旧白钮 | 18px/700 居中,步骤 / 杯 / 选项按原型值 | 眼睑仍是纯黑 |
-| estimate | g0 / won | estimate-g0 / estimate-won | 结果记号是平面圆;不通知台面 | 点阵记号 + 接波 | 数字 58px(原型 54px),受字号 token 约束 |
-| pricePair | g0 / bad / won | pricePair-* | 同上;图块按压 .98 | 点阵记号,接波,挤扁回弹 | — |
-| hidden | g0 / ok | hidden-g0 / hidden-ok | 找到后提示行消失 | 保留提示行 | 单次点错没有波(原型第三次才提示) |
-| predict | g0 / sel / ok | predict-* | 选项间距 27rpx(原型 10px),没有行高光 / 选中光晕 | 19rpx + 外观变量 | 选项依次入场没搬;提交后「就选它」仍收起(留着像还能点) |
-| random | g0 / pick | random-g0 / random-pick | 牌面不跟外观;翻开后提示消失 | 牌面读 `--gk-rd-*`,提示常在 | 翻面等服务端回执(原型点了就翻);按压用独立 `scale` 属性,旧内核没有按压反馈 |
-| profile | g0 / bad / ok | profile-* | 输入 104rpx 控件底 | 52px、墨色 8%、行顶高光 | — |
-| note | g0 / bad / ok / won | note-* | 文本框 184rpx;记号是平面形状 | 177rpx,点阵记号且重判重播 | — |
-| mixer | g0 / bad / ok / won | mixer-* | 播放行间距、网格间距;平面记号 | 按原型值,点阵记号 | — |
-| objectCard | g0 / taken / wash / ok | objectCard-* | 不透明面板;快门直接提交(原型先定格「已拍下」再「重拍 · 提交」) | 暗幕层,卡落入,新增定格态 | 结果仍是服务端铸卡后的溶解 + 信息卡,不是原型的原位「✓ + 继续」;「跳过拍照」只是关闭(没有新增服务端合同);此屏不在 play-stage 里,没有抖点波 |
-| bingo | g0 / ok / won | bingo-* | 点亮格白光晕写死给所有外观 | 读外观变量,间距 / 字号按原型 | — |
-| album | g0 / next / ok | album-* | 圆角 36rpx;看完后翻页按钮消失 | 35rpx,按钮保留,点阵记号 | — |
-| diyname | g0 / sel / ok / won | diyname-* | 整屏还是旧稿(青色描边、绿框照片) | 按原型重建卡、输入、短语、主钮;命名后原位一句 + 750ms 收起 | 不在 play-stage 里:颜色从 `--lk-*` 派生,没有虹彩边和抖点波 |
-
-没有截到的状态:sort ok、classify bad/ok、compare bad/ok、accusation 结局、blindTaste 作答。
-
-## 改了的测试(旧外观与原型冲突,各在测试里写了一行原因)
-
-- 判定屏:`l-kits-20261110`、`play-finish-start-1123`、`play-game-shell-1121`、`r12-k8-play-fixes`(通过章 / 不画继续钮 → 点阵记号 + 继续主钮)
-- `audit-f02-owner-defaults`(音乐角进度条、作品命名描边色)、`audit-f02b-verdict-colours`(结果句不再染色,红绿在记号上)、`questo-b2-player`(指认结局)
-- `playkit-mixer`、`play-estimate-result`、`games-polish-1121-review`、`games-polish-1121-a`、`x-fix4-accept-r2-20261111`
-- `motion-property-ratchet`:布局属性动画上限 8 → 7(音乐角撤掉 `transition: width`)
-- `press-feedback-resolves-contract`:被 `<include>` 的 `body.wxml` 按宿主 `index.wxss` 查按压类
-- 新增 `proto-kitsa-1208-wave`:抖点波每帧格子与原型算法逐一相等,软晃 / 外圈 / 末世卡面取值
+- 触感:`playkit-haptic-coverage-contract`(判对判错统一走 gk-result;分支、音乐角原型以 `api.done` 收尾不震)、`tg3-qa-shared-instance-contract`(mock 认 gk-result / gk-answer)
+- 判定屏(第 1 轮):`l-kits-20261110`、`play-finish-start-1123`、`play-game-shell-1121`、`r12-k8-play-fixes`
+- 版式 / 文案:`audit-f02-owner-defaults`、`audit-f02-playkit`、`audit-f02b-verdict-colours`、`questo-b2-player`、`playkit-mixer`、`play-estimate-result`、`games-polish-1121-review`、`games-polish-1121-a`、`x-fix4-accept-r2-20261111`、`f02-wrong-replies-1118`、`play-kit-head-p09-r4`、`r11-g4-play-walk`、`r12-k7-play-fixes`、`r11-g1-predict-closed`、`playkit-predict-wait-label`、`dec-ui-1-20261112`(指认只留「下一位」)、`playkit-barter`(「撤回上一步」→「重来」)、`swipe-back-overlay-contract`、`press-feedback-resolves-contract`
+- `motion-property-ratchet`:布局属性动画上限 8 → 7
+- 新增:`proto-kitsa-1208-wave`(触感模式、去重、内嵌卡面、答对记号)、`proto-kitsa-1208-interact5`、`proto-kitsa-1208-reason-r2`
 
 ## 动到本车道之外的文件
 
-- `pages/playkit/components/play-stage/**`(判定波、`.gk-inl`)、`pages/playkit/components/gk-mark/index.wxss`
-- `pages/playkit/style/{gk-frame,gk-kit,gk-looks,gameskin,letter-pool}.wxss`、`pages/playkit/utils/gk-result.js`
-- 上面列出的单测。没有动 `pages/play/index.*`、`app.json`、`scripts/baselines/package-size.json`。
+- `pages/playkit/style/{gk-kit,gk-looks,gameskin,gk-frame,letter-pool}.wxss`、`pages/playkit/components/gk-mark/index.wxss`
+- `pages/playkit/utils/{gk-result,mistake-cooldown}.js`(ROUND2 指给本车道),新增 `utils/{gk-inline,gk-answer}.js`
+- 上面列出的单测。**没有动** `pages/playkit/components/play-stage/**`、分发器 `playkit/**`、`pages/play/index.*`、`app.json`、`scripts/baselines/package-size.json`;没有新增图片(所以没有 OSS 清单)。
 
 ## 检查结果
 
-- `npm run test:unit`:见 PR 正文末次数字。
-- `npm run lint`、`bash chengyinhub-xcx/scripts/ds-hardcode-gate.sh --ci`、`bash ci/xcx-check.sh`:见 PR 正文。
-- 包体积:见 PR 正文。
+@@CHECKS@@
 
 ## 需要主车道决定
 
-1. **主题详情页预下载上限**:`pages/topic/index/index` 预下载 `subpackageMember + subpackagePlaykit`,合计必须 < 2048KB;master 上 playkit 只剩约 36KB 余量,远小于简报给的 +150KB。
-2. branch 的居中弹窗 / 从按下处长出,需要弹层宿主配合。
-3. musiccorner、diyname、objectCard 不经 play-stage,拿不到逐外观卡面和抖点波。
-4. 判对后卡收起时的高度滑动(原型 `morphH`)与「不许过渡布局属性」冲突,未做。
+1. **预下载上限(现在是红的)**:`play-package-split-guard`「预下载…每页合计 est < 2MB」—— `pages/topic/index/index` 预下载 `subpackageMember + pages/playkit`,master 只剩约 36KB 余量,本分支 `pages/playkit` 比 master 多约 @@DELTA@@KB,合计越线。增长摊在三十来个文件上(最大一处 5.6KB),删不出十几 KB 而不回退已移植的样式;简报给的 +150KB 与这条上限冲突,请在集成时一并定(拆包 / 调预下载 / 重设基线)。
+2. 到站「双震」(`pages/play/index.js:8142`)与台面 `win()` 的一下,和原型「判对只震一组」冲突(见第 2 轮表)。
+3. classify:原型最后一放即判、错了重置;这里保留「分好了」提交,免得误触烧服务端次数。
+4. accusation:原型结案后把卡收成「结案 · 名字」,会盖掉作者写的结局段,未搬。
+5. predict:选项依次入场按原型加回了 ≤150ms 错峰,与 2026-11-21「不再错峰」规则相左。
+6. mixer:原型计算样式里选中音轨没有绿圈,这里保留(现有测试要求)。
+7. branch 结尾「就这样」、barter 判对的卡内结果:都走台面判定块,通路不在本车道。
+8. objectCard 标题:分发器 `playkit/index.wxml:222` 需加 `title="{{kit.title}}"` 才能显示这一站的标题。
+9. 判对后卡收起的高度滑动(原型 `morphH`)与「不许过渡布局属性」冲突,未做;选项入场 / 圆点过冲等要新 @keyframes 的也未做。
