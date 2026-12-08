@@ -3,6 +3,11 @@
 
 /* cy-playkit-note · 留言(原型 games.css .gin.ta / .phrases,gameskin 着色;共用零件在 style/gk-kit.wxss) */
 /* 整屏:文本框紧跟题目,不被 .gk__t 的 margin-bottom:auto 顶到底(原型留言是内嵌玩法,块高跟内容走) */
-.nt .gk__t { margin-bottom: 28rpx; padding-bottom: 0; }
+.nt .gk__t { margin-bottom: 27rpx; padding-bottom: 0; } /* ds-ok 原型 .gk__t 14px */
+/* 文本框(原型 .gin.ta:高 92px,内距 14px 16px;星尘顶上一道 1px 高光走 --gk-opt-sh) */
+.nt .gin--ta { height: 177rpx; padding: 27rpx 31rpx; box-shadow: var(--gk-opt-sh, none); } /* ds-ok 原型 92px / 14px 16px */
 .nt__prev { display: flex; flex-direction: column; gap: 8rpx; margin-bottom: 20rpx; }
 .nt__prev-i { font-size: var(--cy-type-body); line-height: 1.55; color: var(--gk-mute); }
+
+/* 结果记号:点阵显出的 ✓ / ✗(gk-mark = 原型 ditherCheck / ditherCross),外距同原型 .gmark--d 4px 0 10px */
+.gres__m { margin: 8rpx 0 19rpx; } /* ds-ok 原型 4px 0 10px */

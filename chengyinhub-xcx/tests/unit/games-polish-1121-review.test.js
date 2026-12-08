@@ -89,7 +89,8 @@ test('2) 翻卡卡面眉标读玩法卡的次级色,不再是近白字配近白�
   const css = read('pages/playkit/components/playkit-random/index.wxss');
   const tag = rule(css, '.dk__tag');
   assert.doesNotMatch(tag, /--lk-bg|--pk-embed-accent/, '这两个在试玩里都是近白');
-  assert.match(tag, /color: var\(--gk-mute\)/);
+  // 2026-12-08 proto/kitsA:原型牌面逐外观换色(gameskin.css:226-233),眉标色先读 --gk-rd-tag,没给仍是 --gk-mute
+  assert.match(tag, /color: var\(--gk-rd-tag, var\(--gk-mute\)\)/);
 });
 
 test('2) 翻卡有正文就把这句写在卡面上,标题退成眉标', () => {

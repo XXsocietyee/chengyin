@@ -32,13 +32,14 @@
       </view>
     </view>
 
-    <view class="acts" wx:if="{{images.length && !gres}}">
+    <!-- 原型:「看完了」出来后两颗翻页钮还在(结果块接在它们下面),可以接着翻 -->
+    <view class="acts" wx:if="{{images.length}}">
       <view class="sbtn2" bindtap="onPrev" aria-role="button" aria-label="上一张" hover-class="sbtn2--press" hover-stay-time="80">上一张</view>
       <view class="sbtn2 {{completionEnabled && !done ? '' : 'pri'}}" bindtap="onNext" aria-role="button" aria-label="下一张" hover-class="sbtn2--press" hover-stay-time="80">下一张</view>
     </view>
 
     <view class="gres pk-in gres--ok" wx:if="{{gres && gres.ok}}" aria-role="status">
-      <view class="gmark" aria-label="看完了"><view class="gmark__ck"></view></view>
+      <cy-gk-mark class="gres__m" ok="{{true}}" size="big" />
       <view class="gres__t">{{gres.t}}</view>
       <view class="sbtn2 pri" bindtap="close" aria-role="button" aria-label="继续" hover-class="sbtn2--press" hover-stay-time="80">继续</view>
     </view>

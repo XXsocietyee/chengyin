@@ -5,7 +5,7 @@
 /* 根层只是侧滑返回的手势层:铺满、透明,台面(cy-play-stage)画底色、退出钮与抬头 */
 .album { position:fixed; left:0; right:0; top:0; bottom:0; z-index:118; overflow:hidden; background: var(--pk-embed-bg, var(--cy-color-bg-page)); } /* ds-ok 原 z 档不变;底色同台面(外观底 / 页面底),侧滑时不透出下层 */
 
-.al-k { --al-r: 36rpx; }   /* ds-ok 原型 .al 18px */
+.al-k { --al-r: 35rpx; }   /* ds-ok 原型 .al 18px */
 /* 照片:宽满、3:4、18px 圆角,没图时是小块色 */
 .al {
   flex: none;
@@ -23,3 +23,6 @@
 .al-k--reduced .al__img { opacity: 1; transform: none; filter: none; transition: none; }
 .album__line .sub { margin-bottom: 0; }
 .album__acts { margin-top: 16rpx; }
+
+/* 结果记号:点阵显出的 ✓ / ✗(gk-mark = 原型 ditherCheck / ditherCross),外距同原型 .gmark--d 4px 0 10px */
+.gres__m { margin: 8rpx 0 19rpx; } /* ds-ok 原型 4px 0 10px */

@@ -44,10 +44,6 @@
 .so__btns { flex: none; display: flex; gap: 12rpx; }
 .so__mv { width: 88rpx; height: 88rpx; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: rgba(255, 255, 255, .08); }   /* ds-ok 暗台面上抬一级 */
 .so__mv--off { opacity: .3; }
-.so__chev { width: 18rpx; height: 18rpx; border-left: 4rpx solid var(--ink); border-top: 4rpx solid var(--ink); }
-.so__chev--up { transform: translateY(4rpx) rotate(45deg); }
-.so__chev--down { transform: translateY(-4rpx) rotate(225deg); }
-.so__press { opacity: .7; }
 /* 只有整体通过才逐行变绿(那意味着每一位都对);判错不逐行标红 —— 服务端不给逐位置对错 */
 .so__row.is-right { background: rgba(18, 160, 111, .18); }   /* ds-ok 成功色软底,与 --ok 同源 */
 .so__row.is-right .so__no { color: var(--cy-color-status-success); }
@@ -73,7 +69,14 @@
 .so__label { display: block; overflow: visible; font-weight: 500; line-height: 1.35; color: var(--gk-ink); } /* 原型 .srt__r span 不截两行 */
 .so__btns { gap: 12rpx; }                                            /* ds-ok 原型 6px */
 .so__mv { width: 88rpx; height: 88rpx; border-radius: 25rpx; background: var(--gk-card); } /* ds-ok 原型 44px 命中区 / 圆角 13px */
-.so__chev { border-color: var(--gk-ink); }
+.so__ar { font-size: var(--cy-type-card-title); font-weight: 600; line-height: 1; color: var(--gk-ink); } /* ds-ok 原型 .srt__b button 17px/600 的 ↑ ↓ 字形 */
+/* 按压(原型 spring.js):按下挤到 .93/.9,松手带过冲弹回;时长与曲线由台面给(--liq-in / --liq-out) */
+.so__mv { transition: transform var(--liq-out, .5s cubic-bezier(.3, 2, .45, 1)); }
+.so__mv.so__mv--press { transform: scale(.93, .9); transition: transform var(--liq-in, .14s cubic-bezier(.2, .8, .3, 1)); }
+.so--reduced .so__mv { transition: none; }
 .so__row.is-right { background: var(--gk-yes); }
-.so__fb { margin-top: 31rpx; padding: 0 15rpx; border-radius: 0; background: transparent; font-weight: 500; line-height: 1.6; text-align: center; } /* ds-ok 原型 .gres 16px */
+.so__fb { margin-top: 31rpx; padding: 0 15rpx; border-radius: 0; background: transparent; font-weight: 500; line-height: 1.6; text-align: center; color: var(--gk-ink); transition: opacity .45s; } /* ds-ok 原型 .gres 16px;.gres__t 墨色 */
+.so__fb.is-ok, .so__fb.is-no { background: transparent; color: var(--gk-ink); } /* 原型 .gres__t:对错都是墨色字,颜色只在 ✓ / ✗ 上 */
+.so__fb-m { transition: opacity .45s; }
+.so__fb.is-fade, .so__fb-m.is-fade { opacity: 0; }                  /* 原型 .gres.bad 2.2s 后 .fade */
 .so__fb-m { display: block; margin: 8rpx auto 19rpx; }              /* ds-ok 原型 .gmark--d */

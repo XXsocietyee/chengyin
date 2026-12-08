@@ -68,8 +68,12 @@ Component({
       releaseSubmit(this);
       if (!(attempts > 0)) return;
       const verdict = passed ? 'ok' : 'no';
-      if (verdict !== this.data.verdict) this.setData({ verdict });
-      if (!passed) { const stage = this.selectComponent('#cy-play-stage'); if (stage && stage.nudge) stage.nudge(); }
+      const fresh = verdict !== this.data.verdict;
+      if (fresh) this.setData({ verdict });
+      const stage = this.selectComponent('#cy-play-stage');
+      if (!passed) { if (stage && stage.nudge) stage.nudge(); }
+      // 判对:台面画一次彩色点阵波(原型 api.ok → ditherWave);只在刚交完这一次画,重进旧视图不画
+      else if (fresh && this._submitted && stage && stage.ring) stage.ring(false);
     },
   },
   // L02-157 / L02-159: 卸载时清掉守卫与演出定时器
@@ -92,6 +96,7 @@ Component({
       if (!this.data.markedCount || this.data.verdict === 'ok' || this.data.finished || !holdSubmit(this)) return;
       motion.haptic({ reducedMotion: this.data.reducedMotion, type: 'medium' });
       // ★ 只报玩家标了哪些,不报对错 —— 对错在服务端
+      this._submitted = true;
       this.triggerEvent('submit', { marked: markedIds(this.data.sides) });
     },
     onClose() { this._configSignature = ''; this.triggerEvent('close'); },

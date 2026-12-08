@@ -4,7 +4,7 @@
 <cy-play-stage id="cy-play-stage" skin="branch" show="{{show}}" back-label="退出"
                limit-seconds="{{limitSeconds}}"
                bind:back="onClose" bind:verdict="onVerdict">
-  <view class="g-col br">
+  <view class="g-col br {{reducedMotion ? 'pk--reduced br--reduced' : ''}}">
     <view class="br__q gk-t pe pe--blur">{{title}}</view>
     <view class="br__story pe pe--blur">{{body}}</view>
 

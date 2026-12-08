@@ -107,6 +107,13 @@ function nearestIndex(ticks, value) {
   return best;
 }
 
+/** 原型 gameApi:判对 = 彩色抖点波(台面 ring(false)),判错 = 红波(台面 nudge());波由台面画,这里只报一声 */
+function stageWave(comp, bad) {
+  const stage = typeof comp.selectComponent === 'function' ? comp.selectComponent('#cy-play-stage') : null;
+  if (!stage) return;
+  if (bad) { if (stage.nudge) stage.nudge(); } else if (stage.ring) stage.ring(false);
+}
+
 Component({
   behaviors: [reducedMotionBehavior],
   properties: {
@@ -158,8 +165,8 @@ Component({
       const reset = !result && !!this.data.result;
       this._retry = retry;
       this.setData({ used: usedTries(attempts, tier), submitting: false, result, locked: !!result || (!reset && this.data.locked) });
-      if (result) gkResult.ok(this, okLine({ tier, answer, unit }), { silent: !fresh, won: '猜 ' + fmt(guess) + (unit || '') });   // 原型 result '猜 ' + r.value + d.unit
-      else if (fresh && retry) gkResult.bad(this, retry.head);
+      if (result) { gkResult.ok(this, okLine({ tier, answer, unit }), { silent: !fresh, won: '猜 ' + fmt(guess) + (unit || '') }); if (fresh) stageWave(this, false); }   // 原型 result '猜 ' + r.value + d.unit
+      else if (fresh && retry) { gkResult.bad(this, retry.head); stageWave(this, true); }
       else if (reset) gkResult.reset(this);
       // L02-042
       if (result && this._ticks) this._paint(nearestIndex(this._ticks, guess));

@@ -13,7 +13,7 @@
   background: var(--gk-tile);
 }
 .hd__scene--busy { opacity: .92; }
-.hd__scene--press { opacity: .96; }
+.hd__scene--press { opacity: 1; }   /* 原型图面按下没有反馈(.hd 不在 LIQ_PRESS 里),点哪儿起一圈就是反馈 */
 .hd__frame { position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: hidden; }
 .hd__img { display: block; width: 100%; height: 100%; }
 
@@ -36,3 +36,11 @@
 .hd--reduced .hd__ring { transition: none; }
 .hd--reduced .hd__ring--pop { opacity: 1; transform: none; }
 .hd--reduced .hd__ring--gone { opacity: 0; }
+
+/* 判定记号(原型 .gmark--d:点阵里显出的 56px 勾 / 叉,外距 4px 0 10px)+ 按压回弹(原型 spring.js LIQ_PRESS:
+   宽过 200px 的钮压到 .975 / .96,松手带一点过冲弹回;时长与曲线读台面的 --liq-in / --liq-out) */
+.gmark-d { margin: 8rpx 0 19rpx; }
+.gk .sbtn2 { transition: opacity .2s ease, transform var(--liq-out, .5s cubic-bezier(.3, 2, .45, 1)); }
+.gk .sbtn2--press { opacity: 1; transform: scale(.975, .96); transition: transform var(--liq-in, .14s cubic-bezier(.2, .8, .3, 1)); }
+.gk.gk--reduced .sbtn2 { transition: none; }
+.gk.gk--reduced .sbtn2--press { transform: none; opacity: .85; }

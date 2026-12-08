@@ -17,5 +17,14 @@
 .pp__i.yes { box-shadow: 0 0 0 6rpx var(--cy-color-status-success); transform: scale(1.02); }
 .pp__i.no { opacity: .3; transform: scale(.96); }
 .pp__i--busy { opacity: .7; }
-.pp__press { transform: scale(.98); }
+.pp__press { transform: scale(.93, .9); transition: transform var(--liq-in, .14s cubic-bezier(.2, .8, .3, 1)); }   /* 原型 LIQ_PRESS(.gk button,157px 宽 → .93 / .9) */
 .pp--reduced .pp__i { transition: none; }
+
+/* 判定记号(原型 .gmark--d:点阵里显出的 56px 勾 / 叉,外距 4px 0 10px)+ 按压回弹(原型 spring.js LIQ_PRESS:
+   宽过 200px 的钮压到 .975 / .96,松手带一点过冲弹回;时长与曲线读台面的 --liq-in / --liq-out) */
+.gmark-d { margin: 8rpx 0 19rpx; }
+.gk .sbtn2 { transition: opacity .2s ease, transform var(--liq-out, .5s cubic-bezier(.3, 2, .45, 1)); }
+.gk .sbtn2--press { opacity: 1; transform: scale(.975, .96); transition: transform var(--liq-in, .14s cubic-bezier(.2, .8, .3, 1)); }
+.gk.gk--reduced .sbtn2 { transition: none; }
+.gk.gk--reduced .sbtn2--press { transform: none; opacity: .85; }
+.pp--reduced .pp__press { transform: none; opacity: .85; }

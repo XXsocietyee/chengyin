@@ -65,8 +65,8 @@
 /* 听歌识曲播放器(2026-12-07 原型 music.js .mplayer,逐值):灰 12% 底圆角 24px 一条;左 54px 墨色圆钮,右边「听这一段 / 可以反复听，听完再选」+ 44px 高的波形 + 两端时间 */
 .qa__player { display: flex; align-items: center; gap: 27rpx; margin: 8rpx 0 31rpx; padding: 27rpx 31rpx 23rpx 27rpx; border-radius: 46rpx; background: rgba(127, 127, 127, .12); } /* ds-ok 原型 14/16/12/14 · 24px · rgba(127,127,127,.12) */
 .qa__play { flex: none; width: 104rpx; height: 104rpx; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: var(--gk-ink); } /* ds-ok 原型 54px */
-.qa__tri { width: 0; height: 0; margin-left: 6rpx; border-style: solid; border-width: 16rpx 0 16rpx 26rpx; border-color: transparent transparent transparent var(--gk-on); }
-.qa__pause { width: 24rpx; height: 30rpx; border-left: 8rpx solid var(--gk-on); border-right: 8rpx solid var(--gk-on); box-sizing: border-box; }
+.qa__tri { width: 0; height: 0; margin-left: 10rpx; border-style: solid; border-width: 21rpx 0 21rpx 33rpx; border-color: transparent transparent transparent var(--gk-on); } /* ds-ok 原型 .mpl__play::before 17px × 22px 三角,圆心右偏 2.5px */
+.qa__pause { width: 35rpx; height: 38rpx; border-left: 12rpx solid var(--gk-on); border-right: 12rpx solid var(--gk-on); border-radius: 4rpx; box-sizing: border-box; } /* ds-ok 原型 .mpl__play.on 两条 6×20px、间 6px、圆角 2px */
 .qa__pl-b { flex: 1; min-width: 0; }
 .qa__pl-t { display: flex; align-items: baseline; gap: 15rpx; margin-bottom: 12rpx; }
 .qa__pl-n { font-size: var(--cy-type-body); font-weight: 700; color: var(--gk-ink); }
@@ -82,6 +82,16 @@
   color: var(--sub);
 }
 .qa__press { opacity: .88; }
+/* 2026-12-08 原型 spring.js(LIQ_PRESS 含 .opt / .gk button):按下挤一下(宽过 200px 的控件 .975 / .96,小控件 .93 / .9),松手带一点过冲弹回。
+   时长 / 曲线读台面给的 --liq-in / --liq-out;不改透明度。 */
+.qa__opt { transition: transform var(--liq-out, .5s cubic-bezier(.3, 2, .45, 1)), background .2s ease, color .2s ease; }
+.qa__opt--press { transform: scale(.975, .96); transition: transform var(--liq-in, .14s cubic-bezier(.2, .8, .3, 1)), background .2s ease, color .2s ease; }
+.g-btn.gk-btn { transition: transform var(--liq-out, .5s cubic-bezier(.3, 2, .45, 1)), opacity .2s ease; }
+.g-btn.gk-btn.g-btn--press { opacity: 1; transform: scale(.975, .96); transition: transform var(--liq-in, .14s cubic-bezier(.2, .8, .3, 1)), opacity .2s ease; }
+.g-btn.gk-btn.g-btn--disabled.g-btn--press { opacity: .55; transform: none; }
+.qa__play { transition: transform var(--liq-out, .5s cubic-bezier(.3, 2, .45, 1)); }
+.qa__play.qa__press { opacity: 1; transform: scale(.93, .9); transition: transform var(--liq-in, .14s cubic-bezier(.2, .8, .3, 1)); }
+.qa--reduced .qa__opt, .qa--reduced .qa__opt--press, .qa--reduced .g-btn.gk-btn, .qa--reduced .g-btn.gk-btn.g-btn--press, .qa--reduced .qa__play, .qa--reduced .qa__play.qa__press { transition: none; transform: none; }
 
 /* 答案是一条**发丝下划线**,不是一个灰盒子。
    盒子会把「写答案」变成「填表格」;一条线只说「这儿写」。 */
@@ -98,6 +108,7 @@
   font-weight: 500;
   text-align: left;
   color: var(--gk-ink);
+  box-shadow: var(--gk-opt-sh, none);     /* 原型 gameskin:星尘 .gin 顶沿 1px 高光 / 纸本底沿一道墨线,与选项行同一组 */
 }
 .qa__ph { color: var(--gk-mute); font-weight: 500; }
 
@@ -113,12 +124,22 @@
    颜色、圆角、字号都读台面上的 --gk-*(style/gk-looks.wxss);行本身的规则在 style/gk-kit.wxss 的 .gk-opt。 */
 .qa__opt { width: 100%; padding: 27rpx 35rpx; font-size: var(--cy-type-card-title); }   /* 故事流 .nx__play .opt:内距 14/18px,字 16px;行高 56px 仍由 .gk-opt 的 108rpx 给 */
 .qa__opt.is-on    { background: var(--gk-hi); color: var(--gk-on); font-weight: 600; box-shadow: var(--gk-sel-sh, none); }
-.qa__opt.is-right { background: var(--gk-yes); color: var(--gk-ink); }
-.qa__opt.is-wrong { background: var(--gk-no); color: var(--gk-ink); }
+.qa__opt.is-right { background: var(--gk-yes); color: var(--gk-ink); font-weight: 600; box-shadow: none; }
+/* 原型 games.css .gk .opt.yes::before:答对的那一行留一圈淡淡的彩虹发丝边(1.5px,.75) */
+.qa__opt.is-right::before { content: ""; position: absolute; left: 0; top: 0; right: 0; bottom: 0; border-radius: inherit; padding: 3rpx; box-sizing: border-box; pointer-events: none; opacity: .75;
+  background: conic-gradient(from 210deg, #34c759, #32ade6, #5e5ce6, #af52de, #ff2d55, #ff7a18, #ffd60a, #34c759); /* ds-ok 原型 .opt.yes::before 彩虹边 */
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; } /* ds-ok 遮罩色 */
+.qa__opt.is-wrong { background: var(--gk-no); color: var(--gk-ink); box-shadow: none; }
 .qa__opt.is-on .gk-opt__i { box-shadow: inset 0 0 0 12rpx var(--gk-on); }   /* ds-ok 原型 6px 粗环 */
 .qa__opt.is-dim   { opacity: .55; }
 /* 答对之后(原型 gk-won,判对 750ms 后):只留答对的那一行和一句话,其余收起 */
 .qa--won .qa__opt.is-dim, .qa--won .qa__lead, .qa--won .qa__player { display: none; }
+/* 内嵌收起(原型 .gk.gk-won>*:not(.gk__k):not(.opts):not(.gres):not(.gk-won__a){display:none}):题、输入框 / 字格、没答对的选项、附件都收掉,
+   只剩眉标(台面画)+ 答对的那一行(文字题是 .qa__won-a 一行答案)+ 判定那一句。高度直接收,不过渡(布局属性)。 */
+.qa--in.qa--won .qa__q, .qa--in.qa--won .qa__opt:not(.is-right), .qa--in.qa--won .qa__input, .qa--in.qa--won .lp__slots, .qa--in.qa--won .qa__media, .qa--in.qa--won .qa__ref { display: none; }
+.qa__won-a { margin: 4rpx 0 8rpx; font-size: var(--cy-type-section-title); font-weight: 700; line-height: 1.4; color: var(--gk-ink); text-align: left; } /* ds-ok 原型 .gk-won__a 2px 0 4px;18px ≈ section-title */
+.qa--in.qa--won .qa__fb { margin-top: 19rpx; font-size: var(--cy-type-body); line-height: 1.6; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; } /* ds-ok 原型 .gk-won .gres 10px;.gres__t 15px / 1.6 两行截断 */
+.qa--in.qa--won .qa__fb-m { margin-top: 0; }
 .qa__opt-k { display: none; font-size: var(--cy-type-label); }
 /* 选项文案占满剩下的宽度 */
 .qa__opt-t { flex: 1; min-width: 0; }
@@ -331,15 +352,8 @@
 
 /* 答对记号:形状读 flow.wxss 的 --pk-ans-*(星 / 印 / 雨滴 / 电线),颜色读 --gk-hi。
    answer-skin 已经把圆角、变形、光晕写在 .qa__opt.is-right::after 上,这里只把它画出来。 */
-.qa__opt.is-right::after {
-  content: "";
-  flex: none;
-  align-self: center;
-  width: 14rpx;
-  height: 14rpx;
-  margin-left: 12rpx;
-  background: var(--gk-hi);
-}
+/* 2026-12-08:行选项不再画尾巴上的小方块 —— 原型 qaPick 答对的那一行只有圈位的点阵 ✓ 和一圈彩虹发丝边(.opt.yes::before),没有尾标;图片格 / 证据表保留。 */
+.qa__opt.is-right::after { content: none; }
 .qa__pic.is-right::after {
   content: "";
   position: absolute;
@@ -374,3 +388,15 @@
   transform: var(--pk-ans-tf, none);
   box-shadow: var(--pk-ans-glow, none);
 }
+
+/* ===== 2026-12-08 内嵌(原型 .nx__play .gk--inline)间距逐值:卡里只有原型那几道距离 =====
+ * 题 18px → 作答区;选项组 4px 0 2px;按钮(.acts)上 18px;判定那句(.gres)在按钮下面,就地判定(选项题)上 18px、整块结果(文字题)上 16px。
+ * 原来 .g-col 的 24rpx 列距 + .qa__body 的 26rpx 行距 + 按钮 48rpx 叠在这些距离上,整张卡比原型高出一截。整屏档不动。 */
+.qa--in { gap: 0; }
+.qa--in .qa__body { gap: 0; justify-content: flex-start; }
+.qa--in .qa__media, .qa--in .qa__ref, .qa--in .qa__tb, .qa--in .pk-cd, .qa--in .qa__shot-note, .qa--in .lp__slots { margin-bottom: 26rpx; }
+.qa--in .qa__lead { margin: 12rpx 0 19rpx; }                         /* ds-ok 原型 .sub 6px 0 10px */
+.g-btn.gk-btn.qa__cta--in { margin-top: 35rpx; }                     /* ds-ok 原型 .acts 18px */
+.qa--in .qa__fb { margin-top: 31rpx; font-size: var(--cy-type-body); line-height: 1.6; color: var(--gk-ink); } /* ds-ok 原型 .gres 16px;.gres__t 14.5px / 1.6,整块结果错了也是正文色 */
+.qa--in .qa__fb--pick { margin-top: 35rpx; font-size: var(--cy-type-card-title); line-height: 1.7; } /* ds-ok 原型 .gres--quiet 18px;15.5px / 1.7 */
+.qa--in .qa__fb--pick.qa__fb--no { color: var(--gk-mute); }          /* 原型 .gres.bad.gres--quiet .gres__t */

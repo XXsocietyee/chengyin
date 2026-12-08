@@ -8,6 +8,7 @@
   align-items: baseline;
   justify-content: center;
   gap: 8rpx;                          /* ds-ok 原型 gameskin .est 4px */
+  font-family: var(--gk-num-font, inherit);   /* 末世 / 城市外观读数走等宽(原型 gameskin.css:157 / 174) */
   margin: 15rpx 0 27rpx;               /* ds-ok 原型 games.css .est 8px 0 14px */
 }
 .est__v {
@@ -61,3 +62,11 @@
   opacity: 0;
 }
 .es__reveal { color: var(--gk-mute); }
+
+/* 判定记号(原型 .gmark--d:点阵里显出的 56px 勾 / 叉,外距 4px 0 10px)+ 按压回弹(原型 spring.js LIQ_PRESS:
+   宽过 200px 的钮压到 .975 / .96,松手带一点过冲弹回;时长与曲线读台面的 --liq-in / --liq-out) */
+.gmark-d { margin: 8rpx 0 19rpx; }
+.gk .sbtn2 { transition: opacity .2s ease, transform var(--liq-out, .5s cubic-bezier(.3, 2, .45, 1)); }
+.gk .sbtn2--press { opacity: 1; transform: scale(.975, .96); transition: transform var(--liq-in, .14s cubic-bezier(.2, .8, .3, 1)); }
+.gk.gk--reduced .sbtn2 { transition: none; }
+.gk.gk--reduced .sbtn2--press { transform: none; opacity: .85; }

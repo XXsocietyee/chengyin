@@ -57,7 +57,7 @@ Component({
       // 要交照片才算完成的相册,翻完不说「看完了」(完成由服务端回执)
       if (i === n - 1 && !this.data.gres && !(this.data.completionEnabled && !this.data.done)) {
         this._clearSeen();
-        this._seenTimer = setTimeout(() => { this._seenTimer = null; gkResult.ok(this, SEEN_TEXT, { silent: true }); }, DONE_MS);
+        this._seenTimer = setTimeout(() => { this._seenTimer = null; /* 原型 api.ok:看完那一下有一次成功触感 */ gkResult.ok(this, SEEN_TEXT); }, DONE_MS);
       }
     },
     close() { this._clearSeen(); this.triggerEvent('close'); },

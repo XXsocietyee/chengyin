@@ -3,14 +3,14 @@
 
 /* cy-playkit-random · 翻卡(原型 games.css .rd2 / .rd2__c / .rd2__f + 星尘外观的玻璃牌面,px → rpx ×750/390) */
 .rd {
-  --rd-r: 36rpx;              /* ds-ok 原型 .rd2__f 18px */
+  --rd-r: 35rpx;              /* ds-ok 原型 .rd2__f 18px */
 }
 /* 牌堆:高 250px,上 10 下 6,透视 900px */
 .rd2 {
   position: relative;
   flex: none;
   height: 480rpx;             /* ds-ok 原型 .rd2 250px(含翻开后 1.08 放大) */
-  margin: 20rpx 0 12rpx;
+  margin: 19rpx 0 12rpx;      /* ds-ok 原型 10px 0 6px */
   perspective: 1730rpx;       /* ds-ok 原型 900px */
 }
 /* 一张牌 160 × 228,扇面各偏 70px、各转 7°;翻面绕 Y 轴 180°(原型 transform-style:preserve-3d)。
@@ -21,7 +21,7 @@
   width: 308rpx; height: 438rpx;   /* ds-ok 原型 160 × 228 */
   margin-left: -154rpx;
   transform-style: preserve-3d;
-  transition: transform .8s cubic-bezier(.2, .8, .2, 1), opacity .4s ease;   /* ds-ok 原型 .rd2__c */
+  transition: transform .8s cubic-bezier(.2, .8, .2, 1), opacity .4s ease, scale var(--liq-out, .5s cubic-bezier(.3, 2, .45, 1));   /* ds-ok 原型 .rd2__c;scale 是按压回弹(spring.js 也用独立 scale 属性,不碰扇面 transform) */
 }
 .dk__card--l { transform: translateX(-135rpx) rotate(-7deg); z-index: 1; }
 .dk__card--c { transform: translateX(0) rotate(0deg); z-index: 2; }
@@ -47,27 +47,34 @@
   -webkit-backface-visibility: hidden;
   transition: opacity .01s linear .4s;
 }
-/* 背面:星尘外观的玻璃牌(原型 #ph[data-look=stardust] .rd2__back),颜色跟外观墨色 */
+/* 牌面逐外观(原型 games.css .rd2__back / .rd2__front + gameskin.css:224-233):组件看不到台面的外观类,走 --gk-rd-* 变量
+   (style/gk-looks.wxss 按 gk-look--* 给);没给时就是星尘那张玻璃牌。 */
 .dk__back {
-  background-color: rgba(var(--lk-ink-rgb, 255, 255, 255), .07);   /* ds-ok 原型 rgba(255,255,255,.07) */
-  background-image: radial-gradient(120% 80% at 30% 0%, rgba(var(--lk-ink-rgb, 255, 255, 255), .22), transparent 60%);   /* ds-ok 原型高光 */
-  box-shadow: inset 0 2rpx 0 rgba(var(--lk-ink-rgb, 255, 255, 255), .35), inset 0 0 0 1rpx rgba(var(--lk-ink-rgb, 255, 255, 255), .22), 0 36rpx 78rpx rgba(0, 0, 0, .45);   /* ds-ok 原型 */
-  color: var(--gk-ink);
+  background-color: var(--gk-rd-back, rgba(var(--lk-ink-rgb, 255, 255, 255), .07));   /* ds-ok 原型星尘 rgba(255,255,255,.07) */
+  background-image: var(--gk-rd-back-img, radial-gradient(120% 80% at 30% 0%, rgba(var(--lk-ink-rgb, 255, 255, 255), .22), transparent 60%));   /* ds-ok 原型高光 */
+  background-size: var(--gk-rd-back-size, auto);
+  background-position: var(--gk-rd-back-pos, 0 0);
+  background-repeat: no-repeat;
+  box-shadow: var(--gk-rd-back-sh, inset 0 2rpx 0 rgba(var(--lk-ink-rgb, 255, 255, 255), .35), inset 0 0 0 1rpx rgba(var(--lk-ink-rgb, 255, 255, 255), .22), 0 35rpx 77rpx rgba(0, 0, 0, .45));   /* ds-ok 原型 0 18px 40px */
+  color: var(--gk-rd-back-ink, var(--gk-ink));
 }
-.dk__seal { font-size: var(--cy-type-sheet-title); font-weight: 500; line-height: 1; letter-spacing: .5em; margin-right: -.5em; opacity: .92; }
-/* 正面:同一块玻璃再亮一档,先转过去 180°(原型 .rd2__front rotateY(180deg)) */
+.dk__seal { font-size: var(--cy-type-sheet-title); font-weight: var(--gk-rd-seal-w, 500); font-family: var(--gk-rd-seal-font, inherit); line-height: 1; letter-spacing: var(--gk-rd-seal-ls, .5em); opacity: .92; }   /* ds-ok 原型 22px;星尘 500 / .5em,纸本 700 / .3em */
+/* 正面:先转过去 180°(原型 .rd2__front rotateY(180deg)) */
 .dk__front {
   transform: rotateY(180deg);
-  background-color: rgba(var(--lk-ink-rgb, 255, 255, 255), .1);   /* ds-ok 原型 rgba(255,255,255,.1) */
-  box-shadow: inset 0 2rpx 0 rgba(var(--lk-ink-rgb, 255, 255, 255), .4), 0 36rpx 78rpx rgba(0, 0, 0, .45);   /* ds-ok 原型 */
-  color: var(--gk-ink);
+  background-color: var(--gk-rd-front, rgba(var(--lk-ink-rgb, 255, 255, 255), .1));   /* ds-ok 原型星尘 rgba(255,255,255,.1) */
+  background-image: var(--gk-rd-front-img, none);
+  background-size: var(--gk-rd-front-size, auto);
+  background-repeat: no-repeat;
+  box-shadow: var(--gk-rd-front-sh, inset 0 2rpx 0 rgba(var(--lk-ink-rgb, 255, 255, 255), .4), 0 35rpx 77rpx rgba(0, 0, 0, .45));   /* ds-ok 原型 */
+  color: var(--gk-rd-front-ink, var(--gk-ink));
   opacity: 0;
 }
 .dk__card.is-face .dk__front { opacity: 1; }
 .dk__card.is-face .dk__back { opacity: 0; }
-.dk__tag { margin-bottom: 20rpx; font-size: var(--cy-type-label); font-weight: 600; line-height: 1; color: var(--gk-mute); }
+.dk__tag { margin-bottom: 19rpx; font-size: var(--cy-type-label); font-weight: 600; line-height: 1; color: var(--gk-rd-tag, var(--gk-mute)); }   /* ds-ok 原型 .rd2__front b 12px / 10px */
 .dk__line {
-  font-size: var(--cy-type-card-title);
+  font-size: var(--cy-type-card-title);   /* 原型 .rd2__front p 16px */
   font-weight: 600;
   line-height: 1.5;
   overflow: hidden;
@@ -75,6 +82,14 @@
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 6;
 }
-.dk__press { opacity: .85; }
+.dk__press { scale: .93 .9; transition: transform .8s cubic-bezier(.2, .8, .2, 1), opacity .4s ease, scale var(--liq-in, .14s cubic-bezier(.2, .8, .3, 1)); }   /* ds-ok 原型 LIQ_PRESS(.gk button,160px 宽 → .93 / .9) */
 .rd__again { margin-top: 20rpx; }
 .rd--reduced .dk__card, .rd--reduced .dk__face { transition: none; }
+.rd--reduced .dk__press { scale: none; opacity: .85; transition: none; }
+
+/* 判定记号(原型 .gmark--d)+ 按压回弹(原型 spring.js LIQ_PRESS;时长与曲线读台面的 --liq-in / --liq-out) */
+.gmark-d { margin: 8rpx 0 19rpx; }
+.gk .sbtn2 { transition: opacity .2s ease, transform var(--liq-out, .5s cubic-bezier(.3, 2, .45, 1)); }
+.gk .sbtn2--press { opacity: 1; transform: scale(.975, .96); transition: transform var(--liq-in, .14s cubic-bezier(.2, .8, .3, 1)); }
+.gk.gk--reduced .sbtn2 { transition: none; }
+.gk.gk--reduced .sbtn2--press { transform: none; opacity: .85; }

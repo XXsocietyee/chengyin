@@ -5,11 +5,13 @@
 <cy-play-stage id="cy-play-stage" skin="{{theme === 'light' ? 'qa' : 'qadark'}}" show="{{show}}" back-label="退出"
                limit-seconds="{{finished ? 0 : limitSeconds}}" tries="{{triesCap}}" used="{{passed ? 0 : attempts}}"
                bind:back="onClose" bind:verdict="onVerdict" bind:burn="onBurn">
-  <view class="g-col qa {{won ? 'qa--won' : ''}} {{burning ? 'qa--burning' : ''}} {{reducedMotion ? 'pk--reduced qa--reduced' : ''}}">
+  <view class="g-col qa {{inline ? 'qa--in' : ''}} {{won ? 'qa--won' : ''}} {{burning ? 'qa--burning' : ''}} {{reducedMotion ? 'pk--reduced qa--reduced' : ''}}">
     <!-- 拍照那一档的大字默认回落成题干(见 advanced-game-preview 的 shotLead)。
          两处印同一句话时,只留中间那一句 —— 上面再来一遍是重复,不是强调。 -->
     <view class="qa__q gk-t pe pe--blur" wx:if="{{!(mode === 'shot' && shotLead === title)}}">{{title}}<text class="qa__multi-tag" wx:if="{{mode === 'pick' && multi}}">多选</text></view>
 
+    <!-- 原型 gk-won__a:文字题答对收起后,眉标下面只留答对的那个答案(18px / 700) -->
+    <view class="qa__won-a" wx:if="{{won && inline && mode === 'type' && wonAnswer}}">{{wonAnswer}}</view>
     <view class="qa__body">
       <!-- 题干附件:商家没配就整块不出。没内容就不要显示提示语 -->
       <view class="qa__media" wx:if="{{imageUrl}}">
@@ -129,7 +131,7 @@
               wx:for="{{optionList}}" wx:key="k"
               data-i="{{index}}" bindtap="onPick"
               aria-disabled="{{finished || passed || submitted}}" aria-selected="{{item.state === 'is-on'}}" aria-role="button" aria-label="选项 {{item.key}}:{{item.t}}{{item.alt && item.alt !== item.t ? '，' + item.alt : ''}}"
-              hover-class="qa__press" hover-stay-time="80">
+              hover-class="{{finished || passed || submitted ? 'none' : 'qa__opt--press'}}" hover-stay-time="80">
           <cy-gk-mark wx:if="{{item.state === 'is-right' || item.state === 'is-wrong'}}" class="gk-opt__m" ok="{{item.state === 'is-right'}}" size="in" />
           <view wx:else class="gk-opt__i" aria-hidden="true"></view>
           <view class="qa__opt-k">{{item.key}}</view>
@@ -152,8 +154,14 @@
         <view class="qa__shot-note" wx:if="{{shotNote}}">{{shotNote}}</view>
       </block>
 
+      <!-- 内嵌(原型 inlineShell):按钮排在作答区后面、判定那句(.gres)在按钮下面 —— 原型 api.bad 把 .gres 追加在 .acts 之后 -->
+      <view wx:if="{{inline && mode !== 'shot' && !(inline && (passed || finished || ctaLabel === '继续'))}}" class="g-btn gk-btn qa__cta--in {{ctaDisabled || submitted || cooldownLeft > 0 ? 'g-btn--disabled' : ''}} {{burning ? 'qa__cta--burn' : ''}}"
+            bindtap="onCta"
+            aria-role="button" aria-label="{{cooldownLeft > 0 ? '冷却中 ' + cooldownLeft + ' 秒' : ctaLabel}}" aria-disabled="{{ctaDisabled || submitted || cooldownLeft > 0}}" hover-class="g-btn--press" hover-stay-time="80">
+        {{cooldownLeft > 0 ? cooldownLeft + ' 秒后重试' : ctaLabel}}
+      </view>
       <view class="qa__shot-note" wx:if="{{submitted && !finished && !passed && !feedback}}" aria-live="polite">正在确认答案</view>
-      <view class="qa__fb qa__fb-enter {{fbFade ? 'qa__fb--fade' : ''}} {{passed ? 'qa__fb--ok' : (attempts > 0 || typeWrong ? 'qa__fb--no' : '')}}"
+      <view class="qa__fb qa__fb-enter {{mode === 'pick' ? 'qa__fb--pick' : ''}} {{fbFade ? 'qa__fb--fade' : ''}} {{passed ? 'qa__fb--ok' : (attempts > 0 || typeWrong ? 'qa__fb--no' : '')}}"
             wx:if="{{!fbGone && (feedback || shownFeedbackImages.length || (judge !== false && (passed || attempts > 0)))}}">
         <!-- 过了就一直写着结果:拍照题过了以后 finished 也为真,原来整块被藏掉,屏上只剩题面,看不出照片过没过(实走复核) -->
         <!-- 2026-12-07 原型:选项题是就地判定(gres--quiet,没有大记号、没有抬头);文字题是整块结果 —— 56px 点阵 ✓ / ✗ 在上,一句话在下 -->
@@ -188,7 +196,7 @@
     <view class="qs__side"></view>
   </view>
   <!-- 故事流内嵌且已答对:下面就是「继续故事」,这里不再叠一枚同义的「继续」(实走复核:两枚白按钮上下摞着) -->
-  <view wx:elif="{{!(inline && (passed || finished || ctaLabel === '继续'))}}" class="g-btn gk-btn {{ctaDisabled || submitted || cooldownLeft > 0 ? 'g-btn--disabled' : ''}} {{burning ? 'qa__cta--burn' : ''}}"
+  <view wx:elif="{{!(inline && mode !== 'shot') && !(inline && (passed || finished || ctaLabel === '继续'))}}" class="g-btn gk-btn {{ctaDisabled || submitted || cooldownLeft > 0 ? 'g-btn--disabled' : ''}} {{burning ? 'qa__cta--burn' : ''}}"
         bindtap="onCta"
         aria-role="button" aria-label="{{cooldownLeft > 0 ? '冷却中 ' + cooldownLeft + ' 秒' : ctaLabel}}" aria-disabled="{{ctaDisabled || submitted || cooldownLeft > 0}}" hover-class="g-btn--press" hover-stay-time="80">
     {{cooldownLeft > 0 ? cooldownLeft + ' 秒后重试' : ctaLabel}}

@@ -5,6 +5,8 @@
 const reducedMotionBehavior = require('../../../../behaviors/reduced-motion.js');
 const motion = require('../../../../utils/motion.js');
 // 2026-08-27 触感:只落在「提交」这一下;输入与点备选是过程,不给手感。
+// 2026-12-08 原型 KIT.diyname:服务端存下名字(named)那一下再给一次成功触感,750ms 后收成「作品命名 · 名字」一条(原型 gk-won)。
+const WON_MS = 750;
 Component({
   behaviors: [reducedMotionBehavior],
   options: { multipleSlots: true },
@@ -21,11 +23,26 @@ Component({
     ctaLabel:    { type: String,  value: '提交作品' },
     submitting:  { type: Boolean, value: false },
   },
+  data: { won: false },
+  observers: {
+    'named, show': function (named, show) {
+      if (this._wonT) { clearTimeout(this._wonT); this._wonT = null; }
+      const was = this._named;
+      this._named = !!named;
+      if (!named || !show) { if (this.data.won) this.setData({ won: false }); return; }
+      // 重进看到已起过名的:直接是收起的样子,不震
+      if (was !== false) { if (!this.data.won) this.setData({ won: true }); return; }
+      motion.haptic({ reducedMotion: this.data.reducedMotion, type: 'medium' });
+      this._wonT = setTimeout(() => { this._wonT = null; if (this.data.named) this.setData({ won: true }); }, WON_MS);
+    },
+  },
+  lifetimes: { detached() { if (this._wonT) { clearTimeout(this._wonT); this._wonT = null; } } },
   methods: {
     onInput(e) {
       this.triggerEvent('namechange', { value: e.detail.value });
     },
     onPickSuggestion(e) {
+      if (this.data.named) return;
       const name = e.currentTarget.dataset.name;
       if (!name) return;
       this.triggerEvent('namechange', { value: name });

@@ -121,6 +121,9 @@ Component({
       if (!solved || !show) { if (show && !solved) this._hmSawOpen = true; if (this.data.won) this.setData({ won: false }); return; }
       if (this.data.won) return;
       if (!this._hmSawOpen || this.data.reducedMotion) { this.setData({ won: true }); return; }
+      // 原型 gameApi.ok:判对那一下彩色点阵波从卡里扫出去(台面 stage.ring(false) 画);只在这一局亲眼答对时出,重进旧视图不出
+      const stage = typeof this.selectComponent === 'function' ? this.selectComponent('#cy-play-stage') : null;
+      if (stage && stage.ring) stage.ring(false);
       this._wonT = setTimeout(() => this.setData({ won: true }), 750);
     },
     'show, slots, solved, inputMode, pool': function (show, slots, solved, inputMode, pool) {

@@ -205,6 +205,7 @@ Component({
     fbFade: false,
     fbGone: false,
     won: false,
+    wonAnswer: '',   // 原型 gk-won__a:文字题收起后眉标下那一行答案
     // 判过的那一行从 .95 弹回(原型 markIn → .opt.popback):popIdx 行号,popPhase 'is-pop'(缩)→ 'is-back'(弹回)
     popIdx: -1,
     popPhase: '',
@@ -256,8 +257,8 @@ Component({
       clearTimeout(this._wonT);
       if (!passed || !show) { if (this.data.won) this.setData({ won: false }); return; }
       if (this.data.won) return;
-      if (!this._qaSawUnpassed || this.data.reducedMotion) { this.setData({ won: true }); return; }
-      this._wonT = setTimeout(() => this.setData({ won: true }), 750);
+      if (!this._qaSawUnpassed || this.data.reducedMotion) { this.setData({ won: true, wonAnswer: this._wonAnswer() }); return; }
+      this._wonT = setTimeout(() => this.setData({ won: true, wonAnswer: this._wonAnswer() }), 750);
     },
     'audioPosition, audioDuration': function (position, duration) {
       const lit = waveLit(position, duration, WAVE_BARS.length);
@@ -401,6 +402,12 @@ Component({
     },
   },
   methods: {
+    /** 原型 gameApi.ok 收起时的 gk-won__a:文字题 = 玩家答对的那个答案(服务端认可的写法优先);选项题那一行自己就是答案,不另写 */
+    _wonAnswer() {
+      if (this.data.mode !== 'type') return '';
+      const cells = (this.data.poolOn && this.data.poolCells) || [];
+      return String(this.data.acceptedInput || this.data.typed || cells.map((c) => c.ch || '').join('') || '').trim();
+    },
     /** 原型 .opt.popback:先缩到 .95(无过渡),下一拍带回弹曲线回到 1 */
     _popRow(i) {
       clearTimeout(this._popT);

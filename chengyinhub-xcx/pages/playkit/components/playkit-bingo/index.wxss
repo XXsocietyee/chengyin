@@ -5,7 +5,7 @@
 .bg {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 16rpx;
+  gap: 15rpx;   /* ds-ok 原型 .bg gap 8px */
 }
 .bg__c {
   position: relative;
@@ -19,6 +19,7 @@
   border-radius: var(--gk-tr);
   background: var(--gk-tile);
   color: var(--gk-ink);
+  box-shadow: var(--gk-row-sh, none);   /* 纸本一道墨线 / 白配色浮起的细边(原型 gameskin.css),由台面按外观给;星尘没有 */
   transition: background .35s ease, color .35s ease, transform .35s cubic-bezier(.3, 1.6, .5, 1);
 }
 /* 点亮:高亮色 + 微微放大(原型 .bg__c.on) */
@@ -26,11 +27,11 @@
   background: var(--gk-hi);
   color: var(--gk-on);
   transform: scale(1.03);
-  box-shadow: 0 12rpx 44rpx rgba(255, 255, 255, .18);   /* ds-ok 原型 0 6px 22px */
+  box-shadow: var(--gk-sel-sh, none);   /* 原型只有星尘给点亮格一圈光晕(0 6px 22px),其余外观没有 */
 }
 .bg__n {
   position: absolute;
-  left: 16rpx; top: 14rpx;
+  left: 15rpx; top: 13rpx;   /* ds-ok 原型 8px / 7px */
   font-family: var(--cy-font-numeric, monospace);
   font-size: var(--cy-type-label);
   font-weight: 700;
@@ -40,5 +41,10 @@
 }
 .bg__c.on .bg__n { color: var(--gk-on); }
 .bg__t { font-size: var(--cy-type-body); font-weight: 500; line-height: 1.3; }
-.bg__press { opacity: .85; }
+/* 按下挤扁、松手回弹(原型 spring.js);点亮格本身是 1.03 倍,按下一样收到 .93 / .9 */
+.bg__c.bg__press { transform: scale(.93, .9); transition: background .35s ease, color .35s ease, transform var(--liq-in, .14s cubic-bezier(.2, .8, .3, 1)); }
 .bg--reduced .bg__c, .bg--reduced .bg__n { transition: none; }
+.bg--reduced .bg__c.bg__press { transform: none; }
+
+/* 结果记号:点阵显出的 ✓ / ✗(gk-mark = 原型 ditherCheck / ditherCross),外距同原型 .gmark--d 4px 0 10px */
+.gres__m { margin: 8rpx 0 19rpx; } /* ds-ok 原型 4px 0 10px */

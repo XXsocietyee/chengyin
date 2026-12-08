@@ -15,18 +15,18 @@
         <view class="so__label">{{item.label}}</view>
         <view class="so__btns" wx:if="{{verdict !== 'ok'}}">
           <view class="so__mv {{index === 0 ? 'so__mv--off' : ''}}" data-i="{{index}}" data-d="up" bindtap="onMove"
-                aria-role="button" aria-label="把第 {{index + 1}} 位「{{item.label}}」上移" aria-disabled="{{index === 0}}" hover-class="so__press" hover-stay-time="80"><view class="so__chev so__chev--up"></view></view>
+                aria-role="button" aria-label="把第 {{index + 1}} 位「{{item.label}}」上移" aria-disabled="{{index === 0}}" hover-class="so__mv--press" hover-stay-time="80"><text class="so__ar">↑</text></view>
           <view class="so__mv {{index === rows.length - 1 ? 'so__mv--off' : ''}}" data-i="{{index}}" data-d="down" bindtap="onMove"
-                aria-role="button" aria-label="把第 {{index + 1}} 位「{{item.label}}」下移" aria-disabled="{{index === rows.length - 1}}" hover-class="so__press" hover-stay-time="80"><view class="so__chev so__chev--down"></view></view>
+                aria-role="button" aria-label="把第 {{index + 1}} 位「{{item.label}}」下移" aria-disabled="{{index === rows.length - 1}}" hover-class="so__mv--press" hover-stay-time="80"><text class="so__ar">↓</text></view>
         </view>
       </view>
     </view>
 
     <!-- 反馈条:判错也要说清楚「这一次不扣生命」,不然玩家不知道自己损失了什么 -->
     <!-- 2026-12-07 原型 gres:56px 点阵 ✓ / ✗ 在上,一句话在下 -->
-    <cy-gk-mark wx:if="{{verdict}}" class="so__fb-m" ok="{{verdict === 'ok'}}" size="big" seq="{{attempts}}" />
-    <view class="so__fb {{verdict === 'ok' ? 'is-ok' : 'is-no'}}" wx:if="{{verdict}}">
-      {{verdict === 'ok' ? '全排对了' : (finished ? '次数用完了，这次不扣生命' : '还没排对，挪一挪再交')}}
+    <cy-gk-mark wx:if="{{verdict}}" class="so__fb-m {{fbFade ? 'is-fade' : ''}}" ok="{{verdict === 'ok'}}" size="big" seq="{{attempts}}" />
+    <view class="so__fb {{verdict === 'ok' ? 'is-ok' : 'is-no'}} {{fbFade ? 'is-fade' : ''}}" wx:if="{{verdict}}">
+      {{verdict === 'ok' ? '顺序全对' : (finished ? '次数用完了，这次不扣生命' : '还没排对，挪一挪再交')}}
     </view>
     <view class="pk-cd" wx:if="{{cooldownLeft > 0}}" aria-live="polite">
       <text class="pk-cd__t">线索核对冷却中，{{cooldownLeft}} 秒后可再次提交</text>

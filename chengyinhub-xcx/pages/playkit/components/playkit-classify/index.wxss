@@ -25,23 +25,6 @@
 .cf__card.is-back2 { transform: translateY(-40rpx) scale(.84); opacity: .25; }
 .cf__card-n { font-family: var(--cy-font-numeric); font-size: var(--cy-type-body); font-style: italic; font-weight: 800; color: var(--gk-mute); }
 .cf__card-t { font-size: var(--cy-type-section-title); font-weight: 900; line-height: 1.3; }
-/* 飞进去的那张:从牌堆中间往对应分类箱的方向缩小飞走 */
-.cf__ghost {
-  position: absolute;
-  left: 50%; top: 180rpx;
-  margin-left: -120rpx;
-  width: 240rpx;
-  padding: 18rpx 24rpx;
-  box-sizing: border-box;
-  border-radius: var(--gk-r);
-  background: var(--gk-card);
-  color: var(--gk-ink);
-  font-size: var(--cy-type-label);
-  font-weight: 800;
-  text-align: center;
-  z-index: 9;
-}
-.cf__ghost.is-go { opacity: 0; transition: transform .45s cubic-bezier(.5, 0, .3, 1), opacity .45s ease; }
 .cf__bins { display: grid; gap: 20rpx; margin-top: var(--cy-space-2); }
 .cf__bin {
   min-height: 216rpx;
@@ -69,8 +52,6 @@
   font-size: var(--cy-type-caption);
 }
 .cf__chip.is-right { background: rgba(18, 160, 111, .3); }   /* ds-ok 成功色软底,与 --ok 同源 */
-.cf__press { opacity: .88; }
-.g-btn--press { opacity: .88; }
 .cf__foot { margin-top: var(--cy-space-3); font-size: var(--cy-type-caption); color: var(--sub); text-align: center; }
 .cf__fb {
   margin-top: var(--cy-space-3);
@@ -81,7 +62,6 @@
 }
 .cf__fb.is-ok { background: rgba(18, 160, 111, .16); color: var(--cy-color-status-success); }   /* ds-ok 同上 */
 .cf__fb.is-no { background: var(--cy-color-status-danger-soft); color: var(--cy-color-status-danger); }
-.cf--reduced .cf__ghost { display: none; }
 
 /* ===== 2026-12-07 原型 games.js classify(.cls__item / .cls__bins / .cls__bin + gameskin.css)→ 正式,kitsA 车道 =====
  * 当前这一张是居中的一块高亮小卡(内距 16/22、圆角 18px、18px/600、阴影 0 14 30 .18),上 6px 下 18px;
@@ -90,11 +70,10 @@
 .cf { color: var(--gk-ink); }
 .cf__prompt { font-weight: 700; line-height: 1.4; letter-spacing: -.005em; color: var(--gk-ink); padding-right: 58rpx; } /* ds-ok 原型 .gk__t */
 .cf__stack { height: auto; margin-top: 12rpx; margin-bottom: 35rpx; display: flex; justify-content: center; align-items: center; } /* ds-ok 原型 6px / 18px */
-.cf__card { position: relative; left: auto; top: auto; width: auto; max-width: 90%; height: auto; margin-left: 0; align-self: center; padding: 31rpx 42rpx; border-radius: var(--gk-r); background: var(--gk-hi); color: var(--gk-on); box-shadow: 0 27rpx 58rpx rgba(0, 0, 0, .18); display: block; text-align: center; } /* ds-ok 原型 .cls__item 最宽 90%;圆角读 --gk-r */
-.cf__card.is-back, .cf__card.is-back2 { display: none; }
-.cf__card-n { display: none; }
+.cf__card { position: relative; left: auto; top: auto; width: auto; max-width: 90%; height: auto; margin-left: 0; align-self: center; padding: 31rpx 42rpx; border-radius: 35rpx; background: var(--gk-hi); color: var(--gk-on); box-shadow: 0 27rpx 58rpx rgba(0, 0, 0, .18); display: block; text-align: center; transform: none; opacity: 1; transition: transform .45s cubic-bezier(.3, 1.4, .5, 1), opacity .45s cubic-bezier(.3, 1.4, .5, 1); } /* ds-ok 原型 .cls__item 最宽 90% / 圆角 18px;dropIn .45s */
+.cf__card.is-pre { transform: translateY(-46rpx) scale(.9); opacity: 0; transition: none; } /* ds-ok 原型 dropIn 起点 -24px / .9 */
+.cf--reduced .cf__card { transition: none; }
 .cf__card-t { font-weight: 600; line-height: 1.3; color: var(--gk-on); }
-.cf__ghost { top: 0; margin-left: 0; width: auto; max-width: 70%; transform: translateX(-50%); background: var(--gk-hi); color: var(--gk-on); border-radius: var(--gk-r); } /* 飞入只过渡 transform,不改 top/left */
 .cf__bins { gap: 15rpx; margin-top: 0; }                            /* ds-ok 原型 8px;列数由一行等分 */
 .cf__bin { min-width: 0; min-height: 0; padding: 31rpx 12rpx 23rpx; gap: 12rpx; border-radius: var(--gk-tr); background: rgba(var(--gk-ink-rgb, 242,242,240), .08); align-items: center; text-align: center; } /* ds-ok 原型分类箱 8% 墨底;圆角读 --gk-tr */
 .cf__bin-h { flex-direction: column; align-items: center; gap: 12rpx; }
@@ -106,4 +85,10 @@
 .cf__foot { color: var(--gk-mute); text-align: center; }
 .cf__fb { margin-top: 31rpx; padding: 0 15rpx; border-radius: 0; background: transparent; font-weight: 500; line-height: 1.6; text-align: center; color: var(--gk-ink); } /* ds-ok 原型 .gres */
 .cf__fb.is-ok, .cf__fb.is-no { background: transparent; color: var(--gk-ink); }
+.cf__fb, .cf__fb-m { transition: opacity .45s; }
+.cf__fb.is-fade, .cf__fb-m.is-fade { opacity: 0; }                  /* 原型 .gres.bad 2.2s 后 .fade */
 .cf__fb-m { display: block; margin: 8rpx auto 19rpx; }
+/* 按压(原型 spring.js):挤到 .93/.9,松手带过冲弹回;分类箱不再挂 .pe 入场(原型整卡一起进),transform 只归按压 */
+.cf__bin.cf__bin--press, .cf__chip.cf__chip--press { transform: scale(.93, .9); transition: transform var(--liq-in, .14s cubic-bezier(.2, .8, .3, 1)); }
+.cf__bin, .cf__chip { transition: transform var(--liq-out, .5s cubic-bezier(.3, 2, .45, 1)); }
+.cf--reduced .cf__bin, .cf--reduced .cf__chip { transition: none; }

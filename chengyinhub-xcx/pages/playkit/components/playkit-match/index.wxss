@@ -68,7 +68,6 @@
 .ma__c5 { background: #9AA0A6; }   /* ds-ok 同上 */
 /* 只有整体通过才全部变绿 */
 .ma__anchor.is-right, .ma__line.is-right { background: var(--cy-color-status-success); border-color: transparent; }
-.ma__press { opacity: .88; }
 .ma__fb {
   margin-top: var(--cy-space-4);
   padding: var(--cy-space-3) var(--cy-space-4);
@@ -88,14 +87,19 @@
 .ma__cols { margin-top: 27rpx; align-items: stretch; }                /* ds-ok 原型 14px;两列拉成一样高 */
 .ma__col { gap: 19rpx; align-self: stretch; }                        /* ds-ok 原型 10px */
 .ma__gutter { width: 108rpx; }                                       /* ds-ok 原型 grid gap 56px */
-.ma__card, .ma__card--r { height: auto; flex: 1 1 auto; min-height: 88rpx; padding: 15rpx 19rpx; border: 0; border-radius: var(--gk-tr); background: rgba(var(--gk-ink-rgb, 242,242,240), .08); box-shadow: none; justify-content: center; text-align: center; transform: scale(1); transition: background .2s, transform .2s; } /* ds-ok 原型连线条目 8% 墨底;圆角读 --gk-tr;选中只动 transform */
+.ma__card, .ma__card--r { height: auto; flex: 1 1 auto; min-height: 88rpx; padding: 15rpx 19rpx; border: 0; border-radius: var(--gk-tr); background: rgba(var(--gk-ink-rgb, 242,242,240), .08); box-shadow: none; justify-content: center; text-align: center; transform: scale(1); transition: background .2s, transform var(--liq-out, .5s cubic-bezier(.3, 2, .45, 1)); } /* ds-ok 原型连线条目 8% 墨底;圆角读 --gk-tr;选中只动 transform */
 .ma__t { display: block; overflow: visible; font-weight: 500; line-height: 1.3; color: var(--gk-ink); text-align: center; }
 .ma__card.is-sel { background: var(--gk-hi); box-shadow: var(--gk-sel-sh, none); transform: scale(1.03); } /* 原型 .mt__i.sel */
 .ma__card.is-sel .ma__t { color: var(--gk-on); }
 .ma__card.is-paired { box-shadow: inset 0 0 0 4rpx var(--gk-hi); }  /* ds-ok 原型 .mt__i.done 2px */
-.ma__lines .ma__line { height: 5rpx; background: var(--gk-hi); }               /* ds-ok 原型 stroke 2.5px */
+/* 连线:原型是一条 S 形三次曲线(2.5px 圆头,高亮色),用 .5s 从左画到右。盒子铺高亮色,曲线形状由行内 SVG 遮罩给(index.js curveFor) */
+.ma__lines .ma__line { height: auto; border-radius: 0; background: var(--gk-hi); -webkit-mask-size: 100% 100%; mask-size: 100% 100%; -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat; transition: transform .5s ease, background var(--cy-motion-fast) ease; } /* 原型 drawL .5s */
+.ma__lines .ma__line.is-new { transition: none; }
+.ma__card.ma__card--press { transform: scale(.93, .9); transition: transform var(--liq-in, .14s cubic-bezier(.2, .8, .3, 1)); } /* 原型 spring.js 按压 */
 .ma__anchor { opacity: 0; }
 .ma__fb { margin-top: 31rpx; padding: 0 15rpx; border-radius: 0; background: transparent; font-weight: 500; line-height: 1.6; text-align: center; color: var(--gk-ink); } /* ds-ok 原型 .gres */
 .ma__fb.is-ok, .ma__fb.is-no { background: transparent; color: var(--gk-ink); }
+.ma__fb, .ma__fb-m { transition: opacity .45s; }
+.ma__fb.is-fade, .ma__fb-m.is-fade { opacity: 0; }                  /* 原型 .gres.bad 2.2s 后 .fade */
 .ma__fb-m { display: block; margin: 8rpx auto 19rpx; }
 .ma--reduced .ma__card { transition: none; }

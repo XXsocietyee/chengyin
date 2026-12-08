@@ -124,7 +124,6 @@
 .bt__swap { flex: 1; min-width: 0; display: flex; align-items: center; flex-wrap: wrap; gap: 10rpx; font-size: var(--cy-type-body); font-weight: 600; }
 .bt__swap-n { white-space: nowrap; }
 .bt__arrow { display: flex; color: var(--sub); padding: 0 4rpx; }
-.bt__press { opacity: .88; }
 .g-btn--press { opacity: .88; }
 
 .bt__undo {
@@ -172,3 +171,10 @@
 .bt__undo { align-self: stretch; height: 96rpx; margin-top: 35rpx; padding: 0; border-radius: var(--gk-btn-r, 48rpx); display: flex; align-items: center; justify-content: center; background: var(--gk-tile); color: var(--gk-ink); font-weight: 600; text-decoration: none; } /* ds-ok 原型 .sbtn2 50px / 18px */
 .bt__undo.is-off { opacity: .55; }
 .bt__wrong { color: var(--gk-mute); text-align: center; }
+/* 2026-12-08:「给 → 得」中间是原型那枚 → 字形(跟字同色同号),不是图标 */
+.bt__arrow { display: inline; padding: 0 8rpx; color: inherit; line-height: inherit; }
+/* 按压(原型 spring.js;.bt__o / .sbtn2 都宽过 200px:挤到 .975/.96,松手带过冲弹回)。可换条目不再挂 .pe 入场(原型整卡一起进) */
+.bt__offer { transition: background var(--cy-motion-fast) ease, opacity var(--cy-motion-fast) ease, transform var(--liq-out, .5s cubic-bezier(.3, 2, .45, 1)); }
+.bt__undo { transition: transform var(--liq-out, .5s cubic-bezier(.3, 2, .45, 1)); }
+.bt__offer.bt__offer--press, .bt__undo.bt__undo--press { transform: scale(.975, .96); transition: transform var(--liq-in, .14s cubic-bezier(.2, .8, .3, 1)); }
+.bt--reduced .bt__offer, .bt--reduced .bt__undo { transition: none; }
