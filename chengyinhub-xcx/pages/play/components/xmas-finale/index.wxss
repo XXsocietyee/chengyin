@@ -27,7 +27,7 @@
 /* 挂上之后左右摆(原型 xbauSwing:4s,±3°,第 i 个提前 i×0.6s)。角度由组件定时写入,这里只给过渡。 */
 .xbau__o.swing { transform-origin: 50% 0; transition: transform 80ms linear; }
 .xbau__str { display: block; margin: 0 auto; width: 3rpx; background: var(--xm-paper55); }
-.xbau__ball { width: 169rpx; height: 169rpx; margin-top: -4rpx; border-radius: 50%; overflow: hidden; background: var(--xm-cream); box-shadow: 0 0 0 8rpx var(--xm-ring), 0 19rpx 38rpx var(--xm-sh35); }
+.xbau__ball { width: 142rpx; height: 142rpx; margin-top: -4rpx; border-radius: 50%; overflow: hidden; background: var(--xm-cream); box-shadow: 0 0 0 8rpx var(--xm-ring), 0 19rpx 38rpx var(--xm-sh35); } /* 原型悬挂彩球 74px 圆、4px 金环 */
 .xbau__img { width: 100%; height: 100%; }
 .xbau__cap { margin-top: 15rpx; max-width: 200rpx; font-size: var(--xm-f13); font-weight: 600; line-height: 1.3; color: var(--xm-paper); text-align: center; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 .xbau__t--2 { position: absolute; left: 46rpx; right: 46rpx; bottom: calc(269rpx + env(safe-area-inset-bottom)); z-index: 3; margin: 0; }
@@ -62,7 +62,7 @@
 .xcard__code { display: inline-block; font-size: var(--xm-f15); font-weight: 700; letter-spacing: .06em; white-space: nowrap; color: var(--xm-gold); }
 .xcard__acts { display: flex; flex-direction: column; align-items: center; gap: 12rpx; width: 100%; max-width: 635rpx; }
 .xcard__row { display: flex; gap: 19rpx; width: 100%; }
-.xcard__go { flex: 1; width: 100%; min-height: 96rpx; line-height: 96rpx; text-align: center; border-radius: var(--xm-r26); background: var(--xm-cream); color: var(--xm-ink); font-size: var(--xm-f16); font-weight: 700; }
+.xcard__go { flex: 1; width: 100%; height: 100rpx; min-height: 100rpx; line-height: 100rpx; text-align: center; border-radius: var(--xm-r26); background: var(--xm-cream); color: var(--xm-ink); font-size: var(--xm-f16); font-weight: 700; }
 .xcard__go--2 { background: var(--xm-cream14); color: var(--xm-cream); }
 .xcard__lnk { min-height: 88rpx; line-height: 88rpx; padding: 0 31rpx; text-align: center; font-size: var(--xm-f14); font-weight: 600; color: var(--xm-ink70); }
 

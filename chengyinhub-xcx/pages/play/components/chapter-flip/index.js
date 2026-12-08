@@ -686,7 +686,7 @@ Component({
       // xfer-gates 原型 finale.js:正面封面 + 日期 + 结局名 + 站数;背面整条亮线 + 各章 + 最多三张照片
       const list = (c.chapters || []).slice(0, 8);
       const chapters = list.map((t, i) => ({ n: G.chineseNo(i + 1), t, x: list.length <= 1 ? 50 : Math.round(8 + (84 * i) / (list.length - 1)) }));
-      const sheet = flipData.sheetFrom(c, info);
+      const sheet = flipData.sheetFrom(c, info, this._v);
       // souvenirOn 先落 false,节点挂上后再置 true,change:prop 才会从 -540° 起弹簧(同一次 setData 里视图层不一定收到变化)
       this.setData({ souvenir: { cover: c.cover || '', kicker: c.kicker || '', title: info.title || '', ending: c.ending || '完成', stats: (info.stats || []).slice(0, 4), chapters, photos: (c.photos || []).slice(0, 3), no: c.no || '' }, sheet, letter: null, fogView: null, boardView: null, souvenirOn: false, quiet: true }, () => {
         if (this._gone) return;

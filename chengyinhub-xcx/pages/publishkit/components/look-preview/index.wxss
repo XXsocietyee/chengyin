@@ -33,7 +33,7 @@
 .lpv.look--paper.look-palette--white { --lp-bg: #F4F0E6; --lp-ink: #1F1C18; --lp-title: #1F1C18; --lp-acc: #B0302A; --lp-acc2: #5F5950; --lp-mute: #5F5950; --lp-soft: rgba(0,0,0,.06); } /* ds-ok 宣纸 */
 .lpv.look--survival.look-palette--default { --lp-bg: #0E1012; --lp-ink: #E4E7E9; --lp-title: #E4E7E9; --lp-acc: #FF8A3D; --lp-acc2: #8E959A; --lp-mute: #CACED2; --lp-soft: rgba(255,255,255,.06); } /* ds-ok 雷暴 */
 .lpv.look--survival.look-palette--blue { --lp-bg: #111A14; --lp-ink: #EAF0E6; --lp-title: #EAF0E6; --lp-acc: #FFB35C; --lp-acc2: #95A392; --lp-mute: #D1D9CD; --lp-soft: rgba(255,255,255,.06); } /* ds-ok 雪 */
-.lpv.look--survival.look-palette--red { --lp-bg: #1C0A0A; --lp-ink: #F3E3E0; --lp-title: #F3E3E0; --lp-acc: #7FE6C4; --lp-acc2: #B08A86; --lp-mute: #EAD9D6; --lp-soft: rgba(255,255,255,.06); } /* ds-ok 沙尘暴 */
+.lpv.look--survival.look-palette--red { --lp-bg: #1C0A0A; --lp-ink: #F3E3E0; --lp-title: #F3E3E0; --lp-acc: #7FE6C4; --lp-acc2: #B08A86; --lp-mute: #EAD9D6; --lp-soft: rgba(255,255,255,.06); } /* ds-ok 雨 */
 .lpv.look--survival.look-palette--yellow { --lp-bg: #2A1D0C; --lp-ink: #FFF2DC; --lp-title: #FFF2DC; --lp-acc: #8FD3FF; --lp-acc2: #CDB38A; --lp-mute: #F0DFC3; --lp-soft: rgba(255,255,255,.06); } /* ds-ok 晴 */
 .lpv.look--survival.look-palette--white { --lp-bg: #E3E9EE; --lp-ink: #14202B; --lp-title: #14202B; --lp-acc: #D4561E; --lp-acc2: #475663; --lp-mute: #3B4753; --lp-soft: rgba(0,0,0,.06); } /* ds-ok 雾 */
 .lpv.look--cyber.look-palette--default { --lp-bg: #0B0B0F; --lp-ink: #ECEBE4; --lp-mute: #BEBEBF; --lp-soft: rgba(255,255,255,.06); } /* ds-ok 夜晚 */

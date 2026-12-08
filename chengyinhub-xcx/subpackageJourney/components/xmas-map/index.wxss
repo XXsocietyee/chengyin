@@ -14,7 +14,7 @@
 .xmk { position:absolute; left:0; top:0; width:0; height:0; transition:transform 1.4s cubic-bezier(.65,0,.35,1), opacity .5s; } /* ds-ok 原型定值 */
 .xmk.dim { opacity:.28; } /* ds-ok 原型定值 */
 .xmk__in { position:absolute; left:0; bottom:0; transform:translateX(-50%); display:flex; flex-direction:column; align-items:center; gap:3px; } /* ds-ok 原型定值 */
-.xmk__3d { display:block; width:30px; height:30px; transform-origin:50% 100%; filter:drop-shadow(0 3px 6px rgba(0,0,0,.5)); } /* ds-ok 原型 .xmk__3d,摆动支点在树底 */
+.xmk__3d { display:block; width:30px; height:30px; transform-origin:50% 100%; transition:transform 80ms linear; filter:drop-shadow(0 3px 6px rgba(0,0,0,.5)); } /* ds-ok 原型 .xmk__3d,摆动支点在树底;角度由定时写入,过渡只跟这一拍 */
 .xmk.shop .xmk__3d { width:22px; height:22px; } /* ds-ok 原型定值 */
 .xmk.got .xmk__3d { filter:drop-shadow(0 0 10px rgba(255,214,120,.9)); } /* ds-ok 原型定值 */
 .xmk.paid .xmk__3d { filter:saturate(.6); } /* ds-ok 原型定值 */
