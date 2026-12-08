@@ -147,7 +147,8 @@ test('组件:44px 以上带字的按钮;减少动态效果即时;只动 transfor
     assert.match(m[0], /hover-class="cy-pressed"/)
   }
   assert.match(wxss, /\.wk__btn \{ min-width: 88rpx; min-height: 88rpx;/)
-  assert.match(wxss, /\.wk--still, \.wk--still \.wk__arrow, \.wk--still \.wk__fill \{ transition: none; \}/)
+  // proto-1208 READ:原型边走边听没有进度条(walk.js openWalk),这一屏只剩箭头有过渡
+  assert.match(wxss, /\.wk--still, \.wk--still \.wk__arrow \{ transition: none; \}/)
   for (const f of ['pages/play/components/walk-mode/index.wxss', 'pages/play/flow.wxss', 'pages/topic/tickets/index.wxss', 'pages/playkit/style/answer-skin.wxss']) {
     const css = read(f).replace(/\/\*[\s\S]*?\*\//g, '')
     assert.doesNotMatch(css, /@keyframes/, f)
