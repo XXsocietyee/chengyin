@@ -26,7 +26,7 @@ Component({
     topGap: { type: Number, value: 0 },     /* 顶栏让位,px;0 用样式里的默认最大高度 */
     maskId: { type: String, value: 'tshMask' },
   },
-  data: { _on: false, _ready: false, _cmd: '', _kind: 'base', _pal: 'default', _rad: 34, _tear: '' },
+  data: { _on: false, _ready: false, _cmd: '', _kind: 'base', _pal: 'default', _rad: 34, _tear: '', _plain: false },   // _plain:外观「按压 · 轻按」不弹簧
   observers: {
     'show, out': function (show, out) {
       if (!this._attached) return;   /* 首次挂载由 attached 接手:还没进节点树时量不到起点 */
@@ -34,7 +34,7 @@ Component({
       else if (show && out) this._close();
       else { this._opened = false; this.setData({ _on: false, _cmd: '' }); }
     },
-    look(v) { const k = lookKind(v); this.setData({ _kind: k, _pal: lookPal(v), _rad: RADIUS[k] }); },
+    look(v) { const k = lookKind(v); this.setData({ _kind: k, _pal: lookPal(v), _rad: RADIUS[k], _plain: /look-press--plain\b/.test(String(v || '')) }); },
   },
   lifetimes: {
     attached() { this._attached = true; if (this.data.show && !this.data.out) this._open(); },

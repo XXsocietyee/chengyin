@@ -156,7 +156,7 @@ test('星尘与末世优化(2026-10-30 业主):字处在环境里、浅底深色
   assert.ok(fx.CLIMATE.STORM.every(p => p.bolt), '雷暴每一段都会打闪')
   // 每章时间段:只在末世里,按章节顺序,尾部空的不存
   assert.deepEqual(look.normalizeLook({ style: 'SURVIVAL', times: ['dawn', '', 'dusk', ''] }).times, ['DAWN', '', 'DUSK'])
-  assert.equal(look.normalizeLook({ style: 'PAPER', times: ['DAWN'] }).times, undefined)
+  assert.deepEqual(look.normalizeLook({ style: 'PAPER', times: ['DAWN'] }).times, ['DAWN'])   // proto-1208 theme:每章时段放开到所有风格
   assert.match(read('../chengyinhub-system/src/main/java/com/chengyinhub/business/util/ThemeLook.java'), /TIMES = set\("DAWN", "NOON", "DUSK", "NIGHT"\)/)
 
   // 白底:粒子画深色;星尘不跟场景的风
@@ -191,7 +191,7 @@ test('星尘与末世优化(2026-10-30 业主):字处在环境里、浅底深色
   assert.match(js, /lookFx\.drawFront\(that\._lookFx, ctx, W, H, Date\.now\(\)\); that\._lookLightUp\(that\._lookFx\.flashAt\);/)
   assert.equal((js.match(/\+ this\._chapterTime\(/g) || []).length, 3)
   assert.equal((wxml.match(/\{\{lookLit \? 'is-lit' : ''\}\}/g) || []).length, 2)
-  assert.match(wxss, /\.look--survival \.look-time--dusk\{ background-image:/)
+  assert.match(wxss, /\.look-time--dusk \.look-tint, \.fx-story\.look-time--dusk\{ background-image:/)   // proto-1208 theme:天光画在 .look-tint 层,任何风格都有
   assert.ok(!/look-climate--(winter|heat|bunker)/.test(wxss), '旧气候的样式已清掉')
 
   // 编辑器:末世才出现每章时间段,再点一次取消

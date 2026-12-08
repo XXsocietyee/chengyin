@@ -7,7 +7,7 @@
       <view class="sh__in">
         <view wx:if="{{head}}" class="sh__top" bindtouchstart="{{mo.dragStart}}" catchtouchmove="{{mo.dragMove}}" bindtouchend="{{mo.dragEnd}}" bindtouchcancel="{{mo.dragEnd}}">
           <text class="sh__k">{{kicker}}</text>
-          <view class="sh__x" catchtap="onX" bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-press-rm="{{reducedMotion}}" aria-role="button" aria-label="关闭" hover-class="sh__x--on" hover-stay-time="80"><cy-icon name="close" size="27" /></view>
+          <view class="sh__x" catchtap="onX" bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-press-rm="{{reducedMotion || _plain}}" aria-role="button" aria-label="关闭" hover-class="sh__x--on" hover-stay-time="80"><cy-icon name="close" size="27" /></view>
         </view>
         <text wx:if="{{head && title}}" class="sh__h2">{{title}}</text>
         <view class="sh__list"><slot /></view>

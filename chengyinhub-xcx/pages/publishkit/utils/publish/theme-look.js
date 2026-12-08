@@ -80,9 +80,24 @@ var PRESS = [['SPRING', '回弹'], ['PLAIN', '轻按']];
 var INTRO = [['ON', '开'], ['OFF', '关']];
 var COMPANIONS = [['NONE', '不要'], ['CAT', '猫'], ['POSTMAN', '邮差'], ['CLOCK', '大钟'], ['GRANDPA', '爷爷'], ['METER', '电表']];
 function skinOf(look, key) { var n = normalizeLook(look); return n[key] || n.style; }
-// 末世每章的时间段(2026-10-30 业主):按章节顺序存成数组,空串 = 这一章不设;只染天光,不画景物。
+// 每章的时间段(2026-10-30 业主,末世起步;proto-1208 theme 车道:放开到所有风格):按章节顺序存成数组,空串 = 这一章跟随主题时段(tod);只染天光,不画景物。
 var TIMES = [['DAWN', '清晨'], ['NOON', '正午'], ['DUSK', '日落'], ['NIGHT', '夜晚']];
 var MAX_TIMES = 60;
+// 每章的天气(proto-1208 theme 车道,所有风格):按章节顺序,空串 = 这一章跟随主题天气(末世 = 配色的天气)。与 ThemeLook.java weathers 同口径。
+function chapterList(src, allowed) {
+  if (!Array.isArray(src)) return null;
+  var out = src.slice(0, MAX_TIMES).map(function (t) { t = String(t || '').toUpperCase(); return has(allowed, t) ? t : ''; });
+  while (out.length && !out[out.length - 1]) out.pop();
+  return out.length ? out : null;
+}
+/** 第 i 章实际用的天气 / 时段:章节设了用章节的,否则用主题的(weather / tod);都没设 = ''。末世没设天气时由配色决定(proto-world WEATHER_OF)。 */
+function chapterLook(look, i) {
+  var n = normalizeLook(look), k = Number(i) || 0;
+  return {
+    weather: (n.weathers && n.weathers[k]) || n.weather || '',
+    tod: (n.times && n.times[k]) || n.tod || '',
+  };
+}
 // 故事文字动效(2026-10-30 业主定稿原型 claude.ai/artifact/BRgHjPbXZfe9xhd6QBCwfP v3):每段正文滑进屏幕时播一次。
 // 默认「跟随风格」= 按风格的池子逐段轮换(相邻两段不重复);作者也可以在画面风格面板「字体」下面选成一种。
 // 逐字类(chars = true)要把一段拆成单字渲染;其余整段做。只用过渡 + 逐字延迟,不新增关键帧。
@@ -149,13 +164,12 @@ function normalizeLook(raw) {
   if (has(MAPS, map)) out.map = map;
   var textFx = String(src.textFx || '').toLowerCase();
   if (has(TEXT_FX, textFx)) out.textFx = textFx;
-  if (style.value === 'SURVIVAL' && Array.isArray(src.times)) {
-    var times = src.times.slice(0, MAX_TIMES).map(function (t) { t = String(t || '').toUpperCase(); return has(TIMES, t) ? t : ''; });
-    while (times.length && !times[times.length - 1]) times.pop();
-    if (times.length) out.times = times;
-  }
+  var times = chapterList(src.times, TIMES);
+  if (times) out.times = times;
   SKINS.map(function (k) { return [k.key, k.options]; }).concat([['weather', style.value === 'SURVIVAL' ? [] : WEATHERS], ['tod', TIMES], ['press', PRESS], ['intro', INTRO], ['companion', COMPANIONS]])
     .forEach(function (k) { var v = String(src[k[0]] || '').toUpperCase(); if (has(k[1], v)) out[k[0]] = v; });
+  var weathers = chapterList(src.weathers, WEATHERS);
+  if (weathers) out.weathers = weathers;
   var story = storyOf(src.story);
   if (story) out.story = story;
   return out;
@@ -204,5 +218,5 @@ function lookClass(look) {
 module.exports = {
   STYLES: STYLES, TRANSITIONS: TRANSITIONS, STORY_FONTS: STORY_FONTS, PALETTES: PALETTES, PALETTE_LABELS: PALETTE_LABELS, XMAS: XMAS, SURVIVAL_PALETTE_CLIMATE: SURVIVAL_PALETTE_CLIMATE, paletteLabel: paletteLabel, isXmas: isXmas, MAPS: MAPS, TIMES: TIMES, TEXT_FX: TEXT_FX, STYLE_TEXT: STYLE_TEXT, DEFAULT_STYLE: DEFAULT_STYLE,
   SKINS: SKINS, WEATHERS: WEATHERS, PRESS: PRESS, INTRO: INTRO, COMPANIONS: COMPANIONS, skinOf: skinOf,
-  normalizeLook: normalizeLook, serializeLook: serializeLook, resolveTransition: resolveTransition, lookClass: lookClass, styleOf: styleOf, textFxFor: textFxFor, textFxChars: textFxChars,
+  chapterLook: chapterLook, normalizeLook: normalizeLook, serializeLook: serializeLook, resolveTransition: resolveTransition, lookClass: lookClass, styleOf: styleOf, textFxFor: textFxFor, textFxChars: textFxChars,
 };

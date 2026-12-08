@@ -9,11 +9,11 @@
  *   圣诞  → knit:   一块毛衣针织面从底边翻起来(只用 transform),雪落,章节号用暖金圆点
  *   老主题 / 没配外观 → dots:原来的圆点章节号 */
 
-/** look = { style, palette, legacy } */
+/** look = { style, palette, legacy, gate? };gate = 作者单选的章节开场款式(theme-look SKINS),设了就用那一款 */
 function variantFor(look) {
   if (!look || look.legacy || !look.style) return 'dots';
-  const st = String(look.style).toUpperCase(), pal = String(look.palette || '').toUpperCase();
-  if (st === 'STARDUST') return pal === 'XMAS' ? 'knit' : 'pyramid';
+  const st = String(look.gate || look.style).toUpperCase(), pal = String(look.palette || '').toUpperCase();
+  if (st === 'STARDUST') return pal === 'XMAS' && !look.gate ? 'knit' : 'pyramid';
   if (st === 'CYBER') return 'board';
   if (st === 'PAPER') return 'brush';
   if (st === 'SURVIVAL') return 'fog';
