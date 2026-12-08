@@ -2375,7 +2375,7 @@ page { background: var(--cy-color-bg-page); }
 /* parity-20261207 原型 storyHud(world.css .tophd / .hud2 / .navbox / .compass / .nav__d / .gpill / .cb / .radar,390 宽稿 ×1.923rpx)。
    只作用于选过外观的主题(.chfull.is-proto),老主题顶栏不动。
    标题:返回钮右边、左对齐、13px 粗;第二行:左 = 罗盘 46px + 距离,右 = 进度条 → 背包 → 角色 → 工具(42px 玻璃圆钮)。 */
-.chfull.is-proto .fx-story__t.theme-chapter-nav { left: 120rpx; right: 230rpx; text-align: left; font-size: 25rpx; font-weight: 700; color: var(--lk-ink, #F2F2F0); } /* ds-ok 原型定值 */
+.chfull.is-proto .fx-story__t.theme-chapter-nav { left: 123rpx; right: 230rpx; text-align: left; font-size: 28rpx; font-weight: 700; color: var(--lk-ink, #F2F2F0); } /* ds-ok 原型 .tophd__t 14.5px、left 64px;右边让开微信胶囊 */
 .chfull.is-proto .compass__dial { width: 88rpx; height: 88rpx; background: rgba(var(--lk-ink-rgb, 242,242,240), .08); box-shadow: inset 0 0 0 2rpx rgba(255,255,255,.08); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); } /* ds-ok 原型 --glass + 内描边 */
 .chfull.is-proto .compass__n { position: absolute; left: 0; right: 0; top: 6rpx; text-align: center; font-size: 19rpx; line-height: 1; font-weight: 800; color: var(--lk-ink, #F2F2F0); } /* ds-ok 原型定值 */
 .chfull.is-proto .compass__dot { top: 50%; left: 50%; right: auto; width: 12rpx; height: 12rpx; margin: -6rpx 0 0 -6rpx; background: var(--lk-ink, #F2F2F0); } /* ds-ok 原型定值 */
