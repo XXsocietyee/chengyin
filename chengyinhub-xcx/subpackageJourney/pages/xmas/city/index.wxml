@@ -75,4 +75,15 @@
       <view class="xbk-go" bindtap="closeBook" aria-role="button" aria-label="好" hover-class="cy-pressed" hover-stay-time="80">好</view>
     </view>
   </view>
+  <!-- 选定路线:毛衣翻板从底边翻起(原型 xmFlipUp)。雪画在标题卡片下面那张画布上;点一下或到时间翻走。 -->
+  <view wx:if="{{flip}}" class="xflip xflip-tapsurface" bindtap="leaveFlip" hover-class="none" catchtouchmove="noop">
+    <view class="xflip__p {{flipPre ? 'xflip__p--pre' : ''}}" id="xflipP">
+      <canvas type="2d" id="xflipKnit" class="xflip__knit" />
+      <view class="xflip__t {{flipOn ? 'on' : ''}}">
+        <text class="xflip__b">{{flip.title}}</text>
+        <text class="xflip__s">{{flip.sub}}</text>
+      </view>
+      <view class="xflip__go {{flipGo ? 'on' : ''}}" aria-role="button" aria-label="出发">出发</view>
+    </view>
+  </view>
 </view>
