@@ -37,5 +37,12 @@
 /* 逐外观的形状差异:玩法组件样式隔离、看不到台面上的类,所以走变量(gk-kit.wxss 读) */
 .gk-look--stardust { --gk-opt-sh: inset 0 2rpx 0 rgba(255, 255, 255, .08); --gk-sel-sh: 0 12rpx 42rpx rgba(255, 255, 255, .18); } /* ds-ok 原型星尘行顶高光 / 选中光晕 */
 .gk-look--stardust.gk-pal--white { --gk-sel-sh: 0 12rpx 35rpx rgba(17, 19, 24, .18); } /* ds-ok 原型星尘白 */
-.gk-look--paper { --gk-opt-sh: 0 2rpx 0 rgba(var(--gk-ink-rgb), .22); --gk-i-r: 4rpx; --gk-btn-r: 8rpx; }
-.gk-look--survival { --gk-i-r: 0; --gk-btn-r: 0; }
+.gk-look--paper { --gk-opt-sh: 0 2rpx 0 rgba(var(--gk-ink-rgb), .22); --gk-i-r: 4rpx; --gk-btn-r: 8rpx; --gk-i-sel-sh: inset 0 0 0 4rpx var(--gk-on); --gk-bin-r: 6rpx; } /* ds-ok 原型纸本选中勾 2px 细环;箱 / 行 3px */
+.gk-look--survival { --gk-i-r: 0; --gk-btn-r: 0; --gk-k-case: uppercase; }
+.gk-look--cyber {
+  --acc2: var(--lk-b, var(--gk-hi));
+  --gk-k-mark: ""; --gk-k-s: 19rpx; --gk-k-r: 4rpx; --gk-k-bg: var(--acc2);
+  --gk-i-s: 54rpx; --gk-i-r: 13rpx; --gk-i-bg: var(--acc2); --gk-i-sh: none;
+  --gk-i-fs: 27rpx; --gk-i-fg: #0B0B0F; --gk-i-mark: counter(gkop, upper-alpha); /* ds-ok 原型城市序号 28px 盒 / 7px 圆角 / 14px 字 / #0B0B0F */
+  --gk-i-sel-sh: none; --gk-i-sel-bg: var(--gk-on); --gk-i-sel-fg: var(--gk-hi);
+}

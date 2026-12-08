@@ -27,9 +27,12 @@
       <view class="bt__offer is-{{item.state}} pe pe--up" wx:for="{{v.offers}}" wx:key="id"
             data-id="{{item.id}}" bindtap="onPick"
             aria-role="button" aria-disabled="{{item.state !== 'ready'}}"
-            aria-label="{{item.key}}：用{{item.giveName}}换{{item.getName}}{{item.used ? '，第' + item.step + '步' : ''}}"
+            aria-label="{{item.key}}：用{{item.giveName}}换{{item.getName}}{{item.used ? '，第' + item.step + '步' : ''}}{{item.state === 'off' ? '，还换不了' : ''}}"
             hover-class="{{item.state === 'ready' ? 'bt__press' : 'none'}}" hover-stay-time="80">
-        <view class="bt__key">{{item.used ? item.step : item.key}}</view>
+        <view class="bt__meta">
+          <text class="bt__key">{{item.used ? item.step : item.key}}</text>
+          <text class="bt__cant" wx:if="{{item.state === 'off'}}">还换不了</text>
+        </view>
         <view class="bt__swap">
           <view wx:if="{{item.giveIcon}}" class="bt-ic bt-ic--sm bt-ic--{{item.giveIcon}}" aria-hidden="true"></view>
           <text class="bt__swap-n">{{item.giveName}}</text>

@@ -8,7 +8,7 @@
   width: 100%;
   height: 0;
   padding-bottom: 133.333%;              /* 原型 .hd__img aspect-ratio 3/4(padding 撑比例,老基础库也认) */
-  border-radius: 36rpx;                   /* ds-ok 原型 .hd 18px */
+  border-radius: 35rpx;                   /* ds-ok 原型 .hd 18px */
   overflow: hidden;
   background: var(--gk-tile);
 }
@@ -17,16 +17,22 @@
 .hd__frame { position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: hidden; }
 .hd__img { display: block; width: 100%; height: 100%; }
 
-/* 点哪儿起一圈:56px 白圈;没中 0.7s 内淡掉;中了换 3px 绿圈 + 整张图压暗(原型 .hd__ring / .ok) */
+/* 点哪儿起一圈:56px 白圈,从 1.8 倍缩回(原型 ringIn,用 transform / opacity,不加关键帧);
+   没中淡掉;中了换 3px 绿圈 + 圈外压暗。圈色是 box-shadow,不放进 transition。 */
 .hd__ring {
   position: absolute;
   width: 108rpx; height: 108rpx;          /* ds-ok 原型 56px */
   margin: -54rpx 0 0 -54rpx;
   border-radius: 50%;
-  box-shadow: 0 0 0 4rpx rgba(255, 255, 255, .9), 0 0 0 1999rpx rgba(0, 0, 0, 0);   /* ds-ok 原型 0 0 0 2px 白 .9 */
+  box-shadow: 0 0 0 4rpx rgba(255, 255, 255, .9), 0 0 0 1921rpx rgba(0, 0, 0, 0);   /* ds-ok 原型 2px 白 .9 / 999px 透 */
   pointer-events: none;
-  transition: opacity .5s ease, box-shadow .6s ease;
+  opacity: 1;
+  transform: scale(1);
+  transition: transform .5s ease, opacity .5s ease;
 }
-.hd__ring--ok { box-shadow: 0 0 0 6rpx var(--cy-color-status-success), 0 0 0 1999rpx rgba(0, 0, 0, .45); }   /* ds-ok 原型 0 0 0 3px 绿 + 压暗 .45;过恒为成功绿(2026-11-24 主人规则) */
+.hd__ring--pop { opacity: 0; transform: scale(1.8); }
+.hd__ring--ok { box-shadow: 0 0 0 6rpx var(--cy-color-status-success), 0 0 0 1921rpx rgba(0, 0, 0, .45); }   /* ds-ok 原型 3px 绿 + 压暗 .45;过恒为成功绿(2026-11-24 主人规则) */
 .hd__ring--gone { opacity: 0; }
 .hd--reduced .hd__ring { transition: none; }
+.hd--reduced .hd__ring--pop { opacity: 1; transform: none; }
+.hd--reduced .hd__ring--gone { opacity: 0; }

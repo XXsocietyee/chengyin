@@ -148,7 +148,9 @@ test('深色卡纸的纸本主题配黑底图,牛皮纸/宣纸仍是纸本底图
 test('路线详情深底没有强调色时墨线换白线,浅底与预览照旧', () => {
   const ms = require('../../utils/map-style.js')
   const ink = [{ points: [], color: '#1A1A1A', width: 5, dottedLine: true, borderColor: '#FFFFFF', borderWidth: 1 }]
-  const dark = ms.routeMapLines(ink, '{"style":"STARDUST","palette":"WHITE"}', false)
+  // audit 1208 AU-X8:星尘白配色按原型 core.js:123 用白底图(墨线照旧),深底的例子改成星尘黑
+  assert.deepEqual(ms.routeMapLines(ink, '{"style":"STARDUST","palette":"WHITE"}', false), ink)
+  const dark = ms.routeMapLines(ink, '{"style":"STARDUST","palette":"DEFAULT"}', false)
   assert.equal(dark[0].color, '#FFFFFF'); assert.equal(dark[0].borderColor, '#00000055'); assert.equal(dark[0].width, 5)
   assert.equal(ms.routeMapLines(ink, '{"style":"CYBER"}', false)[0].color, '#FFFFFF')
   assert.deepEqual(ms.routeMapLines(ink, '{"style":"PAPER","params":{"paper":"KRAFT"}}', false), ink)
