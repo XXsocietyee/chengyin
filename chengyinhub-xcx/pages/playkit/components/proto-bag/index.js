@@ -24,8 +24,8 @@ const STAMP_KIND = {
   survival: { noun: '天气徽章', unit: '枚', aria: '天气徽章' },
   cyber: { noun: '一路的车票', unit: '张', aria: '车票' },
 };
-// world.js WEATHER_OF:末世按配色取天气;stamps.js 没有沙尘的图标,回落雷暴
-const WEATHER_OF = { yellow: 'clear', blue: 'snow', default: 'storm', red: 'storm', white: 'fog' };
+// 红配色的天气徽章是雨(stamps.js pinEl 回落表 red:'rain',用下面的 PIN_IC.rain)。气候参数 SAND 不在这里改。
+const WEATHER_OF = { yellow: 'clear', blue: 'snow', default: 'storm', red: 'rain', white: 'fog' };
 const PIN_NAME = { clear: '晴', snow: '雪', storm: '雷暴', rain: '雨', fog: '雾' };
 const PIN_SKY = { clear: ['#3E72B0', '#5A8DC6', '#7CAEE0'], snow: ['#AFC4DF', '#7D93AF', '#5C7390'], storm: ['#5D707D', '#3A4851', '#2E3A44'], rain: ['#7B8FA3', '#3E4D5C', '#2A3740'], fog: ['#D7D1C4', '#BDB9AE', '#8A8F8A'] }; /* ds-ok 原型 stamps.js PIN_SKY 天色 */
 const W = 'white';
@@ -138,7 +138,7 @@ if (typeof Component === 'function') Component({
     show(v) { if (this._attached) this._syncSheet(!!v); },
     'tab, tabs': function (tab, tabs) {
       const i = Math.max(0, (tabs || []).findIndex((t) => t.key === tab));
-      if (i !== this.data.tabIndex) this._slide(i > this.data.tabIndex ? 'r' : 'l');
+      // 三页都留在树上,由 .pb-pane 的透明度 / translateY 交叉淡入。这里不再整块拆掉再滑。
       this.setData({ tabIndex: i });
     },
   },

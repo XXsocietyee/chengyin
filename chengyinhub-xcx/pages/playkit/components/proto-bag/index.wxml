@@ -104,7 +104,8 @@
       <view class="pb-back" bindtap="backToBag" aria-role="button" aria-label="返回背包" hover-class="pb-press" hover-stay-time="80">返回背包</view>
     </block>
 
-    <block wx:elif="{{tabs[tabIndex].key === 'items'}}">
+    <view wx:else class="pb-stage">
+    <view class="pb-pane {{tabs[tabIndex].key === 'items' ? 'on' : ''}}" aria-hidden="{{tabs[tabIndex].key !== 'items'}}">
       <view class="pb-cap">
         <text>{{bag.capacity > 0 ? '已用 ' + bag.used + ' / ' + bag.capacity + ' 格' : bag.items.length + ' 件'}}</text>
         <view class="pb-pips" wx:if="{{pips.length}}" aria-hidden="true"><view wx:for="{{pips}}" wx:key="index" class="pb-pip {{item ? 'on' : ''}}"></view></view>
@@ -127,9 +128,10 @@
         </view>
       </block>
       <view class="pb-empty" wx:if="{{!bag.items.length && !bag.pendingRows.length}}"><text class="pb-empty__b">背包还是空的</text><text class="pb-empty__s">走完站点拿到的东西会收在这里。</text></view>
-    </block>
-    <view hidden="{{!!detail || tabs[tabIndex].key !== 'clues'}}"><slot name="clues" /></view>
-    <view hidden="{{!!detail || tabs[tabIndex].key === 'items' || tabs[tabIndex].key === 'clues'}}"><slot name="tasks" /></view>
+    </view>
+    <view class="pb-pane {{tabs[tabIndex].key === 'clues' ? 'on' : ''}}" aria-hidden="{{tabs[tabIndex].key !== 'clues'}}"><slot name="clues" /></view>
+    <view class="pb-pane {{tabs[tabIndex].key !== 'items' && tabs[tabIndex].key !== 'clues' ? 'on' : ''}}" aria-hidden="{{tabs[tabIndex].key === 'items' || tabs[tabIndex].key === 'clues'}}"><slot name="tasks" /></view>
+    </view>
   </view>
 </view>
 </proto-sheet>

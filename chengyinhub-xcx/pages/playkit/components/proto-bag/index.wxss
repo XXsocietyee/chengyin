@@ -76,7 +76,11 @@
 .pb-tab { position: relative; z-index: 1; flex: 1; display: flex; align-items: center; justify-content: center; height: 77rpx; border-radius: 23rpx; font-size: 28rpx; font-weight: 600; line-height: 1; color: var(--pb-mute); transition: color .25s; } /* ds-ok 原型 14.5px */
 .pb-tab.on { color: var(--pb-bg); }
 
-/* 内容:换页签 / 进出详情时从方向一侧 26px 淡入 */
+/* 物品 / 线索 / 任务:三页叠在同一格,透明度交叉淡入,并带原型 bagIn 的短 translateY(8px ×750/390)。未选中页不 display:none。 */
+.pb-stage { position: relative; }
+.pb-pane { position: absolute; left: 0; right: 0; top: 0; opacity: 0; transform: translateY(15rpx); pointer-events: none; transition: opacity .38s ease-out, transform .38s ease-out; }
+.pb-pane.on { position: relative; z-index: 1; opacity: 1; transform: translateY(0); pointer-events: auto; }
+/* 进出物品详情:整块从方向一侧 26px 淡入(原型 bagInR / bagInL) */
 .pb-body { transition: transform .42s cubic-bezier(.3, 0, .2, 1), opacity .42s cubic-bezier(.3, 0, .2, 1); }
 .pb-body.is-in-r { transform: translateX(50rpx); opacity: 0; transition: none; }
 .pb-body.is-in-l { transform: translateX(-50rpx); opacity: 0; transition: none; }
@@ -134,6 +138,7 @@
 .pb-fly.is-rm .pb-fly__mark { opacity: 0.92; transform: rotate(-6deg) scale(1); transition: none; }
 
 /* 减少动效:不滑不淡,选中块直接到位 */
-.is-rm .pb-ind, .is-rm .pb-tab, .is-rm .pb-body, .is-rm .pb-st__fill, .is-rm .pb-slot { transition: none; }
+.is-rm .pb-ind, .is-rm .pb-tab, .is-rm .pb-body, .is-rm .pb-pane, .is-rm .pb-st__fill, .is-rm .pb-slot { transition: none; }
+.is-rm .pb-pane { transform: none; }
 .is-rm .pb-body.is-in-r, .is-rm .pb-body.is-in-l { transform: none; opacity: 1; }
 .is-rm .pb-slot--press { transform: none; }
