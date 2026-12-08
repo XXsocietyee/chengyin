@@ -4,7 +4,7 @@
 <cy-play-stage id="cy-play-stage" skin="none" show="{{show}}" back-label="退出"
                limit-seconds="{{limitSeconds}}" tries="{{maxTries}}" used="{{used}}"
                bind:back="onClose" bind:verdict="onVerdict">
-  <view class="{{reducedMotion ? 'pk--reduced' : ''}} gk es {{reducedMotion ? 'gk--reduced' : ''}} {{gkWon ? 'gk--won' : ''}} {{gkFlash ? 'gk--flash' : ''}}">
+  <view class="{{reducedMotion ? 'pk--reduced' : ''}} gk {{gkInl ? 'gk--inl' : ''}} es {{reducedMotion ? 'gk--reduced' : ''}} {{gkWon ? 'gk--won' : ''}} {{gkFlash ? 'gk--flash' : ''}}">
     <view class="gk__ic gk-badge gk-badge--play {{result ? 'gk-badge--done' : ''}}" aria-hidden="true"><view class="gk-badge__i"></view></view>
     <view class="gk__k">猜数字</view>
     <view class="gk-won__a" wx:if="{{gkWon}}">{{gkWon}}</view>
@@ -13,24 +13,23 @@
     <view class="est" aria-role="text" aria-label="{{curText}}{{unit}}">
       <text class="est__v">{{curText}}</text><text class="est__u" wx:if="{{unit}}">{{unit}}</text>
     </view>
-    <!-- 滑条(原型 .est__r:深色胶囊轨 + 亮色圆钮):画出来的轨和钮在下面,原生 slider 透明盖在上面只收手势 -->
-    <view class="est__r {{locked ? 'est__r--off' : ''}}">
-      <view class="est__track"><view class="est__fill" style="transform:scaleX({{ratio}})"></view></view>
+    <!-- 滑条(原型 .est__r:深色胶囊轨 + 亮色圆钮,轨上没有「已滑过」的填色 —— gameskin.css 把 range 设成 appearance:none):
+         画出来的轨和钮在下面,原生 slider 透明盖在上面只收手势。交过之后原型只是 r.disabled,样子不变 -->
+    <view class="est__r">
+      <view class="est__track"></view>
       <view class="est__thumb" style="left:calc((100% - 54rpx) * {{ratio}})"></view>
       <slider class="est__native" min="0" max="{{lastIndex}}" step="1" value="{{index}}" disabled="{{locked}}"
               block-size="28" bindchanging="onSlide" bindchange="onSlide" aria-label="估一个数，左右拖动" />
     </view>
 
-    <view class="acts" wx:if="{{!locked}}">
+    <!-- 原型交过之后「就猜这个」不撤(api.ok 只往卡尾加结果块):内嵌 750ms 后随 gk-won 一起收掉,整屏留在结果块上面;交过就不再接点按 -->
+    <view class="acts">
       <view class="sbtn2 pri {{submitting ? 'sbtn2--off' : ''}}" bindtap="onSubmit"
-            aria-role="button" aria-label="就猜这个" aria-disabled="{{submitting}}" hover-class="sbtn2--press" hover-stay-time="80">就猜这个</view>
+            aria-role="button" aria-label="就猜这个" aria-disabled="{{submitting || locked}}" hover-class="{{locked ? 'none' : 'sbtn2--press'}}" hover-stay-time="80">就猜这个</view>
     </view>
 
     <view class="gres pk-in {{gres.ok ? 'gres--ok' : 'gres--bad'}} {{gres.fade ? 'gres--fade' : ''}}" wx:if="{{gres}}" aria-role="status">
-      <view class="gmark {{gres.ok ? '' : 'gmark--no'}}" aria-label="{{gres.ok ? '正确' : '不对'}}">
-        <view class="gmark__ck" wx:if="{{gres.ok}}"></view>
-        <block wx:else><view class="gmark__x1"></view><view class="gmark__x2"></view></block>
-      </view>
+      <cy-gk-mark class="gmark-d" ok="{{gres.ok}}" size="big" />
       <view class="gres__t" wx:if="{{gres.t}}">{{gres.t}}</view>
       <view class="gres__t es__reveal" wx:if="{{gres.ok && result.reveal}}">{{result.reveal}}</view>
       <view class="sbtn2 pri" wx:if="{{gres.ok}}" bindtap="onClose" aria-role="button" aria-label="继续" hover-class="sbtn2--press" hover-stay-time="80">继续</view>

@@ -2,15 +2,15 @@
 @import "/pages/playkit/style/gk-kit.wxss";
 
 /* cy-playkit-mixer · 调音台(原型 games.css .mx / .mx__t / .mx__t i::after;gameskin 着色) */
-.mx__acts { margin-top: 0; }
+.mx__acts { margin-top: 7rpx; } /* ds-ok 原型 题目下距 14px 与 .acts 上距 18px 折叠成 18px;这里是 flex 列不折叠,27 + 7 */
 /* 播放 / 停止:边框三角和实心方块,不用字符 */
 .mx__mark { width: 0; height: 0; margin-right: 12rpx; border-style: solid; border-width: 11rpx 0 11rpx 18rpx; border-color: transparent transparent transparent currentColor; } /* ds-ok 字形三角 */
 .mx__mark--stop { width: 18rpx; height: 18rpx; border: 0; background: currentColor; }
 .mx {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 16rpx;
-  margin-top: 28rpx;
+  gap: 15rpx;
+  margin-top: 27rpx;   /* ds-ok 原型 .mx gap 8px / 14px */
 }
 .mx__t {
   position: relative;
@@ -22,10 +22,10 @@
   align-items: center;
   justify-content: flex-end;
   gap: 16rpx;
-  border-radius: var(--gk-tr);
+  border-radius: 31rpx;   /* ds-ok 原型 .mx__t 16px:四个外观都是这个值,不跟 --gk-tr(纸本 / 末世 / 城市量过) */
   background: var(--gk-tile);
   color: var(--gk-ink);
-  transition: opacity .25s ease, box-shadow .25s ease;
+  transition: transform var(--liq-out, .5s cubic-bezier(.3, 2, .45, 1));   /* 原型 .no 变淡 / .yes 绿圈都是即时的,只有按压回弹 */
 }
 /* 推子槽 8×96px + 推钮 24×14px(原型 i / i::after,推钮高度 --h = 30% + 17% × 序号) */
 .mx__f {
@@ -47,6 +47,13 @@
 .mx__t.yes { box-shadow: inset 0 0 0 4rpx var(--cy-color-status-success); }
 .mx__t.no { opacity: .35; }
 .mx__t--busy { opacity: .7; }
-.mx__press { opacity: .85; }
+/* 按下:像一滴水被挤扁,松手回弹过冲(原型 spring.js,时长曲线由台面给 --liq-in / --liq-out) */
+.mx__press { transform: scale(.93, .9); transition: transform var(--liq-in, .14s cubic-bezier(.2, .8, .3, 1)); }
+/* 「播放这一段」是整行宽钮(原型 322px > 200px):按下 .975 / .96(原型 spring.js LIQ_PRESS) */
+.mx__acts .sbtn2--press { transform: scale(.975, .96); }
 .mx__cap { color: var(--gk-mute); }
 .mx--reduced .mx__t { transition: none; }
+.mx--reduced .mx__press { transform: none; }
+
+/* 结果记号:点阵显出的 ✓ / ✗(gk-mark = 原型 ditherCheck / ditherCross),外距同原型 .gmark--d 4px 0 10px */
+.gres__m { margin: 8rpx 0 19rpx; } /* ds-ok 原型 4px 0 10px */

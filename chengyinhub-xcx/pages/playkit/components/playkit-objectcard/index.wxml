@@ -1,10 +1,12 @@
 <!-- 拍物成卡(2026-12-07 取景照原型 web/src/world/games.js KIT.objectCard = photoCheck({card:true}) 的弹出取景:
-     顶上一张大圆角取景卡(卡内左上题目、右上关闭、四角取景框、底部「取景中 / 已拍下」小签),卡下一句要求,
-     最底一条栏:左「从相册选」· 中快门;按下之后绿色液体涨满整屏「生成藏品卡」等服务端(wash.wxs,同拍照审核)。
+     顶上一张大圆角取景卡(卡内左上题目、右上关闭、四角取景框、底部「取景中 / 已拍下」小签),从上面弹簧落下;
+     最底一条栏(栏上一句要求):左「从相册选」· 中快门 · 右「跳过拍照」;拍下后照片闪一下定格,栏换成「重拍 · 提交 · 跳过拍照」;
+     点「提交」之后绿色液体涨满整屏「生成藏品卡」等服务端(wash.wxs,同拍照审核)。
      出卡之后照旧是点阵散掉、物品上移 + 信息卡(施工文档第四版 §3.1 §3.2),末尾一块原型的结果:绿勾「藏品卡已收进背包」+ AI 生成 + 继续。
      判定全在服务端:这里只拍、只报临时路径(bind:shoot),回来的结果由页面经 kit 属性送回。 -->
 <wxs module="wash" src="../../utils/wxs/wash.wxs" />
 <view class="oc {{reducedMotion ? 'oc--reduced' : ''}}" wx:if="{{show}}">
+  <view class="oc__dim {{phase === 'cam' || phase === 'taken' || phase === 'proc' ? 'is-on' : ''}}" aria-hidden="true"></view>
   <view class="oc__sheet" style="top:{{topSafe}}px">
     <canvas type="2d" id="ocStage" class="oc__stage"></canvas>
 
@@ -14,31 +16,38 @@
       <view class="oc__sub" wx:if="{{sub}}">{{sub}}</view>
     </view>
 
-    <view class="oc__vf" wx:if="{{phase === 'cam' || phase === 'proc' || phase === 'retry' || phase === 'note' || (phase === 'reveal' && !shotHidden)}}">
-      <camera wx:if="{{phase === 'cam' && camOn}}" class="oc__live" device-position="back" flash="off" binderror="onCamError"></camera>
+    <view class="oc__vf {{vfIn ? 'is-in' : ''}}" wx:if="{{phase === 'cam' || phase === 'taken' || phase === 'proc' || phase === 'retry' || phase === 'note' || (phase === 'reveal' && !shotHidden)}}">
+      <camera wx:if="{{phase === 'cam' && camOn && camReady}}" class="oc__live" device-position="back" flash="off" binderror="onCamError"></camera>
+      <view wx:elif="{{phase === 'cam' && camOn}}" class="oc__live" aria-hidden="true"></view>
       <view wx:elif="{{phase === 'cam'}}" class="oc__live oc__live--off">相机无法打开，可以从相册选一张</view>
-      <image wx:else class="oc__live {{phase === 'retry' || phase === 'note' ? 'is-dim' : ''}}" src="{{shot}}" mode="aspectFill"
+      <image wx:else class="oc__live oc__shot {{snap ? 'is-snap' : ''}} {{phase === 'retry' || phase === 'note' ? 'is-dim' : ''}}" src="{{shot}}" mode="aspectFill"
              aria-role="img" aria-label="刚拍的照片" />
       <view class="oc__shade" wx:if="{{phase !== 'reveal'}}" aria-hidden="true"></view>
-      <view class="oc__c" wx:if="{{phase === 'cam'}}" aria-hidden="true"></view>
+      <view class="oc__c {{phase === 'cam' ? '' : 'is-off'}}" wx:if="{{phase === 'cam' || phase === 'taken'}}" aria-hidden="true"></view>
       <view class="oc__tag" wx:if="{{phase !== 'reveal'}}" aria-hidden="true">{{phase === 'cam' ? '取景中' : '已拍下'}}</view>
       <view class="oc__ttl" wx:if="{{phase !== 'reveal'}}">{{head}}</view>
-      <view class="oc__x" wx:if="{{phase === 'cam' || phase === 'retry'}}" bindtap="onClose" aria-role="button" aria-label="先不拍，回到故事"
-            hover-class="oc--press" hover-stay-time="80"><cy-icon name="close" size="32" /></view>
+      <view class="oc__x" wx:if="{{phase === 'cam' || phase === 'taken' || phase === 'retry'}}" bindtap="onClose" aria-role="button" aria-label="先不拍，回到故事"
+            hover-class="oc--press" hover-stay-time="80"><cy-icon name="close" size="42" /></view>
     </view>
 
     <!-- 卡下一句:取景时是要求(原型 d.req 缺省句),没过 / 收尾时是那一句理由 -->
-    <view class="oc__req" wx:if="{{phase === 'cam'}}">拍一件东西，比如一把钥匙、一张旧票</view>
-    <view class="oc__req" wx:elif="{{(phase === 'retry' || phase === 'note') && sub}}">{{sub}}</view>
+    <view class="oc__req oc__box {{vfIn ? 'is-in' : ''}}" wx:if="{{phase === 'cam' || phase === 'taken'}}">拍一件东西，比如一把钥匙、一张旧票</view>
+    <view class="oc__req oc__req--why" wx:elif="{{(phase === 'retry' || phase === 'note') && sub}}">{{sub}}</view>
 
-    <!-- 底栏(原型 .pv__bar):左「从相册选」· 中快门 -->
-    <view class="oc__bar" wx:if="{{phase === 'cam' || phase === 'retry'}}">
-      <view class="oc__lnk oc__bar-cell" bindtap="onAlbum" aria-role="button" aria-label="从相册选" hover-class="oc--press" hover-stay-time="80">从相册选</view>
-      <view class="oc__shutter {{busy ? 'is-busy' : ''}}" bindtap="onShutter" aria-role="button"
-            aria-label="{{phase === 'retry' ? '再拍一张' : '拍下'}}" hover-class="oc--press" hover-stay-time="80">
+    <!-- 底栏(原型 .pv__bar 三栏):取景 = 从相册选 · 72px 快门 · 跳过拍照;拍下 = 重拍 · 提交 · 跳过拍照 -->
+    <view class="oc__bar oc__box {{vfIn ? 'is-in' : ''}} gk-skin {{phase === 'retry' ? '' : 'oc__bar--cam'}} {{reducedMotion ? 'pk--reduced' : ''}}" wx:if="{{phase === 'cam' || phase === 'taken' || phase === 'retry'}}">
+      <view class="oc__bar-cell">
+        <view wx:if="{{phase === 'taken'}}" class="sbtn2 oc__again" bindtap="onRetake" aria-role="button" aria-label="重拍" hover-class="oc__btn--press" hover-stay-time="80">重拍</view>
+        <view wx:else class="oc__lnk" bindtap="onAlbum" aria-role="button" aria-label="从相册选" hover-class="oc__btn--press" hover-stay-time="80">从相册选</view>
+      </view>
+      <view wx:if="{{phase === 'taken'}}" class="sbtn2 pri oc__go" bindtap="onSubmit" aria-role="button" aria-label="提交这张" hover-class="oc__btn--press" hover-stay-time="80">提交</view>
+      <view wx:else class="oc__shutter {{busy ? 'is-busy' : ''}}" bindtap="onShutter" aria-role="button"
+            aria-label="{{phase === 'retry' ? '再拍一张' : '拍下'}}" hover-class="oc__shutter--press" hover-stay-time="80">
         <view class="oc__shutter-in"></view>
       </view>
-      <view class="oc__bar-cell"></view>
+      <view class="oc__bar-cell oc__bar-cell--r">
+        <view class="oc__lnk oc__lnk--skip" bindtap="onClose" aria-role="button" aria-label="跳过拍照，回到故事" hover-class="oc__btn--press" hover-stay-time="80">跳过拍照</view>
+      </view>
     </view>
 
     <image wx:if="{{objSrc}}" class="oc__obj" src="{{objSrc}}" mode="aspectFit" aria-role="img" aria-label="{{cardView.title}}" />
@@ -67,7 +76,7 @@
       <view class="oc__saved" wx:if="{{cardView.generating}}">3D 生成中，稍后在藏品册里转着看</view>
       <!-- 原型 api.ok + .aicard:绿勾、一句、AI 生成标识、继续 -->
       <view class="gres pk-in gres--ok" aria-role="status">
-        <view class="gmark" aria-label="正确"><view class="gmark__ck"></view></view>
+        <cy-gk-mark class="gres__m" ok="{{true}}" size="big" />
         <view class="gres__t">藏品卡已收进背包</view>
         <view class="oc__ai"><text class="oc__ai-b">AI 生成</text><text>藏品卡由 AI 根据你的照片生成</text></view>
         <view class="sbtn2 pri {{pillReady ? '' : 'sbtn2--off'}}" bindtap="onPill" aria-role="button" aria-label="继续" hover-class="sbtn2--press" hover-stay-time="80">继续</view>
@@ -82,12 +91,11 @@
 </view>
 
 <!-- 绿色液体扫屏(原型 liquidWash '生成藏品卡'):快门之后整屏涨绿等服务端,回执到了淡出。WXS 弹簧,只动 transform / opacity -->
-<view wx:if="{{show}}" class="pcw" change:on="{{wash.run}}" on="{{phase === 'proc' ? 1 : 0}}" data-rm="{{reducedMotion ? 1 : 0}}" aria-hidden="true">
+<view wx:if="{{show}}" class="pcw {{reducedMotion ? 'pcw--reduced' : ''}}" change:on="{{wash.run}}" on="{{phase === 'proc' ? 1 : 0}}" data-rm="{{reducedMotion ? 1 : 0}}" aria-hidden="true">
   <view class="pcw__fill"></view>
-  <view class="pcw__c">
-    <view class="oc__spin" style="{{spinStyle}}" aria-hidden="true">
-      <view wx:for="{{spokes}}" wx:key="*this" class="oc__spoke" style="transform:rotate({{item * 45}}deg);opacity:{{0.25 + item * 0.1}}"></view>
-    </view>
+  <view class="pcw__dots {{phase === 'proc' ? 'is-on' : ''}}"></view>
+  <view class="pcw__c {{phase === 'proc' ? 'is-on' : ''}}">
+    <view class="oc__spin" style="{{spinStyle}}" aria-hidden="true"></view>
     <text class="pcw__t">生成藏品卡</text>
   </view>
 </view>

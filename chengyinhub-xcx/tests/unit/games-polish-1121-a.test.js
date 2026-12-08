@@ -46,7 +46,8 @@ test('翻卡:牌堆有自己的高度,不塌(以前只剩「换一张 / 就这�
   assert.ok(Number((deck.match(/height:\s*(\d+)rpx/) || [])[1]) >= 450, '.rd2 自带牌堆高度');
   assert.doesNotMatch(deck, /position:\s*absolute/);
   assert.ok(!/\.dk__actbtn\b/.test(css), '滑动提示按钮已删(按钮,不要滑动 → 点牌即翻)');
-  assert.match(kit('random', 'wxml'), /<view class="sub c" wx:if="\{\{picked < 0\}\}">点一张翻开<\/view>/, '扇面提示字是玩法卡的 .sub(读 --gk-mute)');
+  // 2026-12-08 proto/kitsA:原型 KIT.random 这行提示翻开后也留着(结果块排在它下面),不再随 picked 收起
+  assert.match(kit('random', 'wxml'), /<view class="sub c">点一张翻开<\/view>/, '扇面提示字是玩法卡的 .sub(读 --gk-mute)');
 });
 
 test('分支剧情:选项字不再用 var(--bg) 压在墨色块上(预览里底色透明 → 一排空白框)', () => {
@@ -55,8 +56,10 @@ test('分支剧情:选项字不再用 var(--bg) 压在墨色块上(预览里底�
     assert.doesNotMatch(rule(css, sel), /color:\s*var\(--(bg|pk-embed-bg)\b/, sel);
   }
   assert.doesNotMatch(rule(css, '.br__opts'), /background:\s*var\(--ink\)/);
-  assert.match(rule(css, '.br__opt'), /color:\s*var\(--sub\)/);
-  assert.match(rule(css, '.br__opt.is-on'), /color:\s*var\(--ink\)/);
+  // 2026-12-08 第二轮:选项字的生效值一直是后写那条的 --gk-ink(原型 .opt 墨色);前面那条 var(--sub) 早被盖住,这次作为死声明清掉了 —— 改钉生效的那条
+  assert.match(css, /\.br__opt \{[^}]*background: var\(--gk-tile\); color: var\(--gk-ink\);/);
+  // 2026-12-08 改:选中行照原型 .opt.sel = 高亮底 + 高亮上的字(--gk-hi / --gk-on,gk-looks 逐外观给,不读 --bg);被盖住的旧墨色规则已删
+  assert.match(css, /\.br__opt\.is-on \{ background: var\(--gk-hi\); color: var\(--gk-on\);/);
   assert.match(kit('branch', 'wxml'), /<view class="br__t">\{\{item\.t\}\}<\/view>/);
 });
 

@@ -10,8 +10,10 @@ test('预测「不选，继续」之后:卡面不再说「转到想选的那张�
   const wxml = read('pages/playkit/components/playkit-predict/index.wxml')
   // 2026-12-07 kitsB:原型 KIT.predict 一列选项 + 「就选它」(.sbtn2.pri),没有转盘提示行(业主「与 HTML 完全一致」)
   assert.doesNotMatch(wxml, /转到想选的那张/)
-  assert.match(wxml, /<view class="acts" wx:elif="\{\{!committed && !skipped\}\}">/)
-  assert.match(wxml, /<view class="opts" wx:if="\{\{!\(closed && !myOptionKey\) && !skipped\}\}">/)
+  // 2026-12-08 proto/kitsA:原型押定之后「就选它」不撤(结果块排在它下面),所以条件里不再有 !committed;「不选，继续」之后(skipped)照旧不出
+  assert.match(wxml, /<view class="acts" wx:elif="\{\{!skipped && !\(committed && revealKind && revealKind !== 'wait'\)\}\}">/)
+  // 2026-12-08 proto/kitsA:选项组上多了「答对记号」单项皮肤的 gkAns 绑定
+  assert.match(wxml, /<view class="opts \{\{gkAns\}\}" wx:if="\{\{!\(closed && !myOptionKey\) && !skipped\}\}">/)
   const js = read('pages/playkit/components/playkit-predict/index.js')
   assert.match(js, /skipped: \{ type: Boolean, value: false \}/)
   assert.match(js, /if \(this\.data\.committed \|\| this\.data\.closed \|\| this\.data\.skipped\) return;/)

@@ -1,17 +1,20 @@
-<!-- 玩法正文:整屏(半屏 cy-sheet)与内嵌(故事流原位)两处 include 同一份,不复制。 -->
-  <view class="mc {{reducedMotion ? 'mc--reduced' : ''}}">
+<!-- 玩法正文:整屏(半屏 cy-sheet)与内嵌(故事流原位)两处 include 同一份,不复制。
+     2026-12-08 原型 music.js KIT.musiccorner 一比一:眉标 + 题 + 播放器(圆钮 / 曲名 + 「治愈音乐角」/ 波形即进度 / 两端时间)
+     + 居中一句说明 + 「继续」主钮(按过播放才亮)。原型没有波形下面那条进度条,已撤。内嵌时这一块就是原型 .gk--inline 那张卡(--gkb-* 由故事流给)。 -->
+  <view class="mc gk-skin {{gkLook ? 'mc--look ' + gkLook : ''}} {{reducedMotion ? 'mc--reduced' : ''}}">
+    <view class="mc__ic gk-badge gk-badge--qa" aria-hidden="true"><view class="gk-badge__i"></view></view>
     <view class="mc__head">
-      <view class="pk-eyebrow">{{eyebrow}}</view>
+      <view class="mc__k">{{eyebrow}}</view>
       <view wx:if="{{arrived}}" class="pk-pill pk-pill--ok"><cy-icon name="pin" size="24" /><text>到点</text></view>
     </view>
-    <view class="pk-title">{{title}}</view>
+    <view class="mc__title">{{title}}</view>
 
     <view class="mc__player">
       <view class="mc__play" bindtap="onToggle"
             aria-role="button" aria-label="{{playing ? '暂停店主的歌单' : '播放店主的歌单'}}"
-            hover-class="cy-pressed" hover-stay-time="80">
-        <cy-icon wx:if="{{!playing}}" name="play" size="40" />
-        <!-- 图标册里没有 pause:两根竖杠是几何图元不是图标,不伪造一个矢量塞进 cy-icon -->
+            hover-class="mc__play--press" hover-stay-time="80">
+        <view wx:if="{{!playing}}" class="mc__tri" aria-hidden="true"></view>
+        <!-- 两根竖杠是几何图元不是图标,不伪造一个矢量塞进 cy-icon -->
         <view wx:else class="mc__pause" aria-hidden="true">
           <view class="mc__pause-bar"></view>
           <view class="mc__pause-bar"></view>
@@ -23,7 +26,7 @@
           <text class="mc__sub">治愈音乐角</text>
         </view>
         <view class="mc__wave">
-          <view class="mc__bar {{playing && litBars > 0 && index === litBars - 1 ? 'mc__bar--at' : (index < litBars ? 'mc__bar--on' : '')}}"
+          <view class="mc__bar {{playing && index === litBars ? 'mc__bar--at' : (index < litBars ? 'mc__bar--on' : '')}}"
                 wx:for="{{bars}}" wx:key="*this"
                 style="height:{{item || 16}}rpx"></view>
         </view>
@@ -31,10 +34,10 @@
       </view>
     </view>
 
-    <view class="pk-desc pk-desc--dim">{{hint}}</view>
-    <view class="mc__track">
-      <view class="mc__track-fill" style="width:{{percent || 0}}%"></view>
-    </view>
-    <!-- 音乐角不判定通关、一出来就可继续:没有这颗按钮时玩家只能下拉关面板才走得了(实走 A25) -->
-    <cy-btn class="mc__cta" variant="secondary" bindtap="onClose">继续</cy-btn>
+    <!-- 原型这句是玩法自己的固定说明(.sub.c),不是作者内容;页面还在传的旧句(playkit-view.js「坐下来，听完这一首」)不再显示 -->
+    <view class="mc__hint">{{defaultHint}}</view>
+    <!-- 音乐角不判定通关:原型「继续」按过一次播放就亮(没有这颗按钮时玩家只能下拉关面板才走得了,实走 A25) -->
+    <view class="mc__go {{canGo ? '' : 'mc__go--off'}}" bindtap="onGo"
+          aria-role="button" aria-label="继续" aria-disabled="{{!canGo}}"
+          hover-class="{{canGo ? 'mc__go--press' : 'none'}}" hover-stay-time="80">继续</view>
   </view>

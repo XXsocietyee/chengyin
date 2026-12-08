@@ -89,7 +89,8 @@ test('2) 翻卡卡面眉标读玩法卡的次级色,不再是近白字配近白�
   const css = read('pages/playkit/components/playkit-random/index.wxss');
   const tag = rule(css, '.dk__tag');
   assert.doesNotMatch(tag, /--lk-bg|--pk-embed-accent/, '这两个在试玩里都是近白');
-  assert.match(tag, /color: var\(--gk-mute\)/);
+  // 2026-12-08 proto/kitsA:原型牌面逐外观换色(gameskin.css:226-233),眉标色先读 --gk-rd-tag,没给仍是 --gk-mute
+  assert.match(tag, /color: var\(--gk-rd-tag, var\(--gk-mute\)\)/);
 });
 
 test('2) 翻卡有正文就把这句写在卡面上,标题退成眉标', () => {
@@ -159,7 +160,8 @@ test('3) 找东西组件按带 found 的 targets 画绿圈、计数,全找到出
   comp.data.targets = [{ id: 'a', label: '钥匙', found: true, x: 20, y: 20 }, { id: 'b', label: '茶杯' }];
   obs.call(comp, true);
   assert.equal(begun, 1, '命中不重开一局');
-  assert.deepEqual(comp.data.rings, [{ id: 'fa', x: 20, y: 20, ok: true, gone: false }]);
+  // 2026-12-08 proto/kitsA:没中的圈按原型 700ms 整圈收走、不再淡出,圈上不带 gone 字段
+  assert.deepEqual(comp.data.rings, [{ id: 'fa', x: 20, y: 20, ok: true }]);
   assert.equal(comp.data.foundCount, 1);
   assert.equal(comp.data.gres, null);
   comp.data.targets = [{ id: 'a', label: '钥匙', found: true, x: 20, y: 20 }, { id: 'b', label: '茶杯', found: true, x: 45, y: 65 }];

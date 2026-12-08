@@ -19,10 +19,9 @@ const RULES = [
   ['pages/playkit/components/playkit-photocheck/index.wxss', [], ['.pc__verdict--no']],
   ['pages/playkit/components/playkit-hangman/index.wxss', ['.hm__cell.is-ok', '.hm__fb'], ['.hm__in.is-wrong', '.hm__err']],
   ['pages/playkit/style/letter-pool.wxss', ['.lp__slot.is-ok'], ['.lp__slot.is-wrong']],
-  ['pages/playkit/components/playkit-match/index.wxss', ['.ma__anchor.is-right, .ma__line.is-right', '.ma__fb.is-ok'], ['.ma__fb.is-no']],
-  ['pages/playkit/components/playkit-sort/index.wxss', ['.so__row.is-right .so__no', '.so__fb.is-ok'], ['.so__fb.is-no']],
-  ['pages/playkit/components/playkit-classify/index.wxss', ['.cf__fb.is-ok'], ['.cf__fb.is-no']],
-  ['pages/playkit/components/playkit-accusation/index.wxss', [], ['.ac__end--bad .ac__vt', '.ac__err']],
+  // 2026-12-08 kitsA 原型对齐:排序 / 连线 / 分类的结果句是原型 .gres__t(对错都是墨色字),指认的大字和指错那行也是墨色;
+  // 绿 / 红只落在点阵 ✓ / ✗(gk-mark,写死 #34C759 / #FF3B30,不随外观变)和原型写死的红底上,所以这四个玩法不再断言文字色
+  ['pages/playkit/components/playkit-sort/index.wxss', ['.so__row.is-right .so__no'], []],
   // 2026-12-07 kitsB:原型 KIT.hidden 命中是 .hd__ring.ok 绿圈,没有点 / 清单(业主「与 HTML 完全一致」)
   ['pages/playkit/components/playkit-hidden/index.wxss', ['.hd__ring--ok'], []],
   // 2026-12-08 kitsB: 原型 KIT.typeIn 判对走 gameApi.ok —— 绿色在点阵勾记号(gk-mark)上,那一句是墨色 .gres__t;绿字 .ti__done 撤掉
