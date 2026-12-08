@@ -148,7 +148,7 @@ Component({
       .catch(() => toast('没能保存，请允许保存到相册')); },
     shareCard() {
       if (typeof wx.showShareImageMenu !== 'function') { toast('先保存到相册再发吧'); return; }
-      this._image().then((path) => wx.showShareImageMenu({ path, fail() {} }))
+      this._image().then((path) => { this._buzz(); wx.showShareImageMenu({ path, fail() {} }); })   // 原型 share:vibrate(10)
         .catch(() => toast('卡片没画出来，稍后再试'));
     },
     walkAnother() {

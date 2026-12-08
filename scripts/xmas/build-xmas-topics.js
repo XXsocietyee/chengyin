@@ -48,6 +48,7 @@ const OUT_SQL = path.join(ROOT, 'sql', 'draft_20261207_xmas_tree_hunt_31_topics.
 const OUT_CLIENT = path.join(ROOT, 'chengyinhub-xcx', 'subpackageJourney', 'data', 'xmas-tree-hunt.js');
 const OUT_BOOK = path.join(ROOT, 'chengyinhub-xcx', 'subpackageJourney', 'pages', 'xmas', 'xmas-book.js');
 const OUT_ENTRY = path.join(ROOT, 'chengyinhub-xcx', 'subpackageRoam', 'utils', 'xmas-entry.js');
+const OUT_TICKET = path.join(ROOT, 'chengyinhub-xcx', 'pages', 'topic', 'utils', 'xmas-ticket.js');
 const OUT_PLAY = path.join(ROOT, 'chengyinhub-xcx', 'pages', 'play', 'utils', 'xmas-topics.js');
 const OUT_CREDITS = path.join(ASSET_DIR, 'CREDITS.md');
 const OUT_MANIFEST = path.join(ROOT, 'docs', 'handoff', 'xfer-20261207-oss-manifest-xmas.json');
@@ -510,6 +511,21 @@ function buildEntry(data, routes) {
     + 'module.exports = { isXmasTopic: (id) => SET.has(String(id)), line: E.line, cover: E.cover, url: E.url, ids: E.ids }\n';
 }
 
+/* AU-03:首页票夹(pages/topic 分包)的季节票数据 —— 原型 xmasgame.js homeExtras。分包之间不能互相 require,所以单独一份;
+   票只在任一圣诞主题上架(出现在 /api/topic/list)时才该显示,判断用 isXmasTopic。票面由票夹页画。 */
+function buildTicket(data, routes) {
+  const ids = routes.map((b) => b.T), cs = data.trees.cities, c0 = cs[0], bg = (c0.bgs || [])[0];
+  const body = { ids, name: '圣诞寻树', no: 'No.000', lookName: '圣诞 · 限时', city: cs.length + ' 城',
+    routeLine: cs.length + ' 座城 · ' + routes.length + ' 条散步路线',
+    subtitle: '准备好了吗？在热闹的城市里，一起走进狄更斯的《圣诞颂歌》：吝啬的万斯、马利的鬼魂、三个圣诞幽灵。从一棵圣诞树走到另一棵，每到一处，故事往下讲一段。',
+    stats: [[cs.length, '座城'], [cs.reduce((n, c) => n + c.trees.length, 0), '棵树'], ['免费', '多数'], ['圣诞', '外观']],
+    live: '12 月限定 · 适合全家一起逛', goLabel: '去选城市', cover: bg ? ossUrl(imgRel(bg.file)) : plateUrl(PLATES.cover), url: '/subpackageJourney/pages/xmas/index' };
+  return '/* 圣诞寻树 · 首页票夹的季节票(原型 homeExtras)。scripts/xmas/build-xmas-topics.js 生成,勿手改。 */\n'
+    + 'const T = ' + JSON.stringify(body) + '\n'
+    + 'const SET = new Set(T.ids.map(String))\n'
+    + 'module.exports = Object.assign({ isXmasTopic: (id) => SET.has(String(id)) }, T)\n';
+}
+
 function buildPlayTopics(routes) {
   const byId = {};
   routes.forEach((b) => {
@@ -559,6 +575,7 @@ function build() {
       [OUT_BOOK, buildBook(data)],
       [OUT_ENTRY, buildEntry(data, routes)],
       [OUT_PLAY, buildPlayTopics(routes)],
+      [OUT_TICKET, buildTicket(data, routes)],
       [OUT_CREDITS, buildCredits(data)],
       [OUT_MANIFEST, buildManifest(data)],
     ],
