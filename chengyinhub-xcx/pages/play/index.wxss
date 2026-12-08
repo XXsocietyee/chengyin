@@ -2383,7 +2383,8 @@ page { background: var(--cy-color-bg-page); }
    正文从 300px 起;上 150→250px、下 80px 用遮罩渐隐(代替纯色顶带);段落 16px/1.9、墨色 86%、段距 22px;章节图出血 30px、4:3、下沿 30% 渐隐 */
 .chfull.is-proto .chfull__cap { display: none; }
 .chfull.is-proto .chfull__scroll { -webkit-mask-image: linear-gradient(transparent 0, transparent 227rpx, #000 377rpx, #000 calc(100% - 135rpx), transparent); mask-image: linear-gradient(transparent 0, transparent 227rpx, #000 377rpx, #000 calc(100% - 135rpx), transparent); } /* ds-ok 原型 v4.css .rd 遮罩终值 118 / 196 / 70px */
-.chfull.is-proto { --chfull-kit-top: 385rpx; } /* ds-ok kitsB r2:滚到玩法卡时卡顶离屏顶 200px(原型 games.js playStop 的 y - 200;再靠上会进上面那段渐隐遮罩 196px) */
+.chfull.is-proto { --chfull-kit-top: 350rpx; } /* ds-ok kitsB r3:滚到玩法卡时卡框顶离屏顶 220px(原型 rd.scrollTo(card.offsetTop - 220);块顶 = 卡框顶 - 自己那 64rpx 上内边距),落在渐隐遮罩终点 377rpx 之下 */
+.chfull .chfull__para--kit.st-line { transform: none; } /* kitsB r3:玩法块不做「缩着浮入」—— 块内锚点跟着缩放 / 位移走,scroll-into-view 量到的位置比落定后低一百多 px,卡顶就被顶进顶栏渐隐里(games-r4 第 1 条);淡入照旧 */
 .chfull.is-proto .chfull__pad:first-child { height: 435rpx; } /* 原型 v4.css .rd__in padding-top:58%(390 宽 = 226px) */
 .chfull.is-proto .chh { display: flex; flex-direction: column; margin: 0 58rpx 65rpx; }
 .chfull.is-proto .ch-route { margin: -27rpx 58rpx 65rpx; }
