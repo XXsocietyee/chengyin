@@ -2447,17 +2447,27 @@ page { background: var(--cy-color-bg-page); }
 .radar__img{ position:absolute; left:0; top:0; width:100%; height:100%; border-radius:50%; } /* parity2 原型雷达:烘图底图 + 这一段 + 下一站 + 我(utils/flat-map.js) */
 /* parity2 出发前按钮按外观(原型 world.css .b.pri / .b.ghost + 各外观覆盖,值取原型计算样式) */
 .look--paper .st-intro--brief .st-intro__go{ background:var(--lk-ink, #2E2416); color:var(--lk-bg, #E4D0A6); } /* ds-ok 原型纸本:墨色底 + 纸色字 */
-.look--paper .st-intro--brief .st-intro__ghost{ background:rgba(255,255,255,.42); color:var(--lk-ink, #2E2416); } /* ds-ok 原型纸本 ghost */
+.look--paper .st-intro--brief .st-intro__ghost{ background:rgba(255,255,255,.42); color:var(--lk-mute, #47381F); } /* ds-ok 原型纸本 ghost:games.css:407 底 + world.css:609 字色 = --mute(不是墨色) */
+.look--paper.look-palette--default .st-intro--brief .st-intro__ghost{ background:transparent; } /* ds-ok 原型 games.css:407 :not([data-pal=default]) —— 乌金笺上 ghost 无底 */
 .look--paper .st-intro--brief .play-back{ background:rgba(255,252,244,.7); color:var(--lk-ink, #2E2416); } /* ds-ok 原型纸本 .cb */
 .look--cyber .st-intro--brief .st-intro__go, .look--cyber .st-intro--brief .st-intro__ghost{ border-radius:0; clip-path:polygon(0 0, calc(100% - 9px) 0, 100% 9px, 100% 100%, 9px 100%, 0 calc(100% - 9px)); } /* 原型城市切角 */
 .look--cyber .st-intro--brief .st-intro__go{ color:#000000; } /* ds-ok */
-.look--cyber .st-intro--brief .play-back{ border-radius:0; background:rgba(25,240,255,.1); clip-path:polygon(0 0, calc(100% - 9px) 0, 100% 9px, 100% 100%, 9px 100%, 0 calc(100% - 9px)); } /* ds-ok 原型城市 .cb */
+.look--cyber .st-intro--brief .play-back{ border-radius:0; background:rgba(25,240,255,.1); clip-path:polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 8px 100%, 0 calc(100% - 8px)); } /* ds-ok 原型城市 .cb(切角 8px;按钮才是 9px) */
 /* parity2 出发前:末世(非雾天)文字后压一层原型 .brief::before 渐变;城市用街景静帧(原型 World cyber) */
-.look--survival:not(.look-palette--white) .st-intro--brief::before{ content:""; position:absolute; left:0; top:0; right:0; bottom:0; background:linear-gradient(rgba(8,14,24,0) 20%, rgba(8,14,24,.5) 45%, rgba(8,14,24,.5) 100%); pointer-events:none; } /* ds-ok 原型定值 */
-.look--survival:not(.look-palette--white) .st-intro--brief .st-intro__body, .look--survival:not(.look-palette--white) .st-intro--brief .st-intro__acts{ z-index:1; } /* ds-ok 原型定值 */
-.look--survival:not(.look-palette--white) .st-intro--brief .st-intro__body{ text-shadow:0 1px 2px rgba(6,12,22,.85), 0 0 10px rgba(6,12,22,.75); } /* ds-ok 原型 */
-.st-intro__credit{ position:absolute; left:0; right:0; bottom:8px; text-align:center; font-size:9.5px; color:rgba(255,255,255,.5); } /* ds-ok 原型 .cin__credit */
+.look--survival:not(.look-palette--white) .st-intro--brief::before{ content:""; position:absolute; left:0; top:0; right:0; height:110px; background:linear-gradient(rgba(8,14,24,.55), rgba(8,14,24,0)); pointer-events:none; } /* ds-ok 原型 games.css:894 末世顶栏窄遮罩(顶栏 52+44,上探 60 下探 14 ⇒ 屏顶到 110px);原型出发前屏没有 .brief 祖先,games.css:895 的整屏压暗与正文字影实际不生效,这里同样不画 */
+.look--survival .st-intro--brief::after{ content:""; position:absolute; left:0; top:0; right:0; bottom:0; background:linear-gradient(180deg, rgba(255,255,255,.06), rgba(255,255,255,0) 40%); pointer-events:none; } /* ds-ok 原型 world.css:90 .brief__glass(只末世有) */
+.look--survival .st-intro--brief .st-intro__body, .look--survival .st-intro--brief .st-intro__acts{ z-index:1; }
+.look--survival:not(.look-palette--white) .st-intro--brief .st-intro__top{ text-shadow:0 1px 2px rgba(6,12,22,.85), 0 0 10px rgba(6,12,22,.75), 0 0 24px rgba(6,12,22,.5); } /* ds-ok 原型 games.css:893 .tophd__t */
+.st-intro__credit{ position:absolute; left:24px; right:24px; bottom:calc(22px + env(safe-area-inset-bottom)); z-index:3; text-align:center; font-size:10px; line-height:1.35; letter-spacing:.01em; color:rgba(255,255,255,.72); text-shadow:0 1px 3px rgba(0,0,0,.9); pointer-events:none; } /* ds-ok 原型 city.css:5 .city__credit 逐值 */
 .look--cyber .st-intro--brief .st-intro__go, .look--cyber .st-intro--brief .st-intro__ghost{ border-radius:25px; } /* ds-ok 原型定值 */
+.st-intro--brief{ z-index:123; } /* ds-ok proto/home-1208:出发前整层压过页面上另一颗 z122 的默认返回钮(r2 截图里按外观换皮的返回钮被深色圆钮盖住) */
+/* proto/home-1208 出发前按钮(原型 world.css:606-616 / 920):主按钮字色按外观定值;按下 = scale(.96) .12s(.b:active),盖掉通用 .cy-pressed 的压暗 */
+.look--stardust .st-intro--brief .st-intro__go{ color:#1B1206; } /* ds-ok 原型 [data-look=stardust] .b.pri */
+.look--stardust.look-palette--white .st-intro--brief .st-intro__go{ color:#FFFFFF; } /* ds-ok 原型 world.css:920 */
+.look--survival .st-intro--brief .st-intro__go{ color:#1A1008; } /* ds-ok 原型 [data-look=survival] .b.pri */
+.st-intro--brief .st-intro__go, .st-intro--brief .st-intro__ghost{ transition:transform .12s; }
+.st-intro--brief .st-intro__go.cy-pressed, .st-intro--brief .st-intro__ghost.cy-pressed{ transform:scale(.96); opacity:1; }
+.cy-motion-reduced .st-intro--brief .st-intro__go.cy-pressed, .cy-motion-reduced .st-intro--brief .st-intro__ghost.cy-pressed{ transform:none; }
 .chfull__kit{ --gkb-pos:relative; --gkb-bottom:auto; --gkb-ov:visible; --gkb-pad:40rpx 36rpx; --gkb-r:var(--lk-r, 52rpx); --gkb-bg:var(--lk-card, rgba(255,255,255,.045)); --gkb-sh:0 36rpx 80rpx rgba(0,0,0,.28); --gkb-t:var(--cy-type-section-title); --gkb-tmb:28rpx; --gkb-tpb:0; --gkb-ic:flex; } /* ds-ok kitsB 挂钩:互动组玩法内嵌 = 原型 .gk--inline(20px 18px / 26px 圆角 / 卡底色 / 18px 题目 / 角标) */
 /* 章首入场(原型 mp.html .cin / intro.js)。18px→35rpx、10px→19rpx(×750/390)。只过渡 transform / opacity。hold 无过渡,arm 先挂上过渡,on 章名淡入,go 整块升起。 */
 .chfull.ch-cin .ch-cin__hide,
