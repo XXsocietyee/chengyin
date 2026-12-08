@@ -74,7 +74,50 @@ class ThemeLookTest
                 ThemeLook.normalize("{\"style\":\"SURVIVAL\",\"params\":{\"climate\":\"sand\"},\"times\":[\"dawn\",\"\",\"dusk\",\"\"]}"));
         assertThrows(IllegalArgumentException.class, () -> ThemeLook.normalize("{\"style\":\"SURVIVAL\",\"params\":{\"climate\":\"WINTER\"}}"));
         assertThrows(IllegalArgumentException.class, () -> ThemeLook.normalize("{\"style\":\"SURVIVAL\",\"times\":[\"NOON\",\"MIDNIGHT\"]}"));
-        assertThrows(IllegalArgumentException.class, () -> ThemeLook.normalize("{\"style\":\"PAPER\",\"times\":[\"NOON\"]}"));
+        // proto-1208 theme 车道:每章时间段放开到所有风格(原先只有末世,旧断言「纸本带 times 拒绝」改为接受)
+        assertEquals("{\"style\":\"PAPER\",\"params\":{},\"transition\":\"AUTO\",\"storyFont\":\"HAND\",\"times\":[\"NOON\"]}",
+                ThemeLook.normalize("{\"style\":\"PAPER\",\"times\":[\"NOON\"]}"));
+    }
+
+    /** proto-1208 theme 车道:每章天气 / 时段对所有风格开放,键序与小程序 serializeLook 一致(weathers 在 companion 之后、story 之前)。 */
+    @Test
+    void perChapterWeatherAndTimeForEveryStyle()
+    {
+        for (String style : new String[]{"STARDUST", "PAPER", "SURVIVAL", "CYBER"})
+        {
+            assertEquals("{\"style\":\"" + style + "\",\"params\":{},\"transition\":\"AUTO\",\"storyFont\":\"HAND\",\"times\":[\"DAWN\",\"\",\"NIGHT\"],\"weathers\":[\"\",\"SNOW\"]}",
+                    ThemeLook.normalize("{\"style\":\"" + style.toLowerCase() + "\",\"times\":[\"dawn\",\"\",\"night\",\"\"],\"weathers\":[\"\",\"snow\",\"\"]}"));
+        }
+        assertEquals("{\"style\":\"CYBER\",\"params\":{},\"transition\":\"AUTO\",\"storyFont\":\"HAND\",\"companion\":\"CAT\",\"weathers\":[\"RAIN\"],\"story\":{\"year\":1999}}",
+                ThemeLook.normalize("{\"story\":{\"year\":1999},\"weathers\":[\"rain\"],\"companion\":\"cat\",\"style\":\"CYBER\"}"));
+        assertEquals("{\"style\":\"CYBER\",\"params\":{},\"transition\":\"AUTO\",\"storyFont\":\"HAND\"}",
+                ThemeLook.normalize("{\"style\":\"CYBER\",\"weathers\":[\"\",\"\"]}"));
+        assertThrows(IllegalArgumentException.class, () -> ThemeLook.normalize("{\"style\":\"CYBER\",\"weathers\":[\"SAND\"]}"));
+        assertThrows(IllegalArgumentException.class, () -> ThemeLook.normalize("{\"style\":\"CYBER\",\"weathers\":\"RAIN\"}"));
+        StringBuilder many = new StringBuilder("{\"style\":\"CYBER\",\"weathers\":[");
+        for (int i = 0; i < 61; i++)
+        {
+            many.append(i == 0 ? "" : ",").append("\"\"");
+        }
+        assertThrows(IllegalArgumentException.class, () -> ThemeLook.normalize(many.append("]}").toString()));
+    }
+
+    /** proto-1208 theme 车道:圣诞只属于官方圣诞寻树主题 —— 作者新建 / 编辑不能选上,已是圣诞的主题可原样保存。 */
+    @Test
+    void creatorCannotPickXmasUnlessTopicAlreadyHasIt()
+    {
+        String xmas = "{\"style\":\"STARDUST\",\"palette\":\"XMAS\"}";
+        assertThrows(IllegalArgumentException.class, () -> ThemeLook.normalizeForCreator(xmas, null));
+        assertThrows(IllegalArgumentException.class, () -> ThemeLook.normalizeForCreator(xmas, ""));
+        assertThrows(IllegalArgumentException.class, () -> ThemeLook.normalizeForCreator(xmas, "{\"style\":\"STARDUST\",\"palette\":\"RED\"}"));
+        assertThrows(IllegalArgumentException.class, () -> ThemeLook.normalizeForCreator(xmas, "not json"));
+        String stored = "{\"style\":\"STARDUST\",\"params\":{},\"transition\":\"AUTO\",\"storyFont\":\"HAND\",\"palette\":\"XMAS\"}";
+        assertEquals(stored, ThemeLook.normalizeForCreator(xmas, stored));
+        // 其余配色与「不改 / 恢复默认」照常;已是圣诞的主题也可以换走
+        assertNull(ThemeLook.normalizeForCreator(null, stored));
+        assertEquals("", ThemeLook.normalizeForCreator(" ", null));
+        assertEquals("{\"style\":\"PAPER\",\"params\":{},\"transition\":\"AUTO\",\"storyFont\":\"HAND\",\"palette\":\"RED\"}",
+                ThemeLook.normalizeForCreator("{\"style\":\"PAPER\",\"palette\":\"RED\"}", stored));
     }
 
     @Test

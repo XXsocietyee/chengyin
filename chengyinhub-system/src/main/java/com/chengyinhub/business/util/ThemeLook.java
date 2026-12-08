@@ -24,7 +24,8 @@ import java.util.Set;
 public final class ThemeLook
 {
     private static final ObjectMapper JSON = new ObjectMapper();
-    private static final int MAX_LENGTH = 1024;
+    /** 每章时间段 + 每章天气各最多 60 章,放宽到 4096(proto-1208 theme 车道)。 */
+    private static final int MAX_LENGTH = 4096;
 
     /** 风格 → 参数 → 可选值。顺序即规范输出顺序。 */
     private static final Map<String, Map<String, Set<String>>> STYLES;
@@ -56,7 +57,7 @@ public final class ThemeLook
      *  XMAS = 第 5 种外观「圣诞」(星尘 + XMAS,业主 2026-12-06 决定 4),只允许配在星尘上。 */
     private static final Set<String> PALETTES = set("DEFAULT", "BLUE", "RED", "YELLOW", "WHITE", "XMAS");
     private static final String XMAS = "XMAS";
-    /** 末世每章的时间段,按章节顺序;空串 = 该章不设。 */
+    /** 每章的时间段,按章节顺序;空串 = 该章跟随主题时段(tod)。proto-1208 theme 车道起所有风格可配(原先只有末世)。 */
     private static final Set<String> TIMES = set("DAWN", "NOON", "DUSK", "NIGHT");
     private static final int MAX_TIMES = 60;
     /** 故事文字动效:作者选一种;不传 = 跟随风格(按风格的池子逐段轮换)。取值小写,与小程序 theme-look.js TEXT_FX 同口径。 */
@@ -73,7 +74,7 @@ public final class ThemeLook
     /** 陪伴角色,与小程序 play-companion.js KINDS 同口径(存大写);NONE = 不要;不传 = 跟随主题。 */
     private static final Set<String> COMPANIONS = set("NONE", "CAT", "POSTMAN", "CLOCK", "GRANDPA", "METER");
     private static final List<String> ROOT = Arrays.asList("style", "params", "transition", "storyFont", "palette", "map", "times", "textFx", "story",
-            "gate", "pop", "bag", "answer", "weather", "tod", "press", "intro", "companion");
+            "gate", "pop", "bag", "answer", "weather", "tod", "press", "intro", "companion", "weathers");
 
     private ThemeLook()
     {
@@ -205,33 +206,7 @@ public final class ThemeLook
         JsonNode times = node.path("times");
         if (!times.isMissingNode() && !times.isNull())
         {
-            if (!"SURVIVAL".equals(style) || !times.isArray() || times.size() > MAX_TIMES)
-            {
-                throw new IllegalArgumentException("章节时间段格式不正确");
-            }
-            ArrayNode list = JSON.createArrayNode();
-            int last = -1;
-            for (int i = 0; i < times.size(); i++)
-            {
-                String t = upper(times.get(i));
-                if (!t.isEmpty() && !TIMES.contains(t))
-                {
-                    throw new IllegalArgumentException("章节时间段不合法:" + t);
-                }
-                list.add(t);
-                if (!t.isEmpty())
-                {
-                    last = i;
-                }
-            }
-            if (last >= 0)
-            {
-                ArrayNode trimmed = out.putArray("times");
-                for (int i = 0; i <= last; i++)
-                {
-                    trimmed.add(list.get(i).asText());
-                }
-            }
+            chapterList(out, times, "times", TIMES, "章节时间段");
         }
         for (String key : SKIN_KEYS)
         {
@@ -245,6 +220,12 @@ public final class ThemeLook
         optional(out, node.path("press"), "press", PRESS, "按压效果");
         optional(out, node.path("intro"), "intro", INTRO, "开场云层");
         optional(out, node.path("companion"), "companion", COMPANIONS, "陪伴角色");
+        JsonNode weathers = node.path("weathers");
+        if (!weathers.isMissingNode() && !weathers.isNull())
+        {
+            // 每章天气:所有风格可配(末世按章覆盖配色的天气);与小程序 theme-look.js chapterLook 同口径
+            chapterList(out, weathers, "weathers", WEATHERS, "章节天气");
+        }
         JsonNode story = node.path("story");
         if (!story.isMissingNode() && !story.isNull())
         {
@@ -318,6 +299,71 @@ public final class ThemeLook
             throw new IllegalArgumentException(label + "不合法");
         }
         return v.asText().trim();
+    }
+
+    /**
+     * 创作者提交(新建 / 编辑主题)用:在 {@link #normalize} 之上再挡一条 —— 圣诞(palette XMAS)只属于官方 SQL 写入的
+     * 圣诞寻树主题,作者不能自己选上。库里这条主题已经是圣诞的(storedLookJson 带 XMAS)才允许继续保存圣诞。
+     *
+     * @param raw            本次上送的 look(null = 不改)
+     * @param storedLookJson 库里现有的 look_json;新建传 null
+     */
+    public static String normalizeForCreator(String raw, String storedLookJson)
+    {
+        String out = normalize(raw);
+        if (out != null && !out.isEmpty() && XMAS.equals(paletteOf(out)) && !XMAS.equals(paletteOf(storedLookJson)))
+        {
+            throw new IllegalArgumentException("圣诞外观只用于圣诞寻树主题");
+        }
+        return out;
+    }
+
+    /** look_json 里的 palette(大写);读不懂 / 没有 = 空串。 */
+    static String paletteOf(String lookJson)
+    {
+        if (lookJson == null || lookJson.trim().isEmpty())
+        {
+            return "";
+        }
+        try
+        {
+            JsonNode p = JSON.readTree(lookJson).path("palette");
+            return p.isTextual() ? p.asText().trim().toUpperCase(Locale.ROOT) : "";
+        }
+        catch (Exception e)
+        {
+            return "";
+        }
+    }
+
+    /** 按章节顺序的枚举数组(时间段 / 天气):空串 = 该章跟随主题;去掉末尾空串,全空则不写。 */
+    private static void chapterList(ObjectNode out, JsonNode arr, String key, Set<String> allowed, String label)
+    {
+        if (!arr.isArray() || arr.size() > MAX_TIMES)
+        {
+            throw new IllegalArgumentException(label + "格式不正确");
+        }
+        int last = -1;
+        for (int i = 0; i < arr.size(); i++)
+        {
+            String t = upper(arr.get(i));
+            if (!t.isEmpty() && !allowed.contains(t))
+            {
+                throw new IllegalArgumentException(label + "不合法:" + t);
+            }
+            if (!t.isEmpty())
+            {
+                last = i;
+            }
+        }
+        if (last >= 0)
+        {
+            ArrayNode list = out.putArray(key);
+            for (int i = 0; i <= last; i++)
+            {
+                list.add(upper(arr.get(i)));
+            }
+        }
     }
 
     /** 可选枚举项:没传 / 空串不写;否则校验后按大写写入 out。返回是否写入。 */
