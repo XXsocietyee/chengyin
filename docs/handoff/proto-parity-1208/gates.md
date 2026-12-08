@@ -63,7 +63,7 @@
 
 ## 包体积
 
-`pages/play` 估算:当前 master 1,955,408 → 本分支 1,952,886 字节,**+-2.5KB**(预算 +40KB)。没有改 `scripts/baselines/package-size.json`。
+`pages/play` 估算:第一轮 +16.2KB(master 1,920,294 → 1,936,858,已随预览集成进 master);第二轮相对集成点再 **+1.5KB**(1,951,372 → 1,952,886)。合计约 +17.7KB,预算 +40KB。没有改 `scripts/baselines/package-size.json`。
 
 ## 第二轮(主理人 DevTools 预览反馈 FEEDBACK-r2 + AUDIT 里归 gates 的条目)
 
