@@ -1,5 +1,4 @@
 @import "/pages/playkit/style/play-surface.wxss";
-@import "/pages/playkit/style/gk-kit.wxss";
 
 /* cy-playkit-journey-check · R14 旅程检定(题面 / 结果 / 结算三态共用一屏)。
    2026-12-07 kitsC(业主:与 HTML 原型一模一样):逐值照原型 dice3d.css .d3-check —— 眉标、三档、难度线、214px 台面、
@@ -13,14 +12,14 @@
    .g-col 自带的 24rpx 行距会在每两块之间再加一截,整张卡比原型高出 100rpx 上下。归零,间距只认下面各条 margin */
 .jc { gap: 0; }
 /* 卡里的眉标(原型 .gk__k「D20 三档难度」12.5px/600/.04em mute,靠左;右边让出 62rpx 的种类角标)。只有内嵌那份画 */
-.jc__k { align-self: stretch; display: flex; align-items: center; min-height: 31rpx; padding-right: 85rpx; margin-bottom: 19rpx; font-size: var(--gk-fs-k, var(--cy-type-label)); font-weight: 600; line-height: 1.2; letter-spacing: .04em; color: var(--gk-mute, var(--sub)); text-align: left; }   /* ds-ok 原型 .gk__k 16px / 44px / 10px */
+.jc__k { align-self: stretch; display: flex; align-items: center; min-height: 31rpx; padding-right: 85rpx; margin-bottom: 19rpx; font-size: var(--cy-type-label); font-weight: 600; line-height: 1.2; letter-spacing: .04em; color: var(--gk-mute, var(--sub)); text-align: left; }   /* ds-ok 原型 .gk__k 16px / 44px / 10px */
 /* 结算后收起来的那一行(原型 .gk-won__a 700 18px/1.4,margin 2px 0 4px) */
-.jc__won { align-self: stretch; margin: 0; font-size: var(--gk-fs-t, var(--cy-type-section-title)); font-weight: 700; line-height: 1.4; color: var(--gk-ink, var(--ink)); text-align: left; }   /* 原型 margin 2px 0 4px 与上下两块的 10px 外距合并(块流),这一列是 flex 不合并,所以这里不再加 */
+.jc__won { align-self: stretch; margin: 0; font-size: var(--cy-type-section-title); font-weight: 700; line-height: 1.4; color: var(--gk-ink, var(--ink)); text-align: left; }   /* 原型 margin 2px 0 4px 与上下两块的 10px 外距合并(块流),这一列是 flex 不合并,所以这里不再加 */
 /* 卡里:内容在流里、不再自己滚(卡跟着故事流滚);收起后结果区不留 118px 的底 */
 .jc--card { overflow: visible; }
 .jc--card.jc--won .jc__out { min-height: 0; }
 .jc--card .jc__res { margin-top: 19rpx; }   /* ds-ok 原型 .gk-won .gres margin-top 10px */
-.jc__res .gk-res__m { margin: 8rpx 0 19rpx; }   /* ds-ok 原型 .gmark--d 4px 0 10px */
+.gk-res__m { margin: 8rpx 0 19rpx; }   /* ds-ok 原型 .gmark--d 4px 0 10px */
 /* 收卡那一下的绿圈(原型 gkFlash):圈的是整张卡,往外让出台面卡的内距(gk-frame.wxss .gk-card 38rpx 35rpx);只过渡 opacity */
 /* 只在收起之后闪;那时「继续」排在这一列下面(23 + 96rpx),圈要把它一起圈进去 */
 .jc--card::after {
@@ -185,8 +184,20 @@
 /* 按住时 1.4s 线性涨满(= js HOLD_FULL_MS);松手回 0 不走过渡 */
 .jc__charge.is-on { transform: scaleX(1); transition: transform 1.4s linear; }
 .jc__roll-t { position: relative; }
-/* 2026-12-08 kitsB:主按钮照原型 .sbtn2.pri(50px 胶囊 / 700)—— 尺寸与配色来自共用的 .g-btn.gk-btn;「按住摇骰」与「继续」不在 .acts 里,字 15.5px */
-.g-btn.gk-btn.jc__roll, .g-btn.gk-btn.jc__go { font-size: var(--gk-fs-res-q, var(--cy-type-button)); font-weight: 700; }   /* 原型 .sbtn2 15.5px */
+/* 2026-12-08 kitsB:卡里的主按钮照原型 .sbtn2.pri(50px 胶囊 / 高亮底 / 700;「按住摇骰」与「继续」不在 .acts 里,字 15.5px)。
+   取值与 style/gk-kit.wxss 的 .g-btn.gk-btn 同一组(那份 15KB,只为这几条整份引进来不划算,包体已贴预下载上限);位置仍由 --pk-btn-* 决定 */
+.g-btn.gk-btn {
+  height: 96rpx; min-height: 88rpx; padding: 0 38rpx; border-radius: var(--gk-btn-r, 48rpx);   /* ds-ok 原型 50px / 25px / 20px */
+  background: var(--gk-hi); color: var(--gk-on); box-shadow: var(--gk-sel-sh, none);
+  font-size: var(--cy-type-button); font-weight: 700; letter-spacing: 0;
+  transition: opacity .2s ease, transform .15s ease;
+}
+.g-btn.gk-btn.g-btn--disabled { background: var(--gk-hi); color: var(--gk-on); opacity: .55; box-shadow: none; }   /* 原型 .sbtn2[disabled] */
+/* 结果行(原型 .gres:勾 + 一句;失败那句是 .gres--quiet,不画叉)。取值同 gk-kit.wxss 的 .gk-res */
+.gk-res { display: flex; flex-direction: column; align-items: center; text-align: center; margin-top: 31rpx; }   /* ds-ok 原型 16px */
+.gk-res--quiet { margin-top: 35rpx; }   /* ds-ok 原型 18px */
+.gk-res__t { max-width: 577rpx; margin: 4rpx 15rpx 12rpx; font-size: var(--cy-type-body); font-weight: 500; line-height: 1.6; color: var(--gk-ink, var(--ink)); }   /* ds-ok 原型 2px 8px 6px / 300px,14.5px/500 */
+.gk-res--quiet .gk-res__t { line-height: 1.7; }
 /* 卡里按钮跟在内容后面:原型 .d3-roll / .d3 .acts margin-top 14px,结果行里的「继续」12px(故事流那层给的 --pk-btn-mt 是 48rpx) */
 .g-btn.jc__btn--card, .jc__acts.jc__btn--card { margin-top: 27rpx; }   /* ds-ok 原型 14px */
 .g-btn.jc__btn--res { margin-top: 23rpx; }   /* ds-ok 原型 .gres .sbtn2 12px */

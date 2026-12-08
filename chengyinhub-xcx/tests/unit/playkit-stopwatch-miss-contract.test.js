@@ -100,7 +100,8 @@ test('次数用完(原型没有这一态):仍走台面失败屏,不出结果行'
 // 2026-12-08 kitsB: 原型没停准只有结果行一句「差了 X 秒」(红叉,2.2s 淡出);还剩几次由台面右上角那排点记,容差跟在那一句后面
 test('over 屏:结果行一句 + 容差 + 圆钮变「再来一次」,按钮接的是 onBtn → onStop(开下一局)', () => {
   assert.match(WXML, /class="sw__res-t"[^>]*>\{\{gres\.t\}\}<block wx:if="\{\{!gres\.ok\}\}"> · 允许差 ±\{\{tolText\}\} 秒<\/block>/);
-  assert.doesNotMatch(WXML, /次机会/);
+  assert.doesNotMatch(WXML.replace(/aria-label="[^"]*"/g, ''), /次机会/, '还剩几次只进读屏标签,屏上由台面那排点表示');
+  assert.match(WXML, /aria-label="[^"]*还有 ' \+ left \+ ' 次机会/);
   assert.match(WXML, /class="sw__b" bindtap="onBtn"[\s\S]*?phase === 'over' \? '再来一次' : '停'/);
   const vm = load(3);
   vm.onRun(); vm._t0 = Date.now() - 7600; vm.onBtn();

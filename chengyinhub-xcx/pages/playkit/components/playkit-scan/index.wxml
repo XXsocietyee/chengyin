@@ -23,7 +23,7 @@
           <view class="sc__qr" style="background-image:url('{{qrSrc}}')" aria-hidden="true"></view>
         </view>
         <view class="acts sc__acts pe pe--up" wx:if="{{kindKey !== '显形'}}">
-          <view class="sbtn2 pri sc__go {{sweeping ? 'sbtn2--off sc__go--off' : ''}}" bindtap="onScan" aria-disabled="{{sweeping}}"
+          <view class="sbtn2 pri sc__go {{sweeping ? 'sbtn2--off' : ''}}" bindtap="onScan" aria-disabled="{{sweeping}}"
                 aria-role="button" aria-label="扫一扫" hover-class="sbtn2--press" hover-stay-time="80">扫一扫</view>
         </view>
         <!-- C1:比对的是这一站的静态任务码 —— 说清是码对得上,不是到场核验 -->
@@ -115,7 +115,7 @@
       </block>
 
       <view class="gres__t sc__reply" wx:elif="{{reply}}">{{reply}}</view>
-      <view class="sbtn2 pri sc__cont" wx:if="{{kindKey !== '显形' && (reply || imageUrl || audioUrl)}}" bindtap="onClose"
+      <view class="sbtn2 pri sc__cont" wx:if="{{kindKey !== '显形' && (reply || imageUrl || audioUrl)}}" catchtap="onClose"
             aria-role="button" aria-label="继续" hover-class="sbtn2--press" hover-stay-time="80">继续</view>
     </view>
   </view>

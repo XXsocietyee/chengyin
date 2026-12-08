@@ -14,12 +14,12 @@
 // 材质跟外观走(画布读自己的墨色 / 底色 / 强调色);落定那一下硬币压扁回弹(thud)、大字从上方落下(pop)。
 // 摇一摇照旧(传感器契约不动),按钮是主入口。
 // 2026-12-08 kitsB(原型 games.js gameApi.ok + dice3d.js KIT.coin 的收尾):点下去轻震一下;落定只压扁回弹(原型 thud 的弹簧
-// k 300 / c 11 采样成 this.animate 关键帧)+ 大字落下,不震;520ms 后(减弱动态 120ms)才出结果行:点阵勾 + 「正面：…」+「继续」,
+// k 300 / c 11,utils/d20-renderer.js playThud 采样成 this.animate 关键帧)+ 大字落下,不震;520ms 后(减弱动态 120ms)才出结果行:点阵勾 + 「正面：…」+「继续」,
 // 同一拍台面亮判定圈(stage.ring)。内嵌再过 750ms 收成「眉题 + 正面 / 反面 + 结果行」(utils/gk-result.js)。结果仍只来自服务端。
 
 const SPIN_MS = 2200;
 
-const { createCoinRenderer, PALETTE_FIELDS } = require('../../utils/d20-renderer.js');
+const { createCoinRenderer, PALETTE_FIELDS, playThud } = require('../../utils/d20-renderer.js');
 const { createShakeDetector, holdAccelerometer } = require('../../utils/play-shake.js');
 const reducedMotionBehavior = require('../../../../behaviors/reduced-motion.js');
 const motion = require('../../../../utils/motion.js');
@@ -27,26 +27,6 @@ const gkResult = require('../../utils/gk-result.js');
 
 const RESULT_MS = 520;      // 原型 KIT.coin:落定后 520ms 才 api.ok
 const RESULT_MS_RM = 120;   // 减弱动态 120ms
-
-/** 原型 thud:SPR.set(el, {x:1.07, y:.93}) → springTo(el, 1, 1, 300, 11)。弹簧与 spring.js 同一套积分
- *  (1/240s 子步;y 轴刚度 ×.82、阻尼 ×.9),每 1/30s 记一帧,给 this.animate 用。 */
-function thudFrames() {
-  const s = { x: 1.07, y: 0.93, vx: 0, vy: 0 }, k = 300, c = 11, dt = 1 / 240;
-  const pts = [[s.x, s.y]];
-  let n = 0;
-  while (n < 360) {
-    const ax = -k * (s.x - 1) - c * s.vx, ay = -k * 0.82 * (s.y - 1) - c * 0.9 * s.vy;
-    s.vx += ax * dt; s.vy += ay * dt; s.x += s.vx * dt; s.y += s.vy * dt; n++;
-    if (Math.abs(s.x - 1) + Math.abs(s.y - 1) + Math.abs(s.vx) + Math.abs(s.vy) < 0.0015) break;
-    if (n % 8 === 0) pts.push([s.x, s.y]);
-  }
-  pts.push([1, 1]);
-  const last = pts.length - 1;
-  return {
-    duration: Math.round(n / 240 * 1000),
-    frames: pts.map((p, i) => ({ offset: i / last, scale: [Math.round(p[0] * 10000) / 10000, Math.round(p[1] * 10000) / 10000] })),
-  };
-}
 
 /** 服务端可能给 'HEADS'/'heads'/'H'。归一到两个值,认不出就当没结果 —— 别猜。 */
 function normalizeFace(raw) {
@@ -137,7 +117,6 @@ Component({
     show() { this._hidden = false; this._onShake(); this._mountCoin(); },
   },
   methods: {
-    _thudFrames: thudFrames,   // 纯算法出口,供单测
     _destroyCoin() {
       this._coinVersion = (this._coinVersion || 0) + 1;
       if (this._coin) this._coin.dispose();
@@ -250,16 +229,8 @@ Component({
     /** 原型 thud + d3-pop:硬币压扁再按弹簧回弹;大字先摆到起点(上方 20px、放大、透明),下一拍放开由 wxss 过渡落下 */
     _land() {
       if (this.data.reducedMotion) return;
-      let sprung = false;
-      if (this._coin && typeof this.animate === 'function') {
-        try {
-          const t = thudFrames();
-          this.animate('#coinCanvas', t.frames, t.duration, () => {
-            if (typeof this.clearAnimation === 'function') this.clearAnimation('#coinCanvas', { scale: true });
-          });
-          sprung = true;
-        } catch (e) { /* 老基础库:落回类切换那一下 */ }
-      }
+      // 弹簧(原型 k 300 / c 11)由 d20-renderer 的 playThud 采样成 this.animate 关键帧(与骰子同一份);没有 this.animate 才走 thud 类那一下
+      const sprung = !!this._coin && typeof playThud === 'function' && playThud(this, '#coinCanvas');
       this.setData({ land: true, thud: !sprung });
       clearTimeout(this._landTimer);
       this._landTimer = setTimeout(() => { this._landTimer = null; this.setData({ land: false, thud: false }); }, 50);

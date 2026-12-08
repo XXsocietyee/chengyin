@@ -31,7 +31,7 @@
 
     <view wx:if="{{phase === 'run' && hasHeading && !noData}}" class="cp__s">朝向 {{heading}}° · {{aligned ? '对准了，保持住' : '慢慢转身，对准目标'}}</view>
     <view wx:elif="{{noData}}" class="g-sub cp__s">这台设备还没报出方向，再试一次或先退出</view>
-    <view wx:elif="{{phase === 'done' && !done}}" class="g-sub cp__s">这次的方向交上去了</view>
+    <view wx:elif="{{reported && !done}}" class="g-sub cp__s">这次的方向交上去了</view>
     <view wx:elif="{{done && skipped}}" class="g-sub cp__s">这一站已跳过</view>
     <view wx:elif="{{hint}}" class="cp__s">{{hint}}</view>
 
@@ -62,7 +62,7 @@
     <view class="gres pk-in gres--ok" wx:if="{{gres && gres.ok}}" aria-role="status" aria-label="已经对准过">
       <cy-gk-mark class="cp__mark" ok="{{true}}" size="big" />
       <view class="gres__t" wx:if="{{gres.t}}">{{gres.t}}</view>
-      <view class="sbtn2 pri" bindtap="onClose" data-stage-key="{{stageKey}}" aria-role="button" aria-label="继续"
+      <view class="sbtn2 pri" catchtap="onClose" data-stage-key="{{stageKey}}" aria-role="button" aria-label="继续"
             hover-class="sbtn2--press" hover-stay-time="80">继续</view>
     </view>
   </view>

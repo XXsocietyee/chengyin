@@ -34,7 +34,7 @@
     <view class="gres pk-in gres--ok" wx:if="{{gres && gres.ok}}" aria-role="status">
       <cy-gk-mark class="cf__mark" ok="{{true}}" size="big" />
       <view class="gres__t" wx:if="{{gres.t}}">{{gres.t}}</view>
-      <view class="sbtn2 pri" bindtap="onClose" aria-role="button" aria-label="继续"
+      <view class="sbtn2 pri" catchtap="onClose" aria-role="button" aria-label="继续"
             hover-class="sbtn2--press" hover-stay-time="80">继续</view>
     </view>
   </view>

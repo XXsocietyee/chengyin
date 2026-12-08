@@ -14,7 +14,7 @@
       <text class="swt__b" aria-hidden="true">{{blur}}</text>
     </view>
     <view class="sw__b" bindtap="onBtn" hover-class="sw__b--press" hover-stay-time="80"
-          aria-role="button" aria-label="{{phase === 'intro' ? '开始' : phase === 'over' ? '再来一次' : '停'}}">{{phase === 'intro' ? '开始' : phase === 'over' ? '再来一次' : '停'}}</view>
+          aria-role="button" aria-label="{{phase === 'intro' ? '开始' : phase === 'over' ? (left > 0 ? '再来一次，还有 ' + left + ' 次机会' : '再来一次') : '停'}}">{{phase === 'intro' ? '开始' : phase === 'over' ? '再来一次' : '停'}}</view>
     <view class="sw__s">目标 {{targetText * 1}} 秒 · 3 秒后数字会藏起来</view>
     <view class="sw__s" wx:if="{{rewardNote}}">{{rewardNote}}</view>
     <view class="sw__res pk-in {{gres.fade ? 'sw__res--fade' : ''}}" wx:if="{{gres}}" aria-role="status" aria-live="polite">

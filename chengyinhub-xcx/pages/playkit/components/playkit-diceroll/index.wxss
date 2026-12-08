@@ -1,5 +1,4 @@
 @import "/pages/playkit/style/play-surface.wxss";
-@import "/pages/playkit/style/gk-kit.wxss";
 
 /* cy-playkit-diceroll · 掷骰子(2026-12-07 kitsC:逐值照原型 dice3d.css .d3 / .d3-stage / .d3-out / .d3-total / .d3-track …)
  * 原型 390px 画布:1px = 750/390 rpx。骰子材质跟外观走 —— 画布读自己的 color(墨色)/ border-color(底色)/ outline-color(强调色)。
@@ -45,7 +44,7 @@
 .dzi--flash::after { opacity: 1; transition: opacity .22s ease-out; }
 .dz--reduced.dzi::after { display: none; }
 /* 卡里的眉标(原型 .gk__k「掷骰子」12.5px/600/.04em mute,右边让出 62rpx 的种类角标) */
-.dzi__lab { align-self: stretch; display: flex; align-items: center; min-height: 31rpx; padding-right: 85rpx; margin-bottom: 19rpx; font-size: var(--gk-fs-k, var(--cy-type-label)); font-weight: 600; line-height: 1.2; letter-spacing: .04em; color: var(--gk-mute, var(--pk-embed-sub)); text-align: left; }   /* ds-ok 原型 .gk__k 16px / 44px / 10px */
+.dzi__lab { align-self: stretch; display: flex; align-items: center; min-height: 31rpx; padding-right: 85rpx; margin-bottom: 19rpx; font-size: var(--cy-type-label); font-weight: 600; line-height: 1.2; letter-spacing: .04em; color: var(--gk-mute, var(--pk-embed-sub)); text-align: left; }   /* ds-ok 原型 .gk__k 16px / 44px / 10px */
 /* 收起后的那一行(原型 .gk-won__a 700 18px/1.4,margin 2px 0 4px) */
 .dzi__won { align-self: stretch; margin: 0; font-size: var(--cy-type-section-title); font-weight: 700; line-height: 1.4; text-align: left; }   /* 原型 margin 2px 0 4px 与上下两块的 10px 外距合并(块流);这一列是 flex 不合并,这里不再加 */
 /* 商家填的标题:原型卡片 .gk__t 18px/700(内嵌靠左,整屏居中) */
@@ -78,11 +77,22 @@
 .dz__sub, .dzi__sub { max-width: 22em; line-height: 1.55; color: var(--gk-mute, var(--pk-embed-sub)); }
 .dz__sub { font-size: var(--cy-type-body); }
 .dzi__sub { font-size: var(--cy-type-body); }
-/* 结果行(原型 .gres:勾 + 一句):版式在 gk-kit.wxss 的 .gk-res;收起后离上一行 10px。「继续」在卡里顺排:掷骰钮上距 14px,结果行里的 12px */
+/* 卡里的主按钮照原型 .sbtn2.pri(50px 胶囊 / 高亮底 / 700);取值与 style/gk-kit.wxss 的 .g-btn.gk-btn 同一组
+   (那份 15KB,只为这几条整份引进来不划算,包体已贴预下载上限);位置仍由 --pk-btn-* 决定 */
+.g-btn.gk-btn {
+  height: 96rpx; min-height: 88rpx; padding: 0 38rpx; border-radius: var(--gk-btn-r, 48rpx);   /* ds-ok 原型 50px / 25px / 20px */
+  background: var(--gk-hi); color: var(--gk-on); box-shadow: var(--gk-sel-sh, none);
+  font-size: var(--cy-type-body); font-weight: 700; letter-spacing: 0;   /* 原型 .gk .acts .sbtn2 14px */
+  transition: opacity .2s ease, transform .15s ease;
+}
+.g-btn.gk-btn.g-btn--disabled { background: var(--gk-hi); color: var(--gk-on); opacity: .55; box-shadow: none; }   /* 原型 .sbtn2[disabled] */
+/* 结果行(原型 .gres:勾 + 一句),取值同 gk-kit.wxss 的 .gk-res;收起后离上一行 10px。「继续」在卡里顺排:掷骰钮上距 14px,结果行里的 12px */
+.gk-res { display: flex; flex-direction: column; align-items: center; text-align: center; margin-top: 31rpx; }   /* ds-ok 原型 16px */
+.gk-res__t { max-width: 577rpx; margin: 4rpx 15rpx 12rpx; font-size: var(--cy-type-body); font-weight: 500; line-height: 1.6; color: var(--gk-ink, var(--pk-embed-ink)); }   /* ds-ok 原型 2px 8px 6px / 300px,14.5px/500 */
 .dzi--won .dz__res { margin-top: 19rpx; }   /* ds-ok 原型 .gk-won .gres margin-top 10px */
-.dz__res .gk-res__m { margin: 8rpx 0 19rpx; }   /* ds-ok 原型 .gmark--d 4px 0 10px */
+.gk-res__m { margin: 8rpx 0 19rpx; }   /* ds-ok 原型 .gmark--d 4px 0 10px */
 .g-btn.dzi__btn { margin-top: 27rpx; }      /* ds-ok 原型 .d3 .acts margin-top 14px(故事流那层给的 --pk-btn-mt 是 48rpx) */
-.g-btn.dzi__btn--res { margin-top: 23rpx; font-size: var(--gk-fs-res-q, var(--cy-type-button)); }   /* ds-ok 原型 .gres .sbtn2 12px;字 15.5px */
+.g-btn.dzi__btn--res { margin-top: 23rpx; font-size: var(--cy-type-button); }   /* ds-ok 原型 .gres .sbtn2 12px;字 15.5px */
 .dz--reduced .dz__cv, .dz--reduced .dz__sum, .dz--reduced .dzi__sum { transition: none; }
 
 /* 画布起不来时的静态点位骰子(一排居中,不动)+ 一行说明 + 重试 */

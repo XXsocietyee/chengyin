@@ -103,6 +103,7 @@ Component({
     lowAccuracy: false,
     driftHint: false,
     rewardNote: '',
+    reported: false,     // 本机保持满了、方位已交上去,服务端还没记下:只说「交上去了」,不先摆对勾
     gres: null,          // 结果行(utils/gk-result.js)
     gkWon: '',
     gkFlash: false,
@@ -174,7 +175,7 @@ Component({
       this.setData({
         // L02-035: 只有服务端记下了才停在 done。交出去但没记上，收起后仍是待命，可以再交。
         stageKeys: [this.data.stageKeys[0] + 1], phase: this._sent && this.data.done ? 'done' : 'idle',
-        aligned: false, noData: false, hasHeading: false, lowAccuracy: false, driftHint: false,
+        aligned: false, noData: false, hasHeading: false, lowAccuracy: false, driftHint: false, reported: false,
       });
     },
     _failed(attempt, unsupported) {
@@ -205,7 +206,7 @@ Component({
         startedAt: Date.now(), runAt: 0, lastFrame: null, frames: 0, lastAligned: false, unalignedSince: null, driftNotified: false, startReturned: false, succeeded: false };
       this._heading = null; this._held = 0; this._lowAccuracy = false;
       this._prevNeedle = null; this._prevRose = null;
-      this.setData({ phase: 'idle', hasHeading: false, noData: false, aligned: false, lowAccuracy: false, driftHint: false });
+      this.setData({ phase: 'idle', hasHeading: false, noData: false, aligned: false, lowAccuracy: false, driftHint: false, reported: false });
       if (typeof wx.startCompass !== 'function' || typeof wx.onCompassChange !== 'function'
         || typeof wx.offCompassChange !== 'function' || typeof wx.stopCompass !== 'function'
         || typeof this.data.target !== 'number' || !Number.isFinite(this.data.target)) {
@@ -349,7 +350,7 @@ Component({
       this._sent = true; attempt.phase = 'reporting';
       // 本地保持满了先报上去。服务端还没把这一站记成 done 时，不能停在 done 上让人交不了第二次。
       const recorded = this.data.done === true;
-      this.setData({ phase: recorded ? 'done' : 'idle' });
+      this.setData({ phase: recorded ? 'done' : 'idle', reported: true });
       motion.haptic({ reducedMotion: this.data.reducedMotion, type: 'medium' });
       const stage = attempt.stage;
       if (stage) stage.win('对准了，保持了 ' + this._holdTotal() + ' 秒');

@@ -74,16 +74,15 @@ test('抛硬币:重开时已有结果 → 安静地摆结果行,不再演、不�
   assert.deepEqual(h.calls.haptic, []);
 });
 
-test('抛硬币:落定那一下是原型 thud 的弹簧(1.07 / .93 → 1,k 300 / c 11),采样成关键帧,不加 @keyframes', () => {
-  const h = mountCoin();
-  const t = h.inst._thudFrames();
-  same(t.frames[0].scale, [1.07, 0.93]);
-  same(t.frames[t.frames.length - 1].scale, [1, 1]);
-  assert.ok(t.frames.some((f) => f.scale[0] < 1) && t.frames.some((f) => f.scale[1] > 1), '欠阻尼:回弹要过头一点');
-  assert.ok(t.duration > 500 && t.duration < 1500, '弹簧约一秒内停住,实际 ' + t.duration);
-  assert.equal(t.frames[0].offset, 0);
-  assert.equal(t.frames[t.frames.length - 1].offset, 1);
+test('抛硬币:落定那一下是原型 thud 的弹簧(与骰子共用 d20-renderer 的 playThud),不加 @keyframes;没有 this.animate 才走类切换', () => {
+  const js = kit('coinflip', 'js');
+  assert.match(js, /const sprung = !!this\._coin && typeof playThud === 'function' && playThud\(this, '#coinCanvas'\);/);
+  assert.match(js, /this\.setData\(\{ land: true, thud: !sprung \}\);/);
+  assert.match(kit('coinflip', 'wxss'), /\.cf--thud \.cf__cv \{ transform: scale\(1\.07, \.93\); transition: none; \}/);
   assert.doesNotMatch(kit('coinflip', 'wxss'), /@keyframes/);
+  const t = require('../../pages/playkit/utils/d20-renderer.js').thudFrames();
+  assert.deepEqual(t.frames[0].scale, [1.07, 0.93]);
+  assert.deepEqual(t.frames[t.frames.length - 1].scale, [1, 1]);
 });
 
 test('三张卡:内嵌时根不带第二层内距 / 底 / 投影,按钮顺排在流里(不再用贴底的 .g-btn)', () => {
@@ -97,7 +96,7 @@ test('三张卡:内嵌时根不带第二层内距 / 底 / 投影,按钮顺排在
     const wxml = kit(name, 'wxml');
     assert.doesNotMatch(wxml, /class="g-btn/, name + ' 的按钮在卡里顺排');
     assert.match(wxml, /class="gk__k [^"]*"|class="gk__k"/, name + ' 有眉题');
-    assert.match(wxml, /aria-label="继续"/, name + ' 结果行有「继续」');
+    assert.match(wxml, /catchtap="onClose"[^>]*aria-label="继续"/, name + ' 结果行有「继续」,且不再冒泡到故事流的「点一下继续」(否则一次点击走两遍)');
     assert.match(wxml, /<cy-gk-mark [^>]*size="big"/, name + ' 用点阵勾');
   }
 });
@@ -117,6 +116,6 @@ test('扫码:回执到了才是结果(原型 api.ok),只有这一局里刚扫的
   assert.match(js, /if \(!show \|\| normalizeKind\(kind\) === '显形' \|\| !\(reply \|\| imageUrl \|\| audioUrl\)\) \{ gkResult\.reset\(this\); return; \}/);
   assert.match(js, /const fresh = this\._scannedEpoch === this\._scanEpoch;/);
   assert.match(wxml, /class="\{\{kindKey === '显形' \? 'g-col' : 'gk'\}\} sc /, '显形档的根不变');
-  assert.match(wxml, /class="sbtn2 pri sc__cont" wx:if="\{\{kindKey !== '显形' && \(reply \|\| imageUrl \|\| audioUrl\)\}\}" bindtap="onClose"/, '内嵌也有「继续」');
+  assert.match(wxml, /class="sbtn2 pri sc__cont" wx:if="\{\{kindKey !== '显形' && \(reply \|\| imageUrl \|\| audioUrl\)\}\}" catchtap="onClose"/, '内嵌也有「继续」');
   assert.match(kit('scan', 'wxss'), /\.sc__frame \{[^}]*width: 423rpx; height: 423rpx;[^}]*border-radius: 46rpx;[^}]*background: var\(--gk-tile\);/, '原型 .scan2 220px / 24px / 控件底');
 });
