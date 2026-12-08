@@ -42,11 +42,12 @@ Page({
     if (!Number.isInteger(i) || i === this._open) return
     this._open = i
     const lay = layout(this.data.tickets.length, i)
-    this.setData({ rows: lay.rows, height: lay.height })
-    if (wx.vibrateShort) wx.vibrateShort({ type: 'light' })
+    this.setData({ rows: lay.rows, height: lay.height })   // audit AU-05:原型 home.js open() 不震(只有弹簧)
   },
   onGo(e) {
     const id = e.currentTarget.dataset.id
-    if (id) wx.navigateTo({ url: '/pages/topic/index/index?id=' + id })
+    if (!id || this._navigating) return   // audit AU-B5:连点「选择」只压一页
+    this._navigating = true
+    wx.navigateTo({ url: '/pages/topic/index/index?id=' + id, complete: () => { this._navigating = false } })
   },
 })
