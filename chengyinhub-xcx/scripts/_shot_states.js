@@ -201,6 +201,8 @@ function kitFor(key, opts) {
       kit = P.buildPreviewKit({ qa: Object.assign({ enabled: true }, c), accusation: { enabled: true, suspects: c.options.map((op) => ({ id: op.id, identity: '', testimony: [{ key: 't1', text: '那天傍晚我在弄堂口。' }] })) } }, {});
     } else {
       kit = P._builders[builder](c);
+      // 原型 DEMO.check 的 attr: ['敏捷', 2]:掷之前就列着这一条加值(编辑器试玩构造器不带 mods,这里按会话视图的形状补上)
+      if (key === 'check') kit.mods = [{ label: '敏捷', value: 2, held: true }];
     }
   }
   if (!kit) throw new Error('no kit for ' + key);

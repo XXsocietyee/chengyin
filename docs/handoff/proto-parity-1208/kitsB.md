@@ -231,3 +231,11 @@ play-countin(3-2-1)/ play-calibrate(传感器校准)原型里没有对应物,没
 没有改 `scripts/baselines/package-size.json`。要合入只有两条路:主车道按简报在集成时重定这条棘轮,或者指定本车道砍掉哪几项移植(比如点阵波 + 取景卡弹簧 + 计步卡 ≈ 12KB,仍差 37KB)。「Mini program static checks」本身没有静态红项,它红只是因为这条单测。
 
 验证(最终树):`npm run lint` 过;`ds-hardcode-gate.sh --ci` 过;`ci/xcx-check.sh` 过;`npm run test:unit` 19935 项,19933 过、1 跳过、1 挂(A3)。
+
+## 第 6 轮(coordinator `FEEDBACK-games-r2.md`)
+
+- **r2 的小程序截图没有带上本 PR 第 3 轮的改动**。证据:`cyber-default-quiet-start` 里题目还是构造器默认的「别出声」、整屏打开;`survival-default-react-start` 还是「点一下开始 / 变绿就点」;星尘的 steps 16.49 / react 37.82 与 r1 一字不差。这两条系统性原因(呈现方式跟 `modeOf`、演示内容对上原型 `tryGame`)正是第 3 轮修的:`scripts/_shot_states.js` 的 `gameMount` + 夹具题目 + react 打开即等变色 + 内嵌 walk 画成环形卡(提交 `027b0eae`)。**请用本分支的 `_shot_states.js` 重拍**(master 上那份仍把所有玩法塞进整屏外壳)。
+- 本轮新增(看 `cyber-default-check-start` 那一对):分发器给检定传 `inline`(内嵌时才有卡框和眉标「D20 三档难度」);夹具给检定补原型演示的加值「敏捷 +2」。
+- 检定仍对不上、且不打算改的:三档都写 DC、掷前就有 DC 刻度、幸运值行、题目「翻过这道矮墙？」—— 服务端只在回执里给 DC 和幸运,遭遇数据没有题目字段。
+- 整屏四个(react / shake / countdown / stopwatch)底部比原型高约 34px:真机 / DevTools 机型有底部安全区,原型画框没有。
+- 包体积:本轮只动了分发器一个属性(+20 字节)和不进包的脚本;A3 的结论同第 5 轮,等 coordinator 定。
