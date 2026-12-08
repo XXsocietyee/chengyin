@@ -190,3 +190,34 @@ test('导航弹层 = 原型 mapPopup(中性底部卡,从雷达长出来),不是�
   assert.match(sheet, /\.sh--float \{ left: 24rpx; right: 24rpx; bottom: 24rpx; \}/, '带切换的弹层:悬浮卡离两侧和底 24rpx')
   assert.match(read('pages/play/index.wxml'), /<cy-map-popup id="mapPopup" wx:if="\{\{mapPopup\.show\}\}" info="\{\{mapPopup\.info\}\}" look="\{\{lookClass\}\}" reduced-motion="\{\{reducedMotion\}\}"/)
 })
+
+test('剧情全文卡:带外观时用本外观的底部卡材质,从按下的那一行长出来;外观变量经页面一层带 lookClass 的包裹传进组件', () => {
+  const wxml = read('pages/play/components/story-sheet/index.wxml')
+  assert.match(wxml, /class="sts__panel sts__panel--\{\{kind\}\}" catchtap="noop" change:cmd="\{\{mo\.sheetCmd\}\}" cmd="\{\{cmd\}\}" data-rm="\{\{reduced\}\}" data-rad="\{\{rad\}\}"/)
+  assert.match(wxml, /wx:if="\{\{on\}\}"/, '收回动画跑完才卸')
+  const css = read('pages/play/components/story-sheet/index.wxss')
+  for (const k of ['stardust', 'paper', 'survival', 'cyber']) assert.match(css, new RegExp('\\.sts__panel--' + k + '\\b'), k)
+  assert.match(css, /\.sts--look \.sts__panel \{ animation: none; left: 15rpx; right: 15rpx; bottom: 15rpx;/, '悬浮卡,四角都圆;不再用旧的关键帧入场')
+  assert.equal((css.match(/@keyframes/g) || []).length, 2, '没有新增关键帧(原有 sts-dim / sts-rise 只给没有外观的页面)')
+  assert.match(read('pages/play/index.wxml'), /<view class="\{\{lookClass\}\}"><cy-story-sheet\n[\s\S]*?look="\{\{lookClass\}\}"\n\s*bind:close="closeStory"\n\/><\/view>/)
+  // 开 / 关时序:开 = 先挂节点再下发长出命令;关 = 遮罩淡出 + 收回命令,380ms 后才卸
+  let def = null
+  const saved = { Component: global.Component, getCurrentPages: global.getCurrentPages }
+  global.Component = (d) => { def = d }
+  global.getCurrentPages = () => []
+  try {
+    delete require.cache[require.resolve('../../pages/play/components/story-sheet/index.js')]
+    require('../../pages/play/components/story-sheet/index.js')
+    const c = Object.assign({ data: Object.assign({}, def.data, { show: true, look: 'look--survival look-palette--blue', reduced: false }), _attached: true,
+      setData(o, cb) { Object.assign(this.data, o); if (cb) cb() }, createSelectorQuery() { return { select: () => ({ boundingClientRect: () => ({ exec() {} }) }) } } }, def.methods)
+    c._open()
+    assert.deepEqual([c.data.on, c.data.ready, c.data.dim, c.data.kind, c.data.pal, /^open\|1\|/.test(c.data.cmd)], [true, true, true, 'survival', 'blue', true])
+    c.data.show = false
+    c._close()
+    assert.deepEqual([c.data.on, c.data.ready, c.data.dim, c.data.cmd], [true, true, false, 'close|1'])
+    clearTimeout(c._outT)
+    const plain = Object.assign({ data: Object.assign({}, def.data, { show: true, look: '' }), _attached: true, setData(o, cb) { Object.assign(this.data, o); if (cb) cb() } }, def.methods)
+    plain._open()
+    assert.deepEqual([plain.data.on, plain.data.kind, plain.data.cmd], [true, 'base', ''], '没有外观:保持原来的全屏叙事页')
+  } finally { global.Component = saved.Component; global.getCurrentPages = saved.getCurrentPages }
+})

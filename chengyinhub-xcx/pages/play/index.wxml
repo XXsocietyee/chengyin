@@ -1778,15 +1778,15 @@ module.exports = { scroll: scroll, start: start, move: move, end: end };
 <!-- 剧情全屏叙事页(两段式第二段)。
      刻意放在 .play 之外:Scale+Dim 要把 .play 缩到 0.94,而 transform 会让内部的
      position:fixed 改以 .play 为包含块 —— 放里面的话这层会跟着一起缩。 -->
-<cy-story-sheet
+<view class="{{lookClass}}"><cy-story-sheet
   show="{{story.show}}"
   title="{{story.title}}"
   step="{{story.step}}"
   cover="{{story.cover}}"
   text="{{story.text}}"
-  reduced="{{reducedMotion}}"
+  reduced="{{reducedMotion}}" look="{{lookClass}}"
   bind:close="closeStory"
-/>
+/></view>
 
 <!-- 隐私授权闸(真弹窗):页内组件,不压页面栈。app.js 在需要授权时调本页 showPrivacyGate()。 -->
 <cy-privacy-gate show="{{privacyGateShow}}" bind:settled="onPrivacyGateSettled" />
