@@ -44,7 +44,9 @@ test('跳过按钮只听服务端的 canSkip;跳过过的站显示「已跳过�
   // 2026-12-07 业主:与 HTML 原型一致(kitsC):跳过入口是原型 .cp__skip 下划线链接「已经看到它了」,读屏名仍是「跳过这一站」
   assert.match(wxml, /aria-label="跳过这一站"[\s\S]*?>已经看到它了</);
   assert.match(wxml, /wx:elif="\{\{done && skipped\}\}" class="g-sub cp__s">这一站已跳过</);
-  assert.match(wxml, /wx:if="\{\{done && !skipped\}\}" class="cp__done"/);
+  // 2026-12-08 kitsB: 原型 api.ok —— 「已对准」那行换成结果行(点阵勾 + 一句 + 继续),只在对准记下(done 且非跳过)时由组件给 gres
+  assert.match(wxml, /class="gres pk-in gres--ok" wx:if="\{\{gres && gres\.ok\}\}"/);
+  assert.match(read('pages/playkit/components/playkit-compass/index.js'), /if \(!\(show && done && !skipped\)\) \{ gkResult\.reset\(this\); return; \}/);
   // 跳过的站不亮绿:绿色是「对准了」,跳过不是对准
   assert.match(wxml, /class="cp \{\{aligned \|\| \(done && !skipped\) \? 'cp--on' : ''\}\}/);
   assert.match(read('pages/playkit/components/playkit/index.wxml'),

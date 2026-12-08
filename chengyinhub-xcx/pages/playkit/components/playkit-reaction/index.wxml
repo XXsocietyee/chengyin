@@ -1,15 +1,24 @@
 <!-- 2026-12-07 业主:与 HTML 原型一致(kitsC · games.js KIT.react + games.css .rx):
-     眉标 + 题目在上,底部一块 300px 高的圆角色块就是按钮 —— 红「等它变色…」、绿「点！」、读数「N 毫秒」、抢跑「太早了」。 -->
-<cy-play-stage id="cy-play-stage" show="{{show}}" back-label="退出" bind:back="onClose" bind:verdict="onVerdict">
-  <view class="rk {{reducedMotion ? 'rk--rm' : ''}}">
+     眉标 + 题目在上,底部一块 300px 高的圆角色块就是按钮 —— 红「等它变色…」、绿「点！」、读数「N 毫秒」。
+     2026-12-08 kitsB:抢跑不再写在色块上 —— 原型 api.bad('太早了') 是色块下面一行红叉 + 一句(2.2s 淡出),色块立刻回到「等它变色…」;
+     全部轮次完成是 api.ok 的绿勾 +「最快 N 毫秒」+「继续」,不再弹整屏判定(台面 self-result:判定照记、角标照填、点阵波照扫,只是不盖判定屏)。 -->
+<cy-play-stage id="cy-play-stage" show="{{show}}" back-label="退出" self-result="{{gres.ok === true}}" bind:back="onClose" bind:verdict="onVerdict">
+  <view class="rk-sc">
+  <view class="rk {{reducedMotion ? 'pk--reduced' : ''}} {{reducedMotion ? 'rk--rm' : ''}}">
     <view class="rk__k">变色就点</view>
     <view class="rk__t">{{kicker || '屏幕一变色就点'}}</view>
     <view class="rx {{phase === 'go' ? 'rx--go' : ''}}" bindtap="onTap"
           hover-class="rx--press" hover-stay-time="60"
-          aria-role="button" aria-label="{{phase === 'wait' ? '等待变色，变色后立刻点' : phase === 'go' ? '现在点' : (big === '—' ? '点一下开始' : big + unit)}}">
-      <text class="rx__big">{{phase === 'idle' && big === '—' ? '点一下开始' : big}}</text>
+          aria-role="button" aria-label="{{phase === 'wait' ? '等待变色，变色后立刻点' : phase === 'go' ? '现在点' : (big === '—' ? (phase === 'done' ? '这一局结束了' : '点一下开始') : big + unit)}}">
+      <text class="rx__big">{{big === '—' ? (phase === 'done' ? '这一局结束了' : '点一下开始') : big}}</text>
       <text wx:if="{{unit}}" class="rx__u">{{unit}}</text>
     </view>
-    <view class="rx__s" wx:if="{{sub}}">{{sub}}</view>
+    <view class="rk__res pk-in {{gres.fade ? 'rk__res--fade' : ''}}" wx:if="{{gres}}" aria-role="status" aria-live="polite">
+      <cy-gk-mark class="rk__res-m" ok="{{gres.ok}}" size="big" />
+      <view class="rx__s" wx:if="{{gres.t}}">{{gres.t}}</view>
+      <view class="rk__go" wx:if="{{gres.ok}}" catchtap="onClose"
+            aria-role="button" aria-label="继续" hover-class="rk__go--press" hover-stay-time="80">继续</view>
+    </view>
+  </view>
   </view>
 </cy-play-stage>

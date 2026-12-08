@@ -14,6 +14,7 @@ const STEP_UNIT = 500;         // 每格 500 步,与原型同值
 
 const reducedMotionBehavior = require('../../../../behaviors/reduced-motion.js');
 const motion = require('../../../../utils/motion.js');
+const judgeHaptic = require('../../utils/judge-haptic.js');
 
 const { groupThousands: group } = require('../../utils/group-thousands.js');
 
@@ -102,7 +103,7 @@ Component({
       if (this.data.syncing) return;
       if (this.data.done) {
         // 「做成了」= 归零落章那一刻,不是同步按钮按下去那一下
-        motion.haptic({ reducedMotion: this.data.reducedMotion, type: 'medium' });
+        judgeHaptic.ok(this);   // 与台面 win 那一下是同一次
         const stage = this.selectComponent('#cy-play-stage');
         if (stage) stage.win('走到了 ' + this.data.stepsText + ' 步');
         this.triggerEvent('claim', { steps: this.data.steps, goal: this._goal });

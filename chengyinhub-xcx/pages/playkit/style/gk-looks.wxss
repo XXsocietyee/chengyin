@@ -68,3 +68,7 @@
 .gk-look--survival { --gk-rd-back: rgba(18,26,36,.55); --gk-rd-back-img: linear-gradient(160deg, rgba(255,255,255,.14), rgba(255,255,255,0) 45%); --gk-rd-back-ink: var(--gk-hi); --gk-rd-back-sh: inset 0 2rpx 0 rgba(255,255,255,.25), 0 35rpx 77rpx rgba(0,0,0,.4); --gk-rd-seal-w: 700; --gk-rd-seal-ls: .3em; --gk-rd-front: rgba(232,238,244,.88); --gk-rd-front-ink: #14202C; --gk-rd-front-sh: 0 27rpx 58rpx rgba(0,0,0,.25); --gk-rd-tag: #4A5866; } /* ds-ok 原型末世牌面 */
 .gk-look--cyber { --gk-rd-back: var(--gk-card); --gk-rd-back-img: linear-gradient(var(--gk-hi), var(--gk-hi)); --gk-rd-back-size: 100% 58rpx; --gk-rd-back-pos: 0 42rpx; --gk-rd-back-sh: 0 35rpx 77rpx rgba(0,0,0,.45); --gk-rd-seal-w: 700; --gk-rd-seal-ls: .35em; --gk-rd-seal-font: var(--cy-font-numeric); --gk-rd-front: #F3F1EA; --gk-rd-front-ink: #111; --gk-rd-front-img: linear-gradient(var(--gk-hi), var(--gk-hi)); --gk-rd-front-size: 100% 15rpx; --gk-rd-front-sh: 0 35rpx 77rpx rgba(0,0,0,.45); --gk-rd-tag: #555; } /* ds-ok 原型城市牌面 */
 .gk-look--survival, .gk-look--cyber { --gk-num-font: var(--cy-font-numeric); } /* 原型:这两个外观的数字用等宽 */
+/* 2026-12-08 kitsB(lead games-r1 · 四个外观逐个对):原型 gameskin.css 157 / 174 —— 末世的眉标和读数换等宽字、字距 .12em;城市的读数换等宽字。
+   等宽字族用页面外观给的 --lk-fm(look-tokens.wxss);挑战 / 决定类玩法各自的眉标(xx__k)和大读数读这几个变量。 */
+.gk-look--survival { --gk-k-font: var(--lk-fm, monospace); --gk-k-ls: .12em; --gk-num-font: var(--lk-fm, monospace); --gk-num-ls: .12em; }
+.gk-look--cyber { --gk-num-font: var(--lk-fm, monospace); }

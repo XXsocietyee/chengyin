@@ -69,7 +69,8 @@ function inlineSheets() {
 
 /** 两档并存的半屏玩法(整屏 cy-sheet + 内嵌原位)。登记在这里:新玩法屏悄悄变成只有半屏时有人知道。 */
 // 2026-10-23 闭眼盲品按主人定稿改套 cy-play-stage(整屏),从半屏名单移出
-const DUAL_KITS = ['diyname', 'musiccorner', 'silentorder', 'slowtask', 'steps', 'timewindow']
+// 2026-12-08 kitsB: 原型 KIT.steps 是 .gk--inline 卡,计步改套 cy-play-stage,从半屏名单移出
+const DUAL_KITS = ['diyname', 'musiccorner', 'silentorder', 'slowtask', 'timewindow']
 
 test('扫描分母正常:两端都读得到(否则下面全是空转)', () => {
   assert.ok(!/PRESENT_FULLSCREEN_ONLY/.test(fs.readFileSync(CFG, 'utf8')), '2026-10-30 起不再有只能全屏的段(锁表已删,L04-070)')
@@ -119,12 +120,13 @@ test('negative control:让一个「默认内嵌」的段变成半屏,必须被�
 })
 
 test('negative control:两档并存不算违规;去掉内嵌档就必须被抓出来', () => {
-  assert.equal(shells().get('steps'), 'dual')
+  // 2026-12-08 kitsB: 原型 计步不再是半屏,负控换成仍是两档并存的 timewindow
+  assert.equal(shells().get('timewindow'), 'dual')
   assert.deepEqual(inlineSheets(), [], '把两档并存也算成了违规，规则又定偏了')
   const faked = new Map(shells())
-  faked.set('steps', 'sheet')
-  assert.ok(presentList('PRESENT_INLINE_DEFAULT').filter((s) => faked.get(dirOf(s)) === 'sheet').includes('steps'),
-    '去掉 steps 的内嵌档没被判据认出来')
+  faked.set('timewindow', 'sheet')
+  assert.ok(presentList('PRESENT_INLINE_DEFAULT').filter((s) => faked.get(dirOf(s)) === 'sheet').map(dirOf).includes('timewindow'),
+    '去掉 timewindow 的内嵌档没被判据认出来')
 })
 
 test('negative control:段名与目录名的大小写换算必须真的对上', () => {

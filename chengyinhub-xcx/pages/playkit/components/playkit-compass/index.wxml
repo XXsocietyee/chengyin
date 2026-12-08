@@ -1,15 +1,21 @@
 <!-- 罗盘指向。2026-12-07 业主:与 HTML 原型一致(kitsC · games.js KIT.compass / games.css .cp .cp__rose .cp__needle .cp__tgt .cp__skip):
-     眉标 + 题目;240px 表盘(N/E/S/W 随朝向反转、红针朝上、目标圆点、对准一圈绿);「朝向 N° · …」;下划线「已经看到它了」。 -->
+     眉标 + 题目;240px 表盘(N/E/S/W 随朝向反转、红针朝上、目标圆点、对准一圈绿);「朝向 N° · …」;下划线「已经看到它了」。
+     2026-12-08 kitsB:外框换成原型的 .gk(内嵌 = 台面那张卡里的内容;整屏 = .gk--full,题目把表盘顶到下面);
+     按钮行回到原型 .cp__btns 的位置(表盘 → 一句 → 按钮 → 下划线链接),顺排在流里,不再贴屏底。
+     原型那两颗「◀ 左转 / 右转 ▶」是网页上代替罗盘的手动转向:真机上方位只认罗盘读数(服务端复核),所以这一行放的是「开始」——
+     读不到方向时它就是再试一次的按钮,服务端放行后下面出「已经看到它了」。
+     服务端记下对准后出原型 api.ok 那一行:点阵勾 +「对准了，就是这个方向」+「继续」。 -->
 <block wx:for="{{stageKeys}}" wx:key="*this" wx:for-item="stageKey">
 <cy-play-stage id="cy-play-stage" data-stage-key="{{stageKey}}" show="{{show}}" back-label="退出"
                bind:back="onClose" bind:run="onRun" bind:verdict="onVerdict">
-  <view class="cp {{aligned || (done && !skipped) ? 'cp--on' : ''}} {{reducedMotion ? 'cp--rm' : ''}}">
-    <view class="cp__k">罗盘指向</view>
-    <view class="cp__t">{{kicker || '把手机转向目标方向'}}</view>
+  <view class="cp {{aligned || (done && !skipped) ? 'cp--on' : ''}} {{reducedMotion ? 'cp--rm' : ''}} gk {{reducedMotion ? 'pk--reduced' : ''}} {{reducedMotion ? 'gk--reduced' : ''}} {{gkWon ? 'gk--won' : ''}} {{gkFlash ? 'gk--flash' : ''}}">
+    <view class="gk__k cp__k pe pe--blur">罗盘指向</view>
+    <view class="gk-won__a" wx:if="{{gkWon}}">{{gkWon}}</view>
+    <view class="gk__t cp__t pe pe--blur">{{kicker || '把手机转向目标方向'}}</view>
 
     <!-- 盘面 = 手机当前朝向:方位字跟着朝向反转(roseDeg),红针永远朝上,目标圆点转到针下就是对准。
          两个转角都由 JS 走连续轨道,过正北不会倒着绕圈。 -->
-    <view class="cp__dial" aria-role="img" aria-label="{{hasHeading ? '朝向 ' + heading + ' 度' : '罗盘'}}">
+    <view class="cp__dial pe pe--up" aria-role="img" aria-label="{{hasHeading ? '朝向 ' + heading + ' 度' : '罗盘'}}">
       <view class="cp__rose" style="transform: rotate({{roseDeg}}deg)">
         <text class="cp__rl cp__rl--n">N</text>
         <text class="cp__rl cp__rl--e">E</text>
@@ -25,9 +31,8 @@
 
     <view wx:if="{{phase === 'run' && hasHeading && !noData}}" class="cp__s">朝向 {{heading}}° · {{aligned ? '对准了，保持住' : '慢慢转身，对准目标'}}</view>
     <view wx:elif="{{noData}}" class="g-sub cp__s">这台设备还没报出方向，再试一次或先退出</view>
-    <view wx:elif="{{phase === 'done' && !done}}" class="g-sub cp__s">这次的方向交上去了</view>
+    <view wx:elif="{{reported && !done}}" class="g-sub cp__s">这次的方向交上去了</view>
     <view wx:elif="{{done && skipped}}" class="g-sub cp__s">这一站已跳过</view>
-    <view wx:elif="{{done}}" class="g-sub cp__s">你已经对准过这个方向了</view>
     <view wx:elif="{{hint}}" class="cp__s">{{hint}}</view>
 
     <view wx:if="{{phase === 'run' && lowAccuracy && !noData}}" class="cp__acc">方向有点飘，离金属远一点，拿手机画个「8」</view>
@@ -38,20 +43,29 @@
             hover-class="cp__skip--press" hover-stay-time="80">已经看到它了</view>
     </view>
 
-    <view wx:if="{{done && !skipped}}" class="cp__done" aria-label="已经对准过">已对准</view>
+    <!-- 原型 .cp__btns 的位置:主按钮顺排在表盘和那一句下面(读不到方向时再点一次 = 重试) -->
+    <view wx:if="{{phase === 'idle' && !done}}" class="cp__btns pe pe--up">
+      <view class="cp__btn" bindtap="onStart"
+            aria-role="button" aria-label="开始罗盘指向"
+            hover-class="cp__btn--press" hover-stay-time="80">{{noData ? '再试一次' : '开始'}}</view>
+    </view>
     <!-- P-23:读取失败两次后,作者允许或队长放行时才出现;0 分走完这一站(原型 .cp__skip「已经看到它了」) -->
     <view wx:if="{{phase === 'idle' && !done && canSkip}}" class="cp__skip" bindtap="onSkip"
           aria-role="button" aria-label="跳过这一站"
           hover-class="cp__skip--press" hover-stay-time="80">已经看到它了</view>
 
     <!-- 安全提示钉在首屏:这玩法要人举着手机原地转,别让人边走边玩 -->
-    <view wx:if="{{phase === 'idle' && !done}}" class="cp__s">找个能站稳的地方再开始</view>
-    <view wx:if="{{rewardNote}}" class="cp__s">{{rewardNote}}</view>
+    <view wx:if="{{phase === 'idle' && !done}}" class="cp__s cp__s--foot">找个能站稳的地方再开始</view>
+    <view wx:if="{{rewardNote}}" class="cp__s cp__s--foot">{{rewardNote}}</view>
+
+    <!-- 原型 api.ok('对准了，就是这个方向'):服务端记下这一站对准(done)才出;点阵勾 + 一句 + 「继续」 -->
+    <view class="gres pk-in gres--ok" wx:if="{{gres && gres.ok}}" aria-role="status" aria-label="已经对准过">
+      <cy-gk-mark class="cp__mark" ok="{{true}}" size="big" />
+      <view class="gres__t" wx:if="{{gres.t}}">{{gres.t}}</view>
+      <view class="sbtn2 pri" catchtap="onClose" data-stage-key="{{stageKey}}" aria-role="button" aria-label="继续"
+            hover-class="sbtn2--press" hover-stay-time="80">继续</view>
+    </view>
   </view>
-  <!-- 主按钮与其它玩法同一颗 .g-btn(2026-11-21 统一) -->
-  <view wx:if="{{phase === 'idle' && !done}}" class="g-btn" bindtap="onStart"
-        aria-role="button" aria-label="开始罗盘指向"
-        hover-class="g-btn--press" hover-stay-time="80">开始</view>
 </cy-play-stage>
 
 </block>

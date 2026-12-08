@@ -15,7 +15,8 @@ const RULES = [
   // 2026-12-07 kitsB:原型 KIT.mixer 对 = .mx__t.yes 内圈绿,错 = .no 只变淡
   ['pages/playkit/components/playkit-mixer/index.wxss', ['.mx__t.yes'], []],
   ['pages/playkit/components/playkit-journey-check/index.wxss', ['.jc__fill.is-ok', '.jc__dc.is-ok', '.jc__verdict--ok'], ['.jc__fill.is-no', '.jc__dc.is-no', '.jc__verdict--no']],
-  ['pages/playkit/components/playkit-photocheck/index.wxss', ['.pc__verdict--ok'], ['.pc__verdict--no']],
+  // 2026-12-08 kitsB: 原型 KIT.photoCheck 过了的那句(.gk-won__a「已打卡」)是外观墨色,绿只在点阵勾(cy-gk-mark)上;没过 / 没传上去仍恒为危险红
+  ['pages/playkit/components/playkit-photocheck/index.wxss', [], ['.pc__verdict--no']],
   ['pages/playkit/components/playkit-hangman/index.wxss', ['.hm__cell.is-ok', '.hm__fb'], ['.hm__in.is-wrong', '.hm__err']],
   ['pages/playkit/style/letter-pool.wxss', ['.lp__slot.is-ok'], ['.lp__slot.is-wrong']],
   // 2026-12-08 kitsA 原型对齐:排序 / 连线 / 分类的结果句是原型 .gres__t(对错都是墨色字),指认的大字和指错那行也是墨色;
@@ -23,7 +24,7 @@ const RULES = [
   ['pages/playkit/components/playkit-sort/index.wxss', ['.so__row.is-right .so__no'], []],
   // 2026-12-07 kitsB:原型 KIT.hidden 命中是 .hd__ring.ok 绿圈,没有点 / 清单(业主「与 HTML 完全一致」)
   ['pages/playkit/components/playkit-hidden/index.wxss', ['.hd__ring--ok'], []],
-  ['pages/playkit/components/playkit-typein/index.wxss', ['.ti__done'], []],
+  // 2026-12-08 kitsB: 原型 KIT.typeIn 判对走 gameApi.ok —— 绿色在点阵勾记号(gk-mark)上,那一句是墨色 .gres__t;绿字 .ti__done 撤掉
 ];
 
 function bodyOf(css, selector) {

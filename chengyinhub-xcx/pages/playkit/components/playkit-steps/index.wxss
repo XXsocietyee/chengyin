@@ -1,35 +1,157 @@
-@import "/pages/playkit/style/playkit.wxss";
+@import "/pages/playkit/style/gk-eyebrow.wxss";
+@import "/pages/playkit/style/play-surface.wxss";
 
-/* cy-playkit-steps · 计步挑战(Figma v5.1,node 48:270) */
-.st { padding-top: var(--cy-space-2); }
-.st__ring { --rm-accent: var(--cy-color-playkit-carbon);
+/* cy-playkit-steps · 计步挑战。2026-12-08 kitsB:逐值照 HTML 原型 KIT.steps(games.css .ring / .sub.c / .gres,390 宽稿 ×1.923rpx)。
+ * 颜色只读台面的 --gk-*(gameskin.wxss),内嵌 / 整屏同一套。
+ * 内嵌:故事流 .chfull__kit 下发 --pk-col-pos:relative / --pk-col-pad:0,整块跟着内容走,卡框由台面画(play-stage CARD_TYPES)。 */
+.sp {
+  position: var(--pk-col-pos, absolute);
+  left: 0; right: 0; top: 0; bottom: 0;
   display: flex;
-  justify-content: center;
-  margin-top: var(--cy-space-3);
+  flex-direction: column;
+  box-sizing: border-box;
+  padding: var(--pk-col-pad, var(--pk-top, 120rpx) 42rpx calc(env(safe-area-inset-bottom) + 77rpx));   /* ds-ok 原型 .gk--full 104px 22px 40px */
+  overflow-y: var(--pk-col-overflow, auto);
+  color: var(--gk-ink, var(--ink));
+  text-align: left;
 }
-.st__num { font-size: 68rpx; } /* ds-ok 环心读数,稿 48:277 的 34px */
-.st__goal {
-  margin-top: var(--cy-space-1);
+.sp__k {
+  display: flex;
+  align-items: center;
+  min-height: 31rpx;                      /* ds-ok 原型 .gk__k 16px */
+  padding-right: 85rpx;                   /* ds-ok 原型 44px:让开右上角 32px 种类角标 */
   font-size: var(--cy-type-label);
-  color: var(--cy-color-text-secondary);
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: .04em;
+  color: var(--gk-mute, var(--sub));
+  margin-bottom: 19rpx;                   /* ds-ok 原型 10px */
 }
-.st__eco {
-  margin-top: var(--cy-space-4);
-  text-align: center;
-  font-size: var(--cy-type-body);
-  color: var(--cy-color-text-secondary);
+/* 题目 18px:内嵌(卡里)下距 14px;整屏把下面的内容顶到底(原型 .gk--full>.gk__t margin-bottom:auto / padding-bottom 18px)。
+   哪一档由故事流那层的 --gkb-tmb / --gkb-tpb 切(pages/play/index.wxss .chfull__kit,变量能穿组件边界)。
+   字号只能直接读 --cy-type-*(字号契约),所以整屏那档原型的 22px 没跟,仍是 18px。 */
+.sp__t {
+  padding-right: 58rpx;                   /* ds-ok 原型 30px */
+  font-size: var(--cy-type-section-title);
+  font-weight: 700;
+  line-height: 1.4;
+  letter-spacing: -.005em;
+  color: var(--gk-ink, var(--ink));
+  margin-bottom: var(--gkb-tmb, auto);
+  padding-bottom: var(--gkb-tpb, 35rpx);  /* ds-ok 原型 18px */
 }
-.st__todo {
-  margin-top: var(--cy-space-2);
-  text-align: center;
+/* 环:原型 .ring 200px,12px 粗,高亮色压 15% 灰。小程序渲染层不认锥形渐变(渲成实心灰盘,见 ring-meter),
+   与安静挑战同一做法:两半裁切 + 旋转半环,右半先转满 180°,再轮到左半。只动 transform,不动布局。 */
+.sp__ring {
+  position: relative;
+  flex: none;
+  width: 385rpx;                          /* ds-ok 原型 200px */
+  height: 385rpx;                         /* ds-ok 原型 200px */
+  margin: 19rpx auto 23rpx;               /* ds-ok 原型 10px auto 12px */
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+.sp__trk {
+  position: absolute;
+  left: 0; right: 0; top: 0; bottom: 0;
+  box-sizing: border-box;
+  border-radius: 50%;
+  border: 23rpx solid rgba(127, 127, 127, .15);   /* ds-ok 原型 .ring 底色 / 12px */
+}
+.sp__half { position: absolute; top: 0; bottom: 0; width: 50%; overflow: hidden; }
+.sp__half--r { right: 0; }
+.sp__half--l { left: 0; }
+.sp__fill {
+  position: absolute;
+  top: 0;
+  width: 200%;
+  height: 100%;
+  box-sizing: border-box;
+  border-radius: 50%;
+  border: 23rpx solid transparent;        /* ds-ok 原型 12px */
+  transition: transform .3s ease-out;     /* 步数是一下子刷新回来的:环转过去,不跳 */
+}
+.sp__half--r .sp__fill { left: -100%; border-top-color: var(--gk-hi, var(--accent)); border-right-color: var(--gk-hi, var(--accent)); }
+.sp__half--l .sp__fill { left: 0; border-bottom-color: var(--gk-hi, var(--accent)); border-left-color: var(--gk-hi, var(--accent)); }
+.pk--reduced .sp__fill { transition: none; }
+.sp__n {
+  position: relative;
+  font-size: var(--cy-type-data-2xl);
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -.03em;
+  font-variant-numeric: tabular-nums;
+  color: var(--gk-ink, var(--ink));
+}
+.sp__u {
+  position: relative;
+  font-size: var(--cy-type-label);
+  font-weight: 500;
+  line-height: 1.4;
+  color: var(--gk-mute, var(--sub));
+}
+.sp__s {
   font-size: var(--cy-type-body);
-  font-weight: 900;
-  letter-spacing: 1rpx;
-  color: var(--cy-color-text-primary);
+  line-height: 1.55;
+  text-align: center;
+  color: var(--gk-mute, var(--sub));
+  margin: 12rpx 0 19rpx;                  /* ds-ok 原型 .sub 6px 0 10px */
+}
+/* 按钮:全玩法共用的 .g-btn,按原型 .sbtn2 改成跟在内容后面的 50px 高整宽胶囊。「继续」= .sbtn2.pri;
+   「刷新步数」原型里没有(演示是自动走),真机要靠它取数 —— 用次要那一档(控件底 + 墨色字),不抢结果。 */
+.sp .g-btn {
+  position: relative;
+  left: auto; right: auto; bottom: auto;
+  flex: none;
+  height: 96rpx;                          /* ds-ok 原型 50px */
+  margin-top: 0;
+  border-radius: var(--gk-btn-r, 48rpx);  /* ds-ok 原型 25px;纸本 / 赛博的方角由台面 gk-looks 给 */
+  background: var(--gk-hi, var(--accent));
+  color: var(--gk-on, var(--bg));
+  font-size: var(--cy-type-body);
+  font-weight: 700;
+  line-height: 1;
+  box-shadow: var(--gk-sel-sh, none);     /* 原型 星尘 .sbtn2.pri 的光晕 0 6px 22px 由台面 gk-looks 按外观给 */
+  transition: transform .15s ease, opacity .2s ease;
+}
+.sp .g-btn.sp__sec {
+  background: var(--gk-tile, var(--soft));
+  color: var(--gk-ink, var(--ink));
+  font-weight: 600;
+  box-shadow: var(--gk-opt-sh, none);
+}
+.sp__acts { flex: none; margin-top: 35rpx; }   /* ds-ok 原型 .acts 18px */
+.sp .g-btn--press { transform: scale(.97); opacity: .88; }
+.sp .g-btn--disabled { opacity: .55; }     /* 原型 .sbtn2[disabled] */
+.pk--reduced .g-btn { transition: none; }
+/* 结果(原型 gameApi ok / bad 的 .gres):点阵记号 56px + 一句 + 「继续」;错的那条 2.2s 后 .45s 淡出。入场复用 pk-in(不加关键帧)。 */
+.sp__res {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  margin-top: 31rpx;                      /* ds-ok 原型 .gres 16px */
+}
+.sp__res--won { margin-top: 19rpx; }       /* ds-ok 原型 .gk-won .gres 10px */
+.sp__res-m { margin: 8rpx 0 19rpx; }       /* ds-ok 原型 .gmark--d 4px 0 10px */
+.sp__res-t {
+  max-width: 577rpx;                      /* ds-ok 原型 300px */
+  margin: 4rpx 15rpx 12rpx;               /* ds-ok 原型 2px 8px 6px */
+  font-size: var(--cy-type-body);
+  font-weight: 500;
+  line-height: 1.6;
+  color: var(--gk-ink, var(--ink));
+}
+.sp .sp__res .g-btn { align-self: stretch; margin-top: 23rpx; }   /* ds-ok 原型 .gres .sbtn2 12px / 100% */
+/* 内嵌判对后收成一条(原型 .gk-won):眉标下面一句结果 18px/700 */
+.sp__won {
+  margin: 4rpx 0 8rpx;                    /* ds-ok 原型 .gk-won__a 2px 0 4px */
+  font-size: var(--cy-type-section-title);
+  font-weight: 700;
+  line-height: 1.4;
+  color: var(--gk-ink, var(--ink));
 }
 
-/* 草木绿:环与 CTA 走玩法主题色 */
-.st__cta {
-  --cy-comp-btn-primary-bg: var(--cy-color-playkit-carbon);
-  --cy-comp-btn-primary-fg: var(--cy-color-action-primary-fg);
-}
+.sp__n { font-family: var(--gk-num-font, inherit); } /* 原型末世 / 城市的读数用等宽字 */

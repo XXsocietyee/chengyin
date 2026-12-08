@@ -192,7 +192,8 @@ test('(c) play-verdict 与 play-stage: 极简轻点提示、FAIL/TIMEOUT 可点�
   assert.doesNotMatch(verdictWxml, /pv__cta/);
   assert.doesNotMatch(verdictWxss, /pv__cta/);
   assert.match(stageWxml, /<view class="st__back"[^>]*catchtap="onBack"/, '返回按钮必须 catchtap 防与赢态点屏双触发');
-  assert.match(stageWxml, /<view class="st__cue" wx:if="\{\{doneTap && !verdict\}\}"/);
+  // 2026-12-08 kitsB: 原型 gameApi.ok 的结果行自带「继续」,玩法自己画结果(selfResult)时台面不再叠这句提示
+  assert.match(stageWxml, /<view class="st__cue" wx:if="\{\{doneTap && !verdict(?: && !selfResult)?\}\}"/);
 
   const vm = mount('pages/playkit/components/play-stage/index.js', { show: true });
   try {

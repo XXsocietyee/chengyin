@@ -1,3 +1,4 @@
+@import "/pages/playkit/style/gk-eyebrow.wxss";
 @import "/pages/playkit/style/play-surface.wxss";
 
 /* cy-playkit-shout · 喊一嗓子。2026-12-07 kitsC:逐值照 HTML 原型(games.css .lvl.big / .hold,
@@ -15,20 +16,29 @@
   text-align: left;
 }
 .sh__k {
+  display: flex;
+  align-items: center;
+  min-height: 31rpx;                      /* ds-ok 原型 .gk__k 16px */
+  padding-right: 85rpx;                   /* ds-ok 原型 44px:让开右上角 32px 种类角标 */
   font-size: var(--cy-type-label);
   font-weight: 600;
   line-height: 1.2;
-  letter-spacing: 1rpx;                   /* ds-ok 原型 .5px */
+  letter-spacing: .04em;
   color: var(--gk-mute, var(--sub));
   margin-bottom: 19rpx;                   /* ds-ok 原型 10px */
 }
+/* 题目 18px:内嵌(卡里)下距 14px;整屏把下面的内容顶到底(原型 .gk--full>.gk__t margin-bottom:auto / padding-bottom 18px)。
+   哪一档由故事流那层的 --gkb-tmb / --gkb-tpb 切(pages/play/index.wxss .chfull__kit,变量能穿组件边界)。
+   字号只能直接读 --cy-type-*(字号契约),所以整屏那档原型的 22px 没跟,仍是 18px。 */
 .sh__t {
+  padding-right: 58rpx;                   /* ds-ok 原型 30px */
   font-size: var(--cy-type-section-title);
   font-weight: 700;
   line-height: 1.4;
   letter-spacing: -.005em;
   color: var(--gk-ink, var(--ink));
-  margin-bottom: 27rpx;                   /* ds-ok 原型 14px */
+  margin-bottom: var(--gkb-tmb, auto);
+  padding-bottom: var(--gkb-tpb, 35rpx);  /* ds-ok 原型 18px */
 }
 /* 大号电平条:原型 gameskin .lvl.big —— 26px 高、5px 一格;填充走 scaleX */
 .sh__lvl {
@@ -112,3 +122,52 @@
   transition: opacity .16s ease;
 }
 .sh__skip--press { opacity: .6; }
+/* 「继续」:原型 .sbtn2.pri —— 50px 高整宽胶囊,高亮底(仍是全玩法共用的 .g-btn,只改外观与定位) */
+.sh .g-btn {
+  position: relative;
+  left: auto; right: auto; bottom: auto;
+  flex: none;
+  height: 96rpx;                          /* ds-ok 原型 50px */
+  margin-top: 0;
+  border-radius: var(--gk-btn-r, 48rpx);  /* ds-ok 原型 25px;纸本 / 赛博的方角由台面 gk-looks 给 */
+  background: var(--gk-hi, var(--accent));
+  color: var(--gk-on, var(--bg));
+  font-size: var(--cy-type-body);
+  font-weight: 700;
+  line-height: 1;
+  box-shadow: var(--gk-sel-sh, none);     /* 原型 星尘 .sbtn2.pri 的光晕 0 6px 22px 由台面 gk-looks 按外观给 */
+  transition: transform .15s ease, opacity .2s ease;
+}
+.sh .g-btn--press { transform: scale(.97); opacity: .88; }
+.pk--reduced .g-btn { transition: none; }
+/* 结果(原型 gameApi ok / bad 的 .gres):点阵记号 56px + 一句 + 「继续」;错的那条 2.2s 后 .45s 淡出。入场复用 pk-in(不加关键帧)。 */
+.sh__res {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  margin-top: 31rpx;                      /* ds-ok 原型 .gres 16px */
+}
+.sh__fade { flex: none; transition: opacity .45s ease; }
+.sh__fade--on { opacity: 0; }
+.sh__res--won { margin-top: 19rpx; }       /* ds-ok 原型 .gk-won .gres 10px */
+.sh__res-m { margin: 8rpx 0 19rpx; }       /* ds-ok 原型 .gmark--d 4px 0 10px */
+.sh__res-t {
+  max-width: 577rpx;                      /* ds-ok 原型 300px */
+  margin: 4rpx 15rpx 12rpx;               /* ds-ok 原型 2px 8px 6px */
+  font-size: var(--cy-type-body);
+  font-weight: 500;
+  line-height: 1.6;
+  color: var(--gk-ink, var(--ink));
+}
+.sh .sh__res .g-btn { align-self: stretch; margin-top: 23rpx; }   /* ds-ok 原型 .gres .sbtn2 12px / 100% */
+/* 内嵌判对后收成一条(原型 .gk-won):眉标下面一句结果 18px/700 */
+.sh__won {
+  margin: 4rpx 0 8rpx;                    /* ds-ok 原型 .gk-won__a 2px 0 4px */
+  font-size: var(--cy-type-section-title);
+  font-weight: 700;
+  line-height: 1.4;
+  color: var(--gk-ink, var(--ink));
+}
+.pk--reduced .sh__fade { transition: none; }
+

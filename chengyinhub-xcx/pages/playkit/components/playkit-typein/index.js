@@ -57,6 +57,9 @@ Component({
     barOn: false,                               // 原型 typeIn 那条随时间退的条(只显示,限时判定仍归 cy-play-stage)
     barScale: 1,
     barDur: 0,                                  // 退条过渡时长(秒);0 = 不过渡
+    res: null,                                  // 结果行(原型 .gres):{ ok, t, fade }
+    won: '',                                    // 内嵌判对后收成一条时的那一句(原型 .gk-won__a)
+    timedOut: false,                            // 上一轮是到点没打完(原型 api.bad('超时了')),不是打错
   },
   observers: {
     startFailureSeq(seq) {
@@ -79,7 +82,7 @@ Component({
       if (prev !== undefined && prev !== value) this.replayMotion();
     },
     'show, attempts, passed, target': function (show, attempts, passed, target) {
-      if (!show) { this._roundSignature = ''; this._firstKey = null; return; }
+      if (!show) { this._roundSignature = ''; this._firstKey = null; this._clearRes(); if (this.data.res || this.data.won) this.setData({ res: null, won: '' }); return; }
       const signature = JSON.stringify([attempts, passed, target]);
       if (signature === this._roundSignature) return;
       this._roundSignature = signature;
@@ -111,10 +114,15 @@ Component({
         mistyped: false,
         off: '',
         submitting: false,
+        timedOut: !!this._timedOut && !passed,
+        res: null, won: '',
         attemptLabel: tries > 0 ? ('第 ' + Math.min(tries, (Number(attempts) || 0) + 1) + ' / ' + tries + ' 次') : '',
         // 打对了就锁住:服务端也不会再收
         locked: !!passed || (tries > 0 && attempts >= tries),
       });
+      this._clearRes();
+      const timedOut = !!this._timedOut && !passed;
+      this._timedOut = false;
       const stage = this.selectComponent('#cy-play-stage');
       // 终端样式刚打对:先像老电视关机一样压成一条亮线再收掉,再出判定(原型 bootout);重进直接出判定
       const justPassed = !!passed && this._seenPassed === false;
@@ -125,12 +133,40 @@ Component({
         else if (passed) stage.win('一字不差');
         else if (tries > 0 && attempts >= tries) stage.fail(false);
       }
+      // 原型 gameApi:一字不差 = 勾 + 一句 + 「继续」;到点没打完 = 红叉「超时了」。终端样式仍走台面判定屏
+      if (!this.data.terminalSkin) {
+        if (passed) this._result(stage, true, '一字不差', '输入完成');
+        else if (timedOut) this._result(stage, false, '超时了', '');
+      }
     },
   },
   lifetimes: {
-    detached() { (this._offTimers || []).forEach(clearTimeout); clearTimeout(this._submitGuard); this._stopBar(); },
+    detached() { this._detached = true; (this._offTimers || []).forEach(clearTimeout); clearTimeout(this._submitGuard); this._stopBar(); this._clearRes(); },
   },
   methods: {
+    /* ---- 结果行(2026-12-08 kitsB,原型 games.js gameApi ok / bad)----
+     * 对 = 记号 + 一句 + 「继续」,内嵌 750ms 后收成一条(原型 .gk-won);错 = 记号 + 一句,2.2s 开始淡、2.7s 收掉。
+     * 只是把台面已经记下的判定摆出来(台面 self-result 不再盖判定屏);判定圈走 stage.ring。 */
+    _clearRes() { if (this._resT) clearTimeout(this._resT); this._resT = null; },
+    _result(stage, ok, text, won) {
+      this._clearRes();
+      this.setData({ res: { ok, t: text, fade: false }, won: '' });
+      if (stage && typeof stage.ring === 'function') stage.ring(!ok);
+      if (ok) {   // 量不了布局的宿主(没有选择器)不收,也不挂这一拍
+        if (won && typeof wx !== 'undefined' && typeof wx.createSelectorQuery === 'function') this._resT = setTimeout(() => { this._resT = null; this._collapse(won); }, 750);
+        return;
+      }
+      this._resT = setTimeout(() => {
+        if (this.data.res && !this.data.res.ok) this.setData({ res: { ok: false, t: text, fade: true } });
+        this._resT = setTimeout(() => { this._resT = null; if (this.data.res && !this.data.res.ok) this.setData({ res: null }); }, 500);
+      }, 2200);
+    },
+    /** 内嵌才收:量根节点的 position(内嵌 relative / 整屏 absolute,见 wxss)。量不到就不收。 */
+    _collapse(won) {
+      wx.createSelectorQuery().in(this).select('.ti').fields({ computedStyle: ['position'] }, (box) => {
+        if (box && box.position === 'relative' && this.data.res && this.data.res.ok && !this._detached) this.setData({ won });
+      }).exec();
+    },
     _powerOff(stage) {
       (this._offTimers || []).forEach(clearTimeout);
       this.setData({ off: 'off' });
@@ -176,6 +212,7 @@ Component({
 
     onRun() {
       this._t0 = Date.now();
+      this._timedOut = false;
       this.setData({ phase: 'run', typed: '', mistyped: false });
       this._startBar();
       // 服务端确认开表后才启动本地计时，网络等待不计入玩家输入时间。
@@ -234,7 +271,7 @@ Component({
       }, SUBMIT_WAIT_MS);
       const stage = this.selectComponent('#cy-play-stage');
       if (stage) stage._stopAll();
-      motion.haptic({ reducedMotion: this.data.reducedMotion, type: 'medium' });
+      // 交卷这一下不震(原型没有):判对 / 超时的触感在结果落下那一刻,由台面 win / fail 给
       this.triggerEvent('submit', {
         text: this.data.typed,
         elapsedMs: this._t0 ? Date.now() - this._t0 : 0,
@@ -245,6 +282,7 @@ Component({
       if (this.data.r5) return;
       if (!e.detail || !e.detail.timedOut || this.data.phase !== 'run' || this.data.submitting) return;
       // 超时也交给宿主结算本次尝试；作者预览与正式游玩共用同一反馈链。
+      this._timedOut = true;
       this._forceSubmit = true;
       this.onSubmit();
       this._forceSubmit = false;

@@ -96,8 +96,9 @@ test('V3-10/53:故事流内嵌块不再撑满一屏、不再垫台面底色;滚�
   assert.doesNotMatch(layout[0], /100vh|justify-content:center/)
   const vars = wxss.match(/\.chfull__kit\{ width:100%;[^}]*\}/)[0]
   for (const need of ['--pk-card-h:auto', '--pk-card-h-tall:auto', '--pk-card-bg:transparent']) assert.ok(vars.includes(need), need)
+  // 2026-12-08 kitsB: 原型 .gk--inline —— 抛硬币内嵌是台面那张卡里的内容,根直接透明(不再读 --pk-card-bg)
   for (const kit of ['coinflip']) {
-    assert.match(read('pages/playkit/components/playkit-' + kit + '/index.wxss'), /background: var\(--pk-card-bg, /, kit + ' 内嵌应透明')
+    assert.match(read('pages/playkit/components/playkit-' + kit + '/index.wxss'), /\.cf \{[^}]*background: transparent;/, kit + ' 内嵌应透明')
   }
   // 2026-12-07 业主:与 HTML 原型一致(kitsC)—— 喊一嗓子 / 计步的根不再自己铺底(整屏由台面铺,内嵌透出故事流)
   for (const [kit, root] of [['shout', '.sh'], ['walk', '.wk']]) {

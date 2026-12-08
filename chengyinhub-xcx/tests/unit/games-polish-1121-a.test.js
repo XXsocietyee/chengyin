@@ -66,8 +66,10 @@ test('分支剧情:选项字不再用 var(--bg) 压在墨色块上(预览里底�
 test('弹球 / 掷骰子 / 安静 / 喊一嗓子 / 罗盘:主按钮都是统一 .g-btn,标签非空且字色不读透明底', () => {
   // 2026-12-07 业主:与 HTML 原型一致(kitsC)—— 喊一嗓子的开局入口是原型 .hold 那颗 150px 圆钮(sh__hold,下面单独钉)
   const cases = {
-    ballshake: /开始/, quiethold: /开始/, compass: /开始/,
+    ballshake: /开始/, quiethold: /开始/,
   };
+  // 2026-12-08 kitsB: 原型 KIT.compass 的按钮在卡里顺着排(.cp__btns 那一行),不是贴底的 .g-btn;罗盘的「开始」单独钉
+  assert.match(kit('compass', 'wxml'), /class="[^"]*cp__btns[^"]*"[\s\S]*?bindtap="onStart"[\s\S]*?开始/, 'compass 的「开始」应在 .cp__btns 那一行');
   const hold = kit('shout', 'wxml').match(/<view\b[^>]*class="sh__hold"[^>]*>([\s\S]*?)<\/view>\s*<!--/);
   assert.ok(hold && /bindtap="onStart"/.test(hold[0]) && /开始/.test(hold[1]), 'shout 圆钮应是开局入口、标签有「开始」');
   for (const [name, label] of Object.entries(cases)) {
