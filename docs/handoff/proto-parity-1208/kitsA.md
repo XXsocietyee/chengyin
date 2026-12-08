@@ -140,6 +140,15 @@
 
 @@CHECKS@@
 
+## 对主车道 games-r1 热力图(FEEDBACK-games-r1.md)的回应
+
+看了 `shots/games-r1/` 里 sort / music / qaPick / barter / profile / predict 的三联图。共同现象:小程序那一栏要么整屏空白(qaPick、music、predict),要么只有题目和按钮、列表内容全空(sort 没有行、barter 没有物品和交换项、profile 没有输入框)。这不是版式差,是内容没画出来,所以这一轮的百分比(包括 qaPick 的 6.8%)不能当作对齐程度看。**下面三条都是读源码得出的,我没有开发者工具,没有复现。**
+
+1. **很可能的真 bug,已修(0fe243f3)**:`utils/gk-answer.js` 原来写成 `module.exports = Behavior({...}); module.exports.answerClassOf = …`。真机上 `Behavior()` 返回的是字符串标识,编译后的严格模式里往字符串上挂属性会抛错,引用它的组件整个加载不出来 —— 正好是问答(qaPick / qaText / music / 指认)、分支、预测、音乐角、命名。现在该文件只导出 Behavior,纯函数挪到 `utils/gk-look-host.js`;单测的桩也改成返回字符串。本地单测原来把 `Behavior` 桩成对象,所以没拦住。
+2. **列表为空(sort / barter / profile)**:用线上分发器的属性绑定 + master 上 `_shot_states.js` 的 SAMPLE 题面,在 node 里把 23 个组件各挂了一遍(桩运行时):当前分支头上 sort 出 4 行、barter 3 个交换项、profile 2 个输入、match 4+4、classify 3 箱 6 项,观察器都不抛错。预览拍的那一刻(约 15:10 UTC)我的分支上正好是几次「进行中快照」推送(14:50–15:05,四个核对代理还在改同一批文件),很可能拍到了改到一半的代码。请用当前分支头重拍。
+3. **呈现方式**:小程序里内嵌 / 弹层 / 整屏的名单在 `pages/play/utils/story-kit-card.js`(`KIT_FULLSCREEN_FROM_CARD` = album、ballshake、reaction、countdown、predict、random、stopwatch、hidden;`KIT_POP_FROM_CARD` = branch),与原型 `KIT_FULL` / `KIT_POP` 逐项相同。sort、music 看起来是整屏,是因为 master 上的 `_shot_states.js` 对每个玩法都是 `p.setData({ playKit: { show: true, kit } })` —— 一律交给整屏外壳 `#playKit`,没有走故事流里的内嵌卡。要比内嵌卡,脚本需要把 kit 放进阅读页当前站再拍(脚本归 harness 车道,带 kitFixture 的那一版没有推到任何分支,我没有改)。
+4. **album 只有一个按钮**:SAMPLE 里 `album.images` 只有 `_fixtures/parity` 下存在的 a.jpg / b.jpg,目录不在仓库里时是空数组;组件在没有图时不出「上一张 / 下一张」和页码(有图就出)。给 4 张图(原型 DEMO 是 4 张)即可。
+
 ## 需要主车道决定
 
 1. **预下载上限(现在是红的)**:`play-package-split-guard`「预下载…每页合计 est < 2MB」—— `pages/topic/index/index` 预下载 `subpackageMember + pages/playkit`,master 只剩约 36KB 余量,本分支 `pages/playkit` 比 master 多约 @@DELTA@@KB,合计越线。增长摊在三十来个文件上(最大一处 5.6KB),删不出十几 KB 而不回退已移植的样式;简报给的 +150KB 与这条上限冲突,请在集成时一并定(拆包 / 调预下载 / 重设基线)。
