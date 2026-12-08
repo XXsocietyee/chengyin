@@ -27,7 +27,7 @@
               hover-class="qa__press" hover-stay-time="80"><view class="{{playing ? 'qa__pause' : 'qa__tri'}}"></view></view>
         <view class="qa__pl-b">
           <view class="qa__pl-t"><text class="qa__pl-n">听这一段</text><text class="qa__pl-s">可以反复听，听完再选</text></view>
-          <view class="qa__wave {{audioDuration > 0 ? 'qa__wave--seek' : ''}}" bindtap="onSeekWave" hover-class="qa__press" hover-stay-time="80" aria-role="slider" aria-label="{{audioDuration > 0 ? '点波形跳到这一段，已播 ' + audioPos + ' / 共 ' + audioTotal : '题目音频波形'}}"><view wx:for="{{waveBars}}" wx:key="*this" class="qa__bar {{index < litBars ? 'qa__bar--on' : ''}}" style="height:{{item}}rpx"></view></view>
+          <view class="qa__wave {{audioDuration > 0 ? 'qa__wave--seek' : ''}}" bindtap="onSeekWave" hover-class="qa__press" hover-stay-time="80" aria-role="slider" aria-label="{{audioDuration > 0 ? '点波形跳到这一段，已播 ' + audioPos + ' / 共 ' + audioTotal : '题目音频波形'}}"><view wx:for="{{waveBars}}" wx:key="*this" class="qa__bar {{index < litBars ? 'qa__bar--on' : ''}}" style="height:{{item}}rpx;{{!reducedMotion && playing && litBars > 0 && index === litBars - 1 ? 'transform:scaleY(1.25);background:var(--gk-ink)' : ''}}"></view></view>
           <view class="qa__pl-time"><text>{{audioPos || '0:00'}}</text><text>{{audioTotal || ''}}</text></view>
         </view>
       </view>
