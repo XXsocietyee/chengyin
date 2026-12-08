@@ -49,31 +49,26 @@ Each carries a one-line reason in the test: `f-play-20261111`, `fe-story-visit-g
 
 ## Verification
 
-Run on the branch head before the final push:
+Run on the branch head after merging `master` (595c288f):
 
 | Check | Result |
 |---|---|
-| `npm run test:unit` (full) | 19,866 tests: **19,863 pass, 2 fail**, 1 skipped |
+| `npm run test:unit` (full) | 19,874 tests: **19,872 pass, 1 fail**, 1 skipped |
 | `npm run lint` | pass |
 | `bash chengyinhub-xcx/scripts/ds-hardcode-gate.sh --ci` | pass |
 | `bash ci/xcx-check.sh` | pass |
 
-The two failing unit tests:
+The one failing test is `主包静态资源与源码总字节不超过棘轮基线` (`startup-perf-guard`), and **this lane causes it**: main-package source is 3,105,995B against a 3,095,934B ceiling (master is 3,092,861B). The lane adds about 13KB of raw source to the main package, inside the +20KB MAIN budget. I did not edit `scripts/baselines/package-size.json`, as instructed; it needs the lead's re-baseline. The A3 size test passes on current master.
 
-1. `A3:全部包合计 est 不超过棚线与硬上限` — the known-red size test named in the brief.
-2. `主包静态资源与源码总字节不超过棘轮基线` (`startup-perf-guard`) — **caused by this lane.** Main-package source is 3,105,886B against a 3,095,934B ceiling. The ceiling had about 3KB of room before this work and the lane adds about 12KB of raw source to the main package (inside the +20KB MAIN budget). I did not edit `scripts/baselines/package-size.json`, as instructed; it needs the lead's re-baseline.
+## Package size (est, `scripts/lib/package-graph.js`), against master 595c288f
 
-The full unit run and lint were taken one small commit before the head (`ds-ok` comments and one template attribute in the story sheet); after that commit I re-ran the affected test files, the hardcode gate and `ci/xcx-check.sh`, all green.
-
-## Package size (est, `scripts/lib/package-graph.js`)
-
-| Package | Before | After | Delta | Budget |
+| Package | master | This branch | Delta | Budget |
 |---|---|---|---|---|
-| MAIN | 1,974,675 | 1,993,598 | +18.5KB | +20KB |
-| pages/play | 1,934,102 | 1,942,289 | +8.0KB | +40KB |
-| pages/playkit | 747,090 | 747,435 | +0.3KB | — |
+| MAIN | 1,986,737 | 1,993,619 | +6.7KB | +20KB |
+| pages/play | 1,942,347 | 1,950,494 | +8.0KB | +40KB |
+| pages/playkit | 750,780 | 751,125 | +0.3KB | — |
 
-Most of the MAIN delta is `components/proto-pop/index.*`, which was already in the repo but unreachable; using it for confirms and the chapter list makes it count.
+Against the pre-integration master the MAIN delta was +18.5KB: most of that was `components/proto-pop/index.*` becoming reachable, which the audit lane's greeting pop-up has since done on master as well.
 
 ## How to see each state in DevTools
 
