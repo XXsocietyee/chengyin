@@ -230,3 +230,30 @@ test('走完的站卡带坐下来听的提示;更多里有圣诞主题自己的�
   }
   assert.match(wxml, /<text class="dt">今天先到这儿<\/text><text class="ds">保存进度，改天接着走<\/text>/)
 })
+
+// 2026-12-08 AUDIT AU-X10 / AU-03 / 触感表:圣诞主题的城市、徽章、选择站不靠 id 表也能认出来;票夹季节票数据;徽章条与分享的震动。
+test('AU-X10 复制出来的圣诞主题(不在 id 表里)照样有徽章、城市和选择站;AU-03 票夹数据;徽章条', () => {
+  const nodes = [
+    { nodeId: 501, name: '合和商场 · 6米中庭树', hookText: '顺路经过 · 到了就收进图鉴', done: true },
+    { nodeId: 502, name: '利东街 · 8米星光礼物树', hookText: '拍下这里，得徽章「阿里巴巴的书」', done: true, picUrl: 'x' },
+    { nodeId: 503, name: '希慎广场 · 7米Dior姜饼树', hookText: '拍下这里，得徽章「最后一棵树」' },
+    { nodeId: 504, name: '跟哪个幽灵走？', hookText: '这一站在故事里：跟哪个幽灵走？' },
+  ]
+  const info = XP.infoFor(123456, '圣诞寻树 · 香港 · 我自己排的一条', nodes)
+  assert.equal(info.city, 'hk'); assert.equal(info.cityName, '香港'); assert.equal(info.routeName, '我自己排的一条'); assert.equal(info.trees, 18)
+  assert.equal(info.choice, 504); assert.deepEqual(info.badges, { 502: '阿里巴巴的书', 503: '最后一棵树' })
+  const card = XP.stopCard(nodes[2], info, 3, true)
+  assert.equal(card.badge, '最后一棵树'); assert.equal(card.badgeNo, 2); assert.equal(card.badgeTotal, 2)
+  assert.deepEqual(XP.tiles(nodes, info).map((t) => t.earned), [false, true, false])
+  const T = String(picker.city('hk').routes[0].topicId)
+  assert.equal(XP.infoFor(T, 'x', []), XP.topicInfo(T))   // 官方主题仍读生成的表
+  assert.equal(XP.infoFor(1, '随便一个主题', []).city, '')
+  const ticket = require('../../pages/topic/utils/xmas-ticket.js')
+  assert.equal(ticket.no, 'No.000'); assert.equal(ticket.goLabel, '去选城市'); assert.equal(ticket.url, '/subpackageJourney/pages/xmas/index')
+  assert.deepEqual(ticket.stats, [[7, '座城'], [60, '棵树'], ['免费', '多数'], ['圣诞', '外观']])
+  assert.equal(ticket.isXmasTopic(T), true); assert.equal(ticket.isXmasTopic(1), false)
+  const stopJs = fs.readFileSync(path.join(XCX, 'pages/play/components/xmas-finale/stop/index.js'), 'utf8')
+  assert.match(stopJs, /'stop\.done': function/); assert.match(stopJs, /was !== false \|\| !done/); assert.match(stopJs, /\}, 2600\)/)
+  assert.match(fs.readFileSync(path.join(XCX, 'pages/play/components/xmas-finale/stop/index.wxml'), 'utf8'), /获得徽章 · \{\{stop\.badgeGot\}\} \/ \{\{stop\.badgeTotal\}\}/)
+  assert.match(fs.readFileSync(path.join(XCX, 'pages/play/components/xmas-finale/index.js'), 'utf8'), /this\._buzz\(\); wx\.showShareImageMenu/)
+})
