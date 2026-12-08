@@ -208,6 +208,10 @@ function kitFor(key, opts) {
       // 起始态是「还没抛 / 还没掷」:编辑器试玩构造器自带一个演示结果(face / values),留着的话 start 那张拍到的是结果行
       if (key === 'coin') delete kit.face;
       if (key === 'dice') delete kit.values;
+      // 原型 KIT.steps 是演示自动走:400ms 后拍到的已经是「600 步 ✓ 走够了 + 继续」;这边把已走步数摆到目标,拍同一态
+      if (key === 'steps') kit.steps = kit.goal;
+      // 原型 KIT.scan 开局是二维码框 +「扫一扫」,回执(商家那句)扫完才有;题目 = 原型 DEMO.scan.title
+      if (key === 'scan') { kit.scanReply = kit.reply; kit.reply = ''; kit.title = '扫一扫店门口的码，老板会回你一句话'; }
       if (key === 'check') { kit.mods = [{ label: '敏捷', value: 2, held: true }]; kit.title = '翻过这道矮墙？'; }   // 题目 = 原型 DEMO.check.title(线上是这一站的名字)
     }
   }
@@ -258,6 +262,7 @@ function verdictPatch(key, phase, kit) {
   if (k.type === 'compass' || k.type === 'quiethold' || k.type === 'shout') p.success = ok;
   if (key === 'coin') return { done: true, finished: true, face: 'HEADS' };       // 「完成」那张:服务端回的那一面
   if (key === 'dice') return { done: true, finished: true, values: [5] };
+  if (key === 'scan') return { done: true, finished: true, reply: k.scanReply || k.reply || '' };   // 「完成」那张:服务端比对通过后回的那句
   if (NO_VERDICT.indexOf(key) >= 0) return { done: true, finished: true, claimed: true, revealed: true, named: true };
   return p;
 }
@@ -461,6 +466,8 @@ async function shootGames(mp, OUT, env, manifest) {
         p.setData(d);
       }, mount.playKit, mount.inline);
       await sleep(900);
+      // 与线上一致(index.js 铺内嵌玩法块那段):第一次对准时上方段落还在入场重排,落定后再对准一次(先清空再设,同值不会再滚)
+      if (mount.inline) { await mp.evaluate(() => { const p = getCurrentPages().slice(-1)[0]; p.setData({ chapterGameAnchor: '' }, () => p.setData({ chapterGameAnchor: 'chapter-kit-harness' })); }); await sleep(700); }
       if (phase !== 'start') { await mp.evaluate((pt) => { const p = getCurrentPages().slice(-1)[0]; p.setData({ 'playKit.kit': JSON.parse(JSON.stringify(Object.assign({}, p.data.playKit.kit, pt))) }); }, patch); await sleep(1400); }
       await assertPreview(mp);
       const name = gameShotName(look, key, phase);
