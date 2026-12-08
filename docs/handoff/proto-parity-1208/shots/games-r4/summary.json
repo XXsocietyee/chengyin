@@ -1,0 +1,1027 @@
+{
+ "target": 5.0,
+ "rows": [
+  {
+   "name": "games/cyber-default-album-start",
+   "diff": 58.26,
+   "proto": "pr-games/games/cyber-default-album-start.png",
+   "mp": "mp-games-r4/games/cyber-default-album-start.png",
+   "heat": "games-diff-r4/games/cyber-default-album-start.heat.png"
+  },
+  {
+   "name": "games/cyber-default-barter-start",
+   "diff": 26.15,
+   "proto": "pr-games/games/cyber-default-barter-start.png",
+   "mp": "mp-games-r4/games/cyber-default-barter-start.png",
+   "heat": "games-diff-r4/games/cyber-default-barter-start.heat.png"
+  },
+  {
+   "name": "games/cyber-default-bingo-start",
+   "diff": 38.72,
+   "proto": "pr-games/games/cyber-default-bingo-start.png",
+   "mp": "mp-games-r4/games/cyber-default-bingo-start.png",
+   "heat": "games-diff-r4/games/cyber-default-bingo-start.heat.png"
+  },
+  {
+   "name": "games/cyber-default-branch-start",
+   "diff": 12.65,
+   "proto": "pr-games/games/cyber-default-branch-start.png",
+   "mp": "mp-games-r4/games/cyber-default-branch-start.png",
+   "heat": "games-diff-r4/games/cyber-default-branch-start.heat.png"
+  },
+  {
+   "name": "games/cyber-default-check-start",
+   "diff": 30.81,
+   "proto": "pr-games/games/cyber-default-check-start.png",
+   "mp": "mp-games-r4/games/cyber-default-check-start.png",
+   "heat": "games-diff-r4/games/cyber-default-check-start.heat.png"
+  },
+  {
+   "name": "games/cyber-default-classify-start",
+   "diff": 24.71,
+   "proto": "pr-games/games/cyber-default-classify-start.png",
+   "mp": "mp-games-r4/games/cyber-default-classify-start.png",
+   "heat": "games-diff-r4/games/cyber-default-classify-start.heat.png"
+  },
+  {
+   "name": "games/cyber-default-coin-start",
+   "diff": 30.7,
+   "proto": "pr-games/games/cyber-default-coin-start.png",
+   "mp": "mp-games-r4/games/cyber-default-coin-start.png",
+   "heat": "games-diff-r4/games/cyber-default-coin-start.heat.png"
+  },
+  {
+   "name": "games/cyber-default-compass-start",
+   "diff": 17.0,
+   "proto": "pr-games/games/cyber-default-compass-start.png",
+   "mp": "mp-games-r4/games/cyber-default-compass-start.png",
+   "heat": "games-diff-r4/games/cyber-default-compass-start.heat.png"
+  },
+  {
+   "name": "games/cyber-default-countdown-start",
+   "diff": 5.87,
+   "proto": "pr-games/games/cyber-default-countdown-start.png",
+   "mp": "mp-games-r4/games/cyber-default-countdown-start.png",
+   "heat": "games-diff-r4/games/cyber-default-countdown-start.heat.png"
+  },
+  {
+   "name": "games/cyber-default-dice-start",
+   "diff": 17.77,
+   "proto": "pr-games/games/cyber-default-dice-start.png",
+   "mp": "mp-games-r4/games/cyber-default-dice-start.png",
+   "heat": "games-diff-r4/games/cyber-default-dice-start.heat.png"
+  },
+  {
+   "name": "games/cyber-default-estimate-start",
+   "diff": 18.96,
+   "proto": "pr-games/games/cyber-default-estimate-start.png",
+   "mp": "mp-games-r4/games/cyber-default-estimate-start.png",
+   "heat": "games-diff-r4/games/cyber-default-estimate-start.heat.png"
+  },
+  {
+   "name": "games/cyber-default-hangman-start",
+   "diff": 23.44,
+   "proto": "pr-games/games/cyber-default-hangman-start.png",
+   "mp": "mp-games-r4/games/cyber-default-hangman-start.png",
+   "heat": "games-diff-r4/games/cyber-default-hangman-start.heat.png"
+  },
+  {
+   "name": "games/cyber-default-hidden-start",
+   "diff": 52.26,
+   "proto": "pr-games/games/cyber-default-hidden-start.png",
+   "mp": "mp-games-r4/games/cyber-default-hidden-start.png",
+   "heat": "games-diff-r4/games/cyber-default-hidden-start.heat.png"
+  },
+  {
+   "name": "games/cyber-default-match-start",
+   "diff": 27.66,
+   "proto": "pr-games/games/cyber-default-match-start.png",
+   "mp": "mp-games-r4/games/cyber-default-match-start.png",
+   "heat": "games-diff-r4/games/cyber-default-match-start.heat.png"
+  },
+  {
+   "name": "games/cyber-default-mixer-start",
+   "diff": 16.04,
+   "proto": "pr-games/games/cyber-default-mixer-start.png",
+   "mp": "mp-games-r4/games/cyber-default-mixer-start.png",
+   "heat": "games-diff-r4/games/cyber-default-mixer-start.heat.png"
+  },
+  {
+   "name": "games/cyber-default-music-start",
+   "diff": 18.9,
+   "proto": "pr-games/games/cyber-default-music-start.png",
+   "mp": "mp-games-r4/games/cyber-default-music-start.png",
+   "heat": "games-diff-r4/games/cyber-default-music-start.heat.png"
+  },
+  {
+   "name": "games/cyber-default-note-start",
+   "diff": 24.78,
+   "proto": "pr-games/games/cyber-default-note-start.png",
+   "mp": "mp-games-r4/games/cyber-default-note-start.png",
+   "heat": "games-diff-r4/games/cyber-default-note-start.heat.png"
+  },
+  {
+   "name": "games/cyber-default-objectCard-start",
+   "diff": 55.53,
+   "proto": "pr-games/games/cyber-default-objectCard-start.png",
+   "mp": "mp-games-r4/games/cyber-default-objectCard-start.png",
+   "heat": "games-diff-r4/games/cyber-default-objectCard-start.heat.png"
+  },
+  {
+   "name": "games/cyber-default-photoCheck-start",
+   "diff": 55.66,
+   "proto": "pr-games/games/cyber-default-photoCheck-start.png",
+   "mp": "mp-games-r4/games/cyber-default-photoCheck-start.png",
+   "heat": "games-diff-r4/games/cyber-default-photoCheck-start.heat.png"
+  },
+  {
+   "name": "games/cyber-default-predict-start",
+   "diff": 21.16,
+   "proto": "pr-games/games/cyber-default-predict-start.png",
+   "mp": "mp-games-r4/games/cyber-default-predict-start.png",
+   "heat": "games-diff-r4/games/cyber-default-predict-start.heat.png"
+  },
+  {
+   "name": "games/cyber-default-pricePair-start",
+   "diff": 47.95,
+   "proto": "pr-games/games/cyber-default-pricePair-start.png",
+   "mp": "mp-games-r4/games/cyber-default-pricePair-start.png",
+   "heat": "games-diff-r4/games/cyber-default-pricePair-start.heat.png"
+  },
+  {
+   "name": "games/cyber-default-profile-start",
+   "diff": 28.74,
+   "proto": "pr-games/games/cyber-default-profile-start.png",
+   "mp": "mp-games-r4/games/cyber-default-profile-start.png",
+   "heat": "games-diff-r4/games/cyber-default-profile-start.heat.png"
+  },
+  {
+   "name": "games/cyber-default-qaPick-start",
+   "diff": 36.33,
+   "proto": "pr-games/games/cyber-default-qaPick-start.png",
+   "mp": "mp-games-r4/games/cyber-default-qaPick-start.png",
+   "heat": "games-diff-r4/games/cyber-default-qaPick-start.heat.png"
+  },
+  {
+   "name": "games/cyber-default-qaShot-start",
+   "diff": 52.74,
+   "proto": "pr-games/games/cyber-default-qaShot-start.png",
+   "mp": "mp-games-r4/games/cyber-default-qaShot-start.png",
+   "heat": "games-diff-r4/games/cyber-default-qaShot-start.heat.png"
+  },
+  {
+   "name": "games/cyber-default-qaText-start",
+   "diff": 24.6,
+   "proto": "pr-games/games/cyber-default-qaText-start.png",
+   "mp": "mp-games-r4/games/cyber-default-qaText-start.png",
+   "heat": "games-diff-r4/games/cyber-default-qaText-start.heat.png"
+  },
+  {
+   "name": "games/cyber-default-quiet-start",
+   "diff": 24.47,
+   "proto": "pr-games/games/cyber-default-quiet-start.png",
+   "mp": "mp-games-r4/games/cyber-default-quiet-start.png",
+   "heat": "games-diff-r4/games/cyber-default-quiet-start.heat.png"
+  },
+  {
+   "name": "games/cyber-default-random-start",
+   "diff": 12.63,
+   "proto": "pr-games/games/cyber-default-random-start.png",
+   "mp": "mp-games-r4/games/cyber-default-random-start.png",
+   "heat": "games-diff-r4/games/cyber-default-random-start.heat.png"
+  },
+  {
+   "name": "games/cyber-default-react-start",
+   "diff": 34.45,
+   "proto": "pr-games/games/cyber-default-react-start.png",
+   "mp": "mp-games-r4/games/cyber-default-react-start.png",
+   "heat": "games-diff-r4/games/cyber-default-react-start.heat.png"
+  },
+  {
+   "name": "games/cyber-default-scan-start",
+   "diff": 15.61,
+   "proto": "pr-games/games/cyber-default-scan-start.png",
+   "mp": "mp-games-r4/games/cyber-default-scan-start.png",
+   "heat": "games-diff-r4/games/cyber-default-scan-start.heat.png"
+  },
+  {
+   "name": "games/cyber-default-shake-start",
+   "diff": 21.19,
+   "proto": "pr-games/games/cyber-default-shake-start.png",
+   "mp": "mp-games-r4/games/cyber-default-shake-start.png",
+   "heat": "games-diff-r4/games/cyber-default-shake-start.heat.png"
+  },
+  {
+   "name": "games/cyber-default-shout-start",
+   "diff": 13.56,
+   "proto": "pr-games/games/cyber-default-shout-start.png",
+   "mp": "mp-games-r4/games/cyber-default-shout-start.png",
+   "heat": "games-diff-r4/games/cyber-default-shout-start.heat.png"
+  },
+  {
+   "name": "games/cyber-default-sort-start",
+   "diff": 30.96,
+   "proto": "pr-games/games/cyber-default-sort-start.png",
+   "mp": "mp-games-r4/games/cyber-default-sort-start.png",
+   "heat": "games-diff-r4/games/cyber-default-sort-start.heat.png"
+  },
+  {
+   "name": "games/cyber-default-steps-start",
+   "diff": 24.86,
+   "proto": "pr-games/games/cyber-default-steps-start.png",
+   "mp": "mp-games-r4/games/cyber-default-steps-start.png",
+   "heat": "games-diff-r4/games/cyber-default-steps-start.heat.png"
+  },
+  {
+   "name": "games/cyber-default-stopwatch-start",
+   "diff": 4.82,
+   "proto": "pr-games/games/cyber-default-stopwatch-start.png",
+   "mp": "mp-games-r4/games/cyber-default-stopwatch-start.png",
+   "heat": "games-diff-r4/games/cyber-default-stopwatch-start.heat.png"
+  },
+  {
+   "name": "games/cyber-default-typeIn-start",
+   "diff": 25.29,
+   "proto": "pr-games/games/cyber-default-typeIn-start.png",
+   "mp": "mp-games-r4/games/cyber-default-typeIn-start.png",
+   "heat": "games-diff-r4/games/cyber-default-typeIn-start.heat.png"
+  },
+  {
+   "name": "games/paper-default-album-start",
+   "diff": 62.13,
+   "proto": "pr-games/games/paper-default-album-start.png",
+   "mp": "mp-games-r4/games/paper-default-album-start.png",
+   "heat": "games-diff-r4/games/paper-default-album-start.heat.png"
+  },
+  {
+   "name": "games/paper-default-barter-start",
+   "diff": 36.92,
+   "proto": "pr-games/games/paper-default-barter-start.png",
+   "mp": "mp-games-r4/games/paper-default-barter-start.png",
+   "heat": "games-diff-r4/games/paper-default-barter-start.heat.png"
+  },
+  {
+   "name": "games/paper-default-bingo-start",
+   "diff": 48.94,
+   "proto": "pr-games/games/paper-default-bingo-start.png",
+   "mp": "mp-games-r4/games/paper-default-bingo-start.png",
+   "heat": "games-diff-r4/games/paper-default-bingo-start.heat.png"
+  },
+  {
+   "name": "games/paper-default-branch-start",
+   "diff": 27.39,
+   "proto": "pr-games/games/paper-default-branch-start.png",
+   "mp": "mp-games-r4/games/paper-default-branch-start.png",
+   "heat": "games-diff-r4/games/paper-default-branch-start.heat.png"
+  },
+  {
+   "name": "games/paper-default-check-start",
+   "diff": 42.34,
+   "proto": "pr-games/games/paper-default-check-start.png",
+   "mp": "mp-games-r4/games/paper-default-check-start.png",
+   "heat": "games-diff-r4/games/paper-default-check-start.heat.png"
+  },
+  {
+   "name": "games/paper-default-classify-start",
+   "diff": 33.46,
+   "proto": "pr-games/games/paper-default-classify-start.png",
+   "mp": "mp-games-r4/games/paper-default-classify-start.png",
+   "heat": "games-diff-r4/games/paper-default-classify-start.heat.png"
+  },
+  {
+   "name": "games/paper-default-coin-start",
+   "diff": 43.92,
+   "proto": "pr-games/games/paper-default-coin-start.png",
+   "mp": "mp-games-r4/games/paper-default-coin-start.png",
+   "heat": "games-diff-r4/games/paper-default-coin-start.heat.png"
+  },
+  {
+   "name": "games/paper-default-compass-start",
+   "diff": 43.48,
+   "proto": "pr-games/games/paper-default-compass-start.png",
+   "mp": "mp-games-r4/games/paper-default-compass-start.png",
+   "heat": "games-diff-r4/games/paper-default-compass-start.heat.png"
+  },
+  {
+   "name": "games/paper-default-countdown-start",
+   "diff": 14.87,
+   "proto": "pr-games/games/paper-default-countdown-start.png",
+   "mp": "mp-games-r4/games/paper-default-countdown-start.png",
+   "heat": "games-diff-r4/games/paper-default-countdown-start.heat.png"
+  },
+  {
+   "name": "games/paper-default-dice-start",
+   "diff": 44.92,
+   "proto": "pr-games/games/paper-default-dice-start.png",
+   "mp": "mp-games-r4/games/paper-default-dice-start.png",
+   "heat": "games-diff-r4/games/paper-default-dice-start.heat.png"
+  },
+  {
+   "name": "games/paper-default-estimate-start",
+   "diff": 31.35,
+   "proto": "pr-games/games/paper-default-estimate-start.png",
+   "mp": "mp-games-r4/games/paper-default-estimate-start.png",
+   "heat": "games-diff-r4/games/paper-default-estimate-start.heat.png"
+  },
+  {
+   "name": "games/paper-default-hangman-start",
+   "diff": 28.74,
+   "proto": "pr-games/games/paper-default-hangman-start.png",
+   "mp": "mp-games-r4/games/paper-default-hangman-start.png",
+   "heat": "games-diff-r4/games/paper-default-hangman-start.heat.png"
+  },
+  {
+   "name": "games/paper-default-hidden-start",
+   "diff": 60.2,
+   "proto": "pr-games/games/paper-default-hidden-start.png",
+   "mp": "mp-games-r4/games/paper-default-hidden-start.png",
+   "heat": "games-diff-r4/games/paper-default-hidden-start.heat.png"
+  },
+  {
+   "name": "games/paper-default-match-start",
+   "diff": 37.19,
+   "proto": "pr-games/games/paper-default-match-start.png",
+   "mp": "mp-games-r4/games/paper-default-match-start.png",
+   "heat": "games-diff-r4/games/paper-default-match-start.heat.png"
+  },
+  {
+   "name": "games/paper-default-mixer-start",
+   "diff": 22.23,
+   "proto": "pr-games/games/paper-default-mixer-start.png",
+   "mp": "mp-games-r4/games/paper-default-mixer-start.png",
+   "heat": "games-diff-r4/games/paper-default-mixer-start.heat.png"
+  },
+  {
+   "name": "games/paper-default-music-start",
+   "diff": 55.71,
+   "proto": "pr-games/games/paper-default-music-start.png",
+   "mp": "mp-games-r4/games/paper-default-music-start.png",
+   "heat": "games-diff-r4/games/paper-default-music-start.heat.png"
+  },
+  {
+   "name": "games/paper-default-note-start",
+   "diff": 37.74,
+   "proto": "pr-games/games/paper-default-note-start.png",
+   "mp": "mp-games-r4/games/paper-default-note-start.png",
+   "heat": "games-diff-r4/games/paper-default-note-start.heat.png"
+  },
+  {
+   "name": "games/paper-default-objectCard-start",
+   "diff": 50.21,
+   "proto": "pr-games/games/paper-default-objectCard-start.png",
+   "mp": "mp-games-r4/games/paper-default-objectCard-start.png",
+   "heat": "games-diff-r4/games/paper-default-objectCard-start.heat.png"
+  },
+  {
+   "name": "games/paper-default-photoCheck-start",
+   "diff": 49.94,
+   "proto": "pr-games/games/paper-default-photoCheck-start.png",
+   "mp": "mp-games-r4/games/paper-default-photoCheck-start.png",
+   "heat": "games-diff-r4/games/paper-default-photoCheck-start.heat.png"
+  },
+  {
+   "name": "games/paper-default-predict-start",
+   "diff": 20.84,
+   "proto": "pr-games/games/paper-default-predict-start.png",
+   "mp": "mp-games-r4/games/paper-default-predict-start.png",
+   "heat": "games-diff-r4/games/paper-default-predict-start.heat.png"
+  },
+  {
+   "name": "games/paper-default-pricePair-start",
+   "diff": 49.87,
+   "proto": "pr-games/games/paper-default-pricePair-start.png",
+   "mp": "mp-games-r4/games/paper-default-pricePair-start.png",
+   "heat": "games-diff-r4/games/paper-default-pricePair-start.heat.png"
+  },
+  {
+   "name": "games/paper-default-profile-start",
+   "diff": 39.16,
+   "proto": "pr-games/games/paper-default-profile-start.png",
+   "mp": "mp-games-r4/games/paper-default-profile-start.png",
+   "heat": "games-diff-r4/games/paper-default-profile-start.heat.png"
+  },
+  {
+   "name": "games/paper-default-qaPick-start",
+   "diff": 34.27,
+   "proto": "pr-games/games/paper-default-qaPick-start.png",
+   "mp": "mp-games-r4/games/paper-default-qaPick-start.png",
+   "heat": "games-diff-r4/games/paper-default-qaPick-start.heat.png"
+  },
+  {
+   "name": "games/paper-default-qaShot-start",
+   "diff": 45.26,
+   "proto": "pr-games/games/paper-default-qaShot-start.png",
+   "mp": "mp-games-r4/games/paper-default-qaShot-start.png",
+   "heat": "games-diff-r4/games/paper-default-qaShot-start.heat.png"
+  },
+  {
+   "name": "games/paper-default-qaText-start",
+   "diff": 53.31,
+   "proto": "pr-games/games/paper-default-qaText-start.png",
+   "mp": "mp-games-r4/games/paper-default-qaText-start.png",
+   "heat": "games-diff-r4/games/paper-default-qaText-start.heat.png"
+  },
+  {
+   "name": "games/paper-default-quiet-start",
+   "diff": 37.21,
+   "proto": "pr-games/games/paper-default-quiet-start.png",
+   "mp": "mp-games-r4/games/paper-default-quiet-start.png",
+   "heat": "games-diff-r4/games/paper-default-quiet-start.heat.png"
+  },
+  {
+   "name": "games/paper-default-random-start",
+   "diff": 21.96,
+   "proto": "pr-games/games/paper-default-random-start.png",
+   "mp": "mp-games-r4/games/paper-default-random-start.png",
+   "heat": "games-diff-r4/games/paper-default-random-start.heat.png"
+  },
+  {
+   "name": "games/paper-default-react-start",
+   "diff": 43.34,
+   "proto": "pr-games/games/paper-default-react-start.png",
+   "mp": "mp-games-r4/games/paper-default-react-start.png",
+   "heat": "games-diff-r4/games/paper-default-react-start.heat.png"
+  },
+  {
+   "name": "games/paper-default-scan-start",
+   "diff": 31.58,
+   "proto": "pr-games/games/paper-default-scan-start.png",
+   "mp": "mp-games-r4/games/paper-default-scan-start.png",
+   "heat": "games-diff-r4/games/paper-default-scan-start.heat.png"
+  },
+  {
+   "name": "games/paper-default-shake-start",
+   "diff": 19.21,
+   "proto": "pr-games/games/paper-default-shake-start.png",
+   "mp": "mp-games-r4/games/paper-default-shake-start.png",
+   "heat": "games-diff-r4/games/paper-default-shake-start.heat.png"
+  },
+  {
+   "name": "games/paper-default-shout-start",
+   "diff": 28.43,
+   "proto": "pr-games/games/paper-default-shout-start.png",
+   "mp": "mp-games-r4/games/paper-default-shout-start.png",
+   "heat": "games-diff-r4/games/paper-default-shout-start.heat.png"
+  },
+  {
+   "name": "games/paper-default-sort-start",
+   "diff": 39.63,
+   "proto": "pr-games/games/paper-default-sort-start.png",
+   "mp": "mp-games-r4/games/paper-default-sort-start.png",
+   "heat": "games-diff-r4/games/paper-default-sort-start.heat.png"
+  },
+  {
+   "name": "games/paper-default-steps-start",
+   "diff": 47.68,
+   "proto": "pr-games/games/paper-default-steps-start.png",
+   "mp": "mp-games-r4/games/paper-default-steps-start.png",
+   "heat": "games-diff-r4/games/paper-default-steps-start.heat.png"
+  },
+  {
+   "name": "games/paper-default-stopwatch-start",
+   "diff": 17.15,
+   "proto": "pr-games/games/paper-default-stopwatch-start.png",
+   "mp": "mp-games-r4/games/paper-default-stopwatch-start.png",
+   "heat": "games-diff-r4/games/paper-default-stopwatch-start.heat.png"
+  },
+  {
+   "name": "games/paper-default-typeIn-start",
+   "diff": 36.64,
+   "proto": "pr-games/games/paper-default-typeIn-start.png",
+   "mp": "mp-games-r4/games/paper-default-typeIn-start.png",
+   "heat": "games-diff-r4/games/paper-default-typeIn-start.heat.png"
+  },
+  {
+   "name": "games/stardust-default-album-start",
+   "diff": 47.37,
+   "proto": "pr-games/games/stardust-default-album-start.png",
+   "mp": "mp-games-r4/games/stardust-default-album-start.png",
+   "heat": "games-diff-r4/games/stardust-default-album-start.heat.png"
+  },
+  {
+   "name": "games/stardust-default-barter-start",
+   "diff": 14.49,
+   "proto": "pr-games/games/stardust-default-barter-start.png",
+   "mp": "mp-games-r4/games/stardust-default-barter-start.png",
+   "heat": "games-diff-r4/games/stardust-default-barter-start.heat.png"
+  },
+  {
+   "name": "games/stardust-default-bingo-start",
+   "diff": 28.58,
+   "proto": "pr-games/games/stardust-default-bingo-start.png",
+   "mp": "mp-games-r4/games/stardust-default-bingo-start.png",
+   "heat": "games-diff-r4/games/stardust-default-bingo-start.heat.png"
+  },
+  {
+   "name": "games/stardust-default-branch-start",
+   "diff": 8.05,
+   "proto": "pr-games/games/stardust-default-branch-start.png",
+   "mp": "mp-games-r4/games/stardust-default-branch-start.png",
+   "heat": "games-diff-r4/games/stardust-default-branch-start.heat.png"
+  },
+  {
+   "name": "games/stardust-default-check-start",
+   "diff": 21.16,
+   "proto": "pr-games/games/stardust-default-check-start.png",
+   "mp": "mp-games-r4/games/stardust-default-check-start.png",
+   "heat": "games-diff-r4/games/stardust-default-check-start.heat.png"
+  },
+  {
+   "name": "games/stardust-default-classify-start",
+   "diff": 13.23,
+   "proto": "pr-games/games/stardust-default-classify-start.png",
+   "mp": "mp-games-r4/games/stardust-default-classify-start.png",
+   "heat": "games-diff-r4/games/stardust-default-classify-start.heat.png"
+  },
+  {
+   "name": "games/stardust-default-coin-start",
+   "diff": 22.07,
+   "proto": "pr-games/games/stardust-default-coin-start.png",
+   "mp": "mp-games-r4/games/stardust-default-coin-start.png",
+   "heat": "games-diff-r4/games/stardust-default-coin-start.heat.png"
+  },
+  {
+   "name": "games/stardust-default-compass-start",
+   "diff": 9.78,
+   "proto": "pr-games/games/stardust-default-compass-start.png",
+   "mp": "mp-games-r4/games/stardust-default-compass-start.png",
+   "heat": "games-diff-r4/games/stardust-default-compass-start.heat.png"
+  },
+  {
+   "name": "games/stardust-default-countdown-start",
+   "diff": 5.5,
+   "proto": "pr-games/games/stardust-default-countdown-start.png",
+   "mp": "mp-games-r4/games/stardust-default-countdown-start.png",
+   "heat": "games-diff-r4/games/stardust-default-countdown-start.heat.png"
+  },
+  {
+   "name": "games/stardust-default-dice-start",
+   "diff": 22.42,
+   "proto": "pr-games/games/stardust-default-dice-start.png",
+   "mp": "mp-games-r4/games/stardust-default-dice-start.png",
+   "heat": "games-diff-r4/games/stardust-default-dice-start.heat.png"
+  },
+  {
+   "name": "games/stardust-default-estimate-start",
+   "diff": 16.32,
+   "proto": "pr-games/games/stardust-default-estimate-start.png",
+   "mp": "mp-games-r4/games/stardust-default-estimate-start.png",
+   "heat": "games-diff-r4/games/stardust-default-estimate-start.heat.png"
+  },
+  {
+   "name": "games/stardust-default-hangman-start",
+   "diff": 14.79,
+   "proto": "pr-games/games/stardust-default-hangman-start.png",
+   "mp": "mp-games-r4/games/stardust-default-hangman-start.png",
+   "heat": "games-diff-r4/games/stardust-default-hangman-start.heat.png"
+  },
+  {
+   "name": "games/stardust-default-hidden-start",
+   "diff": 43.77,
+   "proto": "pr-games/games/stardust-default-hidden-start.png",
+   "mp": "mp-games-r4/games/stardust-default-hidden-start.png",
+   "heat": "games-diff-r4/games/stardust-default-hidden-start.heat.png"
+  },
+  {
+   "name": "games/stardust-default-match-start",
+   "diff": 17.34,
+   "proto": "pr-games/games/stardust-default-match-start.png",
+   "mp": "mp-games-r4/games/stardust-default-match-start.png",
+   "heat": "games-diff-r4/games/stardust-default-match-start.heat.png"
+  },
+  {
+   "name": "games/stardust-default-mixer-start",
+   "diff": 7.51,
+   "proto": "pr-games/games/stardust-default-mixer-start.png",
+   "mp": "mp-games-r4/games/stardust-default-mixer-start.png",
+   "heat": "games-diff-r4/games/stardust-default-mixer-start.heat.png"
+  },
+  {
+   "name": "games/stardust-default-music-start",
+   "diff": 19.14,
+   "proto": "pr-games/games/stardust-default-music-start.png",
+   "mp": "mp-games-r4/games/stardust-default-music-start.png",
+   "heat": "games-diff-r4/games/stardust-default-music-start.heat.png"
+  },
+  {
+   "name": "games/stardust-default-note-start",
+   "diff": 17.66,
+   "proto": "pr-games/games/stardust-default-note-start.png",
+   "mp": "mp-games-r4/games/stardust-default-note-start.png",
+   "heat": "games-diff-r4/games/stardust-default-note-start.heat.png"
+  },
+  {
+   "name": "games/stardust-default-objectCard-start",
+   "diff": 51.97,
+   "proto": "pr-games/games/stardust-default-objectCard-start.png",
+   "mp": "mp-games-r4/games/stardust-default-objectCard-start.png",
+   "heat": "games-diff-r4/games/stardust-default-objectCard-start.heat.png"
+  },
+  {
+   "name": "games/stardust-default-photoCheck-start",
+   "diff": 51.82,
+   "proto": "pr-games/games/stardust-default-photoCheck-start.png",
+   "mp": "mp-games-r4/games/stardust-default-photoCheck-start.png",
+   "heat": "games-diff-r4/games/stardust-default-photoCheck-start.heat.png"
+  },
+  {
+   "name": "games/stardust-default-predict-start",
+   "diff": 12.52,
+   "proto": "pr-games/games/stardust-default-predict-start.png",
+   "mp": "mp-games-r4/games/stardust-default-predict-start.png",
+   "heat": "games-diff-r4/games/stardust-default-predict-start.heat.png"
+  },
+  {
+   "name": "games/stardust-default-pricePair-start",
+   "diff": 47.33,
+   "proto": "pr-games/games/stardust-default-pricePair-start.png",
+   "mp": "mp-games-r4/games/stardust-default-pricePair-start.png",
+   "heat": "games-diff-r4/games/stardust-default-pricePair-start.heat.png"
+  },
+  {
+   "name": "games/stardust-default-profile-start",
+   "diff": 17.11,
+   "proto": "pr-games/games/stardust-default-profile-start.png",
+   "mp": "mp-games-r4/games/stardust-default-profile-start.png",
+   "heat": "games-diff-r4/games/stardust-default-profile-start.heat.png"
+  },
+  {
+   "name": "games/stardust-default-qaPick-start",
+   "diff": 12.05,
+   "proto": "pr-games/games/stardust-default-qaPick-start.png",
+   "mp": "mp-games-r4/games/stardust-default-qaPick-start.png",
+   "heat": "games-diff-r4/games/stardust-default-qaPick-start.heat.png"
+  },
+  {
+   "name": "games/stardust-default-qaShot-start",
+   "diff": 45.79,
+   "proto": "pr-games/games/stardust-default-qaShot-start.png",
+   "mp": "mp-games-r4/games/stardust-default-qaShot-start.png",
+   "heat": "games-diff-r4/games/stardust-default-qaShot-start.heat.png"
+  },
+  {
+   "name": "games/stardust-default-qaText-start",
+   "diff": 13.81,
+   "proto": "pr-games/games/stardust-default-qaText-start.png",
+   "mp": "mp-games-r4/games/stardust-default-qaText-start.png",
+   "heat": "games-diff-r4/games/stardust-default-qaText-start.heat.png"
+  },
+  {
+   "name": "games/stardust-default-quiet-start",
+   "diff": 17.94,
+   "proto": "pr-games/games/stardust-default-quiet-start.png",
+   "mp": "mp-games-r4/games/stardust-default-quiet-start.png",
+   "heat": "games-diff-r4/games/stardust-default-quiet-start.heat.png"
+  },
+  {
+   "name": "games/stardust-default-random-start",
+   "diff": 7.74,
+   "proto": "pr-games/games/stardust-default-random-start.png",
+   "mp": "mp-games-r4/games/stardust-default-random-start.png",
+   "heat": "games-diff-r4/games/stardust-default-random-start.heat.png"
+  },
+  {
+   "name": "games/stardust-default-react-start",
+   "diff": 34.26,
+   "proto": "pr-games/games/stardust-default-react-start.png",
+   "mp": "mp-games-r4/games/stardust-default-react-start.png",
+   "heat": "games-diff-r4/games/stardust-default-react-start.heat.png"
+  },
+  {
+   "name": "games/stardust-default-scan-start",
+   "diff": 19.36,
+   "proto": "pr-games/games/stardust-default-scan-start.png",
+   "mp": "mp-games-r4/games/stardust-default-scan-start.png",
+   "heat": "games-diff-r4/games/stardust-default-scan-start.heat.png"
+  },
+  {
+   "name": "games/stardust-default-shake-start",
+   "diff": 9.48,
+   "proto": "pr-games/games/stardust-default-shake-start.png",
+   "mp": "mp-games-r4/games/stardust-default-shake-start.png",
+   "heat": "games-diff-r4/games/stardust-default-shake-start.heat.png"
+  },
+  {
+   "name": "games/stardust-default-shout-start",
+   "diff": 6.28,
+   "proto": "pr-games/games/stardust-default-shout-start.png",
+   "mp": "mp-games-r4/games/stardust-default-shout-start.png",
+   "heat": "games-diff-r4/games/stardust-default-shout-start.heat.png"
+  },
+  {
+   "name": "games/stardust-default-sort-start",
+   "diff": 20.49,
+   "proto": "pr-games/games/stardust-default-sort-start.png",
+   "mp": "mp-games-r4/games/stardust-default-sort-start.png",
+   "heat": "games-diff-r4/games/stardust-default-sort-start.heat.png"
+  },
+  {
+   "name": "games/stardust-default-steps-start",
+   "diff": 13.41,
+   "proto": "pr-games/games/stardust-default-steps-start.png",
+   "mp": "mp-games-r4/games/stardust-default-steps-start.png",
+   "heat": "games-diff-r4/games/stardust-default-steps-start.heat.png"
+  },
+  {
+   "name": "games/stardust-default-stopwatch-start",
+   "diff": 5.16,
+   "proto": "pr-games/games/stardust-default-stopwatch-start.png",
+   "mp": "mp-games-r4/games/stardust-default-stopwatch-start.png",
+   "heat": "games-diff-r4/games/stardust-default-stopwatch-start.heat.png"
+  },
+  {
+   "name": "games/stardust-default-typeIn-start",
+   "diff": 19.35,
+   "proto": "pr-games/games/stardust-default-typeIn-start.png",
+   "mp": "mp-games-r4/games/stardust-default-typeIn-start.png",
+   "heat": "games-diff-r4/games/stardust-default-typeIn-start.heat.png"
+  },
+  {
+   "name": "games/survival-default-album-start",
+   "diff": 66.35,
+   "proto": "pr-games/games/survival-default-album-start.png",
+   "mp": "mp-games-r4/games/survival-default-album-start.png",
+   "heat": "games-diff-r4/games/survival-default-album-start.heat.png"
+  },
+  {
+   "name": "games/survival-default-barter-start",
+   "diff": 39.53,
+   "proto": "pr-games/games/survival-default-barter-start.png",
+   "mp": "mp-games-r4/games/survival-default-barter-start.png",
+   "heat": "games-diff-r4/games/survival-default-barter-start.heat.png"
+  },
+  {
+   "name": "games/survival-default-bingo-start",
+   "diff": 50.45,
+   "proto": "pr-games/games/survival-default-bingo-start.png",
+   "mp": "mp-games-r4/games/survival-default-bingo-start.png",
+   "heat": "games-diff-r4/games/survival-default-bingo-start.heat.png"
+  },
+  {
+   "name": "games/survival-default-branch-start",
+   "diff": 15.18,
+   "proto": "pr-games/games/survival-default-branch-start.png",
+   "mp": "mp-games-r4/games/survival-default-branch-start.png",
+   "heat": "games-diff-r4/games/survival-default-branch-start.heat.png"
+  },
+  {
+   "name": "games/survival-default-check-start",
+   "diff": 38.88,
+   "proto": "pr-games/games/survival-default-check-start.png",
+   "mp": "mp-games-r4/games/survival-default-check-start.png",
+   "heat": "games-diff-r4/games/survival-default-check-start.heat.png"
+  },
+  {
+   "name": "games/survival-default-classify-start",
+   "diff": 38.92,
+   "proto": "pr-games/games/survival-default-classify-start.png",
+   "mp": "mp-games-r4/games/survival-default-classify-start.png",
+   "heat": "games-diff-r4/games/survival-default-classify-start.heat.png"
+  },
+  {
+   "name": "games/survival-default-coin-start",
+   "diff": 33.66,
+   "proto": "pr-games/games/survival-default-coin-start.png",
+   "mp": "mp-games-r4/games/survival-default-coin-start.png",
+   "heat": "games-diff-r4/games/survival-default-coin-start.heat.png"
+  },
+  {
+   "name": "games/survival-default-compass-start",
+   "diff": 31.58,
+   "proto": "pr-games/games/survival-default-compass-start.png",
+   "mp": "mp-games-r4/games/survival-default-compass-start.png",
+   "heat": "games-diff-r4/games/survival-default-compass-start.heat.png"
+  },
+  {
+   "name": "games/survival-default-countdown-start",
+   "diff": 19.29,
+   "proto": "pr-games/games/survival-default-countdown-start.png",
+   "mp": "mp-games-r4/games/survival-default-countdown-start.png",
+   "heat": "games-diff-r4/games/survival-default-countdown-start.heat.png"
+  },
+  {
+   "name": "games/survival-default-dice-start",
+   "diff": 35.41,
+   "proto": "pr-games/games/survival-default-dice-start.png",
+   "mp": "mp-games-r4/games/survival-default-dice-start.png",
+   "heat": "games-diff-r4/games/survival-default-dice-start.heat.png"
+  },
+  {
+   "name": "games/survival-default-estimate-start",
+   "diff": 44.63,
+   "proto": "pr-games/games/survival-default-estimate-start.png",
+   "mp": "mp-games-r4/games/survival-default-estimate-start.png",
+   "heat": "games-diff-r4/games/survival-default-estimate-start.heat.png"
+  },
+  {
+   "name": "games/survival-default-hangman-start",
+   "diff": 39.26,
+   "proto": "pr-games/games/survival-default-hangman-start.png",
+   "mp": "mp-games-r4/games/survival-default-hangman-start.png",
+   "heat": "games-diff-r4/games/survival-default-hangman-start.heat.png"
+  },
+  {
+   "name": "games/survival-default-hidden-start",
+   "diff": 59.45,
+   "proto": "pr-games/games/survival-default-hidden-start.png",
+   "mp": "mp-games-r4/games/survival-default-hidden-start.png",
+   "heat": "games-diff-r4/games/survival-default-hidden-start.heat.png"
+  },
+  {
+   "name": "games/survival-default-match-start",
+   "diff": 43.14,
+   "proto": "pr-games/games/survival-default-match-start.png",
+   "mp": "mp-games-r4/games/survival-default-match-start.png",
+   "heat": "games-diff-r4/games/survival-default-match-start.heat.png"
+  },
+  {
+   "name": "games/survival-default-mixer-start",
+   "diff": 37.1,
+   "proto": "pr-games/games/survival-default-mixer-start.png",
+   "mp": "mp-games-r4/games/survival-default-mixer-start.png",
+   "heat": "games-diff-r4/games/survival-default-mixer-start.heat.png"
+  },
+  {
+   "name": "games/survival-default-music-start",
+   "diff": 48.84,
+   "proto": "pr-games/games/survival-default-music-start.png",
+   "mp": "mp-games-r4/games/survival-default-music-start.png",
+   "heat": "games-diff-r4/games/survival-default-music-start.heat.png"
+  },
+  {
+   "name": "games/survival-default-note-start",
+   "diff": 43.87,
+   "proto": "pr-games/games/survival-default-note-start.png",
+   "mp": "mp-games-r4/games/survival-default-note-start.png",
+   "heat": "games-diff-r4/games/survival-default-note-start.heat.png"
+  },
+  {
+   "name": "games/survival-default-objectCard-start",
+   "diff": 60.77,
+   "proto": "pr-games/games/survival-default-objectCard-start.png",
+   "mp": "mp-games-r4/games/survival-default-objectCard-start.png",
+   "heat": "games-diff-r4/games/survival-default-objectCard-start.heat.png"
+  },
+  {
+   "name": "games/survival-default-photoCheck-start",
+   "diff": 60.79,
+   "proto": "pr-games/games/survival-default-photoCheck-start.png",
+   "mp": "mp-games-r4/games/survival-default-photoCheck-start.png",
+   "heat": "games-diff-r4/games/survival-default-photoCheck-start.heat.png"
+  },
+  {
+   "name": "games/survival-default-predict-start",
+   "diff": 28.82,
+   "proto": "pr-games/games/survival-default-predict-start.png",
+   "mp": "mp-games-r4/games/survival-default-predict-start.png",
+   "heat": "games-diff-r4/games/survival-default-predict-start.heat.png"
+  },
+  {
+   "name": "games/survival-default-pricePair-start",
+   "diff": 62.44,
+   "proto": "pr-games/games/survival-default-pricePair-start.png",
+   "mp": "mp-games-r4/games/survival-default-pricePair-start.png",
+   "heat": "games-diff-r4/games/survival-default-pricePair-start.heat.png"
+  },
+  {
+   "name": "games/survival-default-profile-start",
+   "diff": 42.61,
+   "proto": "pr-games/games/survival-default-profile-start.png",
+   "mp": "mp-games-r4/games/survival-default-profile-start.png",
+   "heat": "games-diff-r4/games/survival-default-profile-start.heat.png"
+  },
+  {
+   "name": "games/survival-default-qaPick-start",
+   "diff": 49.48,
+   "proto": "pr-games/games/survival-default-qaPick-start.png",
+   "mp": "mp-games-r4/games/survival-default-qaPick-start.png",
+   "heat": "games-diff-r4/games/survival-default-qaPick-start.heat.png"
+  },
+  {
+   "name": "games/survival-default-qaShot-start",
+   "diff": 53.67,
+   "proto": "pr-games/games/survival-default-qaShot-start.png",
+   "mp": "mp-games-r4/games/survival-default-qaShot-start.png",
+   "heat": "games-diff-r4/games/survival-default-qaShot-start.heat.png"
+  },
+  {
+   "name": "games/survival-default-qaText-start",
+   "diff": 45.09,
+   "proto": "pr-games/games/survival-default-qaText-start.png",
+   "mp": "mp-games-r4/games/survival-default-qaText-start.png",
+   "heat": "games-diff-r4/games/survival-default-qaText-start.heat.png"
+  },
+  {
+   "name": "games/survival-default-quiet-start",
+   "diff": 40.31,
+   "proto": "pr-games/games/survival-default-quiet-start.png",
+   "mp": "mp-games-r4/games/survival-default-quiet-start.png",
+   "heat": "games-diff-r4/games/survival-default-quiet-start.heat.png"
+  },
+  {
+   "name": "games/survival-default-random-start",
+   "diff": 19.59,
+   "proto": "pr-games/games/survival-default-random-start.png",
+   "mp": "mp-games-r4/games/survival-default-random-start.png",
+   "heat": "games-diff-r4/games/survival-default-random-start.heat.png"
+  },
+  {
+   "name": "games/survival-default-react-start",
+   "diff": 49.54,
+   "proto": "pr-games/games/survival-default-react-start.png",
+   "mp": "mp-games-r4/games/survival-default-react-start.png",
+   "heat": "games-diff-r4/games/survival-default-react-start.heat.png"
+  },
+  {
+   "name": "games/survival-default-scan-start",
+   "diff": 45.1,
+   "proto": "pr-games/games/survival-default-scan-start.png",
+   "mp": "mp-games-r4/games/survival-default-scan-start.png",
+   "heat": "games-diff-r4/games/survival-default-scan-start.heat.png"
+  },
+  {
+   "name": "games/survival-default-shake-start",
+   "diff": 30.82,
+   "proto": "pr-games/games/survival-default-shake-start.png",
+   "mp": "mp-games-r4/games/survival-default-shake-start.png",
+   "heat": "games-diff-r4/games/survival-default-shake-start.heat.png"
+  },
+  {
+   "name": "games/survival-default-shout-start",
+   "diff": 30.21,
+   "proto": "pr-games/games/survival-default-shout-start.png",
+   "mp": "mp-games-r4/games/survival-default-shout-start.png",
+   "heat": "games-diff-r4/games/survival-default-shout-start.heat.png"
+  },
+  {
+   "name": "games/survival-default-sort-start",
+   "diff": 48.31,
+   "proto": "pr-games/games/survival-default-sort-start.png",
+   "mp": "mp-games-r4/games/survival-default-sort-start.png",
+   "heat": "games-diff-r4/games/survival-default-sort-start.heat.png"
+  },
+  {
+   "name": "games/survival-default-steps-start",
+   "diff": 37.8,
+   "proto": "pr-games/games/survival-default-steps-start.png",
+   "mp": "mp-games-r4/games/survival-default-steps-start.png",
+   "heat": "games-diff-r4/games/survival-default-steps-start.heat.png"
+  },
+  {
+   "name": "games/survival-default-stopwatch-start",
+   "diff": 19.46,
+   "proto": "pr-games/games/survival-default-stopwatch-start.png",
+   "mp": "mp-games-r4/games/survival-default-stopwatch-start.png",
+   "heat": "games-diff-r4/games/survival-default-stopwatch-start.heat.png"
+  },
+  {
+   "name": "games/survival-default-typeIn-start",
+   "diff": 38.4,
+   "proto": "pr-games/games/survival-default-typeIn-start.png",
+   "mp": "mp-games-r4/games/survival-default-typeIn-start.png",
+   "heat": "games-diff-r4/games/survival-default-typeIn-start.heat.png"
+  }
+ ],
+ "missingMp": [
+  "raw",
+  "sample"
+ ],
+ "missingProto": [
+  "games/cyber-default-accusation-start",
+  "games/cyber-default-blindTaste-start",
+  "games/cyber-default-compare-start",
+  "games/cyber-default-d20-start",
+  "games/cyber-default-dailySign-start",
+  "games/cyber-default-diyname-start",
+  "games/cyber-default-musiccorner-start",
+  "games/cyber-default-silentorder-start",
+  "games/cyber-default-slowtask-start",
+  "games/paper-default-accusation-start",
+  "games/paper-default-blindTaste-start",
+  "games/paper-default-compare-start",
+  "games/paper-default-d20-start",
+  "games/paper-default-dailySign-start",
+  "games/paper-default-diyname-start",
+  "games/paper-default-musiccorner-start",
+  "games/paper-default-silentorder-start",
+  "games/paper-default-slowtask-start",
+  "games/stardust-default-accusation-start",
+  "games/stardust-default-blindTaste-start",
+  "games/stardust-default-compare-start",
+  "games/stardust-default-d20-start",
+  "games/stardust-default-dailySign-start",
+  "games/stardust-default-diyname-start",
+  "games/stardust-default-musiccorner-start",
+  "games/stardust-default-silentorder-start",
+  "games/stardust-default-slowtask-start",
+  "games/survival-default-accusation-start",
+  "games/survival-default-blindTaste-start",
+  "games/survival-default-compare-start",
+  "games/survival-default-d20-start",
+  "games/survival-default-dailySign-start",
+  "games/survival-default-diyname-start",
+  "games/survival-default-musiccorner-start",
+  "games/survival-default-silentorder-start",
+  "games/survival-default-slowtask-start"
+ ]
+}
