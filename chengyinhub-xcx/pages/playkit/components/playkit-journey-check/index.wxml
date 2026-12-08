@@ -10,6 +10,7 @@
 <cy-play-stage id="cy-play-stage" skin="qadark" show="{{show}}" back-label="退出" card-type="journeycheck" card-inline="{{inline}}" bind:back="onClose">
   <view class="jc g-col {{inline ? 'jc--card' : ''}} {{won ? 'jc--won' : ''}} {{flash ? 'jc--flash' : ''}} {{reducedMotion ? 'pk--reduced' : ''}} {{_motionReset ? 'pk--reset' : ''}} {{land ? 'jc--land' : ''}}">
     <view class="jc__k" wx:if="{{inline}}">D20 三档难度</view>
+    <view class="jc__t" wx:if="{{inline && title && !won}}">{{title}}</view>
     <view class="jc__won" wx:if="{{inline && won}}">{{won}}</view>
     <block wx:if="{{!(inline && won)}}">
     <view class="jc__kick pe pe--blur">{{skill ? '检定 · ' + skill : '检定'}}</view>

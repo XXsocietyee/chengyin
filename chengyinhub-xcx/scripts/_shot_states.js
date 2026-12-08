@@ -202,7 +202,7 @@ function kitFor(key, opts) {
     } else {
       kit = P._builders[builder](c);
       // 原型 DEMO.check 的 attr: ['敏捷', 2]:掷之前就列着这一条加值(编辑器试玩构造器不带 mods,这里按会话视图的形状补上)
-      if (key === 'check') kit.mods = [{ label: '敏捷', value: 2, held: true }];
+      if (key === 'check') { kit.mods = [{ label: '敏捷', value: 2, held: true }]; kit.title = '翻过这道矮墙？'; }   // 题目 = 原型 DEMO.check.title(线上是这一站的名字)
     }
   }
   if (!kit) throw new Error('no kit for ' + key);
