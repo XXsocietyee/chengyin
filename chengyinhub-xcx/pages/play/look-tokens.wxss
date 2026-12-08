@@ -130,3 +130,7 @@
 .look--cyber .sheet-body.lk-pop { border-radius: var(--cy-radius-2xl); box-shadow: inset 0 10rpx 0 var(--lk-a), 0 60rpx 160rpx rgba(0,0,0,.5); } /* ds-ok 底部卡:色条在上缘 */
 .look--cyber .lk-pop .lk-btn--ghost { clip-path: none; border-radius: 20rpx; border-color: transparent; background: #262830; color: #F4F5F7; } /* ds-ok */
 .look--cyber .lk-pop .lk-btn--primary { clip-path: none; border-radius: 20rpx; background: var(--lk-a); color: var(--lk-on-a); letter-spacing: .04em; } /* ds-ok 弹层材质(原型 popskin.css 定值) */
+/* ===== 轻提示(proto/pop-1208,原型 world.css .toast):深色小胶囊,白字,没有描边和投影。cy-toast 是全站组件,这里只在带外观的游玩页里
+   改它读的那几个变量(面板色 / 边 / 字色 / 圆角 / 字号 / 内边距),不动组件本身。 ===== */
+[class*="look--"] #cy-toast { --cy-comp-modal-panel: rgba(20,20,22,.9); --cy-border-card: transparent; --cy-text-title: #FFFFFF; --cy-radius-pill: 35rpx; --cy-font-body: 25rpx; --cy-space-2-5: 17rpx; --cy-space-4: 29rpx; --cy-depth-float: none; } /* ds-ok 原型 .toast:rgba(20,20,22,.9) / 圆角 18 / 13px / padding 10 16(含 2rpx 透明边) */
+
