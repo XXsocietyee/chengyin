@@ -151,6 +151,19 @@
   background: var(--lk-tex, none);
   mix-blend-mode: var(--lk-tex-blend, normal);
 }
+/* 整屏时外观世界垫在后面(2026-12-08 kitsB,原型 gameskin.css 215–221:玩法整屏打开后故事层淡出,只剩外观世界 + .gfull 一层色)。
+   图是玩家页烘好的那张静帧(与故事流 .chfull 背景同一张、同样拉满);色按外观逐值照原型。不动布局,不加关键帧。 */
+.st__world { position: absolute; left: 0; right: 0; top: 0; bottom: 0; z-index: 0; pointer-events: none; overflow: hidden; }
+.st__world-img { position: absolute; left: 0; right: 0; top: 0; bottom: 0; background-position: center; background-size: 100% 100%; background-repeat: no-repeat; }
+.st__world-tint { position: absolute; left: 0; right: 0; top: 0; bottom: 0; background: rgba(6, 7, 12, .38); }   /* ds-ok 原型 [data-look=stardust] .gfull */
+.gk-look--paper .st__world-tint { background: var(--gk-card); opacity: .88; }                                      /* 原型 color-mix(--gk-card 88%, transparent) */
+.gk-look--survival .st__world-tint { background: linear-gradient(rgba(4, 8, 16, 0) 0%, rgba(4, 8, 16, .28) 60%, rgba(4, 8, 16, .4)); }   /* ds-ok 原型 [data-look=survival] .gfull */
+.gk-look--survival.gk-pal--white .st__world-tint { background: linear-gradient(rgba(244, 242, 236, 0), rgba(244, 242, 236, .35)); }      /* ds-ok 原型 survival·white */
+.gk-look--cyber .st__world-tint { background: rgba(6, 10, 22, .5); }                                              /* ds-ok 原型 [data-look=cyber] .gfull */
+.gk-look--cyber .st__world-img { filter: blur(6px) saturate(1.2); }                                               /* 原型 backdrop-filter:blur(6px) saturate(1.2):后面只有这张图,直接糊它 */
+/* 整屏入场(原型 games.css .gfull → .gfull.on):淡入 .45s,1.04 缩回 1 用 .55s cubic-bezier(.2,.8,.2,1)。
+   只在入场那两秒挂着(fullIn 与 peOn 同收),之后根上不留 transform;减弱动态不挂。 */
+.st--fullin { opacity: var(--pe-go, 1); transform: scale(calc(1.04 - var(--pe-go, 1) * .04)); transition: opacity .45s ease, transform .55s cubic-bezier(.2, .8, .2, 1); }
 .st__head {
   position: absolute;
   left: calc(var(--cy-page-x) + 88rpx + var(--cy-space-3)); /* ds-ok 88rpx = 返回钮宽 */

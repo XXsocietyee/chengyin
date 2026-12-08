@@ -5,7 +5,7 @@
 <!-- ⚠️ --pk-top 必须把顶上这两行(限时条 / 还能错)算进去。原型里它们是 `flex:none`
      排在流里、天然把内容顶下去(见 .tlimit);我们为了让各屏自己刷底色做成了绝对定位,
      那就得手动让位 —— 2026-09-16 实证:限时条接通那天起,它正好压在题干上。 -->
-<view class="st st-tapsurface gk-skin {{gkLook}} {{card ? 'gk-card' : ''}} {{reducedMotion ? 'pk--reduced' : ''}} skin-{{skin || 'none'}} {{verdict ? 'st--verdict' : ''}} {{flash ? 'st--flash' : ''}}" wx:if="{{show}}" bindtap="onStageTap" hover-class="none" style="--pk-top:{{contentTop}}px;--pe-go:{{peGo}};--pe-on:{{peOn}}">
+<view class="st st-tapsurface gk-skin {{gkLook}} {{card ? 'gk-card' : ''}} {{reducedMotion ? 'pk--reduced' : ''}} skin-{{skin || 'none'}} {{verdict ? 'st--verdict' : ''}} {{flash ? 'st--flash' : ''}} {{fullIn ? 'st--fullin' : ''}}" wx:if="{{show}}" bindtap="onStageTap" hover-class="none" style="--pk-top:{{contentTop}}px;--pe-go:{{peGo}};--pe-on:{{peOn}}">
   <view class="st__back" style="top:{{topPad + 12}}px" catchtap="onBack"
         aria-role="button" aria-label="退出这个玩法"
         hover-class="st__press" hover-stay-time="80"><cy-icon name="back" size="40" /></view>
@@ -13,6 +13,8 @@
        返回钮右侧同一行写「第N站」(路线全程站序,与地点卡角标同号)+ 章名小字,站名由玩法标题写一次;下一行是这一站的一句引子(故事字体)。
        数据由玩家页 cy-playkit 的 shell-head 给(utils/game-shell.js);没有(编辑页试玩 / 老主题)就整块不出。
        内嵌在故事流里时故事就在上面,与返回钮一起由 --pk-back-display:none 收起。占的是返回钮那一行本来空着的位置,不挪内容。 -->
+  <!-- 2026-12-08 kitsB 原型 .gfull:整屏玩法后面是外观世界(玩家页烘好的静帧),上面一层本外观的色;没有外观世界就不出,台面照旧 -->
+  <view class="st__world" wx:if="{{worldBg}}" aria-hidden="true"><view class="st__world-img" style="background-image:url('{{worldBg}}')"></view><view class="st__world-tint"></view></view>
   <view class="st__tex" aria-hidden="true"></view>
   <view class="st__head" wx:if="{{head}}" style="top:{{topPad + 12}}px" aria-role="text" aria-label="{{head.label}}">
     <view class="st__head-k"><view wx:if="{{kind}}" class="gk-badge gk-badge--{{kind}} {{verdict === 'win' || doneTap ? 'gk-badge--done' : ''}} {{reducedMotion ? 'pk--reduced' : ''}}" aria-hidden="true"><view class="gk-badge__i"></view></view><text class="st__head-s">{{head.station}}</text><text class="st__head-c" wx:if="{{head.chapter}}">{{head.chapter}}</text></view>

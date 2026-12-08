@@ -50,6 +50,10 @@ function kindOfHost(comp) {
  * 原型里嵌在故事流里的玩法是一张卡:眉标写玩法名、右上角种类角标、卡面颜色按外观 × 配色。
  * 先只给问答 / 推理九种(本车道);其余玩法的内嵌布局各有自己的定高 / 绝对定位,由各自车道把 type 加进 CARD_TYPES 再开。 */
 const CARD_TYPES = { qa: true, hangman: true, branch: true, sort: true, match: true, classify: true, barter: true };
+/* 2026-12-08 kitsB(挑战 / 决定 / 营销):原型里这些也是内嵌的一张 .gk--inline 卡(games.js modeOf === 'inline')。
+ * 它们各自画了眉标(xx__k),所以不进 KIT_LABEL(台面不再写一遍),只要卡框 + 右上角种类角标 + 判定圈。
+ * 整屏那四个(弹球 / 变色就点 / 倒计时 / 精准停表,原型 KIT_FULL)不在这里;拍照审核是盖在故事上的取景卡(原型 .pvpop),也不在。 */
+['quiethold', 'compass', 'shout', 'typein', 'journeycheck', 'coinflip', 'diceroll', 'scan'].forEach((t) => { CARD_TYPES[t] = true; });
 /* 原型 KIT_LABEL(games.js);问答按模式分三种:选项 / 文字 / 听歌识曲(有题目音频),拍照模式是拍照打卡 */
 const KIT_LABEL = { hangman: '逐字猜词', branch: '分支剧情', sort: '排序', match: '连线', classify: '分类', barter: '以物换物' };
 function kitLabel(kit) {
@@ -72,16 +76,21 @@ function gkLookClass(lookClass) {
 }
 /** 沿宿主往上:第一层是玩法组件(inline 属性),再往上找 cy-playkit 的 kit 与玩家页的 lookClass(最多五层) */
 function cardOfHost(comp) {
-  let owner = comp, inline = null, kit = null, lookClass = '';
+  let owner = comp, inline = null, kit = null, lookClass = '', world = '';
   for (let i = 0; i < 5; i++) {
     owner = owner && typeof owner.selectOwnerComponent === 'function' ? owner.selectOwnerComponent() : null;
     if (!owner || !owner.data) break;
     if (inline === null && typeof owner.data.inline === 'boolean') inline = owner.data.inline;
     if (!kit && owner.data.kit && typeof owner.data.kit === 'object' && owner.data.kit.type) kit = owner.data.kit;
-    if (typeof owner.data.lookClass === 'string') { lookClass = owner.data.lookClass; break; }
+    if (typeof owner.data.lookClass === 'string') {
+      lookClass = owner.data.lookClass;
+      /* 2026-12-08 kitsB:玩家页把外观世界的静帧烘成了 worldBg(play-look.js _protoWorldFrame);整屏玩法盖住故事时由台面自己把它垫在后面 */
+      if (owner.data.lookWorld && typeof owner.data.worldBg === 'string') world = owner.data.worldBg;
+      break;
+    }
   }
   const card = !!(inline && kit && CARD_TYPES[kit.type]);
-  return { card, label: card ? kitLabel(kit) : '', kind: card ? kitKind.kindOf(kit) : '', look: gkLookClass(lookClass) };
+  return { card, label: card ? kitLabel(kit) : '', kind: card ? kitKind.kindOf(kit) : '', look: gkLookClass(lookClass), inline: inline === true, world };
 }
 
 /* 烧穿那一下的时长,与 WXSS 里 burnaway 同值;两边错开会出现「烧完了还停在黑屏上」 */
@@ -108,6 +117,10 @@ Component({
     used: { type: Number, value: 0 },
     calibrateLabel: { type: String, value: '' },  // 非空 = 开局前要校准
     calibrateMs: { type: Number, value: 1200 },
+    /* 卡框的直给口(2026-12-08 kitsB):不经 cy-playkit 分发、直接摆在故事流里的玩法(D20 检定)没有 kit 可认,
+       由玩法自己说「我是哪种、现在是不是内嵌」;两样都给才画卡框。 */
+    cardType: { type: String, value: '' },
+    cardInline: { type: Boolean, value: false },
   },
   data: {
     // 状态栏高度从系统信息读,不靠 env(safe-area-inset-top):
@@ -145,6 +158,10 @@ Component({
     // 判定圈(原型 dither.js .dring):对 = 彩虹边亮一下,错 = 红边;只在卡框里
     ringOn: false,
     ringBad: false,
+    /* 整屏(原型 fullShell 的 .gfull):外观世界垫在后面(worldBg = 玩家页烘好的静帧),上面压一层本外观的色(gameskin.css 216–220);
+       入场 = 淡入 .45s + 1.04 → 1 缩回 .55s(games.css .gfull / .gfull.on)。内嵌(故事流里)两样都没有。 */
+    worldBg: '',
+    fullIn: false,
   },
   observers: {
     show: function (show) {
@@ -153,16 +170,19 @@ Component({
       if (head !== this.data.head) this.setData({ head });
       const kind = show && head ? kindOfHost(this) : '';
       if (kind !== this.data.kind) this.setData({ kind });
-      const c = show ? cardOfHost(this) : { card: false, label: '', kind: '', look: '' };
+      const c = show ? cardOfHost(this) : { card: false, label: '', kind: '', look: '', inline: false, world: '' };
+      if (show && !c.card && this.data.cardInline && CARD_TYPES[this.data.cardType]) { c.card = true; c.kind = kitKind.kindOf({ type: this.data.cardType }); }
       if (c.card !== this.data.card || c.label !== this.data.cardLabel || c.kind !== this.data.cardKind || c.look !== this.data.gkLook) {
         this.setData({ card: c.card, cardLabel: c.label, cardKind: c.kind, gkLook: c.look });
       }
+      const world = show && !c.inline && !this.data.cardInline ? c.world : '';
+      if (world !== this.data.worldBg) this.setData({ worldBg: world });
       this._clearEnter();
-      if (!show || this.data.reducedMotion) { if (this.data.peGo !== 1 || this.data.peOn) this.setData({ peGo: 1, peOn: 0 }); return; }
-      this.setData({ peGo: 0, peOn: 1 });
+      if (!show || this.data.reducedMotion) { if (this.data.peGo !== 1 || this.data.peOn || this.data.fullIn) this.setData({ peGo: 1, peOn: 0, fullIn: false }); return; }
+      this.setData({ peGo: 0, peOn: 1, fullIn: !c.inline && !this.data.cardInline });
       // 先让「起点」那一帧落地,再翻到 1 —— 同一帧里设的话过渡没有起点
       this._peT1 = setTimeout(() => this.setData({ peGo: 1 }), 60);
-      this._peT2 = setTimeout(() => this.setData({ peOn: 0 }), 2800);
+      this._peT2 = setTimeout(() => this.setData({ peOn: 0, fullIn: false }), 2800);
     },
     'show, deadlineAt': function (show, deadlineAt) {
       if (!show) { this._stopServerDeadline(); return; }
