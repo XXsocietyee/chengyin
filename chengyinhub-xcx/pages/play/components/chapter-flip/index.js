@@ -69,7 +69,7 @@ Component({
   },
   data: { ambient: null, copy: null, quiet: false, cta: false, out: false, endCard: null, endIn: false, endOut: false, endStats: [], start: false, startIn: false,
     variant: 'dots', pre: false, knitIn: false, pyr: null, prism: null, pyrIn: false, cap: null, capIn: false, souvenir: null, souvenirOn: false, souvenirIn: false, souvenirBack: false,
-    letter: null, fogView: null, boardView: null, sheet: null, tilt: '' },
+    gp: null, fogView: null, boardView: null, sheet: null, tilt: '' },
   lifetimes: {
     // xfer-gates:有外观的章节门像原型 .gate 一样先透明、再 1s 淡入(.on);老主题圆点门不变
     attached() {
@@ -553,35 +553,42 @@ Component({
         return;
       }
       if (v === 'board') {
-        // 城市:站牌点阵。视图层用同一套格子(暗格 + 亮点从下方升起),不依赖画布像素是否被截到
-        const b = G.boardPoints(info.number, this._cx, 150 * S + 3.5 * 21 * S, S);
-        const dot = (p, i, lit) => ({ i, x: Math.round(p.x), y: Math.round(p.y), d: lit ? Math.round(Math.random() * 350 + p.k * 30) : 0 });
-        this.setData({ boardView: { d: Math.max(4, Math.round(b.cell * 0.74)), ghost: b.ghost.map((p, i) => dot(p, i, false)), on: b.on.map((p, i) => dot(p, i, true)), lit: rm } });
+        // 城市:站牌点阵(原型 gateDots:画布 top 120、高 380 → 中心 310px)。视图层用同一套格子:暗格 .36 格、亮点 .38 格,亮点从下方散点飞入
+        const b = G.boardPoints(info.number, this._cx, 310 * S, S);
+        const px = (p, i) => ({ i, x: Math.round(p.x * 10) / 10, y: Math.round(p.y * 10) / 10 });
+        this.setData({ boardView: { d: Math.round(b.cell * 0.76 * 10) / 10, g: Math.round(b.cell * 0.72 * 10) / 10, ghost: b.ghost.map(px), on: b.on.map((p, i) => Object.assign(px(p, i), G.boardScatter(p))), lit: rm } });
         if (!rm) this._at(() => this.setData({ 'boardView.lit': true }), 30);
         this._board = { b, t0: now, done: true, pts: b.on.map((p) => ({ tx: p.x, ty: p.y, x: p.x, y: p.y, d: 0 })) };
         return;
       }
       if (v === 'brush') {
-        // 纸本:折信打开,中页竖排「第N章」,再盖上主题名前两字的印(原型 gates.js gatePaper)。视图层画信,画布石印只留给既有取样
-        const n = parseInt(info.number, 10) || 1, text = '第' + G.chineseNo(n) + '章';
+        // 纸本:毛笔竖写「第N章」,再在旁边按下主题名前四字的白文石印(原型 paper.js gatePaper,它覆盖了 gates.js 的折信)。字和印都在视图层
+        const n = parseInt(info.number, 10) || 1, chars = G.brushChars(n), T = G.brushTimes(chars.length);
         const name = String(((this.data.faces || [])[2] || {}).label || '').replace(/^通关\s*·\s*/, '');
-        const chars = Array.from(text);
         let seal = null;
         try { const sz = Math.round(92 * S), oc = this._off(sz, sz); G.drawSeal(oc.getContext('2d'), (name || chars.join('')).slice(0, 4), sz); seal = oc; } catch (e) { seal = null; }
-        this._brush = { text: chars, t0: now, per: 520, start: 300, seal, sealAt: 1500, done: true };
-        this.setData({ letter: { chars, topic: name, seal: Array.from(name).slice(0, 2).join(''), open: rm, sealed: rm } });
+        this._brush = { text: chars, t0: now, per: T.per, start: T.start, seal, sealAt: T.seal, done: true };
+        const dark = String((this.data.look && this.data.look.palette) || '').toUpperCase() === 'DEFAULT';
+        this.setData({ gp: { chars: chars.map((c, i) => ({ i, c, d: T.start + i * T.per })), seal: G.sealLayout(name || chars.join('')), dark, on: rm, press: rm } });
         if (!rm) {
-          this._at(() => this.setData({ 'letter.open': true }), 300);
-          this._at(() => { this.setData({ 'letter.sealed': true }); if (!this._gone && wx.vibrateShort) wx.vibrateShort({ type: 'light' }); }, 1500);
+          this._at(() => this.setData({ 'gp.on': true }), 30);
+          this._at(() => {
+            if (!this._gone && wx.vibrateShort) wx.vibrateShort({ type: 'light' });
+            // 原型 @keyframes press .42s cubic-bezier(.3,1.5,.5,1):放大 1.5 / -6° → 60% 处压到 .96 / -3° → 落定 1 / -3°、.95
+            if (typeof this.animate !== 'function') { this.setData({ 'gp.press': true }); return; }
+            const ease = 'cubic-bezier(.3,1.5,.5,1)';
+            this.animate('.gp__seal', [{ offset: 0, opacity: 0, scale: [1.5, 1.5], rotate: -6, ease }, { offset: 0.6, opacity: 1, scale: [0.96, 0.96], rotate: -3, ease }, { offset: 1, opacity: 0.95, scale: [1, 1], rotate: -3 }], 420, () => { if (!this._gone) this.setData({ 'gp.press': true }); });
+          }, T.seal);
         }
         return;
       }
       if (v === 'fog') {
-        // 末世:这一档天气的天色铺满,章号从雾里擦出来。天色和数字在视图上,画布再写一遍也盖不住「只有一行字」
+        // 末世:这一档天气的天色(.9)铺满,章号从雾里对角擦出,写完 500ms 后整层淡到 .5(原型 gateFog)
         const sky = G.fogSkyFor(this.data.look, this._colors().bg);
         const num = String(parseInt(info.number, 10) || 1);
-        this.setData({ fogView: { bg: 'linear-gradient(180deg,' + sky[0] + ',' + sky[1] + ' 50%,' + sky[2] + ')', num, on: rm } });
-        if (!rm) this._at(() => this.setData({ 'fogView.on': true }), 500);
+        const a9 = (c) => { const m = /^#([0-9a-f]{6})$/i.exec(c); if (!m) return c; const k = parseInt(m[1], 16); return 'rgba(' + ((k >> 16) & 255) + ',' + ((k >> 8) & 255) + ',' + (k & 255) + ',.9)'; };
+        this.setData({ fogView: { bg: 'linear-gradient(180deg,' + a9(sky[0]) + ',' + a9(sky[1]) + ' 50%,' + a9(sky[2]) + ')', num, on: rm, clear: rm } });
+        if (!rm) { this._at(() => this.setData({ 'fogView.on': true }), G.FOG.write); this._at(() => this.setData({ 'fogView.clear': true }), G.FOG.clear); }
         const W = this._W, H = this._H;
         let layer = null, pts = [];
         try {
@@ -634,7 +641,7 @@ Component({
         ctx.globalAlpha = 1;
       }
       const br = this._brush;
-      if (br && this.data.letter) br.done = true;
+      if (br && this.data.gp) br.done = true;
       else if (br) {
         // parity-20261207 原型 gatePaper(paperlook .lt__n):「第N章」竖排一列、字号 ≈ 96px、左偏;石印压在右侧、与第二字齐
         const lk = this._colors(), total = br.text.length, size = Math.min(96, 470 / Math.max(total, 3)) * S, el = now - br.t0, step = size * 1.12, x = this._cx - 46 * S, y0 = 125 * S + size / 2;
@@ -688,7 +695,7 @@ Component({
       const chapters = list.map((t, i) => ({ n: G.chineseNo(i + 1), t, x: list.length <= 1 ? 50 : Math.round(8 + (84 * i) / (list.length - 1)) }));
       const sheet = flipData.sheetFrom(c, info, this._v);
       // souvenirOn 先落 false,节点挂上后再置 true,change:prop 才会从 -540° 起弹簧(同一次 setData 里视图层不一定收到变化)
-      this.setData({ souvenir: { cover: c.cover || '', kicker: c.kicker || '', title: info.title || '', ending: c.ending || '完成', stats: (info.stats || []).slice(0, 4), chapters, photos: (c.photos || []).slice(0, 3), no: c.no || '' }, sheet, letter: null, fogView: null, boardView: null, souvenirOn: false, quiet: true }, () => {
+      this.setData({ souvenir: { cover: c.cover || '', kicker: c.kicker || '', title: info.title || '', ending: c.ending || '完成', stats: (info.stats || []).slice(0, 4), chapters, photos: (c.photos || []).slice(0, 3), no: c.no || '' }, sheet, gp: null, fogView: null, boardView: null, souvenirOn: false, quiet: true }, () => {
         if (this._gone) return;
         this.setData({ souvenirOn: true });
         this._confettiUntil = 0;
