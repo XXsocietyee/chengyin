@@ -8,13 +8,11 @@
 <cy-play-stage id="cy-play-stage" skin="qadark" show="{{show}}" back-label="退出" bind:back="onClose" style="{{inline ? '' : '--pk-back-display:none'}}">
   <view class="pc {{inline ? 'pc--inline' : ''}} {{reducedMotion ? 'pk--reduced' : ''}} {{_motionReset ? 'pk--reset' : ''}}" style="--pc-top:{{viewfinderTop}}px">
     <view class="pc__pop" aria-role="dialog" aria-label="拍照">
-      <view class="pc__pv {{judging ? 'is-washing' : ''}}">
+      <view class="pc__pv {{judging ? 'is-washing' : ''}} {{pendingPath || sentPath || lastUrl ? 'is-taken' : ''}}">
         <image wx:if="{{pendingPath || sentPath || lastUrl}}" class="pc__shot" src="{{pendingPath || sentPath || lastUrl}}" mode="aspectFill"
                aria-role="img" aria-label="{{pendingPath ? '刚拍的照片，还没提交' : '提交的照片'}}" />
-        <block wx:else>
-          <cy-icon class="pc__ph" name="camera" size="72" />
-          <view class="pc__c" aria-hidden="true"></view>
-        </block>
+        <cy-icon wx:else class="pc__ph" name="camera" size="72" />
+        <view class="pc__c" aria-hidden="true"></view>
         <view class="pc__tag" aria-hidden="true">{{pendingPath || sentPath || lastUrl ? '已拍下' : '取景中'}}</view>
       </view>
       <view class="pc__ttl">{{title || '拍一张'}}</view>
