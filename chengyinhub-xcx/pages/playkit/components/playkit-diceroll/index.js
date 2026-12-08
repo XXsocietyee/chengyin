@@ -15,6 +15,19 @@ const ROLL_MS = 900;
 const PROMPT = '点一下骰子或按钮，把它扔出去';
 const HOLD_FULL_MS = 1400;
 const LAND_MS = 50;   // 落定那一拍:先摆到起点(压扁 / 数字在上方),下一拍放开由 wxss 过渡弹回
+/* 2026-12-08 kitsB(原型 dice3d.js KIT.dice 的收尾 + games.js gameApi.ok):落定只留大号点数;520ms 后(减少动态 120ms)
+   出结果行 —— 点阵勾 +「掷到 n：任务」+「继续」,同一拍台面亮判定圈;内嵌再过 750ms 闪一圈绿、收成 眉标 +「骰子 n」+ 结果行。 */
+const RESULT_MS = 520;
+const RESULT_MS_RM = 120;
+const WON_MS = 750;
+const FLASH_MS = 225;   // 原型 gkFlash .9s 的 25% 处是峰值(与 utils/gk-result.js 同值)
+/** 结果行那一句。一颗:「掷到 n」+ 第 n 面的任务;两颗只报点数和怎么来的(不对应任务) */
+function resultLine(values, faces) {
+  if (!Array.isArray(values) || !values.length) return '';
+  if (values.length !== 1) return values.join(' + ') + '，两颗只比大小';
+  const task = taskFor(values, faces);
+  return '掷到 ' + values[0] + (task ? '：' + task : '');
+}
 /** 难度线 1–20 的位置(百分比);加值把达成值推过 20 时贴满 */
 function trackPct(n) { return Math.max(0, Math.min(100, (Number(n) - 1) / 19 * 100)); }
 /** D20 结果屏那几行,只读服务端回执(result)与作者公开的 DC / 加值;成败颜色照 result.success */
@@ -37,7 +50,7 @@ function d20View(result, dc, modifier) {
 const reducedMotionBehavior = require('../../../../behaviors/reduced-motion.js');
 const motion = require('../../../../utils/motion.js');
 const { createShakeDetector, holdAccelerometer } = require('../../utils/play-shake.js');
-const { createD20Renderer, createD6Renderer, PALETTE_FIELDS } = require('../../utils/d20-renderer.js');
+const { createD20Renderer, createD6Renderer, PALETTE_FIELDS, playThud } = require('../../utils/d20-renderer.js');
 
 /* 骰面点位:九宫格里哪几格有点。1 在中心、2 走对角,与真骰子一致 —— 
    随便摆的话玩家一眼看得出不对劲,虽然说不上哪儿不对。 */
@@ -100,6 +113,10 @@ Component({
     // 摇之前是「怎么玩」,落定之后是「要做什么」。同一行字,两种职责;骰子还在转时不换
     sub: PROMPT,
     land: false,
+    thud: false,        // 没有 this.animate 的基础库:画布压扁一拍再由过渡弹回
+    done: '',           // 结果行那一句(原型 api.ok 的 msg);空 = 还没出结果行
+    won: '',            // 内嵌收起后的那一行「骰子 n」(原型 gk-won__a)
+    flash: false,       // 收起那一下的绿圈
     holding: false,     // D20 按住蓄力
     d20: null,          // D20 结果屏(d20View);落定才给
   },
@@ -134,12 +151,16 @@ Component({
       if (this.data.mode === 'd20') return;
       const list = (values || []).filter((n) => n >= 1 && n <= 6);
       if (!list.length) {
-        this.setData({ sum: 0, rolling: false, throwing: false, sub: PROMPT });
+        const collapsed = !!this.data.won;
+        this._stopResult();
+        this.setData({ sum: 0, rolling: false, throwing: false, sub: PROMPT, done: '', won: '', flash: false });
         this._place(this._count || 1, []);
+        if (collapsed) { this._d6Key = null; this._mountD6(); }   // 收起时画布已卸,重新开局要再挂一次
         return;
       }
       this._place(list.length, list);
       const settled = {
+        line: resultLine(list, this.data.faces),
         sum: sumOf(list),
         /* 一颗时报「摇到几 → 做哪件事」;两颗只报点数和,用来分胜负,不对应任务 ——
            拿两颗的和去索引六个面会越界,那是另一个玩法。 */
@@ -169,7 +190,7 @@ Component({
        而阈值不一样意味着同一个动作在两屏里一个认一个不认。 */
     attached() { this._shake = createShakeDetector(() => this.onRoll()); },
     ready() { this._d20Mounted = true; this._mountD20(); this._mountD6(); },
-    detached() { this._d20Mounted = false; this._destroyD20(); this._destroyD6(); this._stop(); this._offShake(); this._stopHold(); clearTimeout(this._rollGuard); clearTimeout(this._landTimer); },
+    detached() { this._d20Mounted = false; this._destroyD20(); this._destroyD6(); this._stop(); this._offShake(); this._stopHold(); this._stopResult(); clearTimeout(this._rollGuard); clearTimeout(this._landTimer); },
   },
   pageLifetimes: {
     hide() { this._hidden = true; this._offShake(); this._stopHold(); this._destroyD20(); this._destroyD6(); },
@@ -205,7 +226,7 @@ Component({
               clearTimeout(this._d20Timeout);
               const landed = this.data.d20Rolling && this.data.result;
               this.setData({ d20Rolling: false });
-              if (landed) this._land('medium');
+              if (landed) this._land('medium', '#d20Canvas');
             }, () => this.onD20CanvasError());
             if (this._d20.setPalette) this._d20.setPalette(item);
             const result = this.data.result;
@@ -227,7 +248,7 @@ Component({
       if (this._d6Key === key) return;
       this._destroyD6();
       this._d6Key = key;
-      if (!this.data.show || this.data.mode === 'd20') return;
+      if (!this.data.show || this.data.mode === 'd20' || this.data.won) return;   // 收起后卡里没有画布
       const version = this._d6Version;
       if (this.data.d6Error) this.setData({ d6Error: false });
       wx.nextTick(() => {
@@ -284,16 +305,48 @@ Component({
     _settle(settled) {
       this.setData({ rolling: false, throwing: false, sum: settled.sum, sub: settled.sub });
       // 「做成了」= 骰子停下那一刻;摇的那一下只是请求发出去了
-      this._land('medium');
+      this._land('medium', '#d6Canvas');
       this.triggerEvent('settled', { sum: settled.sum });
+      // 停一拍再出结果行(原型 setTimeout(api.ok, rm ? 120 : 520))
+      this._stopResult();
+      const line = settled.line || settled.sub, sum = settled.sum;
+      this._resultTimer = setTimeout(() => {
+        this._resultTimer = null;
+        if (this.data.sum !== sum || !this.data.show) return;
+        this._result(line, sum);
+      }, this.data.reducedMotion ? RESULT_MS_RM : RESULT_MS);
+    },
+    _stopResult() {
+      clearTimeout(this._resultTimer); this._resultTimer = null;
+      clearTimeout(this._wonTimer); this._wonTimer = null;
+      clearTimeout(this._flashTimer); this._flashTimer = null;
+    },
+    /** 结果行:触感 + 勾 + 一句 + 「继续」,台面亮判定圈;内嵌 750ms 后收卡 */
+    _result(line, sum) {
+      motion.haptic({ reducedMotion: this.data.reducedMotion, type: 'medium' });
+      this.setData({ done: line });
+      const stage = typeof this.selectComponent === 'function' ? this.selectComponent('#cy-play-stage') : null;
+      if (stage && typeof stage.ring === 'function') stage.ring(false);
+      if (!this.data.inline) return;
+      this._wonTimer = setTimeout(() => {
+        this._wonTimer = null;
+        if (this.data.sum !== sum || !this.data.done) return;
+        this._destroyD6();   // 画布随 wx:if 卸掉,渲染器先停
+        const flash = !this.data.reducedMotion;
+        this.setData({ won: '骰子 ' + sum, flash });
+        if (flash) this._flashTimer = setTimeout(() => { this._flashTimer = null; this.setData({ flash: false }); }, FLASH_MS);
+      }, WON_MS);
     },
     /** 落定:触感 + 原型 thud(骰子压扁回弹)与 d3-pop(点数从上方落下);减少动态时只留触感 */
-    _land(type) {
+    _land(type, canvas) {
       motion.haptic({ reducedMotion: this.data.reducedMotion, type: type || 'medium' });
       if (this.data.reducedMotion) return;
-      this.setData({ land: true });
+      // 骰子:弹簧(原型 k 300 / c 11)由 d20-renderer 采样成 this.animate 关键帧;没有 this.animate 才走 thud 类那一下
+      const live = canvas === '#d20Canvas' ? this._d20 : this._d6;
+      const sprung = !!live && playThud(this, canvas);
+      this.setData({ land: true, thud: !sprung });
       clearTimeout(this._landTimer);
-      this._landTimer = setTimeout(() => { this._landTimer = null; this.setData({ land: false }); }, LAND_MS);
+      this._landTimer = setTimeout(() => { this._landTimer = null; this.setData({ land: false, thud: false }); }, LAND_MS);
     },
 
     /** 画布起不来时静态点位骰子的点位(一颗或两颗,一排居中,排版交给 wxss)。
@@ -324,6 +377,7 @@ Component({
       if (this.data.mode !== 'd20') this.setData({ throwing: true });
       if (this.data.mode === 'd20') {
         if (this.data.result || this.data.d20Rolling) return;
+        motion.haptic({ reducedMotion: this.data.reducedMotion, type: 'light' });   // 原型 throwNow():vibrate(20)
         if (this._d20) {
           this.setData({ d20Rolling: true });
           // Also covers reduced-motion mode, which deliberately schedules no animation frames.
@@ -331,9 +385,12 @@ Component({
           try { this._d20.roll(this.data.reducedMotion); }
           catch (error) { this.onD20CanvasError(); }
         }
-      } else if (this._d6) {
-        try { this._d6.roll(this.data.reducedMotion); }
-        catch (error) { this.onD6CanvasError(); }
+      } else {
+        motion.haptic({ reducedMotion: this.data.reducedMotion, type: 'light' });   // 原型 roll():vibrate(20) —— 扔出去那一下
+        if (this._d6) {
+          try { this._d6.roll(this.data.reducedMotion); }
+          catch (error) { this.onD6CanvasError(); }
+        }
       }
       this.triggerEvent('roll', { diceCount: this._count || 1 });
     },
@@ -342,6 +399,7 @@ Component({
     onHoldStart() {
       if (!this._canHold()) return;
       this._holdAt = Date.now();
+      motion.haptic({ reducedMotion: this.data.reducedMotion, type: 'light' });   // 原型 pointerdown vibrate(8)
       this.setData({ holding: true });   // 蓄力条由 wxss 过渡画(1.4s 线性),按住期间不再逐帧 setData
       this._holdTimer = setInterval(() => {
         if (this._d20) this._d20.charge(Math.min(1, (Date.now() - this._holdAt) / HOLD_FULL_MS), this.data.reducedMotion);
@@ -359,6 +417,6 @@ Component({
       if (this._released && Date.now() - this._released < 500) return;
       this.onRoll();
     },
-    onClose() { this._destroyD20(); this._destroyD6(); this._stop(); this._stopHold(); this.triggerEvent('close'); },
+    onClose() { this._destroyD20(); this._destroyD6(); this._stop(); this._stopHold(); this._stopResult(); this.triggerEvent('close'); },
   },
 });

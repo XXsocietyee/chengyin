@@ -1,31 +1,37 @@
 <!-- 最轻的一种:扫码即完成,不出题、不判定。所以这一屏没有限时、没有次数、没有判定屏。
      2026-12-07 kitsC 与 HTML 原型 games.js KIT.scan + qrCode() 逐项一致:眉标「扫码参与」、标题,
      220px 圆角框里一张店门口那样的二维码(装饰,不编码任何东西),下面一颗通栏「扫一扫」;
-     点了拉起微信扫一扫,扫中交给服务端比对的那几秒里扫描线从上扫到下;回执到了换成绿勾 + 商家那句话 + 继续。 -->
+     点了拉起微信扫一扫,扫中交给服务端比对的那几秒里扫描线从上扫到下;回执到了换成绿勾 + 商家那句话 + 继续。
+     2026-12-08 kitsB:普通三档(文字 / 语音 / 图片)的外框换成原型的 .gk(内嵌 = 台面那张卡里的内容,整屏 = .gk--full);
+     回执是原型 api.ok 的 .gres:点阵勾 + 商家的回复 +「继续」(内嵌也有),750ms 后收成「眉题 + 扫码 + 回执」。显形档(ar/)原样不动。 -->
 <cy-play-stage id="cy-play-stage" skin="qadark" show="{{show}}" back-label="退出" bind:back="onClose">
-  <view class="g-col sc {{inline ? 'sc--embed' : ''}}">
+  <view class="{{kindKey === '显形' ? 'g-col' : 'gk'}} sc {{inline ? 'sc--embed' : ''}} {{reducedMotion ? 'pk--reduced' : ''}} {{reducedMotion ? 'gk--reduced' : ''}} {{gkWon ? 'gk--won' : ''}} {{gkFlash ? 'gk--flash' : ''}}">
     <!-- 显形档是整屏相机(上面不留玩法页的地址栏,用户 2026-09-22 纠正):
          标题跟着内容走 —— 取景时在底部说明条里,相机起不来时是旁路块的第一行。 -->
-    <view class="sc__k" wx:if="{{kindKey !== '显形'}}">扫码参与</view>
-    <view class="sc__q" wx:if="{{kindKey !== '显形'}}">{{titleText}}</view>
+    <view class="gk__k sc__k pe pe--blur" wx:if="{{kindKey !== '显形'}}">扫码参与</view>
+    <view class="gk-won__a" wx:if="{{gkWon && kindKey !== '显形'}}">{{gkWon}}</view>
+    <view class="gk__t sc__q pe pe--blur" wx:if="{{kindKey !== '显形'}}">{{titleText}}</view>
 
-    <view class="sc__wrap">
+    <!-- 普通三档的回执放在 .gres 里(收起后只留眉题 + 这一块);显形档没有 .gres 这层说法,照旧直接排 -->
+    <view class="sc__wrap {{kindKey !== '显形' && (reply || imageUrl || audioUrl) ? 'gres gres--ok pk-in' : ''}}">
       <block wx:if="{{!(reply || imageUrl || audioUrl)}}">
         <!-- 取景框(原型 .scan2):点框与点「扫一扫」是同一件事 -->
-        <view class="sc__frame {{sweeping ? 'sc__frame--go' : ''}} {{reducedMotion ? 'sc__frame--reduced' : ''}}" wx:if="{{kindKey !== '显形'}}" bindtap="onScan"
+        <view class="sc__frame {{sweeping ? 'sc__frame--go' : ''}} {{reducedMotion ? 'sc__frame--reduced' : ''}} pe pe--up" wx:if="{{kindKey !== '显形'}}" bindtap="onScan"
               aria-role="button" aria-label="扫这个节点的码"
               hover-class="sc__press" hover-stay-time="80">
           <view class="sc__line"></view>
           <view class="sc__qr" style="background-image:url('{{qrSrc}}')" aria-hidden="true"></view>
         </view>
-        <view class="sc__go {{sweeping ? 'sc__go--off' : ''}}" wx:if="{{kindKey !== '显形'}}" bindtap="onScan"
-              aria-role="button" aria-label="扫一扫" hover-class="sc__press" hover-stay-time="80">扫一扫</view>
+        <view class="acts sc__acts pe pe--up" wx:if="{{kindKey !== '显形'}}">
+          <view class="sbtn2 pri sc__go {{sweeping ? 'sbtn2--off sc__go--off' : ''}}" bindtap="onScan" aria-disabled="{{sweeping}}"
+                aria-role="button" aria-label="扫一扫" hover-class="sbtn2--press" hover-stay-time="80">扫一扫</view>
+        </view>
         <!-- C1:比对的是这一站的静态任务码 —— 说清是码对得上,不是到场核验 -->
         <view class="sc__sub" wx:if="{{kindKey !== '显形'}}">{{matchNote}}</view>
       </block>
 
-      <!-- 回执(原型 .gres.ok):绿勾 + 商家写的那句话。商家没填就不出那句 —— 不要用一句话替他解释为什么没有 -->
-      <view class="sc__mark" wx:if="{{kindKey !== '显形' && (reply || imageUrl || audioUrl)}}" aria-hidden="true"><cy-icon name="check" size="60" /></view>
+      <!-- 回执(原型 .gres.ok):点阵勾 + 商家写的那句话。商家没填就不出那句 —— 不要用一句话替他解释为什么没有 -->
+      <cy-gk-mark class="sc__mark" wx:if="{{kindKey !== '显形' && (reply || imageUrl || audioUrl)}}" ok="{{true}}" size="big" />
       <block wx:if="{{kindKey === '语音'}}">
         <view class="sc__bub sc__bub--voice {{playing ? 'sc__bub--playing' : ''}}" wx:if="{{audioUrl}}" bindtap="onPlay"
               aria-role="button" aria-label="{{playing ? '暂停商家的语音' : '播放商家的语音'}}"
@@ -36,13 +42,13 @@
           </view>
           <view class="sc__sec" wx:if="{{seconds > 0}}">{{seconds}}″</view>
         </view>
-        <view class="sc__reply" wx:if="{{reply}}">{{reply}}</view>
+        <view class="gres__t sc__reply" wx:if="{{reply}}">{{reply}}</view>
       </block>
 
       <block wx:elif="{{kindKey === '图片'}}">
         <image class="sc__pic" wx:if="{{imageUrl}}" src="{{imageUrl}}" mode="aspectFill"
                aria-role="img" aria-label="商家配的图" />
-        <view class="sc__reply" wx:if="{{reply}}">{{reply}}</view>
+        <view class="gres__t sc__reply" wx:if="{{reply}}">{{reply}}</view>
       </block>
 
       <!-- 显形(AR 契约 §2.2):镜头从头到尾不断 —— 扫中之前是取景,扫中之后同一块画面上叠东西。
@@ -108,9 +114,9 @@
         </view>
       </block>
 
-      <view class="sc__reply" wx:elif="{{reply}}">{{reply}}</view>
-      <view class="sc__cont" wx:if="{{!inline && kindKey !== '显形' && (reply || imageUrl || audioUrl)}}" bindtap="onClose"
-            aria-role="button" aria-label="继续" hover-class="sc__press" hover-stay-time="80">继续</view>
+      <view class="gres__t sc__reply" wx:elif="{{reply}}">{{reply}}</view>
+      <view class="sbtn2 pri sc__cont" wx:if="{{kindKey !== '显形' && (reply || imageUrl || audioUrl)}}" bindtap="onClose"
+            aria-role="button" aria-label="继续" hover-class="sbtn2--press" hover-stay-time="80">继续</view>
     </view>
   </view>
 </cy-play-stage>

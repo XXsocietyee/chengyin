@@ -2,23 +2,32 @@
 
 /* cy-playkit-countdown · 倒计时。2026-12-07 kitsC:逐值照 HTML 原型(games.css .gk--full / .cd / .cd__oil /
  * .sbtn2.pri.w;390 宽稿 ×1.923rpx)。整屏:标题在上、margin-bottom:auto 把油灯与按钮压到底;
- * 内嵌(--pk-col-pos:relative)时没有多余高度,自然顺排。颜色只读台面的 --gk-*,油色是道具色。 */
-.oc {
+ * 内嵌(--pk-col-pos:relative)时没有多余高度,自然顺排。颜色只读台面的 --gk-*,油色是道具色。
+ * 2026-12-08 kitsB:到点的结果行照原型 .gres;主按钮字号 / 圆角 / 光晕跟外观(--gk-btn-r / --gk-sel-sh);油位连续退(每拍把下一秒的油位交给 1s 线性过渡)。
+ * 外层 .oc-sc 只管滚动:内容比屏高时停在最下面(原型结果出来后 scrollIntoView),不高时与原来逐像素一样。 */
+.oc-sc {
   position: var(--pk-col-pos, absolute);
   left: 0; right: 0; top: 0; bottom: 0;
+  display: flex;
+  flex-direction: column-reverse;
+  overflow-y: var(--pk-col-overflow, auto);
+}
+.oc {
+  flex: 1 0 auto;
   display: flex;
   flex-direction: column;
   box-sizing: border-box;
   padding: var(--pk-col-pad, var(--pk-top, 120rpx) 42rpx calc(env(safe-area-inset-bottom) + 77rpx));   /* ds-ok 原型 .gk--full 104px 22px 40px */
-  overflow-y: var(--pk-col-overflow, auto);
   color: var(--gk-ink, var(--ink));
   text-align: left;
 }
 .oc__k {
+  min-height: 31rpx;                      /* ds-ok 原型 .gk__k min-height 16px */
+  padding-right: 85rpx;                   /* ds-ok 原型 44px,让出右上角种类角标 */
   font-size: var(--cy-type-label);
   font-weight: 600;
   line-height: 1.2;
-  letter-spacing: 1rpx;                   /* ds-ok 原型 .5px */
+  letter-spacing: .04em;                  /* 原型 .5px @12.5px */
   color: var(--gk-mute, var(--sub));
   margin-bottom: 19rpx;                   /* ds-ok 原型 10px */
 }
@@ -30,7 +39,7 @@
   letter-spacing: -.005em;
   color: var(--gk-ink, var(--ink));
   margin-bottom: auto;
-  padding-bottom: 35rpx;                  /* ds-ok 原型 18px */
+  padding: 0 58rpx 35rpx 0;               /* ds-ok 原型 0 30px 18px 0 */
 }
 /* 油灯:原型 .cd 120×190,圆角 60 60 30 30 */
 .oc__lamp {
@@ -46,7 +55,8 @@
   align-items: center;
   justify-content: center;
 }
-/* 油位:从灯底缩(scaleY),渐变始终铺满剩油。数字不加关键帧。 */
+/* 油位:从灯底缩(scaleY),渐变始终铺满剩油(原型 .cd__oil height:p × 100%)。数字不加关键帧。
+   走着的时候每拍交下一秒的油位、1s 线性过渡 = 连续往下退;没在走(开局前 / 到点后 / 重开那一下)直接到位。 */
 .oc__oil {
   position: absolute;
   left: 0; right: 0; top: 0; bottom: 0;
@@ -54,7 +64,7 @@
   transform-origin: 50% 100%;
   transition: transform 1s linear;
 }
-.oc--reduced .oc__oil { transition: none; }
+.oc__oil--snap, .oc--reduced .oc__oil { transition: none; }
 .oc__n {
   position: relative;
   font-size: var(--cy-type-data-2xl);    /* 原型 .cd b 40px,最近的全站档;数字不加关键帧 */
@@ -64,13 +74,6 @@
   color: #FFF;                            /* ds-ok 原型 .cd b 白字压油 */
   text-shadow: 0 4rpx 15rpx rgba(0, 0, 0, .4);   /* ds-ok 原型 0 2px 8px */
 }
-.oc__done {
-  margin-top: var(--cy-space-2);
-  font-size: var(--cy-type-body);
-  line-height: 1.6;
-  text-align: center;
-  color: var(--gk-ink, var(--ink));
-}
 /* 主按钮:仍是全玩法共用的那一颗 .g-btn(2026-11-21 统一),这里按 HTML 原型 .sbtn2.pri.w 改成跟在内容后面的
    50px 高整宽胶囊、高亮底 + 底色字(2026-12-07 kitsC)。 */
 .oc .g-btn {
@@ -79,14 +82,55 @@
   flex: none;
   height: 96rpx;                          /* ds-ok 原型 50px */
   margin-top: 35rpx;                      /* ds-ok 原型 .acts 18px */
-  border-radius: 48rpx;                   /* ds-ok 原型 25px */
+  padding: 0 38rpx;                       /* ds-ok 原型 0 20px */
+  border-radius: var(--gk-btn-r, 48rpx);  /* ds-ok 原型 25px;纸本 / 生存外观的方角走 --gk-btn-r */
   background: var(--gk-hi, var(--accent));
   color: var(--gk-on, var(--bg));
-  font-size: var(--cy-type-button);
+  font-size: var(--cy-type-body);         /* 原型 .gk .acts .sbtn2 14px */
   font-weight: 700;
-  box-shadow: 0 12rpx 42rpx rgba(255, 255, 255, .18);   /* ds-ok 原型 星尘 .sbtn2.pri */
-  transition: transform .15s ease, opacity .2s ease;
+  letter-spacing: 0;
+  box-shadow: var(--gk-sel-sh, none);     /* 原型星尘 .sbtn2.pri 0 6px 22px rgba(255,255,255,.18),别的外观没有 */
+  transition: transform .5s cubic-bezier(.3, 1.5, .5, 1), opacity .2s ease;   /* 松手回弹(spring.js k300 c11) */
 }
-.oc .g-btn--press { transform: scale(.97); opacity: .88; }
-.oc .g-btn--disabled { opacity: .55; box-shadow: none; }   /* 原型 .sbtn2[disabled] */
-.oc--reduced .g-btn { transition: none; }
+.oc .g-btn--press { transform: scale(.975, .96); opacity: 1; transition: transform .12s ease-out, opacity .2s ease; }   /* 原型 spring.js 大件 */
+.oc .g-btn--disabled { opacity: .55; box-shadow: none; transform: none; }   /* 原型 .sbtn2[disabled] */
+.oc--reduced .g-btn, .oc--reduced .g-btn--press { transition: none; transform: none; }
+
+/* 结果行(原型 games.css .gres / .gmark--d / .gres__t / .gres .sbtn2):绿勾 + 一句 +「继续」 */
+.oc__res {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  margin-top: 31rpx;                      /* ds-ok 原型 .gres 16px */
+}
+.oc__res-m { margin: 8rpx 0 19rpx; }      /* ds-ok 原型 .gmark--d 4px 0 10px */
+.oc__done {
+  max-width: 577rpx;                      /* ds-ok 原型 300px */
+  margin: 4rpx 15rpx 12rpx;               /* ds-ok 原型 2px 8px 6px */
+  font-size: var(--cy-type-body);         /* 原型 .gres__t 14.5px */
+  font-weight: 500;
+  line-height: 1.6;
+  color: var(--gk-ink, var(--ink));
+}
+.oc__go {
+  box-sizing: border-box;
+  width: 100%;
+  height: 96rpx;                          /* ds-ok 原型 .sbtn2 50px */
+  margin-top: 23rpx;                      /* ds-ok 原型 .gres .sbtn2 12px */
+  padding: 0 38rpx;                       /* ds-ok 原型 0 20px */
+  border-radius: var(--gk-btn-r, 48rpx);  /* ds-ok 原型 25px */
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--gk-hi, var(--accent));
+  color: var(--gk-on, var(--bg));
+  font-size: var(--cy-type-body);         /* 原型 .gres .sbtn2 15.5px */
+  font-weight: 700;
+  line-height: 1;
+  box-shadow: var(--gk-sel-sh, none);
+  transition: transform .5s cubic-bezier(.3, 1.5, .5, 1), opacity .2s ease;
+}
+.oc__go--press { transform: scale(.975, .96); transition: transform .12s ease-out, opacity .2s ease; }
+.oc--reduced .oc__go, .oc--reduced .oc__go--press { transition: none; transform: none; }

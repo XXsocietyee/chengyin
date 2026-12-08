@@ -3,6 +3,8 @@
 // 题目在上;一块 320×400 的圆角场地(墙 = 场地四条边),球是白到强调色的径向渐变;底下一行
 // 「倾斜手机，或点下面的方向键 · 0 / N」→「撞到边缘 H / N」;再下面 ◀ ▲ ▼ ▶ 四颗方向键给球一推。
 // 倾斜传感器 / 摇一摇 / 校准 / 服务端复核一律照旧。
+// 2026-12-08 kitsB:本机撞够了照原型 api.ok('撞够了 N 次') —— 方向键下面绿勾 + 一句 +「继续」,不弹整屏判定;
+// 限时到点、本队挑战由服务端确认完成(原型没有这两态)仍走台面判定屏。
 //
 // 倾斜手机让球撞够手机四条边。三条设计决定都不是随手定的:
 //   · **不画内框** —— 墙就是手机的四条边。多一个框,人会以为框外还有别的东西;
@@ -34,6 +36,8 @@ const { withAttempt, freshAttempt } = require('../../utils/sensor-contract.js');
 /* a1-v3-10-53(2026-11-10 业主「我晃动手机并没有反应」):与抛硬币 / 掷骰子同一个摇一摇识别器(同阈值、同防抖)。
    没开局时摇一下 = 开始;球在跑时摇一下 = 给球一脚(冲量 + 震动)。 */
 const { createShakeDetector, holdAccelerometer } = require('../../utils/play-shake.js');
+// 结果行(原型 gameApi ok):绿勾 + 一句 +「继续」;触感由台面 stage.win 给,结果行静音
+const gkResult = require('../../utils/gk-result.js');
 const KICK = 9;               // 摇一下给球的冲量,px/帧;方向随机,撞击数照旧由服务端按时间封顶复核
 const KICK_GAP_MS = 250;      // 跑动中两脚之间至少隔这么久
 
@@ -82,6 +86,7 @@ Component({
     awaitingResult: false,
     localNotice: '',
     ball: { x: 0, y: 0 },
+    gres: null,          // 撞够了的结果行 { ok, t }(utils/gk-result.js)
   },
   observers: {
     challenge: function (challenge) {
@@ -95,7 +100,7 @@ Component({
       }
     },
     show: function (show) {
-      if (!show) { this._offIdleShake(); this._interrupt(); return; }
+      if (!show) { this._offIdleShake(); this._interrupt(); gkResult.reset(this); return; }
       this._closed = false;
       this._measure();
       this.setData({ hits: 0, running: false, ball: { x: Math.round(this._w / 2), y: Math.round(this._h / 2) } });
@@ -107,7 +112,7 @@ Component({
       this._idleShake = createShakeDetector(() => this._onIdleShake());
       this._runShake = createShakeDetector(() => this._kick(), { gapMs: KICK_GAP_MS });
     },
-    detached() { this._detached = true; this._offIdleShake(); this._interrupt(); },
+    detached() { this._detached = true; this._offIdleShake(); this._interrupt(); gkResult.clearTimers(this); },
   },
   pageLifetimes: {
     hide() { this._hidden = true; this._offIdleShake(); this._interrupt(); },
@@ -247,6 +252,7 @@ Component({
       const stage = this.selectComponent('#cy-play-stage');
       if (!stage || stage === this._retiredStage) return;
       this._offIdleShake();   // 校准 / 开跑要独占传感器
+      if (this.data.gres) gkResult.reset(this);   // 再开一局:上一局那行结果收掉
       this._closed = false;
       this.setData({ localNotice: '' });
       this._zero = null;
@@ -344,10 +350,13 @@ Component({
       this._stop(); this._offTilt();
       this.setData({ running: false, awaitingResult: !!this.data.challenge });
       const stage = this.selectComponent('#cy-play-stage');
-      if (stage) {
-        if (this.data.challenge) stage._stopAll(); // 本机目标和超时都不是团队成功事实。
-        else if (won) stage.win('撞满了'); else stage.fail(true);
-      }
+      if (this.data.challenge) { if (stage) stage._stopAll(); } // 本机目标和超时都不是团队成功事实。
+      else if (won) {
+        // 原型 api.ok('撞够了 N 次'):先摆结果行(台面 self-result 跟着它变真),再让台面记判定 ——
+        // 限时停表、触感、verdict、角标填满、点阵波都还是台面那一套,只是不盖判定屏
+        gkResult.ok(this, '撞够了 ' + this.data.goal + ' 次', { silent: true });
+        if (stage) { stage.win('撞够了 ' + this.data.goal + ' 次'); if (typeof stage.ring === 'function') stage.ring(false); }
+      } else if (stage) stage.fail(true);
       attempt.phase = 'finished';
       // L02-160: 只报撞墙次数;过没过由服务端判,本机结论不上交
       this.triggerEvent('submit', withAttempt({ hits: this._hits || 0 },
@@ -362,10 +371,12 @@ Component({
       if (e.detail && e.detail.kind === 'fail') this._finish(false);
       if (this._current(attempt)) this.triggerEvent('verdict', e.detail);
     },
+    /** 结果行的「继续」:收起(与台面判定屏点一下同一条路) */
+    onContinue() { this._closed = true; this._interrupt(); gkResult.reset(this); this.triggerEvent('close'); },
     onClose(e) {
       if (e && (!e.currentTarget || !e.currentTarget.dataset
         || String(e.currentTarget.dataset.stageKey) !== String(this.data.stageKeys[0]))) return;
-      this._closed = true; this._interrupt(); this.triggerEvent('close');
+      this._closed = true; this._interrupt(); gkResult.reset(this); this.triggerEvent('close');
     },
   },
 });

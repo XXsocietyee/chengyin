@@ -1,11 +1,14 @@
 <!-- 弹球。2026-12-07 业主:与 HTML 原型一致(kitsC · games.js KIT.shake / games.css .bs .bs__btns .bs__btn):
-     眉标 + 题目在上;一块 320×400 圆角场地,墙就是场地四条边;一行计数;◀ ▲ ▼ ▶ 四颗方向键给球一推。 -->
+     眉标 + 题目在上;一块 320×400 圆角场地,墙就是场地四条边;一行计数;◀ ▲ ▼ ▶ 四颗方向键给球一推。
+     2026-12-08 kitsB:撞够了照原型 api.ok —— 方向键下面绿勾 +「撞够了 N 次」+「继续」(收起),不再弹整屏判定;
+     限时到点 / 本队挑战由服务端确认完成(原型没有这两态)仍走台面判定屏。 -->
 <block wx:for="{{stageKeys}}" wx:key="*this" wx:for-item="stageKey">
 <cy-play-stage id="cy-play-stage" data-stage-key="{{stageKey}}" show="{{show}}" back-label="退出"
                limit-seconds="{{timed ? seconds : 0}}"
-               calibrate-label="拿成你打算玩的姿势" calibrate-ms="1200"
+               calibrate-label="拿成你打算玩的姿势" calibrate-ms="1200" self-result="{{gres.ok === true}}"
                bind:back="onClose" bind:run="onRun" bind:verdict="onVerdict">
-  <view class="bl">
+  <view class="bl-sc">
+  <view class="bl {{reducedMotion ? 'pk--reduced' : ''}} {{reducedMotion ? 'bl--rm' : ''}}">
     <view class="bl__k">弹球</view>
     <view class="bl__t">{{kicker || '倾斜手机，让球撞够边缘'}}</view>
 
@@ -34,10 +37,18 @@
     <!-- 主按钮与其它玩法同一颗 .g-btn(2026-11-21 统一);跑起来以后让位给方向键,共享挑战时换成「提交本次撞击」 -->
     <view wx:if="{{sharedChallenge && running}}" class="g-btn bl__go" bindtap="onSubmitHits"
           aria-role="button" aria-label="提交本次撞击" hover-class="g-btn--press" hover-stay-time="80">提交本次撞击</view>
-    <view wx:elif="{{!skipped}}" class="g-btn bl__go {{running ? 'bl__go--run' : ''}} {{awaitingResult || challenge.disabledReason || challenge.success ? 'g-btn--disabled' : ''}}" bindtap="onStart"
+    <view wx:elif="{{!skipped && !(gres && gres.ok)}}" class="g-btn bl__go {{running ? 'bl__go--run' : ''}} {{awaitingResult || challenge.disabledReason || challenge.success ? 'g-btn--disabled' : ''}}" bindtap="onStart"
           aria-role="button" aria-label="开始弹球" hover-class="g-btn--press" hover-stay-time="80">
       {{awaitingResult ? '正在确认…' : (challenge ? '免费重试' : '开始')}}
     </view>
+
+    <view class="bl__res pk-in" wx:if="{{gres}}" aria-role="status" aria-live="polite">
+      <cy-gk-mark class="bl__res-m" ok="{{gres.ok}}" size="big" />
+      <view class="bl__res-t" wx:if="{{gres.t}}">{{gres.t}}</view>
+      <view class="bl__cont" wx:if="{{gres.ok}}" catchtap="onContinue"
+            aria-role="button" aria-label="继续" hover-class="bl__cont--press" hover-stay-time="80">继续</view>
+    </view>
+  </view>
   </view>
 </cy-play-stage>
 

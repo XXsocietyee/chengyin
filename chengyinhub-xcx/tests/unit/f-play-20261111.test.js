@@ -29,6 +29,8 @@ function mountKit(kind, wx, props) {
       if (name.endsWith('/play-shake.js')) return shake;
       if (name.endsWith('/reduced-motion.js')) return {};
       if (name.endsWith('/motion.js')) return { haptic() {} };
+      // 2026-12-08 kitsB: 原型 gameApi.ok —— 抛硬币落定后出结果行(utils/gk-result.js),这里只测摇一摇传感器,给空壳
+      if (name.endsWith('/gk-result.js')) return { ok() {}, bad() {}, reset() {}, clearTimers() {} };
       if (name === './faces.js') return { faceMark() { return ''; }, faceCode() { return ''; }, toDataUri(x) { return x; } };
       if (name.endsWith('/d20-renderer.js')) return { createD20Renderer() { throw new Error('unexpected canvas'); } };
       throw new Error('unexpected dependency: ' + name);

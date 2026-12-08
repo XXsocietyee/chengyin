@@ -7,6 +7,12 @@ const { serverPayload } = require('../../pages/play/utils/playkit-view.js');
 const ROOT = path.resolve(__dirname, '../..');
 const FILE = 'pages/playkit/components/playkit-reaction/index';
 
+// 2026-12-08 kitsB: 原型 KIT.react 的抢跑 / 完成走结果行(utils/gk-result.js);这里用不带定时器的替身,只记 gres
+const GK_RESULT = {
+  ok(c, t) { c.setData({gres:{ok:true,t:String(t||''),fade:false}}); },
+  bad(c, t) { c.setData({gres:{ok:false,t:String(t||''),fade:false}}); },
+  reset(c) { if (c.data.gres) c.setData({gres:null}); }, clearTimers() {},
+};
 function host(props = {}) {
   let now = 1000, nextId = 0;
   const tasks = new Map(), history = [], events = [];
@@ -14,7 +20,7 @@ function host(props = {}) {
   function load(file) {
     let def;
     vm.runInNewContext(fs.readFileSync(path.join(ROOT, file + '.js'), 'utf8'), {
-      Component(value) { def = value; }, require: name => name.endsWith('/sensor-contract.js') ? require('../../pages/play/utils/sensor-contract.js') : ({haptic() {}}), Math: math,
+      Component(value) { def = value; }, require: name => name.endsWith('/sensor-contract.js') ? require('../../pages/play/utils/sensor-contract.js') : name.endsWith('/gk-result.js') ? GK_RESULT : ({haptic() {}}), Math: math,
       Date: {now: () => now}, Number,
       setTimeout(fn, ms) { const t = {id:++nextId, fn, due:now + ms}; tasks.set(t.id,t); history.push(t); return t.id; },
       clearTimeout(id) { tasks.delete(id); }, clearInterval(id) { tasks.delete(id); },
@@ -64,7 +70,9 @@ function phaseHost(phase) {
   if(phase==='wait'||phase==='go'||phase==='early')h.tap();
   if(phase==='go')h.tick(1400);
   if(phase==='early')h.tap();
-  assert.equal(h.component.data.phase,phase);
+  // 2026-12-08 kitsB: 原型 api.bad('太早了'); arm() —— 抢跑后色块立刻回到等待,「太早了」写在结果行,不再有停留的 early 态
+  assert.equal(h.component.data.phase,phase==='early'?'wait':phase);
+  if(phase==='early'){assert.equal(h.component.data.gres.ok,false);assert.equal(h.component.data.gres.t,'太早了');assert.equal(h.component.data.big,'等它变色…');}
   return h;
 }
 for(const kind of ['hide','close','false','detach']) for(const phase of ['wait','go','idle','early']) test(`${kind} invalidates ${phase}, clears partial samples/arming/unit, rejects hidden taps and timers`,()=>{
@@ -106,12 +114,14 @@ for(const rounds of [1,2,3,5]) test(`normal ${rounds} round session: units, exac
 });
 test('goalMs equality and strict below-human early rule retain existing decision',()=>{
   const h=host({rounds:1,goalMs:120});h.tap();h.tick(1400);h.tick(119);h.tap();
-  assert.equal(h.component.data.phase,'early');assert.equal(h.component.data.unit,'');assert.equal(count(h,'submit'),0);
-  h.measure(120);assert.equal(h.events.find(e=>e.name==='submit').detail.passed,true);assert.equal(count(h,'start'),1);
+  // 2026-12-08 kitsB: 原型抢跑 = 结果行「太早了」+ 立刻重新等待
+  assert.equal(h.component.data.phase,'wait');assert.equal(h.component.data.gres.t,'太早了');assert.equal(h.component.data.unit,'');assert.equal(count(h,'submit'),0);
+  h.tick(1400);h.tick(120);h.tap();assert.equal(h.events.find(e=>e.name==='submit').detail.passed,true);assert.equal(count(h,'start'),1);
 });
 test('early tap invalidates its old green timer even after a fresh retry',()=>{
-  const h=host();h.tap();const old=h.history[0].fn;h.tap();assert.equal(h.component.data.phase,'early');assert.equal(h.component.data.unit,'');
-  old();assert.equal(h.component.data.phase,'early');h.tap();old();assert.equal(h.component.data.phase,'wait');h.tick(1400);assert.equal(h.component.data.phase,'go');assert.equal(count(h,'start'),1);
+  // 2026-12-08 kitsB: 原型抢跑后立刻重新等待(新的一次随机等待),旧的那只变绿定时器必须作废
+  const h=host();h.tap();const old=h.history[0].fn;h.tap();assert.equal(h.component.data.phase,'wait');assert.equal(h.component.data.gres.t,'太早了');assert.equal(h.component.data.unit,'');
+  old();assert.equal(h.component.data.phase,'wait');h.tap();old();assert.equal(h.component.data.phase,'wait');h.tick(1400);assert.equal(h.component.data.phase,'go');assert.equal(count(h,'start'),1);
 });
 for(const kind of ['hide','close','false','detach']) test(`completed measurement ${kind} cannot submit again and clears retained captures`,()=>{
   const h=host({rounds:1});h.measure();h.interrupt(kind);
@@ -161,4 +171,15 @@ test('attemptId issued after this run starts is submitted; the stale one is not'
   const legacy=stale.events.find(e=>e.name==='submit').detail;
   assert.equal('attemptId' in legacy,false,'开表时手里的旧号不随成绩交');
   assert.deepEqual(plain(serverPayload('reaction','submit',legacy)),{roundsMs:[250]});
+});
+
+// 2026-12-08 kitsB: 原型 KIT.react —— 达标是 api.ok 的结果行(绿勾 + 最快 N 毫秒 + 继续),不弹整屏判定;没达标仍走台面失败屏
+test('pass shows the prototype result row instead of the stage verdict; a miss still uses the stage fail screen',()=>{
+  const h=host({rounds:2,goalMs:300});h.measure(280);h.measure(260);
+  assert.equal(h.stage.data.verdict,'win','台面照常记判定(self-result 只是不盖判定屏)');assert.deepEqual(plain(h.component.data.gres),{ok:true,t:'最快 260 毫秒',fade:false});
+  assert.equal(h.component.data.big,'260');assert.equal(count(h,'verdict'),1);assert.equal(count(h,'submit'),1);
+  const m=host({rounds:1,goalMs:200});m.measure(280);
+  assert.equal(m.stage.data.verdict,'fail');assert.equal(m.component.data.gres,null);assert.equal(count(m,'submit'),1);
+  const view=fs.readFileSync(path.join(ROOT,FILE+'.wxml'),'utf8');
+  assert.match(view,/<cy-gk-mark[^>]*ok="{{gres\.ok}}"[^>]*size="big"/);assert.match(view,/wx:if="{{gres\.ok}}" catchtap="onClose"[\s\S]*?>继续</);assert.match(view,/self-result="{{gres\.ok === true}}"/);
 });

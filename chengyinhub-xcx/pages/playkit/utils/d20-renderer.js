@@ -20,8 +20,10 @@ for (let a = 0; a < 12; a++) {
       if (!adjacent(points[0], points[1]) || !adjacent(points[1], points[2]) || !adjacent(points[2], points[0])) continue;
       const center = points[0].map((_, i) => (points[0][i] + points[1][i] + points[2][i]) / 3);
       let normal = unit(cross(sub(points[1], points[0]), sub(points[2], points[0])));
-      if (dot(normal, center) < 0) { points.reverse(); normal = normal.map((x) => -x); }
+      // 2026-12-08 kitsB:面上的「上」取翻转绕序之前的第一个顶点(原型 dice3d.js mkFace 不翻点序)。
+      // 以前先 reverse 再取 points[0],有一半的面「上」差了 120°:数字朝向、落定后邻面的排布都和原型对不上(逐像素比过)。
       const up = unit(sub(points[0], center));
+      if (dot(normal, center) < 0) { points.reverse(); normal = normal.map((x) => -x); }
       faces.push({ points, center, normal, up, right: cross(up, normal), value: 0 });
     }
   }
@@ -88,6 +90,8 @@ function parseColor(s) {
   }
   const m = str.match(/-?[\d.]+/g);
   if (!m || m.length < 3) return null;
+  // 全透明(rgba(…, 0) / transparent 读回来的值)不是一种颜色:当它是黑的话,浅色外观上记号和骰子会糊成一团。交给兜底色
+  if (/^rgba\(/.test(str) && m.length >= 4 && Number(m[3]) === 0) return null;
   const k = /^color\(/.test(str) ? 255 : 1;
   return m.slice(0, 3).map((x) => Math.max(0, Math.min(255, Number(x) * k)));
 }
@@ -471,11 +475,42 @@ function createCoinRenderer(canvas, width, height, pixelRatio, onDone, onError) 
   };
 }
 
+/**
+ * 落定那一下的压扁回弹(原型 dice3d.js thud:SPR.set(el, {x:1.07, y:.93}) → springTo(el, 1, 1, 300, 11))。
+ * 弹簧照原型 spring.js springStep 的积分(1/240s 子步;y 轴刚度 ×.82、阻尼 ×.9),每 1/30s 记一帧,
+ * 交给组件的 this.animate(selector, frames, duration) 播在画布节点上 —— 不加 @keyframes。纯函数,可单测。
+ */
+function thudFrames() {
+  const s = { x: 1.07, y: .93, vx: 0, vy: 0 }, k = 300, c = 11, dt = 1 / 240;
+  const pts = [[s.x, s.y]];
+  let n = 0;
+  while (n < 360) {
+    const ax = -k * (s.x - 1) - c * s.vx, ay = -k * .82 * (s.y - 1) - c * .9 * s.vy;
+    s.vx += ax * dt; s.vy += ay * dt; s.x += s.vx * dt; s.y += s.vy * dt; n++;
+    if (Math.abs(s.x - 1) + Math.abs(s.y - 1) + Math.abs(s.vx) + Math.abs(s.vy) < .0015) break;
+    if (n % 8 === 0) pts.push([s.x, s.y]);
+  }
+  pts.push([1, 1]);
+  const last = pts.length - 1, r4 = (v) => Math.round(v * 10000) / 10000;
+  return { duration: Math.round(n / 240 * 1000), frames: pts.map((p, i) => ({ offset: i / last, scale: [r4(p[0]), r4(p[1])] })) };
+}
+/** 在组件的画布节点上播一次压扁回弹;基础库没有 this.animate 时返回 false,调用方落回 wxss 的类切换 */
+function playThud(component, selector) {
+  if (!component || typeof component.animate !== 'function') return false;
+  try {
+    const t = thudFrames();
+    component.animate(selector, t.frames, t.duration, () => {
+      if (typeof component.clearAnimation === 'function') component.clearAnimation(selector, { scale: true });
+    });
+    return true;
+  } catch (error) { return false; }
+}
+
 /** 组件读外观色:画布的 color / border-top-color / outline-color(wxss 里分别挂墨色 / 底色 / 强调色) */
 const PALETTE_FIELDS = ['color', 'borderTopColor', 'outlineColor'];
 
 module.exports = {
   createD20Renderer, faces, orientFace, rotate,
   createD6Renderer, createCoinRenderer, meshD6, meshCoin, orientSolid,
-  paletteOf, PALETTE_FIELDS, ROLL_MS, SETTLE_MS, COIN_FLIP_MS,
+  paletteOf, PALETTE_FIELDS, ROLL_MS, SETTLE_MS, COIN_FLIP_MS, thudFrames, playThud,
 };
