@@ -173,7 +173,8 @@ test('★连线:没连满按钮拦得住;连满才发 [左,右] 对列表', () =
   inst.onTapLeft({ currentTarget: { dataset: { id: 'l1' } } })
   assert.equal(inst.data.selected, 'l1')
   inst.onTapRight({ currentTarget: { dataset: { id: 'r2' } } })
-  assert.equal(inst.data.pairedCount, 1)
+  // 2026-12-08 原型对齐:「确认连线」不再按已连数置灰(原型一直亮),已连数只剩 onSubmit 自己读,从 data 挪到实例字段 _pairedCount(U4:不进视图的不走 setData)
+  assert.equal(inst._pairedCount, 1)
   assert.equal(inst.data.leftRows[0].badge, 1)
   assert.equal(inst.data.rightRows[1].badge, 1, '同一个序号出现在左右两张卡上')
   inst.onSubmit()
@@ -181,13 +182,13 @@ test('★连线:没连满按钮拦得住;连满才发 [左,右] 对列表', () =
 
   inst.onTapLeft({ currentTarget: { dataset: { id: 'l2' } } })
   inst.onTapRight({ currentTarget: { dataset: { id: 'r1' } } })
-  assert.equal(inst.data.pairedCount, 2)
+  assert.equal(inst._pairedCount, 2)
   inst.onSubmit()
   assert.deepEqual(plain(events[0]), { name: 'submit', detail: { pairs: [['l1', 'r2'], ['l2', 'r1']] } })
 
   // 再点已配对的卡 = 取消(设计规格)
   inst.onTapRight({ currentTarget: { dataset: { id: 'r2' } } })
-  assert.equal(inst.data.pairedCount, 1)
+  assert.equal(inst._pairedCount, 1)
   assert.equal(inst.data.rightRows[1].badge, 0)
 })
 

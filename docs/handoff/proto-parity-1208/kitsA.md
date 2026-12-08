@@ -57,7 +57,7 @@
 | classify · 判错 / 判对 / 收起 | — | 结果块间距;不收起 | `.cf__res`、`won`、`.cf__won-a`「分类全对」 | 判错文案泛泛;卡内没有「继续」 |
 | barter · 初始 / 换一次 | barter-g0.jpg barter-one.jpg | 目标是图标胶囊(原型一行灰字「目标：…」);没配图标的背包块显示首字圆;「还换不了」在第一行(原型挂在第二行右侧);次钮是「撤回上一步」(原型「重来」,一直亮);主钮「就这样换」一直显示 | `playkit-barter/index.wxml` `.js` `.wxss`:「目标：」行、「重来」清空整份计划、本地预演达成目标才出主钮 | 线上独有的留着(多目标、已用环、次数点、提交时服务端重放);块的 `pop2` 入场没搬 |
 | barter · 判对 | — | 原型:卡内 ✓ +「换到了X」+ 收成「换到 X」;这里走 `stage.win('')` 的判定块 | — | **未改**:判定呈现在台面 / play-verdict 的通路上 |
-| accusation · 初始 | accusation-g0.jpg | 内嵌没有卡框 / 眉标 / 角标(不在台面卡名单里);便签、嫌疑人卡、头像圈用了弹层色(卡里应是卡底色);图钉是世界强调色;内嵌间距和 48rpx 底栏上距(原型 14px);多了「上一位」箭头;「再想想」在所有外观都带星尘高光;判定态标题消失 | `playkit-accusation/index.wxml` `.wxss`:自己画卡(`ac--card gk--inl`、眉标「指认」、角标) | 台面若以后把指认加进 `CARD_TYPES` 会出现两层框,要去掉一层 |
+| accusation · 初始 | accusation-g0.jpg | 内嵌没有卡框 / 眉标 / 角标(不在台面卡名单里);便签、嫌疑人卡、头像圈用了弹层色(卡里应是卡底色);图钉是世界强调色;内嵌间距和 48rpx 底栏上距(原型 14px);「再想想」在所有外观都带星尘高光;判定态标题消失 | `playkit-accusation/index.wxml` `.wxss`:自己画卡(`ac--card gk--inl`、眉标「指认」、角标) | 「上一位」箭头保留(原型靠左右滑回看;业主 2026-12-07 定的是两颗按钮、不接滑动)。台面若以后把指认加进 `CARD_TYPES` 会出现两层框,要去掉一层 |
 | accusation · 确认 / 线索弹窗 | accusation-confirm.jpg | 主钮用了卡高亮色(弹窗在卡外,应是世界墨色底 + 世界底色字、600);「收起」用块色(原型中性灰 16%);文字色读 `--gk-*` 而非世界色 | `index.wxss` | 弹窗字号留在全站令牌(22px 标题 → 44rpx 等) |
 | accusation · 判错 / 结案 / 失败 | — | 插图下距 44 → 42rpx;无图首字小了 7px。其余一致(112px 记号、30px/900、.5/.8/1.3s 依次升起) | `index.wxss` | **有意未搬**:原型结案约 1.85s 后把卡收成「结案 · 名字」,会盖掉作者写的结局段 —— **请主理人定** |
 | compare · 初始 / 已标 | compare-g0.jpg compare-pick.jpg | 内嵌没有卡框 / 眉标 / 角标;块间 24rpx、按钮 48rpx;标签 / 时间 / 反馈字号各差 1rpx;锁定行还有按压反馈 | `playkit-compare/index.wxml` `.wxss`:自己画卡(「时间轴对照」) | 同指认的双框提醒 |
@@ -126,7 +126,7 @@
 
 - 触感:`playkit-haptic-coverage-contract`(判对判错统一走 gk-result;分支、音乐角原型以 `api.done` 收尾不震)、`tg3-qa-shared-instance-contract`(mock 认 gk-result / gk-answer)
 - 判定屏(第 1 轮):`l-kits-20261110`、`play-finish-start-1123`、`play-game-shell-1121`、`r12-k8-play-fixes`
-- 版式 / 文案:`audit-f02-owner-defaults`、`audit-f02-playkit`、`audit-f02b-verdict-colours`、`questo-b2-player`、`playkit-mixer`、`play-estimate-result`、`games-polish-1121-review`、`games-polish-1121-a`、`x-fix4-accept-r2-20261111`、`f02-wrong-replies-1118`、`play-kit-head-p09-r4`、`r11-g4-play-walk`、`r12-k7-play-fixes`、`r11-g1-predict-closed`、`playkit-predict-wait-label`、`dec-ui-1-20261112`(指认只留「下一位」)、`playkit-barter`(「撤回上一步」→「重来」)、`swipe-back-overlay-contract`、`press-feedback-resolves-contract`
+- 版式 / 文案:`audit-f02-owner-defaults`、`audit-f02-playkit`、`audit-f02b-verdict-colours`、`questo-b2-player`、`playkit-mixer`、`play-estimate-result`、`games-polish-1121-review`、`games-polish-1121-a`、`x-fix4-accept-r2-20261111`、`f02-wrong-replies-1118`、`play-kit-head-p09-r4`、`r11-g4-play-walk`、`r12-k7-play-fixes`、`r11-g1-predict-closed`、`playkit-predict-wait-label`、`playkit-barter`(「撤回上一步」→「重来」)、`swipe-back-overlay-contract`、`press-feedback-resolves-contract`
 - `motion-property-ratchet`:布局属性动画上限 8 → 7
 - 新增:`proto-kitsa-1208-wave`(触感模式、去重、内嵌卡面、答对记号)、`proto-kitsa-1208-interact5`、`proto-kitsa-1208-reason-r2`
 

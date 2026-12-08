@@ -167,7 +167,7 @@ Component({
       this._pairs = pairs;
       const side = selected ? (selectedSide || this._selectedSide || '') : '';
       this._selectedSide = side;
-      this._pairedCount = pairs.length;   // 只给 onSubmit 自己读,不进视图
+      this._pairedCount = pairs.length;   // 只给 onSubmit 自己读;视图不再用它(原型「确认连线」一直亮),所以不走 setData
       const leftRows = paintSide(l, 'l', pairs), rightRows = paintSide(r, 'r', pairs);
       const fresh = this.data.reducedMotion ? '' : (freshKey || '');
       this.setData({

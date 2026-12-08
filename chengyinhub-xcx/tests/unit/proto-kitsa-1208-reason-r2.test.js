@@ -78,14 +78,14 @@ test('结果块:淡出在外层、入场 pk-in 在里层(pk-in 末帧 opacity:1 
 })
 
 test('连线:没连满点「确认连线」→ 「还有没连上的」,什么都不交;2.2s 后淡掉', () => {
-  const m = mount('match', { total: 4, pairedCount: 2, verdict: '', passed: false, submitting: false, cooldownLeft: 0 })
+  const m = mount('match', { total: 4, verdict: '', passed: false, submitting: false, cooldownLeft: 0 })
   try {
     m.inst.onSubmit()
     assert.equal(m.inst.data.verdict, 'inc')
     assert.deepEqual(m.events, [], '不提交')
     run(m.timers, 2200)
     assert.equal(m.inst.data.fbFade, true)
-    m.inst.data.pairedCount = 4; m.inst._pairs = [['a', 'b']]
+    m.inst._pairedCount = 4; m.inst._pairs = [['a', 'b']]
     m.inst.onSubmit()
     assert.equal(m.events.length, 1, '连满才交')
     assert.equal(m.events[0][0], 'submit')

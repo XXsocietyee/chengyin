@@ -56,8 +56,9 @@
             <view class="ac__testi" wx:for="{{item.testimony}}" wx:for-item="t" wx:key="key">「{{t.text}}」</view>
           </view>
         </view>
-        <!-- 原型 .mg-ac__ctl:圆点在左、「下一位」箭头在右,压在卡组底部(一直点「下一位」就能绕回来;不接滑动 —— 业主:按钮,不要滑动) -->
+        <!-- 原型 .mg-ac__ctl:圆点 + 右边「下一位」箭头,压在卡组底部。原型的「上一位」靠左右滑;正式版不接滑动(业主 2026-12-07:按钮,不要滑动),所以左边留一枚「上一位」 -->
         <view class="ac__ctl" wx:if="{{suspects.length > 1}}">
+          <view class="ac__arrow" catchtap="onFlipPrev" aria-role="button" aria-label="上一位" hover-class="ac__arrow--press" hover-stay-time="80"><cy-icon name="back" size="38" /></view>
           <view class="ac__dots" aria-hidden="true"><view class="ac__dot {{index === cur ? 'is-on' : ''}}" wx:for="{{suspects}}" wx:key="id"></view></view>
           <view class="ac__arrow" catchtap="onFlipNext" aria-role="button" aria-label="下一位" hover-class="ac__arrow--press" hover-stay-time="80"><cy-icon name="chevron-right" size="38" /></view>
         </view>
