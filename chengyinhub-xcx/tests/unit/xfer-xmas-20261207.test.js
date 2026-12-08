@@ -112,3 +112,27 @@ test('烘图清单与路线数据一致；树按镜头缩放；点亮的树名�
   const sh = picker.city('sh')
   assert.equal(picker.treeToast(sh, sh.trees.find((t) => t.id === 'sh-kerry')), '静安嘉里中心 · 狂想马戏城树　约20米马戏城堡装置，12月4日起有冬日市集')
 })
+
+// 2026-12-08 proto/xmas:原型 xmasCities 没有开场;毛衣翻板在「选择这条路线」之后(xmFlipUp:圣诞颂歌 / 城 · 路线 / 出发)。
+test('选城页不放开场毛衣；选定路线后翻板翻起再去主题页', () => {
+  const list = read('subpackageJourney/pages/xmas/index.wxml') + read('subpackageJourney/pages/xmas/index.js')
+  assert.doesNotMatch(list, /knit-anim|leaveKnit|<canvas/)
+  const wxml = read('subpackageJourney/pages/xmas/city/index.wxml')
+  const js = read('subpackageJourney/pages/xmas/city/index.js')
+  assert.match(wxml, /class="xflip xflip-tapsurface" bindtap="leaveFlip" hover-class="none"/)
+  assert.match(wxml, /<canvas type="2d" id="xflipKnit" class="xflip__knit" \/>/)
+  assert.match(wxml, /aria-label="出发">出发</)
+  assert.match(js, /title: '圣诞颂歌', sub: c\.name \+ ' · ' \+ d\.name/)
+  assert.match(js, /\{ offset: 0, rotateX: -88, opacity: 0\.2, ease: FLIP_EASE \}, \{ offset: 0\.78, rotateX: 8, opacity: 1, ease: FLIP_EASE \}, \{ offset: 1, rotateX: 0, opacity: 1 \}\], 1100/)
+  assert.match(js, /\{ offset: 1, rotateX: 80, opacity: 0 \}\], 520/)
+  assert.match(js, /this\.data\.rm \? 2400 : 2600/)
+  const knit = require('../../subpackageJourney/pages/xmas/knit-anim.js')
+  assert.deepEqual(knit.KNIT, { S: 9, R: 8 })
+  const yoke = knit.chart(44, 20, true)
+  assert.equal(yoke[0].join(''), 'r'.repeat(44)); assert.equal(yoke[9].slice(1, 8).join(''), 'wwwwwww'); assert.equal(yoke[19].join(''), 'n'.repeat(44))
+  // 翻板的毛衣:平针一块 + 上下两条花带,每针两瓣
+  let n = 0
+  const ctx = new Proxy({}, { get: (t, p) => (p === 'createLinearGradient' ? () => ({ addColorStop() {} }) : () => { if (p === 'ellipse') n++ }), set: () => true })
+  knit.panel(ctx, 390, 844, 0, 0)
+  assert.equal(n, 2 * 45 * (106 + 20 + 20))
+})

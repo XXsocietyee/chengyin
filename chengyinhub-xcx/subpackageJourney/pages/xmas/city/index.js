@@ -7,12 +7,16 @@
 //                 trees[{id,name,lng,lat,n(第几棵,0=不在选中路线),dim,got,paid,shop,route}], padding{top,right,bottom,left}(px,底边 = 面板实测高 + 24) }
 //   地图组件 subpackageJourney/components/xmas-map(本地 lane):bind:route → onMapRoute({ detail: { index } });bind:tree → onMapTree({ detail: { id } })。
 //   坐标交给地图前已换成 WGS-84(烘图口径,见 xmas-picker.js gcj2wgs)。
-// 「选择这条路线」= 打开这条路线对应主题的详情 / 购买页(pages/topic/index/index?id=)。
+// 「选择这条路线」= 毛衣翻板从底边翻起(原型 xmFlipUp:圣诞颂歌 / 城 · 路线 / 出发,停 2.6s 或点一下就翻走)
+//   → 打开这条路线对应主题的详情 / 购买页(pages/topic/index/index?id=)。
 const app = getApp()
 const picker = require('../xmas-picker.js')
 const toast = require('../../../../utils/toast.js')
 const { haptic } = require('../../../../utils/motion.js')
 const { readReducedMotion } = require('../../../../utils/motion-preference.js')
+const knit = require('../knit-anim.js')
+const FLIP_EASE = 'cubic-bezier(.2,.8,.2,1)'   // 原型 xmFlipUp 翻起
+const FLIP_OUT_EASE = 'cubic-bezier(.6,0,.8,.4)'   // 原型 xmFlipUp 翻走
 
 Page({
   data: {
@@ -32,6 +36,9 @@ Page({
     bookOpen: false,
     bookIn: false,
     book: null,
+    flip: null,      // { title, sub }:选定路线后的毛衣翻板
+    flipOn: false,
+    flipGo: false,
   },
   onLoad(options) {
     const id = String((options && options.city) || '')
@@ -44,6 +51,7 @@ Page({
     if (!c) { this.setData({ found: false }); return }
     this._city = c
     const rm = readReducedMotion()
+    this._bookFirst = String((options && options.book) || '') === '1'   // 完成面板「本城图鉴」过来:进页就打开图鉴(原型 xmDone → xmBook)
     this.setData({ rm, title: c.name + ' · 圣诞寻树', routes: picker.routeCards(c) })
   },
   onShow() {
@@ -53,7 +61,10 @@ Page({
     const resume = picker.readResume(null, c.id)
     this.setData({ head: picker.cityHead(c, this._col), resume: resume && !resume.done ? resume : null }, () => this._layout())
   },
-  onReady() { this._paneIn() },
+  onReady() {
+    this._paneIn()
+    if (this._bookFirst) { this._bookFirst = false; this.openBook() }
+  },
   /** 面板内容换屏:淡入上浮(原型是高度 340ms 形变;这里不动高度属性,只过渡 opacity / transform) */
   _paneIn() {
     if (this.data.rm) { this.setData({ paneIn: true }, () => this._layout()); return }
@@ -98,10 +109,81 @@ Page({
   },
   backToCity() { this._select(-1) },
   chooseRoute() {
-    const d = this.data.detail
-    if (!d || this._navigating) return
-    this._navigating = true
-    wx.navigateTo({ url: '/pages/topic/index/index?id=' + d.topicId, complete: () => { this._navigating = false } })
+    const d = this.data.detail, c = this._city
+    if (!d || !c || this._navigating || this.data.flip) return
+    this._flipTopic = d.topicId
+    this._flipGone = false
+    this.setData({ flip: { title: '圣诞颂歌', sub: c.name + ' · ' + d.name }, flipOn: false, flipGo: false }, () => {
+      this._flipKnit()
+      const settled = () => {
+        if (this._flipGone || !this.data.flip) return
+        haptic({ type: 'light', reducedMotion: this.data.rm })
+        this.setData({ flipOn: true })
+        this._flipGoT = setTimeout(() => { if (!this._flipGone) this.setData({ flipGo: true }) }, 400)
+        this._flipAutoT = setTimeout(() => this.leaveFlip(), this.data.rm ? 2400 : 2600)
+      }
+      if (this.data.rm || typeof this.animate !== 'function') { settled(); return }
+      // 原型:rotateX −88° → 过头到 8°(78%)→ 放平,1100ms;透视 900px 写在 .xflip 上
+      this.animate('#xflipP', [{ offset: 0, rotateX: -88, opacity: 0.2, ease: FLIP_EASE }, { offset: 0.78, rotateX: 8, opacity: 1, ease: FLIP_EASE }, { offset: 1, rotateX: 0, opacity: 1 }], 1100, settled)
+    })
+  },
+  /** 翻板上的毛衣与雪:毛衣织一次存在离屏画布里,每帧贴上去再落雪。画布没出来也不挡路(字和按钮照常)。 */
+  _flipKnit() {
+    wx.createSelectorQuery().in(this).select('#xflipKnit').fields({ node: true, size: true }).exec((res) => {
+      const node = res && res[0] && res[0].node, w = res && res[0] && res[0].width, h = res && res[0] && res[0].height
+      if (!node || !w || !h || !this.data.flip) return
+      let dpr = 1, safeTop = 0, safeBottom = 0
+      try {
+        const info = wx.getWindowInfo() || {}
+        dpr = Math.min(2, info.pixelRatio || 1)
+        if (info.safeArea) { safeTop = info.safeArea.top || 0; safeBottom = Math.max(0, (info.screenHeight || h) - info.safeArea.bottom) }
+      } catch (e) { dpr = 1 }
+      const k = w / 390, W = 390, H = h / k   // 原型的 390 宽逻辑屏
+      node.width = Math.round(w * dpr); node.height = Math.round(h * dpr)
+      const ctx = node.getContext('2d')
+      let sheet = null
+      try {
+        sheet = wx.createOffscreenCanvas({ type: '2d', width: node.width, height: node.height })
+        const sc = sheet.getContext('2d'); sc.scale(dpr * k, dpr * k)
+        knit.panel(sc, W, H, safeTop / k, safeBottom / k)
+      } catch (e) { sheet = null }
+      ctx.scale(dpr * k, dpr * k)
+      if (!sheet) { knit.panel(ctx, W, H, safeTop / k, safeBottom / k); return }   // 没有离屏画布:只铺毛衣,不落雪
+      const flakes = knit.flakes(80, W, H), still = this.data.rm
+      this._flipNode = node
+      const loop = () => {
+        if (!this.data.flip || this._flipDead) return
+        ctx.drawImage(sheet, 0, 0, W, H)
+        knit.snow(ctx, flakes, W, H, still)
+        if (!still) this._flipRaf = node.requestAnimationFrame(loop)
+      }
+      loop()
+    })
+  },
+  /** 翻走(点一下 / 到时间),再去这条路线的主题页 */
+  leaveFlip() {
+    if (this._flipGone || !this.data.flip) return
+    this._flipGone = true
+    clearTimeout(this._flipGoT); clearTimeout(this._flipAutoT)
+    const go = () => {
+      if (this._navigating) return
+      this._navigating = true
+      wx.navigateTo({ url: '/pages/topic/index/index?id=' + this._flipTopic, complete: () => { this._navigating = false; this._flipEnd() } })
+    }
+    if (this.data.rm || typeof this.animate !== 'function') { go(); return }
+    this.animate('#xflipP', [{ offset: 0, rotateX: 0, opacity: 1, ease: FLIP_OUT_EASE }, { offset: 1, rotateX: 80, opacity: 0 }], 520, go)
+  },
+  _flipEnd() {
+    const node = this._flipNode
+    if (node && this._flipRaf && node.cancelAnimationFrame) node.cancelAnimationFrame(this._flipRaf)
+    this._flipNode = null
+    if (this.data.flip) this.setData({ flip: null, flipOn: false, flipGo: false })
+  },
+  onUnload() {
+    this._flipDead = true
+    clearTimeout(this._flipGoT); clearTimeout(this._flipAutoT)
+    const node = this._flipNode
+    if (node && this._flipRaf && node.cancelAnimationFrame) node.cancelAnimationFrame(this._flipRaf)
   },
   continueRun() {
     const r = this.data.resume
@@ -147,6 +229,7 @@ Page({
     return { title: c ? c.name + ' · 圣诞寻树' : '圣诞寻树', path: '/subpackageJourney/pages/xmas/city/index?city=' + (c ? c.id : ''), imageUrl: c ? c.cover : picker.cover }
   },
   goBack() {
+    if (this.data.flip) { this.leaveFlip(); return }
     if (this.data.bookOpen) { this.closeBook(); return }
     if (getCurrentPages().length > 1) wx.navigateBack()
     else wx.redirectTo({ url: '/subpackageJourney/pages/xmas/index' })
