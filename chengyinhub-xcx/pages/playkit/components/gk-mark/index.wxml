@@ -1,2 +1,2 @@
 <!-- 判定记号:点阵显出的 ✓ / ✗(原型 games.js mark / markIn)。size: in = 选项圆圈原位 22px;big = 结果区 56px -->
-<view class="gkm gkm--{{ok ? 'ok' : 'no'}} gkm--{{size}} gkm--s{{step}}" aria-role="img" aria-label="{{ok ? '正确' : '不对'}}"><view class="gkm__g"></view></view>
+<view class="gkm gkm--{{ok ? 'ok' : 'no'}} gkm--{{size}} gkm--s{{step}} {{ok && skin ? 'gkm--a-' + skin : ''}}" aria-role="img" aria-label="{{ok ? '正确' : '不对'}}"><view class="gkm__g"></view></view>

@@ -5,6 +5,7 @@
 // 只画记号,不碰判定 —— 对错永远来自服务端回执。
 
 const reducedMotionBehavior = require('../../../../behaviors/reduced-motion.js');
+const answerSkin = require('../../utils/answer-skin.js');
 
 /** 原型时序:ok → [延时, 每步间隔];四步(三张遮罩 + 实图) */
 function timeline(ok) {
@@ -18,12 +19,19 @@ Component({
     size: { type: String, value: 'in' },   // in = 选项圆圈原位;big = 结果区
     seq: { type: Number, value: 0 },       // 换一个值 = 重新显出一次(同一行先错后又被判)
   },
-  data: { step: 0 },
+  /* skin(2026-12-08 kitsB):答对记号的皮肤 = themeLook.skinOf(look,'answer')。作者没单独设时是原型那枚圆(游戏里各外观同一枚,
+     games.js mark);单独设了才换形 —— 流星 = 圆 + 光晕,印章 = 斜盖的方章,雨滴 = 水滴,电线 = 一段发光的线。颜色不变(判定色)。 */
+  data: { step: 0, skin: '' },
   observers: {
     'ok, seq': function () { this._run(); },
   },
   lifetimes: {
-    attached() { this._run(); },
+    attached() {
+      const a = answerSkin.ofHost(this);
+      const skin = a.explicit ? a.skin : '';
+      if (skin !== this.data.skin) this.setData({ skin });
+      this._run();
+    },
     detached() { this._stop(); },
   },
   methods: {
