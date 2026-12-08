@@ -237,13 +237,13 @@
 /* 结算单:原型 games.css .rc__score / .rc__say / .rc__chips + .stamprow__l(390 宽稿 ×750/390)。没传的槽不渲染,不写占位句 */
 .cfs__sheet { position: relative; margin: 36rpx 46rpx 0; padding: 12rpx 28rpx 8rpx; border-radius: 28rpx; background: rgba(243,239,230,0.08); } /* ds-ok */
 .rc__score { position: relative; display: flex; align-items: baseline; gap: 15rpx; padding-bottom: 27rpx; margin: 12rpx 0 27rpx; }
-.rc__score-n { font-size: 108rpx; font-weight: 800; line-height: 1; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.rc__score-n { font-size: 108rpx; font-weight: 800; line-height: 1; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; } /* ds-ok 原型 56px 分数 */
 .rc__score-u { font-size: 29rpx; font-weight: 600; line-height: 1; color: var(--lk-mute, rgba(243,239,230,0.6)); } /* ds-ok */
 .rc__score-i { position: absolute; left: 0; right: 0; bottom: 0; height: 12rpx; border-radius: 6rpx; overflow: hidden; background: rgba(127,127,127,0.22); } /* ds-ok 原型分数槽 */
 .rc__score-f { height: 100%; border-radius: 6rpx; background: linear-gradient(90deg, #34c759, #32ade6, #af52de, #ff7a18); } /* ds-ok 原型分数渐变 */
 .rc__say { padding: 23rpx 27rpx; border-radius: 35rpx 35rpx 35rpx 12rpx; background: rgba(127,127,127,0.12); } /* ds-ok */
 .rc__who { display: block; margin-bottom: 8rpx; font-size: 24rpx; font-weight: 700; line-height: 1.2; color: var(--lk-a, #FFCF7A); } /* ds-ok */
-.rc__verdict { font-size: 29rpx; font-weight: 500; line-height: 1.65; }
+.rc__verdict { font-size: 29rpx; font-weight: 500; line-height: 1.65; } /* ds-ok 原型 15px 评语 */
 .rc__chips { display: flex; flex-wrap: wrap; gap: 15rpx; margin: 27rpx 0 8rpx; }
 .rc__chip { padding: 15rpx 23rpx; border-radius: 27rpx; background: rgba(127,127,127,0.14); font-size: 25rpx; font-weight: 600; line-height: 1; } /* ds-ok */
 .stamprow { width: 100%; height: 200rpx; margin-top: 23rpx; white-space: nowrap; }
@@ -255,13 +255,13 @@
 .keep--paper .keep__n { font-size: 20rpx; font-weight: 700; line-height: 1.25; font-family: "Songti SC", "STSong", serif; color: #8a2b1c; } /* ds-ok */
 .keep--token { width: 154rpx; }
 .keep--token .keep__mark { width: 131rpx; height: 131rpx; border-radius: 50%; background: radial-gradient(circle at 50% 38%, rgba(90,110,190,0.45), #0d0f18 72%); box-shadow: inset 0 0 0 6rpx rgba(201,210,232,0.75); } /* ds-ok 星图徽章 */
-.keep--token .keep__n { margin-top: 8rpx; font-size: 22rpx; font-weight: 600; line-height: 1.3; }
+.keep--token .keep__n { margin-top: 8rpx; font-size: 22rpx; font-weight: 600; line-height: 1.3; } /* ds-ok 原型徽章名 */
 .keep--pin { width: 158rpx; }
 .keep--pin .keep__mark { width: 124rpx; height: 124rpx; border-radius: 50%; background: linear-gradient(180deg, #5d707d, #3a4851 55%, #2e3a44); box-shadow: inset 0 0 0 8rpx #c5cdd3; } /* ds-ok 天气徽章 */
 .keep--pin .keep__n { margin-top: -18rpx; max-width: 140rpx; padding: 8rpx 16rpx; border-radius: 8rpx; background: linear-gradient(180deg, #26303a, #161d24); color: #fff; font-size: 22rpx; font-weight: 700; line-height: 1.25; } /* ds-ok */
 .keep--ticket { width: 180rpx; height: 113rpx; border-radius: 9rpx; overflow: hidden; align-items: stretch; background: #eeece5; color: #111216; } /* ds-ok 车票 */
 .keep--ticket .keep__mark { height: 27rpx; background: var(--lk-a, #F3E600); } /* ds-ok */
-.keep--ticket .keep__n { padding: 12rpx 12rpx 0; font-size: 22rpx; font-weight: 800; line-height: 1.15; color: #111216; text-align: left; }
+.keep--ticket .keep__n { padding: 12rpx 12rpx 0; font-size: 22rpx; font-weight: 800; line-height: 1.15; color: #111216; text-align: left; } /* ds-ok 车票深字 */
 .cfs__acts { position: relative; left: auto; right: auto; bottom: auto; margin: 28rpx 46rpx calc(48rpx + env(safe-area-inset-bottom)); }
 .cfs__lit { position: absolute; left: 28rpx; right: 28rpx; top: 50%; height: 0; }
 .cfs__lit-line { position: absolute; left: 0; right: 0; top: 0; height: 4rpx; background: var(--lk-a, #FFCF7A); box-shadow: 0 0 16rpx var(--lk-a, #FFCF7A); } /* ds-ok 背面整条亮线 */
