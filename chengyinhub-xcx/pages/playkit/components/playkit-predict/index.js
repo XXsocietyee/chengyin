@@ -12,6 +12,13 @@ function mineIndex(options, key) {
   return (options || []).findIndex((o, i) => String(o.key || ('k' + i)) === String(key));
 }
 
+/** 原型 gameApi:判对 = 彩色抖点波(台面 ring(false)),判错 = 红波(台面 nudge());波由台面画,这里只报一声 */
+function stageWave(comp, bad) {
+  const stage = typeof comp.selectComponent === 'function' ? comp.selectComponent('#cy-play-stage') : null;
+  if (!stage) return;
+  if (bad) { if (stage.nudge) stage.nudge(); } else if (stage.ring) stage.ring(false);
+}
+
 Component({
   behaviors: [reducedMotionBehavior],
   properties: {
@@ -116,6 +123,7 @@ Component({
       motion.haptic({ reducedMotion: this.data.reducedMotion, type: 'medium' });
       this.setData({ committed: true });
       this._paint();
+      stageWave(this, false);   // 原型 api.ok('已记下你的预测 …'):押定即起波
       const opt = (this.data.options || [])[this.data.picked] || {};
       this.triggerEvent('submit', { key: opt.key, index: this.data.picked });
     },

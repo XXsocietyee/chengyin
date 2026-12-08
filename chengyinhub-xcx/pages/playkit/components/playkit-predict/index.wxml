@@ -30,7 +30,7 @@
 
     <!-- 押定:原型 api.ok('已记下你的预测 · ' + due);揭晓之后换成揭晓那一句(猜中 / 没猜中 / 作废),仍是同一块 -->
     <view class="gres pk-in {{revealKind === 'lost' || revealKind === 'void' ? 'gres--bad gres--quiet' : 'gres--ok'}}" wx:if="{{committed}}" aria-role="status">
-      <view class="gmark" wx:if="{{revealKind !== 'lost' && revealKind !== 'void'}}" aria-label="已记下"><view class="gmark__ck"></view></view>
+      <cy-gk-mark class="gmark-d" wx:if="{{revealKind !== 'lost' && revealKind !== 'void'}}" ok="{{true}}" size="big" />
       <view class="gres__t">{{revealKind && revealKind !== 'wait' ? revealHead + '。' + revealText : '已记下你的预测 · ' + waitLabel}}</view>
       <view class="sbtn2 pri" bindtap="onClose" aria-role="button" aria-label="继续" hover-class="sbtn2--press" hover-stay-time="80">继续</view>
     </view>

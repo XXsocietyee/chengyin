@@ -130,7 +130,8 @@ test('猜错还能接着猜:红叉回执,滑条与「就猜这个」不锁', () 
   def.observers[RECEIPT].call(c, false, 'MISS', 900, 0, '', '颗', 2);
   assert.equal(c._retry.head, '差得有点远');
   assert.equal(c.data.gres.t, '差得有点远');
-  assert.ok(!log.includes('nudge'));
+  // 2026-12-08 proto/kitsA:原型 api.bad 同时起一圈红色抖点波(dither.js ditherWave bad),波由台面 nudge() 画 —— 每次判错报一声
+  assert.ok(log.includes('nudge'));
   require('../../pages/playkit/utils/gk-result.js').clearTimers(c);
 });
 

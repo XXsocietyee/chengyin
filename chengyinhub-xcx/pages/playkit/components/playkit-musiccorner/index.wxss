@@ -1,21 +1,50 @@
 @import "/pages/playkit/style/playkit.wxss";
+@import "/pages/playkit/style/gameskin.wxss";
 
-/* cy-playkit-musiccorner · 治愈音乐角(Figma v5.1,node 47:289)
- * 这一站的玩法就是「什么都不做,听完」——所以主视觉给播放器,不给按钮阵列。 */
-.mc { padding-top: var(--cy-space-2); }
-/* 页标题对着故事流题干 .nx__play .gk__t:22px / 700 / 1.5,下距 18px。本组件吃 playkit.wxss,不在新代裸字号门禁里。 */
-.mc .pk-title {
-  font-size: 42rpx;
-  font-weight: 700;
-  line-height: 1.5;
-  letter-spacing: -.005em;
-  margin-bottom: 35rpx;
+/* cy-playkit-musiccorner · 治愈音乐角(2026-12-08 原型 web/src/world/music.js KIT.musiccorner + games.css .mplayer / .mpl__*,px × 750/390)
+ * 这一站的玩法就是「什么都不做,听完」——所以主视觉给播放器,不给按钮阵列。
+ * 内嵌在故事流里时这一块就是原型 .gk--inline 那张卡:内距 / 圆角 / 卡底 / 投影读故事流给的 --gkb-*(与互动组同一挂钩),
+ * 半屏里这些变量不存在,落回无框。颜色读 .gk-skin 从外观 --lk-* 派生的 --gk-*,没有外观时落回全站文字色。 */
+.mc {
+  --mc-ink: var(--lk-ink, var(--cy-color-text-primary));
+  --mc-mute: var(--lk-mute, var(--cy-color-text-secondary));
+  --mc-hi: var(--lk-a, var(--cy-color-text-primary));
+  --mc-on: var(--lk-on-a, var(--lk-bg, var(--cy-color-bg-page)));
+  --gk-tile: var(--lk-ctl, rgba(127, 127, 127, .12)); /* ds-ok 无外观时角标底 = 原型灰 12% */
+  --gk-hi: var(--mc-hi);
+  --gk-on: var(--mc-on);
+  position: relative;
+  box-sizing: border-box;
+  padding: var(--gkb-pad, var(--cy-space-2) 0 0);
+  border-radius: var(--gkb-r, 0);
+  background: var(--gkb-bg, transparent);
+  box-shadow: var(--gkb-sh, none);
+  color: var(--mc-ink);
+  text-align: left;
 }
+/* 右上角种类角标(原型 .gk__ic 32px / 图形 16px,离卡边 14px):只在内嵌成卡时出 */
+.mc__ic.gk-badge { display: var(--gkb-ic, none); position: absolute; top: 27rpx; right: 27rpx; z-index: 2; width: 62rpx; height: 62rpx; pointer-events: none; } /* ds-ok 原型 14px / 32px */
+.mc__ic .gk-badge__i { width: 31rpx; height: 31rpx; }                /* ds-ok 原型 16px */
 .mc__head {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: var(--cy-space-2);
+  min-height: 31rpx;                                                 /* ds-ok 原型 .gk__k 16px */
+  padding-right: 85rpx;                                              /* ds-ok 原型 44px,让开角标 */
+  margin-bottom: 19rpx;                                              /* ds-ok 原型 10px */
+}
+/* 眉标(原型 .gk__k):12.5px / 600 / .04em / 次要色 */
+.mc__k { font-size: var(--cy-type-label); font-weight: 600; line-height: 1.2; letter-spacing: .04em; color: var(--mc-mute); }
+/* 题(原型 .nx__play .gk__t):22px / 700 / 1.5,下距 18px,右让 30px */
+.mc__title {
+  padding-right: 58rpx;                                              /* ds-ok 原型 30px */
+  margin-bottom: 35rpx;                                              /* ds-ok 原型 18px */
+  font-size: var(--cy-type-sheet-title);
+  font-weight: 700;
+  line-height: 1.5;
+  letter-spacing: -.005em;
+  color: var(--mc-ink);
 }
 /* 原型 .mplayer:灰 12% 底、圆角 24px、间距 14px、内距 14 16 12 14、外边距 4 0 16 */
 .mc__player {
@@ -25,19 +54,10 @@
   align-items: center;
   gap: 27rpx;
   border: 0;
-  border-radius: 46rpx;
-  background: rgba(127, 127, 127, .12);
+  border-radius: 46rpx; /* ds-ok 原型 .mplayer 24px */
+  background: rgba(127, 127, 127, .12); /* ds-ok 原型 .mplayer 灰 12% */
 }
-.mc__pause {
-  display: flex;
-  gap: 8rpx;
-}
-.mc__pause-bar {
-  width: 12rpx;
-  height: 38rpx;
-  border-radius: 4rpx;
-  background: currentColor;
-}
+/* 原型 .mpl__play 54px 墨色圆钮;按下挤一下、松手弹回(spring.js,小控件 .93 / .9) */
 .mc__play {
   flex: none;
   width: 104rpx;
@@ -47,8 +67,21 @@
   justify-content: center;
   border: 0;
   border-radius: 50%;
-  background: var(--cy-color-text-primary);
-  color: var(--cy-color-bg-page);
+  background: var(--mc-ink);
+  color: var(--mc-on);
+  transition: transform var(--liq-out, .5s cubic-bezier(.3, 2, .45, 1));
+}
+.mc__play--press { transform: scale(.93, .9); transition: transform var(--liq-in, .14s cubic-bezier(.2, .8, .3, 1)); }
+.mc__tri { width: 0; height: 0; margin-left: 10rpx; border-style: solid; border-width: 21rpx 0 21rpx 33rpx; border-color: transparent transparent transparent currentColor; } /* ds-ok 原型 .mpl__play::before 17 × 22px 三角 */
+.mc__pause {
+  display: flex;
+  gap: 12rpx;                                                        /* ds-ok 原型两杠间 6px */
+}
+.mc__pause-bar {
+  width: 12rpx;
+  height: 38rpx;
+  border-radius: 4rpx; /* ds-ok 原型 2px */
+  background: currentColor;
 }
 .mc__b { flex: 1; min-width: 0; }
 .mc__t {
@@ -59,20 +92,20 @@
 }
 .mc__name {
   min-width: 0;
-  font-size: 29rpx;
+  font-size: 29rpx; /* ds-ok 原型 .mpl__t b 15px */
   font-weight: 700;
   line-height: 1.3;
-  color: var(--cy-color-text-primary);
+  color: var(--mc-ink);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 .mc__sub {
   flex: none;
-  font-size: 24rpx;
+  font-size: 24rpx; /* ds-ok 原型 .mpl__t span 12.5px */
   font-weight: 500;
   line-height: 1.3;
-  color: var(--cy-color-text-secondary);
+  color: var(--mc-mute);
   white-space: nowrap;
 }
 /* 波形即进度。已播 = 强调色,播放头那一根是墨色并略拉高。不写 transition:all。 */
@@ -86,35 +119,45 @@
 .mc__bar {
   flex: 1;
   min-width: 4rpx;
-  border-radius: 4rpx;
-  background: rgba(127, 127, 127, .38);
+  border-radius: 4rpx; /* ds-ok 原型 .mpl__wave i 2px */
+  background: rgba(127, 127, 127, .38); /* ds-ok 原型波形未播色 */
   transition: background .2s ease, transform .2s ease;
 }
-.mc__bar--on { background: var(--cy-color-play-accent); }
-.mc__bar--at { background: var(--cy-color-text-primary); transform: scaleY(1.25); }
-.mc--reduced .mc__bar { transition: none; }
-.mc--reduced .mc__bar--at { transform: none; }
+.mc__bar--on { background: var(--lk-a, var(--cy-color-play-accent)); }
+.mc__bar--at { background: var(--mc-ink); transform: scaleY(1.25); }
 .mc__time {
   display: flex;
   justify-content: space-between;
   margin-top: 4rpx;
-  font-size: 23rpx;
+  font-family: var(--cy-font-numeric);
+  font-size: 23rpx; /* ds-ok 原型 .mpl__time 12px */
   font-weight: 600;
   line-height: 1;
-  color: var(--cy-color-text-secondary);
+  color: var(--mc-mute);
 }
-.mc__track {
-  margin-top: var(--cy-space-3);
-  height: 12rpx;
-  border-radius: var(--cy-radius-pill);
-  background: var(--cy-color-play-accent-soft);
-  overflow: hidden;
+/* 说明(原型 .sub.c):居中 14.5px / 1.55 / 次要色,6px 0 10px */
+.mc__hint { margin: 12rpx 0 19rpx; font-size: var(--cy-type-body); line-height: 1.55; text-align: center; color: var(--mc-mute); }
+/* 「继续」(原型 .acts > .sbtn2.pri.w):50px 胶囊、高亮底、14px / 700,上距 18px;没按过播放 = .55 */
+.mc__go {
+  box-sizing: border-box;
+  width: 100%;
+  height: 96rpx;
+  min-height: 88rpx;
+  margin-top: 35rpx;
+  padding: 0 38rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--gk-btn-r, 48rpx); /* ds-ok 原型 .sbtn2 25px 胶囊,外观给了 --gk-btn-r 就跟外观 */
+  background: var(--mc-hi);
+  color: var(--mc-on);
+  font-size: var(--cy-type-body);
+  font-weight: 700;
+  line-height: 1;
+  box-shadow: var(--gk-sel-sh, none);
+  transition: transform var(--liq-out, .5s cubic-bezier(.3, 2, .45, 1)), opacity .2s ease;
 }
-.mc__track-fill {
-  height: 100%;
-  border-radius: var(--cy-radius-pill);
-  background: var(--cy-color-playkit-music);
-  transition: width var(--cy-motion-standard) var(--cy-ease-out);
-}
-/* L02-174(业主 2026-11-24 默认 A):「继续」按钮原先写在行内 style 上 */
-.mc__cta { width: 100%; margin-top: var(--cy-space-4); }
+.mc__go--off { opacity: .55; box-shadow: none; }
+.mc__go--press { transform: scale(.975, .96); transition: transform var(--liq-in, .14s cubic-bezier(.2, .8, .3, 1)), opacity .2s ease; }
+.mc--reduced .mc__bar, .mc--reduced .mc__play, .mc--reduced .mc__go { transition: none; }
+.mc--reduced .mc__bar--at, .mc--reduced .mc__play--press, .mc--reduced .mc__go--press { transform: none; }

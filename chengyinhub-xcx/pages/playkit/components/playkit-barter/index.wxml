@@ -24,11 +24,11 @@
 
     <view class="bt__sh" aria-hidden="true">可以换</view>
     <view class="bt__offers">
-      <view class="bt__offer is-{{item.state}} pe pe--up" wx:for="{{v.offers}}" wx:key="id"
+      <view class="bt__offer is-{{item.state}}" wx:for="{{v.offers}}" wx:key="id"
             data-id="{{item.id}}" bindtap="onPick"
             aria-role="button" aria-disabled="{{item.state !== 'ready'}}"
             aria-label="{{item.key}}：用{{item.giveName}}换{{item.getName}}{{item.used ? '，第' + item.step + '步' : ''}}{{item.state === 'off' ? '，还换不了' : ''}}"
-            hover-class="{{item.state === 'ready' ? 'bt__press' : 'none'}}" hover-stay-time="80">
+            hover-class="{{item.state === 'ready' ? 'bt__offer--press' : 'none'}}" hover-stay-time="80">
         <view class="bt__meta">
           <text class="bt__key">{{item.used ? item.step : item.key}}</text>
           <text class="bt__cant" wx:if="{{item.state === 'off'}}">还换不了</text>
@@ -36,7 +36,7 @@
         <view class="bt__swap">
           <view wx:if="{{item.giveIcon}}" class="bt-ic bt-ic--sm bt-ic--{{item.giveIcon}}" aria-hidden="true"></view>
           <text class="bt__swap-n">{{item.giveName}}</text>
-          <view class="bt__arrow" aria-hidden="true"><cy-icon name="arrow-right" size="28" /></view>
+          <text class="bt__arrow" aria-hidden="true">→</text>
           <view wx:if="{{item.getIcon}}" class="bt-ic bt-ic--sm bt-ic--{{item.getIcon}}" aria-hidden="true"></view>
           <text class="bt__swap-n">{{item.getName}}</text>
         </view>
@@ -45,7 +45,7 @@
 
     <view class="bt__undo {{v.canUndo && !passed ? '' : 'is-off'}}" bindtap="onUndo"
           aria-role="button" aria-label="撤回上一步" aria-disabled="{{!v.canUndo || passed}}"
-          hover-class="bt__press" hover-stay-time="80">撤回上一步</view>
+          hover-class="{{v.canUndo && !passed ? 'bt__undo--press' : 'none'}}" hover-stay-time="80">撤回上一步</view>
 
     <view class="bt__wrong" wx:if="{{v.wrongLine}}" aria-role="alert">{{v.wrongLine}}</view>
     <view class="pk-cd" wx:if="{{cooldownLeft > 0}}" aria-live="polite">

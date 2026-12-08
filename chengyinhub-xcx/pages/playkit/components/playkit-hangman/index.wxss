@@ -148,3 +148,18 @@
 .hm__fb { margin-top: 0; font-family: inherit; font-weight: 500; letter-spacing: 0; line-height: 1.6; }
 .hm__won-a { font-size: var(--cy-type-section-title); font-weight: 700; line-height: 1.4; color: var(--gk-ink); margin: 4rpx 0 8rpx; text-align: left; } /* ds-ok 原型 .gk-won__a 18px */
 .hm--won .hm__q, .hm--won .hm__board, .hm--won .hm__how { display: none; }
+
+/* ===== 2026-12-08 原型逐值补齐(kitsA) =====
+ * 结果那一句(原型 .gres__t):正文色 14.5px / 1.6,对错的颜色只在 56px 点阵 ✓ / ✗ 上 —— 不再整句染绿 / 染红;收起后(gk-won)上距 10px。
+ * 候选字 / 格子 / 提交:按下挤一下、松手弹回(spring.js;小控件 .93 / .9,宽钮 .975 / .96)。 */
+.hm__err, .hm__fb { color: var(--gk-ink); font-weight: 500; }
+.hm--won .hm__res { margin-top: 19rpx; }                              /* ds-ok 原型 .gk-won .gres 10px */
+.hm--inline.g-col { gap: 0; }
+.hm .g-btn.gk-btn, .g-btn.gk-btn { transition: transform var(--liq-out, .5s cubic-bezier(.3, 2, .45, 1)), opacity .2s ease; }
+.g-btn.gk-btn.g-btn--press { opacity: 1; transform: scale(.975, .96); transition: transform var(--liq-in, .14s cubic-bezier(.2, .8, .3, 1)), opacity .2s ease; }
+.g-btn.gk-btn.g-btn--disabled.g-btn--press { opacity: .55; transform: none; }
+.hm .lp__key { transition: transform var(--liq-out, .5s cubic-bezier(.3, 2, .45, 1)), opacity var(--cy-motion-fast) ease; }
+.hm .lp__key.lp__press { opacity: 1; transform: scale(.93, .9); transition: transform var(--liq-in, .14s cubic-bezier(.2, .8, .3, 1)), opacity var(--cy-motion-fast) ease; }
+.hm__cell.hm__press { opacity: 1; transform: scale(.93, .9); transition: transform var(--liq-in, .14s cubic-bezier(.2, .8, .3, 1)); }
+.hm--reduced .lp__key, .hm--reduced .g-btn.gk-btn { transition: none; }
+.hm--reduced .lp__key.lp__press, .hm--reduced .hm__cell.hm__press, .hm--reduced .g-btn.gk-btn.g-btn--press { transform: none; }

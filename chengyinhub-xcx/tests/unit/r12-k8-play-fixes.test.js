@@ -39,7 +39,8 @@ test('N7:独立弹出的结果反馈走暗底,判定颜色只落在对勾和两�
   const rule = (sel) => { const i = css.indexOf(sel + ' {'); assert.ok(i >= 0, sel); return css.slice(i, css.indexOf('}', i)) }
   assert.match(rule('.pv--closable .pv__fill'), /--cy-color-bg-page/)
   assert.match(rule('.pv--closable .pv__word'), /--cy-color-status-danger/)
-  assert.doesNotMatch(fs.readFileSync(path.join(ROOT, 'pages/play/components/play-verdict/index.wxss'), 'utf8'), /pv__cta/, '2026-11-24:结果屏不画「继续」钮,整屏点一下')
+  // 2026-12-08 改:原型 gameApi.ok 的结果块带「继续」主钮(sbtn('继续', …, 'pri w')),判对时画出来;点的仍是整屏
+  assert.match(css, /\.pv__go \{/)
 })
 
 test('N4:内嵌检定卡铺进故事流就对准它(和内嵌玩法同一个块内锚点 chapter-kit,V3-10/53),骰子与「按住摇骰」不再停在一屏之外', () => {

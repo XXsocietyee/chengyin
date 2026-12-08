@@ -37,6 +37,13 @@ function containFrame(box, img) {
   return 'left:' + pct((100 - w) / 2) + '%;top:' + pct((100 - h) / 2) + '%;width:' + pct(w) + '%;height:' + pct(h) + '%;';
 }
 
+/** 原型 gameApi:判对 = 彩色抖点波(台面 ring(false)),判错 = 红波(台面 nudge());波由台面画,这里只报一声 */
+function stageWave(comp, bad) {
+  const stage = typeof comp.selectComponent === 'function' ? comp.selectComponent('#cy-play-stage') : null;
+  if (!stage) return;
+  if (bad) { if (stage.nudge) stage.nudge(); } else if (stage.ring) stage.ring(false);
+}
+
 Component({
   behaviors: [reducedMotionBehavior],
   properties: {
@@ -90,7 +97,7 @@ Component({
       this.setData({ foundCount: served, submitting: false });
       if (before != null && served > before) {
         motion.haptic({ reducedMotion: this.data.reducedMotion, type: 'medium' });
-        if (served >= this.data.total) this._win();
+        if (served >= this.data.total) { this._win(); stageWave(this, false); }
       }
     },
     used(value) {

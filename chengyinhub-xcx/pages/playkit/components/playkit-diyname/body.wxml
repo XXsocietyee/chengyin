@@ -1,29 +1,37 @@
-<!-- 玩法正文:整屏(半屏 cy-sheet)与内嵌(故事流原位)两处 include 同一份,不复制。 -->
-  <view class="dn">
-    <view class="pk-eyebrow">{{eyebrow}}</view>
-    <view class="dn__top">
-      <view class="dn__shot">
-        <image wx:if="{{photoUrl}}" class="dn__shot-img" src="{{photoUrl}}" mode="aspectFill"
-               aria-role="img" aria-label="你刚拍下的作品" />
-        <cy-icon wx:else class="dn__shot-ph" name="camera" size="56" />
+<!-- 玩法正文:整屏(半屏 cy-sheet)与内嵌(故事流原位)两处 include 同一份,不复制。
+     2026-12-08 原型 web/src/world/moregames.js KIT.diyname 一比一:眉题 + 右上角种类角标(内嵌) + 照片 96px 与题目并排 +
+     输入框(高亮色描边) + 「猫向导递来几个备选：」+ 备选胶囊 + 「提交作品」;服务端存下名字后收成「作品命名 · 名字」+ 一句 + 继续。 -->
+  <view class="dn gk-skin {{inline ? 'dn--card' : ''}} {{reducedMotion ? 'dn--reduced' : ''}}">
+    <view wx:if="{{inline}}" class="dn__ic gk-badge gk-badge--play {{named ? 'gk-badge--done' : ''}} {{reducedMotion ? 'pk--reduced' : ''}}" aria-hidden="true"><view class="gk-badge__i"></view></view>
+    <view class="dn__k">{{eyebrow}}</view>
+    <block wx:if="{{!won}}">
+      <view class="dn__top">
+        <view class="dn__shot">
+          <image wx:if="{{photoUrl}}" class="dn__shot-img" src="{{photoUrl}}" mode="aspectFill"
+                 aria-role="img" aria-label="你刚拍下的作品" />
+          <cy-icon wx:else class="dn__shot-ph" name="camera" size="56" />
+        </view>
+        <view class="dn__title">{{title}}</view>
       </view>
-      <view class="pk-title dn__title">{{title}}</view>
-    </view>
 
-    <input class="dn__input" value="{{value}}" placeholder="给它起个名字"
-           placeholder-class="dn__input-ph" maxlength="{{maxLength}}"
-           confirm-type="done" bindinput="onInput" />
+      <input class="dn__input {{named ? 'is-lock' : ''}}" value="{{value}}" placeholder="给它起个名字" disabled="{{named}}"
+             placeholder-class="dn__input-ph" maxlength="{{maxLength}}" aria-label="作品名字"
+             confirm-type="done" bindinput="onInput" bindconfirm="onSubmit" />
 
-    <view class="dn__sub">猫向导递来几个备选：</view>
-    <view class="dn__chips">
-      <view class="dn__chip" wx:for="{{suggestions}}" wx:key="*this"
-            data-name="{{item}}" bindtap="onPickSuggestion"
-            aria-role="button" aria-label="用备选名 {{item}}"
-            hover-class="cy-pressed" hover-stay-time="80">「{{item}}」</view>
-    </view>
+      <view class="dn__sub" wx:if="{{suggestions.length}}">猫向导递来几个备选：</view>
+      <view class="dn__chips {{named ? 'is-lock' : ''}}" wx:if="{{suggestions.length}}">
+        <view class="dn__chip" wx:for="{{suggestions}}" wx:key="*this"
+              data-name="{{item}}" bindtap="onPickSuggestion"
+              aria-role="button" aria-label="用备选名 {{item}}" aria-disabled="{{named}}"
+              hover-class="{{named ? 'none' : 'dn__chip--press'}}" hover-stay-time="80">「{{item}}」</view>
+      </view>
+    </block>
+    <view class="dn__won" wx:else>作品命名{{value ? ' · ' + value : ''}}</view>
+    <!-- 原型 api.ok(…, true):就地一句,不摆勾 -->
+    <view class="dn__res" wx:if="{{named}}" aria-role="status">这件作品有名字了{{value ? '：「' + value + '」' : ''}}</view>
   </view>
-  <view slot="footer" class="dn__cta">
-    <cy-btn variant="primary" loading="{{submitting}}" disabled="{{!value}}" bindtap="onSubmit">
-      {{ctaLabel}}
-    </cy-btn>
+  <view slot="footer" class="dn__cta gk-skin {{inline ? 'dn__cta--card' : ''}} {{reducedMotion ? 'dn--reduced' : ''}}">
+    <view class="dn__go {{named || (value && !submitting) ? '' : 'dn__go--off'}}" bindtap="onSubmit"
+          aria-role="button" aria-label="{{named ? '继续' : ctaLabel}}" aria-disabled="{{!named && (!value || submitting)}}"
+          hover-class="{{named || (value && !submitting) ? 'dn__go--press' : 'none'}}" hover-stay-time="80">{{named ? '继续' : ctaLabel}}</view>
   </view>

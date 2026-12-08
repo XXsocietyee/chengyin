@@ -10,6 +10,7 @@
   background-color: var(--gk-card);
   box-shadow: 0 35rpx 77rpx rgba(0, 0, 0, .28);                      /* ds-ok 原型 0 18px 40px */
   color: var(--gk-ink);
+  -webkit-backdrop-filter: var(--gk-bd, none); backdrop-filter: var(--gk-bd, none);   /* 末世:卡后磨砂(原型 games.css:908) */
 }
 .gk-look--stardust.st.gk-card,
 .gk-look--stardust.gk-entry {
@@ -48,10 +49,21 @@
 .gk-look--survival .gk-badge--card { border-radius: 12rpx; }
 .gk-look--cyber .gk-badge--card { border-radius: 17rpx; }
 
-/* ---------- 判定圈(原型 dither.js 的 .dring):彩虹发丝边亮一下再淡;错 = 红边,更快 ---------- */
-.gk-ring { position: absolute; left: -12rpx; top: -12rpx; right: -12rpx; bottom: -12rpx; border-radius: 42rpx; padding: 3rpx; pointer-events: none; z-index: 6; opacity: 0; transition: opacity 1s ease-out; /* ds-ok 原型 inset -6px / 22px / 1.5px */
+/* ---------- 判定那一下(原型 dither.js / games.css .dwave .dring .dchroma .gk-flash) ----------
+ * 没有新 @keyframes:抖点波逐帧画在 canvas 上;外圈 / 绿边 / 文字色散都是类切换 + opacity / text-shadow 过渡(原型关键帧的「到顶再淡」拆成两段时长)。 */
+.gk-wave { position: absolute; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; z-index: 6; border-radius: inherit; }
+.gk-ring { position: absolute; left: -12rpx; top: -12rpx; right: -12rpx; bottom: -12rpx; border-radius: 42rpx; padding: 3rpx; pointer-events: none; z-index: 6; opacity: 0; transition: opacity 1.33s ease-out; /* ds-ok 原型 inset -6px / 22px / 1.5px;dring 1.9s 的后 70% */
   background: conic-gradient(from 210deg, #ff7a18, #ff2d55, #af52de, #5e5ce6, #32ade6, #34c759, #ffd60a, #ff7a18); /* ds-ok 原型 dring 彩虹 */
   -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; } /* ds-ok 遮罩色 */
-.gk-ring--bad { background: #FF3B30; transition-duration: .35s; }   /* ds-ok 原型 .dring--bad */
-.gk-ring--on { opacity: 1; transition-duration: .25s; }
-.pk--reduced .gk-ring { display: none; }
+.gk-ring--bad { background: #FF3B30; transition-duration: .49s; }   /* ds-ok 原型 .dring--bad .7s 的后 70% */
+.gk-ring--on { opacity: .95; transition-duration: .57s; }           /* 原型 dring 30% 处 opacity .95 */
+.gk-ring--bad.gk-ring--on { transition-duration: .21s; }
+/* 判对 750ms 后卡边一圈绿闪(原型 gkFlash .9s:25% 处 0 0 0 3px + 0 0 40px 绿,之后淡完) */
+.gk-wonflash { position: absolute; left: 0; top: 0; right: 0; bottom: 0; border-radius: inherit; pointer-events: none; z-index: 5; opacity: 0; transition: opacity .675s ease-out;
+  box-shadow: 0 0 0 6rpx rgba(52, 199, 89, .9), 0 0 77rpx rgba(52, 199, 89, .55); } /* ds-ok 原型 gkFlash */
+.gk-wonflash--on { opacity: 1; transition-duration: .225s; }
+/* 文字色散(原型 dchroma / dchromaBad):text-shadow 是继承属性,台面根上挂一下,里面各玩法的字都带上色边;淡入淡出的时长在 play-stage/index.wxss 的 .st 过渡里 */
+.gk-chroma--ok { text-shadow: -6rpx 0 rgba(255, 45, 85, .85), 6rpx 0 rgba(50, 173, 230, .85), 0 4rpx rgba(255, 214, 10, .55); } /* ds-ok 原型 dchroma 25% */
+.gk-chroma--bad { text-shadow: -6rpx 0 rgba(255, 59, 48, .9), 6rpx 0 rgba(255, 59, 48, .55); } /* ds-ok 原型 dchromaBad 30% */
+.pk--reduced .gk-ring, .pk--reduced .gk-wonflash, .pk--reduced .gk-wave { display: none; }
+.st.pk--reduced { transition: none; text-shadow: none; }

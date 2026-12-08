@@ -39,13 +39,26 @@ function lineFor(a, b, origin) {
   if (!(len > 0)) return null;
   return { x: Math.round(x1 * 10) / 10, y: Math.round(y1 * 10) / 10, len, deg: Math.round(Math.atan2(dy, dx) * 1800 / Math.PI) / 10 };
 }
+/** 一条线 → 原型那条 S 形曲线(games.js match draw:M x1 y1 C mx y1, mx y2, x2 y2,2.5px 圆头)。
+ *  返回曲线所在的盒子(相对画布)和一张只画这条线的 SVG 遮罩;盒子底色就是线的颜色。纯函数,供单测。 */
+const CURVE_PAD = 3;
+function curveFor(seg) {
+  if (!seg) return null;
+  const rad = seg.deg * Math.PI / 180;
+  const w = Math.round(seg.len * Math.cos(rad) * 10) / 10, dy = Math.round(seg.len * Math.sin(rad) * 10) / 10;
+  if (!(w > 0)) return null;
+  const h = Math.abs(dy) + CURVE_PAD * 2;
+  const ya = dy >= 0 ? CURVE_PAD : h - CURVE_PAD, yb = dy >= 0 ? h - CURVE_PAD : CURVE_PAD;
+  const svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + w + ' ' + h + '" preserveAspectRatio="none"><path d="M0 ' + ya + ' C ' + (w / 2) + ' ' + ya + ', ' + (w / 2) + ' ' + yb + ', ' + w + ' ' + yb + '" fill="none" stroke="black" stroke-width="2.5" stroke-linecap="round"/></svg>';
+  return { bx: seg.x, by: Math.round((seg.y - ya) * 10) / 10, bw: w, bh: Math.round(h * 10) / 10, mask: 'data:image/svg+xml,' + encodeURIComponent(svg).replace(/'/g, '%27').replace(/\(/g, '%28').replace(/\)/g, '%29') };
+}
 /** pairs + 量到的锚点 → 连线列表。anchors 键 = 'l:<左 id>' / 'r:<右 id>'。fresh 那条先收成 0 长,下一拍画出来 */
 function pairLines(pairs, anchors, origin, freshKey) {
   return (pairs || []).map((p, n) => {
     const seg = lineFor((anchors || {})['l:' + p[0]], (anchors || {})['r:' + p[1]], origin);
     if (!seg) return null;
     const key = p[0] + '-' + p[1];
-    return Object.assign(seg, { key, c: n % PALETTE, fresh: freshKey === key });
+    return Object.assign(seg, curveFor(seg), { key, c: n % PALETTE, fresh: freshKey === key });
   }).filter(Boolean);
 }
 
@@ -81,6 +94,7 @@ Component({
     submitting: false,
     cooldownLeft: 0,
     cooldownPct: 0,
+    fbFade: false,        // 判错那句 2.2s 后淡掉(原型 api.bad)
   },
   observers: {
     failureSeq: function (value) {
@@ -106,12 +120,18 @@ Component({
       if (!(attempts > 0)) return;
       if (passed) {
         clearCooldown(this);
-        if (this.data.verdict !== 'ok' || this.data.submitting || this.data.cooldownLeft) this.setData({ verdict: 'ok', submitting: false, cooldownLeft: 0, cooldownPct: 0 });
+        const fresh = this.data.verdict !== 'ok';
+        clearTimeout(this._fadeT);
+        if (fresh || this.data.submitting || this.data.cooldownLeft) this.setData({ verdict: 'ok', submitting: false, cooldownLeft: 0, cooldownPct: 0, fbFade: false });
+        // 判对:台面画一次彩色点阵波 + 彩虹圈(原型 api.ok → ditherWave);只在刚交完这一次画
+        if (fresh && this._submitted) { const stage = this.selectComponent('#cy-play-stage'); if (stage && stage.ring) stage.ring(false); }
         return;
       }
       if (seen != null && now <= seen) return;
       const verdict = passed ? 'ok' : 'no';
-      if (verdict !== this.data.verdict || this.data.submitting) this.setData({ verdict, submitting: false });
+      if (verdict !== this.data.verdict || this.data.submitting || this.data.fbFade) this.setData({ verdict, submitting: false, fbFade: false });
+      clearTimeout(this._fadeT);
+      this._fadeT = setTimeout(() => { if (this.data.verdict === 'no') this.setData({ fbFade: true }); }, 2200);   // 原型 api.bad:2.2s 后淡掉
       // 判错整块抖一下(原型 .phone.shake);不逐条标红 —— 服务端只给整体对错
       if (!passed) {
         const stage = this.selectComponent('#cy-play-stage');
@@ -120,11 +140,12 @@ Component({
       }
     },
   },
-  lifetimes: { detached() { clearTimeout(this._drawT); clearCooldown(this); } },
+  lifetimes: { detached() { clearTimeout(this._drawT); clearTimeout(this._fadeT); clearCooldown(this); } },
   methods: {
     _paintSide: paintSide,      // 纯算法出口,供单测
     _pairLines: pairLines,
     _lineFor: lineFor,
+    _curveFor: curveFor,
     _canSubmit: canSubmit,
 
     /** 重画两列与角标。任何改动都要把上一次的判定撤掉 —— 红角标跟着新连线走是误导。 */
@@ -144,6 +165,7 @@ Component({
         pairedCount: pairs.length,
         total: l.length,
         verdict: '',
+        fbFade: false,
       }, () => this._measureLines(fresh));
     },
 
@@ -232,6 +254,7 @@ Component({
       this.setData({ submitting: true });
       motion.haptic({ reducedMotion: this.data.reducedMotion, type: 'medium' });
       // ★ 只报玩家连的那些,不报对错 —— 对错在服务端
+      this._submitted = true;
       this.triggerEvent('submit', { pairs: (this._pairs || []).map((p) => [p[0], p[1]]) });
     },
     onClose() { this._configSignature = ''; this.triggerEvent('close'); },

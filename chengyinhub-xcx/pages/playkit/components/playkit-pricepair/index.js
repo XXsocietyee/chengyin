@@ -33,6 +33,13 @@ const paint = (list) => (list || []).map((it, i) => ({
   state: '', mark: '',
 }));
 
+/** 原型 gameApi:判对 = 彩色抖点波(台面 ring(false)),判错 = 红波(台面 nudge());波由台面画,这里只报一声 */
+function stageWave(comp, bad) {
+  const stage = typeof comp.selectComponent === 'function' ? comp.selectComponent('#cy-play-stage') : null;
+  if (!stage) return;
+  if (bad) { if (stage.nudge) stage.nudge(); } else if (stage.ring) stage.ring(false);
+}
+
 Component({
   behaviors: [reducedMotionBehavior],
   properties: {
@@ -80,8 +87,8 @@ Component({
         if (wrong[it.id]) return Object.assign(it, { state: 'no' });
         return it;
       }), revealed: !!d.finished || !!d.passed });
-      if (d.passed) { if (!this.data.gres || !this.data.gres.ok) gkResult.ok(this, '就是这里', { silent: !fresh, won: '猜图正确' }); }
-      else if (fresh && d.lastPickId) gkResult.bad(this, '不是这一张');
+      if (d.passed) { if (!this.data.gres || !this.data.gres.ok) { gkResult.ok(this, '就是这里', { silent: !fresh, won: '猜图正确' }); if (fresh) stageWave(this, false); } }
+      else if (fresh && d.lastPickId) { gkResult.bad(this, '不是这一张'); stageWave(this, true); }
       if (begin) {
         const stage = this.selectComponent('#cy-play-stage');
         if (stage) stage.begin();

@@ -8,15 +8,18 @@
     <view wx:if="{{(outcome && outcome !== 'WRONG') || pending}}" class="ac__end {{endOn ? 'is-on' : ''}} {{outcome === 'FAILED' ? 'ac__end--bad' : ''}}">
       <view class="ac__end-art">
         <view class="ac__glow" wx:if="{{illus === 'success'}}" aria-hidden="true"></view>
-        <cy-illus wx:if="{{illus}}" name="{{illus}}" size="{{300}}" reduced-motion="{{reducedMotion}}" />
+        <!-- 原型 end():结案 / 指认失败是 112px 的点阵 ✓ / ✗(mark(ok,112));「结果确认中」原型没有这一态,仍用调查中插图 -->
+        <cy-illus wx:if="{{pending && illus}}" name="{{illus}}" size="{{300}}" reduced-motion="{{reducedMotion}}" />
+        <view wx:elif="{{illus}}" class="ac__mk"><cy-gk-mark class="ac__mk-i" ok="{{illus === 'success'}}" size="big" /></view>
       </view>
       <view class="ac__vt" aria-live="polite">{{pending ? '结果确认中' : outcomeLabel}}</view>
       <block wx:for="{{screen}}" wx:key="index">
         <image wx:if="{{item.kind === 'img'}}" class="ac__end-img" src="{{item.img}}" mode="aspectFill" aria-role="img" aria-label="{{item.alt || '结局配图'}}" />
         <view wx:else class="ac__vs">{{item.text}}</view>
       </block>
-      <view wx:if="{{!pending && !inline}}" class="ac__end-btn" bindtap="onClose"
-            aria-role="button" aria-label="继续" hover-class="g-btn--press" hover-stay-time="80">继续</view>
+      <!-- 原型 .mg-ac__vb 包着「继续」:升起的过渡在外层,按压弹簧在按钮自己身上,互不抢 transform -->
+      <view wx:if="{{!pending && !inline}}" class="ac__vb"><view class="ac__end-btn" bindtap="onClose"
+            aria-role="button" aria-label="继续" hover-class="ac__liq--press" hover-stay-time="80">继续</view></view>
     </view>
     <block wx:else>
       <view class="ac__q pk-in" wx:if="{{title}}">{{title}}</view>
@@ -30,7 +33,7 @@
       <view class="ac__intro" wx:for="{{intro}}" wx:key="index" wx:if="{{item.kind === 'text'}}">{{item.text}}</view>
 
       <!-- 嫌疑人翻页卡:一次一张;点卡片 / 右下箭头 / 「再想想」翻到下一张;D-56 左右滑也翻 -->
-      <view class="ac__err {{wrongAttempt ? 'is-show' : ''}}" aria-live="polite">{{wrongAttempt ? (retryShown || '还不是这个人，继续调查') : ''}}</view>
+      <view class="ac__err {{wrongAttempt ? 'is-show' : ''}}" aria-live="polite"><text wx:if="{{wrongAttempt}}" class="ac__err-t">{{retryShown || '还不是这个人，继续调查'}}</text></view>
 
       <view class="ac__deck" wx:if="{{suspects.length}}">
         <view wx:for="{{suspects}}" wx:key="id"
@@ -47,19 +50,19 @@
             <view class="ac__testi" wx:for="{{item.testimony}}" wx:for-item="t" wx:key="key">「{{t.text}}」</view>
           </view>
         </view>
-        <!-- 圆点 + 右下角箭头压在卡组底部(原型 .flipctl 在卡下;这里叠在卡上,底栏之上一定露得出来) -->
+        <!-- 原型 .mg-ac__ctl:圆点 + 右边「下一位」箭头,压在卡组底部。原型的「上一位」靠左右滑;正式版不接滑动(业主:按钮,不要滑动),所以左边多留一枚「上一位」 -->
         <view class="ac__ctl" wx:if="{{suspects.length > 1}}">
-          <view class="ac__arrow" catchtap="onFlipPrev" aria-role="button" aria-label="上一位" hover-class="ac__press" hover-stay-time="80"><cy-icon name="back" size="38" /></view>
+          <view class="ac__arrow" catchtap="onFlipPrev" aria-role="button" aria-label="上一位" hover-class="ac__arrow--press" hover-stay-time="80"><cy-icon name="back" size="38" /></view>
           <view class="ac__dots" aria-hidden="true"><view class="ac__dot {{index === cur ? 'is-on' : ''}}" wx:for="{{suspects}}" wx:key="id"></view></view>
-          <view class="ac__arrow" catchtap="onFlipNext" aria-role="button" aria-label="下一位" hover-class="ac__press" hover-stay-time="80"><cy-icon name="chevron-right" size="38" /></view>
+          <view class="ac__arrow" catchtap="onFlipNext" aria-role="button" aria-label="下一位" hover-class="ac__arrow--press" hover-stay-time="80"><cy-icon name="chevron-right" size="38" /></view>
         </view>
       </view>
     </block>
   </view>
 
   <view wx:if="{{(!outcome || outcome === 'WRONG') && !pending && suspects.length}}" class="ac__bar {{inline ? '' : 'ac__bar--full'}}">
-    <view wx:if="{{suspects.length > 1}}" class="ac__ghost" bindtap="onFlipNext" aria-role="button" aria-label="再想想，看下一位" hover-class="g-btn--press" hover-stay-time="80">再想想</view>
-    <view class="g-btn ac__go" bindtap="onConfirm" aria-role="button" aria-label="指认{{suspects[cur].name}}" hover-class="g-btn--press" hover-stay-time="80">指认 {{suspects[cur].name}}</view>
+    <view wx:if="{{suspects.length > 1}}" class="ac__ghost" bindtap="onFlipNext" aria-role="button" aria-label="再想想，看下一位" hover-class="ac__liq--press" hover-stay-time="80">再想想</view>
+    <view class="g-btn ac__go" bindtap="onConfirm" aria-role="button" aria-label="指认{{suspects[cur].name}}" hover-class="ac__liq--press" hover-stay-time="80">指认 {{suspects[cur].name}}</view>
   </view>
 
   <!-- 确认:居中弹窗(原型 pop-accuse),「确认指认」才交原 SUBMIT_QA 的 optionId;「再想想」关掉 -->
@@ -72,8 +75,8 @@
       </view>
       <view class="ac-cf__title">{{confirmText}}</view>
       <view class="ac-cf__sub">{{suspects[cur].identity ? suspects[cur].identity + ' · ' : ''}}指认后不能更改</view>
-      <view class="ac-cf__btn" bindtap="onConfirmGo" aria-role="button" aria-label="确认指认" hover-class="g-btn--press" hover-stay-time="80">确认指认</view>
-      <view class="ac-cf__text" bindtap="onConfirmCancel" aria-role="button" aria-label="再想想" hover-class="ac__press" hover-stay-time="80">再想想</view>
+      <view class="ac-cf__btn" bindtap="onConfirmGo" aria-role="button" aria-label="确认指认" hover-class="ac__liq--press" hover-stay-time="80">确认指认</view>
+      <view class="ac-cf__text" bindtap="onConfirmCancel" aria-role="button" aria-label="再想想" hover-class="ac__liq--press" hover-stay-time="80">再想想</view>
     </view>
   </view>
 
@@ -85,7 +88,7 @@
       <image wx:if="{{pins[clueOpen].img}}" class="ac-cl__img" src="{{pins[clueOpen].img}}" mode="aspectFill" aria-hidden="true" binderror="onClueImgError" data-i="{{clueOpen}}" />
       <view class="ac-cl__t">{{pins[clueOpen].name}}</view>
       <view class="ac-cl__p" wx:if="{{pins[clueOpen].text}}">{{pins[clueOpen].text}}</view>
-      <view class="ac-cf__ghost" bindtap="onCloseClue" aria-role="button" aria-label="收起" hover-class="g-btn--press" hover-stay-time="80">收起</view>
+      <view class="ac-cf__ghost" bindtap="onCloseClue" aria-role="button" aria-label="收起" hover-class="ac__liq--press" hover-stay-time="80">收起</view>
     </view>
   </view>
 </cy-play-stage>

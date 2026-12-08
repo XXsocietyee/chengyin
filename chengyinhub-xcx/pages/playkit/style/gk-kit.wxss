@@ -27,11 +27,22 @@
   -webkit-overflow-scrolling: touch;
   padding: var(--gkb-pad, var(--pk-top, 208rpx) 44rpx calc(80rpx + env(safe-area-inset-bottom)));   /* ds-ok 原型 .gk--full 104px 22px 40px */
   border-radius: var(--gkb-r, 0);
-  background: var(--gkb-bg, transparent);
+  background-color: var(--gkb-bg, transparent);
+  background-image: var(--gkb-bgi, none); background-size: var(--gkb-bgs, auto); background-repeat: no-repeat;   /* 逐外观卡面(gk-looks.wxss .gk-inl.*) */
+  -webkit-backdrop-filter: var(--gkb-bd, none); backdrop-filter: var(--gkb-bd, none);
   box-shadow: var(--gkb-sh, none);
   color: var(--gk-ink);
   text-align: left;
 }
+
+/* 内嵌卡的逐外观边饰(原型 .gk--inline::after / ::before;--gkb-edge / --gkb-strip 由 gk-looks.wxss 在内嵌 + 该外观时给 "",否则不生成) */
+.gk::after {
+  content: var(--gkb-edge, none); position: absolute; left: 0; top: 0; right: 0; bottom: 0; border-radius: inherit; border: 1px solid transparent; pointer-events: none;
+  opacity: var(--gkb-edge-o, 1); filter: var(--gkb-edge-f, none);
+  background: conic-gradient(from 200deg, rgba(255,255,255,.34), rgba(150,190,255,.38), rgba(205,150,255,.32), rgba(255,170,200,.3), rgba(255,226,160,.3), rgba(160,255,220,.3), rgba(255,255,255,.34)) border-box; /* ds-ok 原型星尘虹彩发丝边 */
+  -webkit-mask: linear-gradient(#000 0 0) padding-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; /* ds-ok 遮罩色 */
+}
+.gk::before { content: var(--gkb-strip, none); position: absolute; left: 35rpx; right: 115rpx; top: 0; height: 10rpx; opacity: .85; pointer-events: none; background: repeating-linear-gradient(-45deg, var(--gk-hi) 0 13rpx, transparent 13rpx 27rpx); } /* 原型末世警示斜纹 18 / 60 / 5px */
 
 /* 右上角种类角标(原型 .gk__ic 32px / 16px):整屏时台面抬头已有同一枚,这里只在内嵌显示 */
 .gk__ic.gk-badge {
@@ -87,23 +98,26 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  border-radius: var(--cy-radius-pill);
+  border-radius: var(--gk-btn-r, var(--cy-radius-pill));   /* 纸本 4px / 城市 8px(gk-looks.wxss) */
+  clip-path: var(--gk-clip, none);                           /* 末世:左上切角 */
   background: var(--gk-tile);
   color: var(--gk-ink);
   font-size: var(--cy-type-body);
   font-weight: 600;
   line-height: 1;
-  box-shadow: inset 0 2rpx 0 rgba(255, 255, 255, .08);   /* ds-ok 原型 inset 0 1px 0 */
-  transition: opacity .2s ease, transform .15s ease;
+  box-shadow: var(--gk-opt-sh, none);   /* 星尘行顶高光;其余外观没有(gk-looks.wxss) */
+  transition: opacity .2s ease, transform var(--liq-out, .15s ease);
 }
 .sbtn2.pri {
   background: var(--gk-hi);
   color: var(--gk-on);
   font-weight: 700;
-  box-shadow: 0 12rpx 44rpx rgba(255, 255, 255, .18);   /* ds-ok 原型 0 6px 22px */
+  box-shadow: var(--gk-sel-sh, none);   /* 星尘才有光晕(原型 gameskin.css:135) */
 }
 .sbtn2--off { opacity: .55; }
-.sbtn2--press { opacity: .85; transform: scale(.97); }
+/* 按压(原型 spring.js):宽钮挤到 .975 / .96,并排的半宽钮(<200px)挤到 .93 / .9;松开过头再落定(--liq-out)。不再变淡 */
+.sbtn2--press { transform: scale(.975, .96); transition: opacity .2s ease, transform var(--liq-in, .14s ease); }
+.acts .sbtn2--press { transform: scale(.93, .9); }
 
 /* 结果(原型 api.ok / api.bad 的 .gres):对 = 绿勾 + 一句 + 「继续」;错 = 红叉 + 一句,2.2s 后淡出 */
 .gres {
@@ -175,7 +189,7 @@
   font-weight: 500;
   line-height: 1.45;
   text-align: left;
-  transition: background .2s ease, color .2s ease, transform .15s ease;
+  transition: background .2s ease, color .2s ease, transform var(--liq-out, .15s ease);
 }
 .opt__i {
   flex: none;
@@ -194,7 +208,7 @@
 .opt--sel .opt__i { box-shadow: var(--gk-i-sel-sh, inset 0 0 0 12rpx var(--gk-on)); background: var(--gk-i-sel-bg, transparent); color: var(--gk-i-sel-fg, var(--gk-i-fg, inherit)); }
 .opt--yes { background: var(--gk-yes); color: var(--gk-ink); }
 .opt--no { background: var(--gk-no); color: var(--gk-ink); }
-.opt--press { transform: scale(.985); }
+.opt--press { transform: scale(.975, .96); transition: background .2s ease, color .2s ease, transform var(--liq-in, .14s ease); }
 
 /* 输入(原型 .gin / .gin.ta / .phrases / .pf__l) */
 .gin {
@@ -208,7 +222,7 @@
   font-size: var(--cy-type-card-title);
   font-weight: 500;
 }
-.gin--ta { height: 184rpx; padding: 28rpx 32rpx; line-height: 1.5; }
+.gin--ta { height: 177rpx; padding: 27rpx 31rpx; line-height: 1.5; } /* ds-ok 原型 92px / 14px 16px */
 .gin__ph { color: var(--gk-mute); }
 .phrases { display: flex; flex-wrap: wrap; gap: 16rpx; margin-top: 20rpx; }
 .phrase {
@@ -223,8 +237,9 @@
   font-size: var(--cy-type-body);
   font-weight: 500;
   box-shadow: inset 0 0 0 2rpx rgba(var(--lk-ink-rgb, 242, 242, 240), .14);   /* ds-ok 原型 1px solid rgba(ink,.14) */
+  transition: transform var(--liq-out, .15s ease);
 }
-.phrase--press { opacity: .8; }
+.phrase--press { transform: scale(.93, .9); transition: transform var(--liq-in, .14s ease); }
 .pf__l {
   display: block;
   margin: 24rpx 0 16rpx;
@@ -288,7 +303,7 @@
   border-radius: var(--gk-tr); background: var(--gk-tile); color: var(--gk-ink);
   font-size: var(--gk-fs-opt); font-weight: 500; line-height: 1.45; text-align: left;
   box-shadow: var(--gk-opt-sh, none);
-  transition: background .2s ease, color .2s ease, transform .15s ease;
+  transition: background .2s ease, color .2s ease, transform var(--liq-out, .15s ease);
 }
 .gk-opt__i { flex: none; width: var(--gk-i-s, 38rpx); height: var(--gk-i-s, 38rpx); border-radius: var(--gk-i-r, 50%); box-sizing: border-box; display: flex; align-items: center; justify-content: center; background: var(--gk-i-bg, transparent); color: var(--gk-i-fg, transparent); font-size: var(--gk-i-fs, 0); font-weight: 800; line-height: 1; font-family: var(--cy-font-numeric); box-shadow: var(--gk-i-sh, inset 0 0 0 3rpx var(--gk-mute)); transition: background .2s ease; } /* ds-ok 原型 20px / 1.5px */
 .gk-opt__i::before { content: var(--gk-i-mark, none); }
@@ -311,12 +326,13 @@
   background: var(--gk-hi); color: var(--gk-on); box-shadow: var(--gk-sel-sh, none);
   font-size: var(--gk-fs-btn); font-weight: 700; letter-spacing: 0;
   display: flex; align-items: center; justify-content: center;
-  transition: opacity .2s ease, transform .15s ease;
+  transition: opacity .2s ease, transform var(--liq-out, .15s ease);
 }
+.g-btn.gk-btn.g-btn--press { opacity: 1; transform: scale(.975, .96); transition: opacity .2s ease, transform var(--liq-in, .14s ease); } /* 原型按压:挤扁不变淡 */
 .g-btn.gk-btn.g-btn--disabled { background: var(--gk-hi); color: var(--gk-on); opacity: .55; box-shadow: none; }
 .g-btn.gk-btn--sec { background: var(--gk-tile); color: var(--gk-ink); font-weight: 600; }
 .gk-acts { display: flex; gap: 19rpx; margin-top: 35rpx; width: 100%; } /* ds-ok 原型 .acts 10px / 18px */
-.gk-act { flex: 1; height: 96rpx; border-radius: 48rpx; display: flex; align-items: center; justify-content: center; background: var(--gk-tile); color: var(--gk-ink); font-size: var(--gk-fs-btn); font-weight: 600; } /* ds-ok 原型 .sbtn2 */
+.gk-act { flex: 1; height: 96rpx; border-radius: var(--gk-btn-r, 48rpx); clip-path: var(--gk-clip, none); display: flex; align-items: center; justify-content: center; background: var(--gk-tile); color: var(--gk-ink); font-size: var(--gk-fs-btn); font-weight: 600; } /* ds-ok 原型 .sbtn2 */
 .gk-act.is-off { opacity: .55; }
 
 /* ---------- 输入(原型 .gin) ---------- */
@@ -335,3 +351,6 @@
 .so .so__row,
 .bt .bt__offer { border-radius: var(--gk-bin-r, 27rpx); }
 
+
+/* 末世:选项 / 按钮 / 排序行 / 换物出价 / 输入左上切一个 10px 的角(原型 gameskin.css:159;--gk-clip 只在末世有值) */
+.opt, .gin, .gk-opt, .g-btn.gk-btn, .gk-gin, .so .so__row, .bt .bt__offer { clip-path: var(--gk-clip, none); }

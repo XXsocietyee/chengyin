@@ -64,7 +64,8 @@ Component({
     verdict: '',          // '' 未判 / 'ok' 通过 / 'no' 判错
     stack: [],
     binRows: [],
-    ghost: null,          // 飞进分类箱的那张(只是演出,数据已经落定)
+    cardPre: false,       // 下一张落进来之前的起点(原型 dropIn);下一拍放开
+    fbFade: false,        // 判错那句 2.2s 后淡掉(原型 api.bad)
     cooldownLeft: 0,
     cooldownPct: 0,
   },
@@ -78,7 +79,7 @@ Component({
       const rows = paint(items);
       // 逐条归属只喂逻辑(牌堆 / 分类箱由它派生),不直接渲染:放实例字段,不进 data
       this._rows = rows;
-      this.setData({ total: rows.length, placed: 0, verdict: '', ghost: null, stack: stackOf(rows), binRows: binView(this.data.bins, rows) });
+      this.setData({ total: rows.length, placed: 0, verdict: '', fbFade: false, cardPre: false, stack: stackOf(rows), binRows: binView(this.data.bins, rows) });
       const stage = this.selectComponent('#cy-play-stage');
       if (stage) stage.begin();
     },
@@ -86,7 +87,10 @@ Component({
       releaseSubmit(this);
       if (!(attempts > 0)) return;
       const verdict = passed ? 'ok' : 'no';
-      if (verdict !== this.data.verdict) this.setData({ verdict });
+      const fresh = verdict !== this.data.verdict;
+      if (fresh || this.data.fbFade) this.setData({ verdict, fbFade: false });
+      clearTimeout(this._fadeT);
+      if (!passed) this._fadeT = setTimeout(() => { if (this.data.verdict === 'no') this.setData({ fbFade: true }); }, 2200);   // 原型 api.bad:2.2s 后淡掉
       // 判错整块抖一下(原型 .phone.shake);不逐条标红 —— 服务端只给整体对错
       if (!passed) {
         const stage = this.selectComponent('#cy-play-stage');
@@ -95,11 +99,13 @@ Component({
       } else {
         clearCooldown(this);
         if (this.data.cooldownLeft) this.setData({ cooldownLeft: 0, cooldownPct: 0 });
+        // 判对:台面画一次彩色点阵波 + 彩虹圈(原型 api.ok → ditherWave);只在刚交完这一次画
+        if (fresh && this._submitted) { const stage = this.selectComponent('#cy-play-stage'); if (stage && stage.ring) stage.ring(false); }
       }
     },
   },
   // L02-157 / L02-159: 卸载时清掉守卫与演出定时器
-  lifetimes: { detached() { clearTimeout(this._ghostT); clearTimeout(this._ghostT2); clearCooldown(this); releaseSubmit(this); } },
+  lifetimes: { detached() { clearTimeout(this._dropT); clearTimeout(this._fadeT); clearCooldown(this); releaseSubmit(this); } },
   methods: {
     _paint: paint,              // 纯算法出口,供单测
     _canSubmit: canSubmit,
@@ -108,17 +114,14 @@ Component({
     onDropTop(e) {
       const top = this.data.stack[0];
       if (!top) return;
-      const b = e.currentTarget.dataset.b, bi = Number(e.currentTarget.dataset.bi) || 0;
-      // 飞的方向:按分类箱在第几列算,左边的往左下、右边的往右下
-      const n = Math.max(1, this.data.binRows.length);
-      const dx = Math.round(((bi + .5) / n - .5) * 520);
-      if (!this.data.reducedMotion) {
-        this.setData({ ghost: { label: top.label, dx, go: false } });
-        clearTimeout(this._ghostT); clearTimeout(this._ghostT2);
-        this._ghostT = setTimeout(() => this.setData({ 'ghost.go': true }), 30);
-        this._ghostT2 = setTimeout(() => this.setData({ ghost: null }), 480);
-      }
+      const b = e.currentTarget.dataset.b;
       this.onPickBin({ currentTarget: { dataset: { i: top.i, b } } });
+      // 下一张从上面落进来(原型 .cls__item.in dropIn):先摆在起点,下一拍放开让过渡走完
+      if (!this.data.reducedMotion && this.data.stack[0]) {
+        this.setData({ cardPre: true });
+        clearTimeout(this._dropT);
+        this._dropT = setTimeout(() => this.setData({ cardPre: false }), 30);
+      }
     },
     /** 点分类箱里的小标签:拿回牌堆 */
     onTakeBack(e) {
@@ -129,7 +132,8 @@ Component({
       motion.haptic({ reducedMotion: this.data.reducedMotion, type: 'light' });
       const rows = (this._rows || []).map((r, at) => (at === i ? Object.assign({}, r, { bin: '' }) : r));
       this._rows = rows;
-      this.setData({ placed: placedCount(rows), verdict: '', stack: stackOf(rows), binRows: binView(this.data.bins, rows) });
+      clearTimeout(this._fadeT);
+      this.setData({ placed: placedCount(rows), verdict: '', fbFade: false, stack: stackOf(rows), binRows: binView(this.data.bins, rows) });
     },
 
     onPickBin(e) {
@@ -141,7 +145,8 @@ Component({
       const rows = (this._rows || []).map((r, at) => (at === i ? Object.assign({}, r, { bin: bin }) : r));
       // 改过了就是新的一版:上一次的判定标记撤掉
       this._rows = rows;
-      this.setData({ placed: placedCount(rows), verdict: '', stack: stackOf(rows), binRows: binView(this.data.bins, rows) });
+      clearTimeout(this._fadeT);
+      this.setData({ placed: placedCount(rows), verdict: '', fbFade: false, stack: stackOf(rows), binRows: binView(this.data.bins, rows) });
     },
 
     onSubmit() {
@@ -150,6 +155,7 @@ Component({
       // ★ 只报放法,不报对错 —— 对错在服务端
       const placement = {};
       (this._rows || []).forEach((r) => { if (r.bin) placement[r.id] = r.bin; });
+      this._submitted = true;
       this.triggerEvent('submit', { placement: placement });
     },
     onClose() { this._configSignature = ''; this.triggerEvent('close'); },

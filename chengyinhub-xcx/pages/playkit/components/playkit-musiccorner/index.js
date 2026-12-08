@@ -40,30 +40,34 @@ Component({
   data: {
     bars: BAR_HEIGHTS,
     litBars: 0,
-    percent: 0,
+    canGo: false,   // 原型 KIT.musiccorner:按过一次播放,「继续」才亮
     timeCur: '0:00',
     timeTot: '',
   },
   observers: {
+    'playing, position, show': function () { this._unlock(); },
     'position, duration': function (position, duration) {
-      const pct = duration > 0 ? Math.min(100, Math.round((position / duration) * 100)) : 0;
       this.setData({
         litBars: litBarCount(position, duration, BAR_HEIGHTS.length),
-        percent: pct,
         timeCur: position > 0 ? formatTime(position) : '0:00',
         timeTot: duration > 0 ? formatTime(duration) : '',
       });
     },
   },
   methods: {
+    /** 重进时已经在播 / 播过一段:「继续」直接是亮的 */
+    _unlock() { if (!this.data.canGo && (this.data.playing || this.data.position > 0)) this.setData({ canGo: true }); },
     _formatTime: formatTime,       // 纯算法出口,供单测
     _litBarCount: litBarCount,
 
     onToggle() {
       // 播放/暂停是开关型动作:轻一档就够,重了会在连续切换时变吵
       motion.haptic({ reducedMotion: this.data.reducedMotion });
+      // 原型 onPlay:按下播放那一下就放行(不等音频真的出声 —— 加载失败也不能把人卡在这一站)
+      if (!this.data.canGo) this.setData({ canGo: true });
       this.triggerEvent('toggle', { playing: !this.data.playing });
     },
+    onGo() { if (this.data.canGo) this.onClose(); },
     onClose() { this.triggerEvent('close'); },
   },
 });

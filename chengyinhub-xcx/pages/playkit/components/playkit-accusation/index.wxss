@@ -41,7 +41,6 @@
   transition: transform .48s cubic-bezier(.45, 0, .2, 1), opacity .3s ease;
 }
 .ac__fcard.is-on { transform: none; opacity: 1; pointer-events: auto; z-index: 2; }
-.ac__fcard--press { opacity: .92; }
 .ac__fcard.is-out { transform: rotateY(-90deg) translateX(-80rpx); opacity: 0; pointer-events: none; }   /* ds-ok 原型 -40px */
 .ac__fcard.is-in { transform: none; opacity: 1; z-index: 3; }
 .ac__cov { flex: none; width: 100%; height: 200rpx; opacity: .75; }   /* ds-ok 原型 104px */
@@ -62,7 +61,6 @@
 .ac__dot { width: 12rpx; height: 12rpx; border-radius: 50%; background: rgba(var(--lk-ink-rgb, 255, 255, 255), .25); transition: background-color var(--cy-motion-fast) ease; }
 .ac__dot.is-on { background: var(--lk-ink, var(--ink)); }
 .ac__arrow { display: flex; align-items: center; justify-content: center; width: 88rpx; height: 88rpx; border-radius: 50%; clip-path: var(--lk-cut, none); background: var(--lk-a, #FFF); color: var(--lk-bg, #111114); }   /* ds-ok 同玩法主按钮配色;原先字取 --bg,内嵌时透明 */
-.ac__press { opacity: .88; }
 /* 指错:一行字落在线索板下,升 15rpx 淡入(8px;规则:一行字,不弹窗) */
 .ac__err { min-height: 35rpx; margin-top: 15rpx; font-size: var(--cy-type-label); font-weight: 600; color: var(--cy-color-status-danger); opacity: 0; transform: translateY(15rpx); transition: opacity .3s ease, transform .3s cubic-bezier(.2, .8, .2, 1); }   /* ds-ok 原型 .mg-ac__err */
 .ac__err.is-show { opacity: 1; transform: none; }
@@ -135,3 +133,63 @@
 .ac--reduced .ac__glow { transform: none; }
 .ac--reduced .ac__vt, .ac--reduced .ac__vs, .ac--reduced .ac__end-img, .ac--reduced .ac__end-btn { opacity: 1; transform: none; }
 .ac--reduced ~ .ac-cf .ac-cf__mask, .ac--reduced ~ .ac-cf .ac-cf__panel { transition: none; opacity: 1; transform: none; }
+
+/* ===== 2026-12-08 原型 moregames.css .mg-ac* / .mg-pop / .mg-cf* / .mg-cl* 逐值对齐(px → rpx ×750/390),kitsA 车道 =====
+ * 原型这一套没有任何描边:板、便签、嫌疑人卡、弹窗都只靠底色和投影分层(业主规则:弹窗不要边框)。
+ * 颜色读玩法卡皮肤 --gk-*(台面给,跟外观走),弹层底读 --lk-pop;中性灰底(127,127,127)是原型写死的。 */
+.ac { color: var(--gk-ink, var(--ink)); }
+.ac__q { font-family: inherit; font-size: var(--cy-type-section-title); font-weight: 700; letter-spacing: -.005em; line-height: 1.4; text-align: left; padding-right: 58rpx; } /* ds-ok 原型 .gk__t 18px/700 左对齐 */
+.ac__board { margin-top: 27rpx; border: 0; background: rgba(127, 127, 127, .12); clip-path: none; } /* ds-ok 原型 .mg-ac__board;题目下 14px */
+.ac__pin { min-height: 54rpx; box-sizing: border-box; border: 0; font-family: inherit; font-size: var(--cy-type-caption); font-weight: 500; transition: transform var(--liq-out, .5s cubic-bezier(.3, 2, .45, 1)); } /* ds-ok 原型 28px / 12px/500 */
+.ac__pin.ac__pin--press { transform: rotate(var(--rot, 0deg)) scale(.93, .9); transition: transform var(--liq-in, .14s cubic-bezier(.2, .8, .3, 1)); }
+.ac__intro { margin-top: 23rpx; font-family: inherit; font-size: var(--cy-type-body); line-height: 1.7; color: var(--gk-mute, var(--sub)); } /* ds-ok 原型 12px / 14px */
+.ac__err { min-height: 35rpx; margin-top: 15rpx; font-size: var(--cy-type-label); line-height: 1.4; color: var(--gk-ink, var(--ink)); } /* ds-ok 原型 18px / 8px / 13px;字是墨色,红只在底上 */
+.ac__err-t { display: inline-block; padding: 10rpx 23rpx; border-radius: 23rpx; background: rgba(255, 59, 48, .18); } /* ds-ok 原型 .mg-ac__err span 5px 12px / 12px */
+.ac__deck { height: 635rpx; margin-top: 15rpx; }                     /* ds-ok 原型 330px / 8px */
+.ac__fcard { border: 0; border-radius: 38rpx; clip-path: none; background: var(--lk-pop, var(--cy-comp-sheet-player-bg)); color: var(--gk-ink, var(--ink)); } /* ds-ok 原型 20px,底 --popc */
+.ac__cov--none { background: rgba(127, 127, 127, .16); font-size: var(--cy-type-data-xl); line-height: 1; color: var(--gk-mute, var(--sub)); } /* ds-ok 原型 40px/800 */
+.ac__fbody { padding: 62rpx 27rpx 104rpx; }                          /* ds-ok 原型 32px 14px 54px */
+.ac__av { left: 27rpx; top: 154rpx; width: 92rpx; height: 92rpx; box-sizing: border-box; border: 4rpx solid var(--lk-pop, var(--cy-comp-sheet-player-bg)); background: var(--gk-card, var(--soft)); color: var(--gk-ink, var(--ink)); font-family: inherit; font-size: var(--cy-type-section-title); line-height: 1; } /* ds-ok 原型 14 / 80 / 48px / 20px */
+.ac__name { font-family: inherit; font-size: var(--cy-type-card-title); letter-spacing: normal; } /* ds-ok 原型 17px/600 */
+.ac__role { margin: 4rpx 0 19rpx; font-family: inherit; font-size: var(--cy-type-label); line-height: 1.4; color: var(--gk-mute, var(--sub)); } /* ds-ok 原型 12.5px */
+.ac__testi { margin-top: 12rpx; padding: 15rpx 23rpx; border-left: 6rpx solid var(--gk-hi, var(--accent)); background: rgba(127, 127, 127, .12); font-family: inherit; font-size: var(--cy-type-body); } /* ds-ok 原型 8px 12px / 3px / 14px */
+.ac__ctl { left: 27rpx; right: 19rpx; bottom: 19rpx; }               /* ds-ok 原型 14 / 10 / 10px */
+.ac__dot { background: rgba(127, 127, 127, .5); }                    /* ds-ok 原型 .mg-ac__dots i */
+.ac__dot.is-on { background: var(--gk-ink, var(--ink)); }
+.ac__arrow { width: 88rpx; height: 88rpx; clip-path: none; background: var(--gk-ink, var(--ink)); color: var(--gk-on, var(--bg)); transition: transform var(--liq-out, .5s cubic-bezier(.3, 2, .45, 1)); } /* 原型 .mg-ac__arrow:墨色圆钮 */
+.ac__arrow.ac__arrow--press { transform: scale(.93, .9); transition: transform var(--liq-in, .14s cubic-bezier(.2, .8, .3, 1)); }
+/* 底栏两颗(原型 .acts .sbtn2):50px 胶囊、间距 10px、上 14px;「再想想」控件底,「指认 X」高亮底宽 1.4 份 */
+.ac__bar { gap: 19rpx; margin-top: var(--pk-btn-mt, 27rpx); }
+.ac__ghost, .ac__bar .ac__go { height: 96rpx; min-height: 88rpx; padding: 0 23rpx; border: 0; border-radius: var(--gk-btn-r, 48rpx); font-size: var(--cy-type-body); box-shadow: none; transition: transform var(--liq-out, .5s cubic-bezier(.3, 2, .45, 1)); } /* ds-ok 原型 50px / 14px */
+.ac__ghost { background: var(--gk-tile, rgba(127, 127, 127, .14)); color: var(--gk-ink, var(--ink)); font-weight: 600; box-shadow: inset 0 2rpx 0 rgba(255, 255, 255, .08); } /* ds-ok 原型 .sbtn2 */
+.ac__bar .ac__go { background: var(--gk-hi, #FFF); color: var(--gk-on, #111114); font-weight: 700; box-shadow: var(--gk-sel-sh, none); } /* ds-ok 无外观兜底 */
+.ac__ghost.ac__liq--press, .ac__bar .ac__go.ac__liq--press, .ac-cf__text.ac__liq--press { transform: scale(.93, .9); transition: transform var(--liq-in, .14s cubic-bezier(.2, .8, .3, 1)); }
+.ac-cf__btn.ac__liq--press, .ac-cf__ghost.ac__liq--press, .ac__end.is-on .ac__end-btn.ac__liq--press { transform: scale(.975, .96); transition: transform var(--liq-in, .14s cubic-bezier(.2, .8, .3, 1)); } /* 宽控件(>200px)挤得浅 */
+.ac-cf__text { transition: transform var(--liq-out, .5s cubic-bezier(.3, 2, .45, 1)); }
+/* 结论(原型 .mg-ac__end):112px 点阵记号、30px/900 大字(对错都是墨色)、15px 结局段、继续 */
+.ac__end { padding: 0 27rpx; color: var(--gk-ink, var(--ink)); }     /* ds-ok 原型 14px */
+.ac--inline .ac__end { min-height: 865rpx; border-radius: 0; clip-path: none; background: transparent; } /* ds-ok 原型 450px,卡面透出来 */
+.ac__mk { width: 215rpx; height: 215rpx; }                           /* ds-ok 原型 mark(ok,112) */
+.ac__mk-i { display: block; width: 108rpx; height: 108rpx; transform: scale(1.99); transform-origin: 0 0; } /* 56px 记号放大到 112px,点阵格子跟着放大(原型 cell = s/18) */
+.ac__vt { font-family: inherit; font-size: var(--cy-type-page-title); font-weight: 900; letter-spacing: 4rpx; color: var(--gk-ink, var(--ink)); } /* ds-ok 原型 30px / 2px */
+.ac__end--bad .ac__vt { color: var(--gk-ink, var(--ink)); }          /* 原型:失败的大字也是墨色,红在 ✗ 上 */
+.ac__vs { margin-top: 23rpx; max-width: 577rpx; font-family: inherit; font-size: var(--cy-type-body); color: var(--gk-mute, var(--sub)); } /* ds-ok 原型 12px / 300px / 15px */
+.ac__vb { align-self: stretch; margin-top: 54rpx; opacity: 0; transform: translateY(38rpx); transition: opacity .6s cubic-bezier(.16, 1, .3, 1) 1.3s, transform .6s cubic-bezier(.16, 1, .3, 1) 1.3s; } /* ds-ok 原型 .mg-ac__vb 28px;1.3s 后升起 */
+.ac__end.is-on .ac__vb { opacity: 1; transform: none; }
+.ac__vb .ac__end-btn { height: 96rpx; margin-top: 0; opacity: 1; transform: none; border-radius: var(--gk-btn-r, 48rpx); clip-path: none; background: var(--gk-hi, #FFF); color: var(--gk-on, #111114); box-shadow: var(--gk-sel-sh, none); font-size: var(--cy-type-body); font-weight: 700; transition: transform var(--liq-out, .5s cubic-bezier(.3, 2, .45, 1)); } /* ds-ok 原型 .sbtn2.pri 50px;无外观兜底 */
+/* 居中弹窗(原型 .mg-popw / .mg-pop):罩 50% 黑 .3s;面板只淡入 .2s,不缩放、不位移、没有描边 */
+.ac-cf__mask { background: rgba(0, 0, 0, .5); transition: opacity .3s; } /* ds-ok 原型 .mg-popw.on */
+.ac-cf__panel { padding: 38rpx 35rpx 31rpx; border: 0; border-radius: 54rpx; clip-path: none; box-shadow: 0 46rpx 92rpx rgba(0, 0, 0, .4); overflow-y: auto; transform: none; transition: opacity .2s; } /* ds-ok 原型 20 18 16 / 28px / 0 24 48 */
+.ac-cf__ava { width: 123rpx; height: 123rpx; margin-bottom: 19rpx; background: rgba(127, 127, 127, .2); font-family: inherit; font-size: var(--cy-type-sheet-title); font-weight: 700; line-height: 1; } /* ds-ok 原型 64px / 26px */
+.ac-cf__title { font-family: inherit; font-size: var(--cy-type-sheet-title); font-weight: 800; letter-spacing: normal; } /* ds-ok 原型 22px */
+.ac-cf__sub { margin-top: 12rpx; font-family: inherit; font-size: var(--cy-type-body); color: var(--gk-mute, var(--cy-comp-sheet-player-text-secondary)); }
+.ac-cf__btn, .ac-cf__ghost { flex: none; height: 96rpx; margin-top: 27rpx; border: 0; border-radius: var(--gk-btn-r, 48rpx); clip-path: none; font-size: var(--cy-type-body); letter-spacing: 0; transition: transform var(--liq-out, .5s cubic-bezier(.3, 2, .45, 1)); } /* ds-ok 原型 .mg-pop .sbtn2 14px / 50px */
+.ac-cf__btn { background: var(--gk-hi, #FFF); color: var(--gk-on, #111114); font-weight: 700; } /* ds-ok 无外观兜底 */
+.ac-cf__ghost { background: var(--gk-tile, rgba(127, 127, 127, .14)); color: var(--gk-ink, var(--ink)); font-weight: 600; } /* ds-ok 原型 .sbtn2 */
+.ac-cf__text { min-height: 88rpx; margin-top: 4rpx; padding: 0 35rpx; font-size: var(--cy-type-body); color: var(--gk-mute, var(--sub)); }
+.ac-cl__h { margin-bottom: 19rpx; font-family: inherit; font-size: var(--cy-type-section-title); font-weight: 700; letter-spacing: normal; line-height: 1.3; } /* ds-ok 原型 18px */
+.ac-cl__img { height: 308rpx; border-radius: 31rpx; }                /* ds-ok 原型 160px / 16px */
+.ac-cl__t { margin-top: 23rpx; font-family: inherit; font-size: var(--cy-type-card-title); line-height: 1.4; } /* ds-ok 原型 16px */
+.ac-cl__p { margin-top: 12rpx; font-family: inherit; font-size: var(--cy-type-body); color: var(--gk-mute, var(--sub)); }
+.ac--reduced .ac__pin, .ac--reduced .ac__arrow, .ac--reduced .ac__ghost, .ac--reduced .ac__go, .ac--reduced .ac__vb, .ac--reduced .ac__end-btn { transition: none; }
+.ac--reduced .ac__vb { opacity: 1; transform: none; }

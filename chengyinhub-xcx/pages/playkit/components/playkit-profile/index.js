@@ -19,6 +19,13 @@ function answered(q, form) {
     : value.length <= (q.maxLength || 12);
 }
 
+/** 原型 gameApi:判对 = 彩色抖点波(台面 ring(false)),判错 = 红波(台面 nudge());波由台面画,这里只报一声 */
+function stageWave(comp, bad) {
+  const stage = typeof comp.selectComponent === 'function' ? comp.selectComponent('#cy-play-stage') : null;
+  if (!stage) return;
+  if (bad) { if (stage.nudge) stage.nudge(); } else if (stage.ring) stage.ring(false);
+}
+
 Component({
   behaviors: [reducedMotionBehavior],
   properties: {
@@ -83,6 +90,7 @@ Component({
         const opt = first && first.kind === 'pick' ? (first.options || []).find(o => o.key === form[first.key]) : null;
         const a = first ? (opt ? (opt.label || opt.key) : form[first.key]) : '';
         gkResult.ok(this, '档案已建好，后面的故事会用到它', { silent: !this._submitted, won: '建档' + (a ? ' · ' + a : '') });
+        if (this._submitted) stageWave(this, false);
       }
       else if (this.data.gres && this.data.gres.ok) gkResult.reset(this);
       this._submitted = false;
@@ -144,7 +152,7 @@ Component({
     /** 「建档」:缺一项 → 原型 api.bad('每一项都填一下');齐了只报原始输入,加成与落档都在服务端 */
     onSubmit() {
       if (this.data.done) return;
-      if (!this._complete(this.data.form)) { gkResult.bad(this, '每一项都填一下'); return; }
+      if (!this._complete(this.data.form)) { gkResult.bad(this, '每一项都填一下'); stageWave(this, true); return; }
       // 档案提交不可撤销 —— 与作答同一档触感
       motion.haptic({ reducedMotion: this.data.reducedMotion, type: 'medium' });
       this._submitted = true;

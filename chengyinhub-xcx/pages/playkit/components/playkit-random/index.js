@@ -42,6 +42,13 @@ function fanOf(deck, preview, active) {
   return out;
 }
 
+/** 原型 gameApi:判对 = 彩色抖点波(台面 ring(false)),判错 = 红波(台面 nudge());波由台面画,这里只报一声 */
+function stageWave(comp, bad) {
+  const stage = typeof comp.selectComponent === 'function' ? comp.selectComponent('#cy-play-stage') : null;
+  if (!stage) return;
+  if (bad) { if (stage.nudge) stage.nudge(); } else if (stage.ring) stage.ring(false);
+}
+
 Component({
   behaviors: [reducedMotionBehavior],
   properties: {
@@ -125,6 +132,7 @@ Component({
       const more = !this._preview && (this._deck || []).some((c) => c.opened === false);
       this.setData({ more });
       gkResult.ok(this, OK_TEXT, { silent });
+      if (!silent) stageWave(this, false);
     },
 
     /** 扇面:可见的牌带位置类 dk__card--l / c / r(两张时 l2 / r2),其余不渲染;

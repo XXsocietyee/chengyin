@@ -5,7 +5,7 @@
 <!-- ⚠️ --pk-top 必须把顶上这两行(限时条 / 还能错)算进去。原型里它们是 `flex:none`
      排在流里、天然把内容顶下去(见 .tlimit);我们为了让各屏自己刷底色做成了绝对定位,
      那就得手动让位 —— 2026-09-16 实证:限时条接通那天起,它正好压在题干上。 -->
-<view class="st st-tapsurface gk-skin {{gkLook}} {{card ? 'gk-card' : ''}} {{reducedMotion ? 'pk--reduced' : ''}} skin-{{skin || 'none'}} {{verdict ? 'st--verdict' : ''}} {{flash ? 'st--flash' : ''}}" wx:if="{{show}}" bindtap="onStageTap" hover-class="none" style="--pk-top:{{contentTop}}px;--pe-go:{{peGo}};--pe-on:{{peOn}}">
+<view class="st st-tapsurface gk-skin {{gkLook}} {{card ? 'gk-card' : ''}} {{gkInl ? 'gk-inl' : ''}} {{reducedMotion ? 'pk--reduced' : ''}} skin-{{skin || 'none'}} {{verdict ? 'st--verdict' : ''}} {{chroma ? 'gk-chroma gk-chroma--' + chroma : ''}}" wx:if="{{show}}" bindtap="onStageTap" bindtouchstart="onPressAt" hover-class="none" style="--pk-top:{{contentTop}}px;--pe-go:{{peGo}};--pe-on:{{peOn}}">
   <view class="st__back" style="top:{{topPad + 12}}px" catchtap="onBack"
         aria-role="button" aria-label="退出这个玩法"
         hover-class="st__press" hover-stay-time="80"><cy-icon name="back" size="40" /></view>
@@ -42,13 +42,14 @@
   <view class="gk-k" wx:if="{{card && cardLabel}}">{{cardLabel}}</view>
   <view wx:if="{{card && cardKind}}" class="gk-badge gk-badge--card gk-badge--{{cardKind}} {{verdict === 'win' || doneTap ? 'gk-badge--done' : ''}} {{reducedMotion ? 'pk--reduced' : ''}}" aria-hidden="true"><view class="gk-badge__i"></view></view>
   <view class="st__body"><slot></slot></view>
+  <!-- 判定那一下(2026-12-08 原型 dither.js):抖点波画在整块上(对 = 彩色从按下处扫出,错 = 全红更快),卡框里外加一圈 .dring;判对 750ms 后卡边一圈绿(gkFlash) -->
+  <canvas wx:if="{{waveOn}}" type="2d" class="gk-wave" aria-hidden="true"></canvas>
   <view wx:if="{{card}}" class="gk-ring {{ringBad ? 'gk-ring--bad' : ''}} {{ringOn ? 'gk-ring--on' : ''}}" aria-hidden="true"></view>
+  <view wx:if="{{card}}" class="gk-wonflash {{wonFlash ? 'gk-wonflash--on' : ''}}" aria-hidden="true"></view>
 
   <cy-play-countin show="{{countingIn}}" bind:done="onCountedIn" />
   <cy-play-calibrate show="{{calibrating}}" label="{{calibrateLabel}}" ms="{{calibrateMs}}"
                      bind:tick="onCalibrateTick" bind:done="onCalibrated" />
-  <!-- 答错一下淡红闪(nudge);2026-11-24 业主:不要整屏抖动,轻轻闪一下红可以 -->
-  <view class="st__flash" aria-hidden="true"></view>
   <view class="st__cue" wx:if="{{doneTap && !verdict}}" aria-hidden="true">轻点任意处继续</view>
   <cy-play-verdict show="{{verdict !== ''}}" kind="{{verdict}}" neutral="{{verdictNeutral}}"
                    timed-out="{{timedOut}}" text="{{verdictText}}" />

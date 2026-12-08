@@ -10,14 +10,14 @@
       <view class="ma__lines" aria-hidden="true">
         <view class="ma__line ma__c{{item.c}} {{verdict === 'ok' ? 'is-right' : ''}} {{item.fresh ? 'is-new' : ''}}"
               wx:for="{{lines}}" wx:key="key"
-              style="left:{{item.x}}px;top:{{item.y}}px;width:{{item.len}}px;transform:translateY(-50%) rotate({{item.deg}}deg) scaleX({{item.fresh ? 0 : 1}})"></view>
+              style="left:{{item.bx}}px;top:{{item.by}}px;width:{{item.bw}}px;height:{{item.bh}}px;-webkit-mask-image:url({{item.mask}});mask-image:url({{item.mask}});transform:scaleX({{item.fresh ? 0 : 1}})"></view>
       </view>
       <view class="ma__col">
         <view class="ma__card {{selected === item.id && selectedSide !== 'r' ? 'is-sel' : ''}} {{item.badge ? 'is-paired' : ''}} pe pe--left"
              
               wx:for="{{leftRows}}" wx:key="id" data-id="{{item.id}}" bindtap="onTapLeft"
               aria-role="button" aria-label="左侧条目：{{item.label}}{{item.badge ? '，已连第 ' + item.badge + ' 条，点一下解开' : ''}}"
-              hover-class="ma__press" hover-stay-time="80">
+              hover-class="ma__card--press" hover-stay-time="80">
           <view class="ma__t">{{item.label}}</view>
           <!-- 整体通过才变绿(那意味着每条都在答案里);判错不逐条标红 —— 服务端不给逐条对错 -->
           <view class="ma__anchor ma__anchor--l {{item.badge ? 'ma__c' + ((item.badge - 1) % 6) : ''}} {{verdict === 'ok' && item.badge ? 'is-right' : ''}}" data-key="l:{{item.id}}"></view>
@@ -29,7 +29,7 @@
              
               wx:for="{{rightRows}}" wx:key="id" data-id="{{item.id}}" bindtap="onTapRight"
               aria-role="button" aria-label="右侧条目：{{item.label}}{{item.badge ? '，已连第 ' + item.badge + ' 条，点一下解开' : ''}}"
-              hover-class="ma__press" hover-stay-time="80">
+              hover-class="ma__card--press" hover-stay-time="80">
           <view class="ma__anchor ma__anchor--r {{item.badge ? 'ma__c' + ((item.badge - 1) % 6) : ''}} {{verdict === 'ok' && item.badge ? 'is-right' : ''}}" data-key="r:{{item.id}}"></view>
           <view class="ma__t">{{item.label}}</view>
         </view>
@@ -37,9 +37,9 @@
     </view>
 
     <!-- 2026-12-07 原型 gres:56px 点阵 ✓ / ✗ 在上,一句话在下 -->
-    <cy-gk-mark wx:if="{{verdict}}" class="ma__fb-m" ok="{{verdict === 'ok'}}" size="big" seq="{{attempts}}" />
-    <view class="ma__fb {{verdict === 'ok' ? 'is-ok' : 'is-no'}}" wx:if="{{verdict}}">
-      {{verdict === 'ok' ? '全连对了' : '还有没连对的，点一下解开重连'}}
+    <cy-gk-mark wx:if="{{verdict}}" class="ma__fb-m {{fbFade ? 'is-fade' : ''}}" ok="{{verdict === 'ok'}}" size="big" seq="{{attempts}}" />
+    <view class="ma__fb {{verdict === 'ok' ? 'is-ok' : 'is-no'}} {{fbFade ? 'is-fade' : ''}}" wx:if="{{verdict}}">
+      {{verdict === 'ok' ? '全部连对' : '还有没连对的，点一下解开重连'}}
     </view>
     <view class="pk-cd" wx:if="{{cooldownLeft > 0}}" aria-live="polite">
       <text class="pk-cd__t">线索核对冷却中，{{cooldownLeft}} 秒后可再次提交</text>

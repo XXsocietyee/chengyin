@@ -5,7 +5,11 @@
    ⚠️ 不新增 @keyframes(仓内只减不增):点阵、上移都由 canvas 逐帧画,转圈由 setData 转角度。 */
 /* 整屏,不是弹窗(9-24 用户定):底色铺满到状态栏;内容区 .oc__sheet 从胶囊下面开始,不越过微信导航栏 */
 .oc { position: fixed; left: 0; top: 0; right: 0; bottom: 0; z-index: calc(var(--cy-z-modal) - 1); /* 单独同意等居中弹窗要压在取景层上(实走 A12) */ background: var(--cy-color-bg-surface-subtle); }
-.oc__sheet { position: absolute; left: 0; right: 0; bottom: 0; overflow: hidden; background: var(--cy-color-bg-surface-subtle); }
+/* 取景 / 拍下 / 等判:整屏压成原型的深夜蓝(.pvpop.on);揭晓与信息态仍是面板底(那几屏的字读主题色) */
+.oc__dim { position: absolute; left: 0; top: 0; right: 0; bottom: 0; background: rgba(6, 8, 18, .9); opacity: 0; transition: opacity .35s ease; pointer-events: none; } /* ds-ok 原型 .pvpop.on 压暗 rgba(6,8,18,.9) */
+.oc__dim.is-on { opacity: 1; }
+.oc--reduced .oc__dim { transition: none; }
+.oc__sheet { position: absolute; left: 0; right: 0; bottom: 0; overflow: hidden; }
 .oc__stage { position: absolute; left: 0; top: 0; width: 100%; height: 100%; z-index: 2; pointer-events: none; }
 
 /* 揭晓 / 信息态的标题 */
@@ -21,7 +25,15 @@
 .oc { --gk-mark-ok: #34C759; --gk-mark-no: #FF3B30; --gk-mark-ink: #FFFFFF; } /* ds-ok 同 gk-kit.wxss .gk 定义 */
 .oc__vf { position: absolute; left: 27rpx; right: 27rpx; top: 16rpx; height: min(56vh, 904rpx);
   border-radius: var(--oc-vf-r); overflow: hidden; background: var(--cy-comp-crop-stage-bg); z-index: 1;
-  box-shadow: 0 48rpx 140rpx rgba(0, 0, 0, .5); } /* ds-ok 原型 .pvpop__card 卡影 */
+  box-shadow: 0 46rpx 135rpx rgba(0, 0, 0, .5); /* ds-ok 原型 .pvpop__card 卡影 0 24px 70px */
+  transform: translate3d(0, -105%, 0); }
+/* 进场:取景卡从上面落下(原型 spring2 刚度 210 / 阻尼 19,阻尼比 .66 → 过冲约 6% 后停稳;这里用一条带过冲的贝塞尔,不加关键帧) */
+.oc__vf.is-in { transform: none; transition: transform .52s cubic-bezier(.26, 1.28, .46, 1); }
+.oc--reduced .oc__vf { transform: none; transition: none; }
+/* 拍下那一下:照片过曝 + 放大 1.08,再落回(原型 pvSnap .45s cubic-bezier(.2,.9,.3,1.2));起点类挂一拍就摘,落回走过渡 */
+.oc__shot { transition: filter .45s cubic-bezier(.2, .9, .3, 1.2), transform .45s cubic-bezier(.2, .9, .3, 1.2), opacity .2s ease; }
+.oc__shot.is-snap { filter: brightness(2.2); transform: scale(1.08); transition: none; }
+.oc--reduced .oc__shot { transition: none; }
 .oc__live { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
 .oc__live.is-dim { opacity: 0.45; }
 .oc__live--off { display: flex; align-items: center; justify-content: center; padding: 0 64rpx; box-sizing: border-box;
@@ -39,22 +51,37 @@
   display: flex; align-items: center; justify-content: center; background: rgba(0, 0, 0, .42); color: var(--cy-color-action-primary-fg-on-dark); } /* ds-ok 原型 .pvpop__x 底 */
 
 /* 卡下一句(原型 .pvpop__box .sub:14px、居中、白 .92) */
-.oc__req { position: absolute; left: 42rpx; right: 42rpx; top: calc(16rpx + min(56vh, 904rpx) + 32rpx); z-index: 3; text-align: center;
-  font-size: var(--cy-type-body); line-height: 1.55; color: var(--cy-color-text-secondary); }
+/* 取景 / 拍下时这句贴在底栏上方 14px(原型 .pvpop__box .sub:margin 0 0 14px,白 .82);没过 / 收尾的理由照旧在卡下 */
+.oc__req { position: absolute; left: 42rpx; right: 42rpx; bottom: calc(env(safe-area-inset-bottom) + 54rpx + 162rpx + 27rpx); z-index: 3; text-align: center;
+  font-size: var(--cy-type-body); line-height: 1.55; color: rgba(255, 255, 255, .82); } /* ds-ok 原型 .pvpop__box .sub 白 .82,压在 rgba(6,8,18,.9) 上 */
+.oc__req--why { bottom: auto; top: calc(16rpx + min(56vh, 904rpx) + 32rpx); color: var(--cy-color-text-secondary); }
 
-/* 底栏(原型 .pv__bar:三栏,左链接 · 中 72px 快门) */
+/* 底栏(原型 .pv__bar:grid 1fr auto 1fr · 间距 10px · 最小高 84px;左右各一条下划线链接,中间 72px 快门 / 「提交」) */
 .oc__bar { position: absolute; left: 42rpx; right: 42rpx; bottom: calc(env(safe-area-inset-bottom) + 54rpx); min-height: 162rpx; z-index: 3;
-  display: flex; align-items: center; justify-content: space-between; }
-.oc__bar-cell { flex: 1; }
-.oc__shutter { flex: none; }
+  display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 19rpx; }
+.oc__bar-cell { display: flex; justify-content: flex-start; min-width: 0; }
+.oc__bar-cell--r { justify-content: flex-end; }
+.oc__bar--one { display: flex; }
 .oc__bar--one > .sbtn2 { flex: 1; }
-.oc__lnk { min-height: 88rpx; display: flex; align-items: center; font-size: var(--cy-type-label); font-weight: 600; color: var(--cy-color-text-primary);
+.oc__lnk { box-sizing: border-box; min-height: 88rpx; padding: 0 12rpx; display: flex; align-items: center; font-size: var(--cy-type-body); font-weight: 600; line-height: 1; color: var(--cy-color-text-primary);
   text-decoration: underline; text-underline-offset: 6rpx; }
-.oc__shutter { width: 138rpx; height: 138rpx; border-radius: 50%; box-sizing: border-box; box-shadow: inset 0 0 0 8rpx var(--cy-color-text-primary);
-  display: flex; align-items: center; justify-content: center; }
+.oc__bar--cam .oc__lnk { color: rgba(255, 255, 255, .88); } /* ds-ok 原型 .pv__bar .lnk 白 .88,压在深夜蓝上 */
+/* 拍下后的两颗(原型 .pv__bar .sbtn2:重拍 76px 宽 · 提交 ≥132px · 15.5px 字) */
+.oc__bar .sbtn2 { font-size: var(--cy-type-card-title); transition: transform var(--liq-out, .5s cubic-bezier(.3, 2, .45, 1)), opacity .2s ease; } /* 原型 15.5px,接全站 16px 档(偏差 ≤1px) */
+.oc__again { width: 146rpx; padding: 0; }
+.oc__go { min-width: 254rpx; }
+.oc__btn--press { transform: scale(.93, .9); transition: transform var(--liq-in, .14s cubic-bezier(.2, .8, .3, 1)); }
+.oc__shutter { flex: none; width: 138rpx; height: 138rpx; border-radius: 50%; box-sizing: border-box; box-shadow: inset 0 0 0 8rpx var(--cy-color-text-primary);
+  display: flex; align-items: center; justify-content: center; transition: transform var(--liq-out, .5s cubic-bezier(.3, 2, .45, 1)); }
+.oc__shutter--press { transform: scale(.93, .9); transition: transform var(--liq-in, .14s cubic-bezier(.2, .8, .3, 1)); }
 .oc__shutter-in { width: 108rpx; height: 108rpx; border-radius: 50%; background: var(--cy-color-text-primary); transition: transform 0.12s; }
+.oc__bar--cam .oc__shutter { box-shadow: inset 0 0 0 8rpx #fff; } /* ds-ok 原型快门 4px 白环 */
+.oc__bar--cam .oc__shutter-in { background: #fff; } /* ds-ok 原型快门白芯 56px */
 .oc__shutter.is-busy .oc__shutter-in { transform: scale(0.86); opacity: 0.6; }
 .oc--press { opacity: 0.7; }
+.oc--reduced .oc__bar .sbtn2, .oc--reduced .oc__shutter { transition: none; }
+.oc--reduced .oc__btn--press, .oc--reduced .oc__shutter--press { transform: none; }
+.gres__m { margin: 8rpx 0 19rpx; } /* ds-ok 原型 .gmark--d 4px 0 10px */
 
 /* 绿色液体扫屏(原型 .gwash,与拍照审核同一层):整屏盖层、不挡点击;涨的位移由 utils/wxs/wash.wxs 逐帧写 transform */
 .pcw { position: fixed; left: 0; top: 0; width: 100%; height: 100vh; z-index: var(--cy-z-modal); pointer-events: none; overflow: hidden; opacity: 0; }

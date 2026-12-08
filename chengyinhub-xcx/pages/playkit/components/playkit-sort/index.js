@@ -62,6 +62,7 @@ Component({
     submitting: false,
     cooldownLeft: 0,
     cooldownPct: 0,
+    fbFade: false,      // 判错那句 2.2s 后淡掉(原型 api.bad)
   },
   observers: {
     failureSeq: function (value) {
@@ -87,7 +88,11 @@ Component({
       if (!(attempts > 0)) return;
       const verdict = passed ? 'ok' : 'no';
       if (passed && this._configSignature && this._submittedOrder) passedOrders[this._configSignature] = this._submittedOrder;
-      if (verdict !== this.data.verdict || this.data.submitting) this.setData({ verdict, submitting: false });
+      const fresh = verdict !== this.data.verdict || this.data.submitting;
+      if (fresh || this.data.fbFade) this.setData({ verdict, submitting: false, fbFade: false });
+      clearTimeout(this._fadeT);
+      // 原型 api.bad:那句话 2.2s 后淡掉;次数用完那句要留着
+      if (!passed && !this.data.finished) this._fadeT = setTimeout(() => { if (this.data.verdict === 'no') this.setData({ fbFade: true }); }, 2200);
       // 判错整列抖一下(原型 .phone.shake);不逐行标红 —— 服务端只给整体对错
       if (!passed) {
         const stage = this.selectComponent('#cy-play-stage');
@@ -96,10 +101,12 @@ Component({
       } else {
         clearCooldown(this);
         if (this.data.cooldownLeft) this.setData({ cooldownLeft: 0, cooldownPct: 0 });
+        // 判对:台面画一次彩色点阵波 + 彩虹圈(原型 api.ok → ditherWave);重进已通过的旧视图不再画
+        if (fresh && this._submittedOrder) { const stage = this.selectComponent('#cy-play-stage'); if (stage && stage.ring) stage.ring(false); }
       }
     },
   },
-  lifetimes: { detached() { clearCooldown(this); } },
+  lifetimes: { detached() { clearCooldown(this); clearTimeout(this._fadeT); } },
   methods: {
     _moveRow: moveRow,
 
@@ -113,7 +120,8 @@ Component({
       const rows = moveRow(this.data.rows, i, to);
       if (rows === this.data.rows) return;
       motion.haptic({ reducedMotion: this.data.reducedMotion, type: 'light' });
-      this.setData({ rows, verdict: '' });
+      clearTimeout(this._fadeT);
+      this.setData({ rows, verdict: '', fbFade: false });
     },
 
     onSubmit() {

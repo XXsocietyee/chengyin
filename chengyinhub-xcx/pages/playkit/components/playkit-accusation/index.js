@@ -61,6 +61,13 @@ Component({
   },
   data: { suspects: [], pins: [], cur: 0, outIdx: -1, inIdx: -1, confirmOpen: false, confirmText: '', cfOn: false, clueOpen: -1, illus: '', endOn: false, retryShown: '' },
   observers: {
+    // 指错(还能再指):那一行字升上来的同时台面过一次红色点阵波(原型 judge → badQuiet → api.bad)
+    wrongAttempt(value) {
+      if (!value || !this._submitted) return;
+      this._submitted = false;
+      const stage = this.selectComponent('#cy-play-stage');
+      if (stage && stage.nudge) stage.nudge();
+    },
     retryNote(value) {
       const retryShown = stripLeadingHandMark(value);
       if (retryShown !== this.data.retryShown) this.setData({ retryShown });
@@ -71,6 +78,12 @@ Component({
       const ending = !!show && (!!illus);
       this.setData({ illus });
       this._clearEnd();
+      // 刚交完的这一次才画判定波(原型 end():对 → api.ok 的彩色点阵波,错 → 红);重进旧结局不画
+      if (this._submitted && show && (illus === 'success' || illus === 'fail')) {
+        this._submitted = false;
+        const stage = this.selectComponent('#cy-play-stage');
+        if (stage) { if (illus === 'success') { if (stage.ring) stage.ring(false); } else if (stage.nudge) stage.nudge(); }
+      }
       if (!ending) { this.setData({ endOn: false }); return; }
       // 结果整屏:先落起点样式,两帧后再加 is-on 让标题 / 结局段 / 按钮依次升上来(减少动态效果直接终态)
       if (this.data.reducedMotion) { this.setData({ endOn: true }); return; }
@@ -144,6 +157,7 @@ Component({
       this._clearPop();
       this.setData({ confirmOpen: false, cfOn: false });
       motion.haptic({ reducedMotion: this.data.reducedMotion, type: 'medium' });
+      this._submitted = true;
       this.triggerEvent('submit', { optionId: pick.id });
     },
     noop() {},
