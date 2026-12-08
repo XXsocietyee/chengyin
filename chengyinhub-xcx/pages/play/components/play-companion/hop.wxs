@@ -1,8 +1,10 @@
 // 陪伴角色的 transform,只写视图层,不走 setData、不加关键帧。两段互不抢同一节点:
 //   · run:被戳的那一跳(原型 pet3d.js 的 hop / squash / shake,三根弹簧,刚度 300 / 阻尼 20),写在宿主自己身上。
 //     连戳第 n 下:1 跳 + 压扁;2 跳得更高 + 歪一下;3 以后摇头;5 以后只小跳。pokeKey 末三位(% 8)= 第几连戳。
-//   · pose:待机。猫眨眼 + 摇尾巴,大钟钟摆来回摆,邮差 / 爷爷 / 电表轻微上下并点头
-//     (原型 world.css 的 blink 4.6s、tail 2.4s、pend 1.6s、idle 3.2s、nod)。
+//   · pose:待机。猫眨眼 + 摇尾巴 + 右耳抖一下;大钟钟摆来回摆,时针 90s、分针 12s 空转(说话时分针 1.4s);
+//     电表针 2.6s 在 -40° 和 30° 之间来回(说话时 0.25s),说话时五根均衡条才按 0.2s 错开跳动。
+//     邮差 / 爷爷整张图轻微上下并点头(原型 world.css 的 blink 4.6s、tail 2.4s、ear 5s、pend 1.6s、
+//     spinH 12s/90s、needle 2.6s、eq 0.2s、idle 3.2s、nod)。没有嘴型。
 //     部件节点由页面叠好(figures.js 切出的矢量);这里只 setStyle(transform)。
 // 减少动态效果:什么都不动(换图和那句话照常)。小数写成 0.5,微信上传才编得过。
 // 宿主:<view class="cpn__actor" change:key="{{hop.run}}" key="{{pokeKey}}" change:pose="{{hop.pose}}" pose="{{info.kind}}" data-rm data-kind data-happy>
@@ -68,6 +70,34 @@ function pendDeg(t) {
   return -14 * Math.cos(Math.PI * t / 1.6);
 }
 
+/* ear:5s。0–90% 不动,93% 转到 12°,100% 回来(原型 ear 关键帧,段内线性,同 blink) */
+function earDeg(t) {
+  var cyc = 5;
+  var u = (t - Math.floor(t / cyc) * cyc) / cyc;
+  if (u < 0.9) return 0;
+  if (u < 0.93) return (u - 0.9) / 0.03 * 12;
+  return 12 - (u - 0.93) / 0.07 * 12;
+}
+
+/* 分针 12s、说话时 1.4s;时针始终 90s。linear,转满一圈 */
+function spinDeg(t, period) {
+  var u = t - Math.floor(t / period) * period;
+  return u / period * 360;
+}
+
+/* needle:2.6s 来回,-40° → 30°;说话时 0.25s。余弦对齐 pend 那种 ease-in-out alternate 的两端 */
+function needleDeg(t, period) {
+  return -5 - 35 * Math.cos(Math.PI * t / period);
+}
+
+/* eq:只在说话时。0.2s 来回 scaleY 0.3 ↔ 1.6;delay 之前保持 1(原型 fill-mode 是 none)。五根延迟 0 / 0.06 / 0.12 / 0.03 / 0 */
+var EQ_DELAY = [0, 0.06, 0.12, 0.03, 0];
+function eqScale(t, delay) {
+  if (t < delay) return 1;
+  var u = t - delay;
+  return 0.95 - 0.65 * Math.cos(Math.PI * u / 0.2);
+}
+
 /* idle 3.2s:中点上移 3px、略拉高;再叠 ±1.5° 当轻微点头(原型 nod 是 3°,说话才那么快) */
 function nodTf(t) {
   var phase = 2 * Math.PI * t / 3.2;
@@ -93,21 +123,47 @@ function idleTick(ins, owner) {
   var mode = rm ? 'rm' : kind + (happy ? ':h' : '');
   var tail = ins.selectComponent('.cpn__piv--tail');
   var eyes = ins.selectComponent('.cpn__piv--eyes');
+  var ear = ins.selectComponent('.cpn__piv--ear');
   var pend = ins.selectComponent('.cpn__piv--pend');
+  var handH = ins.selectComponent('.cpn__piv--hand-h');
+  var handM = ins.selectComponent('.cpn__piv--hand-m');
+  var needle = ins.selectComponent('.cpn__piv--needle');
+  var i;
+  var bar;
   if (mode !== st.mode) {
     st.mode = mode;
     clearTf(bob);
     clearTf(tail);
     clearTf(eyes);
+    clearTf(ear);
     clearTf(pend);
+    clearTf(handH);
+    clearTf(handM);
+    clearTf(needle);
+    for (i = 0; i < 5; i++) clearTf(ins.selectComponent('.cpn__piv--eq' + i));
   }
   if (!rm) {
     var t = (nowMs() - st.t0) / 1000;
     if (kind == 'cat') {
       if (tail) tail.setStyle({ transform: 'rotate(' + dec(tailDeg(t)) + 'deg)' });
       if (eyes) eyes.setStyle({ transform: 'scaleY(' + dec(blinkY(t)) + ')' });
+      if (ear) ear.setStyle({ transform: 'rotate(' + dec(earDeg(t)) + 'deg)' });
     } else if (kind == 'clock') {
       if (pend) pend.setStyle({ transform: 'rotate(' + dec(pendDeg(t)) + 'deg)' });
+      if (handH) handH.setStyle({ transform: 'rotate(' + dec(spinDeg(t, 90)) + 'deg)' });
+      if (handM) handM.setStyle({ transform: 'rotate(' + dec(spinDeg(t, happy ? 1.4 : 12)) + 'deg)' });
+    } else if (kind == 'meter') {
+      if (needle) {
+        needle.setStyle({ transform: 'rotate(' + dec(needleDeg(t, happy ? 0.25 : 2.6)) + 'deg)' });
+        if (happy) {
+          for (i = 0; i < 5; i++) {
+            bar = ins.selectComponent('.cpn__piv--eq' + i);
+            if (bar) bar.setStyle({ transform: 'scaleY(' + dec(eqScale(t, EQ_DELAY[i])) + ')' });
+          }
+        }
+      } else if (!happy) {
+        bob.setStyle({ transform: nodTf(t) });
+      }
     } else if (kind && !happy) {
       bob.setStyle({ transform: nodTf(t) });
     }

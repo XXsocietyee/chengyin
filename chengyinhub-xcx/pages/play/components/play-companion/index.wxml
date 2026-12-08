@@ -1,7 +1,7 @@
 <!-- 陪伴角色浮卡(原型 pet3d.js / character.js):一张浮卡,上面一句话气泡,中间是角色,点它会跳会回话,底下名字 + 「回到故事」。
      无描边(业主:弹层不要描边);点空白处收起。静帧两张(平常 / 开心)叠着同时加载,换姿势只切透明度,不闪。
-     待机:猫和大钟的静帧分不出眼睛 / 尾巴 / 钟摆,showParts 时改叠 figures.js 切好的矢量层(hop.wxs 只转这些层);
-     邮差、爷爷、电表整张图放在 cpn__bob 上轻微上下并点头。点一下仍换开心的静帧,跳在 cpn__actor 上,和待机不抢同一个 transform。 -->
+     待机:猫、大钟、电表在 showParts 时改叠 figures.js 切好的矢量层(hop.wxs 只转这些层:右耳在身体后,时分针和电表针在身体前)。
+     邮差、爷爷整张图放在 cpn__bob 上轻微上下并点头。点一下仍换开心的静帧,跳在 cpn__actor 上,和待机不抢同一个 transform。 -->
 <wxs module="hop" src="./hop.wxs" />
 <view wx:if="{{show && info}}" class="cpn" catchtouchmove="noop">
   <view class="cpn__scrim" bindtap="onClose" aria-role="button" aria-label="收起角色" hover-class="cpn__scrim--press" hover-stay-time="60"></view>
@@ -19,9 +19,18 @@
           </block>
           <view wx:if="{{showParts && parts}}" class="cpn__parts {{happy && !figure ? 'is-off' : ''}}" aria-hidden="true">
             <view wx:if="{{parts.tail}}" class="cpn__piv cpn__piv--tail"><image class="cpn__fig" src="{{parts.tail}}" mode="scaleToFill" /></view>
+            <view wx:if="{{parts.ear}}" class="cpn__piv cpn__piv--ear"><image class="cpn__fig" src="{{parts.ear}}" mode="scaleToFill" /></view>
             <image class="cpn__fig" src="{{parts.body}}" mode="scaleToFill" />
             <view wx:if="{{parts.eyes}}" class="cpn__piv cpn__piv--eyes"><image class="cpn__fig" src="{{parts.eyes}}" mode="scaleToFill" /></view>
+            <view wx:if="{{parts.handH}}" class="cpn__piv cpn__piv--hand-h"><image class="cpn__fig" src="{{parts.handH}}" mode="scaleToFill" /></view>
+            <view wx:if="{{parts.handM}}" class="cpn__piv cpn__piv--hand-m"><image class="cpn__fig" src="{{parts.handM}}" mode="scaleToFill" /></view>
             <view wx:if="{{parts.pend}}" class="cpn__piv cpn__piv--pend"><image class="cpn__fig" src="{{parts.pend}}" mode="scaleToFill" /></view>
+            <view wx:if="{{parts.needle}}" class="cpn__piv cpn__piv--needle"><image class="cpn__fig" src="{{parts.needle}}" mode="scaleToFill" /></view>
+            <view wx:if="{{parts.eq0}}" class="cpn__piv cpn__piv--eq0"><image class="cpn__fig" src="{{parts.eq0}}" mode="scaleToFill" /></view>
+            <view wx:if="{{parts.eq1}}" class="cpn__piv cpn__piv--eq1"><image class="cpn__fig" src="{{parts.eq1}}" mode="scaleToFill" /></view>
+            <view wx:if="{{parts.eq2}}" class="cpn__piv cpn__piv--eq2"><image class="cpn__fig" src="{{parts.eq2}}" mode="scaleToFill" /></view>
+            <view wx:if="{{parts.eq3}}" class="cpn__piv cpn__piv--eq3"><image class="cpn__fig" src="{{parts.eq3}}" mode="scaleToFill" /></view>
+            <view wx:if="{{parts.eq4}}" class="cpn__piv cpn__piv--eq4"><image class="cpn__fig" src="{{parts.eq4}}" mode="scaleToFill" /></view>
           </view>
         </view>
       </view>
