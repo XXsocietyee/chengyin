@@ -31,7 +31,9 @@ test('每种外观一道门:星尘三棱锥 / 城市站牌点阵 / 纸本折信 
   assert.deepEqual([1, 9, 10, 12, 20, 35].map(G.chineseNo), ['一', '九', '十', '十二', '二十', '三十五'])
   const wxml = read('pages/play/components/chapter-flip/index.wxml')
   assert.match(wxml, /class="cfp/)
-  assert.match(wxml, /fold__seal/)
+  // proto-gates-1208:原型 paper.js 的纸本门是毛笔竖写 + 白文石印(覆盖了 gates.js 的折信),所以不再有 fold__*
+  assert.match(wxml, /gp__seal/)
+  assert.doesNotMatch(wxml, /fold__/)
   assert.match(wxml, /class="fog/)
   assert.match(wxml, /class="bd /)
   assert.match(read('pages/play/components/chapter-flip/index.wxss'), /\.cf__knit \{[^}]*transform-origin: 50% 100%;/)
@@ -75,19 +77,34 @@ function inst(def, props) {
   return c
 }
 
-test('开场屏按外观分流:纸本写字 + 盖印,城市站牌,末世雾,圣诞针织面翻起后才出圆点;星尘转三棱锥', () => {
+test('开场屏按外观分流:纸本写字 + 盖印,城市站牌,末世雾,圣诞针织开场后接三棱锥;星尘转三棱锥', () => {
   const def = load()
   const paper = inst(def, { look: { style: 'PAPER', palette: 'RED' }, faces: [{}, {}, { label: '通关 · 外滩的信' }] })
   paper._v = 'brush'; paper._gateIntro(paper.data.info)
   assert.deepEqual(paper._brush.text, ['第', '三', '章'])
   assert.ok(paper._brush.seal, '石印画好了')
+  assert.deepEqual(paper.data.gp.chars.map((c) => c.d), [300, 820, 1340], '原型:第 i 字 300 + i·520ms 起写')
+  assert.deepEqual(paper.data.gp.seal.cols, [['外', '滩'], ['的', '信']], '白文四字两列,自右向左')
+  assert.equal(G.brushTimes(3).seal, 2060); assert.equal(G.captionAt('brush', 3), 2760, '原型:盖印 300+3·520+200,章首 +900')
   assert.equal(paper._brush.done, true, '减动效:直接写好')
   const city = inst(def, { look: { style: 'CYBER' } }); city._v = 'board'; city._gateIntro(city.data.info)
   assert.ok(city._board && city._board.pts.length > 10)
+  const ys = city.data.boardView.on.concat(city.data.boardView.ghost).map((p) => p.y)
+  assert.ok(Math.abs((Math.min(...ys) + Math.max(...ys)) / 2 - 310) < 0.6, '原型:点阵画布 top 120 高 380,中心 310px')
+  assert.ok(city.data.boardView.on.every((p) => p.dy >= 260 && p.dy <= 460 && Math.abs(p.dx) <= 30), '亮点从下方散点飞入')
   const fog = inst(def, { look: { style: 'SURVIVAL' } }); fog._v = 'fog'; fog._gateIntro(fog.data.info)
   assert.ok(fog._fog && fog._fog.pts.length > 0 && fog._fog.done)
-  const xmas = inst(def, { look: { style: 'STARDUST', palette: 'XMAS' } }); xmas._v = 'knit'; xmas._gateIntro(xmas.data.info)
-  assert.equal(xmas.data.knitIn, true); assert.ok(xmas.assembled && xmas.assembled.dots, '减动效:针织面直接在,圆点直接落位')
+  assert.match(fog.data.fogView.bg, /rgba\(\d+,\d+,\d+,\.9\)/, '原型:天色以 .9 盖在 gate__under 上')
+  assert.equal(G.fogSkyFor({ palette: 'RED' }, '')[0], '#7C98B6', '原型 weather.js:红 = 雨')
+  // proto-gates-1208:原型 xmStart = xmFlipUp(针织开场 + 标题卡 + 出发)→ chapterGate(星尘三棱锥);所以圣诞不再是「针织面 + 圆点章号」,第二章起直接三棱锥
+  const xmas = inst(def, { look: { style: 'STARDUST', palette: 'XMAS' }, info: { number: '01', title: '外滩' }, faces: [{}, { cover: 'c' }, { label: '通关 · 圣诞寻树 · 上海 · 南京西路' }] }); xmas._v = 'knit'; xmas._at = () => {}; xmas._toStart(false)
+  assert.equal(xmas._stage, 'knit'); assert.equal(xmas.data.knitIn, true)
+  assert.deepEqual([xmas.data.knit.title, xmas.data.knit.sub, xmas.data['knit.t']], ['圣诞寻树', '上海 · 南京西路', true], '减动效:针织面直接在,标题卡直接出')
+  assert.match(xmas.data.knit.band, /upload\/xfer-20261208\/gates\/xmas-knit-band\.jpg$/)
+  clearTimeout(xmas._knitAuto); xmas.onTap()
+  assert.equal(xmas._v, 'pyramid', '翻走以后接三棱锥门'); assert.ok(xmas.data.pyr && !xmas.assembled, '不再落圆点章号')
+  const xmas2 = inst(def, { look: { style: 'STARDUST', palette: 'XMAS' }, faces: [{ cover: 'p' }, { cover: 'c' }, { cover: 't' }] }); xmas2._v = 'knit'; xmas2._at = () => {}; xmas2._toStart(false)
+  assert.equal(xmas2.data.knit, null); assert.equal(xmas2._v, 'pyramid', '第三章:不再出开场,直接三棱锥')
   // xfer-gates:业主「和 HTML 一模一样」—— 星尘门是真 CSS 3D 三棱锥(原型 prism.js),不再是画布 2D 投影;转动交给 gate-prism.wxs
   const star = inst(def, { look: { style: 'STARDUST' }, faces: [{ cover: 'p' }, { cover: 'c' }, { cover: 't' }] }); star._v = 'pyramid'; star._showScene = () => { star.shown = true }; star._at = () => {}; star._gateIntro(star.data.info)
   assert.ok(!star.shown, '不再画画布三棱锥')
@@ -160,18 +177,18 @@ function view() {
 }
 const ry = (v) => Number(/rotateY\((-?[\d.]+)deg\)/.exec(v.card.style.transform)[1])
 
-test('card.wxs:进场 rotateY(-540) 用只过渡 transform 的弹簧曲线;轻点翻到背面;拖动按惯性落到最近一面;减动效直接到位;只写 transform / background-position', () => {
+test('card.wxs:进场从 rotateY(-540) 跑原型弹簧(k90 / c13)落到正面;轻点翻到背面;拖动按惯性落到最近一面;减动效直接到位;只写 transform / background-position', () => {
+  // proto-gates-1208:原型 finale.js 的进场是逐帧弹簧(过冲 ≈ +19°),不是一条 1s 贝塞尔;所以 .cfs__spin 那层 CSS 过渡退场,弹簧回到 card.wxs
   const css = read('pages/play/components/chapter-flip/index.wxss').replace(/\/\*[\s\S]*?\*\//g, '')
-  const spin = css.match(/\.cfs__spin \{[^}]*\}/)[0]
-  assert.match(spin, /transform:\s*rotateY\(-540deg\)/)
-  assert.match(spin, /transition:\s*transform\s+1s\s+cubic-bezier\(\.19,\s*2\.1,\s*\.2,\s*\.8\)/)
-  assert.doesNotMatch(spin, /transition:[^;]*opacity|transition:\s*all/)
-  assert.match(css, /\.cfs__wrap\.is-in \.cfs__spin \{[^}]*transform:\s*rotateY\(0deg\)/)
+  assert.doesNotMatch(css, /cfs__spin/)
+  assert.doesNotMatch(read('pages/play/components/chapter-flip/index.wxml'), /cfs__spin/)
   const clock = { t: 0 }, C = loadCard(clock), v = view()
   const run = (n) => { for (let i = 0; i < n && v.frames.length; i++) { clock.t += 16; v.frames.shift()() } }
   C.arm(true, false, v.ins, { getDataset: () => ({ rm: false }) })
-  assert.equal(ry(v), 0, '交互层停在正面,-540 在外层 CSS')
-  assert.equal(v.frames.length, 0, '进场不逐帧转')
+  assert.equal(ry(v), -540, '从 -540° 起')
+  let peak = -540; for (let i = 0; i < 200 && v.frames.length; i++) { clock.t += 16; v.frames.shift()(); peak = Math.max(peak, ry(v)) }
+  assert.ok(peak > 15 && peak < 23, '原型弹簧的过冲约 +19°,实际 ' + peak)
+  assert.equal(ry(v), 0, '停在正面'); assert.equal(v.frames.length, 0, '停稳后不再跑帧')
   const touch = (x) => ({ touches: [{ clientX: x, clientY: 300 }], currentTarget: { dataset: {} }, instance: { getBoundingClientRect: () => ({ left: 0, top: 0, width: 300, height: 420 }) } })
   C.start(touch(100), v.ins); C.end(touch(100), v.ins)
   assert.deepEqual(v.calls, ['onCardFlip'])

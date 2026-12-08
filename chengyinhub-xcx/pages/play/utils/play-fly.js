@@ -248,7 +248,7 @@ function methods() {
         card: {
           leg: true, a, b, meters, minutes, etaName: name.slice(0, 10),
           kicker: '第' + cn + '章 · 下一站', title: name, addr: String((nxt && nxt.address) || '').slice(0, 30),
-          go: '开始第' + cn + '章',
+          go: '开始第' + cn + '章', nav: nll ? { lng: nll.lng, lat: nll.lat, name: name, address: String((nxt && nxt.address) || '') } : null,   /* 原型路线卡的「腾讯地图」 */
         },
       } });
       return true;

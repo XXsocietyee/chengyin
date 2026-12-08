@@ -27,7 +27,7 @@ Component({
   },
   data: {
     attr: '\u00a9 OpenStreetMap 贡献者', persp: '', ready: false, segs: [], pins: [], start: null, flag: null, plane: '', vars: '', cam: '', lvN: 0, pinState: [], flagOn: false, cardOn: false, cardOut: false,
-    leg: false, legOn: false, etaM: 0, etaMin: 1, etaName: '', legKicker: '', legTitle: '', legAddr: '', legMinText: '', legMetersText: '', legGo: '',
+    leg: false, legOn: false, etaM: 0, etaMin: 1, etaName: '', legKicker: '', legTitle: '', legAddr: '', legMinText: '', legMetersText: '', legGo: '', legNav: false,
   },
   observers: {
     layout(L) { if (L && L.path && !this._L) this._build(L); },
@@ -58,7 +58,7 @@ Component({
       this.setData({
         persp: '--glowa:' + alpha(this.data.glow, 0.65), segs, pins, pinState: pins.map(() => ''), start: { x: S0.x, y: S0.y }, flag: { x: SN.x, y: SN.y }, plane: 'width:' + Math.round(L.W) + 'px;height:' + Math.round(L.H) + 'px', ready: true,
         leg, etaName: card.etaName || '', legKicker: card.kicker || '', legTitle: card.title || '', legAddr: card.addr || '',
-        legMinText: (card.minutes || 1) + ' 分', legMetersText: '步行 · ' + (card.meters || 0) + ' 米', legGo: card.go || '开始',
+        legMinText: (card.minutes || 1) + ' 分', legMetersText: '步行 · ' + (card.meters || 0) + ' 米', legGo: card.go || '开始', legNav: !!card.nav,
       }, () => {
         this._render(this._tl.frameAt(0));
         if (this._autoplay !== false) this.play();
@@ -97,6 +97,11 @@ Component({
       if (this._going) return; this._going = true;
       this.setData({ cardOut: true });
       setTimeout(() => this.triggerEvent('go'), 300);
+    },
+    /** 「腾讯地图」(原型 mpHandoff):有下一站坐标(card.nav = { lng, lat, name, address })才出这颗钮;直接打开位置,由微信地图接步行导航,卡片留着 */
+    onNav() {
+      const n = (this.data.card || {}).nav;
+      if (n && n.lng && n.lat) wx.openLocation({ longitude: Number(n.lng), latitude: Number(n.lat), name: n.name || '', address: n.address || '', scale: 17 });
     },
     _render(f) {
       const c = f.cam;
