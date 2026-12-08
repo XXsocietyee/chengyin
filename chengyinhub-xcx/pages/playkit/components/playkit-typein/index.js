@@ -271,7 +271,7 @@ Component({
       }, SUBMIT_WAIT_MS);
       const stage = this.selectComponent('#cy-play-stage');
       if (stage) stage._stopAll();
-      motion.haptic({ reducedMotion: this.data.reducedMotion, type: 'medium' });
+      // 交卷这一下不震(原型没有):判对 / 超时的触感在结果落下那一刻,由台面 win / fail 给
       this.triggerEvent('submit', {
         text: this.data.typed,
         elapsedMs: this._t0 ? Date.now() - this._t0 : 0,

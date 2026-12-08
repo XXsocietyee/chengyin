@@ -20,7 +20,7 @@ function host(props = {}) {
   function load(file) {
     let def;
     vm.runInNewContext(fs.readFileSync(path.join(ROOT, file + '.js'), 'utf8'), {
-      Component(value) { def = value; }, require: name => name.endsWith('/sensor-contract.js') ? require('../../pages/play/utils/sensor-contract.js') : name.endsWith('/gk-result.js') ? GK_RESULT : ({haptic() {}}), Math: math,
+      Component(value) { def = value; }, require: name => name.endsWith('/sensor-contract.js') ? require('../../pages/play/utils/sensor-contract.js') : name.endsWith('/gk-result.js') ? GK_RESULT : ({haptic() {}, ok() {}, bad() {} /* kitsB 1208:判对 / 判错触感收进 utils/judge-haptic.js */}), Math: math,
       Date: {now: () => now}, Number,
       setTimeout(fn, ms) { const t = {id:++nextId, fn, due:now + ms}; tasks.set(t.id,t); history.push(t); return t.id; },
       clearTimeout(id) { tasks.delete(id); }, clearInterval(id) { tasks.delete(id); },
@@ -103,9 +103,9 @@ for(const rounds of [1,2,3,5]) test(`normal ${rounds} round session: units, exac
     h.tap();assert.equal(h.component.data.unit,'');assert.equal(h.component.data.phase,'wait');
     h.tick(1400);assert.equal(h.component.data.unit,'');h.tick(values[i]);h.tap();
     assert.equal(h.component.data.unit,'毫秒');
-    if(i<rounds-1)assert.match(h.component.data.sub,new RegExp(`${i+1}/${rounds}`));
+    if(i<rounds-1)assert.match(h.component._sub,new RegExp(`${i+1}/${rounds}`));
   }
-  assert.equal(h.component.data.phase,'done');assert.match(h.component.data.sub,new RegExp(`${rounds} 轮`));
+  assert.equal(h.component.data.phase,'done');assert.match(h.component._sub,new RegExp(`${rounds} 轮`));
   const result=h.events.find(e=>e.name==='submit').detail;
   assert.deepEqual(Array.from(result.times),values);assert.equal(result.bestMs,Math.min(...values));assert.equal(result.passed,Math.min(...values)<=250);
   assert.deepEqual(Object.keys(result).sort(),['bestMs','passed','times']);
@@ -133,7 +133,7 @@ for(const kind of ['hide','close','false','detach']) test(`completed measurement
 test('show/rounds reconfiguration invalidates the old timer and uses the configured new round count',()=>{
   const h=host();h.tap();const old=h.history[0].fn;h.component.data.rounds=2;h.def.observers['show, rounds'].call(h.component,true,2);
   old();assert.equal(h.component.data.phase,'idle');h.measure(300);h.measure(280);
-  assert.match(h.component.data.sub,/2 轮/);assert.equal(count(h,'submit'),1);
+  assert.match(h.component._sub,/2 轮/);assert.equal(count(h,'submit'),1);
 });
 test('late stage verdict while hidden cannot report a local result',()=>{
   const h=phaseHost('go');h.interrupt('hide');h.stage.fail(false);assert.equal(count(h,'verdict'),0);assert.equal(count(h,'submit'),0);

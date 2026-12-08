@@ -12,6 +12,7 @@
 
 const reducedMotionBehavior = require('../../../../behaviors/reduced-motion.js');
 const motion = require('../../../../utils/motion.js');
+const judgeHaptic = require('../../utils/judge-haptic.js');
 const kitKind = require('../../utils/kit-kind.js');
 const ditherWave = require('../../utils/dither-wave.js');
 
@@ -340,7 +341,8 @@ Component({
       if (this._done) return;
       this._done = true;
       this._stopTick(); this._stopDeadline();
-      motion.haptic({ reducedMotion: this.data.reducedMotion, type: 'medium' });
+      // 判对的触感只此一处图案(原型 games.js:74 vibrate([15, 40, 25]) 一次):玩法自己的结果行随后还会震时传 noHaptic
+      if (!(opts && opts.noHaptic)) judgeHaptic.ok(this);
       this.setData({ verdict: 'win', verdictText: text || '', verdictNeutral: !!(opts && opts.neutral), timedOut: false });
       this.triggerEvent('verdict', { kind: 'win' });
     },
@@ -349,7 +351,7 @@ Component({
       if (this._done) return;
       this._done = true;
       this._stopTick(); this._stopDeadline();
-      motion.haptic({ reducedMotion: this.data.reducedMotion, type: 'medium' });
+      judgeHaptic.bad(this);   // 原型 games.js:77 vibrate(60) 一次
       this.setData({ verdict: 'fail', verdictText: '', timedOut: !!timedOut });
       this.triggerEvent('verdict', { kind: 'fail', timedOut: !!timedOut });
     },

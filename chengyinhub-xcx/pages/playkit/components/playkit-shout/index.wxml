@@ -21,7 +21,7 @@ module.exports = {
                calibrate-label="先听一下这儿有多吵" calibrate-ms="2000" self-result
                bind:back="onClose" bind:calibratetick="onSample" bind:calibrated="onCalibrated"
                bind:run="onRun" bind:verdict="onVerdict">
-  <view class="sh {{running && loud ? 'sh--on' : ''}} {{rm ? 'pk--reduced' : ''}}">
+  <view class="sh {{running && loud ? 'sh--on' : ''}} {{reducedMotion ? 'pk--reduced' : ''}}">
     <view class="sh__k pe pe--blur">喊一嗓子</view>
     <view wx:if="{{won}}" class="sh__won">{{won}}</view>
     <block wx:else>

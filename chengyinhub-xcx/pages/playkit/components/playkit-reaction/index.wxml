@@ -9,7 +9,7 @@
     <view class="rk__t">{{kicker || '屏幕一变色就点'}}</view>
     <view class="rx {{phase === 'go' ? 'rx--go' : ''}}" bindtap="onTap"
           hover-class="rx--press" hover-stay-time="60"
-          aria-role="button" aria-label="{{phase === 'wait' ? '等待变色，变色后立刻点' : phase === 'go' ? '现在点' : (big === '—' ? (phase === 'done' ? '这一局结束了' : '点一下开始') : big + unit + (sub ? '，' + sub : ''))}}">
+          aria-role="button" aria-label="{{phase === 'wait' ? '等待变色，变色后立刻点' : phase === 'go' ? '现在点' : (big === '—' ? (phase === 'done' ? '这一局结束了' : '点一下开始') : big + unit)}}">
       <text class="rx__big">{{big === '—' ? (phase === 'done' ? '这一局结束了' : '点一下开始') : big}}</text>
       <text wx:if="{{unit}}" class="rx__u">{{unit}}</text>
     </view>

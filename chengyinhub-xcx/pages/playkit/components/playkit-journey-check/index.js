@@ -9,6 +9,7 @@
 const reducedMotionBehavior = require('../../../../behaviors/reduced-motion.js');
 const replayMotionBehavior = require('../../behaviors/replay-motion.js');
 const motion = require('../../../../utils/motion.js');
+const judgeHaptic = require('../../utils/judge-haptic.js');
 const { createD20Renderer, PALETTE_FIELDS, playThud } = require('../../utils/d20-renderer.js');
 
 
@@ -172,7 +173,7 @@ Component({
       });
       if (r !== prev && (this.data.rolling || this.data.rerolling || this.data.settling)) this.setData({ rolling: false, rerolling: false, settling: false });
       // 结算回执刚到(原型 api.ok 的 ditherWave):卡框外亮一圈判定圈。重进页面看到的旧结算不亮;整屏那份没有卡框,台面自己不画
-      if (r && r.settled && prev && !prev.settled) { this._ring(); this._flash(); }
+      if (r && r.settled && prev && !prev.settled) { judgeHaptic.ok(this); this._ring(); this._flash(); }   // 原型 finish():成败都是 api.ok 的 [15,40,25]
       if (r && (r.settled || r.detailsHidden)) { this._destroyDie(); this.setData({ landed: true }); return; }   // 画布随 wx:if 卸掉,渲染器跟着停
       this._syncDie(r, fresh);
       this._armSettleBeat();
@@ -260,7 +261,8 @@ Component({
       const r = this.data.receipt;
       if (this._die && r) this._die.setGold(r.nat === 'CRIT');
       const fresh = !this.data.landed && r;
-      if (fresh) motion.haptic({ reducedMotion: this.data.reducedMotion, type: r.success ? 'medium' : 'heavy' });
+      // 落地不震(原型震在掷出去那一下);只有「没过线、还能花幸运值重掷」时一下重的(原型 dice3d.js:340 vibrate(40))
+      if (fresh && !r.success && canReroll(r)) motion.haptic({ reducedMotion: this.data.reducedMotion, type: 'heavy' });
       this.setData({ landed: true });
       if (fresh && !this.data.reducedMotion) {
         if (r.nat === 'FUMBLE') this._shudder();   // 原型:哆嗦的关键帧盖住压扁回弹,天然 1 只哆嗦
@@ -341,8 +343,7 @@ Component({
     onSettle() {
       if (this.data.unknown || this.data.loading || !this.data.receipt || this.data.receipt.settled || this.data.receipt.pending) return;
       if (this.data.r5 && !this.data.allowedActions.includes('SUBMIT_CHECK')) return;
-      motion.haptic({ reducedMotion: this.data.reducedMotion, type: 'medium' });
-      this._settleSent = true;
+      this._settleSent = true;   // 接受结果这一下不震:触感在结算回执落下时(原型 finish → api.ok)
       this.setData({ settling: true });
       this.triggerEvent('action', { action: 'settle' });
     },

@@ -49,6 +49,7 @@ function d20View(result, dc, modifier) {
 
 const reducedMotionBehavior = require('../../../../behaviors/reduced-motion.js');
 const motion = require('../../../../utils/motion.js');
+const judgeHaptic = require('../../utils/judge-haptic.js');
 const { createShakeDetector, holdAccelerometer } = require('../../utils/play-shake.js');
 const { createD20Renderer, createD6Renderer, PALETTE_FIELDS, playThud } = require('../../utils/d20-renderer.js');
 
@@ -323,7 +324,7 @@ Component({
     },
     /** 结果行:触感 + 勾 + 一句 + 「继续」,台面亮判定圈;内嵌 750ms 后收卡 */
     _result(line, sum) {
-      motion.haptic({ reducedMotion: this.data.reducedMotion, type: 'medium' });
+      judgeHaptic.ok(this);   // 原型 api.ok 的 [15,40,25]
       this.setData({ done: line });
       const stage = typeof this.selectComponent === 'function' ? this.selectComponent('#cy-play-stage') : null;
       if (stage && typeof stage.ring === 'function') stage.ring(false);
@@ -337,9 +338,8 @@ Component({
         if (flash) this._flashTimer = setTimeout(() => { this._flashTimer = null; this.setData({ flash: false }); }, FLASH_MS);
       }, WON_MS);
     },
-    /** 落定:触感 + 原型 thud(骰子压扁回弹)与 d3-pop(点数从上方落下);减少动态时只留触感 */
+    /** 落定(不震 —— 原型震在扔出去那一下 dice3d.js:317 / :373,落地只压扁):原型 thud(骰子压扁回弹)与 d3-pop(点数从上方落下);减少动态时只留触感 */
     _land(type, canvas) {
-      motion.haptic({ reducedMotion: this.data.reducedMotion, type: type || 'medium' });
       if (this.data.reducedMotion) return;
       // 骰子:弹簧(原型 k 300 / c 11)由 d20-renderer 采样成 this.animate 关键帧;没有 this.animate 才走 thud 类那一下
       const live = canvas === '#d20Canvas' ? this._d20 : this._d6;
@@ -377,7 +377,7 @@ Component({
       if (this.data.mode !== 'd20') this.setData({ throwing: true });
       if (this.data.mode === 'd20') {
         if (this.data.result || this.data.d20Rolling) return;
-        motion.haptic({ reducedMotion: this.data.reducedMotion, type: 'light' });   // 原型 throwNow():vibrate(20)
+        motion.haptic({ reducedMotion: this.data.reducedMotion, type: 'medium' });   // 原型 throwNow():vibrate(20)
         if (this._d20) {
           this.setData({ d20Rolling: true });
           // Also covers reduced-motion mode, which deliberately schedules no animation frames.
@@ -386,7 +386,7 @@ Component({
           catch (error) { this.onD20CanvasError(); }
         }
       } else {
-        motion.haptic({ reducedMotion: this.data.reducedMotion, type: 'light' });   // 原型 roll():vibrate(20) —— 扔出去那一下
+        motion.haptic({ reducedMotion: this.data.reducedMotion, type: 'medium' });   // 原型 roll():vibrate(20) —— 扔出去那一下
         if (this._d6) {
           try { this._d6.roll(this.data.reducedMotion); }
           catch (error) { this.onD6CanvasError(); }

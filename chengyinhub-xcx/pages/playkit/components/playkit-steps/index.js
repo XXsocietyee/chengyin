@@ -14,6 +14,7 @@ function stepPercent(steps, goal) {
 
 const reducedMotionBehavior = require('../../../../behaviors/reduced-motion.js');
 const motion = require('../../../../utils/motion.js');
+const judgeHaptic = require('../../utils/judge-haptic.js');
 
 // 2026-08-27 触感:这一壳里「做成了一件事」不是点刷新,是**步数达标**。
 // 所以手感落在 percent 从 <100 跨到 100 的那一刻,而不是刷新按钮上 ——
@@ -47,7 +48,7 @@ Component({
       //   · 首次落数据不震(_reachedGoal 还是 undefined,打开时已达标不该凭空震一下);
       //   · 已达标之后再刷新也不震(percent 一直是 100,不是新发生的事)。
       if (this._reachedGoal !== undefined && !this._reachedGoal && percent >= 100) {
-        motion.haptic({ reducedMotion: this.data.reducedMotion, type: 'medium' });
+        judgeHaptic.ok(this);   // 原型 api.ok('走够了') 的 [15,40,25]
       }
       const crossed = this._reachedGoal === false && percent >= 100;
       this._reachedGoal = percent >= 100;

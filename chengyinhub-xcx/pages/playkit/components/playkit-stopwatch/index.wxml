@@ -9,12 +9,12 @@
     <view class="sw__k">精准停表</view>
     <view class="sw__t">{{kicker || '心里默数，在第 ' + targetText * 1 + ' 秒停下'}}</view>
     <!-- 读数两层:清楚的一层 + 模糊的一层,藏 / 现只换透明度(原型 .swt filter .3s;这里不过渡 filter) -->
-    <view class="swt {{hidden ? 'swt--blind' : ''}}" aria-role="text" aria-label="{{hidden ? '数字已藏起来' : big + ' 秒' + (phase === 'over' && dev ? '，' + dev : '')}}">
+    <view class="swt {{hidden ? 'swt--blind' : ''}}" aria-role="text" aria-label="{{hidden ? '数字已藏起来' : big + ' 秒'}}">
       <text class="swt__c">{{big}}</text>
       <text class="swt__b" aria-hidden="true">{{blur}}</text>
     </view>
     <view class="sw__b" bindtap="onBtn" hover-class="sw__b--press" hover-stay-time="80"
-          aria-role="button" aria-label="{{phase === 'intro' ? '开始' : phase === 'over' ? (left > 0 ? '再来一次，还有 ' + left + ' 次机会' : '再来一次') : '停'}}">{{phase === 'intro' ? '开始' : phase === 'over' ? '再来一次' : '停'}}</view>
+          aria-role="button" aria-label="{{phase === 'intro' ? '开始' : phase === 'over' ? '再来一次' : '停'}}">{{phase === 'intro' ? '开始' : phase === 'over' ? '再来一次' : '停'}}</view>
     <view class="sw__s">目标 {{targetText * 1}} 秒 · 3 秒后数字会藏起来</view>
     <view class="sw__s" wx:if="{{rewardNote}}">{{rewardNote}}</view>
     <view class="sw__res pk-in {{gres.fade ? 'sw__res--fade' : ''}}" wx:if="{{gres}}" aria-role="status" aria-live="polite">

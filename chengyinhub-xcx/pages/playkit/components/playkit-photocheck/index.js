@@ -13,6 +13,7 @@
 const reducedMotionBehavior = require('../../../../behaviors/reduced-motion.js');
 const replayMotionBehavior = require('../../behaviors/replay-motion.js');
 const motion = require('../../../../utils/motion.js');
+const judgeHaptic = require('../../utils/judge-haptic.js');
 const cyToast = require('../../../../utils/toast.js');
 const mediaDenied = require('../../utils/media-denied.js');
 const { tidyText } = require('../../utils/keep-numerals.js');
@@ -109,9 +110,8 @@ Component({
     leaving: false,
     // 刚等完一轮判(绿退场中):结果晚 RESULT_MS 出来
     washed: false,
-    // 照片闪亮缩回那一下(pop.wxs snap):换一个正数播一次;snapMs 450 = 拍下,600 = 审完
+    // 照片闪亮缩回那一下(pop.wxs snap):换一个正数播一次;时长跟 washed 走:450ms = 拍下,600ms = 审完
     snapSeq: 0,
-    snapMs: 450,
   },
   lifetimes: {
     attached() {
@@ -146,7 +146,7 @@ Component({
       if (!this._wasJudging) return;
       this._wasJudging = false;
       if (this.data.inline || this.data.reducedMotion) return;
-      this.setData({ washed: true, snapSeq: (this.data.snapSeq || 0) + 1, snapMs: 600 });
+      this.setData({ washed: true, snapSeq: (this.data.snapSeq || 0) + 1 });
     },
     // 判过的那一下(原型 api.ok:vibrate([15,40,25]) + ditherWave):只在这一屏开着、passed 从假翻真时给;重进一个早就判过的站不给
     'show, passed': function (show, passed) {
@@ -156,7 +156,7 @@ Component({
       if (!passed || was !== false) return;
       const fire = () => {
         if (!this.data.show || !this.data.passed) return;
-        motion.haptic({ reducedMotion: this.data.reducedMotion, type: 'medium' });
+        judgeHaptic.ok(this);
         const stage = typeof this.selectComponent === 'function' ? this.selectComponent('#cy-play-stage') : null;
         if (stage && typeof stage.ring === 'function') stage.ring(false);
       };
@@ -340,7 +340,7 @@ Component({
       this._pendingSize = size;
       // 拍下那一下:轻震 + 照片闪亮缩回(原型 take:vibrate(12) + .pv.taken img 的 pvSnap .45s)
       motion.haptic({ reducedMotion: this.data.reducedMotion, type: 'light' });
-      this.setData({ pendingPath: tempFilePath, sentPath: '', skipOffer: false, washed: false, snapSeq: (this.data.snapSeq || 0) + 1, snapMs: 450 });
+      this.setData({ pendingPath: tempFilePath, sentPath: '', skipOffer: false, washed: false, snapSeq: (this.data.snapSeq || 0) + 1 });
     },
 
     /** 轮廓图自身加载失败:只藏掉那条线，取景器与快门照常。 */

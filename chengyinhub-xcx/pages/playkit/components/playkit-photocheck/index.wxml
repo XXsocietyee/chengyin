@@ -19,7 +19,7 @@
       <view class="pc__pv {{judging ? 'is-washing' : ''}} {{pendingPath || sentPath || lastUrl ? 'is-taken' : ''}}">
         <view class="pc__img" wx:if="{{pendingPath || sentPath || lastUrl}}">
           <image class="pc__shot" src="{{pendingPath || sentPath || lastUrl}}" mode="aspectFill"
-                 change:snap="{{pop.snap}}" snap="{{snapSeq}}" data-ms="{{snapMs}}" data-y2="{{snapMs === 600 ? 1.1 : 1.2}}" data-rm="{{reducedMotion ? 1 : 0}}"
+                 change:snap="{{pop.snap}}" snap="{{snapSeq}}" data-ms="{{washed ? 600 : 450}}" data-y2="{{washed ? 1.1 : 1.2}}" data-rm="{{reducedMotion ? 1 : 0}}"
                  aria-role="img" aria-label="{{pendingPath ? '刚拍的照片，还没提交' : '提交的照片'}}" />
         </view>
         <cy-icon wx:else class="pc__ph" name="camera" size="72" />

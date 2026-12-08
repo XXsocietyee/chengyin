@@ -14,6 +14,7 @@
 
 const reducedMotionBehavior = require('../../../../behaviors/reduced-motion.js');
 const motion = require('../../../../utils/motion.js');
+const judgeHaptic = require('../../utils/judge-haptic.js');
 // 结果行(原型 gameApi ok):绿勾 + 一句 +「继续」;触感在这边给,结果行静音
 const gkResult = require('../../utils/gk-result.js');
 
@@ -82,7 +83,7 @@ Component({
       this._stop();
       this.setData({ running: false, finished: true });
       // 「做成了」= 到点那一下。倒计时的全部意义就在这一刻
-      motion.haptic({ reducedMotion: this.data.reducedMotion, type: 'medium' });
+      judgeHaptic.ok(this);   // 原型 api.ok 的 [15,40,25]
       gkResult.ok(this, this.data.doneText || '时间到', { silent: true });
       // 判对的点阵波(原型 api.ok 的 ditherWave)由台面扫;倒计时没有判定屏,不走 stage.win
       const stage = this.selectComponent && this.selectComponent('#cy-play-stage');

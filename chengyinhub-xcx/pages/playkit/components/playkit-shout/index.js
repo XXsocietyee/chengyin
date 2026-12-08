@@ -1,5 +1,6 @@
 // 本机相对 PCM 峰值持续过线。录音帧仅在内存读取，不上传、不保存文件。
 const motion = require('../../../../utils/motion.js');
+const judgeHaptic = require('../../utils/judge-haptic.js');
 const { readReducedMotion } = require('../../../../utils/motion-preference.js');
 const toast = require('../../../../utils/toast.js');
 const { baseline, thresholds, bandOf, pcmPeak, denied } = require('../../utils/play-audio-level.js');
@@ -21,8 +22,8 @@ Component({
     canSkip: { type: Boolean, value: false },
     skipped: { type: Boolean, value: false },
   },
-  // level:电平条 0–1(相对过线那条线,满格 = 够响);只用于显示,不参与判定。rm:减弱动效(给样式用)
-  data: { left: '5.0', loud: false, running: false, preparing: false, stageKeys: [0], rewardNote: '', micDenied: false, level: 0, rm: false,
+  // level:电平条 0–1(相对过线那条线,满格 = 够响);只用于显示,不参与判定。reducedMotion:减弱动效(给样式用)
+  data: { left: '5.0', loud: false, running: false, preparing: false, stageKeys: [0], rewardNote: '', micDenied: false, level: 0, reducedMotion: false,
     res: null, won: '' },   // 结果行(原型 .gres)与内嵌判对后的那一句(原型 .gk-won__a)
   observers: {
     rewardCeiling(value) { this.setData({ rewardNote: rewardNote(value) }); },
@@ -38,7 +39,7 @@ Component({
     },
   },
   lifetimes: {
-    attached() { this._rm = readReducedMotion(); if (this._rm) this.setData({ rm: true }); },
+    attached() { this._rm = readReducedMotion(); if (this._rm) this.setData({ reducedMotion: true }); },
     detached() { this._detached = true; this._abort(); },
   },
   pageLifetimes: {
@@ -250,7 +251,7 @@ Component({
       const heldMs = Math.round(this._held * 1000);
       this._stop(); this._stopMic(a);
       this.setData({ running: false, preparing: false });
-      motion.haptic({ reducedMotion: this._rm, type: 'medium' });
+      judgeHaptic.ok(!!this._rm);   // 原型 api.ok [15,40,25] 一次(台面 win 那一下并进同一次)
       a.stage.win('连续喊满 ' + this._total() + ' 秒');
       if (!this._current(a)) return;
       a.phase = 'finished';

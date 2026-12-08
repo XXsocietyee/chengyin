@@ -32,7 +32,7 @@ function host(options = {}) {
   function load(file) {
     let def;
     vm.runInNewContext(fs.readFileSync(path.join(ROOT, file + '.js'), 'utf8'), {
-      Component: x => { def = x; }, require: name => name.endsWith('/sensor-contract.js') ? require('../../pages/play/utils/sensor-contract.js') : name.endsWith('/play-shake.js') ? require('../../pages/playkit/utils/play-shake.js') /* L02-031:共用传感器 */ : name.endsWith('/toast.js') ? title => toasts.push({title}) : name.endsWith('/gk-result.js') ? GK_RESULT /* 2026-12-08 kitsB: 原型 KIT.shake 撞够了走结果行(utils/gk-result.js);替身不带定时器,只记 gres */ : ({ haptic() {} }), wx,
+      Component: x => { def = x; }, require: name => name.endsWith('/sensor-contract.js') ? require('../../pages/play/utils/sensor-contract.js') : name.endsWith('/play-shake.js') ? require('../../pages/playkit/utils/play-shake.js') /* L02-031:共用传感器 */ : name.endsWith('/toast.js') ? title => toasts.push({title}) : name.endsWith('/gk-result.js') ? GK_RESULT /* 2026-12-08 kitsB: 原型 KIT.shake 撞够了走结果行(utils/gk-result.js);替身不带定时器,只记 gres */ : ({ haptic() {}, ok() {}, bad() {} }), wx,
       Date: { now: () => now }, Math, Number,
       setTimeout: (fn, ms) => timer(fn, ms, false), clearTimeout: id => tasks.delete(id),
       setInterval: (fn, ms) => timer(fn, ms, true), clearInterval: id => tasks.delete(id),

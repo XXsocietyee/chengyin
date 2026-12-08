@@ -4,6 +4,7 @@ const FIRST_FRAME_MS = 3000;
 const FRAME_GAP_MS = 500;
 const reducedMotionBehavior = require('../../../../behaviors/reduced-motion.js');
 const motion = require('../../../../utils/motion.js');
+const judgeHaptic = require('../../utils/judge-haptic.js');
 const cyToast = require('../../../../utils/toast.js');
 const { baseline, thresholds, bandOf, peakOf, pcmPeak, denied } = require('../../utils/play-audio-level.js');
 // C1:挑战身份与奖励上限只搬服务端的;阈值说的是相对振幅,不是分贝
@@ -282,7 +283,7 @@ Component({
       const heldSeconds = Math.round(this._held);
       this._stop(); this._stopMic(attempt);
       this.setData({ running: false, preparing: false });
-      motion.haptic({ reducedMotion: this.data.reducedMotion, type: won ? 'medium' : 'heavy' });   // 原型 api.ok 轻三连 / api.bad 一下重的
+      if (won) judgeHaptic.ok(this); else judgeHaptic.bad(this);   // 原型 api.ok [15,40,25] / api.bad 60,各一次(台面 win / fail 那一下并进同一次)
       attempt.reporting = true;
       if (won) attempt.stage.win('安静地撑过了 ' + this._total() + ' 秒'); else attempt.stage.fail(false);
       attempt.reporting = false;

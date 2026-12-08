@@ -41,11 +41,11 @@ function mountCoin(props) {
   return { inst, config, calls, events, timers, run };
 }
 
-test('抛硬币:点下去只发请求(轻震),哪一面只认服务端的 face;落定 520ms 后才出结果行 + 判定圈', () => {
+test('抛硬币:点下去只发请求(震一下),哪一面只认服务端的 face;落定 520ms 后才出结果行 + 判定圈', () => {
   const h = mountCoin();
   h.inst.onFlip();
   assert.deepEqual(h.events.map((e) => e[0]), ['flip']);
-  assert.deepEqual(h.calls.haptic, ['light'], '原型 flip():vibrate(20)');
+  assert.deepEqual(h.calls.haptic, ['medium'], '原型 flip():vibrate(20) —— 点下去就震,落地不震');
   assert.equal(h.inst.data.big, '翻着…');
   assert.equal(h.inst.data.shown, '', '请求没回来之前没有任何一面');
   assert.equal(h.calls.ok.length, 0);

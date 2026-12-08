@@ -193,7 +193,7 @@ Component({
     onFlip() {
       if (this._result || this._flipping) return;
       this._flipping = true;
-      motion.haptic({ reducedMotion: this.data.reducedMotion, type: 'light' });   // 原型 flip():vibrate(20)
+      motion.haptic({ reducedMotion: this.data.reducedMotion, type: 'medium' });   // 原型 flip():vibrate(20) —— 点下去就震,落地不震
       this.setData({ big: '翻着…', lab: '', flipping: true });
       // L02-034:请求没回来 —— 解锁并回到「还没抛」,不把「翻着…」留在屏上
       this._stopFlipGuard();

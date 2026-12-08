@@ -25,6 +25,7 @@ const NEXT_MS = 900;           // 原型 setTimeout(arm, 900):一轮成绩 / 抢
 
 const reducedMotionBehavior = require('../../../../behaviors/reduced-motion.js');
 const motion = require('../../../../utils/motion.js');
+const judgeHaptic = require('../../utils/judge-haptic.js');
 // C1:有服务端为这一局新发的挑战身份就随成绩交(与 stopwatch/shout 同一口径)
 const { withAttempt, freshAttempt } = require('../../utils/sensor-contract.js');
 // 结果行(原型 gameApi ok / bad):绿勾 + 一句 +「继续」/ 红叉 + 一句 2.2s 淡出;触感在这边给(对 medium / 错 heavy),结果行静音
@@ -62,7 +63,6 @@ Component({
     phase: 'idle',        // idle | wait | go | done
     big: '—',
     unit: '',
-    sub: '',              // 轮次进度,只进读屏标签(原型色块上只有读数)
     gres: null,           // 结果行 { ok, t, fade }(utils/gk-result.js)
   },
   observers: {
@@ -75,7 +75,7 @@ Component({
       this._abortRound();
       gkResult.reset(this);
       this._closed = false;
-      this.setData({ phase: 'idle', big: '—', unit: '', sub: '' });
+      this._sub = ''; this.setData({ phase: 'idle', big: '—', unit: '' });
       // 变色就点没有限时或倒数。重开仅重置台面，不提交旧测量。
       const stage = this.selectComponent('#cy-play-stage');
       if (stage && !this._hidden && !this._detached) stage.begin();
@@ -111,16 +111,14 @@ Component({
       this._stop();
       this._times = []; this._armed = false; this._goAt = null; this._reporting = false;
       const done = this.data.phase === 'done';
-      this.setData({
-        phase: done ? 'done' : 'idle', big: '—', unit: '',
-        sub: done ? '这一局结束了' : '',
-      });
+      this._sub = done ? '这一局结束了' : '';
+      this.setData({ phase: done ? 'done' : 'idle', big: '—', unit: '' });
     },
 
     /** 抢跑(原型 api.bad('太早了'); arm()):红叉一行 + 重触感 + 台面淡红一闪,色块当下重新等。这一轮作废,不判整局输。 */
     _early() {
       this._stop(); this._goAt = null;
-      motion.haptic({ reducedMotion: this.data.reducedMotion, type: 'heavy' });   // 原型 api.bad 的 vibrate(60)
+      judgeHaptic.bad(this);   // 原型 api.bad 的 vibrate(60)
       gkResult.bad(this, '太早了', { silent: true });
       const stage = this.selectComponent('#cy-play-stage');
       if (stage && typeof stage.nudge === 'function') stage.nudge();
@@ -132,7 +130,7 @@ Component({
       if (!this._active()) return;
       const epoch = this._roundEpoch = (this._roundEpoch || 0) + 1;
       this._goAt = null;
-      this.setData({ phase: 'wait', big: '等它变色…', unit: '', sub: '' });
+      this._sub = ''; this.setData({ phase: 'wait', big: '等它变色…', unit: '' });
       /* 开表要报给服务端:成绩按服务器时间复核,不先开表提交会被判成「还没开始」。
          第一轮报一次就够,服务端记的是这一局的起点。 */
       // 开表那一刻手里的号是上一局的;只有这次开表后服务端新发的号才随成绩交
@@ -143,7 +141,7 @@ Component({
         if (!this._active(epoch) || this.data.phase !== 'wait') return;
         this._timer = null;
         this._goAt = Date.now();
-        this.setData({ phase: 'go', big: '点！', unit: '', sub: '' });
+        this._sub = ''; this.setData({ phase: 'go', big: '点！', unit: '' });
       }, pickWait());
     },
 
@@ -168,8 +166,8 @@ Component({
 
       // 中间几轮不震(原型只在 api.ok / api.bad 那一下震);整局的「做成了」落在最后的结果行
       if (doneCount < (this.data.rounds || 3)) {
-        this.setData({ phase: 'idle', big: ms + '', unit: '毫秒',
-          sub: doneCount + '/' + (this.data.rounds || 3) + ' 轮' });
+        this._sub = doneCount + '/' + (this.data.rounds || 3) + ' 轮';   // 轮次进度只留在实例上(原型色块上只有读数)
+        this.setData({ phase: 'idle', big: ms + '', unit: '毫秒' });
         this._later('idle');
         return;
       }
@@ -179,8 +177,8 @@ Component({
       const best = bestOf(times);
       const ok = passed(this._times, this.data.goalMs);
       // 色块留最后一轮的读数(原型 pad.textContent = ms + ' 毫秒'),最快那次写在结果行里
-      this.setData({ phase: 'done', big: ms + '', unit: '毫秒',
-        sub: doneCount + ' 轮里最快 ' + best + ' 毫秒' });
+      this._sub = doneCount + ' 轮里最快 ' + best + ' 毫秒';
+      this.setData({ phase: 'done', big: ms + '', unit: '毫秒' });
       // 达标:原型 api.ok 的结果行(绿勾 + 一句 +「继续」),不弹整屏判定;没达标(线上规则)仍由台面出失败屏
       const stage = this.selectComponent('#cy-play-stage');
       this._reporting = true;

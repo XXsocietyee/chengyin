@@ -59,8 +59,8 @@ test('没停准还有机会:phase=over,偏差单列,还剩次数取自台面', (
   const vm = load(3);
   stopAt(vm, 7600);
   assert.equal(vm.data.phase, 'over');
-  assert.match(vm.data.dev, /^早 2\.\d\d\d 秒$/);
-  assert.equal(vm.data.left, 2);
+  assert.match(vm._dev, /^早 2\.\d\d\d 秒$/);
+  assert.equal(vm._left, 2);
   assert.deepEqual(vm.calls, [], '没停准且还有机会，不出判定屏');
   // 2026-12-08 kitsB: 原型 api.bad('差了 X 秒') —— 没停准是读数下面一行红叉 + 一句(2.2s 淡出)
   assert.deepEqual(vm.data.gres, { ok: false, t: '差了 2.40 秒', quiet: false, fade: false });
@@ -101,7 +101,8 @@ test('次数用完(原型没有这一态):仍走台面失败屏,不出结果行'
 test('over 屏:结果行一句 + 容差 + 圆钮变「再来一次」,按钮接的是 onBtn → onStop(开下一局)', () => {
   assert.match(WXML, /class="sw__res-t"[^>]*>\{\{gres\.t\}\}<block wx:if="\{\{!gres\.ok\}\}"> · 允许差 ±\{\{tolText\}\} 秒<\/block>/);
   assert.doesNotMatch(WXML.replace(/aria-label="[^"]*"/g, ''), /次机会/, '还剩几次只进读屏标签,屏上由台面那排点表示');
-  assert.match(WXML, /aria-label="[^"]*还有 ' \+ left \+ ' 次机会/);
+  // kitsB 1208:剩余次数不再写进按钮的读屏标签(只进无障碍属性的 setData 字段过不了死数据门禁);次数是台面右上角那排点
+  assert.match(WXML, /aria-label="[^"]*再来一次/);
   assert.match(WXML, /class="sw__b" bindtap="onBtn"[\s\S]*?phase === 'over' \? '再来一次' : '停'/);
   const vm = load(3);
   vm.onRun(); vm._t0 = Date.now() - 7600; vm.onBtn();

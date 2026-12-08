@@ -351,9 +351,9 @@ Component({
       // 本地保持满了先报上去。服务端还没把这一站记成 done 时，不能停在 done 上让人交不了第二次。
       const recorded = this.data.done === true;
       this.setData({ phase: recorded ? 'done' : 'idle', reported: true });
-      motion.haptic({ reducedMotion: this.data.reducedMotion, type: 'medium' });
+      // 这一下不震:判对的触感跟着结果行(服务端 done 到了才出,原型 api.ok),不在本地保持满的这一刻
       const stage = attempt.stage;
-      if (stage) stage.win('对准了，保持了 ' + this._holdTotal() + ' 秒');
+      if (stage) stage.win('对准了，保持了 ' + this._holdTotal() + ' 秒', { noHaptic: true });
       attempt.phase = 'done';
       if (this._current(attempt)) this.triggerEvent('submit', withAttempt({ bearing },
         { attemptId: freshAttempt(this.data.attemptId, attempt.attemptAtRun) }));
