@@ -1,7 +1,7 @@
 // cy-playkit-accusation · 指认结案(施工清单 UG-03 / UG-04,§27.9;l-kits 2026-11-10 照 proto/game gp-kit-accuse 改版)
 //
 // 五步固定:看线索板(便签可点开)→ 翻页看嫌疑人(一次一张,只显示服务端给的已获证词)→ 「指认 X」
-// → 居中弹窗二次确认后才交原 SUBMIT_QA 的 optionId → 结论只读服务端 accusation.result,整屏插图(cy-illus)。
+// → 居中弹窗二次确认后才交原 SUBMIT_QA 的 optionId → 结论只读服务端 accusation.result,整屏点阵 ✓ / ✗。
 // ★ 正确人物、结局文案、留痕码都不在确认前的回包里;本组件不判对错、不推断「提前」。
 // ★ readyForBase 不是成功:有限次数答错耗尽时它也为 true —— 这里根本不读它。
 // ★ 便签只画服务端回读的已获得线索(view.clues);没有就没有便签,不编占位。
@@ -24,7 +24,7 @@ function confirmContent(name) {
   return '这是最终指认：' + (name || '所选人物');
 }
 
-/** 结论 → 插图(cy-illus):结案 = 成功,失败 = 失败,结算确认中 = 调查中。 */
+/** 结论 → 记号:结案 = 成功(✓),失败 = 失败(✗),结算确认中 = 调查中(不画记号,只有一行字)。 */
 function animKind(outcome, pending) {
   if (outcome === 'SOLVED' || outcome === 'EARLY') return 'success';
   if (outcome === 'FAILED') return 'fail';
@@ -121,7 +121,7 @@ Component({
         this.setData({ cur: next, outIdx: -1, inIdx: -1 });
       }, this.data.reducedMotion ? 10 : FLIP_MS);
     },
-    /** 弹窗两帧后加 is-on:起点样式先落地,过渡才看得见(与 cy-illus 同一做法)。
+    /** 弹窗两帧后加 is-on:起点样式先落地,过渡才看得见。
         字段写死成字面量,不拼 patch:动态 setData 门禁核不出写了哪些顶层字段。 */
     _popIn() {
       this._clearPop();

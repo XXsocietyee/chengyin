@@ -221,13 +221,14 @@ test('UG-04 l-kits:结论整屏用 cy-illus 插图(结案 = 成功、失败 = �
   assert.equal(Comp.methods._animKind('', true), 'wait')
   assert.equal(Comp.methods._animKind('WRONG', false), '')
   const json = JSON.parse(fs.readFileSync(path.join(ROOT, 'pages/playkit/components/playkit-accusation/index.json'), 'utf8'))
-  assert.equal(json.usingComponents['cy-illus'], '/pages/playkit/components/cy-illus/index')
+  // 2026-12-08 第二轮(协调人:预下载合计必须 < 2MB):玩法分包里那份 cy-illus 副本(约 47KB)只剩「结果确认中」一处在用,原型没有这一态 —— 撤掉副本,该态只留一行字
+  assert.equal(json.usingComponents['cy-illus'], undefined)
   assert.ok(!json.usingComponents['cy-case-anim'] && !json.componentPlaceholder, 'case-anim 不再引用')
   assert.ok(!fs.existsSync(path.join(ROOT, 'subpackageTools/components/case-anim')), 'Noto 动图目录已删(业主:不要那种 icon)')
   const wxml = fs.readFileSync(path.join(ROOT, 'pages/playkit/components/playkit-accusation/index.wxml'), 'utf8')
   // 2026-12-08 原型对齐:结案 / 指认失败改成原型 mark(ok,112) 的点阵 ✓ / ✗,cy-illus 只留给原型没有的「结果确认中」
-  assert.match(wxml, /<cy-illus wx:if="\{\{pending && illus\}\}" name="\{\{illus\}\}" size="\{\{300\}\}" reduced-motion="\{\{reducedMotion\}\}" \/>/)
-  assert.match(wxml, /<view wx:elif="\{\{illus\}\}" class="ac__mk"><cy-gk-mark class="ac__mk-i" ok="\{\{illus === 'success'\}\}" size="big" \/><\/view>/)
+  assert.doesNotMatch(wxml, /<cy-illus/)
+  assert.match(wxml, /<view wx:if="\{\{!pending && illus\}\}" class="ac__mk"><cy-gk-mark class="ac__mk-i" ok="\{\{illus === 'success'\}\}" size="big" \/><\/view>/)
   assert.match(wxml, /class="ac__end-btn" bindtap="onClose"/, '整屏档「继续」')
   const wxss = fs.readFileSync(path.join(ROOT, 'pages/playkit/components/playkit-accusation/index.wxss'), 'utf8')
   assert.match(wxss, /\.ac--full \.ac__end \{ position: fixed; left: 0; top: 0; right: 0; bottom: 0; z-index: var\(--cy-z-modal\); \}/, '整屏档盖住台面')

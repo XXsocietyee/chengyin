@@ -310,7 +310,8 @@ test('L02-125/144/167/183: the skin table lives in a stage-only file; kits no lo
 test('L02-136/117: cy-illus has no dead n property and sends its layers once per name', () => {
   const realSet = global.setTimeout; global.setTimeout = () => 1;
   try {
-    const vm = mount('../../pages/playkit/components/cy-illus/index.js', {}, { getStorageSync: () => '' });
+    // 2026-12-08:玩法分包的 cy-illus 副本已撤(预下载体积),这条改测规范源 pages/play/components/cy-illus(其余副本由 gen-shared-copies 逐字生成)
+    const vm = mount('../../pages/play/components/cy-illus/index.js', {}, { getStorageSync: () => '' });
     assert.equal('n' in vm.def.properties, false);
     const patches = []; const base = vm.setData; vm.setData = (p) => { patches.push(p); base(p); };
     vm.setProps({ name: 'key' });
