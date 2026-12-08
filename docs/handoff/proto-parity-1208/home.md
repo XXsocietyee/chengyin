@@ -65,13 +65,17 @@
 
 第 1 轮全量曾有 1 项失败(`flow-walk-xfer-20261207.test.js` 断言票面 `kind === '城市定向'`),是本车道改动造成的:按原型改了断言并写了原因。
 
-包体积(`package-graph.js estimate`,字节;「master」= 已合入本分支的 `b7226d1f`,同一口径重新量的):
+包体积(`package-graph.js estimate`,字节;「master」= 已合入本分支的 `origin/master`(含 gates #121、xmas #119),同一口径重新量的):
 
 | 包 | master | 本分支 | 本车道增量 |
 |---|---|---|---|
 | MAIN | 1986737 | 1986737 | 0 |
-| pages/play | 1942347 | 1947669 | +5322(离 1950KB 上限约 2.3KB) |
+| pages/play | 1955408 | 1960758 | +5350 |
 | pages/topic | 1493718 | 1495512 | +1794 |
+
+⚠️ pages/play 的粗估在 master 上就已经是 1955KB,过了 1950KB 的 est 硬上限(gates 合入后);本车道再加 5.3KB。单测没有因此变红,但请 lead 在重置基线时处理(真编译上限 2048KB)。
+
+第 3 轮(合入 gates #121 + xmas #119):只有 `route-fly/index.js` 的 data 一处冲突,两边都留(本车道的 `tear` / `rough` + gates 的 `legNav`)。合并后重跑:lint 0、ds 门禁 0、`ci/xcx-check.sh` 0、`npm run test:unit` 19877 项 19876 通过 / 0 失败 / 1 跳过。
 
 ## 给 lead 的开发者工具对照位置
 
