@@ -1,8 +1,8 @@
 @import "/pages/playkit/style/play-surface.wxss";
 
-/* cy-playkit-blindtaste · 闭眼盲品(2026-10-23 主人定稿:城瘾 D20 与盲品试玩原型)
+/* cy-playkit-blindtaste · 闭眼盲品(照 moregames.css .mg-bt / .mg-lid,px × 750/390 = rpx)
  * 整屏走玩家暗色台面;眼皮是两片上下合拢的黑,合上后只剩一个呼吸圈。
- * 动效只用 transition(transform / opacity),不另起关键帧。 */
+ * 动效只用 transition(transform / opacity / color / border-color),不另起关键帧。 */
 .bt { align-items: center; text-align: center; }
 .bt__title {
   margin-top: var(--cy-space-2);
@@ -16,11 +16,11 @@
 .bt .pk-steps { margin-top: var(--cy-space-4); display: flex; justify-content: center; gap: var(--cy-space-6); }
 .bt__step { display: flex; flex-direction: column; align-items: center; gap: var(--cy-space-1); color: var(--gk-mute, var(--sub)); }
 .bt__step-no {
-  width: 60rpx; height: 60rpx; border-radius: 50%;
+  width: 58rpx; height: 58rpx; border-radius: 50%;   /* ds-ok 原型 30px */
   box-sizing: border-box; border: 3rpx solid var(--gk-mute, var(--soft));
   display: flex; align-items: center; justify-content: center;
   font-family: var(--cy-font-numeric); font-size: var(--cy-type-body); font-style: italic; font-weight: 800;
-  transition: background .3s ease, color .3s ease, border-color .3s ease;
+  transition: color .3s ease, border-color .3s ease;
 }
 .bt__step-l { font-size: var(--cy-type-caption); }
 .bt__step.is-on { color: var(--gk-ink, var(--ink)); }
@@ -29,15 +29,15 @@
 /* 小样杯:杯子挨个抬一下,像店员刚摆上桌 */
 .bt__cups { margin-top: 80rpx; display: flex; justify-content: center; align-items: flex-end; gap: var(--cy-space-5); }
 .bt__cup { display: flex; flex-direction: column; align-items: center; gap: var(--cy-space-2); transition: transform .5s cubic-bezier(.3, 1.4, .5, 1); }
-.bt__cup.is-lift { transform: translateY(-28rpx); }
+.bt__cup.is-lift { transform: translateY(-27rpx); }   /* ds-ok 原型 -14px */
 .bt__glass {
-  position: relative; width: 104rpx; height: 128rpx; overflow: hidden;
+  position: relative; width: 100rpx; height: 123rpx; overflow: hidden;   /* ds-ok 原型 52×64px */
   box-sizing: border-box;
   border: 3rpx solid rgba(var(--gk-ink-rgb, 255, 255, 255), .35); border-top: 0;   /* ds-ok 杯壁跟卡面墨色,浅色档不再是一条白边 */
-  border-radius: 0 0 28rpx 28rpx;   /* ds-ok 玩法屏装饰细节圆角,照原型 */
+  border-radius: 0 0 27rpx 27rpx;   /* ds-ok 原型底圆角 14px */
 }
 .bt__tea { position: absolute; left: 0; right: 0; bottom: 0; height: 62%; background: linear-gradient(#c8a25e, #8a6326); opacity: .9; } /* ds-ok 茶汤色,只用在杯子里 */
-.bt__cup-k { font-family: var(--cy-font-numeric); font-size: var(--cy-type-section-title); font-style: italic; font-weight: 800; color: var(--gk-mute, var(--sub)); }
+.bt__cup-k { font-family: var(--cy-font-numeric); font-size: var(--cy-type-section-title); font-style: italic; font-weight: 800; color: var(--gk-mute, var(--sub)); transition: color .2s ease; }   /* ds-ok 原型杯上字母 */
 .bt__cup.is-lift .bt__cup-k { color: var(--gk-ink, var(--ink)); }
 .bt__hint { margin-top: var(--cy-space-5); font-size: var(--cy-type-body); color: var(--gk-mute, var(--sub)); }
 .bt__hint--q { margin: 0 0 var(--cy-space-3); }
@@ -45,17 +45,19 @@
 /* 作答:试玩台的 .qaopt 细线行。选中往右让一截(transform,不动版面) */
 .bt__opts { width: 100%; margin-top: auto; margin-bottom: 240rpx; text-align: left; }
 .bt__opt {
-  display: flex; align-items: center; gap: 28rpx;   /* ds-ok 原型 .qaopt gap 14px */
-  padding: 38rpx 4rpx;                               /* ds-ok 原型 .qaopt 19px 2px */
+  display: flex; align-items: center; gap: 27rpx;   /* ds-ok 原型 .mg-bt__opt gap 14px */
+  box-sizing: border-box; width: 100%; min-height: 108rpx;   /* ds-ok 原型 56px */
+  padding: 33rpx 4rpx;                               /* ds-ok 原型 17px 2px */
   border-bottom: 1rpx solid rgba(var(--gk-ink-rgb, 242, 242, 240), .22);
   font-size: var(--cy-type-card-title); font-weight: 500; color: var(--gk-mute, var(--sub));
-  opacity: 0; transform: translateY(20rpx);
+  opacity: 0; transform: translateY(19rpx);          /* ds-ok 原型 10px */
   transition: opacity .4s ease, transform .4s ease, color .18s ease;
 }
 .bt__opt--first { border-top: 1rpx solid rgba(var(--gk-ink-rgb, 242, 242, 240), .22); }
 .bt__opts.is-open .bt__opt { opacity: 1; transform: none; }
 .bt__opt::after { content: ''; flex: none; margin-left: auto; width: 14rpx; height: 14rpx; border-radius: 2rpx; } /* ds-ok 原型 .tail 7px */
-.bt__opt.is-on { color: var(--gk-ink, var(--ink)); font-weight: 700; transform: translateX(20rpx); }
+.bt__opt.is-on { color: var(--gk-ink, var(--ink)); font-weight: 700; }
+.bt__opts.is-open .bt__opt.is-on { transform: translateX(19rpx); }   /* ds-ok 原型 10px,行展开后右移 */
 .bt__opt.is-on::after { background: var(--gk-hi, var(--ink)); }
 .bt__opt-k { width: 28rpx; font-family: var(--cy-font-numeric); font-size: var(--cy-type-body); font-style: italic; font-weight: 800; }
 .bt__press { opacity: .7; }
@@ -78,11 +80,11 @@
   background: #000;                                  /* ds-ok 合上之后整屏纯黑,眼皮弧线两侧不留缝 */
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--cy-space-5);
   opacity: 0; pointer-events: none;
-  transition: opacity .4s ease .35s;
+  transition: opacity .22s ease;
 }
-.bt--closed ~ .bt__dark { opacity: 1; }
+.bt--closed ~ .bt__dark { opacity: 1; transition: opacity .4s ease .35s; }
 .bt__breath {
-  width: 240rpx; height: 240rpx; border-radius: 50%;
+  width: 231rpx; height: 231rpx; border-radius: 50%;   /* ds-ok 原型 120px */
   box-sizing: border-box; border: 3rpx solid rgba(255, 255, 255, .18);   /* ds-ok 黑底上的呼吸圈 */
   display: flex; align-items: center; justify-content: center;
   transform: scale(.92);
@@ -92,7 +94,7 @@
 .bt__count { font-family: var(--cy-font-numeric); font-size: var(--cy-type-display); font-style: italic; font-weight: 800; color: #F6F6F8; } /* ds-ok 闭眼黑底上的字 */
 .bt__dark-t { font-size: var(--cy-type-body); letter-spacing: 4rpx; color: #8A8A92; } /* ds-ok 同上 */
 
-.bt--reduced .bt__cup, .bt--reduced .bt__opt, .bt--reduced ~ .bt__lid, .bt--reduced ~ .bt__dark, .bt--reduced .bt__breath { transition: none; }
+.bt--reduced .bt__cup, .bt--reduced .bt__cup-k, .bt--reduced .bt__opt, .bt--reduced ~ .bt__lid, .bt--reduced ~ .bt__dark, .bt--reduced .bt__breath { transition: none; }
 /* 内嵌档(2026-10-30 所有玩法都内嵌):台面不裁切,睁眼时收在块外的眼皮会露在故事流上 ——
    只在闭眼 / 偷看时显出来;整屏档眼皮本就在屏外,观感不变。 */
 .bt__lid { opacity: 0; transition: transform .55s cubic-bezier(.6, 0, .3, 1), opacity .2s; }

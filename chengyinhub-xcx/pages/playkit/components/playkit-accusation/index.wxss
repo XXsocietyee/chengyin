@@ -1,15 +1,15 @@
 @import "/pages/playkit/style/play-surface.wxss";
 
-/* cy-playkit-accusation · 指认结案(UG-03/04,l-kits 2026-11-10 照 proto/game page.css .board / .pin / .flipdeck / .fcard / .flipctl / .verdict,px × 2 = rpx)。
+/* cy-playkit-accusation · 指认结案(UG-03/04,照 moregames.css .mg-ac,px × 750/390 = rpx)。
    问答暗版皮肤;弹窗 / 卡片的底、圆角、切角、字体读主题外观 --lk-*,没有外观时落回玩家弹层 token。只动 transform / opacity,不新增关键帧。 */
 .ac { color: var(--ink); align-items: stretch; text-align: center; }
 .ac__q { font-family: var(--lk-fd, inherit); font-size: var(--cy-type-sheet-title); font-weight: var(--lk-fw, 800); letter-spacing: var(--lk-ls, normal); line-height: 1.35; text-align: center; }
 
 /* 线索板:板图 + 便签(旋转、顶上一颗图钉),便签可点 */
 .ac__board {
-  position: relative; width: 100%; height: 220rpx; margin-top: var(--cy-space-4);   /* ds-ok 原型 .board 130px,收到 220rpx 给翻页卡让位 */
+  position: relative; width: 100%; height: 212rpx; margin-top: var(--cy-space-4);   /* ds-ok 原型 .mg-ac__board 110px */
   border: 1rpx solid rgba(var(--lk-ink-rgb, 255, 255, 255), .2);   /* ds-ok 原型 --lk-line */
-  border-radius: var(--lk-r, var(--cy-radius-lg)); clip-path: var(--lk-cut, none); overflow: hidden;
+  border-radius: 35rpx; clip-path: var(--lk-cut, none); overflow: hidden;   /* ds-ok 原型 18px */
   background: var(--lk-card, var(--soft));
 }
 .ac__board-img { position: absolute; left: 0; top: 0; width: 100%; height: 100%; opacity: .55; }
@@ -18,17 +18,18 @@
   background: var(--lk-pop, var(--cy-comp-sheet-player-bg)); color: var(--lk-ink, var(--ink));
   border: 1rpx solid rgba(var(--lk-ink-rgb, 255, 255, 255), .2);   /* ds-ok 原型 --lk-line */
   font-family: var(--lk-fs, inherit); font-size: var(--cy-type-label); line-height: 1.3;
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   box-shadow: 0 12rpx 28rpx rgba(0, 0, 0, .25);   /* ds-ok 原型 0 6px 14px */
   transform: rotate(var(--rot, 0deg));
   transition: transform var(--cy-motion-press) ease;
 }
+.ac__pin-t { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .ac__pin::before { content: ''; position: absolute; left: 50%; top: -8rpx; width: 14rpx; height: 14rpx; margin-left: -7rpx; border-radius: 50%; background: var(--lk-a, var(--accent)); }   /* ds-ok 原型图钉 7px */
+.ac__pin::after { content: ''; position: absolute; left: -12rpx; right: -12rpx; top: -17rpx; bottom: -17rpx; }   /* ds-ok 原型热区 -6px / -9px */
 .ac__pin--press { transform: rotate(var(--rot, 0deg)) scale(.96); }
 .ac__intro { margin-top: var(--cy-space-3); font-family: var(--lk-fs, inherit); font-size: var(--cy-type-body); line-height: 1.7; color: var(--sub); text-align: center; }
 
 /* 嫌疑人翻页卡组:一次一张,绕竖轴翻(原型 .flipdeck--sus 400px 高,perspective 1100px) */
-.ac__deck { position: relative; width: 100%; height: 600rpx; margin-top: var(--cy-space-3); perspective: 2200rpx; }   /* ds-ok 原型 400px;这里收到 600rpx,整张卡连圆点 / 箭头一起落在底栏之上(rig 390×844 实测) */
+.ac__deck { position: relative; width: 100%; height: 600rpx; margin-top: var(--cy-space-3); perspective: 2115rpx; }   /* ds-ok 原型 perspective 1100px;卡高仍收在 600rpx,整张卡连圆点 / 箭头一起落在底栏之上 */
 .ac__fcard {
   position: absolute; left: 0; top: 0; right: 0; bottom: 0;
   display: flex; flex-direction: column; overflow: hidden; text-align: left;
@@ -36,18 +37,18 @@
   background: var(--lk-card, var(--soft)); color: var(--lk-ink, var(--ink));
   border: 1rpx solid rgba(var(--lk-ink-rgb, 255, 255, 255), .2);   /* ds-ok 原型 --lk-line */
   backface-visibility: hidden; transform-origin: 50% 50%;
-  transform: rotateY(90deg) translateX(80rpx); opacity: 0; pointer-events: none;   /* ds-ok 原型 40px */
-  transition: transform var(--cy-motion-flip, 480ms) var(--cy-ease-flip, cubic-bezier(.45, 0, .2, 1)), opacity var(--cy-motion-slow) ease;
+  transform: rotateY(90deg) translateX(80rpx); opacity: 0; pointer-events: none;   /* ds-ok 原型 rotateY(90deg) 离场 */
+  transition: transform .48s cubic-bezier(.45, 0, .2, 1), opacity .3s ease;
 }
 .ac__fcard.is-on { transform: none; opacity: 1; pointer-events: auto; z-index: 2; }
 .ac__fcard--press { opacity: .92; }
 .ac__fcard.is-out { transform: rotateY(-90deg) translateX(-80rpx); opacity: 0; pointer-events: none; }   /* ds-ok 原型 -40px */
 .ac__fcard.is-in { transform: none; opacity: 1; z-index: 3; }
-.ac__cov { flex: none; width: 100%; height: 240rpx; opacity: .75; }   /* ds-ok 原型 150px,随卡高同比收小 */
+.ac__cov { flex: none; width: 100%; height: 200rpx; opacity: .75; }   /* ds-ok 原型 104px */
 .ac__cov--none { display: flex; align-items: center; justify-content: center; background: var(--lk-ctl, var(--bg)); font-size: var(--cy-type-display); font-weight: 800; color: var(--sub); }
 .ac__fbody { flex: 1; min-height: 0; padding: 64rpx 28rpx 100rpx; overflow-y: auto; }   /* ds-ok 原型 12px 14px;上留头像字的位置,下留圆点 / 箭头 */
 .ac__av {
-  position: absolute; left: 28rpx; top: 192rpx;   /* ds-ok 原型 48px 圆,骑在封面下沿(封面 240rpx − 半径 48rpx);绝对定位而不是负边距,正文区 overflow 不会把它裁掉 */
+  position: absolute; left: 28rpx; top: 152rpx;   /* ds-ok 骑在封面下沿(封面 200rpx − 半径 48rpx);绝对定位而不是负边距,正文区 overflow 不会把它裁掉 */
   display: flex; align-items: center; justify-content: center; width: 96rpx; height: 96rpx;
   border-radius: 50%; border: 4rpx solid var(--lk-card, var(--soft)); background: var(--lk-ctl, var(--bg)); color: var(--lk-ink, var(--ink));
   font-family: var(--lk-fd, inherit); font-size: var(--cy-type-sheet-title); font-weight: 700;
@@ -62,8 +63,8 @@
 .ac__dot.is-on { background: var(--lk-ink, var(--ink)); }
 .ac__arrow { display: flex; align-items: center; justify-content: center; width: 88rpx; height: 88rpx; border-radius: 50%; clip-path: var(--lk-cut, none); background: var(--lk-a, #FFF); color: var(--lk-bg, #111114); }   /* ds-ok 同玩法主按钮配色;原先字取 --bg,内嵌时透明 */
 .ac__press { opacity: .88; }
-/* 指错:红字落在卡下,升 16rpx 淡入(规则:红字,不弹窗) */
-.ac__err { min-height: 36rpx; margin-top: var(--cy-space-2); font-size: var(--cy-type-label); font-weight: 600; color: var(--cy-color-status-danger); opacity: 0; transform: translateY(16rpx); transition: opacity var(--cy-motion-slow) var(--cy-ease-out), transform var(--cy-motion-slow) var(--cy-ease-out); }
+/* 指错:一行字落在线索板下,升 15rpx 淡入(8px;规则:一行字,不弹窗) */
+.ac__err { min-height: 35rpx; margin-top: 15rpx; font-size: var(--cy-type-label); font-weight: 600; color: var(--cy-color-status-danger); opacity: 0; transform: translateY(15rpx); transition: opacity .3s ease, transform .3s cubic-bezier(.2, .8, .2, 1); }   /* ds-ok 原型 .mg-ac__err */
 .ac__err.is-show { opacity: 1; transform: none; }
 
 /* 底栏:「再想想」(翻到下一位)+ 「指认 X」 */
@@ -89,9 +90,9 @@
 .ac--full .ac__end { position: fixed; left: 0; top: 0; right: 0; bottom: 0; z-index: var(--cy-z-modal); }
 .ac--inline .ac__end { position: relative; min-height: 900rpx; border-radius: var(--lk-r, var(--cy-radius-lg)); clip-path: var(--lk-cut, none); }   /* ds-ok 内嵌占一块 */
 .ac__end-art { position: relative; margin-bottom: 44rpx; }   /* ds-ok 原型 22px */
-.ac__glow { position: absolute; left: 10%; top: 10%; width: 80%; height: 80%; border-radius: 50%; background: radial-gradient(closest-side, rgba(var(--lk-a-rgb, 205, 255, 113), .45), transparent 70%); transform: scale(1); transition: transform 1300ms ease-in-out, opacity 1300ms ease-in-out; }   /* ds-ok 原型 i3d__glow */
+.ac__glow { position: absolute; left: -35%; top: -35%; width: 170%; height: 170%; border-radius: 50%; background: radial-gradient(closest-side, rgba(var(--lk-a-rgb, 205, 255, 113), .45), transparent 70%); transform: scale(1); transition: transform 1300ms ease-in-out, opacity 1300ms ease-in-out; pointer-events: none; }   /* ds-ok 原型 .mg-ac__glow,只过渡 transform / opacity */
 .ac__end.is-on .ac__glow { transform: scale(1.25); opacity: .6; }
-.ac__vt, .ac__vs, .ac__end-img, .ac__end-btn { opacity: 0; transform: translateY(40rpx); transition: opacity 600ms var(--cy-ease-settle, cubic-bezier(.16, 1, .3, 1)), transform 600ms var(--cy-ease-settle, cubic-bezier(.16, 1, .3, 1)); }   /* ds-ok 原型 riseIn .6s */
+.ac__vt, .ac__vs, .ac__end-img, .ac__end-btn { opacity: 0; transform: translateY(38rpx); transition: opacity .6s cubic-bezier(.16, 1, .3, 1), transform .6s cubic-bezier(.16, 1, .3, 1); }   /* ds-ok 原型 rise,translateY 20px */
 .ac__vt { font-family: var(--lk-fd, inherit); font-size: var(--cy-type-page-title); font-weight: var(--lk-fw, 900); letter-spacing: var(--lk-ls, 4rpx); line-height: 1.2; transition-delay: 500ms; }   /* ds-ok 原型 30px */
 .ac__end--bad .ac__vt { color: var(--cy-color-status-danger); }
 .ac__vs { margin-top: 24rpx; max-width: 600rpx; font-family: var(--lk-fs, inherit); font-size: var(--cy-type-card-title); line-height: 1.7; color: var(--lk-dim, var(--sub)); transition-delay: 800ms; }
