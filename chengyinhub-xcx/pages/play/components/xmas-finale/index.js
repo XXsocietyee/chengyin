@@ -4,7 +4,8 @@
 //   card     唯一的一张卡:照片逐格拼上(160ms),拼好镶金边、轻震;徽章、领取码;保存到相册 / 发给朋友 / 收好了
 //   done     底部面板升起:我的圣诞卡、结局提示、本城图鉴、再走一条、回到首页;cards = 我的圣诞卡列表
 // 只动 opacity / transform / clip-path(类名过渡 + this.animate + 定时改 rotate),不加 @keyframes;无声音。
-// 彩球挂上之后按 xbauSwing 左右摆(±3°,4s,每颗提前 0.6s);拼卡时花环翻走、卡从底边翻出。
+// 彩球挂上之后按 xbauSwing2 左右摆(±2°,4s,绕自己的中心,每颗提前 0.7s);拼卡时花环淡出、卡淡入(原型 .xbau.out → .xcard.in)。
+// 我的圣诞卡是压在完成面板上的玻璃底板(原型 listSheet);图鉴一行去本城的图鉴。
 // 减少动态效果:不摆、不翻、不下雪,色带和卡直接是终态。雪画布在字和按钮下面。
 const XP = require('../../utils/xmas-play.js');
 const toast = require('../../../../utils/toast.js');
@@ -20,7 +21,7 @@ Component({
     info: { type: Object, value: null },
     reducedMotion: { type: Boolean, value: false },
   },
-  data: { stage: 'garland', bauble: BAUBLE, inOn: false, t1: false, gone: false, lit: 0, goOn: false, shown: 0, whole: false, sheetOn: false, cards: [], busy: false, swing: false, sway: [], flip: false, cardIn: false },
+  data: { stage: 'garland', bauble: BAUBLE, inOn: false, t1: false, gone: false, lit: 0, goOn: false, shown: 0, whole: false, sheetOn: false, cards: [], cardsOn: false, cardsOut: false, busy: false, swing: false, sway: [], flip: false, cardIn: false },
   observers: {
     info(v) { if (v && v.show && !this._started) { this._started = true; this._start(); } },
   },
@@ -62,8 +63,8 @@ Component({
         const t = Date.now() - t0;
         const sway = [];
         for (let i = 0; i < n; i++) {
-          const phase = ((t + i * 600) % 4000) / 4000;
-          sway.push('rotate(' + (-Math.cos(phase * Math.PI * 2) * 3).toFixed(1) + 'deg)');
+          const phase = ((t + i * 700) % 4000) / 4000;
+          sway.push('rotate(' + (-Math.cos(phase * Math.PI * 2) * 2).toFixed(1) + 'deg)');
         }
         this.setData({ swing: true, sway: sway });
         this._swingT = setTimeout(tick, 80);
@@ -105,9 +106,9 @@ Component({
       clearTimeout(this._swingT);
       if (this.data.reducedMotion) { this._openCard(); return; }
       this.setData({ flip: true, swing: false });
-      this._later(() => this._openCard(), 520);
+      this._later(() => this._openCard(), 420);
     },
-    /** 花环翻走之后,圣诞卡从底边翻出来,照片再逐格拼上。 */
+    /** 花环淡出之后(原型 420ms),圣诞卡淡入,照片再逐格拼上。 */
     _openCard() {
       const info = this.data.info;
       if (!info) return;
@@ -123,8 +124,25 @@ Component({
       if (!this.data.reducedMotion) this._later(() => this.setData({ sheetOn: true }), 16);
       this._buzz();
     },
-    openCards() { this.setData({ stage: 'cards', cards: XP.readCards() }); },
-    backToDone() { this.setData({ stage: 'done' }); },
+    openCards() {
+      const rm = this.data.reducedMotion;
+      this.setData({ stage: 'cards', cards: XP.readCards(), cardsOn: rm, cardsOut: false });
+      if (!rm) this._later(() => this.setData({ cardsOn: true }), 16);
+    },
+    backToDone() {
+      if (this.data.stage !== 'cards' || this.data.cardsOut) return;
+      if (this.data.reducedMotion) { this.setData({ stage: 'done', cardsOn: false }); return; }
+      this.setData({ cardsOut: true, cardsOn: false });
+      this._later(() => this.setData({ stage: 'done', cardsOut: false }), 300);
+    },
+    noop() {},
+    /** 本城图鉴(原型 xmBook):图鉴在城市页,带 book=1 过去直接打开 */
+    openBook() {
+      const id = this.data.info && this.data.info.cityId;
+      if (!id) return;
+      this.triggerEvent('close');
+      wx.navigateTo({ url: '/subpackageJourney/pages/xmas/city/index?city=' + id + '&book=1' });
+    },
     saveCard() { this._image().then((path) => new Promise((ok, no) => wx.saveImageToPhotosAlbum({ filePath: path, success: ok, fail: no })))
       .then(() => { toast.success('已保存到相册'); this._buzz(); })
       .catch(() => toast('没能保存，请允许保存到相册')); },

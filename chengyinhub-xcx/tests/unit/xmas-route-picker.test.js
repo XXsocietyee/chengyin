@@ -75,7 +75,7 @@ test('官方线路列表认得出 13 个圣诞主题;续玩记录与卡片数从
   for (const c of picker.cities()) for (const r of c.routes) { assert.ok(entry.isXmasTopic(r.topicId)); n++ }
   assert.equal(n, 13)
   assert.equal(entry.isXmasTopic('9913001'), false)
-  assert.equal(entry.line, '7 座城 · 13 条散步路线')   // 2026-12-08:原型 homeExtras routeLine
+  assert.equal(entry.line, '7 座城 · 60 棵圣诞树')   // 2026-12-08:原型 homeExtras 读数,数整座城的树(不只路线上的 40 棵)
   assert.equal(entry.url, '/subpackageJourney/pages/xmas/index')
   const topicId = picker.city('sz').routes[0].topicId
   const s = memStore({ [picker.RESUME_KEY]: { topicId, regId: 'R1', chapter: '第二节', done: false }, [picker.CARDS_KEY]: [{ no: 'No.1' }, { no: 'No.2' }] })
@@ -188,4 +188,23 @@ test('站卡:节点字段拼出原型 xnx(标签分类、机位、徽章编号);
   assert.deepEqual(Object.keys(s.m[XP.COL_KEY]), ['sh:恒隆广场'])
   const wxml = fs.readFileSync(path.join(XCX, 'pages/play/index.wxml'), 'utf8')
   assert.ok(wxml.indexOf('<xmas-stop wx:if="{{wfxKind === \'xmas\' && xmasStops[item.nodeId]}}" stop="{{xmasStops[item.nodeId]}}" />') > 0)
+})
+
+// 2026-12-08 proto/xmas:按渲染出来的原型对齐收尾 —— 彩球 88px、±2° 每颗提前 0.7s、花环淡出卡淡入(不翻)、
+// 我的圣诞卡是压在完成面板上的玻璃底板(listSheet)、图鉴一行读「已点亮 / 总数」并打开本城图鉴。
+test('收尾对齐原型:彩球尺寸与摆动、淡入淡出、我的圣诞卡底板、图鉴读数', () => {
+  const css = fs.readFileSync(path.join(XCX, 'pages/play/components/xmas-finale/index.wxss'), 'utf8')
+  const wxml = fs.readFileSync(path.join(XCX, 'pages/play/components/xmas-finale/index.wxml'), 'utf8')
+  const js = fs.readFileSync(path.join(XCX, 'pages/play/components/xmas-finale/index.js'), 'utf8')
+  assert.match(css, /\.xbau__ball \{ width: 169rpx; height: 169rpx;/)
+  assert.match(css, /\.xbau\.out \{ opacity: 0; \}/)
+  assert.doesNotMatch(css, /rotateX/)
+  assert.match(js, /\(t \+ i \* 700\) % 4000/); assert.match(js, /\* 2\)\.toFixed\(1\) \+ 'deg\)'/)
+  assert.match(wxml, /class="xshw \{\{cardsOn \? 'on' : ''\}\}/); assert.match(wxml, />好的<\/view>/)
+  assert.match(css, /\.xsh \{[^}]*transition: transform \.6s cubic-bezier\(\.22, 1\.15, \.36, 1\)/)
+  assert.match(wxml, /\{\{info\.got\}\}\{\{info\.total \? ' \/ ' \+ info\.total : ''\}\}/)
+  assert.match(js, /city\/index\?city=' \+ id \+ '&book=1'/)
+  const T = String(picker.city('hk').routes[0].topicId)
+  assert.equal(XP.topicInfo(T).trees, picker.city('hk').trees.length)
+  assert.match(fs.readFileSync(path.join(XCX, 'subpackageJourney/pages/xmas/city/index.js'), 'utf8'), /options\.book\) \|\| ''\) === '1'/)
 })

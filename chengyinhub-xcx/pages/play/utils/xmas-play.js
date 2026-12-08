@@ -81,7 +81,7 @@ function finaleModel(page, now) {
     show: true, runKey, no: sn.no, code: sn.code, date: old ? old.date : dateLabel(now),
     city: info ? info.cityName : '', cityId: info ? info.city : '', route: info ? info.routeName : String(d.topicName || ''),
     ending, endingShort: ending.replace(/^结局[一二]\s*·\s*/, ''), plate: TOPICS.card, prize: PRIZE,
-    tiles: ts, cols, rows: n === 5 ? 2 : Math.max(1, Math.ceil(n / cols)), got, walked: ts.length, shot: ts.filter((t) => t.own).length, earned: ts.filter((t) => t.earned).map((t) => t.badge),
+    tiles: ts, cols, rows: n === 5 ? 2 : Math.max(1, Math.ceil(n / cols)), got, total: info ? info.trees || 0 : 0, walked: ts.length, shot: ts.filter((t) => t.own).length, earned: ts.filter((t) => t.earned).map((t) => t.badge),
   };
 }
 

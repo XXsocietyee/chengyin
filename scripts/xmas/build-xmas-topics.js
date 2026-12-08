@@ -501,10 +501,11 @@ function buildBook(data) {
 }
 
 function buildEntry(data, routes) {
+  const trees = data.trees.cities.reduce((n, c) => n + c.trees.length, 0);
   const ids = routes.map((b) => b.T);
   return '/* 圣诞寻树入口卡(官方线路列表):' + routes.length + ' 个主题收成一张卡,任一上架才出现。scripts/xmas/build-xmas-topics.js 生成,勿手改。\n'
     + '   页面本体在 subpackageJourney/pages/xmas(分包之间不能互相 require,这里只放 id 号段与一行字)。 */\n'
-    + 'const E = ' + JSON.stringify({ min: Math.min(...ids), max: Math.max(...ids), ids, line: data.trees.cities.length + ' 座城 · ' + routes.length + ' 条散步路线' /* 原型 homeExtras routeLine */, cover: plateUrl(PLATES.cover), url: '/subpackageJourney/pages/xmas/index' }) + '\n'
+    + 'const E = ' + JSON.stringify({ min: Math.min(...ids), max: Math.max(...ids), ids, line: data.trees.cities.length + ' 座城 · ' + trees + ' 棵圣诞树' /* 原型 homeExtras 的读数(座城 / 棵树);漫游红线 R2 不许这个分包对外写「路线」 */, cover: plateUrl(PLATES.cover), url: '/subpackageJourney/pages/xmas/index' }) + '\n'
     + 'const SET = new Set(E.ids.map(String))\n'
     + 'module.exports = { isXmasTopic: (id) => SET.has(String(id)), line: E.line, cover: E.cover, url: E.url, ids: E.ids }\n';
 }
@@ -514,7 +515,7 @@ function buildPlayTopics(routes) {
   routes.forEach((b) => {
     const badges = {};
     b.nodes.forEach((n) => { if (n.badge) badges[n.id] = n.badge; });
-    byId[b.T] = { city: b.city.id, cityName: b.city.name, route: b.route.id, routeName: b.route.name, choice: b.nodes[b.nodes.length - 1].id, badges };
+    byId[b.T] = { city: b.city.id, cityName: b.city.name, trees: b.city.trees.length, route: b.route.id, routeName: b.route.name, choice: b.nodes[b.nodes.length - 1].id, badges };
   });
   return '/* 圣诞寻树 ' + routes.length + ' 个主题 id(scripts/xmas/build-xmas-topics.js 生成,勿手改)。\n'
     + '   look 线把 palette XMAS 接进 theme-look.js 之前,玩家页用它认出这些主题(xmas-play.js isXmas 的兜底)。 */\n'
