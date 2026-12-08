@@ -64,6 +64,7 @@
 .xcard__row { display: flex; gap: 19rpx; width: 100%; }
 .xcard__go { flex: 1; width: 100%; height: 100rpx; min-height: 100rpx; line-height: 100rpx; text-align: center; border-radius: var(--xm-r26); background: var(--xm-cream); color: var(--xm-ink); font-size: var(--xm-f16); font-weight: 700; }
 .xcard__go--2 { background: var(--xm-cream14); color: var(--xm-cream); }
+.xcard__row .xcard__go { height: 96rpx; min-height: 96rpx; line-height: 96rpx; } /* 原型 xmasgame.css:259:并排的两颗 50px(单颗仍 52px) */
 .xcard__lnk { min-height: 88rpx; line-height: 88rpx; padding: 0 31rpx; text-align: center; font-size: var(--xm-f14); font-weight: 600; color: var(--xm-ink70); }
 
 /* 完成面板 / 我的圣诞卡(原型 .xdone、listSheet) */

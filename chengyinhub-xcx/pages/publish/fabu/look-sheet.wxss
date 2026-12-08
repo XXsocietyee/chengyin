@@ -31,7 +31,7 @@
 /* 主题配色色卡跟着所选风格变:同一档「黄」在纸本里是牛皮纸、在末世里是热浪的焦土(原型 v7 PAL) */
 /* gen:look-palettes BEGIN swatch (scripts/gen-look-palettes.js 生成,勿手改) */
 .look-pal--stardust .atmosphere-swatch--default{ background:#0A0A0A; color:#F2F2F0; } /* ds-ok 星尘 · 黑 */
-.look-pal--stardust .atmosphere-swatch--blue{ background:#0E1914; color:#F2F4EF; } /* ds-ok 星尘 · 绿 */
+.look-pal--stardust .atmosphere-swatch--blue{ background:#0E1914; color:#F2F4EF; } /* ds-ok 星尘 · 松绿 */
 .look-pal--stardust .atmosphere-swatch--red{ background:#2A0E12; color:#FFF4F5; } /* ds-ok 星尘 · 红 */
 .look-pal--stardust .atmosphere-swatch--yellow{ background:#2A2208; color:#FFFBEF; } /* ds-ok 星尘 · 黄 */
 .look-pal--stardust .atmosphere-swatch--white{ background:#F5F6F8; color:#111318; } /* ds-ok 星尘 · 白 */
@@ -46,11 +46,11 @@
 .look-pal--survival .atmosphere-swatch--red{ background:#1C0A0A; color:#F3E3E0; } /* ds-ok 末世 · 雨 */
 .look-pal--survival .atmosphere-swatch--yellow{ background:#2A1D0C; color:#FFF2DC; } /* ds-ok 末世 · 晴 */
 .look-pal--survival .atmosphere-swatch--white{ background:#E3E9EE; color:#14202B; } /* ds-ok 末世 · 雾 */
-.look-pal--cyber .atmosphere-swatch--default{ background:#0B0B0F; color:#ECEBE4; } /* ds-ok 夜城 · 夜晚 */
-.look-pal--cyber .atmosphere-swatch--blue{ background:#1C2128; color:#EEF2F6; } /* ds-ok 夜城 · 阴天 */
-.look-pal--cyber .atmosphere-swatch--red{ background:#2A2442; color:#FFF1EC; } /* ds-ok 夜城 · 黎明 */
-.look-pal--cyber .atmosphere-swatch--yellow{ background:#2A1712; color:#FFEBDD; } /* ds-ok 夜城 · 黄昏 */
-.look-pal--cyber .atmosphere-swatch--white{ background:#1A2230; color:#FFFFFF; } /* ds-ok 夜城 · 白天 */
+.look-pal--cyber .atmosphere-swatch--default{ background:#0B0B0F; color:#ECEBE4; } /* ds-ok 城市 · 夜晚 */
+.look-pal--cyber .atmosphere-swatch--blue{ background:#1C2128; color:#EEF2F6; } /* ds-ok 城市 · 阴天 */
+.look-pal--cyber .atmosphere-swatch--red{ background:#2A2442; color:#FFF1EC; } /* ds-ok 城市 · 黎明 */
+.look-pal--cyber .atmosphere-swatch--yellow{ background:#2A1712; color:#FFEBDD; } /* ds-ok 城市 · 黄昏 */
+.look-pal--cyber .atmosphere-swatch--white{ background:#1A2230; color:#FFFFFF; } /* ds-ok 城市 · 白天 */
 /* gen:look-palettes END swatch */
 .look-row__k--chapter { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
@@ -58,23 +58,21 @@
 .look-style { transition: var(--cy-tr-press); }
 .look-chip { transition: var(--cy-tr-press); }
 
-/* xfer-20261207 HOME 通用外观项样张:弹窗材质(原型 popskin.css 四款)+ 答对记号(pages/play/flow.wxss --pk-ans-*)+ 按压(原型 spring.js 回弹 / 轻按) */
-.look-sample { padding: 0 var(--cy-space-4, 32rpx) var(--cy-space-3, 24rpx); }
-.look-sample__pop { display: flex; align-items: center; justify-content: space-between; gap: 24rpx; padding: 28rpx; border-radius: var(--cy-radius-lg); }
-.look-sample__pop--stardust { background: linear-gradient(160deg, rgba(255,255,255,.22), rgba(255,255,255,.06)), #0A0A0A; color: #F2F2F0; box-shadow: inset 0 1rpx 0 rgba(255,255,255,.35); } /* ds-ok 液态玻璃 */
-.look-sample__pop--paper { background: #EFE6D2; color: #2A1F15; border-radius: 6rpx; } /* ds-ok 撕纸 */
-.look-sample__pop--survival { background: linear-gradient(rgba(200,220,215,.24), rgba(200,220,215,.1)), #0C1317; color: #E6ECE7; } /* ds-ok 雾面玻璃 */
-.look-sample__pop--cyber { background: linear-gradient(90deg, #FFE14D 0 12rpx, #05050A 12rpx); color: #E8F8FF; box-shadow: inset 0 0 0 2rpx rgba(25,240,255,.5); } /* ds-ok 交通卡 */
-.look-sample__opt { display: flex; align-items: center; gap: 20rpx; font-size: var(--cy-type-label, 26rpx); }
-.look-sample__mark { width: 14rpx; height: 14rpx; background: currentColor; }
-.look-sample__opt--stardust .look-sample__mark { border-radius: 50%; transform: scale(1.5); box-shadow: 0 0 16rpx rgba(255,207,122,.9); } /* ds-ok 流星 */
-.look-sample__opt--paper .look-sample__mark { border-radius: 0; transform: rotate(-12deg) scale(1.9); color: #B0301F; } /* ds-ok 印章 */
-.look-sample__opt--survival .look-sample__mark { border-radius: 50% 50% 50% 0; transform: rotate(-45deg) scale(1.6); } /* ds-ok 雨滴 */
-.look-sample__opt--cyber .look-sample__mark { border-radius: 0; transform: scaleX(3.4); box-shadow: 0 0 12rpx rgba(25,240,255,.9); color: #19F0FF; } /* ds-ok 电线 */
-.look-sample__btn { min-height: 88rpx; padding: 0 32rpx; display: flex; align-items: center; border-radius: var(--cy-radius-pill); font-size: var(--cy-type-label, 26rpx); font-weight: 600;
-  background: var(--ls-btn-bg); color: var(--ls-btn-fg); transition: transform .32s cubic-bezier(.22,1.6,.36,1), opacity .2s; }
-.look-sample__pop--stardust, .look-sample__pop--survival { --ls-btn-bg: #F2F2F0; --ls-btn-fg: #111111; } /* ds-ok 样张按钮 */
-.look-sample__pop--paper { --ls-btn-bg: #2A1F15; --ls-btn-fg: #EFE6D2; } /* ds-ok 样张按钮 */
-.look-sample__pop--cyber { --ls-btn-bg: #FFE14D; --ls-btn-fg: #05050A; } /* ds-ok 样张按钮 */
-.look-sample__btn--spring { transform: scale(.9, .84); }
-.look-sample__btn--dim { opacity: .6; }
+/* proto-1208 theme 车道:一键预设(横滑)+ 高级分组。色卡沿用上面 .look-pal--<风格> .atmosphere-swatch--<配色> 的底色表 */
+.look-presets { white-space: nowrap; }
+.look-presets__track { display: inline-flex; gap: var(--cy-space-3, 24rpx); padding: var(--cy-space-4, 32rpx) var(--cy-space-4, 32rpx) 0; }
+.look-preset { display: flex; flex-direction: column; align-items: center; gap: 12rpx; width: 128rpx; padding: 12rpx 0; border-radius: var(--cy-radius-lg); border: 2rpx solid transparent; transition: var(--cy-tr-press); }
+.look-preset.is-on { border-color: var(--cy-color-text-primary); }
+.look-preset__sw { width: 88rpx; height: 88rpx; border-radius: var(--cy-radius-md); display: flex; align-items: center; justify-content: center; font-size: var(--cy-type-section-title); }
+.look-preset__name { font-size: var(--cy-type-label, 26rpx); color: var(--cy-color-text-primary); }
+.look-adv { display: flex; align-items: center; justify-content: space-between; min-height: 88rpx; margin: 0 var(--cy-space-4, 32rpx); font-size: var(--cy-type-body, 28rpx); font-weight: 600; color: var(--cy-color-text-primary); }
+.look-adv__i { transition: transform .2s ease; }
+.look-adv.is-open .look-adv__i { transform: rotate(90deg); }
+.look-group__h { display: block; padding: var(--cy-space-3, 24rpx) var(--cy-space-4, 32rpx) 12rpx; font-size: var(--cy-type-label, 26rpx); color: var(--cy-color-text-secondary); }
+.look-row--chapter { flex-wrap: wrap; }
+.look-row--chapter .look-row__k { width: 100%; }
+.look-chips--sub { flex-basis: 100%; }
+.look-row--field { align-items: center; }
+.look-field { flex: 1; min-height: 72rpx; font-size: var(--cy-type-body, 28rpx); color: var(--cy-color-text-primary); }
+.look-chip { min-height: 64rpx; box-sizing: border-box; display: inline-flex; align-items: center; }
+.look-pop__go { margin: 24rpx 0 8rpx; }

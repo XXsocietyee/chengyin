@@ -1,0 +1,10 @@
+{
+  "bucket": "chengyin-oss",
+  "region": "oss-cn-shanghai",
+  "base": "https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/",
+  "note": "proto/gates-1208 lane: the two knit textures of the 圣诞 opening (prototype xmas.js knitFabric(390, 844, false) and knitFabric(390, KNIT.R*20, true), exported at 2x). Not uploaded yet: until they are, chapter-flip falls back to the CSS navy ground and two red edge stripes.",
+  "files": {
+    "assets/xfer-20261208/gates/xmas-knit-fabric.jpg": "upload/xfer-20261208/gates/xmas-knit-fabric.jpg",
+    "assets/xfer-20261208/gates/xmas-knit-band.jpg": "upload/xfer-20261208/gates/xmas-knit-band.jpg"
+  }
+}

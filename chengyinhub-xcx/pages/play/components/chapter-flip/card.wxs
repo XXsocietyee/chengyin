@@ -1,7 +1,7 @@
-/* 通关纪念卡(xfer-20261207,原型 web/src/world/finale.js):进场的 rotateY(-540deg) 落在 .cfs__spin 的 CSS transition 上
- * (只过渡 transform,cubic-bezier 近似弹簧 k 90 / c 13),这里不再逐帧转那一圈,避免和进场叠两圈。
- * 手指左右拖动、松手按惯性落到正 / 反面、轻点翻 180deg,仍由本文件逐帧写 transform;光箔跟倾斜 / 手指。
- * 减动效(data-rm):外层不转,这里也停在正面。拖动只是看卡,不是玩法操作。 */
+/* 通关纪念卡(原型 web/src/world/finale.js 的 physics 段,逐值移植):
+ * 进场 ry 从 -540 起,弹簧 a = -90·(ry - target) - 13·vy、dt 上限 32ms(过冲 ≈ +19° 在 0.53s,约 1.3s 停稳);
+ * 手指左右拖 dx·0.6°、松手按 ry + vy·0.35 落到最近的正 / 反面、轻点翻 180°;rx 朝 (hy - .5)·-14 每帧走 10%;高光跟手指 / 倾斜。
+ * 减动效(data-rm):不转,停在正面。拖动只是看卡,不是玩法操作。 */
 
 var K = 90, C = 13, MAX_DT = 0.032, TAP = 6;
 
@@ -59,12 +59,15 @@ function kick(ins) {
   ins.requestAnimationFrame(function () { tick(ins); });
 }
 
-/* 宿主把 card.on 置真:交互层停在正面。-540° 的进场由 .cfs__spin 的 transition 负责。 */
-function arm(nv, ov, ins) {
+/* 宿主把卡落下的类挂上(souvenirIn):从 -540° 起跑原型那条弹簧。减动效直接停在正面。 */
+function arm(nv, ov, ins, owner) {
   if (!flag(nv)) return;
   var st = ins.getState();
-  st.target = 0; st.vy = 0; st.rx = 0; st.ry = 0; st.mx = 0.5; st.my = 0.5; st.gx = 0; st.gy = 0; st.drag = false; st.run = false;
+  var ds = owner && owner.getDataset ? owner.getDataset() : {};
+  var rm = flag(ds && ds.rm);
+  st.target = 0; st.vy = 0; st.rx = 0; st.ry = rm ? 0 : -540; st.mx = 0.5; st.my = 0.5; st.gx = st.gx || 0; st.gy = st.gy || 0; st.drag = false; st.run = false; st.rm = rm;
   paint(ins, st);
+  if (!rm) kick(ins);
 }
 
 function tilt(nv, ov, ins) {

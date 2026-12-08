@@ -17,6 +17,9 @@
 
 /* 淡出 */
 .lt--fade .lt__panel { opacity: 0; } .lt--fade.is-in .lt__panel { opacity: 1; } .lt--fade.is-out .lt__panel { opacity: 0; }
+/* proto-gates-1208 原型换屏只有这一种:.chveil 用底色盖上(cubic-bezier(.4,0,.2,1),games.css:392),下一屏 fadeIn .6s ease(world.css:55) */
+.lt--fade.is-in .lt__panel { transition-duration: 560ms; transition-timing-function: cubic-bezier(.4,0,.2,1); }
+.lt--fade.is-out .lt__panel { transition-duration: 600ms; transition-timing-function: ease; }
 /* 光圈：圆从中心铺满，再从四周收回中心 */
 .lt--iris.is-in .lt__circle { transform: scale(1); }
 /* s0-fixture-play-entry(2026-11-10 业主「这个看起来bug了」):揭开时圆往回缩成中心一块黑斑,深色故事页上像卡住的污点。

@@ -60,7 +60,8 @@ function methods() {
      *  末世照片在静帧里,阅读进度变了就重新烘一张(照片 oy = -40 - p·40);星尘速度在 draw 里用 v。 */
     _protoWorldFrame(ctx, cv, W, H) {
       this._winH = H; if (this._radarPaint) this._radarPaint();   // parity2 左上雷达跟着读的进度走(≤ 2 次 / 秒)
-      const key = this._lookKey + '|' + ((this.data.chapter || {}).cover || '');
+      const cw = this._chapterWeather();
+      const key = this._lookKey + '|' + ((this.data.chapter || {}).cover || '') + '|' + cw;
       const bakeOf = (pw) => {
         if (this._pworld !== pw) return;
         ctx.clearRect(0, 0, W, H);
@@ -71,7 +72,7 @@ function methods() {
         if (url) this.setData({ worldBg: url });
       };
       if (!this._pworld || this._pworld.key !== key) {
-        const pw = protoWorld.create(this._look, W, H, { img: (this.data.chapter || {}).cover || this.data.topicCover, canvas: cv }); pw.key = key; this._pworld = pw;
+        const pw = protoWorld.create(this._look, W, H, { img: (this.data.chapter || {}).cover || this.data.topicCover, canvas: cv, weather: cw }); pw.key = key; this._pworld = pw;
         pw.onImg = () => bakeOf(pw); bakeOf(pw);
       }
       const pw = this._pworld;
@@ -90,6 +91,7 @@ function methods() {
     },
     /** 雨和雪在字下面的 wfx 里往下落(不画进会压住字的画布)。大约每 100ms 写一次位置。星点的飞行在画布上,这里不动。 */
     _fallWx(now) {
+      this._syncChapterWx(now);
       const kind = (this.data || {}).wfxKind;
       if (!kind || kind === 'star' || (this.data || {}).reducedMotion) return;
       if (this._wxKind !== kind || !this._wxDots) {
@@ -113,7 +115,7 @@ function methods() {
       this._look = look;
       this._lookKey = JSON.stringify(look);
       // lookOn:选过风格的主题,故事流才铺章节 / 主题配色的底(老主题保持纯黑故事背景)
-      this.setData({ lookClass: themeLook.lookClass(look), lookTransition: themeLook.resolveTransition(look), lookOn: !look.legacy, lookCity: cityBg.cityBgFor(look, 0), lookCityCredit: cityBg.CREDIT, lookWorld: protoWorld.handles(look), worldBg: '', wfxKind: protoWorld.particlesFor(look), wfxDots: protoWorld.dotsFor(protoWorld.particlesFor(look)), lookStar: !look.legacy && String(look.style).toUpperCase() === 'STARDUST' && String(look.palette || '').toUpperCase() !== 'XMAS' && !this.data.reducedMotion });   // parity-20261207 lookWorld:阅读面背景走原型 World(utils/proto-world.js)   // xfer-20261207 城市街景静帧(OSS)
+      this.setData({ lookPlain: look.press === 'PLAIN', lookClass: themeLook.lookClass(look), lookTransition: themeLook.resolveTransition(look), lookOn: !look.legacy, lookCity: cityBg.cityBgFor(look, 0), lookCityCredit: cityBg.CREDIT, lookWorld: protoWorld.handles(look), worldBg: '', wfxKind: protoWorld.particlesFor(look, themeLook.chapterLook(look, 0).weather), wfxDots: protoWorld.dotsFor(protoWorld.particlesFor(look, themeLook.chapterLook(look, 0).weather)), lookStar: !look.legacy && String(look.style).toUpperCase() === 'STARDUST' && String(look.palette || '').toUpperCase() !== 'XMAS' && !this.data.reducedMotion });   // parity-20261207 lookWorld:阅读面背景走原型 World(utils/proto-world.js)   // xfer-20261207 城市街景静帧(OSS)
       this._applyMapLook(look);
     },
     /** 第九轮 m4 第 2 项:底图按外观选(纸本 paper、夜城 2077、其余 black)。layer-style 不能运行时改:
@@ -132,10 +134,28 @@ function methods() {
     _themePalette(chapterPreset) {
       return (this._look && this._look.palette) || chapterPreset;
     },
-    /** 末世每章的时间段(清晨 / 正午 / 日落 / 夜晚):按章节顺序取,只在末世里生效;没设 = 不加。 */
+    /** 第 i 章的时间段 + 天气类(theme-look chapterLook:章节设了用章节的,否则用主题的 tod / weather)。
+     *  proto-1208 theme 车道:所有风格都有(原先只有末世的时间段);老主题(没配风格)不加。 */
     _chapterTime(i) {
-      const look = this._look, t = look && look.style === 'SURVIVAL' && look.times && look.times[i];
-      return t ? ' look-time--' + t.toLowerCase() : '';
+      const look = this._look;
+      if (!look || look.legacy) return '';
+      const c = themeLook.chapterLook(look, i);
+      return (c.tod ? ' look-time--' + c.tod.toLowerCase() : '') + (c.weather ? ' look-wx--' + c.weather.toLowerCase() : '');
+    },
+    /** 当前章节的天气(读章节类里的 look-wx--*,与 _chapterTime 同源);没设 = ''。 */
+    _chapterWeather() {
+      const m = /look-wx--(\w+)/.exec(String(((this.data || {}).chapter || {}).atmosphereClass || ''));
+      return m ? m[1].toUpperCase() : '';
+    },
+    /** 换章后字后漂浮物跟着本章天气换(最多每 300ms 看一次)。 */
+    _syncChapterWx(now) {
+      const look = this._look;
+      if (!look || look.legacy || now - (this._wxSyncAt || 0) < 300) return;
+      this._wxSyncAt = now;
+      const kind = protoWorld.particlesFor(look, this._chapterWeather());
+      if (kind === ((this.data || {}).wfxKind || '')) return;
+      this._wxKind = '';
+      this.setData({ wfxKind: kind, wfxDots: protoWorld.dotsFor(kind) });
     },
     /** 雷暴打闪:字跟着亮一下(远景画布已经整屏闪过);同一道闪只照一次。 */
     _lookLightUp(flashAt) {

@@ -27,7 +27,7 @@ var STYLES = [
       { key: 'volatility', label: '变化', options: [['CALM', '平稳'], ['SHIFTING', '多变'], ['VIOLENT', '剧烈']], def: 'SHIFTING' },
       { key: 'edge', label: '屏幕边缘', options: [['HP', '跟随体力'], ['FIXED', '固定'], ['OFF', '关闭']], def: 'HP' },
     ] },
-  { value: 'CYBER', label: '夜城', transition: 'SURGE',
+  { value: 'CYBER', label: '城市', transition: 'SURGE',   // audit AU-X9:原型 core.js:28 / panel.js 叫「城市」
     params: [
       { key: 'neon', label: '霓虹', options: [['YELLOW_CYAN', '黄青'], ['CYAN_PINK', '青粉'], ['RED_CYAN', '红青']], def: 'YELLOW_CYAN' },
       { key: 'current', label: '电流', options: [['LOW', '弱'], ['MID', '中'], ['HIGH', '强']], def: 'MID' },
@@ -47,10 +47,11 @@ var STORY_FONTS = [
 ];
 // 主题配色(2026-10-30 业主:原「章节配色」提到主题层并改名):与章节配色同一套五档,每种风格把这五档映射成自己的底色。
 // 不设 = 各章沿用自己的章节配色,老主题外观不变。
-var PALETTES = [['DEFAULT', '黑'], ['BLUE', '绿'], ['RED', '红'], ['YELLOW', '黄'], ['WHITE', '白']];
+var PALETTES = [['DEFAULT', '黑'], ['BLUE', '松绿'],   // audit AU-X9:原型 panel.js P_PALS 蓝档叫「松绿」
+  ['RED', '红'], ['YELLOW', '黄'], ['WHITE', '白']];
 // xfer-20261207(业主决定 1):五档在每种风格里叫法不同 —— 纸本是五种真纸,末世是天气色,夜城是一天的时段(原型 palettes.js PAL_LABELS)。末世红档在 weather.js 里改叫雨。
 var PALETTE_LABELS = {
-  STARDUST: { DEFAULT: '黑', BLUE: '绿', RED: '红', YELLOW: '黄', WHITE: '白', XMAS: '圣诞' },
+  STARDUST: { DEFAULT: '黑', BLUE: '松绿', RED: '红', YELLOW: '黄', WHITE: '白', XMAS: '圣诞' },
   PAPER: { DEFAULT: '乌金笺', BLUE: '牛皮纸', RED: '红格信笺', YELLOW: '旧纸', WHITE: '宣纸' },
   SURVIVAL: { DEFAULT: '雷暴', BLUE: '雪', RED: '雨', YELLOW: '晴', WHITE: '雾' },
   CYBER: { DEFAULT: '夜晚', BLUE: '阴天', RED: '黎明', YELLOW: '黄昏', WHITE: '白天' },
@@ -72,7 +73,7 @@ var MAPS = [['white', '白'], ['black', '黑'], ['paper', '纸本'], ['2077', '2
 var SKINS = [
   { key: 'gate', label: '章节开场', options: [['STARDUST', '三棱锥'], ['PAPER', '纸页'], ['SURVIVAL', '雾'], ['CYBER', '光点']] },
   { key: 'pop', label: '弹窗', options: [['STARDUST', '液态玻璃'], ['PAPER', '撕纸'], ['SURVIVAL', '雾面玻璃'], ['CYBER', '交通卡']] },
-  { key: 'bag', label: '背包', options: [['STARDUST', '星尘'], ['PAPER', '纸本'], ['SURVIVAL', '末世'], ['CYBER', '夜城']] },
+  { key: 'bag', label: '背包', options: [['STARDUST', '星尘'], ['PAPER', '纸本'], ['SURVIVAL', '末世'], ['CYBER', '城市']] },
   { key: 'answer', label: '答对记号', options: [['STARDUST', '流星'], ['PAPER', '印章'], ['SURVIVAL', '雨滴'], ['CYBER', '电线']] },
 ];
 var WEATHERS = [['CLEAR', '晴'], ['RAIN', '雨'], ['STORM', '雷暴'], ['SNOW', '雪'], ['FOG', '雾']];
@@ -80,9 +81,24 @@ var PRESS = [['SPRING', '回弹'], ['PLAIN', '轻按']];
 var INTRO = [['ON', '开'], ['OFF', '关']];
 var COMPANIONS = [['NONE', '不要'], ['CAT', '猫'], ['POSTMAN', '邮差'], ['CLOCK', '大钟'], ['GRANDPA', '爷爷'], ['METER', '电表']];
 function skinOf(look, key) { var n = normalizeLook(look); return n[key] || n.style; }
-// 末世每章的时间段(2026-10-30 业主):按章节顺序存成数组,空串 = 这一章不设;只染天光,不画景物。
+// 每章的时间段(2026-10-30 业主,末世起步;proto-1208 theme 车道:放开到所有风格):按章节顺序存成数组,空串 = 这一章跟随主题时段(tod);只染天光,不画景物。
 var TIMES = [['DAWN', '清晨'], ['NOON', '正午'], ['DUSK', '日落'], ['NIGHT', '夜晚']];
 var MAX_TIMES = 60;
+// 每章的天气(proto-1208 theme 车道,所有风格):按章节顺序,空串 = 这一章跟随主题天气(末世 = 配色的天气)。与 ThemeLook.java weathers 同口径。
+function chapterList(src, allowed) {
+  if (!Array.isArray(src)) return null;
+  var out = src.slice(0, MAX_TIMES).map(function (t) { t = String(t || '').toUpperCase(); return has(allowed, t) ? t : ''; });
+  while (out.length && !out[out.length - 1]) out.pop();
+  return out.length ? out : null;
+}
+/** 第 i 章实际用的天气 / 时段:章节设了用章节的,否则用主题的(weather / tod);都没设 = ''。末世没设天气时由配色决定(proto-world WEATHER_OF)。 */
+function chapterLook(look, i) {
+  var n = normalizeLook(look), k = Number(i) || 0;
+  return {
+    weather: (n.weathers && n.weathers[k]) || n.weather || '',
+    tod: (n.times && n.times[k]) || n.tod || '',
+  };
+}
 // 故事文字动效(2026-10-30 业主定稿原型 claude.ai/artifact/BRgHjPbXZfe9xhd6QBCwfP v3):每段正文滑进屏幕时播一次。
 // 默认「跟随风格」= 按风格的池子逐段轮换(相邻两段不重复);作者也可以在画面风格面板「字体」下面选成一种。
 // 逐字类(chars = true)要把一段拆成单字渲染;其余整段做。只用过渡 + 逐字延迟,不新增关键帧。
@@ -149,13 +165,12 @@ function normalizeLook(raw) {
   if (has(MAPS, map)) out.map = map;
   var textFx = String(src.textFx || '').toLowerCase();
   if (has(TEXT_FX, textFx)) out.textFx = textFx;
-  if (style.value === 'SURVIVAL' && Array.isArray(src.times)) {
-    var times = src.times.slice(0, MAX_TIMES).map(function (t) { t = String(t || '').toUpperCase(); return has(TIMES, t) ? t : ''; });
-    while (times.length && !times[times.length - 1]) times.pop();
-    if (times.length) out.times = times;
-  }
+  var times = chapterList(src.times, TIMES);
+  if (times) out.times = times;
   SKINS.map(function (k) { return [k.key, k.options]; }).concat([['weather', style.value === 'SURVIVAL' ? [] : WEATHERS], ['tod', TIMES], ['press', PRESS], ['intro', INTRO], ['companion', COMPANIONS]])
     .forEach(function (k) { var v = String(src[k[0]] || '').toUpperCase(); if (has(k[1], v)) out[k[0]] = v; });
+  var weathers = chapterList(src.weathers, WEATHERS);
+  if (weathers) out.weathers = weathers;
   var story = storyOf(src.story);
   if (story) out.story = story;
   return out;
@@ -179,9 +194,11 @@ function storyOf(s) {
 }
 
 /** 写：存成紧凑 JSON；与默认完全相同时存空串，老主题不因打开过编辑器就多出一份配置。 */
+// audit AU-X3(proto-1208 theme):作者明确选了「星尘」(带 style)就存下来 —— 与默认同值也存,否则玩家页把它当没配外观的老主题(圆点门、无星尘背景)。
+// 只有完全没选过风格(没有 style)才存空串。
 function serializeLook(look) {
   var n = normalizeLook(look);
-  if (JSON.stringify(n) === JSON.stringify(normalizeLook(null))) return '';
+  if (!parse(look).style && JSON.stringify(n) === JSON.stringify(normalizeLook(null))) return '';
   return JSON.stringify(n);
 }
 
@@ -204,5 +221,5 @@ function lookClass(look) {
 module.exports = {
   STYLES: STYLES, TRANSITIONS: TRANSITIONS, STORY_FONTS: STORY_FONTS, PALETTES: PALETTES, PALETTE_LABELS: PALETTE_LABELS, XMAS: XMAS, SURVIVAL_PALETTE_CLIMATE: SURVIVAL_PALETTE_CLIMATE, paletteLabel: paletteLabel, isXmas: isXmas, MAPS: MAPS, TIMES: TIMES, TEXT_FX: TEXT_FX, STYLE_TEXT: STYLE_TEXT, DEFAULT_STYLE: DEFAULT_STYLE,
   SKINS: SKINS, WEATHERS: WEATHERS, PRESS: PRESS, INTRO: INTRO, COMPANIONS: COMPANIONS, skinOf: skinOf,
-  normalizeLook: normalizeLook, serializeLook: serializeLook, resolveTransition: resolveTransition, lookClass: lookClass, styleOf: styleOf, textFxFor: textFxFor, textFxChars: textFxChars,
+  chapterLook: chapterLook, normalizeLook: normalizeLook, serializeLook: serializeLook, resolveTransition: resolveTransition, lookClass: lookClass, styleOf: styleOf, textFxFor: textFxFor, textFxChars: textFxChars,
 };
