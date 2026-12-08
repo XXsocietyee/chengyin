@@ -164,6 +164,8 @@
 /* 整屏入场(原型 games.css .gfull → .gfull.on):淡入 .45s,1.04 缩回 1 用 .55s cubic-bezier(.2,.8,.2,1)。
    只在入场那两秒挂着(fullIn 与 peOn 同收),之后根上不留 transform;减弱动态不挂。 */
 .st--fullin { opacity: var(--pe-go, 1); transform: scale(calc(1.04 - var(--pe-go, 1) * .04)); transition: opacity .45s ease, transform .55s cubic-bezier(.2, .8, .2, 1); }
+/* 判定那一下的点阵波(原型 .dwave):铺满整张卡 / 整屏,不接触摸;只在那一秒存在 */
+.st__wave { position: absolute; left: 0; top: 0; width: 100%; height: 100%; z-index: 6; pointer-events: none; border-radius: inherit; }
 .st__head {
   position: absolute;
   left: calc(var(--cy-page-x) + 88rpx + var(--cy-space-3)); /* ds-ok 88rpx = 返回钮宽 */

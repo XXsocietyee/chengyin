@@ -13,6 +13,7 @@
 const reducedMotionBehavior = require('../../../../behaviors/reduced-motion.js');
 const motion = require('../../../../utils/motion.js');
 const kitKind = require('../../utils/kit-kind.js');
+const ditherWave = require('../../utils/dither-wave.js');
 
 /** 剩余 / 总时长 → 条还剩多长。总时长缺失时画满,不能读成「已超时」。 */
 function limitPercent(leftSeconds, totalSeconds) {
@@ -121,6 +122,9 @@ Component({
        由玩法自己说「我是哪种、现在是不是内嵌」;两样都给才画卡框。 */
     cardType: { type: String, value: '' },
     cardInline: { type: Boolean, value: false },
+    /* 结果自己画(2026-12-08 kitsB,原型 gameApi ok / bad):玩法在卡里自己摆「记号 + 一句 + 继续」和自己的时间条时给 true ——
+       台面照常记判定、抛 verdict,但不再盖判定屏、不画顶上那行限时条;判负不是终点(红叉一句淡掉,可以再来),整屏点一下只在通过后才收。 */
+    selfResult: { type: Boolean, value: false },
   },
   data: {
     // 状态栏高度从系统信息读,不靠 env(safe-area-inset-top):
@@ -162,6 +166,8 @@ Component({
        入场 = 淡入 .45s + 1.04 → 1 缩回 .55s(games.css .gfull / .gfull.on)。内嵌(故事流里)两样都没有。 */
     worldBg: '',
     fullIn: false,
+    // 判定那一下的点阵波(utils/dither-wave.js):画布只在这一下存在
+    waveOn: false,
   },
   observers: {
     show: function (show) {
@@ -217,7 +223,7 @@ Component({
         }
       } catch (e) { /* 读不到就用默认 44,不让一次读取失败把整屏顶掉 */ }
     },
-    detached() { this._stopAll(); this._stopServerDeadline(); this._clearEnter(); if (this._flashT) { clearTimeout(this._flashT); this._flashT = null; } if (this._ringT) { clearTimeout(this._ringT); this._ringT = null; } },
+    detached() { this._stopWave(); this._stopAll(); this._stopServerDeadline(); this._clearEnter(); if (this._flashT) { clearTimeout(this._flashT); this._flashT = null; } if (this._ringT) { clearTimeout(this._ringT); this._ringT = null; } },
   },
   pageLifetimes: { hide() { this._stopTick(); this._stopServerDeadline(); },
     show() {
@@ -371,16 +377,50 @@ Component({
     /** 判定圈(原型 dither.js .dring):卡框外一圈发丝边亮起再淡。对 = 彩虹 1.9s,错 = 红 0.7s。
         只在卡框里;减弱动态不画(WXSS 里 .pk--reduced 直接藏)。玩法判对时调 stage.ring(false)。 */
     ring(bad) {
+      this.wave(bad);
       if (!this.data.card || this.data.reducedMotion) return;
       if (this._ringT) clearTimeout(this._ringT);
       this.setData({ ringOn: true, ringBad: !!bad });
       this._ringT = setTimeout(() => { this._ringT = null; this.setData({ ringOn: false }); }, bad ? 350 : 900);
     },
 
+    /** 刚按下的位置(屏上坐标):点阵波从这儿扫出去(原型 spring.js 的 LAST_PRESS)。只记数,不 setData。 */
+    onPress(e) {
+      const t = e && e.touches && e.touches[0];
+      if (t && typeof t.clientX === 'number') this._press = { x: t.clientX, y: t.clientY };
+    },
+    _stopWave() { if (this._waveStop) { this._waveStop(); this._waveStop = null; } },
+    /** 点阵波 + 内容弹一下(原型 dither.js ditherWave):对 = 彩色波 1050ms,错 = 红波 520ms。整屏 / 内嵌都画;减弱动态不画。
+        玩法判对 / 判错时经 stage.ring(bad) 进来(ring 自己只在卡框里画那圈发丝边)。 */
+    wave(bad) {
+      if (this.data.reducedMotion || !this.data.show) return;
+      if (typeof wx === 'undefined' || typeof wx.createSelectorQuery !== 'function') return;
+      const seq = (this._waveSeq = (this._waveSeq || 0) + 1);
+      this._stopWave();
+      if (typeof this.animate === 'function') {
+        const w = ditherWave.wobble(!!bad);
+        try { this.animate('.st__body', w.frames, w.duration, () => { if (typeof this.clearAnimation === 'function') this.clearAnimation('.st__body', { scale: true }); }); } catch (e) { /* 老基础库没有 animate:只少这一下弹 */ }
+      }
+      const start = () => {
+        if (seq !== this._waveSeq) return;
+        wx.createSelectorQuery().in(this).select('#st-wave').fields({ node: true, size: true, rect: true }).exec((res) => {
+          const r = res && res[0];
+          if (seq !== this._waveSeq) return;
+          if (!r || !r.node) { this.setData({ waveOn: false }); return; }
+          this._waveStop = ditherWave.run(r.node, { width: r.width, height: r.height, left: r.left, top: r.top }, this._press, !!bad, () => {
+            if (seq !== this._waveSeq) return;
+            this._waveStop = null;
+            this.setData({ waveOn: false });
+          });
+        });
+      };
+      if (this.data.waveOn) start(); else this.setData({ waveOn: true }, start);
+    },
+
     /** 判定结束(通过 / 失败 / 超时)或玩法自判完成(doneTap)后整屏点一下继续 / 退出。向外冒泡跨组件,宿主 cy-playkit 接住收起。 */
     onStageTap() {
       const verdict = this.data.verdict;
-      if (verdict !== 'win' && verdict !== 'fail' && !this.data.doneTap) return;
+      if (verdict !== 'win' && (verdict !== 'fail' || this.data.selfResult) && !this.data.doneTap) return;
       this.triggerEvent('verdicttap', { kind: verdict || 'done', timedOut: !!this.data.timedOut }, { bubbles: true, composed: true });
     },
 
