@@ -302,9 +302,9 @@ function methods() {
     },
     /** 点雷达 → 导航弹层(原型 mapPopup) */
     openMapPopup() {
-      const L = this._flyLayout; if (!L || !L.img) { this.openStoryMap(); return; }
-      const si = this._flatLeg(); const node = (this.data.nodes || [])[si];
+      const L = this._flyLayout; const si = this._flatLeg(); const node = (this.data.nodes || [])[si];
       if (!node) { this.openStoryMap(); return; }
+      if (!L || !L.img) { this.setData({ mapPopup: { show: true, info: mapPopupPlain(node, si, typeof this._distText === 'function' ? this._distText(node) : '') } }); return; }   // proto/pop-1208 r2:没有烘好的平面图也出导航弹层(不画图,只写拿得到的距离)
       const lat0 = L.bounds ? (L.bounds[1] + L.bounds[3]) / 2 : 31; const mpp = 156543.03 * Math.cos(lat0 * Math.PI / 180) / Math.pow(2, L.z || 17);
       const FMm = Math.round((RF.routeDist(L, si + 1) - RF.routeDist(L, si)) * mpp);
       this._flatImage(() => {
@@ -326,4 +326,11 @@ function methods() {
 }
 
 const GREET_ACTS = [{ text: '出发', value: 1 }];   // 原型 greet() go:'出发'
+/** 没有平面图时的导航弹层内容:站名 / 序号 / 去导航的坐标;距离只在定位算得出时才有(米),算不出就不写,不估。 */
+function mapPopupPlain(node, si, distText) {
+  const m = /^([\d.]+)\s*(km|m|公里|米)$/.exec(String(distText || node.distText || '').trim());
+  const meters = m ? Math.round((m[2] === 'km' || m[2] === '公里') ? Number(m[1]) * 1000 : Number(m[1])) : 0;
+  return { si, plain: true, stop: { num: si + 1, name: String(node.name || '').replace(/^\s*\d+\s*[·.、]\s*/, ''), address: node.address || '', lat: node.lat || node.latitude, lng: node.lng || node.longitude, gcj: true,
+    m: meters > 0 ? meters : 0, min: meters > 0 ? Math.max(1, Math.round(meters / 70)) : 0 } };
+}
 module.exports = { data, methods };

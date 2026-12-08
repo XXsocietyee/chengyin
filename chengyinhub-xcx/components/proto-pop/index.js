@@ -10,12 +10,12 @@
 const reducedMotionBehavior = require('../../behaviors/reduced-motion.js');
 const { haptic } = require('../../utils/motion.js');
 const { tearUrl, rough, lookKind, lookPal } = require('./deckle.js');
-const { pressOrigin, openCmd, closeCmd } = require('./origin.js');
+const { pressOrigin, openCmd, closeCmd, pressOriginBehavior } = require('./origin.js');
 
 const OUT_MS = 300;   /* 原型 popw.out 0.25s 淡出 + 收回弹簧(k700 c52)大约 0.3s */
 
 Component({
-  behaviors: [reducedMotionBehavior],
+  behaviors: [reducedMotionBehavior, pressOriginBehavior],
   options: { multipleSlots: false },
   properties: {
     show: { type: Boolean, value: false },
@@ -25,6 +25,7 @@ Component({
     body: { type: String, value: '' },
     acts: { type: Array, value: [] },
     closable: { type: Boolean, value: true },
+    list: { type: Boolean, value: false },   /* 原型 pop--list */
     modal: { type: Boolean, value: false },          /* 原型 o.modal:点遮罩不关 */
     origin: { type: Object, value: null },           /* 显式起点(px 矩形);不给就取刚按下的控件 */
   },
@@ -63,11 +64,12 @@ Component({
     },
     /* 只认点在遮罩本身(原型 e.target === w),弹窗面上的点按不关 */
     onMask(e) { if (this.data.modal || (e && e.target && e.target.id !== 'ppMask')) return; this.triggerEvent('close', {}); },
+    onBack() { this.triggerEvent('close', { back: true }); },
     onX() { haptic({ type: 'light', reducedMotion: this.data.reducedMotion }); this.triggerEvent('close', {}); },
     onAct(e) {
       const i = Number(e.currentTarget.dataset.i);
       const a = (this.data.acts || [])[i];
-      if (!a) return;
+      if (!a || a.disabled) return;
       haptic({ type: 'light', reducedMotion: this.data.reducedMotion });
       this.triggerEvent('action', { value: a.value, index: i });
     },
