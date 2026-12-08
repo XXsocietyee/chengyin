@@ -10736,18 +10736,16 @@ Page({
   openSettlement() {
     if (this.data.isPreview || this.data.isMock || !this.data.allDone) return;
     const q = this._runQuery(false);
-    if (q) this._navOnce('/subpackageJourney/pages/settle/index?' + q);
-  },
-  /** audit AU-B3:成绩 / 战报连点只压一页(锁到这次跳转结束) */
-  _navOnce(url) {
-    if (this._navLock) return;
+    if (!q || this._navLock) return;   // audit AU-B3:成绩 / 战报连点只压一页(锁到这次跳转结束)
     this._navLock = true;
-    wx.navigateTo({ url, complete: () => { this._navLock = false; } });
+    wx.navigateTo({ url: '/subpackageJourney/pages/settle/index?' + q, complete: () => { this._navLock = false; } });
   },
   openRunReport() {
     if (this.data.isPreview || this.data.isMock) return;
     const q = this._runQuery(true);
-    if (q) this._navOnce('/subpackageJourney/pages/report/index?' + q);
+    if (!q || this._navLock) return;   // audit AU-B3
+    this._navLock = true;
+    wx.navigateTo({ url: '/subpackageJourney/pages/report/index?' + q, complete: () => { this._navLock = false; } });
   },
 });
 
