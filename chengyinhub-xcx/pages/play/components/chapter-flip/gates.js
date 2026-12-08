@@ -9,10 +9,10 @@
  *   圣诞  → knit:   一块毛衣针织面从底边翻起来(只用 transform),雪落,章节号用暖金圆点
  *   老主题 / 没配外观 → dots:原来的圆点章节号 */
 
-/** look = { style, palette, legacy } */
+/** look = { style, palette, legacy }。四档外观各走自己的门,不掉回圆点;没配 style / 老主题才是 dots。圣诞仍是针织翻面,不改成逐行织。 */
 function variantFor(look) {
-  if (!look || look.legacy || !look.style) return 'dots';
-  const st = String(look.style).toUpperCase(), pal = String(look.palette || '').toUpperCase();
+  if (!look || look.legacy) return 'dots';
+  const st = String(look.style || '').trim().toUpperCase(), pal = String(look.palette || '').trim().toUpperCase();
   if (st === 'STARDUST') return pal === 'XMAS' ? 'knit' : 'pyramid';
   if (st === 'CYBER') return 'board';
   if (st === 'PAPER') return 'brush';

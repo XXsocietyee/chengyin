@@ -97,16 +97,44 @@ function barOf(s) {
   else if (typeof s.p === 'number' && s.p >= 0 && s.p <= 100) p = Math.round(s.p);
   return { k: s.k ? String(s.k) : '', v, p };
 }
-/** 纪念卡下面的结算单。只用卡 / info 上已经有的字段;缺的留空,不编数字。 */
-function sheetFrom(card, info) {
+/** 结算单上的收藏长什么样:跟章节门同一套外观(原型 stamps.js STAMP_KIND)。 */
+function stampKind(variant) {
+  if (variant === 'brush') return 'paper';
+  if (variant === 'fog') return 'pin';
+  if (variant === 'board') return 'ticket';
+  return 'token';
+}
+/** 分数条只在调用方给了真分数时出:score+max,或 bars 里带比例的那一条。不拿站数去编满分。 */
+function scoreFrom(src) {
+  const s = src || {};
+  if (s.score != null && s.score !== '' && s.max != null && s.max !== '' && Number(s.max) > 0 && isFinite(Number(s.score))) {
+    const t = Number(s.score), m = Number(s.max), p = Math.max(0, Math.min(1, t / m));
+    return { total: String(Math.round(t)), of: '分 / ' + String(Math.round(m)), w: (p * 100).toFixed(1) + '%' };
+  }
+  const hit = (Array.isArray(s.bars) ? s.bars : []).map(barOf).filter(Boolean).find((b) => b.p !== '');
+  if (!hit) return null;
+  const ratio = /^(\d+)\s*\/\s*(\d+)$/.exec(String(hit.v).trim());
+  if (ratio) return { total: ratio[1], of: '分 / ' + ratio[2], w: Number(hit.p).toFixed(1) + '%' };
+  return { total: String(hit.v), of: hit.k || '', w: Number(hit.p).toFixed(1) + '%' };
+}
+/** 纪念卡下面的结算单(原型 stamps.js recapSheet 的分数条 / 评语 / 成就 / 这一外观的收藏)。
+ *  只用卡 / info 上已经有的字段;没传的槽留空,不编成就、收藏或同伴那句话。 */
+function sheetFrom(card, info, variant) {
   const src = card && typeof card === 'object' ? card : {};
   const inf = info && typeof info === 'object' ? info : {};
-  const raw = Array.isArray(src.bars) ? src.bars : (Array.isArray(inf.stats) ? inf.stats : []);
+  const line = asText(src.line || src.note || src.companion || inf.line || inf.note || inf.companion);
+  const who = asText(src.who || inf.who);
+  const achievements = asList(src.achievements != null ? src.achievements : inf.achievements);
+  const keeps = asList(src.keeps != null ? src.keeps : (src.collection != null ? src.collection : (inf.keeps != null ? inf.keeps : inf.collection)));
+  const score = scoreFrom(src.score != null || src.max != null || src.bars ? src : inf);
   return {
-    bars: raw.map(barOf).filter(Boolean).slice(0, 6),
-    line: asText(src.line || src.note || src.companion || inf.line || inf.note || inf.companion),
-    achievements: asList(src.achievements || inf.achievements),
-    keeps: asList(src.keeps || src.collection || inf.keeps || inf.collection),
+    score: score,
+    line: line,
+    who: who,
+    achievements: achievements,
+    keeps: keeps,
+    kind: stampKind(variant),
+    show: !!(score || line || achievements.length || keeps.length),
   };
 }
 
@@ -141,4 +169,4 @@ function buildFinale({ cards, nodes, topicCover, topicName, doneCount, elapsed, 
   return { faces: [a, b, goldFace(topicCover || (b && b.cover), topicName)], info: { kicker: '全部完成', title: topicName || '主题通关', desc: '', stats }, card };  // 拿不到主题名时与通关勋章页同口径
 }
 
-module.exports = { buildGateFlip, buildFinale, faceLabel, sheetFrom };
+module.exports = { buildGateFlip, buildFinale, faceLabel, sheetFrom, stampKind };
