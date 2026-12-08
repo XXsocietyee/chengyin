@@ -7,9 +7,8 @@
 // 事件:close · tab {key} · action {operation, id}(页面 onThemeBagAction)· arterror {i}(页面 onThemeItemArtError)
 const reducedMotionBehavior = require('../../../../behaviors/reduced-motion.js');
 const { tabDirection } = require('../../../../behaviors/content-fit.js');
-const pressOriginBehavior = require('../../../../components/proto-pop/press.js');
 const { haptic } = require('../../../../utils/motion.js');
-const { hostPage } = require('../../../../components/proto-pop/origin.js');
+const { hostPage, pressOriginBehavior } = require('../../../../components/proto-pop/origin.js');
 
 // 读数卡:原型 hp / sta / luck 三格,图标与色(games.css .stats__c--*)按 key 认,其余属性用星
 const STAT_ORDER = { hp: 0, stamina: 1, sta: 1, luck: 2 };

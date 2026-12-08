@@ -18,7 +18,7 @@
   color: var(--cy-text-title);
   font-size: var(--cy-font-body);
   line-height: var(--cy-toast-lh, 1.4);
-  font-weight: var(--cy-toast-weight, inherit);   /* 带主题外观的游玩页按原型 .toast 给 600 / 1.5 / 只淡入(见 components/proto-pop/sheet/rows.wxss);别处不设,保持原样 */
+  font-weight: var(--cy-toast-weight, inherit); /* 游玩页按原型给值(pages/play/proto-rows.wxss) */
   pointer-events: none;
   box-shadow: var(--cy-depth-float);
   opacity: 0;

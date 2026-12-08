@@ -425,7 +425,7 @@ module.exports = { scroll: scroll, start: start, move: move, end: end };
         </view>
         <!-- 本局读数:原来是故事流顶部的 .chfull__stats 三格,重排版后顶栏只留罗盘/标题/两钮,
              读数收进菜单。三个数与口径一字未改(章节数 / 已完成 / 还有游戏数)。 -->
-        <view class="drow drow--static" wx:if="{{mode!=2}}" aria-role="text" aria-label="本局读数" data-t="l2">
+        <view class="drow drow--static" wx:if="{{mode!=2}}" data-t="l2" aria-role="text" aria-label="本局读数">
           <view class="dic pic pic--info"></view>
           <view class="dcopy">
             <text class="dt">本局读数</text>

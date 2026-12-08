@@ -3,7 +3,7 @@
 //   「导航去这里」(wx.openLocation,WGS-84 → GCJ-02)+「好的」。底图 = 开场飞越同一张烘图(utils/flat-map.js 画成图片)。
 const FM = require('../../utils/flat-map.js');
 const reducedMotionBehavior = require('../../../../behaviors/reduced-motion.js');
-const pressOriginBehavior = require('../../../../components/proto-pop/press.js');
+const { pressOriginBehavior } = require('../../../../components/proto-pop/origin.js');
 const { lookKind, rough } = require('../../../../components/proto-pop/deckle.js');
 
 const OUT_MS = 380;   /* 原型 sheet.close:.out 后 380ms 移除 */

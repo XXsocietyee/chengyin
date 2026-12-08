@@ -135,8 +135,7 @@ test('弹窗 list 模式(原型 games.css .pop.pop--list)+ 禁用行;弹窗 / �
   const page = {}
   global.getCurrentPages = () => [{}, page]
   try {
-    delete require.cache[require.resolve('../../components/proto-pop/press.js')]
-    const b = require('../../components/proto-pop/press.js')
+    const b = require('../../components/proto-pop/origin.js').pressOriginBehavior
     b.methods.onPressOrigin.call({}, { left: 1, top: 2, width: 30, height: 40 })
     assert.deepEqual([page._pressOrigin.left, page._pressOrigin.top, page._pressOrigin.width, page._pressOrigin.height], [1, 2, 30, 40])
   } finally { global.getCurrentPages = saved }
@@ -234,7 +233,7 @@ test('r2 游玩工具:行按原型 openTools 排 —— 音乐/旁白卡 → 圆
   assert.equal((blk.match(/bindtap="onLocationRowTap"[^>]*data-t="c7"/g) || []).length, 1)
   assert.match(wxml, /bindtap="openJournalFromTools"[^>]*data-t="c4">/)
   assert.match(wxml, /bindtap="openTicketFromTools"[^>]*data-t="c5">/)
-  const css = read('components/proto-pop/sheet/rows.wxss')
+  const css = read('pages/play/proto-rows.wxss')
   const order = (t) => Number(new RegExp('\\.tsh-host \\.drow\\[data-t="' + t + '"\\] \\{ order: (-?\\d+);').exec(css)[1])
   const seq = ['c0', 'c2', 'c3', 'c4', 'c6', 'c7', 'c8'].map(order)
   assert.deepEqual(seq, seq.slice().sort((x, y) => x - y), '卡的先后与原型一致')
@@ -282,5 +281,5 @@ test('AU-09 轻提示:带外观的游玩页按原型 .toast(600 / 行高 1.5 / �
   assert.match(css, /line-height: var\(--cy-toast-lh, 1\.4\);/)
   assert.match(css, /font-weight: var\(--cy-toast-weight, inherit\);/)
   assert.match(css, /transform: translate\(-50%, var\(--cy-toast-rise, 16rpx\)\);/)
-  assert.match(read('components/proto-pop/sheet/rows.wxss'), /\[class\*="look--"\] #cy-toast \{[^}]*--cy-toast-weight: 600; --cy-toast-lh: 1\.5; --cy-toast-rise: 0rpx; \}/)
+  assert.match(read('pages/play/proto-rows.wxss'), /\[class\*="look--"\] #cy-toast \{[^}]*--cy-toast-weight: 600; --cy-toast-lh: 1\.5; --cy-toast-rise: 0rpx; \}/)
 })

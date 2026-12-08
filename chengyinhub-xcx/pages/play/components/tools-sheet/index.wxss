@@ -1,4 +1,4 @@
-/* 设置入口和设置卡上的开关。插槽里的行仍由页面 rows.wxss 画。无描边。 */
+/* 设置入口和设置卡上的开关。插槽里的行仍由页面 proto-rows.wxss 画。无描边。 */
 .tsh-row { display: flex; align-items: center; gap: 27rpx; padding: 27rpx 0; min-height: 92rpx; color: inherit; border-top: 1rpx solid rgba(127,127,127,.18); } /* ds-ok 原型 .row */
 .tsh-row--on { opacity: 0.72; }
 .tsh-copy { flex: 1; min-width: 0; }

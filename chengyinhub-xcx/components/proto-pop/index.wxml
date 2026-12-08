@@ -1,5 +1,5 @@
 <wxs module="mo" src="./morph.wxs" />
-<wxs module="press" src="../../utils/wxs/press.wxs" /><!-- 按下的液体弹簧:弹窗里的按钮和页面上的一样跟手(原型 spring.js LIQ_PRESS 含 .pop__go);catch 住,不让页面委托去挤遮罩后面的控件 -->
+<wxs module="press" src="../../utils/wxs/press.wxs" />
 <view wx:if="{{_on}}" id="ppMask" class="ppw pp-mask ppw--{{_kind}} lk--{{_kind}} pal--{{_pal}} {{_in ? 'is-on' : ''}} {{reducedMotion ? 'is-rm' : ''}}" bindtap="onMask" catchtouchmove="noop" catchtouchstart="{{press.down}}" catchtouchend="{{press.up}}" catchtouchcancel="{{press.up}}" data-press-sel=".pp__go, .pp__x" data-press-origin="1" data-press-rm="{{reducedMotion}}" hover-class="none" aria-role="dialog" aria-label="{{title || kicker}}">
   <view class="pp pp--{{_kind}} {{list ? 'pp--list' : ''}}" change:cmd="{{mo.popCmd}}" cmd="{{_cmd}}" data-rm="{{reducedMotion}}" style="{{_tear ? '--tear:' + _tear : ''}}">
     <view wx:if="{{closable}}" class="pp__x" catchtap="onX" aria-role="button" aria-label="关闭" hover-class="pp__x--on" hover-stay-time="80"><cy-icon name="close" size="31" /></view>
@@ -12,4 +12,4 @@
     </view>
   </view>
 </view>
-<cy-back-guard show="{{show}}" bind:back="onBack" /><!-- AU-B7:开着时物理返回 / 侧滑先关这一层,不直接离开游玩页 -->
+<cy-back-guard show="{{show}}" bind:back="onBack" />

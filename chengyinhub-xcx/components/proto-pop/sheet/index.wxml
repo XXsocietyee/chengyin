@@ -1,5 +1,5 @@
 <wxs module="mo" src="../morph.wxs" />
-<wxs module="press" src="../../../utils/wxs/press.wxs" /><!-- 卡自己的关闭钮直接挂按下弹簧(catch:页面委托不会再去挤卡后面的控件);插槽里页面自己的行仍冒泡给页面委托 -->
+<wxs module="press" src="../../../utils/wxs/press.wxs" />
 <view wx:if="{{show}}" id="{{maskId}}" class="shw tsh-mask lk--{{_kind}} pal--{{_pal}} {{_on ? 'is-on' : ''}} {{reducedMotion ? 'is-rm' : ''}}" bindtap="onMask" catchtouchmove="noop" hover-class="none" aria-role="button" aria-label="收起{{kicker || title}}">
   <view class="sh sh--{{neutral ? 'neutral' : _kind}} shl--{{_kind}} {{light ? 'is-light' : ''}} {{switching ? 'sh--float' : ''}} shm {{_ready ? 'is-ready' : ''}}" change:cmd="{{mo.sheetCmd}}" cmd="{{_cmd}}" change:fit="{{mo.sheetFit}}" fit="{{_fit}}" data-rm="{{reducedMotion}}" data-rad="{{_rad}}" style="{{'--sh-rad:' + _radRpx + 'rpx;--sh-clip:' + _rad + 'px;' + (_tear ? '--tear:' + _tear : '') + (topGap > 0 ? '--sh-max:calc(100vh - ' + topGap + 'px);' : '')}}" aria-role="dialog" aria-label="{{kicker || title}}">
     <view class="sh__g" catchtouchstart="{{mo.dragStart}}" catchtouchmove="{{mo.dragMove}}" catchtouchend="{{mo.dragEnd}}" catchtouchcancel="{{mo.dragEnd}}"></view>
@@ -15,4 +15,4 @@
     </scroll-view>
   </view>
 </view>
-<cy-back-guard show="{{show && !out}}" bind:back="onBack" /><!-- AU-B7:开着时物理返回 / 侧滑先关这一层,不直接离开游玩页 -->
+<cy-back-guard show="{{show && !out}}" bind:back="onBack" />

@@ -125,11 +125,9 @@ function shPaint(inst, st) {
   inst.setStyle({ 'clip-path': st.clip || '', '-webkit-clip-path': st.clip || '', transform: st.ty === null || st.ty === undefined ? '' : 'translateY(' + f1(st.ty) + 'px)', transition: st.ty === null || st.ty === undefined ? '' : 'none', 'min-height': st.pin > 0 ? f1(st.pin) + 'px' : '' });
 }
 
-/* ———————————— 卡高跟内容走(原型 stats.js morphH + games.css .bag2.morph:.55s cubic-bezier(.45,0,.2,1),不回弹) ————————————
- * 卡贴底,内容一换布局高度一步到位;视觉上的差值用 transform + clip-path 补(没有 height 过渡):
- *   整张卡下移 d 并把底下 d 裁掉 ⇒ 看得见的是卡的上面那一截,底边原地不动、上沿在走,内容跟着上沿。
- *   变高:d 从 (新高 − 旧高) 走到 0。变矮:先用一次性的 min-height 把盒子钉在旧高,d 从 0 走到 (旧高 − 新高),到位的同一帧撤掉钉子和位移。
- * 触发:宿主在换内容之前改一下 fit(proto-sheet.contentWillChange)⇒ 记下当前可见高,随后 FIT_WATCH 帧内每帧(绘制前)量一次。 */
+/* ———— 卡高跟内容走(原型 stats.js morphH / games.css .bag2.morph:.55s cubic-bezier(.45,0,.2,1),不回弹)————
+ * 布局高度一步到位,差值用 transform + clip-path 补:整张卡下移 d 并裁掉底下 d,底边不动、上沿在走。
+ * 变矮时先用一次性 min-height 钉在旧高,到位同一帧撤掉。宿主换内容前改 fit ⇒ 记高,随后每帧量。 */
 var FIT_MS = 550;
 var FIT_WATCH = 36;
 
@@ -149,7 +147,6 @@ function fitEase(t) {
   return 3 * (1 - u) * u * u + u * u * u;
 }
 
-/* 一帧的几何:h0 旧可见高、h1 新自然高、p 进度 ⇒ 盒高(只升不降)、可见高、下移 / 裁掉的量 */
 function fitFrame(h0, h1, p) {
   var box = h1 > h0 ? h1 : h0;
   var vis = h0 + (h1 - h0) * p;
@@ -181,7 +178,7 @@ function fitWatch(inst) {
   var w = st.fitW;
   if (!w) return;
   var m = st.m;
-  if (m && m.live && m.kind !== 'fit') { st.fitW = null; return; }   /* 正在长出 / 收回 / 拖拽:不滑 */
+  if (m && m.live && m.kind !== 'fit') { st.fitW = null; return; }
   var r = rectOf(inst);
   var h = r ? r.height : 0;
   if (h > 0 && Math.abs(h - w.h0) > 0.5) {
@@ -200,7 +197,6 @@ function fitWatch(inst) {
   inst.requestAnimationFrame(function () { fitWatch(inst); });
 }
 
-/* change:fit 挂在底部卡 .sh 上 */
 function sheetFit(nv, ov, owner, inst) {
   if (!nv || nv === ov || !inst) return;
   var st = inst.getState();
@@ -208,7 +204,7 @@ function sheetFit(nv, ov, owner, inst) {
   var m = st.m;
   if (m && m.live && m.kind !== 'fit') return;
   var h0 = 0;
-  if (m && m.live && m.kind === 'fit') { h0 = m.vis; fitClear(inst, st); }   /* 滑到一半又换:从当前可见高接着走 */
+  if (m && m.live && m.kind === 'fit') { h0 = m.vis; fitClear(inst, st); }
   else { var r = rectOf(inst); h0 = r ? r.height : 0; }
   if (!(h0 > 0)) return;
   var watching = !!st.fitW;
