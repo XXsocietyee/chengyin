@@ -2416,18 +2416,21 @@ page { background: var(--cy-color-bg-page); }
 .st-intro__top{ position:fixed; left:123rpx; right:212rpx; z-index:122; margin-top:-3.8rpx; height:80.8rpx; line-height:80.8rpx; font-size:28rpx; font-weight:700; color:var(--lk-ink, #F2F2F0); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; } /* ds-ok 原型 .tophd__t 14.5px */
 .st-intro__pov{ margin-top:38rpx; font-size:26rpx; font-weight:500; line-height:1.6; color:var(--lk-mute, rgba(255,255,255,.6)); } /* ds-ok 原型 .brief__pov 13.5px */
 .st-intro__povb{ font-weight:700; color:var(--lk-a, #E9E2D0); } /* ds-ok 原型 .brief__pov b */
-.st-greet{ position:fixed; left:0; top:0; right:0; bottom:0; z-index:123; display:flex; align-items:center; justify-content:center; padding:0 42rpx; background:rgba(0,0,0,.28); } /* ds-ok 原型 .popw */
-.st-greet__x{ position:absolute; right:16px; top:16px; width:44px; height:44px; border-radius:50%; display:flex; align-items:center; justify-content:center; background:rgba(255,255,255,.1); color:#FFFFFF; } /* ds-ok 原型 .pop__x(星尘) */
-.st-greet__pop{ position:relative; width:100%; box-sizing:border-box; padding:54rpx 42rpx 42rpx; border-radius:65rpx; display:flex; flex-direction:column; align-items:center; background:rgba(30,31,37,.92); color:#FFFFFF; } /* ds-ok 原型星尘弹层(无毛玻璃兜底色) */
-.st-greet__k{ font-size:23rpx; font-weight:600; letter-spacing:.2em; color:rgba(235,236,245,.8); } /* ds-ok */
-.st-greet__t{ margin-top:19rpx; font-size:42rpx; font-weight:600; line-height:1.35; } /* ds-ok 原型定值 */
-.st-greet__b{ margin-top:23rpx; font-size:29rpx; line-height:1.7; color:rgba(255,255,255,.92); text-align:center; } /* ds-ok */
-.st-greet__go{ margin-top:42rpx; width:100%; height:96rpx; border-radius:48rpx; display:flex; align-items:center; justify-content:center; background:#FFFFFF; color:#0B0B10; font-size:29rpx; font-weight:700; } /* ds-ok */
+/* audit AU-01 原型 .pop--chr:角色台 270px(world.css:915),气泡 .cbub(world.css:883-888),弹层本身走 proto-pop 按外观换皮 */
+.st-greet__stage{ position:relative; height:519rpx; margin-top:19rpx; display:flex; align-items:flex-end; justify-content:center; }
+.st-greet__bub{ position:absolute; z-index:1; left:15rpx; right:15rpx; top:-12rpx; padding:27rpx 31rpx; border-radius:38rpx; background:rgba(255,255,255,.94); color:#141414; font-size:29rpx; font-weight:500; line-height:1.65; text-align:left; box-shadow:0 23rpx 58rpx rgba(0,0,0,.25); } /* ds-ok 原型 .cbub 逐值 */
+.st-greet__bub::after{ content:""; position:absolute; left:50%; bottom:-17rpx; margin-left:-17rpx; border:17rpx solid transparent; border-bottom:0; border-top-color:rgba(255,255,255,.94); } /* ds-ok 原型 .cbub::after */
+.look--cyber .st-greet__bub{ border-radius:0; background:#0B0D1C; color:var(--lk-b, #24E0E8); } /* ds-ok 原型城市 .cbub */
+.look--cyber .st-greet__bub::after{ border-top-color:#0B0D1C; } /* ds-ok */
+.look--survival .st-greet__bub{ border-radius:15rpx; background:#F1EBDE; } /* ds-ok 原型末世 .cbub */
+.look--survival .st-greet__bub::after{ border-top-color:#F1EBDE; } /* ds-ok */
+.st-greet__img{ width:440rpx; height:380rpx; }
 .route-fly{ position:fixed; left:0; top:0; right:0; bottom:0; z-index:130; display:block; background:#0b1220; } /* ds-ok 原型 VMPAL.dark.bg,图未到时的底 */
 /* parity2 出发前:原型是 390 屏的 px 定值,rpx 在开发者工具里会向下取整,这里直接给 px */
 .st-intro--brief .st-intro__body{ padding-top:140px; } /* ds-ok 原型定值 */
 .st-intro--brief .st-intro__kick{ font-size:12px; line-height:12px; letter-spacing:.22em; } /* ds-ok 原型定值 */
 .st-intro--brief .st-intro__t{ margin-top:14px; font-size:46px; line-height:51.5px; } /* ds-ok 原型定值 */
+.look--survival .st-intro--brief .st-intro__t, .look--cyber .st-intro--brief .st-intro__t{ font-size:44px; line-height:49.3px; } /* ds-ok audit AU-02 原型 world.css:95 末世 / 城市 44px */
 .st-intro--brief .st-intro__line{ margin-top:14px; font-size:15px; line-height:26.25px; max-width:300px; } /* ds-ok 原型定值 */
 .st-intro--brief .st-intro__meta{ margin-top:22px; gap:16px; font-size:12px; line-height:12px; } /* ds-ok 原型定值 */
 .st-intro--brief .st-intro__m text{ display:block; line-height:12px; } /* ds-ok 原型定值 */

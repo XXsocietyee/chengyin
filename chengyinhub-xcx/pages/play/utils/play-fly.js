@@ -309,7 +309,7 @@ function methods() {
     openBriefGreet() {
       const story = (this._look && this._look.story) || {};
       if (!story.guide) return;
-      this.setData({ briefGreet: { show: true, name: story.guide, open: story.open || '' } });
+      const who = this.data.companionInfo; this.setData({ briefGreet: { show: true, name: story.guide, open: story.open || '', img: (who && who.idle) || '', acts: GREET_ACTS } });   // audit AU-01:角色立绘 = 陪伴角色静帧(没有角色就只出气泡)
     },
     closeBriefGreet() { this.setData({ 'briefGreet.show': false }); },
     goBriefGreet() { this.setData({ 'briefGreet.show': false }); this.startStoryIntro(); },
@@ -317,4 +317,5 @@ function methods() {
   return api;
 }
 
+const GREET_ACTS = [{ text: '出发', value: 1 }];   // 原型 greet() go:'出发'
 module.exports = { data, methods };
