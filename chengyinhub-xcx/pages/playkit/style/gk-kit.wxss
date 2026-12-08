@@ -25,7 +25,7 @@
   box-sizing: border-box;
   overflow-y: var(--gkb-ov, auto);
   -webkit-overflow-scrolling: touch;
-  padding: var(--gkb-pad, var(--pk-top, 208rpx) 44rpx calc(80rpx + env(safe-area-inset-bottom)));   /* ds-ok 原型 .gk--full 104px 22px 40px */
+  padding: var(--gkb-pad, var(--pk-top, 208rpx) 42rpx calc(77rpx + env(safe-area-inset-bottom)));   /* ds-ok 原型 .gk--full 104px 22px 40px */
   border-radius: var(--gkb-r, 0);
   background-color: var(--gkb-bg, transparent);
   background-image: var(--gkb-bgi, none); background-size: var(--gkb-bgs, auto); background-repeat: no-repeat;   /* 逐外观卡面(gk-looks.wxss .gk-inl.*) */
@@ -214,10 +214,11 @@
 .gin {
   box-sizing: border-box;
   width: 100%;
-  height: 104rpx;
-  padding: 0 32rpx;
+  height: 100rpx;                          /* ds-ok 原型 .gin 52px */
+  padding: 0 31rpx;
   border-radius: var(--gk-tr);
-  background: var(--gk-tile);
+  background: rgba(var(--gk-ink-rgb, 242,242,240), .08);   /* ds-ok 原型 currentColor 8% */
+  box-shadow: var(--gk-opt-sh, none);
   color: var(--gk-ink);
   font-size: var(--cy-type-card-title);
   font-weight: 500;
