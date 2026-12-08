@@ -250,7 +250,7 @@ function cardCount(store) {
 /* 业主 12-07:只上 2026 年确认的树。hidden 城(哈尔滨 / 青岛 / 天津 / 西安)留在 assets/…/xmas/data/trees.json,
    生成器不把它们写进客户端数据:选城页不展示、城市页不打开(旧分享链接进来 → 回选城页)。等某城补够树,在 trees.json
    去掉它的 "hidden" 重新生成即可,这里的名单只是兜住旧链接。 */
-const HIDDEN_PAGE = { hrb: 1, qd: 1, tj: 1, xa: 1 }
+const HIDDEN_PAGE = { hrb: 1 }   // 2026-12-08 xmasroutes:青岛 / 天津 / 西安有了小红书确认的 2026 路线,放开
 function cityHidden(c) { return !!(c && (c.hidden || (HIDDEN_PAGE[c.id] && !DATA.cities.some((x) => x.id === c.id)))) }
 function isHiddenCity(id) { const c = DATA.cities.find((x) => x.id === id); return c ? !!c.hidden : !!HIDDEN_PAGE[id] }
 function listedCities(collected) { return cityCards(collected).filter((c) => !isHiddenCity(c.id)) }
