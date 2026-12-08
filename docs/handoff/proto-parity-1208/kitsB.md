@@ -166,3 +166,27 @@ play-countin(3-2-1)/ play-calibrate(传感器校准)原型里没有对应物,没
 5. **计步**:线上 steps 段实际渲染的是 `playkit-walk`;`playkit-steps` 按原型重写了但线上走不到,`playkit-walk` 没有卡框和结果行。
 6. **字号**:原型的 26px / 13.5px / 15.5px 等没有对应的全站字号档,取了最近一档(字号契约只认 `var(--cy-type-*)`)。
 7. **包体积**:见下。
+
+## 验证(第 2 轮,并入 master 与远端后的最终树)
+
+| 检查 | 结果 |
+|---|---|
+| `npm run lint` | 通过 |
+| `bash chengyinhub-xcx/scripts/ds-hardcode-gate.sh --ci` | 通过 |
+| `bash ci/xcx-check.sh` | 通过(小程序静态门:通过) |
+| `npm run test:unit` | 19892 项:19890 过,**1 挂**(见下),其余 1 项为跳过 |
+| 新增单测 | `tests/unit/kitsB-round2-1208.test.js` 13 项全过 |
+
+**挂的那 1 项**:`play-package-split-guard` 的「预下载合计 est < 2MB」—— `pages/topic/index/index` 预下载 `subpackageMember`(1279KB)+ `subpackagePlaykit`,master 上合计 2012KB,只剩 36KB 余量;本车道给 playkit 加了 56KB(预算是 +150KB)后是 2068KB ≥ 2048KB。
+这是本车道的预算和这条预下载上限互相打架,不是 A3 那条已知红。没有改 `app.json` 的 preloadRule(共享文件、要主车道定):要么主题详情页不再预下载 playkit / member 其中一个,要么 playkit 再拆。kitsA 往 playkit 加东西后会更超。
+简报里说的 A3「全部包合计」在这次跑里没有红。
+
+## 包体积(`scripts/lib/package-graph.js` estimate,相对 master `9efec70d`)
+
+| 包 | master | 本分支 | 差 |
+|---|---|---|---|
+| MAIN | 1,974,675 | 1,974,675 | 0 |
+| pages/play | 1,941,641 | 1,941,839 | +0.2KB |
+| pages/playkit | 750,780 | 808,251 | **+56.1KB**(预算 +150KB) |
+
+没有新增图片进包(`assets/xfer-20261208/kitsB/` 为空,不需要 OSS 清单);没有新 @keyframes、没有新页面 / 路由;没有改 `scripts/baselines/package-size.json`。
