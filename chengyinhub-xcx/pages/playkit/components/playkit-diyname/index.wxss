@@ -1,5 +1,6 @@
 @import "/pages/playkit/style/playkit.wxss";
-@import "/pages/playkit/style/gameskin.wxss";
+@import "/pages/playkit/style/gk-kit.wxss";
+@import "/pages/playkit/style/gk-looks.wxss";
 
 /* cy-playkit-diyname · DIY 作品命名(2026-12-08 原型 web/src/world/moregames.css .mg-dn* 逐值换算,px → rpx ×750/390;
  * 卡框 = 原型 .gk--inline:20px 18px 内距 / --gk-r 圆角 / 卡底色;眉题 = .gk__k;主钮 = .sbtn2.pri)。
@@ -12,7 +13,6 @@
   --gk-on: var(--lk-on-a, var(--lk-bg, var(--cy-color-action-primary-fg)));
   --gk-ink: var(--lk-ink, var(--cy-color-text-primary));
   --gk-mute: var(--lk-mute, var(--cy-color-text-secondary));
-  --gk-r: var(--lk-r, 50rpx);                           /* ds-ok 原型 --gk-r 26px */
   --dn-fill: rgba(127, 127, 127, .12);                  /* ds-ok 原型 .mg-dn__shot / __in / __chip 底 */
 }
 .dn { position: relative; padding-top: var(--cy-space-2); color: var(--gk-ink); text-align: left; }
@@ -84,3 +84,15 @@
 .dn__go--press { transform: scale(.975, .96); transition: transform var(--liq-in, .14s cubic-bezier(.2, .8, .3, 1)); }
 .dn--reduced .dn__chip, .dn--reduced .dn__go { transition: none; }
 .dn--reduced .dn__chip--press, .dn--reduced .dn__go--press { transform: none; }
+
+/* ===== 2026-12-08 第二轮:逐值核对原型 390×844 计算样式(moregames.css .mg-dn* + games.css .gres--quiet / .gk-won + gameskin.css),kitsA 车道 =====
+ * ① 卡面按外观 × 配色:内嵌时最外层 .dn-frame 就是原型 .gk--inline(gk-kit.wxss 的 .gk--inl:星尘透明玻璃 + 虹彩发丝边、纸本两层暖影、末世磨砂 + 警示斜纹、城市顶上一条高亮色),
+ *    外观类由组件自己从玩家页 lookClass 读来挂上(gk-looks.wxss 给 --gk-* / --gki-*);正文和按钮两块不再各刷一层底。没有外观时落回上面的派生值。
+ * ② 存下之后(原型 api.ok(…, true)):结果一句上 18px、15.5px/1.7,「继续」上 12px、15.5px;750ms 收起后结果一句上 10px、15px/1.6、最多两行。 */
+.dn-frame { position: relative; border-radius: var(--gki-r, var(--gk-r, var(--lk-r, 50rpx))); background-color: var(--gki-bg, var(--gk-card, var(--lk-card, rgba(255, 255, 255, .045)))); box-shadow: var(--gki-sh, none); } /* ds-ok 原型 --gk-r 26px / 星尘卡底 */
+.dn--card, .dn__cta--card { border-radius: 0; background: transparent; }
+.dn__res { margin: 39rpx 15rpx 12rpx; }                              /* ds-ok 原型 .gres--quiet 18px + .gres__t 2px 8px 6px */
+.dn__res--won { margin-top: 23rpx; font-size: 29rpx; line-height: 1.6; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; } /* ds-ok 原型 .gk-won .gres 10px;.gres__t 15px / 1.6 两行 */
+.dn__cta--res { padding-top: 23rpx; }                                /* ds-ok 原型 .gres .sbtn2 12px */
+.dn__go--next { font-size: 30rpx; }                                  /* ds-ok 原型 .gres 里的「继续」15.5px */
+.dn__go { clip-path: var(--gk-clip, none); }

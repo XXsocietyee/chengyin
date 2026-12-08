@@ -3,6 +3,7 @@
   <include src="body.wxml" />
 </cy-sheet>
 <!-- 内嵌档(2026-10-30 所有玩法都内嵌):不能套 cy-sheet —— .chfull__para 带 transform/filter,是 fixed 后代的包含块,半屏会被圈进段落里。 -->
-<view wx:elif="{{show}}" class="pk-embed">
+<!-- 2026-12-08:这一层就是原型那张玩法卡(.gk--inline):卡面 / 圆角 / 边饰按外观 × 配色(gk-kit.wxss .gk--inl 读 gk-looks.wxss 的 --gki-*),正文与按钮两块共用它 -->
+<view wx:elif="{{show}}" class="pk-embed dn-frame gk--inl gk-skin {{gkLook}}">
   <include src="body.wxml" />
 </view>

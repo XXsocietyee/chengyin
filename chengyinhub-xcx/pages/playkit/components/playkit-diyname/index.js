@@ -7,6 +7,16 @@ const motion = require('../../../../utils/motion.js');
 // 2026-08-27 触感:只落在「提交」这一下;输入与点备选是过程,不给手感。
 // 2026-12-08 原型 KIT.diyname:服务端存下名字(named)那一下再给一次成功触感,750ms 后收成「作品命名 · 名字」一条(原型 gk-won)。
 const WON_MS = 750;
+const { lookClassOfHost } = require('../../utils/gk-answer.js');
+/** 玩家页根上的 lookClass(look--stardust … look-palette--blue)→ gk-look--* gk-pal--*(gk-looks.wxss 认;与 cy-play-stage 同口径)。
+ *  这一屏不套台面,卡面的外观类由自己挂;只读 look_json 生成的类名,不认主题 id。 */
+function gkLookClass(lookClass) {
+  const s = ' ' + String(lookClass || '') + ' ';
+  const look = /\slook--([a-z]+)\s/.exec(s);
+  if (!look) return '';
+  const pal = /\slook-palette--([a-z]+)\s/.exec(s);
+  return 'gk-look--' + look[1] + ' gk-pal--' + (pal ? pal[1] : 'default');
+}
 Component({
   behaviors: [reducedMotionBehavior],
   options: { multipleSlots: true },
@@ -23,7 +33,7 @@ Component({
     ctaLabel:    { type: String,  value: '提交作品' },
     submitting:  { type: Boolean, value: false },
   },
-  data: { won: false },
+  data: { won: false, gkLook: '' },
   observers: {
     'named, show': function (named, show) {
       if (this._wonT) { clearTimeout(this._wonT); this._wonT = null; }
@@ -36,7 +46,13 @@ Component({
       this._wonT = setTimeout(() => { this._wonT = null; if (this.data.named) this.setData({ won: true }); }, WON_MS);
     },
   },
-  lifetimes: { detached() { if (this._wonT) { clearTimeout(this._wonT); this._wonT = null; } } },
+  lifetimes: {
+    attached() {
+      const gkLook = gkLookClass(lookClassOfHost(this));
+      if (gkLook !== this.data.gkLook) this.setData({ gkLook });
+    },
+    detached() { if (this._wonT) { clearTimeout(this._wonT); this._wonT = null; } },
+  },
   methods: {
     onInput(e) {
       this.triggerEvent('namechange', { value: e.detail.value });

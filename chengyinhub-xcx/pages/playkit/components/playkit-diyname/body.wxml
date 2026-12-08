@@ -1,7 +1,7 @@
 <!-- 玩法正文:整屏(半屏 cy-sheet)与内嵌(故事流原位)两处 include 同一份,不复制。
      2026-12-08 原型 web/src/world/moregames.js KIT.diyname 一比一:眉题 + 右上角种类角标(内嵌) + 照片 96px 与题目并排 +
      输入框(高亮色描边) + 「猫向导递来几个备选：」+ 备选胶囊 + 「提交作品」;服务端存下名字后收成「作品命名 · 名字」+ 一句 + 继续。 -->
-  <view class="dn gk-skin {{inline ? 'dn--card' : ''}} {{reducedMotion ? 'dn--reduced' : ''}}">
+  <view class="dn gk-skin {{gkLook}} {{inline ? 'dn--card' : ''}} {{reducedMotion ? 'dn--reduced' : ''}}">
     <view wx:if="{{inline}}" class="dn__ic gk-badge gk-badge--play {{named ? 'gk-badge--done' : ''}} {{reducedMotion ? 'pk--reduced' : ''}}" aria-hidden="true"><view class="gk-badge__i"></view></view>
     <view class="dn__k">{{eyebrow}}</view>
     <block wx:if="{{!won}}">
@@ -28,10 +28,10 @@
     </block>
     <view class="dn__won" wx:else>作品命名{{value ? ' · ' + value : ''}}</view>
     <!-- 原型 api.ok(…, true):就地一句,不摆勾 -->
-    <view class="dn__res" wx:if="{{named}}" aria-role="status">这件作品有名字了{{value ? '：「' + value + '」' : ''}}</view>
+    <view class="dn__res {{won ? 'dn__res--won' : ''}}" wx:if="{{named}}" aria-role="status">这件作品有名字了{{value ? '：「' + value + '」' : ''}}</view>
   </view>
-  <view slot="footer" class="dn__cta gk-skin {{inline ? 'dn__cta--card' : ''}} {{reducedMotion ? 'dn--reduced' : ''}}">
-    <view class="dn__go {{named || (value && !submitting) ? '' : 'dn__go--off'}}" bindtap="onSubmit"
+  <view slot="footer" class="dn__cta gk-skin {{gkLook}} {{named ? 'dn__cta--res' : ''}} {{inline ? 'dn__cta--card' : ''}} {{reducedMotion ? 'dn--reduced' : ''}}">
+    <view class="dn__go {{named ? 'dn__go--next' : ''}} {{named || (value && !submitting) ? '' : 'dn__go--off'}}" bindtap="onSubmit"
           aria-role="button" aria-label="{{named ? '继续' : ctaLabel}}" aria-disabled="{{!named && (!value || submitting)}}"
           hover-class="{{named || (value && !submitting) ? 'dn__go--press' : 'none'}}" hover-stay-time="80">{{named ? '继续' : ctaLabel}}</view>
   </view>
