@@ -8,7 +8,7 @@
         <text class="sts__step" wx:if="{{step}}">{{step}}</text>
         <text class="sts__title serif">{{title}}</text>
       </view>
-      <view class="sts__close" bindtap="onClose" data-testid="story-sheet-close" aria-role="button" aria-label="关闭{{title}}" hover-class="cy-pressed" hover-stay-time="80"><cy-icon name="close" size="27" /></view>
+      <view class="sts__close" bindtap="onClose" data-testid="story-sheet-close" aria-role="button" aria-label="关闭{{title}}" hover-class="cy-pressed" hover-stay-time="80"><view class="sts__x"><cy-icon name="close" size="27" /></view></view>
     </view>
 
     <scroll-view class="sts__scroll" scroll-y enhanced show-scrollbar="{{false}}">

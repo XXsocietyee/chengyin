@@ -10,9 +10,9 @@
 .tsh-swrow { display: flex; align-items: center; justify-content: space-between; gap: 27rpx; width: 100%; padding: 27rpx 0; min-height: 92rpx; text-align: left; color: inherit; } /* 原型 .row：14px 间距 / 上下 14px；点按区 ≥88rpx */
 .tsh-swrow + .tsh-swrow { border-top: 1rpx solid rgba(127,127,127,.18); } /* ds-ok */
 /* 设置卡开关是原型 .tg（46×28，钮 24，开时 translateX 18px），不是工具行的 .audrow__sw。px×750/390。 */
-.tsh-sw { flex: none; position: relative; width: 88rpx; height: 54rpx; border-radius: 27rpx; background: rgba(127,127,127,.3); transition: background .2s; }
+.tsh-sw { flex: none; position: relative; width: 88rpx; height: 54rpx; border-radius: 27rpx; background: rgba(127,127,127,.3); transition: background .2s; } /* ds-ok 原型 .tg 46×28 */
 .tsh-sw.is-on { background: var(--cy-comp-switch-on); }
-.tsh-sw__i { position: absolute; top: 4rpx; left: 4rpx; width: 46rpx; height: 46rpx; border-radius: 50%; background: #FFFFFF; box-shadow: 0 4rpx 12rpx rgba(0,0,0,.25); transition: transform .25s cubic-bezier(.3, 1.4, .5, 1); }
-.tsh-sw.is-on .tsh-sw__i { transform: translateX(35rpx); background: #FFFFFF; }
+.tsh-sw__i { position: absolute; top: 4rpx; left: 4rpx; width: 46rpx; height: 46rpx; border-radius: 50%; background: #FFFFFF; box-shadow: 0 4rpx 12rpx rgba(0,0,0,.25); transition: transform .25s cubic-bezier(.3, 1.4, .5, 1); } /* ds-ok 原型 .tg 白钮 */
+.tsh-sw.is-on .tsh-sw__i { transform: translateX(35rpx); background: #FFFFFF; } /* ds-ok */
 .tsh-swrow.is-rm .tsh-sw,
 .tsh-swrow.is-rm .tsh-sw__i { transition: none; }
