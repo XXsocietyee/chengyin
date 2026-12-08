@@ -36,7 +36,7 @@
         <view class="bt__swap">
           <view wx:if="{{item.giveIcon}}" class="bt-ic bt-ic--sm bt-ic--{{item.giveIcon}}" aria-hidden="true"></view>
           <text class="bt__swap-n">{{item.giveName}}</text>
-          <text class="bt__arrow" aria-hidden="true">→</text>
+          <view class="bt__arrow" aria-hidden="true"><cy-icon name="arrow-right" size="28" /></view>
           <view wx:if="{{item.getIcon}}" class="bt-ic bt-ic--sm bt-ic--{{item.getIcon}}" aria-hidden="true"></view>
           <text class="bt__swap-n">{{item.getName}}</text>
           <text class="bt__cant" wx:if="{{item.state === 'off'}}">还换不了</text>

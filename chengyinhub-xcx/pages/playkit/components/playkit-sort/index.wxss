@@ -3,9 +3,9 @@
 
 /* cy-playkit-sort · 排序(2026-10-23 主人定稿:城瘾 排序连线分类试玩原型)
    每行一张深色卡、行与行留缝;左边大号斜体序号;右侧 ↑ / ↓ 按钮换位。 */
-.so { color: var(--ink); text-align: left; align-items: stretch; }
-.so__prompt { font-size: var(--cy-type-section-title); font-weight: 800; line-height: 1.4; }
-.so__list { width: 100%; margin-top: var(--cy-space-5); }
+.so { text-align: left; align-items: stretch; }
+.so__prompt { font-size: var(--cy-type-section-title); }
+.so__list { width: 100%; }
 .so__row {
   position: relative;
   display: flex;
@@ -20,40 +20,24 @@
 }
 .so__no {
   flex: none;
-  width: 52rpx;
-  font-family: var(--cy-font-numeric);
   font-size: var(--cy-type-body);
-  font-style: italic;
-  font-weight: 800;
-  color: var(--sub);
-  transition: color .2s ease;
-}
+  transition: color .2s ease; }
 .so__img { flex: none; width: 72rpx; height: 72rpx; border-radius: var(--cy-radius-sm); }
 .so__label {
   flex: 1;
   min-width: 0;
   font-size: var(--cy-type-body);
-  font-weight: 600;
-  line-height: 1.35;
-  overflow: hidden;
-  display: -webkit-box;
   -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-}
+  -webkit-box-orient: vertical; }
 /* ↑ / ↓ 换位按钮(原型 .srt__b):两个 88rpx(44px)圆钮,够得着、读屏能点;首行的 ↑ 与末行的 ↓ 置灰 */
-.so__btns { flex: none; display: flex; gap: 12rpx; }
-.so__mv { width: 88rpx; height: 88rpx; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: rgba(255, 255, 255, .08); }   /* ds-ok 暗台面上抬一级 */
+.so__btns { flex: none; display: flex; }
+.so__mv { display: flex; align-items: center; justify-content: center; }   /* ds-ok 暗台面上抬一级 */
 .so__mv--off { opacity: .3; }
 /* 只有整体通过才逐行变绿(那意味着每一位都对);判错不逐行标红 —— 服务端不给逐位置对错 */
-.so__row.is-right { background: rgba(18, 160, 111, .18); }   /* ds-ok 成功色软底,与 --ok 同源 */
+   /* ds-ok 成功色软底,与 --ok 同源 */
 .so__row.is-right .so__no { color: var(--cy-color-status-success); }
 .so__fb {
-  margin-top: var(--cy-space-2);
-  padding: var(--cy-space-3) var(--cy-space-4);
-  border-radius: var(--cy-radius-md);
-  font-size: var(--cy-type-body);
-  font-weight: 700;
-}
+  font-size: var(--cy-type-body); }
 .so__fb.is-ok { background: rgba(18, 160, 111, .16); color: var(--cy-color-status-success); }   /* ds-ok 同上 */
 .so__fb.is-no { background: var(--cy-color-status-danger-soft); color: var(--cy-color-status-danger); }
 .so--reduced .so__no { transition: none; }

@@ -4,7 +4,7 @@
 /* cy-playkit-branch · 分支剧情(逐值照抄原型 playkit.html 的 .qastory / .qaopt)
  * 值来自在浏览器里对着原型读回来的 computed style。原型 375px 画布,1px = 2rpx。
  */
-.br { color: var(--ink); }
+
 
 /* 分支的题干比问答更重:它是一段故事的开头,不是一道题 */
 .br__q {
@@ -49,7 +49,7 @@
   color: var(--sub);
   transition: background .2s ease, color .2s ease, transform .15s ease;
 }
-.br__opt--first { border-top: 1rpx solid var(--soft); }
+
 .br__k {
   flex: none;
   width: 44rpx; height: 44rpx;
@@ -64,8 +64,8 @@
 }
 .br__opt.is-on .br__k { opacity: 1; }
 .br__t { flex: 1; min-width: 0; }
-.br__opt.is-on { background: var(--soft); color: var(--ink); font-weight: 700; }
-.br__opt.is-off { opacity: .45; }
+
+
 .br__press { opacity: .88; }
 
 .br__end {
