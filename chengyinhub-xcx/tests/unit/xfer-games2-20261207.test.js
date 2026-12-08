@@ -309,7 +309,9 @@ test('陪伴浮卡组件:戳一下换开心图 + 震动 + 一句话,1.8 秒内�
     vm.onPoke(); vm.onPoke();
     assert.equal(vm.data.pokeKey % 8, 3, '第 3 下连戳');
     assert.equal(vm.data.line, c.POKES_LOTS.clock[0]);
-    assert.deepEqual(haptics, ['light', 'medium', 'heavy']);
+    // proto-gates-1208:原型 pet3d.js:227 第 3 下是 [8,40,8] 两段(不是一下重震),走 gates.js 的节拍;前两下仍是单下
+    assert.deepEqual(haptics, ['light', 'medium']);
+    assert.match(read('pages/play/components/play-companion/index.js'), /n === 3 \? G\.HAPTIC\.pokeLots : G\.HAPTIC\.pokeAway/);
     assert.equal(Math.floor(vm.data.pokeKey / 8), 3, '每戳一下换值');
     vm.onImgError();
     assert.equal(vm.data.figure, true);
