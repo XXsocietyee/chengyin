@@ -33,7 +33,7 @@ test('通用外观项:读写往返、默认不落库、lookClass 只多出作者
   assert.equal(n.gate, 'CYBER'); assert.equal(n.pop, undefined); assert.equal(n.bag, 'SURVIVAL'); assert.equal(n.companion, 'CAT')
   assert.equal(look.skinOf(n, 'pop'), 'PAPER', '没设 = 跟随风格')
   assert.equal(look.normalizeLook({ style: 'SURVIVAL', weather: 'RAIN' }).weather, undefined, '末世用自己的天气参数')
-  assert.equal(look.serializeLook({ style: 'STARDUST' }), '')
+  assert.equal(JSON.parse(look.serializeLook({ style: 'STARDUST' })).style, 'STARDUST')   // audit AU-X3:明确选了星尘也存(否则玩家页当老主题)
   assert.match(look.lookClass(n), / look-gate--cyber look-bag--survival look-answer--paper look-weather--snow look-tod--dusk look-press--plain look-intro--off$/)
   // 键序与后端规范输出一致(后端测试 universalLookOptionsAreOptionalUppercaseAndOrdered 用同一串)
   assert.deepEqual(Object.keys(JSON.parse(look.serializeLook(Object.assign({}, n, { palette: 'RED' })))),
@@ -41,11 +41,16 @@ test('通用外观项:读写往返、默认不落库、lookClass 只多出作者
 })
 
 test('编辑器:每项一行,首格跟随;点默认值(开场云层 开 / 按压 回弹)不落库;换到末世丢掉全主题天气', () => {
+  // proto-1208 theme:通用外观项按「高级」分组(弹窗与组件 / 天气与时段 / 开场与动效 / 陪伴),每行首格仍是跟随
   const v = editor.view(JSON.stringify({ style: 'CYBER', gate: 'PAPER' }))
-  assert.deepEqual(v.extras.map((x) => x.key), ['gate', 'pop', 'bag', 'answer', 'weather', 'tod', 'intro', 'press', 'companion'])
-  assert.equal(v.extras[0].options.find((o) => o.on).label, '纸页')
-  assert.equal(v.extras[1].options[0].on, true)
-  assert.equal(v.sample.pop, 'cyber')
+  const grp = (view, k) => view.groups.find((g) => g.key === k).rows
+  assert.deepEqual(grp(v, 'parts').map((x) => x.key), ['gate', 'pop', 'bag', 'answer', 'press'])
+  assert.deepEqual(grp(v, 'sky').map((x) => x.key), ['weather', 'tod'])
+  assert.deepEqual(grp(v, 'motion').map((x) => x.key), ['intro', 'transition'])
+  assert.deepEqual(grp(v, 'pal').map((x) => x.key), ['companion'])
+  assert.equal(grp(v, 'parts')[0].options.find((o) => o.on).label, '纸页')
+  assert.equal(grp(v, 'parts')[1].options[0].on, true)
+  assert.match(v.cls, /look-gate--paper/, '预览与真弹窗用同一份 lookClass')
   assert.doesNotMatch(JSON.stringify(v.styles), /XMAS/)
   const page = { data: { formData: { look: '', chapters: [] } }, setData(d) { for (const k of Object.keys(d)) { if (k === 'formData.look') this.data.formData.look = d[k]; else this.data[k] = d[k] } } }
   Object.assign(page, editor.methods)
@@ -53,14 +58,14 @@ test('编辑器:每项一行,首格跟随;点默认值(开场云层 开 / 按压
   tap('onLookExtra', { key: 'intro', value: 'OFF' })
   assert.equal(JSON.parse(page.data.formData.look).intro, 'OFF')
   tap('onLookExtra', { key: 'intro', value: 'ON' })
-  assert.equal(page.data.formData.look, '')
+  assert.equal(JSON.parse(page.data.formData.look).intro, undefined)   // audit AU-X3:明确选了星尘也存(否则玩家页当老主题);默认值仍不落这一项
   tap('onLookExtra', { key: 'weather', value: 'FOG' })
   tap('onLookStyle', { value: 'SURVIVAL' })
   assert.equal(JSON.parse(page.data.formData.look).weather, undefined)
-  assert.ok(!page.data.lookView.extras.some((x) => x.key === 'weather'))
+  assert.ok(!grp(page.data.lookView, 'sky').some((x) => x.key === 'weather'))
   const wxml = read('pages/publish/fabu/look-sheet.wxml')
-  assert.match(wxml, /wx:for="\{\{lookView\.extras\}\}"/)
-  assert.match(wxml, /bindtap="onLookExtra"/)
+  assert.match(wxml, /wx:for="\{\{lookView\.groups\}\}"/)
+  assert.match(wxml, /bindtap="onLookPick"/)
 })
 
 test('票夹:原型尺寸(px × 750/390)、多于 5 张票条变窄、封面按 50% 40% 裁', () => {

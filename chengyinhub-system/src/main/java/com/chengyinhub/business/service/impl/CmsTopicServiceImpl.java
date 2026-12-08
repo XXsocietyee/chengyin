@@ -2749,7 +2749,7 @@ public class CmsTopicServiceImpl implements ICmsTopicService {
         topic.setJourneyRulesJson(journeyRulesValidator.validateAndNormalize(dto.getJourneyRules()));
         String runtimeRaw = mediaPublicationGuard.requireJson(memberId, dto.getThemeRuntimeConfig(), !saveDraft);
         topic.setThemeRuntimeConfigJson(com.chengyinhub.business.service.support.ThemeRuntimeConfig.withoutClientBindings(runtimeRaw));
-        topic.setLookJson(com.chengyinhub.business.util.ThemeLook.normalize(dto.getLook()));
+        topic.setLookJson(com.chengyinhub.business.util.ThemeLook.normalizeForCreator(dto.getLook(), null));   // 圣诞只属于官方圣诞寻树(SQL 写入),作者新建不能选
         // 角色(Cast)v1:校验 + 规范化,头像素材过同一道归属 / 发布闸;故事里的 line / trust / endingFor 引用对照它校验。
         String castConfig = com.chengyinhub.business.service.support.CastConfigSupport.normalize(dto.getCastConfig());
         if (castConfig != null) castConfig = mediaPublicationGuard.requireJson(memberId, castConfig, !saveDraft);
@@ -3268,7 +3268,7 @@ public class CmsTopicServiceImpl implements ICmsTopicService {
         patch.setJourneyRulesJson(journeyRulesValidator.validateAndNormalize(dto.getJourneyRules()));
         String runtimeRaw = mediaPublicationGuard.requireJson(memberId, dto.getThemeRuntimeConfig() == null ? exist.getThemeRuntimeConfigJson() : dto.getThemeRuntimeConfig(), !draft);
         patch.setThemeRuntimeConfigJson(com.chengyinhub.business.service.support.ThemeRuntimeConfig.withoutClientBindings(dto.getThemeRuntimeConfig()));
-        patch.setLookJson(com.chengyinhub.business.util.ThemeLook.normalize(dto.getLook()));
+        patch.setLookJson(com.chengyinhub.business.util.ThemeLook.normalizeForCreator(dto.getLook(), exist.getLookJson()));   // 已是圣诞的官方主题可原样保存
         // 角色(Cast)v1:未传 = 不改列(沿用库里的配置校验故事引用);传了就整份替换。
         String castConfig = com.chengyinhub.business.service.support.CastConfigSupport.normalize(dto.getCastConfig());
         if (castConfig != null) castConfig = mediaPublicationGuard.requireJson(memberId, castConfig, !draft);

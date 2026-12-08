@@ -133,7 +133,7 @@ function methods() {
       const c = LC.colorsFor(look);
       this._flyDone = done;
       this.setData({ routeFly: { show: true, layout: L, img: this._flyImg || '', kind: this._flyKind(), glow: c.a || '#5AB8FF', /* ds-ok 原型 vmColor 兜底 */
-        me: (story.guide || '我').slice(0, 1), look: String(look.style || 'STARDUST').toLowerCase(), pal: String(look.palette || 'DEFAULT').toLowerCase(),
+        me: (story.guide || '我').slice(0, 1), noClouds: look.intro === 'OFF', look: String(look.style || 'STARDUST').toLowerCase(), pal: String(look.palette || 'DEFAULT').toLowerCase(),
         card: { city: meta.city || '', name: this.data.topicName || '', stats, chs } } });
       return true;
     },
@@ -252,7 +252,7 @@ function methods() {
       const story = look.story || {};
       this.setData({ routeFly: {
         show: true, layout: L, img: this._flyImg || '', kind: this._flyKind(), glow: c.a || '#5AB8FF', /* ds-ok 原型 vmColor 兜底 */
-        me: (story.guide || '我').slice(0, 1), look: String(look.style || 'STARDUST').toLowerCase(), pal: String(look.palette || 'DEFAULT').toLowerCase(),
+        me: (story.guide || '我').slice(0, 1), noClouds: look.intro === 'OFF', look: String(look.style || 'STARDUST').toLowerCase(), pal: String(look.palette || 'DEFAULT').toLowerCase(),
         card: {
           leg: true, a, b, meters, minutes, etaName: name.slice(0, 10),
           kicker: '第' + cn + '章 · 下一站', title: name, addr: String((nxt && nxt.address) || '').slice(0, 30),

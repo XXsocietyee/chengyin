@@ -19,7 +19,7 @@
     <text class="vm__attr">{{attr}}</text>
   </view>
   <!-- 三团云:黑幕下面。放大和淡出由时间线每帧写 --clo / --cls,不用新的 @keyframes。 -->
-  <view class="m3cloud" wx:if="{{!leg && !reducedMotion}}">
+  <view class="m3cloud" wx:if="{{!leg && !reducedMotion && !noClouds}}">
     <view class="m3cloud__i"></view>
     <view class="m3cloud__i m3cloud__i--2"></view>
     <view class="m3cloud__i m3cloud__i--3"></view>

@@ -42,7 +42,7 @@ test('未配置 / 读不懂 → 默认星尘 + 跟随风格(光圈) + 手写,老
   assert.equal(look.resolveTransition(null), 'IRIS')
   assert.deepEqual(look.normalizeLook('{bad'), def)
   assert.deepEqual(look.normalizeLook({ style: 'SUN', transition: 'BOOM', storyFont: 'COMIC' }), def)
-  assert.equal(look.serializeLook(def), '')
+  assert.equal(look.serializeLook(null), ''); assert.equal(look.serializeLook('{bad'), '')   // audit AU-X3:明确选了星尘也存(否则玩家页当老主题);没选过风格仍存空串
 })
 
 test('参数只认本风格的键,错值回落该参数默认;换风格不串参数', () => {
@@ -114,9 +114,10 @@ test('画面风格(2026-10-30 业主,对齐原型 v7):预览常驻;风格 → �
   assert.match(java, /PALETTES = set\("DEFAULT", "BLUE", "RED", "YELLOW", "WHITE", "XMAS"\)/) // xfer-20261207:+ 圣诞(只配星尘)
 
   const sheet = read('pages/publish/fabu/look-sheet.wxml')
-  assert.match(sheet, /<cy-look-preview class="look-pin" embedded="\{\{true\}\}" show="\{\{lookSheetShow\}\}" look="\{\{lookView\.look\}\}" \/>/, '预览常驻、钉在顶部')
+  assert.match(sheet, /<cy-look-preview class="look-pin" embedded="\{\{true\}\}" show="\{\{lookSheetShow\}\}" look="\{\{lookView\.look\}\}" sky="\{\{lookView\.sky\}\}" bind:pop="onLookPopTry" \/>/, '预览常驻、钉在顶部')
   const at = (k) => sheet.indexOf(k)
-  assert.ok(at('cy-look-preview') < at('onLookStyle') && at('onLookStyle') < at('onLookParam') && at('onLookParam') < at('onLookPalette') && at('onLookPalette') < at('onLookFont'), '预览 → 风格 → 参数 → 主题配色 → 字体')
+  // proto-1208 theme:预览 → 一键预设 → 风格 → 主题配色 → 高级(参数 / 字体等分组进了高级)
+  assert.ok(at('cy-look-preview') < at('onLookPreset') && at('onLookPreset') < at('onLookStyle') && at('onLookStyle') < at('onLookPalette') && at('onLookPalette') < at('onLookAdvanced') && at('onLookAdvanced') < at('onLookPick'), '预览 → 预设 → 风格 → 主题配色 → 高级')
   assert.match(sheet, /<text>主题配色<\/text>/)
   for (const gone of ['onLookTransition', 'lookPreview.show']) assert.ok(!sheet.includes(gone), '作者面板不再有 ' + gone)
   assert.match(read('pages/publish/fabu/index.wxml'), /class="chapter-atmosphere" wx:if="\{\{formData\.productType === 1 && !lookView\.themed\}\}"/, '设了主题配色,章节里不再单设')
@@ -156,7 +157,7 @@ test('星尘与末世优化(2026-10-30 业主):字处在环境里、浅底深色
   assert.ok(fx.CLIMATE.STORM.every(p => p.bolt), '雷暴每一段都会打闪')
   // 每章时间段:只在末世里,按章节顺序,尾部空的不存
   assert.deepEqual(look.normalizeLook({ style: 'SURVIVAL', times: ['dawn', '', 'dusk', ''] }).times, ['DAWN', '', 'DUSK'])
-  assert.equal(look.normalizeLook({ style: 'PAPER', times: ['DAWN'] }).times, undefined)
+  assert.deepEqual(look.normalizeLook({ style: 'PAPER', times: ['DAWN'] }).times, ['DAWN'])   // proto-1208 theme:每章时段放开到所有风格
   assert.match(read('../chengyinhub-system/src/main/java/com/chengyinhub/business/util/ThemeLook.java'), /TIMES = set\("DAWN", "NOON", "DUSK", "NIGHT"\)/)
 
   // 白底:粒子画深色;星尘不跟场景的风
@@ -191,15 +192,16 @@ test('星尘与末世优化(2026-10-30 业主):字处在环境里、浅底深色
   assert.match(js, /lookFx\.drawFront\(that\._lookFx, ctx, W, H, Date\.now\(\)\); that\._lookLightUp\(that\._lookFx\.flashAt\);/)
   assert.equal((js.match(/\+ this\._chapterTime\(/g) || []).length, 3)
   assert.equal((wxml.match(/\{\{lookLit \? 'is-lit' : ''\}\}/g) || []).length, 2)
-  assert.match(wxss, /\.look--survival \.look-time--dusk\{ background-image:/)
+  assert.match(wxss, /\.look--cyber \.look-time--dusk \.look-tint, \.look--cyber \.fx-story\.look-time--dusk\{ background-image:/)   // proto-1208 theme:天光画在 .look-tint 层,任何风格都有
   assert.ok(!/look-climate--(winter|heat|bunker)/.test(wxss), '旧气候的样式已清掉')
 
-  // 编辑器:末世才出现每章时间段,再点一次取消
+  // 编辑器:每章时间段(proto-1208 theme:所有风格都有,不再只限末世),再点一次取消
   const page = { data: { formData: { look: '', chapters: [{ name: '早班渡轮' }, { name: '日落之前' }] } }, setData(patch) { for (const k of Object.keys(patch)) { const ks = k.split('.'); let o = this.data; while (ks.length > 1) o = o[ks.shift()]; o[ks[0]] = patch[k] } } }
   Object.assign(page, require('../../pages/publish/fabu/theme-look-editor.js').methods)
-  page._refreshLookView(); assert.equal(page.data.lookView.times.length, 0, '星尘没有时间段')
+  const skyChapters = () => page.data.lookView.groups.find(g => g.key === 'sky').chapters
+  page._refreshLookView(); assert.deepEqual(skyChapters().map(t => t.name), ['早班渡轮', '日落之前'], '星尘也有每章时间段')
   page.onLookStyle({ currentTarget: { dataset: { value: 'SURVIVAL' } } })
-  assert.deepEqual(page.data.lookView.times.map(t => t.name), ['早班渡轮', '日落之前'])
+  assert.deepEqual(skyChapters().map(t => t.name), ['早班渡轮', '日落之前'])
   page.onLookTime({ currentTarget: { dataset: { index: 1, value: 'DUSK' } } })
   assert.deepEqual(JSON.parse(page.data.formData.look).times, ['', 'DUSK'])
   page.onLookTime({ currentTarget: { dataset: { index: 1, value: 'DUSK' } } })
@@ -274,15 +276,19 @@ test('故事文字动效(2026-10-30 业主定稿原型 v3):每段滑进来播一
 
   // 编辑器:画面风格面板「字体」下面一行「文字动效」:跟随风格 + 13 种;预览示例正文跟着播
   const sheet = read('pages/publish/fabu/look-sheet.wxml')
-  assert.ok(sheet.indexOf('>字体<') < sheet.indexOf('>文字动效<') && sheet.indexOf('>文字动效<') > 0, '在字体下面')
+  // proto-1208 theme:字体与文字动效进了「高级 · 文字」一组,行由数据驱动(字体在前、文字动效在后)
+  assert.match(sheet, /wx:for="\{\{lookView\.groups\}\}"/)
   const page = { data: { formData: { look: '' } }, setData(patch) { for (const k of Object.keys(patch)) { const ks = k.split('.'); let o = this.data; while (ks.length > 1) o = o[ks.shift()]; o[ks[0]] = patch[k] } } }
   Object.assign(page, require('../../pages/publish/fabu/theme-look-editor.js').methods)
   page._refreshLookView()
-  assert.equal(page.data.lookView.textFxs.length, 14); assert.equal(page.data.lookView.textFxs[0].label, '跟随风格'); assert.equal(page.data.lookView.textFxs[0].on, true)
+  const textRows = page.data.lookView.groups.find(g => g.key === 'text').rows
+  assert.deepEqual(textRows.map(r => r.label), ['字体', '文字动效'], '在字体下面')
+  const textFxs = textRows[1].options
+  assert.equal(textFxs.length, 14); assert.equal(textFxs[0].label, '跟随风格'); assert.equal(textFxs[0].on, true)
   page.onLookTextFx({ currentTarget: { dataset: { value: 'decode' } } })
   assert.equal(JSON.parse(page.data.formData.look).textFx, 'decode')
   page.onLookTextFx({ currentTarget: { dataset: { value: '' } } })
-  assert.equal(page.data.formData.look, '', '回到跟随风格 = 不存')
+  assert.equal(JSON.parse(page.data.formData.look).textFx, undefined, '回到跟随风格 = 不存这一项')   // audit AU-X3:明确选了星尘也存(否则玩家页当老主题)
   assert.match(read('pages/publishkit/components/look-preview/index.wxml'), /class="lp__story tfx tfx--\{\{fx\}\} \{\{fxIn \? 'is-in' : ''\}\}"/)
 })
 

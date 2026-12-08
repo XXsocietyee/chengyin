@@ -206,7 +206,7 @@ test('游玩页:右上角「更多」角菜单换成原型 openTools 底部卡,�
   assert.match(tools, /<proto-sheet show="\{\{settingsOn\}\}"[^>]*kicker="设置" title="游玩设置"/)
   // 整页按下弹簧 + 弹层起点
   assert.match(wxml, /<wxs src="\.\.\/\.\.\/utils\/wxs\/press\.wxs" module="press" \/>/)
-  assert.match(wxml.split('\n')[0], /bindtouchstart="\{\{press\.down\}\}" bindtouchend="\{\{press\.up\}\}" bindtouchcancel="\{\{press\.up\}\}" data-press-sel="play" data-press-origin="1" data-press-rm="\{\{reducedMotion\}\}"/)
+  assert.match(wxml.split('\n')[0], /bindtouchstart="\{\{press\.down\}\}" bindtouchend="\{\{press\.up\}\}" bindtouchcancel="\{\{press\.up\}\}" data-press-sel="play" data-press-origin="1" data-press-rm="\{\{reducedMotion \|\| lookPlain\}\}"/)   // proto-1208 theme:外观「按压 · 轻按」(look.press PLAIN)也关掉弹簧
   const js = read('pages/play/index.js')
   assert.match(js, /onPressOrigin\(r\) \{ recordPressOrigin\(this, r\); \}/)
   assert.match(js, /\}, 380\);/, '等卡收回 ⋯ 再卸载')
