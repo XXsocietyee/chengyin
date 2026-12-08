@@ -159,6 +159,25 @@ head `fc19a2b9`(已合入当时最新的 master),工作区不动的情况下跑�
 3. **呈现方式**:小程序里内嵌 / 弹层 / 整屏的名单在 `pages/play/utils/story-kit-card.js`(`KIT_FULLSCREEN_FROM_CARD` = album、ballshake、reaction、countdown、predict、random、stopwatch、hidden;`KIT_POP_FROM_CARD` = branch),与原型 `KIT_FULL` / `KIT_POP` 逐项相同。sort、music 看起来是整屏,是因为 master 上的 `_shot_states.js` 对每个玩法都是 `p.setData({ playKit: { show: true, kit } })` —— 一律交给整屏外壳 `#playKit`,没有走故事流里的内嵌卡。要比内嵌卡,脚本需要把 kit 放进阅读页当前站再拍(脚本归 harness 车道,带 kitFixture 的那一版没有推到任何分支,我没有改)。
 4. **album 只有一个按钮**:SAMPLE 里 `album.images` 只有 `_fixtures/parity` 下存在的 a.jpg / b.jpg,目录不在仓库里时是空数组;组件在没有图时不出「上一张 / 下一张」和页码(有图就出)。给 4 张图(原型 DEMO 是 4 张)即可。
 
+## 对 games-r3(FEEDBACK-games-r3.md)的回应:内嵌玩法「内容是空的」
+
+**结论(未在开发者工具里验证):我判断是拍摄脚本的问题,不是玩家会看到的真 bug;已在脚本里修,需要重拍确认。**
+
+依据:
+1. 空的不只是内嵌,也不只是本车道。r3 的 match(内嵌,没有块)、predict(整屏,没有选项)、mixer(内嵌,没有音轨)和 r1 / r2 的整屏 sort、barter、profile 是同一个现象:**题目、眉标、按钮都在,凡是 `wx:for` 的列表一条不出**。
+2. 九宫格给出了方向:它的九个格子只在观察器里生成,截图里格子在、编号在,但没有地名、没有点亮 —— 观察器在 `show=true` 时跑过,当时 `cellSpecs` / `filledPositions` 是空数组,而同一个 kit 里的 `title` 到了。也就是**标量属性到了子组件,数组属性落成了缺省的 `[]`**。
+3. 所有玩法组件的列表属性都声明为 `type: Array`。拍摄脚本是 `mp.evaluate((pk) => page.setData({ playKit: pk }), kit)`:kit 由开发者工具一侧反序列化后递进逻辑层,里面的数组不是逻辑层自己的 `Array`。这种「外来数组」过不了组件属性的类型校验就会落回缺省值 —— 正好只丢列表、不丢标量和对象。线上 kit 来自 `wx.request`,在逻辑层里解析,不走这条路。
+4. 本地佐证:用线上分发器的属性绑定 + 脚本产出的 kit,在 node 里把 18 个玩法各挂一遍,列表数据都在(sort 4 行、match 4+4、classify 3 箱 6 项、barter 4 个交换项、profile 3 项、mixer 4 轨、bingo 9 格、hangman 3 格 7 字、qa 3 个选项),观察器不抛错。玩法组件的属性声明和分发器绑定相对 master(本车道动手之前)没有变。
+
+**我不能证明第 3 条**(没有开发者工具,也没有控制台输出);它是唯一同时解释「标量到、数组不到、所有玩法都这样、本地挂载正常」的说法。
+
+改动(`scripts/_shot_states.js`):
+- 交给页面之前,在逻辑层里把 kit 重过一遍 `JSON.parse(JSON.stringify(...))`(开局和判对 / 判错补丁两处),数组就成了逻辑层自己的。
+- 演示内容补齐到原型 `DEMO`:九宫格九个地名 + 点亮 0/1/4;建档三项;相册翻看 4 张作者图;逐字猜词「霞 _ 路」+ 七个候选字(构造器不带答案时不排格子,所以之前是空的);以物换物四个交换项带人名、多一件「一张地图」;翻卡四张盖着的牌(之前传错了字段,牌数是 1);听歌识曲带题目音频地址(否则不出播放器)。仍然不带任何答案字段(单测钉着)。
+- 内嵌 / 整屏的摆法用的是 master 上 kitsB 已合入的 `gameMount`,我原先在 #128 里写的那一版已撤掉,避免两套。
+
+**如果重拍后列表还是空的**,那第 3 条就是错的,需要 sort 打开时控制台的第一条报错。
+
 ## 对 games-r2(FEEDBACK-games-r2.md)的回应
 
 r2 表里星尘那一列的数字与 r1 逐位相同(sort 37.41、qaPick 6.81 …),截图上的时钟是 6:55–7:21(约 14:55–15:21 UTC),也就是说星尘没有重拍,末世 / 城市是在我修掉 `gk-answer.js`(15:17 UTC,`0fe243f3`)之前或同时拍的。看了 pair-sample、末世 sort、城市 qaPick 三张图,现象和 r1 一样。**以下都没有在开发者工具里验证过。**
