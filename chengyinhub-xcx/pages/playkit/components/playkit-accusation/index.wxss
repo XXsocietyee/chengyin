@@ -9,7 +9,7 @@
 /* 线索板:板图 + 便签(旋转、顶上一颗图钉),便签可点 */
 .ac__board {
   position: relative; width: 100%; height: 212rpx;   /* ds-ok 原型 --lk-line */
-  border-radius: 35rpx; overflow: hidden;
+  border-radius: 35rpx; overflow: hidden; /* ds-ok 原型便签板 18px */
 }
 .ac__board-img { position: absolute; left: 0; top: 0; width: 100%; height: 100%; opacity: .55; }
 .ac__pin {
