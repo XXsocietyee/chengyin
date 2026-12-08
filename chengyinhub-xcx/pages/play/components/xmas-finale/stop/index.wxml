@@ -21,5 +21,6 @@
       </view>
     </block>
     <view wx:else class="xnx__r xnx__r--done"><cy-icon class="xnx__ok" name="check" size="30" /><text>{{stop.okText}}</text></view>
+    <text wx:if="{{stop.done && stop.sit}}" class="xnx__sit">{{stop.sit}}</text>
   </view>
 </view>

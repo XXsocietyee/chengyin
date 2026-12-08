@@ -208,3 +208,25 @@ test('收尾对齐原型:彩球尺寸与摆动、淡入淡出、我的圣诞卡�
   assert.equal(XP.topicInfo(T).trees, picker.city('hk').trees.length)
   assert.match(fs.readFileSync(path.join(XCX, 'subpackageJourney/pages/xmas/city/index.js'), 'utf8'), /options\.book\) \|\| ''\) === '1'/)
 })
+
+// 2026-12-08 proto/xmas:原型把「坐下来听」画在走完的站卡上(.xnx__sit),「更多」里有今天先到这儿 / 下一棵树 / 本城图鉴。
+test('走完的站卡带坐下来听的提示;更多里有圣诞主题自己的三行', () => {
+  const T = String(picker.city('hk').routes[1].topicId), info = XP.topicInfo(T)
+  const n = { nodeId: 7, name: '利东街 · 8米星光礼物树', fragmentText: '下面这段故事约 24 分钟，适合在「利东街咖啡」坐下来听。' }
+  assert.equal(XP.stopCard(n, info, 2, true).sit, '')
+  assert.equal(XP.stopCard(Object.assign({ done: true }, n), info, 2, false).sit, '下面这段故事约 24 分钟，适合在「利东街咖啡」坐下来听')
+  const sql = fs.readFileSync(path.join(XCX, '../sql/draft_20261207_xmas_tree_hunt_31_topics.sql'), 'utf8')
+  assert.doesNotMatch(sql, /歇一歇/)   // 不再在故事里重复一段
+  assert.match(sql, /坐下来听/)
+  const stop = fs.readFileSync(path.join(XCX, 'pages/play/components/xmas-finale/stop/index.wxml'), 'utf8')
+  assert.match(stop, /<text wx:if="\{\{stop\.done && stop\.sit\}\}" class="xnx__sit">\{\{stop\.sit\}\}<\/text>/)
+  const s = memStore({ [XP.COL_KEY]: { ['hk:' + picker.city('hk').trees[0].n]: 1, 'sh:外滩源': 1 } })
+  assert.deepEqual(XP.toolsModel([{ nodeId: 1, name: 'A · x', done: true }, { nodeId: 2, name: '利东街 · 8米星光礼物树' }], info, s), { hasNext: true, next: '利东街', city: '香港', book: '1 / 18' })
+  assert.equal(XP.toolsModel([{ nodeId: 1, name: 'A', done: true }], info, s).next, '都走完了')
+  const wxml = fs.readFileSync(path.join(XCX, 'pages/play/index.wxml'), 'utf8')
+  for (const h of ['xmasPause', 'xmasNextTree', 'xmasBook']) {
+    assert.match(wxml, new RegExp('wx:if="\\{\\{wfxKind === \'xmas\' && xmasTools[^"]*\\}\\}" bindtap="' + h + '"'))
+    assert.equal(typeof XP.methods()[h], 'function')
+  }
+  assert.match(wxml, /<text class="dt">今天先到这儿<\/text><text class="ds">保存进度，改天接着走<\/text>/)
+})

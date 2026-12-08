@@ -374,6 +374,10 @@ module.exports = { scroll: scroll, start: start, move: move, end: end };
         <!-- f-play2(2026-11-11):队长自己的几行(扫成员票核销 / 展示整团码 / 解锁下一章节 / 放行这一站 / 整团结算)提到菜单最上面。
              原来排在第 9 行以后,菜单 52vh 正好切在「队伍位置」下沿、又不显示滚动条:队员停在「等待放行」时,队长打开菜单看不到「解锁下一章节」。
              行内容与守卫一字未改,只换位置;不是队长时这几行本来就不渲染,队员的菜单不变。 -->
+        <!-- proto/xmas 2026-12-08:圣诞寻树在「更多」最上面的三行(原型 xmasgame.js openTools:今天先到这儿 / 下一棵树 / 本城图鉴),处理在 utils/xmas-play.js -->
+        <view class="drow" wx:if="{{wfxKind === 'xmas' && xmasTools}}" bindtap="xmasPause" aria-role="button" aria-label="今天先到这儿，保存进度，改天接着走" hover-class="cy-pressed" hover-stay-time="80"><view class="dic pic pic--pause"></view><view class="dcopy"><text class="dt">今天先到这儿</text><text class="ds">保存进度，改天接着走</text></view><view class="darr"></view></view>
+        <view class="drow" wx:if="{{wfxKind === 'xmas' && xmasTools}}" bindtap="xmasNextTree" aria-role="button" aria-label="下一棵树：{{xmasTools.next}}" hover-class="cy-pressed" hover-stay-time="80"><view class="dic pic pic--route"></view><view class="dcopy"><text class="dt">下一棵树</text><text class="ds">{{xmasTools.next}}</text></view><view class="darr"></view></view>
+        <view class="drow" wx:if="{{wfxKind === 'xmas' && xmasTools && xmasTools.city}}" bindtap="xmasBook" aria-role="button" aria-label="{{xmasTools.city}}图鉴，{{xmasTools.book}}" hover-class="cy-pressed" hover-stay-time="80"><view class="dic pic pic--journal"></view><view class="dcopy"><text class="dt">{{xmasTools.city}}图鉴</text><text class="ds">{{xmasTools.book}}</text></view><view class="darr"></view></view>
         <view class="drow" wx:if="{{lead.exists && lead.isLeader}}" bindtap="leadVerifyMemberTicketFromTools" aria-role="button" aria-label="扫成员票核销" hover-class="cy-pressed" hover-stay-time="80">
           <view class="dic pic pic--scan2"></view>
           <view class="dcopy"><text class="dt">扫成员票核销</text></view>

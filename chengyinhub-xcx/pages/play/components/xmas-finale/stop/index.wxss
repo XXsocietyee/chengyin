@@ -30,6 +30,8 @@
 .xnx__how { min-height: 85rpx; display: inline-flex; align-items: center; padding: 0 31rpx; font-size: var(--xm-f15); font-weight: 600; color: var(--xm-mute); text-decoration: underline; }
 .xnx__r--done { justify-content: flex-start; gap: 12rpx; margin-top: 8rpx; color: var(--xm-lit); }
 .xnx__ok { font-weight: 800; }
+.xnx { --xm-sit: rgba(242, 204, 107, .12); --xm-r12: 23rpx; --xm-f14: 27rpx; } /* ds-ok 原型 .xnx__sit 取值 */
+.xnx__sit { display: block; margin-top: 15rpx; padding: 15rpx 23rpx; border-radius: var(--xm-r12); background: var(--xm-sit); color: var(--xm-gold); font-size: var(--xm-f14); font-weight: 500; line-height: 1.5; }
 /* 收好的站:只留照片、名字和一个勾(原型 .nx.xnx.done) */
 .xnx.done .xnx__pic { height: 185rpx; }
 .xnx.xgot .xnx__pic { box-shadow: inset 0 -6rpx 0 var(--xm-lit); }

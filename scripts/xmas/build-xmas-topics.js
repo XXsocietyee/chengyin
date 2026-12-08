@@ -248,7 +248,7 @@ function buildRoute(data, city, route, k) {
       if (!n || n.choice || !(n.after >= SEAT_MIN)) continue;
       const eat = n.tree && Array.isArray(n.tree.eat) && n.tree.eat.length ? n.tree.eat[0] : '';
       n.seat = '下面这段故事约 ' + hm(n.after) + (eat ? '，适合在「' + eat + '」坐下来听。' : '，找个暖和的地方坐下来听吧。');
-      ch.blocks.splice(i + 1, 0, { key: 'seat-' + b.key, type: 'text', who: '歇一歇', content: n.seat });
+      /* 原型把这句画在走完的站卡上(.xnx__sit),不是故事里的一段:只写进节点的 fragment_text,站卡组件读它 */
     }
   }
   const storyChars = flat.reduce((a, { b, ending }) => a + ((b.type === 'text' || b.type === 'cap') && !ending ? String(b.content).length : 0), 0)

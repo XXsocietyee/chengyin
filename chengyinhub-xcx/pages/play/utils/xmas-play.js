@@ -5,6 +5,7 @@
 // 只有一个挂钩:index.js 的 _openFinale 第一句问 _xmasFinale(这里的 methods 混进 Page);另有一个续玩记录挂在
 // _saveReadingPos(把「上次走到哪一节」记给城市列表的「继续」用,位置本身仍由 story-resume 存)。
 // 认主题:look.palette === 'XMAS'(looks 线接通后);接通前用 31 个主题 id 兜底(xmas-topics.js,生成物)。
+const toast = require('../../../utils/toast.js');
 const TOPICS = require('./xmas-topics.js');
 
 const RESUME_KEY = 'cy_xmas_last_run';
@@ -120,6 +121,8 @@ function stopCard(n, info, no, next) {
     k: done ? '第 ' + no + ' 棵 · ' + (pass ? '已路过 · 收进图鉴' : shot ? '已拍下 · 收进图鉴' : '已到过') : (next ? '下一站 · ' : '') + '第 ' + no + ' 站',
     badge, badgeNo, pass, tags, say: String(n.description || '').split('\n')[0], tips, addr: done ? '' : String(n.address || ''),
     lat: Number(n.lat) || 0, lng: Number(n.lng) || 0, done, okText: pass ? '已路过' : shot ? '已拍下' : '到过了，没拍照',
+    // 原型 .xnx__sit:走完这一站,后面一段故事够长就提示坐下来听(生成器把这句写在节点的 fragment_text 里)
+    sit: done ? String(n.fragmentText || '').trim().replace(/。$/, '') : '',
   };
 }
 /** 本城图鉴:走完的树记进本机(原型 XCOL.add);anywhere 站(沿途的一棵圣诞树)不记 */
@@ -133,6 +136,14 @@ function collect(nodes, info, s) {
     done.forEach((n) => { const k = info.city + ':' + shortName(n.name); if (!col[k]) { col[k] = Date.now(); changed = true; } });
     if (changed) st.setStorageSync(COL_KEY, col);
   } catch (e) { /* 记不下就不亮 */ }
+}
+
+/** 更多里圣诞主题自己的几行(原型 openTools:下一棵树 / 本城图鉴的读数) */
+function toolsModel(nodes, info, s) {
+  const next = (nodes || []).find((n) => n && !n.done);
+  let got = 0;
+  try { const col = store(s).getStorageSync(COL_KEY) || {}; got = info ? Object.keys(col).filter((k) => k.indexOf(info.city + ':') === 0).length : 0; } catch (e) { got = 0; }
+  return { hasNext: !!next, next: next ? String(next.name || '').split(' · ')[0] : '都走完了', city: info ? info.cityName : '', book: info ? got + ' / ' + (info.trees || 0) : '' };
 }
 
 function methods() {
@@ -160,17 +171,40 @@ function methods() {
     /** 故事流里的站卡(index.wxml 的 chfull__para kind=game 一行挂钩读 xmasStops[nodeId]);节点完成态变了才重算 */
     _xmasStops() {
       const d = this.data || {}, info = topicInfo(d.topicId), nodes = (d.nodes || []).filter((n) => n && (!info || Number(n.nodeId) !== Number(info.choice)));
-      const sig = nodes.map((n) => n.nodeId + (n.done ? '+' : '-') + (n.picUrl ? 'p' : '')).join(',');
+      const sig = nodes.map((n) => n.nodeId + (n.done ? '+' : '-') + (n.picUrl ? 'p' : '') + (n.fragmentText ? 'f' : '')).join(',');
       if (this._xmasStopSig === sig) return;
       this._xmasStopSig = sig;
       const nextId = (nodes.find((n) => !n.done) || {}).nodeId, map = {};
       nodes.forEach((n, i) => { map[n.nodeId] = stopCard(n, info, i + 1, n.nodeId === nextId); });
-      this.setData({ xmasStops: map });
       collect(d.nodes, info);
+      this.setData({ xmasStops: map, xmasTools: toolsModel(nodes, info) });
+    },
+    /** 更多 ·「今天先到这儿」(原型 xmSave → toast → 回首页):记下读到哪一节,离开游玩页;进度本来就在服务端,下次从城市页「继续」接着走 */
+    xmasPause() {
+      const d = this.data || {};
+      this._xmasNoted = '';
+      this._xmasNote();
+      if (d.sessionToolsOpen && this.closeSessionTools) this.closeSessionTools();
+      toast('已保存，下次从这里接着走');
+      setTimeout(() => wx.navigateBack({ fail() { wx.switchTab({ url: '/pages/index/index' }); } }), 220);
+    },
+    /** 更多 ·「下一棵树」(原型 → mapPopup;都走完了只提示) */
+    xmasNextTree() {
+      const t = (this.data || {}).xmasTools;
+      if (this.data.sessionToolsOpen && this.closeSessionTools) this.closeSessionTools();
+      if (!t || !t.hasNext) { toast('这条路线的树都走完了'); return; }
+      setTimeout(() => { if (this.openMapPopup) this.openMapPopup(); }, 220);
+    },
+    /** 更多 ·「本城图鉴」(原型 xmBook):图鉴在城市页,带 book=1 过去直接打开 */
+    xmasBook() {
+      const info = topicInfo((this.data || {}).topicId);
+      if (!info) return;
+      if (this.data.sessionToolsOpen && this.closeSessionTools) this.closeSessionTools();
+      wx.navigateTo({ url: '/subpackageJourney/pages/xmas/city/index?city=' + info.city + '&book=1' });
     },
     closeXmasFinale() { this.setData({ 'xmasFinale.show': false }); },
   };
   return api;
 }
 
-module.exports = { methods, isXmas, topicInfo, tiles, serial, dateLabel, readCards, saveCard, cardForRun, noteRun, finaleModel, parseTags, stopCard, collect, RESUME_KEY, CARDS_KEY, COL_KEY, PRIZE };
+module.exports = { toolsModel, methods, isXmas, topicInfo, tiles, serial, dateLabel, readCards, saveCard, cardForRun, noteRun, finaleModel, parseTags, stopCard, collect, RESUME_KEY, CARDS_KEY, COL_KEY, PRIZE };
