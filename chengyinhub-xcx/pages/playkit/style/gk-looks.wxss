@@ -50,15 +50,16 @@
 }
 
 /* ---------- 「互动」组玩法的内嵌卡(gk-kit.wxss 的 .gk)也读同一张卡面表(2026-12-08) ----------
- * 那一组的卡由故事流挂钩变量 --gkb-* 画,原来只有一种卡(--lk-card + 固定投影);台面认出自己内嵌(.gk-inl,play-stage 从宿主 inline 读)后,
- * 在这里按外观把 --gkb-* 改回原型 .gk--inline 的逐外观材质:星尘 = 透明玻璃 + 虹彩发丝边、无投影;纸本 = 纸色 + 两层暖影;末世 = 磨砂 + 警示斜纹 + 左上小角;城市 = 顶上一条高亮色。 */
-.gk-inl.gk-look--stardust, .gk-inl.gk-look--paper, .gk-inl.gk-look--survival, .gk-inl.gk-look--cyber { --gkb-bg: var(--gk-card); --gkb-r: var(--gk-r); }
-.gk-inl.gk-look--stardust { --gkb-sh: none; --gkb-bgi: radial-gradient(120% 60% at 0% 0%, rgba(255, 255, 255, .06), transparent 60%); --gkb-edge: ""; } /* ds-ok 原型星尘玻璃高光 */
-.gk-inl.gk-look--stardust.gk-pal--white { --gkb-edge-o: .8; --gkb-edge-f: saturate(1.4) brightness(.8); }
-.gk-inl.gk-look--paper { --gkb-sh: 0 2rpx 2rpx rgba(60, 40, 20, .18), 0 19rpx 54rpx rgba(60, 40, 20, .18); } /* ds-ok 原型纸本 */
-.gk-inl.gk-look--survival { --gkb-r: 6rpx var(--gk-r) var(--gk-r) var(--gk-r); --gkb-bd: var(--gk-bd); --gkb-strip: "";
-  --gkb-bgi: radial-gradient(60% 40% at 90% 100%, rgba(0, 0, 0, .18), transparent), radial-gradient(40% 30% at 8% 10%, rgba(255, 240, 200, .06), transparent); } /* ds-ok 原型末世 */
-.gk-inl.gk-look--cyber { --gkb-bgi: linear-gradient(var(--gk-hi), var(--gk-hi)); --gkb-bgs: 100% 8rpx; }
+ * 那一组的卡由故事流挂钩变量 --gkb-* 画,原来只有一种卡(--lk-card + 固定投影)。这里按外观给出原型 .gk--inline 的逐外观材质 --gki-*:
+ * 星尘 = 透明玻璃 + 虹彩发丝边、无投影;纸本 = 纸色 + 两层暖影;末世 = 磨砂 + 警示斜纹 + 左上小角;城市 = 顶上一条高亮色。
+ * 变量挂在台面根的外观类上(台面只负责带这个类,不用知道内嵌与否);玩法自己内嵌时在 .gk 上加 .gk--inl 才去读(gk-kit.wxss,utils/gk-inline.js)。 */
+.gk-look--stardust, .gk-look--paper, .gk-look--survival, .gk-look--cyber { --gki-bg: var(--gk-card); --gki-r: var(--gk-r); }
+.gk-look--stardust { --gki-sh: none; --gki-bgi: radial-gradient(120% 60% at 0% 0%, rgba(255, 255, 255, .06), transparent 60%); --gki-edge: ""; } /* ds-ok 原型星尘玻璃高光 */
+.gk-look--stardust.gk-pal--white { --gki-edge-o: .8; --gki-edge-f: saturate(1.4) brightness(.8); }
+.gk-look--paper { --gki-sh: 0 2rpx 2rpx rgba(60, 40, 20, .18), 0 19rpx 54rpx rgba(60, 40, 20, .18); } /* ds-ok 原型纸本 */
+.gk-look--survival { --gki-r: 6rpx var(--gk-r) var(--gk-r) var(--gk-r); --gki-bd: var(--gk-bd); --gki-strip: "";
+  --gki-bgi: radial-gradient(60% 40% at 90% 100%, rgba(0, 0, 0, .18), transparent), radial-gradient(40% 30% at 8% 10%, rgba(255, 240, 200, .06), transparent); } /* ds-ok 原型末世 */
+.gk-look--cyber { --gki-bgi: linear-gradient(var(--gk-hi), var(--gk-hi)); --gki-bgs: 100% 8rpx; }
 /* 行 / 格的边(原型 gameskin.css:148 纸本、:181 白配色):九宫格等读 --gk-row-sh */
 .gk-look--paper { --gk-row-sh: 0 2rpx 0 rgba(var(--gk-ink-rgb), .22); }
 .gk-pal--white { --gk-row-sh: 0 0 0 2rpx rgba(var(--gk-ink-rgb), .1), 0 4rpx 12rpx rgba(var(--gk-ink-rgb), .06); }

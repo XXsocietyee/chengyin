@@ -6,7 +6,7 @@
 // 音频:只在本组件里开一个播放器,隐藏 / 收起 / 卸载都停掉并销毁。
 
 const reducedMotionBehavior = require('../../../../behaviors/reduced-motion.js');
-const motion = require('../../../../utils/motion.js');
+const gkInline = require('../../utils/gk-inline.js');
 const cyToast = require('../../../../utils/toast.js');
 const { startCooldown, clearCooldown } = require('../../utils/mistake-cooldown.js');
 const gkResult = require('../../utils/gk-result.js');
@@ -69,7 +69,7 @@ function okLine(label) { return '对，' + (label || '这一轨') + '被静音�
 function badLine(label, feedback) { return String(feedback || '').trim() || ((label || '这一轨') + '一直在响'); }
 
 Component({
-  behaviors: [reducedMotionBehavior],
+  behaviors: [reducedMotionBehavior, gkInline],
   properties: {
     inline: { type: Boolean, value: false },
     show: { type: Boolean, value: false },
@@ -172,7 +172,6 @@ Component({
       const row = (this.data.rows || []).find((r) => r.id === id);
       if (!row || row.state === 'no') return;
       this._stopAudio();
-      motion.haptic({ reducedMotion: this.data.reducedMotion, type: 'medium' });
       this.setData({ selectedId: id, submitting: true });
       this.triggerEvent('submit', { trackId: id, unmuted: [id] });
     },
@@ -181,7 +180,6 @@ Component({
       if (this.data.playing) { this._stopAudio(); return; }
       const src = this.data.passed ? (this.data.audioAfter || this.data.audioBefore) : (this.data.audioBefore || this.data.audioAfter);
       if (!src) return;
-      motion.haptic({ reducedMotion: this.data.reducedMotion, type: 'light' });
       this._play(src);
     },
     onClose() { this._signature = ''; this._stopAudio(); this.triggerEvent('close'); },

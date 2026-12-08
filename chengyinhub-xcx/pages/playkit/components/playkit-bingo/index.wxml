@@ -4,7 +4,7 @@
 <cy-play-stage id="cy-play-stage" skin="none" show="{{show}}" back-label="退出"
                limit-seconds="{{limitSeconds}}"
                bind:back="onClose" bind:verdict="onVerdict">
-  <view class="{{reducedMotion ? 'pk--reduced' : ''}} gk {{reducedMotion ? 'gk--reduced bg--reduced' : ''}} {{gkWon ? 'gk--won' : ''}} {{gkFlash ? 'gk--flash' : ''}}">
+  <view class="{{reducedMotion ? 'pk--reduced' : ''}} gk {{gkInl ? 'gk--inl' : ''}} {{reducedMotion ? 'gk--reduced bg--reduced' : ''}} {{gkWon ? 'gk--won' : ''}} {{gkFlash ? 'gk--flash' : ''}}">
     <view class="gk__ic gk-badge gk-badge--play {{gres.ok ? 'gk-badge--done' : ''}}" aria-hidden="true"><view class="gk-badge__i"></view></view>
     <view class="gk__k">九宫格</view>
     <view class="gk-won__a" wx:if="{{gkWon}}">{{gkWon}}</view>

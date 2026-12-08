@@ -3,7 +3,7 @@
      有一项空着 → 红叉「每一项都填一下」;服务端落档之后 → 绿勾「档案已建好，后面的故事会用到它」+ 继续)。
      点选题(kind=pick)与头像位是线上配置,原型里没有:点选题用同一排短句胶囊,头像放在最后一行。 -->
 <cy-play-stage id="cy-play-stage" skin="none" show="{{show}}" back-label="退出" bind:back="onClose">
-  <view class="{{reducedMotion ? 'pk--reduced' : ''}} gk pf {{reducedMotion ? 'gk--reduced' : ''}} {{gkWon ? 'gk--won' : ''}} {{gkFlash ? 'gk--flash' : ''}}">
+  <view class="{{reducedMotion ? 'pk--reduced' : ''}} gk {{gkInl ? 'gk--inl' : ''}} pf {{reducedMotion ? 'gk--reduced' : ''}} {{gkWon ? 'gk--won' : ''}} {{gkFlash ? 'gk--flash' : ''}}">
     <view class="gk__ic gk-badge gk-badge--play {{done ? 'gk-badge--done' : ''}}" aria-hidden="true"><view class="gk-badge__i"></view></view>
     <view class="gk__k">角色建档</view>
     <view class="gk-won__a" wx:if="{{gkWon}}">{{gkWon}}</view>

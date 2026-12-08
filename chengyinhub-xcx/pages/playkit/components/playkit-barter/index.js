@@ -8,7 +8,7 @@
 // 玩家一动卡片,红就退回未达成的灰 —— 那已经是另一份计划了。判对走 stage.win(绿「通过」章)。
 
 const reducedMotionBehavior = require('../../../../behaviors/reduced-motion.js');
-const motion = require('../../../../utils/motion.js');
+const gkResult = require('../../utils/gk-result.js');
 const cyToast = require('../../../../utils/toast.js');
 const plan = require('../../utils/barter-plan.js');
 const { startCooldown, clearCooldown } = require('../../utils/mistake-cooldown.js');
@@ -94,9 +94,9 @@ Component({
       if (passed) {
         clearCooldown(this);
         if (this.data.cooldownLeft) this.setData({ cooldownLeft: 0, cooldownPct: 0 });
-        if (stage) stage.win('');
+        if (stage) { gkResult.judge(this, false); stage.win(''); }   // 原型 api.ok:[15,40,25] 一次 + 彩色抖点波
       } else {
-        if (stage && stage.nudge) stage.nudge();
+        if (stage) gkResult.judge(this, true);
         if (!this.data.finished) startCooldown(this, this.data.mistakeCooldownSec);
       }
     },
@@ -132,7 +132,6 @@ Component({
         if (offer) showHint(offer.used ? '这一步已经换过了' : ('背包里还没有「' + (offer.giveName || '所需物品') + '」'));
         return;
       }
-      motion.haptic({ reducedMotion: this.data.reducedMotion, type: 'light' });
       this._render(next);
     },
     onUndo() {
@@ -141,7 +140,6 @@ Component({
     },
     onSubmit() {
       if (this._locked() || !(this._order || []).length || this.data.cooldownLeft > 0) return;
-      motion.haptic({ reducedMotion: this.data.reducedMotion, type: 'medium' });
       this._submittedAt = Date.now();
       this.setData({ submitting: true });
       this.triggerEvent('submit', { order: (this._order || []).slice() });

@@ -10,7 +10,7 @@
 // 让商家调半径等于让他调难度,而他没有手感依据。
 
 const reducedMotionBehavior = require('../../../../behaviors/reduced-motion.js');
-const motion = require('../../../../utils/motion.js');
+const gkInline = require('../../utils/gk-inline.js');
 const gkResult = require('../../utils/gk-result.js');
 
 /** 触点 → 相对底图的百分比坐标。用百分比不用像素:不同机型图的显示尺寸不一样,
@@ -38,14 +38,10 @@ function containFrame(box, img) {
 }
 
 /** 原型 gameApi:判对 = 彩色抖点波(台面 ring(false)),判错 = 红波(台面 nudge());波由台面画,这里只报一声 */
-function stageWave(comp, bad) {
-  const stage = typeof comp.selectComponent === 'function' ? comp.selectComponent('#cy-play-stage') : null;
-  if (!stage) return;
-  if (bad) { if (stage.nudge) stage.nudge(); } else if (stage.ring) stage.ring(false);
-}
+function stageWave(comp, bad) { gkResult.judge(comp, bad); }
 
 Component({
-  behaviors: [reducedMotionBehavior],
+  behaviors: [reducedMotionBehavior, gkInline],
   properties: {
     show: { type: Boolean, value: false },
     title: { type: String, value: '' },
@@ -73,7 +69,6 @@ Component({
       if (found.length) {
         const rings = found.map(t => ({ id: 'f' + t.id, x: t.x, y: t.y, ok: true, gone: false }));
         this.setData({ rings, foundCount: rings.length, submitting: false });
-        motion.haptic({ reducedMotion: this.data.reducedMotion, type: 'medium' });
         if (rings.length >= this.data.total) this._win();
         return;
       }
@@ -96,7 +91,6 @@ Component({
       this._keepPending();
       this.setData({ foundCount: served, submitting: false });
       if (before != null && served > before) {
-        motion.haptic({ reducedMotion: this.data.reducedMotion, type: 'medium' });
         if (served >= this.data.total) { this._win(); stageWave(this, false); }
       }
     },
@@ -111,7 +105,6 @@ Component({
       // 没点中(服务端记了一次失手):那一圈散掉。原型第三次没中才给提示 —— 提示是演示内容,正式玩法不编位置提示,只轻震一下
       this._dropPending();
       if (this.data.submitting) this.setData({ submitting: false });
-      motion.haptic({ reducedMotion: this.data.reducedMotion, type: 'light' });
     },
     imageUrl() { this._imgSize = null; this.setData({ frame: '' }); },
   },
@@ -175,7 +168,6 @@ Component({
                             t.clientY != null ? t.clientY : t.y, rect);
         /* 量不到图的位置(组件还没布局完)或点在图外的留白:这一下不算,轻震一下表示「收到了,但不算」 */
         if (!p) {
-          motion.haptic({ reducedMotion: this.data.reducedMotion, type: 'light' });
           return;
         }
         this._seq = (this._seq || 0) + 1;

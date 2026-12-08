@@ -8,6 +8,7 @@
 
 const reducedMotionBehavior = require('../../../../behaviors/reduced-motion.js');
 const motion = require('../../../../utils/motion.js');
+const gkResult = require('../../utils/gk-result.js');
 
 /** 两侧题面 → 本地分组。顺序原样(时间轴顺序就是题面),只加一个 marked。 */
 function paint(left, right, marked) {
@@ -71,7 +72,7 @@ Component({
       const fresh = verdict !== this.data.verdict;
       if (fresh) this.setData({ verdict });
       const stage = this.selectComponent('#cy-play-stage');
-      if (!passed) { if (stage && stage.nudge) stage.nudge(); }
+      if (!passed) { gkResult.judge(this, true); }
       // 判对:台面画一次彩色点阵波(原型 api.ok → ditherWave);只在刚交完这一次画,重进旧视图不画
       else if (fresh && this._submitted && stage && stage.ring) stage.ring(false);
     },

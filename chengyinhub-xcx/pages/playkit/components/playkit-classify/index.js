@@ -7,7 +7,7 @@
 // 只出整体提示条并允许继续改;整体通过才逐条变绿 + 行尾「对」。
 
 const reducedMotionBehavior = require('../../../../behaviors/reduced-motion.js');
-const motion = require('../../../../utils/motion.js');
+const gkResult = require('../../utils/gk-result.js');
 
 /** items → 本地行。bin 是玩家选的分类箱 id,空串 = 还没分。 */
 function paint(items) {
@@ -93,14 +93,13 @@ Component({
       if (!passed) this._fadeT = setTimeout(() => { if (this.data.verdict === 'no') this.setData({ fbFade: true }); }, 2200);   // 原型 api.bad:2.2s 后淡掉
       // 判错整块抖一下(原型 .phone.shake);不逐条标红 —— 服务端只给整体对错
       if (!passed) {
-        const stage = this.selectComponent('#cy-play-stage');
-        if (stage && stage.nudge) stage.nudge();
+        gkResult.judge(this, true);
         startCooldown(this, this.data.mistakeCooldownSec);
       } else {
         clearCooldown(this);
         if (this.data.cooldownLeft) this.setData({ cooldownLeft: 0, cooldownPct: 0 });
         // 判对:台面画一次彩色点阵波 + 彩虹圈(原型 api.ok → ditherWave);只在刚交完这一次画
-        if (fresh && this._submitted) { const stage = this.selectComponent('#cy-play-stage'); if (stage && stage.ring) stage.ring(false); }
+        if (fresh && this._submitted) { gkResult.judge(this, false); }
       }
     },
   },
@@ -129,7 +128,6 @@ Component({
       if (this.data.passed) return;
       const i = Number(e.currentTarget.dataset.i);
       if (!(i >= 0) || i >= (this._rows || []).length) return;
-      motion.haptic({ reducedMotion: this.data.reducedMotion, type: 'light' });
       const rows = (this._rows || []).map((r, at) => (at === i ? Object.assign({}, r, { bin: '' }) : r));
       this._rows = rows;
       clearTimeout(this._fadeT);
@@ -141,7 +139,6 @@ Component({
       const i = Number(e.currentTarget.dataset.i);
       const bin = e.currentTarget.dataset.b || '';
       if (i < 0 || i >= (this._rows || []).length || !bin) return;
-      motion.haptic({ reducedMotion: this.data.reducedMotion, type: 'light' });
       const rows = (this._rows || []).map((r, at) => (at === i ? Object.assign({}, r, { bin: bin }) : r));
       // 改过了就是新的一版:上一次的判定标记撤掉
       this._rows = rows;
@@ -151,7 +148,6 @@ Component({
 
     onSubmit() {
       if (this.data.passed || this.data.cooldownLeft > 0 || !canSubmit(this.data.placed, this.data.total) || !holdSubmit(this)) return;
-      motion.haptic({ reducedMotion: this.data.reducedMotion, type: 'medium' });
       // ★ 只报放法,不报对错 —— 对错在服务端
       const placement = {};
       (this._rows || []).forEach((r) => { if (r.bin) placement[r.id] = r.bin; });

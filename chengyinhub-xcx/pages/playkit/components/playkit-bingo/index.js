@@ -14,7 +14,7 @@
 // 写全等就等于断言「这个 mask 里只能有三档奖」,一加每格奖就红,而红的是断言不是实现。
 
 const reducedMotionBehavior = require('../../../../behaviors/reduced-motion.js');
-const motion = require('../../../../utils/motion.js');
+const gkInline = require('../../utils/gk-inline.js');
 const gkResult = require('../../utils/gk-result.js');
 
 /** 棋盘深浅:(行 + 列) 取模。
@@ -36,7 +36,7 @@ function lineCount(filled) {
 }
 
 Component({
-  behaviors: [reducedMotionBehavior],
+  behaviors: [reducedMotionBehavior, gkInline],
   properties: {
     show: { type: Boolean, value: false },
     title: { type: String, value: '' },
@@ -101,7 +101,6 @@ Component({
       const i = Number(e.currentTarget.dataset.i);
       const c = this.data.cells[i];
       if (!c || c.filled) return;
-      motion.haptic({ reducedMotion: this.data.reducedMotion, type: 'light' });
       this.setData({
         panel: {
           t: c.t,

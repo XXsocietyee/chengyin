@@ -6,7 +6,7 @@
 //   这里只收「玩家填了什么」,effects 由服务端落到它自己的 state 变量上。
 // ★ 提交一次即锁档(服务端 done 后拒绝改档),组件看到的 done 就是服务端的权威值。
 const reducedMotionBehavior = require('../../../../behaviors/reduced-motion.js');
-const motion = require('../../../../utils/motion.js');
+const gkInline = require('../../utils/gk-inline.js');
 const kitDraft = require('../../utils/kit-draft.js');
 const gkResult = require('../../utils/gk-result.js');
 
@@ -20,14 +20,10 @@ function answered(q, form) {
 }
 
 /** 原型 gameApi:判对 = 彩色抖点波(台面 ring(false)),判错 = 红波(台面 nudge());波由台面画,这里只报一声 */
-function stageWave(comp, bad) {
-  const stage = typeof comp.selectComponent === 'function' ? comp.selectComponent('#cy-play-stage') : null;
-  if (!stage) return;
-  if (bad) { if (stage.nudge) stage.nudge(); } else if (stage.ring) stage.ring(false);
-}
+function stageWave(comp, bad) { gkResult.judge(comp, bad); }
 
 Component({
-  behaviors: [reducedMotionBehavior],
+  behaviors: [reducedMotionBehavior, gkInline],
   properties: {
     show: { type: Boolean, value: false },
     inline: { type: Boolean, value: false },
@@ -129,7 +125,6 @@ Component({
       if (!key) return;
       const form = Object.assign({}, this.data.form);
       form[key] = String(value == null ? '' : value);
-      motion.haptic({ reducedMotion: this.data.reducedMotion, type: 'light' });
       this.setData({ form });
       kitDraft.drop(this);
       kitDraft.write(this.data.draftKey, { form });
@@ -154,7 +149,6 @@ Component({
       if (this.data.done) return;
       if (!this._complete(this.data.form)) { gkResult.bad(this, '每一项都填一下'); stageWave(this, true); return; }
       // 档案提交不可撤销 —— 与作答同一档触感
-      motion.haptic({ reducedMotion: this.data.reducedMotion, type: 'medium' });
       this._submitted = true;
       this.triggerEvent('submit', {
         answers: Object.assign({}, this.data.form),

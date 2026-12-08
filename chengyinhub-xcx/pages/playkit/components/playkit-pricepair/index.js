@@ -11,7 +11,7 @@
 // 这行字是骗人的。
 
 const reducedMotionBehavior = require('../../../../behaviors/reduced-motion.js');
-const motion = require('../../../../utils/motion.js');
+const gkInline = require('../../utils/gk-inline.js');
 const gkResult = require('../../utils/gk-result.js');
 
 /* 底色按固定顺序轮转,不给商家配:颜色一放开,四张海报会出现十种不搭的组合。
@@ -34,14 +34,10 @@ const paint = (list) => (list || []).map((it, i) => ({
 }));
 
 /** 原型 gameApi:判对 = 彩色抖点波(台面 ring(false)),判错 = 红波(台面 nudge());波由台面画,这里只报一声 */
-function stageWave(comp, bad) {
-  const stage = typeof comp.selectComponent === 'function' ? comp.selectComponent('#cy-play-stage') : null;
-  if (!stage) return;
-  if (bad) { if (stage.nudge) stage.nudge(); } else if (stage.ring) stage.ring(false);
-}
+function stageWave(comp, bad) { gkResult.judge(comp, bad); }
 
 Component({
-  behaviors: [reducedMotionBehavior],
+  behaviors: [reducedMotionBehavior, gkInline],
   properties: {
     show: { type: Boolean, value: false },
     title: { type: String, value: '' },
@@ -110,7 +106,6 @@ Component({
       const i = Number(e.currentTarget.dataset.i);
       const poster = this.data.posters[i];
       if (!poster || poster.state === 'no') return;
-      motion.haptic({ reducedMotion: this.data.reducedMotion, type: 'light' });
       this.setData({ chosen: i, submitting: true });
       /* 带上这张海报自己的 id:服务端按 id 判「是不是当前这一对里的」,
          下标在服务端那边没有意义(它手里的顺序不一定是屏上这个)。 */

@@ -10,7 +10,7 @@
 // 而且填错了也只会跳到不存在的那一步、被当成结局收掉,不会白屏。
 
 const reducedMotionBehavior = require('../../../../behaviors/reduced-motion.js');
-const motion = require('../../../../utils/motion.js');
+const gkAnswer = require('../../utils/gk-answer.js');
 
 /* ⚠️ 这里原来有个 routeOf:客户端自己判「这条通向结局还是第几步」。
    删了 —— 走向只有服务端知道(下发的只有当前这一步,没有 nextStepId),
@@ -18,7 +18,7 @@ const motion = require('../../../../utils/motion.js');
    现在壳只报选了哪一条,下一步由服务端给,是不是终点也由它说。 */
 
 Component({
-  behaviors: [reducedMotionBehavior],
+  behaviors: [reducedMotionBehavior, gkAnswer],
   properties: {
     show: { type: Boolean, value: false },
     title: { type: String, value: '' },
@@ -62,14 +62,12 @@ Component({
       this.setData({ chosen: i });
       // 只有一条(如反馈段的「继续」)时没有可改的选择,点它就是确认
       if (this.data.options.length === 1) { this.onConfirm(); return; }
-      motion.haptic({ reducedMotion: this.data.reducedMotion, type: 'light' });
     },
     onConfirm() {
       if (this.data.isEnd || this.data.writable === false || this.data.picked >= 0) return;
       const i = this.data.chosen;
       const opt = this.data.options[i];
       if (!opt) return;
-      motion.haptic({ reducedMotion: this.data.reducedMotion, type: 'medium' });
       /* 确认就锁住,等服务端给下一步。不锁的话手快的人能连点两次,
          而第二次会带着上一步的 id 发出去 —— 服务端那边是「当前步骤没有这个选项」。 */
       this.setData({ picked: i });
