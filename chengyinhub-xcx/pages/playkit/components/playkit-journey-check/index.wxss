@@ -29,9 +29,10 @@
   font-size: var(--cy-type-body);             /* 原型 14px */
   font-weight: 500;
   line-height: 1.15;
-  transition: opacity .2s ease;
+  box-shadow: inset 0 0 0 3rpx transparent;   /* 与选中环同厚,颜色才能补间 */
+  transition: color .2s, box-shadow .2s, opacity .2s;   /* 原型 .d3-tier:只过渡 color / box-shadow / opacity */
 }
-.jc__tier.is-on { background: var(--gk-hi, var(--ink)); color: var(--gk-on, var(--bg)); font-weight: 700; }
+.jc__tier.is-on { background: var(--gk-hi, var(--ink)); color: var(--gk-on, var(--bg)); font-weight: 700; box-shadow: inset 0 0 0 3rpx var(--ink); }   /* ds-ok 原型 1.5px 墨色内环 + 700 */
 .jc__tier-dc { font-size: var(--cy-type-caption); font-weight: 500; line-height: 1; font-variant-numeric: tabular-nums; }   /* 原型 small 12px */
 .jc__tiers.is-lock .jc__tier { opacity: .38; }
 .jc__tiers.is-lock .jc__tier.is-on { opacity: 1; }
@@ -55,9 +56,11 @@
   border-radius: 10rpx;   /* ds-ok 原型 .d3-fill */
   background: var(--ink);
   transform: translateX(-100%);
-  transition: transform .9s cubic-bezier(.2, .8, .2, 1);   /* 原型 .d3-fill(颜色直接换,只过渡 transform) */
+  transition: transform .9s cubic-bezier(.2, .8, .2, 1), background-color .3s ease;   /* 原型 .d3-fill:translateX 涨到 0,再淡背景色;不动画 width */
 }
-.jc__dc { position: absolute; top: -15rpx; bottom: -15rpx; width: 4rpx; margin-left: -2rpx; border-radius: 2rpx; background: var(--ink); }   /* ds-ok 原型 .d3-dc 2px / -8px */
+/* 原型 .d3-dc 过渡 left。left 每帧触发布局(motion-property-ratchet),改成满宽轨道 translateX(% = 父级宽) */
+.jc__dc-slide { position: absolute; left: 0; top: -15rpx; bottom: -15rpx; width: 100%; transform: translateX(0%); transition: transform .4s cubic-bezier(.2, .8, .2, 1); pointer-events: none; }
+.jc__dc { position: absolute; left: 0; top: 0; bottom: 0; width: 4rpx; margin-left: -2rpx; border-radius: 2rpx; background: var(--ink); }   /* ds-ok 原型 .d3-dc 2px / -8px */
 .jc__fill.is-ok, .jc__dc.is-ok { background: var(--cy-color-status-success); }
 .jc__fill.is-no, .jc__dc.is-no { background: var(--cy-color-status-danger); }
 .jc__dc-n { position: absolute; top: -40rpx; left: 50%; transform: translateX(-50%); font-size: var(--cy-type-body); font-weight: 800; line-height: 1; color: var(--ink); white-space: nowrap; font-variant-numeric: tabular-nums; }   /* ds-ok 原型 .d3-dc b 15px/800,top -21px */
@@ -146,7 +149,7 @@
   color: var(--sub);
 }
 .jc__exhaust { margin-top: var(--cy-space-2); font-size: var(--cy-type-caption); color: var(--accent); }
-.pk--reduced .jc__fill, .pk--reduced .jc__canvas, .pk--reduced .jc__stage::before, .pk--reduced .jc__tier { transition: none; }
+.pk--reduced .jc__fill, .pk--reduced .jc__canvas, .pk--reduced .jc__stage::before, .pk--reduced .jc__tier, .pk--reduced .jc__dc-slide { transition: none; }
 
 /* 按住摇骰(原型 .d3-roll / .d3-charge):按钮里一条底色蓄力条从左往右填 */
 .jc__roll { overflow: hidden; touch-action: none; user-select: none; }
