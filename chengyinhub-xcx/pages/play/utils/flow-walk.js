@@ -235,7 +235,7 @@ function methods() {
     /** 到站震两下,快到了(150 米)轻震一下;每站各一次。没有声音(业主规则)。 */
     _walkPing(view) {
       const n = view && view.next
-      if (!n || n.meters == null || this.data.reducedMotion || typeof wx === 'undefined' || typeof wx.vibrateShort !== 'function') return   // 减少动态效果时不震(AUDIT [noRM])
+      if (!n || n.meters == null || typeof wx === 'undefined' || typeof wx.vibrateShort !== 'function') return
       const key = String(n.nodeId)
       this._walkPinged = this._walkPinged || {}
       const was = this._walkPinged[key] || ''

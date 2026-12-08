@@ -175,7 +175,8 @@ test('阅读面:本章站列在章名后,章节图插在两段正文之后、站
   assert.equal(route.stops[1].now, true)
   assert.equal(route.stops[1].n, 2)
   assert.ok(route.minutes >= 1)
-  assert.equal(flow.readingRoute([{ nodeId: 9, name: '没坐标', lat: '', lng: '' }], 'c1').stops.length, 0)
+  // proto-1208 READ(lead r2):原型 chapterRoute 列本章所有站,不看坐标;整条线都没坐标时照样列出来
+  assert.equal(flow.readingRoute([{ nodeId: 9, name: '没坐标', lat: '', lng: '' }], 'c1').stops.length, 1)
   const items = [{ kind: 'text', text: '第一段' }, { kind: 'text', text: '第二段' }, { kind: 'text', text: '第三段' }, { kind: 'game' }]
   flow.placeChapterCover(items, { kind: 'cover', url: 'a.jpg' })
   assert.deepEqual(items.map((it) => it.kind), ['text', 'text', 'cover', 'text', 'game'])

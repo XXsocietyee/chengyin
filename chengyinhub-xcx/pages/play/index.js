@@ -2713,7 +2713,7 @@ Page({
 
   /** 导航行:整卡是进分身对话,这一行单独接管,catchtap 在 wxml 那侧靠独立 view 分开。
    *  没有坐标就不假装能导航 —— 提示一句比打开一张空白地图诚实。 */
-  openHeroNav() { motion.haptic({ type: 'light', reducedMotion: this.data.reducedMotion });   // proto-1208 原型 openInMaps vibrate(10)
+  openHeroNav() { if (this._navHaptic) this._navHaptic();   // proto-1208 原型 openInMaps vibrate(10)
     const node = (this.data.nodes || []).find((n) => String(n.nodeId) === String(this.data.hero.node.nodeId));
     const lng = node && Number(node.lng), lat = node && Number(node.lat);
     if (!lng || !lat) { cyToast('这家还没标位置'); return; }
@@ -4041,7 +4041,7 @@ Page({
     });
   },
   /** 导航交给微信地图:站内不接管导航(#1140 的口径,退出小程序用外部地图零损失)。 */
-  openNextStopNav() { motion.haptic({ type: 'light', reducedMotion: this.data.reducedMotion });   // proto-1208 原型 openInMaps vibrate(10)
+  openNextStopNav() { if (this._navHaptic) this._navHaptic();   // proto-1208 原型 openInMaps vibrate(10)
     const n = this.data.nextNode;
     if (!n || !n.lat || !n.lng) return;
     wx.openLocation({ latitude: Number(n.lat), longitude: Number(n.lng), name: n.name || '', address: n.address || '', scale: 17 });
@@ -6761,7 +6761,7 @@ Page({
     this._probeJourneyCheck(node);
   },
   // P0 导航逃生门:微信内置地图看真实街道(写法同 topic/index goLocation)
-  sheetNav() { motion.haptic({ type: 'light', reducedMotion: this.data.reducedMotion });   // proto-1208 原型 openInMaps vibrate(10)
+  sheetNav() { if (this._navHaptic) this._navHaptic();   // proto-1208 原型 openInMaps vibrate(10)
     const n = this.data.sheet && this.data.sheet.node;
     if (!n || !n.lat || !n.lng) return;
     wx.openLocation({

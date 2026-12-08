@@ -7,6 +7,7 @@ const storyResume = require('./story-resume.js');
 const readingMotion = require('./reading-motion.js');
 const lookColors = require('./look-colors.js');
 const cityBg = require('./city-bg.js');
+const { haptic } = require('../../../utils/motion.js');
 const flipGates = require('../components/chapter-flip/gates.js');
 const TYPED_MAX = 400;
 /** 同一批显形逐条错开(秒,写进 --d):阅读面 read-stagger 档。 */
@@ -284,6 +285,8 @@ function methods() {
         wx.onAccelerometerChange(onAccel);
       } catch (e) { /* 感应起不来:仍可点「手动开始」 */ }
     },
+    /** 「导航去这里」的那一下轻震(原型 core.js openInMaps vibrate(10));三处入口共用。 */
+    _navHaptic() { haptic({ type: 'light', reducedMotion: this.data.reducedMotion }); },
     /** AU-06 故事页返回(原型 core.js leaveConfirm):先问一句,选「回到主题」才离开;进度本来就按站存着。 */
     openLeaveConfirm() { this.setData({ 'leavePop.show': true, 'leavePop.keep': true }); },
     closeLeaveConfirm() { if ((this.data.leavePop || {}).show) this.setData({ 'leavePop.show': false }); },
