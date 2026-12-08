@@ -32,7 +32,7 @@ Component({
   data: { _on: false, _in: false, _cmd: '', _kind: 'base', _pal: 'default', _tear: '', _rough: [] },
   observers: {
     show(v) { if (!this._attached) return; if (v) this._open(); else this._close(); },
-    look(v) { this.setData({ _kind: lookKind(v), _pal: lookPal(v), _plain: /look-press--plain/.test(v) }); },
+    look(v) { this.setData({ _kind: lookKind(v), _pal: lookPal(v) }); },
   },
   lifetimes: {
     attached() { this._attached = true; if (this.data.show) this._open(); },

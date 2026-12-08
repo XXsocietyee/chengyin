@@ -674,8 +674,8 @@ page { background: var(--cy-color-bg-page); }
 
 /* ===================== 章节结算半屏(用户裁决:非全屏,底部=继续) ===================== */
 /* CG-ALL-25:章节门(130)开着时,定位/照片/地点/结算弹窗统一压到章节门之上,遮罩近乎不透,不漏出门后的章节画面 */
-.play--gate .mask, .play--gate .gp2mask, .play--gate .finmask, .play--gate .chpick-mask{ z-index:131; background:rgba(8,8,8,.96); } /* ds-ok 刻意:近乎不透的弹窗幕布,同 .leadgather */
-.play--gate .sheet, .play--gate .gp2, .play--gate .finsheet, .play--gate .chpick { z-index:132; }
+.play--gate .mask, .play--gate .gp2mask, .play--gate .finmask{ z-index:131; background:rgba(8,8,8,.96); } /* ds-ok 刻意:近乎不透的弹窗幕布,同 .leadgather */
+.play--gate .sheet, .play--gate .gp2, .play--gate .finsheet, .play--gate .sheet--story { z-index:132; }
 .finmask{ position:absolute; inset:0; z-index:118; background:rgba(0,0,0,.55); } /* ds-ok Figma 实测(用户裁决字面值) */
 .finsheet{ position:absolute; left:0; right:0; bottom:0; z-index:119; box-sizing:border-box; height:min(var(--cy-comp-sheet-full), var(--cy-psheet-max-h, var(--cy-comp-sheet-max-height))); max-height:min(var(--cy-comp-sheet-full), var(--cy-psheet-max-h, var(--cy-comp-sheet-max-height))); overflow-y:auto;
   --cy-color-text-primary:var(--cy-color-play-story-text); --cy-color-text-secondary:var(--cy-color-play-story-muted); --cy-color-text-tertiary:var(--cy-color-play-story-muted);
@@ -723,23 +723,6 @@ page { background: var(--cy-color-bg-page); }
 .finsheet__cta{ margin-top:38rpx; height:108rpx; border-radius:var(--cy-radius-pill); background:var(--cy-color-play-story-text); color:var(--cy-color-play-story-page); /* ds-ok 通关浅底主按钮用故事页黑/白，不用第三套紫 */
   font-size:var(--cy-type-button); font-weight:700; display:flex; align-items:center; justify-content:center; } /* ds-ok Figma 实测(用户裁决字面值) */
 /* 章节选择弹窗(自由探索) */
-.chpick-mask{ position:absolute; inset:0; z-index:64; background:rgba(0,0,0,.55); } /* ds-ok Figma 实测(用户裁决字面值) */
-.chpick{ position:absolute; left:0; right:0; bottom:0; z-index:65; max-height:70vh; overflow-y:auto;
-  background:var(--cy-comp-sheet-player-glass); border-radius:var(--cy-comp-sheet-radius) var(--cy-comp-sheet-radius) 0 0; padding:0 31rpx calc(31rpx + env(safe-area-inset-bottom)); } /* ds-ok Figma 实测(用户裁决字面值) */
-.chpick__grab{ width:76rpx; height:12rpx; border-radius:var(--cy-radius-pill); background:var(--cy-color-sheet-handle); margin:23rpx auto 8rpx; } /* ds-ok Figma 实测(用户裁决字面值) */
-.chpick__hd{ font-size:34rpx; font-weight:700; color:#FFFFFF; padding:8rpx 0 15rpx; } /* ds-ok Figma 实测(用户裁决字面值) */
-.chpick__row{ display:flex; align-items:center; gap:23rpx; padding:19rpx; border-radius:31rpx; margin-bottom:15rpx; /* ds-ok Figma 实测(用户裁决字面值) */
-  background:#111318; } /* ds-ok Figma 实测(用户裁决字面值) */
-.chpick__row.is-on{ background:#1E2028; border:1rpx solid rgba(255,255,255,.16); } /* ds-ok Figma 实测(用户裁决字面值) */
-.chpick__cover{ flex:none; width:108rpx; height:108rpx; border-radius:23rpx; overflow:hidden; /* ds-ok Figma 实测(用户裁决字面值) */
-  background:#1E2028; display:flex; align-items:center; justify-content:center; color:#99A1AF; } /* ds-ok Figma 实测(用户裁决字面值) */
-.chpick__cover image{ width:100%; height:100%; }
-.chpick__copy{ flex:1; min-width:0; display:flex; flex-direction:column; gap:2rpx; }
-.chpick__meta{ font-size:21rpx; color:#6A7282; } /* ds-ok Figma 实测(用户裁决字面值) */
-.chpick__title{ font-size:31rpx; font-weight:700; color:#FFFFFF; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; } /* ds-ok Figma 实测(用户裁决字面值) */
-.chpick__sub{ font-size:23rpx; color:#6A7282; } /* ds-ok Figma 实测(用户裁决字面值) */
-.chpick__row.is-locked{ opacity:.4; } /* f-play V3-09:还没解锁的章压暗,点了不进(onPickChapter 同一判据) */
-.chpick__check{ flex:none; color:#FFFFFF; } /* ds-ok Figma 实测(用户裁决字面值) */
 
 /* ===== 完赛路线推荐卡(#555,finsheet 内)+ 场景栈宿主(#572)—— 样式随 master ===== */
 .finish-route-recommendation{ display:flex; align-items:center; gap:var(--cy-space-3); margin-top:var(--cy-space-4); padding:var(--cy-space-3); border:1rpx solid var(--cy-color-play-line); border-radius:var(--cy-radius-lg); background:var(--cy-color-play-surface-solid); text-align:left; }
@@ -2216,8 +2199,6 @@ page { background: var(--cy-color-bg-page); }
 .drow--hold { transition: var(--cy-tr-press); }
 .pv-ending__chip { transition: var(--cy-tr-press); }
 .st-intro__go { transition: var(--cy-tr-press); }
-.chpick-mask { transition: var(--cy-tr-press); }
-.chpick__row { transition: var(--cy-tr-press); }
 .navtop__x { transition: var(--cy-tr-press); }
 .fx-lhd__more { transition: var(--cy-tr-press); }
 .fx-tile { transition: var(--cy-tr-press); }
@@ -2299,7 +2280,6 @@ page { background: var(--cy-color-bg-page); }
 .fx-tile__visit.is-busy { opacity: .5; }
 .fx-tile__expired { display: block; margin-top: var(--cy-space-2); font-size: var(--cy-type-caption); color: var(--cy-color-text-tertiary); }
 .fx-hero__expired { display: block; text-align: center; font-size: var(--cy-type-body); color: var(--cy-color-text-tertiary); }
-.chpick__row.is-visit .chpick__cover { opacity: .5; }
 
 /* 站点 / 玩法配图兜底链的最后一级(pages/play/utils/station-image.js):没有任何图时铺一层深色纹理底,只用玩家域 token,不放人形剪影 */
 .photo-tex { background: radial-gradient(ellipse 90% 80% at 30% 20%, var(--cy-color-bg-raised), transparent 70%), linear-gradient(160deg, var(--cy-color-play-surface-subtle), var(--cy-color-play-surface-solid)); }

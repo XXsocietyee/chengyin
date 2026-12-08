@@ -138,7 +138,7 @@ if (typeof Component === 'function') Component({
     anchor: { type: String, value: '.ptb-bag' },
     sheetTop: { type: Number, value: 0 },
   },
-  data: { plain: false, sheetLook: '', stats: [], stamps: null, empties: [], pips: [], tabIndex: 0, detail: null, enter: '', sheetOn: false, sheetOut: false, fly: null, flyPhase: 'drop', flyTo: '' },
+  data: { sheetLook: '', stats: [], stamps: null, empties: [], pips: [], tabIndex: 0, detail: null, enter: '', sheetOn: false, sheetOut: false, fly: null, flyPhase: 'drop', flyTo: '' },
   observers: {
     'bag, lookClass, nodes, city': function (bag, lookClass, nodes, city) {
       const b = bag || {};
@@ -150,7 +150,6 @@ if (typeof Component === 'function') Component({
       this.setData({ sheetLook: bagSheetLook(lookClass), stats: statModel(b.valueRows, b.names || null), stamps: stampModel(nodes, lookClass, city), empties: slotModel(items, cap), pips, detail });
     },
     show(v) { if (this._attached) this._syncSheet(!!v); },
-    lookClass(v) { this.setData({ plain: /look-press--plain/.test(v) }); },   /* 主题选了「轻按」就不弹 */
     'tab, tabs': function (tab, tabs) {
       const i = Math.max(0, (tabs || []).findIndex((t) => t.key === tab));
       // 三页都留在树上(换页不拆节点)。换页的滑入与卡高由页面先调本组件的 contentWillChange(见下)。
