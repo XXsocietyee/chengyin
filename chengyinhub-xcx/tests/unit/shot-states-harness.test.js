@@ -117,3 +117,9 @@ test('演示内容跟原型 DEMO(续):逐字猜词「霞 _ 路」+ 七个候选�
   // 仍然不带任何答案字段
   for (const k of ['hangman', 'barter', 'music', 'bingo']) assert.ok(!/"(answer|answerId|correct|answerOrder|pairs)"/.test(JSON.stringify(h.kitFor(k))), k);
 });
+
+test('拍物成卡走整屏外壳(取景层盖在故事上),不进正文流;普通内嵌玩法不受影响(games-r4)', () => {
+  assert.equal(h.gameMount(h.kitFor('objectCard')).inline, false);
+  assert.equal(h.gameMount(h.kitFor('objectCard')).playKit.show, true);
+  assert.equal(h.gameMount(h.kitFor('sort')).inline, true);
+});
