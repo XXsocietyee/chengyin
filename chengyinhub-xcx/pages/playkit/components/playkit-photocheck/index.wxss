@@ -42,7 +42,7 @@
 .pc__tag { position: absolute; left: 50%; bottom: 31rpx; z-index: 2; transform: translateX(-50%); padding: 12rpx 23rpx; border-radius: 27rpx; /* ds-ok 原型圆角 / 按钮底色 */
   background: var(--cy-color-overlay); color: var(--cy-color-action-primary-fg-on-dark); font-size: var(--cy-type-label); font-weight: 600; line-height: 1; letter-spacing: .06em; white-space: nowrap; } /* ds-ok 原型 14px 圆角 */
 /* 标题压在卡左上(.pvpop__ttl:top 18 left 20 right 66,18px/700,白字带投影) */
-.pc__ttl { position: absolute; left: 38rpx; right: 127rpx; top: 35rpx; z-index: 2; font-size: 35rpx; /* ds-ok 原型 .pvpop__ttl 18px */ font-weight: 700; line-height: 1.4;
+.pc__ttl { position: absolute; left: 38rpx; right: 127rpx; top: 35rpx; z-index: 2; font-size: var(--cy-type-section-title); font-weight: 700; line-height: 1.4;
   color: var(--cy-color-action-primary-fg-on-dark); text-shadow: 0 2rpx 15rpx rgba(0, 0, 0, .5); } /* ds-ok 原型标题投影 */
 /* 右上 ✕(.pvpop__x:top 12 right 12,44px 圆,rgba(0,0,0,.42)) */
 .pc__x { position: absolute; right: 23rpx; top: 23rpx; z-index: 3; width: 88rpx; height: 88rpx; border-radius: 50%; display: flex; align-items: center; justify-content: center;

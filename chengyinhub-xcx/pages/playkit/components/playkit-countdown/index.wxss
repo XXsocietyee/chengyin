@@ -24,7 +24,7 @@
 }
 /* 整屏标题:原型 .gk--full>.gk__t 22px / 1.4,下边距 auto */
 .oc__t {
-  font-size: 42rpx;                       /* ds-ok 原型 .gk--full>.gk__t 22px */
+  font-size: var(--cy-type-sheet-title); /* 原型 .gk--full>.gk__t 22px,最近的全站档 */
   font-weight: 700;
   line-height: 1.4;
   letter-spacing: -.005em;
@@ -57,7 +57,7 @@
 .oc--reduced .oc__oil { transition: none; }
 .oc__n {
   position: relative;
-  font-size: 77rpx;                       /* ds-ok 原型 .cd b 40px */
+  font-size: var(--cy-type-data-2xl);    /* 原型 .cd b 40px,最近的全站档;数字不加关键帧 */
   font-weight: 700;
   line-height: 1;
   font-variant-numeric: tabular-nums;

@@ -62,7 +62,7 @@
   height: 35rpx;                                   /* ds-ok 原型 18px 行高 */
   margin: -17rpx 0 0 -20rpx;
   text-align: center;
-  font-size: 29rpx;                                /* ds-ok 原型 .cp__rose b 15px */
+  font-size: var(--cy-type-body);                  /* 原型 .cp__rose b 15px,最近的全站档 */
   font-weight: 700;
   line-height: 35rpx;                              /* ds-ok 原型 18px */
   color: var(--gk-mute, var(--pk-embed-sub, var(--sub)));
@@ -157,7 +157,7 @@
 .g-btn {
   height: 92rpx;                                   /* ds-ok 原型 .cp__btn 48px */
   border-radius: 46rpx;                            /* ds-ok 原型 24px */
-  font-size: 29rpx;                                /* ds-ok 原型 15px */
+  font-size: var(--cy-type-body);                  /* 原型 15px,最近的全站档 */
   font-weight: 600;
   background: var(--gk-hi, var(--accent));
   color: var(--gk-on, var(--bg));

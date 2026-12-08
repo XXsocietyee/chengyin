@@ -22,7 +22,7 @@
   margin-bottom: 19rpx;                            /* ds-ok 原型 10px */
 }
 .rk__t {
-  font-size: 42rpx; /* ds-ok 原型 .gk--full>.gk__t 22px */
+  font-size: var(--cy-type-sheet-title);          /* 原型 .gk--full>.gk__t 22px,最近的全站档 */
   font-weight: 700;
   line-height: 1.4;
   letter-spacing: -.2rpx;                          /* ds-ok 原型 -.11px */
@@ -40,7 +40,6 @@
   gap: 0.15em;
   background: #8E2B26;                             /* ds-ok 原型 .rx:not(.go) */
   color: #FFFFFF;                                  /* ds-ok 原型 .rx */
-  font-size: 46rpx;                                /* ds-ok 原型 .rx 24px */
   font-weight: 700;
   line-height: 1;
   text-shadow: 0 2rpx 6rpx rgba(0, 0, 0, .45);     /* ds-ok 原型 0 1px 3px */
@@ -51,7 +50,8 @@
 /* 按下只减淡、不改色:颜色承载着「能不能点」 */
 .rx--press { opacity: .96; }
 .rk--rm .rx { transition: none; }
-.rx__big { font-variant-numeric: tabular-nums; }
+.rx__big { font-size: var(--cy-type-sheet-title); font-variant-numeric: tabular-nums; }  /* 原型 .rx 24px,最近的全站档 */
+.rx__u { font-size: var(--cy-type-sheet-title); }
 .rx__s {
   margin: 12rpx 0 19rpx;                           /* ds-ok 原型 .sub 6px 0 10px */
   font-size: var(--cy-type-body);                  /* 原型 .gk--full>.sub 14px */
