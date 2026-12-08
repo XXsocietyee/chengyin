@@ -57,7 +57,8 @@ test('分支剧情:选项字不再用 var(--bg) 压在墨色块上(预览里底�
   }
   assert.doesNotMatch(rule(css, '.br__opts'), /background:\s*var\(--ink\)/);
   assert.match(rule(css, '.br__opt'), /color:\s*var\(--sub\)/);
-  assert.match(rule(css, '.br__opt.is-on'), /color:\s*var\(--ink\)/);
+  // 2026-12-08 改:选中行照原型 .opt.sel = 高亮底 + 高亮上的字(--gk-hi / --gk-on,gk-looks 逐外观给,不读 --bg);被盖住的旧墨色规则已删
+  assert.match(css, /\.br__opt\.is-on \{ background: var\(--gk-hi\); color: var\(--gk-on\);/);
   assert.match(kit('branch', 'wxml'), /<view class="br__t">\{\{item\.t\}\}<\/view>/);
 });
 
