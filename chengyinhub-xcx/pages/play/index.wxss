@@ -2455,6 +2455,7 @@ page { background: var(--cy-color-bg-page); }
 .look--survival:not(.look-palette--white) .st-intro--brief .st-intro__top{ text-shadow:0 1px 2px rgba(6,12,22,.85), 0 0 10px rgba(6,12,22,.75), 0 0 24px rgba(6,12,22,.5); } /* ds-ok 原型 games.css:893 .tophd__t */
 .st-intro__credit{ position:absolute; left:24px; right:24px; bottom:calc(22px + env(safe-area-inset-bottom)); z-index:3; text-align:center; font-size:10px; line-height:1.35; letter-spacing:.01em; color:rgba(255,255,255,.72); text-shadow:0 1px 3px rgba(0,0,0,.9); pointer-events:none; } /* ds-ok 原型 city.css:5 .city__credit 逐值 */
 .look--cyber .st-intro--brief .st-intro__go, .look--cyber .st-intro--brief .st-intro__ghost{ border-radius:25px; } /* ds-ok 原型定值 */
+.st-intro--brief{ z-index:123; } /* ds-ok proto/home-1208:出发前整层压过页面上另一颗 z122 的默认返回钮(r2 截图里按外观换皮的返回钮被深色圆钮盖住) */
 /* proto/home-1208 出发前按钮(原型 world.css:606-616 / 920):主按钮字色按外观定值;按下 = scale(.96) .12s(.b:active),盖掉通用 .cy-pressed 的压暗 */
 .look--stardust .st-intro--brief .st-intro__go{ color:#1B1206; } /* ds-ok 原型 [data-look=stardust] .b.pri */
 .look--stardust.look-palette--white .st-intro--brief .st-intro__go{ color:#FFFFFF; } /* ds-ok 原型 world.css:920 */
