@@ -146,13 +146,13 @@ test('答对记号:记号组件沿宿主读 lookClass;四种皮肤各有形,判�
   assert.match(read('pages/playkit/components/gk-mark/index.wxml'), /ok && skin \? 'gkm--a-' \+ skin : ''/);
 });
 
-test('答对记号:选项尾标的形状变量也认 look-answer--*,且排在 look--* 之后(同权重后者赢)', () => {
+test('答对记号:选项尾标的形状变量也认 look-answer--*,且排在 look--* 之后', () => {
   const css = read('pages/play/flow.wxss');
   for (const s of ['stardust', 'paper', 'survival', 'cyber']) {
-    const own = css.indexOf('.look-answer--' + s + '{ --pk-ans-r:');
+    const own = css.indexOf('.play.look-answer--' + s + '{ --pk-ans-r:');   // 并入 master 后用 theme 车道那四行(.play 前缀,权重更高)
     assert.ok(own > css.indexOf('.look--' + s + '{ --pk-ans-r:'), s);
     // 两行的值逐字相同:同一枚记号,只是换了由谁决定
     const val = (sel) => new RegExp(sel.replace(/[.]/g, '\\.') + '\\{([^}]*)\\}').exec(css)[1];
-    assert.equal(val('.look-answer--' + s), val('.look--' + s));
+    assert.equal(val('.play.look-answer--' + s), val('.look--' + s));
   }
 });

@@ -215,7 +215,7 @@ test('pages/publishkit 不同步依赖 pages/publish(JS require / WXSS @import /
   }
 });
 
-test('预下载:进 play / poi-challenge / 主题详情时预下载 subpackagePlaykit,每页合计 est < 2MB', () => {
+test('预下载:进 play / poi-challenge 时预下载 subpackagePlaykit,每页合计 est < 2MB', () => {
   const app = JSON.parse(read('app.json'));
   const rule = app.preloadRule;
   assert.deepEqual(rule['pages/play/index'], { network: 'all', packages: ['subpackagePlaykit', 'subpackageRoam'] });
@@ -223,7 +223,8 @@ test('预下载:进 play / poi-challenge / 主题详情时预下载 subpackagePl
   assert.deepEqual(rule['pages/publish/fabu/index'], { network: 'all', packages: ['subpackagePublishkit'] });
   assert.deepEqual(rule['pages/publish/temp/index'], { network: 'all', packages: ['subpackagePublishkit'] });
   assert.deepEqual(rule['pages/play/poi-challenge/index'], { network: 'all', packages: ['subpackagePlaykit'] });
-  assert.ok(rule['pages/topic/index/index'].packages.includes('subpackagePlaykit'));
+  // 2026-12-08 kitsB(lead 要求把 PR #124 修绿):玩法分包对齐原型后 member + playkit 合计过了微信预下载 2MB 上限(2072KB),主题详情页不再预下载 playkit —— 进游玩页时那一页自己会预下载它(network: all),这一页的下一步是报名(member)
+  assert.deepEqual(rule['pages/topic/index/index'].packages, ['subpackageMember']);
   const { est } = measure();
   const byName = Object.fromEntries(app.subPackages.map((s) => [s.name || s.root, s.root]));
   for (const [page, r] of Object.entries(rule)) {

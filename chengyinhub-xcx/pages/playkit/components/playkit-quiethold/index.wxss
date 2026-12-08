@@ -1,3 +1,4 @@
+@import "/pages/playkit/style/gk-eyebrow.wxss";
 @import "/pages/playkit/style/play-surface.wxss";
 
 /* cy-playkit-quiethold · 安静挑战。2026-12-07 kitsC:逐值照 HTML 原型(games.css .ring / .lvl / .sbtn2.pri.w,
@@ -185,7 +186,4 @@
 }
 .pk--reduced .qt__fade { transition: none; }
 
-/* 逐外观的眉标(原型 gameskin.css:末世大写 + 等宽 + 字距,城市前面一枚小方块;变量在 style/gk-looks.wxss,没有外观时全是默认值) */
-.qt__k { gap: 12rpx; text-transform: var(--gk-k-case, none); font-family: var(--gk-k-font, inherit); letter-spacing: var(--gk-k-ls, .04em); }
-.qt__k::before { content: var(--gk-k-mark, none); flex: none; width: var(--gk-k-s, 0); height: var(--gk-k-s, 0); border-radius: var(--gk-k-r, 0); background: var(--gk-k-bg, transparent); }
 .qt__n { font-family: var(--gk-num-font, inherit); } /* 原型末世 / 城市的读数用等宽字 */

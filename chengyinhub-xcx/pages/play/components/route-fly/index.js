@@ -24,6 +24,7 @@ Component({
     look: { type: String, value: 'stardust' },
     pal: { type: String, value: 'default' },
     reducedMotion: { type: Boolean, value: false },
+    noClouds: { type: Boolean, value: false },   // 外观「开场云层 · 关」(theme-look INTRO):不穿云
   },
   data: {
     attr: '\u00a9 OpenStreetMap 贡献者', persp: '', ready: false, segs: [], pins: [], start: null, flag: null, plane: '', vars: '', cam: '', lvN: 0, pinState: [], flagOn: false, cardOn: false, cardOut: false,

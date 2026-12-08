@@ -41,11 +41,17 @@ function handles(look) {
   const st = String(look.style).toUpperCase();
   return st === 'STARDUST' || st === 'PAPER' || st === 'SURVIVAL';
 }
-/** 字后面那层漂浮物。星尘 = 14 颗星;圣诞 = 26 片雪;末世雪 / 雨 / 雷暴的雨丝也在这层,不画到会压住字的画布上。 */
-function particlesFor(look) {
+/* 作者设的天气(theme-look WEATHERS,主题级或每章)→ 字后漂浮物;晴 / 雾不撒粒子(雾是 index.wxss 的 .look-wx--fog 薄雾) */
+const WX_PARTICLES = { SNOW: 'snow', RAIN: 'rain', STORM: 'pour', CLEAR: '', FOG: '' };
+/** 字后面那层漂浮物。星尘 = 14 颗星;圣诞 = 26 片雪;末世雪 / 雨 / 雷暴的雨丝也在这层,不画到会压住字的画布上。
+ *  weather = 这一章实际的天气(theme-look chapterLook):proto-1208 theme 车道起任何风格设了天气都按天气撒(星尘晴天仍是星)。 */
+function particlesFor(look, weather) {
+  if (!look || look.legacy || !look.style) return '';
+  const st = String(look.style).toUpperCase(), pal = String(look.palette || '').toUpperCase(), w = String(weather || '').toUpperCase();
+  if (st === 'STARDUST' && pal === 'XMAS') return 'xmas';
+  if (w && w in WX_PARTICLES) return WX_PARTICLES[w] || (st === 'STARDUST' && w === 'CLEAR' ? 'star' : '');
   if (!handles(look)) return '';
-  const st = String(look.style).toUpperCase(), pal = String(look.palette || '').toUpperCase();
-  if (st === 'STARDUST') return pal === 'XMAS' ? 'xmas' : 'star';
+  if (st === 'STARDUST') return 'star';
   if (st !== 'SURVIVAL') return '';
   const wx = WEATHER_OF[pal] || 'storm';
   if (wx === 'snow') return 'snow';
@@ -64,7 +70,7 @@ function create(look, W, H, o) {
   const sheet = PAPER[pal] || PAPER.WHITE;
   const w = { fam, pal, W, H, p: 0, v: 0, t: 0, z: 0, last: 0, r: rng(7),
     C: { bg: rgbOf(col.bg), ink: rgbOf(col.ink), acc: rgbOf(col.a), light: LC.luminance(col.bg) > LC.luminance(col.ink) },
-    weather: WEATHER_OF[pal] || 'storm' };
+    weather: (o && o.weather && WX[String(o.weather).toLowerCase()]) ? String(o.weather).toLowerCase() : (WEATHER_OF[pal] || 'storm') };   // 末世:本章设了天气用本章的天色
   if (fam === 'paper') w.C.bg = sheet.base;
   init(w); prep(w);
   if (fam === 'survival' && o && o.img && o.canvas && o.canvas.createImage) {
