@@ -1,20 +1,45 @@
 @import "/pages/playkit/style/play-surface.wxss";
+@import "/pages/playkit/style/gk-kit.wxss";
 
 /* cy-playkit-scan · 扫码参与
- * 2026-12-07 kitsC:逐值照 HTML 原型 games.css .scan2 / .scan2__qr.qr / .scan2__line 与内嵌卡 .nx__play .gk__k / .gk__t。
- * px → rpx ×1.923。字色读皮肤 --ink / --sub / --soft(整屏 qadark,内嵌读章节配色)。
+ * 2026-12-07 kitsC:逐值照 HTML 原型 games.css .scan2 / .scan2__qr.qr / .scan2__line。px → rpx ×1.923。
+ * 2026-12-08 kitsB:普通三档的外框 = gk-kit.wxss 的 .gk(眉题 12.5px / 题目 18px·700 / 按钮行 / 结果行,gameskin.css 52-53)。
+ *   内嵌:台面已经是那张卡(gk-frame.wxss .gk-card),这里不再有第二层内距 / 底 / 投影;整屏:原型 .gk--full。
+ *   显形档的根仍是 .g-col(整屏相机 / 旁路块,ar/ 不动)。字色只读 --gk-*。
  */
-.sc { color: var(--gk-ink, var(--ink)); align-items: stretch; text-align: left; }
+.sc { color: var(--gk-ink, var(--ink)); }
+.g-col.sc { align-items: stretch; text-align: left; }
+.gk.sc {
+  padding: var(--pk-col-pad, var(--pk-top, 208rpx) 44rpx calc(80rpx + env(safe-area-inset-bottom)));   /* ds-ok 内嵌 0(卡的内距在台面);整屏 = 原型 .gk--full 104px 22px 40px */
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+/* 内嵌收起那一下的绿圈(原型 gkFlash):圈的是整张卡,所以往外让出台面卡的内距;只过渡 opacity。整屏不画(--gkb-ic 只在内嵌给) */
+.gk.sc.gk--flash { box-shadow: none; }
+.gk.sc::after {
+  content: "";
+  display: var(--gkb-ic, none);
+  position: absolute;
+  left: -35rpx; right: -35rpx; top: -38rpx; bottom: -38rpx;   /* ds-ok 台面卡内距 38rpx 35rpx(gk-frame.wxss) */
+  border-radius: var(--gk-r);
+  box-shadow: 0 0 0 6rpx rgba(52, 199, 89, .9), 0 0 77rpx rgba(52, 199, 89, .55);   /* ds-ok 原型 gkFlash 峰值 3px / 40px */
+  opacity: 0;
+  transition: opacity .68s ease-out;
+  pointer-events: none;
+}
+.gk.sc.gk--flash::after { opacity: 1; transition: opacity .22s ease-out; }
+.gk--reduced.sc::after { display: none; }
 .sc__q, .sc__bub, .sc__sub, .sc__pic, .sc__reply { position: relative; z-index: 1; }
-/* 眉标(.nx__play .gk__k):12px/600,.12em,mute */
-.sc__k { font-size: var(--cy-type-label); font-weight: 600; line-height: 1; letter-spacing: .12em; color: var(--gk-mute, var(--sub)); } /* ds-ok 原型 12px */
-/* 标题(.nx__play .gk__t):22px/600,行高 1.5 */
-.sc__q { margin-top: 3rpx; font-size: var(--cy-type-sheet-title); font-weight: 600; line-height: 1.5; letter-spacing: .01em; } /* ds-ok 原型 22px */
+/* 眉题 / 题目的版式在 gk-kit.wxss(.gk__k / .gk__t),这里只定字号档 */
+.sc__k { font-size: var(--cy-type-label); }             /* 原型 .gk__k 12.5px */
+.sc__q { font-size: var(--cy-type-section-title); }     /* 原型 .gk__t 18px */
 .sc__wrap { display: flex; flex-direction: column; align-items: stretch; }
-/* 取景框(.scan2):220px 见方,24px 圆角,上下 16px,居中 */
-.sc__frame { position: relative; flex: none; width: 423rpx; height: 423rpx; margin: 31rpx auto; border-radius: var(--gk-r); overflow: hidden; background: rgba(var(--gk-ink-rgb, 127,127,127), .1); } /* ds-ok 原型 .scan2 墨色 10% 底;圆角读 --gk-r */
+.sc__wrap.gres { align-items: center; }
+/* 取景框(.scan2):220px 见方,24px 圆角,上下 16px,居中;底 = 控件底(gameskin.css .gk .scan2 → --gk-tile) */
+.sc__frame { position: relative; flex: none; width: 423rpx; height: 423rpx; margin: calc(31rpx - var(--gkb-tmb, 0rpx)) auto 0; border-radius: 46rpx; overflow: hidden; background: var(--gk-tile); } /* ds-ok 原型 .scan2 220px / 上下 16px / 圆角 24px(各外观同值);原型块布局里上距与题目下距折叠、下距并进按钮行的 18px,这里只留折叠后的值 */
 /* 二维码(.scan2__qr.qr):inset 40px,白底圆角 10px,托一层影 */
-.sc__qr { position: absolute; left: 77rpx; top: 77rpx; right: 77rpx; bottom: 77rpx; border-radius: 19rpx; /* ds-ok 原型圆角 / 按钮底色 */
+.sc__qr { position: absolute; left: 77rpx; top: 77rpx; right: 77rpx; bottom: 77rpx; border-radius: 19rpx; /* ds-ok 原型圆角 10px */
   background-size: 100% 100%; background-repeat: no-repeat; box-shadow: 0 12rpx 35rpx rgba(0, 0, 0, .25); } /* ds-ok 原型 40px / 10px 与卡影 */
 /* 扫描线(.scan2__line):2px 强调色带光晕,平时不见;扫中后 1.2s 从框顶扫到框底(原型动 top,这里换成位移) */
 .sc__line { position: absolute; left: 0; right: 0; top: 0; z-index: 1; height: 4rpx; opacity: 0;
@@ -22,19 +47,19 @@
 .sc__frame--go .sc__line { opacity: 1; transform: translateY(423rpx); transition: transform 1.2s ease-in-out; } /* ds-ok 原型 scanL 1.2s */
 /* 关掉动效:线不扫,停在中间亮着 */
 .sc__frame--reduced.sc__frame--go .sc__line { transition: none; transform: translateY(211rpx); }
-/* 扫一扫(.sbtn2.pri.w):通栏白胶囊 50px,14px/700,上留 18px */
-.sc__go, .sc__cont { height: 96rpx; margin-top: 35rpx; border-radius: var(--gk-btn-r, var(--gk-r)); display: flex; align-items: center; justify-content: center;
-  background: var(--gk-hi); color: var(--gk-on); /* ds-ok 原型 .sbtn2.pri：底 --gk-hi、字 --gk-on */
-  font-size: var(--cy-type-body); font-weight: 700; box-shadow: 0 12rpx 42rpx rgba(255, 255, 255, .18); } /* ds-ok 原型 50px / 14px 与白光晕;底色同 play-surface .g-btn */
-.sc__go--off { opacity: .55; }
-.sc__cont { margin-top: 23rpx; }
+/* 扫一扫(原型 .acts > .sbtn2.pri.w):上留 18px,通栏胶囊 50px,14px/700;光晕 / 圆角按外观(星尘才有白光晕),压暗时收掉光晕 */
+.sc__acts { margin-top: 35rpx; }                        /* ds-ok 原型 .gk .acts 18px */
+.sc .sbtn2.pri { border-radius: var(--gk-btn-r, var(--cy-radius-pill)); box-shadow: var(--gk-sel-sh, none); }
+.sc .sbtn2--off { box-shadow: none; }
 .sc__press { opacity: .88; }
 /* C1 那一句:按钮下一行小字 */
 .sc__sub { margin-top: 19rpx; font-size: var(--cy-type-label); line-height: 1.5; color: var(--gk-mute, var(--sub)); text-align: center; }
-/* 回执(.gres.ok):56px 绿勾 + 15px/500 那句话,居中 */
-.sc__mark { width: 108rpx; height: 108rpx; margin: 27rpx auto 19rpx; border-radius: 50%; display: flex; align-items: center; justify-content: center;
-  background: var(--cy-color-status-success); color: var(--cy-color-action-primary-fg-on-dark); } /* ds-ok 原型 .gmark 56px */
-.sc__reply { margin: 4rpx 15rpx 12rpx; font-size: var(--cy-type-body); font-weight: 500; line-height: 1.6; color: var(--gk-ink, var(--ink)); text-align: center; } /* ds-ok 原型 .gres__t 15px/500 */
+/* 回执(原型 .gres.ok):56px 点阵勾(.gmark--d 4px 0 10px)+ 15px/500 那句话,居中;版式在 gk-kit.wxss(.gres / .gres__t) */
+.sc__mark { margin: 8rpx 0 19rpx; }                     /* ds-ok 原型 .gmark--d 4px 0 10px */
+.sc__reply { color: var(--gk-ink, var(--ink)); }
+/* 收起(原型 .gk.gk-won):只留眉题、「扫码」、回执。按类名收;「扫码」自己不带外距(原型里与上下折叠) */
+.gk.sc.gk--won > .sc__q { display: none; }
+.gk.sc .gk-won__a { margin: 0; }
 
 /* 商家的语音:白底黑字的气泡(三种回复长一个样的话,「回什么」这个选择就白设了) */
 .sc__bub {

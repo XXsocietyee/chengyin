@@ -266,7 +266,9 @@ test('done 的会话:按钮是只读态,点开始不开表', () => {
   assert.equal(vm.data.phase, 'idle');
   assert.equal(vm.compassHandlers.length, 0);
   assert.deepEqual(vm.stageCalls, [], '已经对准过的人不再被拉起来转一遍');
-  assert.match(WXML, /你已经对准过这个方向了/);
+  // 2026-12-08 kitsB: 原型 api.ok('对准了，就是这个方向') —— done 的只读态是结果行那一句 + 继续
+  assert.match(sourceOf(), /const OK_TEXT = '对准了，就是这个方向';/);
+  assert.match(WXML, /wx:if="\{\{gres && gres\.ok\}\}"[\s\S]*?aria-label="继续"/);
 });
 
 // ==================== 视觉与文案闸 ====================

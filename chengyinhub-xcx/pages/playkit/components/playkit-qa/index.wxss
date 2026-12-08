@@ -1,3 +1,4 @@
+@import "/pages/playkit/style/wash-circle.wxss";
 @import "/pages/playkit/style/play-surface.wxss";
 @import "/pages/playkit/style/letter-pool.wxss";
 @import "/pages/playkit/style/answer-skin.wxss";
@@ -346,11 +347,8 @@
 .qs__bar .g-btn.qs__shutter { min-width: 0; width: 144rpx; height: 144rpx; padding: 0; border-radius: 50%; color: transparent; overflow: hidden;
   background: var(--cy-color-action-primary-fg-on-dark); box-shadow: 0 0 0 8rpx rgba(255, 255, 255, .28), 0 16rpx 40rpx rgba(0, 0, 0, .3); } /* ds-ok 外圈光环与投影是装饰(原型 .pv__shutter) */
 .qs__lnk { min-height: 88rpx; display: flex; align-items: center; font-size: var(--cy-type-body); font-weight: 600; color: var(--ink); }
-.pcw { position: fixed; left: 0; top: 0; width: 100%; height: 100vh; z-index: calc(var(--cy-z-sheet) + 1); pointer-events: none; overflow: hidden; opacity: 0; }
-.pcw__fill { position: absolute; left: -12%; right: -12%; top: -12%; bottom: -12%; transform: translate3d(0, 100%, 0);
-  background: radial-gradient(120% 90% at 30% 20%, #d7ff8a 0, #a6f04f 38%, #63d13d 72%, #2fae4a 100%); opacity: .92; } /* ds-ok 原型 .gwash__fill 绿 */
-.pcw__c { position: absolute; left: 0; right: 0; top: 44%; display: flex; justify-content: center; }
-.pcw__t { font-size: var(--cy-type-body); font-weight: 600; color: var(--cy-color-text-on-light); } /* 强制深字压亮绿,对比 > 9:1 */
+/* 2026-12-08 kitsB:原型 qaShot 的审核中与拍照审核同一层(games.css .gwash + dither.js liquidWash)—— 从「提交」往外长的圆 + 点纹 + 转圈,逐字同 playkit-photocheck/index.wxss 的 .pcw*(wash.wxs circle 档切类) */
+
 
 /* 答对记号:形状读 flow.wxss 的 --pk-ans-*(星 / 印 / 雨滴 / 电线),颜色读 --gk-hi。
    answer-skin 已经把圆角、变形、光晕写在 .qa__opt.is-right::after 上,这里只把它画出来。 */

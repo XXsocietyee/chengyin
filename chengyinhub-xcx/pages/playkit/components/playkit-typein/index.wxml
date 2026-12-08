@@ -1,6 +1,6 @@
 <!-- 限时打字。目标文本是明牌 —— 这玩法考的是手速不是猜谜。
      限时条与超时判负由 cy-play-stage 出(它的截止时刻是钉死的,切后台也会到点)。 -->
-<cy-play-stage id="cy-play-stage" skin="qadark" show="{{show}}" back-label="退出"
+<cy-play-stage id="cy-play-stage" skin="qadark" show="{{show}}" back-label="退出" self-result="{{!terminalSkin}}"
                limit-seconds="{{r5 ? 0 : seconds}}" deadline-at="{{r5 ? deadlineAt : 0}}" count-in
                bind:back="onClose" bind:run="onRun" bind:verdict="onVerdict" bind:deadline="onDeadline">
   <view wx:if="{{terminalSkin}}" class="terminal {{off ? 'ti--' + off : ''}} {{reducedMotion ? 'pk--reduced' : ''}}">
@@ -27,30 +27,44 @@
   </view>
   <block wx:else>
   <!-- 2026-12-07 kitsC:逐项照 HTML 原型 KIT.typeIn(games.js)—— 眉标「输入挑战」+ 标题,目标那行(22px 衬线),
-       输入框(占位就是那行字,打偏了描红),下面一条随时间退的分段条。打到一字不差自动交;判定仍在服务端。 -->
+       输入框(占位就是那行字,打偏了描红),下面一条随时间退的分段条。打到一字不差自动交;判定仍在服务端。
+       2026-12-08 kitsB:输入框与时间条从一开始就在(原型就绪态),开表前框是锁着的、条是满的,下面多一句说明和「开始」(开表要等服务端);
+       结果照原型 gameApi:一字不差 = 点阵勾 + 一句 +「继续」(内嵌 750ms 后收成 眉标 + 「输入完成」+ 结果行),超时 = 红叉「超时了」2.2s 淡掉。
+       台面不再盖判定屏、不再画顶上那行限时条(self-result,计时与到点判负仍归台面)。 -->
   <view class="ti {{reducedMotion ? 'pk--reduced' : ''}} {{_motionReset ? 'pk--reset' : ''}}">
     <view class="ti__k pe pe--blur">输入挑战</view>
+    <view wx:if="{{won}}" class="ti__won">{{won}}</view>
+    <block wx:else>
     <view class="ti__t pe pe--blur" wx:if="{{title}}">{{title}}</view>
     <view class="ti__attempt" wx:if="{{attemptLabel}}">{{attemptLabel}}</view>
 
     <view class="ti__line pk-in">{{target}}</view>
 
-    <block wx:if="{{phase === 'intro'}}">
+    <input class="ti__input {{mistyped ? 'ti__input--err' : ''}}" value="{{typed}}" disabled="{{locked || submitting || phase !== 'run'}}"
+           placeholder="{{target}}" placeholder-class="ti__input-ph"
+           confirm-type="done" bindinput="onInput" bindconfirm="onSubmit"
+           aria-label="照着上面那行打一遍" />
+    <view class="ti__bar" wx:if="{{phase === 'run' ? barOn : (r5 ? deadlineAt > 0 : seconds > 0)}}" aria-hidden="true"><view class="ti__bar-i" style="transform:scaleX({{phase === 'run' ? barScale : (locked && !passed ? 0 : 1)}});transition-duration:{{phase === 'run' ? barDur : 0}}s"></view></view>
+
+    <block wx:if="{{phase === 'intro' && !passed}}">
       <!-- 第十二轮 k7 N8:交错了不再悄悄回到「开始」:这一行先说没打对 -->
-      <view class="ti__hint pe pe--up">{{attempts > 0 && !passed ? (wrongFeedback || '没打对，再打一次') : r5 ? (deadlineAt ? '在限时挑战结束前完成输入' : '不限时，一字不差地打完它') : seconds + ' 秒内一字不差地打完它'}}</view>
-    </block>
-    <block wx:else>
-      <input class="ti__input {{mistyped ? 'ti__input--err' : ''}}" value="{{typed}}" disabled="{{locked || submitting || phase !== 'run'}}"
-             placeholder="{{target}}" placeholder-class="ti__input-ph"
-             confirm-type="done" bindinput="onInput" bindconfirm="onSubmit"
-             aria-label="照着上面那行打一遍" />
-      <view class="ti__bar" wx:if="{{barOn}}" aria-hidden="true"><view class="ti__bar-i" style="transform:scaleX({{barScale}});transition-duration:{{barDur}}s"></view></view>
+      <view class="ti__hint pe pe--up">{{locked ? '次数用完了' : attempts > 0 && !passed && !timedOut ? (wrongFeedback || '没打对，再打一次') : r5 ? (deadlineAt ? '在限时挑战结束前完成输入' : '不限时，一字不差地打完它') : seconds + ' 秒内一字不差地打完它'}}</view>
     </block>
 
-    <view class="ti__done pk-in" wx:if="{{passed}}">一字不差</view>
+    <view class="ti__acts" wx:if="{{phase === 'intro' && !locked}}">
+      <view class="g-btn" bindtap="onStart"
+            aria-role="button" aria-label="开始" hover-class="g-btn--press" hover-stay-time="80">开始</view>
+    </view>
+    </block>
 
-    <view class="g-btn" wx:if="{{phase === 'intro' && !locked}}" bindtap="onStart"
-          aria-role="button" aria-label="开始" hover-class="g-btn--press" hover-stay-time="80">开始</view>
+    <!-- 外层只管淡出(入场的 pk-in 停在 opacity:1,淡出要落在另一层上) -->
+    <view wx:if="{{res}}" class="ti__fade {{res.fade ? 'ti__fade--on' : ''}}">
+      <view class="ti__res pk-in {{won ? 'ti__res--won' : ''}}" aria-live="polite">
+        <cy-gk-mark class="ti__res-m" ok="{{res.ok}}" size="big" />
+        <view class="ti__res-t">{{res.t}}</view>
+        <view wx:if="{{res.ok}}" class="g-btn" aria-role="button" aria-label="继续" hover-class="g-btn--press" hover-stay-time="80">继续</view>
+      </view>
+    </view>
   </view>
   </block>
 </cy-play-stage>

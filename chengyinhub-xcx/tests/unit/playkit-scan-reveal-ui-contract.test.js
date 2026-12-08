@@ -138,7 +138,8 @@ test('准星小而轻;说明收进底部一条半透明条,不压在画面中间
   const pillRule = (wxss.match(/\.sc__pill \{[^}]*\}/) || [''])[0]
   assert.match(pillRule, /bottom:/, '说明条贴底')
   assert.match(pillRule, /background: rgba\(/, '半透明，不挡画面')
-  const q = (wxml.match(/<view class="sc__q"[^>]*>/) || [''])[0]
+  // 2026-12-08 kitsB: 原型 .gk__t —— 标题同时挂 gk-kit 的 .gk__t 与入场类,按类名里含 sc__q 找
+  const q = (wxml.match(/<view class="[^"]*\bsc__q\b[^"]*"[^>]*>/) || [''])[0]
   assert.match(q, /wx:if="\{\{kindKey !== '显形'\}\}"/, '显形档里顶部不再放标题')
 })
 

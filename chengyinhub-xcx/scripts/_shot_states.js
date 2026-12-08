@@ -128,7 +128,7 @@ function syntheticTopic(look) {
 }
 
 /* ---------- 玩法 kit:全部经生产代码的构造器产出(编辑器试玩 BUILDERS / 玩家页 pickPlayKit),这里只给题面 ---------- */
-// 题面文案取自原型 games.js DEMO / moregames.js;★ 不带任何答案字段(answer / correct / pairs / answerOrder 都不给)
+// 题面文案取自原型 games.js DEMO / moregames.js(2026-12-08 kitsB:挑战 / 决定这几个补上原型的题目,不再落到构造器的默认眉题);★ 不带任何答案字段(answer / correct / pairs / answerOrder 都不给)
 const SAMPLE = {
   qaPick: ['qa', { mode: 'PICK', title: '外滩海关大楼顶上的大钟，每到整点会敲响哪首曲子？', options: [{ id: 'o1', label: '《东方红》' }, { id: 'o2', label: '《茉莉花》' }, { id: 'o3', label: '《威斯敏斯特》钟声' }] }],
   qaText: ['qa', { mode: 'TYPE', title: '石库门的“石库”指的是门框的什么材料？打一个字。' }],
@@ -152,18 +152,18 @@ const SAMPLE = {
   mixer: ['mixer', { title: '这首老歌里，哪一轨被静音了？', tracks: [{ label: '钢琴' }, { label: '小号' }, { label: '鼓' }, { label: '人声' }] }],
   bingo: ['bingo', {}],
   steps: ['steps', { goal: 600 }],
-  react: ['reaction', { rounds: 3 }],
-  shake: ['ballShake', { goal: 6 }],
-  quiet: ['quietHold', { seconds: 8 }],
-  compass: ['compass', { bearing: 90, hint: '把手机转向黄浦江的方向（东），对准保持 3 秒', holdSeconds: 3 }],
-  shout: ['shout', { seconds: 3 }],
+  react: ['reaction', { rounds: 3, kicker: '屏幕一变色就点' }],
+  shake: ['ballShake', { goal: 6, kicker: '倾斜手机，让球撞到边缘 6 次' }],
+  quiet: ['quietHold', { seconds: 8, kicker: '在弄堂里保持安静 8 秒' }],
+  compass: ['compass', { bearing: 90, kicker: '把手机转向黄浦江的方向（东），对准保持 3 秒', holdSeconds: 3 }],
+  shout: ['shout', { seconds: 3, kicker: '对着空旷的江面喊一嗓子，连续喊满 3 秒' }],
   countdown: ['countdown', { seconds: 45, kicker: '一盏灯油烧完之前，找到街角的红色邮筒' }],
-  stopwatch: ['stopwatch', { targetSeconds: 10 }],
+  stopwatch: ['stopwatch', { targetSeconds: 10, kicker: '心里默数，在第 10 秒停下' }],
   photoCheck: ['photoCheck', { title: '拍下一块写着路名的蓝色路牌', shotNote: '画面里要能看清路名' }],
   check: ['check', { skill: '敏捷', tier: 'medium', successText: '你稳稳翻了过去。', failText: '脚下一滑，再试一次。' }],
   typeIn: ['typeIn', { title: '30 秒内照着打出这一行', target: '梧桐深处有人家', seconds: 30 }],
   coin: ['coinFlip', { kicker: '抛一次：正面向左，反面向右', heads: { label: '正面', action: '往左拐进弄堂' }, tails: { label: '反面', action: '往右沿大路走' } }],
-  dice: ['diceRoll', { faces: ['拍一扇门', '数梧桐树', '买一杯咖啡', '找一只猫', '读一块门牌', '听一首歌'] }],
+  dice: ['diceRoll', { kicker: '掷到几，就做第几件事', faces: ['拍一扇门', '数梧桐树', '买一杯咖啡', '找一只猫', '读一块门牌', '听一首歌'] }],
   d20: ['diceRoll', { mode: 'd20', dc: 12, modifier: 2, successText: '成功', failText: '失败' }],
   scan: ['scan', { reply: '“欢迎来到 1930 年的永嘉路。”' }],
   dailySign: ['dailySign', {}],
@@ -201,10 +201,24 @@ function kitFor(key, opts) {
       kit = P.buildPreviewKit({ qa: Object.assign({ enabled: true }, c), accusation: { enabled: true, suspects: c.options.map((op) => ({ id: op.id, identity: '', testimony: [{ key: 't1', text: '那天傍晚我在弄堂口。' }] })) } }, {});
     } else {
       kit = P._builders[builder](c);
+      // 原型 DEMO.check 的 attr: ['敏捷', 2]:掷之前就列着这一条加值(编辑器试玩构造器不带 mods,这里按会话视图的形状补上)
+      if (key === 'check') kit.mods = [{ label: '敏捷', value: 2, held: true }];
     }
   }
   if (!kit) throw new Error('no kit for ' + key);
   return Object.assign(kit, { sessionId: kit.sessionId || 'harness', version: kit.version || 1, present: kit.present || 'full', harnessKey: key });
+}
+
+/** 玩法怎么摆(原型 games.js modeOf + tryGame;lead FEEDBACK-games-r1 第 1 条):
+ *  整屏那批(KIT_FULL)和弹窗那批(KIT_POP)—— 原型先在正文里放一张入口卡、400ms 后自动点开,截到的是打开后的样子 → 交给整屏外壳 #playKit;
+ *  其余是阅读页里段落下面的一张内嵌卡 → 在正文末尾补一段 kind:'kit',由故事流里那份 cy-playkit(inline)渲染。
+ *  哪一批是哪一批不在这里另写名单:用游玩页真实的 playKitState(story-kit-card.js,与原型 KIT_FULL / KIT_POP 同一张表)。 */
+function gameMount(kit) {
+  const { playKitState } = require('../pages/play/utils/story-kit-card.js');
+  const st = playKitState(null, Object.assign({}, kit, { present: 'inline' }), true, false, false);
+  const inline = !st.card;
+  const k = Object.assign({}, kit, { present: inline ? 'inline' : 'full' });
+  return { inline, playKit: Object.assign({}, st, { kit: k, show: !inline, readyForBase: false }) };
 }
 
 // 没有对 / 错之分的玩法(抛硬币、音乐角、签到…):只拍 start 与「完成」,wrong 记 n/a
@@ -270,7 +284,7 @@ function plan(env) {
 module.exports = {
   STATES, THEME_KEYS, KIT_GROUPS, GAME_KEYS, PHASES, STATE_STEPS, NO_VERDICT,
   parseList, themeKeys, stateList, gameList, phaseList, shotName, gameShotName, lookShotName, lookSlug,
-  parseLook, lookMatrix, isLoopback, syntheticTopic, kitFor, verdictPatch, plan, main: (env) => main(env),
+  parseLook, lookMatrix, isLoopback, syntheticTopic, kitFor, gameMount, verdictPatch, plan, main: (env) => main(env),
 };
 
 /* ===================== DevTools 驱动(miniprogram-automator) ===================== */
@@ -409,13 +423,25 @@ async function shootGames(mp, OUT, env, manifest) {
       await freshPreview(mp, topic);
       // 先到阅读页(外观 / 章节配色已落),再把 kit 交给整屏玩法外壳 #playKit(index.wxml cy-playkit)
       for (const st of ['startIntro', 'skipFly', 'awaitGate', 'continueGate', ['wait', 1000]]) await runStep(mp, st);
-      await mp.evaluate((k) => { const p = getCurrentPages().slice(-1)[0]; p.setData({ playKit: { show: true, kit: k, readyForBase: false } }); }, kit);
+      const mount = gameMount(kit);
+      await mp.evaluate((pk, inline) => {
+        const p = getCurrentPages().slice(-1)[0];
+        const d = { playKit: pk };
+        if (inline) {
+          // 内嵌:正文末尾补一段玩法块(与 index.js 生成的 { kind: 'kit', nodeId, mood } 同形),并滚到它(原型 rd.scrollTo(card.offsetTop - 220))
+          const paras = (p.data.chapterParas || []).filter((x) => x.kind !== 'kit');
+          const last = paras[paras.length - 1] || {};
+          d.chapterParas = paras.concat([{ kind: 'kit', nodeId: 'harness', i: paras.length, mood: last.mood || '' }]);
+          d.chapterGameAnchor = 'chapter-kit-harness';
+        }
+        p.setData(d);
+      }, mount.playKit, mount.inline);
       await sleep(900);
       if (phase !== 'start') { await mp.evaluate((pt) => { const p = getCurrentPages().slice(-1)[0]; p.setData({ 'playKit.kit': Object.assign({}, p.data.playKit.kit, pt) }); }, patch); await sleep(1400); }
       await assertPreview(mp);
       const name = gameShotName(look, key, phase);
       await mp.screenshot({ path: path.join(OUT, name + '.png') });
-      manifest.push({ name, key, phase, type: kit.type, notes: [] });
+      manifest.push({ name, key, phase, type: kit.type, mount: mount.inline ? 'inline' : 'full', notes: [] });
       console.log('shot', name);
     }
   }

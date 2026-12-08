@@ -72,3 +72,17 @@ test('生产护栏:只有回环地址算安全', () => {
   for (const u of ['http://127.0.0.1:8080', 'http://localhost/api', 'ws://127.0.0.1:9451', 'http://[::1]:80/x']) assert.equal(h.isLoopback(u), true, u);
   for (const u of ['', 'https://api.example.com', 'http://127.0.0.1.example.com', 'https://localhost.evil.com', 'http://10.0.0.1']) assert.equal(h.isLoopback(u), false, u);
 });
+
+// 2026-12-08 kitsB(lead FEEDBACK-games-r1 第 1 条):玩法的呈现方式跟原型 modeOf —— 整屏 / 弹窗那批进整屏外壳,其余是正文里的内嵌卡
+test('玩法呈现:原型 KIT_FULL / KIT_POP 进整屏外壳,其余内嵌在阅读页里', () => {
+  const FULL = ['album', 'shake', 'react', 'countdown', 'predict', 'random', 'stopwatch', 'hidden'];   // 原型 games.js KIT_FULL
+  const POP = ['branch'];                                                                                // 原型 games.js KIT_POP
+  for (const key of ['steps', 'react', 'shake', 'quiet', 'compass', 'shout', 'countdown', 'stopwatch', 'photoCheck', 'qaShot', 'typeIn', 'coin', 'dice', 'scan',
+    'qaPick', 'sort', 'music', 'album', 'predict', 'random', 'hidden', 'branch']) {
+    const m = h.gameMount(h.kitFor(key));
+    const full = FULL.includes(key) || POP.includes(key);
+    assert.equal(m.inline, !full, key);
+    assert.equal(m.playKit.show, full, key + ' show');
+    assert.equal(m.playKit.kit.present, full ? 'full' : 'inline', key + ' present');
+  }
+});

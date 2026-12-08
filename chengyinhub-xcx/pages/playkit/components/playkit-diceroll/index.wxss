@@ -32,9 +32,24 @@
   border-radius: var(--pk-qt-radius, 0);
 }
 .dz, .dzi { color: var(--gk-ink, var(--pk-embed-ink)); }
-.dzi { border-radius: var(--gk-r, var(--pk-qt-radius, 0)); }
+/* 2026-12-08 kitsB:内嵌时台面本身已经是原型 .gk--inline 那张卡(gk-frame.wxss .gk-card:内距 / 卡底色 / 圆角 / 虹彩边 / 角标),
+   这一层不再刷第二层底色和圆角;收卡那一下的绿圈(原型 gkFlash)圈的是整张卡,所以往外让出台面卡的内距,只过渡 opacity */
+.dzi { position: relative; background: transparent; border-radius: 0; }
+.dzi::after {
+  content: ""; position: absolute; left: -35rpx; right: -35rpx; top: -38rpx; bottom: -157rpx;   /* ds-ok 台面卡内距 38rpx 35rpx;底下再圈进「继续」那一行(23 + 96rpx) */
+  border-radius: var(--gk-r);
+  box-shadow: 0 0 0 6rpx rgba(52, 199, 89, .9), 0 0 77rpx rgba(52, 199, 89, .55);   /* ds-ok 原型 gkFlash 峰值 3px / 40px */
+  opacity: 0; transition: opacity .68s ease-out; pointer-events: none;
+}
+.dzi--flash::after { opacity: 1; transition: opacity .22s ease-out; }
+.dz--reduced.dzi::after { display: none; }
+/* 卡里的眉标(原型 .gk__k「掷骰子」12.5px/600/.04em mute,右边让出 62rpx 的种类角标) */
+.dzi__lab { align-self: stretch; display: flex; align-items: center; min-height: 31rpx; padding-right: 85rpx; margin-bottom: 19rpx; font-size: var(--cy-type-label); font-weight: 600; line-height: 1.2; letter-spacing: .04em; color: var(--gk-mute, var(--pk-embed-sub)); text-align: left; }   /* ds-ok 原型 .gk__k 16px / 44px / 10px */
+/* 收起后的那一行(原型 .gk-won__a 700 18px/1.4,margin 2px 0 4px) */
+.dzi__won { align-self: stretch; margin: 0; font-size: var(--cy-type-section-title); font-weight: 700; line-height: 1.4; text-align: left; }   /* 原型 margin 2px 0 4px 与上下两块的 10px 外距合并(块流);这一列是 flex 不合并,这里不再加 */
 /* 商家填的标题:原型卡片 .gk__t 18px/700(内嵌靠左,整屏居中) */
-.dz__k, .dzi__k { align-self: stretch; margin-bottom: 26rpx; font-weight: 700; line-height: 1.4; text-align: var(--pk-col-text, center); }   /* ds-ok 原型 .gk__t margin-bottom 14px */
+.dz__k, .dzi__k { align-self: stretch; margin-bottom: 27rpx; font-weight: 700; line-height: 1.4; letter-spacing: -.005em; text-align: var(--pk-col-text, center); }   /* ds-ok 原型 .gk__t margin-bottom 14px */
+.dzi__k { padding-right: 58rpx; }   /* ds-ok 原型 .gk__t padding-right 30px */
 .dz__k { font-size: var(--cy-type-section-title); }
 .dzi__k { font-size: var(--cy-type-section-title); }
 
@@ -42,13 +57,13 @@
 .dz__stage { position: relative; width: 100%; height: 412rpx; flex: none; display: flex; flex-direction: column; align-items: center; justify-content: center; }   /* ds-ok 原型 .d3-stage 214px */
 .dz__cv {
   position: absolute; left: 0; top: 0; width: 100%; height: 100%;
-  color: inherit;                                             /* 原型 .d3-cv:材质 = 墨色 */
-  border: 0 solid var(--pk-embed-bg, #f3f0ee);                /* ds-ok 记号 = 底色(无外观时 = 暖灰地) */
-  outline: 0 solid var(--gk-hi, currentColor);                /* 强调色 */
-  transform-origin: 50% 72%;
-  transition: transform .3s cubic-bezier(.3, 1.6, .5, 1);     /* 原型 thud */
+  color: var(--lk-ink, inherit);                              /* 原型 .d3-cv color:var(--ink):材质 = 外观墨色(没有外观 = 这一屏的字色) */
+  border: 0 solid var(--lk-bg, var(--pk-embed-bg, #f3f0ee));  /* ds-ok 原型 border:0 solid var(--bg):记号 = 外观底色(无外观时 = 暖灰地;读回来是透明的话渲染器自己兜底) */
+  outline: 0 solid var(--lk-a, var(--gk-hi, currentColor));   /* 强调色 */
+  transform-origin: 50% 50%;                                  /* 原型 thud 绕中心压扁 */
+  transition: transform .3s cubic-bezier(.3, 1.6, .5, 1);     /* 只给没有 this.animate 的基础库(有的话弹簧由 d20-renderer playThud 播) */
 }
-.dz--land .dz__cv { transform: scale(1.07, .93); transition: none; }
+.dz--thud .dz__cv { transform: scale(1.07, .93); transition: none; }
 .dz--press { opacity: .96; }
 
 /* 台面下面:原型 .d3-out--short(min-height 66px,居中,行距 6px) */
@@ -62,6 +77,22 @@
 .dz__sub, .dzi__sub { max-width: 22em; line-height: 1.55; color: var(--gk-mute, var(--pk-embed-sub)); }
 .dz__sub { font-size: var(--cy-type-body); }
 .dzi__sub { font-size: var(--cy-type-body); }
+/* 卡里的主按钮照原型 .sbtn2.pri(50px 胶囊 / 高亮底 / 700);取值与 style/gk-kit.wxss 的 .g-btn.gk-btn 同一组
+   (那份 15KB,只为这几条整份引进来不划算,包体已贴预下载上限);位置仍由 --pk-btn-* 决定 */
+.g-btn.gk-btn {
+  height: 96rpx; min-height: 88rpx; padding: 0 38rpx; border-radius: var(--gk-btn-r, 48rpx);   /* ds-ok 原型 50px / 25px / 20px */
+  background: var(--gk-hi); color: var(--gk-on); box-shadow: var(--gk-sel-sh, none);
+  font-size: var(--cy-type-body); font-weight: 700; letter-spacing: 0;   /* 原型 .gk .acts .sbtn2 14px */
+  transition: opacity .2s ease, transform .15s ease;
+}
+.g-btn.gk-btn.g-btn--disabled { background: var(--gk-hi); color: var(--gk-on); opacity: .55; box-shadow: none; }   /* 原型 .sbtn2[disabled] */
+/* 结果行(原型 .gres:勾 + 一句),取值同 gk-kit.wxss 的 .gk-res;收起后离上一行 10px。「继续」在卡里顺排:掷骰钮上距 14px,结果行里的 12px */
+.gk-res { display: flex; flex-direction: column; align-items: center; text-align: center; margin-top: 31rpx; }   /* ds-ok 原型 16px */
+.gk-res__t { max-width: 577rpx; margin: 4rpx 15rpx 12rpx; font-size: var(--cy-type-body); font-weight: 500; line-height: 1.6; color: var(--gk-ink, var(--pk-embed-ink)); }   /* ds-ok 原型 2px 8px 6px / 300px,14.5px/500 */
+.dzi--won .dz__res { margin-top: 19rpx; }   /* ds-ok 原型 .gk-won .gres margin-top 10px */
+.gk-res__m { margin: 8rpx 0 19rpx; }   /* ds-ok 原型 .gmark--d 4px 0 10px */
+.g-btn.dzi__btn { margin-top: 27rpx; }      /* ds-ok 原型 .d3 .acts margin-top 14px(故事流那层给的 --pk-btn-mt 是 48rpx) */
+.g-btn.dzi__btn--res { margin-top: 23rpx; font-size: var(--cy-type-button); }   /* ds-ok 原型 .gres .sbtn2 12px;字 15.5px */
 .dz--reduced .dz__cv, .dz--reduced .dz__sum, .dz--reduced .dzi__sum { transition: none; }
 
 /* 画布起不来时的静态点位骰子(一排居中,不动)+ 一行说明 + 重试 */
@@ -85,6 +116,9 @@
 
 /* ===== D20 自定 DC(原型 KIT.d20 = d20Game 不带三档)===== */
 .d20 { padding-bottom: calc(env(safe-area-inset-bottom) + var(--cy-space-8) + var(--cy-space-8)); overflow-y: auto; }
+/* 2026-12-08 kitsB:卡里(内嵌)不再给贴底按钮留位 —— 按钮顺排在内容后面,卡的内距在台面;题目两边让开右上角的种类角标 */
+.d20--card { padding-bottom: 0; overflow-y: visible; }
+.d20--card .d20__title { padding: 0 85rpx; }
 .d20__content { display: flex; flex-direction: column; align-items: center; width: 100%; flex: none; margin: auto 0; text-align: center; }
 .d20__title { font-size: var(--cy-type-section-title); font-weight: 700; line-height: 1.4; color: var(--gk-ink, var(--ink)); }   /* 原型 .gk__t 18px/700 */
 /* 原型 .d3-meta:普通 / DC / 加值 一行,13px/500 mute,间距 6px 14px */
@@ -116,13 +150,13 @@
 .d20__stage.is-crit::before { opacity: 1; }
 .d20__canvas {
   position: relative; width: 100%; height: 100%;
-  color: var(--gk-ink, var(--ink));                 /* 原型 .d3-cv:材质 = 墨色 */
-  border: 0 solid var(--bg);                        /* 记号 = 底色 */
-  outline: 0 solid var(--gk-hi, var(--ink));        /* 天然 20 = 强调色 */
-  transform-origin: 50% 72%;
-  transition: transform .3s cubic-bezier(.3, 1.6, .5, 1);   /* 原型 thud:弹簧 300ms 回到 1 */
+  color: var(--lk-ink, var(--gk-ink, var(--ink)));                /* 原型 .d3-cv:材质 = 外观墨色 */
+  border: 0 solid var(--lk-bg, var(--gk-on, var(--bg)));          /* 记号 = 外观底色(台面 --bg 内嵌时可能是透明) */
+  outline: 0 solid var(--lk-a, var(--gk-hi, var(--ink)));         /* 天然 20 = 强调色 */
+  transform-origin: 50% 50%;                                      /* 原型 thud 绕中心压扁 */
+  transition: transform .3s cubic-bezier(.3, 1.6, .5, 1);   /* 只给没有 this.animate 的基础库 */
 }
-.d20--land .d20__canvas { transform: scale(1.07, .93); transition: none; }
+.d20--thud .d20__canvas { transform: scale(1.07, .93); transition: none; }
 .d20__retry { display: inline-flex; align-items: center; min-height: 88rpx; padding: 0 var(--cy-space-3); color: var(--gk-ink, var(--ink)); } /* ds-ok: accessible retry touch target. */
 .d20__error { font-size: var(--cy-type-caption); color: var(--gk-mute, var(--sub)); }
 
@@ -153,3 +187,5 @@
 .d20__charge.is-on { transform: scaleX(1); transition: transform 1.4s linear; }
 .d20__roll-t { position: relative; }
 .pk--reduced .d20__fill, .pk--reduced .d20__canvas, .pk--reduced .d20__total, .pk--reduced .d20__stage::before, .pk--reduced .d20__dc-slide { transition: none; }
+/* 按下:原型 spring.js 的按压(宽按钮压到 x .975 / y .96);这里是 transform 过渡,松手弹回 */
+.g-btn.gk-btn.dzi__btn.g-btn--press { transform: scale(.975, .96); }

@@ -24,9 +24,56 @@ function tick(ins, owner) {
   if (st.running) owner.requestAnimationFrame(function () { tick(ins, owner); });
 }
 
+/* 2026-12-08 kitsB 拍照审核:宿主带 data-mode="circle" 时逐值走原型 dither.js liquidWash + games.css .gwash ——
+   绿从按下的「提交」那儿一圈圈漫开(clip-path circle 0 → 160%,.95s,写在宿主的 WXSS 里,这里只切类),
+   判完(.pcw--out):绿 .6s 淡掉,一圈光环从上三分之一处荡开(.pcw__ring:scale .2 → 12、淡出,.85s cubic-bezier(.2,.7,.2,1)),
+   900ms 后整层收掉。减少动态效果(.pcw--rm):不漫、不转、不荡,整层淡入淡出。不带 data-mode 的宿主仍走下面原来那条。 */
+var OUT_MS = 900;
+function now() { return getDate().getTime(); }
+function outTick(ins, owner, seq) {
+  var st = ins.getState();
+  if (st.seq !== seq) return;
+  if (now() - st.t0 < OUT_MS) { owner.requestAnimationFrame(function () { outTick(ins, owner, seq); }); return; }
+  ins.removeClass('pcw--out');
+  ins.setStyle({ opacity: '0', transition: 'none' });
+}
+function runCircle(nv, owner, ins) {
+  var st = ins.getState();
+  var rm = ins.getDataset().rm == 1;
+  var ring = owner.selectComponent('.pcw__ring');
+  st.seq = (st.seq || 0) + 1;
+  if (nv == 1) {
+    st.on = true;
+    ins.removeClass('pcw--out');
+    if (rm) ins.addClass('pcw--rm'); else ins.removeClass('pcw--rm');
+    if (ring) ring.setStyle({ opacity: '0', transform: 'scale(.2)', transition: 'none' });
+    ins.setStyle({ opacity: '1', transition: rm ? 'opacity .2s' : 'none' });
+    ins.addClass('pcw--on');
+    return;
+  }
+  if (!st.on) { ins.setStyle({ opacity: '0', transition: 'none' }); return; }
+  st.on = false;
+  ins.removeClass('pcw--on');
+  if (rm) { ins.setStyle({ opacity: '0', transition: 'opacity .4s ease' }); return; }
+  ins.addClass('pcw--out');
+  if (ring) {
+    ring.setStyle({ opacity: '1', transform: 'scale(.2)', transition: 'none' });
+    owner.requestAnimationFrame(function () {
+      owner.requestAnimationFrame(function () {
+        if (ins.getState().on) return;
+        ring.setStyle({ opacity: '0', transform: 'scale(12)', transition: 'transform .85s cubic-bezier(.2,.7,.2,1), opacity .85s cubic-bezier(.2,.7,.2,1)' });
+      });
+    });
+  }
+  st.t0 = now();
+  var seq = st.seq;
+  owner.requestAnimationFrame(function () { outTick(ins, owner, seq); });
+}
+
 /** change:on —— 1 = 开始等判(涨上来),0 = 判完 / 没在判(淡出) */
 function run(nv, ov, owner, ins) {
   if (!ins) return;
+  if (ins.getDataset().mode == 'circle') { runCircle(nv, owner, ins); return; }
   var st = ins.getState();
   var fill = owner.selectComponent('.pcw__fill');
   var rm = ins.getDataset().rm == 1;

@@ -44,7 +44,7 @@ test('每个玩法壳都有一次触感,且都走 motion.haptic', () => {
      分支剧情、音乐角在原型里以 api.done 收尾(不判对错),没有震动,所以不在此列。 */
   const viaResult = (name) => /gkResult\.(judge|ok|bad)\(/.test(read(name))
   const NO_HAPTIC_IN_PROTOTYPE = ['playkit-branch', 'playkit-musiccorner']
-  const missing = list.filter((name) => name !== 'playkit-album' && NO_HAPTIC_IN_PROTOTYPE.indexOf(name) < 0 && !/motion\.haptic\(/.test(read(name)) && !viaResult(name))
+  const missing = list.filter((name) => name !== 'playkit-album' && NO_HAPTIC_IN_PROTOTYPE.indexOf(name) < 0 && !/(motion\.haptic|judgeHaptic\.(ok|bad)|stage\.win)\(/.test(read(name)) && !viaResult(name))   // kitsB 1208:judge-haptic / 台面 stage.win 也算
   assert.deepEqual(missing, [],
     '这些壳没有任何触觉反馈 —— 玩法做完了却没有「做成了」的手感:\n  ' + missing.join('\n  '))
 })

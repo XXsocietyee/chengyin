@@ -205,7 +205,9 @@
 
 <!-- 绿色液体扫屏(原型 liquidWash,同拍照审核的 wash.wxs):照片交上去、等服务端判的那一段整屏涨绿,回执到了淡出。
      只在整屏拍照打卡出;内嵌在故事流里不出(段落祖先带 transform,fixed 层会被圈进段落)。 -->
-<view wx:if="{{show && !inline && mode === 'shot'}}" class="pcw" change:on="{{wash.run}}" on="{{submitted && !passed && !finished && !feedback ? 1 : 0}}" data-rm="{{reducedMotion ? 1 : 0}}" aria-hidden="true">
+<view wx:if="{{show && !inline && mode === 'shot'}}" class="pcw" change:on="{{wash.run}}" on="{{submitted && !passed && !finished && !feedback ? 1 : 0}}" data-rm="{{reducedMotion ? 1 : 0}}" data-mode="circle" aria-hidden="true">
   <view class="pcw__fill"></view>
-  <view class="pcw__c"><text class="pcw__t">审核中…</text></view>
+  <view class="pcw__dots"></view>
+  <view class="pcw__c"><view class="pcw__spin"></view><text class="pcw__t">审核中</text></view>
+  <view class="pcw__ring"></view>
 </view>

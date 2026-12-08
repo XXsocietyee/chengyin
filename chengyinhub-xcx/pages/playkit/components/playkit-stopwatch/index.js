@@ -24,17 +24,20 @@ const secs = (ms) => (Math.max(0, ms) / 1000).toFixed(2);
 const diffSeconds = (elapsedMs, targetSeconds) =>
   Math.abs(Math.max(0, elapsedMs) / 1000 - targetSeconds);
 
-/** 三档措辞。「优秀」那一档不能比容差还宽 —— 容差配得极小时它得跟着收。 */
-function tierLabel(diff, tolSeconds) {
-  const fine = Math.min(0.05, tolSeconds / 2);
-  if (diff <= fine) return '优秀';
-  return diff <= tolSeconds ? '达标' : '差一点';
+/** 结果行里的偏差(原型 diff.toFixed(2)):两位小数;只有两位会把「判没中」写得像中了(或反过来)时才给三位 ——
+ *  容差是 ±0.300 秒,「差了 0.30 秒」却判没中会让人以为判错了(第十二轮 k7 N9)。 */
+function diffText(diff, tolSeconds) {
+  const two = diff.toFixed(2);
+  return (Number(two) <= tolSeconds) === (diff <= tolSeconds) ? two : diff.toFixed(3);
 }
 
 const reducedMotionBehavior = require('../../../../behaviors/reduced-motion.js');
 const motion = require('../../../../utils/motion.js');
+const judgeHaptic = require('../../utils/judge-haptic.js');
 // C1:停表毫秒是本机自报;挑战身份与奖励上限只搬服务端的
 const { withAttempt, freshAttempt, rewardNote } = require('../../utils/sensor-contract.js');
+// 结果行(原型 gameApi ok / bad):绿勾 + 一句 +「继续」/ 红叉 + 一句 2.2s 淡出;触感在这边给(对 medium / 错 heavy),结果行静音
+const gkResult = require('../../utils/gk-result.js');
 
 Component({
   behaviors: [reducedMotionBehavior],
@@ -54,10 +57,10 @@ Component({
     phase: 'intro',                          // intro | run | over
     big: '0.00',
     hidden: false,
+    blur: '',                                // 模糊那层写的字:藏起来时「?.??」,停表那一下换成成绩再淡出
+    gres: null,                              // 结果行 { ok, t, fade }(utils/gk-result.js)
     targetText: '10.000',
     tolText: '0.300',
-    dev: '',                                 // 没停准时的偏差「早 2.40 秒」
-    left: 0,                                 // 没停准时还剩几次(台面记账,这里只读来显示)
     rewardNote: '',
   },
   /* ⚠️ 这里监听的四个全是**属性**,组件内部一个都不许写(targetText / tolText 才是
@@ -66,29 +69,31 @@ Component({
   observers: {
     rewardCeiling(value) { this.setData({ rewardNote: rewardNote(value) }); },
     'show, kicker, targetSeconds, toleranceMs, tries': function (show, kicker, target, tol, tries) {
-      if (!show) { this._stop(); this._configSignature = ''; return; }
+      if (!show) { this._stop(); gkResult.reset(this); this._configSignature = ''; return; }
       // 开表后服务端回流会把同值属性再赋一遍:配置没变就不重置台面(与 typein 的 _roundSignature 同口径)
       const signature = JSON.stringify([kicker, target, tol, tries]);
       if (signature === this._configSignature) return;
       this._configSignature = signature;
       this._stop();
+      gkResult.reset(this);
       this.setData({
-        phase: 'intro', big: '0.00', hidden: false, dev: '',
+        phase: 'intro', big: '0.00', hidden: false, blur: '',
         targetText: Number(target || 0).toFixed(3),
         tolText: (Number(tol || 0) / 1000).toFixed(3),
       });
     },
   },
-  lifetimes: { detached() { this._stop(); } },
+  lifetimes: { detached() { this._stop(); gkResult.clearTimers(this); } },
   // 切后台这一轮作废:回来时表还在走,那个成绩不是估出来的
   pageLifetimes: { hide() { this._abort(); } },
   methods: {
     _stop() { if (this._timer) { clearInterval(this._timer); this._timer = null; } },
 
     _abort() {
-      if (this.data.phase === 'intro') return;
+      // 已经落定的一局(停准了的结果行 / 次数用完的失败屏)没有可作废的东西:切后台回来结果还在
+      if (this.data.phase === 'intro' || this._settled) return;
       this._stop();
-      this.setData({ phase: 'intro', big: '0.00', hidden: false, dev: '' });
+      this.setData({ phase: 'intro', big: '0.00', hidden: false, blur: '' });
     },
 
     /** 圆钮一颗管三件事(原型 .sw__b):开始 → 停 → 没停准时「再来一次」 */
@@ -107,7 +112,8 @@ Component({
       this._t0 = Date.now();
       // 开局那一刻手里的号是上一局的;只有这一局开表后服务端新发的号才随成绩交
       this._attemptAtRun = this.data.attemptId;
-      this.setData({ phase: 'run', big: '0.00', hidden: false, dev: '' });
+      if (this.data.gres) gkResult.reset(this);   // 上一局那句「差了 X 秒」不带进下一局
+      this.setData({ phase: 'run', big: '0.00', hidden: false, blur: '' });
       this._stop();
       this._timer = setInterval(() => this._tick(), TICK_MS);
       // 开表要报给服务端，用于检查本机上报用时的合理性上界；
@@ -121,7 +127,7 @@ Component({
       if (ms > (this.data.targetSeconds + 30) * 1000) { this._abort(); return; }
       if (ms >= HIDE_AFTER_MS) {
         // 藏起来之后每拍再 setData 一次是白刷:屏上那两处已经不动了
-        if (!this.data.hidden) this.setData({ hidden: true, big: MASK });
+        if (!this.data.hidden) this.setData({ hidden: true, big: MASK, blur: MASK });
         return;
       }
       const big = secs(ms);
@@ -141,8 +147,6 @@ Component({
       // 第十二轮 k7 N9:偏差按判定的精度写(容差是 ±0.300 秒),「早 0.30 秒」却判没中会让人以为判错了
       const detail = diff < 0.0005 ? '正好命中' : (late ? '晚 ' : '早 ') + diff.toFixed(3) + ' 秒';
 
-      // 「做成了」= 按下停那一刻,不管准不准 —— 那一下是玩家真正做的动作
-      motion.haptic({ reducedMotion: this.data.reducedMotion, type: 'medium' });
 
       // 次数记账在台面:十九个玩法共用同一套「还能错几次」,不各存一份
       const stage = this.selectComponent('#cy-play-stage');
@@ -151,20 +155,29 @@ Component({
       this._settled = !!(hit || exhausted);
       this.setData({
         phase: hit || exhausted ? 'run' : 'over',
-        big: secs(elapsed), hidden: false,
-        dev: detail,
-        left: stage ? stage.data.triesLeft : 0,
+        big: secs(elapsed), hidden: false, blur: secs(elapsed),
       });
-      // 答错不算通关:没停准且次数用完就是失败,不给「差不多也算」
-      if (stage) {
-        if (hit) stage.win(tierLabel(diff, tol) + ' · ' + detail);
-        else if (exhausted) stage.fail(false);
+      // 偏差与剩余次数只留在实例上:屏上是结果行那一句,次数是台面右上角那排点
+      this._dev = detail; this._left = stage ? stage.data.triesLeft : 0;
+      // 结果照原型:停准 api.ok('差 X 秒')、没停准 api.bad('差了 X 秒') + 圆钮「再来一次」,都是读数下面的一行,不弹整屏判定。
+      // 答错不算通关:没停准且次数用完(线上规则,原型没有这一态)就是失败,仍由台面出失败屏
+      // 触感只在结果落下那一刻(原型 api.ok vibrate([15, 40, 25]) / api.bad vibrate(60));停准与失败屏的那一下由台面给
+      if (hit) {
+        // 先摆结果行(台面 self-result 跟着它变真),再让台面记判定:触感、verdict、角标填满、点阵波都还是台面那一套,只是不盖判定屏
+        gkResult.ok(this, '差 ' + diffText(diff, tol) + ' 秒', { silent: true });
+        if (stage) { stage.win('差 ' + diffText(diff, tol) + ' 秒'); if (typeof stage.ring === 'function') stage.ring(false); }
+      } else if (exhausted) {
+        if (stage) stage.fail(false);
+      } else {
+        judgeHaptic.bad(this);
+        gkResult.bad(this, '差了 ' + diffText(diff, tol) + ' 秒', { silent: true });
+        if (stage && typeof stage.nudge === 'function') stage.nudge();
       }
       this.triggerEvent('submit', withAttempt({ elapsedMs: elapsed, deviationMs: diff * 1000, hit: hit },
         { attemptId: freshAttempt(this.data.attemptId, this._attemptAtRun) }));
     },
 
     onVerdict(e) { this.triggerEvent('verdict', e.detail); },
-    onClose() { this._stop(); this._configSignature = ''; this.triggerEvent('close'); },
+    onClose() { this._stop(); gkResult.reset(this); this._configSignature = ''; this.triggerEvent('close'); },
   },
 });

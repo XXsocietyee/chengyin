@@ -11,6 +11,7 @@ const { safeDecode } = require('../../utils/safe-decode.js');
 const stationImage = require('./utils/station-image.js');
 const cyToast = require('../../utils/toast.js');
 const motion = require('../../utils/motion.js');
+const playShake = require('../../utils/play-shake.js');
 const app = getApp();
 const discoverNav = require('../../utils/discover-nav.js');
 const bgTracker = require('../../utils/location/bg-tracker.js');
@@ -4172,11 +4173,8 @@ Page({
         if (down) this._tickFaceDown();
         else if (this._faceDownTimer) { clearInterval(this._faceDownTimer); this._faceDownTimer = null; }
       };
-      this._faceDownAccel = onAccel;
-      try {
-        if (typeof wx.startAccelerometer === 'function') wx.startAccelerometer({ interval: 'normal' });
-        wx.onAccelerometerChange(onAccel);
-      } catch (e) {}
+      // AU-B9:共用的引用计数(utils/play-shake.js),不自己 start / stop
+      this._faceDownAccel = playShake.holdAccelerometer(wx, onAccel);
     }
   },
   _tickFaceDown() {
@@ -4198,14 +4196,9 @@ Page({
   },
   _stopFaceDownRitual() {
     if (this._faceDownTimer) { clearInterval(this._faceDownTimer); this._faceDownTimer = null; }
-    const hadAccel = !!this._faceDownAccel;
-    if (this._faceDownAccel && typeof wx !== 'undefined' && typeof wx.offAccelerometerChange === 'function') {
-      try { wx.offAccelerometerChange(this._faceDownAccel); } catch (e) {}
-    }
-    if (hadAccel && typeof wx !== 'undefined' && typeof wx.stopAccelerometer === 'function') {
-      try { wx.stopAccelerometer(); } catch (e) {}
-    }
+    const releaseAccel = this._faceDownAccel;
     this._faceDownAccel = null;
+    if (typeof releaseAccel === 'function') releaseAccel();
     this._faceDownDown = false;
   },
   startFaceDownFallback() {
@@ -8627,7 +8620,7 @@ Page({
        (2026-10-27 生产实测:南京路结案三选一,选完直接跳进附录章节卡)。玩家读完点下面的「继续」。 */
     /* 抛硬币 / 抽卡 / 音乐角 / 相册首屏就「可继续」,但结果本身就是要看的:自动接走会 0.9 秒把抽到的卡翻走(实走 A18)。 */
     const advanceStory = this.data.chapterFull && this._storyOpenNode && ready && !this.data.playKit.readyForBase
-      && !['branch', 'random', 'musiccorner', 'album', 'coinflip'].includes(kit.type) && !!previous.type && (previous.sessionId == null || kit.sessionId == null || String(previous.sessionId) === String(kit.sessionId)); /* 另外只在这一站的玩法已在屏上、从未就绪变成就绪时接着走;换了局也不翻 */
+      && !['branch', 'random', 'musiccorner', 'album', 'coinflip', 'compass', 'scan', 'quiethold', 'shout', 'typein', 'steps', 'diceroll'].includes(kit.type) && !!previous.type && (previous.sessionId == null || kit.sessionId == null || String(previous.sessionId) === String(kit.sessionId)); /* 另外只在这一站的玩法已在屏上、从未就绪变成就绪时接着走;换了局也不翻 */
     // 填了一半的草稿按「账号 + 局 + 站」存本地(建档 / 留言组件自取);试玩不存
     if (kit.type === 'profile') this._profileNodeId = String(active.node.nodeId);
     if ((kit.type === 'profile' || kit.type === 'note') && !this.data.isPreview && !this.data.isMock) kit.draftKey = storyResume.draftKey(this._runSessionScope(), active.node.nodeId);
@@ -8765,6 +8758,11 @@ Page({
   /** 故事流里内嵌的玩法:玩的时候点它自己的控件;玩完(readyForBase)点玩法区任意处回故事。 */
   onKitAreaTap() {
     if (this.data.playKit.readyForBase) this.continueStoryGame();
+  },
+  /** AU-B7:整屏玩法开着时的物理返回 / 侧滑 = 玩法左上角的「退出」(检定在上就先收检定) */
+  onGameStageBack() {
+    if (this.data.journeyCheck.show && this.data.journeyCheck.present !== 'inline') { this.closeJourneyCheck(); return; }
+    if (this.data.playKit.show && !this.data.playKit.pop) this.closePlayKit();
   },
   closePlayKit() {
     if (this._collapseKitCard()) return; this._stopPlayKitAudio();   // V3-10/53/11:入口卡点开的整屏只收回到卡
