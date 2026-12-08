@@ -1,10 +1,13 @@
 // 圣诞寻树城市路线图(原型 web/src/world/xmasgame.js xmMap,parity2 2026-12-07):放进 cloud/xfer-xmas 留的 xm-mapslot。
-//   底图 = 原型自己的深蓝矢量地图按「全城」与「每条路线」两种镜头烘成图(OSS xmas-map/xmas-<city>-<all|rN>.jpg,
-//   清单 xmas-<city>.json 记每个镜头的 center / zoom / 尺寸);树(3D 圣诞树标记 + 名字 / ✓ / 序号)、路线(各自颜色 + 光)、
+//   底图 = 原型自己的深蓝矢量地图按「全城」与「每条路线」两种镜头烘成图(OSS xfer-20261208/xmas/map/xmas-<city>-<all|rN>.jpg,
+//   清单 xmas-<city>.json 记每个镜头的 center / zoom / 尺寸;2026 年的 7 城 13 路线由 scripts/xmas/bake-xmas-maps.js 从原型烘出);树(3D 圣诞树标记 + 名字 / ✓ / 序号)、路线(各自颜色 + 光)、
 //   起点字母都按 Web Mercator 从同一个镜头投到屏上。选路线 = 换到那条路线的镜头(图交叉淡入,标记 transform 过渡)。
 //   不能拖(原型 interactive:false);点树 / 起点 / 路线由父页处理(事件 tree / start / route)。
 //   树左右摆(原型 xmkSway ±3°,各树周期不同):定时改图片的 rotate,不加关键帧。减少动态效果停在正立。
-const OSS = 'https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/xfer-20261207/xmas-map/';
+const OSS = 'https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/xfer-20261208/xmas/map/';
+const TREE3D = 'https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/xfer-20261207/xmas-map/tree3d.png';   // 原型 XM_TREE3D(已在 OSS)
+/** 原型 xmMap zScale:树跟着地图缩放长大 / 缩小,--mz = clamp(.55, 2.2, 2^((zoom − 13.2) × .55)) */
+function treeScale(zoom) { return +Math.max(0.55, Math.min(2.2, Math.pow(2, ((Number(zoom) || 13.2) - 13.2) * 0.55))).toFixed(3); }
 const XROUTE_COL = ['#7CC8FF', '#FF8FB1', '#B9A2FF', '#7FE3C4', '#FFB27A', '#E6E9F2']; /* ds-ok 原型 XROUTE_COL */
 /** 原型 .xmk:nth-child 的周期(3n → 4.4s / -1.2s,3n+1 → 3.1s / -2s,其余 3.6s)。角度 = -3°·cos,和 xmkSway 的 0%/-3°、50%/+3° 一致。 */
 function swayOf(i, t) {
@@ -34,7 +37,7 @@ Component({
     routes: { type: Array, value: [] },       // [{ line: [[lng, lat]...], start: { lng, lat }, stops: [treeId] }]
     sel: { type: Number, value: -1 },
   },
-  data: { treeSrc: '', imgA: '', imgB: '', showB: false, marks: [], starts: [], segs: [], sway: [], reduced: false },
+  data: { treeSrc: '', imgA: '', imgB: '', showB: false, marks: [], starts: [], segs: [], sway: [], reduced: false, mz: 1 },
   lifetimes: {
     attached() {
       let reduced = false;
@@ -65,7 +68,7 @@ Component({
       const bad = () => { this.triggerEvent('fail'); };
       wx.request({ url: base + 'xmas-' + city + '.json', dataType: 'json', success: (res) => {
         if (!res || res.statusCode !== 200 || !res.data || !res.data.all) { bad(); return; }
-        this._meta = res.data; this._base = base; this.setData({ treeSrc: base + 'tree3d.png' }); this._layout();
+        this._meta = res.data; this._base = base; this.setData({ treeSrc: this.data.base ? base + 'tree3d.png' : TREE3D }); this._layout();
       }, fail: bad });
     },
     _layout() {
@@ -85,7 +88,8 @@ Component({
       const route = sel >= 0 ? routes[sel] : null;
       const marks = trees.map((t) => {
         const p = project(v, t.lng, t.lat); const n = route ? route.stops.indexOf(t.id) : -1;
-        return { id: t.id, name: String(t.name || t.n || '').split(' · ')[0].slice(0, 10), x: px(p.x), y: py(p.y), got: !!t.got, paid: !!t.paid, shop: !!t.shop,
+        // 原型 .xmk.got span::after:点亮过的树,名字后面带一个 ✓
+        return { id: t.id, name: String(t.name || t.n || '').split(' · ')[0].slice(0, 10) + (t.got ? ' ✓' : ''), x: px(p.x), y: py(p.y), got: !!t.got, paid: !!t.paid, shop: !!t.shop,
           dim: !!route && n < 0, n: n >= 0 ? n + 1 : 0 };
       });
       const starts = routes.map((r, i) => { const p = project(v, r.start.lng, r.start.lat); return { i, k: String.fromCharCode(65 + i), x: px(p.x), y: py(p.y), c: XROUTE_COL[i % XROUTE_COL.length], on: i === sel }; });
@@ -98,7 +102,7 @@ Component({
           segs.push({ key: i + '-' + k, i: i, letter: String.fromCharCode(65 + i), x: px(a.x), y: py(a.y), len: +len.toFixed(1), ang: +(Math.atan2(dy, dx) * 180 / Math.PI).toFixed(2), c: XROUTE_COL[i % XROUTE_COL.length], off: sel >= 0 && sel !== i });
         }
       });
-      this.setData({ imgA, imgB, showB, marks, starts, segs });
+      this.setData({ imgA, imgB, showB, marks, starts, segs, mz: treeScale(v.zoom) });
     },
     /** 每棵树按自己的周期左右摆。只改图片的 rotate,位置的 translate 留在外层。 */
     _swayStart() {
