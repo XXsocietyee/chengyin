@@ -119,4 +119,16 @@ image.tb-avatar{background:transparent}
 .pb-clue > image:not(.pb-clue__img) { display: block; width: 100%; margin-top: 12rpx; }
 .pb-cl-empty { display: flex; flex-direction: column; align-items: center; padding: 35rpx 15rpx 15rpx; text-align: center; }
 .pb-cl-empty__b { font-size: 31rpx; font-weight: 700; line-height: 1.4; margin-bottom: 8rpx; } /* ds-ok 原型 .bag2__empty b 16px */
+
+/* 费用 / 奖励 / 交换 / 任务:外壳用 proto-sheet 的底和圆角,块用背包卡同一张灰面。大字号挂在 .tb-root。 */
+.tb-player-sheet.tb-flow { --cy-comp-sheet-role-glass: var(--lk-pop, #2A2A2A); --cy-comp-sheet-role-page: var(--lk-bg, var(--cy-comp-sheet-player-page)); --cy-comp-sheet-role-surface: rgba(127, 127, 127, .12); --cy-comp-sheet-role-text: var(--lk-ink, var(--cy-comp-sheet-player-text)); --cy-comp-sheet-role-text-secondary: var(--lk-mute, var(--cy-comp-sheet-player-text-secondary)); --cy-comp-sheet-role-muted: var(--lk-mute, var(--cy-comp-sheet-player-muted)); --cy-comp-sheet-role-btn-bg: var(--lk-ink, var(--cy-comp-sheet-player-text)); --cy-comp-sheet-role-btn-fg: var(--lk-bg, var(--cy-comp-sheet-player-page)); --cy-comp-sheet-role-divider: rgba(127, 127, 127, .18); --cy-comp-sheet-radius: 65rpx; --cy-comp-sheet-blur: 0px; } /* ds-ok 原型 .sh 底 / 圆角 34px */
+.tb-sheet.tb-flow { color: var(--lk-ink, var(--cy-comp-sheet-player-text)); font-size: 28rpx; background: transparent; } /* ds-ok 原型背包字 14.5px */
+.tb-group.tb-flow, .tb-sheet.tb-flow .tb-group { background: rgba(127, 127, 127, .12); border-radius: 31rpx; } /* ds-ok 原型背包卡 rgba(127,127,127,.12) / 16px */
+.tb-sheet.tb-flow .tb-title { font-size: 40rpx; font-weight: 700; line-height: 1.38; } /* ds-ok 原型 .sh h2 21px */
+.tb-sheet.tb-flow .tb-heading, .tb-group.tb-flow .tb-heading, .tb-sheet.tb-flow .tb-name, .tb-group.tb-flow .tb-name { font-size: 28rpx; font-weight: 600; line-height: 1.3; color: var(--lk-ink, var(--cy-comp-sheet-player-text)); } /* ds-ok 原型 14.5px */
+.tb-sheet.tb-flow .tb-purpose, .tb-group.tb-flow .tb-purpose { font-size: 26rpx; font-weight: 500; line-height: 1.6; color: var(--lk-mute, var(--cy-comp-sheet-player-muted)); } /* ds-ok 原型 13.5px */
+.tb-sheet.tb-flow .tb-detail-row, .tb-group.tb-flow .tb-detail-row { font-size: 26rpx; color: var(--lk-ink, var(--cy-comp-sheet-player-text)); } /* ds-ok 原型 13.5px */
+.tb-section.tb-flow, .tb-sheet.tb-flow .tb-section { display: block; margin: 15rpx 0; font-size: 23rpx; font-weight: 600; line-height: 1; color: var(--lk-mute, var(--cy-comp-sheet-player-muted)); background: none; } /* ds-ok 原型 .sh__h 12px */
+.tb-root.is-read-big .tb-flow .tb-title, .tb-root.is-read-big .tb-flow .tb-heading, .tb-root.is-read-big .tb-flow .tb-name, .tb-root.is-read-big .tb-flow .tb-purpose, .tb-root.is-read-big .tb-flow .tb-section, .tb-root.is-read-big .tb-flow .tb-detail-row, .tb-root.is-read-big .tb-section.tb-flow { font-size: var(--cy-type-sheet-title); }
+
 .pb-cl-empty__s { font-size: 26rpx; font-weight: 500; line-height: 1.6; color: var(--lk-mute, var(--cy-comp-sheet-player-text-secondary)); } /* ds-ok 原型 13.5px */

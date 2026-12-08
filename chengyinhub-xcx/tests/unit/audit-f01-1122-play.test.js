@@ -348,7 +348,7 @@ test('L01-028 收起结算还原故事地图的回看叠加,下一次结算重�
 
 test('L01-117 结算页与行程报告用同一份本局参数,报告多带报名号', () => {
   const urls = [];
-  const h = load({ navigateTo: o => urls.push(o.url) });
+  const h = load({ navigateTo: o => { urls.push(o.url); if (o.complete) o.complete(); } });   // audit 1208 AU-B3:跳转加了连点锁,桩要回调 complete 才解锁
   const page = realPage(h.definition, { topicId: 31, regId: 9, topicName: '夜游', allDone: true }, ['_runQuery', 'openSettlement', 'openRunReport']);
   page._routeState = { sessionId: '77' };
   page.openSettlement(); page.openRunReport();

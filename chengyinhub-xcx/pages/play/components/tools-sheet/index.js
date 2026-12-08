@@ -27,11 +27,12 @@ function pageOf(comp) {
 
 function prefsOf(page) {
   const d = (page && page.data) || {};
+  const who = d.companionInfo && d.companionInfo.name ? String(d.companionInfo.name) : '';
   return [
-    { key: 'motion', label: '动态效果', on: !d.reducedMotion },
-    { key: 'type', label: '大字号', on: !!d.readingBig },
-    { key: 'voice', label: '角色语音', on: !!d.narrationOn },
-    { key: 'music', label: '背景音乐', on: d.themeBgmOn !== false },
+    { key: 'motion', label: '动态效果', sub: '章节开场与背景动画', on: !d.reducedMotion },
+    { key: 'type', label: '大字号', sub: '阅读文字放大一档', on: !!d.readingBig },
+    { key: 'voice', label: '角色语音', sub: who ? (who + ' 开口说话') : '开口说话', on: !!d.narrationOn },
+    { key: 'music', label: '背景音乐', sub: '主题配乐', on: d.themeBgmOn !== false },
   ];
 }
 
