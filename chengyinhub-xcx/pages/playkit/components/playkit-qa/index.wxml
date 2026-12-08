@@ -144,13 +144,14 @@
       <!-- ③ 拍照打卡:提示词大字摆在正中,那句话就是这一屏 -->
       <block wx:else>
         <!-- 2026-12-07 原型 qaShot → photoCheck 的弹出取景:一张大圆角取景卡(取景角 + 取景中 / 审核中 / 已通过 标签),
-             交上去的那张照片就留在卡里。判定照旧在服务端;内嵌时是一块普通的虚线框。 -->
+             交上去的那张照片就留在卡里。判定照旧在服务端;内嵌(kitsB r4,2026-12-08)也是同一幅构图:高取景卡、题目压在卡左上、下面一条 从相册选 | 快门 的栏,不再是卡里一块虚线框。 -->
         <view class="qs__frame {{inline ? 'qs__frame--inline' : ''}} pe pe--zoom">
           <image wx:if="{{shotPath}}" class="qs__shot" src="{{shotPath}}" mode="aspectFill" aria-role="img" aria-label="刚交上去的照片" />
           <view wx:else class="qs__corners" aria-hidden="true"><view class="qs__cn qs__cn--tl"></view><view class="qs__cn qs__cn--tr"></view><view class="qs__cn qs__cn--bl"></view><view class="qs__cn qs__cn--br"></view></view>
+          <view class="qs__ttl" wx:if="{{inline}}">{{shotLead}}</view>
           <view class="qs__tag" aria-hidden="true">{{shotPath ? (passed ? '已通过' : (submitted ? '审核中' : '已拍下')) : '取景中'}}</view>
         </view>
-        <view class="{{shotLead === title ? 'qa__shot-lead' : 'qa__lead'}} pe pe--blur">{{shotLead}}</view>
+        <view wx:if="{{!inline}}" class="{{shotLead === title ? 'qa__shot-lead' : 'qa__lead'}} pe pe--blur">{{shotLead}}</view>
         <view class="qa__shot-note" wx:if="{{shotNote}}">{{shotNote}}</view>
       </block>
 
@@ -185,7 +186,7 @@
   </view>
 
   <!-- 拍照打卡整屏底栏(原型 pv__bar):左「从相册选」· 中快门(只开相机)· 右留空。过了以后回到下面那颗「继续」 -->
-  <view wx:if="{{mode === 'shot' && !inline && !passed && !finished}}" class="qs__bar">
+  <view wx:if="{{mode === 'shot' && !passed && !finished}}" class="qs__bar {{inline ? 'qs__bar--in' : ''}}">
     <view class="qs__side">
       <view class="qs__lnk" wx:if="{{!submitted && cooldownLeft <= 0}}" bindtap="onShotAlbum"
             aria-role="button" aria-label="从相册选一张" hover-class="qa__press" hover-stay-time="80">从相册选</view>
