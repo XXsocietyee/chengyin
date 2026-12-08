@@ -17,7 +17,7 @@ Component({
   properties: {
     show: { type: Boolean, value: false, observer(value) {
       this._shownAt = value ? Date.now() : 0;
-      if (value) { this._clearSeen(); gkResult.reset(this); this.setData({ cur: 0, imgIn: true }); }   // 打开时第一张直接在,不淡入
+      if (value) { this._clearSeen(); gkResult.reset(this); this._paint(0); }   // 原型 paint() 开场就跑一遍:第一张也是 alIn 淡入(减弱动态直接在)
     } },
     title: { type: String, value: '相册' },
     images: { type: Array, value: [] },

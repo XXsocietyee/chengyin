@@ -55,7 +55,9 @@ test('L02-021 (owner A): extension-task flip cards drop the stale stq classes so
 test('L02-029 (owner A): album caption, submit status and CTA stack in one column below the page count', () => {
   const wxml = read('pages/playkit/components/playkit-album/index.wxml');
   const wxss = read('pages/playkit/components/playkit-album/index.wxss');
-  const col = wxml.slice(wxml.indexOf('<view class="gk al-k'), wxml.indexOf('<view class="gres'));
+  // 2026-12-08 kitsA:卡根上多了逐外观内嵌卡面的 gkInl 绑定(class="gk {{gkInl …}} al-k"),锚点改认 al-k 那一行
+  const col = wxml.slice(wxml.search(/<view class="gk [^"]*\bal-k\b/), wxml.indexOf('<view class="gres'));
+  assert.ok(col.length > 0, 'album column found');
   assert.equal((col.match(/class="(sub c )?album__line"/g) || []).length, 3, 'caption, submitted note and CTA block all in the one column');
   assert.ok(col.indexOf('{{cur + 1}} / {{images.length}}') < col.indexOf('album__line'), 'page count sits right under the photo');
   assert.doesNotMatch(wxss, /\.album__(stack|line)\{[^}]*position:\s*absolute/, 'lines no longer share one absolute spot');

@@ -17,12 +17,13 @@
               placeholder="写一句…" placeholder-class="gin__ph" bindinput="onInput"
               aria-label="{{prompt || title || '写下你的留言'}}"></textarea>
 
-    <view class="phrases" wx:if="{{!done && presets.length}}">
+    <!-- 原型:留下之后短句与按钮还在,750ms 后随整张卡一起收(.gk-won);整屏不收,所以整屏照旧记下即撤 -->
+    <view class="phrases" wx:if="{{(!done || gkInl) && presets.length}}">
       <view class="phrase" wx:for="{{presets}}" wx:key="*this" data-text="{{item}}" bindtap="onPickPreset"
             aria-role="button" aria-label="用这句：{{item}}" hover-class="phrase--press" hover-stay-time="80">{{item}}</view>
     </view>
 
-    <view class="acts" wx:if="{{!done}}">
+    <view class="acts" wx:if="{{!done || gkInl}}">
       <view class="sbtn2 pri" bindtap="onSubmit" aria-role="button" aria-label="留下" hover-class="sbtn2--press" hover-stay-time="80">留下</view>
     </view>
 

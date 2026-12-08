@@ -147,7 +147,11 @@ Component({
     /** 「建档」:缺一项 → 原型 api.bad('每一项都填一下');齐了只报原始输入,加成与落档都在服务端 */
     onSubmit() {
       if (this.data.done) return;
-      if (!this._complete(this.data.form)) { gkResult.bad(this, '每一项都填一下'); stageWave(this, true); return; }
+      if (!this._complete(this.data.form)) {
+        // 原型每次 api.bad 都换一块新的 .gres:先收掉上一块,红叉才会再从点阵里显出一遍
+        if (this.data.gres) this.setData({ gres: null });
+        gkResult.bad(this, '每一项都填一下'); stageWave(this, true); return;
+      }
       // 档案提交不可撤销 —— 与作答同一档触感
       this._submitted = true;
       this.triggerEvent('submit', {

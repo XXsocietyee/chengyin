@@ -32,7 +32,8 @@
       </view>
     </block>
 
-    <view class="acts" wx:if="{{!done}}">
+    <!-- 原型:建档成功后按钮还在,750ms 后随整张卡一起收(.gk-won);整屏不收,所以整屏照旧落档即撤 -->
+    <view class="acts" wx:if="{{!done || gkInl}}">
       <view class="sbtn2 pri" bindtap="onSubmit" aria-role="button" aria-label="建档" hover-class="sbtn2--press" hover-stay-time="80">{{ctaLabel}}</view>
     </view>
 

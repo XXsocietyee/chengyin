@@ -65,6 +65,8 @@ Component({
     place: { type: String, value: '' },
     // 页面每失败一次加一(上传没成 / 题目变了):只认比见过的大
     photoFailSeq: { type: Number, value: 0 },
+    // 取景卡左上那句题目(原型 .pvpop__ttl = 这一站的题目);没给就用旧句
+    title: { type: String, value: '' },
     // 编辑页预览:没有会话可提交,按快门只提示,不拍、不上抛
     preview: { type: Boolean, value: false },
   },
@@ -89,7 +91,6 @@ Component({
     // 直接绑 card 的话信息卡会在下一次视图到来时凭空消失
     cardView: null,
     spinStyle: '',
-    spokes: [0, 1, 2, 3, 4, 5, 6, 7],
   },
   lifetimes: {
     attached() {
@@ -161,7 +162,7 @@ Component({
       this._pending = null;
       this.setData({
         phase: 'cam', camOn: !this._camErr, busy: false, shot: '', shotHidden: false, snap: false, vfIn: true, camReady: true,
-        head: '把物品放进框里', sub: '', headOn: true, pillReady: false, objSrc: '', formOn: false, cardView: null,
+        head: String(this.data.title || '').trim() || '把物品放进框里', sub: '', headOn: true, pillReady: false, objSrc: '', formOn: false, cardView: null,
       });
     },
 
@@ -441,7 +442,7 @@ Component({
       this.setData({ spinStyle: 'transform:rotate(0deg);transition:none' });
       this._spinTimer = setTimeout(() => {
         this._spinTimer = null;
-        this.setData({ spinStyle: 'transform:rotate(' + SPIN_STEPS * 45 + 'deg);transition:transform ' + SPIN_STEPS / 10 + 's steps(' + SPIN_STEPS + ', end)' });
+        this.setData({ spinStyle: 'transform:rotate(' + SPIN_STEPS * 45 + 'deg);transition:transform ' + SPIN_STEPS / 10 + 's linear' });   // 原型 gspin .8s linear 一圈:600×45° / 60s 同速,匀速不跳格
       }, 30);
     },
     _stopSpin() {

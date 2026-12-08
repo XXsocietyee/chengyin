@@ -27,7 +27,7 @@
   background: var(--gk-hi);
   color: var(--gk-on);
   transform: scale(1.03);
-  box-shadow: var(--gk-sel-sh, none);   /* 原型只有星尘给点亮格一圈光晕(0 6px 22px),其余外观没有 */
+  box-shadow: var(--gk-sel-sh, var(--gk-row-sh, none));   /* 原型只有星尘给点亮格一圈光晕(0 6px 22px);纸本 / 白配色点亮后仍留着格子那道边(gameskin.css:148 / :181) */
 }
 .bg__n {
   position: absolute;
@@ -36,14 +36,13 @@
   font-size: var(--cy-type-label);
   font-weight: 700;
   line-height: 1;
-  color: var(--gk-mute);
-  transition: color .35s ease;
+  color: var(--gk-mute);   /* 原型 ::before 没有过渡,点亮时编号直接换色 */
 }
 .bg__c.on .bg__n { color: var(--gk-on); }
 .bg__t { font-size: var(--cy-type-body); font-weight: 500; line-height: 1.3; }
 /* 按下挤扁、松手回弹(原型 spring.js);点亮格本身是 1.03 倍,按下一样收到 .93 / .9 */
 .bg__c.bg__press { transform: scale(.93, .9); transition: background .35s ease, color .35s ease, transform var(--liq-in, .14s cubic-bezier(.2, .8, .3, 1)); }
-.bg--reduced .bg__c, .bg--reduced .bg__n { transition: none; }
+.bg--reduced .bg__c { transition: none; }
 .bg--reduced .bg__c.bg__press { transform: none; }
 
 /* 结果记号:点阵显出的 ✓ / ✗(gk-mark = 原型 ditherCheck / ditherCross),外距同原型 .gmark--d 4px 0 10px */

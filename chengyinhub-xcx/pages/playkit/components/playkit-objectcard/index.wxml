@@ -23,22 +23,22 @@
       <image wx:else class="oc__live oc__shot {{snap ? 'is-snap' : ''}} {{phase === 'retry' || phase === 'note' ? 'is-dim' : ''}}" src="{{shot}}" mode="aspectFill"
              aria-role="img" aria-label="刚拍的照片" />
       <view class="oc__shade" wx:if="{{phase !== 'reveal'}}" aria-hidden="true"></view>
-      <view class="oc__c" wx:if="{{phase === 'cam'}}" aria-hidden="true"></view>
+      <view class="oc__c {{phase === 'cam' ? '' : 'is-off'}}" wx:if="{{phase === 'cam' || phase === 'taken'}}" aria-hidden="true"></view>
       <view class="oc__tag" wx:if="{{phase !== 'reveal'}}" aria-hidden="true">{{phase === 'cam' ? '取景中' : '已拍下'}}</view>
       <view class="oc__ttl" wx:if="{{phase !== 'reveal'}}">{{head}}</view>
       <view class="oc__x" wx:if="{{phase === 'cam' || phase === 'taken' || phase === 'retry'}}" bindtap="onClose" aria-role="button" aria-label="先不拍，回到故事"
-            hover-class="oc--press" hover-stay-time="80"><cy-icon name="close" size="32" /></view>
+            hover-class="oc--press" hover-stay-time="80"><cy-icon name="close" size="42" /></view>
     </view>
 
     <!-- 卡下一句:取景时是要求(原型 d.req 缺省句),没过 / 收尾时是那一句理由 -->
-    <view class="oc__req" wx:if="{{phase === 'cam' || phase === 'taken'}}">拍一件东西，比如一把钥匙、一张旧票</view>
+    <view class="oc__req oc__box {{vfIn ? 'is-in' : ''}}" wx:if="{{phase === 'cam' || phase === 'taken'}}">拍一件东西，比如一把钥匙、一张旧票</view>
     <view class="oc__req oc__req--why" wx:elif="{{(phase === 'retry' || phase === 'note') && sub}}">{{sub}}</view>
 
     <!-- 底栏(原型 .pv__bar 三栏):取景 = 从相册选 · 72px 快门 · 跳过拍照;拍下 = 重拍 · 提交 · 跳过拍照 -->
-    <view class="oc__bar gk-skin {{phase === 'retry' ? '' : 'oc__bar--cam'}} {{reducedMotion ? 'pk--reduced' : ''}}" wx:if="{{phase === 'cam' || phase === 'taken' || phase === 'retry'}}">
+    <view class="oc__bar oc__box {{vfIn ? 'is-in' : ''}} gk-skin {{phase === 'retry' ? '' : 'oc__bar--cam'}} {{reducedMotion ? 'pk--reduced' : ''}}" wx:if="{{phase === 'cam' || phase === 'taken' || phase === 'retry'}}">
       <view class="oc__bar-cell">
         <view wx:if="{{phase === 'taken'}}" class="sbtn2 oc__again" bindtap="onRetake" aria-role="button" aria-label="重拍" hover-class="oc__btn--press" hover-stay-time="80">重拍</view>
-        <view wx:else class="oc__lnk" bindtap="onAlbum" aria-role="button" aria-label="从相册选" hover-class="oc--press" hover-stay-time="80">从相册选</view>
+        <view wx:else class="oc__lnk" bindtap="onAlbum" aria-role="button" aria-label="从相册选" hover-class="oc__btn--press" hover-stay-time="80">从相册选</view>
       </view>
       <view wx:if="{{phase === 'taken'}}" class="sbtn2 pri oc__go" bindtap="onSubmit" aria-role="button" aria-label="提交这张" hover-class="oc__btn--press" hover-stay-time="80">提交</view>
       <view wx:else class="oc__shutter {{busy ? 'is-busy' : ''}}" bindtap="onShutter" aria-role="button"
@@ -46,7 +46,7 @@
         <view class="oc__shutter-in"></view>
       </view>
       <view class="oc__bar-cell oc__bar-cell--r">
-        <view class="oc__lnk oc__lnk--skip" bindtap="onClose" aria-role="button" aria-label="跳过拍照，回到故事" hover-class="oc--press" hover-stay-time="80">跳过拍照</view>
+        <view class="oc__lnk oc__lnk--skip" bindtap="onClose" aria-role="button" aria-label="跳过拍照，回到故事" hover-class="oc__btn--press" hover-stay-time="80">跳过拍照</view>
       </view>
     </view>
 
@@ -91,12 +91,11 @@
 </view>
 
 <!-- 绿色液体扫屏(原型 liquidWash '生成藏品卡'):快门之后整屏涨绿等服务端,回执到了淡出。WXS 弹簧,只动 transform / opacity -->
-<view wx:if="{{show}}" class="pcw" change:on="{{wash.run}}" on="{{phase === 'proc' ? 1 : 0}}" data-rm="{{reducedMotion ? 1 : 0}}" aria-hidden="true">
+<view wx:if="{{show}}" class="pcw {{reducedMotion ? 'pcw--reduced' : ''}}" change:on="{{wash.run}}" on="{{phase === 'proc' ? 1 : 0}}" data-rm="{{reducedMotion ? 1 : 0}}" aria-hidden="true">
   <view class="pcw__fill"></view>
-  <view class="pcw__c">
-    <view class="oc__spin" style="{{spinStyle}}" aria-hidden="true">
-      <view wx:for="{{spokes}}" wx:key="*this" class="oc__spoke" style="transform:rotate({{item * 45}}deg);opacity:{{0.25 + item * 0.1}}"></view>
-    </view>
+  <view class="pcw__dots {{phase === 'proc' ? 'is-on' : ''}}"></view>
+  <view class="pcw__c {{phase === 'proc' ? 'is-on' : ''}}">
+    <view class="oc__spin" style="{{spinStyle}}" aria-hidden="true"></view>
     <text class="pcw__t">生成藏品卡</text>
   </view>
 </view>
