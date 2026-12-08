@@ -21,28 +21,28 @@ const FLASH_MS = 225;    // 原型 gkFlash .9s 的 25% 处是峰值,之后退掉
  * 减弱动态不震(motion.haptic 里统一管)。没有声音。 */
 const OK_PATTERN = [15, 40, 25];
 const BAD_PULSE = 60;
-const HAPTIC_GAP_MS = 900;
-const hapticAt = { ok: 0, bad: 0 };
-let okTimer = null;
+const HAPTIC_GAP_MS = 400;
 function reducedOf(comp) { return !!(comp && comp.data && comp.data.reducedMotion); }
+/* 去重的钟记在玩法实例上(comp._gkHap / comp._gkWave):同一局里层层转进来的是同一个实例,换一局 / 换一个玩法互不相干 */
+function hapOf(comp) { return comp._gkHap || (comp._gkHap = { ok: 0, bad: 0, t: null }); }
 function hapticOk(comp) {
-  const now = Date.now();
-  if (now - hapticAt.ok < HAPTIC_GAP_MS) return false;
+  if (!comp) return false;
+  const now = Date.now(), h = hapOf(comp);
+  if (now - h.ok < HAPTIC_GAP_MS) return false;
   if (!motion.haptic({ reducedMotion: reducedOf(comp), type: 'light' })) return false;
-  hapticAt.ok = now;
-  if (okTimer) clearTimeout(okTimer);
-  okTimer = setTimeout(() => { okTimer = null; motion.haptic({ reducedMotion: reducedOf(comp), type: 'medium' }); }, OK_PATTERN[0] + OK_PATTERN[1]);
+  h.ok = now;
+  if (h.t) clearTimeout(h.t);
+  h.t = setTimeout(() => { h.t = null; motion.haptic({ reducedMotion: reducedOf(comp), type: 'medium' }); }, OK_PATTERN[0] + OK_PATTERN[1]);
   return true;
 }
 function hapticBad(comp) {
-  const now = Date.now();
-  if (now - hapticAt.bad < HAPTIC_GAP_MS) return false;
+  if (!comp) return false;
+  const now = Date.now(), h = hapOf(comp);
+  if (now - h.bad < HAPTIC_GAP_MS) return false;
   if (!motion.haptic({ reducedMotion: reducedOf(comp), type: 'heavy' })) return false;
-  hapticAt.bad = now;
+  h.bad = now;
   return true;
 }
-/** 单测用:把去重的钟拨回零 */
-function _resetHaptics() { waveAt.at = 0; waveAt.bad = null; hapticAt.ok = 0; hapticAt.bad = 0; if (okTimer) { clearTimeout(okTimer); okTimer = null; } }
 
 function clearTimers(comp) {
   if (!comp) return;
@@ -66,14 +66,13 @@ function collapseIfInline(comp, won) {
 
 /** 判定那一下的抖点波(原型 gameApi.ok / bad → ditherWave):交给台面画。找不到台面(不在 cy-play-stage 里的玩法 / 单测)就不画。 */
 const WAVE_GAP_MS = 400;
-const waveAt = { at: 0, bad: null };
 function wave(comp, isBad) {
   isBad = !!isBad;
-  const now = Date.now();
-  if (waveAt.bad === isBad && now - waveAt.at < WAVE_GAP_MS) return;   // 同一下判定经两层进来只画一次
   const stage = comp && typeof comp.selectComponent === 'function' ? comp.selectComponent('#cy-play-stage') : null;
   if (!stage) return;
-  waveAt.at = now; waveAt.bad = isBad;
+  const now = Date.now(), w = comp._gkWave || (comp._gkWave = { at: 0, bad: null });
+  if (w.bad === isBad && now - w.at < WAVE_GAP_MS) return;   // 同一下判定经两层进来只画一次
+  w.at = now; w.bad = isBad;
   if (isBad) { if (typeof stage.nudge === 'function') stage.nudge(); } else if (typeof stage.ring === 'function') stage.ring(false);
 }
 
@@ -109,4 +108,4 @@ function reset(comp) {
   if (comp && comp.data && (comp.data.gres || comp.data.gkWon)) comp.setData({ gres: null, gkWon: '', gkFlash: false });
 }
 
-module.exports = { ok, bad, judge, reset, clearTimers, wave, hapticOk, hapticBad, _resetHaptics, OK_PATTERN, BAD_PULSE, HAPTIC_GAP_MS, FADE_MS, DROP_MS, WON_MS };
+module.exports = { ok, bad, judge, reset, clearTimers, wave, hapticOk, hapticBad, OK_PATTERN, BAD_PULSE, HAPTIC_GAP_MS, FADE_MS, DROP_MS, WON_MS };

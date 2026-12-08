@@ -31,7 +31,6 @@ test('触感:判对 = 原型 [15,40,25] —— 轻一下、55ms 后中一下,一
   gk.judge(comp, true); gk.bad(comp, '不对'); gk.hapticBad(comp);
   assert.deepEqual(calls, ['light', 'medium', 'heavy'], '错:只一下');
   gk.clearTimers(comp);
-  gk._resetHaptics();
   const quiet = { data: { reducedMotion: true }, setData() {} };
   calls.length = 0;
   gk.judge(quiet, false); gk.judge(quiet, true);
@@ -50,7 +49,6 @@ test('抖点波:交给台面画(ring(false) / nudge()),400ms 内同向只报一�
   assert.deepEqual(seen, ['ring:false']);
   gk.judge(comp, true); gk.wave(comp, true);
   assert.deepEqual(seen, ['ring:false', 'nudge']);
-  gk._resetHaptics();
   gk.wave({ data: {}, selectComponent: () => null }, false);
   assert.deepEqual(seen, ['ring:false', 'nudge']);
   delete global.wx;
