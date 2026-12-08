@@ -28,7 +28,8 @@ test('问候:自己的昵称带名字,游客与默认昵称只说「你好」', 
 
 test('首页 wxml 用计算后的问候,不再写死「旅人」与感叹号', () => {
   const wxml = read('pages/index/index.wxml')
-  assert.match(wxml, /<text class="v3-hero-hi">\{\{heroGreeting\}\}<\/text>/)
+  // 2026-12-08 业主首页改版:首屏不再显示问候,顶部换成 CHEIN 字标;问候仍按资料算好备用
+  assert.match(wxml, /<text class="hx-brand"[^>]*>CHEIN<\/text>/)
   assert.doesNotMatch(wxml, /旅人|城瘾用户/)
   const js = read('pages/index/index.js')
   // 每处换 userInfo 都同步问候:初始 data、登出清空、改昵称事件、拉到资料

@@ -1,11 +1,12 @@
 <page-meta page-style="{{ fontScaleStyle }}"></page-meta>
 <wxs src="../../utils/wxs/money.wxs" module="money" />
 <wxs src="../../utils/wxs/img.wxs" module="img" />
-<view class="index theme-dark v3 {{reducedMotion ? 'v3--reduced-motion' : ''}}" wx:if="{{!_needsRedirect}}">
+<!-- 2026-12-08 首页改版(业主拍板,参考 Fotografiska 小程序):每一块整整一屏,同一骨架(页标题 15%、标签行 29%、主体 33%–84%、进度条 85%、箭头 87.5%);
+     滑动停下 1.5 秒后贴到最近一屏,Feed 不吸。原型:claude.ai artifact RGnbZUbitYDWPiVXm8AdPb -->
+<view class="index theme-dark v3 hx {{reducedMotion ? 'v3--reduced-motion' : ''}}" wx:if="{{!_needsRedirect}}">
   <cy-toast id="cy-toast" />
   <cy-loading-mask id="cy-loading" />
   <cy-modal-host id="cy-modal-host" />
-  <cy-starfield />
 
   <scroll-view scroll-y="{{true}}" class="v3-scroll" style="height:{{scrollH}}px;"
         scroll-top="{{snapScrollTop}}"
@@ -16,72 +17,54 @@
         bindrefresherrefresh="onRefresh">
     <view class="v3-scroll-inner">
 
-      <!-- Banner 顶到页面顶部，头像浮层，白点在图最底部 -->
-      <view id="sec-hero" class="v3-hero-banner v3-hero-banner--enter" style="height:{{heroBannerH}}px;">
-        <swiper class="v3-hero-swiper" style="height:{{heroBannerH}}px;" current="{{bannerCurrent}}" bindchange="onBannerChange"
-                circular="{{heroBannerList.length > 1}}" autoplay="{{!reducedMotion}}" interval="5500" duration="450">
-          <swiper-item wx:for="{{heroBannerList}}" wx:key="id" data-inx="{{index}}" bindtap="onHeroBannerTap"
-                       class="v3-hero-action" aria-role="{{item.route ? 'button' : 'img'}}"
-                       aria-label="{{item.route ? '打开' : ''}}{{item.name || '城瘾精选'}}"
-                       hover-class="{{item.route ? 'cy-pressed' : 'none'}}" hover-stay-time="80">
-            <!-- 2026-12-04:整屏实拍短片。海报(视频第一帧)垫底,只有当前页挂 video;减弱动态 / 弱网 / 失败只留海报 -->
-            <view class="v3-hero-media {{bannerCurrent === index ? 'is-on' : ''}}">
-              <image class="v3-hero-poster" src="{{item.poster}}" mode="aspectFill" />
-              <video wx:if="{{heroVideoOn && heroVisible && bannerCurrent === index}}" id="heroVideo{{index}}" data-inx="{{index}}"
-                     class="v3-hero-video" src="{{item.videoSrc}}" poster="{{item.poster}}"
-                     autoplay muted="{{true}}" loop="{{!item.hasIntro}}"
-                     initial-time="{{item.hasIntro && !heroIntro ? heroIntroSeconds : 0}}"
-                     controls="{{false}}" show-center-play-btn="{{false}}" show-fullscreen-btn="{{false}}" show-play-btn="{{false}}"
-                     show-progress="{{false}}" enable-progress-gesture="{{false}}" show-mute-btn="{{false}}" object-fit="cover"
-                     bindended="onHeroVideoEnded" binderror="onHeroVideoError"></video>
-            </view>
-            <view class="v3-hero-copy {{bannerCurrent === index ? 'is-on' : ''}}" wx:if="{{item.title}}">
-              <text class="v3-hero-action-title">{{item.title}}</text>
-            </view>
-            <view class="v3-hero-fade v3-hero-fade--action"></view>
-          </swiper-item>
-        </swiper>
-        <view class="v3-hero-head" style="padding-top:{{capsuleTop}}px;">
-          <image class="v3-home-logo" style="top:{{capsuleTop}}px;" src="/images/cy_logo_mark.png" mode="aspectFit"
-                 aria-role="img" aria-label="城瘾" />
-          <view class="v3-hero-actions flex-ac" style="top:{{heroActionsTop}}px; right:{{heroActionsRight}}px;">
-            <view class="v3-avatar" bindtap="goUser" aria-role="button" aria-label="打开我的主页" hover-class="cy-pressed" hover-stay-time="80">
-              <image src="{{userInfo.avatar || '/images/d_profile.png'}}" mode="aspectFill" />
-            </view>
-          </view>
-          <view class="v3-hero-greet-row" style="top:{{heroActionsTop}}px; padding-right:{{heroActionsReserve}}px;">
-            <text class="v3-hero-hi">{{heroGreeting}}</text>
-            <view wx:if="{{userInfo.nickname}}" class="v3-hero-mem flex-ac">
-              <block wx:if="{{city}}">
-                <view wx:if="{{!cityPicker}}" class="v3-hero-mem-loc" catchtap="onTapHomeCity" aria-role="button" aria-label="重新定位城市：{{city}}" hover-class="cy-pressed" hover-stay-time="80">· {{city}}</view>
-                <cy-dropdown wx:else mode="selector" range="{{manualCityOptions}}" value="{{cityPickerIndex}}" panel-width="{{160}}" bind:change="onManualCityChange" aria-label="选择城市">
-                  <text class="v3-hero-mem-loc">· {{city}}</text>
-                </cy-dropdown>
-              </block>
-              <cy-dropdown wx:if="{{cityManual && !city}}" mode="selector" range="{{manualCityOptions}}" value="{{-1}}" bind:change="onManualCityChange" aria-label="选择城市">
-                <text class="v3-hero-mem-loc">· 选择城市</text>
-              </cy-dropdown>
-            </view>
-            <!-- Round5 #8:游客(没有昵称,上面这行不出)也能看到并切换城市:同一行样式,只放现有选城下拉 -->
-            <view wx:elif="{{city && cityPicker}}" class="v3-hero-guest-city flex-ac">
-              <cy-dropdown mode="selector" range="{{manualCityOptions}}" value="{{cityPickerIndex}}" panel-width="{{160}}" bind:change="onManualCityChange" aria-label="选择城市">
-                <text class="v3-hero-guest-city__txt">{{city}}</text>
-              </cy-dropdown>
-            </view>
-            <view wx:elif="{{cityManual}}" class="v3-hero-guest-city flex-ac">
-              <cy-dropdown mode="selector" range="{{manualCityOptions}}" value="{{-1}}" panel-width="{{160}}" bind:change="onManualCityChange" aria-label="选择城市">
-                <text class="v3-hero-guest-city__txt">选择城市</text>
-              </cy-dropdown>
-            </view>
+      <!-- 首屏 = 菜单页:视频铺满,CHEIN 字标,五行入口 + 两个大号入口 -->
+      <view id="sec-hero" class="hx-page hx-hero" style="height:{{scrollH}}px;">
+        <image class="hx-fill" src="{{heroPoster}}" mode="aspectFill" />
+        <video wx:if="{{heroVideoOn && heroVisible && !splashOn}}" class="hx-fill" src="{{heroClip}}" autoplay loop muted="{{true}}" object-fit="cover"
+               controls="{{false}}" show-center-play-btn="{{false}}" show-fullscreen-btn="{{false}}" show-play-btn="{{false}}" show-progress="{{false}}"
+               enable-progress-gesture="{{false}}" show-mute-btn="{{false}}" binderror="onHeroVideoError"></video>
+        <view class="hx-shade"></view>
+        <text class="hx-brand" style="top:{{heroActionsTop}}px;">CHEIN</text>
+        <view class="v3-avatar hx-avatar" style="top:{{heroActionsTop}}px; right:{{heroActionsRight}}px;" bindtap="goUser" aria-role="button" aria-label="{{heroGreeting}}，打开我的主页" hover-class="cy-pressed" hover-stay-time="80">
+          <image src="{{userInfo.avatar || '/images/d_profile.png'}}" mode="aspectFill" />
+        </view>
+        <view class="hx-menu" style="top:{{heroActionsTop + 60}}px;">
+          <view wx:for="{{homeMenu}}" wx:key="to" class="hx-mi" data-to="{{item.to}}" bindtap="onHomeMenuTap" aria-role="button" aria-label="{{item.zh}}" hover-class="cy-pressed" hover-stay-time="80">
+            <text class="hx-mi-zh">{{item.zh}}</text><text class="hx-mi-en" wx:if="{{item.en}}">{{item.en}}</text>
           </view>
         </view>
-        <view class="v3-hero-dots">
-          <view wx:for="{{heroBannerList}}" wx:key="id"
-                class="v3-hero-dot {{bannerCurrent === index ? 'on' : ''}}"></view>
+        <view class="hx-ctas">
+          <view class="hx-cta" bindtap="goRoam" aria-role="button" aria-label="开始探索" hover-class="cy-pressed" hover-stay-time="80"><text class="hx-cta-zh">开始探索</text><text class="hx-cta-en">START EXPLORING</text></view>
+          <view class="hx-cta" bindtap="goTickets" aria-role="button" aria-label="我的票夹" hover-class="cy-pressed" hover-stay-time="80"><text class="hx-cta-zh">我的票夹</text><text class="hx-cta-en">MY TICKETS</text></view>
         </view>
+        <view class="hx-city">
+          <view wx:if="{{userInfo.nickname}}" class="v3-hero-mem flex-ac">
+            <block wx:if="{{city}}">
+              <view wx:if="{{!cityPicker}}" class="v3-hero-mem-loc" catchtap="onTapHomeCity" aria-role="button" aria-label="重新定位城市：{{city}}" hover-class="cy-pressed" hover-stay-time="80">· {{city}}</view>
+              <cy-dropdown wx:else mode="selector" range="{{manualCityOptions}}" value="{{cityPickerIndex}}" panel-width="{{160}}" bind:change="onManualCityChange" aria-label="选择城市">
+                <text class="v3-hero-mem-loc">· {{city}}</text>
+              </cy-dropdown>
+            </block>
+            <cy-dropdown wx:if="{{cityManual && !city}}" mode="selector" range="{{manualCityOptions}}" value="{{-1}}" bind:change="onManualCityChange" aria-label="选择城市">
+              <text class="v3-hero-mem-loc">· 选择城市</text>
+            </cy-dropdown>
+          </view>
+          <!-- Round5 #8:游客(没有昵称,上面这行不出)也能看到并切换城市:同一行样式,只放现有选城下拉 -->
+          <view wx:elif="{{city && cityPicker}}" class="v3-hero-guest-city flex-ac">
+            <cy-dropdown mode="selector" range="{{manualCityOptions}}" value="{{cityPickerIndex}}" panel-width="{{160}}" bind:change="onManualCityChange" aria-label="选择城市">
+              <text class="v3-hero-guest-city__txt">{{city}}</text>
+            </cy-dropdown>
+          </view>
+          <view wx:elif="{{cityManual}}" class="v3-hero-guest-city flex-ac">
+            <cy-dropdown mode="selector" range="{{manualCityOptions}}" value="{{-1}}" panel-width="{{160}}" bind:change="onManualCityChange" aria-label="选择城市">
+              <text class="v3-hero-guest-city__txt">选择城市</text>
+            </cy-dropdown>
+          </view>
+        </view>
+        <view class="hx-chev"></view>
       </view>
 
-      <!-- x-fix6 L2-1:首页城市定位同意 —— feed 顶部非阻塞卡片(不再是居中弹窗) -->
+      <!-- x-fix6 L2-1:首页城市定位同意 —— 非阻塞卡片(不是居中弹窗) -->
       <view class="v3-locprompt" wx:if="{{locationPrompt}}">
         <text class="v3-locprompt__title">{{locationPrompt.title}}</text>
         <text class="v3-locprompt__txt">{{locationPrompt.content}}</text>
@@ -91,162 +74,153 @@
         </view>
       </view>
 
-      <!-- 编辑精选：紧跟 Banner，作为首页第 2 磁吸屏 -->
-      <view id="sec-reco" class="v3-sec v3-sec-reco v3-sec-snap" wx:if="{{recoHero || recoCards.length || listErr.recommendedTopicList || listLoading.recommendedTopicList}}" style="min-height:{{sectionMinH}}px;{{pm_recommendedTopicList === 1 ? '--pm-r:1;' : (pm_recommendedTopicList === 2 ? '--pm-r-d:.32s;--pm-r-s:1;' : '')}}">
-        <view class="v3-sec-head v3-sec-head--row v3-sec-head--tk">
-          <text class="v3-sec-title">编辑精选</text>
-          <view class="v3-sec-tk" bindtap="goTickets" aria-role="button" aria-label="票夹，把编辑精选叠成一摞票" hover-class="cy-pressed" hover-stay-time="80">票夹</view>
-        </view>
-        <!-- 首页分类 Tab：只保留「自由探索」和「城市定向」两种 -->
-        <view class="v3-cat-tabs">
-          <cy-tabs variant="chip" tabs="{{topicCategoryTabs}}" active="{{topicCategory}}" bind:change="onTopicCategoryTap" />
-        </view>
-        <view class="v3-sec-state" wx:if="{{listLoading.recommendedTopicList && !recoHero && !listLoaded.recommendedTopicList}}">
-          <cy-skeleton type="feed-card" count="1" />
-        </view>
-        <view class="v3-sec-state" wx:elif="{{listErr.recommendedTopicList && !recoHero}}">
-          <cy-error load-failure title="编辑精选加载失败"
-                    retry="重试" data-list="recommendedTopicList" bind:retry="retryList" />
-        </view>
-        <text class="v3-sec-sync cy-refresh-float cy-refresh-float--pill" wx:if="{{listLoading.recommendedTopicList && recoHero}}"
-              aria-role="status" aria-live="polite">正在更新编辑精选…</text>
-        <swiper class="v3-reco-swiper" wx:if="{{recoCards.length}}" current="{{recoCurrent}}"
-                circular="{{recoCards.length > 1}}" previous-margin="40rpx" next-margin="60rpx"
-                duration="{{reducedMotion ? 0 : 280}}" easing-function="easeOutCubic"
-                skip-hidden-item-layout="{{true}}" bindtransition="onRecoTransition" bindchange="onRecoChange">
-          <swiper-item wx:for="{{recoCards}}" wx:key="id">
-            <view class="v3-reco-slide">
-              <view class="v3-reco-card" style="{{recoCardStyles[index]}}" data-index="{{index}}"
-                    bindtap="goRecoHero" hover-class="cy-pressed" hover-stay-time="80">
+      <!-- 推荐主题(对照「正在展出」):一张卡占满主体,右缘露出下一张 -->
+      <view id="sec-reco" class="hx-page" wx:if="{{recoHero || recoCards.length || listErr.recommendedTopicList || listLoading.recommendedTopicList}}" style="height:{{scrollH}}px;">
+        <view class="hx-head"><text class="hx-zh">推荐主题</text><text class="hx-en">EDITOR'S PICKS</text></view>
+        <view class="hx-label"><text>主题 THEMES</text><text class="hx-link" bindtap="goTickets" aria-role="button" aria-label="票夹" hover-class="cy-pressed" hover-stay-time="80">票夹</text></view>
+        <view class="hx-body">
+          <view class="v3-sec-state" wx:if="{{listLoading.recommendedTopicList && !recoHero && !listLoaded.recommendedTopicList}}">
+            <cy-skeleton type="feed-card" count="1" />
+          </view>
+          <view class="v3-sec-state" wx:elif="{{listErr.recommendedTopicList && !recoHero}}">
+            <cy-error load-failure title="推荐主题加载失败" retry="重试" data-list="recommendedTopicList" bind:retry="retryList" />
+          </view>
+          <text class="v3-sec-sync cy-refresh-float cy-refresh-float--pill" wx:if="{{listLoading.recommendedTopicList && recoHero}}"
+                aria-role="status" aria-live="polite">正在更新推荐主题…</text>
+          <scroll-view wx:if="{{recoCards.length}}" scroll-x="{{true}}" class="hx-rail" show-scrollbar="{{false}}" enhanced="{{true}}" paging-enabled="{{false}}">
+            <view class="hx-row">
+              <view wx:for="{{recoCards}}" wx:key="id" class="v3-reco-card hx-reco-card" data-id="{{item.id}}" bindtap="goTopic" hover-class="cy-pressed" hover-stay-time="80">
                 <image class="v3-reco-hero-img" webp="{{true}}" src="{{img.fit(item.cover, imgCtx, 'card', true) || '/images/index-figma/reco-hero.jpg'}}" data-raw="{{item.cover}}" binderror="onImgRenditionError" mode="aspectFill" />
                 <view class="v3-reco-hero-mask"></view>
-                <view class="v3-reco-club flex-ac" wx:if="{{item.clubLabel}}">
-                  <image class="v3-reco-club-av" webp="{{true}}" src="{{img.fit(item.clubAvatar || item.cover, imgCtx, 'avatar', true)}}" data-raw="{{item.clubAvatar || item.cover}}" binderror="onImgRenditionError" mode="aspectFill" />
-                  <text>{{item.clubLabel}}</text>
-                </view>
                 <view class="v3-reco-body">
-                  <!-- 无分类但在 Beta 期时这一行也要出,否则 Beta 标识会跟着分类一起消失 -->
                   <view class="v3-reco-tags flex-ac" wx:if="{{item.tags.length || item.betaFlag==1}}">
                     <text class="v3-reco-tag v3-reco-tag--beta" wx:if="{{item.betaFlag==1}}">Beta 试玩</text>
                     <text class="v3-reco-tag v3-reco-tag--accent" wx:if="{{item.tags[0]}}">{{item.tags[0]}}</text>
-                    <view class="v3-reco-tag v3-reco-tag--status flex-ac" wx:if="{{item.statusLabel}}">
-                      <view class="v3-reco-status-dot"></view>
-                      <text>{{item.statusLabel}}</text>
-                    </view>
                   </view>
                   <view class="v3-reco-title">{{item.name}}</view>
                   <text class="v3-reco-meta ep1" wx:if="{{item.metaLine}}">{{item.metaLine}}</text>
                 </view>
-                <view class="v3-reco-focus-mask"></view>
               </view>
             </view>
-          </swiper-item>
-        </swiper>
-        <view class="v3-sec-state" wx:elif="{{topicCategory && listLoaded.recommendedTopicList}}">
-          <cy-empty title="该分类下暂无推荐主题" cta="查看全部" bind:cta="clearTopicCategory" />
+          </scroll-view>
+        </view>
+        <view class="hx-bar" wx:if="{{recoCards.length}}"><view style="width:{{100 / recoCards.length}}%;"></view></view>
+        <view class="hx-chev"></view>
+      </view>
+
+      <!-- 附近活动(对照「活动」):竖图 + 日期角标 + 图下粗体标题;即将上线排在同一行后面 -->
+      <view id="sec-nearby" class="hx-page" style="height:{{scrollH}}px;">
+        <view class="hx-head"><text class="hx-zh">附近活动</text><text class="hx-en">NEARBY EVENTS</text></view>
+        <view class="hx-label"><text>活动</text></view>
+        <view class="hx-body">
+          <view class="v3-sec-state" wx:if="{{listLoading.nearbyActivityList && !nearbyActivityList.length && !listLoaded.nearbyActivityList}}">
+            <cy-skeleton type="feed-card" count="2" />
+          </view>
+          <view class="v3-sec-state" wx:elif="{{listLoading.upcomingActivityList && !upcomingActivityList.length && !nearbyActivityList.length && !listLoaded.upcomingActivityList}}">
+            <cy-skeleton type="feed-card" count="2" />
+          </view>
+          <view class="v3-sec-state" wx:elif="{{listErr.nearbyActivityList && !nearbyActivityList.length}}">
+            <cy-error load-failure title="附近活动加载失败" retry="重试" data-list="nearbyActivityList" bind:retry="retryList" />
+          </view>
+          <view class="v3-sec-state" wx:elif="{{listErr.upcomingActivityList && !upcomingActivityList.length && !nearbyActivityList.length}}">
+            <cy-error load-failure title="即将上线加载失败" retry="重试" data-list="upcomingActivityList" bind:retry="retryList" />
+          </view>
+          <view class="v3-sec-state" wx:elif="{{listLoaded.nearbyActivityList && !nearbyActivityList.length && !upcomingActivityList.length}}">
+            <cy-empty title="附近暂时没有活动" />
+          </view>
+          <text class="v3-sec-sync cy-refresh-float cy-refresh-float--pill" wx:if="{{listLoading.nearbyActivityList && nearbyActivityList.length}}"
+                aria-role="status" aria-live="polite">正在更新附近活动…</text>
+          <text class="v3-sec-sync cy-refresh-float cy-refresh-float--pill" wx:if="{{listLoading.upcomingActivityList && upcomingActivityList.length}}"
+                aria-role="status" aria-live="polite">正在更新即将上线…</text>
+          <scroll-view wx:if="{{nearbyActivityList.length || upcomingActivityList.length}}" scroll-x="{{true}}" class="hx-rail" show-scrollbar="{{false}}">
+            <view class="hx-row hx-row--ev">
+              <view class="hx-ev" wx:for="{{nearbyActivityList}}" wx:key="id" bindtap="goActivity" data-index="{{index}}" data-id="{{item.id}}" hover-class="cy-pressed" hover-stay-time="80">
+                <view class="hx-ev-img">
+                  <image class="v3-nearby-bg cy-img-fade {{imgOn['n' + item.id] ? 'cy-img-fade--on' : ''}}" webp="{{true}}" src="{{img.fit(item.cover || item.imgUrl, imgCtx, 'half', true) || '/images/route_city_cover.png'}}" data-raw="{{item.cover || item.imgUrl}}" binderror="onImgRenditionError" mode="aspectFill" lazy-load="true" data-fade-key="n{{item.id}}" bindload="onImgFadeLoad" />
+                  <text class="hx-ev-date">{{item.started ? '进行中' : (item.formattedDateTime || '随时开玩')}}</text>
+                  <view class="v3-nearby-viewers hx-ev-dist" wx:if="{{item.distance}}"><text>{{item.distance}}</text></view>
+                </view>
+                <view class="hx-ev-t ep1">{{item.name}}</view>
+              </view>
+              <view class="hx-ev" wx:for="{{upcomingActivityList}}" wx:key="id" bindtap="goActivity" data-index="{{index}}" data-id="{{item.id}}" hover-class="cy-pressed" hover-stay-time="80">
+                <view class="hx-ev-img">
+                  <image class="v3-upreview-bg" webp="{{true}}" src="{{img.fit(item.cover, imgCtx, 'half', true) || '/images/route_city_cover.png'}}" data-raw="{{item.cover}}" binderror="onImgRenditionError" mode="aspectFill" lazy-load="true" />
+                  <text class="hx-ev-date">{{item.remainingTime || '即将开始'}}</text>
+                </view>
+                <view class="hx-ev-t ep1">{{item.name}}</view>
+              </view>
+            </view>
+          </scroll-view>
+        </view>
+        <view class="hx-chev"></view>
+      </view>
+
+      <!-- 成为俱乐部 / 成为商家:整页实拍图,文字直接上屏,只有按钮是实体 -->
+      <view id="sec-club" class="hx-page hx-photo" style="height:{{scrollH}}px;">
+        <image class="hx-fill" src="/images/home-hero-club.jpg" mode="aspectFill" />
+        <view class="hx-shade hx-shade--photo"></view>
+        <view class="hx-head"><text class="hx-zh">成为俱乐部</text><text class="hx-en">CLUBS</text></view>
+        <view class="hx-copy">
+          <text class="hx-copy-lead">把同好聚在一起。</text>
+          <text class="hx-copy-body">建一个俱乐部，带成员去走城市主题、办线下活动。成员报名、签到和结算都在城瘾里完成。</text>
+          <view class="hx-btn" bindtap="goClubs" aria-role="button" aria-label="创建俱乐部" hover-class="cy-pressed" hover-stay-time="80">创建俱乐部</view>
+        </view>
+      </view>
+      <view id="sec-shop" class="hx-page hx-photo" style="height:{{scrollH}}px;">
+        <image class="hx-fill" src="/images/home-hero-shop.jpg" mode="aspectFill" />
+        <view class="hx-shade hx-shade--photo"></view>
+        <view class="hx-head"><text class="hx-zh">成为商家</text><text class="hx-en">MERCHANTS</text></view>
+        <view class="hx-copy">
+          <text class="hx-copy-lead">让你的店成为城市据点。</text>
+          <text class="hx-copy-body">玩家沿着路线走到你店门口，打卡、停留、消费。入驻后你的店会出现在附近玩家的地图和主题里。</text>
+          <view class="hx-btn" bindtap="goMerchantApply" aria-role="button" aria-label="申请入驻" hover-class="cy-pressed" hover-stay-time="80">申请入驻</view>
         </view>
       </view>
 
-      <!-- 附近主题：补齐首页附近主题模块 -->
-      <view id="sec-nearby-topics" class="v3-sec" wx:if="{{nearbyTopicList.length}}">
-        <view class="v3-sec-head">
-          <text class="v3-sec-title">附近主题</text>
+      <!-- 发布你的城市主题:彩色圆点拼字(参考 Typeflow) -->
+      <view id="sec-pub" class="hx-page" style="height:{{scrollH}}px;">
+        <view class="hx-head"><text class="hx-zh">发布你的城市主题</text><text class="hx-en">PUBLISH YOUR CITY THEME</text></view>
+        <view class="hx-kt"><canvas type="2d" id="hxConfetti" class="hx-canvas"></canvas></view>
+        <view class="hx-copy hx-copy--pub">
+          <text class="hx-copy-body">在一座城里挑几个地点，给每个地点配一个玩法——解谜、拍照打卡、问答、寻物，多个玩法串成一条路线，再写一段只属于那里的故事，就是你的城市主题。</text>
+          <view class="hx-btn" bindtap="goPublish" aria-role="button" aria-label="去发布" hover-class="cy-pressed" hover-stay-time="80">去发布</view>
         </view>
-        <scroll-view scroll-x="{{true}}" class="v3-rail" show-scrollbar="{{false}}">
-          <view class="v3-nearby-row">
-            <view class="v3-nearby-card" wx:for="{{nearbyTopicList}}" wx:key="id"
-                  bindtap="goTopic" data-index="{{index}}" data-id="{{item.id}}" hover-class="cy-pressed" hover-stay-time="80">
-              <image class="v3-nearby-bg cy-img-fade {{imgOn['nt' + item.id] ? 'cy-img-fade--on' : ''}}" webp="{{true}}" src="{{img.fit(item.cover || item.imgUrl, imgCtx, 'half', true) || '/images/home-route-city-placeholder.jpg'}}" data-raw="{{item.cover || item.imgUrl}}" binderror="onImgRenditionError" mode="aspectFill" lazy-load="true" data-fade-key="nt{{item.id}}" bindload="onImgFadeLoad" />
-              <view class="v3-nearby-mask"></view>
-              <view class="v3-nearby-body">
-                <text class="v3-nearby-type" wx:if="{{item.feedTypeLabel}}">{{item.feedTypeLabel}}</text>
-                <view class="v3-nearby-title ep2">{{item.name}}</view>
-                <view class="v3-nearby-meta flex-ac">
-                  <text class="v3-nearby-time ep1">{{item.addressName || item.formattedDateTime || '随时开玩'}}</text>
-                </view>
+        <view class="hx-chev"></view>
+      </view>
+
+      <!-- 圣诞颂歌:红毛衣针织底,一城一卡横滑(第一张是像素吃豆人圣诞树) -->
+      <view id="sec-xmas" class="hx-page hx-xmas" wx:if="{{xmasOn}}" style="height:{{scrollH}}px;">
+        <!-- 针织底:canvas 只在屏外画一次,导出成图片再铺(原生 canvas 会盖住同页文字与卡片) -->
+        <canvas wx:if="{{!knitSrc}}" type="2d" id="hxKnit" class="hx-knit-src"></canvas>
+        <image wx:if="{{knitSrc}}" class="hx-fill" src="{{knitSrc}}" mode="aspectFill" />
+        <view class="hx-fade hx-fade--top"></view>
+        <view class="hx-fade hx-fade--bot"></view>
+        <view class="hx-head"><text class="hx-zh">圣诞颂歌</text><text class="hx-en">CHRISTMAS CAROL</text></view>
+        <scroll-view scroll-x="{{true}}" class="hx-xrail" show-scrollbar="{{false}}" bindscroll="onXmasRail">
+          <view class="hx-row hx-row--x">
+            <view class="hx-xc hx-xc--pac" bindtap="openXmasHub" aria-role="button" aria-label="圣诞寻树，选一座城" hover-class="cy-pressed" hover-stay-time="80">
+              <canvas type="2d" id="hxPac" class="hx-pac"></canvas>
+              <view class="hx-xc-foot">
+                <text class="hx-xc-t">选一座城，去找圣诞树</text>
+                <text class="hx-xc-b">{{xmasCities.length}} 座城、{{xmasTreeTotal}} 棵树，一路走一路收集。往左滑选城。</text>
+                <text class="hx-xc-c">改编自狄更斯《圣诞颂歌》（1843）</text>
+              </view>
+            </view>
+            <view class="hx-xc" wx:for="{{xmasCities}}" wx:key="id">
+              <image class="hx-fill" src="{{item.cover}}" mode="aspectFill" lazy-load="true" />
+              <text class="hx-xc-no">{{item.no}} / {{xmasCities.length}}</text>
+              <view class="hx-xc-foot">
+                <text class="hx-xc-t">{{item.name}}</text>
+                <text class="hx-xc-b">{{item.blurb}}</text>
+                <view class="hx-xc-m"><text>{{item.trees}} 棵树</text><text>{{item.best}}</text></view>
+                <view class="hx-xc-btn" data-id="{{item.id}}" catchtap="openXmasCity" aria-role="button" aria-label="进入{{item.name}}" hover-class="cy-pressed" hover-stay-time="80">进入</view>
               </view>
             </view>
           </view>
         </scroll-view>
+        <view class="hx-dots"><view wx:for="{{xmasDots}}" wx:key="*this" class="{{index === xmasPage ? 'on' : ''}}"></view></view>
       </view>
 
-      <!-- 附近活动：Figma 双列竖卡，首页第 3 磁吸屏 -->
-      <view id="sec-nearby" class="v3-sec v3-sec-snap" style="min-height:{{sectionMinH}}px;{{pm_nearbyActivityList === 1 ? '--pm-n:1;' : (pm_nearbyActivityList === 2 ? '--pm-n-d:.32s;--pm-n-s:1;' : '')}}">
-        <view class="v3-sec-head">
-          <text class="v3-sec-title">附近活动</text>
-        </view>
-        <!-- 错误与空态必须分开:请求失败时原码停在 [] 并渲染「正在搜寻…」= 页面永久假装在加载 -->
-        <view class="v3-sec-state" wx:if="{{listLoading.nearbyActivityList && !nearbyActivityList.length && !listLoaded.nearbyActivityList}}">
-          <cy-skeleton type="feed-card" count="2" />
-        </view>
-        <view class="v3-sec-state" wx:elif="{{listErr.nearbyActivityList && !nearbyActivityList.length}}">
-          <cy-error load-failure title="附近活动加载失败"
-                    retry="重试" data-list="nearbyActivityList" bind:retry="retryList" />
-        </view>
-        <text class="v3-sec-sync cy-refresh-float cy-refresh-float--pill" wx:if="{{listLoading.nearbyActivityList && nearbyActivityList.length}}"
-              aria-role="status" aria-live="polite">正在更新附近活动…</text>
-        <scroll-view wx:if="{{nearbyActivityList.length}}" scroll-x="{{true}}" class="v3-rail" show-scrollbar="{{false}}">
-          <view class="v3-nearby-row">
-            <view class="v3-nearby-card" wx:for="{{nearbyActivityList}}" wx:key="id"
-                  bindtap="goActivity" data-index="{{index}}" data-id="{{item.id}}" hover-class="cy-pressed" hover-stay-time="80">
-              <image class="v3-nearby-bg cy-img-fade {{imgOn['n' + item.id] ? 'cy-img-fade--on' : ''}}" webp="{{true}}" src="{{img.fit(item.cover || item.imgUrl, imgCtx, 'half', true) || '/images/route_city_cover.png'}}" data-raw="{{item.cover || item.imgUrl}}" binderror="onImgRenditionError" mode="aspectFill" lazy-load="true" data-fade-key="n{{item.id}}" bindload="onImgFadeLoad" />
-              <view class="v3-nearby-mask"></view>
-              <view class="v3-nearby-body">
-                <view class="v3-nearby-title ep2">{{item.name}}</view>
-                <view class="v3-nearby-meta flex-ac">
-                  <text class="v3-nearby-live" wx:if="{{item.started}}">进行中</text>
-                  <text class="v3-nearby-time ep1" wx:else>{{item.formattedDateTime}}</text>
-                  <view class="v3-nearby-viewers flex-ac" wx:if="{{item.distance}}">
-                    <image class="v3-nearby-view-ic" src="/images/index-figma/icon-viewers.png" mode="aspectFit" />
-                    <text>{{item.distance}}</text>
-                  </view>
-                </view>
-              </view>
-            </view>
-          </view>
-        </scroll-view>
-        <view class="v3-sec-state" wx:elif="{{listLoaded.nearbyActivityList && !nearbyActivityList.length}}">
-          <cy-empty title="附近暂时没有活动" />
-        </view>
-      </view>
-
-      <!-- 即将上线：Figma 紧凑评论卡横滑 -->
-      <view id="sec-upcoming" class="v3-sec" wx:if="{{(listLoading.upcomingActivityList && !listLoaded.upcomingActivityList) || listErr.upcomingActivityList || upcomingActivityList.length}}" style="{{pm_upcomingActivityList === 1 ? '--pm-u:1;' : (pm_upcomingActivityList === 2 ? '--pm-u-d:.32s;--pm-u-s:1;' : '')}}">
-        <view class="v3-sec-head">
-          <text class="v3-sec-title">即将上线</text>
-        </view>
-        <!-- 原码只判 length:请求失败时整段静默消失,用户看不出「加载失败」还是「本来就没有」 -->
-        <view class="v3-sec-state" wx:if="{{listLoading.upcomingActivityList && !upcomingActivityList.length && !listLoaded.upcomingActivityList}}">
-          <cy-skeleton type="feed-card" count="2" />
-        </view>
-        <view class="v3-sec-state" wx:elif="{{listErr.upcomingActivityList && !upcomingActivityList.length}}">
-          <cy-error load-failure title="即将上线加载失败"
-                    retry="重试" data-list="upcomingActivityList" bind:retry="retryList" />
-        </view>
-        <text class="v3-sec-sync cy-refresh-float cy-refresh-float--pill" wx:if="{{listLoading.upcomingActivityList && upcomingActivityList.length}}"
-              aria-role="status" aria-live="polite">正在更新即将上线…</text>
-        <scroll-view wx:if="{{upcomingActivityList.length}}" scroll-x="{{true}}" class="v3-rail" show-scrollbar="{{false}}">
-          <view class="v3-upcoming-row">
-            <view class="v3-upreview" wx:for="{{upcomingActivityList}}" wx:key="id"
-                  bindtap="goActivity" data-index="{{index}}" data-id="{{item.id}}" hover-class="cy-pressed" hover-stay-time="80">
-              <image class="v3-upreview-bg" webp="{{true}}" src="{{img.fit(item.cover, imgCtx, 'card', true) || '/images/route_city_cover.png'}}" data-raw="{{item.cover}}" binderror="onImgRenditionError" mode="aspectFill" lazy-load="true" />
-              <view class="v3-upreview-mask"></view>
-              <view class="v3-upreview-body">
-                <view class="v3-upreview-txt">
-                  <view class="v3-upreview-title ep1">{{item.name}}</view>
-                  <view class="v3-upreview-sub ep1" wx:if="{{item.addressName || item.formattedDateTime}}">{{item.addressName || item.formattedDateTime}}</view>
-                  <view class="v3-upreview-foot flex-ac">
-                    <image class="v3-upreview-star" src="/images/index-figma/icon-star.png" mode="aspectFit" />
-                    <text class="v3-upreview-djs {{item.started ? 'is-started' : ''}}">{{item.rating || item.remainingTime || '即将开始'}}</text>
-                  </view>
-                </view>
-              </view>
-            </view>
-          </view>
-        </scroll-view>
-      </view>
-
-      <!-- 全部 Feed -->
       <view id="sec-feed" class="v3-feed">
         <view class="page-tab">
           <cy-tabs variant="wide" tabs="{{[{key:'0',label:'主题'},{key:'1',label:'活动'}]}}"
@@ -333,7 +307,44 @@
     </view>
   </scroll-view>
 
+  <!-- 圣诞期:整页飘雪(装饰层,不挡点击;减弱动态不下) -->
+  <view class="hx-snow" wx:if="{{xmasOn && !reducedMotion && !splashOn}}" aria-hidden="true">
+    <view wx:for="{{snow}}" wx:key="index" class="hx-flake" style="left:{{item.x}}%;width:{{item.s}}rpx;height:{{item.s}}rpx;opacity:{{item.o}};animation-duration:{{item.d}}s;animation-delay:{{item.dl}}s;"></view>
+  </view>
+  <!-- 白色 logo 常驻左上(和胶囊同高) -->
+  <image class="hx-logo" wx:if="{{!splashOn}}" style="top:{{capsuleTop}}px;" src="/images/cy_logo_mark.png" mode="aspectFit" aria-role="img" aria-label="城瘾" />
+
   <tabBar raised="{{_navUp}}" dark="{{true}}" monochrome="{{true}}" />
+
+  <!-- 圣诞弹窗:开屏后一天最多一次 -->
+  <view class="hx-pop" wx:if="{{popOn}}" catchtouchmove="noop" aria-role="dialog" aria-label="圣诞活动">
+    <view class="hx-pop-card">
+      <view class="hx-pop-dots"></view>
+      <view class="hx-pop-big"><text>MERRY</text><text>CHRISTMAS</text></view>
+      <view class="hx-pop-b">
+        <text class="hx-pop-k">12.20 — 12.26</text>
+        <text class="hx-pop-t">圣诞颂歌 · 城市夜游</text>
+        <view class="hx-pop-btn" catchtap="openXmasFromPop" aria-role="button" aria-label="去看看圣诞颂歌" hover-class="cy-pressed" hover-stay-time="80">去看看</view>
+      </view>
+    </view>
+    <view class="hx-pop-x" catchtap="closeXmasPop" aria-role="button" aria-label="关闭" hover-class="cy-pressed" hover-stay-time="80">×</view>
+  </view>
+
+  <!-- 开屏:4 段圣诞街景,一段一页;点屏幕翻页,右下跳过 -->
+  <view class="hx-splash" wx:if="{{splashOn}}" catchtouchmove="noop">
+    <image class="hx-fill" src="{{clips[splashIdx].poster}}" mode="aspectFill" />
+    <video wx:if="{{splashVideo}}" class="hx-fill" src="{{clips[splashIdx].src}}" autoplay muted="{{true}}" object-fit="cover"
+           controls="{{false}}" show-center-play-btn="{{false}}" show-fullscreen-btn="{{false}}" show-play-btn="{{false}}" show-progress="{{false}}"
+           enable-progress-gesture="{{false}}" show-mute-btn="{{false}}" bindended="nextSplash" binderror="onSplashVideoError"></video>
+    <view class="hx-snow" wx:if="{{!reducedMotion}}" aria-hidden="true">
+      <view wx:for="{{snow}}" wx:key="index" class="hx-flake" style="left:{{item.x}}%;width:{{item.s}}rpx;height:{{item.s}}rpx;opacity:{{item.o}};animation-duration:{{item.d}}s;animation-delay:{{item.dl}}s;"></view>
+    </view>
+    <view class="hx-splash-prog" style="top:{{capsuleTop + 12}}px;">
+      <view wx:for="{{clips}}" wx:key="src" class="{{index <= splashIdx ? 'on' : ''}}"></view>
+    </view>
+    <view class="hx-splash-name"><text>CHEIN</text><text class="hx-splash-sub">MERRY CHRISTMAS</text></view>
+    <view class="hx-skip" catchtap="endSplash" aria-role="button" aria-label="跳过开屏" hover-class="cy-pressed" hover-stay-time="80">跳过</view>
+  </view>
 </view>
 
 <!-- 隐私授权闸(真弹窗):页内组件,不压页面栈。app.js 在需要授权时调本页 showPrivacyGate()。 -->
