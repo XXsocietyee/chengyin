@@ -64,7 +64,26 @@ The fix:
 
 - **Clouds.** The prototype's vector opening never adds `.m3-falling`, and `.m3cloud` defaults to `opacity: 0`, so the rendered prototype shows no clouds. Only the raster fallback `themeOpening` (map3d.js:63) runs the 3.2 s cloud zoom. The mini-program plays the clouds unless the look sets `intro: OFF`. To be frame-identical, the default should be no clouds. This branch doesn't change it, because the look option exists and would then do nothing. Decide whether the clouds go, or whether `intro: ON` keeps them as a creator choice.
 
+## 4 · Legs and the chapter-end map
+
+`leaveChapter` (core.js:344) calls `showRoute()` → `chapterLeg` → `vmLeg`. The chapter-end map *is* the leg screen, so it uses the same component and the same `arrify()` fix from #146.
+
+Leg events for 旧物罢工, stop 2 → 3 (prototype `S.ci = 1`, `S.si = 2`):
+- prototype: map ready 288, ETA bar in 638 (ready + 350), route card up 3342 → **2704 ms** from ETA to card;
+- mini-program `legTimeline`: ETA in 352, card 3052 → **2700 ms**.
+
+The leg camera uses the prototype's formulas: start low at `s 1.3`, `tilt 55`, behind you; ride with `io3`; heading follow `1−e^(−3.2dt)`; push in to `s 1.7`, `tilt 46` over 1100 ms. Its projection is the same fix, with the vanishing point at 52%.
+
+## 5 · Route line per look (prototype `vmStyle` → `.seg--*`)
+
+| layer | prototype | mini-program |
+|---|---|---|
+| unwalked base | 4.5 px, `dasharray [.2, 2.2]` with round caps (dots of 4.5 every 10.8), white .34 on dark / ink .34 on light, **always visible** in the vector opening | same dots, always visible |
+| lit | 6 px, the look's accent (`--acc` → `--glow`) | same |
+| glow | 16 px, blur 9, .65, dark only | **fixed:** box-shadow spread 3 → 5 (6 + 2×5 = 16), blur 9, .65; none on light |
+| sweep | 8 px band: transparent → accent at 86% → white tip, sliding `−2%…108%` over 1250 ms `io3` | **fixed:** was a solid white band; now the same gradient over the whole band, offset per segment |
+| pins / start / flag / walker | games.css:360–377 (24 px grey pin, accent when lit, `m3pass` blue ring 300 ms, next stop 30 px red; flag 30×46 chequered, cloth `m3wave`) | ported 1:1 earlier, unchanged |
+
 ## Still open (next PRs)
 
-- 4 · Legs: the same projection fix applies (52%). The leg timeline was ported from `vmLeg` / `Map3D.ride` / `tween` and has the same values; its event comparison still needs a run with `S.ci ≥ 1`. The chapter-end map (`leaveChapter`) hasn't been checked yet. If it is black in DevTools, `arrify()` is the likely fix.
-- 5 · Line style per look: glow width 16 and blur 9 at .65 on dark, none on light; lit width 6; sweep width 8; unwalked base a 4.5 px dotted line `[.2, 2.2]` at .34; plus pins and flag. This is already mostly ported in `.seg--*`. A look-by-look visual check is still to do.
+- A look-by-look visual strip (stardust / paper / survival / cyber, light and dark) once the lead's DevTools frame strips are available.

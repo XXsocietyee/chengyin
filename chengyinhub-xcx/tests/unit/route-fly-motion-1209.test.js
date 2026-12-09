@@ -59,3 +59,14 @@ test('透视距离按屏高写进 --pd;慢放倍数拉长时间线', () => {
   assert.ok(Math.abs(fly._now() - 1100) <= 2);
   delete global.getApp;
 });
+
+test('路线样式对原型 vmStyle:光晕宽 16(6 + 2×5)、模糊 9;走完白光是「透明 → 主色 → 白头」渐变,不是整段白', () => {
+  const css = read('pages/play/components/route-fly/index.wxss');
+  assert.match(css, /\.seg__in \{[^}]*box-shadow:0 0 calc\(9px \/ var\(--s\)\) calc\(5px \/ var\(--s\)\) var\(--glowa/);
+  const sweep = css.split('\n').find((l) => l.startsWith('.seg--sweep'));
+  assert.match(sweep, /linear-gradient\(90deg, rgba\(255,255,255,0\) 0, var\(--glow\) 86%, #ffffff 100%\)/);
+  assert.match(sweep, /background-size:calc\(\(var\(--sk1\) - var\(--sk0\)\) \* 1px\) 100%/);
+  assert.doesNotMatch(sweep, /background:#ffffff/);
+  // 底线(未走的虚点)全程都在(原型矢量版 route-base 常显;栅格版 .m3--draw 那套不适用)
+  assert.doesNotMatch(read('pages/play/components/route-fly/index.wxml'), /seg--base[^"]*\{\{/);
+});
