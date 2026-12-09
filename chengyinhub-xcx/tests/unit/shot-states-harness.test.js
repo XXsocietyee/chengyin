@@ -80,7 +80,8 @@ test('玩法呈现:原型 KIT_FULL / KIT_POP 进整屏外壳,其余内嵌在阅�
   for (const key of ['steps', 'react', 'shake', 'quiet', 'compass', 'shout', 'countdown', 'stopwatch', 'photoCheck', 'qaShot', 'typeIn', 'coin', 'dice', 'scan',
     'qaPick', 'sort', 'music', 'album', 'predict', 'random', 'hidden', 'branch']) {
     const m = h.gameMount(h.kitFor(key));
-    const full = FULL.includes(key) || POP.includes(key);
+    // kitsB r6:拍照审核 / 拍照打卡在原型里是盖在故事上的取景层(KIT.photoCheck 的 .pvpop),不是正文里的卡 —— 也进整屏外壳
+    const full = FULL.includes(key) || POP.includes(key) || key === 'photoCheck' || key === 'qaShot';
     assert.equal(m.inline, !full, key);
     assert.equal(m.playKit.show, full, key + ' show');
     assert.equal(m.playKit.kit.present, full ? 'full' : 'inline', key + ' present');

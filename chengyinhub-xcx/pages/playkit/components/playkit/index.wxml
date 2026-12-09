@@ -124,7 +124,7 @@
   attempt-id="{{kit.attemptId}}" reward-ceiling="{{kit.rewardCeiling}}"
   bind:start="onStart" bind:submit="onSubmit" bind:verdict="onVerdict" bind:close="onClose" />
 
-<cy-playkit-qa wx:elif="{{kit.type === 'qa'}}" inline="{{inline}}" audio-playing="{{kit.playing}}" audio-position="{{kit.position}}" audio-duration="{{kit.duration}}"
+<cy-playkit-qa wx:elif="{{kit.type === 'qa' && (inline || kit.mode !== 'shot')}}" inline="{{inline}}" audio-playing="{{kit.playing}}" audio-position="{{kit.position}}" audio-duration="{{kit.duration}}"
   session-id="{{kit.sessionId}}" node-id="{{kit.nodeId}}"
   show="{{show}}" mode="{{kit.mode}}" theme="{{kit.theme}}" title="{{kit.title}}"
   image-url="{{kit.imageUrl}}" image-alt="{{kit.imageAlt}}" reference-url="{{kit.referenceUrl}}" audio-url="{{kit.audioUrl}}" lead="{{kit.lead}}"
@@ -243,6 +243,15 @@
   photo-fail-seq="{{kit.photoFailSeq}}" photo-fail-kind="{{kit.photoFailKind}}" judging="{{kit.photoJudging}}"
   record-only="{{kit.recordOnly}}" text-confirmed="{{kit.textConfirmed}}"
   bind:shoot="onShoot" bind:resubmit="onResubmit" bind:textconfirm="onTextConfirm" bind:close="onClose" />
+
+<!-- kitsB r6(原型 games.js:qaShot(box, d, api) { KIT.photoCheck(box, d, api) }):拍照打卡盖在故事上时就是拍照审核那一屏取景层,
+     同一个组件、同一条 shoot → 上传 → 提交;判定仍是问答自己的(页面按 kit.type 分流,这里只换画面)。内嵌(作者预览等)仍走上面的问答屏(那一条的条件把「拍照档 + 不内嵌」让了出来,落到这里)。 -->
+<cy-playkit-photocheck wx:elif="{{kit.type === 'qa'}}"
+  show="{{show}}" title="{{kit.shotLead || kit.title}}" shot-note="{{kit.shotNote}}"
+  max-tries="{{kit.maxTries}}" tries="{{kit.attempts}}" passed="{{kit.passed}}"
+  last-reason="{{kit.passed ? '' : kit.feedback}}"
+  bind:shoot="onShoot" bind:close="onClose" />
+
 
 <cy-playkit-note wx:elif="{{kit.type === 'note'}}"
   show="{{show}}" title="{{kit.title}}" prompt="{{kit.prompt}}" max-length="{{kit.maxLength}}"
