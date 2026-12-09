@@ -51,7 +51,8 @@ function host(props = {}) {
   }
   return {component, stage, def, tasks, history, events, tick,
     tap() {component.onTap();},
-    measure(ms=250) {component.onTap();tick(1400);tick(ms);component.onTap();},
+    // 2026-12-09 AUDIT-GAMES:原型等 900–2700ms 变色(random=0 → 900);一轮读数停着的 900ms 不接点,到点自己回到等待
+    measure(ms=250) {if(component.data.phase==='idle'&&component._timer)tick(900);else component.onTap();tick(900);tick(ms);component.onTap();},
     interrupt(kind) {
       if(kind==='hide')def.pageLifetimes.hide.call(component);
       if(kind==='close')component.onClose();
@@ -68,8 +69,9 @@ const count = (h,name) => h.events.filter(e=>e.name===name).length;
 function phaseHost(phase) {
   const h=host();
   if(phase==='idle'||phase==='early')h.measure();
-  if(phase==='wait'||phase==='go'||phase==='early')h.tap();
-  if(phase==='go')h.tick(1400);
+  // 2026-12-09 AUDIT-GAMES:读数停着的 900ms 不接点,到点自己回到等待(原型 setTimeout(arm, 900))
+  if(phase==='early')h.tick(900); else if(phase==='wait'||phase==='go')h.tap();
+  if(phase==='go')h.tick(900);
   if(phase==='early')h.tap();
   // 2026-12-08 kitsB: 原型 api.bad('太早了'); arm() —— 抢跑后色块立刻回到等待,「太早了」写在结果行,不再有停留的 early 态
   assert.equal(h.component.data.phase,phase==='early'?'wait':phase);
@@ -94,15 +96,16 @@ for(const kind of ['hide','close','false']) test(`${kind}: original entry restar
   const h=phaseHost('idle'); const old=h.history.map(t=>t.fn); h.interrupt(kind);h.resume(kind);h.tap();
   assert.equal(count(h,'start'),2);assert.equal(h.component.data.phase,'wait');
   for(const fn of old)fn();assert.equal(h.component.data.phase,'wait');
-  h.tick(1400);h.tick(270);h.tap();h.measure(260);h.measure(280);
+  h.tick(900);h.tick(270);h.tap();h.measure(260);h.measure(280);
   const result=h.events.filter(e=>e.name==='submit');assert.equal(result.length,1);
   assert.deepEqual(Array.from(result[0].detail.times),[270,260,280]);
 });
 for(const rounds of [1,2,3,5]) test(`normal ${rounds} round session: units, exact local result, threshold and unchanged parent mapping`,()=>{
   const h=host({rounds,goalMs:250}); const values=Array.from({length:rounds},(_,i)=>260+i*10); if(rounds>1)values[rounds-1]=240;
   for(let i=0;i<rounds;i++) {
-    h.tap();assert.equal(h.component.data.unit,'');assert.equal(h.component.data.phase,'wait');
-    h.tick(1400);assert.equal(h.component.data.unit,'');h.tick(values[i]);h.tap();
+    if(i===0)h.tap(); else h.tick(900);   // 第二轮起不用点:读数停 900ms 后自己回到等待
+    assert.equal(h.component.data.unit,'');assert.equal(h.component.data.phase,'wait');
+    h.tick(900);assert.equal(h.component.data.unit,'');h.tick(values[i]);h.tap();
     assert.equal(h.component.data.unit,'毫秒');
     if(i<rounds-1)assert.match(h.component._sub,new RegExp(`${i+1}/${rounds}`));
   }
@@ -114,15 +117,15 @@ for(const rounds of [1,2,3,5]) test(`normal ${rounds} round session: units, exac
   assert.equal(count(h,'start'),1);h.tap();assert.equal(count(h,'submit'),1);
 });
 test('goalMs equality and strict below-human early rule retain existing decision',()=>{
-  const h=host({rounds:1,goalMs:120});h.tap();h.tick(1400);h.tick(119);h.tap();
+  const h=host({rounds:1,goalMs:120});h.tap();h.tick(900);h.tick(119);h.tap();
   // 2026-12-08 kitsB: 原型抢跑 = 结果行「太早了」+ 立刻重新等待
   assert.equal(h.component.data.phase,'wait');assert.equal(h.component.data.gres.t,'太早了');assert.equal(h.component.data.unit,'');assert.equal(count(h,'submit'),0);
-  h.tick(1400);h.tick(120);h.tap();assert.equal(h.events.find(e=>e.name==='submit').detail.passed,true);assert.equal(count(h,'start'),1);
+  h.tick(900);h.tick(120);h.tap();assert.equal(h.events.find(e=>e.name==='submit').detail.passed,true);assert.equal(count(h,'start'),1);
 });
 test('early tap invalidates its old green timer even after a fresh retry',()=>{
   // 2026-12-08 kitsB: 原型抢跑后立刻重新等待(新的一次随机等待),旧的那只变绿定时器必须作废
   const h=host();h.tap();const old=h.history[0].fn;h.tap();assert.equal(h.component.data.phase,'wait');assert.equal(h.component.data.gres.t,'太早了');assert.equal(h.component.data.unit,'');
-  old();assert.equal(h.component.data.phase,'wait');h.tap();old();assert.equal(h.component.data.phase,'wait');h.tick(1400);assert.equal(h.component.data.phase,'go');assert.equal(count(h,'start'),1);
+  old();assert.equal(h.component.data.phase,'wait');h.tap();old();assert.equal(h.component.data.phase,'wait');h.tick(900);assert.equal(h.component.data.phase,'go');assert.equal(count(h,'start'),1);
 });
 for(const kind of ['hide','close','false','detach']) test(`completed measurement ${kind} cannot submit again and clears retained captures`,()=>{
   const h=host({rounds:1});h.measure();h.interrupt(kind);
@@ -163,12 +166,12 @@ test('attemptId issued after this run starts is submitted; the stale one is not'
   const h=host({rounds:1,goalMs:400,attemptId:11});
   h.tap();assert.equal(count(h,'start'),1);
   h.component.data.attemptId=22;                 // START_CHALLENGE 回包刷新 kit.attemptId
-  h.tick(1400);h.tick(250);h.tap();
+  h.tick(900);h.tick(250);h.tap();
   const detail=h.events.find(e=>e.name==='submit').detail;
   assert.equal(detail.attemptId,22);
   assert.deepEqual(plain(serverPayload('reaction','submit',detail)),{roundsMs:[250],attemptId:22});
   const stale=host({rounds:1,goalMs:400,attemptId:11});
-  stale.tap();stale.tick(1400);stale.tick(250);stale.tap();
+  stale.tap();stale.tick(900);stale.tick(250);stale.tap();
   const legacy=stale.events.find(e=>e.name==='submit').detail;
   assert.equal('attemptId' in legacy,false,'开表时手里的旧号不随成绩交');
   assert.deepEqual(plain(serverPayload('reaction','submit',legacy)),{roundsMs:[250]});

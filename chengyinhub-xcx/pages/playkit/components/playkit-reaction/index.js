@@ -18,8 +18,9 @@
 //     (台面 self-result:stage.win 照常记判定 / 震一下 / 抛 verdict / 扫点阵波,只是不盖判定屏)。
 //   · 没达标(goalMs 是线上才有的规则,原型没有这一态)仍走台面的失败屏。
 
-const WAIT_MIN_MS = 1400;
-const WAIT_MAX_MS = 4200;
+// 原型 arm():900 + Math.random() * 1800 —— 等 0.9–2.7 秒变色
+const WAIT_MIN_MS = 900;
+const WAIT_MAX_MS = 2700;
 const MIN_HUMAN_MS = 120;      // 与后端 AdvancedGameRuntimeServiceImpl 同值
 const NEXT_MS = 900;           // 原型 setTimeout(arm, 900):一轮成绩 / 抢跑之后自动回到等待
 
@@ -96,7 +97,7 @@ Component({
 
     _stop() { if (this._timer) { clearTimeout(this._timer); this._timer = null; } },
 
-    /** 原型的 setTimeout(arm, 900):一轮读数停 900ms 后自动回到等待;期间点一下照旧直接开下一轮。 */
+    /** 原型的 setTimeout(arm, 900):一轮读数停 900ms 后自动回到等待;期间点了不算(见 onTap)。 */
     _later(phase) {
       const epoch = this._roundEpoch;
       this._stop();
@@ -154,7 +155,8 @@ Component({
       if (!this._active()) return;
       const phase = this.data.phase;
 
-      if (phase === 'idle') { this._arm(); return; }
+      // 一轮读数停着的那 900ms 不接点(原型 if (state !== 'go') return;到点自己回到等待)
+      if (phase === 'idle') { if (this._timer) return; this._arm(); return; }
 
       // 抢跑:这一轮作废,但不判整局输 —— 抢跑是操作失误,不是答错
       if (phase === 'wait') { this._early(); return; }
