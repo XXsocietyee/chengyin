@@ -6,10 +6,11 @@ const path = require('node:path')
 const js = fs.readFileSync(path.join(__dirname, '../../pages/index/index.js'), 'utf8')
 const wxml = fs.readFileSync(path.join(__dirname, '../../pages/index/index.wxml'), 'utf8')
 
-test('首页品牌 hero 铺满首屏视觉，推荐主题紧跟 Banner 且附近活动保持后继可达', () => {
-  // 2026-12-04:横幅几乎铺满,但底栏上方固定露出 96px,下一屏的标题始终在首屏可见(90% 在有底栏时一点都露不出)。
-  assert.match(js, /heroBannerH\s*=\s*homeHeroBannerHeight\(sys\)/,
-    'hero 高度由 homeHeroBannerHeight 统一算:全屏 - 底栏 - 露出区')
+test('首页每一块整整一屏，推荐主题紧跟首屏且附近活动保持后继可达', () => {
+  // 2026-12-08 业主首页改版(参考 Fotografiska):每一块 .hx-page 高 = 屏幕高,滑动停下约 1.5 秒贴到最近一块。
+  assert.match(js, /scrollH: Math\.round\(winH\)/)
+  assert.equal((wxml.match(/class="hx-page[^"]*"[^>]*style="height:\{\{scrollH\}\}px;"/g) || []).length, 7) // 首屏 + 推荐主题 + 附近活动 + 俱乐部 + 商家 + 发布 + 圣诞颂歌
+  assert.match(js, /HOME_SNAP_DELAY_MS = 1500/)
   assert.ok(wxml.indexOf('id="sec-reco"') > wxml.indexOf('id="sec-hero"'))
   assert.ok(wxml.indexOf('id="sec-reco"') < wxml.indexOf('id="sec-nearby"'))
 })
@@ -17,6 +18,8 @@ test('首页品牌 hero 铺满首屏视觉，推荐主题紧跟 Banner 且附近
 // 2026-09-02:首图换成纯展示的品牌封面后，role 与 label 都按 item.route 分叉——
 // 可点的仍念「打开 X」，不可点的念 X 本身而不是冒充按钮。两支都必须有名字。
 test('首页 hero 可点击项有可读名称，不能只靠图片暗示', () => {
-  assert.match(wxml, /<swiper-item[^>]*bindtap="onHeroBannerTap"[\s\S]*?aria-role="\{\{item\.route \? 'button' : 'img'\}\}"/)
-  assert.match(wxml, /aria-label="\{\{item\.route \? '打开' : ''\}\}\{\{item\.name \|\| '城瘾精选'\}\}"/)
+  // 2026-12-08 首页改版:首屏是文字菜单 + 两个大号入口,每一项都是带名字的按钮
+  assert.match(wxml, /class="hx-mi"[^>]*bindtap="onHomeMenuTap"[^>]*aria-role="button" aria-label="\{\{item\.zh\}\}"/)
+  assert.match(wxml, /class="hx-cta" bindtap="goRoam" aria-role="button" aria-label="开始探索"/)
+  assert.match(wxml, /class="hx-cta" bindtap="goTickets" aria-role="button" aria-label="我的票夹"/)
 })
