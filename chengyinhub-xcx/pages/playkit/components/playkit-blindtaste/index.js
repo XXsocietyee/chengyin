@@ -20,6 +20,7 @@ function startStage(selectedKey, locked) { return selectedKey || locked ? 2 : 0;
 Component({
   behaviors: [reducedMotionBehavior, gkInline],
   data: {
+    gres: null,   // 就地结果行(utils/gk-result.js):错「不是这一种」2.2s 淡;对 = 「继续」
     stepIcons: stepIcons('blindtaste'),
     stage: 0,           // 0 领小样 · 1 闭眼尝 · 2 作答
     chosenKey: '',      // F04 确认前选中的那一条(可以换)
@@ -55,7 +56,7 @@ Component({
       if (this._seenAttempts == null) this._seenAttempts = Number(this.data.attempts) || 0;
       if (selectedKey || locked) { clearCooldown(this); if (this.data.cooldownLeft) this.setData({ cooldownLeft: 0, cooldownPct: 0 }); }
       // 刚交完这一次、服务端认了:台面画一次彩色点阵波(原型 api.ok → ditherWave)
-      if (selectedKey && this.data.answering) { const st = this.selectComponent('#cy-play-stage'); gkResult.judge(this, false); }
+      if (selectedKey && this.data.answering) { const st = this.selectComponent('#cy-play-stage'); gkResult.judge(this, false); gkResult.ok(this, '', { quiet: true, silent: true }); }   // 原型 api.ok(…, true):就地一颗「继续」
       const stage = startStage(selectedKey, locked);
       if (stage === 2 || this._shownOnce !== true) {
         this._shownOnce = true;
@@ -71,6 +72,7 @@ Component({
       if (this.data.answering) this.setData({ answering: false });
       // 判错:台面过一次红色点阵波(原型 api.bad)
       const st = this.selectComponent('#cy-play-stage'); gkResult.judge(this, true);
+      gkResult.bad(this, '不是这一种', { quiet: true, silent: true });   // 原型 api.bad(d.badText || '不是这一种', true)
       startCooldown(this, this.data.mistakeCooldownSec);
     },
   },

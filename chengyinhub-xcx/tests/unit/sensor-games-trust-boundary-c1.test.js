@@ -127,14 +127,14 @@ function photoVerdict(fields) {
 test('拍照保底放行(passed && flagged)说「先算过」,不说「这张过了」,也不说已核验', () => {
   const data = photoVerdict({ passed: true, flagged: true, rewardCeiling: 'XP_BADGE_ONLY' })
   assert.equal(data.verdict, '机会用完了，这张先算过')
-  assert.notEqual(data.verdict, '这张过了')
+  assert.notEqual(data.verdict, '通过审核，照片收进证据卡')
   assert.equal(data.verifiedNote, '')
   assert.match(data.rewardNote, /只记探索值与徽章/)
 })
 
 test('视觉模型真判 PASS 才显示已核验；字段缺失时什么都不说', () => {
   const verified = photoVerdict({ passed: true, photoVerified: true, rewardCeiling: 'FULL' })
-  assert.equal(verified.verdict, '这张过了')
+  assert.equal(verified.verdict, '通过审核，照片收进证据卡')   // 2026-12-09 AUDIT-GAMES:原型 photoCheck api.ok 的那句
   assert.equal(verified.verifiedNote, '照片已核验')
   assert.equal(verified.rewardNote, '')
   const missing = photoVerdict({ passed: true })
