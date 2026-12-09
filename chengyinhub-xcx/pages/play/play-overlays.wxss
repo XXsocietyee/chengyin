@@ -24,40 +24,7 @@
 .cc-in{animation:floatUp var(--cy-motion-read-rise) cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--d,0) * var(--cy-motion-read-stagger) + var(--cy-motion-read-stagger))}
 .cc-sec{margin:0 32rpx 28rpx;padding:32rpx;border-radius:var(--cy-radius-xl);background:var(--cy-color-play-surface-subtle);box-shadow:inset 0 0 0 2rpx var(--cy-color-border-subtle)}
 .cc-h{margin-bottom:24rpx;font-size:var(--cy-type-label);font-weight:700;letter-spacing:.08em;color:var(--cy-color-text-secondary)}
-.cc-bar{height:12rpx;border-radius:var(--cy-radius-pill);background:var(--cy-color-play-accent-soft);overflow:hidden}
-.cc-bar__f{height:100%;border-radius:inherit;background:var(--cy-color-play-accent)}
-.cc-max{font-size:var(--cy-type-body);font-weight:500;color:var(--cy-color-text-tertiary);margin-left:4rpx}
 
-/* 角色卡 */
-.cc-hero{position:relative;height:754rpx;overflow:hidden}
-.cc-art{position:absolute;left:0;top:0;right:0;bottom:0;background:radial-gradient(120% 70% at 72% 62%,rgba(245,159,0,.16),rgba(245,159,0,0) 46%),linear-gradient(180deg,#1b2733 0%,#0e151d 54%,var(--cy-color-play-page) 100%)} /* ds-ok 角色头图装饰渐变(原型 cc-art) */
-.cc-fog{position:absolute;left:-30%;right:-30%;bottom:174rpx;height:230rpx;background:radial-gradient(50% 50% at 50% 50%,rgba(200,215,230,.16),rgba(200,215,230,0) 70%)} /* ds-ok 雾气装饰 */
-.cc-fog--2{bottom:288rpx;opacity:.7}
-.cc-fig{position:absolute;left:50%;bottom:134rpx;width:404rpx;height:525rpx;margin-left:-202rpx;animation:fade var(--cy-motion-read-rise) ease both}
-.cc-fig{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 260'%3E%3Cdefs%3E%3CradialGradient id='g' cx='50%' cy='50%' r='50%'%3E%3Cstop offset='0' stop-color='%23F59F00' stop-opacity='.6'/%3E%3Cstop offset='1' stop-color='%23F59F00' stop-opacity='0'/%3E%3C/radialGradient%3E%3C/defs%3E%3Ccircle cx='152' cy='172' r='50' fill='url(%23g)'/%3E%3Cpath d='M58 262 L64 134 C66 110 82 100 100 100 C118 100 134 110 136 134 L142 262 Z' fill='%2305080b'/%3E%3Cpath d='M84 104 L100 134 L116 104 L111 100 L100 120 L89 100 Z' fill='%23141c25'/%3E%3Cpath d='M134 128 C144 140 150 150 153 160 L146 163 C142 155 136 147 129 141 Z' fill='%2305080b'/%3E%3Cellipse cx='100' cy='80' rx='18' ry='21' fill='%2305080b'/%3E%3Cellipse cx='100' cy='63' rx='46' ry='8' fill='%2305080b'/%3E%3Cpath d='M75 63 C77 37 123 37 125 63 Z' fill='%2305080b'/%3E%3Crect x='143' y='161' width='17' height='23' rx='3' fill='%23F59F00'/%3E%3Crect x='146' y='165' width='11' height='15' rx='2' fill='%23FFD27A'/%3E%3Cpath d='M147 161 L151.5 153 L156 161' stroke='%2305080b' stroke-width='2' fill='none'/%3E%3C/svg%3E") center/contain no-repeat} /* ds-ok 角色剪影(原型 cc-fig SVG) */
-.cc-id{position:absolute;left:0;right:0;bottom:0;padding:0 40rpx 32rpx;text-align:center;background:linear-gradient(180deg,transparent,var(--cy-color-play-page) 62%)}
-.cc-name{display:block;margin-top:8rpx;font-size:var(--cy-type-display);font-weight:800;letter-spacing:.06em}
-.cc-attrs{display:flex;align-items:center;gap:24rpx}
-.cc-radar{flex:none;width:246rpx;height:246rpx}
-.cc-list{flex:1;min-width:0;display:flex;flex-direction:column;gap:20rpx}
-.cc-a__top{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:10rpx}
-.cc-a__n{font-size:var(--cy-type-label);color:var(--cy-color-text-secondary)}
-.cc-a__v{font-size:var(--cy-type-sheet-title);font-weight:800;line-height:1}
-.cc-traits{display:flex;flex-wrap:wrap;gap:20rpx}
-.cc-tr{width:calc(50% - 10rpx);box-sizing:border-box;display:flex;flex-direction:column;align-items:flex-start;gap:16rpx;padding:24rpx;border-radius:var(--cy-radius-lg);background:var(--cy-color-play-accent-soft)}
-.cc-tr__badge{width:66rpx;height:74rpx;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);background:linear-gradient(160deg,var(--cy-color-rare),#7a4e00);display:flex;align-items:center;justify-content:center;color:var(--cy-color-play-page)} /* ds-ok 特质徽章装饰渐变 */
-.cc-tr__n{display:block;font-size:var(--cy-type-body);font-weight:700}
-.cc-prog{display:flex;gap:24rpx}
-.cc-prog > view{flex:1;min-width:0}
-.cc-p__k{display:block;font-size:var(--cy-type-caption);color:var(--cy-color-text-tertiary)}
-.cc-p__v{display:block;margin:6rpx 0 12rpx;font-size:var(--cy-type-sheet-title);font-weight:800;line-height:1}
-.cc-pips{display:flex;gap:6rpx}
-.cc-pip{flex:1;height:12rpx;border-radius:var(--cy-radius-sm);background:var(--cy-color-play-accent-soft)}
-.cc-pip.on{background:var(--cy-color-play-accent)}
-.cc-clocks{display:flex;flex-wrap:wrap;gap:20rpx;margin-top:28rpx}
-.cc-clock{width:calc(50% - 10rpx);box-sizing:border-box;padding:20rpx;border-radius:var(--cy-radius-lg);background:var(--cy-color-play-accent-soft)}
-.cc-clock__n{display:block;font-size:var(--cy-type-label);font-weight:600}
-.cc-clock__v{display:block;margin:4rpx 0 10rpx;font-size:var(--cy-type-caption);color:var(--cy-color-text-tertiary)}
 
 /* 本局成绩 */
 .sc-hero{position:relative;padding:226rpx 40rpx 50rpx;text-align:center;overflow:hidden;background:radial-gradient(80% 60% at 50% 30%,rgba(245,159,0,.18),rgba(245,159,0,0) 70%),linear-gradient(180deg,#151b22,var(--cy-color-play-page))} /* ds-ok 结算头图装饰渐变 */
@@ -97,3 +64,26 @@
 .pov__x { transition: var(--cy-tr-press); }
 .sc-dispute { transition: var(--cy-tr-press); }
 .sc-rank__n { font-variant-numeric: tabular-nums; }
+
+/* 我的状态:原型 games.css .cc(居中弹窗 proto-pop 的插槽)。px×750/390。条色是原型三色,雷达数值形用外观主色。 */
+.ccp{margin-top:12rpx;text-align:left}
+.ccp__radar{position:relative;width:327rpx;height:327rpx;margin:0 auto 12rpx} /* ds-ok 原型 .cc__radar 170px */
+.ccp__g,.ccp__v{position:absolute;left:0;top:0;width:100%;height:100%}
+.ccp__v{background:var(--lk-a, var(--cy-color-play-accent));-webkit-mask-size:100% 100%;mask-size:100% 100%;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat} /* ds-ok 原型 .cc__radar .v:主色 .28 填 + 1.4 描边 */
+.ccp__l{position:absolute;transform:translate(-50%,-50%);font-size:22rpx;font-weight:600;line-height:1;white-space:nowrap;color:var(--lkp-mute, var(--cy-color-text-secondary))} /* ds-ok 原型 7/100 × 170px */
+.ccp__row{display:flex;align-items:center;gap:19rpx;min-height:73rpx} /* ds-ok 原型 .cc__row 38px / gap 10 */
+.ccp__ic{flex:none;width:35rpx;height:35rpx;background:currentColor;-webkit-mask:var(--ccp-ic) center/100% 100% no-repeat;mask:var(--ccp-ic) center/100% 100% no-repeat} /* ds-ok 原型 .cc__ic 18px */
+.ccp__n{flex:none;width:100rpx;font-size:27rpx;font-weight:600;line-height:1} /* ds-ok 原型 .cc__n 52px / 14px */
+.ccp__bar{flex:1;height:15rpx;border-radius:8rpx;background:rgba(127,127,127,.22);overflow:hidden} /* ds-ok 原型 .cc__bar 8px */
+.ccp__f{height:100%;border-radius:8rpx;background:var(--lkp-ink, var(--cy-color-text-primary));transform-origin:0 50%} /* ds-ok */
+.ccp__b{flex:none;min-width:96rpx;text-align:right;font-size:29rpx;font-weight:700;line-height:1;font-variant-numeric:tabular-nums} /* ds-ok 原型 b 15px */
+.ccp__m{font-size:23rpx;font-weight:500;color:var(--lkp-mute, var(--cy-color-text-secondary))} /* ds-ok 12px */
+.ccp__ic{--ccp-ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M13.5 2.5 5 13.5h5.5L9.5 21.5 19 10h-6z'/%3E%3C/svg%3E")}
+.ccp__row--hp{color:#FF453A}.ccp__row--hp .ccp__f{background:#FF453A} /* ds-ok 原型 hp */
+.ccp__row--sta{color:#FFD60A}.ccp__row--sta .ccp__f{background:#FFD60A} /* ds-ok 原型 sta */
+.ccp__row--luck{color:#34C759}.ccp__row--luck .ccp__f{background:#34C759} /* ds-ok 原型 luck */
+.ccp__facts{display:flex;gap:15rpx;margin:23rpx 0 19rpx} /* ds-ok 原型 .cc__facts gap 8 / 12 0 10 */
+.ccp__fact{flex:1;min-width:0;padding:19rpx 12rpx;border-radius:27rpx;background:rgba(127,127,127,.12);text-align:center;font-size:23rpx;line-height:1.3;color:var(--lkp-mute, var(--cy-color-text-secondary))} /* ds-ok 原型 div 10 6 / 圆角 14 / 12px */
+.ccp__fv{display:block;font-size:37rpx;font-weight:700;line-height:1.2;color:var(--lkp-ink, var(--cy-color-text-primary));font-variant-numeric:tabular-nums} /* ds-ok 原型 b 19px */
+.ccp__log{display:flex;flex-wrap:wrap;gap:12rpx}
+.ccp__chip{padding:10rpx 17rpx;border-radius:19rpx;background:rgba(127,127,127,.12);font-size:24rpx;line-height:1.3;color:var(--lkp-mute, var(--cy-color-text-secondary))} /* ds-ok 原型 .cc__log span */

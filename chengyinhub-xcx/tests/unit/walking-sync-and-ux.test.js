@@ -185,7 +185,8 @@ test('游玩页线索解锁、半高抽屉、实景参考图、扣放仪式与�
   assert.match(playWxml, /themeBag\.inventoryEnabled && \(themeBag\.capacity > 0 \|\| themeBag\.items\.length > 0\)/);
   // proto-1208 READ:有外观的主题顶栏只留一个背包入口(原型 storyHud),线索册钮只在老主题出
   assert.match(playWxml, /wx:if="\{\{themeBag\.clues\.length > 0 && !lookOn\}\}" bindtap="openClueDrawer"/);
-  assert.match(playWxml, /class="clue-drawer"/);
+  // proto/sheetsA-r7:线索册改成原型 cluesList 底部卡(list-sheet,壳同工具卡),不再是自绘半高抽屉
+  assert.match(playWxml, /<list-sheet wx:if="\{\{clueDrawer\.show\}\}" class="clue-drawer"/);
   assert.match(playWxml, /现场被围挡\/找不到？查看实景参考图继续/);
   assert.match(playWxml, /class="fd-ritual"/);
   assert.match(playWxml, /静默凝视 30 秒/);
@@ -354,7 +355,6 @@ test('Wave4: 底部悬浮坞已收纳至顶栏、户外浅底高对比与减弱�
   assert.doesNotMatch(playWxml, /class="play-dock"/);
   assert.match(playWxml, /class="corridor-cue"[^>]*top:calc\(\{\{chrome\.contentTop\}\}px \+ 148rpx\)/);
   assert.match(playWxss, /\.corridor-cue\{[^}]*z-index:var\(--cy-z-popover\)/);
-  assert.match(playWxss, /\.clue-drawer\{[^}]*z-index:var\(--cy-z-modal\)/);
   assert.match(playWxss, /\.fd-ritual\{[^}]*z-index:var\(--cy-z-toast\)/);
 
   assert.match(surfaceWxss, /#7B1212/);

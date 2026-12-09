@@ -4042,17 +4042,17 @@ Page({
   },
   // ---------- Wave2: 半高线索抽屉 / 走廊叙事 / 实景参考图 / 错答微冷却 / 30 秒扣放仪式 ----------
   // 2026-12-04:#47(9421a19c)撤掉底部悬浮操作坞,地图在左上角、线索册/提示收进顶栏;坞专用的 onDockMap / onDockHint 已无绑定,一并删除
+  /* 原型 stop.js cluesList:底部卡「本局线索 · 你已经知道的」,行 = 完成的站 + 收集到的线索(list-sheet);背包刷新回来再重排一次 */
   openClueDrawer() {
-    this.setData({ clueDrawer: { show: true } });
+    const rows = () => evidenceKit.clueRows(this.data.nodes, (this.data.themeBag || {}).clues);
+    this.setData({ sessionToolsOpen: false, clueDrawer: { show: true, rows: rows() } });
     if (this.data.themeBag && this.data.themeBag.sessionId && typeof this.refreshThemeBackpack === 'function') {
-      this.refreshThemeBackpack();
+      Promise.resolve(this.refreshThemeBackpack()).then(() => {
+        if (!this._playDisposed && this.data.clueDrawer && this.data.clueDrawer.show) this.setData({ 'clueDrawer.rows': rows() });
+      }).catch(() => {});
     }
   },
   closeClueDrawer() { this.setData({ 'clueDrawer.show': false }); },
-  openThemeBackpackFromClue() {
-    this.setData({ 'clueDrawer.show': false });
-    if (typeof this.openThemeBackpack === 'function') this.openThemeBackpack();
-  },
   openRemoteFallback() {
     const g = this.data.game || {};
     const raw = g.remoteFallbackImage || g.qImg || g.photo || '';

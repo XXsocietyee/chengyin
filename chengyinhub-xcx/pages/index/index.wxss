@@ -207,8 +207,9 @@ page {
 .hx { background: #000; } /* ds-ok */
 .hx-page { position: relative; overflow: hidden; background: #000; } /* ds-ok */
 .hx-fill { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
-.hx-hero-v { transition: opacity var(--cy-motion-celebrate) var(--cy-ease-out); }
-.hx-hero-v.is-out { opacity: 0; }
+.hx-hero-v { opacity: 0; transform: scale(1); transition: opacity 900ms var(--cy-ease-out); } /* ds-ok 段间交叉淡入 */
+.hx-hero-v.is-top { opacity: 1; }
+.hx-hero-v.is-zoom { transform: scale(1.12); transition: opacity 900ms var(--cy-ease-out), transform 9s linear; } /* ds-ok 每段慢推近 */
 .hx-off { position: absolute; left: -200vw; top: 0; width: 100vw; height: 100%; }
 .hx-shade { position: absolute; top: 0; right: 0; bottom: 0; left: 0; background: linear-gradient(90deg, rgba(0,0,0,.6), rgba(0,0,0,.15)); } /* ds-ok */
 .hx-shade--photo { background: linear-gradient(180deg, rgba(0,0,0,.55) 0%, rgba(0,0,0,0) 30%, rgba(0,0,0,.35) 55%, rgba(0,0,0,.85) 100%); } /* ds-ok */
@@ -218,7 +219,6 @@ page {
 .hx-en, .hx-brand, .hx-mi-en, .hx-cta-en { font-family: "DIN Condensed", "Oswald", "Arial Narrow", sans-serif; font-weight: 700; text-transform: uppercase; letter-spacing: .01em; }
 .hx-en { margin-top: 8rpx; font-size: 31rpx; line-height: 1; }
 .hx-label { position: absolute; left: 42rpx; right: 42rpx; top: 29.1%; display: flex; justify-content: space-between; align-items: baseline; font-size: 29rpx; color: rgba(255,255,255,.85); } /* ds-ok */
-.hx-link { font-weight: 700; color: #fff; min-height: 64rpx; } /* ds-ok */
 .hx-body { position: absolute; left: 0; right: 0; top: 33.4%; bottom: 15.9%; }
 .hx-rail { width: 100%; height: 100%; white-space: nowrap; }
 .hx-row { display: inline-flex; gap: 27rpx; padding: 0 42rpx; height: 100%; box-sizing: border-box; }
