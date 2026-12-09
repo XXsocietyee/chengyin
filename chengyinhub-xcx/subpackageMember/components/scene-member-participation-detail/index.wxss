@@ -1,6 +1,8 @@
 /* H12 参与详情卡样式沿用原页面,只去掉页面 chrome(nav-bar / page-title,顶部交给 scene-sheet)。
    面板底色由 .ss__panel 出,这里不重刷。 */
 :host { display: block; height: 100%; }
+/* cy-press-release: 松手回弹,见 press-release-coverage-contract */
+.cy-spr:not(.cy-pressed) { transition: var(--cy-tr-release); }
 .mci { width: 100%; min-height: 100%; box-sizing: border-box; }
 
 /* 根容器 flex column + 确定高度,是 cy-empty/cy-error 的 fill(flex:1)真正吃满"标题下方到

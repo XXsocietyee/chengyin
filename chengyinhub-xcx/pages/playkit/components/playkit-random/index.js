@@ -11,6 +11,7 @@
 //
 // 底色不给商家配,按卡池顺序轮转:颜色一放开,一副卡池里会出现十种不搭的组合。
 
+const { ms } = require('../../utils/motion-scale.js');   // 慢放钩子
 const FLIP_MS = 900;           // 与 wxss 里 .dk__card / .dk__face 的 .8s 过渡对齐,多 100ms 收尾
 const FAN = 3;                 // 扇面上最多摊几张(原型 d.cards.slice(0, 3))
 
@@ -57,6 +58,13 @@ Component({
        「已经抽到的是什么」。给了 items 这个玩法就没了 —— 抽之前就看得见。 */
     drawn: { type: Array, value: [] },
     drawCount: { type: Number, value: 0 },
+    // 抽牌请求确定失败(页面 +1):点中的那张放回去,能再点(原来卡在翻着的样子)
+    failureSeq: { type: Number, value: 0, observer(v) {
+      if (!v || !this._waiting) return;
+      this._waiting = false; this._tapped = null; this._pinFan = null;
+      this.setData({ picked: -1 });
+      this._layout();
+    } },
   },
   data: {
     /* ⚠️ 渲染用的列表必须换个键名。observer 监听 cards 又在里面写 cards
@@ -112,7 +120,8 @@ Component({
       // 回执里有翻开的牌:点中的那张翻过来;刚点的那一下等它翻完(0.9s)再给结果,重进页面直接给(不震)
       this._clear();
       const done = () => { this._flipTimer = null; this._settle(!waited); };
-      if (waited && !this.data.reducedMotion) this._flipTimer = setTimeout(done, FLIP_MS);
+      // 原型 setTimeout(…, 900) 从点下去那一刻算:回执路上用掉的时间扣掉
+      if (waited && !this.data.reducedMotion) this._flipTimer = setTimeout(done, Math.max(0, ms(FLIP_MS) - (Date.now() - (this._tapAt || 0))));
       else done();
     },
   },
@@ -159,6 +168,7 @@ Component({
          客户端挑的是位置不是内容。回执到了 observer 会按 drawn 重摆、翻面、给结果。 */
       if (card.opened === false) {
         this._waiting = true;
+        this._tapAt = Date.now();
         this._tapped = di;
         this._pinFan = (this.data.deck || []).map((c) => c.di);
         this.setData({ picked: di });
@@ -176,7 +186,7 @@ Component({
         this.triggerEvent('drawn', { index: di, title: card.title });
       };
       if (this.data.reducedMotion) open();
-      else this._flipTimer = setTimeout(open, FLIP_MS);
+      else this._flipTimer = setTimeout(open, ms(FLIP_MS));
     },
 
     /** 「再翻一张」:收起翻开的那张,回到扇面 */

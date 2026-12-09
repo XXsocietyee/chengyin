@@ -8,7 +8,7 @@
   <view class="item">
     <view class="item-pic">
       <view class="item-cat"><cy-tag variant="mono">{{item.mapPointLabel || '活动节点'}}</cy-tag></view>
-      <image wx:if="{{item.imgUrl}}" lazy-load="true" bindtap="goActivity" aria-role="button" aria-label="打开活动详情" data-id="{{item.id}}" src="{{item.imgUrl}}" mode="aspectFill"  hover-class="cy-pressed" hover-stay-time="80"/>
+      <image class="cy-spr" wx:if="{{item.imgUrl}}" lazy-load="true" bindtap="goActivity" aria-role="button" aria-label="打开活动详情" data-id="{{item.id}}" src="{{item.imgUrl}}" mode="aspectFill"  hover-class="cy-pressed" hover-stay-time="80"/>
       <view wx:else class="item-pic-ph"><cy-icon name="image" size="48" /></view>
       <view class="tags flex-ac">
         <cy-tag wx:for="{{item.sysCategoryList}}" wx:for-item="tag" wx:key="categoryName" variant="mono">{{tag.categoryName}}</cy-tag>
@@ -37,7 +37,7 @@
   <cy-loading-mask id="cy-loading" />
   <cy-modal-host id="cy-modal-host" />
 <view class="smap">
-  <map
+  <map class="cy-spr"
     id="myMap"
     style="width: 100%; height: 100%;"
     latitude="{{latitude}}"

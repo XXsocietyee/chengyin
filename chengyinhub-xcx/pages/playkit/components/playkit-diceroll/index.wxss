@@ -119,8 +119,10 @@
 .d20 { padding-bottom: calc(env(safe-area-inset-bottom) + var(--cy-space-8) + var(--cy-space-8)); overflow-y: auto; }
 /* 2026-12-08 kitsB:卡里(内嵌)不再给贴底按钮留位 —— 按钮顺排在内容后面,卡的内距在台面;题目两边让开右上角的种类角标 */
 .d20--card { padding-bottom: 0; overflow-y: visible; }
-.d20--card .d20__title { padding: 0 85rpx; }
+.d20--card .d20__kick, .d20--card .d20__title { padding: 0 85rpx; }
 .d20__content { display: flex; flex-direction: column; align-items: center; width: 100%; flex: none; margin: auto 0; text-align: center; }
+/* 原型 .d3-kick 600 13px/1.4 .06em mute(同 journey-check .jc__kick) */
+.d20__kick { font-size: var(--cy-type-label); font-weight: 600; line-height: 1.4; letter-spacing: .06em; color: var(--gk-mute, var(--sub)); }
 .d20__title { font-size: var(--cy-type-section-title); font-weight: 700; line-height: 1.4; color: var(--gk-ink, var(--ink)); }   /* 原型 .gk__t 18px/700 */
 /* 原型 .d3-meta:普通 / DC / 加值 一行,13px/500 mute,间距 6px 14px */
 .d20__meta { display: flex; flex-wrap: wrap; justify-content: center; gap: 12rpx 27rpx; margin-top: 15rpx; font-size: var(--cy-type-label); font-weight: 500; line-height: 1.4; color: var(--gk-mute, var(--sub)); font-variant-numeric: tabular-nums; }   /* ds-ok 原型 gap 6px 14px / margin-top 8px */
@@ -180,6 +182,10 @@
 .d20__verdict { margin-top: 4rpx; font-size: var(--cy-type-section-title); font-weight: 700; line-height: 1.3; }   /* ds-ok 原型 .d3-verdict 18px/700,margin-top 2px */
 .d20__verdict.is-ok { color: var(--cy-color-status-success); }
 .d20__verdict.is-no { color: var(--cy-color-status-danger); }
+/* 原型 finish → api.ok 那一句:成功绿、失败安静(故事照样继续) */
+.d20__settle { margin-top: var(--cy-space-2); font-size: var(--cy-type-body); font-weight: 600; line-height: 1.5; }
+.d20__settle.is-ok { color: var(--cy-color-status-success); }
+.d20__settle.is-no { color: var(--gk-mute, var(--sub)); }
 .d20__result { margin-top: var(--cy-space-3); font-size: var(--cy-type-body); line-height: 1.6; color: var(--gk-ink, var(--ink)); white-space: pre-wrap; overflow-wrap: anywhere; }
 
 /* 按住摇骰(原型 .d3-roll / .d3-charge):按钮里一条底色蓄力条 1.4s 线性涨满;松手回 0 不走过渡 */

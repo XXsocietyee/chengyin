@@ -8,6 +8,7 @@
 <cy-play-stage wx:if="{{mode === 'd20'}}" id="cy-play-stage" skin="qadark" show="{{show}}" back-label="退出" bind:back="onClose">
   <view class="g-col d20 {{inline ? 'd20--card' : ''}} {{reducedMotion ? 'pk--reduced' : ''}} {{land ? 'd20--land' : ''}} {{thud ? 'd20--thud' : ''}}">
     <view class="d20__content">
+      <view class="d20__kick pe pe--blur">检定 · 属性</view>
       <view class="d20__title pe pe--blur">{{kicker || 'D20 检定'}}</view>
       <view class="d20__meta pe pe--fade">
         <text>{{rollMode === 'advantage' ? '优势 · 取高' : (rollMode === 'disadvantage' ? '劣势 · 取低' : '普通')}}</text>
@@ -34,8 +35,10 @@
         <block wx:if="{{d20}}">
           <view class="d20__total">{{d20.total}}</view>
           <view class="d20__nat {{d20.crit ? 'is-crit' : ''}}" wx:if="{{d20.nat}}">{{d20.nat}}</view>
-          <view class="d20__line" aria-label="骰面 {{d20.face}}，加值 {{modifier}}，总数 {{d20.total}}，难度 {{d20.dc}}">骰面 <text class="d20__b">{{d20.face}}</text>{{d20.op}}加值 <text class="d20__b">{{d20.bonus}}</text> = <text class="d20__b">{{d20.total}}</text>{{d20.cmp}}DC <text class="d20__b">{{d20.dc}}</text></view>
+          <view class="d20__line" aria-label="骰面 {{d20.face}}，属性加值 {{modifier}}，总数 {{d20.total}}，难度 {{d20.dc}}">骰面 <text class="d20__b">{{d20.face}}</text>{{d20.op}}属性 <text class="d20__b">{{d20.bonus}}</text> = <text class="d20__b">{{d20.total}}</text>{{d20.cmp}}DC <text class="d20__b">{{d20.dc}}</text></view>
           <view class="d20__verdict {{d20.ok ? 'is-ok' : 'is-no'}}">{{d20.verdict}}</view>
+          <!-- 原型 D:334-336 finish:结算那一句;失败也照样「故事继续」 -->
+          <view class="d20__settle {{d20.ok ? 'is-ok' : 'is-no'}}">{{d20.settle}}</view>
           <view class="d20__result" wx:if="{{result.text}}">{{result.text}}</view>
         </block>
       </view>

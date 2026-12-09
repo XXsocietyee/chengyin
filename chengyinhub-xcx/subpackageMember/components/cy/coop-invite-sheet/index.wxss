@@ -1,3 +1,5 @@
+/* cy-press-release: 松手回弹,见 press-release-coverage-contract */
+.cy-spr:not(.cy-pressed) { transition: var(--cy-tr-release); }
 .invite-theme { --cy-page-x: 40rpx; --cy-sheet-body-margin-x: -40rpx; --cy-sheet-body-pad-x: 40rpx; --cy-sheet-heading-size: calc(var(--cy-type-label) * 2); --cy-comp-sheet-radius: calc(var(--cy-radius-md) + var(--cy-radius-lg)); }
 .invite { display: flex; flex-direction: column; gap: 40rpx; padding: 16rpx 0 0; color: var(--cy-color-text-primary); }
 .invite__target { font-size: var(--cy-type-card-title); line-height: 48rpx; font-weight: 700; }
