@@ -189,6 +189,7 @@ function methods(req) {
       const previous = this.data.themeBag;
       if (previous.sessionId === view.sessionId) { const ids = new Set((previous.events || []).map(e => e.id)); const added = (view.events || []).find(e => !ids.has(e.id)); if (added) toast(added.name || '获得新线索'); }
       const next = present(view, this.data.nodes);
+      if (previous.sessionId === view.sessionId) { const r = gainCard(previous, next); if (r) this.setData({ pReward: r }); }   // 原型 stats.js rewardCard
       if (previous.sessionId && previous.sessionId !== view.sessionId) this.setData({ themeRecoveryText: '', themeQuestReceiptText: '' });  // L02-094
       const sameRound = previous.sessionId === view.sessionId && previous.world && view.world && previous.world.round === view.world.round;
       const acceptKeys = sameRound && this._themePlanAcceptanceDirty ? this.data.themePlanAcceptKeys || [] : view.world && view.world.ownAcceptance && view.world.ownAcceptance.planKeys || [];
@@ -662,4 +663,15 @@ function methods(req) {
   };
   return bagMethods;
 }
-module.exports = { present, methods, data: Object.assign({}, trade.data, plans.data, { zeroHpView: null, zeroHpCountdown: '', zeroHpBusy: false, zeroHpError: '', zeroHpPermissionDenied: false, themeBag: { contents: [], items: [], clues: [], slots: [], pendingRows: [], actionRows: [], challengeNodes: [], planRows: [], tradeTargets: [], tradeRows: [], used: 0, capacity: 6, hpEnabled: false }, themeBackpackOpen: false, themeBackpackTab: 'items', themeBagTabs: [{ key: 'items', label: '物品' }, { key: 'clues', label: '线索' }, { key: 'game', label: '任务' }], themeCostChoice: null, themeRewardPreview: null, themePendingClaim: null, themeItemDetail: null, themeQuestChoice: null, themeBagBusy: false, themeBagUnknown: false, themeBagError: '', themeQuestReceiptText: '', readingBig: false }) };
+/* 原型 itemGive → rewardCard:新进背包的第一件物品(装下了 / 背包满了先放待领取) */
+function gainCard(prev, next) {
+  const had = new Set(((prev && prev.items) || []).concat((prev && prev.pendingRows) || []).map(i => String(i.id)));
+  const it = (next.items || []).find(i => !had.has(String(i.id)));
+  const wait = it ? null : (next.pendingRows || []).find(i => !had.has(String(i.id)));
+  const x = it || wait;
+  if (!x || !(prev.items || prev.pendingRows)) return null;
+  const name = x.name || '物品';
+  return { g: String(name).slice(0, 1), t: '获得 ' + name, s: it ? (it.effectText || '随身物资') + ' · 已装进背包' : '背包满了，先放在待领取', k: Date.now() };
+}
+
+module.exports = { gainCard, present, methods, data: Object.assign({}, trade.data, plans.data, { zeroHpView: null, zeroHpCountdown: '', zeroHpBusy: false, zeroHpError: '', zeroHpPermissionDenied: false, themeBag: { contents: [], items: [], clues: [], slots: [], pendingRows: [], actionRows: [], challengeNodes: [], planRows: [], tradeTargets: [], tradeRows: [], used: 0, capacity: 6, hpEnabled: false }, themeBackpackOpen: false, themeBackpackTab: 'items', themeBagTabs: [{ key: 'items', label: '物品' }, { key: 'clues', label: '线索' }, { key: 'game', label: '任务' }], themeCostChoice: null, themeRewardPreview: null, themePendingClaim: null, themeItemDetail: null, themeQuestChoice: null, themeBagBusy: false, themeBagUnknown: false, themeBagError: '', themeQuestReceiptText: '', readingBig: false }) };
