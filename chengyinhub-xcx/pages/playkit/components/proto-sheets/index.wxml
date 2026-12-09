@@ -14,7 +14,7 @@
       <text class="ps__h">{{v.stamps}}</text>
     </block>
     <block wx:else>
-      <view wx:if="{{v.rows.length}}" class="ps__list">
+      <view wx:if="{{v.hasRows}}" class="ps__list">
         <view class="ps__row" wx:for="{{v.rows}}" wx:key="index" aria-role="text" aria-label="{{item.t}}{{item.d ? '，' + item.d : ''}}{{item.r ? '，' + item.r : ''}}">
           <text class="ps__i">{{item.i}}</text>
           <view class="ps__b"><text class="ps__t">{{item.t}}</text><text wx:if="{{item.d}}" class="ps__d">{{item.d}}</text></view>

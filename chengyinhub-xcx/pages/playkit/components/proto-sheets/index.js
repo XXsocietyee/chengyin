@@ -76,6 +76,7 @@ Component({
         this.triggerEvent('close', {});
         return;
       }
+      v.hasRows = !!(v.rows && v.rows.length);   /* WXML 里不读 .length(视图层渲染为空、判为假,lead DevTools 实测),先在逻辑层算好 */
       this.setData({ on: kind, out: false, v, lk, rough: lk === 'paper' ? rough(1 + Math.floor(Math.random() * 1e9)) : '' });
       if (kind === 'share') this._qr(page, seq);
     },

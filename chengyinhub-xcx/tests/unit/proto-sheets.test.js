@@ -72,6 +72,7 @@ test('卡壳与工具卡、背包同一个 proto-pop/sheet;页面工具行接到
   const sheets = fs.readFileSync(path.join(root, 'pages/playkit/components/proto-sheets/index.wxml'), 'utf8');
   assert.match(sheets, /aria-label="好的"/);
   assert.match(sheets, /catchtap="onPref"/);
+  assert.ok(!/\.length/.test(sheets), 'WXML 不读 .length:视图层渲染为空(lead DevTools 实测),计数和布尔先在 JS 算好');
 });
 
 test('rewardCard:新进背包的物品出「获得 X」小卡;背包满了说先放在待领取;没有新东西不出', () => {
