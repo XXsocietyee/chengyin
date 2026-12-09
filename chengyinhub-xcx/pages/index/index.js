@@ -217,10 +217,10 @@ function clearHomePageTimers(page) {
     page._snapReleaseTimer = null;
   }
   page._isSnapping = false;
-  if (page._canvasFrame && page._canvasNode) {
-    page._canvasNode.cancelAnimationFrame(page._canvasFrame);
-  }
-  page._canvasFrame = null;
+  if (page._confTimer) clearTimeout(page._confTimer);
+  if (page._pacTimer) clearInterval(page._pacTimer);
+  page._confTimer = null;
+  page._pacTimer = null;
   if (page._splashTimer) {
     clearTimeout(page._splashTimer);
     page._splashTimer = null;
@@ -388,6 +388,14 @@ Page({
     xmasDots: [0].concat(homeXmas.CITIES.map((c) => c.id)),
     xmasPage: 0,
     knitSrc: '',
+    homeArtDone: false,
+    confDots: [],
+    confOn: false,
+    pacBase: '',
+    pacSprites: [],
+    pacDots: homeXmas.PAC_DOTS,
+    pacStep: -1,
+    pacAt: '',
     snapScrollTop: 0,
     reducedMotion: false,  // 读玩家路径共享的动效偏好;true 时 hero 入场不播
     recoHero: null,
@@ -487,7 +495,7 @@ Page({
     that._layoutChrome();   // 胶囊对齐 + 分屏高度(同步,首屏即正确)
     that.setData({ reducedMotion: readReducedMotion() });
     that._initHeroVideo();
-    // 圣诞期:每天第一次冷启动播开屏;减弱动态时不播视频,只闪一下海报就进首页。
+    // 圣诞期每天首次冷启动播开屏
     if (XMAS_ON && onceToday('home_xmas_splash_day')) {
       that.setData({ splashOn: true, splashIdx: 0, splashVideo: !that.data.reducedMotion });
       if (that.data.reducedMotion) that._splashTimer = setTimeout(() => that.endSplash(), 1000);
@@ -684,12 +692,12 @@ Page({
 
   onShow() {
     this.setData({ fontScaleStyle: readPageStyle(), heroVisible: true });
-    this._startHomeCanvases();
     // L10-002:切回首页不是定位动作。只有离开时定位请求仍在途，才续读同意并取城市；城市只是问候。
     const resumeHomeLocation = this._resumeHomeLocation === true;
     const resumeOpts = this._locationResumeOpts;
     const locationEpochAtShow = this._locationEpoch || 0;
     this._homeLocationHidden = false;
+    this._startHomeCanvases();
     wx.hideTabBar();
 
     const that = this;
@@ -809,6 +817,7 @@ Page({
    */
   onUnload() {
     this._unloaded = true;
+    (this._artObs || []).forEach((ob) => ob.disconnect());
     if (this._offIdentity) { this._offIdentity(); this._offIdentity = null; }
     this._locationEpoch = (this._locationEpoch || 0) + 1;
     this._locationRequestInFlight = false;
@@ -1034,7 +1043,7 @@ Page({
     }
   },
 
-  // 首页整屏磁吸(2026-12-08):每一块 .hx-page 都是一屏;滑动停下约 1.5 秒后贴到最近一块;滑入下方 Feed 后不回吸。
+  // 整屏磁吸:停下 1.5 秒贴最近一块 .hx-page,Feed 不吸
   _scheduleHomeSnap(scrollTop) {
     if (this._snapTimer) clearTimeout(this._snapTimer);
     this._snapTimer = setTimeout(() => {
@@ -1077,7 +1086,7 @@ Page({
     }, HOME_SNAP_DELAY_MS);
   },
 
-  // ========== 2026-12-08 首页改版:菜单 / 入口 / 圣诞 ==========
+  // 2026-12-08 首页改版
   noop() {},
 
   // 首屏菜单:滚到对应整页;Mistwalk(非圣诞期)切漫游 tab
@@ -1142,62 +1151,94 @@ Page({
     this._scrollToSection('sec-xmas');
   },
 
-  // 三块 canvas:发布页彩色圆点拼字、圣诞颂歌针织底(画一次)、像素吃豆人。只在页面可见时逐帧画。
+  // 屏外 canvas 依次画点阵/吃豆人/针织底,导出成图后移除;动画都是 view
   _startHomeCanvases() {
-    if (this._unloaded || this.data.splashOn || typeof wx.createSelectorQuery !== 'function') return;
+    if (this._unloaded || this.data.splashOn) return;
+    this._watchHomeArt();
+    if (this._homeArtBusy || this.data.homeArtDone || typeof wx.createSelectorQuery !== 'function') return;
+    this._homeArtBusy = true;
     const sys = wx.getWindowInfo ? wx.getWindowInfo() : wx.getSystemInfoSync();
-    const dpr = Math.min(sys.pixelRatio || 2, 2); // 针织底每针都是渐变椭圆,封顶 2 倍免得首帧卡
-    this._rpx = (sys.windowWidth || 375) / 750;
+    const dpr = Math.min(sys.pixelRatio || 2, 2);
     const query = wx.createSelectorQuery().in(this);
-    query.select('#hxConfetti').fields({ node: true, size: true });
-    query.select('#hxKnit').fields({ node: true, size: true });
-    query.select('#hxPac').fields({ node: true, size: true });
+    query.select('#hxOff').fields({ node: true, size: true });
+    query.select('#sec-pub .hx-kt').boundingClientRect();
+    query.select('.hx-xc--pac').boundingClientRect();
     query.exec((res) => {
-      if (this._unloaded || this._homeLocationHidden || !res) return;
-      const setup = (r) => {
-        if (!r || !r.node || !r.width) return null;
-        const c = r.node;
-        c.width = Math.round(r.width * dpr);
-        c.height = Math.round(r.height * dpr);
-        const ctx = c.getContext('2d');
-        return { c, ctx, w: c.width, h: c.height };
-      };
-      const conf = setup(res[0]);
-      const knit = this._knitDrawn ? null : setup(res[1]); // 重设 width 会清空画布:只画一次
-      const pac = setup(res[2]);
-      if (knit && !this._knitDrawn) {
-        knit.ctx.scale(dpr, dpr);
-        homeXmas.drawKnit(knit.ctx, knit.w / dpr, knit.h / dpr);
-        this._knitDrawn = true;
-        wx.canvasToTempFilePath({
-          canvas: knit.c, fileType: 'jpg', quality: 0.9,
-          success: (r) => { if (!this._unloaded) this.setData({ knitSrc: r.tempFilePath }); },
-          fail: () => { this._knitDrawn = false; },
-        });
+      const off = res && res[0];
+      if (this._unloaded || !off || !off.node) { this._homeArtBusy = false; return; }
+      const c = off.node;
+      const ctx = c.getContext('2d');
+      const size = (w, h) => { c.width = Math.max(1, Math.round(w)); c.height = Math.max(1, Math.round(h)); };
+      const save = (type) => new Promise((ok) => wx.canvasToTempFilePath({
+        canvas: c, fileType: type, quality: 0.9,
+        success: (r) => ok(r.tempFilePath), fail: () => ok(''),
+      }));
+      const out = {};
+      const kt = res[1];
+      if (kt && kt.width) {
+        size(kt.width * dpr, kt.height * dpr);
+        const pts = homeXmas.sampleText(ctx, c.width, c.height, ['城市', '主题'], Math.round(c.width / 40));
+        out.confDots = homeXmas.confettiDots(pts.map((q) => [q[0] / dpr, q[1] / dpr]), kt.width, kt.height);
       }
-      const loops = [];
-      if (conf) {
-        const pts = homeXmas.sampleText(conf.ctx, conf.w, conf.h, ['城市', '主题'], Math.round(conf.w / 46));
-        loops.push(homeXmas.confetti(conf.ctx, conf.w, conf.h, pts));
+      const pacCard = this.data.xmasOn && res[2];
+      const s = pacCard && pacCard.width ? Math.ceil(pacCard.width * dpr / homeXmas.PAC_W) : 0;
+      let chain = Promise.resolve();
+      if (s) {
+        chain = chain
+          .then(() => { size(homeXmas.PAC_W * s, homeXmas.PAC_H * s); homeXmas.drawPacBase(ctx, s); return save('png'); })
+          .then((src) => { out.pacBase = src; size(7 * s, 7 * s); homeXmas.drawPacSprite(ctx, s, 0, 0, 0); return save('png'); })
+          .then((src) => { out.pacSprites = [src]; size(7 * s, 7 * s); homeXmas.drawPacSprite(ctx, s, 1, 0, 0); return save('png'); })
+          .then((src) => { out.pacSprites.push(src); });
       }
-      if (pac) {
-        pac.ctx.imageSmoothingEnabled = false;
-        loops.push(homeXmas.pacTree(pac.ctx, pac.w / 96));
+      if (this.data.xmasOn) {
+        chain = chain.then(() => {
+          size(off.width * dpr, off.height * dpr);
+          ctx.scale(dpr, dpr);
+          homeXmas.drawKnit(ctx, off.width, off.height);
+          return save('jpg');
+        }).then((src) => { out.knitSrc = src; });
       }
-      const node = (conf || pac || {}).c;
-      if (!loops.length || !node) return;
-      if (this._canvasFrame && this._canvasNode) this._canvasNode.cancelAnimationFrame(this._canvasFrame);
-      this._canvasNode = node;
-      const still = this.data.reducedMotion;
-      const t0 = Date.now();
-      const frame = () => {
-        if (this._unloaded || this._homeLocationHidden) { this._canvasFrame = null; return; }
-        const t = Date.now() - t0;
-        loops.forEach((draw) => draw(t, still));
-        if (!still) this._canvasFrame = node.requestAnimationFrame(frame);
-      };
-      frame();
+      chain.then(() => {
+        this._homeArtBusy = false;
+        if (this._unloaded) return;
+        this.setData({
+          homeArtDone: true, confDots: out.confDots || [], pacBase: out.pacBase || '',
+          pacSprites: out.pacSprites || [], knitSrc: out.knitSrc || '',
+        }, () => this._homeArtTick());
+      });
     });
+  },
+
+  _watchHomeArt() {
+    if (this._artObs || typeof this.createIntersectionObserver !== 'function') return;
+    this._artObs = [['#sec-pub', '_pubVis'], ['#sec-xmas', '_xmasVis']].map((pair) => {
+      const ob = this.createIntersectionObserver();
+      ob.relativeToViewport().observe(pair[0], (r) => { this[pair[1]] = r.intersectionRatio > 0; this._homeArtTick(); });
+      return ob;
+    });
+  },
+
+  _homeArtTick() {
+    if (this._unloaded || this._homeLocationHidden || !this.data.homeArtDone) return;
+    if (this.data.reducedMotion) {
+      if (!this.data.confOn) this.setData({ confOn: true });
+      return;
+    }
+    if (this._pubVis && !this._confTimer) {
+      const flip = () => {
+        const on = !this.data.confOn;
+        this.setData({ confOn: on });
+        this._confTimer = this._pubVis && !this._homeLocationHidden ? setTimeout(flip, on ? 3600 : 1600) : null;
+      };
+      this._confTimer = setTimeout(flip, 60);
+    }
+    if (this._xmasVis && !this._pacTimer && this.data.pacBase) {
+      this._pacTimer = setInterval(() => {
+        if (!this._xmasVis || this._homeLocationHidden) { clearInterval(this._pacTimer); this._pacTimer = null; return; }
+        const step = (this.data.pacStep + 1) % homeXmas.PAC_STEPS;
+        this.setData({ pacStep: step, pacAt: homeXmas.pacStyle(step) });
+      }, 140);
+    }
   },
 
   // 滚动容器触底 → feed 分页加载

@@ -1,12 +1,9 @@
-// 2026-12-08 首页改版(业主拍板,参考 Fotografiska 小程序):圣诞期开屏短片 / 圣诞弹窗 / 圣诞颂歌横滑城市卡 / 飘雪,
-// 以及「发布你的城市主题」彩色圆点拼字、圣诞颂歌红毛衣针织底、像素吃豆人圣诞树三块 canvas 画法。
-// 短片与海报走服务端静态目录(不进主包);没传上去时 binderror 退回纯色。
+// 2026-12-08 首页改版:圣诞开屏/弹窗/城市卡/雪,发布页圆点拼字,针织底,吃豆人树。原生 canvas 滚动会错位,图案只在屏外画一次导出成图。
 const config = require('../config.js');
 
 const XMAS_BASE = config.baseImgUrl + 'home-banners/xmas/';
 const OSS = 'https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/xfer-20261207/xmas/img/';
 
-// 业主默认项:12.20—12.26 上线,12.27 起自动换回日常版。开发版 / 体验版始终打开,便于验收。
 const XMAS_FROM = '2026-12-20';
 const XMAS_TO = '2026-12-26';
 
@@ -21,10 +18,8 @@ function isXmasOn(now, envVersion) {
   return day >= XMAS_FROM && day <= XMAS_TO;
 }
 
-// 开屏只用 4 段,一段一页。
 const CLIPS = [1, 2, 3, 4].map((n) => ({ src: XMAS_BASE + 'v' + n + '.mp4', poster: XMAS_BASE + 'p' + n + '.jpg' }));
 
-// 与 subpackageJourney/data/xmas-tree-hunt.js 同源(城市 id / 名称 / 树数 / 介绍 / 出发时间 / 封面);主包不能 require 分包数据,这里只放卡片要显示的字段。
 const CITIES = [
   ['sh', '上海', 18, '梧桐小马路到外滩江边，大树小店一路收集', '16:00 出发，蓝调时刻亮灯'],
   ['hk', '香港', 22, '冬日小镇三区连灯，维港边一路收集大树', '17:00 出发，18:00 亮灯后看光影秀'],
@@ -41,7 +36,6 @@ const CITIES = [
 
 const TREE_TOTAL = CITIES.reduce((s, c) => s + c.trees, 0);
 
-// 雪:纯装饰层(pointer-events:none),只在圣诞期且未开「减弱动态」时渲染。
 function snowFlakes(n) {
   const out = [];
   for (let i = 0; i < n; i++) {
@@ -50,9 +44,7 @@ function snowFlakes(n) {
   return out;
 }
 
-// ---------- canvas 画法(参数 ctx 为 2d context,w/h 为逻辑像素) ----------
 
-// 红色毛衣针织底:每针 V 形两瓣,带明暗;米白雪花 / 驯鹿 / 圣诞树花纹带。画一次,不循环。
 function drawKnit(ctx, w, h) {
   const S = 6;
   ctx.fillStyle = '#5E0A10';
@@ -93,69 +85,55 @@ function drawKnit(ctx, w, h) {
   }
 }
 
-// 像素吃豆人圣诞树:在 96×112 的格子上画,外层按整数倍放大,保持像素感。返回每帧调用的 draw(t)。
-const PAC = [
+const PAC_W = 96;
+const PAC_H = 112;
+const PAC_ROWS = [];
+for (let r = 0; r < 8; r++) {
+  const n = 2 + r * 2; const xs = [];
+  for (let i = 0; i < n; i++) xs.push(Math.round(PAC_W / 2 + (i - (n - 1) / 2) * 5));
+  PAC_ROWS.push({ y: 22 + r * 10, xs });
+}
+const PAC_PATH = [];
+PAC_ROWS.forEach((rw, r) => (r % 2 ? rw.xs.slice().reverse() : rw.xs).forEach((x) => PAC_PATH.push([x, rw.y, r % 2 ? -1 : 1])));
+const PAC_STEPS = PAC_PATH.length + 10;
+const pctX = (v) => (v / PAC_W * 100).toFixed(3) + '%';
+const pctY = (v) => (v / PAC_H * 100).toFixed(3) + '%';
+const PAC_DOTS = PAC_PATH.map((p, i) => {
+  const big = i % 9 === 4; const k = big ? 1 : 0; const z = big ? 3 : 2;
+  return { big, s: 'left:' + pctX(p[0] - k) + ';top:' + pctY(p[1] - k) + ';width:' + pctX(z) + ';height:' + pctY(z) + ';' };
+});
+const PAC_SPRITE = [
   ['..xxx..', '.xxxxx.', 'xxxx...', 'xxx....', 'xxxx...', '.xxxxx.', '..xxx..'],
   ['..xxx..', '.xxxxx.', 'xxxxxxx', 'xxxxxxx', 'xxxxxxx', '.xxxxx.', '..xxx..'],
 ];
-function pacTree(ctx, scale) {
-  const W = 96;
-  const rows = [];
-  for (let r = 0; r < 8; r++) {
-    const n = 2 + r * 2; const y = 22 + r * 10; const xs = [];
-    for (let i = 0; i < n; i++) xs.push(Math.round(W / 2 + (i - (n - 1) / 2) * 5));
-    rows.push({ y, xs });
-  }
-  const path = [];
-  rows.forEach((rw, r) => (r % 2 ? rw.xs.slice().reverse() : rw.xs).forEach((x) => path.push([x, rw.y, r % 2 ? -1 : 1])));
-  const px = (x, y, w, h, col) => { ctx.fillStyle = col; ctx.fillRect(x * scale, y * scale, w * scale, h * scale); };
-  return function draw(t, still) {
-    const step = still ? -1 : Math.floor(t / 140) % (path.length + 10);
-    px(0, 0, W, 112, '#000');
-    rows.forEach((rw, r) => { if (r % 2 === 1) px(rw.xs[0] - 3, rw.y + 5, rw.xs[rw.xs.length - 1] - rw.xs[0] + 7, 1, '#1FA34A'); });
-    px(W / 2 - 1, 102, 3, 6, '#1FA34A');
-    [[0, -2], [-1, -1], [0, -1], [1, -1], [-2, 0], [-1, 0], [0, 0], [1, 0], [2, 0], [-1, 1], [1, 1]].forEach((q) => px(W / 2 + q[0], 12 + q[1], 1, 1, '#FFD23F'));
-    path.forEach((p, i) => {
-      if (i <= step) return;
-      const big = i % 9 === 4;
-      px(p[0] - (big ? 1 : 0), p[1] - (big ? 1 : 0), big ? 3 : 2, big ? 3 : 2, big ? '#FF6A1F' : '#F4D6B0');
-    });
-    if (step >= 0 && step < path.length) {
-      const p = path[step];
-      PAC[Math.floor(t / 160) % 2].forEach((row, r) => row.split('').forEach((ch, k) => {
-        if (ch === 'x') px(p[0] + (p[2] < 0 ? 6 - k : k) - 3, p[1] + r - 3, 1, 1, '#FFE600');
-      }));
-    }
-  };
+function drawPacBase(ctx, s) {
+  const px = (x, y, w, h, col) => { ctx.fillStyle = col; ctx.fillRect(x * s, y * s, w * s, h * s); };
+  px(0, 0, PAC_W, PAC_H, '#000');
+  PAC_ROWS.forEach((rw, r) => { if (r % 2 === 1) px(rw.xs[0] - 3, rw.y + 5, rw.xs[rw.xs.length - 1] - rw.xs[0] + 7, 1, '#1FA34A'); });
+  px(PAC_W / 2 - 1, 102, 3, 6, '#1FA34A');
+  [[0, -2], [-1, -1], [0, -1], [1, -1], [-2, 0], [-1, 0], [0, 0], [1, 0], [2, 0], [-1, 1], [1, 1]].forEach((q) => px(PAC_W / 2 + q[0], 12 + q[1], 1, 1, '#FFD23F'));
+}
+function drawPacSprite(ctx, s, mouth, ox, oy) {
+  ctx.fillStyle = '#FFE600';
+  PAC_SPRITE[mouth].forEach((row, r) => row.split('').forEach((ch, k) => { if (ch === 'x') ctx.fillRect(ox + k * s, oy + r * s, s, s); }));
+}
+function pacStyle(step) {
+  const p = PAC_PATH[step];
+  if (!p) return '';
+  return 'left:' + pctX(p[0] - 3) + ';top:' + pctY(p[1] - 3) + ';width:' + pctX(7) + ';height:' + pctY(7) + ';' + (p[2] < 0 ? 'transform:scaleX(-1);' : '');
 }
 
-// 「城市主题」彩色圆点拼字(参考 Typeflow):点阵取自离屏文字,圆点从四散聚成字,停 1.6 秒再散,循环。
 const DOT_COLORS = ['#1E6BFF', '#FF6A1F', '#FFD23F', '#F6A6C8', '#0E8A3A', '#FFFFFF', '#A8CCF0'];
-function confetti(ctx, w, h, sample) {
-  const pts = sample || [];
-  const dots = pts.map((p) => ({
-    tx: p[0], ty: p[1], sx: Math.random() * w, sy: Math.random() * h,
-    r: w / 70 + Math.random() * (w / 110), c: DOT_COLORS[(Math.random() * DOT_COLORS.length) | 0], d: Math.random() * 0.35,
-  }));
-  const ease = (t) => 1 - Math.pow(1 - t, 3);
-  return function draw(t, still) {
-    const T = (t / 1000) % 5.2;
-    ctx.fillStyle = '#000';
-    ctx.fillRect(0, 0, w, h);
-    dots.forEach((p) => {
-      let k;
-      if (still || (T >= 2 && T < 3.6)) k = 1;
-      else if (T < 2) k = ease(Math.max(0, Math.min(1, (T - p.d) / 1.5)));
-      else k = 1 - ease(Math.max(0, Math.min(1, (T - 3.6 - p.d) / 1.2)));
-      ctx.beginPath();
-      ctx.arc(p.sx + (p.tx - p.sx) * k, p.sy + (p.ty - p.sy) * k, p.r, 0, Math.PI * 2);
-      ctx.fillStyle = p.c;
-      ctx.fill();
-    });
-  };
+function confettiDots(pts, w, h) {
+  return pts.map((p) => {
+    const d = w / 35 + Math.random() * (w / 55);
+    const sx = Math.random() * w; const sy = Math.random() * h;
+    return 'left:' + (p[0] - d / 2).toFixed(1) + 'px;top:' + (p[1] - d / 2).toFixed(1) + 'px;width:' + d.toFixed(1) + 'px;height:' + d.toFixed(1)
+      + 'px;background:' + DOT_COLORS[(Math.random() * DOT_COLORS.length) | 0] + ';--dx:' + (sx - p[0]).toFixed(1) + 'px;--dy:' + (sy - p[1]).toFixed(1)
+      + 'px;transition-delay:' + (Math.random() * 0.35).toFixed(2) + 's;';
+  });
 }
 
-// 在同一块 canvas 上先写字取点阵:返回文字覆盖到的格点坐标。
 function sampleText(ctx, w, h, lines, step) {
   ctx.clearRect(0, 0, w, h);
   ctx.fillStyle = '#000';
@@ -174,4 +152,7 @@ function sampleText(ctx, w, h, lines, step) {
   return pts;
 }
 
-module.exports = { isXmasOn, CLIPS, CITIES, TREE_TOTAL, snowFlakes, drawKnit, pacTree, confetti, sampleText, XMAS_FROM, XMAS_TO };
+module.exports = {
+  isXmasOn, CLIPS, CITIES, TREE_TOTAL, snowFlakes, drawKnit, sampleText, confettiDots,
+  PAC_W, PAC_H, PAC_DOTS, PAC_STEPS, drawPacBase, drawPacSprite, pacStyle, XMAS_FROM, XMAS_TO,
+};

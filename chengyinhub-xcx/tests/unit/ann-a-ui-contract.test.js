@@ -59,8 +59,8 @@ test('A01：首页首屏只留头像入口，城市行在首屏左下，城市�
 
 test('A01 negative control：把旧城市事件卡注入首页必须判红', () => {
   const source = read('pages/index/index.wxml')
-  // 2026-10-27 P-08 删掉了「继续探索」卡，注入锚点改到紧随其后的「附近活动」注释。
-  const mutated = source.replace('<!-- 附近活动', '<view class="v3-city-events">城市事件</view>\n      <!-- 附近活动')
+  // 注入锚点:「附近活动」整页(2026-12-08 改版后按 id 定位,不靠注释)。
+  const mutated = source.replace('<view id="sec-nearby"', '<view class="v3-city-events">城市事件</view>\n      <view id="sec-nearby"')
   assert.notEqual(mutated, source)
   assert.throws(() => assertHomeChrome(mutated), /v3-city-events/)
 })
