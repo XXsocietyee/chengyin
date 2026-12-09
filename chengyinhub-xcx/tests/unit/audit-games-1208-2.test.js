@@ -51,8 +51,8 @@ test('指认:嫌疑人 / 线索数在 JS 里算好;点遮罩收起两种弹层(�
   def.observers.clues.call(inst, [{ id: 'c1', name: '线索' }]);
   assert.equal(inst.data.pinCount, 1);
   const wxml = read(KIT + 'playkit-accusation/index.wxml');
-  assert.match(wxml, /class="ac-cf__mask" bindtap="onConfirmCancel" aria-role="button" aria-label="再想想"/);
-  assert.match(wxml, /class="ac-cf__mask" bindtap="onCloseClue" aria-role="button" aria-label="收起线索"/);
+  assert.match(wxml, /class="ac-cf__mask ac-scrim" bindtap="onConfirmCancel" hover-class="none" aria-role="button" aria-label="再想想"/);
+  assert.match(wxml, /class="ac-cf__mask ac-scrim" bindtap="onCloseClue" hover-class="none" aria-role="button" aria-label="收起线索"/);
 });
 
 test('留言:交上去的是去掉首尾空格的那句(原型 ta.value.trim())', () => {

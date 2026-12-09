@@ -77,7 +77,7 @@
 
   <!-- 确认:居中弹窗(原型 pop-accuse),「确认指认」才交原 SUBMIT_QA 的 optionId;「再想想」关掉 -->
   <view class="ac-cf {{cfOn ? 'is-on' : ''}}" wx:if="{{confirmOpen}}" catchtouchmove="noop">
-    <view class="ac-cf__mask" bindtap="onConfirmCancel" aria-role="button" aria-label="再想想"></view>
+    <view class="ac-cf__mask ac-scrim" bindtap="onConfirmCancel" hover-class="none" aria-role="button" aria-label="再想想"></view>
     <view class="ac-cf__panel" aria-role="dialog" aria-label="{{confirmText}}">
       <view class="ac-cf__ava" aria-hidden="true">
         <image wx:if="{{suspects[cur].avatar}}" class="ac-cf__ava-img" src="{{suspects[cur].avatar}}" mode="aspectFill" />
@@ -92,7 +92,7 @@
 
   <!-- 线索详情:居中弹窗(原型 pop-clue):图 + 名字 + 一句描述;「收起」(线索已在背包里,这里只是看一眼) -->
   <view class="ac-cf ac-cl {{cfOn ? 'is-on' : ''}}" wx:if="{{clueOpen >= 0}}" catchtouchmove="noop">
-    <view class="ac-cf__mask" bindtap="onCloseClue" aria-role="button" aria-label="收起线索"></view>
+    <view class="ac-cf__mask ac-scrim" bindtap="onCloseClue" hover-class="none" aria-role="button" aria-label="收起线索"></view>
     <view class="ac-cf__panel ac-cl__panel" aria-role="dialog" aria-label="线索：{{pins[clueOpen].name}}">
       <view class="ac-cl__h">线索</view>
       <image wx:if="{{pins[clueOpen].img}}" class="ac-cl__img" src="{{pins[clueOpen].img}}" mode="aspectFill" aria-hidden="true" binderror="onClueImgError" data-i="{{clueOpen}}" />
