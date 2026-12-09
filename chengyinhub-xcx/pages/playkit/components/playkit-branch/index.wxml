@@ -4,11 +4,11 @@
 <cy-play-stage id="cy-play-stage" skin="branch" show="{{show}}" back-label="退出"
                limit-seconds="{{limitSeconds}}"
                bind:back="onClose" bind:verdict="onVerdict">
-  <view class="g-col br">
+  <view class="g-col br {{reducedMotion ? 'pk--reduced br--reduced' : ''}}">
     <view class="br__q gk-t pe pe--blur">{{title}}</view>
     <view class="br__story pe pe--blur">{{body}}</view>
 
-    <view class="br__opts gk-opts" wx:if="{{!isEnd}}">
+    <view class="br__opts gk-opts {{gkAns}}" wx:if="{{!isEnd}}">
       <!-- 2026-12-07 原型 branch(popShell + optionList):控件底圆角行 + 左边圆圈,选中 = 高亮底 + 粗环 -->
       <view class="br__opt gk-opt {{index === 0 ? 'br__opt--first' : ''}} {{picked === index || (picked < 0 && chosen === index) ? 'is-on' : (picked >= 0 || !writable ? 'is-off' : '')}} pe pe--right"
             wx:for="{{options}}" wx:key="id" data-i="{{index}}" bindtap="onPick"

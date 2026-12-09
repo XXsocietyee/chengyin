@@ -22,6 +22,8 @@ const T = { success: 450, dissolve: 1300, hold: 450, move: 650 };
 const OBJ_RPX = { cy: 427, w: 480, h: 384 };
 /** 取景框圆角(rpx),与 .oc__vf 的 --oc-vf-r 一致(2026-12-07 原型 .pvpop__card 34px)。 */
 const VF_RADIUS_RPX = 65;
+/** 取景卡落下的时长(ms),与 wxss .oc__vf.is-in 的过渡同长;落稳才挂相机。 */
+const VF_IN_MS = 540;
 
 function loadImage(canvas, src) {
   return new Promise((resolve, reject) => {
@@ -63,14 +65,19 @@ Component({
     place: { type: String, value: '' },
     // 页面每失败一次加一(上传没成 / 题目变了):只认比见过的大
     photoFailSeq: { type: Number, value: 0 },
+    // 取景卡左上那句题目(原型 .pvpop__ttl = 这一站的题目);没给就用旧句
+    title: { type: String, value: '' },
     // 编辑页预览:没有会话可提交,按快门只提示,不拍、不上抛
     preview: { type: Boolean, value: false },
   },
   data: {
     topSafe: 96,
     reducedMotion: false,
-    phase: 'cam',        // cam 取景 / proc 处理中 / reveal 点阵与上移 / info 信息 / retry 没过 / note 一句话收尾
+    phase: 'cam',        // cam 取景 / taken 已拍下(重拍 · 提交) / proc 处理中 / reveal 点阵与上移 / info 信息 / retry 没过 / note 一句话收尾
     camOn: true,
+    vfIn: false,         // 取景卡落下来了(原型 .pvpop.on:卡从 -105% 弹簧落下)
+    camReady: false,     // 卡落稳才挂原生相机(原生层不跟着 transform 走,落的过程里先是暗底)
+    snap: false,         // 拍下那一拍的过曝起点(原型 pvSnap)
     busy: false,
     shot: '',
     shotHidden: false,
@@ -84,7 +91,6 @@ Component({
     // 直接绑 card 的话信息卡会在下一次视图到来时凭空消失
     cardView: null,
     spinStyle: '',
-    spokes: [0, 1, 2, 3, 4, 5, 6, 7],
   },
   lifetimes: {
     attached() {
@@ -125,10 +131,19 @@ Component({
       if (d.passed) { this._note('这张过了'); return; }
       if (d.flagged) { this._noteFlagged(); return; }
       this._openCam();
+      this._dropIn();
+    },
+    /** 取景卡进场:下一拍挂 is-in(过渡带它落下),落稳后才挂相机。减弱动态直接就位。 */
+    _dropIn() {
+      if (this.data.reducedMotion) { this.setData({ vfIn: true, camReady: true }); return; }
+      this.setData({ vfIn: false, camReady: false });
+      this._later(30, () => this.setData({ vfIn: true }));
+      this._later(VF_IN_MS, () => this.setData({ camReady: true }));
     },
     _stopAll() {
       this._shown = false;
       this._before = null;
+      this._pending = null;
       (this._timers || []).forEach(clearTimeout);
       this._timers = [];
       this._stopSpin();
@@ -144,9 +159,10 @@ Component({
       this._stopLoop();
       this._clearCanvas();
       this._before = null;
+      this._pending = null;
       this.setData({
-        phase: 'cam', camOn: !this._camErr, busy: false, shot: '', shotHidden: false,
-        head: '把物品放进框里', sub: '', headOn: true, pillReady: false, objSrc: '', formOn: false, cardView: null,
+        phase: 'cam', camOn: !this._camErr, busy: false, shot: '', shotHidden: false, snap: false, vfIn: true, camReady: true,
+        head: String(this.data.title || '').trim() || '把物品放进框里', sub: '', headOn: true, pillReady: false, objSrc: '', formOn: false, cardView: null,
       });
     },
 
@@ -188,10 +204,25 @@ Component({
       this.setData({ camOn: false });
       cyToast('相机无法打开，可以从相册选一张');
     },
+    /** 拍下 / 选好一张:先定格在卡里(原型 .pv.taken:「已拍下」+ 重拍 · 提交),点「提交」才交出去。 */
     _shoot(path, size) {
       if (!path) { this.setData({ busy: false }); cyToast('没拿到照片'); return; }
+      this._pending = { path, size };
+      motion.haptic({ reducedMotion: this.data.reducedMotion, type: 'light' });   // 原型 games.js:220 vibrate(12):拍下那一下,不是提交时
+      const snap = !this.data.reducedMotion;
+      this.setData({ phase: 'taken', busy: false, camOn: false, shot: path, shotHidden: false, snap });
+      if (snap) this._later(40, () => { if (this.data.snap) this.setData({ snap: false }); });
+    },
+    onRetake() {
+      if (this.data.phase !== 'taken') return;
+      this._openCam();
+    },
+    onSubmit() {
+      if (this.data.phase !== 'taken' || !this._pending) return;
+      const path = this._pending.path;
+      const size = this._pending.size;
+      this._pending = null;
       this._before = this._snapshot();
-      motion.haptic({ reducedMotion: this.data.reducedMotion, type: 'medium' });
       this.setData({
         phase: 'proc', busy: false, camOn: false, shot: path, shotHidden: false,
         head: '处理中…', sub: '背景越干净，效果越好', headOn: true,
@@ -411,7 +442,7 @@ Component({
       this.setData({ spinStyle: 'transform:rotate(0deg);transition:none' });
       this._spinTimer = setTimeout(() => {
         this._spinTimer = null;
-        this.setData({ spinStyle: 'transform:rotate(' + SPIN_STEPS * 45 + 'deg);transition:transform ' + SPIN_STEPS / 10 + 's steps(' + SPIN_STEPS + ', end)' });
+        this.setData({ spinStyle: 'transform:rotate(' + SPIN_STEPS * 45 + 'deg);transition:transform ' + SPIN_STEPS / 10 + 's linear' });   // 原型 gspin .8s linear 一圈:600×45° / 60s 同速,匀速不跳格
       }, 30);
     },
     _stopSpin() {

@@ -198,15 +198,17 @@ test('游玩页:右上角「更多」角菜单换成原型 openTools 底部卡,�
   for (const label of ['扫成员票核销', '整团结算', '同行者榜', '扫码到达', '动态效果', '背景音乐', '旁白']) assert.ok(rows.includes(label), `${label} 仍在卡里`)
   assert.match(wxml.slice(open, open + 400), /out="\{\{toolsOut\}\}" look="\{\{lookClass\}\}" title="\{\{topicName\}\}" reduced-motion="\{\{reducedMotion\}\}" bind:close="toggleSessionTools"/)
   assert.match(read('pages/play/index.json'), /"tools-sheet": "\.\/components\/tools-sheet\/index"/)
-  assert.match(read('pages/play/index.wxss'), /@import "\/components\/proto-pop\/sheet\/rows\.wxss";/)
+  // proto/pop-1208:行样式只有游玩页用,从主包挪回游玩分包(主包源码棘轮)
+  assert.match(read('pages/play/index.wxss'), /@import "\.\/proto-rows\.wxss";/)
   // 工具卡是主包通用底部卡的薄壳(游玩分包 est 余量只够一层壳),没有按下记录时从右上角 ⋯ 长出来。
   // 设置是另一张卡,工具单里多了进入设置的一行,所以 <slot /> 后面还有这一行,不再紧挨 </proto-sheet>。
   const tools = read('pages/play/components/tools-sheet/index.wxml')
-  assert.match(tools, /<proto-sheet show="\{\{show\}\}" out="\{\{out\}\}" look="\{\{look\}\}" kicker="游玩工具" title="\{\{title\}\}" anchor="\.fx-story__act, \.fx-lhd__more"[^>]*><slot \/><view class="tsh-row"[^>]*catchtap="openSettings"/)
+  // proto/pop-1208 r2:原型 openTools 的主题名排在圆角卡之后、普通行之前,所以不再交给卡头,改由 <slot /> 后的 .tsh-h2 按 order 排进列表
+  assert.match(tools, /<proto-sheet show="\{\{show\}\}" out="\{\{out\}\}" look="\{\{look\}\}" kicker="游玩工具" anchor="\.fx-story__act, \.fx-lhd__more"[^>]*><slot \/><text wx:if="\{\{title\}\}" class="tsh-h2">\{\{title\}\}<\/text><view class="tsh-row"[^>]*catchtap="openSettings"/)
   assert.match(tools, /<proto-sheet show="\{\{settingsOn\}\}"[^>]*kicker="设置" title="游玩设置"/)
   // 整页按下弹簧 + 弹层起点
   assert.match(wxml, /<wxs src="\.\.\/\.\.\/utils\/wxs\/press\.wxs" module="press" \/>/)
-  assert.match(wxml.split('\n')[0], /bindtouchstart="\{\{press\.down\}\}" bindtouchend="\{\{press\.up\}\}" bindtouchcancel="\{\{press\.up\}\}" data-press-sel="play" data-press-origin="1" data-press-rm="\{\{reducedMotion\}\}"/)
+  assert.match(wxml.split('\n')[0], /bindtouchstart="\{\{press\.down\}\}" bindtouchend="\{\{press\.up\}\}" bindtouchcancel="\{\{press\.up\}\}" data-press-sel="play" data-press-origin="1" data-press-rm="\{\{reducedMotion \|\| lookPlain\}\}"/)   // proto-1208 theme:外观「按压 · 轻按」(look.press PLAIN)也关掉弹簧
   const js = read('pages/play/index.js')
   assert.match(js, /onPressOrigin\(r\) \{ recordPressOrigin\(this, r\); \}/)
   assert.match(js, /\}, 380\);/, '等卡收回 ⋯ 再卸载')
@@ -225,7 +227,7 @@ test('弹层材质:四种外观各一套 --lkp-*(按 lookClass 的外观 × 配�
     assert.ok(fs.existsSync(path.join(ROOT, '..', local)), local)
     assert.equal(key, local.replace(/^assets\//, 'upload/'))
   }
-  for (const f of ['components/proto-pop/index.wxss', 'components/proto-pop/palette.wxss', 'components/proto-pop/sheet/index.wxss', 'components/proto-pop/sheet/rows.wxss']) {
+  for (const f of ['components/proto-pop/index.wxss', 'components/proto-pop/palette.wxss', 'components/proto-pop/sheet/index.wxss', 'pages/play/proto-rows.wxss']) {
     const css = read(f)
     assert.ok(!/@keyframes/.test(css), `${f} 不新增关键帧`)
     assert.ok(!/transition:\s*all/.test(css), `${f} 不 transition: all`)

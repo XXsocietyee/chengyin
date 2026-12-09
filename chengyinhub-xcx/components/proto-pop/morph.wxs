@@ -122,7 +122,94 @@ function popCmd(nv, ov, owner, inst) {
 
 /* ———————————— 底部卡 ———————————— */
 function shPaint(inst, st) {
-  inst.setStyle({ 'clip-path': st.clip || '', '-webkit-clip-path': st.clip || '', transform: st.ty === null || st.ty === undefined ? '' : 'translateY(' + f1(st.ty) + 'px)', transition: st.ty === null || st.ty === undefined ? '' : 'none' });
+  inst.setStyle({ 'clip-path': st.clip || '', '-webkit-clip-path': st.clip || '', transform: st.ty === null || st.ty === undefined ? '' : 'translateY(' + f1(st.ty) + 'px)', transition: st.ty === null || st.ty === undefined ? '' : 'none', 'min-height': st.pin > 0 ? f1(st.pin) + 'px' : '' });
+}
+
+/* ———— 卡高跟内容走(原型 stats.js morphH / games.css .bag2.morph:.55s cubic-bezier(.45,0,.2,1),不回弹)————
+ * 布局高度一步到位,差值用 transform + clip-path 补:整张卡下移 d 并裁掉底下 d,底边不动、上沿在走。
+ * 变矮时先用一次性 min-height 钉在旧高,到位同一帧撤掉。宿主换内容前改 fit ⇒ 记高,随后每帧量。 */
+var FIT_MS = 550;
+var FIT_WATCH = 36;
+
+function fitEase(t) {
+  if (t <= 0) return 0;
+  if (t >= 1) return 1;
+  var u = t;
+  for (var i = 0; i < 6; i++) {
+    var w = 1 - u;
+    var x = 3 * w * w * u * 0.45 + 3 * w * u * u * 0.2 + u * u * u - t;
+    var dx = 3 * w * w * 0.45 + 6 * w * u * (0.2 - 0.45) + 3 * u * u * (1 - 0.2);
+    if (dx < 0.000001 && dx > -0.000001) break;
+    u -= x / dx;
+  }
+  if (u < 0) u = 0;
+  if (u > 1) u = 1;
+  return 3 * (1 - u) * u * u + u * u * u;
+}
+
+function fitFrame(h0, h1, p) {
+  var box = h1 > h0 ? h1 : h0;
+  var vis = h0 + (h1 - h0) * p;
+  return { box: box, vis: vis, d: box - vis, pin: h1 < h0 ? h0 : 0 };
+}
+
+function fitClear(inst, st) {
+  var m = st.m;
+  if (m && m.kind === 'fit') m.live = false;
+  st.pin = 0; st.ty = null; st.clip = '';
+  shPaint(inst, st);
+}
+
+function fitTick(inst) {
+  var st = inst.getState();
+  var m = st.m;
+  if (!m || !m.live || m.kind !== 'fit') return;
+  var p = fitEase((now() - m.t0) / FIT_MS);
+  if (p >= 1) { fitClear(inst, st); return; }
+  var f = fitFrame(m.h0, m.h1, p);
+  m.vis = f.vis;
+  st.pin = f.pin; st.ty = f.d; st.clip = 'inset(0px 0px ' + f1(f.d) + 'px 0px round ' + f1(m.rad) + 'px)';
+  shPaint(inst, st);
+  inst.requestAnimationFrame(function () { fitTick(inst); });
+}
+
+function fitWatch(inst) {
+  var st = inst.getState();
+  var w = st.fitW;
+  if (!w) return;
+  var m = st.m;
+  if (m && m.live && m.kind !== 'fit') { st.fitW = null; return; }
+  var r = rectOf(inst);
+  var h = r ? r.height : 0;
+  if (h > 0 && Math.abs(h - w.h0) > 0.5) {
+    st.fitW = null;
+    if (w.rm) return;
+    var g = { live: true, kind: 'fit', h0: w.h0, h1: h, vis: w.h0, rad: w.rad, t0: now() };
+    st.m = g;
+    var f = fitFrame(g.h0, g.h1, 0);
+    st.pin = f.pin; st.ty = f.d; st.clip = 'inset(0px 0px ' + f1(f.d) + 'px 0px round ' + f1(g.rad) + 'px)';
+    shPaint(inst, st);
+    inst.requestAnimationFrame(function () { fitTick(inst); });
+    return;
+  }
+  w.n -= 1;
+  if (w.n <= 0) { st.fitW = null; return; }
+  inst.requestAnimationFrame(function () { fitWatch(inst); });
+}
+
+function sheetFit(nv, ov, owner, inst) {
+  if (!nv || nv === ov || !inst) return;
+  var st = inst.getState();
+  var ds = inst.getDataset() || {};
+  var m = st.m;
+  if (m && m.live && m.kind !== 'fit') return;
+  var h0 = 0;
+  if (m && m.live && m.kind === 'fit') { h0 = m.vis; fitClear(inst, st); }
+  else { var r = rectOf(inst); h0 = r ? r.height : 0; }
+  if (!(h0 > 0)) return;
+  var watching = !!st.fitW;
+  st.fitW = { h0: h0, n: FIT_WATCH, rm: truthy(ds.rm), rad: (ds.rad * 1) || 0 };
+  if (!watching) inst.requestAnimationFrame(function () { fitWatch(inst); });
 }
 
 function clipAt(f, q, closing) {
@@ -206,6 +293,8 @@ function sheetCmd(nv, ov, owner, inst) {
   } else if (c.op === 'close') {
     if (rm) return;
     var m = st.m;
+    st.fitW = null;
+    if (m && m.live && m.kind === 'fit') fitClear(inst, st);
     if (m) m.live = false;
     if (st.from && !(st.ty > 0)) {
       inst.removeClass('shm-in');
@@ -226,7 +315,10 @@ function dragStart(e, owner) {
   var ds = sh.getDataset() || {};
   var st = owner.getState();
   st.drag = { y0: t.clientY, dy: 0, hist: [{ y: t.clientY, t: now() }], rm: truthy(ds.rm) };
-  var m = sh.getState().m;
+  var ss = sh.getState();
+  var m = ss.m;
+  if (m && m.live && m.kind === 'fit') fitClear(sh, ss);
+  ss.fitW = null;
   if (m) m.live = false;
 }
 
@@ -272,6 +364,9 @@ function dragEnd(e, owner) {
 module.exports = {
   popCmd: popCmd,
   sheetCmd: sheetCmd,
+  sheetFit: sheetFit,
+  fitEase: fitEase,
+  fitFrame: fitFrame,
   dragStart: dragStart,
   dragMove: dragMove,
   dragEnd: dragEnd,

@@ -428,6 +428,9 @@ public class CmsTopic extends BaseEntity
     /** 浏览次数 */
     private Long viewCount;
 
+    /** 章数(仅公开列表批量回填,非表列):小程序票夹票面读数「章」。null = 没回填。 */
+    private Integer chapterCount;
+
     private  Double rating;
 
 
@@ -1235,6 +1238,9 @@ public class CmsTopic extends BaseEntity
     public void setSalesAmout(BigDecimal salesAmout) {
         this.salesAmout = salesAmout;
     }
+
+    public Integer getChapterCount() { return chapterCount; }
+    public void setChapterCount(Integer v) { chapterCount = v; }
 
     public Long getViewCount() {
         return viewCount;

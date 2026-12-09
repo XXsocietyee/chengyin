@@ -166,7 +166,7 @@ test('★拍物成卡模式分到新的一屏,普通拍照审核还是原来那�
   assert.ok(/kit\.type === 'photocheck' && kit\.mode === 'CARD'/.test(oc), '拍物成卡的闸不对:' + oc)
   assert.ok(dispatcher.indexOf('<cy-playkit-objectcard ') < dispatcher.indexOf('<cy-playkit-photocheck '),
     '拍物成卡那一屏必须排在普通拍照前面，否则 wx:elif 链先落到旧屏')
-  for (const key of ['card', 'place', 'passed', 'tries', 'degraded', 'flagged', 'photoFailSeq']) {
+  for (const key of ['title', 'card', 'place', 'passed', 'tries', 'degraded', 'flagged', 'photoFailSeq']) {   // title:原型取景卡左上写的是这一站的题目(games-r4)
     assert.ok(new RegExp('\\{\\{kit\\.' + key + '\\}\\}').test(oc), '没把 kit.' + key + ' 传给拍物成卡那一屏')
   }
   assert.equal(json.usingComponents['cy-playkit-objectcard'], '/pages/playkit/components/playkit-objectcard/index')

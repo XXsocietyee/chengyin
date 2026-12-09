@@ -30,7 +30,11 @@ test('R3-2 相册查看器 / 抽卡 / 弹球 / 抛硬币 / 主按钮读外观 to
   const bl = read('pages/playkit/components/playkit-ballshake/index.wxss')
   // 2026-12-07 业主:与 HTML 原型一致(kitsC):弹球不再铺黑整屏,场地是 .bs 那块控件底色圆角区(读外观 --gk-tile)
   assert.match(bl, /\.bl__field \{[^}]*background: var\(--gk-tile, rgba\(127, 127, 127, \.08\)\)/)
-  assert.match(read('pages/playkit/components/playkit-coinflip/index.wxss'), /var\(--pk-card-bg, var\(--pk-embed-bg, #000\)\)/)
+  // 2026-12-08 kitsB: 原型 .gk--inline / .gfull .gk--full —— 抛硬币的根不再自己铺底(内嵌是台面那张卡,整屏透出外观世界),硬币材质读外观 --lk-*
+  { const cf = read('pages/playkit/components/playkit-coinflip/index.wxss');
+    assert.match(cf, /\.cf \{[^}]*background: transparent;/);
+    // kitsB r3(2026-12-08):卡里先取卡的墨色 --gk-ink / --gk-on(原型 .gk 的 --ink / --bg),没有卡再回落外观 --lk-*
+    assert.match(cf, /color: var\(--gk-ink, var\(--lk-ink, [^;]*;[^\n]*\n\s*border: 0 solid var\(--gk-on, var\(--lk-bg, /); }
   assert.match(read('pages/playkit/style/play-surface.wxss'), /background: var\(--lk-a, var\(--cy-comp-btn-primary-bg, #FFF\)\);/)
 })
 

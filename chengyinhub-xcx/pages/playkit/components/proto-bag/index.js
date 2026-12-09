@@ -6,11 +6,10 @@
 // 事件照旧落到页面方法上。数值、物品、动作结果全部来自服务端回读(themeBag),这里不算任何东西。
 // 事件:close · tab {key} · action {operation, id}(页面 onThemeBagAction)· arterror {i}(页面 onThemeItemArtError)
 const reducedMotionBehavior = require('../../../../behaviors/reduced-motion.js');
-const { announceContentChange, tabDirection } = require('../../../../behaviors/content-fit.js');
+const { tabDirection } = require('../../../../behaviors/content-fit.js');
 const { haptic } = require('../../../../utils/motion.js');
-const { hostPage } = require('../../../../components/proto-pop/origin.js');
+const { hostPage, pressOriginBehavior } = require('../../../../components/proto-pop/origin.js');
 
-const SHEET = '#tb-sheet';
 // 读数卡:原型 hp / sta / luck 三格,图标与色(games.css .stats__c--*)按 key 认,其余属性用星
 const STAT_ORDER = { hp: 0, stamina: 1, sta: 1, luck: 2 };
 const STAT_IC = { hp: 'hp', stamina: 'sta', sta: 'sta', luck: 'luck' };
@@ -56,7 +55,12 @@ function tokSky(i, name) {
   return svgUri('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">' + dust + '<path ' + line + ' d="' + d + '"/><path ' + line + ' d="' + br + '"/>' + stars + '</svg>');
 }
 
+/** 背包材质:作者单选了背包款式(look-bag--<款>,theme-look SKINS)用那一款,否则跟随风格 */
+function bagSkin(lookClass) { const m = /look-bag--(stardust|paper|survival|cyber)\b/.exec(String(lookClass || '')); return m ? m[1] : ''; }
+/** 交给 proto-sheet 的类:去掉弹窗款式(背包不跟弹窗走),设了背包款式就借 look-pop-- 通道把材质交给它 */
+function bagSheetLook(lookClass) { const k = bagSkin(lookClass); return String(lookClass || '').replace(/\s*look-pop--\w+/g, '') + (k ? ' look-pop--' + k : ''); }
 function lookFamily(lookClass) {
+  const skin = bagSkin(lookClass); if (skin) return skin;
   const c = ' ' + String(lookClass || '') + ' ';
   if (c.indexOf(' look--stardust ') >= 0) return 'stardust';
   if (c.indexOf(' look--survival ') >= 0) return 'survival';
@@ -91,13 +95,23 @@ function stampModel(nodes, lookClass, city) {
 }
 
 /** themeBag.valueRows → 三格读数卡(原型顺序:生命值 / 体力 / 幸运值) */
-function statModel(rows) {
-  return (Array.isArray(rows) ? rows : []).slice().sort((a, b) => (a.key in STAT_ORDER ? STAT_ORDER[a.key] : 9) - (b.key in STAT_ORDER ? STAT_ORDER[b.key] : 9)).slice(0, 3).map((r) => {
+function statModel(rows, names) {
+  const list = (Array.isArray(rows) ? rows : []).slice().sort((a, b) => (a.key in STAT_ORDER ? STAT_ORDER[a.key] : 9) - (b.key in STAT_ORDER ? STAT_ORDER[b.key] : 9)).slice(0, 3).map((r) => {
     const v = Number(r.value) || 0, m = Number(r.max) > 0 ? Number(r.max) : 0;
     const p = m ? Math.max(0, Math.min(1, v / m)) : 1;
     const ic = STAT_IC[r.key] || 'luck';
     return { key: r.key, ic, src: STAT_SRC[ic], name: r.name, value: v, max: m, p: p.toFixed(3), low: m > 0 && p <= 0.25 };
   });
+  /* 原型 stats.js statsStrip:背包顶上恒有三格(生命值 / 体力 / 幸运值)。这条线没开的那一项也占一格,数值写「—」、条是空的 —— 不编数字。 */
+  if (names !== undefined) {
+    const n = names || {};
+    [['hp', n.hp || '生命值'], ['stamina', n.stamina || '体力'], ['luck', n.luck || '幸运值']].forEach(([key, name]) => {
+      if (list.length >= 3 || list.some((r) => STAT_IC[r.key] === STAT_IC[key])) return;
+      list.push({ key, ic: STAT_IC[key], src: STAT_SRC[STAT_IC[key]], name, value: '—', max: 0, p: '0', low: false, off: true });
+    });
+    list.sort((a, b) => (a.key in STAT_ORDER ? STAT_ORDER[a.key] : 9) - (b.key in STAT_ORDER ? STAT_ORDER[b.key] : 9));
+  }
+  return list;
 }
 
 /** 格子:有容量按容量画(最多 24 格,原型 6 格);没有容量按件数补满整行,至少两行 */
@@ -111,7 +125,7 @@ function slotModel(items, capacity) {
 
 if (typeof Component === 'function') Component({
   options: { multipleSlots: true },
-  behaviors: [reducedMotionBehavior],
+  behaviors: [reducedMotionBehavior, pressOriginBehavior],
   properties: {
     bag: { type: Object, value: null },
     tab: { type: String, value: 'items' },
@@ -124,7 +138,7 @@ if (typeof Component === 'function') Component({
     anchor: { type: String, value: '.ptb-bag' },
     sheetTop: { type: Number, value: 0 },
   },
-  data: { stats: [], stamps: null, empties: [], pips: [], tabIndex: 0, detail: null, enter: '', sheetOn: false, sheetOut: false, fly: null, flyPhase: 'drop', flyTo: '' },
+  data: { sheetLook: '', stats: [], stamps: null, empties: [], pips: [], tabIndex: 0, detail: null, enter: '', sheetOn: false, sheetOut: false, fly: null, flyPhase: 'drop', flyTo: '' },
   observers: {
     'bag, lookClass, nodes, city': function (bag, lookClass, nodes, city) {
       const b = bag || {};
@@ -133,12 +147,12 @@ if (typeof Component === 'function') Component({
       const pips = [];
       if (cap > 0 && cap <= 24) for (let i = 0; i < cap; i++) pips.push(i < used);
       const detail = this.data.detail && items.find((it) => it.id === this.data.detail.id) || null;
-      this.setData({ stats: statModel(b.valueRows), stamps: stampModel(nodes, lookClass, city), empties: slotModel(items, cap), pips, detail });
+      this.setData({ sheetLook: bagSheetLook(lookClass), stats: statModel(b.valueRows, b.names || null), stamps: stampModel(nodes, lookClass, city), empties: slotModel(items, cap), pips, detail });
     },
     show(v) { if (this._attached) this._syncSheet(!!v); },
     'tab, tabs': function (tab, tabs) {
       const i = Math.max(0, (tabs || []).findIndex((t) => t.key === tab));
-      // 三页都留在树上,由 .pb-pane 的透明度 / translateY 交叉淡入。这里不再整块拆掉再滑。
+      // 三页都留在树上(换页不拆节点)。换页的滑入与卡高由页面先调本组件的 contentWillChange(见下)。
       this.setData({ tabIndex: i });
     },
   },
@@ -150,17 +164,26 @@ if (typeof Component === 'function') Component({
       if (this.data.detail) this.setData({ detail: null });
       if (key && key !== this.data.tab) this.triggerEvent('tab', { key });
     },
-    /** stats.js morphH:新内容从方向一侧 26px 处淡入(只动 transform / opacity);高度交给 cy-sheet 的 content-fit */
+    /** stats.js morphH:新内容从方向一侧 26px 处淡入(只动 transform / opacity);高度由 proto-sheet 的 sheetFit 滑过去 */
     _slide(dir) {
       if (this.data.reducedMotion) return;
       clearTimeout(this._enterT);
       this.setData({ enter: dir });
       this._enterT = setTimeout(() => this.setData({ enter: '' }), 34);
     },
+    /* 卡里的内容要换(页面 changeThemeBackpackTab 经 announceContentChange(this, '#tb-sheet', dir) 调到这里,详情进出自己调):
+     * 先让底部卡记下当前高度(proto-sheet.contentWillChange → morph.wxs sheetFit),内容一换卡高就滑过去(原型 .bag2.morph .55s,不回弹);
+     * 新内容从切换方向一侧 26px 处横向滑入(原型 bagInR / bagInL)。 */
+    contentWillChange(dir) {
+      if (!this.data.sheetOn || this.data.sheetOut) return false;
+      const sheet = typeof this.selectComponent === 'function' ? this.selectComponent('#pbSheet') : null;
+      const ok = !!(sheet && typeof sheet.contentWillChange === 'function' && sheet.contentWillChange());
+      if (dir) this._slide(dir > 0 ? 'r' : 'l');
+      return ok;
+    },
     _morph(dir) {
-      const owner = typeof this.selectOwnerComponent === 'function' ? this.selectOwnerComponent() : null;
-      if (!announceContentChange(owner, SHEET, dir)) haptic({ reducedMotion: this.data.reducedMotion });
-      this._slide(dir > 0 ? 'r' : 'l');
+      this.contentWillChange(dir);
+      haptic({ reducedMotion: this.data.reducedMotion });
     },
     openItem(e) {
       const items = (this.data.bag && this.data.bag.items) || [];

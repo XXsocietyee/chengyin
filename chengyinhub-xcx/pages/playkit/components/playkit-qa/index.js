@@ -19,7 +19,8 @@
 // 与逐字猜词字母池同一份状态逻辑(utils/letter-pool.js);错答后已放的字保留(F03 §3.3 / F02),描红提示再改。
 
 const reducedMotionBehavior = require('../../../../behaviors/reduced-motion.js');
-const motion = require('../../../../utils/motion.js');
+const gkAnswer = require('../../utils/gk-answer.js');
+const gkResult = require('../../utils/gk-result.js');
 const mediaDenied = require('../../utils/media-denied.js');
 const cyToast = require('../../../../utils/toast.js');
 const { stripOptionKey } = require('../../utils/playkit-questo.js');
@@ -33,7 +34,6 @@ function clearCooldown(comp) {
 function startCooldown(comp, seconds) {
   if (!comp) return;
   clearCooldown(comp);
-  motion.haptic({ reducedMotion: comp.data && comp.data.reducedMotion, type: 'light' });
   const total = Math.max(0, Math.min(30, Math.floor(Number(seconds) || 0)));
   if (total <= 0) { if (comp.data && comp.data.cooldownLeft) comp.setData({ cooldownLeft: 0, cooldownPct: 0 }); return; }
   let left = total;
@@ -124,7 +124,7 @@ function mmss(sec) {
 }
 
 Component({
-  behaviors: [reducedMotionBehavior],
+  behaviors: [reducedMotionBehavior, gkAnswer],
   properties: {
     audioPlaying: { type: Boolean, value: false, observer(v) { if (!!v !== this.data.playing) this.setData({ playing: !!v }); } },  // L02-045
     inline: { type: Boolean, value: false },   // 故事流里就地玩:过了之后往下走用故事流自己的「继续故事」,本屏不再出第二个「继续」
@@ -205,6 +205,7 @@ Component({
     fbFade: false,
     fbGone: false,
     won: false,
+    wonAnswer: '',   // 原型 gk-won__a:文字题收起后眉标下那一行答案
     // 判过的那一行从 .95 弹回(原型 markIn → .opt.popback):popIdx 行号,popPhase 'is-pop'(缩)→ 'is-back'(弹回)
     popIdx: -1,
     popPhase: '',
@@ -241,7 +242,7 @@ Component({
       for (let i = 0; i < sig.length; i++) if (sig[i] !== '-' && prev[i] !== sig[i]) at = i;
       if (at < 0 || this.data.reducedMotion) return;
       this._popRow(at);
-      if (sig[at] === 'r' && typeof this.selectComponent === 'function') { const stage = this.selectComponent('#cy-play-stage'); if (stage && stage.ring) stage.ring(false); }
+      if (sig[at] === 'r' && typeof this.selectComponent === 'function') { gkResult.judge(this, false); }
     },
     /* 原型 gameApi.bad:判错那句 2.2s 后淡出、2.7s 后撤掉;判对那句一直留着 */
     'feedback, attempts, passed': function (feedback, attempts, passed) {
@@ -256,8 +257,8 @@ Component({
       clearTimeout(this._wonT);
       if (!passed || !show) { if (this.data.won) this.setData({ won: false }); return; }
       if (this.data.won) return;
-      if (!this._qaSawUnpassed || this.data.reducedMotion) { this.setData({ won: true }); return; }
-      this._wonT = setTimeout(() => this.setData({ won: true }), 750);
+      if (!this._qaSawUnpassed || this.data.reducedMotion) { this.setData({ won: true, wonAnswer: this._wonAnswer() }); return; }
+      this._wonT = setTimeout(() => this.setData({ won: true, wonAnswer: this._wonAnswer() }), 750);
     },
     'audioPosition, audioDuration': function (position, duration) {
       const lit = waveLit(position, duration, WAVE_BARS.length);
@@ -283,7 +284,7 @@ Component({
       this._seenTypeAttempts = now;
       if (seen == null || now <= seen) return;
       // 次数涨了还没过 = 刚答错(任何题型):台面淡红闪一下(2026-11-24 业主);故事流 / 整屏都走这条回流,不只 settle()
-      if (!this.data.passed && typeof this.selectComponent === 'function') { const stage = this.selectComponent('#cy-play-stage'); if (stage && stage.nudge) stage.nudge(); }
+      if (!this.data.passed && typeof this.selectComponent === 'function') { gkResult.judge(this, true); }
       if (this.data.passed || this.data.finished) return;
       startCooldown(this, this.data.mistakeCooldownSec);
       if (this.data.mode !== 'type') {
@@ -401,6 +402,12 @@ Component({
     },
   },
   methods: {
+    /** 原型 gameApi.ok 收起时的 gk-won__a:文字题 = 玩家答对的那个答案(服务端认可的写法优先);选项题那一行自己就是答案,不另写 */
+    _wonAnswer() {
+      if (this.data.mode !== 'type') return '';
+      const cells = (this.data.poolOn && this.data.poolCells) || [];
+      return String(this.data.acceptedInput || this.data.typed || cells.map((c) => c.ch || '').join('') || '').trim();
+    },
     /** 原型 .opt.popback:先缩到 .95(无过渡),下一拍带回弹曲线回到 1 */
     _popRow(i) {
       clearTimeout(this._popT);
@@ -454,7 +461,6 @@ Component({
       const strikes = this._strikes || (this._strikes = new Set());
       if (strikes.has(row.id)) strikes.delete(row.id); else strikes.add(row.id);
       saveStrikes(this._strikeKey || strikeKey(this.data.sessionId, this.data.nodeId), strikes);
-      motion.haptic({ reducedMotion: this.data.reducedMotion, type: 'light' });
       const unpick = strikes.has(row.id) && (this.data.optionList[row.k] || {}).state === 'is-on';
       if (unpick) {
         this.setData({ optionList: this.data.optionList.map((o, at) => (at === row.k ? Object.assign({}, o, { state: '' }) : o)), ctaDisabled: true });
@@ -464,7 +470,6 @@ Component({
       if (!this.data.tableOn || !this.data.anyStruck || this.data.passed || this.data.finished || this.data.submitted) return;
       this._strikes = new Set();
       saveStrikes(this._strikeKey || strikeKey(this.data.sessionId, this.data.nodeId), this._strikes);
-      motion.haptic({ reducedMotion: this.data.reducedMotion, type: 'light' });
       this._paintTable();
     },
     /** 点规则:展开 / 收起整句(窄屏上规则默认一行;违规标红规则自动展开,再点仍可收起)。 */
@@ -541,7 +546,6 @@ Component({
       const res = letterPool.fill(this._qaPool || letterPool.empty(), spec.slots, spec.chars, Number(e.currentTarget.dataset.k), spec.opts);
       if (res.slot < 0) return;
       this._qaPool = res.state;
-      motion.haptic({ reducedMotion: this.data.reducedMotion, type: 'light' });
       this.setData({ typeWrong: false });
       this._paintQaPool();
     },
@@ -552,14 +556,12 @@ Component({
       const next = letterPool.giveBack(state, Number(e.currentTarget.dataset.i));
       if (next === state) return;
       this._qaPool = next;
-      motion.haptic({ reducedMotion: this.data.reducedMotion, type: 'light' });
       this.setData({ typeWrong: false });
       this._paintQaPool();
     },
     onClearPool() {
       if (!this.data.poolOn || !this.data.poolCanClear || this.data.passed || this.data.finished || this.data.submitted) return;
       this._qaPool = letterPool.clear(this._qaPool || letterPool.empty());
-      motion.haptic({ reducedMotion: this.data.reducedMotion, type: 'light' });
       this.setData({ typeWrong: false });
       this._paintQaPool();
     },
@@ -607,7 +609,6 @@ Component({
       /* F04 单选(判对错):点选项只是选中,可以随便换;按「确认选择」才提交。上一次答错标的红保留,
          让玩家看得见哪条已经试过。 */
       if (this.data.mode === 'pick' && !this.data.multi) {
-        motion.haptic({ reducedMotion: this.data.reducedMotion, type: 'light' });
         this.setData({
           optionList: this.data.optionList.map((o, at) => Object.assign({}, o, {
             state: at === i ? 'is-on' : (o.state === 'is-on' || o.state === 'is-dim' ? '' : o.state) })),
@@ -620,7 +621,6 @@ Component({
          ⚠️ 这一段必须在 ctaDisabled 早退之前:多选里那个标记只表示「一个都没勾」,
          不是「不许碰选项」—— 挡在前面的话,第一次点选项就被自己锁死了。 */
       if (this.data.mode === 'pick' && this.data.multi) {
-        motion.haptic({ reducedMotion: this.data.reducedMotion, type: 'light' });
         const clearing = !!this._multiDismiss;
         this._multiDismiss = false;
         const optionList = this.data.optionList.map((o, at) => {
@@ -638,7 +638,6 @@ Component({
       const i = this.data.optionList.findIndex(o => o.state === 'is-on');
       if (i < 0) return;
       const picked = this.data.optionList[i];
-      motion.haptic({ reducedMotion: this.data.reducedMotion, type: 'medium' });
       /* l-kits 2026-11-10 图片选项(原型 gp-kit-embed):确认时这张上浮、其余变淡,等服务端判;
          这只是「我选了它」的即时反馈,不是对错 —— 对错由 settle() 按服务端回执重写。 */
       this.setData({
@@ -655,7 +654,6 @@ Component({
       const ids = this.data.optionList.filter((o) => o.state === 'is-on').map((o) => o.id);
       if (!ids.length) return;
       this.setData({ submitted: true, ctaDisabled: true });
-      motion.haptic({ reducedMotion: this.data.reducedMotion, type: 'medium' });
       this.triggerEvent('submit', { mode: 'pick', optionIds: ids });
     },
     onSubmitText() { this.onCta(); },
@@ -697,14 +695,12 @@ Component({
         if (!input) return;
         this._submittedText = input;
         this.setData({ submitted: true, ctaDisabled: true });
-        motion.haptic({ reducedMotion: this.data.reducedMotion, type: 'medium' });
         this.triggerEvent('submit', { mode: 'type', input });
         return;
       }
       if (!String(this.data.typed || '').trim()) return;
       this._submittedText = this.data.typed;
       this.setData({ submitted: true, ctaDisabled: true });
-      motion.haptic({ reducedMotion: this.data.reducedMotion, type: 'medium' });
       this.triggerEvent('submit', { mode: 'type', input: this.data.typed });
     },
     /** 底栏「从相册选」:与快门同一条提交链,只是选图来源不同 */
@@ -766,13 +762,14 @@ Component({
           feedback: qaFeedback(d.feedback || ''), fbHead: this.data.mode === 'shot' ? HEAD_SHOT : HEAD_OK,
           ctaLabel: '继续', ctaDisabled: true,
         });
+        gkResult.judge(this, false);   // 原型 api.ok:触感 [15,40,25] 一次 + 彩色抖点波(选项题已由记号那一下带过,这里去重)
         if (stage) stage.win(qaFeedback(d.feedback || ''));
         return;
       }
       // 证据表:判错时服务端给的规则序号先标红并自动展开(故事流里由 lastRule 属性回流,这里接 settle 调用方带来的)
       if (d.lastRule != null) { this._ruleHot = Number(d.lastRule) || 0; this._ruleClosed = -1; }
       const exhausted = stage ? stage.miss() : true;
-      if (stage && stage.nudge) stage.nudge();   // 答错台面淡红闪一下(2026-11-24 起不再抖)
+      gkResult.judge(this, true);   // 答错台面淡红闪一下(2026-11-24 起不再抖)
       if (!exhausted) startCooldown(this, this.data.mistakeCooldownSec);
       const pick = this.data.mode === 'pick';
       this._multiDismiss = !!(pick && multi && !exhausted);

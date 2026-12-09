@@ -13,13 +13,20 @@
 // 「正面 · … / 反面 · …」+ 「抛硬币」按钮(点下去变「翻着…」,落定后收起);点硬币本身也抛。
 // 材质跟外观走(画布读自己的墨色 / 底色 / 强调色);落定那一下硬币压扁回弹(thud)、大字从上方落下(pop)。
 // 摇一摇照旧(传感器契约不动),按钮是主入口。
+// 2026-12-08 kitsB(原型 games.js gameApi.ok + dice3d.js KIT.coin 的收尾):点下去轻震一下;落定只压扁回弹(原型 thud 的弹簧
+// k 300 / c 11,utils/d20-renderer.js playThud 采样成 this.animate 关键帧)+ 大字落下,不震;520ms 后(减弱动态 120ms)才出结果行:点阵勾 + 「正面：…」+「继续」,
+// 同一拍台面亮判定圈(stage.ring)。内嵌再过 750ms 收成「眉题 + 正面 / 反面 + 结果行」(utils/gk-result.js)。结果仍只来自服务端。
 
 const SPIN_MS = 2200;
 
-const { createCoinRenderer, PALETTE_FIELDS } = require('../../utils/d20-renderer.js');
+const { createCoinRenderer, PALETTE_FIELDS, playThud } = require('../../utils/d20-renderer.js');
 const { createShakeDetector, holdAccelerometer } = require('../../utils/play-shake.js');
 const reducedMotionBehavior = require('../../../../behaviors/reduced-motion.js');
 const motion = require('../../../../utils/motion.js');
+const gkResult = require('../../utils/gk-result.js');
+
+const RESULT_MS = 520;      // 原型 KIT.coin:落定后 520ms 才 api.ok
+const RESULT_MS_RM = 120;   // 减弱动态 120ms
 
 /** 服务端可能给 'HEADS'/'heads'/'H'。归一到两个值,认不出就当没结果 —— 别猜。 */
 function normalizeFace(raw) {
@@ -49,7 +56,11 @@ Component({
     big: '正面还是反面？',
     lab: '',
     flipping: false,    // 点了「抛硬币」、结果还没落定:按钮读「翻着…」并锁住
-    land: false,        // 落定那一拍:硬币压扁、大字在起点,下一拍放开由过渡弹回(不加关键帧)
+    land: false,        // 落定那一拍:大字在起点,下一拍放开由过渡落下(不加关键帧)
+    thud: false,        // 没有 this.animate 的基础库:硬币压扁一拍再由过渡弹回
+    gres: null,         // 结果行(utils/gk-result.js):{ ok, t }
+    gkWon: '',          // 内嵌收起后的那一句(正面 / 反面)
+    gkFlash: false,
   },
   observers: {
     'show, headsLabel, headsAction, tailsLabel, tailsAction': function (show) {
@@ -58,6 +69,8 @@ Component({
         this._stop();
         this._stopFlipGuard();
         this._destroyCoin();
+        this._stopResult();
+        gkResult.reset(this);
         // L02-034: 请求没落地就收起，不能把这次抛留在锁上或画面上
         if (!normalizeFace(this.data.face)) this._dropFailedFlip();
         return;
@@ -97,7 +110,7 @@ Component({
        ⚠️ 传感器要跟着显隐开关:一直开着的话玩家退出这一关之后走两步还在抛。 */
     attached() { this._shake = createShakeDetector(() => this.onFlip()); },
     ready() { this._coinMounted = true; this._mountCoin(); },
-    detached() { this._coinMounted = false; this._destroyCoin(); this._stop(); this._offShake(); this._stopFlipGuard(); },
+    detached() { this._coinMounted = false; this._destroyCoin(); this._stop(); this._offShake(); this._stopFlipGuard(); this._stopResult(); gkResult.clearTimers(this); },
   },
   pageLifetimes: {
     hide() { this._hidden = true; this._offShake(); this._destroyCoin(); },
@@ -154,6 +167,8 @@ Component({
       const d = this.data;
       const lab = d.headsLabel + ' · ' + d.headsAction + '\n' + d.tailsLabel + ' · ' + d.tailsAction;
       if (this._coin) this._coin.idle(this.data.reducedMotion);
+      this._stopResult();
+      gkResult.reset(this);
       if (!d.shown && d.big === '正面还是反面？' && d.lab === lab && !d.flipping) return;
       this.setData({ shown: '', big: '正面还是反面？', lab, flipping: false });
     },
@@ -178,6 +193,7 @@ Component({
     onFlip() {
       if (this._result || this._flipping) return;
       this._flipping = true;
+      motion.haptic({ reducedMotion: this.data.reducedMotion, type: 'medium' });   // 原型 flip():vibrate(20) —— 点下去就震,落地不震
       this.setData({ big: '翻着…', lab: '', flipping: true });
       // L02-034:请求没回来 —— 解锁并回到「还没抛」,不把「翻着…」留在屏上
       this._stopFlipGuard();
@@ -186,28 +202,38 @@ Component({
     },
     _stopFlipGuard() { if (this._flipGuard) { clearTimeout(this._flipGuard); this._flipGuard = null; } },
 
+    _stopResult() { if (this._resT) { clearTimeout(this._resT); this._resT = null; } },
     _settle(f, quiet) {
       const d = this.data;
       const isH = f === 'HEADS';
+      const label = isH ? d.headsLabel : d.tailsLabel;
+      const action = isH ? d.headsAction : d.tailsAction;
+      const line = action ? label + '：' + action : label;   // 原型 api.ok('正面：' + d.heads, '正面')
       this._result = f;
-      this.setData({
-        shown: f,
-        big: isH ? d.headsLabel : d.tailsLabel,
-        lab: isH ? d.headsAction : d.tailsAction,
-        flipping: false,
-      });
-      if (quiet) return;
-      // 「做成了」落在结果落面这一刻,不在点「抛」那一下 —— 点下去只是请求发出
-      motion.haptic({ reducedMotion: this.data.reducedMotion, type: 'medium' });
+      // 原型落定:大字换成「正面 / 反面」,那两行说明在抛出去时已收起,按钮行撤掉;做什么写在随后的结果行里
+      this.setData({ shown: f, big: label, lab: '', flipping: false });
+      this._stopResult();
+      // 重开时已有结果 / 画布中途没了:不演,直接摆结果行
+      if (quiet) { gkResult.ok(this, line, { silent: true, won: label }); return; }
       this._land();
       this.triggerEvent('settled', { face: f });
+      // 「做成了」那一下(触感 + 勾 + 判定圈)在落定之后一拍,不在点「抛」那一下 —— 点下去只是请求发出
+      this._resT = setTimeout(() => {
+        this._resT = null;
+        if (this._result !== f || !this.data.show) return;
+        gkResult.ok(this, line, { won: label });
+        const stage = this.selectComponent('#cy-play-stage');
+        if (stage && typeof stage.ring === 'function') stage.ring(false);
+      }, this.data.reducedMotion ? RESULT_MS_RM : RESULT_MS);
     },
-    /** 原型 thud + d3-pop:先摆到起点(压扁 / 大字在上方),下一拍放开,由 wxss 的 transform / opacity 过渡弹回 */
+    /** 原型 thud + d3-pop:硬币压扁再按弹簧回弹;大字先摆到起点(上方 20px、放大、透明),下一拍放开由 wxss 过渡落下 */
     _land() {
       if (this.data.reducedMotion) return;
-      this.setData({ land: true });
+      // 弹簧(原型 k 300 / c 11)由 d20-renderer 的 playThud 采样成 this.animate 关键帧(与骰子同一份);没有 this.animate 才走 thud 类那一下
+      const sprung = !!this._coin && typeof playThud === 'function' && playThud(this, '#coinCanvas');
+      this.setData({ land: true, thud: !sprung });
       clearTimeout(this._landTimer);
-      this._landTimer = setTimeout(() => { this._landTimer = null; this.setData({ land: false }); }, 50);
+      this._landTimer = setTimeout(() => { this._landTimer = null; this.setData({ land: false, thud: false }); }, 50);
     },
 
     onClose() { this._stop(); this._destroyCoin(); this.triggerEvent('close'); },

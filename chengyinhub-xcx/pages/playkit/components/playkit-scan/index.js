@@ -17,6 +17,9 @@ const { shouldUseAr, arSupported, pillOf } = require('./ar-gate.js');
 // C1:扫码比对节点静态码 —— 只证明码对得上,不证明人在现场
 const { SCAN_MATCH_NOTE } = require('../../utils/sensor-contract.js');
 const { qrDataUri } = require('./qr-look.js');
+// 2026-12-08 kitsB:回执 = 原型 gameApi.ok(触感 + 点阵勾 + 那句话 + 继续;内嵌 750ms 后收成一条)
+const gkResult = require('../../utils/gk-result.js');
+const WON_TEXT = '扫码';   // 原型 api.ok(d.reply, '扫码')
 
 const TITLE = '扫描这一站的二维码';
 // 扫中交出去后扫描线扫下来(原型 1.2s 一趟)、按钮压暗;1.5s(原型出结果的那一拍)服务端还没把回执发回来
@@ -99,6 +102,10 @@ Component({
     arDone: false,
     // xr-frame 画布:显示尺寸(px)与渲染尺寸(乘像素比)
     arW: 0, arH: 0, arRW: 0, arRH: 0,
+    // 回执行(utils/gk-result.js);gkWon = 内嵌收起后的那一句
+    gres: null,
+    gkWon: '',
+    gkFlash: false,
   },
   observers: {
     'show, sessionId': function () {
@@ -130,12 +137,25 @@ Component({
       this._refreshAr();
     },
     'arMode': function () { this._refreshAr(); },
+    /* 普通三档:服务端的回执(那句话 / 图 / 语音)到了 = 原型 api.ok。这一局里刚扫的那次震一下、台面亮判定圈;
+       重开时回执已在就安静地摆着。显形档不走这条(它的回报是镜头里浮出来的东西)。 */
+    'show, kind, reply, imageUrl, audioUrl': function (show, kind, reply, imageUrl, audioUrl) {
+      if (!show || normalizeKind(kind) === '显形' || !(reply || imageUrl || audioUrl)) { gkResult.reset(this); return; }
+      if (this.data.gres && this.data.gres.ok) return;
+      const fresh = this._scannedEpoch === this._scanEpoch;
+      gkResult.ok(this, reply, { silent: !fresh, won: WON_TEXT });
+      if (fresh) {
+        const stage = this.selectComponent('#cy-play-stage');
+        if (stage && typeof stage.ring === 'function') stage.ring(false);
+      }
+    },
   },
   lifetimes: {
     detached() {
       this._scanEpoch = (this._scanEpoch || 0) + 1;
       clearTimeout(this._overTimer); clearTimeout(this._arTimer); clearTimeout(this._codeTimer); clearTimeout(this._sweepTimer);
       this._overTimer = this._arTimer = this._codeTimer = this._sweepTimer = null;
+      gkResult.clearTimers(this);
     },
   },
   methods: {
@@ -163,6 +183,7 @@ Component({
           const code = String((res && res.result) || '').trim();
           if (!code) { cyToast('没读到码'); return; }
           motion.haptic({ reducedMotion: this.data.reducedMotion, type: 'light' });
+          this._scannedEpoch = epoch;   // 这一局里扫过:回执到了算「刚做成」
           this.triggerEvent('scanned', { code: code });
           this._sweep(epoch);   // 先交码,再演扫描线:呈现不挡提交
         },

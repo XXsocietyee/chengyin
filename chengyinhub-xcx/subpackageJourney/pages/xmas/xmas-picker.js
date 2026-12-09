@@ -99,6 +99,11 @@ function gcj2wgs(lng, lat) {
 }
 const toMap = (c, lng, lat) => (WGS_CITIES[c.id] ? [lng, lat] : gcj2wgs(lng, lat))
 
+/** 起点字母钉在路线自己的起点上(原型 r.start);老数据没有 start 时退到折线第一个点 */
+function startOf(c, r) { const s = r.start || r.line[0], p = toMap(c, s[0], s[1]); return { lng: p[0], lat: p[1] } }
+/** 点到一棵树时报的一行(原型 toast:树的全名 + 全角空格 + 现场一句) */
+function treeToast(c, t) { const x = ((BOOK.cities[c.id] || { t: {} }).t || {})[t.id] || []; return (x[0] || t.n) + (x[4] ? '　' + x[4] : '') }
+
 /** 地图层(本地 lane 的 xm-mapslot)要的全部绑定:选中哪条、每条路线的折线与颜色、起点字母、每棵树(经纬度、名字、
  *  第几棵 / 压暗 / 已点亮 / 收费 / 小店)、3D 树图、以及面板盖住的下边距(px)。纯数据,不画图。 */
 function mapSlot(c, sel, col, sheetPx, topPx) {
@@ -107,8 +112,8 @@ function mapSlot(c, sel, col, sheetPx, topPx) {
   return {
     city: c.id, sel: s, tree3d: TREE3D,
     routes: c.routes.map((r, i) => ({ i, id: r.id, letter: letter(i), colour: r.colour, on: s < 0 || s === i,
-      line: r.line.map(([lng, lat]) => toMap(c, lng, lat)), stops: r.stops.map((ti) => c.trees[ti].id) })),
-    starts: c.routes.map((r, i) => { const p = toMap(c, r.line[0][0], r.line[0][1]); return { i, letter: letter(i), colour: r.colour, on: s === i, lng: p[0], lat: p[1] } }),
+      line: r.line.map(([lng, lat]) => toMap(c, lng, lat)), start: startOf(c, r), stops: r.stops.map((ti) => c.trees[ti].id) })),
+    starts: c.routes.map((r, i) => { const q = startOf(c, r), p = [q.lng, q.lat]; return { i, letter: letter(i), colour: r.colour, on: s === i, lng: p[0], lat: p[1] } }),
     trees: c.trees.map((t, ti) => {
       const n = s >= 0 ? c.routes[s].stops.indexOf(ti) : -1, x = shop[t.id] || [], p = toMap(c, t.lng, t.lat)
       return { id: t.id, name: t.n.slice(0, 10), lng: p[0], lat: p[1], n: n >= 0 ? n + 1 : 0, dim: s >= 0 && n < 0,
@@ -242,11 +247,12 @@ function cardCount(store) {
   try { const a = (store || wx).getStorageSync(CARDS_KEY); return Array.isArray(a) ? a.length : 0 } catch (e) { return 0 }
 }
 
-/* 原型 tools/build_world.py（业主 12-07）：hidden 城留在 trees 数据里，选城页不展示、城市页不打开。
-   客户端包没有 hidden 字段，这四座与原型 trees.json 一致。city() / cityCards() 仍返回全部，数据文件不改。 */
-const HIDDEN_PAGE = { hrb: 1, qd: 1, tj: 1, xa: 1 }
-function cityHidden(c) { return !!(c && (c.hidden || HIDDEN_PAGE[c.id])) }
-function isHiddenCity(id) { return cityHidden(DATA.cities.find((c) => c.id === id)) }
+/* 业主 12-07:只上 2026 年确认的树。hidden 城(哈尔滨 / 青岛 / 天津 / 西安)留在 assets/…/xmas/data/trees.json,
+   生成器不把它们写进客户端数据:选城页不展示、城市页不打开(旧分享链接进来 → 回选城页)。等某城补够树,在 trees.json
+   去掉它的 "hidden" 重新生成即可,这里的名单只是兜住旧链接。 */
+const HIDDEN_PAGE = { hrb: 1 }   // 2026-12-08 xmasroutes:青岛 / 天津 / 西安有了小红书确认的 2026 路线,放开
+function cityHidden(c) { return !!(c && (c.hidden || (HIDDEN_PAGE[c.id] && !DATA.cities.some((x) => x.id === c.id)))) }
+function isHiddenCity(id) { const c = DATA.cities.find((x) => x.id === id); return c ? !!c.hidden : !!HIDDEN_PAGE[id] }
 function listedCities(collected) { return cityCards(collected).filter((c) => !isHiddenCity(c.id)) }
 
-module.exports = { mapBinding, cities, city, cityCards, listedCities, cityHidden, isHiddenCity, cityHead, routeCards, routeDetail, book, mapSlot, gcj2wgs, readCol, clearResume, chapterNo, COL_KEY, TREE3D, polylines, markers, routeOfMarker, routeNear, tapToleranceM, fitPoints, fitPadding, center, readResume, cardCount, hm, RESUME_KEY, CARDS_KEY, credit: DATA.credit, cover: DATA.cover }
+module.exports = { treeToast, mapBinding, cities, city, cityCards, listedCities, cityHidden, isHiddenCity, cityHead, routeCards, routeDetail, book, mapSlot, gcj2wgs, readCol, clearResume, chapterNo, COL_KEY, TREE3D, polylines, markers, routeOfMarker, routeNear, tapToleranceM, fitPoints, fitPadding, center, readResume, cardCount, hm, RESUME_KEY, CARDS_KEY, credit: DATA.credit, cover: DATA.cover }

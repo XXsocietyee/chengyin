@@ -4,26 +4,18 @@
 
 /* cy-playkit-hangman · 逐字猜词(UG-01,l-kits 2026-11-10 照 proto/game page.css .hang / .tiles / .tile / .hang__in,px × 2 = rpx)。
    问答暗版皮肤;整屏居中;格子 68×84rpx;圆角 / 切角 / 字体读主题外观 --lk-*,没有外观时落回皮肤色。 */
-.hm { color: var(--ink); }
+
 /* 整屏档:题面 + 格子 + 输入框作为一组,在按钮之上的区域里上下居中 */
 .hm__stage {
   flex: 1;
   width: 100%;
   display: flex;
   flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  padding-bottom: 160rpx;                 /* ds-ok 让出底部按钮,视觉中心不压到按钮上 */
+  justify-content: center;                 /* ds-ok 让出底部按钮,视觉中心不压到按钮上 */
   box-sizing: border-box;
 }
 .hm--inline .hm__stage { padding-bottom: 0; }
 .hm__q {
-  font-family: var(--lk-fd, inherit);
-  font-size: var(--cy-type-sheet-title);  /* 故事流题干 22px,走稿值 token */
-  font-weight: var(--lk-fw, 800);
-  letter-spacing: var(--lk-ls, normal);
-  line-height: 1.5;
-  text-align: center;
   max-width: 100%;
   word-break: keep-all;                   /* 短题面不在字中间折行(「一只 / 猫」),超宽才折 */
   overflow-wrap: anywhere;
@@ -32,28 +24,15 @@
 .hm__board {
   display: flex;
   flex-wrap: wrap;
-  justify-content: center;
   align-items: center;
-  gap: 24rpx 28rpx;
   margin-top: var(--cy-space-6);           /* ds-ok 原型 .hang__q margin-bottom 26px */
   max-width: 100%;
 }
-.hm__word-row { display: flex; flex-wrap: nowrap; gap: 14rpx; }   /* ds-ok 原型 .tiles gap 7px */
+.hm__word-row { display: flex; flex-wrap: nowrap; }   /* ds-ok 原型 .tiles gap 7px */
 .hm__cell {
   flex: none;
-  width: 68rpx;                            /* ds-ok 原型 .tile 34×42px */
-  height: 84rpx;
-  line-height: 84rpx;
   text-align: center;
   box-sizing: border-box;
-  border: 1rpx solid rgba(var(--lk-ink-rgb, 255, 255, 255), .2);   /* ds-ok 原型 --lk-line */
-  border-radius: calc(var(--lk-r, 28rpx) / 2); /* ds-ok: 上线波次原型逐值(装饰 / 品牌色块) */
-  clip-path: var(--lk-cut, none);
-  background: var(--soft);
-  font-family: var(--lk-fm, var(--cy-font-numeric));
-  font-size: var(--cy-type-display);   /* ds-ok 原型 .tile 20px */
-  font-weight: 700;
-  color: var(--ink);
   transition: transform var(--cy-motion-standard) var(--cy-ease-spring-soft, cubic-bezier(.34, 1.3, .64, 1)), background-color var(--cy-motion-standard) ease, border-color var(--cy-motion-standard) ease, color var(--cy-motion-standard) ease;
 }
 .hm__cell.is-given { background: var(--lk-ctl, rgba(var(--lk-ink-rgb, 255, 255, 255), .14)); }   /* ds-ok 原型 .tile.pre 深一档 */
@@ -61,52 +40,34 @@
 /* 每填一格弹一下(原型 tilePop 50% scale 1.18):组件把 pop 指到那一格 220ms,过渡来回就是那一下,不用关键帧 */
 .hm__cell.is-pop { transform: scale(1.18); }
 /* 答对:格子依次变绿(原型每格隔 70ms) */
-.hm__cell.is-ok { background: var(--cy-color-status-success); border-color: var(--cy-color-status-success); color: #fff; transition-delay: calc(var(--i, 0) * 70ms); }   /* ds-ok 成功绿上的白字 */
+.hm__cell.is-ok { border-color: var(--cy-color-status-success); }
 .hm__sep { font-size: var(--cy-type-body); font-weight: 800; color: var(--sub); }
 .hm__press { opacity: .88; }
 /* 输入框就在格子下面(原型 .hang__in 260px 宽) */
 .hm__in {
-  width: 520rpx;
-  max-width: 100%;
-  height: 92rpx;                           /* ds-ok 原型 12px 上下内边距 + 18px 字 */
+  max-width: 100%;                           /* ds-ok 原型 12px 上下内边距 + 18px 字 */
   margin-top: var(--cy-space-5);           /* ds-ok 原型 18px */
   padding: 0 28rpx;
   box-sizing: border-box;
-  border: 1rpx solid rgba(var(--lk-ink-rgb, 255, 255, 255), .2);   /* ds-ok 原型 --lk-line */
-  border-radius: var(--lk-r, var(--cy-radius-lg));
-  clip-path: var(--lk-cut, none);
-  background: var(--soft);
   text-align: center;
-  font-family: var(--lk-fm, var(--cy-font-numeric));
   font-size: var(--cy-type-card-title);   /* ds-ok 原型 18px */
   font-weight: 600;
   letter-spacing: .3em;
-  color: var(--ink);
   transition: border-color var(--cy-motion-fast) ease;
 }
 .hm__in.is-wrong { border-color: var(--cy-color-status-danger); }
 /* 答错:红字落在输入框下,升 16rpx 淡入(规则:红字,不弹窗) */
 .hm__err {
-  min-height: 36rpx;
-  margin-top: var(--cy-space-2);
   font-size: var(--cy-type-body);
-  font-weight: 600;
   color: var(--cy-color-status-danger);
   opacity: 0;
-  transform: translateY(16rpx);
-  transition: opacity var(--cy-motion-slow) var(--cy-ease-out), transform var(--cy-motion-slow) var(--cy-ease-out);
-}
+  transition: opacity var(--cy-motion-slow) var(--cy-ease-out), transform var(--cy-motion-slow) var(--cy-ease-out); }
 .hm__err.is-show { opacity: 1; transform: none; }
 .hm__fb {
-  margin-top: var(--cy-space-5);
-  font-family: var(--lk-fm, var(--cy-font-numeric));
   font-size: var(--cy-type-body);
-  font-weight: 700;
-  letter-spacing: .2em;
   color: var(--cy-color-status-success);
   text-align: center;
-  word-break: break-all;
-}
+  word-break: break-all; }
 .hm--reduced .hm__cell, .hm--reduced .hm__err, .hm--reduced .hm__in { transition: none; }
 .hm--reduced .hm__cell.is-pop, .hm--reduced .hm__cell.is-active { transform: none; }
 .hm__pass {
@@ -136,7 +97,7 @@
 .hm__cell.is-ok { box-shadow: none; }
 .hm .lp__grid { max-width: none; margin-top: 0; gap: 15rpx; }        /* ds-ok 原型 .hm__pool gap 8px */
 .hm .lp__row { gap: 15rpx; }
-.hm .lp__key { flex: none; width: 88rpx; max-width: none; height: 88rpx; line-height: 88rpx; border: 0; border-radius: 23rpx; clip-path: none; background: rgba(var(--gk-ink-rgb, 242,242,240), .07); font-family: inherit; font-size: var(--cy-type-section-title); font-weight: 600; color: var(--gk-ink); } /* ds-ok 原型 .hm__k 46px / 12px / 7% / 19px */
+.hm .lp__key { flex: none; width: 88rpx; max-width: none; height: 88rpx; line-height: 88rpx; border: 0; border-radius: 23rpx; clip-path: none; background: rgba(var(--gk-ink-rgb, 242,242,240), .07); font-family: inherit; font-weight: 600; color: var(--gk-ink); } /* ds-ok 原型 .hm__k 46px / 12px / 7% / 19px */
 .hm .lp__key.is-used { opacity: .25; background: rgba(var(--gk-ink-rgb, 242,242,240), .07); } /* 原型 .hm__k:disabled */
 .hm .lp__clear { border-radius: var(--gk-btn-r, 48rpx); color: var(--gk-ink); } /* ds-ok 原型 .sbtn2 胶囊 */
 .hm__in { width: 100%; height: 100rpx; border: 0; border-radius: var(--gk-tr); clip-path: none; background: rgba(var(--gk-ink-rgb, 242,242,240), .08); font-family: inherit; color: var(--gk-ink); } /* ds-ok 原型 .gin 52px */
@@ -148,3 +109,39 @@
 .hm__fb { margin-top: 0; font-family: inherit; font-weight: 500; letter-spacing: 0; line-height: 1.6; }
 .hm__won-a { font-size: var(--cy-type-section-title); font-weight: 700; line-height: 1.4; color: var(--gk-ink); margin: 4rpx 0 8rpx; text-align: left; } /* ds-ok 原型 .gk-won__a 18px */
 .hm--won .hm__q, .hm--won .hm__board, .hm--won .hm__how { display: none; }
+
+/* ===== 2026-12-08 原型逐值补齐(kitsA) =====
+ * 结果那一句(原型 .gres__t):正文色 14.5px / 1.6,对错的颜色只在 56px 点阵 ✓ / ✗ 上 —— 不再整句染绿 / 染红;收起后(gk-won)上距 10px。
+ * 候选字 / 格子 / 提交:按下挤一下、松手弹回(spring.js;小控件 .93 / .9,宽钮 .975 / .96)。 */
+.hm__err, .hm__fb { color: var(--gk-ink); font-weight: 500; }
+.hm--won .hm__res { margin-top: 19rpx; }                              /* ds-ok 原型 .gk-won .gres 10px */
+.hm--inline.g-col { gap: 0; }
+.hm .g-btn.gk-btn, .g-btn.gk-btn { transition: transform var(--liq-out, .5s cubic-bezier(.3, 2, .45, 1)), opacity .2s ease; }
+.g-btn.gk-btn.g-btn--press { opacity: 1; transform: scale(.975, .96); transition: transform var(--liq-in, .14s cubic-bezier(.2, .8, .3, 1)), opacity .2s ease; }
+.g-btn.gk-btn.g-btn--disabled.g-btn--press { opacity: .55; transform: none; }
+.hm .lp__key { transition: transform var(--liq-out, .5s cubic-bezier(.3, 2, .45, 1)), opacity var(--cy-motion-fast) ease; }
+.hm .lp__key.lp__press { opacity: 1; transform: scale(.93, .9); transition: transform var(--liq-in, .14s cubic-bezier(.2, .8, .3, 1)), opacity var(--cy-motion-fast) ease; }
+.hm__cell.hm__press { opacity: 1; transform: scale(.93, .9); transition: transform var(--liq-in, .14s cubic-bezier(.2, .8, .3, 1)); }
+.hm--reduced .lp__key, .hm--reduced .g-btn.gk-btn { transition: none; }
+.hm--reduced .lp__key.lp__press, .hm--reduced .hm__cell.hm__press, .hm--reduced .g-btn.gk-btn.g-btn--press { transform: none; }
+
+/* ===== 2026-12-08 第二轮:对着原型的计算样式再核一遍(390 宽,故事流 .nx__play;px × 750/390) =====
+ * 题 22px(原来走 sheet-title 是 44rpx,多 1px)、右让 30px 给角标;格里的字 26px(原来 display 档 56rpx = 29px);候选字 19px;
+ * 候选字不再按「每行 7 个」排 —— 原型 .hm__pool 是一条居中折行的流(gap 8px),7 个 46px 的键在 294px 宽的卡里放不下,会顶出卡外;
+ * 「提交」上距 18px(原型 .acts;故事流给的 --pk-btn-mt 是 20px);判错那一块是原型 .gres.bad:上 16px、记号 4/10px、句子 2/8/6px,2.2s 淡出。 */
+.hm__q { font-size: var(--cy-type-sheet-title); padding-right: 58rpx; box-sizing: border-box; align-self: stretch; } /* ds-ok 原型 .nx__play .gk__t 22px / 右让 30px */
+.hm__cell { font-size: var(--cy-type-display); }    /* 原型 .hm__s 26px */
+.hm__cell.is-ok { background: var(--gk-hi); color: var(--gk-on); transition-delay: 0s; }   /* 原型补全后格子就是 .hm__s.on(高亮底),不另染绿、不逐格延时 */
+.hm .lp__grid { flex-direction: row; flex-wrap: wrap; justify-content: center; }
+.hm .lp__row { display: contents; }
+.hm .lp__key { font-size: var(--cy-type-section-title); }   /* 原型 .hm__k 19px */
+.g-btn.gk-btn { margin-top: 35rpx; }                                 /* ds-ok 原型 .acts 18px */
+.hm__res { align-self: stretch; }
+.hm__res--bad { margin-top: 31rpx; }                                 /* ds-ok 原型 .gres 16px */
+.hm__err, .hm__fb { margin: 4rpx 15rpx 12rpx; font-size: var(--cy-type-body); }   /* ds-ok 原型 .gres__t 2px 8px 6px / 14.5px */
+.hm--won .hm__fb { font-size: var(--cy-type-body); }   /* 原型 .gk-won .gres__t 15px */
+.hm__err--limit { margin: 12rpx 0 0; color: var(--cy-color-status-danger); }   /* 「最多填 N 个字」是输入提示不是判定,留在输入框下面 */
+.hm--reduced .hm__res { transition: none; }
+.hm .lp__clear { align-self: center; }                               /* 「清空」是原型没有的辅助动作(这里先放字、交卷才判):收成居中的小胶囊,不撑满一行去抢「提交」 */
+/* 内嵌卡的题干:同 playkit-qa —— 原型内嵌卡 .gk__t 18px / 1.4 / 下距 14px(games-r4 实拍对照) */
+.hm--inline .hm__q { font-family: var(--gk-t-font, inherit); font-size: var(--cy-type-section-title); line-height: 1.4; margin-bottom: 27rpx; }

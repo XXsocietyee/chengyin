@@ -39,7 +39,8 @@ test('N7:独立弹出的结果反馈走暗底,判定颜色只落在对勾和两�
   const rule = (sel) => { const i = css.indexOf(sel + ' {'); assert.ok(i >= 0, sel); return css.slice(i, css.indexOf('}', i)) }
   assert.match(rule('.pv--closable .pv__fill'), /--cy-color-bg-page/)
   assert.match(rule('.pv--closable .pv__word'), /--cy-color-status-danger/)
-  assert.doesNotMatch(fs.readFileSync(path.join(ROOT, 'pages/play/components/play-verdict/index.wxss'), 'utf8'), /pv__cta/, '2026-11-24:结果屏不画「继续」钮,整屏点一下')
+  // 2026-12-08 改:原型 gameApi.ok 的结果块带「继续」主钮(sbtn('继续', …, 'pri w')),判对时画出来;点的仍是整屏
+  assert.match(css, /\.pv__go \{/)
 })
 
 test('N4:内嵌检定卡铺进故事流就对准它(和内嵌玩法同一个块内锚点 chapter-kit,V3-10/53),骰子与「按住摇骰」不再停在一屏之外', () => {
@@ -101,9 +102,11 @@ test('N11:相册主动作画成主按钮,收起相册退成次按钮;开着相�
   // 2026-12-07 kitsB:原型 KIT.album 退出走台面返回钮,主动作是 .sbtn2.pri;完成前「下一张」让出高亮(业主「与 HTML 完全一致」)
   assert.match(wxml, /bindtap="onCta" class="sbtn2 pri album__cta"/)
   assert.match(wxml, /class="sbtn2 \{\{completionEnabled && !done \? '' : 'pri'\}\}" bindtap="onNext"/)
-  const prev = { Component: global.Component }
+  // 2026-12-08 kitsA:相册挂了 gkInline / reduced-motion 两个 Behavior,这里给个直通桩(与 proto-kitsa-1208-wave 同一写法)
+  const prev = { Component: global.Component, Behavior: global.Behavior }
   let c = null
   global.Component = (x) => { c = x }
+  global.Behavior = (b) => b
   try { delete require.cache[require.resolve(path.join(ROOT, 'pages/playkit/components/playkit-album/index.js'))]; require(path.join(ROOT, 'pages/playkit/components/playkit-album/index.js')) } finally { Object.assign(global, prev) }
   const timers = []
   const realSet = global.setTimeout
@@ -120,7 +123,11 @@ test('N11:相册主动作画成主按钮,收起相册退成次按钮;开着相�
     const again = Object.assign({ data: { show: true, done: true }, setData(p) { Object.assign(this.data, p) }, triggerEvent(n) { events.push(n) } }, c.methods)
     c.properties.show.observer.call(again, true)
     c.properties.done.observer.call(again, true, false)
-    assert.equal(timers.length, 0)
+    // 2026-12-08 kitsA:原型 KIT.album 开场第一张也走 alIn 淡入,打开时会挂一个 30ms 的淡入定时器;
+    // 所以不再数定时器个数,改成把挂着的全跑完,断言没有多出一次 close(自动收起的定时器若在,这里就会多一条)
+    timers.splice(0).forEach((fn) => fn())
+    assert.deepEqual(events, ['close'])
+    assert.equal(again.data.imgIn, true)
   } finally { global.setTimeout = realSet }
 })
 

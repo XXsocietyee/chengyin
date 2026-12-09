@@ -1,5 +1,6 @@
 // 本机相对 PCM 峰值持续过线。录音帧仅在内存读取，不上传、不保存文件。
 const motion = require('../../../../utils/motion.js');
+const judgeHaptic = require('../../utils/judge-haptic.js');
 const { readReducedMotion } = require('../../../../utils/motion-preference.js');
 const toast = require('../../../../utils/toast.js');
 const { baseline, thresholds, bandOf, pcmPeak, denied } = require('../../utils/play-audio-level.js');
@@ -21,8 +22,9 @@ Component({
     canSkip: { type: Boolean, value: false },
     skipped: { type: Boolean, value: false },
   },
-  // level:电平条 0–1(相对过线那条线,满格 = 够响);只用于显示,不参与判定。rm:减弱动效(给样式用)
-  data: { left: '5.0', loud: false, running: false, preparing: false, stageKeys: [0], rewardNote: '', micDenied: false, level: 0, rm: false },
+  // level:电平条 0–1(相对过线那条线,满格 = 够响);只用于显示,不参与判定。reducedMotion:减弱动效(给样式用)
+  data: { left: '5.0', loud: false, running: false, preparing: false, stageKeys: [0], rewardNote: '', micDenied: false, level: 0, reducedMotion: false,
+    res: null, won: '' },   // 结果行(原型 .gres)与内嵌判对后的那一句(原型 .gk-won__a)
   observers: {
     rewardCeiling(value) { this.setData({ rewardNote: rewardNote(value) }); },
     'show, seconds': function (show, seconds) {
@@ -37,7 +39,7 @@ Component({
     },
   },
   lifetimes: {
-    attached() { this._rm = readReducedMotion(); if (this._rm) this.setData({ rm: true }); },
+    attached() { this._rm = readReducedMotion(); if (this._rm) this.setData({ reducedMotion: true }); },
     detached() { this._detached = true; this._abort(); },
   },
   pageLifetimes: {
@@ -65,7 +67,32 @@ Component({
       if (this._watchdog) clearTimeout(this._watchdog);
       if (this._skipT) clearTimeout(this._skipT);
       this._timer = null; this._watchdog = null; this._skipT = null;
+      this._clearRes();
     },
+    /* ---- 结果行(2026-12-08 kitsB,原型 games.js gameApi ok / bad)----
+     * 对 = 记号 + 一句 + 「继续」,内嵌 750ms 后收成一条(原型 .gk-won);错 = 记号 + 一句,2.2s 开始淡、2.7s 收掉。
+     * 只是把台面已经记下的判定摆出来(台面 self-result 不再盖判定屏);判定圈走 stage.ring。 */
+    _clearRes() { if (this._resT) clearTimeout(this._resT); this._resT = null; },
+    _result(stage, ok, text, won) {
+      this._clearRes();
+      this.setData({ res: { ok, t: text, fade: false }, won: '' });
+      if (stage && typeof stage.ring === 'function') stage.ring(!ok);
+      if (ok) {   // 量不了布局的宿主(没有选择器)不收,也不挂这一拍
+        if (won && typeof wx !== 'undefined' && typeof wx.createSelectorQuery === 'function') this._resT = setTimeout(() => { this._resT = null; this._collapse(won); }, 750);
+        return;
+      }
+      this._resT = setTimeout(() => {
+        if (this.data.res && !this.data.res.ok) this.setData({ res: { ok: false, t: text, fade: true } });
+        this._resT = setTimeout(() => { this._resT = null; if (this.data.res && !this.data.res.ok) this.setData({ res: null }); }, 500);
+      }, 2200);
+    },
+    /** 内嵌才收:量根节点的 position(内嵌 relative / 整屏 absolute,见 wxss)。量不到就不收。 */
+    _collapse(won) {
+      wx.createSelectorQuery().in(this).select('.sh').fields({ computedStyle: ['position'] }, (box) => {
+        if (box && box.position === 'relative' && this.data.res && this.data.res.ok && !this._detached) this.setData({ won });
+      }).exec();
+    },
+
     _stopMic(attempt) {
       const a = attempt || this._attempt;
       if (!a || !a.rec) return;
@@ -84,7 +111,7 @@ Component({
       // L02-191: 台面只在真开过一局时才停掉换新(打开 / 关闭 / 切后台没开局就不白白重挂)
       if (a) { if (stage) stage._stopAll(); this._retiredStage = stage; }
       const key = this.data.stageKeys[0] + (a ? 1 : 0);
-      this.setData({ running: false, preparing: false, loud: false, level: 0,
+      this.setData({ running: false, preparing: false, loud: false, level: 0, res: null, won: '',
         left: this._total().toFixed(1), stageKeys: [key] }, () => {
         if (after && this.data.stageKeys[0] === key && this.data.show && !this._hidden && !this._closed && !this._detached) after();
       });
@@ -224,10 +251,11 @@ Component({
       const heldMs = Math.round(this._held * 1000);
       this._stop(); this._stopMic(a);
       this.setData({ running: false, preparing: false });
-      motion.haptic({ reducedMotion: this._rm, type: 'medium' });
+      judgeHaptic.ok(!!this._rm);   // 原型 api.ok [15,40,25] 一次(台面 win 那一下并进同一次)
       a.stage.win('连续喊满 ' + this._total() + ' 秒');
       if (!this._current(a)) return;
       a.phase = 'finished';
+      this._result(a.stage, true, '够响！', '喊满 ' + this._total() + ' 秒');
       this.triggerEvent('submit', withAttempt({ heldMs }, { attemptId: freshAttempt(this.data.attemptId, a.attemptAtRun) }));
     },
     onVerdict(e) { const a = this._stageAttempt(e); if (a && a.phase === 'reporting') this.triggerEvent('verdict', e.detail); },

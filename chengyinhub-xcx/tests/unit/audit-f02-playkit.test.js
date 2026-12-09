@@ -247,7 +247,8 @@ test('L02-039: object-card spinner needs two setData calls, not ten per second',
     vm._startSpin();
     fns.forEach((fn) => fn());
     assert.equal(calls, 2);
-    assert.match(vm.data.spinStyle, /steps\(600, end\)/);
+    // 2026-12-08 kitsA:原型 .gwash__spin 是 0.8s 一圈匀速的小圈(不是跳格的菊花),一条长 transition 改 linear;仍然只有两次 setData
+    assert.match(vm.data.spinStyle, /rotate\(27000deg\);transition:transform 60s linear/);
     vm._stopSpin();
     assert.equal(vm.data.spinStyle, '');
   } finally { global.setTimeout = realSet; }

@@ -5,6 +5,7 @@
 // 「看完了」只是这一屏的读数:旧相册只展示和关闭,不结算、不发奖励(R5 只发证据事件 shoot / submit)。
 const modal = require('../../../../utils/modal.js');
 const reducedMotionBehavior = require('../../../../behaviors/reduced-motion.js');
+const gkInline = require('../../utils/gk-inline.js');
 const gkResult = require('../../utils/gk-result.js');
 
 const DONE_MS = 600;   // 原型:翻到最后一张后 600ms 才说「看完了」
@@ -12,11 +13,11 @@ const SEEN_TEXT = '看完了';
 
 Component({
   // qx-u1:侧滑返回读减动效(直接关、不播滑出)
-  behaviors: [reducedMotionBehavior],
+  behaviors: [reducedMotionBehavior, gkInline],
   properties: {
     show: { type: Boolean, value: false, observer(value) {
       this._shownAt = value ? Date.now() : 0;
-      if (value) { this._clearSeen(); gkResult.reset(this); this.setData({ cur: 0, imgIn: true }); }   // 打开时第一张直接在,不淡入
+      if (value) { this._clearSeen(); gkResult.reset(this); this._paint(0); }   // 原型 paint() 开场就跑一遍:第一张也是 alIn 淡入(减弱动态直接在)
     } },
     title: { type: String, value: '相册' },
     images: { type: Array, value: [] },
@@ -57,7 +58,7 @@ Component({
       // 要交照片才算完成的相册,翻完不说「看完了」(完成由服务端回执)
       if (i === n - 1 && !this.data.gres && !(this.data.completionEnabled && !this.data.done)) {
         this._clearSeen();
-        this._seenTimer = setTimeout(() => { this._seenTimer = null; gkResult.ok(this, SEEN_TEXT, { silent: true }); }, DONE_MS);
+        this._seenTimer = setTimeout(() => { this._seenTimer = null; /* 原型 api.ok:看完那一下有一次成功触感 */ gkResult.ok(this, SEEN_TEXT); }, DONE_MS);
       }
     },
     close() { this._clearSeen(); this.triggerEvent('close'); },

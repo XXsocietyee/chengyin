@@ -1,23 +1,32 @@
 <!-- 2026-12-07 kitsC:逐项照 HTML 原型 KIT.countdown(games.js,整屏 gk--full)—— 眉标「倒计时」+ 标题在上,
      油灯(120×190,油从底往下退,灯上是剩余秒数)和整宽主按钮沉到底。
      ★ 它不附加玩法:后端 SUBMIT_COUNTDOWN 只认「到点了」(服务端拿 START_CHALLENGE 的时间戳算),
-     所以主按钮仍是「开始」→ 计时中 → 到点亮出商家那句话;原型里「找到了 / 油烧完判负」那条合同服务端没有。 -->
+     所以主按钮仍是「开始」→ 计时中 → 到点亮出商家那句话;原型里「找到了 / 油烧完判负」那条合同服务端没有。
+     2026-12-08 kitsB:到点那一下照原型 api.ok 的结果行 —— 主按钮下面绿勾 + 商家那句话 +「继续」(收起)。 -->
 <cy-play-stage id="cy-play-stage" show="{{show}}" back-label="退出" bind:back="onClose">
-  <view class="oc {{reducedMotion ? 'oc--reduced' : ''}}">
+  <view class="oc-sc">
+  <view class="oc {{reducedMotion ? 'pk--reduced' : ''}} {{reducedMotion ? 'oc--reduced' : ''}}">
     <view class="oc__k pe pe--blur">倒计时</view>
     <view class="oc__t pe pe--blur">{{kicker}}</view>
 
     <view class="oc__lamp pe pe--up" aria-role="timer" aria-label="还剩 {{left}} 秒">
-      <view class="oc__oil" style="transform:scaleY({{oilK}})"></view>
+      <view class="oc__oil {{running ? '' : 'oc__oil--snap'}}" style="transform:scaleY({{oilK}})"></view>
       <!-- L02-033 -->
       <text class="oc__n">{{left}}</text>
     </view>
-    <view class="oc__done" wx:if="{{finished && doneText}}">{{doneText}}</view>
 
     <view class="g-btn {{running ? 'g-btn--disabled' : ''}}" bindtap="onStart"
           aria-role="button" aria-label="{{running ? '倒计时进行中' : '开始倒计时'}}" aria-disabled="{{running}}"
           hover-class="g-btn--press" hover-stay-time="80">
       {{running ? '计时中' : (finished ? '再来一次' : '开始')}}
     </view>
+
+    <view class="oc__res pk-in" wx:if="{{gres}}" aria-role="status" aria-live="polite">
+      <cy-gk-mark class="oc__res-m" ok="{{gres.ok}}" size="big" />
+      <view class="oc__done" wx:if="{{gres.t}}">{{gres.t}}</view>
+      <view class="oc__go" wx:if="{{gres.ok}}" catchtap="onClose"
+            aria-role="button" aria-label="继续" hover-class="oc__go--press" hover-stay-time="80">继续</view>
+    </view>
+  </view>
   </view>
 </cy-play-stage>

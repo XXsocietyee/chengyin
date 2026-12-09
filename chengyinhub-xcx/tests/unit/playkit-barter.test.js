@@ -199,7 +199,8 @@ test('组件规矩:每个可点处都有 aria-label 与 hover-class;不新增 @k
   const taps = wxml.match(/<view[^>]*bindtap[^>]*>/g) || [];
   assert.equal(taps.length, 3);
   taps.forEach((tag) => { assert.ok(/aria-label="/.test(tag), tag); assert.ok(/hover-class="/.test(tag), tag); });
-  assert.ok(wxml.includes('撤回上一步') && wxml.includes('就这样换') && wxml.includes('就不在背包里了'));
+  // 2026-12-08 第二轮:原型 KIT.barter 的次钮是「重来」(背包回到开局),不是「撤回上一步」
+  assert.ok(wxml.includes('>重来<') && !wxml.includes('撤回上一步') && wxml.includes('就这样换') && wxml.includes('就不在背包里了'));
   assert.ok(!/@keyframes/.test(fs.readFileSync(path.join(dir, 'index.wxss'), 'utf8')));
 });
 

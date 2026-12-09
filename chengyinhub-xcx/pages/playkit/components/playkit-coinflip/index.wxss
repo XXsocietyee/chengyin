@@ -1,34 +1,52 @@
 @import "/pages/playkit/style/play-surface.wxss";
+@import "/pages/playkit/style/gk-kit.wxss";
 
 /* cy-playkit-coinflip · 抛硬币(2026-12-07 kitsC:逐值照原型 dice3d.css .d3-coin / .d3-stage--coin / .d3-out--short / .d3-big / .d3-lab)
  * 原型 390px 画布:1px = 750/390 rpx。硬币材质跟外观走(画布读自己的 color / border-color / outline-color)。
- * 内嵌(故事流)由宿主给 --pk-col-pos / --pk-card-pad 等变量,整屏缺省值不变。
+ * 2026-12-08 kitsB:外框 = gk-kit.wxss 的 .gk(眉题 / 题目 / 按钮行 / 结果行同一套)。
+ *   内嵌:台面已经是那张卡(gk-frame.wxss .gk-card:内距 38/35rpx、卡底色、圆角、虹彩边、右上角角标),这里不再画第二层底 / 内距 / 投影;
+ *   整屏:原型 .gk--full(104px 22px 40px,题目 margin-bottom:auto 把台面顶到下面,按钮顺排在最后)。
  */
 .cf {
-  position: var(--pk-col-pos, absolute);   /* 故事流内嵌 = 流里的一块,整屏铺满 */
-  min-height: var(--pk-card-h, 0);
-  border-radius: var(--pk-card-radius, 0);
-  overflow: hidden;
-  left: 0; right: 0; top: 0; bottom: 0;
+  padding: var(--pk-col-pad, var(--pk-top, 208rpx) 44rpx calc(80rpx + env(safe-area-inset-bottom)));   /* ds-ok 内嵌 0(卡的内距在台面);整屏 = 原型 .gk--full 104px 22px 40px */
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+/* 内嵌收起那一下的绿圈(原型 gkFlash):圈的是整张卡,所以往外让出台面卡的内距;只过渡 opacity。整屏不画(--gkb-ic 只在内嵌给) */
+.cf.gk--flash { box-shadow: none; }
+.cf::after {
+  content: "";
+  display: var(--gkb-ic, none);
+  position: absolute;
+  left: -35rpx; right: -35rpx; top: -38rpx; bottom: -38rpx;   /* ds-ok 台面卡内距 38rpx 35rpx(gk-frame.wxss) */
+  border-radius: var(--gk-r);
+  box-shadow: 0 0 0 6rpx rgba(52, 199, 89, .9), 0 0 77rpx rgba(52, 199, 89, .55);   /* ds-ok 原型 gkFlash 峰值 3px / 40px */
+  opacity: 0;
+  transition: opacity .68s ease-out;
+  pointer-events: none;
+}
+.cf.gk--flash::after { opacity: 1; transition: opacity .22s ease-out; }
+.cf--reduced::after { display: none; }
+/* 商家填的那句 = 原型 .gk__t(18px / 700 / 1.4,下距 14px);版式在 gk-kit.wxss,这里只定字号档 */
+.cf__k { font-size: var(--cy-type-section-title); }
+/* 主按钮的光晕 / 圆角按外观(原型 gameskin.css:星尘才有白光晕,纸本 4px 方角);压暗时光晕收掉 */
+.cf .sbtn2.pri { border-radius: var(--gk-btn-r, var(--cy-radius-pill)); box-shadow: var(--gk-sel-sh, none); }
+.cf .sbtn2--off { box-shadow: none; }
+
+/* 原型 .d3:一列居中 */
+.cf__d3 {
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
-  padding: var(--pk-card-pad, calc(env(safe-area-inset-top) + 180rpx) 40rpx calc(env(safe-area-inset-bottom) + 200rpx));   /* ds-ok 整屏底部让位给贴底的 .g-btn */
-  box-sizing: border-box;
   text-align: center;
-  background: var(--pk-card-bg, var(--pk-embed-bg, #000));  /* ds-ok 内嵌透明;整屏跟外观底 */
-  color: var(--pk-embed-ink, #f2f3f5);       /* ds-ok 原型 --ink 星尘 */
 }
-/* 商家填的标题:原型卡片 .gk__t(内嵌靠左,整屏居中) */
-.cf__k {
-  align-self: stretch;
-  margin-bottom: 26rpx;                      /* ds-ok 原型 .gk__t margin-bottom 14px */
-  font-size: var(--cy-type-section-title);   /* 原型 .gk__t 18px */
-  font-weight: 700;
-  line-height: 1.4;
-  text-align: var(--pk-col-text, center);
-}
+.cf__acts { width: 100%; margin-top: 27rpx; }   /* ds-ok 原型 .d3 .acts margin-top 14px */
+.cf__mark { margin: 8rpx 0 19rpx; }             /* ds-ok 原型 .gmark--d 4px 0 10px */
+/* 收起(原型 .gk.gk-won):只留眉题、「正面 / 反面」、结果行。按类名收(组件 wxss 里不靠标签选择器);
+   原型是块布局,眉题下距 10px 与这一句的 2px / 4px 上下距折叠,这里是 flex 列不折叠,所以这一句自己不带外距 */
+.cf.gk--won > .cf__k, .cf.gk--won > .cf__d3 { display: none; }
+.cf .gk-won__a { margin: 0; }
 
 /* 台面:原型 .d3-stage--coin 236px */
 .cf__stage {
@@ -44,14 +62,14 @@
 .cf__cv {
   width: 100%;
   height: 100%;
-  color: var(--gk-ink, var(--pk-embed-ink, #f2f3f5));         /* ds-ok 原型 .d3-cv color:var(--ink) */
-  border: 0 solid var(--gk-on, #0a0a0a);                       /* ds-ok 原型 .d3-cv border:0 solid var(--bg) */
-  outline: 0 solid var(--gk-hi, var(--pk-embed-ink, #f2f3f5)); /* ds-ok 原型 .d3-cv outline:0 solid var(--acc) */
-  transform-origin: 50% 72%;
-  transition: transform .3s cubic-bezier(.3, 1.6, .5, 1);      /* 原型 thud:SPR 弹簧 300ms 回到 1 */
+  color: var(--gk-ink, var(--lk-ink, var(--pk-embed-ink, #f2f3f5)));   /* ds-ok 原型 .d3-cv color:var(--ink):外观的墨色 */
+  border: 0 solid var(--gk-on, var(--lk-bg, #0a0a0a));                  /* ds-ok 原型 .d3-cv border:0 solid var(--bg):外观的底色(不是「高亮上的字」) */
+  outline: 0 solid var(--gk-hi, var(--lk-a, var(--pk-embed-ink, #f2f3f5))); /* ds-ok 原型 .d3-cv outline:0 solid var(--acc) */
+  transition: transform .3s cubic-bezier(.3, 1.6, .5, 1);      /* 只给没有 this.animate 的基础库:压扁后弹回 */
 }
-/* 落定那一拍:压扁(原型 SPR.set x 1.07 y .93),下一拍放开弹回 */
-.cf--land .cf__cv { transform: scale(1.07, .93); transition: none; }
+/* 落定那一下:压扁(原型 thud:SPR.set x 1.07 y .93 → 弹簧 k 300 / c 11 回到 1,绕中心)。弹簧由 JS 采样成 this.animate 关键帧;
+   这一条只是没有 this.animate 时的替身 */
+.cf--thud .cf__cv { transform: scale(1.07, .93); transition: none; }
 /* 画布起不来时的静态银币:一圈 conic 明暗交替当滚花,叠一处主光斑。不动 */
 .cf__disc {
   width: 356rpx;                             /* ds-ok 原型 178px */
@@ -82,6 +100,7 @@
 }
 /* 原型 .d3-big 900 26px/1.25 -.01em */
 .cf__big {
+  color: var(--gk-ink);
   font-size: var(--cy-type-display);
   font-weight: 900;
   line-height: 1.25;
@@ -93,7 +112,7 @@
 .cf__lab {
   font-size: var(--cy-type-body);
   line-height: 1.75;
-  color: var(--gk-mute, var(--pk-embed-sub));
+  color: var(--gk-mute);
   white-space: pre-line;
 }
 

@@ -1,6 +1,8 @@
 <!-- 2026-12-07 kitsC:逐项照 HTML 原型 KIT.shout(games.js)—— 眉标「喊一嗓子」+ 标题,大号分段电平条,
      150px 圆钮(外圈随「连续喊了多久」填满),麦克风一句。校准 / 判定 / 提交链不变:圆钮点一下开局(先校准),
-     不做按住计时 —— 计时只认麦克风读数,按没按住不进判定。 -->
+     不做按住计时 —— 计时只认麦克风读数,按没按住不进判定。
+     2026-12-08 kitsB:结果照原型 gameApi —— 喊满了 = 点阵勾 + 「够响！」+「继续」(内嵌 750ms 后收成 眉标 + 「喊满 N 秒」+ 结果行,原型 .gk-won)。
+     台面不再盖判定屏(self-result);「继续」不绑事件:点击冒泡到台面 / 故事流,走原来「点一下继续」那条路。 -->
 <wxs module="q">
 module.exports = {
   p: function (left, total) {
@@ -16,11 +18,13 @@ module.exports = {
 </wxs>
 <block wx:for="{{stageKeys}}" wx:key="*this" wx:for-item="stageKey">
 <cy-play-stage id="cy-play-stage" data-stage-key="{{stageKey}}" show="{{show}}" back-label="退出"
-               calibrate-label="先听一下这儿有多吵" calibrate-ms="2000"
+               calibrate-label="先听一下这儿有多吵" calibrate-ms="2000" self-result
                bind:back="onClose" bind:calibratetick="onSample" bind:calibrated="onCalibrated"
                bind:run="onRun" bind:verdict="onVerdict">
-  <view class="sh {{running && loud ? 'sh--on' : ''}} {{rm ? 'pk--reduced' : ''}}">
+  <view class="sh {{running && loud ? 'sh--on' : ''}} {{reducedMotion ? 'pk--reduced' : ''}}">
     <view class="sh__k pe pe--blur">喊一嗓子</view>
+    <view wx:if="{{won}}" class="sh__won">{{won}}</view>
+    <block wx:else>
     <view class="sh__t pe pe--blur">{{kicker}}</view>
     <view class="sh__lvl" aria-hidden="true"><view class="sh__lvl-i" style="transform:scaleX({{level}})"></view></view>
 
@@ -41,6 +45,16 @@ module.exports = {
     <view wx:if="{{skipped}}" class="sh__s">这一站已跳过</view>
     <view wx:elif="{{canSkip && !running && !preparing}}" class="sh__skip" bindtap="onSkip"
           aria-role="button" aria-label="跳过这一站" hover-class="sh__skip--press" hover-stay-time="80">跳过这一站</view>
+    </block>
+
+    <!-- 外层只管淡出(入场的 pk-in 停在 opacity:1,淡出要落在另一层上) -->
+    <view wx:if="{{res}}" class="sh__fade {{res.fade ? 'sh__fade--on' : ''}}">
+      <view class="sh__res pk-in {{won ? 'sh__res--won' : ''}}" aria-live="polite">
+        <cy-gk-mark class="sh__res-m" ok="{{res.ok}}" size="big" />
+        <view class="sh__res-t">{{res.t}}</view>
+        <view wx:if="{{res.ok}}" class="g-btn" aria-role="button" aria-label="继续" hover-class="g-btn--press" hover-stay-time="80">继续</view>
+      </view>
+    </view>
   </view>
 </cy-play-stage>
 

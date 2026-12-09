@@ -1,3 +1,4 @@
+<wxs module="press" src="../../../../utils/wxs/press.wxs" /><!-- proto/home-1208:「进入第一章」按下的液体弹簧(原型 spring.js LIQ_PRESS 含 .op2__go) -->
 <!-- 开场路线飞越(原型 vmOpening;版式 / 样式底稿由 scripts/_proto2wxml.js 从原型 .scr.vmop 导出)。 -->
 <view class="op m3--{{kind}} look-{{look}} pal-{{pal}} {{leg ? 'is-leg' : ''}}" style="--glow:{{glow}};{{persp}}{{vars}}" aria-role="img" aria-label="{{leg ? '前往下一站' : '路线总览'}}">
   <view class="m3" bindtouchend="onSkip">
@@ -18,7 +19,7 @@
     <text class="vm__attr">{{attr}}</text>
   </view>
   <!-- 三团云:黑幕下面。放大和淡出由时间线每帧写 --clo / --cls,不用新的 @keyframes。 -->
-  <view class="m3cloud" wx:if="{{!leg && !reducedMotion}}">
+  <view class="m3cloud" wx:if="{{!leg && !reducedMotion && !noClouds}}">
     <view class="m3cloud__i"></view>
     <view class="m3cloud__i m3cloud__i--2"></view>
     <view class="m3cloud__i m3cloud__i--3"></view>
@@ -26,22 +27,25 @@
   <view class="op2__black"></view>
   <view class="m3lv" wx:if="{{!leg}}" aria-live="polite"><text class="m3lv__b">{{lvN}}</text><text> / {{pins.length}} 关</text></view>
   <view class="m3eta" wx:if="{{leg}}" aria-live="polite"><text class="m3eta__b">{{etaM}} 米</text><text class="m3eta__s">约 {{etaMin}} 分钟 · {{etaName}}</text><view class="m3eta__bar"></view></view>
+  <!-- proto-gates-1208 章间路线卡(原型 vmap.js vmLeg .rcard):左 = 第N章 · 下一站 / 站名,右 = N 分 / 步行 · M 米;地址行带图钉;两颗钮 开始第N章(1.6)+ 腾讯地图(1) -->
   <view class="rcard {{cardOut ? 'out' : ''}}" wx:if="{{leg && legOn}}">
-    <text class="rcard__k">{{legKicker}}</text>
     <view class="rcard__row">
-      <text class="rcard__t">{{legTitle}}</text>
+      <view class="rcard__l"><text class="rcard__k">{{legKicker}}</text><text class="rcard__t">{{legTitle}}</text></view>
       <view class="rcard__min"><text class="rcard__mb">{{legMinText}}</text><text class="rcard__ms">{{legMetersText}}</text></view>
     </view>
-    <text class="rcard__st" wx:if="{{legAddr}}">{{legAddr}}</text>
-    <view class="rcard__go" bindtap="onGo" aria-role="button" aria-label="{{legGo}}" hover-class="rcard__go--on" hover-stay-time="80">{{legGo}}</view>
+    <view class="rcard__st" wx:if="{{legAddr}}"><view class="rcard__pin"></view><text>{{legAddr}}</text></view>
+    <view class="rcard__acts">
+      <view class="rcard__go" bindtap="onGo" aria-role="button" aria-label="{{legGo}}" hover-class="rcard__go--on" hover-stay-time="80">{{legGo}}</view>
+      <view class="rcard__go rcard__go--2" wx:if="{{legNav}}" bindtap="onNav" aria-role="button" aria-label="腾讯地图" hover-class="rcard__go--on" hover-stay-time="80">腾讯地图</view>
+    </view>
   </view>
   <view class="op2__popw {{cardOn ? 'on' : ''}}" wx:if="{{cardOn && card}}">
-    <view class="op2__pop {{cardOut ? 'out' : ''}}">
+    <view class="op2__pop {{cardOut ? 'out' : ''}}" style="{{tear ? '--tear:' + tear : ''}}">
       <text class="op2__k">{{card.city}} · 一条步行路线</text>
       <text class="op2__t">{{card.name}}</text>
       <view class="op2__stats"><view class="op2__s" wx:for="{{card.stats}}" wx:key="k"><text class="op2__v">{{item.v}}</text><text>{{item.k}}</text></view></view>
       <view class="op2__chs"><view class="op2__ch" wx:for="{{card.chs}}" wx:key="no"><text class="op2__i">{{item.no}}</text><text class="op2__n">{{item.name}}</text><text class="op2__e">{{item.n}} 站</text></view></view>
-      <view class="op2__go" bindtap="onGo" aria-role="button" aria-label="进入第一章" hover-class="op2__go--on" hover-stay-time="80">进入第一章</view>
+      <view class="op2__go" style="{{rough ? 'clip-path:' + rough : ''}}" bindtap="onGo" bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-press-rm="{{reducedMotion}}" aria-role="button" aria-label="进入第一章" hover-class="op2__go--on" hover-stay-time="80">进入第一章</view>
     </view>
   </view>
 </view>

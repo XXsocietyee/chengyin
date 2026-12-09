@@ -161,3 +161,5 @@
 .skin-qa .pk-cd__fill, .skin-estimate .pk-cd__fill, .skin-bingo .pk-cd__fill, .skin-draw .pk-cd__fill, .skin-glass .pk-cd__fill { background: var(--pk-cd-fill, #7B1212); } /* ds-ok 浅色皮肤冷却进度条 */
 .pk--reduced .pk-cd__fill { transition: none; }
 @media (prefers-reduced-motion: reduce) { .pk-cd__fill { transition: none; } }
+/* 2026-12-08 kitsB r2:整屏玩法的底边距 —— 原型 .gk--full 是「离屏幕底 40px」(390×844 画框,不另加安全区);之前写成 安全区 + 40px,
+   有底部横条的机型上内容整体高了 34px。各玩法现在写 max(77rpx, 安全区 + 12rpx):有横条的机型 = 原型的 40px,横条更高的机型仍让开它。 */

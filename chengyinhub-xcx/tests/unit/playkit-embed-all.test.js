@@ -10,7 +10,8 @@ const path = require('node:path')
 
 const ROOT = path.join(__dirname, '../..')
 const read = rel => fs.readFileSync(path.join(ROOT, rel), 'utf8')
-const SHEET_KITS = ['diyname', 'musiccorner', 'silentorder', 'slowtask', 'steps', 'timewindow']
+// 2026-12-08 kitsB: 原型 KIT.steps 是一张 .gk--inline 卡(眉标 + 环 + 结果行),计步不再是半屏 cy-sheet,改走 cy-play-stage;inline 仍由外壳传(见下一条)
+const SHEET_KITS = ['diyname', 'musiccorner', 'silentorder', 'slowtask', 'timewindow']
 
 test('半屏玩法:整屏走 cy-sheet,内嵌走原位 view,两处 include 同一份正文', () => {
   for (const k of SHEET_KITS) {
@@ -25,7 +26,7 @@ test('半屏玩法:整屏走 cy-sheet,内嵌走原位 view,两处 include 同一
 
 test('外壳把 inline 传给每一个分档玩法', () => {
   const shell = read('pages/playkit/components/playkit/index.wxml')
-  for (const k of SHEET_KITS.concat(['dailysign', 'scan', 'ballshake'])) {
+  for (const k of SHEET_KITS.concat(['steps', 'dailysign', 'scan', 'ballshake'])) {
     assert.match(shell, new RegExp('<cy-playkit-' + k + ' wx:elif="\\{\\{kit\\.type === \'' + k + '\'\\}\\}"\\n  show="\\{\\{show\\}\\}" inline="\\{\\{inline\\}\\}"'), k)
   }
 })

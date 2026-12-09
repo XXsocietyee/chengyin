@@ -19,7 +19,7 @@ const SLOTS = { 1: ['c'], 2: ['l2', 'r2'], 3: ['l', 'c', 'r'] };
 
 
 const reducedMotionBehavior = require('../../../../behaviors/reduced-motion.js');
-const motion = require('../../../../utils/motion.js');
+const gkInline = require('../../utils/gk-inline.js');
 const gkResult = require('../../utils/gk-result.js');
 
 const OK_TEXT = '完成卡上的任务后继续';   // 原型 api.ok 那一句
@@ -42,8 +42,11 @@ function fanOf(deck, preview, active) {
   return out;
 }
 
+/** 原型 gameApi:判对 = 彩色抖点波(台面 ring(false)),判错 = 红波(台面 nudge());波由台面画,这里只报一声 */
+function stageWave(comp, bad) { gkResult.judge(comp, bad); }
+
 Component({
-  behaviors: [reducedMotionBehavior],
+  behaviors: [reducedMotionBehavior, gkInline],
   properties: {
     show: { type: Boolean, value: false },
     deckName: { type: String, value: '' },
@@ -125,6 +128,7 @@ Component({
       const more = !this._preview && (this._deck || []).some((c) => c.opened === false);
       this.setData({ more });
       gkResult.ok(this, OK_TEXT, { silent });
+      if (!silent) stageWave(this, false);
     },
 
     /** 扇面:可见的牌带位置类 dk__card--l / c / r(两张时 l2 / r2),其余不渲染;
@@ -151,7 +155,6 @@ Component({
       if (!card) return;
       if (this.data.picked >= 0) return;   // 一次只翻一张;翻着 / 翻开着的时候别的不接(再翻一张走按钮)
       this._active = di;
-      motion.haptic({ reducedMotion: this.data.reducedMotion, type: 'medium' });
       /* 还盖着的牌:翻开这一下只是**请求**,抽到什么由服务端按权重定。
          客户端挑的是位置不是内容。回执到了 observer 会按 drawn 重摆、翻面、给结果。 */
       if (card.opened === false) {

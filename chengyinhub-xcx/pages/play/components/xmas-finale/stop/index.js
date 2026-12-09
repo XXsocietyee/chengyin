@@ -2,7 +2,24 @@
 // 这里只画;点卡片本身 = 外层 openKitStart(原型 openStop),「看大图」用 previewImage,「怎么走」用 openLocation(原型 openInMaps)。
 Component({
   properties: { stop: { type: Object, value: null } },
-  data: { bad: false, rm: false, knitOn: false },
+  data: { bad: false, rm: false, knitOn: false, badgeShow: false, badgeOn: false },
+  observers: {
+    /** 拍完一站(done 在眼前由 false 变 true):顶上弹徽章条 2.6s + 震一下(原型 xmBadgeShow)。进页时已经走完的不弹。 */
+    'stop.done': function (done) {
+      const was = this._wasDone
+      this._wasDone = !!done
+      const s = this.data.stop
+      if (was !== false || !done || !s || !s.badge || this._dead) return
+      require('../../../../../utils/motion.js').haptic({ type: 'medium', reducedMotion: this.data.rm })
+      this.setData({ badgeShow: true, badgeOn: this.data.rm })
+      if (!this.data.rm) setTimeout(() => { if (!this._dead) this.setData({ badgeOn: true }) }, 16)
+      setTimeout(() => {
+        if (this._dead) return
+        this.setData({ badgeOn: false })
+        setTimeout(() => { if (!this._dead) this.setData({ badgeShow: false }) }, this.data.rm ? 0 : 400)
+      }, 2600)
+    },
+  },
   lifetimes: {
     attached() {
       let rm = false
