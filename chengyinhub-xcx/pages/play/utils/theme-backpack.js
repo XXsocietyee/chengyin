@@ -1,6 +1,7 @@
 // l-play:没有配图的物品按名字挑一张插图(cy-illus;认不出就用「藏品」),只是看法,不改物品数据
 const STEP_SYNC_MS = 180000;  // L02-013
 const { tabDirection, announceContentChange } = require('../../../behaviors/content-fit.js');
+const { writeReadingBig } = require('./reading-big.js');
 function thoughtRowSignature(route) {
   try { return JSON.stringify((route && route.thoughts) || []); }
   catch (e) { return ''; }
@@ -300,7 +301,7 @@ function methods(req) {
     /* 大字号:阅读段用已有的 --cy-type-sheet-title,不另加字体。本机偏好,跟减少动效一样不跟账号走。 */
     toggleReadingBig() {
       const on = !this.data.readingBig;
-      try { if (typeof wx !== 'undefined') wx.setStorageSync('play.readingBig', on); } catch (e) { /* 没写上就只改这一屏 */ }
+      writeReadingBig(on);   // 没写上就只改这一屏
       this.setData({ readingBig: on });
     },
     /* 走完一站,收藏先落到屏幕中间再缩进顶栏背包。
