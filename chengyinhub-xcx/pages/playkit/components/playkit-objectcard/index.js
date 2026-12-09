@@ -12,6 +12,7 @@ const motion = require('../../../../utils/motion.js');
 const cyToast = require('../../../../utils/toast.js');
 const reveal = require('../../../../utils/object-card-reveal.js');
 const liveCam = require('../../utils/live-cam.js');
+const mediaDenied = require('../../utils/media-denied.js');
 
 /** 等结果的上限:视觉审核 + 铸卡最坏十来秒,过了这个数还没回来就放玩家回取景,别让他对着转圈干等。 */
 const WAIT_MS = 45000;
@@ -207,7 +208,7 @@ Component({
           const file = (res && res.tempFiles && res.tempFiles[0]) || {};
           this._shoot(file.tempFilePath, file.size);
         },
-        fail: () => this.setData({ busy: false }),
+        fail: (err) => { this.setData({ busy: false }); mediaDenied.guideIfDenied(err); },   // 相册权限被拒:去设置的引导(同拍照站)
       });
     },
     onCamError() {
