@@ -68,7 +68,7 @@ test('不再有重复 / 打架的控件:旧每风格参数不给作者;末世无
 test('20 种外观 × 子类 + 每种字体:编辑器点选 → 存 → 重新读回 → 游玩页类名', () => {
   const fonts = look.STORY_FONTS.map((f) => f[0]);
   for (const st of Object.keys(PROTO)) {
-    look.paletteRow(st).forEach((p, i) => {
+    editor.paletteRow(st).forEach((p, i) => {
       const font = fonts[i % fonts.length];
       const page = fakePage('');
       tap(page, 'onLookStyle', { value: st });
@@ -146,7 +146,7 @@ test('游玩页对 20 种外观 × 子类都有实际渲染:配色令牌、纸�
   const world = require('../../pages/play/utils/proto-world.js');
   const city = require('../../pages/play/utils/city-bg.js');
   for (const st of Object.keys(PROTO)) {
-    for (const p of look.paletteRow(st)) {
+    for (const p of editor.paletteRow(st)) {
       assert.ok(tokens.includes('.look--' + st.toLowerCase() + '.look-palette--' + p.value.toLowerCase()), st + '/' + p.value + ' 令牌');
       const n = Object.assign(look.normalizeLook({ style: st, palette: p.value }), { legacy: false });
       if (st === 'PAPER') assert.ok(world.PAPER[p.value], '纸 ' + p.label);
@@ -156,5 +156,5 @@ test('游玩页对 20 种外观 × 子类都有实际渲染:配色令牌、纸�
     }
   }
   // 末世五档的天气名与游玩页画的天气一致(原型 WEATHER_OF:黄晴 蓝雪 默认雷暴 红雨 白雾)
-  assert.deepEqual(look.paletteRow('SURVIVAL').map((p) => world.WEATHER_OF[p.value]), ['clear', 'snow', 'storm', 'rain', 'fog']);
+  assert.deepEqual(editor.paletteRow('SURVIVAL').map((p) => world.WEATHER_OF[p.value]), ['clear', 'snow', 'storm', 'rain', 'fog']);
 });

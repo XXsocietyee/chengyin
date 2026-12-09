@@ -54,30 +54,15 @@ var PALETTES = [['DEFAULT', '黑'], ['BLUE', '松绿'],   // audit AU-X9:原型 
 // xfer-20261207(业主决定 1):五档在每种风格里叫法不同 —— 纸本是五种真纸,末世是天气色,夜城是一天的时段(原型 palettes.js PAL_LABELS)。末世红档在 weather.js 里改叫雨。
 var PALETTE_LABELS = {
   STARDUST: { DEFAULT: '黑', BLUE: '松绿', RED: '红', YELLOW: '黄', WHITE: '白', XMAS: '圣诞' },
-  PAPER: { DEFAULT: '乌金笺', BLUE: '牛皮纸', RED: '红格信笺', YELLOW: '旧纸', WHITE: '宣纸' },
-  SURVIVAL: { DEFAULT: '雷暴', BLUE: '雪', RED: '雨', YELLOW: '晴', WHITE: '雾' },
-  CYBER: { DEFAULT: '夜晚', BLUE: '阴天', RED: '黎明', YELLOW: '黄昏', WHITE: '白天' },
+  // theme-settings-1208:键序 = 原型 PAL_ORDER(发布页 theme-look-editor paletteRow 照这个顺序出)
+  PAPER: { WHITE: '宣纸', RED: '红格信笺', YELLOW: '旧纸', BLUE: '牛皮纸', DEFAULT: '乌金笺' },
+  SURVIVAL: { YELLOW: '晴', BLUE: '雪', DEFAULT: '雷暴', RED: '雨', WHITE: '雾' },
+  CYBER: { WHITE: '白天', BLUE: '阴天', RED: '黎明', YELLOW: '黄昏', DEFAULT: '夜晚' },
 };
 // 第 5 种外观「圣诞」= 星尘 + 配色 XMAS(业主决定 4);XMAS 只对星尘有效,别的风格读到一律丢掉。与 ThemeLook.java 同口径。
 var XMAS = 'XMAS';
 // 末世:选配色(天气色)时顺手把天气参数换成对应的天气(原型里配色就是天气;这里天气仍是独立参数,作者可以再改)
 var SURVIVAL_PALETTE_CLIMATE = { DEFAULT: 'STORM', BLUE: 'SNOW', RED: 'RAIN', YELLOW: 'CLEAR', WHITE: 'FOG' };
-// theme-settings-1208:每种外观的子类自有顺序与行名(原型 palettes.js PAL_ORDER、panel.js panelPaint 的 .cp__palh)。
-// 星尘照 P_PALS 顺序;城市照 palettes.js(小程序城市底图是 city-bg.js 的五个时段,不是原型 city.js 后来覆盖的三处街景)。
-var PALETTE_ORDER = {
-  STARDUST: ['DEFAULT', 'BLUE', 'RED', 'YELLOW', 'WHITE'],
-  PAPER: ['WHITE', 'RED', 'YELLOW', 'BLUE', 'DEFAULT'],
-  SURVIVAL: ['YELLOW', 'BLUE', 'DEFAULT', 'RED', 'WHITE'],
-  CYBER: ['WHITE', 'BLUE', 'RED', 'YELLOW', 'DEFAULT'],
-};
-var PALETTE_HEADS = { STARDUST: '配色', PAPER: '纸', SURVIVAL: '天气', CYBER: '时段' };
-/** 某风格的子类行:[{ value, label }],按原型顺序;圣诞不在其中(只属官方圣诞寻树)。 */
-function paletteRow(style) {
-  var st = String(style || '').toUpperCase();
-  var order = PALETTE_ORDER[st] || PALETTE_ORDER.STARDUST;
-  return order.map(function (v) { return { value: v, label: paletteLabel(st, v) }; });
-}
-function paletteHead(style) { return PALETTE_HEADS[String(style || '').toUpperCase()] || PALETTE_HEADS.STARDUST; }
 /** 某风格下某档配色的名字(纸本 = 纸名,末世 = 天气,夜城 = 时段)。 */
 function paletteLabel(style, palette) {
   var t = PALETTE_LABELS[String(style || '').toUpperCase()] || PALETTE_LABELS.STARDUST;
@@ -103,16 +88,11 @@ function skinOf(look, key) { var n = normalizeLook(look); return n[key] || n.sty
 var TIMES = [['DAWN', '清晨'], ['NOON', '正午'], ['DUSK', '日落'], ['NIGHT', '夜晚']];
 var MAX_TIMES = 60;
 // 每章的天气(proto-1208 theme 车道,所有风格):按章节顺序,空串 = 这一章跟随主题天气(末世 = 配色的天气)。与 ThemeLook.java weathers 同口径。
-// 数组经组件属性 / 路径式 setData 传过来时可能变成 {0:…,1:…}(本项目 DevTools 实测);读时一律还原成数组
+// 数组经组件属性 / 路径式 setData 传过来可能成了 {0:…}(DevTools 实测),读时还原
 function asArray(v) {
-  if (Array.isArray(v)) return v;
-  if (!v || typeof v !== 'object') return null;
-  var keys = Object.keys(v);
-  if (!keys.length || !keys.every(function (k) { return /^\d+$/.test(k); })) return null;
-  var out = [];
-  keys.forEach(function (k) { out[Number(k)] = v[k]; });
-  for (var i = 0; i < out.length; i++) if (out[i] === undefined) out[i] = '';
-  return out;
+  var k = v && typeof v === 'object' ? Object.keys(v) : [];
+  if (Array.isArray(v) || !k.length || k.some(function (x) { return !/^\d+$/.test(x); })) return Array.isArray(v) ? v : null;
+  return Array.from({ length: Math.max.apply(null, k) + 1 }, function (x, i) { return i in v ? v[i] : ''; });
 }
 function chapterList(src, allowed) {
   src = asArray(src);
@@ -252,7 +232,7 @@ function lookClass(look) {
 
 module.exports = {
   STYLES: STYLES, TRANSITIONS: TRANSITIONS, STORY_FONTS: STORY_FONTS, PALETTES: PALETTES, PALETTE_LABELS: PALETTE_LABELS,
-  PALETTE_ORDER: PALETTE_ORDER, PALETTE_HEADS: PALETTE_HEADS, paletteRow: paletteRow, paletteHead: paletteHead, asArray: asArray, XMAS: XMAS, SURVIVAL_PALETTE_CLIMATE: SURVIVAL_PALETTE_CLIMATE, paletteLabel: paletteLabel, isXmas: isXmas, MAPS: MAPS, TIMES: TIMES, TEXT_FX: TEXT_FX, STYLE_TEXT: STYLE_TEXT, DEFAULT_STYLE: DEFAULT_STYLE,
+  XMAS: XMAS, SURVIVAL_PALETTE_CLIMATE: SURVIVAL_PALETTE_CLIMATE, paletteLabel: paletteLabel, isXmas: isXmas, MAPS: MAPS, TIMES: TIMES, TEXT_FX: TEXT_FX, STYLE_TEXT: STYLE_TEXT, DEFAULT_STYLE: DEFAULT_STYLE,
   SKINS: SKINS, WEATHERS: WEATHERS, PRESS: PRESS, INTRO: INTRO, COMPANIONS: COMPANIONS, skinOf: skinOf,
   chapterLook: chapterLook, normalizeLook: normalizeLook, serializeLook: serializeLook, resolveTransition: resolveTransition, lookClass: lookClass, styleOf: styleOf, textFxFor: textFxFor, textFxChars: textFxChars,
 };

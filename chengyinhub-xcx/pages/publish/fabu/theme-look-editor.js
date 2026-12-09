@@ -18,6 +18,14 @@ function effectivePalette(n, chapters) {
   return normalizeAtmosphere(first && first.atmospherePreset);
 }
 
+// theme-settings-1208:子类行按原型顺序(theme-look PALETTE_LABELS 键序 = 原型 PAL_ORDER,圣诞除外);行名照原型 panel.js .cp__palh。
+// 城市照 palettes.js(小程序城市底图是 city-bg.js 的五个时段,不是原型 city.js 后来覆盖的三处街景)。
+const PALETTE_HEADS = { STARDUST: '配色', PAPER: '纸', SURVIVAL: '天气', CYBER: '时段' };
+function paletteRow(style) {
+  const t = themeLook.PALETTE_LABELS[style] || themeLook.PALETTE_LABELS.STARDUST;
+  return Object.keys(t).filter((v) => v !== themeLook.XMAS).map((v) => ({ value: v, label: t[v] }));
+}
+function paletteHead(style) { return PALETTE_HEADS[style] || PALETTE_HEADS.STARDUST; }
 // 字体格的样字:HAND =「跟随风格」,显示该外观在阅读页实际用的正文字(纸本楷体,其余系统黑体;play/index.wxss .story-font--hand)
 function fontCls(style, v) { return 'look-font--' + (v === 'HAND' ? (style === 'PAPER' ? 'KAI' : 'HEI') : v); }
 const FOLLOW = { value: '', label: '跟随风格' };
@@ -77,8 +85,8 @@ function view(raw, chapters, adv) {
       .concat(xmas ? [{ value: XMAS_TILE.value, label: XMAS_TILE.label, sw: SWATCH.XMAS, on: true }] : []),
     // 子类行:每种外观自己的行名与顺序(原型 PAL_ORDER / .cp__palh);圣诞没有子类行。
     // hasPalettes 在 JS 里算好:本项目 WXML 里 {{arr.length}} 在视图层取不到(DevTools 实测渲染为空、判为假)
-    palHead: themeLook.paletteHead(n.style),
-    palettes: xmas ? [] : themeLook.paletteRow(n.style).map((p) => { const a = ATMOSPHERES.find((x) => x.value === p.value) || {}; return { value: p.value, label: p.label, note: n.style === 'STARDUST' ? (a.note || '') : '', className: a.className || '', on: p.value === palette }; }),
+    palHead: paletteHead(n.style),
+    palettes: xmas ? [] : paletteRow(n.style).map((p) => { const a = ATMOSPHERES.find((x) => x.value === p.value) || {}; return { value: p.value, label: p.label, note: n.style === 'STARDUST' ? (a.note || '') : '', className: a.className || '', on: p.value === palette }; }),
     hasPalettes: !xmas,
     fonts: themeLook.STORY_FONTS.map((f) => ({ value: f[0], label: f[1], on: f[0] === n.storyFont })),
     groups: groups(n, chapters),
@@ -171,4 +179,4 @@ const methods = {
   _lookPayload() { return themeLook.serializeLook(this.data.formData.look); },
 };
 
-module.exports = { data, methods, view, groups, fontCls };
+module.exports = { data, methods, view, groups, fontCls, paletteRow, paletteHead };

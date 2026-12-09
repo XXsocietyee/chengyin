@@ -2025,8 +2025,8 @@ Page({
       card,
       stages: STORY_PV_STAGES.map((s) => ({ key: s[0], label: s[1], on: s[0] === pv.stage })),
       looks: storyThemeLook.STYLES.map((s) => ({ value: s.value, label: s.label, sw: STORY_PV_SW[s.value] || '', on: s.value === style.value })),
-      palHead: storyThemeLook.paletteHead(style.value),
-      palettes: storyThemeLook.paletteRow(style.value).map((p) => ({ value: p.value, label: p.label, cls: 'look--' + style.value.toLowerCase() + ' look-palette--' + p.value.toLowerCase(), on: p.value === pv.palette })),
+      palHead: lookEditor.paletteHead(style.value),
+      palettes: lookEditor.paletteRow(style.value).map((p) => ({ value: p.value, label: p.label, cls: 'look--' + style.value.toLowerCase() + ' look-palette--' + p.value.toLowerCase(), on: p.value === pv.palette })),
     };
   },
 
