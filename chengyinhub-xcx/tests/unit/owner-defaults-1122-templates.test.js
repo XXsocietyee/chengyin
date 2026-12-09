@@ -41,12 +41,12 @@ const ROWS = [
   { id: 14, title: '草稿', draftStatus: 0, status: 0 },
 ];
 
-test('C 选玩法「我的模板」:审核中的照列并标记,驳回和草稿仍不列', () => {
+test('C 选玩法「我的模板」:审核中的照列并标记;2026-12-09 私有草稿也列(排最前,标草稿);驳回仍不列', () => {
   const { page, sent } = loadFabu();
   page.getTempList();
   assert.equal(sent[0].url, '/api/template/my-list');
   sent[0].success({ code: '200', data: { rows: ROWS } });
-  assert.deepEqual(page.data.tempList.map(t => [t.id, t._reviewing]), [[11, false], [12, true]]);
+  assert.deepEqual(page.data.tempList.map(t => [t.id, !!t._reviewing, !!t._draft]), [[14, false, true], [11, false, false], [12, true, false]]);
   assert.equal(page.data.tempListState, 'ready');
 });
 
@@ -54,17 +54,20 @@ test('C 点审核中的模板:不选中,提示要等审核通过;已通过的照
   const { page, sent, toasts } = loadFabu();
   page.getTempList();
   sent[0].success({ code: '200', data: { rows: ROWS } });
-  const [ok, reviewing] = page.data.tempList;
+  const [draft, ok, reviewing] = page.data.tempList;
   page.selectTemp({ currentTarget: { dataset: { item: reviewing, source: 'mine' } } });
   assert.equal(page.data.selectedTempId, null);
   assert.equal(toasts.at(-1), '审核通过后才能选用');
   page.selectTemp({ currentTarget: { dataset: { item: ok, source: 'mine' } } });
   assert.equal(page.data.selectedTempId, 11);
+  // 2026-12-09:自己的私有草稿直接选中(随主题一起审核)
+  page.selectTemp({ currentTarget: { dataset: { item: draft, source: 'mine' } } });
+  assert.equal(page.data.selectedTempId, 14);
 });
 
 test('C 选玩法行:审核中写「审核中」,读屏同样说明', () => {
   const wxml = read('pages/publish/fabu/index.wxml');
-  assert.match(wxml, /<text class="pk-row__mode">\{\{item\._reviewing \? '审核中' : '我的'\}\}<\/text>/);
+  assert.match(wxml, /<text class="pk-row__mode">\{\{item\._reviewing \? '审核中' : item\._draft \? '草稿' : '我的'\}\}<\/text>/);
   assert.match(wxml, /aria-label="\{\{item\._reviewing \? item\.title \+ '，审核中' : '选用' \+ item\.title\}\}" aria-disabled="\{\{item\._reviewing\}\}"/);
 });
 
