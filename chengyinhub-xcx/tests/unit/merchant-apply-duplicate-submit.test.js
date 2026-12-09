@@ -57,7 +57,7 @@ function loadPage() {
         return { merchantPageShow() {}, merchantPageRestore() {} }
       }
       if (request.endsWith('merchant-identity-policy.js')) {
-        return require(path.join(ROOT, 'utils/merchant-identity-policy.js'))
+        return require(path.join(ROOT, 'pages/merchant/shared/utils/merchant-identity-policy.js'))
       }
       if (request.endsWith('merchant-business-hours.js')) {
         return require(path.join(ROOT, 'pages/merchant/utils/merchant-business-hours.js'))

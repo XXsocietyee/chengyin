@@ -114,7 +114,7 @@ function loadPage(options = {}) {
         return { merchantPageShow() {}, merchantPageRestore() {} }
       }
       if (request.endsWith('merchant-identity-policy.js')) {
-        return require(path.join(ROOT, 'utils/merchant-identity-policy.js'))
+        return require(path.join(ROOT, 'pages/merchant/shared/utils/merchant-identity-policy.js'))
       }
       // 本轮页面新引入的时间选项真源:用真模块而不是桩 —— 桩会和真值漂移,
       // 而这页的起止校验正是靠它,喂假数据等于测了个不存在的实现。

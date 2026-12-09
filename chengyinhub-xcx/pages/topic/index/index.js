@@ -50,7 +50,7 @@ function routeMapStyleOf(info) {
   return { mapSubkey: s.subkey, mapLayerStyle: s.layerStyle };
 }
 const routePreview = require('../utils/topic-route-preview.js');
-const marketingConsent = require('../../../utils/marketing-consent-entry.js');
+const marketingConsent = require('../shared/utils/marketing-consent-entry.js');
 const ticketSource = require('../../../utils/ticket-source.js');
 const { buildTopicShare, resolveTopicCover } = require('../../../utils/topic-share.js');
 const { decodeDisplayText } = require('../../../utils/display-text.js');
