@@ -41,3 +41,7 @@ Proto refs for match / sort / pricePair / note / dice were caught mid-fade; I'm 
 Stardust is mostly close. The same items as Paper show up here too: camera black box, hidden letterbox, coin edge-on, compass layout, shake 开始 button, shout split line, hangman extras, empty profile placeholders and lavender slowtask button. So fix those in **every look**, not only Paper. Stardust adds two items:
 - **kitsB · quiet:** the prototype's ring has a solid dark inner disc behind the 8 秒 number. The mini-program's ring is see-through.
 - **kitsB · d20:** the button is cream in the mini-program. Make it white, like Stardust's other primary buttons.
+
+## Cyber (城市), sheets `shots/review-r7/cyber-N.jpg`
+
+Cyber cards are close: navy card, yellow top rim, A/B/C badges and yellow primary. The open items are the same cross-look ones: camera black box, hidden letterbox, coin edge-on, compass layout, shake 开始, hangman extras, profile placeholders and the slowtask lavender button (in Cyber too). Some Cyber prototype refs (match, mixer, note, pricePair, profile, shout, quiet) caught the reading page instead of the card, so check those games against mp.html yourself.
