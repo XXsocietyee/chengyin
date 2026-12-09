@@ -12,6 +12,13 @@ const app = getApp();
 const { readReducedMotion } = require('../../utils/motion-preference.js');
 const { exploreProgressOf } = require('../../utils/order-status.js');
 const { activityHasGame } = require('../utils/ticket-game.js');
+const { haptic } = require('../../utils/motion.js');
+// 票夹 peek 卡带:屏幕两侧的镜面玻璃条(业主批准)。要撤掉只把这里改成 false
+const DECK_STRIPS = true;
+// 第一次打开有 2 张以上票的票夹:卡落定 0.6s 后整排左探 48rpx 再弹回,提示能左右滑;只做一次
+const DECK_NUDGE_KEY = 'wallet_peek_nudged';
+// 换票后这段时间里落到卡上的 tap 不算点(拖动 / 弹簧尾巴上的那一下)
+const DECK_TAP_QUIET_MS = 350;
 function myAvatar() { try { return typeof app.getAvatar === 'function' ? (app.getAvatar() || '') : ''; } catch (e) { return ''; } } function walletOwner() { return typeof app.getUserID === 'function' ? String(app.getUserID() || '') : ''; }
 function exactRegistrationId(value) {
   if (typeof value === 'number') return Number.isSafeInteger(value) && value > 0 ? String(value) : '';
@@ -54,7 +61,7 @@ Page({
        ⚠️ 不要为了「合并」去动后端:两类票的字段和落点本来就不同,合到一个接口只会把
           差异塞进 if,还丢掉各自的分页。 */
     ticketList: [],
-    imgOn: {}, currentSwiperTicket: 0, deckPoses: [], deckStill: false, wbg: ['', ''], wbgOn: 0, navH: appGlobal.navBarHeight || 44, // v13 卡堆 / 两层模糊背景;F13 删掉「票夹 ▾」筛选,一个列表
+    imgOn: {}, currentSwiperTicket: 0, deckCmd: '', deckStrips: DECK_STRIPS, wbg: ['', ''], wbgOn: 0, navH: appGlobal.navBarHeight || 44, // peek 卡带(位姿在 deck.wxs,不进 data)/ 两层模糊背景;F13 删掉「票夹 ▾」筛选,一个列表
     flipped: false, qrState: 'idle', qrUrl: '', entering: false, startLit: false, reduced: false, // 2026-10-28 翻面入场码 + 开始游戏
     walletState: 'loading', // loading | ready | error | login | empty —— 由两条支线的状态合成
     walletErrorMsg: '',
@@ -141,29 +148,7 @@ Page({
     this._refreshOnShow = true;
     this._invalidateWalletRequests();
     this._clearQrTimer(); this._qrFor = ''; if (this._goTimer) clearTimeout(this._goTimer); if (this._litTimer && typeof clearTimeout === 'function') clearTimeout(this._litTimer);
-    this._clearDeckTimers();
-    if (this.data.flipped || this.data.entering || this.data.deckStill) this.setData({ flipped: false, entering: false, deckStill: false, qrState: 'idle' });
-  },
-
-  // 翻页和进场的 setTimeout 在离开后不能再 setData：页还在栈里时 _unloaded 仍是 false。
-  _armDeck(fn, ms) {
-    const gen = this._deckGen || 0;
-    const id = setTimeout(() => {
-      // A-04(12-01):首次进页还没清过计时器时 _deckGen 是 undefined,不能拿它和 0 严格比,否则入场 / 翻页计时器全被丢掉,
-      // 票卡停在「从下面升上来」的起步位(压在「开始游戏」下面),deckStill/_throwing 也放不开
-      if (this._unloaded || (this._deckGen || 0) !== gen) return;
-      fn();
-    }, ms);
-    (this._deckTimers || (this._deckTimers = [])).push(id);
-    return id;
-  },
-  _clearDeckTimers() {
-    this._deckGen = (this._deckGen || 0) + 1;
-    const timers = this._deckTimers || [];
-    this._deckTimers = [];
-    if (typeof clearTimeout === 'function') timers.forEach((id) => clearTimeout(id));
-    this._throwing = false;
-    this._entering = false;
+    if (this.data.flipped || this.data.entering) this.setData({ flipped: false, entering: false, qrState: 'idle' });
   },
 
   // 「开始游戏」每次进页扫一道光:先归位再在下一拍点亮,transition 走一次;减动效不扫
@@ -177,7 +162,6 @@ Page({
     this._unloaded = true;
     this._invalidateWalletRequests();
     this._clearQrTimer(); if (this._goTimer) clearTimeout(this._goTimer); if (this._litTimer && typeof clearTimeout === 'function') clearTimeout(this._litTimer);
-    this._clearDeckTimers();
   },
 
   // 首屏未命中时使用已有本人报名详情接口，不轮询内存或依赖分页 total。
@@ -357,8 +341,8 @@ Page({
       walletState: state,
       walletErrorMsg: (this._topic || {}).err || (this._activity || {}).err || '',
     });
-    if (!this._entering && (state !== 'ready' || this._entered)) this._deckLay(); this._bgTo(cur.wImg); // 入场 / 新卡落入动画进行中不重排,否则第二路列表回来会把动画打断
-    this._showQrIfNoGame(); if (this._focusId) this._tryFocusTicket(); if (state === 'ready' && this._arrive) { this._arrive = false; this._entered = true; this._playArrive(); } else if (state === 'ready' && !this._entered) { this._entered = true; this._playEnter(false); }
+    this._bgTo(cur.wImg); // 卡位由 deck.wxs 跟着 currentSwiperTicket / 票数落位(入场途中重排也一样),这里不再排位
+    this._showQrIfNoGame(); if (this._focusId) this._tryFocusTicket(); if (state === 'ready' && this._arrive) { this._arrive = false; this._entered = true; this._playArrive(); } else if (state === 'ready' && !this._entered) { this._entered = true; this._playEnter(false); } else if (state === 'ready' && this._entered) this._deckNudge();
   },
 
   /* 点开一张票。两种票的落点不同,由 kind 分流 —— 这就是合并列表之后
@@ -382,7 +366,8 @@ Page({
     }, 900);
   },
 
-  /* 2026-10-28 业主:点卡片 = 翻到背面看入场码,再点翻回。拖动换卡时不算点(onDeckEnd 先清掉 _moved)。 */
+  /* 2026-10-28 业主:点卡片 = 翻到背面看入场码,再点翻回。点露出的邻卡 = 把它换到中间(deck.wxs 弹过去再回调 onDeckIndex);
+     刚换完票的那一下 tap 不算点(拖动 / 弹簧尾巴上落下的手指)。 */
   // 第十二轮 k2(j1 N1):没有游戏的票,票面就是入场码 —— 落到它时直接翻到码面,不需要玩家先猜「点一下」
   _showQrIfNoGame() {
     const item = (this.data.ticketList || [])[this.data.currentSwiperTicket];
@@ -393,9 +378,12 @@ Page({
   onImgFadeLoad(e) { imgFade.onImgFadeLoad.call(this, e) },
 
   onCardTap(e) {
-    if (this._moved || this._throwing || this.data.entering) return;
+    if (this.data.entering || Date.now() - (this._deckAt || 0) < DECK_TAP_QUIET_MS) return;
     const index = Number(e.currentTarget.dataset.index);
-    if (index !== this.data.currentSwiperTicket) return;
+    if (index !== this.data.currentSwiperTicket) {
+      if (!this.data.flipped && index >= 0 && index < (this.data.ticketList || []).length) this._deckSend('go', index);
+      return;
+    }
     if (((this.data.ticketList || [])[index] || {}).wLocked) return; // F13:置灰的票不翻面、不出码
     if (((this.data.ticketList || [])[index] || {}).wSeat) return; // DEC-F12 B:同伴席位的入场码属于购票人原单,这里不出
     const flipped = !this.data.flipped;
@@ -656,24 +644,12 @@ Page({
     })
   },
 
-  /* ===== r3-visual 票夹(refs4/ticket-holder-frames):一次一张大卡,左右翻页 =====
-     当前那张居中;往左拖 = 下一张,当前卡绕左边缘像书页一样卷起(rotateY + 卷页阴影 --curl),
-     下一张从右边跟着手指滑进来;往右拖 = 上一张,镜像。松手越过阈值或甩得够快就翻过去,否则弹回。
-     只动 transform / opacity;减少动态效果时直接换卡、不卷页。 */
-  _cardW() {
-    if (this._cw) return this._cw;
-    let ww = 390;
-    try { const info = (wx.getWindowInfo ? wx.getWindowInfo() : wx.getSystemInfoSync()) || {}; if (info.windowWidth > 0) ww = info.windowWidth; } catch (e) { /* 用 390 兜底 */ }
-    this._cw = Math.round(577 * ww / 750);
-    return this._cw;
-  },
-  _deckLay() {
-    const list = this.data.ticketList || [], cur = this.data.currentSwiperTicket;
-    const origin = this._origin || '50% 50%';
-    const poses = list.map((_, i) => i === cur
-      ? 'transform: perspective(1400px) translate3d(0px,0px,0px) rotateY(0deg) scale(1); transform-origin: ' + origin + '; opacity: 1; z-index: 30; --curl: 0;'
-      : 'transform: perspective(1400px) translate3d(' + (this._cardW() + 40) + 'px,0px,0px) rotateY(0deg) scale(.92); transform-origin: 50% 50%; opacity: 0; z-index: 10; --curl: 0;');
-    this.setData({ deckPoses: poses });
+  /* ===== 票夹 peek 卡带 =====
+     拖动 / 逐卡位姿 / 松手弹簧都在视图层 deck.wxs(只写 transform / opacity,拖动途中不 setData)。
+     页面只做两件事:用 deckCmd 给视图层发指令(进场 / 左探 / 点邻卡),换票时收一次 onDeckIndex。 */
+  _deckSend(kind, a, b) {
+    this._deckSeq = (this._deckSeq || 0) + 1;
+    this.setData({ deckCmd: kind + ',' + (a === undefined ? '' : a) + ',' + (b === undefined ? '' : b) + ',' + this._deckSeq });
   },
   _bgTo(src) {
     if (!src || src === this.data.wbg[this.data.wbgOn]) return;
@@ -681,112 +657,42 @@ Page({
     this.setData({ ['wbg[' + on + ']']: src, wbgOn: on });
   },
 
-  /* 进页:当前那张从下面升上来;新卡到账(arrive):从右上方斜着落进来 */
+  /* 进页:卡带从下面升上来;新卡到账(arrive):从右上方斜着落进来。减动效不播 */
   _playEnter(arrive) {
-    const list = this.data.ticketList || [], n = list.length, cur = this.data.currentSwiperTicket;
-    if (!n || readReducedMotion()) return this._deckLay();
-    this._deckLay();
-    const from = arrive ? 'transform: translate(40px,-720px) rotate(-12deg) scale(1.15);' : 'transform: translate(0px,560px) scale(.9);';
-    this._entering = true; this.setData({ ['deckPoses[' + cur + ']']: from + 'z-index: 30; transition: none;', deckStill: true }); __end(this, 1, arrive);
-    this._armDeck(() => {
-      this.setData({ deckStill: false });
-      this._armDeck(() => {
-        // A-04(12-01):入场途中第二路票单回来会重排下标;此刻当前票已不是起步那张时直接按当前票整副归位,
-        // 不把「落到中间」写给别的下标,把当前票留在屏幕底下
-        if (this.data.currentSwiperTicket !== cur || (this.data.ticketList || []).length !== n) { this._deckLay(); return; }
-        const ease = arrive ? 'transition: transform .78s cubic-bezier(.2,.9,.25,1.08);' : 'transition: transform .7s cubic-bezier(.2,.9,.25,1.08);';
-        this.setData({ ['deckPoses[' + cur + ']']: 'transform: perspective(1400px) translate3d(0px,0px,0px) rotateY(0deg) scale(1); transform-origin: 50% 50%; opacity: 1; z-index: 30; --curl: 0;' + ease });
-      }, arrive ? 320 : 0);
-    }, 40);
+    const n = (this.data.ticketList || []).length;
+    if (!n || this.data.reduced || readReducedMotion()) return;
+    this._deckSend('enter', arrive ? 1 : 0, this._takeNudge() ? 1 : 0);
   },
   _playArrive() { this._playEnter(true); },
+  /* 首次左探:2 张以上、没减动效、本机没探过 ⇒ 记下并只给一次 */
+  _takeNudge() {
+    if (this._nudged || this.data.reduced || readReducedMotion() || (this.data.ticketList || []).length < 2) return false;
+    this._nudged = true;
+    let seen = false;
+    try { seen = !!wx.getStorageSync(DECK_NUDGE_KEY); } catch (e) { seen = false; }
+    if (seen) return false;
+    try { wx.setStorageSync(DECK_NUDGE_KEY, 1); } catch (e) { /* 写不进也只是下次再探一次 */ }
+    return true;
+  },
+  /* 进场时只有一张票、第二路票单回来才凑够两张:那时再探 */
+  _deckNudge() { if (this._takeNudge()) this._deckSend('nudge'); },
 
-  onDeckStart(e) {
-    const t = e.touches && e.touches[0];
-    if (!t || this._throwing || (this.data.ticketList || []).length === 0) return;
-    this._drag = { x: t.clientX, y: t.clientY, lx: t.clientX, t: Date.now(), vx: 0, dx: 0, dy: 0, at: 0 };
-    this._moved = false;
-    this.setData({ deckStill: true });
-  },
-  onDeckMove(e) {
-    const d = this._drag, t = e.touches && e.touches[0];
-    if (!d || !t) return;
-    const now = Date.now(), dt = Math.max(1, now - d.t);
-    d.vx = (t.clientX - d.lx) / dt; d.lx = t.clientX; d.t = now;
-    d.dx = t.clientX - d.x; d.dy = t.clientY - d.y;
-    if (now - d.at < 16) return;
-    d.at = now;
+  /* deck.wxs 换票后回调一次(拖动翻过去 / 点邻卡):翻回正面、清入场码与续签计时、换背景、同步队伍行、轻震一下 */
+  onDeckIndex(e) {
     const list = this.data.ticketList || [], n = list.length;
-    if (n < 2 || readReducedMotion()) return;
-    this.setData({ deckPoses: pagePoses(n, this.data.currentSwiperTicket, d.dx, this._cardW()) });
-  },
-  onDeckEnd() {
-    const d = this._drag;
-    this._drag = null;
-    if (!d) return;
-    this.setData({ deckStill: false });
-    const list = this.data.ticketList || [], n = list.length, W = this._cardW();
-    const dist = Math.hypot(d.dx, d.dy);
-    this._moved = dist >= 8;
-    const turn = pageTurn(n, d.dx, d.vx);
-    if (!turn) { this._origin = d.dx < 0 ? '0% 50%' : '100% 50%'; this._deckLay(); return this._settle(); }
-    const leaving = this.data.currentSwiperTicket;
-    const next = (leaving + turn + n) % n;
-    // 离开的那张整页卷走(下一张:绕左边缘;上一张:绕右边缘),新的一张从侧边滑到正中
-    const out = turn > 0
-      ? 'transform: perspective(1400px) translate3d(' + (-W * 0.35) + 'px,0px,0px) rotateY(-110deg) skewY(-4deg) scale(1); transform-origin: 0% 50%; opacity: 0; z-index: 40; --curl: .9; --spec: 1; --sx: -20%; transition: transform .5s cubic-bezier(.3,.6,.3,1), opacity .2s linear .3s;'
-      : 'transform: perspective(1400px) translate3d(' + (W * 0.35) + 'px,0px,0px) rotateY(110deg) skewY(4deg) scale(1); transform-origin: 100% 50%; opacity: 0; z-index: 40; --curl: .9; --curl-a: 270deg; --spec: 1; --sx: -20%; transition: transform .5s cubic-bezier(.3,.6,.3,1), opacity .2s linear .3s;';
-    this._throwing = true;
+    const next = Number(e && e.index);
+    if (!(next >= 0 && next < n) || next === this.data.currentSwiperTicket) return;
+    this._deckAt = Date.now();
     this._clearQrTimer(); this._qrFor = '';
     this.setData({ currentSwiperTicket: next, flipped: false, qrState: 'idle', qrUrl: '' }); this._showQrIfNoGame();
-    this._origin = '';
-    this._deckLay();
-    this.setData({ ['deckPoses[' + leaving + ']']: out });
     this._bgTo(list[next] && list[next].wImg);
-    this.syncCurrentTeam && this.syncCurrentTeam();
-    this._settle();
-  },
-  /* 翻页 / 弹回的过渡走完后,无过渡地归位(清掉卷页轴心),再放开下一次拖动 */
-  _settle() {
-    this._throwing = true;
-    this._armDeck(() => {
-      this._origin = '';
-      this.setData({ deckStill: true });
-      this._deckLay();
-      this._armDeck(() => { this.setData({ deckStill: false }); this._throwing = false; }, 50);
-    }, 520);
+    this.syncCurrentTeam();
+    haptic({ type: 'light', reducedMotion: this.data.reduced });
   },
   goExplore() { wx.switchTab({ url: '/pages/index/index' }); },
 })
 
 
-/* r3-visual 翻页姿态(纯函数,单测直接跑):dx < 0 往下一张、dx > 0 往上一张。
-   当前卡绕外侧边缘卷起(最多 70°)并跟手平移三成,卷页阴影 --curl 跟着加深;
-   目标卡从对侧一整卡宽外跟着手指滑进来(缩放 .92 → 1)。其余卡藏在右侧。 */
-function pagePoses(n, cur, dx, W) {
-  const p = Math.min(1, Math.abs(dx) / W);
-  const step = dx < 0 ? 1 : -1;
-  const target = (cur + step + n) % n;
-  const side = dx < 0 ? 1 : -1;
-  const out = [];
-  for (let i = 0; i < n; i++) {
-    if (i === cur) {
-      // l-after 镜面(proto wal3):卷起时一道高光带跟着手指从右往左扫(--sx 110% → −20%),卷面微微斜切(skewY)
-      out.push('transform: perspective(1400px) translate3d(' + (dx * 0.3).toFixed(1) + 'px,0px,0px) rotateY(' + (-side * p * 70).toFixed(1) + 'deg) skewY(' + (-side * p * 4).toFixed(1) + 'deg) scale(1); transform-origin: ' + (side > 0 ? '0% 50%' : '100% 50%') + '; opacity: 1; z-index: 30; --curl: ' + (p * 0.8).toFixed(3) + '; --curl-a: ' + (side > 0 ? '90deg' : '270deg') + '; --spec: ' + Math.min(1, p * 1.5).toFixed(3) + '; --sx: ' + (110 - p * 130).toFixed(1) + '%;');
-    } else if (i === target) {
-      out.push('transform: perspective(1400px) translate3d(' + (side * (W + 40) + dx).toFixed(1) + 'px,0px,0px) rotateY(0deg) scale(' + (0.92 + 0.08 * p).toFixed(3) + '); transform-origin: 50% 50%; opacity: 1; z-index: 20; --curl: 0;');
-    } else {
-      out.push('transform: perspective(1400px) translate3d(' + (W + 40) + 'px,0px,0px) rotateY(0deg) scale(.92); transform-origin: 50% 50%; opacity: 0; z-index: 10; --curl: 0;');
-    }
-  }
-  return out;
-}
-/* 松手判定:不到两张不翻;拖过 80px 或甩速 > .5px/ms 就翻,返回 +1 下一张 / -1 上一张 / 0 弹回 */
-function pageTurn(n, dx, vx) {
-  if (n < 2) return 0;
-  if (Math.abs(dx) > 80 || (Math.abs(dx) > 8 && Math.abs(vx) > 0.5)) return dx < 0 ? 1 : -1;
-  return 0;
-}
 /* 卡面文字:类型 · 剩几天(有到期日才写),状态不是待使用时写状态;tab 归类 */
 /* L09-040:setData 不带整行报名(cmsTopic / cmsActivity 的介绍、章节、封面数组)。
    模板读 w* / topicCompleted;点票、入场码、队伍读 id、kind、状态、ownerId、席位。
@@ -888,10 +794,4 @@ function walletOrder(list) {
   }).map(x => x.item);
 }
 
-/* 入场动画最长时长(最后一张起步 + 过渡 + 余量)后放开重排 */
-function __end(page, n, arrive) {
-  // 入场结束按当前票整副归位一次:入场途中被跳过的重排(第二路票单、定位到某张票)在这里补上,终态当前票必居中
-  page._armDeck(() => { page._entering = false; if (!page._drag && !page._throwing) page._deckLay(); }, 40 + Math.max(arrive ? 320 : 0, (n - 1) * 90) + 900);
-}
-
-if (typeof module !== 'undefined') module.exports = { pagePoses, pageTurn, topicTicketIndex, usableTicket, walletOrder, walletCard };
+if (typeof module !== 'undefined') module.exports = { topicTicketIndex, usableTicket, walletOrder, walletCard };
