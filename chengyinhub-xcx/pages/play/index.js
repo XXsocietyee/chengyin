@@ -49,7 +49,7 @@ const { cooldownSecondsFor } = require('./utils/mistake-cooldown.js'); // Wave2:
 const { refusalState } = require('./utils/business-refusal.js'); // F4 P0-1: 业务拒绝走整屏状态,不画答错
 // 配乐音量:平时 / 旁白在讲时(压低一档,旁白听得清,音乐不断)
 const BGM_VOLUME = { theme: 0.25, station: 0.35 };
-// 旁白压低:照原型 walk.js narrate() 底乐 .55 → .3(×0.545,业主 12-09「照原型」),0.4s 斜坡(BGM_DUCK_MS)
+// 旁白压低照原型 walk.js:.55→.3,0.4s
 const BGM_DUCKED = { theme: 0.136, station: 0.191 };
 const BGM_DUCK_MS = 400;
 // 章节配乐片段(chapter.audioUrl,与站点语音讲解共用 _audio):平时 / 旁白在念时(压低,不暂停)
@@ -4555,7 +4555,6 @@ Page({
     if (on) this._duckSources.add(source); else this._duckSources.delete(source);
     const ducked = this._duckSources.size > 0;
     const corridorOnly = ducked && this._duckSources.size === 1 && this._duckSources.has('corridor');
-    // 压低 / 抬回:0.4s 斜坡,接管正在走的淡入(fadeTo 先取消旧淡变)
     if (this._themeBgm) bgmFade.fadeTo(this._themeBgm, ducked ? (corridorOnly ? walkingSync.duckVolume(BGM_VOLUME.theme, true) : BGM_DUCKED.theme) : BGM_VOLUME.theme, BGM_DUCK_MS);
     if (this._stationBgm) bgmFade.fadeTo(this._stationBgm, ducked ? (corridorOnly ? walkingSync.duckVolume(BGM_VOLUME.station, true) : BGM_DUCKED.station) : BGM_VOLUME.station, BGM_DUCK_MS);
   },
@@ -4587,7 +4586,6 @@ Page({
     ctx.loop = true;
     ctx.onError(() => this._retryBgm(ctx, '_themeBgm', () => this._stopThemeBgm()));
     this._themeBgm = ctx;
-    // 原型 ambience:从 0 起,2.5s 淡入到目标音量
     bgmFade.playIn(ctx, this._duckSources && this._duckSources.size ? BGM_DUCKED.theme : BGM_VOLUME.theme);
   },
   /** 配乐出错(弱网 / 断流):不让它无声地死掉。最多重试两次(3 秒、8 秒后),重试用同一个播放器,
@@ -4632,7 +4630,7 @@ Page({
     if (!this._themeBgm) return;
     if (this._themeBgm._cyRetryTimer) clearTimeout(this._themeBgm._cyRetryTimer);
     audioSession.unregister(this._themeBgm);
-    bgmFade.stopOut(this._themeBgm);   // 原型 ambienceStop:0.8s 淡到 0 再停
+    bgmFade.stopOut(this._themeBgm);
     this._themeBgm = null;
   },
   /* 站点背景音乐(模板「背景音乐」):故事流里内嵌的玩法不经 advanced-game 面板,原来一声不响(实走 A13 复核)。
