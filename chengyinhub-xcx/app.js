@@ -89,7 +89,7 @@ App({
         assetBaseUrl: runtimeConfig.assetBaseUrl,
         statusBarHeight: systemInfo.statusBarHeight,
         navBarHeight: 44, // 标题栏高度
-        // 慢放调试(utils/motion-scale.js):弹层 / 按压动效的时长 × 它;1 = 原速。只由开发者工具 / scripts/_shot_states.js MOTION_SCALE 改
+        // 慢放调试倍数(utils/motion-scale.js)
         motionScale: 1,
         authorization: '',
         user_id: '',
