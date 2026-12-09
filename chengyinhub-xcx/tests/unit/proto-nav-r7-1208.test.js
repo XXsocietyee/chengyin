@@ -76,3 +76,19 @@ test('圣诞选城 / 城市路线:原型 .tophd 玻璃圆 + 左对齐标题,cy-n
   }
   assert.match(read('subpackageJourney/pages/xmas/xm-tokens.wxss'), /--cyb-ink: var\(--xm-ink\); --cyb-ink-rgb: var\(--xm-ink-rgb\);/)
 })
+
+test('r7b 章节门:原型 .gate(z60 不透明)1s 淡入盖住 .tophd —— 试玩返回钮在门上跟着淡没、不可点,门走后 .8s 回来', () => {
+  const wxml = read('pages/play/index.wxml')
+  assert.match(wxml, /class="preview-back cyb cyb--at \{\{lookClass\}\} \{\{chapterFull && chapterGate\.show \? 'cyb--gate' : ''\}\}"/)
+  const css = read('pages/play/index.wxss')
+  assert.match(css, /\.preview-back \{ position: fixed; z-index: var\(--cy-z-modal\); transition: opacity \.8s ease, transform \.12s; \}/)
+  assert.match(css, /\.preview-back\.cyb--gate \{ opacity: 0; pointer-events: none; transition: opacity 1s ease; \}/)
+  // 正式游玩里阅读页返回钮在门上本来就不挂(门 z130 盖住),不变
+  assert.match(wxml, /class="rd-back cyb cyb--at \{\{lookClass\}\}" wx:if="\{\{chapterFull && lookOn && !isPreview && !walk\.show && !storyMap && !chapterGate\.show/)
+})
+
+test('r7b 整屏玩法:有外观时深色题皮(qadark,拍照打卡等)不再改返回钮颜色,墨色只跟台面 --gk-ink', () => {
+  const css = read('pages/playkit/components/play-stage/index.wxss')
+  assert.match(css, /\.skin-qadark:not\(\.st--verdict\):not\(\.st--look\) \.st__back \{ color:/)
+  assert.doesNotMatch(css, /\.skin-qadark:not\(\.st--verdict\) \.st__back \{/)
+})

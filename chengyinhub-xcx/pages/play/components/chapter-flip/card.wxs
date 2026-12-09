@@ -4,6 +4,8 @@
  * 减动效(data-rm):不转,停在正面。拖动只是看卡,不是玩法操作。 */
 
 var K = 90, C = 13, MAX_DT = 0.032, TAP = 6;
+/* finale-r7b:原型卡在静止时也斜着立(业主对照图),正反面都带这一点倾角;拖动 / 翻面在它上面转 */
+var REST_X = 4, REST_Y = -16;
 
 function now() { return getDate().getTime(); }
 function flag(v) { return v === true || v === 'true' || v === 1 || v === '1'; }
@@ -22,7 +24,7 @@ function hands(st) {
 function paint(ins, st) {
   var h = hands(st);
   var card = ins.selectComponent('.cfs__card');
-  if (card) card.setStyle({ transform: 'rotateX(' + st.rx.toFixed(2) + 'deg) rotateY(' + st.ry.toFixed(2) + 'deg)' });
+  if (card) card.setStyle({ transform: 'rotateX(' + (st.rx + REST_X).toFixed(2) + 'deg) rotateY(' + (st.ry + REST_Y).toFixed(2) + 'deg)' });
   var turn = ((st.ry % 360) + 360) % 360;
   var fx = (h.hx * 100 + turn / 3.6).toFixed(1) + '% ' + (h.hy * 100).toFixed(1) + '%';
   var foils = ins.selectAllComponents('.cfs__foil');

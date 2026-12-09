@@ -46,7 +46,7 @@
 .st--verdict .st__back,
 .st--verdict .st__limit-t,
 .st--verdict .st__limit-n { color: var(--cy-color-play-accent); }
-.skin-qadark:not(.st--verdict) .st__back { color: var(--pk-embed-back, var(--cy-color-play-accent)); }  /* 浅色纸面外观下读外观墨色(look-tokens.wxss),不再是白叉压在浅底上 */
+.skin-qadark:not(.st--verdict):not(.st--look) .st__back { color: var(--pk-embed-back, var(--cy-color-play-accent)); }  /* 浅色纸面外观下读外观墨色(look-tokens.wxss),不再是白叉压在浅底上 */
 .st--verdict .st__limit-bar { background: var(--cy-color-home-upcoming-desc); }
 .st--verdict .st__limit-fill { background: var(--cy-color-play-accent); }
 
