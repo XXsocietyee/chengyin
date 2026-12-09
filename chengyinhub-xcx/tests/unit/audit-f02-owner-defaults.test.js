@@ -22,7 +22,7 @@ function defOf(rel, globals = {}) {
 }
 
 test('L02-019 (owner A): an idle chapter gate repaints every 100 ms instead of every frame, and goes back to frames on new motion', () => {
-  const def = defOf('pages/play/components/chapter-flip/index.js');
+  const def = defOf('pages/playkit/components/chapter-flip/index.js');
   const timers = []; const realSet = global.setTimeout; global.setTimeout = (fn, ms) => { timers.push(ms); return 1; };
   try {
     let rafs = 0;
@@ -100,7 +100,7 @@ test('L02-109 (owner A): the advanced-game status pill row has its own classes, 
 });
 
 test('L02-110 (owner A): on cast themes (book chapter heads) the hidden letter decode settles at once with no 45 ms timer', () => {
-  const def = defOf('pages/play/components/chapter-flip/index.js');
+  const def = defOf('pages/playkit/components/chapter-flip/index.js');
   const intervals = []; const realSI = global.setInterval; global.setInterval = (fn, ms) => { intervals.push(ms); return 1; };
   try {
     const patches = [];

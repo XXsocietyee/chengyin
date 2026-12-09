@@ -31,7 +31,7 @@ function loadFlip() {
   let def = null
   const prev = global.Component
   global.Component = (d) => { def = d }
-  const file = path.join(ROOT, 'pages/play/components/chapter-flip/index.js')
+  const file = path.join(ROOT, 'pages/playkit/components/chapter-flip/index.js')
   delete require.cache[require.resolve(file)]
   require(file)
   global.Component = prev
@@ -67,7 +67,7 @@ test('章节门:开场 / 完成屏的章节号都按圆点拼(dots),不再放章
   const end = flipInstance(def, { endInfo: { number: '01', kicker: '第 1 章完成', title: '邮局旧址', rows: [] } })
   end._gate()
   assert.deepEqual(end.assembled.map((o) => [o.text, !!o.dots]), [['01', true]], '完成屏章节号也是圆点')
-  const src = read('pages/play/components/chapter-flip/index.js')
+  const src = read('pages/playkit/components/chapter-flip/index.js')
   assert.match(src, /_assembleLogo\(instant\) \{[\s\S]*silver: true, cell: 5, tile: 4\.3/, '通关银色标志仍是方块,不走 dots')
   assert.match(read('pages/play/index.wxml'), /<cy-chapter-flip[^>]*look="\{\{chapterGate\.look\}\}"/)
   assert.match(read('pages/play/index.js'), /look: this\._look \? \{ style: this\._look\.style, palette: this\._look\.palette \|\| '', gate: this\._look\.gate \|\| '', legacy: !!this\._look\.legacy \} : null/)   // proto-1208 theme:带上作者单选的章节开场款式(look.gate)
@@ -82,7 +82,7 @@ test('小屏也不出章节印;减少动态效果没有亮波', () => {
   const r = flipInstance(def, { reducedMotion: true })
   r._gate(); r.flush()
   assert.equal(r._dotShineT, undefined, '减少动态效果:_assemble 被桩掉时不该有亮波计时;真实现里 reducedMotion ⇒ _dotShineT = 0')
-  assert.match(read('pages/play/components/chapter-flip/index.js'), /this\._dotShineT = dots && !this\.data\.reducedMotion \? now \+ 1800 : 0/)
+  assert.match(read('pages/playkit/components/chapter-flip/index.js'), /this\._dotShineT = dots && !this\.data\.reducedMotion \? now \+ 1800 : 0/)
 })
 
 // ---------- cy-frames ----------

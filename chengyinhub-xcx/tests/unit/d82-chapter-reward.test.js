@@ -98,7 +98,7 @@ function loadFlip() {
   let def = null;
   const prev = global.Component;
   global.Component = (d) => { def = d; };
-  const file = path.join(ROOT, 'pages/play/components/chapter-flip/index.js');
+  const file = path.join(ROOT, 'pages/playkit/components/chapter-flip/index.js');
   delete require.cache[require.resolve(file)];
   require(file);
   global.Component = prev;
@@ -127,9 +127,9 @@ test('章节结束卡:endCard 带上 reward;wxml 只在有奖励时出一行,复
   assert.equal(bare.data.endCard.reward, '');
   [c, bare].forEach((i) => i._timers.forEach(clearTimeout));   // 完成屏的停留计时,测试里不等它
 
-  const wxml = read('pages/play/components/chapter-flip/index.wxml');
+  const wxml = read('pages/playkit/components/chapter-flip/index.wxml');
   assert.match(wxml, /<view class="cf__stats2 cf__d" wx:if="\{\{endCard\.reward\}\}">奖励 · \{\{endCard\.reward\}\}<\/view>/);
-  const wxss = read('pages/play/components/chapter-flip/index.wxss');
+  const wxss = read('pages/playkit/components/chapter-flip/index.wxss');
   assert.ok(/\.cf__stats2 \{/.test(wxss) && /\.cf__d \{/.test(wxss), '复用的类必须已存在');
   assert.doesNotMatch(wxss, /reward/, '分包余量只剩几 KiB:奖励行不新增样式规则');
 });
