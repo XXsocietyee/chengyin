@@ -45,7 +45,7 @@ const data = {
   navMap: false, navHeading: 0, navRim: null,
   hasCasebook: false,
   casebook: { show: false, loading: false, error: '', facts: [], relations: [], costs: [], log: [], found: 0, total: 0 },
-  journeyRewards: { show: false, loading: false, error: '', rows: [] },
+  journeyRewards: { show: false, loading: false, error: '', rows: [], lsRows: [] },
 };
 
 function methods(req) {
@@ -128,7 +128,7 @@ function methods(req) {
       if (this.data.journeyRewards && this.data.journeyRewards.show && this.data.journeyRewards.loading) return;
       const seq = this._rewardsSeq = (this._rewardsSeq || 0) + 1;
       const stale = () => seq !== this._rewardsSeq || this._playDisposed || !(this.data.journeyRewards && this.data.journeyRewards.show);
-      this.setData({ sessionToolsOpen: false, 'journeyRewards.show': true, 'journeyRewards.loading': true, 'journeyRewards.error': '' });
+      this.setData({ sessionToolsOpen: false, 'journeyRewards.show': true, 'journeyRewards.loading': true, 'journeyRewards.error': '', 'journeyRewards.lsRows': [] });
       req('/api/play/journey/backpack', 'GET', this._scope(), undefined, true).then((res) => {
         if (stale()) return;
         if (!ok(res)) { this.setData({ 'journeyRewards.loading': false, 'journeyRewards.error': (res && res.msg) || '奖励暂时没有读到' }); return; }
@@ -138,7 +138,7 @@ function methods(req) {
           nodeId: it.nodeId, name: names[String(it.nodeId)] || '', reward: it.reward,
           state: it.status === 'claimed' ? '已领' : (it.claimableAt ? '待领取' : '完成后可领'),
         }));
-        this.setData({ journeyRewards: { show: true, loading: false, error: '', rows } });
+        this.setData({ journeyRewards: { show: true, loading: false, error: '', rows, lsRows: rewardRows(rows) } });
       }).catch(() => { if (!stale()) this.setData({ 'journeyRewards.loading': false, 'journeyRewards.error': '奖励暂时没有读到' }); });
     },
     closeJourneyRewards() { this._rewardsSeq = (this._rewardsSeq || 0) + 1; this.setData({ 'journeyRewards.show': false, 'journeyRewards.loading': false }); },
@@ -146,4 +146,10 @@ function methods(req) {
   return api;
 }
 
-module.exports = { data, methods, rimPointer, bearing, meters, NAV_KEY, RIM_METERS };
+/** 各站奖励 → 原型 stop.js rewards() 的 listSheet 行:lrow(✓ / 站序, 站名, 一句, 右侧状态)。proto/pop-geometry-1208:
+ *  这张卡原来是全站通用的 cy-sheet(离边 12.5px、圆角 24、正文边 29px),和工具卡 / 列表卡(8 / 34 / 30)左右边对不上;改用同一张 list-sheet。 */
+function rewardRows(rows) {
+  return (Array.isArray(rows) ? rows : []).map((r, i) => ({ a: r.state === '已领' ? '✓' : String(i + 1), t: r.name || r.reward, d: r.name ? r.reward : '', r: r.state }));
+}
+
+module.exports = { data, methods, rewardRows, rimPointer, bearing, meters, NAV_KEY, RIM_METERS };

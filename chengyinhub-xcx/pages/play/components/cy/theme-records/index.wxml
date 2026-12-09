@@ -1,8 +1,8 @@
 <wxs src="../../../../../utils/wxs/list-key.wxs" module="lk" />
-<cy-sheet show="{{historyOpen && !cardSession}}" title="" closable="{{false}}" handle="{{true}}" footer="{{false}}" bind:close="closeHistory" style="--cy-comp-sheet-role-glass:var(--cy-comp-sheet-player-page);--cy-comp-sheet-role-text:var(--cy-comp-sheet-player-text)">
- <view class="tr-sheet">
-  <view class="tr-close" bindtap="closeHistory" aria-role="button" aria-label="关闭游玩记录" hover-class="cy-pressed" hover-stay-time="80"><cy-icon name="close-sm" size="36" /></view>
-  <text class="tr-title">我的游玩记录</text><text class="tr-sub">{{title}}</text>
+<!-- 两张卡的正文各写一次(template),外壳二选一:
+     游玩页传 look(proto/pop-geometry-1208)→ 原型 stop.js record() 的 listSheet 壳 proto-sheet(离边 8px、圆角随外观、正文边 30px,眉标 + 关闭 + 标题由壳画),
+     与工具卡 / 列表卡左右边对齐;主题详情页不传 look → 原来的 cy-sheet,带自己的关闭钮与标题行。 -->
+<template name="trList">
   <view class="tr-group">
    <view class="tr-row" wx:for="{{rows}}" wx:key="sessionId" data-id="{{item.sessionId}}" bindtap="openCard" aria-role="button" aria-disabled="{{!item.hasCard}}" aria-label="{{item.resultTitle}}" hover-class="cy-pressed" hover-stay-time="80">
     <view class="tr-circle"><cy-icon name="{{item.hasCard ? 'check' : 'clock'}}" size="36" /></view>
@@ -10,19 +10,15 @@
     <text class="tr-date">{{item.endedText || '游玩中'}}</text><cy-icon wx:if="{{item.hasCard}}" name="chevron-right" size="28" />
    </view>
   </view>
-  <text class="tr-sub tr-empty" wx:if="{{!rows.length && !busy && !error}}">还没有游玩记录</text>
+  <text class="tr-sub tr-empty" wx:if="{{!_hasRows && !busy && !error}}">还没有游玩记录</text>
   <text class="tr-sub tr-empty" wx:if="{{busy}}" aria-live="polite">正在加载游玩记录</text>
   <cy-inline-error class="tr-error" wx:if="{{error}}" aria-live="polite" kind="error" title="{{error}}" load-failure="{{readFailure}}" />
   <view class="tr-button {{busy ? 'is-busy' : ''}}" wx:if="{{more}}" bindtap="moreHistory" aria-role="button" aria-disabled="{{busy}}" hover-class="cy-pressed" hover-stay-time="80">{{error && !readFailure ? '重新加载' : '查看更多'}}</view>
- </view>
-</cy-sheet>
-<cy-sheet show="{{!!cardSession}}" title="" closable="{{false}}" handle="{{true}}" footer="{{false}}" bind:close="closeCard" style="--cy-comp-sheet-role-glass:var(--cy-comp-sheet-player-page);--cy-comp-sheet-role-text:var(--cy-comp-sheet-player-text)">
- <view class="tr-sheet">
-  <view class="tr-close" bindtap="closeCard" aria-role="button" aria-label="返回游玩记录" hover-class="cy-pressed" hover-stay-time="80"><cy-icon name="close-sm" size="36" /></view>
-  <text class="tr-sub">{{title}}</text><text class="tr-title">{{card.title || '本局结果'}}</text>
+</template>
+<template name="trCard">
   <image wx:if="{{card.cover}}" class="tr-cover" src="{{card.cover}}" mode="widthFix" />
   <text class="tr-summary" wx:if="{{card.summary}}">{{card.summary}}</text>
-  <view class="tr-group" wx:if="{{card.scene || card.valueRows.length}}">
+  <view class="tr-group" wx:if="{{card.scene || _hasVals}}">
    <view class="tr-detail" wx:if="{{card.scene}}"><text class="tr-label">场景</text><text class="tr-value">{{card.scene}}</text></view>
    <view class="tr-detail" wx:for="{{card.valueRows}}" wx:key="name"><text class="tr-label">{{item.name}}</text><text class="tr-value">{{item.value}}</text></view>
   </view>
@@ -38,5 +34,28 @@
   <view wx:if="{{card && cardSession}}" class="tr-button tr-button--muted" bindtap="report" aria-role="button" hover-class="cy-pressed" hover-stay-time="80">本局战报</view>
   <view wx:if="{{replayAllowed}}" class="tr-button {{replayBusy || busy ? 'is-busy' : ''}}" bindtap="replay" aria-role="button" aria-disabled="{{replayBusy || busy}}" hover-class="cy-pressed" hover-stay-time="80">再玩一次</view>
   <view wx:if="{{replayUnconfirmed && error}}" class="tr-button tr-button--muted {{replayBusy ? 'is-busy' : ''}}" bindtap="checkReplay" aria-role="button" aria-disabled="{{replayBusy}}" hover-class="cy-pressed" hover-stay-time="80">查看新一局</view>
+</template>
+<block wx:if="{{look}}">
+<proto-sheet show="{{historyOpen && !cardSession}}" look="{{look}}" kicker="我的游玩记录" title="{{title}}" anchor=".fx-story__act, .fx-lhd__more" mask-id="trMask" reduced-motion="{{reducedMotion}}" bind:close="closeHistory">
+ <view class="tr-sheet tr-sheet--proto"><template is="trList" data="{{rows, busy, error, readFailure, more, _hasRows}}" /></view>
+</proto-sheet>
+<proto-sheet show="{{!!cardSession}}" look="{{look}}" kicker="{{title}}" title="{{card.title || '本局结果'}}" mask-id="trCardMask" reduced-motion="{{reducedMotion}}" bind:close="closeCard">
+ <view class="tr-sheet tr-sheet--proto"><template is="trCard" data="{{card, cardSession, busy, error, readFailure, replayAllowed, replayBusy, replayUnconfirmed, _hasVals}}" /></view>
+</proto-sheet>
+</block>
+<block wx:else>
+<cy-sheet show="{{historyOpen && !cardSession}}" title="" closable="{{false}}" handle="{{true}}" footer="{{false}}" bind:close="closeHistory" style="--cy-comp-sheet-role-glass:var(--cy-comp-sheet-player-page);--cy-comp-sheet-role-text:var(--cy-comp-sheet-player-text)">
+ <view class="tr-sheet">
+  <view class="tr-close" bindtap="closeHistory" aria-role="button" aria-label="关闭游玩记录" hover-class="cy-pressed" hover-stay-time="80"><cy-icon name="close-sm" size="36" /></view>
+  <text class="tr-title">我的游玩记录</text><text class="tr-sub">{{title}}</text>
+  <template is="trList" data="{{rows, busy, error, readFailure, more, _hasRows}}" />
  </view>
 </cy-sheet>
+<cy-sheet show="{{!!cardSession}}" title="" closable="{{false}}" handle="{{true}}" footer="{{false}}" bind:close="closeCard" style="--cy-comp-sheet-role-glass:var(--cy-comp-sheet-player-page);--cy-comp-sheet-role-text:var(--cy-comp-sheet-player-text)">
+ <view class="tr-sheet">
+  <view class="tr-close" bindtap="closeCard" aria-role="button" aria-label="返回游玩记录" hover-class="cy-pressed" hover-stay-time="80"><cy-icon name="close-sm" size="36" /></view>
+  <text class="tr-sub">{{title}}</text><text class="tr-title">{{card.title || '本局结果'}}</text>
+  <template is="trCard" data="{{card, cardSession, busy, error, readFailure, replayAllowed, replayBusy, replayUnconfirmed, _hasVals}}" />
+ </view>
+</cy-sheet>
+</block>

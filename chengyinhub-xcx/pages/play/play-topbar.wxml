@@ -22,16 +22,8 @@
     </block>
   </view>
 </cy-sheet>
-<cy-sheet show="{{journeyRewards.show}}" title="" closable="{{false}}" handle="{{true}}" footer="{{false}}" bind:close="closeJourneyRewards">
-  <view class="tb-sheet ptb">
-    <view class="tb-close" bindtap="closeJourneyRewards" aria-role="button" aria-label="关闭各站奖励" hover-class="cy-pressed" hover-stay-time="80"><cy-icon name="close-sm" size="32" /></view>
-    <text class="tb-title">各站奖励</text>
-    <view class="tb-empty" wx:if="{{journeyRewards.loading}}">正在读取</view>
-    <cy-inline-error wx:elif="{{journeyRewards.error}}" title="{{journeyRewards.error}}" action="重试" bind:action="openJourneyRewards" />
-    <view class="tb-group" wx:elif="{{journeyRewards.rows.length}}"><view class="tb-row" wx:for="{{journeyRewards.rows}}" wx:key="nodeId"><view class="tb-avatar">礼</view><view class="tb-copy"><text class="tb-name">{{item.name || item.reward}}</text><text class="tb-purpose" wx:if="{{item.name}}">{{item.reward}}</text></view><text class="ptb__r">{{item.state}}</text></view></view>
-    <view class="tb-empty" wx:else>这个主题没有站点奖励</view>
-  </view>
-</cy-sheet>
+<!-- 各站奖励 = 原型 stop.js rewards() → listSheet('各站奖励', '每站完成，得一枚城印', 行)。与工具卡 / 人物表同一张 list-sheet(proto/pop-geometry-1208) -->
+<list-sheet wx:if="{{journeyRewards.show}}" look="{{lookClass}}" kicker="各站奖励" title="每站完成，得一枚城印" rows="{{journeyRewards.lsRows}}" empty="{{journeyRewards.loading ? '正在读取' : (journeyRewards.error || '这个主题没有站点奖励')}}" mask-id="rwMask" reduced-motion="{{reducedMotion}}" bind:close="closeJourneyRewards" />
 <!-- V3-15 → l-play(业主「改成弹窗」「翻页卡」,proto pop-ext):本章延伸任务是居中弹窗里的翻页卡,一次一张(配图或序号 · 名字 · 说明 · 地点),
      点卡或右下箭头翻到下一张(绕竖轴),「去做」打开那一站的地点卡(utils/story-kit-card.js + play-stage-pops.js) -->
 <view class="lk-popwrap" wx:if="{{storyTasks.show}}" catchtouchmove="noop" aria-role="dialog" aria-label="延伸任务">

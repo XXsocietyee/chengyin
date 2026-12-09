@@ -95,6 +95,9 @@
   transform: translate(-50%, -50%);
 }
 .sts__x { position: relative; z-index: 1; display: flex; }
+/* proto/pop-geometry-1208:88rpx 点按区里 58rpx 的圆居中,区块贴内边距时圆的右沿离正文右沿还差 15rpx;往外让 15rpx,圆的右沿落在正文右沿(原型 .sh__x 右沿 = 22px 内边距) */
+.sts__close { margin-right: -15rpx; }
+.sts__scroll::-webkit-scrollbar { display: none; width: 0; height: 0; background: transparent; }
 
 .sts__scroll { position: relative; flex: 1; min-height: 0; }
 

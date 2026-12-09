@@ -190,7 +190,8 @@ test('导航弹层 = 原型 mapPopup(中性底部卡,从雷达长出来),不是�
   const sheet = read('components/proto-pop/sheet/index.wxss')
   assert.match(sheet, /\.sh--neutral \{ background: #1C1C1E;/)
   assert.match(sheet, /\.sh--neutral\.is-light \{ background: #F2F2F7; color: #111111;/)
-  assert.match(sheet, /\.sh--float \{ left: 24rpx; right: 24rpx; bottom: 24rpx; \}/, '带切换的弹层:悬浮卡离两侧和底 24rpx')
+  // proto/pop-geometry-1208:原型 stats.js openBag 的 .sh 与其他底部卡同一离边 8px(15rpx);24rpx 让背包和工具卡左右边对不齐(业主「左右边距错位」)
+  assert.match(sheet, /\.sh--float \{ left: 15rpx; right: 15rpx; bottom: 15rpx; \}/, '带切换的弹层:离边与其他底部卡一致(原型 8px)')
   assert.match(read('pages/play/index.wxml'), /<cy-map-popup id="mapPopup" wx:if="\{\{mapPopup\.show\}\}" info="\{\{mapPopup\.info\}\}" look="\{\{lookClass\}\}" reduced-motion="\{\{reducedMotion\}\}"/)
 })
 
