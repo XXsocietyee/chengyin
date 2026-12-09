@@ -3,7 +3,7 @@
 <proto-sheet show="{{show}}" out="{{_out}}" look="{{look}}" kicker="{{kicker}}" title="{{title}}" anchor="{{anchor}}" mask-id="{{maskId}}" reduced-motion="{{reducedMotion}}" bind:close="onClose">
   <view class="ls ls--{{_kind}}" catchtouchstart="{{press.down}}" catchtouchend="{{press.up}}" catchtouchcancel="{{press.up}}" data-press-sel=".ls-go" data-press-rm="{{reducedMotion}}" data-press-look="{{look}}">
     <view wx:if="{{_has}}" class="ls-list">
-      <view wx:for="{{rows}}" wx:key="index" class="ls-row">
+      <view wx:for="{{_rows}}" wx:key="index" class="ls-row">
         <text class="ls-i" aria-hidden="true">{{item.a}}</text>
         <view class="ls-b"><text class="ls-t">{{item.t}}</text><text wx:if="{{item.d}}" class="ls-d">{{item.d}}</text></view>
       </view>

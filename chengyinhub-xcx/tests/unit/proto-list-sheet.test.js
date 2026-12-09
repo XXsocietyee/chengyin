@@ -55,3 +55,19 @@ test('壳与工具卡 / 背包相同,三处入口都用它', () => {
   const css = read('pages/play/components/list-sheet/index.wxss')
   assert.doesNotMatch(css, /border:\s*\d|outline:\s*\d|transition:\s*all|@keyframes/, '弹层无描边、无新关键帧')
 })
+
+test('rows 以类数组对象进来(嵌套数组经 setData)也照常出行', () => {
+  const c = load()
+  const obs = require('fs').readFileSync(require('path').join(ROOT, 'pages/play/components/list-sheet/index.js'), 'utf8')
+  assert.match(obs, /Object\.values\(v \|\| \{\}\)/)
+  let def = null
+  global.Component = (d) => { def = d }
+  delete require.cache[require.resolve(path.join(ROOT, 'pages/play/components/list-sheet/index.js'))]
+  require(path.join(ROOT, 'pages/play/components/list-sheet/index.js'))
+  delete global.Component
+  def.observers.rows.call(c, { 0: { a: '1', t: '甲' }, 1: { a: '2', t: '乙' } })
+  assert.equal(c.data._has, true)
+  assert.deepEqual(c.data._rows.map((r) => r.t), ['甲', '乙'])
+  def.observers.rows.call(c, null)
+  assert.equal(c.data._has, false)
+})

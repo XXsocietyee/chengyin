@@ -74,17 +74,15 @@ function protoRadar(attrs, prog) {
   const labels = axes.map((a, i) => { const q = radarPt(i, n, 1.22); return { t: a[0], x: ((q[0] + 12) / 124 * 100).toFixed(1), y: ((q[1] + 12) / 124 * 100).toFixed(1) }; });
   return { rings: svgUri(rings), val: svgUri(val), labels };
 }
+const CHAR_NOTE = '答错会掉生命值，每走一站耗 1 点体力，一次答对涨幸运。';
 function protoChar(card, prog, you) {
   const p = prog || {};
   const rpg = card.rpg || null;
   const bars = (card.attributes || []).slice(0, 3).map(row => ({ key: row.stateKey || row.label, k: statKind(row), n: row.label, v: row.value, m: row.max, p: Math.max(0, Math.min(100, Number(row.percent) || 0)) }));
-  const facts = [];
-  if (p.total) facts.push({ v: (p.done || 0) + '/' + p.total, k: '走过的站' });
-  if (p.clues) facts.push({ v: String(p.clues), k: '线索' });
-  if (rpg && rpg.momentum) facts.push({ v: rpg.momentum.value + '/' + rpg.momentum.max, k: '动量' });
-  (rpg ? rpg.clocks : []).forEach(c => { if (facts.length < 3) facts.push({ v: c.value + '/' + c.max, k: c.label }); });
+  /* 原型 .cc__facts 三格常驻:行动次数(主题 sys.actions)· 走过的站 · 一次答对(原型 qaView:答对且本站没用提示) */
+  const facts = [{ v: String(p.act || 0), k: '行动次数' }, { v: (p.done || 0) + '/' + (p.total || 0), k: '走过的站' }, { v: String(p.right || 0), k: '一次答对' }];
   const log = (rpg ? rpg.facets.concat(rpg.aspects) : []).map(t => t.label).filter(Boolean).slice(0, 4);
-  return { title: you || '行路人', radar: protoRadar(card.attributes, p), bars, facts: facts.slice(0, 3), log, hasFacts: !!facts.length, hasLog: !!log.length };   // has*:WXML 不用 .length
+  return { title: you || '行路人', radar: protoRadar(card.attributes, p), bars, facts, log: log.length ? log : [CHAR_NOTE] };   // 原型 .cc__log:没有条目时是这一句规则
 }
 
 const CHAR_ACTS = [{ text: '好的', value: 'ok' }];
@@ -244,7 +242,11 @@ function methods(req, keyFactory) {
       v.pop.acts = (this.data.themeBag || {}).inventoryEnabled ? CHAR_ACTS_BAG : CHAR_ACTS;
       return v;
     },
-    _charProg() { const d = this.data; return { done: d.doneCount || 0, total: d.total || 0, clues: ((d.themeBag || {}).clues || []).length }; },
+    _charProg() {
+      const d = this.data, nodes = Array.isArray(d.nodes) ? d.nodes : [];
+      return { done: d.doneCount || 0, total: d.total || 0, act: Number((d.themeBag || {}).actions) || 0,
+        right: nodes.filter(n => n && n.done && (n.vm === 1 || n.vm === 3) && !(n.usedHints || []).length).length };
+    },
     _charYou() { return (this._castProfile && this._castProfile.name) || ''; },
     /* 原型 charCard acts:打开背包(ghost)/ 好的 */
     onCharAct(e) { const v = e && e.detail && e.detail.value; this.closeCharOverlay(); if (v === 'bag' && typeof this.openThemeBackpack === 'function') this.openThemeBackpack(); },

@@ -22,9 +22,9 @@ Component({
     maskId: { type: String, value: 'lsMask' },
     reducedMotion: { type: Boolean, value: false },
   },
-  data: { _out: false, _kind: 'base', _rough: '', _has: false },   /* _has:WXML 里不用 .length(本项目视图层读不到,#148) */
+  data: { _out: false, _kind: 'base', _rough: '', _has: false, _rows: [] },   /* _has:WXML 里不用 .length(本项目视图层读不到,#148) */
   observers: {
-    rows(v) { this.setData({ _has: !!(v && v.length) }); },
+    rows(v) { const a = Array.isArray(v) ? v : Object.values(v || {}); this.setData({ _rows: a, _has: !!a.length }); },   /* 嵌套数组可能以类数组对象进来:先摊平 */
     look(v) { const k = lookKind(v); this.setData({ _kind: k, _rough: k === 'paper' ? rough(this._seed || (this._seed = 1 + Math.floor(Math.random() * 1e6))) : '' }); },
   },
   lifetimes: { detached() { clearTimeout(this._t); } },
