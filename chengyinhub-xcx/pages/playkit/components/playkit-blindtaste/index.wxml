@@ -40,6 +40,10 @@
         <text class="pk-cd__t">线索核对冷却中，{{cooldownLeft}} 秒后可再次作答</text>
         <view class="pk-cd__bar"><view class="pk-cd__fill" style="transform:scaleX({{cooldownPct / 100}})"></view></view>
       </view>
+      <view class="gres gres--quiet {{gres.ok ? 'gres--ok' : 'gres--bad'}} {{gres.fade ? 'gres--fade' : ''}}" wx:if="{{gres}}" aria-role="status">
+        <view class="gres__t" wx:if="{{gres.t}}">{{gres.t}}</view>
+        <view class="sbtn2 pri" wx:if="{{gres.ok}}" bindtap="onClose" aria-role="button" aria-label="继续" hover-class="sbtn2--press" hover-stay-time="80">继续</view>
+      </view>
       <view class="bt__foot" wx:if="{{xpLabel}}">{{xpLabel}}</view>
     </view>
     <block wx:if="{{gkInl}}"><include src="btns.wxml" /></block>

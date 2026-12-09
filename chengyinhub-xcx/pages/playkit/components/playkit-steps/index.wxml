@@ -1,5 +1,5 @@
 <!-- 计步挑战。2026-12-08 kitsB:照 HTML 原型 KIT.steps(games.js)重排 —— 眉标「计步挑战」+ 题目,200px 环(已走步数 / 目标),
-     居中一句「以微信运动的步数为准」;走够了 = 点阵勾 + 「走够了」+「继续」(内嵌 750ms 后收成 眉标 + 「N 步」+ 结果行,原型 .gk-won)。
+     居中一句「以微信运动 / 健康的步数为准」(原型 G:172);走够了 = 点阵勾 + 「走够了」+「继续」(内嵌 750ms 后收成 眉标 + 「N 步」+ 结果行,原型 .gk-won)。
      原来那套 Figma 半屏(cy-sheet / 图标步骤行 / 分段环 / 减排与还差两行)撤掉;整屏与内嵌都走 cy-play-stage(内嵌 = 原型 .gk--inline 卡框)。
      真机没有「自动走」:步数只从微信运动来,所以「刷新步数」留着(次要按钮,发 refresh,授权弹窗挂在页面的手势里)。
      「继续」不绑事件:点击冒泡到台面 / 故事流,走原来「点一下继续」那条路(台面 done-tap)。 -->
@@ -25,7 +25,7 @@ module.exports = {
       <text class="sp__u">/ {{goalLabel}} 步</text>
     </view>
 
-    <view class="sp__s">以微信运动的步数为准</view>
+    <view class="sp__s">以微信运动 / 健康的步数为准</view>
 
     <view wx:if="{{!reached}}" class="sp__acts">
       <view class="g-btn sp__sec {{refreshing ? 'g-btn--disabled' : ''}}" bindtap="onRefresh"

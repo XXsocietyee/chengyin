@@ -208,7 +208,8 @@ test('UG-03 l-kits:线索板的便签只画服务端回读的已获得线索(vie
   const wxml = fs.readFileSync(path.join(ROOT, 'pages/playkit/components/playkit-accusation/index.wxml'), 'utf8')
   assert.match(wxml, /class="ac__pin" wx:for="\{\{pins\}\}"[^>]*bindtap="onOpenClue"/, '便签可点')
   assert.match(wxml, /wx:if="\{\{clueOpen >= 0\}\}"/, '线索弹窗')
-  assert.match(wxml, /class="ac__board pk-in" wx:if="\{\{boardImg \|\| pins\.length\}\}"/, '没有板图也没有线索就不画板')
+  // 2026-12-09 AUDIT-GAMES:WXML 不读 .length(本项目视图层的坑),便签数在 clues 观察者里算成 pinCount
+  assert.match(wxml, /class="ac__board pk-in" wx:if="\{\{boardImg \|\| pinCount\}\}"/, '没有板图也没有线索就不画板')
   const dispatcher = fs.readFileSync(path.join(ROOT, 'pages/playkit/components/playkit/index.wxml'), 'utf8')
   assert.ok(dispatcher.includes('clues="{{kit.clues}}"'))
 })

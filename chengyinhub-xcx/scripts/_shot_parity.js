@@ -35,7 +35,7 @@ function previewKitOf(n) {
   if (a.photoCheck && a.photoCheck.enabled) pk.photoCheck = a.photoCheck;
   if (!Object.keys(pk).length) return null;
   const { pickPlayKit } = require('../pages/play/utils/playkit-view.js');
-  return pickPlayKit({ sessionId: 'preview', version: 0, status: 'RUNNING', nodeId: n.id, playKit: pk }, new Date());
+  return pickPlayKit({ sessionId: 'preview', version: 0, status: 'RUNNING', nodeId: n.id, present: 'inline', playKit: pk }, new Date());   // 官方主题都是故事流:玩法铺在正文里(原型 nextCard 下就地开玩)
 }
 const vmOf = (n) => { const a = n.adv || {}; if (a.photoCheck && a.photoCheck.enabled) return 2; if (n.optionJson || n.options) return 3; return n.questionAnswer || n.correctAnswer ? 1 : 0; };
 
