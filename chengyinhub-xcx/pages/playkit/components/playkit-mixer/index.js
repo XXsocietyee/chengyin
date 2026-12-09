@@ -1,21 +1,17 @@
-// cy-playkit-mixer · 调音台
+// cy-playkit-mixer · 调音台(2026-12-07 改照原型 web/src/world/games.js KIT.mixer)
 //
 // ★ 答案(哪一轨)与答错回复不在客户端:服务端只下发轨道、两段音频与说明,判定也在服务端。
-//   组件只让玩家选一条轨、开关各轨,交 { trackId, unmuted }(后端 SUBMIT_MIXER 读的就是这两个)。
-//
-// 答错:红字一行(服务端回的 lastFeedback)+ 四边一圈柔和红光(只改透明度,不抖、不加 @keyframes)。
-// 答对:台面「通过」章(stage.win),点任意处收章,露出复原前 / 复原后的对比卡。
-// 对比卡:点一段放、再点停;波形上一根播放头跟着走;两段说明一直在,静音也看得懂。
+//   原型交互:「▶ 播放这一段」听少了一轨的那段 → 点一列推子 = 指认被静音的是它,一下就交 { trackId, unmuted:[trackId] }。
+// 答对:那一列绿圈 + 「对，X被静音了」+ 继续(作者的复原后说明跟在下面);答错:那一列变淡 + 红叉一句(2.2s 淡出)。
 // 音频:只在本组件里开一个播放器,隐藏 / 收起 / 卸载都停掉并销毁。
 
 const reducedMotionBehavior = require('../../../../behaviors/reduced-motion.js');
-const motion = require('../../../../utils/motion.js');
+const gkInline = require('../../utils/gk-inline.js');
 const cyToast = require('../../../../utils/toast.js');
 const { startCooldown, clearCooldown } = require('../../utils/mistake-cooldown.js');
+const gkResult = require('../../utils/gk-result.js');
 
 const BARS = 24;
-const EDGE_MS = 500;
-const PREVIEW_MS = 1800;
 
 /** 字符串 → 32 位种子(FNV-1a)。同一个 id 永远画同一条波形。 */
 function seedOf(text) {
@@ -43,15 +39,17 @@ function waveOf(id, count) {
   return out;
 }
 
-/** 服务端轨道 → 本地行。on = 当前是否打开(开局按配置的 muted 取反)。 */
+/** 服务端轨道 → 本地行。on = 当前是否打开(开局按配置的 muted 取反);h = 推钮高度(原型 --h:30% + 17% × 序号)。 */
 function rowsOf(tracks) {
-  return (Array.isArray(tracks) ? tracks : []).map((t) => ({
+  return (Array.isArray(tracks) ? tracks : []).map((t, i) => ({
     id: String(t && t.id || ''),
     label: String(t && t.label || ''),
     audio: String((t && (t.audio || t.audioUrl)) || ''),
     startMuted: !!(t && t.muted),
     on: !(t && t.muted),
     bars: waveOf(t && t.id),
+    h: 30 + (i % 4) * 17,
+    state: '',
   })).filter((row) => row.id);
 }
 
@@ -66,8 +64,12 @@ function canConfirm(rows, selectedId) {
   return !!(row && row.on);
 }
 
+/** 原型的结果句:对 =「对，X被静音了」;错 = 服务端的答错回复,没有就「X一直在响」。 */
+function okLine(label) { return '对，' + (label || '这一轨') + '被静音了'; }
+function badLine(label, feedback) { return String(feedback || '').trim() || ((label || '这一轨') + '一直在响'); }
+
 Component({
-  behaviors: [reducedMotionBehavior],
+  behaviors: [reducedMotionBehavior, gkInline],
   properties: {
     inline: { type: Boolean, value: false },
     show: { type: Boolean, value: false },
@@ -90,64 +92,67 @@ Component({
   data: {
     rows: [],
     selectedId: '',
-    ready: false,
     submitting: false,
-    feedback: '',
-    edge: false,
-    phase: 'play',          // play 调音台 / stamp 「通过」章 / ab 对比卡
-    seg: 'before',
+    locked: false,
+    hasAudio: false,
     playing: false,
-    head: 0,                // 播放头位置 0–100
-    abBars: [],
     cooldownLeft: 0,
     cooldownPct: 0,
+    gres: null,
+    gkWon: '',
+    gkFlash: false,
   },
   observers: {
     failureSeq: function (value) {
-      if (!value || this._locked() || !this.data.submitting) return;
+      if (!value || this.data.locked || !this.data.submitting) return;
       this.setData({ submitting: false });
     },
     'show, tracks': function (show, tracks) {
-      if (!show) { this._signature = ''; this._stopAudio(); clearCooldown(this); if (this.data.submitting || this.data.cooldownLeft) this.setData({ submitting: false, cooldownLeft: 0, cooldownPct: 0 }); return; }
+      if (!show) { this._signature = ''; this._stopAudio(); clearCooldown(this); gkResult.clearTimers(this); if (this.data.submitting || this.data.cooldownLeft) this.setData({ submitting: false, cooldownLeft: 0, cooldownPct: 0 }); return; }
       const signature = JSON.stringify(tracks || []);
       if (signature === this._signature) return;
       this._signature = signature;
+      this._wrong = {};
+      const d = this.data;
       const rows = rowsOf(tracks);
-      const reentry = this.data.attempts > 0;
-      const selectedId = reentry && rows.some((r) => r.id === this.data.lastTrackId) ? this.data.lastTrackId : '';
-      this._seenAttempts = this.data.attempts;
-      this.setData({
-        rows,
-        selectedId,
-        ready: canConfirm(rows, selectedId),
-        submitting: false,
-        feedback: reentry && !this.data.passed ? this.data.lastFeedback : '',
-        phase: this.data.passed ? 'ab' : 'play',
-        seg: 'before', playing: false, head: 0,
-        abBars: waveOf('mixer-ab-' + (this.data.title || ''), 40),
-      });
+      if (d.attempts > 0 && d.lastTrackId) {
+        const last = rows.find((r) => r.id === d.lastTrackId);
+        if (last) last.state = d.passed ? 'yes' : 'no';
+        if (last && !d.passed) this._wrong[last.id] = true;
+      }
+      this._seenAttempts = d.attempts;
+      gkResult.reset(this);
+      this.setData({ rows, selectedId: '', submitting: false, locked: !!(d.passed || d.finished), hasAudio: !!(d.audioBefore || d.audioAfter) });
+      if (d.passed) {
+        const row = rows.find((r) => r.id === d.lastTrackId);
+        gkResult.ok(this, okLine(row && row.label), { silent: true, won: '听出 ' + ((row && row.label) || '') });
+      }
       const stage = this.selectComponent('#cy-play-stage');
       if (stage) stage.begin();
     },
-    // 回执来了才判:attempts 涨了说明刚交过,不是重进
+    'audioBefore, audioAfter': function (a, b) { this.setData({ hasAudio: !!(a || b) }); },
     'attempts, passed, lastFeedback': function (attempts, passed, lastFeedback) {
       if (!this._signature || !(attempts > 0) || attempts === this._seenAttempts) return;
       this._seenAttempts = attempts;
-      const stage = this.selectComponent('#cy-play-stage');
+      const id = this.data.lastTrackId || this.data.selectedId;
+      const row = (this.data.rows || []).find((r) => r.id === id);
+      if (!passed && row) this._wrong[row.id] = true;
+      const rows = (this.data.rows || []).map((r) => Object.assign({}, r, {
+        state: passed && r.id === id ? 'yes' : (this._wrong && this._wrong[r.id] ? 'no' : ''),
+      }));
+      this.setData({ rows, submitting: false, locked: !!(passed || this.data.finished) });
       if (passed) {
         clearCooldown(this);
-        this.setData({ feedback: '', phase: 'stamp', submitting: false, cooldownLeft: 0, cooldownPct: 0 });
-        if (stage) stage.win('');
+        this.setData({ cooldownLeft: 0, cooldownPct: 0 });
+        gkResult.ok(this, okLine(row && row.label), { won: '听出 ' + ((row && row.label) || '') });
         return;
       }
-      this.setData({ feedback: lastFeedback || '', submitting: false });
-      if (stage && stage.nudge) stage.nudge();
-      this._flashEdge();
+      gkResult.bad(this, badLine(row && row.label, lastFeedback));
       if (!this.data.finished) startCooldown(this, this.data.mistakeCooldownSec);
     },
   },
   lifetimes: {
-    detached() { clearCooldown(this); this._clearEdge(); this._destroyAudio(); },
+    detached() { clearCooldown(this); gkResult.clearTimers(this); this._destroyAudio(); },
   },
   pageLifetimes: {
     hide() { this._stopAudio(); },
@@ -156,131 +161,57 @@ Component({
     _waveOf: waveOf,          // 纯算法出口,供单测
     _unmutedIds: unmutedIds,
     _canConfirm: canConfirm,
+    _okLine: okLine,
+    _badLine: badLine,
 
-    _locked() { return this.data.phase !== 'play' || this.data.finished || this.data.passed; },
-
+    /* 原型:点哪一轨就是说「被静音的是它」—— 一下就交。交的形状仍是服务端要的 trackId + 亲手打开的轨
+       (指认它 = 把它打开),判定在服务端。 */
     onPick(e) {
-      if (this._locked()) return;
+      if (this.data.locked || this.data.submitting || this.data.cooldownLeft > 0) return;
       const id = e.currentTarget.dataset.id;
       const row = (this.data.rows || []).find((r) => r.id === id);
-      motion.haptic({ reducedMotion: this.data.reducedMotion, type: 'light' });
-      this.setData({ selectedId: id, ready: canConfirm(this.data.rows, id) });
-      this._previewTrack(row);
-    },
-    onSwitch(e) {
-      if (this._locked()) return;
-      const id = e.currentTarget.dataset.id;
-      const rows = this.data.rows.map((row) => (row.id === id ? Object.assign({}, row, { on: !row.on }) : row));
-      const toggled = rows.find((r) => r.id === id);
-      motion.haptic({ reducedMotion: this.data.reducedMotion, type: 'light' });
-      // 动过开关就是新的一版:上一次的红字撤掉
-      this.setData({ rows, selectedId: id, ready: canConfirm(rows, id), feedback: '' });
-      this._previewTrack(toggled);
-    },
-    onConfirm() {
-      if (this._locked() || !this.data.ready || this.data.submitting || this.data.cooldownLeft > 0) return;
-      this._stopPreview();
-      this.setData({ submitting: true });
-      motion.haptic({ reducedMotion: this.data.reducedMotion, type: 'medium' });
-      // ★ 只报选了哪一轨、打开了哪些,不报对错 —— 对错在服务端
-      this.triggerEvent('submit', { trackId: this.data.selectedId, unmuted: unmutedIds(this.data.rows) });
-    },
-    /* 「通过」章:点任意处收章,露出对比卡 */
-    onStampTap() {
-      if (this.data.phase !== 'stamp') return;
-      const stage = this.selectComponent('#cy-play-stage');
-      if (stage) stage.begin({ immediate: true });
-      this.setData({ phase: 'ab' });
-    },
-    onSeg(e) {
-      const seg = e.currentTarget.dataset.seg === 'after' ? 'after' : 'before';
-      if (seg === this.data.seg && this.data.playing) { this._stopAudio(); return; }
+      if (!row || row.state === 'no') return;
       this._stopAudio();
-      this.setData({ seg, head: 0 });
-      const src = seg === 'after' ? this.data.audioAfter : this.data.audioBefore;
-      if (src) this._play(src);
+      this.setData({ selectedId: id, submitting: true });
+      this.triggerEvent('submit', { trackId: id, unmuted: [id] });
+    },
+    /* 「▶ 播放这一段」:放少了一轨的那段(复原前);过了之后放复原后的。再点停。 */
+    onPlay() {
+      if (this.data.playing) { this._stopAudio(); return; }
+      const src = this.data.passed ? (this.data.audioAfter || this.data.audioBefore) : (this.data.audioBefore || this.data.audioAfter);
+      if (!src) return;
+      this._play(src);
     },
     onClose() { this._signature = ''; this._stopAudio(); this.triggerEvent('close'); },
-
-    _flashEdge() {
-      this._clearEdge();
-      this.setData({ edge: true });
-      this._edgeT = setTimeout(() => { this._edgeT = null; this.setData({ edge: false }); }, EDGE_MS);
-    },
-    _clearEdge() { if (this._edgeT) { clearTimeout(this._edgeT); this._edgeT = null; } },
 
     _audio() {
       if (this._ctx) return this._ctx;
       if (typeof wx === 'undefined' || typeof wx.createInnerAudioContext !== 'function') return null;
       const ctx = wx.createInnerAudioContext();
       ctx.obeyMuteSwitch = false;
-      ctx.onTimeUpdate(() => {
-        if (this._ctx !== ctx || !this.data.playing) return;
-        const d = Number(ctx.duration) || 0;
-        const head = d > 0 ? Math.max(0, Math.min(100, Math.round((Number(ctx.currentTime) || 0) / d * 1000) / 10)) : 0;
-        if (head !== this.data.head) this.setData({ head });
-      });
-      ctx.onEnded(() => { if (this._ctx === ctx) this.setData({ playing: false, head: 0 }); });
-      ctx.onStop(() => { if (this._ctx === ctx && this.data.playing) this.setData({ playing: false, head: 0 }); });
+      ctx.onEnded(() => { if (this._ctx === ctx) this.setData({ playing: false }); });
+      ctx.onStop(() => { if (this._ctx === ctx && this.data.playing) this.setData({ playing: false }); });
       ctx.onError(() => {
         if (this._ctx !== ctx) return;
-        this.setData({ playing: false, head: 0 });
+        this.setData({ playing: false });
         cyToast('这段音频放不出来');
       });
       this._ctx = ctx;
       return ctx;
     },
-    _previewTrack(row) {
-      this._clearPreview();
-      if (!row || !row.on) {
-        if (this._ctx) {
-          this._ctx.volume = 0;
-          try { this._ctx.stop(); } catch (err) { /* 已停 */ }
-        }
-        return;
-      }
-      const src = row.audio || (row.startMuted && this.data.audioAfter) || this.data.audioBefore || this.data.audioAfter;
-      if (!src) return;
-      const ctx = this._audio();
-      if (!ctx) return;
-      ctx.volume = 1;
-      if (ctx.src !== src) ctx.src = src;
-      try { ctx.seek && ctx.seek(0); } catch (err) { /* 未加载时从头放 */ }
-      ctx.play();
-      this._previewT = setTimeout(() => {
-        this._previewT = null;
-        if (this.data.phase === 'play' && this._ctx) {
-          try { this._ctx.stop(); } catch (err) { /* 已停 */ }
-        }
-      }, PREVIEW_MS);
-    },
-    _clearPreview() {
-      if (this._previewT) { clearTimeout(this._previewT); this._previewT = null; }
-    },
-    _stopPreview() {
-      this._clearPreview();
-      if (this._ctx) {
-        this._ctx.volume = 1;
-        try { this._ctx.stop(); } catch (err) { /* 已停 */ }
-      }
-    },
     _play(src) {
-      this._clearPreview();
       const ctx = this._audio();
       if (!ctx) return;
-      ctx.volume = 1;
       if (ctx.src !== src) ctx.src = src;
       try { ctx.seek && ctx.seek(0); } catch (err) { /* 未加载时 seek 会抛,从头放即可 */ }
       ctx.play();
       this.setData({ playing: true });
     },
     _stopAudio() {
-      this._clearPreview();
-      if (this._ctx) { this._ctx.volume = 1; try { this._ctx.stop(); } catch (err) { /* 已停 */ } }
-      if (this.data.playing || this.data.head) this.setData({ playing: false, head: 0 });
+      if (this._ctx) { try { this._ctx.stop(); } catch (err) { /* 已停 */ } }
+      if (this.data.playing) this.setData({ playing: false });
     },
     _destroyAudio() {
-      this._clearPreview();
       const ctx = this._ctx;
       this._ctx = null;
       if (ctx) { try { ctx.stop(); ctx.destroy(); } catch (err) { /* 已销毁 */ } }

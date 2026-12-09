@@ -39,14 +39,18 @@ test('页面:猜数字在场时顶栏改用 kitTop 与胶囊右边距,题目写�
   assert.match(js, /chrome: kitHeadChrome\(resolveMenuChrome\(win, menu\), win, menu\)/)
 })
 
-test('猜数字组件:内嵌时题目由页面收起;单独整屏时照旧显示', () => {
-  const wxss = read('pages/playkit/components/playkit-estimate/index.wxss')
-  assert.match(wxss, /\.es__q \{\n  display: var\(--pk-es-q-display, block\);/)
+// 2026-12-07 kitsB:原型 .gk--inline 在故事流里也写题目(18px),整屏 22px —— 字号由 .chfull__kit 的 --gkb-t 切
+test('猜数字组件:内嵌与整屏都显示题目,字号按档切换', () => {
+  const wxml = read('pages/playkit/components/playkit-estimate/index.wxml')
+  assert.match(wxml, /<view class="gk__t">\{\{title\}\}<\/view>/)
+  assert.match(read('pages/playkit/style/gk-kit.wxss'), /font-size: var\(--gkb-t, var\(--cy-type-sheet-title\)\);/)
 })
 
 test('交过之后不再留「这一关结束了」灰钮;「继续故事」仍在故事流里', () => {
   const w = read('pages/playkit/components/playkit-estimate/index.wxml')
   assert.doesNotMatch(w, /这一关结束了/)
-  assert.match(w, /<view class="g-btn pe pe--up" wx:if="\{\{!locked\}\}"[^>]*bindtap="onSubmit"[\s\S]*?>就这个数<\/view>/)
+  // 2026-12-07 kitsB:原型 KIT.estimate 按钮文字「就猜这个」,共用 .sbtn2.pri
+  // 2026-12-08 proto/kitsA:原型交过之后「就猜这个」不撤(api.ok 只往卡尾加结果块,内嵌 750ms 后随 gk-won 收掉),所以不再 wx:if="{{!locked}}";交过只是不再接点按
+  assert.match(w, /<view class="acts">\s*<view class="sbtn2 pri[^"]*" bindtap="onSubmit"[\s\S]*?aria-disabled="\{\{submitting \|\| locked\}\}"[\s\S]*?>就猜这个<\/view>/)
   assert.match(read('pages/play/index.wxml'), /class="chfull__kit kit-tapsurface" catchtap="onKitAreaTap"/)   // 2026-11-24:不画「继续故事」钮,玩完点玩法区回故事
 })

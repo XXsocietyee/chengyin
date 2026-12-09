@@ -2,22 +2,24 @@
      2026-11-21:去掉像单选框的空心圈,线从两张卡内侧的小锚点画出(按真实位置量,不按行高推算)。 -->
 <cy-play-stage id="cy-play-stage" skin="qadark" show="{{show}}" done-tap="{{verdict === 'ok' && !inline}}" back-label="退出"
                bind:back="onClose">
-  <view class="g-col ma {{reducedMotion ? 'pk--reduced ma--reduced' : ''}}">
+  <view class="g-col ma {{inline ? 'ma--in' : ''}} {{won ? 'ma--won' : ''}} {{reducedMotion ? 'pk--reduced' : ''}} {{reducedMotion ? 'ma--reduced' : ''}}">
     <view class="ma__prompt pe pe--blur">{{prompt}}</view>
+    <!-- 原型 gk-won__a:内嵌判对 750ms 后卡收成「眉标 + 这一行 + 结果」(games.js api.ok('全部连对', '连线全对')) -->
+    <view class="ma__won-a" wx:if="{{won && inline}}">连线全对</view>
 
     <view class="ma__cols">
       <!-- 线画在两列底下那一层,锚点压在线头上 -->
       <view class="ma__lines" aria-hidden="true">
         <view class="ma__line ma__c{{item.c}} {{verdict === 'ok' ? 'is-right' : ''}} {{item.fresh ? 'is-new' : ''}}"
               wx:for="{{lines}}" wx:key="key"
-              style="left:{{item.x}}px;top:{{item.y}}px;width:{{item.len}}px;transform:translateY(-50%) rotate({{item.deg}}deg) scaleX({{item.fresh ? 0 : 1}})"></view>
+              style="left:{{item.bx}}px;top:{{item.by}}px;width:{{item.bw}}px;height:{{item.bh}}px;-webkit-mask-image:url({{item.mask}});mask-image:url({{item.mask}});transform:scaleX({{item.fresh ? 0 : 1}})"></view>
       </view>
       <view class="ma__col">
         <view class="ma__card {{selected === item.id && selectedSide !== 'r' ? 'is-sel' : ''}} {{item.badge ? 'is-paired' : ''}} pe pe--left"
              
               wx:for="{{leftRows}}" wx:key="id" data-id="{{item.id}}" bindtap="onTapLeft"
               aria-role="button" aria-label="左侧条目：{{item.label}}{{item.badge ? '，已连第 ' + item.badge + ' 条，点一下解开' : ''}}"
-              hover-class="ma__press" hover-stay-time="80">
+              hover-class="ma__card--press" hover-stay-time="80">
           <view class="ma__t">{{item.label}}</view>
           <!-- 整体通过才变绿(那意味着每条都在答案里);判错不逐条标红 —— 服务端不给逐条对错 -->
           <view class="ma__anchor ma__anchor--l {{item.badge ? 'ma__c' + ((item.badge - 1) % 6) : ''}} {{verdict === 'ok' && item.badge ? 'is-right' : ''}}" data-key="l:{{item.id}}"></view>
@@ -29,24 +31,33 @@
              
               wx:for="{{rightRows}}" wx:key="id" data-id="{{item.id}}" bindtap="onTapRight"
               aria-role="button" aria-label="右侧条目：{{item.label}}{{item.badge ? '，已连第 ' + item.badge + ' 条，点一下解开' : ''}}"
-              hover-class="ma__press" hover-stay-time="80">
+              hover-class="ma__card--press" hover-stay-time="80">
           <view class="ma__anchor ma__anchor--r {{item.badge ? 'ma__c' + ((item.badge - 1) % 6) : ''}} {{verdict === 'ok' && item.badge ? 'is-right' : ''}}" data-key="r:{{item.id}}"></view>
           <view class="ma__t">{{item.label}}</view>
         </view>
       </view>
     </view>
 
-    <view class="ma__fb {{verdict === 'ok' ? 'is-ok' : 'is-no'}}" wx:if="{{verdict}}">
-      {{verdict === 'ok' ? '全连对了' : '还有没连对的，点一下解开重连'}}
-    </view>
+    <!-- 原型 .gres:56px 点阵 ✓ / ✗ 在上,一句话在下,整块一起进、判错的 2.2s 后一起淡。整屏档排在列里;内嵌档排在按钮下面(见下)。
+         淡出(opacity 过渡)在外层、入场(pk-in)在里层:pk-in 末帧 opacity:1 会一直压着同一节点上的淡出 -->
+    <view class="ma__res {{fbFade ? 'is-fade' : ''}}" wx:if="{{verdict && !inline}}"><view class="ma__res-b pk-in">
+      <cy-gk-mark class="ma__fb-m" ok="{{verdict === 'ok'}}" size="big" seq="{{attempts}}" />
+      <view class="ma__fb {{verdict === 'ok' ? 'is-ok' : 'is-no'}}">{{verdict === 'ok' ? '全部连对' : (verdict === 'inc' ? '还有没连上的' : '还有没连对的，点一下解开重连')}}</view>
+    </view></view>
     <view class="pk-cd" wx:if="{{cooldownLeft > 0}}" aria-live="polite">
       <text class="pk-cd__t">线索核对冷却中，{{cooldownLeft}} 秒后可再次提交</text>
       <view class="pk-cd__bar"><view class="pk-cd__fill" style="transform:scaleX({{cooldownPct / 100}})"></view></view>
     </view>
   </view>
-  <!-- 2026-11-24 业主:除了答题确认不留按钮 —— 过了之后整屏点一下继续(台面 done-tap),不再出「继续」钮 -->
-  <view wx:if="{{verdict !== 'ok'}}" class="g-btn {{pairedCount >= total && total > 0 && verdict !== 'ok' && !submitting && !(cooldownLeft > 0) ? '' : 'g-btn--disabled'}} pe pe--up" bindtap="onSubmit"
-        aria-role="button" aria-label="{{cooldownLeft > 0 ? '冷却中 ' + cooldownLeft + ' 秒' : (submitting ? '提交中' : '提交连好的线')}}" aria-disabled="{{pairedCount < total || !(total > 0) || submitting || cooldownLeft > 0}}" hover-class="g-btn--press" hover-stay-time="80">
-    {{cooldownLeft > 0 ? cooldownLeft + ' 秒后重试' : (submitting ? '提交中…' : '连好了')}}
+  <!-- 2026-11-24 业主:除了答题确认不留按钮 —— 过了之后整屏点一下继续(台面 done-tap),不再出「继续」钮。
+       原型的「确认连线」一直是亮的:没连满点它 → 红叉「还有没连上的」(这一句不经服务端,只是没做完);
+       内嵌档判对后按钮还留 750ms,等卡收起才一起收掉;结果块排在按钮下面(原型 box.append(wrap, acts) 之后才是 .gres) -->
+  <view wx:if="{{verdict !== 'ok' || (inline && !won)}}" class="g-btn gk-btn {{inline ? 'ma__cta--in' : ''}} {{total > 0 && verdict !== 'ok' && !submitting && !(cooldownLeft > 0) ? '' : 'g-btn--disabled'}} pe pe--up" bindtap="onSubmit"
+        aria-role="button" aria-label="{{cooldownLeft > 0 ? '冷却中 ' + cooldownLeft + ' 秒' : (submitting ? '提交中' : '提交连好的线')}}" aria-disabled="{{!(total > 0) || submitting || cooldownLeft > 0 || verdict === 'ok'}}" hover-class="g-btn--press" hover-stay-time="80">
+    {{cooldownLeft > 0 ? cooldownLeft + ' 秒后重试' : (submitting ? '提交中…' : '确认连线')}}
   </view>
+  <view class="ma__res {{won ? 'ma__res--won' : ''}} {{fbFade ? 'is-fade' : ''}} {{reducedMotion ? 'ma__res--reduced' : ''}}" wx:if="{{verdict && inline}}"><view class="ma__res-b pk-in">
+    <cy-gk-mark class="ma__fb-m" ok="{{verdict === 'ok'}}" size="big" seq="{{attempts}}" />
+    <view class="ma__fb {{verdict === 'ok' ? 'is-ok' : 'is-no'}}">{{verdict === 'ok' ? '全部连对' : (verdict === 'inc' ? '还有没连上的' : '还有没连对的，点一下解开重连')}}</view>
+  </view></view>
 </cy-play-stage>

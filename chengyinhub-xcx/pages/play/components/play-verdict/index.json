@@ -2,6 +2,9 @@
   "component": true,
   "styleIsolation": "isolated",
   "usingComponents": {
-    "cy-illus": "/pages/play/components/cy-illus/index"
+    "gk-mark": "/pages/playkit/components/gk-mark/index"
+  },
+  "componentPlaceholder": {
+    "gk-mark": "view"
   }
 }

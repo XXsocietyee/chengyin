@@ -1,21 +1,66 @@
+@import "/pages/playkit/style/gk-eyebrow.wxss";
 @import "/pages/playkit/style/play-surface.wxss";
 
-/* cy-playkit-journey-check · R14 旅程检定(题面/结果/结算三态共用一屏)。
-   2026-10-23 主人定稿(城瘾 D20 与盲品试玩原型):三维二十面骰、按住摇骰、难度线。
-   皮肤与台面语言都来自 play-surface(--ink/--sub/--soft 由 stage 的 skin 传下来),
-   这里只画检定自己那几块。 */
-.jc { overflow-y: auto; align-items: center; text-align: center; }   /* 内嵌档默认靠左;检定卡的眉标、档位、骰子统一居中 */
-
-.jc__tiers { margin-top: var(--cy-space-3); display: flex; justify-content: center; gap: var(--cy-space-2); }
-.jc__tier {
-  display: inline-block;                      /* text 默认 inline,入场的 transform 不生效 */
-  padding: 10rpx 22rpx;                       /* ds-ok 原型 .tiers span 5px 11px */
-  border-radius: var(--cy-radius-pill);
-  background: var(--soft);
-  color: var(--sub);
-  font-size: var(--cy-type-label);
+/* cy-playkit-journey-check · R14 旅程检定(题面 / 结果 / 结算三态共用一屏)。
+   2026-12-07 kitsC(业主:与 HTML 原型一模一样):逐值照原型 dice3d.css .d3-check —— 眉标、三档、难度线、214px 台面、
+   加值行、按住摇骰、达成值 / 算式 / 判定行、重掷两键。原型 390px 画布:1px = 750/390 rpx。
+   皮肤来自 play-surface(--ink/--sub/--soft 由 stage 的 skin 传下来)与 gameskin(--gk-*,外观色)。
+   过线 / 没过恒为状态绿 / 红(2026-11-24 主人规则,不随外观强调色)。
+   2026-12-08 kitsB:字色读卡面 token(--gk-ink / --gk-mute,台面按 外观 × 配色 给;没有外观时它们本来就落回皮肤的 --ink / --sub),
+   内嵌时不再读故事流的气氛色 —— 卡里的灰字与原型同一档。 */
+.jc { overflow-y: auto; align-items: center; text-align: center; }   /* 内嵌档默认靠左;检定卡整列居中(原型 .d3) */
+/* 2026-12-08 kitsB:原型 .d3 的各块间距都写在各块自己的 margin 上(三档 10 / 难度线 34 / 台面 0 / 加值 0 / 按钮 14px);
+   .g-col 自带的 24rpx 行距会在每两块之间再加一截,整张卡比原型高出 100rpx 上下。归零,间距只认下面各条 margin */
+.jc { gap: 0; }
+/* 卡里的眉标(原型 .gk__k「D20 三档难度」12.5px/600/.04em mute,靠左;右边让出 62rpx 的种类角标)。只有内嵌那份画 */
+.jc__k { align-self: stretch; display: flex; align-items: center; min-height: 31rpx; padding-right: 85rpx; margin-bottom: 19rpx; font-size: var(--cy-type-label); font-weight: 600; line-height: 1.2; letter-spacing: .04em; color: var(--gk-mute, var(--sub)); text-align: left; }   /* ds-ok 原型 .gk__k 16px / 44px / 10px */
+/* 结算后收起来的那一行(原型 .gk-won__a 700 18px/1.4,margin 2px 0 4px) */
+.jc__won { align-self: stretch; margin: 0; font-size: var(--cy-type-section-title); font-weight: 700; line-height: 1.4; color: var(--gk-ink, var(--ink)); text-align: left; }   /* 原型 margin 2px 0 4px 与上下两块的 10px 外距合并(块流),这一列是 flex 不合并,所以这里不再加 */
+/* 卡里:内容在流里、不再自己滚(卡跟着故事流滚);收起后结果区不留 118px 的底 */
+.jc--card { overflow: visible; }
+.jc--card.jc--won .jc__out { min-height: 0; }
+.jc--card .jc__res { margin-top: 19rpx; }   /* ds-ok 原型 .gk-won .gres margin-top 10px */
+.gk-res__m { margin: 8rpx 0 19rpx; }   /* ds-ok 原型 .gmark--d 4px 0 10px */
+/* 收卡那一下的绿圈(原型 gkFlash):圈的是整张卡,往外让出台面卡的内距(gk-frame.wxss .gk-card 38rpx 35rpx);只过渡 opacity */
+/* 只在收起之后闪;那时「继续」排在这一列下面(23 + 96rpx),圈要把它一起圈进去 */
+.jc--card::after {
+  content: ""; position: absolute; left: -35rpx; right: -35rpx; top: -38rpx; bottom: -157rpx;   /* ds-ok 台面卡内距 + 「继续」那一行 */
+  border-radius: var(--gk-r);
+  box-shadow: 0 0 0 6rpx rgba(52, 199, 89, .9), 0 0 77rpx rgba(52, 199, 89, .55);   /* ds-ok 原型 gkFlash 峰值 3px / 40px */
+  opacity: 0; transition: opacity .68s ease-out; pointer-events: none;
 }
-.jc__tier.is-on { color: var(--ink); font-weight: 700; box-shadow: inset 0 0 0 2rpx var(--ink); }
+.jc--card.jc--flash::after { opacity: 1; transition: opacity .22s ease-out; }
+.pk--reduced.jc--card::after { display: none; }
+
+/* 原型 .d3-kick 600 13px/1.4 .06em mute */
+.jc__kick { font-size: var(--cy-type-label); font-weight: 600; line-height: 1.4; letter-spacing: .06em; color: var(--gk-mute, var(--sub)); }
+
+/* 三档(原型 .d3-tiers / .d3-tier + gameskin):亮着的一档 = 强调色底 + 底色字;回执来了之后其余两档淡下去 */
+.jc__tiers { width: 100%; margin-top: 19rpx; display: flex; justify-content: center; gap: 15rpx; }   /* ds-ok 原型 margin-top 10px / gap 8px */
+.jc__tier {
+  flex: 1 1 0;
+  max-width: 215rpx;                          /* ds-ok 原型 112px */
+  min-height: 96rpx;                          /* ds-ok 原型 50px */
+  padding: 12rpx 15rpx;                       /* ds-ok 原型 6px 8px */
+  box-sizing: border-box;
+  border-radius: 48rpx;                       /* ds-ok 原型 25px 胶囊 */
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6rpx;                                  /* ds-ok 原型 3px */
+  background: var(--gk-tile, var(--soft));
+  color: var(--gk-ink, var(--ink));
+  font-size: var(--cy-type-body);             /* 原型 14px */
+  font-weight: 500;
+  line-height: 1.15;
+  box-shadow: inset 0 0 0 3rpx transparent;   /* 与选中环同厚,颜色才能补间 */
+  transition: color .2s, box-shadow .2s, opacity .2s;   /* 原型 .d3-tier:只过渡 color / box-shadow / opacity */
+}
+.jc__tier.is-on { background: var(--gk-hi, var(--ink)); color: var(--gk-on, var(--bg)); font-weight: 700; box-shadow: inset 0 0 0 3rpx var(--gk-ink, var(--ink)); }   /* ds-ok 原型 1.5px 墨色内环 + 700 */
+.jc__tier-dc { font-size: var(--cy-type-caption); font-weight: 500; line-height: 1; font-variant-numeric: tabular-nums; }   /* 原型 small 12px */
+.jc__tiers.is-lock .jc__tier { opacity: .38; }
+.jc__tiers.is-lock .jc__tier.is-on { opacity: 1; }
 .jc__tags { margin-top: var(--cy-space-3); display: flex; justify-content: center; gap: var(--cy-space-2); }
 .jc__tag {
   padding: var(--cy-space-1) var(--cy-space-3);
@@ -27,86 +72,100 @@
 .jc__tag--good { background: var(--cy-color-status-success-soft); color: var(--cy-color-status-success); }
 .jc__tag--bad { background: var(--cy-color-status-danger-soft); color: var(--cy-color-status-danger); }
 
-/* 难度线:1–20 一条,竖线是这一档的线,白条涨到点数那里;过线绿、差一点红 */
-.jc__track { width: 100%; margin-top: var(--cy-space-6); }
-.jc__bar { position: relative; height: 20rpx; border-radius: 10rpx; background: var(--soft); }   /* ds-ok 玩法屏装饰细节圆角,照原型 */
+/* 难度线 1–20(原型 .d3-track):竖线是这一档的 DC,条子在骰子停稳后涨到达成值 */
+.jc__track { position: relative; width: 100%; box-sizing: border-box; padding: 0 19rpx; margin-top: 65rpx; }   /* ds-ok 原型 padding 0 10px / margin-top 34px */
+.jc__bar { position: relative; height: 19rpx; border-radius: 10rpx; background: rgba(127, 127, 127, .18); }   /* ds-ok 原型 .d3-bar 10px / r5 / rgba(127,127,127,.18) */
+.jc__clip { position: absolute; left: 0; right: 0; top: 0; bottom: 0; border-radius: 10rpx; overflow: hidden; }   /* ds-ok 原型 .d3-clip */
 .jc__fill {
-  position: absolute; left: 0; top: 0; bottom: 0; width: 100%;
-  border-radius: 10rpx;   /* ds-ok 玩法屏装饰细节圆角,照原型 */
-  background: var(--ink);
-  transform-origin: 0 50%;
-  transition: transform .9s cubic-bezier(.2, .8, .2, 1), background .3s ease;
+  position: absolute; left: 0; right: 0; top: 0; bottom: 0;
+  border-radius: 10rpx;   /* ds-ok 原型 .d3-fill */
+  background: var(--gk-ink, var(--ink));
+  transform: translateX(-100%);
+  transition: transform .9s cubic-bezier(.2, .8, .2, 1), background-color .3s ease;   /* 原型 .d3-fill:translateX 涨到 0,再淡背景色;不动画 width */
 }
-.jc__dc { position: absolute; top: -16rpx; bottom: -16rpx; width: 4rpx; margin-left: -2rpx; background: var(--ink); transition: background .3s ease; }
+/* 原型 .d3-dc 过渡 left。left 每帧触发布局(motion-property-ratchet),改成满宽轨道 translateX(% = 父级宽) */
+.jc__dc-slide { position: absolute; left: 0; top: -15rpx; bottom: -15rpx; width: 100%; transform: translateX(0%); transition: transform .4s cubic-bezier(.2, .8, .2, 1); pointer-events: none; }
+.jc__dc { position: absolute; left: 0; top: 0; bottom: 0; width: 4rpx; margin-left: -2rpx; border-radius: 2rpx; background: var(--gk-ink, var(--ink)); }   /* ds-ok 原型 .d3-dc 2px / -8px */
 .jc__fill.is-ok, .jc__dc.is-ok { background: var(--cy-color-status-success); }
 .jc__fill.is-no, .jc__dc.is-no { background: var(--cy-color-status-danger); }
-.jc__dc-n {
-  position: absolute; top: -48rpx; left: 50%; transform: translateX(-50%);
-  font-family: var(--cy-font-numeric); font-size: var(--cy-type-body); font-weight: 800; color: var(--ink);
-}
-.jc__ticks { display: flex; justify-content: space-between; margin-top: var(--cy-space-2); font-family: var(--cy-font-numeric); font-size: var(--cy-type-caption); color: var(--sub); }
+.jc__dc-n { position: absolute; top: -40rpx; left: 50%; transform: translateX(-50%); font-size: var(--cy-type-body); font-weight: 800; line-height: 1; color: var(--gk-ink, var(--ink)); white-space: nowrap; font-variant-numeric: tabular-nums; }   /* ds-ok 原型 .d3-dc b 15px/800,top -21px */
+.jc__ticks { position: relative; height: 27rpx; margin-top: 17rpx; font-size: var(--cy-type-caption); font-weight: 500; line-height: 1; color: var(--gk-mute, var(--sub)); font-variant-numeric: tabular-nums; }   /* ds-ok 原型 .d3-ticks 14px / 9px */
+.jc__tick { position: absolute; top: 0; transform: translateX(-50%); }
 
-/* 骰子台:与「D20 加值」同一颗三维骰,画布由 d20-renderer 画;按住时骰子自己越转越快、发颤 */
-.jc__stage { position: relative; width: 100%; height: 440rpx; flex: none; }
-.jc__canvas { width: 100%; height: 100%; }
-.jc__error { position: absolute; left: 0; right: 0; bottom: 0; font-size: var(--cy-type-caption); color: var(--sub); }
-
-.jc__mods { margin-top: var(--cy-space-3); width: 100%; text-align: left; }
-.jc__mods-k {
-  font-size: var(--cy-type-caption);
-  color: var(--sub);
-  margin-bottom: var(--cy-space-1);
+/* 台面(原型 .d3-stage 214px):画布读自己的 color = 墨色(材质)、border-color = 底色(数字)、outline-color = 强调色(天然 20)。
+   天然 20 时后面亮一圈强调色(原型 .is-crit::before;不呼吸 —— 不加关键帧) */
+.jc__stage { position: relative; width: 100%; height: 412rpx; flex: none; }   /* ds-ok 原型 214px */
+.jc__stage::before { content: ''; position: absolute; left: 50%; top: 46%; width: 454rpx; height: 454rpx; margin: -227rpx 0 0 -227rpx; border-radius: 50%; background: radial-gradient(closest-side, rgba(var(--lk-a-rgb, 127, 127, 127), .36), rgba(var(--lk-a-rgb, 127, 127, 127), 0)); opacity: 0; transform: scale(.92); transition: opacity .4s ease, transform .4s ease; pointer-events: none; }   /* ds-ok 原型 236px 光晕 */
+/* 原型 d3-halo:1.5s ease-in-out 从 .92 涨到 1.06、越来越亮(原型来回呼吸;这里停一拍就结算收卡,只走去程,不加关键帧) */
+.jc__stage.is-crit::before { opacity: 1; transform: scale(1.06); transition: opacity 1.5s ease-in-out, transform 1.5s ease-in-out; }
+.jc__canvas {
+  position: relative; width: 100%; height: 100%;
+  /* 2026-12-08 kitsB:材质 / 记号 / 强调色读外观的墨色 / 底色 / 强调色(原型 .d3-cv 的 --ink / --bg / --acc),没有外观时落到卡面 token。
+     以前记号读台面的 --bg:内嵌时那是 --pk-embed-bg,可能是透明,读回来当成黑 —— 浅色外观上深色骰子配黑数字,看不见 */
+  color: var(--lk-ink, var(--gk-ink, var(--ink)));
+  border: 0 solid var(--lk-bg, var(--gk-on, var(--bg)));
+  outline: 0 solid var(--lk-a, var(--gk-hi, var(--ink)));
+  transform-origin: 50% 50%;   /* 原型 thud 绕中心压扁 */
+  transition: transform .3s cubic-bezier(.3, 1.6, .5, 1);   /* 只给没有 this.animate 的基础库:压扁后弹回(有的话弹簧由 d20-renderer playThud 播) */
 }
+.jc--land .jc__canvas { transform: scale(1.07, .93); transition: none; }   /* 原型 thud 起点 x 1.07 / y .93 */
+.jc__error { position: absolute; left: 0; right: 0; bottom: 0; font-size: var(--cy-type-caption); color: var(--gk-mute, var(--sub)); }
+
+/* 台面下面(原型 .d3-out,min-height 118px,行距 4px) */
+.jc__out { width: 100%; min-height: 227rpx; display: flex; flex-direction: column; align-items: center; gap: 8rpx; }   /* ds-ok 原型 118px / 4px */
+/* 加值行(原型 .d3-mods / .d3-mod) */
+.jc__mods { width: 100%; text-align: left; }
+.jc__mods-k { font-size: var(--cy-type-caption); font-weight: 500; line-height: 1.4; color: var(--gk-mute, var(--sub)); margin-bottom: 4rpx; }   /* 原型 12px */
 .jc__mod {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
-  gap: var(--cy-space-2);
-  padding: var(--cy-space-2) 0;
-  border-bottom: 2rpx solid var(--soft);
+  gap: 19rpx;                                 /* ds-ok 原型 10px */
+  padding: 17rpx 0;                           /* ds-ok 原型 9px */
+  border-bottom: 2rpx solid rgba(127, 127, 127, .18);   /* ds-ok 原型 1px rgba(127,127,127,.18) */
 }
-.jc__mod-l { font-size: var(--cy-type-body); color: var(--sub); }
-.jc__mod-v { flex: none; font-size: var(--cy-type-label); color: var(--sub); }
-.jc__mod.is-held .jc__mod-l { color: var(--ink); }
+.jc__mod-l { font-size: var(--cy-type-body); line-height: 1.4; color: var(--gk-mute, var(--sub)); }   /* 原型 14.5px */
+.jc__mod-v { flex: none; font-size: var(--cy-type-label); font-weight: 700; line-height: 1.4; color: var(--gk-mute, var(--sub)); font-variant-numeric: tabular-nums; }   /* 原型 13.5px/700 */
+.jc__mod.is-held .jc__mod-l { color: var(--gk-ink, var(--ink)); }
 .jc__mod.is-held .jc__mod-v { color: var(--cy-color-status-success); font-weight: 700; }
 
-.jc__total { min-height: 200rpx; display: flex; flex-direction: column; align-items: center; gap: var(--cy-space-1); }
+/* 达成值:原型 .d3-total italic 900 48px/1 + d3-pop(.5s cubic-bezier(.2,1.2,.3,1)) */
 .jc__total-n {
   font-family: var(--cy-font-numeric);
-  font-size: var(--cy-type-display);
+  font-size: var(--cy-type-data-2xl);
   font-style: italic;
   font-weight: 900;
   line-height: 1;
-  color: var(--ink);
+  color: var(--gk-ink, var(--ink));
 }
-/* 点数落地。这一条是检定屏的专属动效 —— D20 的张力全在「掷→停→读数」,
-   共用的 pk-in 表达不出「停下」。时长与缓动逐值取原型的
-   popcard(.5s cubic-bezier(.2,1.2,.3,1)):带回弹的落定,不自创曲线。 */
-.jc__die { animation: jc-die .5s cubic-bezier(.2, 1.2, .3, 1) both; }       /* ds-ok 逐值照原型 popcard */
+/* 点数落地。时长与缓动逐值取原型 d3-pop / popcard(.5s cubic-bezier(.2,1.2,.3,1)):带回弹的落定 */
+.jc__die { display: block; animation: jc-die .5s cubic-bezier(.2, 1.2, .3, 1) both; }       /* ds-ok 逐值照原型 d3-pop */
 .pk--reduced .jc__die { animation: none; }
 .pk--reset .jc__die { animation: none; }
 @keyframes jc-die {
-  from { transform: translateY(-40rpx) scale(1.18); opacity: 0; }  /* ds-ok */
+  from { transform: translateY(-38rpx) scale(1.18); opacity: 0; }  /* ds-ok 原型 -20px */
   to { transform: none; opacity: 1; }
 }
-.jc__nat { font-size: var(--cy-type-label); font-weight: 700; color: var(--sub); }
-.jc__nat.is-gold { color: #F2C14E; }          /* ds-ok 天然 20 的金,与骰子镀金同色 */
-.jc__total-s { font-size: var(--cy-type-label); color: var(--sub); }
+.jc__nat { font-size: var(--cy-type-label); font-weight: 700; line-height: 1.35; color: var(--gk-mute, var(--sub)); }   /* 原型 .d3-nat 13px/700 */
+.jc__nat.is-gold { color: var(--gk-hi, var(--ink)); }   /* 天然 20 = 强调色,与骰子镀色同源 */
+.jc__line { font-size: var(--cy-type-body); line-height: 1.5; color: var(--gk-mute, var(--sub)); font-variant-numeric: tabular-nums; }   /* 原型 .d3-line 14px */
+.jc__b { font-weight: 700; color: var(--gk-ink, var(--ink)); }
 .jc__verdict {
-  margin-top: var(--cy-space-2);
-  font-size: var(--cy-type-section-title);
+  margin-top: 4rpx;                           /* ds-ok 原型 2px */
+  font-size: var(--cy-type-section-title);    /* 原型 .d3-verdict 18px/700 */
   font-weight: 700;
+  line-height: 1.3;
 }
 .jc__verdict--big { margin-top: var(--cy-space-4); font-size: var(--cy-type-sheet-title); font-weight: 900; }
 .jc__verdict--ok { color: var(--cy-color-status-success); }
 .jc__verdict--no { color: var(--cy-color-status-danger); }
-.jc__applied { margin-top: var(--cy-space-4); width: 100%; text-align: left; }
-.jc__hint { margin-top: var(--cy-space-3); font-size: var(--cy-type-caption); color: var(--sub); }
+.jc__hint { margin-top: 12rpx; font-size: var(--cy-type-label); line-height: 1.5; color: var(--gk-mute, var(--sub)); }   /* ds-ok 原型 .d3-hint 13px,margin-top 6px */
+.jc__hint--mid { margin: auto 0; }
 .jc__copy {
   margin-top: var(--cy-space-4);
   font-size: var(--cy-type-body);
   line-height: 1.8;
-  color: var(--ink);
+  color: var(--gk-ink, var(--ink));
 }
 .jc__cost { margin-top: var(--cy-space-2); font-size: var(--cy-type-label); color: var(--accent); }
 .jc__vitals {
@@ -115,19 +174,37 @@
   justify-content: center;
   gap: var(--cy-space-4);
   font-size: var(--cy-type-label);
-  color: var(--sub);
+  color: var(--gk-mute, var(--sub));
 }
 .jc__exhaust { margin-top: var(--cy-space-2); font-size: var(--cy-type-caption); color: var(--accent); }
+.pk--reduced .jc__fill, .pk--reduced .jc__canvas, .pk--reduced .jc__stage::before, .pk--reduced .jc__stage.is-crit::before, .pk--reduced .jc__tier, .pk--reduced .jc__dc-slide { transition: none; }
 
-/* 按住摇骰:按钮里一条蓄力条从左往右填 */
-.jc__roll { overflow: hidden; }
-.jc__charge { position: absolute; left: 0; top: 0; bottom: 0; width: 100%; background: rgba(0, 0, 0, .14); transform-origin: 0 50%; transform: scaleX(0); } /* ds-ok 白按钮上的蓄力条 */
+/* 按住摇骰(原型 .d3-roll / .d3-charge):按钮里一条底色蓄力条从左往右填 */
+.jc__roll { overflow: hidden; touch-action: none; user-select: none; }
+.jc__charge { position: absolute; left: 0; top: 0; bottom: 0; width: 100%; background: var(--gk-on, var(--lk-bg, var(--cy-comp-btn-primary-fg, #111114))); opacity: .24; transform-origin: 0 50%; transform: scaleX(0); pointer-events: none; } /* ds-ok 原型 .d3-charge background:var(--bg) opacity .24(主按钮字色 = 底色) */
 /* 按住时 1.4s 线性涨满(= js HOLD_FULL_MS);松手回 0 不走过渡 */
 .jc__charge.is-on { transform: scaleX(1); transition: transform 1.4s linear; }
 .jc__roll-t { position: relative; }
+/* 2026-12-08 kitsB:卡里的主按钮照原型 .sbtn2.pri(50px 胶囊 / 高亮底 / 700;「按住摇骰」与「继续」不在 .acts 里,字 15.5px)。
+   取值与 style/gk-kit.wxss 的 .g-btn.gk-btn 同一组(那份 15KB,只为这几条整份引进来不划算,包体已贴预下载上限);位置仍由 --pk-btn-* 决定 */
+.g-btn.gk-btn {
+  height: 96rpx; min-height: 88rpx; padding: 0 38rpx; border-radius: var(--gk-btn-r, 48rpx);   /* ds-ok 原型 50px / 25px / 20px */
+  background: var(--gk-hi); color: var(--gk-on); box-shadow: var(--gk-sel-sh, none);
+  font-size: var(--cy-type-button); font-weight: 700; letter-spacing: 0;
+  transition: opacity .2s ease, transform .15s ease;
+}
+.g-btn.gk-btn.g-btn--disabled { background: var(--gk-hi); color: var(--gk-on); opacity: .55; box-shadow: none; }   /* 原型 .sbtn2[disabled] */
+/* 结果行(原型 .gres:勾 + 一句;失败那句是 .gres--quiet,不画叉)。取值同 gk-kit.wxss 的 .gk-res */
+.gk-res { display: flex; flex-direction: column; align-items: center; text-align: center; margin-top: 31rpx; }   /* ds-ok 原型 16px */
+.gk-res--quiet { margin-top: 35rpx; }   /* ds-ok 原型 18px */
+.gk-res__t { max-width: 577rpx; margin: 4rpx 15rpx 12rpx; font-size: var(--cy-type-body); font-weight: 500; line-height: 1.6; color: var(--gk-ink, var(--ink)); }   /* ds-ok 原型 2px 8px 6px / 300px,14.5px/500 */
+.gk-res--quiet .gk-res__t { line-height: 1.7; }
+/* 卡里按钮跟在内容后面:原型 .d3-roll / .d3 .acts margin-top 14px,结果行里的「继续」12px(故事流那层给的 --pk-btn-mt 是 48rpx) */
+.g-btn.jc__btn--card, .jc__acts.jc__btn--card { margin-top: 27rpx; }   /* ds-ok 原型 14px */
+.g-btn.jc__btn--res { margin-top: 23rpx; }   /* ds-ok 原型 .gres .sbtn2 12px */
 
-/* 结果屏底部两条:重掷是次级,结算是主键。整排跟 g-btn 同一套定位变量 ——
-   整屏贴底、故事流里跟在内容后面(之前各自绝对定位,内嵌时结算被挤出屏幕) */
+/* 失败还有幸运:「用 1 点幸运值重掷」(次级,1.45 份)+「接受结果」(主键,1 份),原型 .d3-acts。
+   整排跟 g-btn 同一套定位变量 —— 整屏贴底、故事流里跟在内容后面 */
 .jc__acts {
   position: var(--pk-btn-pos, absolute);
   left: var(--pk-btn-x, var(--cy-page-x));
@@ -136,22 +213,24 @@
   margin-top: var(--pk-btn-mt, 0);
   z-index: 5;
   display: flex;
-  gap: var(--cy-space-3);
+  gap: 19rpx;                                 /* ds-ok 原型 .acts gap 10px */
 }
 .jc__act {
-  flex: 1;
-  height: 112rpx;
+  flex: 1 1 0;
+  height: 96rpx;                              /* ds-ok 原型 .sbtn2 50px */
+  padding: 0 23rpx;                           /* ds-ok 原型 .d3-acts .sbtn2 0 12px */
   display: flex;
   align-items: center;
   justify-content: center;
   border-radius: var(--cy-radius-pill);
-  font-size: var(--cy-type-button);
-  font-weight: 800;
+  font-size: var(--cy-type-body);             /* 原型 .sbtn2 14px/700 */
+  font-weight: 700;
+  white-space: nowrap;
 }
-.jc__act--ghost { flex: none; width: 240rpx; background: var(--soft); color: var(--ink); }
-/* L02-171(业主 2026-11-24 默认 A):「判定」与所有玩法主按钮(play-surface .g-btn)同一套配色,主题内取外观色 */
+.jc__act--ghost { flex: 1.45 1 0; background: var(--gk-tile, var(--soft)); color: var(--gk-ink, var(--ink)); }
+/* L02-171(业主 2026-11-24 默认 A):「接受结果」与所有玩法主按钮(play-surface .g-btn)同一套配色,主题内取外观色 */
 .jc__act-main { background: var(--lk-a, var(--cy-comp-btn-primary-bg, #FFF)); color: var(--lk-bg, var(--cy-comp-btn-primary-fg, #111114)); }   /* ds-ok 与 .g-btn 同值 */
-
-/* 细节打磨二期 L1/L5/L7 */
-.jc__total-n,
-.jc__total-s { font-variant-numeric: tabular-nums; }
+.jc--press { opacity: .96; }
+/* 按下:原型 spring.js 的按压(宽按钮压到 x .975 / y .96);这里是 transform 过渡,松手弹回 */
+.g-btn.gk-btn.jc__roll.g-btn--press, .g-btn.gk-btn.jc__go.g-btn--press { transform: scale(.975, .96); }
+.jc__t { align-self: stretch; padding: 0 58rpx 35rpx 0; font-size: var(--cy-type-section-title); font-weight: 700; line-height: 1.4; color: var(--gk-ink, var(--ink)); text-align: left; } /* ds-ok 原型 .gk__t 18px/700,右留 30px、下 18px */

@@ -1,6 +1,8 @@
 {
   "component": true,
+  "styleIsolation": "isolated",
   "usingComponents": {
-    "cy-album-glass": "../album-glass/index"
+    "cy-play-stage": "/pages/playkit/components/play-stage/index",
+    "cy-gk-mark": "/pages/playkit/components/gk-mark/index"
   }
 }

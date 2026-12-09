@@ -1,84 +1,121 @@
-<!-- 掷骰子。这一屏在原型里**一个按钮都没有**:摇一摇就扔,点屏幕是没有加速度计时的退路。
-     六个面的清单也不在这一屏 —— 那是商家在编辑页填的东西,玩家这儿只需要知道
-     「摇出来是几、要做哪件事」。把六条都摆出来会让人先读一遍再摇,那是说明书不是游戏。 -->
-
-<!-- ★ 内嵌版(契约 §1.5,diceRoll 例外,2026-09-18 用户点名两种写法都保留):
-     故事流里直接掷。这是**另一套构图**,不是把整屏那版等比缩小 ——
-     没有四边贴死、没有「一颗/两颗」切换,一排骰子 + 一个按钮就是全部。
-     2026-11-10 业主:「掷骰子也可以摇晃的」—— 内嵌也听摇一摇(与整屏同一识别器),按钮是没有加速度计时的退路。
-     判定仍走服务端 ROLL_DICE,这里只发请求。 -->
+<!-- 掷骰子。2026-12-07 kitsC(业主:与 HTML 原型一模一样,原型 dice3d.js KIT.dice / KIT.d20、dice3d.css .d3-*):
+     六面骰 = 台面 + 一句「点一下骰子或按钮，把它扔出去」+「掷骰子」;点骰子本身也掷,摇一摇照旧。
+     D20 自定 DC = 题面 + 普通 / DC / 加值 + 1–20 难度线 + 二十面骰 + 按住摇骰;落定才读数。
+     点数与成败只来自服务端(ROLL_DICE / 回执),这里只发请求、只演。
+     2026-12-08 kitsB:内嵌 = 台面那张原型 .gk--inline 卡里的内容 —— 眉标「掷骰子」+ 题目(商家那句)靠左,台面、一句、按钮顺排;
+     落定只留大号点数,520ms 后出原型 api.ok 那一行:点阵勾 +「掷到 n：任务」+「继续」;内嵌再过 750ms 收成 眉标 +「骰子 n」+ 结果行。 -->
 <cy-play-stage wx:if="{{mode === 'd20'}}" id="cy-play-stage" skin="qadark" show="{{show}}" back-label="退出" bind:back="onClose">
-  <view class="g-col d20">
+  <view class="g-col d20 {{inline ? 'd20--card' : ''}} {{reducedMotion ? 'pk--reduced' : ''}} {{land ? 'd20--land' : ''}} {{thud ? 'd20--thud' : ''}}">
     <view class="d20__content">
       <view class="d20__title pe pe--blur">{{kicker || 'D20 检定'}}</view>
       <view class="d20__meta pe pe--fade">
         <text>{{rollMode === 'advantage' ? '优势 · 取高' : (rollMode === 'disadvantage' ? '劣势 · 取低' : '普通')}}</text>
         <text>DC {{dc}}</text>
-        <text>加值 {{modifier >= 0 ? '+' : ''}}{{modifier}}</text>
+        <text>加值 {{modifier >= 0 ? '+' : '−'}}{{modifier >= 0 ? modifier : -modifier}}</text>
       </view>
       <view class="d20__meta" wx:if="{{preview}}"><text>试玩，不计成绩</text></view>
-      <view class="d20__stage pe pe--fade" aria-label="{{d20Rolling ? '二十面骰旋转中' : (result ? '本次骰点：' + result.values : '立体二十面骰')}}">
+      <!-- 难度线:竖线是作者定的 DC;骰子停稳后条子涨到达成值,过线强调色、差一点灰 -->
+      <view class="d20__track pe pe--fade" aria-hidden="true">
+        <view class="d20__bar">
+          <view class="d20__clip"><view class="d20__fill {{d20 ? (d20.ok ? 'is-ok' : 'is-no') : ''}}" style="transform:translateX({{d20 ? d20.fill - 100 : -100}}%)"></view></view>
+          <view class="d20__dc-slide" style="transform:translateX({{dc < 1 ? 0 : (dc > 20 ? 100 : (dc - 1) / 19 * 100)}}%)"><view class="d20__dc"><text class="d20__dc-n">{{dc}}</text></view></view>
+        </view>
+        <view class="d20__ticks"><text class="d20__tick" style="left:0%">1</text><text class="d20__tick" style="left:21.05%">5</text><text class="d20__tick" style="left:47.37%">10</text><text class="d20__tick" style="left:73.68%">15</text><text class="d20__tick" style="left:100%">20</text></view>
+      </view>
+      <view class="d20__stage {{d20 && d20.crit ? 'is-crit' : ''}} pe pe--fade" bindtap="onRollTap" aria-role="button"
+            aria-label="{{d20Rolling ? '二十面骰旋转中' : (result ? '骰点 ' + result.values : '掷二十面骰')}}" hover-class="dz--press" hover-stay-time="60">
         <canvas type="2d" id="d20Canvas" class="d20__canvas" binderror="onD20CanvasError" />
       </view>
       <view class="d20__error" wx:if="{{d20Error}}">骰子暂时无法显示。
         <text class="d20__retry" bindtap="onRetryD20" aria-role="button" aria-label="重试显示 3D 骰子" hover-class="g-btn--press" hover-stay-time="80">重试显示</text>
       </view>
-      <view class="d20__outcome {{!result || d20Rolling ? 'd20__outcome--pending' : ''}}" aria-hidden="{{!result || d20Rolling}}" aria-label="{{(preview ? '试玩：' : '') + '总分 ' + result.total + '，' + (result.success ? '检定成功' : '检定失败')}}">
-        <view class="d20__total">{{result.total}}</view>
-        <view class="d20__result">{{result.text}}</view>
+      <view class="d20__out" aria-live="polite">
+        <block wx:if="{{d20}}">
+          <view class="d20__total">{{d20.total}}</view>
+          <view class="d20__nat {{d20.crit ? 'is-crit' : ''}}" wx:if="{{d20.nat}}">{{d20.nat}}</view>
+          <view class="d20__line" aria-label="骰面 {{d20.face}}，加值 {{modifier}}，总数 {{d20.total}}，难度 {{d20.dc}}">骰面 <text class="d20__b">{{d20.face}}</text>{{d20.op}}加值 <text class="d20__b">{{d20.bonus}}</text> = <text class="d20__b">{{d20.total}}</text>{{d20.cmp}}DC <text class="d20__b">{{d20.dc}}</text></view>
+          <view class="d20__verdict {{d20.ok ? 'is-ok' : 'is-no'}}">{{d20.verdict}}</view>
+          <view class="d20__result" wx:if="{{result.text}}">{{result.text}}</view>
+        </block>
       </view>
     </view>
   </view>
-  <view class="g-btn" wx:if="{{!result || d20Rolling}}" bindtap="onRoll" aria-role="button" aria-label="{{d20Rolling ? '正在掷骰' : '掷 D20'}}" aria-disabled="{{d20Rolling}}"
-        hover-class="g-btn--press" hover-stay-time="80">{{d20Rolling ? '正在掷骰…' : '掷 D20'}}</view>
+  <view class="g-btn d20__roll {{d20Rolling ? 'g-btn--disabled' : ''}} pe pe--up" wx:if="{{!result || d20Rolling}}"
+        bindtouchstart="onHoldStart" bindtouchend="onHoldEnd" bindtouchcancel="onHoldEnd" bindtap="onRollTap"
+        aria-role="button" aria-label="{{d20Rolling ? '骰子在转' : '掷骰：按住蓄力后松手，或直接轻点'}}" aria-disabled="{{d20Rolling}}"
+        hover-class="g-btn--press" hover-stay-time="80">
+    <view class="d20__charge {{holding ? 'is-on' : ''}}"></view>
+    <text class="d20__roll-t">{{d20Rolling ? '骰子在转…' : (holding ? '摇……松手掷出' : '按住摇骰，松手掷出')}}</text>
+  </view>
   <view class="g-btn" wx:else bindtap="onClose" aria-role="button" aria-label="继续"
         hover-class="g-btn--press" hover-stay-time="80">继续</view>
 </cy-play-stage>
 <block wx:else>
+<!-- ★ 内嵌版(契约 §1.5,diceRoll 例外):故事流里的一块,高度跟内容走;整屏版铺满台面。两版同一构图(原型 KIT.dice)。 -->
 <cy-play-stage wx:if="{{inline}}" id="cy-play-stage" show="{{show}}" back-label="退出" bind:back="onClose">
-  <view class="dzi {{rolling ? 'dzi--rolling' : ''}} {{reducedMotion ? 'dzi--reduced' : ''}}">
-    <view class="dzi__k pe pe--blur">{{kicker}}</view>
-    <view class="dzi__dice">
-      <view class="dzi__die pe pe--fade" wx:for="{{dice}}" wx:key="i">
-        <view class="dzi__pip" wx:for="{{item.pips}}" wx:for-item="pip" wx:key="k"
-              style="visibility:{{pip.on ? 'visible' : 'hidden'}}"></view>
-      </view>
+  <view class="dzi {{won ? 'dzi--won' : ''}} {{flash ? 'dzi--flash' : ''}} {{rolling ? 'dzi--rolling' : ''}} {{reducedMotion ? 'dz--reduced pk--reduced' : ''}} {{land ? 'dz--land' : ''}} {{thud ? 'dz--thud' : ''}}">
+    <view class="dzi__lab pe pe--blur">掷骰子</view>
+    <view class="dzi__won" wx:if="{{won}}">{{won}}</view>
+    <block wx:else>
+    <view class="dzi__k pe pe--blur" wx:if="{{kicker}}">{{kicker}}</view>
+    <view class="dz__stage pe pe--fade" bindtap="onRoll" aria-role="button" aria-label="{{rolling ? '骰子旋转中' : (sum ? '骰点 ' + sum : '掷骰子')}}"
+          hover-class="dz--press" hover-stay-time="60">
+      <canvas wx:if="{{!d6Error}}" type="2d" id="d6Canvas" class="dz__cv" binderror="onD6CanvasError" />
+      <block wx:else>
+        <view class="dzi__dice">
+          <view class="dzi__die" wx:for="{{dice}}" wx:key="i">
+            <view class="dzi__pip" wx:for="{{item.pips}}" wx:for-item="pip" wx:key="k" style="visibility:{{pip.on ? 'visible' : 'hidden'}}"></view>
+          </view>
+        </view>
+        <view class="dz__fb">立体骰子没显示出来，点数照样算。<text class="dz__retry" catchtap="onRetryD6" aria-role="button" aria-label="重试显示立体骰子" hover-class="g-btn--press" hover-stay-time="80">重试</text></view>
+      </block>
     </view>
-    <view class="dzi__out">
+    <!-- 原型:落定后这里只剩大号点数(out.replaceChildren(d3-total));要做什么写在随后的结果行里 -->
+    <view class="dzi__out" aria-live="polite">
       <text class="dzi__sum" wx:if="{{sum}}">{{sum}}</text>
-      <text class="dzi__sub">{{sub}}</text>
+      <text class="dzi__sub" wx:else>{{sub}}</text>
+    </view>
+    </block>
+    <!-- 原型 api.ok:点阵勾 + 一句(点数与任务都来自服务端) -->
+    <view class="gk-res dz__res pk-in" wx:if="{{done}}" aria-role="status">
+      <cy-gk-mark class="gk-res__m" ok="{{true}}" size="big" />
+      <view class="gk-res__t">{{done}}</view>
     </view>
   </view>
-  <view class="g-btn {{rolling ? 'g-btn--disabled' : ''}}" bindtap="onRoll"
-        aria-role="button" aria-label="摇一摇手机，或点这里掷骰子" aria-disabled="{{rolling}}" hover-class="g-btn--press" hover-stay-time="60">{{rolling ? '掷出去了…' : '掷骰子'}}</view>
+  <view wx:if="{{!sum}}" class="g-btn gk-btn dzi__btn {{rolling || throwing ? 'g-btn--disabled' : ''}} pe pe--up" bindtap="onRoll"
+        aria-role="button" aria-label="掷骰子" aria-disabled="{{rolling || throwing}}" hover-class="g-btn--press" hover-stay-time="60">{{rolling || throwing ? '掷出去了…' : '掷骰子'}}</view>
+  <view wx:elif="{{done}}" class="g-btn gk-btn dzi__btn dzi__btn--res" bindtap="onClose"
+        aria-role="button" aria-label="继续" hover-class="g-btn--press" hover-stay-time="80">继续</view>
 </cy-play-stage>
 
-<!-- 整屏版(原型那版,逐字保留):摇一摇就扔,点屏幕是没有加速度计时的退路。 -->
 <cy-play-stage wx:else id="cy-play-stage" show="{{show}}" back-label="退出" bind:back="onClose">
-  <view class="dz {{reducedMotion ? 'dz--reduced' : ''}}" bindtap="onRoll"
-        aria-role="button" aria-label="摇一摇手机，或点屏幕扔一次"
-        hover-class="dz--press" hover-stay-time="60">
-    <view class="dz__k">{{kicker}}</view>
-
-    <!-- L02-032(业主 2026-11-24 默认 A):去掉「一颗 / 两颗」切换 —— 服务端按配置掷,颗数只按商家配置(diceCount) -->
-
-    <view class="dz__stage">
-      <!-- 两颗一模一样:一白一紫会让人以为两颗的规则不同,而它们只是两颗一样的骰子 -->
-      <view class="dz__die {{rolling ? 'dz__die--roll' : ''}}" wx:for="{{dice}}" wx:key="i"
-            style="left:calc(50% - 37px + {{item.dx}}px);top:calc(50% - 37px);animation-delay:{{item.delay}}s">
-        <view class="dz__pip" wx:for="{{item.pips}}" wx:for-item="pip" wx:key="k"
-              style="visibility:{{pip.on ? 'visible' : 'hidden'}}"></view>
-      </view>
-      <view class="dz__sh" wx:for="{{dice}}" wx:key="i"
-            style="left:calc(50% - 33px + {{item.dx}}px);top:calc(50% + 29px)"></view>
+  <view class="dz {{reducedMotion ? 'dz--reduced pk--reduced' : ''}} {{land ? 'dz--land' : ''}} {{thud ? 'dz--thud' : ''}}">
+    <view class="dz__k pe pe--blur" wx:if="{{kicker}}">{{kicker}}</view>
+    <view class="dz__stage pe pe--fade" bindtap="onRoll" aria-role="button" aria-label="{{rolling ? '骰子旋转中' : (sum ? '骰点 ' + sum : '掷骰子')}}"
+          hover-class="dz--press" hover-stay-time="60">
+      <canvas wx:if="{{!d6Error}}" type="2d" id="d6Canvas" class="dz__cv" binderror="onD6CanvasError" />
+      <block wx:else>
+        <view class="dzi__dice">
+          <view class="dzi__die" wx:for="{{dice}}" wx:key="i">
+            <view class="dzi__pip" wx:for="{{item.pips}}" wx:for-item="pip" wx:key="k" style="visibility:{{pip.on ? 'visible' : 'hidden'}}"></view>
+          </view>
+        </view>
+        <view class="dz__fb">立体骰子没显示出来，点数照样算。<text class="dz__retry" catchtap="onRetryD6" aria-role="button" aria-label="重试显示立体骰子" hover-class="g-btn--press" hover-stay-time="80">重试</text></view>
+      </block>
     </view>
-
-    <view class="dz__out">
+    <view class="dz__out" aria-live="polite">
       <view class="dz__sum" wx:if="{{sum}}">{{sum}}</view>
-      <view class="dz__sub">{{sub}}</view>
+      <view class="dz__sub" wx:else>{{sub}}</view>
     </view>
-
-    <view class="dz__hint"><view class="dz__hint-i"></view><text>{{hint}}</text></view>
+    <!-- 原型 api.ok:点阵勾 + 一句;整屏不收卡 -->
+    <view class="gk-res dz__res pk-in" wx:if="{{done}}" aria-role="status">
+      <cy-gk-mark class="gk-res__m" ok="{{true}}" size="big" />
+      <view class="gk-res__t">{{done}}</view>
+    </view>
   </view>
+  <view wx:if="{{!sum}}" class="g-btn {{rolling || throwing ? 'g-btn--disabled' : ''}} pe pe--up" bindtap="onRoll"
+        aria-role="button" aria-label="掷骰子" aria-disabled="{{rolling || throwing}}" hover-class="g-btn--press" hover-stay-time="60">{{rolling || throwing ? '掷出去了…' : '掷骰子'}}</view>
+  <view wx:elif="{{done}}" class="g-btn" bindtap="onClose"
+        aria-role="button" aria-label="继续" hover-class="g-btn--press" hover-stay-time="80">继续</view>
 </cy-play-stage>
 </block>

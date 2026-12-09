@@ -1,55 +1,62 @@
 @import "/pages/playkit/style/playkit.wxss";
+@import "/pages/playkit/style/gk-selfcard.wxss";
 
-/* cy-playkit-silentorder · 沉默点单 · 店员见证制(Figma v5.1,node 46:295) */
-.so { padding-top: var(--cy-space-2); }
+/* cy-playkit-silentorder · 沉默点单 · 店员见证制
+ * 2026-12-07 kitsC:逐值照 HTML 原型 moregames.css .mg-so*(眉标 / 标题同内嵌卡 .nx__play .gk__k / .gk__t)。px → rpx ×1.923。
+ * 字色:内嵌读章节配色 --pk-embed-*,半屏落回 cy 文本 token;强调色(计时 / 认输)读外观强调色,半屏落回主文字色。 */
+.so { padding-top: var(--cy-space-2); color: var(--gk-ink, var(--pk-embed-ink, var(--cy-color-text-primary))); }
+.so__k { font-size: 23rpx; font-weight: 600; line-height: 1; letter-spacing: .12em; color: var(--gk-mute, var(--pk-embed-sub, var(--cy-color-text-secondary))); } /* ds-ok 原型 12px */
+.so__t { margin-top: 23rpx; font-size: 42rpx; font-weight: 600; line-height: 1.5; letter-spacing: .01em; } /* ds-ok 原型 22px,眉标下 12px */
+.so__desc { margin-top: 35rpx; font-size: 27rpx; line-height: 1.7; color: var(--gk-mute, var(--pk-embed-sub, var(--cy-color-text-secondary))); } /* ds-ok 原型 .mg-so__desc 14px,标题下 18px */
+/* 见证码(.mg-so__qr 150px、18px 圆角,码 132px)。底必须纯白且不跟主题走:扫码识别率不跟着深色模式走 */
 .so__qr {
-  width: 300rpx;
-  height: 300rpx;
-  margin: var(--cy-space-4) auto 0;
+  width: 288rpx;   /* ds-ok 原型 150px */
+  height: 288rpx;
+  margin: 31rpx auto 0;   /* ds-ok 原型 16px */
   display: flex;
   align-items: center;
   justify-content: center;
-  /* 二维码底必须是纯白且不跟主题走:扫码识别率不跟着深色模式走 */
   background: var(--cy-comp-sheet-invite-qr-bg);
-  border-radius: var(--cy-radius-lg);
+  border-radius: 35rpx;   /* ds-ok 原型 18px */
   overflow: hidden;
+  transition: opacity .3s ease;
 }
-.so__qr-img { width: 264rpx; height: 264rpx; }
+.so__qr.is-off { opacity: .35; }
+.so__qr.so--reduced { transition: none; }
+.so__qr-img { width: 254rpx; height: 254rpx; } /* ds-ok 原型 132px */
 .so__qr-empty {
   font-size: var(--cy-type-label);
   color: var(--cy-color-action-primary-fg);
 }
-.so__qr-cap {
-  margin-top: var(--cy-space-2);
-  text-align: center;
-  font-size: var(--cy-type-label);
-  color: var(--cy-color-text-secondary);
-}
-.so__foot {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--cy-space-2);
-  margin-top: var(--cy-space-3);
-  padding-bottom: var(--cy-space-1);
-}
-/* 表演橙:计时不是"危险",是"还在演" —— 借 status-danger 语义不对。
-   L02-185(业主 2026-11-24 默认 A):原先先写危险红 / 信息蓝、后面再覆盖,只留生效的那遍 */
+.so__cap { margin-top: 15rpx; text-align: center; font-size: 25rpx; line-height: 1.4; color: var(--gk-mute, var(--pk-embed-sub, var(--cy-color-text-secondary))); } /* ds-ok 原型 13px,上 8px */
+.so__foot { display: flex; align-items: center; justify-content: space-between; gap: 15rpx; margin-top: 19rpx; } /* ds-ok 原型间距 8px / 上 10px */
+/* 已表演:斜体 900 15px,等宽数字,强调色 */
 .so__timer {
   display: flex;
   align-items: center;
-  gap: var(--cy-space-1);
-  font-family: var(--cy-font-numeric);
-  font-size: var(--cy-type-body);
+  gap: 8rpx;   /* ds-ok 原型 4px */
+  font-size: 29rpx;   /* ds-ok 原型 15px */
   font-style: italic;
   font-weight: 900;
-  color: var(--cy-color-playkit-silent);
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  color: var(--pk-embed-accent, var(--cy-color-text-primary));
 }
+/* 认输说话:13px,热区 44px */
 .so__giveup {
   display: flex;
   align-items: center;
-  gap: var(--cy-space-1);
-  font-size: var(--cy-type-label);
-  color: var(--cy-color-playkit-silent);
+  gap: 8rpx;   /* ds-ok 原型 4px */
+  min-height: 85rpx; /* ds-ok 原型 .mg-so__giveup 44px ×750/390 */
+  padding: 0 4rpx 0 15rpx;   /* ds-ok 原型 0 2px 0 8px */
+  font-size: 25rpx;   /* ds-ok 原型 13px */
+  line-height: 1;
+  color: var(--pk-embed-accent, var(--cy-color-text-primary));
 }
+/* 认输后的收尾(.mg-so__over + 通栏「继续」) */
+.so__over { margin-top: 23rpx; text-align: center; font-size: 27rpx; font-weight: 500; line-height: 1.6; color: var(--gk-mute, var(--pk-embed-sub, var(--cy-color-text-secondary))); } /* ds-ok 原型 14px/500,上 12px */
+.so__cont { margin-top: 35rpx; height: 96rpx; border-radius: var(--gk-btn-r, var(--gk-r)); display: flex; align-items: center; justify-content: center;
+  background: var(--gk-hi, var(--lk-a, var(--cy-comp-btn-primary-bg))); color: var(--gk-on, var(--lk-bg, var(--cy-comp-btn-primary-fg))); font-size: 30rpx; font-weight: 700; } /* ds-ok 原型 .sbtn2.pri 底 --gk-hi、字 --gk-on */
 
+/* r7 内嵌卡(gk-selfcard.wxss):卡上的眉标 / 题目 / 字色读外观 × 配色的 --gk-*;说明在题目下 18px(原型 .mg-so__desc) */
+.gks--card .so { padding-top: 0; }

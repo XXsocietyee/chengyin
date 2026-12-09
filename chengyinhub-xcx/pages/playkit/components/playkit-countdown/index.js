@@ -2,6 +2,8 @@
 //
 // 它**不附加玩法**:没有对错、没有次数、没有额外的限时开关 —— 它就是倒计时本身。
 // 所以这里没有判定屏,到点只是把商家写的那句话亮出来。
+// 2026-12-08 kitsB:亮出来的样子照 HTML 原型 api.ok 的结果行 —— 主按钮下面绿勾 + 那句话 +「继续」(收起);
+// 商家没写就写「时间到」。
 //
 // ★ 后端 SUBMIT_COUNTDOWN **不接受客户端报的数字**,一个都不收:
 // 到没到点由服务端拿 START_CHALLENGE 记的时间戳算。这里报的只是「我这边走完了」。
@@ -9,16 +11,25 @@
 // ⚠️ 用 setInterval 钉住,并且每一拍都重新拿 Date.now() 对时,不做 seconds-- 累加:
 // 小程序切后台时 timer 会被限频甚至停掉,累加法回来会少算 —— 那等于白送时间。
 
-const { formatElapsed } = require('../../../../utils/play-ui-contract.js');
 
 const reducedMotionBehavior = require('../../../../behaviors/reduced-motion.js');
 const motion = require('../../../../utils/motion.js');
+const judgeHaptic = require('../../utils/judge-haptic.js');
+// 结果行(原型 gameApi ok):绿勾 + 一句 +「继续」;触感在这边给,结果行静音
+const gkResult = require('../../utils/gk-result.js');
 
 /** 已过 / 总时长 → 油面退到哪儿(0 = 满,100 = 空)。总时长缺失时不退。 */
 function oilPercent(elapsedMs, totalSeconds) {
   if (!(totalSeconds > 0)) return 0;
   const k = elapsedMs / (totalSeconds * 1000);
   return Math.max(0, Math.min(100, Math.round(k * 100)));
+}
+
+/** 这一拍要交给过渡的油位:**下一秒**该到的位置(1 = 满,0 = 空)。油位过渡是 1s 线性,
+ *  交「现在的位置」会整整慢一秒;交下一秒的,屏上就是连续往下退(原型逐帧 --p)。 */
+function oilAhead(elapsedMs, totalSeconds) {
+  if (!(totalSeconds > 0)) return 1;
+  return Math.max(0, Math.min(1, 1 - (elapsedMs + 1000) / (totalSeconds * 1000)));
 }
 
 /** 剩余秒数,向上取整:还剩 0.4 秒时显示 0 会让人以为已经到点了。 */
@@ -36,26 +47,28 @@ Component({
     doneText: { type: String, value: '' },
   },
   data: {
-    clock: '00:00',
-    oilY: 0,
+    left: 0,         // 灯上那个数:剩余整秒(原型 .cd b),读屏同读它
+    oilK: 1,         // 剩油比例 1→0,灯身用 scaleY 从底缩(不另加数字关键帧)
     running: false,
     finished: false,
+    gres: null,      // 到点的结果行 { ok, t }(utils/gk-result.js)
   },
   observers: {
     'show, seconds': function (show, seconds) {
-      if (!show) { this._stop(); this._configSignature = ''; return; }
+      if (!show) { this._stop(); gkResult.reset(this); this._configSignature = ''; return; }
       // 开表后服务端回流会把同值属性再赋一遍:配置没变就不重置台面(与 typein 的 _roundSignature 同口径)
       const signature = String(seconds);
       if (signature === this._configSignature) return;
       this._configSignature = signature;
       this._stop();
+      gkResult.reset(this);
       this.setData({
-        clock: formatElapsed(seconds > 0 ? seconds : 0),
-        oilY: 0, running: false, finished: false,
+        left: seconds > 0 ? seconds : 0,
+        oilK: 1, running: false, finished: false,
       });
     },
   },
-  lifetimes: { detached() { this._stop(); } },
+  lifetimes: { detached() { this._stop(); gkResult.clearTimers(this); } },
   methods: {
     _stop() { if (this._timer) { clearInterval(this._timer); this._timer = null; } },
 
@@ -63,25 +76,39 @@ Component({
       const total = this.data.seconds > 0 ? this.data.seconds : 0;
       const elapsed = Date.now() - this._t0;      // 每拍对时,不累加
       const left = remainSeconds(elapsed, total);
-      const clock = formatElapsed(left);
-      const oilY = oilPercent(elapsed, total);
-      if (clock !== this.data.clock || oilY !== this.data.oilY) this.setData({ clock, oilY });
+      // 减弱动态没有过渡:交当下的油位;否则交下一秒的(见 oilAhead)
+      const oilK = left <= 0 ? 0 : this.data.reducedMotion ? (100 - oilPercent(elapsed, total)) / 100 : oilAhead(elapsed, total);
+      if (left !== this.data.left || oilK !== this.data.oilK) this.setData({ left, oilK });
       if (left > 0) return;
       this._stop();
       this.setData({ running: false, finished: true });
       // 「做成了」= 到点那一下。倒计时的全部意义就在这一刻
-      motion.haptic({ reducedMotion: this.data.reducedMotion, type: 'medium' });
+      judgeHaptic.ok(this);   // 原型 api.ok 的 [15,40,25]
+      gkResult.ok(this, this.data.doneText || '时间到', { silent: true });
+      // 判对的点阵波(原型 api.ok 的 ditherWave)由台面扫;倒计时没有判定屏,不走 stage.win
+      const stage = this.selectComponent && this.selectComponent('#cy-play-stage');
+      if (stage && typeof stage.ring === 'function') stage.ring(false);
       this.triggerEvent('finish');
     },
 
     onStart() {
       if (this.data.running) return;
-      this._t0 = Date.now();
-      this.setData({ running: true, finished: false, oilY: 0 });
+      const total = this.data.seconds > 0 ? this.data.seconds : 0;
+      gkResult.reset(this);
       this._stop();
+      // 「再来一次」:油先直接回满(没在走时油位不过渡),下一拍才开始往下退 —— 同一拍里改两次,屏上会是从空灯涨上来
+      if (this.data.oilK !== 1 && !this._refilled) {
+        this._refilled = true;
+        this.setData({ finished: false, oilK: 1, left: total }, () => { if (this._refilled) this.onStart(); });
+        return;
+      }
+      this._refilled = false;
+      this._t0 = Date.now();
+      this.setData({ running: true, finished: false, left: total,
+        oilK: this.data.reducedMotion ? 1 : oilAhead(0, total) });
       this._timer = setInterval(() => this._tick(), 1000);
       this.triggerEvent('start');
     },
-    onClose() { this._stop(); this._configSignature = ''; this.triggerEvent('close'); },
+    onClose() { this._stop(); this._refilled = false; gkResult.reset(this); this._configSignature = ''; this.triggerEvent('close'); },
   },
 });

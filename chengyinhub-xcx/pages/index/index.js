@@ -9,12 +9,31 @@ const policy = require('../../utils/identity/identity-policy.js');
 const roleGuard = require('../../utils/roleGuard.js');
 const indexFormat = require('../../utils/index/index-format.js');
 const { decorateFeedCards } = require('../../utils/index/feed-card.js');
-const { buildHomeActionBanners, openHomeActionBanner, homeHeroBannerHeight, HOME_HERO_INTRO_SECONDS } = require('../../utils/index/home-action-banner.js');
+const { buildHomeActionBanners } = require('../../utils/index/home-action-banner.js');
 const heroConfig = require('../../utils/config.js');
-// 首张片头的白雾每次冷启动只播一次:模块级标记,切 tab 回来不再重播。
-let heroIntroPlayed = false;
+const homeXmas = require('../../utils/index/home-xmas.js');
+
+function envVersion() {
+  try { return (wx.getAccountInfoSync().miniProgram || {}).envVersion || ''; } catch (e) { return ''; }
+}
+function todayKey() { const d = new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); }
+function onceToday(key) {
+  try {
+    if (wx.getStorageSync(key) === todayKey()) return false;
+    wx.setStorageSync(key, todayKey());
+  } catch (e) {}
+  return true;
+}
+const XMAS_ON = homeXmas.isXmasOn(new Date(), envVersion());
+const HOME_MENU = [
+  { zh: '推荐主题', en: "EDITOR'S PICKS", to: 'sec-reco' },
+  { zh: '附近活动', en: 'NEARBY', to: 'sec-nearby' },
+  { zh: '成为俱乐部', en: 'CLUBS', to: 'sec-club' },
+  { zh: '成为商家', en: 'MERCHANTS', to: 'sec-shop' },
+  XMAS_ON ? { zh: '圣诞颂歌', en: 'CHRISTMAS CAROL', to: 'sec-xmas' } : { zh: 'Mistwalk', en: '', to: 'roam' },
+];
+const HOME_HERO_FALLBACK = buildHomeActionBanners()[0];
 const HERO_SLOW_NETWORKS = ['2g', '3g', 'none', 'unknown'];
-const { homeGreeting } = require('../../utils/index/home-greeting.js');
 const { readReducedMotion } = require('../../utils/motion-preference.js');
 const { openScene } = require('../../utils/scene-entry.js');
 const { parseDoorScene, parseTopicScene, parseActivityScene, parseShopScene, parseTeamScene, rcPath, pathForScanEntry } = require('../../utils/game-door-entry.js');
@@ -75,7 +94,6 @@ function homeAccountChanged(page, memberId) {
 function clearPrivateDisplay(page) {
   page.setData({
     userInfo: { avatar: '', nickname: '', point: '0' },
-    heroGreeting: homeGreeting(null),
   });
 }
 
@@ -177,7 +195,7 @@ function endHomeLocationRequest(page, scope) {
 }
 
 const HOME_FEED_PAGE_SIZE = 20;
-const HOME_SNAP_DELAY_MS = 1000;
+const HOME_SNAP_DELAY_MS = 1500; // 业主 2026-12-08:滑动停下约 1.5 秒后再贴
 const HOME_MOTION_TIMERS = [
   '_pm_recommendedTopicListTimer',
   '_pm_nearbyActivityListTimer',
@@ -195,6 +213,14 @@ function clearHomePageTimers(page) {
     page._snapReleaseTimer = null;
   }
   page._isSnapping = false;
+  if (page._confTimer) clearTimeout(page._confTimer);
+  if (page._pacTimer) clearInterval(page._pacTimer);
+  page._confTimer = null;
+  page._pacTimer = null;
+  if (page._splashTimer) {
+    clearTimeout(page._splashTimer);
+    page._splashTimer = null;
+  }
   if (page._onShowRefreshTimer) {
     clearTimeout(page._onShowRefreshTimer);
     page._onShowRefreshTimer = null;
@@ -203,11 +229,6 @@ function clearHomePageTimers(page) {
     clearTimeout(page._refreshEndTimer);
     page._refreshEndTimer = null;
   }
-  if (page._recoTransitionUnlockTimer) {
-    clearTimeout(page._recoTransitionUnlockTimer);
-    page._recoTransitionUnlockTimer = null;
-  }
-  page._recoTransitionLocked = false;
   const pmUnstuck = {};
   HOME_MOTION_TIMERS.forEach(function (key) {
     if (!page[key]) return;
@@ -263,16 +284,6 @@ function fmtRemain(startDateStr) {
   return { remainingTime: `还剩${hours}小时`, started: false };
 }
 
-const RECO_INACTIVE_SCALE = 280 / 306;
-const RECO_BLUR_PX = 8;
-const RECO_PROGRESS_STEPS = 48;
-
-function clamp01(value) {
-  return Math.max(0, Math.min(1, Number(value) || 0));
-}
-
-// 冷启动的 waitForAppReady 可能先于 onShow 把资料和商家入口发出去。
-// 第一次真正留下的 onShow 认领这一轮，不再各发第二次。
 function claimColdStartPrivate(page, showEpoch) {
   if (page._bootstrapPrivateEpoch !== 0) return;
   page._bootstrapPrivateEpoch = showEpoch;
@@ -283,35 +294,6 @@ function claimColdStartPrivate(page, showEpoch) {
 function markColdStartPrivate(page) {
   if (!page._showEpoch) page._bootstrapPrivateEpoch = 0;
 }
-
-function recoCardStyle(focus) {
-  const normalizedFocus = clamp01(focus);
-  const deEmphasis = 1 - normalizedFocus;
-  const scale = RECO_INACTIVE_SCALE + (1 - RECO_INACTIVE_SCALE) * normalizedFocus;
-  return `--reco-card-scale:${scale.toFixed(4)};--reco-mask-opacity:${deEmphasis.toFixed(4)};--reco-blur:${(RECO_BLUR_PX * deEmphasis).toFixed(2)}px;`;
-}
-
-function buildRecoCardStyles(count, current, target, progress) {
-  const normalizedProgress = clamp01(progress);
-  return Array.from({ length: count }, function (_, index) {
-    let focus = index === current ? 1 - normalizedProgress : 0;
-    if (index === target) focus = normalizedProgress;
-    return recoCardStyle(focus);
-  });
-}
-
-function recoCardStylesUnchanged(previous, next) {
-  if (!Array.isArray(previous) || previous.length !== next.length) return false;
-  for (let i = 0; i < next.length; i += 1) {
-    if (previous[i] !== next[i]) return false;
-  }
-  return true;
-}
-
-// feed/卡片多图:发布页(publish/fabu)写入的 imgArr 与章节同为 "," 分隔，历史数据也有 ";"。
-// 两种分隔符都吃，避免把整串 "a.jpg,b.jpg" 当成一个坏 URL。
-// 2026-11-21:卡片封面按显示槽位出缩略图在模板里做(img.wxs fit + imgCtx),数据里保留原图,
-// 缩略图出错时 binderror 能退回原图(utils/image-url.js onImgRenditionError)。
 
 function decorateImgs(list) {
   // 首页五类列表共用这条图片消费者链：
@@ -353,7 +335,6 @@ Page({
       nickname: '',
       point: '0',
     },
-    heroGreeting: homeGreeting(null),
 
     // 列表加载失败标记(按 listName 索引)。错误与空态必须分开:
     // 失败时列表停在 [],光判 length 会渲染成「本来就没有」甚至「正在加载」。
@@ -374,7 +355,6 @@ Page({
     
     // 其他数据保持不变
     recommendedTopicList: [],
-    nearbyTopicList: [],
     nearbyActivityList: [],
     upcomingActivityList: [],
     bottomTopicList: [],
@@ -384,27 +364,36 @@ Page({
     capsuleTop: 0,   // 状态栏高度(px),品牌行 padding-top → 和胶囊同高
     heroActionsTop: 52,
     heroActionsRight: 16,
-    heroActionsReserve: 68,
     scrollH: 0,      // 主滚动区高度(px) = 全屏可视高
-    heroBannerH: 640, // 启动占位;同步布局后 = 全屏 - 底栏 - 96px 露出区(见 homeHeroBannerHeight)
     heroVideoOn: false, // 横幅实拍视频:减弱动态 / 弱网 / 地址不受信 / 加载失败 → 只显示包内海报
     heroVisible: true,  // 页面隐藏时卸掉视频,不在后台解码
-    heroIntro: !heroIntroPlayed, // 第一张从 0 秒(白雾散开)起播;播过后从 HOME_HERO_INTRO_SECONDS 起
-    heroIntroSeconds: HOME_HERO_INTRO_SECONDS,
-    sectionMinH: 600, // 第 2/3 磁吸段落一屏视觉高度
+    xmasOn: XMAS_ON,
+    homeMenu: HOME_MENU,
+    heroClip: XMAS_ON ? homeXmas.CLIPS[0].src : HOME_HERO_FALLBACK.videoSrc,
+    heroPoster: XMAS_ON ? homeXmas.CLIPS[0].poster : HOME_HERO_FALLBACK.poster,
+    clips: homeXmas.CLIPS,
+    snow: XMAS_ON ? homeXmas.snowFlakes(30) : [],
+    splashOn: false,
+    splashIdx: 0,
+    splashVideo: false,
+    popOn: false,
+    xmasCities: homeXmas.CITIES,
+    xmasTreeTotal: homeXmas.TREE_TOTAL,
+    xmasDots: [0].concat(homeXmas.CITIES.map((c) => c.id)),
+    xmasPage: 0,
+    knitSrc: '',
+    homeArtDone: false,
+    confDots: [],
+    confOn: false,
+    pacBase: '',
+    pacSprites: [],
+    pacDots: homeXmas.PAC_DOTS,
+    pacStep: -1,
+    pacAt: '',
     snapScrollTop: 0,
     reducedMotion: false,  // 读玩家路径共享的动效偏好;true 时 hero 入场不播
-    heroBannerList: buildHomeActionBanners(),
-    topicCategory: '',
-    topicCategoryTabs: [
-      { key: '2', label: '自由探索' },
-      { key: '1', label: '城市定向' },
-    ],
     recoHero: null,
     recoCards: [],
-    recoCurrent: 0,
-    recoCardStyles: [],
-    bannerCurrent: 0,
     activeTab: '0',
   },
 
@@ -444,7 +433,7 @@ Page({
       const userInfo = Object.assign({}, that.data.userInfo);
       if (evt.patch.avatar) userInfo.avatar = avatarSrc(evt.patch.avatar, app.getImgUrl && app.getImgUrl.bind(app), evt.version);
       if (evt.patch.nickname) userInfo.nickname = evt.patch.nickname;
-      that.setData({ userInfo: userInfo, heroGreeting: homeGreeting(userInfo) });
+      that.setData({ userInfo: userInfo });
     });
 
     // 门口游戏码优先：没报名去买主题，已报名进游玩。不能先被商家分流吃掉 scene。
@@ -500,6 +489,12 @@ Page({
     that._layoutChrome();   // 胶囊对齐 + 分屏高度(同步,首屏即正确)
     that.setData({ reducedMotion: readReducedMotion() });
     that._initHeroVideo();
+    if (XMAS_ON && onceToday('home_xmas_splash_day')) {
+      that.setData({ splashOn: true, splashIdx: 0, splashVideo: !that.data.reducedMotion });
+      if (that.data.reducedMotion) that._splashTimer = setTimeout(() => that.endSplash(), 1000);
+    } else if (XMAS_ON) {
+      that._maybeXmasPop();
+    }
 
     // 启动倒计时定时器
     that.startCountdownTimer();
@@ -684,6 +679,10 @@ Page({
   /**
    * 页面显示时 - 修复返回页面时的问题
    */
+  onReady() {
+    this._startHomeCanvases();
+  },
+
   onShow() {
     this.setData({ fontScaleStyle: readPageStyle(), heroVisible: true });
     // L10-002:切回首页不是定位动作。只有离开时定位请求仍在途，才续读同意并取城市；城市只是问候。
@@ -691,6 +690,7 @@ Page({
     const resumeOpts = this._locationResumeOpts;
     const locationEpochAtShow = this._locationEpoch || 0;
     this._homeLocationHidden = false;
+    this._startHomeCanvases();
     wx.hideTabBar();
 
     const that = this;
@@ -737,7 +737,7 @@ Page({
       const nextUser = Object.assign({}, curUser);
       if (latestAvatar) nextUser.avatar = latestAvatar;
       if (latestNick) nextUser.nickname = latestNick;
-      this.setData({ userInfo: nextUser, heroGreeting: homeGreeting(nextUser) });
+      this.setData({ userInfo: nextUser });
     }
 
     // L10-019:同一轮展示只走 getUserData 一次。loadPageData 已经发过的，这次定时器不再补发。
@@ -810,6 +810,7 @@ Page({
    */
   onUnload() {
     this._unloaded = true;
+    (this._artObs || []).forEach((ob) => ob.disconnect());
     if (this._offIdentity) { this._offIdentity(); this._offIdentity = null; }
     this._locationEpoch = (this._locationEpoch || 0) + 1;
     this._locationRequestInFlight = false;
@@ -949,63 +950,31 @@ Page({
     let capsuleTop = sys.statusBarHeight || 20;
     let heroActionsTop = 52;
     let heroActionsRight = 16;
-    let heroActionsReserve = 72;
     try {
       const cap = wx.getMenuButtonBoundingClientRect();
       if (cap && cap.top) {
         capsuleTop = cap.top;
         heroActionsTop = Math.round(cap.top + cap.height + 16);
         heroActionsRight = Math.max(16, Math.round(winW - cap.right));
-        heroActionsReserve = heroActionsRight + 56;
       }
     } catch (e) {}
-    this._recoSnapPx = winW * 650 / 750;
     const winH = sys.screenHeight || sys.windowHeight;
-    // 2026-12-04:横幅几乎铺满,但底栏上方留 96px 露出下一区块,提示可以上滑(用户裁决;原 90% 在有底栏时下一屏一点都露不出)。
-    const heroBannerH = homeHeroBannerHeight(sys);
-    const sectionMinH = Math.round(winH * 0.86);
     this.setData({
       capsuleTop,
       heroActionsTop,
       heroActionsRight,
-      heroActionsReserve,
       scrollH: Math.round(winH),
-      heroBannerH,
-      sectionMinH,
-    });
-  },
-
-  onTopicCategoryTap(e) {
-    const key = String((e && e.detail && e.detail.key) || (e && e.currentTarget && e.currentTarget.dataset && e.currentTarget.dataset.key) || '');
-    const next = this.data.topicCategory === key ? '' : key;
-    this.setData({ topicCategory: next, recoCurrent: 0 }, () => {
-      this._buildRecoHero();
-    });
-  },
-
-  clearTopicCategory() {
-    if (!this.data.topicCategory) return;
-    this.setData({ topicCategory: '', recoCurrent: 0 }, () => {
-      this._buildRecoHero();
     });
   },
 
   // is_recommend 返回编辑精选，不代表个人兴趣或当前参加资格。
   _buildRecoHero() {
     const rawItems = (this.data.recommendedTopicList || []).slice(0, 10);
-    const cat = String(this.data.topicCategory || '');
-    const filtered = cat
-      ? rawItems.filter(function (item) { return String(item && item.productType) === cat; })
-      : rawItems;
-    const items = filtered.slice(0, 5);
-    const nearbyTopicList = rawItems.slice(0, 8);
+    const items = rawItems.slice(0, 5);
     if (!items.length) {
       this.setData({
         recoHero: null,
         recoCards: [],
-        recoCurrent: 0,
-        recoCardStyles: [],
-        nearbyTopicList: nearbyTopicList,
       });
       return;
     }
@@ -1032,38 +1001,15 @@ Page({
         metaLine: metaParts.join(' · ') || item.addressName || '',
       };
     });
-    const current = Math.min(this.data.recoCurrent || 0, cards.length - 1);
     this.setData({
       recoHero: cards[0],
       recoCards: cards,
-      recoCurrent: current,
-      recoCardStyles: buildRecoCardStyles(cards.length, current, -1, 0),
-      nearbyTopicList: nearbyTopicList,
     });
-  },
-
-  onHeroBannerTap(e) {
-    const idx = e.currentTarget.dataset.inx;
-    const item = (this.data.heroBannerList || [])[idx];
-    if (!item) return;
-    if (item._type === 'action') {
-      openHomeActionBanner(wx, item);
-    }
-  },
-
-  // banner 轮播切换
-  onBannerChange(e) {
-    const cur = (e.detail && e.detail.current) || 0;
-    if (cur === this.data.bannerCurrent) return;
-    // 离开第一张即算片头已看过:再回来从片头之后起播,白雾只出现一次。
-    if (this.data.heroIntro) heroIntroPlayed = true;
-    this.setData({ bannerCurrent: cur, heroIntro: false });
   },
 
   _initHeroVideo() {
     if (this.data.reducedMotion) return;
-    const first = (this.data.heroBannerList || [])[0];
-    if (!first || !heroConfig.isTrustedAssetUrl(first.videoSrc)) return;
+    if (!heroConfig.isTrustedAssetUrl(this.data.heroClip)) return;
     if (typeof wx.getNetworkType !== 'function') return;
     wx.getNetworkType({
       success: (res) => {
@@ -1073,54 +1019,9 @@ Page({
     });
   },
 
-  // 第一张不 loop:片头播完后跳回片头之后,手动循环,白雾不再出现。
-  onHeroVideoEnded(e) {
-    const idx = Number(e.currentTarget.dataset.inx) || 0;
-    const item = (this.data.heroBannerList || [])[idx];
-    if (!item || !item.hasIntro) return;
-    heroIntroPlayed = true;
-    if (this.data.heroIntro) this.setData({ heroIntro: false });
-    const ctx = wx.createVideoContext('heroVideo' + idx, this);
-    ctx.seek(HOME_HERO_INTRO_SECONDS);
-    ctx.play();
-  },
-
   // 视频没传上服务器 / 解码失败:整组退回包内海报,不重试、不提示。
   onHeroVideoError() {
     if (this.data.heroVideoOn) this.setData({ heroVideoOn: false });
-  },
-
-  onRecoTransition(e) {
-    const count = this.data.recoCards.length;
-    if (count < 2 || this.data.reducedMotion || this._recoTransitionLocked) return;
-    const dx = Number(e.detail && e.detail.dx) || 0;
-    // L10-024:transition 每帧都来。进度收成 1/48，样式字符串没变就不重发整组；变了卡仍跟着动。
-    const progress = Math.round(clamp01(Math.abs(dx) / (this._recoSnapPx || 1)) * RECO_PROGRESS_STEPS) / RECO_PROGRESS_STEPS;
-    const current = this.data.recoCurrent || 0;
-    const direction = dx < 0 ? 1 : -1;
-    const target = progress ? (current + direction + count) % count : -1;
-    const recoCardStyles = buildRecoCardStyles(count, current, target, progress);
-    if (recoCardStylesUnchanged(this.data.recoCardStyles, recoCardStyles)) return;
-    this.setData({ recoCardStyles });
-  },
-
-  _lockRecoTransitionTail() {
-    this._recoTransitionLocked = true;
-    if (this._recoTransitionUnlockTimer) clearTimeout(this._recoTransitionUnlockTimer);
-    this._recoTransitionUnlockTimer = setTimeout(() => {
-      this._recoTransitionLocked = false;
-      this._recoTransitionUnlockTimer = null;
-    }, 360);
-  },
-
-  onRecoChange(e) {
-    const count = this.data.recoCards.length;
-    const current = Math.max(0, Math.min(count - 1, Number(e.detail && e.detail.current) || 0));
-    this._lockRecoTransitionTail();
-    this.setData({
-      recoCurrent: current,
-      recoCardStyles: buildRecoCardStyles(count, current, -1, 0),
-    });
   },
 
   // 主滚动区
@@ -1134,8 +1035,7 @@ Page({
     }
   },
 
-  // 首页 3 段全屏感磁吸：顶部欢迎与轮播(#sec-hero) / 推荐主题(#sec-reco) / 附近活动(#sec-nearby)
-  // 滑动结束后约 1s 自动磁吸对齐到最近段落；滑入下方全部 Feed 后不回吸。
+  // 整屏磁吸:停下 1.5 秒贴最近一块 .hx-page,Feed 不吸
   _scheduleHomeSnap(scrollTop) {
     if (this._snapTimer) clearTimeout(this._snapTimer);
     this._snapTimer = setTimeout(() => {
@@ -1146,16 +1046,14 @@ Page({
       if (!Number.isFinite(currentTop) || currentTop < 0) return;
       const query = wx.createSelectorQuery().in(this);
       query.select('.v3-scroll-inner').boundingClientRect();
-      query.select('#sec-reco').boundingClientRect();
-      query.select('#sec-nearby').boundingClientRect();
+      query.selectAll('.hx-page').boundingClientRect();
       query.exec((res) => {
         if (this._unloaded || this._homeLocationHidden || this._isSnapping || !Array.isArray(res)) return;
         const innerRect = res[0];
-        if (!innerRect) return;
+        const pages = res[1] || [];
+        if (!innerRect || !pages.length) return;
         const baseTop = innerRect.top;
-        const anchors = [0];
-        if (res[1]) anchors.push(Math.max(0, Math.round(res[1].top - baseTop)));
-        if (res[2]) anchors.push(Math.max(0, Math.round(res[2].top - baseTop)));
+        const anchors = pages.map((p) => Math.max(0, Math.round(p.top - baseTop)));
         const maxAnchor = anchors[anchors.length - 1];
         if (currentTop > maxAnchor + 80) return;
         let nearest = anchors[0];
@@ -1177,6 +1075,157 @@ Page({
         }, 450);
       });
     }, HOME_SNAP_DELAY_MS);
+  },
+
+  noop() {},
+
+  onHomeMenuTap(e) {
+    const to = e.currentTarget.dataset.to;
+    if (to === 'roam') { this.goRoam(); return; }
+    this._scrollToSection(to);
+  },
+
+  _scrollToSection(id) {
+    const query = wx.createSelectorQuery().in(this);
+    query.select('.v3-scroll-inner').boundingClientRect();
+    query.select('#' + id).boundingClientRect();
+    query.exec((res) => {
+      if (this._unloaded || !res || !res[0] || !res[1]) return;
+      if (this._snapTimer) { clearTimeout(this._snapTimer); this._snapTimer = null; }
+      this._isSnapping = true;
+      this.setData({ snapScrollTop: Math.max(0, Math.round(res[1].top - res[0].top)) });
+      if (this._snapReleaseTimer) clearTimeout(this._snapReleaseTimer);
+      this._snapReleaseTimer = setTimeout(() => { this._snapReleaseTimer = null; this._isSnapping = false; }, 600);
+    });
+  },
+
+  goRoam() { wx.switchTab({ url: '/pages/roam/index' }); },
+  goClubs() { wx.switchTab({ url: '/pages/talent/list/index' }); },
+  goMerchantApply() { wx.navigateTo({ url: '/pages/merchant/apply/index' }); },
+  goPublish() { wx.switchTab({ url: '/pages/template/index' }); },
+  openXmasHub() { wx.navigateTo({ url: '/subpackageJourney/pages/xmas/index' }); },
+  openXmasCity(e) {
+    const id = e.currentTarget.dataset.id;
+    if (id) wx.navigateTo({ url: '/subpackageJourney/pages/xmas/city/index?city=' + encodeURIComponent(id) });
+  },
+  onXmasRail(e) {
+    const left = (e.detail && e.detail.scrollLeft) || 0;
+    const step = (this._rpx || 0.5) * (577 + 27);
+    const page = Math.max(0, Math.min(this.data.xmasDots.length - 1, Math.round(left / step)));
+    if (page !== this.data.xmasPage) this.setData({ xmasPage: page });
+  },
+
+  nextSplash() {
+    if (!this.data.splashOn) return;
+    const next = this.data.splashIdx + 1;
+    if (next >= this.data.clips.length) { this.endSplash(); return; }
+    this.setData({ splashIdx: next });
+  },
+  endSplash() {
+    if (this._splashTimer) { clearTimeout(this._splashTimer); this._splashTimer = null; }
+    if (!this.data.splashOn) return;
+    this.setData({ splashOn: false, splashVideo: false }, () => this._startHomeCanvases());
+    this._maybeXmasPop();
+  },
+  onSplashVideoError() { this.endSplash(); },
+
+  _maybeXmasPop() {
+    if (XMAS_ON && onceToday('home_xmas_pop_day')) this.setData({ popOn: true });
+  },
+  closeXmasPop() { if (this.data.popOn) this.setData({ popOn: false }); },
+  openXmasFromPop() {
+    this.setData({ popOn: false });
+    this._scrollToSection('sec-xmas');
+  },
+
+  // 屏外 canvas 依次画点阵/吃豆人/针织底,导出成图后移除;动画都是 view
+  _startHomeCanvases() {
+    if (this._unloaded || this.data.splashOn) return;
+    this._watchHomeArt();
+    if (this._homeArtBusy || this.data.homeArtDone || typeof wx.createSelectorQuery !== 'function') return;
+    this._homeArtBusy = true;
+    const sys = wx.getWindowInfo ? wx.getWindowInfo() : wx.getSystemInfoSync();
+    const dpr = Math.min(sys.pixelRatio || 2, 2);
+    const query = wx.createSelectorQuery().in(this);
+    query.select('#hxOff').fields({ node: true, size: true });
+    query.select('#sec-pub .hx-kt').boundingClientRect();
+    query.select('.hx-xc--pac').boundingClientRect();
+    query.exec((res) => {
+      const off = res && res[0];
+      if (this._unloaded || !off || !off.node) { this._homeArtBusy = false; return; }
+      const c = off.node;
+      const ctx = c.getContext('2d');
+      const size = (w, h) => { c.width = Math.max(1, Math.round(w)); c.height = Math.max(1, Math.round(h)); };
+      const save = (type) => new Promise((ok) => wx.canvasToTempFilePath({
+        canvas: c, fileType: type, quality: 0.9,
+        success: (r) => ok(r.tempFilePath), fail: () => ok(''),
+      }));
+      const out = {};
+      const kt = res[1];
+      if (kt && kt.width) {
+        size(kt.width * dpr, kt.height * dpr);
+        const pts = homeXmas.sampleText(ctx, c.width, c.height, ['城市', '主题'], Math.round(c.width / 40));
+        out.confDots = homeXmas.confettiDots(pts.map((q) => [q[0] / dpr, q[1] / dpr]), kt.width, kt.height);
+      }
+      const pacCard = this.data.xmasOn && res[2];
+      const s = pacCard && pacCard.width ? Math.ceil(pacCard.width * dpr / homeXmas.PAC_W) : 0;
+      let chain = Promise.resolve();
+      if (s) {
+        chain = chain
+          .then(() => { size(homeXmas.PAC_W * s, homeXmas.PAC_H * s); homeXmas.drawPacBase(ctx, s); return save('png'); })
+          .then((src) => { out.pacBase = src; size(7 * s, 7 * s); homeXmas.drawPacSprite(ctx, s, 0, 0, 0); return save('png'); })
+          .then((src) => { out.pacSprites = [src]; size(7 * s, 7 * s); homeXmas.drawPacSprite(ctx, s, 1, 0, 0); return save('png'); })
+          .then((src) => { out.pacSprites.push(src); });
+      }
+      if (this.data.xmasOn) {
+        chain = chain.then(() => {
+          size(off.width * dpr, off.height * dpr);
+          ctx.scale(dpr, dpr);
+          homeXmas.drawKnit(ctx, off.width, off.height);
+          return save('jpg');
+        }).then((src) => { out.knitSrc = src; });
+      }
+      chain.then(() => {
+        this._homeArtBusy = false;
+        if (this._unloaded) return;
+        this.setData({
+          homeArtDone: true, confDots: out.confDots || [], pacBase: out.pacBase || '',
+          pacSprites: out.pacSprites || [], knitSrc: out.knitSrc || '',
+        }, () => this._homeArtTick());
+      });
+    });
+  },
+
+  _watchHomeArt() {
+    if (this._artObs || typeof this.createIntersectionObserver !== 'function') return;
+    this._artObs = [['#sec-pub', '_pubVis'], ['#sec-xmas', '_xmasVis']].map((pair) => {
+      const ob = this.createIntersectionObserver();
+      ob.relativeToViewport().observe(pair[0], (r) => { this[pair[1]] = r.intersectionRatio > 0; this._homeArtTick(); });
+      return ob;
+    });
+  },
+
+  _homeArtTick() {
+    if (this._unloaded || this._homeLocationHidden || !this.data.homeArtDone) return;
+    if (this.data.reducedMotion) {
+      if (!this.data.confOn) this.setData({ confOn: true });
+      return;
+    }
+    if (this._pubVis && !this._confTimer) {
+      const flip = () => {
+        const on = !this.data.confOn;
+        this.setData({ confOn: on });
+        this._confTimer = this._pubVis && !this._homeLocationHidden ? setTimeout(flip, on ? 3600 : 1600) : null;
+      };
+      this._confTimer = setTimeout(flip, 60);
+    }
+    if (this._xmasVis && !this._pacTimer && this.data.pacBase) {
+      this._pacTimer = setInterval(() => {
+        if (!this._xmasVis || this._homeLocationHidden) { clearInterval(this._pacTimer); this._pacTimer = null; return; }
+        const step = (this.data.pacStep + 1) % homeXmas.PAC_STEPS;
+        this.setData({ pacStep: step, pacAt: homeXmas.pacStyle(step) });
+      }, 140);
+    }
   },
 
   // 滚动容器触底 → feed 分页加载
@@ -1229,22 +1278,6 @@ Page({
     };
   },
 
-  goRecoHero: function (e) {
-    const index = Number(e && e.currentTarget && e.currentTarget.dataset.index);
-    const cards = this.data.recoCards || [];
-    if (cards.length > 1 && Number.isInteger(index) && index !== this.data.recoCurrent) {
-      this._lockRecoTransitionTail();
-      this.setData({
-        recoCurrent: index,
-        recoCardStyles: buildRecoCardStyles(cards.length, index, -1, 0),
-      });
-      return;
-    }
-    const hero = cards[index] || this.data.recoHero;
-    if (!hero || !hero.id) return;
-    wx.navigateTo({ url: '/pages/topic/index/index?id=' + hero.id });
-  },
-
   goActivity: function (e) {
     const id = e.currentTarget.dataset.id;
     if (id) openScene('play-activity-detail', { id });
@@ -1252,6 +1285,7 @@ Page({
 
   onImgFadeLoad(e) { imgFade.onImgFadeLoad.call(this, e) },
   onImgRenditionError(e) { imageUrl.onImgRenditionError.call(this, e) }, // 缩略图出错退回原图一次 + 会话熔断
+  goTickets() { wx.navigateTo({ url: '/pages/topic/tickets/index?city=' + encodeURIComponent(this.data.city || '') }); }, // xfer FLOW 票夹(分包页)
   goTopic: function (e) {
     wx.navigateTo({
       url: '/pages/topic/index/index?id=' + e.currentTarget.dataset.id,
@@ -1299,7 +1333,7 @@ Page({
           const effectiveAvatarRaw = (latestMember && latestMember.avatar) || res.data.avatar;
           const userInfo = visibleHomeUser(res.data, avatarSrc(effectiveAvatarRaw, app.getImgUrl && app.getImgUrl.bind(app)));
           if (latestMember && latestMember.nickname) userInfo.nickname = latestMember.nickname;
-          that.setData({ userInfo: userInfo, heroGreeting: homeGreeting(userInfo) });
+          that.setData({ userInfo: userInfo });
         } else if (res && res.code == "401") {
           // L10-023:request-client 已静默重登过一次;页面层最多再重登一次,仍 401 就停在当前(游客)态。
           if (that._getUserDataRetryCount < 1) { that._getUserDataRetryCount += 1; that.firstLogin(); }

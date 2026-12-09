@@ -1,8 +1,36 @@
 @import "/pages/playkit/components/playkit-sort/index.wxss";
 
-/* cy-playkit-compare · 时间轴对照:行卡、反馈条、按钮全部沿用排序定稿(上面 import),
-   这里只补两条时间线各自的小标题,以及年份比单个序号宽 */
-.cp__side { margin-top: var(--cy-space-5); font-size: var(--cy-type-label); font-weight: 700; color: var(--sub); }
-.cp__list { margin-top: var(--cy-space-2); }
-.cp__row { height: auto; min-height: 112rpx; padding-top: var(--cy-space-3); padding-bottom: var(--cy-space-3); }   /* ds-ok 与排序行同高档,事件文字可折两行 */
-.cp__time { width: auto; min-width: 96rpx; font-size: var(--cy-type-body); }
+/* cy-playkit-compare · 时间轴对照(2026-12-08 原型 moregames.js KIT.compare / moregames.css .mg-cp* 逐值换算,px → rpx ×750/390)。
+ * 题目 / 台面 / 底部按钮沿用排序(上面 import 带进 .so / .so__prompt / .g-btn.gk-btn);行卡、小标题、反馈条是原型自己的一套:
+ *   小标题 13px/700 次要色、段距 18px(第一段 0);行 ≥56px、内距 12/14/12/16、圆角 16px、中性灰 12% 底、行距 10px;
+ *   时间 15px/800 斜体等宽数字、≥48px 宽、次要色(标出 / 通过后墨色);事件 14.5px/600;
+ *   标出 = 2px 墨色内描边;通过 = 绿 22% 底;反馈条 14px/700 墨色字,绿 20% / 红 16% 软底(对错只来自服务端回执)。 */
+.cp__side { margin-top: 35rpx; font-weight: 700; line-height: 1.4; color: var(--gk-mute); } /* ds-ok 原型 .mg-cp__side 18px / 13px */
+.cp__side--first { margin-top: 27rpx; }                              /* ds-ok 原型 :first-child 0,上面是 .gk__t 的 14px */
+.cp__list { display: flex; flex-direction: column; gap: 19rpx; margin-top: 15rpx; } /* ds-ok 原型 10px / 8px */
+.cp__row {
+  position: relative; display: flex; align-items: center; gap: 27rpx; box-sizing: border-box;
+  min-height: 108rpx; padding: 23rpx 27rpx 23rpx 31rpx; border-radius: 31rpx; /* ds-ok 原型 56px / 12 14 12 16 / 16px */
+  background: rgba(127, 127, 127, .12);                              /* ds-ok 原型 .mg-cp__row 中性灰底 */
+  color: var(--gk-ink); text-align: left;
+  transition: box-shadow .2s ease, background-color .2s ease, transform var(--liq-out, .5s cubic-bezier(.3, 2, .45, 1));
+}
+.cp__row.cp__row--press { transform: scale(.975, .96); transition: transform var(--liq-in, .14s cubic-bezier(.2, .8, .3, 1)); } /* 原型 spring.js:宽控件挤得浅 */
+.cp__time { flex: none; min-width: 92rpx; font-style: italic; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; color: var(--gk-mute); transition: color .2s ease; } /* ds-ok 原型 48px / 15px */
+.cp__text { flex: 1; min-width: 0; font-weight: 600; line-height: 1.35; color: var(--gk-ink); } /* ds-ok 原型 14.5px */
+.cp__row.is-pick { box-shadow: inset 0 0 0 4rpx var(--gk-ink); }    /* ds-ok 原型 2px */
+.cp__row.is-pick .cp__time, .cp__row.is-right .cp__time { color: var(--gk-ink); }
+.cp__row.is-right { background: rgba(52, 199, 89, .22); }            /* ds-ok 原型 .is-right */
+.cp__fb { margin-top: 19rpx; padding: 23rpx 31rpx; border-radius: 23rpx; font-weight: 700; line-height: 1.4; color: var(--gk-ink); } /* ds-ok 原型 .mg-fb 10px / 12 16 / 12px / 14px */
+.cp__fb.is-ok { background: rgba(52, 199, 89, .2); }                 /* ds-ok 原型 .mg-fb.is-ok */
+.cp__fb.is-no { background: rgba(255, 59, 48, .16); }                /* ds-ok 原型 .mg-fb.is-no */
+.so--reduced .cp__row, .so--reduced .cp__time { transition: none; }
+
+/* ===== 2026-12-08 第二轮:逐值核对原型 390×844 计算样式(moregames.css .mg-cp* / .mg-fb),kitsA 车道 =====
+ * 小标题 13px、时间 15px、反馈条 14px 读台面给的原型字号档;内嵌的列距 / 按钮上距 / 判对收起沿用排序那一套(.so--in / .so__cta--in / .so--won)。 */
+.cp__side { font-size: 25rpx; }                                      /* ds-ok 原型 .mg-cp__side 13px */
+.cp__time { font-size: var(--gk-fs-num, var(--cy-type-body)); }
+.cp__text { font-size: var(--gk-fs-row, var(--cy-type-body)); }
+.cp__fb { font-size: var(--gk-fs-btn, var(--cy-type-body)); }
+.so--in.so--won .cp__side, .so--in.so--won .cp__list, .so--in.so--won .cp__fb { display: none; } /* 原型 .gk-won:.mg-cp 整块收起 */
+.cp--card { position: relative; padding: 38rpx 35rpx; }               /* ds-ok 原型 .gk--inline 20px 18px;卡面 / 圆角 / 边饰走 .gk--inl */

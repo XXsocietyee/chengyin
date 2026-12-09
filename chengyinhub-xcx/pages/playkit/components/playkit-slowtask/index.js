@@ -4,6 +4,7 @@
 // 客户端算"隔天"就等于改手机日期即可提前解锁(判定在服务端,见 claimSlowTask)。
 const motion = require('../../../../utils/motion.js');
 const reducedMotionBehavior = require('../../../../behaviors/reduced-motion.js');
+const { lookClassOfHost, gkLookClass } = require('../../utils/gk-look-host.js');
 Component({
   behaviors: [reducedMotionBehavior],
   properties: {
@@ -20,6 +21,13 @@ Component({
     started:     { type: Boolean, value: false },
     claimed:     { type: Boolean, value: false },
     daysLeft:    { type: Number,  value: 0 },
+  },
+  data: { gkLook: '' },   // 内嵌时的卡面外观类(r7:原型 .gk--inline × data-look);半屏不带
+  lifetimes: {
+    attached() {
+      const gkLook = this.data.inline ? gkLookClass(lookClassOfHost(this)) : '';
+      if (gkLook !== this.data.gkLook) this.setData({ gkLook });
+    },
   },
   methods: {
     onStart() { this.triggerEvent('start'); },

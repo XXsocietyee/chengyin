@@ -1,6 +1,13 @@
 <wxs src="../../../../utils/wxs/list-key.wxs" module="lk" />
-<view class="ds {{inline ? 'ds--embed' : ''}}" wx:if="{{show}}">
-  <!-- 这一屏是「纸的世界」:浅灰底、拉丝银打印机、白色热敏小票。刻意不跟深色主题走(见 wxss 头注)。 -->
+<!-- r7:内嵌 = 原型 KIT.dailySign 那张玩法卡(.gk--inline × 外观:眉标「每日签到」+ 题目 + 右上角角标),深色打印台面在卡里;整屏 / 认不出外观照旧 -->
+<view wx:if="{{show}}" class="{{inline && gkLook ? 'gk-skin gks--card ds-card ' + gkLook : ''}}">
+  <block wx:if="{{inline && gkLook}}">
+    <view class="gk__ic gk-badge gk-badge--challenge" aria-hidden="true"><view class="gk-badge__i"></view></view>
+    <view class="gk__k">每日签到</view>
+    <view class="gk__t ds-card__t" wx:if="{{title}}">{{title}}</view>
+  </block>
+<view class="ds {{inline ? 'ds--embed' : ''}}">
+  <!-- 这一屏是「纸的世界」:台面、拉丝打印机、浅底深字的热敏小票。票面色跟外观走,回落仍是白纸黑字(见 wxss 头注)。 -->
   <view class="ds__bg" aria-hidden="true"></view>
   <view class="ds__stage" style="{{stagePadTop && !inline ? 'padding-top:' + stagePadTop + 'px;' : ''}}" catchtap="noop">
     <view class="ds__nav">
@@ -15,8 +22,7 @@
       <view class="ds__navbtn ds__navbtn--ghost" aria-hidden="true"></view>
     </view>
 
-    <!-- 打印机:拉丝银的颗粒是一块横向无缝的位图 tile(base64 在 wxss 里平铺;主包资源预算只剩 4KB,
-         进 images/ 会顶爆),受光/倒角由 .ds__sheen 叠;中间一道内凹出纸槽,撕完槽里留一小截锯齿纸头 -->
+    <!-- 打印机:拉丝是 .ds__sheen 的 repeating-linear-gradient,不是图片。中间一道内凹出纸槽,撕完槽里留一小截锯齿纸头(同一套渐变) -->
     <view class="ds__printer" aria-hidden="true">
       <view class="ds__sheen"></view>
       <view class="ds__screw ds__screw--tl"></view>
@@ -90,4 +96,5 @@
     </view>
   </view>
 
+</view>
 </view>

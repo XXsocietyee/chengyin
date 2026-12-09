@@ -138,12 +138,12 @@ test('continuous:针走短弧,过正北不绕远路', () => {
   assert.ok(Math.abs(needle) <= 4, '来回过正北，针的总行程仍是小角度，实际:' + needle);
 });
 
-test('signedDelta / turnText:往哪边转、还差几度,跨正北也走短弧', () => {
+// 2026-12-07 业主:与 HTML 原型一致(kitsC):原型那一行是「朝向 N° · 对准了，保持住 / 按住左转 / 右转」,不再写「往右转 95°」
+test('signedDelta:往哪边、差几度,跨正北也走短弧', () => {
   const vm = load();
   assert.equal(vm._signedDelta(135, 40), 95);
-  assert.equal(vm._turnText(vm._signedDelta(135, 40)), '往右转 95°');
-  assert.equal(vm._turnText(vm._signedDelta(10, 350)), '往右转 20°', '350° → 10° 是往右 20°,不是往左 340°');
-  assert.equal(vm._turnText(vm._signedDelta(350, 10)), '往左转 20°');
+  assert.equal(vm._signedDelta(10, 350), 20, '350° → 10° 是往右 20°,不是往左 340°');
+  assert.equal(vm._signedDelta(350, 10), -20);
   assert.equal(vm._signedDelta(0, 180), -180, '正对背面落在区间 [-180, 180) 的左端');
 });
 
@@ -153,51 +153,39 @@ test('读数不稳只认 Android 枚举;iOS 的数字 accuracy 不表精度,不�
   for (const a of ['high', 'medium', 30, 0, undefined]) assert.equal(vm._isLowAccuracy(a), false, String(a));
 });
 
-test('容差区短棒:±tolerance 每 2.5° 一根,关于对准线对称', () => {
-  const vm = load();
-  const bars = vm._zoneBars(15);
-  assert.equal(bars.length, 13);
-  assert.equal(bars[0], -15);
-  assert.equal(bars[bars.length - 1], 15);
-  assert.ok(bars.includes(0), '对准线正下方必须有一根');
-  const odd = vm._zoneBars(12);
-  assert.equal(odd[0], -12, '容差 12° 画到 ±12°,不许被 2.5° 步长截成 ±10°');
-  assert.equal(odd[odd.length - 1], 12);
-});
-
-test('刻度尺:72 格、12 个标签,四个正方位换成方位字', () => {
-  const vm = load();
-  assert.equal(vm.data.ticks.length, 72);
-  assert.equal(vm.data.ticks.filter((t) => t.major).length, 12);
-  assert.deepEqual(vm.data.labels.filter((l) => l.cardinal).map((l) => l.text), ['北', '东', '南', '西']);
-});
-
-test('小程序渲染层不认 conic-gradient:罗盘的环与弧只许用分段小棒', () => {
+// 2026-12-07 业主:与 HTML 原型一致(kitsC · games.js KIT.compass / games.css .cp*):
+// 240px 表盘只有 N/E/S/W 四个方位字(随朝向反转)、朝上的红针、目标圆点、对准时一圈绿;不再画 72 格刻度、容差短棒与保持进度环
+test('表盘照原型:N/E/S/W 四字随朝向反转、红针、目标圆点、对准一圈绿', () => {
+  for (const t of ['N', 'E', 'S', 'W']) assert.match(WXML, new RegExp('class="cp__rl cp__rl--' + t.toLowerCase() + '">' + t + '<'));
+  assert.match(WXML, /class="cp__rose" style="transform: rotate\(\{\{roseDeg\}\}deg\)"/);
+  assert.match(WXML, /class="cp__arrow" style="transform: rotate\(\{\{needleDeg\}\}deg\)"/);
+  assert.match(WXSS, /\.cp__dial \{[^}]*width: 462rpx;/, '表盘 240px');
+  assert.match(WXSS, /\.cp__needle \{[^}]*#FF453A/i, '红针');
+  assert.match(WXSS, /\.cp--on \.cp__ring \{ opacity: 1; \}/, '对准一圈绿只过渡 opacity');
   const code = (WXML + WXSS).replace(/<!--[\s\S]*?-->/g, '').replace(/\/\*[\s\S]*?\*\//g, '');
   assert.doesNotMatch(code, /conic-gradient/, 'conic-gradient 在小程序里渲成实心灰盘');
-  assert.match(WXML, /<cy-ring-meter[^>]*percent="\{\{holdPct\}\}"/);
 });
 
 // ==================== 组件行为 ====================
 
-test('开跑后一帧读数:刻度盘反转、转向提示、读数不稳提示都跟着这一帧走', () => {
+test('开跑后一帧读数:方位字反转、读数不稳提示都跟着这一帧走', () => {
   const vm = load();
   vm.onStart();
   assert.equal(vm.data.hasHeading, false, '还没读数时不画方位字 —— 画了就是假的');
   vm.pushHeading(40, 'unreliable');
   advance(vm, 1, 100);
   assert.equal(vm.data.hasHeading, true);
-  assert.equal(vm.data.roseDeg, 320, '刻度盘转 -40°(连续轨道落在 320)');
-  assert.equal(vm.data.turnHint, '往右转 95°');
+  assert.equal(vm.data.roseDeg, 320, '方位字转 -40°(连续轨道落在 320)');
+  assert.equal(vm.data.heading, 40);
   assert.equal(vm.data.lowAccuracy, true);
   assert.equal(vm.data.aligned, false);
   vm.pushHeading(130, 'high');
   advance(vm, 10, 100);
   assert.equal(vm.data.lowAccuracy, false);
   assert.equal(vm.data.aligned, true);
-  assert.ok(vm.data.holdPct > 0 && vm.data.holdPct < 100, '保持进度在走:' + vm.data.holdPct);
+  assert.ok(vm._held > 0 && vm._held < 3, '保持时长在走:' + vm._held);
   advance(vm, 30, 100);
-  assert.equal(vm.data.holdPct, 100, '保持满判过时进度环要走满，不停在九成多');
+  assert.equal(vm.events.filter((e) => e && e.name === 'submit').length, 1, '保持满就交');
 });
 
 test('开局前不许订阅罗盘;开始 → stage.begin → run 才起表', () => {
@@ -278,7 +266,9 @@ test('done 的会话:按钮是只读态,点开始不开表', () => {
   assert.equal(vm.data.phase, 'idle');
   assert.equal(vm.compassHandlers.length, 0);
   assert.deepEqual(vm.stageCalls, [], '已经对准过的人不再被拉起来转一遍');
-  assert.match(WXML, /你已经对准过这个方向了/);
+  // 2026-12-08 kitsB: 原型 api.ok('对准了，就是这个方向') —— done 的只读态是结果行那一句 + 继续
+  assert.match(sourceOf(), /const OK_TEXT = '对准了，就是这个方向';/);
+  assert.match(WXML, /wx:if="\{\{gres && gres\.ok\}\}"[\s\S]*?aria-label="继续"/);
 });
 
 // ==================== 视觉与文案闸 ====================

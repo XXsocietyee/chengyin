@@ -1,0 +1,3 @@
+/* cy-pane · 弹层里会被换掉的那块内容。位移与透明度由 utils/wxs/fit.wxs 逐帧写在行内,这里没有过渡也没有关键帧。 */
+:host { display: block; }
+.pn { display: block; }

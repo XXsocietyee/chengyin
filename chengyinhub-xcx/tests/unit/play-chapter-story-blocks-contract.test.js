@@ -438,9 +438,10 @@ test('罗盘点开小地图;没有带坐标的地点时照旧回卡包;导航交
   assert.equal(stored.cy_play_nav_mode, 'compass')
 
   const wxml = read('pages/play/index.wxml')
-  assert.match(wxml, /class="fx-story__compass \{\{navMap \? 'fx-story__radar is-big' : ''\}\}" bindtap="onNavTap"/)
+  // kitsB r2(lead games-r3):正文里摆着玩法卡 / 检定卡时小地图收成罗盘小钮(原型玩法进行中只有 N 小钮),所以「大圆地图」多了这两个条件
+  assert.match(wxml, /class="fx-story__compass \{\{\(navMap && !playKit\.kit && !journeyCheck\.show\) \? 'fx-story__radar is-big' : ''\}\}" bindtap="onNavTap"/)
   assert.match(wxml, /<free-map class="fx-story__radar-map"[^>]*rotate="\{\{navHeading\}\}"/, '雷达跟朝向转')
-  assert.match(wxml, /class="radar__fold" wx:if="\{\{navMap\}\}"[^>]*catchtap="foldNavMap"/)
+  assert.match(wxml, /class="radar__fold" wx:if="\{\{\(navMap && !playKit\.kit && !journeyCheck\.show\)\}\}"[^>]*catchtap="foldNavMap"/)
   assert.match(wxml, /<free-map class="story-map__map" wx:if="\{\{storyMap\}\}"/)
 })
 
@@ -558,7 +559,8 @@ test('故事玩法只在服务端确认完成后自动衔接，重复回包不�
   page.data.advancedPlay = { show: true, node }
   let continued = 0
   page.continueStoryGame = () => { continued++ }
-  const detail = { nodeId: 51, readyForBase: false, playKit: { typeIn: { title: '开机' } } }
+  // 2026-12-08 kitsB: 原型里输入挑战判对后留着结果行等玩家点「继续」,不再自动衔接;这条换成仍自动衔接的倒计时来钉
+  const detail = { nodeId: 51, readyForBase: false, playKit: { countdown: { title: '开机', seconds: 5 } } }
   page.onAdvancedSession({ detail })
   assert.equal(continued, 0)
   page.onAdvancedSession({ detail: { ...detail, readyForBase: true } })
@@ -854,7 +856,8 @@ test('章节剧情复用探店日故事流并连接章节开场', () => {
   assert.doesNotMatch(storyWxml, /chfull__eyebrow/)
   // 2026-10-30 业主:顶栏标题要带主题名 ——「主题名 · 章节名」,主题名为空或与章节同名时只显示章节名
   assert.match(storyWxml, /class="fx-story__t[^"\n]*"[^>]*>\{\{topicName && topicName !== chapter\.name \? topicName \+ ' · ' : ''\}\}\{\{chapter\.name\}\}/)
-  assert.match(storyWxml, /item\.kind === 'cover'[^>]*class="chfull__cover"/,
+  // proto-1208 READ:章节图外面多一层圆角框(原型 .hero,点开看大图),图本身仍是 .chfull__cover、仍在同一个 .chfull__para 里
+  assert.match(storyWxml, /item\.kind === 'cover'[^>]*>\s*<image class="chfull__cover hero__img"/,
     '主物件进入与正文相同的滚动衰减序列')
   assert.match(storyWxml, /<scroll-view class="chfull__scroll[^"]*"[^>]*bindtap="onStoryTap"/,
     '章末不画按钮:点屏幕走 onStoryTap,读到底时接 continueChapterStory(2026-11-24 业主)')

@@ -42,18 +42,19 @@ function easeInOutBack(t) {
 function easeInCubic(t) { return t * t * t; }
 function easeOutBack(t) { const c1 = 1.4, c3 = c1 + 1; return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2); }
 function easeOutCubic(t) { return 1 - Math.pow(1 - t, 3); }
+function easeOutQuart(t) { return 1 - Math.pow(1 - t, 4); }   // ≈ cubic-bezier(.2,.8,.2,1)(原型 .pyr.rise)
 
 /** 面 i 相对观者转过的角度(-180..180,0 = 正对)。物体整体转 rot 度时,第 i 面在 -i*120 处。 */
 function faceRel(i, rot) { return ((((-i * 120 + rot) % 360) + 540) % 360) - 180; }
 
 /** 三棱锥第 i 面投影到屏幕上的三个点:顶点、左底、右底(cx,cy 是锥体中心)。 */
-function faceQuad(i, rot, cx, cy, scale) {
+function faceQuad(i, rot, cx, cy, scale, tilt) {
   const psi = faceRel(i, rot) * Math.PI / 180;
   const nx = Math.sin(psi), nz = -Math.cos(psi);         // 面外法线(z 朝里为正)
   const dx = Math.cos(psi), dz = Math.sin(psi);          // 底边方向
   const half = PYR.W / 2, by = PYR.H / 2, ty = -PYR.H / 2;
   const pts = [[0, ty, 0], [nx * PYR.R - dx * half, by, nz * PYR.R - dz * half], [nx * PYR.R + dx * half, by, nz * PYR.R + dz * half]];
-  const t = PYR.TILT * Math.PI / 180, ct = Math.cos(t), st = Math.sin(t);
+  const t = (tilt == null ? PYR.TILT : tilt) * Math.PI / 180, ct = Math.cos(t), st = Math.sin(t);
   return pts.map(([x, y, z]) => {
     const y2 = y * ct - z * st, z2 = y * st + z * ct;      // 整体微微俯视
     const k = PYR.D / (PYR.D + z2 * scale);
@@ -163,6 +164,6 @@ function paintFrame(ctx, W, H, edge, label) {
 const STYLES = { riso: { paint: paintRiso, edge: PAL.edgeRiso }, engrave: { paint: paintEngrave, edge: PAL.edgeMint }, gold: { paint: paintGold, edge: PAL.edgeGold } };
 
 module.exports = {
-  PAL, PYR, clamp01, easeInOutBack, easeInCubic, easeOutBack, easeOutCubic,
+  PAL, PYR, clamp01, easeInOutBack, easeInCubic, easeOutBack, easeOutCubic, easeOutQuart,
   faceRel, faceQuad, facing, affine, gridPoints, grayOf, paintFrame, STYLES,
 };

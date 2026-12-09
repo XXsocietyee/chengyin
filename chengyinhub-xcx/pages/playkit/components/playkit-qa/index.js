@@ -19,7 +19,8 @@
 // 与逐字猜词字母池同一份状态逻辑(utils/letter-pool.js);错答后已放的字保留(F03 §3.3 / F02),描红提示再改。
 
 const reducedMotionBehavior = require('../../../../behaviors/reduced-motion.js');
-const motion = require('../../../../utils/motion.js');
+const gkAnswer = require('../../utils/gk-answer.js');
+const gkResult = require('../../utils/gk-result.js');
 const mediaDenied = require('../../utils/media-denied.js');
 const cyToast = require('../../../../utils/toast.js');
 const { stripOptionKey } = require('../../utils/playkit-questo.js');
@@ -33,7 +34,6 @@ function clearCooldown(comp) {
 function startCooldown(comp, seconds) {
   if (!comp) return;
   clearCooldown(comp);
-  motion.haptic({ reducedMotion: comp.data && comp.data.reducedMotion, type: 'light' });
   const total = Math.max(0, Math.min(30, Math.floor(Number(seconds) || 0)));
   if (total <= 0) { if (comp.data && comp.data.cooldownLeft) comp.setData({ cooldownLeft: 0, cooldownPct: 0 }); return; }
   let left = total;
@@ -102,8 +102,29 @@ const buildOptions = (list) => (list || []).map((o, i) => ({
   state: '',
 }));
 
+/* 听歌识曲的波形(2026-12-07 原型 music.js):17 根定高竖条,与音乐角同一组高度(不随机,重渲染不抖);
+   已播比例点亮对应根数。进度 / 时长由页面写回,组件不持有音频。 */
+/* 2026-12-07 原型 music.js musicPlayer:46 根条,高 = (22 + |sin(i·.5 + r·2)|·50 + r·28)% × 44px,r 是按标题播种的随机数;
+   这里种子固定(题目音频的波形不表示真实响度,只要每次一样),高度换成 rpx(44px = 85rpx)。 */
+const WAVE_BARS = (function () {
+  let seed = 7;
+  const r = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
+  const out = [];
+  for (let i = 0; i < 46; i++) { const pct = Math.min(100, 22 + Math.abs(Math.sin(i * 0.5 + r() * 2)) * 50 + r() * 28); out.push(Math.round(85 * pct / 100)); }
+  return out;
+}());
+function waveLit(position, duration, n) {
+  if (!(duration > 0) || !(position > 0)) return 0;
+  return Math.round(Math.min(1, position / duration) * n);
+}
+function mmss(sec) {
+  const t = sec > 0 ? Math.floor(sec) : 0;
+  const s = t % 60;
+  return Math.floor(t / 60) + ':' + (s < 10 ? '0' + s : String(s));
+}
+
 Component({
-  behaviors: [reducedMotionBehavior],
+  behaviors: [reducedMotionBehavior, gkAnswer],
   properties: {
     audioPlaying: { type: Boolean, value: false, observer(v) { if (!!v !== this.data.playing) this.setData({ playing: !!v }); } },  // L02-045
     inline: { type: Boolean, value: false },   // 故事流里就地玩:过了之后往下走用故事流自己的「继续故事」,本屏不再出第二个「继续」
@@ -118,6 +139,9 @@ Component({
     imageAlt: { type: String, value: '' },
     referenceUrl: { type: String, value: '' },   // CG-10-D-3:看不清时的资料图(内容配了才有)       // CG-ALL-13:题图读不出时的替代文字(服务端没给就用通用一句)
     audioUrl: { type: String, value: '' },
+    // 2026-12-07 听歌识曲波形:页面音频的进度 / 时长(秒),由页面写在 playKit.kit.position / duration
+    audioPosition: { type: Number, value: 0 },
+    audioDuration: { type: Number, value: 0 },
     lead: { type: String, value: '' },
     options: { type: Array, value: [] },
     letterPool: { type: Object, value: null },    // F03:{ chars, answerLength };只在打字题且服务端给了时才有
@@ -173,6 +197,20 @@ Component({
     selectAll: -1,
     typeWrong: false,
     playing: false,
+    waveBars: WAVE_BARS,
+    litBars: 0,
+    audioPos: '0:00',
+    audioTotal: '',
+    // 2026-12-07 原型 gameApi:判错那句 2.2s 后淡出(fbFade);判对 750ms 后收成「只留答对的一行 + 一句话」(won,原型 gk-won)
+    fbFade: false,
+    fbGone: false,
+    won: false,
+    wonAnswer: '',   // 原型 gk-won__a:文字题收起后眉标下那一行答案
+    // 判过的那一行从 .95 弹回(原型 markIn → .opt.popback):popIdx 行号,popPhase 'is-pop'(缩)→ 'is-back'(弹回)
+    popIdx: -1,
+    popPhase: '',
+    // 2026-12-07 拍照打卡取景卡(原型 qaShot → photoCheck 的弹出取景):刚交上去的那张照片,换站清空
+    shotPath: '',
     feedback: '',
     answerShown: '',
     shownFeedbackImages: [],
@@ -195,6 +233,40 @@ Component({
     cooldownPct: 0,
   },
   observers: {
+    /* 2026-12-07 原型 markIn:某一行刚被判成对 / 错 → 那一行从 .95 弹回;判对再让卡框亮一圈彩虹(错的那圈红由 nudge 出) */
+    optionList: function (list) {
+      const sig = (list || []).map((o) => (o.state === 'is-right' ? 'r' : (o.state === 'is-wrong' ? 'w' : '-'))).join('');
+      const prev = this._markSig || '';
+      this._markSig = sig;
+      let at = -1;
+      for (let i = 0; i < sig.length; i++) if (sig[i] !== '-' && prev[i] !== sig[i]) at = i;
+      if (at < 0 || this.data.reducedMotion) return;
+      this._popRow(at);
+      if (sig[at] === 'r' && typeof this.selectComponent === 'function') { gkResult.judge(this, false); }
+    },
+    /* 原型 gameApi.bad:判错那句 2.2s 后淡出、2.7s 后撤掉;判对那句一直留着 */
+    'feedback, attempts, passed': function (feedback, attempts, passed) {
+      clearTimeout(this._fbT1); clearTimeout(this._fbT2);
+      if (this.data.fbFade || this.data.fbGone) this.setData({ fbFade: false, fbGone: false });
+      if (passed || !(attempts > 0) || !feedback) return;
+      this._fbT1 = setTimeout(() => this.setData({ fbFade: true }), 2200);
+      this._fbT2 = setTimeout(() => this.setData({ fbGone: true }), 2700);
+    },
+    /* 原型 gk-won:判对 750ms 后卡收起,只留答对的一行和一句话;重进时已答对就直接是收起的样子 */
+    'passed, show': function (passed, show) {
+      clearTimeout(this._wonT);
+      if (!passed || !show) { if (this.data.won) this.setData({ won: false }); return; }
+      if (this.data.won) return;
+      if (!this._qaSawUnpassed || this.data.reducedMotion) { this.setData({ won: true, wonAnswer: this._wonAnswer() }); return; }
+      this._wonT = setTimeout(() => this.setData({ won: true, wonAnswer: this._wonAnswer() }), 750);
+    },
+    'audioPosition, audioDuration': function (position, duration) {
+      const lit = waveLit(position, duration, WAVE_BARS.length);
+      // 原型 .mpl__time:左边已播、右边总长(没有时长时右边空着)
+      const audioPos = mmss(position > 0 ? position : 0);
+      const audioTotal = duration > 0 ? mmss(duration) : '';
+      if (lit !== this.data.litBars || audioPos !== this.data.audioPos || audioTotal !== this.data.audioTotal) this.setData({ litBars: lit, audioPos, audioTotal });
+    },
     imageUrl() { if (this.data.imgFailed) this.setData({ imgFailed: false }); },
     answerText(value) {
       const answerShown = qaFeedback(value);
@@ -212,7 +284,7 @@ Component({
       this._seenTypeAttempts = now;
       if (seen == null || now <= seen) return;
       // 次数涨了还没过 = 刚答错(任何题型):台面淡红闪一下(2026-11-24 业主);故事流 / 整屏都走这条回流,不只 settle()
-      if (!this.data.passed && typeof this.selectComponent === 'function') { const stage = this.selectComponent('#cy-play-stage'); if (stage && stage.nudge) stage.nudge(); }
+      if (!this.data.passed && typeof this.selectComponent === 'function') { gkResult.judge(this, true); }
       if (this.data.passed || this.data.finished) return;
       startCooldown(this, this.data.mistakeCooldownSec);
       if (this.data.mode !== 'type') {
@@ -256,6 +328,8 @@ Component({
       this.setData({ submitted: false, ctaDisabled: !hasText, ctaLabel: hasText ? '重试' : '提交' });
     },
     'show, options, mode, multi, passed, finished, judge, lastOptionId, lastOptionIds, feedbackText, feedbackImages, sessionId, nodeId': function (show, options, mode, multi, passed, finished) {
+      // 2026-12-07 won 收起要不要等 750ms:这一局里亲眼看着还没答对过 = 等;一打开就是答对的旧视图 = 直接收起
+      if (show && !passed) this._qaSawUnpassed = true; else if (!show) this._qaSawUnpassed = false;
       if (this._qaDisposed) return;
       this._qaEpoch = (this._qaEpoch || 0) + 1;
       this._pendingEvidence = false;
@@ -265,6 +339,7 @@ Component({
       const fresh = this._qaIdentity !== identity || this._qaVisible !== !!show;
       this._qaIdentity = identity;
       if (fresh) this._submittedText = '';
+      if (fresh && this.data.shotPath) this.setData({ shotPath: '' });
       if (fresh) { this._strikeKey = strikeKey(this.data.sessionId, this.data.nodeId); this._strikes = loadStrikes(this._strikeKey); this._ruleOpen = -1; this._ruleClosed = -1; this._ruleHot = 0; this._lastHotRule = 0; }
       this._qaVisible = !!show;
       if (!show) return;
@@ -303,7 +378,7 @@ Component({
         fbHead: passed ? (mode === 'shot' ? HEAD_SHOT : HEAD_OK) : HEAD_NO, playing: false,
         burning: fresh ? false : !!this.data.burning,
         triesCap: this.data.judge === false || finished ? 0 : cappedTries(this.data.maxTries, opts.length),
-        ctaLabel: passed ? '继续' : (confirmPick ? '确认选择' : (mode === 'shot' ? '拍一张' : '提交')),
+        ctaLabel: passed ? '继续' : (confirmPick ? '确认' : (mode === 'shot' ? '拍一张' : '提交')),
         // 多选一进来一个都没勾,按钮就得是灰的 —— 亮着一颗按不动的按钮比灰着更糟
         ctaDisabled: !passed && (finished || (mode === 'type' && !String(this.data.typed || '').trim() && !(!fresh && this._submittedText))
           || isMultiPick || confirmPick),
@@ -322,10 +397,26 @@ Component({
   lifetimes: {
     detached() {
       clearCooldown(this);
+      clearTimeout(this._fbT1); clearTimeout(this._fbT2); clearTimeout(this._wonT); clearTimeout(this._popT);
       this._qaDisposed = true; this._qaVisible = false; this._qaEpoch = (this._qaEpoch || 0) + 1;
     },
   },
   methods: {
+    /** 原型 gameApi.ok 收起时的 gk-won__a:文字题 = 玩家答对的那个答案(服务端认可的写法优先);选项题那一行自己就是答案,不另写 */
+    _wonAnswer() {
+      if (this.data.mode !== 'type') return '';
+      const cells = (this.data.poolOn && this.data.poolCells) || [];
+      return String(this.data.acceptedInput || this.data.typed || cells.map((c) => c.ch || '').join('') || '').trim();
+    },
+    /** 原型 .opt.popback:先缩到 .95(无过渡),下一拍带回弹曲线回到 1 */
+    _popRow(i) {
+      clearTimeout(this._popT);
+      this.setData({ popIdx: i, popPhase: 'is-pop' });
+      this._popT = setTimeout(() => {
+        this.setData({ popPhase: 'is-back' });
+        this._popT = setTimeout(() => this.setData({ popIdx: -1, popPhase: '' }), 600);
+      }, 40);
+    },
     /** 选项图读不出来:只撤这一张图,文字照旧 —— 不显示破图(UG-02)。 */
     onOptionImgError(e) {
       const i = Number(e.currentTarget.dataset.i);
@@ -370,7 +461,6 @@ Component({
       const strikes = this._strikes || (this._strikes = new Set());
       if (strikes.has(row.id)) strikes.delete(row.id); else strikes.add(row.id);
       saveStrikes(this._strikeKey || strikeKey(this.data.sessionId, this.data.nodeId), strikes);
-      motion.haptic({ reducedMotion: this.data.reducedMotion, type: 'light' });
       const unpick = strikes.has(row.id) && (this.data.optionList[row.k] || {}).state === 'is-on';
       if (unpick) {
         this.setData({ optionList: this.data.optionList.map((o, at) => (at === row.k ? Object.assign({}, o, { state: '' }) : o)), ctaDisabled: true });
@@ -380,7 +470,6 @@ Component({
       if (!this.data.tableOn || !this.data.anyStruck || this.data.passed || this.data.finished || this.data.submitted) return;
       this._strikes = new Set();
       saveStrikes(this._strikeKey || strikeKey(this.data.sessionId, this.data.nodeId), this._strikes);
-      motion.haptic({ reducedMotion: this.data.reducedMotion, type: 'light' });
       this._paintTable();
     },
     /** 点规则:展开 / 收起整句(窄屏上规则默认一行;违规标红规则自动展开,再点仍可收起)。 */
@@ -457,7 +546,6 @@ Component({
       const res = letterPool.fill(this._qaPool || letterPool.empty(), spec.slots, spec.chars, Number(e.currentTarget.dataset.k), spec.opts);
       if (res.slot < 0) return;
       this._qaPool = res.state;
-      motion.haptic({ reducedMotion: this.data.reducedMotion, type: 'light' });
       this.setData({ typeWrong: false });
       this._paintQaPool();
     },
@@ -468,14 +556,12 @@ Component({
       const next = letterPool.giveBack(state, Number(e.currentTarget.dataset.i));
       if (next === state) return;
       this._qaPool = next;
-      motion.haptic({ reducedMotion: this.data.reducedMotion, type: 'light' });
       this.setData({ typeWrong: false });
       this._paintQaPool();
     },
     onClearPool() {
       if (!this.data.poolOn || !this.data.poolCanClear || this.data.passed || this.data.finished || this.data.submitted) return;
       this._qaPool = letterPool.clear(this._qaPool || letterPool.empty());
-      motion.haptic({ reducedMotion: this.data.reducedMotion, type: 'light' });
       this.setData({ typeWrong: false });
       this._paintQaPool();
     },
@@ -488,6 +574,19 @@ Component({
     onToggleAudio() {
       this.setData({ playing: !this.data.playing });
       this.triggerEvent('audio', { playing: this.data.playing });
+    },
+    /** 2026-12-07 听歌识曲拖动定位(原型 musicPlayer 的 seek):点波形上哪儿就跳到哪儿。
+     *  音频归页面(pages/play 的 _seekPlayKitAudio),这里只算比例 0–1 交上去;没开始放(还不知道时长)不响应。 */
+    onSeekWave(e) {
+      const x = e && e.detail && Number(e.detail.x);
+      if (!(this.data.audioDuration > 0) || !(x >= 0)) return;
+      this.createSelectorQuery().select('.qa__wave').boundingClientRect((rect) => {
+        if (!rect || !(rect.width > 0)) return;
+        const ratio = Math.max(0, Math.min(1, (x - rect.left) / rect.width));
+        const lit = Math.round(ratio * WAVE_BARS.length);
+        if (lit !== this.data.litBars) this.setData({ litBars: lit });
+        this.triggerEvent('seek', { ratio });
+      }).exec();
     },
 
     onPick(e) {
@@ -510,7 +609,6 @@ Component({
       /* F04 单选(判对错):点选项只是选中,可以随便换;按「确认选择」才提交。上一次答错标的红保留,
          让玩家看得见哪条已经试过。 */
       if (this.data.mode === 'pick' && !this.data.multi) {
-        motion.haptic({ reducedMotion: this.data.reducedMotion, type: 'light' });
         this.setData({
           optionList: this.data.optionList.map((o, at) => Object.assign({}, o, {
             state: at === i ? 'is-on' : (o.state === 'is-on' || o.state === 'is-dim' ? '' : o.state) })),
@@ -523,7 +621,6 @@ Component({
          ⚠️ 这一段必须在 ctaDisabled 早退之前:多选里那个标记只表示「一个都没勾」,
          不是「不许碰选项」—— 挡在前面的话,第一次点选项就被自己锁死了。 */
       if (this.data.mode === 'pick' && this.data.multi) {
-        motion.haptic({ reducedMotion: this.data.reducedMotion, type: 'light' });
         const clearing = !!this._multiDismiss;
         this._multiDismiss = false;
         const optionList = this.data.optionList.map((o, at) => {
@@ -541,7 +638,6 @@ Component({
       const i = this.data.optionList.findIndex(o => o.state === 'is-on');
       if (i < 0) return;
       const picked = this.data.optionList[i];
-      motion.haptic({ reducedMotion: this.data.reducedMotion, type: 'medium' });
       /* l-kits 2026-11-10 图片选项(原型 gp-kit-embed):确认时这张上浮、其余变淡,等服务端判;
          这只是「我选了它」的即时反馈,不是对错 —— 对错由 settle() 按服务端回执重写。 */
       this.setData({
@@ -558,7 +654,6 @@ Component({
       const ids = this.data.optionList.filter((o) => o.state === 'is-on').map((o) => o.id);
       if (!ids.length) return;
       this.setData({ submitted: true, ctaDisabled: true });
-      motion.haptic({ reducedMotion: this.data.reducedMotion, type: 'medium' });
       this.triggerEvent('submit', { mode: 'pick', optionIds: ids });
     },
     onSubmitText() { this.onCta(); },
@@ -578,27 +673,8 @@ Component({
         return;
       }
       if (this.data.mode === 'shot') {
-        if (this._choosingMedia) return;
-        const context = this._qaContext();
-        if (!this._isQaContextCurrent(context)) return;
-        this._choosingMedia = true;
-        /* 拍照:交上来的是**图片地址**,不是「我拍过了」。判不了照片内容,
-           但得留痕 —— 商家事后想看玩家到底交了什么,这是唯一的证据。 */
-        wx.chooseMedia({
-          count: 1, mediaType: ['image'], sourceType: ['camera', 'album'], sizeType: ['compressed'],
-          success: (res) => {
-            this._choosingMedia = false;
-            if (!this._isQaContextCurrent(context)) return;
-            const file = (res && res.tempFiles && res.tempFiles[0]) || {};
-            const path = file.tempFilePath || '';
-            if (!path) { cyToast('没拿到照片'); return; }
-            this.setData({ submitted: true, ctaLabel: '上传中…' });
-            // 带上真实 size:页面交给共享上传入口按生产 10MB 预检(超限不发网络、给可操作提示)。
-            // 拿不到 size 时按未知处理(size undefined),仍由服务端拦截,不伪造。
-            this.triggerEvent('shoot', { tempFilePath: path, size: file.size });
-          },
-          fail: (err) => { this._choosingMedia = false; if (this._isQaContextCurrent(context)) mediaDenied.guideIfDenied(err); },
-        });
+        // 整屏底栏(原型 pv__bar):中间快门只开相机,左边「从相册选」只开相册;内嵌没有底栏,照旧两样都给
+        this._chooseShot(this.data.inline ? ['camera', 'album'] : ['camera']);
         return;
       }
       // 单选与多选都由按钮提交(F04:单选先选可换,确认才算)
@@ -619,15 +695,42 @@ Component({
         if (!input) return;
         this._submittedText = input;
         this.setData({ submitted: true, ctaDisabled: true });
-        motion.haptic({ reducedMotion: this.data.reducedMotion, type: 'medium' });
         this.triggerEvent('submit', { mode: 'type', input });
         return;
       }
       if (!String(this.data.typed || '').trim()) return;
       this._submittedText = this.data.typed;
       this.setData({ submitted: true, ctaDisabled: true });
-      motion.haptic({ reducedMotion: this.data.reducedMotion, type: 'medium' });
       this.triggerEvent('submit', { mode: 'type', input: this.data.typed });
+    },
+    /** 底栏「从相册选」:与快门同一条提交链,只是选图来源不同 */
+    onShotAlbum() {
+      if (this.data.mode !== 'shot' || this.data.ctaDisabled || this.data.finished || this.data.passed || this.data.submitted) return;
+      if (this.data.cooldownLeft > 0) return;
+      this._chooseShot(['album']);
+    },
+    _chooseShot(sources) {
+      if (this._choosingMedia) return;
+      const context = this._qaContext();
+      if (!this._isQaContextCurrent(context)) return;
+      this._choosingMedia = true;
+      /* 拍照:交上来的是**图片地址**,不是「我拍过了」。判不了照片内容,
+         但得留痕 —— 商家事后想看玩家到底交了什么,这是唯一的证据。 */
+      wx.chooseMedia({
+        count: 1, mediaType: ['image'], sourceType: sources, sizeType: ['compressed'],
+        success: (res) => {
+          this._choosingMedia = false;
+          if (!this._isQaContextCurrent(context)) return;
+          const file = (res && res.tempFiles && res.tempFiles[0]) || {};
+          const path = file.tempFilePath || '';
+          if (!path) { cyToast('没拿到照片'); return; }
+          this.setData({ submitted: true, ctaLabel: '上传中…', shotPath: path });
+          // 带上真实 size:页面交给共享上传入口按生产 10MB 预检(超限不发网络、给可操作提示)。
+          // 拿不到 size 时按未知处理(size undefined),仍由服务端拦截,不伪造。
+          this.triggerEvent('shoot', { tempFilePath: path, size: file.size });
+        },
+        fail: (err) => { this._choosingMedia = false; if (this._isQaContextCurrent(context)) mediaDenied.guideIfDenied(err); },
+      });
     },
 
     /** 页面拿到服务端判定后回调这里。组件不自己判对错。 */
@@ -659,13 +762,14 @@ Component({
           feedback: qaFeedback(d.feedback || ''), fbHead: this.data.mode === 'shot' ? HEAD_SHOT : HEAD_OK,
           ctaLabel: '继续', ctaDisabled: true,
         });
+        gkResult.judge(this, false);   // 原型 api.ok:触感 [15,40,25] 一次 + 彩色抖点波(选项题已由记号那一下带过,这里去重)
         if (stage) stage.win(qaFeedback(d.feedback || ''));
         return;
       }
       // 证据表:判错时服务端给的规则序号先标红并自动展开(故事流里由 lastRule 属性回流,这里接 settle 调用方带来的)
       if (d.lastRule != null) { this._ruleHot = Number(d.lastRule) || 0; this._ruleClosed = -1; }
       const exhausted = stage ? stage.miss() : true;
-      if (stage && stage.nudge) stage.nudge();   // 答错台面淡红闪一下(2026-11-24 起不再抖)
+      gkResult.judge(this, true);   // 答错台面淡红闪一下(2026-11-24 起不再抖)
       if (!exhausted) startCooldown(this, this.data.mistakeCooldownSec);
       const pick = this.data.mode === 'pick';
       this._multiDismiss = !!(pick && multi && !exhausted);
@@ -696,7 +800,7 @@ Component({
           // 图片选项点选时变淡的其余几张在判错后回到原样,还能再选(原型答错 2.4s 后复位,这里随回执即复位)
           return o.state === 'is-dim' ? Object.assign({}, o, { state: '' }) : o;
         }) : this.data.optionList,
-        ctaLabel: pick ? (multi ? (exhausted ? '提交' : '重新选择') : '确认选择') : (exhausted ? this.data.ctaLabel : '再试一次'),
+        ctaLabel: pick ? (multi ? (exhausted ? '提交' : '重新选择') : '确认') : (exhausted ? this.data.ctaLabel : '提交'),
         // 单选答错后要先另选一条才能再确认;多选未用尽点「重新选择」清除错误态不重提;打字题保留了输入,可以直接改了再交
         ctaDisabled: exhausted || (pick && !multi) || (this.data.mode === 'type' && !kept.trim()),
       });

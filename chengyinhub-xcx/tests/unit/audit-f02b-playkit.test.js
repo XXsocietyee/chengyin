@@ -204,19 +204,15 @@ test('L02-140: album glass measures the width once and lets go of its timers and
   } finally { global.clearTimeout = realClear; }
 });
 
-test('L02-141: coin faces are built once and not resent when the copy did not change', () => {
+test('L02-141: coin copy is the only thing resent; the canvas coin carries no face strings over the bridge', () => {
   const vm = mount('../../pages/playkit/components/playkit-coinflip/index.js', { headsLabel: '正', headsAction: '喝', tailsLabel: '反', tailsAction: '唱' }, { onAccelerometerChange() {}, offAccelerometerChange() {}, startAccelerometer() {}, stopAccelerometer() {} });
   vm.setProps({ show: true });
-  const faceB = vm.data.faceB;
-  assert.ok(vm.data.faceA.startsWith('data:image/svg+xml') && faceB.startsWith('data:image/svg+xml'));
+  assert.ok(!('faceA' in vm.data) && !('faceB' in vm.data), '2026-12-07 硬币画在画布上,不再过桥两张十几 KB 的 SVG 串');
   const patches = []; const base = vm.setData; vm.setData = (p) => { patches.push(p); base(p); };
   vm.setProps({ show: false }); vm.setProps({ show: true });
-  assert.ok(patches.every((p) => !('faceA' in p) && !('faceB' in p)), 'reopen with the same copy sends no face');
+  assert.ok(patches.every((p) => !('lab' in p)), 'reopen with the same copy sends no label');
   vm.setProps({ tailsAction: '跳' });
-  assert.ok(patches.some((p) => p.lab && p.lab.includes('跳') && !('faceA' in p)));
-  vm.setProps({ headsAction: '跑' });
-  const sent = patches.find((p) => 'faceA' in p);
-  assert.ok(sent && sent.faceA !== faceB && sent.faceB === faceB);
+  assert.ok(patches.some((p) => p.lab && p.lab.includes('跳')));
 });
 
 test('L02-177: time-window and silent-order clocks follow the wall clock across a background stay', () => {
@@ -240,23 +236,27 @@ test('L02-177: time-window and silent-order clocks follow the wall clock across 
     so.def.pageLifetimes.show.call(so);
     assert.equal(so.data.clock, '00:35');
     so.onGiveUp();
+    // 2026-12-07 业主:与 HTML 原型一致(kitsC)—— 认输先收尾(码压暗 + 一句 + 继续),点「继续」才交 giveup
+    assert.equal(so.triggered.length, 0);
+    assert.equal(so.data.ended, true);
+    so.onGiveUpDone();
     assert.equal(so.triggered[0][1].elapsedSeconds, 35);
     const n = ticks.length; so.def.pageLifetimes.show.call(so);
     assert.equal(ticks.length, n, 'no restart after giving up');
   } finally { Date.now = realNow; global.setInterval = realSI; global.clearInterval = realCI; }
 });
 
-test('L02-180: sort drag sends nothing for sub-pixel moves and only the offset within a row', () => {
+test('L02-180 → 2026-12-07: sort moves rows with ↑/↓ buttons only (no drag) and ignores out-of-range moves', () => {
   const vm = mount('../../pages/playkit/components/playkit-sort/index.js', {});
-  vm.setData({ rows: [{ id: 'a' }, { id: 'b' }, { id: 'c' }], dragging: -1, dragOffset: 0, picked: -1 });
-  vm._dragFrom = 0; vm._dragAt = 0; vm._dragY = 100; vm._rowH = 60; vm._moved = true;
+  vm.setData({ rows: [{ id: 'a' }, { id: 'b' }, { id: 'c' }], verdict: '' });
+  assert.equal(typeof vm.onDragMove, 'undefined', 'drag handlers are gone (owner rule: buttons, not swipes)');
   const patches = []; const base = vm.setData; vm.setData = (p) => { patches.push(p); base(p); };
-  vm.onDragMove({ touches: [{ clientY: 110 }] });
-  vm.onDragMove({ touches: [{ clientY: 110.3 }] });
-  vm.onDragMove({ touches: [{ clientY: 115 }] });
-  assert.equal(patches.length, 2);
-  assert.deepEqual(Object.keys(patches[1]), ['dragOffset']);
-  assert.equal(vm.data.dragOffset, 15);
+  vm.onMove({ currentTarget: { dataset: { i: 0, d: 'up' } } });
+  assert.equal(patches.length, 0, 'first row cannot move up');
+  vm.onMove({ currentTarget: { dataset: { i: 0, d: 'down' } } });
+  assert.deepEqual(vm.data.rows.map((r) => r.id), ['b', 'a', 'c']);
+  vm.onMove({ currentTarget: { dataset: { i: 2, d: 'up' } } });
+  assert.deepEqual(vm.data.rows.map((r) => r.id), ['b', 'c', 'a']);
 });
 
 test('L02-134: scratch reads the canvas once per measure and still reveals past the threshold', () => {
@@ -310,7 +310,8 @@ test('L02-125/144/167/183: the skin table lives in a stage-only file; kits no lo
 test('L02-136/117: cy-illus has no dead n property and sends its layers once per name', () => {
   const realSet = global.setTimeout; global.setTimeout = () => 1;
   try {
-    const vm = mount('../../pages/playkit/components/cy-illus/index.js', {}, { getStorageSync: () => '' });
+    // 2026-12-08:玩法分包的 cy-illus 副本已撤(预下载体积),这条改测规范源 pages/play/components/cy-illus(其余副本由 gen-shared-copies 逐字生成)
+    const vm = mount('../../pages/play/components/cy-illus/index.js', {}, { getStorageSync: () => '' });
     assert.equal('n' in vm.def.properties, false);
     const patches = []; const base = vm.setData; vm.setData = (p) => { patches.push(p); base(p); };
     vm.setProps({ name: 'key' });
@@ -418,20 +419,21 @@ test('L02-170: photocheck takes the camera context from the component, like obje
   assert.doesNotMatch(fs.readFileSync(path.join(__dirname, '../../pages/playkit/components/playkit-photocheck/index.wxml'), 'utf8'), /\{\{lastUrl \? 'is-filled' : ''\}\}/);
 });
 
-test('L02-030: ballshake sends nothing for ticks where the ball did not move, and hits/flash only on a hit', () => {
+// 2026-12-07 业主:与 HTML 原型一致(kitsC · games.js KIT.shake):原型没有拖尾与撞边闪光,这两个字段随之去掉
+test('L02-030: ballshake sends nothing for ticks where the ball did not move, and hits only on a hit', () => {
   const vm = mount('../../pages/playkit/components/playkit-ballshake/index.js', {});
   const attempt = { phase: 'running', lastFrame: Date.now(), startedAt: Date.now() };
   vm._attempt = attempt; vm._current = () => true;
-  vm.setData({ running: true, ball: { x: 100, y: 100 }, trail: [], hits: 0, flash: '', goal: 99 });
+  vm.setData({ running: true, ball: { x: 100, y: 100 }, hits: 0, goal: 99 });
   Object.assign(vm, { _x: 100, _y: 100, _vx: 0, _vy: 0, _gx: 0, _gy: 0, _r: 20, _w: 375, _h: 600, _hits: 0 });
   const patches = []; const base = vm.setData; vm.setData = (p) => { patches.push(p); base(p); };
   vm._step();
   assert.equal(patches.length, 0, 'still ball: no setData');
   vm._vx = 5; vm._step();
-  assert.deepEqual(Object.keys(patches[0]).sort(), ['ball', 'trail']);
+  assert.deepEqual(Object.keys(patches[0]).sort(), ['ball']);
   vm._x = 10; vm._vx = -5; vm._step();
-  assert.deepEqual(Object.keys(patches[1]).sort(), ['ball', 'flash', 'hits', 'trail']);
-  assert.equal(patches[1].flash, 'left');
+  assert.deepEqual(Object.keys(patches[1]).sort(), ['ball', 'hits']);
+  assert.equal(patches[1].hits, 1);
 });
 
 test('L02-156: the daily-sign poster layout engine lives in utils/dailysign-poster.js; the component only requires it', () => {

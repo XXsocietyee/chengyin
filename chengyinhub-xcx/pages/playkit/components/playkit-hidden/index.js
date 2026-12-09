@@ -10,7 +10,8 @@
 // 让商家调半径等于让他调难度,而他没有手感依据。
 
 const reducedMotionBehavior = require('../../../../behaviors/reduced-motion.js');
-const motion = require('../../../../utils/motion.js');
+const gkInline = require('../../utils/gk-inline.js');
+const gkResult = require('../../utils/gk-result.js');
 
 /** 触点 → 相对底图的百分比坐标。用百分比不用像素:不同机型图的显示尺寸不一样,
  *  报像素过去服务端还得知道客户端画多大,那是把判定条件交给客户端。 */
@@ -22,18 +23,33 @@ function toPercent(touchX, touchY, rect) {
   return { x: Number(x.toFixed(2)), y: Number(y.toFixed(2)) };
 }
 
-/** 台面里按底图原比例收一个不裁的画框,给百分比(台面开场有缩放动画,量出来的像素会变,比例不会)。 */
-function containFrame(box, img) {
-  if (!box || !(box.width > 0) || !(box.height > 0) || !img || !(img.width > 0) || !(img.height > 0)) return '';
-  const s = Math.min(box.width / img.width, box.height / img.height);
-  const w = (img.width * s / box.width) * 100;
-  const h = (img.height * s / box.height) * 100;
-  const pct = (v) => Number(v.toFixed(3));
-  return 'left:' + pct((100 - w) / 2) + '%;top:' + pct((100 - h) / 2) + '%;width:' + pct(w) + '%;height:' + pct(h) + '%;';
+/* 原型 KIT.hidden:没中的那一圈,点下去 700ms 整圈收走(setTimeout(() => ring.remove(), 700),不淡出)。
+   线上要等服务端回执才知道中没中,所以钟从点下去那一刻算:回执来得早就等满 700ms,来得晚就立刻收。 */
+const RING_DROP_MS = 700;
+function ringDropDelay(tapAt, now) {
+  const waited = Number(now) - Number(tapAt);
+  if (!Number.isFinite(waited) || waited < 0) return RING_DROP_MS;
+  return Math.max(0, RING_DROP_MS - waited);
 }
 
+/** 画框取照片自己的比例(2026-12-09 主车道拍板):照片铺满画框、不裁、不留边。
+ *  横图 → 框变矮;竖过原型 3:4 的图 → 高度封顶在原型框高(宽的 133.333%),框收窄居中。
+ *  padding-bottom 的百分比按父宽算,所以封顶时 padding 固定 133.333%,只收 width。
+ *  点位仍量整张图(框 = 图),与编辑页同一把尺。 */
+const FRAME_MAX_RATIO = 4 / 3;
+function sceneBox(img) {
+  if (!img || !(img.width > 0) || !(img.height > 0)) return '';
+  const ratio = img.height / img.width;
+  const pct = (v) => Number(v.toFixed(3));
+  if (ratio <= FRAME_MAX_RATIO) return 'width:100%;padding-bottom:' + pct(ratio * 100) + '%;';
+  return 'width:' + pct(FRAME_MAX_RATIO / ratio * 100) + '%;padding-bottom:' + pct(FRAME_MAX_RATIO * 100) + '%;';
+}
+
+/** 原型 gameApi:判对 = 彩色抖点波(台面 ring(false)),判错 = 红波(台面 nudge());波由台面画,这里只报一声 */
+function stageWave(comp, bad) { gkResult.judge(comp, bad); }
+
 Component({
-  behaviors: [reducedMotionBehavior],
+  behaviors: [reducedMotionBehavior, gkInline],
   properties: {
     show: { type: Boolean, value: false },
     title: { type: String, value: '' },
@@ -45,33 +61,32 @@ Component({
     used: { type: Number, value: 0 },  // L02-005
     failureSeq: { type: Number, value: 0 },
   },
-  data: { hits: [], foundCount: 0, frame: '', submitting: false },
+  data: { rings: [], foundCount: 0, scene: '', submitting: false, won: false, gres: null },
+  lifetimes: { detached() { gkResult.clearTimers(this); this._clearRingTimers(); } },
   observers: {
     failureSeq: function (value) {
       if (!value || !this.data.submitting) return;
+      this._dropPending();
       this.setData({ submitting: false });
     },
     'show, targets': function (show) {
       if (!show) { this._begun = false; this._served = null; if (this.data.submitting) this.setData({ submitting: false }); return; }
       /* 编辑页试玩没有服务端:命中由作者本机按自己的配置判,写回 targets(found + 点的位置)。
-         带着这样的 target 就照它画点、计数,不重开一局;全找到由台面判赢。正式游玩下发的 targets 不带这些字段。 */
+         带着这样的 target 就照它画绿圈、计数,不重开一局;全找到就是「找到了」。正式游玩下发的 targets 不带这些字段。 */
       const found = (this.data.targets || []).filter(t => t && t.found && Number.isFinite(t.x) && Number.isFinite(t.y));
       if (found.length) {
-        const hits = found.map(t => ({ id: t.id, x: t.x, y: t.y }));
-        this.setData({ hits, foundCount: hits.length, submitting: false });
-        motion.haptic({ reducedMotion: this.data.reducedMotion, type: 'medium' });
-        const stage = this.selectComponent('#cy-play-stage');
-        if (hits.length >= this.data.total && stage) stage.win('全找到了');
+        const rings = found.map(t => ({ id: 'f' + t.id, x: t.x, y: t.y, ok: true }));
+        this.setData({ rings, foundCount: rings.length, submitting: false });
+        if (rings.length >= this.data.total) this._win();
         return;
       }
-      // L02-005
       const served = (this.data.targets || []).filter(t => t && t.found).length;
       const before = this._served;
       this._served = served;
-      const stage = this.selectComponent('#cy-play-stage');
       if (!this._begun) {
         this._begun = true;
-        this.setData({ hits: [], foundCount: served, submitting: false });
+        this.setData({ rings: [], foundCount: served, submitting: false, won: false, gres: null });
+        const stage = this.selectComponent('#cy-play-stage');
         if (stage) stage.begin();
         this._fitFrame();
         return;
@@ -80,14 +95,14 @@ Component({
         if (this.data.submitting) this.setData({ submitting: false });
         return;
       }
+      // 找到了一个:刚点的那一圈转绿留下
+      this._keepPending();
       this.setData({ foundCount: served, submitting: false });
       if (before != null && served > before) {
-        motion.haptic({ reducedMotion: this.data.reducedMotion, type: 'medium' });
-        if (served >= this.data.total && stage) stage.win('全找到了');
+        if (served >= this.data.total) { this._win(); stageWave(this, false); }
       }
     },
     used(value) {
-      // L02-005
       const now = Number(value) || 0;
       const seen = this._seenUsed;
       this._seenUsed = now;
@@ -95,51 +110,84 @@ Component({
         if (this.data.submitting && this.data.show) this.setData({ submitting: false });
         return;
       }
+      // 没点中(服务端记了一次失手):那一圈散掉。原型第三次没中才给提示 —— 提示是演示内容,正式玩法不编位置提示,只轻震一下
+      this._dropPending();
       if (this.data.submitting) this.setData({ submitting: false });
-      const stage = this.selectComponent('#cy-play-stage');
-      if (stage && stage.nudge) stage.nudge();
     },
-    imageUrl() { this._imgSize = null; this.setData({ frame: '' }); },
+    imageUrl() { this._imgSize = null; this.setData({ scene: '' }); },
   },
   methods: {
     _toPercent: toPercent,      // 纯算法出口,供单测
-    _containFrame: containFrame,
+    _sceneBox: sceneBox,
+    _ringDropDelay: ringDropDelay,
     onImgLoad(e) {
       const d = (e && e.detail) || {};
       this._imgSize = d.width > 0 && d.height > 0 ? { width: d.width, height: d.height } : null;
       this._fitFrame();
     },
     _fitFrame() {
-      if (!this._imgSize) return;
-      wx.createSelectorQuery().in(this).select('.hd__scene').boundingClientRect((rect) => {
-        const frame = containFrame(rect, this._imgSize);
-        if (frame && frame !== this.data.frame) this.setData({ frame });
-      }).exec();
+      const scene = sceneBox(this._imgSize);
+      if (scene && scene !== this.data.scene) this.setData({ scene });
+    },
+    _win() {
+      if (this.data.won) return;
+      this.setData({ won: true });
+      gkResult.ok(this, '找到了', { silent: true });
+    },
+    _clearRingTimers() { (this._ringTimers || []).forEach(clearTimeout); this._ringTimers = []; },
+    /** 新圈先以 1.8 倍、全透明挂上,下一帧再缩回(原型 ringIn)。减动效不走这一下。 */
+    _armRing(id) {
+      const fire = () => {
+        const rings = this.data.rings || [];
+        if (!rings.some((r) => r.id === id && r.pop)) return;
+        this.setData({ rings: rings.map((r) => (r.id === id ? Object.assign({}, r, { pop: false }) : r)) });
+      };
+      if (wx.nextTick) wx.nextTick(fire);
+      else setTimeout(fire, 16);
+    },
+    /** 等判的那一圈 → 转绿留下 */
+    _keepPending() {
+      const id = this._pendingRing; this._pendingRing = null;
+      if (!id) return;
+      this.setData({ rings: (this.data.rings || []).map(r => r.id === id ? Object.assign({}, r, { ok: true }) : r) });
+    },
+    /** 等判的那一圈 → 点下去满 700ms 整圈收走(原型 setTimeout(() => ring.remove(), 700),不淡出) */
+    _dropPending() {
+      const id = this._pendingRing; this._pendingRing = null;
+      if (!id) return;
+      this._ringTimers = this._ringTimers || [];
+      this._ringTimers.push(setTimeout(() => {
+        this.setData({ rings: (this.data.rings || []).filter(r => r.id !== id) });
+      }, ringDropDelay(this._pendingAt, Date.now())));
     },
 
     onTapScene(e) {
-      if (this.data.submitting) return;
+      if (this.data.submitting || this.data.won) return;
       const q = wx.createSelectorQuery().in(this);
       q.select('.hd__frame').boundingClientRect((rect) => {
         if (this.data.submitting) return;
         const t = (e.touches && e.touches[0]) || e.detail || {};
         const p = toPercent(t.clientX != null ? t.clientX : t.x,
                             t.clientY != null ? t.clientY : t.y, rect);
-        /* 量不到图的位置(组件还没布局完)时,这一下点击是废的。
-           以前这里直接 return:玩家连点几下没有任何反应,会以为图是死的。
-           现在抖一下 —— 「我收到了,但这一下不算」,而不是什么都不发生。 */
+        /* 量不到图的位置(组件还没布局完)或点在图外的留白:这一下不算,轻震一下表示「收到了,但不算」 */
         if (!p) {
-          const stage = this.selectComponent('#cy-play-stage');
-          if (stage && stage.nudge) stage.nudge();
           return;
         }
-        this.setData({ submitting: true });
-        // 命中与否由服务端判 —— 坐标就是这个玩法的答案
+        this._seq = (this._seq || 0) + 1;
+        const id = 'r' + this._seq;
+        this._pendingRing = id;
+        this._pendingAt = Date.now();
+        const pop = !this.data.reducedMotion;
+        const ring = { id, x: p.x, y: p.y, ok: false };
+        if (pop) ring.pop = true;
+        this.setData({ submitting: true, rings: (this.data.rings || []).concat([ring]) });
+        if (pop) this._armRing(id);
         this.triggerEvent('submit', p);
       }).exec();
     },
 
     onVerdict(e) { this.triggerEvent('verdict', e.detail); },
+    // 「继续」与退出同一个出口:宿主收起玩法
     onClose() { this.triggerEvent('close'); },
   },
 });

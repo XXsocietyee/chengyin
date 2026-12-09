@@ -1,7 +1,5 @@
 'use strict';
 
-const motion = require('../../../utils/motion.js');
-
 function cooldownSecondsFor(opts) {
   const o = opts || {};
   const explicit = Number(o.mistakeCooldownSec);
@@ -23,7 +21,7 @@ function clearCooldown(comp) {
 function startCooldown(comp, seconds) {
   if (!comp) return 0;
   clearCooldown(comp);
-  motion.haptic({ reducedMotion: comp.data && comp.data.reducedMotion, type: 'light' });
+  /* 2026-12-08:这里不再震。原型判错只有 games.js:77 的 vibrate(60) 一下,由 gk-result.js hapticBad 给;冷却条再补一下轻的就成了两下。 */
   const total = Math.max(0, Math.min(30, Math.floor(Number(seconds) || 0)));
   if (total <= 0) {
     if (comp.data && comp.data.cooldownLeft) comp.setData({ cooldownLeft: 0, cooldownPct: 0 });

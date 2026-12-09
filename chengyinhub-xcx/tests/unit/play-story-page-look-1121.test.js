@@ -28,7 +28,7 @@ test('故事流画布不再画场景光:没有斜光束 / 整屏光晕 / 散景'
 
 test('章节故事流根节点:没有整屏光带类,底色走本路线配色', () => {
   const wxml = strip2(read('pages/play/index.wxml'))
-  const open = wxml.match(/<view class="chfull [^"]*" wx:if="\{\{chapterFull\}\}"/)
+  const open = wxml.match(/<view class="chfull [^"]*"(?: style="[^"]*")? wx:if="\{\{chapterFull\}\}"/)   // 2026-12-07 parity2:业主「必须和 HTML 原型一模一样」:根节点多了原型 World 背景图 style
   assert.ok(open, '找到 chfull 根节点')
   assert.ok(!/sheen|sweep|beam|light-band|lightband|stage-light/.test(open[0]), '根节点不挂光带类')
   assert.match(open[0], /\{\{chapter\.atmosphereClass\}\}/, '每条路线都铺自己的章节 / 主题配色')

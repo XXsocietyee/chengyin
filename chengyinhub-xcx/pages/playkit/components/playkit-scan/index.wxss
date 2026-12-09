@@ -1,123 +1,106 @@
 @import "/pages/playkit/style/play-surface.wxss";
+@import "/pages/playkit/style/gk-kit.wxss";
 
-/* cy-playkit-scan · 扫码参与(原型真源:模板编辑页 v2 · 编辑页 PV.scan)
- * ⚠️ 那份预览跑的是 .pvscreen 375×812 的真尺寸,所以 1px = 2rpx 照旧。
- * 整段是玩法道具色,ds-ok。
+/* cy-playkit-scan · 扫码参与
+ * 2026-12-07 kitsC:逐值照 HTML 原型 games.css .scan2 / .scan2__qr.qr / .scan2__line。px → rpx ×1.923。
+ * 2026-12-08 kitsB:普通三档的外框 = gk-kit.wxss 的 .gk(眉题 12.5px / 题目 18px·700 / 按钮行 / 结果行,gameskin.css 52-53)。
+ *   内嵌:台面已经是那张卡(gk-frame.wxss .gk-card),这里不再有第二层内距 / 底 / 投影;整屏:原型 .gk--full。
+ *   显形档的根仍是 .g-col(整屏相机 / 旁路块,ar/ 不动)。字色只读 --gk-*。
  */
-.sc { color: var(--ink); }
-/* ⚠️ 取景框那圈 0 0 0 2000rpx 的压暗会盖在**同层**的其他元素上(小程序的合成顺序
-   和浏览器不同,浏览器里后画的兄弟节点在上面)。所以框外的东西都要单独抬一层,
-   否则白气泡会被压成灰的 —— 截图并排看才发现的。 */
-.sc__q, .sc__bub, .sc__sub, .sc__pic { position: relative; z-index: 1; }
-.sc__q {
-  font-size: var(--cy-type-card-title);
-  font-weight: 700;
-  line-height: 1.45;
+.sc { color: var(--gk-ink, var(--ink)); }
+.g-col.sc { align-items: stretch; text-align: left; }
+.gk.sc {
+  padding: var(--pk-col-pad, var(--pk-top, 208rpx) 44rpx calc(80rpx + env(safe-area-inset-bottom)));   /* ds-ok 内嵌 0(卡的内距在台面);整屏 = 原型 .gk--full 104px 22px 40px */
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
 }
-.sc__wrap {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 36rpx;                               /* ds-ok 原型 .pv-scanwrap 18px */
-}
-.sc__frame {
-  position: relative;
-  flex: none;                               /* 不加的话会被这一列拉长,方框变成竖条 */
-  width: 424rpx;                            /* ds-ok 原型 .pv-scan 212px */
-  height: 424rpx;
-  border-radius: 40rpx;                     /* ds-ok 原型 20px */
-  background: #0C0C10;                      /* ds-ok */
-  /* 第二层是把框外整块压暗 —— 「洞」是靠外面暗下去看出来的,不是靠画一条边 */
-  box-shadow: inset 0 0 0 2rpx rgba(255, 255, 255, .07), 0 0 0 2000rpx rgba(0, 0, 0, .35);  /* ds-ok 取景框与扫描线,逐值照原型 */
-  overflow: hidden;
-}
-.sc__c {
+/* 内嵌收起那一下的绿圈(原型 gkFlash):圈的是整张卡,所以往外让出台面卡的内距;只过渡 opacity。整屏不画(--gkb-ic 只在内嵌给) */
+.gk.sc.gk--flash { box-shadow: none; }
+.gk.sc::after {
+  content: "";
+  display: var(--gkb-ic, none);
   position: absolute;
-  width: 60rpx; height: 60rpx;              /* ds-ok 原型 30px */
-  border: 5rpx solid #FFFFFF;               /* ds-ok 原型 2.5px */
-  border-radius: 6rpx;                      /* ds-ok 原型 3px */
-  opacity: .95;
+  left: -35rpx; right: -35rpx; top: -38rpx; bottom: -38rpx;   /* ds-ok 台面卡内距 38rpx 35rpx(gk-frame.wxss) */
+  border-radius: var(--gk-r);
+  box-shadow: 0 0 0 6rpx rgba(52, 199, 89, .9), 0 0 77rpx rgba(52, 199, 89, .55);   /* ds-ok 原型 gkFlash 峰值 3px / 40px */
+  opacity: 0;
+  transition: opacity .68s ease-out;
+  pointer-events: none;
 }
-.sc__c--tl { left: 24rpx; top: 24rpx; border-right: 0; border-bottom: 0; }
-.sc__c--tr { right: 24rpx; top: 24rpx; border-left: 0; border-bottom: 0; }
-.sc__c--bl { left: 24rpx; bottom: 24rpx; border-right: 0; border-top: 0; }
-.sc__c--br { right: 24rpx; bottom: 24rpx; border-left: 0; border-top: 0; }
-/* 原型动的是 top(布局属性,每帧 layout)。这里换成位移,行程与它一致:
-   28rpx 起,走到 392rpx —— 落点和原型的 calc(100% - 16px) 同一条线上。 */
-.sc__line {
-  position: absolute;
-  left: 24rpx; right: 24rpx; top: 28rpx;    /* ds-ok 原型 12px / 14px */
-  height: 4rpx;                             /* ds-ok 原型 2px */
-  border-radius: 4rpx;  /* ds-ok 取景框与扫描线,逐值照原型 */
-  opacity: .75;
-  background: linear-gradient(90deg, transparent, #FFFFFF, transparent);  /* ds-ok 取景框与扫描线,逐值照原型 */
-  animation: sc-scan 2.1s cubic-bezier(.5, 0, .5, 1) infinite;
-}
-@keyframes sc-scan {
-  0%   { transform: translateY(0); }
-  50%  { transform: translateY(364rpx); }
-  100% { transform: translateY(0); }
-}
-/* 关掉动效之后线停在中间:线不见了的话,这个框就真成了一张静态图 */
-.sc__frame--reduced .sc__line { animation: none; transform: translateY(182rpx); }
+.gk.sc.gk--flash::after { opacity: 1; transition: opacity .22s ease-out; }
+.gk--reduced.sc::after { display: none; }
+.sc__q, .sc__bub, .sc__sub, .sc__pic, .sc__reply { position: relative; z-index: 1; }
+/* 眉题 / 题目的版式在 gk-kit.wxss(.gk__k / .gk__t),这里只定字号档 */
+.sc__k { font-size: var(--cy-type-label); }             /* 原型 .gk__k 12.5px */
+.sc__q { font-size: var(--cy-type-section-title); }     /* 原型 .gk__t 18px */
+.sc__wrap { display: flex; flex-direction: column; align-items: stretch; }
+.sc__wrap.gres { align-items: center; }
+/* 取景框(.scan2):220px 见方,24px 圆角,上下 16px,居中;底 = 控件底(gameskin.css .gk .scan2 → --gk-tile) */
+.sc__frame { position: relative; flex: none; width: 423rpx; height: 423rpx; margin: calc(31rpx - var(--gkb-tmb, 0rpx)) auto 0; border-radius: 46rpx; overflow: hidden; background: var(--gk-tile); } /* ds-ok 原型 .scan2 220px / 上下 16px / 圆角 24px(各外观同值);原型块布局里上距与题目下距折叠、下距并进按钮行的 18px,这里只留折叠后的值 */
+/* 二维码(.scan2__qr.qr):inset 40px,白底圆角 10px,托一层影 */
+.sc__qr { position: absolute; left: 77rpx; top: 77rpx; right: 77rpx; bottom: 77rpx; border-radius: 19rpx; /* ds-ok 原型圆角 10px */
+  background-size: 100% 100%; background-repeat: no-repeat; box-shadow: 0 12rpx 35rpx rgba(0, 0, 0, .25); } /* ds-ok 原型 40px / 10px 与卡影 */
+/* 扫描线(.scan2__line):2px 强调色带光晕,平时不见;扫中后 1.2s 从框顶扫到框底(原型动 top,这里换成位移) */
+.sc__line { position: absolute; left: 0; right: 0; top: 0; z-index: 1; height: 4rpx; opacity: 0;
+  background: var(--gk-hi, var(--ink)); box-shadow: 0 0 31rpx var(--gk-hi, var(--ink)); } /* ds-ok 原型 2px / 16px 光晕 */
+.sc__frame--go .sc__line { opacity: 1; transform: translateY(423rpx); transition: transform 1.2s ease-in-out; } /* ds-ok 原型 scanL 1.2s */
+/* 关掉动效:线不扫,停在中间亮着 */
+.sc__frame--reduced.sc__frame--go .sc__line { transition: none; transform: translateY(211rpx); }
+/* 扫一扫(原型 .acts > .sbtn2.pri.w):上留 18px,通栏胶囊 50px,14px/700;光晕 / 圆角按外观(星尘才有白光晕),压暗时收掉光晕 */
+.sc__acts { margin-top: 35rpx; }                        /* ds-ok 原型 .gk .acts 18px */
+.sc .sbtn2.pri { border-radius: var(--gk-btn-r, var(--cy-radius-pill)); box-shadow: var(--gk-sel-sh, none); }
+.sc .sbtn2--off { box-shadow: none; }
+.sc__press { opacity: .88; }
+/* C1 那一句:按钮下一行小字 */
+.sc__sub { margin-top: 19rpx; font-size: var(--cy-type-label); line-height: 1.5; color: var(--gk-mute, var(--sub)); text-align: center; }
+/* 回执(原型 .gres.ok):56px 点阵勾(.gmark--d 4px 0 10px)+ 15px/500 那句话,居中;版式在 gk-kit.wxss(.gres / .gres__t) */
+.sc__mark { margin: 8rpx 0 19rpx; }                     /* ds-ok 原型 .gmark--d 4px 0 10px */
+.sc__reply { color: var(--gk-ink, var(--ink)); }
+/* 收起(原型 .gk.gk-won):只留眉题、「扫码」、回执。按类名收;「扫码」自己不带外距(原型里与上下折叠) */
+.gk.sc.gk--won > .sc__q { display: none; }
+.gk.sc .gk-won__a { margin: 0; }
 
-/* 回的那条是**给玩家的话**,所以是白底黑字的气泡,不是这一屏的界面色 */
+/* 商家的语音:白底黑字的气泡(三种回复长一个样的话,「回什么」这个选择就白设了) */
 .sc__bub {
   max-width: 86%;
   padding: 22rpx 28rpx;                     /* ds-ok 原型 .pv-bub 11px 14px */
-  border-radius: 28rpx;                     /* ds-ok 原型 14px */
-  background: #FFFFFF;                      /* ds-ok */
-  color: #000000;                           /* ds-ok */
+  border-radius: var(--gk-r);
+  background: var(--gk-card);
+  color: var(--gk-ink);
   font-size: var(--cy-type-body);
   line-height: 1.6;
   text-align: center;
 }
-/* 语音条:三种回复长一个样的话,「回什么」这个选择就白设了 */
 .sc__bub--voice {
   display: flex;
   align-items: center;
   gap: 18rpx;                               /* ds-ok 原型 9px */
   width: 344rpx;                            /* ds-ok 原型 172px */
+  margin: 0 auto 12rpx;
   box-sizing: border-box;
 }
-.sc__press { opacity: .88; }
 .sc__play {
   flex: none;
   width: 0; height: 0;
-  border-left: 22rpx solid #000000;         /* ds-ok 原型 11px */
+  border-left: 22rpx solid var(--gk-ink);   /* ds-ok 原型 11px，跟气泡字同色 */
   border-top: 14rpx solid transparent;
   border-bottom: 14rpx solid transparent;
 }
 .sc__bub--playing .sc__play {
   width: 18rpx; height: 22rpx;
   border: 0;
-  background: #000000;                      /* ds-ok 播放中改成暂停条,必须跟气泡黑字同色 */
-  box-shadow: inset 6rpx 0 0 #FFFFFF, inset -6rpx 0 0 #FFFFFF; /* ds-ok */
+  background: var(--gk-ink);                /* ds-ok 播放中改成暂停条,必须跟气泡字同色 */
+  box-shadow: inset 6rpx 0 0 var(--gk-card), inset -6rpx 0 0 var(--gk-card);
 }
 .sc__wave { flex: 1; display: flex; align-items: center; gap: 6rpx; }
-.sc__wave-b { width: 6rpx; border-radius: 4rpx; background: #000000; opacity: .55; }  /* ds-ok */
+.sc__wave-b { width: 6rpx; border-radius: 4rpx; background: var(--gk-ink); opacity: .55; } /* ds-ok 波形条 2px,跟气泡字同色 */
 .sc__sec { flex: none; font-size: var(--cy-type-label); opacity: .6; }     /* ds-ok 原型 12px */
-.sc__sub {
-  margin-top: 12rpx;                        /* ds-ok 原型 .pv-sub 6px */
-  font-size: var(--cy-type-label);
-  color: #8E8E98;                           /* ds-ok */
-  text-align: center;
-}
 .sc__pic {
   width: 100%;
   height: 300rpx;                           /* ds-ok 原型 .pv-img 150px(scan 那处行内改的) */
+  margin-bottom: 12rpx;
   border-radius: 24rpx;                     /* ds-ok 原型 12px */
-}
-/* 商家还没传图时画的是「这儿有一张图」,不是假装某张图 */
-.sc__pic--empty {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: repeating-linear-gradient(135deg, #17171C 0 20rpx, #1D1D23 20rpx 40rpx);  /* ds-ok */
-  color: #5C5C66;                           /* ds-ok */
-  font-size: var(--cy-type-label);
 }
 
 /* —— 显形(OVERLAY,AR 契约 §2.2)——
@@ -231,15 +214,15 @@
   align-items: center;
   justify-content: center;
   padding: 0 40rpx;                         /* ds-ok */
-  border-radius: 44rpx;                     /* ds-ok */
-  background: #FFFFFF;                      /* ds-ok */
-  color: #101014;                           /* ds-ok */
+  border-radius: var(--gk-btn-r, var(--gk-r));
+  background: var(--gk-hi);
+  color: var(--gk-on);                      /* ds-ok 原型 .sbtn2.pri */
   font-size: var(--cy-type-body);
   font-weight: 600;
 }
 .sc__act--ghost {
   background: transparent;
-  color: #FFFFFF;                           /* ds-ok */
+  color: #FFFFFF;                           /* ds-ok 相机失败面板是纯黑,字必须白 */
   border: 2rpx solid rgba(255, 255, 255, .35);  /* ds-ok */
 }
 
@@ -286,4 +269,4 @@
 }
 
 /* 内嵌档(2026-10-30 所有玩法都内嵌):整屏取景收成故事流里的一块圆角取景框;真 AR 不接管(见 _refreshAr)。 */
-.sc--embed .sc__cam { position: relative; left: auto; top: auto; right: auto; bottom: auto; height: 880rpx; border-radius: var(--cy-radius-lg); }
+.sc--embed .sc__cam { position: relative; left: auto; top: auto; right: auto; bottom: auto; height: 880rpx; border-radius: var(--gk-r, var(--cy-radius-lg)); }

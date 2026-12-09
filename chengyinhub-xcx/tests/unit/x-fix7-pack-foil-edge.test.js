@@ -33,8 +33,9 @@ function decodePngAlpha(buf) {
   return { w, h, alpha: (x, y) => out[y * stride + x * 4 + 3] }
 }
 
+// 2026-12-07 parity2:包体积棘轮超了,业主「图片走 OSS、不进包」—— 这张图挪到仓库 assets/xfer-20261207/play/(上传 OSS 后由 OSS 地址加载)
 test('pack-foil.png 没有半透明毛边像素，且尺寸仍是 330×577', () => {
-  const img = decodePngAlpha(fs.readFileSync(path.join(__dirname, '../../pages/play/assets/pack-foil.png')))
+  const img = decodePngAlpha(fs.readFileSync(path.join(__dirname, '../../../assets/xfer-20261207/play/pack-foil.png')))
   assert.deepEqual([img.w, img.h], [330, 577])
   let fringe = 0
   for (let y = 0; y < img.h; y++) for (let x = 0; x < img.w; x++) { const a = img.alpha(x, y); if (a > 0 && a < 200) fringe++ }

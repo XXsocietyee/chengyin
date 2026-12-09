@@ -263,6 +263,9 @@ Page({
   done() { this._leave(); },
   // 结算可由分享 / 卡片直接打开(页栈只有本页):没有上一页时回票夹,不留死胡同(同 play 的 goBackDetail)
   _leave() {
+    if (this._leaving) return;   // audit AU-B4:连点「完成」/ 返回只退一页
+    this._leaving = true;
+    setTimeout(() => { this._leaving = false; }, 800);
     if (getCurrentPages().length > 1) wx.navigateBack({ delta: 1 });
     else wx.reLaunch({ url: ticketWalletUrl((this.data.report && this.data.report.topicId) || this._query.topicId) });
   },

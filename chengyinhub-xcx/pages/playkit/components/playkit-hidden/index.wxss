@@ -1,96 +1,46 @@
 @import "/pages/playkit/style/play-surface.wxss";
+@import "/pages/playkit/style/gk-kit.wxss";
 
-/* cy-playkit-hidden · 找东西(原型真源:模板编辑页 v2 · playkit hidden) */
-.hd { color: var(--ink); height: var(--pk-card-h, auto); }
-.hd__q {
-  font-size: var(--cy-type-sheet-title);
-  font-weight: 800;
-  line-height: 1.35;
-}
+/* cy-playkit-hidden · 找东西(原型 games.css .hd / .hd__img / .hd__ring) */
 .hd__scene {
   position: relative;
+  flex: none;
   width: 100%;
-  flex: 1 1 0;                            /* 原型 .scene 是撑开的,不是定高 */
-  /* 内嵌(故事流 / 编辑页试玩)时 --pk-card-h 是 auto,flex 撑不开,图区塌成 0 高 —— 试玩里只剩标题和清单、
-     一张图都看不到(2026-11-21 lead 走查)。给一个最小高;整屏时台面定高,flex 照旧撑满。 */
-  min-height: 720rpx;                     /* ds-ok 一张 3:4 场景图在内嵌宽度下看得清热区的高度 */
-  border-radius: 36rpx;                   /* ds-ok 原型 18px */
+  height: 0;
+  margin: 0 auto;                          /* 竖图封顶时框收窄居中 */
+  padding-bottom: 133.333%;              /* 原型 .hd__img aspect-ratio 3/4;图载入后行内样式改成照片自己的比例 */
+  border-radius: 35rpx;                   /* ds-ok 原型 .hd 18px */
   overflow: hidden;
-  background: #0D0D10;                      /* ds-ok 底图没加载出来时的画布底 */
+  background: var(--gk-tile);
 }
-.hd__frame { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
-.hd__img { width: 100%; height: 100%; }
-/* 点下去先有回应,不等服务端。判定要一个来回,中间这段没反馈的话
-   人会以为没点着,于是连点 —— 那会把一次判定变成好几次。 */
-.hd__scene--press { opacity: .94; }
-/* 坐标已送服务端判定、等回包期间不再收点:按下态保持到回包,看得见「这一下在判」,与 aria-busy 同源 */
-.hd__scene--busy { opacity: .94; }
-.hd__dot {
-  position: absolute;
-  width: 28rpx; height: 28rpx;            /* ds-ok 原型 .hit-dot 14px */
-  margin: -14rpx 0 0 -14rpx;
-  border-radius: 50%;
-  background: var(--cy-color-status-success);
-}
-/* 点中的那一下要有一圈扩出去的环(原型 .hit,64px)。
-   只留一个点的话,点中和没点中在屏上的差别只有颜色,手指还压着看不见。 */
-.hd__dot::after {
-  content: '';
-  position: absolute;
-  left: 50%; top: 50%;
-  width: 128rpx; height: 128rpx;          /* ds-ok 原型 .hit 64px */
-  margin: -64rpx 0 0 -64rpx;
-  border-radius: 50%;
-  border: 4rpx solid var(--cy-color-status-success);           /* ds-ok 原型 2px;找中 = 过,恒为成功绿 */
-  animation: hd-ring .18s ease-out forwards;
-}
-@keyframes hd-ring {
-  from { transform: scale(.6); opacity: 1; }
-  to   { transform: scale(1);  opacity: 0; }
-}
-.hd--reduced .hd__dot::after { animation: none; opacity: 0; }
-.hd__chips { display: flex; flex-wrap: wrap; gap: 14rpx; }   /* ds-ok 原型 7px,左对齐不居中 */
-.hd__prog { font-size: var(--cy-type-label); color: var(--sub); text-align: center; }   /* ds-ok 原型 13px */
-.hd__chip {
-  padding: 14rpx 22rpx;                   /* ds-ok 原型 .chip 7px 11px */
-  border-radius: 26rpx;                   /* ds-ok 原型 13px:比胶囊方一点,它是标签不是按钮 */
-  border: 2rpx solid transparent;
-  background: var(--soft);
-  font-size: var(--cy-type-label);
-  font-weight: 500;
-  color: var(--sub);
-}
-.hd__chip.is-found {
-  color: var(--ink);
-  border-color: var(--cy-color-status-success);
-}
+.hd__scene--busy { pointer-events: none; }   /* 等服务端判这一下的时候不再接第二下;样子不变(原型没有「等待」的样子,起的那一圈就是反馈) */
+.hd__scene--press { opacity: 1; }   /* 原型图面按下没有反馈(.hd 不在 LIQ_PRESS 里),点哪儿起一圈就是反馈 */
+.hd__frame { position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: hidden; }
+.hd__img { display: block; width: 100%; height: 100%; }
 
-/* 落点是「刚按下去那一下冒出来的」,不是本来就画在图上 —— 原型 dotin .18s */
-.hd__dot { animation: hd-dot .18s cubic-bezier(.2, .8, .2, 1); }
-/* 原型用 translate(-50%,-50%) 定心,我们这颗点是用负 margin 定心的,
-   所以这里只写 scale —— 照抄那两个 translate 会把点挪走半个身位。 */
-@keyframes hd-dot {
-  from { transform: scale(.4); }
-  to   { transform: scale(1); }
+/* 点哪儿起一圈:56px 白圈,从 1.8 倍缩回(原型 ringIn .5s,用 transform / opacity,不加关键帧);
+   没中:点下去 0.7s 整圈直接收走,不淡(原型 setTimeout(() => ring.remove(), 700));
+   中了:白圈换 3px 绿圈 + 圈外压暗,0.6s 过渡过去(原型 .hd__ring.ok transition:box-shadow .6s)。 */
+.hd__ring {
+  position: absolute;
+  width: 108rpx; height: 108rpx;          /* ds-ok 原型 56px */
+  margin: -54rpx 0 0 -54rpx;
+  border-radius: 50%;
+  box-shadow: 0 0 0 4rpx rgba(255, 255, 255, .9), 0 0 0 1921rpx rgba(0, 0, 0, 0);   /* ds-ok 原型 2px 白 .9 / 999px 透 */
+  pointer-events: none;
+  opacity: 1;
+  transform: scale(1);
+  transition: transform .5s ease, opacity .5s ease;
 }
-.hd--reduced .hd__dot { animation: none; }
+.hd__ring--pop { opacity: 0; transform: scale(1.8); }
+.hd__ring--ok { box-shadow: 0 0 0 6rpx var(--cy-color-status-success), 0 0 0 1921rpx rgba(0, 0, 0, .45); transition: transform .5s ease, opacity .5s ease, box-shadow .6s ease; }   /* ds-ok 原型 3px 绿 + 压暗 .45;过恒为成功绿(2026-11-24 主人规则) */
+.hd--reduced .hd__ring { transition: none; }
+.hd--reduced .hd__ring--pop { opacity: 1; transform: none; }
 
-/* 没有图时的占位:一个画框 + 一句话。与猜图那屏同一套读法。 */
-.hd__ph {
-  position: absolute; left: 0; right: 0; top: 0; bottom: 0;
-  display: flex; flex-direction: column; align-items: center; justify-content: center;
-  gap: var(--cy-space-3);
-  background: rgba(255, 255, 255, .04);      /* ds-ok 深色场地上的极淡填充 */
-}
-.hd__ph-frame {
-  position: relative; width: 160rpx; height: 128rpx;
-  border: 4rpx solid rgba(255, 255, 255, .28); border-radius: 16rpx; overflow: hidden;  /* ds-ok 场景图上的描边与占位,逐值照原型 */
-}
-.hd__ph-sun {
-  position: absolute; left: 28rpx; top: 24rpx; width: 30rpx; height: 30rpx;
-  border-radius: 50%; background: rgba(255, 255, 255, .28);  /* ds-ok 场景图上的描边与占位,逐值照原型 */
-}
-.hd__ph-hill {
-  position: absolute; left: -10rpx; right: -10rpx; bottom: -30rpx; height: 70rpx;
-  border-radius: 50% 50% 0 0; background: rgba(255, 255, 255, .28);  /* ds-ok 场景图上的描边与占位,逐值照原型 */
-}
+/* 判定记号(原型 .gmark--d:点阵里显出的 56px 勾 / 叉,外距 4px 0 10px)+ 按压回弹(原型 spring.js LIQ_PRESS:
+   宽过 200px 的钮压到 .975 / .96,松手带一点过冲弹回;时长与曲线读台面的 --liq-in / --liq-out) */
+.gmark-d { margin: 8rpx 0 19rpx; }
+.gk .sbtn2 { transition: opacity .2s ease, transform var(--liq-out, .5s cubic-bezier(.3, 2, .45, 1)); }
+.gk .sbtn2--press { opacity: 1; transform: scale(.975, .96); transition: transform var(--liq-in, .14s cubic-bezier(.2, .8, .3, 1)); }
+.gk.gk--reduced .sbtn2 { transition: none; }
+.gk.gk--reduced .sbtn2--press { transform: none; opacity: .85; }
