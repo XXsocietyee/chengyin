@@ -14,9 +14,7 @@ function cancel(ctx) { if (ctx && ctx._cyFade) { ctx._cyFade.forEach(clearTimeou
 function fadeTo(ctx, to, ms, onDone) {
   if (!ctx) return;
   cancel(ctx);
-  let from = 0;
-  try { from = ctx.volume; } catch (e) { /* 已销毁 */ }
-  const plan = fadePlan(from, to, ms), ts = (ctx._cyFade = []);
+  const plan = fadePlan(ctx.volume, to, ms), ts = (ctx._cyFade = []);
   plan.forEach((s, i) => ts.push(setTimeout(() => {
     if (ctx._cyFade !== ts) return;
     try { ctx.volume = s.volume; } catch (e) { /* 已销毁 */ }
@@ -25,7 +23,6 @@ function fadeTo(ctx, to, ms, onDone) {
 }
 function setVolume(ctx, v) { if (!ctx) return; cancel(ctx); try { ctx.volume = vol(v); } catch (e) { /* 已销毁 */ } }
 function playIn(ctx, target) {
-  if (!ctx) return;
   setVolume(ctx, 0);
   try { ctx.play(); } catch (e) { /* 交给 onError */ }
   fadeTo(ctx, target, FADE_IN_MS);
