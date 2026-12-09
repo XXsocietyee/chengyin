@@ -57,7 +57,7 @@ page { background: var(--cy-bg-page); }
   margin-top: var(--cy-space-3); padding: 0 32rpx;
   background: var(--cy-bg-elevated); border-radius: var(--cy-radius-lg);
   border: 3rpx solid transparent;
-  transition: border-color var(--cy-motion-fast) var(--cy-ease-out);
+  transition: var(--cy-tr-release), border-color var(--cy-motion-fast) var(--cy-ease-out);
 }
 .opt:first-child { margin-top: 0; }
 .opt.on { border-color: var(--cy-color-text-primary); }
@@ -77,8 +77,7 @@ page { background: var(--cy-bg-page); }
   margin-top: var(--cy-space-3); padding: 0 32rpx;
   background: var(--cy-bg-elevated); border-radius: var(--cy-radius-lg);
   border: 2rpx solid transparent;
-  transition: background-color var(--cy-motion-fast) var(--cy-ease-out),
-              border-color var(--cy-motion-fast) var(--cy-ease-out);
+  transition: var(--cy-tr-release), background-color var(--cy-motion-fast) var(--cy-ease-out), border-color var(--cy-motion-fast) var(--cy-ease-out);
 }
 .cap:first-child { margin-top: 0; }
 .cap.on { background: var(--cy-color-input-idle-bg); border-color: var(--cy-border-card); }
