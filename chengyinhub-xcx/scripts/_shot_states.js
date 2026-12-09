@@ -245,8 +245,8 @@ function kitFor(key, opts) {
 function gameMount(kit) {
   const { playKitState } = require('../pages/play/utils/story-kit-card.js');
   const st = playKitState(null, Object.assign({}, kit, { present: 'inline' }), true, false, false);
-  // 拍物成卡是盖在故事上的取景层(原型 photoCheck({card:true}) 的 .pvpop;分发器里 mode === 'CARD' && !inline 才走 cy-playkit-objectcard)—— 不进正文流
-  const inline = !st.card && !(kit.type === 'photocheck' && kit.mode === 'CARD');
+  // 拍照类(拍照审核 / 拍照打卡 / 拍物成卡)是盖在故事上的取景层(原型 .pvpop):playKitState 给的就是入口卡 + 自己打开
+  const inline = !st.card;
   const k = Object.assign({}, kit, { present: inline ? 'inline' : 'full' });
   return { inline, playKit: Object.assign({}, st, { kit: k, show: !inline, readyForBase: false }) };
 }

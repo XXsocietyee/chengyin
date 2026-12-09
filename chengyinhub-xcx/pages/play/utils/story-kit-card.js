@@ -27,15 +27,26 @@ const KIT_CARD_META = {   // illus = 没有站点配图时入口卡上的插图(
   branch: { label: '分支剧情', icon: 'switch-chapter', illus: 'key', kind: 'qa' },
 };
 
+/* kitsB r6(原型 games.js KIT.photoCheck / qaShot / objectCard → .pvpop):拍照类不是正文里的一张卡,是盖在故事上的取景层 ——
+   读到这一站就自己打开(取景卡 + 页底 从相册选 | 快门);点 ✕ 收回成流里一张入口卡,点卡再开。同一局(sessionId)只自动开一次。 */
+function cameraMeta(kit) {
+  if (!kit) return null;
+  if (kit.type === 'photocheck') return { label: kit.mode === 'CARD' ? '拍物成卡' : '拍照审核', icon: 'camera', illus: 'clue', kind: 'challenge' };
+  if (kit.type === 'qa' && String(kit.mode || '').toLowerCase() === 'shot') return { label: '拍照打卡', icon: 'camera', illus: 'clue', kind: 'challenge' };
+  return null;
+}
+
 /** 会话视图刷新后 playKit 的新状态:整屏 kit 照旧 show;内嵌里要整屏的那批 → 入口卡(已点开的保持开着)。
  *  l-play:玩法开始弹窗选了「全屏」(full)的内嵌玩法,同一个 kit 盖整屏开(show),退出回到流里(见 _collapseKitCard)。 */
 function playKitState(prev, kit, inline, ready, full, inlineBranch) {
   /* 角色 Cast v1(E3):开了角色的主题,分支在阅读栏里就地选(编号发丝行,cy-playkit-branch 本身),不再弹窗 */
   const pop = !inlineBranch && !!inline && !!kit && KIT_POP_FROM_CARD.indexOf(kit.type) >= 0;
-  const card = pop || (!!inline && !!kit && KIT_FULLSCREEN_FROM_CARD.indexOf(kit.type) >= 0);
+  const cam = inline ? cameraMeta(kit) : null;
+  const card = pop || !!cam || (!!inline && !!kit && KIT_FULLSCREEN_FROM_CARD.indexOf(kit.type) >= 0);
   const keepOpen = (card && !!(prev && prev.card && prev.show)) || (!!inline && !!full && !!(prev && prev.show && prev.kit && prev.kit.type === kit.type));
-  const meta = card ? KIT_CARD_META[kit.type] : null;
-  return { show: !inline || keepOpen || (!!inline && !!full && !(prev && prev.kit && prev.kit.type === kit.type)), kit, readyForBase: ready, card, pop, cardLabel: meta ? meta.label : '', cardIcon: meta ? meta.icon : '', cardIllus: meta ? meta.illus : '', cardKind: meta ? meta.kind : '' };
+  const meta = cam || (card ? KIT_CARD_META[kit.type] : null);
+  const camFirst = !!cam && !kit.passed && !kit.finished && !kit.done && !(prev && prev.card && prev.kit && prev.kit.type === kit.type && String(prev.kit.sessionId) === String(kit.sessionId));
+  return { show: !inline || keepOpen || camFirst || (!!inline && !!full && !(prev && prev.kit && prev.kit.type === kit.type)), kit, readyForBase: ready, card, pop, cardLabel: meta ? meta.label : '', cardIcon: meta ? meta.icon : '', cardIllus: meta ? meta.illus : '', cardKind: meta ? meta.kind : '' };
 }
 
 /** 本章的延伸任务:未完成、属于本章、是延伸站(编号 ≥ 100)或在无块流章节里;正在玩的那站不算 */
@@ -122,4 +133,4 @@ function methods() {
   return api;
 }
 
-module.exports = { KIT_FULLSCREEN_FROM_CARD, KIT_POP_FROM_CARD, KIT_CARD_META, playKitState, storyTasks, data, methods, companionOf: companion.companionOf };
+module.exports = { KIT_FULLSCREEN_FROM_CARD, KIT_POP_FROM_CARD, KIT_CARD_META, cameraMeta, playKitState, storyTasks, data, methods, companionOf: companion.companionOf };
