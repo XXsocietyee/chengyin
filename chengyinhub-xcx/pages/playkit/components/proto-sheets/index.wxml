@@ -33,9 +33,15 @@
 </proto-sheet>
 <proto-sheet wx:if="{{on === 'share'}}" show="{{!!on}}" out="{{out}}" look="{{look}}" head="{{false}}" neutral light mask-id="psShare" reduced-motion="{{reducedMotion}}" bind:close="onClose">
   <view class="sc">
-    <view class="sc__card">
-      <image wx:if="{{v.cover}}" class="sc__img" src="{{v.cover}}" mode="aspectFill" aria-hidden="true" />
-      <view class="sc__foot"><text class="sc__t">{{v.title}}</text><text class="sc__l">{{v.line}}</text><image wx:if="{{v.qr}}" class="sc__qr" src="{{v.qr}}" mode="aspectFit" aria-role="img" aria-label="小程序码，扫码从第一站开始" /><view wx:else class="sc__qr" aria-hidden="true"></view></view>
+    <view class="cb">
+      <view wx:if="{{v.photo}}" class="cb__ph" style="background-image:url('{{v.photo}}')"></view>
+      <view class="cb__fade"></view>
+      <text wx:if="{{v.kicker}}" class="cb__k">{{v.kicker}}</text>
+      <view class="cb__t"><text class="cb__tl">{{v.t1}}</text><text wx:if="{{v.t2}}" class="cb__tl">{{v.t2}}</text></view>
+      <view class="cb__row">
+        <view class="cb__st" wx:for="{{v.stats}}" wx:key="k"><text class="cb__sv">{{item.v}}</text><text class="cb__sk">{{item.k}}</text></view>
+        <view class="cb__qr"><image wx:if="{{v.qr}}" class="cb__qri" src="{{v.qr}}" mode="aspectFit" aria-role="img" aria-label="小程序码，扫码从第一站开始" /></view>
+      </view>
     </view>
     <text class="sc__p">不剧透的分享卡：朋友扫码直接从第一站开始</text>
     <view class="sc__go" catchtap="onSave" catchtouchstart="{{press.down}}" catchtouchend="{{press.up}}" catchtouchcancel="{{press.up}}" data-press-rm="{{reducedMotion}}" data-press-look="{{look}}" aria-role="button" aria-label="保存图片" hover-class="ps__ok--on" hover-stay-time="80">保存图片</view>
