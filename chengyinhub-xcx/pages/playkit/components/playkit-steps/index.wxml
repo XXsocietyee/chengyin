@@ -25,7 +25,7 @@ module.exports = {
       <text class="sp__u">/ {{goalLabel}} 步</text>
     </view>
 
-    <view class="sp__s">以微信运动的步数为准</view>
+    <view class="sp__s">以微信运动 / 健康的步数为准</view>
 
     <view wx:if="{{!reached}}" class="sp__acts">
       <view class="g-btn sp__sec {{refreshing ? 'g-btn--disabled' : ''}}" bindtap="onRefresh"

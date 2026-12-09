@@ -71,7 +71,7 @@ Component({
     startConfirmed(confirmed) {
       if (!confirmed || this.data.phase !== 'arming') return;
       const stage = this.selectComponent('#cy-play-stage');
-      if (stage) stage.begin({ immediate: this.data.terminalSkin }); else this.onRun();
+      if (stage) stage.begin({ immediate: true }); else this.onRun();   // 原型 typeIn:一开始就走限时条,没有 3-2-1
     },
     /* 同一类型换到下一个 typein 节点时,playkit 的 wx:elif 分支不变、组件不重建,
        .ti__target 只是原地改字 —— 不重播的话目标文本直接跳变。
@@ -181,7 +181,7 @@ Component({
       this.setData({ phase: 'arming' });
       if (this.data.r5 && this.data.startConfirmed) {
         const stage = this.selectComponent('#cy-play-stage');
-        if (stage) stage.begin({ immediate: this.data.terminalSkin }); else this.onRun();
+        if (stage) stage.begin({ immediate: true }); else this.onRun();   // 原型 typeIn:一开始就走限时条,没有 3-2-1
         return;
       }
       this.triggerEvent('start');
