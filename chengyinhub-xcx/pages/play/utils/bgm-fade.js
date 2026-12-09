@@ -36,4 +36,4 @@ function fadeOut(c, done) {
   c._cyFadeT = setTimeout(tick, ms(OUT_TICK_MS))
 }
 
-module.exports = { fadeIn, fadeOut, cancel, level, ms, IN_TICK_MS, OUT_TICK_MS, START_MS }
+module.exports = { fadeIn, fadeOut, cancel, level, ms, START_MS }

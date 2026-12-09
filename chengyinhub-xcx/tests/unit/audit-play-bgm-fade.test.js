@@ -9,7 +9,7 @@ const run = (t, each, n) => { for (let i = 0; i < n; i++) t.mock.timers.tick(eac
 const js = fs.readFileSync(path.resolve(__dirname, '../../pages/play/index.js'), 'utf8')
 
 test('原型定值', () => {
-  assert.equal(fade.IN_TICK_MS, 90); assert.equal(fade.OUT_TICK_MS, 60)
+  assert.match(fs.readFileSync(require.resolve('../../pages/play/utils/bgm-fade.js'), 'utf8'), /const IN_TICK_MS = 90, OUT_TICK_MS = 60, START_MS = 1200/)
 })
 
 test('渐入:从 0 起,每 90ms 一步,20 步(1.8 秒)到目标音量;之后 level = 1', (t) => {
@@ -81,5 +81,5 @@ test('3.8 开章 1.2 秒后才起播;点「开始」不再立刻起播;离开页
   assert.match(js, /if \(freshOpen && !this\._themeBgm\) \{ clearTimeout\(this\._bgmSoonT\); this\._bgmSoonT = setTimeout\(\(\) => \{ if \(!this\._playDisposed && this\.data\.chapterFull\) this\._startThemeBgm\(\); \}, bgmFade\.ms\(bgmFade\.START_MS\)\); \}/)
   const intro = js.slice(js.indexOf('  startStoryIntro() {'), js.indexOf('  startStoryIntro() {') + 400)
   assert.doesNotMatch(intro, /this\._startThemeBgm\(\)/)
-  assert.match(js, /this\._stopStationBgm\(\);\n\s+clearTimeout\(this\._bgmSoonT\);\n\s+this\._stopThemeBgm\(\);/)
+  assert.match(js, /this\._stopStationBgm\(\);\n\s+if \(this\._bgmSoonT\) clearTimeout\(this\._bgmSoonT\);\n\s+this\._stopThemeBgm\(\);/)
 })

@@ -1293,7 +1293,7 @@ Page({
     if (this._answerRightTimer) { clearTimeout(this._answerRightTimer); this._answerRightTimer = null; }
     this._answerRightPending = null;
     this._stopStationBgm();
-    clearTimeout(this._bgmSoonT);
+    if (this._bgmSoonT) clearTimeout(this._bgmSoonT);
     this._stopThemeBgm();
     if (this._paperTimer) { clearTimeout(this._paperTimer); this._paperTimer = null; }
     this._paperRun = false;
