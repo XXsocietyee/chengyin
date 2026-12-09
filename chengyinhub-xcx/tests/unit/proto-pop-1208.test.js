@@ -233,7 +233,8 @@ test('r7 游玩工具:只有一列原型圆角卡(没有带主题名的第二段
   assert.deepEqual(['onRunToggleFromTools', 'openStackOrChaptersFromTools', 'openRightsFromTools', 'openBoardFromTools'].map((h) => tagOf('bindtap="' + h + '"')), ['c2', 'c3', 'c5', 'c8'])
   assert.equal(tagOf('bindtap="leadUnlockFromTools"'), 'c0', '领队的行仍在最上面')
   assert.match(blk, /bind:close="toggleSessionTools" top-gap="\{\{chrome\.sheetTop\}\}">/)
-  for (const sub of ['这条线自己的音乐和环境声', '把故事读给你听', '计时停下，进度保留', '正在走这条线的人', '到站后扫现场的码']) assert.ok(blk.includes(sub), sub)
+  for (const sub of ['这条线自己的音乐和环境声', '把故事读给你听', '计时停下，进度保留', '正在走这条线的人 · 打个招呼', '到站后扫现场的码', '走过的路线画进手记', '快到下一站时轻震一下', "chapter.idxLabel + ' · '", '这条线上的人', '用时、站数和答题']) assert.ok(blk.includes(sub), sub)
+  assert.doesNotMatch(blk, /<cy-icon name="clock" size="36" \/><text>我的游玩记录/, '游玩记录也是标题 + 副行的卡')
   assert.match(wxml, /bindtap="openJournalFromTools"[^>]*data-t="c4">[\s\S]{0,160}照片、留言和路过的站/)
   assert.match(wxml, /bindtap="openTicketFromTools"[^>]*data-t="c5">[\s\S]{0,220}我的权益 · 入场码[\s\S]{0,80}这条线附带的优惠和入场凭证/)
   const css = read('pages/play/proto-rows.wxss')
@@ -287,4 +288,9 @@ test('AU-09 轻提示:带外观的游玩页按原型 .toast(600 / 行高 1.5 / �
   assert.match(css, /font-weight: var\(--cy-toast-weight, inherit\);/)
   assert.match(css, /transform: translate\(-50%, var\(--cy-toast-rise, 16rpx\)\);/)
   assert.match(read('pages/play/proto-rows.wxss'), /\[class\*="look--"\] #cy-toast \{[^}]*--cy-toast-weight: 600; --cy-toast-lh: 1\.5; --cy-toast-rise: 0rpx; \}/)
+})
+
+test('r7 背包空态:照原型 stats.js 的文案', () => {
+  const wxml = read('pages/playkit/components/proto-bag/index.wxml')
+  assert.match(wxml, /<text class="pb-empty__b">背包还是空的<\/text><text class="pb-empty__s">一次答对的站会送你一件东西：吃的能回体力，护身符涨幸运。<\/text>/)
 })
