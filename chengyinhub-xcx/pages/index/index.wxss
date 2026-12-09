@@ -164,10 +164,12 @@ page {
 .v2-status-row.last { border-bottom: none; }
 
 .v2-status-k {
+  flex: none;
   font-size: var(--cy-type-label);
-  color: var(--cy-color-text-tertiary);
+  white-space: nowrap;
+  color: var(--cy-color-text-secondary);
 }
-.v2-status-v { color: var(--cy-color-text-secondary); }
+.v2-status-v { min-width: 0; margin-left: var(--cy-space-3); text-align: right; color: var(--cy-color-text-primary); }
 
 .v2-status-v.price {
   color: var(--cy-color-text-primary);
@@ -205,6 +207,8 @@ page {
 .hx { background: #000; } /* ds-ok */
 .hx-page { position: relative; overflow: hidden; background: #000; } /* ds-ok */
 .hx-fill { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
+.hx-hero-v { transition: opacity var(--cy-motion-celebrate) var(--cy-ease-out); }
+.hx-hero-v.is-out { opacity: 0; }
 .hx-off { position: absolute; left: -200vw; top: 0; width: 100vw; height: 100%; }
 .hx-shade { position: absolute; top: 0; right: 0; bottom: 0; left: 0; background: linear-gradient(90deg, rgba(0,0,0,.6), rgba(0,0,0,.15)); } /* ds-ok */
 .hx-shade--photo { background: linear-gradient(180deg, rgba(0,0,0,.55) 0%, rgba(0,0,0,0) 30%, rgba(0,0,0,.35) 55%, rgba(0,0,0,.85) 100%); } /* ds-ok */

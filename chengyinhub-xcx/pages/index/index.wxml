@@ -1,6 +1,7 @@
 <page-meta page-style="{{ fontScaleStyle }}"></page-meta>
 <wxs src="../../utils/wxs/money.wxs" module="money" />
 <wxs src="../../utils/wxs/img.wxs" module="img" />
+<wxs src="../../utils/wxs/place.wxs" module="place" />
 <!-- 2026-12-08 首页改版(参考 Fotografiska):每块一屏,停 1.5 秒后吸附;原型 artifact RGnbZUbitYDWPiVXm8AdPb -->
 <view class="index theme-dark v3 hx {{reducedMotion ? 'v3--reduced-motion' : ''}}" wx:if="{{!_needsRedirect}}">
   <cy-toast id="cy-toast" />
@@ -18,9 +19,9 @@
 
       <view id="sec-hero" class="hx-page hx-hero" style="height:{{scrollH}}px;">
         <image class="hx-fill" src="{{heroPoster}}" mode="aspectFill" />
-        <video wx:if="{{heroVideoOn && heroVisible && !splashOn}}" class="hx-fill" src="{{heroClip}}" autoplay loop muted="{{true}}" object-fit="cover"
+        <video wx:if="{{heroVideoOn && heroVisible && !splashOn}}" wx:for="{{[heroClip]}}" wx:key="*this" class="hx-fill hx-hero-v {{heroOut ? 'is-out' : ''}}" src="{{item}}" autoplay muted="{{true}}" object-fit="cover"
                controls="{{false}}" show-center-play-btn="{{false}}" show-fullscreen-btn="{{false}}" show-play-btn="{{false}}" show-progress="{{false}}"
-               enable-progress-gesture="{{false}}" show-mute-btn="{{false}}" binderror="onHeroVideoError"></video>
+               enable-progress-gesture="{{false}}" show-mute-btn="{{false}}" bindended="onHeroEnded" binderror="onHeroVideoError"></video>
         <view class="hx-shade"></view>
         <text class="hx-brand" style="top:{{heroActionsTop}}px;">CHEIN</text>
         <view class="v3-avatar hx-avatar" style="top:{{heroActionsTop}}px; right:{{heroActionsRight}}px;" bindtap="goUser" aria-role="button" aria-label="打开我的主页" hover-class="cy-pressed" hover-stay-time="80">
@@ -250,7 +251,7 @@
               </view>
               <view class="v2-status-row flex-b last cy-addr-tap" catchtap="onAddressTap" data-kind="topic" data-index="{{index}}" data-id="{{item.id}}" data-lat="{{item.latitude}}" data-lng="{{item.longitude}}" data-name="{{item.addressName || item.name}}" data-address="{{item.address || item.addressName}}" data-geo="1" hover-class="{{item.address || item.addressName ? 'cy-pressed' : 'none'}}" hover-stay-time="80" hover-stop-propagation aria-role="button" aria-label="{{item.address || item.addressName ? '在地图中打开 ' + (item.addressName || item.address) : '查看详情'}}">
                 <text class="v2-status-k">地点</text>
-                <text class="v2-status-v ep1">{{item.addressName || item.address || ''}}</text>
+                <text class="v2-status-v ep1">{{place.short(item.addressName || item.address)}}</text>
               </view>
             </view>
           </view>
@@ -287,7 +288,7 @@
               </view>
               <view class="v2-status-row flex-b last cy-addr-tap" catchtap="onAddressTap" data-kind="activity" data-index="{{index}}" data-id="{{item.id}}" data-lat="{{item.latitude}}" data-lng="{{item.longitude}}" data-name="{{item.addressName || item.name}}" data-address="{{item.address || item.addressName}}" data-geo="1" hover-class="{{item.address || item.addressName ? 'cy-pressed' : 'none'}}" hover-stay-time="80" hover-stop-propagation aria-role="button" aria-label="{{item.address || item.addressName ? '在地图中打开 ' + (item.addressName || item.address) : '查看详情'}}">
                 <text class="v2-status-k">地点</text>
-                <text class="v2-status-v ep1">{{item.addressName || item.address || ''}}</text>
+                <text class="v2-status-v ep1">{{place.short(item.addressName || item.address)}}</text>
               </view>
             </view>
           </view>
