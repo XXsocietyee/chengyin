@@ -147,6 +147,13 @@ function readingRoute(nodes, chapterId) {
   }
 }
 
+/** proto/read-r7b:路线清单挂到第一段的下一项上(routeBefore),在那一项的循环体里排第一个,屏上仍紧跟第一段 */
+function placeRoute(paras, route) {
+  const k = paras.findIndex((p) => p.routeAfter)
+  if (k >= 0 && paras[k + 1]) Object.assign(paras[k + 1], { routeBefore: true, route })
+  return paras
+}
+
 /** 原型 openChapter:章节图不放在章名下。两段正文之后插入;两段不够、先遇到站点卡,就插在站点卡前。 */
 function placeChapterCover(items, cover) {
   let texts = 0
@@ -213,7 +220,7 @@ function methods() {
       }
       if (d.chapterFull && d.lookOn && d.chapter && !d.chapter.ending) {
         patch.chapterRoute = readingRoute(d.nodes, d.chapter.id)
-        const k = (d.chapterParas || []).findIndex((p) => p && p.routeAfter)   // proto/read-r7b:第一段那一项上的 route 一起刷新
+        const k = (d.chapterParas || []).findIndex((p) => p && p.routeBefore)   // proto/read-r7b:第一段那一项上的 route 一起刷新
         if (k >= 0) patch['chapterParas[' + k + '].route'] = patch.chapterRoute
       }
       if (d.storyIntro && d.storyIntro.show) {
@@ -321,5 +328,5 @@ function methods() {
 
 module.exports = {
   data, methods, walkView, compassView, legView, briefView, pillTuck, chapterStops, needleAngle, walkMinutes,
-  readingRoute, placeChapterCover, attachRide, WALK_M_PER_MIN, NEAR_METERS,
+  readingRoute, placeRoute, placeChapterCover, attachRide, WALK_M_PER_MIN, NEAR_METERS,
 }

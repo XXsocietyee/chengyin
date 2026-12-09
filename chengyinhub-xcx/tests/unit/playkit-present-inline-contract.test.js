@@ -147,7 +147,7 @@ test('★kit 段的外层仍是循环里那个唯一的 .chfull__para —— 少
   const wxml = read('pages/play/index.wxml')
   // 外层:chapterParas 逐项铺,保留 chfull__para 类名,没有条件包在这一层(一旦包了,下标就对不上)
   // proto/read-r7b:循环挪到 <block>,好在段落后面放路线清单兄弟块;段落 view 仍不带条件、每项一个
-  const loops = wxml.match(/<block wx:for="\{\{chapterParas\}\}" wx:key="i"><view id="[^"]*" class="chfull__para(?:\s[^"]*)?"/g) || []
+  const loops = wxml.match(/<block wx:for="\{\{chapterParas\}\}" wx:key="i">(?:<view class="ch-route ch-route--flow"[\s\S]*?)?<view id="[^"]*" class="chfull__para(?:\s[^"]*)?"/g) || []
   assert.equal(loops.length, 1, '.chfull__para 的外层循环只能有一个，且不带条件')
   // 内嵌 kit 的渲染分支在同一个循环体内(wx:elif),不是另起一个循环
   // V3-10/53/11:要整屏的玩法在同一块里换成入口卡(wx:if playKit.card),其余仍是同一份 playKit.kit 内嵌
