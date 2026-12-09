@@ -218,11 +218,8 @@ module.exports = { scroll: scroll, start: start, move: move, end: end };
       <!-- 按主题实际配置显隐：只有主题启用了背包/物品容量时才显示背包按钮；只有已有线索时才显示线索册 -->
       <view class="fx-story__act" wx:if="{{lookOn || (themeBag.inventoryEnabled && (themeBag.capacity > 0 || themeBag.items.length > 0))}}" bindtap="openThemeBackpack" aria-role="button" aria-label="背包" hover-class="cy-pressed" hover-stay-time="80"><view class="ptb-bag" aria-hidden="true"></view><text class="pbag-n" wx:if="{{themeBag.items.length + themeBag.clues.length}}" aria-hidden="true">{{themeBag.items.length + themeBag.clues.length}}</text></view>
       <view class="fx-story__act fx-story__chr {{companionInfo.idle ? 'is-av' : ''}}" wx:if="{{companionInfo}}" bindtap="openCompanion" aria-role="button" aria-label="和{{companionInfo.name}}说话" hover-class="cy-pressed" hover-stay-time="80"><text class="fx-story__chr-t" aria-hidden="true">{{companionInfo.name[0]}}</text><image class="fx-story__chr-av" src="{{companionInfo.idle}}" mode="aspectFill" aria-hidden="true" /></view>
-      <view class="fx-story__act" wx:if="{{themeBag.clues.length > 0 && !lookOn}}" bindtap="openClueDrawer" aria-role="button" aria-label="线索册" hover-class="cy-pressed" hover-stay-time="80"><cy-icon name="draft" size="30" /></view>
-      <view class="fx-story__act" wx:if="{{helpHere.on(helpPanel, advancedPlay, playKit)}}" bindtap="openHelpPanel" aria-role="button" aria-label="提示" hover-class="cy-pressed" hover-stay-time="80"><cy-icon name="info" size="30" /></view>
-      <view class="fx-story__act" wx:if="{{hasCasebook && !themeBag.clues.length}}" bindtap="openCasebook" aria-role="button" aria-label="案件册" hover-class="cy-pressed" hover-stay-time="80"><cy-icon name="draft" size="30" /></view>
-      <view class="fx-story__act {{audioNodeId === 'chapter' && audioError ? 'is-error' : ''}}" wx:if="{{chapter.audioUrl}}" bindtap="toggleStoryAudio" aria-role="button" aria-label="{{audioNodeId === 'chapter' && audioLoading ? '旁白加载中' : (audioNodeId === 'chapter' && audioError ? '旁白播放失败，点此重试' : (audioNodeId === 'chapter' && audioPlaying ? '关掉旁白' : '播放旁白'))}}" hover-class="cy-pressed" hover-stay-time="80"><cy-icon name="{{audioNodeId === 'chapter' && audioLoading ? 'clock' : (audioNodeId === 'chapter' && audioError ? 'warning' : 'play')}}" size="30" /></view>
-      <view class="fx-story__act" bindtap="toggleSessionTools" aria-role="button" aria-label="{{sessionToolsOpen ? '收起游玩工具' : '游玩工具'}}" hover-class="cy-pressed" hover-stay-time="80"><cy-icon name="more" size="30" /></view>
+      <!-- AUDIT-SYSTEM(业主 12-09「照原型、去掉多出来的钮」):顶栏只留原型那几颗(背包 / 角色 / 更多)。线索册、案件册 → 更多里「本局线索」(原型 stop.js cluesList);提示 → 更多里「提示」+ 玩法卡里的提示;旁白 → 更多里「旁白」开关。 -->
+      <view class="fx-story__act" bindtap="toggleSessionTools" aria-role="button" aria-label="{{sessionToolsOpen ? '收起游玩工具' : '游玩工具'}}" hover-class="cy-pressed" hover-stay-time="80"><cy-icon name="more" size="38" /></view>
     </view>
   </view>
   <!-- 罗盘小地图(2026-09-23):按需挂载的一层,不是常驻舞台。这一站 / 下一站 / 我 + 走过的线;
@@ -408,6 +405,9 @@ module.exports = { scroll: scroll, start: start, move: move, end: end };
         <include src="theme-player-ops-entry.wxml" />
         <view class="drow" wx:if="{{cast.on}}" bindtap="openCastBill" aria-role="button" aria-label="人物表" hover-class="cy-pressed" hover-stay-time="80"><view class="dcopy"><text class="dt">人物表</text><text class="ds">这条线上的人</text></view><view class="darr"></view></view>
         <view class="drow" bindtap="openPSheet" data-k="hints" aria-role="button" aria-label="提示" hover-class="cy-pressed" hover-stay-time="80"><view class="dcopy"><text class="dt">提示</text><text class="ds">到站答题时，一次一条</text></view><view class="darr"></view></view>
+        <!-- AUDIT-SYSTEM:原顶栏「线索册 / 案件册」挪进更多,名字照原型 stop.js cluesList「本局线索 · 你已经知道的」 -->
+        <view class="drow" wx:if="{{!gameModule.enabled && themeBag.clues[0]}}" bindtap="openClueDrawer" aria-role="button" aria-label="本局线索" hover-class="cy-pressed" hover-stay-time="80"><view class="dcopy"><text class="dt">本局线索</text><text class="ds">你已经知道的</text></view><view class="darr"></view></view>
+        <view class="drow" wx:if="{{!gameModule.enabled && !themeBag.clues[0] && hasCasebook}}" bindtap="openCasebook" aria-role="button" aria-label="本局线索" hover-class="cy-pressed" hover-stay-time="80"><view class="dcopy"><text class="dt">本局线索</text><text class="ds">你已经知道的</text></view><view class="darr"></view></view>
         <view class="drow" wx:if="{{gameModule.enabled}}" bindtap="openGameModuleFromTools" aria-role="button" aria-label="本局线索" hover-class="cy-pressed" hover-stay-time="80"><view class="dcopy"><text class="dt">本局线索</text><text class="ds">你已经知道的答案和选择</text></view><view class="darr"></view></view>
         <!-- CG-01-P2-7:本局已获证据卡(各站解开后的文字反馈)回看 -->
         <view class="drow" wx:if="{{evidenceCount > 0}}" bindtap="openEvidenceCards" aria-role="button" aria-label="证据卡 {{evidenceCount}} 张" hover-class="cy-pressed" hover-stay-time="80"><view class="dic pic pic--journal"></view><view class="dcopy"><text class="dt">证据卡</text><text class="ds">{{evidenceCount}} 张</text></view><view class="darr"></view></view>
@@ -700,7 +700,7 @@ module.exports = { scroll: scroll, start: start, move: move, end: end };
     <view class="fx-lhd fx-veil {{headIn || packOpen ? 'is-in' : ''}}">
       <text class="fx-lhd__t" wx:if="{{!perkOnlyTopic}}">探索节点</text>
       <!-- P-28:自由探索也有游玩工具(我的权益 / 入场码 / 旅程手记),与城市定向同一份菜单 -->
-      <view class="fx-lhd__more" wx:if="{{!isPreview}}" bindtap="toggleSessionTools" aria-role="button" aria-label="{{sessionToolsOpen ? '收起游玩工具' : '游玩工具'}}" hover-class="cy-pressed" hover-stay-time="80"><cy-icon name="more" size="30" /></view>
+      <view class="fx-lhd__more" wx:if="{{!isPreview}}" bindtap="toggleSessionTools" aria-role="button" aria-label="{{sessionToolsOpen ? '收起游玩工具' : '游玩工具'}}" hover-class="cy-pressed" hover-stay-time="80"><cy-icon name="more" size="38" /></view>
     </view>
 
     <!-- 商家格:同尺寸同时在首屏,「谁排第一」的价值被摊平。
