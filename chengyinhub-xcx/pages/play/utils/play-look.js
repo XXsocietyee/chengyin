@@ -323,6 +323,7 @@ function methods() {
      *  刚滚过(手指拖动 / 惯性)的那次抬手不算点。下一次滚动(_resumeReveal)恢复动效,新滑进来的段照常显形。 */
     skipReveal() {
       if (this._releaseChapterEntrance && this._releaseChapterEntrance()) { this._tapSettledAt = Date.now(); return; }   // AUDIT-PLAY 1.4:这一下只放开章首入场,不往前翻
+      this._storyTouchAt = Date.now();   // kit-aim:玩家动过故事流后不再自动对准玩法卡
       if (this._storyAt && Date.now() - this._storyAt < READ_TAP_SCROLL_MS) return;
       const timers = this._decodeTimers || {};
       // 点屏继续(onStoryTap)要知道这一下是不是「只把正在显形的字落定」:是的话这次点不再往前翻
