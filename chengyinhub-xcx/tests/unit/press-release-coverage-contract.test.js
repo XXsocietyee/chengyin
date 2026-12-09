@@ -36,8 +36,9 @@ const SKIP = new Set(['node_modules', 'miniprogram_npm', 'tests', 'docs', 'scrip
  * 2026-12-09 合入当前 master 时重测:新首页 / 迷雾 / 圣诞城市页等 35 处补上回弹,余 254 ——
  *   其中 175 处在游玩页(pages/play、pages/playkit、components/proto-pop,归游玩线,本 PR 不动),
  *   55 处自带非 transform 过渡,24 处无静态类;另 8 处在 pages/topic 的 theme-records 副本里 ——
- *   它必须与游玩线 pages/play 的规范实现逐字一致,等游玩线给规范实现补上再同步,计 262。只减不增。 */
-const CEILING = 262
+ *   它必须与游玩线 pages/play 的规范实现逐字一致,等游玩线给规范实现补上再同步,计 262。
+ * 2026-12-09 合入后游玩线又修好 2 处,260。只减不增。 */
+const CEILING = 260
 
 const strip = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '')
 
