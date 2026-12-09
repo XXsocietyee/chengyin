@@ -1,36 +1,32 @@
-/**
- * AUDIT-PLAY 3.5 / 3.6 / 3.8:主题配乐(原型 music.js:9-13, 44)。
- *   开章 1.2 秒后起播;渐入:音量从 0 起,每 90ms 加满音量的 5%(≈ 1.8 秒),期间旁白压低照样生效(level × 目标音量);
- *   渐出:玩家关掉「背景音乐」时每 60ms 降 0.05 到 0 再停。只动 InnerAudioContext.volume,没有提示音。
- *   时长乘慢放钩子 getApp().globalData.motionScale(MOTION-POP 车道),线上恒为 1。
- */
-const ms = (d) => { let k = 1; try { k = Number(getApp().globalData.motionScale) } catch (e) {} return d * (k > 0 && k <= 50 ? k : 1) }
-const cancel = (c) => { if (c) clearTimeout(c._ft) }
-/** 渐入走到哪了(0–1);没在渐入 = 1 */
-const level = (c) => (c && c._fk >= 0 ? c._fk : 1)
+'use strict';
+/* 底乐淡入淡出,照原型 walk.js ambience(0→目标 2.5s)/ ambienceStop(0.8s 到 0 再停)。按步改 volume;新淡变先取消旧的。 */
+const FADE_IN_MS = 2500, FADE_OUT_MS = 800, STEP_MS = 100;
+const vol = (v) => { const n = Number(v); return n > 0 ? Math.min(1, n) : 0; };
 
-/** target():此刻该有的满音量 */
-function fadeIn(c, target) {
-  cancel(c)
-  c._fk = c.volume = 0
-  const tick = () => {
-    const k = c._fk = Math.min(1, c._fk + 0.05)
-    c.volume = target() * k
-    if (k < 1) c._ft = setTimeout(tick, ms(90)); else c._fk = -1
-  }
-  c._ft = setTimeout(tick, ms(90))
+function fadePlan(from, to, ms) {
+  const a = vol(from), b = vol(to);
+  if (!(ms > 0) || a === b) return [{ atMs: 0, volume: b }];
+  const n = Math.max(1, Math.round(ms / STEP_MS)), out = [];
+  for (let i = 1; i <= n; i++) out.push({ atMs: Math.round(ms * i / n), volume: i === n ? b : Math.round((a + (b - a) * i / n) * 1000) / 1000 });
+  return out;
 }
-
-/** 从当前音量每 60ms 降 0.05,到 0 再调 done() */
-function fadeOut(c, done) {
-  cancel(c); c._fk = -1
-  const tick = () => {
-    const v = c.volume - 0.05
-    if (v < 0.001) return done()
-    c.volume = v
-    c._ft = setTimeout(tick, ms(60))
-  }
-  tick()
+function cancel(ctx) { if (ctx && ctx._cyFade) { ctx._cyFade.forEach(clearTimeout); ctx._cyFade = null; } }
+function fadeTo(ctx, to, ms, onDone) {
+  if (!ctx) return;
+  cancel(ctx);
+  const plan = fadePlan(ctx.volume, to, ms), ts = (ctx._cyFade = []);
+  plan.forEach((s, i) => ts.push(setTimeout(() => {
+    if (ctx._cyFade !== ts) return;
+    try { ctx.volume = s.volume; } catch (e) { /* 已销毁 */ }
+    if (i === plan.length - 1) { ctx._cyFade = null; if (onDone) onDone(); }
+  }, s.atMs)));
 }
+function setVolume(ctx, v) { if (!ctx) return; cancel(ctx); try { ctx.volume = vol(v); } catch (e) { /* 已销毁 */ } }
+function playIn(ctx, target) {
+  setVolume(ctx, 0);
+  try { ctx.play(); } catch (e) { /* 交给 onError */ }
+  fadeTo(ctx, target, FADE_IN_MS);
+}
+function stopOut(ctx) { if (ctx) fadeTo(ctx, 0, FADE_OUT_MS, () => { try { ctx.stop(); ctx.destroy(); } catch (e) { /* noop */ } }); }
 
-module.exports = { fadeIn, fadeOut, cancel, level, ms }
+module.exports = { FADE_IN_MS, FADE_OUT_MS, fadePlan, fadeTo, setVolume, playIn, stopOut };
