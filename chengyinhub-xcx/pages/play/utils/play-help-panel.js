@@ -11,6 +11,7 @@
 // ★ 分数明细只搬服务端 helpReceipt;NOT_SCORED 显示「本题不计分」,绝不写 0 分;积分与解谜分分开列。
 const { id } = require('./orient-score-view.js');
 const modal = require('../../../utils/modal.js');
+const motion = require('../../../utils/motion.js');
 const { holdAccelerometer } = require('../../../utils/play-shake.js');
 const morph = require('../../../utils/morph-success.js');
 
@@ -241,9 +242,7 @@ function methods(send) {
       const taps = charge.taps + 1;
       const target = charge.targetTaps || 6;
       const progress = Math.min(100, Math.round((taps / target) * 100));
-      if (typeof wx !== 'undefined' && typeof wx.vibrateShort === 'function') {
-        try { wx.vibrateShort({ type: progress >= 100 ? 'medium' : 'light' }); } catch (e) {}
-      }
+      motion.haptic({ type: progress >= 100 ? 'medium' : 'light', reducedMotion: !!(this.data && this.data.reducedMotion) });
       if (progress >= 100) {
         this._stopHintCharge();
         this._helpSet({ charge: null });
