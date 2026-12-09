@@ -76,7 +76,7 @@ function tableSpec(table, options) {
    而人还有下一次机会。 */
 const HEAD_OK = '答对了';
 const HEAD_NO = '再想想';
-const HEAD_SHOT = '拍好了';   // 第十二轮 k7 F16:拍照打卡没有对错,交了照片不说「答对了」
+const HEAD_SHOT = '通过审核，照片收进证据卡';   // 原型 G:227(qaShot = photoCheck):不说「答对了」,说审核过了、收进证据卡
 /* 打字题答错的兜底说法(与服务端通用错答同一句,句末不带句号)。服务端给了话就用服务端的 */
 const RETRY_TEXT = '还不对，再看看题面';
 /* 一进来题目占满一屏,一秒后选项才淡进来 */
