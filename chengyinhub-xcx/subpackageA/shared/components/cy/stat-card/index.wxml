@@ -1,4 +1,4 @@
-<wxs src="../../../utils/wxs/count.wxs" module="cnt" />
+<wxs src="../../../../../utils/wxs/count.wxs" module="cnt" />
 <view class="sc" style="{{_colStyle}}">
   <view
     class="sc__card"

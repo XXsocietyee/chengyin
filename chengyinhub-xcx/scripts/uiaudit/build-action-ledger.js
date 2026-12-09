@@ -2865,7 +2865,7 @@ function recoveryInstanceTargets(dependency, scanFile, expandedSource, targets) 
   // 实例方法 start/retry → 原命令，query → /query，cancel → /cancel；pending/setTarget/acknowledge/dispose 只读写本机记录。
   // 只有本页 domain 全是字面量、且只以 this._recovery.<方法>( 静态调用时才按方法取端点；
   // 动态 domain 或 this._recovery[…] 动态调用仍走下面的整份依赖保守扫描。
-  if (dependency === 'utils/team-event-command.js') {
+  if (/(^|\/)shared\/utils\/team-event-command\.js$/.test(dependency)) { // 2026-12-09 主包瘦身:活动 / 队伍 / 漫游各一份副本
     const rawSource = fs.readFileSync(scanFile, 'utf8')
     const pageSource = maskNonCodeSafely(rawSource)
     const domainExprs = [...rawSource.matchAll(/\bcreateRecovery\(\s*\{[^}]*?\bdomain\s*:\s*([^,}]+)/g)].map(match => match[1].trim())

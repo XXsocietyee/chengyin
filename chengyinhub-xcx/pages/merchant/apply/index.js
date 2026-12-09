@@ -5,14 +5,14 @@ const app = getApp();
 const roleGuard = require('../../../utils/roleGuard.js');
 const { isValidMobile } = require('../../../utils/form-state.js');
 const merchantTheme = require('../../../utils/merchant-theme.js');
-const merchantIdentity = require('../../../utils/merchant-identity-policy.js');
+const merchantIdentity = require('../shared/utils/merchant-identity-policy.js');
 const { isLoginRequired, retryLogin } = require('../../../utils/session/login-reload.js');
 
 const STEP_TITLES = ['基础信息', '经营信息', '资质信息', '预览确认'];
 const STEP_HEADLINES = ['先认识你的店', '告诉大家怎样找到你', '补齐审核需要的资料', '确认这份入驻信息'];
 // 时/分选项与 HH:mm 格式化的单一真源(补零口径全仓一致)
 const { readReducedMotion } = require('../../../utils/motion-preference.js');
-const wizardMorph = require('../../../utils/wizard-morph.js');
+const wizardMorph = require('../shared/utils/wizard-morph.js');
 const publisherIdentity = require('../../../utils/publisher-identity.js'); const merchantIndustry = require('../utils/merchant-industry.js'); // M-16
 
 function displayText(value) {

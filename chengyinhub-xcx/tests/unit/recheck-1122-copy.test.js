@@ -77,7 +77,7 @@ test('PG-076 / PG-089 模板卡不挂「标准玩法」,邀请回执不露编号
 })
 
 test('MC-047 / MC-049 / OR-027 / decor', () => {
-  assert.doesNotMatch(read('utils/merchant-identity-policy.js'), /个工作日内完成/)
+  assert.doesNotMatch(read('pages/merchant/shared/utils/merchant-identity-policy.js'), /个工作日内完成/)
   assert.doesNotMatch(read('pages/club/components/cy/scene-club-edit/index.wxml'), /\(选填\)/)
   assert.doesNotMatch(read('pages/deregister/deregister-flow.js'), /。'/, '提示语句末不带句号')
   assert.doesNotMatch(read('pages/merchant/decor/index.wxml'), /可联系运营/)

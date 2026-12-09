@@ -1,7 +1,7 @@
 // r3-pass:通行证购买页与到账动效的分步数据(纯函数,可单测)。
 // 每一步只来自服务端事实:商品详情(/api/marketing/product/{id})与已付订单(statusLabel=PAID)。
 // 没有的事实就没有那一步 —— 不编主题数、不编期限、不编人数,未知不写 0。
-const datetime = require('../datetime.js');
+const datetime = require('../../../../../utils/datetime.js');
 
 const MAX_ROWS = 4;
 const MAX_LINKS = 8;

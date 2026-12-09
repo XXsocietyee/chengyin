@@ -1,6 +1,6 @@
 'use strict';
-const { exactId, reader, sameReader } = require('./user-character.js');
-const { newSessionKey } = require('./roam-recovery.js');
+const { exactId, reader, sameReader } = require('../../../utils/user-character.js');
+const { newSessionKey } = require('../../../utils/roam-recovery.js');
 const TERMINAL = ['APPLIED', 'REJECTED', 'CANCELLED'];
 
 // One frozen intention per actor/domain/target. Absence from the server never clears it.

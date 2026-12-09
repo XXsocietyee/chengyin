@@ -130,7 +130,9 @@ const MATRIX = [
   // 2026-10-29 M-32:俱乐部计酬并进账户收益「本月收入明细」,同端点同权限档(商家 FINANCE_READ 派生店主)。
   ['subpackageA/components/earnings-overview/index.js', "url: '/api/club-direct-merchant/merchant'", 'required', 'merchant', 'owned-merchant-or-club-receivable'],
   // 2026-11-18 F11 自由探索参考结算:店铺按商家岗位 FINANCE_READ 派生店主只读本店;收款人按场次收款人规则只读本人场次。
-  ['components/cy/fe-reference-settlement/index.js', "url: kind === 'payer'", 'required', 'merchant/session-payee', 'owned-merchant-or-club-receivable'],
+  ['pages/club/shared/components/cy/fe-reference-settlement/index.js', "url: kind === 'payer'", 'required', 'merchant/session-payee', 'owned-merchant-or-club-receivable'],
+  // 2026-12-09 主包瘦身:对账组件下沉成俱乐部 / 商家两份副本,同一调用点同一权限档
+  ['pages/merchant/shared/components/cy/fe-reference-settlement/index.js', "url: kind === 'payer'", 'required', 'merchant/session-payee', 'owned-merchant-or-club-receivable'],
   // 2026-11-22 P1-10 参考结算 CSV 导出:与上一条列表同一控制器同一归属(店铺 FINANCE_READ 派生店主 / 场次收款人本人),复用同一条查询。
   ['pages/merchant/components/cy/fe-reference-range/index.js', "url: (kind === 'payer' ? '/api/fe/reference-settlement/payer' : '/api/fe/reference-settlement/merchant') + '/export'", 'required', 'merchant/session-payee', 'owned-merchant-or-club-receivable'],
   ['pages/club/components/cy/fe-reference-range/index.js', "url: (kind === 'payer' ? '/api/fe/reference-settlement/payer' : '/api/fe/reference-settlement/merchant') + '/export'", 'required', 'merchant/session-payee', 'owned-merchant-or-club-receivable'],
@@ -287,7 +289,10 @@ const MATRIX = [
   ['pages/shezhi/components/marketing-consent/index.js', "url: '/api/merchant/crm/marketing-consents'", 'required', 'member', 'self-marketing-consent'],
   // 2026-09-17 商家营销同意入口(拍板第 40 条 A):与设置页同一端点、同一权限档 ——
   //   GET 只读本人可管理的商家行,失败即不出现(fail-closed),账号身份由后端 principal 定。
-  ['utils/marketing-consent-entry.js', "url: '/api/merchant/crm/marketing-consents'", 'required', 'member', 'self-marketing-consent'],
+  ['pages/topic/shared/utils/marketing-consent-entry.js', "url: '/api/merchant/crm/marketing-consents'", 'required', 'member', 'self-marketing-consent'],
+  // 2026-12-09 主包瘦身:营销同意入口下沉成活动 / 主题 / 会员三份副本,同端点同权限档
+  ['pages/activity/shared/utils/marketing-consent-entry.js', "url: '/api/merchant/crm/marketing-consents'", 'required', 'member', 'self-marketing-consent'],
+  ['subpackageMember/shared/utils/marketing-consent-entry.js', "url: '/api/merchant/crm/marketing-consents'", 'required', 'member', 'self-marketing-consent'],
   // 2026-10-20 FOLLOWUP-A-1:主题/玩法举报先读平台举报原因,与动态举报同一端点(默认认证,无个人态)。
   ['pages/topic/utils/content-report.js', "url: '/api/v1/community/capabilities'", 'required', 'member', 'global-authenticated-read'],
   // 2026-11-27 N1-03:玩法详情恢复举报(同包内调用,避免跨分包 require pages/topic),同端点同权限档(默认认证,无个人态)。
@@ -576,7 +581,9 @@ test('全部 GET 调用点都有 URL + method + auth/角色/scope 分类，新�
   // 2026-11-24 DEC-F12:主题页多人票付款回查本人一单 + 票夹读本人已领同伴席位(均已入 MATRIX),151 → 153。
   // 2026-11-27 N1-03:玩法详情页同包内直接读举报原因字典 GET /api/v1/community/capabilities(同端点同权限档,已入 MATRIX),153 → 154。
   // 2026-11-30 合流 wave1-integration:节点 NPC 试听回查已保存文件(5b29f5a7,node-npc-form,同权限档),154 → 155。
-  assert.equal(directCount, 155, '直接 GET 数量变化时必须逐条复核权限并更新矩阵');
+  // 2026-12-09 主包瘦身:fe-reference-settlement 下沉成两份副本(同端点同权限档,矩阵逐份登记),155 → 156。
+  // 2026-12-09 营销同意入口三份副本 156 → 158。
+  assert.equal(directCount, 158, '直接 GET 数量变化时必须逐条复核权限并更新矩阵');
   // 2026-10-09 U04 只读主题请求增加6处，22 → 28。
   // 2026-10-19 Claude 小程序线移植到 master(用户批准冻结数值更新):漫游 BL-41 可参与官方活动 req 包装 GET +1(已入 MATRIX),28 → 29。
   // 2026-10-22 L21 BL-186:pages/play 本章结算 GET /api/play/journey/stage-end(与 /ending 同档),29 → 30。

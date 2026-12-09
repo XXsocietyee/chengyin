@@ -3,7 +3,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const review = require('../../utils/profile-review.js');
+const review = require('../../pages/merchant/shared/utils/profile-review.js');
 
 test('个人头像:待复核/通过/未通过按 live 分开说', () => {
   const r = (state, live) => ({ available: true, avatar: { versionNo: 3, state, live } });

@@ -12,7 +12,7 @@ const read = (rel) => fs.readFileSync(path.join(root, rel), 'utf8');
 const { decideMerchantGate } = require('../../utils/access-gate.js');
 const { normalizeMerchantAccess } = require('../../utils/merchant-access-policy.js');
 const { denyCtaForAccess, denyCtaText } = require('../../utils/merchant-no-permission.js');
-const identity = require('../../utils/merchant-identity-policy.js');
+const identity = require('../../pages/merchant/shared/utils/merchant-identity-policy.js');
 
 const inactive = (state) => ({ active: false, applicationState: state, roleCode: 'MERCHANT_OWNER', merchant: { id: 11, name: '河畔咖啡' } });
 
