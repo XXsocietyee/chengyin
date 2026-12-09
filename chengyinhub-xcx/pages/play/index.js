@@ -8816,7 +8816,9 @@ Page({
     const detail = evt.detail || {};
     if (this.data.isPreview && !['close', 'requestclose', 'namechange', 'toggle', 'audio', 'seek'].includes(evt.action)) {
       const game = this.selectComponent('#advancedGame');
-      if (!game || !game.previewKitAction(evt)) cyToast('预览中可跳过此玩法');
+      // 罗盘卡一出来自动读方向:start / readfail 不是玩家点的,不弹提示(弹出来会压住左转 / 右转)
+      const auto = evt.type === 'compass' && (evt.action === 'start' || evt.action === 'readfail');
+      if ((!game || !game.previewKitAction(evt)) && !auto) cyToast('预览中可跳过此玩法');
       return;
     }
     switch (evt.action) {

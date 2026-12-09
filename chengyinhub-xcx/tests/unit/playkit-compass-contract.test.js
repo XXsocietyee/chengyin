@@ -175,7 +175,9 @@ test('开跑后一帧读数:方位字反转、读数不稳提示都跟着这一�
   vm.pushHeading(40, 'unreliable');
   advance(vm, 1, 100);
   assert.equal(vm.data.hasHeading, true);
-  assert.equal(vm.data.roseDeg, 320, '方位字转 -40°(连续轨道落在 320)');
+  // r7b:开局先摆手动盘面,罗盘接手时沿连续轨道从手动盘面转过来,所以只比等价角
+  assert.equal(((vm.data.roseDeg % 360) + 360) % 360, 320, '方位字转 -40°(等价 320)');
+  assert.equal(vm.data.manual, false, '读数一到手动盘面让位');
   assert.equal(vm.data.heading, 40);
   assert.equal(vm.data.lowAccuracy, true);
   assert.equal(vm.data.aligned, false);
