@@ -72,7 +72,7 @@ test('减弱动态:三点静止', () => {
 })
 
 test('翻转门组件不再认识 held,底部仍是「轻点跳过」', () => {
-  const dir = path.join(ROOT, 'pages/play/components/chapter-flip')
+  const dir = path.join(ROOT, 'pages/playkit/components/chapter-flip')
   assert.doesNotMatch(fs.readFileSync(path.join(dir, 'index.js'), 'utf8'), /held/)
   const w = fs.readFileSync(path.join(dir, 'index.wxml'), 'utf8')
   assert.doesNotMatch(w, /held|等队长放行/)
