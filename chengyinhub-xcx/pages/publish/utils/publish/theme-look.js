@@ -90,9 +90,7 @@ var MAX_TIMES = 60;
 // 每章的天气(proto-1208 theme 车道,所有风格):按章节顺序,空串 = 这一章跟随主题天气(末世 = 配色的天气)。与 ThemeLook.java weathers 同口径。
 // 数组经组件属性 / 路径式 setData 传过来可能成了 {0:…}(DevTools 实测),读时还原
 function asArray(v) {
-  var k = v && typeof v === 'object' ? Object.keys(v) : [];
-  if (Array.isArray(v) || !k.length || k.some(function (x) { return !/^\d+$/.test(x); })) return Array.isArray(v) ? v : null;
-  return Array.from({ length: Math.max.apply(null, k) + 1 }, function (x, i) { return i in v ? v[i] : ''; });
+  return Array.isArray(v) ? v : v && typeof v === 'object' && '0' in v ? Array.from({ length: Math.max.apply(null, Object.keys(v)) + 1 }, function (x, i) { return i in v ? v[i] : ''; }) : null;
 }
 function chapterList(src, allowed) {
   src = asArray(src);

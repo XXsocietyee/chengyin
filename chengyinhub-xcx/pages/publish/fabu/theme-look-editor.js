@@ -25,7 +25,6 @@ function paletteRow(style) {
   const t = themeLook.PALETTE_LABELS[style] || themeLook.PALETTE_LABELS.STARDUST;
   return Object.keys(t).filter((v) => v !== themeLook.XMAS).map((v) => ({ value: v, label: t[v] }));
 }
-function paletteHead(style) { return PALETTE_HEADS[style] || PALETTE_HEADS.STARDUST; }
 // 字体格的样字:HAND =「跟随风格」,显示该外观在阅读页实际用的正文字(纸本楷体,其余系统黑体;play/index.wxss .story-font--hand)
 function fontCls(style, v) { return 'look-font--' + (v === 'HAND' ? (style === 'PAPER' ? 'KAI' : 'HEI') : v); }
 const FOLLOW = { value: '', label: '跟随风格' };
@@ -34,7 +33,7 @@ const FOLLOW_THEME = { value: '', label: '跟随主题' };
 function row(n, kind, key, label, list, first, current) {
   const cur = current !== undefined ? current : n[key];
   return { kind, key, label, options: (first ? [first] : []).map((o) => ({ value: o.value, label: o.label, on: !cur }))
-    .concat(list.map((o) => ({ value: o[0], label: o[1], on: (cur || (first ? '' : list[0][0])) === o[0] }))) };
+    .concat(list.map((o) => ({ value: o[0], label: o[1], cls: kind === 'font' ? fontCls(n.style, o[0]) : '', on: (cur || (first ? '' : list[0][0])) === o[0] }))) };
 }
 // theme-settings-1208:原型的外观模型 = 4 种外观 × 各自 5 个子类(配色 / 纸 / 天气 / 时段)+ 字体。
 // 旧的每风格参数(浮尘 / 飘动 / 光色、纸张 / 纸纹 / 印章、天气 / 变化 / 屏幕边缘、霓虹 / 电流 / 故障)早于子类模型:
@@ -47,7 +46,7 @@ function groups(n, chapters) {
   const story = n.story || {};
   return [
     { key: 'scene', label: '画面', rows: [row(n, 'extra', 'map', '底图', themeLook.MAPS, FOLLOW)] },
-    { key: 'text', label: '文字', rows: [((r) => Object.assign(r, { options: r.options.map((o) => Object.assign(o, { cls: fontCls(n.style, o.value) })) }))(row(n, 'font', 'storyFont', '字体', themeLook.STORY_FONTS)),
+    { key: 'text', label: '文字', rows: [row(n, 'font', 'storyFont', '字体', themeLook.STORY_FONTS),
       row(n, 'fx', 'textFx', '文字动效', themeLook.TEXT_FX, FOLLOW)] },
     { key: 'parts', label: '弹窗与组件', rows: ['gate', 'pop', 'bag', 'answer'].map(skin).concat([row(n, 'extra', 'press', '按压', themeLook.PRESS)]) },
     { key: 'sky', label: '天气与时段', rows: (n.style === 'SURVIVAL' ? [] : [row(n, 'extra', 'weather', '天气', themeLook.WEATHERS, FOLLOW)])
@@ -71,7 +70,6 @@ function view(raw, chapters, adv) {
   const c0 = themeLook.chapterLook(n, 0);
   return {
     look: Object.assign({}, n, { palette }),
-    fontCls: fontCls(n.style, n.storyFont),
     // 真组件(proto-sheet)用的外观类:与玩家页根节点同一份 lookClass
     cls: themeLook.lookClass(Object.assign({}, n, { palette })),
     themed: !!n.palette,
@@ -85,8 +83,8 @@ function view(raw, chapters, adv) {
       .concat(xmas ? [{ value: XMAS_TILE.value, label: XMAS_TILE.label, sw: SWATCH.XMAS, on: true }] : []),
     // 子类行:每种外观自己的行名与顺序(原型 PAL_ORDER / .cp__palh);圣诞没有子类行。
     // hasPalettes 在 JS 里算好:本项目 WXML 里 {{arr.length}} 在视图层取不到(DevTools 实测渲染为空、判为假)
-    palHead: paletteHead(n.style),
-    palettes: xmas ? [] : paletteRow(n.style).map((p) => { const a = ATMOSPHERES.find((x) => x.value === p.value) || {}; return { value: p.value, label: p.label, note: n.style === 'STARDUST' ? (a.note || '') : '', className: a.className || '', on: p.value === palette }; }),
+    palHead: PALETTE_HEADS[n.style],
+    palettes: xmas ? [] : paletteRow(n.style).map((p) => ({ value: p.value, label: p.label, note: n.style === 'STARDUST' ? ATMOSPHERES.find((x) => x.value === p.value).note : '', className: 'atmosphere-swatch--' + p.value.toLowerCase(), on: p.value === palette })),
     hasPalettes: !xmas,
     fonts: themeLook.STORY_FONTS.map((f) => ({ value: f[0], label: f[1], on: f[0] === n.storyFont })),
     groups: groups(n, chapters),
@@ -134,9 +132,8 @@ const methods = {
     this._patchLook((n) => {
       if (n.palette === themeLook.XMAS) n.palette = 'DEFAULT';
       if (n.style !== v) { n.style = v; n.params = {}; }
-      if (v === 'SURVIVAL') delete n.weather;   // 末世的天气 = 子类
+      if (v === 'SURVIVAL') { delete n.weather; n.params.climate = themeLook.SURVIVAL_PALETTE_CLIMATE[n.palette]; }   // 末世的天气 = 子类
       if (v === 'CYBER') delete n.tod;          // 城市的时段 = 子类
-      if (v === 'SURVIVAL' && n.palette && themeLook.SURVIVAL_PALETTE_CLIMATE[n.palette]) n.params.climate = themeLook.SURVIVAL_PALETTE_CLIMATE[n.palette];
       n.transition = 'AUTO';
     });
   },
@@ -179,4 +176,4 @@ const methods = {
   _lookPayload() { return themeLook.serializeLook(this.data.formData.look); },
 };
 
-module.exports = { data, methods, view, groups, fontCls, paletteRow, paletteHead };
+module.exports = { data, methods, view, groups, fontCls, paletteRow, PALETTE_HEADS };

@@ -112,11 +112,11 @@ test('字体:HAND 叫「跟随风格」(原型每种外观自己的正文字);�
 });
 
 test('数组以 {0:…} 对象形式到达时照常读(每章时段 / 天气、视角人物)', () => {
-  const n = look.normalizeLook({ style: 'PAPER', times: { 0: 'DAWN', 2: 'night' }, weathers: { 1: 'SNOW' }, story: { povs: { 0: '阿婆', 1: '邮差' } } });
+  const n = look.normalizeLook({ style: 'PAPER', times: { 0: 'DAWN', 2: 'night' }, weathers: { 0: '', 1: 'SNOW' }, story: { povs: { 0: '阿婆', 1: '邮差' } } });
   assert.deepEqual(n.times, ['DAWN', '', 'NIGHT']);
   assert.deepEqual(n.weathers, ['', 'SNOW']);
   assert.deepEqual(n.story.povs, ['阿婆', '邮差']);
-  assert.equal(look.normalizeLook({ style: 'PAPER', times: { a: 'DAWN' } }).times, undefined);
+  assert.equal(look.normalizeLook({ style: 'PAPER', times: { a: 'DAWN' } }).times, undefined);   // 数组变成的对象一定带 0 号键;没有 0 号键的对象不当数组
 });
 
 test('老主题存的 look_json 渲染不变(官方五个主题的类名逐字相同)', () => {
