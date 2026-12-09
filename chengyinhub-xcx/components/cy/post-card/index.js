@@ -12,6 +12,9 @@ function readReducedMotion() {
 // 2026-11-21 配图按槽位出缩略图(utils/image-url.js);单测沙箱没有 require 时不改写图片地址。
 let imageUrl = null;
 try { imageUrl = require('../../../utils/image-url.js'); } catch (e) { imageUrl = null; }
+// 点赞一次轻触感(utils/motion.js 的 haptic 自带减动效闸);沙箱没有 require 时不震
+let motion = null;
+try { motion = require('../../../utils/motion.js'); } catch (e) { motion = null; }
 function imgCtx() { return imageUrl ? imageUrl.wxsContext() : null; }
 
 // 2026-10-30 走查:同一张帖文卡在发现 / 俱乐部 / 我的三处各写一种时间(09-30 04:13 / 2026年10月26日 于 13:53 / 30天前)。
@@ -124,6 +127,7 @@ Component({
       clearTimeout(this._likePopTimer); clearTimeout(this._likeGoTimer);
       if (this.data.reducedMotion) { this.triggerEvent('like', Object.assign(this.eventDetail(), { type: 1 })); return; }
       // 两段过渡:先摆到起点(无过渡),下一帧放开;数字从下面(取消从上面)滚进来
+      if (liking && motion) motion.haptic({ type: 'light', reducedMotion: false });
       this.setData({ likePop: liking, burst: liking ? 'is-start' : '', likeRoll: liking ? 'is-up' : 'is-down' });
       this._likeGoTimer = setTimeout(() => this.setData({ burst: liking ? 'is-go' : '', likeRoll: (liking ? 'is-up' : 'is-down') + ' is-roll' }), 34);
       this._likePopTimer = setTimeout(() => this.setData({ likePop: false, burst: '', likeRoll: '' }), 560);

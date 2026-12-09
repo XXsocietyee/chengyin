@@ -1,5 +1,8 @@
 @import '../../../../../../style/fade-in.wxss';  /* 复用全站 cy-fade-in(只淡不移),不另写 keyframes */
 :host { display: block; }
+/* cy-press-release: 松手回弹,见 press-release-coverage-contract */
+.fe-ref-btn:not(.cy-pressed),
+.fe-ref-link:not(.cy-pressed) { transition: var(--cy-tr-release); }
 .fe-ref { margin: 0 0 var(--cy-space-5); padding: var(--cy-space-4); border-radius: var(--cy-radius-lg); background: var(--cy-bg-card); color: var(--cy-text-title); }
 .fe-ref-head { display: flex; justify-content: space-between; align-items: center; gap: var(--cy-space-2); }
 .fe-ref-title { font-size: var(--cy-font-body); font-weight: 600; }

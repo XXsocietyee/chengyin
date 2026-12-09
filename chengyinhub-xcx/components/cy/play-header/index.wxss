@@ -1,4 +1,6 @@
 :host { display: block; }
+/* cy-press-release: 松手回弹,见 press-release-coverage-contract */
+.play-header__action:not(.cy-pressed) { transition: var(--cy-tr-release); }
 
 .play-header {
   min-height: 112rpx;

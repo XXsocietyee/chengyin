@@ -1,4 +1,23 @@
 /* 首页深色;2026-12-08 改版,图上白字是刻意字面色(ds-ok) */
+/* cy-press-release: 松手回弹,见 press-release-coverage-contract */
+.v2-fcard:not(.cy-pressed),
+.v2-status-row.flex-b.last.cy-addr-tap:not(.cy-pressed),
+.v2-status:not(.cy-pressed),
+.v3-avatar:not(.cy-pressed),
+.v3-hero-action:not(.cy-pressed),
+.v3-hero-mem-loc:not(.cy-pressed),
+.v3-locprompt__btn.v3-locprompt__btn--p:not(.cy-pressed),
+.v3-locprompt__btn:not(.cy-pressed),
+.v3-reco-card:not(.cy-pressed),
+.hx-btn:not(.cy-pressed),
+.hx-cta:not(.cy-pressed),
+.hx-ev:not(.cy-pressed),
+.hx-mi:not(.cy-pressed),
+.hx-pop-btn:not(.cy-pressed),
+.hx-pop-x:not(.cy-pressed),
+.hx-skip:not(.cy-pressed),
+.hx-xc-btn:not(.cy-pressed),
+.hx-xc.hx-xc--pac:not(.cy-pressed) { transition: var(--cy-tr-release); }
 page {
   background: var(--cy-color-bg-page);
   color: var(--cy-color-text-secondary);

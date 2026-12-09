@@ -1,0 +1,67 @@
+/* utils/wxs/spring.wxs —— 弹簧三档的逐帧积分(2026-12-05,liquid-rebound 原型)
+ *
+ * CSS 一侧是 style/tokens.wxss 的 --cy-spring-soft / --cy-spring / --cy-spring-bouncy(曲线 + 时长);
+ * 一个元素要同时跟两个值走(如 cy-tabs 指示条的前沿 / 后沿)时 transition 表达不了,
+ * 就在视图层用这里的解析解积分,经 ownerInstance.requestAnimationFrame 逐帧写 transform,
+ * 不走逻辑层 setData。
+ *
+ * ⚠️ 下面三档参数是 docs/design/motion-tokens.json 的 springs 镜像(WXS 读不到 JSON / CSS 变量);
+ *    tests/unit/motion-spring-tokens-contract.test.js 逐值比对,改一边必须同步另一边。
+ * WXS 是 ES5 子集:只用 var / function,不用 let / const / 箭头函数。 */
+
+var SOFT = { k: 260, c: 26, m: 1 };
+var STANDARD = { k: 400, c: 30, m: 1 };
+var BOUNCY = { k: 300, c: 20, m: 1 };
+
+/* 阻尼振子 m·x'' = -k·(x - target) - c·x' 在 dt 秒上的精确解(帧率无关:30 / 60 / 120fps 过冲一样)。 */
+function step(s, p, dt) {
+  var m = p.m || 1;
+  var w0 = Math.sqrt(p.k / m);
+  var z = p.c / (2 * Math.sqrt(p.k * m));
+  var x0 = s.x - s.target;
+  var v0 = s.v;
+  var x;
+  var v;
+  var e;
+  if (Math.abs(z - 1) < 0.000001) {
+    var B = v0 + w0 * x0;
+    e = Math.exp(-w0 * dt);
+    x = e * (x0 + B * dt);
+    v = e * (B - w0 * (x0 + B * dt));
+  } else if (z < 1) {
+    var sg = z * w0;
+    var wd = w0 * Math.sqrt(1 - z * z);
+    var Bu = (v0 + sg * x0) / wd;
+    var cs = Math.cos(wd * dt);
+    var sn = Math.sin(wd * dt);
+    e = Math.exp(-sg * dt);
+    x = e * (x0 * cs + Bu * sn);
+    v = e * ((Bu * wd - sg * x0) * cs - (x0 * wd + sg * Bu) * sn);
+  } else {
+    var q = Math.sqrt(z * z - 1);
+    var r1 = -w0 * (z - q);
+    var r2 = -w0 * (z + q);
+    var C2 = (v0 - r1 * x0) / (r2 - r1);
+    var C1 = x0 - C2;
+    var e1 = Math.exp(r1 * dt);
+    var e2 = Math.exp(r2 * dt);
+    x = C1 * e1 + C2 * e2;
+    v = C1 * r1 * e1 + C2 * r2 * e2;
+  }
+  s.x = s.target + x;
+  s.v = v;
+  return s;
+}
+
+/* 落定判据:位移与速度都小于阈值(eps 取被驱动量的单位,如 px) */
+function settled(s, eps) {
+  return Math.abs(s.x - s.target) < eps && Math.abs(s.v) < eps * 20;
+}
+
+module.exports = {
+  SOFT: SOFT,
+  STANDARD: STANDARD,
+  BOUNCY: BOUNCY,
+  step: step,
+  settled: settled,
+};

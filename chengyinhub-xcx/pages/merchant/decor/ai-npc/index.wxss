@@ -1,6 +1,8 @@
 @import '../../../../style/merchant-light.wxss';
 @import '../design.wxss';
 @import '../../../../style/threads-menu.wxss';
+/* cy-press-release: 松手回弹,见 press-release-coverage-contract */
+.tm-row:not(.cy-pressed) { transition: var(--cy-tr-release); }
 .npc-hero {
   display: flex;
   align-items: center;

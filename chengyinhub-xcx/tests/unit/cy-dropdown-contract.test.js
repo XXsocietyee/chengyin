@@ -235,3 +235,16 @@ test('选择玩法：分类标签左右滑、玩法竖排列表(l-misc 业主 ro
   assert.match(temp, /bindtap="openToolPicker"/, '互动工具从底部弹出的标签里单独添加')
   assert.match(temp, /bindtap="pickToolTag"/)
 })
+
+// 2026-12-05 弹簧原型 §7:从触发器处长出(横 .9 纵 .6 → 1)走标准弹簧;收起只淡出;原点 = 触发器中心
+test('cy-dropdown 从触发器长出:scale(.9, .6) → 1 标准弹簧,原点在触发器,收起只淡出不过冲', () => {
+  const fs = require('node:fs')
+  const path = require('node:path')
+  const css = fs.readFileSync(path.join(__dirname, '../../components/cy/dropdown/index.wxss'), 'utf8')
+  const js = fs.readFileSync(path.join(__dirname, '../../components/cy/dropdown/index.js'), 'utf8')
+  assert.match(css, /@keyframes cdd-in\s*\{ from \{ opacity: 0; transform: scale\(\.9, \.6\); \} to \{ opacity: 1; transform: none; \} \}/)
+  assert.match(css, /animation: cdd-in var\(--cy-motion-spring, var\(--cy-motion-fast\)\) var\(--cy-spring, var\(--cy-ease-out\)\);/)
+  assert.match(css, /@keyframes cdd-out \{ from \{ opacity: 1; \} to \{ opacity: 0; \} \}/, '收起只淡出')
+  assert.match(css, /\.cdd__layer--reduced-motion \.cdd__panel \{[^}]*animation-duration: var\(--cy-motion-crossfade, 150ms\)/)
+  assert.match(js, /'transform-origin:' \+ Math\.round\(rect\.left \+ rect\.width \/ 2 - left\) \+ 'px ' \+ \(dropUp \? '100%' : '0'\)/)
+})

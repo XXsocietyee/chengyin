@@ -69,13 +69,16 @@
      而不是投影分层,面板本身的 border 已经承担了这个职责,不另造一份硬编码阴影。 */
   box-shadow: var(--cy-comp-card-shadow-day);
   overflow: hidden;
-  transform-origin: top left;
-  animation: cdd-in var(--cy-motion-fast) var(--cy-ease-out);
+  transform-origin: top left; /* 兜底;实际原点由 index.js 量出的触发器中心写进 panelStyle */
+  /* 2026-12-05 弹簧原型 §7:从触发器处长出(横 .9、纵 .6 → 1),标准弹簧档。
+     portal 下页面 token 可能没继承进来:回退到上面镜像的 fast + ease-out(不过冲)。 */
+  animation: cdd-in var(--cy-motion-spring, var(--cy-motion-fast)) var(--cy-spring, var(--cy-ease-out));
 }
 /* 朝上开时缩放原点跟着翻,否则面板会从远离锚点的一角长出来 */
 .cdd__panel--up { transform-origin: bottom left; }
 
-.cdd__layer--reduced-motion .cdd__panel { animation: none; }
+/* 减少动态效果:不缩放,只 150ms 淡入(cdd-out 现在只有透明度,倒放即淡入,不另开 @keyframes) */
+.cdd__layer--reduced-motion .cdd__panel { animation-name: cdd-out; animation-duration: var(--cy-motion-crossfade, 150ms); animation-timing-function: linear; animation-direction: reverse; }
 .cdd__layer--closing { pointer-events: none; }
 .cdd__layer--closing .cdd__panel { animation: cdd-out var(--cy-motion-fast) var(--cy-ease-out) forwards; }
 
@@ -97,8 +100,9 @@
 .cdd__check { width: 28rpx; flex-shrink: 0; display: flex; align-items: center; justify-content: flex-end; } /* 2026-10-22 勾移到文字右侧 */
 .cdd__item-txt { flex: 1; min-width: 0; word-break: break-word; }
 
-@keyframes cdd-in  { from { opacity: 0; transform: scaleY(0.92) translateY(-4rpx); } to { opacity: 1; transform: scaleY(1) translateY(0); } }
-@keyframes cdd-out { from { opacity: 1; transform: scaleY(1); }                     to { opacity: 0; transform: scaleY(0.96); } }
+@keyframes cdd-in  { from { opacity: 0; transform: scale(.9, .6); } to { opacity: 1; transform: none; } }
+/* 收起只淡出,不缩不弹(退场永不过冲) */
+@keyframes cdd-out { from { opacity: 1; } to { opacity: 0; } }
 
 /* 选项按下反馈:面板是浮层,没有反馈时用户分不清「点到了」还是「点空了」 */
 .cdd__item--press { background: var(--cy-color-bg-raised); color: var(--cy-color-text-secondary); }

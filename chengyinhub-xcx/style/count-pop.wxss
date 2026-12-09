@@ -1,0 +1,7 @@
+/* 数字变化弹一下(2026-12-05,liquid-rebound 原型 §10)—— 配 behaviors/count-pop.js。
+   胀起:80ms 到 1.15(减速);落回:弹跳档 450ms(--cy-spring-bouncy,角标是小于 96rpx 的小件)。
+   只动 transform / opacity。减少动态效果:不缩放,150ms 淡一下。 */
+.cy-count-pop { transition: transform var(--cy-motion-spring-bouncy) var(--cy-spring-bouncy), opacity var(--cy-motion-crossfade) linear; }
+.cy-count-pop.is-pop { transform: scale(1.15); transition: transform var(--cy-motion-press) var(--cy-ease-out), opacity var(--cy-motion-press) linear; }
+.cy-count-pop.cy-count-pop--reduced { transition: opacity var(--cy-motion-crossfade) linear; }
+.cy-count-pop.cy-count-pop--reduced.is-pop { transform: none; opacity: .6; }

@@ -1,5 +1,7 @@
 @import "../../../style/reduced-motion.wxss";
 :host { display: block; }
+/* cy-press-release: 松手回弹,见 press-release-coverage-contract */
+.fd__tail.fd__clear:not(.cy-pressed) { transition: var(--cy-tr-release); }
 
 .fd { display: flex; flex-direction: column; gap: var(--cy-space-2); }
 
