@@ -1,6 +1,10 @@
 'use strict'
 // A-04(12-01 验收):票夹入场动画途中第二路票单回来、下标重排后,动画结束时当前那张票必须落在卡堆中间,
 // 不能停在「从下面升上来」的起步位(3.5s 截图里票卡压在「开始游戏」下面)。
+//
+// 2026-12-05 peek 卡带:位姿不再由页面 setData(deckPoses / _armDeck 计时器整套删除),由视图层 deck.wxs 跟着
+// currentSwiperTicket|票数 落位 —— 重排后当前票居中这一条在 signup-peek-carousel.test.js 里直接驱动 WXS 断言。
+// 本文件改钉页面这一侧:进场只发一条指令、不再挂计时器;首次左探只给一次;换票回调做原 onDeckEnd 那一套。
 const assert = require('node:assert/strict')
 const fs = require('node:fs')
 const path = require('node:path')
@@ -16,8 +20,9 @@ function setPath(target, dotted, value) {
   cursor[parts.at(-1)] = value
 }
 
-function loadDeckPage() {
+function loadDeckPage({ storage = {}, reduced = false } = {}) {
   const timers = []
+  const vibrations = []
   const app = {
     getImgUrl: name => name,
     getPageSize: () => 10,
@@ -29,65 +34,110 @@ function loadDeckPage() {
   const context = {
     getApp: () => app,
     Page(config) { context.config = config },
-    setTimeout(fn, ms) { timers.push({ fn, ms, done: false }); return timers.length },
+    setTimeout(fn, ms) { timers.push({ fn, ms }); return timers.length },
     clearTimeout() {},
-    wx: { showToast() {}, navigateTo() {}, getStorageSync() { return false } },
+    wx: {
+      showToast() {}, navigateTo() {},
+      getStorageSync(k) { return k === 'cy_reduce_motion' ? reduced : storage[k] },
+      setStorageSync(k, v) { storage[k] = v },
+      vibrateShort(o) { vibrations.push(o && o.type) },
+    },
     console,
   }
   vm.createContext(context)
   vm.runInContext(fs.readFileSync(FILE, 'utf8'), context, { filename: 'subpackageMember/signup/index.js' })
   const page = Object.assign({}, context.config)
   page.data = JSON.parse(JSON.stringify(context.config.data))
+  page.data.reduced = reduced
   page.setData = (patch) => Object.entries(patch).forEach(([k, v]) => setPath(page.data, k, v))
-  page._cw = 200
-  // 依次跑到期的计时器(含回调里新挂的)
-  page.flush = () => {
-    for (let guard = 0; guard < 20; guard += 1) {
-      const next = timers.filter(t => !t.done).sort((a, b) => a.ms - b.ms)[0]
-      if (!next) return
-      next.done = true
-      next.fn()
-    }
-  }
-  return page
+  return { page, timers, vibrations, storage }
 }
 
-const centered = pose => /translate3d\(0px,0px,0px\)/.test(pose) && /opacity: 1/.test(pose) && !/560px/.test(pose)
-
-test('入场途中当前票下标变了:动画结束当前票居中,其余票不压在它上面', () => {
-  const page = loadDeckPage()
+test('进场只给视图层发一条 enter 指令,不再 setData 位姿、不挂计时器', () => {
+  const { page, timers } = loadDeckPage()
   page.data.ticketList = [{ wKey: 'a' }]
   page.data.currentSwiperTicket = 0
   page._playEnter(false)
-  assert.match(page.data.deckPoses[0], /translate\(0px,560px\)/, '起步位在下面')
-  // 第二路票单回来:排序后原票落到下标 2
-  page.data.ticketList = [{ wKey: 't1' }, { wKey: 't2' }, { wKey: 'a' }]
-  page.data.currentSwiperTicket = 2
-  page.flush()
-  assert.equal(page._entering, false)
-  assert.equal(page.data.deckPoses.length, 3)
-  assert.ok(centered(page.data.deckPoses[2]), '当前票居中:' + page.data.deckPoses[2])
-  assert.match(page.data.deckPoses[0], /opacity: 0/)
-  assert.match(page.data.deckPoses[1], /opacity: 0/)
+  assert.match(page.data.deckCmd, /^enter,0,0,\d+$/, '一张票不左探')
+  assert.equal(page.data.deckPoses, undefined)
+  assert.equal(timers.length, 0)
+  page._playArrive()
+  assert.match(page.data.deckCmd, /^enter,1,0,\d+$/, '新票到账从右上落入')
 })
 
-test('首次进页(从未清过计时器)入场计时器照常落地,不被代际判定丢掉', () => {
-  const page = loadDeckPage()
-  assert.equal(page._deckGen, undefined)
+test('首次 2 张以上:进场指令带左探,记进本地,只探一次', () => {
+  const storage = {}
+  const first = loadDeckPage({ storage })
+  first.page.data.ticketList = [{ wKey: 'a' }, { wKey: 'b' }]
+  first.page._playEnter(false)
+  assert.match(first.page.data.deckCmd, /^enter,0,1,\d+$/)
+  assert.ok(storage.wallet_peek_nudged)
+  const again = loadDeckPage({ storage })
+  again.page.data.ticketList = [{ wKey: 'a' }, { wKey: 'b' }]
+  again.page._playEnter(false)
+  assert.match(again.page.data.deckCmd, /^enter,0,0,\d+$/, '第二次打开不再探')
+})
+
+test('进场时只有一张、第二路票单回来凑够两张:那时再探一次', () => {
+  const { page, storage } = loadDeckPage()
   page.data.ticketList = [{ wKey: 'a' }]
-  page.data.currentSwiperTicket = 0
   page._playEnter(false)
-  page.flush()
-  assert.equal(page.data.deckStill, false, '卡堆过渡放开')
-  assert.ok(centered(page.data.deckPoses[0]), '票卡不停在起步位:' + page.data.deckPoses[0])
-})
-
-test('无重排的正常入场:终态当前票居中', () => {
-  const page = loadDeckPage()
+  assert.equal(storage.wallet_peek_nudged, undefined)
   page.data.ticketList = [{ wKey: 'a' }, { wKey: 'b' }]
-  page.data.currentSwiperTicket = 0
+  page._deckNudge()
+  assert.match(page.data.deckCmd, /^nudge,,,\d+$/)
+  const cmd = page.data.deckCmd
+  page._deckNudge()
+  assert.equal(page.data.deckCmd, cmd, '同一页只探一次')
+})
+
+test('减动效:不进场、不左探', () => {
+  const { page, storage } = loadDeckPage({ reduced: true })
+  page.data.ticketList = [{ wKey: 'a' }, { wKey: 'b' }]
   page._playEnter(false)
-  page.flush()
-  assert.ok(centered(page.data.deckPoses[0]))
-  assert.match(page.data.deckPoses[1], /opacity: 0/)
+  page._deckNudge()
+  assert.equal(page.data.deckCmd, '')
+  assert.equal(storage.wallet_peek_nudged, undefined)
+})
+
+test('onDeckIndex:翻回正面、清入场码与续签计时、换背景、同步队伍、轻震一次;同一张 / 越界不动', () => {
+  const { page, vibrations } = loadDeckPage()
+  page.data.ticketList = [{ wKey: 'a', wImg: 'a.jpg', kind: 'topic', ownerId: 1 }, { wKey: 'b', wImg: 'b.jpg', kind: 'topic', ownerId: 2 }]
+  page.data.currentSwiperTicket = 0
+  page.data.flipped = true
+  page.data.qrState = 'ready'
+  page.data.qrUrl = 'x'
+  page._qrFor = '9'
+  let cleared = 0
+  const clear = page._clearQrTimer
+  page._clearQrTimer = function () { cleared += 1; return clear.call(this) }
+  page._myTeams = { '1:2': { id: 7, title: 't', joinedCount: 1, maxMembers: 4 } }
+  page.onDeckIndex({ index: 1 })
+  assert.equal(page.data.currentSwiperTicket, 1)
+  assert.equal(page.data.flipped, false)
+  assert.equal(page.data.qrState, 'idle')
+  assert.equal(page.data.qrUrl, '')
+  assert.equal(page._qrFor, '')
+  assert.equal(cleared, 1)
+  assert.equal(page.data.wbg[page.data.wbgOn], 'b.jpg')
+  assert.equal(page.data.currentTeam.id, 7)
+  assert.deepEqual(vibrations, ['light'])
+  page.onDeckIndex({ index: 1 })
+  page.onDeckIndex({ index: 5 })
+  assert.equal(vibrations.length, 1)
+})
+
+test('点邻卡:发 go 指令交给视图层弹过去;刚换完票的那一下 tap 不翻面', () => {
+  const { page } = loadDeckPage()
+  page.data.ticketList = [{ wKey: 'a', id: 1 }, { wKey: 'b', id: 2 }, { wKey: 'c', id: 3 }]
+  page.data.currentSwiperTicket = 0
+  page.onCardTap({ currentTarget: { dataset: { index: 2 } } })
+  assert.match(page.data.deckCmd, /^go,2,,\d+$/)
+  assert.equal(page.data.flipped, false)
+  page.onDeckIndex({ index: 2 })
+  page.onCardTap({ currentTarget: { dataset: { index: 2 } } })
+  assert.equal(page.data.flipped, false, '换票后 350ms 内的 tap 不算点')
+  page._deckAt = 0
+  page.onCardTap({ currentTarget: { dataset: { index: 2 } } })
+  assert.equal(page.data.flipped, true)
 })

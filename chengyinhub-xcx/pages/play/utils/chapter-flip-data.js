@@ -155,7 +155,7 @@ function sheetFrom(card, info, variant) {
   };
 }
 
-function buildFinale({ cards, nodes, topicCover, topicName, doneCount, elapsed, score, puzzle, date, companion, line, note, achievements, keeps, collection, bars }) {
+function buildFinale({ cards, nodes, topicCover, topicName, topicId, city, km, minutes, right, ending, take, mark, doneCount, elapsed, score, puzzle, date, companion, line, note, achievements, keeps, collection, bars }) {
   const list = (cards || []).filter((c) => c && !c.opening);
   const last = list.length - 1;
   const b = last >= 0 ? face(list[last], last, nodes) : face(null, 0, nodes);
@@ -170,12 +170,17 @@ function buildFinale({ cards, nodes, topicCover, topicName, doneCount, elapsed, 
   const photos = [];
   (nodes || []).forEach((n) => { if (n && (n.done || n.arrived) && photos.length < 3) { const u = firstImg(n.imgUrl); if (u && photos.indexOf(u) < 0) photos.push(u); } });
   const d = date instanceof Date ? date : new Date();
+  // finale-r7 原型 finale.js
+  const day = d.getFullYear() + '.' + pad2(d.getMonth() + 1) + '.' + pad2(d.getDate()), at = asText(city);
   const card = {
     cover: firstImg(topicCover) || (b && b.cover) || '',
-    kicker: d.getFullYear() + '.' + pad2(d.getMonth() + 1) + '.' + pad2(d.getDate()),
+    kicker: at ? at + ' · ' + day : day,
+    ending: asText(ending).replace(/^结局\s*·\s*/, '') || '完成',
+    take: asText(take) || '收下《' + (topicName || '主题通关') + '》的纪念',
     chapters: list.map((c) => String(c.title || '')).filter(Boolean).slice(0, 8),
     photos,
-    no: 'No. ' + String(1000 + (String(topicName || '').split('').reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) % 8999, 0))).slice(-4),
+    no: (asText(mark) || 'No.') + ' ' + String(1000 + (parseInt(String(topicId).replace(/\D/g, ''), 10) || 1224) % 8999).slice(-4),
+    stats: [[+doneCount || (nodes || []).length, '站'], [km, '公里'], [Math.max(1, Math.round(minutes) || 0), '分钟'], [right, '一次答对']].map(([v, k]) => ({ v: String(+v > 0 ? +v : 0), k })),
   };
   const said = asText(companion || line || note);
   if (said) card.line = said;

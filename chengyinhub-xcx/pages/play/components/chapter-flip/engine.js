@@ -34,11 +34,6 @@ PYR.R = PYR.W / (2 * Math.sqrt(3));             // 底面内切圆半径 = 面�
 PYR.H = Math.sqrt(PYR.L * PYR.L - PYR.R * PYR.R); // 锥高
 
 function clamp01(v) { return v < 0 ? 0 : v > 1 ? 1 : v; }
-function easeInOutBack(t) {
-  const c2 = 1.2 * 1.525;
-  return t < 0.5 ? (Math.pow(2 * t, 2) * ((c2 + 1) * 2 * t - c2)) / 2
-    : (Math.pow(2 * t - 2, 2) * ((c2 + 1) * (t * 2 - 2) + c2) + 2) / 2;
-}
 function easeInCubic(t) { return t * t * t; }
 function easeOutBack(t) { const c1 = 1.4, c3 = c1 + 1; return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2); }
 function easeOutCubic(t) { return 1 - Math.pow(1 - t, 3); }
@@ -164,6 +159,6 @@ function paintFrame(ctx, W, H, edge, label) {
 const STYLES = { riso: { paint: paintRiso, edge: PAL.edgeRiso }, engrave: { paint: paintEngrave, edge: PAL.edgeMint }, gold: { paint: paintGold, edge: PAL.edgeGold } };
 
 module.exports = {
-  PAL, PYR, clamp01, easeInOutBack, easeInCubic, easeOutBack, easeOutCubic, easeOutQuart,
+  PAL, PYR, clamp01, easeInCubic, easeOutBack, easeOutCubic, easeOutQuart,
   faceRel, faceQuad, facing, affine, gridPoints, grayOf, paintFrame, STYLES,
 };

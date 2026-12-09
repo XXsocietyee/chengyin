@@ -1,0 +1,9 @@
+// 首页卡片「地点」只是起点,不必精确(业主 2026-12-09):留场馆名,去掉「·」前的省市区与括号里的路段。
+function short(raw) {
+  var s = (raw || '') + '';
+  var i = s.lastIndexOf('·');
+  if (i >= 0) s = s.substring(i + 1);
+  s = s.replace(getRegExp('[（(].*$'), '').replace(getRegExp('^.{0,4}?[省市].{0,6}?[区县]'), '').replace(getRegExp('^\\s+|\\s+$', 'g'), '');
+  return s || raw || '';
+}
+module.exports = { short: short };
