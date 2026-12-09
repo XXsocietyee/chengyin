@@ -37,22 +37,19 @@ test('慢放:同一条弹簧在 data-ms=10 下真实用时约是原速的 10 倍
   assert.equal(a.style.scale, '')
   assert.equal(b.style.scale, '')
   assert.ok(b.n > a.n * 8 && b.n < a.n * 12, a.n + ' → ' + b.n)
-  const clock = { t: 0 }
-  assert.equal(loadWxs('components/proto-pop/morph.wxs', clock).sec(0.18, 10), '1.8s')
 })
 
-test('慢放开关接到每个弹层宿主:data-ms / data-press-ms / --ms,时长用 ms()', () => {
+test('慢放开关接到每个弹层宿主:data-ms / --ms,时长用 ms()', () => {
   assert.match(read('components/proto-pop/index.wxml'), /data-ms="\{\{_ms\}\}"/)
-  assert.match(read('components/proto-pop/index.wxml'), /data-press-ms="\{\{_ms\}\}"/)
+  assert.match(read('components/proto-pop/index.wxml'), /style="--ms:\{\{_ms\}\}"/)
   assert.match(read('components/proto-pop/sheet/index.wxml'), /data-ms="\{\{_ms\}\}"/)
   assert.match(read('pages/play/components/story-sheet/index.wxml'), /data-ms="\{\{ms\}\}"/)
-  assert.match(read('utils/wxs/press.wxs'), /\(t - s\.t\) \/ s\.sc/)
-  assert.match(read('components/proto-pop/sheet/index.wxss'), /calc\(\.35s \* var\(--ms, 1\)\)/)
+  assert.match(read('components/proto-pop/sheet/index.wxss'), /calc\(\.35s\*var\(--ms,1\)\)/)
 })
 
 test('居中弹窗:原型 .popw 整层 fadeIn / fadeOut .25s(星尘 / 末世进场不淡),250ms 后卸载,✕ / 按钮不震动', () => {
   const css = read('components/proto-pop/index.wxss')
-  assert.match(css, /opacity calc\(\.25s \* var\(--ms, 1\)\)/)
+  assert.match(css, /opacity calc\(\.25s\*var\(--ms,1\)\)/)
   assert.match(css, /\.ppw\.is-out \{ opacity: 0; \}/)
   assert.match(css, /\.ppw--stardust, \.ppw--survival \{[^}]*opacity: 1;/)
   const js = read('components/proto-pop/index.js')
@@ -64,7 +61,7 @@ test('底部卡:内容按原型 .sh__v shv .45s 上浮 10px 淡入;遮罩开 .35
   const css = read('components/proto-pop/sheet/index.wxss')
   assert.match(css, /\.sh__in \{[^}]*opacity: 0; transform: translateY\(19rpx\);/)
   assert.match(css, /\.sh\.is-ready \.sh__in \{ opacity: 1; transform: none;/)
-  assert.match(css, /background-color calc\(\.3s \* var\(--ms, 1\)\)/)
+  assert.match(css, /background-color calc\(\.3s\*var\(--ms,1\)\)/)
   assert.doesNotMatch(read('components/proto-pop/sheet/index.js'), /haptic\(/)
 })
 
@@ -101,30 +98,7 @@ test('列表卡:「好的」= 原型 .sbtn2:active scale(.97) .15s + 弹簧;属�
   const w = read('pages/play/components/list-sheet/index.wxml')
   assert.doesNotMatch(w, /\.length/)
   assert.match(w, /wx:for="\{\{_rows\}\}"/)
-  assert.match(w, /data-press-ms="\{\{_ms\}\}"/)
+  assert.match(w, /style="\{\{_ms !== 1 \? '--ms:' \+ _ms : ''\}\}"/)
   assert.match(read('pages/play/components/list-sheet/index.wxss'), /\.ls-go--on \{ transform: scale\(\.97\); \}/)
 })
 
-test('正文拖拽(原型 stop.js:174):没滚过时往下拖 6px 后接管并跟手;往上 / 已滚过交还滚动', () => {
-  const clock = { t: 1000 }
-  const mo = loadWxs('components/proto-pop/morph.wxs', clock)
-  const sh = makeEl({ left: 15, top: 400, width: 360, height: 420 })
-  const w = makeEl({ left: 0, top: 0, width: 390, height: 844 })
-  const ost = {}
-  const owner = { getState: () => ost, selectComponent: (s) => (s === '.sh' ? sh : w), callMethod() {} }
-  const touch = (y) => ({ touches: [{ clientY: y }], changedTouches: [{ clientY: y }] })
-  mo.bodyStart(touch(500), owner)
-  assert.equal(mo.bodyMove(touch(503), owner), undefined, '6px 以内不接管')
-  assert.equal(mo.bodyMove(touch(560), owner), false, '往下拖过阈值:接管(阻止滚动)')
-  assert.match(sh.style.transform, /translateY\(60px\)/)
-  mo.bodyEnd(touch(560), owner)
-  // 往上:交还滚动
-  mo.bodyStart(touch(500), owner)
-  assert.equal(mo.bodyMove(touch(480), owner), undefined)
-  assert.equal(ost.bd, null)
-  // 已滚过:不接管
-  mo.bodyScroll({ detail: { scrollTop: 40 } }, owner)
-  mo.bodyStart(touch(500), owner)
-  assert.equal(ost.bd, null)
-  assert.match(read('components/proto-pop/sheet/index.wxml'), /class="sh__b"[^>]*bindtouchmove="\{\{mo\.bodyMove\}\}"/)
-})

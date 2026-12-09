@@ -1,7 +1,7 @@
 <wxs module="press" src="../../../../utils/wxs/press.wxs" />
 <!-- 原型 stop.js listSheet / evidence:shTop(眉标) · h2 · 行(首字头像 + 名字 + 一句)或空行 · 全宽「好的」。壳与材质同工具卡 / 背包(proto-sheet)。 -->
 <proto-sheet show="{{show}}" out="{{_out}}" look="{{look}}" kicker="{{kicker}}" title="{{title}}" anchor="{{anchor}}" mask-id="{{maskId}}" reduced-motion="{{reducedMotion}}" bind:close="onClose">
-  <view class="ls ls--{{_kind}}" catchtouchstart="{{press.down}}" catchtouchend="{{press.up}}" catchtouchcancel="{{press.up}}" data-press-sel=".ls-go" data-press-ms="{{_ms}}" style="{{_ms !== 1 ? '--ms:' + _ms : ''}}" data-press-rm="{{reducedMotion}}" data-press-look="{{look}}">
+  <view class="ls ls--{{_kind}}" catchtouchstart="{{press.down}}" catchtouchend="{{press.up}}" catchtouchcancel="{{press.up}}" data-press-sel=".ls-go" style="{{_ms !== 1 ? '--ms:' + _ms : ''}}" data-press-rm="{{reducedMotion}}" data-press-look="{{look}}">
     <view wx:if="{{_has}}" class="ls-list">
       <view wx:for="{{_rows}}" wx:key="index" class="ls-row">
         <text class="ls-i" aria-hidden="true">{{item.a}}</text>
