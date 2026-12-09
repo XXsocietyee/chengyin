@@ -51,7 +51,8 @@
 .sc { display: flex; flex-direction: column; align-items: center; text-align: center; padding-top: 8rpx; } /* ds-ok */
 /* 分享海报(业主选定 B「黑白电影海报」:docs/handoff/proto-parity-1208/share-poster page.css .cb*;所有外观同一张) */
 .cb { position: relative; width: 500rpx; height: 715rpx; border-radius: 19rpx; overflow: hidden; background: #0E0D0C; text-align: left; box-shadow: 0 35rpx 77rpx rgba(0,0,0,.22), 0 4rpx 12rpx rgba(0,0,0,.12); } /* ds-ok 260×372 / 10 / 墨黑 */
-.cb__ph { position: absolute; left: 0; top: 0; width: 500rpx; height: 581rpx; } /* ds-ok 照片区 260×302:下留 70px;裁切(cover,center 30%)与黑白提对比在画布里做好(poster.js monoPhoto),不靠 <image> 的 CSS filter */
+.cb__ph { position: absolute; left: 0; top: 0; width: 500rpx; height: 581rpx; } /* ds-ok 照片区 260×302:下留 70px。先放原图(下一条,WXSS filter 转黑白),画布里裁好转好的图(poster.js monoPhoto)成功了再换上;画布那一步失败或没回来,照片也不会空 */
+.cb__ph--raw { filter: grayscale(1) contrast(1.5); } /* ds-ok 业主 B:黑白提对比 */
 .cb__fade { position: absolute; left: 0; top: 0; width: 100%; height: 100%; background: linear-gradient(180deg, rgba(14,13,12,0) 35%, rgba(14,13,12,.85) 70%, #0E0D0C 82%); } /* ds-ok 下半渐入墨黑 */
 .cb__k { position: absolute; left: 35rpx; top: 31rpx; font-size: 19rpx; line-height: 1.2; letter-spacing: 8rpx; color: rgba(255,255,255,.85); } /* ds-ok 10px / 字距 4px */
 .cb__t { position: absolute; left: 31rpx; bottom: 138rpx; font-family: "Songti SC", "STSong", serif; font-weight: 900; font-size: 104rpx; line-height: .98; letter-spacing: 4rpx; color: #F4EFE4; text-shadow: 0 4rpx 38rpx rgba(0,0,0,.4); } /* ds-ok 54px / 下 72 */

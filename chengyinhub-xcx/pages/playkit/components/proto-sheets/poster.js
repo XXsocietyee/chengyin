@@ -46,6 +46,16 @@ function streetOf(address) {
   return m ? m[1] : '';
 }
 
+/** 图址:页面数据里已是绝对地址(https OSS,或试玩夹具的 http 回环)的原样用,和页面自己的 <image> 同一个值;
+ *  只有相对路径才过 app.getImgUrl。以前一律过 getImgUrl,回环 http 被它判成不可信、返回空,海报就没照片了。 */
+function resolveWith(app) {
+  return (u) => {
+    const s = text(u);
+    if (!s || /^(https?:|wxfile:|data:)/i.test(s)) return s;
+    return app && typeof app.getImgUrl === 'function' ? (app.getImgUrl(s) || s) : s;
+  };
+}
+
 /* 取不到真码(没登录 / 主题未上架 / 试玩)时码位放城瘾标(与 dot-qr 码中心同一张),不留空白,也不画假码 */
 const QR_MARK = '/images/cy_logo_mark.png';
 
@@ -172,4 +182,4 @@ function paint(model) {
   }).catch(() => '');
 }
 
-module.exports = { BUILDING_RE, pickPosterPhoto, splitTitle, streetOf, posterModel, paint, monoPhoto, W, H, PH };
+module.exports = { resolveWith, BUILDING_RE, pickPosterPhoto, splitTitle, streetOf, posterModel, paint, monoPhoto, W, H, PH };

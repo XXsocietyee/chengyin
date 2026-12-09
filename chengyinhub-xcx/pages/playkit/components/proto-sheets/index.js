@@ -38,7 +38,7 @@ function snapshot(page) {
     achievements: d.finishAchievements || [],
     hpFull: !(bag.hpEnabled && bag.hp != null && bag.hpMax != null && Number(bag.hp) < Number(bag.hpMax)),   /* 原型 ST() 初值满血:没掉过血(或这局不计生命)就算全满 */
     cover: d.topicCover || '', city: meta.city || '', minutes: meta.totalTime ? meta.totalTime / 60 : 0,
-    resolve: (u) => { const app = typeof getApp === 'function' ? getApp() : null; return app && typeof app.getImgUrl === 'function' ? app.getImgUrl(u) : u; },
+    resolve: Poster.resolveWith(typeof getApp === 'function' ? getApp() : null),
     reducedMotion: !!d.reducedMotion, readingBig: !!d.readingBig, narrationOn: !!d.narrationOn, themeBgmOn: d.themeBgmOn,
   };
 }

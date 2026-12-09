@@ -35,6 +35,7 @@
   <view class="sc">
     <view class="cb">
       <image wx:if="{{v.photoBw}}" class="cb__ph" src="{{v.photoBw}}" mode="scaleToFill" aria-hidden="true" />
+      <image wx:elif="{{v.photo}}" class="cb__ph cb__ph--raw" src="{{v.photo}}" mode="aspectFill" aria-hidden="true" />
       <view class="cb__fade"></view>
       <text wx:if="{{v.kicker}}" class="cb__k">{{v.kicker}}</text>
       <view class="cb__t"><text class="cb__tl">{{v.t1}}</text><text wx:if="{{v.t2}}" class="cb__tl">{{v.t2}}</text></view>

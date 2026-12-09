@@ -76,3 +76,26 @@ test('选图:先取游玩页签好的 photo;media-asset: 引用与退回封面�
   assert.match(css, /\.sc__go \{[^}]*background: #0E0D0C; color: #F4EFE4;/);   // 业主 12-09:保存图片用墨黑
   assert.match(css, /\.sc__p \{[^}]*color: #6B6B70;/);
 });
+
+test('海报照片:页面里的绝对图址原样用(试玩夹具 http 回环也显示),只有相对路径过 getImgUrl;先出原图再换画布黑白图', () => {
+  const app = { getImgUrl: (u) => (/^http:/.test(u) ? '' : 'https://cdn' + u) };   // 线上 getImgUrl:不可信 http 返回空
+  const r = P.resolveWith(app);
+  assert.equal(r('http://127.0.0.1:8765/fx/yeye-1.jpg'), 'http://127.0.0.1:8765/fx/yeye-1.jpg');
+  assert.equal(r('https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/a.jpg'), 'https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/a.jpg');
+  assert.equal(r('/profile/upload/x.jpg'), 'https://cdn/profile/upload/x.jpg');
+  const m = P.posterModel({ topicName: '爷爷的画', nodes: [{ name: '大井巷口的剪刀传奇', photo: 'http://127.0.0.1:8765/fx/yeye-1.jpg' }], cover: 'http://127.0.0.1:8765/fx/cover.jpg', resolve: r });
+  assert.equal(m.photo, 'http://127.0.0.1:8765/fx/yeye-1.jpg', '海报有照片,不因回环 http 变空');
+  const wxml = fs.readFileSync(path.join(__dirname, '../../pages/playkit/components/proto-sheets/index.wxml'), 'utf8');
+  assert.match(wxml, /<image wx:if="\{\{v\.photoBw\}\}" class="cb__ph"[^>]*\/>\s*<image wx:elif="\{\{v\.photo\}\}" class="cb__ph cb__ph--raw" src="\{\{v\.photo\}\}"/, '画布那一步失败或没回来时也有原图');
+  assert.match(fs.readFileSync(path.join(__dirname, '../../pages/playkit/components/proto-sheets/index.wxss'), 'utf8'), /\.cb__ph--raw \{ filter: grayscale\(1\) contrast\(1\.5\); \}/);
+});
+
+test('通关卡照片与海报无关:通关卡封面仍取主题封面;分享卡代码不写页面数据、不改封面', () => {
+  const flip = require('../../pages/play/utils/chapter-flip-data.js');
+  const f = flip.buildFinale({ cards: [{ title: '第一章', cover: 'http://127.0.0.1:8765/fx/ch1.jpg' }], nodes: [{ name: '大井巷口', done: true, imgUrl: 'http://127.0.0.1:8765/fx/n1.jpg' }], topicCover: 'http://127.0.0.1:8765/fx/yeye-cover.jpg', topicName: '爷爷的画' });
+  assert.equal(f.card.cover, 'http://127.0.0.1:8765/fx/yeye-cover.jpg');
+  for (const file of ['index.js', 'build.js', 'poster.js']) {
+    const src = fs.readFileSync(path.join(__dirname, '../../pages/playkit/components/proto-sheets', file), 'utf8');
+    assert.ok(!/page\.setData|topicCover\s*=|\.finale\s*=|require\([^)]*chapter-flip|pickPosterPhoto\(.*finale/.test(src), file + ' 不碰页面数据、封面和通关卡');
+  }
+});
