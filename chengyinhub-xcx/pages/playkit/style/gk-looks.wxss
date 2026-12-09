@@ -10,7 +10,7 @@
   --gk-tr: 31rpx;                                                    /* ds-ok 原型 --gk-tr 16px(gk-looks.wxss 逐外观覆盖) */
 }
 .gk-look--paper { --gk-r: 10rpx; --gk-tr: 6rpx; } /* ds-ok 原型 --gk-r / --gk-tr */
-.gk-look--paper { --gk-t-font: "Kaiti SC", "STKaiti", "Songti SC", "Noto Serif SC", serif; --gk-pl-r: 12rpx; --gk-pl-bg: rgba(var(--gk-ink-rgb), .05); --gk-pl-sh: inset 0 0 0 1rpx rgba(var(--gk-ink-rgb), .25); } /* ds-ok 原型 games.css:813 纸本的玩法题目和故事流里的选项是楷体(同章名、正文),其余外观不设 = 跟随界面字体;--gk-pl-*:games.css:551 纸本的播放器是 6px 圆角、墨色 5% 底加一圈细线 */
+.gk-look--paper { --gk-t-font: "Kaiti SC", "STKaiti", "Songti SC", "Noto Serif SC", serif; --gk-t-w: 400; --gk-k-font: "Songti SC", "STSong", "Noto Serif SC", "Source Han Serif SC", serif; --gk-k-ls: .24em; --gk-pl-r: 12rpx; --gk-pl-bg: rgba(var(--gk-ink-rgb), .05); --gk-pl-sh: inset 0 0 0 1rpx rgba(var(--gk-ink-rgb), .25); } /* ds-ok 原型 games.css:813 纸本的玩法题目和故事流里的选项是楷体(同章名、正文),其余外观不设 = 跟随界面字体;眉标 --gk-k-font / --gk-k-ls = gameskin.css:142 宋体 + 字距 .24em(以 物 换 物);题目 --gk-t-w 400:原型文楷只有一档字重(@font-face 400 700 不合成粗体),看上去是常规字重(r7 纸本 P1);--gk-pl-*:games.css:551 纸本的播放器是 6px 圆角、墨色 5% 底加一圈细线 */
 .gk-look--survival { --gk-r: 19rpx; --gk-tr: 12rpx; --gk-i-r: 50%; --gk-btn-r: 48rpx; } /* ds-ok 原型 --gk-r / --gk-tr;末世的选项圆圈仍是圆的(gameskin.css:160 只改成 16px、3px 环)、按钮仍是 25px 胶囊再切一个角(:159);故事流给内嵌的 --gk-i-r:0 / --gk-btn-r:0 在卡里改回来(games-r4 实拍:方框 + 直角按钮) */
 .gk-look--cyber { --gk-r: 27rpx; --gk-tr: 19rpx; } /* ds-ok 原型 --gk-r / --gk-tr */
 .gk-look--stardust { --gk-r: 50rpx; --gk-tr: 31rpx; } /* ds-ok 原型 --gk-r / --gk-tr */
@@ -72,4 +72,4 @@
 /* 2026-12-08 kitsB(lead games-r1 · 四个外观逐个对):原型 gameskin.css 157 / 174 —— 末世的眉标和读数换等宽字、字距 .12em;城市的读数换等宽字。
    等宽字族用页面外观给的 --lk-fm(look-tokens.wxss);挑战 / 决定类玩法各自的眉标(xx__k)和大读数读这几个变量。 */
 .gk-look--survival { --gk-k-font: var(--lk-fm, monospace); --gk-k-ls: .12em; --gk-num-font: var(--lk-fm, monospace); --gk-num-ls: .12em; }
-.gk-look--cyber { --gk-num-font: var(--lk-fm, monospace); }
+.gk-look--cyber { --gk-num-font: var(--lk-fm, monospace); --gk-k-font: var(--lk-fm, monospace); --gk-k-ls: .1em; } /* 原型 gameskin.css:167 城市眉标等宽、字距 .1em */
