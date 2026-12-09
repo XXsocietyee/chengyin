@@ -91,7 +91,7 @@
     </view>
 
     <view class="ds__cta" wx:if="{{torn && (writing || claimed)}}">
-      <cy-btn wx:if="{{!claimed || !inline}}" variant="primary" disabled="{{ctaDisabled}}" bindtap="onAccept">{{claimed ? '出发' : '收下这张签'}}</cy-btn>
+      <cy-btn wx:if="{{!claimed || !inline}}" variant="primary" disabled="{{ctaDisabled}}" bindtap="onAccept">{{claimed ? '继续' : '收下这张签'}}</cy-btn>
       <cy-btn wx:if="{{claimed}}" variant="secondary" disabled="{{saving}}" bindtap="onSave">{{saving ? '生成中…' : '保存到相册'}}</cy-btn>
     </view>
   </view>

@@ -41,4 +41,13 @@ function startCooldown(comp, seconds) {
   return total;
 }
 
-module.exports = { cooldownSecondsFor, startCooldown, clearCooldown };
+/** 原型 hints.js cool():冷却随答错次数涨 —— clamp(基数 × 第几次错, 2, 30)。
+ *  基数由服务端 / 作者给(mistakeCooldownSec);没开(≤0)就不冷却,不替作者补默认。 */
+function escalatedSeconds(base, wrongCount) {
+  const b = Math.floor(Number(base) || 0);
+  if (b <= 0) return 0;
+  const n = Math.max(1, Math.floor(Number(wrongCount) || 0));
+  return Math.max(2, Math.min(30, b * n));
+}
+
+module.exports = { cooldownSecondsFor, startCooldown, clearCooldown, escalatedSeconds };

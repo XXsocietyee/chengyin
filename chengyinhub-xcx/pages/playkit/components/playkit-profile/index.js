@@ -9,6 +9,7 @@ const reducedMotionBehavior = require('../../../../behaviors/reduced-motion.js')
 const gkInline = require('../../utils/gk-inline.js');
 const kitDraft = require('../../utils/kit-draft.js');
 const gkResult = require('../../utils/gk-result.js');
+const mediaDenied = require('../../utils/media-denied.js');
 
 /** 一题算不算答了:空格不算;点选必须是配置里的一项;文字不超长 */
 function answered(q, form) {
@@ -140,7 +141,7 @@ Component({
           if (!file.tempFilePath) return;
           this.triggerEvent('avatar', { tempFilePath: file.tempFilePath, size: file.size });
         },
-        fail: () => {},
+        fail: (err) => { mediaDenied.guideIfDenied(err); },   // 相册 / 相机权限被拒:去设置的引导(同拍照站)
       });
     },
 
