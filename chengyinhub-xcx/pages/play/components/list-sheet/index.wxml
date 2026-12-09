@@ -3,15 +3,13 @@
 <proto-sheet show="{{show}}" out="{{_out}}" look="{{look}}" kicker="{{kicker}}" title="{{title}}" anchor="{{anchor}}" mask-id="{{maskId}}" reduced-motion="{{reducedMotion}}" bind:close="onClose">
   <view class="ls ls--{{_kind}}" catchtouchstart="{{press.down}}" catchtouchend="{{press.up}}" catchtouchcancel="{{press.up}}" data-press-sel=".ls-go" data-press-rm="{{reducedMotion}}" data-press-look="{{look}}">
     <view wx:if="{{rows.length}}" class="ls-list">
-      <view wx:for="{{rows}}" wx:key="index" class="ls-row" aria-label="{{item.t}}{{item.d ? '，' + item.d : ''}}">
+      <view wx:for="{{rows}}" wx:key="index" class="ls-row">
         <text class="ls-i" aria-hidden="true">{{item.a}}</text>
-        <view class="ls-b"><text class="ls-t" user-select>{{item.t}}</text><text wx:if="{{item.d}}" class="ls-d" user-select>{{item.d}}</text></view>
-        <text wx:if="{{item.r}}" class="ls-r">{{item.r}}</text>
+        <view class="ls-b"><text class="ls-t">{{item.t}}</text><text wx:if="{{item.d}}" class="ls-d">{{item.d}}</text></view>
       </view>
     </view>
     <text wx:elif="{{empty}}" class="ls-sub">{{empty}}</text>
     <view class="ls-acts">
-      <view wx:if="{{alt}}" class="ls-go ls-go--sec" style="{{_rough ? 'clip-path:' + _rough + ';-webkit-clip-path:' + _rough : ''}}" bindtap="onAlt" aria-role="button" aria-label="{{alt}}" hover-class="ls-go--on" hover-stay-time="80">{{alt}}</view>
       <view class="ls-go ls-go--pri" style="{{_rough ? 'clip-path:' + _rough + ';-webkit-clip-path:' + _rough : ''}}" bindtap="onOk" aria-role="button" aria-label="{{ok}}" hover-class="ls-go--on" hover-stay-time="80">{{ok}}</view>
     </view>
   </view>

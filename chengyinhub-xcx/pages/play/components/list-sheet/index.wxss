@@ -7,7 +7,6 @@
 .ls-b { flex: 1; min-width: 0; }
 .ls-t { display: block; font-size: 29rpx; font-weight: 500; line-height: 1.35; } /* ds-ok 原型 .row__b b 15px */
 .ls-d { display: block; margin-top: 4rpx; font-size: 24rpx; line-height: 1.45; color: var(--tsh-mute, var(--lkp-mute, rgba(127,127,127,.8))); } /* ds-ok 原型 small 12.5px */
-.ls-r { flex: none; font-size: 24rpx; font-weight: 500; line-height: 1; color: var(--lkp-mute, rgba(127,127,127,.8)); } /* ds-ok 原型 .row__r */
 .ls-sub { display: block; margin: 0 0 27rpx; font-size: 25rpx; line-height: 1.6; color: var(--lkp-mute, rgba(127,127,127,.8)); } /* ds-ok 原型 .sh .sub 13px / 下 14 */
 .ls-acts { display: flex; gap: 19rpx; margin-top: 35rpx; } /* ds-ok 原型 .acts gap 10 / 上 18 */
 .ls-go { flex: 1; height: 96rpx; padding: 0 38rpx; display: flex; align-items: center; justify-content: center; border: none; outline: none; border-radius: 48rpx; /* ds-ok 原型 .sbtn2 50px / 圆角 25 */
@@ -18,16 +17,12 @@
 /* 星尘:清透胶囊,主按钮白底 + 色散边 */
 .ls--stardust .ls-go { border-radius: 999rpx; background: rgba(255,255,255,.1); color: #FFFFFF; } /* ds-ok popskin.css */
 .ls--stardust .ls-go--pri { background: #FFFFFF; color: #0B0B10; box-shadow: inset 2.3rpx 2.3rpx 2.9rpx -1.2rpx rgba(0,180,255,.55), inset -2.3rpx -2.3rpx 2.9rpx -1.2rpx rgba(255,90,60,.5), 0 15rpx 42rpx rgba(0,0,0,.28); } /* ds-ok */
-.ls--stardust .ls-i { border-radius: 50%; background: rgba(255,255,255,.1); } /* ds-ok */
 /* 纸本:印字块(毛边 clip-path),主按钮印泥色 + 漏墨斑 */
 .ls--paper .ls-go { border-radius: 4rpx; background: rgba(var(--lk-ink-rgb, 238,230,210), .09); color: var(--lk-ink, #EEE6D2); letter-spacing: .24em; font-family: "Songti SC", "STSong", "Noto Serif SC", serif; } /* ds-ok popskin.css 纸本 */
 .ls--paper .ls-go--pri { background-color: var(--lk-a, #D9A93F); color: var(--lkp-lbl, #FBF6EC); background-image: var(--lkp-speck, none); background-size: 269rpx 135rpx; } /* ds-ok */
-.ls--paper .ls-i { background: rgba(var(--lk-ink-rgb, 238,230,210), .08); font-family: "Songti SC", "Noto Serif SC", serif; } /* ds-ok */
 /* 末世:天气玻璃胶囊 */
 .ls--survival .ls-go { border-radius: 999rpx; background: rgba(var(--lkp-ink-rgb, 255,255,255), .15); color: var(--lkp-ink, #FFFFFF); box-shadow: inset 2rpx 2rpx 2.3rpx -1rpx rgba(0,214,255,.45), inset -2rpx -2rpx 2.3rpx -1rpx rgba(255,110,70,.4); } /* ds-ok popskin.css 末世 */
 .ls--survival .ls-go--pri { background: var(--lkp-go, #FFFFFF); color: var(--lkp-go-ink, #14202B); box-shadow: 0 15rpx 38rpx rgba(0,0,0,.2); } /* ds-ok */
-.ls--survival .ls-i { background: rgba(var(--lkp-ink-rgb, 255,255,255), .14); } /* ds-ok */
 /* 城市:交通卡按键,主按钮线路色 */
 .ls--cyber .ls-go { border-radius: 19rpx; background: #262830; color: #F4F5F7; letter-spacing: .04em; } /* ds-ok popskin.css 城市 */
 .ls--cyber .ls-go--pri { background: var(--lk-a, #F3E600); color: #0B0C0F; } /* ds-ok */
-.ls--cyber .ls-i { background: #262830; } /* ds-ok */

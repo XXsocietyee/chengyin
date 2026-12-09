@@ -236,7 +236,7 @@ function castHints(d) {
 /* ---------------- 页面挂钩(pages/play/index.js) ---------------- */
 const data = {
   cast: { on: false, footer: '', start: { show: false, in: false, step: 'name', more: false, name: '', pick: '', identities: [], busy: false },
-    bill: { show: false, in: false, route: '', rows: [], player: null }, card: { show: false, in: false }, ending: null },
+    bill: { show: false, route: '', rows: [], player: null }, card: { show: false, in: false }, ending: null },
 };
 
 let legacyCastCleaned = false;   // 旧格式 cast-run:<局号或主题> 每次启动只扫一遍
@@ -420,8 +420,7 @@ function methods(req) {
     _castShowBill(fromMenu) {
       const bill = playbill(this._cast, this._castProfile, this.data.topicName);
       if (!bill) { this._castContinue(); return; }
-      this.setData({ 'cast.bill': Object.assign({ show: true, in: !!this.data.reducedMotion, menu: !!fromMenu }, bill), sessionToolsOpen: false },
-        () => { if (!this.data.reducedMotion) setTimeout(() => { if (!this._playDisposed) this.setData({ 'cast.bill.in': true }); }, 20); });
+      this.setData({ 'cast.bill': Object.assign({ show: true, menu: !!fromMenu }, bill), sessionToolsOpen: false });   // 卡自己长出来(list-sheet)
     },
     /** ⋯ 菜单「人物表」 */
     openCastBill() { this._castShowBill(true); },
