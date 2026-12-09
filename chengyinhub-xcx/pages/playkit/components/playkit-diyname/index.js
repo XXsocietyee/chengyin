@@ -35,6 +35,8 @@ Component({
   },
   data: { won: false, gkLook: '' },
   observers: {
+    // 打开时再认一次外观:attached 那一拍玩家页的 lookClass 可能还没写进来(没认出就挂 dn--nolook,落成页面金色强调色)
+    show: function (show) { if (show) this._syncLook(); },
     'named, show': function (named, show) {
       if (this._wonT) { clearTimeout(this._wonT); this._wonT = null; }
       const was = this._named;
@@ -47,13 +49,14 @@ Component({
     },
   },
   lifetimes: {
-    attached() {
-      const gkLook = gkLookClass(lookClassOfHost(this));
-      if (gkLook !== this.data.gkLook) this.setData({ gkLook });
-    },
+    attached() { this._syncLook(); },
     detached() { if (this._wonT) { clearTimeout(this._wonT); this._wonT = null; } },
   },
   methods: {
+    _syncLook() {
+      const gkLook = gkLookClass(lookClassOfHost(this));
+      if (gkLook !== this.data.gkLook) this.setData({ gkLook });
+    },
     onInput(e) {
       this.triggerEvent('namechange', { value: e.detail.value });
     },

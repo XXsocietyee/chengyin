@@ -491,8 +491,7 @@ Page({
     loading: true,
     reducedMotion: false,
     liteDevice: false,
-    statusBarHeight: 44,
-    chrome: { actionTop: 54, actionRight: 12, contentTop: 100, sheetTop: 99, kitTop: 48 },
+    chrome: { actionTop: 54, actionRight: 12, contentTop: 100, sheetTop: 99, kitTop: 48, backMid: 70 },
     emptyTip: '', emptyKind: '',    // 空态:'' 无 / missing 缺场次参数(重试无效) / error 加载失败 / signup 未报名 / empty 无打卡点
     timeBanner: '',                 // 非阻断横幅:活动未开始/已结束(仍可看足迹)
     isPreview: false,           // 预览态:fabu 创作器经 EventChannel 喂数据,屏蔽所有写接口/GPS
@@ -699,7 +698,6 @@ Page({
       this.setData({
         isMock: true,
         isPreview: false,
-        statusBarHeight: app.globalData.statusBarHeight || 44
       });
       // L01-066:演示数据只在开发版 mock 入口用,单独成文件按需 require,生产页面体不再夹着 60 行假站点
       this.applyPreviewData(require('./dev/mock-play-data.js').buildMockPlayData(options.mock));
@@ -712,7 +710,6 @@ Page({
         isPreview: true,
         isMock: false,
         loading: false, emptyTip: '暂无预览数据', emptyKind: 'preview',
-        statusBarHeight: getApp().globalData.statusBarHeight || 44
       });
       return;
     }
@@ -8804,7 +8801,9 @@ Page({
     const detail = evt.detail || {};
     if (this.data.isPreview && !['close', 'requestclose', 'namechange', 'toggle', 'audio', 'seek'].includes(evt.action)) {
       const game = this.selectComponent('#advancedGame');
-      if (!game || !game.previewKitAction(evt)) cyToast('预览中可跳过此玩法');
+      // 罗盘卡一出来自动读方向:start / readfail 不是玩家点的,不弹提示(弹出来会压住左转 / 右转)
+      const auto = evt.type === 'compass' && (evt.action === 'start' || evt.action === 'readfail');
+      if ((!game || !game.previewKitAction(evt)) && !auto) cyToast('预览中可跳过此玩法');
       return;
     }
     switch (evt.action) {

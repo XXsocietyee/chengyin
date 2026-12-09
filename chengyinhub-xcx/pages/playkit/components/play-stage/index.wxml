@@ -6,9 +6,9 @@
      排在流里、天然把内容顶下去(见 .tlimit);我们为了让各屏自己刷底色做成了绝对定位,
      那就得手动让位 —— 2026-09-16 实证:限时条接通那天起,它正好压在题干上。 -->
 <view class="st st-tapsurface gk-skin {{gkLook}} {{gkLook ? 'st--look' : ''}} {{card ? 'gk-card' : ''}} {{reducedMotion ? 'pk--reduced' : ''}} skin-{{skin || 'none'}} {{verdict && !selfResult ? 'st--verdict' : ''}} {{flash ? 'st--flash' : ''}} {{fullIn ? 'st--fullin' : ''}}" wx:if="{{show}}" bindtap="onStageTap" bindtouchstart="onPress" hover-class="none" style="--pk-top:{{contentTop}}px;--pe-go:{{peGo}};--pe-on:{{peOn}}">
-  <view class="st__back" style="top:{{topPad + 12}}px" catchtap="onBack"
+  <view class="st__back cyb cyb--full cyb--at" style="top:{{backMid}}px" catchtap="onBack"
         aria-role="button" aria-label="退出这个玩法"
-        hover-class="st__press" hover-stay-time="80"><cy-icon name="back" size="40" /></view>
+        hover-class="cyb--on" hover-stay-time="80"></view>
   <!-- 玩法外壳(2026-11-21):整屏玩法的纸纹 / 暗角跟主题外观走(--lk-tex,look-tokens.wxss);
        返回钮右侧同一行写「第N站」(路线全程站序,与地点卡角标同号)+ 章名小字,站名由玩法标题写一次;下一行是这一站的一句引子(故事字体)。
        数据由玩家页 cy-playkit 的 shell-head 给(utils/game-shell.js);没有(编辑页试玩 / 老主题)就整块不出。
@@ -17,7 +17,7 @@
   <view class="st__world" wx:if="{{worldBg}}" aria-hidden="true"><view class="st__world-img" style="background-image:url('{{worldBg}}')"></view><view class="st__world-tint"></view></view>
   <view class="st__tex" aria-hidden="true"></view>
   <!-- 2026-12-08 kitsB 原型 fullShell:整屏四个的顶栏写玩法名,右上角种类角标(判对后填满) -->
-  <view class="st__title" wx:if="{{fullTitle}}" style="top:{{topPad + 12}}px">{{fullTitle}}</view>
+  <view class="st__title cyb-t" wx:if="{{fullTitle}}" style="top:{{backMid}}px">{{fullTitle}}</view>
   <view wx:if="{{fullTitle && fullKind}}" class="gk-badge st__fullic gk-badge--{{fullKind}} {{verdict === 'win' || doneTap ? 'gk-badge--done' : ''}} {{reducedMotion ? 'pk--reduced' : ''}}" style="top:{{contentTop}}px" aria-hidden="true"><view class="gk-badge__i"></view></view>
   <view class="st__head" wx:if="{{head && !fullTitle}}" style="top:{{topPad + 12}}px" aria-role="text" aria-label="{{head.label}}">
     <view class="st__head-k"><view wx:if="{{kind}}" class="gk-badge gk-badge--{{kind}} {{verdict === 'win' || doneTap ? 'gk-badge--done' : ''}} {{reducedMotion ? 'pk--reduced' : ''}}" aria-hidden="true"><view class="gk-badge__i"></view></view><text class="st__head-s">{{head.station}}</text><text class="st__head-c" wx:if="{{head.chapter}}">{{head.chapter}}</text></view>
