@@ -69,9 +69,17 @@ function lookFamily(lookClass) {
 }
 function lookPalette(lookClass) { const m = /look-palette--([a-z]+)/.exec(String(lookClass || '')); return m ? m[1] : 'default'; }
 
+/** 数组或类数组对象(经页面 → 组件属性转一手时,嵌套数组可能以 {0:…,1:…} 进来,Array.isArray 为假)→ 真数组。
+ *  proto/pop-geometry-1208:原来直接 Array.isArray 判,类数组被当成空 —— 背包读数卡三格全是「—」、邮票「0 / 0 枚」。 */
+function toList(v) {
+  if (Array.isArray(v)) return v;
+  if (!v || typeof v !== 'object') return [];
+  return Object.keys(v).filter((k) => /^\d+$/.test(k)).sort((a, b) => a - b).map((k) => v[k]);
+}
+
 /** 走完的站 → 本外观的收藏(stamps.js stampEl(st, true));圣诞配色另有自己的徽章(xmas 车道),这里不发 */
 function stampModel(nodes, lookClass, city) {
-  const list = Array.isArray(nodes) ? nodes : [];
+  const list = toList(nodes);
   const fam = lookFamily(lookClass), pal = lookPalette(lookClass), kind = STAMP_KIND[fam];
   const chapters = [];
   list.forEach((n) => { const k = n && n.chapterId != null ? String(n.chapterId) : ''; if (chapters.indexOf(k) < 0) chapters.push(k); });
@@ -96,7 +104,7 @@ function stampModel(nodes, lookClass, city) {
 
 /** themeBag.valueRows → 三格读数卡(原型顺序:生命值 / 体力 / 幸运值) */
 function statModel(rows, names) {
-  const list = (Array.isArray(rows) ? rows : []).slice().sort((a, b) => (a.key in STAT_ORDER ? STAT_ORDER[a.key] : 9) - (b.key in STAT_ORDER ? STAT_ORDER[b.key] : 9)).slice(0, 3).map((r) => {
+  const list = toList(rows).filter(Boolean).slice().sort((a, b) => (a.key in STAT_ORDER ? STAT_ORDER[a.key] : 9) - (b.key in STAT_ORDER ? STAT_ORDER[b.key] : 9)).slice(0, 3).map((r) => {
     const v = Number(r.value) || 0, m = Number(r.max) > 0 ? Number(r.max) : 0;
     const p = m ? Math.max(0, Math.min(1, v / m)) : 1;
     const ic = STAT_IC[r.key] || 'luck';
@@ -142,13 +150,13 @@ if (typeof Component === 'function') Component({
   observers: {
     'bag, lookClass, nodes, city': function (bag, lookClass, nodes, city) {
       const b = bag || {};
-      const items = Array.isArray(b.items) ? b.items : [];
+      const items = toList(b.items);
       const cap = Number(b.capacity) || 0, used = Number(b.used) || 0;
       const pips = [];
       if (cap > 0 && cap <= 24) for (let i = 0; i < cap; i++) pips.push(i < used);
       const detail = this.data.detail && items.find((it) => it.id === this.data.detail.id) || null;
       const stamps = stampModel(nodes, lookClass, city);
-      const pendingN = Array.isArray(b.pendingRows) ? b.pendingRows.length : 0;
+      const pendingN = toList(b.pendingRows).length;
       /* DevTools r7:本项目 WXML 里 {{arr.length}} 在视图层取不到(渲染为空、判为假),件数与「有没有」都在这里算好 */
       this.setData({ sheetLook: bagSheetLook(lookClass), stats: statModel(b.valueRows, b.names || null), stamps, empties: slotModel(items, cap), pips, detail,
         counts: { items: items.length, pending: pendingN, stamps: stamps && Array.isArray(stamps.rows) ? stamps.rows.length : 0, empty: !items.length && !pendingN, pips: pips.length > 0 } });
@@ -303,4 +311,4 @@ if (typeof Component === 'function') Component({
   },
 });
 
-module.exports = { statModel, stampModel, slotModel, lookFamily, tabDirection };
+module.exports = { toList, statModel, stampModel, slotModel, lookFamily, tabDirection };

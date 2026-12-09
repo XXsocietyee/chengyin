@@ -31,7 +31,13 @@ const plans = require('./theme-plans.js');
 const coop = require('./coop-help.js');
 const titles = { WAIT: '休息恢复', CHALLENGE: '归零挑战', STEPS: '步行恢复', BLOCK_HP_COST: '暂停消耗任务', BLOCK_PAID: '暂停付费任务', THEME_FAIL: '本局结束' };
 // L02-014:背包模板(含游玩页上读 themeBag 的那几处)实际绑定的键。缺了的也要留在 setData 里,否则视图层会留下上一包的旧值。
-const BAG_FIELDS = ['actionRows', 'actions', 'allowDiscard', 'awaitingChallenge', 'capacity', 'challenge', 'challengeNodes', 'challengeProgressLabel', 'challengeProgressText', 'challengeRestoreText', 'challengeRetryText', 'claimOnly', 'clues', 'cooperation', 'hp', 'hpEnabled', 'hpMax', 'inventoryEnabled', 'items', 'luck', 'names', 'pendingRows', 'planBallotText', 'planCanAccept', 'planCanRejectVote', 'planGlobalActions', 'planMaterials', 'planPhaseText', 'planPolicyText', 'planReadback', 'planResult', 'planRows', 'replayAllowed', 'result', 'scope', 'sessionId', 'tradeLockedText', 'tradeRows', 'tradeTargets', 'used', 'valueRows'];
+const BAG_FIELDS = ['actionRows', 'actions', 'allowDiscard', 'awaitingChallenge', 'capacity', 'challenge', 'challengeNodes', 'challengeProgressLabel', 'challengeProgressText', 'challengeRestoreText', 'challengeRetryText', 'claimOnly', 'clues', 'cooperation', 'counts', 'hp', 'hpEnabled', 'hpMax', 'inventoryEnabled', 'items', 'luck', 'names', 'pendingRows', 'planBallotText', 'planCanAccept', 'planCanRejectVote', 'planGlobalActions', 'planMaterials', 'planPhaseText', 'planPolicyText', 'planReadback', 'planResult', 'planRows', 'replayAllowed', 'result', 'scope', 'sessionId', 'tradeLockedText', 'tradeRows', 'tradeTargets', 'used', 'valueRows'];
+const COUNT_KEYS = ['items', 'clues', 'pendingRows', 'actionRows', 'planRows', 'planMaterials', 'tradeTargets', 'tradeRows'];
+function countsOf(bag) {
+  const out = {};
+  COUNT_KEYS.forEach((k) => { const v = bag && bag[k]; out[k] = Array.isArray(v) ? v.length : (v && typeof v === 'object' ? Object.keys(v).length : 0); });
+  return out;
+}
 function viewBag(source) {
   const bag = {};
   for (const key of BAG_FIELDS) bag[key] = source[key] === undefined ? null : source[key];
@@ -99,6 +105,8 @@ function present(view, nodes) {
     challengeProgressText: typeof challenge.progress === 'number' && typeof challenge.goal === 'number' ? challenge.progress + '/' + challenge.goal : '',
     challengeRetryText: challenge.disabledReason === 'CHALLENGE_LIMIT' ? '挑战次数已达上限（' + challenge.used + '/' + challenge.limit + '）' : challenge.disabledReason || '失败后可免费重试',
     pendingRows: Object.keys(view.pending || {}).map(id => ({ ...view.pending[id], name: view.pending[id].name || rewards.itemName(view.pending[id].itemId, view), id, canClaim: !claimOnly || rewards.canClaim(view, id) })) });
+  /* proto/pop-geometry-1208:背包 / 工具卡的 WXML 不读 .length(本项目视图层读不到,#148 —— 「还没有线索」常亮、线索列表不出),条数在这里算好 */
+  derived.counts = countsOf(Object.assign({}, view, derived));
   const shown = {};
   for (const key of BAG_FIELDS) shown[key] = Object.prototype.hasOwnProperty.call(derived, key) ? derived[key] : view[key];
   return retainRaw(viewBag(shown), view);
@@ -662,4 +670,4 @@ function methods(req) {
   };
   return bagMethods;
 }
-module.exports = { present, methods, data: Object.assign({}, trade.data, plans.data, { zeroHpView: null, zeroHpCountdown: '', zeroHpBusy: false, zeroHpError: '', zeroHpPermissionDenied: false, themeBag: { contents: [], items: [], clues: [], slots: [], pendingRows: [], actionRows: [], challengeNodes: [], planRows: [], tradeTargets: [], tradeRows: [], used: 0, capacity: 6, hpEnabled: false }, themeBackpackOpen: false, themeBackpackTab: 'items', themeBagTabs: [{ key: 'items', label: '物品' }, { key: 'clues', label: '线索' }, { key: 'game', label: '任务' }], themeCostChoice: null, themeRewardPreview: null, themePendingClaim: null, themeItemDetail: null, themeQuestChoice: null, themeBagBusy: false, themeBagUnknown: false, themeBagError: '', themeQuestReceiptText: '', readingBig: false }) };
+module.exports = { present, methods, countsOf, data: Object.assign({}, trade.data, plans.data, { zeroHpView: null, zeroHpCountdown: '', zeroHpBusy: false, zeroHpError: '', zeroHpPermissionDenied: false, themeBag: { contents: [], items: [], clues: [], slots: [], pendingRows: [], actionRows: [], challengeNodes: [], planRows: [], tradeTargets: [], tradeRows: [], used: 0, capacity: 6, hpEnabled: false, counts: countsOf({}) }, themeBackpackOpen: false, themeBackpackTab: 'items', themeBagTabs: [{ key: 'items', label: '物品' }, { key: 'clues', label: '线索' }, { key: 'game', label: '任务' }], themeCostChoice: null, themeRewardPreview: null, themePendingClaim: null, themeItemDetail: null, themeQuestChoice: null, themeBagBusy: false, themeBagUnknown: false, themeBagError: '', themeQuestReceiptText: '', readingBig: false }) };
