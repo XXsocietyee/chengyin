@@ -14,6 +14,18 @@ const EASE = RF.bezier(0.25, 0.1, 0.25, 1);
 /** '#RRGGBB' → rgba(…, a) */
 function alpha(hex, a) { const n = parseInt(String(hex || '').replace('#', ''), 16) || 0; return 'rgba(' + ((n >> 16) & 255) + ',' + ((n >> 8) & 255) + ',' + (n & 255) + ',' + a + ')'; }
 
+/** 2026-12-09 DevTools 实测:layout 里的数组过 properties 后变成 {0:…,1:…} 的类数组对象(stopPts.slice 报错、整屏只剩底色),
+ *  这里把「键全是 0..n-1」的对象还原成数组,递归处理。 */
+function arrify(v) {
+  if (Array.isArray(v)) return v.map(arrify)
+  if (!v || typeof v !== 'object') return v
+  const keys = Object.keys(v)
+  if (keys.length && keys.every((k, i) => k === String(i))) return keys.map((k) => arrify(v[k]))
+  const out = {}
+  keys.forEach((k) => { out[k] = arrify(v[k]) })
+  return out
+}
+
 Component({
   properties: {
     layout: { type: Object, value: null },   // utils/route-fly.js 布局
@@ -61,7 +73,7 @@ Component({
     /** 没建好就建;布局先过一遍 JSON(别的运行环境递来的数组也变成本地数组),出错记在 _err 留给探针(开发者工具里 selectComponent('#routeFly')._err),下一拍再试 */
     _try() {
       const L = this.data.layout;
-      if (!this.data.ready && L && L.path) try { this._build(JSON.parse(JSON.stringify(L))); } catch (e) { this._err = e; }
+      if (!this.data.ready && L && L.path) try { this._build(arrify(JSON.parse(JSON.stringify(L)))); } catch (e) { this._err = e; }
     },
     _build(L) {
       this._L = L;
