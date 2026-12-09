@@ -10,7 +10,7 @@ const define = typeof Behavior === 'function' ? Behavior : (o) => o
 // 胀起那一程 = --cy-motion-press(80ms)的 JS 镜像;到点摘 is-pop,基态的弹跳档 transition 接手落回
 const POP_IN_MS = 80
 
-module.exports = define({
+const countPop = define({
   data: { _pop: false },
   lifetimes: {
     detached() {
@@ -28,4 +28,5 @@ module.exports = define({
     },
   },
 })
-module.exports.POP_IN_MS = POP_IN_MS
+// Behavior() 在真机上返回的是标识串,往上挂属性会在严格模式下抛错、整个角标组件加载失败 —— 按具名导出
+module.exports = { countPop, POP_IN_MS }

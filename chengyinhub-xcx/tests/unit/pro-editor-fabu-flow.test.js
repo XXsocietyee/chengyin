@@ -839,15 +839,16 @@ test('没有权限快照时,「完成」顺手重拉一次,让「稍候重试」
 })
 
 // V3-41:选择器不再展示草稿，已发布且审核通过的本人模板仍可绑定，节点名称规则保留。
-test('选玩法面板不拉取或展示草稿，已发布且审核通过的本人模板仍能绑回节点', () => {
+test('选玩法面板一次读本人模板(2026-12-09 起含私有草稿),已发布且审核通过的本人模板仍能绑回节点', () => {
   const page = makePage()
   requests.length = 0
   page.getTempList()
   page.showTemp()
-  const req = requests.find((r) => r && r.url === '/api/template/my-list' && r.data && String(r.data.draft_status) === '1')
-  assert.ok(req, '我的模板使用已发布列表')
-  assert.equal(req.data.is_quote, 1)
-  assert.equal(requests.some((r) => r && r.url === '/api/template/my-list' && r.data && String(r.data.draft_status) === '0'), false, '打开面板不得拉草稿')
+  const mine = requests.filter((r) => r && r.url === '/api/template/my-list')
+  assert.equal(mine.length, 1, '我的模板只读一次')
+  const req = mine[0]
+  assert.equal(req.data.is_quote, undefined)
+  assert.equal(req.data.draft_status, undefined)
   assert.equal('storyDraftList' in page.data, false, 'AUDIT-1122 L03-177:草稿栏已删除')
   req.success({ code: 200, data: { rows: [{ id: 141, title: '新生儿登记', draftStatus: 1, status: 1, validationMethod: 0, advancedConfigJson: '{}' }] } })
   assert.deepEqual(page.data.tempList.map((t) => t.id), [141])

@@ -59,7 +59,8 @@ test('L02-029 (owner A): album caption, submit status and CTA stack in one colum
   const col = wxml.slice(wxml.search(/<view class="gk [^"]*\bal-k\b/), wxml.indexOf('<view class="gres'));
   assert.ok(col.length > 0, 'album column found');
   assert.equal((col.match(/class="(sub c )?album__line"/g) || []).length, 3, 'caption, submitted note and CTA block all in the one column');
-  assert.ok(col.indexOf('{{cur + 1}} / {{images.length}}') < col.indexOf('album__line'), 'page count sits right under the photo');
+  // 2026-12-09 AUDIT-GAMES:WXML 不读 .length,张数算成 count
+  assert.ok(col.indexOf('{{cur + 1}} / {{count}}') < col.indexOf('album__line'), 'page count sits right under the photo');
   assert.doesNotMatch(wxss, /\.album__(stack|line)\{[^}]*position:\s*absolute/, 'lines no longer share one absolute spot');
 });
 

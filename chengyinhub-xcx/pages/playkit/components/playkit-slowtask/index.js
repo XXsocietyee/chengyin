@@ -5,6 +5,7 @@
 const motion = require('../../../../utils/motion.js');
 const reducedMotionBehavior = require('../../../../behaviors/reduced-motion.js');
 const { lookClassOfHost, gkLookClass } = require('../../utils/gk-look-host.js');
+const judgeHaptic = require('../../utils/judge-haptic.js');
 Component({
   behaviors: [reducedMotionBehavior],
   properties: {
@@ -22,7 +23,7 @@ Component({
     claimed:     { type: Boolean, value: false },
     daysLeft:    { type: Number,  value: 0 },
   },
-  data: { gkLook: '' },   // 内嵌时的卡面外观类(r7:原型 .gk--inline × data-look);半屏不带
+  data: { gkLook: '', revealed: false },   // revealed:刮开了 → 原型 api.ok('', …, true) 就地一颗「继续」   // 内嵌时的卡面外观类(r7:原型 .gk--inline × data-look);半屏不带
   lifetimes: {
     attached() {
       const gkLook = this.data.inline ? gkLookClass(lookClassOfHost(this)) : '';
@@ -35,6 +36,12 @@ Component({
       // 跨日等待的兑现点,领了就没了 → medium。开头那下(onStart)只是定意图,不震。
       motion.haptic({ reducedMotion: this.data.reducedMotion, type: 'medium' });
       this.triggerEvent('claim');
+    },
+    /** 原型 slowtask scratch onReveal → api.ok(就地,不摆勾):成功触感一下 + 「继续」 */
+    onRevealed() {
+      if (this.data.revealed) return;
+      judgeHaptic.ok(this);
+      this.setData({ revealed: true });
     },
     onClose() { this.triggerEvent('close'); },
   },

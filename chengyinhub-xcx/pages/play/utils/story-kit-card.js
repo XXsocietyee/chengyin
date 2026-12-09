@@ -7,6 +7,7 @@
 // index.js 的 UI 门禁基线按行号登记,新方法都放这里,index.js 只留单行挂钩。
 
 const gameShell = require('./game-shell.js');
+const kitAim = require('./kit-aim.js');
 const companion = require('./play-companion.js');   // 2026-12-07 陪伴角色(原型 pet3d / character):顶栏角色钮 + 浮卡
 
 const KIT_FULLSCREEN_FROM_CARD = ['album', 'ballshake', 'reaction', 'countdown', 'predict', 'random', 'stopwatch', 'hidden'];
@@ -101,6 +102,7 @@ function methods() {
       const anchor = 'chapter-kit-' + id;
       if (!(this.data.chapterParas || []).some((p) => p.kind === 'kit' && String(p.nodeId) === String(id))) return;
       this.setData({ chapterGameAnchor: '' }, () => { if (!this._playDisposed && this.data.chapterFull) this.setData({ chapterGameAnchor: anchor }); });
+      kitAim.reaimWhenSettled(this, anchor);
     },
     openStoryTasks() {
       if ((this.data.storyTasks.rows || []).length) this.setData({ 'storyTasks.show': true, extDeck: { idx: 0, flipping: false } });   // l-play:翻页卡从第一张开始

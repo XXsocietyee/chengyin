@@ -72,13 +72,14 @@ function methods() {
           url: base + id + '.json', dataType: 'json',   // OSS 上的公开静态清单(不是后端接口、不带会话)
           success: (res) => {
             if (this._flyFor !== id) return;
-            const m = res && res.statusCode === 200 ? res.data : null; const L = RF.layoutFromManifest(m);
-            if (!L) { fallback(); return; }
+            // 退到现算时把原因记在 _flyWhy,探针能直接读
+            const L = RF.layoutFromManifest(res && res.statusCode === 200 ? res.data : null);
+            if (!L) { this._flyWhy = 'manifest ' + (res && res.statusCode); fallback(); return; }
             this._flyLayout = L; this._flyImg = L.img ? base + L.img[this._flyKind()] : '';
             this._flyFlat = L.img && L.img.flat ? base + L.img.flat[this._flyKind()] : this._flyImg;   // 原型雷达 / 导航弹层用的平面图(web/assets/map)
             this._flyPatchKm(); ready();
           },
-          fail: fallback,
+          fail: (e) => { this._flyWhy = e && e.errMsg; fallback(); },
         });
       } catch (e) { fallback(); }
       this._briefBg();
