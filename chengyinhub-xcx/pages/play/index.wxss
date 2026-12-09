@@ -2276,6 +2276,7 @@ page { background: var(--cy-color-bg-page); }
 .st-intro--brief .st-intro__body{ justify-content:flex-start; padding-top:269rpx; }
 .st-intro--brief .st-intro__k{ font-size:23rpx; font-weight:600; letter-spacing:.22em; color:var(--lk-mute, rgba(255,255,255,.6)); } /* ds-ok 原型定值 */
 .st-intro--brief .st-intro__t{ margin-top:27rpx; font-size:88rpx; font-weight:400; line-height:1.12; letter-spacing:.01em; font-family:var(--lk-fd, inherit); color:var(--lk-ink, #FFFFFF); } /* ds-ok 原型定值 */
+.st-intro--brief .st-intro__t{ text-wrap: balance; } /* AUDIT-SYSTEM:原型 world.css:94 .brief__t */
 .st-intro--brief .st-intro__line{ margin-top:27rpx; max-width:577rpx; font-size:29rpx; line-height:1.75; color:var(--lk-mute, rgba(255,255,255,.6)); } /* ds-ok 原型定值 */
 .st-intro__meta{ display:flex; gap:31rpx; margin-top:42rpx; font-size:23rpx; font-weight:600; letter-spacing:.06em; color:var(--lk-mute, rgba(255,255,255,.6)); } /* ds-ok 原型定值 */
 .st-intro__m{ display:flex; flex-direction:column; }
@@ -2327,6 +2328,7 @@ page { background: var(--cy-color-bg-page); }
 .chfull.is-proto .ch-route__i.is-now .ch-route__n, .chfull.is-proto .ch-route__i.is-done .ch-route__n { background: var(--lk-a, #E9E2D0); color: var(--lk-bg, #0A0A0A); } /* ds-ok 回落外观 token */
 .chfull.is-proto .chh__k { font-size: 23rpx; line-height: 1; font-weight: 700; letter-spacing: .24em; color: var(--lk-a, #E9E2D0); } /* ds-ok 原型定值 */
 .chfull.is-proto .chh__t { margin-top: 19rpx; font-size: 46rpx; line-height: 1.3; font-weight: 700; color: var(--lk-ink, #F2F2F0); } /* ds-ok 原型定值 */
+.chfull.is-proto .chh__t { text-wrap: balance; } /* AUDIT-SYSTEM:原型 world.css:193 .chh__t */
 .play.look--paper .chfull.is-proto .chh__t, .play.look--paper .chfull.is-proto .chh__k { font-family: "Kaiti SC", "STKaiti", "Songti SC", "Noto Serif SC", serif; } /* 原型 games.css:纸本的章名和眉标也是楷体(字重仍 700) */
 .chfull.is-proto .chfull__para { font-size: 31rpx; line-height: 1.9; font-weight: 400; color: rgba(var(--lk-ink-rgb, 242,242,240), .86); margin-bottom: 42rpx; text-shadow: 0 2rpx 20rpx rgba(0,0,0,.55); } /* ds-ok 原型 .ln */
 .play.look--paper .chfull.is-proto .chfull__para { text-shadow: none; color: var(--lk-ink, #2A2118); } /* ds-ok 原型纸本 */

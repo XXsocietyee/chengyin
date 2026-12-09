@@ -306,6 +306,7 @@
 
 /* 题 / 引子 / 段落 */
 .gk-t { font-size: var(--gk-fs-t); font-weight: 700; line-height: 1.4; letter-spacing: -.005em; color: var(--gk-ink); padding-right: 58rpx; margin-bottom: 27rpx; text-align: left; } /* ds-ok 原型 30px / 14px */
+.gk-t { text-wrap: balance; } /* AUDIT-SYSTEM:原型 games.css:4 .gk__t 标题折行均衡(不支持的内核忽略) */
 .gk-p { font-size: var(--gk-fs-opt); line-height: 1.7; color: var(--gk-mute); margin-bottom: 23rpx; text-align: left; } /* ds-ok 原型 .gk__p 15px/1.7 */
 .gk-sub { font-size: var(--gk-fs-sub); line-height: 1.55; color: var(--gk-mute); margin: 12rpx 0 19rpx; text-align: left; } /* ds-ok 原型 .sub 6px 0 10px */
 .gk-sh { font-size: var(--gk-fs-sh); font-weight: 600; line-height: 1; letter-spacing: .16em; color: var(--gk-mute); margin: 15rpx 0; } /* ds-ok 原型 .sh__h 8px 0 */
