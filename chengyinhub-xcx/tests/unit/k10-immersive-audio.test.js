@@ -65,7 +65,9 @@ function loadPlay() {
   return { page, audios, requests }
 }
 
-test('站点配乐:同一首只是重签名(Expires/Signature 变了)不从头再放', () => {
+test('站点配乐:同一首只是重签名(Expires/Signature 变了)不从头再放', (t) => {
+  // AUDIT-SYSTEM:底乐照原型 walk.js ambience 2.5s 淡入、0.8s 淡出后才停 —— 断言音量 / 销毁前先把时钟拨过淡变
+  t.mock.timers.enable({ apis: ['setTimeout'] })
   const { page, audios } = loadPlay()
   page._syncStationBgm({ audioUrl: 'https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/a.mp3?Expires=1&Signature=x' })
   assert.equal(audios.length, 1)
@@ -75,27 +77,37 @@ test('站点配乐:同一首只是重签名(Expires/Signature 变了)不从头�
   assert.equal(audios[0].stops, 0, '原来那首不能被停掉重来')
   page._syncStationBgm({ audioUrl: 'https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/b.mp3?Expires=3' })
   assert.equal(audios.length, 2, '真换了一首才换')
+  t.mock.timers.tick(1000)
   assert.equal(audios[0].destroyed, true)
   page._stopStationBgm()
 })
 
-test('旁白讲话时配乐压低,讲完抬回;两路旁白交替时不被先停的那路提前抬回', () => {
+test('旁白讲话时配乐压低,讲完抬回;两路旁白交替时不被先停的那路提前抬回', (t) => {
+  // AUDIT-SYSTEM:底乐照原型 walk.js ambience 2.5s 淡入、0.8s 淡出后才停 —— 断言音量 / 销毁前先把时钟拨过淡变
+  t.mock.timers.enable({ apis: ['setTimeout'] })
   const { page, audios } = loadPlay()
   page._syncStationBgm({ audioUrl: 'https://x.test/upload/bgm.mp3' })
   const bgm = audios[0]
+  assert.equal(bgm.volume, 0, '从 0 起播')
+  t.mock.timers.tick(2600)
   assert.equal(bgm.volume, 0.35)
+  // AUDIT-SYSTEM:业主 12-09 照原型 walk.js 压低 .55 → .3(×0.545)、0.4s 斜坡 —— station .35 → .191
   page._duckBgm('guide', true)
-  assert.equal(bgm.volume, 0.14)
+  t.mock.timers.tick(450)
+  assert.equal(bgm.volume, 0.191)
   page._duckBgm('chap', true)
   page._duckBgm('guide', false)
-  assert.equal(bgm.volume, 0.14, '还有一路在讲')
+  t.mock.timers.tick(450)
+  assert.equal(bgm.volume, 0.191, '还有一路在讲')
   page._duckBgm('chap', false)
+  t.mock.timers.tick(450)
   assert.equal(bgm.volume, 0.35)
   // 旁白讲着时才起的配乐,一上来就是压低的音量
   page._stopStationBgm()
   page._duckBgm('guide', true)
   page._syncStationBgm({ audioUrl: 'https://x.test/upload/bgm2.mp3' })
-  assert.equal(audios[audios.length - 1].volume, 0.14)
+  t.mock.timers.tick(2600)
+  assert.equal(audios[audios.length - 1].volume, 0.191)
   page._duckBgm('guide', false)
   page._stopStationBgm()
 })
@@ -191,17 +203,21 @@ test('通关后结局章(含结尾音乐)要播:局已结束时服务端把结�
   assert.equal(played.audioUrl, 'https://x.test/upload/end.mp3')
 })
 
-test('弹层玩法的配乐交给本页唯一的站点配乐通道', () => {
+test('弹层玩法的配乐交给本页唯一的站点配乐通道', (t) => {
+  // AUDIT-SYSTEM:底乐照原型 walk.js ambience 2.5s 淡入、0.8s 淡出后才停 —— 断言音量 / 销毁前先把时钟拨过淡变
+  t.mock.timers.enable({ apis: ['setTimeout'] })
   const wxml = read('pages/play/index.wxml')
   assert.match(wxml, /bind:actionfail="onAdvancedActionFail" bind:bgm="onAdvancedBgm" \/>/)
   const { page, audios } = loadPlay()
   page.data.advancedPlay = { show: true, node: { nodeId: 1 } }
   page.onAdvancedBgm({ detail: { music: { audioUrl: 'https://x.test/upload/panel.mp3', loop: true } } })
   assert.equal(audios.length, 1)
+  t.mock.timers.tick(2600)
   assert.equal(audios[0].volume, 0.35, '跟页面配乐同一音量档,不是 1.0')
   page.data.themeBgmOn = false
   page.toggleThemeBgm()   // 开 → 关以外的分支也覆盖到:先确认关时会停
   page.onAdvancedBgm({ detail: { music: null } })
+  t.mock.timers.tick(1000)
   assert.equal(audios[0].destroyed, true)
 })
 
@@ -276,15 +292,18 @@ test('m3:配乐出错最多重试两次(3s/8s),重试用同一个播放器,之�
     page._syncStationBgm({ audioUrl: 'https://x.test/upload/bgm.mp3' })
     const bgm = audios[0]
     assert.equal(bgm.plays, 1)
+    // AUDIT-SYSTEM:淡入的逐步定时器也进了这个队列,按时长挑出重试那一个
+    const retry = (ms) => timers.filter((x) => x.ms === ms).pop()
     page._retryBgm(bgm, '_stationBgm', () => page._stopStationBgm())
-    assert.equal(timers[0].ms, 3000)
-    timers[0].f()
+    assert.ok(retry(3000))
+    retry(3000).f()
     assert.equal(bgm.plays, 2, '第一次重试重新播')
     page._retryBgm(bgm, '_stationBgm', () => page._stopStationBgm())
-    assert.equal(timers[1].ms, 8000)
-    timers[1].f()
+    assert.ok(retry(8000))
+    retry(8000).f()
     assert.equal(bgm.plays, 3)
     page._retryBgm(bgm, '_stationBgm', () => page._stopStationBgm())
+    timers.filter((x) => x.ms <= 800).forEach((x) => x.f())   // 淡出走完才 destroy
     assert.equal(bgm.destroyed, true, '第三次出错才放弃')
     assert.equal(page._stationBgm, null)
   } finally { global.setTimeout = realSet }
@@ -448,7 +467,9 @@ test('背景音乐关 + 旁白开:配音照样单独念', () => {
   assert.match(voice.src, /v\.m4a$/)
 })
 
-test('旁白关:配音不念,音乐不被压低', () => {
+test('旁白关:配音不念,音乐不被压低', (t) => {
+  // AUDIT-SYSTEM:底乐照原型 walk.js ambience 2.5s 淡入、0.8s 淡出后才停 —— 断言音量 / 销毁前先把时钟拨过淡变
+  t.mock.timers.enable({ apis: ['setTimeout'] })
   const { page, audios } = loadPlay()
   page._topicAudioUrl = 'https://x.test/upload/theme.mp3'
   page._startThemeBgm()
@@ -457,6 +478,7 @@ test('旁白关:配音不念,音乐不被压低', () => {
   const n = page._narration()
   assert.equal(n.reveal([{ key: 'c1|a', url: 'https://x.test/upload/v.m4a' }]), false)
   assert.equal(audios.length, 1, '没建配音播放器')
+  t.mock.timers.tick(2600)
   assert.equal(audios[0].volume, 0.25, '主题配乐保持原音量')
   assert.equal(audios[0].paused, false)
 })
