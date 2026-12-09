@@ -55,16 +55,21 @@ test('问答:冷却走共享模块、原型文案、冷却中与判错那条都�
   assert.match(onPick, /picked\.state === 'is-wrong'\) return/);
 });
 
-test('排序 / 连线 / 分类判错那句 2.2s 淡、2.7s 收(原型 api.bad)', async () => {
+test('排序 / 连线 / 分类判错那句 2.2s 淡、2.7s 收(原型 api.bad)', () => {
   const gk = require('../../pages/playkit/utils/gk-result.js');
   const realSetTimeout = global.setTimeout;
-  const fired = [];
-  global.setTimeout = (fn, ms) => { fired.push(ms); return realSetTimeout(fn, 0); };
+  const queue = [];
+  // 假钟:只记下时长,手动一个个跑(不靠真时间,CI 慢机也稳)
+  global.setTimeout = (fn, ms) => { queue.push({ fn, ms }); return queue.length; };
   try {
     const comp = { data: { verdict: 'no', fbFade: false }, setData(d) { Object.assign(this.data, d); } };
     gk.fadeBad(comp, 'no');
-    await new Promise((r) => realSetTimeout(r, 10));
-    assert.deepEqual(fired, [2200, 500]);
+    assert.equal(queue.length, 1);
+    assert.equal(queue[0].ms, 2200);
+    queue[0].fn();
+    assert.equal(comp.data.fbFade, true);
+    assert.equal(queue[1].ms, 500);
+    queue[1].fn();
     assert.equal(comp.data.verdict, '');
     assert.equal(comp.data.fbFade, false);
   } finally { global.setTimeout = realSetTimeout; }
