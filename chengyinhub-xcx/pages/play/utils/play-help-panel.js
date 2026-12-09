@@ -242,7 +242,8 @@ function methods(send) {
       const taps = charge.taps + 1;
       const target = charge.targetTaps || 6;
       const progress = Math.min(100, Math.round((taps / target) * 100));
-      motion.haptic({ type: progress >= 100 ? 'medium' : 'light', reducedMotion: !!(this.data && this.data.reducedMotion) });
+      motion.haptic({ type: 'light',   // 原型 hints.js:17 每点一下 vibrate(8),满格也一样
+        reducedMotion: !!(this.data && this.data.reducedMotion) });
       if (progress >= 100) {
         this._stopHintCharge();
         this._helpSet({ charge: null });
