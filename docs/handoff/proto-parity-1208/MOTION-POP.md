@@ -69,7 +69,7 @@ MOTION_SCALE=10 MODE=frames STATES=tools,bag,map,cast,charCard FRAMES=40 FRAME_M
 | 遮罩 | 打开 `background .35s` 到 rgba(0,0,0,.45)；关闭时 sheet 覆写写 `background .3s` 到透明（v4.css:38-39、stop.js:186） | 原来开关都是 .35s | **已修**：开 .35s，关 .3s |
 | 收回 | 有起点：`sheetUnmorph` 用 spring2 k520 c46 收回按钮；没有起点：一维弹簧 k200 c24 落到 H+40；380ms 后移除（stop.js:7、186；spring.js:65-66） | 同值 | 一致 |
 | 拖拽 | 往下跟手；往上有阻尼 `-(−dy)^.7`；遮罩透明度 = .45 × (1 − dy/400)；拖过 140px 或速度超过 700px/s（取最近 5 个点）就关：k160 c20 落下，遮罩 .3s 淡出；否则 k300 c22 弹回（stop.js:173-181） | `morph.wxs dragStart/Move/End`，同值 | 一致 |
-| 能从哪里拖 | 卡片任意处，按钮、输入框、选项、画布除外；正文滚过以后只能从抓手和头部拖（stop.js:174） | 只能从抓手和头部拖 | **还没做**：正文在 scroll-view 里，要在 WXS 里区分「拖卡」和「滚正文」，这一轮没做 |
+| 能从哪里拖 | 卡片任意处，按钮、输入框、选项、画布除外；正文滚过以后只能从抓手和头部拖（stop.js:174） | 原来只能从抓手和头部拖 | **已修**：正文 scroll-view 上挂 `mo.bodyStart / bodyMove / bodyEnd / bodyScroll`。正文没滚过时，往下拖超过 6px 才接管，接管后跟手，判定与抓手拖拽相同；往上拖或正文已滚过，就交还给滚动。差异：按钮上起手往下拖也会拖动卡片。**需要在 DevTools 里确认** scroll-view 上 WXS 返回 false 能挡住滚动 |
 | 拖动已长出的卡 | `.shm` 的 `transform: none!important` 会压掉拖拽写的 transform：卡不动，只有遮罩变淡 | 卡跟手 | 保留：原型这里是 bug |
 | 换内容 | `view()`：卡高过渡 `.45s ease`；新内容播放 shv（stop.js:9-10） | 背包按原型的 `morphH` 走 `.55s cubic-bezier(.45,0,.2,1)`；站点、分支类的换页不在本车道 | 背包见第 5 节 |
 | ✕ | 没有按下态，不震动 | 原来按下变暗到 .72，并且 `vibrateShort light` | **已修**：去掉震动。按下变暗保留，因为按压覆盖棘轮（press-feedback-coverage）不允许减少 |
@@ -132,7 +132,6 @@ MOTION_SCALE=10 MODE=frames STATES=tools,bag,map,cast,charCard FRAMES=40 FRAME_M
 
 ## 还没做
 
-- 能从卡片正文拖拽关闭（原型允许）。
 - 模糊清出的 .32s 过渡：CI 禁止 filter 过渡。
 - 站点半屏、各站奖励、结算「这一趟」还没换成原型的 sheet 动效：结构在页面或其它车道。
 - 页面根节点那层委托的按压弹簧没有接慢放。
