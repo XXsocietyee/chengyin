@@ -25,7 +25,7 @@ function mount(file, component = false) {
 }
 
 test('default launch config and shared submit helper refuse every new coupon type without a request', () => {
-  const form = require('../../utils/coupon-form.js');
+  const form = require('../../subpackageMember/shared/utils/coupon-form.js');
   assert.equal(form.CREATION_ENABLED, false);
   for (const couponType of [1, 2, 3, 4]) {
     let error;

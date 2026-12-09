@@ -22,7 +22,8 @@ test('顶栏右侧只有背包 / 角色 / 更多', () => {
 test('拿掉的四颗在更多里都还够得着', () => {
   const wxml = read('pages/play/index.wxml')
   const tools = wxml.slice(wxml.indexOf('<tools-sheet '), wxml.indexOf('</tools-sheet>'))
-  ;['openClueDrawer', 'openCasebook', 'openHelpFromTools', 'openGameModuleFromTools', 'toggleNarration', 'toggleThemeBgm'].forEach((h) => assert.match(tools, new RegExp('(bind|catch)tap="' + h + '"'), h))
+  ;['openClueDrawer', 'openCasebook', 'openGameModuleFromTools', 'toggleNarration', 'toggleThemeBgm'].forEach((h) => assert.match(tools, new RegExp('(bind|catch)tap="' + h + '"'), h))
+  assert.match(tools, /bindtap="openPSheet" data-k="hints"/, '提示:更多里那一行(原型 openTools 始终在)')
   assert.match(tools, /<text class="dt">本局线索<\/text><text class="ds">你已经知道的<\/text>/)
   const clueRows = tools.match(/<view class="drow" wx:if="\{\{([^}]*)\}\}" bindtap="(openClueDrawer|openCasebook)"/g) || []
   assert.equal(clueRows.length, 2)

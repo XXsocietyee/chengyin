@@ -10,7 +10,7 @@ const test = require('node:test')
 
 const ROOT = path.resolve(__dirname, '../..')
 const read = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8')
-const { COUPON_TYPE_LABELS } = require(path.join(ROOT, 'utils/coupon-form.js'))
+const { COUPON_TYPE_LABELS } = require(path.join(ROOT, 'subpackageMember/shared/utils/coupon-form.js'))
 
 function loadCouponPage(source) {
   const pagePath = path.join(ROOT, 'subpackageMember/coupon/coupon.js')

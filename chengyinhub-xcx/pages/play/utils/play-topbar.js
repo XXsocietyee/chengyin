@@ -123,7 +123,8 @@ function methods(req) {
       if (this.data.journeyRewards && this.data.journeyRewards.show && this.data.journeyRewards.loading) return;
       const seq = this._rewardsSeq = (this._rewardsSeq || 0) + 1;
       const stale = () => seq !== this._rewardsSeq || this._playDisposed || !(this.data.journeyRewards && this.data.journeyRewards.show);
-      this.setData({ sessionToolsOpen: false, 'journeyRewards.show': true, 'journeyRewards.loading': true, 'journeyRewards.error': '' });
+      this.setData({ sessionToolsOpen: false, 'journeyRewards.show': true, 'journeyRewards.loading': !this.data.isPreview, 'journeyRewards.error': '' });
+      if (this.data.isPreview) return;   /* 预览没有局:各站奖励按站点列出(proto-sheets) */
       req('/api/play/journey/backpack', 'GET', this._scope(), undefined, true).then((res) => {
         if (stale()) return;
         if (!ok(res)) { this.setData({ 'journeyRewards.loading': false, 'journeyRewards.error': (res && res.msg) || '奖励暂时没有读到' }); return; }

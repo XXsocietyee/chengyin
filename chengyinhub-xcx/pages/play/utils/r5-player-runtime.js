@@ -1,4 +1,5 @@
 const { checkReceiptView } = require('./playkit-view.js');
+const kitAim = require('./kit-aim.js');
 const { verdictCta } = require('./game-shell.js');
 
 const CHECK_ACTIONS = { roll: 'ROLL_CHECK', reroll: 'REROLL_CHECK', settle: 'SUBMIT_CHECK' };
@@ -145,8 +146,7 @@ function methods() {
           this.setData({ chapterGameAnchor: '' }, () => this.setData({ chapterGameAnchor: anchor }));
         };
         aim();
-        clearTimeout(this._inlineCheckAimTimer);
-        this._inlineCheckAimTimer = setTimeout(aim, 1200);
+        kitAim.reaimWhenSettled(this, anchor, () => { const k = this.data.journeyCheck || {}; return !!k.show && k.present === 'inline' && String(k.nodeId) === String(nodeId); });
       }
       this._inlineCheckTimer = setTimeout(() => {
         if (this._playDisposed || this._unloaded || this._detached) return;
