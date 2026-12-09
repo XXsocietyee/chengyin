@@ -131,3 +131,20 @@ node scripts/_shot_states.js --plan     # 不连 DevTools，只列出要写的�
 - `npm run test:unit`：19868 条，19867 通过，0 失败，1 跳过（A3 包体积测试这次也没有红）
 - `npm run lint`：通过；`bash chengyinhub-xcx/scripts/ds-hardcode-gate.sh --ci`：退出码 0；`bash ci/xcx-check.sh`：小程序静态门通过
 - 包体积变化：0。只改了 `scripts/_*`、`tests/`、`docs/` 和根 `.gitignore`，都在 packOptions 之外，没有新增图片
+
+## r7（2026-12-09）：原型全部状态函数
+
+- 原型 `mp.html` 暴露 41 个 UI 状态函数，现在每个都有了同名状态。对照表在 [STATES-MAP.md](STATES-MAP.md)：
+  - 27 个在小程序里有对应，其中 8 个只是部分对应。
+  - 14 个列为 MISSING。
+- `STATES=proto` 拍这 27 个，`STATES=all` 拍 9 + 27 个。默认仍然只拍 9 个，旧的状态名和步骤都没有改。
+- 新增 `scripts/_proto_states.js`，在云端或本机用 playwright 出原型参考图，文件名与小程序截图逐字相同。PNG 不进仓。
+- 新增的通用步骤：
+  - `['call', 方法名]`：调游玩页的真实方法。
+  - `['await', 数据路径, 超时]`：等页面数据可见。
+- 预览模式下读不到数据的面板，用真实的视图构造器喂 fixture：
+  - 人物表：`normalizeCast`
+  - 我的角色：`charView`
+  - 各站奖励：用 `journeyRewards` 的行
+  - 游玩记录：空历史
+- 不改应用代码。修了一个开发脚本：`_shot_parity.js` 原来只给 `hint`，现在补上 `hint1`/`hint2`（页面 normNode 读的是这两个键），否则「看提示」永远不会出现。
