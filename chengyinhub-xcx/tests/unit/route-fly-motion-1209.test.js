@@ -60,13 +60,22 @@ test('透视距离按屏高写进 --pd;慢放倍数拉长时间线', () => {
   delete global.getApp;
 });
 
-test('路线样式对原型 vmStyle:光晕宽 16(6 + 2×5)、模糊 9;走完白光是「透明 → 主色 → 白头」渐变,不是整段白', () => {
+test('路线样式对原型 vmStyle:光晕总宽 16(6 + 2×5 模糊,不外扩);走完白光是「透明 → 主色 → 白头」渐变,不是整段白', () => {
   const css = read('pages/play/components/route-fly/index.wxss');
-  assert.match(css, /\.seg__in \{[^}]*box-shadow:0 0 calc\(9px \/ var\(--s\)\) calc\(5px \/ var\(--s\)\) var\(--glowa/);
+  assert.match(css, /\.seg__in \{[^}]*box-shadow:0 0 calc\(5px \/ var\(--s\)\) 0 var\(--glowa/);
   const sweep = css.split('\n').find((l) => l.startsWith('.seg--sweep'));
   assert.match(sweep, /linear-gradient\(90deg, rgba\(255,255,255,0\) 0, var\(--glow\) 86%, #ffffff 100%\)/);
   assert.match(sweep, /background-size:calc\(\(var\(--sk1\) - var\(--sk0\)\) \* 1px\) 100%/);
   assert.doesNotMatch(sweep, /background:#ffffff/);
   // 底线(未走的虚点)全程都在(原型矢量版 route-base 常显;栅格版 .m3--draw 那套不适用)
   assert.doesNotMatch(read('pages/play/components/route-fly/index.wxml'), /seg--base[^"]*\{\{/);
+});
+
+test('飞越期间没有返回钮(原型开场 / 章间只有胶囊);预览返回钮与章节门同一套淡出', () => {
+  const wxml = read('pages/play/index.wxml');
+  assert.match(wxml, /class="preview-back cyb cyb--at \{\{lookClass\}\} \{\{\(chapterFull && chapterGate\.show\) \|\| routeFly\.show \? 'cyb--gate' : ''\}\}"/);
+  assert.match(read('pages/play/index.wxss'), /\.preview-back\.cyb--gate \{ opacity: 0; pointer-events: none;/);
+  // 正式版返回钮 z-index 106,压在飞越层(133)下面
+  assert.match(wxml, /<cy-route-fly id="routeFly" class="route-fly" style="z-index:133"/);
+  assert.match(read('pages/play/index.wxss'), /\.rd-back \{ position: fixed; z-index: 106; \}/);
 });

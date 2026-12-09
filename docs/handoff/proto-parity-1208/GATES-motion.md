@@ -87,3 +87,14 @@ The leg camera uses the prototype's formulas: start low at `s 1.3`, `tilt 55`, b
 ## Still open (next PRs)
 
 - A look-by-look visual strip (stardust / paper / survival / cyber, light and dark) once the lead's DevTools frame strips are available.
+
+## r9: answers to the lead's DevTools batch check (#146 + #180)
+
+| # | report | finding | change |
+|---|---|---|---|
+| 1a | the route is a blurred yellow smear | MapLibre `line-blur` softens *inside* the 16 px line width. The CSS `box-shadow` grows outward, so 6 + 2×5 spread + 2×9 blur ≈ 34 px of haze. | glow = `box-shadow: 0 0 5px/s 0`, about 16 px total, soft |
+| 1b | counter `/ 9` on chidao where the prototype says `/ 10`, and 1.46 km on jiuwu | Both point to the **coordinate fallback layout**: the baked manifest didn't load in that run. chidao's manifest has 12 stop points (start + 10 pins + finish → `/ 10`, the prototype's count). The fallback has 11 (the first stop becomes the start → `/ 9`). | Diagnostic: `getCurrentPages().pop()._flyWhy` (the `wx.request` errMsg or the status code). With the manifest loaded, the count is the prototype's. |
+| 1c | counter missing mid-flight / `9 / 9` at "the same moment" as the prototype's `0 / 10` | With the same layout, events match the prototype within 32 ms on all 5 routes (§1). `9 / 9` means the timeline was already past the end of the ride. The harness's `fly-mid` = fly shown + 3 s, but the timeline starts after the map image loads (or after 2.5 s), so the elapsed time differs. | Needs the frame time: `selectComponent('#routeFly')._now()` at the shot |
+| 2 | red "teardrop" pins on Paper | A lit pin takes the look's accent (`.m3__mk--stop.on .m3pin{background:var(--glow)}`), which is red on Paper. The prototype's grey circles are *unlit* pins (its frame was at `0 / 10`). The shapes are the prototype's 24 px circles. | Needs a frame at the same timeline time to compare shapes |
+| 3 | back button over the fly-in | The prototype's fly-in has only the capsule. The preview back button (`preview-back`) stayed visible; production `rd-back` is under the fly layer (z 106 < 133). | `preview-back` takes the gate's fade-out class while `routeFly.show` |
+| 4 | the prototype card for jiuwu has no stats | The prototype card **does** have stats (`introCard`, map.js:142). A real-time capture shows `1.77 公里 / 60 分钟 / 8 站 / 7 个玩法`. The empty band in the reference sheet is the stat tiles' `gkIn .6s both` caught at frame 0 by the frozen clock. The mini-program's `1.46 / … / 2` differ only because of the fallback layout (km) and the fixture's game configs (2 game kinds vs 7). | none |
