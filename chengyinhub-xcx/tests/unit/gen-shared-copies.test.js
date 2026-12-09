@@ -56,6 +56,7 @@ test('A5 负控:手改副本或缺副本都会被 --check 判出', () => {
 
 test('A5:仓库里登记的副本全部等于生成结果', () => {
   const items = gen.plan();
-  assert.ok(items.length >= 29);
+  // 2026-12-08:玩法分包那份 cy-illus 副本(6 个文件)撤掉了(唯一用它的指认「结果确认中」改成一行字,预下载合计要 < 2MB),登记数 29 → 23
+  assert.ok(items.length >= 23);
   assert.deepEqual(gen.stale(items).map((x) => x.dest), []);
 });

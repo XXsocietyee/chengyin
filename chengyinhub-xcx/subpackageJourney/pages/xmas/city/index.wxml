@@ -1,0 +1,91 @@
+<!-- 圣诞寻树 · 一座城(原型 xmasCity:地图铺满 → tophd → 玻璃面板「路线列表 ⇄ 路线说明」;图鉴弹层)。
+     地图层由本地 lane 画(底图 / 3D 树 / 折线 / 缩放 / 飞行):放进 .xm-mapslot,读 mapSlot(见 index.js 顶部注释),
+     地图组件 subpackageJourney/components/xmas-map(本地 lane):事件 route { index } → onMapRoute,tree { id } → onMapTree。 -->
+<view class="theme-dark xm xc {{sel >= 0 ? 'picked' : ''}} {{rm ? 'xc--rm' : ''}}">
+  <view class="xm-mapslot" id="xmMapSlot" aria-label="{{title}}地图，点起点字母或路线选择">
+    <xmas-map wx:if="{{mapSlot}}" city="{{mapSlot.city}}" trees="{{mapSlot.trees}}" routes="{{mapSlot.routes}}" sel="{{mapSlot.sel}}" bind:tree="onMapTree" bind:route="onMapRoute" bind:fail="onMapFail" />
+  </view>
+  <view wx:if="{{found && nomap}}" class="xc-nomap">地图加载失败，仍可直接选路线出发</view>
+  <view class="xc-tophd" style="height: {{statusBarHeight + navBarHeight}}px;" aria-hidden="true" />
+  <cy-nav-bar overlay custom-back back="{{false}}" title="" />
+  <!-- proto/nav-r7 原型 xmasCity .tophd:外观色玻璃圆返回钮 + 左对齐标题(样子在 ../cy-back.wxss),与胶囊同一中线 -->
+  <view class="xm-back cyb cyb--at" style="top:{{statusBarHeight + navBarHeight / 2}}px" bindtap="goBack" aria-role="button" aria-label="返回" hover-class="cyb--on" hover-stay-time="80"></view><text class="xm-ttl cyb-t" style="top:{{statusBarHeight + navBarHeight / 2}}px">{{title}}</text>
+  <cy-empty wx:if="{{!found}}" kind="empty" title="没有这座城" />
+  <view wx:if="{{found}}" class="xc-sheet" id="xcSheet">
+    <view wx:if="{{sel < 0}}" class="xc-pane {{paneIn ? 'in' : ''}}">
+      <view wx:if="{{resume}}" class="xc-resume">
+        <view class="xc-resume__m"><text class="xc-resume__k">上次走到</text><text class="xc-resume__t">{{resume.route}}{{resume.where ? ' · ' + resume.where : ''}}</text></view>
+        <view class="xd-back xd-back--sm" bindtap="restart" aria-role="button" aria-label="重新开始" hover-class="cy-pressed" hover-stay-time="80">重新开始</view>
+        <view class="xc-go xc-go--sm" bindtap="continueRun" aria-role="button" aria-label="继续：{{resume.route}}" hover-class="cy-pressed" hover-stay-time="80">继续</view>
+      </view>
+      <view class="xc-head"><text class="xc-head__b">{{head.blurb}}</text><text class="xc-head__s">{{head.best}}</text></view>
+      <view class="xc-rs">
+        <view class="xr" wx:for="{{routes}}" wx:key="id" data-i="{{item.i}}" bindtap="pickRoute" style="--rc: {{item.colour}};"
+              aria-role="button" aria-label="路线 {{item.letter}}：{{item.name}}，{{item.meta}}" hover-class="cy-pressed" hover-stay-time="80">
+          <text class="xr__i">{{item.letter}}</text>
+          <view class="xr__d">
+            <text class="xr__b">{{item.name}}</text>
+            <text class="xr__m">{{item.meta}}</text>
+            <text class="xr__fit">{{item.fit}}</text>
+          </view>
+        </view>
+      </view>
+      <view class="xc-acts">
+        <view class="xc-book" bindtap="openBook" aria-role="button" aria-label="图鉴，{{head.got}} / {{head.total}} 棵已点亮" hover-class="cy-pressed" hover-stay-time="80">
+          <text class="xc-book__b">{{head.got}} / {{head.total}}</text><text class="xc-book__s">图鉴</text>
+        </view>
+        <text class="xc-hint">点地图上的路线，或下面的一条</text>
+      </view>
+    </view>
+    <view wx:else class="xc-pane xc-pane--detail {{paneIn ? 'in' : ''}}" style="--rc: {{detail.colour}};">
+      <view class="xd-hd">
+        <text class="xd-hd__i">{{detail.letter}}</text>
+        <view class="xd-hd__d"><text class="xd-hd__b">{{detail.name}}</text><text class="xd-hd__s">{{detail.meta}}</text></view>
+      </view>
+      <text class="xd-from">{{detail.from}}</text>
+      <view class="xd-facts"><text wx:for="{{detail.facts}}" wx:key="k" class="xd-facts__t {{item.paid ? 'paid' : ''}}">{{item.t}}</text></view>
+      <scroll-view scroll-y class="xd-stops" enhanced show-scrollbar="{{false}}">
+        <view class="xd-stop" wx:for="{{detail.stops}}" wx:key="k">
+          <text class="xd-stop__n">{{item.k}}</text>
+          <view wx:if="{{index < detail.stops.length - 1}}" class="xd-stop__ln" />
+          <text class="xd-stop__b">{{item.name}}</text>
+          <text class="xd-stop__s">{{item.sub}}</text>
+        </view>
+      </scroll-view>
+      <view class="xc-acts xd-acts">
+        <view class="xd-back" bindtap="backToCity" aria-role="button" aria-label="返回，看整座城的路线" hover-class="cy-pressed" hover-stay-time="80">返回</view>
+        <view class="xc-go" bindtap="chooseRoute" aria-role="button" aria-label="选择这条路线：{{detail.name}}" hover-class="cy-pressed" hover-stay-time="80">选择这条路线</view>
+      </view>
+    </view>
+  </view>
+  <view wx:if="{{bookOpen}}" class="xbk-w {{bookIn ? 'in' : ''}}" catchtouchmove="noop">
+    <view class="xbk-scrim" bindtap="closeBook" hover-class="none" aria-role="button" aria-label="关闭图鉴" />
+    <view class="xbk-pop" role="dialog" aria-label="{{book.title}}">
+      <view class="xbk-x" bindtap="closeBook" aria-role="button" aria-label="关闭" hover-class="cy-pressed" hover-stay-time="80"><cy-icon name="close" size="28" /></view>
+      <text class="xbk-k">{{book.title}}</text>
+      <text class="xbk-t">{{book.sub}}</text>
+      <scroll-view scroll-y class="xbk" enhanced show-scrollbar="{{false}}">
+        <view class="xbk-g">
+          <view wx:for="{{book.cells}}" wx:key="id" class="xbk-c {{item.got ? 'got' : ''}}" data-i="{{index}}" bindtap="previewTree" hover-class="cy-pressed" hover-stay-time="80" aria-role="button" aria-label="{{item.name}}，{{item.state}}">
+            <image wx:if="{{item.src && !item.bad}}" class="xbk-c__img" src="{{item.src}}" mode="aspectFill" lazy-load binderror="onBookImgError" data-i="{{index}}" />
+            <view wx:else class="xbk-c__knit" />
+            <text class="xbk-c__b">{{item.name}}</text>
+            <text class="xbk-c__s">{{item.state}}</text>
+          </view>
+        </view>
+      </scroll-view>
+      <view class="xbk-go" bindtap="closeBook" aria-role="button" aria-label="好" hover-class="cy-pressed" hover-stay-time="80">好</view>
+    </view>
+  </view>
+  <!-- 选定路线:毛衣翻板从底边翻起(原型 xmFlipUp)。雪画在标题卡片下面那张画布上;点一下或到时间翻走。 -->
+  <view wx:if="{{flip}}" class="xflip xflip-tapsurface" bindtap="leaveFlip" hover-class="none" catchtouchmove="noop">
+    <view class="xflip__p {{flipPre ? 'xflip__p--pre' : ''}}" id="xflipP">
+      <canvas type="2d" id="xflipKnit" class="xflip__knit" />
+      <view class="xflip__t {{flipOn ? 'on' : ''}}">
+        <text class="xflip__b">{{flip.title}}</text>
+        <text class="xflip__s">{{flip.sub}}</text>
+      </view>
+      <view class="xflip__go {{flipGo ? 'on' : ''}}" aria-role="button" aria-label="出发">出发</view>
+    </view>
+  </view>
+</view>

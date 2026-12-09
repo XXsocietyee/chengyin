@@ -5,6 +5,18 @@
 const reducedMotionBehavior = require('../../../../behaviors/reduced-motion.js');
 const motion = require('../../../../utils/motion.js');
 // 2026-08-27 触感:只落在「提交」这一下;输入与点备选是过程,不给手感。
+// 2026-12-08 原型 KIT.diyname:服务端存下名字(named)那一下再给一次成功触感,750ms 后收成「作品命名 · 名字」一条(原型 gk-won)。
+const WON_MS = 750;
+const { lookClassOfHost } = require('../../utils/gk-look-host.js');
+/** 玩家页根上的 lookClass(look--stardust … look-palette--blue)→ gk-look--* gk-pal--*(gk-looks.wxss 认;与 cy-play-stage 同口径)。
+ *  这一屏不套台面,卡面的外观类由自己挂;只读 look_json 生成的类名,不认主题 id。 */
+function gkLookClass(lookClass) {
+  const s = ' ' + String(lookClass || '') + ' ';
+  const look = /\slook--([a-z]+)\s/.exec(s);
+  if (!look) return '';
+  const pal = /\slook-palette--([a-z]+)\s/.exec(s);
+  return 'gk-look--' + look[1] + ' gk-pal--' + (pal ? pal[1] : 'default');
+}
 Component({
   behaviors: [reducedMotionBehavior],
   options: { multipleSlots: true },
@@ -21,11 +33,35 @@ Component({
     ctaLabel:    { type: String,  value: '提交作品' },
     submitting:  { type: Boolean, value: false },
   },
+  data: { won: false, gkLook: '' },
+  observers: {
+    // 打开时再认一次外观:attached 那一拍玩家页的 lookClass 可能还没写进来(没认出就挂 dn--nolook,落成页面金色强调色)
+    show: function (show) { if (show) this._syncLook(); },
+    'named, show': function (named, show) {
+      if (this._wonT) { clearTimeout(this._wonT); this._wonT = null; }
+      const was = this._named;
+      this._named = !!named;
+      if (!named || !show) { if (this.data.won) this.setData({ won: false }); return; }
+      // 重进看到已起过名的:直接是收起的样子,不震
+      if (was !== false) { if (!this.data.won) this.setData({ won: true }); return; }
+      motion.haptic({ reducedMotion: this.data.reducedMotion, type: 'medium' });
+      this._wonT = setTimeout(() => { this._wonT = null; if (this.data.named) this.setData({ won: true }); }, WON_MS);
+    },
+  },
+  lifetimes: {
+    attached() { this._syncLook(); },
+    detached() { if (this._wonT) { clearTimeout(this._wonT); this._wonT = null; } },
+  },
   methods: {
+    _syncLook() {
+      const gkLook = gkLookClass(lookClassOfHost(this));
+      if (gkLook !== this.data.gkLook) this.setData({ gkLook });
+    },
     onInput(e) {
       this.triggerEvent('namechange', { value: e.detail.value });
     },
     onPickSuggestion(e) {
+      if (this.data.named) return;
       const name = e.currentTarget.dataset.name;
       if (!name) return;
       this.triggerEvent('namechange', { value: name });

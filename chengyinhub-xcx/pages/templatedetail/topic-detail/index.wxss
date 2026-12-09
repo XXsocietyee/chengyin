@@ -1,3 +1,5 @@
+/* cy-press-release: 松手回弹,见 press-release-coverage-contract */
+.xb-share:not(.cy-pressed) { transition: var(--cy-tr-release); }
 /* 主题模板详情(2026-10-30 业主 V-24):版式照抄玩法模板详情 templatedetail,只新增「剧情」与「能力」两块。
    2026-11-14 业主「主题模板太复杂、能力那块没有排版,要卡片和样式」:只在既有版式上整理,不改页面结构;
    颜色 / 字号 / 圆角 / 间距全走 token,卡面与同页 xb-stat-card / xb-rule-card 同一张底(--cy-color-bg-surface-subtle)。 */

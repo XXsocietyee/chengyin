@@ -14,22 +14,25 @@ const SAMPLE = {
 };
 
 Component({
+  // proto-1208 theme:游戏卡 / 按钮直接用玩家页同名类(.lk-card / .lk-btn,发布页 look-tokens.wxss 是玩家页逐字副本),让页面样式进来
+  options: { styleIsolation: 'apply-shared' },
   // L04-095:调用方从不传 reduced-motion,改用全站的减少动态偏好(同 creation-success)
   behaviors: [require('../../../../behaviors/reduced-motion.js')],
   properties: {
     show: { type: Boolean, value: false },
     look: { type: Object, value: null },
     content: { type: Object, value: null },
+    sky: { type: String, value: '' },   // 第一章实际的时段 / 天气类(look-time--* look-wx--*),与玩家页 .look-tint 同一层天光
   },
-  data: { cls: '', sample: SAMPLE.STARDUST, fx: 'rise', fxIn: false, chars: null },
+  data: { cls: '', sample: SAMPLE.STARDUST, fx: 'rise', fxIn: false, chars: null, ans: 'stardust', plain: false },
   observers: {
     'show, look, content'(show, look, content) {
       this._stop();
       if (!show) return;
       const n = themeLook.normalizeLook(look);
       this._look = n;
-      const time = (n.times || []).find((t) => t);
-      this.setData({ cls: themeLook.lookClass(n) + (time ? ' look-time--' + time.toLowerCase() : ''), sample: content || SAMPLE[n.style] });
+      // 答对记号 / 按压按作者单选的那一款(没选 = 跟随风格),与玩家页同一份 skinOf
+      this.setData({ cls: themeLook.lookClass(n), sample: content || SAMPLE[n.style], ans: themeLook.skinOf(n, 'answer').toLowerCase(), plain: n.press === 'PLAIN' });
       this._playText(n);
       // 等面板升起、画布有尺寸再开画;常驻时只是换风格,画布已在
       this._t = setTimeout(() => this._paint(), this._painted ? 0 : 360);
@@ -37,6 +40,8 @@ Component({
   },
   lifetimes: { detached() { this._stop(); } },
   methods: {
+    // 点卡上的按钮:请宿主用真的游玩页弹窗组件按当前外观弹一次
+    onPop() { this.triggerEvent('pop'); },
     _stop() { clearTimeout(this._t); clearTimeout(this._fxT); (this._fxD || []).forEach(clearTimeout); if (this._cv && this._raf) this._cv.cancelAnimationFrame(this._raf); this._raf = 0; },
     _paint() {
       wx.createSelectorQuery().in(this).select('#lpfx').fields({ node: true, size: true }).select('#lpfront').fields({ node: true, size: true }).exec((res) => {

@@ -67,22 +67,22 @@ test('① 阅读面 token 与 JS 镜像一致,且在上限内', () => {
   assert.deepEqual(RM.CAPS, { fadeMs: 180, staggerMs: 40, charMs: 12, transitionMs: 350, waitMs: 600 })
 })
 
-test('② 故事正文显形与十二种文字动效只读阅读档,逐字 ≤12ms/字、整段 ≤350ms', () => {
+test('② 故事正文写法跟 HTML 原型(业主定原型优先,不再压进 350ms)', () => {
+  // 业主定原型优先(2026-12-07):阅读正文的笔走、对焦、玻璃滑过、乱码解出跟 HTML 原型,不再卡在 12ms/字、整段 350ms。
+  // 基础 .st-line 仍走阅读档;原型章节用更具体的 900ms 上移出模糊。作者预览(look-preview)保持短打字机,不在这次改动里。
   const css = read('pages/play/index.wxss')
   const st = css.match(/\n\.st-line\{[^}]*\}/)[0]
   assert.match(st, /transition:opacity var\(--cy-motion-read-fade\) ease, transform var\(--cy-motion-read-rise\)/)
   assert.doesNotMatch(st, /\d\.\d+s|\d+ms/, '.st-line 不再写字面时长')
   const fx = css.slice(css.indexOf('.tfx__c{'), css.indexOf('.chapter-video {'))
-  assert.doesNotMatch(fx.replace(/\/\*[\s\S]*?\*\//g, ''), /(transition|animation)[^;}]*\b\d*\.?\d+(m?s)\b(?![^;}]*var)/, '逐字 / 整段动效不写字面时长(0s 打字机除外)')
-  assert.match(fx, /\.tfx--type \.tfx__c\{ opacity:0; transition:opacity 0s linear calc\(var\(--i\) \* var\(--cy-motion-read-char\)\); \}/)
-  // 一段 40 个字:逐字类最后一个字也在 40 × 12 + 180 内落定;随机类(聚星 / 信号)整段 ≤ scatter + rise
-  for (const d of motionDecls('pages/play/index.wxss', /\.tfx--(type|ink|drop|wind) \.tfx__c$/)) {
-    for (const ms of durationsOf(d.decl, { i: 40 })) assert.ok(ms <= 40 * RM.CAPS.charMs + RM.CAPS.fadeMs, d.sel + ' ' + ms)
-    for (const ms of durationsOf(d.decl, { i: 1 })) assert.ok(ms <= RM.CAPS.charMs + RM.CAPS.fadeMs, d.sel + ' 单字 ' + ms)
-  }
-  for (const d of motionDecls('pages/play/index.wxss', /\.tfx--(gather|signal) \.tfx__c$|\.chfull__para\.tfx--\w+$|^\.st-line$/)) {
-    for (const ms of durationsOf(d.decl, { r: 1, d: '0s' })) assert.ok(ms <= RM.CAPS.transitionMs, d.sel + ' ' + ms)
-  }
+  assert.doesNotMatch(fx.replace(/\/\*[\s\S]*?\*\//g, ''), /@keyframes|animation\s*:/, '只用过渡,不新增关键帧')
+  assert.match(fx, /\.tfx--type \.tfx__c\{ opacity:0; transition:opacity 80ms linear calc\(var\(--i\) \* 46ms\); \}/)
+  assert.match(fx, /\.tfx--ink \.tfx__c\{[^}]*700ms[^}]*46ms/)
+  assert.match(fx, /\.tfx--gather \.tfx__c\{[^}]*900ms[^}]*14ms/)
+  assert.match(fx, /\.tfx--wind \.tfx__c\{[^}]*700ms[^}]*18ms/)
+  assert.match(fx, /\.chfull\.is-proto \.st-line\{ transition-duration:900ms, 900ms, 900ms; \}/)
+  assert.match(fx, /\.play--reduced-motion \.tfx__c\{ transition:none; opacity:1;/)
+  assert.match(fx, /\.play--reduced-motion \.chfull\.is-proto \.st-line\{ transition:none; opacity:1;/)
   // 同批逐条错开:JS 写进 --d 的值
   assert.equal(require('../../pages/play/utils/play-look.js').READ_STAGGER_S * 1000, RM.READ_STAGGER_MS)
   assert.match(read('pages/play/index.js'), /const d = \(order\+\+\) \* playLook\.READ_STAGGER_S;/)
@@ -98,7 +98,7 @@ test('② 章节门 / 登场人物 / 角色卡 / 结局 / 判定 / 勋章 / 碎�
     ['pages/play/play-stage.wxss', /pv-ending/],
     ['pages/play/play-overlays.wxss', /^\.(pov|cc-in|cc-fig|sc-rank)$/],
     ['pages/play/cast-play.wxss', /^\.(cstart|cbill|ccard|ccard-mask|chfull__choice-o)/],
-    ['pages/play/components/chapter-flip/index.wxss', /^\.cf/],
+    ['pages/playkit/components/chapter-flip/index.wxss', /^\.cf(?!__c[ktd]|__go|__cap|s__|p--rise|--gate)/],   // 2026-12-07 parity2:业主「必须和 HTML 原型一模一样」。这几条按时长留在原型上,不受 ≤350ms 约束:章首四行 .9s;通关标题 shv .9s .4s、纪念卡落下 opacity .6s + transform 1.2s;三棱锥升起 1.4s;外观门淡入 1s、淡出 .8s
     ['pages/play/components/look-transition/index.wxss', /lt/],
     ['pages/play/components/play-verdict/index.wxss', /pv__(fill|body)/],
     ['pages/play/components/medal-screen/index.wxss', /^\.(md__rays|hexw|hex|fade)$/],
@@ -108,7 +108,8 @@ test('② 章节门 / 登场人物 / 角色卡 / 结局 / 判定 / 勋章 / 碎�
   let n = 0
   for (const [file, re] of surfaces) {
     for (const d of motionDecls(file, re)) {
-      const cap = /flyscore/.test(d.sel) ? TOKENS['cy-motion-celebrate'] : RM.CAPS.transitionMs
+      // 业主定原型优先:换章转场(look-transition)恢复盖上 560 / 揭开 660 那一档,单条过渡最长 600ms,不再钉 350ms
+      const cap = file.indexOf('look-transition/') >= 0 ? 700 : (/flyscore/.test(d.sel) ? TOKENS['cy-motion-celebrate'] : RM.CAPS.transitionMs)
       for (const ms of durationsOf(d.decl, { d: 4 })) { n++; assert.ok(ms <= cap, file + ' ' + d.sel + ' → ' + ms + 'ms > ' + cap) }
     }
   }
@@ -116,11 +117,12 @@ test('② 章节门 / 登场人物 / 角色卡 / 结局 / 判定 / 勋章 / 碎�
 })
 
 test('② 计时器:章节门 / 转场 / 答对 / 勋章 / 结局「关机」/ 开场淡出都在上限内', () => {
-  const flip = read('pages/play/components/chapter-flip/index.js')
+  const flip = read('pages/playkit/components/chapter-flip/index.js')
   assert.ok(Number(flip.match(/const CARD_AT_MS = (\d+);/)[1]) <= RM.CAPS.waitMs, '通关卡立起 ≤600(原 3000)')
   assert.ok(Number(flip.match(/const DUST_MS = (\d+);/)[1]) <= RM.CAPS.waitMs)
   assert.match(flip, /this\._at\(\(\) => this\.setData\(\{ cta: true \}\), fromEnd \? RM\.READ_TRANSITION_MS : RM\.READ_RISE_MS\);/)
-  assert.match(flip, /this\._at\(\(\) => this\.triggerEvent\('continue'\), RM\.READ_TRANSITION_MS\);/)
+  // xfer-gates 2026-12-07 业主「和 HTML 一模一样」:外观门照原型 .gate.out 淡出 .8s、900ms 撤下;老主题圆点门仍按阅读档
+  assert.match(flip, /this\._at\(\(\) => this\.triggerEvent\('continue'\), this\._v && this\._v !== 'dots' \? 900 : RM\.READ_TRANSITION_MS\);/)
   assert.match(flip, /this\._at\(go, RM\.READ_TRANSITION_MS\);/)
   const fin = flip.match(/_finale\(\) \{[\s\S]*?\n    \},/)[0]
   const spin = [...fin.matchAll(/_turnTo\([^,]+, (\d+),|_explode\(\), (\d+)\)|\}\), (\d+)\);/g)].map((m) => Number(m[1] || m[2] || m[3]))
@@ -128,7 +130,11 @@ test('② 计时器:章节门 / 转场 / 答对 / 勋章 / 结局「关机」/ �
 
   const lt = read('pages/play/components/look-transition/index.js')
   const ms = (k) => Number(lt.match(new RegExp('const ' + k + ' = (\\d+);'))[1])
-  assert.ok(ms('PRE_MS') + ms('COVER_MS') + ms('REVEAL_MS') <= RM.CAPS.transitionMs, '章节转场整段 ≤350ms')
+  // 业主定原型优先:旧规则把整段压进 350ms,盖上再揭开看不出来。改回压进上限之前的 40+560+660。
+  assert.equal(ms('PRE_MS'), 40)
+  assert.equal(ms('COVER_MS'), 560)
+  assert.equal(ms('REVEAL_MS'), 660)
+  assert.ok(ms('PRE_MS') + ms('COVER_MS') + ms('REVEAL_MS') > RM.CAPS.transitionMs, '整段长于旧的 350ms 上限')
 
   assert.ok(require('../../pages/play/utils/answer-right-moment.js').RIGHT_AUTO_MS <= RM.CAPS.waitMs)
   const md = read('pages/play/components/medal-screen/index.js')
@@ -162,7 +168,8 @@ test('③ 点一下即走完:解码中的段直接还原全文,刚滚过的抬�
     })
     page._decodeLine(0)
     assert.ok(page.data.chapterParas[0].chars.some((c) => c.raw), '解码开始:有字还是乱码')
-    assert.equal(pending[0].ms, RM.READ_DECODE_TICK_MS)
+    // 业主定原型优先(2026-12-07):夜城乱码按字解出,第一字 36ms,不再是 6 拍 × 30ms
+    assert.equal(pending[0].ms, 36)
 
     page._storyAt = Date.now()            // 刚滚过:这次抬手是拖动的结尾,不算点
     page.skipReveal()
@@ -182,9 +189,9 @@ test('③ 点一下即走完:解码中的段直接还原全文,刚滚过的抬�
   }
 
   const wxml = read('pages/play/index.wxml')
-  assert.match(wxml, /<view class="chfull \{\{readSkip \? 'is-read-skip' : ''\}\}/)
+  assert.match(wxml, /<view class="chfull [^"]*\{\{readSkip \? 'is-read-skip' : ''\}\}/)   // 2026-12-07 parity2:业主「必须和 HTML 原型一模一样」:根节点前面多了原型外观类
   assert.match(wxml, /<view class="fx-story \{\{readSkip \? 'is-read-skip' : ''\}\}/)
-  assert.match(wxml, /bindscroll="onChapterScroll" bindtouchend="skipReveal"/)
+  assert.match(wxml, /bindscroll="(?:onChapterScroll|\{\{slines\.scroll\}\})"[^>]*bindtouchend="skipReveal"/)   // 2026-12-07 parity2:阅读面滚动改走 WXS(原型逐段渐隐)
   assert.match(wxml, /bindscroll="onStoryScroll" bindtouchend="skipReveal"/)
   const css = read('pages/play/index.wxss')
   assert.match(css, /\.is-read-skip \.st-line, \.is-read-skip \.tfx__c, \.is-read-skip \.chfull__para\.tfx\{ transition:none; \}/)
@@ -203,8 +210,8 @@ test('③ 章节通关过场 / 勋章屏:途中点一下直接落定', () => {
   global.Component = (d) => { def = d }
   global.wx = { getWindowInfo: () => ({}), createOffscreenCanvas: () => ({ getContext: () => ({}) }) }
   try {
-    delete require.cache[require.resolve('../../pages/play/components/chapter-flip/index.js')]
-    require('../../pages/play/components/chapter-flip/index.js')
+    delete require.cache[require.resolve('../../pages/playkit/components/chapter-flip/index.js')]
+    require('../../pages/playkit/components/chapter-flip/index.js')
     const calls = []
     const ctx = Object.assign(Object.create(def.methods), {
       data: { mode: 'finale', cta: false, reducedMotion: false, info: { title: '通关' } },

@@ -1,3 +1,5 @@
+/* cy-press-release: 松手回弹,见 press-release-coverage-contract */
+.lp__go.lk-btn.lk-btn--primary:not(.cy-pressed) { transition: var(--cy-tr-release); }
 /* 画面风格预览。色板是四种风格的示意(与玩家页 .look--* 同值),不是可配颜色。 */
 .lp { padding: 0 var(--cy-page-x) var(--cy-space-5); }
 /* 没带 palette 的风格也有底色(L04-121):默认取星尘 default 一档,带 palette 的 .lpv.look--*.look-palette--* 规则选择器更具体,照常覆盖 */
@@ -19,26 +21,29 @@
 .story-font--hei .lp__story { font-family: -apple-system, "PingFang SC", sans-serif; } /* ds-ok */
 .story-font--bold .lp__story { font-family: -apple-system, "PingFang SC", sans-serif; font-weight: 900; font-style: italic; letter-spacing: -.01em; } /* ds-ok 粗斜(NRC 式) */
 /* 主题配色 × 风格:与玩家页同一张表(原型 v7 PAL);底色只由配色决定,参数只改纹理 / 霓虹 */
-.lpv.look--stardust.look-palette--default { --lp-bg: #0A0A0A; --lp-ink: #F2F2F0; --lp-title: #F2F2F0; --lp-mute: #9AA0AA; --lp-acc: #E9E2D0; --lp-acc2: #9AA0AA; --lp-soft: rgba(255,255,255,.06); } /* ds-ok */
-.lpv.look--stardust.look-palette--blue { --lp-bg: #0E1914; --lp-ink: #F2F4EF; --lp-title: #F2F4EF; --lp-mute: #A6B4AB; --lp-acc: #DCE8D2; --lp-acc2: #A6B4AB; --lp-soft: rgba(255,255,255,.06); } /* ds-ok */
-.lpv.look--stardust.look-palette--red { --lp-bg: #2A0E12; --lp-ink: #FFF4F5; --lp-title: #FFF4F5; --lp-mute: #E0AAB1; --lp-acc: #FFB8AC; --lp-acc2: #E0AAB1; --lp-soft: rgba(255,255,255,.06); } /* ds-ok */
-.lpv.look--stardust.look-palette--yellow { --lp-bg: #2A2208; --lp-ink: #FFFBEF; --lp-title: #FFFBEF; --lp-mute: #DFCD9A; --lp-acc: #F2D58A; --lp-acc2: #DFCD9A; --lp-soft: rgba(255,255,255,.06); } /* ds-ok */
-.lpv.look--stardust.look-palette--white { --lp-bg: #F5F6F8; --lp-ink: #111318; --lp-title: #111318; --lp-mute: #5B6270; --lp-acc: #111318; --lp-acc2: #5B6270; --lp-soft: rgba(0,0,0,.06); } /* ds-ok */
-.lpv.look--paper.look-palette--default { --lp-bg: #1D1B18; --lp-ink: #ECE6D8; --lp-title: #ECE6D8; --lp-mute: #9A927F; --lp-acc: #D0503C; --lp-acc2: #9A927F; --lp-soft: rgba(255,255,255,.06); } /* ds-ok */
-.lpv.look--paper.look-palette--blue { --lp-bg: #1A2620; --lp-ink: #EEEBDF; --lp-title: #EEEBDF; --lp-mute: #A9B3A6; --lp-acc: #E8C66A; --lp-acc2: #A9B3A6; --lp-soft: rgba(255,255,255,.06); } /* ds-ok */
-.lpv.look--paper.look-palette--red { --lp-bg: #3A1A17; --lp-ink: #F4E6DC; --lp-title: #F4E6DC; --lp-mute: #C9A596; --lp-acc: #E8C66A; --lp-acc2: #C9A596; --lp-soft: rgba(255,255,255,.06); } /* ds-ok */
-.lpv.look--paper.look-palette--yellow { --lp-bg: #E6DCC4; --lp-ink: #2B241A; --lp-title: #2B241A; --lp-mute: #7D715C; --lp-acc: #A3281D; --lp-acc2: #7D715C; --lp-soft: rgba(0,0,0,.06); } /* ds-ok */
-.lpv.look--paper.look-palette--white { --lp-bg: #F4F1EA; --lp-ink: #1E1C19; --lp-title: #1E1C19; --lp-mute: #7A756C; --lp-acc: #B0302A; --lp-acc2: #7A756C; --lp-soft: rgba(0,0,0,.06); } /* ds-ok */
-.lpv.look--survival.look-palette--default { --lp-bg: #0E1012; --lp-ink: #E4E7E9; --lp-title: #E4E7E9; --lp-mute: #8A9196; --lp-acc: #FF8A3D; --lp-acc2: #8A9196; --lp-soft: rgba(255,255,255,.06); } /* ds-ok */
-.lpv.look--survival.look-palette--blue { --lp-bg: #111A14; --lp-ink: #EAF0E6; --lp-title: #EAF0E6; --lp-mute: #95A392; --lp-acc: #FFB35C; --lp-acc2: #95A392; --lp-soft: rgba(255,255,255,.06); } /* ds-ok */
-.lpv.look--survival.look-palette--red { --lp-bg: #1C0A0A; --lp-ink: #F3E3E0; --lp-title: #F3E3E0; --lp-mute: #B08A86; --lp-acc: #7FE6C4; --lp-acc2: #B08A86; --lp-soft: rgba(255,255,255,.06); } /* ds-ok */
-.lpv.look--survival.look-palette--yellow { --lp-bg: #2A1D0C; --lp-ink: #FFF2DC; --lp-title: #FFF2DC; --lp-mute: #CDB38A; --lp-acc: #8FD3FF; --lp-acc2: #CDB38A; --lp-soft: rgba(255,255,255,.06); } /* ds-ok */
-.lpv.look--survival.look-palette--white { --lp-bg: #E3E9EE; --lp-ink: #14202B; --lp-title: #14202B; --lp-mute: #5D6D7B; --lp-acc: #D4561E; --lp-acc2: #5D6D7B; --lp-soft: rgba(0,0,0,.06); } /* ds-ok */
-.lpv.look--cyber.look-palette--default { --lp-bg: #0B0B0F; --lp-ink: #ECEBE4; --lp-mute: #8A8C96; --lp-soft: rgba(255,255,255,.06); } /* ds-ok */
-.lpv.look--cyber.look-palette--blue { --lp-bg: #06120D; --lp-ink: #E4F4EA; --lp-mute: #7FA08E; --lp-soft: rgba(255,255,255,.06); } /* ds-ok */
-.lpv.look--cyber.look-palette--red { --lp-bg: #12060A; --lp-ink: #FFE8EA; --lp-mute: #A88088; --lp-soft: rgba(255,255,255,.06); } /* ds-ok */
-.lpv.look--cyber.look-palette--yellow { --lp-bg: #100E04; --lp-ink: #FFF6CC; --lp-mute: #A99E6E; --lp-soft: rgba(255,255,255,.06); } /* ds-ok */
-.lpv.look--cyber.look-palette--white { --lp-bg: #E6E7EA; --lp-ink: #101216; --lp-mute: #5E636E; --lp-soft: rgba(0,0,0,.06); } /* ds-ok */
+/* gen:look-palettes BEGIN preview (scripts/gen-look-palettes.js 生成,勿手改) */
+.lpv.look--stardust.look-palette--default { --lp-bg: #0A0A0A; --lp-ink: #F2F2F0; --lp-title: #F2F2F0; --lp-acc: #E9E2D0; --lp-acc2: #9AA0AA; --lp-mute: #9AA0AA; --lp-soft: rgba(255,255,255,.06); } /* ds-ok 黑 */
+.lpv.look--stardust.look-palette--blue { --lp-bg: #0E1914; --lp-ink: #F2F4EF; --lp-title: #F2F4EF; --lp-acc: #DCE8D2; --lp-acc2: #A6B4AB; --lp-mute: #A6B4AB; --lp-soft: rgba(255,255,255,.06); } /* ds-ok 松绿 */
+.lpv.look--stardust.look-palette--red { --lp-bg: #2A0E12; --lp-ink: #FFF4F5; --lp-title: #FFF4F5; --lp-acc: #FFB8AC; --lp-acc2: #E0AAB1; --lp-mute: #E0AAB1; --lp-soft: rgba(255,255,255,.06); } /* ds-ok 红 */
+.lpv.look--stardust.look-palette--yellow { --lp-bg: #2A2208; --lp-ink: #FFFBEF; --lp-title: #FFFBEF; --lp-acc: #F2D58A; --lp-acc2: #DFCD9A; --lp-mute: #DFCD9A; --lp-soft: rgba(255,255,255,.06); } /* ds-ok 黄 */
+.lpv.look--stardust.look-palette--white { --lp-bg: #F5F6F8; --lp-ink: #111318; --lp-title: #111318; --lp-acc: #111318; --lp-acc2: #575E6C; --lp-mute: #565D6B; --lp-soft: rgba(0,0,0,.06); } /* ds-ok 白 */
+.lpv.look--stardust.look-palette--xmas { --lp-bg: #1A2550; --lp-ink: #F4F6FC; --lp-title: #F4F6FC; --lp-acc: #F2E6CF; --lp-acc2: #D9545B; --lp-mute: #AEB8D6; --lp-soft: rgba(255,255,255,.06); } /* ds-ok 圣诞 */
+.lpv.look--paper.look-palette--default { --lp-bg: #1C1A18; --lp-ink: #EEE6D2; --lp-title: #EEE6D2; --lp-acc: #D9A93F; --lp-acc2: #A89C80; --lp-mute: #BDB299; --lp-soft: rgba(255,255,255,.06); } /* ds-ok 乌金笺 */
+.lpv.look--paper.look-palette--blue { --lp-bg: #B08C62; --lp-ink: #2A1E12; --lp-title: #2A1E12; --lp-acc: #81261B; --lp-acc2: #2A1E12; --lp-mute: #2A1E12; --lp-soft: rgba(0,0,0,.06); } /* ds-ok 牛皮纸 */
+.lpv.look--paper.look-palette--red { --lp-bg: #F2EAD8; --lp-ink: #2A2420; --lp-title: #2A2420; --lp-acc: #B02C24; --lp-acc2: #5D524C; --lp-mute: #5D524C; --lp-soft: rgba(0,0,0,.06); } /* ds-ok 红格信笺 */
+.lpv.look--paper.look-palette--yellow { --lp-bg: #E4D0A6; --lp-ink: #2E2416; --lp-title: #2E2416; --lp-acc: #8A2B1C; --lp-acc2: #55442B; --lp-mute: #47381F; --lp-soft: rgba(0,0,0,.06); } /* ds-ok 旧纸 */
+.lpv.look--paper.look-palette--white { --lp-bg: #F4F0E6; --lp-ink: #1F1C18; --lp-title: #1F1C18; --lp-acc: #B0302A; --lp-acc2: #5F5950; --lp-mute: #5F5950; --lp-soft: rgba(0,0,0,.06); } /* ds-ok 宣纸 */
+.lpv.look--survival.look-palette--default { --lp-bg: #0E1012; --lp-ink: #E4E7E9; --lp-title: #E4E7E9; --lp-acc: #FF8A3D; --lp-acc2: #8E959A; --lp-mute: #CACED2; --lp-soft: rgba(255,255,255,.06); } /* ds-ok 雷暴 */
+.lpv.look--survival.look-palette--blue { --lp-bg: #111A14; --lp-ink: #EAF0E6; --lp-title: #EAF0E6; --lp-acc: #FFB35C; --lp-acc2: #95A392; --lp-mute: #D1D9CD; --lp-soft: rgba(255,255,255,.06); } /* ds-ok 雪 */
+.lpv.look--survival.look-palette--red { --lp-bg: #1C0A0A; --lp-ink: #F3E3E0; --lp-title: #F3E3E0; --lp-acc: #7FE6C4; --lp-acc2: #B08A86; --lp-mute: #EAD9D6; --lp-soft: rgba(255,255,255,.06); } /* ds-ok 雨 */
+.lpv.look--survival.look-palette--yellow { --lp-bg: #2A1D0C; --lp-ink: #FFF2DC; --lp-title: #FFF2DC; --lp-acc: #8FD3FF; --lp-acc2: #CDB38A; --lp-mute: #F0DFC3; --lp-soft: rgba(255,255,255,.06); } /* ds-ok 晴 */
+.lpv.look--survival.look-palette--white { --lp-bg: #E3E9EE; --lp-ink: #14202B; --lp-title: #14202B; --lp-acc: #D4561E; --lp-acc2: #475663; --lp-mute: #3B4753; --lp-soft: rgba(0,0,0,.06); } /* ds-ok 雾 */
+.lpv.look--cyber.look-palette--default { --lp-bg: #0B0B0F; --lp-ink: #ECEBE4; --lp-mute: #BEBEBF; --lp-soft: rgba(255,255,255,.06); } /* ds-ok 夜晚 */
+.lpv.look--cyber.look-palette--blue { --lp-bg: #1C2128; --lp-ink: #EEF2F6; --lp-mute: #C9D0D8; --lp-soft: rgba(255,255,255,.06); } /* ds-ok 阴天 */
+.lpv.look--cyber.look-palette--red { --lp-bg: #2A2442; --lp-ink: #FFF1EC; --lp-mute: #E4D2D8; --lp-soft: rgba(255,255,255,.06); } /* ds-ok 黎明 */
+.lpv.look--cyber.look-palette--yellow { --lp-bg: #2A1712; --lp-ink: #FFEBDD; --lp-mute: #E9C8B6; --lp-soft: rgba(255,255,255,.06); } /* ds-ok 黄昏 */
+.lpv.look--cyber.look-palette--white { --lp-bg: #1A2230; --lp-ink: #FFFFFF; --lp-mute: #E1E6EC; --lp-soft: rgba(255,255,255,.06); } /* ds-ok 白天 */
+/* gen:look-palettes END preview */
 .lpv.look--paper.look-paper--card .lp__tex { background-color: rgba(0,0,0,.25); } /* ds-ok */
 .lpv.look--paper.look-paper--kraft .lp__tex { background-color: rgba(176,140,90,.14); } /* ds-ok */
 .lpv.look--cyber.look-neon--yellow_cyan { --lp-title: #F3E600; --lp-acc: #F3E600; --lp-acc2: #24E0E8; } /* ds-ok */
@@ -50,12 +55,14 @@
 .lpv.look--cyber .lp__tex { background: repeating-linear-gradient(180deg, transparent 0 4rpx, rgba(0,0,0,.22) 4rpx 6rpx); } /* ds-ok 扫描线 */
 /* 常驻在面板顶部时不留半屏的下边距,高度让位给下面的风格与预设 */
 .lp--embedded { padding-bottom: 0; }
-.lp--embedded .lp__frame { height: 480rpx; }
-/* 末世:第一章的时间段,与玩家页同一层天光 */
-.lpv.look--survival.look-time--dawn { background-image: linear-gradient(180deg, rgba(70,100,160,.35) 0%, rgba(240,180,140,.28) 100%); } /* ds-ok */
-.lpv.look--survival.look-time--noon { background-image: linear-gradient(180deg, rgba(255,255,255,.10) 0%, rgba(255,250,225,.06) 100%); } /* ds-ok */
-.lpv.look--survival.look-time--dusk { background-image: linear-gradient(180deg, rgba(60,40,110,.35) 0%, rgba(240,130,70,.42) 100%); } /* ds-ok */
-.lpv.look--survival.look-time--night { background-image: linear-gradient(180deg, rgba(0,4,16,.45) 0%, rgba(0,4,16,.2) 100%); } /* ds-ok */
+.lp--embedded .lp__frame { height: 760rpx; }   /* proto-1208:多放答对记号与一张玩法卡 */
+/* 第一章的时段 / 天气(任何风格),与玩家页 pages/play/index.wxss .look-tint 同一层天光 */
+.lp__tint { position: absolute; left: 0; top: 0; right: 0; bottom: 0; pointer-events: none; }
+.look-time--dawn .lp__tint { background-image: linear-gradient(180deg, rgba(70,100,160,.35) 0%, rgba(240,180,140,.28) 100%); } /* ds-ok */
+.look-time--noon .lp__tint { background-image: linear-gradient(180deg, rgba(255,255,255,.10) 0%, rgba(255,250,225,.06) 100%); } /* ds-ok */
+.look-time--dusk .lp__tint { background-image: linear-gradient(180deg, rgba(60,40,110,.35) 0%, rgba(240,130,70,.42) 100%); } /* ds-ok */
+.look-time--night .lp__tint { background-image: linear-gradient(180deg, rgba(0,4,16,.45) 0%, rgba(0,4,16,.2) 100%); } /* ds-ok */
+.look-wx--fog .lp__tint::after { content: ''; position: absolute; left: 0; top: 0; right: 0; bottom: 0; background: linear-gradient(180deg, rgba(200,204,204,.28) 0%, rgba(193,197,196,.12) 55%, rgba(123,135,132,.22) 100%); } /* ds-ok 原型 WX.fog */
 .lp__fx--front { z-index: 2; pointer-events: none; }
 
 /* ===== 故事文字动效:与玩家页 pages/play/index.wxss 同一套(选择器从 .chfull__para 换成 .lp__story);选了就在示例正文上重播一次。
@@ -73,7 +80,7 @@
 .tfx--gather .tfx__c{ opacity:0; filter:blur(8rpx); transform:translate(var(--dx), var(--dy)) scale(.3); transition:opacity var(--cy-motion-read-fade) ease calc(var(--r) * var(--cy-motion-read-scatter)), filter var(--cy-motion-read-rise) ease calc(var(--r) * var(--cy-motion-read-scatter)), transform var(--cy-motion-read-rise) cubic-bezier(.16,1,.3,1) calc(var(--r) * var(--cy-motion-read-scatter)); }
 .tfx--gather.is-in .tfx__c{ opacity:1; filter:none; transform:none; }
 /* 落定:每个字从上方落下,轻轻回弹 */
-.tfx--drop .tfx__c{ opacity:0; transform:translateY(-32rpx); transition:opacity var(--cy-motion-read-fade) ease calc(var(--i) * var(--cy-motion-read-char)), transform var(--cy-motion-read-rise) cubic-bezier(.34,1.56,.64,1) calc(var(--i) * var(--cy-motion-read-char)); }
+.tfx--drop .tfx__c{ opacity:0; transform:translateY(-32rpx); transition:opacity var(--cy-motion-read-fade) ease calc(var(--i) * var(--cy-motion-read-char)), transform var(--cy-motion-read-rise) var(--cy-spring-bouncy) calc(var(--i) * var(--cy-motion-read-char)); }
 .tfx--drop.is-in .tfx__c{ opacity:1; transform:none; }
 /* 风吹:字顺着风从右边斜着吹进来 */
 .tfx--wind .tfx__c{ opacity:0; filter:blur(6rpx); transform:translateX(68rpx) skewX(-18deg); transition:opacity var(--cy-motion-read-fade) ease calc(var(--i) * var(--cy-motion-read-char)), filter var(--cy-motion-read-rise) ease calc(var(--i) * var(--cy-motion-read-char)), transform var(--cy-motion-read-rise) cubic-bezier(.22,1,.36,1) calc(var(--i) * var(--cy-motion-read-char)); }
@@ -98,3 +105,18 @@
 /* 扫描:一道扫描线从上到下扫过,扫过的地方才出现 */
 .lp__story.tfx--scan{ opacity:1; transform:none; filter:none; clip-path:inset(0 0 100% 0); transition:clip-path var(--cy-motion-read-sweep) linear; }
 .lp__story.tfx--scan.is-in{ clip-path:inset(0 0 0 0); }
+
+/* ===== proto-1208 theme:原型组件库的问题卡(.lk-card / .lk-btn 是玩家页同名类)+ 答对记号(值与玩家页 pages/play/flow.wxss --pk-ans-* 同一套) ===== */
+.lp__kit { display: flex; flex-direction: column; gap: 14rpx; margin-top: 24rpx; padding: 28rpx; }
+.lp__kit-k { font-size: var(--cy-type-caption); letter-spacing: .12em; color: var(--lk-a); }
+.lp__kit-t { font-size: var(--cy-type-card-title); font-weight: 700; color: var(--lk-ink); }
+.lp__kit .lp__opt { margin-top: 0; display: flex; align-items: center; gap: 20rpx; min-height: 80rpx; padding: 0 24rpx; border-left: 0; border-radius: var(--lk-r); background: rgba(var(--lk-ink-rgb), .06); font-size: var(--cy-type-body); color: var(--lk-ink); }
+.lp__kit .lp__opt.is-sel { background: rgba(var(--lk-ink-rgb), .12); }
+.lp__opt-t { flex: 1; }
+.lp__mark { width: 14rpx; height: 14rpx; margin: 0 8rpx; background: var(--lk-a); border-radius: var(--pk-ans-r); transform: var(--pk-ans-tf); box-shadow: var(--pk-ans-glow); }
+.lp__ring { width: 26rpx; height: 26rpx; border-radius: 50%; box-shadow: inset 0 0 0 2rpx rgba(var(--lk-ink-rgb), .45); }
+.lp__opt--stardust { --pk-ans-r:50%; --pk-ans-tf:scale(1.5); --pk-ans-glow:0 0 16rpx rgba(var(--lk-a-rgb), .9); }
+.lp__opt--paper { --pk-ans-r:0; --pk-ans-tf:rotate(-12deg) scale(1.9); --pk-ans-glow:none; }
+.lp__opt--survival { --pk-ans-r:50% 50% 50% 0; --pk-ans-tf:rotate(-45deg) scale(1.6); --pk-ans-glow:none; }
+.lp__opt--cyber { --pk-ans-r:0; --pk-ans-tf:scaleX(3.4); --pk-ans-glow:0 0 12rpx rgba(var(--lk-a-rgb), .9); }
+.lp__go.lk-btn { min-height: 88rpx; margin-top: 6rpx; }

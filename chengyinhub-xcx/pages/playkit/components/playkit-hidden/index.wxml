@@ -1,31 +1,34 @@
-<cy-play-stage id="cy-play-stage" skin="hidden" show="{{show}}" back-label="退出"
+<!-- cy-playkit-hidden · 找东西(2026-12-07 原型 web/src/world/games.js KIT.hidden 一比一:
+     眉题 + 题目 + 3:4 圆角大图 + 一句「点图里你觉得藏着的位置」;点哪儿在哪儿起一圈,
+     没中那圈 0.7s 散掉,中了绿圈留下、画面压暗;全找到 → 绿勾 + 「找到了」 + 继续)。判定在服务端,坐标不下发。 -->
+<cy-play-stage id="cy-play-stage" skin="none" show="{{show}}" back-label="退出"
                limit-seconds="{{limitSeconds}}" tries="{{maxTries}}" used="{{used}}"
                bind:back="onClose" bind:verdict="onVerdict">
-  <view class="g-col hd {{reducedMotion ? 'hd--reduced' : ''}}">
-    <view class="hd__q pe pe--blur">{{title}}</view>
+  <view class="{{reducedMotion ? 'pk--reduced' : ''}} gk {{gkInl ? 'gk--inl' : ''}} hd {{reducedMotion ? 'gk--reduced hd--reduced' : ''}}">
+    <view class="gk__ic gk-badge gk-badge--play {{won ? 'gk-badge--done' : ''}}" aria-hidden="true"><view class="gk-badge__i"></view></view>
+    <view class="gk__k">找东西</view>
+    <view class="gk__t">{{title}}</view>
 
-    <view class="hd__scene pe pe--zoom {{submitting ? 'hd__scene--busy' : ''}}" bindtap="onTapScene"
-          hover-class="hd__scene--press" hover-stay-time="60"
+    <!-- 原型 .hd 圆角框:框取照片自己的比例(横图变矮,竖图封顶 3:4 居中),照片铺满不裁;坐标量 .hd__frame = 整张图,与编辑页标点同一把尺 -->
+    <!-- 画框 + 提示收在一格里:这一格按原型 3:4 框 + 一行提示的高度占位,所以框顶永远落在原型的框顶(题目下面);
+         横图框变矮时照片仍贴着框顶,提示紧跟在照片下面,多出来的空在下面而不是题目和照片之间 -->
+    <view class="hd__slot">
+    <view style="{{scene}}" class="hd__scene {{submitting ? 'hd__scene--busy' : ''}}" bindtap="onTapScene" hover-class="hd__scene--press" hover-stay-time="60"
           aria-role="button" aria-busy="{{submitting}}" aria-label="在图上点中藏起来的目标">
-      <!-- 画框按底图原比例收在台面里(不裁),坐标都量这个框 —— 编辑页标点量的也是原图,
-           两边才是同一把尺。以前横图塞进竖台面被裁掉一半多,标在两侧的点玩家根本看不见。 -->
-      <view class="hd__frame" style="{{frame}}">
-      <image class="hd__img" wx:if="{{imageUrl}}" src="{{imageUrl}}" mode="aspectFill" bindload="onImgLoad" />
-      <!-- 商家还没传图时画「这儿有一张图」。什么都不画的话整块是纯黑,
-           读起来像加载失败,而这一屏的全部内容就是那张图。 -->
-      <view class="hd__ph" wx:else>
-        <view class="hd__ph-frame"><view class="hd__ph-sun"></view><view class="hd__ph-hill"></view></view>
+      <view class="hd__frame">
+        <image class="hd__img" wx:if="{{imageUrl}}" src="{{imageUrl}}" mode="aspectFill" bindload="onImgLoad" />
+        <view class="hd__ring {{item.pop ? 'hd__ring--pop' : ''}} {{item.ok ? 'hd__ring--ok' : ''}}" wx:for="{{rings}}" wx:key="id"
+              style="left:{{item.x}}%;top:{{item.y}}%" aria-hidden="true"></view>
       </view>
-      <!-- 命中的点留在图上,没命中的一圈涟漪就散了 —— 找过哪儿要看得见 -->
-      <view class="hd__dot" wx:for="{{hits}}" wx:key="id"
-            style="left:{{item.x}}%;top:{{item.y}}%"></view>
-      </view>
+    </view>
+    <!-- 原型这行提示找到之后也留着(结果块排在它下面) -->
+    <view class="sub c">点图里你觉得藏着的位置{{total > 1 ? ' · ' + foundCount + ' / ' + total : ''}}</view>
     </view>
 
-    <!-- 待找清单:玩家要知道自己在找什么。label 是有意下发的,坐标不是 -->
-    <view class="hd__chips">
-      <view class="hd__chip {{item.found ? 'is-found' : ''}} pe pe--pop" wx:for="{{targets}}" wx:key="id" wx:if="{{item.label}}">{{item.label}}</view>
+    <view class="gres pk-in {{gres.ok ? 'gres--ok' : 'gres--bad'}} {{gres.quiet ? 'gres--quiet' : ''}} {{gres.fade ? 'gres--fade' : ''}}" wx:if="{{gres}}" aria-role="status">
+      <cy-gk-mark class="gmark-d" wx:if="{{!gres.quiet}}" ok="{{gres.ok}}" size="big" />
+      <view class="gres__t" wx:if="{{gres.t}}">{{gres.t}}</view>
+      <view class="sbtn2 pri" wx:if="{{gres.ok}}" bindtap="onClose" aria-role="button" aria-label="继续" hover-class="sbtn2--press" hover-stay-time="80">继续</view>
     </view>
-    <view class="hd__prog pe pe--up">{{foundCount}} / {{total}}</view>
   </view>
 </cy-play-stage>

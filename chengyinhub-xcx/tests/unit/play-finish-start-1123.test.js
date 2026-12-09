@@ -75,22 +75,22 @@ test('1 页面接线:本局完成屏 / 完成页勋章堆都带上背包里的�
   assert.match(wxml, /previewEnding\.real && previewEnding\.reward \? previewEnding\.reward\.name/, '勋章名写在标题位')
 })
 
-test('2 答对后的判定屏:柠檬绿成功插图退场,换成跟外观配色的「通过」章;只落章一次,不循环', () => {
+// 2026-12-08 改:原型(design/prototype-web games.js gameApi 的 .gres)答对是点阵绿勾 + 一句 + 「继续」主钮,「通过」章随之退场
+test('2 答对后的判定屏:点阵绿勾(原型 ditherCheck)+ 一句 + 「继续」主钮;不加 keyframes,不循环', () => {
   const wxml = read('pages/play/components/play-verdict/index.wxml')
-  assert.match(wxml, /<view class="pv__art" wx:if="\{\{kind === 'win' && !neutral\}\}">\s*<view class="pv__stamp"><view class="pv__stamp-in">通过<\/view><\/view>/)
+  assert.match(wxml, /<view class="pv__art" wx:if="\{\{kind === 'win' && !neutral\}\}"><gk-mark wx:if="\{\{rising\}\}" ok="\{\{true\}\}" size="big" \/><\/view>/)
   assert.ok(!/name="success"/.test(wxml), '成功插图(柠檬绿对勾方块)不再用在判定屏')
-  assert.match(wxml, /<cy-illus wx:if="\{\{rising\}\}" name="fail"/, '失败屏不动')
+  assert.match(wxml, /<gk-mark wx:if="\{\{rising\}\}" ok="\{\{false\}\}" size="big"/, '失败屏 = 点阵红叉')
+  assert.match(wxml, /<view class="pv__go" wx:if="\{\{kind === 'win'\}\}"[^>]*>\{\{ctaLabel \|\| '继续'\}\}<\/view>/)
   const wxss = read('pages/play/components/play-verdict/index.wxss')
-  // 颜色只走外观 / 设计变量:主题内取外观强调色(纸本 = 印泥色,夜城 / 星尘 = 各自强调色),没有外观落回成功色
-  assert.match(wxss, /\.pv--closable \.pv__stamp \{ --pv-stamp: var\(--cy-color-status-success\); \}/)
-  assert.ok(!/pv__stamp[^}]*pk-embed-accent/.test(wxss), '通过章不跟外观强调色(2026-11-24 业主:通过绿、失败红)')
-  assert.match(wxss, /\.pv__stamp \{[^}]*border: 8rpx solid var\(--pv-stamp\); border-radius: var\(--lk-r, var\(--cy-radius-md\)\);[^}]*color: var\(--pv-stamp\)/)
-  assert.match(wxss, /\.pv__stamp-in \{[^}]*font-family: var\(--lk-fd, inherit\)/)
-  const stamp = wxss.slice(wxss.indexOf('.pv__stamp {'), wxss.indexOf('.pv--reduced .pv__stamp'))
-  assert.ok(!/animation|infinite|@keyframes/.test(stamp), '落章是一次过渡:不加 keyframes、不循环')
-  assert.match(wxss, /\.pv--on \.pv__stamp \{ opacity: \.92; transform: rotate\(-8deg\) scale\(1\); \}/)
-  assert.match(wxss, /\.pv--reduced \.pv__stamp \{ transition: none; opacity: \.92; transform: rotate\(-8deg\); \}/)
-  // 外观强调色确实由宿主给到:玩家页的判定屏挂 pk-lookhost + lookClass,look-tokens 把 --pk-embed-accent 接到 --lk-a
+  // 通过绿 / 失败红在记号上(gk-mark 的 #34C759 / #FF3B30,原型同值),不跟外观强调色;底色是外观自己的底,不整屏铺绿
+  assert.ok(!/pv__stamp/.test(wxss), '通过章已退场')
+  assert.ok(!/\.pv__fill[^}]*status-success/.test(wxss), '不再整屏铺成功绿')
+  assert.match(wxss, /\.pv__go \{[^}]*height: 96rpx;[^}]*background: var\(--gk-hi,/)
+  assert.ok(!/animation|infinite|@keyframes/.test(wxss.replace(/\/\*[\s\S]*?\*\//g, '')), '只有过渡:不加 keyframes、不循环')
+  const mark = read('pages/playkit/components/gk-mark/index.wxss')
+  assert.match(mark, /fill='%2334C759'/); assert.match(mark, /fill='%23FF3B30'/)
+  // 外观变量确实由宿主给到:玩家页的判定屏挂 pk-lookhost + lookClass
   assert.match(read('pages/play/index.wxml'), /<cy-play-verdict class="pk-lookhost \{\{lookClass\}\}" show="\{\{r5Verdict\.show\}\}"/)
   assert.match(read('pages/play/look-tokens.wxss'), /\.pk-lookhost\[class\*="look--"\] \{[^}]*--pk-embed-accent:var\(--lk-a\)/)
 })

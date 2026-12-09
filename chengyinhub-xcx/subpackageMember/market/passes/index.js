@@ -7,6 +7,8 @@ const pp = require('../../utils/platform-pass.js')
 const roleGuard = require('../../../utils/roleGuard.js')
 const login = require('../../../utils/auth/require-login.js')
 const session = require('../../../utils/session/login-reload.js')
+const motion = require('../../../utils/motion.js')
+const { readReducedMotion } = require('../../../utils/motion-preference.js')
 
 const TABS = [
   { key: 'shop', label: '可购买' },
@@ -38,7 +40,8 @@ Page({
     giftsReceived: [],
     member: null, // l-pass 通行证入口;服务端未开放为 null,不出
     redeemEnabled: false, // 平台兑换码入口:只看服务端开关,关闭/读不到都不出
-    pointBalance: null // r2-store:/api/user/info.point;读不到为 null,整卡不出(不写 0)
+    pointBalance: null, // r2-store:/api/user/info.point;读不到为 null,整卡不出(不写 0)
+    pointShown: 0 // 余额卡上滚动显示的那个数(2026-12-05 弹簧原型 §10);真值仍是 pointBalance
   },
   onLoad(options) {
     const tab = options && TABS.some((t) => t.key === options.tab) ? options.tab : 'shop'
@@ -103,9 +106,24 @@ Page({
       success: (res) => {
         if (owner !== session.identity(app)) return
         const p = isBizOk(res) && res.data ? res.data.point : null
-        this.setData({ pointBalance: p !== null && p !== undefined && p !== '' && Number.isFinite(Number(p)) ? Number(p) : null })
+        const next = p !== null && p !== undefined && p !== '' && Number.isFinite(Number(p)) ? Number(p) : null
+        this.showPoints(next)
       }
     })
+  },
+  // 余额滚动累加(utils/motion.js 的 countUp):首次出现从 0 滚到余额,之后变化从旧值滚到新值;
+  // 减少动态效果直接给终值。aria-label 与显隐始终读真值 pointBalance,滚动只影响显示。
+  showPoints(next) {
+    if (this._pointsCountStop) { this._pointsCountStop(); this._pointsCountStop = null }
+    const prev = this.data.pointBalance
+    if (next === null) { this.setData({ pointBalance: null, pointShown: 0 }); return }
+    const from = prev === null ? 0 : this.data.pointShown
+    this.setData({ pointBalance: next, pointShown: from })
+    if (from === next) return
+    this._pointsCountStop = motion.countUp(from, next, (value) => {
+      if (this._unloaded) return
+      this.setData({ pointShown: value })
+    }, { reducedMotion: readReducedMotion() })
   },
   goPoints() {
     if (this._navigating) return
@@ -114,7 +132,7 @@ Page({
     wx.navigateTo({ url: '/subpackageMember/points-history/index', complete: () => { this._navigating = false } })
   },
   onHide() { this._hidden = true; this._loginContinuationEpoch = (this._loginContinuationEpoch || 0) + 1 },
-  onUnload() { this._unloaded = true; this._seq = (this._seq || 0) + 1 },
+  onUnload() { this._unloaded = true; this._seq = (this._seq || 0) + 1; if (this._pointsCountStop) { this._pointsCountStop(); this._pointsCountStop = null } },
   // L09-041
   // 回到本页只重读可能变了的:去过买 / 兑换 / 订单页 ⇒ 列表与会员;去过积分页 ⇒ 积分;换号或超过 30 秒 ⇒ 全部。
   // 原来每次回来都并发 7 个请求。
@@ -132,7 +150,8 @@ Page({
     const owner = session.identity(app), signedIn = login.hasSession(app)
     if (owner !== this._readOwner) {
       this._loaded = false
-      this.setData({ orders: [], passOrders: [], giftsBought: [], giftsReceived: [], pointBalance: null, member: null, tab: signedIn ? this.data.tab : 'shop' })
+      if (this._pointsCountStop) { this._pointsCountStop(); this._pointsCountStop = null }
+      this.setData({ orders: [], passOrders: [], giftsBought: [], giftsReceived: [], pointBalance: null, pointShown: 0, member: null, tab: signedIn ? this.data.tab : 'shop' })
     }
     this._readOwner = owner
     const seq = (this._seq = (this._seq || 0) + 1)

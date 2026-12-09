@@ -33,8 +33,9 @@ test('CG-ALL-25 章节门开着时弹窗压在门(130)之上并用近乎不透�
   assert.match(mask[1], /rgba\(8,8,8,\.96\)/)
   const sheet = css.match(/\.play--gate \.sheet,[^{]*\{([^}]*)\}/)
   assert.match(sheet[1], /z-index:132/)
-  for (const sel of ['.gp2mask', '.finmask', '.chpick-mask']) assert.ok(mask[0].includes('.play--gate ' + sel), sel)
-  for (const sel of ['.gp2', '.finsheet', '.chpick']) assert.ok(sheet[0].includes('.play--gate ' + sel), sel)
+  // proto/pop-1208:选章是 proto-pop(自带遮罩与层级),.chpick 样式已删
+  for (const sel of ['.gp2mask', '.finmask']) assert.ok(mask[0].includes('.play--gate ' + sel), sel)
+  for (const sel of ['.gp2', '.finsheet']) assert.ok(sheet[0].includes('.play--gate ' + sel), sel)
 })
 
 // 从页面源码里按花括号配平取出一个方法,包成对象方法真调(不加载整页)
@@ -206,8 +207,20 @@ test('CG-01-P2-7 证据卡回看:收本局已完成且写了文字反馈的站,�
   page.closeEvidenceCards()
   assert.equal(page.data.evidence.show, false)
   assert.match(read('pages/play/index.wxml'), /wx:if="\{\{evidenceCount > 0\}\}" bindtap="openEvidenceCards"/)
-  assert.match(read('pages/play/play-help.wxml'), /<view class="phl-pop" wx:if="\{\{evidence\.show\}\}">/)
+  // proto/sheetsA-r7:证据卡改成原型 evidence 底部卡(list-sheet,壳同工具卡),标题「N 张」、每站一行
+  assert.match(read('pages/play/play-help.wxml'), /<list-sheet wx:if="\{\{evidence\.show\}\}"[^>]*kicker="证据卡" title="\{\{evidence\.items\.length\}\} 张" rows="\{\{evidence\.rows\}\}"/)
+  assert.deepEqual(page.data.evidence.rows, [{ a: '1', t: '一站', d: '门楣上的字' }])
   assert.match(read('pages/play/index.js'), /evidenceCount: evidenceKit\.evidenceCards\(nodes\)\.length/)
+})
+
+test('proto/sheetsA-r7 本局线索:完成的站(第几站 · 解开的话 · 站名)在前,收集到的线索(首字 · 名字 · 内容)在后', () => {
+  const { clueRows } = require(path.join(ROOT, 'pages/play/utils/evidence-cards.js'))
+  const nodes = [{ name: '一站', done: true, passText: '门楣上的字' }, { name: '二站', done: false }, { name: '三站', done: true }]
+  const clues = [{ name: '旧信', content: '邮戳 1931', blocks: [{ text: '背面有字' }] }, { content: '' }]
+  assert.deepEqual(clueRows(nodes, clues), [
+    { a: '1', t: '门楣上的字', d: '一站' }, { a: '3', t: '已完成', d: '三站' },
+    { a: '旧', t: '旧信', d: '邮戳 1931\n背面有字' }, { a: '线', t: '线索', d: '' }])
+  assert.deepEqual(clueRows(null, null), [], '新开局为空 → 卡上显示空行')
 })
 
 test('CG-ALL-11 开局方式(#866 真名):/nodes 读 altStations / runStartMode,arrive 带 startMode=DESK|ALT 与 altStationId', () => {

@@ -10,13 +10,15 @@ const path = require('node:path')
 
 const ROOT = path.join(__dirname, '../..')
 const read = rel => fs.readFileSync(path.join(ROOT, rel), 'utf8')
-const SHEET_KITS = ['diyname', 'musiccorner', 'silentorder', 'slowtask', 'steps', 'timewindow']
+// 2026-12-08 kitsB: 原型 KIT.steps 是一张 .gk--inline 卡(眉标 + 环 + 结果行),计步不再是半屏 cy-sheet,改走 cy-play-stage;inline 仍由外壳传(见下一条)
+const SHEET_KITS = ['diyname', 'musiccorner', 'silentorder', 'slowtask', 'timewindow']
 
 test('半屏玩法:整屏走 cy-sheet,内嵌走原位 view,两处 include 同一份正文', () => {
   for (const k of SHEET_KITS) {
     const wxml = read('pages/playkit/components/playkit-' + k + '/index.wxml')
     assert.match(wxml, /<cy-sheet wx:if="\{\{!inline\}\}"[^>]*>\s*<include src="body\.wxml" \/>\s*<\/cy-sheet>/, k + ' 整屏档')
-    assert.match(wxml, /<view wx:elif="\{\{show\}\}" class="pk-embed">\s*<include src="body\.wxml" \/>\s*<\/view>/, k + ' 内嵌档')
+    // 2026-12-09 r7:沉默点单 / 慢任务内嵌时正文外面多一层原型 .gk--inline 卡面(gk-selfcard.wxss),仍是同一份 include
+    assert.match(wxml, /<view wx:elif="\{\{show\}\}" class="pk-embed">[\s\S]*?<include src="body\.wxml" \/>[\s\S]*?<\/view>\s*$/, k + ' 内嵌档')
     assert.ok(!read('pages/playkit/components/playkit-' + k + '/body.wxml').includes('<cy-sheet'), k + ' 正文里不许再套半屏')
     assert.match(read('pages/playkit/components/playkit-' + k + '/index.js'), /inline: \{ type: Boolean, value: false \}/, k + ' 缺 inline 属性')
   }
@@ -25,7 +27,7 @@ test('半屏玩法:整屏走 cy-sheet,内嵌走原位 view,两处 include 同一
 
 test('外壳把 inline 传给每一个分档玩法', () => {
   const shell = read('pages/playkit/components/playkit/index.wxml')
-  for (const k of SHEET_KITS.concat(['dailysign', 'scan', 'ballshake'])) {
+  for (const k of SHEET_KITS.concat(['steps', 'dailysign', 'scan', 'ballshake'])) {
     assert.match(shell, new RegExp('<cy-playkit-' + k + ' wx:elif="\\{\\{kit\\.type === \'' + k + '\'\\}\\}"\\n  show="\\{\\{show\\}\\}" inline="\\{\\{inline\\}\\}"'), k)
   }
 })
@@ -34,10 +36,13 @@ test('整屏 fixed 的玩法内嵌时收成一块;扫码内嵌不接真 AR;弹�
   assert.match(read('pages/playkit/components/playkit-dailysign/index.wxss'), /\.ds--embed \{ position: relative;/)
   assert.match(read('pages/playkit/components/playkit-scan/index.wxss'), /\.sc--embed \.sc__cam \{ position: relative;/)
   assert.match(read('pages/playkit/components/playkit-scan/index.js'), /const live = !this\.data\.inline && shouldUseAr/)
+  // 2026-12-07 业主:与 HTML 原型一致(kitsC · games.css .bs):整屏与内嵌都是同一块 320×400 圆角场地,墙 = 场地四边
   const js = read('pages/playkit/components/playkit-ballshake/index.js')
-  const rpx = Number(js.match(/const EMBED_H_RPX = (\d+);/)[1])
-  assert.match(read('pages/playkit/components/playkit-ballshake/index.wxss'), new RegExp('\\.bl--embed \\{ position: relative; height: ' + rpx + 'rpx;'))
-  assert.match(js, /this\._h = this\.data\.inline \? EMBED_H_RPX \* \(info\.windowWidth \/ 750\) : info\.windowHeight;/)
+  const w = Number(js.match(/const FIELD_W_RPX = (\d+);/)[1])
+  const h = Number(js.match(/const FIELD_H_RPX = (\d+);/)[1])
+  assert.match(read('pages/playkit/components/playkit-ballshake/index.wxss'), new RegExp('\\.bl__field \\{[^}]*width: ' + w + 'rpx;[^}]*height: ' + h + 'rpx;'))
+  assert.match(js, /this\._w = FIELD_W_RPX \* \(info\.windowWidth \/ 750\);/)
+  assert.match(js, /this\._h = FIELD_H_RPX \* \(info\.windowWidth \/ 750\);/)
 })
 
 test('皮肤表:每个色值都有内嵌通道,整屏缺省逐字是原型值', () => {

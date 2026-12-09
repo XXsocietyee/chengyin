@@ -1,0 +1,2 @@
+<!-- 优惠码化尘:整屏一层画布,只在播放的那一两秒存在;不接触摸,读屏也不读它。 -->
+<canvas wx:if="{{active}}" type="2d" id="pm" class="pm-canvas" aria-hidden="true"></canvas>

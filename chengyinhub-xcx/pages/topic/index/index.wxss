@@ -1,3 +1,18 @@
+/* cy-press-release: 松手回弹,见 press-release-coverage-contract */
+.col3:not(.cy-pressed),
+.dock-cta:not(.cy-pressed),
+.dock-fav:not(.cy-pressed),
+.image-item-hit:not(.cy-pressed),
+.item.flex-col.flex-cc:not(.cy-pressed),
+.li.chap-card:not(.cy-pressed),
+.li.item:not(.cy-pressed),
+.lineup-card:not(.cy-pressed),
+.rev-more:not(.cy-pressed),
+.rev-photo:not(.cy-pressed),
+.rev-spoiler:not(.cy-pressed),
+.topic-teams__card:not(.cy-pressed),
+.ugc-report.ugc-report--block:not(.cy-pressed),
+.ugc-report:not(.cy-pressed) { transition: var(--cy-tr-release); }
 /* 页面基础样式 */
 page{ background: var(--cy-bg-page);}
 .topic .slide1 {

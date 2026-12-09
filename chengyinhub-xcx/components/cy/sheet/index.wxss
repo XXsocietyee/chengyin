@@ -16,7 +16,10 @@
   position: absolute;
   inset: 0;
   background: var(--cy-color-overlay);
-  animation: sh-fade-in var(--cy-motion-sheet-in) var(--cy-ease-standard); /* 遮罩淡入,和面板上滑同步插值(曲线随面板一起走慢快慢) */
+  /* 2026-12-05 sheet-spring:遮罩不再播淡入关键帧 —— 进场 / 拖拽时透明度由视图层按面板位置逐帧写(gesture.wxs,
+     写的同时把行内 transition 置 none);这条 opacity 过渡只给 morph 进场用(见下方 .sh--morph 遮罩),
+     写在基础选择器上是为了落进 style/reduced-motion.wxss 的系统静态替代名单。 */
+  transition: opacity var(--cy-motion-sheet-in) var(--cy-ease-standard);
 }
 .sh__panel {
   position: relative;
@@ -75,12 +78,19 @@
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  /* 2026-09-06 用户裁决:升起与落下都要「慢快慢」,改读 --cy-ease-standard。
-     此前是稿 40:3 裁的 decelerate(0,0,.2,1)= 一上来最快再减速;用户看过实机后改了口径。
-     时长仍是稿裁的 sheet-in(300)/sheet-out(250),只换曲线不换档。
-     ⚠️ morph 变体(下面 .sh--morph 那组 transition)同步换,否则同一个手势两条曲线。 */
-  animation: sh-up var(--cy-motion-sheet-in) var(--cy-ease-standard);
+  /* 2026-12-05 sheet-spring(业主批准原型 §6):升起不再是 300ms 的关键帧(播放途中接不住),
+     改由视图层弹簧 k260 / c26 / m1 逐帧驱动,见下方 .sh--spring-in 与 utils/wxs/gesture.wxs 的 sheetSpring。
+     落下仍是 sheet-out(250)慢快慢的关键帧;甩关走临界阻尼弹簧,不过冲。 */
 }
+/* 弹簧进场的起点:挂载这一帧面板在屏外、遮罩透明;视图层接手后写行内 transform / opacity,停稳后逻辑层摘掉本类。
+   往上过冲最多 8rpx(视图层软收)。不另做「底色向下延伸」:2026-12-02 起所有档位都是悬浮卡(根节点留了底部页边距),
+   面板底下本来就是遮罩,过冲 8rpx 只是把悬浮卡多抬一点,不会露出页面;面板又是 overflow:hidden,伪元素延伸也会被裁掉。 */
+.sh.sh--spring-in .sh__panel { transform: translate3d(0, 100vh, 0); }
+.sh.sh--spring-in .sh__mask { opacity: 0; }
+/* 减动效:不位移,面板与遮罩一起淡入 150ms(同样由视图层写) */
+.sh.sh--spring-in.sh--reduced-motion .sh__panel { transform: none; opacity: 0; }
+/* 交接进场:遮罩从上一层手里接过来,已经是暗的 */
+.sh.sh--spring-in.sh--handoff-in .sh__mask { opacity: 1; }
 /* L10-179:原分两处声明,合一 */
 .sh--reduced-motion .sh__panel { animation: none; transition: none; }
 .sh--reduced-motion .sh__mask { animation: none; }
@@ -114,8 +124,10 @@
    拖拽期间根上挂 .sh--dragging:顶掉进场关键帧与 morph 过渡,否则面板落在手指后面。
    写 .sh.sh--dragging 是为了压过 .sh--closing / .sh--morph 那两条同级规则。 */
 .sh.sh--dragging .sh__panel { animation: none; transition: none; }
-/* 甩出去关闭:面板已从手指松开处落到屏外,退场不再从 0 起播 sh-down(否则先闪回原位再落下一次)。遮罩照常淡出。 */
+/* 甩出去关闭:面板已从手指松开处落到屏外,退场不再从 0 起播 sh-down(否则先闪回原位再落下一次)。
+   遮罩也不再从全暗起播淡出:它的透明度由视图层跟着下落的面板写。 */
 .sh.sh--drag-out .sh__panel { animation: none; }
+.sh.sh--drag-out .sh__mask { animation: none; }
 /* 2026-12-02 悬浮底部弹窗自带底部页边距，不再用 320rpx 外投影填死底部缝隙。 */
 .sh--bottom .sh__panel { box-shadow: none; }
 .sh__head {
@@ -188,17 +200,9 @@
 }
 /* 抓手 / 头部 / 底部按钮:固定,不随正文滚,也不被压缩 */
 .sh__grip, .sh__head, .sh__footer { flex: none; }
-@keyframes sh-up {
-  from { transform: translateY(100%); }
-  to   { transform: translateY(0); }
-}
 @keyframes sh-down {
   from { transform: translateY(0); }
   to   { transform: translateY(100%); }
-}
-@keyframes sh-fade-in {
-  from { opacity: 0; }
-  to   { opacity: 1; }
 }
 @keyframes sh-fade-out {
   from { opacity: 1; }
@@ -325,29 +329,7 @@
    isolated 下同样够不着 —— 与其留个撤不掉的位移,不如按仓库既有组件按压类的做法只减淡。 */
 .cy-pressed { opacity: .88; }
 
-/* ═══════════════════════════════════════════════════════════════════
- * morph 进场(2026-08-26)· 传了 anchor-selector 才生效
- * 面板从触发元素的位置「长」出来,而不是整条从屏幕外上滑。
- * 参考稿:x.com/anshpng/status/2092095630554394709(顶栏版,这里是底部镜像)。
- *
- * ⚠️ 返工记录:第一版起点写死 scale(.92, .12),x 只缩到 92% ——
- *   起点是一条几乎占满屏宽的扁条,看着像「从屏幕某个高度展开」而不是「从按钮长出来」。
- *   现在起点由 JS 按 触发元素尺寸 ÷ 面板尺寸 算出真实比例(见 index.js 的 _flipStyle),
- *   走行内 style;本文件只负责三件事:未量完时藏住、末态的过渡、内容错峰。
- *
- * ⚠️ 为什么用 transition 不用 keyframes:
- *   motion-property-ratchet 的 keyframes 上限是**精确相等**的棘轮(只减不增),
- *   加两组就判红;而且它自己那条注释就说「会被快速重触发的元素用 keyframes 就是抖」——
- *   弹窗正是会被连点的元素,transition 能中途改向,keyframes 会从 0 重启。
- *
- * ⚠️ 为什么选择器要写成 .sh.sh--morph:
- *   要顶掉上面退场规则里的 sh-down(特异性 0,2,1),这里必须更高。
- *   而退场态的规则里**一律不能出现 animation 声明** —— sheet-modal-exit-motion-contract
- *   会把退场态的每条规则都要求带 forwards + 读 --cy-motion-* 档,写 animation:none 就判红。
- *   所以「顶掉 sh-down」只能由下面这条不带退场态的基础规则一次性负责。
- *   (同理:这段注释里也不能把退场类名和 animation 写在一起 —— 那条契约不剥注释,
- *    会把注释文本当成规则体扫进去,实测踩过。)
- * ═══════════════════════════════════════════════════════════════════ */
+/* ═══════════════════════════════════════════════════════════════════ */
 .sh.sh--morph .sh__panel--morph {
   animation: none;                   /* 顶掉进场 sh-up 与退场 sh-down,变换全交给 transition */
   transform-origin: center center;   /* FLIP 的位移按两个**中心点**之差算,原点必须在中心 */
@@ -367,6 +349,9 @@
               border-radius var(--cy-motion-sheet-in) var(--cy-ease-standard),
               opacity var(--cy-motion-crossfade) var(--cy-ease-standard);
 }
+/* 遮罩随 morph 淡入(原先读的是全站进场淡入关键帧,弹簧化后改由基础 .sh__mask 的 opacity 过渡负责)。 */
+.sh.sh--morph .sh__mask { opacity: 0; }
+.sh.sh--morph.sh--morph-open .sh__mask { opacity: 1; }
 /* 内容比壳晚一步现身。这里不只是「好看」——把整块面板压到一个按钮大小,
  * 里面的文字必然横向挤成一团,缩放阶段必须藏住内容,只让壳可见(同 Material container transform)。
  * 收起时不延迟 —— 与 sh-down 同规矩:进场慢、退场快。
@@ -441,6 +426,122 @@
 .sh.sh--measure .sh__panel,
 .sh.sh--measure .sh__mask { animation: none; visibility: hidden; }
 /* 交接(见 behaviors/exit-motion.js):被接替的那层遮罩保持全暗直到卸载 ——
- * important 才压得过关键帧;接替的这层遮罩直接是暗的,不再淡入。页面不会暗 → 亮 → 暗闪一下。 */
+ * important 才压得过关键帧;接替的这层遮罩直接是暗的,不再淡入(弹簧进场见上方 .sh--spring-in.sh--handoff-in)。
+ * 页面不会暗 → 亮 → 暗闪一下。 */
 .sh--keep-mask .sh__mask { opacity: 1 !important; }
 .sh.sh--handoff-in .sh__mask { animation: none; }
+
+/* ═══ 高度跟内容走(业主 2026-12-05)· utils/wxs/fit.wxs ═══ */
+.sh__shell {
+  display: none;
+  position: absolute;
+  left: 0; right: 0; top: 0;
+  height: 100%;
+  z-index: -1;
+  border-radius: var(--cy-comp-sheet-radius) var(--cy-comp-sheet-radius) 0 0;
+  background: var(--cy-comp-sheet-bg);
+  backdrop-filter: blur(var(--cy-comp-sheet-blur, 24rpx));
+  -webkit-backdrop-filter: blur(var(--cy-comp-sheet-blur, 24rpx));
+  pointer-events: none;
+}
+.sh.sh--fitting .sh__shell { display: block; }
+.sh.sh--fitting .sh__panel {
+  z-index: 0;
+  background: transparent;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+.sh.sh--fitting .sh__footer { position: relative; z-index: 1; }
+.sh.sh--fitting .sh__footer::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  top: 0;
+  left: calc(-1 * var(--cy-page-x));
+  right: calc(-1 * var(--cy-page-x));
+  bottom: calc(-1 * var(--cy-space-5));
+  background: var(--cy-comp-sheet-bg);
+}
+
+/* ═══ 悬浮卡 · 分页 · 长成整页(业主 2026-12-05 第二条:「带切换的弹窗都长这样」) ═══
+ * 参照 Kavsoft「Resizable scrollable sheets」与 LucasReedft2i「Paywall sheet that grows into a page」。
+ * 本段全是挂类即到位的静态规则:没有 transition、没有 animation、没有关键帧。会动的只有视图层逐帧写的
+ * transform / opacity / clip-path(utils/wxs/fit.wxs 分页、utils/wxs/gesture.wxs 长成整页)。 */
+.sh { --sh-inset-x: var(--cy-space-3); --sh-radius-top: var(--cy-comp-sheet-radius); }
+
+/* 悬浮卡:左右下三边等距离屏(底边不再叠安全区,和参照稿一样卡片压在 Home 条上方的边距里),
+   上圆角小,下圆角跟手机屏幕圆角(tokens 按安全区取:圆角屏大、方角屏小)。没有描边。 */
+.sh.sh--float {
+  --sh-inset-x: var(--cy-comp-sheet-float-inset);
+  --sh-radius-top: var(--cy-comp-sheet-float-radius-top);
+  padding: 0 var(--cy-comp-sheet-float-inset) var(--cy-comp-sheet-float-inset);
+}
+.sh.sh--float .sh__panel {
+  border-radius: var(--cy-comp-sheet-float-radius-top) var(--cy-comp-sheet-float-radius-top)
+                 var(--cy-comp-sheet-float-radius-bottom) var(--cy-comp-sheet-float-radius-bottom);
+}
+.sh.sh--float .sh__shell { border-radius: var(--cy-comp-sheet-float-radius-top) var(--cy-comp-sheet-float-radius-top) 0 0; }
+
+/* 分页:正文横向撑到卡片两边(页面在卡片边缘被裁,不在内边距处被裁),每页自己留回内边距 —— 内容位置不变。
+   只有当前页占位(position:relative),其余页绝对定位叠在上面、不可见、不占高:弹窗高度 = 当前页高度。
+   换页途中由视图层把目标页挪到旁边并显出来,分页容器钉一次 min-height(两页较高者)。 */
+.sh.sh--paged .sh__body {
+  margin-left: calc(-1 * var(--cy-page-x));
+  margin-right: calc(-1 * var(--cy-page-x));
+  padding-left: var(--cy-page-x);
+  padding-right: var(--cy-page-x);
+}
+.sh__pager {
+  position: relative;
+  overflow: hidden;
+  margin: 0 calc(-1 * var(--cy-page-x));
+}
+.sh__page {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 0 var(--cy-page-x);
+  visibility: hidden;
+}
+.sh__page.sh__page--on { position: relative; visibility: visible; }
+
+/* 长成整页:sh--grown 是落定后的状态(逻辑层挂),sh--page 是拖拽途中视图层临时挂的同一组规则。
+   插边距收到 0,面板长到 full 档(80%,且不越过胶囊底 +5px),下圆角 = 屏幕圆角;左右内边距加上原来的插边距,正文不重排、不横跳。 */
+.sh.sh--grown,
+.sh.sh--page { padding: 0; }
+.sh.sh--grown .sh__panel,
+.sh.sh--page .sh__panel {
+  /* 整页 = 与 variant="full" 同一档:先过 full(80%)再过胶囊(2026-10-23 三档规则,overlay-levels 契约) */
+  --sh-page-h: min(var(--cy-comp-sheet-full), var(--cy-comp-sheet-max-h, var(--cy-comp-sheet-max-height)));
+  height: var(--sh-page-h);
+  max-height: var(--sh-page-h);
+  padding-left: calc(var(--cy-page-x) + var(--sh-inset-x));
+  padding-right: calc(var(--cy-page-x) + var(--sh-inset-x));
+  border-radius: var(--sh-radius-top) var(--sh-radius-top)
+                 var(--cy-comp-sheet-page-radius-bottom) var(--cy-comp-sheet-page-radius-bottom);
+}
+/* 拖拽途中正文随上沿下移时,底部按钮区垫一层同色底盖住它(圆角由面板的 clip-path 裁) */
+.sh.sh--page .sh__footer { position: relative; z-index: 1; }
+.sh.sh--page .sh__footer::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  top: 0;
+  left: calc(-1 * var(--cy-page-x));
+  right: calc(-1 * var(--cy-page-x));
+  bottom: calc(-1 * var(--cy-space-5));
+  background: var(--cy-comp-sheet-bg);
+}
+/* 遮罩再压暗一层:透明度拖拽中由视图层写,落定后读 token。下圆角 = 屏幕圆角(视图层从这里量整页圆角) */
+.sh__veil {
+  position: absolute;
+  inset: 0;
+  background: var(--cy-color-overlay);
+  opacity: 0;
+  pointer-events: none;
+  border-bottom-left-radius: var(--cy-comp-sheet-page-radius-bottom);
+  border-bottom-right-radius: var(--cy-comp-sheet-page-radius-bottom);
+}
+.sh.sh--grown .sh__veil { opacity: var(--cy-comp-sheet-grow-veil); }

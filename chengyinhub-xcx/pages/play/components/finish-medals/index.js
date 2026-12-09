@@ -1,9 +1,8 @@
-/* 完成页勋章堆(2026-10-22 业主:多枚勋章叠放、点按或拖动切换;统计用字形图标,不用圆章)。
-   order = 当前从前到后的下标顺序;poses 由 order 和拖动量算出每枚的变换。 */
-function poseOf(depth, dx, n) {
-  if (depth === 0) {
-    return 'z-index:' + (n + 1) + ';transform:translate(' + dx + 'px,0) rotate(' + (dx * 0.05).toFixed(2) + 'deg);';
-  }
+/* 完成页勋章堆(2026-10-22 业主:多枚勋章叠放;统计用字形图标,不用圆章)。
+   2026-12-07 业主规则「按钮,不要滑动」:去掉左右拖动,改成 上一枚 / 下一枚 两颗按钮(点勋章本身仍是下一枚)。
+   order = 当前从前到后的下标顺序;poses 由 order 算出每枚的变换。 */
+function poseOf(depth, n) {
+  if (depth === 0) return 'z-index:' + (n + 1) + ';transform:translate(0,0) rotate(0deg);';
   const d = Math.min(depth, 3);
   return 'z-index:' + (n - depth) + ';opacity:' + (depth > 2 ? 0 : 1) + ';transform:translate(' + (d * 26) + 'rpx,' + (d * -18) + 'rpx) scale(' + (1 - d * 0.07) + ');';
 }
@@ -15,40 +14,30 @@ Component({
     reducedMotion: { type: Boolean, value: false },
   },
   data: { order: [], poses: [] },
-  lifetimes: { detached() { this._gone = true; clearTimeout(this._endT); } },
   observers: {
-    items(list) { this._order = (list || []).map((_, i) => i); this._paint(0, false); },
+    items(list) { this._order = (list || []).map((_, i) => i); this._paint(); },
   },
   methods: {
-    _paint(dx, dragging) {
+    _paint() {
       const order = this._order || [];
       const poses = [];
-      order.forEach((idx, depth) => { poses[idx] = poseOf(depth, depth === 0 ? dx : 0, order.length) + (dragging && depth === 0 ? 'transition:none;' : ''); });
+      order.forEach((idx, depth) => { poses[idx] = poseOf(depth, order.length); });
       this.setData({ order: order.slice(), poses });
     },
     _next() {
       const order = this._order || [];
-      if (order.length < 2) { this._paint(0, false); return; }
+      if (order.length < 2) { this._paint(); return; }
       order.push(order.shift());
-      this._paint(0, false);
+      this._paint();
     },
-    onTap() { if (!this._moved) this._next(); },
-    onStart(e) { const t = e.touches && e.touches[0]; this._x0 = t ? t.clientX : 0; this._dx = 0; this._moved = false; },
-    onMove(e) {
-      const t = e.touches && e.touches[0];
-      if (!t || (this._order || []).length < 2) return;
-      this._dx = t.clientX - this._x0;
-      if (Math.abs(this._dx) > 6) this._moved = true;
-      const now = Date.now();
-      if (this._at && now - this._at < 16) return;
-      this._at = now;
-      this._paint(this._dx, true);
+    _prev() {
+      const order = this._order || [];
+      if (order.length < 2) return;
+      order.unshift(order.pop());
+      this._paint();
     },
-    onEnd() {
-      if (!this._moved) return;
-      if (Math.abs(this._dx || 0) > 60) this._next(); else this._paint(0, false);
-      clearTimeout(this._endT);
-      this._endT = setTimeout(() => { this._endT = 0; if (!this._gone) this._moved = false; }, 50);
-    },
+    onTap() { this._next(); },
+    onNext() { this._next(); },
+    onPrev() { this._prev(); },
   },
 });

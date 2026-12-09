@@ -74,22 +74,32 @@ test('横幅高度:全屏减底栏再留 96px 露出区,小屏不低于 60%', ()
   assert.equal(homeHeroBannerHeight({ windowWidth: 375, screenHeight: 300 }), 180)
 })
 
-test('已移除品牌封面绘制分支，顶部品牌标识保留', () => {
+test('已移除品牌封面绘制分支，左上白色 logo 常驻', () => {
   const wxml = read('pages/index/index.wxml')
   const hero = wxml.slice(wxml.indexOf('id="sec-hero"'), wxml.indexOf('id="sec-reco"'))
-
   assert.doesNotMatch(hero, /v3-hero-art|_type === 'cover'/)
-  assert.match(hero, /src="\/images\/cy_logo_mark\.png"/)
+  // 2026-12-08 首页改版:logo 提到页面层常驻左上(和胶囊同高),纯白
+  assert.match(wxml, /<image class="hx-logo"[^>]*src="\/images\/cy_logo_mark\.png"/)
+  assert.match(read('pages/index/index.wxss'), /\.hx-logo \{[^}]*filter: brightness\(0\) invert\(1\)/)
 })
-
-test('三张 Banner 自动循环轮换，减少动态效果时停止自动切换', () => {
+// 2026-12-08 首页改版:首屏是视频垫底的菜单页;2026-12-09 业主:几段短片轮播、段间淡入淡出(不单段循环)。
+test('首屏短片轮播 + 海报垫底的菜单页，不再轮换横幅', () => {
   const wxml = read('pages/index/index.wxml')
   const hero = wxml.slice(wxml.indexOf('id="sec-hero"'), wxml.indexOf('id="sec-reco"'))
-
-  assert.match(hero, /circular="\{\{heroBannerList\.length > 1\}\}" autoplay="\{\{!reducedMotion\}\}"/)
-  assert.match(hero, /interval="5500" duration="450"/)
+  assert.doesNotMatch(hero, /<swiper\b/)
+  assert.match(hero, /<image class="hx-fill" src="\{\{heroPoster\}\}" mode="aspectFill" \/>/)
+  const video = hero.slice(hero.indexOf('<video'), hero.indexOf('</video>'))
+  // 2026-12-09 业主「换段卡顿」:两层视频交替,下一段在另一层先起播,剩 1 秒时交叉淡入(不推近)
+  assert.match(video, /wx:for="\{\{heroSlots\}\}" wx:key="id"/, '每层换段时按 id 重建,autoplay 才会接着播')
+  assert.match(video, /poster="\{\{item\.poster\}\}"/, '下一段没起播前先显示它自己的海报,不黑不冻')
+  assert.match(video, /bindtimeupdate="onHeroTime"/)
+  assert.match(video, /bindended="onHeroEnded"/)
+  assert.doesNotMatch(video, /\bloop\b/, '不单段循环')
+  const js = read('pages/index/index.js')
+  assert.match(js, /d\.duration - d\.currentTime < 1\) this\._heroNext\(\)/, '快播完就提前交叉淡入,不等 ended')
+  const wxss = read('pages/index/index.wxss')
+  assert.doesNotMatch(wxss, /\.hx-hero-v[^{]*\{[^}]*transform/, '业主 2026-12-09:首屏短片不推近、不晃')
 })
-
 test('整张 Banner 点击调用真实 navigateTo，不引入 Banner 内按钮', () => {
   const { buildHomeActionBanners, openHomeActionBanner } = loadBannerContract()
   const calls = []
@@ -112,36 +122,23 @@ test('整张 Banner 点击调用真实 navigateTo，不引入 Banner 内按钮',
 
   const wxml = read('pages/index/index.wxml')
   const hero = wxml.slice(wxml.indexOf('id="sec-hero"'), wxml.indexOf('id="sec-reco"'))
-  assert.doesNotMatch(hero, /<button\b/, 'Banner 内不能出现按钮')
-  assert.match(hero, /bindtap="onHeroBannerTap"/)
+  assert.doesNotMatch(hero, /<button\b/, '首屏不能出现原生按钮')
+  // 2026-12-08 首页改版:首屏不再整张可点,入口是菜单行与两个大号入口
+  assert.doesNotMatch(hero, /onHeroBannerTap/)
 })
 
-test('只有当前页挂视频,海报垫底;减弱动态/弱网/失败退回海报;白雾片头只播一次', () => {
+test('首屏视频:海报垫底;减弱动态/弱网/地址不受信/失败退回海报;离页卸视频', () => {
   const wxml = read('pages/index/index.wxml')
-  const wxss = read('pages/index/index.wxss')
   const js = read('pages/index/index.js')
   const hero = wxml.slice(wxml.indexOf('id="sec-hero"'), wxml.indexOf('id="sec-reco"'))
-
-  assert.match(hero, /<image class="v3-hero-poster" src="\{\{item\.poster\}\}" mode="aspectFill" \/>/)
-  assert.match(hero, /<video wx:if="\{\{heroVideoOn && heroVisible && bannerCurrent === index\}\}"/)
-  assert.match(hero, /muted="\{\{true\}\}" loop="\{\{!item\.hasIntro\}\}"/)
-  assert.match(hero, /initial-time="\{\{item\.hasIntro && !heroIntro \? heroIntroSeconds : 0\}\}"/)
   assert.match(hero, /controls="\{\{false\}\}"/)
-  assert.match(hero, /bindended="onHeroVideoEnded" binderror="onHeroVideoError"/)
+  assert.match(hero, /binderror="onHeroVideoError"/)
   assert.doesNotMatch(hero, /motionSrc|\.gif/)
-  assert.match(wxss, /\.v3-hero-media \{[\s\S]*?pointer-events:\s*none/)
-
-  // 视频只在动效允许、地址受信、网络不是 2G/3G/无网时打开
   assert.match(js, /_initHeroVideo\(\) \{\s*if \(this\.data\.reducedMotion\) return;/)
-  assert.match(js, /heroConfig\.isTrustedAssetUrl\(first\.videoSrc\)/)
+  assert.match(js, /heroConfig\.isTrustedAssetUrl\(this\.data\.heroSlots\[0\]\.src\)/)
   assert.match(js, /HERO_SLOW_NETWORKS = \['2g', '3g', 'none', 'unknown'\]/)
-  // 片头:离开第一张或播完都记为已看,循环从片头之后起
-  assert.match(js, /ctx\.seek\(HOME_HERO_INTRO_SECONDS\)/)
-  assert.match(js, /if \(this\.data\.heroIntro\) heroIntroPlayed = true;/)
-  // 页面隐藏卸视频
   assert.match(js, /if \(this\.data\.heroVisible\) this\.setData\(\{ heroVisible: false \}\);/)
 })
-
 // 产物入库就得防静默漂移 —— 对齐仓里既有先例 ci/render_template_covers.py 的做法：
 // CI 侧不重渲(不需要 ffmpeg)，只校验「已提交产物 ↔ manifest」+「生成脚本 ↔ manifest」。
 // 后一条专治「改了生成脚本却忘了重跑」：脚本变了 sha256 就对不上，直接红。

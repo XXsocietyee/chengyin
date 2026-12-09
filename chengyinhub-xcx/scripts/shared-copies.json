@@ -7,7 +7,6 @@
       "files": ["art.js", "art-b.js", "index.js", "index.json", "index.wxml", "index.wxss"],
       "rebaseRelativeRequires": true,
       "copies": [
-        "pages/playkit/components/cy-illus",
         "subpackageMember/components/cy-illus",
         "subpackageP3/components/cy-illus",
         "subpackageJourney/components/cy-illus"
@@ -25,6 +24,13 @@
       "source": "pages/play/utils",
       "files": ["circle-theme.js"],
       "copies": ["pages/topic/utils"]
+    },
+    {
+      "name": "chapter-flip-utils",
+      "note": "章节门 / 通关纪念卡组件异步分包到 pages/playkit(pages/play 体积闸),它用到的游玩页工具在 playkit 放副本",
+      "source": "pages/play/utils",
+      "files": ["look-colors.js", "reading-motion.js", "chapter-flip-data.js", "play-puzzle-summary.js", "flip-gates.js"],
+      "copies": ["pages/playkit/utils"]
     }
   ]
 }

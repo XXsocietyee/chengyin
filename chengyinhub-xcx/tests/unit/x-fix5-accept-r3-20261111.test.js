@@ -21,14 +21,20 @@ test('R3-2 整屏玩法 / 相册 / 判定 / 检定宿主都挂外观类,look-tok
 })
 
 test('R3-2 相册查看器 / 抽卡 / 弹球 / 抛硬币 / 主按钮读外观 token,无外观时回落原色', () => {
+  // 2026-12-07 kitsB:原型 KIT.album / KIT.random 用玩法卡 token(--gk-*,随外观走),不再有白色筒壁与蓝黄红牌底(业主「与 HTML 完全一致」)
   const alb = read('pages/playkit/components/playkit-album/index.wxss')
-  assert.match(alb, /background:var\(--alb-bg, #F4F4F6\)/)
+  assert.match(alb, /background: var\(--gk-tile\);/)
   assert.doesNotMatch(alb, /background:#1C1C1E; color:#FFFFFF/)
   const rj = read('pages/playkit/components/playkit-random/index.js')
-  assert.match(rj, /const THEMES = \['var\(--pk-embed-bg, #0b6adc\)', 'var\(--lk-card, #d99a16\)', 'var\(--lk-pop, #c5372f\)'\]/)
+  assert.doesNotMatch(rj, /#0b6adc|#d99a16|#c5372f/)   // 2026-12-07 kitsB:原型翻卡牌面是外观墨色玻璃,卡池轮转底色随详情页一起删除
   const bl = read('pages/playkit/components/playkit-ballshake/index.wxss')
-  assert.match(bl, /background: var\(--pk-embed-bg, #0a0a0b\)/)
-  assert.match(read('pages/playkit/components/playkit-coinflip/index.wxss'), /var\(--pk-card-bg, var\(--pk-embed-bg, #000\)\)/)
+  // 2026-12-07 业主:与 HTML 原型一致(kitsC):弹球不再铺黑整屏,场地是 .bs 那块控件底色圆角区(读外观 --gk-tile)
+  assert.match(bl, /\.bl__field \{[^}]*background: var\(--gk-tile, rgba\(127, 127, 127, \.08\)\)/)
+  // 2026-12-08 kitsB: 原型 .gk--inline / .gfull .gk--full —— 抛硬币的根不再自己铺底(内嵌是台面那张卡,整屏透出外观世界),硬币材质读外观 --lk-*
+  { const cf = read('pages/playkit/components/playkit-coinflip/index.wxss');
+    assert.match(cf, /\.cf \{[^}]*background: transparent;/);
+    // kitsB r3(2026-12-08):卡里先取卡的墨色 --gk-ink / --gk-on(原型 .gk 的 --ink / --bg),没有卡再回落外观 --lk-*
+    assert.match(cf, /color: var\(--gk-ink, var\(--lk-ink, [^;]*;[^\n]*\n\s*border: 0 solid var\(--gk-on, var\(--lk-bg, /); }
   assert.match(read('pages/playkit/style/play-surface.wxss'), /background: var\(--lk-a, var\(--cy-comp-btn-primary-bg, #FFF\)\);/)
 })
 
@@ -63,7 +69,8 @@ test('R3-5 旅程手记按章分组:多章时每章第一站带章标题', () =>
 test('R3-6 通关后工具菜单不再给「开始这一局」,三行图标各不相同', () => {
   const wxml = read('pages/play/index.wxml')
   assert.match(wxml, /class="drow drow--hold" wx:if="\{\{mode!=2 && !allDone\}\}"/)
-  assert.match(wxml, /pic--pause' : 'pic--play'/)
+  // proto/pop-r7:原型工具卡这一行是「暂停这一局 / 继续这一局」,停着时显示播放图标
+  assert.match(wxml, /pic--play' : 'pic--pause'/)
   assert.match(wxml, /aria-label="本局读数">\s*<view class="dic pic pic--info">/)
 })
 
@@ -82,7 +89,7 @@ test('R3-8 用时未知写「—」,不写「未知」', () => {
 })
 
 test('R3-9 通关卡文案区折行、不压按钮', () => {
-  const w = read('pages/play/components/chapter-flip/index.wxss')
+  const w = read('pages/playkit/components/chapter-flip/index.wxss')
   assert.match(w, /\.cf--finale \.cf__t, \.cf--finale \.cf__d, \.cf--finale \.cf__k \{ max-width: 100%; white-space: normal; word-break: break-all; \}/)
   assert.match(w, /\.cf--finale \.cf__stats \{ flex-wrap: wrap;/)
   assert.match(w, /bottom: calc\(190rpx \+ env\(safe-area-inset-bottom\)\)/)

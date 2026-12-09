@@ -1,15 +1,25 @@
 <wxs module="gs" src="../../../utils/wxs/gesture.wxs" />
-<view class="sh sh--{{variant}} {{(stacked || _under) ? 'sh--stacked' : ''}} {{inset ? 'sh--inset' : ''}} {{footer ? 'sh--has-footer' : ''}} {{anchorSelector ? 'sh--morph' : ''}} {{_morphOpen ? 'sh--morph-open' : ''}} {{reducedMotion ? 'sh--reduced-motion' : ''}} {{_closing ? 'sh--closing' : ''}} {{_dragOut ? 'sh--drag-out' : ''}} {{fixed ? 'sh--fixed sh--fixed-' + fixed : ''}} {{_lv ? 'sh--lv-' + _lv : ''}} {{_measuring ? 'sh--measure' : ''}} {{_keepMask ? 'sh--keep-mask' : ''}} {{_handoffIn ? 'sh--handoff-in' : ''}}" wx:if="{{_render}}" catchtouchmove="noop" aria-hidden="{{!show || _closing}}" style="{{fullMaxH}}">
+<wxs module="ft" src="../../../utils/wxs/fit.wxs" />
+<view class="sh sh--{{variant}} {{(stacked || _under) ? 'sh--stacked' : ''}} {{inset ? 'sh--inset' : ''}} {{footer ? 'sh--has-footer' : ''}} {{anchorSelector ? 'sh--morph' : ''}} {{_morphOpen ? 'sh--morph-open' : ''}} {{reducedMotion ? 'sh--reduced-motion' : ''}} {{_closing ? 'sh--closing' : ''}} {{_dragOut ? 'sh--drag-out' : ''}} {{fixed ? 'sh--fixed sh--fixed-' + fixed : ''}} {{_lv ? 'sh--lv-' + _lv : ''}} {{_measuring ? 'sh--measure' : ''}} {{_keepMask ? 'sh--keep-mask' : ''}} {{_handoffIn ? 'sh--handoff-in' : ''}} {{_springIn ? 'sh--spring-in' : ''}} {{_float ? 'sh--float' : ''}} {{pages < 2 ? '' : 'sh--paged'}} {{_grown ? 'sh--grown' : ''}}" wx:if="{{_render}}" catchtouchmove="noop" aria-hidden="{{!show || _closing}}" style="{{fullMaxH}}">
   <view class="sh__mask" bindtap="onMask" catchtouchmove="noop" aria-role="button" aria-label="关闭当前面板" hover-class="cy-pressed" hover-stay-time="80"></view>
-  <view class="sh__panel {{anchorSelector ? 'sh__panel--morph' : ''}}" catchtap="noop" data-gpanel="1" bindtransitionend="{{gs.sheetSettle}}" change:gcmd="{{gs.sheetCmd}}" gcmd="{{_gestureCmd}}" style="{{(_morphOpen && !_closing) ? '' : _morphStyle}}">
+  <!-- 长成整页(grow):遮罩再压暗一层,透明度由视图层跟着拉伸进度写;不接点击 -->
+  <view class="sh__veil" wx:if="{{grow}}" aria-hidden="true"></view>
+  <view class="sh__panel {{anchorSelector ? 'sh__panel--morph' : ''}}" catchtap="noop" data-gpanel="1" bindtransitionend="{{gs.sheetSettle}}" change:gcmd="{{gs.sheetCmd}}" gcmd="{{_gestureCmd}}" change:gspring="{{gs.sheetSpring}}" gspring="{{_springCmd}}" data-spring="1" data-mask=".sh__mask" data-rm="{{reducedMotion}}" style="{{(_morphOpen && !_closing) ? '' : _morphStyle}}"
+        change:fitcmd="{{ft.arm}}" fitcmd="{{_fitCmd}}" change:fitkey="{{ft.key}}" fitkey="{{contentKey}}"
+        data-fit="{{fit && variant !== 'full' && !fixed && !anchorSelector && !stacked && !_under && !_grown}}" data-off="{{_closing}}"
+        data-fithost=".sh__panel" data-fitroot=".sh" data-fitcls="sh--fitting" data-fitrise=".sh__shell,.sh__grip,.sh__nav,.sh__progress,.sh__head,.sh__body" data-fitmode="bottom"
+        change:gwon="{{gs.growOn}}" gwon="{{_grown}}" change:gwto="{{gs.growTo}}" gwto="{{expanded}}" data-grow="{{grow}}">
+    <!-- 高度跟内容走(utils/wxs/fit.wxs):滑动期间由这层画面板底,和抓手 / 标题 / 正文一起跟着上沿走;平时不显示 -->
+    <view class="sh__shell" aria-hidden="true"></view>
     <!-- bottom:拖拽抓手(full 顶部是导航栏,不用抓手)。触摸挂在 .sh__grip 上而不是 8rpx 高的 .sh__handle:
          grip 用 ::after 反向撑出热区,不加 padding(横条位置是 Figma 给过稿的)。
-         qx-u1:跟手在视图层(utils/wxs/gesture.wxs),头部同样能起拖;正文 scroll-view 不起拖,照常滚动。 -->
+         qx-u1:跟手在视图层(utils/wxs/gesture.wxs),头部同样能起拖;正文 scroll-view 不起拖,照常滚动。
+         sheet-spring:抓手 / 头部带 data-spring,松手与升起走视图层弹簧(升起途中也能接住)。 -->
     <view class="sh__grip" wx:if="{{handle && variant !== 'full'}}"
           catchtouchstart="{{gs.sheetStart}}" catchtouchmove="{{gs.sheetMove}}"
           catchtouchend="{{gs.sheetEnd}}" catchtouchcancel="{{gs.sheetEnd}}"
           data-panel=".sh__panel" data-root=".sh" data-dragcls="sh--dragging" data-off="{{_closing}}"
-          data-blocked="{{!maskClosable || dirty}}" data-rm="{{reducedMotion}}" data-whsel=".sh__mask"
+          data-blocked="{{!maskClosable || dirty}}" data-rm="{{reducedMotion}}" data-whsel=".sh__mask" data-spring="1" data-grow="{{grow && !_closing}}" data-grown="{{_grown}}"
           aria-label="向下拖动关闭当前面板">
       <view class="sh__handle"></view>
     </view>
@@ -34,13 +44,28 @@
           bindtouchstart="{{gs.sheetStart}}" catchtouchmove="{{gs.sheetMove}}"
           bindtouchend="{{gs.sheetEnd}}" bindtouchcancel="{{gs.sheetEnd}}"
           data-panel=".sh__panel" data-root=".sh" data-dragcls="sh--dragging" data-off="{{_closing}}"
-          data-blocked="{{!maskClosable || dirty}}" data-rm="{{reducedMotion}}" data-whsel=".sh__mask">
+          data-blocked="{{!maskClosable || dirty}}" data-rm="{{reducedMotion}}" data-whsel=".sh__mask" data-spring="1" data-grow="{{grow && !_closing}}" data-grown="{{_grown}}">
       <view class="sh__title {{closable ? 'sh__title--closable' : ''}}">{{title}}</view>
       <view class="sh__close" wx:if="{{closable}}" bindtap="onClose" data-testid="sheet-close" aria-role="button" aria-label="{{closeLabel}}" hover-class="cy-pressed" hover-stay-time="80"><cy-icon name="{{closeIcon}}" size="{{closeIconSize}}" /></view>
     </view>
 
     <!-- 正文是弹窗内唯一滚动区:长内容在里面滚,滚到头也不会把手势传给底下的页面(整层 catchtouchmove) -->
-    <scroll-view class="sh__body" scroll-y enhanced show-scrollbar="{{false}}" bounces="{{false}}"><slot></slot></scroll-view>
+    <scroll-view class="sh__body" scroll-y enhanced show-scrollbar="{{false}}" bounces="{{false}}"><slot></slot>
+      <!-- 分页(pages>1,业主 2026-12-05「带切换的弹窗」):页面在卡片里横向切换,跟手 1:1;切到一半卡片高度就在两页高度的一半。
+           几何与弹簧在视图层(utils/wxs/fit.wxs pg*),和「高度跟内容走」共用上沿组与背景壳。宿主用 page 驱动(页签 / 按钮),
+           滑动换页后发 pagechange。命名 slot:page0 … page5。 -->
+      <view class="sh__pager" wx:if="{{pages > 1}}"
+            bindtouchstart="{{ft.pgStart}}" bindtouchmove="{{ft.pgMove}}" bindtouchend="{{ft.pgEnd}}" bindtouchcancel="{{ft.pgEnd}}"
+            change:pgto="{{ft.pgTo}}" pgto="{{page}}" change:pgon="{{ft.pgOn}}" pgon="{{_pageOn}}"
+            data-n="{{pages}}" data-rm="{{reducedMotion}}" data-off="{{_closing}}">
+        <view wx:if="{{pages > 0}}" class="sh__page sh__page-0 {{_pageOn === 0 ? 'sh__page--on' : ''}}" aria-hidden="{{_pageOn !== 0}}"><slot name="page0"></slot></view>
+        <view wx:if="{{pages > 1}}" class="sh__page sh__page-1 {{_pageOn === 1 ? 'sh__page--on' : ''}}" aria-hidden="{{_pageOn !== 1}}"><slot name="page1"></slot></view>
+        <view wx:if="{{pages > 2}}" class="sh__page sh__page-2 {{_pageOn === 2 ? 'sh__page--on' : ''}}" aria-hidden="{{_pageOn !== 2}}"><slot name="page2"></slot></view>
+        <view wx:if="{{pages > 3}}" class="sh__page sh__page-3 {{_pageOn === 3 ? 'sh__page--on' : ''}}" aria-hidden="{{_pageOn !== 3}}"><slot name="page3"></slot></view>
+        <view wx:if="{{pages > 4}}" class="sh__page sh__page-4 {{_pageOn === 4 ? 'sh__page--on' : ''}}" aria-hidden="{{_pageOn !== 4}}"><slot name="page4"></slot></view>
+        <view wx:if="{{pages > 5}}" class="sh__page sh__page-5 {{_pageOn === 5 ? 'sh__page--on' : ''}}" aria-hidden="{{_pageOn !== 5}}"><slot name="page5"></slot></view>
+      </view>
+    </scroll-view>
 
     <!-- 底部固定 CTA(命名 slot,处理安全区;full 类必须有,bottom 可选) -->
     <view class="sh__footer" wx:if="{{footer}}"><slot name="footer"></slot></view>

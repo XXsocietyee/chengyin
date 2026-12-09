@@ -43,7 +43,8 @@ test('P-13/C-12:自由探索进行中不显示带队条，结束时显示结果�
 
 test('P-28:游玩工具在页面层,自由探索卡包页有入口打开同一份菜单', () => {
   const chfullStart = wxml.indexOf('<view class="chfull')
-  const layer = wxml.indexOf('<view class="tools-layer" wx:if="{{sessionToolsOpen}}">')
+  // xfer-20261207 POP:业主「与 HTML 一模一样」—— 角菜单换成原型 openTools 底部卡 <tools-sheet>,行原样插在卡里,锚点跟着换
+  const layer = wxml.indexOf('<tools-sheet wx:if="{{sessionToolsOpen}}"')
   assert.ok(layer > chfullStart, '缺工具层')
   // 工具层不能再嵌在故事流 chfull 里(自由探索不渲染 chfull)
   const before = wxml.slice(chfullStart, layer)
@@ -60,5 +61,6 @@ test('P-28 第二轮(业主 2026-11-02):自由探索不带队时菜单不出「�
   assert.match(row[1], /lead\.exists/)
   assert.match(row[1], /!lead\.freeEntry/)
   // 「切换章节」:自由探索照旧出;2026-11-11 f-play V3-08 城市定向多章也出(走完后回看换章)
-  assert.match(wxml, /<view class="drow" wx:if="\{\{mode==2 \|\| chapterCards\.length > 1\}\}" bindtap="openStackOrChaptersFromTools"/)
+  // proto/pop-r7:原型工具卡「切换章节」恒在(单章时兜底打开卡包)
+  assert.match(wxml, /<view class="drow" bindtap="openStackOrChaptersFromTools"/)
 })

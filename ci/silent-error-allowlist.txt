@@ -194,7 +194,9 @@ chengyinhub-xcx/components/cy/category-sheet/index.js 1  # A-08:分类弹层失�
 # ── 2026-09-17 第二轮拍板 17:足迹分享直达 ──
 chengyinhub-xcx/utils/roam-share-snapshot.js 2  # 足迹分享快照两处请求口(发布/作废共用包装 + 接收方匿名 GET 单独字面量,供 GET 权限矩阵核对):发布失败在分享面板写明「足迹链接没生成」+ 重试;清空足迹后作废失败有精确 toast 说明链接暂未失效(下次分享前补做);接收方读取失败落整页 gone 空态或 error 重试。三路都有专用可见反馈,通道自动 toast 会重复报
 # ── 2026-09-17 release-0917 第三阶段 C:总控裁定,营销同意入口的附属读取静默 ──
-chengyinhub-xcx/utils/marketing-consent-entry.js 1  # 支付成功面板/订单详情上取商家营销同意状态(GET /api/merchant/crm/marketing-consents)是非必要附属请求:失败只隐藏可选的同意勾选行(fail-closed),主流程(面板自愈跳转、订单详情)不受影响;支付刚成功就弹通道默认「网络错误」会让玩家以为没付成功(2026-09-17 总控裁定,release-0917 第三阶段 C);保存同意(POST)仍不静默
+chengyinhub-xcx/pages/activity/shared/utils/marketing-consent-entry.js 1  # 支付成功面板/订单详情上取商家营销同意状态(GET /api/merchant/crm/marketing-consents)是非必要附属请求:失败只隐藏可选的同意勾选行(fail-closed),主流程(面板自愈跳转、订单详情)不受影响;支付刚成功就弹通道默认「网络错误」会让玩家以为没付成功(2026-09-17 总控裁定,release-0917 第三阶段 C);保存同意(POST)仍不静默
+chengyinhub-xcx/pages/topic/shared/utils/marketing-consent-entry.js 1  # 支付成功面板/订单详情上取商家营销同意状态(GET /api/merchant/crm/marketing-consents)是非必要附属请求:失败只隐藏可选的同意勾选行(fail-closed),主流程(面板自愈跳转、订单详情)不受影响;支付刚成功就弹通道默认「网络错误」会让玩家以为没付成功(2026-09-17 总控裁定,release-0917 第三阶段 C);保存同意(POST)仍不静默
+chengyinhub-xcx/subpackageMember/shared/utils/marketing-consent-entry.js 1  # 支付成功面板/订单详情上取商家营销同意状态(GET /api/merchant/crm/marketing-consents)是非必要附属请求:失败只隐藏可选的同意勾选行(fail-closed),主流程(面板自愈跳转、订单详情)不受影响;支付刚成功就弹通道默认「网络错误」会让玩家以为没付成功(2026-09-17 总控裁定,release-0917 第三阶段 C);保存同意(POST)仍不静默
 chengyinhub-xcx/subpackageA/pages/myproject/index.js 2  # 2026-09-18 C8-05 取消活动/主题前退款人数预览:失败由 paidPlayersOrToast 显式 toast 原因且不弹确认;通用 toast 会双弹
 chengyinhub-xcx/pages/topic/merchantinfo/merchantinfo.js 1  # 2026-09-24 CU-C-68 本站运营资格探测(probeStationOperable):开抽屉时预探一次 /api/game/session/merchant/entries,只看本商家有没有本站入口。探不到≠没资格,所以失败不弹 toast(弹了会盖在抽屉上且说不清是哪一件事),改为把「本站运营」那组置灰 + stationOpsErrorText 落到抽屉里一行可重试的说明(project-host wxml 消费)
 chengyinhub-xcx/pages/topic/merchantinfo/merchantinfo.js 6  # 2026-10-30 走查 v2 R07 定向广播人数预览(openBroadcast)失败落 broadcastSheet.state=error 弹窗内可重试;R06 招商弹窗收到的报名(loadRegApplies)失败落 regApplies.state=error 弹窗内可重试;R05 俱乐部弹窗可邀约列表(loadClubCandidates)失败落 clubCandidates.state=error 弹窗内可重试;R09 工作台分润明细弹窗(goFinance / _fillTierNames):读 /api/coop/finance、(主办)/api/topic/pricing/preview 与档位卡合作方名字三路,任一失败落 profitSheet.state=error,弹窗内 cy-inline-error 可重试;通用 toast 会盖在弹窗上
@@ -270,7 +272,8 @@ chengyinhub-xcx/pages/merchant/payout-account/index.js 2  # 2026-11-10 l-payout 
 chengyinhub-xcx/pages/merchant/relation/index.js 1  # 2026-11-10 l-misc 商家发现页 /api/club/my 成员关系背景读取:只决定本人所在俱乐部帖文卡是否出「转发」;读失败按「未加入」处理,不出转发(服务端可见性与参与闸照旧),帖文流本身不受影响、页面没有可给的重试动作,通用 toast 会把背景读失败报成页面出错。qx-final 补登记。
 chengyinhub-xcx/subpackageMember/components/cy/profile/index.js 1  # 2026-11-10 l-after 统一邀请页个人码 /api/user/player-code 背景读取:读不到就不画码格(不占位、不写假码),卡片其余内容与「发给微信好友」照常可用;_playerCodeLoading 防重入,下次打开邀请页再读。通用 toast 会盖在邀请卡上把可选装饰报成失败。qx-final 补登记。
 chengyinhub-xcx/subpackageMember/components/cy/profile/index.js 1  # 2026-11-21 1121 N5 我的页读本人视频悬赏投稿条数(/api/video-bounty/submission/mine)只用来决定入口是否收起:读不到即保持入口照常显示(videoBountyCount=null),不是用户发起的动作,通用 toast 会把可选的收起判断报成失败。
-chengyinhub-xcx/components/cy/fe-reference-settlement/index.js 1  # F11 自由探索参考结算读取失败由 cy-inline-error 显示「参考结算暂未取回」并提供重试；旧请求和切号响应被 epoch 拒绝，关闭全局 toast 避免重复提示。写操作(结清/异议)不静默。
+chengyinhub-xcx/pages/club/shared/components/cy/fe-reference-settlement/index.js 1  # F11 自由探索参考结算读取失败由 cy-inline-error 显示「参考结算暂未取回」并提供重试；旧请求和切号响应被 epoch 拒绝，关闭全局 toast 避免重复提示。写操作(结清/异议)不静默。
+chengyinhub-xcx/pages/merchant/shared/components/cy/fe-reference-settlement/index.js 1  # F11 自由探索参考结算读取失败由 cy-inline-error 显示「参考结算暂未取回」并提供重试；旧请求和切号响应被 epoch 拒绝，关闭全局 toast 避免重复提示。写操作(结清/异议)不静默。
 chengyinhub-xcx/pages/topic/components/cy/chapter-node-form/index.js 1  # F11 权益卡表单里的线下结算说明是附加说明，取不到就整行不显示、不影响填写与提交；不弹全局 toast 打断表单。
 chengyinhub-xcx/utils/fe-author-sale.js 4  # F10 自由探索作者路径(承接进度/填价发布/自己承接/撤回):每处 fail/非 200 都在 helper 内 toast 服务端原话并 reject(shown=true),页面不再重复提示;关闭全局 toast 只为避免同一失败弹两次。
 chengyinhub-xcx/pages/merchant/index/index.js 1  # 2026-11-22 P1-8 手输码归类(/api/merchant/desk/redeem/resolve):只归类不核销,失败由结果面板写「未核销」及原因承接;关全局 toast 免双弹。

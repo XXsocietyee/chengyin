@@ -1,4 +1,10 @@
-// cy-playkit-ballshake · 弹球(原型真源:模板编辑页 v2 · playkit shake)
+// cy-playkit-ballshake · 弹球
+// 2026-12-07 业主:与 HTML 原型一致(kitsC · games.js KIT.shake / games.css .bs .bs__btns .bs__btn):
+// 题目在上;一块 320×400 的圆角场地(墙 = 场地四条边),球是白到强调色的径向渐变;底下一行
+// 「倾斜手机，或点下面的方向键 · 0 / N」→「撞到边缘 H / N」;再下面 ◀ ▲ ▼ ▶ 四颗方向键给球一推。
+// 倾斜传感器 / 摇一摇 / 校准 / 服务端复核一律照旧。
+// 2026-12-08 kitsB:本机撞够了照原型 api.ok('撞够了 N 次') —— 方向键下面绿勾 + 一句 +「继续」,不弹整屏判定;
+// 限时到点、本队挑战由服务端确认完成(原型没有这两态)仍走台面判定屏。
 //
 // 倾斜手机让球撞够手机四条边。三条设计决定都不是随手定的:
 //   · **不画内框** —— 墙就是手机的四条边。多一个框,人会以为框外还有别的东西;
@@ -15,11 +21,12 @@
 
 const STEP_MS = 16;
 const SENSOR_GAP_MS = 3500;
-const R = 26;                  // 球半径,rpx。换算见下面 _r(按 750rpx 基准折成 px)
-const EMBED_H_RPX = 1000; // 内嵌球场高度,与 index.wxss 的 .bl--embed 同值
+const R = 31;                  // 球半径,rpx(原型 16px)。换算见下面 _r(按 750rpx 基准折成 px)
+const FIELD_W_RPX = 615;       // 场地 320px,与 index.wxss 的 .bl__field 同值
+const FIELD_H_RPX = 769;       // 场地 400px
+const NUDGE = 7;               // 原型 nudge:vx += ax * 7(320px 场地、每帧),按场地实际宽度折算
 const GRAVITY = 0.05;          // 倾斜 → 加速度。普通重力的三分之一
 const DAMP = 0.999;            // 阻尼几乎不给:球要一直有劲
-const EDGES = ['top', 'bottom', 'left', 'right'];
 
 const reducedMotionBehavior = require('../../../../behaviors/reduced-motion.js');
 const motion = require('../../../../utils/motion.js');
@@ -29,6 +36,8 @@ const { withAttempt, freshAttempt } = require('../../utils/sensor-contract.js');
 /* a1-v3-10-53(2026-11-10 业主「我晃动手机并没有反应」):与抛硬币 / 掷骰子同一个摇一摇识别器(同阈值、同防抖)。
    没开局时摇一下 = 开始;球在跑时摇一下 = 给球一脚(冲量 + 震动)。 */
 const { createShakeDetector, holdAccelerometer } = require('../../utils/play-shake.js');
+// 结果行(原型 gameApi ok):绿勾 + 一句 +「继续」;触感由台面 stage.win 给,结果行静音
+const gkResult = require('../../utils/gk-result.js');
 const KICK = 9;               // 摇一下给球的冲量,px/帧;方向随机,撞击数照旧由服务端按时间封顶复核
 const KICK_GAP_MS = 250;      // 跑动中两脚之间至少隔这么久
 
@@ -56,7 +65,7 @@ function tiltAccel(acc, zero) {
 Component({
   behaviors: [reducedMotionBehavior],
   properties: {
-    inline: { type: Boolean, value: false }, // 故事流内嵌:墙 = 这一块球场的四条边,不是手机四边
+    inline: { type: Boolean, value: false }, // 故事流内嵌(分发器统一传);整屏与内嵌是同一块 320×400 场地
     show: { type: Boolean, value: false },
     kicker: { type: String, value: '撞够 30 次' },
     goal: { type: Number, value: 30 },
@@ -77,9 +86,7 @@ Component({
     awaitingResult: false,
     localNotice: '',
     ball: { x: 0, y: 0 },
-    trail: [],
-    flash: '',
-    edges: EDGES,
+    gres: null,          // 撞够了的结果行 { ok, t }(utils/gk-result.js)
   },
   observers: {
     challenge: function (challenge) {
@@ -93,10 +100,10 @@ Component({
       }
     },
     show: function (show) {
-      if (!show) { this._offIdleShake(); this._interrupt(); return; }
+      if (!show) { this._offIdleShake(); this._interrupt(); gkResult.reset(this); return; }
       this._closed = false;
-      this.setData({ hits: 0, running: false, flash: '', trail: [] });
       this._measure();
+      this.setData({ hits: 0, running: false, ball: { x: Math.round(this._w / 2), y: Math.round(this._h / 2) } });
       this._armIdleShake();
     },
   },
@@ -105,7 +112,7 @@ Component({
       this._idleShake = createShakeDetector(() => this._onIdleShake());
       this._runShake = createShakeDetector(() => this._kick(), { gapMs: KICK_GAP_MS });
     },
-    detached() { this._detached = true; this._offIdleShake(); this._interrupt(); },
+    detached() { this._detached = true; this._offIdleShake(); this._interrupt(); gkResult.clearTimers(this); },
   },
   pageLifetimes: {
     hide() { this._hidden = true; this._offIdleShake(); this._interrupt(); },
@@ -149,6 +156,20 @@ Component({
       this._vy = (this._vy || 0) + Math.sin(a) * KICK;
       motion.haptic({ reducedMotion: this.data.reducedMotion, type: 'medium' });
       return true;
+    },
+
+    /** ◀ ▲ ▼ ▶:给球一推(原型 b.vx += ax * 7; vibrate(6))。只改速度,撞击仍由撞边判定、服务端按时间封顶复核 */
+    onNudge(e) {
+      // r7 评审(原型没有「开始」):没在跑时按方向键就是开局;已经撞够了的不再开
+      if (!this._attempt || this._attempt.phase !== 'running' || !this.data.running) {
+        if (!(this.data.gres && this.data.gres.ok)) this.onStart();
+        return;
+      }
+      const d = (e && e.currentTarget && e.currentTarget.dataset) || {};
+      const k = NUDGE * ((this._w || 320) / 320);
+      this._vx = (this._vx || 0) + (Number(d.ax) || 0) * k;
+      this._vy = (this._vy || 0) + (Number(d.ay) || 0) * k;
+      motion.haptic({ reducedMotion: this.data.reducedMotion, type: 'light' });
     },
 
     _stop() {
@@ -215,13 +236,13 @@ Component({
       let info = null;
       try { info = wx.getWindowInfo ? wx.getWindowInfo() : (wx.getSystemInfoSync ? wx.getSystemInfoSync() : null); } catch (e) { info = null; }
       info = info || { windowWidth: 375, windowHeight: 700 };
-      this._w = info.windowWidth;
-      // 内嵌时球场是故事流里一块 EMBED_H_RPX 高、整宽的场地(见 .bl--embed),墙就是它的四条边
-      this._h = this.data.inline ? EMBED_H_RPX * (info.windowWidth / 750) : info.windowHeight;
+      // 墙 = 场地 .bl__field 的四条边(整屏与内嵌同一块 320×400 场地)
+      this._w = FIELD_W_RPX * (info.windowWidth / 750);
+      this._h = FIELD_H_RPX * (info.windowWidth / 750);
       /* rpx → px:750rpx = 屏宽,所以 1rpx = windowWidth/750 px。
          写死 R/2 只在 375pt 的屏上对,窄屏球会偏大、宽屏偏小 —— 而这一屏
          的判定是「球撞到边几次」,球的大小直接改变难度。 */
-      this._r = R * (this._w / 750);
+      this._r = R * (info.windowWidth / 750);
     },
 
     onStart() {
@@ -235,6 +256,7 @@ Component({
       const stage = this.selectComponent('#cy-play-stage');
       if (!stage || stage === this._retiredStage) return;
       this._offIdleShake();   // 校准 / 开跑要独占传感器
+      if (this.data.gres) gkResult.reset(this);   // 再开一局:上一局那行结果收掉
       this._closed = false;
       this.setData({ localNotice: '' });
       this._zero = null;
@@ -249,7 +271,7 @@ Component({
       attempt.phase = 'running';
       attempt.startedAt = Date.now();
       this._measure();
-      this._x = this._w / 2; this._y = this._h * 0.35;
+      this._x = this._w / 2; this._y = this._h / 2;
       this._vx = 0; this._vy = 0; this._gx = 0; this._gy = 0;
       this._hits = 0; this._submitted = false;
       this.setData({ hits: 0, running: true });
@@ -307,18 +329,15 @@ Component({
       const was = this.data.ball || {};
       // L02-030:球没挪动一个像素、也没撞边,这一跳什么都不发(原来每 16ms 必发一次)
       if (!hit && was.x === bx && was.y === by) return;
-      const trail = (this.data.trail || []).slice(0, 3);
-      trail.unshift({ i: Date.now(), x: bx, y: by, o: 0.14 });
-      trail.forEach((t, i) => { t.o = 0.14 - i * 0.035; });
 
       if (hit) {
         this._hits += 1;
         motion.haptic({ reducedMotion: this.data.reducedMotion, type: 'light' });
         /* 字段写死成字面量,不拼 patch 对象:UI-GATE-0 认不出动态 setData 写了哪些顶层字段 */
-        this.setData({ ball: { x: bx, y: by }, trail: trail, hits: this._hits, flash: hit });
+        this.setData({ ball: { x: bx, y: by }, hits: this._hits });
       } else {
-        // 没撞边:撞击数与闪边没变,不带
-        this.setData({ ball: { x: bx, y: by }, trail: trail });
+        // 没撞边:撞击数没变,不带
+        this.setData({ ball: { x: bx, y: by } });
       }
 
       if (hit && this._hits >= this.data.goal) this._finish(true);
@@ -335,10 +354,13 @@ Component({
       this._stop(); this._offTilt();
       this.setData({ running: false, awaitingResult: !!this.data.challenge });
       const stage = this.selectComponent('#cy-play-stage');
-      if (stage) {
-        if (this.data.challenge) stage._stopAll(); // 本机目标和超时都不是团队成功事实。
-        else if (won) stage.win('撞满了'); else stage.fail(true);
-      }
+      if (this.data.challenge) { if (stage) stage._stopAll(); } // 本机目标和超时都不是团队成功事实。
+      else if (won) {
+        // 原型 api.ok('撞够了 N 次'):先摆结果行(台面 self-result 跟着它变真),再让台面记判定 ——
+        // 限时停表、触感、verdict、角标填满、点阵波都还是台面那一套,只是不盖判定屏
+        gkResult.ok(this, '撞够了 ' + this.data.goal + ' 次', { silent: true });
+        if (stage) { stage.win('撞够了 ' + this.data.goal + ' 次'); if (typeof stage.ring === 'function') stage.ring(false); }
+      } else if (stage) stage.fail(true);
       attempt.phase = 'finished';
       // L02-160: 只报撞墙次数;过没过由服务端判,本机结论不上交
       this.triggerEvent('submit', withAttempt({ hits: this._hits || 0 },
@@ -353,10 +375,12 @@ Component({
       if (e.detail && e.detail.kind === 'fail') this._finish(false);
       if (this._current(attempt)) this.triggerEvent('verdict', e.detail);
     },
+    /** 结果行的「继续」:收起(与台面判定屏点一下同一条路) */
+    onContinue() { this._closed = true; this._interrupt(); gkResult.reset(this); this.triggerEvent('close'); },
     onClose(e) {
       if (e && (!e.currentTarget || !e.currentTarget.dataset
         || String(e.currentTarget.dataset.stageKey) !== String(this.data.stageKeys[0]))) return;
-      this._closed = true; this._interrupt(); this.triggerEvent('close');
+      this._closed = true; this._interrupt(); gkResult.reset(this); this.triggerEvent('close');
     },
   },
 });

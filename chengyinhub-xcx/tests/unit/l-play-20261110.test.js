@@ -32,7 +32,7 @@ function loadFlip() {
   let def = null
   const prev = global.Component
   global.Component = (d) => { def = d }
-  const file = path.join(ROOT, 'pages/play/components/chapter-flip/index.js')
+  const file = path.join(ROOT, 'pages/playkit/components/chapter-flip/index.js')
   delete require.cache[require.resolve(file)]
   require(file)
   global.Component = prev
@@ -108,7 +108,7 @@ test('章节完成:整屏(照片 + 方块号 + 三格真实数据 + 下一站);�
 })
 
 test('过场组件 WXML / WXSS:完成整屏、读下去、插图;章节门跟 --lk-*,没有新增 keyframes', () => {
-  const w = read('pages/play/components/chapter-flip/index.wxml')
+  const w = read('pages/playkit/components/chapter-flip/index.wxml')
   assert.match(w, /<view class="cf__end [^"]*" wx:if="\{\{endCard\}\}">/)
   assert.match(w, /<image wx:if="\{\{endCard\.cover\}\}" class="cf__cover"/)
   assert.match(w, /<cy-illus name="success" size="240"/)
@@ -118,10 +118,10 @@ test('过场组件 WXML / WXSS:完成整屏、读下去、插图;章节门跟 --
   assert.match(w, /^<view class="cf cf--\{\{mode\}\}[^>]*bindtap="onTap"/)
   assert.match(w, /<view class="cf__next cf__d" wx:if="\{\{endCard\.next\}\}">下一站 · \{\{endCard\.next\}\}<\/view>/)
   assert.doesNotMatch(w, /cf__badge|cf__tick|cf__rows/, 'r2-finish 的卡片结构已退场')
-  const css = read('pages/play/components/chapter-flip/index.wxss')
+  const css = read('pages/playkit/components/chapter-flip/index.wxss')
   assert.match(css, /\.cf--gate \{ background: var\(--lk-bg, #1F1F21\); color: var\(--lk-ink, #F5F5F2\); \}/)
   assert.equal((css.match(/@keyframes/g) || []).length, 0)
-  assert.deepEqual(JSON.parse(read('pages/play/components/chapter-flip/index.json')).usingComponents, { 'cy-illus': '/pages/play/components/cy-illus/index' })
+  assert.deepEqual(JSON.parse(read('pages/playkit/components/chapter-flip/index.json')).usingComponents, { 'cy-illus': '/pages/play/components/cy-illus/index' })
   assert.equal(JSON.parse(read('pages/play/index.json')).usingComponents['cy-illus'], '/pages/play/components/cy-illus/index')
 })
 
@@ -277,7 +277,7 @@ test('本局完成屏:整屏泛绿 + 勋章 / 成功插图;「获得勋章」只
   const wxml = read('pages/play/index.wxml')
   assert.match(wxml, /\{\{previewEnding\.real \? 'pv-ending--run' : ''\}\}/)
   // 2026-11-11 l-icons:奖励时刻的插图换成 3D 玻璃序列帧(cy-frames),勋章 / 成功仍按 previewEnding.reward 二选一
-  assert.match(wxml, /<cy-frames sheets="\{\{\[\{ src: previewEnding\.reward \? '\/pages\/play\/images\/frames\/glass-badge\.webp' : '\/pages\/play\/images\/frames\/glass-success\.webp', n: 24 \}\]\}\}"[^>]*w="\{\{340\}\}"/)
+  assert.match(wxml, /<cy-frames sheets="\{\{\[\{ src: previewEnding\.reward \? 'https:\/\/chengyin-oss\.oss-cn-shanghai\.aliyuncs\.com\/upload\/xfer-20261207\/play\/glass-badge\.webp' : 'https:\/\/chengyin-oss\.oss-cn-shanghai\.aliyuncs\.com\/upload\/xfer-20261207\/play\/glass-success\.webp', n: 24 \}\]\}\}"[^>]*w="\{\{340\}\}"/)
   assert.match(wxml, /previewEnding\.reward \? '本局完成 · 获得勋章' : \(previewEnding\.archive\.identity\.length \? '这一生的结局' : '本局完成'\)/)
   assert.doesNotMatch(wxml, /pv-ending__seal|pv-ending__tick/)
   const js = read('pages/play/index.js')
@@ -306,9 +306,9 @@ test('城市定向地点卡:整屏照片 + 玻璃面板(lk-pop),返回在左上,
 
 test('背包插图与入场码适中码块', () => {
   const bag = read('pages/play/theme-backpack.wxml')
-  assert.match(bag, /<view wx:else class="tb-item__illus"><cy-illus name="\{\{item\.illus \|\| 'gem'\}\}" size="150"/)
-  assert.match(bag, /<view class="tb-clue__illus"><cy-illus name="clue"/)
-  assert.match(bag, /<view class="tb-avatar tb-avatar--illus"><cy-illus name="points"/)
+  // 2026-12-07 cloud-bag:业主「和 HTML 一样」—— 原型背包格 / 待领取 / 线索卡没有插图:没有静帧也没有商家图的物品是原型 .itile 字块
+  assert.match(read('pages/playkit/components/proto-bag/index.wxml'), /<text wx:else class="pb-tile" aria-hidden="true">\{\{item\.initial\}\}<\/text>/)
+  assert.match(bag, /<proto-bag /)
   const bagJs = read('pages/play/utils/theme-backpack.js')
   assert.match(bagJs, /illus: illusFor\(i\.name \|\| gameplay\.valueName\(i\.id, view\)\)/)
   const qr = read('pages/play/components/scene-qr-ticket/index.wxml')

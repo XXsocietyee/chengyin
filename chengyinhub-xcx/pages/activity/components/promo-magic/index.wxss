@@ -1,0 +1,10 @@
+/* 盖在吸底栏之上(尘要落进合计旁的小票位),但不拦任何点击 */
+.pm-canvas {
+  position: fixed;
+  left: 0;
+  top: 0;
+  width: 100vw;
+  height: 100vh;
+  z-index: 900;
+  pointer-events: none;
+}

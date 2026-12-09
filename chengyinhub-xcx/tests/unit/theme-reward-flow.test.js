@@ -138,7 +138,9 @@ test('团队活动仍运行但本队已结束时只显示领取；ITEM_RECEIVE �
 test('背包分组、详情和固定确认复用玩家 token，无本地装载合计',()=>{
   const wxml=fs.readFileSync(require.resolve('../../pages/play/theme-backpack.wxml'),'utf8');
   const css=fs.readFileSync(require.resolve('../../pages/play/theme-backpack.wxss'),'utf8');
-  assert.match(wxml,/themeBag\.used/);assert.match(wxml,/themeBag\.valueRows/);assert.match(wxml,/bindtap="openThemeItem"/);
+  // 2026-12-07 cloud-bag:业主「和 HTML 一样」—— 背包内容改由 components/proto-bag 排(原型 .bag2),读数 / 装载 / 物品详情在组件里读同一份 themeBag
+  const pb=fs.readFileSync(require.resolve('../../pages/playkit/components/proto-bag/index.wxml'),'utf8');
+  assert.match(wxml,/<proto-bag bag="\{\{themeBag\}\}"/);assert.match(pb,/bag\.used/);assert.match(fs.readFileSync(require.resolve('../../pages/playkit/components/proto-bag/index.js'),'utf8'),/b\.valueRows/);assert.match(pb,/bindtap="openItem"/);
   assert.match(wxml,/themeRewardPreview\.pack\.owners/);assert.match(wxml,/themePendingClaim\.owned/);
   assert.doesNotMatch(wxml,/#[0-9a-fA-F]{3,8}/);assert.match(css,/--cy-comp-sheet-player/);
   assert.deepEqual(backpack.present({...base,hpEnabled:true,hpName:'体力',hp:4,hpMax:8,attributes:[{key:'counter.x',label:'能量',value:2,max:5},{key:'counter.hidden',label:'隐藏',visible:false,value:8}]},[]).valueRows,

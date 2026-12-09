@@ -105,7 +105,7 @@ test('首页刷新即使残留旧坐标也不上传给附近排序',()=>{
   for(const key of ['getUserData','loadContinueExplore','loadBottomTopicList','loadBottomActivityList'])p[key]=()=>{}
   const lists=[];p.getListData=(...args)=>lists.push(args);p.loadPageData()
   const near=lists.find(x=>x[0]==='nearbyActivityList');assert.ok(near)
-  assert.equal(near[2].sort_type,2);assert.equal('latitude' in near[2],false);assert.equal('longitude' in near[2],false)
+  assert.equal(near[1],'/api/topic/list');assert.equal('latitude' in near[2],false);assert.equal('longitude' in near[2],false)
 })
 test('定位API或授权读取失败给简短反馈，不采集或泄露原始错误',()=>{
   const p=page();latest(p,consent(),{userInitiated:true});assert.equal(loading,true)

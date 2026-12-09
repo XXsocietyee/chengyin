@@ -28,8 +28,13 @@ const { isValidMobile } = require('../../../utils/form-state.js');
 const indexFormat = require('../../../utils/index/index-format.js');
 const ticketSource = require('../../../utils/ticket-source.js');
 const familyTicket = require('../../../utils/family-ticket.js'); // F12 亲子票:只选儿童年龄
+const sumRoll = require('../utils/sum-roll.js');
+const motion = require('../../../utils/motion.js');
+const { readReducedMotion } = require('../../../utils/motion-preference.js');
+// 优惠码过场的节拍(ms)。票面扫完的 380 与 baoming.wxss 的 .pm-ticket-mask、dust.js 的 sweepMs 是同一个数。
+const PROMO_FX = { ticketHold: 520, clearTicket: 420, openChip: 560 };
 const { refundRuleTiers } = require('../utils/refund-tiers.js'); // OR-022:退款三档同一份文案
-const marketingConsent = require('../../../utils/marketing-consent-entry.js');
+const marketingConsent = require('../shared/utils/marketing-consent-entry.js');
 const quoteView = require('../utils/quote-view.js');
 const { hostReservationView } = require('../utils/host-reservation.js');
 const referral = require('../../../utils/commerce/referral.js');
@@ -301,7 +306,16 @@ Page({
     promoCodeApplied: '',
     promoCodeError: '',
     promoCodeLoading: false,
-    promoCodeSuccessText: ''
+    promoCodeSuccessText: '',
+    // 优惠码过场:'' 静止 / 'ticket' 票面显形 / 'dissolve' 票被扫成尘 / 'flow' 尘在流。只管显示,不参与金额与闸门。
+    promoFx: '',
+    promoTicketIn: false,    // 票面挂载后下一拍置真,触发进场过渡
+    promoFxFrom: 0,          // 过场期间底栏与总计行先停在旧价,尘落位后再翻
+    promoTicketOff: '',      // 票面右半:减免额或一口价
+    promoChipOpen: false,    // 合计旁的小票位已腾出
+    promoChipOn: false,      // 小票已显形
+    promoSavedText: '',      // 「已省 ¥89」
+    sumRoll: { cols: [], go: false }
   },
 
   /**
@@ -1194,8 +1208,98 @@ Page({
 
   clearPromoCode() {
     if (this.data.promoCodeLoading) return;
-    this.setData({ promoCodeDraft: '', promoCodeApplied: '', promoCodeError: '', promoCodeLoading: false, promoCodeSuccessText: '' }, () => {
+    this._stopPromoFx();
+    // 记下清除前的价:新报价回来后底栏从它翻回去
+    this._promoClearFrom = Number(this.data.totalAmount || 0);
+    this.setData({
+      promoCodeDraft: '', promoCodeApplied: '', promoCodeError: '', promoCodeLoading: false, promoCodeSuccessText: '',
+      promoFx: '', promoChipOpen: false, promoChipOn: false, promoSavedText: '', promoTicketOff: ''
+    }, () => {
       this.refreshQuote('');
+    });
+  },
+
+  // ── 优惠码过场 ──────────────────────────────────────────────────────────
+  // 每一步都拿 epoch 验身:清码、换票、离开页面都会把它 +1,晚到的定时器 / 量位置回调直接作废。
+  _stopPromoFx() {
+    this._promoFxEpoch = (this._promoFxEpoch || 0) + 1;
+    (this._promoFxTimers || []).forEach(clearTimeout);
+    this._promoFxTimers = [];
+    // 翻到一半被打断:收掉列,底栏回到静态金额(它一直是真值)
+    if (this.data.sumRoll.cols.length) this.setData({ sumRoll: { cols: [], go: false } });
+    const magic = this.selectComponent && this.selectComponent('#pm-magic');
+    if (magic) magic.stop();
+  },
+
+  _promoLater(fn, ms) {
+    const epoch = this._promoFxEpoch;
+    const id = setTimeout(() => { if (!this._destroyed && epoch === this._promoFxEpoch) fn(); }, ms);
+    (this._promoFxTimers = this._promoFxTimers || []).push(id);
+  },
+
+  // 新码刚生效:票面显形 → 化尘 → 落进合计 → 金额翻到新价。fromAmount 是用码前的应付。
+  _playPromoFx(fromAmount, toAmount) {
+    this._stopPromoFx();
+    const epoch = this._promoFxEpoch;
+    const live = () => !this._destroyed && epoch === this._promoFxEpoch;
+    const land = () => {
+      if (!live()) return;
+      this.setData({ promoFx: '', promoChipOpen: true, promoChipOn: true }, () => this._rollSum(fromAmount, toAmount));
+    };
+    // 减弱动效:不出票、不出尘,直接落到终态
+    if (readReducedMotion()) {
+      this.setData({ promoFx: '', promoChipOpen: true, promoChipOn: true });
+      return;
+    }
+    this.setData({ promoFx: 'ticket', promoTicketIn: false, promoFxFrom: fromAmount, promoChipOpen: false, promoChipOn: false });
+    this._promoLater(() => this.setData({ promoTicketIn: true }), 30);
+    this._promoLater(() => {
+      this.createSelectorQuery()
+        .select('#pm-ticket').boundingClientRect()
+        .select('#pm-sum-line').boundingClientRect()
+        .exec((res) => {
+          if (!live()) return;
+          const ticket = res && res[0], line = res && res[1];
+          const magic = this.selectComponent('#pm-magic');
+          // 票或合计量不到(被键盘 / 滚动挡住)就不播尘,直接翻金额
+          if (!ticket || !line || !ticket.width || !magic) return land();
+          const chipH = line.height * 36 / 52, chipW = chipH * 88 / 36;
+          const geo = {
+            from: { x: ticket.left, y: ticket.top, w: ticket.width, h: ticket.height },
+            to: { x: line.left, y: line.top + (line.height - chipH) / 2, w: chipW, h: chipH }
+          };
+          this.setData({ promoFx: 'dissolve' });
+          this._promoLater(() => this.setData({ promoFx: 'flow' }), PROMO_FX.clearTicket);
+          this._promoLater(() => this.setData({ promoChipOpen: true }), PROMO_FX.openChip);
+          magic.play(geo).then(land);
+        });
+    }, PROMO_FX.ticketHold);
+  },
+
+  // 第一批尘落进小票位:小票显形,轻震一下
+  onPromoDustHead() {
+    if (!this.data.promoCodeApplied) return;
+    this.setData({ promoChipOn: true });
+    motion.haptic({ type: 'light' });
+  },
+
+  // 底栏合计逐位翻。页面上的金额此刻已经是 toAmount,这里只是让它「翻过去」而不是「跳过去」。
+  _rollSum(fromAmount, toAmount) {
+    const plan = sumRoll.buildRoll(moneyFormat.yuan(fromAmount), moneyFormat.yuan(toAmount));
+    if (!plan.ms || readReducedMotion()) return;
+    const epoch = this._promoFxEpoch;
+    const rest = { cols: [], go: false };
+    this.setData({ sumRoll: { cols: plan.cols, go: false } }, () => {
+      // 先渲染出起始位并量一次列宽(位数变化时的让位全靠位移),下一拍再加 is-go,过渡才会跑
+      this.createSelectorQuery().selectAll('.pm-col').boundingClientRect().exec((res) => {
+        if (this._destroyed || epoch !== this._promoFxEpoch) return;
+        const rects = (res && res[0]) || [];
+        if (rects.length !== plan.cols.length) return this.setData({ sumRoll: rest });
+        this.setData({ 'sumRoll.cols': sumRoll.place(plan.cols, rects.map((r) => r.width)) }, () => {
+          this._promoLater(() => this.setData({ 'sumRoll.go': true }), 30);
+          this._promoLater(() => this.setData({ sumRoll: rest }), 30 + plan.ms);
+        });
+      });
     });
   },
 
@@ -1267,6 +1371,14 @@ Page({
               ? '已减免 ¥' + promoDeduct.toFixed(2).replace(/\.00$/, '')
               : '一口价 ¥' + pay.toFixed(2).replace(/\.00$/, ''))
             : '';
+          // 过场要的三样:用码前的应付、这次是不是新生效、省了多少。
+          // 省额优先用服务端的减免额;一口价码没有减免额,用「用码前后应付之差」(两次报价只差这个码)。
+          const prevPay = Number(that.data.totalAmount || 0);
+          const promoJustApplied = isPromoAttempt && !!appliedCode && that.data.promoCodeApplied !== appliedCode;
+          const promoSaved = !appliedCode ? 0
+            : (promoDeduct > 0 ? promoDeduct : (promoJustApplied ? Math.max(0, prevPay - pay) : -1));
+          const promoClearFrom = that._promoClearFrom;
+          that._promoClearFrom = null;
           that.setData({
             quoteReady: !!that._quoteSign,
             quoteRefusal: '',
@@ -1274,6 +1386,8 @@ Page({
             promoCodeDraft: appliedCode || that.data.promoCodeDraft,
             promoCodeLoading: false,
             promoCodeSuccessText: promoSuccessText,
+            promoTicketOff: !appliedCode ? '' : (promoDeduct > 0 ? moneyFormat.yuan(-promoDeduct) : moneyFormat.yuan(pay)),
+            promoSavedText: promoSaved < 0 ? that.data.promoSavedText : (promoSaved > 0 ? '已省 ' + moneyFormat.yuan(promoSaved) : ''),
             promoCodeError: promoNotApplied ? (res.data.promoErrorMsg || res.data.promoMsg || res.msg || '优惠码无效或已使用') : '',
             totalAmount: parseFloat(pay.toFixed(2)),
             discountAmount: parseFloat(pd.toFixed(2)),
@@ -1288,6 +1402,9 @@ Page({
             paymentReady: pay <= 0 ? true
               : (quoteView.paymentChannelState(res.data) === 'unavailable' ? false : that.data.paymentReady)
           }, () => that.refreshPaymentState());
+          if (promoJustApplied) that._playPromoFx(prevPay, pay);
+          else if (!appliedCode && typeof promoClearFrom === 'number' && promoClearFrom !== pay) that._rollSum(promoClearFrom, pay);
+          else if (appliedCode && !that.data.promoFx) that.setData({ promoChipOpen: true, promoChipOn: true });
           // D2:探店日等票种服务端关闭积分抵扣 —— 用户开了开关而权威报价回 0,
           // 就收起整行并说明,不留一个勾着却 -¥0.00 的死开关。
           if (that.data.useDiscount && pd <= 0) {
@@ -2229,6 +2346,7 @@ Page({
    */
   onUnload() { this._loginContinuationEpoch = (this._loginContinuationEpoch || 0) + 1;
     this._destroyed = true;
+    this._stopPromoFx();
     this._activityInfoEpoch = (this._activityInfoEpoch || 0) + 1;
     this._participantEpoch = (this._participantEpoch || 0) + 1;
     this._quoteEpoch = (this._quoteEpoch || 0) + 1;

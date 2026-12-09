@@ -30,8 +30,8 @@ test('a1-v3-10-53 入口卡:封面 + 类型 + 名字,不写「打开」;类型�
 
 test('a1-v3-10-53 同一时刻只有一个返回:入口卡在流里时不出玩法返回,玩法自己的返回在屏上时预览返回让开', () => {
   const wxml = read('pages/play/index.wxml')
-  assert.match(wxml, /class="fx-story__act fx-story__kitback" wx:if="\{\{advancedPlay\.show && playKit\.kit && !playKit\.card\}\}"/)
-  assert.match(wxml, /class="preview-back glass" wx:if="\{\{isPreview && !playKit\.show && !album\.show && !\(chapterFull && advancedPlay\.show && playKit\.kit && !playKit\.card\)\}\}"/)
+  assert.match(wxml, /class="fx-story__kitback cyb[^"]*" wx:if="\{\{advancedPlay\.show && playKit\.kit && !playKit\.card\}\}"/ /* proto/nav-r7:共用 .cyb 返回钮(原型 .gfull .tophd .cb) */)
+  assert.match(wxml, /class="preview-back cyb cyb--at \{\{lookClass\}\} \{\{chapterFull && chapterGate\.show \? 'cyb--gate' : ''\}\}" wx:if="\{\{isPreview && !playKit\.show && !album\.show && !\(chapterFull && advancedPlay\.show && playKit\.kit && !playKit\.card\)\}\}"/)
 })
 
 function ballHost() {
@@ -111,12 +111,13 @@ test('a1-v3-15 延伸任务:入口行带旗标与计数徽章;半屏每站一张
   assert.match(sheet, /wx:if="\{\{item\.address\}\}">地点<text>\{\{item\.address\}\}/)
 })
 
-test('a1-v3-16 背包:装载空格是灰方块;随身物品一行两格,空格灰方块至少两行', () => {
-  const css = read('pages/play/theme-backpack.wxss')
-  assert.match(css, /\.tb-slot\{[^}]*background:var\(--cy-comp-sheet-player-surface-strong\)/)
-  assert.match(css, /\.tb-items\{display:grid;grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/)
-  assert.match(css, /\.tb-item--empty\{background:var\(--cy-comp-sheet-player-surface-strong\)/)
-  assert.match(read('pages/play/theme-backpack.wxml'), /class="tb-item tb-item--empty" wx:for="\{\{tbAttr\.pad\(themeBag\.items\.length\)\}\}"/)
+test('a1-v3-16 背包:装载空格是灰方块;随身物品一行三格(原型 .bag2__grid),空格灰方块至少两行', () => {
+  // 2026-12-07 cloud-bag:业主「和 HTML 一样」取代 11-10 的「一行两格」—— 原型 .bag2__grid 一行三格,空格仍是灰方块
+  const css = read('pages/playkit/components/proto-bag/index.wxss')
+  assert.match(css, /\.pb-grid \{ display: grid; grid-template-columns: repeat\(3, minmax\(0, 1fr\)\)/)
+  assert.match(css, /\.pb-slot \{[^}]*background: rgba\(var\(--pb-grey\), \.1\)/)
+  assert.match(read('pages/playkit/components/proto-bag/index.wxml'), /<view wx:for="\{\{empties\}\}" wx:key="\*this" class="pb-slot" aria-hidden="true"><\/view>/)
+  assert.deepEqual(require('../../pages/playkit/components/proto-bag/index.js').slotModel([], 0), [0, 1, 2, 3, 4, 5])
 })
 
 test('a1-v3-17 入场码:没有外层白卡,标题与到期行用弹层 token 色;码块仍是白底', () => {
@@ -138,13 +139,20 @@ test('a1-v3-06 / 规则 1:游玩页半屏不再用纯黑页底当面,背包页�
 test('a1-v3-21 / c4-ug-05:提示是居中弹窗(关闭右上);背包是底部弹窗(#44 起,右上关闭);城市定向站点整屏打开', () => {
   const help = read('pages/play/play-help.wxml')
   assert.doesNotMatch(help, /<cy-sheet/)
-  assert.match(help, /<view class="phl-pop" wx:if="\{\{helpPanel\.show\}\}">/)
+  // proto/pop-r7b:提示改成原型 hintPop —— 居中的 proto-pop(按外观换皮,无外观用基础皮),右上 ✕ 关
+  assert.match(help, /<proto-pop show="\{\{helpPanel\.show\}\}"[^>]*bind:close="closeHelpPanel">/)
   assert.match(read('pages/play/play-help.wxss'), /\.phl-pop\{[^}]*z-index:var\(--cy-z-modal\);[^}]*align-items:center;justify-content:center/)
-  // 2026-12-04:#44(412b3d39)「背包恢复底部弹窗」:背包从整屏页(左上返回)改回 <cy-sheet> 底部弹窗,右上 × 关闭;
+  // 2026-12-04:#44(412b3d39)「背包恢复底部弹窗」:背包从整屏页(左上返回)改回底部弹窗,右上 × 关闭;
   // 子面板(物品详情 / 选择费用等)打开时背包弹窗让位,不叠两层。断言新事实,并钉住整屏页不再回来。
+  // 2026-12-07 业主:背包从按下的按钮长出,不再用通用 cy-sheet。外壳是 proto-bag 里的 proto-pop 底部卡(proto-sheet)。
   const bag = read('pages/play/theme-backpack.wxml')
-  assert.match(bag, /<cy-sheet show="\{\{themeBackpackOpen && !themePlanKey && !themeItemDetail[^"]*\}\}"[^>]*bind:close="closeThemeBackpack"/)
-  assert.match(bag, /class="tb-close" bindtap="closeThemeBackpack"/)
+  assert.doesNotMatch(bag, /<cy-sheet show="\{\{themeBackpackOpen && !themePlanKey && !themeItemDetail/)
+  assert.match(bag, /<proto-bag [^>]*show="\{\{themeBackpackOpen && !themePlanKey && !themeItemDetail[^"]*\}\}"[^>]*bind:close="closeThemeBackpack"/)
+  assert.match(read('pages/playkit/components/proto-bag/index.wxml'), /<proto-sheet [^>]*bind:close="onClose"/)
+  assert.match(read('pages/playkit/components/proto-bag/index.json'), /"proto-sheet": "\/components\/proto-pop\/sheet\/index"/)
+  // 2026-12-07 cloud-bag:关闭钮在 proto-bag 里(原型 .sh__x),经 bind:close 回到 closeThemeBackpack
+  assert.match(bag, /<proto-bag [^>]*bind:close="closeThemeBackpack"/)
+  assert.match(read('pages/playkit/components/proto-bag/index.wxml'), /class="pb-x" bindtap="onClose"/)
   assert.doesNotMatch(bag, /class="tbp tb-player-sheet"|class="tbp__back"/)
   assert.match(bag, /<view class="phl-pop" wx:if="\{\{!!coopHelp\}\}">/)
   const css = read('pages/play/theme-backpack.wxss')

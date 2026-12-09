@@ -117,7 +117,7 @@
   <!-- 走查 v2 R12:第一次进入的四步介绍。每步两个 AI 角色相关的 3D 物件(店铺分身 + 星光 → 挥手 + 对话 → 菜单 + 闹钟 → 名牌 + 性格面具),
        r2 a6-w2-16:回到这一版(不用 logo 积木),每步一种动效(ni-o--k 加步号),和这一步的话对上。✕ 和「知道了」都算看过,之后不再弹。
        qx-s2 合并:舞台取 r2-merchant(业主 a6-w2-16 要回上一版),qx-u2 的顶栏(返回 / 分段进度 / 跳过)与左右滑保留。 -->
-  <cy-sheet show="{{introVisible}}" inset bind:close="dismissIntro">
+  <cy-sheet id="ni-sheet" show="{{introVisible}}" inset footer pages="{{4}}" page="{{introStep}}" bind:pagechange="onIntroPage" bind:close="dismissIntro">
     <view class="ni {{niStill ? 'ni--still' : ''}}">
       <!-- qx-u2 / ref 1：顶栏 = 圆形返回 · 分段进度 · 跳过；舞台左右滑动翻页。 -->
       <view class="ni-bar">
@@ -132,8 +132,14 @@
           <image class="ni-o ni-o--sm ni-o--k{{index}} {{index === introStep ? 'ni-o--on' : index === introPrev ? 'ni-o--out' : ''}}" src="/pages/merchant/images/npc-intro/{{item.b}}.png" mode="aspectFit" />
         </block>
       </view>
-      <text class="ni-t">{{introSteps[introStep].t}}<text class="ni-period">.</text></text>
-      <text class="ni-s">{{introSteps[introStep].s}}</text>
+    </view>
+    <!-- 2026-12-05 业主「带切换的弹窗都长这样」(参照 Kavsoft onboarding 卡):四步文案是弹层的四页,
+         左右滑 / 下一步 / 返回都在卡片里横向换页,卡片高度跟着进度走;按钮在 footer 里,全程不动 -->
+    <view slot="page0" class="ni-copy"><text class="ni-t">{{introSteps[0].t}}<text class="ni-period">.</text></text><text class="ni-s">{{introSteps[0].s}}</text></view>
+    <view slot="page1" class="ni-copy"><text class="ni-t">{{introSteps[1].t}}<text class="ni-period">.</text></text><text class="ni-s">{{introSteps[1].s}}</text></view>
+    <view slot="page2" class="ni-copy"><text class="ni-t">{{introSteps[2].t}}<text class="ni-period">.</text></text><text class="ni-s">{{introSteps[2].s}}</text></view>
+    <view slot="page3" class="ni-copy"><text class="ni-t">{{introSteps[3].t}}<text class="ni-period">.</text></text><text class="ni-s">{{introSteps[3].s}}</text></view>
+    <view slot="footer" class="ni-foot">
       <view class="ni-btn" bindtap="nextIntro" aria-role="button" aria-label="{{introStep === introSteps.length - 1 ? '知道了' : '下一步'}}" hover-class="cy-pressed" hover-stay-time="80">{{introStep === introSteps.length - 1 ? '知道了' : '下一步'}}</view>
     </view>
   </cy-sheet>

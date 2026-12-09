@@ -291,7 +291,9 @@ test('hidden or absent total never produces a margin from null as zero', () => {
   for (const receipt of [{ total: null, dc: 13 }, { total: null, dc: null, detailsHidden: true }]) {
     const { c, spec } = component('playkit-journey-check', { receipt, show: true });
     spec.observers['show, tier, receipt'].call(c, true, 'medium', receipt);
-    assert.equal(c.data.marginText, '');
+    // 2026-12-07 kitsC:原型判定行只有一行可见字,marginText 不再单独 setData(只进读屏算死字段);同一函数仍须对空总数给空
+    assert.equal(spec.methods._marginText(receipt), '');
+    assert.doesNotMatch(c.data.verdictLine || '', /差|过线 \d/);
   }
 });
 

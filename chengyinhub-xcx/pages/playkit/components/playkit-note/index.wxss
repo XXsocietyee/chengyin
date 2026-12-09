@@ -1,73 +1,15 @@
 @import "/pages/playkit/style/play-surface.wxss";
+@import "/pages/playkit/style/gk-kit.wxss";
 
-/* cy-playkit-note · 留言(契约 §2.4)。皮面走 play-surface 暗版。*/
-.nt { overflow-y: auto; }
-.nt__prompt {
-  margin-top: var(--cy-space-2);
-  font-size: var(--cy-type-body);
-  line-height: 1.7;
-  color: var(--sub);
-}
-.nt__previous {
-  margin-top: var(--cy-space-4);
-  width: 100%;
-  text-align: left;
-}
-.nt__previous-k {
-  font-size: var(--cy-type-caption);
-  color: var(--sub);
-}
-.nt__previous-i {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: var(--cy-space-2);
-  padding: var(--cy-space-2) 0;
-  border-bottom: 2rpx solid var(--soft);
-}
-.nt__previous-t { font-size: var(--cy-type-body); color: var(--ink); }
-.nt__previous-at { flex: none; font-size: var(--cy-type-caption); color: var(--sub); }
+/* cy-playkit-note · 留言(原型 games.css .gin.ta / .phrases,gameskin 着色;共用零件在 style/gk-kit.wxss) */
+/* 整屏:文本框紧跟题目,不被 .gk__t 的 margin-bottom:auto 顶到底(原型留言是内嵌玩法,块高跟内容走) */
+.nt .gk__t { margin-bottom: 27rpx; padding-bottom: 0; } /* ds-ok 原型 .gk__t 14px */
+/* 文本框(原型 .gin.ta:高 92px,内距 14px 16px;星尘顶上一道 1px 高光走 --gk-opt-sh) */
+.nt .gin--ta { height: 177rpx; padding: 27rpx 31rpx; box-shadow: var(--gk-opt-sh, none); } /* ds-ok 原型 92px / 14px 16px */
+/* 「留下」是整行宽钮(原型 322px > 200px):按下挤到 .975 / .96,不是并排半宽钮的 .93 / .9(原型 spring.js LIQ_PRESS) */
+.nt .acts .sbtn2--press { transform: scale(.975, .96); }
+.nt__prev { display: flex; flex-direction: column; gap: 8rpx; margin-bottom: 20rpx; }
+.nt__prev-i { font-size: var(--cy-type-body); line-height: 1.55; color: var(--gk-mute); }
 
-.nt__input {
-  margin-top: var(--cy-space-4);
-  width: 100%;
-  min-height: 160rpx;
-  box-sizing: border-box;
-  padding: var(--cy-space-3);
-  border-radius: var(--cy-radius-lg);
-  background: var(--soft);
-  color: var(--ink);
-  font-size: var(--cy-type-body);
-  line-height: 1.7;
-}
-.nt__input-ph { color: var(--cy-color-text-placeholder); }
-.nt__count {
-  width: 100%;
-  margin-top: var(--cy-space-1);
-  text-align: right;
-  font-size: var(--cy-type-caption);
-  color: var(--sub);
-}
-.nt__presets {
-  margin-top: var(--cy-space-3);
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--cy-space-1-5);
-}
-.nt__preset {
-  padding: var(--cy-space-1-5) var(--cy-space-3);
-  box-sizing: border-box;
-  border-radius: var(--cy-radius-pill);
-  border: 2rpx solid var(--cy-color-border-strong);
-  font-size: var(--cy-type-label);
-  color: var(--ink);
-}
-.nt__preset--press { opacity: .8; }
-.nt__done {
-  margin-top: var(--cy-space-4);
-  font-size: var(--cy-type-label);
-  color: var(--cy-color-status-success);
-}
-
-/* 细节打磨二期 L1/L5/L7 */
-.nt__count { font-variant-numeric: tabular-nums; }
+/* 结果记号:点阵显出的 ✓ / ✗(gk-mark = 原型 ditherCheck / ditherCross),外距同原型 .gmark--d 4px 0 10px */
+.gres__m { margin: 8rpx 0 19rpx; } /* ds-ok 原型 4px 0 10px */

@@ -4,9 +4,11 @@ const cyToast = require('../../../utils/toast.js');
 const { enter, beats } = require('../../../utils/page-motion.js');
 const { isLoginRequired, retryLogin } = require('../../../utils/session/login-reload.js');
 const { exactId, reader, sameReader } = require('../../../utils/user-character.js');
-const { createRecovery } = require('../../../utils/team-event-command.js');
+const { createRecovery } = require('../shared/utils/team-event-command.js');
 const { ROAM_SHARE_COVER } = require('../../../utils/roam-menu-share.js');
 const { applicantRows } = require('../utils/team-applicant-rows.js');
+const invitePill = require('../utils/invite-pill.js');
+const { readReducedMotion } = require('../../../utils/motion-preference.js');
 const app = getApp();
 
 // Preserve numeric IDs for existing callers, but never round a Long string.
@@ -34,6 +36,8 @@ Page({
     commandRecovery: null, recoveryShown: false, commandReject: null,
     applicants: [], applicantsState: '',
     seatChips: [], openSeats: [], inviteText: '', inviteShow: false, inviteCard: null,
+    // 邀请码胶囊:0 合着 / 1–3 展开的三拍(节拍见 ../utils/invite-pill.js)
+    invitePh: 0, inviteCopied: false, inviteReduced: false,
     board: null,
     boardState: '',
     boardMessage: '',
@@ -80,8 +84,8 @@ Page({
     }
   },
   onShow() { this._hidden = false; this._syncSeatBreath(); if (this.teamId && !this._left) { this._openRecovery(); this.load(); } },
-  onHide() { this._hidden = true; this._stopSeatBreath(); this._clearEntrance(); if (this._recovery) this._recovery.dispose(); this._resetReads(); },
-  onUnload() { this._disposed = true; this._unloaded = true; this._stopSeatBreath(); this._clearEntrance(); if (this._recovery) this._recovery.dispose(); this._resetReads(); },
+  onHide() { this._hidden = true; this._stopSeatBreath(); this._clearEntrance(); this._settleInvitePill(); if (this._recovery) this._recovery.dispose(); this._resetReads(); },
+  onUnload() { this._disposed = true; this._unloaded = true; this._stopSeatBreath(); this._clearEntrance(); this._stopInvitePill(); if (this._recovery) this._recovery.dispose(); this._resetReads(); },
   _clearEntrance() {
     const timer = this._seatInTimer;
     this._seatInTimer = null;
@@ -128,8 +132,9 @@ Page({
   },
   _clearMembership() {
     const team = this.data.team ? Object.assign({}, this.data.team, { inviteCode: '' }) : null;
+    this._stopInvitePill();
     this.setData({ team, members: [], joined: false, leader: false, joinModeSaving: false,
-      board: null, boardRanks: [], rankingState: '' });
+      board: null, boardRanks: [], rankingState: '', invitePh: 0, inviteCopied: false });
   },
   _writeCurrent(context) {
     if (this._hidden || this._disposed || context.teamId !== this.teamId) return false;
@@ -464,6 +469,56 @@ Page({
     this.setData({ inviteShow: true, inviteCard: { kind: 'invite', id: '', title: t.title || '来和我一起组队出发', cover: t.coverUrl || t.topicCover || '', meta: '邀请 · 来和我一起组队出发', inviter, seatsLeft: open } });
   },
   closeInvite() { this.setData({ inviteShow: false }); },
+
+  // ── 邀请码胶囊:点胶囊掀开成两行,点上面那行收起(原型 promo/invite.*,业主已过) ──
+  // 只在「在队 + 招募中 + 服务端给了码」时渲染(见 wxml);位置一开始就留好,三拍都只换类名。
+  _canShowInvitePill() {
+    const team = this.data.team;
+    return !!(this.data.joined && team && team.status == 0 && String(team.inviteCode || '').trim());
+  },
+  openInvitePill() {
+    if (this.data.invitePh || !this._canShowInvitePill() || this._hidden || this._disposed) return;
+    const reduced = readReducedMotion();
+    const run = this._invitePillRun();
+    run.next();
+    const plan = invitePill.openPlan(reduced);
+    this.setData({ invitePh: plan[0].ph, inviteReduced: reduced });
+    plan.slice(1).forEach((beat) => {
+      run.later(() => { if (!this._disposed) this.setData({ invitePh: beat.ph }); }, beat.at);
+    });
+  },
+  foldInvitePill() {
+    if (!this.data.invitePh) return;
+    this._stopInvitePill();
+    this.setData({ invitePh: 0, inviteCopied: false, inviteReduced: readReducedMotion() });
+  },
+  // 系统自带「内容已复制」提示,按钮自己变成「已复制」就是回执,不再补 toast;只在写进剪贴板后才翻。
+  copyInvitePill() {
+    if (!this.data.invitePh || !this._canShowInvitePill()) return;
+    const code = String(this.data.team.inviteCode).trim();
+    wx.setClipboardData({
+      data: code,
+      success: () => {
+        if (this._disposed) return;
+        const run = this._invitePillCopyRun();
+        run.next();
+        this.setData({ inviteCopied: true });
+        run.later(() => { if (!this._disposed) this.setData({ inviteCopied: false }); }, invitePill.COPIED_MS);
+      }
+    });
+  },
+  _invitePillRun() { return this._invitePillBeats || (this._invitePillBeats = invitePill.createBeatRunner()); },
+  _invitePillCopyRun() { return this._invitePillCopyBeats || (this._invitePillCopyBeats = invitePill.createBeatRunner()); },
+  _stopInvitePill() {
+    if (this._invitePillBeats) this._invitePillBeats.next();
+    if (this._invitePillCopyBeats) this._invitePillCopyBeats.next();
+  },
+  // 离开页面:停掉排着的拍,展开到一半的直接落到终态,「已复制」复原 —— 回来时不接着播半截。
+  _settleInvitePill() {
+    this._stopInvitePill();
+    if (!this.data.invitePh && !this.data.inviteCopied) return;
+    this.setData({ invitePh: this.data.invitePh ? 3 : 0, inviteCopied: false });
+  },
 
   goJoin() {
     if (!this.data.team || !this.data.team.inviteCode) {

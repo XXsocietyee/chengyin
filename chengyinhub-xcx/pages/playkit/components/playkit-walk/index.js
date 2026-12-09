@@ -11,10 +11,10 @@
 // 没有意义;而且它一天只结算一次,「能错几次」也无从谈起。
 
 const STEP_UNIT = 500;         // 每格 500 步,与原型同值
-const CO2_PER_STEP = 0.00008;  // 一步约少排这么多 kg,与原型同值
 
 const reducedMotionBehavior = require('../../../../behaviors/reduced-motion.js');
 const motion = require('../../../../utils/motion.js');
+const judgeHaptic = require('../../utils/judge-haptic.js');
 
 const { groupThousands: group } = require('../../utils/group-thousands.js');
 
@@ -28,11 +28,6 @@ function percent(steps, goal) {
   const g = Number(goal) || 0;
   if (g <= 0) return 0;
   return Math.min(100, Math.round((Number(steps) || 0) / g * 100));
-}
-
-/** 少排多少碳。两位小数 —— 再多位是假精度,这个数本来就是估的。 */
-function co2Of(steps) {
-  return ((Number(steps) || 0) * CO2_PER_STEP).toFixed(2);
 }
 
 Component({
@@ -57,10 +52,7 @@ Component({
     mode: 'goal',              // goal 设目标 / run 数步数
     goalText: '6,000',
     stepsText: '0',
-    leftText: '6,000',
-    pct: 0,
     scale: 0,        // 0–1,直接喂 scaleX
-    co2: '0.00',
     done: false,
     ctaLabel: '同步微信运动',
   },
@@ -90,10 +82,7 @@ Component({
         mode: (this.data.goalLocked || steps > 0) ? 'run' : 'goal',
         goalText: group(this._goal),
         stepsText: group(steps),
-        leftText: group(left),
-        pct: percent(steps, this._goal),
         scale: Number((percent(steps, this._goal) / 100).toFixed(3)),
-        co2: co2Of(steps),
         done,
         ctaLabel: done ? '落章' : (this.data.syncing ? '同步中…' : '同步微信运动'),
       });
@@ -114,7 +103,7 @@ Component({
       if (this.data.syncing) return;
       if (this.data.done) {
         // 「做成了」= 归零落章那一刻,不是同步按钮按下去那一下
-        motion.haptic({ reducedMotion: this.data.reducedMotion, type: 'medium' });
+        judgeHaptic.ok(this);   // 与台面 win 那一下是同一次
         const stage = this.selectComponent('#cy-play-stage');
         if (stage) stage.win('走到了 ' + this.data.stepsText + ' 步');
         this.triggerEvent('claim', { steps: this.data.steps, goal: this._goal });

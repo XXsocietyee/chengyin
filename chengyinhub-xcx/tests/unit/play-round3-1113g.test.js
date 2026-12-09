@@ -55,7 +55,7 @@ test('章节门:说明超长补省略号;章节印已去掉(2026-11-22 业主)',
   const long = '这是一段很长很长的说明文字它一直写一直写一直写一直写一直写一直写一直写一直写一直写一直写一直写完了吗'
   assert.equal(introLine(long), long.slice(0, 40) + '…')
   assert.equal(introLine('一句话。'), '一句话。')
-  const flip = read('pages/play/components/chapter-flip/index.js')
+  const flip = read('pages/playkit/components/chapter-flip/index.js')
   assert.match(flip, /this\._decode\(info, fromEnd \? RM\.READ_RISE_MS : RM\.READ_STAGGER_MS\)/)
   assert.doesNotMatch(flip, /_placeSeal|_buildSeal|SEAL/, '章节印整个去掉')
 })
@@ -64,17 +64,17 @@ test('浅色纸面:退出叉、打字、答对回执条读外观墨色,暗色外
   const tokens = read('pages/play/look-tokens.wxss')
   assert.match(tokens, /look--paper\.look-palette--white[^{]*\{ --pk-embed-back:var\(--lk-ink\); --pk-embed-typed:var\(--lk-ink\); --pk-embed-fb-bg:/)
   assert.equal(read('pages/publish/fabu/look-tokens.wxss'), tokens)
-  assert.match(read('pages/playkit/components/play-stage/index.wxss'), /\.skin-qadark:not\(\.st--verdict\) \.st__back \{ color: var\(--pk-embed-back, var\(--cy-color-play-accent\)\)/)
+  assert.match(read('pages/playkit/components/play-stage/index.wxss'), /\.skin-qadark:not\(\.st--verdict\):not\(\.st--look\) \.st__back \{ color: var\(--pk-embed-back, var\(--cy-color-play-accent\)\)/)   // proto/nav-r7b:有外观(.st--look)时返回钮墨色只跟台面 --gk-ink,题皮不再改
   const qa = read('pages/playkit/components/playkit-qa/index.wxss')
-  assert.match(qa, /color: var\(--pk-embed-typed, var\(--ink\)\)/)
-  // 2026-11-24 主人规则「答对恒为成功绿」:答对回执条不再读外观墨色(见 audit-f02b-verdict-colours)
-  assert.match(qa, /\.qa__fb--ok \{ background: var\(--cy-color-status-success-soft\); color: var\(--cy-color-status-success\); \}/)
+  // 2026-12-07 业主「与 HTML 一模一样」(kitsA):输入框与回执读卡面墨色 --gk-ink(浅色纸面的卡面 token 在 gk-looks.wxss 里就是深色墨),回执是原型 .gres--quiet 的一句话
+  assert.match(qa, /\.qa__input \{[\s\S]{0,500}?color: var\(--gk-ink\);/)
+  assert.match(qa, /\.qa__fb--ok \{ background: transparent; color: var\(--gk-ink\); \}/)
 })
 
 test('拍照检查:新一次尝试与通过都清掉旧的上传失败', () => {
   const pc = read('pages/playkit/components/playkit-photocheck/index.js')
   assert.match(pc, /uploadFail: passed \? '' : this\.data\.uploadFail/)
-  assert.match(pc, /busy: false, framing: false, uploadFail: ''/)
+  assert.match(pc, /busy: false, uploadFail: ''/)   // camera-r7b:整屏取景层(framing)退场
   assert.match(read('pages/playkit/components/playkit-photocheck/index.wxml'), /uploadFail && !verdict && !passed/)
 })
 

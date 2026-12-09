@@ -84,28 +84,22 @@ test('1) pvSimTop 取退出键下沿与微信胶囊下沿的较大者,再空 8px
   } finally { global.wx = saved; }
 });
 
-test('2) 翻卡卡面眉标用卡面 token(与详情 .dk__pill 同组),不再是近白字配近白底', () => {
+// 2026-12-07 kitsB:原型 KIT.random 卡面 = 小字「任务」+ 一句任务(16px / 600),没有图案、没有详情页(业主「与 HTML 完全一致」)
+test('2) 翻卡卡面眉标读玩法卡的次级色,不再是近白字配近白底', () => {
   const css = read('pages/playkit/components/playkit-random/index.wxss');
   const tag = rule(css, '.dk__tag');
   assert.doesNotMatch(tag, /--lk-bg|--pk-embed-accent/, '这两个在试玩里都是近白');
-  assert.match(tag, /color:\s*var\(--lk-dim,/);
-  assert.match(tag, /background:\s*var\(--lk-ctl,/);
-  const pill = rule(css, '.dk__pill');
-  assert.equal(tag.match(/color:[^;]+;/)[0], pill.match(/color:[^;]+;/)[0]);
-  assert.equal(tag.match(/background:[^;]+;/)[0], pill.match(/background:[^;]+;/)[0]);
+  // 2026-12-08 proto/kitsA:原型牌面逐外观换色(gameskin.css:226-233),眉标色先读 --gk-rd-tag,没给仍是 --gk-mute
+  assert.match(tag, /color: var\(--gk-rd-tag, var\(--gk-mute\)\)/);
 });
 
-test('2) 翻卡有正文就把这句写大在卡面上,图案退成右下角小角标', () => {
+test('2) 翻卡有正文就把这句写在卡面上,标题退成眉标', () => {
   const wxml = read('pages/playkit/components/playkit-random/index.wxml');
-  const card = wxml.match(/<view class="dk__card[\s\S]*?<\/view>\s*<\/view>/)[0];
-  assert.match(card, /<view class="dk__line" wx:if="\{\{item\.body\}\}">\{\{item\.body\}\}<\/view>/);
-  assert.match(card, /class="dk__art \{\{item\.body \? 'dk__art--corner' : ''\}\}"/);
+  const card = wxml.match(/<view class="dk__card[\s\S]*?<\/view>\s*<\/view>\s*<\/view>/)[0];
+  assert.match(card, /<view class="dk__tag">\{\{item\.body \? item\.title : '任务'\}\}<\/view>/);
+  assert.match(card, /<view class="dk__line">\{\{item\.body \|\| item\.title\}\}<\/view>/);
   const css = read('pages/playkit/components/playkit-random/index.wxss');
-  const line = rule(css, '.dk__line');
-  assert.match(line, /font-size:\s*var\(--cy-type-sheet-title\)/, '正文要写大,不是正文字号');
-  const corner = rule(css, '.dk__art--corner');
-  const w = Number((corner.match(/width:\s*(\d+)rpx/) || [])[1]);
-  assert.ok(w > 0 && w <= 160, '角标要小');
+  assert.match(rule(css, '.dk__line'), /font-size:\s*var\(--cy-type-card-title\)/);
   // 范例数据真的带正文到卡面上
   const draft = catalog.applyToConfig(config.defaultConfig(), 'random', { demo: true });
   const kit = preview.buildPreviewKit(draft, { title: '', limitSeconds: 0 });
@@ -117,8 +111,8 @@ test('2) 翻卡有正文就把这句写大在卡面上,图案退成右下角小�
 test('3) 找东西图区内嵌时有最小高(不再塌成 0 高只剩标题和清单),范例图带固有尺寸', () => {
   const css = read('pages/playkit/components/playkit-hidden/index.wxss');
   const scene = rule(css, '.hd__scene');
-  const min = Number((scene.match(/min-height:\s*(\d+)rpx/) || [])[1]);
-  assert.ok(min >= 600, '.hd__scene 内嵌时会塌成 0 高');
+  // 2026-12-07 kitsB:原型 .hd__img aspect-ratio 3/4 —— 图区按宽度撑 3:4,内嵌也不会塌(业主「与 HTML 完全一致」)
+  assert.match(scene, /padding-bottom:\s*133\.333%/, '.hd__scene 内嵌时会塌成 0 高');
   const svg = read('pages/publish/images/sample-window.svg');
   assert.match(svg, /<svg[^>]*width="600" height="800"/, 'bindload 要拿到宽高才能按原比例收画框');
   assert.ok(Buffer.byteLength(svg) < 4096, '范例图守住包体预算');
@@ -145,7 +139,8 @@ test('3) 找东西试玩可以点:本机按范例热区判中,命中写回 targe
   assert.equal(page.data.pvDone, false, '点中一个还没玩完');
 });
 
-test('3) 找东西组件按带 found 的 targets 画点、计数,全找到由台面判赢', () => {
+// 2026-12-07 kitsB:原型 KIT.hidden 命中是绿圈 + 「找到了」结果行(api.ok),不弹台面判定屏(业主「与 HTML 完全一致」)
+test('3) 找东西组件按带 found 的 targets 画绿圈、计数,全找到出「找到了」', () => {
   const file = require.resolve('../../pages/playkit/components/playkit-hidden/index.js');
   let def = null;
   const saved = { Component: global.Component, wx: global.wx, Behavior: global.Behavior };
@@ -156,7 +151,8 @@ test('3) 找东西组件按带 found 的 targets 画点、计数,全找到由台
   let begun = 0;
   const stage = { begin() { begun++; }, win(t) { won = t; } };
   const comp = { data: Object.assign({}, def.data, { total: 2, reducedMotion: true, targets: [] }),
-    setData(p) { Object.assign(this.data, p); }, selectComponent: () => stage, _fitFrame() {} };
+    setData(p) { Object.assign(this.data, p); }, selectComponent: () => stage };
+  Object.assign(comp, def.methods, { _fitFrame() {} });
   const obs = def.observers['show, targets'];
   comp.data.targets = [{ id: 'a', label: '钥匙' }, { id: 'b', label: '茶杯' }];
   obs.call(comp, true);
@@ -164,13 +160,16 @@ test('3) 找东西组件按带 found 的 targets 画点、计数,全找到由台
   comp.data.targets = [{ id: 'a', label: '钥匙', found: true, x: 20, y: 20 }, { id: 'b', label: '茶杯' }];
   obs.call(comp, true);
   assert.equal(begun, 1, '命中不重开一局');
-  assert.deepEqual(comp.data.hits, [{ id: 'a', x: 20, y: 20 }]);
+  // 2026-12-08 proto/kitsA:没中的圈按原型 700ms 整圈收走、不再淡出,圈上不带 gone 字段
+  assert.deepEqual(comp.data.rings, [{ id: 'fa', x: 20, y: 20, ok: true }]);
   assert.equal(comp.data.foundCount, 1);
-  assert.equal(won, '');
+  assert.equal(comp.data.gres, null);
   comp.data.targets = [{ id: 'a', label: '钥匙', found: true, x: 20, y: 20 }, { id: 'b', label: '茶杯', found: true, x: 45, y: 65 }];
   obs.call(comp, true);
   assert.equal(comp.data.foundCount, 2);
-  assert.equal(won, '全找到了');
+  assert.equal(comp.data.gres.ok, true);
+  assert.equal(comp.data.gres.t, '找到了');
+  assert.equal(won, '', '不再弹台面判定屏');
 });
 
 test('4) 试玩里「继续故事」玩完才出,是共享 cy-btn primary,紧跟玩法内容', () => {

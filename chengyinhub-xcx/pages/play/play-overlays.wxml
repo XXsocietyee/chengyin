@@ -1,55 +1,25 @@
 <!-- 文档二 L5:角色卡 / 本局成绩 —— 盖在游玩页上的全屏层(原型 A p-char / p-score),不是新页面。
      左上 × 关闭;只读 /api/play/character 与 /api/orient/scoring/session/{id}(+ leaderboard)。 -->
-<view class="pov" wx:if="{{charOv.show}}" catchtouchmove="noop" aria-role="dialog" aria-label="我的角色">
-  <view class="pov__x" style="top:{{chrome.actionTop || 51}}px" bindtap="closeCharOverlay" aria-role="button" aria-label="关闭" hover-class="cy-pressed" hover-stay-time="80"><cy-icon name="close" size="32" /></view>
-  <scroll-view class="pov__sv" scroll-y enhanced show-scrollbar="{{false}}">
-    <block wx:if="{{charOv.state === 'ok'}}">
-      <view class="cc-hero">
-        <view class="cc-art"><view class="cc-fog"></view><view class="cc-fog cc-fog--2"></view></view>
-        <view class="cc-fig"></view>
-        <view class="cc-id"><text class="cc-name">{{charOv.view.name}}</text></view>
-      </view>
-      <view class="cc-sec cc-in" style="--d:1">
-        <view class="cc-h"><text>属性</text></view>
-        <view class="cc-attrs">
-          <image wx:if="{{charOv.view.radar}}" class="cc-radar" src="{{charOv.view.radar}}" mode="aspectFit" />
-          <view class="cc-list">
-            <view class="cc-a" wx:for="{{charOv.view.attrs}}" wx:key="stateKey">
-              <view class="cc-a__top"><text class="cc-a__n">{{item.label}}</text><text class="cc-a__v">{{item.value}}<text class="cc-max">/{{item.max}}</text></text></view>
-              <view class="cc-bar"><view class="cc-bar__f" style="width:{{item.percent}}%"></view></view>
-            </view>
-          </view>
-        </view>
-      </view>
-      <view class="cc-sec cc-in" style="--d:2" wx:if="{{charOv.view.traits.length}}">
-        <view class="cc-h"><text>特质</text></view>
-        <view class="cc-traits">
-          <view class="cc-tr" wx:for="{{charOv.view.traits}}" wx:key="key">
-            <view class="cc-tr__badge"><cy-icon name="star-filled" size="28" /></view>
-            <text class="cc-tr__n">{{item.label}}</text>
-          </view>
-        </view>
-      </view>
-      <view class="cc-sec cc-in" style="--d:3" wx:if="{{total || themeBag.clues.length || charOv.view.momentum || charOv.view.clocks.length}}">
-        <view class="cc-h"><text>进度</text></view>
-        <view class="cc-prog">
-          <view wx:if="{{total}}"><text class="cc-p__k">节点</text><text class="cc-p__v">{{doneCount}}<text class="cc-max">/{{total}}</text></text><view class="cc-bar"><view class="cc-bar__f" style="width:{{total ? doneCount * 100 / total : 0}}%"></view></view></view>
-          <view wx:if="{{themeBag.clues.length}}"><text class="cc-p__k">线索</text><text class="cc-p__v">{{themeBag.clues.length}}</text></view>
-          <view wx:if="{{charOv.view.momentum}}"><text class="cc-p__k">动量</text><text class="cc-p__v">{{charOv.view.momentum.value}}<text class="cc-max">/{{charOv.view.momentum.max}}</text></text><view class="cc-pips"><view class="cc-pip {{pip.on ? 'on' : ''}}" wx:for="{{charOv.view.momentum.pips}}" wx:for-item="pip" wx:key="i"></view></view></view>
-        </view>
-        <view class="cc-clocks" wx:if="{{charOv.view.clocks.length}}">
-          <view class="cc-clock" wx:for="{{charOv.view.clocks}}" wx:key="key">
-            <text class="cc-clock__n">{{item.label}}</text><text class="cc-clock__v">{{item.value}}/{{item.max}}</text>
-            <view class="cc-bar"><view class="cc-bar__f" style="width:{{item.percent}}%"></view></view>
-          </view>
-        </view>
-      </view>
-      <view style="height:88rpx"></view>
-    </block>
-    <view wx:elif="{{charOv.state === 'loading'}}" aria-role="status" aria-label="正在读取角色"><view class="pov-skel pov-skel--hero" style="height:580rpx"></view><cy-skeleton type="list" count="3" /></view>
-    <view wx:else class="pov-empty"><text class="pov-empty__t">角色信息暂时没有读到</text><cy-btn variant="secondary" bindtap="openCharOverlay">重试</cy-btn></view>
-  </scroll-view>
-</view>
+<!-- 我的状态:原型 stats.js charCard = 居中弹窗 pop({k:我的状态, t:名字, extra:.cc, acts:[打开背包, 好的]}),按外观换皮(proto-pop)。
+     雷达 = 前 3 项属性 + 眼力 + 脚程;数值形是一张遮罩,底色取外观主色。 -->
+<proto-pop show="{{charOv.show}}" look="{{lookClass}}" kicker="我的状态" title="{{charOv.state === 'ok' ? charOv.view.pop.title : ''}}" acts="{{charOv.state === 'ok' ? charOv.view.pop.acts : []}}" reduced-motion="{{reducedMotion}}" bind:action="onCharAct" bind:close="closeCharOverlay">
+  <view wx:if="{{charOv.state === 'ok'}}" class="ccp" style="max-height:calc(100vh - {{chrome.contentTop || 100}}px - 440rpx)">
+    <view class="ccp__radar" aria-hidden="true">
+      <image class="ccp__g" src="{{charOv.view.pop.radar.rings}}" aria-hidden="true" />
+      <view class="ccp__v" style="-webkit-mask-image:url('{{charOv.view.pop.radar.val}}');mask-image:url('{{charOv.view.pop.radar.val}}')" aria-hidden="true"></view>
+      <text wx:for="{{charOv.view.pop.radar.labels}}" wx:key="t" class="ccp__l" style="left:{{item.x}}%;top:{{item.y}}%" aria-hidden="true">{{item.t}}</text>
+    </view>
+    <view wx:for="{{charOv.view.pop.bars}}" wx:key="key" class="ccp__row ccp__row--{{item.k}}" aria-label="{{item.n}} {{item.v}}，共 {{item.m}}">
+      <cy-icon wx:if="{{item.k !== 'sta'}}" class="ccp__ci" name="{{item.k === 'hp' ? 'heart-filled' : 'star-filled'}}" size="35" /><view wx:else class="ccp__ic" aria-hidden="true"></view><text class="ccp__n">{{item.n}}</text>
+      <view class="ccp__bar" aria-hidden="true"><view class="ccp__f" style="transform:scaleX({{item.p / 100}})"></view></view>
+      <text class="ccp__b">{{item.v}}<text class="ccp__m"> / {{item.m}}</text></text>
+    </view>
+    <view wx:if="{{charOv.view.pop.facts.length}}" class="ccp__facts"><view wx:for="{{charOv.view.pop.facts}}" wx:key="k" class="ccp__fact"><text class="ccp__fv">{{item.v}}</text><text>{{item.k}}</text></view></view>
+    <view wx:if="{{charOv.view.pop.log.length}}" class="ccp__log"><text wx:for="{{charOv.view.pop.log}}" wx:key="*this" class="ccp__chip">{{item}}</text></view>
+  </view>
+  <view wx:elif="{{charOv.state === 'loading'}}" class="ccp" aria-role="status" aria-label="正在读取状态"><cy-skeleton type="list" count="3" /></view>
+  <view wx:else class="pov-empty"><text class="pov-empty__t">状态暂时没有读到</text><cy-btn variant="secondary" bindtap="openCharOverlay">重试</cy-btn></view>
+</proto-pop>
 
 <view class="pov" wx:if="{{scoreOv.show}}" catchtouchmove="noop" aria-role="dialog" aria-label="本局成绩">
   <view class="pov__x" style="top:{{chrome.actionTop || 51}}px" bindtap="closeScoreOverlay" aria-role="button" aria-label="关闭" hover-class="cy-pressed" hover-stay-time="80"><cy-icon name="close" size="32" /></view>

@@ -22,6 +22,8 @@ public interface TopicRouteSessionMapper {
     List<TopicRouteSession> selectMemberTopicSessions(@Param("memberId") Long memberId,
                                                      @Param("topicId") Long topicId);
     TopicRouteSession selectAccessibleById(@Param("id") Long id, @Param("memberId") Long memberId);
+    /** 只读按主键取局(圣诞卡领取码核验:码里只有局号,店员不是局主);不加锁,不做归属过滤,调用方必须先核签名。 */
+    TopicRouteSession selectById(@Param("id") Long id);
     List<TopicRouteSession> selectByOwners(@Param("scopes") List<TopicRouteSession> scopes);
     int updateStateCas(TopicRouteSession session);
     TopicRouteAction selectActionByAction(@Param("sessionId") Long sessionId, @Param("memberId") Long memberId,

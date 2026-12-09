@@ -29,7 +29,7 @@ test('V3-10/53/11:要整屏的玩法内嵌时只放入口卡,其余玩法真内�
   const coin = kitCard.playKitState({}, { type: 'coinflip' }, true, false)
   // r2-play a1-v3-10-53:入口卡多带类型名与图标(非卡时为空串)
   // l-play 2026-11-10:多两个字段 —— pop(分支剧情的入口卡点开是居中弹窗)、cardIllus(没有配图时入口卡上的插图)
-  assert.deepEqual(coin, { show: false, kit: { type: 'coinflip' }, readyForBase: false, card: false, pop: false, cardLabel: '', cardIcon: '', cardIllus: '' })
+  assert.deepEqual(coin, { show: false, kit: { type: 'coinflip' }, readyForBase: false, card: false, pop: false, cam: false, cardLabel: '', cardIcon: '', cardIllus: '', cardKind: '' })
   for (const type of ['album', 'ballshake', 'reaction', 'countdown']) {
     const s = kitCard.playKitState({}, { type }, true, false)
     assert.equal(s.card, true, type + ' 内嵌时应是入口卡')
@@ -38,7 +38,7 @@ test('V3-10/53/11:要整屏的玩法内嵌时只放入口卡,其余玩法真内�
   // 已经从卡点开的整屏:会话视图刷新不把它收回
   assert.equal(kitCard.playKitState({ card: true, show: true }, { type: 'album' }, true, true).show, true)
   // 作者配了整屏:照旧整屏,不是卡
-  assert.deepEqual(kitCard.playKitState({}, { type: 'album' }, false, false), { show: true, kit: { type: 'album' }, readyForBase: false, card: false, pop: false, cardLabel: '', cardIcon: '', cardIllus: '' })
+  assert.deepEqual(kitCard.playKitState({}, { type: 'album' }, false, false), { show: true, kit: { type: 'album' }, readyForBase: false, card: false, pop: false, cam: false, cardLabel: '', cardIcon: '', cardIllus: '', cardKind: '' })
 })
 
 test('V3-10/53/11:入口卡点开整屏;关整屏只收回到卡,能继续就接着走故事', () => {
@@ -96,13 +96,23 @@ test('V3-10/53:故事流内嵌块不再撑满一屏、不再垫台面底色;滚�
   assert.doesNotMatch(layout[0], /100vh|justify-content:center/)
   const vars = wxss.match(/\.chfull__kit\{ width:100%;[^}]*\}/)[0]
   for (const need of ['--pk-card-h:auto', '--pk-card-h-tall:auto', '--pk-card-bg:transparent']) assert.ok(vars.includes(need), need)
-  for (const kit of ['coinflip', 'shout', 'walk']) {
-    assert.match(read('pages/playkit/components/playkit-' + kit + '/index.wxss'), /background: var\(--pk-card-bg, /, kit + ' 内嵌应透明')
+  // 2026-12-08 kitsB: 原型 .gk--inline —— 抛硬币内嵌是台面那张卡里的内容,根直接透明(不再读 --pk-card-bg)
+  for (const kit of ['coinflip']) {
+    assert.match(read('pages/playkit/components/playkit-' + kit + '/index.wxss'), /\.cf \{[^}]*background: transparent;/, kit + ' 内嵌应透明')
+  }
+  // 2026-12-07 业主:与 HTML 原型一致(kitsC)—— 喊一嗓子 / 计步的根不再自己铺底(整屏由台面铺,内嵌透出故事流)
+  for (const [kit, root] of [['shout', '.sh'], ['walk', '.wk']]) {
+    const css = read('pages/playkit/components/playkit-' + kit + '/index.wxss')
+    const body = css.match(new RegExp('\\' + root + ' \\{([^}]*)\\}'))
+    assert.ok(body, kit + ' 根规则还在')
+    assert.doesNotMatch(body[1], /background/, kit + ' 内嵌应透明')
   }
   const wxml = read('pages/play/index.wxml')
   assert.match(wxml, /class="chfull__kit-anchor" id="\{\{'chapter-kit-' \+ item\.nodeId\}\}"/)
   // r2-play a1-v3-10-53:入口卡换成封面 + 类型 + 名字的横卡
-  assert.match(wxml, /wx:if="\{\{playKit\.card\}\}" class="chfull__kitcard" data-origin="card" catchtap="openKitStart"/)  // 2026-11-10 l-play:入口卡先开玩法开始弹窗(play-stage-pops.openKitStart),弹窗里「开始」再 expandPlayKit
+  // camera-r7b:拍照站在流里只是一行链接(playKit.cam),其余入口卡照旧
+  assert.match(wxml, /wx:if="\{\{playKit\.cam\}\}" class="chfull__game-cue" data-origin="card" catchtap="openKitStart"/)
+  assert.match(wxml, /wx:elif="\{\{playKit\.card\}\}" class="chfull__kitcard" data-origin="card" catchtap="openKitStart"/)  // 2026-11-10 l-play:入口卡先开玩法开始弹窗(play-stage-pops.openKitStart),弹窗里「开始」再 expandPlayKit
   assert.match(read('pages/play/index.js'), /const anchor = 'chapter-kit-' \+ this\._playKitNodeId;/)
 })
 
@@ -120,11 +130,12 @@ test('V3-13/14:雷达收起箭头展开时朝上;雷达底图跟主题外观(202
 })
 
 test('V3-16:背包装载一格一块;没有物品时下面是同一张底的空态', () => {
-  const wxml = read('pages/play/theme-backpack.wxml')
-  assert.match(wxml, /class="tb-slots" wx:if="\{\{themeBag\.capacity > 0 && themeBag\.capacity <= 24\}\}"/)
-  assert.match(wxml, /tbAttr\.slots\(themeBag\.used, themeBag\.capacity\)/)
-  // r2-play a1-v3-16:随身物品一行两格方块,空格是灰方块(至少两行),不再是图标 + 文案的空态卡
-  assert.match(wxml, /class="tb-items"[\s\S]*?wx:for="\{\{tbAttr\.pad\(themeBag\.items\.length\)\}\}"/)
+  // 2026-12-07 cloud-bag:业主「和 HTML 一样」—— 装载一格一块改成原型 .bag2__pips(≤24 格时画),随身物品格是原型一行三格(proto-bag)
+  const wxml = read('pages/playkit/components/proto-bag/index.wxml')
+  // DevTools r7:视图层取不到 {{arr.length}},有无格点改由 JS 算好的 counts.pips
+  assert.match(wxml, /class="pb-pips" wx:if="\{\{counts\.pips\}\}"/)
+  assert.match(read('pages/playkit/components/proto-bag/index.js'), /if \(cap > 0 && cap <= 24\) for \(let i = 0; i < cap; i\+\+\) pips\.push\(i < used\)/)
+  assert.match(wxml, /<view wx:for="\{\{empties\}\}" wx:key="\*this" class="pb-slot"/)
   const wxs = read('pages/play/index.wxml').match(/<wxs module="tbAttr">([\s\S]*?)<\/wxs>/)[1]
   const mod = {}
   new Function('module', wxs)(mod)

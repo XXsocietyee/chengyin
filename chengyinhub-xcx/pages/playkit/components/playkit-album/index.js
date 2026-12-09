@@ -1,13 +1,23 @@
+// cy-playkit-album · 相册(2026-12-07 原型 web/src/world/games.js KIT.album 一比一)
+//
+// 一张照片 + 「n / N」+ 「上一张 / 下一张」;翻到最后一张 0.6s 后「看完了」+ 继续(原型 setTimeout 600 → api.ok)。
+// 原来的玻璃筒相册(cy-album-glass,左右滑翻页)换成按钮翻页:业主规则「按钮,不要滑动」,原型就是两颗按钮。
+// 「看完了」只是这一屏的读数:旧相册只展示和关闭,不结算、不发奖励(R5 只发证据事件 shoot / submit)。
 const modal = require('../../../../utils/modal.js');
 const reducedMotionBehavior = require('../../../../behaviors/reduced-motion.js');
+const gkInline = require('../../utils/gk-inline.js');
+const gkResult = require('../../utils/gk-result.js');
+
+const DONE_MS = 600;   // 原型:翻到最后一张后 600ms 才说「看完了」
+const SEEN_TEXT = '看完了';
 
 Component({
   // qx-u1:侧滑返回读减动效(直接关、不播滑出)
-  behaviors: [reducedMotionBehavior],
+  behaviors: [reducedMotionBehavior, gkInline],
   properties: {
     show: { type: Boolean, value: false, observer(value) {
       this._shownAt = value ? Date.now() : 0;
-      if (value) this.setData({ cur: 0 });
+      if (value) { this._clearSeen(); gkResult.reset(this); this._paint(0); }   // 原型 paint() 开场就跑一遍:第一张也是 alIn 淡入(减弱动态直接在)
     } },
     title: { type: String, value: '相册' },
     images: { type: Array, value: [] },
@@ -24,11 +34,34 @@ Component({
     // '' | 'retry'（重传同一张）| 'review_pending'（查看/重试原资产审核）| 'rejected'（审核未通过，重新选图）| 'reselect'（重新选图）
     uploadFailure: { type: String, value: '' },
   },
-  data: { cur: 0 },
-  lifetimes: { detached() { clearTimeout(this._doneTimer); } },  // L02-158
+  data: { cur: 0, imgIn: true, gres: null, shotOpen: false },
+  lifetimes: { detached() { clearTimeout(this._doneTimer); clearTimeout(this._inTimer); this._clearSeen(); gkResult.clearTimers(this); } },  // L02-158
   methods: {
-    onChange(e) { this.setData({ cur: Number(e.detail.cur) || 0 }); },
-    close() { this.triggerEvent('close'); },
+    _clearSeen() { if (this._seenTimer) { clearTimeout(this._seenTimer); this._seenTimer = null; } },
+    /** 换到第 i 张:先摘掉淡入(回到起点),下一拍装回 —— 过渡把新图带进来 */
+    _paint(i) {
+      clearTimeout(this._inTimer);
+      if (this.data.reducedMotion) { this.setData({ cur: i, imgIn: true }); return; }
+      this.setData({ cur: i, imgIn: false });
+      this._inTimer = setTimeout(() => { this._inTimer = null; this.setData({ imgIn: true }); }, 30);
+    },
+    onPrev() {
+      const n = (this.data.images || []).length;
+      if (n < 2) return;
+      this._paint((this.data.cur + n - 1) % n);
+    },
+    onNext() {
+      const n = (this.data.images || []).length;
+      if (!n) return;
+      const i = (this.data.cur + 1) % n;
+      this._paint(i);
+      // 要交照片才算完成的相册,翻完不说「看完了」(完成由服务端回执)
+      if (i === n - 1 && !this.data.gres && !(this.data.completionEnabled && !this.data.done)) {
+        this._clearSeen();
+        this._seenTimer = setTimeout(() => { this._seenTimer = null; /* 原型 api.ok:看完那一下有一次成功触感 */ gkResult.ok(this, SEEN_TEXT); }, DONE_MS);
+      }
+    },
+    close() { this._clearSeen(); this.triggerEvent('close'); },
     onCta() {
       if (!this.data.completionEnabled || this.data.done) { this.close(); return; }
       if (this.data.uploadFailure === 'review_pending') {
@@ -45,14 +78,14 @@ Component({
     choosePhoto() {
       if (!this.data.completionEnabled || this.data.done) return;
       if (this.data.uploadFailure === 'review_pending') { this.onCta(); return; }
-      // shortcut: 当前入口一次选择一张证据，需要多图相册时扩展现 uploadAll 批量参数。
-      wx.chooseMedia({
-        count: 1, mediaType: ['image'], sourceType: ['camera', 'album'],
-        success: res => {
-          const file = (res.tempFiles || [])[0];
-          if (file && file.tempFilePath) this.triggerEvent('shoot', { tempFilePath: file.tempFilePath, size: file.size });
-        },
-      });
+      // camera-r7b:凭证照片走原型 .pvpop 上半屏取景层(cy-playkit-photocheck),不开整屏系统相机;一次一张,提交后照原路上抛 shoot
+      this.setData({ shotOpen: true });
     },
+    onShotPicked(e) {
+      this.setData({ shotOpen: false });
+      const d = (e && e.detail) || {};
+      if (d.tempFilePath) this.triggerEvent('shoot', { tempFilePath: d.tempFilePath, size: d.size });
+    },
+    onShotClose() { this.setData({ shotOpen: false }); },
   },
 });

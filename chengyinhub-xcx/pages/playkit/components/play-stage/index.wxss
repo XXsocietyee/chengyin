@@ -9,7 +9,11 @@
  * 而且**不报错**。踩过一次,是截图并排看才发现的。
  */
 @import "/pages/playkit/style/play-surface.wxss";
+@import "/pages/playkit/style/cy-back.wxss"; /* proto/nav-r7 左上返回钮 + 同行标题(原型 .gfull .tophd) */
 @import "/pages/playkit/style/play-skins.wxss";
+@import "/pages/playkit/style/gameskin.wxss";
+@import "/pages/playkit/style/gk-looks.wxss";
+@import "/pages/playkit/style/gk-frame.wxss";
 .st {
   /* ★ 内嵌档(契约 §1.5,2026-09-18):四边贴死的整屏台面之外,还有一条「在故事流里」的路。
      它由**故事流那一层的 CSS 变量**切进来,不需要 24 个 kit 各传一个 inline 属性 ——
@@ -42,7 +46,7 @@
 .st--verdict .st__back,
 .st--verdict .st__limit-t,
 .st--verdict .st__limit-n { color: var(--cy-color-play-accent); }
-.skin-qadark:not(.st--verdict) .st__back { color: var(--pk-embed-back, var(--cy-color-play-accent)); }  /* 浅色纸面外观下读外观墨色(look-tokens.wxss),不再是白叉压在浅底上 */
+.skin-qadark:not(.st--verdict):not(.st--look) .st__back { color: var(--pk-embed-back, var(--cy-color-play-accent)); }  /* 浅色纸面外观下读外观墨色(look-tokens.wxss),不再是白叉压在浅底上 */
 .st--verdict .st__limit-bar { background: var(--cy-color-home-upcoming-desc); }
 .st--verdict .st__limit-fill { background: var(--cy-color-play-accent); }
 
@@ -51,18 +55,11 @@
    再摆一个「退出」会让人以为这一下会把整章关掉。由故事流那层给 --pk-back-display:none。 */
 .st__back {
   position: absolute;
-  left: var(--cy-page-x);
   z-index: 12;
   display: var(--pk-back-display, flex);
-  align-items: center;
-  justify-content: center;
-  width: 88rpx;
-  height: 88rpx;
-  border-radius: 50%;
-  background: var(--soft);
-  color: var(--sub);
 }
-.st__press { opacity: .88; }
+/* 样子统一在 cy-back.wxss(.cyb / .cyb--full / .cyb-t);墨色跟玩法外观 --gk-ink,没有就跟宿主外观 --lk-ink */
+.st__back, .st__title { --cyb-ink: var(--gk-ink, var(--lk-ink, #F2F2F0)); --cyb-ink-rgb: var(--gk-ink-rgb, var(--lk-ink-rgb, 242, 242, 240)); } /* ds-ok 回落星尘 */
 
 /* 限时条压在顶上,不进玩法内容区 —— 它是这一局的框,不是这一屏的一部分 */
 .st__limit {
@@ -148,6 +145,29 @@
   background: var(--lk-tex, none);
   mix-blend-mode: var(--lk-tex-blend, normal);
 }
+/* 整屏时外观世界垫在后面(2026-12-08 kitsB,原型 gameskin.css 215–221:玩法整屏打开后故事层淡出,只剩外观世界 + .gfull 一层色)。
+   图是玩家页烘好的那张静帧(与故事流 .chfull 背景同一张、同样拉满);色按外观逐值照原型。不动布局,不加关键帧。 */
+.st__world { display: var(--pk-world-display, block); position: absolute; left: 0; right: 0; top: 0; bottom: 0; z-index: 0; pointer-events: none; overflow: hidden; }
+.st__world-img { position: absolute; left: 0; right: 0; top: 0; bottom: 0; background-position: center; background-size: 100% 100%; background-repeat: no-repeat; }
+.st__world-tint { position: absolute; left: 0; right: 0; top: 0; bottom: 0; background: rgba(6, 7, 12, .38); }   /* ds-ok 原型 [data-look=stardust] .gfull */
+.gk-look--paper .st__world-tint { background: var(--gk-card); opacity: .88; }                                      /* 原型 color-mix(--gk-card 88%, transparent) */
+.gk-look--survival .st__world-tint { background: linear-gradient(rgba(4, 8, 16, 0) 0%, rgba(4, 8, 16, .28) 60%, rgba(4, 8, 16, .4)); }   /* ds-ok 原型 [data-look=survival] .gfull */
+.gk-look--survival.gk-pal--white .st__world-tint { background: linear-gradient(rgba(244, 242, 236, 0), rgba(244, 242, 236, .35)); }      /* ds-ok 原型 survival·white */
+.gk-look--cyber .st__world-tint { background: rgba(6, 10, 22, .5); }                                              /* ds-ok 原型 [data-look=cyber] .gfull */
+.gk-look--cyber .st__world-img { filter: blur(6px) saturate(1.2); }                                               /* 原型 backdrop-filter:blur(6px) saturate(1.2):后面只有这张图,直接糊它 */
+/* 整屏入场(原型 games.css .gfull → .gfull.on):淡入 .45s,1.04 缩回 1 用 .55s cubic-bezier(.2,.8,.2,1)。
+   只在入场那两秒挂着(fullIn 与 peOn 同收),之后根上不留 transform;减弱动态不挂。 */
+/* 注入点(kitsB 拍照审核):原型的拍照站不是 .gfull,是盖在故事上的 .pvpop(遮罩淡入 + 取景卡弹簧掉下来);
+   宿主给 --pk-fullin-o:1 / --pk-fullin-t:none 就不走整屏这条淡入缩回。缺省值 = 逐字原样。 */
+.st--fullin { opacity: var(--pk-fullin-o, var(--pe-go, 1)); transform: var(--pk-fullin-t, scale(calc(1.04 - var(--pe-go, 1) * .04))); transition: opacity .45s ease, transform .55s cubic-bezier(.2, .8, .2, 1); }
+/* 整屏顶栏(原型 .tophd):返回钮墨色 8% 底 + 14px 糊,右边 14.5px/700 的玩法名;右上角 32px 种类角标(原型 .gk--full 里的 .gk__ic,顶 104 / 右 22)。
+   返回钮保持 88rpx(触控下限,原型 44px)。只在认出外观时换底色(.st--look),老主题照旧。 */
+.st__title { position: absolute; z-index: 12; display: var(--pk-back-display, block); }
+.st--verdict .st__title, .st--verdict .st__fullic { display: none; }
+.gk-badge.st__fullic { position: absolute; right: 42rpx; z-index: 12; width: 62rpx; height: 62rpx; display: var(--pk-back-display, flex); pointer-events: none; } /* ds-ok 原型 .gk__ic 32px / 右 22px */
+.st__fullic .gk-badge__i { width: 31rpx; height: 31rpx; } /* ds-ok 原型 16px */
+/* 判定那一下的点阵波(原型 .dwave):铺满整张卡 / 整屏,不接触摸;只在那一秒存在 */
+.st__wave { position: absolute; left: 0; top: 0; width: 100%; height: 100%; z-index: 6; pointer-events: none; border-radius: inherit; }
 .st__head {
   position: absolute;
   left: calc(var(--cy-page-x) + 88rpx + var(--cy-space-3)); /* ds-ok 88rpx = 返回钮宽 */
@@ -161,6 +181,7 @@
   min-width: 0;
 }
 .st__head-k { display: flex; align-items: baseline; gap: var(--cy-space-2); min-width: 0; }
+.st__head-k .gk-badge { align-self: center; } /* 2026-12-07 种类角标(style/gameskin.wxss)与站名同一行 */
 .st__head-s, .st__head-c, .st__head-l { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .st__head-s { flex: none; max-width: 100%; font-size: var(--cy-type-caption); font-weight: 700; color: var(--ink); letter-spacing: .02em; }
 .st__head-c { flex: 1; min-width: 0; font-size: var(--cy-type-caption); color: var(--sub); }

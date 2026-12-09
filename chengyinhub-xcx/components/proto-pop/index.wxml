@@ -1,0 +1,15 @@
+<wxs module="mo" src="./morph.wxs" />
+<wxs module="press" src="../../utils/wxs/press.wxs" />
+<view wx:if="{{_on}}" id="ppMask" class="ppw pp-mask ppw--{{_kind}} lk--{{_kind}} pal--{{_pal}} {{_in ? 'is-on' : ''}} {{reducedMotion ? 'is-rm' : ''}}" bindtap="onMask" catchtouchmove="noop" catchtouchstart="{{press.down}}" catchtouchend="{{press.up}}" catchtouchcancel="{{press.up}}" data-press-sel=".pp__go, .pp__x" data-press-origin="1" data-press-rm="{{reducedMotion}}" data-press-look="{{look}}" hover-class="none" aria-role="dialog" aria-label="{{title || kicker}}">
+  <view class="pp pp--{{_kind}} {{list ? 'pp--list' : ''}}" change:cmd="{{mo.popCmd}}" cmd="{{_cmd}}" data-rm="{{reducedMotion}}" style="{{_tear ? '--tear:' + _tear : ''}}">
+    <view wx:if="{{closable}}" class="pp__x" catchtap="onX" aria-role="button" aria-label="关闭" hover-class="pp__x--on" hover-stay-time="80"><cy-icon name="close" size="31" /></view>
+    <text wx:if="{{kicker}}" class="pp__k">{{kicker}}</text>
+    <text wx:if="{{title}}" class="pp__t">{{title}}</text>
+    <text wx:if="{{body}}" class="pp__b">{{body}}</text>
+    <slot />
+    <view wx:if="{{acts[0]}}" class="pp__acts">
+      <view wx:for="{{acts}}" wx:key="text" class="pp__go {{item.ghost ? 'pp__go--ghost' : 'pp__go--pri'}} {{item.disabled ? 'is-off' : ''}}" data-i="{{index}}" data-press-off="{{item.disabled}}" catchtap="onAct" style="{{_rough[index] ? 'clip-path:' + _rough[index] + ';-webkit-clip-path:' + _rough[index] : ''}}" aria-role="button" aria-label="{{item.text}}{{item.note ? '，' + item.note : ''}}" aria-disabled="{{item.disabled}}" hover-class="{{item.disabled ? 'none' : 'pp__go--on'}}" hover-stay-time="80"><text class="pp__go-t">{{item.text}}</text><text wx:if="{{item.note}}" class="pp__go-n">{{item.note}}</text></view>
+    </view>
+  </view>
+</view>
+<cy-back-guard show="{{show}}" bind:back="onBack" />

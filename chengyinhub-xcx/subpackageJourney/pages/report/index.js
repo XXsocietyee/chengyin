@@ -115,7 +115,9 @@ Page({
     if (r.runId) q.push('runId=' + r.runId);
     if (this._topicName) q.push('topicName=' + encodeURIComponent(this._topicName));
     if (finished) q.push('handed=1');
-    wx.navigateTo({ url: '/subpackageJourney/pages/settle/index?' + q.join('&') });
+    if (this._navigating) return;   // audit AU-B6:连点「去结算」只开一页
+    this._navigating = true;
+    wx.navigateTo({ url: '/subpackageJourney/pages/settle/index?' + q.join('&'), complete: () => { this._navigating = false; } });
   },
 
   openMemory() { this.setData({ memoryOpen: true }); this.loadMemory(); },

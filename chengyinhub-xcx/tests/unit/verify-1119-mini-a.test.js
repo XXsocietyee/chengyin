@@ -315,8 +315,7 @@ test('PG-062/PG-086/PG-092:设置页删未绑定函数;编号不上屏;协议页
 });
 
 test('PG-072..PG-094:文案、编号与私人页转发收口', () => {
-  // 1121 N1:问候改由 utils/index/home-greeting.js 判默认昵称(见 home-player-first-1121.test.js)
-  assert.match(read('pages/index/index.wxml'), /<text class="v3-hero-hi">\{\{heroGreeting\}\}<\/text>/);
+  assert.doesNotMatch(read('pages/index/index.wxml'), /旅人|城瘾用户/); // 2026-12-08 首页改版撤掉问候,只防写死称呼回来
   assert.match(read('pages/play/merchant/index.wxml'), /预计等待（分）/);
   assert.doesNotMatch(read('pages/topic/merchantinfo/merchantinfo.js'), /中\.\.\.'/);
   assert.equal(require('../../subpackageRoam/utils/official-route.js').distanceText(2), '2 公里');

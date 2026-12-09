@@ -1,0 +1,134 @@
+/* cy-tabs 行进指示条(2026-12-05,liquid-rebound 原型 §4)
+ *
+ * 一根细条 .cy-tabs__ind 由两个弹簧驱动:前沿(朝行进方向的那条边)走标准档 k400 c30,
+ * 后沿走柔和档 k260 c26 —— 路上被拉长,到站收拢。只写 transform:translateX(左沿) scaleX(宽 / 基准宽),
+ * 不碰 width,不经逻辑层 setData,逐帧用 ownerInstance.requestAnimationFrame。
+ *
+ * 落位方式(data-mode):
+ *   center  条宽固定(CSS 里的基准宽),中心对准选中项的文字(data-anchor)
+ *   full    条撑满选中项(wide 档)
+ * 首次落位不做动画;量不到尺寸(组件还藏着)就下一帧再量,最多 MAX_TRIES 帧。
+ * 落位成功才给宿主挂 cy-tabs--travel-on,CSS 才收起原来那套每项各自的伪元素指示条 ——
+ * 量不到 / 不支持时原样回退到旧的交叉淡入,不会一根指示条都没有。
+ * 减少动态效果(data-rm):直接到位,150ms 淡入,没有位移、没有伸缩。
+ * WXS 是 ES5 子集:只用 var / function。 */
+
+var spring = require('../../../utils/wxs/spring.wxs');
+
+var MAX_TRIES = 30;
+var EPS = 0.25; /* px */
+
+function now() {
+  if (typeof getDate === 'function') return getDate().getTime();
+  return 0;
+}
+
+function rectOf(owner, sel) {
+  var el = owner.selectComponent(sel);
+  if (!el) return null;
+  var r = el.getBoundingClientRect();
+  if (!r || !(r.width > 0)) return null;
+  return r;
+}
+
+function transformOf(st) {
+  var w = st.R.x - st.L.x;
+  if (w < 0.01) w = 0.01;
+  return 'translateX(' + st.L.x.toFixed(2) + 'px) scaleX(' + (w / st.base).toFixed(4) + ')';
+}
+
+function render(ind, st) {
+  ind.setStyle({ transform: transformOf(st), opacity: 1 });
+}
+
+function targetEdges(owner, ds, st) {
+  var host = rectOf(owner, ds.host);
+  var item = rectOf(owner, '.cy-tabs__item--on');
+  if (!host || !item) return null;
+  if (ds.mode === 'full') return [item.left - host.left, item.right - host.left];
+  var anchor = (ds.anchor && rectOf(owner, '.cy-tabs__item--on ' + ds.anchor)) || item;
+  var c = anchor.left + anchor.width / 2 - host.left;
+  return [c - st.base / 2, c + st.base / 2];
+}
+
+function tick(owner, ind, st) {
+  if (!st.running) return;
+  var t = now();
+  var dt = st.last && t ? (t - st.last) / 1000 : 1 / 60;
+  if (!(dt > 0)) dt = 1 / 60;
+  if (dt > 1 / 30) dt = 1 / 30;
+  st.last = t;
+  spring.step(st.L, st.pL, dt);
+  spring.step(st.R, st.pR, dt);
+  if (spring.settled(st.L, EPS) && spring.settled(st.R, EPS)) {
+    st.L.x = st.L.target; st.L.v = 0;
+    st.R.x = st.R.target; st.R.v = 0;
+    st.running = false;
+  }
+  render(ind, st);
+  if (st.running) owner.requestAnimationFrame(function () { tick(owner, ind, st); });
+}
+
+function place(owner, ind, st, tries) {
+  var ds = ind.getDataset();
+  if (!st.base) {
+    ind.setStyle({ transform: 'none' });
+    var own = ind.getBoundingClientRect();
+    if (own && own.width > 0) st.base = own.width;
+  }
+  var e = st.base ? targetEdges(owner, ds, st) : null;
+  if (!e) {
+    if (tries < MAX_TRIES) owner.requestAnimationFrame(function () { place(owner, ind, st, tries + 1); });
+    return;
+  }
+  var reduced = ds.rm === true || ds.rm === 'true';
+  if (!st.placed || reduced) {
+    st.L = { x: e[0], v: 0, target: e[0] };
+    st.R = { x: e[1], v: 0, target: e[1] };
+    st.running = false;
+    if (reduced && st.placed) {
+      /* 减少动态效果:不走位、不伸缩,原地换到新位置后 150ms 淡入(setStyle 每次整组覆盖,所以每次都给全) */
+      var tf = transformOf(st);
+      ind.setStyle({ transform: tf, opacity: 0, transition: 'none' });
+      owner.requestAnimationFrame(function () {
+        ind.setStyle({ transform: tf, opacity: 1, transition: 'opacity 150ms linear' });
+      });
+    } else {
+      render(ind, st);
+    }
+    if (!st.placed) {
+      st.placed = true;
+      var root = owner.selectComponent(ds.root);
+      if (root) root.addClass('cy-tabs--travel-on');
+    }
+    return;
+  }
+  /* 行进方向上的那条边领跑(标准档),另一条边跟随(柔和档) */
+  var right = e[0] > st.L.x;
+  st.pR = right ? spring.STANDARD : spring.SOFT;
+  st.pL = right ? spring.SOFT : spring.STANDARD;
+  st.L.target = e[0];
+  st.R.target = e[1];
+  if (!st.running) {
+    st.running = true;
+    st.last = 0;
+    owner.requestAnimationFrame(function () { tick(owner, ind, st); });
+  }
+}
+
+/* change:sig 观察者:选中项 / tab 数量变化时触发。等一帧再量 —— 选中类和观察者同一轮更新,先后不保证 */
+function onChange(newVal, oldVal, owner, ind) {
+  if (!ind || !owner) return;
+  var st = ind.getState();
+  if (st.gen === undefined) st.gen = 0;
+  st.gen += 1;
+  var gen = st.gen;
+  owner.requestAnimationFrame(function () {
+    if (gen !== st.gen) return;
+    place(owner, ind, st, 0);
+  });
+}
+
+module.exports = {
+  onChange: onChange,
+};

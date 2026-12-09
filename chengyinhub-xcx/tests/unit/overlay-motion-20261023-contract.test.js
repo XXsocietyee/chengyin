@@ -60,7 +60,9 @@ test('① cy-sheet 档位判定:fixed / full 直接定档,贴内容的按面板�
       setData(p) { Object.assign(this.data, p) },
       createSelectorQuery() { return { select() { return { boundingClientRect(cb) { return { exec() { cb({ height: rectH }) } } } } } } },
     })
-    assert.deepEqual(vm._enterData(), { _lv: '', _measuring: true })
+    // 2026-12-05 sheet-spring:_enterData 同一次 setData 里还带弹簧进场的起点(_springIn / _springCmd),这里只比档位两项
+    const lvOf = (d) => ({ _lv: d._lv, _measuring: d._measuring })
+    assert.deepEqual(lvOf(vm._enterData()), { _lv: '', _measuring: true })
     for (const [h, lv, out] of [[200, 'peek', 200], [470, 'half', 250], [600, 'full', 280]]) {
       rectH = h; vm.data._measuring = true; vm._afterEnter()
       assert.equal(vm.data._lv, lv, `${h}px / 800px 应落 ${lv}`)
@@ -68,9 +70,9 @@ test('① cy-sheet 档位判定:fixed / full 直接定档,贴内容的按面板�
       assert.equal(vm.data._measuring, false)
     }
     vm.data.fixed = 'peek'
-    assert.deepEqual(vm._enterData(), { _lv: 'peek', _measuring: false })
+    assert.deepEqual(lvOf(vm._enterData()), { _lv: 'peek', _measuring: false })
     vm.data.fixed = ''; vm.data.variant = 'full'
-    assert.deepEqual(vm._enterData(), { _lv: 'full', _measuring: false })
+    assert.deepEqual(lvOf(vm._enterData()), { _lv: 'full', _measuring: false })
   } finally {
     Object.assign(global, prev)
   }
@@ -250,7 +252,8 @@ test('④ 收尾:漫游主题半屏 / 附近的人 / 模板编辑器 / 游玩工
 
   const play = read('pages/play/index.js')
   assert.match(play, /closeSessionTools\(\) \{ this\._toolsClose\(\); \}/)
-  assert.match(play, /_toolsClose\(\) \{[\s\S]*?\}, 140\);/, '140 = --cy-motion-fast')
+  // xfer-20261207 POP:业主「与 HTML 一模一样」—— 角菜单换成原型 openTools 底部卡 <tools-sheet>,行原样插在卡里,锚点跟着换;收起等卡收回 ⋯ 再卸载(原型 sheet close 380ms 后移除)
+  assert.match(play, /_toolsClose\(\) \{[\s\S]*?\}, 380\);/, '380 = 原型 sheet 关闭后移除')
   assert.match(strip(read('pages/play/index.wxss')), /\.tools--corner\.is-out\{ animation:none; opacity:0; transition:opacity var\(--cy-motion-fast\)/)
 })
 

@@ -1,0 +1,161 @@
+// 2026-12-08 首页圣诞内容与图案(屏外画一次导出成图)
+const config = require('../config.js');
+
+const XMAS_BASE = config.baseImgUrl + 'home-banners/xmas/';
+const OSS = 'https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/xfer-20261207/xmas/img/';
+
+const XMAS_FROM = '2026-12-20';
+const XMAS_TO = '2026-12-26';
+
+function ymd(d) {
+  const p = (n) => (n < 10 ? '0' : '') + n;
+  return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate());
+}
+
+function isXmasOn(now, envVersion) {
+  if (envVersion && envVersion !== 'release') return true;
+  const day = ymd(now || new Date());
+  return day >= XMAS_FROM && day <= XMAS_TO;
+}
+
+const CLIPS = [1, 2, 3, 4].map((n) => ({ src: XMAS_BASE + 'v' + n + '.mp4', poster: XMAS_BASE + 'p' + n + '.jpg' }));
+// 开屏四页 = 城瘾广告(地铁 / 城市路线 / 拼贴 / 闪星字标),全年每天首次打开播;圣诞街景只在首屏轮播
+const ADS_BASE = config.baseImgUrl + 'home-banners/ads/';
+const ADS = [1, 2, 3, 4].map((n) => ({ src: ADS_BASE + 'a' + n + '.mp4', poster: ADS_BASE + 'a' + n + '.jpg' }));
+
+const CITIES = [
+  ['sh', '上海', 18, '梧桐小马路到外滩江边，大树小店一路收集', '16:00 出发，蓝调时刻亮灯'],
+  ['hk', '香港', 22, '冬日小镇三区连灯，维港边一路收集大树', '17:00 出发，18:00 亮灯后看光影秀'],
+  ['mo', '澳门', 17, '葡式前地看童话树，路氹度假村比巨树', '17:00 出发，前地亮灯后转路氹'],
+  ['hrb', '哈尔滨', 5, '中央大街面包石路上，老建筑穹顶配圣诞灯', '15:30 出发，16:30 天黑亮灯'],
+  ['bj', '北京', 15, '王府井酒店大堂到三里屯礼盒楼，红墙城里找树', '16:30 出发，17:30 老建筑亮灯'],
+  ['sz', '深圳', 9, '后海、福田、宝安三片商圈，海风里找大树', '17:00 出发，天黑亮灯后逛'],
+  ['gz', '广州', 10, '天河路音乐盒到珠江边灯光节，再去沙面老街', '17:00 出发，18:30 灯光节开场'],
+  ['cd', '成都', 5, '东大街两棵星愿树，到建设路的 18 米星光树', '17:00 出发，18:30 亮灯'],
+  ['qd', '青岛', 10, '红瓦老城老建筑到海边灯塔，带着海风找树', '15:30 出发，17:00 灯塔边点灯'],
+  ['tj', '天津', 8, '老建筑、洋楼和海河，树少但夜景足', '16:30 出发，海河边看亮灯'],
+  ['xa', '西安', 10, '城墙根下，老街配圣诞树', '16:30 出发，17:40 天黑亮灯后'],
+].map((c, i) => ({ id: c[0], name: c[1], trees: c[2], blurb: c[3], best: c[4], cover: OSS + c[0] + '-bg-1.jpg', no: i + 1 }));
+
+const TREE_TOTAL = CITIES.reduce((s, c) => s + c.trees, 0);
+
+function snowFlakes(n) {
+  const out = [];
+  for (let i = 0; i < n; i++) {
+    out.push({ x: (i * 37) % 100, d: 6 + (i * 7) % 9, s: 4 + (i * 5) % 8, dl: -((i * 13) % 12), o: (35 + (i % 5) * 12) / 100 });
+  }
+  return out;
+}
+
+
+function drawKnit(ctx, w, h) {
+  const S = 6;
+  ctx.fillStyle = '#5E0A10'; /* ds-ok */
+  ctx.fillRect(0, 0, w, h);
+  const RED = ['#B3141D', '#B8161F', '#AD121B', '#BB1921']; /* ds-ok */
+  const MOT = {
+    flake: ['...x...', '.x.x.x.', '..xxx..', 'xxxxxxx', '..xxx..', '.x.x.x.', '...x...'],
+    deer: ['x.x....', '.x.....', '.xxxxx.', '..xxxx.', '..x..x.', '..x..x.'],
+    tree: ['...x...', '..xxx..', '.xxxxx.', '..xxx..', '.xxxxx.', 'xxxxxxx', '...x...'],
+  };
+  const cols = Math.ceil(w / S) + 1;
+  const rows = Math.ceil(h / S) + 1;
+  const on = {};
+  const band = (r0, m, gap, off) => {
+    for (let c0 = off; c0 < cols; c0 += gap) {
+      MOT[m].forEach((row, r) => row.split('').forEach((ch, c) => { if (ch === 'x') on[(r0 + r) + ':' + (c0 + c)] = 1; }));
+    }
+  };
+  const rule = (r) => { for (let c = 0; c < cols; c += 2) on[r + ':' + c] = 1; };
+  const top = Math.round(rows * 0.2);
+  const bot = Math.round(rows * 0.78);
+  rule(top); band(top + 2, 'flake', 10, 1); rule(top + 10); band(top + 13, 'deer', 9, 2); rule(top + 20);
+  rule(bot); band(bot + 2, 'tree', 10, 3); rule(bot + 10);
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < cols; c++) {
+      const cream = on[r + ':' + c];
+      const base = cream ? '#EFE4CF' : RED[(r * 7 + c * 3) % 4]; /* ds-ok */
+      const hi = cream ? '#FFF8EA' : '#D23A40'; /* ds-ok */
+      [[-0.45, 0.3], [0.45, 0.7]].forEach((lr) => {
+        const cx = c * S + S * lr[1];
+        const cy = r * S + S * 0.55;
+        const g = ctx.createLinearGradient(cx, r * S, cx, r * S + S * 1.1);
+        g.addColorStop(0, hi); g.addColorStop(0.55, base); g.addColorStop(1, '#4A070C'); /* ds-ok */
+        ctx.fillStyle = g;
+        ctx.beginPath(); ctx.ellipse(cx, cy, S * 0.27, S * 0.62, lr[0], 0, Math.PI * 2); ctx.fill();
+      });
+    }
+  }
+}
+
+const PAC_W = 96;
+const PAC_H = 112;
+const PAC_ROWS = [];
+for (let r = 0; r < 8; r++) {
+  const n = 2 + r * 2; const xs = [];
+  for (let i = 0; i < n; i++) xs.push(Math.round(PAC_W / 2 + (i - (n - 1) / 2) * 5));
+  PAC_ROWS.push({ y: 22 + r * 10, xs });
+}
+const PAC_PATH = [];
+PAC_ROWS.forEach((rw, r) => (r % 2 ? rw.xs.slice().reverse() : rw.xs).forEach((x) => PAC_PATH.push([x, rw.y, r % 2 ? -1 : 1])));
+const PAC_STEPS = PAC_PATH.length + 10;
+const pctX = (v) => (v / PAC_W * 100).toFixed(3) + '%';
+const pctY = (v) => (v / PAC_H * 100).toFixed(3) + '%';
+const PAC_DOTS = PAC_PATH.map((p, i) => {
+  const big = i % 9 === 4; const k = big ? 1 : 0; const z = big ? 3 : 2;
+  return { big, s: 'left:' + pctX(p[0] - k) + ';top:' + pctY(p[1] - k) + ';width:' + pctX(z) + ';height:' + pctY(z) + ';' };
+});
+const PAC_SPRITE = [
+  ['..xxx..', '.xxxxx.', 'xxxx...', 'xxx....', 'xxxx...', '.xxxxx.', '..xxx..'],
+  ['..xxx..', '.xxxxx.', 'xxxxxxx', 'xxxxxxx', 'xxxxxxx', '.xxxxx.', '..xxx..'],
+];
+function drawPacBase(ctx, s) {
+  const px = (x, y, w, h, col) => { ctx.fillStyle = col; ctx.fillRect(x * s, y * s, w * s, h * s); };
+  px(0, 0, PAC_W, PAC_H, '#000'); /* ds-ok */
+  PAC_ROWS.forEach((rw, r) => { if (r % 2 === 1) px(rw.xs[0] - 3, rw.y + 5, rw.xs[rw.xs.length - 1] - rw.xs[0] + 7, 1, '#1FA34A'); }); /* ds-ok */
+  px(PAC_W / 2 - 1, 102, 3, 6, '#1FA34A'); /* ds-ok */
+  [[0, -2], [-1, -1], [0, -1], [1, -1], [-2, 0], [-1, 0], [0, 0], [1, 0], [2, 0], [-1, 1], [1, 1]].forEach((q) => px(PAC_W / 2 + q[0], 12 + q[1], 1, 1, '#FFD23F')); /* ds-ok */
+}
+function drawPacSprite(ctx, s, mouth, ox, oy) {
+  ctx.fillStyle = '#FFE600'; /* ds-ok */
+  PAC_SPRITE[mouth].forEach((row, r) => row.split('').forEach((ch, k) => { if (ch === 'x') ctx.fillRect(ox + k * s, oy + r * s, s, s); }));
+}
+function pacStyle(step) {
+  const p = PAC_PATH[step];
+  if (!p) return '';
+  return 'left:' + pctX(p[0] - 3) + ';top:' + pctY(p[1] - 3) + ';width:' + pctX(7) + ';height:' + pctY(7) + ';' + (p[2] < 0 ? 'transform:scaleX(-1);' : '');
+}
+
+const DOT_COLORS = ['#1E6BFF', '#FF6A1F', '#FFD23F', '#F6A6C8', '#0E8A3A', '#FFFFFF', '#A8CCF0']; /* ds-ok */
+function confettiDots(pts, w, h) {
+  return pts.map((p) => {
+    const d = w / 35 + Math.random() * (w / 55);
+    const sx = Math.random() * w; const sy = Math.random() * h;
+    return 'left:' + (p[0] - d / 2).toFixed(1) + 'px;top:' + (p[1] - d / 2).toFixed(1) + 'px;width:' + d.toFixed(1) + 'px;height:' + d.toFixed(1)
+      + 'px;background:' + DOT_COLORS[(Math.random() * DOT_COLORS.length) | 0] + ';--dx:' + (sx - p[0]).toFixed(1) + 'px;--dy:' + (sy - p[1]).toFixed(1)
+      + 'px;transition-delay:' + (Math.random() * 0.35).toFixed(2) + 's;';
+  });
+}
+
+function sampleText(ctx, w, h, lines, step) {
+  ctx.clearRect(0, 0, w, h);
+  ctx.fillStyle = '#000'; /* ds-ok */
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.font = '900 ' + Math.round(h * 0.38) + 'px sans-serif';
+  lines.forEach((t, i) => ctx.fillText(t, w / 2, h * (0.29 + i * 0.42)));
+  const data = ctx.getImageData(0, 0, w, h).data;
+  const pts = [];
+  for (let y = 0; y < h; y += step) {
+    for (let x = 0; x < w; x += step) {
+      if (data[(y * w + x) * 4 + 3] > 128) pts.push([x, y]);
+    }
+  }
+  ctx.clearRect(0, 0, w, h);
+  return pts;
+}
+
+module.exports = {
+  isXmasOn, CLIPS, ADS, CITIES, TREE_TOTAL, snowFlakes, drawKnit, sampleText, confettiDots,
+  PAC_W, PAC_H, PAC_DOTS, PAC_STEPS, drawPacBase, drawPacSprite, pacStyle, XMAS_FROM, XMAS_TO,
+};

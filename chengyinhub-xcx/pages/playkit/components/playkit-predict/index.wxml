@@ -1,58 +1,40 @@
-<!-- 竞猜是**转盘**:选项排在一个圆柱面上慢慢转过来,不是竖排列表。
-     押完不当场出结果 —— 到点由商家公布,所以这一屏没有判定屏。 -->
-<cy-play-stage id="cy-play-stage" skin="predict" show="{{show}}" back-label="退出" bind:back="onClose">
-  <view class="pd {{reducedMotion ? 'pd--reduced' : ''}}">
-    <view class="pd__q pe pe--blur">{{question}}</view>
+<!-- cy-playkit-predict · 预测(2026-12-07 原型 web/src/world/games.js KIT.predict + stop.js optionList 一比一:
+     眉题 + 题目(整屏把选项顶到底)+ 一列带圆点的选项 + 「就选它」;押定之后绿勾 + 「已记下你的预测 · 揭晓时间」+ 继续。
+     原型押定之后选项不变淡、「就选它」也不撤(api.ok 只往卡尾加结果块),这里照样留着,只是不再接点按)。
+     押完不当场判对错:答案事后由商家给,揭晓 / 作废由服务端回执带来,写成安静的一行。 -->
+<cy-play-stage id="cy-play-stage" skin="none" show="{{show}}" back-label="退出" bind:back="onClose">
+  <view class="{{reducedMotion ? 'pk--reduced' : ''}} gk {{gkInl ? 'gk--inl' : ''}} pd {{reducedMotion ? 'gk--reduced' : ''}} {{optIn}}">
+    <view class="gk__ic gk-badge gk-badge--play {{committed || revealKind ? 'gk-badge--done' : ''}}" aria-hidden="true"><view class="gk-badge__i"></view></view>
+    <view class="gk__k">预测</view>
+    <view class="gk__t">{{question}}</view>
 
-    <view class="pd__ring pe pe--up">
-      <view class="pd__inner">
-        <!-- 一张卡 = 一个 0×0 的支架 + 若干竖条。支架只管「转到哪个角度、放多大」,
-             竖条各自贴在圆柱面上拼出弯曲的卡面。
-             每条里放一份**整张卡**的拷贝,只往左错开自己那一格再裁掉多余的 ——
-             这样文字是连续流过整张卡的,不会被切成十段各自排版。 -->
-        <view class="pd__card {{item.sel ? 'is-sel' : ''}}" wx:for="{{cards}}" wx:key="key"
-              data-i="{{index}}" bindtap="onPick" style="{{wraps[index]}}"
-              aria-role="button" aria-label="选 {{item.label}}"
-              hover-class="pd__card--press" hover-stay-time="60">
-          <view class="pd__sl" wx:for="{{slices}}" wx:for-item="sl" wx:key="i" style="{{sl.box}}">
-            <view class="pd__fc" style="{{sl.face}}">
-              <view class="pd__k">{{item.key}}</view>
-              <view class="pd__l">{{item.label}}</view>
-              <view class="pd__m">{{item.meta}}</view>
-              <view class="pd__edge"></view>
-            </view>
-          </view>
-        </view>
-      </view>
-      <!-- 押定的火漆印:歪着砸下去、压扁、回弹(原型 .pvseal + sealdrop)。
-           正着盖看着像个标签,歪的才像章;淡入的印章像贴纸。
-           第十二轮 k7 N1:印盖在转盘正中那张上(选定时转盘已把选中的那张摆正、停住),不再钉在屏幕右上角压到别的卡和题目 -->
-      <view class="pd__seal" wx:if="{{committed}}" aria-hidden="true">
-        <view class="pd__seal-wax"></view>
-        <view class="pd__seal-rim"></view>
-        <view class="pd__seal-ch">选</view>
+    <view class="opts {{gkAns}}" wx:if="{{!(closed && !myOptionKey) && !skipped}}">
+      <view class="opt {{item.cls}}" wx:for="{{cards}}" wx:key="key" data-i="{{index}}" bindtap="onPick"
+            aria-role="button" aria-label="{{item.label}}" aria-selected="{{item.sel}}"
+            hover-class="opt--press" hover-stay-time="60">
+        <view class="opt__i {{popI === index ? 'pd__i--pop' : ''}}" aria-hidden="true"></view>
+        <view class="pd__l">{{item.label}}<text class="pd__m" wx:if="{{item.meta}}">{{item.meta}}</text></view>
       </view>
     </view>
 
-  </view>
+    <!-- R11 g1 F1:这一轮已关且没选 ⇒ 一行说明 + 「不选，继续」,不让路线停在这里 -->
+    <view class="sub c" wx:if="{{closed && !myOptionKey && !skipped}}">今天这一轮已经截止</view>
+    <view class="acts" wx:if="{{closed && !myOptionKey && !skipped}}">
+      <view class="sbtn2 pri {{skipping ? 'sbtn2--off' : ''}}" bindtap="onCommit"
+            aria-role="button" aria-label="不选，继续" hover-class="sbtn2--press" hover-stay-time="80">不选，继续</view>
+    </view>
+    <!-- 第十一轮 g4:已经「不选，继续」过 ⇒ 不再出「就选它」,继续由外面的故事流走。
+         押定之后原型的「就选它」还在(结果块排在它下面),这里留着但不再接点按;商家揭晓 / 作废之后这一轮已经结束,才撤掉 -->
+    <view class="acts" wx:elif="{{!skipped && !(committed && revealKind && revealKind !== 'wait')}}">
+      <view class="sbtn2 pri {{picked < 0 ? 'sbtn2--off' : ''}}" bindtap="onCommit"
+            aria-role="button" aria-label="就选它" aria-disabled="{{picked < 0 || committed}}" hover-class="{{committed ? 'none' : 'sbtn2--press'}}" hover-stay-time="80">就选它</view>
+    </view>
 
-  <!-- 揭晓:商家给出答案之后才有。三种态各说各的话,不合并成一句 ——
-       「等揭晓」和「这一轮作废了」对玩家是两件完全不同的事。 -->
-  <view class="pd__reveal pd__reveal--{{revealKind}}" wx:if="{{revealKind}}">
-    <view class="pd__reveal-h">{{revealHead}}</view>
-    <view class="pd__reveal-t">{{revealText}}</view>
-  </view>
-
-
-  <!-- 提示单独放在按钮上方,不跟着内容流 —— 跟着流的话会被绝对定位的按钮压住 -->
-  <view class="pd__hint" wx:if="{{!revealKind && !skipped}}">{{(closed && !myOptionKey) ? '今天这一轮已经截止' : (committed ? waitLabel : '')}}</view>
-
-  <!-- R11 g1 F1:这一轮已关且没选 ⇒ 「不选，继续」,不让路线停在这里 -->
-  <view wx:if="{{closed && !myOptionKey}}" class="g-btn {{skipping ? 'g-btn--disabled' : ''}}" bindtap="onCommit"
-        aria-role="button" aria-label="不选，继续" hover-class="g-btn--press" hover-stay-time="80">不选，继续</view>
-  <!-- 第十一轮 g4:已经「不选，继续」过 ⇒ 不再出「就选这个」,继续由外面的「继续故事」走 -->
-  <view wx:elif="{{!skipped}}" class="g-btn {{(committed || picked < 0) ? 'g-btn--disabled' : ''}}" bindtap="onCommit"
-        aria-role="button" aria-label="选定这一个" hover-class="g-btn--press" hover-stay-time="80">
-    {{committed ? '已经选了' : '就选这个'}}
+    <!-- 押定:原型 api.ok('已记下你的预测 · ' + due);揭晓之后换成揭晓那一句(猜中 / 没猜中 / 作废),仍是同一块 -->
+    <view class="gres pk-in {{revealKind === 'lost' || revealKind === 'void' ? 'gres--bad gres--quiet' : 'gres--ok'}}" wx:if="{{committed}}" aria-role="status">
+      <cy-gk-mark class="gmark-d" wx:if="{{revealKind !== 'lost' && revealKind !== 'void'}}" ok="{{true}}" size="big" />
+      <view class="gres__t">{{revealKind && revealKind !== 'wait' ? revealHead + '。' + revealText : (waitLabel ? '已记下你的预测 · ' + waitLabel : '已记下你的预测')}}</view>
+      <view class="sbtn2 pri" bindtap="onClose" aria-role="button" aria-label="继续" hover-class="sbtn2--press" hover-stay-time="80">继续</view>
+    </view>
   </view>
 </cy-play-stage>

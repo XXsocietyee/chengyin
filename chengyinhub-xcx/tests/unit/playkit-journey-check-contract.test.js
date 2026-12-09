@@ -385,6 +385,14 @@ test('内嵌检定有真实 play-stage 壳和同一动作回执，独立全屏�
   assert.match(wxml, /cy-playkit-journey-check class="pk-lookhost \{\{lookClass\}\}" show="\{\{journeyCheck\.show && journeyCheck\.present !== 'inline'\}\}"/)
   assert.match(shell, /<cy-play-stage/)
   assert.equal(shell.includes('<cy-sheet'), false)
+  // 2026-12-08 kitsB: 原型 .gk--inline —— 故事流里那一份是一张卡:页面说「我是内嵌」,检定把种类与内嵌转给台面画卡框;页面底部整屏那份不给
+  assert.match(wxml, /class="chfull__kit[^"]*"[\s\S]{0,200}?<cy-playkit-journey-check inline="\{\{true\}\}" show="\{\{journeyCheck\.show\}\}"/)
+  assert.doesNotMatch(wxml, /cy-playkit-journey-check class="pk-lookhost[^>]*\binline=/)
+  assert.match(shell, /<cy-play-stage[^>]*card-type="journeycheck" card-inline="\{\{inline\}\}"/)
+  assert.match(shell, /class="jc__k" wx:if="\{\{inline\}\}">D20 三档难度</)
+  // kitsB r2:内嵌卡的题目 = 这一站的名字(原型 .gk__t);整屏那份不传、也不画
+  assert.match(wxml, /<cy-playkit-journey-check inline="\{\{true\}\}" show="\{\{journeyCheck\.show\}\}" title="\{\{advancedPlay\.node\.name\}\}"/)
+  assert.match(shell, /class="jc__t" wx:if="\{\{inline && title && !won\}\}">\{\{title\}\}</)
 })
 
 

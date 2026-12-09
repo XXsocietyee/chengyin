@@ -150,9 +150,9 @@ test('卸下时清掉还能 setData 的计时器', () => {
 
   const random = load('pages/playkit/components/playkit-random/index.js');
   const deck = host(random);
-  deck._wipeStart = 41;
+  deck._flipTimer = 41;
   deck._clear();
-  assert.equal(deck._wipeStart, null);
+  assert.equal(deck._flipTimer, null);
 
   const scan = load('pages/playkit/components/playkit-scan/index.js');
   const sc = host(scan);

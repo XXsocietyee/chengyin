@@ -8,7 +8,7 @@ function component(file, timers) {
   let spec;
   vm.runInNewContext(fs.readFileSync(path.resolve(__dirname, '../..', file), 'utf8'), {
     Component: value => { spec = value; },
-    require: () => ({ haptic() {} }), wx: {}, Date, Math,
+    require: () => ({ haptic() {}, ok() {}, bad() {} /* kitsB 1208:判对 / 判错触感收进 utils/judge-haptic.js */ }), wx: {}, Date, Math,
     setTimeout: fn => { const id = timers.size + 1; timers.set(id, fn); return id; },
     clearTimeout: id => timers.delete(id), setInterval: () => 99, clearInterval() {},
   });

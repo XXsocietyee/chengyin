@@ -252,7 +252,7 @@ function mountRouteContent() {
           };
         }
         if (request.includes('merchant-identity-policy')) {
-          return require(path.join(ROOT, 'utils/merchant-identity-policy.js'));
+          return require(path.join(ROOT, 'pages/merchant/shared/utils/merchant-identity-policy.js'));
         }
         // 发布者实名:场景表单在 data 里就要读它的两句文案,用真模块而不是桩
         if (request.includes('publisher-identity')) return require('../../utils/publisher-identity.js');

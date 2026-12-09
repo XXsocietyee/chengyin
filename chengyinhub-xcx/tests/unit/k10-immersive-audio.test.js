@@ -153,7 +153,8 @@ test('相机 / 扫码回来(onHide 已把加载代次 +1)仍认这一站的任�
   assert.equal(page._isLegacyGameReturn(context), false, '换了一局任务也不落')
   const js = read('pages/play/index.js')
   const photo = js.slice(js.indexOf('  photoGame() {'), js.indexOf('  submitPhoto(nodeId, pic) {'))
-  assert.match(photo, /app\.chooseImage\(function \(urls\) \{\n\s+if \(picked \|\| !that\._isLegacyGameReturn\(context\)\) return;/)
+  // camera-r7b:拍照题改开上半屏取景层(_openShotPick),回调照旧先认这一站
+  assert.match(photo, /this\._openShotPick\(g\.photoDesc, function \(urls\) \{\n\s+if \(picked \|\| !that\._isLegacyGameReturn\(context\)\) return;/)
   const scan = js.slice(js.indexOf('  scanGame() {'), js.indexOf('  photoGame() {'))
   assert.equal((scan.match(/_isLegacyGameReturn\(context\)/g) || []).length, 2)
 })
@@ -378,7 +379,8 @@ test('两个开关按账号写进本机(play.musicOn.<账号> / play.voiceOn.<�
   const load = js.slice(js.indexOf('  onLoad(options) {'), js.indexOf('  onLoad(options) {') + 2600)
   assert.match(load, /const sound = soundPrefs\.read\(this\._soundMember\);[\s\S]{0,1200}themeBgmOn: sound\.musicOn,\s*narrationOn: sound\.voiceOn,/)
   const wxml = read('pages/play/index.wxml')
-  assert.match(wxml, /<view class="drow" wx:if="\{\{musicAvailable\}\}">[\s\S]{0,300}catchtap="toggleThemeBgm"[\s\S]{0,400}<view class="drow" wx:if="\{\{narrationAvailable\}\}">[\s\S]{0,300}catchtap="toggleNarration" aria-role="switch" aria-checked="\{\{narrationOn\}\}" aria-label="旁白"/, '两个声音开关在同一个设置抽屉里')
+  // proto/pop-r7:背景音乐行恒在(原型工具卡),开关只是本机偏好,没配乐时开着也不出声
+  assert.match(wxml, /<view class="drow \{\{musicAvailable \? '' : 'is-off'\}\}">[\s\S]{0,300}catchtap="toggleThemeBgm"[\s\S]{0,400}<view class="drow" wx:if="\{\{narrationAvailable\}\}">[\s\S]{0,300}catchtap="toggleNarration" aria-role="switch" aria-checked="\{\{narrationOn\}\}" aria-label="旁白"/, '两个声音开关在同一个设置抽屉里')
 })
 
 test('旁白正在讲站点语音时关掉旁白,这一段停下;章节配乐片段不停', () => {

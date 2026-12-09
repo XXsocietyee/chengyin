@@ -30,13 +30,14 @@ test('V3-18 玩家弹层底 = 抬升灰 #1C1C1E 94%,抓手提亮;手写黑底弹
   // AUDIT-1122 L01-040(业主 2026-11-24 默认 A):无节点的 .pbar--tools 已删;三张近不透明弹层不再做背后模糊
   // .pbar--tools 是无引用的死样式,AUDIT-1122 L01-048 删除
   assert.doesNotMatch(play, /\.pbar--tools\s*\{/)
-  for (const sel of ['.sheet', '.gp2', '.chpick']) {
+  // proto/pop-1208:选章改成原型居中弹窗(proto-pop),旧的 .chpick 底部卡样式已随之删除
+  for (const sel of ['.sheet', '.gp2']) {
     assert.doesNotMatch(rule(play, sel), /backdrop-filter/, sel + ' 近不透明,不做背后模糊')
     const body = rule(play, sel)
     assert.match(body, /background:var\(--cy-comp-sheet-player-glass\)/, sel + ' 必须读弹层 token')
     assert.doesNotMatch(body, /background:#(000|000000|0A0A0A)\b/i, sel + ' 不许回到纯黑')
   }
-  for (const sel of ['.gp2__grab', '.chpick__grab', '.sheet-grab']) {
+  for (const sel of ['.gp2__grab', '.sheet-grab']) {
     assert.match(rule(play, sel), /background:var\(--cy-color-sheet-handle\)/, sel)
   }
   assert.match(read('components/cy/sheet/index.wxss'), /background: var\(--cy-comp-sheet-handle-bg, var\(--cy-color-sheet-handle\)\)/)

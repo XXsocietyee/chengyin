@@ -22,7 +22,7 @@ function defOf(rel, globals = {}) {
 }
 
 test('L02-019 (owner A): an idle chapter gate repaints every 100 ms instead of every frame, and goes back to frames on new motion', () => {
-  const def = defOf('pages/play/components/chapter-flip/index.js');
+  const def = defOf('pages/playkit/components/chapter-flip/index.js');
   const timers = []; const realSet = global.setTimeout; global.setTimeout = (fn, ms) => { timers.push(ms); return 1; };
   try {
     let rafs = 0;
@@ -51,13 +51,16 @@ test('L02-021 (owner A): extension-task flip cards drop the stale stq classes so
   assert.match(read('pages/play/play-stage.wxss'), /\.xd__c\s*\{[^}]*transition:[^}]*transform/);
 });
 
-test('L02-029 (owner A): album caption, submit status and CTA stack in one column above the page count', () => {
+// 2026-12-07 kitsB:原型 KIT.album 是 .gk 一列(照片 → n / N → 说明 → 按钮)顺着排,不再绝对定位的叠层(业主「与 HTML 完全一致」)
+test('L02-029 (owner A): album caption, submit status and CTA stack in one column below the page count', () => {
   const wxml = read('pages/playkit/components/playkit-album/index.wxml');
   const wxss = read('pages/playkit/components/playkit-album/index.wxss');
-  const stack = wxml.slice(wxml.indexOf('<view class="album__stack">'), wxml.indexOf('<view class="album__back'));
-  assert.equal((stack.match(/class="album__line"/g) || []).length, 3, 'caption, submitted note and CTA block all inside the stack');
-  assert.match(wxss, /\.album__stack\{[^}]*position:absolute;[^}]*bottom:calc\(env\(safe-area-inset-bottom\) \+ 230rpx\);[^}]*flex-direction:column;/);
-  assert.doesNotMatch(wxss.match(/\.album__line\{[^}]*\}/)[0], /position:\s*absolute/, 'lines no longer share one absolute spot');
+  // 2026-12-08 kitsA:卡根上多了逐外观内嵌卡面的 gkInl 绑定(class="gk {{gkInl …}} al-k"),锚点改认 al-k 那一行
+  const col = wxml.slice(wxml.search(/<view class="gk [^"]*\bal-k\b/), wxml.indexOf('<view class="gres'));
+  assert.ok(col.length > 0, 'album column found');
+  assert.equal((col.match(/class="(sub c )?album__line"/g) || []).length, 3, 'caption, submitted note and CTA block all in the one column');
+  assert.ok(col.indexOf('{{cur + 1}} / {{images.length}}') < col.indexOf('album__line'), 'page count sits right under the photo');
+  assert.doesNotMatch(wxss, /\.album__(stack|line)\{[^}]*position:\s*absolute/, 'lines no longer share one absolute spot');
 });
 
 test('L02-032 (owner A): the one/two dice toggle is gone; dice count comes only from the merchant config', () => {
@@ -97,7 +100,7 @@ test('L02-109 (owner A): the advanced-game status pill row has its own classes, 
 });
 
 test('L02-110 (owner A): on cast themes (book chapter heads) the hidden letter decode settles at once with no 45 ms timer', () => {
-  const def = defOf('pages/play/components/chapter-flip/index.js');
+  const def = defOf('pages/playkit/components/chapter-flip/index.js');
   const intervals = []; const realSI = global.setInterval; global.setInterval = (fn, ms) => { intervals.push(ms); return 1; };
   try {
     const patches = [];
@@ -122,9 +125,12 @@ test('L02-111 (owner A): the story sheet defines .serif itself, with the same fa
 
 test('L02-112 (owner A): backpack, hint pop, spinner and press scaling follow the page reduced-motion class', () => {
   const rules = {
-    'pages/play/play-help.wxss': ['.play--reduced-motion .phl__chev{transition:none}', '.play--reduced-motion .phl .cy-mm__spin{animation:none}', '.play--reduced-motion .phl-pop{animation:none}'],
+    'pages/play/play-help.wxss': ['.play--reduced-motion .phl__chev{transition:none}', '.play--reduced-motion .hl .cy-mm__spin { animation: none; }', '.play--reduced-motion .phl-pop{animation:none}'],
     'pages/play/play-topbar.wxss': ['.play--reduced-motion .chfull__tasks--press{transform:none;}', '.play--reduced-motion .chfull .hud2{transition:none;}'],
-    'pages/play/theme-backpack.wxss': ['.play--reduced-motion .tb-item--press{transform:none}', '.play--reduced-motion .tbp{animation:none}'],
+    'pages/play/theme-backpack.wxss': ['.play--reduced-motion .tbp{animation:none}'],
+    // 2026-12-07 cloud-bag:背包格搬进 components/proto-bag,减动效由组件自己的 reduced-motion 属性挂 .is-rm
+    // proto/pop-1208:格子的按下改由 press.wxs 的弹簧写 scale(data-press-rm 下不弹),减动效只留压暗,不再有要撤的 transform
+    'pages/playkit/components/proto-bag/index.wxss': ['.is-rm .pb-slot--press { opacity: .72; }'],
   };
   for (const [file, list] of Object.entries(rules)) {
     const css = read(file);
@@ -142,7 +148,7 @@ test('L02-114 (owner A): the nine backpack / player sheets share one tb-player-s
     assert.doesNotMatch(w, /--cy-comp-sheet-role-glass/, f);
     n += (w.match(/class="[^"]*\btb-player-sheet\b[^"]*"[^>]*style="--cy-comp-sheet-max-h:calc\(100vh - \{\{chrome\.sheetTop\}\}px\)/g) || []).length;
   }
-  assert.equal(n, 9);
+  assert.equal(n, 7);   // 2026-12-07 cloud-bag:物品详情并进背包弹窗本身,9 → 8;同日背包外壳改成 proto-pop 底部卡,不再是 cy-sheet,8 → 7
   const css = read('pages/play/theme-backpack.wxss');
   assert.match(css, /\.tb-player-sheet\{--cy-comp-sheet-blur:0px;--cy-comp-sheet-role-glass:var\(--cy-comp-sheet-player-glass\);[^}]*--cy-comp-sheet-role-btn-fg:var\(--cy-comp-sheet-player-page\);\}/);
   assert.doesNotMatch(css, /\.tb-item__ini\b/);
@@ -157,8 +163,9 @@ test('L02-115 (owner A): unused look button styles are gone from both synced loo
   assert.match(css, /\.lk-btn--ghost \{/);
 });
 
+// 2026-12-07 parity2:包体积棘轮超了,业主「图片走 OSS、不进包」—— 这张图挪到仓库 assets/xfer-20261207/play/(上传 OSS 后由 OSS 地址加载)
 test('L02-120 (owner A, foil part): pack-foil.png is a lossless 8-bit palette PNG under 70 KB', () => {
-  const png = fs.readFileSync(path.join(ROOT, 'pages/play/assets/pack-foil.png'));
+  const png = fs.readFileSync(path.join(ROOT, '../assets/xfer-20261207/play/pack-foil.png'));
   assert.equal(png.readUInt32BE(16), 330); assert.equal(png.readUInt32BE(20), 577);
   assert.equal(png[24], 8, 'bit depth'); assert.equal(png[25], 3, 'colour type: palette');
   assert.ok(png.includes(Buffer.from('tRNS')), 'alpha kept in tRNS');
@@ -174,14 +181,15 @@ test('L02-147 (owner A): the branch kit no longer carries the never-shown feedba
   assert.equal('feedback' in def.data, false);
 });
 
-test('L02-152 (owner A): bingo panel body text and borders follow the look, with the old values as fallbacks', () => {
+// 2026-12-07 kitsB:原型 KIT.bingo 没有弹出说明板,点一格的说明是格子下面一行 .sub(业主「与 HTML 完全一致」);颜色仍只读外观派生的 --gk-*
+test('L02-152 (owner A): bingo cell text and the how-to line follow the look', () => {
   const css = read('pages/playkit/components/playkit-bingo/index.wxss');
+  const wxml = read('pages/playkit/components/playkit-bingo/index.wxml');
   const body = (sel) => css.match(new RegExp(sel.replace(/[.]/g, '\\.') + '\\s*\\{([^}]*)\\}'))[1];
-  assert.match(body('.bg__panel-p'), /color: var\(--lk-mute, #3c4043\)/);
-  assert.match(body('.bg__panel'), /border-top: 6rpx solid var\(--lk-ink, #000\)/);
-  assert.match(body('.bg__panel-x'), /border: 4rpx solid var\(--lk-ink, #000\)/);
-  assert.match(body('.bg__panel-x'), /box-shadow: 0 8rpx 0 var\(--lk-ink, #000\)/);
-  assert.doesNotMatch(body('.bg__panel') + body('.bg__panel-p') + body('.bg__panel-x'), /#3c4043;|solid #000;|0 #000;/);
+  assert.match(body('.bg__c'), /color: var\(--gk-ink\)/);
+  assert.match(body('.bg__n'), /color: var\(--gk-mute\)/);
+  assert.match(wxml, /<view class="sub c" wx:if="\{\{panel\}\}"[^>]*>\{\{panel\.body\}\}<\/view>/);
+  assert.doesNotMatch(css, /#3c4043|solid #000|0 #000/);
 });
 
 test('L02-161 (owner B): the blind-taste hint is no longer built, bound or declared; the page is unchanged', () => {
@@ -201,10 +209,13 @@ test('L02-168 (owner A): diyname, music corner and match keep one declaration pe
   const count = (css, sel) => (css.match(new RegExp('(^|\\n|\\})\\s*' + sel.replace(/[.]/g, '\\.') + '\\s*\\{', 'g')) || []).length;
   const dn = strip('pages/playkit/components/playkit-diyname/index.wxss');
   assert.equal(count(dn, '.dn__input'), 1); assert.equal(count(dn, '.dn__chip'), 1);
-  assert.match(dn, /\.dn__input \{[^}]*border: 3rpx solid var\(--cy-color-playkit-craft\)/);
-  assert.match(dn, /\.dn__chip \{[^}]*border: 2rpx solid var\(--cy-color-playkit-craft\);[^}]*background: rgba\(46, 196, 182, \.16\)/);
+  // 2026-12-08 原型对齐(kitsA):原型 .mg-dn__in / .mg-dn__chip 的描边是外观高亮色 var(--acc)、底是灰 12%,不再是调配蓝
+  assert.match(dn, /\.dn__input \{[^}]*border: 3rpx solid var\(--gk-hi\)/);
+  assert.match(dn, /\.dn__chip \{[^}]*border: 2rpx solid var\(--gk-hi\);[^}]*background: var\(--dn-fill\)/);
   const mc = strip('pages/playkit/components/playkit-musiccorner/index.wxss');
-  for (const sel of ['.mc__bar--on', '.mc__track-fill', '.mc__play', '.mc__pause-bar']) assert.equal(count(mc, sel), 1, sel);
+  // 2026-12-08 原型对齐(kitsA):原型 KIT.musiccorner 的进度只有波形,波形下面那条 .mc__track 已撤
+  for (const sel of ['.mc__bar--on', '.mc__play', '.mc__pause-bar']) assert.equal(count(mc, sel), 1, sel);
+  assert.equal(count(mc, '.mc__track-fill'), 0);
   assert.doesNotMatch(mc, /status-info/);
   const ma = strip('pages/playkit/components/playkit-match/index.wxss');
   assert.equal(count(ma, '.ma__card'), 1);
@@ -224,9 +235,10 @@ test('L02-171 (owner A): the journey-check verdict button uses the same colours 
 
 test('L02-174 (owner A): the music-corner continue button takes its width and gap from a class, not an inline style', () => {
   const body = read('pages/playkit/components/playkit-musiccorner/body.wxml');
-  assert.match(body, /<cy-btn class="mc__cta" variant="secondary" bindtap="onClose">继续<\/cy-btn>/);
-  assert.doesNotMatch(body, /<cy-btn[^>]*style=/);
-  assert.match(read('pages/playkit/components/playkit-musiccorner/index.wxss'), /\.mc__cta \{ width: 100%; margin-top: var\(--cy-space-4\); \}/);
+  // 2026-12-08 原型对齐(kitsA):原型 KIT.musiccorner 的「继续」是 .sbtn2.pri.w 主胶囊(按过播放才亮),不再是 cy-btn 次按钮;宽度 / 上距仍由类给,不写行内样式
+  assert.match(body, /<view class="mc__go \{\{canGo \? '' : 'mc__go--off'\}\}" bindtap="onGo"/);
+  assert.doesNotMatch(body, /class="mc__go[^>]*style=/);
+  assert.match(read('pages/playkit/components/playkit-musiccorner/index.wxss'), /\.mc__go \{[^}]*width: 100%;[^}]*margin-top: 35rpx;/);
 });
 
 test('L02-185 (owner A): silent-order and time-window colours are declared once, with the value that applies', () => {
@@ -235,7 +247,9 @@ test('L02-185 (owner A): silent-order and time-window colours are declared once,
   for (const sel of ['so__timer', 'so__giveup']) {
     const rules = so.match(new RegExp('\\.' + sel + '\\s*\\{[^}]*\\}', 'g'));
     assert.equal(rules.length, 1, sel);
-    assert.match(rules[0], /color: var\(--cy-color-playkit-silent\)/);
+    // 2026-12-07 业主:与 HTML 原型一致(kitsC)—— 计时 / 认输读外观强调色(原型 .mg-so__timer / __giveup 的 var(--acc)),仍只声明一次
+    // r7 纸本 P2:原型 var(--acc) 在玩法卡里就是卡面高亮色 --gk-hi(纸本砖红),先读它,再落回章节强调色
+    assert.match(rules[0], /color: var\(--gk-hi, var\(--pk-embed-accent, var\(--cy-color-text-primary\)\)\)/);
   }
   const tw = strip('pages/playkit/components/playkit-timewindow/index.wxss').match(/\.tw__window\s*\{[^}]*\}/g);
   assert.equal(tw.length, 1);

@@ -3,6 +3,8 @@
  * 卡 640rpx / 共用圆角与紧凑内距;标题与关闭同排;正文 28/1.6;
  * 按钮左右:取消 secondary 左 · 主/危险 右,至少 88rpx，长文案自然增高。色随主题。 */
 :host { display: block; }
+/* cy-press-release: 松手回弹,见 press-release-coverage-contract */
+.mo__close:not(.cy-pressed) { transition: var(--cy-tr-release); }
 .mo {
   position: fixed;
   inset: 0;
@@ -15,7 +17,7 @@
   position: absolute;
   inset: 0;
   background: var(--cy-color-overlay);
-  animation: mo-fade-in var(--cy-motion-standard) var(--cy-ease-out); /* 遮罩淡入,和卡片弹出同步 */
+  animation: mo-fade-in var(--cy-motion-scrim-in) var(--cy-ease-out); /* 遮罩淡入 200ms(2026-12-05 弹簧原型 §5) */
 }
 .mo__card {
   position: relative;
@@ -36,7 +38,8 @@
    * (Brand Handbook 410-121 §⑥「P3 / P4 两处看不见」)。浅色域里这个 token 仍是白卡。 */
   background: var(--cy-comp-modal-panel);
   border: 2rpx solid var(--cy-border-card);
-  animation: mo-pop var(--cy-motion-standard) var(--cy-ease-out); /* T3:弹出收尾减速 */
+  /* 2026-12-05 弹簧原型 §5:进场 .92 → 1 走柔和弹簧档(大面过冲最小,只弹一下);退场见 .mo--closing,不过冲 */
+  animation: mo-pop var(--cy-motion-spring-soft) var(--cy-spring-soft);
 }
 /* 右上角关闭:字形-only(2026-09-02 §3.21 去圆底口径,与 cy-sheet 的 ✕ 同源),
    热区仍是整块 --cy-btn-h(≥88rpx),去掉的是底色不是可点范围。 */
@@ -119,16 +122,17 @@
   to   { transform: scale(1); opacity: 1; }
 }
 /* 退场:show 置 false 后 JS 挂 .mo--closing 播完再卸载(见 index.js show observer) */
-/* 退场比进场快一档:进场 mo-pop 用 standard(220),退场用 fast(140)。
-   DS 文档3 §B.1「进场慢、退场快」;时长在 index.js 的 exitMotion(140) 有镜像。 */
+/* 退场:直接淡出 + 轻微缩到 .96,150ms(--cy-motion-crossfade),不过冲。进场 320ms 柔和弹簧,退场更快。
+   DS 文档3 §B.1「进场慢、退场快」;时长在 index.js 的 exitMotion(150) 有镜像。 */
 .mo--closing { pointer-events: none; }
-.mo--closing .mo__card { animation: mo-pop-out var(--cy-motion-fast) var(--cy-ease-out) forwards; }
-.mo--closing .mo__mask { animation: mo-fade-out var(--cy-motion-fast) var(--cy-ease-out) forwards; }
-.mo--reduced-motion .mo__card { animation: none; }
-.mo--reduced-motion .mo__mask { animation: none; }
+.mo--closing .mo__card { animation: mo-pop-out var(--cy-motion-crossfade) var(--cy-ease-out) forwards; }
+.mo--closing .mo__mask { animation: mo-fade-out var(--cy-motion-crossfade) var(--cy-ease-out) forwards; }
+/* 减少动态效果:卡片与遮罩只做 150ms 淡入,不缩放;退场由 exitMotion 立即卸载 */
+.mo--reduced-motion .mo__card,
+.mo--reduced-motion .mo__mask { animation-name: mo-fade-in; animation-duration: var(--cy-motion-crossfade); animation-timing-function: linear; }
 @keyframes mo-pop-out {
   from { transform: scale(1); opacity: 1; }
-  to   { transform: scale(.92); opacity: 0; }
+  to   { transform: scale(.96); opacity: 0; }
 }
 @keyframes mo-fade-in {
   from { opacity: 0; }
@@ -252,3 +256,43 @@
    接替的这层遮罩直接是暗的、不淡入 —— 一关一开时页面不会暗 → 亮 → 暗闪一下。 */
 .mo--keep-mask .mo__mask { opacity: 1 !important; }
 .mo.mo--handoff-in .mo__mask { animation: none; }
+
+/* ═══ 高度跟内容走(业主 2026-12-05)· utils/wxs/fit.wxs ═══
+ * 居中卡片从中心张合:布局高度一步到位,视图层弹簧把卡片整体上移半个差值(下沿就位),
+ * 再把上沿组(背景壳 / ✕ / 标题 / 正文,模板 data-fitrise 点名)下移一个差值(上沿就位),两边一起放回 0。
+ * 圆角不变形:上沿的圆角是背景壳自己的,下沿的圆角是卡片原有的裁切。
+ * 本文件只管滑动期间的静态让位:卡片底色与描边让给背景壳;按钮区垫一层同色底,盖住下移的正文。
+ * 没有 transition、没有关键帧。曲线对应的 token 是 --cy-spring-soft,弹簧参数在 fit.wxs。 */
+.mo { --mo-fit-bg: var(--cy-comp-modal-panel); }
+.mo--compact { --mo-fit-bg: var(--cy-bg-interactive); }
+.mo__shell {
+  display: none;
+  position: absolute;
+  left: -2rpx; right: -2rpx; top: -2rpx;
+  height: 100%;
+  z-index: -1;
+  box-sizing: border-box;
+  border: 2rpx solid var(--cy-border-card);
+  border-bottom: 0;
+  border-radius: var(--cy-radius-lg) var(--cy-radius-lg) 0 0;
+  background: var(--mo-fit-bg);
+  pointer-events: none;
+}
+.mo--compact .mo__shell { left: 0; right: 0; top: 0; border: 0; }
+.mo.mo--fitting .mo__shell { display: block; }
+.mo.mo--fitting .mo__card { z-index: 0; background: transparent; border-color: transparent; }
+/* 钉在旧高度时多出来的空间给正文,按钮区才会留在卡片底 */
+.mo.mo--fitting .mo__content { flex-grow: 1; }
+.mo.mo--fitting .mo__consq,
+.mo.mo--fitting .mo__btns { position: relative; z-index: 1; }
+.mo.mo--fitting .mo__consq::before,
+.mo.mo--fitting .mo__btns::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  top: 0;
+  left: calc(-1 * var(--cy-space-4));
+  right: calc(-1 * var(--cy-space-4));
+  bottom: calc(-1 * var(--cy-space-4));
+  background: var(--mo-fit-bg);
+}

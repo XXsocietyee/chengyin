@@ -11,12 +11,12 @@ test('城市名去掉「市」后作为筛选词;没有城市用上海', () => {
   assert.deepEqual(lists.cityForLists(undefined), { key: '上海', known: false });
 });
 
-test('附近活动:有城市 3 场,没有城市上海 5 场;不带坐标', () => {
+test('附近(主题):有城市 6 个,没有城市上海 8 个;不带坐标', () => {
   const known = lists.nearbyParams('西安市');
-  assert.equal(known.pageSize, 3);
+  assert.equal(known.pageSize, 6); // 2026-12-09 业主:附近 = 所在城市的主题
   assert.equal(known.city_keyword, '西安');
   const fallback = lists.nearbyParams('');
-  assert.equal(fallback.pageSize, 5);
+  assert.equal(fallback.pageSize, 8);
   assert.equal(fallback.city_keyword, '上海');
   assert.equal('latitude' in known || 'longitude' in fallback, false);
 });

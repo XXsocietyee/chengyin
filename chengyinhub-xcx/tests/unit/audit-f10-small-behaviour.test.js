@@ -210,7 +210,7 @@ test('L10-094:表驱动 scene 解析与旧实现逐例等价(期望值取自改�
 });
 
 test('L10-097:官方招商截止时间 ISO 带偏移也能解析(iOS 不再露原始串),按中国日历出日', () => {
-  const { decorateInvite } = require('../../utils/merchant-official-channel.js');
+  const { decorateInvite } = require('../../pages/merchant/shared/utils/merchant-official-channel.js');
   assert.equal(decorateInvite({ expireTime: '2026-09-24T23:30:00+08:00' }).deadline, '截止 9月24日');
   assert.equal(decorateInvite({ expireTime: '2026-09-24T16:30:00Z' }).deadline, '截止 9月25日');
   assert.equal(decorateInvite({ expireTime: '2026-09-24 10:00:00' }).deadline, '截止 9月24日');
@@ -232,20 +232,7 @@ test('L10-089:mapFontSize 不传倍率时一轮重建只读一次系统字号', 
   } finally { global.wx = prev; }
 });
 
-test('L10-024:编辑精选 swiper 拖动帧在同一进度档内不重发样式', () => {
-  const def = load('pages/index/index.js', { wx: { getStorageSync: () => '', getWindowInfo: () => ({ windowWidth: 375 }), getSystemInfoSync: () => ({}) } });
-  const sets = [];
-  const page = Object.assign({}, def, { data: { recoCards: [1, 2, 3], recoCurrent: 0, reducedMotion: false }, _recoSnapPx: 300,
-    setData(v) { sets.push(v); Object.assign(this.data, v); } });
-  page.onRecoTransition({ detail: { dx: -100 } });
-  page.onRecoTransition({ detail: { dx: -101 } });
-  page.onRecoTransition({ detail: { dx: -102 } });
-  assert.equal(sets.length, 1, '1px 级的帧落在同一档 ⇒ 只发一次');
-  page.onRecoTransition({ detail: { dx: -150 } });
-  assert.equal(sets.length, 2);
-  assert.equal(page.data.recoCardStyles.length, 3);
-});
-
+// 2026-12-08 首页改版:推荐主题不再是 swiper,L10-024 随拖动帧逻辑删除。
 test('L10-172:骨架挂载只发一次 setData,count 已给过 items 不重算', () => {
   const def = load('components/cy/skeleton/index.js', { wx: { getStorageSync: () => '' } });
   const sets = [];

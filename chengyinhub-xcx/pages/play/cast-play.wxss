@@ -29,9 +29,9 @@
 .castend__tick{ width:36rpx; height:8rpx; border-radius:4rpx; background:var(--cy-color-border-strong); } /* ds-ok 信任勾 18×4px 细条 */
 
 /* —— C 起名 / E1 登场人物:整屏深色,一屏一件事 —— */
-.cstart, .cbill{ position:fixed; inset:0; z-index:var(--cy-z-modal); display:flex; flex-direction:column; justify-content:space-between; box-sizing:border-box; padding:calc(var(--cy-space-8) * 2) var(--cy-space-6) calc(env(safe-area-inset-bottom) + var(--cy-space-6)); background:var(--cy-color-bg-page); color:var(--cy-color-text-primary); opacity:0; transition:opacity var(--cy-motion-read-rise, 180ms) var(--cy-ease-out, ease-out); }
-.cstart.is-in, .cbill.is-in{ opacity:1; }
-.play--reduced-motion .cstart, .play--reduced-motion .cbill{ transition:none; opacity:1; }
+.cstart{ position:fixed; inset:0; z-index:var(--cy-z-modal); display:flex; flex-direction:column; justify-content:space-between; box-sizing:border-box; padding:calc(var(--cy-space-8) * 2) var(--cy-space-6) calc(env(safe-area-inset-bottom) + var(--cy-space-6)); background:var(--cy-color-bg-page); color:var(--cy-color-text-primary); opacity:0; transition:opacity var(--cy-motion-read-rise, 180ms) var(--cy-ease-out, ease-out); }
+.cstart.is-in{ opacity:1; }
+.play--reduced-motion .cstart{ transition:none; opacity:1; }
 .cstart__q{ font-size:var(--cy-type-page-title); font-weight:600; line-height:1.35; }
 .cstart__in{ margin-top:var(--cy-space-6); padding:var(--cy-space-3) 0; min-height:96rpx; font-size:56rpx; border-bottom:1px solid var(--cy-color-border-strong); color:var(--cy-color-text-primary); } /* ds-ok 起名大输入框 28px(契约 C「large input」) */
 .cstart__ph{ color:var(--cy-color-text-disabled); }
@@ -42,13 +42,6 @@
 .cstart__id-s{ font-size:var(--cy-type-body); color:var(--cy-color-text-tertiary); }
 .cstart__go{ display:flex; align-items:center; justify-content:center; min-height:var(--cy-btn-h); border-radius:var(--cy-radius-pill); background:var(--cy-color-text-primary); color:var(--cy-color-text-inverse); font-size:var(--cy-type-button); font-weight:600; }
 .cstart__go.is-busy{ opacity:.5; }
-.cbill__route{ font-size:var(--cy-type-caption); letter-spacing:.2em; color:var(--cy-color-text-tertiary); }
-.cbill__t{ margin:var(--cy-space-2) 0 var(--cy-space-6); font-size:var(--cy-type-page-title); font-weight:600; letter-spacing:.12em; }
-.cbill__row{ display:flex; align-items:baseline; gap:var(--cy-space-2); padding:var(--cy-space-3) 0; }
-.cbill__n{ flex:none; font-size:var(--cy-type-card-title); font-weight:600; }
-.cbill__dots{ flex:1; min-width:var(--cy-space-4); border-bottom:2rpx dotted var(--cy-color-border-strong); transform:translateY(-8rpx); }
-.cbill__i{ flex:none; max-width:74%; font-size:var(--cy-type-caption); line-height:1.5; color:var(--cy-color-text-secondary); text-align:right; }
-.cbill__rule{ margin:var(--cy-space-3) 0; height:1px; background:var(--cy-color-border-strong); }
 
 /* —— E4 角色卡:深色半屏 —— */
 .ccard-mask{ position:fixed; inset:0; z-index:var(--cy-z-sheet); background:rgba(0,0,0,.5); opacity:0; transition:opacity var(--cy-motion-read-rise, 180ms) var(--cy-ease-out, ease-out); } /* ds-ok 遮罩 */

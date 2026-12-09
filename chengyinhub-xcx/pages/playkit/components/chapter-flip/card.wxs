@@ -1,0 +1,115 @@
+/* 通关纪念卡(原型 web/src/world/finale.js 的 physics 段,逐值移植):
+ * 进场 ry 从 -540 起,弹簧 a = -90·(ry - target) - 13·vy、dt 上限 32ms(过冲 ≈ +19° 在 0.53s,约 1.3s 停稳);
+ * 手指左右拖 dx·0.6°、松手按 ry + vy·0.35 落到最近的正 / 反面、轻点翻 180°;rx 朝 (hy - .5)·-14 每帧走 10%;高光跟手指 / 倾斜。
+ * 减动效(data-rm):不转,停在正面。拖动只是看卡,不是玩法操作。 */
+
+var K = 90, C = 13, MAX_DT = 0.032, TAP = 6;
+/* finale-r7b:原型卡在静止时也斜着立(业主对照图),正反面都带这一点倾角;拖动 / 翻面在它上面转 */
+var REST_X = 4, REST_Y = -16;
+
+function now() { return getDate().getTime(); }
+function flag(v) { return v === true || v === 'true' || v === 1 || v === '1'; }
+
+/* 拖的时候跟手指;松手后跟设备倾斜(逻辑层把 gamma/beta 写成 "x,y")。都归一到 0..1 */
+function hands(st) {
+  var hx = st.drag ? st.mx : 0.5 + (st.gx || 0) * 0.5;
+  var hy = st.drag ? st.my : 0.5 + (st.gy || 0) * 0.5;
+  if (hx < 0) hx = 0;
+  if (hx > 1) hx = 1;
+  if (hy < 0) hy = 0;
+  if (hy > 1) hy = 1;
+  return { hx: hx, hy: hy };
+}
+
+function paint(ins, st) {
+  var h = hands(st);
+  var card = ins.selectComponent('.cfs__card');
+  if (card) card.setStyle({ transform: 'rotateX(' + (st.rx + REST_X).toFixed(2) + 'deg) rotateY(' + (st.ry + REST_Y).toFixed(2) + 'deg)' });
+  var turn = ((st.ry % 360) + 360) % 360;
+  var fx = (h.hx * 100 + turn / 3.6).toFixed(1) + '% ' + (h.hy * 100).toFixed(1) + '%';
+  var foils = ins.selectAllComponents('.cfs__foil');
+  for (var i = 0; i < foils.length; i++) foils[i].setStyle({ 'background-position': fx });
+  /* 高光(原型 .sc__glare radial-gradient(circle at var(--fx) var(--fy))):两倍大的径向光,平移到手指处 */
+  var gx = ((h.hx * 100 + turn / 3.6) - 50) / 2, gy = (h.hy * 100 - 50) / 2;
+  var glares = ins.selectAllComponents('.cfs__glare');
+  for (var j = 0; j < glares.length; j++) glares[j].setStyle({ transform: 'translate(' + gx.toFixed(1) + '%,' + gy.toFixed(1) + '%)' });
+}
+
+function tick(ins) {
+  var st = ins.getState();
+  if (!st.run) return;
+  var t = now(), dt = (t - st.t) / 1000;
+  if (dt > MAX_DT) dt = MAX_DT;
+  st.t = t;
+  if (!st.drag) {
+    var a = -K * (st.ry - st.target) - C * st.vy;
+    st.vy += a * dt; st.ry += st.vy * dt;
+  }
+  var h = hands(st);
+  st.rx += ((h.hy - 0.5) * -14 - st.rx) * 0.1;
+  paint(ins, st);
+  if (!st.drag && Math.abs(st.gx || 0) < 0.02 && Math.abs(st.gy || 0) < 0.02 && Math.abs(st.ry - st.target) < 0.05 && Math.abs(st.vy) < 0.5 && Math.abs((h.hy - 0.5) * -14 - st.rx) < 0.05) {
+    st.ry = st.target; st.run = false; paint(ins, st); return;
+  }
+  ins.requestAnimationFrame(function () { tick(ins); });
+}
+
+function kick(ins) {
+  var st = ins.getState();
+  if (st.run) return;
+  st.run = true; st.t = now();
+  ins.requestAnimationFrame(function () { tick(ins); });
+}
+
+/* 宿主把卡落下的类挂上(souvenirIn):从 -540° 起跑原型那条弹簧。减动效直接停在正面。 */
+function arm(nv, ov, ins, owner) {
+  if (!flag(nv)) return;
+  var st = ins.getState();
+  var ds = owner && owner.getDataset ? owner.getDataset() : {};
+  var rm = flag(ds && ds.rm);
+  st.target = 0; st.vy = 0; st.rx = 0; st.ry = rm ? 0 : -540; st.mx = 0.5; st.my = 0.5; st.gx = st.gx || 0; st.gy = st.gy || 0; st.drag = false; st.run = false; st.rm = rm;
+  paint(ins, st);
+  if (!rm) kick(ins);
+}
+
+function tilt(nv, ov, ins) {
+  var st = ins.getState(), p = ('' + (nv || '0,0')).split(',');
+  var gx = +p[0], gy = +p[1];
+  st.gx = gx === gx ? gx : 0; st.gy = gy === gy ? gy : 0;
+  if (typeof st.ry !== 'number') return;
+  kick(ins);
+}
+
+function start(e, ins) {
+  var st = ins.getState(), t = e.touches && e.touches[0];
+  if (!t) return;
+  if (typeof st.ry !== 'number') { st.ry = 0; st.target = 0; st.vy = 0; st.rx = 0; st.mx = 0.5; st.my = 0.5; st.gx = st.gx || 0; st.gy = st.gy || 0; }
+  st.drag = true; st.moved = 0; st.lx = t.clientX; st.lt = now(); st.vy = 0;
+  st.rm = flag((e.currentTarget.dataset || {}).rm);
+  kick(ins);
+}
+
+function move(e, ins) {
+  var st = ins.getState(), t = e.touches && e.touches[0];
+  if (!t || !st.drag) return;
+  var r = e.instance.getBoundingClientRect(), w = (r && r.width) || 300;
+  st.mx = Math.max(0, Math.min(1, (t.clientX - r.left) / w));
+  st.my = Math.max(0, Math.min(1, (t.clientY - r.top) / ((r && r.height) || 420)));
+  var dx = (t.clientX - st.lx) * 300 / w, tt = now();
+  st.ry += dx * 0.6; st.vy = dx * 0.6 / Math.max(0.008, (tt - st.lt) / 1000); st.moved += Math.abs(dx);
+  st.lx = t.clientX; st.lt = tt;
+  return false;
+}
+
+function end(e, ins) {
+  var st = ins.getState();
+  if (!st.drag) return;
+  st.drag = false;
+  if (st.moved < TAP) { st.target += 180; ins.callMethod('onCardFlip'); }
+  else { var proj = st.ry + st.vy * 0.35; st.target = Math.round(proj / 180) * 180; }
+  st.mx = 0.5; st.my = 0.5;
+  if (st.rm) { st.ry = st.target; st.vy = 0; st.rx = 0; paint(ins, st); st.run = false; return; }
+  kick(ins);
+}
+
+module.exports = { arm: arm, start: start, move: move, end: end, tilt: tilt, K: K, C: C };

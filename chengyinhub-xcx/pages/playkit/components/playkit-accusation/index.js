@@ -1,16 +1,16 @@
 // cy-playkit-accusation · 指认结案(施工清单 UG-03 / UG-04,§27.9;l-kits 2026-11-10 照 proto/game gp-kit-accuse 改版)
 //
 // 五步固定:看线索板(便签可点开)→ 翻页看嫌疑人(一次一张,只显示服务端给的已获证词)→ 「指认 X」
-// → 居中弹窗二次确认后才交原 SUBMIT_QA 的 optionId → 结论只读服务端 accusation.result,整屏插图(cy-illus)。
+// → 居中弹窗二次确认后才交原 SUBMIT_QA 的 optionId → 结论只读服务端 accusation.result,整屏点阵 ✓ / ✗。
 // ★ 正确人物、结局文案、留痕码都不在确认前的回包里;本组件不判对错、不推断「提前」。
 // ★ readyForBase 不是成功:有限次数答错耗尽时它也为 true —— 这里根本不读它。
 // ★ 便签只画服务端回读的已获得线索(view.clues);没有就没有便签,不编占位。
 
 const reducedMotionBehavior = require('../../../../behaviors/reduced-motion.js');
 const motion = require('../../../../utils/motion.js');
+const gkResult = require('../../utils/gk-result.js');
 
 const FLIP_MS = 480;    // = --cy-motion-flip(MOTION.md §2.1);减少动态效果时 10ms
-const SWIPE_MIN_PX = 40;  // D-56:左右滑翻页的最小横向位移(且须明显大于纵向,不抢卡内竖向滚动)
 /* 便签在板上的位置与倾斜(原型三张:左上 / 中下 / 右上;再多的循环错开,最多画 6 张) */
 const PIN_SLOTS = [[40, 36, -4], [260, 120, 3], [460, 32, -2], [110, 136, 4], [340, 48, -3], [520, 130, 2]];
 const MAX_PINS = 6;
@@ -24,7 +24,7 @@ function confirmContent(name) {
   return '这是最终指认：' + (name || '所选人物');
 }
 
-/** 结论 → 插图(cy-illus):结案 = 成功,失败 = 失败,结算确认中 = 调查中。 */
+/** 结论 → 记号:结案 = 成功(✓),失败 = 失败(✗),结算确认中 = 调查中(不画记号,只有一行字)。 */
 function animKind(outcome, pending) {
   if (outcome === 'SOLVED' || outcome === 'EARLY') return 'success';
   if (outcome === 'FAILED') return 'fail';
@@ -62,6 +62,13 @@ Component({
   },
   data: { suspects: [], pins: [], cur: 0, outIdx: -1, inIdx: -1, confirmOpen: false, confirmText: '', cfOn: false, clueOpen: -1, illus: '', endOn: false, retryShown: '' },
   observers: {
+    // 指错(还能再指):那一行字升上来的同时台面过一次红色点阵波(原型 judge → badQuiet → api.bad)
+    wrongAttempt(value) {
+      if (!value || !this._submitted) return;
+      this._submitted = false;
+      const stage = this.selectComponent('#cy-play-stage');
+      gkResult.judge(this, true);
+    },
     retryNote(value) {
       const retryShown = stripLeadingHandMark(value);
       if (retryShown !== this.data.retryShown) this.setData({ retryShown });
@@ -72,6 +79,12 @@ Component({
       const ending = !!show && (!!illus);
       this.setData({ illus });
       this._clearEnd();
+      // 刚交完的这一次才画判定波(原型 end():对 → api.ok 的彩色点阵波,错 → 红);重进旧结局不画
+      if (this._submitted && show && (illus === 'success' || illus === 'fail')) {
+        this._submitted = false;
+        const stage = this.selectComponent('#cy-play-stage');
+        if (stage) { if (illus === 'success') { gkResult.judge(this, false); } else gkResult.judge(this, true); }
+      }
       if (!ending) { this.setData({ endOn: false }); return; }
       // 结果整屏:先落起点样式,两帧后再加 is-on 让标题 / 结局段 / 按钮依次升上来(减少动态效果直接终态)
       if (this.data.reducedMotion) { this.setData({ endOn: true }); return; }
@@ -94,21 +107,8 @@ Component({
     _clearPop() { if (this._popT) { clearTimeout(this._popT); this._popT = null; } },
     /** 翻到下一位:当前这张绕竖轴翻出去、下一张翻进来;翻完才换「指认 X」。 */
     onFlipNext() { this._flipBy(1); },
-    /** D-56 左右滑也能翻:向左滑 = 下一位,向右滑 = 上一位。横向位移够长且明显大于纵向才算,卡内竖向滚动不受影响;仍用同一套 is-out / is-in 过渡。 */
-    onDeckTouchStart(e) {
-      const t = e && e.touches && e.touches[0];
-      this._swipe = t ? { x: t.clientX, y: t.clientY } : null;
-    },
-    onDeckTouchEnd(e) {
-      const from = this._swipe;
-      this._swipe = null;
-      const t = e && e.changedTouches && e.changedTouches[0];
-      if (!from || !t) return;
-      const dx = t.clientX - from.x;
-      const dy = t.clientY - from.y;
-      if (Math.abs(dx) < SWIPE_MIN_PX || Math.abs(dx) < Math.abs(dy) * 1.5) return;
-      this._flipBy(dx < 0 ? 1 : -1);
-    },
+    /** 2026-12-07 业主规则「按钮,不要滑动」:D-56 的左右滑翻页去掉,换成卡组底部的 上一位 / 下一位 两颗箭头。 */
+    onFlipPrev() { this._flipBy(-1); },
     _flipBy(step) {
       const n = this.data.suspects.length;
       if (n < 2 || this._flipT || this.data.confirmOpen) return;
@@ -121,7 +121,7 @@ Component({
         this.setData({ cur: next, outIdx: -1, inIdx: -1 });
       }, this.data.reducedMotion ? 10 : FLIP_MS);
     },
-    /** 弹窗两帧后加 is-on:起点样式先落地,过渡才看得见(与 cy-illus 同一做法)。
+    /** 弹窗两帧后加 is-on:起点样式先落地,过渡才看得见。
         字段写死成字面量,不拼 patch:动态 setData 门禁核不出写了哪些顶层字段。 */
     _popIn() {
       this._clearPop();
@@ -158,6 +158,7 @@ Component({
       this._clearPop();
       this.setData({ confirmOpen: false, cfOn: false });
       motion.haptic({ reducedMotion: this.data.reducedMotion, type: 'medium' });
+      this._submitted = true;
       this.triggerEvent('submit', { optionId: pick.id });
     },
     noop() {},

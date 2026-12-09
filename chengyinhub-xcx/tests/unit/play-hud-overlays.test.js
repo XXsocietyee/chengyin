@@ -37,6 +37,21 @@ test('角色卡:雷达只在 3 项以上画,特质合并,动量画格', () => {
   assert.equal(view.momentum.pips.filter(p => p.on).length, 2);
 });
 
+test('我的状态(原型 charCard):5 轴雷达 = 前 3 项属性 + 眼力 + 脚程,条色按生命 / 体力 / 幸运,名字缺省行路人', () => {
+  const attrs = [{ label: '生命值', value: 5, max: 5, percent: 100 }, { label: '体力', value: 10, max: 10, percent: 100 }, { label: '幸运值', value: 3, max: 5, percent: 60 }];
+  const v = overlays.charView({ attributes: attrs }, '雾港', { done: 0, total: 11 }).pop;
+  assert.equal(v.title, '行路人');
+  assert.deepEqual(v.radar.labels.map(l => l.t), ['生命', '体力', '幸运', '眼力', '脚程']);
+  assert.equal(v.radar.labels[0].x, '50.0', '第一轴在正上方');
+  assert.match(v.radar.rings, /^data:image\/svg\+xml,/);
+  assert.match(decodeURIComponent(v.radar.val), /fill-opacity="\.28"/);
+  assert.deepEqual(v.bars.map(b => [b.k, b.v, b.m, b.p]), [['hp', 5, 5, 100], ['sta', 10, 10, 100], ['luck', 3, 5, 60]]);
+  assert.deepEqual(v.facts, [{ v: '0/11', k: '走过的站' }]);
+  assert.equal(overlays.charView(card, '雾', {}, '阿七').pop.title, '阿七');
+  assert.deepEqual(overlays.charView(card, '雾').pop.log, ['夜行者'], '特质成一行条目');
+  assert.deepEqual(overlays.charView(card, '雾').pop.bars.map(b => b.k), ['ink', 'ink', 'ink'], '别的属性名用墨色条');
+});
+
 test('本局成绩:进行中暂列,明细按维度,照片审核中单列,前 5 名', () => {
   const raw = { sessionId: '88', status: 0, totalCenti: 23000, pendingReviewCount: 1,
     byDimension: { TASK: 20000, PUZZLE: 3000, BONUS: 0, PENALTY: 0, ADJUSTMENT: 0 },
@@ -90,10 +105,17 @@ test('游玩页模板:两张全屏层挂在游玩页上,菜单第一行是联系
   assert.match(wxml, /<include src="play-overlays.wxml" \/>/);
   assert.doesNotMatch(wxml, /orient-lifecycle\.wxml/);
   assert.doesNotMatch(wxml, /原局守卫申诉|记录号/);
-  const tools = wxml.slice(wxml.indexOf('<scroll-view class="tools tools--corner'));
+  // xfer-20261207 POP:业主「与 HTML 一模一样」—— 角菜单换成原型 openTools 底部卡 <tools-sheet>,行原样插在卡里,锚点跟着换
+  const tools = wxml.slice(wxml.indexOf('<tools-sheet wx:if="{{sessionToolsOpen}}"'));
   assert.ok(tools.indexOf('callPlayContact') < tools.indexOf('openThemeHistory'), '联系主办在菜单第一行');
   for (const word of ['我的角色', '本局用时', '当前得分', '同行者榜', '本次到达未记录', '暂列']) assert.ok(wxml.includes(word), word);
-  assert.match(overlaysWxml, /aria-label="我的角色"/);
+  // proto/sheetsA-r7:角色卡改成原型 charCard 居中弹窗「我的状态」(proto-pop,按外观换皮),不再是全屏层
+  assert.match(overlaysWxml, /<proto-pop show="\{\{charOv\.show\}\}" look="\{\{lookClass\}\}" kicker="我的状态"/);
+  // 业主 DevTools 复核(#156 后):卡要整张在屏内 —— 内容区封顶在「屏高 - 顶栏 - 卡头与按钮」,多出的在卡里滚;条色只上图标和条,字仍是墨色
+  assert.match(overlaysWxml, /class="ccp" style="max-height:calc\(100vh - \{\{chrome\.contentTop \|\| 100\}\}px - 440rpx\)"/);
+  const ovWxss = fs.readFileSync(path.join(dir, 'play-overlays.wxss'), 'utf8');
+  assert.match(ovWxss, /\.ccp\{[^}]*overflow-y:auto/);
+  assert.doesNotMatch(ovWxss, /\.ccp__row--(hp|sta|luck)\{color/, '整行不上色');
   assert.match(overlaysWxml, /aria-label="本局成绩"/);
   assert.match(overlaysWxml, />申诉<\/text>/);
   assert.doesNotMatch(wxml + overlaysWxml, /参与详情/);

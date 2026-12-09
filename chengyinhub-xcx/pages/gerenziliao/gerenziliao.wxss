@@ -1,3 +1,5 @@
+/* cy-press-release: 松手回弹,见 press-release-coverage-contract */
+.david_del-hit:not(.cy-pressed) { transition: var(--cy-tr-release); }
 page { background: var(--cy-bg-page); }
 .profile-nav-spacer { flex: none; }
 .profile-load-shell { padding: var(--cy-space-3) var(--cy-page-x) var(--cy-space-8); }

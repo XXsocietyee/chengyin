@@ -11,6 +11,7 @@
 // ★ 分数明细只搬服务端 helpReceipt;NOT_SCORED 显示「本题不计分」,绝不写 0 分;积分与解谜分分开列。
 const { id } = require('./orient-score-view.js');
 const modal = require('../../../utils/modal.js');
+const { holdAccelerometer } = require('../../../utils/play-shake.js');
 const morph = require('../../../utils/morph-success.js');
 
 const BASE = '/api/play/help';
@@ -62,8 +63,10 @@ function project(view) {
     else if (usable && layer.free === true) state = 'free';
     else if (usable && cost != null && cost > 0) state = 'cost';
     else if (usable && cost === 0) state = 'free';   // 作者明确标 0 = 免费,不消耗共享次数
-    rows.push({ level: layer.level, type, label: TYPE_LABEL[type] || '提示', state, cost: state === 'cost' ? cost : 0,
-      action: { review: '重看', gated: '需先看上一层', free: '免费', cost: cost + ' 积分', unavailable: '暂不可用' }[state],
+    // 2026-12-07 原型 hints.js「用幸运值换提示」:后端通道在层上标 costUnit: 'LUCK' 才换单位;没标照旧是积分(价格永远由服务端给)
+    const unit = layer.costUnit === 'LUCK' ? '点幸运值' : '积分';
+    rows.push({ level: layer.level, type, label: TYPE_LABEL[type] || '提示', state, cost: state === 'cost' ? cost : 0, unit,
+      action: { review: '重看', gated: '需先看上一层', free: '免费', cost: cost + ' ' + unit, unavailable: '暂不可用' }[state],
       hintChallenge: layer.hintChallenge || rootChallenge || null,
       content: null, contentType: '', charge: '', pending: false, error: '' });
     previousUnlocked = unlocked;
@@ -174,8 +177,10 @@ function methods(send) {
     },
     openHelpPanel() {
       if (!this.data.helpPanel.enabled) return;
-      this._helpSet({ show: true, notice: '' });
       const c = this._helpCapture();
+      // 原型 hintPop:t = 这一站的站名(不是玩法标题)
+      const stop = (this.data.nodes || []).find((n) => n && id(n.nodeId) === c.nodeId);
+      this._helpSet({ show: true, notice: '', title: (stop && stop.name) || '' });
       this._helpPrune(c);
       const pending = this._helpPendingAll() || {};
       if (typeof this._stageEvent === 'function') this._stageEvent('hint_open', c.nodeId);   // CG-01-P2-9
@@ -186,14 +191,10 @@ function methods(send) {
     },
     closeHelpPanel() { this._stopHintCharge(); this._helpSet({ show: false, charge: null }); },
     _stopHintCharge() {
-      const hadAccel = !!this._hintChargeAccel;
-      if (this._hintChargeAccel && typeof wx !== 'undefined' && typeof wx.offAccelerometerChange === 'function') {
-        try { wx.offAccelerometerChange(this._hintChargeAccel); } catch (e) {}
-      }
-      if (hadAccel && typeof wx !== 'undefined' && typeof wx.stopAccelerometer === 'function') {
-        try { wx.stopAccelerometer(); } catch (e) {}
-      }
+      // AU-B9:放手而不是直接 stopAccelerometer —— 摇球 / 硬币 / 骰子还握着同一个传感器时不能把它关死
+      const release = this._hintChargeAccel;
       this._hintChargeAccel = null;
+      if (typeof release === 'function') release();
       this._hintChargeRow = null;
       this._hintChargeContext = null;
       const cur = this.data && this.data.helpPanel && this.data.helpPanel.charge;
@@ -228,11 +229,8 @@ function methods(send) {
             this.tapHintChargeOrb();
           }
         };
-        this._hintChargeAccel = handler;
-        try {
-          if (typeof wx.startAccelerometer === 'function') wx.startAccelerometer({ interval: 'ui' });
-          wx.onAccelerometerChange(handler);
-        } catch (e) {}
+        // AU-B9:走共用的引用计数(utils/play-shake.js holdAccelerometer);拿不到传感器时轻点光球是退路
+        this._hintChargeAccel = holdAccelerometer(wx, handler);
       }
     },
     tapHintChargeOrb() {
@@ -276,7 +274,7 @@ function methods(send) {
         }
         return this._helpUse(row, false);
       }
-      modal.show({ title: row.label, content: '查看将消耗 ' + row.cost + ' 积分',
+      modal.show({ title: row.label, content: '查看将消耗 ' + row.cost + ' ' + (row.unit || '积分'),
         confirmText: '查看', success: res => { if (res.confirm && this._helpCurrent(c)) this._helpUse(row, false); } });
     },
     _helpUse(row, recovering) {
