@@ -46,8 +46,28 @@ test('按外观取材质:纸本主按钮带印字毛边,其余没有', () => {
 test('壳与工具卡 / 背包相同,三处入口都用它', () => {
   assert.match(read('pages/play/components/list-sheet/index.wxml'), /<proto-sheet show="\{\{show\}\}" out="\{\{_out\}\}" look="\{\{look\}\}" kicker="\{\{kicker\}\}" title="\{\{title\}\}"/)
   assert.match(read('pages/play/cast-play.wxml'), /<list-sheet wx:if="\{\{cast\.bill\.show\}\}"[^>]*kicker="人物表" title="这条线上的人"/)
-  assert.match(read('pages/play/index.wxml'), /<list-sheet wx:if="\{\{clueDrawer\.show\}\}"[^>]*kicker="本局线索" title="你已经知道的"[^>]*empty="完成站点后，答案和选择会记在这里。"/)
+  // r7c:线索卡挪进 .play 根节点(play-help.wxml),外观色板才落得到(原先在根节点外,纸本成了淡字 + 金按钮)
+  assert.match(read('pages/play/play-help.wxml'), /<list-sheet wx:if="\{\{clueDrawer\.show\}\}"[^>]*kicker="本局线索" title="你已经知道的"[^>]*empty="完成站点后，答案和选择会记在这里。"/)
+  assert.doesNotMatch(read('pages/play/index.wxml'), /<list-sheet wx:if="\{\{clueDrawer\.show\}\}"/)
+  // r7c:WXML 里不用 .length(本项目视图层读不到,#148),计数 / 有无在 JS 里算好
+  for (const f of ['pages/play/components/list-sheet/index.wxml', 'pages/play/play-help.wxml', 'pages/play/play-overlays.wxml', 'pages/play/cast-play.wxml']) assert.doesNotMatch(read(f), /\{\{[^}]*\.length/, f)
   assert.match(read('pages/play/play-help.wxml'), /<list-sheet wx:if="\{\{evidence\.show\}\}"[^>]*empty="打卡站拍的照片会变成证据卡。"/)
   const css = read('pages/play/components/list-sheet/index.wxss')
   assert.doesNotMatch(css, /border:\s*\d|outline:\s*\d|transition:\s*all|@keyframes/, '弹层无描边、无新关键帧')
+})
+
+test('rows 以类数组对象进来(嵌套数组经 setData)也照常出行', () => {
+  const c = load()
+  const obs = require('fs').readFileSync(require('path').join(ROOT, 'pages/play/components/list-sheet/index.js'), 'utf8')
+  assert.match(obs, /Object\.values\(v \|\| \{\}\)/)
+  let def = null
+  global.Component = (d) => { def = d }
+  delete require.cache[require.resolve(path.join(ROOT, 'pages/play/components/list-sheet/index.js'))]
+  require(path.join(ROOT, 'pages/play/components/list-sheet/index.js'))
+  delete global.Component
+  def.observers.rows.call(c, { 0: { a: '1', t: '甲' }, 1: { a: '2', t: '乙' } })
+  assert.equal(c.data._has, true)
+  assert.deepEqual(c.data._rows.map((r) => r.t), ['甲', '乙'])
+  def.observers.rows.call(c, null)
+  assert.equal(c.data._has, false)
 })
