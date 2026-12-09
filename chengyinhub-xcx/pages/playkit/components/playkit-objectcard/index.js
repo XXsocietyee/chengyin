@@ -12,6 +12,7 @@ const motion = require('../../../../utils/motion.js');
 const cyToast = require('../../../../utils/toast.js');
 const reveal = require('../../../../utils/object-card-reveal.js');
 const liveCam = require('../../utils/live-cam.js');
+const mediaDenied = require('../../utils/media-denied.js');
 
 /** 等结果的上限:视觉审核 + 铸卡最坏十来秒,过了这个数还没回来就放玩家回取景,别让他对着转圈干等。 */
 const WAIT_MS = 45000;
@@ -68,6 +69,8 @@ Component({
     photoFailSeq: { type: Number, value: 0 },
     // 取景卡左上那句题目(原型 .pvpop__ttl = 这一站的题目);没给就用旧句
     title: { type: String, value: '' },
+    // 卡下那句要求(原型 d.req || '拍一件东西…'):作者在 photoCheck 里写的拍摄说明
+    shotNote: { type: String, value: '' },
     // 编辑页预览:没有会话可提交,按快门只提示,不拍、不上抛
     preview: { type: Boolean, value: false },
   },
@@ -207,7 +210,8 @@ Component({
           const file = (res && res.tempFiles && res.tempFiles[0]) || {};
           this._shoot(file.tempFilePath, file.size);
         },
-        fail: () => this.setData({ busy: false }),
+        // 相册被系统拒绝:给「去设置」引导(同拍照玩法 photocheck);取消选图不提示
+        fail: (err) => { this.setData({ busy: false }); mediaDenied.guideIfDenied(err); },
       });
     },
     onCamError() {

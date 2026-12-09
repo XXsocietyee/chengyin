@@ -755,6 +755,7 @@ function pickPlayKit(view, now) {
         drawn: drawn,
         drawCount: seg.drawCount || 0,
         remaining: Math.max(0, (seg.drawCount || 0) - drawn.length),
+        failureSeq: 0,   // 抽卡请求确定失败时页面 +1,点中的那张收回
       });
     }
     if (name === 'blindTaste') return Object.assign(base, buildBlindTaste(seg, view));

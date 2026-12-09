@@ -9072,6 +9072,7 @@ Page({
       || (action === 'SUBMIT_PRICE_PAIR' && kit.type === 'pricepair' && !kit.finished && !kit.passed)
       || ((action === 'SUBMIT_PREDICT' || action === 'SKIP_CLOSED_PREDICT') && kit.type === 'predict' && !kit.myOptionKey && !kit.skipped)
       || (action === 'SUBMIT_HIDDEN_OBJECT' && kit.type === 'hidden')
+      || (action === 'DRAW' && kit.type === 'random')
       || (action === 'SUBMIT_MIXER' && kit.type === 'mixer' && !kit.finished && !kit.passed);
     if (retryableSubmit && (detail.sessionId == null || String(detail.sessionId) === String(kit.sessionId))) {
       const game = this.selectComponent('#advancedGame');

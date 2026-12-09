@@ -311,6 +311,8 @@ function fakeWx(opt) {
       else x.success({ statusCode: 200, tempFilePath: '/tmp/ds-photo.jpg' })
     },
     openSetting: () => { rec.openSettings += 1 },
+    // GAMES-B 1209:拒过授权先弹 media-denied 引导(全仓同一张),点「去设置」才 openSetting;无宿主时回落 showModal
+    showModal: (x) => { rec.modals = (rec.modals || 0) + 1; if (x.success) x.success({ confirm: true }) },
   }
   wx.__rec = rec
   return wx
@@ -379,6 +381,7 @@ test('★相册权限被拒:去 wx.openSetting,不弹「失败」误人', async 
   const p = page()
   await C.methods.onSave.call(p)
   const rec = global.wx.__rec
+  assert.equal(rec.modals, 1, '先给「去设置」引导(media-denied),不直接跳走')
   assert.equal(rec.openSettings, 1, '拒过授权自己再问不会弹，只能带去设置')
   assert.ok(!rec.toasts.some((t) => /失败/.test(t)), JSON.stringify(rec.toasts))
   assert.equal(p.data.saving, false)
