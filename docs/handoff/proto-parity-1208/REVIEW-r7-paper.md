@@ -35,3 +35,9 @@ Proto refs for match / sort / pricePair / note / dice were caught mid-fade; I'm 
 3. **profile.** The prototype's fields have placeholders (比如：夜行者 / 比如：一封信 / 快 / 慢). The mini-program's fields are empty.
 4. **hangman.** The prototype has only the slot tiles and the letter keys. The mini-program adds 怎么猜, a 清空 outline button and a pale 提交 bar. Match the prototype: auto-check when all slots are filled; if a clear action is needed, make it a small text link.
 5. **slowtask, silentorder, dailySign** (no prototype screen): bring them into the Paper look, with the cream card, brick-red accent and serif title, like the other Paper cards. The slowtask floating panel has no card at all. dailySign is a black panel on a Paper page.
+
+## Stardust (星尘), sheets `shots/review-r7/stardust-N.jpg`
+
+Stardust is mostly close. The same items as Paper show up here too: camera black box, hidden letterbox, coin edge-on, compass layout, shake 开始 button, shout split line, hangman extras, empty profile placeholders and lavender slowtask button. So fix those in **every look**, not only Paper. Stardust adds two items:
+- **kitsB · quiet:** the prototype's ring has a solid dark inner disc behind the 8 秒 number. The mini-program's ring is see-through.
+- **kitsB · d20:** the button is cream in the mini-program. Make it white, like Stardust's other primary buttons.
