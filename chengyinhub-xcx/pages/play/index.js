@@ -3869,12 +3869,6 @@ Page({
     if (cur && cur.canBack) this.backScene();
     else this.requestSceneClose();
   },
-  openBadge3d() {
-    const m = this.data.medal || {};
-    wx.navigateTo({ url: '/subpackageP3/pages/badge-3d/index?name=' + encodeURIComponent(m.name || '徽章')
-      + '&style=' + (m.style || 'glow')
-      + (m.img ? '&img=' + encodeURIComponent(m.img) : '') });
-  },
   /** 券页显示层:券数据取「被点开的那个节点」(_voucherNode),不锁死 nextNode ——
    *  mode2 点非下一站的带券节点,票面商家名/地址必须是所点那家(review 抓出)。 */
   _syncVoucherView() {
@@ -8393,12 +8387,6 @@ Page({
         || String(scene.params.merchantId || '') !== String(detail.merchantId || '')) return;
     this.setData({ 'sceneCurrent.title': detail.name, sceneStack: this.data.sceneStack.map((row, index) => index === this.data.sceneStack.length - 1 ? Object.assign({}, row, { title: detail.name }) : row) });
   },
-  setSceneDirty(dirty = true) {
-    if (!this.data.sceneStack.length) return;
-    const sceneStack = this.data.sceneStack.slice();
-    sceneStack[sceneStack.length - 1] = { ...sceneStack[sceneStack.length - 1], dirty: dirty === true };
-    this.setData({ sceneStack, sceneCurrent: currentScene(sceneStack) });
-  },
   openChildScene(event) {
     const detail = event.detail || {};
     if (detail.id) this.openScene(detail.id, detail.params || {});
@@ -10704,6 +10692,8 @@ Page({
     });
     // xfer-20261207:通关纪念卡跟外观(老主题没有外观 = 仍是银色城瘾标志)
     const look = this._look ? { style: this._look.style, palette: this._look.palette || '', legacy: !!this._look.legacy } : null;
+    // finale-r7b 原型 fin2 的 World:纪念卡垫在阅读面同一张世界底图上(城市 = 街景静帧)
+    const d = this.data; Object.assign(flip.card, { bg: d.worldBg, city: d.lookCity, credit: d.lookCityCredit });
     this.setData({ finale: Object.assign({ show: true, look }, flip) });
     return true;
   },
