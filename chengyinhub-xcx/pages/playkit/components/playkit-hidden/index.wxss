@@ -7,7 +7,8 @@
   flex: none;
   width: 100%;
   height: 0;
-  padding-bottom: 133.333%;              /* 原型 .hd__img aspect-ratio 3/4(padding 撑比例,老基础库也认) */
+  margin: 0 auto;                          /* 竖图封顶时框收窄居中 */
+  padding-bottom: 133.333%;              /* 原型 .hd__img aspect-ratio 3/4;图载入后行内样式改成照片自己的比例 */
   border-radius: 35rpx;                   /* ds-ok 原型 .hd 18px */
   overflow: hidden;
   background: var(--gk-tile);

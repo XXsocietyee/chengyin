@@ -282,7 +282,7 @@ const STATE_STEPS = {
   'fly-mid': ['startIntro', 'awaitFly', ['wait', 3000]],   // 原型 showRoute() +3s:从飞行层出现起算,不含出发前收起的 READ_RISE_MS
   'fly-end': ['startIntro', 'awaitFly', ['wait', 10000]],
   gate: ['startIntro', 'skipFly', 'awaitGate', ['wait', 3000]],
-  read: ['startIntro', 'skipFly', 'awaitGate', 'continueGate', ['wait', 1800]],
+  read: ['startIntro', 'skipFly', 'awaitGate', 'continueGate', 'previewFix', 'settleRead', ['wait', 600]],   // proto/read-r7:等章首入场走完再拍(原型 intro.js 入场约 2.6s);r7 拍在半路 → 正文低 60px、路线清单没淡入
   tools: ['startIntro', 'skipFly', 'awaitGate', 'continueGate', ['wait', 1200], 'openTools', ['wait', 900]],
   map: ['startIntro', 'skipFly', 'awaitGate', 'continueGate', ['wait', 1200], 'openMap', ['wait', 1200]],
   bag: ['startIntro', 'skipFly', 'awaitGate', 'continueGate', ['wait', 1200], 'openBag', ['wait', 900]],
@@ -412,6 +412,15 @@ async function runStep(mp, step) {
         await sleep(200);
       }
       return 'chapter gate never showed';
+    case 'settleRead':   // 章首入场(chEnter hold→arm→on→go→'')走完、正文回到原位
+      for (let i = 0; i < 40; i++) {
+        if (await call(() => { const p = getCurrentPages().slice(-1)[0]; return !!(p.data.chapterFull && !p.data.chEnter); })) return '';
+        await sleep(100);
+      }
+      return 'chapter entrance never settled';
+    case 'previewFix':   // 预览屏蔽了 GPS:给一个离下一站约 200 米的玩家位置,让罗盘下的距离按真实 _distText 出字(原型 hud.update 的「210 米」)
+      return call(() => { const p = getCurrentPages().slice(-1)[0]; const n = p.data.nextNode; if (!n || !n.lat || !n.lng) return 'no next stop with coordinates';
+        p._loc = { latitude: Number(n.lat) - 0.0018, longitude: Number(n.lng), accuracy: 10 }; p.setData({ storyDistText: p._distText(n) }); if (typeof p._flowSync === 'function') p._flowSync(); return ''; });
     case 'continueGate':
       return call(() => { const p = getCurrentPages().slice(-1)[0]; if (p.data.chapterGate && p.data.chapterGate.show) { p.continueChapterGate(); return ''; } return p.data.chapterFull ? '' : 'not on reading page'; });
     case 'openTools':

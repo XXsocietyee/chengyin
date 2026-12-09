@@ -19,11 +19,11 @@
     <view class="ks__f"><view class="lk-btn lk-btn--primary" bindtap="confirmKitStart" aria-role="button" aria-label="开始" hover-class="cy-pressed" hover-stay-time="80">开始</view></view>
   </view>
 </view>
-<!-- 岔路弹窗(proto pop-branch):分支剧情在故事流里是一张入口卡(钥匙插图),点开在这张居中弹窗里选;玩法本身仍是 cy-playkit(分支),只换了容器,提交链不变 -->
+<!-- 岔路弹窗(proto popShell / .gpopw):分支剧情在故事流里是一张入口卡,点开是压暗(纸本 / 城市再糊一层)的故事上居中一张玩法卡 ——
+     只有这一张卡,标题只在卡里出现一次(r7:去掉外层带标题和 ✕ 的弹层壳);点卡外 = 先不选,回到故事。玩法本身仍是 cy-playkit(分支),提交链不变 -->
 <view class="lk-popwrap lk-popwrap--branch" wx:if="{{playKit.show && playKit.pop}}" catchtouchmove="noop" aria-role="dialog" aria-label="{{playKit.kit.title || '岔路'}}">
-  <view class="lk-pop-mask" hover-class="none"></view>
-  <view class="lk-pop bp">
-    <view class="bp__h"><text class="ks__t lk-title">{{advancedPlay.node.name || playKit.kit.title || '岔路'}}</text><view class="ks__x" bindtap="closePlayKit" aria-role="button" aria-label="先不选，回到故事" hover-class="cy-pressed" hover-stay-time="80"><cy-icon name="close-sm" size="32" /></view></view>
+  <view class="lk-pop-mask bp__mask" bindtap="closePlayKit" hover-class="none" aria-role="button" aria-label="先不选，回到故事"></view>
+  <view class="bp">
     <view class="bp__b chfull__kit"><cy-playkit kit="{{playKit.kit}}" show="{{true}}" inline="{{true}}" bind:kitaction="onPlayKitAction" /></view>
   </view>
 </view>
