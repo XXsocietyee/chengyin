@@ -280,8 +280,8 @@
 .ni-t { margin-top: var(--cy-space-3); font-size: var(--cy-type-sheet-title); font-weight: 700; color: var(--cy-text-title); text-align: center; }
 .ni-s { margin-top: var(--cy-space-2); font-size: var(--cy-font-label); color: var(--cy-text-secondary); text-align: center; line-height: 1.5; }
 .ni-bar { display: flex; align-items: center; justify-content: space-between; width: 100%; margin-bottom: var(--cy-space-2); }
-.ni-back { width: 88rpx; height: 88rpx; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: var(--cy-bg-card-2); color: var(--cy-text-title); transition: opacity var(--cy-motion-standard); }
-.ni-skip { min-width: 88rpx; height: 88rpx; line-height: 88rpx; text-align: right; font-size: var(--cy-font-body); color: var(--cy-text-title); transition: opacity var(--cy-motion-standard); }
+.ni-back { width: 88rpx; height: 88rpx; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: var(--cy-bg-card-2); color: var(--cy-text-title); transition: var(--cy-tr-release), opacity var(--cy-motion-standard); }
+.ni-skip { min-width: 88rpx; height: 88rpx; line-height: 88rpx; text-align: right; font-size: var(--cy-font-body); color: var(--cy-text-title); transition: var(--cy-tr-release), opacity var(--cy-motion-standard); }
 .ni-back.is-off, .ni-skip.is-off { opacity: 0; pointer-events: none; }
 .ni-period { color: var(--cy-ref-violet-500); }
 .ni-dots { display: flex; gap: 12rpx; }

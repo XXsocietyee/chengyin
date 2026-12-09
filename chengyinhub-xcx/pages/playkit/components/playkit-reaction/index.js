@@ -18,8 +18,7 @@
 //     (台面 self-result:stage.win 照常记判定 / 震一下 / 抛 verdict / 扫点阵波,只是不盖判定屏)。
 //   · 没达标(goalMs 是线上才有的规则,原型没有这一态)仍走台面的失败屏。
 
-// 原型 arm():900 + Math.random() * 1800 —— 等 0.9–2.7 秒变色
-const WAIT_MIN_MS = 900;
+const WAIT_MIN_MS = 900;       // 原型 KIT.react:900 + random × 1800(MOTION-GAMES 1209 对齐;后端只校验 ≥ 120ms,不管等待)
 const WAIT_MAX_MS = 2700;
 const MIN_HUMAN_MS = 120;      // 与后端 AdvancedGameRuntimeServiceImpl 同值
 const NEXT_MS = 900;           // 原型 setTimeout(arm, 900):一轮成绩 / 抢跑之后自动回到等待

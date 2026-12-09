@@ -16,6 +16,7 @@ const GK_RESULT = {
 function host(props = {}) {
   let now = 1000, nextId = 0;
   const tasks = new Map(), history = [], events = [];
+  // MOTION-GAMES 1209:等待窗口照原型 900–2700ms,random=0 时 900ms 变色
   const math = Object.create(Math); math.random = () => 0;
   function load(file) {
     let def;
