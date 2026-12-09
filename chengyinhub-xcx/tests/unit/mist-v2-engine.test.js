@@ -177,3 +177,27 @@ test('贴纸是 ASCII 的 SVG data URI', () => {
   const uri = mist.stickerUri('店猫', '#FF9F0A')
   assert.match(uri, /^data:image\/svg\+xml;base64,[A-Za-z0-9+/=]+$/)
 })
+
+/* 2026-12-09 DevTools 走查:GPS 静止期没回调(iOS 会节流)时,一抬脚第一个定位就把口袋弹出来。
+   引擎口径:真走了一步就重置「停下」计时;漫游页先记步再问 stillDue(见 pages/roam/index.js _realTick)。 */
+test('口袋:停了 20 秒后再走一步,不再判「停下」', () => {
+  let t = 0
+  const g = mist.createGame({ now: () => t })
+  g.addPlaces(block(), O)
+  const f = g.debugFinds()[0]
+  const s = at(0, 0)
+  g.startWalk(s.lat, s.lng)
+  g.walkTo(f.lat + 20 / K, f.lng)
+  assert.ok(g.hud().pocket >= 1)
+  t += 25000
+  g.walkTo(f.lat + 20 / K, f.lng + 30 / (K * Math.cos(O.lat * Math.PI / 180)))
+  assert.equal(g.stillDue(), false, '刚走了一步')
+})
+
+test('漫游页 _realTick:真走的一步先记步再问「停下」;没走(被过滤)的点照常问', () => {
+  const src = require('node:fs').readFileSync(require('node:path').join(__dirname, '../../pages/roam/index.js'), 'utf8')
+  const body = src.slice(src.indexOf('  _realTick(loc) {'), src.indexOf('\n  },', src.indexOf('  _realTick(loc) {')))
+  assert.match(body, /if \(!accepted\) \{ this\._mistTick\(\); return; \}/)
+  assert.ok(body.indexOf('this._mistStep(seg);') < body.lastIndexOf('this._mistTick();'), '记步在前')
+  assert.equal(body.split('this._mistTick();').length - 1, 2)
+})
