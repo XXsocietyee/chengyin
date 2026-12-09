@@ -138,7 +138,7 @@ if (typeof Component === 'function') Component({
     anchor: { type: String, value: '.ptb-bag' },
     sheetTop: { type: Number, value: 0 },
   },
-  data: { sheetLook: '', stats: [], stamps: null, empties: [], pips: [], tabIndex: 0, detail: null, enter: '', sheetOn: false, sheetOut: false, fly: null, flyPhase: 'drop', flyTo: '' },
+  data: { sheetLook: '', stats: [], stamps: null, counts: { items: 0, pending: 0, stamps: 0, empty: true, pips: false }, empties: [], pips: [], tabIndex: 0, detail: null, enter: '', sheetOn: false, sheetOut: false, fly: null, flyPhase: 'drop', flyTo: '' },
   observers: {
     'bag, lookClass, nodes, city': function (bag, lookClass, nodes, city) {
       const b = bag || {};
@@ -147,7 +147,11 @@ if (typeof Component === 'function') Component({
       const pips = [];
       if (cap > 0 && cap <= 24) for (let i = 0; i < cap; i++) pips.push(i < used);
       const detail = this.data.detail && items.find((it) => it.id === this.data.detail.id) || null;
-      this.setData({ sheetLook: bagSheetLook(lookClass), stats: statModel(b.valueRows, b.names || null), stamps: stampModel(nodes, lookClass, city), empties: slotModel(items, cap), pips, detail });
+      const stamps = stampModel(nodes, lookClass, city);
+      const pendingN = Array.isArray(b.pendingRows) ? b.pendingRows.length : 0;
+      /* DevTools r7:本项目 WXML 里 {{arr.length}} 在视图层取不到(渲染为空、判为假),件数与「有没有」都在这里算好 */
+      this.setData({ sheetLook: bagSheetLook(lookClass), stats: statModel(b.valueRows, b.names || null), stamps, empties: slotModel(items, cap), pips, detail,
+        counts: { items: items.length, pending: pendingN, stamps: stamps && Array.isArray(stamps.rows) ? stamps.rows.length : 0, empty: !items.length && !pendingN, pips: pips.length > 0 } });
     },
     show(v) { if (this._attached) this._syncSheet(!!v); },
     'tab, tabs': function (tab, tabs) {

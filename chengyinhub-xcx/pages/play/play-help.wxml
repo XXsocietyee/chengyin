@@ -1,65 +1,34 @@
 <!-- UG-05..09 提示阶梯(play-help-panel.js):只在服务端下发可用层时出现;沿用案件册同一套半屏与行样式。 -->
 <!-- a1-v3-21(2026-11-10 业主「提示应该是弹窗 不是背包」):提示是居中弹窗,不再是和背包同款的底部半屏;内容与行为不变,关闭在右上角 -->
-<view class="phl-pop" wx:if="{{helpPanel.show}}">
-  <view class="phl-pop-mask" bindtap="closeHelpPanel" catchtouchmove="noop" hover-class="none" aria-role="button" aria-label="关闭提示"></view>
-  <scroll-view class="phl-pop__card" scroll-y enhanced show-scrollbar="{{false}}">
-  <view class="tb-sheet ptb phl">
-    <view class="tb-close" bindtap="closeHelpPanel" aria-role="button" aria-label="关闭提示" hover-class="cy-pressed" hover-stay-time="80"><cy-icon name="close-sm" size="32" /></view>
-    <text class="tb-title">提示</text>
-    <text class="phl__left" wx:if="{{helpPanel.freeLeft > 0}}">本局剩余免费 {{helpPanel.freeLeft}} 次</text>
-    <view class="tb-group" wx:if="{{helpPanel.rows.length}}">
-      <view class="tb-row phl__row {{item.state === 'gated' || item.state === 'unavailable' ? 'is-off' : ''}}" wx:for="{{helpPanel.rows}}" wx:key="level"
-            data-level="{{item.level}}" data-charge="{{item.state === 'free' ? '1' : ''}}" bindtap="tapHelpRow" aria-role="button" aria-label="{{item.label}}，{{item.pending ? '结果待确认' : item.action}}" hover-class="cy-pressed" hover-stay-time="80">
-        <view class="tb-copy">
-          <text class="tb-name">{{item.label}}</text>
-          <text class="phl__content {{item.fresh ? 'cy-rise-in' : ''}}" wx:if="{{item.content && item.contentType !== 'IMAGE' && helpPanel.doneLevel !== item.level}}" user-select>{{item.content}}</text>
-          <image class="phl__img {{item.fresh ? 'cy-rise-in' : ''}}" wx:if="{{item.content && item.contentType === 'IMAGE' && helpPanel.doneLevel !== item.level}}" src="{{item.content}}" mode="widthFix" aria-role="img" aria-label="图片提示" />
-          <text class="tb-purpose" wx:if="{{item.charge}}">{{item.charge}}</text>
-          <text class="phl__err" wx:if="{{item.error}}">{{item.error}}</text>
-        </view>
-        <!-- qx-u3 morph:解锁这一层时行尾文字褪掉,原位转圈 → 勾(style/morph-mark.wxss) -->
-        <view class="phl__act-box">
-          <text class="ptb__r phl__act phl__act--{{item.state}} {{(helpPanel.busyLevel === item.level || helpPanel.doneLevel === item.level) ? 'is-morph' : ''}}">{{item.pending ? '继续核对' : item.action}}</text>
-          <view wx:if="{{helpPanel.busyLevel === item.level || helpPanel.doneLevel === item.level}}" class="cy-mm cy-mm--{{helpPanel.busyLevel === item.level ? 'busy' : 'done'}}" aria-hidden="true"><view class="cy-mm__spin"></view><view class="cy-mm__check"></view></view>
-        </view>
-      </view>
+<!-- proto/pop-r7b:提示是原型 hints.js hintPop() —— pop({k:'提示', t:站名, extra:.hl, acts:[回去答题]}),同一张按外观换皮的 proto-pop;
+     行就是原型 .hl__row 圆角卡(标题 + 右侧扣分 / 已解锁,下一条带付费钮),充能球、分数、两个文字链在下面。处理函数与行数据一字未改。 -->
+<proto-pop show="{{helpPanel.show}}" look="{{lookClass}}" kicker="提示" title="{{helpPanel.title}}" acts="{{[{ text: '回去答题', value: 1 }]}}" reduced-motion="{{reducedMotion}}" bind:action="closeHelpPanel" bind:close="closeHelpPanel">
+  <scroll-view class="hl__scroll" scroll-y enhanced show-scrollbar="{{false}}"><view class="hl">
+    <view wx:for="{{helpPanel.rows}}" wx:key="level" class="hl__row {{item.state === 'review' ? 'is-open' : ((item.state === 'free' || item.state === 'cost') ? 'is-next' : 'is-off')}}"
+          data-level="{{item.level}}" data-charge="{{item.state === 'free' ? '1' : ''}}" bindtap="tapHelpRow" aria-role="button" aria-label="{{item.label}}，{{item.pending ? '结果待确认' : item.action}}" hover-class="hl__row--on" hover-stay-time="80">
+      <view class="hl__h"><text class="hl__hb">{{item.label}}</text><text class="hl__hs" wx:if="{{helpPanel.busyLevel !== item.level && helpPanel.doneLevel !== item.level}}">{{item.pending ? '继续核对' : (item.state === 'review' ? '已解锁' : (item.state === 'cost' ? '−' + item.action : item.action))}}</text><view wx:else class="hl__mm cy-mm cy-mm--{{helpPanel.busyLevel === item.level ? 'busy' : 'done'}}" aria-hidden="true"><view class="cy-mm__spin"></view><view class="cy-mm__check"></view></view></view>
+      <text class="hl__p {{item.fresh ? 'cy-rise-in' : ''}}" wx:if="{{item.content && item.contentType !== 'IMAGE' && helpPanel.doneLevel !== item.level}}" user-select>{{item.content}}</text>
+      <image class="hl__img {{item.fresh ? 'cy-rise-in' : ''}}" wx:if="{{item.content && item.contentType === 'IMAGE' && helpPanel.doneLevel !== item.level}}" src="{{item.content}}" mode="widthFix" aria-role="img" aria-label="图片提示" />
+      <text class="hl__s" wx:if="{{item.charge}}">{{item.charge}}</text>
+      <text class="hl__err" wx:if="{{item.error}}">{{item.error}}</text>
+      <view class="hl__pay" wx:if="{{(item.state === 'free' || item.state === 'cost') && !item.pending && helpPanel.busyLevel !== item.level}}"><view class="hl__btn">{{item.state === 'free' ? '免费' + (helpPanel.freeLeft > 0 ? '（剩 ' + helpPanel.freeLeft + ' 次）' : '') : '扣 ' + item.action}}</view></view>
     </view>
-    <view class="phl__charge" wx:if="{{helpPanel.charge && helpPanel.charge.active}}" aria-live="polite">
-      <text class="phl__charge-k">充能解锁提示 · {{helpPanel.charge.label}}</text>
-      <view class="phl__orb" bindtap="tapHintChargeOrb" aria-role="button" aria-label="轻点信号球充能，当前进度 {{helpPanel.charge.progress}}%" hover-class="cy-pressed" hover-stay-time="60">
-        <view class="phl__orb-fill" style="transform:scale({{0.35 + 0.65 * helpPanel.charge.progress / 100}})"></view>
-        <text class="phl__orb-pct">{{helpPanel.charge.progress}}%</text>
-      </view>
-      <text class="phl__charge-sub">{{helpPanel.charge.prompt || '摇一摇手机或轻点光球 6 次充能'}}</text>
-      <view class="phl__charge-cancel" bindtap="cancelHintCharge" aria-role="button" aria-label="取消充能" hover-class="cy-pressed" hover-stay-time="80">取消</view>
+    <view class="hl__charge" wx:if="{{helpPanel.charge && helpPanel.charge.active}}" aria-live="polite">
+      <view class="hl__orb" bindtap="tapHintChargeOrb" aria-role="button" aria-label="轻点信号球充能，当前进度 {{helpPanel.charge.progress}}%" hover-class="hl__orb--on" hover-stay-time="60" style="--c:{{helpPanel.charge.progress * 3.6}}deg"><view class="hl__orb-i"></view></view>
+      <view class="hl__charge-t"><text>{{helpPanel.charge.prompt || '不想花分？点六下给它充能，也能解锁下一条。'}}</text><text class="hl__lnk hl__lnk--sm" bindtap="cancelHintCharge" aria-role="button" aria-label="取消充能" hover-class="hl__lnk--on" hover-stay-time="80">取消</text></view>
     </view>
-    <text class="phl__err" wx:if="{{helpPanel.notice}}">{{helpPanel.notice}}</text>
-    <view class="tb-group">
-      <view class="tb-row phl__row" bindtap="toggleHelpReceipt" aria-role="button" aria-label="分数明细" hover-class="cy-pressed" hover-stay-time="80">
-        <view class="tb-copy"><text class="tb-name">分数明细</text></view>
-        <view class="phl__chev {{helpPanel.receiptOpen ? 'is-open' : ''}}"></view>
-      </view>
-      <block wx:if="{{helpPanel.receiptOpen}}">
-        <view class="tb-row" wx:for="{{helpPanel.receipt.lines}}" wx:key="k"><view class="tb-copy"><text class="tb-purpose">{{item.k}}</text></view><text class="ptb__r">{{item.v}}</text></view>
-        <view class="tb-row" wx:if="{{helpPanel.receiptError}}"><text class="tb-purpose">{{helpPanel.receiptError}}</text></view>
-      </block>
+    <text class="hl__err" wx:if="{{helpPanel.notice}}">{{helpPanel.notice}}</text>
+    <view class="hl__score" bindtap="toggleHelpReceipt" aria-role="button" aria-label="分数明细" hover-class="hl__row--on" hover-stay-time="80"><text class="hl__score-k">分数明细</text><view class="phl__chev {{helpPanel.receiptOpen ? 'is-open' : ''}}"></view></view>
+    <block wx:if="{{helpPanel.receiptOpen}}">
+      <view class="hl__kv" wx:for="{{helpPanel.receipt.lines}}" wx:key="k"><text>{{item.k}}</text><text class="hl__kv-v">{{item.v}}</text></view>
+      <text class="hl__s" wx:if="{{helpPanel.receiptError}}">{{helpPanel.receiptError}}</text>
+    </block>
+    <view class="hl__more">
+      <text class="hl__lnk" wx:if="{{helpPanel.skip || helpPanel.skipPending}}" bindtap="tapHelpSkip" aria-role="button" aria-label="跳过，继续剧情" hover-class="hl__lnk--on" hover-stay-time="80">{{helpPanel.skipPending ? '跳过 · 继续核对' : '跳过这一站'}}</text>
+      <text class="hl__lnk" bindtap="reportStageIssue" aria-role="button" aria-label="这一站有问题" hover-class="hl__lnk--on" hover-stay-time="80">这一站有问题</text>
     </view>
-    <!-- F01:提示按第 1 级、第 2 级、答案排在上面;跳过单独放在最底下一行 -->
-    <view class="tb-group" wx:if="{{helpPanel.skip || helpPanel.skipPending}}">
-      <view class="tb-row phl__row" bindtap="tapHelpSkip" aria-role="button" aria-label="跳过，继续剧情" hover-class="cy-pressed" hover-stay-time="80">
-        <view class="tb-copy"><text class="tb-name phl__danger">跳过，继续剧情</text></view>
-        <text class="ptb__r">{{helpPanel.skipPending ? '继续核对' : ''}}</text>
-      </view>
-    </view>
-    <!-- CG-09-P2-6:这一站有问题(换了材料 / 找不到 / 看不清 / 逻辑有误),选一类记一条 -->
-    <view class="tb-group">
-      <view class="tb-row phl__row" bindtap="reportStageIssue" aria-role="button" aria-label="这一站有问题" hover-class="cy-pressed" hover-stay-time="80">
-        <view class="tb-copy"><text class="tb-name">这一站有问题</text></view>
-      </view>
-    </view>
-  </view>
-  </scroll-view>
-</view>
+  </view></scroll-view>
+</proto-pop>
 
 <!-- CG-01-P2-7 证据卡回看:原型 stop.js evidence = 底部卡(眉标 证据卡 · N 张 · 每站一行 / 空行 · 好的),壳同工具卡(list-sheet → proto-sheet) -->
 <list-sheet wx:if="{{evidence.show}}" show look="{{lookClass}}" kicker="证据卡" title="{{evidence.items.length}} 张" rows="{{evidence.rows}}" empty="打卡站拍的照片会变成证据卡。" anchor=".fx-story__act, .fx-lhd__more" mask-id="evMask" reduced-motion="{{reducedMotion}}" bind:close="closeEvidenceCards" />

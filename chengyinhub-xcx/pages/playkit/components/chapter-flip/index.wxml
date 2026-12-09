@@ -1,4 +1,5 @@
 <view class="cf cf--{{mode}} cf--v-{{variant}} {{out ? 'is-out' : ''}} {{pre ? 'is-pre' : ''}} {{reducedMotion ? 'cf--reduced' : ''}}" bindtap="onTap" hover-class="cf-tap" hover-stay-time="80" aria-role="{{mode === 'gate' ? 'button' : 'dialog'}}" aria-label="{{mode === 'gate' ? (endCard ? endCard.kicker : info.title) + '，轻点继续' : info.title}}">
+  <slot></slot><!-- r7:页面垫进来的世界底图(城市街景 + 压暗 + 署名),绝对定位铺满,画在门内容之下 -->
   <view wx:if="{{!souvenir}}" class="cf__hold" catchtouchmove="noop">
   <view class="cf__amb" wx:if="{{ambient.on}}" aria-hidden="true">
     <view class="cf__rays" wx:if="{{ambient.rays}}" style="{{ambient.haloStyle}}"></view>

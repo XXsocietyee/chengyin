@@ -199,9 +199,9 @@
 .cfp__hl { background: linear-gradient(160deg, rgba(255,255,255,.16), rgba(255,255,255,0) 40%); } /* ds-ok 原型 .pyr__f::after */
 .cfp__ln { background: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Cpolygon points='50,9 92,94 8,94' fill='none' stroke='rgba(255,255,255,.55)' stroke-width='.6' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat; } /* ds-ok 原型 .pyr__ln 内三角 */
 /* xfer-gates 外观门的进出(原型 v4.css .gate / .gate.on / .gate.out):1s 淡入,.8s 淡出 */
-.cf--gate.cf--v-pyramid, .cf--gate.cf--v-board, .cf--gate.cf--v-brush, .cf--gate.cf--v-fog, .cf--gate.cf--v-knit { transition: opacity 1s ease; }
+.cf--gate:not(.cf--v-dots) { transition: opacity 1s ease; } /* 有外观的门(pyramid / board / brush / fog / knit,gates.js variantFor);r7 收成 :not 省体积,命中与优先级不变 */
 .cf--gate.is-pre { opacity: 0; transition: none; }
-.cf--gate.cf--v-pyramid.is-out, .cf--gate.cf--v-board.is-out, .cf--gate.cf--v-brush.is-out, .cf--gate.cf--v-fog.is-out, .cf--gate.cf--v-knit.is-out { transition: opacity .8s ease; }
+.cf--gate:not(.cf--v-dots).is-out { transition: opacity .8s ease; }
 .cf--reduced.cf--gate { transition: none; }
 /* 纸本折信 / 末世天色 / 夜城点阵:和画布同一套形状的视图。长过渡挂在 .cf--gate 下,跟原型,不受 350ms 阅读档约束 */
 /* proto-gates-1208 末世门(原型 gates.js gateFog + games.css:295-298):gate__under → 天色(.9)→ 章号 230px 落在 34% 高、对角擦出 → 整层 1.6s 淡到 .5;下半 52% 压暗 */
