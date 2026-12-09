@@ -286,7 +286,7 @@
               <view class="guide-place-photo" wx:if="{{part.images.length}}">
                 <swiper class="guide-gallery" indicator-dots="{{part.images.length > 1}}">
                   <swiper-item wx:for="{{part.images}}" wx:key="index" wx:for-item="url">
-                    <image src="{{url}}" mode="aspectFill" data-url="{{url}}" data-urls="{{part.images}}" bindtap="previewGuideImage" hover-class="cy-pressed" hover-stay-time="80" aria-role="button" aria-label="查看{{part.title}}图片" />
+                    <image class="cy-spr" src="{{url}}" mode="aspectFill" data-url="{{url}}" data-urls="{{part.images}}" bindtap="previewGuideImage" hover-class="cy-pressed" hover-stay-time="80" aria-role="button" aria-label="查看{{part.title}}图片" />
                   </swiper-item>
                 </swiper>
                 <view class="guide-place-caption">{{part.title}}</view>
