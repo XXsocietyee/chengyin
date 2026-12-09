@@ -28,14 +28,13 @@ test('顶栏:有外观就一直有背包(原型 storyHud 恒有 bag),进度药�
   assert.match(css, /\.chfull\.is-proto \.look-city__credit \{ display: none; \}/, '3D 署名只在出发前')
 })
 
-test('正文块:正文图都是 hero 框可点大图;延伸阅读每行一张卡;故事选择是原型 .opt 单选行', () => {
+test('正文块:正文图都是 hero 框可点大图;延伸阅读每行一张卡', () => {
   const wxml = read('pages/play/index.wxml')
   assert.match(wxml, /wx:elif="\{\{item\.kind === 'image' && lookOn\}\}" class="hero"/)
   assert.match(wxml, /class="chfull__opt-who" wx:if="\{\{lookOn && item\.who\}\}"/)
   assert.match(read('pages/play/index.js'), /this\.data\.lookOn \? lines\.map\(\(ln\) => \[ln\]\) : \[lines\]/)
   assert.match(read('pages/play/utils/play-look.js'), /selectAll\('\.hero'\)/)
-  const css = read('pages/play/index.wxss')
-  assert.match(css, /\.chfull\.is-proto \.chfull__choice-o, \.chfull\.is-proto \.chfull__choice-o:last-child \{[^}]*min-height: 104rpx;/)
+  assert.match(read('pages/play/index.wxss'), /\.chfull\.is-proto \.chfull__opt \{ margin: 0 58rpx 8rpx;/)
 })
 
 test('截图 harness:阅读面等章首入场走完再拍,预览给一个玩家位置让罗盘下出距离', () => {

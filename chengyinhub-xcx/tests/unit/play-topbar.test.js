@@ -73,7 +73,8 @@ test('顶栏结构:左上角两档、背包开既有定稿背包、案件册按�
   // 2026-12-04:#47(9421a19c)「按主题配置显隐背包与线索册」:背包图标只在主题启用背包且有容量/物品时出现(不再只看 sessionId);
   // 有线索时右上角给线索册,案件册只在没有线索时出现,两个同图标入口不并列。
   // proto-1208 READ:原型顶栏只有一个背包入口(线索在背包的「线索」页签里),有外观的主题有线索时也出背包钮、不再另出线索册钮
-  assert.match(wxml, /<view class="fx-story__act" wx:if="\{\{\(themeBag\.inventoryEnabled && \(themeBag\.capacity > 0 \|\| themeBag\.items\.length > 0\)\) \|\| \(lookOn && themeBag\.clues\.length > 0\)\}\}" bindtap="openThemeBackpack"/, '背包图标直接开定稿背包,按主题配置显隐')
+  // proto/read-r7(REVIEW-r7 第 5 条):原型 storyHud 恒有背包钮,有外观的主题一直出;老主题仍按配置显隐
+  assert.match(wxml, /<view class="fx-story__act" wx:if="\{\{lookOn \|\| \(themeBag\.inventoryEnabled && \(themeBag\.capacity > 0 \|\| themeBag\.items\.length > 0\)\)\}\}" bindtap="openThemeBackpack"/, '背包图标直接开定稿背包,有外观恒出、老主题按配置显隐')
   assert.doesNotMatch(wxml, /<view class="fx-story__act" wx:if="\{\{themeBag\.sessionId\}\}" bindtap="openThemeBackpack"/, '没启用背包的主题不再出空背包入口')
   assert.match(wxml, /<view class="fx-story__act" wx:if="\{\{themeBag\.clues\.length > 0 && !lookOn\}\}" bindtap="openClueDrawer"/)
   assert.match(wxml, /<view class="fx-story__act" wx:if="\{\{hasCasebook && !themeBag\.clues\.length\}\}" bindtap="openCasebook"/)

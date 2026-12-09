@@ -22,7 +22,7 @@ r7 的小程序截图在章首入场动画半路拍的:`_shot_states.js` 的 `re
 | 旧物罢工署名(第 11 条) | proto-jiuwu-read.jpg | 「Littlest Tokyo …」压在边走边听上 | 原型 city.js 只在出发前(mode brief)画署名;阅读面隐藏 | 出发前那条(第 8 条)属 gates/home |
 | 正文图(四外观) | — | 证据图是直角 widthFix 小图,不能点大图 | 都走原型 hero 框:4:3、出血 30px、18px 圆角、下沿渐隐;点开从**点中的那张**长出大图(原来总从第一张) | — |
 | 延伸阅读 / 旁注(四外观) | — | 一块一张卡、标题与预告两行、右箭头 | 原型 .more:每行一张卡,卡头一行「延伸阅读 + 前 16 字…+ 下箭头」,展开后署名小标 + 正文;纸本 4px 细线小笺 | — |
-| 故事选择(四外观) | — | 编号 + 发丝线行 | 原型 .opt:54px 圆角浅底行、单选圈、选中实心;纸本方角细线楷体、城市 8px 圆角强调色圈 | — |
+| 故事选择(四外观) | — | 编号 + 发丝线行;原型是 .opt 54px 圆角浅底单选行 | 未改 | **仍开放**:pages/play 已在 1950KB 硬上限下(本 PR 后余 271B),写好的 1.7KB 样式放不下;5 条官方路线没有故事选择块,参考图里不出现。需要先给 pages/play 腾体积 |
 | 说话人(四外观) | — | 名字挂在左页边 30px 里 | 原型 .ln .who:正文上方强调色 12px 小标(可点时命中区仍 88rpx) | — |
 | 正文字族 | — | 默认「手写」字体路线正文是手写体 | 原型星尘 / 末世 / 城市正文是系统无衬线,纸本楷体;段首「[手写]」的信件仍是手写体 | — |
 
@@ -34,4 +34,4 @@ r7 的小程序截图在章首入场动画半路拍的:`_shot_states.js` 的 `re
 
 - 单测:`read-r7-1208`(新,4/4)、`flow-walk-xfer-20261207` 13/13、`shot-states-harness` 13/13、`theme-look` 15/15、`play-ui-contract` 37/37、`pro-editor-story-flow` 45/45、`play-chapter-story-blocks-contract` 84/84、`cast-play-1119` 12/12、`play-story-page-look-1121` 5/5、`reading-pace-1121` 6/6、`chapter-flip-looks-xfer-20261207` 11/11、`r14-video-response` 5/5。
 - `ds-hardcode-gate.sh --ci` 通过。
-- 包体:pages/play 1,996,304 → 2,002,265(+5,961 B,预算 +40KB)。
+- 包体:pages/play est 1,996,304 → 1,996,529(+225 B)。master 只剩 496B 余量(1950KB 上限,`play-package-split-guard`),所以删了 index.wxss 里 28 个确认无人引用的类的样式(章首旧头、自由探索旧卡、旧工具层、相册旧按钮等,wxml/js 零引用、非拼接类名)抵掉新增。
