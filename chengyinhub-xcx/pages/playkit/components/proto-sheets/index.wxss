@@ -52,9 +52,8 @@
 .sc__card { width: 462rpx; border-radius: 31rpx; overflow: hidden; background: #FFFFFF; color: #111111; box-shadow: 0 38rpx 96rpx rgba(0,0,0,.4); } /* ds-ok 原型 240px / 16 / 0 20 50 */
 .sc__img { display: block; width: 100%; height: 462rpx; } /* ds-ok 原型 240px */
 .sc__foot { display: flex; justify-content: space-between; align-items: center; gap: 15rpx; padding: 23rpx 27rpx; font-size: 23rpx; text-align: left; } /* ds-ok 原型 12 14 / 12px */
-.sc__copy { flex: 1; min-width: 0; }
-.sc__t { display: block; font-weight: 700; font-size: 29rpx; line-height: 1.3; } /* ds-ok 原型 15px */
-.sc__l { display: block; line-height: 1.4; } /* ds-ok */
+.sc__t { flex: none; max-width: 2.2em; font-weight: 700; font-size: 29rpx; line-height: 1.3; } /* ds-ok 原型 15px;题名在窄栏里折成两行(原型 迟到 / 情书) */
+.sc__l { flex: 1; min-width: 0; line-height: 1.6; } /* ds-ok 原型中段 12px */
 .sc__qr { flex: none; width: 85rpx; height: 85rpx; border-radius: 8rpx; } /* ds-ok 原型 44px */
 .sc__p { display: block; margin: 27rpx 0; font-size: 25rpx; opacity: .6; } /* ds-ok 原型 .sheet p 13px / 上 14 */
 .sc__go { width: 100%; height: 92rpx; margin-top: 0; display: flex; align-items: center; justify-content: center; border-radius: 27rpx; background: #07C160; color: #FFFFFF; font-weight: 800; font-size: 29rpx; } /* ds-ok 原型 .sbtn.g 48 / 14 / 15px 微信绿 */
