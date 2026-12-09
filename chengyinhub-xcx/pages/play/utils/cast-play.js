@@ -153,14 +153,14 @@ function cardView(cfg, castId, ctx) {
   };
 }
 
-/** E1 登场人物:角色一行一位,玩家最后(细线之后) */
+/** E1 人物表(原型 stop.js cast = listSheet('人物表', '这条线上的人', lrow(首字, 名字, 一句))):角色一行一位;
+ *  玩家起过名或选过身份才排在最后一行。a / t / d 是 list-sheet 的行字段。 */
 function playbill(cfg, profile, routeName) {
   if (!cfg) return null;
-  return {
-    route: str(routeName),
-    rows: cfg.cast.map((c) => ({ id: c.id, name: c.name, identity: c.identity })),
-    player: { name: (profile && profile.name) || PLAYER_FALLBACK, identity: (profile && profile.identityTitle) || '' },
-  };
+  const player = { name: (profile && profile.name) || PLAYER_FALLBACK, identity: (profile && profile.identityTitle) || '' };
+  const rows = cfg.cast.map((c) => ({ id: c.id, name: c.name, identity: c.identity, a: str(c.name).slice(0, 1), t: c.name, d: c.identity }));
+  if (player.identity || player.name !== PLAYER_FALLBACK) rows.push({ id: '_you', name: player.name, identity: player.identity, a: '你', t: player.name, d: player.identity });
+  return { route: str(routeName), rows, player };
 }
 
 /** 结局按信任挑角色:唯一最高且 > 0(与服务端 CastRunRules.pickByTrust 同口径);否则 '' */
