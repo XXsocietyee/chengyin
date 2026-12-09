@@ -123,8 +123,9 @@ Component({
     show(v) {
       if (!v) { if (!this.data.done) this._sent = false; this._abort(); return; }
       this._closed = false;
-      // 原型没有「开始」:卡一出来就读罗盘
-      if (typeof wx.nextTick === 'function') wx.nextTick(() => { if (this.data.show && !this.data.done && !this._attempt && !this._sent && !this.data.manual) this.onStart(); });
+      // 原型没有「开始」:卡一出来就读罗盘;第一帧先摆手动盘面,不露端正的 N/E/S/W
+      if (!this.data.done && !this.data.manual) this._enterManual();
+      if (typeof wx.nextTick === 'function') wx.nextTick(() => { if (this.data.show && !this.data.done && !this._attempt && !this._sent && !this.data.manual) this.onStart({ auto: true }); });
     },
     done(v) { if (v) this._abort(); },
     // 结果行只跟服务端的 done 走(本机保持满了只是把方位交上去,不算数)
@@ -198,7 +199,8 @@ Component({
       this._abort();
       this.setData({ noData: true });
       this._enterManual();
-      cyToast('方向读取失败，请重试或退出');
+      // 卡一出来自动读的那次失败不弹(弹出来会压住左转 / 右转):盘面已交给手动,两颗按钮亮起来就是信号;玩家自己点的重试才明说
+      if (!attempt.auto) cyToast('方向读取失败，请重试或退出');
       // P-23:失败次数由服务端记,够两次后它才会给出「跳过这一站」
       this.triggerEvent('readfail', unsupported ? { unsupported: true } : {});
     },
@@ -211,7 +213,7 @@ Component({
         && Number.isFinite(attempt.lastFrame) && Date.now() - attempt.lastFrame < FRAME_GAP_MS;
     },
 
-    onStart() {
+    onStart(opts) {
       if (this._hidden || this._closed || this._detached || !this.data.show || this.data.done) return;
       // L02-035: 上一发没被服务端记下（网络或冲突）。锁只挡同一次保持里的连交，不挡再来一次。
       if (this._sent && !this._attempt) this._sent = false;
@@ -219,11 +221,14 @@ Component({
       const stage = this.selectComponent('#cy-play-stage');
       if (!stage || stage === this._retiredStage) return;
       const attempt = this._attempt = { stage, key: this.data.stageKeys[0], phase: 'starting',
-        startedAt: Date.now(), runAt: 0, lastFrame: null, frames: 0, lastAligned: false, unalignedSince: null, driftNotified: false, startReturned: false, succeeded: false };
+        startedAt: Date.now(), runAt: 0, lastFrame: null, frames: 0, lastAligned: false, unalignedSince: null, driftNotified: false, startReturned: false, succeeded: false,
+        auto: !!(opts && opts.auto === true) };
       this._heading = null; this._held = 0; this._lowAccuracy = false;
       this._prevNeedle = null; this._prevRose = null;
       this._spinStop();
-      this.setData({ phase: 'idle', hasHeading: false, noData: false, aligned: false, lowAccuracy: false, driftHint: false, reported: false, manual: false });
+      this.setData({ phase: 'idle', hasHeading: false, noData: false, aligned: false, lowAccuracy: false, driftHint: false, reported: false });
+      // 原型一打开就是转过去的表盘 + 目标点 +「朝向 N° · 按住左转 / 右转…」:第一帧罗盘读数到之前先摆手动盘面(只看不交),读数一到 _tick 收掉 manual
+      this._enterManual();
       if (typeof wx.startCompass !== 'function' || typeof wx.onCompassChange !== 'function'
         || typeof wx.offCompassChange !== 'function' || typeof wx.stopCompass !== 'function'
         || typeof this.data.target !== 'number' || !Number.isFinite(this.data.target)) {
@@ -295,7 +300,7 @@ Component({
       attempt.driftNotified = false;
       attempt.unalignedSince = null;
       this.setData({ phase: 'run', aligned: false, noData: false,
-        hasHeading: false, roseDeg: 0, lowAccuracy: false, driftHint: false });
+        hasHeading: false, lowAccuracy: false, driftHint: false });
       this._timer = setInterval(() => { if (this._current(attempt)) this._tick(); }, TICK_MS);
       // 罗盘不计时,开表只为领服务端这一次的挑战身份;开表那一刻手里的号是上一次的,不算
       attempt.attemptAtRun = this.data.attemptId;
@@ -354,6 +359,7 @@ Component({
         hasHeading: true,
         aligned,
         lowAccuracy: this._lowAccuracy,
+        manual: false,   // 罗盘读数接手,手动盘面让位、左转 / 右转压暗
       });
     },
 
