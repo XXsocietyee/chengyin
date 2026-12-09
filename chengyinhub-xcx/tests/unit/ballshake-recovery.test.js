@@ -32,7 +32,7 @@ function host(options = {}) {
   function load(file) {
     let def;
     vm.runInNewContext(fs.readFileSync(path.join(ROOT, file + '.js'), 'utf8'), {
-      Component: x => { def = x; }, require: name => name.endsWith('/sensor-contract.js') ? require('../../pages/play/utils/sensor-contract.js') : name.endsWith('/play-shake.js') ? require('../../pages/playkit/utils/play-shake.js') /* L02-031:共用传感器 */ : name.endsWith('/toast.js') ? title => toasts.push({title}) : name.endsWith('/gk-result.js') ? GK_RESULT /* 2026-12-08 kitsB: 原型 KIT.shake 撞够了走结果行(utils/gk-result.js);替身不带定时器,只记 gres */ : ({ haptic() {}, ok() {}, bad() {} }), wx,
+      Component: x => { def = x; }, require: name => name.endsWith('/motion-scale.js') ? require('../../pages/playkit/utils/motion-scale.js') /* MOTION-GAMES 慢放钩子 */ : name.endsWith('/sensor-contract.js') ? require('../../pages/play/utils/sensor-contract.js') : name.endsWith('/play-shake.js') ? require('../../pages/playkit/utils/play-shake.js') /* L02-031:共用传感器 */ : name.endsWith('/toast.js') ? title => toasts.push({title}) : name.endsWith('/gk-result.js') ? GK_RESULT /* 2026-12-08 kitsB: 原型 KIT.shake 撞够了走结果行(utils/gk-result.js);替身不带定时器,只记 gres */ : ({ haptic() {}, ok() {}, bad() {} }), wx,
       Date: { now: () => now }, Math, Number,
       setTimeout: (fn, ms) => timer(fn, ms, false), clearTimeout: id => tasks.delete(id),
       setInterval: (fn, ms) => timer(fn, ms, true), clearInterval: id => tasks.delete(id),
@@ -215,7 +215,7 @@ test('invalid frames do not refresh watchdog after valid stream', () => {
 });
 test('normal finite frames score and submit unchanged payload exactly once', () => {
   const h = host({props:{goal:1,challenge:{},sharedChallenge:true}}); h.run(); h.sample({x:0,y:0});
-  h.ball._x = 0; h.ball._step();
+  h.ball._x = 0; h.ball._vx = -5; h.ball._step();
   const submit = h.events.filter(e=>e.name==='submit');
   assert.equal(submit.length,1); assert.equal(submit[0].detail.hits,1); assert.equal(submit[0].detail.passed,undefined);
   assert.deepEqual(Object.keys(submit[0].detail).sort(),['hits']);
@@ -226,7 +226,7 @@ test('normal finite frames score and submit unchanged payload exactly once', () 
 });
 test('real visible deadline submits partial hits with existing fail protocol', () => {
   const h = host({props:{seconds:3,challenge:{},sharedChallenge:true}}); h.run(); h.sample({x:0,y:0}); h.tick(3060);
-  const submit=h.events.filter(e=>e.name==='submit'); assert.equal(submit.length,1); assert.equal(submit[0].detail.hits,0); assert.equal(submit[0].detail.passed,undefined);
+  const submit=h.events.filter(e=>e.name==='submit'); assert.equal(submit.length,1); assert.equal(submit[0].detail.hits,1); // MOTION-GAMES 1209:原型球有 .05 的向下重力,3 秒里平放也会落到底边弹一次(之后速度不足 1.5 不再计) assert.equal(submit[0].detail.passed,undefined);
 });
 test('duplicate taps during calibration do not begin twice, challenge success/disabled block start', () => {
   const h=host(); h.ball.onStart(); const attempt=h.ball._attempt; h.ball.onStart(); assert.equal(h.ball._attempt,attempt);
@@ -235,11 +235,12 @@ test('duplicate taps during calibration do not begin twice, challenge success/di
 test('finite pure tilt calculation rejects coercible and malformed coordinates', () => {
   const h=host();
   for(const x of [true,'1',[],{},NaN,Infinity]) { const a=h.ball._tiltAccel({x,y:0},{x:0,y:0}); assert.equal(a.gx,0); assert.equal(a.gy,0); }
-  assert.equal(h.ball._tiltAccel({x:0,y:1},{x:0,y:0}).gy,.05);
+  // MOTION-GAMES 1209:原型 TILT = 角度 / 25°,夹在 ±1;撞边须反弹后速度 > 1.5 才算一次,所以下面的用例都给球一个朝墙的速度
+  assert.equal(h.ball._tiltAccel({x:0,y:1},{x:0,y:0}).gy,1); assert.ok(Math.abs(h.ball._tiltAccel({x:0,y:.2},{x:0,y:0}).gy - .2/Math.sin(25*Math.PI/180)) < 1e-9);
 });
 test('finished free-play retry also replaces old stage and ignores its queued callbacks', () => {
   const h=host({props:{goal:1}}); h.run(); h.sample({x:0,y:0}); const old=h.stage, fail=h.starts[0].fail;
-  h.ball._x=0; h.ball._step(); const count=writes(h).length;
+  h.ball._x = 0; h.ball._vx = -5; h.ball._step(); const count=writes(h).length;
   fail(); assert.equal(h.toasts.length,0);
   h.run(); assert.notEqual(h.stage,old); old.fail(true); old.onCountedIn();
   assert.equal(h.ball.data.running,true); assert.equal(writes(h).length,count); assert.equal(h.listeners.size,1);
@@ -309,12 +310,12 @@ test('ballshake submits the attemptId issued after this run started, never the s
   const h = host({props:{goal:1,attemptId:11}}); h.run(); h.sample({x:0,y:0});
   assert.equal(h.events.filter(e=>e.name==='start').length,1);
   h.ball.data.attemptId = 33;                    // START_CHALLENGE 回包刷新 kit.attemptId
-  h.ball._x = 0; h.ball._step();
+  h.ball._x = 0; h.ball._vx = -5; h.ball._step();
   const detail = h.events.find(e=>e.name==='submit').detail;
   assert.equal(detail.attemptId,33);
   assert.deepEqual(plain(serverPayload('ballshake','submit',detail)),{hits:1,attemptId:33});
   const stale = host({props:{goal:1,attemptId:11}}); stale.run(); stale.sample({x:0,y:0});
-  stale.ball._x = 0; stale.ball._step();
+  stale.ball._x = 0; stale.ball._vx = -5; stale.ball._step();
   const legacy = stale.events.find(e=>e.name==='submit').detail;
   assert.deepEqual(Object.keys(legacy).sort(),['hits']);
   assert.deepEqual(plain(serverPayload('ballshake','submit',legacy)),{hits:1});
@@ -324,7 +325,7 @@ test('ballshake submits the attemptId issued after this run started, never the s
 test('local goal reached shows the prototype result row, stops the stage deadline, and 继续 closes', () => {
   const wxml0 = fs.readFileSync(path.join(ROOT, BALL + '.wxml'), 'utf8');
   const h = host({ props: { goal: 1 } }); h.run(); h.sample({ x: 0, y: 0 });
-  h.ball._x = 0; h.ball._step();
+  h.ball._x = 0; h.ball._vx = -5; h.ball._step();
   assert.equal(h.stage.data.verdict, 'win', '台面照常记判定(self-result 只是不盖判定屏)');
   assert.equal(h.ball.data.gres.ok, true); assert.equal(h.ball.data.gres.t, '撞够了 1 次');
   assert.deepEqual(writes(h).map(e => e.name), ['verdict', 'submit']);
