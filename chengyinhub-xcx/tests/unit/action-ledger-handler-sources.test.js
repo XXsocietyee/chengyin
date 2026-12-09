@@ -323,7 +323,9 @@ test('基础玩法后的投影只增加真实可达归零恢复写入，不混�
     '真实游戏指令入口必须保留写入合同')
   const photo = rows.find(row => row.control.handler === 'photoGame')
   assert.ok(photo.targets.primaryApis.includes('/api/play/photo'))
-  assert.ok(photo.targets.primaryApis.includes('/api/common/uploadOSS'), '真实照片上传不能随白名单一起删除')
+  // camera-r7b:拍照题先开上半屏取景层,照片上传在取景层「提交」(upload-direct)里走原 app.chooseImage 管线,台账记在取景层的 onShoot 上
+  const shot = ledger().controls.find(row => row.entry.js === 'pages/playkit/components/playkit-photocheck/index.js' && row.control.handler === 'onShoot')
+  assert.ok(shot && shot.targets.primaryApis.includes('/api/common/uploadOSS'), '真实照片上传不能随白名单一起删除')
   assert.ok(photo.targets.primaryApis.includes('/api/club/lead/team-progress'), '实际完成回调的领队进度读取必须保留')
 })
 

@@ -4,6 +4,7 @@
   "backgroundColor": "#000000",
   "usingComponents": {
     "cy-playkit-qa": "/pages/playkit/components/playkit-qa/index",
+    "cy-playkit-photocheck": "/pages/playkit/components/playkit-photocheck/index",
     "cy-medal-screen": "/pages/play/components/medal-screen/index",
     "cy-error": "/components/cy/error/index",
     "cy-skeleton": "/components/cy/skeleton/index",
@@ -12,6 +13,7 @@
     "cy-privacy-gate": "/components/cy/privacy-gate/index"
   },
   "componentPlaceholder": {
-    "cy-playkit-qa": "view"
+    "cy-playkit-qa": "view",
+    "cy-playkit-photocheck": "view"
   }
 }

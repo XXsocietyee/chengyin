@@ -28,11 +28,11 @@ const KIT_CARD_META = {   // illus = 没有站点配图时入口卡上的插图(
 };
 
 /* kitsB r6(原型 games.js KIT.photoCheck / qaShot / objectCard → .pvpop):拍照类不是正文里的一张卡,是盖在故事上的取景层 ——
-   读到这一站就自己打开(取景卡 + 页底 从相册选 | 快门);点 ✕ 收回成流里一张入口卡,点卡再开。同一局(sessionId)只自动开一次。 */
+   读到这一站就自己打开;点 ✕ 收回,点流里那一行(cam,camera-r7b)再开。同一局(sessionId)只自动开一次。 */
 function cameraMeta(kit) {
   if (!kit) return null;
-  if (kit.type === 'photocheck') return { label: kit.mode === 'CARD' ? '拍物成卡' : '拍照审核', icon: 'camera', illus: 'clue', kind: 'challenge' };
-  if (kit.type === 'qa' && String(kit.mode || '').toLowerCase() === 'shot') return { label: '拍照打卡', icon: 'camera', illus: 'clue', kind: 'challenge' };
+  if (kit.type === 'photocheck') return { label: kit.mode === 'CARD' ? '拍物成卡' : '拍照审核' };
+  if (kit.type === 'qa' && String(kit.mode || '').toLowerCase() === 'shot') return { label: '拍照打卡' };
   return null;
 }
 
@@ -46,7 +46,7 @@ function playKitState(prev, kit, inline, ready, full, inlineBranch) {
   const keepOpen = (card && !!(prev && prev.card && prev.show)) || (!!inline && !!full && !!(prev && prev.show && prev.kit && prev.kit.type === kit.type));
   const meta = cam || (card ? KIT_CARD_META[kit.type] : null);
   const camFirst = !!cam && !kit.passed && !kit.finished && !kit.done && !(prev && prev.card && prev.kit && prev.kit.type === kit.type && String(prev.kit.sessionId) === String(kit.sessionId));
-  return { show: !inline || keepOpen || camFirst || (!!inline && !!full && !(prev && prev.kit && prev.kit.type === kit.type)), kit, readyForBase: ready, card, pop, cardLabel: meta ? meta.label : '', cardIcon: meta ? meta.icon : '', cardIllus: meta ? meta.illus : '', cardKind: meta ? meta.kind : '' };
+  return { show: !inline || keepOpen || camFirst || (!!inline && !!full && !(prev && prev.kit && prev.kit.type === kit.type)), kit, readyForBase: ready, card, pop, cam: !!cam, cardLabel: meta ? meta.label : '', cardIcon: meta ? meta.icon : '', cardIllus: meta ? meta.illus : '', cardKind: meta ? meta.kind : '' };
 }
 
 /** 本章的延伸任务:未完成、属于本章、是延伸站(编号 ≥ 100)或在无块流章节里;正在玩的那站不算 */
@@ -57,12 +57,15 @@ function storyTasks(nodes, chapterId, legacy, playingNodeId) {
     && String(n.nodeId) !== String(playingNodeId));
 }
 
+/* camera-r7b:旧版拍照题 / 照片凭证也走 .pvpop 取景层(shotPick),提交后照原路 app.chooseImage 上传 */
 const data = { storyTasks: { show: false, rows: [] }, ...companion.data };
 
 function methods() {
   // 写成 const 对象再返回:台账 / 处理器门禁只扫模块里 `const X = {` 的键
   const api = {
     ...gameShell.methods(),   // 玩法外壳:整屏抬头 + 引子、回故事流的淡入(utils/game-shell.js)
+    _openShotPick(title, done) { this._shotPickDone = done; this.setData({ shotPick: { show: true, title } }); },
+    onShotPickClose(e) { const d = this._shotPickDone; this._shotPickDone = null; this.setData({ 'shotPick.show': false }); if (d && e.detail.urls) d(e.detail.urls); },
     /** 入口卡 → 整屏打开同一个玩法(同一局、同一个 kit,不另开会话) */
     expandPlayKit() {
       const pk = this.data.playKit || {};

@@ -15,13 +15,14 @@
     "cy-option-sheet": "/components/cy/option-sheet/index",
     "cy-result-sheet": "/components/cy/result-sheet/index",
     "cy-icon": "/components/cy/icon/index",
-    "cy-proto-cam": "/subpackageRoam/components/cy/proto-cam/index",
+    "cy-playkit-photocheck": "/pages/playkit/components/playkit-photocheck/index",
     "cy-privacy-gate": "/components/cy/privacy-gate/index",
     "cy-loading-mask": "/components/cy/loading-mask/index",
     "cy-back-guard": "/components/cy/back-guard/index",
     "team-report-sheet": "/subpackageMember/components/cy/team-report-sheet/index"
   },
   "componentPlaceholder": {
-    "team-report-sheet": "view"
+    "team-report-sheet": "view",
+    "cy-playkit-photocheck": "view"
   }
 }

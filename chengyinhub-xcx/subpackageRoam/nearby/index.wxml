@@ -255,9 +255,10 @@
   </view>
   </block>
 
-  <!-- 到了地点点「开始挑战」:取景卡直接浮在地图上(与漫游页、城市签同一件 cy-proto-cam);
-       开着时点位卡让开,同一时刻只有一层。关掉回到卡片,拍到一张就进整屏玩法。 -->
-  <cy-proto-cam show="{{camOpen}}" bind:shot="onSpotShot" bind:close="closeSpotCam" />
+  <!-- 到了地点点「开始挑战」:2026-12-09 proto/camera-r7b —— 到场拍照与游玩页所有拍照站同一层,原型 .pvpop 上半屏取景卡
+       (cy-playkit-photocheck:实时相机 → 已拍下 → 重拍 / 提交),不再是可放大到整屏的 cy-proto-cam。
+       开着时点位卡让开,同一时刻只有一层。关掉回到卡片,提交这一张就进整屏玩法。 -->
+  <cy-playkit-photocheck show="{{camOpen}}" title="{{poiCard.title || '拍下你到达这里的样子'}}" bind:shoot="onSpotShot" bind:close="closeSpotCam" />
   <cy-loading-mask id="cy-loading" />
   <cy-privacy-gate show="{{privacyGateShow}}" bind:settled="onPrivacyGateSettled" />
 
