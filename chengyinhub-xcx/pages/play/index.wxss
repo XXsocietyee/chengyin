@@ -569,9 +569,6 @@ page { background: var(--cy-color-bg-page); }
   display:flex; align-items:center; justify-content:center;
   background:#2A2D36; color:#FFFFFF; } /* ds-ok 选项行内的次级面,比 .gp2__opt 底色亮一档 */
 .gp2__opt.is-on .gp2__opt-audio{ background:#E5E7EB; color:#0A0A0A; } /* ds-ok 选中态整行反色 */
-.gp2__photo{ margin-top:38rpx; height:320rpx; border-radius:23rpx; border:2rpx dashed #3A3D46; /* ds-ok Figma 实测(用户裁决字面值) */
-  display:flex; flex-direction:column; gap:15rpx; align-items:center; justify-content:center;
-  color:#99A1AF; font-size:27rpx; } /* ds-ok Figma 实测(用户裁决字面值) */
 .gp2__feedback{ margin-top:23rpx; font-size:27rpx; color:#F75707; } /* ds-ok Figma 实测(用户裁决字面值) */
 /* P-10 答错:输入框描一圈红,下一次输入即清(不抖动) */
 .gp2__input{ transition:box-shadow .2s ease; }
@@ -581,7 +578,7 @@ page { background: var(--cy-color-bg-page); }
 .gp2__right-h{ display:flex; align-items:center; gap:12rpx; font-size:32rpx; font-weight:700; color:#4ADE80; } /* ds-ok 游玩页状态绿(原型 --green-l,单色契约 PLAY_STATE_COLORS) */
 .gp2__right-reveal{ font-size:29rpx; line-height:1.6; color:#FFFFFF; } /* ds-ok 同 .gp2__reveal 字面值 */
 .gp2__right-frag{ display:flex; flex-direction:column; gap:6rpx; padding:20rpx 23rpx; border-radius:23rpx; background:#1E2028; } /* ds-ok 同 .gp2__input 底色 */
-.gp2__right-k{ font-size:23rpx; color:#99A1AF; } /* ds-ok 同 .gp2__photo 次级字色 */
+.gp2__right-k{ font-size:23rpx; color:#99A1AF; } /* ds-ok 次级字色 */
 .gp2__right-v{ font-size:29rpx; line-height:1.6; color:#FFFFFF; } /* ds-ok 同 .gp2__reveal 字面值 */
 .gp2[class*="atmosphere--"] .gp2__right-reveal,
 .gp2[class*="atmosphere--"] .gp2__right-v{ color:var(--atmo-text); }
@@ -2193,7 +2190,6 @@ page { background: var(--cy-color-bg-page); }
 .pref-inherit__use { transition: var(--cy-tr-press); }
 .pref-inherit__again { transition: var(--cy-tr-press); }
 .pref-option { transition: var(--cy-tr-press); }
-.gp2__photo { transition: var(--cy-tr-press); }
 .gp2__neterr-r { transition: var(--cy-tr-press); }
 .gp2__cta { transition: var(--cy-tr-press); }
 .sheet__x { transition: var(--cy-tr-press); }

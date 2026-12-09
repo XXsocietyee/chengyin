@@ -82,6 +82,8 @@ Component({
     textConfirmed: { type: Boolean, value: false },
     // 2026-12-07:服务端回执里的 AI 参考分 { score, comment, note };没给就是 null,屏上不出分(不造占位分)
     aiScore: { type: Object, value: null },
+    // camera-r7b:旧版拍照题 / 站点照片凭证 / 到场拍照的宿主没有自己的上传 —— 提交时组件照原路 app.chooseImage(paths 直传、不裁剪)上传,抛 uploaded {urls}
+    uploadDirect: { type: Boolean, value: false },
   },
   data: {
     busy: false,
@@ -93,9 +95,6 @@ Component({
     reason: '',
     verifiedNote: '',
     rewardNote: '',
-    // framing:页内取景中。取景器起不来过没有(camErr)只影响下一条快门走哪条路，
-    // 屏上没有任何东西看它 —— 那是实例状态，不进 data(见 onFrameError 的 this._camErr)。
-    framing: false,
     // 轮廓图没加载出来:只把那条线藏掉，取景与提交照常
     outlineFailed: false,
     // CG-ALL-29:拍完先在框里预览,玩家点「提交这张」才交给页面上传;没提交就不上传
@@ -231,21 +230,21 @@ Component({
     _capsuleSafeTop: capsuleSafeTop,
 
     /** 整屏打开时:能用就在取景卡里挂实时相机(卡落稳后才挂);内嵌、开发者工具、权限已拒、相机报过错都不挂,卡里留占位图标。 */
-    _armCam() {
+    _armCam(now) {
       this._clearCam();
       if (this.data.inline || this._camErr || this.data.liveCam) return;
       const seq = (this._camSeq = (this._camSeq || 0) + 1);
       liveCam.checkLiveCam((ok) => {
         if (!ok || seq !== this._camSeq || !this.data.show || this.data.inline || this._camErr) return;
         const on = () => { this._camT = null; if (seq === this._camSeq && this.data.show) this.setData({ liveCam: true }); };
-        if (this.data.reducedMotion) on(); else this._camT = setTimeout(on, CAM_IN_MS);
+        if (now || this.data.reducedMotion) on(); else this._camT = setTimeout(on, CAM_IN_MS);
       });
     },
     _clearCam() { this._camSeq = (this._camSeq || 0) + 1; if (this._camT) { clearTimeout(this._camT); this._camT = null; } },
     /** 卡里此刻是不是实时取景(与 wxml 里挂 <camera> 的条件同一条) */
     _camShown() {
       const d = this.data;
-      return !!(d.liveCam && !d.framing && !d.passed && !d.pendingPath && !d.sentPath && (d.aim || !d.lastUrl));
+      return !!(d.liveCam && !d.passed && !d.pendingPath && !d.sentPath && (d.aim || !d.lastUrl));
     },
     /** 取景卡里的相机起不来(权限被拒 / 设备不支持 / 被占):回落到占位图标,快门照旧走系统相机 / 相册 */
     onCamError() {
@@ -254,11 +253,13 @@ Component({
       if (this.data.liveCam) this.setData({ liveCam: false });
     },
     /**
-     * 拍/选一张 → 直接抛给页面走「上传再提交」两步;判定全在服务端。
+     * 拍一张 → 预览 → 「提交」才抛给页面走「上传再提交」两步;判定全在服务端。
      *
-     * <p>作者配了取景轮廓(frameUrl)时先进**页内取景**:镜头里浮着那条轮廓,
-     * 把实物套进去再按快门。取景起不来(相机被拒/不可用)就回落到 chooseMedia ——
-     * ⚠️ 轮廓是取景辅助,不是判定条件,绝不能因为它没起来就不让玩家拍这一张。
+     * <p>2026-12-09 proto/camera-r7b(业主「拍照格式还不对,原格式是上半屏取景框」):所有拍照站只有原型 .pvpop 这一种 ——
+     * 上半屏圆角取景卡里是实时相机,快门从这台相机拍(CameraContext.takePhoto);卡里正摆着上一张(没过)时先换回实时取景再拍。
+     * 不再有整屏系统相机(chooseMedia camera)、整屏取景层(原 .pcv)。作者配的取景轮廓直接浮在取景卡里。
+     * 卡里没挂上相机(开发者工具 / 权限没给 / 相机报错)时,快门先要一次相机权限再把相机挂回卡里;要不到就引导去设置,
+     * 「从相册选」始终在。⚠️ 轮廓是取景辅助,不是判定条件。
      */
     onShoot() {
       // R11 g1 F3:只认服务端 passed。flagged 是留给商家的痕迹,不是「这一站定了」
@@ -266,39 +267,46 @@ Component({
       if (this.data.pendingPath) { this._submitPending(); return; }
       if (this.data.resubmit) { this.setData({ uploadFail: '', resubmit: false }); this.triggerEvent('resubmit'); return; }
       if (this.data.uploadFail) this.setData({ uploadFail: '' });
-      /* 2026-12-09 proto/camera-r7:取景卡里挂着实时相机时,快门就从这台相机拍(CameraContext.takePhoto),
-         拍下照旧进预览 → 「提交」→ 页面上传 + 提交,一步不改。卡里正摆着上一张(没过)时,先换回实时取景再拍。 */
-      if (this.data.liveCam && !this._camErr && !this.data.frameUrl) {
+      if (this.data.liveCam && !this._camErr) {
         if (!this._camShown()) { this.setData({ aim: true, sentPath: '' }); return; }
         this._takeLive();
         return;
       }
-      /* ⚠️ 内嵌呈现(故事流里就地玩)不进页内取景:.chfull__para 恒带 transform:scale() 与
-         filter:blur()(见 pages/play/index.wxml 那一行的行内样式,值永远是数字、不是 none),
-         非 none 的 transform/filter 会成为 position:fixed 后代的包含块 —— 取景层会被圈进
-         190rpx 高的段落里、跟着一起糊。仓里 play-stage 为同一件事开了 --pk-stage-pos 注入点。
-         photoCheck 不在 PRESENT_FULLSCREEN_ONLY 里,作者确实配得出 present:'inline'。
-         轮廓是取景辅助不是判定条件,内嵌就直接走选图,玩法照常能完成。 */
-      if (this.data.frameUrl && !this._camErr && !this.data.inline) {
-        this.setData({ framing: true, outlineFailed: false });
-        return;
-      }
-      this.chooseViaMedia(['camera']);
+      this._askCam();
+    },
+
+    /** 卡里没有实时相机时按快门:开发者工具里直接开相册;真机先要一次相机权限,给了就把相机挂回卡里(再按一下拍),不给就引导去设置。
+        只记录站被拒时亮出「不拍照，继续」。永远不开整屏系统相机。 */
+    _askCam() {
+      if (liveCam.isDevtools() || typeof wx.authorize !== 'function') { this.chooseViaMedia(); return; }
+      wx.authorize({
+        scope: 'scope.camera',
+        success: () => {
+          if (this._camErr && this._camRetried) { cyToast('相机打不开，可以从相册选一张'); return; }
+          this._camRetried = !!this._camErr;
+          this._camErr = false;
+          this._armCam(true);
+        },
+        fail: (err) => {
+          if (this.data.recordOnly) { this.setData({ skipOffer: true }); return; }
+          if (!mediaDenied.guideIfDenied(err || { errMsg: 'authorize:fail auth deny' })) cyToast('相机打不开，可以从相册选一张');
+        },
+      });
     },
 
     /** 2026-12-07 底栏「从相册选」(原型 pv__bar 的 从相册选):直接开相册,同样只是拿一张图,判定照旧在服务端 */
     onPickAlbum() {
       if (this.data.busy || this.data.judging || this.data.sending || this.data.passed || this.data.pendingPath) return;
       if (this.data.uploadFail) this.setData({ uploadFail: '', resubmit: false });
-      this.chooseViaMedia(['album']);
+      this.chooseViaMedia();
     },
 
-    /** 原来那条路:相册/系统相机选一张。没配轮廓时的默认，也是取景失败后的回落。 */
-    chooseViaMedia(sources) {
-      // busy 与改版前一致:选图期间按钮压在「看一眼…」，连点不会起第二个选择器
-      this.setData({ framing: false, busy: true });
+    /** 从相册选一张(底栏「从相册选」,以及开发者工具里的快门)。只开相册,不开整屏系统相机。 */
+    chooseViaMedia() {
+      // busy 与改版前一致:选图期间按钮压住，连点不会起第二个选择器
+      this.setData({ busy: true });
       wx.chooseMedia({
-        count: 1, mediaType: ['image'], sourceType: Array.isArray(sources) && sources.length ? sources : ['camera', 'album'], sizeType: ['compressed'],
+        count: 1, mediaType: ['image'], sourceType: ['album'], sizeType: ['compressed'],
         success: (res) => {
           const file = (res && res.tempFiles && res.tempFiles[0]) || {};
           this._emitShot(file.tempFilePath || '', file.size, !res);
@@ -322,6 +330,11 @@ Component({
       this._sendT = setTimeout(() => { this._sendT = null; if (this.data.sending) this.setData({ sending: false }); }, SEND_MS);
       if (this._sendT && typeof this._sendT.unref === 'function') this._sendT.unref();   // 单测进程不为这只兜底表多等;小程序里是数字,没有这一步
       // 提交这一下不震(原型:震在拍下那一下 vibrate(12) 与判过那一下 [15,40,25],见 _emitShot 与 'show, passed')
+      if (this.data.uploadDirect) {
+        getApp().chooseImage((urls) => this.triggerEvent('uploaded', { urls: urls || [] }), 1, { paths: [path], skipCrop: true,
+          onUploadDone: (r) => { if (!(r && r.ok)) { this._clearSend(); this.setData({ uploadFail: '上传失败，请重拍', sending: false, sentPath: '' }); } return false; } });
+        return;
+      }
       this.triggerEvent('shoot', { tempFilePath: path, size: this._pendingSize });
     },
     _clearSend() { if (this._sendT) { clearTimeout(this._sendT); this._sendT = null; } },
@@ -329,9 +342,7 @@ Component({
     onRetake() {
       if (this.data.busy || this.data.judging || this.data.sending) return;
       // 卡里有实时相机:丢掉这张就回到取景,再按快门才拍(原型 重拍 → 回到取景中)
-      if (this.data.liveCam && !this._camErr && !this.data.frameUrl) { this.setData({ pendingPath: '', aim: true }); return; }
-      this.setData({ pendingPath: '' });
-      this.onShoot();
+      this.setData({ pendingPath: '', aim: true });
     },
     /** 「不拍照，继续」:文字确认后页面发 SUBMIT_PHOTO_RECORD {textConfirmed:true},服务端记这一站没拍、照常完成。 */
     onTextConfirm() {
@@ -345,7 +356,7 @@ Component({
       });
     },
 
-    /** 取景卡里的实时相机按快门:拍不上两次就回落到系统相机 / 相册(同页内取景那条)。 */
+    /** 取景卡里的实时相机按快门:连着两次拍不上(相机被占 / 机型不兼容,都不触发 binderror)就收掉相机,留占位与「从相册选」。 */
     _takeLive() {
       if (this.data.busy) return;
       this.setData({ busy: true });
@@ -357,35 +368,7 @@ Component({
           this._shutterFails = (this._shutterFails || 0) + 1;
           if (this._shutterFails >= 2) {
             this.onCamError();
-            cyToast('相机拍不出来，改用相册或系统相机');
-            this.chooseViaMedia(['camera', 'album']);
-            return;
-          }
-          cyToast('这张没拍上，再按一次');
-        },
-      });
-    },
-
-    /** 页内取景按快门:整屏就是取景器,快门只出这一张。 */
-    onFrameShutter() {
-      if (this.data.busy) return;
-      this.setData({ busy: true });
-      // L02-170:与物件卡同一种取法 —— 组件里按实例取相机,不传一个模板里不存在的 id
-      wx.createCameraContext(this).takePhoto({
-        quality: 'high',
-        success: (res) => {
-          this._emitShot(res && res.tempImagePath, undefined, false);
-        },
-        fail: () => {
-          this.setData({ busy: false });
-          /* 连着两次拍不上就别耗着:相机可能被别的应用占着,或这台机器的 takePhoto 不兼容 ——
-             这两种都不触发 camera 的 binderror,onFrameError 那条回落路永远够不着,
-             玩家会卡在取景器里只能弃玩。同上:轮廓是辅助不是判定。 */
-          this._shutterFails = (this._shutterFails || 0) + 1;
-          if (this._shutterFails >= 2) {
-            this._camErr = true;
-            cyToast('相机拍不出来，改用相册或系统相机');
-            this.chooseViaMedia();
+            cyToast('相机拍不出来，可以从相册选一张');
             return;
           }
           cyToast('这张没拍上，再按一次');
@@ -395,7 +378,7 @@ Component({
 
     /** 一张照片到手:退出取景，没路径就说清，有路径才抖一下并抛给页面。 */
     _emitShot(tempFilePath, size, aborted) {
-      this.setData({ busy: false, framing: false, uploadFail: '', resubmit: false });   // 新一次尝试开始:清掉上一次的失败提示
+      this.setData({ busy: false, uploadFail: '', resubmit: false });   // 新一次尝试开始:清掉上一次的失败提示
       if (!tempFilePath) {
         if (!aborted) cyToast('没拿到照片');
         return;
@@ -407,24 +390,8 @@ Component({
       this.setData({ pendingPath: tempFilePath, sentPath: '', aim: false, skipOffer: false, washed: false, snapSeq: (this.data.snapSeq || 0) + 1 });
     },
 
-    /** 轮廓图自身加载失败:只藏掉那条线，取景器与快门照常。 */
+    /** 轮廓图自身加载失败:只藏掉那条线，取景与快门照常。 */
     onOutlineError() { this.setData({ outlineFailed: true }); },
-
-    /** 取景器起不来(权限被拒 / 设备不支持):说清楚，然后回落到选图，玩法照常能完成。 */
-    onFrameError() {
-      if (!this.data.framing) return;
-      this._camErr = true;
-      this.setData({ framing: false });
-      cyToast('取景器无法打开，改用相册或相机拍');
-      this.chooseViaMedia();
-    },
-
-    /** 退出取景。⚠️ 快门在途(busy)时不给退:退了 takePhoto 的回调照样会到、照样提交,
-        玩家以为取消了却被吃掉一次机会 —— 配了 maxTries 的段上这是真丢机会。 */
-    onFrameCancel() {
-      if (this.data.busy) return;
-      this.setData({ framing: false });
-    },
 
     /** 关掉(✕ / 继续 / 台面返回):整屏时先把取景卡滑回去、遮罩淡出(原型 close():.36s,380ms 后拆层),再抛 close;
         内嵌、减少动态效果时当场抛。连点只认第一下。 */

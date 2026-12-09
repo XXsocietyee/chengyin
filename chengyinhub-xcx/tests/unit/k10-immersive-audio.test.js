@@ -153,7 +153,8 @@ test('相机 / 扫码回来(onHide 已把加载代次 +1)仍认这一站的任�
   assert.equal(page._isLegacyGameReturn(context), false, '换了一局任务也不落')
   const js = read('pages/play/index.js')
   const photo = js.slice(js.indexOf('  photoGame() {'), js.indexOf('  submitPhoto(nodeId, pic) {'))
-  assert.match(photo, /app\.chooseImage\(function \(urls\) \{\n\s+if \(picked \|\| !that\._isLegacyGameReturn\(context\)\) return;/)
+  // camera-r7b:拍照题改开上半屏取景层(_openShotPick),回调照旧先认这一站
+  assert.match(photo, /this\._openShotPick\(g\.photoDesc, function \(urls\) \{\n\s+if \(picked \|\| !that\._isLegacyGameReturn\(context\)\) return;/)
   const scan = js.slice(js.indexOf('  scanGame() {'), js.indexOf('  photoGame() {'))
   assert.equal((scan.match(/_isLegacyGameReturn\(context\)/g) || []).length, 2)
 })
