@@ -483,7 +483,7 @@
         <view class="vote-pic flex-w">
           <view class="li" wx:for="{{ uploadImages }}" wx:key="index">
             <view class="item">
-              <image lazy-load="true" src="{{ item }}" mode="aspectFill" bindtap="previewImage" aria-role="button" aria-label="查看大图" data-src="{{ item }}"  hover-class="cy-pressed" hover-stay-time="80"/>
+              <image class="cy-spr" lazy-load="true" src="{{ item }}" mode="aspectFill" bindtap="previewImage" aria-role="button" aria-label="查看大图" data-src="{{ item }}"  hover-class="cy-pressed" hover-stay-time="80"/>
               <view class="delete-btn" bindtap="deleteImage" data-index="{{ index }}" aria-role="button" aria-label="删除第{{index + 1 || 1}}张图片" hover-class="cy-pressed" hover-stay-time="80">
                 <view class="delete-btn__glyph"><cy-icon name="trash" size="28" /></view>
               </view>

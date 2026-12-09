@@ -1,6 +1,7 @@
 @import "../utils/team-recovery-panel.wxss";
 @import "/style/proto-sheet.wxss";
 /* cy-press-release: 松手回弹,见 press-release-coverage-contract */
+.cy-spr:not(.cy-pressed),
 .nb-back:not(.cy-pressed),
 .pb__star:not(.cy-pressed),
 .pb__sub.cy-addr-tap:not(.cy-pressed),

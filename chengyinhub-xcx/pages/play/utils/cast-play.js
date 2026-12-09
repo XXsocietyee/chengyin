@@ -158,7 +158,7 @@ function cardView(cfg, castId, ctx) {
 function playbill(cfg, profile, routeName) {
   if (!cfg) return null;
   const player = { name: (profile && profile.name) || PLAYER_FALLBACK, identity: (profile && profile.identityTitle) || '' };
-  const rows = cfg.cast.map((c) => ({ id: c.id, name: c.name, identity: c.identity, a: str(c.name).slice(0, 1), t: c.name, d: c.identity }));
+  const rows = cfg.cast.map((c) => ({ id: c.id, name: c.name, identity: c.identity, a: c.glyph || Array.from(str(c.name))[0] || '', t: c.name, d: c.identity }));
   if (player.identity || player.name !== PLAYER_FALLBACK) rows.push({ id: '_you', name: player.name, identity: player.identity, a: '你', t: player.name, d: player.identity });
   return { route: str(routeName), rows, player };
 }
