@@ -15,8 +15,9 @@ test('活动卡缺封面回落到中性的城市路线封面', () => {
 
 test('进行中的活动用中文标签,不用红色 LIVE', () => {
   assert.doesNotMatch(wxml, />LIVE</);
-  // 2026-12-08 首页改版:进行中写在图左上日期角标里
-  assert.match(wxml, /class="hx-ev-date">\{\{item\.started \? '进行中' :/);
+  // 2026-12-09 业主:「附近」改成主题,角标写玩法类型;即将上线的活动角标仍是倒计时中文
+  assert.match(wxml, /class="hx-ev-date">\{\{item\.productType == 2 \? '自由探索' : '城市定向'\}\}/);
+  assert.match(wxml, /class="hx-ev-date">\{\{item\.remainingTime \|\| '即将开始'\}\}/);
   const rule = wxss.slice(wxss.indexOf('.hx-ev-date {'), wxss.indexOf('}', wxss.indexOf('.hx-ev-date {')));
   assert.doesNotMatch(rule, /danger/);
 });
