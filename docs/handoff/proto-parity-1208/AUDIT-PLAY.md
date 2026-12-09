@@ -84,18 +84,18 @@ Status: **MATCH** = same behaviour, **DIFF** = exists but differs (says how), **
 ## Fix PRs
 | PR | Items | Test | Status |
 |---|---|---|---|
-| #183 proto/audit-play-1208-1 | 3.1 pill slides up after 3.2 s | tests/unit/audit-play-walkpill-enter.test.js | pushed |
-| #187 proto/audit-play-1208-2 | 1.2 stagger, 1.3 HUD +450 ms, 1.4 first touch releases, 1.5 hold = 300 + min(reveal, 900) | tests/unit/audit-play-chapter-entrance.test.js | pushed |
-| #188 proto/audit-play-1208-3 | 3.5 fade in, 3.6 fade out, 3.8 start 1.2 s after the chapter opens | tests/unit/audit-play-bgm-fade.test.js | pushed |
-| #189 proto/audit-play-1208-4 | 4.2 long-press save in the lightbox | tests/unit/audit-play-lightbox-save.test.js | pushed |
+| #183 proto/audit-play-1208-1 | 3.1 pill slides up after 3.2 s | tests/unit/audit-play-walkpill-enter.test.js | open |
+| #187 proto/audit-play-1208-2 | 1.2 stagger, 1.3 HUD +450 ms, 1.4 first touch releases, 1.5 hold = 300 + min(reveal, 900) | tests/unit/audit-play-chapter-entrance.test.js | merged |
+| #188 proto/audit-play-1208-3 | 3.8 music starts 1.2 s after the chapter opens (3.5 / 3.6 fades landed from AUDIT-SYSTEM in `bgm-fade.js`) | tests/unit/audit-play-bgm-fade.test.js | open |
+| #189 proto/audit-play-1208-4 | 4.2 long-press save in the lightbox | tests/unit/audit-play-lightbox-save.test.js | merged |
+| #219 proto/audit-play-1208-5 | 3.9 narration starts at 4.2 s; the paragraph being read is underlined | tests/unit/audit-play-narration-reading.test.js | open |
+| #222 proto/audit-play-1208-6 | 2.3 / 5.2 gyroscope: picture tilt ±6°, particle sideways gravity | tests/unit/audit-play-tilt.test.js | open |
+| #227 proto/audit-play-1208-7 | 1.6 background fades in at the chapter entrance (veil, no blur), 1.10 story-card 3D drop-in, `.nx` press .985 / .2 s | tests/unit/audit-play-cin-veil.test.js, audit-play-card-flip.test.js | open |
 
-## Still to do (owner approved, not yet done)
-- 1.6 background un-blur at the chapter entrance (pre-blurred copy cross-faded with opacity and scale).
-- 1.10 story cards drop in with the 3D flip (anchors must be measured after the flip settles).
-- 2.3 / 5.2 gyroscope: picture rotateY ±6° and sideways particle gravity `GR.x*14` via `wx.startDeviceMotionListening`, throttled, stopped on onHide and under Reduce Motion.
-- 3.9 narration starts 4.2 s after the chapter opens, with the paragraph being read underlined.
-- 4.3 paper seals; `.nx` press at scale .985 over .2 s; walk-mode sound buttons as two 36px round icons.
-- 2.9 swipe to the companion page (still needs approval: it would be a new route).
+## Still to do
+- 4.3 paper seals (READ lane chrome).
+- Walk-mode sound buttons as two 36px round icon buttons (walk-mode component).
+- 2.9 swipe to the companion page: needs approval (new interaction path).
 - 1.5 light-palette title delay (260 ms vs 200 ms).
 
-**Blocker: the A3 total-size ratchet.** `scripts/baselines/package-size.json` `estCeilingBytes` leaves 1,687 bytes on master `ec527431`. Each PR above had to be trimmed to fit on its own, and together they exceed it. The items still to do need several KB more. This lane may not edit the baseline, and moving code from pages/play to pages/playkit does not help, because A3 counts all packages together. The lead needs to re-baseline (or set the headroom) before these land.
+**A3 total-size ratchet:** red on master itself since the 12-09 batch merges (18191.8 KB vs 18187.3 KB on `3331a1fd`). Every PR above that adds bytes stays red on A3 until `estCeilingBytes` in `scripts/baselines/package-size.json` is raised.
