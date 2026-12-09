@@ -29,7 +29,18 @@ const CAPS = {
   waitMs: 600,
 };
 
+/** 章首入场放开前等多久(原型 intro.js:70-74):章名 200ms 出现,第一段按外观显形 d 毫秒,放开在 300 + min(d, 900) 之后。
+ *  d 按原型 revealText 的节奏估:纸本逐行写 46ms/字,末世凝珠 min(1400, 500+9n)+800,夜城打字 ≈35ms/字+200,星尘至少 900;超过 90 字快 1.8 倍。 */
+const CIN_TITLE_MS = 200;
+function cinHoldMs(fam, chars) {
+  const n = Math.max(0, Number(chars) || 0), sp = n > 90 ? 1.8 : 1;
+  const d = fam === 'paper' ? n * 46 / sp : fam === 'survival' ? Math.min(1400, 500 + n * 9) / sp + 800 : fam === 'cyber' ? n * 35 / sp + 200 : 900;
+  return Math.round(300 + Math.min(d, 900));
+}
+
 module.exports = {
+  CIN_TITLE_MS,
+  cinHoldMs,
   READ_FADE_MS,
   READ_RISE_MS,
   READ_STAGGER_MS,

@@ -2492,7 +2492,7 @@ page { background: var(--cy-color-bg-page); }
 .chfull.ch-cin--on .chfull__runfoot { transition: opacity 0.9s cubic-bezier(0.2, 0.8, 0.2, 1), transform 1s cubic-bezier(0.2, 0.8, 0.2, 1); }
 .chfull.ch-cin--go .ch-cin__hide,
 .chfull.ch-cin--go .ch-route,
-.chfull.ch-cin--go .chfull__runfoot { opacity: 1; transform: none; transition: opacity 0.9s cubic-bezier(0.2, 0.8, 0.2, 1), transform 1s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.chfull.ch-cin--go .chfull__runfoot { opacity: 1; transform: none; transition: opacity calc(0.9s * var(--ms, 1)) cubic-bezier(0.2, 0.8, 0.2, 1) calc((0.16s + var(--cin-i, 8) * 0.04s) * var(--ms, 1)), transform calc(1s * var(--ms, 1)) cubic-bezier(0.2, 0.8, 0.2, 1) calc((0.16s + var(--cin-i, 8) * 0.04s) * var(--ms, 1)); }
 .chfull.ch-cin--arm .ch-cin__in,
 .chfull.ch-cin--on .ch-cin__in,
 .chfull.ch-cin--go .ch-cin__in { transition: transform 1.25s cubic-bezier(0.65, 0, 0.2, 1); }
@@ -2507,16 +2507,11 @@ page { background: var(--cy-color-bg-page); }
 .chfull.ch-cin--arm .fx-story__hd,
 .chfull.ch-cin--on .fx-story__hd,
 .chfull.ch-cin--go .fx-story__hd { transition: opacity 0.9s; }
-.chfull.ch-cin--go .fx-story__hd { opacity: 1; }
 /* AUDIT-PLAY 1.2 / 1.3(原型 intro.js:64-65):放开后其余块一个接一个回来 —— 160ms + min(i,8)·40ms(--cin-i 由模板给);
    顶栏和返回钮在放开 450ms 后才淡入。慢放钩子 --ms(utils/motion-scale.js)乘到整条时间线上。 */
-.chfull.ch-cin--go .ch-cin__hide,
-.chfull.ch-cin--go .ch-route,
-.chfull.ch-cin--go .chfull__runfoot { transition: opacity calc(0.9s * var(--ms, 1)) cubic-bezier(0.2, 0.8, 0.2, 1), transform calc(1s * var(--ms, 1)) cubic-bezier(0.2, 0.8, 0.2, 1); transition-delay: calc((0.16s + var(--cin-i, 8) * 0.04s) * var(--ms, 1)); }
-.chfull.ch-cin--go .fx-story__hd { transition: opacity calc(0.9s * var(--ms, 1)) calc(0.45s * var(--ms, 1)); }
+.chfull.ch-cin--go .fx-story__hd { opacity: 1; transition: opacity calc(0.9s * var(--ms, 1)) calc(0.45s * var(--ms, 1)); }
 .rd-back.is-cin { opacity: 0; transition: none; }
 .rd-back.is-cin-go { opacity: 1; transition: opacity calc(0.9s * var(--ms, 1)) calc(0.45s * var(--ms, 1)), transform .12s; }
-.play--reduced-motion .rd-back.is-cin { opacity: 1; transition: none; }
 .play--reduced-motion .chfull.ch-cin .ch-cin__in,
 .play--reduced-motion .chfull.ch-cin .ch-cin__hide,
 .play--reduced-motion .chfull.ch-cin .ch-route,
