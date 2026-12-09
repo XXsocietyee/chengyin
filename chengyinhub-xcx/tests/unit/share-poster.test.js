@@ -50,12 +50,29 @@ test('卡片与画布同一版式(260×372,墨黑底,照片下留 70px,黑白提
   const root = path.join(__dirname, '../..');
   const css = fs.readFileSync(path.join(root, 'pages/playkit/components/proto-sheets/index.wxss'), 'utf8');
   assert.match(css, /\.cb \{[^}]*width: 500rpx; height: 715rpx;[^}]*background: #0E0D0C/);
-  assert.match(css, /\.cb__ph \{[^}]*bottom: 135rpx;[^}]*background-position: center 30%; filter: grayscale\(1\) contrast\(1\.5\)/);
+  assert.match(css, /\.cb__ph \{[^}]*width: 500rpx; height: 581rpx;/);   // 260×302,裁切与黑白在画布里做(WeChat <image> 不认 CSS filter)
   assert.equal(P.W, 260); assert.equal(P.H, 372);
   const src = fs.readFileSync(path.join(root, 'pages/playkit/components/proto-sheets/poster.js'), 'utf8');
-  assert.match(src, /const ph = H - 70/);
+  assert.match(src, /const PH = H - 70/);
   assert.match(src, /\(g - 128\) \* 1\.5 \+ 128/);
   const wxml = fs.readFileSync(path.join(root, 'pages/playkit/components/proto-sheets/index.wxml'), 'utf8');
   assert.ok(!/\.length/.test(wxml));
   assert.match(fs.readFileSync(path.join(root, 'pages/playkit/components/proto-sheets/index.js'), 'utf8'), /Poster\.paint\(/);
+});
+
+test('选图:先取游玩页签好的 photo;media-asset: 引用与退回封面的站不算;卡片照片在画布里转黑白,码位不留空', () => {
+  const cover = 'https://oss/rose.jpg';
+  assert.equal(P.pickPosterPhoto([{ name: '东方华尔街的第一排石柱', imgUrl: 'media-asset:1484', photo: 'https://oss/signed-bank.jpg' }], cover), 'https://oss/signed-bank.jpg');
+  assert.equal(P.pickPosterPhoto([{ name: '老银行大楼', imgUrl: 'media-asset:9', photo: cover }, { name: '红砖街角', photo: 'https://oss/street.jpg' }], cover), 'https://oss/street.jpg');
+  assert.equal(P.pickPosterPhoto([{ name: '老银行大楼', imgUrl: 'media-asset:9' }], 'media-asset:1'), '');
+  const m = P.posterModel({ topicName: '爷爷的画', nodes: [{ name: '老街', photo: '/x.jpg' }], resolve: (u) => 'https://cdn' + u });
+  assert.equal(m.photo, 'https://cdn/x.jpg');
+  assert.equal(m.qrMark, '/images/cy_logo_mark.png');
+  const root = path.join(__dirname, '../..');
+  const wxml = fs.readFileSync(path.join(root, 'pages/playkit/components/proto-sheets/index.wxml'), 'utf8');
+  assert.match(wxml, /<image wx:if="\{\{v\.photoBw\}\}" class="cb__ph"/);
+  assert.match(wxml, /<image wx:else class="cb__qri" src="\{\{v\.qrMark\}\}"/);
+  const css = fs.readFileSync(path.join(root, 'pages/playkit/components/proto-sheets/index.wxss'), 'utf8');
+  assert.match(css, /\.sc__go \{[^}]*background: #0E0D0C; color: #F4EFE4;/);   // 业主 12-09:保存图片用墨黑
+  assert.match(css, /\.sc__p \{[^}]*color: #6B6B70;/);
 });

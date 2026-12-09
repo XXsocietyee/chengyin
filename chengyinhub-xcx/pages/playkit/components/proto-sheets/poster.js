@@ -14,16 +14,21 @@ const firstImg = (v) => {
   return s ? text(s.split(',')[0]) : '';
 };
 
-/** 海报用图:按站序第一张「建筑或街景」的站点照片;一张都没有就用路线封面。后面的站被服务端遮图(imgHidden)的不取,不剧透。 */
+/* 能直接显示的图:media-asset: 引用要服务端签过才是图(游玩页 normNode 已把签好的放在 photo) */
+const usable = (u) => !!u && !/^media-asset:/i.test(u);
+
+/** 海报用图:按站序第一张「建筑或街景」的站点照片;一张都没有就用路线封面。
+ *  站点图先取游玩页签好的 photo,再取 imgUrl;退回到封面的那几站不算(那就是封面)。后面的站被服务端遮图(imgHidden)的不取,不剧透。 */
 function pickPosterPhoto(nodes, cover) {
   const list = Array.isArray(nodes) ? nodes : [];
+  const coverImg = firstImg(cover);
   for (let i = 0; i < list.length; i += 1) {
     const n = list[i];
-    if (!n || n.imgHidden) continue;
-    const img = firstImg(n.imgUrl);
-    if (img && BUILDING_RE.test(text(n.name) + ' ' + text(n.description))) return img;
+    if (!n || n.imgHidden || !BUILDING_RE.test(text(n.name) + ' ' + text(n.description))) continue;
+    const img = [firstImg(n.photo), firstImg(n.imgUrl)].find((u) => usable(u) && u !== coverImg);
+    if (img) return img;
   }
-  return firstImg(cover);
+  return usable(coverImg) ? coverImg : '';
 }
 
 /** 标题拆成等长两行(迟到 / 情书);奇数字数时上行多一个字。 */
@@ -41,8 +46,12 @@ function streetOf(address) {
   return m ? m[1] : '';
 }
 
+/* 取不到真码(没登录 / 主题未上架 / 试玩)时码位放城瘾标(与 dot-qr 码中心同一张),不留空白,也不画假码 */
+const QR_MARK = '/images/cy_logo_mark.png';
+
 function posterModel(src) {
   const s = src || {};
+  const url = typeof s.resolve === 'function' ? s.resolve : (v) => v;
   const nodes = Array.isArray(s.nodes) ? s.nodes.filter(Boolean) : [];
   const first = nodes.find((n) => !n.addressHidden && text(n.address)) || null;
   const street = first ? streetOf(first.address) : '';
@@ -50,7 +59,7 @@ function posterModel(src) {
   const km = text(s.km);
   const minutes = Number(s.minutes) > 0 ? String(Math.round(Number(s.minutes))) : '';
   return {
-    photo: pickPosterPhoto(nodes, s.cover),
+    photo: url(pickPosterPhoto(nodes, s.cover)) || '', photoBw: '',
     kicker: [text(s.city), street].filter(Boolean).join(' · '),
     t1, t2,
     stats: [
@@ -58,7 +67,7 @@ function posterModel(src) {
       km ? { v: km, k: '公里' } : null,
       minutes ? { v: minutes, k: '分钟' } : null,
     ].filter(Boolean),
-    qr: text(s.qr),
+    qr: text(s.qr), qrMark: QR_MARK,
   };
 }
 
@@ -99,20 +108,42 @@ function spaced(ctx, str, x, y, gap) {
   return cx - gap;
 }
 
+const PH = H - 70;   /* 照片区:下留 70px */
+
+/** 照片先在画布上按海报的裁切(cover,center 30%)裁好、转黑白提对比,出一张临时图。
+ *  卡片直接显示这张图(不依赖 <image> 上的 CSS filter),「保存图片」也画它。失败 resolve ''。 */
+function monoPhoto(src, scale) {
+  const k = scale || 2;
+  if (!src || typeof wx === 'undefined' || typeof wx.createOffscreenCanvas !== 'function') return Promise.resolve('');
+  const canvas = wx.createOffscreenCanvas({ type: '2d', width: W * k, height: PH * k });
+  const ctx = canvas.getContext('2d');
+  return loadImage(canvas, src).then((photo) => {
+    if (!photo) return '';
+    const s = Math.max((W * k) / photo.width, (PH * k) / photo.height), dw = photo.width * s, dh = photo.height * s;
+    ctx.drawImage(photo, (W * k - dw) * 0.5, (PH * k - dh) * 0.3, dw, dh);
+    monochrome(ctx, 0, 0, W * k, PH * k);
+    return new Promise((resolve) => wx.canvasToTempFilePath({ canvas, fileType: 'jpg', quality: 0.9, success: (r) => resolve(r.tempFilePath), fail: () => resolve('') }));
+  }).catch(() => '');
+}
+
 /** 画海报,resolve 临时文件路径(失败 resolve '') */
 function paint(model) {
   if (typeof wx === 'undefined' || typeof wx.createOffscreenCanvas !== 'function') return Promise.resolve('');
   const canvas = wx.createOffscreenCanvas({ type: '2d', width: W * SCALE, height: H * SCALE });
   const ctx = canvas.getContext('2d');
-  return Promise.all([loadImage(canvas, model.photo), loadImage(canvas, model.qr)]).then(([photo, qr]) => {
+  const bw = !!model.photoBw;
+  return Promise.all([loadImage(canvas, model.photoBw || model.photo), loadImage(canvas, model.qr || model.qrMark)]).then(([photo, qr]) => {
     ctx.scale(SCALE, SCALE);
     roundRect(ctx, 0, 0, W, H, 10); ctx.clip();
     ctx.fillStyle = INK; ctx.fillRect(0, 0, W, H);
     if (photo) {   /* cover,定位 center 30%,只铺上面(下留 70px) */
-      const ph = H - 70, s = Math.max(W / photo.width, ph / photo.height), dw = photo.width * s, dh = photo.height * s;
-      ctx.save(); ctx.beginPath(); ctx.rect(0, 0, W, ph); ctx.clip();
-      ctx.drawImage(photo, (W - dw) * 0.5, (ph - dh) * 0.3, dw, dh); ctx.restore();
-      try { monochrome(ctx, 0, 0, W * SCALE, ph * SCALE); } catch (e) { /* 取不到像素就留原色 */ }
+      if (bw) ctx.drawImage(photo, 0, 0, W, PH);   /* 已裁好、已黑白 */
+      else {
+        const ph = H - 70, s = Math.max(W / photo.width, ph / photo.height), dw = photo.width * s, dh = photo.height * s;
+        ctx.save(); ctx.beginPath(); ctx.rect(0, 0, W, ph); ctx.clip();
+        ctx.drawImage(photo, (W - dw) * 0.5, (ph - dh) * 0.3, dw, dh); ctx.restore();
+        try { monochrome(ctx, 0, 0, W * SCALE, ph * SCALE); } catch (e) { /* 取不到像素就留原色 */ }
+      }
     }
     const fade = ctx.createLinearGradient(0, 0, 0, H);
     fade.addColorStop(0, 'rgba(14,13,12,0)'); fade.addColorStop(0.35, 'rgba(14,13,12,0)');
@@ -141,4 +172,4 @@ function paint(model) {
   }).catch(() => '');
 }
 
-module.exports = { BUILDING_RE, pickPosterPhoto, splitTitle, streetOf, posterModel, paint, W, H };
+module.exports = { BUILDING_RE, pickPosterPhoto, splitTitle, streetOf, posterModel, paint, monoPhoto, W, H, PH };

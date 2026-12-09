@@ -38,6 +38,7 @@ function snapshot(page) {
     achievements: d.finishAchievements || [],
     hpFull: !(bag.hpEnabled && bag.hp != null && bag.hpMax != null && Number(bag.hp) < Number(bag.hpMax)),   /* 原型 ST() 初值满血:没掉过血(或这局不计生命)就算全满 */
     cover: d.topicCover || '', city: meta.city || '', minutes: meta.totalTime ? meta.totalTime / 60 : 0,
+    resolve: (u) => { const app = typeof getApp === 'function' ? getApp() : null; return app && typeof app.getImgUrl === 'function' ? app.getImgUrl(u) : u; },
     reducedMotion: !!d.reducedMotion, readingBig: !!d.readingBig, narrationOn: !!d.narrationOn, themeBgmOn: d.themeBgmOn,
   };
 }
@@ -82,7 +83,10 @@ Component({
       }
       v.hasRows = !!(v.rows && v.rows.length);   /* WXML 里不读 .length(视图层渲染为空、判为假,lead DevTools 实测),先在逻辑层算好 */
       this.setData({ on: kind, out: false, v, lk, rough: lk === 'paper' ? rough(1 + Math.floor(Math.random() * 1e9)) : '' });
-      if (kind === 'share') this._qr(page, seq);
+      if (kind === 'share') {
+        this._qr(page, seq);
+        Poster.monoPhoto(v.photo).then((bw) => { if (bw && seq === this._seq && this.data.on === 'share') this.setData({ 'v.photoBw': bw }); });
+      }
     },
     _close() {
       if (!this.data.on) return;
