@@ -30,8 +30,10 @@
   </view></scroll-view>
 </proto-pop>
 
+<!-- 本局线索(放在 .play 根节点里面,外观色板才落得到):原型 stop.js cluesList = 底部卡(眉标 本局线索 · 你已经知道的 · 行或空行 · 好的),壳与材质同工具卡(list-sheet → proto-sheet) -->
+<list-sheet wx:if="{{clueDrawer.show}}" look="{{lookClass}}" kicker="本局线索" title="你已经知道的" rows="{{clueDrawer.rows}}" empty="完成站点后，答案和选择会记在这里。" reduced-motion="{{reducedMotion}}" bind:close="closeClueDrawer" />
 <!-- CG-01-P2-7 证据卡回看:原型 stop.js evidence = 底部卡(眉标 证据卡 · N 张 · 每站一行 / 空行 · 好的),壳同工具卡(list-sheet → proto-sheet) -->
-<list-sheet wx:if="{{evidence.show}}" show look="{{lookClass}}" kicker="证据卡" title="{{evidence.items.length}} 张" rows="{{evidence.rows}}" empty="打卡站拍的照片会变成证据卡。" anchor=".fx-story__act, .fx-lhd__more" mask-id="evMask" reduced-motion="{{reducedMotion}}" bind:close="closeEvidenceCards" />
+<list-sheet wx:if="{{evidence.show}}" look="{{lookClass}}" kicker="证据卡" title="{{evidence.count}} 张" rows="{{evidence.rows}}" empty="打卡站拍的照片会变成证据卡。" reduced-motion="{{reducedMotion}}" bind:close="closeEvidenceCards" />
 <cy-option-sheet immediate show="{{issueSheetShow}}" title="这一站有问题" items="{{issueSheetItems}}" bind:select="onIssueSheetSelect" bind:cancel="onIssueSheetCancel" />
 <!-- CG-ALL-11 开局方式:还没到起点时换替代站 / 桌面完成(run-start-mode.js) -->
 <cy-option-sheet immediate show="{{startModeSheetShow}}" title="换个方式开局" items="{{startModeSheetItems}}" bind:select="onStartModeSelect" bind:cancel="onStartModeCancel" />
