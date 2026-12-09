@@ -40,7 +40,7 @@
   font-size: var(--gk-fs-k); font-weight: 600; line-height: 1.2; letter-spacing: .04em;
   color: var(--gk-mute);
 }
-.gk-look--paper .gk-k { letter-spacing: .24em; }
+.gk-look--paper .gk-k { letter-spacing: .24em; font-family: var(--gk-k-font, inherit); } /* 原型 gameskin.css:142 纸本眉标宋体(以 物 换 物) */
 .gk-look--survival .gk-k, .gk-look--cyber .gk-k { font-family: var(--cy-font-numeric); letter-spacing: .12em; }
 .gk-look--survival .gk-k { text-transform: uppercase; }
 .gk-look--cyber .gk-k::before { content: ""; flex: none; width: 19rpx; height: 19rpx; border-radius: 4rpx; background: var(--acc2); } /* ds-ok 原型城市眉标 10px 方点 */
