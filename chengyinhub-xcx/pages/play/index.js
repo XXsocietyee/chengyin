@@ -3292,7 +3292,9 @@ Page({
   },
   // Round5 #9:本局线索原来没有入口。从「更多」打开(ROUTE 会话的投影在 _loadPlayerGameModule 里已置 enabled=false,
   // 所以 gameModule.enabled 即剧情/俱乐部 STORY 会话)。
-  openHelpFromTools() { this.setData({ sessionToolsOpen: false }); this.openHelpPanel(); },
+  /* proto/sheetsB:原型 listSheet / recapSheet / shareCard(pages/playkit/components/proto-sheets);工具卡先收,卡再长出 */
+  openPSheet(e) { const k = e && e.currentTarget ? e.currentTarget.dataset.k : e; if (this.data.sessionToolsOpen) this._toolsClose(); this.setData({ pSheet: k }); },
+  closePSheet() { this.setData({ pSheet: '' }); if (this.data.journeyRewards.show) this.closeJourneyRewards(); },
   openGameModuleFromTools() { this.setData({ sessionToolsOpen: false }); this.openGameModule(); },
   closeGameModule() { this._outThen('gmod'); },
   retryGameModule() { this._loadPlayerGameModule(); },
@@ -7752,7 +7754,7 @@ Page({
       .then((r) => {
         // L01-022:先别放行。成功分支里抛错时,catch 还要能认出这次写入仍是当前这一次。
         if (!isCurrent()) return;
-        if (r.code == 200 || r.code == '200') { committed = true; that._clearPlayCooldown(); that._resolveRouteAction('answer', g.nodeId); that._forceStartFix = false; that.clearGameNetworkError(); that._answerRight(g.nodeId, r.data, r.msg); }   // P-11:答对先在题卡里停一拍「对了」+ 揭示 / 碎片,再回故事流
+        if (r.code == 200 || r.code == '200') { committed = true; if (!that.data.wrongCount) that._rightN = (that._rightN || 0) + 1; that._clearPlayCooldown(); that._resolveRouteAction('answer', g.nodeId); that._forceStartFix = false; that.clearGameNetworkError(); that._answerRight(g.nodeId, r.data, r.msg); }   // P-11:答对先在题卡里停一拍「对了」+ 揭示 / 碎片,再回故事流
         else if (that._handleRouteConflict(r, 'answer', g.nodeId)) return;
         // 请求没送到 ≠ 服务端判你答错。原码把 code!=200 一律记 wrongCount++,断网提交两次
         // 就满足 canReveal(wc>=2) —— 系统替你答错两次、直接把答案揭示了。
@@ -7782,7 +7784,7 @@ Page({
           const refusal = answerWrong ? null : refusalState(r, !that.data.activityId);
           if (refusal) { that.setData({ gWrong: false, gNetErr: '', gNetRetryable: false, emptyTip: refusal.emptyTip, emptyKind: refusal.emptyKind }); return; }
           const wc = answerWrong ? that.data.wrongCount + 1 : that.data.wrongCount;
-          if (answerWrong) that._stageEvent('wrong_answer', g.nodeId);   // CG-01-P2-9
+          if (answerWrong) { that._stageEvent('wrong_answer', g.nodeId); that._wrongN = (that._wrongN || 0) + 1; }   // CG-01-P2-9
           if (answerWrong) {
             motion.haptic({ reducedMotion: that.data.reducedMotion, type: 'heavy' });   // proto-1208 原型 stop.js 答错 60ms 一下长震,light 太轻
             that._startPlayCooldown(cooldownSecondsFor({

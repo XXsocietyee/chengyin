@@ -55,6 +55,7 @@
     "cy-look-transition": "/pages/play/components/look-transition/index",
     "cy-illus": "/pages/play/components/cy-illus/index",
     "proto-bag": "/pages/playkit/components/proto-bag/index",
+    "proto-sheets": "/pages/playkit/components/proto-sheets/index",
     "proto-pop": "/components/proto-pop/index",
     "cy-frames": "/pages/play/components/cy-frames/index",
     "cy-route-fly": "/pages/play/components/route-fly/index",
@@ -63,6 +64,7 @@
   "componentPlaceholder": {
     "cy-slide-confirm": "view",
     "proto-bag": "view",
+    "proto-sheets": "view",
     "cy-scene-roam-task-list": "view",
     "cy-scene-roam-history": "view",
     "cy-scene-roam-session": "view",

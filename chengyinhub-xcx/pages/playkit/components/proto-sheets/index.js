@@ -1,0 +1,118 @@
+'use strict';
+/* proto-sheets:游玩页上原型的几张列表底部卡(proto/sheetsB-r7-1208,原型 stop.js listSheet / stamps.js recapSheet / platform.js shareCard)。
+ * 卡壳是 proto-pop/sheet(与工具卡、背包同一个壳 + 本外观材质),这里只画内容和「好的」。
+ *   <proto-sheets kind="{{pSheet}}" look="{{lookClass}}" reduced-motion="{{reducedMotion}}" bind:close="closePSheet" />
+ * kind:record | rewards | hints | settings | recap | share;置空即收回。内容读宿主页面上已有的数(build.js),不另发请求;
+ * 只有分享卡去取主题的小程序码(与通关路线卡同一个接口)。 */
+const B = require('./build.js');
+const { lookKind, rough } = require('../../../../components/proto-pop/deckle.js');
+
+const OUT_MS = 380;
+
+function hostOf(comp) {
+  let host = null;
+  try { host = typeof comp.selectOwnerComponent === 'function' ? comp.selectOwnerComponent() : null; } catch (e) { host = null; }
+  if (host && host.data && Array.isArray(host.data.nodes)) return host;
+  try { const pages = getCurrentPages(); return pages[pages.length - 1] || null; } catch (e) { return null; }
+}
+
+/* 页面上的数 → build.js 的输入 */
+function snapshot(page) {
+  const d = (page && page.data) || {};
+  const sec = page && typeof page._runElapsedSeconds === 'function' ? page._runElapsedSeconds() : 0;
+  const bag = d.themeBag || {};
+  const endCard = (d.chapterCards || []).filter((c) => c && c.ending).pop();
+  const meta = (page && page._topicMeta) || {};
+  return {
+    topicName: d.topicName || '', nodes: d.nodes || [], sec,
+    right: (page && page._rightN) || 0, wrong: (page && page._wrongN) || 0,
+    rewardRows: (d.journeyRewards && d.journeyRewards.rows) || [],
+    gameNodeId: d.screen === 'gamePlay' && d.game ? d.game.nodeId : '',
+    extra: d.screen === 'gamePlay' ? [].concat(d.shownHints || [], ((d.helpPanel && d.helpPanel.rows) || []).filter((r) => r && r.content && r.contentType !== 'IMAGE').map((r) => r.content)) : [],
+    km: meta.totalMileage || '', ending: endCard ? endCard.title : '',
+    who: (d.companionInfo && d.companionInfo.name) || '',
+    achievements: d.finishAchievements || [],
+    hpFull: bag.hp != null && bag.hpMax != null && Number(bag.hp) >= Number(bag.hpMax),
+    cover: d.topicCover || '', city: meta.city || '',
+    reducedMotion: !!d.reducedMotion, readingBig: !!d.readingBig, narrationOn: !!d.narrationOn, themeBgmOn: d.themeBgmOn,
+  };
+}
+
+Component({
+  options: { multipleSlots: false },
+  properties: {
+    kind: { type: String, value: '' },
+    look: { type: String, value: '' },
+    reducedMotion: { type: Boolean, value: false },
+    reward: { type: Object, value: null },   /* 原型 stats.js rewardCard:{ g 字块, t 获得 X, s 效果 · 已装进背包 } */
+  },
+  data: { on: '', out: false, v: null, lk: 'base', rough: '', rw: null, rwOn: false },
+  observers: {
+    kind(k) { if (k) this._open(k); else this._close(); },
+    reward(r) { if (r && r.t) this._reward(r); },
+  },
+  lifetimes: { detached() { clearTimeout(this._t); clearTimeout(this._rt); this._seq = (this._seq || 0) + 1; } },
+  methods: {
+    /* 获得物品的小卡:从右侧滑进顶栏背包下面,2.6 秒后滑出(原型 .phone.is-mp .rwd) */
+    _reward(r) {
+      clearTimeout(this._rt);
+      this.setData({ rw: r, rwOn: false });
+      this._rt = setTimeout(() => {
+        this.setData({ rwOn: true });
+        this._rt = setTimeout(() => { this.setData({ rwOn: false }); this._rt = setTimeout(() => this.setData({ rw: null }), 500); }, 2600);
+      }, 30);
+    },
+    _open(kind) {
+      clearTimeout(this._t);
+      const seq = this._seq = (this._seq || 0) + 1;
+      const page = hostOf(this);
+      const src = snapshot(page);
+      const lk = lookKind(this.data.look);
+      src.kind = lk;
+      const make = { record: B.recordView, rewards: B.rewardsView, hints: B.hintsView, recap: B.recapView, share: B.shareView, settings: B.settingsView }[kind];
+      const v = make ? make(src) : null;
+      if (!v) {
+        if (kind === 'hints' && page && typeof page.diegetic === 'function') page.diegetic('没有进行中的站');
+        this.triggerEvent('close', {});
+        return;
+      }
+      this.setData({ on: kind, out: false, v, lk, rough: lk === 'paper' ? rough(1 + Math.floor(Math.random() * 1e9)) : '' });
+      if (kind === 'share') this._qr(page, seq);
+    },
+    _close() {
+      if (!this.data.on) return;
+      this._seq = (this._seq || 0) + 1;
+      if (this.data.reducedMotion) { this.setData({ on: '', out: false }); return; }
+      this.setData({ out: true });
+      this._t = setTimeout(() => this.setData({ on: '', out: false }), OUT_MS);
+    },
+    /* 分享卡的码:主题的小程序码(/api/topic/share-code,通关路线卡同一个);取不到就不出码,不画假码 */
+    _qr(page, seq) {
+      const d = (page && page.data) || {};
+      const id = String(d.topicId || '');
+      const app = typeof getApp === 'function' ? getApp() : null;
+      if (d.isPreview || !/^\d{1,18}$/.test(id) || !app || typeof app.sendRequest !== 'function') return;
+      app.sendRequest({ url: '/api/topic/share-code', method: 'POST', hideLoading: true, autoErrorToast: false, data: { id },
+        success: (res) => {
+          const url = res && String(res.code) === '200' && res.data && res.data.qrcodeUrl ? res.data.qrcodeUrl : '';
+          if (url && seq === this._seq && this.data.on === 'share') this.setData({ 'v.qr': app.getImgUrl ? app.getImgUrl(url) : url });
+        },
+        fail: () => {} });
+    },
+    onClose() { this.triggerEvent('close', {}); },
+    /* 设置的开关:仍调页面上原来的方法(与旧工具卡同一组) */
+    onPref(e) {
+      const page = hostOf(this);
+      const fn = { motion: 'toggleReducedMotion', type: 'toggleReadingBig', voice: 'toggleNarration', music: 'toggleThemeBgm' }[e.currentTarget.dataset.key];
+      if (!page || typeof page[fn] !== 'function') return;
+      page[fn]();
+      this.setData({ 'v.toggles': B.settingsView(snapshot(page)).toggles });
+    },
+    /* 保存图片:走页面原有的存相册(有路线卡时存的就是路线卡) */
+    onSave() {
+      const page = hostOf(this);
+      this.triggerEvent('close', {});
+      if (page && typeof page.saveFinishCard === 'function') page.saveFinishCard();
+    },
+  },
+});

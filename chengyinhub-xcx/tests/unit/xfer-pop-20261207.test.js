@@ -205,7 +205,8 @@ test('游玩页:右上角「更多」角菜单换成原型 openTools 底部卡,�
   const tools = read('pages/play/components/tools-sheet/index.wxml')
   // proto/pop-1208 r2:原型 openTools 的主题名排在圆角卡之后、普通行之前,所以不再交给卡头,改由 <slot /> 后的 .tsh-h2 按 order 排进列表
   assert.match(tools, /<proto-sheet show="\{\{show\}\}" out="\{\{out\}\}" look="\{\{look\}\}" kicker="游玩工具" anchor="\.fx-story__act, \.fx-lhd__more"[^>]*><slot \/><text wx:if="\{\{title\}\}" class="tsh-h2">\{\{title\}\}<\/text><view class="tsh-row"[^>]*catchtap="openSettings"/)
-  assert.match(tools, /<proto-sheet show="\{\{settingsOn\}\}"[^>]*kicker="设置" title="游玩设置"/)
+  // proto/sheetsB-r7:原型 openTools 点「设置」先收工具卡再单独开设置卡,设置卡挪到 playkit 的 proto-sheets(kind=settings)
+  assert.match(read('pages/play/components/tools-sheet/index.js'), /page\.openPSheet\('settings'\)/)
   // 整页按下弹簧 + 弹层起点
   assert.match(wxml, /<wxs src="\.\.\/\.\.\/utils\/wxs\/press\.wxs" module="press" \/>/)
   assert.match(wxml.split('\n')[0], /bindtouchstart="\{\{press\.down\}\}" bindtouchend="\{\{press\.up\}\}" bindtouchcancel="\{\{press\.up\}\}" data-press-sel="play" data-press-origin="1" data-press-rm="\{\{reducedMotion \|\| lookPlain\}\}"/)   // proto-1208 theme:外观「按压 · 轻按」(look.press PLAIN)也关掉弹簧
