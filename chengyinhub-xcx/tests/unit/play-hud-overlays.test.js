@@ -46,9 +46,12 @@ test('我的状态(原型 charCard):5 轴雷达 = 前 3 项属性 + 眼力 + 脚
   assert.match(v.radar.rings, /^data:image\/svg\+xml,/);
   assert.match(decodeURIComponent(v.radar.val), /fill-opacity="\.28"/);
   assert.deepEqual(v.bars.map(b => [b.k, b.v, b.m, b.p]), [['hp', 5, 5, 100], ['sta', 10, 10, 100], ['luck', 3, 5, 60]]);
-  assert.deepEqual(v.facts, [{ v: '0/11', k: '走过的站' }]);
+  // r7c:原型三格常驻 + 没有条目时一句规则(业主 DevTools 复核:卡上从条直接跳到按钮)
+  assert.deepEqual(v.facts, [{ v: '0', k: '行动次数' }, { v: '0/11', k: '走过的站' }, { v: '0', k: '一次答对' }]);
+  assert.deepEqual(v.log, ['答错会掉生命值，每走一站耗 1 点体力，一次答对涨幸运。']);
+  assert.deepEqual(overlays.charView(card, '雾', { act: 4, done: 3, total: 8, right: 2 }).pop.facts.map(f => f.v), ['4', '3/8', '2']);
   assert.equal(overlays.charView(card, '雾', {}, '阿七').pop.title, '阿七');
-  assert.deepEqual(overlays.charView(card, '雾').pop.log, ['夜行者'], '特质成一行条目');
+  assert.deepEqual(overlays.charView(card, '雾').pop.log, ['夜行者'], '有特质时条目是特质,不再出规则句');
   assert.deepEqual(overlays.charView(card, '雾').pop.bars.map(b => b.k), ['ink', 'ink', 'ink'], '别的属性名用墨色条');
 });
 
