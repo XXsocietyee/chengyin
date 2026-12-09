@@ -367,7 +367,7 @@ module.exports = { scroll: scroll, start: start, move: move, end: end };
   <canvas type="2d" id="stFront" class="fx-story__dust fx-story__dust--front"></canvas>
 </view>
 <!-- 游玩工具层:P-28(2026-11-02)从故事流里提到页面层,自由探索的卡包页也能打开同一份菜单。行内容未改。 -->
-<tools-sheet wx:if="{{sessionToolsOpen}}" class="tsh-host" show="{{sessionToolsOpen}}" out="{{toolsOut}}" look="{{lookClass}}" title="{{topicName}}" reduced-motion="{{reducedMotion}}" bind:close="toggleSessionTools" top-gap="{{chrome.sheetTop + 10}}">
+<tools-sheet wx:if="{{sessionToolsOpen}}" class="tsh-host {{lookClass}}" show="{{sessionToolsOpen}}" out="{{toolsOut}}" look="{{lookClass}}" title="{{topicName}}" reduced-motion="{{reducedMotion}}" bind:close="toggleSessionTools" top-gap="{{chrome.sheetTop + 10}}">
   <!-- 游玩工具:2026-09-22 起从底栏抽屉转移到故事流右上角(用户裁决)。行内容一行未改,只换了容器与定位。 -->
         <!-- f-play2(2026-11-11):队长自己的几行(扫成员票核销 / 展示整团码 / 解锁下一章节 / 放行这一站 / 整团结算)提到菜单最上面。
              原来排在第 9 行以后,菜单 52vh 正好切在「队伍位置」下沿、又不显示滚动条:队员停在「等待放行」时,队长打开菜单看不到「解锁下一章节」。
