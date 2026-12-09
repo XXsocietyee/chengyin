@@ -11,6 +11,7 @@ const motionPreference = require('../../../../utils/motion-preference.js');
 const motion = require('../../../../utils/motion.js');
 const cyToast = require('../../../../utils/toast.js');
 const reveal = require('../../../../utils/object-card-reveal.js');
+const liveCam = require('../../utils/live-cam.js');
 
 /** 等结果的上限:视觉审核 + 铸卡最坏十来秒,过了这个数还没回来就放玩家回取景,别让他对着转圈干等。 */
 const WAIT_MS = 45000;
@@ -75,6 +76,7 @@ Component({
     reducedMotion: false,
     phase: 'cam',        // cam 取景 / taken 已拍下(重拍 · 提交) / proc 处理中 / reveal 点阵与上移 / info 信息 / retry 没过 / note 一句话收尾
     camOn: true,
+    camSoft: false,      // 2026-12-09 proto/camera-r7:开发者工具 / 权限早已被拒 → 不挂相机,卡里摆占位图标(不是报错那句)
     vfIn: false,         // 取景卡落下来了(原型 .pvpop.on:卡从 -105% 弹簧落下)
     camReady: false,     // 卡落稳才挂原生相机(原生层不跟着 transform 走,落的过程里先是暗底)
     snap: false,         // 拍下那一拍的过曝起点(原型 pvSnap)
@@ -132,6 +134,15 @@ Component({
       if (d.flagged) { this._noteFlagged(); return; }
       this._openCam();
       this._dropIn();
+      this._probeCam();
+    },
+    /** 开发者工具里、或相机权限早已被拒:不挂原生相机,卡里回落到占位图标,快门走相册(utils/live-cam.js) */
+    _probeCam() {
+      liveCam.checkLiveCam((ok) => {
+        if (ok || !this._shown) return;
+        this._camErr = true;
+        if (this.data.phase === 'cam') this.setData({ camOn: false, camSoft: true }); else this.setData({ camSoft: true });
+      });
     },
     /** 取景卡进场:下一拍挂 is-in(过渡带它落下),落稳后才挂相机。减弱动态直接就位。 */
     _dropIn() {
