@@ -4,8 +4,8 @@
  * 2026-12-07 kitsC:逐值照 HTML 原型 moregames.css .mg-so*(眉标 / 标题同内嵌卡 .nx__play .gk__k / .gk__t)。px → rpx ×1.923。
  * 字色:内嵌读章节配色 --pk-embed-*,半屏落回 cy 文本 token;强调色(计时 / 认输)读外观强调色,半屏落回主文字色。 */
 .so { padding-top: var(--cy-space-2); color: var(--gk-ink, var(--pk-embed-ink, var(--cy-color-text-primary))); }
-.so__k { font-size: 23rpx; font-weight: 600; line-height: 1; letter-spacing: .12em; color: var(--gk-mute, var(--pk-embed-sub, var(--cy-color-text-secondary))); } /* ds-ok 原型 12px */
-.so__t { margin-top: 23rpx; font-size: 42rpx; font-weight: 600; line-height: 1.5; letter-spacing: .01em; } /* ds-ok 原型 22px,眉标下 12px */
+.so__k { font-size: 23rpx; font-weight: 600; line-height: 1; letter-spacing: var(--gk-k-ls, .12em); font-family: var(--gk-k-font, inherit); color: var(--gk-mute, var(--pk-embed-sub, var(--cy-color-text-secondary))); } /* ds-ok 原型 12px */
+.so__t { margin-top: 23rpx; font-size: 42rpx; font-weight: var(--gk-t-w, 600); font-family: var(--gk-t-font, inherit); line-height: 1.5; letter-spacing: .01em; } /* ds-ok 原型 22px,眉标下 12px */
 .so__desc { margin-top: 35rpx; font-size: 27rpx; line-height: 1.7; color: var(--gk-mute, var(--pk-embed-sub, var(--cy-color-text-secondary))); } /* ds-ok 原型 .mg-so__desc 14px,标题下 18px */
 /* 见证码(.mg-so__qr 150px、18px 圆角,码 132px)。底必须纯白且不跟主题走:扫码识别率不跟着深色模式走 */
 .so__qr {
@@ -39,7 +39,7 @@
   font-weight: 900;
   line-height: 1;
   font-variant-numeric: tabular-nums;
-  color: var(--pk-embed-accent, var(--cy-color-text-primary));
+  color: var(--gk-hi, var(--pk-embed-accent, var(--cy-color-text-primary)));   /* 原型 var(--acc),卡里即 --gk-hi(纸本砖红,r7 P2) */
 }
 /* 认输说话:13px,热区 44px */
 .so__giveup {
@@ -50,7 +50,7 @@
   padding: 0 4rpx 0 15rpx;   /* ds-ok 原型 0 2px 0 8px */
   font-size: 25rpx;   /* ds-ok 原型 13px */
   line-height: 1;
-  color: var(--pk-embed-accent, var(--cy-color-text-primary));
+  color: var(--gk-hi, var(--pk-embed-accent, var(--cy-color-text-primary)));   /* 原型 var(--acc),卡里即 --gk-hi(纸本砖红,r7 P2) */
 }
 /* 认输后的收尾(.mg-so__over + 通栏「继续」) */
 .so__over { margin-top: 23rpx; text-align: center; font-size: 27rpx; font-weight: 500; line-height: 1.6; color: var(--gk-mute, var(--pk-embed-sub, var(--cy-color-text-secondary))); } /* ds-ok 原型 14px/500,上 12px */

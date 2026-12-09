@@ -248,7 +248,8 @@ test('L02-185 (owner A): silent-order and time-window colours are declared once,
     const rules = so.match(new RegExp('\\.' + sel + '\\s*\\{[^}]*\\}', 'g'));
     assert.equal(rules.length, 1, sel);
     // 2026-12-07 业主:与 HTML 原型一致(kitsC)—— 计时 / 认输读外观强调色(原型 .mg-so__timer / __giveup 的 var(--acc)),仍只声明一次
-    assert.match(rules[0], /color: var\(--pk-embed-accent, var\(--cy-color-text-primary\)\)/);
+    // r7 纸本 P2:原型 var(--acc) 在玩法卡里就是卡面高亮色 --gk-hi(纸本砖红),先读它,再落回章节强调色
+    assert.match(rules[0], /color: var\(--gk-hi, var\(--pk-embed-accent, var\(--cy-color-text-primary\)\)\)/);
   }
   const tw = strip('pages/playkit/components/playkit-timewindow/index.wxss').match(/\.tw__window\s*\{[^}]*\}/g);
   assert.equal(tw.length, 1);

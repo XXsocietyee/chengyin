@@ -71,5 +71,7 @@
 .gk-look--survival, .gk-look--cyber { --gk-num-font: var(--cy-font-numeric); } /* 原型:这两个外观的数字用等宽 */
 /* 2026-12-08 kitsB(lead games-r1 · 四个外观逐个对):原型 gameskin.css 157 / 174 —— 末世的眉标和读数换等宽字、字距 .12em;城市的读数换等宽字。
    等宽字族用页面外观给的 --lk-fm(look-tokens.wxss);挑战 / 决定类玩法各自的眉标(xx__k)和大读数读这几个变量。 */
+/* 末世照片框 / 主钮的暖橙外发光(r7 末世:相册、找东西的照片框和「下一张」);只有末世给,别的外观读不到 = 没有光 */
+.gk-look--survival { --gk-glow: 0 0 46rpx rgba(255, 138, 61, .42); } /* ds-ok r7 末世原型暖橙光晕 ≈ 24px */
 .gk-look--survival { --gk-k-font: var(--lk-fm, monospace); --gk-k-ls: .12em; --gk-num-font: var(--lk-fm, monospace); --gk-num-ls: .12em; }
 .gk-look--cyber { --gk-num-font: var(--lk-fm, monospace); --gk-k-font: var(--lk-fm, monospace); --gk-k-ls: .1em; } /* 原型 gameskin.css:167 城市眉标等宽、字距 .1em */

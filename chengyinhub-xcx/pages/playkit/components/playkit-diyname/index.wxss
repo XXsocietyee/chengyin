@@ -4,17 +4,19 @@
 
 /* cy-playkit-diyname · DIY 作品命名(2026-12-08 原型 web/src/world/moregames.css .mg-dn* 逐值换算,px → rpx ×750/390;
  * 卡框 = 原型 .gk--inline:20px 18px 内距 / --gk-r 圆角 / 卡底色;眉题 = .gk__k;主钮 = .sbtn2.pri)。
- * 这一屏不套 cy-play-stage,--gk-* 在自己的根上从外观变量 --lk-* 派生;没有外观(编辑页试玩 / 老主题)落回原型星尘值。
+ * 这一屏不套 cy-play-stage,卡面 token 由根上的 gk-look--* 类给(gk-looks.wxss,纸本 = 砖红主钮);
+ * 只有认不出外观(编辑页试玩 / 老主题)时才挂 dn--nolook,从外观变量 --lk-* 派生、落回原型星尘值。
+ * (原来这组派生挂在 .dn 上,排在 gk-looks.wxss 之后,把纸本的砖红盖成了页面的金色强调色 —— r7 纸本 P2)
  * 没有 @keyframes:按压回弹只走 transform 过渡。 */
-.dn, .dn__cta {
+.dn--nolook {
   --gk-card: var(--lk-card, rgba(255, 255, 255, .045)); /* ds-ok 原型星尘卡底 */
   --gk-tile: var(--lk-ctl, rgba(255, 255, 255, .09));   /* ds-ok 原型星尘控件底 */
   --gk-hi: var(--lk-a, var(--cy-color-text-primary));
   --gk-on: var(--lk-on-a, var(--lk-bg, var(--cy-color-action-primary-fg)));
   --gk-ink: var(--lk-ink, var(--cy-color-text-primary));
   --gk-mute: var(--lk-mute, var(--cy-color-text-secondary));
-  --dn-fill: rgba(127, 127, 127, .12);                  /* ds-ok 原型 .mg-dn__shot / __in / __chip 底 */
 }
+.dn, .dn__cta { --dn-fill: rgba(127, 127, 127, .12); }   /* ds-ok 原型 .mg-dn__shot / __in / __chip 底 */
 .dn { position: relative; padding-top: var(--cy-space-2); color: var(--gk-ink); text-align: left; }
 .dn__ic.gk-badge { position: absolute; top: 27rpx; right: 27rpx; z-index: 2; width: 62rpx; height: 62rpx; } /* ds-ok 原型 .gk__ic 14px / 32px */
 .dn__ic .gk-badge__i { width: 31rpx; height: 31rpx; }
@@ -36,7 +38,7 @@
 }
 .dn__shot-img { display: block; width: 100%; height: 100%; }
 .dn__shot-ph { color: var(--gk-mute); }
-.dn__title { flex: 1; min-width: 0; font-size: 38rpx; font-weight: 900; line-height: 1.36; color: var(--gk-ink); } /* ds-ok 原型 .mg-dn__title 900 20px/1.36 */
+.dn__title { flex: 1; min-width: 0; font-size: 38rpx; font-weight: var(--gk-t-w, 900); line-height: 1.36; color: var(--gk-ink); font-family: var(--gk-t-font, inherit); } /* ds-ok 原型 .mg-dn__title 900 20px/1.36 */
 .dn__input {
   display: block; box-sizing: border-box; width: 100%;
   height: 104rpx; margin-top: 31rpx; padding: 0 27rpx;             /* ds-ok 原型 54px / 16px / 0 14px */

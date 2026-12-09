@@ -1,3 +1,4 @@
+@import "/pages/playkit/style/gk-eyebrow.wxss";
 @import "/pages/playkit/style/play-surface.wxss";
 
 /* cy-playkit-diceroll · 掷骰子(2026-12-07 kitsC:逐值照原型 dice3d.css .d3 / .d3-stage / .d3-out / .d3-total / .d3-track …)
@@ -182,7 +183,8 @@
 .d20__result { margin-top: var(--cy-space-3); font-size: var(--cy-type-body); line-height: 1.6; color: var(--gk-ink, var(--ink)); white-space: pre-wrap; overflow-wrap: anywhere; }
 
 /* 按住摇骰(原型 .d3-roll / .d3-charge):按钮里一条底色蓄力条 1.4s 线性涨满;松手回 0 不走过渡 */
-.d20__roll { overflow: hidden; touch-action: none; user-select: none; }
+.d20__roll { overflow: hidden; touch-action: none; user-select: none; background: var(--gk-hi); color: var(--gk-on); box-shadow: var(--gk-sel-sh, none); }   /* 原型 .d3-roll 是 .sbtn2.pri:卡面高亮色(纸本砖红 / 星尘白 / 末世橙 / 城市黄),不读页面强调色 --lk-a(纸本金、星尘米白,r7 P2) */
+.d20__roll.g-btn--disabled { opacity: .55; box-shadow: none; }   /* 原型 .sbtn2[disabled] */
 .d20__charge { position: absolute; left: 0; top: 0; bottom: 0; width: 100%; background: var(--gk-on); opacity: .24; transform-origin: 0 50%; transform: scaleX(0); pointer-events: none; }   /* ds-ok 原型 .d3-charge background:var(--bg)，--bg 即 --gk-on */
 .d20__charge.is-on { transform: scaleX(1); transition: transform 1.4s linear; }
 .d20__roll-t { position: relative; }

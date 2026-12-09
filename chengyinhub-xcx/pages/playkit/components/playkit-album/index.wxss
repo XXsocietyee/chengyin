@@ -14,7 +14,9 @@
   border-radius: var(--al-r);
   overflow: hidden;
   background: var(--gk-tile);
+  box-shadow: var(--gk-glow, none);   /* 末世暖橙外发光(gk-looks.wxss 只给末世,r7) */
 }
+.al-k .sbtn2.pri { box-shadow: var(--gk-glow, var(--gk-sel-sh, none)); }   /* 末世「下一张」同一圈光;别的外观照旧(星尘光晕) */
 .al__img { display: block; width: 100%; height: 100%; }
 /* 换张淡入:原型 alIn .6s cubic-bezier(.2,.8,.2,1)(从 1.06 倍、8px 模糊、透明)。
    不加关键帧:换图那一下先摘掉 --in(瞬间回到起点,无过渡),下一拍装回,过渡把它带回原位 */
