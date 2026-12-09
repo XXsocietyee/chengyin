@@ -78,16 +78,12 @@
 .ccp__f{height:100%;border-radius:8rpx;background:var(--lkp-ink, var(--cy-color-text-primary));transform-origin:0 50%} /* ds-ok */
 .ccp__b{flex:none;min-width:96rpx;text-align:right;font-size:29rpx;font-weight:700;line-height:1;font-variant-numeric:tabular-nums} /* ds-ok 原型 b 15px */
 .ccp__m{font-size:23rpx;font-weight:500;color:var(--lkp-mute, var(--cy-color-text-secondary))} /* ds-ok 12px */
-.ccp__row--hp{--ccp-ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 20.5s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.6a4.3 4.3 0 0 1 7.5 2.7c0 5.6-7.5 10.2-7.5 10.2z'/%3E%3C/svg%3E")}
-.ccp__row--sta{--ccp-ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M13.5 2.5 5 13.5h5.5L9.5 21.5 19 10h-6z'/%3E%3C/svg%3E")}
-.ccp__row--luck,.ccp__row--ink{--ccp-ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 3l2.4 5.6 6.1.6-4.6 4 1.4 6-5.3-3.2L6.7 19.2l1.4-6-4.6-4 6.1-.6z'/%3E%3C/svg%3E")}
-.ccp__row--hp .ccp__ic,.ccp__row--hp .ccp__f{color:#FF453A;background-color:#FF453A} /* ds-ok 原型 hp */
-.ccp__row--sta .ccp__ic,.ccp__row--sta .ccp__f{color:#FFD60A;background-color:#FFD60A} /* ds-ok 原型 sta */
-.ccp__row--luck .ccp__ic,.ccp__row--luck .ccp__f{color:#34C759;background-color:#34C759} /* ds-ok 原型 luck */
+.ccp__ic{--ccp-ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M13.5 2.5 5 13.5h5.5L9.5 21.5 19 10h-6z'/%3E%3C/svg%3E")}
+.ccp__row--hp{color:#FF453A}.ccp__row--hp .ccp__f{background:#FF453A} /* ds-ok 原型 hp */
+.ccp__row--sta{color:#FFD60A}.ccp__row--sta .ccp__f{background:#FFD60A} /* ds-ok 原型 sta */
+.ccp__row--luck{color:#34C759}.ccp__row--luck .ccp__f{background:#34C759} /* ds-ok 原型 luck */
 .ccp__facts{display:flex;gap:15rpx;margin:23rpx 0 19rpx} /* ds-ok 原型 .cc__facts gap 8 / 12 0 10 */
 .ccp__fact{flex:1;min-width:0;padding:19rpx 12rpx;border-radius:27rpx;background:rgba(127,127,127,.12);text-align:center;font-size:23rpx;line-height:1.3;color:var(--lkp-mute, var(--cy-color-text-secondary))} /* ds-ok 原型 div 10 6 / 圆角 14 / 12px */
 .ccp__fv{display:block;font-size:37rpx;font-weight:700;line-height:1.2;color:var(--lkp-ink, var(--cy-color-text-primary));font-variant-numeric:tabular-nums} /* ds-ok 原型 b 19px */
 .ccp__log{display:flex;flex-wrap:wrap;gap:12rpx}
 .ccp__chip{padding:10rpx 17rpx;border-radius:19rpx;background:rgba(127,127,127,.12);font-size:24rpx;line-height:1.3;color:var(--lkp-mute, var(--cy-color-text-secondary))} /* ds-ok 原型 .cc__log span */
-.ccp--err{display:flex;flex-direction:column;align-items:center;gap:24rpx;padding:24rpx 0}
-.ccp__err{font-size:var(--cy-type-body);color:var(--cy-color-text-secondary)}
