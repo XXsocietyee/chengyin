@@ -1,58 +1,39 @@
 'use strict'
 /**
- * AUDIT-PLAY 3.5 / 3.6:主题配乐渐入、渐出(原型 music.js:9-13)。
- *   渐入:play 之后音量从 0 起,每 90ms 加满音量的 5%(≈ 1.8 秒到位);期间旁白压低照样生效(level × 当前目标音量)。
- *   渐出:玩家关掉「背景音乐」时,每 60ms 降 0.05 直到 0 再停,不是一刀切。
- * 时长乘慢放钩子(utils/motion-scale.js)。只动 InnerAudioContext.volume,没有提示音。
+ * AUDIT-PLAY 3.5 / 3.6 / 3.8:主题配乐(原型 music.js:9-13, 44)。
+ *   开章 1.2 秒后起播;渐入:音量从 0 起,每 90ms 加满音量的 5%(≈ 1.8 秒),期间旁白压低照样生效(level × 目标音量);
+ *   渐出:玩家关掉「背景音乐」时每 60ms 降 0.05 到 0 再停。只动 InnerAudioContext.volume,没有提示音。
+ *   时长乘慢放钩子 getApp().globalData.motionScale(MOTION-POP 车道),线上恒为 1。
  */
-const { ms } = require('../../../utils/motion-scale.js')
+const ms = (d) => { let k = 1; try { k = Number(getApp().globalData.motionScale) } catch (e) {} return d * (k > 0 && k <= 50 ? k : 1) }
+const IN_TICK_MS = 90, OUT_TICK_MS = 60, START_MS = 1200
+const cancel = (c) => { if (c) { clearTimeout(c._cyFadeT); c._cyFadeT = 0 } }
+/** 渐入走到哪了(0–1);没在渐入 = 1 */
+const level = (c) => (c && c._cyFadeK >= 0 ? c._cyFadeK : 1)
 
-const STEP = 0.05
-const IN_TICK_MS = 90
-const OUT_TICK_MS = 60
-
-const round = (v) => Math.max(0, Math.min(1, Math.round(v * 1000) / 1000))
-
-function cancel(ctx) {
-  if (!ctx) return
-  if (ctx._cyFadeT) clearTimeout(ctx._cyFadeT)
-  ctx._cyFadeT = 0
-}
-
-/** 渐入里走到哪了(0–1);没在渐入 = 1。压低音量时乘它,免得一压一抬把渐入跳过去。 */
-function level(ctx) {
-  return ctx && typeof ctx._cyFadeK === 'number' ? ctx._cyFadeK : 1
-}
-
-/** target():此刻该有的满音量(压没压低由调用方算) */
-function fadeIn(ctx, target) {
-  if (!ctx) return
-  cancel(ctx)
-  ctx._cyFadeK = 0
-  try { ctx.volume = 0 } catch (e) {}
+/** target():此刻该有的满音量 */
+function fadeIn(c, target) {
+  cancel(c)
+  c._cyFadeK = 0; c.volume = 0
   const tick = () => {
-    ctx._cyFadeK = Math.min(1, Math.round((ctx._cyFadeK + STEP) * 100) / 100)
-    try { ctx.volume = round(target() * ctx._cyFadeK) } catch (e) { ctx._cyFadeK = 1 }
-    if (ctx._cyFadeK < 1) ctx._cyFadeT = setTimeout(tick, ms(IN_TICK_MS))
-    else { ctx._cyFadeT = 0; delete ctx._cyFadeK }
+    const k = c._cyFadeK = Math.min(1, Math.round(c._cyFadeK * 100 + 5) / 100)
+    c.volume = Math.round(target() * k * 1000) / 1000
+    if (k < 1) c._cyFadeT = setTimeout(tick, ms(IN_TICK_MS)); else c._cyFadeK = -1
   }
-  ctx._cyFadeT = setTimeout(tick, ms(IN_TICK_MS))
+  c._cyFadeT = setTimeout(tick, ms(IN_TICK_MS))
 }
 
-/** 从当前音量降到 0,再调 done()(停 / 销毁由调用方做) */
-function fadeOut(ctx, done) {
-  if (!ctx) { if (done) done(); return }
-  cancel(ctx)
-  delete ctx._cyFadeK
-  let v = Number(ctx.volume)
-  if (!(v > 0)) { if (done) done(); return }
+/** 从当前音量降到 0,再调 done() */
+function fadeOut(c, done) {
+  cancel(c); c._cyFadeK = -1
   const tick = () => {
-    v = round(v - STEP)
-    if (v <= 0) { ctx._cyFadeT = 0; if (done) done(); return }
-    try { ctx.volume = v } catch (e) { ctx._cyFadeT = 0; if (done) done(); return }
-    ctx._cyFadeT = setTimeout(tick, ms(OUT_TICK_MS))
+    const v = Math.round((Number(c.volume) - 0.05) * 1000) / 1000
+    if (!(v > 0)) return done()
+    c.volume = v
+    c._cyFadeT = setTimeout(tick, ms(OUT_TICK_MS))
   }
-  ctx._cyFadeT = setTimeout(tick, ms(OUT_TICK_MS))
+  if (!(c.volume > 0)) return done()
+  c._cyFadeT = setTimeout(tick, ms(OUT_TICK_MS))
 }
 
-module.exports = { fadeIn, fadeOut, cancel, level, STEP, IN_TICK_MS, OUT_TICK_MS }
+module.exports = { fadeIn, fadeOut, cancel, level, ms, IN_TICK_MS, OUT_TICK_MS, START_MS }

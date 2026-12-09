@@ -1293,6 +1293,7 @@ Page({
     if (this._answerRightTimer) { clearTimeout(this._answerRightTimer); this._answerRightTimer = null; }
     this._answerRightPending = null;
     this._stopStationBgm();
+    clearTimeout(this._bgmSoonT);
     this._stopThemeBgm();
     if (this._paperTimer) { clearTimeout(this._paperTimer); this._paperTimer = null; }
     this._paperRun = false;
@@ -4518,6 +4519,7 @@ Page({
       if (!readOnly && !wasOpen) this._resumeStory();
       this.measureChapter();
       this._scheduleChapterEntrance(readOnly, !freshOpen);
+      if (freshOpen && !this._themeBgm) { clearTimeout(this._bgmSoonT); this._bgmSoonT = setTimeout(() => { if (!this._playDisposed && this.data.chapterFull) this._startThemeBgm(); }, bgmFade.ms(bgmFade.START_MS)); }   // AUDIT-PLAY 3.8:开章 1.2 秒后配乐渐入(原型 music.js:44)
       if (!this.data.chapterGate.show && !this.playChapterVideo(freshOpen)) this.playChapterAudio(true);
     });
   },
@@ -4547,12 +4549,17 @@ Page({
   },
   /** 旁白(章节旁白 / 站点语音讲解 / 题面配音 / 故事流音频块)出声时把配乐压低,停了再抬回去。
    *  按来源计数:两路旁白交替时不会被先停的那路提前抬回。 */
+  /** 主题配乐此刻该有的满音量(旁白在念 = 压低;只有回廊语音时按 walkingSync 的压法) */
+  _themeVol() {
+    const d = this._duckSources;
+    return d && d.size ? (d.size === 1 && d.has('corridor') ? walkingSync.duckVolume(BGM_VOLUME.theme, true) : BGM_DUCKED.theme) : BGM_VOLUME.theme;
+  },
   _duckBgm(source, on) {
     this._duckSources = this._duckSources || new Set();
     if (on) this._duckSources.add(source); else this._duckSources.delete(source);
     const ducked = this._duckSources.size > 0;
     const corridorOnly = ducked && this._duckSources.size === 1 && this._duckSources.has('corridor');
-    if (this._themeBgm) { try { this._themeBgm.volume = (ducked ? (corridorOnly ? walkingSync.duckVolume(BGM_VOLUME.theme, true) : BGM_DUCKED.theme) : BGM_VOLUME.theme) * bgmFade.level(this._themeBgm); } catch (e) {} }
+    if (this._themeBgm) { try { this._themeBgm.volume = this._themeVol() * bgmFade.level(this._themeBgm); } catch (e) {} }
     if (this._stationBgm) { try { this._stationBgm.volume = ducked ? (corridorOnly ? walkingSync.duckVolume(BGM_VOLUME.station, true) : BGM_DUCKED.station) : BGM_VOLUME.station; } catch (e) {} }
   },
   /** 站点语音讲解(玩法模板「互动工具 · 语音讲解」):这一站的任务一打开就自动讲一次,
@@ -4585,7 +4592,7 @@ Page({
     ctx.onError(() => this._retryBgm(ctx, '_themeBgm', () => this._stopThemeBgm()));
     this._themeBgm = ctx;
     ctx.play();
-    bgmFade.fadeIn(ctx, () => { const d = this._duckSources; const ducked = !!(d && d.size); return ducked ? (d.size === 1 && d.has('corridor') ? walkingSync.duckVolume(BGM_VOLUME.theme, true) : BGM_DUCKED.theme) : BGM_VOLUME.theme; });
+    bgmFade.fadeIn(ctx, () => this._themeVol());
   },
   /** 配乐出错(弱网 / 断流):不让它无声地死掉。最多重试两次(3 秒、8 秒后),重试用同一个播放器,
    *  期间玩法照常;两次都不行才收掉,不弹窗、不挡玩 —— 配乐只是氛围。 */
@@ -4734,8 +4741,7 @@ Page({
   },
   startStoryIntro() {
     if (!this.data.storyIntro.show || this.data.storyIntro.out) return;
-    storyResume.patch(this._runSessionScope(), { intro: true });
-    this._startThemeBgm();
+    storyResume.patch(this._runSessionScope(), { intro: true });   // AUDIT-PLAY 3.8:配乐不在点「开始」时起,在开章 1.2 秒后(openChapterFull)
     // N3(2026-11-21):故事开场不问定位;到点「我已到达」/ 首站开局闸时才问(_locateThen),原 P-26 进场即问已撤
     // 玩家先看封面与故事,定位弹窗不再压在开场上
     const open = () => { if (this._flyStart(() => this.openChapterFull())) return; this.openChapterFull(); };   // parity2:出发前之后先飞一遍路线(utils/play-fly.js)
