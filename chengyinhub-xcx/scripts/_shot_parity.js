@@ -26,6 +26,17 @@ const THEMES = {
 };
 
 const img = (name) => (HAS_IMG && fs.existsSync(path.join(__dirname, '_fixtures/parity', name)) ? IMG + name : '');
+/* r7c 站点卡:编辑器试玩里每站的玩法由服务端随节点下发成 previewKit(= 会话视图经 pickPlayKit 挑出的那一屏);
+ * 官方快照没有,游玩页就只剩一张空的高级玩法壳(标题 · 进行中 · 继续故事)。这里用快照里本站的 adv 拼出服务端会给的
+ * playKit 段,交给游玩页自己的 pickPlayKit —— 选项只给 id / 文案,**对错与反馈不进客户端**(判定只在服务端)。 */
+function previewKitOf(n) {
+  const a = n.adv || {}; const pk = {};
+  if (a.qa && a.qa.enabled) pk.qa = Object.assign({}, a.qa, { options: (a.qa.options || []).map((o) => ({ id: o.id, label: o.label })) });
+  if (a.photoCheck && a.photoCheck.enabled) pk.photoCheck = a.photoCheck;
+  if (!Object.keys(pk).length) return null;
+  const { pickPlayKit } = require('../pages/play/utils/playkit-view.js');
+  return pickPlayKit({ sessionId: 'preview', version: 0, status: 'RUNNING', nodeId: n.id, playKit: pk }, new Date());
+}
 const vmOf = (n) => { const a = n.adv || {}; if (a.photoCheck && a.photoCheck.enabled) return 2; if (n.optionJson || n.options) return 3; return n.questionAnswer || n.correctAnswer ? 1 : 0; };
 
 function convert(name) {
@@ -46,6 +57,7 @@ function convert(name) {
       nodeId: n.id, sortId: i + 1, chapterId: n.chapterId, name: n.name, address: n.address, description: n.description,
       storyText: n.storyText, gameTitle: n.tplTitle, question: n.questionName, answerReveal: n.answerReveal, hint: n.hint1, hint1: n.hint1 || '', hint2: n.hint2 || '',   // harness-r7:游玩页 normNode 读 hint1 / hint2(index.js:5443),只给 hint 时「看提示」永远不出
       photoRequireDesc: n.photoRequireDesc, validationMethod: vmOf(n), hasGame: true, advancedConfigJson: n.adv ? JSON.stringify(n.adv) : '',
+      previewKit: previewKitOf(n), previewReadyForBase: false,
       latitude: la + Math.sin(i) * 0.002 + i * 0.0006, longitude: lo + Math.cos(i) * 0.002 + i * 0.0006,
       imgUrl: img(n.chapterId + '.jpg') || cover,
     };
