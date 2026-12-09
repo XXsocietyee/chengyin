@@ -143,7 +143,7 @@ function readingRoute(nodes, chapterId) {
     count: stops.length,   // WXML 里 stops.length 在真机渲染层取不到(DevTools 实测为空),条件与「N 站」都读 count
     stops: stops.map((n) => {
       const i = all.findIndex((x) => sameId(x.nodeId, n.nodeId))
-      return { id: n.nodeId, n: i >= 0 ? i + 1 : 0, name: String(n.name || '').replace(/^\s*\d+\s*[·.、]\s*/, ''),   // 原型清单只写站名;站名里自带的「1 · 」前缀去掉,编号由左侧圆点给 done: !!n.done, now: !!(next && sameId(next.nodeId, n.nodeId)) }
+      return { id: n.nodeId, n: i >= 0 ? i + 1 : 0, name: String(n.name || '').replace(/^\s*\d+\s*[·.、]\s*/, ''), done: !!n.done, now: !!(next && sameId(next.nodeId, n.nodeId)) }
     }),
   }
 }
