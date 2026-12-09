@@ -155,7 +155,7 @@ function sheetFrom(card, info, variant) {
   };
 }
 
-function buildFinale({ cards, nodes, topicCover, topicName, doneCount, elapsed, score, puzzle, date, companion, line, note, achievements, keeps, collection, bars }) {
+function buildFinale({ cards, nodes, topicCover, topicName, topicId, city, km, minutes, right, ending, take, mark, quote, doneCount, elapsed, score, puzzle, date, companion, line, note, achievements, keeps, collection, bars }) {
   const list = (cards || []).filter((c) => c && !c.opening);
   const last = list.length - 1;
   const b = last >= 0 ? face(list[last], last, nodes) : face(null, 0, nodes);
@@ -170,12 +170,27 @@ function buildFinale({ cards, nodes, topicCover, topicName, doneCount, elapsed, 
   const photos = [];
   (nodes || []).forEach((n) => { if (n && (n.done || n.arrived) && photos.length < 3) { const u = firstImg(n.imgUrl); if (u && photos.indexOf(u) < 0) photos.push(u); } });
   const d = date instanceof Date ? date : new Date();
+  // proto/finale-r7 原型 finale.js:城市 · 日期 / 结局名 / 「印记 + 编号」(编号 = 主题 id 数字 % 8999,与原型同算法)/ 站 · 公里 · 分钟 · 一次答对
+  const idNum = parseInt(String(topicId == null ? '' : topicId).replace(/\D/g, ''), 10);
+  const serial = Number.isFinite(idNum) && idNum > 0 ? idNum % 8999 : String(topicName || '').split('').reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) % 8999, 0);
+  const dateLabel = d.getFullYear() + '.' + pad2(d.getMonth() + 1) + '.' + pad2(d.getDate());
+  const cityLabel = String(city || '').trim();
+  const kmNum = Number(km);
   const card = {
     cover: firstImg(topicCover) || (b && b.cover) || '',
-    kicker: d.getFullYear() + '.' + pad2(d.getMonth() + 1) + '.' + pad2(d.getDate()),
+    kicker: cityLabel ? cityLabel + ' · ' + dateLabel : dateLabel,
+    ending: String(ending || '').replace(/^结局\s*·\s*/, '').trim() || '完成',
+    take: String(take || '').trim() || '收下《' + (topicName || '主题通关') + '》的纪念',
     chapters: list.map((c) => String(c.title || '')).filter(Boolean).slice(0, 8),
     photos,
-    no: 'No. ' + String(1000 + (String(topicName || '').split('').reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) % 8999, 0))).slice(-4),
+    note: photos.length ? '' : (asText(quote) ? '“' + asText(quote).slice(0, 26) + '”' : ''),
+    no: (String(mark || '').trim() || 'No.') + ' ' + String(1000 + serial).slice(-4),
+    stats: [
+      { v: String(Number(doneCount) || (nodes || []).length || 0), k: '站' },
+      { v: Number.isFinite(kmNum) && kmNum > 0 ? String(kmNum) : '0', k: '公里' },
+      { v: String(Math.max(1, Math.round(Number(minutes) || 0))), k: '分钟' },
+      { v: String(Math.max(0, Number(right) || 0)), k: '一次答对' },
+    ],
   };
   const said = asText(companion || line || note);
   if (said) card.line = said;

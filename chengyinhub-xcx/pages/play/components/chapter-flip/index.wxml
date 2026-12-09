@@ -110,7 +110,7 @@
        同时 card.wxs 用原型的弹簧 k90 / c13 从 rotateY(-540deg) 转到正面)→ 提示 626px → 底部三颗钮。轻点翻 180°、拖动带惯性、高光跟手指 / 倾斜。
        「看这一趟的记录」升起原型 stamps.js recapSheet 的底部弹层,只渲染调用方传来的分数、评语、成就、收藏 -->
   <view class="cfs {{souvenirOn ? 'is-on' : ''}}" wx:if="{{souvenir}}" catchtouchmove="noop">
-    <view class="cfs__top"><view class="cfs__tk">通关</view><view class="cfs__tt">收下《{{souvenir.title}}》的纪念</view></view>
+    <view class="cfs__top"><view class="cfs__tk">通关</view><view class="cfs__tt">{{souvenir.take}}</view></view>
     <view class="cfs__wrap {{souvenirIn ? 'is-in' : ''}}" data-rm="{{reducedMotion}}" prop="{{souvenirIn}}" change:prop="{{cardx.arm}}" tilt="{{tilt}}" change:tilt="{{cardx.tilt}}" bindtouchstart="{{cardx.start}}" catchtouchmove="{{cardx.move}}" bindtouchend="{{cardx.end}}" bindtouchcancel="{{cardx.end}}"
           aria-role="button" aria-label="通关纪念卡,轻点翻面" hover-class="none">
       <view class="cfs__card">
@@ -129,6 +129,7 @@
           <view class="cfs__map" aria-hidden="true"><image wx:if="{{souvenir.cover}}" class="cfs__mapi" src="{{souvenir.cover}}" mode="aspectFill" /><view class="cfs__lit"><view class="cfs__lit-line"></view><view class="cfs__lit-dot" wx:for="{{souvenir.chapters}}" wx:key="index" style="left:{{item.x}}%;"></view></view></view>
           <view class="cfs__chs"><view class="cfs__ch" wx:for="{{souvenir.chapters}}" wx:key="index"><text class="cfs__chn">{{item.n}}</text><text class="cfs__cht">{{item.t}}</text></view></view>
           <view class="cfs__ph" wx:if="{{souvenir.photos.length}}"><image class="cfs__phi" wx:for="{{souvenir.photos}}" wx:key="index" src="{{item}}" mode="aspectFill" aria-hidden="true" /></view>
+          <view class="cfs__note" wx:elif="{{souvenir.note}}">{{souvenir.note}}</view>
           <view class="cfs__foil"></view><view class="cfs__glare"></view>
         </view>
       </view>

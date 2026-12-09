@@ -146,6 +146,7 @@
 .cfs__chn { flex: none; width: 38rpx; height: 38rpx; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: var(--lk-a, #FFCF7A); color: var(--lk-bg, #05060F); font-size: 23rpx; line-height: 1; font-weight: 700; } /* ds-ok 原型定值 */
 .cfs__cht { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cfs__ph { display: flex; gap: 12rpx; }
+.cfs__note { font-size: 25rpx; line-height: 1.6; color: var(--lk-mute, rgba(243,239,230,.6)); } /* ds-ok 原型 .sc__note 13px */
 .cfs__phi { flex: 1; min-width: 0; height: 123rpx; border-radius: 15rpx; } /* ds-ok 原型定值 */
 /* 原型最后生效的是 games.css:899-900:光箔整层不显(opacity 0,只有纸本留一道白色斜光),高光 .18 soft-light 跟手指 / 倾斜;都由 card.wxs 写位置 */
 .cfs__foil { position: absolute; left: 0; top: 0; right: 0; bottom: 0; pointer-events: none; opacity: 0; background-position: 50% 50%; }

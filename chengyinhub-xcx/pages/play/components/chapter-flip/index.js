@@ -720,11 +720,14 @@ Component({
       clearTimeout(this._slowT); this._slowT = 0;
       const c = this.data.card || {}, info = this.data.info || {};
       // xfer-gates 原型 finale.js:正面封面 + 日期 + 结局名 + 站数;背面整条亮线 + 各章 + 最多三张照片
-      const list = (c.chapters || []).slice(0, 8);
+      // proto/finale-r7:开发者工具把属性里的空数组传成 {}(同上 parity-20261207 星尘门),原来 (c.photos || []).slice 在这里抛错,
+      // ready() 整段中断 → 通关页一片空白(5 条线都中)。数组字段一律只认真数组。
+      const arr = (v) => (Array.isArray(v) ? v : []);
+      const list = arr(c.chapters).slice(0, 8);
       const chapters = list.map((t, i) => ({ n: G.chineseNo(i + 1), t, x: list.length <= 1 ? 50 : Math.round(8 + (84 * i) / (list.length - 1)) }));
       const sheet = flipData.sheetFrom(c, info, this._v);
       // souvenirOn 先落 false,节点挂上后再置 true,change:prop 才会从 -540° 起弹簧(同一次 setData 里视图层不一定收到变化)
-      this.setData({ souvenir: { cover: c.cover || '', kicker: c.kicker || '', title: info.title || '', ending: c.ending || '完成', stats: (info.stats || []).slice(0, 4), chapters, photos: (c.photos || []).slice(0, 3), no: c.no || '' }, sheet, gp: null, fogView: null, boardView: null, souvenirOn: false, quiet: true }, () => {
+      this.setData({ souvenir: { cover: c.cover || '', kicker: c.kicker || '', title: info.title || '', take: c.take || ('收下《' + (info.title || '') + '》的纪念'), ending: c.ending || '完成', stats: (arr(c.stats).length ? arr(c.stats) : arr(info.stats)).slice(0, 4), chapters, photos: arr(c.photos).slice(0, 3), note: c.note || '', no: c.no || '' }, sheet, gp: null, fogView: null, boardView: null, souvenirOn: false, quiet: true }, () => {
         if (this._gone) return;
         this.setData({ souvenirOn: true });
         this._confettiUntil = 0;

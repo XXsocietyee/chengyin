@@ -186,6 +186,11 @@ function storyOf(s) {
   if (guide) out.guide = guide;
   var open = String(s.open || '').trim().slice(0, 80);
   if (open) out.open = open;
+  // proto/finale-r7 原型 finale.js THEME_REWARD:通关页「收下……」一句(20 字)与纪念卡编号前的印记(6 字),与后端 ThemeLook.story 同口径
+  var keep = String(s.keep || '').trim().slice(0, 20);
+  if (keep) out.keep = keep;
+  var mark = String(s.mark || '').trim().slice(0, 6);
+  if (mark) out.mark = mark;
   if (Array.isArray(s.povs)) {
     var povs = s.povs.slice(0, 6).map(function (p) { return String(p || '').trim().slice(0, 8); }).filter(Boolean);
     if (povs.length) out.povs = povs;
