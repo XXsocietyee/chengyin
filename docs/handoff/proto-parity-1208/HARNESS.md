@@ -162,7 +162,7 @@ MOTION_SCALE=10 MODE=frames STATES=tools,bag,map,cast,charCard FRAMES=40 FRAME_M
 ```
 
 - `MOTION_SCALE`（0.1–50，默认 1）：
-  - 小程序：写 `getApp().globalData.motionScale`。接了 `utils/motion-scale.js` 的时长都乘以它（JS 用 `ms(d)`；WXS 弹簧读宿主的 `data-ms`；WXSS 用 `calc(时长 * var(--ms, 1))`）。线上恒为 1。也可以在 DevTools 控制台里直接改这个值。
+  - 小程序：写 `getApp().globalData.motionScale`。接了 `utils/motion-scale.js` 的时长都乘以它（JS 用 `ms(d)`；WXS 弹簧读宿主的 `data-ms`；WXSS 用 `calc(时长 * var(--ms, 1))`）。由 PR #191 接上，不设时按 1 处理，线上恒为 1。也可以在 DevTools 控制台里直接改这个值。
   - 原型：页面里装一只虚拟时钟。`performance.now`、`Date.now` 和 rAF 时间戳都除以倍数，`setTimeout`、`setInterval` 的延时乘以倍数，所以 `spring.js` 的弹簧、sheet 覆写和 `pop()` 都变慢。Web Animations 以及 CSS animation、transition 的 `playbackRate` 设为 1/倍数，相当于时长乘以倍数。
 - `MODE=frames`：两边都先照原速走到状态的「触发步」之前，再设慢放，然后触发，每 `FRAME_MS` 拍一帧，共 `FRAMES` 帧，不等动画落定。
   - 小程序的触发步是去掉末尾 `wait` 后最后一个做事的步骤（`await` 不算）。

@@ -89,8 +89,6 @@ App({
         assetBaseUrl: runtimeConfig.assetBaseUrl,
         statusBarHeight: systemInfo.statusBarHeight,
         navBarHeight: 44, // 标题栏高度
-        // 慢放调试倍数(utils/motion-scale.js)
-        motionScale: 1,
         authorization: '',
         user_id: '',
         user_type: '',
