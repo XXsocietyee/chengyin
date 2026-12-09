@@ -40,7 +40,7 @@
         <block wx:else>
           <text class="dc-muted">{{processing ? '正在处理形象，请稍候' : '预览效果'}}</text>
           <view class="npc-sources">
-            <view
+            <view class="cy-spr"
               bindtap="choosePhoto"
               aria-role="button"
               aria-disabled="{{saving || processing}}"
@@ -48,7 +48,7 @@
             >
               上传照片
             </view>
-            <view
+            <view class="cy-spr"
               bindtap="openPresets"
               aria-role="button"
               aria-disabled="{{saving || processing}}"

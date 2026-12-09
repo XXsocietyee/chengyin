@@ -1,4 +1,5 @@
 <!-- 以物换物 · 交换规划。点卡只是预演,「就这样换」才交整串顺序;判定在服务端重放。 -->
+<wxs module="press" src="../../utils/wxs/press.wxs" />
 <cy-play-stage id="cy-play-stage" skin="qadark" show="{{show}}" back-label="退出"
                tries="{{maxTries}}" used="{{attempts}}"
                bind:back="onClose">
@@ -30,7 +31,7 @@
             data-id="{{item.id}}" bindtap="onPick"
             aria-role="button" aria-disabled="{{item.state !== 'ready'}}"
             aria-label="{{item.key}}：用{{item.giveName}}换{{item.getName}}{{item.used ? '，第' + item.step + '步' : ''}}{{item.state === 'off' ? '，还换不了' : ''}}"
-            hover-class="{{item.state === 'ready' ? 'bt__offer--press' : 'none'}}" hover-stay-time="80">
+            bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-rm="{{reducedMotion ? 1 : 0}}" data-big="1" data-off="{{item.state === 'ready' ? 0 : 1}}" hover-class="{{item.state === 'ready' ? 'bt__offer--press' : 'none'}}" hover-stay-time="80">
         <!-- 原型 .bt__o:上一行小字(谁换),下一行「给 → 得」;换不了的「还换不了」靠右挂在下一行(原型 ::after float:right) -->
         <text class="bt__key">{{item.used ? item.step : item.key}}</text>
         <view class="bt__swap">
@@ -47,9 +48,17 @@
     <!-- 原型 .acts 里只有一颗次钮「重来」:背包回到开局(一直是亮的,过了才收) -->
     <view class="bt__undo" wx:if="{{!passed}}" bindtap="onUndo"
           aria-role="button" aria-label="重来，背包回到开局"
-          hover-class="bt__undo--press" hover-stay-time="80">重来</view>
+          bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-rm="{{reducedMotion ? 1 : 0}}" data-big="1" hover-class="bt__undo--press" hover-stay-time="80">重来</view>
 
-    <view class="bt__wrong" wx:if="{{v.wrongLine}}" aria-role="alert">{{v.wrongLine}}</view>
+    <!-- 原型 barter api.ok('换到了' + 目标) / api.bad:点阵 ✓ / ✗ + 一句,在卡里(2026-12-09 verdict 2:原来答对 / 答错和开局一模一样) -->
+    <view class="gres gres--ok" wx:if="{{passed}}" aria-role="status">
+      <cy-gk-mark class="gres__m" ok="{{true}}" size="big" seq="{{attempts}}" />
+      <view class="gres__t">换到了{{goalText}}</view>
+    </view>
+    <view class="gres gres--bad" wx:elif="{{attempts > 0 && (v.wrongLine || lastFeedback)}}" aria-role="alert">
+      <cy-gk-mark class="gres__m" ok="{{false}}" size="big" seq="{{attempts}}" />
+      <view class="gres__t">{{v.wrongLine || lastFeedback}}</view>
+    </view>
     <view class="pk-cd" wx:if="{{cooldownLeft > 0}}" aria-live="polite">
       <text class="pk-cd__t">线索核对冷却中，{{cooldownLeft}} 秒后可再次提交</text>
       <view class="pk-cd__bar"><view class="pk-cd__fill" style="transform:scaleX({{cooldownPct / 100}})"></view></view>
@@ -60,5 +69,5 @@
        但只在本机预演里目标都达成时才出现(没设目标的旧配置:有一步就出)—— 换的过程中卡里和原型一样只有「重来」 -->
   <view wx:if="{{!passed && (v.allMet || (!v.goalCount && v.canSubmit))}}" class="g-btn gk-btn {{inline ? 'bt__cta--in' : ''}} {{v.canSubmit && !submitting && !cooldownLeft ? '' : 'g-btn--disabled'}} pe pe--up" bindtap="onSubmit"
         aria-role="button" aria-label="{{submitting ? '提交中' : (cooldownLeft ? cooldownLeft + ' 秒后可提交' : '就这样换')}}" aria-disabled="{{!v.canSubmit || submitting || !!cooldownLeft}}"
-        hover-class="g-btn--press" hover-stay-time="80">{{submitting ? '提交中…' : (cooldownLeft ? cooldownLeft + 's 后可重试' : '就这样换')}}</view>
+        bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-rm="{{reducedMotion ? 1 : 0}}" data-big="1" data-off="{{(!v.canSubmit || submitting || !!cooldownLeft) ? 1 : 0}}" hover-class="g-btn--press" hover-stay-time="80">{{submitting ? '提交中…' : (cooldownLeft ? cooldownLeft + 's 后可重试' : '就这样换')}}</view>
 </cy-play-stage>

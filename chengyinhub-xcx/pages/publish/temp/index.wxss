@@ -1,4 +1,5 @@
 /* cy-press-release: 松手回弹,见 press-release-coverage-contract */
+.cy-spr:not(.cy-pressed),
 .cg-beat-del:not(.cy-pressed),
 .cg-chip:not(.cy-pressed),
 .cg-choice-del:not(.cy-pressed),
