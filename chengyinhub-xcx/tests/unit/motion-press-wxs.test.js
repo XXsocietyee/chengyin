@@ -53,3 +53,16 @@ test('弹球方向键 / 变色就点 / 倒计时 / 停表的按钮都挂上 pres
     assert.match(wxml, /bindtouchstart="\{\{press\.down\}\}" bindtouchend="\{\{press\.up\}\}" bindtouchcancel="\{\{press\.up\}\}"/, name);
   }
 });
+
+test('问答组(选项问答 / 逐字猜词 / 分支剧情):播放钮、字池、提交钮挂弹簧;带状态 transform 的不挂', () => {
+  const read = (n) => fs.readFileSync(path.join(ROOT, `pages/playkit/components/playkit-${n}/index.wxml`), 'utf8');
+  const tagOf = (wxml, cls) => { const i = wxml.indexOf('class="' + cls); return wxml.slice(i, wxml.indexOf('>', wxml.indexOf('hover-class', i))); };
+  const qa = read('qa'), hm = read('hangman'), br = read('branch');
+  assert.match(tagOf(qa, 'qa__play'), /press\.down/);
+  assert.match(tagOf(qa, 'lp__key'), /press\.down/);
+  // 选项判完要从 .95 弹回(is-pop / is-back),逐字格点中放大到 1.18(is-pop),分支选项有入场位移(pe):内联 transform 会盖掉,这三种不挂
+  assert.doesNotMatch(tagOf(qa, 'qa__opt'), /press\.down/);
+  assert.doesNotMatch(tagOf(hm, 'hm__cell'), /press\.down/);
+  assert.doesNotMatch(tagOf(br, 'br__opt'), /press\.down/);
+  for (const w of [qa, hm, br]) for (const m of w.matchAll(/data-off="([^"]*)"/g)) assert.doesNotMatch(m[1], /\.length/);
+});
