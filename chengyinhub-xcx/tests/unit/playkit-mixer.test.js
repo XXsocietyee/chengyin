@@ -162,17 +162,18 @@ test('「▶ 播放这一段」:没过放复原前、过了放复原后;再点�
   const a = k.audios[0];
   assert.equal(a.src, seg.audioBefore);
   assert.equal(a.plays, 1);
-  assert.equal(k.data.playing, true);
+  // GAMES-B 1209:按钮不再随播放换字,playing 改为内部状态 _playing(死数据字段门禁 U4)
+  assert.equal(k._playing, true);
   k.onPlay();
   // GAMES-B 1209:原型 play() 再点是停掉在响的、从头再放,不是停(业主批照原型)
-  assert.equal(k.data.playing, true, '再点从头再放');
+  assert.equal(k._playing, true, '再点从头再放');
   assert.equal(a.plays, 2);
   k.setProps({ attempts: 1, passed: true, finished: true, lastTrackId: 'voc' });
   k.onPlay();
   assert.equal(k.audios.length, 1, '同一个播放器换音源');
   assert.equal(a.src, seg.audioAfter);
   a.handlers.onEnded();
-  assert.equal(k.data.playing, false);
+  assert.equal(k._playing, false);
   const none = mount({ tracks: TRACKS });
   none.onPlay();
   assert.equal(none.audios.length, 0);
@@ -183,11 +184,11 @@ test('收尾:页面隐藏停播,收起停播,卸载停播并销毁', () => {
   k.onPlay();
   const a = k.audios[0];
   k.pageLifetimes.hide.call(k);
-  assert.equal(k.data.playing, false);
+  assert.equal(k._playing, false);
   assert.ok(a.stops >= 1);
   k.onPlay();
   k.setProps({ show: false });
-  assert.equal(k.data.playing, false);
+  assert.equal(k._playing, false);
   k.lifetimes.detached.call(k);
   assert.equal(a.destroyed, true);
 });
