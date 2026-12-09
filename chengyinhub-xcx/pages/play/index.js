@@ -4514,8 +4514,8 @@ Page({
       chapterRoute: (this._chRoute = (this.data.lookOn && !chap0.ending) ? flowWalk.readingRoute(nodes, chap0.id) : { minutes: 0, stops: [] }),   // proto/read-r7b:路线也挂在第一段那一项上(item.route),循环里只读本项数据
       chapterParas: this._castParas(items).map((item, i) => Object.assign({
         i, text: '', url: '', audioKey: 'ch' + i,
-        in: !!this.data.reducedMotion || !!(item.routeAfter && freshOpen), dir: 'up', d: 0,
-      }, item, item.routeAfter ? { route: this._chRoute } : {}, item.url ? { url: secureOwnMedia(item.url) } : {}, this._textFx(item, i))),   /* 故事流语音 / 配图升 https;文字动效:选过风格的主题才有 */
+        in: !!this.data.reducedMotion || !!(item.routeAfter && freshOpen), dir: 'up', d: 0, ...(item.routeAfter ? { route: this._chRoute } : {}),
+      }, item, item.url ? { url: secureOwnMedia(item.url) } : {}, this._textFx(item, i))),   /* 故事流语音 / 配图升 https;文字动效:选过风格的主题才有 */
       storyChat: false,
     }, () => {
       if (!wasOpen) this._storyTop = 0;

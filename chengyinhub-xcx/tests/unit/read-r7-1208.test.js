@@ -87,7 +87,7 @@ test('r7b:WXML 解析——路线块是 chapterParas 循环 <block> 的直接子
 })
 
 test('r7b:第一段那一项带着 route,_flowSync 刷新路线时一起改这一项', () => {
-  assert.match(read('pages/play/index.js'), /item\.routeAfter \? \{ route: this\._chRoute \} : \{\}/)
+  assert.match(read('pages/play/index.js'), /\.\.\.\(item\.routeAfter \? \{ route: this\._chRoute \} : \{\}\)/)
   assert.match(read('pages/play/utils/flow-walk.js'), /patch\['chapterParas\[' \+ k \+ '\]\.route'\] = patch\.chapterRoute/)
 })
 

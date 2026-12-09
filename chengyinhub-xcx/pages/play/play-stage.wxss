@@ -142,9 +142,6 @@
 .play--reduced-motion .theme-gpill__i { transition: none; }
 
 /* ===== 背包:没有配图的物品 / 线索 / 待领奖励用插图(原型「图标换成统一一套」) ===== */
-.tb-item__illus { position: absolute; left: 0; right: 0; top: 14%; display: flex; justify-content: center; }
-.tb-clue__illus { float: right; margin: 0 0 8rpx 16rpx; }
-.tb-avatar--illus { background: transparent; box-shadow: none; display: flex; align-items: center; justify-content: center; }
 
 /* ===== 细节打磨 2026-11-12 · S1 地点卡:顶边高光 + 外观色柔光 + 读数等宽(版式、文案、配色不动) ===== */
 .sheet.sheet--game .sheet-body.lk-pop { isolation: isolate; }
