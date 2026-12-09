@@ -44,7 +44,7 @@ const playHistory = require('./utils/play-history.js');
 const { reportBlocksParseFailure } = require('./utils/chapter-blocks-health.js');   // P1-021 块流回落埋点
 const bgmFade = require('./utils/bgm-fade.js');
 const audioSession = require('./utils/audio-session.js');       // 音频打断/恢复 + 长音频不熄屏
-const storyNarration = require('./utils/story-narration.js');   // 章节配音(归「旁白」):读到带 voice 的正文段 / 章节卡就念那一段
+const storyNarration = require('./utils/story-narration.js'); const tiltKit = require('./utils/tilt.js');   // AUDIT-PLAY 2.3/5.2 陀螺仪   // 章节配音(归「旁白」):读到带 voice 的正文段 / 章节卡就念那一段
 const walkingSync = require('./utils/walking-sync.js');     // Wave2: 步行同步走廊叙事 + 静音键穿透 + 闪避压低
 const { cooldownSecondsFor } = require('./utils/mistake-cooldown.js'); // Wave2: 错答分级微冷却
 const { refusalState } = require('./utils/business-refusal.js'); // F4 P0-1: 业务拒绝走整屏状态,不画答错
@@ -477,11 +477,11 @@ Page({
   ...themeTrade.methods(req),
   ...themePlans.methods(req),
   ...playerOps.methods(req),
-  ...playOverlays.methods(req, uuid4), ...playTopbar.methods(req), ...flowWalk.methods(), ...playLook.methods(), ...playFly.methods(), ...stageEvents.methods(), ...runStartMode.methods(), ...evidenceKit.methods(), ...locOnce.methods(), ...feStoryGate.methods(req), ...xmasPlay.methods(),
+  ...playOverlays.methods(req, uuid4), ...playTopbar.methods(req), ...flowWalk.methods(), ...tiltKit.methods, ...playLook.methods(), ...playFly.methods(), ...stageEvents.methods(), ...runStartMode.methods(), ...evidenceKit.methods(), ...locOnce.methods(), ...feStoryGate.methods(req), ...xmasPlay.methods(),
   _routeState: normalizeRouteState(null),
 
   data: {
-    ...orientLifecycle.data, ...castPlay.data, ...evidenceKit.data, ...stageEvents.data, ...runStartMode.data, ...playTopbar.data, ...flowWalk.data, ...playFly.data, ...playHelpPanel.data, ...kitCard.data, ...locOnce.data, ...stagePops.data,
+    ...orientLifecycle.data, ...castPlay.data, ...evidenceKit.data, ...stageEvents.data, ...runStartMode.data, ...playTopbar.data, ...flowWalk.data, ...tiltKit.data, ...playFly.data, ...playHelpPanel.data, ...kitCard.data, ...locOnce.data, ...stagePops.data,
     arrivalGuard: null,
     guardAppealView: null,
     communityPostWrite: false,
@@ -857,6 +857,7 @@ Page({
       && this._playLoginContext.generation === current.generation;
   },
   onShow() {
+    if (this.data.chapterFull) this._tiltStart();   // AUDIT-PLAY 2.3:回前台接着听陀螺仪
     this._systemUiCover = 0; // 短系统界面已经关掉,下一回 onHide 按当时是否还盖着判断
     if (this.data.navMap) this._startHeading(); /* 地图档回到前台继续跟朝向 */
     // L01-014:访客在本页(或从本页去的登录页)第一次登录,先认作首次绑定,下面整页重读。
@@ -1299,6 +1300,7 @@ Page({
     if (this._answerRightTimer) { clearTimeout(this._answerRightTimer); this._answerRightTimer = null; }
     this._answerRightPending = null;
     this._stopStationBgm();
+    this._tiltStop();
     this._stopThemeBgm();
     if (this._paperTimer) { clearTimeout(this._paperTimer); this._paperTimer = null; }
     this._paperRun = false;
@@ -1332,6 +1334,7 @@ Page({
   },
   // 游玩定位只在前台持有；回前台沿用本页同意，暂停或通关后不恢复。
   onHide() {
+    this._tiltStop();
     this._cancelRunHold();
     if (this._themeBgm && this._themeBgm._cyRetryTimer) { clearTimeout(this._themeBgm._cyRetryTimer); this._themeBgm._cyRetryTimer = null; }
     if (this._stationBgm && this._stationBgm._cyRetryTimer) { clearTimeout(this._stationBgm._cyRetryTimer); this._stationBgm._cyRetryTimer = null; }
@@ -4524,6 +4527,7 @@ Page({
       if (!readOnly && !wasOpen) this._resumeStory();
       this.measureChapter();
       this._scheduleChapterEntrance(readOnly, !freshOpen);
+      if (!this.data.chapterGate.show) this._tiltStart();   // AUDIT-PLAY 2.3 陀螺仪
       if (!this.data.chapterGate.show && !this.playChapterVideo(freshOpen)) this.playChapterAudio(true);
     });
   },
@@ -5077,6 +5081,7 @@ Page({
       this._storyStatusBar(true); this.measureChapter(); /* 门一收就是故事流:浅底主题状态栏不闪回白字 */
       if (!this.playChapterVideo()) this.playChapterAudio(true);
       if (this._chEnterPending) { this._chEnterPending = false; this._runChapterEntrance(); }
+      this._tiltStart();   // AUDIT-PLAY 2.3:章节门收起(它会关传感器)后回到阅读面再开
     }));
   },
   /** 滑动核销确认:真正的核销是商家扫玩家的码,这里只是玩家侧把码亮出来并标记本次已出示。
