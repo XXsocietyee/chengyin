@@ -34,4 +34,4 @@ The viewfinder component is `pages/playkit/components/playkit-photocheck` (photo
 | Not photo tasks, left as they are | Profile avatar (`playkit-profile`), the roam free footprint camera (`pages/roam` proto-cam), city-stamp postcard (`citystamp`, `stamp-camera`), and comment images. |
 
 ## Size
-`pages/play` must stay ≤ 1950KB (play-package-split-guard). To fit, the new code is compact and the dead `.gp2__photo` box was removed. The estimate is 1,996,776 bytes, 24 bytes under the cap. The overlay logic lives in `pages/playkit`.
+`pages/play` must stay ≤ 1950KB (play-package-split-guard). To fit, the new code is compact and the dead `.gp2__photo` box was removed. After merging master the estimate is 1996793 bytes, only 7 bytes under the cap. The next lane that adds to `pages/play` must make room. The overlay logic lives in `pages/playkit`.
