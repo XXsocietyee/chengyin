@@ -89,7 +89,7 @@ test('视图:「返回地图」在等待屏最底下,用既有 cy-footer-bar(次
   // 底部条承托底接本屏底色,不多出黑带
   assert.match(WXSS, /\.chhold\{ --cy-color-bg-page:var\(--cy-color-bg-elevated\);/)
   // 地图的「回到故事」仍是同一个入口
-  assert.match(WXML, /class="story-map__back"[^>]*bindtap="closeStoryMap"/)
+  assert.match(WXML, /class="story-map__back cyb[^"]*"[^>]*bindtap="closeStoryMap"/ /* proto/nav-r7:共用 .cyb 返回钮 */)
 })
 
 test('点「返回地图」:等待屏收起、地图打开;仍挂着这一章的门', () => {

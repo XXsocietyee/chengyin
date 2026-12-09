@@ -86,9 +86,10 @@ test('P-5/P-7 站点卡:营业态缺失时不留孤零零的圆点;有角标时�
 
 test('P-6 卡包首屏与故事开场都有返回', () => {
   const wxml = read('pages/play/index.wxml')
-  const backs = wxml.match(/<view class="play-back"[^>]*bindtap="goBackDetail"[^>]*aria-label="返回"/g) || []
+  // proto/nav-r7:左上返回钮统一挂 .cyb(cy-back.wxss,原型 .tophd .cb),class 里多了共用类
+  const backs = wxml.match(/<view class="play-back cyb[^"]*"[^>]*bindtap="goBackDetail"[^>]*aria-label="返回"/g) || []
   assert.equal(backs.length, 2)
-  assert.match(wxml, /class="play-back" wx:if="\{\{!packOpen && !isPreview\}\}"/)
+  assert.match(wxml, /class="play-back cyb cyb--at \{\{lookClass\}\}" wx:if="\{\{!packOpen && !isPreview\}\}"/)
   assert.match(read('pages/play/index.js'), /goBackDetail\(\) \{/)
 })
 
@@ -179,7 +180,7 @@ test('L-2 游玩页加载遮罩(z200 纯黑底 + 暗骨架)自带返回键;开�
   const w = read('pages/play/index.wxml')
   const m = w.match(/<view class="play-loading"[\s\S]*?<cy-skeleton type="detail" \/>/)
   assert.ok(m, 'play-loading 块')
-  assert.match(m[0], /class="play-back play-back--load" wx:if="\{\{!isPreview\}\}"[^>]*bindtap="goBackDetail"/)
+  assert.match(m[0], /class="play-back play-back--load cyb cyb--at \{\{lookClass\}\}" wx:if="\{\{!isPreview\}\}"[^>]*bindtap="goBackDetail"/ /* proto/nav-r7:共用 .cyb 返回钮 */)
   assert.match(read('pages/play/index.wxss'), /\.play-back--load\{ z-index:201; \}/)
   // 开机黑场必须自清:最后一拍把 bootStage 置空
   assert.match(read('pages/play/index.js'), /\['fade', 30 \+ 2 \* RM\.READ_RISE_MS\], \['', 30 \+ 2 \* RM\.READ_RISE_MS \+ RM\.READ_TRANSITION_MS\]/)
