@@ -690,7 +690,8 @@ test('L01-127 helpHere.on:只在提示开启、进阶玩法展开、当前玩法
   assert.equal(on(hp, { show: true, node: { nodeId: 6 } }, pk), false);
   assert.equal(on(hp, { show: true }, pk), false, '进阶玩法没有站点时不显示也不报错');
   assert.equal(on(null, null, null), false);
-  assert.equal((wxml.match(/wx:if="\{\{helpHere\.on\(helpPanel, advancedPlay, playKit\)\}\}"/g) || []).length, 2);
+  // AUDIT-SYSTEM(业主 12-09 照原型去掉顶栏多出来的钮):顶栏「提示」钮已去,只剩更多里的「提示」行这一处
+  assert.equal((wxml.match(/wx:if="\{\{helpHere\.on\(helpPanel, advancedPlay, playKit\)\}\}"/g) || []).length, 1);
 });
 
 test('L01-029 生活圈层晚于完成页回来盖住路线卡时补画连线缩略图;已有缩略图或路线卡没开时不重画', async () => {
