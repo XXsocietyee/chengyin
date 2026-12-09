@@ -169,6 +169,7 @@
         <cy-gk-mark wx:if="{{mode === 'type' && judge !== false && (passed || typeWrong)}}" class="qa__fb-m" ok="{{passed}}" size="big" seq="{{attempts}}" />
         <view wx:if="{{passed && mode !== 'pick'}}" class="qa__ans" aria-hidden="true"></view>
         <view class="qa__fb-h" wx:if="{{mode !== 'pick' && mode !== 'type' && judge !== false && (passed || !finished)}}">{{fbHead}}</view>
+        <view class="qa__fb-t" wx:if="{{passed && mode === 'type' && okAnswer}}">答对了：{{okAnswer}}</view>
         <view class="qa__fb-t" wx:if="{{feedback || (judge !== false && multi && attempts > 0 && !finished && !passed)}}">{{feedback || '还不对，可以再选一次。'}}</view>
         <view class="qa__media" wx:for="{{shownFeedbackImages}}" wx:key="*this"
               data-i="{{index}}" bindtap="onPreviewFeedback" aria-role="button" aria-label="查看反馈图片"
@@ -176,6 +177,8 @@
           <image class="qa__img" src="{{item}}" mode="aspectFill" />
         </view>
       </view>
+      <view class="qa__hint" wx:if="{{hintOn && mode === 'pick' && !passed && !finished}}" bindtap="onHint"
+            aria-role="button" aria-label="要个提示" hover-class="qa__hint--press" hover-stay-time="80">要个提示</view>
       <view class="pk-cd" wx:if="{{cooldownLeft > 0}}" aria-live="polite">
         <!-- 原型 hints.js coolnote:只一句「先别急，N 秒后再选」,没有进度条 -->
         <text class="pk-cd__t">先别急，{{cooldownLeft}} 秒后再{{mode === 'pick' ? '选' : '答'}}</text>

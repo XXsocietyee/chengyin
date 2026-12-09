@@ -39,6 +39,8 @@ const LIGHT_KITS = ['estimate', 'countdown', 'stopwatch', 'diceroll', 'bingo'];
 Component({
   properties: {
     show: { type: Boolean, value: false },
+    // 这一站有提示阶梯(页面 helpHere.on 算):选项题卡里出「要个提示」(原型 hints.js)
+    hintOn: { type: Boolean, value: false },
     // { type: 'blindtaste', title, options, ... };type 不在册时整块不渲染
     kit:  { type: Object,  value: null },
     /* 内嵌(契约 §1.5):故事流里的那一份。绝大多数 kit 不需要这个属性 ——
@@ -86,6 +88,7 @@ Component({
     onOpen() { this._emit('open'); },
     onContinue() { this._emit('continue'); },
     onReference() { this._emit('reference'); },
+    onHint() { this._emit('hint'); },   // 原型 hints.js「要个提示」:页面开提示弹层
     onTextConfirm() { this._emit('textconfirm'); },   // CG-ALL-12:只记录拍照站「不拍照，继续」   // CG-10-D-3:看过资料图,页面记一条
     onAnswer(e) { this._emit('answer', e.detail); },
     onGiveUp(e) { this._emit('giveup', e.detail); },

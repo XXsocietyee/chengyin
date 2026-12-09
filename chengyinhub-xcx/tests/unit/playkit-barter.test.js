@@ -154,7 +154,8 @@ test('组件:预演 → 撤回 → 交整串;判错保留预演、软红一下;�
   vm.onPick(tap('o2'));
   vm.onSubmit();
   vm.setProps({ attempts: 2, passed: true, finished: true, lastCorrect: true, lastOrder: ['o1', 'o2'], failedGoals: [] });
-  assert.equal(calls[calls.length - 1], 'win:');
+  // 2026-12-09 AUDIT-GAMES:原型 barter api.ok('换到了' + 目标):判定那句写换到了什么
+  assert.match(calls[calls.length - 1], /^win:换到了/);
   vm.onUndo();
   assert.deepEqual(vm._order, ['o1', 'o2'], '通过后锁住');
 });

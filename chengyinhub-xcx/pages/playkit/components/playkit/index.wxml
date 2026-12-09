@@ -135,6 +135,7 @@
   feedback-images="{{kit.feedbackImages}}" failure-seq="{{kit.failureSeq}}"
   multi="{{kit.multi}}" attempts="{{kit.attempts}}" feedback-text="{{kit.feedback}}" authored-outcome="{{kit.authoredOutcome}}"
   passed="{{kit.passed}}" finished="{{kit.finished}}" remember="{{kit.remember}}" mistake-cooldown-sec="{{kit.mistakeCooldownSec}}"
+  hint-on="{{hintOn}}" bind:hint="onHint"
   bind:submit="onSubmit" bind:shoot="onShoot" bind:audio="onAudio" bind:seek="onSeek"
   bind:continue="onContinue"
   bind:verdict="onVerdict" bind:close="onClose" bind:reference="onReference" />

@@ -8817,6 +8817,7 @@ Page({
     }
     switch (evt.action) {
       case 'reference': this._stageEvent('material_view', this._kit().nodeId); return;   // CG-10-D-3:看资料图(#866 material_view)
+      case 'hint': this.openHelpPanel(); return;   // 原型 hints.js:选项题卡里那行「要个提示」,开同一个提示弹层
       case 'retry': {
         const game = this.selectComponent('#advancedGame');
         const state = game && game.data && game.data.state;

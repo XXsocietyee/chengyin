@@ -158,10 +158,10 @@ test('R30 切换章节只关闭视频，选择章节仍保留真实旁白的真�
   assert.equal(inferActionClass('onPickChapter',
     expandHandlerBody('onPickChapter', stopped, null, { modules: true }), helpers), 'external')
   for (const controls of [ledger.controls, readCurrentLedger().controls]) {
-    const tools = controls.find(item => item.id === 'pages/play/index.wxml:464:bindtap:openStackOrChaptersFromTools:80')   // proto/camera-r7b:故事流拍照站多一行链接(一个控件),463 → 464、79 → 80  // proto/nav-r7:返回钮去掉 cy-icon 子行,466 → 463(序号未变)   // proto/read-r7:正文图换成 hero 框多一行一个控件,465 → 466、78 → 79   // 2026-12-08 proto/xmas:更多里加了圣诞三行(一行 WXML),行号 464 → 465、序号 75 → 78   // 2026-12-07 阅读列在章名后加了一行,绑定行号 463 → 464,序号未变
+    const tools = controls.find(item => item.id === 'pages/play/index.wxml:463:bindtap:openStackOrChaptersFromTools:79')   // 2026-12-09 AUDIT-GAMES:故事栏 ⓘ 提示钮去掉(原型只有卡里「要个提示」),464 → 463、80 → 79   // proto/camera-r7b:故事流拍照站多一行链接(一个控件),463 → 464、79 → 80  // proto/nav-r7:返回钮去掉 cy-icon 子行,466 → 463(序号未变)   // proto/read-r7:正文图换成 hero 框多一行一个控件,465 → 466、78 → 79   // 2026-12-08 proto/xmas:更多里加了圣诞三行(一行 WXML),行号 464 → 465、序号 75 → 78   // 2026-12-07 阅读列在章名后加了一行,绑定行号 463 → 464,序号未变
     // 2026-11-10 qx-s2 staging 合并树:play/index.wxml 各线增行后选章行 525 → 530(仅行号位移,同一 bindtap 与序号)
     // proto/pop-1208:选章改成原型的居中弹窗(proto-pop list),控件从行上的 bindtap 变成弹窗的 bind:action → onPickChapterAct(转回 onPickChapter);真机门不变
-    const pick = controls.find(item => item.id === 'pages/play/index.wxml:635:bind:action:onPickChapterAct:104')   // proto/camera-r7b 同上 634 → 635、103 → 104  // proto/nav-r7 同上 637 → 634   // proto/read-r7 同上 636 → 637、102 → 103   // 合 master(proto/xmas 更多里加行)后 635 → 636、99 → 102
+    const pick = controls.find(item => item.id === 'pages/play/index.wxml:634:bind:action:onPickChapterAct:103')   // 2026-12-09 AUDIT-GAMES 同上 635 → 634、104 → 103   // proto/camera-r7b 同上 634 → 635、103 → 104  // proto/nav-r7 同上 637 → 634   // proto/read-r7 同上 636 → 637、102 → 103   // 合 master(proto/xmas 更多里加行)后 635 → 636、99 → 102
     //   // l-play:include + 地点卡 / 结局段增行,530 → 534;f-compliance 紧急求助行 534 → 535、序号 76 → 77(仅位移)
     assert.ok(tools)
     assert.equal(tools.actionClass, 'state')
