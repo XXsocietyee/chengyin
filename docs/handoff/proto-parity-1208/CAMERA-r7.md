@@ -12,3 +12,9 @@ Prototype: `prototype/web/mp.html`, fresh page load, `OVR={style,pal:'default'}`
 | Backdrop | sheets `*-6.jpg` | The review says the mini-program backdrop is black. | No change. I measured the prototype `.pvpop.on` at `rgba(6,8,18,.9)` in all 4 looks, the same value for every look. The mini-program's `.pc__dim` and `.oc__dim` already use that value. Sheet pixels at the same point read proto `(6,6,14)` / mp `(8,8,16)`, and the prototype render reads `(4,6,15)`. The black in the shots is the empty viewfinder card (`#111`), which the live camera now fills. | If the lead still sees black on a device, check what sits under the stage (`--pk-stage-bg:transparent`). |
 
 Tests: `tests/unit/proto-camera-r7-1208.test.js` (5 tests: markup, takePhoto → preview → shoot, retake, fallbacks for DevTools, denied permission, camera error and inline, and the objectCard placeholder).
+
+## Verification (commit 2e761699)
+- `npm run lint`: pass. `bash chengyinhub-xcx/scripts/ds-hardcode-gate.sh --ci`: pass. `bash ci/xcx-check.sh`: 小程序静态门 pass.
+- `node --test tests/unit/proto-camera-r7-1208.test.js`: 5/5. Every existing test that mentions photocheck or objectcard passes, except `action-ledger.test.js`, which fails in this sandbox with and without this change.
+- `npm run test:unit`: 19970 tests, 19969 pass, 0 fail, 1 skipped.
+- Package size: pages/playkit 811,577 → 814,883 bytes (+3.3 KB). MAIN unchanged.
