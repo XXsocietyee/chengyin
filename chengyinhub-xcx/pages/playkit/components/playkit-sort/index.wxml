@@ -1,5 +1,6 @@
 <!-- 排序 · 2026-10-23 主人定稿(城瘾 排序连线分类试玩原型):每行一张深色卡,左边大号斜体序号;
      右侧 ↑ / ↓ 按钮换位(2026-12-07 原型胜出,按钮不要滑动)。 -->
+<wxs module="press" src="../../utils/wxs/press.wxs" />
 <cy-play-stage id="cy-play-stage" skin="qadark" show="{{show}}" done-tap="{{verdict === 'ok' && !inline}}" back-label="退出"
                bind:back="onClose">
   <view class="g-col so {{inline ? 'so--in' : ''}} {{won ? 'so--won' : ''}} {{reducedMotion ? 'pk--reduced' : ''}} {{reducedMotion ? 'so--reduced' : ''}}">
@@ -17,9 +18,9 @@
         <view class="so__label">{{item.label}}</view>
         <view class="so__btns" wx:if="{{verdict !== 'ok' || inline}}">
           <view class="so__mv {{index === 0 ? 'so__mv--off' : ''}}" data-i="{{index}}" data-d="up" bindtap="onMove"
-                aria-role="button" aria-label="把第 {{index + 1}} 位「{{item.label}}」上移" aria-disabled="{{index === 0}}" hover-class="so__mv--press" hover-stay-time="80"><text class="so__ar">↑</text></view>
+                aria-role="button" aria-label="把第 {{index + 1}} 位「{{item.label}}」上移" aria-disabled="{{index === 0}}" bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-rm="{{reducedMotion ? 1 : 0}}" data-off="{{(index === 0) ? 1 : 0}}" hover-class="so__mv--press" hover-stay-time="80"><text class="so__ar">↑</text></view>
           <view class="so__mv {{index === lastIdx ? 'so__mv--off' : ''}}" data-i="{{index}}" data-d="down" bindtap="onMove"
-                aria-role="button" aria-label="把第 {{index + 1}} 位「{{item.label}}」下移" aria-disabled="{{index === lastIdx}}" hover-class="so__mv--press" hover-stay-time="80"><text class="so__ar">↓</text></view>
+                aria-role="button" aria-label="把第 {{index + 1}} 位「{{item.label}}」下移" aria-disabled="{{index === lastIdx}}" bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-rm="{{reducedMotion ? 1 : 0}}" data-off="{{(index === lastIdx) ? 1 : 0}}" hover-class="so__mv--press" hover-stay-time="80"><text class="so__ar">↓</text></view>
         </view>
       </view>
     </view>
@@ -38,7 +39,7 @@
   <!-- 2026-11-24 业主:除了答题确认不留按钮 —— 过了之后整屏点一下继续(台面 done-tap),不再出「继续」钮。
        内嵌档(原型 inlineShell):「确认顺序」在判对后还留 750ms,等卡收起才一起收掉;结果块排在按钮下面(原型 box.append(list, acts) 之后才是 .gres) -->
   <view wx:if="{{(verdict !== 'ok' && !finished) || (inline && verdict === 'ok' && !won)}}" class="g-btn gk-btn {{inline ? 'so__cta--in' : ''}} {{lastIdx >= 0 && verdict !== 'ok' && !submitting && !(cooldownLeft > 0) ? '' : 'g-btn--disabled'}} pe pe--up" bindtap="onSubmit"
-        aria-role="button" aria-label="{{cooldownLeft > 0 ? '冷却中 ' + cooldownLeft + ' 秒' : (submitting ? '提交中' : '提交排好的顺序')}}" aria-disabled="{{lastIdx < 0 || submitting || cooldownLeft > 0 || verdict === 'ok'}}" hover-class="g-btn--press" hover-stay-time="80">
+        aria-role="button" aria-label="{{cooldownLeft > 0 ? '冷却中 ' + cooldownLeft + ' 秒' : (submitting ? '提交中' : '提交排好的顺序')}}" aria-disabled="{{lastIdx < 0 || submitting || cooldownLeft > 0 || verdict === 'ok'}}" bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-rm="{{reducedMotion ? 1 : 0}}" data-big="1" data-off="{{(lastIdx < 0 || submitting || cooldownLeft > 0 || verdict === 'ok') ? 1 : 0}}" hover-class="g-btn--press" hover-stay-time="80">
     {{cooldownLeft > 0 ? cooldownLeft + ' 秒后重试' : (submitting ? '提交中…' : '确认顺序')}}
   </view>
   <!-- 淡出(opacity 过渡)在外层、入场(pk-in)在里层:pk-in 末帧 opacity:1 会一直压着同一节点上的淡出 -->

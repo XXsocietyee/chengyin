@@ -47,11 +47,21 @@ test('禁用 / 减少动态不挤;data-tr 保留的过渡照写', () => {
 });
 
 test('弹球方向键 / 变色就点 / 倒计时 / 停表的按钮都挂上 press.wxs(hover-class 留作兜底)', () => {
-  for (const name of ['ballshake', 'reaction', 'countdown', 'stopwatch']) {
+  for (const name of ['ballshake', 'reaction', 'countdown', 'stopwatch', 'sort', 'match', 'classify', 'barter']) {
     const wxml = fs.readFileSync(path.join(ROOT, `pages/playkit/components/playkit-${name}/index.wxml`), 'utf8');
     assert.match(wxml, /<wxs module="press" src="..\/..\/utils\/wxs\/press.wxs" \/>/, name);
     assert.match(wxml, /bindtouchstart="\{\{press\.down\}\}" bindtouchend="\{\{press\.up\}\}" bindtouchcancel="\{\{press\.up\}\}"/, name);
   }
+});
+
+test('推理组(排序 / 连线 / 分类 / 以物换物):新加的按压属性里不写 .length(本项目视图层渲染成空)', () => {
+  for (const name of ['sort', 'match', 'classify', 'barter']) {
+    const wxml = fs.readFileSync(path.join(ROOT, `pages/playkit/components/playkit-${name}/index.wxml`), 'utf8');
+    for (const m of wxml.matchAll(/data-off="([^"]*)"/g)) assert.doesNotMatch(m[1], /\.length/, name);
+  }
+  // 连线卡选中时自带 scale(1.03),内联 transform 会盖掉它,所以连线卡不挂弹簧,只挂提交钮
+  const ma = fs.readFileSync(path.join(ROOT, 'pages/playkit/components/playkit-match/index.wxml'), 'utf8');
+  assert.equal((ma.match(/press\.down/g) || []).length, 1);
 });
 
 test('问答组(选项问答 / 逐字猜词 / 分支剧情):播放钮、字池、提交钮挂弹簧;带状态 transform 的不挂', () => {

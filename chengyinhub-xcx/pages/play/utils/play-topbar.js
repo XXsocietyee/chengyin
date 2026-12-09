@@ -57,7 +57,7 @@ function methods(req) {
     _stopTopbar() { this._stopHeading(); },
     /** 罗盘点一下 → 地图;地图点一下 → 大地图。 */
     onNavTap() {
-      if (!this.data.navMap) { this._setNav(true); if (!this.data.navMap) this.openStoryMap(); return; }   // proto-1208:雷达底图没烘出来时不开灰盘,罗盘点一下直接进大地图
+      if (!this.data.navMap) { this._setNav(true); if (!this.data.navMap) this.openMapPopup(); return; }   // 雷达开不出:出导航卡
       if (this.data.radarImg && this.openMapPopup) { this.openMapPopup(); return; }   // parity2:原型点雷达 → 导航弹层(mapPopup)
       this.openStoryMap();
     },

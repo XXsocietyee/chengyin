@@ -1,7 +1,7 @@
 <!-- 限时打字。目标文本是明牌 —— 这玩法考的是手速不是猜谜。
      限时条与超时判负由 cy-play-stage 出(它的截止时刻是钉死的,切后台也会到点)。 -->
 <cy-play-stage id="cy-play-stage" skin="qadark" show="{{show}}" back-label="退出" self-result="{{!terminalSkin}}"
-               limit-seconds="{{r5 ? 0 : seconds}}" deadline-at="{{r5 ? deadlineAt : 0}}" count-in
+               limit-seconds="{{r5 ? 0 : seconds}}" deadline-at="{{r5 ? deadlineAt : 0}}"
                bind:back="onClose" bind:run="onRun" bind:verdict="onVerdict" bind:deadline="onDeadline">
   <view wx:if="{{terminalSkin}}" class="terminal {{off ? 'ti--' + off : ''}} {{reducedMotion ? 'pk--reduced' : ''}}">
     <view class="terminal__screen pe pe--flipx">
@@ -42,7 +42,7 @@
 
     <input class="ti__input {{mistyped ? 'ti__input--err' : ''}}" value="{{typed}}" disabled="{{locked || submitting || phase !== 'run'}}"
            placeholder="{{target}}" placeholder-class="ti__input-ph"
-           confirm-type="done" bindinput="onInput" bindconfirm="onSubmit"
+           confirm-type="done" bindinput="onInput"
            aria-label="照着上面那行打一遍" />
     <view class="ti__bar" wx:if="{{phase === 'run' ? barOn : (r5 ? deadlineAt > 0 : seconds > 0)}}" aria-hidden="true"><view class="ti__bar-i" style="transform:scaleX({{phase === 'run' ? barScale : (locked && !passed ? 0 : 1)}});transition-duration:{{phase === 'run' ? barDur : 0}}s"></view></view>
 
