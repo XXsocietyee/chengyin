@@ -106,6 +106,7 @@ function view(cfg, order, receipt) {
   }
   return {
     goals,
+    goalCount: goals.length,   // WXML 不读 .length
     bag: bagRow(bag, items),
     offers,
     lostKeep,

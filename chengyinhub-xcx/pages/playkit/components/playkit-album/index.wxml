@@ -15,7 +15,7 @@
     <view class="al" aria-role="img" aria-label="第 {{cur + 1}} 张{{images[cur].line ? '：' + images[cur].line : ''}}">
       <image class="al__img {{imgIn ? 'al__img--in' : ''}}" wx:if="{{images[cur].url}}" src="{{images[cur].url}}" mode="aspectFill" />
     </view>
-    <view class="sub c" wx:if="{{images.length}}">{{cur + 1}} / {{images.length}}</view>
+    <view class="sub c" wx:if="{{count}}">{{cur + 1}} / {{count}}</view>
     <view class="sub c album__line" wx:if="{{images[cur].line}}">{{images[cur].line}}</view>
 
     <!-- 完成相册(线上规则,原型没有):交照片的状态一行 + 主动作一颗;已交过只读一句 -->
@@ -34,7 +34,7 @@
     </view>
 
     <!-- 原型:「看完了」出来后两颗翻页钮还在(结果块接在它们下面),可以接着翻 -->
-    <view class="acts" wx:if="{{images.length}}">
+    <view class="acts" wx:if="{{count}}">
       <view class="sbtn2" bindtap="onPrev" aria-role="button" aria-label="上一张" bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-rm="{{reducedMotion ? 1 : 0}}" hover-class="sbtn2--press" hover-stay-time="80">上一张</view>
       <view class="sbtn2 {{completionEnabled && !done ? '' : 'pri'}}" bindtap="onNext" aria-role="button" aria-label="下一张" bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-rm="{{reducedMotion ? 1 : 0}}" hover-class="sbtn2--press" hover-stay-time="80">下一张</view>
     </view>

@@ -10,7 +10,7 @@
     <view class="gk__t">{{prompt || title || '给下一个走到这里的人留一句话'}}</view>
 
     <!-- 前面的人留过的(原型没有;线上有这份数据才出,排得安静,不抢文本框) -->
-    <view class="nt__prev" wx:if="{{previous.length}}">
+    <view class="nt__prev" wx:if="{{prevCount}}">
       <view class="nt__prev-i" wx:for="{{previous}}" wx:key="index">{{item.text}}</view>
     </view>
 
@@ -19,7 +19,7 @@
               aria-label="{{prompt || title || '写下你的留言'}}"></textarea>
 
     <!-- 原型:留下之后短句与按钮还在,750ms 后随整张卡一起收(.gk-won);整屏不收,所以整屏照旧记下即撤 -->
-    <view class="phrases" wx:if="{{(!done || gkInl) && presets.length}}">
+    <view class="phrases" wx:if="{{(!done || gkInl) && presetCount}}">
       <view class="phrase" wx:for="{{presets}}" wx:key="*this" data-text="{{item}}" bindtap="onPickPreset"
             aria-role="button" aria-label="用这句：{{item}}" hover-class="phrase--press" hover-stay-time="80">{{item}}</view>
     </view>
