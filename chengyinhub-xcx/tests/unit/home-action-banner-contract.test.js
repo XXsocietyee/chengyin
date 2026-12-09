@@ -89,7 +89,7 @@ test('首屏短片轮播 + 海报垫底的菜单页，不再轮换横幅', () =>
   assert.doesNotMatch(hero, /<swiper\b/)
   assert.match(hero, /<image class="hx-fill" src="\{\{heroPoster\}\}" mode="aspectFill" \/>/)
   const video = hero.slice(hero.indexOf('<video'), hero.indexOf('</video>'))
-  // 2026-12-09 业主「换段卡顿」:两层视频交替,下一段在另一层先起播,剩 1 秒时交叉淡入并慢推近
+  // 2026-12-09 业主「换段卡顿」:两层视频交替,下一段在另一层先起播,剩 1 秒时交叉淡入(不推近)
   assert.match(video, /wx:for="\{\{heroSlots\}\}" wx:key="id"/, '每层换段时按 id 重建,autoplay 才会接着播')
   assert.match(video, /poster="\{\{item\.poster\}\}"/, '下一段没起播前先显示它自己的海报,不黑不冻')
   assert.match(video, /bindtimeupdate="onHeroTime"/)
@@ -98,7 +98,7 @@ test('首屏短片轮播 + 海报垫底的菜单页，不再轮换横幅', () =>
   const js = read('pages/index/index.js')
   assert.match(js, /d\.duration - d\.currentTime < 1\) this\._heroNext\(\)/, '快播完就提前交叉淡入,不等 ended')
   const wxss = read('pages/index/index.wxss')
-  assert.match(wxss, /\.hx-hero-v\.is-zoom \{ transform: scale\(1\.12\)/, '每段慢推近')
+  assert.doesNotMatch(wxss, /\.hx-hero-v[^{]*\{[^}]*transform/, '业主 2026-12-09:首屏短片不推近、不晃')
 })
 test('整张 Banner 点击调用真实 navigateTo，不引入 Banner 内按钮', () => {
   const { buildHomeActionBanners, openHomeActionBanner } = loadBannerContract()
