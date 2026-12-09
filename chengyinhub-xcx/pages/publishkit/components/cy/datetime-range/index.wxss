@@ -39,7 +39,7 @@
   padding-bottom: var(--cy-space-2);
   /* 未选中那栏也留一条同高的透明线,否则切换时两栏会一高一低跳动 */
   border-bottom: 4rpx solid transparent;
-  transition: border-color var(--cy-motion-fast) var(--cy-ease-out);
+  transition: var(--cy-tr-release), border-color var(--cy-motion-fast) var(--cy-ease-out);
 }
 .cdr__col--on { border-bottom-color: var(--cy-color-brand); }
 

@@ -171,11 +171,11 @@
 | 3 (#185) | proto/audit-system-1208-3 | 游玩流里裸调的 `wx.vibrateShort` 改走 `motion.haptic()`（减弱动态下不震） | `tests/unit/audit-system-haptic-gate.test.js` |
 | 4 (#190) | proto/audit-system-1208-4 | 游玩页 toast 默认 2200ms、不出图标、叠放、底 120px | `tests/unit/audit-system-toast.test.js` |
 | 5 (#193) | proto/audit-system-1208-5 | 排版：城市眉标 .1em、秒表数字随外观、标题 `text-wrap: balance` | `tests/unit/audit-system-type.test.js` |
-| 6 | proto/audit-system-1208-6 | 图标：⋯ 38rpx、顶栏圆钮按下 .92 不变暗、设置开关开色 #34C759 | `tests/unit/audit-system-icons.test.js` |
+| 6 (→ #198) | proto/audit-system-1208-6 | 图标：⋯ 38rpx、顶栏圆钮按下 .92 不变暗、设置开关开色 #34C759 | `tests/unit/audit-system-icons.test.js` |
 | 7 (#192) | proto/audit-system-1208-7 | 故事页返回手势 / 安卓返回键走「回到主题列表？」确认 | `tests/unit/audit-system-back-guard.test.js` |
-| 8 | proto/audit-system-1208-8（叠在 PR 6 上，含 PR 6） | 顶栏去掉 线索册 / 提示 / 案件册 / 旁白，功能挪进更多；指南针每局从罗盘开始 | `tests/unit/audit-system-topbar.test.js` |
+| 6+8 (#198) | proto/audit-system-1208-8（含 PR 6 的提交） | 顶栏去掉 线索册 / 提示 / 案件册 / 旁白，功能挪进更多；指南针每局从罗盘开始 | `tests/unit/audit-system-topbar.test.js` |
 
-| 9 | proto/audit-system-1208-9 | 纸本外观载原型文楷 CyWenKai（OSS 待上传） | `tests/unit/audit-system-paper-font.test.js` |
+| 9 (#200) | proto/audit-system-1208-9 | 纸本外观载原型文楷 CyWenKai（OSS 待上传） | `tests/unit/audit-system-paper-font.test.js` |
 
 CI：各 PR 的 `Mini program static gates / static checks` 红在 `lint:danger-confirm:selftest`，master（ec527431、76d7a80f）同样红——#166 把 `team-event-command.js` 复制进 `subpackageRoam/shared/` 后两条取消接口未登记危险动作，与本车道无关。`A3 全部包合计` 每个 PR 单独都在棘轮内；几个 PR 一起合会超出几 KB，按 brief 由 lead 合并时重设基线。
 

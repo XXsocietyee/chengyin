@@ -41,6 +41,7 @@ const { id: precisePlayId } = require('./utils/orient-score-view.js');
 const journeyCheckRecovery = require('./utils/journey-check-recovery.js');
 const playHistory = require('./utils/play-history.js');
 const { reportBlocksParseFailure } = require('./utils/chapter-blocks-health.js');   // P1-021 块流回落埋点
+const bgmFade = require('./utils/bgm-fade.js');
 const audioSession = require('./utils/audio-session.js');       // 音频打断/恢复 + 长音频不熄屏
 const storyNarration = require('./utils/story-narration.js');   // 章节配音(归「旁白」):读到带 voice 的正文段 / 章节卡就念那一段
 const walkingSync = require('./utils/walking-sync.js');     // Wave2: 步行同步走廊叙事 + 静音键穿透 + 闪避压低
@@ -48,7 +49,9 @@ const { cooldownSecondsFor } = require('./utils/mistake-cooldown.js'); // Wave2:
 const { refusalState } = require('./utils/business-refusal.js'); // F4 P0-1: 业务拒绝走整屏状态,不画答错
 // 配乐音量:平时 / 旁白在讲时(压低一档,旁白听得清,音乐不断)
 const BGM_VOLUME = { theme: 0.25, station: 0.35 };
-const BGM_DUCKED = { theme: 0.1, station: 0.14 };
+// 旁白压低照原型 walk.js:.55→.3,0.4s
+const BGM_DUCKED = { theme: 0.136, station: 0.191 };
+const BGM_DUCK_MS = 400;
 // 章节配乐片段(chapter.audioUrl,与站点语音讲解共用 _audio):平时 / 旁白在念时(压低,不暂停)
 const CLIP_VOLUME = { normal: 1, ducked: 0.3 };
 /* 2026-11-25 业主:声音只两个开关,偏好按账号存本机(见 utils/sound-prefs.js)。
@@ -82,6 +85,7 @@ const {
   normalizePlayerPendingReceiptIndex,
 } = require('./utils/player-game-module.js');
 const { readReducedMotion, writeReducedMotion } = require('../../utils/motion-preference.js');
+const { readReadingBig } = require('./utils/reading-big.js');
 const { chinaParts, formatDayDots, toTimestamp } = require('../../utils/datetime.js');
 const npcFigure = require('./utils/npc-figure.js');   // 低模人形:几何代码里生成,不依赖模型资产
 const { pickPlayKit, pickJourneyCheck, serverAction, serverPayload, dailySignRevealState, applyStoryVars, photoSubmitAction } = require('./utils/playkit-view.js'); // v5.1 新玩法:会话视图→可渲染 kit
@@ -689,6 +693,7 @@ Page({
       topicId: options.topicId || '',
       regId: options.registrationId || options.regId || '',
       reducedMotion: readReducedMotion(),
+      readingBig: readReadingBig(),   // 大字号:本机偏好,首帧就带上(原型 #ph.big 常驻)
       liteDevice: playLook.readLiteDevice(),
       // 背景音乐 / 旁白是按账号的本机偏好,跨局记住(旧 play.narrationOn / play.bgmOn 首次播种音乐开关)
       themeBgmOn: sound.musicOn,
@@ -4552,8 +4557,8 @@ Page({
     if (on) this._duckSources.add(source); else this._duckSources.delete(source);
     const ducked = this._duckSources.size > 0;
     const corridorOnly = ducked && this._duckSources.size === 1 && this._duckSources.has('corridor');
-    if (this._themeBgm) { try { this._themeBgm.volume = ducked ? (corridorOnly ? walkingSync.duckVolume(BGM_VOLUME.theme, true) : BGM_DUCKED.theme) : BGM_VOLUME.theme; } catch (e) {} }
-    if (this._stationBgm) { try { this._stationBgm.volume = ducked ? (corridorOnly ? walkingSync.duckVolume(BGM_VOLUME.station, true) : BGM_DUCKED.station) : BGM_VOLUME.station; } catch (e) {} }
+    if (this._themeBgm) bgmFade.fadeTo(this._themeBgm, ducked ? (corridorOnly ? walkingSync.duckVolume(BGM_VOLUME.theme, true) : BGM_DUCKED.theme) : BGM_VOLUME.theme, BGM_DUCK_MS);
+    if (this._stationBgm) bgmFade.fadeTo(this._stationBgm, ducked ? (corridorOnly ? walkingSync.duckVolume(BGM_VOLUME.station, true) : BGM_DUCKED.station) : BGM_VOLUME.station, BGM_DUCK_MS);
   },
   /** 站点语音讲解(玩法模板「互动工具 · 语音讲解」):这一站的任务一打开就自动讲一次,
    *  与章节旁白共用一个播放器 —— 后播的顶掉前面那段,不会两段同时出声。已完成的站、试玩不自动讲;
@@ -4581,10 +4586,9 @@ Page({
     const ctx = audioSession.register(wx.createInnerAudioContext(), { kind: audioSession.AMBIENT });
     ctx.src = secureOwnMedia(url);
     ctx.loop = true;
-    ctx.volume = this._duckSources && this._duckSources.size ? BGM_DUCKED.theme : BGM_VOLUME.theme;
     ctx.onError(() => this._retryBgm(ctx, '_themeBgm', () => this._stopThemeBgm()));
     this._themeBgm = ctx;
-    ctx.play();
+    bgmFade.playIn(ctx, this._duckSources && this._duckSources.size ? BGM_DUCKED.theme : BGM_VOLUME.theme);
   },
   /** 配乐出错(弱网 / 断流):不让它无声地死掉。最多重试两次(3 秒、8 秒后),重试用同一个播放器,
    *  期间玩法照常;两次都不行才收掉,不弹窗、不挡玩 —— 配乐只是氛围。 */
@@ -4628,7 +4632,7 @@ Page({
     if (!this._themeBgm) return;
     if (this._themeBgm._cyRetryTimer) clearTimeout(this._themeBgm._cyRetryTimer);
     audioSession.unregister(this._themeBgm);
-    try { this._themeBgm.stop(); this._themeBgm.destroy(); } catch (e) {}
+    bgmFade.stopOut(this._themeBgm);
     this._themeBgm = null;
   },
   /* 站点背景音乐(模板「背景音乐」):故事流里内嵌的玩法不经 advanced-game 面板,原来一声不响(实走 A13 复核)。
@@ -4646,16 +4650,15 @@ Page({
     const ctx = audioSession.register(wx.createInnerAudioContext(), { kind: audioSession.AMBIENT });
     ctx.src = secureOwnMedia(src);
     ctx.loop = music.loop !== false;
-    ctx.volume = this._duckSources && this._duckSources.size ? BGM_DUCKED.station : BGM_VOLUME.station;
     ctx.onError(() => this._retryBgm(ctx, '_stationBgm', () => this._stopStationBgm()));
     this._stationBgm = ctx; this._stationBgmSrc = src;
-    ctx.play();
+    bgmFade.playIn(ctx, this._duckSources && this._duckSources.size ? BGM_DUCKED.station : BGM_VOLUME.station);
   },
   _stopStationBgm() {
     if (!this._stationBgm) return;
     if (this._stationBgm._cyRetryTimer) clearTimeout(this._stationBgm._cyRetryTimer);
     audioSession.unregister(this._stationBgm);
-    try { this._stationBgm.stop(); this._stationBgm.destroy(); } catch (e) {}
+    bgmFade.stopOut(this._stationBgm);
     this._stationBgm = null; this._stationBgmSrc = '';
     if (this._themeBgm && this.data.themeBgmOn) { try { this._themeBgm.play(); } catch (e) {} }
   },

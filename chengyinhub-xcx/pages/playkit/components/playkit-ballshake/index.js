@@ -6,13 +6,13 @@
 // 2026-12-08 kitsB:本机撞够了照原型 api.ok('撞够了 N 次') —— 方向键下面绿勾 + 一句 +「继续」,不弹整屏判定;
 // 限时到点、本队挑战由服务端确认完成(原型没有这两态)仍走台面判定屏。
 //
-// 倾斜手机让球撞够手机四条边。三条设计决定都不是随手定的:
-//   · **不画内框** —— 墙就是手机的四条边。多一个框,人会以为框外还有别的东西;
-//   · **不给默认重力** —— 球只跟着倾斜走。给一个默认向下的话,手机平放它也一直在弹,
-//     玩家会以为这屏在自己动,而不是自己在控制它;
-//   · **球很轻** —— 重力只有普通的三分之一、阻尼几乎不给。沉的球会滚到底边来回蹭,
-//     弹不起来就没得玩。
-//
+// 倾斜手机让球撞够场地四条边。2026-12-09 MOTION-GAMES:物理照原型 games.js KIT.shake 逐项搬
+// (原型以 320px 场地、每帧 1/60s 为单位,这里按场地实际宽度 s = 宽/320 折算):
+//   · 倾斜 GR:每帧向读数(25° = 满偏 ±1)靠 .06;加速度 GR × .6,另有一点向下的重力 .05;
+//   · 摩擦:每帧速度 × .99;撞墙反弹 × −.7(不加随机);
+//   · 记一次撞击:距上一次 > 250ms 且反弹后速度 > 1.5 —— 球贴着底边蹭不算,轻震一下(原型 vibrate(10))。
+// 慢放:getApp().globalData.motionScale(utils/motion-scale.js)把每一步的时间按倍数缩短。
+
 // ★ 零点必须校准:人举着手机是三十几度不是平的。把开局那一刻的姿势记成「水平」,
 // 之后只按相对偏移给力 —— 不然一撒手球就一直往下滚。校准由 cy-play-stage 统一出屏。
 //
@@ -24,11 +24,19 @@ const SENSOR_GAP_MS = 3500;
 const R = 31;                  // 球半径,rpx(原型 16px)。换算见下面 _r(按 750rpx 基准折成 px)
 const FIELD_W_RPX = 615;       // 场地 320px,与 index.wxss 的 .bl__field 同值
 const FIELD_H_RPX = 769;       // 场地 400px
-const NUDGE = 7;               // 原型 nudge:vx += ax * 7(320px 场地、每帧),按场地实际宽度折算
-const GRAVITY = 0.05;          // 倾斜 → 加速度。普通重力的三分之一
-const DAMP = 0.999;            // 阻尼几乎不给:球要一直有劲
+const PROTO_W = 320;           // 原型场地宽(px):下面的数都以它为单位,按实际宽度折算
+const NUDGE = 7;               // 原型 nudge:vx += ax * 7
+const GR_LERP = 0.06;          // 原型 fx.js tickGrav:GR 每帧向 TILT 靠 .06
+const TILT_FULL = Math.sin(25 * Math.PI / 180);   // 原型 TILT = gamma / 25°:偏 25° 就是满偏
+const TILT_ACCEL = 0.6;        // 原型 b.vx += GR.x * .6
+const GRAVITY = 0.05;          // 原型 b.vy += … + .05:一点向下的重力
+const FRICTION = 0.99;         // 原型 b.vx *= .99
+const RESTITUTION = 0.7;       // 原型撞墙 v *= -.7
+const HIT_GAP_MS = 250;        // 原型两次撞击至少隔 250ms
+const HIT_MIN_SPEED = 1.5;     // 原型反弹后速度 > 1.5 才算一次
 
 const reducedMotionBehavior = require('../../../../behaviors/reduced-motion.js');
+const { motionScale } = require('../../utils/motion-scale.js');
 const motion = require('../../../../utils/motion.js');
 const cyToast = require('../../../../utils/toast.js');
 // C1:有服务端为这一局新发的挑战身份就随撞击数交(与 stopwatch/shout 同一口径)
@@ -41,24 +49,19 @@ const gkResult = require('../../utils/gk-result.js');
 const KICK = 9;               // 摇一下给球的冲量,px/帧;方向随机,撞击数照旧由服务端按时间封顶复核
 const KICK_GAP_MS = 250;      // 跑动中两脚之间至少隔这么久
 
-/** 反弹:反向 + 一点随机。不加随机的话球会卡进一条来回直线,
- *  分照涨但人已经不用操作了 —— 那是动画不是游戏。 */
-function bounce(v, rand) {
-  const r = typeof rand === 'function' ? rand() : Math.random();
-  return -v * 0.98 + (r - 0.5) * 0.5;
-}
-
 /** 相对零点的倾斜 → 这一帧的加速度。零点没量过时不给力,球不动。 */
 function finiteTilt(value) {
   return !!value && typeof value.x === 'number' && Number.isFinite(value.x)
     && typeof value.y === 'number' && Number.isFinite(value.y);
 }
 
+/** 相对零点的倾斜 → 目标 GR(−1…1,原型 TILT)。零点没量过时为 0。 */
 function tiltAccel(acc, zero) {
   if (!finiteTilt(acc) || !finiteTilt(zero)) return { gx: 0, gy: 0 };
+  const c = (v) => Math.max(-1, Math.min(1, v / TILT_FULL));
   return {
-    gx: -(acc.x - zero.x) * GRAVITY,
-    gy: (acc.y - zero.y) * GRAVITY,
+    gx: c(-(acc.x - zero.x)),
+    gy: c(acc.y - zero.y),
   };
 }
 
@@ -169,7 +172,7 @@ Component({
       const k = NUDGE * ((this._w || 320) / 320);
       this._vx = (this._vx || 0) + (Number(d.ax) || 0) * k;
       this._vy = (this._vy || 0) + (Number(d.ay) || 0) * k;
-      motion.haptic({ reducedMotion: this.data.reducedMotion, type: 'light' });
+      motion.haptic({ reducedMotion: this.data.reducedMotion, type: 'light' });   // 原型 vibrate(6)
     },
 
     _stop() {
@@ -272,7 +275,7 @@ Component({
       attempt.startedAt = Date.now();
       this._measure();
       this._x = this._w / 2; this._y = this._h / 2;
-      this._vx = 0; this._vy = 0; this._gx = 0; this._gy = 0;
+      this._vx = 0; this._vy = 0; this._gx = 0; this._gy = 0; this._tx = 0; this._ty = 0; this._lastHit = 0;
       this._hits = 0; this._submitted = false;
       this.setData({ hits: 0, running: true });
       if (typeof wx.startAccelerometer !== 'function' || typeof wx.onAccelerometerChange !== 'function'
@@ -289,7 +292,7 @@ Component({
         if (!this._zero) { this._zero = { x: res.x, y: res.y }; return; }
         if (this._runShake) this._runShake(res);
         const a = tiltAccel(res, this._zero);
-        this._gx = a.gx; this._gy = a.gy;
+        this._tx = a.gx; this._ty = a.gy;
       };
       // Own the exact listener before registration/start can call a synchronous failure.
       this._onTilt = listener; this._tiltOn = true;
@@ -314,16 +317,26 @@ Component({
       const previous = attempt.lastFrame === null ? attempt.startedAt : attempt.lastFrame;
       if (Date.now() - previous >= SENSOR_GAP_MS) { this._sensorFailed(attempt); return; }
       if (attempt.lastFrame === null) return;
-      this._vx += this._gx; this._vy += this._gy;
-      this._vx *= DAMP; this._vy *= DAMP;
-      this._x += this._vx; this._y += this._vy;
+      // 原型一帧 = 1/60s;慢放时每一步只走 1/motionScale 帧
+      const f = 1 / motionScale();
+      const s = (this._w || PROTO_W) / PROTO_W;
+      const lerp = 1 - Math.pow(1 - GR_LERP, f);
+      this._gx += ((this._tx || 0) - (this._gx || 0)) * lerp;
+      this._gy += ((this._ty || 0) - (this._gy || 0)) * lerp;
+      this._vx += this._gx * TILT_ACCEL * s * f;
+      this._vy += (this._gy * TILT_ACCEL + GRAVITY) * s * f;
+      const fr = Math.pow(FRICTION, f);
+      this._vx *= fr; this._vy *= fr;
+      this._x += this._vx * f; this._y += this._vy * f;
 
       const r = this._r;
-      let hit = '';
-      if (this._x < r)             { this._x = r;             this._vx = bounce(this._vx); hit = 'left'; }
-      if (this._x > this._w - r)   { this._x = this._w - r;   this._vx = bounce(this._vx); hit = 'right'; }
-      if (this._y < r)             { this._y = r;             this._vy = bounce(this._vy); hit = 'top'; }
-      if (this._y > this._h - r)   { this._y = this._h - r;   this._vy = bounce(this._vy); hit = 'bottom'; }
+      let wall = false;
+      if (this._x < r || this._x > this._w - r) { this._x = Math.max(r, Math.min(this._w - r, this._x)); this._vx *= -RESTITUTION; wall = true; }
+      if (this._y < r || this._y > this._h - r) { this._y = Math.max(r, Math.min(this._h - r, this._y)); this._vy *= -RESTITUTION; wall = true; }
+      const now = Date.now();
+      const hit = wall && now - (this._lastHit || 0) > HIT_GAP_MS * motionScale()
+        && Math.hypot(this._vx, this._vy) > HIT_MIN_SPEED * s;
+      if (hit) this._lastHit = now;
 
       const bx = Math.round(this._x), by = Math.round(this._y);
       const was = this.data.ball || {};
@@ -332,7 +345,7 @@ Component({
 
       if (hit) {
         this._hits += 1;
-        motion.haptic({ reducedMotion: this.data.reducedMotion, type: 'light' });
+        motion.haptic({ reducedMotion: this.data.reducedMotion, type: 'light' });   // 原型 vibrate(10)
         /* 字段写死成字面量,不拼 patch 对象:UI-GATE-0 认不出动态 setData 写了哪些顶层字段 */
         this.setData({ ball: { x: bx, y: by }, hits: this._hits });
       } else {
