@@ -106,3 +106,10 @@ test('到场拍照:官方地点挑战与漫游「开始挑战」都用同一个�
     assert.equal(cfg.componentPlaceholder['cy-playkit-photocheck'], 'view', j)
   }
 })
+
+test('相册玩法的凭证照片:开同一个取景层,不再开整屏系统相机', () => {
+  const js = read('pages/playkit/components/playkit-album/index.js')
+  assert.doesNotMatch(js, /wx\.chooseMedia\(/)
+  assert.match(js, /choosePhoto\(\) \{[\s\S]*?this\.setData\(\{ shotOpen: true \}\);/)
+  assert.match(strip(read('pages/playkit/components/playkit-album/index.wxml')), /<cy-playkit-photocheck show="\{\{shotOpen\}\}" title="\{\{title\}\}" bind:shoot="onShotPicked" bind:close="onShotClose" \/>/)
+})
