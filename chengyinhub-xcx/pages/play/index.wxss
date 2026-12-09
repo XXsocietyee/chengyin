@@ -562,9 +562,6 @@ page { background: var(--cy-color-bg-page); }
   display:flex; align-items:center; justify-content:center;
   background:#2A2D36; color:#FFFFFF; } /* ds-ok 选项行内的次级面,比 .gp2__opt 底色亮一档 */
 .gp2__opt.is-on .gp2__opt-audio{ background:#E5E7EB; color:#0A0A0A; } /* ds-ok 选中态整行反色 */
-.gp2__photo{ margin-top:38rpx; height:320rpx; border-radius:23rpx; border:2rpx dashed #3A3D46; /* ds-ok Figma 实测(用户裁决字面值) */
-  display:flex; flex-direction:column; gap:15rpx; align-items:center; justify-content:center;
-  color:#99A1AF; font-size:27rpx; } /* ds-ok Figma 实测(用户裁决字面值) */
 .gp2__feedback{ margin-top:23rpx; font-size:27rpx; color:#F75707; } /* ds-ok Figma 实测(用户裁决字面值) */
 /* P-10 答错:输入框描一圈红,下一次输入即清(不抖动) */
 .gp2__input{ transition:box-shadow .2s ease; }
@@ -574,7 +571,7 @@ page { background: var(--cy-color-bg-page); }
 .gp2__right-h{ display:flex; align-items:center; gap:12rpx; font-size:32rpx; font-weight:700; color:#4ADE80; } /* ds-ok 游玩页状态绿(原型 --green-l,单色契约 PLAY_STATE_COLORS) */
 .gp2__right-reveal{ font-size:29rpx; line-height:1.6; color:#FFFFFF; } /* ds-ok 同 .gp2__reveal 字面值 */
 .gp2__right-frag{ display:flex; flex-direction:column; gap:6rpx; padding:20rpx 23rpx; border-radius:23rpx; background:#1E2028; } /* ds-ok 同 .gp2__input 底色 */
-.gp2__right-k{ font-size:23rpx; color:#99A1AF; } /* ds-ok 同 .gp2__photo 次级字色 */
+.gp2__right-k{ font-size:23rpx; color:#99A1AF; } /* ds-ok 次级字色 */
 .gp2__right-v{ font-size:29rpx; line-height:1.6; color:#FFFFFF; } /* ds-ok 同 .gp2__reveal 字面值 */
 .gp2[class*="atmosphere--"] .gp2__right-reveal,
 .gp2[class*="atmosphere--"] .gp2__right-v{ color:var(--atmo-text); }
@@ -2180,7 +2177,6 @@ page { background: var(--cy-color-bg-page); }
 .pref-inherit__use { transition: var(--cy-tr-press); }
 .pref-inherit__again { transition: var(--cy-tr-press); }
 .pref-option { transition: var(--cy-tr-press); }
-.gp2__photo { transition: var(--cy-tr-press); }
 .gp2__neterr-r { transition: var(--cy-tr-press); }
 .gp2__cta { transition: var(--cy-tr-press); }
 .sheet__x { transition: var(--cy-tr-press); }
@@ -2257,23 +2253,7 @@ page { background: var(--cy-color-bg-page); }
 .corridor-cue__spk{ font-size:var(--cy-type-caption); font-weight:700; color:var(--cy-color-text-secondary); letter-spacing:.06em; }
 .corridor-cue__txt{ font-size:var(--cy-type-body); line-height:1.5; color:var(--cy-color-text-primary); }
 
-.clue-drawer{ position:fixed; inset:0; z-index:var(--cy-z-modal); display:flex; flex-direction:column; justify-content:flex-end; }
-.clue-drawer__mask{ position:absolute; inset:0; background:rgba(0,0,0,.46); } /* ds-ok 半高线索抽屉压暗 */
-.clue-drawer__panel{ position:relative; z-index:2; max-height:54vh; min-height:36vh; border-radius:var(--cy-radius-xl) var(--cy-radius-xl) 0 0; background:var(--cy-comp-sheet-player-glass); box-shadow:var(--cy-comp-sheet-player-lift); border-top:1rpx solid var(--cy-comp-sheet-player-border-strong); display:flex; flex-direction:column; padding:16rpx var(--cy-page-x) calc(env(safe-area-inset-bottom) + 24rpx); box-sizing:border-box; }
-.clue-drawer__grab{ width:72rpx; height:8rpx; border-radius:var(--cy-radius-pill); background:var(--cy-comp-sheet-group-line); margin:0 auto 14rpx; }
-.clue-drawer__hd{ display:flex; align-items:center; justify-content:space-between; margin-bottom:var(--cy-space-3); }
-.clue-drawer__title{ font-size:var(--cy-type-section-title); font-weight:700; color:var(--cy-comp-sheet-player-text); }
-.clue-drawer__hd-acts{ display:flex; align-items:center; gap:var(--cy-space-3); }
-.clue-drawer__bag{ padding:8rpx 20rpx; border-radius:var(--cy-radius-pill); background:var(--cy-comp-sheet-group-bg); font-size:var(--cy-type-caption); color:var(--cy-comp-sheet-player-text); }
-.clue-drawer__close{ position:relative; width:64rpx; height:64rpx; display:flex; align-items:center; justify-content:center; }
 /* 透明热区撑到 88rpx(X12),视觉尺寸不变 */
-.clue-drawer__close::after{ content:""; position:absolute; left:50%; top:50%; width:88rpx; height:88rpx; transform:translate(-50%,-50%); }
-.clue-drawer__sv{ flex:1; min-height:0; }
-.clue-drawer__sec{ font-size:var(--cy-type-caption); color:var(--cy-comp-sheet-player-muted); margin:var(--cy-space-2) 0; }
-.clue-drawer__card{ padding:22rpx 24rpx; margin-bottom:var(--cy-space-2); border-radius:var(--cy-radius-md); background:var(--cy-comp-sheet-group-bg); border:1rpx solid var(--cy-comp-sheet-group-line); display:flex; flex-direction:column; gap:8rpx; }
-.clue-drawer__name{ font-size:var(--cy-type-body); font-weight:700; color:var(--cy-comp-sheet-player-text); }
-.clue-drawer__copy{ font-size:var(--cy-type-label); line-height:1.6; color:var(--cy-comp-sheet-player-muted); }
-.clue-drawer__empty{ padding:48rpx 0; text-align:center; font-size:var(--cy-type-label); color:var(--cy-comp-sheet-player-muted); }
 
 .fd-ritual{ position:fixed; inset:0; z-index:var(--cy-z-toast); background:rgba(8,8,8,.94); display:flex; align-items:center; justify-content:center; padding:48rpx; box-sizing:border-box; } /* ds-ok 扣放仪式纯黑压暗 */
 .fd-ritual__box{ width:100%; max-width:580rpx; display:flex; flex-direction:column; align-items:center; gap:28rpx; text-align:center; }
@@ -2339,6 +2319,7 @@ page { background: var(--cy-color-bg-page); }
 .chfull.is-proto .chfull__pad:first-child { height: 435rpx; } /* 原型 v4.css .rd__in padding-top:58%(390 宽 = 226px) */
 .chfull.is-proto .chh { display: flex; flex-direction: column; margin: 0 58rpx 65rpx; }
 .chfull.is-proto .ch-route { margin: -27rpx 58rpx 65rpx; }
+.chfull.is-proto .ch-route--flow { margin: -15rpx 58rpx 58rpx; } /* proto/read-r7b 原型 .cr margin -8px 0 30px,接在第一段(段距 22px)后面 */
 .chfull.is-proto .ch-route__k { display: block; font-size: 23rpx; line-height: 1; font-weight: 700; letter-spacing: .16em; color: var(--lk-mute, rgba(242,242,240,.6)); margin-bottom: 19rpx; } /* ds-ok 原型 .cr__k 12px */
 .chfull.is-proto .ch-route__i { display: flex; align-items: center; gap: 19rpx; margin-top: 12rpx; font-size: 26rpx; line-height: 1.4; font-weight: 600; color: var(--lk-mute, rgba(242,242,240,.6)); } /* ds-ok 原型 .cr__i 13.5px */
 .chfull.is-proto .ch-route__n { flex: none; width: 42rpx; height: 42rpx; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: rgba(var(--lk-ink-rgb, 242,242,240), .1); color: var(--lk-ink, #F2F2F0); font-size: 23rpx; font-weight: 800; line-height: 1; } /* ds-ok 原型圆点 22px */

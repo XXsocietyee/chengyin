@@ -74,7 +74,7 @@ test('浅色纸面:退出叉、打字、答对回执条读外观墨色,暗色外
 test('拍照检查:新一次尝试与通过都清掉旧的上传失败', () => {
   const pc = read('pages/playkit/components/playkit-photocheck/index.js')
   assert.match(pc, /uploadFail: passed \? '' : this\.data\.uploadFail/)
-  assert.match(pc, /busy: false, framing: false, uploadFail: ''/)
+  assert.match(pc, /busy: false, uploadFail: ''/)   // camera-r7b:整屏取景层(framing)退场
   assert.match(read('pages/playkit/components/playkit-photocheck/index.wxml'), /uploadFail && !verdict && !passed/)
 })
 

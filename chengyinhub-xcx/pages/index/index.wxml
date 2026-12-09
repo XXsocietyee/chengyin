@@ -19,9 +19,9 @@
 
       <view id="sec-hero" class="hx-page hx-hero" style="height:{{scrollH}}px;">
         <image class="hx-fill" src="{{heroPoster}}" mode="aspectFill" />
-        <video wx:if="{{heroVideoOn && heroVisible && !splashOn}}" wx:for="{{[heroClip]}}" wx:key="*this" class="hx-fill hx-hero-v {{heroOut ? 'is-out' : ''}}" src="{{item}}" autoplay muted="{{true}}" object-fit="cover"
+        <video wx:if="{{heroVideoOn && heroVisible && !splashOn && item.src}}" wx:for="{{heroSlots}}" wx:key="id" data-i="{{index}}" class="hx-fill hx-hero-v {{item.top ? 'is-top' : ''}} {{item.zoom && !reducedMotion ? 'is-zoom' : ''}}" src="{{item.src}}" poster="{{item.poster}}" autoplay muted="{{true}}" object-fit="cover"
                controls="{{false}}" show-center-play-btn="{{false}}" show-fullscreen-btn="{{false}}" show-play-btn="{{false}}" show-progress="{{false}}"
-               enable-progress-gesture="{{false}}" show-mute-btn="{{false}}" bindended="onHeroEnded" binderror="onHeroVideoError"></video>
+               enable-progress-gesture="{{false}}" show-mute-btn="{{false}}" bindtimeupdate="onHeroTime" bindended="onHeroEnded" binderror="onHeroVideoError"></video>
         <view class="hx-shade"></view>
         <text class="hx-brand" style="top:{{heroActionsTop}}px;">CHEIN</text>
         <view class="v3-avatar hx-avatar" style="top:{{heroActionsTop}}px; right:{{heroActionsRight}}px;" bindtap="goUser" aria-role="button" aria-label="打开我的主页" hover-class="cy-pressed" hover-stay-time="80">
@@ -75,7 +75,7 @@
 
       <view id="sec-reco" class="hx-page" wx:if="{{recoHero || recoCards.length || listErr.recommendedTopicList || listLoading.recommendedTopicList}}" style="height:{{scrollH}}px;">
         <view class="hx-head"><text class="hx-zh">推荐主题</text><text class="hx-en">EDITOR'S PICKS</text></view>
-        <view class="hx-label"><text>主题 THEMES</text><text class="hx-link" bindtap="goTickets" aria-role="button" aria-label="票夹" hover-class="cy-pressed" hover-stay-time="80">票夹</text></view>
+        <view class="hx-label"><text>主题 THEMES</text></view>
         <view class="hx-body">
           <view class="v3-sec-state" wx:if="{{listLoading.recommendedTopicList && !recoHero && !listLoaded.recommendedTopicList}}">
             <cy-skeleton type="feed-card" count="1" />
@@ -108,7 +108,7 @@
 
       <view id="sec-nearby" class="hx-page" style="height:{{scrollH}}px;">
         <view class="hx-head"><text class="hx-zh">附近活动</text><text class="hx-en">NEARBY EVENTS</text></view>
-        <view class="hx-label"><text>活动</text></view>
+        <view class="hx-label"><text>主题 THEMES</text></view>
         <view class="hx-body">
           <view class="v3-sec-state" wx:if="{{listLoading.nearbyActivityList && !nearbyActivityList.length && !listLoaded.nearbyActivityList}}">
             <cy-skeleton type="feed-card" count="2" />
@@ -123,7 +123,7 @@
             <cy-error load-failure title="即将上线加载失败" retry="重试" data-list="upcomingActivityList" bind:retry="retryList" />
           </view>
           <view class="v3-sec-state" wx:elif="{{listLoaded.nearbyActivityList && !nearbyActivityList.length && !upcomingActivityList.length}}">
-            <cy-empty title="附近暂时没有活动" />
+            <cy-empty title="附近暂时没有主题" />
           </view>
           <text class="v3-sec-sync cy-refresh-float cy-refresh-float--pill" wx:if="{{listLoading.nearbyActivityList && nearbyActivityList.length}}"
                 aria-role="status" aria-live="polite">正在更新附近活动…</text>
@@ -131,10 +131,10 @@
                 aria-role="status" aria-live="polite">正在更新即将上线…</text>
           <scroll-view wx:if="{{nearbyActivityList.length || upcomingActivityList.length}}" scroll-x="{{true}}" class="hx-rail" show-scrollbar="{{false}}">
             <view class="hx-row hx-row--ev">
-              <view class="hx-ev" wx:for="{{nearbyActivityList}}" wx:key="id" bindtap="goActivity" data-index="{{index}}" data-id="{{item.id}}" hover-class="cy-pressed" hover-stay-time="80">
+              <view class="hx-ev" wx:for="{{nearbyActivityList}}" wx:key="id" bindtap="goTopic" data-index="{{index}}" data-id="{{item.id}}" aria-role="button" aria-label="{{item.name}}" hover-class="cy-pressed" hover-stay-time="80">
                 <view class="hx-ev-img">
                   <image class="v3-nearby-bg cy-img-fade {{imgOn['n' + item.id] ? 'cy-img-fade--on' : ''}}" webp="{{true}}" src="{{img.fit(item.cover || item.imgUrl, imgCtx, 'half', true) || '/images/route_city_cover.png'}}" data-raw="{{item.cover || item.imgUrl}}" binderror="onImgRenditionError" mode="aspectFill" lazy-load="true" data-fade-key="n{{item.id}}" bindload="onImgFadeLoad" />
-                  <text class="hx-ev-date">{{item.started ? '进行中' : (item.formattedDateTime || '随时开玩')}}</text>
+                  <text class="hx-ev-date">{{item.productType == 2 ? '自由探索' : '城市定向'}}</text>
                   <view class="v3-nearby-viewers hx-ev-dist" wx:if="{{item.distance}}"><text>{{item.distance}}</text></view>
                 </view>
                 <view class="hx-ev-t ep1">{{item.name}}</view>

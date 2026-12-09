@@ -583,7 +583,7 @@ async function runStep(mp, step) {
       const { charView } = require('../pages/play/utils/play-hud-overlays.js');
       const attrs = [{ label: '生命值', value: 5, max: 5, percent: 100 }, { label: '体力', value: 10, max: 10, percent: 100 }, { label: '幸运值', value: 3, max: 5, percent: 60 }];
       const name = await call(() => getCurrentPages().slice(-1)[0].data.topicName || '');
-      return mp.evaluate((v) => { const p = getCurrentPages().slice(-1)[0]; p.setData({ sessionToolsOpen: false, charOv: { show: true, state: 'ok', view: JSON.parse(JSON.stringify(v)) } }); return ''; }, charView({ attributes: attrs }, name));
+      return mp.evaluate((v) => { const p = getCurrentPages().slice(-1)[0]; p.setData({ sessionToolsOpen: false, charOv: { show: true, state: 'ok', view: JSON.parse(JSON.stringify(v)) } }); return ''; }, (() => { const v = charView({ attributes: attrs }, name); v.pop.acts = [{ text: '打开背包', value: 'bag', ghost: true }, { text: '好的', value: 'ok' }]; return v; })());   // 原型 charCard acts
     }
     case 'toast':   // 页面自己的轻提示(cy-toast,diegetic)
       return call(() => { getCurrentPages().slice(-1)[0].diegetic('完成：选项问答'); return ''; });

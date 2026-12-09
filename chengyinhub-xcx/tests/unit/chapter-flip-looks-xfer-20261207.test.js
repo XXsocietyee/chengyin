@@ -175,7 +175,9 @@ function view() {
   const frames = [], calls = [], state = {}
   return { card, foil, frames, calls, ins: { getState: () => state, selectComponent: () => card, selectAllComponents: () => [foil], requestAnimationFrame: (f) => frames.push(f), callMethod: (m) => calls.push(m) } }
 }
-const ry = (v) => Number(/rotateY\((-?[\d.]+)deg\)/.exec(v.card.style.transform)[1])
+// finale-r7b:原型卡静止时也斜着立(REST_Y),弹簧仍在 0 / 180 落定 —— 这里量的是去掉静止倾角后的弹簧角
+const REST_Y = Number(/REST_Y = (-?[\d.]+)/.exec(fs.readFileSync(path.join(DIR, 'card.wxs'), 'utf8'))[1])
+const ry = (v) => Math.round((Number(/rotateY\((-?[\d.]+)deg\)/.exec(v.card.style.transform)[1]) - REST_Y) * 100) / 100
 
 test('card.wxs:进场从 rotateY(-540) 跑原型弹簧(k90 / c13)落到正面;轻点翻到背面;拖动按惯性落到最近一面;减动效直接到位;只写 transform / background-position', () => {
   // proto-gates-1208:原型 finale.js 的进场是逐帧弹簧(过冲 ≈ +19°),不是一条 1s 贝塞尔;所以 .cfs__spin 那层 CSS 过渡退场,弹簧回到 card.wxs

@@ -48,10 +48,52 @@ function radarUri(attrs) {
   return 'data:image/svg+xml,' + encodeURIComponent(svg);
 }
 
-function charView(card, name) {
+/* 原型 stats.js charCard「我的状态」:5 轴雷达(前 3 项属性 + 眼力 + 脚程)· 三条属性条 · 三格事实 · 一行条目 · 打开背包 / 好的。
+ * 雷达在 100×100 里画,半径 38;格线一张中性 SVG,数值形一张 SVG 当遮罩,底色用外观主色(--lk-a),一处实现四外观通用。 */
+const clamp01 = (v, lo) => Math.max(lo, Math.min(1, v));
+function radarPt(i, n, r) { const a = -Math.PI / 2 + i * Math.PI * 2 / n; return [50 + Math.cos(a) * r * 38, 50 + Math.sin(a) * r * 38]; }
+function svgUri(body) { return 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="-12 -12 124 124">' + body + '</svg>'); }
+function statKind(row) {
+  const t = String((row && (row.label || row.stateKey)) || '');
+  if (/生命|hp/i.test(t)) return 'hp';
+  if (/体力|sta/i.test(t)) return 'sta';
+  if (/幸运|luck/i.test(t)) return 'luck';
+  return 'ink';
+}
+function protoRadar(attrs, prog) {
+  const p = prog || {};
+  const done = Math.max(0, Number(p.done) || 0), total = Math.max(0, Number(p.total) || 0);
+  const axes = (attrs || []).slice(0, 3).map(row => [String(row.label || '').replace(/值$/, ''), clamp01((Number(row.percent) || 0) / 100, 0.08)]);
+  axes.push(['眼力', p.right == null || !done ? 0.4 : clamp01(p.right / done, 0.15)]);
+  axes.push(['脚程', clamp01((total ? done / total : 0) + 0.15, 0.15)]);
+  const n = axes.length;
+  const pts = r => axes.map((_, i) => radarPt(i, n, r).map(v => v.toFixed(1)).join(',')).join(' ');
+  const rings = [1, 0.66, 0.33].map(r => '<polygon points="' + pts(r) + '" fill="none" stroke="#7F7F7F" stroke-opacity=".35" stroke-width=".6"/>').join(''); /* ds-ok 原型 .cc__radar .g */
+  const v = axes.map((a, i) => radarPt(i, n, a[1]).map(x => x.toFixed(1)).join(',')).join(' ');
+  const val = '<polygon points="' + v + '" fill="#000" fill-opacity=".28" stroke="#000" stroke-width="1.4" stroke-linejoin="round"/>'; /* ds-ok 遮罩:只取透明度 */
+  const labels = axes.map((a, i) => { const q = radarPt(i, n, 1.22); return { t: a[0], x: ((q[0] + 12) / 124 * 100).toFixed(1), y: ((q[1] + 12) / 124 * 100).toFixed(1) }; });
+  return { rings: svgUri(rings), val: svgUri(val), labels };
+}
+function protoChar(card, prog, you) {
+  const p = prog || {};
+  const rpg = card.rpg || null;
+  const bars = (card.attributes || []).slice(0, 3).map(row => ({ key: row.stateKey || row.label, k: statKind(row), n: row.label, v: row.value, m: row.max, p: Math.max(0, Math.min(100, Number(row.percent) || 0)) }));
+  const facts = [];
+  if (p.total) facts.push({ v: (p.done || 0) + '/' + p.total, k: '走过的站' });
+  if (p.clues) facts.push({ v: String(p.clues), k: '线索' });
+  if (rpg && rpg.momentum) facts.push({ v: rpg.momentum.value + '/' + rpg.momentum.max, k: '动量' });
+  (rpg ? rpg.clocks : []).forEach(c => { if (facts.length < 3) facts.push({ v: c.value + '/' + c.max, k: c.label }); });
+  const log = (rpg ? rpg.facets.concat(rpg.aspects) : []).map(t => t.label).filter(Boolean).slice(0, 4);
+  return { title: you || '行路人', radar: protoRadar(card.attributes, p), bars, facts: facts.slice(0, 3), log };
+}
+
+const CHAR_ACTS = [{ text: '好的', value: 'ok' }];
+const CHAR_ACTS_BAG = [{ text: '打开背包', value: 'bag', ghost: true }, { text: '好的', value: 'ok' }];
+
+function charView(card, name, prog, you) {
   const rpg = card.rpg || null;
   const clocks = rpg ? rpg.clocks : [];
-  return { name: name || '', ava: initial(name), attrs: card.attributes, radar: radarUri(card.attributes),
+  return { name: name || '', ava: initial(name), attrs: card.attributes, radar: radarUri(card.attributes), pop: protoChar(card, prog, you),
     traits: rpg ? rpg.facets.concat(rpg.aspects) : [],
     momentum: rpg && rpg.momentum ? Object.assign({}, rpg.momentum,
       { pips: Array.from({ length: Math.min(rpg.momentum.max, 10) }, (_, i) => ({ i, on: i < rpg.momentum.value })) }) : null,
@@ -186,17 +228,26 @@ function methods(req, keyFactory) {
       // L02-069: 状态栏已读好这张卡(同一主题)就直接摆出来,不再发一次 GET
       const cached = this._hudCard;
       if (cached && cached.attributes && cached.attributes.length && this.data.hudChar && this.data.hudChar.state === 'ok') {
-        this.setData({ charOv: { show: true, state: 'ok', view: charView(cached, this.data.topicName) } });
+        this.setData({ charOv: { show: true, state: 'ok', view: this._charView(cached) } });
         return;
       }
       this.setData({ charOv: { show: true, state: 'loading', view: null } });
       this.loadHudCharacter().then(card => {
         if (!this.data.charOv.show) return;
         if (!card || !card.attributes.length) { this.setData({ 'charOv.state': 'error' }); return; }
-        this.setData({ charOv: { show: true, state: 'ok', view: charView(card, this.data.topicName) } });
+        this.setData({ charOv: { show: true, state: 'ok', view: this._charView(card) } });
       });
     },
     closeCharOverlay() { this.setData({ 'charOv.show': false }); },
+    _charView(card) {
+      const v = charView(card, this.data.topicName, this._charProg(), this._charYou());
+      v.pop.acts = (this.data.themeBag || {}).inventoryEnabled ? CHAR_ACTS_BAG : CHAR_ACTS;
+      return v;
+    },
+    _charProg() { const d = this.data; return { done: d.doneCount || 0, total: d.total || 0, clues: ((d.themeBag || {}).clues || []).length }; },
+    _charYou() { return (this._castProfile && this._castProfile.name) || ''; },
+    /* 原型 charCard acts:打开背包(ghost)/ 好的 */
+    onCharAct(e) { const v = e && e.detail && e.detail.value; this.closeCharOverlay(); if (v === 'bag' && typeof this.openThemeBackpack === 'function') this.openThemeBackpack(); },
     /** 「…」本局用时 · 当前得分;章节结算「本局成绩」右边的名次。城市定向且已有对局时才读。 */
     loadSessionStats() {
       const sessionId = this._orientSessionId();
@@ -325,4 +376,4 @@ function methods(req, keyFactory) {
   return handlers;
 }
 
-module.exports = { data, methods, hudAttrs, rpgCells, radarUri, charView, scoreScreen, contact, points, clock, deadline, reasonError, REASON_MAX };
+module.exports = { data, methods, hudAttrs, rpgCells, radarUri, charView, protoRadar, protoChar, scoreScreen, contact, points, clock, deadline, reasonError, REASON_MAX };

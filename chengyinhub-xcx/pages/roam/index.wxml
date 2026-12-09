@@ -180,6 +180,25 @@
   </view>
   <!-- ② 漫游护照:顶部四项读数 + 上排方卡(功能) + 下排大卡(玩法)。版式与 play 第二 tab 同一套 .pp-* -->
   <scroll-view wx:else class="intro-passport" scroll-y enhanced show-scrollbar="{{false}}">
+    <view class="mist-home" wx:if="{{mistOn && mistHome}}">
+      <view class="mist-home__pct"><text class="mist-home__big">{{mistHome.pct}}</text><text class="mist-home__unit">%</text></view>
+      <text class="mist-home__line">{{mistHome.line}}</text>
+      <view class="mist-home__dist" wx:for="{{mistHome.districts}}" wx:key="name">
+        <text class="mist-home__dn">{{item.name}}</text>
+        <view class="mist-home__bar"><view class="mist-home__fill" style="{{item.fill}}"></view></view>
+        <text class="mist-home__tier">{{item.tier}}</text>
+      </view>
+      <view class="mist-letter">
+        <view class="mist-letter__head">
+          <image class="mist-letter__cat" src="{{mistCatIcon}}" aria-hidden="true" />
+          <view class="mist-letter__copy"><text class="mist-letter__t">今天的信</text><text class="mist-letter__s">三个谜，解哪个都行</text></view>
+        </view>
+        <view class="mist-letter__row {{item.done ? 'is-done' : ''}}" wx:for="{{mistHome.riddles}}" wx:key="tag">
+          <view class="mist-letter__tag"><cy-icon wx:if="{{item.done}}" name="check" size="24" /><text wx:else>{{item.tag}}</text></view>
+          <text class="mist-letter__text">{{item.text}}</text>
+        </view>
+      </view>
+    </view>
     <!-- R-02 首读占位:与读完后同一套 .pp-stats / .pp-row 几何,读数位显示「—」,方卡只留底板 -->
     <block wx:if="{{passportLoading}}">
     <view class="pp-stats" aria-role="status" aria-label="正在读取漫游护照">
@@ -297,7 +316,7 @@
       <image class="tr__fa" wx:if="{{item.avatar}}" src="{{item.avatar}}" mode="aspectFill" style="border-color:{{item.color}}" />
       <view class="tr__fa tr__fa--ph" wx:else style="border-color:{{item.color}}"><text>{{item.initial}}</text></view>
       <text class="tr__nm">{{item.name}}</text>
-      <text class="tr__pc">{{item.pct}}%</text>
+      <text class="tr__pc" wx:if="{{!mistOn}}">{{item.pct}}%</text>
     </view>
   </view>
 </view>
@@ -414,7 +433,14 @@
      只展示经审核的短文本，无角色形象、无 chat 入口。 -->
 <view class="prompt-slot topcard"
       wx:if="{{hud.promptSlot(visit, eventOverlay, nearbyBanner, paceCard, footprintHint, roamPrompt, medal, discoverReward, multiView) === 'roamPrompt'}}">
-  <view class="roam-prompt">
+  <view class="roam-prompt mist-prompt" wx:if="{{roamPrompt.mist}}" aria-role="status">
+    <image class="mist-prompt__ic" wx:if="{{roamPrompt.icon}}" src="{{roamPrompt.icon}}" aria-hidden="true" />
+    <view class="mist-prompt__copy">
+      <text class="mist-prompt__t">{{roamPrompt.title}}</text>
+      <text class="mist-prompt__s" wx:if="{{roamPrompt.line}}">{{roamPrompt.line}}</text>
+    </view>
+  </view>
+  <view class="roam-prompt" wx:else>
     <text class="roam-prompt-label">漫游提示</text>
     <text class="roam-prompt-line">{{roamPrompt.line}}</text>
   </view>
@@ -518,6 +544,17 @@
   </view>
 </view></scroll-view>
 <view class="pcard" wx:if="{{screen=='map' && !shopStrip.rows.length}}">
+  <view wx:if="{{mistOn}}" class="pcard__head mist-head">
+    <view class="mist-street" aria-role="text" aria-label="{{mist.street ? mist.street.name + ' ' + mist.street.label : mist.lead}}">
+      <text class="mist-street__name">{{mist.street ? mist.street.name : mist.lead}}</text>
+      <view class="mist-street__bar {{mist.street ? (mist.street.done ? 'is-done' : '') : 'is-off'}}"><view class="mist-street__fill" style="{{mist.street ? mist.street.bar : 'transform:scaleX(0)'}}"></view></view>
+      <text class="mist-street__pct">{{mist.street ? mist.street.label : ''}}</text>
+    </view>
+    <view class="mist-riddle" bindtap="openMistRiddles" aria-role="button" aria-label="今天的谜，解开了 {{mist.riddles}}" hover-class="cy-pressed" hover-stay-time="80">
+      <view class="mist-riddle__pill"><image class="mist-riddle__ic" src="{{mistHelpIconInk}}" aria-hidden="true" /><text class="mist-riddle__n">{{mist.riddles}}</text></view>
+    </view>
+  </view>
+  <block wx:else>
   <view wx:if="{{goal.act}}" class="pcard__head pcard__head--goal" bindtap="onGoalTap" aria-role="button" aria-label="{{goal.readerLabel}}" hover-class="cy-pressed" hover-stay-time="80">
     <view class="pcard__goal-copy">
       <text class="pcard__title">{{goal.text || '继续行走，点亮这片街区'}}</text>
@@ -534,6 +571,13 @@
       <cy-icon class="pcard__expand" name="info" size="38" />
     </view>
   </view>
+  </block>
+  <view wx:if="{{mistOn}}" class="pcard__row">
+    <view class="pstat"><text class="pstat__v mist-v {{mistBump === 'city' ? 'is-bump' : ''}}">{{mist.city}}%</text><text class="pstat__l">全城的街</text></view>
+    <view id="mistPocket" class="pstat pstat--mid" bindtap="openMistPocket" aria-role="button" aria-label="口袋，{{mist.pocket}} 样" hover-class="cy-pressed" hover-stay-time="80"><text class="pstat__v mist-v {{mistBump === 'pocket' ? 'is-bump' : ''}}">{{mist.pocket}}</text><text class="pstat__l">口袋 · 点开看</text></view>
+    <view class="pstat pstat--end"><text class="pstat__v mist-v {{mistBump === 'loops' ? 'is-bump' : ''}}">{{mist.loops}}</text><text class="pstat__l">圈住的街块</text></view>
+  </view>
+  <block wx:else>
   <view class="pcard__row">
     <!-- 渲染的是 statsShown:数字滚上去,不是「啪」地出现(原型 countUp)。
          真值在 this._stats(实例字段,不进 data),别的逻辑读它,不受动画影响。 -->
@@ -543,6 +587,7 @@
     <view class="pstat pstat--mid"><text class="pstat__v">{{statsShown.explorePct}}%</text><text class="pstat__l">地盘</text></view>
     <view class="pstat pstat--end"><text class="pstat__v">{{statsShown.distance}}</text><text class="pstat__l">距离（公里）</text></view>
   </view>
+  </block>
 </view>
 
 <view class="pbar {{paused ? '' : 'pbar--running'}}" wx:if="{{screen=='map'}}">
@@ -578,7 +623,59 @@
     </view>
   </view>
 </view>
+<block wx:if="{{mistOn && screen=='map'}}">
+  <image class="mist-fly {{mistFly.go ? 'go-' + mistFly.go : ''}}" wx:if="{{mistFly.uri}}" src="{{mistFly.uri}}" style="{{mistFly.style}}" aria-hidden="true" />
+  <view class="mist-slam {{mistSlam.on ? 'is-in' : (mistSlam.out ? 'is-out' : '')}} {{reducedMotion ? 'is-reduced' : ''}}" aria-role="status" aria-live="polite" aria-hidden="{{!mistSlam.on}}">
+    <image class="mist-slam__stk" wx:if="{{mistSlam.uri}}" src="{{mistSlam.uri}}" aria-hidden="true" />
+    <text class="mist-slam__t">{{mistSlam.title}}</text>
+    <text class="mist-slam__s" wx:if="{{mistSlam.sub}}">{{mistSlam.sub}}</text>
+  </view>
 </block>
+</block>
+
+<view class="roam-scene-host" wx:if="{{mistReveal}}" catchtouchmove="blockSceneTouch">
+<view class="pdim {{mistRevealIn ? 'is-in' : ''}} {{reducedMotion ? 'is-reduced' : ''}}" bindtap="closeMistReveal" aria-role="button" aria-label="关闭口袋" hover-class="cy-pressed" hover-stay-time="80"></view>
+<view class="mist-rev-wrap {{mistRevealIn ? 'is-in' : ''}} {{reducedMotion ? 'is-reduced' : ''}}">
+  <view class="mist-rev {{mistReveal.flip ? 'is-flip' : ''}}" bindtap="flipMistReveal" aria-role="button" aria-label="口袋里的东西 {{mistReveal.label}}，轻点翻面" hover-class="cy-pressed" hover-stay-time="80">
+    <view class="mist-rev__in">
+      <view class="mist-rev__face mist-rev__front">
+        <text class="mist-rev__n">{{mistReveal.count}}</text>
+        <image class="mist-rev__art" src="{{mistReveal.uri}}" aria-hidden="true" />
+        <text class="mist-rev__label">{{mistReveal.label}}</text>
+        <text class="mist-rev__tip">轻点翻面</text>
+      </view>
+      <view class="mist-rev__face mist-rev__back">
+        <image class="mist-rev__art mist-rev__art--sm" src="{{mistReveal.uri}}" aria-hidden="true" />
+        <text class="mist-rev__name">{{mistReveal.name}}</text>
+        <text class="mist-rev__line">{{mistReveal.line}}</text>
+        <text class="mist-rev__foot" wx:if="{{mistReveal.foot}}">{{mistReveal.foot}}</text>
+      </view>
+    </view>
+  </view>
+  <view class="mist-rev__next" bindtap="nextMistReveal" aria-role="button" aria-label="{{mistReveal.next}}" hover-class="cy-pressed" hover-stay-time="80">{{mistReveal.next}}</view>
+</view>
+</view>
+
+<view class="roam-scene-host" wx:if="{{mistSheet}}" catchtouchmove="blockSceneTouch">
+<view class="pdim {{mistSheetIn ? 'is-in' : ''}} {{reducedMotion ? 'is-reduced' : ''}}" bindtap="closeMistRiddles" aria-role="button" aria-label="关闭今天的信" hover-class="cy-pressed" hover-stay-time="80"></view>
+<view class="mist-sheet {{mistSheetIn ? 'is-in' : ''}} {{reducedMotion ? 'is-reduced' : ''}}" aria-role="dialog" aria-label="今天的信">
+  <view class="psheet__grab"></view>
+  <view class="psheet__x" catchtap="closeMistRiddles" aria-role="button" aria-label="关闭" hover-class="cy-pressed" hover-stay-time="80"><view class="psheet__x-i"></view></view>
+  <view class="pbody">
+    <text class="ph1">今天的信</text>
+    <text class="psub">三个谜，先解哪个都行。想不出来，可以要一个提示。</text>
+    <view class="mist-rd {{item.done ? 'is-done' : ''}}" wx:for="{{mistSheet.rows}}" wx:key="i">
+      <view class="mist-rd__tag"><cy-icon wx:if="{{item.done}}" name="check" size="28" /><text wx:else>{{item.tag}}</text></view>
+      <view class="mist-rd__copy">
+        <text class="mist-rd__t">{{item.text}}</text>
+        <text class="mist-rd__s" wx:if="{{item.done}}">{{item.solvedLine}}</text>
+        <view class="mist-rd__hint" wx:elif="{{item.hinted}}"><image class="mist-rd__bulb" src="{{mistBulbIcon}}" aria-hidden="true" /><text>{{item.hint}}</text></view>
+      </view>
+      <view class="mist-rd__btn" wx:if="{{!item.done && !item.hinted}}" data-i="{{item.i}}" bindtap="onMistHint" aria-role="button" aria-label="提示" hover-class="cy-pressed" hover-stay-time="80">提示</view>
+    </view>
+  </view>
+</view>
+</view>
 
 
 <!-- 会话内重看规则不重建地图，也不重新触发定位。 -->
@@ -791,8 +888,8 @@
         <text class="runner__sub">正在附近漫游{{runnerView.since ? ' · ' + runnerView.since : ''}}</text>
       </view>
     </view>
-    <view class="g3" wx:if="{{(runnerView.explorePct != null && runnerView.explorePct !== '') || (runnerView.shops != null && runnerView.shops !== '') || runnerView.elapsed}}">
-      <view class="g3__c" wx:if="{{runnerView.explorePct != null && runnerView.explorePct !== ''}}"><text class="g3__v">{{runnerView.explorePct}}%</text><text class="g3__l">地盘</text></view>
+    <view class="g3" wx:if="{{(!mistOn && runnerView.explorePct != null && runnerView.explorePct !== '') || (runnerView.shops != null && runnerView.shops !== '') || runnerView.elapsed}}">
+      <view class="g3__c" wx:if="{{!mistOn && runnerView.explorePct != null && runnerView.explorePct !== ''}}"><text class="g3__v">{{runnerView.explorePct}}%</text><text class="g3__l">地盘</text></view>
       <view class="g3__c" wx:if="{{runnerView.shops != null && runnerView.shops !== ''}}"><text class="g3__v">{{runnerView.shops}}</text><text class="g3__l">探店</text></view>
       <view class="g3__c" wx:if="{{runnerView.elapsed}}"><text class="g3__v">{{runnerView.elapsed}}</text><text class="g3__l">在走</text></view>
     </view>
@@ -872,6 +969,26 @@
     </view>
     <view class="settle__hr"></view>
     <!-- 到达数与分享、记录共用本次足迹，距离与用时保留可核对的行程事实。 -->
+    <view class="mist-settle" wx:if="{{finish.mist}}">
+      <view class="mist-settle__nums">
+        <view class="mist-settle__c"><text class="mist-settle__v">{{finish.mist.streets}}</text><text class="mist-settle__l">走完的街</text></view>
+        <view class="mist-settle__c"><text class="mist-settle__v">{{finish.mist.city}}</text><text class="mist-settle__l">全城的街</text></view>
+        <view class="mist-settle__c"><text class="mist-settle__v">{{finish.mist.loops}}</text><text class="mist-settle__l">圈住的街块</text></view>
+      </view>
+      <view class="mist-settle__lead {{finish.mist.solved ? 'is-ok' : ''}}">
+        <cy-icon wx:if="{{finish.mist.solved}}" name="check" size="28" /><image wx:else class="mist-settle__ic" src="{{mistHelpIcon}}" aria-hidden="true" />
+        <text>{{finish.mist.lead}}</text>
+      </view>
+      <scroll-view class="mist-settle__finds" wx:if="{{finish.mist.finds.length}}" scroll-x enhanced show-scrollbar="{{false}}">
+        <image class="mist-settle__find" wx:for="{{finish.mist.finds}}" wx:key="key" src="{{item.uri}}" aria-label="{{item.name}}" />
+      </scroll-view>
+      <text class="mist-settle__none" wx:else>这次没捡到东西。雾散了也算数。</text>
+      <view class="roam-prompt-finish">
+        <text class="roam-prompt-label">这段足迹</text>
+        <text class="roam-prompt-line">{{finish.mist.story}}</text>
+      </view>
+    </view>
+    <block wx:else>
     <text class="settle__big">{{finish.footprints || 0}}</text>
     <text class="settle__unit">处到达</text>
     <view class="settle__grid">
@@ -882,6 +999,7 @@
       <view class="sgc"><text class="sgc__v">{{finish.xpAwarded > 0 ? '+' + finish.xpAwarded : 0}}</text><text class="sgc__l">探索值</text></view>
       <view class="sgc"><text class="sgc__v">{{(finish.medal ? 1 : 0) + (finish.shopMedal ? 1 : 0) || 0}}</text><text class="sgc__l">勋章（枚）</text></view>
     </view>
+    </block>
     <!-- 结算提示:key 是 finish,不依赖角色名或头像(roam-ai 基座渲染位)。 -->
     <view class="roam-prompt-finish" wx:if="{{finish.routeStory}}">
       <text class="roam-prompt-label">这段足迹</text>
