@@ -8,9 +8,7 @@
 //   WXML:.gk 上挂 {{gkWon ? 'gk--won' : ''}} {{gkFlash ? 'gk--flash' : ''}},眉题后放 <view class="gk-won__a" wx:if="{{gkWon}}">{{gkWon}}</view>。
 
 const motion = require('../../../utils/motion.js');
-// 慢放(MOTION-GAMES):结果行的停拍 / 淡出 / 收卡随 getApp().globalData.motionScale 放慢;用到结果行的玩法也从这里拿 slowMs
-const { motionScale } = require('./motion-scale.js');
-const slowMs = (n) => n * motionScale();
+const { ms } = require('./motion-scale.js');   // 慢放钩子:getApp().globalData.motionScale
 
 const FADE_MS = 2200;
 const DROP_MS = 2700;
@@ -63,7 +61,7 @@ function collapseIfInline(comp, won) {
     if (!res || res.position !== 'relative' || !comp.data.gres || !comp.data.gres.ok) return;
     const reduced = !!(comp.data && comp.data.reducedMotion);
     comp.setData({ gkWon: won, gkFlash: !reduced });
-    if (!reduced) comp._gresFlash = setTimeout(() => { comp._gresFlash = null; comp.setData({ gkFlash: false }); }, slowMs(FLASH_MS));
+    if (!reduced) comp._gresFlash = setTimeout(() => { comp._gresFlash = null; comp.setData({ gkFlash: false }); }, ms(FLASH_MS));
   }).exec();
 }
 
@@ -93,7 +91,7 @@ function ok(comp, text, opts) {
   if (!(opts && opts.silent)) { hapticOk(comp); wave(comp, false); }
   comp.setData({ gres: { ok: true, t: String(text || ''), quiet, fade: false } });
   const won = opts && opts.won ? String(opts.won) : '';
-  if (won) comp._gresWon = setTimeout(() => { comp._gresWon = null; collapseIfInline(comp, won); }, opts && opts.silent ? 0 : slowMs(WON_MS));
+  if (won) comp._gresWon = setTimeout(() => { comp._gresWon = null; collapseIfInline(comp, won); }, opts && opts.silent ? 0 : ms(WON_MS));
 }
 
 function bad(comp, text, opts) {
@@ -102,8 +100,20 @@ function bad(comp, text, opts) {
   const quiet = !!(opts && opts.quiet);
   if (!(opts && opts.silent)) { hapticBad(comp); wave(comp, true); }
   comp.setData({ gres: { ok: false, t: String(text || ''), quiet, fade: false } });
-  comp._gresFade = setTimeout(() => { comp._gresFade = null; if (comp.data.gres && !comp.data.gres.ok) comp.setData({ 'gres.fade': true }); }, slowMs(FADE_MS));
-  comp._gresDrop = setTimeout(() => { comp._gresDrop = null; if (comp.data.gres && !comp.data.gres.ok) comp.setData({ gres: null }); }, slowMs(DROP_MS));
+  comp._gresFade = setTimeout(() => { comp._gresFade = null; if (comp.data.gres && !comp.data.gres.ok) comp.setData({ 'gres.fade': true }); }, ms(FADE_MS));
+  comp._gresDrop = setTimeout(() => { comp._gresDrop = null; if (comp.data.gres && !comp.data.gres.ok) comp.setData({ gres: null }); }, ms(DROP_MS));
+}
+
+/** 自己摆判错句的玩法(排序 / 连线 / 分类,用 data.verdict + fbFade):2.2s 淡、2.7s 收(原型 games.js api.bad)。
+ *  still = 判错那一档的 verdict 值('no' / 'inc');到点时 verdict 已变(重排 / 又交了一次)就不动。定时器挂 comp._fadeT。 */
+function fadeBad(comp, still) {
+  if (!comp) return;
+  clearTimeout(comp._fadeT);
+  comp._fadeT = setTimeout(() => {
+    if (comp.data.verdict !== still) return;
+    comp.setData({ fbFade: true });
+    comp._fadeT = setTimeout(() => { comp._fadeT = null; if (comp.data.verdict === still) comp.setData({ verdict: '', fbFade: false }); }, ms(DROP_MS - FADE_MS));
+  }, ms(FADE_MS));
 }
 
 function reset(comp) {
@@ -111,4 +121,4 @@ function reset(comp) {
   if (comp && comp.data && (comp.data.gres || comp.data.gkWon)) comp.setData({ gres: null, gkWon: '', gkFlash: false });
 }
 
-module.exports = { ok, bad, judge, reset, clearTimers, wave, slowMs, hapticOk, hapticBad, OK_PATTERN, BAD_PULSE, HAPTIC_GAP_MS, FADE_MS, DROP_MS, WON_MS };
+module.exports = { ok, bad, fadeBad, judge, reset, clearTimers, wave, slowMs: ms, hapticOk, hapticBad, OK_PATTERN, BAD_PULSE, HAPTIC_GAP_MS, FADE_MS, DROP_MS, WON_MS };
