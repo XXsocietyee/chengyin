@@ -47,3 +47,16 @@ Layout values (top 104 / card 190, 300×420 / hint 626 / 3 buttons), the per-loo
 ## Tests
 
 See the PR body.
+
+## r7b follow-ups (lead's DevTools check `shots/check/pr145-*.jpg`)
+
+| item | difference | fix | still open |
+|---|---|---|---|
+| card tilt | The prototype card stands tilted in 3D. The mini-program card settles flat at `rotateX(0) rotateY(0)`. | `card.wxs` adds a resting pose of `REST_X = 4°` and `REST_Y = -16°` (measured from the 旧物罢工 reference shot) to every frame. The spring still settles on 0 / 180, so drag-to-rotate, inertia and tap-to-flip are unchanged, and the back face is tilted too. With reduced motion the card is static but still tilted. | The prototype's angle depends on pointer / gyro and the spring's phase at capture time; −16° / 4° is the pose in the reference shot. |
+| hint missing | `.cfs__acts` used `bottom: calc(34px + safe-area)`. On a phone with a home bar the 3 buttons moved up 34px and covered the hint at 626px. | `bottom: max(65rpx, env(safe-area-inset-bottom))`. The prototype's 34px already is the safe area, so the buttons start at 640px and the hint at 626px is clear, as in the prototype. | — |
+| world backdrop | The prototype finale (`fin2`) draws the route's World under the card (Cyber: the 3D street). The mini-program showed the plain look colour. | `_openFinale` passes the reading page's own backdrop: `worldBg`, the baked World frame for every look, and `lookCity`, the Cyber street frame with its CC BY credit. The card draws them full-screen under the card. The street frame is at .66 opacity over the dark ground, which reads like the reading page's veil. The credit sits on the bottom edge under the buttons. | If the reading page never baked `worldBg`, for example when a run finishes without opening a chapter, the plain look colour shows. |
+
+Size: `pages/play` est is 7 bytes under 1950KB. To pay for the new code:
+- the play page's unreferenced `openBadge3d` and `setSceneDirty` are removed; neither has a binding or a caller anywhere in the package;
+- the four `.cf--finale .cf__copy` rules that overrode each other are merged into the one effective rule;
+- `x-fix6-play-finish.test.js` and `chapter-flip-looks-xfer-20261207.test.js` are updated to match, each with a one-line reason.

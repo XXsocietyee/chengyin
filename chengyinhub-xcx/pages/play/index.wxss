@@ -79,7 +79,9 @@ page { background: var(--cy-color-bg-page); }
 .glass{ background: var(--cy-color-play-surface); border:1rpx solid var(--cy-color-play-line);
   box-shadow:inset 0 1rpx 0 rgba(255,255,255,.08); /* ds-ok 刻意:玻璃顶边高光,inset 描边非表面色,token 层无对应 */ }
 /* 左上返回钮的样子统一在 ./cy-back.wxss(.cyb,原型 .tophd .cb);这里只留各自的层级与定位方式 */
-.preview-back { position: fixed; z-index: var(--cy-z-modal); }
+.preview-back { position: fixed; z-index: var(--cy-z-modal); transition: opacity .8s ease, transform .12s; }
+/* 原型 .gate 淡入盖住 .tophd */
+.preview-back.cyb--gate { opacity: 0; pointer-events: none; transition: opacity 1s ease; }
 
 /* 顶部栈:唯一一处定位。状态条与 topBanner 槽纵向排队,起点 = 微信胶囊底缘(内联 chrome.contentTop)。
    pointer-events 只在子层打开,不然这块透明区会吃掉地图手势。 */
