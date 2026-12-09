@@ -31,7 +31,7 @@
       <view wx:if="{{receiptHasMore}}" class="invite__hint" bindtap="moreOriginalInvites" aria-role="button" aria-label="加载更多原邀请请求" hover-class="cy-pressed" hover-stay-time="80">加载更多原请求</view>
     </view>
     <textarea class="invite__message" value="{{message}}" bindinput="onMessage" placeholder="写下想对对方说的话" maxlength="100" disabled="{{submitting}}" />
-    <view wx:if="{{error}}" class="invite__error" aria-role="alert">{{error}}<text wx:if="{{!chapters.length}}" bindtap="retry" aria-role="button" aria-label="重试加载邀约主题和章节" hover-class="cy-pressed" hover-stay-time="80"> 重试</text></view>
+    <view wx:if="{{error}}" class="invite__error" aria-role="alert">{{error}}<text class="cy-spr" wx:if="{{!chapters.length}}" bindtap="retry" aria-role="button" aria-label="重试加载邀约主题和章节" hover-class="cy-pressed" hover-stay-time="80"> 重试</text></view>
 
   </view>
   <cy-btn slot="footer" class="invite__send" variant="primary" loading="{{submitting}}" disabled="{{!selectedChapterId || chaptersLoading || unknown}}" bindtap="send" accessibility-label="发送邀约">{{submitting ? '发送中…' : '发送邀约'}}</cy-btn>

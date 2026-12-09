@@ -112,7 +112,7 @@ test('V3-10/53:故事流内嵌块不再撑满一屏、不再垫台面底色;滚�
   // r2-play a1-v3-10-53:入口卡换成封面 + 类型 + 名字的横卡
   // camera-r7b:拍照站在流里只是一行链接(playKit.cam),其余入口卡照旧
   assert.match(wxml, /wx:if="\{\{playKit\.cam\}\}" class="chfull__game-cue" data-origin="card" catchtap="openKitStart"/)
-  assert.match(wxml, /wx:elif="\{\{playKit\.card\}\}" class="chfull__kitcard" data-origin="card" catchtap="openKitStart"/)  // 2026-11-10 l-play:入口卡先开玩法开始弹窗(play-stage-pops.openKitStart),弹窗里「开始」再 expandPlayKit
+  assert.match(wxml, /wx:elif="\{\{playKit\.card\}\}" class="kc-flip"><view class="chfull__kitcard" data-origin="card" catchtap="openKitStart"/   /* AUDIT-PLAY 1.10:站卡外包一层 .kc-flip 做进屏翻转(原型 fx.js .enter→.in),卡本身与点按不变 */)  // 2026-11-10 l-play:入口卡先开玩法开始弹窗(play-stage-pops.openKitStart),弹窗里「开始」再 expandPlayKit
   assert.match(read('pages/play/index.js'), /const anchor = 'chapter-kit-' \+ this\._playKitNodeId;/)
 })
 

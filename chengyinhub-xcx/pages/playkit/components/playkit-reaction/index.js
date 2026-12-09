@@ -98,7 +98,7 @@ Component({
 
     _stop() { if (this._timer) { clearTimeout(this._timer); this._timer = null; } },
 
-    /** 原型的 setTimeout(arm, 900):一轮读数停 900ms 后自动回到等待;期间点一下照旧直接开下一轮。 */
+    /** 原型的 setTimeout(arm, 900):一轮读数停 900ms 后自动回到等待;期间点了不算(见 onTap)。 */
     _later(phase) {
       const epoch = this._roundEpoch;
       this._stop();
@@ -156,7 +156,8 @@ Component({
       if (!this._active()) return;
       const phase = this.data.phase;
 
-      if (phase === 'idle') { this._arm(); return; }
+      // 一轮读数停着的那 900ms 不接点(原型 if (state !== 'go') return;到点自己回到等待)
+      if (phase === 'idle') { if (this._timer) return; this._arm(); return; }
 
       // 抢跑:这一轮作废,但不判整局输 —— 抢跑是操作失误,不是答错
       if (phase === 'wait') { this._early(); return; }

@@ -1,5 +1,6 @@
 @import '../../../style/merchant-light-scope.wxss';
 /* cy-press-release: 松手回弹,见 press-release-coverage-contract */
+.cy-spr:not(.cy-pressed),
 .act-share:not(.cy-pressed),
 .act.act--comment.flex-ac:not(.cy-pressed),
 .act.act--favorite.flex-ac:not(.cy-pressed),
