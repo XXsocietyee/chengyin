@@ -46,7 +46,7 @@
   position: relative;
   flex: none;
   margin: 19rpx 0 50rpx;                           /* ds-ok 原型 10px 0 26px */
-  font-family: var(--cy-font-numeric);
+  font-family: var(--gk-num-font, inherit);        /* AUDIT-SYSTEM:原型 .swt 随外观字体,只有末世 / 城市等宽(games.css:173、gameskin.css:157/174) */
   font-size: var(--cy-play-display-2xl);          /* 原型 72px */
   font-weight: 800;
   line-height: 1.1;
@@ -134,4 +134,4 @@
 .sw__go--press { transform: scale(.975, .96); transition: transform .12s ease-out, opacity .2s ease; }
 .sw--rm .sw__res, .sw--rm .sw__go, .sw--rm .sw__go--press { transition: none; transform: none; }
 
-.swt { font-family: var(--gk-num-font, var(--cy-font-numeric)); letter-spacing: var(--gk-num-ls, -.03em); } /* 原型末世 / 城市的读数用等宽字 */
+.swt { font-family: var(--gk-num-font, inherit); letter-spacing: var(--gk-num-ls, -.03em); } /* 原型末世 / 城市的读数用等宽字 */
