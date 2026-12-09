@@ -1,0 +1,9 @@
+{
+  "bucket": "chengyin-oss",
+  "region": "oss-cn-shanghai",
+  "base": "https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/",
+  "note": "proto/audit-system-1208 lane: the paper look's web font from the prototype (web/assets/fonts/wenkai-sub.woff2, LXGW WenKai subset, SIL OFL 1.1; games.css:812 @font-face \"CY WenKai\"). Loaded by pages/play/utils/paper-font.js with wx.loadFontFace (global) only on paper-look topics. Not uploaded yet: until it is, loadFontFace fails and the system Kaiti stack is used as before. Needs https and a CORS rule allowing servicewechat.com like the story hand font (docs/发版checklist.md 故事手写体).",
+  "files": {
+    "assets/xfer-20261208/audit-system/wenkai-sub.woff2": "upload/xfer-20261208/audit-system/wenkai-sub.woff2"
+  }
+}
