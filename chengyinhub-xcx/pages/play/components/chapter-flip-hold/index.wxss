@@ -1,0 +1,3 @@
+/* 同 chapter-flip .cf / .cf--finale 的层级与底色(组件异步加载前的空态) */
+.cfh { position: fixed; left: 0; top: 0; right: 0; bottom: 0; z-index: 130; background: var(--lk-bg, #1F1F21); } /* ds-ok 同 .cf 回落值 */
+.cfh--finale { z-index: 320; }

@@ -44,7 +44,7 @@
     "cy-map-address-search": "/components/cy/map-address-search/index",
     "cy-empty": "/components/cy/empty/index",
     "cy-playkit-journey-check": "/pages/playkit/components/playkit-journey-check/index",
-    "cy-chapter-flip": "/pages/playkit/components/chapter-flip/index",
+    "cy-chapter-flip": "/pages/playkit/components/chapter-flip/index", "cy-chapter-flip-hold": "/pages/play/components/chapter-flip-hold/index",
     "xmas-finale": "/pages/play/components/xmas-finale/index", "xmas-stop": "/pages/play/components/xmas-finale/stop/index",
     "cy-inline-error": "/components/cy/inline-error/index",
     "cy-playkit-album": "/pages/playkit/components/playkit-album/index",
@@ -63,7 +63,7 @@
     "cy-map-popup": "/pages/play/components/map-popup/index"
   },
   "componentPlaceholder": {
-    "cy-chapter-flip": "view",
+    "cy-chapter-flip": "cy-chapter-flip-hold",
     "cy-slide-confirm": "view",
     "proto-bag": "view",
     "cy-scene-roam-task-list": "view",
