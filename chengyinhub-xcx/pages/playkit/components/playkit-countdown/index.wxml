@@ -3,6 +3,7 @@
      ★ 它不附加玩法:后端 SUBMIT_COUNTDOWN 只认「到点了」(服务端拿 START_CHALLENGE 的时间戳算),
      所以主按钮仍是「开始」→ 计时中 → 到点亮出商家那句话;原型里「找到了 / 油烧完判负」那条合同服务端没有。
      2026-12-08 kitsB:到点那一下照原型 api.ok 的结果行 —— 主按钮下面绿勾 + 商家那句话 +「继续」(收起)。 -->
+<wxs module="press" src="../../utils/wxs/press.wxs" />
 <cy-play-stage id="cy-play-stage" show="{{show}}" back-label="退出" bind:back="onClose">
   <view class="oc-sc">
   <view class="oc {{reducedMotion ? 'pk--reduced' : ''}} {{reducedMotion ? 'oc--reduced' : ''}}">
@@ -17,7 +18,7 @@
 
     <view class="g-btn {{running ? 'g-btn--disabled' : ''}}" bindtap="onStart"
           aria-role="button" aria-label="{{running ? '倒计时进行中' : '开始倒计时'}}" aria-disabled="{{running}}"
-          hover-class="g-btn--press" hover-stay-time="80">
+          bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-rm="{{reducedMotion ? 1 : 0}}" data-big="1" data-off="{{running ? 1 : 0}}" hover-class="g-btn--press" hover-stay-time="80">
       {{running ? '计时中' : (finished ? '再来一次' : '开始')}}
     </view>
 
@@ -25,7 +26,7 @@
       <cy-gk-mark class="oc__res-m" ok="{{gres.ok}}" size="big" />
       <view class="oc__done" wx:if="{{gres.t}}">{{gres.t}}</view>
       <view class="oc__go" wx:if="{{gres.ok}}" catchtap="onClose"
-            aria-role="button" aria-label="继续" hover-class="oc__go--press" hover-stay-time="80">继续</view>
+            aria-role="button" aria-label="继续" bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-rm="{{reducedMotion ? 1 : 0}}" data-big="1" hover-class="oc__go--press" hover-stay-time="80">继续</view>
     </view>
   </view>
   </view>
