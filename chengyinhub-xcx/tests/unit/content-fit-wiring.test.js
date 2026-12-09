@@ -170,16 +170,8 @@ test('cy-modal 模板:✕ / 标题 / 正文跟上沿,按钮跟下沿(不在名�
   assert.match(css, /\.mo\.mo--fitting \.mo__content \{ flex-grow: 1; \}/, '钉在旧高度时按钮要留在卡片底')
 })
 
-test('采用方(2026-12-05 sheet-card 起改为分页):背包三个页签、分身引导四步都是 cy-sheet 的页,改 page 即换页', () => {
-  // 背包:页签 key → page 映射在模板里,所有改 themeBackpackTab 的地方都自动走换页;滑动换页回写页签
-  const bag = read('pages/play/utils/theme-backpack.js')
-  assert.doesNotMatch(bag, /announceContentChange/, '分页弹层不再另起一次高度跟随')
-  assert.match(bag, /onThemeBackpackPage\(e\) \{[\s\S]*?themeBackpackTab: tab\.key/)
-  const bagView = read('pages/play/theme-backpack.wxml')
-  assert.match(bagView, /id="tb-sheet" [^>]*pages="\{\{3\}\}" page="\{\{themeBackpackTab === 'clues' \? 1 : \(themeBackpackTab === 'game' \? 2 : 0\)\}\}" bind:pagechange="onThemeBackpackPage"/)
-  for (let i = 0; i < 3; i++) assert.ok(bagView.includes(`<view slot="page${i}" class="tb-page">`), 'page' + i)
-  assert.ok(bagView.indexOf('class="tb-pills"') < bagView.indexOf('slot="page0"'), '页签栏留在页外面,不跟着滑')
-
+test('采用方(2026-12-05 sheet-card 起改为分页):分身引导四步是 cy-sheet 的页,改 page 即换页', () => {
+  // 游玩页背包(pages/play)归游玩线,何时改分页由那条线定;这里只钉商家分身引导
   const npc = read('pages/merchant/decor/ai-npc/index.js')
   assert.doesNotMatch(npc, /announceContentChange/)
   assert.match(npc, /onIntroPage\(e\) \{/)
