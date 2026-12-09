@@ -86,7 +86,7 @@ test('1.3 顶栏与返回钮放开 450ms 后才淡入 .9s;减弱动态时没有�
 })
 
 test('1.5 放开前的停顿按原型:章名 200ms,第一段显形后 300 + min(d,900)', () => {
-  const RM = require('../../pages/play/utils/reading-motion.js')
+  const RM = require('../../pages/play/utils/play-look.js')
   assert.equal(RM.CIN_TITLE_MS, 200)
   assert.equal(RM.cinHoldMs('stardust', 10), 1200, '星尘逐行对焦至少 900ms')
   assert.equal(RM.cinHoldMs('paper', 10), 760, '纸本 46ms/字')
@@ -94,6 +94,6 @@ test('1.5 放开前的停顿按原型:章名 200ms,第一段显形后 300 + min(
   assert.equal(RM.cinHoldMs('cyber', 10), 850, '夜城 ≈35ms/字 + 200')
   assert.equal(RM.cinHoldMs('survival', 10), 1200)
   assert.equal(RM.cinHoldMs('paper', 0), 300)
-  assert.match(js, /later\(RM\.CIN_TITLE_MS - 32, \(\) => this\.setData\(\{ chEnter: 'on' \}/)
-  assert.match(js, /later\(RM\.cinHoldMs\(this\.data\.lookSheet \? 'paper' : this\.data\.lookGlass \? 'survival' : this\.data\.lookCity \? 'cyber' : 'stardust', firstChars\)/)
+  assert.match(js, /later\(playLook\.CIN_TITLE_MS - 32, \(\) => this\.setData\(\{ chEnter: 'on' \}/)
+  assert.match(js, /later\(playLook\.cinHoldMs\(this\.data\.lookSheet \? 'paper' : this\.data\.lookGlass \? 'survival' : this\.data\.lookCity \? 'cyber' : 'stardust', firstChars\)/)
 })

@@ -4281,8 +4281,8 @@ Page({
       };
       clearTimeout(this._chEnterSafe); this._chEnterSafe = setTimeout(() => { if (!this._playDisposed && this.data.chEnter) this.setData({ chEnter: '', chShift: 0 }); }, 2600); this.setData({ chEnter: 'hold', chShift: shift, chEnterMs: motionK() === 1 ? '' : '--ms:' + motionK() + ';' }, () => {   // proto-1208 保险:入场不许卡在半路(正文偏下、路线清单不出)
         later(32, () => this.setData({ chEnter: 'arm' }, () => {
-          later(RM.CIN_TITLE_MS - 32, () => this.setData({ chEnter: 'on' }, () => {   // AUDIT-PLAY 1.5:章名 200ms 出现,等第一段显形完再放开(原型 intro.js:70-74)
-            later(RM.cinHoldMs(this.data.lookSheet ? 'paper' : this.data.lookGlass ? 'survival' : this.data.lookCity ? 'cyber' : 'stardust', firstChars), () => this.setData({ chEnter: 'go', chShift: 0 }, () => {
+          later(playLook.CIN_TITLE_MS - 32, () => this.setData({ chEnter: 'on' }, () => {   // AUDIT-PLAY 1.5:章名 200ms 出现,等第一段显形完再放开(原型 intro.js:70-74)
+            later(playLook.cinHoldMs(this.data.lookSheet ? 'paper' : this.data.lookGlass ? 'survival' : this.data.lookCity ? 'cyber' : 'stardust', firstChars), () => this.setData({ chEnter: 'go', chShift: 0 }, () => {
               later(1300, () => { if (this.data.chEnter) this.setData({ chEnter: '', chShift: 0 }); });
             }));
           }));
