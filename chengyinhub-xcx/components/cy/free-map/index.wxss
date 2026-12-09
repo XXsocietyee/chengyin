@@ -1,4 +1,8 @@
 :host { display: block; position: absolute; inset: 0; width: 100%; height: 100%; }
+/* cy-press-release: 松手回弹,见 press-release-coverage-contract */
+.fmap-btn.fmap-btn--flush:not(.cy-pressed),
+.fmap-btn:not(.cy-pressed),
+.fmap-exit-hit:not(.cy-pressed) { transition: var(--cy-tr-release); }
 .fmap-wrap { position: absolute; inset: 0; }
 .fmap { width: 100%; height: 100%; }
 /* 浮动退出钮 = 「退出」文字胶囊(2026-07-29 复核裁决,恢复显式标签)。

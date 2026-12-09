@@ -14,6 +14,9 @@
 // ⚠️ 这是 --cy-comp-switch-on 的实值镜像(Brand Handbook: color/control/switch-on),
 //    两处要同步维护;微信原生 <switch> 的 color 只吃字面量,拿不到 var()。
 const DEFAULT_COLOR = '#0E9E73'; // == --cy-comp-switch-on /* ds-ok */
+// 2026-12-05 弹簧原型 §12:开关保持原生(业主定),只在用户拨动后给一次轻触感;减少动态效果不震。
+const { haptic } = require('../../../utils/motion.js');
+const { readReducedMotion } = require('../../../utils/motion-preference.js');
 
 Component({
   properties: {
@@ -41,6 +44,7 @@ Component({
   methods: {
     onChange(e) {
       this.setData({ _checked: !!(e.detail && e.detail.value) });
+      haptic({ type: 'light', reducedMotion: readReducedMotion() });
       this.triggerEvent('change', e.detail);
     },
   },

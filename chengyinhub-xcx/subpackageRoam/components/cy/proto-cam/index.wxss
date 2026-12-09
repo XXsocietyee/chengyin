@@ -1,3 +1,9 @@
+/* cy-press-release: 松手回弹,见 press-release-coverage-contract */
+.cam__flip:not(.cy-pressed),
+.cam__full:not(.cy-pressed),
+.cam__live.cam__live--off:not(.cy-pressed),
+.cam__shutter:not(.cy-pressed),
+.cam__x:not(.cy-pressed) { transition: var(--cy-tr-release); }
 /* 原型 camPanel 的取景卡。整段从 subpackageRoam/citystamp/index.wxss 抽出来,一行未改;
    抽的原因是 2026-09-11 用户裁决:漫游与集邮册也要用这一件,拟物 Canon 那页退场。
    position:absolute ⇒ 宿主自己要是定位上下文(.roam/.cs 都是 position:relative 的整屏)。 */

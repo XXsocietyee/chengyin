@@ -1,4 +1,6 @@
 :host { display: block; }
+/* cy-press-release: 松手回弹,见 press-release-coverage-contract */
+.cdrl__row:not(.cy-pressed) { transition: var(--cy-tr-release); }
 .cdrl {
   display: flex;
   flex-direction: column;

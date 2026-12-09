@@ -30,7 +30,8 @@ function clear(storage, playerId) {
 }
 
 function mistOn(app) {
-  return !!(app && app.globalData && app.globalData.features && app.globalData.features.roamMistV2 === true)
+  // 业主 2026-12-09 开启:默认开,只有服务端 /api/config/features 显式下发 roamMistV2:false 才关(远程关停用)
+  return !!(app && app.globalData && app.globalData.features && app.globalData.features.roamMistV2 !== false)
 }
 
 module.exports = { PREFIX, keyOf, read, write, writeAsync, clear, mistOn }

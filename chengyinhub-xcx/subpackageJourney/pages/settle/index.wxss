@@ -1,4 +1,7 @@
 @import '../../style/journey.wxss';
+/* cy-press-release: 松手回弹,见 press-release-coverage-contract */
+.st-next-route:not(.cy-pressed),
+.st-spoiler:not(.cy-pressed) { transition: var(--cy-tr-release); }
 /* l-after 结算四步(proto/game .stl):主题之外的纯玩家黑底白字,整屏居中;底部按钮固定在底部,圆角走按钮 token。
    动效只用 transition(keyframes 棘轮不新增);减少动态效果直接终态。 */
 .st { --st-gold: #E9C47C; /* ds-ok 与章节完成卡、结局印章同一金色(五星 / 已通关眉题) */ min-height: 100vh; box-sizing: border-box; display: flex; flex-direction: column; color: var(--cy-color-text-primary);

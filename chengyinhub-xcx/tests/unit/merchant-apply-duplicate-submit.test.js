@@ -57,7 +57,7 @@ function loadPage() {
         return { merchantPageShow() {}, merchantPageRestore() {} }
       }
       if (request.endsWith('merchant-identity-policy.js')) {
-        return require(path.join(ROOT, 'utils/merchant-identity-policy.js'))
+        return require(path.join(ROOT, 'pages/merchant/shared/utils/merchant-identity-policy.js'))
       }
       if (request.endsWith('merchant-business-hours.js')) {
         return require(path.join(ROOT, 'pages/merchant/utils/merchant-business-hours.js'))
@@ -72,7 +72,7 @@ function loadPage() {
         return require(path.join(ROOT, 'utils/motion-preference.js'))
       }
       if (request.endsWith('wizard-morph.js') || request.endsWith('publisher-identity.js')) {
-        const rel = request.endsWith('wizard-morph.js') ? 'utils/wizard-morph.js' : 'utils/publisher-identity.js'
+        const rel = request.endsWith('wizard-morph.js') ? 'pages/club/shared/utils/wizard-morph.js' : 'utils/publisher-identity.js'
         const src = fs.readFileSync(path.join(ROOT, rel), 'utf8')
         const mod = { exports: {} }
         const context = Object.assign({}, sandbox, { module: mod, exports: mod.exports })

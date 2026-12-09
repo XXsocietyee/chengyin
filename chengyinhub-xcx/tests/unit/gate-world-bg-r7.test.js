@@ -15,15 +15,15 @@ test('章节门的 slot 里垫世界底图:与出发前同一张 lookCity(出发
 });
 
 test('门组件:slot 在最前(画在门内容之下);有外观的门淡入淡出规则合并后命中不变', () => {
-  const wxml = read('pages/play/components/chapter-flip/index.wxml');
+  const wxml = read('pages/playkit/components/chapter-flip/index.wxml');
   const lines = wxml.split('\n');
   assert.match(lines[0], /^<view class="cf cf--\{\{mode\}\}/);
   assert.match(lines[1], /^\s*<slot><\/slot>/);
-  const css = read('pages/play/components/chapter-flip/index.wxss');
+  const css = read('pages/playkit/components/chapter-flip/index.wxss');
   assert.match(css, /\.cf--gate:not\(\.cf--v-dots\) \{ transition: opacity 1s ease; \}/);
   assert.match(css, /\.cf--gate:not\(\.cf--v-dots\)\.is-out \{ transition: opacity \.8s ease; \}/);
   // :not(.cf--v-dots) 与原来逐个列出的五种有外观的门是同一组
-  const gates = require('../../pages/play/components/chapter-flip/gates.js');
+  const gates = require('../../pages/play/utils/flip-gates.js');
   const seen = new Set(['STARDUST', 'CYBER', 'PAPER', 'SURVIVAL', 'OTHER'].map((style) => gates.variantFor({ style })).concat([gates.variantFor({ style: 'STARDUST', palette: 'XMAS' }), gates.variantFor(null)]));
   assert.deepEqual([...seen].sort(), ['board', 'brush', 'dots', 'fog', 'knit', 'pyramid']);
 });

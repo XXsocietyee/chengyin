@@ -1,4 +1,7 @@
 :host { display: block; }
+/* cy-press-release: 松手回弹,见 press-release-coverage-contract */
+.fe-range-btn.fe-range-export:not(.cy-pressed),
+.fe-range-link:not(.cy-pressed) { transition: var(--cy-tr-release); }
 .fe-range { display: flex; align-items: center; flex-wrap: wrap; gap: var(--cy-space-2); margin-top: var(--cy-space-3); }
 .fe-range-date { flex: none; }
 .fe-range-btn { flex: none; margin: 0; padding: 0 var(--cy-space-3); min-height: var(--cy-btn-h-sm); line-height: var(--cy-btn-h-sm); border-radius: var(--cy-radius-pill); background: var(--cy-bg-card); color: var(--cy-text-title); font-size: var(--cy-font-caption); font-variant-numeric: tabular-nums; border: 2rpx solid var(--cy-border-card); }

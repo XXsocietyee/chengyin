@@ -4,6 +4,10 @@
  * 品牌紫走 var(--cy-brand)(两主题同值);码卡与其内文为物理浅色(扫码要求,不随主题),
  * 标题/说明在暗 scrim 上恒为浅色——这些行按门禁规定标 ds-ok 例外。 */
 :host { display: block; }
+/* cy-press-release: 松手回弹,见 press-release-coverage-contract */
+.qr__err-retry:not(.cy-pressed),
+.qr__logo:not(.cy-pressed),
+.qr__secondary:not(.cy-pressed) { transition: var(--cy-tr-release); }
 
 .qr {
   width: 100%;

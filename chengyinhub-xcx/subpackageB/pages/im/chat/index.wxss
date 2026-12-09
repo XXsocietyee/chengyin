@@ -1,4 +1,8 @@
 @import '../../../../style/merchant-light-scope.wxss';
+/* cy-press-release: 松手回弹,见 press-release-coverage-contract */
+.card:not(.cy-pressed),
+.notice__text:not(.cy-pressed),
+.rcard:not(.cy-pressed) { transition: var(--cy-tr-release); }
 
 /* 底色跟 cy-nav-bar 同一枚 token(--cy-comp-nav-bg → --cy-color-bg-page),
    否则顶栏与正文(旧 bg-card 别名比 bg-page 浅一档)在顶栏下缘接出一条色带。 */
