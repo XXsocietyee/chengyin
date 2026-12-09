@@ -2252,8 +2252,7 @@ Page({
     if (!pos || String(pos.chapterId) !== String((this.data.chapter || {}).id)) return;
     const hit = pos.nodeId ? paras.find((p) => String(p.nodeId) === pos.nodeId) : paras.find((p) => p.i === Number(pos.i));
     if (!hit || hit.i === 0) return;
-    // 玩法块对准块内锚点(让出顶栏 / 雷达行,原型卡顶离屏顶 ~200px);对准块本身会把题干压在顶栏底下(2026-12-09 业主截图)
-    const anchor = hit.nodeId ? ((hit.kind === 'kit' || hit.kind === 'journeyCheck') ? 'chapter-kit-' : 'chapter-game-') + hit.nodeId : 'chapter-block-' + hit.i;
+    const anchor = hit.nodeId ? 'chapter-game-' + hit.nodeId : 'chapter-block-' + hit.i;
     const sessionKey = this._sessionKey();
     const chapterId = String((this.data.chapter || {}).id || '');
     const epoch = this._runRestoreEpoch;
@@ -4853,8 +4852,7 @@ Page({
     }
     if (!opening.ready) {
       const nodeId = this._routeState.currentNodeId;
-      const kitPara = (this.data.chapterParas || []).some((p) => (p.kind === 'kit' || p.kind === 'journeyCheck') && String(p.nodeId) === String(nodeId));
-      this.setData({ chapterGameAnchor: (kitPara ? 'chapter-kit-' : 'chapter-game-') + nodeId });   // 玩法块对准块内锚点,不压顶栏
+      this.setData({ chapterGameAnchor: 'chapter-game-' + nodeId });
       cyToast('请先完成开局玩法');
       return Promise.resolve();
     }
@@ -8663,12 +8661,10 @@ Page({
     }
     /* 故事流正开着:就地补一块,别让玩家退出重进才看见。只认「还没铺过」这一条上升沿,
        否则每次会话视图(每个动作都来一次)都会重铺整章、把滚到一半的位置弹回开头。 */
-    const kitLaid = (this.data.chapterParas || []).some((p) => p.kind === 'kit' && String(p.nodeId) === String(this._playKitNodeId));
-    // 2026-12-09 业主截图:块已铺好时(入口卡就地换成玩法)原来不对准,题干停在顶栏 / 雷达行底下 —— 每一站第一次开玩法也对准一次
-    const aimOnly = inline && this.data.chapterFull && kitLaid && this._kitAimedFor !== String(this._playKitNodeId);
-    if (inline && this.data.chapterFull && (!kitLaid || aimOnly)) {
-      this._kitAimedFor = String(this._playKitNodeId);
-      if (!kitLaid) this.openChapterFull();
+    if (inline && this.data.chapterFull
+        && !(this.data.chapterParas || []).some((p) => p.kind === 'kit'
+          && String(p.nodeId) === String(this._playKitNodeId))) {
+      this.openChapterFull();
       // 先清空再设:入口卡用的就是同一个 id,同值 setData 不会让 scroll-view 再对准一次,
       // 内嵌玩法的题干会停在入口卡当时的位置、被顶到顶栏底下(2026-09-23 整本试玩)。
       const anchor = 'chapter-kit-' + this._playKitNodeId;   // V3-10/53:块内锚点,让出顶栏与渐隐
@@ -8681,8 +8677,7 @@ Page({
       // 第一次是带动画的长距离滚动,途中上方段落还在重排(入场标记),实测会偏 95px 停在顶栏底下;
       // 动画结束后再对准一次(短距离,不会再偏)。ponytail: 固定 1200ms(实测 600ms 仍在重排),改动画要跟着改。
       clearTimeout(this._kitAnchorTimer);
-      // 块已铺好(aimOnly)时上方没有重排,一次就准,不再补对准
-      if (!kitLaid) this._kitAnchorTimer = setTimeout(() => {
+      this._kitAnchorTimer = setTimeout(() => {
         if (current() && this.data.chapterFull && this.data.chapterGameAnchor === anchor) aim();
       }, 1200);
     }

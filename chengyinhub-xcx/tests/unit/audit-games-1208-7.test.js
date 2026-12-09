@@ -1,7 +1,6 @@
 'use strict';
 // AUDIT-GAMES 1208 · 第 7 组(业主 2026-12-09 截图「弹窗位置不对,没有成功 / 失败反馈」):
 //   ① 选项问答回执一到整列重建,交上去的那条要按回执标 ✓ / ✗,本地选中重建后还在;
-//   ② 故事流里对准玩法块时对准块内锚点(让出顶栏 / 雷达行),不对准块本身。
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('fs');
@@ -78,11 +77,4 @@ test('点了一条再被页面重赋 options:选中还在,确认还能按', () =
 test('行内 ✓ / ✗ 记号由行状态出(原型 markIn)', () => {
   assert.match(read('pages/playkit/components/playkit-qa/index.wxml'), /<cy-gk-mark wx:if="\{\{item\.state === 'is-right' \|\| item\.state === 'is-wrong'\}\}"/);
 });
-
-test('故事流对准玩法块用块内锚点 chapter-kit-(让出顶栏),块已铺好时每站也对准一次', () => {
-  const js = read('pages/play/index.js');
-  assert.match(js, /\(hit\.kind === 'kit' \|\| hit\.kind === 'journeyCheck'\) \? 'chapter-kit-' : 'chapter-game-'/);
-  assert.match(js, /\(kitPara \? 'chapter-kit-' : 'chapter-game-'\) \+ nodeId/);
-  assert.match(js, /const aimOnly = inline && this\.data\.chapterFull && kitLaid && this\._kitAimedFor !== String\(this\._playKitNodeId\);/);
-  assert.match(read('pages/play/index.wxml'), /<template name="chfullKitAnchor"><view class="chfull__kit-anchor" id="\{\{'chapter-kit-' \+ item\.nodeId\}\}"/);
-});
+// 玩法卡落位归主控 #234(fix/game-card-below-hud-1209,pages/play/utils/kit-aim.js),这里不再重复
