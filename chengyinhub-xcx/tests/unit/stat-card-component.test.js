@@ -1,7 +1,7 @@
 const assert = require('node:assert/strict');
 const test = require('node:test');
 
-const COMPONENT_PATH = require.resolve('../../components/cy/stat-card/index.js');
+const COMPONENT_PATH = require.resolve('../../subpackageA/shared/components/cy/stat-card/index.js');
 
 function loadDefinition() {
   const prev = global.Component;
@@ -44,7 +44,7 @@ test('value="0" 字符串零同样显示成 0', () => {
 // (上一版这里只是本地写了个 lenient() 自证自话,源码怎么改都不影响它 —— 那种负控是假的。)
 test('负控:把缺数据判定换成真值判断,0 的那两条断言必须判红', () => {
   const fs = require('node:fs'), path = require('node:path');
-  const src = fs.readFileSync(path.resolve(__dirname, '../../components/cy/stat-card/index.js'), 'utf8');
+  const src = fs.readFileSync(path.resolve(__dirname, '../../subpackageA/shared/components/cy/stat-card/index.js'), 'utf8');
   const mutated = src.replace(
     /const missing = raw === null[\s\S]*?\.trim\(\) === ''\);/,
     'const missing = !raw;'          // ← 常见的偷懒写法,0 会被误判成缺数据
@@ -143,7 +143,7 @@ test('长数值自动降字号,避免金额被截断', () => {
 // 而且单测当时是绿的(只断言了档位名,没断言字号真的在变小)。这条补上那个缺口。
 test('三档字号严格递减(lg > md > sm),不能出现越降越大', () => {
   const fs = require('node:fs'), path = require('node:path');
-  const wxss = fs.readFileSync(path.resolve(__dirname, '../../components/cy/stat-card/index.wxss'), 'utf8');
+  const wxss = fs.readFileSync(path.resolve(__dirname, '../../subpackageA/shared/components/cy/stat-card/index.wxss'), 'utf8');
   const tokens = fs.readFileSync(path.resolve(__dirname, '../../style/tokens.wxss'), 'utf8');
   const px = (step) => {
     const rule = wxss.match(new RegExp('\\.sc__value--' + step + '\\s*\\{[^}]*\\}'));
@@ -180,8 +180,8 @@ test('span>1 产出内联 grid-column,任意列数都成立(不再依赖逐个�
 
 test('负控:wxss 里不该再留死的 .sc__card--spanN 类(改内联后它已无渲染方)', () => {
   const fs = require('node:fs'), path = require('node:path');
-  const wxss = fs.readFileSync(path.resolve(__dirname, '../../components/cy/stat-card/index.wxss'), 'utf8');
-  const wxml = fs.readFileSync(path.resolve(__dirname, '../../components/cy/stat-card/index.wxml'), 'utf8');
+  const wxss = fs.readFileSync(path.resolve(__dirname, '../../subpackageA/shared/components/cy/stat-card/index.wxss'), 'utf8');
+  const wxml = fs.readFileSync(path.resolve(__dirname, '../../subpackageA/shared/components/cy/stat-card/index.wxml'), 'utf8');
   assert.doesNotMatch(wxss, /\.sc__card--span\d/, 'wxss 仍有 spanN 类 = 改内联后没清干净');
   assert.doesNotMatch(wxml, /sc__card--span/, 'wxml 不该再拼 spanN 类名');
   assert.match(wxml, /style="\{\{item\.spanStyle\}\}"/, '跨列必须走内联');
