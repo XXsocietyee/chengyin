@@ -94,9 +94,8 @@ test('各站奖励 / 我的游玩记录与工具卡同一张原型卡,不再是�
   assert.match(top, /<list-sheet wx:if="\{\{journeyRewards\.show\}\}" look="\{\{lookClass\}\}" kicker="各站奖励" title="每站完成，得一枚城印" rows="\{\{journeyRewards\.lsRows\}\}"/)
   assert.doesNotMatch(top, /<cy-sheet show="\{\{journeyRewards\.show\}\}"/)
   const tr = read('pages/play/components/cy/theme-records/index.wxml')
-  const proto = tr.slice(tr.indexOf('<block wx:if="{{look}}">'), tr.indexOf('<block wx:else>'))
-  assert.equal((proto.match(/<proto-sheet show=/g) || []).length, 2, '游玩页(传 look)两张卡都是原型壳')
-  assert.doesNotMatch(proto, /<cy-sheet\b/)
+  assert.equal((tr.match(/<proto-sheet show=/g) || []).length, 2, '列表 / 单局两张卡都是原型壳')
+  assert.doesNotMatch(tr, /<cy-sheet\b/)
   assert.match(read('pages/play/index.wxml'), /<cy-theme-records title="\{\{topicName\}\}" look="\{\{lookClass\}\}"/)
   const { rewardRows } = require('../../pages/play/utils/play-topbar.js')
   assert.deepEqual(rewardRows([{ name: '永嘉路', reward: '城印', state: '已领' }, { name: '', reward: '贴纸', state: '完成后可领' }]),

@@ -31,7 +31,7 @@
 | 背包 bag | 离边 8 / 8 / 8,与工具卡同 | `proto-sheet switching` → `.sh--float` 离边 24rpx = 12.5px | 背包比工具卡 / 列表卡每边窄 4.5px,相邻两张卡左右边对不齐 | `.sh--float` 改回 15rpx(原型 `.sh` 8px),测试同步改并注明理由 |
 | 所有 proto-sheet(tools / bag / map / cast / clues / evidence / settings / rewards / record) | `.sh__b { scrollbar-width:none }`,左右内边距 22 / 22 | `scroll-view.sh__b` 只靠 `show-scrollbar=false`;开发者工具里竖滚动条仍占位 | 长卡(工具卡、背包)右侧内容区被滚动条吃掉 ~6px:左 22 / 右 ~16 | `.sh__b::-webkit-scrollbar { display:none; width:0 }` |
 | 各站奖励 rewards | `listSheet` = 同一张 `.sh`:8 / 34 / 内容 30 | 全站通用 `cy-sheet`:离边 12rpx 外加安全区、圆角 24px、正文边 12.5+16.6 = 29px,自带「×」在左上一行 | 左右边、圆角、底边都和工具卡不同;行没有右侧状态列 | 换成 `list-sheet`(眉标「各站奖励」+ 标题「每站完成，得一枚城印」+ 行 ✓/站序 · 站名 · 奖励 · 右侧状态),list-sheet 加 `r` 列(原型 `.row__r`) |
-| 我的游玩记录 record | `listSheet` 同上 | `cy-theme-records` 两张 `cy-sheet`(列表 / 单局卡) | 同上 | 两张都换成 `proto-sheet`(眉标 + 关闭 + 标题由壳画),去掉自带的关闭钮与标题行;`look` 由页面传 |
+| 我的游玩记录 record | `listSheet` 同上 | `cy-theme-records` 两张 `cy-sheet`(列表 / 单局卡) | 同上 | 两张都换成 `proto-sheet`(眉标 + 关闭 + 标题由壳画),去掉自带的关闭钮与标题行;`look` 由游玩页传。组件在主题详情页有逐字副本(`pages/topic/components/cy/theme-records`,分包副本门禁要求一致),那里不传 look,得到中性深色原型卡(离边 8、圆角 34) |
 | 剧情全文卡 story-sheet | 关闭圆钮右沿 = 正文右沿 | 88rpx 点按区贴内边距,58rpx 圆居中 → 圆的右沿在正文右沿里面 15rpx(8px) | 「×」和下面的段落右边不齐 | `.sts__close { margin-right:-15rpx }`,滚动条同上隐藏 |
 | 本局结算单 recap(chapter-flip `.cfs__sheet`) | 离边 8 / 8 / 8,安全区在内边距里;圆角随外观 | `bottom: calc(15rpx + env(safe-area-inset-bottom))`;圆角恒 65rpx | 全面屏上底边比两侧多出 34px;城市 / 纸本圆角不对 | 底边 15rpx,安全区移进 `.cfs__shb` 下内边距;`cf--v-board` 圆角 42rpx、`cf--v-brush` 0;滚动条隐藏 |
 | tools / cast / clues / evidence / settings / map | 见上一把尺子 | 一致(≤0.4px) | — | 无需改 |

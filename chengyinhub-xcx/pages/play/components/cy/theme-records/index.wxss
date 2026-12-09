@@ -1,7 +1,5 @@
-.tr-sheet{padding:var(--cy-space-4) 0 var(--cy-space-5);color:var(--cy-comp-sheet-player-text)}
-.tr-sheet--proto{padding:0;color:inherit} /* proto/pop-geometry-1208:原型壳(proto-sheet)给内边距与字色,这里不再叠上下留白 */
-.tr-close,.tr-circle{display:flex;align-items:center;justify-content:center;width:var(--cy-btn-h);height:var(--cy-btn-h);border-radius:var(--cy-radius-pill);background:var(--cy-comp-sheet-player-surface);flex:none}
-.tr-title{display:block;font-size:var(--cy-type-page-title);font-weight:700;line-height:1.2;margin:var(--cy-space-4) 0;overflow-wrap:anywhere}
+.tr-sheet{color:inherit}
+.tr-circle{display:flex;align-items:center;justify-content:center;width:var(--cy-btn-h);height:var(--cy-btn-h);border-radius:var(--cy-radius-pill);background:var(--cy-comp-sheet-player-surface);flex:none}
 .tr-sub{display:block;font-size:var(--cy-type-label);line-height:1.6;color:var(--cy-comp-sheet-player-muted);overflow-wrap:anywhere}
 .tr-summary{display:block;font-size:var(--cy-type-body);line-height:1.8;overflow-wrap:anywhere;margin-bottom:var(--cy-space-4)}
 .tr-group{background:var(--cy-comp-sheet-player-surface);border-radius:var(--cy-radius-xl);overflow:hidden;margin:var(--cy-space-4) 0}

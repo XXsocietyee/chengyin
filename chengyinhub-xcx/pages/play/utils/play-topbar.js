@@ -146,8 +146,7 @@ function methods(req) {
   return api;
 }
 
-/** 各站奖励 → 原型 stop.js rewards() 的 listSheet 行:lrow(✓ / 站序, 站名, 一句, 右侧状态)。proto/pop-geometry-1208:
- *  这张卡原来是全站通用的 cy-sheet(离边 12.5px、圆角 24、正文边 29px),和工具卡 / 列表卡(8 / 34 / 30)左右边对不上;改用同一张 list-sheet。 */
+/** 各站奖励 → 原型 listSheet 行(✓/站序 · 站名 · 奖励 · 状态) */
 function rewardRows(rows) {
   return (Array.isArray(rows) ? rows : []).map((r, i) => ({ a: r.state === '已领' ? '✓' : String(i + 1), t: r.name || r.reward, d: r.name ? r.reward : '', r: r.state }));
 }

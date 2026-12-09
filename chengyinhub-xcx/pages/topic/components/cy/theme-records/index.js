@@ -4,7 +4,6 @@ Component({
     cardSession: Number, card: Object, replayAllowed: Boolean, replayBusy: Boolean, replayUnconfirmed: Boolean,
     look: String, reducedMotion: Boolean },
   data: { _hasRows: false, _hasVals: false },
-  /* WXML 里不读 .length(本项目视图层读不到,#148):有没有在这里算好 */
   observers: {
     rows(v) { this.setData({ _hasRows: !!(v && Object.keys(v).length) }); },
     card(v) { const r = v && v.valueRows; this.setData({ _hasVals: !!(r && Object.keys(r).length) }); },

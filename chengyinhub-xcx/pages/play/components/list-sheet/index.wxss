@@ -7,7 +7,7 @@
 .ls-b { flex: 1; min-width: 0; }
 .ls-t { display: block; font-size: 29rpx; font-weight: 500; line-height: 1.35; } /* ds-ok 原型 .row__b b 15px */
 .ls-d { display: block; margin-top: 4rpx; font-size: 24rpx; line-height: 1.45; color: var(--tsh-mute, var(--lkp-mute, rgba(127,127,127,.8))); } /* ds-ok 原型 small 12.5px */
-.ls-r { flex: none; font-size: 24rpx; font-weight: 500; line-height: 1; color: var(--tsh-mute, var(--lkp-mute, rgba(127,127,127,.8))); } /* ds-ok 原型 .row__r 12.5px,行尾对齐正文右沿 */
+.ls-r { flex: none; font-size: 24rpx; font-weight: 500; line-height: 1; color: var(--tsh-mute, var(--lkp-mute, rgba(127,127,127,.8))); } /* ds-ok 原型 .row__r */
 .ls-sub { display: block; margin: 0 0 27rpx; font-size: 25rpx; line-height: 1.6; color: var(--lkp-mute, rgba(127,127,127,.8)); } /* ds-ok 原型 .sh .sub 13px / 下 14 */
 .ls-acts { display: flex; gap: 19rpx; margin-top: 35rpx; } /* ds-ok 原型 .acts gap 10 / 上 18 */
 .ls-go { flex: 1; height: 96rpx; padding: 0 38rpx; display: flex; align-items: center; justify-content: center; border: none; outline: none; border-radius: 48rpx; /* ds-ok 原型 .sbtn2 50px / 圆角 25 */
