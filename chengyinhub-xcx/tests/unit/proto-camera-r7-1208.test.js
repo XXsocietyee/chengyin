@@ -31,7 +31,7 @@ function stubWx(opts) {
     getDeviceInfo: () => ({ platform: o.platform }),
     getSetting: ({ success }) => success({ authSetting: o.camera === undefined ? {} : { 'scope.camera': o.camera } }),
     createCameraContext: () => ({ takePhoto: ({ success }) => { calls.take++; success({ tempImagePath: o.photo }) } }),
-    chooseMedia: (a) => { calls.media.push(a.sourceType) },
+    chooseMedia: (a) => { calls.media.push(a.sourceType); calls.lastMedia = a },
     vibrateShort() {}, showToast() {},
   }
   return calls
@@ -54,7 +54,7 @@ function makePc(props) {
 test('★取景卡里挂原生相机(后置、关闪光),括号 / 标题 / ✕ / 取景中胶囊都还在', () => {
   const wxml = read('pages/playkit/components/playkit-photocheck/index.wxml')
   const pv = wxml.slice(wxml.indexOf('class="pc__pop"'), wxml.indexOf('class="pc__box'))
-  assert.match(pv, /<camera wx:elif="\{\{liveCam && !framing && !passed\}\}" class="pc__cam" device-position="back" flash="off" binderror="onCamError"/)
+  assert.match(pv, /<camera wx:elif="\{\{liveCam && !passed\}\}" class="pc__cam" device-position="back" flash="off" binderror="onCamError"/)
   for (const k of ['pc__c', 'pc__tag', 'pc__ttl', 'pc__x', 'pc__ph']) assert.ok(pv.includes(k), '取景卡里少了 ' + k)
   assert.match(read('pages/playkit/components/playkit-photocheck/index.wxss'), /\.pc__cam \{ position: absolute; left: 0; top: 0; width: 100%; height: 100%; \}/)
   const oc = read('pages/playkit/components/playkit-objectcard/index.wxml')
@@ -98,18 +98,30 @@ test('重拍回到实时取景,不立刻再拍;上一张没过时先换回取景
   assert.equal(calls.take, 2)
 })
 
-test('★开发者工具 / 权限已拒 / 相机报错 / 内嵌:不挂相机,回落占位图标,快门走系统相机,相册仍可选', () => {
-  for (const env of [{ platform: 'devtools' }, { camera: false }]) {
-    const calls = stubWx(env)
+test('★开发者工具 / 权限已拒 / 相机报错 / 内嵌:不挂相机,回落占位图标;快门不开整屏系统相机,相册仍可选', () => {
+  // camera-r7b:开发者工具里快门开相册;真机权限被拒先要一次权限,要到了把相机挂回取景卡
+  {
+    const calls = stubWx({ platform: 'devtools' })
     const pc = makePc()
     pc._armCam()
-    assert.equal(pc.data.liveCam, false, JSON.stringify(env))
+    assert.equal(pc.data.liveCam, false)
     pc.onShoot()
     assert.equal(calls.take, 0)
-    assert.deepEqual(calls.media, [['camera']])
-    pc.setData({ busy: false })
+    assert.deepEqual(calls.media, [['album']])
+  }
+  {
+    const calls = stubWx({ camera: false })
+    let asked = 0
+    global.wx.authorize = (o) => { asked++; global.wx.getSetting = ({ success }) => success({ authSetting: { 'scope.camera': true } }); o.success() }
+    const pc = makePc()
+    pc._armCam()
+    assert.equal(pc.data.liveCam, false)
+    pc.onShoot()
+    assert.equal(asked, 1)
+    assert.deepEqual(calls.media, [], '不开整屏系统相机')
+    assert.equal(pc.data.liveCam, true, '权限要到了就把相机挂回取景卡')
     pc.onPickAlbum()
-    assert.deepEqual(calls.media[1], ['album'])
+    assert.deepEqual(calls.media, [['album']])
   }
   stubWx()
   const pc = makePc()

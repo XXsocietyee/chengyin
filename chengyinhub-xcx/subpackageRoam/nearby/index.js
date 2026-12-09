@@ -1106,7 +1106,7 @@ Page({
   /* 拍到一张:先传上去拿地址,再进整屏玩法(答题 → 勋章);上传失败回到卡片,卡上写原因 */
   onSpotShot(e) {
     if (app.ensureLoginFor && !app.ensureLoginFor('roam', () => this.onSpotShot(e), { owner: this, target: () => [this.data.poiCard && this.data.poiCard.id] })) return;
-    const path = (e && e.detail && e.detail.path) || '';
+    const path = (e && e.detail && (e.detail.tempFilePath || e.detail.path)) || '';   // 取景层(cy-playkit-photocheck)给 tempFilePath
     const c = this.data.poiCard;
     this.setData({ camOpen: false });
     if (!path || !c || this._uploading) return;

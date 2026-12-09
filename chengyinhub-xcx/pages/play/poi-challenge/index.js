@@ -7,7 +7,6 @@
 const app = getApp();
 const cyToast = require('../../../utils/toast.js');
 const geo = require('../../../utils/geo.js');
-const loading = require('../../../utils/loading.js');
 
 const placeMap = require('../../../utils/roam-place-map.js');
 const { safeDecode } = require('../../../utils/safe-decode.js');
@@ -31,6 +30,7 @@ Page({
     backTop: 48,
     privacyGateShow: false,
     qaFailureSeq: 0,  // L02-002
+    shotFail: 0,
     gap: null,                // 还没走到:{ text:'还差 xx 米', lat, lng, name }
   },
 
@@ -83,28 +83,26 @@ Page({
   showPrivacyGate() { this.setData({ privacyGateShow: true }); },
   onPrivacyGateSettled() { this.setData({ privacyGateShow: false }); },
 
-  /* ① 拍照:照片先上传拿地址,拿到才算这一步过;只拍照的地点(核验方式 2)拍完直接交 */
+  /* ① 拍照:取景层(cy-playkit-photocheck)提交的那张先上传拿地址;只拍照的地点(核验方式 2)拍完直接交。失败留在取景层可重拍 */
   onShoot(e) {
     if (app.ensureLoginFor && !app.ensureLoginFor('roam', () => this.onShoot(e), { owner: this, target: () => [this._poiId] })) return;
     const d = (e && e.detail) || {};
     if (!d.tempFilePath || this._uploading) return;
     this._uploading = true;
-    loading.show('正在上传');
     app.getUploadClient().uploadAll([d.tempFilePath], {
       fileSizes: [d.size],
       onDone: (r) => {
         this._uploading = false;
-        loading.hide();
         if (this._unloaded) return;
         const url = r && r.ok && r.results && r.results[0];
-        if (!url) { cyToast((r && r.failures && r.failures[0] && r.failures[0].msg) || '照片没有上传成功，请重拍'); return; }
+        if (!url) { this._shotFail((r && r.failures && r.failures[0] && r.failures[0].msg) || '照片没有上传成功，请重拍'); return; }
         this._photoUrl = url;
-        const kit = this.selectComponent('#photoKit');
-        if (this.data.node.validationMethod === 3) { if (kit) kit.settle(true, { feedback: '照片已保存，接下来答一道题' }); return; }
-        this._submit('', (ok, msg) => { if (kit) kit.settle(ok, { feedback: ok ? '' : msg }); });
+        if (this.data.node.validationMethod === 3) { this.onPhotoContinue(); return; }
+        this._submit('', (ok, msg) => { if (ok) this.onPhotoContinue(); else this._shotFail(msg); });
       },
     });
   },
+  _shotFail(msg) { cyToast(msg); this.setData({ shotFail: this.data.shotFail + 1 }); },
   onPhotoContinue() {
     if (this.data.node.validationMethod === 3) this.setData({ step: 'quiz' });
     else this._finish(this._result || {});
@@ -131,7 +129,6 @@ Page({
   },
   onQuizContinue() { if (this._photoError) this.retakePhoto(); else this._finish(this._result || {}); },
   /* 判定屏(对勾)停一下再进下一屏,和游玩页节奏一致;失败屏由玩家点退出 */
-  onPhotoVerdict(e) { if (e && e.detail && e.detail.kind === 'win') this._later(() => this.onPhotoContinue()); },
   onQuizVerdict(e) { if (e && e.detail && e.detail.kind === 'win') this._later(() => this.onQuizContinue()); },
   _later(fn) { clearTimeout(this._nextTimer); this._nextTimer = setTimeout(() => { if (!this._unloaded) fn(); }, 1400); },
 
