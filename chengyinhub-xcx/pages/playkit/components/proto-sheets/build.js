@@ -103,7 +103,7 @@ function recapView(src) {
       { v: String(minutesOf(s.sec)), k: '分钟' },
       { v: String(right), k: '一次答对' },
     ].filter(Boolean),
-    ending: text(s.ending) || '走完了',
+    ending: text(s.ending).replace(/^结局\s*·\s*/, '') || '走完了',
     who: text(s.who) || '同伴', line: verdict(pct),
     chips,
     stamps: STAMP_NOUN[kind] + ' ' + done + ' / ' + nodes.length,
