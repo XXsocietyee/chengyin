@@ -10692,12 +10692,11 @@ Page({
   _openFinale(isShopDay) { if (this._xmasFinale(isShopDay)) return true;   // 圣诞寻树:look palette XMAS(或 31 个圣诞主题 id)接管通关过场
     if (!this.data.allDone || isShopDay || this.data.isPreview || this.data.isMock) return false;
     const sec = this._runElapsedSeconds();
-    // proto/finale-r7 原型 finale.js:纪念卡 城市 · 日期 / 结局名 / 站 · 公里 · 分钟 · 一次答对;「收下……」与编号印记读外观 story.keep / story.mark(没配回落通用句)
     const meta = this._topicMeta || {}, story = (this._look && this._look.story) || {}, pe = this.data.previewEnding || {};
     const endRow = (pe.list || [])[pe.idx || 0] || (this._previewEndings || [])[0] || {};
     const flip = chapterFlip.buildFinale({
       topicId: this.data.topicId, city: meta.city || this.data.topicCity || '', km: meta.totalMileage, minutes: sec / 60,
-      right: Object.keys(this._firstRight || {}).length, ending: endRow.title || endRow.name || '', take: story.keep || '', mark: story.mark || '', quote: story.open || '',
+      right: Object.keys(this._firstRight || {}).length, ending: endRow.title || endRow.name || '', take: story.keep || '', mark: story.mark || '',
       cards: this.data.chapterCards, nodes: this.data.nodes, topicCover: this.data.topicCover, topicName: this.data.topicName,
       doneCount: this.data.doneCount, elapsed: sec > 0 ? formatElapsed(sec) : '', score: this.data.finishScore,
       puzzle: { score: this.data.finishPuzzleScore, count: this.data.finishPuzzleCount },

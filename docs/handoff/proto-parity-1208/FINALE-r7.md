@@ -22,13 +22,20 @@ WeChat DevTools passes an empty array in a component property as `{}`. The gate 
 | title | same | MP showed `收下《name》的纪念`. The prototype uses a per-topic line (`收下这封终于送到的信` …). | New optional look_json `story.keep` (20 chars), validated the same way on client (`theme-look.js storyOf`) and server (`ThemeLook.story`). It falls back to the generic line. It is never keyed by topic id. | Real topics need `story.keep` / `story.mark` set by the author or a data SQL. |
 | kicker | same | MP showed only the date. The prototype shows `city · date`. | `buildFinale({city})` gets the city from `_topicMeta.city` / `topicCity`. | — |
 | ending line | same | MP always showed `完成`. The prototype shows the reached ending's name without `结局 · `. | The ending row comes from `previewEnding.list[idx]`; in preview mode it falls back to the first ending. | — |
-| serial | same | MP showed `No. ` + a hash of the name. The prototype shows the mark + `1000 + id % 8999`. | Same algorithm; `邮戳 6402` matches the prototype. The mark comes from `story.mark` and falls back to `No.`. | — |
+| serial | same | MP showed `No. ` + a hash of the name. The prototype shows the mark + `1000 + id % 8999`. | Same algorithm, including the prototype's `1224` fallback when there is no id. `邮戳 6402` matches the prototype. The mark comes from `story.mark` and falls back to `No.`. | — |
 | stats | same | MP showed 站 / 用时 / 探索值. The prototype shows 站 / 公里 / 分钟 / 一次答对. | `card.stats`: total stops, `totalMileage`, minutes (at least 1), and the number of stops answered right on the first try (`_firstRight`, counted on a server-accepted answer with `wrongCount === 0`). | 一次答对 counts only answers made in this app session. A resumed run under-counts. The prototype counts the same way (`S.right`). |
-| back face | same | The prototype shows a `“…”` quote when there are no photos. MP showed nothing. | `card.note` = the first 26 characters of `story.open`, styled like `.cfs__note` (`.sc__note`). | — |
+| back face | same | The prototype shows a `“…”` quote when there are no photos. MP shows nothing. | Not ported. `pages/play` was 0.5KB under its 1950KB guard and this lane used it up. | Port when the lead raises the `pages/play` limit. |
 | harness | — | The preview data had no reward line or mark. | `_shot_parity.js` THEMES gets `keep` / `mark` from the prototype's `THEME_REWARD`. | — |
 | paper skin | `proto-chidao-finale.jpg` | The prototype paints the card's kicker, title and ending white on the cream face. | Kept as ink, because white on cream fails the legibility rule. | Lead's call. |
 
 Layout values (top 104 / card 190, 300×420 / hint 626 / 3 buttons), the per-look face skins and `card.wxs` spin and flip were already ported from v4.css / finale.js. They are unchanged here and match the prototype values I measured.
+
+## Package size
+
+`pages/play` est: master 1949.5KB, this branch 1949.9KB, guard 1950KB (`play-package-split-guard`). To fit, this lane removed dead code in its own component:
+- the unused `.cf__foot*` styles (a test already asserts they are gone from the markup);
+- the unused `engine.easeInOutBack`;
+- two unreachable `_souvenirOn()` branches in `_finale` and `_skipFinale`.
 
 ## Files
 
