@@ -136,7 +136,7 @@ Component({
       const verdict = passed ? 'ok' : 'no';
       if (verdict !== this.data.verdict || this.data.submitting || this.data.fbFade) this.setData({ verdict, submitting: false, fbFade: false });
       clearTimeout(this._fadeT);
-      this._fadeT = setTimeout(() => { if (this.data.verdict === 'no') this.setData({ fbFade: true }); }, 2200);   // 原型 api.bad:2.2s 后淡掉
+      gkResult.fadeBad(this, 'no');   // 原型 api.bad:2.2s 淡、2.7s 收
       // 判错整块抖一下(原型 .phone.shake);不逐条标红 —— 服务端只给整体对错
       if (!passed) {
         gkResult.judge(this, true);
@@ -262,7 +262,7 @@ Component({
         if (!(this.data.total > 0)) return;
         clearTimeout(this._fadeT);
         this.setData({ verdict: 'inc', fbFade: false });
-        this._fadeT = setTimeout(() => { if (this.data.verdict === 'inc') this.setData({ fbFade: true }); }, 2200);
+        gkResult.fadeBad(this, 'inc');
         return;
       }
       this.setData({ submitting: true });
