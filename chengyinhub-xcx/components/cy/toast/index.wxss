@@ -29,8 +29,7 @@
 }
 /* lift:底部整宽主键(高 104rpx + 提示行)之上。只给声明了 lift 的页面用,其它页位置不变。 */
 .ct.ct--lift { bottom: calc(env(safe-area-inset-bottom) + 340rpx); }
-/* 2026-12-05 弹簧原型 §8:上浮进场走柔和弹簧档(轻提示是大面,过冲最小);收起不变(上面那条,加速离场不过冲)。
-   错误提示不回弹(弹簧规则:错误态不过冲),上浮走减速收尾。 */
+/* 进场柔和弹簧档;错误提示不过冲 */
 .ct.ct--in { opacity: 1; transform: translate(-50%, 0); transition: opacity var(--cy-motion-standard) var(--cy-ease-out), transform var(--cy-motion-spring-soft) var(--cy-spring-soft); }
 .ct.ct--error.ct--in { transition: opacity var(--cy-motion-standard) var(--cy-ease-out), transform var(--cy-motion-standard) var(--cy-ease-out); }
 /* 减少动态效果:不上浮,只 150ms 淡入淡出 */
@@ -72,7 +71,5 @@
 }
 .ct__action--pressed { opacity: .6; }
 
-/* stacked(AUDIT-SYSTEM,业主 12-09 照原型 world.css:599 .toast):底 120px、最宽 300px、居中、文字居中;
-   进场 fadeIn .25s(只动 opacity),到点直接移除,不上浮。 */
-.ct.ct--stack { bottom: 231rpx; max-width: 577rpx; justify-content: center; text-align: center; transform: translate(-50%, 0); transition: opacity 250ms linear; } /* ds-ok 原型 bottom 120px / max-width 300px / .25s */
-.ct.ct--stack.ct--in { opacity: 1; transform: translate(-50%, 0); transition: opacity 250ms linear; } /* ds-ok 同上 */
+.ct.ct--stack { bottom: 231rpx; max-width: 577rpx; justify-content: center; text-align: center; transform: translate(-50%, 0); transition: opacity 250ms linear; } /* ds-ok 原型 .toast */
+.ct.ct--stack.ct--in { opacity: 1; } /* ds-ok */
