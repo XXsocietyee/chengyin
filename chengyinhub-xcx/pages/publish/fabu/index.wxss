@@ -1,6 +1,38 @@
 @import "./runtime-editor.wxss";
 @import "./look-tokens.wxss"; /* 游戏内外观变量 --lk-*(与 pages/play/look-tokens.wxss 逐字相同,l-editor-look-tokens-sync 锁住):弹窗预览用 */
 @import "../styles/photo-grid.wxss";
+/* cy-press-release: 松手回弹,见 press-release-coverage-contract */
+.cast-add.cast-add--dashed:not(.cy-pressed),
+.cast-add:not(.cy-pressed),
+.cast-delete:not(.cy-pressed),
+.cast-dot:not(.cy-pressed),
+.cast-face.cast-face--lg:not(.cy-pressed),
+.cast-row__more:not(.cy-pressed),
+.ed-cap__cover:not(.cy-pressed),
+.ic-note.ic-note--error:not(.cy-pressed),
+.ic-row.ic-row--add:not(.cy-pressed),
+.ic-row:not(.cy-pressed),
+.ic-row__act:not(.cy-pressed),
+.ic-row__remove:not(.cy-pressed),
+.ic-seg__opt:not(.cy-pressed),
+.lk-chip:not(.cy-pressed),
+.node-pill.node-pill--solid:not(.cy-pressed),
+.node-pill:not(.cy-pressed),
+.pd-entry-card:not(.cy-pressed),
+.pd-entry-card__main:not(.cy-pressed),
+.pd-gdel:not(.cy-pressed),
+.pgrid-cell.pgrid-add:not(.cy-pressed),
+.pgrid-del:not(.cy-pressed),
+.req-left:not(.cy-pressed),
+.rt-field:not(.cy-pressed),
+.slopes-back:not(.cy-pressed),
+.story-branch:not(.cy-pressed),
+.sx-br__x:not(.cy-pressed),
+.sx-line__rec:not(.cy-pressed),
+.sx-line__who:not(.cy-pressed),
+.sx-menu__row:not(.cy-pressed),
+.sx-rich:not(.cy-pressed),
+.tk-editor__delete:not(.cy-pressed) { transition: var(--cy-tr-release); }
 
 .fabu .tab2 {
   border-top: 2rpx solid var(--cy-border-card);
@@ -2051,6 +2083,7 @@ page { background: var(--cy-btn-solid-bg); }
   flex: none;
   --cy-btn-pad-x: 53rpx;
   --cy-comp-btn-radius: var(--cy-radius-pill);
+  --cy-comp-btn-press-transform: var(--cy-comp-pill-btn-press);
 }
 
 /* 「保存草稿」与「发布」同一条底栏、同一套药丸形状,次级样式区分轻重。 */
@@ -2059,6 +2092,7 @@ page { background: var(--cy-btn-solid-bg); }
   margin-right: var(--cy-space-2);
   --cy-btn-pad-x: 40rpx;
   --cy-comp-btn-radius: var(--cy-radius-pill);
+  --cy-comp-btn-press-transform: var(--cy-comp-pill-btn-press);
 }
 
 /* 第 2 页(票务)的「完成」。2026-08-11 用户定:两页平铺、没有先后,不用返回箭头 ——

@@ -1,3 +1,7 @@
+/* cy-press-release: 松手回弹,见 press-release-coverage-contract */
+.tk__go:not(.cy-pressed),
+.tk__head:not(.cy-pressed),
+.tk__retry:not(.cy-pressed) { transition: var(--cy-tr-release); }
 /* 主题票夹 = 原型 home.css .tkh 1:1(px × 750/390 → rpx)。
    原型里封面高(50 → 196px)、名字 top / 字号是过渡的;这里不过渡布局属性:封面层固定为展开高,票身(深色底)用 transform 盖到 96 / 377rpx,
    名字用 translate + scale、城市行用 translate、遮罩两层交叉淡入,终点与原型逐像素一致。弹簧曲线与时长同原型(.62s cubic-bezier(.22,1.18,.36,1))。 */

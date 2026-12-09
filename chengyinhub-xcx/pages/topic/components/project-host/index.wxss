@@ -1,5 +1,8 @@
 @import '../../../../style/fade-in.wxss';
 @import '/style/merchant-light.wxss';
+/* cy-press-release: 松手回弹,见 press-release-coverage-contract */
+.bx-p:not(.cy-pressed),
+.dr.player-row:not(.cy-pressed) { transition: var(--cy-tr-release); }
 
 /* ============================================================
  * 我的参与视图 —— 2026-08-04 按 Figma 重做

@@ -10,10 +10,10 @@ const { drawMistFog } = require('../../subpackageRoam/utils/mist-v2-fog.js')
 const ROOT = path.join(__dirname, '../..')
 const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8')
 
-test('roamMistV2 默认关,只有显式 true 才开', () => {
-  assert.equal(store.mistOn({ globalData: { features: {} } }), false)
-  assert.equal(store.mistOn({ globalData: { features: { roamMistV2: 'true' } } }), false)
+test('roamMistV2 业主 2026-12-09 开启:默认开,只有服务端显式下发 false 才关', () => {
+  assert.equal(store.mistOn({ globalData: { features: {} } }), true)
   assert.equal(store.mistOn({ globalData: { features: { roamMistV2: true } } }), true)
+  assert.equal(store.mistOn({ globalData: { features: { roamMistV2: false } } }), false, '远程关停')
   assert.equal(store.mistOn(null), false)
 })
 

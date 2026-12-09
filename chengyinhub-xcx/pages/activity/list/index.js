@@ -1,7 +1,7 @@
 const pageMotion = require('../../../utils/page-motion.js');
 const datetime = require('../../../utils/datetime.js');
 const { activityStatusMeta, activityStatusText } = require('../../../utils/activity-status');
-const officialChannel = require('../../../utils/merchant-official-channel.js'); const { ROAM_SHARE_COVER } = require('../../../utils/roam-menu-share.js');
+const officialChannel = require('../shared/utils/merchant-official-channel.js'); const { ROAM_SHARE_COVER } = require('../../../utils/roam-menu-share.js');
 const app = getApp();
 const { memberId, isLoginRequired, failureStatus, retryLogin, waitForInitialSession, recoverReadSession } = require('../../../utils/session/login-reload.js');
 

@@ -4,8 +4,11 @@
 <view class="kg"></view>
   <view class="list flex-cb">
     <view class="ul flex-cb">
-      <view class="li {{index === active ? 'active' : ''}}" wx:for="{{list}}" wx:key="pagePath" data-index="{{index}}" bindtap="onChange" aria-role="button" aria-label="{{index === active ? '当前' + item.text : '前往' + item.text}}" hover-class="cy-pressed" hover-stay-time="80">
+      <!-- 2026-12-05 弹簧原型 §3:按下图标沉到 .86、松手弹跳档弹回;选中项背后软胶囊从 60% 宽长满。
+           tabbar__li--dip:新页的底栏首帧从上一个 tab 落下时,目标图标先停在 .86 再弹回(见 index.js _land)。 -->
+      <view class="li {{index === active ? 'active' : ''}} {{index === _dip ? 'tabbar__li--dip' : ''}}" wx:for="{{list}}" wx:key="pagePath" data-index="{{index}}" bindtap="onChange" aria-role="button" aria-label="{{index === active ? '当前' + item.text : '前往' + item.text}}" hover-class="tabbar__li--press" hover-stay-time="80">
         <view class="icon flex-cc">
+          <view class="tabbar__pill" aria-hidden="true"></view>
           <!-- 选中取填充版 selectedIconPath、未选取描边版 iconPath(2026-11-09 V3-25);
                颜色仍交给 wxss 的 filter(UI-03 选中统一品牌紫,滤镜对 PNG/SVG 一视同仁)。 -->
           <image class="tabbar__icon" src="{{index === active ? item.selectedIconPath : item.iconPath}}" mode="widthFix" />

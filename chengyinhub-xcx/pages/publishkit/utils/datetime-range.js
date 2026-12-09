@@ -14,7 +14,7 @@
  * 不新造格式 —— 换格式要动后端契约,那是另一件事。
  */
 
-const cal = require('../../../utils/calendar.js')
+const cal = require('../shared/utils/calendar.js')
 const tr = require('../../../utils/timerange.js')
 
 /**

@@ -1,4 +1,6 @@
 :host { display: block; }
+/* cy-press-release: 松手回弹,见 press-release-coverage-contract */
+.cyt__head:not(.cy-pressed) { transition: var(--cy-tr-release); }
 
 /* isolated 组件里全局 .cy-pressed 进不来,本地补一份(只减淡,不位移) */
 .cy-pressed { opacity: .88; }

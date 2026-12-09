@@ -1,5 +1,7 @@
 @import '../../../style/merchant-light.wxss';
 @import '../style/merchant-finance.wxss'; /* L07-132:先引入,页内同权重规则(如 .fin-kv__v--neutral)才能覆盖 */
+/* cy-press-release: 松手回弹,见 press-release-coverage-contract */
+.fin-row:not(.cy-pressed) { transition: var(--cy-tr-release); }
 
 page { background: var(--cy-bg-page); }
 

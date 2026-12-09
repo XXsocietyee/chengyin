@@ -14,6 +14,8 @@
   .mo__btn,
   .mo--closing .mo__card,
   .mo--closing .mo__mask,
+  .mo--reduced-motion .mo__card,
+  .mo--reduced-motion .mo__mask,
   .mo__spinner,
   .mo--reduced-motion .mo__spinner,
   .offline-banner__signal::after,
@@ -43,6 +45,7 @@
   .sh.sh--morph.sh--closing .sh__panel--morph .sh__footer,
   .cdd__panel,
   .cdd__layer--closing .cdd__panel,
+  .cdd__layer--reduced-motion .cdd__panel,
   .lm,
   .lm__spinner,
   .qr__panel,
@@ -64,7 +67,21 @@
   .cy-tabs--shared-slab .cy-tabs__slab,
   .cy-tabs--icon .cy-tabs__item,
   .cy-tabs--icon .cy-tabs__icon,
-  .cy-tabs--icon .cy-tabs__item::after {
+  .cy-tabs--icon .cy-tabs__item::after,
+  .btn--danger,
+  .btn--danger.btn--press,
+  .search__clear:not(.cy-pressed),
+  .cy-empty-cta:not(.cy-pressed),
+  .upload__add:not(.cy-pressed),
+  .upload__img:not(.cy-pressed),
+  .upload__mask.upload__mask--error:not(.cy-pressed),
+  .upload__remove:not(.cy-pressed),
+  .mo__close:not(.cy-pressed),
+  .ds-close:not(.cy-pressed),
+  .qr__err-retry:not(.cy-pressed),
+  .qr__logo:not(.cy-pressed),
+  .qr__secondary:not(.cy-pressed),
+  .fd__tail.fd__clear:not(.cy-pressed) {
     animation: none !important;
     transition: none !important;
   }

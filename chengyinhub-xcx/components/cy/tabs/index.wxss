@@ -18,6 +18,7 @@
   display: block;
 }
 .cy-tabs {
+  position: relative; /* 行进指示条 .cy-tabs__ind 的定位基准;sticky 档在下面覆盖成 sticky,同样是定位基准 */
   display: flex;
   align-items: stretch;
   height: 88rpx;
@@ -305,3 +306,29 @@
 .cy-tabs--icon.cy-tabs--reduced-motion .cy-tabs__item,
 .cy-tabs--icon.cy-tabs--reduced-motion .cy-tabs__item::after,
 .cy-tabs--icon.cy-tabs--reduced-motion .cy-tabs__icon { transition: none; }
+
+/* —— 行进指示条(2026-12-05 弹簧原型 §4;默认 / fill / wide / icon 档) ——
+   一根细条,由 indicator.wxs 用两个弹簧逐帧写 transform:前沿标准档 k400 c30、后沿柔和档 k260 c26,
+   路上拉长、到站收拢。基准宽 = 下面的 width;落位时 translateX(左沿) scaleX(宽 / 基准宽),从不过渡 width。
+   WXS 首次落位成功才给根节点挂 .cy-tabs--travel-on,这时才收起上面那套每项各自的伪元素指示条;
+   量不到尺寸 / 不支持时原样回退到旧的交叉淡入。chip 的独立药丸与 segmented 的实心底没有指示条,不在此列;
+   chip 的 sharedSlab 共享块仍是 transition(时长被 merchant-ledger-filter-motion-contract 锁定)。 */
+.cy-tabs__ind {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  z-index: 1;
+  width: 72rpx;
+  height: var(--cy-legacy-6);
+  border-radius: 3rpx; /* ds-ok: 同上方 label::after 指示条 */
+  background: var(--cy-tabs-accent, var(--cy-text-title));
+  transform-origin: 0 0;
+  opacity: 0;
+  pointer-events: none;
+}
+.cy-tabs--fill .cy-tabs__track { position: relative; }
+.cy-tabs--wide .cy-tabs__ind { height: var(--cy-legacy-4); }
+.cy-tabs--icon .cy-tabs__ind { width: 48rpx; height: 5rpx; border-radius: 4rpx; background: var(--cy-text-title); } /* ds-ok 原型 .swl 选中短条 2.5px */
+.cy-tabs--travel-on .cy-tabs__item .cy-tabs__label::after,
+.cy-tabs--travel-on.cy-tabs--wide .cy-tabs__item--on::after,
+.cy-tabs--travel-on.cy-tabs--icon .cy-tabs__item::after { display: none; }

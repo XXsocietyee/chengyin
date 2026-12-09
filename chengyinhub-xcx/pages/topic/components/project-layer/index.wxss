@@ -1,3 +1,6 @@
+/* cy-press-release: 松手回弹,见 press-release-coverage-contract */
+.ly-back:not(.cy-pressed),
+.ly-mask.ly-mask--:not(.cy-pressed) { transition: var(--cy-tr-release); }
 /* 叠层面板:与 project-drawer 同底色 / 圆角;第 2 层顶端比抽屉低 24rpx,第 3 层再低 24rpx。 */
 .ly-mask { position: fixed; left: 0; right: 0; top: 0; bottom: 0; z-index: calc(var(--cy-z-sheet) + 2); background: var(--cy-color-overlay); }
 .ly {

@@ -1,4 +1,8 @@
 :host { display: block; height: 100%; }
+/* cy-press-release: 松手回弹,见 press-release-coverage-contract */
+.album-empty__cta:not(.cy-pressed),
+.stkcell:not(.cy-pressed),
+.stkdetail__img:not(.cy-pressed) { transition: var(--cy-tr-release); }
 
 /* 集邮册 · 照原型 f-sticker 逐条搬(1px = 1.923rpx)。
    2026-09-10 用户裁决:漫游四模式不跟小程序 UI 规则走 —— 原来那套纸白「收藏夹」皮肤

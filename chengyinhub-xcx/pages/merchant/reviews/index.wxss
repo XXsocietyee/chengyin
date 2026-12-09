@@ -1,4 +1,11 @@
 @import '../../../style/merchant-light-scope.wxss'; /* PG-029:共享页,浅色只作用于管理态根节点 */
+/* cy-press-release: 松手回弹,见 press-release-coverage-contract */
+.review-action.review-action--danger:not(.cy-pressed),
+.review-action:not(.cy-pressed),
+.review-image-remove:not(.cy-pressed),
+.review-photo:not(.cy-pressed),
+.review-reply-cancel:not(.cy-pressed),
+.review-reply-send:not(.cy-pressed) { transition: var(--cy-tr-release); }
 
 page { background: var(--cy-bg-page); }
 
