@@ -112,7 +112,7 @@ module.exports = { scroll: scroll, start: start, move: move, end: end };
 
 <!-- 预览态返回(2026-09-24 用户:左上角就是返回,没有其它字,没有跳过)。a1-v3-10-53(业主「上面有两个返回」):玩法自己的返回在屏上时这颗让开。
      下一章 / 看结局改由故事流底部的「继续探索」接上(continueChapterStory 在试玩里走 advancePreview)。 -->
-<view class="preview-back cyb cyb--at {{lookClass}}" wx:if="{{isPreview && !playKit.show && !album.show && !(chapterFull && advancedPlay.show && playKit.kit && !playKit.card)}}" style="top:{{chrome.backMid}}px;"
+<view class="preview-back cyb cyb--at {{lookClass}} {{chapterFull && chapterGate.show ? 'cyb--gate' : ''}}" wx:if="{{isPreview && !playKit.show && !album.show && !(chapterFull && advancedPlay.show && playKit.kit && !playKit.card)}}" style="top:{{chrome.backMid}}px;"
       bindtap="previewGoBack" aria-role="button" aria-label="返回草稿编辑" hover-class="cyb--on" hover-stay-time="80"></view>
 
 <!-- ===================== 已删除的层:别回潮 =====================
