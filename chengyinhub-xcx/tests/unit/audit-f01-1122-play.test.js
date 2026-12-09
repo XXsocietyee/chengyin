@@ -690,8 +690,10 @@ test('L01-127 helpHere.on:只在提示开启、进阶玩法展开、当前玩法
   assert.equal(on(hp, { show: true, node: { nodeId: 6 } }, pk), false);
   assert.equal(on(hp, { show: true }, pk), false, '进阶玩法没有站点时不显示也不报错');
   assert.equal(on(null, null, null), false);
-  // proto/sheetsB-r7:原型 openTools 的「提示」行始终在(打开 hintsList 卡),只剩题卡顶部的提示钮按 helpHere.on 出
-  assert.equal((wxml.match(/wx:if="\{\{helpHere\.on\(helpPanel, advancedPlay, playKit\)\}\}"/g) || []).length, 1);
+  // proto/sheetsB-r7:原型 openTools 的「提示」行始终在(打开 hintsList 卡)。
+  // AUDIT-SYSTEM(业主 12-09 照原型去掉顶栏多出来的钮):顶栏那颗按 helpHere.on 出的「提示」钮也去了,提示只走更多里那一行
+  assert.equal((wxml.match(/wx:if="\{\{helpHere\.on\(helpPanel, advancedPlay, playKit\)\}\}"/g) || []).length, 0);
+  assert.match(wxml, /<view class="drow" bindtap="openPSheet" data-k="hints"[^>]*aria-label="提示"/);
 });
 
 test('L01-029 生活圈层晚于完成页回来盖住路线卡时补画连线缩略图;已有缩略图或路线卡没开时不重画', async () => {

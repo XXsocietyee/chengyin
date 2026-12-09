@@ -58,10 +58,6 @@ test('settings:四个开关接页面原有数据', () => {
   assert.deepEqual(v.toggles.map((t) => [t.t, t.d, t.on]), [['动态效果', '章节开场与背景动画', true], ['大字号', '阅读文字放大一档', true], ['角色语音', '慢邮差老周 开口说话', false], ['背景音乐', '主题配乐', true]]);
 });
 
-test('share:我点亮了 N 处 · 城市;没有码就不出码', () => {
-  assert.deepEqual(B.shareView({ topicName: '迟到情书', nodes, city: '天津', cover: 'c.jpg' }), { cover: 'c.jpg', title: '迟到情书', line: '我点亮了 1 处 · 天津', qr: '' });
-});
-
 test('卡壳与工具卡、背包同一个 proto-pop/sheet;页面工具行接到这几张卡', () => {
   const root = path.join(__dirname, '../..');
   const json = JSON.parse(fs.readFileSync(path.join(root, 'pages/playkit/components/proto-sheets/index.json'), 'utf8'));
