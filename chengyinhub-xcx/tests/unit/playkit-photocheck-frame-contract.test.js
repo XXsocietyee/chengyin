@@ -107,123 +107,102 @@ function fakeWx(overrides) {
 
 const COMPONENT_ABS = path.join(ROOT, COMPONENT_REL)
 
-test('★没配 frameUrl 时点快门还是走 wx.chooseMedia，一条没变', () => {
-  const inst = instanceOf(loadComponent(COMPONENT_ABS), { frameUrl: '' })
+/* 2026-12-09 proto/camera-r7b(业主「拍照格式还不对,原格式是上半屏取景框」):整屏取景层(.pcv / framing / onFrame*)退场。
+ * 拍照只剩原型 .pvpop 上半屏取景卡:卡里是实时相机,作者配的轮廓直接浮在卡里的实时画面上;快门恒从这台相机拍,
+ * 不再开整屏系统相机。下面几条把原来「取景层」的契约逐条改成取景卡里的同一件事。 */
+test('★没配 frameUrl 时快门从取景卡的实时相机拍,shoot 载荷形状不变', () => {
+  const inst = instanceOf(loadComponent(COMPONENT_ABS), { frameUrl: '', liveCam: true })
   inst.triggerEvent = (name, detail) => { inst.emitted = { name, detail } }
   const wx = fakeWx()
   try {
     inst.onShoot()
     inst.onShoot()   // CG-ALL-29:预览后点「提交这张」才抛 shoot
+    inst._clearSend()
   } finally {
     wx.restore()
   }
-  assert.deepEqual(wx.calls, ['chooseMedia'], '没配轮廓却动了别的调用:' + wx.calls)
-  assert.equal(inst.data.framing, false, '没配轮廓不许进取景层')
+  assert.deepEqual(wx.calls, ['takePhoto'], '有实时相机却动了别的调用:' + wx.calls)
   assert.equal(inst.emitted.name, 'shoot')
-  assert.deepEqual(Object.keys(inst.emitted.detail).sort(), ['size', 'tempFilePath'],
-    'shoot 的载荷形状必须与今天逐字相同')
+  assert.deepEqual(Object.keys(inst.emitted.detail).sort(), ['size', 'tempFilePath'], 'shoot 的载荷形状必须与今天逐字相同')
 })
 
-test('★配了 frameUrl 时点快门进取景层，且不去调 chooseMedia', () => {
-  const inst = instanceOf(loadComponent(COMPONENT_ABS), { frameUrl: '/profile/a.png' })
-  const wx = fakeWx()
-  try {
-    inst.onShoot()
-  } finally {
-    wx.restore()
-  }
-  assert.equal(inst.data.framing, true, '配了轮廓却没进取景层 —— 那个框等于白配')
-  assert.deepEqual(wx.calls, [], '进取景层时不该同时弹系统选图')
-})
-
-test('★取景层按快门 → takePhoto → 抛给页面的仍是 tempFilePath', () => {
-  const inst = instanceOf(loadComponent(COMPONENT_ABS), { frameUrl: '/profile/a.png', framing: true })
+test('★配了 frameUrl 时同样在取景卡里拍,不进整屏层、不调 chooseMedia', () => {
+  const inst = instanceOf(loadComponent(COMPONENT_ABS), { frameUrl: '/profile/a.png', liveCam: true })
   inst.triggerEvent = (name, detail) => { inst.emitted = { name, detail } }
   const wx = fakeWx()
   try {
-    inst.onFrameShutter()
+    inst.onShoot()
     assert.equal(inst.emitted, undefined, 'CG-ALL-29:拍完先预览,不上传')
     inst.onShoot()
+    inst._clearSend()
   } finally {
     wx.restore()
   }
   assert.deepEqual(wx.calls, ['takePhoto'])
-  assert.equal(inst.emitted.name, 'shoot')
   assert.equal(inst.emitted.detail.tempFilePath, 'wxfile://framed.jpg')
-  assert.equal(inst.data.framing, false, '拍完要退出取景层，否则上传中玩家还对着一个空镜头')
+  assert.equal(inst.data.framing, undefined, '整屏取景层的状态已经退场')
 })
 
-test('★取景器起不来（相机被拒 / 设备不支持）：立刻回落 chooseMedia，玩法照常能完成', () => {
-  const inst = instanceOf(loadComponent(COMPONENT_ABS), { frameUrl: '/profile/a.png', framing: true })
+test('★卡里的相机起不来:回落占位,快门先要相机权限(不开整屏系统相机),相册照常', () => {
+  const inst = instanceOf(loadComponent(COMPONENT_ABS), { frameUrl: '/profile/a.png', liveCam: true })
   inst.triggerEvent = (name, detail) => { inst.emitted = { name, detail } }
-  const wx = fakeWx()
+  const asked = []
+  const wx = fakeWx({ authorize: (o) => { asked.push(o.scope); o.fail({ errMsg: 'authorize:fail auth deny' }) }, showModal() {} })
   try {
-    inst.onFrameError()
+    inst.onCamError()
     inst.onShoot()
   } finally {
     wx.restore()
   }
-  assert.equal(inst.data.framing, false, '镜头起不来还赖在取景层 = 这一张永远拍不了')
+  assert.equal(inst.data.liveCam, false, '镜头起不来还挂着相机 = 黑框')
   assert.equal(inst.data.camErr, undefined, '取景不可用是实例状态，不进 data(U4 零消费字段门禁)')
   assert.equal(inst._camErr, true, '要记住取景不可用，别下一次又撞一遍')
-  assert.deepEqual(wx.calls, ['chooseMedia'], '回落到系统选图，玩家才还有路可走:' + wx.calls)
-  assert.equal(inst.emitted.detail.tempFilePath, 'wxfile://picked.jpg')
-  assert.ok(String(wx.toasts[0] || '').length > 0, '回落要给玩家一句话:' + wx.toasts)
-
-  // 记性测试:回落过一次后再点快门，不许又去撞同一个坏镜头
-  // 2026-12-08 kitsB: 原型提交后 重拍 / 提交 压暗不可点(等页面上传);这里先模拟页面回了「没传上去」,再点快门
-  inst.setData({ sending: false })
-  const again = fakeWx()
-  try {
-    inst.onShoot()
-  } finally {
-    again.restore()
-  }
-  assert.deepEqual(again.calls, ['chooseMedia'], 'camErr 之后必须直接走系统选图:' + again.calls)
-  assert.equal(inst.data.framing, false)
+  assert.deepEqual(asked, ['scope.camera'])
+  assert.deepEqual(wx.calls, [], '不许回落到整屏系统相机:' + wx.calls)
+  const album = fakeWx()
+  try { inst.onPickAlbum() } finally { album.restore() }
+  assert.deepEqual(album.calls, ['chooseMedia'], '「从相册选」必须还在')
 })
 
-test('★轮廓图自己加载失败：只藏掉那条线，取景与快门照常', () => {
-  const inst = instanceOf(loadComponent(COMPONENT_ABS), { frameUrl: '/profile/a.png', framing: true })
+test('★轮廓图自己加载失败：只藏掉那条线，快门照常', () => {
+  const inst = instanceOf(loadComponent(COMPONENT_ABS), { frameUrl: '/profile/a.png', liveCam: true })
   inst.onOutlineError()
   assert.equal(inst.data.outlineFailed, true)
-  assert.equal(inst.data.framing, true, '一张轮廓图加载失败，不该把玩家踢出取景层')
   inst.triggerEvent = (name, detail) => { inst.emitted = { name, detail } }
   const wx = fakeWx()
   try {
-    inst.onFrameShutter()
     inst.onShoot()
+    inst.onShoot()
+    inst._clearSend()
   } finally {
     wx.restore()
   }
   assert.equal(inst.emitted.detail.tempFilePath, 'wxfile://framed.jpg', '藏线之后快门必须还能拍')
 })
 
-test('★过了 / 定局之后不再进取景层', () => {
-  // R11 g1 F3:定局只认服务端 passed(含保底放过 passed+flagged);只有 flagged 是降级后还要重拍
+test('★过了 / 定局之后快门不再拍', () => {
+  // R11 g1 F3:定局只认服务端 passed(含保底放过 passed+flagged)
   for (const flag of [{ passed: true }, { passed: true, flagged: true }]) {
-    const inst = instanceOf(loadComponent(COMPONENT_ABS), Object.assign({ frameUrl: '/profile/a.png' }, flag))
+    const inst = instanceOf(loadComponent(COMPONENT_ABS), Object.assign({ frameUrl: '/profile/a.png', liveCam: true }, flag))
     const wx = fakeWx()
     try {
       inst.onShoot()
     } finally {
       wx.restore()
     }
-    assert.equal(inst.data.framing, false, JSON.stringify(flag) + ' 之后还能进取景层 = 能继续交第二张')
-    assert.deepEqual(wx.calls, [])
+    assert.deepEqual(wx.calls, [], JSON.stringify(flag) + ' 之后还能拍 = 能继续交第二张')
   }
 })
 
 // ==================== ③ 渲染与接线（静态契约） ====================
 
-test('★取景层与 cy-play-stage 平级，camera 挂 binderror', () => {
+test('★轮廓浮在取景卡的实时画面上,camera 挂 binderror,没有整屏取景层', () => {
   const wxml = read(COMPONENT_WXML)
-  const stageClose = wxml.indexOf('</cy-play-stage>')
-  const overlay = wxml.indexOf('<view class="pcv"')
-  assert.ok(stageClose > 0 && overlay > stageClose,
-    '取景层必须排在台面之后（套在 cy-play-stage 里会被 overflow:hidden 与抖动关键帧压住同层渲染）')
-  assert.match(wxml, /<camera[^>]*binderror="onFrameError"/, 'camera 没挂 binderror —— 相机被拒就是静默黑屏')
-  assert.match(wxml, /<image[^>]*binderror="onOutlineError"/, '轮廓图没挂 binderror —— 加载失败就永远不画')
+  const card = wxml.slice(wxml.indexOf('class="pc__pop"'), wxml.indexOf('</cy-play-stage>'))
+  assert.match(card, /<camera[^>]*binderror="onCamError"/, 'camera 没挂 binderror —— 相机被拒就是静默黑屏')
+  assert.match(card, /<image wx:if="\{\{frameUrl && !outlineFailed && liveCam[^"]*\}\}" class="pc__outline" src="\{\{frameUrl\}\}"[^>]*binderror="onOutlineError"/, '轮廓要在取景卡里、挂 binderror')
+  assert.doesNotMatch(wxml, /class="pcv"/, '整屏取景层已退场')
+  assert.equal((wxml.match(/<camera\b/g) || []).length, 1, '一个组件只挂一台相机')
 })
 
 test('★分发器把 frame-url / frame-opacity 喂给组件', () => {
@@ -320,54 +299,19 @@ test('负控：去掉不透明度的夹紧，越界值必须能原样漏出去',
   }
 })
 
-test('负控：把取景分支的入口条件拆掉，「配了轮廓进取景层」必须红', () => {
-  const src = read(COMPONENT_REL)
-  /* 入口条件会随着新守卫加长(2026-09-22 加了 !this.data.inline),所以按**前缀**改写,
-     不写死整串 —— 写死的话加一个守卫就把负控弄哑了,而哑掉的负控不会报错。 */
-  const stripped = src.replace(/if \(this\.data\.frameUrl && [^)]*\) \{/, 'if (false) {')
-  assert.notEqual(stripped, src, '负控构造失败：取景分支的入口已经不是预期形状')
-  assert.equal(/if \(this\.data\.frameUrl/.test(stripped), false, '拆完之后还留着同一个入口 —— 上一条断言没真砍')
+test('负控：把轮廓的挂载条件拆掉，「轮廓浮在取景卡里」必须红', () => {
+  const src = read(COMPONENT_WXML)
+  const stripped = src.replace(/<image wx:if="\{\{frameUrl && [^"]*\}\}" class="pc__outline"/, '<image wx:if="{{false}}" class="pc__outline"')
+  assert.notEqual(stripped, src, '负控构造失败：轮廓的挂载条件已经不是预期形状')
+  assert.equal(/wx:if="\{\{frameUrl && /.test(stripped), false, '拆完之后还留着同一个入口 —— 上一条断言没真砍')
 })
 
-/* ===== code review 追加的三条(2026-09-22)=====
- * 都是「看着接上了、实际会坑玩家」的那一类,单测不写就只能等真机撞。 */
-
-test('★内嵌呈现下不进取景层 —— 故事流段落会把 fixed 的取景器圈进 190rpx 里', () => {
-  // .chfull__para 恒带 transform:scale() 与 filter:blur(),非 none 就是 fixed 后代的包含块;
-  // photoCheck 不在 PRESENT_FULLSCREEN_ONLY 里,作者确实配得出 present:'inline'。
-  const inst = instanceOf(loadComponent(COMPONENT_ABS), { frameUrl: '/profile/a.png', inline: true })
-  inst.triggerEvent = (name, detail) => { inst.emitted = { name, detail } }
-  const wx = fakeWx()
-  try {
-    inst.onShoot()
-  } finally {
-    wx.restore()
-  }
-  assert.equal(inst.data.framing, false, '内嵌下进了取景层 —— 真机上它会被圈进段落里还跟着糊')
-  assert.deepEqual(wx.calls, ['chooseMedia'], '内嵌下必须回落选图，玩法照常能完成')
+test('★内嵌也只有取景层:分发器给拍照审核恒传 inline=false(故事流里拍照站只是一行链接)', () => {
+  assert.match(read(DISPATCH_REL), /cy-playkit-photocheck wx:elif="\{\{kit\.type === 'photocheck'\}\}"[\s\S]*?inline="\{\{false\}\}"/)
 })
 
-test('★分发器把 inline 传给拍照审核 —— 不传的话上面那条判据永远是 false', () => {
-  assert.match(read(DISPATCH_REL), /cy-playkit-photocheck[\s\S]*?inline="\{\{inline\}\}"/,
-    'playkit/index.wxml 没把 inline 传下去，组件里那个判据就是死的')
-})
-
-test('★快门在途点「退出取景」不生效 —— 否则照片照样提交、白吃一次机会', () => {
-  // takePhoto 已经发出去了,回调必到;这时候放人走 = 玩家以为取消了,服务端 tries 却 +1
-  const inst = instanceOf(loadComponent(COMPONENT_ABS), { frameUrl: '/profile/a.png', framing: true, busy: true })
-  inst.onFrameCancel()
-  assert.equal(inst.data.framing, true, 'busy 时不许退出取景')
-  assert.equal(inst.data.busy, true, 'busy 不该被顺手清掉 —— 清了下一次快门会重入')
-  // 不 busy 时照常能退
-  const idle = instanceOf(loadComponent(COMPONENT_ABS), { frameUrl: '/profile/a.png', framing: true, busy: false })
-  idle.onFrameCancel()
-  assert.equal(idle.data.framing, false, '不 busy 时必须退得掉，否则玩家被关在取景器里')
-})
-
-test('★快门连着失败两次就回落选图 —— binderror 不响的那些机型只能靠这条', () => {
-  // 相机被别的应用占着 / takePhoto 机型不兼容:camera 起得来,binderror 不触发,
-  // onFrameError 那条回落路永远够不着。没有这条的话这一段只能弃玩。
-  const inst = instanceOf(loadComponent(COMPONENT_ABS), { frameUrl: '/profile/a.png', framing: true })
+test('★快门连着失败两次就收掉相机、留相册 —— binderror 不响的那些机型只能靠这条', () => {
+  const inst = instanceOf(loadComponent(COMPONENT_ABS), { frameUrl: '/profile/a.png', liveCam: true })
   inst.triggerEvent = (name, detail) => { inst.emitted = { name, detail } }
   const wx = fakeWx({
     createCameraContext: () => ({
@@ -376,12 +320,13 @@ test('★快门连着失败两次就回落选图 —— binderror 不响的那�
   })
   const wxCalls = wx.calls
   try {
-    inst.onFrameShutter()
-    assert.deepEqual(wx.calls, ['takePhoto'], '第一次失败先让玩家再按一次，不该立刻放弃取景')
-    inst.onFrameShutter()
+    inst.onShoot()
+    assert.deepEqual(wx.calls, ['takePhoto'], '第一次失败先让玩家再按一次')
+    inst.onShoot()
   } finally {
     wx.restore()
   }
-  assert.ok(wx.calls.includes('chooseMedia'), '连着两次拍不上仍不回落，玩家被卡在取景器里')
-  assert.equal(inst.data.framing, false, '回落后必须退出取景层')
+  assert.equal(inst.data.liveCam, false, '连着两次拍不上仍挂着相机，玩家被卡在取景卡里')
+  assert.ok(!wx.calls.includes('chooseMedia'), '不回落到整屏系统相机')
+  assert.ok(String(wx.toasts[0] || '').length > 0, '要给玩家一句话(去相册选)')
 })

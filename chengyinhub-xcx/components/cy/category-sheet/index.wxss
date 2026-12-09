@@ -1,5 +1,7 @@
 /* cy-category-sheet · 半屏分类清单(参考图1:设置/勾选类清单弹窗)。走 token,双主题自适配。 */
 :host { display: block; }
+/* cy-press-release: 松手回弹,见 press-release-coverage-contract */
+.cs-li:not(.cy-pressed) { transition: var(--cy-tr-release); }
 
 .cs-list {
   padding: var(--cy-space-2) 0 0;

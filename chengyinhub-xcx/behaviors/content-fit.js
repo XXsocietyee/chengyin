@@ -38,6 +38,8 @@ const contentFit = define({
     /** 内容马上要换。先让 cy-pane 落到起点(同一帧里新内容出现时已在起点),再让视图层开始盯高度。 */
     contentWillChange(dir) {
       if (!this.data._render || this.data._closing) return false
+      // 分页弹层(cy-sheet pages>1):高度由分页自己跟着进度走,页签只改 page,这里不再另起一次
+      if (this.data.pages > 1) return false
       const d = dir > 0 ? 1 : (dir < 0 ? -1 : 0)
       const panes = this._fitPanes || []
       panes.forEach((pane) => { if (pane && typeof pane.play === 'function') pane.play(d) })
@@ -64,12 +66,18 @@ const contentFit = define({
 
 /** 弹层一侧的 relations(Behavior 里声明 relations 的支持度不一,由组件定义直接展开)。 */
 function popupRelations() {
+  // _noteSwitch:cy-sheet 用来判断「这是带切换的弹窗」(默认悬浮卡);cy-modal 没有它
+  const note = (vm, d) => { if (typeof vm._noteSwitch === 'function') vm._noteSwitch(d) }
   return {
-    '../tabs/index': { type: 'descendant' },
+    '../tabs/index': {
+      type: 'descendant',
+      linked() { note(this, 1) },
+      unlinked() { note(this, -1) },
+    },
     '../pane/index': {
       type: 'descendant',
-      linked(target) { this._linkFitPane(target) },
-      unlinked(target) { this._unlinkFitPane(target) },
+      linked(target) { this._linkFitPane(target); note(this, 1) },
+      unlinked(target) { this._unlinkFitPane(target); note(this, -1) },
     },
   }
 }

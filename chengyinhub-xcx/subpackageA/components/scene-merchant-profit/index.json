@@ -7,7 +7,7 @@
     "cy-badge": "/components/cy/badge/index",
     "cy-btn": "/components/cy/btn/index",
     "cy-icon": "/components/cy/icon/index",
-    "cy-stat-card": "/components/cy/stat-card/index",
+    "cy-stat-card": "../../shared/components/cy/stat-card/index",
     "cy-funds-stages": "/components/cy/funds-stages/index"
   },
   "styleIsolation": "isolated"

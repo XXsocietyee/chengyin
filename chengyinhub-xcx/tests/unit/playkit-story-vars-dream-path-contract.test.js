@@ -224,6 +224,6 @@ test('★wxml 里 dream 真有一条渲染分支,且 .chfull__para 是不带条�
   const fs = require('node:fs')
   const wxml = fs.readFileSync(path.resolve(__dirname, '../../pages/play/index.wxml'), 'utf8')
   assert.ok(wxml.includes("item.kind === 'dream'"), 'dream 块没有渲染分支，玩家会读到一个空白段')
-  const loop = wxml.match(/<view wx:for="\{\{chapterParas\}\}"[^>]*class="chfull__para\s[^"]*"/)
+  const loop = wxml.match(/<block wx:for="\{\{chapterParas\}\}" wx:key="i">(?:<view class="ch-route ch-route--flow"[\s\S]*?)?<view id="[^"]*" class="chfull__para\s[^"]*"/)   // proto/read-r7b:循环在 <block> 上,段落 view 仍不带条件
   assert.ok(loop, '.chfull__para 必须仍按 chapterParas 逐项铺 —— 条件包在外层会让下标对不上')
 })

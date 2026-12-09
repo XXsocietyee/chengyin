@@ -55,7 +55,7 @@ test('章节门:说明超长补省略号;章节印已去掉(2026-11-22 业主)',
   const long = '这是一段很长很长的说明文字它一直写一直写一直写一直写一直写一直写一直写一直写一直写一直写一直写完了吗'
   assert.equal(introLine(long), long.slice(0, 40) + '…')
   assert.equal(introLine('一句话。'), '一句话。')
-  const flip = read('pages/play/components/chapter-flip/index.js')
+  const flip = read('pages/playkit/components/chapter-flip/index.js')
   assert.match(flip, /this\._decode\(info, fromEnd \? RM\.READ_RISE_MS : RM\.READ_STAGGER_MS\)/)
   assert.doesNotMatch(flip, /_placeSeal|_buildSeal|SEAL/, '章节印整个去掉')
 })
@@ -74,7 +74,7 @@ test('浅色纸面:退出叉、打字、答对回执条读外观墨色,暗色外
 test('拍照检查:新一次尝试与通过都清掉旧的上传失败', () => {
   const pc = read('pages/playkit/components/playkit-photocheck/index.js')
   assert.match(pc, /uploadFail: passed \? '' : this\.data\.uploadFail/)
-  assert.match(pc, /busy: false, framing: false, uploadFail: ''/)
+  assert.match(pc, /busy: false, uploadFail: ''/)   // camera-r7b:整屏取景层(framing)退场
   assert.match(read('pages/playkit/components/playkit-photocheck/index.wxml'), /uploadFail && !verdict && !passed/)
 })
 

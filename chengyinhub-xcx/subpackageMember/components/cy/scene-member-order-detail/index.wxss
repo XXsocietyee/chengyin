@@ -4,6 +4,8 @@
    2026-08-03 场景规范已覆盖旧页面的浅色登机牌例外:H10 属于玩家 scene-full,
    统一消费玩家深色语义,不在组件内另造 theme-light 桥。 */
 :host { display: block; }
+/* cy-press-release: 松手回弹,见 press-release-coverage-contract */
+.sec-btn.sec-danger:not(.cy-pressed) { transition: var(--cy-tr-release); }
 /* 类名刻意不含 detail —— orderinfo-load-state 的闸检查器用 \bdetail\b 匹配容器,
    叫 detail-cta-bar 会被当成第二个 .detail 容器,里面的按钮就被误判成漏在闸外。 */
 /* 2026-09-11 用户实拍指出:这颗按钮贴着屏幕左右边缘,和同页的卡片对不齐。

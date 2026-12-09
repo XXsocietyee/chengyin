@@ -41,3 +41,62 @@ test('截图 harness:阅读面等章首入场走完再拍,预览给一个玩家�
   const h = require('../../scripts/_shot_states.js')
   assert.deepEqual(h.STATE_STEPS.read.slice(4, 6), ['previewFix', 'settleRead'])
 })
+
+/** 极简 WXML 树:去注释,按引号感知地切标签(属性里的 > 不会截断),返回 { tag, attrs, children, parent }。 */
+function wxmlTree(src) {
+  const text = src.replace(/<!--[\s\S]*?-->/g, (c) => c.replace(/[^\n]/g, ' '))
+  const re = /<(\/?)([A-Za-z][\w-]*)((?:[^>"']|"[^"]*"|'[^']*')*?)(\/?)>/g
+  const root = { tag: '#root', attrs: '', children: [], parent: null }
+  let cur = root, m
+  while ((m = re.exec(text))) {
+    const [, close, tag, attrs, self] = m
+    if (close) {
+      // 严格:闭合标签必须正好关掉栈顶,错一层就红(微信编译器不做容错配对)
+      const line = text.slice(0, m.index).split('\n').length
+      assert.equal(cur.tag, tag, '第 ' + line + ' 行 </' + tag + '> 关的是 <' + cur.tag + '>')
+      cur = cur.parent
+    } else {
+      const node = { tag, attrs, children: [], parent: cur }
+      cur.children.push(node)
+      if (!self) cur = node
+    }
+  }
+  assert.equal(cur, root, 'WXML 标签不配对')
+  return root
+}
+const walk = (n, f) => { f(n); n.children.forEach((c) => walk(c, f)) }
+
+test('r7b:WXML 严格解析——整页标签逐个配对;路线块是 chapterParas 循环 <block> 的第一个子节点、在不带条件的段落 view 之前,只看 item.routeBefore', () => {
+  const root = wxmlTree(read('pages/play/index.wxml'))
+  let route = null
+  walk(root, (n) => { if (/class="ch-route ch-route--flow"/.test(n.attrs)) route = n })
+  assert.ok(route, '有在流里的路线块')
+  const loop = route.parent
+  assert.equal(loop.tag, 'block')
+  assert.match(loop.attrs, /wx:for="\{\{chapterParas\}\}"/)
+  assert.equal(loop.children.indexOf(route), 0, '循环体里路线块排第一')
+  const para = loop.children[1]
+  assert.equal(para.tag, 'view')
+  assert.match(para.attrs, /class="chfull__para /)
+  assert.doesNotMatch(para.attrs, /wx:(if|elif|else)\b/, '段落 view 不带条件,一项一个')
+  assert.equal(loop.children.length, 2)
+  assert.match(route.attrs, /wx:if="\{\{item\.routeBefore\}\}"/)
+  let row = null
+  walk(route, (n) => { if (/wx:for="\{\{item\.route\.stops\}\}"/.test(n.attrs)) row = n })
+  assert.ok(row, '站点行按 item.route.stops 铺')
+})
+
+test('r7b:严格解析器自身——错配的闭合标签会红', () => {
+  assert.throws(() => wxmlTree('<view><block><text>a</view></block>'), /关的是/)
+  assert.doesNotThrow(() => wxmlTree('<view wx:if="{{a > b}}"><text>x</text><image src="a" /></view>'))
+})
+
+test('r7b:路线挂到第一段的下一项(routeBefore),_flowSync 刷新路线时一起改这一项', () => {
+  const flow = require('../../pages/play/utils/flow-walk.js')
+  const route = { minutes: 4, stops: [{ id: 1 }, { id: 2 }] }
+  const paras = flow.placeRoute([{ kind: 'text', routeAfter: true }, { kind: 'text' }, { kind: 'text' }], route)
+  assert.deepEqual(paras.map((p) => !!p.routeBefore), [false, true, false])
+  assert.equal(paras[1].route, route)
+  assert.match(read('pages/play/index.js'), /chapterParas: flowWalk\.placeRoute\(this\._castParas\(items\)/)
+  assert.match(read('pages/play/utils/flow-walk.js'), /findIndex\(\(p\) => p && p\.routeBefore\)[\s\S]{0,120}patch\['chapterParas\[' \+ k \+ '\]\.route'\] = patch\.chapterRoute/)
+})

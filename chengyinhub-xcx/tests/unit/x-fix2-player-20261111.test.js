@@ -103,7 +103,7 @@ test('P-8 地点卡大字「开放」只放时段,说明文字不挤进数字位
 })
 
 test('L-3 章节号字形取样失败时退回内置点阵数字(章节印 2026-11-22 已去掉)', () => {
-  const src = read('pages/play/components/chapter-flip/index.js')
+  const src = read('pages/playkit/components/chapter-flip/index.js')
   const block = src.match(/const DIGITS = [\s\S]*?\nfunction digitPoints[\s\S]*?\n}\n/)[0]
   const digitPoints = new Function(block + '; return digitPoints;')()
   const pts = digitPoints('01', 330, 260, 11)

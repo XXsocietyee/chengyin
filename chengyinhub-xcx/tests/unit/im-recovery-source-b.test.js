@@ -265,7 +265,7 @@ test('stale receipt callbacks cannot release a newer same-key flight after sessi
       h.page._deleted = false;
     }
     if (boundary === 'unload') { h.page.onUnload(); h.page._disposed = false; h.page._viewEpoch = 1; }
-    const recovery = require('../../utils/im-send-recovery.js');
+    const recovery = require('../../subpackageB/shared/utils/im-send-recovery.js');
     recovery.begin(h.page.data.myId, 26, failedBubble.clientMessageId);
     h.page.setData({ msgs: [{ ...failedBubble, senderId: h.page.data.myId }], sending: false });
     click();

@@ -10,7 +10,7 @@ const session = require('../../../utils/session/login-reload.js')
 const { isBizOk } = require('../../../utils/response-shape.js')
 const mv = require('../../utils/market-view.js')
 const { WORDS } = require('../../utils/platform-pass.js')
-const pu = require('../../../utils/commerce/pass-unlock-view.js')
+const pu = require('../../shared/utils/commerce/pass-unlock-view.js')
 const { readReducedMotion } = require('../../../utils/motion-preference.js')
 
 function newRequestId() {

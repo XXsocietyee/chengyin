@@ -52,7 +52,7 @@ test('S5 视差:0.5×、只在 0..limit,负值(回弹)与减少动态效果不�
 })
 
 test('S2/S3/S4/S9 环境细节:帧计划合法,星尘不透明度 ≤10%,减少动态效果不起', () => {
-  const amb = require('../../pages/play/components/chapter-flip/ambient.js')
+  const amb = require('../../pages/playkit/components/chapter-flip/ambient.js')
   assert.equal(amb.SPARKLES >= 6 && amb.SPARKLES <= 10, true); assert.equal(amb.SPARK_MAX_OPACITY <= 0.1, true)
   for (let i = 0; i < amb.SPARKLES; i++) assert.ok(amb.sparkFrames(i).every((f) => f.opacity <= 0.1))
   const up = amb.haloFrames(true); assert.deepEqual([up[0].opacity, up[1].opacity, up[1].scale[0]], [0.4, 1, 1.12])
@@ -70,7 +70,7 @@ test('不新增 @keyframes;S9 菜单行 30ms 错开;细节样式都在故事文�
   const wxss = read('pages/play/index.wxss')
   assert.match(wxss, /\.tools--corner \.drow:nth-child\(2\) \{ animation-delay: 30ms; \}/)
   assert.ok(wxss.indexOf('细节打磨 2026-11-12 · S9') < wxss.indexOf('/* ===== 故事文字动效'))
-  for (const f of ['pages/play/components/chapter-flip/index.wxss', 'pages/play/play-stage.wxss', 'subpackageMember/signup/index.wxss', 'pages/index/index.wxss', 'pages/merchant/index/index.wxss']) {
+  for (const f of ['pages/playkit/components/chapter-flip/index.wxss', 'pages/play/play-stage.wxss', 'subpackageMember/signup/index.wxss', 'pages/index/index.wxss', 'pages/merchant/index/index.wxss']) {
     const tail = read(f).split('细节打磨')[1] || ''
     assert.ok(!/@keyframes/.test(tail), f + ' 不新增 @keyframes')
   }

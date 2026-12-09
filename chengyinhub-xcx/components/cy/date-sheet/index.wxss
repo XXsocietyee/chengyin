@@ -1,5 +1,7 @@
 @import "../../../style/reduced-motion.wxss";
 :host { display: block; --cy-btn-font-size: var(--cy-type-button); }
+/* cy-press-release: 松手回弹,见 press-release-coverage-contract */
+.ds-close:not(.cy-pressed) { transition: var(--cy-tr-release); }
 
 /* 根:全屏定位层 = 遮罩 + 贴底面板。2026-08-25 之前这里只有面板本身,
    上半屏没有任何遮挡,选时间时能点穿到背后的页面。 */

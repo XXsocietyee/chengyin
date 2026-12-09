@@ -4,7 +4,7 @@ const test = require('node:test')
 const assert = require('node:assert/strict')
 const fs = require('node:fs')
 const path = require('node:path')
-const css = fs.readFileSync(path.resolve(__dirname, '../../pages/play/components/chapter-flip/index.wxss'), 'utf8')
+const css = fs.readFileSync(path.resolve(__dirname, '../../pages/playkit/components/chapter-flip/index.wxss'), 'utf8')
 const rules = (sel) => css.split('\n').filter((l) => l.startsWith(sel + ' {'))
 
 test('D2:文案区在标志下方留 64rpx 以上间隙,左右取页面边距铺满', () => {

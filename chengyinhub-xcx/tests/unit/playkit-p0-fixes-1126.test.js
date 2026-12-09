@@ -289,10 +289,10 @@ test('(e) 小屏底钮防遮挡(.g-col) + photoCheck 取景层避让微信胶囊
 
   const pcWxml = read('pages/playkit/components/playkit-photocheck/index.wxml');
   const pcWxss = read('pages/playkit/components/playkit-photocheck/index.wxss');
-  assert.match(pcWxml, /<view class="pcv" wx:if="\{\{framing\}\}" style="--pcv-top:\{\{viewfinderTop\}\}px">/);
-  assert.match(pcWxss, /\.pcv__cancel \{[^}]*top: var\(--pcv-top, 96px\);[^}]*min-height: 88rpx;/);
-  assert.match(pcWxss, /\.pcv__tip \{[^}]*top: calc\(var\(--pcv-top, 96px\) \+ 104rpx\);/);
-  assert.match(pcWxss, /\.pcv__shutter \{[^}]*bottom: calc\(env\(safe-area-inset-bottom\) \+ var\(--cy-space-5\) \* 2\);/);
+  // camera-r7b:整屏取景层(.pcv)退场;避让胶囊的是上半屏取景卡(--pc-top = 胶囊底 + 8px)
+  assert.match(pcWxml, /style="--pc-top:\{\{viewfinderTop\}\}px"/);
+  assert.match(pcWxss, /\.pc__pop \{[^}]*top: calc\(var\(--pc-top, 96px\) \+ 4rpx\);/);
+  assert.doesNotMatch(pcWxml, /class="pcv"/);
 
   const vm = mount('pages/playkit/components/playkit-photocheck/index.js', {}, {
     getMenuButtonBoundingClientRect: () => ({ top: 48, bottom: 80, height: 32 }),

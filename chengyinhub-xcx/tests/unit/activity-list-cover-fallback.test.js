@@ -79,7 +79,7 @@ function runDecorate(activity) {
   // _coverStyle 这条链路,这里只要不炸即可。officialChannel 走真模块(缺口字段由 F21 契约钉)。
   const fn = new Function('e', 'activityStatusMeta', 'timeText', 'officialChannel', body + '\nreturn e;')
   return fn(activity, () => ({ text: '', variant: '', live: false }), () => '',
-    require('../../utils/merchant-official-channel.js'))
+    require('../../pages/merchant/shared/utils/merchant-official-channel.js'))
 }
 
 test('生产者:无封面时 _coverStyle 必须为空,兜底才可能被触发', () => {
@@ -106,6 +106,6 @@ test('负控:生产者改成「无封面也给个默认样式」时必须判红(
   const body = m[0].replace(/^_decorate\(e\)\s*\{/, '').replace(/\},$/, '')
   const fn = new Function('e', 'activityStatusMeta', 'timeText', 'officialChannel', body + '\nreturn e;')
   const out = fn({ id: 1, title: 'x' }, () => ({ text: '', variant: '', live: false }), () => '',
-    require('../../utils/merchant-official-channel.js'))
+    require('../../pages/merchant/shared/utils/merchant-official-channel.js'))
   assert.throws(() => assert.equal(out._coverStyle, ''), assert.AssertionError)
 })

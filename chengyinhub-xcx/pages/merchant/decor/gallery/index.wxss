@@ -1,5 +1,8 @@
 @import '../../../../style/merchant-light.wxss';
 @import '../design.wxss';
+/* cy-press-release: 松手回弹,见 press-release-coverage-contract */
+.dg-add:not(.cy-pressed),
+.dg-delete:not(.cy-pressed) { transition: var(--cy-tr-release); }
 
 .dg-page { height: 100vh; display: flex; flex-direction: column; background: var(--cy-bg-page); }
 .dg-scroll { flex: 1; min-height: 0; }

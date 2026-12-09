@@ -569,8 +569,9 @@ module.exports = {
     // 2026-11-24 F09b L09-105:投诉进展读取改为成功/失败一处 settle 并显式给失败提示,原 silentError 登记由静态证明覆盖,出账 1 条(41 → 40)。
     // 2026-11-24 AUDIT-1122 F05 L05-026/038 业主默认项:漫游页三店徽章配置读取随弹窗删除,U5 登记出账,41 → 40,u5Silent digest 按 key 集重算。
     // 2026-11-24 F09b 第二次合 master:F09b 与 F05 业主默认项各出账一条取并集,u5Silent 40→39,digest 按 baselineKeyDigest 重算。
-    "u5Silent": 42,
+    "u5Silent": 44,
     "keyDigest": {
+      // 2026-12-09 主包瘦身:utils/marketing-consent-entry.js 下沉到各分包 shared/,U5 登记点 key 换成 pages/topic/shared 那份,并为活动 / 会员两份副本各登记一条(同一调用、同一理由),u5Silent 42 → 44(冻结上限 44 内),digest 按 baselineKeyDigest 重算。
       // 2026-09-24 卡包底图:play/index.js data 里加 topicCover 一行,u5Silent 那条已完成里程碑读取 5444→5445,
       //   新旧行内容一致、理由一字未改,u5Silent digest 按同算法显式重算(旧值复算吻合)。
       // 2026-09-23 ComputerUse 走查修复批:条数不变(u1Variable/u4Dynamic/u5Silent),13 条只是行号下移
@@ -1299,7 +1300,7 @@ module.exports = {
 // 2026-11-11 f-play2 合入 f-money3,再合 launch(qx-final3 + f-pages):三侧行号位移取并集,u4Dynamic / u5Silent digest 按合并树实算。
 // 2026-11-11 f-play2 合入 f-money3:pricing/index.js:188(f-money3 侧位移)与 play/index.js:8895(f-play 侧位移)合并,key 集合按合并树实算 digest。
 // 2026-11-11 qx-final3 合入 f-pages 后合并树:f-play(play/index.js)与 f-pages(roam/index.js、cy/profile/index.js)两侧行号位移合并,条数与理由不变,digest 按同一算法重算。
-"7131c7f117d07e044fd11467474a61755b68ef9150b91e5f43399291f8afda47"
+"4ce378771fc063fe25f07635f0d5fe4d7cdb4f22daa1e75d516ddf98c2a0d81b"
 
     }
   },
@@ -1549,7 +1550,9 @@ module.exports = {
   // (本支) "chengyinhub-xcx/pages/roam/index.js:2128": "拉附近还在走的人,45 s 一次:拉不到就保留上一批不清空(见调用点注释),地图上没人是常态不是错误;这一层报错会把「附近本来就没人」说成「出问题了」;owner=小程序,复核=2026-09-30",
   // (本支) "chengyinhub-xcx/pages/merchant/customer/index.js:1013": "触达历史是页面区块的 stale 刷新:2026-08-26 起有旧记录时刷新失败静默降级,旧列表留在屏上、重试靠下拉,首屏无数据时仍由整页 cy-error 兜底;owner=小程序,复核=2026-09-30",
   // (本支) "chengyinhub-xcx/pages/topic/merchantinfo/merchantinfo.js:2396": "/api/topic/info-to-user 在这里只用来给「更多 → 开放报名」那一行读章节的 recruitEnabled:读不到就是那一行不带「开/关」标签,抽屉本身照常能用。为这个弹全局 toast 会让主办方以为整个抽屉出错了;owner=小程序,复核=2026-09-30",
-    "chengyinhub-xcx/utils/marketing-consent-entry.js#site:5526a4f4984f71f8d47194944da6f113730d5392e3797e88a01eaef12576cf0a:1": "支付成功面板/订单详情上取商家营销同意状态(GET /api/merchant/crm/marketing-consents)是非必要附属请求:失败只隐藏可选的同意勾选行(fail-closed),主流程(面板自愈跳转、订单详情)不受影响;支付刚成功就弹通道默认「网络错误」会让玩家以为没付成功(2026-09-17 总控裁定,release-0917 第三阶段 C);保存同意(POST)仍不静默;owner=小程序,复核=2026-12-31",
+    "chengyinhub-xcx/pages/topic/shared/utils/marketing-consent-entry.js#site:5526a4f4984f71f8d47194944da6f113730d5392e3797e88a01eaef12576cf0a:1": "支付成功面板/订单详情上取商家营销同意状态(GET /api/merchant/crm/marketing-consents)是非必要附属请求:失败只隐藏可选的同意勾选行(fail-closed),主流程(面板自愈跳转、订单详情)不受影响;支付刚成功就弹通道默认「网络错误」会让玩家以为没付成功(2026-09-17 总控裁定,release-0917 第三阶段 C);保存同意(POST)仍不静默;owner=小程序,复核=2026-12-31",
+    "chengyinhub-xcx/pages/activity/shared/utils/marketing-consent-entry.js#site:5526a4f4984f71f8d47194944da6f113730d5392e3797e88a01eaef12576cf0a:1": "支付成功面板/订单详情上取商家营销同意状态(GET /api/merchant/crm/marketing-consents)是非必要附属请求:失败只隐藏可选的同意勾选行(fail-closed),主流程(面板自愈跳转、订单详情)不受影响;支付刚成功就弹通道默认「网络错误」会让玩家以为没付成功(2026-09-17 总控裁定,release-0917 第三阶段 C);保存同意(POST)仍不静默;owner=小程序,复核=2026-12-31",
+    "chengyinhub-xcx/subpackageMember/shared/utils/marketing-consent-entry.js#site:5526a4f4984f71f8d47194944da6f113730d5392e3797e88a01eaef12576cf0a:1": "支付成功面板/订单详情上取商家营销同意状态(GET /api/merchant/crm/marketing-consents)是非必要附属请求:失败只隐藏可选的同意勾选行(fail-closed),主流程(面板自愈跳转、订单详情)不受影响;支付刚成功就弹通道默认「网络错误」会让玩家以为没付成功(2026-09-17 总控裁定,release-0917 第三阶段 C);保存同意(POST)仍不静默;owner=小程序,复核=2026-12-31",
     "chengyinhub-xcx/utils/roam-share-snapshot.js#site:3edb67752c70717cd212cc44eaf5637e1417d6ec3fe1d9c68e2bc3dd82024e5b:1": "接收方读取朋友分享的足迹快照(匿名 GET,单独字面量供 GET 权限矩阵核对):服务端明确没有落整页「这条足迹已不再公开」空态,断网/网关落整页错误态带重试;通道自动 toast 会与整页状态重复;owner=小程序,复核=2026-12-31",
     "chengyinhub-xcx/utils/roam-share-snapshot.js#site:936b0c603d92a5fe943e4aae186df55791f1b8aed8ece6941166b6fc8da537b1:1": "足迹分享快照三路请求(发布/作废/接收方读取)都有专用可见反馈:发布失败在分享面板写明「足迹链接没生成」并给重试,作废失败由清空确认后的精确 toast 说明「链接暂未失效」,接收方读取失败按 gone/error 落整页空态或重试;通道自动 toast 会把同一件事报两遍;owner=小程序,复核=2026-12-31",
       "chengyinhub-xcx/pages/roam/index.js#site:59817c1b1eacb4a952fa77857afd04a3305b6b7c17f0b2fa9f52bf5f47e43c83:1": "上报自己位置的心跳,30 s 一次:掉一次就是这一格没报上去,下一次覆盖它;弹错等于每走两步弹一个框,而且用户对此无事可做 —— 真失效(服务端 5 分钟收不到)的表现是自己从别人地图上消失,不是这里报错;owner=小程序,复核=2026-09-30",

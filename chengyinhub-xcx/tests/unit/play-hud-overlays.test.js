@@ -111,6 +111,11 @@ test('游玩页模板:两张全屏层挂在游玩页上,菜单第一行是联系
   for (const word of ['我的角色', '本局用时', '当前得分', '同行者榜', '本次到达未记录', '暂列']) assert.ok(wxml.includes(word), word);
   // proto/sheetsA-r7:角色卡改成原型 charCard 居中弹窗「我的状态」(proto-pop,按外观换皮),不再是全屏层
   assert.match(overlaysWxml, /<proto-pop show="\{\{charOv\.show\}\}" look="\{\{lookClass\}\}" kicker="我的状态"/);
+  // 业主 DevTools 复核(#156 后):卡要整张在屏内 —— 内容区封顶在「屏高 - 顶栏 - 卡头与按钮」,多出的在卡里滚;条色只上图标和条,字仍是墨色
+  assert.match(overlaysWxml, /class="ccp" style="max-height:calc\(100vh - \{\{chrome\.contentTop \|\| 100\}\}px - 440rpx\)"/);
+  const ovWxss = fs.readFileSync(path.join(dir, 'play-overlays.wxss'), 'utf8');
+  assert.match(ovWxss, /\.ccp\{[^}]*overflow-y:auto/);
+  assert.doesNotMatch(ovWxss, /\.ccp__row--(hp|sta|luck)\{color/, '整行不上色');
   assert.match(overlaysWxml, /aria-label="本局成绩"/);
   assert.match(overlaysWxml, />申诉<\/text>/);
   assert.doesNotMatch(wxml + overlaysWxml, /参与详情/);

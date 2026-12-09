@@ -14,6 +14,8 @@
  * 减动效:不停留,直接 then()。页面离开(onUnload / detached)时调 cancel(),定时器不再回调。
  */
 const { readReducedMotion } = require('./motion-preference.js')
+// 2026-12-05 弹簧原型:按钮亮勾那一下给一次轻触感(只经 motion.haptic,light;减动效分支不进 done,也不震)
+const { haptic } = require('./motion.js')
 
 // 勾的弹出(--cy-motion-slow 350)+ 脉冲圈散开(--cy-motion-celebrate 600)看完再换,略多一拍
 const HOLD_MS = 720
@@ -45,6 +47,7 @@ function settle(vm, key, then, opts) {
   }
   patch[key] = true
   vm.setData(patch)
+  haptic({ type: 'light', reducedMotion: false })
   vm._morphTimer = setTimeout(() => {
     vm._morphTimer = null
     // 先写页面的成功状态(圆还收着、文字透明,换字看不见),再撤 done —— 药丸带着新文字长回来
