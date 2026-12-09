@@ -3,6 +3,7 @@
      不做按住计时 —— 计时只认麦克风读数,按没按住不进判定。
      2026-12-08 kitsB:结果照原型 gameApi —— 喊满了 = 点阵勾 + 「够响！」+「继续」(内嵌 750ms 后收成 眉标 + 「喊满 N 秒」+ 结果行,原型 .gk-won)。
      台面不再盖判定屏(self-result);「继续」不绑事件:点击冒泡到台面 / 故事流,走原来「点一下继续」那条路。 -->
+<wxs module="press" src="../../utils/wxs/press.wxs" />
 <wxs module="q">
 module.exports = {
   p: function (left, total) {
@@ -32,7 +33,7 @@ module.exports = {
 
     <view wx:if="{{!skipped}}" class="sh__hold" bindtap="onStart"
           aria-role="button" aria-label="{{running ? '还差 ' + left + ' 秒' : '开始喊一嗓子'}}"
-          hover-class="sh__hold--press" hover-stay-time="80">
+          bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-rm="{{reducedMotion ? 1 : 0}}" data-sx=".893" data-sy=".864" hover-class="sh__hold--press" hover-stay-time="80">
       <!-- 没喊时不画两半扇面:两块半盘的接缝在空盘上会露成一道竖线(r7 评审),原型是一整颗实心圆钮 -->
       <block wx:if="{{running && q.p(left, seconds) > 0}}">
       <view class="sh__half sh__half--r" aria-hidden="true"><view class="sh__fill" style="transform:rotate({{q.r(q.p(left, seconds))}}deg)"></view></view>
@@ -57,7 +58,7 @@ module.exports = {
       <view class="sh__res pk-in {{won ? 'sh__res--won' : ''}}" aria-live="polite">
         <cy-gk-mark class="sh__res-m" ok="{{res.ok}}" size="big" />
         <view class="sh__res-t">{{res.t}}</view>
-        <view wx:if="{{res.ok}}" class="g-btn" aria-role="button" aria-label="继续" hover-class="g-btn--press" hover-stay-time="80">继续</view>
+        <view wx:if="{{res.ok}}" class="g-btn" aria-role="button" aria-label="继续" bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-rm="{{reducedMotion ? 1 : 0}}" data-big="1" hover-class="g-btn--press" hover-stay-time="80">继续</view>
       </view>
     </view>
   </view>

@@ -7,6 +7,7 @@
      2026-12-08 kitsB:故事流里那一份(inline)是原型 .gk--inline 的一张卡 —— 卡框 / 右上角种类角标 / 判定圈由台面画(card-type + card-inline),
      这里只补卡里的眉标「D20 三档难度」(原型 KIT_LABEL.check);结算后收成 眉标 + 「D20 n」+ 勾 + 一句 +「继续」(原型 api.ok + gk-won)。
      卡里的主按钮是原型 .sbtn2.pri(共用 .g-btn.gk-btn);页面底部那份整屏检定照旧用 .g-btn(没有外观的老主题里 --gk-hi 落到皮肤强调色,不拿它当主按钮色)。 -->
+<wxs module="press" src="../../utils/wxs/press.wxs" />
 <cy-play-stage id="cy-play-stage" skin="qadark" show="{{show}}" back-label="退出" card-type="journeycheck" card-inline="{{inline}}" bind:back="onClose">
   <view class="jc g-col {{inline ? 'jc--card' : ''}} {{won ? 'jc--won' : ''}} {{flash ? 'jc--flash' : ''}} {{reducedMotion ? 'pk--reduced' : ''}} {{_motionReset ? 'pk--reset' : ''}} {{land ? 'jc--land' : ''}}">
     <view class="jc__k" wx:if="{{inline}}">D20 三档难度</view>
@@ -100,7 +101,7 @@
 
   <!-- 底部动作:题面「按住摇骰」;失败还有幸运「重掷 / 接受结果」;其余停一拍自动结算;结算屏「继续」。失败也推进,没有锁死的态 -->
   <view class="jc__hint jc__hint--foot" wx:if="{{disabledReason}}">{{disabledReason}}</view>
-  <view class="g-btn" wx:if="{{unknown}}" bindtap="onRecover" aria-role="button" aria-label="查询原检定结果" hover-class="g-btn--press" hover-stay-time="80">查询原检定结果</view>
+  <view class="g-btn" wx:if="{{unknown}}" bindtap="onRecover" aria-role="button" aria-label="查询原检定结果" bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-rm="{{reducedMotion ? 1 : 0}}" data-big="1" hover-class="g-btn--press" hover-stay-time="80">查询原检定结果</view>
   <view class="g-btn jc__roll {{inline ? 'gk-btn jc__btn--card' : ''}} {{loading || rolling ? 'g-btn--disabled' : ''}} pe pe--up" wx:elif="{{!receipt && (!r5 || rollVisible)}}"
         bindtouchstart="onHoldStart" bindtouchend="onHoldEnd" bindtouchcancel="onHoldEnd" bindtap="onRoll"
         aria-role="button" aria-label="掷骰：按住蓄力后松手，或直接轻点" hover-class="g-btn--press" hover-stay-time="80">
@@ -109,12 +110,12 @@
   </view>
   <view class="jc__acts {{inline ? 'jc__btn--card' : ''}}" wx:elif="{{receipt && !receipt.settled && !receipt.pending && settleVisible && landed && !rerolling && !settling}}">
     <view class="jc__act jc__act--ghost" wx:if="{{rerollVisible}}" bindtap="onReroll"
-          aria-role="button" aria-label="用 1 点幸运值重掷" hover-class="g-btn--press" hover-stay-time="80">用 1 点幸运值重掷</view>
+          aria-role="button" aria-label="用 1 点幸运值重掷" bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-rm="{{reducedMotion ? 1 : 0}}" data-big="1" hover-class="g-btn--press" hover-stay-time="80">用 1 点幸运值重掷</view>
     <view class="jc__act jc__act-main {{loading ? 'g-btn--disabled' : ''}}" bindtap="onSettle"
-          aria-role="button" aria-label="接受结果" hover-class="g-btn--press" hover-stay-time="80">接受结果</view>
+          aria-role="button" aria-label="接受结果" bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-rm="{{reducedMotion ? 1 : 0}}" data-big="1" data-off="{{(loading) ? 1 : 0}}" hover-class="g-btn--press" hover-stay-time="80">接受结果</view>
   </view>
   <!-- 骰子还在落 / 停一拍自动结算:先不给按钮,免得点数没出来就被结算掉 -->
   <block wx:elif="{{receipt && !receipt.settled && (!landed || rerolling || settling)}}"></block>
   <view class="g-btn jc__go {{inline ? 'gk-btn jc__btn--res' : ''}}" wx:else bindtap="onClose"
-        aria-role="button" aria-label="收起检定" hover-class="g-btn--press" hover-stay-time="80">继续</view>
+        aria-role="button" aria-label="收起检定" bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-rm="{{reducedMotion ? 1 : 0}}" data-big="1" hover-class="g-btn--press" hover-stay-time="80">继续</view>
 </cy-play-stage>

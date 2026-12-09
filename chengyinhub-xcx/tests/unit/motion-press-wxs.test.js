@@ -53,3 +53,16 @@ test('弹球方向键 / 变色就点 / 倒计时 / 停表的按钮都挂上 pres
     assert.match(wxml, /bindtouchstart="\{\{press\.down\}\}" bindtouchend="\{\{press\.up\}\}" bindtouchcancel="\{\{press\.up\}\}"/, name);
   }
 });
+
+test('挑战 / 决定组:按钮挂弹簧;已有按住手势(罗盘转向、掷骰按住蓄力)的不重复绑 touch', () => {
+  const read = (n) => fs.readFileSync(path.join(ROOT, `pages/playkit/components/playkit-${n}/index.wxml`), 'utf8');
+  for (const n of ['steps', 'quiethold', 'compass', 'shout', 'typein', 'journey-check', 'coinflip', 'diceroll', 'scan', 'walk']) {
+    const w = read(n);
+    assert.match(w, /press\.down/, n);
+    for (const m of w.matchAll(/<view\b(?:[^>"]|"[^"]*")*>/g)) {
+      assert.ok((m[0].match(/\sbindtouchstart=/g) || []).length <= 1, n + ' 同一节点绑了两个 touchstart');
+    }
+    for (const m of w.matchAll(/data-off="([^"]*)"/g)) assert.doesNotMatch(m[1], /\.length/, n);
+  }
+  assert.match(read('shout'), /data-sx=".893" data-sy=".864"/, '喊一嗓子大圆钮 = 原型 .hold:active .96 × 小件 .93 / .9');
+});
