@@ -43,7 +43,7 @@ function mountFly(props) {
     createSelectorQuery() { return { select() { return { boundingClientRect() { return { exec() {} }; } }; } }; },
     triggerEvent() {},
   };
-  Object.assign(inst, def.methods); inst._autoplay = false; inst._streetMod = require('../../pages/playkit/utils/fly-street.js');
+  Object.assign(inst, def.methods); inst._autoplay = false; inst._sp = Promise.resolve(require('../../pages/playkit/utils/fly-street.js'));
   def.lifetimes.attached.call(inst);
   return inst;
 }

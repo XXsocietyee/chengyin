@@ -28,7 +28,7 @@ Component({
     noClouds: { type: Boolean, value: false },   // 外观「开场云层 · 关」(theme-look INTRO):不穿云
   },
   data: {
-    attr: '\u00a9 OpenStreetMap 贡献者', persp: '', ready: false, segs: [], pins: [], start: null, flag: null, plane: '', vars: '', cam: '', lvN: 0, pinState: [], flagOn: false, cardOn: false, cardOut: false, tear: '', rough: '', src: '', blackOff: false,
+    attr: '\u00a9 OpenStreetMap 贡献者', persp: '', ready: false, segs: [], pins: [], start: null, flag: null, plane: '', vars: '', cam: '', lvN: 0, pinState: [], flagOn: false, cardOn: false, cardOut: false, tear: '', rough: '',
     leg: false, legOn: false, etaM: 0, etaMin: 1, etaName: '', legKicker: '', legTitle: '', legAddr: '', legMinText: '', legMetersText: '', legGo: '', legNav: false,
   },
   observers: {
@@ -64,10 +64,9 @@ Component({
       const pins = pts.slice(1, -1).map((p, i) => ({ i, n: i + 1, x: +p.x.toFixed(1), y: +p.y.toFixed(1) }));
       const S0 = pts[0]; const SN = pts[pts.length - 1];
       // 底图:烘好的图优先;没有就按原型 VMPAL 现画街区(r7:开发者工具里飞越整屏黑)
-      const src = this.data.img;
-      if (!src) this._street();
+      if (!this.data.img) this._street();
       this.setData({
-        src, persp: '--glowa:' + alpha(this.data.glow, 0.65) + ';', segs, pins, pinState: pins.map(() => ''), start: { x: S0.x, y: S0.y }, flag: { x: SN.x, y: SN.y }, plane: 'width:' + Math.round(L.W) + 'px;height:' + Math.round(L.H) + 'px', ready: true,
+        src: this.data.img, persp: '--glowa:' + alpha(this.data.glow, 0.65) + ';', segs, pins, pinState: pins.map(() => ''), start: { x: S0.x, y: S0.y }, flag: { x: SN.x, y: SN.y }, plane: 'width:' + Math.round(L.W) + 'px;height:' + Math.round(L.H) + 'px', ready: true,
         leg, etaName: card.etaName || '', legKicker: card.kicker || '', legTitle: card.title || '', legAddr: card.addr || '',
         legMinText: (card.minutes || 1) + ' 分', legMetersText: '步行 · ' + (card.meters || 0) + ' 米', legGo: card.go || '开始', legNav: !!card.nav,
       }, () => {
@@ -96,9 +95,8 @@ Component({
     onImgErr() { this._imgFail = true; this._street(); this.onImgLoad(); },
     /** 现画街区(pages/playkit/utils/fly-street.js,按需异步载入,不占 pages/play 体积) */
     _street() {
-      const m = this._streetMod;
-      if (!m && !require.async) return;
-      return (m ? Promise.resolve(m) : require.async('../../../playkit/utils/fly-street.js')).then((x) => { this._streetMod = x; const s = x.bake(this._L, this.data.kind); if (s && (!this.data.img || this._imgFail)) this.setData({ src: s }); }).catch(() => {});
+      const p = this._sp || (require.async && (this._sp = require.async('../../../playkit/utils/fly-street.js')));
+      if (p) p.then((x) => { const s = x.bake(this._L, this.data.kind); if (s && (this._imgFail || !this.data.img)) this.setData({ src: s }); }).catch(() => {});
     },
     /** 一帧出错不能把整段飞越停在黑幕上:出错就撤黑幕、继续下一帧 */
     _safeRender(t) {
