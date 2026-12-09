@@ -11,7 +11,10 @@ Album photos now paint (−13 to −21 points in every look) and pricePair impro
 
 Heat maps: `shots/games-r6/<look>-default-<game>-start.heat.png` (proto / mini-program / diff).
 
-**Survival baseline note (mine, not a lane bug):** the Survival prototype reference shots show a scrolled stack of several game cards on another route (一猫三主·永嘉路), not the single centred card, so Survival percentages overstate the gap. I will recapture the Survival prototype shots; until then use Survival heat maps only for card styling, not position.
+**Survival update:** I recaptured all 35 Survival prototype shots with a 6 s settle wait, and the Survival heat maps in `shots/games-r6/` now use them. The median only moved from 39.1% to 37.2%, so the gap is real. Almost all of it is the page backdrop (see `survival-default-sort-start.heat.png`): the prototype's Survival play page is near-black with slow white dust specks, while the mini-program shows a slate-blue gradient with rain streaks. The cards themselves are close. The mini-program card also sits about 24 px higher than the prototype's (proto card top ≈ y 218 of 844).
+
+## theme
+1. **Survival play backdrop**: match the prototype's near-black page with sparse drifting dust (as in mp.html's survival look), and drop the slate-blue gradient and rain on the play page. Check every Survival heat map afterwards; the median should fall well below 30%.
 
 ## kitsB
 1. **qaShot**: the round 4 viewfinder (#133) is not the prototype. Match the prototype's full-screen camera:
