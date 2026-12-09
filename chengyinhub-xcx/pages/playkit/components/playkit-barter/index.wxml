@@ -49,7 +49,15 @@
           aria-role="button" aria-label="重来，背包回到开局"
           hover-class="bt__undo--press" hover-stay-time="80">重来</view>
 
-    <view class="bt__wrong" wx:if="{{v.wrongLine}}" aria-role="alert">{{v.wrongLine}}</view>
+    <!-- 原型 barter api.ok('换到了' + 目标) / api.bad:点阵 ✓ / ✗ + 一句,在卡里(2026-12-09 verdict 2:原来答对 / 答错和开局一模一样) -->
+    <view class="gres gres--ok" wx:if="{{passed}}" aria-role="status">
+      <cy-gk-mark class="gres__m" ok="{{true}}" size="big" seq="{{attempts}}" />
+      <view class="gres__t">换到了{{goalText}}</view>
+    </view>
+    <view class="gres gres--bad" wx:elif="{{attempts > 0 && (v.wrongLine || lastFeedback)}}" aria-role="alert">
+      <cy-gk-mark class="gres__m" ok="{{false}}" size="big" seq="{{attempts}}" />
+      <view class="gres__t">{{v.wrongLine || lastFeedback}}</view>
+    </view>
     <view class="pk-cd" wx:if="{{cooldownLeft > 0}}" aria-live="polite">
       <text class="pk-cd__t">线索核对冷却中，{{cooldownLeft}} 秒后可再次提交</text>
       <view class="pk-cd__bar"><view class="pk-cd__fill" style="transform:scaleX({{cooldownPct / 100}})"></view></view>
