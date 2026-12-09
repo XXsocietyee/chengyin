@@ -199,3 +199,36 @@ test('_shot_parity 喂给游玩页的站点带 hint1 / hint2(normNode 读的键)
   assert.ok(nodes.some((n) => n.hint1), '至少一个站有 hint1');
   for (const n of nodes) assert.equal(n.hint1, n.hint);
 });
+
+test('慢放 / 逐帧:MOTION_SCALE 只收 0.1–50,FRAMES 逐帧名与原型侧同名,触发步之前才设慢放', () => {
+  assert.equal(h.motionScale(''), 1);
+  assert.equal(h.motionScale('10'), 10);
+  assert.throws(() => h.motionScale('0'), /MOTION_SCALE/);
+  assert.throws(() => h.motionScale('fast'), /MOTION_SCALE/);
+  assert.deepEqual(h.frameOpts({}), { n: 24, gap: 100 });
+  assert.throws(() => h.frameOpts({ FRAMES: '0' }), /FRAMES/);
+  assert.equal(h.frameName('yimao', 'tools', 7), 'frames/yimao-tools/f007');
+  assert.deepEqual(h.plan({ MODE: 'frames', THEMES: 'yimao', STATES: 'tools', FRAMES: '2' }), ['frames/yimao-tools/f000', 'frames/yimao-tools/f001']);
+  // 末尾的 wait 去掉(那段正是要拍的),触发步 = 最后一个真正做事的步骤(await 不算)
+  const f = h.frameSteps(h.STATE_STEPS.greet);
+  assert.deepEqual(f.steps, [['call', 'openBriefGreet'], ['await', 'briefGreet.show']]);
+  assert.equal(f.trigger, 0);
+  const t = h.frameSteps(h.STATE_STEPS.tools);
+  assert.equal(t.steps[t.trigger], 'openTools');
+  assert.equal(h.frameSteps(h.STATE_STEPS.intro).trigger, -1);
+});
+
+test('慢放开关:utils/motion-scale.js 读 globalData.motionScale,线上默认 1', () => {
+  const ms = require('../../utils/motion-scale.js');
+  const g = global.getApp;
+  try {
+    global.getApp = () => ({ globalData: { motionScale: 10 } });
+    assert.equal(ms.motionScale(), 10);
+    assert.equal(ms.ms(300), 3000);
+    assert.equal(ms.msStyle(), '--ms:10;');
+    global.getApp = () => ({ globalData: { motionScale: 'x' } });
+    assert.equal(ms.ms(300), 300);
+    assert.equal(ms.msStyle(), '');
+  } finally { global.getApp = g; }
+  assert.match(fs.readFileSync(path.join(__dirname, '../../app.js'), 'utf8'), /motionScale: 1,/);
+});
