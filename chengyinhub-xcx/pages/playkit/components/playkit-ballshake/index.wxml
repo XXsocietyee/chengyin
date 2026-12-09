@@ -24,7 +24,7 @@
     <view class="bl__sub bl__notice" wx:if="{{localNotice && !awaitingResult && !(challenge && (challenge.success || challenge.disabledReason))}}">{{localNotice}}</view>
     <view class="bl__sub" wx:if="{{skipped}}">这一站已跳过</view>
 
-    <view class="bl__btns {{running ? '' : 'bl__btns--off'}}">
+    <view class="bl__btns {{running || !(awaitingResult || skipped || (gres && gres.ok) || challenge.success || challenge.disabledReason) ? '' : 'bl__btns--off'}}">
       <view class="bl__btn" data-ax="-1" data-ay="0" bindtap="onNudge" aria-role="button" aria-label="向左推" hover-class="bl__btn--press" hover-stay-time="80"><view class="bl__tri bl__tri--l"></view></view>
       <view class="bl__btn" data-ax="0" data-ay="-1" bindtap="onNudge" aria-role="button" aria-label="向上推" hover-class="bl__btn--press" hover-stay-time="80"><view class="bl__tri bl__tri--u"></view></view>
       <view class="bl__btn" data-ax="0" data-ay="1" bindtap="onNudge" aria-role="button" aria-label="向下推" hover-class="bl__btn--press" hover-stay-time="80"><view class="bl__tri bl__tri--d"></view></view>
@@ -34,12 +34,12 @@
     <view wx:if="{{canSkip && !skipped && !running && !awaitingResult}}" class="bl__skip" bindtap="onSkip"
           aria-role="button" aria-label="跳过这一站" hover-class="bl__skip--press" hover-stay-time="80">跳过这一站</view>
 
-    <!-- 主按钮与其它玩法同一颗 .g-btn(2026-11-21 统一);跑起来以后让位给方向键,共享挑战时换成「提交本次撞击」 -->
+    <!-- 原型没有「开始」(r7 评审):按方向键或摇一下就开局。只有挑战态(免费重试 / 正在确认 / 提交本次撞击)才出这颗 .g-btn -->
     <view wx:if="{{sharedChallenge && running}}" class="g-btn bl__go" bindtap="onSubmitHits"
           aria-role="button" aria-label="提交本次撞击" hover-class="g-btn--press" hover-stay-time="80">提交本次撞击</view>
-    <view wx:elif="{{!skipped && !(gres && gres.ok)}}" class="g-btn bl__go {{running ? 'bl__go--run' : ''}} {{awaitingResult || challenge.disabledReason || challenge.success ? 'g-btn--disabled' : ''}}" bindtap="onStart"
-          aria-role="button" aria-label="开始弹球" hover-class="g-btn--press" hover-stay-time="80">
-      {{awaitingResult ? '正在确认…' : (challenge ? '免费重试' : '开始')}}
+    <view wx:elif="{{!skipped && !(gres && gres.ok) && (challenge || awaitingResult)}}" class="g-btn bl__go {{running ? 'bl__go--run' : ''}} {{awaitingResult || challenge.disabledReason || challenge.success ? 'g-btn--disabled' : ''}}" bindtap="onStart"
+          aria-role="button" aria-label="{{awaitingResult ? '正在确认' : '免费重试'}}" hover-class="g-btn--press" hover-stay-time="80">
+      {{awaitingResult ? '正在确认…' : '免费重试'}}
     </view>
 
     <view class="bl__res pk-in" wx:if="{{gres}}" aria-role="status" aria-live="polite">

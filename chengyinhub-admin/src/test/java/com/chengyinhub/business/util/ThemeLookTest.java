@@ -25,6 +25,9 @@ class ThemeLookTest
                 ThemeLook.normalize("{\"style\":\"STARDUST\",\"story\":{\"guide\":\" 一二三四五六七八九十一二三 \",\"povs\":[\"甲\",\"一二三四五六七八九\",\" \",\"丙\",\"丁\",\"戊\",\"己\"]}}"));
         assertEquals("{\"style\":\"STARDUST\",\"params\":{},\"transition\":\"AUTO\",\"storyFont\":\"HAND\"}",
                 ThemeLook.normalize("{\"style\":\"STARDUST\",\"story\":{\"guide\":\" \",\"povs\":[]}}"));
+        // proto/finale-r7:通关页「收下……」(20 字)与纪念卡印记(6 字)
+        assertEquals("{\"style\":\"PAPER\",\"params\":{},\"transition\":\"AUTO\",\"storyFont\":\"HAND\",\"story\":{\"keep\":\"收下这封终于送到的信\",\"mark\":\"一二三四五六\"}}",
+                ThemeLook.normalize("{\"style\":\"PAPER\",\"story\":{\"keep\":\" 收下这封终于送到的信 \",\"mark\":\"一二三四五六七\"}}"));
     }
 
     @Test

@@ -8,6 +8,7 @@ const { formatElapsed } = require('../../../../utils/play-ui-contract.js');
 const TICK_MS = 1000;
 
 const reducedMotionBehavior = require('../../../../behaviors/reduced-motion.js');
+const { lookClassOfHost, gkLookClass } = require('../../utils/gk-look-host.js');
 const motion = require('../../../../utils/motion.js');
 // 2026-08-27 触感:落在「放弃」这一下 —— 不可逆的动作才该有手感。
 Component({
@@ -26,6 +27,7 @@ Component({
     // 2026-12-07 kitsC(原型 KIT.silentorder):认输说话之后这一屏先收尾 —— 码压暗、一句「你开口了…」+ 继续,
     // 点「继续」才把 giveup 交给页面收起这一屏
     ended: false,
+    gkLook: '',   // 内嵌时的卡面外观类(r7:原型 .gk--inline × data-look);半屏不带
   },
   observers: {
     'elapsedSeconds, show': function (elapsedSeconds, show) {
@@ -40,6 +42,10 @@ Component({
     },
   },
   lifetimes: {
+    attached() {
+      const gkLook = this.data.inline ? gkLookClass(lookClassOfHost(this)) : '';
+      if (gkLook !== this.data.gkLook) this.setData({ gkLook });
+    },
     detached() { this._stop(); },
   },
   // L02-177: 后台不空跑;回前台按墙钟对一次再接着走
