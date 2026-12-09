@@ -12,7 +12,7 @@ Lane AUDIT-GAMES, 2026-12-09. Scope: each game's whole FLOW after the start scre
 
 | # | Item | Games | Status | Fix PR |
 |---|---|---|---|---|
-| 1 | Arrays from properties are not normalised (`{0:…}` objects), and WXML reads `.length`. The only controls can disappear: branch `确认`, album page-turn, the accusation deck, and sort's last `↓` is never disabled | branch, sort, classify, barter, album, accusation, note, diyname, bingo | DIFF (rule) | #186 (branch/sort/classify/barter), -2 (album/accusation/note/diyname/bingo) |
+| 1 | Arrays from properties are not normalised (`{0:…}` objects), and WXML reads `.length`. The only controls can disappear: branch `确认`, album page-turn, the accusation deck, and sort's last `↓` is never disabled | branch, sort, classify, barter, album, accusation, note, diyname, bingo | DIFF (rule) | #186 (branch/sort/classify/barter), #194 (album/accusation/note/diyname/bingo) |
 | 2 | Wrong-answer cooldown: P says `先别急，N 秒后再选`, has no bar, lasts clamp(base×wrong, 2, 30) and dims and locks the list. MP has `线索核对冷却中…` + a bar, a fixed time, and options stay tappable (a wrong option can be picked again) | qaPick (story stops) | DIFF | #186 |
 | 3 | The wrong line fades at 2.2s but is never removed at 2.7s | sort, match, classify | DIFF | #186 |
 | 4 | None of the game timers read `getApp().globalData.motionScale` | all (gk-result FADE/DROP/WON) | DIFF (rule) | #186 (gk-result); per-kit timers stay with MOTION-GAMES |
@@ -22,8 +22,8 @@ Lane AUDIT-GAMES, 2026-12-09. Scope: each game's whole FLOW after the start scre
 | 8 | 跳过拍照 / ✕ completes the stop as `已到达（未拍照）` (scores 50) in P; MP ✕ only closes, and audited stops can't be skipped | photoCheck, qaShot, objectCard | DIFF · **needs approval** (server contract) | — |
 | 9 | Leaving mid-game: P has none (browser) except blindTaste opening its eyes on `visibilitychange`. In MP, reaction, ballshake, quiet, shout, compass and stopwatch drop the attempt; countdown, typeIn and the stage `limitSeconds` keep running on the wall clock | timers | MP-only; listed for the owner | — |
 | 10 | Copy where the client owns the string: qaText `答对了：X`, barter `换到了X`, typeIn/reaction timings, photo `通过审核，照片收进证据卡`, steps sub line, estimate tier 4 | several | DIFF | -2 / -3 |
-| 11 | Reaction: waits 1.4–4.2s (P 0.9–2.7s) and a tap during the 900 ms readout starts the next round (P ignores it). TypeIn: the keyboard 完成 submits a half-typed line (P submits only on an exact match) | reaction, typeIn | DIFF | -3 |
-| 12 | Photo pass line `这张过了` (P `通过审核，照片收进证据卡`) | photoCheck | DIFF | -3 |
+| 11 | Reaction: waits 1.4–4.2s (P 0.9–2.7s) and a tap during the 900 ms readout starts the next round (P ignores it). TypeIn: the keyboard 完成 submits a half-typed line (P submits only on an exact match) | reaction, typeIn | DIFF | #195 |
+| 12 | Photo pass line `这张过了` (P `通过审核，照片收进证据卡`) | photoCheck | DIFF | #195 |
 
 ### Decided not to change in this wave (each needs the owner or the backend)
 - **stopwatch ` · 允许差 ±N 秒` after a miss.** P says only `差了 N 秒`. Three existing contracts (`playkit-fidelity-contract`, `playkit-stopwatch-miss-contract` ×2) pin the tolerance as a rule the player should see, so this is the owner's call.
