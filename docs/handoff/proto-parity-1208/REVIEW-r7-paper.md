@@ -45,3 +45,8 @@ Stardust is mostly close. The same items as Paper show up here too: camera black
 ## Cyber (城市), sheets `shots/review-r7/cyber-N.jpg`
 
 Cyber cards are close: navy card, yellow top rim, A/B/C badges and yellow primary. The open items are the same cross-look ones: camera black box, hidden letterbox, coin edge-on, compass layout, shake 开始, hangman extras, profile placeholders and the slowtask lavender button (in Cyber too). Some Cyber prototype refs (match, mixer, note, pricePair, profile, shout, quiet) caught the reading page instead of the card, so check those games against mp.html yourself.
+
+## Survival (末世), sheets `shots/review-r7/survival-N.jpg`
+
+Survival cards match well: storm sky, hazard stripes, orange accent. Same cross-look items as above. One Survival-specific item:
+- **kitsA · album / hidden:** in Survival the prototype puts a warm orange glow (soft outer shadow) around the photo frame, and the primary 下一张 button glows too. The mini-program has no glow. Add it as a Survival look token so it shows only in Survival.
