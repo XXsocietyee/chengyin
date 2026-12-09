@@ -43,5 +43,5 @@ No layout, behaviour, @keyframes or transitions were changed.
 - `node --test tests/unit/proto-looktype-r7-1208.test.js`: 4/4 pass.
 - The 37 related test files: 436 pass, 0 fail. I changed one assertion, audit-f02 L02-185: the timer and give-up colour now read `--gk-hi` first, because in the prototype `--acc` inside a card is the card's highlight colour.
 - `npm run lint`: pass. `ds-hardcode-gate --ci`: pass. `ci/xcx-check.sh`: pass, after running `node ci/prepare-mini-artifacts.js` the way CI does.
-- Full `npm run test:unit`: see the PR body.
+- Full `npm run test:unit`: 19,969 tests, 19,968 pass, 0 fail (exit 0). The remaining one is a skip/todo.
 - Package size (package-graph estimate against master): pages/playkit +1,792 B (811,577 → 813,369), pages/play +172 B.
