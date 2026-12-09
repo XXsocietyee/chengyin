@@ -161,7 +161,7 @@ test('R30 切换章节只关闭视频，选择章节仍保留真实旁白的真�
     const tools = controls.find(item => item.id === 'pages/play/index.wxml:464:bindtap:openStackOrChaptersFromTools:78')   // AUDIT-SYSTEM:顶栏去 4 钮、更多里加 2 行,序号 80 → 78   // proto/camera-r7b:故事流拍照站多一行链接(一个控件),463 → 464、79 → 80  // proto/nav-r7:返回钮去掉 cy-icon 子行,466 → 463(序号未变)   // proto/read-r7:正文图换成 hero 框多一行一个控件,465 → 466、78 → 79   // 2026-12-08 proto/xmas:更多里加了圣诞三行(一行 WXML),行号 464 → 465、序号 75 → 78   // 2026-12-07 阅读列在章名后加了一行,绑定行号 463 → 464,序号未变
     // 2026-11-10 qx-s2 staging 合并树:play/index.wxml 各线增行后选章行 525 → 530(仅行号位移,同一 bindtap 与序号)
     // proto/pop-1208:选章改成原型的居中弹窗(proto-pop list),控件从行上的 bindtap 变成弹窗的 bind:action → onPickChapterAct(转回 onPickChapter);真机门不变
-    const pick = controls.find(item => item.id === 'pages/play/index.wxml:635:bind:action:onPickChapterAct:102')   // AUDIT-SYSTEM 同上 104 → 102   // proto/camera-r7b 同上 634 → 635、103 → 104  // proto/nav-r7 同上 637 → 634   // proto/read-r7 同上 636 → 637、102 → 103   // 合 master(proto/xmas 更多里加行)后 635 → 636、99 → 102
+    const pick = controls.find(item => item.id === 'pages/play/index.wxml:635:bind:action:onPickChapterAct:103')   // AUDIT-SYSTEM:顶栏去 4 钮、更多里加 2 行,105 → 103  // proto/mapsheet-r7:导航卡多一个 bind:full(在 600 行),序号 104 → 105  // proto/camera-r7b 同上 634 → 635、103 → 104  // proto/nav-r7 同上 637 → 634   // proto/read-r7 同上 636 → 637、102 → 103   // 合 master(proto/xmas 更多里加行)后 635 → 636、99 → 102
     //   // l-play:include + 地点卡 / 结局段增行,530 → 534;f-compliance 紧急求助行 534 → 535、序号 76 → 77(仅位移)
     assert.ok(tools)
     assert.equal(tools.actionClass, 'state')
@@ -1811,14 +1811,16 @@ test('合并后可达动作 variant 全部进入台账且 handler 真源可定�
   assert.equal(recordPage.data.reviewResult.taskId, 11)
   assert.equal(recordPage.data.reviewResult.bizId, 13)
   // 两类录音失败链现在真实读取 getSetting：2 tap +4事件移入 external，不是删除动作。
+  // 2026-12-09 games-c: 喊一嗓子照原型 G:197 按住喊 —— 开局入口从 bindtap onStart 换成 bindtouchstart onHoldDown(仍读授权状态)
+  const startOf = { quiethold: ['onStart', 'bindtap'], shout: ['onHoldDown', 'bindtouchstart'] }
   for (const kind of ['quiethold', 'shout']) {
-    for (const [handler, event] of [['onStart', 'bindtap'], ['onCalibrated', 'bind:calibrated'], ['onRun', 'bind:run']]) {
+    for (const [handler, event] of [startOf[kind], ['onCalibrated', 'bind:calibrated'], ['onRun', 'bind:run']]) {
       const permission = ledger.controls.filter(item => item.entry.wxml === `pages/playkit/components/playkit-${kind}/index.wxml`
         && item.control.handler === handler && item.control.event === event)
       assert.equal(permission.length, 1, `${kind}.${handler} 真实录音动作必须保留`)
       assert.equal(permission[0].actionClass, 'external')
       assert.ok(permission[0].externalCapabilities.includes('getSetting'), `${kind}.${handler} 必须记录授权状态读取`)
-      assert.equal(permission[0].interactionMode, handler === 'onStart' ? 'tap' : 'event-contract')
+      assert.equal(permission[0].interactionMode, event === 'bindtap' ? 'tap' : 'event-contract')
     }
   }
   // 2026-10-21 移植分支(W4+W8)再并入 master：同上七个事件合同，tap 不变，4940 → 4947。

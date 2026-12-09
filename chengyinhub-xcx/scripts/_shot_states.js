@@ -541,7 +541,7 @@ async function runStep(mp, step) {
       await call(() => { const p = getCurrentPages().slice(-1)[0]; if (!p.data.navMap) p.onNavTap(); if (typeof p._radarPaint === 'function') p._radarPaint(true); });
       let radar = false;   // 雷达底图是离屏画布异步烘的:等它到了再点,否则 onNavTap 会走大地图分支
       for (let i = 0; i < 15 && !radar; i++) { await sleep(200); radar = await call(() => !!getCurrentPages().slice(-1)[0].data.radarImg); }
-      await mp.evaluate((r) => { const p = getCurrentPages().slice(-1)[0]; if (r) p.onNavTap(); else if (p.openMapPopup) p.openMapPopup(); }, radar);
+      await mp.evaluate((r) => { const p = getCurrentPages().slice(-1)[0]; if (r) p.onNavTap(); else if (p.openMapPopup && !(p.data.mapPopup && p.data.mapPopup.show)) p.openMapPopup(); }, radar);
       await sleep(600);   // openMapPopup 在 _flatImage 回调里才 setData
       const how = await call(() => { const p = getCurrentPages().slice(-1)[0]; return p.data.mapPopup && p.data.mapPopup.show ? '' : 'mapPopup not shown (no flat layout → story map)'; });
       return radar ? how : ['radar image never baked; called openMapPopup directly', how].filter(Boolean).join('; ');
