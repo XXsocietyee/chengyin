@@ -19,7 +19,7 @@
 
       <view id="sec-hero" class="hx-page hx-hero" style="height:{{scrollH}}px;">
         <image class="hx-fill" src="{{heroPoster}}" mode="aspectFill" />
-        <video wx:if="{{heroVideoOn && heroVisible && !splashOn && item.src}}" wx:for="{{heroSlots}}" wx:key="id" data-i="{{index}}" class="hx-fill hx-hero-v {{item.top ? 'is-top' : ''}} {{item.zoom && !reducedMotion ? 'is-zoom' : ''}}" src="{{item.src}}" poster="{{item.poster}}" autoplay muted="{{true}}" object-fit="cover"
+        <video wx:if="{{heroVideoOn && heroVisible && !splashOn && item.src}}" wx:for="{{heroSlots}}" wx:key="id" data-i="{{index}}" class="hx-fill hx-hero-v {{item.top ? 'is-top' : ''}}" src="{{item.src}}" poster="{{item.poster}}" autoplay muted="{{true}}" object-fit="cover"
                controls="{{false}}" show-center-play-btn="{{false}}" show-fullscreen-btn="{{false}}" show-play-btn="{{false}}" show-progress="{{false}}"
                enable-progress-gesture="{{false}}" show-mute-btn="{{false}}" bindtimeupdate="onHeroTime" bindended="onHeroEnded" binderror="onHeroVideoError"></video>
         <view class="hx-shade"></view>

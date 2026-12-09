@@ -1,5 +1,7 @@
 @import '../../style/journey.wxss';
 @import '../../../style/motion-entry.wxss';
+/* cy-press-release: 松手回弹,见 press-release-coverage-contract */
+.ob-secondary:not(.cy-pressed) { transition: var(--cy-tr-release); }
 
 /* r2-join 落地页:同行两端 + 「怎么玩」模式卡。颜色全走 token;动效只用 transform/opacity,
  * 减弱动态效果时整体静止(app.wxss 全局兜底 + 本页显式关掉循环)。 */

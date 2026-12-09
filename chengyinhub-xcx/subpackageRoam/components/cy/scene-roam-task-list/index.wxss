@@ -1,3 +1,6 @@
+/* cy-press-release: 松手回弹,见 press-release-coverage-contract */
+.task-card:not(.cy-pressed),
+.task-stale__action:not(.cy-pressed) { transition: var(--cy-tr-release); }
 /* 加载结束后内容挂载淡入:isolated 组件收不到全局 components.wxss,@import 同一份定义 */
 @import '../../../../style/fade-in.wxss';
 :host { display: block; height: 100%; }

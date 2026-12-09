@@ -1,3 +1,6 @@
+/* cy-press-release: 松手回弹,见 press-release-coverage-contract */
+.inline-retry:not(.cy-pressed),
+.row.audience:not(.cy-pressed) { transition: var(--cy-tr-release); }
 page { background: var(--cy-bg-page); }
 .page { min-height: 100vh; box-sizing: border-box; padding-bottom: calc(var(--cy-space-6) + var(--cy-safe-bottom)); /* PG-054:同 governance/badges 底部安全区 */ background: var(--cy-bg-page); color: var(--cy-text-title); }
 .page--fill { display: flex; flex-direction: column; box-sizing: border-box; } /* 无权限 cy-empty fill 在顶栏下方剩余空间居中 */

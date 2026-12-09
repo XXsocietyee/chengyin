@@ -10,7 +10,7 @@ const publisherIdentity = require('../../../../utils/publisher-identity.js')
 const merchantAccessPolicy = require('../../../../utils/merchant-access-policy.js')
 // L09-089
 // 原放在 Component() 之后的 require 挪回文件头
-const merchantIdentityPolicy = require('../../../../utils/merchant-identity-policy.js')
+const merchantIdentityPolicy = require('../../../shared/utils/merchant-identity-policy.js')
 
 const isOk = (res) => res && (res.code === 200 || res.code === '200')
 

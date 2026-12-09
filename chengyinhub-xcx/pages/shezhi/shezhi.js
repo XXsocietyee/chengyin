@@ -1,4 +1,4 @@
-const sendRecovery = require('../../utils/im-send-recovery.js');
+const sendRecovery = require('./shared/utils/im-send-recovery.js');
 const loading = require('../../utils/loading.js');
 const toast = require('../../utils/toast.js');
 const app = getApp();

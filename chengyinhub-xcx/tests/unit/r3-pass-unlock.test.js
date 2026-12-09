@@ -7,7 +7,7 @@ const path = require('node:path')
 
 const ROOT = path.resolve(__dirname, '../..')
 const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8')
-const pu = require('../../utils/commerce/pass-unlock-view.js')
+const pu = require('../../pages/topic/shared/utils/commerce/pass-unlock-view.js')
 
 const PRODUCT = {
   productId: 9201, productName: '上海城市通票', productKind: 2, saleCity: '上海',

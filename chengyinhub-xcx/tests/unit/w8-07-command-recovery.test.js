@@ -1,7 +1,7 @@
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { createRecovery } = require('../../utils/team-event-command.js');
+const { createRecovery } = require('../../pages/team/shared/utils/team-event-command.js');
 function harness(store = new Map()) {
   let uid = '71', token = 'a', serial = 0;
   const requests = [], views = [], receipts = [];

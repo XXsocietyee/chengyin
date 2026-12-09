@@ -11,7 +11,7 @@
     "cy-loading-mask": "/components/cy/loading-mask/index",
     "cy-modal-host": "/components/cy/modal-host/index",
     "cy-sheet": "/components/cy/sheet/index",
-    "cy-stat-card": "/components/cy/stat-card/index",
+    "cy-stat-card": "../shared/components/cy/stat-card/index",
     "cy-access-gate": "/components/cy/access-gate/index"
   },
   "navigationBarTitleText": "我发布的优惠券",

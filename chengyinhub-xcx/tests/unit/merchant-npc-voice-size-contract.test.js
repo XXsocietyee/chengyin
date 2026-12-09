@@ -67,7 +67,7 @@ function loadPage(options = {}) {
     if (id.endsWith('pixel-avatar-data.js')) return { AVATARS: { one: { name: 'one' } } }
     if (id.endsWith('pixel-portrait.js')) return {}
     if (id.endsWith('transport/upload-client.js')) return upload
-    if (id.endsWith('profile-review.js')) return require('../../utils/profile-review.js')
+    if (id.endsWith('profile-review.js')) return require('../../pages/merchant/shared/utils/profile-review.js')
     // 2026-10-27 M-28/G-7:漫游落点只显示到路名(纯函数,无副作用)
     if (id.endsWith('address-short.js')) return require('../../pages/merchant/utils/address-short.js')
     // qx-green:首次介绍的分段动效(只 setData 动效标记)与应用内「减少动态效果」读取

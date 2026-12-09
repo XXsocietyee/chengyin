@@ -4,7 +4,7 @@ const { test } = require('node:test')
 const fs = require('node:fs')
 const path = require('node:path')
 const ROOT = path.join(__dirname, '..', '..')
-const E = require(path.join(ROOT, 'pages/play/components/chapter-flip/engine.js'))
+const E = require(path.join(ROOT, 'pages/playkit/components/chapter-flip/engine.js'))
 const { buildGateFlip, buildFinale, faceLabel, sheetFrom } = require(path.join(ROOT, 'pages/play/utils/chapter-flip-data.js'))
 const read = p => fs.readFileSync(path.join(ROOT, p), 'utf8')
 
@@ -121,9 +121,9 @@ test('结算单:谜题 210/300 出分数条和走得稳;没有谜题时评语留
 })
 
 test('过场组件:通关期间不出字,按钮最后才出;盖在通关勋章页之上', () => {
-  const js = read('pages/play/components/chapter-flip/index.js')
-  const wxml = read('pages/play/components/chapter-flip/index.wxml')
-  const wxss = read('pages/play/components/chapter-flip/index.wxss')
+  const js = read('pages/playkit/components/chapter-flip/index.js')
+  const wxml = read('pages/playkit/components/chapter-flip/index.wxml')
+  const wxss = read('pages/playkit/components/chapter-flip/index.wxss')
   assert.match(js, /this\.setData\(\{ quiet: true \}\)/, '触发通关后文字全部隐去')
   assert.match(js, /setData\(\{ quiet: false, cta: true \}\)/, '标志拼好后才出主题名与按钮')
   assert.match(js, /LOGO_SRC = '\/images\/cy_logo_mark\.png'/, '方块拼成城瘾标志')

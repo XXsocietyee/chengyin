@@ -50,7 +50,7 @@ function routeMapStyleOf(info) {
   return { mapSubkey: s.subkey, mapLayerStyle: s.layerStyle };
 }
 const routePreview = require('../utils/topic-route-preview.js');
-const marketingConsent = require('../../../utils/marketing-consent-entry.js');
+const marketingConsent = require('../shared/utils/marketing-consent-entry.js');
 const ticketSource = require('../../../utils/ticket-source.js');
 const { buildTopicShare, resolveTopicCover } = require('../../../utils/topic-share.js');
 const { decodeDisplayText } = require('../../../utils/display-text.js');
@@ -67,7 +67,7 @@ const checkoutProfile = require('../utils/checkout-profile.js'); const wxPhoneBi
 const analytics = require('../../../utils/analytics.js');
 const { giftProductId } = require('../utils/gift-entry.js');
 const money = require('../../../utils/money-format.js');
-const productOrder = require('../../../utils/commerce/product-order.js'); const passUnlock = require('../../../utils/commerce/pass-unlock-view.js'); // DEC-F12 A:双人票/小队票同一结算层
+const productOrder = require('../shared/utils/commerce/product-order.js'); const passUnlock = require('../shared/utils/commerce/pass-unlock-view.js'); // DEC-F12 A:双人票/小队票同一结算层
 const KB_MS = 3600;          // 封面每张停留时长
 const DOCK_MS = 620;         // 价格/收藏停靠动画时长(慢-快-慢)
 

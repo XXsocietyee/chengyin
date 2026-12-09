@@ -1,5 +1,5 @@
 'use strict'
-const { createRecovery } = require('../../utils/team-event-command.js')
+const { createRecovery } = require('../shared/utils/team-event-command.js')
 const { exactId, reader, sameReader } = require('../../utils/user-character.js')
 const FINAL = ['APPLIED', 'REJECTED', 'CANCELLED']
 function dispose(host) {

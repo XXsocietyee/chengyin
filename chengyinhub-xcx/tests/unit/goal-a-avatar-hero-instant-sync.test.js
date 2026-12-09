@@ -63,7 +63,7 @@ function loadGerenziliao(sync, storage) {
       if (req === '../../utils/form-state.js') return require('../../utils/form-state.js')
       if (req === '../../utils/transport/safe-user-message.js') return require('../../utils/transport/safe-user-message.js')
       if (req === './nickname-check.js') return require('../../pages/gerenziliao/nickname-check.js')
-      if (req === '../../utils/profile-review.js') return require('../../utils/profile-review.js')
+      if (req === './shared/utils/profile-review.js') return require('../../pages/gerenziliao/shared/utils/profile-review.js')
       if (req === '../../utils/identity-sync.js') return sync
       throw new Error(`unexpected require: ${req}`)
     },

@@ -3,6 +3,9 @@
   /* 2026-12-03 走查2 Revolut 弹层去粗糙外描边 */
   --cy-comp-sheet-border-width: 0px;
 }
+/* cy-press-release: 松手回弹,见 press-release-coverage-contract */
+.pg-doc:not(.cy-pressed),
+.pg__decline:not(.cy-pressed) { transition: var(--cy-tr-release); }
 .pg {
   display: flex;
   flex-direction: column;

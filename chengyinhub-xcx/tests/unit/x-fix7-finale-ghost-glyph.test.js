@@ -4,7 +4,7 @@ const path = require('node:path')
 const test = require('node:test')
 
 // x-fix7 R4-5/N-11：通关卡长标题不折行 → 排到卡外，两端被切成字影。根因是解码字 .cf__c 的 white-space:pre。
-const css = fs.readFileSync(path.join(__dirname, '../../pages/play/components/chapter-flip/index.wxss'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')
+const css = fs.readFileSync(path.join(__dirname, '../../pages/playkit/components/chapter-flip/index.wxss'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')
 
 function rule(selector) {
   const out = []
