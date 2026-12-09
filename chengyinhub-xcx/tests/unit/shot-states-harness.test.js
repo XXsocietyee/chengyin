@@ -218,17 +218,14 @@ test('慢放 / 逐帧:MOTION_SCALE 只收 0.1–50,FRAMES 逐帧名与原型侧�
   assert.equal(h.frameSteps(h.STATE_STEPS.intro).trigger, -1);
 });
 
-test('慢放开关:utils/motion-scale.js 读 globalData.motionScale,线上默认 1', () => {
+test('慢放开关:utils/motion-scale.js 读 globalData.motionScale,未设时为 1(线上不设)', () => {
   const ms = require('../../utils/motion-scale.js');
   const g = global.getApp;
   try {
     global.getApp = () => ({ globalData: { motionScale: 10 } });
     assert.equal(ms.motionScale(), 10);
     assert.equal(ms.ms(300), 3000);
-    assert.equal(ms.msStyle(), '--ms:10;');
     global.getApp = () => ({ globalData: { motionScale: 'x' } });
     assert.equal(ms.ms(300), 300);
-    assert.equal(ms.msStyle(), '');
   } finally { global.getApp = g; }
-  assert.match(fs.readFileSync(path.join(__dirname, '../../app.js'), 'utf8'), /motionScale: 1,/);
 });

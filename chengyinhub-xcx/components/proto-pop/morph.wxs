@@ -1,6 +1,5 @@
 /* proto-pop/morph.wxs:弹层从按下的控件长出 / 收回(原型 spring.js liquidOpen/Close、sheetMorph/Unmorph、stop.js sheet 拖拽)。
- * 逻辑层只下发 cmd = 'open|序号|l,t,w,h' / 'close|序号';data-rm 减少动效,data-rad 卡圆角(px),data-ms 慢放倍数。
- * 参数表 docs/handoff/proto-parity-1208/MOTION-POP.md;spring 公式由单测与原型逐值比对。 */
+ * 逻辑层只下发 cmd = 'open|序号|l,t,w,h' / 'close|序号';data-rm 减少动效,data-rad 卡圆角(px),data-ms 慢放倍数。 */
 
 var DT = 1 / 240;
 var MAX_STEPS = 24;

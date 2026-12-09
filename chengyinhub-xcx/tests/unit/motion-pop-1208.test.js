@@ -101,5 +101,6 @@ test('列表卡:「好的」= 原型 .sbtn2:active scale(.97) .15s + 弹簧;属�
   const w = read('pages/play/components/list-sheet/index.wxml')
   assert.doesNotMatch(w, /\.length/)
   assert.match(w, /wx:for="\{\{_rows\}\}"/)
+  assert.match(w, /data-press-ms="\{\{_ms\}\}"/)
   assert.match(read('pages/play/components/list-sheet/index.wxss'), /\.ls-go--on \{ transform: scale\(\.97\); \}/)
 })

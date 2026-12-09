@@ -25,11 +25,11 @@ function methods() {
   const api = {
     openEvidenceCards() {
       const items = evidenceCards(this.data.nodes);
-      this.setData({ sessionToolsOpen: false, evidence: { show: true, items, count: items.length, rows: evidenceRows(items) } });   // WXML 不用 .length(视图层渲染为空)
+      this.setData({ sessionToolsOpen: false, evidence: { show: true, items, rows: evidenceRows(items), count: items.length } });
     },
     closeEvidenceCards() { this.setData({ 'evidence.show': false }); },
   };
   return api;
 }
 
-module.exports = { evidenceCards, clueRows, evidenceRows, methods, data: { evidence: { show: false, items: [], rows: [] }, evidenceCount: 0 } };
+module.exports = { evidenceCards, clueRows, evidenceRows, methods, data: { evidence: { show: false, items: [], rows: [], count: 0 }, evidenceCount: 0 } };

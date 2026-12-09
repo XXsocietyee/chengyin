@@ -11,20 +11,20 @@ const OUT_MS = 380;   /* 原型 sheet close:setTimeout(remove, 380) */
 
 Component({
   properties: {
-    show: { type: Boolean, value: false },
+    show: { type: Boolean, value: true },   /* 宿主用 wx:if 挂卸,挂上即开 */
     look: { type: String, value: '' },
     kicker: { type: String, value: '' },
     title: { type: String, value: '' },
     rows: { type: Array, value: [] },
     empty: { type: String, value: '' },
     ok: { type: String, value: '好的' },
-    anchor: { type: String, value: '' },
+    anchor: { type: String, value: '.fx-story__act, .fx-lhd__more' },   /* 没有按下记录时从右上 ⋯ 长出 */
     maskId: { type: String, value: 'lsMask' },
     reducedMotion: { type: Boolean, value: false },
   },
-  data: { _out: false, _kind: 'base', _rough: '', _rows: [], _ms: 1 },
+  data: { _out: false, _kind: 'base', _rough: '', _has: false, _rows: [], _ms: 1 },   /* _has:WXML 里不用 .length(本项目视图层读不到,#148) */
   observers: {
-    rows(v) { this.setData({ _rows: Array.isArray(v) ? v : [] }); },   /* 属性进来的数组先规整;WXML 不用 .length */
+    rows(v) { const a = Array.isArray(v) ? v : Object.values(v || {}); this.setData({ _rows: a, _has: !!a.length }); },   /* 嵌套数组可能以类数组对象进来:先摊平 */
     look(v) { const k = lookKind(v); this.setData({ _kind: k, _rough: k === 'paper' ? rough(this._seed || (this._seed = 1 + Math.floor(Math.random() * 1e6))) : '' }); },
   },
   lifetimes: { attached() { const m = motionScale(); if (m !== 1) this.setData({ _ms: m }); }, detached() { clearTimeout(this._t); } },
@@ -37,6 +37,6 @@ Component({
       this._t = setTimeout(() => this.triggerEvent('close', detail || {}), OUT_MS * motionScale());
     },
     onClose(e) { this._leave((e && e.detail) || {}); },
-    onOk() { this._leave({ ok: true }); },   /* 原型 sbtn2「好的」不震动 */
+    onOk() { this._leave({ ok: true }); },
   },
 });
