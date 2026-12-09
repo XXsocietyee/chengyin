@@ -97,7 +97,7 @@ cy-page-title + .card { margin-top: 0; }
 .iv-result { margin-bottom: var(--cy-space-2); padding: var(--cy-space-2); border-radius: var(--cy-radius-md); color: var(--cy-text-body); font-size: var(--cy-font-label); line-height: var(--cy-leading-normal); }
 .iv-edit-exit { min-height: 88rpx; display: flex; align-items: center; justify-content: space-between; gap: var(--cy-space-2); margin-bottom: var(--cy-space-2); padding: 0 var(--cy-space-2); border-radius: var(--cy-radius-md); background: var(--cy-color-action-secondary-bg); color: var(--cy-text-title); font-size: var(--cy-font-label); }
 .iv-send { min-height: 88rpx; display: flex; align-items: center; justify-content: center; text-align: center; font-size: var(--cy-font-body); font-weight: 600; padding: 0;
-  border-radius: var(--cy-radius-pill); background: var(--cy-btn-solid-bg); color: var(--cy-btn-solid-fg); transition: opacity var(--cy-dur); }
+  border-radius: var(--cy-radius-pill); background: var(--cy-btn-solid-bg); color: var(--cy-btn-solid-fg); transition: var(--cy-tr-release), opacity var(--cy-dur); }
 .iv-send.disabled { opacity: .5; }
 
 .form-required { color: var(--cy-color-status-danger); margin-left: var(--cy-space-1); }
