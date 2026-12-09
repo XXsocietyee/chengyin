@@ -448,10 +448,12 @@ test('背景音乐关 + 旁白开:配音照样单独念', () => {
   assert.match(voice.src, /v\.m4a$/)
 })
 
-test('旁白关:配音不念,音乐不被压低', () => {
+test('旁白关:配音不念,音乐不被压低', (t) => {
   const { page, audios } = loadPlay()
   page._topicAudioUrl = 'https://x.test/upload/theme.mp3'
+  t.mock.timers.enable({ apis: ['setTimeout'] })
   page._startThemeBgm()
+  for (let i = 0; i < 20; i++) t.mock.timers.tick(90)   // AUDIT-PLAY 3.5:配乐 1.8 秒渐入(原型 music.js),等它到位再比音量
   page.data.narrationOn = false
   page._soundMember = page._playMember()
   const n = page._narration()
