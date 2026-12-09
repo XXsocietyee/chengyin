@@ -69,7 +69,7 @@ test('Beta 样式走 info 语义 token，不硬编码色值', () => {
   const detail = read('pages/topic/index/index.wxss')
   const index = read('pages/index/index.wxss')
   const betaRules = detail.slice(detail.indexOf('.topic-beta {'), detail.indexOf('.topic-category-list {'))
-  const betaTag = index.slice(index.indexOf('.v3-reco-tag--beta {'), index.indexOf('.v3-reco-tag--status {'))
+  const betaTag = index.slice(index.indexOf('.v3-reco-tag--beta {'), index.indexOf('}', index.indexOf('.v3-reco-tag--beta {')))
 
   assert.match(betaRules, /var\(--cy-color-status-info-soft\)/, '详情 Beta 条底色用 info-soft')
   assert.match(betaTag, /var\(--cy-color-status-info-soft\)/, '首页 Beta 标签底色同源')

@@ -17,7 +17,6 @@ function envVersion() {
   try { return (wx.getAccountInfoSync().miniProgram || {}).envVersion || ''; } catch (e) { return ''; }
 }
 function todayKey() { const d = new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); }
-// 一天一次的开屏 / 弹窗:读写失败当作「今天还没出现过」,只影响多出现一次。
 function onceToday(key) {
   try {
     if (wx.getStorageSync(key) === todayKey()) return false;
@@ -26,7 +25,6 @@ function onceToday(key) {
   return true;
 }
 const XMAS_ON = homeXmas.isXmasOn(new Date(), envVersion());
-// 首屏菜单(业主 2026-12-08):圣诞期最后一行是圣诞颂歌,其余时间换回漫游入口。
 const HOME_MENU = [
   { zh: '推荐主题', en: "EDITOR'S PICKS", to: 'sec-reco' },
   { zh: '附近活动', en: 'NEARBY', to: 'sec-nearby' },
@@ -369,7 +367,6 @@ Page({
     scrollH: 0,      // 主滚动区高度(px) = 全屏可视高
     heroVideoOn: false, // 横幅实拍视频:减弱动态 / 弱网 / 地址不受信 / 加载失败 → 只显示包内海报
     heroVisible: true,  // 页面隐藏时卸掉视频,不在后台解码
-    // 2026-12-08 首页改版
     xmasOn: XMAS_ON,
     homeMenu: HOME_MENU,
     heroClip: XMAS_ON ? homeXmas.CLIPS[0].src : HOME_HERO_FALLBACK.videoSrc,
@@ -492,7 +489,6 @@ Page({
     that._layoutChrome();   // 胶囊对齐 + 分屏高度(同步,首屏即正确)
     that.setData({ reducedMotion: readReducedMotion() });
     that._initHeroVideo();
-    // 圣诞期每天首次冷启动播开屏
     if (XMAS_ON && onceToday('home_xmas_splash_day')) {
       that.setData({ splashOn: true, splashIdx: 0, splashVideo: !that.data.reducedMotion });
       if (that.data.reducedMotion) that._splashTimer = setTimeout(() => that.endSplash(), 1000);
@@ -962,7 +958,6 @@ Page({
         heroActionsRight = Math.max(16, Math.round(winW - cap.right));
       }
     } catch (e) {}
-    // 2026-12-08 首页改版:每一块整整一屏 = 屏幕高
     const winH = sys.screenHeight || sys.windowHeight;
     this.setData({
       capsuleTop,
@@ -1060,7 +1055,6 @@ Page({
         const baseTop = innerRect.top;
         const anchors = pages.map((p) => Math.max(0, Math.round(p.top - baseTop)));
         const maxAnchor = anchors[anchors.length - 1];
-        // 滑进最下面的 Feed 后不再吸
         if (currentTop > maxAnchor + 80) return;
         let nearest = anchors[0];
         let minDist = Math.abs(currentTop - nearest);
@@ -1083,10 +1077,8 @@ Page({
     }, HOME_SNAP_DELAY_MS);
   },
 
-  // 2026-12-08 首页改版
   noop() {},
 
-  // 首屏菜单:滚到对应整页;Mistwalk(非圣诞期)切漫游 tab
   onHomeMenuTap(e) {
     const to = e.currentTarget.dataset.to;
     if (to === 'roam') { this.goRoam(); return; }
@@ -1123,7 +1115,6 @@ Page({
     if (page !== this.data.xmasPage) this.setData({ xmasPage: page });
   },
 
-  // 开屏:一段一页,播完或点一下翻页;第 4 段后进首页
   nextSplash() {
     if (!this.data.splashOn) return;
     const next = this.data.splashIdx + 1;
@@ -1136,7 +1127,6 @@ Page({
     this.setData({ splashOn: false, splashVideo: false }, () => this._startHomeCanvases());
     this._maybeXmasPop();
   },
-  // 短片还没传上服务器 / 解码失败:直接进首页,不提示
   onSplashVideoError() { this.endSplash(); },
 
   _maybeXmasPop() {

@@ -1,4 +1,4 @@
-// 2026-12-08 首页改版:圣诞开屏/弹窗/城市卡/雪,发布页圆点拼字,针织底,吃豆人树。原生 canvas 滚动会错位,图案只在屏外画一次导出成图。
+// 2026-12-08 首页圣诞内容与图案(屏外画一次导出成图)
 const config = require('../config.js');
 
 const XMAS_BASE = config.baseImgUrl + 'home-banners/xmas/';
