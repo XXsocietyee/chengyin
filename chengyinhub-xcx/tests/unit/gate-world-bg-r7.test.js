@@ -1,6 +1,6 @@
 'use strict';
 // r7:原型章节门压在路线的世界底图上(旧物罢工 / 城市 = 三维街景),小程序的门是纯黑。
-// 页面经门的 <slot> 垫进去:与出发前 / 阅读面同一张 lookCity(look_json 决定,不按主题 id)、同一层压暗(.look-city__veil)、同一行署名;
+// 页面经门的 <slot> 垫进去:与出发前 / 阅读面同一张 lookCity(look_json 决定,不按主题 id)(出发前直接铺这张图、不压暗,门也一样)、同一行署名;
 // slot 内容属于页面样式作用域,直接用页面已有的类,门组件不加属性也不加样式。
 const test = require('node:test');
 const assert = require('node:assert');
@@ -8,9 +8,9 @@ const fs = require('fs');
 const path = require('path');
 const read = (p) => fs.readFileSync(path.join(__dirname, '../..', p), 'utf8');
 
-test('章节门的 slot 里垫世界底图:同一张 lookCity + 阅读面压暗 + 署名;通关卡不归本 lane,不接', () => {
+test('章节门的 slot 里垫世界底图:与出发前同一张 lookCity(出发前不压暗)+ 署名;通关卡不归本 lane,不接', () => {
   const page = read('pages/play/index.wxml');
-  assert.match(page, /bind:continue="continueChapterGate"><block wx:if="\{\{lookCity\}\}"><image class="look-city" src="\{\{lookCity\}\}" mode="aspectFill"\/><view class="look-city__veil"><\/view><text class="st-intro__credit">\{\{lookCityCredit\}\}<\/text><\/block><\/cy-chapter-flip>/);
+  assert.match(page, /bind:continue="continueChapterGate"><block wx:if="\{\{lookCity\}\}"><image class="look-city" src="\{\{lookCity\}\}" mode="aspectFill"\/><text class="st-intro__credit">\{\{lookCityCredit\}\}<\/text><\/block><\/cy-chapter-flip>/);
   assert.match(page, /mode="finale"[^>]*\/>/, '通关卡仍是自闭合,不接底图');
 });
 
