@@ -1811,14 +1811,16 @@ test('合并后可达动作 variant 全部进入台账且 handler 真源可定�
   assert.equal(recordPage.data.reviewResult.taskId, 11)
   assert.equal(recordPage.data.reviewResult.bizId, 13)
   // 两类录音失败链现在真实读取 getSetting：2 tap +4事件移入 external，不是删除动作。
+  // 2026-12-09 games-c: 喊一嗓子照原型 G:197 按住喊 —— 开局入口从 bindtap onStart 换成 bindtouchstart onHoldDown(仍读授权状态)
+  const startOf = { quiethold: ['onStart', 'bindtap'], shout: ['onHoldDown', 'bindtouchstart'] }
   for (const kind of ['quiethold', 'shout']) {
-    for (const [handler, event] of [['onStart', 'bindtap'], ['onCalibrated', 'bind:calibrated'], ['onRun', 'bind:run']]) {
+    for (const [handler, event] of [startOf[kind], ['onCalibrated', 'bind:calibrated'], ['onRun', 'bind:run']]) {
       const permission = ledger.controls.filter(item => item.entry.wxml === `pages/playkit/components/playkit-${kind}/index.wxml`
         && item.control.handler === handler && item.control.event === event)
       assert.equal(permission.length, 1, `${kind}.${handler} 真实录音动作必须保留`)
       assert.equal(permission[0].actionClass, 'external')
       assert.ok(permission[0].externalCapabilities.includes('getSetting'), `${kind}.${handler} 必须记录授权状态读取`)
-      assert.equal(permission[0].interactionMode, handler === 'onStart' ? 'tap' : 'event-contract')
+      assert.equal(permission[0].interactionMode, event === 'bindtap' ? 'tap' : 'event-contract')
     }
   }
   // 2026-10-21 移植分支(W4+W8)再并入 master：同上七个事件合同，tap 不变，4940 → 4947。
