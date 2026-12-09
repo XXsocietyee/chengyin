@@ -152,7 +152,7 @@
   display: flex; align-items: center; justify-content: center;
   font-size: var(--cy-font-caption);
   color: var(--cy-text-secondary);
-  transition: color 250ms;
+  transition: var(--cy-tr-release), color 250ms;
 }
 .seg-btn--on { font-weight: 600; color: var(--cy-text-title); }
 /* 段控件视觉高 72rpx(60 + 槽内边距);热区上下各外扩到 88rpx,不改外观 */
@@ -186,7 +186,7 @@
   padding: var(--cy-space-2) var(--cy-space-2-5);
   border-radius: var(--cy-radius-lg);
   background: var(--cy-bg-page);
-  transition: box-shadow 200ms;
+  transition: var(--cy-tr-release), box-shadow 200ms;
 }
 .trio-cell--on { box-shadow: inset 0 0 0 3rpx var(--mi-ink); }
 .trio-k { font-size: var(--cy-font-micro); color: var(--cy-text-secondary); }
