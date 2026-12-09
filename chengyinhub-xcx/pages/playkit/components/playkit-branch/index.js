@@ -11,6 +11,7 @@
 
 const reducedMotionBehavior = require('../../../../behaviors/reduced-motion.js');
 const gkAnswer = require('../../utils/gk-answer.js');
+const { toList } = require('../../utils/kit-list.js');
 
 /* ⚠️ 这里原来有个 routeOf:客户端自己判「这条通向结局还是第几步」。
    删了 —— 走向只有服务端知道(下发的只有当前这一步,没有 nextStepId),
@@ -35,8 +36,13 @@ Component({
      会自己触发自己,死循环把运行时打挂,而且一条错都不报。 */
   /* F04:chosen = 确认前选中的那一条(可以换);picked = 已确认、等服务端给下一步(锁住) */
   // L02-147(业主 2026-11-24 默认 A):永远不显示的「结局 / 你选了」反馈块连同 feedback 字段删掉
-  data: { isEnd: false, picked: -1, chosen: -1 },
+  /* opts / optCount:options 可能以 {0:…} 对象进来,WXML 不读 .length(读了「确认」整个不出) */
+  data: { isEnd: false, picked: -1, chosen: -1, opts: [], optCount: 0 },
   observers: {
+    options: function (options) {
+      const opts = toList(options);
+      this.setData({ opts, optCount: opts.length });
+    },
     'show, body, ended, writable, stepId, failureSeq': function (show) {
       if (!show) return;
       const ended = !!this.data.ended;
@@ -58,15 +64,15 @@ Component({
     onPick(e) {
       if (this.data.isEnd || this.data.writable === false || this.data.picked >= 0) return;
       const i = Number(e.currentTarget.dataset.i);
-      if (!this.data.options[i]) return;
+      if (!toList(this.data.options)[i]) return;
       this.setData({ chosen: i });
       // 只有一条(如反馈段的「继续」)时没有可改的选择,点它就是确认
-      if (this.data.options.length === 1) { this.onConfirm(); return; }
+      if (toList(this.data.options).length === 1) { this.onConfirm(); return; }
     },
     onConfirm() {
       if (this.data.isEnd || this.data.writable === false || this.data.picked >= 0) return;
       const i = this.data.chosen;
-      const opt = this.data.options[i];
+      const opt = toList(this.data.options)[i];
       if (!opt) return;
       /* 确认就锁住,等服务端给下一步。不锁的话手快的人能连点两次,
          而第二次会带着上一步的 id 发出去 —— 服务端那边是「当前步骤没有这个选项」。 */

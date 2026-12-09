@@ -7,6 +7,7 @@ const reducedMotionBehavior = require('../../../../behaviors/reduced-motion.js')
 const gkInline = require('../../utils/gk-inline.js');
 const kitDraft = require('../../utils/kit-draft.js');
 const gkResult = require('../../utils/gk-result.js');
+const { toList } = require('../../utils/kit-list.js');
 
 Component({
   behaviors: [reducedMotionBehavior, gkInline],
@@ -15,8 +16,9 @@ Component({
     title: { type: String, value: '' },
     prompt: { type: String, value: '' },
     maxLength: { type: Number, value: 40 },
-    presets: { type: Array, value: [] },
-    previous: { type: Array, value: [] },     // 前几条:{ text, at }
+    // 两份列表都可能以 {0:…} 进来:条数在 JS 里算好,WXML 不读 .length
+    presets: { type: Array, value: [], observer(v) { this.setData({ presetCount: toList(v).length }); } },
+    previous: { type: Array, value: [], observer(v) { this.setData({ prevCount: toList(v).length }); } },     // 前几条:{ text, at }
     mine: { type: String, value: '' },
     done: { type: Boolean, value: false },
     // 写了一半的那句存哪(页面给;空 = 不存)。中途退出重进还在(2026-09-24)
@@ -24,6 +26,8 @@ Component({
   },
   data: {
     text: '',
+    presetCount: 0,
+    prevCount: 0,
     gres: null,
     gkWon: '',
     gkFlash: false,
@@ -75,7 +79,7 @@ Component({
         return;
       }   // 原型 api.bad('写一句再留下')
       // 留言提交不可撤销 —— 与作答同一档触感
-      this.triggerEvent('submit', { text: this.data.text });
+      this.triggerEvent('submit', { text: String(this.data.text || '').trim() });   // 原型 ta.value.trim()
     },
     onClose() {
       if (this.data.done) kitDraft.drop(this);
