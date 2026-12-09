@@ -2023,7 +2023,7 @@ page { background: var(--cy-color-bg-page); }
 .play--reduced-motion .tfx.tfx--type .tfx__c, .play--reduced-motion .tfx.tfx--mist .tfx__c{ opacity:1; text-shadow:none; }
 .play--reduced-motion .chfull__para.tfx.tfx--mist{ filter:none; transition:none; }
 /* 落定:字从上方落下 */
-.tfx--drop .tfx__c{ opacity:0; transform:translateY(-32rpx); transition:opacity 220ms ease calc(var(--i) * 46ms), transform 220ms cubic-bezier(.34,1.56,.64,1) calc(var(--i) * 46ms); }
+.tfx--drop .tfx__c{ opacity:0; transform:translateY(-32rpx); transition:opacity 220ms ease calc(var(--i) * 46ms), transform 220ms var(--cy-spring-bouncy) calc(var(--i) * 46ms); }
 .tfx--drop.is-in .tfx__c{ opacity:1; transform:none; }
 /* 末世:字从玻璃右边滑进来(原型 chBead 0.7s) */
 .tfx--wind .tfx__c{ opacity:0; filter:blur(6rpx); transform:translateX(68rpx) skewX(-18deg); transition:opacity 700ms ease calc(var(--i) * 18ms), filter 700ms ease calc(var(--i) * 18ms), transform 700ms cubic-bezier(.22,1,.36,1) calc(var(--i) * 18ms); }
@@ -2072,7 +2072,7 @@ page { background: var(--cy-color-bg-page); }
   padding:var(--cy-space-3); text-align:left; border-radius:var(--cy-radius-xl);
   background:var(--cy-comp-sheet-player-surface); box-shadow:0 0 0 1rpx var(--cy-comp-sheet-player-border-strong);
   transition:transform var(--cy-motion-fast) var(--cy-ease-standard); }
-.chfull__kitcard--press{ transform:scale(.98); }
+.chfull__kitcard--press{ transform:scale(.985); transition:transform .2s; } /* AUDIT-PLAY 原型 v4.css:19-20 .nx:active{transform:scale(.985)},.2s */
 .chfull__kitcard-cover{ flex:none; position:relative; width:136rpx; height:136rpx; border-radius:var(--cy-radius-lg); overflow:hidden;
   display:flex; align-items:center; justify-content:center; background:var(--cy-comp-sheet-player-elevated); color:var(--cy-comp-sheet-player-text); }
 .chfull__kitcard-img{ position:absolute; left:0; top:0; width:100%; height:100%; }
@@ -2494,7 +2494,7 @@ page { background: var(--cy-color-bg-page); }
 .chfull.ch-cin--on .chfull__runfoot { transition: opacity 0.9s cubic-bezier(0.2, 0.8, 0.2, 1), transform 1s cubic-bezier(0.2, 0.8, 0.2, 1); }
 .chfull.ch-cin--go .ch-cin__hide,
 .chfull.ch-cin--go .ch-route,
-.chfull.ch-cin--go .chfull__runfoot { opacity: 1; transform: none; transition: opacity 0.9s cubic-bezier(0.2, 0.8, 0.2, 1), transform 1s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.chfull.ch-cin--go .chfull__runfoot { opacity: 1; transform: none; transition: opacity 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) calc(0.16s + var(--cin-i, 8) * 0.04s), transform 1s cubic-bezier(0.2, 0.8, 0.2, 1) calc(0.16s + var(--cin-i, 8) * 0.04s); }
 .chfull.ch-cin--arm .ch-cin__in,
 .chfull.ch-cin--on .ch-cin__in,
 .chfull.ch-cin--go .ch-cin__in { transition: transform 1.25s cubic-bezier(0.65, 0, 0.2, 1); }
@@ -2509,7 +2509,11 @@ page { background: var(--cy-color-bg-page); }
 .chfull.ch-cin--arm .fx-story__hd,
 .chfull.ch-cin--on .fx-story__hd,
 .chfull.ch-cin--go .fx-story__hd { transition: opacity 0.9s; }
-.chfull.ch-cin--go .fx-story__hd { opacity: 1; }
+/* AUDIT-PLAY 1.2 / 1.3(原型 intro.js:64-65,慢放钩子只乘 JS 计时):放开后其余块一个接一个回来 —— 160ms + min(i,8)·40ms(--cin-i 由模板给);
+   顶栏和返回钮在放开 450ms 后才淡入。慢放钩子 --ms(utils/motion-scale.js)乘到整条时间线上。 */
+.chfull.ch-cin--go .fx-story__hd { opacity: 1; transition: opacity 0.9s 0.45s; }
+.rd-back.is-cin { opacity: 0; transition: none; }
+.rd-back.is-cin-go { opacity: 1; transition: opacity 0.9s 0.45s, transform .12s; }
 .play--reduced-motion .chfull.ch-cin .ch-cin__in,
 .play--reduced-motion .chfull.ch-cin .ch-cin__hide,
 .play--reduced-motion .chfull.ch-cin .ch-route,
@@ -2531,3 +2535,13 @@ page { background: var(--cy-color-bg-page); }
 .play:not(.look--paper) .plift, .play:not(.look--paper) .pcurl, .play--reduced-motion .plift, .play--reduced-motion .pcurl { display: none; }
 /* 章间骑行时新章先挂上,滚动区和顶栏章名先藏住,点路线卡之后再露。 */
 .chfull.ch-ride .chfull__scroll, .chfull.ch-ride .fx-story__t { opacity: 0; }
+/* AUDIT-PLAY 1.6 章首入场的背景(原型 games.css:238-241 .cin canvas.world{opacity:0;filter:blur(28px)} → .cin-bg 1.8s 淡入):
+   便宜版 —— 一层外观底色盖在背景层之上、正文之下,hold/arm/on 不透明,go 时 1.8s 淡掉;不用 filter。 */
+.ch-cin__veil { position: absolute; left: 0; top: 0; right: 0; bottom: 0; z-index: 1; pointer-events: none; background: var(--lk-bg, #000000); opacity: 1; } /* ds-ok 原型 .cin--dark 底 #000 */
+.chfull.ch-cin--go .ch-cin__veil { opacity: 0; transition: opacity 1.8s var(--cy-ease-standard); } /* = cubic-bezier(.4,0,.2,1),原型同曲线 */
+/* AUDIT-PLAY 1.10 故事流里的站卡进屏时翻下来(原型 fx.js:66-67 .enter → .in;v4.css:350-351):
+   perspective translateY(46px) rotateX(-18deg) scale(.96)、透明 → 原位,.9s 回弹曲线、透明度 .6s。
+   翻的是包在卡外的 .kc-flip:锚点(chfullKitAnchor)和段落本身不动,scroll-into-view 量到的位置不受影响;按压留在卡上。 */
+.kc-flip { opacity: 0; transform: perspective(900px) translateY(88rpx) rotateX(-18deg) scale(.96); } /* ds-ok 原型 46px */
+.chfull__para.is-in .kc-flip { opacity: 1; transform: none; transition: transform .9s cubic-bezier(.22, 1.2, .36, 1), opacity .6s ease; }
+.play--reduced-motion .kc-flip { opacity: 1; transform: none; transition: none; }

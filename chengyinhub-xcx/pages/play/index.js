@@ -9,6 +9,7 @@ const { keepNumerals, keepMeasure } = require('./utils/keep-numerals.js');
 const cyLoading = require('../../utils/loading.js');
 const { safeDecode } = require('../../utils/safe-decode.js');
 const stationImage = require('./utils/station-image.js');
+const kitAim = require('./utils/kit-aim.js');   // 对准玩法卡后等入场走完再对准一次,卡片不压在顶栏下
 const cyToast = require('../../utils/toast.js');
 const motion = require('../../utils/motion.js');
 const { releaseNativeBackGuards } = require('../../utils/native-back-guard.js');
@@ -421,7 +422,7 @@ const themeTrade = require('./utils/theme-trade.js');
 const themePlans = require('./utils/theme-plans.js');
 const playerOps = require('./utils/theme-player-ops.js');
 const { loadStoryFont, handPara } = require('./utils/story-font.js'); const { storyFontUrl: STORY_FONT_URL } = require('../../utils/config.js');
-const flowWalk = require('./utils/flow-walk.js'); /* xfer FLOW:边走边听 / 罗盘针 / 地图这一段 / 出发前读数 */ const playOverlays = require('./utils/play-hud-overlays.js'); const playTopbar = require('./utils/play-topbar.js'); const locOnce = require('./utils/play-location-once.js'); const { connectionFailure } = require('./utils/play-net-fail.js'); const playLook = require('./utils/play-look.js'); const playFly = require('./utils/play-fly.js'); /* parity2 出发前 + 开场路线飞越 */ const RM = require('./utils/reading-motion.js'); const stageEvents = require('./utils/stage-events.js'); const { perkOnlyOf } = require('./utils/perk-only.js'); const runStartMode = require('./utils/run-start-mode.js'); const evidenceKit = require('./utils/evidence-cards.js'); /* 故事流顶栏:罗盘⇄地图、背包、案件册、各站奖励 */
+const flowWalk = require('./utils/flow-walk.js'); /* xfer FLOW:边走边听 / 罗盘针 / 地图这一段 / 出发前读数 */ const playOverlays = require('./utils/play-hud-overlays.js'); const playTopbar = require('./utils/play-topbar.js'); const locOnce = require('./utils/play-location-once.js'); const { connectionFailure } = require('./utils/play-net-fail.js'); const playLook = require('./utils/play-look.js'); const playFly = require('./utils/play-fly.js'); /* parity2 出发前 + 开场路线飞越 */ const RM = require('./utils/reading-motion.js'); const motionK = () => { let k = 1; try { k = Number(getApp().globalData.motionScale); } catch (e) {} return k > 0 && k <= 50 ? k : 1; };   /* 慢放钩子(MOTION-POP 车道),线上恒为 1 */ const stageEvents = require('./utils/stage-events.js'); const { perkOnlyOf } = require('./utils/perk-only.js'); const runStartMode = require('./utils/run-start-mode.js'); const evidenceKit = require('./utils/evidence-cards.js'); /* 故事流顶栏:罗盘⇄地图、背包、案件册、各站奖励 */
 const feStoryGate = require('./utils/fe-story-gate.js'); const feVisit = require('./utils/fe-story-visit.js'); // 自由探索:只读已到访地点的章节
 const { recordPressOrigin } = require('../../components/proto-pop/origin.js'); const chapterVideo = require('./chapter-video.js'); const packDetail = require('./utils/pack-detail.js'); const menuOpen = require('./utils/menu-open.js'); const castPlay = require('./utils/cast-play.js'); /* 角色 Cast v1:页边名字 / 起名 / 人物表 / 角色卡 / 行内选项 */
 Page({
@@ -4216,14 +4217,14 @@ Page({
     (this._chEnterTimers || []).forEach((t) => clearTimeout(t));
     this._chEnterTimers = [];
   },
-  _enterLater(ms, fn) {
+  _enterLater(delay, fn) {
     const gen = this._chEnterGen;
     const t = setTimeout(() => {
       this._chEnterTimers = (this._chEnterTimers || []).filter((x) => x !== t);
       if (gen !== this._chEnterGen || this._playDisposed || !this.data.chapterFull) return;
       if (this.data.reducedMotion) { if (this.data.chEnter) this.setData({ chEnter: '', chShift: 0 }); return; }
       fn();
-    }, ms);
+    }, delay * motionK());   // 慢放钩子 getApp().globalData.motionScale
     this._chEnterTimers = (this._chEnterTimers || []).concat(t);
   },
   _scheduleChapterEntrance(readOnly, wasOpen) {
@@ -4281,6 +4282,7 @@ Page({
       if (title && title.height) { tops.push(title.top); bots.push(title.bottom); }
       if (para && para.height) { tops.push(para.top); bots.push(para.bottom); }
       const blockCenter = (Math.min.apply(null, tops) + Math.max.apply(null, bots)) / 2;
+      const keep = (this.data.chapterParas || []).find((p) => p && p.routeAfter), firstChars = keep && keep.text ? keep.text.length : 0;
       const shift = Math.round(((scroll.top + scroll.height / 2) - blockCenter) * 10) / 10;
       const later = (ms, next) => {
         if (gen !== this._chEnterGen || this._playDisposed || !this.data.chapterFull) return;
@@ -4288,14 +4290,24 @@ Page({
       };
       clearTimeout(this._chEnterSafe); this._chEnterSafe = setTimeout(() => { if (!this._playDisposed && this.data.chEnter) this.setData({ chEnter: '', chShift: 0 }); }, 2600); this.setData({ chEnter: 'hold', chShift: shift }, () => {   // proto-1208 保险:入场不许卡在半路(正文偏下、路线清单不出)
         later(32, () => this.setData({ chEnter: 'arm' }, () => {
-          later(32, () => this.setData({ chEnter: 'on' }, () => {
-            later(360, () => this.setData({ chEnter: 'go', chShift: 0 }, () => {
+          later(168, () => this.setData({ chEnter: 'on' }, () => {   // AUDIT-PLAY 1.5:章名 200ms 出现,等第一段显形完再放开(原型 intro.js:70-74)
+            later(playLook.cinHoldMs(this.data.lookSheet ? 'paper' : this.data.lookCity ? 'cyber' : '', firstChars), () => this.setData({ chEnter: 'go', chShift: 0 }, () => {
               later(1300, () => { if (this.data.chEnter) this.setData({ chEnter: '', chShift: 0 }); });
             }));
           }));
         }));
       });
     });
+  },
+  /** AUDIT-PLAY 1.4(原型 intro.js:68 pointerdown → release):入场还在居中 / 等字时,手指一碰就放开 —— 直接升起,其余块照样一个接一个回来。 */
+  _releaseChapterEntrance() {
+    const st = this.data.chEnter;
+    if (st !== 'hold' && st !== 'arm' && st !== 'on') return false;
+    this._clearChapterEntrance();
+    this.setData({ chEnter: 'go', chShift: 0 }, () => {
+      this._enterLater(1300, () => { if (this.data.chEnter) this.setData({ chEnter: '', chShift: 0 }); });
+    });
+    return true;
   },
   openChapterFull() {
     this._clearChapterEntrance();
@@ -8665,10 +8677,7 @@ Page({
       aim();
       // 第一次是带动画的长距离滚动,途中上方段落还在重排(入场标记),实测会偏 95px 停在顶栏底下;
       // 动画结束后再对准一次(短距离,不会再偏)。ponytail: 固定 1200ms(实测 600ms 仍在重排),改动画要跟着改。
-      clearTimeout(this._kitAnchorTimer);
-      this._kitAnchorTimer = setTimeout(() => {
-        if (current() && this.data.chapterFull && this.data.chapterGameAnchor === anchor) aim();
-      }, 1200);
+      kitAim.reaimWhenSettled(this, anchor, current);   // 等章首入场走完再对准(固定 1200ms 不够,入场最长约 3 秒)
     }
   },
 
