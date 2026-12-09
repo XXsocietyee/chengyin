@@ -1,4 +1,4 @@
-<view class="cf cf--{{mode}} cf--v-{{variant}} {{out ? 'is-out' : ''}} {{pre ? 'is-pre' : ''}} {{reducedMotion ? 'cf--reduced' : ''}}" bindtap="onTap" hover-class="cf-tap" hover-stay-time="80" aria-role="{{mode === 'gate' ? 'button' : 'dialog'}}" aria-label="{{mode === 'gate' ? (endCard ? endCard.kicker : info.title) + '，轻点继续' : info.title}}">
+<view class="cf cf--{{mode}} cf--v-{{variant}} {{world ? 'cf--world' : ''}} {{out ? 'is-out' : ''}} {{pre ? 'is-pre' : ''}} {{reducedMotion ? 'cf--reduced' : ''}}" bindtap="onTap" hover-class="cf-tap" hover-stay-time="80" aria-role="{{mode === 'gate' ? 'button' : 'dialog'}}" aria-label="{{mode === 'gate' ? (endCard ? endCard.kicker : info.title) + '，轻点继续' : info.title}}">
   <view wx:if="{{!souvenir}}" class="cf__hold" catchtouchmove="noop">
   <view class="cf__amb" wx:if="{{ambient.on}}" aria-hidden="true">
     <view class="cf__rays" wx:if="{{ambient.rays}}" style="{{ambient.haloStyle}}"></view>

@@ -2548,3 +2548,4 @@ page { background: var(--cy-color-bg-page); }
 .play:not(.look--paper) .plift, .play:not(.look--paper) .pcurl, .play--reduced-motion .plift, .play--reduced-motion .pcurl { display: none; }
 /* 章间骑行时新章先挂上,滚动区和顶栏章名先藏住,点路线卡之后再露。 */
 .chfull.ch-ride .chfull__scroll, .chfull.ch-ride .fx-story__t { opacity: 0; }
+.gate-world{ position:fixed; left:0; top:0; right:0; bottom:0; z-index:129; background:#0b0d14; } /* ds-ok r7:章节门(.cf z-index 130)下面垫世界底图;图没到时的底 = 原型 .world--city */

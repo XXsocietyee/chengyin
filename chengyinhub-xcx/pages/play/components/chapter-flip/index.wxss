@@ -287,3 +287,4 @@
 .cfs__lit-line { position: absolute; left: 0; right: 0; top: 0; height: 4rpx; background: var(--lk-a, #FFCF7A); box-shadow: 0 0 16rpx var(--lk-a, #FFCF7A); } /* ds-ok 背面整条亮线 */
 .cfs__lit-dot { position: absolute; top: 0; width: 16rpx; height: 16rpx; margin: -6rpx 0 0 -8rpx; border-radius: 50%; background: #F7F4EC; box-shadow: 0 0 12rpx var(--lk-a, #FFCF7A); } /* ds-ok */
 
+.cf--world.cf--gate { background: transparent; } /* r7:世界底图由页面 .gate-world 垫在下面 */
