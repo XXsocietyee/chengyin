@@ -191,6 +191,7 @@ Component({
     fbFade: false,
     fbGone: false,
     won: false,
+    hasRight: false,
     wonAnswer: '',   // 原型 gk-won__a:文字题收起后眉标下那一行答案
     // 判过的那一行从 .95 弹回(原型 markIn → .opt.popback):popIdx 行号,popPhase 'is-pop'(缩)→ 'is-back'(弹回)
     popIdx: -1,
@@ -282,6 +283,11 @@ Component({
     },
     /* 证据表:选项状态 / 题面 / 判错规则一变就重画表(派生到 tableRows / ruleList,不写回被监听的键) */
     'optionList, table, rules, lastRule, passed, finished': function () { this._paintTable(); },
+    /* 选项题收起只留「对的那一行」:一行都没标对时不收(收了就只剩一条空卡,2026-12-09 业主截图)。回执重建 / settle 都经这里 */
+    optionList: function (list) {
+      const hasRight = (list || []).some((o) => o && o.state === 'is-right');
+      if (hasRight !== this.data.hasRight) this.setData({ hasRight });
+    },
     /* F03:服务端重读后候选字变了(提示去掉了干扰字)→ 对一遍已放的字 */
     letterPool: function () { if (this._qaVisible) this._syncQaPool(); },
     /* P-10 第四轮 rig 实测:作者的结果反馈(authoredOutcome)可能比 attempts 晚一拍落到组件上 ——

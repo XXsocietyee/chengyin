@@ -279,7 +279,7 @@ function verdictPatch(key, phase, kit) {
     : { attempts: 1, finished: false, passed: false, lastCorrect: false, failureSeq: 1, feedback: '不对，再想想。', lastFeedback: '不对，再想想。' };
   if (k.type === 'qa' && k.mode === 'pick' && (k.options || []).length) p.lastOptionId = k.options[ok ? 0 : 1].id;
   if (k.type === 'qa' && k.mode === 'pick' && ok) p.answerId = k.options[0].id;
-  if (k.type === 'accusation') Object.assign(p, ok ? { outcome: 'CORRECT', outcomeLabel: '指认成立' } : { wrongAttempt: true, retryNote: '证词对不上，再看看' });
+  if (k.type === 'accusation') Object.assign(p, ok ? { outcome: 'SOLVED', outcomeLabel: '指认成立' } : { wrongAttempt: true, retryNote: '证词对不上，再看看' });
   if (k.type === 'journeycheck') p.receipt = { rolled: true, tier: k.tier || 'medium', dc: 13, dice: [ok ? 17 : 4], kept: ok ? 17 : 4, total: ok ? 17 : 4, success: ok, nat: '', rerolled: false, settled: false, text: '', failCostLabel: '', hp: null, luck: null, exhausted: false, mods: [] };
   if (k.type === 'diceroll' && k.mode === 'd20') p.result = { values: [ok ? 15 : 3], kept: ok ? 15 : 3, total: (ok ? 15 : 3) + (k.modifier || 0), success: ok, text: ok ? k.successText : k.failText, sandbox: true, modifierSource: 'TEMPLATE_FIXED' };
   if (k.type === 'estimate') Object.assign(p, { submitted: true, locked: ok });
@@ -603,16 +603,22 @@ async function runStep(mp, step) {
     case 'castFixture': {   // 预览里 _applyCast 直接返回:用主题自己的向导角色喂一份规范化 cast(cast-config.js normalizeCast 的输入形状)
       const { normalizeCast } = require('../utils/cast-config.js');
       const guide = await call(() => { const p = getCurrentPages().slice(-1)[0]; return ((p._look && p._look.story) || {}).guide || ''; });
-      const cfg = normalizeCast({ enabled: true, cast: [{ id: 'guide', name: guide || '向导', identity: '这条线上的向导', color: '#8E8E93', clues: [] }] });   // ds-ok 白名单色
+      // 头像字与一句话取原型 data.js 的 ex.char(av / d),与原型 cast() = lrow(char.av, char.n, char.d) 同源
+      const CHAR = { 白袜团长: ['猫', '在三条街各有一个主人的胖猫'], 慢邮差老周: ['邮', '送一封迟到了很多年的信'], 海关大钟: ['钟', '外滩江边报时近百年'], 爷爷: ['爷', '画了半幅江南长卷的人'], 老电表: ['电', '155 号窗台罢工带头人'] };
+      const ch = CHAR[guide] || ['', ''];
+      // 原型 cast() 还列 S.pov.povs(多视角主题,data.js POV;官方五条里只有一猫三主有):头像字 av · 名字 · role
+      const POV = { 白袜团长: [['周', '周伯', '永嘉路 · 一楼窗台'], ['林', '林眠', '嘉澜庭 · 拱廊下的画室'], ['苏', '小苏', '步高里 · 牌楼边的小店']] };
+      const cast = [{ id: 'guide', name: guide || '向导', glyph: ch[0], identity: ch[1], color: '#8E8E93', clues: [] }]   // ds-ok 白名单色
+        .concat((POV[guide] || []).map(([g, n, r], i) => ({ id: 'pov' + i, name: n, glyph: g, identity: r, color: '#8E8E93', clues: [] })));   // ds-ok 白名单色
+      const cfg = normalizeCast({ enabled: true, cast });
       return mp.evaluate((c) => { const p = getCurrentPages().slice(-1)[0]; p._castSet(JSON.parse(JSON.stringify(c))); return ''; }, cfg);
     }
     case 'rewardFixture':   // 原型 _proto_states 的 rewardCard 用 ITEMS.cake;小卡由 theme-backpack gainCard 在背包新进物品时给出,这里直接喂同样的一张
       return call(() => { const p = getCurrentPages().slice(-1)[0]; p.setData({ pReward: { g: '糕', t: '获得 桂花糕', s: '体力 +2 · 已装进背包', k: Date.now() } }); return ''; });
-    case 'charFixture': {   // 我的角色:预览里 _overlayLive 为假;用原型 ST() 的初值(生命 5/5 · 体力 10/10 · 幸运 3/5)经真实 charView 出视图
-      const { charView } = require('../pages/play/utils/play-hud-overlays.js');
+    case 'charFixture': {   // 我的角色:预览里 _overlayLive 为假;用原型 ST() 的初值(生命 5/5 · 体力 10/10 · 幸运 3/5),经页面自己的 _charView 出视图(站数 / 一次答对取页面真值)
       const attrs = [{ label: '生命值', value: 5, max: 5, percent: 100 }, { label: '体力', value: 10, max: 10, percent: 100 }, { label: '幸运值', value: 3, max: 5, percent: 60 }];
-      const name = await call(() => getCurrentPages().slice(-1)[0].data.topicName || '');
-      return mp.evaluate((v) => { const p = getCurrentPages().slice(-1)[0]; p.setData({ sessionToolsOpen: false, charOv: { show: true, state: 'ok', view: JSON.parse(JSON.stringify(v)) } }); return ''; }, (() => { const v = charView({ attributes: attrs }, name); v.pop.acts = [{ text: '打开背包', value: 'bag', ghost: true }, { text: '好的', value: 'ok' }]; return v; })());   // 原型 charCard acts
+      return mp.evaluate((a) => { const p = getCurrentPages().slice(-1)[0]; const v = p._charView({ attributes: a }); v.pop.acts = [{ text: '打开背包', value: 'bag', ghost: true }, { text: '好的', value: 'ok' }];   // 原型 charCard acts
+        p.setData({ sessionToolsOpen: false, charOv: { show: true, state: 'ok', view: v } }); return ''; }, attrs);
     }
     case 'toast':   // 页面自己的轻提示(cy-toast,diegetic)
       return call(() => { getCurrentPages().slice(-1)[0].diegetic('完成：选项问答'); return ''; });
