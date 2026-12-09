@@ -1,3 +1,5 @@
+/* cy-press-release: 松手回弹,见 press-release-coverage-contract */
+.look-adv:not(.cy-pressed) { transition: var(--cy-tr-release); }
 /* 画面风格选择层(look-sheet.wxml)。色卡只是示意四种风格的底色与主色,不是可配的颜色。 */
 .look-styles { display: flex; gap: var(--cy-space-3, 24rpx); padding: var(--cy-space-4, 32rpx) var(--cy-space-4, 32rpx) var(--cy-space-3, 24rpx); }
 .look-style { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 12rpx; padding: 16rpx 0; border-radius: var(--cy-radius-lg); border: 2rpx solid transparent; }
