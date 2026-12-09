@@ -180,12 +180,7 @@ function buildFinale({ cards, nodes, topicCover, topicName, topicId, city, km, m
     chapters: list.map((c) => String(c.title || '')).filter(Boolean).slice(0, 8),
     photos,
     no: (asText(mark) || 'No.') + ' ' + String(1000 + (parseInt(String(topicId).replace(/\D/g, ''), 10) || 1224) % 8999).slice(-4),
-    stats: [
-      { v: String(Number(doneCount) || (nodes || []).length || 0), k: '站' },
-      { v: String(Number(km) > 0 ? Number(km) : 0), k: '公里' },
-      { v: String(Math.max(1, Math.round(Number(minutes) || 0))), k: '分钟' },
-      { v: String(Number(right) > 0 ? Number(right) : 0), k: '一次答对' },
-    ],
+    stats: [[+doneCount || (nodes || []).length, '站'], [km, '公里'], [Math.max(1, Math.round(minutes) || 0), '分钟'], [right, '一次答对']].map(([v, k]) => ({ v: String(+v > 0 ? +v : 0), k })),
   };
   const said = asText(companion || line || note);
   if (said) card.line = said;
