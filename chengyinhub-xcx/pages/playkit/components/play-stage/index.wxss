@@ -9,7 +9,7 @@
  * 而且**不报错**。踩过一次,是截图并排看才发现的。
  */
 @import "/pages/playkit/style/play-surface.wxss";
-@import "/style/cy-back.wxss"; /* proto/nav-r7 左上返回钮 + 同行标题(原型 .gfull .tophd) */
+@import "/pages/playkit/style/cy-back.wxss"; /* proto/nav-r7 左上返回钮 + 同行标题(原型 .gfull .tophd) */
 @import "/pages/playkit/style/play-skins.wxss";
 @import "/pages/playkit/style/gameskin.wxss";
 @import "/pages/playkit/style/gk-looks.wxss";
@@ -58,7 +58,7 @@
   z-index: 12;
   display: var(--pk-back-display, flex);
 }
-/* 样子统一在 style/cy-back.wxss(.cyb / .cyb--full / .cyb-t);墨色跟玩法外观 --gk-ink,没有就跟宿主外观 --lk-ink */
+/* 样子统一在 cy-back.wxss(.cyb / .cyb--full / .cyb-t);墨色跟玩法外观 --gk-ink,没有就跟宿主外观 --lk-ink */
 .st__back, .st__title { --cyb-ink: var(--gk-ink, var(--lk-ink, #F2F2F0)); --cyb-ink-rgb: var(--gk-ink-rgb, var(--lk-ink-rgb, 242, 242, 240)); } /* ds-ok 回落星尘 */
 
 /* 限时条压在顶上,不进玩法内容区 —— 它是这一局的框,不是这一屏的一部分 */

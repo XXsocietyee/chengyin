@@ -6,7 +6,7 @@
 
 | 项 | 原型 | 小程序(本 PR 后) |
 |---|---|---|
-| 圆 | `.cb` 42px,`border-radius:50%`,左 16px | `.cyb` 命中区 88rpx,圆画在 `::before` 80.8rpx(=42px@390),左 27.2rpx+3.6rpx=16px |
+| 圆 | `.cb` 42px,`border-radius:50%`,左 16px | `.cyb`(`cy-back.wxss`)命中区 88rpx,圆画在 `::before` 80.8rpx(=42px@390),左 27.2rpx+3.6rpx=16px |
 | 整屏玩法里的圆 | `.gfull .tophd .cb` 实测 45.76px | `.cyb--full` 88rpx,左 30.8rpx |
 | 底 | `var(--glass)` = 外观墨色 8%;纸本 `rgba(255,252,244,.7)`;城市 `rgba(25,240,255,.1)` + 8px 切角 | `rgba(var(--lk-ink-rgb),.08)`;纸本 / 城市由 `look-tokens.wxss` 给 `--cyb-bg / --cyb-r / --cyb-clip` |
 | 糊 | `backdrop-filter: blur(14px)` | 同 |
@@ -31,22 +31,22 @@
 | 大地图(`story-map`) | 原型 `vmap` / `map` 的 `.tophd` | 黑底「‹ 回到故事」胶囊 | 圆钮 + 标题(主题名 · 章名) | 地图弹层本身归 mapsheet 道(#140) |
 | 商家卡 / NPC 层 | 同第 1 行 | 黑 42% 圆 / 实心圆 | `.fx-hero__back` / `.fx-npc__back` 挂 `.cyb` | — |
 | 通关勋章页 | — | 77rpx 深灰圆 + 边框箭头,在胶囊下面 | `.md__back.cyb`,top 改胶囊中线 | — |
-| 圣诞选城 / 城市路线(cy-nav-bar) | 原型 `xmasCities` / `xmasCity` 的 `.tophd` | 裸箭头 + 居中标题 | `cy-nav-bar` 新增 `proto` 开关:圆 / 箭头同一份规则,标题左对齐 64px;圣诞墨色由 `xm-tokens.wxss` 给 | — |
+| 圣诞选城 / 城市路线 | 原型 `xmasCities` / `xmasCity` 的 `.tophd` | cy-nav-bar 的裸箭头 + 居中标题 | 页面自己摆 `.cyb` + `.cyb-t`(胶囊中线 = 状态栏 + 导航条半高),cy-nav-bar 只留透明条(`back=false`);圣诞墨色由 `xm-tokens.wxss` 给;返回仍走 `goBack` | — |
 | 开场飞越 / 章节门 / 通关纪念卡 / 拍照取景 | 原型这几屏没有左上返回钮(拍照是 `.pvpop` 的 ✕) | — | 不动 | 归 gates / finale / pop 道 |
 
 ## 没动的
 
-- `cy-nav-bar` 默认态(非玩家页的二级页裸箭头,设计裁决 2026-07-29)不变,只加了 opt-in 的 `proto`。
+- `cy-nav-bar` 没改(非玩家页的二级页裸箭头是 2026-07-29 设计裁决;它在主包,主包没有体积余量)。
 - 返回行为一律没改:每颗钮的 `bindtap` / `catchtap` 与原来相同。
 - 票夹底部的返回(`voucher__back`)在底栏里,不是左上返回钮,不动。
 
 ## 体积
 
-- 共用样式 `style/cy-back.wxss` 在主包(三个分包和 cy-nav-bar 都要 import,分包之间不能互相引用)。
-- `est`:MAIN +1936B(余 124B 到 1950KB 硬上限,`play-package-split-guard` 通过),pages/play 约 -1.9KB,pages/playkit 约 -0.3KB,subpackageJourney 不变量级。
+- 主包源码棘轮(`startup-perf-guard`)只剩约 200B 余量,共用样式放不进主包;分包之间又不能互相 import,所以 `cy-back.wxss` 逐字三份:`pages/play/`、`pages/playkit/style/`、`subpackageJourney/pages/xmas/`,由 `proto-nav-r7-1208` 单测锁成相同(同 look-tokens 两份的做法)。
+- `est`(对 master):MAIN 0,pages/play -624B(删掉的旧钮样式多于新增),pages/playkit +1084B,subpackageJourney +1.9KB 左右。
 
 ## 验证
 
-- `node --test` 跑了所有引用到改动类名 / 文件的单测;改了 6 处断言旧 class 串的测试(每处一行理由)。
+- `node --test` 跑了所有引用到改动类名 / 文件的单测;改了 4 个测试文件里断言旧 class 串的 6 处(每处一行理由);新增 `tests/unit/proto-nav-r7-1208.test.js`。
 - `bash chengyinhub-xcx/scripts/ds-hardcode-gate.sh --ci` 通过。
 - 对照图:`nav/tophd-proto-vs-wxss.jpg`,左 = 原型 mp.html 实拍(各外观默认配色 + 纸本红 + 圣诞 + 星尘白),右 = 本 PR 的 WXSS 换算成 px 在同一 Chromium 里渲染。上 7 行普通顶栏,下 7 行整屏玩法;右侧底色是纯外观底(不含台面纹理),只看钮和字。

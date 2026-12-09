@@ -191,7 +191,7 @@ test('(c) play-verdict 与 play-stage: 极简轻点提示、FAIL/TIMEOUT 可点�
   assert.match(verdictWxml, /class="pv__cue"[^>]*>\{\{ctaLabel \? \('轻点' \+ ctaLabel\) : '轻点任意处继续'\}\}<\/view>/);
   assert.doesNotMatch(verdictWxml, /pv__cta/);
   assert.doesNotMatch(verdictWxss, /pv__cta/);
-  // proto/nav-r7:左上返回钮统一挂 .cyb(style/cy-back.wxss,原型 .tophd .cb),class 里多了共用类
+  // proto/nav-r7:左上返回钮统一挂 .cyb(cy-back.wxss,原型 .tophd .cb),class 里多了共用类
   assert.match(stageWxml, /<view class="st__back[ "][^>]*catchtap="onBack"/, '返回按钮必须 catchtap 防与赢态点屏双触发');
   // 2026-12-08 kitsB: 原型 gameApi.ok 的结果行自带「继续」,玩法自己画结果(selfResult)时台面不再叠这句提示
   assert.match(stageWxml, /<view class="st__cue" wx:if="\{\{doneTap && !verdict(?: && !selfResult)?\}\}"/);

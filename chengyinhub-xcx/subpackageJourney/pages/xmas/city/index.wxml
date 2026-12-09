@@ -7,7 +7,9 @@
   </view>
   <view wx:if="{{found && nomap}}" class="xc-nomap">地图加载失败，仍可直接选路线出发</view>
   <view class="xc-tophd" style="height: {{statusBarHeight + navBarHeight}}px;" aria-hidden="true" />
-  <cy-nav-bar overlay proto custom-back title="{{title}}" bind:back="goBack" />
+  <cy-nav-bar overlay custom-back back="{{false}}" title="" />
+  <!-- proto/nav-r7 原型 xmasCity .tophd:外观色玻璃圆返回钮 + 左对齐标题(样子在 ../cy-back.wxss),与胶囊同一中线 -->
+  <view class="xm-back cyb cyb--at" style="top:{{statusBarHeight + navBarHeight / 2}}px" bindtap="goBack" aria-role="button" aria-label="返回" hover-class="cyb--on" hover-stay-time="80"></view><text class="xm-ttl cyb-t" style="top:{{statusBarHeight + navBarHeight / 2}}px">{{title}}</text>
   <cy-empty wx:if="{{!found}}" kind="empty" title="没有这座城" />
   <view wx:if="{{found}}" class="xc-sheet" id="xcSheet">
     <view wx:if="{{sel < 0}}" class="xc-pane {{paneIn ? 'in' : ''}}">

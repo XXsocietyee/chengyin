@@ -45,7 +45,7 @@
 .look--cyber.look-neon--cyan_pink.look-palette--default, .look--cyber.look-neon--cyan_pink .atmosphere--default { --lk-a:#2DE2E6; --lk-b:#FF3B6B; --lk-a-rgb:45,226,230; --lk-b-rgb:255,59,107; } /* ds-ok */
 .look--cyber.look-neon--red_cyan.look-palette--default, .look--cyber.look-neon--red_cyan .atmosphere--default { --lk-a:#FF2E4C; --lk-b:#2DE2E6; --lk-a-rgb:255,46,76; --lk-b-rgb:45,226,230; } /* ds-ok */
 /* gen:look-palettes END tokens */
-/* proto/nav-r7:左上返回钮(style/cy-back.wxss .cyb)的外观差异,原型 world.css:632-633 / games.css:893 逐值 */
+/* proto/nav-r7:左上返回钮(cy-back.wxss .cyb)的外观差异,原型 world.css:632-633 / games.css:893 逐值 */
 .look--paper { --cyb-bg: rgba(255,252,244,.7); } /* ds-ok 原型 [data-look^=paper] .cb */
 .look--cyber { --cyb-bg: rgba(25,240,255,.1); --cyb-r: 0; --cyb-clip: polygon(0 0, calc(100% - 15.4rpx) 0, 100% 15.4rpx, 100% 100%, 15.4rpx 100%, 0 calc(100% - 15.4rpx)); } /* ds-ok 原型 [data-look=cyber] .cb 切角 8px */
 .look--survival:not(.look-palette--white) { --cyb-tsh: 0 1px 2px rgba(6,12,22,.85), 0 0 10px rgba(6,12,22,.75), 0 0 24px rgba(6,12,22,.5); } /* ds-ok 原型末世 .tophd__t 字影 */

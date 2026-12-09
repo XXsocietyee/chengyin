@@ -86,7 +86,7 @@ test('P-5/P-7 站点卡:营业态缺失时不留孤零零的圆点;有角标时�
 
 test('P-6 卡包首屏与故事开场都有返回', () => {
   const wxml = read('pages/play/index.wxml')
-  // proto/nav-r7:左上返回钮统一挂 .cyb(style/cy-back.wxss,原型 .tophd .cb),class 里多了共用类
+  // proto/nav-r7:左上返回钮统一挂 .cyb(cy-back.wxss,原型 .tophd .cb),class 里多了共用类
   const backs = wxml.match(/<view class="play-back cyb[^"]*"[^>]*bindtap="goBackDetail"[^>]*aria-label="返回"/g) || []
   assert.equal(backs.length, 2)
   assert.match(wxml, /class="play-back cyb cyb--at \{\{lookClass\}\}" wx:if="\{\{!packOpen && !isPreview\}\}"/)

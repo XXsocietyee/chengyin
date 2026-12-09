@@ -1,6 +1,6 @@
 @import "./look-tokens.wxss";
 @import "./play-stage.wxss";
-@import "../../style/cy-back.wxss";
+@import "./cy-back.wxss";
 @import "./theme-backpack.wxss";
 @import "./theme-player-ops.wxss";
 @import "./play-overlays.wxss";
@@ -78,7 +78,7 @@ page { background: var(--cy-color-bg-page); }
 /* ===== glass chrome ===== */
 .glass{ background: var(--cy-color-play-surface); border:1rpx solid var(--cy-color-play-line);
   box-shadow:inset 0 1rpx 0 rgba(255,255,255,.08); /* ds-ok 刻意:玻璃顶边高光,inset 描边非表面色,token 层无对应 */ }
-/* 左上返回钮的样子统一在 style/cy-back.wxss(.cyb,原型 .tophd .cb);这里只留各自的层级与定位方式 */
+/* 左上返回钮的样子统一在 ./cy-back.wxss(.cyb,原型 .tophd .cb);这里只留各自的层级与定位方式 */
 .preview-back { position: fixed; z-index: var(--cy-z-modal); }
 
 /* 顶部栈:唯一一处定位。状态条与 topBanner 槽纵向排队,起点 = 微信胶囊底缘(内联 chrome.contentTop)。
@@ -2448,7 +2448,7 @@ page { background: var(--cy-color-bg-page); }
 .st-intro__ghost{ height:96rpx; display:flex; align-items:center; justify-content:center; font-size:29rpx; font-weight:700; color:var(--lk-mute, rgba(255,255,255,.6)); } /* ds-ok 原型 .b.ghost */
 .st-intro--brief .st-intro__go{ font-weight:700; } /* ds-ok 原型定值 */
 .st-intro--brief .st-intro__line{ max-width:577rpx; } /* ds-ok 原型定值 */
-.st-intro__top{ position:fixed; z-index:122; } /* 样子见 style/cy-back.wxss .cyb-t(原型 .tophd__t) */
+.st-intro__top{ position:fixed; z-index:122; } /* 样子见 ./cy-back.wxss .cyb-t(原型 .tophd__t) */
 .st-intro__pov{ margin-top:38rpx; font-size:26rpx; font-weight:500; line-height:1.6; color:var(--lk-mute, rgba(255,255,255,.6)); } /* ds-ok 原型 .brief__pov 13.5px */
 .st-intro__povb{ font-weight:700; color:var(--lk-a, #E9E2D0); } /* ds-ok 原型 .brief__pov b */
 /* audit AU-01 原型 .pop--chr:角色台 270px(world.css:915),气泡 .cbub(world.css:883-888),弹层本身走 proto-pop 按外观换皮 */
