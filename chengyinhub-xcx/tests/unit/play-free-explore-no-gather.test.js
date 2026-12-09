@@ -61,5 +61,6 @@ test('P-28 第二轮(业主 2026-11-02):自由探索不带队时菜单不出「�
   assert.match(row[1], /lead\.exists/)
   assert.match(row[1], /!lead\.freeEntry/)
   // 「切换章节」:自由探索照旧出;2026-11-11 f-play V3-08 城市定向多章也出(走完后回看换章)
-  assert.match(wxml, /<view class="drow" wx:if="\{\{mode==2 \|\| chapterCards\.length > 1\}\}" bindtap="openStackOrChaptersFromTools"/)
+  // proto/pop-r7:原型工具卡「切换章节」恒在(单章时兜底打开卡包)
+  assert.match(wxml, /<view class="drow" bindtap="openStackOrChaptersFromTools"/)
 })
