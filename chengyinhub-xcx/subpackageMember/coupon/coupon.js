@@ -5,7 +5,7 @@ const policy = require('../../utils/identity/identity-policy.js');
 const datetime = require('../../utils/datetime.js');
 const modal = require('../../utils/modal.js');
 const cyToast = require('../../utils/toast.js');
-const { COUPON_TYPE_LABELS } = require('../../utils/coupon-form.js');
+const { COUPON_TYPE_LABELS } = require('../shared/utils/coupon-form.js');
 const { shapeCouponSummary } = require('./coupon-summary.js');
 
 function scalarText(value) {
