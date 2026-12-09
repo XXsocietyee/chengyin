@@ -310,12 +310,12 @@
   <view class="hx-snow" wx:if="{{xmasOn && !reducedMotion && !splashOn}}" aria-hidden="true">
     <view wx:for="{{snow}}" wx:key="index" class="hx-flake" style="left:{{item.x || 0}}%;width:{{item.s}}rpx;height:{{item.s}}rpx;opacity:{{item.o}};animation-duration:{{item.d}}s;animation-delay:{{item.dl}}s;"></view>
   </view>
-  <image class="hx-logo" wx:if="{{!splashOn}}" style="top:{{capsuleTop}}px;" src="/images/cy_logo_mark.png" mode="aspectFit" aria-role="img" aria-label="城瘾" />
+  <image class="hx-logo cy-fade-in" wx:if="{{!splashOn}}" style="top:{{capsuleTop}}px;" src="/images/cy_logo_mark.png" mode="aspectFit" aria-role="img" aria-label="城瘾" />
 
   <tabBar raised="{{_navUp}}" dark="{{true}}" monochrome="{{true}}" />
 
-  <view class="hx-pop" wx:if="{{popOn}}" catchtouchmove="noop" aria-role="dialog" aria-label="圣诞活动">
-    <view class="hx-pop-card">
+  <view id="hxPop" class="hx-pop cy-fade-in {{popOut ? 'is-out' : ''}}" wx:if="{{popOn}}" catchtouchmove="noop" bindtransitionend="onPopFaded" aria-role="dialog" aria-label="圣诞活动">
+    <view class="hx-pop-card cy-fly-in">
       <view class="hx-pop-dots"></view>
       <view class="hx-pop-big"><text>MERRY</text><text>CHRISTMAS</text></view>
       <view class="hx-pop-b">
@@ -327,7 +327,7 @@
     <view class="hx-pop-x" catchtap="closeXmasPop" aria-role="button" aria-label="关闭" hover-class="cy-pressed" hover-stay-time="80">×</view>
   </view>
 
-  <view class="hx-splash" wx:if="{{splashOn}}" catchtouchmove="noop">
+  <view id="hxSplash" class="hx-splash {{splashOut ? 'is-out' : ''}}" wx:if="{{splashOn}}" catchtouchmove="noop" bindtransitionend="onSplashFaded">
     <image class="hx-fill" src="{{ads[splashIdx].poster}}" mode="aspectFill" />
     <video wx:if="{{splashVideo}}" class="hx-fill" src="{{ads[splashIdx].src}}" autoplay muted="{{true}}" object-fit="cover"
            controls="{{false}}" show-center-play-btn="{{false}}" show-fullscreen-btn="{{false}}" show-play-btn="{{false}}" show-progress="{{false}}"

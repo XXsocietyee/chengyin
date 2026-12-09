@@ -13,7 +13,7 @@ const path = require('node:path');
 
 const ROOT = path.resolve(__dirname, '../..');
 const read = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8');
-const { COUPON_TYPE_LABELS } = require(path.join(ROOT, 'utils/coupon-form.js'));
+const { COUPON_TYPE_LABELS } = require(path.join(ROOT, 'subpackageMember/shared/utils/coupon-form.js'));
 
 test('A-14-3:搜索入口页不再绑死字段 searchLoading', () => {
   const wxml = read('pages/search2/index.wxml');
