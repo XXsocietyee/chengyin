@@ -390,8 +390,8 @@ function readLiteDevice() {
  *  d 按原型 revealText 的节奏估:纸本逐行写 46ms/字,末世凝珠 min(1400, 500+9n)+800,夜城打字 ≈35ms/字+200,星尘至少 900;超过 90 字快 1.8 倍。 */
 const CIN_TITLE_MS = 200;
 function cinHoldMs(fam, chars) {
-  const n = Math.max(0, Number(chars) || 0), sp = n > 90 ? 1.8 : 1;
+  const n = Number(chars) || 0, sp = n > 90 ? 1.8 : 1;
   const d = fam === 'paper' ? n * 46 / sp : fam === 'survival' ? Math.min(1400, 500 + n * 9) / sp + 800 : fam === 'cyber' ? n * 35 / sp + 200 : 900;
-  return Math.round(300 + Math.min(d, 900));
+  return 300 + Math.min(d, 900);
 }
 module.exports = { methods, typedKey, READ_STAGGER_S, readLiteDevice, CHAR_FX_HEAD, CHAR_FX_MAX_LEN, LOOK_FX, springSamples, CIN_TITLE_MS, cinHoldMs };
