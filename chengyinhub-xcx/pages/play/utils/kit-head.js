@@ -9,6 +9,10 @@ function kitHeadChrome(chrome, windowInfo, menu) {
   out.kitTop = Number.isFinite(top) && height > 0
     ? Math.max(0, Math.round(top + height / 2 - btn / 2))
     : out.actionTop;
+  // proto/nav-r7:左上返回钮(style/cy-back.wxss .cyb--at)与同行标题都以胶囊中线为准;拿不到胶囊时按 actionTop 那颗 32px 胶囊估中线。
+  out.backMid = Number.isFinite(top) && height > 0
+    ? Math.round(top + height / 2)
+    : (Number(out.actionTop) || 0) + 16;
   return out;
 }
 

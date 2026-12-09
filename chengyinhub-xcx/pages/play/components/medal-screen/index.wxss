@@ -1,13 +1,13 @@
 /* v13 通关勋章页 · 尺寸按原型 390 宽换算成 rpx;颜色照原型取值 */
 /* ds-ok: 本组件颜色逐项照 v13 原型取值 */
+@import "/style/cy-back.wxss";
 .md { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 300; overflow: hidden; background: #0c0b0a; color: #fff; --ray: rgba(255,140,60,.10); } /* ds-ok */
 .md__rays { position: absolute; left: 50%; top: 442rpx; width: 1731rpx; height: 1731rpx; margin: -865rpx 0 0 -865rpx; border-radius: 50%; opacity: 0; transition: opacity var(--cy-motion-read-transition, 320ms);
   background: repeating-conic-gradient(from 0deg, var(--ray) 0deg 9deg, rgba(0,0,0,0) 9deg 22.5deg); animation: md-rot 40s linear infinite; /* ds-ok */
   -webkit-mask: radial-gradient(circle, #000 0, rgba(0,0,0,.6) 28%, rgba(0,0,0,0) 62%); mask: radial-gradient(circle, #000 0, rgba(0,0,0,.6) 28%, rgba(0,0,0,0) 62%); } /* ds-ok: v13 动效原型定值,业主 2026-10-23 要求与原型一致 */
 .md.on .md__rays { opacity: 1; }
 @keyframes md-rot { to { transform: rotate(360deg); } }
-.md__back { position: absolute; left: 31rpx; z-index: 5; width: 77rpx; height: 77rpx; border-radius: 50%; background: rgba(28,28,30,.72); display: flex; align-items: center; justify-content: center; } /* ds-ok */
-.md__chev { width: 18rpx; height: 18rpx; border-left: 4rpx solid #fff; border-bottom: 4rpx solid #fff; transform: translateX(3rpx) rotate(45deg); } /* ds-ok */
+.md__back { position: absolute; z-index: 5; } /* 样子见 style/cy-back.wxss .cyb(原型 .tophd .cb),top = 胶囊中线 */
 .spark { position: absolute; z-index: 3; opacity: 0; pointer-events: none; animation: md-tw 2.4s ease-in-out infinite; }
 @keyframes md-tw { 0%, 100% { opacity: .15; transform: scale(.6); } 50% { opacity: 1; transform: scale(1); } }
 .mstack { position: absolute; left: 50%; top: 288rpx; width: 288rpx; height: 323rpx; margin-left: -144rpx; z-index: 2; }
@@ -67,4 +67,3 @@
 .md--reduced .hex { transition: none; }
 .md--reduced .md__rays, .md--reduced .spark, .md--reduced .hex__shine { animation: none; }
 
-.md__back::after { content: ""; position: absolute; left: 50%; top: 50%; width: 88rpx; height: 88rpx; transform: translate(-50%, -50%); } /* 透明热区撑到 44px,视觉尺寸按原型不变 */

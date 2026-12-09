@@ -1,0 +1,12 @@
+/* 玩家屏左上返回钮 + 同行标题,原型 .tophd/.cb/.tophd__t 逐值(说明见 docs/handoff/proto-parity-1208/NAV.md) */
+.cyb, .nav--proto .nav__back { --cyb-m: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M15 5l-7 7 7 7' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  flex: none; width: 88rpx; height: 88rpx; display: flex; align-items: center; justify-content: center; isolation: isolate; color: var(--cyb-ink, var(--lk-ink, #F2F2F0)); background: none; transition: transform .12s; } /* ds-ok */
+.cyb::before, .nav--proto .nav__back::before { content: ""; position: absolute; left: 50%; top: 50%; z-index: -1; width: var(--cyb-d, 80.8rpx); height: var(--cyb-d, 80.8rpx); transform: translate(-50%, -50%);
+  border-radius: var(--cyb-r, 50%); clip-path: var(--cyb-clip, none); background: var(--cyb-bg, rgba(var(--cyb-ink-rgb, var(--lk-ink-rgb, 242, 242, 240)), .08)); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); } /* ds-ok */
+.cyb::after, .nav--proto .nav__back::after { content: ""; width: 38.5rpx; height: 38.5rpx; background-color: currentColor;
+  -webkit-mask: var(--cyb-m) center / contain no-repeat; mask: var(--cyb-m) center / contain no-repeat; }
+.cyb--at { left: 27.2rpx; margin-top: -44rpx; } /* ds-ok */
+.cyb--full { --cyb-d: 88rpx; } /* ds-ok */
+.cyb--full.cyb--at { left: 30.8rpx; } /* ds-ok */
+.cyb--on, .nav--proto .nav__back--press { transform: scale(.92); opacity: 1; }
+.cyb-t { left: 123rpx; right: 212rpx; margin-top: -18.1rpx; font-size: 27.9rpx; font-weight: 700; line-height: 1.3; color: var(--cyb-ink, var(--lk-ink, #F2F2F0)); text-shadow: var(--cyb-tsh, none); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: left; pointer-events: none; } /* ds-ok */

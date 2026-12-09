@@ -1,4 +1,4 @@
-<view class="nav {{plain ? 'nav--plain' : ((overlay && !scrolled) ? 'nav--overlay' : 'nav--solid')}} {{tint ? 'nav--tint-' + tint : ''}}" style="padding-top: {{statusBarHeight}}px;">
+<view class="nav {{plain ? 'nav--plain' : ((overlay && !scrolled) ? 'nav--overlay' : 'nav--solid')}} {{tint ? 'nav--tint-' + tint : ''}} {{proto ? 'nav--proto' : ''}}" style="padding-top: {{statusBarHeight}}px;">
   <view class="nav__bar {{titleAlign === 'left' ? 'nav__bar--title-left' : ''}}" style="height: {{navBarHeight}}px;">
     <!-- 语义只挂在这一层:它既是唯一可点的节点,又受 back 开关条件渲染 ⇒ 不会念得出却点不动。
          内层 .nav__back-inner / .nav__back-icon 是纯视觉容器与真实图标,刻意不挂 aria-*,

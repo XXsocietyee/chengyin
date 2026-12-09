@@ -7,7 +7,7 @@
   </view>
   <view wx:if="{{found && nomap}}" class="xc-nomap">地图加载失败，仍可直接选路线出发</view>
   <view class="xc-tophd" style="height: {{statusBarHeight + navBarHeight}}px;" aria-hidden="true" />
-  <cy-nav-bar overlay custom-back title="{{title}}" bind:back="goBack" />
+  <cy-nav-bar overlay proto custom-back title="{{title}}" bind:back="goBack" />
   <cy-empty wx:if="{{!found}}" kind="empty" title="没有这座城" />
   <view wx:if="{{found}}" class="xc-sheet" id="xcSheet">
     <view wx:if="{{sel < 0}}" class="xc-pane {{paneIn ? 'in' : ''}}">

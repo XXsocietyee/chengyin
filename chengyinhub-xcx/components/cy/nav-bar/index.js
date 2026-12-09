@@ -12,6 +12,7 @@ Component({
     customBack:{ type: Boolean, value: false }, // 返回逻辑由页面 bind:back 接管(不走组件内建 navigateBack)
     tint:     { type: String, value: '' },      // '' 随主题;'dark'/'light' 强制 nav 文字色(浅/暗 hero 与页面主题解耦)
     pillDark: { type: Boolean, value: false },  // 返回钮胶囊改深色 scrim(用户封面图等亮 hero 上白箭头可见)
+    proto:    { type: Boolean, value: false }, // 玩家屏原型顶栏(style/cy-back.wxss)
     plain:    { type: Boolean, value: false }, // 素色模式:只留返回行,底色=页面底色,无边框无blur;大标题由页面用 cy-page-title 放内容顶部
   },
   data: {
@@ -80,6 +81,11 @@ Component({
       const needed = actionWidth > 8 ? actionsRight + actionWidth + 24 : actionsRight;
       const gutter = Math.max(BASE_GUTTER, needed);
       const sw = windowWidth > 0 ? windowWidth : 375;
+      if (this.data && this.data.proto) {
+        const left = sw * 123 / 750;
+        const right = Math.max(needed, sw * 212 / 750);
+        return { titleLeft: left, titleRight: right, showTitle: sw - left - right >= MIN_TITLE_W };
+      }
       if (this.data && this.data.titleAlign === 'left') {
         const left = sw * 88 / 750;
         return { titleLeft: left, titleRight: needed, showTitle: sw - left - needed >= MIN_TITLE_W };

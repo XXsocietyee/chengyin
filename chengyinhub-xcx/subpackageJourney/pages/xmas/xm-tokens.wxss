@@ -1,6 +1,7 @@
 /* 圣诞寻树 · 原型 xmasgame.css / palettes.css [data-pal="xmas"] 的取值,1:1 搬过来(px → rpx = px × 750 / 390)。
    只在这里定义(每行 ds-ok),两页的样式只读 var(--xm-*)。 */
 .xm {
+  --cyb-ink: var(--xm-ink); --cyb-ink-rgb: var(--xm-ink-rgb); /* proto/nav-r7 顶栏返回钮(cy-nav-bar proto)取圣诞墨色,原型 [data-pal=xmas] --glass */
   --xm-bg: #1A2550; --xm-ink: #F4F6FC; --xm-ink-rgb: 244, 246, 252; --xm-mute: #AEB8D6; --xm-acc: #F2E6CF; --xm-ctl: #22305C; /* ds-ok 原型 palettes.css 星尘 · 圣诞 */
   --xm-navy: #1A2550; --xm-night: #101633; --xm-cream: #F7F1E3; --xm-cream2: #F7F3EA; --xm-red: #B8333A; --xm-ivory: #EFE7D6; --xm-knit: #1F2B5E; --xm-knit2: #18234D; /* ds-ok 原型 xmasgame.css 色 */
   --xm-gold: #F2CC6B; --xm-mint: #9BE8CF; --xm-mint-on: #1A6B45; --xm-paid: #F2A0A4; --xm-white: #FFFFFF; /* ds-ok 原型 xmasgame.css 色 */
