@@ -195,6 +195,8 @@ function endHomeLocationRequest(page, scope) {
   page._locationRequestInFlight = false;
 }
 
+// 地点只留场馆名,与 utils/wxs/place.wxs 同规则
+const shortPlace = (raw) => String(raw || '').split('·').pop().replace(/[（(].*$/, '').replace(/^.{0,4}?[省市].{0,6}?[区县]/, '').trim() || raw || '';
 const HOME_FEED_PAGE_SIZE = 20;
 const HOME_SNAP_DELAY_MS = 1500; // 业主 2026-12-08:滑动停下约 1.5 秒后再贴
 const HOME_MOTION_TIMERS = [
@@ -1001,7 +1003,7 @@ Page({
         clubAvatar: item.clubAvatar || item.merchantAvatar || item.cover,
         statusLabel: '',
         betaFlag: item.betaFlag == 1 ? 1 : 0,
-        metaLine: metaParts.join(' · ') || item.addressName || '',
+        metaLine: metaParts.join(' · ') || shortPlace(item.addressName),
       };
     });
     this.setData({
