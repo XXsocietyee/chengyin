@@ -202,6 +202,8 @@ test('audit AU-X1 / X3 / X9 / X11:各组件读的款式与 skinOf 同口径;只�
   assert.deepEqual(themeLook.normalizeLook({ style: 'STARDUST', story: { guide: ' 一二三四五六七八九十一二三 ', povs: ['甲', '一二三四五六七八九', ' ', '丙', '丁', '戊', '己'] } }).story,
     { guide: '一二三四五六七八九十一二', povs: ['甲', '一二三四五六七八', '丙', '丁', '戊'] });
   assert.equal(themeLook.normalizeLook({ style: 'STARDUST', story: { guide: ' ', povs: [] } }).story, undefined);
+  // proto/finale-r7:通关页「收下……」与纪念卡印记,同 ThemeLookTest 输入
+  assert.deepEqual(themeLook.normalizeLook({ style: 'PAPER', story: { keep: ' 收下这封终于送到的信 ', mark: '一二三四五六七' } }).story, { keep: '收下这封终于送到的信', mark: '一二三四五六' });
   const java = read('../chengyinhub-admin/src/test/java/com/chengyinhub/business/util/ThemeLookTest.java');
   assert.match(java, /void storyTruncatesLikeTheClient\(\)/);
 });

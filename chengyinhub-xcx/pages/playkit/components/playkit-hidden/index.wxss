@@ -12,7 +12,9 @@
   border-radius: 35rpx;                   /* ds-ok 原型 .hd 18px */
   overflow: hidden;
   background: var(--gk-tile);
+  box-shadow: var(--gk-glow, none);   /* 末世暖橙外发光(gk-looks.wxss 只给末世,r7) */
 }
+.hd .sbtn2.pri { box-shadow: var(--gk-glow, var(--gk-sel-sh, none)); }
 .hd__scene--busy { pointer-events: none; }   /* 等服务端判这一下的时候不再接第二下;样子不变(原型没有「等待」的样子,起的那一圈就是反馈) */
 .hd__scene--press { opacity: 1; }   /* 原型图面按下没有反馈(.hd 不在 LIQ_PRESS 里),点哪儿起一圈就是反馈 */
 .hd__frame { position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: hidden; }

@@ -3,3 +3,7 @@
    类名写两遍只为权重:这份在各组件样式的最前面被 @import,组件自己那条 xx__k(字距 .04em)在后,不抬权重会被它盖回去。 */
 .bl__k.bl__k, .oc__k.oc__k, .qt__k.qt__k, .rk__k.rk__k, .sh__k.sh__k, .sp__k.sp__k, .sw__k.sw__k, .ti__k.ti__k, .jc__k.jc__k { display: flex; align-items: center; gap: 12rpx; text-transform: var(--gk-k-case, none); font-family: var(--gk-k-font, inherit); letter-spacing: var(--gk-k-ls, .04em); }
 .bl__k.bl__k::before, .oc__k.oc__k::before, .qt__k.qt__k::before, .rk__k.rk__k::before, .sh__k.sh__k::before, .sp__k.sp__k::before, .sw__k.sw__k::before, .ti__k.ti__k::before, .jc__k.jc__k::before { content: var(--gk-k-mark, none); flex: none; width: var(--gk-k-s, 0); height: var(--gk-k-s, 0); border-radius: var(--gk-k-r, 0); background: var(--gk-k-bg, transparent); }
+/* 题目同理(原型 .gk__t;r7 纸本 P1):纸本楷体、常规字重,其余外观不设 = 原值(700、界面字体) */
+.bl__t.bl__t, .oc__t.oc__t, .qt__t.qt__t, .rk__t.rk__t, .sh__t.sh__t, .sp__t.sp__t, .sw__t.sw__t, .ti__t.ti__t, .jc__t.jc__t, .dz__k.dz__k, .dzi__k.dzi__k, .d20__title.d20__title, .mc__title.mc__title { font-family: var(--gk-t-font, inherit); font-weight: var(--gk-t-w, 700); }
+/* 只换字的眉标(版式各自已有,不加方点):掷骰卡、听歌 */
+.dzi__lab.dzi__lab, .mc__k.mc__k { font-family: var(--gk-k-font, inherit); letter-spacing: var(--gk-k-ls, .04em); }

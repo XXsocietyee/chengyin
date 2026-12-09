@@ -57,9 +57,10 @@
 /* 玩法卡 token 挂在页面 .look--* 上,让不在 cy-play-stage 里的玩法(每日一签、物件卡、沉默点单)也能继承。
    数值与 gk-looks.wxss 相同,原型 gameskin.css 逐外观 × 配色。台面 .gk-look--* 仍覆盖舞台内部。 */
 .look--paper { --gk-r: 10rpx; --gk-tr: 6rpx; --gk-i-r: 4rpx; --gk-btn-r: 8rpx; }
+.look--paper { --gk-t-font: "Kaiti SC", "STKaiti", "Songti SC", "Noto Serif SC", serif; --gk-t-w: 400; --gk-k-font: "Songti SC", "STSong", "Noto Serif SC", "Source Han Serif SC", serif; --gk-k-ls: .24em; } /* ds-ok 同 gk-looks.wxss:纸本眉标宋体 .24em、题目楷体常规字重(r7 P1) */
 .look--survival { --gk-r: 19rpx; --gk-tr: 12rpx; --gk-i-r: 0; --gk-btn-r: 0; }
 .look--cyber { --gk-r: 27rpx; --gk-tr: 19rpx; }
-.look--stardust { --gk-r: 50rpx; --gk-tr: 31rpx; }
+.look--stardust { --gk-r: 50rpx; --gk-tr: 31rpx; --gk-base: var(--lk-bg, #0A0A0A); } /* ds-ok 原型 gameskin.css --gk-base = 页面底 */
 .look--cyber.look-palette--blue { --gk-card: #152641; --gk-tile: #1C3153; --gk-ink: #EEF2F6; --gk-ink-rgb: 238,242,246; --gk-mute: #C9D0D8; --gk-hi: #9FD0FF; --gk-on: #0B0B0F; --gk-yes: #1D5948; --gk-no: #522E3F; } /* ds-ok 原型 gameskin.css cyber·blue */
 .look--cyber, .look--cyber.look-palette--default { --gk-card: #0D1C36; --gk-tile: #15294A; --gk-ink: #ECEBE4; --gk-ink-rgb: 236,235,228; --gk-mute: #BEBEBF; --gk-hi: #F3E600; --gk-on: #0B0B0F; --gk-yes: #185240; --gk-no: #4C2737; } /* ds-ok 原型 gameskin.css cyber·default */
 .look--cyber.look-palette--red { --gk-card: #1B274C; --gk-tile: #21325C; --gk-ink: #FFF1EC; --gk-ink-rgb: 255,241,236; --gk-mute: #E4D2D8; --gk-hi: #FF9E7A; --gk-on: #0B0B0F; --gk-yes: #215A50; --gk-no: #562F47; } /* ds-ok 原型 gameskin.css cyber·red */

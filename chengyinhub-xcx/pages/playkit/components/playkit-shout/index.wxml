@@ -13,7 +13,9 @@ module.exports = {
   },
   /* 两半扇面的转角:右半先走 0–180°,过半再轮到左半(原型 conic 的替代,见 wxss) */
   r: function (k) { return -135 + (k < 0.5 ? k : 0.5) * 360; },
-  l: function (k) { return -135 + (k > 0.5 ? k - 0.5 : 0) * 360; }
+  l: function (k) { return -135 + (k > 0.5 ? k - 0.5 : 0) * 360; },
+  /* 电平条静着时也露两格强调色(原型 .lvl 底噪 0–15%),麦克风读数大过它就照读数 */
+  v: function (level) { var n = parseFloat(level); return n > 0.04 ? n : 0.04; }
 };
 </wxs>
 <block wx:for="{{stageKeys}}" wx:key="*this" wx:for-item="stageKey">
@@ -26,15 +28,18 @@ module.exports = {
     <view wx:if="{{won}}" class="sh__won">{{won}}</view>
     <block wx:else>
     <view class="sh__t pe pe--blur">{{kicker}}</view>
-    <view class="sh__lvl" aria-hidden="true"><view class="sh__lvl-i" style="transform:scaleX({{level}})"></view></view>
+    <view class="sh__lvl" aria-hidden="true"><view class="sh__lvl-i" style="transform:scaleX({{q.v(level)}})"></view></view>
 
     <view wx:if="{{!skipped}}" class="sh__hold" bindtap="onStart"
           aria-role="button" aria-label="{{running ? '还差 ' + left + ' 秒' : '开始喊一嗓子'}}"
           hover-class="sh__hold--press" hover-stay-time="80">
+      <!-- 没喊时不画两半扇面:两块半盘的接缝在空盘上会露成一道竖线(r7 评审),原型是一整颗实心圆钮 -->
+      <block wx:if="{{running && q.p(left, seconds) > 0}}">
       <view class="sh__half sh__half--r" aria-hidden="true"><view class="sh__fill" style="transform:rotate({{q.r(q.p(left, seconds))}}deg)"></view></view>
       <view class="sh__half sh__half--l" aria-hidden="true"><view class="sh__fill" style="transform:rotate({{q.l(q.p(left, seconds))}}deg)"></view></view>
+      </block>
       <view class="sh__rim" aria-hidden="true"></view>
-      <text class="sh__label">{{preparing ? '准备中' : (running ? '喊！' : '开始')}}</text>
+      <text class="sh__label">{{preparing ? '准备中' : (running ? '喊！' : '按住喊')}}</text>
     </view>
     <!-- 安全提示只留一句短话(业主:不要说明文字,安全例外),与原型「需要麦克风」并成一行 -->
     <view wx:if="{{!skipped && !running}}" class="sh__s">需要麦克风；别对着人喊，嗓子不舒服就停</view>

@@ -1,6 +1,7 @@
 /* 圣诞寻树 · 一座城(原型 xmasgame.css「2 · the city map」+ 12-06 定稿 + round-3,1:1;px → rpx ×750/390)。
    地图在 .xm-mapslot(本地 lane 画);面板是星尘玻璃(blur 22 + saturate 1.5),高度跟内容走。只过渡 opacity / transform。 */
 @import "../xm-tokens.wxss";
+@import "../cy-back.wxss";
 page { background: var(--xm-bg); height: 100%; overflow: hidden; }
 .xc { position: relative; height: 100vh; overflow: hidden; color: var(--xm-ink); background: var(--xm-bg); }
 .xm-mapslot { position: absolute; left: 0; top: 0; right: 0; bottom: 0; background: var(--xm-bg); }

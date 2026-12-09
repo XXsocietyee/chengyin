@@ -2,7 +2,7 @@
      + 勋章名 / 第几枚 + 大标题 + 四格统计(彩色字形图标)+ 新纪录卡(有真数据才出)+ 两颗按钮。 -->
 <view class="md {{on ? 'on' : ''}} {{dropped ? 'dropped' : ''}} {{reducedMotion ? 'md--reduced' : ''}}" wx:if="{{show}}" catchtouchmove="noop">
   <view class="md__rays"></view>
-  <view class="md__back" style="top: {{backTop}}px;" bindtap="onClose" aria-role="button" aria-label="返回" hover-class="md-pressed" hover-stay-time="80"><view class="md__chev"></view></view>
+  <view class="md__back cyb cyb--at" style="top: {{backTop}}px;" bindtap="onClose" aria-role="button" aria-label="返回" hover-class="cyb--on" hover-stay-time="80"></view>
   <image wx:for="{{sparks}}" wx:key="index" class="spark" src="./gl_spark.svg" style="{{item}}" />
   <view class="mstack">
     <view wx:for="{{items}}" wx:key="key" class="hexw" style="{{poses[index]}}" bindtap="onTap" aria-role="button" aria-label="{{item.name}}{{items.length > 1 ? '，点按看下一枚' : ''}}" hover-class="md-pressed" hover-stay-time="80">

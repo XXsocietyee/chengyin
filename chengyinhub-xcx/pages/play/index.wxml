@@ -112,10 +112,8 @@ module.exports = { scroll: scroll, start: start, move: move, end: end };
 
 <!-- 预览态返回(2026-09-24 用户:左上角就是返回,没有其它字,没有跳过)。a1-v3-10-53(业主「上面有两个返回」):玩法自己的返回在屏上时这颗让开。
      下一章 / 看结局改由故事流底部的「继续探索」接上(continueChapterStory 在试玩里走 advancePreview)。 -->
-<view class="preview-back glass" wx:if="{{isPreview && !playKit.show && !album.show && !(chapterFull && advancedPlay.show && playKit.kit && !playKit.card)}}" style="top: {{statusBarHeight + 8}}px;"
-      bindtap="previewGoBack" aria-role="button" aria-label="返回草稿编辑" hover-class="cy-pressed" hover-stay-time="80">
-  <cy-icon name="back" size="32" />
-</view>
+<view class="preview-back cyb cyb--at {{lookClass}}" wx:if="{{isPreview && !playKit.show && !album.show && !(chapterFull && advancedPlay.show && playKit.kit && !playKit.card)}}" style="top:{{chrome.backMid}}px;"
+      bindtap="previewGoBack" aria-role="button" aria-label="返回草稿编辑" hover-class="cyb--on" hover-stay-time="80"></view>
 
 <!-- ===================== 已删除的层:别回潮 =====================
      2026-09-22 用户裁决「不要了」:自由探索与城市定向都是卡包直接进游戏,这一页不再有地图态。
@@ -174,7 +172,7 @@ module.exports = { scroll: scroll, start: start, move: move, end: end };
   <!-- P-09 第四轮(业主):猜数字的题目和返回、微信胶囊在同一行(返回右边、胶囊左边,最多两行),不再单独一行压在圆钮下面 -->
   <view class="fx-story__hd {{advancedPlay.show && playKit.kit && !playKit.card ? 'is-kit' : ''}} {{advancedPlay.show && playKit.kit.type === 'estimate' ? 'is-kitq' : ''}}" style="{{advancedPlay.show && playKit.kit.type === 'estimate' ? 'padding-top:' + chrome.kitTop + 'px;padding-right:' + chrome.actionRight + 'px' : 'padding-top:' + chrome.contentTop + 'px'}}">
     <!-- P-09(2026-11-02 业主):整屏玩法在场时不显示左上地图与主题标题,换成返回;题目由玩法自己写在屏上 -->
-    <view class="fx-story__act fx-story__kitback" wx:if="{{advancedPlay.show && playKit.kit && !playKit.card}}" bindtap="closePlayKit" aria-role="button" aria-label="返回故事" hover-class="cy-pressed" hover-stay-time="80"><cy-icon name="back" size="30" /></view>
+    <view class="fx-story__kitback cyb cyb--full {{playKit.kit.type === 'estimate' ? '' : 'cyb--at'}}" wx:if="{{advancedPlay.show && playKit.kit && !playKit.card}}" style="{{playKit.kit.type === 'estimate' ? '' : 'position:absolute;top:' + chrome.backMid + 'px'}}" bindtap="closePlayKit" aria-role="button" aria-label="返回故事" hover-class="cyb--on" hover-stay-time="80"></view>
     <view class="fx-story__kitq" wx:if="{{advancedPlay.show && playKit.kit.type === 'estimate' && playKit.kit.title}}">{{playKit.kit.title}}</view>
     <!-- 左上角:罗盘(2026-09-22 用户裁决「左上角还是地图切换」,按预制人生排版)。
          2026-09-23 裁决:点它打开真实小地图(下方 .story-map),没有带坐标的地点时回卡包;距离走既有的 _distText。 -->
@@ -198,7 +196,7 @@ module.exports = { scroll: scroll, start: start, move: move, end: end };
       <text class="compass__dist {{flowCompass.state === 'here' ? 'flow-here' : ''}}" wx:if="{{flowCompass.state === 'here' || storyDistText}}">{{flowCompass.state === 'here' ? flowCompass.text : storyDistText}}</text>
     </view>
     <view class="radar__fold" wx:if="{{(navMap && !playKit.kit && !journeyCheck.show)}}" style="top:calc({{chrome.contentTop}}px + 216rpx)" catchtap="foldNavMap" aria-role="button" aria-label="收起成罗盘" hover-class="cy-pressed" hover-stay-time="80"><cy-icon name="back" size="24" /></view>
-    <view class="fx-story__t theme-chapter-nav {{isPreview ? 'theme-chapter-nav--preview' : ''}}" style="top:{{chrome.actionTop}}px">{{topicName && topicName !== chapter.name ? topicName + ' · ' : ''}}{{chapter.name}}</view>
+    <view class="fx-story__t theme-chapter-nav {{isPreview ? 'theme-chapter-nav--preview' : ''}}" style="top:{{chrome.backMid - 20}}px">{{topicName && topicName !== chapter.name ? topicName + ' · ' : ''}}{{chapter.name}}</view>
     <view class="hud2">
     <view class="theme-story-hud"><view class="theme-hp" wx:if="{{themeBag.hpEnabled && !lookOn}}"><view class="theme-heart"><cy-icon name="heart-filled" size="36" /></view><text>{{themeBag.names.hp}} {{themeBag.hp}}<text class="theme-max">/{{themeBag.hpMax}}</text></text></view><view class="theme-challenge-entry" wx:if="{{themeBag.awaitingChallenge || zeroHpView}}" bindtap="openThemeGameplay" aria-role="button" aria-label="{{themeBag.names.hp}}已归零，打开恢复状态" hover-class="cy-pressed" hover-stay-time="80">{{zeroHpView.title || '归零挑战'}}</view><view class="theme-gpill lk-num" wx:if="{{total > 0}}" aria-label="第 {{doneCount}} / {{total}} 站">{{doneCount}}/{{total}}<view class="theme-gpill__i" style="transform:scaleX({{doneCount / total}})"></view></view></view><!-- l-play 顶栏进度药丸(proto hud .gpill) -->
     <!-- 文档二 L5 A4:第二行 —— 头像 + 前 3 项属性(主题开着 d20 才有);点开全屏角色卡 -->
@@ -241,9 +239,8 @@ module.exports = { scroll: scroll, start: start, move: move, end: end };
         <text wx:elif="{{item.initial}}" class="team-rail__ini" style="color:{{item.color}};" aria-hidden="true">{{item.initial}}</text>
       </view>
     </view>
-    <view class="story-map__back" style="top:{{chrome.contentTop}}px" bindtap="closeStoryMap" aria-role="button" aria-label="收起地图，回到故事" hover-class="cy-pressed" hover-stay-time="80">
-      <cy-icon name="back" size="36" /><text>回到故事</text>
-    </view>
+    <view class="story-map__back cyb cyb--at" style="top:{{chrome.backMid}}px" bindtap="closeStoryMap" aria-role="button" aria-label="收起地图，回到故事" hover-class="cyb--on" hover-stay-time="80"></view>
+    <text class="story-map__hdt cyb-t" style="top:{{chrome.backMid}}px">{{topicName && topicName !== chapter.name ? topicName + ' · ' : ''}}{{chapter.name}}</text>
     <view class="story-map__card" wx:if="{{nextNode && !(chapterGate.show && chapterGate.held)}}">
       <view class="story-map__copy">
         <text class="story-map__k">{{chapter.idxLabel ? chapter.idxLabel + ' · ' : ''}}下一站{{flowCompass.state === 'here' ? ' · ' + flowCompass.text : (storyDistText ? ' · ' + storyDistText : '')}}</text>
@@ -596,7 +593,7 @@ module.exports = { scroll: scroll, start: start, move: move, end: end };
     <text class="st-intro__t">{{storyIntro.title}}</text>
     <text class="st-intro__line" wx:if="{{storyIntro.line}}">{{storyIntro.line}}</text><!-- xfer FLOW:出发前(原型 showBrief)路线读数 + 第一站;写在同一行,不挪下方控件的台账行号 --><view class="flow-brief" wx:if="{{!storyIntro.brief && flowBrief.stats.length}}"><view class="flow-brief__s" wx:for="{{flowBrief.stats}}" wx:key="k"><text class="flow-brief__v">{{item.v}}</text><text class="flow-brief__k">{{item.k}}</text></view></view><view class="flow-first" wx:if="{{!storyIntro.brief && flowBrief.first}}"><cy-icon name="pin" size="32" /><view class="flow-first__c"><text class="flow-first__t">第一站 · {{flowBrief.first.name}}</text><text class="flow-first__a" wx:if="{{flowBrief.first.address}}">{{flowBrief.first.address}}</text></view></view><!-- parity-20261207 原型 brief__meta / brief__first --> <view class="st-intro__meta" wx:if="{{storyIntro.brief && storyIntro.stats.length}}"><view class="st-intro__m" wx:for="{{storyIntro.stats}}" wx:key="k"><text class="st-intro__mv">{{item.v}}</text><text>{{item.k}}</text></view></view> <view class="st-intro__pov" wx:if="{{storyIntro.brief && storyIntro.pov}}"><text>这条线有 </text><text class="st-intro__povb">{{storyIntro.pov.n}}</text><text>：{{storyIntro.pov.names}}。合起来才能破案。</text></view> <view class="st-intro__first" wx:if="{{storyIntro.brief && storyIntro.firstName}}"><cy-icon name="pin" size="42" /><view class="st-intro__fb"><text class="st-intro__fn">第一站 · {{storyIntro.firstName}}</text><text class="st-intro__fa" wx:if="{{storyIntro.firstAddr}}">{{storyIntro.firstAddr}}</text></view></view>
   </view>
-  <view class="play-back" wx:if="{{!isPreview || storyIntro.brief}}" style="top:{{chrome.actionTop}}px" bindtap="goBackDetail" aria-role="button" aria-label="返回" hover-class="cy-pressed" hover-stay-time="80"><cy-icon name="back" size="34" /></view><text class="st-intro__top" wx:if="{{storyIntro.brief}}" style="top:{{chrome.actionTop}}px">{{storyIntro.topTitle}}</text>
+  <view class="play-back cyb cyb--at {{lookClass}}" wx:if="{{!isPreview || storyIntro.brief}}" style="top:{{chrome.backMid}}px" bindtap="goBackDetail" aria-role="button" aria-label="返回" hover-class="cyb--on" hover-stay-time="80"></view><text class="st-intro__top cyb-t" wx:if="{{storyIntro.brief}}" style="top:{{chrome.backMid}}px">{{storyIntro.topTitle}}</text>
   <view class="st-intro__acts"><view class="st-intro__go" bindtap="startStoryIntro" aria-role="button" aria-label="{{storyIntro.brief ? storyIntro.go : '开始游戏'}}" hover-class="cy-pressed" hover-stay-time="80">{{storyIntro.brief ? storyIntro.go : '开始游戏'}}</view><view class="st-intro__ghost" wx:if="{{storyIntro.brief && storyIntro.guide}}" bindtap="openBriefGreet" aria-role="button" aria-label="先听{{storyIntro.guide}}说两句" hover-class="cy-pressed" hover-stay-time="80">先听{{storyIntro.guide}}说两句</view></view><proto-pop show="{{briefGreet.show}}" look="{{lookClass}}" kicker="出发前" title="{{briefGreet.name}}" acts="{{briefGreet.acts}}" reduced-motion="{{reducedMotion}}" bind:action="goBriefGreet" bind:close="closeBriefGreet"><view class="st-greet__stage"><text class="st-greet__bub" wx:if="{{briefGreet.open}}">{{briefGreet.open}}</text><image class="st-greet__img" wx:if="{{briefGreet.img}}" src="{{briefGreet.img}}" mode="aspectFit" aria-hidden="true" /></view></proto-pop><!-- audit AU-01:原型 greet() = pop({k:出发前, extra:charStage, cls:pop--chr}),按外观换皮 + 角色立绘与气泡 -->
 </view><cy-route-fly id="routeFly" class="route-fly" style="z-index:133" wx:if="{{routeFly.show}}" layout="{{routeFly.layout}}" img="{{routeFly.img}}" kind="{{routeFly.kind}}" glow="{{routeFly.glow}}" me="{{routeFly.me}}" card="{{routeFly.card}}" look="{{routeFly.look}}" pal="{{routeFly.pal}}" no-clouds="{{routeFly.noClouds}}" reduced-motion="{{reducedMotion}}" bind:go="onRouteFlyGo" /><cy-map-popup id="mapPopup" wx:if="{{mapPopup.show}}" info="{{mapPopup.info}}" look="{{lookClass}}" reduced-motion="{{reducedMotion}}" bind:close="closeMapPopup" />
 <!-- 初始状态(原型 statsIntro,2026-09-24):建档交上去之后,列出这一局带着出发的数值 -->
@@ -757,7 +754,7 @@ module.exports = { scroll: scroll, start: start, move: move, end: end };
          ★ 光效(压暗/光晕/白闪/冲击波/放射光条)z-index 全部低于卡包,碎片高于卡包。
            光跑到包表面上就成了「屏幕闪了一下」,不是「从袋子里炸出来」。 -->
     <!-- x-fix2 P-6:卡包首屏只有一个包,也要留一颗返回(预览态有自己的返回) -->
-    <view class="play-back" wx:if="{{!packOpen && !isPreview}}" style="top:{{chrome.actionTop}}px" bindtap="goBackDetail" aria-role="button" aria-label="返回" hover-class="cy-pressed" hover-stay-time="80"><cy-icon name="back" size="34" /></view>
+    <view class="play-back cyb cyb--at {{lookClass}}" wx:if="{{!packOpen && !isPreview}}" style="top:{{chrome.backMid}}px" bindtap="goBackDetail" aria-role="button" aria-label="返回" hover-class="cyb--on" hover-stay-time="80"></view>
     <view class="fx-dim {{packDim ? 'is-on' : ''}}"></view>
     <view class="fx-packwrap" wx:if="{{!packOpen}}" bindtap="openPack" aria-role="button" aria-label="打开卡包"
           bindtouchstart="onPackTouchStart" catchtouchmove="onPackTouchMove"
@@ -824,8 +821,8 @@ module.exports = { scroll: scroll, start: start, move: move, end: end };
         <view class="fx-hero__hdr-m">{{hero.node.chapNo}}{{hero.node.chapNo && hero.node.chapName ? ' · ' : ''}}{{hero.node.chapName}}</view>
       </view>
     </view>
-    <view class="fx-hero__back" style="top:{{chrome.actionTop}}px" bindtap="closeHero"
-          aria-role="button" aria-label="收起，回到商家格" hover-class="cy-pressed" hover-stay-time="80"><cy-icon name="back" size="34" /></view>
+    <view class="fx-hero__back cyb cyb--at {{lookClass}}" style="top:{{chrome.backMid}}px" bindtap="closeHero"
+          aria-role="button" aria-label="收起，回到商家格" hover-class="cyb--on" hover-stay-time="80"></view>
     <!-- 卡片是一张**有厚度**的盒子:正面封面、背面章节介绍、左右两条侧脊。
          打开时自转一圈,平时轻微浮动,也能跟手左右转。 -->
     <view class="fx-hero__card {{hero.node.done ? 'is-done' : ''}} {{hero.faded ? 'is-faded' : ''}} {{hero.spun ? 'is-landed' : ''}}" style="{{hero.style}};--sx:{{hero.sx}}px;--ss:{{hero.ss}}">
@@ -985,8 +982,8 @@ module.exports = { scroll: scroll, start: start, move: move, end: end };
        对方消息不套气泡(裸正文 + 操作行),我方才是右侧胶囊 —— 与 ChatGPT / assistant-ui 的分工一致。 -->
   <view class="fx-npc {{shopNpc.open ? 'is-open' : ''}} {{shopNpc.started ? 'is-started' : ''}}"
         wx:if="{{mode==2 && shopNpc.show}}" aria-role="dialog" aria-modal="true" aria-label="和{{shopNpc.name}}对话">
-    <view class="fx-npc__back" style="top:{{chrome.actionTop}}px" bindtap="closeShopNpc"
-          aria-role="button" aria-label="收起，回到卡片" hover-class="cy-pressed" hover-stay-time="80"><cy-icon name="back" size="34" /></view>
+    <view class="fx-npc__back cyb cyb--at {{lookClass}}" style="top:{{chrome.backMid}}px" bindtap="closeShopNpc"
+          aria-role="button" aria-label="收起，回到卡片" hover-class="cyb--on" hover-stay-time="80"></view>
     <view class="fx-npc__stage">
       <!-- 转角不再靠 CSS：几何自己绕 Y 轴转,--ry 那个变量随之作废 -->
       <view class="fx-npc__fig"
@@ -1637,7 +1634,7 @@ module.exports = { scroll: scroll, start: start, move: move, end: end };
 
 <!-- v13 通关勋章页(业主 2026-10-22):整个主题走完时盖在完成面板上面;「查看记录」露出下面的完成面板 -->
 <cy-medal-screen show="{{showFinish && medalScreen.show}}" items="{{medalScreen.items}}" title="{{medalScreen.title}}" sub="{{medalScreen.sub}}"
-  stats="{{medalScreen.stats}}" record="{{medalScreen.record}}" back-top="{{chrome.contentTop}}" reduced-motion="{{reducedMotion}}"
+  stats="{{medalScreen.stats}}" record="{{medalScreen.record}}" back-top="{{chrome.backMid}}" reduced-motion="{{reducedMotion}}"
   bind:close="closeFinish" bind:primary="saveFinishCard" bind:secondary="onMedalRecords" />
 <cy-chapter-flip wx:if="{{showFinish && finale.show}}" mode="finale" faces="{{finale.faces}}" info="{{finale.info}}" look="{{finale.look}}" card="{{finale.card}}" reduced-motion="{{reducedMotion}}" bind:continue="closeFinale" bind:save="saveFinale" /><xmas-finale wx:if="{{showFinish && xmasFinale.show}}" info="{{xmasFinale}}" reduced-motion="{{reducedMotion}}" bind:close="closeXmasFinale" />
 
@@ -1668,7 +1665,7 @@ module.exports = { scroll: scroll, start: start, move: move, end: end };
 
 <view class="play-loading" wx:if="{{loading}}" style="padding-top:{{chrome.contentTop || 0}}px" aria-role="status" aria-live="polite" aria-label="正在加载路线">
   <!-- x-fix2 L-2:加载骨架在纯黑底上近乎不可见,整屏像黑屏且出不去;压在 z200,外层返回键够不着,这里单放一颗 -->
-  <view class="play-back play-back--load" wx:if="{{!isPreview}}" style="top:{{chrome.actionTop}}px" bindtap="goBackDetail" aria-role="button" aria-label="返回" hover-class="cy-pressed" hover-stay-time="80"><cy-icon name="back" size="34" /></view>
+  <view class="play-back play-back--load cyb cyb--at {{lookClass}}" wx:if="{{!isPreview}}" style="top:{{chrome.backMid}}px" bindtap="goBackDetail" aria-role="button" aria-label="返回" hover-class="cyb--on" hover-stay-time="80"></view>
   <cy-skeleton type="detail" />
 </view>
 
@@ -2117,5 +2114,5 @@ module.exports = { scroll: scroll, start: start, move: move, end: end };
   <view class="lbx__x" style="top:{{chrome.contentTop}}px" aria-hidden="true"><cy-icon name="close" size="36" /></view>
 </view>
 <!-- proto-1208 READ · AU-06 故事页左上的返回圆钮(原型 storyHud circleBtn('back') → leaveConfirm):点一下先问「回到主题列表？」。放在文件末尾,理由同上 -->
-<view class="rd-back {{lookClass}}" wx:if="{{chapterFull && lookOn && !isPreview && !walk.show && !storyMap && !chapterGate.show && !playKit.show && !advancedPlay.show && !album.show && !heroBox.show && screen !== 'gamePlay'}}" style="top:{{chrome.actionTop}}px" bindtap="openLeaveConfirm" aria-role="button" aria-label="返回" hover-class="cy-pressed" hover-stay-time="80"><cy-icon name="back" size="34" /></view>
+<view class="rd-back cyb cyb--at {{lookClass}}" wx:if="{{chapterFull && lookOn && !isPreview && !walk.show && !storyMap && !chapterGate.show && !playKit.show && !advancedPlay.show && !album.show && !heroBox.show && screen !== 'gamePlay'}}" style="top:{{chrome.backMid}}px" bindtap="openLeaveConfirm" aria-role="button" aria-label="返回" hover-class="cyb--on" hover-stay-time="80"></view>
 <proto-pop wx:if="{{leavePop.show || leavePop.keep}}" show="{{leavePop.show}}" look="{{lookClass}}" kicker="暂停" title="回到主题列表？" body="进度会保存在这一站，回来时从这里继续。" acts="{{leavePop.acts}}" reduced-motion="{{reducedMotion}}" bind:action="onLeaveConfirm" bind:close="closeLeaveConfirm" />
