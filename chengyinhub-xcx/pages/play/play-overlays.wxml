@@ -17,7 +17,7 @@
     <view wx:if="{{charOv.view.pop.facts.length}}" class="ccp__facts"><view wx:for="{{charOv.view.pop.facts}}" wx:key="k" class="ccp__fact"><text class="ccp__fv">{{item.v}}</text><text>{{item.k}}</text></view></view>
     <view wx:if="{{charOv.view.pop.log.length}}" class="ccp__log"><text wx:for="{{charOv.view.pop.log}}" wx:key="*this" class="ccp__chip">{{item}}</text></view>
   </view>
-  <view wx:elif="{{charOv.state === 'loading'}}" class="ccp" aria-role="status" aria-label="正在读取状态"><view class="pov-skel" style="height:420rpx"></view></view>
+  <view wx:elif="{{charOv.state === 'loading'}}" class="ccp" aria-role="status" aria-label="正在读取状态"><cy-skeleton type="list" count="3" /></view>
   <view wx:else class="ccp ccp--err"><text class="ccp__err">状态暂时没有读到</text><cy-btn variant="secondary" bindtap="openCharOverlay">重试</cy-btn></view>
 </proto-pop>
 
