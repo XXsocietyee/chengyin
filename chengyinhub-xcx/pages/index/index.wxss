@@ -310,6 +310,8 @@ page {
 @keyframes hxSnow { from { transform: translate3d(0, -40rpx, 0); } to { transform: translate3d(46rpx, 110vh, 0); } }
 
 .hx-splash { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 200; background: #000; } /* ds-ok */
+.hx-splash.is-out, .hx-pop.is-out { opacity: 0; pointer-events: none; transition: opacity var(--cy-motion-slow) var(--cy-ease-out); }
+.hx-pop.is-out { transition-duration: var(--cy-motion-collapse); }
 .hx-splash-prog { position: absolute; left: 32rpx; right: 220rpx; display: flex; gap: 8rpx; z-index: 46; }
 .hx-splash-prog view { flex: 1; height: 6rpx; border-radius: 3rpx; background: rgba(255,255,255,.35); } /* ds-ok */
 .hx-splash-prog view.on { background: #fff; } /* ds-ok */
