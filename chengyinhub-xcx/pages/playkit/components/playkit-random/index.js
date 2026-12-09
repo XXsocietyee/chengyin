@@ -21,6 +21,8 @@ const SLOTS = { 1: ['c'], 2: ['l2', 'r2'], 3: ['l', 'c', 'r'] };
 const reducedMotionBehavior = require('../../../../behaviors/reduced-motion.js');
 const gkInline = require('../../utils/gk-inline.js');
 const gkResult = require('../../utils/gk-result.js');
+// 慢放(MOTION-GAMES):gk-result.slowMs;单测替身没有它时原样
+const slow = (n) => (gkResult && typeof gkResult.slowMs === 'function' ? gkResult.slowMs(n) : n);
 
 const OK_TEXT = '完成卡上的任务后继续';   // 原型 api.ok 那一句
 
@@ -112,7 +114,7 @@ Component({
       // 回执里有翻开的牌:点中的那张翻过来;刚点的那一下等它翻完(0.9s)再给结果,重进页面直接给(不震)
       this._clear();
       const done = () => { this._flipTimer = null; this._settle(!waited); };
-      if (waited && !this.data.reducedMotion) this._flipTimer = setTimeout(done, FLIP_MS);
+      if (waited && !this.data.reducedMotion) this._flipTimer = setTimeout(done, slow(FLIP_MS));
       else done();
     },
   },
@@ -176,7 +178,7 @@ Component({
         this.triggerEvent('drawn', { index: di, title: card.title });
       };
       if (this.data.reducedMotion) open();
-      else this._flipTimer = setTimeout(open, FLIP_MS);
+      else this._flipTimer = setTimeout(open, slow(FLIP_MS));
     },
 
     /** 「再翻一张」:收起翻开的那张,回到扇面 */

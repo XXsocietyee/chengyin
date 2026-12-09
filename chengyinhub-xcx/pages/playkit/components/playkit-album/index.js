@@ -7,6 +7,8 @@ const modal = require('../../../../utils/modal.js');
 const reducedMotionBehavior = require('../../../../behaviors/reduced-motion.js');
 const gkInline = require('../../utils/gk-inline.js');
 const gkResult = require('../../utils/gk-result.js');
+// 慢放(MOTION-GAMES):gk-result.slowMs;单测替身没有它时原样
+const slow = (n) => (gkResult && typeof gkResult.slowMs === 'function' ? gkResult.slowMs(n) : n);
 
 const DONE_MS = 600;   // 原型:翻到最后一张后 600ms 才说「看完了」
 const SEEN_TEXT = '看完了';
@@ -58,7 +60,7 @@ Component({
       // 要交照片才算完成的相册,翻完不说「看完了」(完成由服务端回执)
       if (i === n - 1 && !this.data.gres && !(this.data.completionEnabled && !this.data.done)) {
         this._clearSeen();
-        this._seenTimer = setTimeout(() => { this._seenTimer = null; /* 原型 api.ok:看完那一下有一次成功触感 */ gkResult.ok(this, SEEN_TEXT); }, DONE_MS);
+        this._seenTimer = setTimeout(() => { this._seenTimer = null; /* 原型 api.ok:看完那一下有一次成功触感 */ gkResult.ok(this, SEEN_TEXT); }, slow(DONE_MS));
       }
     },
     close() { this._clearSeen(); this.triggerEvent('close'); },
