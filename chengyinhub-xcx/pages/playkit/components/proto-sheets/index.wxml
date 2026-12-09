@@ -35,7 +35,7 @@
   <view class="sc">
     <view class="sc__card">
       <image wx:if="{{v.cover}}" class="sc__img" src="{{v.cover}}" mode="aspectFill" aria-hidden="true" />
-      <view class="sc__foot"><view class="sc__copy"><text class="sc__t">{{v.title}}</text><text class="sc__l">{{v.line}}</text></view><image wx:if="{{v.qr}}" class="sc__qr" src="{{v.qr}}" mode="aspectFit" aria-role="img" aria-label="小程序码" /></view>
+      <view class="sc__foot"><text class="sc__t">{{v.title}}</text><text class="sc__l">{{v.line}}</text><image wx:if="{{v.qr}}" class="sc__qr" src="{{v.qr}}" mode="aspectFit" aria-role="img" aria-label="小程序码，扫码从第一站开始" /><view wx:else class="sc__qr" aria-hidden="true"></view></view>
     </view>
     <text class="sc__p">不剧透的分享卡：朋友扫码直接从第一站开始</text>
     <view class="sc__go" catchtap="onSave" catchtouchstart="{{press.down}}" catchtouchend="{{press.up}}" catchtouchcancel="{{press.up}}" data-press-rm="{{reducedMotion}}" data-press-look="{{look}}" aria-role="button" aria-label="保存图片" hover-class="ps__ok--on" hover-stay-time="80">保存图片</view>
