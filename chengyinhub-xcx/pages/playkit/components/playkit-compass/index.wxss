@@ -180,5 +180,9 @@
   transition: transform .15s ease, opacity .2s ease;
 }
 .cp__btn--off { opacity: .45; }
+/* ◀ ▶:边框画的三角(同弹球 .bl__tri),大小照 15px 字形,与字隔一个空格 */
+.cp__tri { width: 0; height: 0; border-top: 10rpx solid transparent; border-bottom: 10rpx solid transparent; } /* ds-ok 字形 ◀ ▶ */
+.cp__tri--l { border-right: 17rpx solid currentColor; margin-right: 8rpx; }   /* ds-ok */
+.cp__tri--r { border-left: 17rpx solid currentColor; margin-left: 8rpx; }     /* ds-ok */
 .cp__btn--press { transform: scale(.97); opacity: .88; }
 .cp--rm .cp__btn { transition: none; }

@@ -42,14 +42,14 @@
       <text class="cp__drift-t">磁场不稳定？{{canSkip ? '可跳过此站' : '可稍后重试或退出'}}</text>
     </view>
 
-    <!-- 原型 .cp__btns:◀ 左转 / 右转 ▶(按住连转,点一下 15°)。罗盘在读时转身就行,这两颗压暗 -->
+    <!-- 原型 .cp__btns:◀ 左转 / 右转 ▶(三角用边框画,字符箭头过不了全站图标门禁;按住连转,点一下 15°)。罗盘在读时转身就行,这两颗压暗 -->
     <view wx:if="{{!done}}" class="cp__btns pe pe--up">
       <view class="cp__btn {{manual ? '' : 'cp__btn--off'}}" data-dir="-1" bindtouchstart="onTurnDown" bindtouchend="onTurnUp" bindtouchcancel="onTurnUp" bindtap="onTurnTap"
             aria-role="button" aria-label="向左转" aria-disabled="{{!manual}}"
-            hover-class="cp__btn--press" hover-stay-time="80">◀ 左转</view>
+            hover-class="cp__btn--press" hover-stay-time="80"><view class="cp__tri cp__tri--l" aria-hidden="true"></view>左转</view>
       <view class="cp__btn {{manual ? '' : 'cp__btn--off'}}" data-dir="1" bindtouchstart="onTurnDown" bindtouchend="onTurnUp" bindtouchcancel="onTurnUp" bindtap="onTurnTap"
             aria-role="button" aria-label="向右转" aria-disabled="{{!manual}}"
-            hover-class="cp__btn--press" hover-stay-time="80">右转 ▶</view>
+            hover-class="cp__btn--press" hover-stay-time="80">右转<view class="cp__tri cp__tri--r" aria-hidden="true"></view></view>
     </view>
     <!-- 原型 .cp__skip「已经看到它了」:跳过由服务端放行(P-23:读取失败两次 + 作者允许或队长放行) -->
     <view wx:if="{{!done}}" class="cp__skip" bindtap="onSkip"
