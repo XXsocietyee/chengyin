@@ -7784,7 +7784,8 @@ Page({
           const refusal = answerWrong ? null : refusalState(r, !that.data.activityId);
           if (refusal) { that.setData({ gWrong: false, gNetErr: '', gNetRetryable: false, emptyTip: refusal.emptyTip, emptyKind: refusal.emptyKind }); return; }
           const wc = answerWrong ? that.data.wrongCount + 1 : that.data.wrongCount;
-          if (answerWrong) { that._stageEvent('wrong_answer', g.nodeId); that._wrongN = (that._wrongN || 0) + 1; }   // CG-01-P2-9
+          if (answerWrong) that._stageEvent('wrong_answer', g.nodeId);   // CG-01-P2-9
+          if (answerWrong) that._wrongN = (that._wrongN || 0) + 1;   // proto-sheets 我的游玩记录「答错 N 次」
           if (answerWrong) {
             motion.haptic({ reducedMotion: that.data.reducedMotion, type: 'heavy' });   // proto-1208 原型 stop.js 答错 60ms 一下长震,light 太轻
             that._startPlayCooldown(cooldownSecondsFor({
