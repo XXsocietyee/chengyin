@@ -6,6 +6,7 @@
  *                reduced-motion="{{reducedMotion}}" bind:close="toggleSessionTools"> …行… </tools-sheet> */
 const { recordPressOrigin } = require('../../../../components/proto-pop/origin.js');
 const modal = require('../../../../utils/modal.js');
+const { ms } = require('../../../../utils/motion-scale.js');
 
 function pageOf(comp) {
   const seen = [];
@@ -47,7 +48,7 @@ Component({
     topGap: { type: Number, value: 0 },   /* 卡顶让出标题栏(px) */
     reducedMotion: { type: Boolean, value: false },
   },
-  data: { settingsOn: false, settingsOut: false, prefs: [] },
+  data: { settingsOn: false, settingsOut: false, away: false, prefs: [] },
   lifetimes: { detached() { clearTimeout(this._setT); } },
   methods: {
     onClose(e) { this.triggerEvent('close', (e && e.detail) || {}); },
@@ -65,16 +66,26 @@ Component({
       modal.show({ kicker: '暂停', title: '回到主题列表？', content: '进度会保存在这一站，回来时从这里继续。', cancelText: '留在故事里', confirmText: '回到主题',
         success: (res) => { if (res && res.confirm) page.goBackDetail(); } });
     },
+    /* 原型 openTools 行:v.close(); setTimeout(settings, 220) —— 工具卡先收回 ⋯,设置卡 220ms 后从 ⋯ 长出(不从这一行) */
     openSettings() {
       clearTimeout(this._setT);
-      this.setData({ settingsOn: true, settingsOut: false, prefs: prefsOf(pageOf(this)) });
+      const page = pageOf(this);
+      const show = () => {
+        if (page && page._toolsOrigin) page._pressOrigin = Object.assign({}, page._toolsOrigin, { at: Date.now() });
+        else if (page) page._pressOrigin = null;
+        this.setData({ settingsOn: true, settingsOut: false, prefs: prefsOf(page) });
+      };
+      if (this.data.reducedMotion) { this.setData({ away: true }); show(); return; }
+      this.setData({ away: true });
+      this._setT = setTimeout(show, ms(220));
     },
+    /* 设置卡收起 = 这一局的工具也收起(原型里工具卡已经关了) */
     closeSettings() {
       clearTimeout(this._setT);
       if (!this.data.settingsOn) return;
-      if (this.data.reducedMotion) { this.setData({ settingsOn: false, settingsOut: false }); return; }
+      if (this.data.reducedMotion) { this.setData({ settingsOn: false, settingsOut: false }); this.triggerEvent('close', {}); return; }
       this.setData({ settingsOut: true });
-      this._setT = setTimeout(() => this.setData({ settingsOn: false, settingsOut: false }), 380);
+      this._setT = setTimeout(() => { this.setData({ settingsOn: false, settingsOut: false }); this.triggerEvent('close', {}); }, ms(380));
     },
     onPref(e) {
       const key = e.currentTarget.dataset.key;

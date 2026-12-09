@@ -3,10 +3,11 @@
  * 没有描边:边是玻璃的色散(星尘 / 末世)、纸的毛边(纸本)、或一道线路色条(城市)。
  * 只做 background-color / opacity 的过渡;形状的长出 / 收回由 morph.wxs 在视图层写 translate / scale。 */
 .ppw { position: fixed; left: 0; top: 0; right: 0; bottom: 0; z-index: 130; display: flex; align-items: center; justify-content: center; padding: 46rpx; box-sizing: border-box; /* ds-ok */
-  background-color: rgba(0,0,0,0); transition: background-color .3s; -webkit-backdrop-filter: blur(12rpx); backdrop-filter: blur(12rpx); } /* ds-ok 原型 .popw padding 24px / blur 6px */
-.ppw.is-on { background-color: rgba(0,0,0,.5); } /* ds-ok 原型 .popw rgba(0,0,0,.5) */
+  background-color: rgba(0,0,0,0); opacity: 0; transition: background-color calc(.3s * var(--ms, 1)), opacity calc(.25s * var(--ms, 1)); -webkit-backdrop-filter: blur(12rpx); backdrop-filter: blur(12rpx); } /* ds-ok 原型 .popw padding 24px / blur 6px;fadeIn / fadeOut .25s 整层(含模糊)淡入淡出 */
+.ppw.is-on { background-color: rgba(0,0,0,.5); opacity: 1; } /* ds-ok 原型 .popw rgba(0,0,0,.5) */
+.ppw.is-out { opacity: 0; } /* 原型 .popw.out fadeOut .25s:四种外观都整层淡出 */
 /* 星尘 / 末世:玻璃要看得见页面,遮罩不能是 backdrop root —— 不加模糊,只淡入底色 */
-.ppw--stardust, .ppw--survival { -webkit-backdrop-filter: none; backdrop-filter: none; }
+.ppw--stardust, .ppw--survival { -webkit-backdrop-filter: none; backdrop-filter: none; opacity: 1; } /* 原型 popskin.css:进场不跑 fadeIn,只淡入底色 */
 .ppw--stardust.is-on { background-color: rgba(0,0,0,.22); } /* ds-ok 原型 popskin.css */
 .ppw--paper.is-on { background-color: rgba(30,20,8,.38); } /* ds-ok 原型 popskin.css */
 .ppw--survival.is-on { background-color: rgba(0,0,0,.18); } /* ds-ok 原型 popskin.css */

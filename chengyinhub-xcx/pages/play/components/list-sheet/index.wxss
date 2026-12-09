@@ -12,7 +12,8 @@
 .ls-go { flex: 1; height: 96rpx; padding: 0 38rpx; display: flex; align-items: center; justify-content: center; border: none; outline: none; border-radius: 48rpx; /* ds-ok 原型 .sbtn2 50px / 圆角 25 */
   font-size: 30rpx; font-weight: 600; line-height: 1; background: rgba(127,127,127,.16); color: inherit; } /* ds-ok 15.5px */
 .ls-go--pri { background: var(--lkp-ink, var(--lk-ink, #F2F2F0)); color: var(--lk-bg, #0A0A0A); } /* ds-ok 原型 .sbtn2.pri */
-.ls-go--on { opacity: .72; }
+.ls-go { transition: transform calc(.15s * var(--ms, 1)); } /* 原型 .sbtn2 transition transform .15s */
+.ls-go--on { transform: scale(.97); } /* 原型 .sbtn2:active scale(.97),与 press.wxs 的弹簧(scale 属性)叠加 */
 
 /* 星尘:清透胶囊,主按钮白底 + 色散边 */
 .ls--stardust .ls-go { border-radius: 999rpx; background: rgba(255,255,255,.1); color: #FFFFFF; } /* ds-ok popskin.css */

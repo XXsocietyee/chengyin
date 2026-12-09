@@ -8,6 +8,7 @@
 const reducedMotionBehavior = require('../../../../behaviors/reduced-motion.js');
 const { tabDirection } = require('../../../../behaviors/content-fit.js');
 const { haptic } = require('../../../../utils/motion.js');
+const { motionScale } = require('../../../../utils/motion-scale.js');
 const { hostPage, pressOriginBehavior } = require('../../../../components/proto-pop/origin.js');
 
 // 读数卡:原型 hp / sta / luck 三格,图标与色(games.css .stats__c--*)按 key 认,其余属性用星
@@ -138,7 +139,7 @@ if (typeof Component === 'function') Component({
     anchor: { type: String, value: '.ptb-bag' },
     sheetTop: { type: Number, value: 0 },
   },
-  data: { sheetLook: '', stats: [], stamps: null, counts: { items: 0, pending: 0, stamps: 0, empty: true, pips: false }, empties: [], pips: [], tabIndex: 0, detail: null, enter: '', sheetOn: false, sheetOut: false, fly: null, flyPhase: 'drop', flyTo: '' },
+  data: { sheetLook: '', stats: [], stamps: null, counts: { items: 0, pending: 0, stamps: 0, empty: true, pips: false }, empties: [], pips: [], tabIndex: 0, detail: null, enter: '', sheetOn: false, sheetOut: false, fly: null, flyPhase: 'drop', flyTo: '', ms: 1 },
   observers: {
     'bag, lookClass, nodes, city': function (bag, lookClass, nodes, city) {
       const b = bag || {};
@@ -185,10 +186,7 @@ if (typeof Component === 'function') Component({
       if (dir) this._slide(dir > 0 ? 'r' : 'l');
       return ok;
     },
-    _morph(dir) {
-      this.contentWillChange(dir);
-      haptic({ reducedMotion: this.data.reducedMotion });
-    },
+    _morph(dir) { this.contentWillChange(dir); },   /* 原型 openBag 的详情 / 返回不震动 */
     openItem(e) {
       const items = (this.data.bag && this.data.bag.items) || [];
       const item = items.find((it) => it.id === e.currentTarget.dataset.id);
@@ -215,7 +213,7 @@ if (typeof Component === 'function') Component({
       this._sheetT = setTimeout(() => {
         if (!this._attached || this.data.show) return;
         this.setData({ sheetOn: false, sheetOut: false });
-      }, 380);
+      }, 380 * this.data.ms);
     },
     _readReadingBig() {
       let on = false;
@@ -291,6 +289,7 @@ if (typeof Component === 'function') Component({
   lifetimes: {
     attached() {
       this._attached = true;
+      const m = motionScale(); if (m !== 1) this.setData({ ms: m });
       if (this.data.show) this.setData({ sheetOn: true, sheetOut: false });
       this._readReadingBig();
     },

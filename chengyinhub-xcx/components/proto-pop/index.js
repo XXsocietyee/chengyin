@@ -8,11 +8,11 @@
  * 材质按 look 换结构(星尘液态玻璃 / 纸本毛边纸 / 末世天气玻璃 / 城市交通卡),随配色变的值读页面 look-tokens.wxss 的 --lkp-*。
  * 关:点遮罩 / ✕ 发 close;按钮发 action(detail.value)。宿主把 show 置 false 后本组件先跑收回动画再卸载。 */
 const reducedMotionBehavior = require('../../behaviors/reduced-motion.js');
-const { haptic } = require('../../utils/motion.js');
+const { motionScale } = require('../../utils/motion-scale.js');
 const { tearUrl, rough, lookKind, lookPal } = require('./deckle.js');
 const { pressOrigin, openCmd, closeCmd, pressOriginBehavior } = require('./origin.js');
 
-const OUT_MS = 300;   /* 原型 popw.out 0.25s 淡出 + 收回弹簧(k700 c52)大约 0.3s */
+const OUT_MS = 250;   /* 原型 pop() close:.popw.out fadeOut .25s,250ms 后移除(收回弹簧 k700 c52 随之被淡掉) */
 
 Component({
   behaviors: [reducedMotionBehavior, pressOriginBehavior],
@@ -29,7 +29,7 @@ Component({
     modal: { type: Boolean, value: false },          /* 原型 o.modal:点遮罩不关 */
     origin: { type: Object, value: null },           /* 显式起点(px 矩形);不给就取刚按下的控件 */
   },
-  data: { _on: false, _in: false, _cmd: '', _kind: 'base', _pal: 'default', _tear: '', _rough: [] },
+  data: { _on: false, _in: false, _out: false, _ms: 1, _cmd: '', _kind: 'base', _pal: 'default', _tear: '', _rough: [] },
   observers: {
     show(v) { if (!this._attached) return; if (v) this._open(); else this._close(); },
     look(v) { this.setData({ _kind: lookKind(v), _pal: lookPal(v) }); },
@@ -46,7 +46,7 @@ Component({
       const kind = lookKind(this.data.look);
       const acts = this.data.acts || [];
       const seed = this._seed || (this._seed = 1 + Math.floor(Math.random() * 1e9));
-      this.setData({ _on: true, _in: false, _kind: kind, _pal: lookPal(this.data.look), _rough: kind === 'paper' ? acts.map((a, i) => rough(seed + i + 1)) : [] }, () => {
+      this.setData({ _on: true, _in: false, _out: false, _ms: motionScale(), _kind: kind, _pal: lookPal(this.data.look), _rough: kind === 'paper' ? acts.map((a, i) => rough(seed + i + 1)) : [] }, () => {
         const from = this.data.origin || pressOrigin(this);
         const seq = this._seq;
         this.createSelectorQuery().select('.pp').boundingClientRect((r) => {
@@ -58,19 +58,18 @@ Component({
     _close() {
       if (!this.data._on || this._outTimer) return;
       const seq = this._seq;
-      this.setData({ _in: false, _cmd: closeCmd(seq) });
-      if (this.data.reducedMotion) { this.setData({ _on: false }); return; }
-      this._outTimer = setTimeout(() => { this._outTimer = null; if (seq === this._seq && !this.data.show) this.setData({ _on: false }); }, OUT_MS);
+      this.setData({ _in: false, _out: true, _cmd: closeCmd(seq) });
+      if (this.data.reducedMotion) { this.setData({ _on: false, _out: false }); return; }
+      this._outTimer = setTimeout(() => { this._outTimer = null; if (seq === this._seq && !this.data.show) this.setData({ _on: false, _out: false }); }, OUT_MS * this.data._ms);
     },
     /* 只认点在遮罩本身(原型 e.target === w),弹窗面上的点按不关 */
     onMask(e) { if (this.data.modal || (e && e.target && e.target.id !== 'ppMask')) return; this.triggerEvent('close', {}); },
     onBack() { this.triggerEvent('close', { back: true }); },
-    onX() { haptic({ type: 'light', reducedMotion: this.data.reducedMotion }); this.triggerEvent('close', {}); },
+    onX() { this.triggerEvent('close', {}); },   /* 原型 pop__x / pop__go 不震动(motion-pop:只在原型 vibrate() 处震) */
     onAct(e) {
       const i = Number(e.currentTarget.dataset.i);
       const a = (this.data.acts || [])[i];
       if (!a || a.disabled) return;
-      haptic({ type: 'light', reducedMotion: this.data.reducedMotion });
       this.triggerEvent('action', { value: a.value, index: i });
     },
   },

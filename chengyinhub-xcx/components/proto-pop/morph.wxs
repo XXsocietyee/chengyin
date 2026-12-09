@@ -15,6 +15,10 @@ var DT = 1 / 240;
 var MAX_STEPS = 24;
 
 function now() { return getDate().getTime(); }
+/* 慢放(utils/motion-scale.js):宿主 data-ms = 倍数;每段动画用自己的虚拟时钟,真实流逝 ÷ 倍数 */
+function scaleOf(inst) { var d = (inst && inst.getDataset && inst.getDataset()) || {}; var v = d.ms * 1; return v > 0 ? v : 1; }
+function vt(m) { return m.t0 + (now() - m.t0) / (m.sc || 1); }
+function sec(x, sc) { return (Math.round(x * (sc || 1) * 1000) / 1000) + 's'; }
 function truthy(v) { return v === true || v === 'true' || v === 1 || v === '1'; }
 function f1(n) { return (Math.round(n * 10) / 10) + ''; }
 function f4(n) { return (Math.round(n * 10000) / 10000) + ''; }
@@ -46,6 +50,15 @@ function steps(ms) {
   return n;
 }
 
+/* 推进到虚拟时刻 t 要走几个 1/240 子步。原速同原型(四舍五入、至少 1 步);慢放时累计余数,否则每帧至少 1 步会比倍数快 */
+function adv(m, t) {
+  if (!(m.sc > 1)) { var n0 = steps(t - m.t); m.t = t; return n0; }
+  var n = Math.floor((t - m.t) / (DT * 1000));
+  if (n > MAX_STEPS) n = MAX_STEPS;
+  m.t += n * DT * 1000;
+  return n;
+}
+
 function rectOf(inst) {
   if (inst && typeof inst.getBoundingClientRect === 'function') return inst.getBoundingClientRect();
   return null;
@@ -68,10 +81,9 @@ function popTick(inst) {
   var st = inst.getState();
   var m = st.m;
   if (!m || !m.live) return;
-  var t = now();
-  if (m.dir === 'in' && !m.shown && t - m.t0 >= 40) { m.shown = true; st.tr = 'opacity .18s'; st.op = ''; }
-  spring2Step(m, steps(t - m.t));
-  m.t = t;
+  var t = vt(m);
+  if (m.dir === 'in' && !m.shown && t - m.t0 >= 40) { m.shown = true; st.tr = 'opacity ' + sec(0.18, m.sc); st.op = ''; }
+  spring2Step(m, adv(m, t));
   var done = spring2Done(m) || t - m.t0 > 2500;
   if (done) { m.x = m.bx; m.y = m.by; }
   var f = st.liq;
@@ -90,7 +102,7 @@ function popTick(inst) {
 
 function popRun(inst, dir, k, c) {
   var st = inst.getState();
-  var m = { live: true, dir: dir, x: 0, y: 0, vx: 0, vy: 0, bx: 1, by: 1, k: k, c: c, t0: now(), shown: false };
+  var m = { live: true, dir: dir, x: 0, y: 0, vx: 0, vy: 0, bx: 1, by: 1, k: k, c: c, t0: now(), sc: scaleOf(inst), shown: false };
   m.t = m.t0;
   st.m = m;
   inst.requestAnimationFrame(function () { popTick(inst); });
@@ -115,7 +127,7 @@ function popCmd(nv, ov, owner, inst) {
     popRun(inst, 'in', 260, 19);
   } else if (c.op === 'close') {
     if (!st.liq || truthy(ds.rm)) return;
-    st.op = '0'; st.tr = 'opacity .16s .06s';
+    st.op = '0'; st.tr = 'opacity ' + sec(0.16, scaleOf(inst)) + ' ' + sec(0.06, scaleOf(inst));
     popRun(inst, 'out', 700, 52);
   }
 }
@@ -164,7 +176,7 @@ function fitTick(inst) {
   var st = inst.getState();
   var m = st.m;
   if (!m || !m.live || m.kind !== 'fit') return;
-  var p = fitEase((now() - m.t0) / FIT_MS);
+  var p = fitEase((vt(m) - m.t0) / FIT_MS);
   if (p >= 1) { fitClear(inst, st); return; }
   var f = fitFrame(m.h0, m.h1, p);
   m.vis = f.vis;
@@ -184,7 +196,7 @@ function fitWatch(inst) {
   if (h > 0 && Math.abs(h - w.h0) > 0.5) {
     st.fitW = null;
     if (w.rm) return;
-    var g = { live: true, kind: 'fit', h0: w.h0, h1: h, vis: w.h0, rad: w.rad, t0: now() };
+    var g = { live: true, kind: 'fit', h0: w.h0, h1: h, vis: w.h0, rad: w.rad, t0: now(), sc: scaleOf(inst) };
     st.m = g;
     var f = fitFrame(g.h0, g.h1, 0);
     st.pin = f.pin; st.ty = f.d; st.clip = 'inset(0px 0px ' + f1(f.d) + 'px 0px round ' + f1(g.rad) + 'px)';
@@ -224,11 +236,11 @@ function shTick(inst) {
   var st = inst.getState();
   var m = st.m;
   if (!m || !m.live) return;
-  var t = now();
+  var t = vt(m);
   var done;
   if (m.kind === 'clip') {
     if (!m.closing && !m.inDone && t - m.t0 >= 120) { m.inDone = true; inst.addClass('shm-in'); }
-    spring2Step(m, steps(t - m.t));
+    spring2Step(m, adv(m, t));
     done = spring2Done(m) || t - m.t0 > 2500;
     if (done) { m.x = m.bx; m.y = m.by; }
     st.clip = done && !m.closing ? '' : clipAt(st.from, { x: m.x, y: m.y }, m.closing);
@@ -239,7 +251,7 @@ function shTick(inst) {
     if (done) m.x = m.to;
     st.ty = done && m.to === 0 ? null : m.x;
   }
-  m.t = t;
+  if (m.kind !== 'clip') m.t = t;
   shPaint(inst, st);
   if (done) { m.live = false; return; }
   inst.requestAnimationFrame(function () { shTick(inst); });
@@ -247,7 +259,7 @@ function shTick(inst) {
 
 function shSlide(inst, from, to, k, c, v) {
   var st = inst.getState();
-  var m = { live: true, kind: 'slide', x: from, to: to, v: v || 0, k: k, c: c, t0: now() };
+  var m = { live: true, kind: 'slide', x: from, to: to, v: v || 0, k: k, c: c, t0: now(), sc: scaleOf(inst) };
   m.t = m.t0;
   st.m = m; st.clip = ''; st.ty = from;
   shPaint(inst, st);
@@ -256,7 +268,7 @@ function shSlide(inst, from, to, k, c, v) {
 
 function shClip(inst, closing, k, c) {
   var st = inst.getState();
-  var m = { live: true, kind: 'clip', closing: closing, x: 0, y: 0, vx: 0, vy: 0, bx: 1, by: 1, k: k, c: c, t0: now(), inDone: false };
+  var m = { live: true, kind: 'clip', closing: closing, x: 0, y: 0, vx: 0, vy: 0, bx: 1, by: 1, k: k, c: c, t0: now(), sc: scaleOf(inst), inDone: false };
   m.t = m.t0;
   st.m = m; st.ty = null;
   if (!closing) st.clip = clipAt(st.from, { x: 0, y: 0 }, false);
@@ -351,7 +363,7 @@ function dragEnd(e, owner) {
   if (!sh) return;
   if (d.dy > 140 || v > 700) {
     var r = rectOf(sh);
-    if (w) w.setStyle({ 'background-color': 'rgba(0,0,0,0)', transition: 'background-color .3s' });
+    if (w) w.setStyle({ 'background-color': 'rgba(0,0,0,0)', transition: 'background-color ' + sec(0.3, scaleOf(sh)) });
     if (!d.rm) shSlide(sh, d.dy, ((r && r.height) || 600) + 40, 160, 20, v);
     owner.callMethod('onDragClose', {});
   } else {
@@ -377,4 +389,5 @@ module.exports = {
   spring1Done: spring1Done,
   steps: steps,
   parse: parse,
+  sec: sec,
 };

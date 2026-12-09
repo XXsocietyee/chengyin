@@ -208,7 +208,8 @@ test('CG-01-P2-7 证据卡回看:收本局已完成且写了文字反馈的站,�
   assert.equal(page.data.evidence.show, false)
   assert.match(read('pages/play/index.wxml'), /wx:if="\{\{evidenceCount > 0\}\}" bindtap="openEvidenceCards"/)
   // proto/sheetsA-r7:证据卡改成原型 evidence 底部卡(list-sheet,壳同工具卡),标题「N 张」、每站一行
-  assert.match(read('pages/play/play-help.wxml'), /<list-sheet wx:if="\{\{evidence\.show\}\}"[^>]*kicker="证据卡" title="\{\{evidence\.items\.length\}\} 张" rows="\{\{evidence\.rows\}\}"/)
+  // motion-pop-1208:张数改由逻辑层给 evidence.count —— WXML 里的 .length 在本项目视图层渲染为空
+  assert.match(read('pages/play/play-help.wxml'), /<list-sheet wx:if="\{\{evidence\.show\}\}"[^>]*kicker="证据卡" title="\{\{evidence\.count\}\} 张" rows="\{\{evidence\.rows\}\}"/)
   assert.deepEqual(page.data.evidence.rows, [{ a: '1', t: '一站', d: '门楣上的字' }])
   assert.match(read('pages/play/index.js'), /evidenceCount: evidenceKit\.evidenceCards\(nodes\)\.length/)
 })

@@ -251,7 +251,7 @@ test('④ 收尾:漫游主题半屏 / 附近的人 / 模板编辑器 / 游玩工
   const play = read('pages/play/index.js')
   assert.match(play, /closeSessionTools\(\) \{ this\._toolsClose\(\); \}/)
   // xfer-20261207 POP:业主「与 HTML 一模一样」—— 角菜单换成原型 openTools 底部卡 <tools-sheet>,行原样插在卡里,锚点跟着换;收起等卡收回 ⋯ 再卸载(原型 sheet close 380ms 后移除)
-  assert.match(play, /_toolsClose\(\) \{[\s\S]*?\}, 380\);/, '380 = 原型 sheet 关闭后移除')
+  assert.match(play, /_toolsClose\(\) \{[\s\S]*?\}, msScaled\(380\)\);/, '380 = 原型 sheet 关闭后移除')   // motion-pop-1208:× 慢放倍数(线上恒为 1)
   assert.match(strip(read('pages/play/index.wxss')), /\.tools--corner\.is-out\{ animation:none; opacity:0; transition:opacity var\(--cy-motion-fast\)/)
 })
 

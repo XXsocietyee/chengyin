@@ -3,6 +3,7 @@
 //   「导航去这里」(wx.openLocation,WGS-84 → GCJ-02)+「好的」。底图 = 开场飞越同一张烘图(utils/flat-map.js 画成图片)。
 const FM = require('../../utils/flat-map.js');
 const reducedMotionBehavior = require('../../../../behaviors/reduced-motion.js');
+const { motionScale } = require('../../../../utils/motion-scale.js');
 const { pressOriginBehavior } = require('../../../../components/proto-pop/origin.js');
 const { lookKind, rough } = require('../../../../components/proto-pop/deckle.js');
 
@@ -38,7 +39,7 @@ Component({
     info: { type: Object, value: null },   // { layout, imgSrc, kind, si, p, stop:{ num, name, m, min, lat, lng, address, gcj } }
     look: { type: String, value: '' },     // 页面 lookClass:卡面是中性的,卡里的按钮 / 关闭钮按本外观(原型 popskin 也作用在 neutral 卡的按钮上)
   },
-  data: { on: false, out: false, follow: true, map: '', turn: '', sub: '', left: '', eta: '', arr: 's', title: '', kind: 'base', light: false, rough: [] },
+  data: { on: false, out: false, follow: true, map: '', turn: '', sub: '', left: '', eta: '', arr: 's', title: '', kind: 'base', light: false, rough: [], ms: 1 },
   observers: {
     info(v) {
       if (!v || (!v.layout && !v.plain)) return;
@@ -57,6 +58,7 @@ Component({
     },
   },
   lifetimes: {
+    attached() { const m = motionScale(); if (m !== 1) this.setData({ ms: m }); },
     detached() { if (this._arm) clearTimeout(this._arm); if (this._leave) clearTimeout(this._leave); this._arm = this._leave = null; },
   },
   methods: {
@@ -94,7 +96,7 @@ Component({
     onClose() {
       if (this._closing) return; this._closing = true;
       this.setData({ out: true });   /* proto-sheet 收回按下的雷达(没有起点时落到屏外) */
-      this._leave = setTimeout(() => { this._leave = null; this.triggerEvent('close'); }, this.data.reducedMotion ? 0 : OUT_MS);
+      this._leave = setTimeout(() => { this._leave = null; this.triggerEvent('close'); }, this.data.reducedMotion ? 0 : OUT_MS * this.data.ms);
     },
   },
 });

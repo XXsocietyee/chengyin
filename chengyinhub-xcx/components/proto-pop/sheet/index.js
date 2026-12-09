@@ -4,7 +4,7 @@
  * 内容走插槽。show 置真打开;out 置真先跑收回(宿主随后卸载);点遮罩 / ✕ / 拖拽关发 close。
  *   <proto-sheet show="{{x}}" out="{{xOut}}" look="{{lookClass}}" kicker="游玩工具" title="{{topicName}}" reduced-motion="{{reducedMotion}}" bind:close="…">…</proto-sheet> */
 const reducedMotionBehavior = require('../../../behaviors/reduced-motion.js');
-const { haptic } = require('../../../utils/motion.js');
+const { motionScale } = require('../../../utils/motion-scale.js');
 const { tearUrl, lookKind, lookPal } = require('../deckle.js');
 const { pressOrigin, openCmd, closeCmd, queryOwner, pressOriginBehavior } = require('../origin.js');
 
@@ -31,7 +31,7 @@ Component({
     light: { type: Boolean, value: false },     /* 浅底图用浅卡 */
     switching: { type: Boolean, value: false }, /* 带切换的弹层:离边 24rpx */
   },
-  data: { _on: false, _ready: false, _cmd: '', _fit: 0, _kind: 'base', _pal: 'default', _rad: 34, _radRpx: 65, _tear: '' },
+  data: { _on: false, _ready: false, _ms: 1, _cmd: '', _fit: 0, _kind: 'base', _pal: 'default', _rad: 34, _radRpx: 65, _tear: '' },
   observers: {
     'show, out': function (show, out) {
       if (!this._attached) return;   /* 首次挂载由 attached 接手:还没进节点树时量不到起点 */
@@ -54,7 +54,7 @@ Component({
       const seq = this._seq;
       const kind = lookKind(this.data.look);
       const mat = this.data.neutral ? 'base' : kind;
-      this.setData({ _kind: kind, _pal: lookPal(this.data.look), _rad: RADIUS[mat], _radRpx: RADIUS_RPX[mat], _on: false, _ready: false, _cmd: '' }, () => {
+      this.setData({ _kind: kind, _pal: lookPal(this.data.look), _rad: RADIUS[mat], _radRpx: RADIUS_RPX[mat], _ms: motionScale(), _on: false, _ready: false, _cmd: '' }, () => {
         this._origin((from) => {
           if (seq !== this._seq) return;
           this.setData({ _on: true, _ready: true, _cmd: openCmd(seq, from) });
@@ -98,7 +98,7 @@ Component({
     /* 只认点在遮罩本身(原型 e.target === w),卡面上的点按不关 */
     onMask(e) { if (e && e.target && e.target.id !== this.data.maskId) return; this.triggerEvent('close', {}); },
     onBack() { this.triggerEvent('close', { back: true }); },
-    onX() { haptic({ type: 'light', reducedMotion: this.data.reducedMotion }); this.triggerEvent('close', {}); },
+    onX() { this.triggerEvent('close', {}); },   /* 原型 sh__x 不震动 */
     /* morph.wxs 拖拽关闭回调 */
     onDragClose() { this.triggerEvent('close', { drag: true }); },
   },

@@ -3,7 +3,7 @@
   <!-- 压暗层:Scale+Dim 的 Dim 半边(Scale 半边由页面根节点加 class 完成) -->
   <view class="sts__scrim" bindtap="onClose" aria-role="button" aria-label="关闭剧情" hover-class="cy-pressed" hover-stay-time="80"></view>
 
-  <view class="sts__panel sts__panel--{{kind}}" catchtap="noop" change:cmd="{{mo.sheetCmd}}" cmd="{{cmd}}" data-rm="{{reduced}}" data-rad="{{kind === 'cyber' ? 22 : (kind === 'paper' ? 0 : 34)}}" style="{{(panelTop === null ? '' : 'top:' + panelTop + 'px;') + '--sts-rad:' + radRpx + 'rpx;' + (tear ? '--tear:' + tear : '')}}">
+  <view class="sts__panel sts__panel--{{kind}}" catchtap="noop" change:cmd="{{mo.sheetCmd}}" cmd="{{cmd}}" data-ms="{{ms}}" data-rm="{{reduced}}" data-rad="{{kind === 'cyber' ? 22 : (kind === 'paper' ? 0 : 34)}}" style="{{(panelTop === null ? '' : 'top:' + panelTop + 'px;') + '--sts-rad:' + radRpx + 'rpx;' + (tear ? '--tear:' + tear : '')}}">
     <view class="sts__nav" style="padding-top:{{closeTop === null ? 0 : closeTop}}px;">
       <view class="sts__nav-copy">
         <text class="sts__step" wx:if="{{step}}">{{step}}</text>

@@ -65,8 +65,10 @@ function tick(inst) {
   var s = inst.getState().spr;
   if (!s || !s.live) return;
   var t = now();
-  step(s, steps(t - s.t));
-  s.t = t;
+  if (s.sc > 1) {   /* 慢放:宿主 data-press-ms(utils/motion-scale.js);累计余数,每帧可以 0 步 */
+    var n = Math.floor((t - s.t) / s.sc / (DT * 1000)); if (n > MAX_STEPS) n = MAX_STEPS;
+    step(s, n); s.t += n * DT * 1000 * s.sc;
+  } else { step(s, steps(t - s.t)); s.t = t; }
   if (atRest(s)) {
     s.live = false;
     s.x = s.tx; s.y = s.ty; s.vx = 0; s.vy = 0;
@@ -77,11 +79,11 @@ function tick(inst) {
   inst.requestAnimationFrame(function () { tick(inst); });
 }
 
-function springTo(inst, tx, ty, k, c) {
+function springTo(inst, tx, ty, k, c, sc) {
   var st = inst.getState();
   var s = st.spr;
   if (!s) { s = { x: 1, y: 1, vx: 0, vy: 0, live: false, t: 0 }; st.spr = s; }
-  s.tx = tx; s.ty = ty; s.k = k; s.c = c;
+  s.tx = tx; s.ty = ty; s.k = k; s.c = c; if (sc > 0) s.sc = sc;
   if (!s.live) { s.live = true; s.t = now(); inst.requestAnimationFrame(function () { tick(inst); }); }
 }
 
@@ -128,7 +130,7 @@ function down(e, owner) {
   if (hs.pressed && hs.pressed !== target.inst) release(hs);
   hs.pressed = target.inst;
   var pt = pressTarget(r ? r.width : 0);
-  springTo(target.inst, pt.tx, pt.ty, PRESS_K, PRESS_C);
+  springTo(target.inst, pt.tx, pt.ty, PRESS_K, PRESS_C, (ds.pressMs * 1) || (tds.pressMs * 1) || 1);
 }
 
 function release(hs) {
