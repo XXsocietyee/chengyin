@@ -129,7 +129,7 @@ function readingRoute(nodes, chapterId) {
   const all = located ? (nodes || []).filter(hasXY) : (nodes || []).filter((n) => n && n.nodeId != null)
   let stops = chapterStops(nodes, chapterId)
   if (!stops.length && !located) { const own = all.filter((n) => chapterId != null && chapterId !== '' && sameId(n.chapterId, chapterId)); stops = own.length ? own : all }
-  if (!stops.length) { notifyRide(); return { minutes: 0, stops: [] } }
+  if (!stops.length) { notifyRide(); return { minutes: 0, count: 0, stops: [] } }
   let walked = 0
   // proto/read-r7 原型 chapterRoute 把本章每站的 st.min 相加,第一站的那一段从上一站(上一章末站)走过来也算在内
   const at = located ? all.findIndex((x) => sameId(x.nodeId, stops[0].nodeId)) : -1
@@ -140,9 +140,10 @@ function readingRoute(nodes, chapterId) {
   notifyRide()
   return {
     minutes,
+    count: stops.length,   // WXML 里 stops.length 在真机渲染层取不到(DevTools 实测为空),条件与「N 站」都读 count
     stops: stops.map((n) => {
       const i = all.findIndex((x) => sameId(x.nodeId, n.nodeId))
-      return { id: n.nodeId, n: i >= 0 ? i + 1 : 0, name: n.name || '', done: !!n.done, now: !!(next && sameId(next.nodeId, n.nodeId)) }
+      return { id: n.nodeId, n: i >= 0 ? i + 1 : 0, name: String(n.name || '').replace(/^\s*\d+\s*[·.、]\s*/, ''),   // 原型清单只写站名;站名里自带的「1 · 」前缀去掉,编号由左侧圆点给 done: !!n.done, now: !!(next && sameId(next.nodeId, n.nodeId)) }
     }),
   }
 }
@@ -205,7 +206,7 @@ const data = {
   flowCompass: { needle: null, state: '', text: '' },
   storyLeg: { on: false, all: false, nodes: [], polyline: [], prevName: '' },
   flowBrief: { stats: [], first: null },
-  chapterRoute: { minutes: 0, stops: [] },
+  chapterRoute: { minutes: 0, count: 0, stops: [] },
 }
 
 function methods() {
