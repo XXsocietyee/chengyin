@@ -828,8 +828,8 @@ page{ background:var(--cy-color-bg-page); }
 .mist-slam.is-out{ opacity:0; transform:translate(-50%,-50%) scale(1.06); transition:transform 400ms ease, opacity 400ms ease; } /* ds-ok */
 .mist-slam.is-reduced{ transition:none; }
 .mist-slam__stk{ width:254rpx; height:254rpx; transform:rotate(-8deg); } /* ds-ok */
-.mist-slam__t{ margin-top:19rpx; font-size:50rpx; font-weight:800; line-height:1.2; color:#FFFFFF; } /* ds-ok */
-.mist-slam__s{ margin-top:19rpx; font-size:27rpx; line-height:1.45; color:rgba(255,255,255,.85); } /* ds-ok */
+.mist-slam__t{ margin-top:19rpx; font-size:50rpx; font-weight:800; line-height:1.2; color:#FFFFFF; text-shadow:0 2rpx 16rpx rgba(0,0,0,.7); } /* ds-ok 印章落在玩家脚下已散雾的浅色地图上,压一道暗影 */
+.mist-slam__s{ margin-top:19rpx; font-size:27rpx; line-height:1.45; color:rgba(255,255,255,.85); text-shadow:0 2rpx 12rpx rgba(0,0,0,.7); } /* ds-ok */
 
 .mist-rev-wrap{ position:fixed; left:50%; top:46%; z-index:2; display:flex; flex-direction:column; align-items:center; gap:31rpx;
   opacity:0; transform:translate(-50%,-50%) translateY(46rpx) scale(.92); transition:transform 420ms cubic-bezier(.2,1.4,.4,1), opacity 200ms ease-out; } /* ds-ok */
