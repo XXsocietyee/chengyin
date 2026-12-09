@@ -194,7 +194,7 @@
 .deck__in { position: absolute; top: 0; left: 0; right: 0; bottom: 0; }
 .deck__row { position: absolute; top: 0; left: 0; right: 0; bottom: 0; perspective: 1500rpx; perspective-origin: 50% 50%; }
 .wc, .wm { position: absolute; top: 0; left: 86.5rpx; width: 577rpx; height: 865rpx; transform-style: preserve-3d; }
-.wc { transition: opacity .2s ease; } /* ds-ok: 翻面时邻卡淡出(只走 opacity) */
+.wc { transition: var(--cy-tr-release), opacity .2s ease; } /* ds-ok: 翻面时邻卡淡出(只走 opacity) */
 .wc--c { z-index: 10; }
 .wc--p { z-index: 8; transform: translate3d(-601rpx,0,0) scale(.86) rotateY(-18deg); transform-origin: 100% 50%; }
 .wc--n { z-index: 8; transform: translate3d(601rpx,0,0) scale(.86) rotateY(18deg); transform-origin: 0% 50%; }
