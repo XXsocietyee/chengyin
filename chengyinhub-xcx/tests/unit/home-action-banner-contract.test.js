@@ -79,7 +79,7 @@ test('已移除品牌封面绘制分支，左上白色 logo 常驻', () => {
   const hero = wxml.slice(wxml.indexOf('id="sec-hero"'), wxml.indexOf('id="sec-reco"'))
   assert.doesNotMatch(hero, /v3-hero-art|_type === 'cover'/)
   // 2026-12-08 首页改版:logo 提到页面层常驻左上(和胶囊同高),纯白
-  assert.match(wxml, /<image class="hx-logo"[^>]*src="\/images\/cy_logo_mark\.png"/)
+  assert.match(wxml, /<image class="hx-logo[^"]*"[^>]*src="\/images\/cy_logo_mark\.png"/)
   assert.match(read('pages/index/index.wxss'), /\.hx-logo \{[^}]*filter: brightness\(0\) invert\(1\)/)
 })
 // 2026-12-08 首页改版:首屏是视频垫底的菜单页;2026-12-09 业主:几段短片轮播、段间淡入淡出(不单段循环)。

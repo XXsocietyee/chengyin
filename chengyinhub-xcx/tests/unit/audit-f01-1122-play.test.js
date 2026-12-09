@@ -690,8 +690,9 @@ test('L01-127 helpHere.on:只在提示开启、进阶玩法展开、当前玩法
   assert.equal(on(hp, { show: true, node: { nodeId: 6 } }, pk), false);
   assert.equal(on(hp, { show: true }, pk), false, '进阶玩法没有站点时不显示也不报错');
   assert.equal(on(null, null, null), false);
-  // 2026-12-09 AUDIT-GAMES:原型只有卡里那行「要个提示」—— 故事栏的 ⓘ 去掉,留工具抽屉那一行;卡内链接由同一个 helpHere.on 喂给玩法
-  assert.equal((wxml.match(/wx:if="\{\{helpHere\.on\(helpPanel, advancedPlay, playKit\)\}\}"/g) || []).length, 1);
+  // proto/sheetsB-r7:原型 openTools 的「提示」行始终在(打开 hintsList 卡);2026-12-09 AUDIT-GAMES:故事栏 ⓘ 去掉(原型只有卡里那行「要个提示」),
+  // 所以页面上不再有按 helpHere.on 出的钮,卡内链接由同一个 helpHere.on 经 hint-on 喂给玩法(内嵌 + 整屏两处)
+  assert.equal((wxml.match(/wx:if="\{\{helpHere\.on\(helpPanel, advancedPlay, playKit\)\}\}"/g) || []).length, 0);
   assert.equal((wxml.match(/hint-on="\{\{helpHere\.on\(helpPanel, advancedPlay, playKit\)\}\}"/g) || []).length, 2);
 });
 

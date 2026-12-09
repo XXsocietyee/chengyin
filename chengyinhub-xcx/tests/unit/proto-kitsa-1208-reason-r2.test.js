@@ -119,7 +119,8 @@ test('指认 / 时间轴对照 / 作品命名:内嵌卡画在玩法自己身上(
   const ac = kit('accusation', 'index.wxml')
   assert.ok(ac.includes("{{inline ? 'ac--inline ac--card gk--inl' : 'ac--full'}}"))
   assert.ok(ac.includes('<view class="gk__k">指认</view>'))
-  assert.match(ac, /wx:if="\{\{inline && !pending && suspects\.length\}\}" class="ac__bar ac__bar--in"/)
+  // 2026-12-09 AUDIT-GAMES:WXML 不读 .length,嫌疑人数在观察者里算成 susCount
+  assert.match(ac, /wx:if="\{\{inline && !pending && susCount\}\}" class="ac__bar ac__bar--in"/)
   assert.match(kit('accusation', 'index.wxss'), /\.ac-cf__btn \{ background: var\(--lk-ink, /, '弹窗主钮 = 世界墨色底(原型 .mg-pop .sbtn2.pri)')
   const cp = kit('compare', 'index.wxml')
   assert.ok(cp.includes("{{inline ? 'so--in cp--card gk--inl' : ''}}"))

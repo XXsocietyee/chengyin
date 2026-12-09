@@ -19,7 +19,7 @@ function loadCouponPage() {
     getApp: () => ({ sendRequest: (options) => requests.push(options), getUserID: () => 7 }),
     Page: (value) => { definition = value },
     require: (id) => {
-      if (/coupon-form\.js$/.test(id)) return require(path.join(ROOT, 'utils/coupon-form.js'))
+      if (/coupon-form\.js$/.test(id)) return require(path.join(ROOT, 'subpackageMember/shared/utils/coupon-form.js'))
       if (/datetime\.js$/.test(id)) return require(path.join(ROOT, 'utils/datetime.js'))
       if (/coupon-credential\.js$/.test(id)) return require(path.join(ROOT, 'subpackageMember/utils/coupon-credential.js'))
       if (/coupon-summary\.js$/.test(id)) return require(path.join(ROOT, 'subpackageMember/coupon/coupon-summary.js'))
