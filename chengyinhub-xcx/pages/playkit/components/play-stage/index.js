@@ -134,6 +134,8 @@ Component({
     // 状态栏高度从系统信息读,不靠 env(safe-area-inset-top):
     // 模拟器里那个 env 返回 0,退出按钮会压在状态栏时钟上(实测)。
     topPad: 44,
+    // proto/nav-r7:左上返回钮与玩法名以微信胶囊中线为准(cy-back.wxss .cyb--at);读不到胶囊按状态栏 + 半个 32px 胶囊 + 4px 估
+    backMid: 64,
     /* 顶上两行各占多高(px)。原型里它们排在流里、天然把内容顶下去;我们为了让各屏
        自己刷底色改成了绝对定位,就得把这两个高度手动加进 --pk-top。 */
     contentTop: 106,
@@ -224,7 +226,9 @@ Component({
         if (info && info.statusBarHeight > 0) {
           /* topPad 是异步读回来的,读到之后那两行的位置和内容起点都要跟着重算 ——
              只 setData topPad 的话,--pk-top 还停在默认 44 那一版上。 */
-          this.setData({ topPad: info.statusBarHeight });
+          let backMid = info.statusBarHeight + 20;
+          try { const m = wx.getMenuButtonBoundingClientRect(); if (m && m.height > 0) backMid = Math.round(m.top + m.height / 2); } catch (e) { /* 拿不到胶囊用估值 */ }
+          this.setData({ topPad: info.statusBarHeight, backMid: backMid });
           const top = this._layout(this.data.limitSeconds > 0 || this.data.deadlineAt > 0, this.data.triesTotal > 0);
           this.setData({ contentTop: top.contentTop, triesTop: top.triesTop });
         }
