@@ -35,11 +35,14 @@ test('N-7 玩家页根在 look 下给出 --pk-embed-*;抽卡屏/详情读外观�
   const r = read('pages/playkit/components/playkit-random/index.wxss')
   assert.doesNotMatch(r, /background: #0b6adc;/)
   assert.doesNotMatch(r, /background: #(e6e3e4|f1f0f0|e0dede);/)
-  assert.match(r, /background: var\(--lk-card, #e6e3e4\)/)
-  assert.match(r, /background: var\(--lk-card, #f1f0f0\)/)
+  // 2026-12-07 kitsB:原型 KIT.random 牌面是外观墨色上的玻璃(星尘 .rd2__back / .rd2__front),详情页原型里没有(业主「与 HTML 完全一致」)
+  // 2026-12-08 proto/kitsA:原型牌面逐外观换(纸本朱红斜纹 / 末世暗玻璃 / 城市色条),走 --gk-rd-*;没给外观变量时仍是这块墨色玻璃
+  assert.match(r, /background-color: var\(--gk-rd-back, rgba\(var\(--lk-ink-rgb, 255, 255, 255\), \.07\)\);/)
+  assert.match(r, /background-color: var\(--gk-rd-front, rgba\(var\(--lk-ink-rgb, 255, 255, 255\), \.1\)\);/)
   assert.match(read('pages/playkit/style/play-skins.wxss'), /--ci-scrim:var\(--pk-embed-scrim,/)
   // 其余弹层与玩法台面一并读外观色
-  assert.match(read('pages/playkit/components/playkit-bingo/index.wxss'), /\.bg__cell\.pale \{ background: var\(--lk-ink/)
+  // 2026-12-07 kitsB:原型 KIT.bingo 格子是外观卡面色(gameskin .bg__c = --gk-tile,随 --lk-ctl),不再分深浅棋子
+  assert.match(read('pages/playkit/components/playkit-bingo/index.wxss'), /\.bg__c \{[^}]*background: var\(--gk-tile\);/)
   assert.match(read('pages/play/components/fragment/index.wxss'), /var\(--lk-pop,/)
   assert.doesNotMatch(read('pages/playkit/components/playkit-stopwatch/index.wxss'), /background: rgba\(255, 255, 255, \.92\);/)
 })

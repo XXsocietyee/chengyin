@@ -1,0 +1,22 @@
+<!-- 圣诞寻树 · 选一座城(原型 xmasCities:.xcs__film 插画铺底 → tophd → .xcs__lead → 两列城市照片 → 出处)。 -->
+<view class="theme-dark xm xcs {{ready ? 'in' : ''}} {{rm ? 'rm' : ''}}">
+  <view class="xcs__film" aria-hidden="true"><image wx:if="{{!coverBad}}" class="xcs__film-img" src="{{cover}}" mode="aspectFill" binderror="onCoverError" /><view class="xcs__film-sh" /></view>
+  <cy-nav-bar overlay custom-back back="{{false}}" title="" />
+  <!-- proto/nav-r7 原型 xmasCities .tophd:外观色玻璃圆返回钮 + 左对齐标题(样子在 ./cy-back.wxss),与胶囊同一中线 -->
+  <view class="xm-back cyb cyb--at" style="top:{{statusBarHeight + navBarHeight / 2}}px" bindtap="goBack" aria-role="button" aria-label="返回" hover-class="cyb--on" hover-stay-time="80"></view><text class="xm-ttl cyb-t" style="top:{{statusBarHeight + navBarHeight / 2}}px">圣诞寻树</text>
+  <view class="xcs__body" style="padding-top: {{statusBarHeight + navBarHeight}}px;">
+    <view class="xcs__lead"><text class="xcs__lead-b">选一座城</text><text class="xcs__lead-s">每座城有好几条路线、好几个起点。大多数树免费看，要买票的会标出来。</text></view>
+    <view class="xcs__grid">
+      <view class="xcs__c" wx:for="{{cities}}" wx:key="id" style="--i: {{item.i}};" data-id="{{item.id}}" bindtap="openCity"
+            aria-role="button" aria-label="{{item.name}}，{{item.meta}}" hover-class="cy-pressed" hover-stay-time="80">
+        <image wx:if="{{!item.bad}}" class="xcs__img" src="{{item.cover}}" mode="aspectFill" lazy-load binderror="onCityImgError" data-i="{{index}}" />
+        <view wx:else class="xcs__knit" />
+        <view class="xcs__sh" />
+        <text class="xcs__name">{{item.name}}</text>
+        <text class="xcs__n">{{item.meta}}</text>
+        <text wx:if="{{item.lit}}" class="xcs__got">{{item.lit}}</text>
+      </view>
+    </view>
+    <text class="xcs__credit">{{credit}}</text>
+  </view>
+</view>

@@ -43,12 +43,14 @@ function assertWalletContract(wxml, wxss, json) {
         不是空串 —— 2026-08-19 A39 实拍拍到过整片空黑,那会被读成「坏了」。 */
   /* 2026-10-22 业主:票夹「和 HTML 一模一样」(v13)—— 叠放卡组,卡上写票名、类型 · 剩几天、底部入口,
      照片在卡的下半。票名与状态仍保留在 aria-label 里。 */
-  assert.match(wxml, /class="wc"/)
+  // 2026-12-05 peek 卡带:同一张卡按位置挂 wc--c / wc--p / wc--n(居中 / 上一张 / 下一张),由 deck.wxs 的 role() 给
+  assert.match(wxml, /class="wc wc--\{\{dk\.role\(index, currentSwiperTicket, ticketList\.length\)\}\}"/)
   assert.match(wxml, /src="\{\{item\.wImg\}\}"/)
   assert.match(wxml, /class="wc__b">\{\{item\.wTitle\}\}/)
   /* 2026-10-28 业主:点卡翻面出示入场码,卡上不写状态;读屏只读「出示入场码 / 翻回正面」+ 票名 */
   // F13:置灰的票读屏读它的标签(「12月1日开始」/「退款中」),不说「出示入场码」
-  assert.match(wxml, /aria-label="\{\{item\.wLocked \? item\.wTag : \(flipped && index === currentSwiperTicket \? '翻回正面' : '出示入场码'\)\}\}，\{\{item\.wTitle\}\}"/,
+  // 2026-12-05 peek 卡带:居中卡读法不变;露出的邻卡是按钮,读「下一张票：票名」/「上一张票：票名」
+  assert.match(wxml, /aria-label="\{\{index === currentSwiperTicket \? \(\(item\.wLocked \? item\.wTag : \(flipped \? '翻回正面' : '出示入场码'\)\) \+ '，' \+ item\.wTitle\) : \(\(dk\.role\(index, currentSwiperTicket, ticketList\.length\) === 'n' \? '下一张票：' : '上一张票：'\) \+ item\.wTitle\)\}\}"/,
     '票名必须以 aria-label 保留(读屏等价物)')
   /* 2026-10-22 业主:票夹标题放回顶栏居中。仍是悬浮(overlay)导航 —— 不长出实底导航条。 */
   assert.match(wxml, /<cy-nav-bar overlay pill pillDark tint="light" title=""\s*\/>/,
@@ -59,7 +61,9 @@ function assertWalletContract(wxml, wxss, json) {
   assert.match(wxss, /\.signup \.ztbg\s*\{[^}]*pointer-events:\s*none/s)
   assert.match(wxss, /\.davidwu\s*\{[^}]*position:\s*relative;[^}]*z-index:\s*1/s,
     '加载/失败/空态必须浮在主题背景之上')
-  assert.match(wxss, /\.deck\s*\{[^}]*width:\s*577rpx;[^}]*height:\s*865rpx/s, 'v13 卡组 300×450')
+  // 2026-12-05 peek 卡带:卡带铺满屏宽(两侧露邻卡),居中卡仍是 577×865
+  assert.match(wxss, /\.deck\s*\{[^}]*left:\s*0;[^}]*right:\s*0;[^}]*height:\s*865rpx/s, '卡带与卡同高')
+  assert.match(wxss, /\.wc, \.wm\s*\{[^}]*width:\s*577rpx;[^}]*height:\s*865rpx/s, 'v13 卡 300×450')
   assert.match(wxss, /\.team-entry\s*\{[^}]*position:\s*absolute;[^}]*bottom:\s*env\(safe-area-inset-bottom\)/s,
     '队伍入口不得参与票卡居中列的 flex 分配')
   const shortScreen = wxss.slice(wxss.indexOf('@media (max-height: 700px)'))

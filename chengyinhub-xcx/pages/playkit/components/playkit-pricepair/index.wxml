@@ -1,34 +1,29 @@
-<cy-play-stage id="cy-play-stage" skin="guess" show="{{show}}" back-label="退出"
+<!-- cy-playkit-pricepair · 猜图(2026-12-07 原型 web/src/world/games.js KIT.pricePair 一比一:
+     眉题 + 题目 + 2×2 方图;点一张就交 —— 对了绿圈放大 + 「就是这里」+ 继续,错了那张变淡缩小 + 红叉一句)。
+     正确项不下发,判定在服务端。 -->
+<cy-play-stage id="cy-play-stage" skin="none" show="{{show}}" back-label="退出"
                limit-seconds="{{limitSeconds}}" tries="{{maxTries}}" used="{{attempts}}"
                bind:back="onClose" bind:verdict="onVerdict">
-  <view class="g-col pp {{reducedMotion ? 'pp--reduced' : ''}}">
-    <view class="pp__q pe pe--blur">{{title}}</view>
+  <view class="{{reducedMotion ? 'pk--reduced' : ''}} gk {{gkInl ? 'gk--inl' : ''}} {{reducedMotion ? 'gk--reduced pp--reduced' : ''}} {{gkWon ? 'gk--won' : ''}} {{gkFlash ? 'gk--flash' : ''}}">
+    <view class="gk__ic gk-badge gk-badge--play {{passed ? 'gk-badge--done' : ''}}" aria-hidden="true"><view class="gk-badge__i"></view></view>
+    <view class="gk__k">猜图</view>
+    <view class="gk-won__a" wx:if="{{gkWon}}">{{gkWon}}</view>
+    <view class="gk__t">{{title}}</view>
 
-    <view class="pp__grid">
-      <!-- 名字在图**外面**:压在色块里看起来就是「标题在图片里」。
-           色块只装图和判定角标,名字和说明落在页面底色上、左对齐。 -->
-      <view class="pp__poster pp__poster--deal {{item.state}} {{!item.state && chosen === index ? 'is-on' : ''}}" wx:for="{{posters}}" wx:key="id"
-            style="animation-delay:{{index * 70}}ms"
+    <view class="pp">
+      <view class="pp__i {{item.state}} {{submitting && chosen === index ? 'pp__i--busy' : ''}}" wx:for="{{posters}}" wx:key="id"
             data-i="{{index}}" bindtap="onPick"
-            aria-role="button" aria-label="{{item.name}}" aria-selected="{{chosen === index}}"
-            hover-class="pp__press" hover-stay-time="80">
-        <view class="pp__tile" style="background:{{item.tint}};color:{{item.ink}}">
-          <image class="pp__art" wx:if="{{item.imageUrl}}" src="{{item.imageUrl}}" mode="aspectFill" />
-          <!-- 商家还没传图时画「这儿有一张图」,不假装某张图 ——
-               原型里那几张咖啡插画是 demo 内容,不是这个玩法的一部分。
-               铺一块纯色也不行:那读起来像加载失败。 -->
-          <view class="pp__ph" wx:else>
-            <view class="pp__ph-frame"><view class="pp__ph-sun"></view><view class="pp__ph-hill"></view></view>
-          </view>
-          <view class="pp__verdict" wx:if="{{item.mark}}">{{item.mark}}</view>
-        </view>
-        <view class="pp__nm">{{item.name}}</view>
-        <view class="pp__pz" wx:if="{{item.note && revealed}}">{{item.note}}</view>
+            aria-role="button" aria-label="{{item.name}}" aria-disabled="{{revealed || submitting}}"
+            hover-class="{{revealed ? 'none' : 'pp__press'}}" hover-stay-time="80">
+        <image class="pp__img" wx:if="{{item.imageUrl}}" src="{{item.imageUrl}}" mode="aspectFill" />
+        <view class="pp__ph" wx:else style="background:{{item.tint}}"></view>
       </view>
     </view>
-  </view>
 
-  <!-- F04:先选、可以换,按这里才算 -->
-  <view class="g-btn {{chosen < 0 || submitted ? 'g-btn--disabled' : ''}}" wx:if="{{!revealed}}" bindtap="onConfirm"
-        aria-role="button" aria-label="确认选择" aria-disabled="{{chosen < 0 || submitted}}" hover-class="g-btn--press" hover-stay-time="80">确认选择</view>
+    <view class="gres pk-in {{gres.ok ? 'gres--ok' : 'gres--bad'}} {{gres.fade ? 'gres--fade' : ''}}" wx:if="{{gres}}" aria-role="status">
+      <cy-gk-mark class="gmark-d" ok="{{gres.ok}}" size="big" />
+      <view class="gres__t" wx:if="{{gres.t}}">{{gres.t}}</view>
+      <view class="sbtn2 pri" wx:if="{{gres.ok}}" bindtap="onClose" aria-role="button" aria-label="继续" hover-class="sbtn2--press" hover-stay-time="80">继续</view>
+    </view>
+  </view>
 </cy-play-stage>

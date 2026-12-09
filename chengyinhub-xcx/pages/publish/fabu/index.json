@@ -34,7 +34,8 @@
     "start-prep": "/pages/publish/components/start-prep/index",
     "cy-stepper": "/pages/publish/components/stepper/index",
     "cy-look-preview": "/pages/publishkit/components/look-preview/index",
-    "cy-option-sheet": "/components/cy/option-sheet/index"
+    "cy-option-sheet": "/components/cy/option-sheet/index",
+    "proto-sheet": "/components/proto-pop/sheet/index"
   },
   "componentPlaceholder": {
     "cy-reward-selector": "view",

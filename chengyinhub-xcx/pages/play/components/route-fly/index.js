@@ -1,0 +1,155 @@
+// 开场路线飞越(原型 web/src/world/vmap.js vmOpening)与第二章起的章间骑行(vmLeg)。
+//   开场:黑幕退 → 三团云从 scale(1) / opacity 0.9 放到 scale(2.6) / opacity 0(3.2s,时间线写样式,不新增关键帧)
+//   → 盘旋下降同时沿路线走(倾斜 56°)→ 逐站点亮、数字跳一下 → 终点旗摆一下 → 拉回全线、白光扫过 → 介绍卡。
+//   章间:镜头从当前站贴着路开到下一站,米数和分钟一路倒数,再升起路线卡。
+// 底图 = 原型自己的深 / 浅色矢量地图烘成的图(OSS maps/<topicId>-<kind>.jpg);路线、站点、我、终点旗都在同一张平面上,
+// 整个平面只用 CSS 3D(perspective + rotateX + rotate + scale + translate)移动 —— 相机每帧只 setData 一串 CSS 变量。
+// 时间线是 t 的纯函数(utils/route-fly.js timeline),seek(t) 给对照截图用。点任意处跳过飞行。无声音,经过站点轻震。
+const RF = require('../../utils/route-fly.js');
+const deckle = require('../../../../components/proto-pop/deckle.js'); // 纸本路线卡的毛边 / 印字边,与弹层同一份(主包)
+
+const TICK = 16;
+const PERSP = 820; // 原型 games.css:334 .m3 perspective,屏素,不跟屏高
+const EASE = RF.bezier(0.25, 0.1, 0.25, 1);
+/** '#RRGGBB' → rgba(…, a) */
+function alpha(hex, a) { const n = parseInt(String(hex || '').replace('#', ''), 16) || 0; return 'rgba(' + ((n >> 16) & 255) + ',' + ((n >> 8) & 255) + ',' + (n & 255) + ',' + a + ')'; }
+
+Component({
+  properties: {
+    layout: { type: Object, value: null },   // utils/route-fly.js 布局
+    img: { type: String, value: '' },        // 底图 URL(没有就只有底色)
+    kind: { type: String, value: 'dark' },   // dark | light(按外观)
+    glow: { type: String, value: '#5AB8FF' },/* ds-ok 原型 vmColor 兜底 */
+    me: { type: String, value: '我' },
+    card: { type: Object, value: null },     // { city, name, stats:[{v,k}], chs:[{no,name,n}] }
+    look: { type: String, value: 'stardust' },
+    pal: { type: String, value: 'default' },
+    reducedMotion: { type: Boolean, value: false },
+    noClouds: { type: Boolean, value: false },   // 外观「开场云层 · 关」(theme-look INTRO):不穿云
+  },
+  data: {
+    attr: '\u00a9 OpenStreetMap 贡献者', persp: '', ready: false, segs: [], pins: [], start: null, flag: null, plane: '', vars: '', cam: '', lvN: 0, pinState: [], flagOn: false, cardOn: false, cardOut: false, tear: '', rough: '',
+    leg: false, legOn: false, etaM: 0, etaMin: 1, etaName: '', legKicker: '', legTitle: '', legAddr: '', legMinText: '', legMetersText: '', legGo: '', legNav: false,
+  },
+  observers: {
+    // proto/home-1208 纸本路线卡(原型 popskin.js tearEdge / psRough):卡一出现就按实际尺寸生成毛边遮罩与按钮印字边
+    cardOn(on) {
+      if (!on || this.data.look !== 'paper' || this._tearAsked) return;
+      this._tearAsked = true; // 每帧 setData 都会进这里,只量一次;卡片节点下一拍才在
+      wx.nextTick(() => this.createSelectorQuery().select('.op2__pop').boundingClientRect((r) => { if (r && r.width) this.setData({ tear: deckle.tearUrl(r.width, r.height, 11), rough: deckle.rough(12) }); }).exec());
+    },
+    layout(L) { if (L && L.path && !this._L) this._build(L); },
+  },
+  lifetimes: {
+    attached() {
+      // wx:if 创建时 layout 已经在 properties 上,observer 不会为这个初值再跑,平面就不画,读数停在 0/0
+      const L = this.data.layout;
+      if (L && L.path && !this._L) this._build(L);
+    },
+    detached() { this._stop(); },
+  },
+  methods: {
+    _build(L) {
+      this._L = L;
+      const sys = (wx.getWindowInfo ? wx.getWindowInfo() : wx.getSystemInfoSync());
+      const W = sys.windowWidth || 390; const H = sys.windowHeight || 844;
+      const card = this.data.card || {};
+      const leg = !!card.leg;
+      this._leg = leg;
+      this._tl = leg
+        ? RF.legTimeline(L, { W, H, a: card.a, b: card.b, meters: card.meters, minutes: card.minutes, reduced: !!this.data.reducedMotion })
+        : RF.timeline(L, { W, H });
+      const segs = RF.segments(L, 6);
+      const pts = L.stopPts;
+      const pins = pts.slice(1, -1).map((p, i) => ({ i, n: i + 1, x: +p.x.toFixed(1), y: +p.y.toFixed(1) }));
+      const S0 = pts[0]; const SN = pts[pts.length - 1];
+      this.setData({
+        persp: '--glowa:' + alpha(this.data.glow, 0.65), segs, pins, pinState: pins.map(() => ''), start: { x: S0.x, y: S0.y }, flag: { x: SN.x, y: SN.y }, plane: 'width:' + Math.round(L.W) + 'px;height:' + Math.round(L.H) + 'px', ready: true,
+        leg, etaName: card.etaName || '', legKicker: card.kicker || '', legTitle: card.title || '', legAddr: card.addr || '',
+        legMinText: (card.minutes || 1) + ' 分', legMetersText: '步行 · ' + (card.meters || 0) + ' 米', legGo: card.go || '开始', legNav: !!card.nav,
+      }, () => {
+        this._render(this._tl.frameAt(0));
+        if (this._autoplay !== false) this.play();
+      });
+    },
+    play() {
+      this._stop();
+      if (this.data.reducedMotion) { this._render(this._tl.frameAt(this._tl.T_END)); return; }
+      // 开场:地图就绪(或 2.5s)后再把时间线对齐到 T_LOAD,黑幕才开始退。章间:就绪(或 2s)后从 0 起算,350ms 后才开骑。
+      const begin = () => {
+        if (this._begun) return; this._begun = true;
+        this._t0 = Date.now() - (this._leg ? 0 : RF.T_LOAD);
+        const loop = () => {
+          const t = Date.now() - this._t0;
+          this._render(this._tl.frameAt(t));
+          if (t < this._tl.T_END) this._timer = setTimeout(loop, TICK);
+        };
+        loop();
+      };
+      this._begin = begin;
+      if (!this.data.img || this._imgReady) begin(); else this._timer = setTimeout(begin, this._leg ? 2000 : 2500);
+    },
+    onImgLoad() { this._imgReady = true; if (this._begin && !this._begun) { this._stop(); this._begin(); } },
+    /** 对照截图:停在时间线的 t(ms) */
+    seek(t) { if (!this._tl) return; this._stop(); this._render(this._tl.frameAt(t)); },
+    _stop() { if (this._timer) clearTimeout(this._timer); this._timer = null; },
+    /** 点地图:开场跳到骑完,章间跳到路线卡开始升起(原型 skipped) */
+    onSkip() {
+      if (!this._tl || this.data.cardOn || this.data.legOn) return;
+      const t = Date.now() - this._t0;
+      if (!this._begun) return;
+      if (this._leg) { if (t < this._tl.cardAt) this._t0 = Date.now() - this._tl.cardAt; return; }
+      if (t < this._tl.rideEnd) this._t0 = Date.now() - this._tl.rideEnd;
+    },
+    onGo() {
+      if (this._going) return; this._going = true;
+      this.setData({ cardOut: true });
+      setTimeout(() => this.triggerEvent('go'), 300);
+    },
+    /** 「腾讯地图」(原型 mpHandoff):有下一站坐标(card.nav = { lng, lat, name, address })才出这颗钮;直接打开位置,由微信地图接步行导航,卡片留着 */
+    onNav() {
+      const n = (this.data.card || {}).nav;
+      if (n && n.lng && n.lat) wx.openLocation({ longitude: Number(n.lng), latitude: Number(n.lat), name: n.name || '', address: n.address || '', scale: 17 });
+    },
+    _render(f) {
+      const c = f.cam;
+      const pv = f.pin.map((p) => (p.on ? 'on' : '') + (p.pass ? ' pass' : '') + (p.next ? ' next' : ''));
+      const cloud = f.cloud || { o: 0, s: 1 };
+      const vars = ['--s:' + c.s.toFixed(4), '--is:' + (1 / c.s).toFixed(4), '--nrot:' + (-c.rot).toFixed(4) + 'rad', '--ntilt:' + (-c.tilt).toFixed(2) + 'deg', '--rot:' + c.rot.toFixed(4) + 'rad', '--tilt:' + c.tilt.toFixed(2) + 'deg', '--d:' + f.d.toFixed(1),
+        '--black:' + f.black, '--haze:' + f.haze, '--lvo:' + f.lv.o.toFixed(3), '--lvy:' + f.lv.y.toFixed(2) + 'px', '--lvb:' + f.lvBump.toFixed(3),
+        '--mx:' + f.me.x.toFixed(1) + 'px', '--my:' + f.me.y.toFixed(1) + 'px',
+        '--clo:' + cloud.o, '--cls:' + cloud.s];
+      f.pin.forEach((p, i) => vars.push('--p' + i + ':' + p.sc));
+      // 原型的标记是屏幕上的 DOM(MapLibre Marker),远近一样大;CSS 3D 里远的会被透视缩小,这里按深度乘回去。视距与 .m3 perspective 同一 820px。
+      const D = PERSP; const tz = Math.sin(c.tilt * Math.PI / 180); const cr = Math.cos(c.rot); const sr = Math.sin(c.rot);
+      const kz = (q) => { const x = (q.x - c.x) * c.s; const y = (q.y - c.y) * c.s; const z = (x * sr + y * cr) * tz; return ((D - z) / D / c.s).toFixed(4); };
+      this.data.pins.forEach((q, i) => vars.push('--k' + i + ':' + kz(q)));
+      if (this.data.start) vars.push('--ks:' + kz(this.data.start), '--kf:' + kz(this.data.flag), '--km:' + kz(f.me));
+      if (f.sweep) vars.push('--sk1:' + f.sweep.k.toFixed(1), '--sk0:' + (f.sweep.k - f.sweep.band).toFixed(1), '--sw:1'); else vars.push('--sk1:0', '--sk0:0', '--sw:0');
+      if (f.card) vars.push('--co:' + f.card.o, '--cy:' + f.card.y + 'px', '--cs:' + f.card.sc, '--cb:' + f.card.blur + 'px', '--cscrim:' + f.card.scrim);
+      else vars.push('--co:0', '--cy:30px', '--cs:.96', '--cb:8px', '--cscrim:0');
+      if (f.legCard) vars.push('--ry:' + f.legCard.y + '%'); else vars.push('--ry:135%');
+      if (f.eta) vars.push('--eo:' + f.eta.o, '--ey:' + f.eta.y + 'px', '--ek:' + f.eta.k); else vars.push('--eo:0', '--ey:-14px', '--ek:0');
+      // 终点旗:原型 m3wave 1s ease-in-out alternate(skewY -5°→4°, scaleX 0.96→1)。用时间线写样式,不新增关键帧。
+      if (f.flag && !this.data.reducedMotion) {
+        const phase = ((f.t % 2000) + 2000) % 2000 / 2000;
+        const tri = phase < 0.5 ? phase * 2 : (1 - phase) * 2;
+        const e = tri < 0.5 ? 2 * tri * tri : 1 - Math.pow(-2 * tri + 2, 2) / 2;
+        vars.push('--fsk:' + (-5 + 9 * e).toFixed(2) + 'deg', '--fsx:' + (0.96 + 0.04 * e).toFixed(3));
+      } else vars.push('--fsk:0deg', '--fsx:1');
+      // 读数四格依次浮上(原型 gkIn .6s,间隔 80ms,ease)
+      for (let i = 0; i < 4; i++) {
+        const k = Math.max(0, Math.min(1, (f.t - this._tl.cardAt - i * 80) / 600)); const e = EASE(k);
+        vars.push('--g' + i + 'o:' + e.toFixed(3), '--g' + i + 'y:' + (12 * (1 - e)).toFixed(2) + 'px', '--g' + i + 'b:' + (6 * (1 - e)).toFixed(2) + 'px');
+      }
+      if (f.lvN > (this._lastBuzz || 0)) { this._lastBuzz = f.lvN; if (this._timer) { try { wx.vibrateShort({ type: 'light' }); } catch (e) { /* 不支持震动 */ } } }
+      // 每帧一串 CSS 变量 + 相机;站点 / 读数 / 旗 / 卡片的状态很少变,setData 会自己 diff。
+      // 字段写死成字面量:动态 setData 门禁核不出写了哪些顶层字段。
+      const eta = f.eta || { m: 0, min: 1 };
+      this.setData({
+        vars: vars.join(';'), cam: RF.camCss(c), pinState: pv, lvN: f.lvN, flagOn: !!f.flag, cardOn: !!f.card,
+        legOn: !!(f.legCard && f.legCard.on), etaM: eta.m, etaMin: eta.min,
+      });
+    },
+  },
+});

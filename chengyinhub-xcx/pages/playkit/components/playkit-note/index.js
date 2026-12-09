@@ -4,11 +4,12 @@
 // 组件这边只保证:不超过 maxLength、空句不发、留过之后不再发第二遍。
 // ★ 存哪儿是服务端的事(优先复用 dailySign 那套跨玩家存储),客户端不挑存储。
 const reducedMotionBehavior = require('../../../../behaviors/reduced-motion.js');
-const motion = require('../../../../utils/motion.js');
+const gkInline = require('../../utils/gk-inline.js');
 const kitDraft = require('../../utils/kit-draft.js');
+const gkResult = require('../../utils/gk-result.js');
 
 Component({
-  behaviors: [reducedMotionBehavior],
+  behaviors: [reducedMotionBehavior, gkInline],
   properties: {
     show: { type: Boolean, value: false },
     title: { type: String, value: '' },
@@ -23,8 +24,9 @@ Component({
   },
   data: {
     text: '',
-    countLabel: '',
-    canSubmit: false,
+    gres: null,
+    gkWon: '',
+    gkFlash: false,
   },
   observers: {
     'show, done, mine, maxLength': function (show, done, mine, maxLength) {
@@ -35,15 +37,17 @@ Component({
         return;
       }
       if (done) { kitDraft.drop(this); kitDraft.clear(this.data.draftKey); }
+      // 原型 api.ok:服务端记下之后绿勾 + 一句 + 继续(重进看到已留过的不再震)
+      if (done) gkResult.ok(this, '留在了这里，下一个人会看到', { silent: !this._submitted, won: '留言' });
+      else gkResult.reset(this);
+      this._submitted = false;
       const text = done ? String(mine || '') : String(kitDraft.read(this.data.draftKey).text || '');
       this.setData({
         text,
-        countLabel: text.length + '/' + (Number(maxLength) || 0),
-        canSubmit: !done && !!text.trim(),
       });
     },
   },
-  lifetimes: { detached() { kitDraft.flush(this); } },
+  lifetimes: { detached() { kitDraft.flush(this); gkResult.clearTimers(this); } },
   pageLifetimes: { hide() { kitDraft.flush(this); } },
   methods: {
     onInput(e) {
@@ -51,8 +55,6 @@ Component({
       const text = e.detail.value == null ? '' : String(e.detail.value);
       this.setData({
         text,
-        countLabel: text.length + '/' + (Number(this.data.maxLength) || 0),
-        canSubmit: !!text.trim(),
       });
       kitDraft.writeSoon(this, this.data.draftKey, { text });  // L02-040
     },
@@ -61,15 +63,18 @@ Component({
       const text = String(e.currentTarget.dataset.text || '');
       this.setData({
         text,
-        countLabel: text.length + '/' + (Number(this.data.maxLength) || 0),
-        canSubmit: !!text.trim(),
       });
       kitDraft.write(this.data.draftKey, { text });
     },
     onSubmit() {
-      if (this.data.done || !this.data.canSubmit) return;
+      if (this.data.done) return;
+      if (!String(this.data.text || '').trim()) {
+        // 原型每次 api.bad 都换一块新的 .gres:先收掉上一块,红叉才会再从点阵里显出一遍
+        if (this.data.gres) this.setData({ gres: null });
+        gkResult.bad(this, '写一句再留下');
+        return;
+      }   // 原型 api.bad('写一句再留下')
       // 留言提交不可撤销 —— 与作答同一档触感
-      motion.haptic({ reducedMotion: this.data.reducedMotion, type: 'medium' });
       this.triggerEvent('submit', { text: this.data.text });
     },
     onClose() {

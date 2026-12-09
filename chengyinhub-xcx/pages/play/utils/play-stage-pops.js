@@ -20,6 +20,16 @@ const { TYPE_OF } = require('./playkit-view.js');
 const SEG_OF_TYPE = {};
 Object.keys(TYPE_OF).forEach((seg) => { if (!SEG_OF_TYPE[TYPE_OF[seg]]) SEG_OF_TYPE[TYPE_OF[seg]] = seg; });
 function kitLabel(key) { return KIT_LABELS[key] || KIT_LABELS[SEG_OF_TYPE[key]] || ''; }
+/** 原型 walk.js:'第' + chapterNo(i) + '章　' + c.name,当前章不带 ghost。行尾小字只说状态:已完成 / 到访后解锁(过期写过期文案)/ 未解锁(点不进)。
+ *  放行判据不在这里:点了仍走 onPickChapter(chapterReadState + 服务端)。 */
+function chapterPickActs(cards, states, cur, expiredText) {
+  return (cards || []).map((c, i) => {
+    const st = (states || [])[i];
+    const title = String((c && c.title) || '');
+    return { text: c && c.meta ? c.meta + '\u3000' + title : title, value: i, ghost: i !== cur, disabled: st === 'locked',
+      note: st === 'completed' ? '已完成' : (st === 'visit' ? (expiredText || '到访后解锁') : (st === 'locked' ? '未解锁' : '')) };
+  });
+}
 const WALK_M_PER_MIN = 80;
 const chapterTrail = require('./chapter-trail.js');
 const storyResume = require('./story-resume.js');
@@ -206,6 +216,10 @@ function methods() {
       return (this.data.chapterCards || []).map((c) => (gate && c && c.chapterLocked ? 'visit'
         : chapterTrail.chapterReadState(c, this.data.nodes, this._historyNodes)));
     },
+    /** proto/pop-1208:选章弹窗的按钮(原型 walk.js「切换章节」pop--list):当前章是主按钮,其余 ghost;状态写在行尾 */
+    _chapterPickActs(states, cur) {
+      return chapterPickActs(this.data.chapterCards, states, cur, this.data.storyExpired ? (this.data.feText || {}).expired : '');
+    },
     /** 回看打不开 / 没有可读内容时:只在「走完后回看」这一次里按走完离开 */
     _afterFinishLeave() {
       if (!this._reviewPending) return;
@@ -291,4 +305,4 @@ function methods() {
   return api;
 }
 
-module.exports = { KIT_LABELS, kitTypeLabel, kitStartCover, playerTitle, stationLabel, sheetFacts, nextIndex, data, methods };
+module.exports = { chapterPickActs, KIT_LABELS, kitTypeLabel, kitStartCover, playerTitle, stationLabel, sheetFacts, nextIndex, data, methods };

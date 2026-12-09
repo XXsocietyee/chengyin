@@ -40,10 +40,7 @@
 
   <!-- 开场胶囊 → 进度条:共享元素形变,几何与约束见 utils/wizard-morph.js -->
   <view class="morph" wx:if="{{morph}}" aria-hidden="true"
-        style="left:{{morph.x}}px; top:{{morph.y}}px; width:{{morph.w}}px; height:{{morph.h}}px;
-               transform: translate({{morphRun ? morph.dx : 0}}px, {{morphRun ? morph.dy : 0}}px)
-                          scale({{morphRun ? morph.sx : 1}}, {{morphRun ? morph.sy : 1}});
-               border-radius: {{morphRun ? 3 : 999}}px;">
+        style="left:{{morph.x}}px; top:{{morph.y}}px; width:{{morph.w}}px; height:{{morph.h}}px; transform: translate({{morphRun ? morph.dx : 0}}px, {{morphRun ? morph.dy : 0}}px) scale({{morphRun ? morph.sx : 1}}, {{morphRun ? morph.sy : 1}}); border-radius: {{morphRun ? 3 : 999}}px;">
     <view class="morph__track" style="opacity:{{morphRun ? 1 : 0}}"></view>
     <view class="morph__fill" style="transform: scaleX({{morphRun ? morph.fx : 1}})"></view>
   </view>

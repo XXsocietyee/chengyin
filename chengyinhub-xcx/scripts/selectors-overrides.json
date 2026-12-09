@@ -2,7 +2,7 @@
   "_purpose": "人工核实后的断言修正，优先级高于 _gen_selectors.js 的自动推断。生成器每次跑都会合并这里。",
   "_why_needed": "生成器只能按「页面里哪个类带 wx:if 又显眼」来挑锚点，遇到多分支页面会挑反。挑反的断言恒红，比没有断言更糟——它会把好页判成坏页。",
   "A01": {
-    "selector": ".v3-nearby-card, .v2-fitem",
+    "selector": ".hx-ev, .v2-fitem",
     "min": 1,
     "forbid": [
       "cy-empty",
@@ -19,7 +19,7 @@
     "min": 1
   },
   "A04": {
-    "selector": ".v3-hero-hi",
+    "selector": ".hx-brand",
     "min": 1,
     "forbid": [
       ".v3-hero-mem"

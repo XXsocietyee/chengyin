@@ -42,19 +42,22 @@ test('branch:多个选项时点选项不提交、可以换,确认后报最后选
   assert.match(wxml, /aria-selected="\{\{chosen === index\}\}"/)
 })
 
-test('pricePair:点海报只是选中,确认才交;答错后可以另选再确认', () => {
+// 2026-12-07 kitsB:原型 KIT.pricePair 点一张就交、没有「确认选择」(业主「与 HTML 完全一致」);判定回来前不收第二下
+test('pricePair:点一张就交;答错后那张变淡,另点一张再交', () => {
   const def = load('pricepair')
   const { inst, events } = mount(def, { show: true, posters: [{ id: 'a' }, { id: 'b' }, { id: 'c' }], revealed: false })
-  tap(inst, 2); tap(inst, 0)
-  assert.equal(events.length, 0)
-  inst.onConfirm(); inst.onConfirm()
+  tap(inst, 0); tap(inst, 2)
   assert.deepEqual(events, [{ name: 'submit', detail: { index: 0, pickId: 'a' } }])
-  // L02-041:settle() 无调用方已删;服务端判错是通过回执属性(attempts / lastPickId)回到组件的
+  // L02-041:服务端判错是通过回执属性(attempts / lastPickId)回到组件的
   inst.data.items = [{ id: 'a' }, { id: 'b' }, { id: 'c' }]; inst.data.attempts = 1; inst.data.lastPickId = 'a'
   def.observers['show, items, attempts, finished, passed, lastPickId, answerId'].call(inst, true, inst.data.items)
-  assert.equal(inst.data.submitted, false); assert.equal(inst.data.chosen, -1)
-  tap(inst, 1); inst.onConfirm()
+  assert.equal(inst.data.submitting, false); assert.equal(inst.data.chosen, -1)
+  assert.equal(inst.data.posters[0].state, 'no')
+  tap(inst, 0)
+  assert.equal(events.length, 1, '点错过的那张不再交')
+  tap(inst, 1)
   assert.deepEqual(events.map(e => e.detail.pickId), ['a', 'b'])
+  require('../../pages/playkit/utils/gk-result.js').clearTimers(inst)
 })
 
 test('blindTaste:睁眼作答先选、可以换,确认才作答,确认后不再接点', () => {

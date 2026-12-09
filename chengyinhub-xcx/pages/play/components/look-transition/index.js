@@ -2,15 +2,17 @@
 // 全部是两段式：盖上 → 在完全盖住的那一刻换内容（run 的回调）→ 揭开。
 // 只用 CSS transition（仓库 keyframes 有只减不增的棘轮）：is-pre 起点 → is-in 盖住 → is-out 揭开后的终点。
 // 减动效时直接换内容，不出这一层。
-// 2026-11-21 阅读面提速(原 560 / 660):PRE_MS + COVER_MS + REVEAL_MS ≤ reading-motion CAPS.transitionMs(350)
-const PRE_MS = 34;
-const COVER_MS = 140;   // 含错峰类（像素 / 百叶 / 故障）最长的延迟
-const REVEAL_MS = 170;
+// 业主定「和 HTML 一样」优先于 2026-11-21 的 350ms 上限。盖上 560 / 揭开 660 是压进 350 之前那一档
+// (整段约 1.25s):光圈、翻页、百叶、风刮、故障各自走完,而不是一起闪一下。
+// PRE 只留一帧,让 is-pre 的起点先落地,再开始过渡。错峰延迟加在各自动画上,总和不超过 COVER / REVEAL。
+const PRE_MS = 40;
+const COVER_MS = 560;
+const REVEAL_MS = 660;
 
-// 像素块的出现顺序：固定伪随机，避免每次 setData 都重排
-const TILES = Array.from({ length: 48 }, (_, i) => ({ k: i, d: Math.round((i * 37) % 48 * 1.5) }));
-const SLATS = Array.from({ length: 8 }, (_, i) => ({ k: i, d: i * 5 }));
-const BANDS = Array.from({ length: 6 }, (_, i) => ({ k: i, d: ((i * 5) % 6) * 4 }));
+// 像素块的出现顺序：固定伪随机，避免每次 setData 都重排。延迟铺在盖上 / 揭开的窗口里,不超出上面两段。
+const TILES = Array.from({ length: 48 }, (_, i) => ({ k: i, d: Math.round((i * 37) % 48 * 8) }));
+const SLATS = Array.from({ length: 8 }, (_, i) => ({ k: i, d: i * 32 }));
+const BANDS = Array.from({ length: 6 }, (_, i) => ({ k: i, d: ((i * 5) % 6) * 40 }));
 
 Component({
   properties: {

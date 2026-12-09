@@ -1,0 +1,59 @@
+/* style/gk-frame.wxss —— 玩法卡框 / 眉标 / 种类角标 / 判定圈(2026-12-07 原型 games.css .gk--inline + gameskin.css + dither.js .dring,kitsA 车道)。
+ * 只由 cy-play-stage 引入:宿主玩法 inline 时台面根 .st 挂 .gk-card,卡框就是台面本身;各外观的卡面变体按同一节点上的 gk-look--* 类。
+ * 没有新 @keyframes:判定圈亮一下再淡是类切换 + opacity transition。 */
+/* ---------- 卡框:内嵌在故事流里时台面本身就是这张卡(play-stage 在宿主 inline 时挂 .gk-card) ---------- */
+.st.gk-card {
+  position: relative;
+  box-sizing: border-box;
+  padding: 38rpx 35rpx;                                              /* ds-ok 原型 .gk--inline 20px 18px */
+  border-radius: var(--gk-r);
+  background-color: var(--gk-card);
+  box-shadow: 0 35rpx 77rpx rgba(0, 0, 0, .28);                      /* ds-ok 原型 0 18px 40px */
+  color: var(--gk-ink);
+  text-shadow: none;   /* 正文段落给字加的压暗投影(play/index.wxss .chfull__para)会继承进卡里,把字糊成一圈黑边(games-r4 实拍);卡有自己的底,不需要 */
+  -webkit-backdrop-filter: var(--gk-bd, none); backdrop-filter: var(--gk-bd, none);   /* 末世:卡后磨砂(原型 games.css:908) */
+}
+.gk-look--stardust.st.gk-card,
+.gk-look--stardust.gk-entry {
+  box-shadow: none;
+  background-image: radial-gradient(120% 60% at 0% 0%, rgba(255, 255, 255, .06), transparent 60%); /* ds-ok 原型星尘玻璃高光 */
+}
+.gk-entry { position: relative; border-radius: var(--gk-r); background-color: var(--gk-card); color: var(--gk-ink); }
+/* 星尘:一圈 1px 发丝边(原型 .gk--inline::after / .gentry::after,padding-box 抠出环)。入口卡类名 .gk-entry */
+.gk-look--stardust.st.gk-card::after,
+.gk-look--stardust.gk-entry::after {
+  content: ""; position: absolute; left: 0; top: 0; right: 0; bottom: 0; border-radius: inherit; border: 1px solid transparent; pointer-events: none;
+  background: conic-gradient(from 200deg, rgba(255,255,255,.34), rgba(150,190,255,.38), rgba(205,150,255,.32), rgba(255,170,200,.3), rgba(255,226,160,.3), rgba(160,255,220,.3), rgba(255,255,255,.34)) border-box; /* ds-ok 原型虹彩边 */
+  -webkit-mask: linear-gradient(#000 0 0) padding-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; /* ds-ok 遮罩色 */
+}
+.gk-look--stardust.gk-pal--white.st.gk-card::after,
+.gk-look--stardust.gk-pal--white.gk-entry::after { opacity: .8; filter: saturate(1.4) brightness(.8); }
+.gk-look--paper.st.gk-card { box-shadow: 0 2rpx 2rpx rgba(60, 40, 20, .18), 0 19rpx 54rpx rgba(60, 40, 20, .18); } /* ds-ok 原型纸本 */
+.gk-look--survival.st.gk-card { border-radius: 6rpx var(--gk-r) var(--gk-r) var(--gk-r); background-image: radial-gradient(60% 40% at 90% 100%, rgba(0,0,0,.18), transparent), radial-gradient(40% 30% at 8% 10%, rgba(255,240,200,.06), transparent); } /* ds-ok 原型末世 */
+.gk-look--survival.st.gk-card::before { content: ""; position: absolute; left: 35rpx; right: 115rpx; top: 0; height: 10rpx; opacity: .85; pointer-events: none; background: repeating-linear-gradient(-45deg, var(--gk-hi) 0 13rpx, transparent 13rpx 27rpx); }
+.gk-look--cyber.st.gk-card { background-image: linear-gradient(var(--gk-hi), var(--gk-hi)); background-size: 100% 8rpx; background-repeat: no-repeat; }
+
+/* 眉标:玩法名 + 右上角种类角标(原型 .gk__k / .gk__ic) */
+.gk-k {
+  display: flex; align-items: center; gap: 12rpx;
+  min-height: 31rpx; padding-right: 85rpx; margin-bottom: 19rpx;     /* ds-ok 原型 16 / 44 / 10px */
+  font-size: var(--gk-fs-k); font-weight: 600; line-height: 1.2; letter-spacing: .04em;
+  color: var(--gk-mute);
+}
+.gk-look--paper .gk-k { letter-spacing: .24em; font-family: var(--gk-k-font, inherit); } /* 原型 gameskin.css:142 纸本眉标宋体(以 物 换 物) */
+.gk-look--survival .gk-k, .gk-look--cyber .gk-k { font-family: var(--cy-font-numeric); letter-spacing: .12em; }
+.gk-look--survival .gk-k { text-transform: uppercase; }
+.gk-look--cyber .gk-k::before { content: ""; flex: none; width: 19rpx; height: 19rpx; border-radius: 4rpx; background: var(--acc2); } /* ds-ok 原型城市眉标 10px 方点 */
+.gk-badge.gk-badge--card { position: absolute; top: 27rpx; right: 27rpx; z-index: 2; width: 62rpx; height: 62rpx; } /* ds-ok 原型 .gk__ic 14px / 32px */
+.gk-badge--card .gk-badge__i { width: 31rpx; height: 31rpx; }      /* ds-ok 原型 16px */
+.gk-look--paper .gk-badge--card { border-radius: 6rpx; }
+.gk-look--survival .gk-badge--card { border-radius: 12rpx; }
+.gk-look--cyber .gk-badge--card { border-radius: 17rpx; }
+
+/* ---------- 判定圈(原型 dither.js 的 .dring):彩虹发丝边亮一下再淡;错 = 红边,更快 ---------- */
+.gk-ring { position: absolute; left: -12rpx; top: -12rpx; right: -12rpx; bottom: -12rpx; border-radius: 42rpx; padding: 3rpx; pointer-events: none; z-index: 6; opacity: 0; transition: opacity 1s ease-out; /* ds-ok 原型 inset -6px / 22px / 1.5px */
+  background: conic-gradient(from 210deg, #ff7a18, #ff2d55, #af52de, #5e5ce6, #32ade6, #34c759, #ffd60a, #ff7a18); /* ds-ok 原型 dring 彩虹 */
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; } /* ds-ok 遮罩色 */
+.gk-ring--bad { background: #FF3B30; transition-duration: .35s; }   /* ds-ok 原型 .dring--bad */
+.gk-ring--on { opacity: 1; transition-duration: .25s; }
+.pk--reduced .gk-ring { display: none; }

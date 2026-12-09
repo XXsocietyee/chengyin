@@ -45,7 +45,7 @@ test('玩家页:先选可换、确认才提交;回执后显示选中项的话,�
     setData(p) { Object.assign(this.data, p) }, triggerEvent(n, d) { events.push({ n, d }) }, selectComponent: () => null }, def.methods)
   def.observers[Object.keys(def.observers).find(k => k.startsWith('show, options'))].apply(inst,
     [true, inst.data.options, 'pick', false, false, false])
-  assert.equal(inst.data.ctaLabel, '确认选择'); assert.equal(inst.data.triesCap, 0)
+  assert.equal(inst.data.ctaLabel, '确认'); assert.equal(inst.data.triesCap, 0)  // 2026-12-07 业主「与 HTML 一模一样」:原型 qaPick 主钮写「确认」
   inst.onPick({ currentTarget: { dataset: { i: 0 } } }); inst.onPick({ currentTarget: { dataset: { i: 1 } } })
   assert.equal(events.length, 0)
   inst.onCta()

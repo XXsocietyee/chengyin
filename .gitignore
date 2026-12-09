@@ -86,6 +86,15 @@ chengyinhub-xcx/scripts/_*
 # 50 个本地垃圾 —— 把「静默丢文件」换成「静默进垃圾」。要留的 driver 就逐个列在这。
 !chengyinhub-xcx/scripts/_verify_merchant_finance_shots.js
 !chengyinhub-xcx/scripts/_verify_play_roadmap_shots.js
+!chengyinhub-xcx/scripts/_shot_parity.js
+# parity2 2026-12-07:原型 DOM → WXML/WXSS 导出、像素差、DevTools 对照截图(dev-only)
+!chengyinhub-xcx/scripts/_proto2wxml.js
+!chengyinhub-xcx/scripts/_pixdiff.py
+!chengyinhub-xcx/scripts/_mp2.js
+# proto-parity-1208 harness:原型每个状态一条命令拍 DevTools 图 + 批量像素差(dev-only)
+!chengyinhub-xcx/scripts/_shot_states.js
+!chengyinhub-xcx/scripts/_pixdiff_batch.py
+!chengyinhub-xcx/scripts/_proto_states.js
 # 写回执合同的运行时自证:unknown 期间界面不卡死、状态条与主 CTA 同视野、
 # 徽章墙按 badgeCode 真回读。单测证明不了这几条,丢了只能从零重写。
 !chengyinhub-xcx/scripts/_verify_play_receipt.js

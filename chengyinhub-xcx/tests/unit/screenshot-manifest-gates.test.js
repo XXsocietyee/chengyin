@@ -256,7 +256,7 @@ test('AI 店铺参谋按内容态验收，不依赖已迁入导航栏的旧页�
 })
 
 test('首页游客态直接验收匿名问候并禁止玩家身份徽章', () => {
-  assert.equal(SELECTORS.A04.selector, '.v3-hero-hi')
+  assert.equal(SELECTORS.A04.selector, '.hx-brand') // 2026-12-08 首页改版:问候换成 CHEIN 字标
   assert.deepEqual(SELECTORS.A04.forbid, ['.v3-hero-mem'])
 })
 

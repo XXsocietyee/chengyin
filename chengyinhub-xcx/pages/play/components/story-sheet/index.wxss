@@ -1,3 +1,4 @@
+@import "/components/proto-pop/palette.wxss";
 /* cy-story-sheet · 剧情全屏叙事页
  * 转场档位 = 13_剧情弹窗.mp4 的「Scale + Dim」(视频里与 Dim Only 并排对照,取推荐的这档)。
  * 分工:本组件出「压暗层 + 前景面板放大展开」,背景页缩到 0.94 由页面根节点加 class 做
@@ -36,7 +37,7 @@
         会被微信胶囊(51~83px)压住关闭钮。别把这条当唯一真源改。 */
   top: calc(env(safe-area-inset-top) + var(--cy-space-8));
   overflow: hidden;
-  border-radius: var(--cy-comp-sheet-radius) var(--cy-comp-sheet-radius) 0 0;
+  border-radius: 65rpx 65rpx 0 0; /* ds-ok 原型 .sh 34px ×750/390，贴底下缘不圆 */
   background: var(--cy-color-bg-page);
   transform-origin: 50% 100%;
   animation: sts-rise 360ms cubic-bezier(0.32, 0.72, 0, 1) both;
@@ -46,19 +47,18 @@
 
 .sts__nav {
   flex: none;
-  min-height: var(--cy-btn-h);
+  min-height: 88rpx;
   box-sizing: border-box;
-  padding-left: var(--cy-page-x);
-  padding-right: var(--cy-page-x);
-  padding-bottom: var(--cy-space-1);
+  padding-left: 42rpx; /* 原型 .sh__b 左右 22px */
+  padding-right: 42rpx;
+  padding-bottom: 15rpx; /* 原型 .sh h2 下 8px */
   display: flex;
   align-items: center;
   gap: var(--cy-space-2);
-  border-bottom: 2rpx solid var(--cy-color-border-subtle);
 }
 .sts__nav-copy { flex: 1; min-width: 0; }
 .sts__nav-copy .sts__step { margin-bottom: 4rpx; }
-.sts__nav-copy .sts__title { font-size: var(--cy-comp-sheet-title-size); }
+.sts__nav-copy .sts__title { font-size: 40rpx; font-weight: 700; line-height: 1.38; } /* ds-ok 原型 .sh h2 21px */
 .sts__hero { position: relative; width: 100%; height: 420rpx; overflow: hidden; }
 .sts__hero-img { width: 100%; height: 100%; display: block; }
 /* 下缘压深:任何亮配图上标题都读得出来 */
@@ -70,39 +70,51 @@
 }
 
 .sts__close {
-  width: var(--cy-btn-h);
-  height: var(--cy-btn-h);
+  position: relative;
+  width: 88rpx;
+  height: 88rpx;
   flex: none;
-  border-radius: 50%;
   display: flex;
   align-items: center;
   justify-content: center;
-  color: var(--cy-color-text-primary);
-  /* 2026-09-18 用户裁决:✕ 一律纯字形无圆底,与 cy-scene-sheet 同口径 */
+  color: var(--cy-color-text-secondary);
   background: transparent;
-  font-size: var(--cy-type-section-title);
   line-height: 1;
 }
+/* 原型 .sh__x 30px 圆底，无描边。点按区仍是 88rpx，避免被面板 overflow 裁掉。 */
+.sts__close::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  z-index: 0;
+  width: 58rpx;
+  height: 58rpx;
+  border-radius: 50%;
+  background: rgba(127,127,127,.16); /* ds-ok 原型 .sh__x 圆底 */
+  transform: translate(-50%, -50%);
+}
+.sts__x { position: relative; z-index: 1; display: flex; }
 
 .sts__scroll { position: relative; flex: 1; min-height: 0; }
 
 .sts__title {
   display: block;
-  font-size: var(--cy-type-page-title);
+  font-size: 40rpx; /* ds-ok 原型 .sh h2 21px */
   font-weight: 700;
-  line-height: 1.25;
+  line-height: 1.38;
   color: var(--cy-color-text-primary);
 }
 
 .sts__p {
-  padding: 0 var(--cy-page-x);
-  margin-bottom: var(--cy-space-3);
+  padding: 0 42rpx;
+  margin-bottom: 23rpx; /* 原型 .sh p 下 12px */
   font-size: var(--cy-type-body);
   line-height: 1.75;
   color: var(--cy-color-text-secondary);
 }
 
-.sts__pad { height: calc(var(--cy-space-8) + env(safe-area-inset-bottom)); }
+.sts__pad { height: calc(58rpx + env(safe-area-inset-bottom)); } /* 原型 .sh__b 下 30px */
 
 @keyframes sts-dim {
   from { opacity: 0; }
@@ -113,9 +125,10 @@
   to   { transform: translateY(0) scale(1); opacity: 1; }
 }
 
-/* 减弱动态效果:直接给终态 */
+/* 减弱动态效果:直接给终态，过渡也停 */
 .sts--reduced .sts__scrim,
-.sts--reduced .sts__panel { animation: none; opacity: 1; transform: none; }
+.sts--reduced .sts__panel { animation: none; transition: none; opacity: 1; transform: none; }
+.sts--reduced .sts__close { transition: none; }
 
 /* isolated 组件内全局 .cy-pressed 进不来,必须本地定义一份。
    只减淡不位移:位移要配 .cy-motion-reduced 兜底,而那个类挂在组件外的祖先上,
@@ -127,3 +140,37 @@
 
 /* L02-111(业主 2026-11-24 默认 A):组件默认样式隔离,页面 index.wxss 的 .serif 进不来 —— 在组件里给一份同值的衬线族 */
 .serif { font-family: Georgia, "Songti SC", "Noto Serif SC", serif; }
+
+/* ===== proto/pop-1208:带主题外观时用本外观的底部卡材质(原型 popskin.css .sh:not(.neutral),数值同 components/proto-pop/sheet;1px = 1.923rpx)。
+   悬浮卡:离两侧和底 8px,四角都圆,没有描边。长出 / 收回由 morph.wxs 写 clip-path / transform(不用上面的关键帧),内容从模糊里清出来。 ===== */
+.sts--look .sts__scrim { animation: none; opacity: 0; background: rgba(0,0,0,.45); transition: opacity .35s; } /* ds-ok 原型 .shw.on */
+.sts--look.sts--in .sts__scrim { opacity: 1; }
+.sts--look .sts__panel { animation: none; left: 15rpx; right: 15rpx; bottom: 15rpx; overflow: visible; border-radius: var(--sts-rad, 65rpx); background: var(--lk-pop, #2A2A2A); color: var(--lk-ink, #F2F2F0); box-shadow: 0 58rpx 154rpx rgba(0,0,0,.45); visibility: hidden; --sts-mute: var(--lk-mute, #9AA0AA); } /* ds-ok 原型 .sh 8px / 圆角 34 */
+.sts--look.sts--ready .sts__panel { visibility: visible; } /* 起点量好、第一条弹簧命令到之前不画(否则整张卡先闪一帧) */
+.sts--look .sts__panel > .sts__nav, .sts--look .sts__panel > .sts__scroll { filter: blur(12rpx); opacity: 0; transition: opacity .22s; } /* ds-ok 原型 games.css .sh.shm:内容不缩放,只从模糊里清出来 */
+.sts--look .sts__panel.shm-in > .sts__nav, .sts--look .sts__panel.shm-in > .sts__scroll { filter: none; opacity: 1; }
+.sts--look .sts__scroll { border-radius: 0 0 var(--sts-rad, 65rpx) var(--sts-rad, 65rpx); overflow: hidden; } /* ds-ok 原型 .sh 圆角 34px */
+.sts--look .sts__title, .sts--look .sts__p { color: inherit; }
+.sts--look .sts__step, .sts--look .sts__close { color: var(--sts-mute); }
+/* 星尘:清透液态玻璃(.46)+ 色散边 */
+.sts--look .sts__panel--stardust { background: radial-gradient(140% 110% at 50% 42%, rgba(0,0,0,0) 56%, rgba(0,0,0,.24)), rgba(12,13,20,var(--lkp-gt-sh, .46)); color: #FFFFFF; --sts-mute: var(--lkp-mute, rgba(235,236,245,.76)); -webkit-backdrop-filter: blur(23rpx) saturate(1.7) brightness(.86); backdrop-filter: blur(23rpx) saturate(1.7) brightness(.86); box-shadow: inset 4rpx 4rpx 8rpx -4rpx rgba(0,214,255,.4), inset -4rpx -4rpx 8rpx -4rpx rgba(255,96,64,.36), 0 46rpx 115rpx rgba(0,0,0,.4); } /* ds-ok 原型 popskin.css 星尘 */
+.sts__panel--stardust::after { content: ""; position: absolute; left: 0; top: 0; right: 0; bottom: 0; z-index: 2; border-radius: inherit; padding: 2.4rpx; pointer-events: none; opacity: .9; filter: blur(.7rpx); /* ds-ok 色散边:描边以外的唯一边缘 */
+  background: conic-gradient(from 210deg, rgba(0,220,255,0) 0deg, rgba(0,220,255,.9) 24deg, rgba(80,96,255,.8) 42deg, rgba(190,90,255,.45) 58deg, rgba(0,0,0,0) 80deg, rgba(0,0,0,0) 148deg, rgba(255,176,40,.8) 174deg, rgba(255,70,96,.75) 196deg, rgba(0,0,0,0) 222deg, rgba(0,0,0,0) 288deg, rgba(110,255,190,.6) 318deg, rgba(0,220,255,0) 360deg); /* ds-ok 原型 popskin.css 星尘 */
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); mask-composite: exclude; } /* ds-ok 遮罩用的纯黑,不是颜色 */
+/* 纸本:一张本档真纸,毛边(--tear),下面一团托起的影子 */
+.sts--look .sts__panel--paper { background: transparent; box-shadow: none; isolation: isolate; color: var(--lk-ink, #EEE6D2); } /* ds-ok 原型 popskin.css 纸本:兜底墨色 */
+.sts__panel--paper::before { content: ""; position: absolute; left: 0; top: 0; right: 0; bottom: 0; z-index: -1; pointer-events: none; background-color: var(--lk-card, #2A2724); /* ds-ok */
+  background-image: radial-gradient(130% 120% at 50% 45%, transparent 62%, var(--lkp-vig, rgba(110,70,20,.06))), var(--lkp-paper, none); background-size: 100% 100%, 692rpx 692rpx; /* ds-ok 原型 popskin.css 纸本 */
+  -webkit-mask: var(--tear, none) 0 0 / 100% 100% no-repeat; mask: var(--tear, none) 0 0 / 100% 100% no-repeat; }
+.sts__panel--paper::after { content: ""; position: absolute; left: 12rpx; right: 12rpx; top: 12rpx; height: 60%; z-index: -2; pointer-events: none; border-radius: 23rpx; background: var(--lkp-lift, rgba(40,24,6,.34)); filter: blur(31rpx); } /* ds-ok 托起的影子 */
+/* 末世:磨砂天气玻璃 + 凝水 */
+.sts--look .sts__panel--survival { color: var(--lkp-ink, #FFFFFF); --sts-mute: var(--lkp-mute, rgba(255,255,255,.88)); /* ds-ok */
+  background: linear-gradient(180deg, var(--lkp-wx-hi, rgba(255,255,255,.05)), rgba(255,255,255,0) 46%), var(--lkp-wx, rgba(30,38,48,.62)); /* ds-ok 原型 popskin.css 末世 */
+  -webkit-backdrop-filter: blur(42rpx) saturate(1.5); backdrop-filter: blur(42rpx) saturate(1.5); /* ds-ok */
+  box-shadow: inset 2.3rpx 2.3rpx 2.9rpx -1.2rpx var(--lkp-rim-a, rgba(0,214,255,.42)), inset -2.3rpx -2.3rpx 2.9rpx -1.2rpx var(--lkp-rim-b, rgba(255,110,70,.38)), 0 54rpx 135rpx var(--lkp-drop, rgba(0,0,0,.34)); } /* ds-ok */
+.sts__panel--survival::before { content: ""; position: absolute; left: 0; top: 0; right: 0; bottom: 0; z-index: 0; border-radius: inherit; pointer-events: none; background-image: var(--lkp-fleck, none); background-size: var(--lkp-fleck-size, auto); }
+.sts__panel--survival > .sts__nav, .sts__panel--survival > .sts__scroll { position: relative; z-index: 1; }
+/* 城市:交通卡,线路色条在上缘 */
+.sts--look .sts__panel--cyber { color: #F4F5F7; --sts-mute: #A9AEB8; background: linear-gradient(180deg, #1C1D22, #131418); box-shadow: inset 0 10rpx 0 var(--lk-a, #F3E600), 0 58rpx 154rpx rgba(0,0,0,.5); } /* ds-ok 原型 popskin.css 城市 */
+.sts--look .sts__panel--cyber .sts__step { color: var(--lk-a, #F3E600); letter-spacing: .12em; font-family: Menlo, "SF Mono", ui-monospace, monospace; } /* ds-ok */
+

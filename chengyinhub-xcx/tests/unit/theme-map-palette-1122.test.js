@@ -43,7 +43,7 @@ test('normalize:map 只留四种合法值(大小写不敏感),错值 / 不传都
     assert.equal(look.normalizeLook({ style: 'CYBER', map: 2077 }).map, '2077');
     ['', 'night', null, undefined, {}, 1].forEach((m) => assert.equal('map' in look.normalizeLook({ style: 'CYBER', map: m }), false, String(m)));
     assert.equal('map' in look.normalizeLook(null), false);
-    assert.equal(look.serializeLook({ style: 'STARDUST' }), '', '没设 map 的默认外观仍存空串');
+    assert.equal('map' in JSON.parse(look.serializeLook({ style: 'STARDUST' })), false, '没设 map 不出现 map');   // audit AU-X3:明确选了星尘也存(否则玩家页当老主题)
     assert.equal(JSON.parse(look.serializeLook({ style: 'PAPER', map: '2077' })).map, '2077');
   });
 });
@@ -148,7 +148,9 @@ test('深色卡纸的纸本主题配黑底图,牛皮纸/宣纸仍是纸本底图
 test('路线详情深底没有强调色时墨线换白线,浅底与预览照旧', () => {
   const ms = require('../../utils/map-style.js')
   const ink = [{ points: [], color: '#1A1A1A', width: 5, dottedLine: true, borderColor: '#FFFFFF', borderWidth: 1 }]
-  const dark = ms.routeMapLines(ink, '{"style":"STARDUST","palette":"WHITE"}', false)
+  // audit 1208 AU-X8:星尘白配色按原型 core.js:123 用白底图(墨线照旧),深底的例子改成星尘黑
+  assert.deepEqual(ms.routeMapLines(ink, '{"style":"STARDUST","palette":"WHITE"}', false), ink)
+  const dark = ms.routeMapLines(ink, '{"style":"STARDUST","palette":"DEFAULT"}', false)
   assert.equal(dark[0].color, '#FFFFFF'); assert.equal(dark[0].borderColor, '#00000055'); assert.equal(dark[0].width, 5)
   assert.equal(ms.routeMapLines(ink, '{"style":"CYBER"}', false)[0].color, '#FFFFFF')
   assert.deepEqual(ms.routeMapLines(ink, '{"style":"PAPER","params":{"paper":"KRAFT"}}', false), ink)

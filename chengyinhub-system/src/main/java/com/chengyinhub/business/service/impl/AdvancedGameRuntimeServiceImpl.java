@@ -1401,6 +1401,28 @@ public class AdvancedGameRuntimeServiceImpl implements IAdvancedGameRuntimeServi
                 || AdvancedActionJudgement.skippedSensorSection(state) != null);
     }
 
+    /**
+     * 拍照审核的 AI 参考分(2026-12-07,客户端 playkit-view 读 photoCheck.aiScore,缺失即不出分)。
+     * 只在视觉模型这一次真给出了「拍到了」的结论时给:降级、兜底放行、模型说没拍到 —— 都不给分,
+     * 不造占位分。score = 模型置信度(1..100);comment = 模型理由(与 lastReason 同源,已下发);
+     * note 固定提示最终以商家审核为准 —— 它不参与完成判定。
+     * 老会话没有 lastModelPass 时,只有 verdict=PASS 能证明模型说过。
+     */
+    static Map<String, Object> photoAiScore(JsonNode photoState) {
+        if (photoState == null || !photoState.isObject()) return null;
+        if (photoState.path("tries").asInt(0) <= 0 || photoState.path("degraded").asBoolean(false)) return null;
+        boolean modelPass = photoState.has("lastModelPass")
+                ? photoState.path("lastModelPass").asBoolean(false)
+                : "PASS".equals(photoState.path("verdict").asText(""));
+        int confidence = photoState.path("lastConfidence").asInt(0);
+        if (!modelPass || confidence <= 0) return null;
+        Map<String, Object> score = new LinkedHashMap<>();
+        score.put("score", Math.min(100, confidence));
+        score.put("comment", photoState.path("lastReason").asText(""));
+        score.put("note", "最终以商家审核为准");
+        return score;
+    }
+
     /** 服务端 photoVerified:只有视觉模型当场真判 PASS 才算;降级与兜底放行都不算 */
     private static boolean photoVerified(JsonNode photoState) {
         return photoState != null && "PASS".equals(photoState.path("verdict").asText(""));
@@ -2705,6 +2727,8 @@ public class AdvancedGameRuntimeServiceImpl implements IAdvancedGameRuntimeServi
         boolean passed = review.isPass() && review.getConfidence() >= minConfidence;
         node.put("lastReason", review.getReason());
         node.put("lastConfidence", review.getConfidence());
+        // 2026-12-07 aiScore 投影要分清「模型说过 + 置信度」与「模型说不过 + 置信度」:后者的 92 不是 92 分
+        node.put("lastModelPass", review.isPass());
         if (passed) {
             node.put("passed", true);
             node.put("verdict", "PASS");
@@ -3545,6 +3569,8 @@ public class AdvancedGameRuntimeServiceImpl implements IAdvancedGameRuntimeServi
             if (!verdict.isEmpty()) value.put("verdict", verdict);
             boolean verified = photoVerified(st);
             value.put("photoVerified", verified);
+            Map<String, Object> aiScore = photoAiScore(st);
+            if (aiScore != null) value.put("aiScore", aiScore);
             if (st.path("passed").asBoolean(false)) {
                 value.put("rewardCeiling", (verified ? RewardPolicy.FULL : RewardPolicy.XP_BADGE_ONLY).name());
             }

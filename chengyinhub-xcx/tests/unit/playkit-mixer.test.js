@@ -103,97 +103,87 @@ test('波形由轨道 id 确定:同 id 同形,不同 id 不同形', () => {
   assert.ok(def.methods._waveOf('voc').every((h) => h >= 20 && h <= 100));
 });
 
-test('选中静音轨时确认不可用;打开它才可用,交上去的是 trackId + 亲手打开的轨', () => {
+// 2026-12-07 kitsB:原型 web/src/world/games.js KIT.mixer —— 「▶ 播放这一段」+ 一排推子,点哪一列就是指认它被静音,
+// 一下就交;对 = 绿圈 + 「对，X被静音了」+ 继续,错 = 变淡 + 红叉一句。没有开关 / 确认钮 / 通过章 / 对比卡(业主「与 HTML 完全一致」)
+const gkResult = require('../../pages/playkit/utils/gk-result.js');
+
+test('点一列推子就交:trackId + 把它打开(unmuted),判定回来前不收第二下', () => {
   const k = mount({ tracks: TRACKS });
   assert.equal(k.stage.begins.length, 1);
-  assert.equal(k.data.rows.find((r) => r.id === 'voc').on, false);
+  assert.deepEqual(k.data.rows.map((r) => r.h), [30, 47, 64], '推钮高度照原型 --h');
   tap(k, 'onPick', { id: 'voc' });
-  assert.equal(k.data.selectedId, 'voc');
-  assert.equal(k.data.ready, false);
-  k.onConfirm();
-  assert.equal(k.events.length, 0, '静音的那一轨不能确认');
-  tap(k, 'onSwitch', { id: 'voc' });
-  assert.equal(k.data.ready, true);
-  k.onConfirm();
-  assert.deepEqual(k.events.pop(), { name: 'submit', detail: { trackId: 'voc', unmuted: ['voc'] } });
-  tap(k, 'onSwitch', { id: 'drum' });
-  assert.equal(k.data.selectedId, 'drum');
-  assert.equal(k.data.ready, false, '关掉的轨不能确认');
+  tap(k, 'onPick', { id: 'drum' });
+  assert.deepEqual(k.events, [{ name: 'submit', detail: { trackId: 'voc', unmuted: ['voc'] } }]);
+  assert.equal(k.data.submitting, true);
 });
 
-test('答错:红字来自服务端 lastFeedback,四边红光一下,台面 nudge,不判过', () => {
+test('答错:那一列变淡、红叉一句(服务端 lastFeedback 优先,没有就「X一直在响」),不判过、可再选别的', () => {
   const k = mount({ tracks: TRACKS, maxTries: 2 });
-  tap(k, 'onSwitch', { id: 'voc' });
   tap(k, 'onPick', { id: 'gtr' });
-  k.onConfirm();
-  k.setProps({ attempts: 1, lastCorrect: false, passed: false, lastTrackId: 'gtr', lastFeedback: '那一轨一直在响' });
-  assert.equal(k.data.feedback, '那一轨一直在响');
-  assert.equal(k.data.edge, true);
-  assert.equal(k.stage.nudges, 1);
+  k.setProps({ attempts: 1, lastCorrect: false, passed: false, lastTrackId: 'gtr', lastFeedback: '' });
+  assert.equal(k.data.rows.find((r) => r.id === 'gtr').state, 'no');
+  assert.deepEqual(k.data.gres, { ok: false, t: '吉他一直在响', quiet: false, fade: false });
+  assert.equal(k.data.locked, false);
   assert.equal(k.stage.wins.length, 0);
-  assert.equal(k.data.phase, 'play');
-  tap(k, 'onSwitch', { id: 'drum' });
-  assert.equal(k.data.feedback, '', '动过开关就撤掉上一次的红字');
+  tap(k, 'onPick', { id: 'gtr' });
+  assert.equal(k.events.length, 1, '点过错的那一列不再交');
+  tap(k, 'onPick', { id: 'drum' });
+  k.setProps({ attempts: 2, lastTrackId: 'drum', lastFeedback: '那一轨一直在响' });
+  assert.equal(k.data.gres.t, '那一轨一直在响');
+  gkResult.clearTimers(k);
   k.lifetimes.detached.call(k);
 });
 
-test('答对:台面「通过」章,点任意处收章进入对比卡;之后不能再改轨', () => {
-  const k = mount({ tracks: TRACKS });
+test('答对:绿圈 + 「对，X被静音了」+ 继续;之后锁住', () => {
+  const k = mount({ tracks: TRACKS, captionAfter: seg.captionAfter });
+  tap(k, 'onPick', { id: 'voc' });
   k.setProps({ attempts: 1, lastCorrect: true, passed: true, finished: true, lastTrackId: 'voc' });
-  assert.deepEqual(k.stage.wins, ['']);
-  assert.equal(k.data.phase, 'stamp');
-  tap(k, 'onSwitch', { id: 'drum' });
-  assert.equal(k.data.rows.find((r) => r.id === 'drum').on, true, '通过后开关不再动');
-  k.onStampTap();
-  assert.equal(k.data.phase, 'ab');
-  assert.deepEqual(k.stage.begins.pop(), { immediate: true });
-  assert.equal(k.data.seg, 'before');
+  assert.equal(k.data.rows.find((r) => r.id === 'voc').state, 'yes');
+  assert.equal(k.data.gres.ok, true);
+  assert.equal(k.data.gres.t, '对，人声被静音了');
+  assert.equal(k.data.locked, true);
+  tap(k, 'onPick', { id: 'drum' });
+  assert.equal(k.events.length, 1);
+  k.onClose();
+  assert.equal(k.events.pop().name, 'close', '「继续」走收起出口');
 });
 
-test('重进已通过的局直接是对比卡,不再盖章', () => {
+test('重进已通过的局:直接是绿圈 + 结果一句', () => {
   const k = mount({ tracks: TRACKS, attempts: 1, passed: true, finished: true, lastTrackId: 'voc' });
-  assert.equal(k.data.phase, 'ab');
+  assert.equal(k.data.gres.t, '对，人声被静音了');
+  assert.equal(k.data.rows.find((r) => r.id === 'voc').state, 'yes');
   assert.equal(k.stage.wins.length, 0);
 });
 
-/* ---------- 对比卡播放 ---------- */
-test('对比卡:点一段放、播放头跟时间走、再点停、切段换音源;说明一直在', () => {
-  const k = mount({ tracks: TRACKS, attempts: 1, passed: true, finished: true,
-    audioBefore: seg.audioBefore, audioAfter: seg.audioAfter, captionBefore: seg.captionBefore, captionAfter: seg.captionAfter });
-  tap(k, 'onSeg', { seg: 'before' });
+test('「▶ 播放这一段」:没过放复原前、过了放复原后;再点停;没有音频不建播放器', () => {
+  const k = mount({ tracks: TRACKS, audioBefore: seg.audioBefore, audioAfter: seg.audioAfter });
+  assert.equal(k.data.hasAudio, true);
+  k.onPlay();
   const a = k.audios[0];
   assert.equal(a.src, seg.audioBefore);
   assert.equal(a.plays, 1);
   assert.equal(k.data.playing, true);
-  a.currentTime = 2; a.duration = 4; a.handlers.onTimeUpdate();
-  assert.equal(k.data.head, 50);
-  tap(k, 'onSeg', { seg: 'before' });
-  assert.equal(k.data.playing, false, '再点同一段就停');
-  assert.equal(k.data.head, 0);
-  tap(k, 'onSeg', { seg: 'after' });
+  k.onPlay();
+  assert.equal(k.data.playing, false, '再点就停');
+  k.setProps({ attempts: 1, passed: true, finished: true, lastTrackId: 'voc' });
+  k.onPlay();
   assert.equal(k.audios.length, 1, '同一个播放器换音源');
   assert.equal(a.src, seg.audioAfter);
-  assert.equal(k.data.seg, 'after');
   a.handlers.onEnded();
   assert.equal(k.data.playing, false);
-});
-
-test('没有音频地址时只切段看说明,不建播放器', () => {
-  const k = mount({ tracks: TRACKS, attempts: 1, passed: true, finished: true });
-  tap(k, 'onSeg', { seg: 'after' });
-  assert.equal(k.data.seg, 'after');
-  assert.equal(k.audios.length, 0);
-  assert.equal(k.data.playing, false);
+  const none = mount({ tracks: TRACKS });
+  none.onPlay();
+  assert.equal(none.audios.length, 0);
 });
 
 test('收尾:页面隐藏停播,收起停播,卸载停播并销毁', () => {
-  const k = mount({ tracks: TRACKS, attempts: 1, passed: true, finished: true, audioBefore: seg.audioBefore });
-  tap(k, 'onSeg', { seg: 'before' });
+  const k = mount({ tracks: TRACKS, audioBefore: seg.audioBefore });
+  k.onPlay();
   const a = k.audios[0];
   k.pageLifetimes.hide.call(k);
   assert.equal(k.data.playing, false);
   assert.ok(a.stops >= 1);
-  tap(k, 'onSeg', { seg: 'before' });
+  k.onPlay();
   k.setProps({ show: false });
   assert.equal(k.data.playing, false);
   k.lifetimes.detached.call(k);
@@ -201,22 +191,23 @@ test('收尾:页面隐藏停播,收起停播,卸载停播并销毁', () => {
 });
 
 /* ---------- 文案、无障碍与动效守则 ---------- */
-test('每个可点的都有 aria-label 与 hover-class;不新增 @keyframes;静音不只靠颜色', () => {
+test('每个可点的都有 aria-label 与 hover-class;不新增 @keyframes;对错不只靠颜色', () => {
   const wxml = fs.readFileSync(path.join(DIR, 'index.wxml'), 'utf8');
   const wxss = fs.readFileSync(path.join(DIR, 'index.wxss'), 'utf8');
   const taps = wxml.match(/<view[^>]*(bindtap|catchtap)=[^>]*>/g) || [];
-  assert.ok(taps.length >= 5);
+  assert.ok(taps.length >= 3);
   taps.forEach((tag) => {
     assert.match(tag, /aria-label="/, tag);
     assert.match(tag, /hover-class="/, tag);
   });
   assert.doesNotMatch(wxss, /@keyframes/);
   assert.doesNotMatch(wxss, /shake/);
-  assert.match(wxml, />静音</);
-  assert.match(wxml, />\s*就是这一轨\s*</);
-  assert.match(wxml, />复原前</);
-  assert.match(wxml, />复原后</);
-  assert.doesNotMatch(wxml, />\s*继续\s*</, '通过之后点任意处继续,不出「继续」按钮');
+  assert.match(wxml, /mx__mark/);
+  assert.match(wxml, /播放这一段/);
+  assert.doesNotMatch(wxml.replace(/<!--[\s\S]*?-->/g, ''), /▶|■/);
+  assert.match(wxml, />继续</, '原型 api.ok 带「继续」');
+  // 2026-12-08 原型对齐(kitsA):红叉改用点阵显出的 cy-gk-mark(原型 ditherCross),不再是 .gmark__x1 两根线
+  assert.match(wxml, /<cy-gk-mark[^>]*ok="\{\{gres\.ok\}\}"/, '错有红叉,不只是变淡');
   assert.match(wxss, /mx--reduced/);
 });
 

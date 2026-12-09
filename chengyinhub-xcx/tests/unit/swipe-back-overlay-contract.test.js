@@ -79,7 +79,8 @@ test('相册接线:根层挂 edge* 处理器,关闭方法就是「收起相册�
     'bindtouchcancel="{{gs.edgeEnd}}"', 'bindtransitionend="{{gs.edgeSettle}}"', 'data-glayer="1"', 'data-close="close"', 'data-rm="{{reducedMotion}}"']) {
     assert.ok(root[0].includes(k), `相册根层缺 ${k}`)
   }
-  assert.match(read('pages/playkit/components/playkit-album/index.js'), /behaviors: \[reducedMotionBehavior\]/)
+  // 2026-12-08 kitsA:相册多挂一个 gkInline(逐外观内嵌卡面),减动效 behavior 仍在第一位
+  assert.match(read('pages/playkit/components/playkit-album/index.js'), /behaviors: \[reducedMotionBehavior(, gkInline)?\]/)
 })
 
 test('相册翻页让出左缘:从左缘起手不翻页', () => {

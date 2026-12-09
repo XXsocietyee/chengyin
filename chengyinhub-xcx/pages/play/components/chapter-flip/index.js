@@ -12,6 +12,8 @@ const E = require('./engine');
 const ambient = require('./ambient.js');
 const LC = require('../../utils/look-colors.js');
 const RM = require('../../utils/reading-motion.js');   // 2026-11-21 阅读面提速:章节门 / 通关的计时都按阅读档
+const G = require('./gates.js');   // xfer-20261207:每种外观一道章节门 + 通关纪念卡(原型 gates.js / paper.js / finale.js)
+const flipData = require('../../utils/chapter-flip-data.js');
 
 const AW = 360, AH = 378;                 // 面图分辨率(与 250×262 的面同比例)
 const NOISE = '░▒▓█▚▞■□';
@@ -63,9 +65,17 @@ Component({
     info: { type: Object, value: {} },              // 这一章 / 通关:{ kicker, title, desc, stats:[{v,k}] }
     reducedMotion: { type: Boolean, value: false },
     look: { type: Object, value: null },            // l-icons:{ style, palette, legacy },圆点章节号 / 章节印的颜色
+    card: { type: Object, value: null },            // xfer-20261207 通关纪念卡:{ cover, kicker, chapters:[], photos:[], no }
   },
-  data: { ambient: null, copy: null, quiet: false, cta: false, out: false, endCard: null, endIn: false, endOut: false, endStats: [], start: false, startIn: false },
+  data: { ambient: null, copy: null, quiet: false, cta: false, out: false, endCard: null, endIn: false, endOut: false, endStats: [], start: false, startIn: false,
+    variant: 'dots', pre: false, knitIn: false, pyr: null, prism: null, pyrIn: false, cap: null, capIn: false, souvenir: null, souvenirOn: false, souvenirIn: false, souvenirBack: false,
+    gp: null, fogView: null, boardView: null, sheet: null, tilt: '', recap: false, recapOn: false, knit: null },
   lifetimes: {
+    // xfer-gates:有外观的章节门像原型 .gate 一样先透明、再 1s 淡入(.on);老主题圆点门不变
+    attached() {
+      const v = G.variantFor(this.data.look);
+      if (this.data.mode === 'gate' && v !== 'dots' && !this.data.reducedMotion) this.setData({ variant: v, pre: true });
+    },
     ready() {
       this.createSelectorQuery().select('#cf').fields({ node: true, size: true }).exec((res) => {
         const item = res && res[0];
@@ -79,6 +89,9 @@ Component({
         this._safeB = info.safeArea && info.screenHeight ? Math.max(0, info.screenHeight - info.safeArea.bottom) : 0;
         this._cx = W / 2; this._cy = H * 0.333;
         this._t0 = Date.now();
+        this._v = G.variantFor(this.data.look);
+        if (this._v !== 'dots') this.setData({ variant: this._v });
+        if (this.data.pre) this._at(() => this.setData({ pre: false }), 30);
         this._initWorld();
         this._loadFaces();
         if (this.data.mode === 'finale') this._finale(); else this._gate();
@@ -86,13 +99,14 @@ Component({
         else this._paint(Date.now());
       });
     },
-    detached() { this._gone = true; this._clear(); (this._ambTimers || []).forEach(clearTimeout); },
+    detached() { this._gone = true; this._clear(); this._tiltStop(); (this._ambTimers || []).forEach(clearTimeout); },
   },
   methods: {
     noop() {},
     _clear() {
       (this._timers || []).forEach(clearTimeout); this._timers = [];
       clearInterval(this._decodeTimer); this._decodeTimer = 0;
+      clearTimeout(this._knitAuto); this._knitAuto = 0;
       if (this._cv && this._raf) this._cv.cancelAnimationFrame(this._raf);
       this._raf = 0;
       clearTimeout(this._slowT); this._slowT = 0;
@@ -114,7 +128,7 @@ Component({
     /** 面图:章节封面 → 灰度 → 印刷处理 → 外框/内框/标签。封面缺失或加载失败时用渐变灰度,面仍是设计过的样子。 */
     _loadFaces() {
       // L02-018
-      if (this.data.mode !== 'finale') {
+      if (this.data.mode !== 'finale' && this._v !== 'pyramid') {
         const f = (this.data.faces || [])[0];
         if (!f || !f.cover) return;
         const img = this._off(4, 4).createImage();
@@ -128,6 +142,13 @@ Component({
           if (this._gone) return;
           const oc = this._off(AW, AH), g = oc.getContext('2d');
           let G;
+          if (img && this.data.mode !== 'finale') {
+            // parity-20261207 原型 gatePyramid:章节门三面就是章节照片本身(彩色、铺满),不做丝网 / 线刻印刷处理
+            const s = Math.max(AW / img.width, AH / img.height);
+            g.drawImage(img, (AW - img.width * s) / 2, (AH - img.height * s) / 2, img.width * s, img.height * s);
+            this._art[i] = { canvas: oc, style: 'photo' };
+            return;
+          }
           if (img) {
             const s = Math.max(AW / img.width, AH / img.height);
             g.drawImage(img, (AW - img.width * s) / 2, (AH - img.height * s) / 2, img.width * s, img.height * s);
@@ -145,8 +166,9 @@ Component({
         img.onload = () => { this._covers[i] = img; render(img); };
         img.onerror = () => render(null);
         img.src = f.cover;
-        // 线刻面上漂浮的老照片:这一章节点自己的照片,最多 3 张
-        if (style === 'engrave') (f.photos || []).slice(0, 3).forEach((url, k) => {
+        // 线刻面上漂浮的老照片:这一章节点自己的照片,最多 3 张。
+        // parity-20261207:空数组经组件属性传进来会变成 {}(开发者工具实测),.slice 抛错 → 整道星尘门黑屏;只认真数组
+        if (style === 'engrave') (Array.isArray(f.photos) ? f.photos : []).slice(0, 3).forEach((url, k) => {
           const ph = host.createImage();
           ph.onload = () => { (this._sprites[i] = this._sprites[i] || []).push({ img: ph, k }); };
           ph.src = url;
@@ -177,11 +199,22 @@ Component({
     /** 章节开始屏:星点锁成方块章节号(序章没有数字),章眉 / 章名 / 说明 / 数据逐字解码,「读下去」亮起;点了才进。 */
     _toStart(fromEnd) {
       if (this._stage === 'start' || this._gone) return;
-      this._stage = 'start';
       const info = this.data.info || {};
-      if (this._ctx && info.number) this._assemble({ text: info.number, top: 150 * this._S, dots: true });
+      // 圣诞(原型 xmStart):第一章先出针织开场,翻走以后才是门;门本身就是星尘三棱锥
+      if (this._v === 'knit' && this.data.mode === 'gate') {
+        if ((parseInt(info.number, 10) || 0) <= 1 && !this._knitDone) { this._knitOpen(info); return; }
+        this._v = 'pyramid'; this.setData({ variant: 'pyramid', knitIn: false, knit: null });
+      }
+      this._stage = 'start';
+      if (this._ctx && info.number) this._gateIntro(info);
       this.setData({ start: true });
-      if (info.number) ambient.start(this, { cx: this._cx, cy: this._cy });   /* 细节打磨 S2:章节号背后的光晕呼吸与星尘 */
+      // parity-20261207:有外观的章节门用原型的章首(gates.js gateCaption):第N章 · M 站 / 章名 / 说明 / 开始阅读;出现时刻跟原型每道门一致
+      if (this.data.mode === 'gate' && this._v !== 'dots' && !info.book) {
+        const n = parseInt(info.number, 10) || 0, st = (info.stats || []).find((x) => x && x.k === '站');
+        this.setData({ cap: { k: (n ? '第' + G.chineseNo(n) + '章' : '序章') + (st ? ' · ' + st.v + ' 站' : ''), t: info.title || '', d: info.desc || '' } });
+        this._at(() => this.setData({ capIn: true }), G.captionAt(this._v, n));
+      }
+      if (info.number && !this.data.cap) ambient.start(this, { cx: this._cx, cy: this._cy });   /* 细节打磨 S2:章节号背后的光晕呼吸与星尘 */
       this._at(() => this.setData({ startIn: true }), 40);
       this._decode(info, fromEnd ? RM.READ_RISE_MS : RM.READ_STAGGER_MS);   // 原 500 / 300;2026-11-22 业主:章节印(底部转圈的点阵圆)整个去掉
       this._at(() => this.setData({ cta: true }), fromEnd ? RM.READ_TRANSITION_MS : RM.READ_RISE_MS);   // 原 1100 / 900;按钮一出现就能点,屏上任意处本来就能点
@@ -189,6 +222,8 @@ Component({
     },
     _finale() {
       this._stage = 'finale';
+      // xfer-gates 原型 finale.js:有外观的通关直接是纪念卡转着落下(没有三棱锥炸开 / 彩纸);老主题仍走银色城瘾标志
+      if (this._souvenirOn()) { this._showSouvenir(); return; }
       if (this.data.reducedMotion) {      // 减弱动态:不转不炸,直接落到终态
         this._assembleLogo(true);
         this.setData({ cta: true });
@@ -217,18 +252,20 @@ Component({
       // g20 第三轮(业主「彩纸要回来,通关卡留着」):彩纸原来 2.6 秒就停撒、通关卡 3 秒才出,卡一立起来屏上就只剩零星几片。
       // 改成一直撒到卡出来之后 CONFETTI_AFTER_CARD_MS,卡和彩纸同屏;片子、颜色、下落都不变。
       this._confettiUntil = Date.now() + CARD_AT_MS + CONFETTI_AFTER_CARD_MS;
-      this._at(() => this._assembleLogo(false), 240);
+      if (this._souvenirOn()) this._at(() => this._showSouvenir(), 240);
+      else this._at(() => this._assembleLogo(false), 240);
       this._at(() => { this.setData({ quiet: false, cta: true }); this._decode(this.data.info, 0); ambient.start(this, { cx: this._cx, cy: this._cy, rays: true }); }, CARD_AT_MS);   /* 细节打磨 S3:通关卡背后的光芒与光晕 */
     },
     /** 「读下去」/ 点任意处:方块炸散回星点,整屏淡出,交回正文(通关过场不走这里)。 */
     _continue() {
       if (this._left || this.data.mode !== 'gate') return;
-      this._left = true; ambient.stop(this);
+      this._left = true; ambient.stop(this); if (this._scene) this._scene.show = false; this._brush = null; this._board = null; this._dust = null;
       (this._timers || []).forEach(clearTimeout); this._timers = [];
       clearInterval(this._decodeTimer); this._decodeTimer = 0;
       this._scatter();
       this.setData({ out: true });
-      this._at(() => this.triggerEvent('continue'), RM.READ_TRANSITION_MS);   // 原 420
+      // xfer-gates:外观门照原型 .gate.out 淡出 .8s、900ms 后撤下;老主题圆点门仍按阅读档
+      this._at(() => this.triggerEvent('continue'), this._v && this._v !== 'dots' ? 900 : RM.READ_TRANSITION_MS);   // 原 420
     },
     /** 点任意处:章节完成屏 → 立刻吹散并浮现下一章开场;开场屏 → 进正文。通关过场中途不响应,等按钮出来。 */
     onTap() {
@@ -236,12 +273,14 @@ Component({
       if (this.data.mode !== 'gate') return;
       if (this._stage === 'end') { (this._timers || []).forEach(clearTimeout); this._timers = []; this._dissolve(); return; }
       if (this._stage === 'dissolve') return;
+      if (this._stage === 'knit') { this._knitLeave(); return; }
       this._continue();
     },
     /** 通关过场途中点一下:不等转完 / 炸完,直接落到通关卡(标志拼好、文字落定、按钮可点);卡已立起时不响应。 */
     _skipFinale() {
       if (this._stage !== 'finale' || this.data.cta || this._gone) return;
       (this._timers || []).forEach(clearTimeout); this._timers = [];
+      if (this.data.souvenir) { this.setData({ souvenirIn: true, cta: true }); return; }   // xfer-gates:纪念卡途中点一下 = 卡直接落定、按钮出来
       this._turn = null; this._scene.show = false;
       this._assembleLogo(true);
       this._confettiUntil = Date.now() + CONFETTI_AFTER_CARD_MS;
@@ -302,6 +341,12 @@ Component({
     },
     onSave() { this.triggerEvent('save'); },
     onClose() { this.triggerEvent('continue'); },
+    /** 「看这一趟的记录」:有结算内容就升起底部弹层(原型 recapSheet),没有就照旧进下一屏 */
+    onRecap() {
+      if (!(this.data.sheet && this.data.sheet.show)) { this.triggerEvent('continue'); return; }
+      this.setData({ recap: true }, () => this._at(() => this.setData({ recapOn: true }), 30));
+    },
+    onRecapClose() { this.setData({ recapOn: false }); this._at(() => this.setData({ recap: false }), 380); },
 
     // ---------- 文字逐字解码(三棱锥转动时,标题、说明、数据从左到右一格格换上) ----------
     _decode(info, delay) {
@@ -409,18 +454,21 @@ Component({
     },
     _drawPyramid(ctx, now) {
       const sc = this._scene;
-      const k = this.data.reducedMotion ? 1 : E.clamp01((now - sc.t0) / 600);
-      sc.a = sc.show ? Math.max(sc.from, E.easeOutCubic(k)) : 0;
+      // parity-20261207 原型 .pyr.rise:1.4s cubic-bezier(.2,.8,.2,1),从 opacity 0 / translateY 30 / scale .9 升起(通关仍是原来 600ms 的弹出)
+      const gate = this.data.mode === 'gate', dur = gate ? 1400 : 600;
+      const k = this.data.reducedMotion ? 1 : E.clamp01((now - sc.t0) / dur), ek = gate ? E.easeOutQuart(k) : E.easeOutCubic(k);
+      sc.a = sc.show ? Math.max(sc.from, ek) : 0;
       if (sc.a <= 0.01) return;
-      const scale = this._S * (0.86 + 0.14 * E.easeOutBack(k));
-      let cx = this._cx, cy = this._cy + (1 - k) * 16 * this._S;
+      const scale = this._S * (gate ? 0.9 + 0.1 * ek : 0.86 + 0.14 * E.easeOutBack(k));
+      let cx = this._cx, cy = this._cy + (1 - (gate ? ek : k)) * (gate ? 30 : 16) * this._S;
       if (this._shakeT && now - this._shakeT < 420) { const s = (1 - (now - this._shakeT) / 420) * 5 * this._S; cx += (Math.random() - 0.5) * s * 2; cy += (Math.random() - 0.5) * s; }
-      const idle = this._turn || this.data.reducedMotion ? 0 : Math.sin(now / 1400) * 2.2;
+      // 原型 pyramid():升起 / 转面结束后才左右摆 ±7°(周期 1800ms),整体俯视 10°;通关仍 ±2.2° / 6°
+      const idle = this._turn || this.data.reducedMotion || (gate && k < 1) ? 0 : (gate ? Math.sin((now - sc.t0 - dur) / 1800) * 7 : Math.sin(now / 1400) * 2.2);
       const rot = this._rot + idle, dpr = this._dpr;
       ctx.globalAlpha = sc.a;
       for (let i = 0; i < 3; i++) {
         const art = this._art[i];
-        const q = E.faceQuad(i, rot, cx, cy, scale);
+        const q = E.faceQuad(i, rot, cx, cy, scale, gate ? -10 : undefined);
         if (!E.facing(q)) continue;
         const rel = E.faceRel(i, rot);
         ctx.save();
@@ -504,9 +552,219 @@ Component({
       for (let i = 0; i < n; i++) this._confetti.push({ x: this._cx + (Math.random() - 0.5) * 60, y: this._cy, vx: (Math.random() - 0.5) * 12, vy: -6 - Math.random() * 8, r: Math.random() * 6, vr: (Math.random() - 0.5) * 0.3, s: 4 + Math.random() * 5, c: E.PAL.confetti[i % 5], f: Math.random() * 6, life: 0 });
     },
 
+    // ---------- xfer-20261207:每种外观一道章节门(gates.js)----------
+    /** 开场屏的「这一章」时刻:按外观分流;老主题仍是圆点章节号。 */
+    /** 圣诞开场(原型 xmFlipUp):针织面翻起 1.1s → 标题卡 → 0.4s 后「出发」→ 2.6s 或点一下翻走 0.52s → 回到 _toStart 出门 */
+    _knitOpen(info) {
+      this._stage = 'knit';
+      const rm = !!this.data.reducedMotion, K = G.KNIT;
+      const name = String(((this.data.faces || [])[2] || {}).label || '').replace(/^通关\s*·\s*/, '');
+      const tt = G.knitTitle(name, info.title);
+      this._flakes = Array.from({ length: 80 }, () => ({ x: Math.random() * this._W, y: Math.random() * this._H, z: 0.3 + Math.random() * 0.7 }));
+      const shown = () => {
+        if (this._gone || this._stage !== 'knit') return;
+        if (!rm && wx.vibrateShort) wx.vibrateShort({ type: 'light' });
+        this.setData({ 'knit.t': true });
+        this._at(() => this.setData({ 'knit.go': true }), K.go);
+        this._knitAuto = setTimeout(() => this._knitLeave(), rm ? K.holdReduced : K.hold);
+      };
+      this.setData({ knit: { fabric: K.fabric, band: K.band, title: tt.title, sub: tt.sub, t: false, go: false }, knitIn: true }, () => {
+        if (rm || typeof this.animate !== 'function') { shown(); return; }
+        const ease = 'cubic-bezier(.2,.8,.2,1)';
+        this.animate('.cf__knit', [{ offset: 0, rotateX: -88, opacity: 0.2, ease }, { offset: 0.78, rotateX: 8, opacity: 1, ease }, { offset: 1, rotateX: 0, opacity: 1 }], K.up, shown);
+      });
+    },
+    _knitLeave() {
+      if (this._gone || this._stage !== 'knit' || this._knitGone) return;
+      this._knitGone = true; clearTimeout(this._knitAuto);
+      this.setData({ 'knit.t': false, 'knit.go': false });
+      const done = () => { if (this._gone) return; this._knitDone = true; this._stage = ''; this._toStart(false); };
+      if (this.data.reducedMotion || typeof this.animate !== 'function') { done(); return; }
+      this.animate('.cf__knit', [{ offset: 0, rotateX: 0, opacity: 1, ease: 'cubic-bezier(.6,0,.8,.4)' }, { offset: 1, rotateX: 80, opacity: 0 }], G.KNIT.away, done);
+    },
+    onKnitGo() { this._knitLeave(); },
+    _gateIntro(info) {
+      const S = this._S, v = this._v, rm = !!this.data.reducedMotion, now = Date.now();
+      if (v === 'pyramid') {
+        // 星尘:三棱锥,三面 = 上一章 / 这一章 / 通关面;第一章直接升起正对,之后从上一章那面转过来一面(原型 gatePyramid)
+        // xfer-gates:真 CSS 3D 三棱锥(原型 prism.js),不再是画布上的 2D 投影;转动在 utils/wxs/gate-prism.wxs
+        const ci = Math.max(0, (parseInt(info.number, 10) || 1) - 1);
+        const pyr = G.prismLayout(this.data.faces, ci, S); if (rm) pyr.rise = false;
+        this.setData({ pyr, prism: G.prismMotion(ci, S, rm) }, () => { if (pyr.rise) this._at(() => this.setData({ pyrIn: true }), 30); });
+        this._dust = rm ? null : G.dustField(this._W, this._H, ci === 0 ? 1600 : 2300, now);
+        return;
+      }
+      if (v === 'board') {
+        // 城市:站牌点阵(原型 gateDots:画布 top 120、高 380 → 中心 310px)。视图层用同一套格子:暗格 .36 格、亮点 .38 格,亮点从下方散点飞入
+        const b = G.boardPoints(info.number, this._cx, 310 * S, S);
+        const px = (p, i) => ({ i, x: Math.round(p.x * 10) / 10, y: Math.round(p.y * 10) / 10 });
+        this.setData({ boardView: { d: Math.round(b.cell * 0.76 * 10) / 10, g: Math.round(b.cell * 0.72 * 10) / 10, ghost: b.ghost.map(px), on: b.on.map((p, i) => Object.assign(px(p, i), G.boardScatter(p))), lit: rm } });
+        if (!rm) this._at(() => this.setData({ 'boardView.lit': true }), 30);
+        this._board = { b, t0: now, done: true, pts: b.on.map((p) => ({ tx: p.x, ty: p.y, x: p.x, y: p.y, d: 0 })) };
+        return;
+      }
+      if (v === 'brush') {
+        // 纸本:毛笔竖写「第N章」,再在旁边按下主题名前四字的白文石印(原型 paper.js gatePaper,它覆盖了 gates.js 的折信)。字和印都在视图层
+        const n = parseInt(info.number, 10) || 1, chars = G.brushChars(n), T = G.brushTimes(chars.length);
+        const name = String(((this.data.faces || [])[2] || {}).label || '').replace(/^通关\s*·\s*/, '');
+        let seal = null;
+        try { const sz = Math.round(92 * S), oc = this._off(sz, sz); G.drawSeal(oc.getContext('2d'), (name || chars.join('')).slice(0, 4), sz); seal = oc; } catch (e) { seal = null; }
+        this._brush = { text: chars, t0: now, per: T.per, start: T.start, seal, sealAt: T.seal, done: true };
+        const dark = String((this.data.look && this.data.look.palette) || '').toUpperCase() === 'DEFAULT';
+        this.setData({ gp: { chars: chars.map((c, i) => ({ i, c, d: T.start + i * T.per })), seal: G.sealLayout(name || chars.join('')), dark, on: rm, press: rm } });
+        if (!rm) {
+          this._at(() => this.setData({ 'gp.on': true }), 30);
+          this._at(() => {
+            if (!this._gone && wx.vibrateShort) wx.vibrateShort({ type: 'light' });
+            // 原型 @keyframes press .42s cubic-bezier(.3,1.5,.5,1):放大 1.5 / -6° → 60% 处压到 .96 / -3° → 落定 1 / -3°、.95
+            if (typeof this.animate !== 'function') { this.setData({ 'gp.press': true }); return; }
+            const ease = 'cubic-bezier(.3,1.5,.5,1)';
+            this.animate('.gp__seal', [{ offset: 0, opacity: 0, scale: [1.5, 1.5], rotate: -6, ease }, { offset: 0.6, opacity: 1, scale: [0.96, 0.96], rotate: -3, ease }, { offset: 1, opacity: 0.95, scale: [1, 1], rotate: -3 }], 420, () => { if (!this._gone) this.setData({ 'gp.press': true }); });
+          }, T.seal);
+        }
+        return;
+      }
+      if (v === 'fog') {
+        // 末世:这一档天气的天色(.9)铺满,章号从雾里对角擦出,写完 500ms 后整层淡到 .5(原型 gateFog)
+        const sky = G.fogSkyFor(this.data.look, this._colors().bg);
+        const num = String(parseInt(info.number, 10) || 1);
+        const a9 = (c) => { const m = /^#([0-9a-f]{6})$/i.exec(c); if (!m) return c; const k = parseInt(m[1], 16); return 'rgba(' + ((k >> 16) & 255) + ',' + ((k >> 8) & 255) + ',' + (k & 255) + ',.9)'; };
+        this.setData({ fogView: { bg: 'linear-gradient(180deg,' + a9(sky[0]) + ',' + a9(sky[1]) + ' 50%,' + a9(sky[2]) + ')', num, on: rm, clear: rm } });
+        if (!rm) { this._at(() => this.setData({ 'fogView.on': true }), G.FOG.write); this._at(() => this.setData({ 'fogView.clear': true }), G.FOG.clear); }
+        const W = this._W, H = this._H;
+        let layer = null, pts = [];
+        try {
+          layer = this._off(Math.round(W), Math.round(H)); const g = layer.getContext('2d'), gr = g.createLinearGradient(0, 0, 0, H);
+          gr.addColorStop(0, sky[0]); gr.addColorStop(0.5, sky[1]); gr.addColorStop(1, sky[2]); g.globalAlpha = 0.9; g.fillStyle = gr; g.fillRect(0, 0, W, H); g.globalAlpha = 1;
+          const mw = 390, mh = 420, mask = this._mask(mw, mh, (m) => { m.font = '700 230px sans-serif'; m.textAlign = 'center'; m.textBaseline = 'middle'; m.fillText(num, mw / 2, mh / 2); });
+          for (let yy = 0; yy < mh; yy += 6) for (let xx = 0; xx < mw; xx += 6) if (mask[(yy * mw + xx) * 4 + 3] > 128) pts.push([this._cx + (xx - mw / 2) * S, 150 * S + yy * S]);
+          pts.sort((a, b) => (a[1] - b[1]) * 0.6 + (a[0] - b[0]) * 0.4);
+        } catch (e) { layer = null; pts = []; }
+        if (layer) this._fog = { layer, pts, i: pts.length, t0: now, done: true, clearAt: 0 };
+        return;
+      }
+      this._assemble({ text: info.number, top: 150 * S, dots: true });
+    },
+    _fogWrite(upto) {
+      const f = this._fog; if (!f) return;
+      const g = f.layer.getContext('2d'), S = this._S;
+      g.fillStyle = 'rgba(226,232,255,.92)';
+      for (; f.i < Math.min(upto, f.pts.length); f.i++) { g.beginPath(); g.arc(f.pts[f.i][0], f.pts[f.i][1], 9 * S, 0, 6.29); g.fill(); }
+    },
+    _drawVariant(ctx, now) {
+      const S = this._S;
+      if (this._dust && this.data.mode === 'gate') { if (!G.drawDust(ctx, this._dust, now)) this._dust = null; }
+      const bd = this._board;
+      if (bd && this.data.boardView) bd.done = true;
+      else if (bd) {
+        const lk = this._colors(), r = bd.b.cell * 0.37;
+        ctx.globalAlpha = 1; ctx.fillStyle = 'rgba(' + (LC.luminance(lk.bg) > 0.5 ? '0,0,0' : '255,255,255') + ',.07)';
+        bd.b.ghost.forEach((p) => { ctx.beginPath(); ctx.arc(p.x, p.y, r * 0.97, 0, 6.29); ctx.fill(); });
+        let left = 0; ctx.fillStyle = lk.a;
+        bd.pts.forEach((p) => {
+          const k = bd.done ? 1 : E.clamp01((now - bd.t0 - p.d) / 1000), e = 1 - Math.pow(1 - k, 3);
+          if (k < 1) left++;
+          ctx.globalAlpha = k; ctx.beginPath(); ctx.arc(p.x + (p.tx - p.x) * e, p.y + (p.ty - p.y) * e, r, 0, 6.29); ctx.fill();
+        });
+        if (!left) bd.done = true;
+        ctx.globalAlpha = 1;
+      }
+      const br = this._brush;
+      if (br && this.data.gp) br.done = true;
+      else if (br) {
+        // parity-20261207 原型 gatePaper(paperlook .lt__n):「第N章」竖排一列、字号 ≈ 96px、左偏;石印压在右侧、与第二字齐
+        const lk = this._colors(), total = br.text.length, size = Math.min(96, 470 / Math.max(total, 3)) * S, el = now - br.t0, step = size * 1.12, x = this._cx - 46 * S, y0 = 125 * S + size / 2;
+        ctx.font = '400 ' + Math.round(size) + 'px "STKaiti","Kaiti SC","KaiTi","Songti SC",serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = lk.ink;
+        br.text.forEach((ch, i) => {
+          const k = G.brushProgress(i, el, br.per, br.start, br.done);
+          if (k <= 0) return;
+          const cy = y0 + step * i;
+          ctx.save(); ctx.beginPath(); ctx.rect(x - size * 0.6, cy - size * 0.6, size * 1.2, size * 1.2 * k); ctx.clip();   // 一笔笔从上往下写出来
+          ctx.globalAlpha = 1; ctx.fillText(ch, x, cy); ctx.restore();
+        });
+        if (br.seal) {
+          const k = br.done ? 1 : E.clamp01((el - br.sealAt) / 220);
+          if (k > 0) { const sc = 1 + (1 - E.easeOutCubic(k)) * 0.35, sz = br.seal.width * sc; ctx.globalAlpha = k; ctx.drawImage(br.seal, x + size * 0.62 + 46 * S - sz / 2 + 20 * S, y0 + step * 0.9 - sz / 2, sz, sz); }
+          if (k >= 1) br.done = true;
+        } else if (G.brushProgress(total - 1, el, br.per, br.start, br.done) >= 1) br.done = true;
+        ctx.globalAlpha = 1;
+      }
+      const f = this._fog;
+      if (f && this.data.fogView) f.done = true;
+      else if (f) {
+        if (!f.done && now > f.t0) { this._fogWrite(f.i + 14); if (f.i >= f.pts.length) { f.done = true; f.clearAt = now + 500; } }
+        const k = f.clearAt ? E.clamp01((now - f.clearAt) / 1600) : 0;
+        ctx.globalAlpha = this.data.reducedMotion ? 0.5 : 1 - 0.5 * k; ctx.drawImage(f.layer, 0, 0, this._W, this._H); ctx.globalAlpha = 1;
+        if (f.clearAt && k < 1) f.done = false; else if (f.clearAt) f.done = true;
+      }
+    },
+    /** 圣诞门的雪:深处小而淡、近处大而亮;减动效时停在原地。 */
+    _drawSnow(ctx) {
+      const W = this._W, H = this._H, rm = this.data.reducedMotion;
+      ctx.fillStyle = '#FFFFFF';   /* ds-ok 雪 */
+      (this._flakes || []).forEach((p) => {
+        if (!rm) { p.y += 0.5 + p.z * 1.4; p.x += Math.sin((p.y + p.z * 99) / 60) * 0.4; if (p.y > H) { p.y = -4; p.x = Math.random() * W; } }
+        ctx.globalAlpha = 0.35 + p.z * 0.55; ctx.beginPath(); ctx.arc(p.x, p.y, 1 + p.z * 2.2, 0, 6.29); ctx.fill();
+      });
+      ctx.globalAlpha = 1;
+    },
+
+    // ---------- xfer-20261207:通关纪念卡(原型 finale.js;card.wxs 管转动)----------
+    _souvenirOn() { return !!(this.data.card && this.data.look && !this.data.look.legacy && this.data.look.style); },
+    _showSouvenir() {
+      if (this._gone || this.data.souvenirOn) return;
+      // 纪念卡一挂上,画布就从树上卸掉;先停掉画布循环,避免对着已卸的 canvas 要下一帧
+      this._stopPaint = true;
+      if (this._cv && this._raf) this._cv.cancelAnimationFrame(this._raf);
+      this._raf = 0;
+      clearTimeout(this._slowT); this._slowT = 0;
+      const c = this.data.card || {}, info = this.data.info || {};
+      // xfer-gates 原型 finale.js:正面封面 + 日期 + 结局名 + 站数;背面整条亮线 + 各章 + 最多三张照片
+      // finale-r7:属性里的 [] 会变 {},.slice 抛错 → 通关页空白
+      const arr = (v) => (Array.isArray(v) ? v : []);
+      const list = arr(c.chapters).slice(0, 8);
+      const chapters = list.map((t, i) => ({ n: G.chineseNo(i + 1), t, x: list.length <= 1 ? 50 : Math.round(8 + (84 * i) / (list.length - 1)) }));
+      const sheet = flipData.sheetFrom(c, info, this._v);
+      // souvenirOn 先落 false,节点挂上后再置 true,change:prop 才会从 -540° 起弹簧(同一次 setData 里视图层不一定收到变化)
+      this.setData({ souvenir: { cover: c.cover || '', kicker: c.kicker || '', title: info.title || '', take: c.take || '', ending: c.ending || '完成', stats: arr(c.stats).slice(0, 4), chapters, photos: arr(c.photos).slice(0, 3), no: c.no || '' }, sheet, gp: null, fogView: null, boardView: null, souvenirOn: false, quiet: true }, () => {
+        if (this._gone) return;
+        this.setData({ souvenirOn: true });
+        this._confettiUntil = 0;
+        this._tiltStart();
+        this._at(() => this.setData({ souvenirIn: true }), 60);
+        this._at(() => this.setData({ cta: true }), 600);
+        if (!this.data.reducedMotion) this._at(() => wx.vibrateShort({ type: 'medium' }), 900);   // 原型 900ms 处有提示音 + 震动;业主:不要声音,只留震动
+      });
+    },
+    _tiltStart() {
+      if (this._tiltOn || this.data.reducedMotion || typeof wx === 'undefined' || typeof wx.startDeviceMotionListening !== 'function') return;
+      this._tiltOn = true;
+      try { wx.startDeviceMotionListening({ interval: 'ui', fail: () => { this._tiltOn = false; } }); }
+      catch (e) { this._tiltOn = false; return; }
+      this._onTilt = (res) => {
+        if (this._gone || !res) return;
+        const x = Math.max(-1, Math.min(1, (Number(res.gamma) || 0) / 28));
+        const y = Math.max(-1, Math.min(1, ((Number(res.beta) || 0) - 45) / 28));
+        const next = x.toFixed(2) + ',' + y.toFixed(2);
+        if (next === this.data.tilt || Date.now() - (this._tiltAt || 0) < 50) return;
+        this._tiltAt = Date.now();
+        this.setData({ tilt: next });
+      };
+      if (typeof wx.onDeviceMotionChange === 'function') wx.onDeviceMotionChange(this._onTilt);
+    },
+    _tiltStop() {
+      const listening = this._tiltOn || this._onTilt;
+      this._tiltOn = false;
+      if (!listening || typeof wx === 'undefined') { this._onTilt = null; return; }
+      if (this._onTilt && typeof wx.offDeviceMotionChange === 'function') wx.offDeviceMotionChange(this._onTilt);
+      this._onTilt = null;
+      if (typeof wx.stopDeviceMotionListening === 'function') wx.stopDeviceMotionListening({});
+    },
+    onCardFlip() { if (!this.data.reducedMotion && typeof wx !== 'undefined' && wx.vibrateShort) wx.vibrateShort({ type: 'light' }); },
+
     // ---------- 主循环 ----------
     _loop() {
-      if (this._gone) return;
+      if (this._gone || this._stopPaint) return;
       // L02-019(业主 2026-11-24 默认 A):方块落定、没有碎片 / 冲击波 / 彩带 / 爆闪时,只剩星空闪烁 ——
       // 改成每 0.1 秒画一帧;一有新动静(点下去碎开、翻页)下一帧就回到逐帧
       if (this._idle(Date.now())) {
@@ -517,6 +775,8 @@ Component({
       this._raf = this._cv.requestAnimationFrame(() => { this._paint(Date.now()); this._loop(); });
     },
     _idle(now) {
+      if (this._v === 'knit' && this.data.mode === 'gate' && !this.data.reducedMotion) return false;   // 圣诞门:雪一直在落
+      if ((this._brush && !this._brush.done) || (this._fog && !this._fog.done) || (this._board && !this._board.done) || (this._v === 'pyramid' && this._scene.show) || this._dust) return false;
       if (this._turn || this._flash || this._shards.length || this._waves.length || this._confetti.length) return false;
       if (now < this._confettiUntil || !this._tiles.length || this._sparks.some((p) => p.g)) return false;
       return this._tiles.every((t) => !t.loose && Math.abs(t.vx) + Math.abs(t.vy) < 0.05
@@ -532,7 +792,10 @@ Component({
         this._rot = tr.from + (tr.to - tr.from) * tr.ease(p);
         if (p >= 1) { this._turn = null; this._rot = tr.to % 360; if (tr.done) tr.done(); }
       }
-      this._stars.forEach((s) => { ctx.globalAlpha = 0.18 + 0.32 * (0.5 + 0.5 * Math.sin(now / 1000 * s.s + s.p)); ctx.fillStyle = E.PAL.star; ctx.fillRect(s.x, s.y, s.r, s.r); });
+      const gate = this.data.mode === 'gate';
+      if (gate && this._v === 'knit') this._drawSnow(ctx);
+      else if (!gate || (this._v !== 'fog' && this._v !== 'brush')) this._stars.forEach((s) => { ctx.globalAlpha = 0.18 + 0.32 * (0.5 + 0.5 * Math.sin(now / 1000 * s.s + s.p)); ctx.fillStyle = E.PAL.star; ctx.fillRect(s.x, s.y, s.r, s.r); });
+      this._drawVariant(ctx, now);
       this._drawTiles(ctx, now);
       this._drawPyramid(ctx, now);
       this._drawShards(ctx);

@@ -9,7 +9,8 @@
 const reducedMotionBehavior = require('../../../../behaviors/reduced-motion.js');
 const replayMotionBehavior = require('../../behaviors/replay-motion.js');
 const motion = require('../../../../utils/motion.js');
-const { createD20Renderer } = require('../../utils/d20-renderer.js');
+const judgeHaptic = require('../../utils/judge-haptic.js');
+const { createD20Renderer, PALETTE_FIELDS, playThud } = require('../../utils/d20-renderer.js');
 
 
 /** 重掷条件:掷过、没结算、没重掷过,且幸运还有剩。回执里 luck 缺省时不猜。 */
@@ -23,6 +24,11 @@ function canReroll(receipt) {
    按住摇骰蓄力、松手掷出;难度线随点数涨,过线变绿、差一点变红;天然 20 镀金,天然 1 只是演出。
    成败永远照回执,这里只演。 */
 const HOLD_FULL_MS = 1400;
+/* 2026-12-07 kitsC(原型 dice3d.js d20Game):落定后停一拍再收口 —— 成功、或失败但没幸运可花时自动结算(原型 720ms,减少动态 120ms);
+   失败还有幸运时给「用 1 点幸运值重掷 / 接受结果」。结算仍是同一个 settle 事件,判定照旧在服务端。 */
+const SETTLE_BEAT_MS = 720;
+const SETTLE_BEAT_RM_MS = 120;
+const LAND_MS = 50;
 /** 难度条:1–20 的位置(百分比)。加值把达成值推过 20 时贴满,不出界 */
 function trackPct(n) { return Math.max(0, Math.min(100, (Number(n) - 1) / 19 * 100)); }
 /** 过线 / 差几点 —— 结果屏那一行,算法出口供单测 */
@@ -31,10 +37,60 @@ function marginText(receipt) {
   const diff = Number(receipt.total) - Number(receipt.dc);
   return diff > 0 ? '过线 ' + diff + ' 点' : diff === 0 ? '正好过线' : '差 ' + (-diff) + ' 点';   // 第十二轮 k8:点数正好等于难度读「正好过线」,不写「过线 0 点」
 }
+/** 天然 20 / 天然 1 那一行(原型 d3-nat):成败照回执,只有回执的成败与点数比较相反时才补一句「直接成功 / 直接失败」 */
 function natTag(receipt) {
   if (!receipt) return '';
-  return receipt.nat === 'CRIT' ? '天然 20' : (receipt.nat === 'FUMBLE' ? '天然 1 · 手滑了' : '');
+  const known = receipt.total != null && receipt.dc != null, over = known && Number(receipt.total) >= Number(receipt.dc);
+  if (receipt.nat === 'CRIT') return known && receipt.success && !over ? '天然 20 · 不看点数，直接成功' : '天然 20';
+  if (receipt.nat === 'FUMBLE') return known && !receipt.success && over ? '天然 1 · 手滑了，直接失败' : '天然 1 · 手滑了';
+  return '';
 }
+/** 结果屏的判定行(原型 d3-verdict):大成功 / 大失败 / 过线 n 点 / 正好过线 / 差 n 点 */
+function verdictLine(receipt) {
+  if (!receipt) return '';
+  if (receipt.nat === 'CRIT' && receipt.success) return '大成功';
+  if (receipt.nat === 'FUMBLE' && !receipt.success) return '大失败';
+  return marginText(receipt) || (receipt.success ? '过线了' : '没过线');
+}
+/* 2026-12-08 kitsB(原型 dice3d.js d20Game finish → api.ok):结算后那张收起来的卡 ——
+   眉标下面一行「D20 21」/「D20 失败」,结果行一句「检定成功，过线 9 点」/「失败了，但故事继续」。
+   成败只读回执的 success,点数只读回执的 total / dc;这里不判,只把服务端的结论写成原型那句话。 */
+function wonTag(receipt) {
+  if (!receipt || !receipt.settled || receipt.detailsHidden) return '';
+  if (!receipt.success) return 'D20 失败';
+  return receipt.total == null ? 'D20' : 'D20 ' + receipt.total;
+}
+function doneLine(receipt) {
+  if (!receipt || !receipt.settled) return '';
+  if (receipt.success) {
+    if (receipt.nat === 'CRIT') return '天然 20，大成功！';
+    const margin = marginText(receipt);
+    return margin && Number(receipt.total) >= Number(receipt.dc) ? '检定成功，' + margin : '检定成功';
+  }
+  return receipt.nat === 'FUMBLE' ? '天然 1。失败了，但故事继续' : '失败了，但故事继续';
+}
+/** 算式那一行的各项(原型 d3-line「骰面 r + 属性 b = t ≥ DC n」):回执明细里带符号的值拆成「运算符 + 绝对值」,
+ *  负的写「 − 」。只是换写法:每一项、每个数都是服务端明细里的,不在这里算。 */
+function lineRows(receipt) {
+  const rows = receipt && Array.isArray(receipt.breakdownRows) ? receipt.breakdownRows : [];
+  return rows.map((row, i) => {
+    const value = String(row.value == null ? '' : row.value);
+    const numeric = /^[+\-−]?\d/.test(value);
+    const head = row.label === '骰子' ? '骰面 ' : (i ? (/^[\-−]/.test(value) ? ' − ' : ' + ') : '') + row.label + ' ';
+    return { head, value: numeric ? value.replace(/^[+\-−]/, '') : value };
+  });
+}
+/* 原型 dice3d.css d3-shudder(.5s cubic-bezier(.3,.6,.3,1)):天然 1 落定时骰子左右哆嗦一下。不加 @keyframes,走 this.animate */
+const FLASH_MS = 225;   // 原型 gkFlash .9s 的 25% 处是峰值,之后退掉(与 utils/gk-result.js 同值)
+const SHUDDER_MS = 500;
+const SHUDDER_EASE = 'cubic-bezier(.3,.6,.3,1)';
+const SHUDDER = [
+  { offset: 0, translateX: 0, rotate: 0, ease: SHUDDER_EASE },
+  { offset: .2, translateX: -7, rotate: -2, ease: SHUDDER_EASE },
+  { offset: .45, translateX: 6, rotate: 1.6, ease: SHUDDER_EASE },
+  { offset: .7, translateX: -3, rotate: -.8, ease: SHUDDER_EASE },
+  { offset: 1, translateX: 0, rotate: 0 },
+];
 
 Component({
   behaviors: [reducedMotionBehavior, replayMotionBehavior],
@@ -42,6 +98,8 @@ Component({
     unknown: { type: Boolean, value: false },
     show: { type: Boolean, value: false },
     loading: { type: Boolean, value: false },
+    // 内嵌卡的题目(原型 .gk__t = 这一站的名字「翻过这道矮墙？」);整屏那份不画
+    title: { type: String, value: '' },
     skill: { type: String, value: '' },
     tier: { type: String, value: '' },
     mods: { type: Array, value: [] },        // 题面条件修正:[{label,value,held}]
@@ -51,16 +109,27 @@ Component({
     r5: { type: Boolean, value: false },
     allowedActions: { type: Array, value: [] },
     disabledReason: { type: String, value: '' },
+    /* 2026-12-08 kitsB:故事流里那一份(pages/play/index.wxml 的 .chfull__kit 里)给 true —— 台面据此画原型 .gk--inline 卡框;
+       页面底部那份整屏检定不给,照旧铺满。两份是同一个组件,自己分不出来,只能由挂的地方说。 */
+    inline: { type: Boolean, value: false },
   },
   data: {
     rollVisible: true,
     settleVisible: true,
     rerollVisible: false,
-    verdictText: '',
-    marginText: '',
     natTag: '',
     landed: true,       // 骰子停稳之前不读数:点数、过线与否都等它落地
     holding: false,
+    rolling: false,     // 掷出去了、回执还没到:按钮读「骰子在转…」
+    rerolling: false,   // 重掷请求在路上:旧结果先收起
+    settling: false,    // 停一拍自动结算 / 结算请求在路上:不出按钮
+    land: false,        // 落定那一拍(骰子压扁、点数在起点),下一拍放开由过渡弹回
+    verdictLine: '',
+    flash: false,       // 内嵌收卡那一下的绿圈(原型 gkFlash):挂上即亮,下一拍摘掉由过渡退
+    lineRows: [],       // 算式行的各项(lineRows)
+    won: '',            // 结算后卡里那行「D20 21」/「D20 失败」(原型 gk-won__a);没结算 = ''
+    doneLine: '',       // 结算后的那一句(原型 api.ok 的 msg)
+    cmp: ' ≥ ',
     trackFill: 0,
     trackDc: 0,
     dieError: false,
@@ -72,12 +141,18 @@ Component({
     },
     // 请求失败(没有新回执、loading 落下):放开按钮让玩家再掷;骰子自己最多转 8 秒就停
     loading: function (loading) {
-      if (loading || !this._rolling || this.data.receipt) return;
+      if (loading) return;
+      // 重掷 / 结算请求失败(回执没变):把按钮还给玩家
+      if (this.data.rerolling || (this.data.settling && !this._settleTimer)) {
+        const r = this.data.receipt;
+        if (!r || !r.settled) this.setData({ rerolling: false, settling: false });
+      }
+      if (!this._rolling || this.data.receipt) return;
       clearTimeout(this._rollReset);
-      this._rollReset = setTimeout(() => { if (!this.data.receipt && !this.data.loading) this._rolling = false; }, 300);
+      this._rollReset = setTimeout(() => { if (!this.data.receipt && !this.data.loading) { this._rolling = false; this.setData({ rolling: false }); } }, 300);
     },
     'show, tier, receipt': function (show, tier, receipt) {
-      if (!show) return;
+      if (!show) { const armed = !!this._settleTimer; this._clearSettleBeat(); if (armed) this.setData({ settling: false }); return; }
       const r = receipt || null;
       /* 重掷要重播骰子。判据是「上一次也是没结算的掷」—— 那种情况 wx:elif 分支不切换、
          骰子个数不变,节点全部复用,jc-die 与 .72s/.82s 的错峰读数一条都不播。
@@ -86,16 +161,24 @@ Component({
       if (r && !r.settled && prev && !prev.settled && r !== prev) this.replayMotion();
       const fresh = !!r && !r.settled && r !== prev && !(prev && prev.dice && r.dice && prev.dice.join() === r.dice.join() && prev.rerolled === r.rerolled);
       this._seenReceipt = r;
+      if (r !== prev) { this._clearSettleBeat(); }
       this.setData({
         rerollVisible: canReroll(r),
-        verdictText: r ? (r.success ? '过线了' : '没过线') : '',
-        marginText: marginText(r),
         natTag: natTag(r),
+        verdictLine: verdictLine(r),
+        lineRows: lineRows(r),
+        won: wonTag(r),
+        doneLine: doneLine(r),
+        cmp: r && r.total != null && r.dc != null && Number(r.total) < Number(r.dc) ? ' < ' : ' ≥ ',
         trackFill: r ? trackPct(r.total) : 0,
         trackDc: r ? trackPct(r.dc) : 0,
       });
+      if (r !== prev && (this.data.rolling || this.data.rerolling || this.data.settling)) this.setData({ rolling: false, rerolling: false, settling: false });
+      // 结算回执刚到(原型 api.ok 的 ditherWave):卡框外亮一圈判定圈。重进页面看到的旧结算不亮;整屏那份没有卡框,台面自己不画
+      if (r && r.settled && prev && !prev.settled) { judgeHaptic.ok(this); this._ring(); this._flash(); }   // 原型 finish():成败都是 api.ok 的 [15,40,25]
       if (r && (r.settled || r.detailsHidden)) { this._destroyDie(); this.setData({ landed: true }); return; }   // 画布随 wx:if 卸掉,渲染器跟着停
       this._syncDie(r, fresh);
+      this._armSettleBeat();
     },
   },
   lifetimes: {
@@ -103,6 +186,9 @@ Component({
     detached() {
       this._dieMounted = false;
       clearTimeout(this._rollReset); this._rollReset = null;
+      clearTimeout(this._landTimer); this._landTimer = null;
+      clearTimeout(this._settleTimer); this._settleTimer = null;
+      clearTimeout(this._flashTimer); this._flashTimer = null;
       this._stopHold(); this._destroyDie();
     },
   },
@@ -113,6 +199,29 @@ Component({
     onRecover() { if (!this.data.loading) this.triggerEvent('action', { action: 'recover' }); },
     _canReroll: canReroll,     // 纯算法出口,供单测
     _marginText: marginText,
+    _wonTag: wonTag,
+    _lineRows: lineRows,
+    _doneLine: doneLine,
+    _ring() {
+      const stage = typeof this.selectComponent === 'function' ? this.selectComponent('#cy-play-stage') : null;
+      if (stage && typeof stage.ring === 'function') stage.ring(false);
+    },
+    /** 内嵌收卡:整张卡外闪一圈绿(原型 gkFlash .9s,25% 处到峰值);减少动态不闪 */
+    _flash() {
+      if (!this.data.inline || this.data.reducedMotion) return;
+      this.setData({ flash: true });
+      clearTimeout(this._flashTimer);
+      this._flashTimer = setTimeout(() => { this._flashTimer = null; this.setData({ flash: false }); }, FLASH_MS);
+    },
+    /** 天然 1:骰子哆嗦一下(原型 .d3-stage.is-fumble .d3-cv);播完把内联样式清掉,不挡下一次落定的压扁回弹 */
+    _shudder() {
+      if (typeof this.animate !== 'function') return;
+      try {
+        this.animate('#jcCanvas', SHUDDER, SHUDDER_MS, () => {
+          if (typeof this.clearAnimation === 'function') this.clearAnimation('#jcCanvas', () => {});
+        });
+      } catch (error) { /* 动不了就不动:只是演出 */ }
+    },
     _trackPct: trackPct,
 
     /* ---------- 三维骰子 ---------- */
@@ -125,7 +234,7 @@ Component({
       this._destroyDie();
       const version = this._dieVersion;
       wx.nextTick(() => {
-        this.createSelectorQuery().select('#jcCanvas').fields({ node: true, size: true }).exec((res) => {
+        this.createSelectorQuery().select('#jcCanvas').fields({ node: true, size: true, computedStyle: PALETTE_FIELDS }).exec((res) => {
           if (version !== this._dieVersion) return;
           const item = res && res[0];
           if (!item || !item.node || !item.width || !item.height) { this.setData({ dieError: true, landed: true }); return; }
@@ -133,6 +242,7 @@ Component({
             const info = wx.getWindowInfo ? wx.getWindowInfo() : wx.getSystemInfoSync();
             this._die = createD20Renderer(item.node, item.width, item.height, count, info.pixelRatio, () => this._onLanded(), () => this.setData({ dieError: true, landed: true }));
             this._dieN = count;
+            if (this._die.setPalette) this._die.setPalette(item);
             if (r && r.dice && r.dice.length === count) { this._die.settle(r.dice, r.kept, true); this._die.setGold(r.nat === 'CRIT'); }
           } catch (error) { this.setData({ dieError: true, landed: true }); }
         });
@@ -152,8 +262,40 @@ Component({
     _onLanded() {
       const r = this.data.receipt;
       if (this._die && r) this._die.setGold(r.nat === 'CRIT');
-      if (!this.data.landed && r) motion.haptic({ reducedMotion: this.data.reducedMotion, type: r.success ? 'medium' : 'heavy' });
+      const fresh = !this.data.landed && r;
+      // 落地不震(原型震在掷出去那一下);只有「没过线、还能花幸运值重掷」时一下重的(原型 dice3d.js:340 vibrate(40))
+      if (fresh && !r.success && canReroll(r)) motion.haptic({ reducedMotion: this.data.reducedMotion, type: 'heavy' });
       this.setData({ landed: true });
+      if (fresh && !this.data.reducedMotion) {
+        if (r.nat === 'FUMBLE') this._shudder();   // 原型:哆嗦的关键帧盖住压扁回弹,天然 1 只哆嗦
+        else if (!playThud(this, '#jcCanvas')) {
+          // 原型 thud:弹簧(k 300 / c 11)由 d20-renderer 采样成 this.animate 关键帧;老基础库没有 this.animate 才走这条 ——
+          // 先摆到起点,下一拍放开,由 wxss 的 transform 过渡弹回
+          this.setData({ land: true });
+          clearTimeout(this._landTimer);
+          this._landTimer = setTimeout(() => { this._landTimer = null; this.setData({ land: false }); }, LAND_MS);
+        }
+      }
+      this._armSettleBeat();
+    },
+    /** 落定后停一拍自动结算:还没结算、不在等判、没得重掷、允许结算时才排;重进页面的旧回执同样适用(那一下本来就该结算) */
+    _armSettleBeat() {
+      const r = this.data.receipt;
+      if (this._settleTimer || !r || r.settled || r.pending || r.detailsHidden || !this.data.landed || this.data.rerollVisible
+        || !this.data.settleVisible || this.data.unknown || this.data.rerolling) return;
+      if (!this.data.settling) this.setData({ settling: true });
+      this._settleTimer = setTimeout(() => {
+        this._settleTimer = null;
+        const before = this.data.receipt;
+        this._settleSent = false;
+        this.onSettle();
+        // 没发出去(加载中 / 权限变了):把「接受结果」还给玩家
+        if (!this.data.loading && this.data.receipt === before && !this._settleSent) this.setData({ settling: false });
+        this._settleSent = false;
+      }, this.data.reducedMotion ? SETTLE_BEAT_RM_MS : SETTLE_BEAT_MS);
+    },
+    _clearSettleBeat() {
+      if (this._settleTimer) { clearTimeout(this._settleTimer); this._settleTimer = null; }
     },
 
     /* ---------- 按住摇骰 ---------- */
@@ -161,6 +303,7 @@ Component({
     onHoldStart() {
       if (!this._canRoll()) return;
       this._holdAt = Date.now();
+      motion.haptic({ reducedMotion: this.data.reducedMotion, type: 'light' });   // 原型 pointerdown vibrate(8):按下去就有一下轻的
       // L02-165: 蓄力条由 holding 上的 CSS 过渡画(wxss .jc__charge.is-on,1.4s 线性),按住期间不再每 60ms 发一次
       this.setData({ holding: true });
       this._holdTimer = setInterval(() => {
@@ -186,6 +329,7 @@ Component({
     _throw() {
       if (!this._canRoll()) return;
       this._rolling = true;
+      this.setData({ rolling: true });
       if (this._die) this._die.roll(this.data.reducedMotion);
       motion.haptic({ reducedMotion: this.data.reducedMotion, type: 'medium' });
       this.triggerEvent('action', { action: 'roll' });
@@ -193,6 +337,7 @@ Component({
     onReroll() {
       if (this.data.unknown || this.data.loading || !this.data.rerollVisible) return;
       this._rolling = true;
+      this.setData({ rerolling: true });
       if (this._die) this._die.roll(this.data.reducedMotion);
       motion.haptic({ reducedMotion: this.data.reducedMotion, type: 'medium' });
       this.triggerEvent('action', { action: 'reroll' });
@@ -200,7 +345,8 @@ Component({
     onSettle() {
       if (this.data.unknown || this.data.loading || !this.data.receipt || this.data.receipt.settled || this.data.receipt.pending) return;
       if (this.data.r5 && !this.data.allowedActions.includes('SUBMIT_CHECK')) return;
-      motion.haptic({ reducedMotion: this.data.reducedMotion, type: 'medium' });
+      this._settleSent = true;   // 接受结果这一下不震:触感在结算回执落下时(原型 finish → api.ok)
+      this.setData({ settling: true });
       this.triggerEvent('action', { action: 'settle' });
     },
     onClose() { this.triggerEvent('close'); },

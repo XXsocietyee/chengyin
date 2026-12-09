@@ -1,0 +1,156 @@
+/* utils/wxs/press.wxs —— 按下的液体弹簧(xfer-20261207 POP 车道,逐行照原型 web/src/world/spring.js)
+ *
+ * 原型:「No keyframes. F = −kx − cv」。按下时控件被挤扁(横竖两根不同的弹簧,所以像一滴水那样晃),
+ * 松手弹回、略冲过原尺寸再落定。手指压着时控件跟着手指越过自身尺寸,然后回位。
+ * 只写单独的 `scale` 属性(不碰 transform),与控件原有的位移 / 缩放叠加,和原型 el.style.scale 一样。
+ *
+ * 两种挂法(都在视图层,不经 setData):
+ *   1. 直接挂在控件上:bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}"
+ *   2. 整页委托(原型就是 document 上一个 pointerdown):挂在页面根节点上,再给根节点
+ *      data-press-sel="<选择器组>",按下点落在哪个匹配控件里就弹哪个(多个重叠取面积最小 = 最里层)。
+ * 根节点 / 控件上 data-press-rm="{{reducedMotion}}" 为真时不弹(减少动态效果)。
+ * 根节点带 data-press-origin 时,把按下控件的矩形交给页面 onPressOrigin(弹层从这里长出来,原型 LAST_PRESS)。
+ *
+ * ⚠️ 物理一段(step / pressTarget / BIG)由 tests/unit/press-wxs-spring.test.js 与原型公式逐值比对。 */
+
+var DT = 1 / 240;          /* 原型 springStep:固定 1/240 s 子步,60fps 与 15fps 下用时一样 */
+var MAX_STEPS = 24;
+var REST = 0.0015;
+var BIG = 200;             /* 原型 el.offsetWidth > 200:宽控件只轻轻压 */
+var PRESS_K = 520, PRESS_C = 30, RELEASE_K = 300, RELEASE_C = 11;
+
+/* 委托预设:data-press-sel="play" = 游玩页上所有可点的控件(原型 LIQ_PRESS 的对应物:按钮 / 选项 / 药丸 / 页签 / 行 / 关闭钮)。
+ * 由 pages/play/*.wxml 里带 bindtap/catchtap 的节点首个类名收集,去掉遮罩与整张卡面。新增控件加到这里即可;
+ * 不在名单里的控件照常可点,只是没有弹簧。 */
+var PRESETS = {
+  play: '.board__retry, .ccard__play, .chfull__album, .chfull__audio, .chfull__choice-o, .chfull__game-cue, .chfull__kit, .chfull__kitcard, .chfull__opt, .chfull__tasks, .chfull__thought-e, .chfull__vrow, .chfull__who, .chpick__row, .clue-drawer__bag, .clue-drawer__close, .corridor-cue, .cstart__go, .cstart__id, .drow, .dsw, .ending__close, .fd-ritual__btn, .fd-ritual__close, .finish-journal-entry, .finsheet__cta, .finsheet__map-error, .finsheet__retry-act, .finsheet__settle, .flow-legtoggle, .flow-pill, .fx-card3d, .fx-hero__back, .fx-lhd__more, .fx-msg__op, .fx-npc__back, .fx-npc__send, .fx-shop__nav, .fx-story__act, .fx-story__aud, .fx-story__back, .fx-story__compass, .fx-tile, .fx-tile__visit, .gmod__choice, .gmod__reconcile, .gmod__retry, .gmod__task-capture, .gmod__task-submit, .gp2__audio, .gp2__back, .gp2__clue-pill, .gp2__cta, .gp2__ctl-a, .gp2__ctl-b, .gp2__ctl-ref, .gp2__neterr-r, .gp2__opt, .gp2__opt-audio, .gp2__photo, .gp2__qaudio, .jkv, .ks__m, .ks__x, .lk-btn, .navtop__x, .newos__revoke, .phl__charge-cancel, .phl__orb, .play-back, .pov__x, .pref-inherit__again, .pref-inherit__use, .pref-option, .preview-back, .psheet__x, .pv-ending__chip, .pv-ending__go, .radar__fold, .rdrop__go, .rdrop__next, .rolecard__cta, .rolecard__retry, .sc-dispute, .sheet-kit, .sheet-nav, .sheet-note-action, .sheet-x, .sheet__x, .st-greet__go, .st-greet__x, .st-intro__ghost, .st-intro__go, .story-map__back, .story-map__go, .tb-button, .tb-close, .tb-item, .tb-pill, .tb-round-action, .tb-row, .team-consent__row, .team-rail__i, .theme-bag-entry, .theme-challenge-entry, .voucher__back, .voucher__cta, .woo__coupon, .xd__arrow',
+};
+
+function now() { return getDate().getTime(); }
+
+/* 一帧推进 n 个子步;横向 k、c,纵向 0.82k、0.9c(原型 springStep) */
+function step(s, n) {
+  for (var i = 0; i < n; i++) {
+    var ax = -s.k * (s.x - s.tx) - s.c * s.vx;
+    var ay = -s.k * 0.82 * (s.y - s.ty) - s.c * 0.9 * s.vy;
+    s.vx += ax * DT; s.vy += ay * DT; s.x += s.vx * DT; s.y += s.vy * DT;
+  }
+  return s;
+}
+
+function steps(elapsedMs) {
+  var n = Math.round(((elapsedMs || 16) / 1000) / DT);
+  if (n < 1) n = 1;
+  if (n > MAX_STEPS) n = MAX_STEPS;
+  return n;
+}
+
+function atRest(s) { return Math.abs(s.x - s.tx) + Math.abs(s.y - s.ty) + Math.abs(s.vx) + Math.abs(s.vy) < REST; }
+
+/* 按下的目标形状:宽控件 .975 × .96,其余 .93 × .9 */
+function pressTarget(width) { return width > BIG ? { tx: 0.975, ty: 0.96 } : { tx: 0.93, ty: 0.9 }; }
+
+function rectOf(inst) {
+  if (inst && typeof inst.getBoundingClientRect === 'function') return inst.getBoundingClientRect();
+  return null;
+}
+
+function truthy(v) { return v === true || v === 'true' || v === 1 || v === '1'; }
+
+function paint(inst, s) {
+  inst.setStyle({ scale: s.x.toFixed(4) + ' ' + s.y.toFixed(4) });
+}
+
+function tick(inst) {
+  var s = inst.getState().spr;
+  if (!s || !s.live) return;
+  var t = now();
+  step(s, steps(t - s.t));
+  s.t = t;
+  if (atRest(s)) {
+    s.live = false;
+    s.x = s.tx; s.y = s.ty; s.vx = 0; s.vy = 0;
+    inst.setStyle({ scale: s.tx === 1 && s.ty === 1 ? '' : s.tx + ' ' + s.ty });
+    return;
+  }
+  paint(inst, s);
+  inst.requestAnimationFrame(function () { tick(inst); });
+}
+
+function springTo(inst, tx, ty, k, c) {
+  var st = inst.getState();
+  var s = st.spr;
+  if (!s) { s = { x: 1, y: 1, vx: 0, vy: 0, live: false, t: 0 }; st.spr = s; }
+  s.tx = tx; s.ty = ty; s.k = k; s.c = c;
+  if (!s.live) { s.live = true; s.t = now(); inst.requestAnimationFrame(function () { tick(inst); }); }
+}
+
+/* 委托模式:在选择器组里找按下点所在、面积最小的那个控件 */
+function hit(owner, sel, x, y) {
+  if (!sel || typeof owner.selectAllComponents !== 'function') return null;
+  var list = owner.selectAllComponents(sel) || [];
+  var best = null, bestA = 0;
+  for (var i = 0; i < list.length; i++) {
+    var r = rectOf(list[i]);
+    if (!r || !(r.width > 0) || x < r.left || x > r.right || y < r.top || y > r.bottom) continue;
+    var a = r.width * r.height;
+    if (!best || a < bestA) { best = { inst: list[i], rect: r }; bestA = a; }
+  }
+  return best;
+}
+
+function point(e) {
+  var t = (e.touches && e.touches[0]) || (e.changedTouches && e.changedTouches[0]);
+  return t ? { x: t.clientX, y: t.clientY } : null;
+}
+
+function down(e, owner) {
+  var host = e.instance;
+  if (!host) return;
+  var ds = host.getDataset() || {};
+  var target = null;
+  if (ds.pressSel) {
+    var p = point(e);
+    if (!p) return;
+    target = hit(owner, PRESETS[ds.pressSel] || ds.pressSel, p.x, p.y);
+  } else {
+    target = { inst: host, rect: rectOf(host) };
+  }
+  if (!target) return;
+  var tds = target.inst.getDataset() || {};
+  if (truthy(tds.pressOff)) return;
+  var r = target.rect;
+  if (truthy(ds.pressOrigin) && r && owner && typeof owner.callMethod === 'function') {
+    owner.callMethod('onPressOrigin', { left: r.left, top: r.top, width: r.width, height: r.height });
+  }
+  if (truthy(ds.pressRm) || truthy(tds.pressRm) || ('' + ds.pressLook).indexOf('look-press--plain') >= 0) return;
+  var hs = host.getState();
+  if (hs.pressed && hs.pressed !== target.inst) release(hs);
+  hs.pressed = target.inst;
+  var pt = pressTarget(r ? r.width : 0);
+  springTo(target.inst, pt.tx, pt.ty, PRESS_K, PRESS_C);
+}
+
+function release(hs) {
+  var inst = hs.pressed;
+  hs.pressed = null;
+  if (!inst) return;
+  var s = inst.getState().spr;
+  if (s && s.tx !== 1) springTo(inst, 1, 1, RELEASE_K, RELEASE_C);
+}
+
+function up(e) {
+  var host = e.instance;
+  if (!host) return;
+  release(host.getState());
+}
+
+module.exports = {
+  down: down,
+  up: up,
+  step: step,
+  steps: steps,
+  atRest: atRest,
+  pressTarget: pressTarget,
+  K: { PRESS_K: PRESS_K, PRESS_C: PRESS_C, RELEASE_K: RELEASE_K, RELEASE_C: RELEASE_C, DT: DT, REST: REST, BIG: BIG },
+};

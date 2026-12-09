@@ -70,6 +70,9 @@
     <select id="selectAccessibleById" resultMap="RouteSession">
         select <include refid="sessionColumns"/> from topic_route_session where id=#{id} and member_id=#{memberId} limit 1
     </select>
+    <select id="selectById" resultMap="RouteSession">
+        select <include refid="sessionColumns"/> from topic_route_session where id=#{id} limit 1
+    </select>
     <select id="selectByOwners" resultMap="RouteSession">
         select <include refid="sessionColumns"/> from topic_route_session
         where id in (select max(id) from topic_route_session group by activity_id,topic_id,member_id)

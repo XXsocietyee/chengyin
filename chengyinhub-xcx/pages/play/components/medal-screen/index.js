@@ -3,8 +3,8 @@
 const POSE = [{ y: 0, s: 1, b: 1, o: 1 }, { y: -18, s: 0.86, b: 0.6, o: 1 }, { y: -32, s: 0.74, b: 0.4, o: 1 }, { y: -42, s: 0.66, b: 0.3, o: 1 }, { y: -42, s: 0.66, b: 0.3, o: 0 }];
 const SPARKS = [[60, 160, 14, 0], [310, 180, 20, 0.6], [80, 300, 10, 1.1], [300, 300, 12, 0.3], [200, 110, 16, 0.9], [130, 240, 8, 1.5]];
 
-function poseStyle(depth, dx, n, still) {
-  if (depth === 0) return 'z-index:' + (n + 1) + ';transform:translate(' + dx + 'px,0) rotate(' + (dx * 0.05).toFixed(2) + 'deg);' + (still ? 'transition:none;' : '');
+function poseStyle(depth, n) {
+  if (depth === 0) return 'z-index:' + (n + 1) + ';transform:translate(0,0) rotate(0deg);';
   const p = POSE[Math.min(depth, POSE.length - 1)];
   return 'z-index:' + (n - depth) + ';opacity:' + p.o + ';filter:brightness(' + p.b + ');transform:translate(0,' + p.y + 'px) scale(' + p.s + ');';
 }
@@ -43,7 +43,7 @@ Component({
       this._clearMotion();
       if (!show) { this.setData({ on: false }); return; }
       this._order = (list || []).map((_, i) => i);
-      this._paint(0, false);
+      this._paint();
       this.setData({
         on: false, dropped: !!this.data.reducedMotion, shown: [],
         sparks: SPARKS.map((s) => 'left:' + (s[0] / 390 * 100).toFixed(1) + '%;top:' + (s[1] * 750 / 390).toFixed(0) + 'rpx;width:' + (s[2] * 750 / 390).toFixed(0) + 'rpx;height:' + (s[2] * 750 / 390).toFixed(0) + 'rpx;animation-delay:' + s[3] + 's;'),
@@ -60,20 +60,25 @@ Component({
     _clearMotion() {
       clearTimeout(this._onTimer); this._onTimer = 0;
       clearTimeout(this._dropTimer); this._dropTimer = 0;
-      clearTimeout(this._endTimer); this._endTimer = 0;
       clearInterval(this._countTimer); this._countTimer = 0;
     },
-    _paint(dx, still) {
+    _paint() {
       const order = this._order || [];
       const poses = [];
-      order.forEach((idx, depth) => { poses[idx] = poseStyle(depth, depth === 0 ? dx : 0, order.length, still); });
+      order.forEach((idx, depth) => { poses[idx] = poseStyle(depth, order.length); });
       this.setData({ order: order.slice(), poses });
     },
     _next() {
       const order = this._order || [];
-      if (order.length < 2) return this._paint(0, false);
+      if (order.length < 2) return this._paint();
       order.push(order.shift());
-      this._paint(0, false);
+      this._paint();
+    },
+    _prev() {
+      const order = this._order || [];
+      if (order.length < 2) return;
+      order.unshift(order.pop());
+      this._paint();
     },
     _countUp() {
       clearInterval(this._countTimer);
@@ -88,7 +93,6 @@ Component({
       }, 40);
     },
     onTap() {
-      if (this._moved) return;
       if (!this.data.on) { this._settle(); return; }   // 勋章还在落 / 字还没出:点一下直接落定,不切下一枚
       this._next();
     },
@@ -97,23 +101,9 @@ Component({
       clearTimeout(this._onTimer); clearTimeout(this._dropTimer); clearInterval(this._countTimer);
       this.setData({ dropped: true, on: true, shown: (this.data.stats || []).map((s) => String(s.v)) });
     },
-    onStart(e) { const t = e.touches && e.touches[0]; this._x0 = t ? t.clientX : 0; this._dx = 0; this._moved = false; },
-    onMove(e) {
-      const t = e.touches && e.touches[0];
-      if (!t || (this._order || []).length < 2) return;
-      this._dx = t.clientX - this._x0;
-      if (Math.abs(this._dx) > 6) this._moved = true;
-      const now = Date.now();
-      if (this._at && now - this._at < 16) return;
-      this._at = now;
-      this._paint(this._dx, true);
-    },
-    onEnd() {
-      if (!this._moved) return;
-      if (Math.abs(this._dx || 0) > 50) this._next(); else this._paint(0, false);
-      clearTimeout(this._endTimer);
-      this._endTimer = setTimeout(() => { this._endTimer = 0; if (!this._gone) this._moved = false; }, 50);
-    },
+    /* 2026-12-07 业主规则「按钮,不要滑动」:勋章堆不再左右拖,两侧 上一枚 / 下一枚 两颗按钮 */
+    onPrev() { if (!this.data.on) { this._settle(); return; } this._prev(); },
+    onNext() { if (!this.data.on) { this._settle(); return; } this._next(); },
     onClose() { this.triggerEvent('close'); },
     onPrimary() { this.triggerEvent('primary'); },
     onSecondary() { this.triggerEvent('secondary'); },

@@ -14,7 +14,7 @@ function host(options={}) {
     startCompass(arg){starts.push(arg);if(options.syncSuccessThenFail){arg.success();arg.fail();}else if(options.syncSuccessThenThrow){arg.success();throw Error('busy');}else if(options.syncFail)arg.fail();else if(options.startThrow)throw Error('start');else if(!options.asyncStart)arg.success();},
   };
   if(options.missingStart)delete wx.startCompass;if(options.missingListen)delete wx.onCompassChange;if(options.missingOff)delete wx.offCompassChange;if(options.missingStop)delete wx.stopCompass;
-  function load(file){let definition;vm.runInNewContext(fs.readFileSync(path.join(ROOT,file+'.js'),'utf8'),{Component:x=>definition=x,require:name=>name.endsWith('/sensor-contract.js')?require('../../pages/play/utils/sensor-contract.js'):name.endsWith('/toast.js')?title=>toasts.push(title):{haptic(){},readReducedMotion:()=>false},wx,Date:{now:()=>now},Math,Number,setTimeout:(fn,ms)=>timer(fn,ms,false),clearTimeout:x=>tasks.delete(x),setInterval:(fn,ms)=>timer(fn,ms,true),clearInterval:x=>tasks.delete(x)},{filename:file});return definition;}
+  function load(file){let definition;vm.runInNewContext(fs.readFileSync(path.join(ROOT,file+'.js'),'utf8'),{Component:x=>definition=x,require:name=>name.endsWith('/sensor-contract.js')?require('../../pages/play/utils/sensor-contract.js'):name.endsWith('/toast.js')?title=>toasts.push(title):name.endsWith('/gk-result.js')?{ok(){},bad(){},reset(){},clearTimers(){}}/* 2026-12-08 kitsB: 原型 gameApi.ok —— 罗盘 done 后出结果行(utils/gk-result.js),这里只测传感器,给空壳 */:{haptic() {}, ok() {}, bad() {} /* kitsB 1208:判对 / 判错触感收进 utils/judge-haptic.js */,readReducedMotion:()=>false},wx,Date:{now:()=>now},Math,Number,setTimeout:(fn,ms)=>timer(fn,ms,false),clearTimeout:x=>tasks.delete(x),setInterval:(fn,ms)=>timer(fn,ms,true),clearInterval:x=>tasks.delete(x)},{filename:file});return definition;}
   const def=load(FILE),stageDef=load('pages/playkit/components/play-stage/index');
   function instance(d,props){const data={};for(const [key,value]of Object.entries(d.properties))data[key]=value.value;Object.assign(data,JSON.parse(JSON.stringify(d.data)),props);return Object.assign({data,setData(p,cb){Object.assign(data,p);if(cb)cb();}},d.methods);}
   const kit=instance(def,{show:true,target:0,holdSeconds:1,...options.props});
@@ -40,7 +40,7 @@ for(const direction of [null,false,true,'', '0',[],{},NaN,Infinity,undefined])te
   const h=host();h.kit.onStart();h.sample(direction);h.tick(3000);assert.equal(h.kit.data.hasHeading,false);assert.equal(results(h).length,0);assert.equal(h.handlers.size,0);assert.equal(h.tasks.size,0);
 });
 test('no sample shows no fake zero degrees, first sample timeout enables retry',()=>{
-  const h=host();h.kit.onStart();assert.equal(h.kit.data.hasHeading,false);assert.match(fs.readFileSync(path.join(ROOT,FILE+'.wxml'),'utf8'),/wx:if="{{phase === 'run' && hasHeading/);h.tick(3000);assert.notEqual(h.kit.data.phase,'run');assert.equal(h.handlers.size,0);h.kit.onStart();h.continuous();assert.equal(h.events.filter(e=>e.name==='submit').length,1);
+  const h=host();h.kit.onStart();assert.equal(h.kit.data.hasHeading,false);assert.match(fs.readFileSync(path.join(ROOT,FILE+'.wxml'),'utf8'),/wx:elif="{{\(hasHeading \|\| manual\) && !done}}"/ /* r7:读不到方向时手动盘面另走 manual,hasHeading 仍只指真读数 */);h.tick(3000);assert.notEqual(h.kit.data.phase,'run');assert.equal(h.handlers.size,0);h.kit.onStart();h.continuous();assert.equal(h.events.filter(e=>e.name==='submit').length,1);
 });
 test('single direction sample cannot complete a hold, and stale _finish cannot bypass sampling',()=>{
   const h=host();h.kit.onStart();h.sample(0);h.tick(1000);assert.equal(results(h).length,0);assert.equal(h.kit.data.hasHeading,false);assert.equal(h.handlers.size,0);h.kit._finish();assert.equal(results(h).length,0);
@@ -62,8 +62,9 @@ test('unknown/numeric accuracy is not invented as precision; low enums remain wa
 test('finished submission ignores late start failures and watchdog callbacks',()=>{
   const h=host();h.kit.onStart();const fail=h.starts[0].fail,timers=h.history.map(t=>t.fn);h.continuous();const before=JSON.stringify(h.kit.data);fail();for(const fn of timers)fn();assert.equal(JSON.stringify(h.kit.data),before);assert.equal(h.toasts.length,0);assert.equal(h.events.filter(e=>e.name==='submit').length,1);
 });
+// 2026-12-07 业主:与 HTML 原型一致(kitsC):原型没有保持进度环,holdPct 随之去掉
 test('finite extreme headings and targets remain finite for all presentation numbers',()=>{
-  const h=host({props:{target:-1e308}});h.kit.onStart();h.sample(1e308);h.tick(100);for(const key of ['heading','needleDeg','roseDeg','holdPct'])assert.ok(Number.isFinite(h.kit.data[key]),key);assert.equal(results(h).length,0);
+  const h=host({props:{target:-1e308}});h.kit.onStart();h.sample(1e308);h.tick(100);for(const key of ['heading','needleDeg','roseDeg'])assert.ok(Number.isFinite(h.kit.data[key]),key);assert.equal(results(h).length,0);
 });
 test('authoritative done readback stops a live run without another submission',()=>{
   const h=host();h.kit.onStart();h.sample(0);h.kit.data.done=true;h.def.observers.done.call(h.kit,true);h.tick(5000);h.kit.onStart();assert.equal(h.handlers.size,0);assert.equal(h.tasks.size,0);assert.equal(results(h).length,0);assert.equal(h.starts.length,1);

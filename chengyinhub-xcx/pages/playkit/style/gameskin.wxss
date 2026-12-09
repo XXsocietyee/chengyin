@@ -1,0 +1,59 @@
+/* style/gameskin.wxss —— 玩法卡的皮肤 token + 种类角标(2026-12-07 原型 → 正式,原型 web/src/world/gameskin.css / gameskin.js)。
+ *
+ * 只搬两样(差异报告 gap_games.md「Port the tokens and badge only」):
+ *   ① token:原型按 外观 × 配色 逐格写死 hex;这里改为从外观变量 --lk-* 派生(外观换色由 looks 通道改 look-tokens.wxss,
+ *      这里自动跟着走),没有外观(编辑页试玩 / 老主题)时落回台面皮肤 --bg / --ink / --soft / --accent。
+ *   ② 角标:六类(问答 / 推理 / 玩一玩 / 挑战 / 运气 / 扫码)一枚圆形小标,图形是原型同一组 24×24 SVG,用 mask 着色;
+ *      通过(判定 win 或「轻点继续」)后整枚填上高亮色(原型 .gk:has(.gres.ok)>.gk__ic)。
+ * 只由 cy-play-stage 引入(台面根 .st 上挂 token,玩法组件经 CSS 变量继承读得到)。没有新 @keyframes,过渡只走 background / color。
+ * 对比:角标图形是非文字元素,高亮色 --lk-a 压在控件底 --lk-ctl 上,外观目录里各配色 ≥ 3:1;填满态反过来是 --lk-bg 压 --lk-a。
+ */
+.gk-skin {
+  --gk-card: var(--lk-card, var(--soft));
+  --gk-tile: var(--lk-ctl, var(--soft));
+  --gk-hi: var(--lk-a, var(--accent));
+  --gk-on: var(--lk-bg, var(--bg));
+  --gk-ink: var(--lk-ink, var(--ink));
+  --gk-mute: var(--lk-mute, var(--sub));
+  --gk-yes: rgba(48, 209, 88, .26);   /* ds-ok 原型 --gk-yes(星尘) */
+  --gk-no: rgba(255, 69, 58, .26);    /* ds-ok 原型 --gk-no(星尘) */
+  --gk-r: var(--lk-r, 52rpx);         /* ds-ok 原型 --gk-r 26px */
+}
+.gk-badge {
+  flex: none;
+  width: 44rpx;
+  height: 44rpx;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--gk-tile);
+  transition: background .35s ease;
+}
+.gk-badge__i {
+  width: 24rpx;
+  height: 24rpx;
+  background: var(--gk-hi);
+  -webkit-mask-size: contain; mask-size: contain;
+  -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat;
+  -webkit-mask-position: center; mask-position: center;
+  transition: background .35s ease;
+}
+.gk-badge--done { background: var(--gk-hi); }
+.gk-badge--done .gk-badge__i { background: var(--gk-on); }
+.gk-badge.pk--reduced, .gk-badge.pk--reduced .gk-badge__i { transition: none; }
+.gk-badge--qa .gk-badge__i { -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M4 4h16a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-8l-5 4v-4H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z'/%3E%3C/svg%3E"); }
+.gk-badge--reason .gk-badge__i { -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='5' cy='6' r='3'/%3E%3Ccircle cx='19' cy='6' r='3'/%3E%3Ccircle cx='12' cy='19' r='3'/%3E%3Cpath d='M6 7l6 11 6-11' fill='none' stroke='%23000' stroke-width='2.2'/%3E%3C/svg%3E"); }
+.gk-badge--play .gk-badge__i { -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect x='2' y='2' width='9' height='9' rx='2.5'/%3E%3Crect x='13' y='2' width='9' height='9' rx='2.5' opacity='.45'/%3E%3Crect x='2' y='13' width='9' height='9' rx='2.5' opacity='.45'/%3E%3Crect x='13' y='13' width='9' height='9' rx='2.5'/%3E%3C/svg%3E"); }
+.gk-badge--challenge .gk-badge__i { -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M13.5 1L4 14h7l-1.5 9L20 10h-7z'/%3E%3C/svg%3E"); }
+.gk-badge--luck .gk-badge__i { -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill-rule='evenodd' d='M5 2h14a3 3 0 0 1 3 3v14a3 3 0 0 1-3 3H5a3 3 0 0 1-3-3V5a3 3 0 0 1 3-3zm2.5 3.5a2 2 0 1 0 0 4 2 2 0 0 0 0-4zm9 9a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM12 10a2 2 0 1 0 0 4 2 2 0 0 0 0-4z'/%3E%3C/svg%3E"); }
+.gk-badge--scan .gk-badge__i { -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M2 2h7v3H5v4H2zM15 2h7v7h-3V5h-4zM2 15h3v4h4v3H2zM19 15h3v7h-7v-3h4z'/%3E%3Crect x='8' y='8' width='8' height='8' rx='1.5'/%3E%3C/svg%3E"); }
+/* 按压(2026-12-08 原型 web/src/world/spring.js):按下 = 挤扁(x / y 两根弹簧,k 520 c 30,约 0.14s 到位),松开 = 弹回并略过头再落定(k 300 c 11)。
+ * 小程序的按压只有 hover-class,用两段 transition 表达同一条曲线;各玩法:
+ *   .x { transition: transform var(--liq-out); }   .x--press { transform: scale(.93, .9); transition: transform var(--liq-in); }   宽于 200px 的控件用 scale(.975, .96)
+ * 变量挂在台面根,能穿进各玩法组件。减弱动态:时长归零(原型 reduceMotion() 时不挤)。 */
+.gk-skin {
+  --liq-in: .14s cubic-bezier(.25, .7, .35, 1);
+  --liq-out: .52s cubic-bezier(.3, 2.1, .45, 1);
+}
+.gk-skin.pk--reduced { --liq-in: 0s linear; --liq-out: 0s linear; }

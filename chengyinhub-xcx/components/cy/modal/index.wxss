@@ -252,3 +252,43 @@
    接替的这层遮罩直接是暗的、不淡入 —— 一关一开时页面不会暗 → 亮 → 暗闪一下。 */
 .mo--keep-mask .mo__mask { opacity: 1 !important; }
 .mo.mo--handoff-in .mo__mask { animation: none; }
+
+/* ═══ 高度跟内容走(业主 2026-12-05)· utils/wxs/fit.wxs ═══
+ * 居中卡片从中心张合:布局高度一步到位,视图层弹簧把卡片整体上移半个差值(下沿就位),
+ * 再把上沿组(背景壳 / ✕ / 标题 / 正文,模板 data-fitrise 点名)下移一个差值(上沿就位),两边一起放回 0。
+ * 圆角不变形:上沿的圆角是背景壳自己的,下沿的圆角是卡片原有的裁切。
+ * 本文件只管滑动期间的静态让位:卡片底色与描边让给背景壳;按钮区垫一层同色底,盖住下移的正文。
+ * 没有 transition、没有关键帧。曲线对应的 token 是 --cy-spring-soft,弹簧参数在 fit.wxs。 */
+.mo { --mo-fit-bg: var(--cy-comp-modal-panel); }
+.mo--compact { --mo-fit-bg: var(--cy-bg-interactive); }
+.mo__shell {
+  display: none;
+  position: absolute;
+  left: -2rpx; right: -2rpx; top: -2rpx;
+  height: 100%;
+  z-index: -1;
+  box-sizing: border-box;
+  border: 2rpx solid var(--cy-border-card);
+  border-bottom: 0;
+  border-radius: var(--cy-radius-lg) var(--cy-radius-lg) 0 0;
+  background: var(--mo-fit-bg);
+  pointer-events: none;
+}
+.mo--compact .mo__shell { left: 0; right: 0; top: 0; border: 0; }
+.mo.mo--fitting .mo__shell { display: block; }
+.mo.mo--fitting .mo__card { z-index: 0; background: transparent; border-color: transparent; }
+/* 钉在旧高度时多出来的空间给正文,按钮区才会留在卡片底 */
+.mo.mo--fitting .mo__content { flex-grow: 1; }
+.mo.mo--fitting .mo__consq,
+.mo.mo--fitting .mo__btns { position: relative; z-index: 1; }
+.mo.mo--fitting .mo__consq::before,
+.mo.mo--fitting .mo__btns::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  top: 0;
+  left: calc(-1 * var(--cy-space-4));
+  right: calc(-1 * var(--cy-space-4));
+  bottom: calc(-1 * var(--cy-space-4));
+  background: var(--mo-fit-bg);
+}

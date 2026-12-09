@@ -2,45 +2,52 @@
 <cy-play-stage id="cy-play-stage" skin="qadark" show="{{show}}" back-label="退出"
                tries="{{maxTries}}" used="{{attempts}}"
                bind:back="onClose">
-  <view class="g-col bt {{reducedMotion ? 'pk--reduced bt--reduced' : ''}}">
+  <view class="g-col bt {{inline ? 'bt--in' : ''}} {{reducedMotion ? 'pk--reduced bt--reduced' : ''}}">
     <view class="bt__title pe pe--blur" wx:if="{{title}}">{{title}}</view>
 
+    <!-- 原型 .sub「目标：老唱片」:一行灰字。正式版可以有几个目标,顿号隔开;达成 / 服务端确认没达成时才在名字前出 ✓ / ✗(开局和原型一样只有字) -->
     <view class="bt__goals pe pe--up">
+      <text class="bt__goal-k">目标：</text>
       <view class="bt__goal is-{{item.state}}" wx:for="{{v.goals}}" wx:key="id"
             aria-label="{{item.label}}：{{item.met ? '已达成' : '未达成'}}">
-        <cy-icon name="{{item.met ? 'check' : 'close-sm'}}" size="28" />{{item.label}}
+        <cy-icon wx:if="{{item.state !== 'open'}}" name="{{item.met ? 'check' : 'close-sm'}}" size="26" />{{item.label}}<text wx:if="{{index < v.goals.length - 1}}">、</text>
       </view>
     </view>
 
+    <view class="bt__sh" aria-hidden="true">手上</view>
     <view class="bt__bag pe pe--up" aria-label="背包">
       <view class="bt__thing" wx:for="{{v.bag}}" wx:key="key" aria-label="{{item.name}}">
+        <!-- 原型手上的东西是纯字胶囊:作者配了图标才画,没配不再拿名字首字凑一个圈 -->
         <view wx:if="{{item.icon}}" class="bt-ic bt-ic--{{item.icon}}" aria-hidden="true"></view>
-        <view wx:else class="bt-ic bt-ic--glyph" aria-hidden="true">{{item.glyph}}</view>
         <text class="bt__thing-n">{{item.name}}</text>
       </view>
     </view>
     <view class="bt__lost" wx:if="{{v.lostKeep}}">{{v.lostKeep}}就不在背包里了</view>
 
+    <view class="bt__sh" aria-hidden="true">可以换</view>
     <view class="bt__offers">
-      <view class="bt__offer is-{{item.state}} pe pe--up" wx:for="{{v.offers}}" wx:key="id"
+      <view class="bt__offer is-{{item.state}}" wx:for="{{v.offers}}" wx:key="id"
             data-id="{{item.id}}" bindtap="onPick"
             aria-role="button" aria-disabled="{{item.state !== 'ready'}}"
-            aria-label="{{item.key}}：用{{item.giveName}}换{{item.getName}}{{item.used ? '，第' + item.step + '步' : ''}}"
-            hover-class="{{item.state === 'ready' ? 'bt__press' : 'none'}}" hover-stay-time="80">
-        <view class="bt__key">{{item.used ? item.step : item.key}}</view>
+            aria-label="{{item.key}}：用{{item.giveName}}换{{item.getName}}{{item.used ? '，第' + item.step + '步' : ''}}{{item.state === 'off' ? '，还换不了' : ''}}"
+            hover-class="{{item.state === 'ready' ? 'bt__offer--press' : 'none'}}" hover-stay-time="80">
+        <!-- 原型 .bt__o:上一行小字(谁换),下一行「给 → 得」;换不了的「还换不了」靠右挂在下一行(原型 ::after float:right) -->
+        <text class="bt__key">{{item.used ? item.step : item.key}}</text>
         <view class="bt__swap">
           <view wx:if="{{item.giveIcon}}" class="bt-ic bt-ic--sm bt-ic--{{item.giveIcon}}" aria-hidden="true"></view>
           <text class="bt__swap-n">{{item.giveName}}</text>
           <view class="bt__arrow" aria-hidden="true"><cy-icon name="arrow-right" size="28" /></view>
           <view wx:if="{{item.getIcon}}" class="bt-ic bt-ic--sm bt-ic--{{item.getIcon}}" aria-hidden="true"></view>
           <text class="bt__swap-n">{{item.getName}}</text>
+          <text class="bt__cant" wx:if="{{item.state === 'off'}}">还换不了</text>
         </view>
       </view>
     </view>
 
-    <view class="bt__undo {{v.canUndo && !passed ? '' : 'is-off'}}" bindtap="onUndo"
-          aria-role="button" aria-label="撤回上一步" aria-disabled="{{!v.canUndo || passed}}"
-          hover-class="bt__press" hover-stay-time="80">撤回上一步</view>
+    <!-- 原型 .acts 里只有一颗次钮「重来」:背包回到开局(一直是亮的,过了才收) -->
+    <view class="bt__undo" wx:if="{{!passed}}" bindtap="onUndo"
+          aria-role="button" aria-label="重来，背包回到开局"
+          hover-class="bt__undo--press" hover-stay-time="80">重来</view>
 
     <view class="bt__wrong" wx:if="{{v.wrongLine}}" aria-role="alert">{{v.wrongLine}}</view>
     <view class="pk-cd" wx:if="{{cooldownLeft > 0}}" aria-live="polite">
@@ -49,7 +56,9 @@
     </view>
   </view>
 
-  <view wx:if="{{!passed}}" class="g-btn {{v.canSubmit && !submitting && !cooldownLeft ? '' : 'g-btn--disabled'}} pe pe--up" bindtap="onSubmit"
+  <!-- 原型没有这颗钮:换到目标那一下就结。正式版的判定在服务端重放,所以留一颗「就这样换」,
+       但只在本机预演里目标都达成时才出现(没设目标的旧配置:有一步就出)—— 换的过程中卡里和原型一样只有「重来」 -->
+  <view wx:if="{{!passed && (v.allMet || (!v.goals.length && v.canSubmit))}}" class="g-btn gk-btn {{inline ? 'bt__cta--in' : ''}} {{v.canSubmit && !submitting && !cooldownLeft ? '' : 'g-btn--disabled'}} pe pe--up" bindtap="onSubmit"
         aria-role="button" aria-label="{{submitting ? '提交中' : (cooldownLeft ? cooldownLeft + ' 秒后可提交' : '就这样换')}}" aria-disabled="{{!v.canSubmit || submitting || !!cooldownLeft}}"
         hover-class="g-btn--press" hover-stay-time="80">{{submitting ? '提交中…' : (cooldownLeft ? cooldownLeft + 's 后可重试' : '就这样换')}}</view>
 </cy-play-stage>

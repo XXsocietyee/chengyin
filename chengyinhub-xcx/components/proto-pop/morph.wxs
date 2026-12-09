@@ -1,0 +1,380 @@
+/* components/proto-pop/morph.wxs —— 弹层从按下的控件里长出来(xfer-20261207 POP 车道,逐行照原型 web/src/world/spring.js)
+ *
+ *   弹窗(原型 liquidOpen / liquidClose):一颗小药丸从按下的控件处拉伸成整张弹窗,冲过头再落定;关时缩回控件。
+ *     只写单独的 translate / scale 属性,内容在形状大致成形后(40ms)淡入。
+ *   底部卡(原型 sheetMorph / sheetUnmorph):只有容器在变 —— 可见区域从按钮矩形用弹簧展开到整张(clip-path inset),
+ *     内容从不缩放,只从模糊里清出来(.shm / .shm-in);关时收回按钮。没有起点时按原型 sheet 覆写:整张从屏外弹上来。
+ *   拖拽(原型 sheet 覆写的 pointer 拖拽):抓手 / 头部往下拖跟手,往上有阻尼;拖过 140px 或甩得够快就关,否则弹回。
+ *
+ * 逻辑层只下发命令串(change: 观察),动画全在视图层跑:
+ *   cmd = 'open|序号|left,top,width,height' 或 'open|序号|' (没有起点)、'close|序号'
+ * 宿主节点 data-rm = 减少动态效果(直接到位,不跑弹簧);底部卡 data-rad = 本外观卡片圆角(px)。
+ * ⚠️ spring2 / spring1 的公式由 tests/unit/press-wxs-spring.test.js 与原型逐值比对。 */
+
+var DT = 1 / 240;
+var MAX_STEPS = 24;
+
+function now() { return getDate().getTime(); }
+function truthy(v) { return v === true || v === 'true' || v === 1 || v === '1'; }
+function f1(n) { return (Math.round(n * 10) / 10) + ''; }
+function f4(n) { return (Math.round(n * 10000) / 10000) + ''; }
+
+/* 原型 spring2:x 从 a 到 b,y 用一根稍软的弹簧(k×.78、c×.88),所以形状边走边被拉长 */
+function spring2Step(m, n) {
+  for (var i = 0; i < n; i++) {
+    m.vx += (-m.k * (m.x - m.bx) - m.c * m.vx) * DT;
+    m.vy += (-m.k * 0.78 * (m.y - m.by) - m.c * 0.88 * m.vy) * DT;
+    m.x += m.vx * DT; m.y += m.vy * DT;
+  }
+  return m;
+}
+function spring2Done(m) { return Math.abs(m.x - m.bx) + Math.abs(m.y - m.by) + Math.abs(m.vx) + Math.abs(m.vy) < 0.002; }
+
+/* 原型 stop.js spring():一维,dt 封顶 32ms,|x−to| < .3 且 |v| < 2 算停 */
+function spring1Step(s, dtSec) {
+  var dt = dtSec > 0.032 ? 0.032 : dtSec;
+  var a = -s.k * (s.x - s.to) - s.c * s.v;
+  s.v += a * dt; s.x += s.v * dt;
+  return s;
+}
+function spring1Done(s) { return Math.abs(s.x - s.to) < 0.3 && Math.abs(s.v) < 2; }
+
+function steps(ms) {
+  var n = Math.round((ms / 1000) / DT);
+  if (n < 1) n = 1;
+  if (n > MAX_STEPS) n = MAX_STEPS;
+  return n;
+}
+
+function rectOf(inst) {
+  if (inst && typeof inst.getBoundingClientRect === 'function') return inst.getBoundingClientRect();
+  return null;
+}
+
+function parse(cmd) {
+  var parts = ('' + cmd).split('|');
+  var o = { op: parts[0], seq: parts[1] };
+  var nums = (parts[2] || '').split(',');
+  if (nums.length === 4 && nums[2] * 1 > 0) o.from = { left: nums[0] * 1, top: nums[1] * 1, width: nums[2] * 1, height: nums[3] * 1 };
+  return o;
+}
+
+/* ———————————— 弹窗 ———————————— */
+function popPaint(inst, st) {
+  inst.setStyle({ opacity: st.op, transition: st.tr, translate: st.tl, scale: st.sc });
+}
+
+function popTick(inst) {
+  var st = inst.getState();
+  var m = st.m;
+  if (!m || !m.live) return;
+  var t = now();
+  if (m.dir === 'in' && !m.shown && t - m.t0 >= 40) { m.shown = true; st.tr = 'opacity .18s'; st.op = ''; }
+  spring2Step(m, steps(t - m.t));
+  m.t = t;
+  var done = spring2Done(m) || t - m.t0 > 2500;
+  if (done) { m.x = m.bx; m.y = m.by; }
+  var f = st.liq;
+  if (m.dir === 'in') {
+    st.tl = f1(f.dx * (1 - m.x)) + 'px ' + f1(f.dy * (1 - m.y)) + 'px';
+    st.sc = f4(f.sx + (1 - f.sx) * m.x) + ' ' + f4(f.sy + (1 - f.sy) * m.y);
+    if (done) { st.tl = ''; st.sc = ''; if (!m.shown) { st.op = ''; st.tr = ''; } }
+  } else {
+    st.tl = f1(f.dx * m.x) + 'px ' + f1(f.dy * m.y) + 'px';
+    st.sc = f4(1 + (f.sx - 1) * m.x) + ' ' + f4(1 + (f.sy - 1) * m.y);
+  }
+  popPaint(inst, st);
+  if (done) { m.live = false; return; }
+  inst.requestAnimationFrame(function () { popTick(inst); });
+}
+
+function popRun(inst, dir, k, c) {
+  var st = inst.getState();
+  var m = { live: true, dir: dir, x: 0, y: 0, vx: 0, vy: 0, bx: 1, by: 1, k: k, c: c, t0: now(), shown: false };
+  m.t = m.t0;
+  st.m = m;
+  inst.requestAnimationFrame(function () { popTick(inst); });
+}
+
+/* change:cmd 挂在弹窗本体 .pp 上 */
+function popCmd(nv, ov, owner, inst) {
+  if (!nv || nv === ov || !inst) return;
+  var c = parse(nv);
+  var st = inst.getState();
+  var ds = inst.getDataset() || {};
+  if (c.op === 'open') {
+    if (truthy(ds.rm)) { st.liq = null; inst.setStyle({}); return; }
+    var r = rectOf(inst);
+    if (!r || !(r.width > 0)) return;
+    var from = c.from || { left: r.left + r.width / 2 - 40, top: r.top + r.height / 2 - 22, width: 80, height: 44 };
+    var sx = from.width / r.width; if (sx < 0.12) sx = 0.12;
+    var sy = from.height / r.height; if (sy < 0.06) sy = 0.06;
+    st.liq = { dx: from.left + from.width / 2 - (r.left + r.width / 2), dy: from.top + from.height / 2 - (r.top + r.height / 2), sx: sx, sy: sy };
+    st.op = '0'; st.tr = ''; st.tl = f1(st.liq.dx) + 'px ' + f1(st.liq.dy) + 'px'; st.sc = f4(sx) + ' ' + f4(sy);
+    popPaint(inst, st);
+    popRun(inst, 'in', 260, 19);
+  } else if (c.op === 'close') {
+    if (!st.liq || truthy(ds.rm)) return;
+    st.op = '0'; st.tr = 'opacity .16s .06s';
+    popRun(inst, 'out', 700, 52);
+  }
+}
+
+/* ———————————— 底部卡 ———————————— */
+function shPaint(inst, st) {
+  inst.setStyle({ 'clip-path': st.clip || '', '-webkit-clip-path': st.clip || '', transform: st.ty === null || st.ty === undefined ? '' : 'translateY(' + f1(st.ty) + 'px)', transition: st.ty === null || st.ty === undefined ? '' : 'none', 'min-height': st.pin > 0 ? f1(st.pin) + 'px' : '' });
+}
+
+/* ———— 卡高跟内容走(原型 stats.js morphH / games.css .bag2.morph:.55s cubic-bezier(.45,0,.2,1),不回弹)————
+ * 布局高度一步到位,差值用 transform + clip-path 补:整张卡下移 d 并裁掉底下 d,底边不动、上沿在走。
+ * 变矮时先用一次性 min-height 钉在旧高,到位同一帧撤掉。宿主换内容前改 fit ⇒ 记高,随后每帧量。 */
+var FIT_MS = 550;
+var FIT_WATCH = 36;
+
+function fitEase(t) {
+  if (t <= 0) return 0;
+  if (t >= 1) return 1;
+  var u = t;
+  for (var i = 0; i < 6; i++) {
+    var w = 1 - u;
+    var x = 3 * w * w * u * 0.45 + 3 * w * u * u * 0.2 + u * u * u - t;
+    var dx = 3 * w * w * 0.45 + 6 * w * u * (0.2 - 0.45) + 3 * u * u * (1 - 0.2);
+    if (dx < 0.000001 && dx > -0.000001) break;
+    u -= x / dx;
+  }
+  if (u < 0) u = 0;
+  if (u > 1) u = 1;
+  return 3 * (1 - u) * u * u + u * u * u;
+}
+
+function fitFrame(h0, h1, p) {
+  var box = h1 > h0 ? h1 : h0;
+  var vis = h0 + (h1 - h0) * p;
+  return { box: box, vis: vis, d: box - vis, pin: h1 < h0 ? h0 : 0 };
+}
+
+function fitClear(inst, st) {
+  var m = st.m;
+  if (m && m.kind === 'fit') m.live = false;
+  st.pin = 0; st.ty = null; st.clip = '';
+  shPaint(inst, st);
+}
+
+function fitTick(inst) {
+  var st = inst.getState();
+  var m = st.m;
+  if (!m || !m.live || m.kind !== 'fit') return;
+  var p = fitEase((now() - m.t0) / FIT_MS);
+  if (p >= 1) { fitClear(inst, st); return; }
+  var f = fitFrame(m.h0, m.h1, p);
+  m.vis = f.vis;
+  st.pin = f.pin; st.ty = f.d; st.clip = 'inset(0px 0px ' + f1(f.d) + 'px 0px round ' + f1(m.rad) + 'px)';
+  shPaint(inst, st);
+  inst.requestAnimationFrame(function () { fitTick(inst); });
+}
+
+function fitWatch(inst) {
+  var st = inst.getState();
+  var w = st.fitW;
+  if (!w) return;
+  var m = st.m;
+  if (m && m.live && m.kind !== 'fit') { st.fitW = null; return; }
+  var r = rectOf(inst);
+  var h = r ? r.height : 0;
+  if (h > 0 && Math.abs(h - w.h0) > 0.5) {
+    st.fitW = null;
+    if (w.rm) return;
+    var g = { live: true, kind: 'fit', h0: w.h0, h1: h, vis: w.h0, rad: w.rad, t0: now() };
+    st.m = g;
+    var f = fitFrame(g.h0, g.h1, 0);
+    st.pin = f.pin; st.ty = f.d; st.clip = 'inset(0px 0px ' + f1(f.d) + 'px 0px round ' + f1(g.rad) + 'px)';
+    shPaint(inst, st);
+    inst.requestAnimationFrame(function () { fitTick(inst); });
+    return;
+  }
+  w.n -= 1;
+  if (w.n <= 0) { st.fitW = null; return; }
+  inst.requestAnimationFrame(function () { fitWatch(inst); });
+}
+
+function sheetFit(nv, ov, owner, inst) {
+  if (!nv || nv === ov || !inst) return;
+  var st = inst.getState();
+  var ds = inst.getDataset() || {};
+  var m = st.m;
+  if (m && m.live && m.kind !== 'fit') return;
+  var h0 = 0;
+  if (m && m.live && m.kind === 'fit') { h0 = m.vis; fitClear(inst, st); }
+  else { var r = rectOf(inst); h0 = r ? r.height : 0; }
+  if (!(h0 > 0)) return;
+  var watching = !!st.fitW;
+  st.fitW = { h0: h0, n: FIT_WATCH, rm: truthy(ds.rm), rad: (ds.rad * 1) || 0 };
+  if (!watching) inst.requestAnimationFrame(function () { fitWatch(inst); });
+}
+
+function clipAt(f, q, closing) {
+  var m0 = f.h / 2 < 22 ? f.h / 2 : 22;
+  if (!closing) {
+    return 'inset(' + f1(f.t0 * (1 - q.y)) + 'px ' + f1(f.r0 * (1 - q.x)) + 'px ' + f1(f.b0 * (1 - q.y)) + 'px ' + f1(f.l0 * (1 - q.x)) + 'px round ' + f1(m0 + (f.rad - m0) * q.x) + 'px)';
+  }
+  return 'inset(' + f1(f.t0 * q.y) + 'px ' + f1(f.r0 * q.x) + 'px ' + f1(f.b0 * q.y) + 'px ' + f1(f.l0 * q.x) + 'px round ' + f1(f.rad + (m0 - f.rad) * q.x) + 'px)';
+}
+
+function shTick(inst) {
+  var st = inst.getState();
+  var m = st.m;
+  if (!m || !m.live) return;
+  var t = now();
+  var done;
+  if (m.kind === 'clip') {
+    if (!m.closing && !m.inDone && t - m.t0 >= 120) { m.inDone = true; inst.addClass('shm-in'); }
+    spring2Step(m, steps(t - m.t));
+    done = spring2Done(m) || t - m.t0 > 2500;
+    if (done) { m.x = m.bx; m.y = m.by; }
+    st.clip = done && !m.closing ? '' : clipAt(st.from, { x: m.x, y: m.y }, m.closing);
+    if (done && !m.closing) { if (!m.inDone) inst.addClass('shm-in'); }
+  } else {
+    spring1Step(m, (t - m.t) / 1000);
+    done = spring1Done(m) || t - m.t0 > 2500;
+    if (done) m.x = m.to;
+    st.ty = done && m.to === 0 ? null : m.x;
+  }
+  m.t = t;
+  shPaint(inst, st);
+  if (done) { m.live = false; return; }
+  inst.requestAnimationFrame(function () { shTick(inst); });
+}
+
+function shSlide(inst, from, to, k, c, v) {
+  var st = inst.getState();
+  var m = { live: true, kind: 'slide', x: from, to: to, v: v || 0, k: k, c: c, t0: now() };
+  m.t = m.t0;
+  st.m = m; st.clip = ''; st.ty = from;
+  shPaint(inst, st);
+  inst.requestAnimationFrame(function () { shTick(inst); });
+}
+
+function shClip(inst, closing, k, c) {
+  var st = inst.getState();
+  var m = { live: true, kind: 'clip', closing: closing, x: 0, y: 0, vx: 0, vy: 0, bx: 1, by: 1, k: k, c: c, t0: now(), inDone: false };
+  m.t = m.t0;
+  st.m = m; st.ty = null;
+  if (!closing) st.clip = clipAt(st.from, { x: 0, y: 0 }, false);
+  shPaint(inst, st);
+  inst.requestAnimationFrame(function () { shTick(inst); });
+}
+
+/* change:cmd 挂在底部卡 .sh 上 */
+function sheetCmd(nv, ov, owner, inst) {
+  if (!nv || nv === ov || !inst) return;
+  var c = parse(nv);
+  var st = inst.getState();
+  var ds = inst.getDataset() || {};
+  var rm = truthy(ds.rm);
+  if (c.op === 'open') {
+    st.from = null; st.ty = null; st.clip = '';
+    if (rm) { inst.addClass('shm-in'); shPaint(inst, st); return; }
+    var r = rectOf(inst);
+    if (!r || !(r.width > 0)) { inst.addClass('shm-in'); return; }
+    if (!c.from) {
+      /* 原型 sheet 覆写:没有按下的控件时整张从屏外弹上来 */
+      inst.addClass('shm-in');
+      shSlide(inst, r.height + 20, 0, 220, 22, 0);
+      return;
+    }
+    var s = c.from;
+    var t0 = s.top - r.top; if (t0 < 0) t0 = 0;
+    var l0 = s.left - r.left; if (l0 < 0) l0 = 0;
+    var r0 = r.right - (s.left + s.width); if (r0 < 0) r0 = 0;
+    var b0 = r.bottom - (s.top + s.height); if (b0 < 0) b0 = 0;
+    st.from = { t0: t0, l0: l0, r0: r0, b0: b0, rad: (ds.rad * 1) || 0, h: s.height };
+    inst.removeClass('shm-in');
+    shClip(inst, false, 230, 21);
+  } else if (c.op === 'close') {
+    if (rm) return;
+    var m = st.m;
+    st.fitW = null;
+    if (m && m.live && m.kind === 'fit') fitClear(inst, st);
+    if (m) m.live = false;
+    if (st.from && !(st.ty > 0)) {
+      inst.removeClass('shm-in');
+      shClip(inst, true, 520, 46);
+    } else {
+      var rr = rectOf(inst);
+      shSlide(inst, st.ty > 0 ? st.ty : 0, ((rr && rr.height) || 600) + 40, 200, 24, 0);
+    }
+  }
+}
+
+/* ———————————— 拖拽关闭(挂在抓手 / 头部;owner = 组件) ———————————— */
+function dragStart(e, owner) {
+  var t = e.touches && e.touches[0];
+  if (!t) return;
+  var sh = owner.selectComponent('.sh');
+  if (!sh) return;
+  var ds = sh.getDataset() || {};
+  var st = owner.getState();
+  st.drag = { y0: t.clientY, dy: 0, hist: [{ y: t.clientY, t: now() }], rm: truthy(ds.rm) };
+  var ss = sh.getState();
+  var m = ss.m;
+  if (m && m.live && m.kind === 'fit') fitClear(sh, ss);
+  ss.fitW = null;
+  if (m) m.live = false;
+}
+
+function dragMove(e, owner) {
+  var st = owner.getState();
+  var d = st.drag;
+  var t = e.touches && e.touches[0];
+  if (!d || !t) return;
+  var raw = t.clientY - d.y0;
+  d.dy = raw > 0 ? raw : -Math.pow(-raw, 0.7);
+  d.hist.push({ y: t.clientY, t: now() });
+  if (d.hist.length > 5) d.hist.shift();
+  var sh = owner.selectComponent('.sh');
+  var w = owner.selectComponent('.shw');
+  if (sh) { var ss = sh.getState(); ss.ty = d.dy; shPaint(sh, ss); }
+  if (w) { var k = 1 - d.dy / 400; if (k < 0) k = 0; if (k > 1) k = 1; w.setStyle({ 'background-color': 'rgba(0,0,0,' + f4(0.45 * k) + ')' }); }
+  return false;
+}
+
+function dragEnd(e, owner) {
+  var st = owner.getState();
+  var d = st.drag;
+  if (!d) return;
+  st.drag = null;
+  var a = d.hist[0], b = d.hist[d.hist.length - 1];
+  var dt = b.t - a.t; if (dt < 1) dt = 1;
+  var v = (b.y - a.y) / dt * 1000;
+  var sh = owner.selectComponent('.sh');
+  var w = owner.selectComponent('.shw');
+  if (!sh) return;
+  if (d.dy > 140 || v > 700) {
+    var r = rectOf(sh);
+    if (w) w.setStyle({ 'background-color': 'rgba(0,0,0,0)', transition: 'background-color .3s' });
+    if (!d.rm) shSlide(sh, d.dy, ((r && r.height) || 600) + 40, 160, 20, v);
+    owner.callMethod('onDragClose', {});
+  } else {
+    if (w) w.setStyle({});
+    if (d.rm || Math.abs(d.dy) < 0.5) { var ss = sh.getState(); ss.ty = null; shPaint(sh, ss); return; }
+    shSlide(sh, d.dy, 0, 300, 22, v);
+  }
+}
+
+module.exports = {
+  popCmd: popCmd,
+  sheetCmd: sheetCmd,
+  sheetFit: sheetFit,
+  fitEase: fitEase,
+  fitFrame: fitFrame,
+  dragStart: dragStart,
+  dragMove: dragMove,
+  dragEnd: dragEnd,
+  /* 物理(供单测比对) */
+  spring2Step: spring2Step,
+  spring2Done: spring2Done,
+  spring1Step: spring1Step,
+  spring1Done: spring1Done,
+  steps: steps,
+  parse: parse,
+};

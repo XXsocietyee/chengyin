@@ -181,8 +181,8 @@ test('计步预览组件原样显示锁定目标100、800和默认6000,个人目
     assert.equal(screen._goal, goal, '锁定目标不能按500步取整')
     assert.equal(screen.data.goalText, goal.toLocaleString('en-US'))
     assert.equal(screen.data.stepsText, kit.steps.toLocaleString('en-US'))
-    assert.equal(screen.data.leftText, (goal - kit.steps).toLocaleString('en-US'))
-    assert.equal(screen.data.pct, 71)
+    // 2026-12-07 业主:与 HTML 原型一致(kitsC · games.js KIT.steps)—— 环下只剩「N / 目标 步」,剩余步数 / 百分比两字段随旧读数撤下;进度看环的 scale
+    assert.equal(screen.data.scale, 0.71)
     assert.equal(screen.data.done, false, '预览中间态不能当作达标')
     assert.equal(c.steps.goal, goal, '渲染不改作者配置')
   }
