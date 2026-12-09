@@ -518,7 +518,7 @@ Page({
     // 自由探索选章弹窗:切换章节=先选章(cur=当前章下标),选完地点卡只出该章的点
     chapterPick: { show: false, cur: 0, states: [], acts: [] },
     // 章节内容全屏态(Figma 3963:14970):一次一段、居中,滚动时按距屏心远近算 scale/opacity/blur
-    chapterFull: false, chapterParas: [], readSkip: false, chEnter: '', chShift: 0, chRide: false, routeInFlow: false, heroBox: { show: false, on: false, url: '', cap: '' }, leavePop: { show: false, keep: false, acts: [{ text: '留在故事里', value: 0, ghost: true }, { text: '回到主题', value: 1 }] },
+    chapterFull: false, chapterParas: [], narrKey: '', readSkip: false, chEnter: '', chShift: 0, chRide: false, routeInFlow: false, heroBox: { show: false, on: false, url: '', cap: '' }, leavePop: { show: false, keep: false, acts: [{ text: '留在故事里', value: 0, ghost: true }, { text: '回到主题', value: 1 }] },
     paperCurlB: '0.000', paperCurlBs: '0.350', paperCurlT: '0.000', paperCurlTs: '0.350', paperLift: '0.000',
     // 相册(2026-09-24 用户):故事流里一条一直滚动的圆角照片带,点开是白底全屏(3D 弯折卡 + 彩光 + 倒影)
     album: { show: false, cur: 0, title: '', images: [] },
@@ -1299,6 +1299,7 @@ Page({
     if (this._answerRightTimer) { clearTimeout(this._answerRightTimer); this._answerRightTimer = null; }
     this._answerRightPending = null;
     this._stopStationBgm();
+    if (this._narrT) clearTimeout(this._narrT);
     this._stopThemeBgm();
     if (this._paperTimer) { clearTimeout(this._paperTimer); this._paperTimer = null; }
     this._paperRun = false;
@@ -2088,7 +2089,9 @@ Page({
             break;
           }
           // 章节配音:带 narrationVoice 的段进了视口 = 读到这一段(章节卡还盖着 / 别的整屏层盖着时不算;与台词播音按钮 item.voice 分离)
-          if (!that.data.chapterGate.show && !that._chfullCovered()) {
+          const narrWait = (that._narrAt || 0) - Date.now();   // AUDIT-PLAY 3.9:开章 4.2 秒后才开始念(原型 walk.js:113)
+          if (narrWait > 0) { if (!that._narrT) that._narrT = setTimeout(() => { that._narrT = 0; that.measureChapter(); }, narrWait); }
+          else if (!that.data.chapterGate.show && !that._chfullCovered()) {
             that._narration().reveal(lines.filter((ln, i) => ln.narrationVoice && list[i]
               && list[i].bottom > box.top + 80 && list[i].top < box.bottom - 40).map((ln) => ({ key: ln.voiceKey, url: ln.narrationVoice })));
           }
@@ -4524,6 +4527,7 @@ Page({
       if (!readOnly && !wasOpen) this._resumeStory();
       this.measureChapter();
       this._scheduleChapterEntrance(readOnly, !freshOpen);
+      if (freshOpen) this._narrAt = Date.now() + 4200;   // AUDIT-PLAY 3.9
       if (!this.data.chapterGate.show && !this.playChapterVideo(freshOpen)) this.playChapterAudio(true);
     });
   },
@@ -4712,6 +4716,7 @@ Page({
     if (this._storyNarration) return this._storyNarration;
     this._storyNarration = storyNarration.createStoryNarration({
       on: this.data.narrationOn !== false,
+      onChange: (k) => { if (!this._playDisposed && k !== this.data.narrKey) this.setData({ narrKey: k }); },   // AUDIT-PLAY 3.9:正在念的段画下划线
       duck: (on) => {
         this._voiceDucking = on;
         this._duckBgm('storyVoice', on);

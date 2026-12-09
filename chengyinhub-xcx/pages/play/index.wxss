@@ -2531,3 +2531,5 @@ page { background: var(--cy-color-bg-page); }
 .play:not(.look--paper) .plift, .play:not(.look--paper) .pcurl, .play--reduced-motion .plift, .play--reduced-motion .pcurl { display: none; }
 /* 章间骑行时新章先挂上,滚动区和顶栏章名先藏住,点路线卡之后再露。 */
 .chfull.ch-ride .chfull__scroll, .chfull.ch-ride .fx-story__t { opacity: 0; }
+/* AUDIT-PLAY 3.9 正在念的那一段(原型 games.css:546 .rd .ln.reading):强调色 55% 的下划线,1.5px 粗、离字 6px */
+.chfull__para.is-reading { text-decoration: underline; text-decoration-color: rgba(var(--lk-a-rgb, 255, 255, 255), .55); text-decoration-thickness: 3rpx; text-underline-offset: 12rpx; } /* ds-ok 原型定值 */
