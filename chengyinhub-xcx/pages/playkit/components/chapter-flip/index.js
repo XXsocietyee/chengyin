@@ -59,6 +59,7 @@ function isLightHex(hex) {
 
 Component({
   properties: {
+    recapHost: { type: Boolean, value: false },   /* proto/sheetsB:宿主页面用 proto-sheets 画「这一趟」 */
     mode: { type: String, value: 'gate' },          // gate | finale
     faces: { type: Array, value: [] },              // [{ cover, style:'riso'|'engrave'|'gold', label, photos:[] }],三面
     endInfo: { type: Object, value: null },         // 上一章完成:{ number:'01', kicker, title, stats:[{v,k}] }
@@ -343,6 +344,7 @@ Component({
     onClose() { this.triggerEvent('continue'); },
     /** 「看这一趟的记录」:有结算内容就升起底部弹层(原型 recapSheet),没有就照旧进下一屏 */
     onRecap() {
+      if (this.data.recapHost) { this.triggerEvent('recap', { k: 'recap' }); return; }   /* proto/sheetsB:宿主接了 bind:recap 就交给页面的 proto-sheets(本外观底部卡) */
       if (!(this.data.sheet && this.data.sheet.show)) { this.triggerEvent('continue'); return; }
       this.setData({ recap: true }, () => this._at(() => this.setData({ recapOn: true }), 30));
     },

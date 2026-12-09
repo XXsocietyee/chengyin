@@ -45,8 +45,33 @@ test('弱网(2g/3g/无网)直接跳过开屏,不拉视频', () => {
   net = '3g'
   const p = page({ splashOn: true, splashIdx: 0, splashVideo: true })
   p._checkSplashNetwork()
+  assert.equal(p.data.splashOut, true, '先整层淡出')
+  p.onSplashFaded({ target: { id: 'hxSplash' } })
   assert.equal(p.data.splashOn, false)
   assert.equal(p.data.splashVideo, false)
+})
+
+test('开屏淡出:子元素的 transitionend 不算;淡出途中切后台直接收尾', () => {
+  const p = page({ splashOn: true, splashIdx: 3, splashVideo: true })
+  p.endSplash()
+  assert.equal(p.data.splashOut, true)
+  p.onSplashFaded({ target: { id: '' } })
+  assert.equal(p.data.splashOn, true, '跳过按钮回弹结束不能当成整层淡完')
+  p.onHide()
+  assert.equal(p.data.splashOn, false)
+  assert.equal(p.data.splashOut, false)
+})
+
+test('圣诞弹窗关闭:先淡出再卸;减弱动效直接卸', () => {
+  const p = page({ popOn: true })
+  p.closeXmasPop()
+  assert.equal(p.data.popOut, true)
+  assert.equal(p.data.popOn, true)
+  p.onPopFaded({ target: { id: 'hxPop' } })
+  assert.equal(p.data.popOn, false)
+  const q = page({ popOn: true, reducedMotion: true })
+  q.closeXmasPop()
+  assert.equal(q.data.popOn, false)
 })
 
 test('Wi-Fi 下开屏照常放视频', () => {
