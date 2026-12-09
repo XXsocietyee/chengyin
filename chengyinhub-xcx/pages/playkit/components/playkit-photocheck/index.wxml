@@ -16,15 +16,19 @@
   <view class="pc {{inline ? 'pc--inline' : ''}} {{leaving ? 'pc--leaving' : ''}} {{washed ? 'pc--washed' : ''}} {{reducedMotion ? 'pk--reduced' : ''}} {{_motionReset ? 'pk--reset' : ''}}" style="--pc-top:{{viewfinderTop}}px">
     <view class="pc__dim" aria-hidden="true"></view>
     <view class="pc__pop" change:go="{{pop.drop}}" go="{{!show || inline ? 0 : (leaving ? 2 : 1)}}" data-rm="{{reducedMotion ? 1 : 0}}" aria-role="dialog" aria-label="拍照">
-      <view class="pc__pv {{judging ? 'is-washing' : ''}} {{pendingPath || sentPath || lastUrl ? 'is-taken' : ''}}">
-        <view class="pc__img" wx:if="{{pendingPath || sentPath || lastUrl}}">
+      <view class="pc__pv {{judging ? 'is-washing' : ''}} {{pendingPath || sentPath || (aim ? '' : lastUrl) ? 'is-taken' : ''}}">
+        <view class="pc__img" wx:if="{{pendingPath || sentPath || (aim ? '' : lastUrl)}}">
           <image class="pc__shot" src="{{pendingPath || sentPath || lastUrl}}" mode="aspectFill"
                  change:snap="{{pop.snap}}" snap="{{snapSeq}}" data-ms="{{washed ? 600 : 450}}" data-y2="{{washed ? 1.1 : 1.2}}" data-rm="{{reducedMotion ? 1 : 0}}"
                  aria-role="img" aria-label="{{pendingPath ? '刚拍的照片，还没提交' : '提交的照片'}}" />
         </view>
+        <!-- 2026-12-09 proto/camera-r7:原型取景卡里是满框实景 —— 卡落稳后挂微信原生相机(同层渲染,括号 / 标题 / ✕ / 胶囊照旧压在上面);
+             开发者工具、权限被拒、相机报错时回落到占位图标(liveCam = false,见 utils/live-cam.js)。页内取景层(轮廓)开着时让给它,一页只挂一台相机。 -->
+        <camera wx:elif="{{liveCam && !framing && !passed}}" class="pc__cam" device-position="back" flash="off" binderror="onCamError"
+                aria-role="img" aria-label="实时取景"></camera>
         <cy-icon wx:else class="pc__ph" name="camera" size="72" />
         <view class="pc__c" aria-hidden="true"></view>
-        <view class="pc__tag" aria-hidden="true">{{pendingPath || sentPath || lastUrl ? '已拍下' : '取景中'}}</view>
+        <view class="pc__tag" aria-hidden="true">{{pendingPath || sentPath || (aim ? '' : lastUrl) ? '已拍下' : '取景中'}}</view>
       </view>
       <view class="pc__ttl">{{title || '拍一张'}}</view>
       <view class="pc__x" wx:if="{{!inline}}" bindtap="onClose"

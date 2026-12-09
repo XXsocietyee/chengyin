@@ -131,6 +131,9 @@ function readingRoute(nodes, chapterId) {
   if (!stops.length && !located) { const own = all.filter((n) => chapterId != null && chapterId !== '' && sameId(n.chapterId, chapterId)); stops = own.length ? own : all }
   if (!stops.length) { notifyRide(); return { minutes: 0, stops: [] } }
   let walked = 0
+  // proto/read-r7 原型 chapterRoute 把本章每站的 st.min 相加,第一站的那一段从上一站(上一章末站)走过来也算在内
+  const at = located ? all.findIndex((x) => sameId(x.nodeId, stops[0].nodeId)) : -1
+  if (at > 0) walked += meters(all[at - 1], stops[0])
   for (let i = 1; i < stops.length; i++) walked += meters(stops[i - 1], stops[i])
   const minutes = walked > 0 ? walkMinutes(walked) : Math.max(2, stops.length * 2)
   const next = stops.find((n) => !n.done)
