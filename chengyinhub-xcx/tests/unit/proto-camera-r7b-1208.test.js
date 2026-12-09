@@ -56,7 +56,7 @@ test('旧版拍照题 / 站点照片凭证:开取景层(upload-direct),提交后
   Object.assign(page, { _openShotPick: m._openShotPick, onShotPickClose: m.onShotPickClose })
   const got = []
   page._openShotPick('', (urls) => got.push(urls))
-  assert.deepEqual(page.data.shotPick, { show: true, title: '拍一张' })
+  assert.deepEqual(page.data.shotPick, { show: true, title: '' })   // 空标题由取景层自己写「拍一张」(pc__ttl)
   page.onShotPickClose({ type: 'close' })
   assert.deepEqual(got, [], '关掉不回调')
   page._openShotPick('拍窗', (urls) => got.push(urls))
