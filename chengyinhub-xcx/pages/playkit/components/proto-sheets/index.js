@@ -22,6 +22,9 @@ function snapshot(page) {
   const sec = page && typeof page._runElapsedSeconds === 'function' ? page._runElapsedSeconds() : 0;
   const bag = d.themeBag || {};
   const endCard = (d.chapterCards || []).filter((c) => c && c.ending).pop();
+  /* 本局结局:与通关卡同一来源(index.js _openFinale:到达的结局 → 默认结局),最后退到结局章 */
+  const pe = d.previewEnding || {};
+  const end = (pe.list || [])[pe.idx || 0] || ((page && page._previewEndings) || [])[0] || {};
   const meta = (page && page._topicMeta) || {};
   return {
     topicName: d.topicName || '', nodes: d.nodes || [], sec,
@@ -29,10 +32,10 @@ function snapshot(page) {
     rewardRows: (d.journeyRewards && d.journeyRewards.rows) || [],
     gameNodeId: d.screen === 'gamePlay' && d.game ? d.game.nodeId : '',
     extra: d.screen === 'gamePlay' ? [].concat(d.shownHints || [], ((d.helpPanel && d.helpPanel.rows) || []).filter((r) => r && r.content && r.contentType !== 'IMAGE').map((r) => r.content)) : [],
-    km: meta.totalMileage || '', ending: endCard ? endCard.title : '',
+    km: meta.totalMileage || '', ending: end.title || end.name || (endCard ? endCard.title : ''),
     who: (d.companionInfo && d.companionInfo.name) || '',
     achievements: d.finishAchievements || [],
-    hpFull: bag.hp != null && bag.hpMax != null && Number(bag.hp) >= Number(bag.hpMax),
+    hpFull: !(bag.hpEnabled && bag.hp != null && bag.hpMax != null && Number(bag.hp) < Number(bag.hpMax)),   /* 原型 ST() 初值满血:没掉过血(或这局不计生命)就算全满 */
     cover: d.topicCover || '', city: meta.city || '',
     reducedMotion: !!d.reducedMotion, readingBig: !!d.readingBig, narrationOn: !!d.narrationOn, themeBgmOn: d.themeBgmOn,
   };
@@ -87,12 +90,12 @@ Component({
       this.setData({ out: true });
       this._t = setTimeout(() => this.setData({ on: '', out: false }), OUT_MS);
     },
-    /* 分享卡的码:主题的小程序码(/api/topic/share-code,通关路线卡同一个);取不到就不出码,不画假码 */
+    /* 分享卡的码:主题的小程序码(/api/topic/share-code,通关路线卡同一个,试玩也取);取不到就留同尺寸白位,不画假码 */
     _qr(page, seq) {
       const d = (page && page.data) || {};
       const id = String(d.topicId || '');
       const app = typeof getApp === 'function' ? getApp() : null;
-      if (d.isPreview || !/^\d{1,18}$/.test(id) || !app || typeof app.sendRequest !== 'function') return;
+      if (!/^\d{1,18}$/.test(id) || !app || typeof app.sendRequest !== 'function') return;
       app.sendRequest({ url: '/api/topic/share-code', method: 'POST', hideLoading: true, autoErrorToast: false, data: { id },
         success: (res) => {
           const url = res && String(res.code) === '200' && res.data && res.data.qrcodeUrl ? res.data.qrcodeUrl : '';

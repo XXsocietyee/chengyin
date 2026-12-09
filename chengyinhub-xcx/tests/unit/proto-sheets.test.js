@@ -48,6 +48,8 @@ test('recap:分数 / 站×100,四格读数,评语按比例,收藏按外观叫法
   assert.deepEqual(v.chips, ['全程一次答对', '用了 1 条提示', '拍了 1 张']);
   assert.equal(v.stamps, '路上的邮票 1 / 3');
   assert.equal(B.recapView({ nodes: [], kind: 'stardust' }).ending, '走完了');
+  assert.equal(B.recapView({ nodes, ending: '结局 · 卷 012 永存' }).ending, '卷 012 永存');   // 与通关卡同一来源,去掉「结局 · 」
+  assert.deepEqual(B.recapView({ nodes: [], hpFull: true }).chips, ['没用一条提示', '生命值全满']);   // 原型新开局两枚
 });
 
 test('settings:四个开关接页面原有数据', () => {
