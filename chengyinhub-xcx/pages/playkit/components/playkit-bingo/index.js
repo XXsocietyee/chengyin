@@ -16,6 +16,7 @@
 const reducedMotionBehavior = require('../../../../behaviors/reduced-motion.js');
 const gkInline = require('../../utils/gk-inline.js');
 const gkResult = require('../../utils/gk-result.js');
+const { toList } = require('../../utils/kit-list.js');   // filledPositions 可能以 {0:…} 进来
 
 /** 棋盘深浅:(行 + 列) 取模。
  *  ⚠️ 写成 (行 + 序号) % 2 会把中间一整列涂黑 —— 原型里踩过。 */
@@ -57,7 +58,7 @@ Component({
     'show, labels, cellSpecs, filledPositions': function (show, labels) {
       const filledPositions = this.data.filledPositions;
       if (!show) return;
-      const filled = Array.from({ length: 9 }, (_, i) => (filledPositions || []).indexOf(i) >= 0);
+      const filled = Array.from({ length: 9 }, (_, i) => toList(filledPositions).indexOf(i) >= 0);
       const lines = lineCount(filled);
       // 连成线的那三格换成粉色:线是这个玩法的兑现点,得看得出是哪三格连上的
       const inLine = Array.from({ length: 9 }, () => false);
