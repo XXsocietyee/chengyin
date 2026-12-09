@@ -8,7 +8,7 @@ const readingMotion = require('./reading-motion.js');
 const lookColors = require('./look-colors.js');
 const cityBg = require('./city-bg.js');
 const { haptic } = require('../../../utils/motion.js');
-const flipGates = require('../components/chapter-flip/gates.js');
+const flipGates = require('./flip-gates.js');
 const TYPED_MAX = 400;
 /** 同一批显形逐条错开(秒,写进 --d):阅读面 read-stagger 档。 */
 const READ_STAGGER_S = readingMotion.READ_STAGGER_MS / 1000;

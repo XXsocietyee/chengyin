@@ -2,5 +2,8 @@
   "component": true,
   "usingComponents": {
     "cy-illus": "/pages/play/components/cy-illus/index"
+  },
+  "componentPlaceholder": {
+    "cy-illus": "view"
   }
 }
