@@ -11,6 +11,7 @@ const reducedMotionBehavior = require('../../../../behaviors/reduced-motion.js')
 const gkResult = require('../../utils/gk-result.js');
 const cyToast = require('../../../../utils/toast.js');
 const plan = require('../../utils/barter-plan.js');
+const { toList } = require('../../utils/kit-list.js');
 const { startCooldown, clearCooldown } = require('../../utils/mistake-cooldown.js');
 
 function showHint(msg) {
@@ -21,7 +22,8 @@ function showHint(msg) {
 }
 
 function config(data) {
-  return { items: data.items, start: data.start, goals: data.goals, offers: data.offers };
+  // 属性数组可能以 {0:…} 对象进来:先拉平,预演算法和 WXML 都只认真数组
+  return { items: toList(data.items), start: toList(data.start), goals: toList(data.goals), offers: toList(data.offers) };
 }
 
 /** 服务端回执那几项(不是写回 data,只是喂给预演视图) */
@@ -52,7 +54,7 @@ Component({
   },
   data: {
     goalText: '',   // 原型「换到了 X」里的 X:目标名(题面配置,不是服务端反馈)
-    v: { goals: [], bag: [], offers: [], lostKeep: '', allMet: false, wrongLine: '', canUndo: false, canSubmit: false },
+    v: { goals: [], goalCount: 0, bag: [], offers: [], lostKeep: '', allMet: false, wrongLine: '', canUndo: false, canSubmit: false },
     submitting: false,
     cooldownLeft: 0,
     cooldownPct: 0,

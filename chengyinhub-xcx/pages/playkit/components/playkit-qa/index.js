@@ -28,22 +28,8 @@ const { stripLeadingHandMark } = require('../../utils/hand-mark.js');
 function qaFeedback(text) { return stripLeadingHandMark(text); }
 const letterPool = require('../../utils/letter-pool.js');
 
-function clearCooldown(comp) {
-  if (comp && comp._cdTimer) { clearInterval(comp._cdTimer); comp._cdTimer = null; }
-}
-function startCooldown(comp, seconds) {
-  if (!comp) return;
-  clearCooldown(comp);
-  const total = Math.max(0, Math.min(30, Math.floor(Number(seconds) || 0)));
-  if (total <= 0) { if (comp.data && comp.data.cooldownLeft) comp.setData({ cooldownLeft: 0, cooldownPct: 0 }); return; }
-  let left = total;
-  comp.setData({ cooldownLeft: left, cooldownPct: 100 });
-  comp._cdTimer = setInterval(() => {
-    left -= 1;
-    if (left <= 0) { clearCooldown(comp); comp.setData({ cooldownLeft: 0, cooldownPct: 0 }); return; }
-    comp.setData({ cooldownLeft: left, cooldownPct: Math.round((left / total) * 100) });
-  }, 1000);
-}
+/* 冷却走共享的 utils/mistake-cooldown.js(原来这里有一份一模一样的拷贝);时长照原型随错次数涨 */
+const { startCooldown, clearCooldown, escalatedSeconds } = require('../../utils/mistake-cooldown.js');
 
 const KEYS = ['A', 'B', 'C', 'D'];
 /* 证据表(qa.table,2026-11-24 主人批准的原型):划掉的行按「本局 + 本站」记在模块里 ——
@@ -231,7 +217,6 @@ Component({
     ruleList: [],
     anyStruck: false,
     cooldownLeft: 0,
-    cooldownPct: 0,
   },
   observers: {
     /* 2026-12-07 原型 markIn:某一行刚被判成对 / 错 → 那一行从 .95 弹回;判对再让卡框亮一圈彩虹(错的那圈红由 nudge 出) */
@@ -287,7 +272,7 @@ Component({
       // 次数涨了还没过 = 刚答错(任何题型):台面淡红闪一下(2026-11-24 业主);故事流 / 整屏都走这条回流,不只 settle()
       if (!this.data.passed && typeof this.selectComponent === 'function') { gkResult.judge(this, true); }
       if (this.data.passed || this.data.finished) return;
-      startCooldown(this, this.data.mistakeCooldownSec);
+      startCooldown(this, escalatedSeconds(this.data.mistakeCooldownSec, now));
       if (this.data.mode !== 'type') {
         if (this.data.submitted) this.setData({ submitted: false });
         return;
@@ -604,9 +589,12 @@ Component({
 
     onPick(e) {
       if (this.data.finished || this.data.passed || this.data.submitted) return;
+      // 原型 hints.js:冷却中整列变灰点不动(.opts.cool);单选判错的那一条不能再选(.opt.no 不接点)
+      if (this.data.cooldownLeft > 0) return;
       const i = Number(e.currentTarget.dataset.i);
       const picked = this.data.optionList[i];
       if (!picked) return;
+      if (this.data.mode === 'pick' && !this.data.multi && this.data.judge !== false && picked.state === 'is-wrong') return;
       if (this.data.tableOn && this._strikes && this._strikes.has(picked.id)) {
         // 证据表 #974:直接点已划掉行的右侧单选圆圈时自动恢复该行并选中,不再静默忽略
         this._strikes.delete(picked.id);
@@ -762,7 +750,7 @@ Component({
       }
       if (ok) {
         clearCooldown(this);
-        if (this.data.cooldownLeft) this.setData({ cooldownLeft: 0, cooldownPct: 0 });
+        if (this.data.cooldownLeft) this.setData({ cooldownLeft: 0 });
         if (this.data.mode === 'pick') {
           this.setData({
             // 多选按「勾没勾」标,不按下标 —— 勾的顺序与服务端选项顺序不是一回事
@@ -783,7 +771,7 @@ Component({
       if (d.lastRule != null) { this._ruleHot = Number(d.lastRule) || 0; this._ruleClosed = -1; }
       const exhausted = stage ? stage.miss() : true;
       gkResult.judge(this, true);   // 答错台面淡红闪一下(2026-11-24 起不再抖)
-      if (!exhausted) startCooldown(this, this.data.mistakeCooldownSec);
+      if (!exhausted) startCooldown(this, escalatedSeconds(this.data.mistakeCooldownSec, (Number(this.data.attempts) || 0) + 1));
       const pick = this.data.mode === 'pick';
       this._multiDismiss = !!(pick && multi && !exhausted);
       /* 答错要不要亮出正确答案由商家决定 —— 亮出来这题就没有第二次了。
