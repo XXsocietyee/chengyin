@@ -68,7 +68,8 @@ function makePage() {
 test('published own-template responses retain account, scope, live page and latest-read context', () => {
   const page = makePage();
   page.getTempList();
-  assert.equal(sent[0].data.is_quote, 1);
+  // 2026-12-09 业主:私有草稿也能选,不再带 is_quote / draft_status(在前端按状态挑)
+  assert.equal(sent[0].data.is_quote, undefined);
   const old = sent[0];
   memberId = 43;
   old.success({ code:200, data:{ rows:[{ id:42, draftStatus:1, status:1 }] } });

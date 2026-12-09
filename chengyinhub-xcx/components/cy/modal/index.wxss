@@ -106,7 +106,7 @@
   line-height: var(--cy-leading-normal);
   text-align: center;
   word-break: break-word;
-  transition: opacity var(--cy-dur-fast) var(--cy-ease);
+  transition: var(--cy-tr-release), opacity var(--cy-dur-fast) var(--cy-ease);
 }
 .mo__btn:active { opacity: .88; }
 .mo__btn--secondary {

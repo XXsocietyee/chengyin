@@ -31,7 +31,7 @@ page { background: var(--cy-color-bg-page); }
    cover-view 做不了毛玻璃 ⇒ 底色取玩家弹层的实色档(--cy-comp-sheet-player-bg),不用半透明玻璃档。
    缓动:2026-10-23 业主确认弹层不回弹,改走弹层规范的慢快慢(原为 Spring Animation)。 */
 .bw-veil { position: fixed; inset: 0; z-index: 40; background: var(--cy-comp-sheet-player-overlay);
-           opacity: 0; pointer-events: none; transition: opacity var(--cy-motion-sheet-out) var(--cy-ease-standard); }
+           opacity: 0; pointer-events: none; transition: var(--cy-tr-release), opacity var(--cy-motion-sheet-out) var(--cy-ease-standard); }
 .bw-veil.on { opacity: 1; pointer-events: auto; transition-duration: var(--cy-motion-sheet-in); }
 .bw-sheet { position: fixed; left: 0; right: 0; bottom: 0; z-index: 41; box-sizing: border-box;
             transform: translateY(110%);
