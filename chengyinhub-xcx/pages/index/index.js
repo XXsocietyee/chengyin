@@ -225,6 +225,7 @@ function clearHomePageTimers(page) {
     page._splashTimer = null;
   }
   clearTimeout(page._heroFadeTimer);
+  page._heroXfade = false;
   if (page._onShowRefreshTimer) {
     clearTimeout(page._onShowRefreshTimer);
     page._onShowRefreshTimer = null;
@@ -500,6 +501,7 @@ Page({
     if (onceToday('home_splash_day')) {
       that.setData({ splashOn: true, splashIdx: 0, splashVideo: !that.data.reducedMotion });
       if (that.data.reducedMotion) that._splashTimer = setTimeout(() => that.endSplash(), 1000);
+      else that._checkSplashNetwork();
     } else if (XMAS_ON) {
       that._maybeXmasPop();
     }
@@ -693,6 +695,7 @@ Page({
 
   onShow() {
     this.setData({ fontScaleStyle: readPageStyle(), heroVisible: true });
+    if (this._splashPaused) this._resumeSplash();
     // L10-002:切回首页不是定位动作;离开时定位仍在途才续读同意并取城市。
     const resumeHomeLocation = this._resumeHomeLocation === true;
     const resumeOpts = this._locationResumeOpts;
@@ -795,6 +798,10 @@ Page({
    */
   onHide() {
     if (this.data.heroVisible) this.setData({ heroVisible: false });
+    if (this.data.splashOn) {
+      this._splashPaused = true;
+      this.setData({ splashVideo: false });
+    }
     // 在途定位被这次离开打断时才续；普通切 tab 不记续跑。
     this._resumeHomeLocation = this._locationRequestInFlight === true || this._resumeHomeLocation === true;
     if (!this._resumeHomeLocation) this._locationResumeOpts = null;
@@ -1169,6 +1176,15 @@ Page({
     this._maybeXmasPop();
   },
   onSplashVideoError() { this.endSplash(); },
+  _resumeSplash() {
+    this._splashPaused = false;
+    if (!this.data.splashOn) return;
+    if (this.data.reducedMotion) this._splashTimer = setTimeout(() => this.endSplash(), 1000);
+    else this.setData({ splashVideo: true });
+  },
+  _checkSplashNetwork() {
+    if (wx.getNetworkType) wx.getNetworkType({ success: r => { if (HERO_SLOW_NETWORKS.indexOf(r.networkType) >= 0) this.endSplash(); } });
+  },
 
   _maybeXmasPop() {
     if (XMAS_ON && onceToday('home_xmas_pop_day')) this.setData({ popOn: true });
