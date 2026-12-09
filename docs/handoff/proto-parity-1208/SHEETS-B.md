@@ -47,9 +47,19 @@
 
 ## 验证
 
-- `npm run lint`：通过。
+- `npm run lint`：通过（UI-GATE-0、JS-SCOPE）。
 - `bash scripts/ds-hardcode-gate.sh --ci`：通过。
-- `ci/xcx-check.sh` 和全量单测的结果见 PR 正文。
-- 单测：`node --test tests/unit/proto-sheets.test.js`，8/8 通过。相关的 xfer-pop-20261207、proto-pop-1208、play-topbar、audit-f02-topbar、shot-states-harness、proto-states-harness、play-package-split-guard、scene-sheet-single-host-contract 全部通过。
-- 包体积（package-graph estimate）：pages/play 从 1996576 降到 1993233（−3.3 KB）。pages/playkit 从 822448 升到约 840 KB。MAIN 不变。
-- 云端没有 WeChat DevTools，小程序侧的截图和逐像素对比要由 lead 在 DevTools 里跑：`STATES=proto node scripts/_shot_states.js`，状态名与原型参考图同名。
+- `bash ci/xcx-check.sh`：
+  - 本地只红了一个子门禁：「全量可点击控件动作台账」。原因是生成物 `generated-source.json` 是 CI 跑 `ci/prepare-mini-artifacts.js` 时按 HEAD 生成的。
+  - 本地跑过 prepare 之后，`verify-mini-artifacts` 显示 `generated artifacts match source and checkout 4a50743f`。
+  - 其余子门禁全部通过。
+- `npm run test:unit`：共 19990 个测试，通过 19987，失败 2。两个失败都由本分支引起，已在 4e5aa8b7 修复：
+  - 答错计数另起一行，保留埋点原句；
+  - 「提示」工具行改为始终显示，`helpHere.on` 的计数从 2 改成 1，测试里写了原因。
+  - 修复后这两个测试文件共 51 项通过。A3 包合计这次没有红。
+- 新单测 `tests/unit/proto-sheets.test.js`：8/8 通过。
+- 包体积（package-graph estimate，与 master `db067639` 比）：
+  - pages/play：1996576 → 1993929（−2.6 KB，上限 1996800）；
+  - pages/playkit：822448 → 840521（+18 KB）；
+  - MAIN 不变（1994740）。
+- 云端没有 WeChat DevTools，小程序侧的截图和逐像素对比需要 lead 跑：`STATES=record,rewards,settings,hintsList,recapSheet,shareCard,rewardCard node scripts/_shot_states.js`，结果与 `shots/sheetsB/proto-*.jpg` 对照。
