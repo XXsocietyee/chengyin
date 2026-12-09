@@ -1,5 +1,5 @@
 <view class="play {{lookClass}} {{reducedMotion ? 'play--reduced-motion' : ''}} {{liteDevice ? 'play--lite' : ''}} {{story.show ? 'play--scaled' : ''}} {{chapterFull && chapterGate.show ? 'play--gate' : ''}} {{readingBig ? 'play--read-big' : ''}}" style="--cy-psheet-max-h: calc(100vh - {{chrome.sheetTop}}px)" bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-press-sel="play" data-press-origin="1" data-press-rm="{{reducedMotion || lookPlain}}">
-  <cy-toast id="cy-toast" lift />
+  <cy-toast id="cy-toast" lift ms="{{2200}}" plain stacked />
   <cy-look-transition id="lookTx" kind="{{lookTransition}}" reduced-motion="{{reducedMotion}}" />
   <include src="theme-backpack.wxml" />
   <include src="theme-player-ops.wxml" />
@@ -1749,6 +1749,8 @@ module.exports = { scroll: scroll, start: start, move: move, end: end };
 <cy-back-guard show="{{!!sceneCurrent}}" bind:back="onProtoSheetClose" />
 <!-- AU-B7(2026-12-08 kitsB):整屏玩法 / 整屏检定开着时,安卓物理返回与 iOS 侧滑先落在玩法上(等于点它左上角的退出),不把整个游玩页弹出去 -->
 <cy-back-guard show="{{(playKit.show && !playKit.pop) || (journeyCheck.show && journeyCheck.present !== 'inline')}}" bind:back="onGameStageBack" />
+<!-- AUDIT-SYSTEM:故事页的侧滑 / 安卓返回键与左上返回钮同一出口 —— 先问「回到主题列表？」(原型 core.js leaveConfirm 是唯一出口)。条件 = .rd-back 显示条件 + 别的守卫 / 弹窗都没开。 -->
+<cy-back-guard show="{{chapterFull && lookOn && !isPreview && !walk.show && !storyMap && !chapterGate.show && !playKit.show && !advancedPlay.show && !album.show && !heroBox.show && screen !== 'gamePlay' && !leavePop.show && !leavePop.leaving && !sceneCurrent && !hero.show && !chapStory.show && !shopNpc.show}}" bind:back="openLeaveConfirm" />
 <!-- L01-123:12 个场景原来各抄一份 dim / 半屏 / 抓手 / 关闭 / 标题外壳;现在一个宿主一份外壳,里面按 sceneCurrent.id 挂对应场景 -->
 <view class="play-scene-host" wx:if="{{sceneCurrent && psheetScene.has(sceneCurrent.id)}}" catchtouchmove="blockSceneTouch">
 <view class="pdim {{sceneIn ? 'is-in' : ''}} {{reducedMotion ? 'is-reduced' : ''}}" bindtap="onProtoSheetClose" aria-role="button" aria-label="关闭{{sceneCurrent.title}}" hover-class="cy-pressed" hover-stay-time="80"></view>
@@ -2073,7 +2075,7 @@ module.exports = { scroll: scroll, start: start, move: move, end: end };
 <view class="flow-legtoggle" wx:if="{{storyMap && fmStyleReady && storyLeg.on}}" style="top:{{chrome.contentTop}}px" bindtap="toggleStoryLeg" aria-role="button" aria-label="{{storyLeg.all ? '只看这一段' : '看全程'}}" hover-class="cy-pressed" hover-stay-time="80">{{storyLeg.all ? '这一段' : '全程'}}</view>
 <!-- proto-1208 READ 章节图点开的大图(原型 core.js lightbox / games.css .lbx)。放在文件末尾:前面各绑定的行号和序号不动(动作台账按它们登记) -->
 <view class="lbx lbx-scrim {{heroBox.on ? 'is-on' : ''}} {{lookOn ? lookClass : ''}}" wx:if="{{heroBox.show}}" bindtap="closeHeroPic" catchtouchmove="noop" aria-role="button" aria-label="图片，轻点关闭" hover-class="none">
-  <view class="lbx__img"><image class="lbx__pic" src="{{heroBox.url}}" mode="widthFix" bindload="onHeroPicLoad" binderror="onHeroPicLoad" /></view>
+  <view class="lbx__img"><image class="lbx__pic" src="{{heroBox.url}}" mode="widthFix" show-menu-by-longpress="{{true}}" bindload="onHeroPicLoad" binderror="onHeroPicLoad" /><!-- AUDIT-PLAY 4.2:原型大图是浏览器 <img>,长按出系统菜单(存图 / 转发);小程序用 show-menu-by-longpress 对上 --></view>
   <text class="lbx__cap" wx:if="{{heroBox.cap}}">{{heroBox.cap}}</text>
   <view class="lbx__x" style="top:{{chrome.contentTop}}px" aria-hidden="true"><cy-icon name="close" size="36" /></view>
 </view>
