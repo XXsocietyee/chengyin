@@ -9,7 +9,7 @@
     <view class="pc-page__exit" bindtap="exit" aria-role="button" aria-label="返回地图" hover-class="cy-pressed" hover-stay-time="80">返回地图</view>
   </view>
 
-  <cy-playkit-photocheck wx:if="{{step === 'photo'}}" show="{{true}}" title="{{node.templateTitle || node.name}}" shot-note="{{node.photoRequireDesc || '拍下你到达这里的样子'}}"
+  <cy-playkit-photocheck wx:if="{{step === 'photo'}}" show title="{{node.templateTitle || node.name}}" shot-note="{{node.photoRequireDesc || '拍下你到达这里的样子'}}"
     photo-fail-seq="{{shotFail}}" tries="{{shotTries}}" last-reason="{{shotWhy}}" bind:shoot="onShoot" bind:close="exit" />
 
   <cy-playkit-qa wx:if="{{step === 'quiz'}}" id="quizKit" show mode="pick" theme="dark"
