@@ -10692,7 +10692,7 @@ Page({
   _openFinale(isShopDay) { if (this._xmasFinale(isShopDay)) return true;   // 圣诞寻树:look palette XMAS(或 31 个圣诞主题 id)接管通关过场
     if (!this.data.allDone || isShopDay || this.data.isPreview || this.data.isMock) return false;
     const sec = this._runElapsedSeconds();
-    const meta = this._topicMeta || {}, story = (this._look || {}).story || {}, pe = this.data.previewEnding, end = (pe.list || [])[pe.idx || 0] || (this._previewEndings || [])[0] || {};
+    const meta = this._topicMeta || {}, story = (this._look || {}).story || {}, pe = this.data.previewEnding || {}, end = (pe.list || [])[pe.idx || 0] || (this._previewEndings || [])[0] || {};
     const flip = chapterFlip.buildFinale({
       topicId: this.data.topicId, city: meta.city, km: meta.totalMileage, minutes: sec / 60,
       right: Object.keys(this._firstRight || {}).length, ending: end.title || end.name, take: story.keep, mark: story.mark,
