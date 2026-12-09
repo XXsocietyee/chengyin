@@ -78,22 +78,24 @@ Status: **MATCH** = same behaviour, **DIFF** = exists but differs (says how), **
 | 5.5 | Reduce Motion: no reveals, no glide, no per-line motion | intro.js:82-83 | `.play--reduced-motion` + `reducedMotion` branches | MATCH | — |
 | 5.6 | Safe areas: pill above home indicator | games.css:498 (26px) | flow.wxss:21 `calc(50rpx + env(safe-area-inset-bottom))` | MATCH | — |
 
-## Needs approval / owner call (not changed)
-- 1.5 longer entrance hold (conflicts with the 11-21 reading-pace caps).
-- 1.6 background blur-in at chapter entrance (performance).
-- 2.3 / 5.2 gyroscope tilt for pictures and particles (needs a sensor listener + per-frame data).
-- 2.9 swipe left to open the companion page.
-- 3.9 underline the paragraph being narrated.
-
-## Handed to other lanes
-- kits: 1.10 card 3D drop-in once anchors are measured after settle.
-- read: 4.3 paper seals, 4.5 progress pill / bag badge.
-- map: 2.7 title fade under the radar. gates: 1.12, 5.4.
+## Owner decision 2026-12-09 (relayed by the lead)
+"Match the prototype exactly", and yes to the gyroscope. Every item above marked DIFF-by-design, harmless, needs owner call or listed-not-done now follows the prototype. The only exception is arrival, which stays judged by the server radius (4.6).
 
 ## Fix PRs
-| PR branch | Items | Test |
-|---|---|---|
-| proto/audit-play-1208-1 | 3.1 | tests/unit/audit-play-walkpill-enter.test.js |
-| proto/audit-play-1208-2 | 1.2, 1.3, 1.4 | tests/unit/audit-play-chapter-entrance.test.js |
-| proto/audit-play-1208-3 | 3.5, 3.6 | tests/unit/audit-play-bgm-fade.test.js |
-| proto/audit-play-1208-4 | 4.2 | tests/unit/audit-play-lightbox-save.test.js |
+| PR | Items | Test | Status |
+|---|---|---|---|
+| #183 proto/audit-play-1208-1 | 3.1 pill slides up after 3.2 s | tests/unit/audit-play-walkpill-enter.test.js | pushed |
+| #187 proto/audit-play-1208-2 | 1.2 stagger, 1.3 HUD +450 ms, 1.4 first touch releases, 1.5 hold = 300 + min(reveal, 900) | tests/unit/audit-play-chapter-entrance.test.js | pushed |
+| #188 proto/audit-play-1208-3 | 3.5 fade in, 3.6 fade out, 3.8 start 1.2 s after the chapter opens | tests/unit/audit-play-bgm-fade.test.js | pushed |
+| #189 proto/audit-play-1208-4 | 4.2 long-press save in the lightbox | tests/unit/audit-play-lightbox-save.test.js | pushed |
+
+## Still to do (owner approved, not yet done)
+- 1.6 background un-blur at the chapter entrance (pre-blurred copy cross-faded with opacity and scale).
+- 1.10 story cards drop in with the 3D flip (anchors must be measured after the flip settles).
+- 2.3 / 5.2 gyroscope: picture rotateY ±6° and sideways particle gravity `GR.x*14` via `wx.startDeviceMotionListening`, throttled, stopped on onHide and under Reduce Motion.
+- 3.9 narration starts 4.2 s after the chapter opens, with the paragraph being read underlined.
+- 4.3 paper seals; `.nx` press at scale .985 over .2 s; walk-mode sound buttons as two 36px round icons.
+- 2.9 swipe to the companion page (still needs approval: it would be a new route).
+- 1.5 light-palette title delay (260 ms vs 200 ms).
+
+**Blocker: the A3 total-size ratchet.** `scripts/baselines/package-size.json` `estCeilingBytes` leaves 1,687 bytes on master `ec527431`. Each PR above had to be trimmed to fit on its own, and together they exceed it. The items still to do need several KB more. This lane may not edit the baseline, and moving code from pages/play to pages/playkit does not help, because A3 counts all packages together. The lead needs to re-baseline (or set the headroom) before these land.
