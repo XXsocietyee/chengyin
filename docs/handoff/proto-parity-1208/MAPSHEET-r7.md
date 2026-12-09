@@ -19,6 +19,6 @@ The prototype's map sheet is always `.sh.neutral`: `#1C1C1E` on dark map kinds (
 ## Tests
 - `node --test tests/unit/proto-mapsheet-r7.test.js`: 3/3 pass (new tests).
 - `tests/unit/proto-pop-1208.test.js`: 12/12 pass. One assertion changed: the old "no `L.img` → plain card" fallback now applies only when there is no route at all, as in the prototype.
-- `npm run test:unit`: 19968 tests, 19965 pass, 2 fail. Both failures also happen on master: the A3 package-size test (known) and "R30 切换章节只关闭视频…" in action-ledger.test.js.
+- `npm run test:unit` (first push): 19968 tests, 19965 pass, 2 fail. The 2 failures were the package-size guard (pages/play went 0.3 KB over; fixed in the second push) and "R30 切换章节只关闭视频…" in action-ledger.test.js, which fails on master too.
 - eslint on the touched files: 0 errors. `ds-hardcode-gate.sh --ci` passes. Action ledger: self-test passes, and `verify-mini-artifacts` passes after `prepare-mini-artifacts`.
-- Package delta: about +1.5 KB, all in pages/play.
+- Package size: pages/play went from 1996304 to 1996774 bytes estimated (+470), 26 bytes under the 1950 KB guard. Master had only 496 bytes left, so the comments and code were trimmed to fit (`play-package-split-guard.test.js` passes).

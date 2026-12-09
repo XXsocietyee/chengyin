@@ -304,10 +304,9 @@ function methods() {
     openMapPopup() {
       const L = this._flyLayout; const si = this._flatLeg(); const node = (this.data.nodes || [])[si];
       if (!node) { this.openStoryMap(); return; }
-      const full = (this.data.fmNodes || []).some((n) => n && n.lat && n.lng);   // mapsheet-r7:卡里「全程」= 原来的全程大地图(openStoryMap)
-      if (!L || !L.path || !L.stopPts) { this.setData({ mapPopup: { show: true, info: Object.assign(mapPopupPlain(node, si, typeof this._distText === 'function' ? this._distText(node) : ''), { full }) } }); return; }   // proto/pop-1208 r2:连路线都算不出时只写站名和拿得到的距离
-      // mapsheet-r7(REVIEW-r7 #2/#9):烘图底图没到也照原型画嵌入地图(这一段路线 / 站针 / 我 / 跟随),底色按 MAPKIND,不退成没图的卡或全屏页
-      const lat0 = L.bounds ? (L.bounds[1] + L.bounds[3]) / 2 : 31; const mpp = !L.bounds && L.km && L.total ? L.km * 1000 / L.total : 156543.03 * Math.cos(lat0 * Math.PI / 180) / Math.pow(2, L.z || 17);
+      const full = (this.data.fmNodes || []).some((n) => n.lat && n.lng);
+      if (!L || !L.path) { this.setData({ mapPopup: { show: true, info: mapPopupPlain(node, si, typeof this._distText === 'function' ? this._distText(node) : '') } }); return; }   // 没有路线:只写站名和距离
+      const lat0 = L.bounds ? (L.bounds[1] + L.bounds[3]) / 2 : 31; const mpp = !L.bounds && L.km ? L.km * 1000 / L.total : 156543.03 * Math.cos(lat0 * Math.PI / 180) / Math.pow(2, L.z || 17);
       const FMm = Math.round((RF.routeDist(L, si + 1) - RF.routeDist(L, si)) * mpp);
       this._flatImage(() => {
         this.setData({ mapPopup: { show: true, info: { layout: L, imgSrc: L.img ? this._flyFlat : '', kind: this._flyKind(), si, p: this._flatProgress(L, si), full,
@@ -315,8 +314,7 @@ function methods() {
       });
     },
     closeMapPopup() { this.setData({ 'mapPopup.show': false }); },
-    /** 卡里「全程」:收卡,开全程大地图(地图上「回到故事」照旧回来) */
-    openMapFull() { this.setData({ 'mapPopup.show': false }, () => this.openStoryMap()); },
+    openMapFull() { this.setData({ 'mapPopup.show': false }); this.openStoryMap(); },
     /** 「先听 X 说两句」(原型 greet):角色开场白 */
     openBriefGreet() {
       const story = (this._look && this._look.story) || {};

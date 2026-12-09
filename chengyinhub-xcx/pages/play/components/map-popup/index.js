@@ -38,11 +38,10 @@ Component({
     info: { type: Object, value: null },   // { layout, imgSrc, kind, si, p, stop:{ num, name, m, min, lat, lng, address, gcj } }
     look: { type: String, value: '' },     // 页面 lookClass:卡面是中性的,卡里的按钮 / 关闭钮按本外观(原型 popskin 也作用在 neutral 卡的按钮上)
   },
-  data: { on: false, out: false, full: false, follow: true, map: '', turn: '', sub: '', left: '', eta: '', arr: 's', title: '', kind: 'base', light: false, rough: [] },
+  data: { on: false, out: false, follow: true, map: '', turn: '', sub: '', left: '', eta: '', arr: 's', title: '', kind: 'base', light: false, rough: [] },
   observers: {
     info(v) {
       if (!v || (!v.layout && !v.plain)) return;
-      if (!!v.full !== this.data.full) this.setData({ full: !!v.full });
       if (v.plain) this._plain(v);   // 没有平面图:只写站名和拿得到的距离,不画图
       else { try { this._paint(); } catch (e) { this._err = String(e && e.message || e); } }
       if (this.data.on || this._closing) return;
@@ -92,13 +91,11 @@ Component({
       try { wx.vibrateShort({ type: 'light' }); } catch (e) { /* 不支持震动 */ }
       wx.openLocation({ latitude: lat, longitude: lng, name: st.name || '', address: st.address || '', scale: 17, fail: () => {} });
     },
-    onClose() { this._leaveAs('close'); },
-    /** 地图左上「全程」:卡收回后交给页面开全程大地图 */
-    onFull() { this._leaveAs('full'); },
-    _leaveAs(ev) {
+    onFull() { this._full = 1; this.onClose(); },
+    onClose() {
       if (this._closing) return; this._closing = true;
       this.setData({ out: true });   /* proto-sheet 收回按下的雷达(没有起点时落到屏外) */
-      this._leave = setTimeout(() => { this._leave = null; this.triggerEvent(ev); }, this.data.reducedMotion ? 0 : OUT_MS);
+      this._leave = setTimeout(() => { this._leave = null; this.triggerEvent(this._full ? 'full' : 'close'); }, this.data.reducedMotion ? 0 : OUT_MS);
     },
   },
 });
