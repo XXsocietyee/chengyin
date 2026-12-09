@@ -11,7 +11,7 @@ const { isRecordList } = require('../../utils/response-shape.js');
 const { isValidMobile } = require('../../utils/form-state.js');
 const nicknameCheck = require('./nickname-check.js');
 const { safeUserMessage } = require('../../utils/transport/safe-user-message.js');
-const profileReview = require('../../utils/profile-review.js');
+const profileReview = require('./shared/utils/profile-review.js');
 const identitySync = require('../../utils/identity-sync.js');
 const { avatarSrc } = identitySync;
 

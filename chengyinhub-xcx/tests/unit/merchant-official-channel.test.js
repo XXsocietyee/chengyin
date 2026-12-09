@@ -1,7 +1,7 @@
 const assert = require('node:assert/strict');
 const test = require('node:test');
 
-const channel = require('../../utils/merchant-official-channel.js');
+const channel = require('../../pages/merchant/shared/utils/merchant-official-channel.js');
 
 test('邀约视图按后端状态回显承接阶段', () => {
   assert.equal(channel.decorateInvite({ status: 0 }).stage, '待你确认');

@@ -130,7 +130,9 @@ const MATRIX = [
   // 2026-10-29 M-32:俱乐部计酬并进账户收益「本月收入明细」,同端点同权限档(商家 FINANCE_READ 派生店主)。
   ['subpackageA/components/earnings-overview/index.js', "url: '/api/club-direct-merchant/merchant'", 'required', 'merchant', 'owned-merchant-or-club-receivable'],
   // 2026-11-18 F11 自由探索参考结算:店铺按商家岗位 FINANCE_READ 派生店主只读本店;收款人按场次收款人规则只读本人场次。
-  ['components/cy/fe-reference-settlement/index.js', "url: kind === 'payer'", 'required', 'merchant/session-payee', 'owned-merchant-or-club-receivable'],
+  ['pages/club/shared/components/cy/fe-reference-settlement/index.js', "url: kind === 'payer'", 'required', 'merchant/session-payee', 'owned-merchant-or-club-receivable'],
+  // 2026-12-09 主包瘦身:对账组件下沉成俱乐部 / 商家两份副本,同一调用点同一权限档
+  ['pages/merchant/shared/components/cy/fe-reference-settlement/index.js', "url: kind === 'payer'", 'required', 'merchant/session-payee', 'owned-merchant-or-club-receivable'],
   // 2026-11-22 P1-10 参考结算 CSV 导出:与上一条列表同一控制器同一归属(店铺 FINANCE_READ 派生店主 / 场次收款人本人),复用同一条查询。
   ['pages/merchant/components/cy/fe-reference-range/index.js', "url: (kind === 'payer' ? '/api/fe/reference-settlement/payer' : '/api/fe/reference-settlement/merchant') + '/export'", 'required', 'merchant/session-payee', 'owned-merchant-or-club-receivable'],
   ['pages/club/components/cy/fe-reference-range/index.js', "url: (kind === 'payer' ? '/api/fe/reference-settlement/payer' : '/api/fe/reference-settlement/merchant') + '/export'", 'required', 'merchant/session-payee', 'owned-merchant-or-club-receivable'],
@@ -576,7 +578,8 @@ test('全部 GET 调用点都有 URL + method + auth/角色/scope 分类，新�
   // 2026-11-24 DEC-F12:主题页多人票付款回查本人一单 + 票夹读本人已领同伴席位(均已入 MATRIX),151 → 153。
   // 2026-11-27 N1-03:玩法详情页同包内直接读举报原因字典 GET /api/v1/community/capabilities(同端点同权限档,已入 MATRIX),153 → 154。
   // 2026-11-30 合流 wave1-integration:节点 NPC 试听回查已保存文件(5b29f5a7,node-npc-form,同权限档),154 → 155。
-  assert.equal(directCount, 155, '直接 GET 数量变化时必须逐条复核权限并更新矩阵');
+  // 2026-12-09 主包瘦身:fe-reference-settlement 下沉成两份副本(同端点同权限档,矩阵逐份登记),155 → 156。
+  assert.equal(directCount, 156, '直接 GET 数量变化时必须逐条复核权限并更新矩阵');
   // 2026-10-09 U04 只读主题请求增加6处，22 → 28。
   // 2026-10-19 Claude 小程序线移植到 master(用户批准冻结数值更新):漫游 BL-41 可参与官方活动 req 包装 GET +1(已入 MATRIX),28 → 29。
   // 2026-10-22 L21 BL-186:pages/play 本章结算 GET /api/play/journey/stage-end(与 /ending 同档),29 → 30。

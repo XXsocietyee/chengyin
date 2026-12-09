@@ -67,7 +67,7 @@ const checkoutProfile = require('../utils/checkout-profile.js'); const wxPhoneBi
 const analytics = require('../../../utils/analytics.js');
 const { giftProductId } = require('../utils/gift-entry.js');
 const money = require('../../../utils/money-format.js');
-const productOrder = require('../../../utils/commerce/product-order.js'); const passUnlock = require('../../../utils/commerce/pass-unlock-view.js'); // DEC-F12 A:双人票/小队票同一结算层
+const productOrder = require('../shared/utils/commerce/product-order.js'); const passUnlock = require('../shared/utils/commerce/pass-unlock-view.js'); // DEC-F12 A:双人票/小队票同一结算层
 const KB_MS = 3600;          // 封面每张停留时长
 const DOCK_MS = 620;         // 价格/收藏停靠动画时长(慢-快-慢)
 

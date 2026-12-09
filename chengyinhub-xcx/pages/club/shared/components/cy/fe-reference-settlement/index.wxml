@@ -21,7 +21,7 @@
           <text class="fe-ref-meta">{{group.metaText}}</text>
         </view>
         <button wx:if="{{kind === 'payer' && group.openIds.length}}" class="fe-ref-btn" disabled="{{busy}}"
-          data-key="{{group.key}}" bindtap="onSettle" hover-class="cy-pressed" aria-label="本场标记已线下结清">标记已结清</button>
+          data-key="{{group.key}}" bindtap="onSettle" hover-class="cy-pressed" aria-label="本场标记已线下结清" hover-stay-time="80">标记已结清</button>
       </view>
       <view class="fe-ref-row" wx:for="{{group.rows}}" wx:for-item="row" wx:key="id">
         <view class="fe-ref-row-main">
@@ -35,7 +35,7 @@
         <view class="fe-ref-row-side">
           <text class="fe-ref-amount {{row.status === 'VOID' ? 'fe-ref-amount--void' : ''}}">{{row.amountText}}</text>
           <text wx:if="{{row.canDispute}}" class="fe-ref-link" data-id="{{row.id}}" bindtap="onDispute" hover-class="cy-pressed"
-            aria-role="button" aria-label="对这笔结算提出异议">有异议</text>
+            aria-role="button" aria-label="对这笔结算提出异议" hover-stay-time="80">有异议</text>
         </view>
       </view>
     </view>

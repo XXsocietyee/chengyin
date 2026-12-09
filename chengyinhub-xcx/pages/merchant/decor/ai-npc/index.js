@@ -17,7 +17,7 @@ const { beats } = require('../../../../utils/page-motion.js');
 const { readReducedMotion } = require('../../../../utils/motion-preference.js');
 const { announceContentChange } = require('../../../../behaviors/content-fit.js');
 const pixelAvatar = require('../../../../utils/pixel-avatar.js');
-const profileReview = require('../../../../utils/profile-review.js');
+const profileReview = require('../../shared/utils/profile-review.js');
 const pixelPortrait = require('../../utils/pixel-portrait.js');
 
 function staffErrorText(error, fallback) {

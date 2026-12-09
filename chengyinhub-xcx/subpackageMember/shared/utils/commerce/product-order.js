@@ -1,6 +1,6 @@
 // 营销商品(通行证 / 双人票 / 小队票)下单的共用口径:报价 → 下单 → 付款 → 只认服务端订单状态。
 // 主题页结算层与通行证详情页共用。金额只来自服务端报价,下单只回传 quoteSign/quoteExpiresAt,不提交金额。
-const datetime = require('../datetime.js');
+const datetime = require('../../../../utils/datetime.js');
 
 const PAY_MODE = { CASH: 1, POINTS: 2 };
 const FULFILLMENT = { SELF: 1, GIFT: 2, EXTRA_SEAT: 3 };
