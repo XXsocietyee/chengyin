@@ -1,26 +1,31 @@
 'use strict';
 // r7:原型章节门压在路线的世界底图上(旧物罢工 / 城市 = 三维街景),小程序的门是纯黑。
-// 页面在门(.cf z-index 130)下面垫一层 .gate-world:与出发前 / 阅读面同一张 lookCity(look_json 决定,不按主题 id)、同一层压暗、同一行署名;门本身透明。
+// 页面经门的 <slot> 垫进去:与出发前 / 阅读面同一张 lookCity(look_json 决定,不按主题 id)、同一层压暗(.look-city__veil)、同一行署名;
+// slot 内容属于页面样式作用域,直接用页面已有的类,门组件不加属性也不加样式。
 const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('fs');
 const path = require('path');
 const read = (p) => fs.readFileSync(path.join(__dirname, '../..', p), 'utf8');
 
-test('门下面垫世界底图:同一张 lookCity + 阅读面压暗 + 署名;通关卡不归本 lane,不接', () => {
+test('章节门的 slot 里垫世界底图:同一张 lookCity + 阅读面压暗 + 署名;通关卡不归本 lane,不接', () => {
   const page = read('pages/play/index.wxml');
-  assert.match(page, /<view class="gate-world" wx:if="\{\{lookCity && chapterFull && chapterGate\.show && !chapterGate\.held\}\}" aria-hidden="true"><image class="look-city" src="\{\{lookCity\}\}" mode="aspectFill" \/><view class="look-city__veil"><\/view><text class="st-intro__credit">\{\{lookCityCredit\}\}<\/text><\/view>/);
-  assert.match(page, /mode="gate" world="\{\{!!lookCity\}\}"/);
-  assert.doesNotMatch(page, /mode="finale" world=/);
-  assert.match(read('pages/play/index.wxss'), /\.gate-world\{ position:fixed; left:0; top:0; right:0; bottom:0; z-index:129; background:#0b0d14; \}/);
+  assert.match(page, /bind:continue="continueChapterGate"><block wx:if="\{\{lookCity\}\}"><image class="look-city" src="\{\{lookCity\}\}" mode="aspectFill"\/><view class="look-city__veil"><\/view><text class="st-intro__credit">\{\{lookCityCredit\}\}<\/text><\/block><\/cy-chapter-flip>/);
+  assert.match(page, /mode="finale"[^>]*\/>/, '通关卡仍是自闭合,不接底图');
 });
 
-test('门在有世界底图时透明,没有时照旧(底色 --lk-bg)', () => {
-  assert.match(read('pages/play/components/chapter-flip/index.js'), /world: \{ type: Boolean, value: false \}/);
-  assert.match(read('pages/play/components/chapter-flip/index.wxml'), /class="cf cf--\{\{mode\}\} cf--v-\{\{variant\}\} \{\{world \? 'cf--world' : ''\}\} /);
+test('门组件:slot 在最前(画在门内容之下);有外观的门淡入淡出规则合并后命中不变', () => {
+  const wxml = read('pages/play/components/chapter-flip/index.wxml');
+  const lines = wxml.split('\n');
+  assert.match(lines[0], /^<view class="cf cf--\{\{mode\}\}/);
+  assert.match(lines[1], /^\s*<slot><\/slot>/);
   const css = read('pages/play/components/chapter-flip/index.wxss');
-  assert.match(css, /\.cf--world\.cf--gate \{ background: transparent; \}/);
-  assert.match(css, /\.cf { position: fixed; inset: 0; z-index: 130;/);
+  assert.match(css, /\.cf--gate:not\(\.cf--v-dots\) \{ transition: opacity 1s ease; \}/);
+  assert.match(css, /\.cf--gate:not\(\.cf--v-dots\)\.is-out \{ transition: opacity \.8s ease; \}/);
+  // :not(.cf--v-dots) 与原来逐个列出的五种有外观的门是同一组
+  const gates = require('../../pages/play/components/chapter-flip/gates.js');
+  const seen = new Set(['STARDUST', 'CYBER', 'PAPER', 'SURVIVAL', 'OTHER'].map((style) => gates.variantFor({ style })).concat([gates.variantFor({ style: 'STARDUST', palette: 'XMAS' }), gates.variantFor(null)]));
+  assert.deepEqual([...seen].sort(), ['board', 'brush', 'dots', 'fog', 'knit', 'pyramid']);
 });
 
 test('只有带城市底图的外观才有(look_json 的 style 决定)', () => {
