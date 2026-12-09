@@ -2,6 +2,10 @@
 @import "/pages/playkit/style/gk-kit.wxss";
 
 /* cy-playkit-hidden · 找东西(原型 games.css .hd / .hd__img / .hd__ring) */
+/* 整屏:这一格占原型 3:4 框(屏宽减两侧 22px 的 4/3)+ 一行提示(上 6px、下 10px、14.5px × 1.55)的高,
+   题目的 margin-bottom:auto 把它整格顶到底,于是框顶落在原型框顶(约 264px);框变矮时内容贴顶,不在题目下留大空 */
+.hd__slot { flex: none; display: flex; flex-direction: column; min-height: calc((100vw - 84rpx) * 4 / 3 + 76rpx); }   /* ds-ok 原型 .gk--full 两侧 22px / .sub 34px */
+.hd.gk--inl .hd__slot { min-height: 0; }
 .hd__scene {
   position: relative;
   flex: none;
