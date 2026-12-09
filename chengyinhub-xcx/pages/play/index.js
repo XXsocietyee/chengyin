@@ -11,6 +11,7 @@ const { safeDecode } = require('../../utils/safe-decode.js');
 const stationImage = require('./utils/station-image.js');
 const cyToast = require('../../utils/toast.js');
 const motion = require('../../utils/motion.js');
+const { releaseNativeBackGuards } = require('../../utils/native-back-guard.js');
 const playShake = require('../../utils/play-shake.js');
 const app = getApp();
 const discoverNav = require('../../utils/discover-nav.js');
@@ -1591,7 +1592,7 @@ Page({
         this._runHoldTimer = null;
         this._runHoldTriggered = true;
         this._cancelRunHold();
-        wx.vibrateShort && wx.vibrateShort({ type: 'heavy' });
+        motion.haptic({ type: 'heavy', reducedMotion: this.data.reducedMotion });
         this._finishRun();
       }, RUN_HOLD_MS);
     }, 180);   // 180ms 之前算点击,不算长按
@@ -1674,7 +1675,7 @@ Page({
     this._packStartedAt = Date.now();
 
     this.setData({ packShake: true, packDim: true });
-    wx.vibrateShort({ type: 'light' });
+    motion.haptic({ type: 'light', reducedMotion: this.data.reducedMotion });
 
     this._packTimers.push(setTimeout(() => {
       this.setData({ packShake: false, packDim: false, packTear: true });
@@ -1688,7 +1689,7 @@ Page({
   _finishTearAndDeal(delay) {
     this._packTimers = this._packTimers || [];
     this.setData({ packBurst: true });
-    wx.vibrateShort({ type: 'heavy' });
+    motion.haptic({ type: 'heavy', reducedMotion: this.data.reducedMotion });
     this._fireBlast();
 
     this._packTimers.push(setTimeout(() => {
@@ -1728,7 +1729,7 @@ Page({
     this._tearLastTs = now;
     if (pct > 4 && !this.data.packGrab) {
       this.setData({ packGrab: true });
-      wx.vibrateShort({ type: 'light' });    // 咬住封口的那一下
+      motion.haptic({ type: 'light', reducedMotion: this.data.reducedMotion });    // 咬住封口的那一下
     }
     this._applyTear(pct);
   },
@@ -1778,7 +1779,7 @@ Page({
       this._packTimers.push(setTimeout(() => this._markTile(i, 'fly'), fly));
       this._packTimers.push(setTimeout(() => {
         this._markTile(i, 'land');
-        wx.vibrateShort({ type: 'light' });    // 每张落地一次轻震 = 逐张的那个点
+        motion.haptic({ type: 'light', reducedMotion: this.data.reducedMotion });    // 每张落地一次轻震 = 逐张的那个点
       }, land));
     });
     return schedule;
@@ -2096,7 +2097,7 @@ Page({
         if (chapterFull && !that.data.storyChat && lines.some((ln, i) => ln.kind === 'reveal' && list[i]
           && list[i].top < box.bottom - 40 && list[i].bottom > box.top + 80)) {
           that.setData({ storyChat: true }, () => that.measureChapter());
-          if (!that.data.reducedMotion) wx.vibrateShort({ type: 'light' });
+          motion.haptic({ type: 'light', reducedMotion: that.data.reducedMotion });
         }
         // 宇宙故事流:上下拖动时，进视口的行按滑动方向(from-top/下方)错开由虚到实浮入；出视口复位以便反向拖回重演
         let order = 0;
@@ -5122,8 +5123,11 @@ Page({
 
   // 错误态次级退出路径(DS Error §):返回活动详情。play 由详情/票夹压入,优先 navigateBack;无栈则回票夹。
   goBackDetail() {
-    if (getCurrentPages().length > 1) wx.navigateBack();
-    else wx.reLaunch({ url: ticketWalletUrl(this.data.topicId) });
+    // 故事页挂着返回守卫(page-container)时 navigateBack 会被它吃掉:先撤守卫再走(无守卫时同步执行)
+    releaseNativeBackGuards(() => {
+      if (getCurrentPages().length > 1) wx.navigateBack();
+      else wx.reLaunch({ url: ticketWalletUrl(this.data.topicId) });
+    });
   },
 
   // ---------- 数据 ----------
@@ -8226,7 +8230,7 @@ Page({
   // P0 券断链修复:落袋可见(文案+重震动)+ 可点击一跳到卡券包;停留 5s 给足点击窗口
   // M11 掉落分级·重:券=独立 couponBurst 彩带+重震动,不并入完成庆祝语义
   showCoupon(text) {
-    wx.vibrateShort({ type: 'heavy' });   // 动效分级:券=重
+    motion.haptic({ type: 'heavy', reducedMotion: this.data.reducedMotion });   // 动效分级:券=重
     const colors = ['#FFFFFF', '#FFFFFF', '#FFFFFF', '#EEEEEE'];
     const couponBurst = [];
     for (let i = 0; i < 22; i++) couponBurst.push({ i, left: Math.round(Math.random() * 100), color: colors[i % colors.length], dur: (1.4 + Math.random() * 1.2).toFixed(2), delay: (Math.random() * 0.4).toFixed(2) });
@@ -8702,7 +8706,7 @@ Page({
     this._storyVoices = Object.assign({}, this._storyVoices, { [key]: kacchaLines(hits) });
     const prev = this._kit();
     if (!fresh || !prev || prev.type !== 'profile' || prev.done) return;
-    if (!this.data.reducedMotion) wx.vibrateShort({ type: 'heavy' });
+    motion.haptic({ type: 'heavy', reducedMotion: this.data.reducedMotion });
     cyToast('——咔哒');
   },
 
