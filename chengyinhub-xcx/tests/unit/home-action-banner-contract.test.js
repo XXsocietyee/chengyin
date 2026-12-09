@@ -82,13 +82,18 @@ test('已移除品牌封面绘制分支，左上白色 logo 常驻', () => {
   assert.match(wxml, /<image class="hx-logo"[^>]*src="\/images\/cy_logo_mark\.png"/)
   assert.match(read('pages/index/index.wxss'), /\.hx-logo \{[^}]*filter: brightness\(0\) invert\(1\)/)
 })
-// 2026-12-08 首页改版:首屏不再是轮换横幅,而是一段循环视频垫底的菜单页;减少动态时只留海报。
-test('首屏是一段循环视频 + 海报垫底的菜单页，不再轮换横幅', () => {
+// 2026-12-08 首页改版:首屏是视频垫底的菜单页;2026-12-09 业主:几段短片轮播、段间淡入淡出(不单段循环)。
+test('首屏短片轮播 + 海报垫底的菜单页，不再轮换横幅', () => {
   const wxml = read('pages/index/index.wxml')
   const hero = wxml.slice(wxml.indexOf('id="sec-hero"'), wxml.indexOf('id="sec-reco"'))
   assert.doesNotMatch(hero, /<swiper\b/)
   assert.match(hero, /<image class="hx-fill" src="\{\{heroPoster\}\}" mode="aspectFill" \/>/)
-  assert.match(hero, /<video wx:if="\{\{heroVideoOn && heroVisible && !splashOn\}\}" class="hx-fill" src="\{\{heroClip\}\}" autoplay loop muted="\{\{true\}\}"/)
+  const video = hero.slice(hero.indexOf('<video'), hero.indexOf('</video>'))
+  assert.match(video, /wx:for="\{\{\[heroClip\]\}\}" wx:key="\*this"/, '换段时重建 video,autoplay 才会接着播')
+  assert.match(video, /bindended="onHeroEnded"/)
+  assert.doesNotMatch(video, /\bloop\b/, '不单段循环')
+  const js = read('pages/index/index.js')
+  assert.match(js, /heroOut: true, heroPoster: next\.poster/, '先淡到下一段的海报')
 })
 test('整张 Banner 点击调用真实 navigateTo，不引入 Banner 内按钮', () => {
   const { buildHomeActionBanners, openHomeActionBanner } = loadBannerContract()
