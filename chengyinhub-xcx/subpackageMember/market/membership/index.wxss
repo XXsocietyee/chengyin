@@ -1,3 +1,5 @@
+/* cy-press-release: 松手回弹,见 press-release-coverage-contract */
+.cy-spr:not(.cy-pressed) { transition: var(--cy-tr-release); }
 /* l-pass 通行证页。原型 proto/game page.css .psok 改写:只用 transition,不新增 keyframes。 */
 /* l-iconsB 2026-11-11:按 proto/icons ps-pass 改回标准玩家样式 —— 黑底 token、实色卡、标准列表行、底部固定白药丸;不做玻璃、不再用暖橙渐变。
    l-icons 2026-11-11:开通成功改跳 subpackagePass/reveal 钥匙开场,本页不再有开通成功层。 */

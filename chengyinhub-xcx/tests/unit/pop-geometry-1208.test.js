@@ -91,16 +91,13 @@ test('本局结算单(这一趟):离边 8px 对称,安全区进内边距;圆角�
 
 test('各站奖励 / 我的游玩记录与工具卡同一张原型卡,不再是离边 12.5px、圆角 24 的 cy-sheet', () => {
   const top = read('pages/play/play-topbar.wxml')
-  assert.match(top, /<list-sheet wx:if="\{\{journeyRewards\.show\}\}" look="\{\{lookClass\}\}" kicker="各站奖励" title="每站完成，得一枚城印" rows="\{\{journeyRewards\.lsRows\}\}"/)
+  assert.match(top, /<proto-sheets kind="\{\{pSheet \|\| \(journeyRewards\.show \? 'rewards' : ''\)\}\}"/, '各站奖励 = 原型 listSheet(proto-sheets 车道)')
+  assert.match(read('pages/playkit/components/proto-sheets/index.json'), /"proto-sheet": "\/components\/proto-pop\/sheet\/index"/, '同一张原型壳')
   assert.doesNotMatch(top, /<cy-sheet show="\{\{journeyRewards\.show\}\}"/)
   const tr = read('pages/play/components/cy/theme-records/index.wxml')
   assert.equal((tr.match(/<proto-sheet show=/g) || []).length, 2, '列表 / 单局两张卡都是原型壳')
   assert.doesNotMatch(tr, /<cy-sheet\b/)
   assert.match(read('pages/play/index.wxml'), /<cy-theme-records title="\{\{topicName\}\}" look="\{\{lookClass\}\}"/)
-  const { rewardRows } = require('../../pages/play/utils/play-topbar.js')
-  assert.deepEqual(rewardRows([{ name: '永嘉路', reward: '城印', state: '已领' }, { name: '', reward: '贴纸', state: '完成后可领' }]),
-    [{ a: '✓', t: '永嘉路', d: '城印', r: '已领' }, { a: '2', t: '贴纸', d: '', r: '完成后可领' }])
-  assert.match(read('pages/play/components/list-sheet/index.wxml'), /<text wx:if="\{\{item\.r\}\}" class="ls-r">/)
 })
 
 test('游玩记录卡的 WXML 不读 .length(视图层读不到,#148)', () => {

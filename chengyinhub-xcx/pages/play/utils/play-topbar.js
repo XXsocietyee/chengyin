@@ -45,7 +45,7 @@ const data = {
   navMap: false, navHeading: 0, navRim: null,
   hasCasebook: false,
   casebook: { show: false, loading: false, error: '', facts: [], relations: [], costs: [], log: [], found: 0, total: 0 },
-  journeyRewards: { show: false, loading: false, error: '', rows: [], lsRows: [] },
+  journeyRewards: { show: false, loading: false, error: '', rows: [] },
 };
 
 function methods(req) {
@@ -57,7 +57,7 @@ function methods(req) {
     _stopTopbar() { this._stopHeading(); },
     /** 罗盘点一下 → 地图;地图点一下 → 大地图。 */
     onNavTap() {
-      if (!this.data.navMap) { this._setNav(true); if (!this.data.navMap) this.openStoryMap(); return; }   // proto-1208:雷达底图没烘出来时不开灰盘,罗盘点一下直接进大地图
+      if (!this.data.navMap) { this._setNav(true); if (!this.data.navMap) this.openMapPopup(); return; }   // 雷达开不出:出导航卡
       if (this.data.radarImg && this.openMapPopup) { this.openMapPopup(); return; }   // parity2:原型点雷达 → 导航弹层(mapPopup)
       this.openStoryMap();
     },
@@ -128,7 +128,8 @@ function methods(req) {
       if (this.data.journeyRewards && this.data.journeyRewards.show && this.data.journeyRewards.loading) return;
       const seq = this._rewardsSeq = (this._rewardsSeq || 0) + 1;
       const stale = () => seq !== this._rewardsSeq || this._playDisposed || !(this.data.journeyRewards && this.data.journeyRewards.show);
-      this.setData({ sessionToolsOpen: false, 'journeyRewards.show': true, 'journeyRewards.loading': true, 'journeyRewards.error': '', 'journeyRewards.lsRows': [] });
+      this.setData({ sessionToolsOpen: false, 'journeyRewards.show': true, 'journeyRewards.loading': !this.data.isPreview, 'journeyRewards.error': '' });
+      if (this.data.isPreview) return;   /* 预览没有局:各站奖励按站点列出(proto-sheets) */
       req('/api/play/journey/backpack', 'GET', this._scope(), undefined, true).then((res) => {
         if (stale()) return;
         if (!ok(res)) { this.setData({ 'journeyRewards.loading': false, 'journeyRewards.error': (res && res.msg) || '奖励暂时没有读到' }); return; }
@@ -138,7 +139,7 @@ function methods(req) {
           nodeId: it.nodeId, name: names[String(it.nodeId)] || '', reward: it.reward,
           state: it.status === 'claimed' ? '已领' : (it.claimableAt ? '待领取' : '完成后可领'),
         }));
-        this.setData({ journeyRewards: { show: true, loading: false, error: '', rows, lsRows: rewardRows(rows) } });
+        this.setData({ journeyRewards: { show: true, loading: false, error: '', rows } });
       }).catch(() => { if (!stale()) this.setData({ 'journeyRewards.loading': false, 'journeyRewards.error': '奖励暂时没有读到' }); });
     },
     closeJourneyRewards() { this._rewardsSeq = (this._rewardsSeq || 0) + 1; this.setData({ 'journeyRewards.show': false, 'journeyRewards.loading': false }); },
@@ -146,9 +147,4 @@ function methods(req) {
   return api;
 }
 
-/** 各站奖励 → 原型 listSheet 行(✓/站序 · 站名 · 奖励 · 状态) */
-function rewardRows(rows) {
-  return (Array.isArray(rows) ? rows : []).map((r, i) => ({ a: r.state === '已领' ? '✓' : String(i + 1), t: r.name || r.reward, d: r.name ? r.reward : '', r: r.state }));
-}
-
-module.exports = { data, methods, rewardRows, rimPointer, bearing, meters, NAV_KEY, RIM_METERS };
+module.exports = { data, methods, rimPointer, bearing, meters, NAV_KEY, RIM_METERS };

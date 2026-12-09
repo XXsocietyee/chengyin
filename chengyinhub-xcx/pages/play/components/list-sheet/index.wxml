@@ -6,7 +6,6 @@
       <view wx:for="{{_rows}}" wx:key="index" class="ls-row">
         <text class="ls-i" aria-hidden="true">{{item.a}}</text>
         <view class="ls-b"><text class="ls-t">{{item.t}}</text><text wx:if="{{item.d}}" class="ls-d">{{item.d}}</text></view>
-        <text wx:if="{{item.r}}" class="ls-r">{{item.r}}</text>
       </view>
     </view>
     <text wx:elif="{{empty}}" class="ls-sub">{{empty}}</text>
