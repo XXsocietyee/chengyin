@@ -2369,7 +2369,8 @@ page { background: var(--cy-color-bg-page); }
 .chfull.is-proto .fx-story__compass { gap: 10rpx; }
 .chfull.is-proto .compass__dist { font-size: 23rpx; line-height: 1; font-weight: 700; letter-spacing: .04em; font-variant-numeric: tabular-nums; color: var(--lk-ink, #F2F2F0); text-shadow: 0 2rpx 12rpx rgba(0,0,0,.5); } /* ds-ok 原型定值 */
 .play.look--paper .chfull.is-proto .compass__dist { text-shadow: none; }
-.chfull.is-proto .hud2 .theme-story-hud { justify-content: flex-end; gap: 15rpx; padding-top: 0; align-self: center; }
+.chfull.is-proto .hud2 .theme-story-hud { justify-content: flex-end; gap: 15rpx; padding-top: 0; align-self: flex-end; margin-top: 16rpx; } /* proto/read-r7:进度药丸贴着右边一排圆钮(原型 .hud2__r gap 8px),与 42px 圆钮竖直居中 */
+.chfull.is-proto .fx-story__hd:not(.is-kit) { align-items: flex-start; gap: 15rpx; } /* proto/read-r7 原型 .hud2:罗盘与右边圆钮顶对齐,距离字挂在罗盘下面不把圆钮往下推 */
 .chfull.is-proto .fx-story__acts { gap: 15rpx; }
 .chfull.is-proto .fx-story__act { width: 81rpx; height: 81rpx; background: rgba(var(--lk-ink-rgb, 242,242,240), .08); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); color: var(--lk-ink, #F2F2F0); } /* ds-ok 原型 .cb 42px 玻璃圆钮 */
 .chfull.is-proto .theme-gpill { height: 50rpx; padding: 0 19rpx; border-radius: 25rpx; background: var(--lk-ink, #F2F2F0); color: var(--lk-bg, #0A0A0A); font-size: 23rpx; font-weight: 800; } /* ds-ok 原型 .gpill */
@@ -2432,6 +2433,49 @@ page { background: var(--cy-color-bg-page); }
 /* 角色钮:强调色实心圆,里面是角色名第一个字(原型 .cb__av 19px 标题字体) */
 .chfull.is-proto .fx-story__act.fx-story__chr { background: var(--lk-a, #E9E2D0); color: var(--lk-on-a, #0A0A0A); backdrop-filter: none; -webkit-backdrop-filter: none; } /* ds-ok 回落星尘 */
 .chfull.is-proto .fx-story__chr-t { font-family: var(--lk-fd, serif); font-size: 37rpx; font-weight: 400; line-height: 1; } /* ds-ok 原型 .cb__av 19px */
+.chfull.is-proto .fx-story__act.fx-story__chr.is-av { background: rgba(var(--lk-a-rgb, 233,226,208), .22); } /* ds-ok proto/read-r7 原型 .cb__av--pet:角色静帧压在 22% 强调色上 */
+.chfull.is-proto .fx-story__chr.is-av .fx-story__chr-t { color: transparent; }
+.chfull.is-proto .fx-story__chr-av { left: -70%; top: -12%; width: 210%; height: 210%; } /* proto/read-r7 原型 petThumb 裁到脸:静帧放大、头部填满圆钮(r7 第 5 条「头像按原型大小」) */
+.chfull.is-proto .look-city__credit { display: none; } /* proto/read-r7 原型 city.js:3D 街景署名只在出发前(mode brief)出现,阅读面不画,不再压在「边走边听」上 */
+/* proto/read-r7 延伸阅读 = 原型 .more(mp.html 2024-2032,390 宽 ×1.923rpx):正文栏宽的圆角卡、卡头一行「延伸阅读 + 预告 + 下箭头」,展开后署名小标 + 正文;纸本 4px 细线小笺 */
+.chfull.is-proto .chfull__opt { margin: 0 58rpx 8rpx; padding: 0; border-radius: 38rpx; background: rgba(127,127,127,.1); overflow: hidden; color: var(--lk-ink, #F2F2F0); } /* ds-ok 原型 .more */
+.play.look--paper .chfull.is-proto .chfull__opt { border-radius: 8rpx; background: rgba(var(--lk-ink-rgb, 30,20,10), .04); box-shadow: inset 0 0 0 1rpx rgba(var(--lk-ink-rgb, 30,20,10), .22); } /* ds-ok 原型纸本 .more */
+.chfull.is-proto .chfull__opt-h { min-height: 100rpx; padding: 0 31rpx; gap: 19rpx; }
+.chfull.is-proto .chfull__opt-copy { flex-direction: row; align-items: center; gap: 19rpx; }
+.chfull.is-proto .chfull__opt-t { flex: none; font-size: 26rpx; line-height: 1; font-weight: 700; letter-spacing: .04em; font-family: -apple-system, "PingFang SC", sans-serif; } /* ds-ok 原型 .more__h b 13.5px */
+.chfull.is-proto .chfull__opt-s { flex: 1; min-width: 0; font-size: 26rpx; font-weight: 500; line-height: 1.3; color: var(--lk-mute, rgba(242,242,240,.6)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; transition: opacity .2s; } /* ds-ok 原型 .more__h span */
+.chfull.is-proto .chfull__opt.is-open .chfull__opt-s { opacity: 0; }
+.chfull.is-proto .chfull__opt-chev { width: 17rpx; height: 17rpx; border-right: 4rpx solid var(--lk-mute, rgba(242,242,240,.6)); border-bottom: 4rpx solid var(--lk-mute, rgba(242,242,240,.6)); transform: rotate(45deg) translate(-4rpx,-4rpx); transition: transform .35s cubic-bezier(.3,1.4,.4,1); } /* ds-ok 原型 .more__h i:下箭头,展开翻成上箭头 */
+.chfull.is-proto .chfull__opt.is-open .chfull__opt-chev { transform: rotate(-135deg) translate(-4rpx,-4rpx); }
+.chfull.is-proto .chfull__opt-chev cy-icon { display: none; }
+.chfull.is-proto .chfull__opt-b { padding: 4rpx 31rpx 31rpx; }
+.chfull.is-proto .chfull__opt-who { margin-bottom: 15rpx; font-size: 23rpx; line-height: 1; font-weight: 600; letter-spacing: .12em; color: var(--lk-a, #E9E2D0); font-family: -apple-system, "PingFang SC", sans-serif; } /* ds-ok 原型 .ln .who 12px */
+.chfull.is-proto .chfull__opt-p { font-size: 30rpx; line-height: 1.85; color: var(--lk-ink, #F2F2F0); font-family: -apple-system, "PingFang SC", sans-serif; } /* ds-ok 原型 .more__b .ln 15.5px/1.85 */
+.play.look--paper .chfull.is-proto .chfull__opt-p { font-size: 35rpx; line-height: 1.95; font-family: "Kaiti SC", "STKaiti", "Songti SC", "Noto Serif SC", serif; } /* ds-ok 原型纸本 .ln 18px 楷体 */
+.play--reduced-motion .chfull.is-proto .chfull__opt-chev, .play--reduced-motion .chfull.is-proto .chfull__opt-s { transition: none; }
+/* proto/read-r7 故事选择 = 原型 optionList(.opts / .opt,mp.html 1042-1049 + 各外观 1193-1213 / 1640 / 2186):圆角浅底行、左边单选圈、选中圈内实心 */
+.chfull.is-proto .chfull__choice { margin: 0 58rpx; }
+.chfull.is-proto .chfull__choice-o, .chfull.is-proto .chfull__choice-o:last-child { align-items: center; gap: 23rpx; min-height: 104rpx; box-sizing: border-box; margin-top: 15rpx; padding: 23rpx 31rpx; border: 0; border-radius: 31rpx; background: rgba(127,127,127,.1); color: var(--lk-ink, #F2F2F0); transition: background .2s, opacity .3s; } /* ds-ok 原型 .opt 54px / 16px 圆角 */
+.play.look--stardust .chfull.is-proto .chfull__choice-o { background: rgba(var(--lk-ink-rgb, 242,242,240), .05); } /* ds-ok 原型星尘 .opt */
+.play.look--survival .chfull.is-proto .chfull__choice-o { background: rgba(255,255,255,.08); } /* ds-ok 原型末世 .opt */
+.play.look--cyber .chfull.is-proto .chfull__choice-o { border-radius: 15rpx; } /* ds-ok 原型城市 .opt 8px */
+.play.look--paper .chfull.is-proto .chfull__choice-o { border-radius: 6rpx; background: rgba(var(--lk-ink-rgb, 30,20,10), .05); box-shadow: inset 0 0 0 1rpx rgba(var(--lk-ink-rgb, 30,20,10), .25); } /* ds-ok 原型纸本 .opt 3px 细线 */
+.chfull.is-proto .chfull__choice-o.is-on { background: rgba(127,127,127,.2); } /* ds-ok 原型 .opt.sel */
+.play.look--paper .chfull.is-proto .chfull__choice-o.is-on { background: rgba(var(--lk-ink-rgb, 30,20,10), .06); } /* ds-ok 原型纸本 .opt.sel */
+.chfull.is-proto .chfull__choice-o.is-off { opacity: .38; }
+.chfull.is-proto .chfull__choice-n { width: 38rpx; min-width: 38rpx; height: 38rpx; border-radius: 50%; box-shadow: inset 0 0 0 3rpx rgba(127,127,127,.6); font-size: 0; color: transparent; opacity: 1; transition: box-shadow .2s; } /* ds-ok 原型 .opt i 20px 单选圈;序号留给读屏(选项 aria-label 已带) */
+.play.look--paper .chfull.is-proto .chfull__choice-n { border-radius: 4rpx; } /* ds-ok 原型纸本 .opt i 2px */
+.chfull.is-proto .chfull__choice-o.is-on .chfull__choice-n { box-shadow: inset 0 0 0 12rpx var(--lk-ink, #F2F2F0); } /* ds-ok 原型 .opt.sel i */
+.play.look--cyber .chfull.is-proto .chfull__choice-o.is-on .chfull__choice-n { box-shadow: inset 0 0 0 12rpx var(--lk-a, #FFE600); } /* ds-ok 原型城市 .opt.sel i */
+.chfull.is-proto .chfull__choice-t { font-size: 29rpx; line-height: 1.45; font-weight: 500; font-family: -apple-system, "PingFang SC", sans-serif; } /* ds-ok 原型 .opt 15px 500 */
+.play.look--paper .chfull.is-proto .chfull__choice-t { font-family: "Kaiti SC", "STKaiti", "Songti SC", "Noto Serif SC", serif; } /* ds-ok 原型纸本故事流选项楷体 */
+.play--reduced-motion .chfull.is-proto .chfull__choice-o, .play--reduced-motion .chfull.is-proto .chfull__choice-n { transition: none; }
+/* proto/read-r7 正文字族与说话人:原型 .ln 在星尘 / 末世 / 城市是系统无衬线(mp.html 975),纸本楷体(上面纸本规则管);默认「手写」字体的路线照原型。
+   段首「[手写]」的信件 / 便条(.cy-story-note)仍是手写体,与正文分得开。说话人(原型 .ln .who)是正文上方一行强调色小标,不挂在页边 */
+.story-font--hand .chfull.is-proto .chfull__para.cy-story-hand { font-family: -apple-system, "PingFang SC", "Noto Sans SC", sans-serif; letter-spacing: .01em; } /* ds-ok 原型 .ln var(--ui) */
+.story-font--hand.look--survival .chfull.is-proto .chfull__para.cy-story-hand, .story-font--hand.look--cyber .chfull.is-proto .chfull__para.cy-story-hand { letter-spacing: .02em; }
+.chfull.is-proto .chfull__who { position: relative; left: auto; top: auto; display: block; width: auto; overflow: visible; margin-bottom: 15rpx; font-size: 23rpx; line-height: 1; font-weight: 600; letter-spacing: .12em; color: var(--lk-a, #E9E2D0); opacity: 1; } /* ds-ok 原型 .ln .who 12px 600 */
+.chfull.is-proto .chfull__who::after { content: ""; position: absolute; left: -16rpx; right: -16rpx; top: -33rpx; bottom: -33rpx; } /* 能点开角色卡时命中区仍有 88rpx 高 */
 .chfull.is-proto .chfull__cover, .chfull.is-proto .chfull__img { border-radius: 0; background: transparent; -webkit-mask-image: linear-gradient(#000 70%, transparent); mask-image: linear-gradient(#000 70%, transparent); } /* ds-ok 原型 .hero img */
 .chfull.is-proto .chfull__cover { height: auto; aspect-ratio: 4 / 3; margin: 0; width: 100%; }
 /* proto-1208 原型 .hero(v4.css / games.css):出血到屏边、18px 圆角框、框里的图略放大留出倾斜时挪动的余量;倾斜由 story-lines.wxs 写 */

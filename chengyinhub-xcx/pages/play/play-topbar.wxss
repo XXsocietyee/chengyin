@@ -22,9 +22,7 @@
 /* 地图档时正文让位:顶部留白跟着雷达加高 */
 .chfull.is-navmap .chfull__pad{ height:calc(560rpx + env(safe-area-inset-bottom)); }
 /* 背包图标:图标库没有背包,画一个(与发布页 rt-bag-glyph 同法) */
-.ptb-bag{ position:relative; width:30rpx; height:26rpx; margin-top:8rpx; border:3rpx solid currentColor; border-radius:6rpx; box-sizing:border-box; } /* ds-ok 雷达北针 / 画出来的背包图标(图标库没有背包) */
-.ptb-bag::before{ content:""; position:absolute; left:50%; top:-12rpx; width:14rpx; height:10rpx; margin-left:-7rpx;
-  border:3rpx solid currentColor; border-bottom:0; border-radius:8rpx 8rpx 0 0; box-sizing:border-box; } /* ds-ok 雷达北针 / 画出来的背包图标(图标库没有背包) */
+.ptb-bag{ width:38rpx; height:38rpx; background-color:currentColor; -webkit-mask:url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 9h12l-1 11H7L6 9z' fill='none' stroke='%23000' stroke-width='1.9' stroke-linejoin='round'/%3E%3Cpath d='M9 9V7a3 3 0 016 0v2' fill='none' stroke='%23000' stroke-width='1.9'/%3E%3C/svg%3E") center / contain no-repeat; mask:url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 9h12l-1 11H7L6 9z' fill='none' stroke='%23000' stroke-width='1.9' stroke-linejoin='round'/%3E%3Cpath d='M9 9V7a3 3 0 016 0v2' fill='none' stroke='%23000' stroke-width='1.9'/%3E%3C/svg%3E") center / contain no-repeat; } /* ds-ok proto/read-r7 原型 .cb .ic 20px 的购物袋图标(icon('bag') 原 SVG 作遮罩,颜色跟 currentColor) */
 /* 半屏右侧读数(关系 / 时间 / 领取状态) */
 .ptb__r{ flex:none; font-size:var(--cy-type-label); color:var(--cy-comp-sheet-player-muted); font-variant-numeric:tabular-nums; }
 .ptb__r--ally{ color:var(--cy-color-play-accent); }
