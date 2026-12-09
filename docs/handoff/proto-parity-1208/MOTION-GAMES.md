@@ -53,10 +53,11 @@
 | B | `proto/motion-games-dice-1208`(叠在 A 上) | 骰子 / D20 / 硬币 / 点阵波 / 落定弹簧接慢放 |
 | C | `proto/motion-games-timing-1208`(从 master) | 变色就点等待窗口 900–2700ms;变色就点 / 倒计时 / 停表按压弹簧改 `--liq-in / --liq-out` |
 | D | `proto/motion-games-cards-1208`(叠在 A 上) | 结果行、翻卡、相册、变色就点读数停拍接慢放 |
+| E | `proto/motion-games-press-1208`(从 master) | `pages/playkit/utils/wxs/press.wxs`:原型 LIQ_PRESS 两根弹簧逐值(按下 k520 c30,松手 k300 c11,y 刚度 ×.82 阻尼 ×.9);弹球方向键 / 继续 / 重试、变色就点色块 / 继续、倒计时开始 / 继续、停表大圆钮 / 继续挂上 |
 
 ## 仍未完成
 
 - 判对判错结果行的定时:已核对与原型逐值一致(gk-result FADE 2200 / DROP 2700 / WON 750 / FLASH 225;选项判完 .95 → 1 弹回 .55s cubic-bezier(.3,1.6,.45,1))。
 - 纯 wxss 过渡(按压回弹、整屏入场、翻卡 .8s、相册 .6s)不受 motionScale 控制,见上。
-- 按压弹簧用的是贝塞尔近似:原型 x / y 两根弹簧不同步(会晃成水滴形),单条 cubic-bezier 做不到;要完全一样得把每个按钮改成 WXS 弹簧(`playkit-photocheck/pop.wxs` 已有这套),改动面太大,本轮没做。
+- 按压弹簧:弹球、变色就点、倒计时、停表、拍照审核已是 WXS 真弹簧(PR E / pop.wxs);其余玩法的按钮(问答选项、排序箭头、连线卡、分类箱等)仍是 `--liq-in / --liq-out` 贝塞尔近似(松手过冲 29% vs 真弹簧 34%,横竖同步)。要换就在各自 wxml 挂 `press.wxs`,一个玩法一行。WXS 里读不到 motionScale,按压弹簧不随慢放。
 - 没有在真机上量过倾斜手感;25° 满偏按原型 `gamma / 25` 换算成加速度计读数 `sin 25° ≈ .42 g`。
