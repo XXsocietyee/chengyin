@@ -27,3 +27,27 @@ test('背包读数卡 / 邮票:类数组进来也照常读(原型 5 / 10 / 3,邮
   assert.equal(st.total, 8); assert.equal(st.rows.length, 0); assert.equal(st.kind.noun, '路上的邮票')
   assert.deepEqual(bag.toList(null), []); assert.deepEqual(bag.toList([1]), [1])
 })
+
+test('背包组件不按 Array 卡类型:类数组的 nodes / tabs 不被框架重置成 [](邮票「0 / 0」的根因)', () => {
+  let def = null
+  const saved = global.Component
+  global.Component = (d) => { def = d }
+  try {
+    delete require.cache[require.resolve('../../pages/playkit/components/proto-bag/index.js')]
+    require('../../pages/playkit/components/proto-bag/index.js')
+  } finally { global.Component = saved }
+  assert.equal(def.properties.nodes.type, null)
+  assert.equal(def.properties.tabs.type, null)
+})
+
+test('预览夹具喂原型开局状态,经 present() → 背包读数卡 = 5 / 10 / 3', () => {
+  const src = read('scripts/_shot_parity.js')
+  const m = /themeView: (\{[^\n]*\}),\n/.exec(src)
+  assert.ok(m, '_shot_parity convert() 带 themeView')
+  const view = Function('t', 'return ' + m[1])({ id: 'x' })
+  const { present } = require('../../pages/play/utils/theme-backpack.js')
+  const bagMod = require('../../pages/playkit/components/proto-bag/index.js')
+  const b = present(view, [])
+  assert.deepEqual(bagMod.statModel(b.valueRows, b.names || null).map((r) => r.name + '=' + r.value), ['生命值=5', '体力=10', '幸运值=3'])
+  assert.match(read('pages/play/index.js'), /if \(that\.data\.isPreview && d\.themeView && typeof that\._applyThemeView === 'function'\) that\._applyThemeView\(d\.themeView\);/)
+})

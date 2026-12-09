@@ -137,9 +137,9 @@ if (typeof Component === 'function') Component({
   properties: {
     bag: { type: Object, value: null },
     tab: { type: String, value: 'items' },
-    tabs: { type: Array, value: [] },
+    tabs: { type: null, value: [] },   /* 类型不限:视图层把数组递成类数组时,声明 Array 会被框架重置成 [],到不了 toList */
     lookClass: { type: String, value: '' },
-    nodes: { type: Array, value: [] },
+    nodes: { type: null, value: [] },  /* 同上:声明 Array 时类数组被重置成 [] —— 邮票「0 / 0」 */
     city: { type: String, value: '' },
     busy: { type: Boolean, value: false },
     show: { type: Boolean, value: false },
@@ -163,7 +163,7 @@ if (typeof Component === 'function') Component({
     },
     show(v) { if (this._attached) this._syncSheet(!!v); },
     'tab, tabs': function (tab, tabs) {
-      const i = Math.max(0, (tabs || []).findIndex((t) => t.key === tab));
+      const i = Math.max(0, toList(tabs).findIndex((t) => t && t.key === tab));
       // 三页都留在树上(换页不拆节点)。换页的滑入与卡高由页面先调本组件的 contentWillChange(见下)。
       this.setData({ tabIndex: i });
     },

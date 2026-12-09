@@ -5348,6 +5348,8 @@ Page({
       that._ensureSessionClock();
       that._syncIdleStats(d.chapters);
       that._syncRunState();
+      /* 预览 / 截图夹具:背包读数等主题状态从 d.themeView 进来(预览不拉 /api/play/theme/state),走与回包同一条 _applyThemeView */
+      if (that.data.isPreview && d.themeView && typeof that._applyThemeView === 'function') that._applyThemeView(d.themeView);
       if (that.data.isPreview && d.startStory) that._openStory();
       // 城市定向打开即故事流(2026-09-22 裁决)。loadData 那条路径已经这么做了,预览/mock
       // 走的是本方法并直接 return,不补这一句的话作者试玩看到的仍是地图 —— 与玩家不是同一个首屏。
