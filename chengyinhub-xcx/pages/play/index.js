@@ -82,6 +82,7 @@ const {
   normalizePlayerPendingReceiptIndex,
 } = require('./utils/player-game-module.js');
 const { readReducedMotion, writeReducedMotion } = require('../../utils/motion-preference.js');
+const { readReadingBig } = require('./utils/reading-big.js');
 const { chinaParts, formatDayDots, toTimestamp } = require('../../utils/datetime.js');
 const npcFigure = require('./utils/npc-figure.js');   // 低模人形:几何代码里生成,不依赖模型资产
 const { pickPlayKit, pickJourneyCheck, serverAction, serverPayload, dailySignRevealState, applyStoryVars, photoSubmitAction } = require('./utils/playkit-view.js'); // v5.1 新玩法:会话视图→可渲染 kit
@@ -689,6 +690,7 @@ Page({
       topicId: options.topicId || '',
       regId: options.registrationId || options.regId || '',
       reducedMotion: readReducedMotion(),
+      readingBig: readReadingBig(),   // 大字号:本机偏好,首帧就带上(原型 #ph.big 常驻)
       liteDevice: playLook.readLiteDevice(),
       // 背景音乐 / 旁白是按账号的本机偏好,跨局记住(旧 play.narrationOn / play.bgmOn 首次播种音乐开关)
       themeBgmOn: sound.musicOn,
