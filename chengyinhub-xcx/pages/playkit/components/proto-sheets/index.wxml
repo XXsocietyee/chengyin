@@ -1,0 +1,45 @@
+<wxs module="press" src="../../../../utils/wxs/press.wxs" />
+<!-- 原型 listSheet / recapSheet:本外观的底部卡(眉标 + 标题 + 行 + 好的);shareCard:浅色中性卡(封面 · 码 · 绿色保存图片) -->
+<view wx:if="{{on}}" class="ps-layer">
+<proto-sheet wx:if="{{on && on !== 'share'}}" show="{{!!on}}" out="{{out}}" look="{{look}}" kicker="{{v.kicker}}" title="{{v.title}}" mask-id="psMask" reduced-motion="{{reducedMotion}}" bind:close="onClose">
+  <view class="ps ps--{{lk}}">
+    <block wx:if="{{on === 'recap'}}">
+      <view class="rc__score"><text class="rc__n">{{v.score.total}}</text><text class="rc__u">{{v.score.of}}</text><view class="rc__bar"><view class="rc__fill" style="width:{{v.score.w}}"></view></view></view>
+      <view class="rc__facts"><view class="rc__f" wx:for="{{v.facts}}" wx:key="k"><text class="rc__fv">{{item.v}}</text><text>{{item.k}}</text></view></view>
+      <text class="ps__h">本局结局</text>
+      <text class="rc__end">{{v.ending}}</text>
+      <text class="ps__h">他们怎么看你</text>
+      <view class="rc__say"><text class="rc__who">{{v.who}}</text><text class="rc__line">{{v.line}}</text></view>
+      <text class="ps__h">成就</text>
+      <view class="rc__chips"><text class="rc__chip" wx:for="{{v.chips}}" wx:key="*this">{{item}}</text></view>
+      <text class="ps__h">{{v.stamps}}</text>
+    </block>
+    <block wx:else>
+      <view wx:if="{{v.hasRows}}" class="ps__list">
+        <view class="ps__row" wx:for="{{v.rows}}" wx:key="index" aria-role="text" aria-label="{{item.t}}{{item.d ? '，' + item.d : ''}}{{item.r ? '，' + item.r : ''}}">
+          <text class="ps__i">{{item.i}}</text>
+          <view class="ps__b"><text class="ps__t">{{item.t}}</text><text wx:if="{{item.d}}" class="ps__d">{{item.d}}</text></view>
+          <text wx:if="{{item.r}}" class="ps__r">{{item.r}}</text>
+        </view>
+      </view>
+      <text wx:elif="{{v.empty}}" class="ps__sub">{{v.empty}}</text>
+      <view wx:for="{{v.toggles}}" wx:key="key" class="ps__row" data-key="{{item.key}}" catchtap="onPref" catchtouchstart="{{press.down}}" catchtouchend="{{press.up}}" catchtouchcancel="{{press.up}}" data-press-rm="{{reducedMotion}}" data-press-look="{{look}}" hover-class="ps__ok--on" hover-stay-time="80" aria-role="switch" aria-checked="{{item.on}}" aria-label="{{item.t}}，{{item.d}}">
+        <view class="ps__b"><text class="ps__t">{{item.t}}</text><text class="ps__d">{{item.d}}</text></view>
+        <view class="ps__tg {{item.on ? 'is-on' : ''}}"></view>
+      </view>
+    </block>
+    <view class="ps__acts"><view class="ps__ok" catchtap="onClose" catchtouchstart="{{press.down}}" catchtouchend="{{press.up}}" catchtouchcancel="{{press.up}}" data-press-rm="{{reducedMotion}}" data-press-look="{{look}}" style="{{rough ? 'clip-path:' + rough + ';-webkit-clip-path:' + rough : ''}}" aria-role="button" aria-label="好的" hover-class="ps__ok--on" hover-stay-time="80">好的</view></view>
+  </view>
+</proto-sheet>
+<proto-sheet wx:if="{{on === 'share'}}" show="{{!!on}}" out="{{out}}" look="{{look}}" head="{{false}}" neutral light mask-id="psShare" reduced-motion="{{reducedMotion}}" bind:close="onClose">
+  <view class="sc">
+    <view class="sc__card">
+      <image wx:if="{{v.cover}}" class="sc__img" src="{{v.cover}}" mode="aspectFill" aria-hidden="true" />
+      <view class="sc__foot"><view class="sc__copy"><text class="sc__t">{{v.title}}</text><text class="sc__l">{{v.line}}</text></view><image wx:if="{{v.qr}}" class="sc__qr" src="{{v.qr}}" mode="aspectFit" aria-role="img" aria-label="小程序码" /></view>
+    </view>
+    <text class="sc__p">不剧透的分享卡：朋友扫码直接从第一站开始</text>
+    <view class="sc__go" catchtap="onSave" catchtouchstart="{{press.down}}" catchtouchend="{{press.up}}" catchtouchcancel="{{press.up}}" data-press-rm="{{reducedMotion}}" data-press-look="{{look}}" aria-role="button" aria-label="保存图片" hover-class="ps__ok--on" hover-stay-time="80">保存图片</view>
+  </view>
+</proto-sheet>
+</view>
+<view wx:if="{{rw}}" class="rwd {{rwOn ? 'is-on' : ''}} {{reducedMotion ? 'is-rm' : ''}}" aria-role="status" aria-live="polite" aria-label="{{rw.t}}，{{rw.s}}"><text class="rwd__g">{{rw.g}}</text><view class="rwd__b"><text class="rwd__t">{{rw.t}}</text><text class="rwd__s">{{rw.s}}</text></view></view>
