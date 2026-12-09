@@ -74,7 +74,8 @@ test('弹球 / 掷骰子 / 安静 / 喊一嗓子 / 罗盘:主按钮都是统一 
   assert.doesNotMatch(kit('compass', 'wxml'), /bindtap="onStart"/);
   assert.match(kit('ballshake', 'js'), /if \(!\(this\.data\.gres && this\.data\.gres\.ok\)\) this\.onStart\(\);/, '弹球按方向键开局');
   const hold = kit('shout', 'wxml').match(/<view\b[^>]*class="sh__hold"[^>]*>([\s\S]*?)<text class="sh__label">([^<]*)<\/text>/);
-  assert.ok(hold && /bindtap="onStart"/.test(hold[0]) && /按住喊/.test(hold[2]), 'shout 圆钮应是开局入口、标签写「按住喊」');
+  // 2026-12-09 games-c: 原型 G:197 按住喊 —— 按下(touchstart)开局,松手停攒
+  assert.ok(hold && /bindtouchstart="onHoldDown"/.test(hold[0]) && /bindtouchend="onHoldUp"/.test(hold[0]) && /按住喊/.test(hold[2]), 'shout 圆钮按下开局、标签写「按住喊」');
   for (const [name, label] of Object.entries(cases)) {
     const btns = mainButtons(kit(name, 'wxml'));
     assert.ok(btns.length >= 1, name + ' 没有 .g-btn 主按钮');
