@@ -321,7 +321,7 @@ function methods() {
      *  挂在故事流 scroll-view 的 touchend 上(不是 tap:正文面不是按钮,不该有按压态);
      *  刚滚过(手指拖动 / 惯性)的那次抬手不算点。下一次滚动(_resumeReveal)恢复动效,新滑进来的段照常显形。 */
     skipReveal() {
-      if (typeof this._releaseChapterEntrance === 'function' && this._releaseChapterEntrance()) { this._tapSettledAt = Date.now(); return; }   // AUDIT-PLAY 1.4:这一下只放开章首入场,不往前翻
+      if (this._releaseChapterEntrance && this._releaseChapterEntrance()) { this._tapSettledAt = Date.now(); return; }   // AUDIT-PLAY 1.4:这一下只放开章首入场,不往前翻
       if (this._storyAt && Date.now() - this._storyAt < READ_TAP_SCROLL_MS) return;
       const timers = this._decodeTimers || {};
       // 点屏继续(onStoryTap)要知道这一下是不是「只把正在显形的字落定」:是的话这次点不再往前翻
@@ -387,11 +387,9 @@ function readLiteDevice() {
 }
 
 /** AUDIT-PLAY 1.5 章首入场放开前等多久(原型 intro.js:70-74):章名 200ms 出现,第一段按外观显形 d 毫秒,放开在 300 + min(d, 900) 之后。
- *  d 按原型 revealText 的节奏估:纸本逐行写 46ms/字,末世凝珠 min(1400, 500+9n)+800,夜城打字 ≈35ms/字+200,星尘至少 900;超过 90 字快 1.8 倍。 */
-const CIN_TITLE_MS = 200;
-function cinHoldMs(fam, chars) {
-  const n = Number(chars) || 0, sp = n > 90 ? 1.8 : 1;
-  const d = fam === 'paper' ? n * 46 / sp : fam === 'survival' ? Math.min(1400, 500 + n * 9) / sp + 800 : fam === 'cyber' ? n * 35 / sp + 200 : 900;
-  return 300 + Math.min(d, 900);
+ *  d 按原型 revealText 的节奏估:纸本逐行写 46ms/字,夜城打字 ≈35ms/字+200;星尘(≥900)与末世凝珠(≥1077)总是封顶 900;超过 90 字快 1.8 倍。 */
+function cinHoldMs(fam, n) {
+  const k = n > 90 ? 1.8 : 1;
+  return 300 + Math.min(900, fam === 'paper' ? n * 46 / k : fam === 'cyber' ? n * 35 / k + 200 : 900);
 }
-module.exports = { methods, typedKey, READ_STAGGER_S, readLiteDevice, CHAR_FX_HEAD, CHAR_FX_MAX_LEN, LOOK_FX, springSamples, CIN_TITLE_MS, cinHoldMs };
+module.exports = { methods, typedKey, READ_STAGGER_S, readLiteDevice, CHAR_FX_HEAD, CHAR_FX_MAX_LEN, LOOK_FX, springSamples, cinHoldMs };
