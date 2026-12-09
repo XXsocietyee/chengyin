@@ -236,7 +236,7 @@ test('r7 游玩工具:只有一列原型圆角卡(没有带主题名的第二段
   assert.match(blk, /bind:close="toggleSessionTools" top-gap="\{\{chrome\.sheetTop \+ 10\}\}">/)
   assert.match(read('components/proto-pop/sheet/index.wxml'), /'--sh-max:calc\(100vh - ' \+ topGap \+ 'px - 15rpx\);'/)
   // 原型九行恒在,不随试玩 / 单章 / 没配乐 / 没报名而消失(处理函数各有兜底)
-  assert.match(blk, /<view class="tsh-shelf"><view class="drow">\s*<view class="dic pic pic--play"><\/view>\s*<view class="dcopy"><text class="dt">背景音乐/)
+  assert.match(blk, /<view class="tsh-shelf"><view class="drow \{\{musicAvailable \? '' : 'is-off'\}\}">\s*<view class="dic pic pic--play"><\/view>\s*<view class="dcopy"><text class="dt">背景音乐/)
   assert.match(blk, /<view class="drow" bindtap="openStackOrChaptersFromTools"/)
   assert.match(blk, /<view class="drow" wx:if="\{\{mode!=2\}\}" bindtap="openBoardFromTools"/)
   assert.match(wxml, /<view class="drow" bindtap="openTicketFromTools"/)

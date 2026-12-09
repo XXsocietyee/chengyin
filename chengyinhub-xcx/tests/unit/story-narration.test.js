@@ -160,7 +160,7 @@ test('游玩页接线:显形时报读到、切后台暂停、卸载销毁、离�
   assert.match(js, /this\._duckBgm\('storyVoice', on\)/);
   assert.equal((js.match(/createStoryNarration\(/g) || []).length, 1, '整页只有一个配音控制器');
   /* 背景音乐行恒在(原型工具卡九行不随数据消失),所以 wx:if 可有可无。原型 walk.js audrow:每行带一句副行(<text class="ds">),所以 dcopy 里允许跟一行副行。 */
-  const row = (label, handler, flag) => new RegExp('<view class="drow"(?: wx:if="\\{\\{\\w+\\}\\}")?>\\s*<view class="dic pic pic--play"></view>\\s*'
+  const row = (label, handler, flag) => new RegExp('<view class="drow(?: \\{\\{\\w+ \\? \'\' : \'is-off\'\\}\\})?"(?: wx:if="\\{\\{\\w+\\}\\}")?>\\s*<view class="dic pic pic--play"></view>\\s*'
     + '<view class="dcopy"><text class="dt">' + label + '</text>(?:<text class="ds">[^<]+</text>)?</view>\\s*<view class="dsw \\{\\{' + flag
     + " \\? 'is-on' : ''\\}\\}\" catchtap=\"" + handler + '" aria-role="switch" aria-checked="\\{\\{' + flag
     + '\\}\\}" aria-label="' + label + '" hover-class="cy-pressed" hover-stay-time="80"><view class="dsw-i"></view></view>');
