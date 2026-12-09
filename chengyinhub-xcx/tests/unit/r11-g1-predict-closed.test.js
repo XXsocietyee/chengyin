@@ -64,7 +64,7 @@ test('没有承接商家:等待文案只说截止,揭晓块不承诺商家', () 
   const config = loadPredict()
   const { ctx } = ctxOf(config, { closeAtHour: 20, revealDays: 1, revealHour: 20, shopAnswers: false })
   observe(config, ctx, 'closeAtHour')
-  assert.equal(ctx.data.waitLabel, '今天 20:00 截止。')
+  assert.equal(ctx.data.waitLabel, '今天 20:00 截止')   // 2026-12-08 proto/kitsA:这句接在「已记下你的预测 · 」后面(原型 '已记下你的预测 · ' + due),句末不带句号
   const r = loadPredict()
   const c2 = ctxOf(r, { settleStatus: 0, shopAnswers: false }).ctx
   observe(r, c2, 'settleStatus')
@@ -78,5 +78,5 @@ test('有承接商家:原文案不变', () => {
   const config = loadPredict()
   const { ctx } = ctxOf(config, { closeAtHour: 20, revealDays: 1, revealHour: 20 })
   observe(config, ctx, 'closeAtHour')
-  assert.equal(ctx.data.waitLabel, '今天 20:00 截止，明天 20:00 由商家给出答案。')
+  assert.equal(ctx.data.waitLabel, '今天 20:00 截止，明天 20:00 由商家给出答案')
 })

@@ -120,6 +120,7 @@ Component({
     onShoot(e) { this._emit('shoot', e && e.detail); },
     onResubmit() { this._emit('resubmit'); },
     onAudio(e) { this._emit('audio', e.detail); },
+    onSeek(e) { this._emit('seek', e.detail); },   // 2026-12-07 听歌识曲点波形定位:比例交给页面音频
     onChoose(e) { this._emit('choose', e.detail); },
     onScanned(e) { this._emit('scanned', e.detail); },
     // 建档的头像:选一张之后页面负责上传,传完把地址写回 kit(与拍照题同一个两步走)

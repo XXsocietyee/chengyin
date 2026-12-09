@@ -77,9 +77,12 @@ test('settled receipts retain breakdown and the real component template renders 
   assert.equal(view.breakdownRows.length, 3);
   const wxml = fs.readFileSync(path.resolve(__dirname, '../../pages/playkit/components/playkit-journey-check/index.wxml'), 'utf8');
   assert.match(wxml, /wx:if="\{\{landed && receipt.breakdownRows.length\}\}" aria-label="检定明细"/);
-  assert.equal(wxml.match(/receipt\.breakdownRows\}\}/g).length, 1);
-  assert.match(wxml, /wx:for="\{\{receipt.breakdownRows\}\}" wx:key="index"/);
-  assert.match(wxml, /\{\{item.label\}\}/);
+  assert.equal(wxml.match(/\{\{lineRows\}\}/g).length, 1);   // 2026-12-08 kitsB: 原型 d3-line —— 明细仍只画一次,循环的是按回执明细换写法的 lineRows(见下)
+  // 2026-12-08 kitsB: 原型 d3-line 写「骰面 r + 属性 b = t ≥ DC n」—— 带符号的值拆成「运算符 + 绝对值」,模板循环组件按回执明细逐项换写法的 lineRows
+  assert.match(wxml, /wx:for="\{\{lineRows\}\}" wx:key="index"/);
+  assert.match(wxml, /\{\{item.head\}\}/);
   assert.match(wxml, /\{\{item.value\}\}/);
+  const js = fs.readFileSync(path.resolve(__dirname, '../../pages/playkit/components/playkit-journey-check/index.js'), 'utf8');
+  assert.match(js, /function lineRows\(receipt\) \{\s*const rows = receipt && Array\.isArray\(receipt\.breakdownRows\) \? receipt\.breakdownRows : \[\];\s*return rows\.map\(/, '每一项都来自回执明细,一项对一项');
   assert.doesNotMatch(wxml, /receipt\.breakdown\./);
 });

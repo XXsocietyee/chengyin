@@ -1,0 +1,13 @@
+/* 圣诞寻树 · 原型 xmasgame.css / palettes.css [data-pal="xmas"] 的取值,1:1 搬过来(px → rpx = px × 750 / 390)。
+   只在这里定义(每行 ds-ok),两页的样式只读 var(--xm-*)。 */
+.xm {
+  --xm-bg: #1A2550; --xm-ink: #F4F6FC; --xm-ink-rgb: 244, 246, 252; --xm-mute: #AEB8D6; --xm-acc: #F2E6CF; --xm-ctl: #22305C; /* ds-ok 原型 palettes.css 星尘 · 圣诞 */
+  --xm-navy: #1A2550; --xm-night: #101633; --xm-cream: #F7F1E3; --xm-cream2: #F7F3EA; --xm-red: #B8333A; --xm-ivory: #EFE7D6; --xm-knit: #1F2B5E; --xm-knit2: #18234D; /* ds-ok 原型 xmasgame.css 色 */
+  --xm-gold: #F2CC6B; --xm-mint: #9BE8CF; --xm-mint-on: #1A6B45; --xm-paid: #F2A0A4; --xm-white: #FFFFFF; /* ds-ok 原型 xmasgame.css 色 */
+  --xm-sheet: rgba(18, 26, 58, .62); --xm-sheet-hi: rgba(255, 255, 255, .18); --xm-sheet-sh: rgba(0, 0, 0, .45); /* ds-ok 原型 .xcity__sheet 玻璃 */
+  --xm-w07: rgba(255, 255, 255, .07); --xm-w10: rgba(255, 255, 255, .1); --xm-w12: rgba(255, 255, 255, .12); --xm-w06: rgba(255, 255, 255, .06); --xm-w82: rgba(255, 255, 255, .82); /* ds-ok 原型白色叠层 */
+  --xm-sh0: rgba(10, 14, 36, 0); --xm-sh82: rgba(10, 14, 36, .82); --xm-tophd: rgba(10, 14, 36, .75); --xm-film60: rgba(10, 14, 34, .6); --xm-film86: rgba(10, 14, 34, .86); --xm-film95: rgba(10, 14, 34, .95); /* ds-ok 原型深色渐变 */
+  --xm-got: rgba(242, 230, 207, .92); --xm-on: rgba(242, 230, 207, .95); --xm-gold12: rgba(242, 204, 107, .12); --xm-fact: rgba(247, 243, 234, .78); --xm-ink66: rgba(244, 246, 252, .66); /* ds-ok 原型半透明色 */
+  --xm-r8: 15rpx; --xm-r9: 17rpx; --xm-r10: 19rpx; --xm-r14: 27rpx; --xm-r16: 31rpx; --xm-r20: 38rpx; --xm-r23: 44rpx; --xm-r24: 46rpx; --xm-r26: 50rpx; /* ds-ok 原型圆角 px×750/390 */
+  --xm-f10: 19rpx; --xm-f10h: 20rpx; --xm-f11: 21rpx; --xm-f12: 23rpx; --xm-f12h: 24rpx; --xm-f13: 25rpx; --xm-f14: 27rpx; --xm-f15: 29rpx; --xm-f16: 31rpx; --xm-f17: 33rpx; --xm-f20: 38rpx; --xm-f22: 42rpx; /* ds-ok 原型字号 px×750/390 */
+}

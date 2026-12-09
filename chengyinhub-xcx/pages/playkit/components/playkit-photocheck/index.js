@@ -13,12 +13,24 @@
 const reducedMotionBehavior = require('../../../../behaviors/reduced-motion.js');
 const replayMotionBehavior = require('../../behaviors/replay-motion.js');
 const motion = require('../../../../utils/motion.js');
+const judgeHaptic = require('../../utils/judge-haptic.js');
 const cyToast = require('../../../../utils/toast.js');
 const mediaDenied = require('../../utils/media-denied.js');
 const { tidyText } = require('../../utils/keep-numerals.js');
 // C1:核验说明只认服务端 photoVerified=true;兜底放行另有一句,不说「这张过了」
 const { PHOTO_VERIFIED_NOTE, PHOTO_FALLBACK_VERDICT, rewardNote } = require('../../utils/sensor-contract.js');
 const cyModal = require('../../../../utils/modal.js');
+const liveCam = require('../../utils/live-cam.js');
+
+/* 2026-12-08 kitsB(原型 games.js KIT.photoCheck):
+   LEAVE_MS  关掉时取景卡 .36s 滑回去,原型 380ms 后才真的拆层;
+   RESULT_MS 绿退场开始后 420ms 结果才出来(dither.js liquidWash 的 setTimeout(res, 420));
+   SEND_MS   「交出去了、还没轮到服务端判」(上传中)最长等这么久:页面每条失败路都会回 photoFailSeq,这只是兜底,免得两颗压暗的钮卡死。 */
+const LEAVE_MS = 380;
+const RESULT_MS = 420;
+const SEND_MS = 30000;
+/* 2026-12-09 proto/camera-r7:取景卡落稳(pop.wxs drop 的弹簧约半秒)才挂原生相机,与拍物成卡 VF_IN_MS 同一拍 */
+const CAM_IN_MS = 540;
 
 /** 取景层顶边避开微信胶囊(与 playkit-objectcard 同一条算式):优先胶囊底 + 8px,次选状态栏 + 52px,兜底 96px。 */
 function capsuleSafeTop() {
@@ -68,6 +80,8 @@ Component({
     recordOnly: { type: Boolean, value: false },
     // 只记录站上本局是文字确认继续的(服务端 state.photoCheck.textConfirmed),不是拍了照
     textConfirmed: { type: Boolean, value: false },
+    // 2026-12-07:服务端回执里的 AI 参考分 { score, comment, note };没给就是 null,屏上不出分(不造占位分)
+    aiScore: { type: Object, value: null },
   },
   data: {
     busy: false,
@@ -86,16 +100,33 @@ Component({
     outlineFailed: false,
     // CG-ALL-29:拍完先在框里预览,玩家点「提交这张」才交给页面上传;没提交就不上传
     pendingPath: '',
+    // 2026-12-07 kitsC:刚交出去的那张(本地临时路径)。原型提交后卡里还是这张照片(糊开等绿色液体),
+    // 不能一提交就退回空取景框;上传失败(要重拍)或换了新的一张就清掉。只用来显示,不再上传。
+    sentPath: '',
     // 只记录站上相机被拒后才亮出「不拍照，继续」
     skipOffer: false,
     // 取景层顶部安全位置(px),避让状态栏与微信胶囊
     viewfinderTop: 96,
+    // 2026-12-08 kitsB:交出去了、页面还在上传(judging 之前)。原型按下「提交」后 重拍 / 提交 两颗都在、都压暗,不退回快门
+    sending: false,
+    // 正在收起(取景卡滑回去、遮罩淡出),LEAVE_MS 后才抛 close
+    leaving: false,
+    // 刚等完一轮判(绿退场中):结果晚 RESULT_MS 出来
+    washed: false,
+    // 照片闪亮缩回那一下(pop.wxs snap):换一个正数播一次;时长跟 washed 走:450ms = 拍下,600ms = 审完
+    snapSeq: 0,
+    // 2026-12-09 proto/camera-r7:取景卡里挂着实时相机(原型卡里是满框实景)。开发者工具 / 权限被拒 / 相机报错时为 false,卡里回落到占位图标
+    liveCam: false,
+    // 上一张(lastUrl)已判过没过,玩家按快门要重拍:先把卡里换回实时取景,再按一下才拍
+    aim: false,
   },
   lifetimes: {
     attached() {
       const top = capsuleSafeTop();
       if (top !== this.data.viewfinderTop) this.setData({ viewfinderTop: top });
+      if (this.data.show) this._armCam();
     },
+    detached() { this._clearSend(); this._clearCam(); if (this._leaveT) { clearTimeout(this._leaveT); this._leaveT = null; } },
   },
   observers: {
     'photoFailSeq, photoFailKind': function (seq, kind) {
@@ -103,10 +134,46 @@ Component({
       if (n <= (this._seenFailSeq || 0)) return;
       this._seenFailSeq = n;
       const submit = kind === 'submit';
-      this.setData({ uploadFail: submit ? '提交失败，照片已保留' : '上传失败，请重拍', resubmit: submit, busy: false });
+      if (typeof this._clearSend === 'function') this._clearSend();
+      this.setData({ uploadFail: submit ? '提交失败，照片已保留' : '上传失败，请重拍', resubmit: submit, busy: false, sending: false, washed: false, sentPath: submit ? this.data.sentPath : '' });
     },
-    judging: function (on) { if (on) this.setData({ uploadFail: '', resubmit: false }); },
+    show: function (on) {
+      if (on) { if (typeof this._armCam === 'function') this._armCam(); return; }
+      if (typeof this._clearCam === 'function') this._clearCam();
+      if (this.data.liveCam || this.data.aim) this.setData({ liveCam: false, aim: false });
+      if (typeof this._clearSend === 'function') this._clearSend();
+      if (this._leaveT) { clearTimeout(this._leaveT); this._leaveT = null; }
+      if (this.data.sentPath || this.data.sending || this.data.leaving || this.data.washed) this.setData({ sentPath: '', sending: false, leaving: false, washed: false });
+    },
+    judging: function (on) {
+      if (on) {
+        if (typeof this._clearSend === 'function') this._clearSend();
+        this._wasJudging = true;
+        this.setData({ uploadFail: '', resubmit: false, sending: false, washed: false });
+        return;
+      }
+      // 判完:绿退场,照片闪亮缩回(原型 .washed .pv img 的 pvSnap .6s),结果晚 RESULT_MS 出来;内嵌没有绿层,不走这一段
+      if (!this._wasJudging) return;
+      this._wasJudging = false;
+      if (this.data.inline || this.data.reducedMotion) return;
+      this.setData({ washed: true, snapSeq: (this.data.snapSeq || 0) + 1 });
+    },
+    // 判过的那一下(原型 api.ok:vibrate([15,40,25]) + ditherWave):只在这一屏开着、passed 从假翻真时给;重进一个早就判过的站不给
+    'show, passed': function (show, passed) {
+      const was = this._seenPassed;
+      this._seenPassed = !!passed;
+      if (!show) { this._seenPassed = undefined; return; }
+      if (!passed || was !== false) return;
+      const fire = () => {
+        if (!this.data.show || !this.data.passed) return;
+        judgeHaptic.ok(this);
+        const stage = typeof this.selectComponent === 'function' ? this.selectComponent('#cy-play-stage') : null;
+        if (stage && typeof stage.ring === 'function') stage.ring(false);
+      };
+      if (this.data.washed || this.data.judging) setTimeout(fire, RESULT_MS); else fire();
+    },
     'photoVerified, rewardCeiling, passed': function (photoVerified, rewardCeiling, passed) {
+      if (passed && this.data.sending) { if (typeof this._clearSend === 'function') this._clearSend(); this.setData({ sending: false }); }
       this.setData({
         uploadFail: passed ? '' : this.data.uploadFail,   // 过了就不再留着上一次的失败提示
         verifiedNote: passed && photoVerified === true ? PHOTO_VERIFIED_NOTE : '',
@@ -162,6 +229,30 @@ Component({
   },
   methods: {
     _capsuleSafeTop: capsuleSafeTop,
+
+    /** 整屏打开时:能用就在取景卡里挂实时相机(卡落稳后才挂);内嵌、开发者工具、权限已拒、相机报过错都不挂,卡里留占位图标。 */
+    _armCam() {
+      this._clearCam();
+      if (this.data.inline || this._camErr || this.data.liveCam) return;
+      const seq = (this._camSeq = (this._camSeq || 0) + 1);
+      liveCam.checkLiveCam((ok) => {
+        if (!ok || seq !== this._camSeq || !this.data.show || this.data.inline || this._camErr) return;
+        const on = () => { this._camT = null; if (seq === this._camSeq && this.data.show) this.setData({ liveCam: true }); };
+        if (this.data.reducedMotion) on(); else this._camT = setTimeout(on, CAM_IN_MS);
+      });
+    },
+    _clearCam() { this._camSeq = (this._camSeq || 0) + 1; if (this._camT) { clearTimeout(this._camT); this._camT = null; } },
+    /** 卡里此刻是不是实时取景(与 wxml 里挂 <camera> 的条件同一条) */
+    _camShown() {
+      const d = this.data;
+      return !!(d.liveCam && !d.framing && !d.passed && !d.pendingPath && !d.sentPath && (d.aim || !d.lastUrl));
+    },
+    /** 取景卡里的相机起不来(权限被拒 / 设备不支持 / 被占):回落到占位图标,快门照旧走系统相机 / 相册 */
+    onCamError() {
+      this._camErr = true;
+      this._clearCam();
+      if (this.data.liveCam) this.setData({ liveCam: false });
+    },
     /**
      * 拍/选一张 → 直接抛给页面走「上传再提交」两步;判定全在服务端。
      *
@@ -171,10 +262,17 @@ Component({
      */
     onShoot() {
       // R11 g1 F3:只认服务端 passed。flagged 是留给商家的痕迹,不是「这一站定了」
-      if (this.data.busy || this.data.judging || this.data.passed) return;
+      if (this.data.busy || this.data.judging || this.data.sending || this.data.passed) return;
       if (this.data.pendingPath) { this._submitPending(); return; }
       if (this.data.resubmit) { this.setData({ uploadFail: '', resubmit: false }); this.triggerEvent('resubmit'); return; }
       if (this.data.uploadFail) this.setData({ uploadFail: '' });
+      /* 2026-12-09 proto/camera-r7:取景卡里挂着实时相机时,快门就从这台相机拍(CameraContext.takePhoto),
+         拍下照旧进预览 → 「提交」→ 页面上传 + 提交,一步不改。卡里正摆着上一张(没过)时,先换回实时取景再拍。 */
+      if (this.data.liveCam && !this._camErr && !this.data.frameUrl) {
+        if (!this._camShown()) { this.setData({ aim: true, sentPath: '' }); return; }
+        this._takeLive();
+        return;
+      }
       /* ⚠️ 内嵌呈现(故事流里就地玩)不进页内取景:.chfull__para 恒带 transform:scale() 与
          filter:blur()(见 pages/play/index.wxml 那一行的行内样式,值永远是数字、不是 none),
          非 none 的 transform/filter 会成为 position:fixed 后代的包含块 —— 取景层会被圈进
@@ -185,15 +283,22 @@ Component({
         this.setData({ framing: true, outlineFailed: false });
         return;
       }
-      this.chooseViaMedia();
+      this.chooseViaMedia(['camera']);
+    },
+
+    /** 2026-12-07 底栏「从相册选」(原型 pv__bar 的 从相册选):直接开相册,同样只是拿一张图,判定照旧在服务端 */
+    onPickAlbum() {
+      if (this.data.busy || this.data.judging || this.data.sending || this.data.passed || this.data.pendingPath) return;
+      if (this.data.uploadFail) this.setData({ uploadFail: '', resubmit: false });
+      this.chooseViaMedia(['album']);
     },
 
     /** 原来那条路:相册/系统相机选一张。没配轮廓时的默认，也是取景失败后的回落。 */
-    chooseViaMedia() {
+    chooseViaMedia(sources) {
       // busy 与改版前一致:选图期间按钮压在「看一眼…」，连点不会起第二个选择器
       this.setData({ framing: false, busy: true });
       wx.chooseMedia({
-        count: 1, mediaType: ['image'], sourceType: ['camera', 'album'], sizeType: ['compressed'],
+        count: 1, mediaType: ['image'], sourceType: Array.isArray(sources) && sources.length ? sources : ['camera', 'album'], sizeType: ['compressed'],
         success: (res) => {
           const file = (res && res.tempFiles && res.tempFiles[0]) || {};
           this._emitShot(file.tempFilePath || '', file.size, !res);
@@ -211,14 +316,20 @@ Component({
     /** CG-ALL-29:预览里点「提交这张」才把临时路径交给页面去上传 + 提交。 */
     _submitPending() {
       const path = this.data.pendingPath;
-      this.setData({ pendingPath: '' });
+      this.setData({ pendingPath: '', sentPath: path || '', sending: !!path, washed: false });
       if (!path) return;
-      motion.haptic({ reducedMotion: this.data.reducedMotion, type: 'medium' });
+      this._clearSend();
+      this._sendT = setTimeout(() => { this._sendT = null; if (this.data.sending) this.setData({ sending: false }); }, SEND_MS);
+      if (this._sendT && typeof this._sendT.unref === 'function') this._sendT.unref();   // 单测进程不为这只兜底表多等;小程序里是数字,没有这一步
+      // 提交这一下不震(原型:震在拍下那一下 vibrate(12) 与判过那一下 [15,40,25],见 _emitShot 与 'show, passed')
       this.triggerEvent('shoot', { tempFilePath: path, size: this._pendingSize });
     },
+    _clearSend() { if (this._sendT) { clearTimeout(this._sendT); this._sendT = null; } },
     /** 预览里「重拍」:丢掉这张(本来就没传),回到拍照。 */
     onRetake() {
-      if (this.data.busy || this.data.judging) return;
+      if (this.data.busy || this.data.judging || this.data.sending) return;
+      // 卡里有实时相机:丢掉这张就回到取景,再按快门才拍(原型 重拍 → 回到取景中)
+      if (this.data.liveCam && !this._camErr && !this.data.frameUrl) { this.setData({ pendingPath: '', aim: true }); return; }
       this.setData({ pendingPath: '' });
       this.onShoot();
     },
@@ -231,6 +342,27 @@ Component({
         confirmText: '继续',
         cancelText: '再试试拍照',
         success: (res) => { if (res && res.confirm) this.triggerEvent('textconfirm'); },
+      });
+    },
+
+    /** 取景卡里的实时相机按快门:拍不上两次就回落到系统相机 / 相册(同页内取景那条)。 */
+    _takeLive() {
+      if (this.data.busy) return;
+      this.setData({ busy: true });
+      wx.createCameraContext(this).takePhoto({
+        quality: 'high',
+        success: (res) => { this._shutterFails = 0; this._emitShot(res && res.tempImagePath, undefined, false); },
+        fail: () => {
+          this.setData({ busy: false });
+          this._shutterFails = (this._shutterFails || 0) + 1;
+          if (this._shutterFails >= 2) {
+            this.onCamError();
+            cyToast('相机拍不出来，改用相册或系统相机');
+            this.chooseViaMedia(['camera', 'album']);
+            return;
+          }
+          cyToast('这张没拍上，再按一次');
+        },
       });
     },
 
@@ -270,7 +402,9 @@ Component({
       }
       // CG-ALL-29:先预览,不上传;玩家点「提交这张」才交出去
       this._pendingSize = size;
-      this.setData({ pendingPath: tempFilePath, skipOffer: false });
+      // 拍下那一下:轻震 + 照片闪亮缩回(原型 take:vibrate(12) + .pv.taken img 的 pvSnap .45s)
+      motion.haptic({ reducedMotion: this.data.reducedMotion, type: 'light' });
+      this.setData({ pendingPath: tempFilePath, sentPath: '', aim: false, skipOffer: false, washed: false, snapSeq: (this.data.snapSeq || 0) + 1 });
     },
 
     /** 轮廓图自身加载失败:只藏掉那条线，取景器与快门照常。 */
@@ -292,6 +426,18 @@ Component({
       this.setData({ framing: false });
     },
 
-    onClose() { this.triggerEvent('close'); },
+    /** 关掉(✕ / 继续 / 台面返回):整屏时先把取景卡滑回去、遮罩淡出(原型 close():.36s,380ms 后拆层),再抛 close;
+        内嵌、减少动态效果时当场抛。连点只认第一下。 */
+    onClose() {
+      if (this.data.leaving) return;
+      if (this.data.inline || this.data.reducedMotion || !this.data.show) { this.triggerEvent('close'); return; }
+      this.setData({ leaving: true });
+      this._leaveT = setTimeout(() => {
+        this._leaveT = null;
+        this.triggerEvent('close');
+        // 页面没把这一屏关掉(极少:它另有话说)就别停在收起的样子上
+        this._leaveT = setTimeout(() => { this._leaveT = null; if (this.data.show && this.data.leaving) this.setData({ leaving: false }); }, LEAVE_MS);
+      }, LEAVE_MS);
+    },
   },
 });

@@ -69,7 +69,8 @@ function inlineSheets() {
 
 /** 两档并存的半屏玩法(整屏 cy-sheet + 内嵌原位)。登记在这里:新玩法屏悄悄变成只有半屏时有人知道。 */
 // 2026-10-23 闭眼盲品按主人定稿改套 cy-play-stage(整屏),从半屏名单移出
-const DUAL_KITS = ['diyname', 'musiccorner', 'silentorder', 'slowtask', 'steps', 'timewindow']
+// 2026-12-08 kitsB: 原型 KIT.steps 是 .gk--inline 卡,计步改套 cy-play-stage,从半屏名单移出
+const DUAL_KITS = ['diyname', 'musiccorner', 'silentorder', 'slowtask', 'timewindow']
 
 test('扫描分母正常:两端都读得到(否则下面全是空转)', () => {
   assert.ok(!/PRESENT_FULLSCREEN_ONLY/.test(fs.readFileSync(CFG, 'utf8')), '2026-10-30 起不再有只能全屏的段(锁表已删,L04-070)')
@@ -98,8 +99,9 @@ test('★玩法屏的外壳只能三选一,独立壳限定相册、签到与拍�
     assert.ok(['stage', 'sheet', 'dual', 'bare'].includes(k), `冒出了没见过的外壳形状:${k}`)
   }
   const bare = [...shells()].filter(([, v]) => v === 'bare').map(([k]) => k)
-  // album 复用既有玻璃相册，没有限时或判定屏；objectcard 是既有独立全屏相机与揭晓流程，不使用通用玩法台面。
-  assert.deepEqual(bare.sort(), ['album', 'dailysign', 'objectcard'],
+  // objectcard 是既有独立全屏相机与揭晓流程，不使用通用玩法台面。
+  // 2026-12-07 kitsB:相册改照原型 KIT.album(一张图 + 上一张 / 下一张),进了通用台面 cy-play-stage,不再是独立壳
+  assert.deepEqual(bare.sort(), ['dailysign', 'objectcard'],
     `独立壳仅允许相册、签到和拍物相机，实际:${bare.join(', ')}\n` +
     '  自己从零搭 = 退出键/限时条/判定屏各写一份，改一处漏一处。')
 })
@@ -118,12 +120,13 @@ test('negative control:让一个「默认内嵌」的段变成半屏,必须被�
 })
 
 test('negative control:两档并存不算违规;去掉内嵌档就必须被抓出来', () => {
-  assert.equal(shells().get('steps'), 'dual')
+  // 2026-12-08 kitsB: 原型 计步不再是半屏,负控换成仍是两档并存的 timewindow
+  assert.equal(shells().get('timewindow'), 'dual')
   assert.deepEqual(inlineSheets(), [], '把两档并存也算成了违规，规则又定偏了')
   const faked = new Map(shells())
-  faked.set('steps', 'sheet')
-  assert.ok(presentList('PRESENT_INLINE_DEFAULT').filter((s) => faked.get(dirOf(s)) === 'sheet').includes('steps'),
-    '去掉 steps 的内嵌档没被判据认出来')
+  faked.set('timewindow', 'sheet')
+  assert.ok(presentList('PRESENT_INLINE_DEFAULT').filter((s) => faked.get(dirOf(s)) === 'sheet').map(dirOf).includes('timewindow'),
+    '去掉 timewindow 的内嵌档没被判据认出来')
 })
 
 test('negative control:段名与目录名的大小写换算必须真的对上', () => {

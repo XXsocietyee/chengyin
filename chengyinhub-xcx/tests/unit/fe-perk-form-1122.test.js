@@ -85,7 +85,7 @@ test('P1-4 预览取色表与玩家页的外观主色表逐项一致;读不懂�
   assert.deepEqual(preview.colorsForLookJson('not json'), play.LEGACY);
   assert.deepEqual(preview.colorsForLookJson(''), play.LEGACY);
   assert.equal(preview.previewFrameStyle('{"style":"PAPER","palette":"YELLOW"}'),
-    'background:#E6DCC4;color:#2B241A;border-color:#A3281D;' + preview.PLAYER_CARD_TOKENS);
+    'background:#E4D0A6;color:#2E2416;border-color:#8A2B1C;' + preview.PLAYER_CARD_TOKENS);
   // 卡片字色用玩家端深色语义色:与 style/tokens.wxss 基础(深色)块的同名 token 逐值一致
   const tokens = read('style/tokens.wxss');
   preview.PLAYER_CARD_TOKENS.split(';').filter(Boolean).forEach((pair) => {
@@ -140,7 +140,7 @@ test('P1-2 每日容量填了必须是正整数', () => {
 test('门店照片走统一上传链只收 1 张;P1-4 预览卡用门店照片,没有回落主题封面', () => {
   const { component } = makeComponent({ lookJson: '{"style":"PAPER","palette":"YELLOW"}' });
   component.openForm();
-  assert.match(component.data.previewStyle, /^background:#E6DCC4;color:#2B241A;border-color:#A3281D;/);
+  assert.match(component.data.previewStyle, /^background:#E4D0A6;color:#2E2416;border-color:#8A2B1C;/);
   assert.equal(component.data.previewCards[0].img, 'cover.jpg', '没有门店照片回落主题封面');
   assert.equal(component.data.previewCards[0].name, '本店');
   assert.equal(component.data.previewCards[0].place, '日常一杯');

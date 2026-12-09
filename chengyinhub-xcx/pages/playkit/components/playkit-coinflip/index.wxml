@@ -1,25 +1,41 @@
+<!-- 2026-12-07 kitsC(业主:与 HTML 原型一模一样,原型 dice3d.js KIT.coin / dice3d.css .d3-coin):
+     台面(236px)+「正面还是反面？」大字 + 两行「正面 · … / 反面 · …」+「抛硬币」按钮。
+     点按钮或点硬币都抛,摇一摇照旧;结果永远是服务端 FLIP_COIN 给的那一面,画布只是把它翻出来。
+     2026-12-08 kitsB:外框换成原型的 .gk(内嵌 = 台面那张卡里的内容,整屏 = .gk--full:题目把台面顶到下面,按钮顺排在最后,不再贴屏底);
+     眉题「抛硬币」+ 题目(商家那句);落定后按钮行撤掉,520ms 后出结果行:点阵勾 +「正面：…」+「继续」。 -->
 <cy-play-stage id="cy-play-stage" show="{{show}}" back-label="退出" bind:back="onClose">
-  <view class="cf {{reducedMotion ? 'cf--reduced' : ''}}" bindtap="onFlip"
-        aria-role="button" aria-label="摇一摇手机，或点屏幕抛一次"
-        hover-class="cf--press" hover-stay-time="60">
-    <view class="cf__k pe pe--blur">{{kicker}}</view>
+  <view class="gk cf {{reducedMotion ? 'pk--reduced' : ''}} {{reducedMotion ? 'gk--reduced cf--reduced' : ''}} {{land ? 'cf--land' : ''}} {{thud ? 'cf--thud' : ''}} {{gkWon ? 'gk--won' : ''}} {{gkFlash ? 'gk--flash' : ''}}">
+    <view class="gk__k pe pe--blur">抛硬币</view>
+    <view class="gk-won__a" wx:if="{{gkWon}}">{{gkWon}}</view>
+    <view class="gk__t cf__k pe pe--blur" wx:if="{{kicker}}">{{kicker}}</view>
 
-    <view class="cf__stage pe pe--coin">
-      <view class="cf__coin {{idle ? 'cf__coin--idle' : ''}}" style="{{coinStyle}}">
-        <!-- 面是 SVG 压出来的:小程序没有 <svg> 标签,同一段 SVG 走 data URI 当图用 -->
-        <view class="cf__face cf__face--a"><image class="cf__svg" src="{{faceA}}" mode="aspectFit" /></view>
-        <view class="cf__face cf__face--b"><image class="cf__svg" src="{{faceB}}" mode="aspectFit" /></view>
-        <!-- 侧壁(60 片薄条围成圆柱)在小程序里做不出来:这一层的 3D 会被压平,
-             六十片会摊成一条横穿屏幕的虚线。滚花的齿画在两个面自己的 SVG 里了。 -->
+    <view class="cf__d3">
+      <!-- 硬币画在画布上(48 边圆盘 + 滚花侧壁 + 「正 / 反」浮雕,绕横轴翻);画布起不来时只出一枚静态银币,写着落定的那一面 -->
+      <view class="cf__stage pe pe--coin" bindtap="onFlip" aria-role="button" aria-label="{{shown ? (shown === 'TAILS' ? '反面朝上' : '正面朝上') : (flipping ? '硬币翻转中' : '抛硬币')}}"
+            hover-class="cf--press" hover-stay-time="60">
+        <canvas wx:if="{{!coinError}}" type="2d" id="coinCanvas" class="cf__cv" binderror="onCoinCanvasError" />
+        <view wx:else class="cf__disc" aria-hidden="true"><text class="cf__disc-t">{{shown === 'TAILS' ? '反' : '正'}}</text></view>
+      </view>
+
+      <view class="cf__out" aria-live="polite">
+        <view class="cf__big">{{big}}</view>
+        <view class="cf__lab" wx:if="{{lab}}">{{lab}}</view>
+      </view>
+
+      <!-- 原型 btnRow(sbtn('抛硬币', …, 'pri w')):顺排在内容后面;点下去读「翻着…」并压暗,落定后整行撤掉 -->
+      <view class="acts cf__acts pe pe--up" wx:if="{{!shown}}">
+        <view class="sbtn2 pri {{flipping ? 'sbtn2--off' : ''}}" bindtap="onFlip"
+              aria-role="button" aria-label="{{flipping ? '硬币翻转中' : '抛硬币'}}" aria-disabled="{{flipping}}"
+              hover-class="sbtn2--press" hover-stay-time="60">{{flipping ? '翻着…' : '抛硬币'}}</view>
       </view>
     </view>
 
-    <view class="cf__big pe pe--blur">{{big}}</view>
-    <view class="cf__lab pe pe--blur">{{lab}}</view>
-    <view class="cf__hint pe pe--up"><view class="cf__hint-i"></view><text>{{hint}}</text></view>
-
-    <!-- 落面那一下撒一把彩片。用仓里的 cy-celebrate,不自己写 canvas 粒子 ——
-         那会是第二套平行实现,而且要自己处理减动效 -->
-    <cy-celebrate event-key="{{burstKey}}" />
+    <!-- 原型 api.ok:点阵勾 + 一句 + 「继续」(结果只来自服务端 FLIP_COIN) -->
+    <view class="gres pk-in gres--ok" wx:if="{{gres && gres.ok}}" aria-role="status">
+      <cy-gk-mark class="cf__mark" ok="{{true}}" size="big" />
+      <view class="gres__t" wx:if="{{gres.t}}">{{gres.t}}</view>
+      <view class="sbtn2 pri" catchtap="onClose" aria-role="button" aria-label="继续"
+            hover-class="sbtn2--press" hover-stay-time="80">继续</view>
+    </view>
   </view>
 </cy-play-stage>

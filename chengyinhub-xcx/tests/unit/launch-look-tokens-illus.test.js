@@ -13,13 +13,11 @@ const XCX = path.resolve(__dirname, '../..')
 const TOKENS = fs.readFileSync(path.join(XCX, 'pages/play/look-tokens.wxss'), 'utf8')
 const art = require('../../pages/play/components/cy-illus/art.js')
 
-/* 2026-11-24 业主:不用蓝 —— BLUE 槽改松绿;浅色纸本弱字压深到 4.5∶1 以上(实玩评审配色核算) */
-const PAL = {
-  STARDUST: { DEFAULT: ['#0A0A0A', '#F2F2F0', '#9AA0AA', '#E9E2D0', '#9AA0AA'], BLUE: ['#0E1914', '#F2F4EF', '#A6B4AB', '#DCE8D2', '#A6B4AB'], RED: ['#2A0E12', '#FFF4F5', '#E0AAB1', '#FFB8AC', '#E0AAB1'], YELLOW: ['#2A2208', '#FFFBEF', '#DFCD9A', '#F2D58A', '#DFCD9A'], WHITE: ['#F5F6F8', '#111318', '#5B6270', '#111318', '#5B6270'] },
-  PAPER: { DEFAULT: ['#1D1B18', '#ECE6D8', '#9A927F', '#D0503C', '#9A927F'], BLUE: ['#1A2620', '#EEEBDF', '#A9B3A6', '#E8C66A', '#A9B3A6'], RED: ['#3A1A17', '#F4E6DC', '#C9A596', '#E8C66A', '#C9A596'], YELLOW: ['#E6DCC4', '#2B241A', '#5F5544', '#A3281D', '#5F5544'], WHITE: ['#F4F1EA', '#1E1C19', '#66615A', '#B0302A', '#66615A'] },
-  SURVIVAL: { DEFAULT: ['#0E1012', '#E4E7E9', '#8A9196', '#FF8A3D', '#8A9196'], BLUE: ['#111A14', '#EAF0E6', '#95A392', '#FFB35C', '#95A392'], RED: ['#1C0A0A', '#F3E3E0', '#B08A86', '#7FE6C4', '#B08A86'], YELLOW: ['#2A1D0C', '#FFF2DC', '#CDB38A', '#8FD3FF', '#CDB38A'], WHITE: ['#E3E9EE', '#14202B', '#5D6D7B', '#D4561E', '#5D6D7B'] },
-  CYBER: { DEFAULT: ['#0B0B0F', '#ECEBE4', '#8A8C96', '#F3E600', '#24E0E8'], BLUE: ['#06120D', '#E4F4EA', '#7FA08E', '#2DE2E6', '#FF3B6B'], RED: ['#12060A', '#FFE8EA', '#A88088', '#FF2E4C', '#2DE2E6'], YELLOW: ['#100E04', '#FFF6CC', '#A99E6E', '#FCEE0A', '#FF2E4C'], WHITE: ['#E6E7EA', '#101216', '#5E636E', '#E0002B', '#008C99'] },
-}
+/* xfer-20261207(业主决定 1):配色改用原型 web/src/world/palettes.css,唯一来源是 scripts/gen-look-palettes.js 的 PAL 表
+ * (含生成时的对比度修正);这里从生成器取夹具 [bg, ink, mute, a, b],只看 4 × 5 主表。 */
+const gen = require('../../scripts/gen-look-palettes.js')
+const PAL = {}
+for (const p of gen.all()) if (p.key !== 'XMAS') (PAL[p.style] = PAL[p.style] || {})[p.key] = [p.bg, p.ink, p.mute, p.a, p.b]
 const VARS = ['--lk-bg', '--lk-ink', '--lk-mute', '--lk-a', '--lk-b']
 
 function ruleFor(selectorStart) {
@@ -41,10 +39,10 @@ test('四种外观 × 五种配色都按原型 PAL 落成 --lk-*,章节配色同
   }
 })
 
-test('星尘是果冻玻璃、末世是锈蚀;结算/平台不挂 look 类(.lk-plain 已删)', () => {
+test('星尘是液态玻璃、末世是磨砂天气玻璃(xfer-20261207 原型 popskin,锈蚀已撤);结算/平台不挂 look 类(.lk-plain 已删)', () => {
   assert.match(TOKENS, /\.look--stardust \.lk-pop[^{]*\{[^}]*backdrop-filter: blur/)
-  assert.match(TOKENS, /\.look--survival \{ --lk-rust-rgb:/)
-  assert.match(TOKENS, /\.look--survival \.lk-pop, \.look--survival \.lk-card \{[^}]*rgba\(var\(--lk-rust-rgb\)/)
+  assert.match(TOKENS, /\.look--survival \.lk-pop \{[^}]*--lk-wx:[^}]*backdrop-filter: blur\(44rpx\) saturate\(1\.5\)/)
+  assert.doesNotMatch(TOKENS, /lk-rust/)
   // L02-115(业主 2026-11-24 默认 A):.lk-plain 没有任何页面挂,两份一起删;结算 / 平台页本来就不挂 look 类
   assert.doesNotMatch(TOKENS.replace(/\/\*[\s\S]*?\*\//g, ''), /\.lk-plain\b/)
 })

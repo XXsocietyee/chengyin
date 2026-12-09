@@ -1,3 +1,4 @@
+const protoWorld = require('./proto-world.js');
 // 主题画面风格在玩家页的两个入口(theme-look.js 读 / look-transition 转场)。从 index.js 抽出:
 // 那个文件的 UI 门禁基线按行号登记,新方法放这里,index.js 只留单行挂钩,行号不动。
 const themeLook = require('./theme-look.js');
@@ -5,13 +6,17 @@ const mapStyle = require('../../../utils/map-style.js');
 const storyResume = require('./story-resume.js');
 const readingMotion = require('./reading-motion.js');
 const lookColors = require('./look-colors.js');
+const cityBg = require('./city-bg.js');
+const { haptic } = require('../../../utils/motion.js');
+const flipGates = require('../components/chapter-flip/gates.js');
 const TYPED_MAX = 400;
 /** 同一批显形逐条错开(秒,写进 --d):阅读面 read-stagger 档。 */
 const READ_STAGGER_S = readingMotion.READ_STAGGER_MS / 1000;
 /** 抬手前这么久内还在滚 = 这是一次拖动 / 惯性,不是点。 */
 const READ_TAP_SCROLL_MS = 150;
-/** 段落显形还在进行的窗口:最近一次显形开始后这么久内的点击只落定文字(见 skipReveal / onStoryTap)。 */
-const REVEAL_BUSY_MS = 900;
+/** 段落显形还在进行的窗口:最近一次显形开始后这么久内的点击只落定文字(见 skipReveal / onStoryTap)。
+ *  业主定原型优先(2026-12-07):纸本一笔一笔、星尘对焦都超过原来的 900ms,点一下在写完之前只落定、不翻页。 */
+const REVEAL_BUSY_MS = 2600;
 
 /** CG-ALL-23:一段正文的「打字身份」= 章 id + 段序 + 文字摘要。文字改了就是另一段,会重新逐字打一遍。 */
 function typedKey(chapterId, i, text) {
@@ -24,11 +29,84 @@ const PUNCT = /^[,.!?;:，。！？；：、」』）)…—]$/;
 /** L01-037:逐字特效的上限 —— 每章前 CHAR_FX_HEAD 段照旧逐字;之后超过 CHAR_FX_MAX_LEN 字的段改整段浮现。 */
 const CHAR_FX_HEAD = 3, CHAR_FX_MAX_LEN = 120;
 const GLYPH = 'ｱｲｳｴｵｶｷｸｹｺ01#%&*<>/=+';
+/** 原型 intro.js revealText / paper.js paperWrite:跟随外观(作者没单选动效)时,每种外观只有一种显形 ——
+ *  星尘一行一行对焦、纸本一笔一笔写、末世在玻璃上凝出来、城市打字。作者在 look_json 里单选了 textFx 的仍用它选的。
+ *  mist 只是显示用的类名(.tfx--mist),不进 look_json。 */
+const LOOK_FX = { STARDUST: 'gather', PAPER: 'type', SURVIVAL: 'mist', CYBER: 'type' };
+/** 一行大约多少字(正文 31rpx、栏宽 634rpx):星尘按行错开对焦用,量不到真实折行时的近似。 */
+const LINE_CHARS = 20;
+/** 弹簧取样(原型 spring.js spring2:x 用 k / c,y 用 0.78k / 0.88c,步长 1/240s),每 1/60s 取一帧,给 this.animate 当关键帧。 */
+function springSamples(k, c) {
+  const out = []; let x = 0, y = 0, vx = 0, vy = 0;
+  for (let i = 0; i < 600; i += 1) {
+    vx += (-k * (x - 1) - c * vx) / 240; vy += (-k * 0.78 * (y - 1) - c * 0.88 * vy) / 240; x += vx / 240; y += vy / 240;
+    if (i % 4 === 3) out.push([x, y]);
+    if (Math.abs(x - 1) + Math.abs(y - 1) + Math.abs(vx) + Math.abs(vy) < 0.002) break;
+  }
+  out.push([1, 1]);
+  return out;
+}
 function pageGone(page) { return !page || page._playDisposed || page._unloaded || page._detached; }
 
 function methods() {
   // 写成 const 对象再返回:台账 / 处理器门禁(xcx-scan)只扫模块里 `const X = {` 的键
   const api = {
+    /** parity-20261207 原型 showBrief(出发前):有外观的主题,开场页换成原型的「出发前」版式 —— 眉标「出发前 · 午后」、
+     *  大标题、副标题、一排读数(分钟 / 公里 / 站 / 章)、第一站;没外观(老主题)仍是封面版。只放拿得到的真读数。 */
+    _introBrief() {
+      const look = this._look;
+      if (!look || look.legacy || !look.style) return { brief: false };
+      const nodes = this.data.nodes || [], meta = this._topicMeta || {}, first = nodes[0] || null;
+      const chapters = (this.data.chapterCards || []).filter((c) => c && !c.opening && !c.ending).length;
+      const stats = [
+        meta.totalTime ? { v: String(Math.round(meta.totalTime / 60)), k: '分钟' } : null,
+        meta.totalMileage ? { v: String(meta.totalMileage), k: '公里' } : null,
+        nodes.length ? { v: String(nodes.length), k: '站' } : null,
+        chapters ? { v: String(chapters), k: '章' } : null,
+      ].filter(Boolean);
+      const times = (look.times || []).map((t) => String(t).toLowerCase());
+      const when = { noon: '正午', dusk: '黄昏', night: '入夜' }[times[0]] || '午后';
+      // 末世:原型出发前的底是本配色的天气天色(weather.js WX[WEATHER_OF[pal]].sky),与雾门同一组色
+      const sky = String(look.style).toUpperCase() === 'SURVIVAL' ? flipGates.fogSkyFor(look, '') : null;
+      const base = { brief: true, sky: sky ? 'background:linear-gradient(180deg,' + sky.join(',') + ');' : '', kick: '出发前 · ' + when + (meta.city ? ' · ' + meta.city : ''), stats, firstName: first ? String(first.name || '') : '', firstAddr: first && !first.addressHidden ? String(first.address || '') : '' };
+      // parity2:原型 showBrief 的读数(年 / 视角 / 领路角色)与路线清单的 km;顺手去取路线清单、画背景
+      if (this._flyPrep) this._flyPrep();
+      return Object.assign(base, this._briefExtra ? this._briefExtra(look, base) : {});
+    },
+    /** parity-20261207 阅读面背景按原型 World(utils/proto-world.js):静的一层导成 .chfull 背景图,动的一层每帧画在远景画布上。
+     *  p = 读到本章几成,v = 这一帧滚了多少(原型 World.set)。index.js 的滚动每帧都进到这里。
+     *  末世照片在静帧里,阅读进度变了就重新烘一张(照片 oy = -40 - p·40);星尘速度在 draw 里用 v。 */
+    _protoWorldFrame(ctx, cv, W, H) {
+      this._winH = H; if (this._radarPaint) this._radarPaint();   // parity2 左上雷达跟着读的进度走(≤ 2 次 / 秒)
+      const cw = this._chapterWeather();
+      const key = this._lookKey + '|' + ((this.data.chapter || {}).cover || '') + '|' + cw;
+      const bakeOf = (pw) => {
+        if (this._pworld !== pw) return;
+        ctx.clearRect(0, 0, W, H);
+        if (protoWorld.backdrop(pw, ctx) === false) return;
+        let url = ''; try { url = cv.toDataURL('image/jpeg', 0.8); } catch (e) { url = ''; }
+        ctx.clearRect(0, 0, W, H);
+        pw._bakedP = pw.p || 0; pw._bakeAt = Date.now();
+        if (url) this.setData({ worldBg: url });
+      };
+      if (!this._pworld || this._pworld.key !== key) {
+        const pw = protoWorld.create(this._look, W, H, { img: (this.data.chapter || {}).cover || this.data.topicCover, canvas: cv, weather: cw }); pw.key = key; this._pworld = pw;
+        pw.onImg = () => bakeOf(pw); bakeOf(pw);
+      }
+      const pw = this._pworld;
+      const top = this._storyTop || 0, max = Math.max(1, (this._storyScrollH || 0) - H);
+      protoWorld.set(pw, top / max, this._pworldTop == null ? 0 : top - this._pworldTop);
+      this._pworldTop = top;
+      if (pw.fam === 'survival' && pw.img) {
+        const now = Date.now();
+        if (Math.abs((pw.p || 0) - (pw._bakedP || 0)) >= 0.04 && (!pw._bakeAt || now - pw._bakeAt >= 200)) bakeOf(pw);
+      }
+      // 画布在开发者工具里压在所有层之上:背包 / 工具抽屉 / 弹层开着时不画动的那层(背景图照旧)
+      if (this.data.themeBackpackOpen || this.data.sessionToolsOpen || this.data.playKit.show || this.data.chapterGate.show) return;
+      protoWorld.draw(pw, ctx, Date.now(), !!this.data.reducedMotion);
+      if (pw.litAt) this._lookLightUp(pw.litAt);
+      this._syncChapterWx(Date.now());   // 章节天气换了就换一批漂浮物;位置由 wxs/story-lines.wxs 每帧写
+    },
     /** 读不懂的值回落默认(星尘 + 光圈 + 手写),老主题外观不变。 */
     _applyLook(raw) {
       // 没配过风格的老主题:标 legacy,星尘的新银河不套上去,原来的浮尘与场景光照旧
@@ -36,7 +114,7 @@ function methods() {
       this._look = look;
       this._lookKey = JSON.stringify(look);
       // lookOn:选过风格的主题,故事流才铺章节 / 主题配色的底(老主题保持纯黑故事背景)
-      this.setData({ lookClass: themeLook.lookClass(look), lookTransition: themeLook.resolveTransition(look), lookOn: !look.legacy });
+      this.setData({ lookPlain: look.press === 'PLAIN', lookClass: themeLook.lookClass(look), lookTransition: themeLook.resolveTransition(look), lookOn: !look.legacy, lookCity: cityBg.cityBgFor(look, 0), lookCityCredit: cityBg.CREDIT, lookWorld: protoWorld.handles(look), lookSheet: !look.legacy && String(look.style).toUpperCase() === 'PAPER', lookGlass: !look.legacy && String(look.style).toUpperCase() === 'SURVIVAL', worldBg: '', wfxKind: protoWorld.particlesFor(look, themeLook.chapterLook(look, 0).weather), wfxDots: protoWorld.dotsFor(protoWorld.particlesFor(look, themeLook.chapterLook(look, 0).weather)), lookStar: !look.legacy && String(look.style).toUpperCase() === 'STARDUST' && String(look.palette || '').toUpperCase() !== 'XMAS' && !this.data.reducedMotion });   // parity-20261207 lookWorld:阅读面背景走原型 World(utils/proto-world.js)   // xfer-20261207 城市街景静帧(OSS)
       this._applyMapLook(look);
     },
     /** 第九轮 m4 第 2 项:底图按外观选(纸本 paper、夜城 2077、其余 black)。layer-style 不能运行时改:
@@ -55,10 +133,28 @@ function methods() {
     _themePalette(chapterPreset) {
       return (this._look && this._look.palette) || chapterPreset;
     },
-    /** 末世每章的时间段(清晨 / 正午 / 日落 / 夜晚):按章节顺序取,只在末世里生效;没设 = 不加。 */
+    /** 第 i 章的时间段 + 天气类(theme-look chapterLook:章节设了用章节的,否则用主题的 tod / weather)。
+     *  proto-1208 theme 车道:所有风格都有(原先只有末世的时间段);老主题(没配风格)不加。 */
     _chapterTime(i) {
-      const look = this._look, t = look && look.style === 'SURVIVAL' && look.times && look.times[i];
-      return t ? ' look-time--' + t.toLowerCase() : '';
+      const look = this._look;
+      if (!look || look.legacy) return '';
+      const c = themeLook.chapterLook(look, i);
+      return (c.tod ? ' look-time--' + c.tod.toLowerCase() : '') + (c.weather ? ' look-wx--' + c.weather.toLowerCase() : '');
+    },
+    /** 当前章节的天气(读章节类里的 look-wx--*,与 _chapterTime 同源);没设 = ''。 */
+    _chapterWeather() {
+      const m = /look-wx--(\w+)/.exec(String(((this.data || {}).chapter || {}).atmosphereClass || ''));
+      return m ? m[1].toUpperCase() : '';
+    },
+    /** 换章后字后漂浮物跟着本章天气换(最多每 300ms 看一次)。 */
+    _syncChapterWx(now) {
+      const look = this._look;
+      if (!look || look.legacy || now - (this._wxSyncAt || 0) < 300) return;
+      this._wxSyncAt = now;
+      const kind = protoWorld.particlesFor(look, this._chapterWeather());
+      if (kind === ((this.data || {}).wfxKind || '')) return;
+      this._wxKind = '';
+      this.setData({ wfxKind: kind, wfxDots: protoWorld.dotsFor(kind) });
     },
     /** 雷暴打闪:字跟着亮一下(远景画布已经整屏闪过);同一道闪只照一次。 */
     _lookLightUp(flashAt) {
@@ -74,16 +170,36 @@ function methods() {
       if (i === 0) this._textSeq = -1;   // 每章从第一段重新数(轮换只数正文段)
       if (!look || look.legacy || !item || item.kind !== 'text' || !item.text) return {};
       this._textSeq = (this._textSeq == null ? -1 : this._textSeq) + 1;
-      const fx = themeLook.textFxFor(look, this._textSeq);
+      const st = String(look.style || '').toUpperCase(), follow = !look.textFx && LOOK_FX[st];
+      const fx = follow || themeLook.textFxFor(look, this._textSeq);
       // CG-ALL-23:这一局里已经逐字打出过的段,再进故事流(如完成第 1 站后)直接显示全文
       const tk = typedKey((this.data && this.data.chapter || {}).id, i, item.text);
       if (this._isTyped(tk)) return {};
-      if (!themeLook.textFxChars(fx)) return { fx, typedKey: tk };
+      if (fx !== 'mist' && !themeLook.textFxChars(fx)) return { fx, typedKey: tk };
       // L01-037(业主 2026-11-24 默认 A):逐字特效只给每章前几段或较短的段,其余长段改用整段「浮现」,长章节不再每个字一个节点
       if (this._textSeq >= CHAR_FX_HEAD && Array.from(item.text).length > CHAR_FX_MAX_LEN) return { fx: 'rise', typedKey: tk };
       const parts = Array.from(item.text).reduce((acc, ch) => { if (acc.length && PUNCT.test(ch)) acc[acc.length - 1] += ch; else acc.push(ch); return acc; }, []);
-      return { fx, typedKey: tk, chars: parts.map((ch, k) => { const a = Math.random() * 6.283, d = 30 + Math.random() * 50;
-        return { i: k, ch, r: Math.random().toFixed(3), dx: (Math.cos(a) * d).toFixed(1), dy: (Math.sin(a) * d).toFixed(1) }; }) };
+      // 纸本的笔在逗号后停一拍、句号后停更久(原型 paperWrite:， 120ms、。 230ms)。--i 是累计笔划,CSS 乘 46ms。
+      const pen = fx === 'type' || fx === 'ink' || fx === 'drop';
+      // 原型的节奏(--i 的单位是 CSS 里那一步的毫秒数:type / ink / drop 46ms,gather 14ms,mist 1ms):
+      //   纸本 paperWrite 滑进屏时 speed 2.4 → 每字 50/√2.4 ≈ 32ms × (0.78~1.28),标点 × 0.45 后再停 120 / 230ms ÷ √2.4;
+      //   城市 revealText:每字 18~52ms、标点 120ms,÷ 1.8;星尘:整行一起对焦,行间 max(140, 字数 × 14 ÷ 1.6)ms;
+      //   末世:整段 span = min(1400, 500 + n × 9) ÷ 1.4,每字在 0.45 顺序 + 0.55 随机里凝出来。
+      const n = parts.length, span = Math.min(1400, 500 + n * 9) / 1.4, lineGap = Math.max(140, LINE_CHARS * 14 / 1.6);
+      let acc = 0, ms = 0;
+      const chars = parts.map((ch, k) => {
+        const a = Math.random() * 6.283, dist = 30 + Math.random() * 50;
+        const stop = /[。！？…]/.test(ch), pause = /[，、；：,.]/.test(ch);
+        let i = pen ? acc : k;
+        if (follow && st === 'PAPER') { i = ms / 46; ms += 32.3 * (stop || pause ? 0.45 : 0.78 + Math.random() * 0.5) + (stop ? 148 : pause ? 77 : 0); }
+        else if (follow && st === 'CYBER') { i = ms / 46; ms += (stop || pause ? 120 : 18 + Math.random() * 34) / 1.8; }
+        else if (follow && st === 'STARDUST') i = Math.floor(k / LINE_CHARS) * lineGap / 14;
+        else if (fx === 'mist') i = (k / n) * span * 0.45 + Math.random() * span * 0.55;
+        const rec = { i: typeof i === 'number' && i % 1 ? +i.toFixed(2) : i, ch, r: Math.random().toFixed(3), dx: (Math.cos(a) * dist).toFixed(1), dy: (Math.sin(a) * dist).toFixed(1) };
+        acc += pen ? (stop ? 6 : pause ? 4 : 1) : 1;
+        return rec;
+      });
+      return { fx, typedKey: tk, chars };
     },
     /** 本局读过(打完)的段:内存一份 + 续玩存储一份(按账号 + 局号隔离,预览不存)。 */
     _typedSet() {
@@ -106,22 +222,99 @@ function methods() {
       const list = Array.from(set).slice(-TYPED_MAX);
       storyResume.patch(this._runSessionScope ? this._runSessionScope() : null, { typed: list });
     },
-    /** 解码:这一段刚滑进屏幕时,单字先显示成乱码,分几拍逐字还原(只发这一段的 chars)。 */
+    /** 解码:这一段刚滑进屏幕时,单字先显示成乱码,再一个一个解出来(原型夜城 revealText:普通字约 36ms,标点 120ms)。 */
     _decodeLine(i) {
       const key = 'chapterParas[' + i + '].chars', para = (this.data.chapterParas || [])[i];
       if (!para || !para.chars || this.data.reducedMotion) return;
       this._decodeReal = this._decodeReal || {};
       // 原文记一份:上一轮还没还原完就又滑进来 / 点一下即走完,都按它落定,不把乱码当原文
-      const kept = this._decodeReal[i], real = kept && kept.text === para.text ? kept.real : para.chars.map((c) => c.ch), steps = 6;
+      const kept = this._decodeReal[i], real = kept && kept.text === para.text ? kept.real : para.chars.map((c) => c.ch);
       this._decodeReal[i] = { text: para.text, real };
       clearTimeout((this._decodeTimers || {})[i]); this._decodeTimers = this._decodeTimers || {};
       const tick = (k) => {
         if (pageGone(this)) { delete this._decodeTimers[i]; return; }
-        this.setData({ [key]: para.chars.map((c, j) => Object.assign({}, c, { ch: j < (real.length * k) / steps ? real[j] : GLYPH[(Math.random() * GLYPH.length) | 0], raw: j >= (real.length * k) / steps })) });
-        if (k < steps) this._decodeTimers[i] = setTimeout(() => tick(k + 1), readingMotion.READ_DECODE_TICK_MS);
-        else delete this._decodeTimers[i];
+        const paraNow = (this.data.chapterParas || [])[i];
+        if (!paraNow || !paraNow.chars) { delete this._decodeTimers[i]; return; }
+        this.setData({ [key]: paraNow.chars.map((c, j) => Object.assign({}, c, { ch: j < k ? real[j] : GLYPH[(Math.random() * GLYPH.length) | 0], raw: j >= k })) });
+        if (k < real.length) {
+          const wait = /[，。、；：！？…]/.test(real[k] || '') ? 120 : 36;
+          this._decodeTimers[i] = setTimeout(() => tick(k + 1), wait);
+        } else delete this._decodeTimers[i];
       };
       tick(0);
+    },
+    /** 章节图点开看大图(原型 core.js lightbox):图从它在正文里的位置长出来(弹簧 k230 / c20),落定后才出图说。
+     *  返回 true = 这一下点在章节图上、已接走。先记下小图的位置,大图载入后(onHeroPicLoad)量它的落点再起弹簧;减少动态效果时直接显示。 */
+    openHeroPic(e) {
+      const ds = (e && e.target && e.target.dataset) || {};   // 由正文面的 onStoryTap 转进来:点中的是带 data-hero 的那张图才算
+      if (!ds.hero || !this.data.lookOn) return false;
+      if ((this.data.heroBox || {}).show) return true;
+      const show = (from) => { this._heroFrom = from || null; this.setData({ heroBox: { show: true, on: false, url: ds.hero, cap: String(ds.cap || '') } }); };
+      if (typeof wx === 'undefined' || !wx.createSelectorQuery) { show(null); return true; }
+      const y = e && e.detail && Number(e.detail.y);   // proto/read-r7:正文里不止一张图,从点中的那一张长出来
+      wx.createSelectorQuery().selectAll('.hero').boundingClientRect().exec((res) => { const rs = (res && res[0]) || []; show(rs.find((r) => r && y >= r.top && y <= r.bottom) || rs[0]); });
+      return true;
+    },
+    onHeroPicLoad() {
+      const box = this.data.heroBox || {};
+      if (!box.show || box.on) return;
+      const from = this._heroFrom, still = !!this.data.reducedMotion || !from || !from.width || typeof this.animate !== 'function' || typeof wx === 'undefined' || !wx.createSelectorQuery;
+      if (still) { this.setData({ 'heroBox.on': true }); return; }
+      wx.createSelectorQuery().select('.lbx__img').boundingClientRect().exec((res) => {
+        const to = res && res[0];
+        if (pageGone(this) || !(this.data.heroBox || {}).show) return;
+        if (!to || !to.width) { this.setData({ 'heroBox.on': true }); return; }
+        const dx = from.left + from.width / 2 - (to.left + to.width / 2), dy = from.top + from.height / 2 - (to.top + to.height / 2), s0 = from.width / to.width;
+        const q = springSamples(230, 20), last = q.length - 1;
+        const frames = [{ offset: 0, translateX: dx, translateY: dy, scale: [s0, s0] }].concat(q.map((p, i) => {
+          const s = s0 + (1 - s0) * p[0];
+          return { offset: (i + 1) / (last + 1), translateX: +(dx * (1 - p[0])).toFixed(1), translateY: +(dy * (1 - p[1])).toFixed(1), scale: [+s.toFixed(4), +s.toFixed(4)] };
+        }));
+        this.setData({ 'heroBox.on': true });
+        this.animate('.lbx__img', frames, Math.round((last + 1) * 1000 / 60), () => {
+          if (!pageGone(this) && typeof this.clearAnimation === 'function') this.clearAnimation('.lbx__img', { translateX: true, translateY: true, scale: true }, () => {});
+        });
+      });
+    },
+    closeHeroPic() {
+      if (!(this.data.heroBox || {}).show) return;
+      this.setData({ 'heroBox.on': false });
+      clearTimeout(this._heroTimer);
+      this._heroTimer = setTimeout(() => { if (!pageGone(this)) this.setData({ heroBox: { show: false, on: false, url: '', cap: '' } }); }, this.data.reducedMotion ? 0 : 320);
+    },
+    /** AU-B2 留白仪式中切到后台再回来:onHide 已经停了加速度计和计时,这里按当时的方式接上 ——
+     *  手动模式继续数,感应模式重新听「正面朝下」;已读的秒数不清零。 */
+    _resumeFaceDownRitual() {
+      const st = this.data.faceDown;
+      if (!st || !st.show || st.done || this._faceDownAccel || this._faceDownTimer) return;
+      if (st.fallbackMode) { this.setData({ 'faceDown.active': true }); this._tickFaceDown(); return; }
+      if (st.active) this.setData({ 'faceDown.active': false });
+      if (typeof wx === 'undefined' || typeof wx.onAccelerometerChange !== 'function') return;
+      const onAccel = (res) => {
+        const cur = this.data.faceDown;
+        if (!cur || !cur.show || cur.done || cur.fallbackMode) return;
+        const down = Number(res && res.z) > 0.72;
+        if (down === this._faceDownDown) return;
+        this._faceDownDown = down;
+        this.setData({ 'faceDown.active': down });
+        if (down) this._tickFaceDown();
+        else if (this._faceDownTimer) { clearInterval(this._faceDownTimer); this._faceDownTimer = null; }
+      };
+      this._faceDownAccel = onAccel;
+      try {
+        if (typeof wx.startAccelerometer === 'function') wx.startAccelerometer({ interval: 'normal' });
+        wx.onAccelerometerChange(onAccel);
+      } catch (e) { /* 感应起不来:仍可点「手动开始」 */ }
+    },
+    /** 「导航去这里」的那一下轻震(原型 core.js openInMaps vibrate(10));三处入口共用。 */
+    _navHaptic() { haptic({ type: 'light', reducedMotion: this.data.reducedMotion }); },
+    /** AU-06 故事页返回(原型 core.js leaveConfirm):先问一句,选「回到主题」才离开;进度本来就按站存着。 */
+    openLeaveConfirm() { this.setData({ 'leavePop.show': true, 'leavePop.keep': true }); },
+    closeLeaveConfirm() { if ((this.data.leavePop || {}).show) this.setData({ 'leavePop.show': false }); },
+    onLeaveConfirm(e) {
+      const leave = !!(e && e.detail && Number(e.detail.value) === 1);
+      this.closeLeaveConfirm();
+      if (leave && typeof this.goBackDetail === 'function') this.goBackDetail();
     },
     /** 点一下即走完(2026-11-21 业主「读得快的人会着急」):显形 / 逐字 / 解码途中点正文,
      *  在屏的段直接落定、全文可见(.is-read-skip 去掉过渡);不拦这次点击本身(按钮照常响应)。
@@ -192,4 +385,4 @@ function readLiteDevice() {
   } catch (e) { return false; }
 }
 
-module.exports = { methods, typedKey, READ_STAGGER_S, readLiteDevice, CHAR_FX_HEAD, CHAR_FX_MAX_LEN };
+module.exports = { methods, typedKey, READ_STAGGER_S, readLiteDevice, CHAR_FX_HEAD, CHAR_FX_MAX_LEN, LOOK_FX, springSamples };

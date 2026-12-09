@@ -67,5 +67,7 @@ test('限时打字:服务端 lastFeedback 映射到 kit.wrongFeedback;通过后�
 
 test('逐字猜词字母池(F03)答错:同样显示服务端回复(F02)', () => {
   const wxml = fs.readFileSync(path.join(ROOT, 'pages/playkit/components/playkit-hangman/index.wxml'), 'utf8')
-  assert.equal((wxml.match(/wrongShown \|\| '还不对，再看看题面'/g) || []).length, 2, '键盘与字母池两种输入都显示')
+  // 2026-12-08 原型对齐(kitsA):判错那一块挪到卡底(原型 api.bad 把 .gres 追加在最后),键盘与字母池共用这一处,所以这句只写一次
+  assert.equal((wxml.match(/wrongShown \|\| '还不对，再看看题面'/g) || []).length, 1, '键盘与字母池两种输入共用卡底那一块')
+  assert.match(wxml, /class="hm__res hm__res--bad[^"]*" wx:if="\{\{!solved && verdict === 'no' && !errGone\}\}"/, '不分输入方式')
 })

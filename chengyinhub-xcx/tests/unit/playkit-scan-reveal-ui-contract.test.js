@@ -138,7 +138,8 @@ test('准星小而轻;说明收进底部一条半透明条,不压在画面中间
   const pillRule = (wxss.match(/\.sc__pill \{[^}]*\}/) || [''])[0]
   assert.match(pillRule, /bottom:/, '说明条贴底')
   assert.match(pillRule, /background: rgba\(/, '半透明，不挡画面')
-  const q = (wxml.match(/<view class="sc__q"[^>]*>/) || [''])[0]
+  // 2026-12-08 kitsB: 原型 .gk__t —— 标题同时挂 gk-kit 的 .gk__t 与入场类,按类名里含 sc__q 找
+  const q = (wxml.match(/<view class="[^"]*\bsc__q\b[^"]*"[^>]*>/) || [''])[0]
   assert.match(q, /wx:if="\{\{kindKey !== '显形'\}\}"/, '显形档里顶部不再放标题')
 })
 
@@ -158,5 +159,6 @@ test('显形档整屏取景时不出现玩法页的「输入地址」(用户 202
 test('显形档动效只走 transition,不新增 keyframes(全仓只减不增)', () => {
   const wxss = read('pages/playkit/components/playkit-scan/index.wxss')
   const frames = (wxss.match(/@keyframes\s+[\w-]+/g) || [])
-  assert.deepEqual(frames, ['@keyframes sc-scan'], '只允许原有的扫描线那一条')
+  // 2026-12-07 业主:与 HTML 原型一致(kitsC)—— 扫描线不再常驻循环,只在扫中后由 transition 扫一趟(.scan2.go),sc-scan 随之删除
+  assert.deepEqual(frames, [], '扫码这一屏不再有任何 @keyframes')
 })

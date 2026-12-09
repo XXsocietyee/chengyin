@@ -317,7 +317,7 @@
   ]
  },
  "A01": {
-  "selector": ".v3-nearby-card, .v2-fitem",
+  "selector": ".hx-ev, .v2-fitem",
   "min": 1,
   "forbid": [
    "cy-empty",
@@ -325,7 +325,7 @@
   ]
  },
  "A04": {
-  "selector": ".v3-hero-hi",
+  "selector": ".hx-brand",
   "min": 1,
   "forbid": [
    ".v3-hero-mem"

@@ -11,22 +11,23 @@ const { pickEndingMedal, buildFinishMedals } = require('../../pages/play/utils/f
 
 const STYLES = themeLook.STYLES.map((s) => s.value)
 const PALETTES = themeLook.PALETTES.map((p) => p[0])
-const LIGHT = { 'STARDUST:WHITE': 1, 'PAPER:WHITE': 1, 'PAPER:YELLOW': 1, 'SURVIVAL:WHITE': 1, 'CYBER:WHITE': 1 }
+// xfer-20261207(原型配色):纸本除乌金笺外四种纸都是浅纸;城市「白天」仍是深底(原型 PAL_LIGHT)
+const LIGHT = { 'STARDUST:WHITE': 1, 'PAPER:WHITE': 1, 'PAPER:YELLOW': 1, 'PAPER:RED': 1, 'PAPER:BLUE': 1, 'SURVIVAL:WHITE': 1 }
 
-test('isLight:四种风格 × 五种配色逐格 —— 各风格的白 + 纸本黄(牛皮纸)是浅底,其余都是深底', () => {
+test('isLight:四种风格 × 五种配色逐格 —— 星尘 / 末世的白 + 纸本四种浅纸是浅底,其余都是深底', () => {
   assert.equal(STYLES.length * PALETTES.length, 20)
   STYLES.forEach((style) => PALETTES.forEach((palette) => {
     assert.equal(lc.isLight({ style, palette }), !!LIGHT[style + ':' + palette], style + ' × ' + palette)
     // 主题没设配色:按传进来的章节配色判(故事流铺的就是它)
     assert.equal(lc.isLight({ style }, palette), !!LIGHT[style + ':' + palette], style + ' × 章节 ' + palette)
-    // 判定来自底色亮度,不是名单:浅底的墨色必是深色
+    // 判定来自底与墨谁亮,不是名单:浅底的墨色比底暗
     const c = lc.colorsFor({ style, palette })
-    assert.equal(lc.luminance(c.bg) > 0.5, lc.luminance(c.ink) < 0.5, style + ' × ' + palette + ' 底与墨一明一暗')
+    assert.equal(lc.luminance(c.bg) > lc.luminance(c.ink), !!LIGHT[style + ':' + palette], style + ' × ' + palette + ' 底与墨一明一暗')
   }))
   // 纸张参数(牛皮纸 / 宣纸 / 深色卡纸)只改纸纹,底色只由配色定
   ;['KRAFT', 'XUAN', 'CARD'].forEach((paper) => {
     assert.equal(lc.isLight({ style: 'PAPER', palette: 'YELLOW', params: { paper } }), true)
-    assert.equal(lc.isLight({ style: 'PAPER', palette: 'RED', params: { paper } }), false)
+    assert.equal(lc.isLight({ style: 'PAPER', palette: 'DEFAULT', params: { paper } }), false)
   })
   assert.equal(lc.isLight({ style: 'PAPER' }), false, '没设配色 = 默认黑')
   assert.equal(lc.isLight({ style: 'STARDUST', palette: 'WHITE', legacy: true }), false, '老主题没有外观底色')
@@ -34,12 +35,12 @@ test('isLight:四种风格 × 五种配色逐格 —— 各风格的白 + 纸本
 })
 
 test('statusBarLight:最上面那层面决定状态栏 —— 深色面盖在浅底故事流上要回白字', () => {
-  const white = { style: 'STARDUST', palette: 'WHITE' }, kraft = { style: 'PAPER', palette: 'YELLOW' }, red = { style: 'PAPER', palette: 'RED' }
+  const white = { style: 'STARDUST', palette: 'WHITE' }, kraft = { style: 'PAPER', palette: 'YELLOW' }, red = { style: 'PAPER', palette: 'DEFAULT' }
   const story = { story: true, chapterFull: true }
   assert.equal(lc.statusBarLight(Object.assign({ look: white }, story)), true, 'SH01 故事流')
   assert.equal(lc.statusBarLight(Object.assign({ look: kraft }, story)), true, 'SH05 故事流')
   assert.equal(lc.statusBarLight(Object.assign({ look: red }, story)), false, '07 故事流')
-  assert.equal(lc.statusBarLight(Object.assign({ look: { style: 'CYBER' }, chapterPreset: 'WHITE' }, story)), true, '没设主题配色,本章配色是白')
+  assert.equal(lc.statusBarLight(Object.assign({ look: { style: 'STARDUST' }, chapterPreset: 'WHITE' }, story)), true, '没设主题配色,本章配色是白')
   // 章节门(章节标题卡):以前只有故事流才换,门在屏上时还是白字
   assert.equal(lc.statusBarLight({ look: white, story: true, chapterFull: true, gate: true }), true)
   assert.equal(lc.statusBarLight({ look: kraft, story: true, chapterFull: true, gate: true }), true)
@@ -98,7 +99,8 @@ test('开场页:封面满亮度、渐变只在下方文字块后面、不放「�
   const intro = wxml.slice(wxml.indexOf('<view class="st-intro '), wxml.indexOf('<view class="st-intro__go"'))
   assert.doesNotMatch(intro, /城瘾 ·|modeLabel/)
   assert.match(intro, /<text class="st-intro__k" wx:if="\{\{topicAiGenerated\}\}">AI 生成<\/text>/, 'AI 生成标识(合规披露)保留')
-  assert.match(intro, /\{\{topicCover \|\| chapter\.cover \? 'st-intro--cover' : ''\}\}/)
+  // 2026-12-07 parity2:业主「必须和 HTML 原型一模一样」—— 有外观时是原型「出发前」版式,封面版只给没外观的老主题
+  assert.match(intro, /\(topicCover \|\| chapter\.cover \? 'st-intro--cover' : ''\)\}\}/)
   const css = read('pages/play/index.wxss')
   const im = css.match(/\.st-intro__im\{[^}]*\}/)[0]
   assert.doesNotMatch(im, /opacity|filter|blur|saturate/, '封面不压暗、不模糊、不去饱和')

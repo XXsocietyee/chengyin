@@ -1,68 +1,94 @@
 @import "/pages/playkit/style/playkit.wxss";
+@import "/pages/playkit/style/gk-kit.wxss";
+@import "/pages/playkit/style/gk-looks.wxss";
 
-/* cy-playkit-diyname · DIY 作品命名(Figma v5.1,node 47:270) */
-.dn { padding-top: var(--cy-space-2); }
-.dn__top {
-  display: flex;
-  align-items: center;
-  gap: var(--cy-space-3);
-  margin-top: var(--cy-space-3);
+/* cy-playkit-diyname · DIY 作品命名(2026-12-08 原型 web/src/world/moregames.css .mg-dn* 逐值换算,px → rpx ×750/390;
+ * 卡框 = 原型 .gk--inline:20px 18px 内距 / --gk-r 圆角 / 卡底色;眉题 = .gk__k;主钮 = .sbtn2.pri)。
+ * 这一屏不套 cy-play-stage,--gk-* 在自己的根上从外观变量 --lk-* 派生;没有外观(编辑页试玩 / 老主题)落回原型星尘值。
+ * 没有 @keyframes:按压回弹只走 transform 过渡。 */
+.dn, .dn__cta {
+  --gk-card: var(--lk-card, rgba(255, 255, 255, .045)); /* ds-ok 原型星尘卡底 */
+  --gk-tile: var(--lk-ctl, rgba(255, 255, 255, .09));   /* ds-ok 原型星尘控件底 */
+  --gk-hi: var(--lk-a, var(--cy-color-text-primary));
+  --gk-on: var(--lk-on-a, var(--lk-bg, var(--cy-color-action-primary-fg)));
+  --gk-ink: var(--lk-ink, var(--cy-color-text-primary));
+  --gk-mute: var(--lk-mute, var(--cy-color-text-secondary));
+  --dn-fill: rgba(127, 127, 127, .12);                  /* ds-ok 原型 .mg-dn__shot / __in / __chip 底 */
 }
+.dn { position: relative; padding-top: var(--cy-space-2); color: var(--gk-ink); text-align: left; }
+.dn__ic.gk-badge { position: absolute; top: 27rpx; right: 27rpx; z-index: 2; width: 62rpx; height: 62rpx; } /* ds-ok 原型 .gk__ic 14px / 32px */
+.dn__ic .gk-badge__i { width: 31rpx; height: 31rpx; }
+.dn__k {
+  min-height: 31rpx; padding-right: 85rpx; margin-bottom: 19rpx;   /* ds-ok 原型 .gk__k 16 / 44 / 10px */
+  display: flex; align-items: center;
+  font-size: var(--cy-type-label); font-weight: 600; line-height: 1.2; letter-spacing: .04em;
+  color: var(--gk-mute);
+}
+.dn__top { display: flex; align-items: center; gap: 23rpx; }
 .dn__shot {
-  flex: none;
-  width: 192rpx;
-  height: 192rpx;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  flex: none; box-sizing: border-box;
+  width: 185rpx; height: 185rpx;                                   /* ds-ok 原型 96px */
+  display: flex; align-items: center; justify-content: center;
   overflow: hidden;
-  border-radius: var(--cy-radius-lg);
-  /* 稿里照片框是绿描边 —— 它在说"这张已经拍好了",不是装饰 */
-  border: 3rpx solid var(--cy-color-status-success);
-  background: var(--cy-color-play-surface-subtle);
+  border-radius: 35rpx;                                            /* ds-ok 原型 18px */
+  border: 3rpx solid var(--gk-ink);                                /* 原型 1.5px solid var(--ink) */
+  background: var(--dn-fill);
 }
-.dn__shot-img { width: 100%; height: 100%; }
-.dn__shot-ph { color: var(--cy-color-text-tertiary); }
-.dn__title { flex: 1; min-width: 0; margin-top: 0; }
+.dn__shot-img { display: block; width: 100%; height: 100%; }
+.dn__shot-ph { color: var(--gk-mute); }
+.dn__title { flex: 1; min-width: 0; font-size: 38rpx; font-weight: 900; line-height: 1.36; color: var(--gk-ink); } /* ds-ok 原型 .mg-dn__title 900 20px/1.36 */
 .dn__input {
-  margin-top: var(--cy-space-4);
-  padding: 0 var(--cy-space-3);
-  height: 108rpx;
-  box-sizing: border-box;
-  border-radius: var(--cy-radius-lg);
-  /* 这一圈就是"轮到你写"的唯一提示;走调配蓝(玩法主题色)。照片框仍是绿 ——
-     那一圈表达的是"这张已经拍好了",是状态不是身份,换成主题色反而把两件事混成一件。
-     L02-168(业主 2026-11-24 默认 A):原先先写信息蓝、文件末尾再覆盖成主题色,合成一处 */
-  border: 3rpx solid var(--cy-color-playkit-craft);
-  background: var(--cy-color-play-surface-subtle);
-  font-size: var(--cy-type-card-title);
-  font-weight: 900;
-  letter-spacing: 2rpx;
-  color: var(--cy-color-text-primary);
+  display: block; box-sizing: border-box; width: 100%;
+  height: 104rpx; margin-top: 31rpx; padding: 0 27rpx;             /* ds-ok 原型 54px / 16px / 0 14px */
+  border-radius: 35rpx;                                            /* ds-ok 原型 18px */
+  border: 3rpx solid var(--gk-hi);                                 /* 原型 1.5px solid var(--acc):这一圈就是「轮到你写」 */
+  background: var(--dn-fill);
+  font-size: 33rpx; font-weight: 900; letter-spacing: 2rpx;        /* ds-ok 原型 900 17px / 1px */
+  color: var(--gk-ink);
 }
-.dn__input-ph { color: var(--cy-color-text-placeholder); }
-.dn__sub {
-  margin-top: var(--cy-space-3);
-  font-size: var(--cy-type-label);
-  color: var(--cy-color-text-tertiary);
-}
-.dn__chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--cy-space-1-5);
-  margin-top: var(--cy-space-2);
-}
+.dn__input.is-lock { opacity: .7; }
+.dn__input-ph { color: var(--gk-mute); font-weight: 500; letter-spacing: 0; }
+.dn__sub { margin-top: 23rpx; font-size: 25rpx; line-height: 1.4; color: var(--gk-mute); } /* ds-ok 原型 .mg-dn__sub 13px/1.4 */
+.dn__chips { display: flex; flex-wrap: wrap; gap: 15rpx; margin-top: 15rpx; }
 .dn__chip {
-  padding: var(--cy-space-1) var(--cy-space-2);
+  box-sizing: border-box; min-height: 88rpx; padding: 0 23rpx;     /* 原型 44px(点按 ≥44px) / 0 12px */
+  display: flex; align-items: center;
   border-radius: var(--cy-radius-pill);
-  border: 2rpx solid var(--cy-color-playkit-craft);
-  background: rgba(46, 196, 182, .16);   /* ds-ok 主题色软底,与 --cy-color-playkit-craft 同源 */
-  font-size: var(--cy-type-label);
-  font-weight: 700;
-  color: var(--cy-color-text-primary);
+  border: 2rpx solid var(--gk-hi);
+  background: var(--dn-fill);
+  font-size: 26rpx; font-weight: 700; line-height: 1; color: var(--gk-ink); /* ds-ok 原型 700 13.5px */
+  transition: transform var(--liq-out, .5s cubic-bezier(.3, 2, .45, 1)), opacity .2s ease;
 }
+.dn__chip--press { transform: scale(.93, .9); transition: transform var(--liq-in, .14s cubic-bezier(.2, .8, .3, 1)); }
+.dn__chips.is-lock .dn__chip { opacity: .5; }
 
-.dn__cta {
-  --cy-comp-btn-primary-bg: var(--cy-color-playkit-craft);
-  --cy-comp-btn-primary-fg: var(--cy-color-action-primary-fg);
+/* 存下之后(原型 .gk-won):眉题下面一行「作品命名 · 名字」,再一句就地结果(.gres--quiet 15.5px / 1.7,居中) */
+.dn__won { margin: 4rpx 0 8rpx; font-size: 35rpx; font-weight: 700; line-height: 1.4; color: var(--gk-ink); } /* ds-ok 原型 .gk-won__a 18px */
+.dn__res { margin: 19rpx 15rpx 12rpx; text-align: center; font-size: 30rpx; font-weight: 500; line-height: 1.7; color: var(--gk-ink); } /* ds-ok 原型 .gres--quiet .gres__t 15.5px */
+
+/* 主钮(原型 .acts 18px 上距 + .sbtn2.pri:50px 胶囊、高亮底、700 14px;没填名字 .55) */
+.dn__cta { padding-top: 35rpx; }
+.dn__go {
+  box-sizing: border-box; width: 100%; height: 96rpx; padding: 0 38rpx;
+  display: flex; align-items: center; justify-content: center;
+  border-radius: var(--gk-btn-r, 48rpx);                           /* ds-ok 原型 25px 胶囊 */
+  background: var(--gk-hi); color: var(--gk-on);
+  font-size: 27rpx; font-weight: 700; line-height: 1;              /* ds-ok 原型 14px */
+  box-shadow: var(--gk-sel-sh, none);
+  transition: transform var(--liq-out, .5s cubic-bezier(.3, 2, .45, 1)), opacity .2s ease;
 }
+.dn__go--off { opacity: .55; box-shadow: none; }
+.dn__go--press { transform: scale(.975, .96); transition: transform var(--liq-in, .14s cubic-bezier(.2, .8, .3, 1)); }
+.dn--reduced .dn__chip, .dn--reduced .dn__go { transition: none; }
+.dn--reduced .dn__chip--press, .dn--reduced .dn__go--press { transform: none; }
+
+/* ===== 2026-12-08 第二轮:逐值核对原型 390×844 计算样式(moregames.css .mg-dn* + games.css .gres--quiet / .gk-won + gameskin.css),kitsA 车道 =====
+ * ① 卡面按外观 × 配色:内嵌时 .dn 整块就是原型 .gk--inline,主钮排在卡里(gk-kit.wxss 的 .gk--inl:星尘透明玻璃 + 虹彩发丝边、纸本两层暖影、末世磨砂 + 警示斜纹、城市顶上一条高亮色),
+ *    外观类由组件自己从玩家页 lookClass 读来挂上(gk-looks.wxss 给 --gk-* / --gki-*)。没有外观时落回上面的派生值。
+ * ② 存下之后(原型 api.ok(…, true)):结果一句上 18px、15.5px/1.7,「继续」上 12px、15.5px;750ms 收起后结果一句上 10px、15px/1.6、最多两行。 */
+.dn--card { padding: 38rpx 35rpx; border-radius: var(--gki-r, var(--gk-r, var(--lk-r, 50rpx))); background-color: var(--gki-bg, var(--gk-card)); box-shadow: var(--gki-sh, none); } /* ds-ok 原型 .gk--inline 20px 18px / --gk-r 26px */
+.dn__res { margin: 39rpx 15rpx 12rpx; }                              /* ds-ok 原型 .gres--quiet 18px + .gres__t 2px 8px 6px */
+.dn__res--won { margin-top: 23rpx; font-size: 29rpx; line-height: 1.6; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; } /* ds-ok 原型 .gk-won .gres 10px;.gres__t 15px / 1.6 两行 */
+.dn__cta--res { padding-top: 23rpx; }                                /* ds-ok 原型 .gres .sbtn2 12px */
+.dn__go--next { font-size: 30rpx; }                                  /* ds-ok 原型 .gres 里的「继续」15.5px */
+.dn__go { clip-path: var(--gk-clip, none); }

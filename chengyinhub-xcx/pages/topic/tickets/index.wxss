@@ -1,0 +1,73 @@
+/* 主题票夹 = 原型 home.css .tkh 1:1(px × 750/390 → rpx)。
+   原型里封面高(50 → 196px)、名字 top / 字号是过渡的;这里不过渡布局属性:封面层固定为展开高,票身(深色底)用 transform 盖到 96 / 377rpx,
+   名字用 translate + scale、城市行用 translate、遮罩两层交叉淡入,终点与原型逐像素一致。弹簧曲线与时长同原型(.62s cubic-bezier(.22,1.18,.36,1))。 */
+.tk {
+  --tk-bg: var(--cy-color-bg-page);
+  --tk-card: #17181B; /* ds-ok 原型 .tkh__t */
+  --tk-head: #222222; /* ds-ok 原型 .tkh__head */
+  --tk-ink: #F4F2EC; /* ds-ok 原型票面字色 */
+  --tk-ink-82: rgba(244,242,236,.82); /* ds-ok */
+  --tk-ink-60: rgba(244,242,236,.6); /* ds-ok */
+  --tk-white-78: rgba(255,255,255,.78); /* ds-ok */
+  --tk-white-70: rgba(255,255,255,.7); /* ds-ok */
+  --tk-perf: rgba(255,255,255,.22); /* ds-ok 齿孔虚线 */
+  --tk-live: #5BD38A; /* ds-ok 原型 .tkh__live */
+  --tk-go-fg: #111111; /* ds-ok 原型 .tkh__go 字色 */
+  --tk-r: 42rpx; /* ds-ok 原型 22px */
+  --tk-fs-n: 33rpx; /* ds-ok 原型 17px(展开 26px = ×1.53 scale) */
+  --tk-fs-c: 23rpx; /* ds-ok 12px */
+  --tk-fs-no: 21rpx; /* ds-ok 11px */
+  --tk-fs-d: 27rpx; /* ds-ok 14px */
+  --tk-fs-v: 37rpx; /* ds-ok 19px */
+  --tk-fs-k: 21rpx; /* ds-ok 11px */
+  --tk-fs-go: 31rpx; /* ds-ok 16px */
+  --tk-spring: .62s cubic-bezier(.22,1.18,.36,1);
+  min-height: 100vh; background: var(--cy-color-bg-page); color: var(--tk-ink); box-sizing: border-box;
+  font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", sans-serif; /* ds-ok 原型 --ui */
+}
+/* 原型 .scr.pick 底色 rgb(20,20,22):整页(含 cy-nav-bar)用同一底,顶栏下缘不出色带 */
+page { --cy-color-bg-page: #141416; /* ds-ok 原型票夹底色 */ background: var(--cy-color-bg-page); }
+.tk__state { padding-top: 30vh; display: flex; flex-direction: column; align-items: center; gap: var(--cy-space-4); font-size: var(--cy-type-body); color: var(--tk-ink-60); }
+.tk__retry { min-width: 88rpx; height: var(--cy-btn-h); padding: 0 var(--cy-space-5); display: flex; align-items: center; border-radius: var(--cy-radius-pill); background: var(--tk-ink); color: var(--tk-go-fg); }
+/* 原型票夹顶 = 屏顶 100px;小程序导航栏底 ≈ 91px,余下 9px */
+.tk__stack { position: relative; margin-top: 17rpx; padding-bottom: calc(var(--cy-space-8) + env(safe-area-inset-bottom)); }
+.tk__t { position: absolute; left: 31rpx; right: 31rpx; top: 0; height: 900rpx; border-radius: var(--tk-r); overflow: hidden; background: var(--tk-card); color: var(--tk-ink);
+  box-shadow: inset 0 -2rpx 0 rgba(255,255,255,.08), 0 -19rpx 46rpx rgba(0,0,0,.35); /* ds-ok 原型票边与投影 */
+  transition: transform var(--tk-spring); }
+/* 封面层:固定 377rpx(原型展开高),收起时露出的只有顶上 96rpx,其余被票身盖住 */
+.tk__head { position: absolute; left: 0; right: 0; top: 0; height: 377rpx; overflow: hidden; background: var(--tk-head); }
+.tk__img { position: absolute; left: 0; top: 0; width: 100%; height: 377rpx; transform-origin: 50% 40%; transform: translateY(-112rpx) scale(1.04); transition: transform .9s cubic-bezier(.2,.8,.2,1); }
+.tk__t.is-on .tk__img { transform: none; }
+.tk__shade { position: absolute; left: 0; top: 0; right: 0; height: 96rpx; background: linear-gradient(90deg, rgba(10,10,12,.82), rgba(10,10,12,.35) 70%, rgba(10,10,12,.2)); /* ds-ok 原型 .tkh__shade */ transition: opacity .3s; }
+.tk__shade--on { height: 377rpx; opacity: 0; background: linear-gradient(rgba(10,10,12,0) 30%, rgba(10,10,12,.78)); /* ds-ok 原型 .tkh__t.on .tkh__shade */ }
+.tk__t.is-on .tk__shade { opacity: 0; }
+.tk__t.is-on .tk__shade--on { opacity: 1; }
+.tk__n { position: absolute; left: 31rpx; top: 29rpx; max-width: 400rpx; font-size: var(--tk-fs-n); font-weight: 700; line-height: 1.2; letter-spacing: .02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  transform-origin: 0 0; transition: transform var(--tk-spring); }
+.tk__t.is-on .tk__n { transform: translateY(236rpx) scale(1.53); }
+.tk__c { position: absolute; right: 31rpx; top: 35rpx; font-size: var(--tk-fs-c); font-weight: 600; line-height: 1; color: var(--tk-white-78); transition: transform var(--tk-spring); }
+.tk__t.is-on .tk__c { transform: translateY(284rpx); }
+.tk__no { position: absolute; left: 31rpx; top: 27rpx; font-family: var(--cy-font-numeric); font-size: var(--tk-fs-no); font-weight: 600; line-height: 1; letter-spacing: .12em; color: var(--tk-white-70); opacity: 0; transition: opacity .3s; }
+.tk__t.is-on .tk__no { opacity: 1; }
+/* 票身:深色底从 96rpx(票条)推到 377rpx(展开) */
+.tk__body { position: absolute; left: 0; right: 0; top: 0; height: 900rpx; background: var(--tk-card); transform: translateY(96rpx); transition: transform var(--tk-spring); }
+.tk__t.is-on .tk__body { transform: translateY(377rpx); }
+.tk__in { padding: 31rpx 35rpx 0; opacity: 0; transition: opacity .3s; }
+.tk__t.is-on .tk__in { opacity: 1; transition: opacity .45s .18s; }
+.tk__d { display: block; margin: 0 0 31rpx; font-size: var(--tk-fs-d); font-weight: 500; line-height: 1.55; color: var(--tk-ink-82); }
+.tk__m { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8rpx; text-align: center; }
+.tk__s { display: flex; flex-direction: column; align-items: center; }
+.tk__v { display: block; font-size: var(--tk-fs-v); font-weight: 700; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.tk__k { font-size: var(--tk-fs-k); font-weight: 500; line-height: 1.6; color: var(--tk-ink-60); }
+/* 齿孔:一道虚线撕口,两侧各咬掉一个半圆(颜色 = 页面底) */
+.tk__perf { position: relative; height: 54rpx; margin: 23rpx -35rpx 0; background: linear-gradient(90deg, var(--tk-perf) 50%, transparent 50%) 0 50% / 19rpx 3rpx repeat-x; }
+.tk__perf::before, .tk__perf::after { content: ""; position: absolute; top: 50%; width: 42rpx; height: 42rpx; margin-top: -21rpx; border-radius: 50%; background: var(--tk-bg); }
+.tk__perf::before { left: -21rpx; }
+.tk__perf::after { right: -21rpx; }
+.tk__stub { display: flex; align-items: center; justify-content: space-between; gap: 23rpx; padding: 12rpx 0 0; }
+.tk__info { display: flex; flex-direction: column; gap: 10rpx; min-width: 0; }
+.tk__live { font-size: var(--tk-fs-c); font-weight: 600; line-height: 1; color: var(--tk-live); }
+.tk__route { font-size: var(--tk-fs-c); font-weight: 500; line-height: 1.3; color: var(--tk-ink-60); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tk__go { flex: none; height: 88rpx; padding: 0 58rpx; display: flex; align-items: center; justify-content: center; border-radius: var(--cy-radius-pill); background: var(--tk-ink); color: var(--tk-go-fg); font-size: var(--tk-fs-go); font-weight: 700; line-height: 1; }
+/* 减少动态效果:即时到位(原型 @media (prefers-reduced-motion:reduce)) */
+.tk--still .tk__t, .tk--still .tk__img, .tk--still .tk__n, .tk--still .tk__c, .tk--still .tk__body, .tk--still .tk__in, .tk--still .tk__shade, .tk--still .tk__no { transition: none; }

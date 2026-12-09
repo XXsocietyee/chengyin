@@ -22,6 +22,8 @@ const EDITOR_STEP_TITLES = new Set(['pages/publish/fabu/step3.wxml'])
 // 这些都有返回导航，但承担的是封面头、搜索框、会话名、向导问题或码卡，不是独立 L1 大标题行。
 // 清单锁死后，新自绘页不会因为没用 cy-page-title 而静默漏扫。
 const NAV_WITHOUT_L1_TITLE = new Set([
+  // 2026-12-07 xfer FLOW 票夹(原型 home.js):「票夹」在 cy-nav-bar 居中,正文首屏就是一摞票(展开那张有封面与大字名),没有 L1 大标题行。
+  'pages/topic/tickets/index.wxml',
   // 2026-10-30 业主定稿 P-3:勋章墙 / 集邮册 / 藏品册合成「收集册」三段 —— nav overlay 透明压在整屏浅色流动底上,
   // 大标题「收集册」(宋体)与三段切换由 subpackageP3/components/album-head 组件给,三页同一个,不走 cy-page-title。
   'subpackageP3/pages/badge-wall/index/index.wxml',

@@ -87,35 +87,30 @@ test('N4:内嵌检定段到时还没显形 ⇒ 换整屏检定卡,并把那一�
   } finally { global.setTimeout = realSet; global.clearTimeout = realClear }
 })
 
-test('N1:点中一张就停到正中;选定时印盖在发出去的那张上', () => {
+// 2026-12-07 kitsB:原型 KIT.predict 是一列选项 + 「就选它」,没有转盘和火漆印 —— 选中即高亮那一行,发出去的就是那一行(业主「与 HTML 完全一致」)
+test('N1:点中一项就高亮那一项;押定时发出去的就是它', () => {
   const config = loadComponent('pages/playkit/components/playkit-predict/index.js')
-  const { ctx, events } = ctxOf(config, { options: [{ key: 'A', label: '会' }, { key: 'B', label: '不会' }], reducedMotion: true, show: true },
-    { _spin() {}, _stop() {} })
-  ctx._slices = []; ctx._n = 2; ctx._angle = 7   // 转盘停在两张之间的某处
+  const { ctx, events } = ctxOf(config, { options: [{ key: 'A', label: '会' }, { key: 'B', label: '不会' }], reducedMotion: true, show: true }, {})
   ctx.onPick({ currentTarget: { dataset: { i: 1 } } })
   assert.equal(ctx.data.picked, 1)
-  assert.equal(Math.round(ctx._cardAngle(1, ctx._angle, 2)), 0, '点中的那张已转到正中')
-  ctx._angle = 3   // 动画途中按下「就这个」
+  assert.equal(ctx.data.cards[1].cls, 'opt--sel')
   ctx.onCommit()
-  assert.equal(ctx._cardAngle(1, ctx._angle, 2), 0, '落印时正中就是选中的那张')
+  assert.equal(ctx.data.committed, true)
   assert.deepEqual(events.pop(), { name: 'submit', detail: { key: 'B', index: 1 } })
   const wxml = fs.readFileSync(path.join(ROOT, 'pages/playkit/components/playkit-predict/index.wxml'), 'utf8')
-  const ring = wxml.slice(wxml.indexOf('pd__ring'), wxml.indexOf('<!-- 揭晓'))
-  assert.ok(ring.includes('pd__seal'), '印在转盘里、落在正中那张上')
-  const wxss = fs.readFileSync(path.join(ROOT, 'pages/playkit/components/playkit-predict/index.wxss'), 'utf8')
-  assert.match(wxss, /\.pd__seal \{\s*position: absolute; left: 50%; top: 50%/)
+  assert.doesNotMatch(wxml, /pd__seal|pd__ring/)
+  assert.match(wxml, /: \(waitLabel \? '已记下你的预测 · ' \+ waitLabel : '已记下你的预测'\)\}\}/)   // 2026-12-08 proto/kitsA:没有可信时间时不留一个悬着的「 · 」   // 2026-12-07 kitsB:原型 api.ok('已记下你的预测 · ' + due)
 })
 
-test('N1:重进时服务端已记下本人选项 ⇒ 转盘停在那张、已盖印、不能再选', () => {
+test('N1:重进时服务端已记下本人选项 ⇒ 那一项高亮、已记下、不能再选', () => {
   const config = loadComponent('pages/playkit/components/playkit-predict/index.js')
-  let spun = false
-  const { ctx } = ctxOf(config, { options: [{ key: 'A', label: '会' }, { key: 'B', label: '不会' }], myOptionKey: 'B', reducedMotion: false },
-    { _spin() { spun = true }, _stop() {}, _paint() {} })
+  const { ctx } = ctxOf(config, { options: [{ key: 'A', label: '会' }, { key: 'B', label: '不会' }], myOptionKey: 'B', reducedMotion: false }, {})
   observe(config, ctx, 'myOptionKey', true)
   assert.equal(ctx.data.picked, 1)
   assert.equal(ctx.data.committed, true)
-  assert.equal(ctx._cardAngle(1, ctx._angle, 2), 0)
-  assert.equal(spun, false)
+  assert.equal(ctx.data.cards[1].sel, true)
+  ctx.onPick({ currentTarget: { dataset: { i: 0 } } })
+  assert.equal(ctx.data.picked, 1, '押定后不能再换')
 })
 
 test('N2:服务端把猜数字这一局重开 ⇒ 解锁,「就这个数」能再交', () => {

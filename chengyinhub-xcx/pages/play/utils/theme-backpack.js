@@ -1,5 +1,6 @@
 // l-play:没有配图的物品按名字挑一张插图(cy-illus;认不出就用「藏品」),只是看法,不改物品数据
 const STEP_SYNC_MS = 180000;  // L02-013
+const { tabDirection, announceContentChange } = require('../../../behaviors/content-fit.js');
 function thoughtRowSignature(route) {
   try { return JSON.stringify((route && route.thoughts) || []); }
   catch (e) { return ''; }
@@ -21,6 +22,7 @@ function illusFor(name) {
   return 'gem';
 }
 const themeCommand = require('./theme-command.js');
+const { itemArtFor } = require('./item-art.js');
 const toast = require('../../../utils/toast.js');
 const gameplay = require('./theme-gameplay.js');
 const rewards = require('./theme-rewards.js');
@@ -66,7 +68,7 @@ function present(view, nodes) {
   const claimOnly = rewards.ended(view);
   const items = contents.filter(i => i.kind === 'ITEM').map(i => Object.assign({}, i, {
     name: i.name || gameplay.valueName(i.id, view),
-    statLabel: gameplay.valueName(i.statKey || i.stat, view), initial: String(i.name || gameplay.valueName(i.id, view)).slice(0, 1), illus: illusFor(i.name || gameplay.valueName(i.id, view)),
+    statLabel: gameplay.valueName(i.statKey || i.stat, view), initial: String(i.name || gameplay.valueName(i.id, view)).slice(0, 1), illus: illusFor(i.name || gameplay.valueName(i.id, view)), art: i.image ? '' : itemArtFor(i.name || gameplay.valueName(i.id, view)),
     effectText: i.stat || i.statKey ? gameplay.valueName(i.statKey || i.stat, view) + ' ' + (i.delta > 0 ? '+' : '') + i.delta : i.content || '随身物资',
     canUse: !claimOnly && !i.wear && !i.worn && !!(i.stat || i.statKey) && (view.scope !== 'TEAM' || (view.availableActions || []).includes('ITEM_USE')),
     canDiscard: !claimOnly && view.allowDiscard === true && (view.scope !== 'TEAM' || (view.availableActions || []).includes('ITEM_DISCARD')),
@@ -85,6 +87,7 @@ function present(view, nodes) {
   const valueRows = [];
   if (view.hpEnabled) valueRows.push({ key: 'hp', name: names.hp, value: view.hp, max: view.hpMax, zero: view.awaitingChallenge || view.zeroHp && view.zeroHp.phase !== 'HEALTHY' });
   if (view.luckEnabled) valueRows.push({ key: 'luck', name: names.luck, value: view.luck, max: view.luckMax });
+  if (typeof view.stamina === 'number') valueRows.push({ key: 'stamina', name: names.stamina || '体力', value: view.stamina, max: typeof view.staminaMax === 'number' ? view.staminaMax : undefined });   // 2026-12-07 原型 stats.js 体力:后端通道补 stamina / staminaMax,没给就不出这一行
   if (view.actionLimit > 0) valueRows.push({ key: 'actions', name: names.action, value: view.actions, max: view.actionLimit });
   (view.attributes || []).filter(row => row.visible !== false && !String(row.key).startsWith('sys.')).forEach(row => valueRows.push({ key: row.key, name: row.label, value: row.value, max: row.max }));
   const challenge = view.challenge || {};
@@ -286,7 +289,27 @@ function methods(req) {
         hpEnabled: typeof player.hp === 'number', authorityEpoch: player.authorityEpoch }));
     },
     closeThemeBackpack() { this.setData({ themeBackpackOpen: false }); },
-    changeThemeBackpackTab(e) { this.setData({ themeBackpackTab: e.currentTarget && e.currentTarget.dataset.key || e.detail.key }); },
+    /* 大字号:阅读段用已有的 --cy-type-sheet-title,不另加字体。本机偏好,跟减少动效一样不跟账号走。 */
+    toggleReadingBig() {
+      const on = !this.data.readingBig;
+      try { if (typeof wx !== 'undefined') wx.setStorageSync('play.readingBig', on); } catch (e) { /* 没写上就只改这一屏 */ }
+      this.setData({ readingBig: on });
+    },
+    /* 走完一站,收藏先落到屏幕中间再缩进顶栏背包。
+     * 玩家页 pages/play/index.js 这次不改。正式游玩在 onComplete 里、节点第一次被标成 done(patchCompleted 写回 nodes 之后)
+     * 调 this.issueThemeCollectible(node);试玩在 _completePreviewNode 里同样调一次。跳过的站不要调。组件按节点 id 去重。 */
+    issueThemeCollectible(node) {
+      const bag = typeof this.selectComponent === 'function' ? this.selectComponent('#tb-sheet') : null;
+      if (!bag || typeof bag.issueCollectible !== 'function') return false;
+      return bag.issueCollectible(node);
+    },
+    // 2026-12-05 业主:点页签,弹窗高度跟着内容滑到新高度(behaviors/content-fit.js);内容按页签顺序的方向滑入
+    changeThemeBackpackTab(e) {
+      const key = e.currentTarget && e.currentTarget.dataset.key || e.detail.key;
+      const from = this.data.themeBackpackTab;
+      if (key !== from) announceContentChange(this, '#tb-sheet', tabDirection((this.data.themeBagTabs || []).map((t) => t.key), from, key));
+      this.setData({ themeBackpackTab: key });
+    },
     // 背包物资动作：团队局走团队命令（只有 ITEM_USE/ITEM_DISCARD/ITEM_RECEIVE），个人局走主题动作
     _themeCommand(operation, contentId, discardOwned) {
       const view = this.data.themeBag;
@@ -325,7 +348,7 @@ function methods(req) {
       }).finally(() => { this._themeSending = false; if (epoch === (this._themeEpoch || 0)) this.setData({ themeBagBusy: false }); });
     },
     onThemeBagAction(e) {
-      const d = e.currentTarget.dataset;
+      const d = e.detail && e.detail.operation ? e.detail : e.currentTarget.dataset;   // proto-bag 组件经 bind:action 带 {operation, id}
       if (d.operation === 'RECEIVE' && rewards.ended(this.data.themeBag)) return this.openThemePendingClaim(d.id);
       const item = this.data.themeBag.items.find(row => row.id === d.id);
       if (item && (d.operation === 'USE' && !item.canUse || d.operation === 'DISCARD' && !item.canDiscard)) return Promise.resolve(false);
@@ -374,6 +397,12 @@ function methods(req) {
       if (item) this.setData({ themeItemDetail: item });
     },
     closeThemeItem() { this.setData({ themeItemDetail: null }); },
+    /** 预渲染图(item-art.js)还没上 OSS 或加载失败:这一件回落 cy-illus 插图 */
+    onThemeItemArtError(e) {
+      const i = Number(e.detail && e.detail.i !== undefined ? e.detail.i : e.currentTarget.dataset.i);   // proto-bag bind:arterror {i}
+      if (i >= 0 && this.data.themeBag.items[i] && this.data.themeBag.items[i].art) this.setData({ ['themeBag.items[' + i + '].art']: '' });
+      if (this.data.themeItemDetail && this.data.themeItemDetail.art) this.setData({ 'themeItemDetail.art': '' });
+    },
     showThemeItemInfo() { this.setData({ 'themeItemDetail.showInfo': true }); },
     _prepareThemeGameplayAction(input, row) {
       if (!['QUEST_RESOLVE', 'FACILITY_USE'].includes(input.operation)) return this._themeGameplayCommand(input);
@@ -633,4 +662,4 @@ function methods(req) {
   };
   return bagMethods;
 }
-module.exports = { present, methods, data: Object.assign({}, trade.data, plans.data, { zeroHpView: null, zeroHpCountdown: '', zeroHpBusy: false, zeroHpError: '', zeroHpPermissionDenied: false, themeBag: { contents: [], items: [], clues: [], slots: [], pendingRows: [], actionRows: [], challengeNodes: [], planRows: [], tradeTargets: [], tradeRows: [], used: 0, capacity: 6, hpEnabled: false }, themeBackpackOpen: false, themeBackpackTab: 'items', themeBagTabs: [{ key: 'items', label: '物品' }, { key: 'clues', label: '线索' }, { key: 'game', label: '任务' }], themeCostChoice: null, themeRewardPreview: null, themePendingClaim: null, themeItemDetail: null, themeQuestChoice: null, themeBagBusy: false, themeBagUnknown: false, themeBagError: '', themeQuestReceiptText: '' }) };
+module.exports = { present, methods, data: Object.assign({}, trade.data, plans.data, { zeroHpView: null, zeroHpCountdown: '', zeroHpBusy: false, zeroHpError: '', zeroHpPermissionDenied: false, themeBag: { contents: [], items: [], clues: [], slots: [], pendingRows: [], actionRows: [], challengeNodes: [], planRows: [], tradeTargets: [], tradeRows: [], used: 0, capacity: 6, hpEnabled: false }, themeBackpackOpen: false, themeBackpackTab: 'items', themeBagTabs: [{ key: 'items', label: '物品' }, { key: 'clues', label: '线索' }, { key: 'game', label: '任务' }], themeCostChoice: null, themeRewardPreview: null, themePendingClaim: null, themeItemDetail: null, themeQuestChoice: null, themeBagBusy: false, themeBagUnknown: false, themeBagError: '', themeQuestReceiptText: '', readingBig: false }) };

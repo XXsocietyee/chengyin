@@ -39,7 +39,7 @@ test('judge=false forces single select and confirms exactly once under double ta
   assert.equal(kit.multi, false);
   assert.equal(kit.reveal, false);
   assert.equal(inst.data.triesCap, 0);
-  assert.equal(inst.data.ctaLabel, '确认选择');
+  assert.equal(inst.data.ctaLabel, '确认');  // 2026-12-07 业主「与 HTML 一模一样」:原型 qaPick 主钮写「确认」
   inst.onCta();
   assert.equal(events.length, 0);
   pick(inst, 0); pick(inst, 0); pick(inst, 1);
@@ -139,7 +139,7 @@ test('feedback images preview uses only the server receipt list', () => {
 test('F04:judge=true 单选点选项不提交,可以改选,确认后提交最后选中的那一条', () => {
   for (const fields of [{}, { judge: true }]) {
     const { inst, events } = mount(view(fields));
-    assert.equal(inst.data.ctaLabel, '确认选择');
+    assert.equal(inst.data.ctaLabel, '确认');  // 2026-12-07 业主「与 HTML 一模一样」:原型 qaPick 主钮写「确认」
     assert.equal(inst.data.ctaDisabled, true, '没选时确认是灰的');
     pick(inst, 1);
     assert.equal(events.length, 0, '点选项只是选中,不提交');
@@ -163,7 +163,7 @@ test('F04:单选答错后标红保留,另选一条再确认;选中项带 aria-se
   pick(inst, 0); inst.onCta();
   inst.settle(false, { index: 0 });
   assert.deepEqual(inst.data.optionList.map(o => o.state), ['is-wrong', '', '']);
-  assert.equal(inst.data.ctaLabel, '确认选择');
+  assert.equal(inst.data.ctaLabel, '确认');  // 2026-12-07 业主「与 HTML 一模一样」:原型 qaPick 主钮写「确认」
   assert.equal(inst.data.ctaDisabled, true, '要先另选一条');
   pick(inst, 2);
   assert.deepEqual(inst.data.optionList.map(o => o.state), ['is-wrong', '', 'is-on']);

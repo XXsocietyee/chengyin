@@ -1,0 +1,608 @@
+#!/usr/bin/env node
+/* eslint-disable no-console */
+/**
+ * 圣诞寻树 (Christmas tree hunt) — offline generator, 2026-12-07 prototype → product transfer.
+ *
+ * Reads the owner-approved prototype data (story.json / trees.json / paths.json, copied into
+ * assets/xfer-20261207/xmas/data/) and writes:
+ *   1. sql/draft_20261207_xmas_tree_hunt_31_topics.sql      one official topic per walking route (13 since 2026-12-07; the
+ *                                                           file name and the 31-slot id range are kept from the first cut)
+ *   2. chengyinhub-xcx/subpackageJourney/data/xmas-tree-hunt.js  city → route picker data (GCJ-02 / WGS for hk+mo)
+ *   3. chengyinhub-xcx/pages/play/utils/xmas-topics.js        the topic ids (play-page theme gate fallback)
+ *   4. assets/xfer-20261207/xmas/CREDITS.md                   every photo's Commons author / licence / source
+ *   5. docs/handoff/xfer-20261207-oss-manifest-xmas.json            local path → OSS key (this lane's own file; looks/games lanes have -looks/-games)
+ *   6. chengyinhub-xcx/subpackageJourney/pages/xmas/xmas-book.js   the 图鉴 / map extras of every tree of a visible city: [full name, image, paid, shop, one line]
+ *
+ * To add a tree or a city later (2026-12-08): see scripts/xmas/README.md — edit assets/xfer-20261207/xmas/data/trees.json
+ * (and paths.json for a route), drop the photo into assets/xfer-20261207/xmas/img/, run this script, then re-bake the
+ * city's map with scripts/xmas/bake-xmas-maps.js.
+ *
+ * The slotting re-uses the prototype's xmGame (web/src/world/xmasgame.js) one to one:
+ *   - the route's trees are walked in route order; the first N-5 (at least 1 when N≥2) are 路过 stops
+ *     spread over stave one, the rest fill the five photo moments (tree_moments), the last tree is always
+ *     the last moment; a moment without a tree reads its `alt` paragraph and has no stop;
+ *   - the last stave closes with the choice (a branch kit, ADD_TAG tag.xmas_future / tag.xmas_past);
+ *   - the two endings are chapters whose blocks carry the object-form `when` (server ignores the array form).
+ *
+ * Owner decision 2026-12-07: only this year's (2026) trees. Cities marked "hidden": true in trees.json (哈尔滨 / 天津 /
+ * 青岛 / 西安 until each has ≥5 confirmed 2026 trees) stay in the data but are skipped here: no topic, no picker entry,
+ * no image. Topics are numbered over the visible routes in file order (T = ID_BASE + 100·k), so the count went
+ * 31 → 13 (7 cities) and ids 9920001–9921201 are in use; ID_LAST still closes the 31-slot range reserved for this seed.
+ *
+ * usage:
+ *   node scripts/xmas/build-xmas-topics.js                 # regenerate from the copied data
+ *   node scripts/xmas/build-xmas-topics.js --source <web>  # first refresh data + images from the prototype's web/ folder
+ *   node scripts/xmas/build-xmas-topics.js --check         # fail if any output would change (CI / test)
+ */
+'use strict';
+
+const fs = require('fs');
+const path = require('path');
+const crypto = require('crypto');
+
+const ROOT = path.resolve(__dirname, '..', '..');
+const ASSET_DIR = path.join(ROOT, 'assets', 'xfer-20261207', 'xmas');
+const DATA_DIR = path.join(ASSET_DIR, 'data');
+const IMG_DIR = path.join(ASSET_DIR, 'img');
+const OUT_SQL = path.join(ROOT, 'sql', 'draft_20261207_xmas_tree_hunt_31_topics.sql');
+const OUT_CLIENT = path.join(ROOT, 'chengyinhub-xcx', 'subpackageJourney', 'data', 'xmas-tree-hunt.js');
+const OUT_BOOK = path.join(ROOT, 'chengyinhub-xcx', 'subpackageJourney', 'pages', 'xmas', 'xmas-book.js');
+const OUT_ENTRY = path.join(ROOT, 'chengyinhub-xcx', 'subpackageRoam', 'utils', 'xmas-entry.js');
+const OUT_TICKET = path.join(ROOT, 'chengyinhub-xcx', 'pages', 'topic', 'utils', 'xmas-ticket.js');
+const OUT_PLAY = path.join(ROOT, 'chengyinhub-xcx', 'pages', 'play', 'utils', 'xmas-topics.js');
+const OUT_CREDITS = path.join(ASSET_DIR, 'CREDITS.md');
+const OUT_MANIFEST = path.join(ROOT, 'docs', 'handoff', 'xfer-20261207-oss-manifest-xmas.json');
+
+const OSS_BASE = 'https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/';
+const OSS_PREFIX = 'upload/xfer-20261207/xmas/';
+const SEED_TAG = 'seed_xmas_tree_hunt_20261207';
+const MEMBER_ID = 100000;          // platform account (official topics, see migration_seed_official_solo_story_topics_20260823)
+const PRICE = '9.90';              // owner decision 2026-12-06: ¥9.9 per route
+/* fresh id range (31 slots reserved, the visible routes use the first ones): topic T = 9920001 + 100·k (k = 0..30), chapters T+10.., nodes T+20.., templates T+40..
+   (the 20 official topics use 9913001–9915151 the same way; nothing in the repo uses 9920001–9923099). */
+const ID_BASE = 9920001;
+const ID_STEP = 100;
+const ID_LAST = ID_BASE + ID_STEP * 31 - 1;
+const XM_CPM = 250;                // characters a minute, unhurried reading (prototype XM_CPM)
+const SEAT_MIN = 20;               // a stretch of story this long gets a "sit down" line after the stop
+const TAG_FUTURE = 'tag.xmas_future';
+const TAG_PAST = 'tag.xmas_past';
+/* Arthur Rackham's plates for A Christmas Carol (1915, public domain): chapter faces as in the prototype XM_PLATES */
+const PLATES = { chapters: ['rk-041', 'rk-079', 'rk-133', 'rk-157', 'rk-187', 'rk-183'], cover: 'rk-107', card: 'rk-079', extra: ['rk-035'] };
+const ADCODE = { sh: '310100', hk: '810000', mo: '820000', hrb: '230100', bj: '110100', sz: '440300', gz: '440100', cd: '510100', qd: '370200', tj: '120100', xa: '610100' };
+const WGS_CITIES = new Set(['hk', 'mo']);   // Tencent maps draw Hong Kong / Macau without the GCJ-02 offset
+const ROUTE_COLOURS = ['#7CC8FF', '#FF8FB1', '#B9A2FF', '#7FE3C4', '#FFB27A', '#E6E9F2'];
+const LOOK = { style: 'STARDUST', params: { density: 'NORMAL', drift: 'SLOW', tone: 'WARM' }, transition: 'AUTO', storyFont: 'HAND', palette: 'XMAS' };
+
+/* ------------------------------------------------------------------ helpers */
+const ossUrl = (rel) => OSS_BASE + OSS_PREFIX + rel;
+/* 2026-12-08: Xiaohongshu photos keep their `xhs/<noteId>-<k>.jpg` name (the lead stages them under img/xhs/); every other image is flat under img/ */
+const XHS = (file) => String(file || '').indexOf('xhs/') === 0;
+const imgRel = (file) => (XHS(file) ? 'img/' + file : 'img/' + path.basename(file));
+const isXhsImg = (im) => !!(im && XHS(im.file));
+const plateUrl = (n) => ossUrl('img/' + n + '.jpg');
+const short = (t) => (t ? String(t.name).split(' · ')[0] : '');
+const hm = (m) => (m >= 90 ? (Math.round(m / 30) / 2) + ' 小时' : m + ' 分钟');
+/* the owner's rule (no religious terms in any 圣诞寻树 text) also covers fields the prototype audit does not read
+   (a route's start label): such a label falls back to the route's first tree, which is where every route starts */
+const RELIGIOUS = /上帝|耶稣|基督|天主|教堂|礼拜堂|祷告|祈祷|天使|魔鬼|主保佑|法水|圣经|弥撒|阿门|谢恩/;
+const startName = (r, trees) => (RELIGIOUS.test(r.start.name) ? short(trees[0]) : r.start.name);
+const clip = (s, n) => { s = String(s == null ? '' : s); return s.length > n ? s.slice(0, n - 1) + '…' : s; };
+
+/* WGS-84 → GCJ-02 (the published national offset; same formula every Chinese map SDK documents) */
+function wgsToGcj(lng, lat) {
+  const a = 6378245.0, ee = 0.00669342162296594323;
+  const tLat = (x, y) => { let r = -100 + 2 * x + 3 * y + 0.2 * y * y + 0.1 * x * y + 0.2 * Math.sqrt(Math.abs(x));
+    r += (20 * Math.sin(6 * x * Math.PI) + 20 * Math.sin(2 * x * Math.PI)) * 2 / 3;
+    r += (20 * Math.sin(y * Math.PI) + 40 * Math.sin(y / 3 * Math.PI)) * 2 / 3;
+    r += (160 * Math.sin(y / 12 * Math.PI) + 320 * Math.sin(y * Math.PI / 30)) * 2 / 3; return r; };
+  const tLng = (x, y) => { let r = 300 + x + 2 * y + 0.1 * x * x + 0.1 * x * y + 0.1 * Math.sqrt(Math.abs(x));
+    r += (20 * Math.sin(6 * x * Math.PI) + 20 * Math.sin(2 * x * Math.PI)) * 2 / 3;
+    r += (20 * Math.sin(x * Math.PI) + 40 * Math.sin(x / 3 * Math.PI)) * 2 / 3;
+    r += (150 * Math.sin(x / 12 * Math.PI) + 300 * Math.sin(x / 30 * Math.PI)) * 2 / 3; return r; };
+  let dLat = tLat(lng - 105, lat - 35), dLng = tLng(lng - 105, lat - 35);
+  const rad = lat / 180 * Math.PI; let magic = Math.sin(rad); magic = 1 - ee * magic * magic; const sq = Math.sqrt(magic);
+  dLat = (dLat * 180) / ((a * (1 - ee)) / (magic * sq) * Math.PI);
+  dLng = (dLng * 180) / (a / sq * Math.cos(rad) * Math.PI);
+  return [lng + dLng, lat + dLat];
+}
+const toMap = (cityId, lng, lat) => (WGS_CITIES.has(cityId) ? [lng, lat] : wgsToGcj(lng, lat));
+const fix6 = (v) => Number(v).toFixed(6);
+const r5 = (v) => Math.round(v * 1e5) / 1e5;
+
+/* Douglas–Peucker in metres (local equirectangular) — keeps the walking line readable at ~10 m */
+function simplify(pts, tolM) {
+  if (pts.length < 3) return pts.slice();
+  const lat0 = pts[0][1] * Math.PI / 180, kx = 111320 * Math.cos(lat0), ky = 110540;
+  const P = pts.map(([x, y]) => [x * kx, y * ky]);
+  const keep = new Array(pts.length).fill(false); keep[0] = keep[pts.length - 1] = true;
+  const stack = [[0, pts.length - 1]];
+  while (stack.length) {
+    const [s, e] = stack.pop(); let best = -1, idx = -1;
+    const [ax, ay] = P[s], [bx, by] = P[e], dx = bx - ax, dy = by - ay, L = Math.hypot(dx, dy) || 1;
+    for (let i = s + 1; i < e; i++) { const d = Math.abs(dy * P[i][0] - dx * P[i][1] + bx * ay - by * ax) / L; if (d > best) { best = d; idx = i; } }
+    if (best > tolM) { keep[idx] = true; stack.push([s, idx], [idx, e]); }
+  }
+  return pts.filter((_, i) => keep[i]);
+}
+
+function sqlStr(v) {
+  if (v === null || v === undefined) return 'NULL';
+  return "'" + String(v).replace(/\\/g, '\\\\').replace(/'/g, "''") + "'";
+}
+const sqlJson = (o) => sqlStr(JSON.stringify(o));
+
+/* ------------------------------------------------------------------ inputs */
+function refreshFromSource(web) {
+  const src = path.join(web, 'src', 'data', 'xmas');
+  fs.mkdirSync(DATA_DIR, { recursive: true });
+  for (const f of ['story.json', 'trees.json', 'paths.json']) fs.copyFileSync(path.join(src, f), path.join(DATA_DIR, f));
+  const trees = visible(JSON.parse(fs.readFileSync(path.join(DATA_DIR, 'trees.json'), 'utf8')));
+  const want = new Set(neededImages(trees).map((x) => path.basename(x.file)));
+  fs.mkdirSync(IMG_DIR, { recursive: true });
+  for (const f of fs.readdirSync(IMG_DIR)) if (!want.has(f)) fs.unlinkSync(path.join(IMG_DIR, f));
+  for (const f of want) fs.copyFileSync(path.join(web, 'assets', 'xmas', 'img', f), path.join(IMG_DIR, f));
+}
+
+function loadData() {
+  const read = (f) => JSON.parse(fs.readFileSync(path.join(DATA_DIR, f), 'utf8'));
+  return { story: read('story.json'), trees: visible(read('trees.json')), paths: read('paths.json') };
+}
+
+/* hidden cities (owner 2026-12-07: not enough confirmed 2026 trees yet) are kept in trees.json but never published */
+function visible(trees) {
+  return Object.assign({}, trees, { cities: trees.cities.filter((c) => !c.hidden) });
+}
+
+/* every picture a published topic, the route picker or the 图鉴 points at: every tree of a visible city, city covers, the Rackham plates */
+function neededImages(trees) {
+  const out = [], seen = new Set();
+  const add = (file, meta) => { const b = imgRel(file); if (seen.has(b)) return; seen.add(b); out.push(Object.assign({}, meta || {}, { file: b })); };
+  for (const p of PLATES.chapters.concat([PLATES.cover, PLATES.card], PLATES.extra)) add(p + '.jpg', { kind: 'plate', author: 'Arthur Rackham (1867–1939)', license: 'Public domain (published 1915; author died 1939)', src: 'A Christmas Carol, illustrated edition, William Heinemann, London 1915 — scans via Wikimedia Commons (exact file page not recorded by the prototype)' });
+  for (const c of trees.cities) {
+    for (const b of c.bgs || []) add(b.file, b);
+    for (const t of c.trees) if (t.img && t.img.file) add(t.img.file, Object.assign({ tree: t.name }, t.img));
+  }
+  return out;
+}
+
+/* ------------------------------------------------------------------ the route → topic builder (xmGame) */
+function buildRoute(data, city, route, k) {
+  const st = data.story;
+  const T = ID_BASE + ID_STEP * k;
+  const byId = new Map(city.trees.map((t) => [t.id, t]));
+  const trees = route.stops.map((id) => byId.get(id)).filter(Boolean);
+  if (trees.length !== route.stops.length) throw new Error(route.id + ': unknown stop');
+  const N = trees.length;
+  const moments = []; st.chapters.forEach((C, ci) => (C.tree_moments || []).forEach((m) => moments.push(Object.assign({ ci }, m))));
+  const M = moments.length;
+  const slot = new Array(M).fill(null);
+  const nPass = N >= 2 ? Math.max(1, N - M) : 0, passT = trees.slice(0, nPass), momT = trees.slice(nPass);
+  if (momT.length) {
+    slot[M - 1] = momT[momT.length - 1];
+    const mid = momT.slice(0, -1);
+    const pref = mid.length >= M - 1 ? [...Array(M - 1).keys()] : [0, 2, 1, 3].filter((j) => j < M - 1).slice(0, mid.length).sort((x, y) => x - y);
+    pref.forEach((j, q) => { slot[j] = mid[q]; });
+  }
+  const chapters = [], nodes = [];
+  let seq = 0;
+  const textBlock = (key, content) => ({ key, type: 'text', content });
+  const nodeOf = (t, ci, extra) => {
+    const i = nodes.length, id = T + 20 + i, tplId = T + 40 + i;
+    if (i >= 20) throw new Error(route.id + ': more than 20 stops');
+    const n = Object.assign({ i, id, tplId, ci, tree: t, arrive: st.arrive[i % st.arrive.length], leave: st.leave[i % st.leave.length] }, extra);
+    nodes.push(n); return n;
+  };
+  st.chapters.forEach((C, ci) => {
+    const cid = T + 10 + ci, blocks = [];
+    let bk = 0;
+    const tkey = () => 't' + String(++bk).padStart(3, '0');
+    blocks.push({ key: 'plate', type: 'image', url: plateUrl(PLATES.chapters[ci]), altText: '插画：Arthur Rackham，1915' });
+    if (ci === 0) {
+      blocks.push({ key: 'cap-open', type: 'cap', cap: 'open', content: st.intro.description });
+      st.intro.lines.forEach(([, t]) => blocks.push(textBlock(tkey(), t)));
+    }
+    const here = moments.map((m, j) => ({ m, j })).filter((x) => x.m.ci === ci);
+    const putMoment = (x) => {
+      x.m.lines.forEach(([, t]) => blocks.push(textBlock(tkey(), t)));
+      const n = nodeOf(slot[x.j], ci, { badge: x.m.badge, badgeNo: x.j + 1 });
+      blocks.push({ key: 'n' + String(n.i + 1).padStart(2, '0'), type: 'node', nodeId: n.id });
+    };
+    const BL = [C.open_lines].concat(C.beat_lines), passAt = {};
+    if (ci === 0 && passT.length) passT.forEach((t, q) => { const at = Math.min(BL.length - 1, Math.round((q + 1) * BL.length / (passT.length + 1))); (passAt[at] = passAt[at] || []).push(t); });
+    BL.forEach((B, bi) => {
+      (passAt[bi] || []).forEach((t) => { const n = nodeOf(t, ci, { passBy: true }); blocks.push({ key: 'n' + String(n.i + 1).padStart(2, '0'), type: 'node', nodeId: n.id }); });
+      B.forEach(([, x]) => {
+        const hit = here.find((h) => h.m.anchor !== 'END' && !h.done && x.startsWith(h.m.anchor));
+        if (hit && !slot[hit.j]) { hit.done = true; if (hit.m.alt) blocks.push(textBlock(tkey(), hit.m.alt)); return; }
+        blocks.push(textBlock(tkey(), x));
+        if (hit) { hit.done = true; putMoment(hit); }
+      });
+    });
+    here.filter((h) => !h.done).forEach((h) => { if (slot[h.j]) putMoment(h); });
+    if (ci === st.chapters.length - 1 && st.choice) {
+      st.choice.lines.forEach(([, t]) => blocks.push(textBlock(tkey(), t)));
+      const n = nodeOf(null, ci, { choice: true });
+      blocks.push({ key: 'n' + String(n.i + 1).padStart(2, '0'), type: 'node', nodeId: n.id });
+    }
+    chapters.push({ id: cid, sort: ci + 1, name: C.name, description: C.description || '', img: plateUrl(PLATES.chapters[ci]), blocks });
+  });
+  /* the two endings — every block conditioned (object form) so a player only ever reads the ending they chose,
+     even if the journey ending config were missing and both chapters showed up as plain chapters */
+  const endings = [[st.ending, TAG_FUTURE, st.reward, 4, 'xmas_future'], [st.ending2, TAG_PAST, st.reward2, 5, 'xmas_past']].map(([E, tag, reward, ci, code]) => {
+    const when = { op: 'HAS_TAG', value: tag };
+    const blocks = [{ key: 'plate', type: 'image', url: plateUrl(PLATES.chapters[ci]), altText: '插画：Arthur Rackham，1915', when }];
+    E.lines.forEach(([, t], i) => blocks.push({ key: 'e' + String(i + 1).padStart(3, '0'), type: 'text', content: t, when }));
+    if (reward) blocks.push({ key: 'reward', type: 'text', who: reward.seal, content: '收下' + reward.name + '。' + reward.line, when });
+    return { id: T + 10 + ci, sort: ci + 1, name: E.name, description: E.description || '', img: plateUrl(PLATES.chapters[ci]), blocks, code, tag, reward };
+  });
+  /* minutes of story after each stop until the next one: a long stretch gets a "sit down" line right after the stop
+     (the server releases blocks after a node only once that node is done — so the line shows when it is useful) */
+  const flat = [];
+  chapters.forEach((ch) => ch.blocks.forEach((b) => flat.push({ ch, b })));
+  endings.slice(0, 1).forEach((ch) => ch.blocks.forEach((b) => flat.push({ ch, b, ending: true })));
+  let last = null, acc = 0;
+  const closeStretch = () => { if (last) last.after = Math.round(acc / XM_CPM); };
+  flat.forEach(({ b }) => { if (b.type === 'text' || b.type === 'cap') acc += String(b.content || '').length; else if (b.type === 'node') { closeStretch(); last = nodes.find((n) => n.id === b.nodeId); acc = 0; } });
+  closeStretch();
+  for (const ch of chapters) {
+    for (let i = ch.blocks.length - 1; i >= 0; i--) {
+      const b = ch.blocks[i]; if (b.type !== 'node') continue;
+      const n = nodes.find((x) => x.id === b.nodeId);
+      if (!n || n.choice || !(n.after >= SEAT_MIN)) continue;
+      const eat = n.tree && Array.isArray(n.tree.eat) && n.tree.eat.length ? n.tree.eat[0] : '';
+      n.seat = '下面这段故事约 ' + hm(n.after) + (eat ? '，适合在「' + eat + '」坐下来听。' : '，找个暖和的地方坐下来听吧。');
+      /* 原型把这句画在走完的站卡上(.xnx__sit),不是故事里的一段:只写进节点的 fragment_text,站卡组件读它 */
+    }
+  }
+  const storyChars = flat.reduce((a, { b, ending }) => a + ((b.type === 'text' || b.type === 'cap') && !ending ? String(b.content).length : 0), 0)
+    + st.ending.lines.reduce((a, [, t]) => a + t.length, 0);
+  const storyMin = Math.round(storyChars / XM_CPM);
+  return { T, k, city, route, trees, nodes, chapters, endings, storyMin, passCount: nPass, photoCount: nodes.filter((n) => n.badge).length };
+}
+
+/* ------------------------------------------------------------------ facts shown to the player */
+function rest(t) {
+  const k = t.kind;
+  if (k === 'mall' || (k === 'landmark' && /商场|广场|中心|城|汇/.test(t.name))) return '商场 · 洗手间 · 可歇脚';
+  if (k === 'hotel') return '酒店大堂 · 可进去暖和';
+  if (k === 'market') return '市集 · 有热饮';
+  if (k === 'shop') return '小店 · 可以坐坐';
+  return '';
+}
+const isOld = (t) => String(t.season || '').indexOf('2026') !== 0;
+function routeFacts(city, r, fr) {
+  const paid = fr.filter((t) => t.free === false), old = fr.filter(isOld);
+  const indoor = fr.filter((t) => /mall|hotel|shop/.test(t.kind) || /商场|广场|中心/.test(t.name)).length;
+  const shortest = Math.min(...city.routes.map((q) => q.km)) === r.km;
+  const fit = shortest ? '路最短 · 适合带老人小孩' : indoor / fr.length >= 0.6 ? '室内多 · 好歇脚' : r.km >= 4 ? '路长一些 · 可以分两天走' : '边逛边走';
+  const cold = city.id === 'hrb' ? '哈尔滨户外很冷，多在室内歇脚，注意保暖' : city.id === 'qd' ? '海边风大，记得围巾帽子' : '';
+  return { paid, old, fit, cold, rest: fr.filter((t) => rest(t)).length };
+}
+function topicName(city, r) { return '圣诞寻树 · ' + city.name + ' · ' + r.name; }
+function topicDescription(story, city, r, b) {
+  const f = routeFacts(city, r, b.trees);
+  const parts = [];
+  parts.push('准备好了吗？在热闹的城市里，一起走进狄更斯的《圣诞颂歌》：吝啬的万斯、马利的鬼魂、三个圣诞幽灵。从一棵圣诞树走到另一棵，每到一处，故事往下讲一段。');
+  parts.push('从' + startName(r, b.trees) + '出发' + (r.start.how ? '（' + r.start.how + '）' : '') + '，走路约 ' + r.km + ' 公里、' + hm(r.mins) + '，沿途 ' + b.trees.length + ' 棵树，其中 ' + b.photoCount + ' 处拍照得徽章。');
+  parts.push('故事约 ' + hm(b.storyMin) + '，比走路长，可以找个暖和的地方坐下来听；中途可以先退出，改天接着走。');
+  if (f.rest) parts.push(f.rest + ' 处可以歇脚、上洗手间、暖和一下。');
+  if (city.best_time) parts.push('建议：' + city.best_time + '。');
+  if (f.paid.length) parts.push('收费：' + f.paid.map((t) => short(t) + (t.fee ? ' ' + t.fee : '')).join('；') + '。其余免费。');
+  if (f.old.length) parts.push(f.old.length + ' 处是往年信息，以现场为准。');
+  if (f.cold) parts.push(f.cold + '。');
+  parts.push('故事的最后有一个选择：跟哪个幽灵走，决定你读到哪一个结局。');
+  const xhs = b.trees.some((t) => isXhsImg(t.img)), commons = b.trees.some((t) => t.img && !isXhsImg(t.img));
+  parts.push(story.credit + ' 插画：Arthur Rackham，1915。' + (!xhs ? '地点照片来自 Wikimedia Commons，作者与许可写在每一站。'
+    : '地点照片来自' + (commons ? ' Wikimedia Commons 和' : '') + '小红书笔记，作者与来源写在每一站。'));
+  return parts.join('\n');
+}
+function nodeTexts(city, n) {
+  const t = n.tree;
+  const tags = [t.free === false ? '需购票' + (t.fee ? ' · ' + t.fee : '') : '免费'];
+  if (rest(t)) tags.push(rest(t));
+  if (t.lights && t.lights !== 'unknown') tags.push(t.lights);
+  if (t.height_m) tags.push('约 ' + t.height_m + ' 米');
+  if (isOld(t)) tags.push('往年信息 · 以现场为准');
+  const credit = !t.img ? '' : isXhsImg(t.img) ? '照片：' + (t.img.author || '小红书') + ' · ' + t.img.src : '照片：' + (t.img.author || '佚名') + ' / Wikimedia Commons / ' + (t.img.license || '');
+  const say = t.say || t.style || '';
+  const desc = [say, tags.join(' · '), credit].filter(Boolean).join('\n');
+  const tip = t.photo ? '最佳机位' + (t.photo_time ? ' · ' + t.photo_time : '') + '：' + t.photo : '';
+  const warm = Array.isArray(t.eat) && t.eat.length ? '顺路暖一暖：' + t.eat.slice(0, 2).join('；') : '';
+  return {
+    name: t.name,
+    description: clip(desc, 1900),
+    address: clip(t.addr || t.venue || city.name, 250),
+    hook: clip(n.badge ? '拍下这里，得徽章「' + n.badge + '」' : '顺路经过 · 到了就收进图鉴', 120),
+    cardLong: clip([tags.join(' · '), tip, warm].filter(Boolean).join('\n'), 300),
+    fragment: clip(n.seat || '', 600),
+  };
+}
+
+/* ------------------------------------------------------------------ SQL */
+function templateConfig(story, n) {
+  if (n.choice) {
+    const ch = story.choice;
+    const ends = [[ch.opts[0], 'end_future', 'XMAS_FUTURE', TAG_FUTURE, story.ending], [ch.opts[1], 'end_past', 'XMAS_PAST', TAG_PAST, story.ending2]];
+    return { schemaVersion: 1, branch: { enabled: true, startStepId: 'choice',
+      steps: [{ id: 'choice', title: ch.title, body: ch.body, terminal: false,
+        options: ends.map(([o, next, , tag], q) => ({ id: q === 0 ? 'future' : 'past', label: o.t, nextStepId: next, effects: [{ op: 'ADD_TAG', value: tag }] })) }]
+        .concat(ends.map(([o, id, code, , E]) => ({ id, title: o.end, body: E.description, terminal: true, outcomeCode: code, outcomeLabel: o.end, options: [] }))) } };
+  }
+  if (!n.badge) return null;   // 路过 stop: arriving is the whole stop, no kit
+  const t = n.tree;
+  return { schemaVersion: 1, photoCheck: { enabled: true, mode: 'RECORD', title: clip(t.name, 64), cardTitle: clip('圣诞寻树 · ' + n.badge, 64), cardStyle: 'foil',
+    shotNote: clip(t.photo || '站到最好的位置，把整棵树拍进来', 120), requirement: clip(story.photoReq, 60),
+    maxTries: 3, fallback: 'pass', allowSkip: true, recordSkip: true, keepsake: true, xp: 0 },
+  outcomeRules: { version: 1, pass: { reply: n.leave } } };
+}
+
+function buildSql(data, routes) {
+  const st = data.story;
+  const L = [];
+  const ids = routes.map((b) => b.T);
+  L.push('-- runner: requires=transaction');
+  L.push('-- ============================================================================');
+  L.push('-- 圣诞寻树：' + routes.length + ' 个官方主题（一条散步路线 = 一个主题），2026-12-07 原型 → 正式数据（草稿，未执行）');
+  L.push('--');
+  L.push('-- 生成：node scripts/xmas/build-xmas-topics.js（勿手改；改数据请改 assets/xfer-20261207/xmas/data/ 后重新生成）');
+  L.push('-- 来源：业主定稿 story.json（序 + 4 节 + 选择 + 2 结局）、trees.json（' + data.trees.cities.length + ' 城 / ' + routes.length + ' 路线；隐藏城市不出）、paths.json。');
+  L.push('--');
+  L.push('-- 做什么：');
+  L.push('--   · cms_topic ' + ids.length + ' 行（id ' + ID_BASE + '–' + (ID_BASE + ID_STEP * (ids.length - 1)) + '，步长 100），member_id=100000 平台自营、topic_type=1、product_type=1、');
+  L.push('--     self_play=1、self_play_price=' + PRICE + '、status=0 / user_status=0（未上架）、city_code=城市 adcode、');
+  L.push('--     look_json=STARDUST + palette XMAS（⚠️ 依赖 looks 线把 XMAS 加进 ThemeLook.java PALETTES 与 theme-look.js；之前客户端按默认配色显示）、');
+  L.push('--     journey_story_json 两个结局（tag.xmas_future → 结局一；兜底 → 结局二）、theme_runtime_config_json 结局卡（card/endings）；');
+  L.push('--   · product_role 每主题一行 CONTENT/PLATFORM；');
+  L.push('--   · cms_topic_chapter 每主题 6 章：4 节故事（blocks：image/cap/text/node）+ 2 结局章（每个块都带对象形 when）；');
+  L.push('--   · cms_topic_node + cms_member_template：拍照站 photoCheck.mode=RECORD（徽章 = medal_name），路过站 validation_method=0 无玩法，');
+  L.push('--     最后一站 branch 选择（ADD_TAG tag.xmas_future / tag.xmas_past）。坐标：内地 GCJ-02，香港 / 澳门保持 WGS-84。');
+  L.push('--   · 图片指向未来 OSS 地址 ' + OSS_BASE + OSS_PREFIX + 'img/…（清单 docs/handoff/xfer-20261207-oss-manifest-xmas.json，须先上传）。');
+  L.push('--');
+  L.push('-- 幂等：所有 INSERT 以显式 id + NOT EXISTS 守卫，重放不重复；号段被别的数据占用时守卫让事务失败（不覆盖任何已有行）。');
+  L.push('-- 纯 DML，不改表结构。依赖列：look_json（x12）、theme_runtime_config_json / published_theme_runtime_config_json（20261004）、journey_story_json。');
+  L.push('--');
+  L.push('-- 校验（执行后只读）：');
+  L.push('--   SELECT COUNT(*) FROM cms_topic WHERE create_by=\'' + SEED_TAG + '\';                                  -- 期望 ' + routes.length);
+  L.push('--   SELECT COUNT(*) FROM cms_topic_chapter WHERE create_by=\'' + SEED_TAG + '\';                          -- 期望 ' + routes.length * 6);
+  L.push('--   SELECT COUNT(*) FROM cms_topic_node WHERE create_by=\'' + SEED_TAG + '\' AND (longitude IS NULL OR latitude IS NULL); -- 期望 0');
+  L.push('--   SELECT id, name, user_status FROM cms_topic WHERE id BETWEEN ' + ID_BASE + ' AND ' + ID_LAST + ' ORDER BY id;');
+  L.push('--');
+  L.push('-- 上架（业主审完内容、OSS 上传完成、真机走过之后，执行这一条）：');
+  L.push('--   UPDATE cms_topic SET status=1, user_status=1, update_by=\'' + SEED_TAG + '\', update_time=NOW()');
+  L.push('--    WHERE id BETWEEN ' + ID_BASE + ' AND ' + ID_LAST + ' AND create_by=\'' + SEED_TAG + '\' AND del_flag=0;');
+  L.push('-- ============================================================================');
+  L.push('');
+  L.push('START TRANSACTION;');
+  L.push('');
+  L.push('-- ---------- 0) 号段守卫：' + ID_BASE + '–' + ID_LAST + ' 里只要有一行不是本种子写的，主键冲突中止 ----------');
+  L.push('DROP TEMPORARY TABLE IF EXISTS seed_xmas_guard;');
+  L.push('CREATE TEMPORARY TABLE seed_xmas_guard (id INT NOT NULL PRIMARY KEY) ENGINE=InnoDB;');
+  L.push('INSERT INTO seed_xmas_guard (id) VALUES (1);');
+  for (const [table] of [['cms_topic'], ['cms_topic_chapter'], ['cms_topic_node'], ['cms_member_template']]) {
+    L.push('INSERT INTO seed_xmas_guard (id) SELECT 1 FROM DUAL WHERE EXISTS (SELECT 1 FROM ' + table + ' WHERE id BETWEEN ' + ID_BASE + ' AND ' + ID_LAST + ' AND NOT (create_by <=> \'' + SEED_TAG + '\'));');
+  }
+  L.push('');
+  const now = 'NOW()';
+  for (const b of routes) {
+    const { T, city, route } = b;
+    const fr = b.trees;
+    const cover = (fr.find((t) => t.img && t.img.file) || {}).img;
+    const coverUrl = cover ? ossUrl(imgRel(cover.file)) : ossUrl(imgRel(((city.bgs || [])[0] || {}).file || 'img/' + PLATES.cover + '.jpg'));
+    const subtitle = clip(city.name + ' · 走路 ' + route.km + ' 公里 · ' + fr.length + ' 棵树 · 一个狄更斯的圣诞故事', 100);
+    const journey = { schemaVersion: 1, ending: {
+      endings: [
+        { code: 'xmas_future', title: b.endings[0].name, summary: b.endings[0].description, chapterId: b.endings[0].id, when: [{ op: 'HAS_TAG', value: TAG_FUTURE }] },
+        { code: 'xmas_past', title: b.endings[1].name, summary: b.endings[1].description, chapterId: b.endings[1].id, fallback: true },
+      ],
+      badges: [
+        { title: '圣诞寻树 · ' + st.reward.name, when: [{ op: 'HAS_TAG', value: TAG_FUTURE }] },
+        { title: '圣诞寻树 · ' + st.reward2.name, fallback: true },
+      ] } };
+    const runtime = { schemaVersion: 1, capacity: 0,
+      endings: [
+        { id: 'xmas_future', title: b.endings[0].name, summary: st.reward.name + ' · ' + st.reward.line, when: [{ op: 'HAS_TAG', value: TAG_FUTURE }], success: true, priority: 1 },
+        { id: 'xmas_past', title: b.endings[1].name, summary: st.reward2.name + ' · ' + st.reward2.line, fallback: true, success: true },
+      ],
+      card: { cover: plateUrl(PLATES.card), fields: ['ending', 'story'] } };
+    L.push('-- ===== ' + topicName(city, route) + '（' + route.id + '，topic ' + T + '）=====');
+    L.push('INSERT INTO cms_topic (id, member_id, topic_type, product_type, city_code, name, subtitle, description, address_name,');
+    L.push('       total_time, total_mileage, location_count, template_count, img_url, category_ids, is_template, status, user_status,');
+    L.push('       merchant_status, self_play, self_play_price, self_play_quota, finish_medal_name, finish_medal_img, lifecycle, del_flag,');
+    L.push('       look_json, journey_story_json, theme_runtime_config_json, published_theme_runtime_config_json, create_by, create_time)');
+    L.push('SELECT ' + [T, MEMBER_ID, 1, 1, sqlStr(ADCODE[city.id]), sqlStr(topicName(city, route)), sqlStr(subtitle),
+      sqlStr(topicDescription(st, city, route, b)), sqlStr(clip(city.name + ' · ' + startName(route, fr) + '出发', 200)),
+      Math.max(route.mins, b.storyMin) * 60, Number(route.km).toFixed(2), b.nodes.length, b.nodes.length, sqlStr(coverUrl), "'0'", 0, 0, 0,
+      0, 1, PRICE, 'NULL', sqlStr('圣诞寻树 · ' + city.name), sqlStr(plateUrl(PLATES.cover)), 0, 0,
+      sqlJson(LOOK), sqlJson(journey), sqlJson(runtime), sqlJson(runtime), sqlStr(SEED_TAG), now].join(', '));
+    L.push('  FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM cms_topic WHERE id=' + T + ');');
+    L.push('INSERT INTO product_role (topic_id, slot, entity_type, entity_id, status)');
+    L.push("SELECT " + T + ", 'CONTENT', 'PLATFORM', NULL, 1 FROM DUAL");
+    L.push(" WHERE NOT EXISTS (SELECT 1 FROM product_role WHERE topic_id=" + T + " AND slot='CONTENT' AND status=1);");
+    for (const ch of b.chapters.concat(b.endings)) {
+      const nodeCount = b.nodes.filter((n) => n.ci === ch.sort - 1).length;
+      const blocks = ch.blocks;
+      L.push('INSERT INTO cms_topic_chapter (id, topic_id, name, description, img_arr, sort_id, location_count, template_count, required,');
+      L.push('       recruit_enabled, max_merchant, terms_mode, atmosphere_preset, blocks, create_by, create_time)');
+      L.push('SELECT ' + [ch.id, T, sqlStr(ch.name), sqlStr(ch.description), sqlStr(ch.img), ch.sort, nodeCount, nodeCount, 1, 0, 0, "'TRAFFIC'", "'NIGHT'",
+        sqlJson(blocks), sqlStr(SEED_TAG), now].join(', '));
+      L.push('  FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM cms_topic_chapter WHERE id=' + ch.id + ');');
+    }
+    for (const n of b.nodes) {
+      const cfg = templateConfig(st, n);
+      const tx = n.choice ? { name: st.choice.title, description: st.choice.body, address: clip(fr[fr.length - 1].addr || fr[fr.length - 1].venue || city.name, 250), hook: '这一站在故事里：跟哪个幽灵走？', cardLong: '在哪里都可以选，选完读结局。', fragment: '' } : nodeTexts(city, n);
+      const t = n.tree;
+      const [lng, lat] = n.choice ? (() => { const last = fr[fr.length - 1]; return toMap(city.id, last.lng, last.lat); })() : toMap(city.id, t.lng, t.lat);
+      const title = n.choice ? '圣诞寻树 · ' + route.id + ' · 选择' : '圣诞寻树 · ' + route.id + ' · ' + String(n.i + 1).padStart(2, '0') + ' ' + short(t);
+      L.push('INSERT INTO cms_member_template (id, member_id, title, description, img_url, players, usage_location, required_materials, duration,');
+      L.push('       difficulty, is_sync, rule_instructions, validation_method, feedback_text, story_text, medal_name, photo_require_desc,');
+      L.push('       advanced_config_json, xp_value, status, publish_status, draft_status, check_status, del_flag, create_by, create_time)');
+      L.push('SELECT ' + [n.tplId, MEMBER_ID, sqlStr(clip(title, 255)), sqlStr(clip(tx.description || tx.name, 3900)),
+        sqlStr(t && t.img ? ossUrl(imgRel(t.img.file)) : plateUrl(PLATES.chapters[n.ci])), "'不限'", sqlStr(clip(tx.address, 250)), "'手机'", n.choice ? 2 : 8,
+        "'入门'", 0, sqlStr(n.choice ? '在故事里做一个选择，它决定你读到哪一个结局。' : n.badge ? '找到这棵树，站到最好的位置拍一张；拍好就得徽章。拍不了也可以跳过。' : '顺路经过，到了就收进图鉴，不用拍照。'),
+        0, sqlStr(n.choice ? '' : n.leave), sqlStr(n.choice ? st.choice.body : n.arrive), sqlStr(n.badge || null),
+        sqlStr(n.badge ? st.photoReq : null), cfg ? sqlJson(cfg) : 'NULL', 0, 1, 1, 1, 1, 0, sqlStr(SEED_TAG), now].join(', '));
+      L.push('  FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM cms_member_template WHERE id=' + n.tplId + ');');
+      L.push('INSERT INTO cms_topic_node (id, topic_id, chapter_id, name, description, address, longitude, latitude, img_url, template_id,');
+      L.push('       checkin_code, status, sort_id, xp_value, hook_text, card_hook_long, fragment_text, unlock_after_node_id, create_by, create_time)');
+      L.push('SELECT ' + [n.id, T, T + 10 + n.ci, sqlStr(clip(tx.name, 255)), sqlStr(tx.description), sqlStr(tx.address), sqlStr(fix6(lng)), sqlStr(fix6(lat)),
+        sqlStr(t && t.img ? ossUrl(imgRel(t.img.file)) : null), n.tplId, sqlStr(crypto.createHash('md5').update(SEED_TAG + n.id).digest('hex')),
+        1, n.i + 1, 0, sqlStr(tx.hook), sqlStr(tx.cardLong), sqlStr(tx.fragment || null), n.i ? n.id - 1 : 'NULL', sqlStr(SEED_TAG), now].join(', '));
+      L.push('  FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM cms_topic_node WHERE id=' + n.id + ');');
+    }
+    L.push('');
+  }
+  L.push('-- ---------- 9) 事务内回读：数量与上架状态不对就主键冲突中止 ----------');
+  const nodeTotal = routes.reduce((a, b) => a + b.nodes.length, 0);
+  L.push('INSERT INTO seed_xmas_guard (id) SELECT 1 FROM DUAL WHERE (SELECT COUNT(*) FROM cms_topic WHERE id BETWEEN ' + ID_BASE + ' AND ' + ID_LAST + " AND create_by='" + SEED_TAG + "') <> " + routes.length + ';');
+  L.push('INSERT INTO seed_xmas_guard (id) SELECT 1 FROM DUAL WHERE (SELECT COUNT(*) FROM cms_topic_chapter WHERE id BETWEEN ' + ID_BASE + ' AND ' + ID_LAST + " AND create_by='" + SEED_TAG + "') <> " + routes.length * 6 + ';');
+  L.push('INSERT INTO seed_xmas_guard (id) SELECT 1 FROM DUAL WHERE (SELECT COUNT(*) FROM cms_topic_node WHERE id BETWEEN ' + ID_BASE + ' AND ' + ID_LAST + " AND create_by='" + SEED_TAG + "' AND longitude IS NOT NULL AND latitude IS NOT NULL) <> " + nodeTotal + ';');
+  L.push('INSERT INTO seed_xmas_guard (id) SELECT 1 FROM DUAL WHERE (SELECT COUNT(*) FROM cms_member_template WHERE id BETWEEN ' + ID_BASE + ' AND ' + ID_LAST + " AND create_by='" + SEED_TAG + "') <> " + nodeTotal + ';');
+  L.push('INSERT INTO seed_xmas_guard (id) SELECT 1 FROM DUAL WHERE EXISTS (SELECT 1 FROM cms_topic WHERE id BETWEEN ' + ID_BASE + ' AND ' + ID_LAST + " AND create_by='" + SEED_TAG + "' AND (self_play<>1 OR self_play_price<>" + PRICE + ' OR is_template<>0 OR del_flag<>0));');
+  L.push('DROP TEMPORARY TABLE IF EXISTS seed_xmas_guard;');
+  L.push('');
+  L.push('COMMIT;');
+  L.push('');
+  return L.join('\n');
+}
+
+/* ------------------------------------------------------------------ client data */
+function buildClient(data, routes) {
+  const cities = data.trees.cities.map((c) => {
+    const rs = routes.filter((b) => b.city.id === c.id);
+    const trees = c.trees;   // every tree of the city (prototype xmasCities / xmBook / xmMap count and draw city.trees, on a route or not)
+    const tIndex = new Map(trees.map((t, i) => [t.id, i]));
+    const bg = (c.bgs || [])[0];
+    return {
+      id: c.id, name: c.name, blurb: c.blurb || '', best: c.best_time || '', cover: bg ? ossUrl(imgRel(bg.file)) : plateUrl(PLATES.cover),
+      trees: trees.map((t) => { const [lng, lat] = toMap(c.id, t.lng, t.lat); return { id: t.id, n: short(t), lng: r5(lng), lat: r5(lat), addr: clip(t.addr || t.venue || '', 24), paid: t.free === false ? 1 : 0 }; }),
+      routes: rs.map((b, i) => {
+        const r = b.route, f = routeFacts(c, r, b.trees);
+        const raw = (data.paths[r.id] && data.paths[r.id].length > 1) ? data.paths[r.id] : [[r.start.lng, r.start.lat]].concat(b.trees.map((t) => [t.lng, t.lat]));
+        const line = simplify(raw, 10).map(([x, y]) => toMap(c.id, x, y)).map(([x, y]) => [r5(x), r5(y)]);
+        return { id: r.id, topicId: b.T, name: r.name, km: r.km, mins: r.mins, story: b.storyMin, colour: ROUTE_COLOURS[i % ROUTE_COLOURS.length],
+          from: startName(r, b.trees), how: r.start.how || '', start: toMap(c.id, r.start.lng, r.start.lat).map(r5), stops: r.stops.map((id) => tIndex.get(id)), photos: b.photoCount,
+          fit: f.fit, paid: f.paid.map((t) => short(t) + (t.fee ? ' ' + t.fee : '')), old: f.old.length, rest: f.rest, cold: f.cold, line };
+      }),
+    };
+  }).filter((c) => c.routes.length);
+  const body = JSON.stringify({ v: 1, credit: data.story.credit, cover: plateUrl(PLATES.cover), cities });
+  return '/* 圣诞寻树 · 城市 → 路线选择数据。由 scripts/xmas/build-xmas-topics.js 生成,勿手改。\n'
+    + '   坐标:内地 GCJ-02(腾讯地图口径),香港 / 澳门 WGS-84;路线折线为 OSRM 步行线抽稀到 ~10 m。topicId 与 sql/draft_20261207_xmas_tree_hunt_31_topics.sql 一致。 */\n'
+    + 'module.exports = ' + body + '\n';
+}
+
+/* 图鉴 + 地图标记的补充:每棵树 [全名, 图片名(没有照片 = ''), 需购票, 小店, 现场一句(点树时的提示)] —— 原型 xmBook / xmMap / 点树 toast */
+function buildBook(data) {
+  const cities = {};
+  for (const c of data.trees.cities) {
+    if (!c.routes.length) continue;
+    const t = {};
+    for (const x of c.trees) t[x.id] = [x.name, x.img && x.img.file ? imgRel(x.img.file).slice(4).replace(/\.jpg$/, '') : '', x.free === false ? 1 : 0, x.kind === 'shop' ? 1 : 0, x.say || ''];
+    cities[c.id] = { bt: c.best_time || '', t };
+  }
+  return '/* 圣诞寻树 · 图鉴与地图标记补充数据:每棵树 [全名, 图片名, 需购票, 小店, 现场一句]。scripts/xmas/build-xmas-topics.js 生成,勿手改。\n'
+    + '   图片在 OSS upload/xfer-20261207/xmas/img/<名>.jpg。 */\n'
+    + 'module.exports = ' + JSON.stringify({ img: ossUrl('img/'), cities }) + '\n';
+}
+
+function buildEntry(data, routes) {
+  const trees = data.trees.cities.reduce((n, c) => n + c.trees.length, 0);
+  const ids = routes.map((b) => b.T);
+  return '/* 圣诞寻树入口卡(官方线路列表):' + routes.length + ' 个主题收成一张卡,任一上架才出现。scripts/xmas/build-xmas-topics.js 生成,勿手改。\n'
+    + '   页面本体在 subpackageJourney/pages/xmas(分包之间不能互相 require,这里只放 id 号段与一行字)。 */\n'
+    + 'const E = ' + JSON.stringify({ min: Math.min(...ids), max: Math.max(...ids), ids, line: data.trees.cities.length + ' 座城 · ' + trees + ' 棵圣诞树' /* 原型 homeExtras 的读数(座城 / 棵树);漫游红线 R2 不许这个分包对外写「路线」 */, cover: plateUrl(PLATES.cover), url: '/subpackageJourney/pages/xmas/index' }) + '\n'
+    + 'const SET = new Set(E.ids.map(String))\n'
+    + 'module.exports = { isXmasTopic: (id) => SET.has(String(id)), line: E.line, cover: E.cover, url: E.url, ids: E.ids }\n';
+}
+
+/* AU-03:首页票夹(pages/topic 分包)的季节票数据 —— 原型 xmasgame.js homeExtras。分包之间不能互相 require,所以单独一份;
+   票只在任一圣诞主题上架(出现在 /api/topic/list)时才该显示,判断用 isXmasTopic。票面由票夹页画。 */
+function buildTicket(data, routes) {
+  const ids = routes.map((b) => b.T), cs = data.trees.cities, c0 = cs[0], bg = (c0.bgs || [])[0];
+  const body = { ids, name: '圣诞寻树', no: 'No.000', lookName: '圣诞 · 限时', city: cs.length + ' 城',
+    routeLine: cs.length + ' 座城 · ' + routes.length + ' 条散步路线',
+    subtitle: '准备好了吗？在热闹的城市里，一起走进狄更斯的《圣诞颂歌》：吝啬的万斯、马利的鬼魂、三个圣诞幽灵。从一棵圣诞树走到另一棵，每到一处，故事往下讲一段。',
+    stats: [[cs.length, '座城'], [cs.reduce((n, c) => n + c.trees.length, 0), '棵树'], ['免费', '多数'], ['圣诞', '外观']],
+    live: '12 月限定 · 适合全家一起逛', goLabel: '去选城市', cover: bg ? ossUrl(imgRel(bg.file)) : plateUrl(PLATES.cover), url: '/subpackageJourney/pages/xmas/index' };
+  return '/* 圣诞寻树 · 首页票夹的季节票(原型 homeExtras)。scripts/xmas/build-xmas-topics.js 生成,勿手改。 */\n'
+    + 'const T = ' + JSON.stringify(body) + '\n'
+    + 'const SET = new Set(T.ids.map(String))\n'
+    + 'module.exports = Object.assign({ isXmasTopic: (id) => SET.has(String(id)) }, T)\n';
+}
+
+function buildPlayTopics(routes) {
+  const byId = {};
+  routes.forEach((b) => {
+    const badges = {};
+    b.nodes.forEach((n) => { if (n.badge) badges[n.id] = n.badge; });
+    byId[b.T] = { city: b.city.id, cityName: b.city.name, trees: b.city.trees.length, route: b.route.id, routeName: b.route.name, choice: b.nodes[b.nodes.length - 1].id, badges };
+  });
+  return '/* 圣诞寻树 ' + routes.length + ' 个主题 id(scripts/xmas/build-xmas-topics.js 生成,勿手改)。\n'
+    + '   look 线把 palette XMAS 接进 theme-look.js 之前,玩家页用它认出这些主题(xmas-play.js isXmas 的兜底)。 */\n'
+    + 'module.exports = ' + JSON.stringify({ min: ID_BASE, max: ID_LAST, card: plateUrl(PLATES.card), byId }) + '\n';
+}
+
+function buildCredits(data) {
+  const imgs = neededImages(data.trees);
+  const L = ['# 圣诞寻树 · 图片来源', '', '由 `scripts/xmas/build-xmas-topics.js` 生成。所有照片按各自许可使用；上架后在每一站的说明里写了作者与许可。', '',
+    '| 文件 | 内容 | 作者 | 许可 | 来源 |', '|---|---|---|---|---|'];
+  for (const im of imgs) {
+    const esc = (s) => String(s == null ? '' : s).replace(/\|/g, '\\|');
+    L.push('| ' + [im.file, esc(im.tree || (im.kind === 'plate' ? '《圣诞颂歌》插画' : '城市封面')), esc(im.author || '（未记录）'), esc(im.license || '（未记录）'), esc(im.src || '（未记录）')].join(' | ') + ' |');
+  }
+  L.push('');
+  return L.join('\n');
+}
+
+function buildManifest(data) {
+  let cur = {};
+  try { cur = JSON.parse(fs.readFileSync(OUT_MANIFEST, 'utf8')); } catch (e) { cur = {}; }
+  const out = Object.assign({ bucket: 'chengyin-oss', region: 'oss-cn-shanghai', base: OSS_BASE, files: {} }, cur);
+  const files = Object.assign({}, out.files || {});   // only this lane's images live here
+  Object.keys(files).forEach((k) => { if (k.indexOf('assets/xfer-20261207/xmas/') === 0) delete files[k]; });
+  for (const im of neededImages(data.trees)) files['assets/xfer-20261207/xmas/' + im.file] = OSS_PREFIX + im.file;
+  out.files = Object.keys(files).sort().reduce((o, k) => { o[k] = files[k]; return o; }, {});
+  return JSON.stringify(out, null, 2) + '\n';
+}
+
+/* ------------------------------------------------------------------ main */
+function build() {
+  const data = loadData();
+  const routes = [];
+  let k = 0;
+  for (const c of data.trees.cities) for (const r of c.routes) routes.push(buildRoute(data, c, r, k++));
+  return {
+    routes,
+    files: [
+      [OUT_SQL, buildSql(data, routes)],
+      [OUT_CLIENT, buildClient(data, routes)],
+      [OUT_BOOK, buildBook(data)],
+      [OUT_ENTRY, buildEntry(data, routes)],
+      [OUT_PLAY, buildPlayTopics(routes)],
+      [OUT_TICKET, buildTicket(data, routes)],
+      [OUT_CREDITS, buildCredits(data)],
+      [OUT_MANIFEST, buildManifest(data)],
+    ],
+  };
+}
+
+if (require.main === module) {
+  const argv = process.argv.slice(2);
+  const si = argv.indexOf('--source');
+  if (si >= 0) refreshFromSource(path.resolve(argv[si + 1]));
+  const { routes, files } = build();
+  const check = argv.includes('--check');
+  let stale = 0;
+  for (const [f, body] of files) {
+    const cur = fs.existsSync(f) ? fs.readFileSync(f, 'utf8') : null;
+    if (cur === body) continue;
+    if (check) { console.error('stale: ' + path.relative(ROOT, f)); stale++; continue; }
+    fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, body);
+    console.log('wrote ' + path.relative(ROOT, f) + ' (' + Math.round(body.length / 1024) + ' KB)');
+  }
+  console.log(routes.length + ' routes · ' + routes.reduce((a, b) => a + b.nodes.length, 0) + ' stops · ids ' + ID_BASE + '–' + ID_LAST);
+  if (stale) process.exit(1);
+}
+
+module.exports = { build, buildRoute, loadData, wgsToGcj, neededImages, ID_BASE, ID_STEP, ID_LAST, SEED_TAG, PRICE, TAG_FUTURE, TAG_PAST, OSS_BASE, OSS_PREFIX };

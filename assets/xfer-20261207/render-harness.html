@@ -1,0 +1,42 @@
+<!doctype html>
+<!-- 2026-12-07 xfer/games:把原型的 three.js 背包道具(items3d.js)与陪伴玩偶(pet3d.js)渲染成透明 PNG 静帧。
+     业主决定 2:客户端不跑 three.js / WebGL,只用预渲染图(OSS)。
+     重新生成:用 Chrome 打开本页(需联网取 three r128;原型源码按下面的 file:// 路径读),等页面标题变成 DONE,
+     window.OUT 是 {名字: dataURL};或跑同目录 render.js(Playwright)直接落盘。 -->
+<meta charset="utf-8">
+<title>xfer render</title>
+<style>body{margin:0;background:transparent}#pets>div{width:400px;height:320px;position:relative}</style>
+<div id="pets"></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+/* 原型 core.js 的最小依赖 */
+const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const vibrate = () => {};
+const RM = {matches: true};   /* 静帧:关掉游走 / 跳起,只留表情与挥手 */
+function h(tag, attrs, ...kids) { const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})) { if (v == null || v === false) continue; if (k === 'class') el.className = v; else if (k === 'text') el.textContent = v; else el.setAttribute(k, v === true ? '' : v); }
+  for (const c of kids.flat()) if (c != null && c !== false) el.append(c.nodeType ? c : document.createTextNode(String(c))); return el; }
+let charStage = () => null;   /* pet3d.js 会包一层 */
+</script>
+<script src="file:///Users/fanning/orca/projects/chein/web/src/world/items3d.js"></script>
+<script src="file:///Users/fanning/orca/projects/chein/web/src/world/pet3d.js"></script>
+<script>
+window.OUT = {};
+(async () => {
+  const T = THREE, ren = new T.WebGLRenderer({antialias: true, alpha: true, preserveDrawingBuffer: true});
+  ren.setPixelRatio(1); ren.setSize(512, 512); ren.outputEncoding = T.sRGBEncoding; ITEM3D_R = ren;
+  for (const id of ['cake', 'tea', 'charm', 'plaster', 'ticket']) OUT['items/' + id] = item3dPicture(id);
+  /* 玩偶:五套主题装扮 × 两个姿态(idle = 站着看前方;happy = 眯眼笑 + 挥手) */
+  const R0 = T.WebGLRenderer; T.WebGLRenderer = function (o) { return new R0(Object.assign({}, o, {preserveDrawingBuffer: true})); };
+  for (const kind of ['cat', 'postman', 'clock', 'grandpa', 'meter']) {
+    const hold = document.createElement('div'); document.getElementById('pets').append(hold);
+    const api = pet3D(kind); hold.append(api.el);
+    await sleep(1100); OUT['pet/' + kind + '-idle'] = hold.querySelector('canvas').toDataURL('image/png');
+    api.react('happy'); await sleep(650); OUT['pet/' + kind + '-happy'] = hold.querySelector('canvas').toDataURL('image/png');
+    hold.remove();
+  }
+  T.WebGLRenderer = R0;
+  document.title = 'DONE';
+})().catch(e => { document.title = 'ERR ' + e.message; });
+</script>

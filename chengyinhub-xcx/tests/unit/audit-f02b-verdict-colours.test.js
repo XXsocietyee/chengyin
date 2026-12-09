@@ -8,18 +8,23 @@ const path = require('node:path');
 
 const ROOT = path.join(__dirname, '../..');
 const RULES = [
-  ['pages/playkit/components/playkit-qa/index.wxss', ['.qa__opt.is-right', '.qa__opt.is-right::after', '.qa__pic.is-right .qa__pic-ring', '.qa__fb--ok', '.qa__fb--ok .qa__fb-h'], ['.qa__opt.is-wrong', '.qa__opt.is-wrong::after', '.qa__pic.is-wrong .qa__pic-ring']],
-  ['pages/playkit/components/playkit-pricepair/index.wxss', ['.pp__poster.is-right .pp__tile'], ['.pp__poster.is-wrong .pp__tile']],
+  // 2026-12-07 合入:问答文字行是 kitsA 的原型卡面(--gk-yes / --gk-no),不再读状态 token;图片圈仍是状态色
+  ['pages/playkit/components/playkit-qa/index.wxss', ['.qa__pic.is-right .qa__pic-ring'], ['.qa__pic.is-wrong .qa__pic-ring']],
+  // 2026-12-07 kitsB:原型 KIT.pricePair 对 = .pp__i.yes 绿圈,错 = .no 只变淡缩小、不着红
+  ['pages/playkit/components/playkit-pricepair/index.wxss', ['.pp__i.yes'], []],
+  // 2026-12-07 kitsB:原型 KIT.mixer 对 = .mx__t.yes 内圈绿,错 = .no 只变淡
+  ['pages/playkit/components/playkit-mixer/index.wxss', ['.mx__t.yes'], []],
   ['pages/playkit/components/playkit-journey-check/index.wxss', ['.jc__fill.is-ok', '.jc__dc.is-ok', '.jc__verdict--ok'], ['.jc__fill.is-no', '.jc__dc.is-no', '.jc__verdict--no']],
-  ['pages/playkit/components/playkit-photocheck/index.wxss', ['.pc__verdict--ok'], ['.pc__verdict--no']],
+  // 2026-12-08 kitsB: 原型 KIT.photoCheck 过了的那句(.gk-won__a「已打卡」)是外观墨色,绿只在点阵勾(cy-gk-mark)上;没过 / 没传上去仍恒为危险红
+  ['pages/playkit/components/playkit-photocheck/index.wxss', [], ['.pc__verdict--no']],
   ['pages/playkit/components/playkit-hangman/index.wxss', ['.hm__cell.is-ok', '.hm__fb'], ['.hm__in.is-wrong', '.hm__err']],
   ['pages/playkit/style/letter-pool.wxss', ['.lp__slot.is-ok'], ['.lp__slot.is-wrong']],
-  ['pages/playkit/components/playkit-match/index.wxss', ['.ma__anchor.is-right, .ma__line.is-right', '.ma__fb.is-ok'], ['.ma__fb.is-no']],
-  ['pages/playkit/components/playkit-sort/index.wxss', ['.so__row.is-right .so__no', '.so__fb.is-ok'], ['.so__fb.is-no']],
-  ['pages/playkit/components/playkit-classify/index.wxss', ['.cf__fb.is-ok'], ['.cf__fb.is-no']],
-  ['pages/playkit/components/playkit-accusation/index.wxss', [], ['.ac__end--bad .ac__vt', '.ac__err']],
-  ['pages/playkit/components/playkit-hidden/index.wxss', ['.hd__dot', '.hd__dot::after', '.hd__chip.is-found'], []],
-  ['pages/playkit/components/playkit-typein/index.wxss', ['.ti__done'], []],
+  // 2026-12-08 kitsA 原型对齐:排序 / 连线 / 分类的结果句是原型 .gres__t(对错都是墨色字),指认的大字和指错那行也是墨色;
+  // 绿 / 红只落在点阵 ✓ / ✗(gk-mark,写死 #34C759 / #FF3B30,不随外观变)和原型写死的红底上,所以这四个玩法不再断言文字色
+  ['pages/playkit/components/playkit-sort/index.wxss', ['.so__row.is-right .so__no'], []],
+  // 2026-12-07 kitsB:原型 KIT.hidden 命中是 .hd__ring.ok 绿圈,没有点 / 清单(业主「与 HTML 完全一致」)
+  ['pages/playkit/components/playkit-hidden/index.wxss', ['.hd__ring--ok'], []],
+  // 2026-12-08 kitsB: 原型 KIT.typeIn 判对走 gameApi.ok —— 绿色在点阵勾记号(gk-mark)上,那一句是墨色 .gres__t;绿字 .ti__done 撤掉
 ];
 
 function bodyOf(css, selector) {

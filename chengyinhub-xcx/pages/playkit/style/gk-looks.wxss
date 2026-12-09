@@ -1,0 +1,75 @@
+/* style/gk-looks.wxss —— 玩法卡逐外观 × 配色的卡面 token(2026-12-07 原型 web/src/world/gameskin.css 逐值搬运,kitsA 车道)。
+ * 原型把 --gk-card / --gk-tile / --gk-ink / --gk-mute / --gk-hi / --gk-on / --gk-yes / --gk-no 按 外观 × 配色 写死(对比度在原型注释里量过 ≥4.5:1);
+ * gameskin.wxss 只从 --lk-* 派生,星尘那张「透明玻璃」卡读成了实心灰卡。这里按台面根上的 gk-look--* / gk-pal--* 类(play-stage 从玩家页 lookClass 读来)覆盖回原型值。
+ * 没有外观(编辑页试玩 / 老主题)时这些类不出现,仍走 gameskin.wxss 的派生值。只由 cy-play-stage 引入,排在 gameskin.wxss 之后。
+ * 圆角:--gk-r 卡 / --gk-tr 行,原型 px × 750/390。 */
+/* 玩法卡字号 / 行圆角(原型 px × 750/390);台面 .gk-skin 上定义,玩法组件经 CSS 变量继承读 */
+.gk-skin {
+  --gk-fs-k: 24rpx; --gk-fs-t: 35rpx; --gk-fs-opt: 29rpx; --gk-fs-btn: 27rpx; --gk-fs-sub: 26rpx; --gk-fs-res: 28rpx; --gk-fs-res-q: 30rpx; --gk-fs-in: 31rpx; --gk-fs-row: 28rpx; --gk-fs-num: 29rpx; --gk-fs-hm: 50rpx; --gk-fs-key: 37rpx; --gk-fs-sh: 23rpx; /* ds-ok 原型字号 12.5/18/15/14/13.5/14.5/15.5/16/14.5/15/26/19/12px */
+  --gk-on: var(--lk-on-a, var(--lk-bg, #0B0B0F));                  /* ds-ok 高亮底上的字:先读外观「强调色上的字」,不读 --bg(内嵌预览里 --bg 可能是透明,选中行的字会消失) */
+  --gk-tr: 31rpx;                                                    /* ds-ok 原型 --gk-tr 16px(gk-looks.wxss 逐外观覆盖) */
+}
+.gk-look--paper { --gk-r: 10rpx; --gk-tr: 6rpx; } /* ds-ok 原型 --gk-r / --gk-tr */
+.gk-look--paper { --gk-t-font: "Kaiti SC", "STKaiti", "Songti SC", "Noto Serif SC", serif; --gk-pl-r: 12rpx; --gk-pl-bg: rgba(var(--gk-ink-rgb), .05); --gk-pl-sh: inset 0 0 0 1rpx rgba(var(--gk-ink-rgb), .25); } /* ds-ok 原型 games.css:813 纸本的玩法题目和故事流里的选项是楷体(同章名、正文),其余外观不设 = 跟随界面字体;--gk-pl-*:games.css:551 纸本的播放器是 6px 圆角、墨色 5% 底加一圈细线 */
+.gk-look--survival { --gk-r: 19rpx; --gk-tr: 12rpx; --gk-i-r: 50%; --gk-btn-r: 48rpx; } /* ds-ok 原型 --gk-r / --gk-tr;末世的选项圆圈仍是圆的(gameskin.css:160 只改成 16px、3px 环)、按钮仍是 25px 胶囊再切一个角(:159);故事流给内嵌的 --gk-i-r:0 / --gk-btn-r:0 在卡里改回来(games-r4 实拍:方框 + 直角按钮) */
+.gk-look--cyber { --gk-r: 27rpx; --gk-tr: 19rpx; } /* ds-ok 原型 --gk-r / --gk-tr */
+.gk-look--stardust { --gk-r: 50rpx; --gk-tr: 31rpx; } /* ds-ok 原型 --gk-r / --gk-tr */
+.gk-look--cyber.gk-pal--blue { --gk-card: #152641; --gk-tile: #1C3153; --gk-ink: #EEF2F6; --gk-ink-rgb: 238,242,246; --gk-mute: #C9D0D8; --gk-hi: #9FD0FF; --gk-on: #0B0B0F; --gk-yes: #1D5948; --gk-no: #522E3F; } /* ds-ok 原型 gameskin.css cyber·blue */
+.gk-look--cyber, .gk-look--cyber.gk-pal--default { --gk-card: #0D1C36; --gk-tile: #15294A; --gk-ink: #ECEBE4; --gk-ink-rgb: 236,235,228; --gk-mute: #BEBEBF; --gk-hi: #F3E600; --gk-on: #0B0B0F; --gk-yes: #185240; --gk-no: #4C2737; } /* ds-ok 原型 gameskin.css cyber·default */
+.gk-look--cyber.gk-pal--red { --gk-card: #1B274C; --gk-tile: #21325C; --gk-ink: #FFF1EC; --gk-ink-rgb: 255,241,236; --gk-mute: #E4D2D8; --gk-hi: #FF9E7A; --gk-on: #0B0B0F; --gk-yes: #215A50; --gk-no: #562F47; } /* ds-ok 原型 gameskin.css cyber·red */
+.gk-look--cyber.gk-pal--white { --gk-card: #142644; --gk-tile: #1B3155; --gk-ink: #FFFFFF; --gk-ink-rgb: 255,255,255; --gk-mute: #E1E6EC; --gk-hi: #FF3B4E; --gk-on: #0B0B0F; --gk-yes: #1C594A; --gk-no: #512E41; } /* ds-ok 原型 gameskin.css cyber·white */
+.gk-look--cyber.gk-pal--yellow { --gk-card: #1B2137; --gk-tile: #212D4A; --gk-ink: #FFEBDD; --gk-ink-rgb: 255,235,221; --gk-mute: #E9C8B6; --gk-hi: #FFB347; --gk-on: #0B0B0F; --gk-yes: #215641; --gk-no: #562A38; } /* ds-ok 原型 gameskin.css cyber·yellow */
+.gk-look--paper.gk-pal--blue { --gk-card: #BC9A70; --gk-tile: #B7956B; --gk-ink: #2A1E12; --gk-ink-rgb: 42,30,18; --gk-mute: #2A1E12; --gk-hi: #8E2A1E; --gk-on: #FFF8EC; --gk-yes: #92AA69; --gk-no: #CD8462; } /* ds-ok 原型 gameskin.css paper·blue */
+.gk-look--paper, .gk-look--paper.gk-pal--default { --gk-card: #EFE6CF; --gk-tile: #E2D5B6; --gk-ink: #2B241C; --gk-ink-rgb: 43,36,28; --gk-mute: #5A4E3E; --gk-hi: #A3301F; --gk-on: #FFF8EC; --gk-yes: #B6E0AB; --gk-no: #F3BCA8; } /* ds-ok 原型 gameskin.css paper·default */
+.gk-look--paper.gk-pal--red { --gk-card: #F6F0E2; --gk-tile: #EBE3D1; --gk-ink: #2A2420; --gk-ink-rgb: 42,36,32; --gk-mute: #5D524C; --gk-hi: #B02C24; --gk-on: #FFF8EC; --gk-yes: #BBE7B9; --gk-no: #F8C4B6; } /* ds-ok 原型 gameskin.css paper·red */
+.gk-look--paper.gk-pal--white { --gk-card: #F8F5EE; --gk-tile: #EDE7DC; --gk-ink: #1F1C18; --gk-ink-rgb: 31,28,24; --gk-mute: #5F5950; --gk-hi: #B0302A; --gk-on: #FFF8EC; --gk-yes: #BCEAC1; --gk-no: #FAC7BF; } /* ds-ok 原型 gameskin.css paper·white */
+.gk-look--paper.gk-pal--yellow { --gk-card: #EAD8B2; --gk-tile: #E0CDA6; --gk-ink: #2E2416; --gk-ink-rgb: 46,36,22; --gk-mute: #47381F; --gk-hi: #8A2B1C; --gk-on: #FFF8EC; --gk-yes: #B2D697; --gk-no: #EFB293; } /* ds-ok 原型 gameskin.css paper·yellow */
+.gk-look--stardust.gk-pal--blue { --gk-card: rgba(255,255,255,.045); --gk-tile: rgba(255,255,255,.09); --gk-ink: #F2F4EF; --gk-ink-rgb: 242,244,239; --gk-mute: #A6B4AB; --gk-hi: #FFFFFF; --gk-on: #0B0B0F; --gk-yes: rgba(48,209,88,.26); --gk-no: rgba(255,69,58,.26); --gk-pop: rgba(16,18,24,.9); } /* ds-ok 原型 gameskin.css stardust·blue */
+.gk-look--stardust, .gk-look--stardust.gk-pal--default { --gk-card: rgba(255,255,255,.045); --gk-tile: rgba(255,255,255,.09); --gk-ink: #F2F2F0; --gk-ink-rgb: 242,242,240; --gk-mute: #9AA0AA; --gk-hi: #FFFFFF; --gk-on: #0B0B0F; --gk-yes: rgba(48,209,88,.26); --gk-no: rgba(255,69,58,.26); --gk-pop: rgba(16,18,24,.9); } /* ds-ok 原型 gameskin.css stardust·default */
+.gk-look--stardust.gk-pal--red { --gk-card: rgba(255,255,255,.045); --gk-tile: rgba(255,255,255,.09); --gk-ink: #FFF4F5; --gk-ink-rgb: 255,244,245; --gk-mute: #E0AAB1; --gk-hi: #FFFFFF; --gk-on: #0B0B0F; --gk-yes: rgba(48,209,88,.26); --gk-no: rgba(255,69,58,.26); --gk-pop: rgba(16,18,24,.9); } /* ds-ok 原型 gameskin.css stardust·red */
+.gk-look--stardust.gk-pal--white { --gk-card: rgba(255,255,255,.5); --gk-tile: rgba(255,255,255,.72); --gk-ink: #111318; --gk-ink-rgb: 17,19,24; --gk-mute: #454B5A; --gk-hi: #111318; --gk-on: #FFFFFF; --gk-yes: rgba(48,209,88,.3); --gk-no: rgba(255,69,58,.26); --gk-pop: rgba(250,250,252,.94); } /* ds-ok 原型 gameskin.css stardust·white */
+.gk-look--stardust.gk-pal--yellow { --gk-card: rgba(255,255,255,.045); --gk-tile: rgba(255,255,255,.09); --gk-ink: #FFFBEF; --gk-ink-rgb: 255,251,239; --gk-mute: #DFCD9A; --gk-hi: #FFFFFF; --gk-on: #0B0B0F; --gk-yes: rgba(48,209,88,.26); --gk-no: rgba(255,69,58,.26); --gk-pop: rgba(16,18,24,.9); } /* ds-ok 原型 gameskin.css stardust·yellow */
+.gk-look--survival.gk-pal--blue { --gk-card: rgba(18,26,36,.5); --gk-tile: rgba(255,255,255,.12); --gk-ink: #EAF0E6; --gk-ink-rgb: 234,240,230; --gk-mute: #D1D9CD; --gk-hi: #FFB35C; --gk-on: #150C04; --gk-yes: #2A5E32; --gk-no: #5F3328; } /* ds-ok 原型 games.css:906 磨砂玻璃卡(盖过 gameskin.css 的橄榄实心卡) survival·blue */
+.gk-look--survival, .gk-look--survival.gk-pal--default { --gk-card: rgba(18,26,36,.5); --gk-tile: rgba(255,255,255,.12); --gk-ink: #E4E7E9; --gk-ink-rgb: 228,231,233; --gk-mute: #CACED2; --gk-hi: #FF8A3D; --gk-on: #150C04; --gk-yes: #295B32; --gk-no: #5E3028; } /* ds-ok 原型 games.css:906 磨砂玻璃卡(盖过 gameskin.css 的橄榄实心卡) survival·default */
+.gk-look--survival.gk-pal--red { --gk-card: rgba(18,26,36,.5); --gk-tile: rgba(255,255,255,.12); --gk-ink: #F3E3E0; --gk-ink-rgb: 243,227,224; --gk-mute: #EAD9D6; --gk-hi: #7FE6C4; --gk-on: #150C04; --gk-yes: #2D592F; --gk-no: #632D25; } /* ds-ok 原型 games.css:906 磨砂玻璃卡(盖过 gameskin.css 的橄榄实心卡) survival·red */
+.gk-look--survival.gk-pal--white { --gk-card: rgba(255,255,255,.55); --gk-tile: rgba(255,255,255,.6); --gk-ink: #14202B; --gk-ink-rgb: 20,32,43; --gk-mute: #2E3944; --gk-hi: #B4470F; --gk-on: #FFFFFF; --gk-yes: #AAD9AB; --gk-no: #E7B5A8; } /* ds-ok 原型 games.css:906 磨砂玻璃卡(盖过 gameskin.css 的橄榄实心卡) survival·white */
+.gk-look--survival.gk-pal--yellow { --gk-card: rgba(18,26,36,.5); --gk-tile: rgba(255,255,255,.12); --gk-ink: #FFF2DC; --gk-ink-rgb: 255,242,220; --gk-mute: #F0DFC3; --gk-hi: #8FD3FF; --gk-on: #150C04; --gk-yes: #335F2F; --gk-no: #693425; } /* ds-ok 原型 games.css:906 磨砂玻璃卡(盖过 gameskin.css 的橄榄实心卡) survival·yellow */
+.gk-look--stardust.gk-pal--xmas { --gk-card: rgba(255,255,255,.06); --gk-tile: rgba(255,255,255,.1); --gk-ink: #F4F6FC; --gk-ink-rgb: 244,246,252; --gk-mute: #AEB8D6; --gk-hi: #F0C878; --gk-on: #1A1206; --gk-yes: rgba(48,209,88,.26); --gk-no: rgba(255,69,58,.26); --gk-pop: rgba(12,20,48,.9); } /* ds-ok 原型 gameskin.css stardust·xmas */
+/* 逐外观的形状差异:玩法组件样式隔离、看不到台面上的类,所以走变量(gk-kit.wxss 读) */
+.gk-look--stardust { --gk-opt-sh: inset 0 2rpx 0 rgba(255, 255, 255, .08); --gk-sel-sh: 0 12rpx 42rpx rgba(255, 255, 255, .18); } /* ds-ok 原型星尘行顶高光 / 选中光晕 */
+.gk-look--stardust.gk-pal--white { --gk-sel-sh: 0 12rpx 35rpx rgba(17, 19, 24, .18); } /* ds-ok 原型星尘白 */
+.gk-look--paper { --gk-opt-sh: 0 2rpx 0 rgba(var(--gk-ink-rgb), .22); --gk-i-r: 4rpx; --gk-btn-r: 8rpx; --gk-i-sel-sh: inset 0 0 0 4rpx var(--gk-on); --gk-bin-r: 6rpx; } /* ds-ok 原型纸本选中勾 2px 细环;箱 / 行 3px */
+.gk-look--survival { --gk-k-case: uppercase; --gk-bd: blur(35rpx) saturate(1.3); --gk-clip: polygon(19rpx 0, 100% 0, 100% 100%, 0 100%, 0 19rpx);
+  --gk-i-s: 31rpx; --gk-i-bg: var(--gk-card); --gk-i-sh: inset 0 0 0 6rpx var(--gk-mute); --gk-i-sel-bg: var(--gk-hi); --gk-i-sel-sh: inset 0 0 0 6rpx var(--gk-on); } /* ds-ok 原型末世:卡后 18px 磨砂;选项 / 按钮 / 输入左上切角 10px(按钮仍是胶囊);圆圈 16px、3px 环 */
+.gk-look--cyber {
+  --gk-btn-r: 15rpx; /* ds-ok 原型城市按钮 8px */
+  --acc2: var(--lk-b, var(--gk-hi));
+  --gk-k-mark: ""; --gk-k-s: 19rpx; --gk-k-r: 4rpx; --gk-k-bg: var(--acc2);
+  --gk-i-s: 54rpx; --gk-i-r: 13rpx; --gk-i-bg: var(--acc2); --gk-i-sh: none;
+  --gk-i-fs: 27rpx; --gk-i-fg: #0B0B0F; --gk-i-mark: counter(gkop, upper-alpha); /* ds-ok 原型城市序号 28px 盒 / 7px 圆角 / 14px 字 / #0B0B0F */
+  --gk-i-sel-sh: none; --gk-i-sel-bg: var(--gk-on); --gk-i-sel-fg: var(--gk-hi);
+}
+
+/* ---------- 「互动」组玩法的内嵌卡(gk-kit.wxss 的 .gk)也读同一张卡面表(2026-12-08) ----------
+ * 那一组的卡由故事流挂钩变量 --gkb-* 画,原来只有一种卡(--lk-card + 固定投影)。这里按外观给出原型 .gk--inline 的逐外观材质 --gki-*:
+ * 星尘 = 透明玻璃 + 虹彩发丝边、无投影;纸本 = 纸色 + 两层暖影;末世 = 磨砂 + 警示斜纹 + 左上小角;城市 = 顶上一条高亮色。
+ * 变量挂在台面根的外观类上(台面只负责带这个类,不用知道内嵌与否);玩法自己内嵌时在 .gk 上加 .gk--inl 才去读(gk-kit.wxss,utils/gk-inline.js)。 */
+.gk-look--stardust, .gk-look--paper, .gk-look--survival, .gk-look--cyber { --gki-bg: var(--gk-card); --gki-r: var(--gk-r); }
+.gk-look--stardust { --gki-sh: none; --gki-bgi: radial-gradient(120% 60% at 0% 0%, rgba(255, 255, 255, .06), transparent 60%); --gki-edge: ""; } /* ds-ok 原型星尘玻璃高光 */
+.gk-look--stardust.gk-pal--white { --gki-edge-o: .8; --gki-edge-f: saturate(1.4) brightness(.8); }
+.gk-look--paper { --gki-sh: 0 2rpx 2rpx rgba(60, 40, 20, .18), 0 19rpx 54rpx rgba(60, 40, 20, .18); } /* ds-ok 原型纸本 */
+.gk-look--survival { --gki-r: 6rpx var(--gk-r) var(--gk-r) var(--gk-r); --gki-bd: var(--gk-bd); --gki-strip: "";
+  --gki-bgi: radial-gradient(60% 40% at 90% 100%, rgba(0, 0, 0, .18), transparent), radial-gradient(40% 30% at 8% 10%, rgba(255, 240, 200, .06), transparent); } /* ds-ok 原型末世 */
+.gk-look--cyber { --gki-bgi: linear-gradient(var(--gk-hi), var(--gk-hi)); --gki-bgs: 100% 8rpx; }
+/* 行 / 格的边(原型 gameskin.css:148 纸本、:181 白配色):九宫格等读 --gk-row-sh */
+.gk-look--paper { --gk-row-sh: 0 2rpx 0 rgba(var(--gk-ink-rgb), .22); }
+.gk-pal--white { --gk-row-sh: 0 0 0 2rpx rgba(var(--gk-ink-rgb), .1), 0 4rpx 12rpx rgba(var(--gk-ink-rgb), .06); }
+/* 翻卡的牌面逐外观(原型 gameskin.css / games.css .rd2__back / .rd2__front 渲染值;playkit-random 读 --gk-rd-*,星尘是它的缺省) */
+.gk-look--paper { --gk-rd-back: var(--gk-hi); --gk-rd-back-img: repeating-linear-gradient(45deg, rgba(255,255,255,.08) 0 12rpx, transparent 12rpx 23rpx); --gk-rd-back-ink: var(--gk-on); --gk-rd-back-sh: 0 27rpx 58rpx rgba(0,0,0,.25); --gk-rd-seal-w: 700; --gk-rd-seal-ls: .3em; --gk-rd-front: var(--gk-card); --gk-rd-front-sh: 0 27rpx 58rpx rgba(0,0,0,.25); } /* ds-ok 原型纸本牌面 */
+.gk-look--survival { --gk-rd-back: rgba(18,26,36,.55); --gk-rd-back-img: linear-gradient(160deg, rgba(255,255,255,.14), rgba(255,255,255,0) 45%); --gk-rd-back-ink: var(--gk-hi); --gk-rd-back-sh: inset 0 2rpx 0 rgba(255,255,255,.25), 0 35rpx 77rpx rgba(0,0,0,.4); --gk-rd-seal-w: 700; --gk-rd-seal-ls: .3em; --gk-rd-front: rgba(232,238,244,.88); --gk-rd-front-ink: #14202C; --gk-rd-front-sh: 0 27rpx 58rpx rgba(0,0,0,.25); --gk-rd-tag: #4A5866; } /* ds-ok 原型末世牌面 */
+.gk-look--cyber { --gk-rd-back: var(--gk-card); --gk-rd-back-img: linear-gradient(var(--gk-hi), var(--gk-hi)); --gk-rd-back-size: 100% 58rpx; --gk-rd-back-pos: 0 42rpx; --gk-rd-back-sh: 0 35rpx 77rpx rgba(0,0,0,.45); --gk-rd-seal-w: 700; --gk-rd-seal-ls: .35em; --gk-rd-seal-font: var(--cy-font-numeric); --gk-rd-front: #F3F1EA; --gk-rd-front-ink: #111; --gk-rd-front-img: linear-gradient(var(--gk-hi), var(--gk-hi)); --gk-rd-front-size: 100% 15rpx; --gk-rd-front-sh: 0 35rpx 77rpx rgba(0,0,0,.45); --gk-rd-tag: #555; } /* ds-ok 原型城市牌面 */
+.gk-look--survival, .gk-look--cyber { --gk-num-font: var(--cy-font-numeric); } /* 原型:这两个外观的数字用等宽 */
+/* 2026-12-08 kitsB(lead games-r1 · 四个外观逐个对):原型 gameskin.css 157 / 174 —— 末世的眉标和读数换等宽字、字距 .12em;城市的读数换等宽字。
+   等宽字族用页面外观给的 --lk-fm(look-tokens.wxss);挑战 / 决定类玩法各自的眉标(xx__k)和大读数读这几个变量。 */
+.gk-look--survival { --gk-k-font: var(--lk-fm, monospace); --gk-k-ls: .12em; --gk-num-font: var(--lk-fm, monospace); --gk-num-ls: .12em; }
+.gk-look--cyber { --gk-num-font: var(--lk-fm, monospace); }

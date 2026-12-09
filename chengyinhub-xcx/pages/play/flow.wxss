@@ -1,0 +1,83 @@
+/* xfer-20261207 FLOW 车道:罗盘针 / 到了 / 边走边听入口 / 地图「这一段 ⇄ 全程」/ 出发前读数。
+   只管排版与行为态,颜色一律读外观变量(--lk-*,LOOKS 车道管)或 --cy-* token;只动 transform / opacity,无 @keyframes。 */
+
+/* 罗盘针:指向下一站(没开朝向 = 正北朝上);到了 = 罗盘底换成主色,针收起 */
+.flow-needle{ position:absolute; left:0; top:0; right:0; bottom:0; display:flex; justify-content:center; transition:transform 300ms ease-out; }
+.flow-needle__tip{ margin-top:6rpx; width:0; height:0; border-style:solid; border-width:0 10rpx 22rpx; border-color:transparent transparent var(--lk-a, var(--cy-color-brand)); }
+.compass__dial.is-here{ background:var(--lk-a, var(--cy-color-brand)); }
+.compass__dial.is-here .compass__n, .compass__dial.is-here .compass__dot{ opacity:0; }
+.compass__dist.flow-here{ color:var(--lk-a, var(--cy-color-brand)); font-weight:700; }
+.play--reduced-motion .flow-needle{ transition:none; }
+
+/* 边走边听入口:屏底居中的胶囊;往下读收成 44px 圆钮(只缩放字,不动布局) */
+.flow-pill{ position:fixed; left:50%; bottom:calc(var(--cy-space-6) + env(safe-area-inset-bottom)); z-index:107; /* 压过 .chfull(106),低于 .story-map(108) */
+  min-width:88rpx; height:88rpx; padding:0 var(--cy-space-4); box-sizing:border-box; display:flex; align-items:center; justify-content:center; gap:var(--cy-space-2);
+  border-radius:var(--cy-radius-pill); background:var(--lk-pop, var(--cy-color-bg-elevated)); color:var(--lk-ink, var(--cy-color-text-primary));
+  transform:translateX(-50%); transition:transform 220ms ease-out, opacity 220ms ease-out; }
+.flow-pill__t{ font-size:var(--cy-type-button); font-weight:600; transition:opacity 160ms ease-out; }
+.flow-pill.is-min{ transform:translateX(-50%) scale(.86); }
+.flow-pill.is-min .flow-pill__t{ opacity:0; position:absolute; }
+/* proto-1208 有外观的主题:原型 games.css .walkpill —— 墨色实心胶囊(48px 高、字 700 15px、左边一个圆环点),离底 26px;
+   往下读时收成右下角一颗 48px 圆钮(圆心离右边 46px),往回滚或读到底再展开。原型收起时过渡的是 left / padding,这里改成只动 transform。 */
+.flow-pill--proto{ bottom:calc(50rpx + env(safe-area-inset-bottom)); height:92rpx; min-width:92rpx; padding:0 38rpx 0 31rpx; gap:17rpx; border-radius:46rpx; background:var(--lk-ink, #F2F2F0); color:var(--lk-bg, #0A0A0A); box-shadow:0 19rpx 58rpx rgba(0,0,0,.35); transition:transform .55s cubic-bezier(.3,1.25,.4,1), opacity .4s; } /* ds-ok 原型定值 */
+.flow-pill--proto .flow-pill__t{ font-size:29rpx; font-weight:700; line-height:1; } /* ds-ok 原型 15px */
+.flow-pill__i{ position:relative; flex:none; width:35rpx; height:35rpx; border-radius:50%; box-shadow:inset 0 0 0 5rpx currentColor; }
+.flow-pill__i::after{ content:""; position:absolute; left:11rpx; top:11rpx; right:11rpx; bottom:11rpx; border-radius:50%; background:currentColor; }
+.flow-pill--proto.is-min{ padding:0; transform:translateX(calc(50vw - 88rpx - 50%)); box-shadow:0 12rpx 35rpx rgba(0,0,0,.3); } /* ds-ok 原型 .walkpill.min */
+.play--reduced-motion .flow-pill, .play--reduced-motion .flow-pill__t{ transition:none; }
+
+/* 地图:这一段 ⇄ 全程 */
+.flow-legtoggle{ position:fixed; right:var(--cy-page-x); z-index:109; /* 压在 .story-map(108)上 */ min-width:88rpx; height:var(--cy-btn-h); padding:0 var(--cy-space-4); box-sizing:border-box;
+  display:flex; align-items:center; justify-content:center; border-radius:var(--cy-radius-pill);
+  background:var(--cy-color-overlay); color:var(--cy-color-action-primary-fg-on-dark); font-size:var(--cy-type-button); font-weight:600; }
+
+/* 出发前:路线读数 + 第一站 */
+.flow-brief{ margin-top:var(--cy-space-4); display:flex; gap:var(--cy-space-5); }
+.flow-brief__s{ display:flex; align-items:baseline; gap:var(--cy-space-1); }
+.flow-brief__v{ font-family:var(--cy-font-numeric); font-size:var(--cy-type-card-title); font-weight:700; color:var(--lk-ink, var(--cy-color-text-primary)); }
+.flow-brief__k{ font-size:var(--cy-type-caption); color:var(--lk-mute, var(--cy-color-text-secondary)); }
+.flow-first{ margin-top:var(--cy-space-4); display:flex; align-items:flex-start; gap:var(--cy-space-2); color:var(--lk-ink, var(--cy-color-text-primary)); }
+.flow-first__c{ flex:1; min-width:0; display:flex; flex-direction:column; gap:var(--cy-space-1); }
+.flow-first__t{ font-size:var(--cy-type-body); font-weight:700; }
+.flow-first__a{ font-size:var(--cy-type-caption); color:var(--lk-mute, var(--cy-color-text-secondary)); }
+
+/* 答对记号(原型 stopgames 每种外观一套):星尘 = 发光的星点,纸本 = 斜盖的印,末世 = 一滴雨,城市 = 一截亮线;圣诞随星尘。
+   变量穿过组件边界给 playkit-qa(pages/playkit/style/answer-skin.wxss 读)。 */
+.look--stardust{ --pk-ans-r:50%; --pk-ans-tf:scale(1.5); --pk-ans-glow:0 0 16rpx rgba(var(--lk-a-rgb), .9); }
+.look--paper{ --pk-ans-r:0; --pk-ans-tf:rotate(-12deg) scale(1.9); --pk-ans-glow:none; }
+.look--survival{ --pk-ans-r:50% 50% 50% 0; --pk-ans-tf:rotate(-45deg) scale(1.6); --pk-ans-glow:none; }
+.look--cyber{ --pk-ans-r:0; --pk-ans-tf:scaleX(3.4); --pk-ans-glow:0 0 12rpx rgba(var(--lk-a-rgb), .9); }
+/* proto-1208 theme:作者单选「答对记号」(look-answer--<款>)压过风格默认;值与上面四行同一套 */
+.play.look-answer--stardust{ --pk-ans-r:50%; --pk-ans-tf:scale(1.5); --pk-ans-glow:0 0 16rpx rgba(var(--lk-a-rgb), .9); }
+.play.look-answer--paper{ --pk-ans-r:0; --pk-ans-tf:rotate(-12deg) scale(1.9); --pk-ans-glow:none; }
+.play.look-answer--survival{ --pk-ans-r:50% 50% 50% 0; --pk-ans-tf:rotate(-45deg) scale(1.6); --pk-ans-glow:none; }
+.play.look-answer--cyber{ --pk-ans-r:0; --pk-ans-tf:scaleX(3.4); --pk-ans-glow:0 0 12rpx rgba(var(--lk-a-rgb), .9); }
+.play--reduced-motion{ --pk-ans-dur:0ms; }
+
+/* 玩法卡 token 挂在页面 .look--* 上,让不在 cy-play-stage 里的玩法(每日一签、物件卡、沉默点单)也能继承。
+   数值与 gk-looks.wxss 相同,原型 gameskin.css 逐外观 × 配色。台面 .gk-look--* 仍覆盖舞台内部。 */
+.look--paper { --gk-r: 10rpx; --gk-tr: 6rpx; --gk-i-r: 4rpx; --gk-btn-r: 8rpx; }
+.look--survival { --gk-r: 19rpx; --gk-tr: 12rpx; --gk-i-r: 0; --gk-btn-r: 0; }
+.look--cyber { --gk-r: 27rpx; --gk-tr: 19rpx; }
+.look--stardust { --gk-r: 50rpx; --gk-tr: 31rpx; }
+.look--cyber.look-palette--blue { --gk-card: #152641; --gk-tile: #1C3153; --gk-ink: #EEF2F6; --gk-ink-rgb: 238,242,246; --gk-mute: #C9D0D8; --gk-hi: #9FD0FF; --gk-on: #0B0B0F; --gk-yes: #1D5948; --gk-no: #522E3F; } /* ds-ok 原型 gameskin.css cyber·blue */
+.look--cyber, .look--cyber.look-palette--default { --gk-card: #0D1C36; --gk-tile: #15294A; --gk-ink: #ECEBE4; --gk-ink-rgb: 236,235,228; --gk-mute: #BEBEBF; --gk-hi: #F3E600; --gk-on: #0B0B0F; --gk-yes: #185240; --gk-no: #4C2737; } /* ds-ok 原型 gameskin.css cyber·default */
+.look--cyber.look-palette--red { --gk-card: #1B274C; --gk-tile: #21325C; --gk-ink: #FFF1EC; --gk-ink-rgb: 255,241,236; --gk-mute: #E4D2D8; --gk-hi: #FF9E7A; --gk-on: #0B0B0F; --gk-yes: #215A50; --gk-no: #562F47; } /* ds-ok 原型 gameskin.css cyber·red */
+.look--cyber.look-palette--white { --gk-card: #142644; --gk-tile: #1B3155; --gk-ink: #FFFFFF; --gk-ink-rgb: 255,255,255; --gk-mute: #E1E6EC; --gk-hi: #FF3B4E; --gk-on: #0B0B0F; --gk-yes: #1C594A; --gk-no: #512E41; } /* ds-ok 原型 gameskin.css cyber·white */
+.look--cyber.look-palette--yellow { --gk-card: #1B2137; --gk-tile: #212D4A; --gk-ink: #FFEBDD; --gk-ink-rgb: 255,235,221; --gk-mute: #E9C8B6; --gk-hi: #FFB347; --gk-on: #0B0B0F; --gk-yes: #215641; --gk-no: #562A38; } /* ds-ok 原型 gameskin.css cyber·yellow */
+.look--paper.look-palette--blue { --gk-card: #BC9A70; --gk-tile: #B7956B; --gk-ink: #2A1E12; --gk-ink-rgb: 42,30,18; --gk-mute: #2A1E12; --gk-hi: #8E2A1E; --gk-on: #FFF8EC; --gk-yes: #92AA69; --gk-no: #CD8462; } /* ds-ok 原型 gameskin.css paper·blue */
+.look--paper, .look--paper.look-palette--default { --gk-card: #EFE6CF; --gk-tile: #E2D5B6; --gk-ink: #2B241C; --gk-ink-rgb: 43,36,28; --gk-mute: #5A4E3E; --gk-hi: #A3301F; --gk-on: #FFF8EC; --gk-yes: #B6E0AB; --gk-no: #F3BCA8; } /* ds-ok 原型 gameskin.css paper·default */
+.look--paper.look-palette--red { --gk-card: #F6F0E2; --gk-tile: #EBE3D1; --gk-ink: #2A2420; --gk-ink-rgb: 42,36,32; --gk-mute: #5D524C; --gk-hi: #B02C24; --gk-on: #FFF8EC; --gk-yes: #BBE7B9; --gk-no: #F8C4B6; } /* ds-ok 原型 gameskin.css paper·red */
+.look--paper.look-palette--white { --gk-card: #F8F5EE; --gk-tile: #EDE7DC; --gk-ink: #1F1C18; --gk-ink-rgb: 31,28,24; --gk-mute: #5F5950; --gk-hi: #B0302A; --gk-on: #FFF8EC; --gk-yes: #BCEAC1; --gk-no: #FAC7BF; } /* ds-ok 原型 gameskin.css paper·white */
+.look--paper.look-palette--yellow { --gk-card: #EAD8B2; --gk-tile: #E0CDA6; --gk-ink: #2E2416; --gk-ink-rgb: 46,36,22; --gk-mute: #47381F; --gk-hi: #8A2B1C; --gk-on: #FFF8EC; --gk-yes: #B2D697; --gk-no: #EFB293; } /* ds-ok 原型 gameskin.css paper·yellow */
+.look--stardust.look-palette--blue { --gk-card: rgba(255,255,255,.045); --gk-tile: rgba(255,255,255,.09); --gk-ink: #F2F4EF; --gk-ink-rgb: 242,244,239; --gk-mute: #A6B4AB; --gk-hi: #FFFFFF; --gk-on: #0B0B0F; --gk-yes: rgba(48,209,88,.26); --gk-no: rgba(255,69,58,.26); --gk-pop: rgba(16,18,24,.9); } /* ds-ok 原型 gameskin.css stardust·blue */
+.look--stardust, .look--stardust.look-palette--default { --gk-card: rgba(255,255,255,.045); --gk-tile: rgba(255,255,255,.09); --gk-ink: #F2F2F0; --gk-ink-rgb: 242,242,240; --gk-mute: #9AA0AA; --gk-hi: #FFFFFF; --gk-on: #0B0B0F; --gk-yes: rgba(48,209,88,.26); --gk-no: rgba(255,69,58,.26); --gk-pop: rgba(16,18,24,.9); } /* ds-ok 原型 gameskin.css stardust·default */
+.look--stardust.look-palette--red { --gk-card: rgba(255,255,255,.045); --gk-tile: rgba(255,255,255,.09); --gk-ink: #FFF4F5; --gk-ink-rgb: 255,244,245; --gk-mute: #E0AAB1; --gk-hi: #FFFFFF; --gk-on: #0B0B0F; --gk-yes: rgba(48,209,88,.26); --gk-no: rgba(255,69,58,.26); --gk-pop: rgba(16,18,24,.9); } /* ds-ok 原型 gameskin.css stardust·red */
+.look--stardust.look-palette--white { --gk-card: rgba(255,255,255,.5); --gk-tile: rgba(255,255,255,.72); --gk-ink: #111318; --gk-ink-rgb: 17,19,24; --gk-mute: #454B5A; --gk-hi: #111318; --gk-on: #FFFFFF; --gk-yes: rgba(48,209,88,.3); --gk-no: rgba(255,69,58,.26); --gk-pop: rgba(250,250,252,.94); } /* ds-ok 原型 gameskin.css stardust·white */
+.look--stardust.look-palette--yellow { --gk-card: rgba(255,255,255,.045); --gk-tile: rgba(255,255,255,.09); --gk-ink: #FFFBEF; --gk-ink-rgb: 255,251,239; --gk-mute: #DFCD9A; --gk-hi: #FFFFFF; --gk-on: #0B0B0F; --gk-yes: rgba(48,209,88,.26); --gk-no: rgba(255,69,58,.26); --gk-pop: rgba(16,18,24,.9); } /* ds-ok 原型 gameskin.css stardust·yellow */
+.look--survival.look-palette--blue { --gk-card: #272D22; --gk-tile: #414333; --gk-ink: #EAF0E6; --gk-ink-rgb: 234,240,230; --gk-mute: #D1D9CD; --gk-hi: #FFB35C; --gk-on: #150C04; --gk-yes: #2A5E32; --gk-no: #5F3328; } /* ds-ok 原型 gameskin.css survival·blue */
+.look--survival, .look--survival.look-palette--default { --gk-card: #262821; --gk-tile: #403F32; --gk-ink: #E4E7E9; --gk-ink-rgb: 228,231,233; --gk-mute: #CACED2; --gk-hi: #FF8A3D; --gk-on: #150C04; --gk-yes: #295B32; --gk-no: #5E3028; } /* ds-ok 原型 gameskin.css survival·default */
+.look--survival.look-palette--red { --gk-card: #2C251D; --gk-tile: #453D2E; --gk-ink: #F3E3E0; --gk-ink-rgb: 243,227,224; --gk-mute: #EAD9D6; --gk-hi: #7FE6C4; --gk-on: #150C04; --gk-yes: #2D592F; --gk-no: #632D25; } /* ds-ok 原型 gameskin.css survival·red */
+.look--survival.look-palette--white { --gk-card: #DEDCCE; --gk-tile: #D1CCBA; --gk-ink: #14202B; --gk-ink-rgb: 20,32,43; --gk-mute: #2E3944; --gk-hi: #B4470F; --gk-on: #FFFFFF; --gk-yes: #AAD9AB; --gk-no: #E7B5A8; } /* ds-ok 原型 gameskin.css survival·white */
+.look--survival.look-palette--yellow { --gk-card: #342E1E; --gk-tile: #4C442F; --gk-ink: #FFF2DC; --gk-ink-rgb: 255,242,220; --gk-mute: #F0DFC3; --gk-hi: #8FD3FF; --gk-on: #150C04; --gk-yes: #335F2F; --gk-no: #693425; } /* ds-ok 原型 gameskin.css survival·yellow */
+.look--stardust.look-palette--xmas { --gk-card: rgba(255,255,255,.06); --gk-tile: rgba(255,255,255,.1); --gk-ink: #F4F6FC; --gk-ink-rgb: 244,246,252; --gk-mute: #AEB8D6; --gk-hi: #F0C878; --gk-on: #1A1206; --gk-yes: rgba(48,209,88,.26); --gk-no: rgba(255,69,58,.26); --gk-pop: rgba(12,20,48,.9); } /* ds-ok 原型 gameskin.css stardust·xmas */

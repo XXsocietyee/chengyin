@@ -1,0 +1,31 @@
+{
+ "note": "parity-20261207:HTML 原型(web/assets)用的主题封面 / 章节图。本地路径 → OSS key(bucket chengyin-oss,前缀 https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/)。上传后跑 sql/draft_20261207_parity_proto_images.sql。",
+ "files": {
+  "assets/xfer-20261207/proto/chapters/9913311.jpg": "upload/xfer-20261207/proto/chapters/9913311.jpg",
+  "assets/xfer-20261207/proto/chapters/9913312.jpg": "upload/xfer-20261207/proto/chapters/9913312.jpg",
+  "assets/xfer-20261207/proto/chapters/9913313.jpg": "upload/xfer-20261207/proto/chapters/9913313.jpg",
+  "assets/xfer-20261207/proto/chapters/9913314.jpg": "upload/xfer-20261207/proto/chapters/9913314.jpg",
+  "assets/xfer-20261207/proto/chapters/9913611.jpg": "upload/xfer-20261207/proto/chapters/9913611.jpg",
+  "assets/xfer-20261207/proto/chapters/9913612.jpg": "upload/xfer-20261207/proto/chapters/9913612.jpg",
+  "assets/xfer-20261207/proto/chapters/9913613.jpg": "upload/xfer-20261207/proto/chapters/9913613.jpg",
+  "assets/xfer-20261207/proto/chapters/9914011.jpg": "upload/xfer-20261207/proto/chapters/9914011.jpg",
+  "assets/xfer-20261207/proto/chapters/9914012.jpg": "upload/xfer-20261207/proto/chapters/9914012.jpg",
+  "assets/xfer-20261207/proto/chapters/9914013.jpg": "upload/xfer-20261207/proto/chapters/9914013.jpg",
+  "assets/xfer-20261207/proto/chapters/9914311.jpg": "upload/xfer-20261207/proto/chapters/9914311.jpg",
+  "assets/xfer-20261207/proto/chapters/9914312.jpg": "upload/xfer-20261207/proto/chapters/9914312.jpg",
+  "assets/xfer-20261207/proto/chapters/9914313.jpg": "upload/xfer-20261207/proto/chapters/9914313.jpg",
+  "assets/xfer-20261207/proto/chapters/9914611.jpg": "upload/xfer-20261207/proto/chapters/9914611.jpg",
+  "assets/xfer-20261207/proto/chapters/9914612.jpg": "upload/xfer-20261207/proto/chapters/9914612.jpg",
+  "assets/xfer-20261207/proto/chapters/9914613.jpg": "upload/xfer-20261207/proto/chapters/9914613.jpg",
+  "assets/xfer-20261207/proto/covers/9913301-card.jpg": "upload/xfer-20261207/proto/covers/9913301-card.jpg",
+  "assets/xfer-20261207/proto/covers/9913301.jpg": "upload/xfer-20261207/proto/covers/9913301.jpg",
+  "assets/xfer-20261207/proto/covers/9913601-card.jpg": "upload/xfer-20261207/proto/covers/9913601-card.jpg",
+  "assets/xfer-20261207/proto/covers/9913601.jpg": "upload/xfer-20261207/proto/covers/9913601.jpg",
+  "assets/xfer-20261207/proto/covers/9914001-card.jpg": "upload/xfer-20261207/proto/covers/9914001-card.jpg",
+  "assets/xfer-20261207/proto/covers/9914001.jpg": "upload/xfer-20261207/proto/covers/9914001.jpg",
+  "assets/xfer-20261207/proto/covers/9914301-card.jpg": "upload/xfer-20261207/proto/covers/9914301-card.jpg",
+  "assets/xfer-20261207/proto/covers/9914301.jpg": "upload/xfer-20261207/proto/covers/9914301.jpg",
+  "assets/xfer-20261207/proto/covers/9914601-card.jpg": "upload/xfer-20261207/proto/covers/9914601-card.jpg",
+  "assets/xfer-20261207/proto/covers/9914601.jpg": "upload/xfer-20261207/proto/covers/9914601.jpg"
+ }
+}

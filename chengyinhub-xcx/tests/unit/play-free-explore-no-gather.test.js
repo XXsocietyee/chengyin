@@ -43,7 +43,8 @@ test('P-13/C-12:自由探索进行中不显示带队条，结束时显示结果�
 
 test('P-28:游玩工具在页面层,自由探索卡包页有入口打开同一份菜单', () => {
   const chfullStart = wxml.indexOf('<view class="chfull')
-  const layer = wxml.indexOf('<view class="tools-layer" wx:if="{{sessionToolsOpen}}">')
+  // xfer-20261207 POP:业主「与 HTML 一模一样」—— 角菜单换成原型 openTools 底部卡 <tools-sheet>,行原样插在卡里,锚点跟着换
+  const layer = wxml.indexOf('<tools-sheet wx:if="{{sessionToolsOpen}}"')
   assert.ok(layer > chfullStart, '缺工具层')
   // 工具层不能再嵌在故事流 chfull 里(自由探索不渲染 chfull)
   const before = wxml.slice(chfullStart, layer)

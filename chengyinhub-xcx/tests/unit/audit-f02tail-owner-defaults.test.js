@@ -37,8 +37,11 @@ test('L02-059 index.wxml 不再手写「已过期，不能再解锁」与「已�
   assert.doesNotMatch(wxml, /已过期，不能再解锁/, '过期文案只在 fe-story-visit.js 一处')
   assert.doesNotMatch(wxml, />已解锁 <text/, '进度文案只在 fe-story-visit.js 一处')
   assert.match(wxml, /<view class="fx-unlock" wx:if="\{\{storyGate\}\}" aria-role="text">\{\{feText\.progressLead\}\}<text class="fx-unlock__n">\{\{storyUnlocked\}\}\{\{feText\.progressSep\}\}\{\{storyTotal\}\}<\/text>\{\{feText\.progressUnit\}\}<\/view>/)
-  assert.match(wxml, /\{\{storyExpired \? feText\.expired : '到访后解锁'\}\}/)
-  assert.match(wxml, /\(storyExpired \? '，' \+ feText\.expired : '，到访后解锁'\)/)
+  // proto/pop-1208:选章改成原型弹窗后,这两处文案由 play-stage-pops 的 chapterPickActs 写在按钮行尾,过期文案仍只取 feText.expired
+  const pops = read('pages/play/utils/play-stage-pops.js')
+  assert.match(pops, /this\.data\.storyExpired \? \(this\.data\.feText \|\| \{\}\)\.expired : ''/)
+  assert.match(pops, /st === 'visit' \? \(expiredText \|\| '到访后解锁'\)/)
+  assert.doesNotMatch(pops, /已过期/, '过期文案不在这里另抄一份')
   assert.match(wxml, /<text class="fx-tile__expired" wx:if="\{\{storyExpired\}\}">\{\{feText\.expired\}\}<\/text>/)
   assert.match(wxml, /<text class="fx-hero__expired" wx:if="\{\{hero\.node\.storyLocked\}\}">\{\{feText\.expired\}\}<\/text>/)
 })

@@ -6,9 +6,20 @@
 // 渲染交给 cy-modal(P 类弹层),editable 时在正文位放 cy-field 输入框。
 // 在 wx.showModal 之外多一个可选字段 validate(content) → '' | '错误文案':返回文案时确认键**不关面板**,
 // 文案原样贴在输入框下(CU-C-56/58/M-49:必填原因类弹窗原来只会「先关再报错」)。
+/* 栈顶页带主题外观(lookClass)时,普通确认框用原型弹窗材质;与主题 id 无关 */
+function pageLook() {
+  try {
+    const page = getCurrentPages().pop();
+    const look = String((page && page.data && page.data.lookClass) || '');
+    return /(^|\s)look--[a-z]/.test(look) ? look : '';
+  } catch (e) { return ''; }
+}
+
 Component({
   data: {
     show: false,
+    look: '',
+    acts: [],
     title: '',
     content: '',
     confirmText: '确定',
@@ -43,8 +54,13 @@ Component({
       // 已登记危险写:交给 cy-danger-confirm(后果清单 + 「此操作不可撤销」),回调形状不变
       if (opts.dangerKey && dc && dc.open(opts.dangerKey, opts.dangerParams || {})) return;
       // 未登记的 key 退回普通确认(dc.open 已打日志),别让用户点了没反应
+      const plain = !opts.editable && !opts.contact;
+      const look = plain ? pageLook() : '';
+      const showCancel = opts.showCancel !== false;
       this.setData({
         show: true,
+        look,
+        acts: look ? (showCancel ? [{ text: opts.cancelText || '取消', value: 0, ghost: true }] : []).concat([{ text: opts.confirmText || '确定', value: 1 }]) : [],
         title: String(opts.title == null ? '' : opts.title),
         content: String(opts.content == null ? '' : opts.content),
         confirmText: opts.confirmText || '确定',
@@ -90,6 +106,7 @@ Component({
       this._close({ confirm: true, cancel: false, content: this.data.inputValue });
     },
     onCancel() { this._close({ confirm: false, cancel: true, content: '' }); },
+    onPopAction(e) { if (e && e.detail && e.detail.value === 1) this.onConfirm(); else this.onCancel(); },
     _close(result) {
       this.setData({ show: false });
       this._settle(result);

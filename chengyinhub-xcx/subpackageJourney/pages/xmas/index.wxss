@@ -1,0 +1,25 @@
+/* 圣诞寻树 · 选城(原型 xmasgame.css「1 · cities」+ .xcs__film,1:1;px → rpx ×750/390)。只过渡 opacity / transform。 */
+@import "./xm-tokens.wxss";
+page { background: var(--xm-bg); }
+.xcs { position: relative; min-height: 100vh; background: var(--xm-bg); color: var(--xm-ink); overflow: hidden; }
+.xcs__film { position: fixed; left: 0; top: 0; right: 0; bottom: 0; z-index: 0; background: var(--xm-bg); pointer-events: none; overflow: hidden; }
+.xcs__film-img { position: absolute; left: -58rpx; top: -58rpx; width: calc(100% + 116rpx); height: calc(100% + 116rpx); filter: blur(6rpx) saturate(.75); }
+.xcs__film-sh { position: absolute; left: 0; top: 0; right: 0; bottom: 0; background: linear-gradient(180deg, var(--xm-film60), var(--xm-film86) 38%, var(--xm-film95)); }
+.xcs__body { position: relative; z-index: 1; padding-left: 31rpx; padding-right: 31rpx; padding-bottom: calc(77rpx + env(safe-area-inset-bottom)); box-sizing: border-box; }
+.xcs__lead { display: flex; flex-direction: column; gap: 12rpx; margin: 12rpx 8rpx 31rpx; color: var(--xm-ink); }
+.xcs__lead-b { font-size: var(--xm-f22); font-weight: 700; line-height: 1.2; }
+.xcs__lead-s { font-size: var(--xm-f13); font-weight: 500; line-height: 1.6; color: var(--xm-mute); }
+.xcs__grid { display: grid; grid-template-columns: 1fr 1fr; gap: 19rpx; }
+.xcs__c { position: relative; height: 288rpx; border-radius: var(--xm-r20); overflow: hidden; background: var(--xm-ctl); color: var(--xm-white);
+  opacity: 0; transform: translateY(35rpx) scale(.97); transition: opacity .5s, transform .7s cubic-bezier(.22, 1.18, .36, 1); transition-delay: calc(var(--i) * 40ms); }
+.xcs.in .xcs__c { opacity: 1; transform: none; }
+.xcs__img { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
+.xcs__sh { position: absolute; left: 0; top: 0; right: 0; bottom: 0; background: linear-gradient(var(--xm-sh0) 35%, var(--xm-sh82)); }
+.xcs__name { position: absolute; left: 27rpx; bottom: 58rpx; font-size: var(--xm-f20); font-weight: 700; line-height: 1; letter-spacing: .04em; }
+.xcs__n { position: absolute; left: 27rpx; bottom: 23rpx; font-size: var(--xm-f11); font-weight: 600; line-height: 1; color: var(--xm-w82); }
+.xcs__got { position: absolute; right: 19rpx; top: 19rpx; padding: 8rpx 15rpx; border-radius: var(--xm-r10); background: var(--xm-got); color: var(--xm-navy); font-size: var(--xm-f11); font-weight: 700; line-height: 1; }
+.xcs__credit { display: block; margin: 35rpx 12rpx 0; font-size: var(--xm-f11); font-weight: 500; line-height: 1.7; color: var(--xm-mute); }
+/* 照片没到:毛衣底(原型 .xcs__knit)。针脚从下边逐行露出来;减少动态效果直接全开。 */
+.xcs__knit { position: absolute; left: 0; top: 0; right: 0; bottom: 0; clip-path: inset(100% 0 0 0); transition: clip-path 1.1s steps(8, end); background: repeating-linear-gradient(90deg, var(--xm-red) 0 17rpx, var(--xm-ivory) 17rpx 23rpx) 0 31rpx / 100% 19rpx no-repeat, linear-gradient(var(--xm-knit), var(--xm-knit2)); }
+.xcs.in .xcs__knit { clip-path: inset(0 0 0 0); }
+.xcs.rm .xcs__knit { clip-path: none; transition: none; }

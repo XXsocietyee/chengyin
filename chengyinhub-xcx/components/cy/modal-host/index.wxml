@@ -1,4 +1,5 @@
-<cy-modal show="{{show}}" title="{{title}}" content="{{editable || contact ? '' : content}}" confirm-text="{{confirmText}}" cancel-text="{{cancelText}}"
+<proto-pop wx:if="{{look}}" show="{{show}}" look="{{look}}" title="{{title}}" body="{{content}}" acts="{{acts}}" closable="{{showCancel}}" modal="{{!maskClosable}}" bind:action="onPopAction" bind:close="onCancel" />
+<cy-modal wx:else show="{{show}}" title="{{title}}" content="{{editable || contact ? '' : content}}" confirm-text="{{confirmText}}" cancel-text="{{cancelText}}"
   show-cancel="{{showCancel}}" mask-closable="{{maskClosable}}" danger="{{danger}}" bind:confirm="onConfirm" bind:cancel="onCancel">
   <view wx:if="{{editable}}" class="mh__editable">
     <text wx:if="{{content}}" class="mh__content">{{content}}</text>

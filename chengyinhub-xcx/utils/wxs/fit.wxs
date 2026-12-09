@@ -1,0 +1,273 @@
+/* utils/wxs/fit.wxs —— 弹层高度跟内容走(业主 2026-12-05:「点弹窗里的页签,弹窗高度要跟着变」)
+ *
+ * 面板的布局高度一步到位(内容换了就是新高度),视觉上的差值用 transform 补:
+ *   · 「上沿组」(背景壳 + 抓手 / 标题 / 关闭 / 正文,data-fitrise 点名)整体下移 (盒高 − 当前可见高),弹簧把它放回 0;
+ *   · 底部按钮区不在上沿组里,全程不动;
+ *   · 变矮时先用行内 min-height 把盒子钉在旧高度(钉一次管到落定,不逐帧改),上沿组从 0 走到差值,
+ *     到位的同一帧撤掉钉子和位移 —— 面板自身的圆角裁切一直在原处,不需要第二个裁切层;
+ *   · 居中弹窗(data-fitmode="center")宿主再反向移一半,上下沿对称张合。
+ * 只写 transform / opacity / 一次性的 min-height;没有 height 过渡,也没有 @keyframes。
+ *
+ * 弹簧在视图层逐帧跑(刚度 260 / 阻尼 26 / 质量 1,过冲约 1.4%):位置和速度都在手里,
+ * 滑到一半再点别的页签就从当前位置、当前速度接着走,不回起点。
+ *
+ * 触发:宿主把 fitcmd / fitkey 变一下(arm / key)⇒ 记下当前高度,随后 WATCH 帧内每帧(绘制前)量一次,
+ * 高度一变就在同一帧起跑 —— 用户看不到「先跳到新高度」的那一帧。
+ *
+ * 减动效(data-rm)/ 退场中(data-off)/ 关闭本能力(data-fit=false)/ 正在拖拽:不跑,正在跑的立刻落定。
+ * 内容换场(paneCmd)同一根弹簧:新内容从方向一侧滑入并淡入;减动效只做 150ms 淡入。
+ *
+ * tests/unit/content-fit-wxs.test.js 在 Node 里直接驱动本文件(假视图层)。 */
+
+var STIFFNESS = 260;
+var DAMPING = 26;
+var WATCH = 36;        // 触发后盯多少帧(60fps ≈ 600ms):宿主晚一两帧才换内容也接得住
+var WATCH_AFTER = 8;   // 接住一次变化之后再盯多少帧
+var EPS = 0.5;         // px:差值小于它算到位 / 算没变
+var V_EPS = 6;         // px/s:速度小于它才算停
+var MAX_DT = 0.034;    // 丢帧时一步最多按 34ms 算,不让弹簧一步跨过终点
+var SUB_DT = 0.004;    // 积分子步长
+var PANE_DIST = 28;    // px:内容横向滑入的距离
+var PANE_FADE_MS = 150; // 减动效:只淡入
+
+function flag(v) { return v === true || v === 'true' || v === 1 || v === '1'; }
+function px(n) { return Math.round(n * 10) / 10; }
+function now() { return getDate().getTime(); }
+
+/* 半隐式欧拉,固定子步:返回 { x, v }。x 朝 to 收敛。 */
+function springStep(x, v, to, dt, k, c) {
+  var n = Math.ceil(dt / SUB_DT);
+  if (n < 1) n = 1;
+  var h = dt / n;
+  for (var i = 0; i < n; i++) {
+    var a = -k * (x - to) - c * v;
+    v += a * h;
+    x += v * h;
+  }
+  return { x: x, v: v };
+}
+
+function settled(x, v, to) {
+  return Math.abs(x - to) < EPS && Math.abs(v) < V_EPS;
+}
+
+/* 一帧的几何:nat 自然高、h 当前可见高、held 这次滑动已经钉住的盒高 ⇒ 盒高、是否要钉、上沿组位移、宿主位移(居中才有)。
+ * 盒高只升不降:钉一次管到落定,滑动途中不逐帧改布局(逐帧改 min-height 等于变相做 height 动画)。 */
+function frame(nat, h, center, held) {
+  var box = nat;
+  var top = Math.ceil(h - 0.01);
+  if (top > box) box = top;
+  if (held > box) box = held;
+  var off = box - h;
+  if (off < 0) off = 0;
+  return { box: box, pin: box > nat + 0.01, rise: px(off), host: center ? px(-off / 2) : 0 };
+}
+
+function heightOf(inst) {
+  if (inst && typeof inst.getBoundingClientRect === 'function') {
+    var r = inst.getBoundingClientRect();
+    if (r && r.height > 0) return r.height;
+  }
+  if (inst && typeof inst.getComputedStyle === 'function') {
+    var cs = inst.getComputedStyle(['height']);
+    var n = cs ? parseFloat(cs.height) : 0;
+    if (n > 0) return n;
+  }
+  return 0;
+}
+
+function dataOf(inst) {
+  return (inst && typeof inst.getDataset === 'function' && inst.getDataset()) || {};
+}
+
+/* 上沿组:data-fitrise 是逗号分隔的选择器名单(没渲染的那几项选不到,跳过)。
+ * 用名单而不是给每个节点加同一个类:模板里这些节点的 class 被多条契约逐字钉着,不动它们。 */
+function riseAll(ins, f, y) {
+  var names = ('' + (f.rise || '')).split(',');
+  var t = y === null ? '' : 'translate3d(0,' + y + 'px,0)';
+  for (var i = 0; i < names.length; i++) {
+    var one = names[i] ? ins.selectComponent(names[i]) : null;
+    if (one) one.setStyle({ transform: t });
+  }
+}
+
+function hostStyle(host, f, minH, y) {
+  // 底部弹层的宿主只写 min-height:它的行内 transform 归拖拽(gesture.wxs)管,这里不碰
+  if (f.center) host.setStyle({ 'min-height': minH, transform: y === null ? '' : 'translate3d(0,' + y + 'px,0)' });
+  else host.setStyle({ 'min-height': minH });
+}
+
+function begin(ins, f) {
+  if (f.run) return;
+  f.run = true;
+  var root = ins.selectComponent(f.root);
+  if (root) root.addClass(f.cls);
+}
+
+function finish(ins, host, f) {
+  if (f.run || f.pin) {
+    riseAll(ins, f, null);
+    if (host && (f.pin || f.center)) hostStyle(host, f, '', null);
+    var root = ins.selectComponent(f.root);
+    if (root) root.removeClass(f.cls);
+  }
+  f.run = false; f.pin = false; f.box = 0; f.h = f.to; f.v = 0;
+}
+
+function blocked(st, ds) {
+  return !flag(ds.fit) || flag(ds.rm) || flag(ds.off) || !!(st.sd && st.sd.on);
+}
+
+function tick(ins) {
+  var st = ins.getState();
+  var f = st.fit;
+  if (!f || !f.loop) return;
+  var host = ins.selectComponent(f.host);
+  if (!host) { f.loop = false; f.run = false; f.pin = false; f.box = 0; f.frames = 0; return; }   // 弹层已卸载
+  var ds = dataOf(host);
+  if (blocked(st, ds)) { finish(ins, host, f); f.loop = false; f.frames = 0; return; }
+
+  var t = now();
+  var dt = (t - f.t) / 1000;
+  f.t = t;
+  if (!(dt > 0.001)) dt = 0.001;
+  if (dt > MAX_DT) dt = MAX_DT;
+
+  // 盯内容:钉着的时候先撤钉再量自然高(同一帧内同步完成,不会画出来)
+  var watching = f.frames > 0;
+  if (watching) {
+    if (f.pin) hostStyle(host, f, '', f.hostY);
+    var nat = heightOf(host);
+    if (nat > 0) {
+      f.nat = nat;
+      if (Math.abs(nat - f.to) > EPS) {
+        f.to = nat; begin(ins, f);
+        // 盒子至少钉在「此刻看起来的高度」:变矮时裁切留在原处,由上沿组往下滑
+        var keep = Math.ceil(f.h - 0.01);
+        if (keep > f.box) f.box = keep;
+        // 接住了就只再盯几帧(连着落地的第二次变化);钉着时每盯一帧要撤钉重量一次,不值得盯满
+        if (f.frames > WATCH_AFTER) f.frames = WATCH_AFTER;
+      }
+    }
+    f.frames -= 1;
+  }
+
+  if (f.run) {
+    var s = springStep(f.h, f.v, f.to, dt, STIFFNESS, DAMPING);
+    f.h = s.x; f.v = s.v;
+    if (settled(f.h, f.v, f.to)) {
+      finish(ins, host, f);
+    } else {
+      var g = frame(f.nat, f.h, f.center, f.box);
+      // 钉子没变、又不用写宿主位移时不重复写(盯内容那几帧刚撤过钉,要补回去)
+      var repin = g.pin && (g.box !== f.box || !f.pin || watching);
+      f.pin = g.pin; f.box = g.pin ? g.box : 0; f.hostY = g.host;
+      if (f.center || repin) hostStyle(host, f, g.pin ? g.box + 'px' : '', g.host);
+      riseAll(ins, f, g.rise);
+    }
+  }
+
+  if (f.run || f.frames > 0) ins.requestAnimationFrame(function () { tick(ins); });
+  else f.loop = false;
+}
+
+/* 起盯。inst = 挂 change: 的宿主节点(面板 / 卡片),选择器都从它的 data-* 读。 */
+function watch(ins, inst) {
+  if (!inst) return;
+  var st = ins.getState();
+  var ds = dataOf(inst);
+  var f = st.fit;
+  if (!f) { f = { run: false, loop: false, pin: false, box: 0, frames: 0, h: 0, v: 0, to: 0, nat: 0, hostY: 0, t: 0 }; st.fit = f; }
+  f.host = ds.fithost; f.root = ds.fitroot; f.cls = ds.fitcls; f.rise = ds.fitrise; f.center = ds.fitmode === 'center';
+  if (blocked(st, ds)) return;
+  if (!f.run) {
+    var h = heightOf(inst);
+    if (!(h > 0)) return;
+    f.h = h; f.to = h; f.nat = h; f.v = 0;
+  }
+  f.frames = WATCH;
+  if (!f.loop) {
+    f.loop = true;
+    f.t = now();
+    ins.requestAnimationFrame(function () { tick(ins); });
+  }
+}
+
+/* change:fitcmd —— 逻辑层 contentWillChange() / contentDidChange() 每调一次加一 */
+function arm(nv, ov, ins, inst) {
+  if (!nv || nv === ov) return;
+  watch(ins, inst);
+}
+
+/* change:fitkey —— 宿主绑的 content-key 变了(首次挂载那一下不算) */
+function key(nv, ov, ins, inst) {
+  if (ov === undefined || ov === null || nv === ov) return;
+  watch(ins, inst);
+}
+
+/* ——— 内容换场(cy-pane) ——— cmd = '序号:方向'(方向 1 = 去后面的页签,新内容从右侧进;-1 相反;0 只淡入) */
+function paneTick(ins) {
+  var st = ins.getState();
+  var p = st.pane;
+  if (!p || !p.loop) return;
+  var el = ins.selectComponent('.pn');
+  if (!el) { p.loop = false; return; }
+  var t = now();
+  var dt = (t - p.t) / 1000;
+  p.t = t;
+  if (!(dt > 0.001)) dt = 0.001;
+  if (dt > MAX_DT) dt = MAX_DT;
+  var s = springStep(p.x, p.v, 0, dt, STIFFNESS, DAMPING);
+  p.x = s.x; p.v = s.v;
+  // 位置按 1 → 0 归一:小于千分之二(不足 0.1px)且速度很小才算停
+  if (Math.abs(p.x) < 0.002 && Math.abs(p.v) < 0.05) {
+    p.loop = false;
+    el.setStyle({ transform: '', opacity: '', transition: '' });
+    return;
+  }
+  var a = 1 - Math.abs(p.x);
+  if (a < 0) a = 0;
+  el.setStyle({ transform: 'translate3d(' + px(p.dir * p.dist * p.x) + 'px,0,0)', opacity: '' + (Math.round(a * 1000) / 1000), transition: 'none' });
+  ins.requestAnimationFrame(function () { paneTick(ins); });
+}
+
+function paneCmd(nv, ov, ins, inst) {
+  if (!nv || nv === ov || !inst) return;
+  var parts = ('' + nv).split(':');
+  var dir = parts[1] * 1 || 0;
+  var ds = dataOf(inst);
+  var st = ins.getState();
+  var p = st.pane;
+  if (!p) { p = { loop: false, x: 0, v: 0, dir: 0, dist: PANE_DIST, t: 0 }; st.pane = p; }
+  if (flag(ds.rm)) {
+    // 减动效:不位移,只淡入。先落到透明(无过渡),下一帧再放开
+    p.loop = false;
+    inst.setStyle({ transform: '', opacity: '0', transition: 'none' });
+    ins.requestAnimationFrame(function () {
+      ins.requestAnimationFrame(function () {
+        var el = ins.selectComponent('.pn');
+        if (el) el.setStyle({ transform: '', opacity: '1', transition: 'opacity ' + PANE_FADE_MS + 'ms linear' });
+      });
+    });
+    return;
+  }
+  p.dir = dir; p.dist = (ds.dist * 1) || PANE_DIST;
+  p.x = 1; p.v = 0;
+  inst.setStyle({ transform: 'translate3d(' + px(p.dir * p.dist) + 'px,0,0)', opacity: '0', transition: 'none' });
+  if (!p.loop) {
+    p.loop = true;
+    p.t = now();
+    ins.requestAnimationFrame(function () { paneTick(ins); });
+  }
+}
+
+module.exports = {
+  // 物理与几何(单测直接比对)
+  springStep: springStep,
+  settled: settled,
+  frame: frame,
+  // 视图层入口
+  arm: arm,
+  key: key,
+  paneCmd: paneCmd,
+};

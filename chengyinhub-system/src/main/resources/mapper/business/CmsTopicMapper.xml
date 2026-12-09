@@ -823,6 +823,14 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         select look_json from cms_topic where id = #{id}
     </select>
 
+    <select id="selectTicketFaceByIds" resultType="java.util.HashMap">
+        select topic.id as id, topic.look_json as lookJson,
+               (select count(*) from cms_topic_chapter chapter where chapter.topic_id = topic.id) as chapterCount
+          from cms_topic topic
+         where topic.id in
+        <foreach collection="ids" item="id" open="(" separator="," close=")">#{id}</foreach>
+    </select>
+
     <select id="selectCastConfigById" parameterType="Long" resultType="java.lang.String">
         select cast_config from cms_topic where id = #{id}
     </select>

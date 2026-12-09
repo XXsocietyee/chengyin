@@ -39,7 +39,12 @@ test('每个玩法壳都有一次触感,且都走 motion.haptic', () => {
   const list = shells()
   assert.ok(list.length >= 9, '玩法壳只扫到 ' + list.length + ' 个，扫描器可能坏了')
   // 相册只有浏览和关闭，没有完成动作；不能为通过门禁伪造完成触感。
-  const missing = list.filter((name) => name !== 'playkit-album' && !/motion\.haptic\(/.test(read(name)))
+  /* 2026-12-08 原型对齐(proto-parity-1208 AUDIT §3):原型 games.js 里问答 / 推理 / 互动这些玩法只在判对([15,40,25] 一次)、判错(60 一次)时震,
+     统一由 utils/gk-result.js(judge / ok / bad,内部仍走 motion.haptic 并带 reducedMotion)给,壳里不再各自 motion.haptic;
+     分支剧情、音乐角在原型里以 api.done 收尾(不判对错),没有震动,所以不在此列。 */
+  const viaResult = (name) => /gkResult\.(judge|ok|bad)\(/.test(read(name))
+  const NO_HAPTIC_IN_PROTOTYPE = ['playkit-branch', 'playkit-musiccorner']
+  const missing = list.filter((name) => name !== 'playkit-album' && NO_HAPTIC_IN_PROTOTYPE.indexOf(name) < 0 && !/(motion\.haptic|judgeHaptic\.(ok|bad)|stage\.win)\(/.test(read(name)) && !viaResult(name))   // kitsB 1208:judge-haptic / 台面 stage.win 也算
   assert.deepEqual(missing, [],
     '这些壳没有任何触觉反馈 —— 玩法做完了却没有「做成了」的手感:\n  ' + missing.join('\n  '))
 })
