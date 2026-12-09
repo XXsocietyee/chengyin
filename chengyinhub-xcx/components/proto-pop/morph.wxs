@@ -362,7 +362,39 @@ function dragEnd(e, owner) {
   }
 }
 
+/* 正文也能拖(原型:正文没滚过时卡面任意处可拖):先只记起点,往下拖过 6px 才接管;往上或已滚过就交还滚动 */
+function bodyScroll(e, owner) { owner.getState().sTop = (e.detail && e.detail.scrollTop) || 0; }
+function bodyStart(e, owner) {
+  var t = e.touches && e.touches[0];
+  var st = owner.getState();
+  st.bd = t && !((st.sTop || 0) > 0) ? { y0: t.clientY, on: false } : null;
+}
+function bodyMove(e, owner) {
+  var st = owner.getState();
+  var b = st.bd;
+  var t = e.touches && e.touches[0];
+  if (!b || !t) return;
+  if (!b.on) {
+    var raw = t.clientY - b.y0;
+    if (raw < 6 && raw > -6) return;
+    if (raw < 0 || (st.sTop || 0) > 0) { st.bd = null; return; }
+    b.on = true;
+    dragStart({ touches: [{ clientY: b.y0 }] }, owner);
+  }
+  return dragMove(e, owner);
+}
+function bodyEnd(e, owner) {
+  var st = owner.getState();
+  var b = st.bd;
+  st.bd = null;
+  if (b && b.on) dragEnd(e, owner);
+}
+
 module.exports = {
+  bodyScroll: bodyScroll,
+  bodyStart: bodyStart,
+  bodyMove: bodyMove,
+  bodyEnd: bodyEnd,
   popCmd: popCmd,
   sheetCmd: sheetCmd,
   sheetFit: sheetFit,
