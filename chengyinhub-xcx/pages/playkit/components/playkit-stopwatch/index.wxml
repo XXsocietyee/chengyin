@@ -2,6 +2,7 @@
      眉标 + 题目在上;底部 72px 读数(3 秒后模糊成 ?.??)、150px 圆钮「开始 / 停 / 再来一次」、一行目标说明。
      2026-12-08 kitsB:结果照原型 api.ok / api.bad —— 停准 = 绿勾 +「差 X 秒」+「继续」;没停准 = 红叉 +「差了 X 秒」(2.2s 淡出),圆钮变「再来一次」。
      还能错几次仍由 cy-play-stage 右上角那排点记账;次数用完(原型没有这一态)仍走台面失败屏。 -->
+<wxs module="press" src="../../utils/wxs/press.wxs" />
 <cy-play-stage id="cy-play-stage" show="{{show}}" back-label="退出" tries="{{tries}}" used="{{used}}" self-result="{{gres.ok === true}}"
                bind:back="onClose" bind:run="onRun" bind:verdict="onVerdict">
   <view class="sw-sc">
@@ -13,7 +14,7 @@
       <text class="swt__c">{{big}}</text>
       <text class="swt__b" aria-hidden="true">{{blur}}</text>
     </view>
-    <view class="sw__b" bindtap="onBtn" hover-class="sw__b--press" hover-stay-time="80"
+    <view class="sw__b" bindtap="onBtn" bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-rm="{{reducedMotion ? 1 : 0}}" data-sx=".893" data-sy=".864" hover-class="sw__b--press" hover-stay-time="80"
           aria-role="button" aria-label="{{phase === 'intro' ? '开始' : phase === 'over' ? '再来一次' : '停'}}">{{phase === 'intro' ? '开始' : phase === 'over' ? '再来一次' : '停'}}</view>
     <view class="sw__s">目标 {{targetText * 1}} 秒 · 3 秒后数字会藏起来</view>
     <view class="sw__s" wx:if="{{rewardNote}}">{{rewardNote}}</view>
@@ -22,7 +23,7 @@
       <!-- 原型 api.bad('差了 N 秒'):只这一句(业主 2026-12-09「照原型」,容差不再跟在后面) -->
       <view class="sw__res-t" wx:if="{{gres.t}}">{{gres.t}}</view>
       <view class="sw__go" wx:if="{{gres.ok}}" catchtap="onClose"
-            aria-role="button" aria-label="继续" hover-class="sw__go--press" hover-stay-time="80">继续</view>
+            aria-role="button" aria-label="继续" bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-rm="{{reducedMotion ? 1 : 0}}" data-big="1" hover-class="sw__go--press" hover-stay-time="80">继续</view>
     </view>
   </view>
   </view>
