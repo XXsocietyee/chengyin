@@ -38,3 +38,10 @@ test('我的状态「走过的站」总数:页面 total 缺时用站点数兜底
   const page = Object.assign({ data: { nodes: [{}, {}, {}], doneCount: 0, total: 0 } }, hud.methods(() => Promise.resolve({})))
   assert.equal(page._charProg().total, 3)
 })
+
+test('人物表 fixture 与原型 cast() 同源:向导 + 多视角人物(一猫三主四行),各带自己的头像字与一句话', () => {
+  const src = read('scripts/_shot_states.js')
+  assert.match(src, /白袜团长: \['猫', '在三条街各有一个主人的胖猫'\]/)
+  assert.match(src, /\['周', '周伯', '永嘉路 · 一楼窗台'\], \['林', '林眠', '嘉澜庭 · 拱廊下的画室'\], \['苏', '小苏', '步高里 · 牌楼边的小店'\]/)
+  assert.doesNotMatch(src, /这条线上的向导/)
+})

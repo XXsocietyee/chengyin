@@ -1,0 +1,62 @@
+// 按压水滴弹簧(MOTION-GAMES 1209,原型 web/src/world/spring.js LIQ_PRESS 逐值):
+//   按下 springTo(.93, .9, k 520, c 30)(宽过 200px 的 .975 × .96;data-sx / data-sy 可指定);
+//   松开 springTo(1, 1, k 300, c 11)。y 那根刚度 ×.82、阻尼 ×.9,所以松手时横竖不同步、晃成水滴形 ——
+//   单条 cubic-bezier 的 hover-class 做不到这一点,hover-class 仍留着当兜底(没有 WXS 时)。
+// 1/240s 子步、按真实时间走;只写 transform,不走 setData、不加 @keyframes。WXS 只认 ES5。
+// data-off = 1 禁用不挤;data-rm = 1 减少动态不挤;data-big = 1 通栏钮;data-tr 要保留的其它过渡(如 background .05s)。
+var DT = 1 / 240;
+
+function now() { return getDate().getTime(); }
+
+function tick(ins, owner) {
+  var s = ins.getState();
+  if (!s.live) return;
+  var t = now();
+  var n = Math.max(1, Math.min(24, Math.round((t - s.last) / 1000 / DT)));
+  s.last = t;
+  var i, ax, ay;
+  for (i = 0; i < n; i++) {
+    ax = -s.k * (s.x - s.tx) - s.c * s.vx;
+    ay = -s.k * 0.82 * (s.y - s.ty) - s.c * 0.9 * s.vy;
+    s.vx += ax * DT; s.vy += ay * DT;
+    s.x += s.vx * DT; s.y += s.vy * DT;
+  }
+  if (Math.abs(s.x - s.tx) + Math.abs(s.y - s.ty) + Math.abs(s.vx) + Math.abs(s.vy) < 0.0015) {
+    s.live = false;
+    s.x = s.tx; s.y = s.ty; s.vx = 0; s.vy = 0;
+    ins.setStyle({ transform: s.tx == 1 && s.ty == 1 ? 'none' : 'scale(' + s.tx + ',' + s.ty + ')', transition: s.tr });
+    return;
+  }
+  ins.setStyle({ transform: 'scale(' + s.x.toFixed(4) + ',' + s.y.toFixed(4) + ')', transition: s.tr });
+  owner.requestAnimationFrame(function () { tick(ins, owner); });
+}
+
+function springTo(ins, owner, tx, ty, k, c, tr) {
+  var s = ins.getState();
+  if (!s.init) { s.init = true; s.x = 1; s.y = 1; s.vx = 0; s.vy = 0; }
+  s.tx = tx; s.ty = ty; s.k = k; s.c = c; s.tr = tr || 'none';
+  if (!s.live) { s.live = true; s.last = now(); owner.requestAnimationFrame(function () { tick(ins, owner); }); }
+}
+
+/** bindtouchstart */
+function down(e, owner) {
+  var ins = e.instance;
+  if (!ins) return;
+  var ds = ins.getDataset();
+  if (ds.off == 1 || ds.rm == 1) return;
+  var big = ds.big == 1;
+  var dx = ds.sx * 1, dy = ds.sy * 1;
+  var sx = dx > 0 ? dx : (big ? 0.975 : 0.93);
+  var sy = dy > 0 ? dy : (big ? 0.96 : 0.9);
+  springTo(ins, owner, sx, sy, 520, 30, ds.tr);
+}
+
+/** bindtouchend / bindtouchcancel */
+function up(e, owner) {
+  var ins = e.instance;
+  if (!ins) return;
+  var s = ins.getState();
+  if (s.init && s.tx != 1) springTo(ins, owner, 1, 1, 300, 11, s.tr);
+}
+
+module.exports = { down: down, up: up };
