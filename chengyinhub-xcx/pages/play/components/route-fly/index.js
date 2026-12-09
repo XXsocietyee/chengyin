@@ -49,7 +49,7 @@ Component({
       let n = 0;
       this._wd = setInterval(() => {
         n++; this._try();
-        if (n === 15 && !this.data.blackOff) this.setData({ blackOff: true });
+        if (n === 15) this.setData({ blackOff: true });
         if (n < 50) return;
         clearInterval(this._wd);
         if (!this._leg && !this.data.cardOn) this.setData({ blackOff: true, cardOn: true, vars: '' });
@@ -58,10 +58,10 @@ Component({
     detached() { this._stop(); clearInterval(this._wd); },
   },
   methods: {
-    /** 没建好就建;布局先过一遍 JSON(别的运行环境递来的数组也变成本地数组),出错记在 _err 留给探针,下一拍再试 */
+    /** 没建好就建;布局先过一遍 JSON(别的运行环境递来的数组也变成本地数组),出错记在 _err 留给探针(开发者工具里 selectComponent('#routeFly')._err),下一拍再试 */
     _try() {
       const L = this.data.layout;
-      if (!this.data.ready && L && L.path) try { this._build(JSON.parse(JSON.stringify(L))); } catch (e) { this._err = e; console.error('[route-fly]', e); }
+      if (!this.data.ready && L && L.path) try { this._build(JSON.parse(JSON.stringify(L))); } catch (e) { this._err = e; }
     },
     _build(L) {
       this._L = L;
