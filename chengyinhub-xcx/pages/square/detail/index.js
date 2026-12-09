@@ -563,7 +563,7 @@ Page({
           this._favoriteBurstTimer = setTimeout(() => {
             this._favoriteBurstTimer = null;
             if (!this._unloaded) this.setData({ favoriteBurst: false });
-          }, 300);
+          }, 480); // 弹跳档 cy-like-pop 450ms 播完再摘(2026-12-05 与点赞统一时长)
         }
       },
       fail: () => toast('网络错误，请重试'),

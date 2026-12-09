@@ -1,4 +1,7 @@
 @import '../../style/merchant-light-scope.wxss';
+/* cy-press-release: 松手回弹,见 press-release-coverage-contract */
+.ugc-report.ugc-report--block:not(.cy-pressed),
+.xb-share:not(.cy-pressed) { transition: var(--cy-tr-release); }
 
 /* ============================================================
  * 玩法详情 · Xbox Game Pass 游戏页还原 (Mobbin Xbox iOS Apr 2025)
@@ -211,6 +214,7 @@ page {
   --cy-bg-glass: var(--xb-share-bg);
   --cy-text-title: var(--xb-text);
   --cy-comp-btn-radius: var(--cy-radius-pill);
+  --cy-comp-btn-press-transform: var(--cy-comp-pill-btn-press);
 }
 
 /* V-11 R2(2026-10-29 业主「改回圆形」):⚠️ 必须两级选择器 —— 微信内置

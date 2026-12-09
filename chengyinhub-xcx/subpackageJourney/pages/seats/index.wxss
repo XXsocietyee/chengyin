@@ -1,4 +1,7 @@
 @import '../../style/journey.wxss';
+/* cy-press-release: 松手回弹,见 press-release-coverage-contract */
+.jn-row__v.jn-danger-text:not(.cy-pressed),
+.lb-seat.is-:not(.cy-pressed) { transition: var(--cy-tr-release); }
 
 /* r2-store 开局大厅:深色玩家域,颜色全走 --cy-* 令牌;不新增 keyframes(motion-property-ratchet 只减不增) */
 .lb-head { display: flex; align-items: center; gap: var(--cy-space-4); margin: 0 38rpx var(--cy-space-4); }

@@ -42,7 +42,7 @@ function routeText(value) {
 // 俱乐部承接申请(coop_club_apply)在收发件箱里的整形,见 utils/coop-invite-view.js
 const { isApplyList, decorateApplies, badgeOf, INVITE_BADGE } = require('../../../utils/coop-invite-view.js');
 // 官方邀约(平台→商家):原来只在合作中心「邀约我的」tab 处理,该 tab 按稿 234:276 删除后收进「收到的」
-const officialChannel = require('../../../utils/merchant-official-channel.js');
+const officialChannel = require('../shared/utils/merchant-official-channel.js');
 function decorateOfficial(rows) {
   return rows.filter(function (it) { return it && it.inviteId != null && it.title; }).map(function (it) {
     const d = officialChannel.decorateInvite(it);

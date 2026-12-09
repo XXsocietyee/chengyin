@@ -1,3 +1,7 @@
+/* cy-press-release: 松手回弹,见 press-release-coverage-contract */
+.ctd-footbar__cta:not(.cy-pressed),
+.ctd-opstime__edit:not(.cy-pressed),
+.ctd-qa__btn:not(.cy-pressed) { transition: var(--cy-tr-release); }
 /* 俱乐部 · 活动详情(Figma H1–H6,393px 画板 · 本仓换算 1px = 2rpx,见 --cy-space-4 = 32rpx = 16px)
  *
  * 本页的尺寸全部从 Figma 实测。设计里有几个值落在全局 type/radius 阶之外(19px/15px/13px/12.5px/

@@ -1,4 +1,6 @@
 @import '/style/merchant-light.wxss';
+/* cy-press-release: 松手回弹,见 press-release-coverage-contract */
+.dw-mask:not(.cy-pressed) { transition: var(--cy-tr-release); }
 
 /* 项目长面板与客户半屏共用标题、关闭、字号与安全区。 */
 /* 2026-09-27：按内容撑高的浮动底部卡片，安全区留在卡片内。 */

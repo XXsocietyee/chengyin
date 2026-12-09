@@ -1,3 +1,7 @@
+/* cy-press-release: 松手回弹,见 press-release-coverage-contract */
+.node-card__row:not(.cy-pressed),
+.node-sheet__close:not(.cy-pressed),
+.node-sheet__done:not(.cy-pressed) { transition: var(--cy-tr-release); }
 .sk { display: flex; flex-direction: column; }
 .sk__state { padding: 8rpx 0; }
 .sk__note { display: block; padding: 0 32rpx 24rpx; font-size: var(--cy-type-label); color: var(--cy-color-text-secondary); }

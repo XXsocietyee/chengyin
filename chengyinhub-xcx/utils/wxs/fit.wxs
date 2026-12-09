@@ -115,7 +115,21 @@ function finish(ins, host, f) {
 }
 
 function blocked(st, ds) {
-  return !flag(ds.fit) || flag(ds.rm) || flag(ds.off) || !!(st.sd && st.sd.on);
+  return !flag(ds.fit) || flag(ds.rm) || flag(ds.off) || !!(st.sd && st.sd.on) || pgBusy(st);
+}
+
+/* 分页正在跟手 / 在弹 / 等逻辑层确认换页:上沿组归分页管,高度弹簧不起跑 */
+function pgBusy(st) {
+  var pg = st.pg;
+  return !!(pg && (pg.on || pg.run || pg.pending >= 0 || pg.nb >= 0)) || !!(st.gw && st.gw.busy);   // gw:长成整页(gesture.wxs)
+}
+
+/* 高度状态:按宿主 data-* 取选择器。watch() 与分页共用 */
+function fitState(st, ds) {
+  var f = st.fit;
+  if (!f) { f = { run: false, loop: false, pin: false, box: 0, frames: 0, h: 0, v: 0, to: 0, nat: 0, hostY: 0, t: 0 }; st.fit = f; }
+  f.host = ds.fithost; f.root = ds.fitroot; f.cls = ds.fitcls; f.rise = ds.fitrise; f.center = ds.fitmode === 'center';
+  return f;
 }
 
 function tick(ins) {
@@ -176,9 +190,7 @@ function watch(ins, inst) {
   if (!inst) return;
   var st = ins.getState();
   var ds = dataOf(inst);
-  var f = st.fit;
-  if (!f) { f = { run: false, loop: false, pin: false, box: 0, frames: 0, h: 0, v: 0, to: 0, nat: 0, hostY: 0, t: 0 }; st.fit = f; }
-  f.host = ds.fithost; f.root = ds.fitroot; f.cls = ds.fitcls; f.rise = ds.fitrise; f.center = ds.fitmode === 'center';
+  var f = fitState(st, ds);
   if (blocked(st, ds)) return;
   if (!f.run) {
     var h = heightOf(inst);
@@ -261,6 +273,357 @@ function paneCmd(nv, ov, ins, inst) {
   }
 }
 
+
+/* ——— 分页(cy-sheet pages>1,业主 2026-12-05 第二条:「带切换的弹窗都长这样」,参照 Kavsoft resizable sheets) ———
+ * 页面在卡片里横向切换:手指拖动时当前页与相邻页 1:1 跟手,卡片高度同时按进度插值 ——
+ * 拖到一半,卡片就在两页高度的正中间;松手按手指速度起弹簧,没过闸就连页带高度一起弹回。
+ *
+ * 几何只量一次(起手 / 点页签起跑那一刻,每页一次):两页的自然高 hA / hB、面板此刻的高 H0。
+ * 然后给分页容器钉一次 min-height = 两页较高者 —— 整个手势期间面板的布局高度不再变;
+ * 看起来的高度 h = H0 + (HB − H0)·p 只写成上沿组的 translate(与上面「高度跟内容走」同一组节点、同一层背景壳),
+ * 底部按钮区不在上沿组里,全程不动。没有 height 过渡,没有关键帧,每帧只写 transform。
+ *
+ * 落定:切过去了 ⇒ 回调逻辑层 _onPageSettled,逻辑层把 _pageOn 换成新页(新页成为占位页、旧页变绝对定位),
+ *       pgon 变化在同一次渲染里撤掉钉子与全部行内位移;再把「看起来的高度」交给上面的高度弹簧,
+ *       估算与实测有差(面板封顶滚动等)时由它接着滑过去,不跳。
+ *       弹回原页 ⇒ 布局本来就没变,直接撤。
+ * 页签 / 按钮:宿主改 page ⇒ pgto 用同一根弹簧从 0 走到 1(隔页直接把目标页放在旁边)。
+ * 减动效:不滑、不跟手;过闸或点页签直接换页,新页 150ms 淡入,卡片一步到新高度。
+ * 弹簧:standard 档(k400 / c30,对应 --cy-spring);高度弹簧仍是 soft 档(k260 / c26)。data-k / data-c 可覆盖(单测用)。 */
+var PG_K = 400;
+var PG_C = 30;
+var PG_SLOP = 6;        // px:分清横竖之前的死区
+var PG_FLING = 0.5;     // px/ms:甩动速度过闸(与拖拽关闭同一档)
+var PG_RATIO = 0.5;     // 位移过半才换页(翻页惯例;拖拽关闭是 30%)
+var PG_RUBBER = 0.25;   // 首页往右 / 末页往左:25% 阻尼并弹回(与抓手往上拽同一档)
+
+function pgState(st) {
+  var pg = st.pg;
+  if (!pg) {
+    pg = { cur: 0, n: 0, on: false, x: 0, v: 0, to: 0, nb: -1, sg: 0, W: 0, H0: 0, HB: 0, box: 0, run: false, tok: 0,
+           link: false, pending: -1, queue: -1, t: 0, k: PG_K, c: PG_C, rm: false, d: null, pager: null };
+    st.pg = pg;
+  }
+  return pg;
+}
+
+function pgCfg(pg, inst) {
+  var ds = dataOf(inst);
+  if (inst) pg.pager = inst;
+  pg.n = (ds.n * 1) || 0;
+  pg.rm = flag(ds.rm);
+  pg.off = flag(ds.off);
+  pg.k = (ds.k * 1) || PG_K;
+  pg.c = (ds.c * 1) || PG_C;
+  return ds;
+}
+
+function pgPage(ins, i) { return i >= 0 ? ins.selectComponent('.sh__page-' + i) : null; }
+function pgPanel(ins) { return ins.selectComponent('.sh__panel'); }
+
+function widthOf(inst) {
+  if (inst && typeof inst.getBoundingClientRect === 'function') {
+    var r = inst.getBoundingClientRect();
+    if (r && r.width > 0) return r.width;
+  }
+  return 375;
+}
+
+/* 起一段切换:目标页放到当前页旁边(sg = 1 在右 / -1 在左),量高、钉一次、背景壳接手 */
+function pgSetup(ins, st, pg, nb) {
+  var panel = pgPanel(ins);
+  var pds = dataOf(panel);
+  var f = fitState(st, pds);
+  // 高度弹簧正在跑(上一次换内容还没落定):就地落定,上沿组交给分页
+  if (f.loop || f.run || f.pin) { f.loop = false; f.frames = 0; finish(ins, panel, f); }
+  pg.nb = nb;
+  pg.sg = nb > pg.cur ? 1 : -1;
+  pg.W = widthOf(pg.pager);
+  var a = pgPage(ins, pg.cur);
+  var b = pgPage(ins, nb);
+  if (b) b.setStyle({ visibility: 'visible', transform: 'translate3d(' + px(pg.sg * pg.W) + 'px,0,0)', opacity: '', transition: 'none' });
+  pg.link = !!panel && flag(pds.fit) && !flag(pds.off);
+  if (!pg.link) return;
+  var hA = heightOf(a);
+  var hB = heightOf(b);
+  pg.H0 = heightOf(panel);
+  pg.pager.setStyle({ 'min-height': Math.max(hA, hB) + 'px' });
+  pg.box = heightOf(panel);
+  var HB = pg.H0 + (hB - hA);
+  if (HB > pg.box) HB = pg.box;            // 面板已封顶:新页再高也只到盒高
+  pg.HB = HB > 0 ? HB : pg.H0;
+  begin(ins, f);
+}
+
+/* 换邻居(拖过 0 点换方向):旧邻居收回去,撤钉,再按新方向起一次 */
+function pgDrop(ins, st, pg) {
+  if (pg.nb < 0) return;
+  var b = pgPage(ins, pg.nb);
+  if (b) b.setStyle({ visibility: '', transform: '', opacity: '', transition: '' });
+  if (pg.pager) pg.pager.setStyle({ 'min-height': '' });
+  if (pg.link) {
+    var panel = pgPanel(ins);
+    var f = st.fit;
+    if (f) { f.run = true; finish(ins, panel, f); }
+  }
+  pg.nb = -1; pg.link = false;
+}
+
+/* 进度 p(0 = 当前页,1 = 目标页)⇒ 看起来的面板高度。纯函数,单测比对 */
+function pageHeight(H0, HB, p) {
+  return H0 + (HB - H0) * p;
+}
+
+/* 一帧:x 是当前页的横向位移(px,往左为负) */
+function pgPaint(ins, st, pg, x) {
+  pg.x = x;
+  // 每次写全一组键:setStyle 不保证与上一次合并
+  var a = pgPage(ins, pg.cur);
+  if (a) a.setStyle({ transform: 'translate3d(' + px(x) + 'px,0,0)', transition: 'none' });
+  if (pg.nb < 0) return;
+  var b = pgPage(ins, pg.nb);
+  if (b) b.setStyle({ visibility: 'visible', transform: 'translate3d(' + px(x + pg.sg * pg.W) + 'px,0,0)', opacity: '', transition: 'none' });
+  if (!pg.link || !st.fit) return;
+  var p = pg.W > 0 ? -x * pg.sg / pg.W : 0;
+  var rise = pg.box - pageHeight(pg.H0, pg.HB, p);
+  riseAll(ins, st.fit, px(rise > 0 ? rise : 0));
+}
+
+/* 全部撤掉:页面位移 / 可见性、分页钉子、上沿组、背景壳 */
+function pgClear(ins, st, pg) {
+  for (var i = 0; i < pg.n; i++) {
+    var el = pgPage(ins, i);
+    if (el) el.setStyle({ transform: '', visibility: '', opacity: '', transition: '' });
+  }
+  if (pg.pager) pg.pager.setStyle({ 'min-height': '' });
+  if (pg.link && st.fit) {
+    var f = st.fit;
+    f.run = true;
+    finish(ins, pgPanel(ins), f);
+  }
+  pg.nb = -1; pg.x = 0; pg.v = 0; pg.link = false;
+}
+
+/* 松手判定(纯函数,单测比对):x 当前位移、vx 速度(px/ms)、W 页宽、hasNb 这个方向有没有页。
+ * 甩得够快 ⇒ 按甩的方向(往回甩 = 取消);否则看是否过半。 */
+function pageRelease(x, vx, W, hasNb) {
+  if (!hasNb || x === 0) return false;
+  if (vx > PG_FLING || vx < -PG_FLING) return (vx < 0) === (x < 0);
+  return W > 0 && Math.abs(x) > W * PG_RATIO;
+}
+
+function pgFrame(ins, tok) {
+  var st = ins.getState();
+  var pg = st.pg;
+  if (!pg || !pg.run || pg.tok !== tok) return;
+  if (!pgPanel(ins)) { pg.run = false; return; }   // 弹层已卸载
+  var t = now();
+  var dt = (t - pg.t) / 1000;
+  pg.t = t;
+  if (!(dt > 0.001)) dt = 0.001;
+  if (dt > MAX_DT) dt = MAX_DT;
+  var s = springStep(pg.x, pg.v, pg.to, dt, pg.k, pg.c);
+  pg.v = s.v;
+  if (settled(s.x, s.v, pg.to)) {
+    pg.run = false; pg.v = 0;
+    pgPaint(ins, st, pg, pg.to);
+    pgDone(ins, st, pg);
+    return;
+  }
+  pgPaint(ins, st, pg, s.x);
+  ins.requestAnimationFrame(function () { pgFrame(ins, tok); });
+}
+
+function pgGo(ins, st, pg, to, v) {
+  pg.to = to; pg.v = v; pg.t = now(); pg.run = true;
+  pg.tok = pg.tok + 1;
+  var tok = pg.tok;
+  ins.requestAnimationFrame(function () { pgFrame(ins, tok); });
+}
+
+/* 停稳:回到原页直接撤;到了目标页等逻辑层换占位页(pgon)再撤,期间画面停在终点不动 */
+function pgDone(ins, st, pg) {
+  if (pg.to === 0 || pg.nb < 0) {
+    pgClear(ins, st, pg);
+    pgNext(ins, st, pg);
+    return;
+  }
+  pg.pending = pg.nb;
+  ins.callMethod('_onPageSettled', { index: pg.nb, swipe: !!pg.swipe });
+}
+
+/* 排队的目标(滑到一半又点了第三个页签):上一段落定后接着走 */
+function pgNext(ins, st, pg) {
+  var q = pg.queue;
+  pg.queue = -1;
+  if (q >= 0 && q !== pg.cur) pgStartTo(ins, st, pg, q);
+}
+
+function pgStartTo(ins, st, pg, to) {
+  if (to < 0 || to >= pg.n || to === pg.cur) return;
+  if (pg.rm || pg.off || typeof ins.requestAnimationFrame !== 'function') {
+    pg.pending = to;
+    ins.callMethod('_onPageSettled', { index: to, swipe: false });
+    return;
+  }
+  pg.swipe = false;
+  pgSetup(ins, st, pg, to);
+  pg.x = 0;
+  pgGo(ins, st, pg, -pg.sg * pg.W, 0);
+}
+
+/* change:pgto —— 宿主改 page(页签 / 按钮) */
+function pgTo(nv, ov, ins, inst) {
+  if (!inst) return;
+  var st = ins.getState();
+  var pg = pgState(st);
+  pgCfg(pg, inst);
+  var to = nv * 1;
+  if (ov === undefined || ov === null) return;   // 首次挂载:当前页由 pgon 定
+  if (!(to >= 0) || to >= pg.n) return;
+  if (pg.on || pg.pending >= 0) { pg.queue = to; return; }
+  if (pg.run) {
+    // 弹到一半改主意:目标就是邻居 ⇒ 接着往那边走;回原页 ⇒ 掉头;别的页 ⇒ 先落定这一段再走
+    if (to === pg.nb) { pgGo(ins, st, pg, -pg.sg * pg.W, pg.v); return; }
+    if (to === pg.cur) { pg.queue = -1; pgGo(ins, st, pg, 0, pg.v); return; }
+    pg.queue = to;
+    return;
+  }
+  pgStartTo(ins, st, pg, to);
+}
+
+/* change:pgon —— 逻辑层换了占位页(首次挂载那一下只记下当前页) */
+function pgOn(nv, ov, ins, inst) {
+  if (!inst) return;
+  var st = ins.getState();
+  var pg = pgState(st);
+  pgCfg(pg, inst);
+  var on = nv * 1 || 0;
+  if (ov === undefined || ov === null) { pg.cur = on; return; }
+  var hand = pg.link ? pageHeight(pg.H0, pg.HB, 1) : 0;
+  var landed = pg.nb === on;
+  pg.run = false; pg.on = false; pg.d = null; pg.pending = -1;
+  pgClear(ins, st, pg);
+  pg.cur = on;
+  if (pg.rm) {
+    // 减动效:不滑,新页 150ms 淡入;卡片已经一步到新高度
+    var el = pgPage(ins, on);
+    if (el) {
+      el.setStyle({ opacity: '0', transition: 'none' });
+      ins.requestAnimationFrame(function () {
+        ins.requestAnimationFrame(function () {
+          var e2 = pgPage(ins, on);
+          if (e2) e2.setStyle({ opacity: '1', transition: 'opacity ' + PANE_FADE_MS + 'ms linear' });
+        });
+      });
+    }
+  } else if (landed && hand > 0) {
+    fitHandoff(ins, st, hand);
+  }
+  pgNext(ins, st, pg);
+}
+
+/* 把「看起来的高度」交给高度弹簧:实测自然高与估算一致就什么都不动,不一致就从这里滑过去 */
+function fitHandoff(ins, st, h) {
+  var panel = pgPanel(ins);
+  if (!panel) return;
+  var ds = dataOf(panel);
+  var f = fitState(st, ds);
+  if (blocked(st, ds)) return;
+  f.run = false; f.pin = false; f.box = 0;
+  f.h = h; f.to = h; f.nat = h; f.v = 0;
+  f.frames = WATCH_AFTER;
+  if (!f.loop) {
+    f.loop = true;
+    f.t = now();
+    ins.requestAnimationFrame(function () { tick(ins); });
+  }
+}
+
+/* ——— 跟手 ——— */
+function pgStart(e, ins) {
+  var st = ins.getState();
+  var pg = pgState(st);
+  if (e.instance) pg.pager = e.instance;
+  var ds = e.currentTarget && e.currentTarget.dataset || {};
+  pg.n = (ds.n * 1) || pg.n; pg.rm = flag(ds.rm); pg.off = flag(ds.off);
+  pg.d = null;
+  if (pg.off || pg.pending >= 0 || pg.n < 2) return;
+  var t = e.touches && e.touches[0];
+  if (!t) return;
+  var base = 0;
+  var caught = false;
+  if (pg.run) {
+    // 弹到一半被手指接住:就地停下,从画面上的位置接着跟手
+    pg.run = false; pg.tok = pg.tok + 1;
+    caught = true; base = pg.x;
+  }
+  pg.d = { x0: t.clientX, y0: t.clientY, x: t.clientX, t: e.timeStamp, px: null, pt: null, base: base, caught: caught, lock: caught ? 1 : 0 };
+  if (caught) pg.on = true;
+}
+
+function pgMove(e, ins) {
+  var st = ins.getState();
+  var pg = st.pg;
+  var d = pg && pg.d;
+  if (!d) return;
+  var t = e.touches && e.touches[0];
+  if (!t) return;
+  d.px = d.x; d.pt = d.t;
+  d.x = t.clientX; d.t = e.timeStamp;
+  var dx = d.x - d.x0;
+  var dy = t.clientY - d.y0;
+  if (!d.lock) {
+    if (Math.abs(dx) < PG_SLOP && Math.abs(dy) < PG_SLOP) return;
+    // 竖着走 = 正文滚动 / 下拉关闭,整段放手;弹层正在被下拉时也不接
+    if (Math.abs(dy) >= Math.abs(dx) || (st.sd && st.sd.on)) { pg.d = null; return; }
+    d.lock = 1;
+    d.x0 = d.x; dx = 0;                     // 从过了死区的那一点起算,不跳
+    pg.on = true;
+    if (pg.rm) return false;
+  }
+  if (pg.rm) return false;                  // 减动效:不跟手,松手时再判
+  var raw = d.base + dx;
+  // 已有邻居且还在它那一侧(含隔页点页签时被接住):留着它;过了 0 点才换成另一侧的相邻页
+  var keep = pg.nb >= 0 && raw * -pg.sg > 0;
+  var want = raw < 0 ? pg.cur + 1 : pg.cur - 1;
+  if (want >= pg.n) want = -1;
+  if (raw !== 0 && !keep && want !== pg.nb) {
+    pgDrop(ins, st, pg);
+    if (want >= 0) pgSetup(ins, st, pg, want);
+  }
+  var x = pg.nb >= 0 ? raw : raw * PG_RUBBER;
+  if (pg.W > 0 && x < -pg.W) x = -pg.W;
+  if (pg.W > 0 && x > pg.W) x = pg.W;
+  if (!(pg.W > 0)) pg.W = widthOf(pg.pager);
+  pgPaint(ins, st, pg, x);
+  return false;
+}
+
+function pgEnd(e, ins) {
+  var st = ins.getState();
+  var pg = st.pg;
+  var d = pg && pg.d;
+  if (!pg) return;
+  pg.d = null;
+  if (!d || !d.lock) { pg.on = false; return; }
+  pg.on = false;
+  var vx = 0;
+  if (d.px !== null) { var dt = d.t - d.pt; if (dt < 1) dt = 1; vx = (d.x - d.px) / dt; }
+  if (pg.rm) {
+    var dx = d.x - d.x0;
+    var to = dx < 0 ? pg.cur + 1 : pg.cur - 1;
+    if (to >= 0 && to < pg.n && (Math.abs(dx) > widthOf(pg.pager) * 0.3 || Math.abs(vx) > PG_FLING)) {
+      pg.pending = to;
+      ins.callMethod('_onPageSettled', { index: to, swipe: true });
+    }
+    return;
+  }
+  var commit = pageRelease(pg.x, vx, pg.W, pg.nb >= 0);
+  pg.swipe = true;
+  pgGo(ins, st, pg, commit ? -pg.sg * pg.W : 0, vx * 1000);
+}
+
 module.exports = {
   // 物理与几何(单测直接比对)
   springStep: springStep,
@@ -270,4 +633,12 @@ module.exports = {
   arm: arm,
   key: key,
   paneCmd: paneCmd,
+  // 分页(cy-sheet pages>1)
+  pageHeight: pageHeight,
+  pageRelease: pageRelease,
+  pgTo: pgTo,
+  pgOn: pgOn,
+  pgStart: pgStart,
+  pgMove: pgMove,
+  pgEnd: pgEnd,
 };

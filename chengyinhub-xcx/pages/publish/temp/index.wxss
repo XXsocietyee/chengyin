@@ -1,3 +1,16 @@
+/* cy-press-release: 松手回弹,见 press-release-coverage-contract */
+.cg-beat-del:not(.cy-pressed),
+.cg-chip:not(.cy-pressed),
+.cg-choice-del:not(.cy-pressed),
+.cg-mask.cg-mask--top:not(.cy-pressed),
+.cg-mask:not(.cy-pressed),
+.cg-pv-exit:not(.cy-pressed),
+.cg-qmedia-add:not(.cy-pressed),
+.cg-qmedia-slot:not(.cy-pressed),
+.cg-sec.cg-sec--fold:not(.cy-pressed),
+.cg-step-del:not(.cy-pressed),
+.pgrid-cell.pgrid-add:not(.cy-pressed),
+.pgrid-del:not(.cy-pressed) { transition: var(--cy-tr-release); }
 @charset "UTF-8";
 @import "../styles/photo-grid.wxss";
 

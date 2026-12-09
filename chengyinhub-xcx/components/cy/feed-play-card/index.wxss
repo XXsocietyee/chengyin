@@ -4,6 +4,10 @@
   /* 2026-09-02 Figma 297:1827:14pt 的卡间距只给 Roam variant,Template 是 12pt。 */
   margin-bottom: var(--cy-space-3);
 }
+/* cy-press-release: 松手回弹,见 press-release-coverage-contract */
+.feed-play-card:not(.cy-pressed),
+.feed-play-card__btn.feed-play-card__btn--ghost:not(.cy-pressed),
+.feed-play-card__btn.feed-play-card__btn--solid:not(.cy-pressed) { transition: var(--cy-tr-release); }
 
 .feed-play-card {
   position: relative;

@@ -1,4 +1,6 @@
 @import '../../../style/fade-in.wxss';
+/* cy-press-release: 松手回弹,见 press-release-coverage-contract */
+.ir-more.cy-fade-in:not(.cy-pressed) { transition: var(--cy-tr-release); }
 .ir-scene {
   min-height: 100%;
   padding: 0 var(--cy-page-x) calc(var(--cy-space-5) + var(--cy-safe-bottom));

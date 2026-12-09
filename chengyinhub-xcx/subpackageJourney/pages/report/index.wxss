@@ -1,4 +1,7 @@
 @import '../../style/journey.wxss';
+/* cy-press-release: 松手回弹,见 press-release-coverage-contract */
+.jn-row:not(.cy-pressed),
+.jn-row__pic:not(.cy-pressed) { transition: var(--cy-tr-release); }
 /* r2-finish 战报页:整页 flex 列,状态屏在标题下的剩余高度里居中;数据格收进一张分组卡 */
 .jn { display: flex; flex-direction: column; }
 .jn-state { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--cy-space-3);

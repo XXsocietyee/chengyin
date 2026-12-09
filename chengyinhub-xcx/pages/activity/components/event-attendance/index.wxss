@@ -1,3 +1,6 @@
+/* cy-press-release: 松手回弹,见 press-release-coverage-contract */
+.ev-code__state:not(.cy-pressed),
+.od-task:not(.cy-pressed) { transition: var(--cy-tr-release); }
 .attendance { display:flex; flex-direction:column; gap:var(--cy-space-3); padding:var(--cy-space-4); color:var(--cy-comp-sheet-player-text); background:var(--cy-comp-sheet-player-bg); }
 .attendance__text { display:block; overflow-wrap:anywhere; } .title { font-weight:600; } .attendance__input { min-height:80rpx; border-bottom:1rpx solid currentColor; } .attendance__qr { width:600rpx; height:600rpx; }
 /* 玩家端签到码半屏(原型 B T-39) */
