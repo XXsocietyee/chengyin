@@ -130,7 +130,8 @@ test('V3-13/14:雷达收起箭头展开时朝上;雷达底图跟主题外观(202
 test('V3-16:背包装载一格一块;没有物品时下面是同一张底的空态', () => {
   // 2026-12-07 cloud-bag:业主「和 HTML 一样」—— 装载一格一块改成原型 .bag2__pips(≤24 格时画),随身物品格是原型一行三格(proto-bag)
   const wxml = read('pages/playkit/components/proto-bag/index.wxml')
-  assert.match(wxml, /class="pb-pips" wx:if="\{\{pips\.length\}\}"/)
+  // DevTools r7:视图层取不到 {{arr.length}},有无格点改由 JS 算好的 counts.pips
+  assert.match(wxml, /class="pb-pips" wx:if="\{\{counts\.pips\}\}"/)
   assert.match(read('pages/playkit/components/proto-bag/index.js'), /if \(cap > 0 && cap <= 24\) for \(let i = 0; i < cap; i\+\+\) pips\.push\(i < used\)/)
   assert.match(wxml, /<view wx:for="\{\{empties\}\}" wx:key="\*this" class="pb-slot"/)
   const wxs = read('pages/play/index.wxml').match(/<wxs module="tbAttr">([\s\S]*?)<\/wxs>/)[1]

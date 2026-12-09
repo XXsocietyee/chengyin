@@ -40,3 +40,15 @@ test('提示弹窗标题是这一站的站名(原型 hintPop t = st.n.name),拍�
   assert.match(h, /hintPop: R\.concat\(\['hintFixture', \['await', 'helpPanel\.show'\]/)
   assert.match(h, /case 'hintFixture':[\s\S]{0,900}p\.openHelpPanel\(\)/)
 })
+
+test('工具卡第三行照原型是「暂停这一局 / 继续这一局」;还没开始过时先开一局再立即停下(队伍同意门拦下时不补停)', () => {
+  const w = read('pages/play/index.wxml')
+  assert.match(w, /<text class="dt">\{\{runState === 'paused' \? '继续这一局' : '暂停这一局'\}\}<\/text>/)
+  assert.doesNotMatch(w, /'开始这一局'/)
+  assert.match(read('pages/play/index.js'), /const idle = this\.data\.runState === 'idle';\s*this\.onRunToggle\(\);\s*if \(idle && this\.data\.runState === 'running'\) this\.onRunToggle\(\);/)
+})
+
+test('自己负责的弹层 WXML 不用 {{arr.length}}(DevTools r7:视图层取不到),件数与有无在 JS 里算好', () => {
+  for (const f of ['pages/playkit/components/proto-bag/index.wxml', 'components/proto-pop/index.wxml']) assert.doesNotMatch(read(f), /\.length/, f)
+  assert.match(read('pages/playkit/components/proto-bag/index.js'), /counts: \{ items: items\.length, pending: pendingN, stamps:/)
+})

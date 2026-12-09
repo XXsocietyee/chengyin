@@ -453,16 +453,16 @@ module.exports = { scroll: scroll, start: start, move: move, end: end };
              接到 bindlongpress 上会叠加微信自己的 350ms,进度要半秒多才开始涨。 -->
         <view class="drow drow--hold" wx:if="{{mode!=2 && !allDone}}" bindtap="onRunToggleFromTools"
               bindtouchstart="onRunHoldStart" bindtouchend="onRunHoldEnd" bindtouchcancel="onRunHoldEnd"
-              aria-role="button" aria-label="{{runState === 'running' ? '暂停这一局' : '开始这一局'}}{{runState === 'idle' ? '' : '，长按结束本次'}}" hover-class="cy-pressed" hover-stay-time="80" data-t="c2">
+              aria-role="button" aria-label="{{runState === 'paused' ? '继续这一局' : '暂停这一局'}}{{runState === 'idle' ? '' : '，长按结束本次'}}" hover-class="cy-pressed" hover-stay-time="80" data-t="c2">
           <view class="drow__hold drow__hold--run" wx:if="{{runHoldPct > 0}}"></view>
-          <view class="dic pic {{runState === 'running' ? 'pic--pause' : 'pic--play'}}"></view>
-          <view class="dcopy"><text class="dt">{{runState === 'running' ? '暂停这一局' : '开始这一局'}}</text><text class="ds">{{runState === 'idle' ? '开始计时' : (runHoldPct > 0 ? (runHoldLeft > 0 ? '还有 ' + runHoldLeft + ' 站未完成 · 松开取消' : '松开取消') : '计时停下，进度保留 · 长按结束')}}</text></view>
+          <view class="dic pic {{runState === 'paused' ? 'pic--play' : 'pic--pause'}}"></view>
+          <view class="dcopy"><text class="dt">{{runState === 'paused' ? '继续这一局' : '暂停这一局'}}</text><text class="ds">{{runHoldPct > 0 ? (runHoldLeft > 0 ? '还有 ' + runHoldLeft + ' 站未完成 · 松开取消' : '松开取消') : (runState === 'paused' ? '计时从暂停处接着走' : '计时停下，进度保留')}}</text></view>
           <view class="darr"></view>
         </view>
         <!-- 自由探索在地图模式下的切章节:原来挂在底栏左键上,底栏没了就收到这里。f-play V3-08:城市定向多章时也在这里(走完后回看换章)。 -->
         <view class="drow" bindtap="openStackOrChaptersFromTools" aria-role="button" aria-label="切换章节" hover-class="cy-pressed" hover-stay-time="80" data-t="c3">
           <view class="dic pic pic--route"></view>
-          <view class="dcopy"><text class="dt">切换章节</text><text class="ds">{{chapter.idxLabel ? chapter.idxLabel + ' · ' : ''}}共 {{chapterCards.length > 1 ? chapterCards.length : (chapterCount || 1)}} 章</text></view>
+          <view class="dcopy"><text class="dt">切换章节</text><text class="ds">{{chapter.idxLabel ? chapter.idxLabel + ' · ' : ''}}共 {{chapterCount || 1}} 章</text></view>
           <view class="darr"></view>
         </view>
         <!-- 领队工具与模式无关:只要本场确有 lead 就出(F-57,与 master PR 1140 同口径);
