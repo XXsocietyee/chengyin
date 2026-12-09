@@ -59,6 +59,9 @@
   box-sizing: border-box;
   border-radius: 50%;
   border: 23rpx solid rgba(127, 127, 127, .15);   /* ds-ok 原型 .ring 底色 / 12px */
+  /* 原型 .ring::before inset 12px:环里是一块实心盘(星尘 = 页面底 --gk-base,其余 = 卡面色),数字压在盘上(r7 评审) */
+  background: var(--gk-base, var(--gk-card, transparent));
+  background-clip: padding-box;
 }
 .qt__half { position: absolute; top: 0; bottom: 0; width: 50%; overflow: hidden; }
 .qt__half--r { right: 0; }
