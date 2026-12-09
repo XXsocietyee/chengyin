@@ -60,7 +60,7 @@
           <cy-spin-card frames="{{card.frames}}" title="{{card.title}}"
                         caption="{{card.caption}}" card-style="{{card.cardStyle}}" />
         </view>
-        <text class="pc__card-note">{{card.generating ? '已收进藏品册 · 3D 生成中，稍后在藏品册里转着看' : '已收进藏品册'}}</text>
+        <text class="pc__card-note">{{card.generating ? '藏品卡已收进背包 · 3D 生成中，稍后在藏品册里转着看' : '藏品卡已收进背包'}}</text>
       </view>
 
       <!-- 底栏(原型 .pv__bar):1fr | 快门 / 提交 | 1fr。左:从相册选(拍下后换成 重拍,交出去等判时两颗都在、都压暗);右:跳过拍照(只记录站相机被拒后才有) -->

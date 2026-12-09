@@ -44,6 +44,9 @@ function d20View(result, dc, modifier) {
     crit,
     verdict: crit && ok ? '大成功' : fumble && !ok ? '大失败' : diff > 0 ? '过线 ' + diff + ' 点' : diff === 0 ? '正好过线' : '差 ' + (-diff) + ' 点',
     fill: trackPct(total),
+    // 原型 D:334-336 finish 那一句:成败只读回执 success,不在这里判
+    settle: ok ? (crit ? '天然 20，大成功！' : '检定成功，' + (diff <= 0 ? '正好过线' : '过线 ' + diff + ' 点'))
+      : (fumble ? '天然 1。失败了，但故事继续' : '失败了，但故事继续'),
   };
 }
 
