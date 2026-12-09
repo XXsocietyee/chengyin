@@ -175,9 +175,9 @@ Component({
       this.setData({ selectedId: id, submitting: true });
       this.triggerEvent('submit', { trackId: id, unmuted: [id] });
     },
-    /* 「▶ 播放这一段」:放少了一轨的那段(复原前);过了之后放复原后的。再点停。 */
+    /* 「▶ 播放这一段」:放少了一轨的那段(复原前);过了之后放复原后的。
+       再点一下是从头再放(原型 play():先停掉在响的再重放),不是停 —— 离开 / 收起时才停。 */
     onPlay() {
-      if (this.data.playing) { this._stopAudio(); return; }
       const src = this.data.passed ? (this.data.audioAfter || this.data.audioBefore) : (this.data.audioBefore || this.data.audioAfter);
       if (!src) return;
       this._play(src);

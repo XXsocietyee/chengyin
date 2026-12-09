@@ -508,7 +508,7 @@ function buildNote(seg) {
   return {
     title: seg.title || '',
     prompt: seg.prompt || '',
-    maxLength: Number(seg.maxLength) || 40,
+    maxLength: Number(seg.maxLength) || 60,   // 原型 textarea maxlength 60;服务端给的值优先
     presets: seg.presets || [],
     previous: (seg.previous || []).map((p) => Object.assign({}, p, { at: noteAt(p && p.at) })),
     mine: typeof seg.mine === 'string' ? seg.mine : (seg.mine && typeof seg.mine.text === 'string' ? seg.mine.text : ''),
@@ -949,6 +949,7 @@ function pickPlayKit(view, now) {
       // 能错几次。0 = 不限;用完之后服务端直接拒收,这里只负责把点数画出来
       maxTries: seg.maxTries || 0,
       used: Number(seg.missCount) || 0,  // L02-005
+      hint: seg.hint || '',  // 作者提示:第三次没点中才在玩法里出(原型 tries === 3)
       failureSeq: 0,
     });
   }

@@ -14,7 +14,7 @@ Component({
     show: { type: Boolean, value: false },
     title: { type: String, value: '' },
     prompt: { type: String, value: '' },
-    maxLength: { type: Number, value: 40 },
+    maxLength: { type: Number, value: 60 },   // 原型 KIT.note textarea maxlength 60
     presets: { type: Array, value: [] },
     previous: { type: Array, value: [] },     // 前几条:{ text, at }
     mine: { type: String, value: '' },

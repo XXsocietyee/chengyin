@@ -155,7 +155,7 @@ test('重进已通过的局:直接是绿圈 + 结果一句', () => {
   assert.equal(k.stage.wins.length, 0);
 });
 
-test('「▶ 播放这一段」:没过放复原前、过了放复原后;再点停;没有音频不建播放器', () => {
+test('「▶ 播放这一段」:没过放复原前、过了放复原后;再点从头再放;没有音频不建播放器', () => {
   const k = mount({ tracks: TRACKS, audioBefore: seg.audioBefore, audioAfter: seg.audioAfter });
   assert.equal(k.data.hasAudio, true);
   k.onPlay();
@@ -164,7 +164,9 @@ test('「▶ 播放这一段」:没过放复原前、过了放复原后;再点�
   assert.equal(a.plays, 1);
   assert.equal(k.data.playing, true);
   k.onPlay();
-  assert.equal(k.data.playing, false, '再点就停');
+  // GAMES-B 1209:原型 play() 再点是停掉在响的、从头再放,不是停(业主批照原型)
+  assert.equal(k.data.playing, true, '再点从头再放');
+  assert.equal(a.plays, 2);
   k.setProps({ attempts: 1, passed: true, finished: true, lastTrackId: 'voc' });
   k.onPlay();
   assert.equal(k.audios.length, 1, '同一个播放器换音源');
