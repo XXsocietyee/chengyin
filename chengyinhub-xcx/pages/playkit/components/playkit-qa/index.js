@@ -334,14 +334,21 @@ Component({
          哪些是对的只来自服务端揭晓的 answerId(s),判断关闭时两者都不会有。 */
       const answers = this.data.judge === false || !this.data.reveal ? []
         : (this.data.answerIds && this.data.answerIds.length ? this.data.answerIds : [this.data.answerId]).filter(Boolean);
+      /* 2026-12-09 业主「答对 / 答错没有反馈」:回执一到这里整列重建,原来只有 finished 才标选中那条 ——
+         没结束的答错一条不标、答对(未揭晓)标成 is-on → 收起规则把所有行都藏了,只剩一条空卡。
+         照原型 markIn:交上去的那一条按服务端回执标 ✓ / ✗(服务端说对 = 交的那条就是对的,不泄答案);
+         还没交的本地选中(is-on)与之前判错的(is-wrong)重建时保留,否则页面重赋 options 一次选中就没了。 */
+      const prevState = {};
+      if (!fresh) (this.data.optionList || []).forEach((o) => { if (o.state === 'is-on' || o.state === 'is-wrong') prevState[o.id] = o.state; });
+      const judged = this.data.judge !== false && mode === 'pick';
+      const justWrong = judged && !passed && !finished && Number(this.data.attempts) > 0;
       const opts = buildOptions(options).map(o => {
-        const isChosen = !!finished && chosen.includes(o.id);
-        const isAnswer = !!finished && answers.includes(o.id);
-        return Object.assign(o, {
-          chosen: isChosen,
-          answer: isAnswer,
-          state: isAnswer ? 'is-right' : (isChosen ? (answers.length ? 'is-wrong' : 'is-on') : ''),
-        });
+        const sent = chosen.includes(o.id);
+        const isChosen = !!finished && sent;
+        const isAnswer = (!!finished && answers.includes(o.id)) || (judged && !!passed && sent);
+        const state = isAnswer ? 'is-right' : (isChosen ? (answers.length ? 'is-wrong' : 'is-on')
+          : (justWrong && sent && !multi ? 'is-wrong' : (!passed && !finished ? (prevState[o.id] || '') : '')));
+        return Object.assign(o, { chosen: isChosen, answer: isAnswer, state });
       });
       /* F04:单选(判不判对错都一样)先选、可以换,按「确认选择」才提交;多选仍是勾选 + 提交 */
       const confirmPick = mode === 'pick' && (this.data.judge === false || !multi);
@@ -366,7 +373,7 @@ Component({
         ctaLabel: passed ? '继续' : (confirmPick ? '确认' : (mode === 'shot' ? '拍一张' : '提交')),
         // 多选一进来一个都没勾,按钮就得是灰的 —— 亮着一颗按不动的按钮比灰着更糟
         ctaDisabled: !passed && (finished || (mode === 'type' && !String(this.data.typed || '').trim() && !(!fresh && this._submittedText))
-          || isMultiPick || confirmPick),
+          || ((isMultiPick || confirmPick) && !opts.some((o) => o.state === 'is-on'))),   // 重建保留了本地选中就别把「确认」灰掉
       });
       this._syncQaPool(fresh);
       const stage = this.selectComponent('#cy-play-stage');
