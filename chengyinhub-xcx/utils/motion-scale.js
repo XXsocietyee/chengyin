@@ -1,6 +1,5 @@
 'use strict';
-/* 慢放调试:getApp().globalData.motionScale(默认 1)乘到弹层 / 按压时长上;线上恒为 1。
- * JS 用 ms(d);WXS 读宿主 data-ms;WXSS 用 calc(.3s * var(--ms, 1)),宿主 style="{{msStyle}}"。 */
+/* 慢放调试:globalData.motionScale × 动效时长;线上恒 1。JS ms(d) / WXS data-ms / WXSS var(--ms) */
 function motionScale() {
   let s = 1;
   try { const a = typeof getApp === 'function' ? getApp() : null; s = Number(a && a.globalData && a.globalData.motionScale); } catch (e) { s = 1; }

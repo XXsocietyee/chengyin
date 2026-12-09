@@ -12,7 +12,7 @@ const { motionScale } = require('../../utils/motion-scale.js');
 const { tearUrl, rough, lookKind, lookPal } = require('./deckle.js');
 const { pressOrigin, openCmd, closeCmd, pressOriginBehavior } = require('./origin.js');
 
-const OUT_MS = 250;   /* 原型 pop() close:.popw.out fadeOut .25s,250ms 后移除(收回弹簧 k700 c52 随之被淡掉) */
+const OUT_MS = 250;   /* 原型 pop() close:250ms 后移除 */
 
 Component({
   behaviors: [reducedMotionBehavior, pressOriginBehavior],
@@ -65,7 +65,7 @@ Component({
     /* 只认点在遮罩本身(原型 e.target === w),弹窗面上的点按不关 */
     onMask(e) { if (this.data.modal || (e && e.target && e.target.id !== 'ppMask')) return; this.triggerEvent('close', {}); },
     onBack() { this.triggerEvent('close', { back: true }); },
-    onX() { this.triggerEvent('close', {}); },   /* 原型 pop__x / pop__go 不震动(motion-pop:只在原型 vibrate() 处震) */
+    onX() { this.triggerEvent('close', {}); },   /* 原型不震动 */
     onAct(e) {
       const i = Number(e.currentTarget.dataset.i);
       const a = (this.data.acts || [])[i];

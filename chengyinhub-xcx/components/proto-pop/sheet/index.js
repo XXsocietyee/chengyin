@@ -98,7 +98,7 @@ Component({
     /* 只认点在遮罩本身(原型 e.target === w),卡面上的点按不关 */
     onMask(e) { if (e && e.target && e.target.id !== this.data.maskId) return; this.triggerEvent('close', {}); },
     onBack() { this.triggerEvent('close', { back: true }); },
-    onX() { this.triggerEvent('close', {}); },   /* 原型 sh__x 不震动 */
+    onX() { this.triggerEvent('close', {}); },
     /* morph.wxs 拖拽关闭回调 */
     onDragClose() { this.triggerEvent('close', { drag: true }); },
   },

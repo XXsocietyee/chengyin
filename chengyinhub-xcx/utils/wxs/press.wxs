@@ -1,17 +1,5 @@
-/* utils/wxs/press.wxs —— 按下的液体弹簧(xfer-20261207 POP 车道,逐行照原型 web/src/world/spring.js)
- *
- * 原型:「No keyframes. F = −kx − cv」。按下时控件被挤扁(横竖两根不同的弹簧,所以像一滴水那样晃),
- * 松手弹回、略冲过原尺寸再落定。手指压着时控件跟着手指越过自身尺寸,然后回位。
- * 只写单独的 `scale` 属性(不碰 transform),与控件原有的位移 / 缩放叠加,和原型 el.style.scale 一样。
- *
- * 两种挂法(都在视图层,不经 setData):
- *   1. 直接挂在控件上:bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}"
- *   2. 整页委托(原型就是 document 上一个 pointerdown):挂在页面根节点上,再给根节点
- *      data-press-sel="<选择器组>",按下点落在哪个匹配控件里就弹哪个(多个重叠取面积最小 = 最里层)。
- * 根节点 / 控件上 data-press-rm="{{reducedMotion}}" 为真时不弹(减少动态效果)。
- * 根节点带 data-press-origin 时,把按下控件的矩形交给页面 onPressOrigin(弹层从这里长出来,原型 LAST_PRESS)。
- *
- * ⚠️ 物理一段(step / pressTarget / BIG)由 tests/unit/press-wxs-spring.test.js 与原型公式逐值比对。 */
+/* utils/wxs/press.wxs:按下的液体弹簧(原型 spring.js,k520 c30 按下 / k300 c11 松手,宽控件 .975×.96)。只写 scale 属性。
+ * 挂控件上,或挂根节点 + data-press-sel 委托(取最里层);data-press-rm 不弹,data-press-origin 把矩形交给 onPressOrigin,data-press-ms 慢放。 */
 
 var DT = 1 / 240;          /* 原型 springStep:固定 1/240 s 子步,60fps 与 15fps 下用时一样 */
 var MAX_STEPS = 24;
@@ -65,7 +53,7 @@ function tick(inst) {
   var s = inst.getState().spr;
   if (!s || !s.live) return;
   var t = now();
-  if (s.sc > 1) {   /* 慢放:宿主 data-press-ms(utils/motion-scale.js);累计余数,每帧可以 0 步 */
+  if (s.sc > 1) {   /* 慢放累计余数 */
     var n = Math.floor((t - s.t) / s.sc / (DT * 1000)); if (n > MAX_STEPS) n = MAX_STEPS;
     step(s, n); s.t += n * DT * 1000 * s.sc;
   } else { step(s, steps(t - s.t)); s.t = t; }
