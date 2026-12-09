@@ -1,4 +1,12 @@
 @import "../team.wxss";
+/* cy-press-release: 松手回弹,见 press-release-coverage-contract */
+.team-action.danger:not(.cy-pressed),
+.team-action.primary:not(.cy-pressed),
+.team-action.secondary:not(.cy-pressed),
+.team-member-op.team-op-ok:not(.cy-pressed),
+.team-member-op:not(.cy-pressed),
+.ivp-label:not(.cy-pressed),
+.ivp-row.ivp-pill:not(.cy-pressed) { transition: var(--cy-tr-release); }
 
 button.team-action { margin: 0; padding: 0; line-height: normal; }
 button.team-action::after { border: 0; }

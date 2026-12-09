@@ -14,32 +14,54 @@ function loadWxs(mutate) {
     src = next
   }
   const module = { exports: {} }
-  // WXS 运行时只有这些全局;不给 Date / require,写错了这里会直接抛
-  vm.runInNewContext(src, { module, Math, String, Number, parseFloat }, { filename: WXS })
+  // WXS 运行时只有这些全局;不给 Date / require,写错了这里会直接抛。时间只能走 WXS 的 getDate(),由 clock 控制
+  vm.runInNewContext(src, { module, Math, String, Number, parseFloat, getDate: () => new Date(clock.now) }, { filename: WXS })
   return module.exports
 }
 
-function makeEl({ width = 390, height = 600 } = {}) {
+// sheet-spring:假时钟。WXS 里的弹簧按 getDate() 算 dt,单测逐帧推进它
+const clock = { now: 1000000 }
+
+function makeEl({ width = 390, height = 600, rect = null, dataset = {} } = {}) {
   return {
+    dataset,
+    getDataset() { return this.dataset },
     style: {},
     classes: new Set(),
     styles: [],
     setStyle(s) { this.style = Object.assign({}, s); this.styles.push(this.style) },
     addClass(c) { this.classes.add(c) },
     removeClass(c) { this.classes.delete(c) },
-    getBoundingClientRect() { return { width, height } },
+    getBoundingClientRect() { return rect ? Object.assign({ width, height }, rect) : { width, height } },
   }
 }
 
-function makeOwner(map) {
+function makeOwner(map, { raf = true } = {}) {
   const state = {}
   const calls = []
-  return {
+  const frames = []
+  const owner = {
     calls,
+    frames,
     getState() { return state },
     selectComponent(sel) { return map[sel] || null },
     callMethod(name, detail) { calls.push({ name, detail }) },
   }
+  if (raf) owner.requestAnimationFrame = (cb) => { frames.push(cb) }
+  return owner
+}
+
+/* 逐帧推进:每帧先把时钟拨 stepMs,再跑这一帧排进来的回调;返回实际跑了几帧(没有待跑的帧就停) */
+function runFrames(owner, { stepMs = 16, max = 600, onFrame } = {}) {
+  let n = 0
+  while (owner.frames.length && n < max) {
+    clock.now += stepMs
+    const batch = owner.frames.splice(0)
+    for (const cb of batch) cb(clock.now)
+    n++
+    if (onFrame) onFrame(n)
+  }
+  return n
 }
 
 const SHEET_DS = { panel: '.sh__panel', root: '.sh', dragcls: 'sh--dragging', off: false, blocked: false, rm: false, wh: 800 }
@@ -72,4 +94,4 @@ const offsetOf = (style) => {
   return m ? (m[2] === '%' ? m[1] + '%' : Number(m[1])) : null
 }
 
-module.exports = { loadWxs, makeEl, makeOwner, sheetDrag, edgeDrag, offsetOf, WXS }
+module.exports = { loadWxs, makeEl, makeOwner, runFrames, clock, sheetDrag, edgeDrag, offsetOf, WXS }

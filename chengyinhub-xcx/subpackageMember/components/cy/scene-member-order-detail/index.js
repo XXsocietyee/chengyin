@@ -55,7 +55,7 @@ const xpayPay = require('../../../../utils/checkout/selfplay-xpay-pay.js');
 const teamUp = require('../../../utils/team-up.js');
 const { createRegistrationPaymentVerifier } = require('../../../../utils/checkout/registration-payment-verifier.js');
 const { isRecordList } = require('../../../../utils/response-shape.js');
-const marketingConsent = require('../../../../utils/marketing-consent-entry.js');
+const marketingConsent = require('../../../shared/utils/marketing-consent-entry.js');
 
 function toDisplayTime(value) {
   const text = formatRefundDeadline(value);

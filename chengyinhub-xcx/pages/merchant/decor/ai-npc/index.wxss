@@ -1,6 +1,8 @@
 @import '../../../../style/merchant-light.wxss';
 @import '../design.wxss';
 @import '../../../../style/threads-menu.wxss';
+/* cy-press-release: 松手回弹,见 press-release-coverage-contract */
+.tm-row:not(.cy-pressed) { transition: var(--cy-tr-release); }
 .npc-hero {
   display: flex;
   align-items: center;
@@ -224,8 +226,7 @@
 /* 走查 v2 R12:首次四步介绍 */
 .ni { display: flex; flex-direction: column; align-items: center; padding: var(--cy-space-4) var(--cy-space-5) 0; }
 /* 2026-12-05:按钮挪进弹窗 footer(换步时不动),文案包进 cy-pane(换步时滑入);间距与挪动前逐值相同 */
-.ni-pane { width: 100%; }
-.ni-copy { display: flex; flex-direction: column; align-items: center; }
+.ni-copy { display: flex; flex-direction: column; align-items: center; padding: 0 var(--cy-space-5); }
 .ni-foot { padding: 0 var(--cy-space-5) var(--cy-space-5); }
 .ni-stage { position: relative; width: 100%; height: 360rpx; }
 .ni-glow { position: absolute; left: 50%; top: 50%; width: 360rpx; height: 360rpx; margin: -180rpx 0 0 -180rpx; border-radius: 50%; transition: background 0.5s; }

@@ -376,8 +376,8 @@ Page({
     heroPoster: HERO_CLIPS[0].poster,
     // 两层视频交替:下一段在另一层先起播,快结束前交叉淡入
     heroSlots: [
-      { id: '0', src: HERO_CLIPS[0].src, poster: HERO_CLIPS[0].poster, top: true, zoom: false },
-      { id: 'b', src: '', poster: '', top: false, zoom: false },
+      { id: '0', src: HERO_CLIPS[0].src, poster: HERO_CLIPS[0].poster, top: true },
+      { id: 'b', src: '', poster: '', top: false },
     ],
     ads: homeXmas.ADS,
     snow: XMAS_ON ? homeXmas.snowFlakes(30) : [],
@@ -1019,7 +1019,7 @@ Page({
     wx.getNetworkType({
       success: (res) => {
         if (this._unloaded) return;
-        if (HERO_SLOW_NETWORKS.indexOf(res && res.networkType) < 0) this.setData({ heroVideoOn: true }, () => this.setData({ 'heroSlots[0].zoom': true }));
+        if (HERO_SLOW_NETWORKS.indexOf(res && res.networkType) < 0) this.setData({ heroVideoOn: true });
       },
     });
   },
@@ -1052,12 +1052,12 @@ Page({
     const clip = HERO_CLIPS[this._heroIdx];
     this._heroSeq = (this._heroSeq || 0) + 1;
     // 先在下面那层建好下一段(海报垫底,起播),下一拍再把它换到上面
-    this.setData({ ['heroSlots[' + nxt + ']']: { id: String(this._heroSeq), src: clip.src, poster: clip.poster, top: false, zoom: false } });
+    this.setData({ ['heroSlots[' + nxt + ']']: { id: String(this._heroSeq), src: clip.src, poster: clip.poster, top: false } });
     clearTimeout(this._heroFadeTimer);
     this._heroFadeTimer = setTimeout(() => {
       if (this._unloaded) return;
       this._heroFails = 0;
-      this.setData({ ['heroSlots[' + nxt + '].top']: true, ['heroSlots[' + nxt + '].zoom']: true, ['heroSlots[' + cur + '].top']: false, heroPoster: clip.poster });
+      this.setData({ ['heroSlots[' + nxt + '].top']: true, ['heroSlots[' + cur + '].top']: false, heroPoster: clip.poster });
       this._heroFadeTimer = setTimeout(() => { this._heroXfade = false; }, 1200);
     }, 150);
   },

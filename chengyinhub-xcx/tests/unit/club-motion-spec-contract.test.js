@@ -143,12 +143,13 @@ test('cy-sheet:进出场都读档,不写字面 cubic-bezier / ms', () => {
 })
 
 test('负控:往 cy-sheet 塞回一条字面曲线必须判红', () => {
+  // 2026-12-05 sheet-spring:sh-up 进场关键帧已删(进场改视图层弹簧),锚点换到退场 sh-down
   const wxss = read('components/cy/sheet/index.wxss')
   const mutated = wxss.replace(
-    /(animation:\s*sh-up\s+)var\(--cy-motion-[a-z-]+\)\s+var\(--cy-ease-[a-z-]+\)/,
+    /(animation:\s*sh-down\s+)var\(--cy-motion-[a-z-]+\)\s+var\(--cy-ease-[a-z-]+\)/,
     '$1350ms cubic-bezier(.22,.61,.36,1)')
-  assert.notEqual(mutated, wxss, '负控锚点失效:找不到 sh-up 的进场声明')
-  assert.match(mutated, /animation:\s*sh-up\s+350ms/, '负控锚点失效:变异没写进去')
+  assert.notEqual(mutated, wxss, '负控锚点失效:找不到 sh-down 的退场声明')
+  assert.match(mutated, /animation:\s*sh-down\s+350ms/, '负控锚点失效:变异没写进去')
   assert.throws(() => assertNoLiteralMotion(mutated, 'mutated'), assert.AssertionError)
 })
 
@@ -157,9 +158,13 @@ test('负控:往 cy-sheet 塞回一条字面曲线必须判红', () => {
  *  ⚠️ 此前这里钉的是稿 40:3 / 41:116 的 decelerate + accelerate。用户看过实机后
  *  明确要求「弹起来和落下都要慢快慢」,以用户为准 —— 那两条稿裁不再是判据。
  *  仍然钉住「必须读 token 档、不许写字面曲线」,只是把期望值换成 standard。 */
+/* 2026-12-05 sheet-spring(业主批准 HTML 原型 §6):普通升起不再是 sh-up 关键帧,改由视图层弹簧
+ *  k260 / c26 / m1 驱动(常数与逐帧行为见 sheet-spring-contract)。这里只钉:进场关键帧不许回来;
+ *  仍读时长档的 morph 末态进场继续走 sheet-in + standard。 */
 function assertSheetGestureTokens(wxss) {
-  const enter = stripComments(wxss).match(/animation:\s*sh-up\s+var\(--cy-motion-([a-z-]+)\)\s+var\(--cy-ease-([a-z-]+)\)/)
-  assert.ok(enter, 'cy-sheet 的进场 sh-up 必须同时读 --cy-motion-* 与 --cy-ease-* 档')
+  assert.doesNotMatch(stripComments(wxss), /animation:\s*sh-up\b/, 'cy-sheet 升起是弹簧,不许退回 sh-up 关键帧(播放途中接不住)')
+  const enter = stripComments(wxss).match(/\.sh--morph-open \.sh__panel--morph \{[^}]*?transition:\s*transform var\(--cy-motion-([a-z-]+)\) var\(--cy-ease-([a-z-]+)\)/)
+  assert.ok(enter, 'cy-sheet 的 morph 进场必须同时读 --cy-motion-* 与 --cy-ease-* 档')
   assert.equal(enter[1], 'sheet-in', '稿 40:3:半屏 sheet 打开走 sheet-in(300ms),不是通用的 slow')
   assert.equal(enter[2], 'standard', '2026-09-06 用户裁决:升起走慢快慢 = --cy-ease-standard')
 
@@ -178,7 +183,7 @@ test('cy-sheet 的进出场读的是稿裁决的 sheet-in / sheet-out,不是通�
 test('负控:sheet 曲线退回 decelerate / accelerate 必须判红', () => {
   const wxss = read('components/cy/sheet/index.wxss')
   for (const [name, from, to] of [
-    ['进场', /(animation:\s*sh-up\s+var\(--cy-motion-[a-z-]+\)\s+var\()--cy-ease-standard/, '$1--cy-ease-decelerate'],
+    ['进场', /(\.sh--morph-open \.sh__panel--morph \{[^}]*?transition:\s*transform var\(--cy-motion-[a-z-]+\) var\()--cy-ease-standard/, '$1--cy-ease-decelerate'],
     ['退场', /(animation:\s*sh-down\s+var\(--cy-motion-[a-z-]+\)\s+var\()--cy-ease-standard/, '$1--cy-ease-accelerate'],
   ]) {
     const mutated = wxss.replace(from, to)
@@ -191,10 +196,16 @@ test('负控:sheet 曲线退回 decelerate / accelerate 必须判红', () => {
 test('负控:sheet 进场退回 --cy-motion-slow 必须判红', () => {
   const wxss = read('components/cy/sheet/index.wxss')
   const mutated = wxss.replace(
-    /(animation:\s*sh-up\s+)var\(--cy-motion-[a-z-]+\)/, '$1var(--cy-motion-slow)')
-  assert.notEqual(mutated, wxss, '负控锚点失效:找不到 sh-up 的进场时长')
-  assert.match(mutated, /animation:\s*sh-up\s+var\(--cy-motion-slow\)/, '负控锚点失效:变异没写进去')
+    /(\.sh--morph-open \.sh__panel--morph \{[^}]*?transition:\s*transform )var\(--cy-motion-[a-z-]+\)/, '$1var(--cy-motion-slow)')
+  assert.notEqual(mutated, wxss, '负控锚点失效:找不到 morph 进场时长')
   assert.throws(() => assertSheetGestureTokens(mutated), /sheet-in/)
+})
+
+test('负控:把 sh-up 关键帧进场塞回来必须判红', () => {
+  const wxss = read('components/cy/sheet/index.wxss')
+  const mutated = wxss.replace(/(\.sh__panel \{\n  position: relative;)/, '$1\n  animation: sh-up var(--cy-motion-sheet-in) var(--cy-ease-standard);')
+  assert.notEqual(mutated, wxss, '负控锚点失效')
+  assert.throws(() => assertSheetGestureTokens(mutated), /sh-up/)
 })
 
 // ---------------------------------------------------------------- 行内折叠

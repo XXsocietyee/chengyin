@@ -1,3 +1,5 @@
+/* cy-press-release: 松手回弹,见 press-release-coverage-contract */
+.ckd-refund:not(.cy-pressed) { transition: var(--cy-tr-release); }
 /* Figma K3 核销详情 · 俱乐部端。俱乐部端全暗,不挂 theme-merchant。 */
 .ckd {
   min-height: 100vh;

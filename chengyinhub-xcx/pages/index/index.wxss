@@ -1,4 +1,23 @@
 /* 首页深色;2026-12-08 改版,图上白字是刻意字面色(ds-ok) */
+/* cy-press-release: 松手回弹,见 press-release-coverage-contract */
+.v2-fcard:not(.cy-pressed),
+.v2-status-row.flex-b.last.cy-addr-tap:not(.cy-pressed),
+.v2-status:not(.cy-pressed),
+.v3-avatar:not(.cy-pressed),
+.v3-hero-action:not(.cy-pressed),
+.v3-hero-mem-loc:not(.cy-pressed),
+.v3-locprompt__btn.v3-locprompt__btn--p:not(.cy-pressed),
+.v3-locprompt__btn:not(.cy-pressed),
+.v3-reco-card:not(.cy-pressed),
+.hx-btn:not(.cy-pressed),
+.hx-cta:not(.cy-pressed),
+.hx-ev:not(.cy-pressed),
+.hx-mi:not(.cy-pressed),
+.hx-pop-btn:not(.cy-pressed),
+.hx-pop-x:not(.cy-pressed),
+.hx-skip:not(.cy-pressed),
+.hx-xc-btn:not(.cy-pressed),
+.hx-xc.hx-xc--pac:not(.cy-pressed) { transition: var(--cy-tr-release); }
 page {
   background: var(--cy-color-bg-page);
   color: var(--cy-color-text-secondary);
@@ -207,9 +226,8 @@ page {
 .hx { background: #000; } /* ds-ok */
 .hx-page { position: relative; overflow: hidden; background: #000; } /* ds-ok */
 .hx-fill { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
-.hx-hero-v { opacity: 0; transform: scale(1); transition: opacity 900ms var(--cy-ease-out); } /* ds-ok 段间交叉淡入 */
+.hx-hero-v { opacity: 0; transition: opacity 900ms var(--cy-ease-out); } /* ds-ok 段间交叉淡入;不推近(业主:不要晃) */
 .hx-hero-v.is-top { opacity: 1; }
-.hx-hero-v.is-zoom { transform: scale(1.12); transition: opacity 900ms var(--cy-ease-out), transform 9s linear; } /* ds-ok 每段慢推近 */
 .hx-off { position: absolute; left: -200vw; top: 0; width: 100vw; height: 100%; }
 .hx-shade { position: absolute; top: 0; right: 0; bottom: 0; left: 0; background: linear-gradient(90deg, rgba(0,0,0,.6), rgba(0,0,0,.15)); } /* ds-ok */
 .hx-shade--photo { background: linear-gradient(180deg, rgba(0,0,0,.55) 0%, rgba(0,0,0,0) 30%, rgba(0,0,0,.35) 55%, rgba(0,0,0,.85) 100%); } /* ds-ok */

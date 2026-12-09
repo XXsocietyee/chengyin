@@ -17,7 +17,12 @@ const VARIANT_ICON = {
   rare:    'star',       // 稀有
 };
 
+const reducedMotionBehavior = require('../../../behaviors/reduced-motion.js');
+// 2026-12-05 弹簧原型 §10:数字角标换数时弹到 1.15 再落定(首次出现不弹)
+const countPop = require('../../../behaviors/count-pop.js');
+
 Component({
+  behaviors: [reducedMotionBehavior, countPop],
   properties: {
     type: { type: String, value: 'count' },      // count | dot | status
     variant: { type: String, value: 'danger' },  // neutral|info|success|warning|danger|rare
@@ -42,7 +47,10 @@ Component({
         if (n <= 0 && !zero) show = false;
         text = n > max ? max + '+' : String(n);
       }
+      const prev = this._countText;
+      this._countText = show ? text : '';
       this.setData({ _show: show, _text: text });
+      if (type === 'count' && show && prev && prev !== text) this.popCount();
     },
   },
 });

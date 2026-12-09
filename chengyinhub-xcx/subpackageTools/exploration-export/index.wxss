@@ -1,4 +1,10 @@
 @import '../style/tool-ui.wxss';
+/* cy-press-release: 松手回弹,见 press-release-coverage-contract */
+.tu-btn.tu-btn--s:not(.cy-pressed),
+.tu-btn.tu-btn--w:not(.cy-pressed),
+.tu-chip:not(.cy-pressed),
+.tu-retry:not(.cy-pressed),
+.tu-row:not(.cy-pressed) { transition: var(--cy-tr-release); }
 .ex-prog { margin-top: 31rpx; }
 .ex-top { display: flex; align-items: baseline; justify-content: space-between; }
 .ex-pct { font-size: 77rpx; font-weight: 900; font-style: italic; letter-spacing: -2rpx; } /* ds-ok 原型 NRC 读数 */

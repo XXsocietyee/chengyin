@@ -1,3 +1,8 @@
+/* cy-press-release: 松手回弹,见 press-release-coverage-contract */
+.bw-fly:not(.cy-pressed),
+.bw-sh-3d:not(.cy-pressed),
+.bw-sh-pin:not(.cy-pressed),
+.bw-sh-x:not(.cy-pressed) { transition: var(--cy-tr-release); }
 /* 勋章墙:暗场数字装置。canvas 全屏,cover-view 悬浮层;设计参数已在原型 v5 定稿。 */
 page { background: var(--cy-color-bg-page); }
 
@@ -159,7 +164,7 @@ page { background: var(--cy-color-bg-page); }
 
 /* 2026-10-23 页面动效(utils/page-motion.js):容器 --pm-* 置 1 时先隐着,再依次浮上来;静止时无过渡,按压反馈不受影响;减少动态效果时从不触发 */
 /* 已点亮的徽记在行落定后轻轻弹出(柔和回弹,不旋转不发光) */
-.bw-medal:not(.is-locked) { scale: calc(1 - var(--pm-b, 0) * .45); transition: scale var(--pm-b-d, 0s) cubic-bezier(.34,1.56,.64,1); transition-delay: calc(var(--pm-b-s, 0) * (107ms + min(var(--pmi, 0), 10) * 30ms)); }
+.bw-medal:not(.is-locked) { scale: calc(1 - var(--pm-b, 0) * .45); transition: scale var(--pm-b-d, 0s) var(--cy-spring-bouncy); transition-delay: calc(var(--pm-b-s, 0) * (107ms + min(var(--pmi, 0), 10) * 30ms)); }
 
 .bw-cell { filter: opacity(calc(1 - var(--pm-b, 0))); translate: 0 calc(var(--pm-b, 0) * 31rpx); transition: filter var(--pm-b-d, 0s) ease, translate var(--pm-b-d, 0s) cubic-bezier(.2,.82,.2,1), transform var(--cy-motion-press) var(--cy-ease-out), opacity var(--cy-motion-press) var(--cy-ease-out); transition-delay: calc(var(--pm-b-s, 0) * min(var(--pmi, 0), 10) * 30ms), calc(var(--pm-b-s, 0) * min(var(--pmi, 0), 10) * 30ms), 0s, 0s; }
 

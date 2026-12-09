@@ -1,5 +1,11 @@
 @import "../utils/team-recovery-panel.wxss";
 @import "/style/proto-sheet.wxss";
+/* cy-press-release: 松手回弹,见 press-release-coverage-contract */
+.nb-back:not(.cy-pressed),
+.pb__star:not(.cy-pressed),
+.pb__sub.cy-addr-tap:not(.cy-pressed),
+.pc__f:not(.cy-pressed),
+.psheet__x:not(.cy-pressed) { transition: var(--cy-tr-release); }
 /* 漫游地图 · 附近的队伍(地图组队 P 方案,Figma txQoyVyKb3aQdFCnc8qmhj 590:1014)。1px = 1.923rpx。
    半屏壳 / 标题 / 副标题沿用 proto-sheet(与漫游同源);本页只补稿上新出现的几件。 */
 page { background: var(--cy-comp-sheet-player-page); }

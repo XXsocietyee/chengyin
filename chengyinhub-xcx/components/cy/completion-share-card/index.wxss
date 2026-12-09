@@ -5,6 +5,8 @@
      两处必须同值,否则插槽下缘与其它块的间距对不上。 */
   margin-bottom: var(--cy-space-3-5);
 }
+/* cy-press-release: 松手回弹,见 press-release-coverage-contract */
+.completion-share-card:not(.cy-pressed) { transition: var(--cy-tr-release); }
 
 /* Figma 297:1827 Roam variant 内容主体 · 1pt = 2rpx。
  * 段与段的竖间距稿上未单列,取通用块间距 12pt(= post-card 非 Roam 档的 --pc-gap)。 */

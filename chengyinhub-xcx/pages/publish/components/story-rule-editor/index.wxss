@@ -1,3 +1,5 @@
+/* cy-press-release: 松手回弹,见 press-release-coverage-contract */
+.sr-move:not(.cy-pressed) { transition: var(--cy-tr-release); }
 /* 条件与效果：行、分组、分段、步进器都来自 L1 的 cy-list-* / cy-segmented / cy-stepper，这里只管缩进、
    分段所在那一行的留白、红字删除、搜索框和「上移」。 */
 .sr-d1 { padding-left: var(--cy-space-4); } .sr-d2 { padding-left: var(--cy-space-6); } .sr-d3 { padding-left: var(--cy-space-7); }

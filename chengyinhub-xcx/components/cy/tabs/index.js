@@ -61,8 +61,8 @@ Component({
       const popup = this._fitPopup;
       if (popup && typeof popup.contentWillChange === 'function') {
         const keys = (this.data.tabs || []).map((item) => item && item.key);
-        popup.contentWillChange(tabDirection(keys, this.data.active, key));
-        haptic({ reducedMotion: this.data.reducedMotion });
+        // 分页弹层返回 false
+        if (popup.contentWillChange(tabDirection(keys, this.data.active, key)) !== false) haptic({ reducedMotion: this.data.reducedMotion });
       }
       this.triggerEvent('change', { key });
     },

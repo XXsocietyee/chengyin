@@ -5,7 +5,7 @@ const test = require('node:test')
 const P = require('../helpers/gesture-physics-oracle.js')
 const { loadWxs } = require('./helpers/gesture-wxs-harness.js')
 
-const FNS = ['resist', 'velocity', 'detentOffsets', 'nearest', 'sheetRelease', 'swipeRelease']
+const FNS = ['resist', 'velocity', 'detentOffsets', 'nearest', 'sheetRelease', 'swipeRelease', 'springStep', 'springCritical', 'overshootDisplay']
 
 function cases() {
   const out = []
@@ -29,6 +29,16 @@ function cases() {
   }
   for (const dx of [0, 30, 116, 118, 300]) {
     for (const v of [-1, 0, 0.5, 0.6]) for (const w of [0, 390]) out.push(['swipeRelease', [dx, v, w]])
+  }
+  // sheet-spring:欠阻尼(业主档 26)、临界(2√k)、过阻尼(60)三支都比,dt 覆盖 120 / 60 / 30fps 与停顿后的大步
+  for (const c of [26, 2 * Math.sqrt(260), 60]) {
+    for (const [x, v, target] of [[650, 0, 0], [-25, 0, 0], [120, -800, 0], [200, 1500, 680]]) {
+      for (const dt of [1 / 120, 1 / 60, 1 / 30, 0.5]) out.push(['springStep', [x, v, target, 260, c, 1, dt]])
+    }
+  }
+  out.push(['springCritical', [260, 1]], ['springCritical', [400, 2]])
+  for (const y of [-300, -40, -4, -1, 0, 3, 200]) {
+    for (const [floor, cap] of [[0, 4], [25, 4], [0, 0], [10, 5.2]]) out.push(['overshootDisplay', [y, floor, cap]])
   }
   return out
 }
@@ -55,7 +65,7 @@ test('WXS 与 JS 的常数逐字一致', () => {
   const path = require('node:path')
   const wxsSrc = fs.readFileSync(path.resolve(__dirname, '../../utils/wxs/gesture.wxs'), 'utf8')
   const jsSrc = fs.readFileSync(path.resolve(__dirname, '../helpers/gesture-physics-oracle.js'), 'utf8')
-  for (const k of ['DISMISS_VELOCITY', 'DISMISS_RATIO', 'RUBBER', 'TAP_SLOP', 'EDGE', 'LEVEL_RATIO']) {
+  for (const k of ['DISMISS_VELOCITY', 'DISMISS_RATIO', 'RUBBER', 'TAP_SLOP', 'EDGE', 'LEVEL_RATIO', 'SPRING_K', 'SPRING_C', 'SPRING_M', 'OVERSHOOT_RPX', 'SETTLE_EPS', 'RM_FADE_MS']) {
     const re = new RegExp(`var ${k} = ([^;]+);`)
     const a = re.exec(wxsSrc); const b = re.exec(jsSrc)
     assert.ok(a && b, `两边都要有 var ${k}`)
@@ -70,6 +80,11 @@ test('负控:WXS 的阻尼系数被改掉时比对必须判红', () => {
 
 test('负控:WXS 的速度闸被改掉时比对必须判红', () => {
   const wxs = loadWxs((s) => s.replace('var DISMISS_VELOCITY = 0.5;', 'var DISMISS_VELOCITY = 0.55;'))
+  assert.throws(() => compare(wxs))
+})
+
+test('负控:WXS 的弹簧阻尼被改掉时比对必须判红', () => {
+  const wxs = loadWxs((s) => s.replace('var sg = z * w0;', 'var sg = z * w0 * 0.9;'))
   assert.throws(() => compare(wxs))
 })
 

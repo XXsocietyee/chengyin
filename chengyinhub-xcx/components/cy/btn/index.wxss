@@ -27,9 +27,9 @@
   /* T3:按压=press 档。transform 用 spring 而不是 ease —— hover-class 移除(松手)时
      走的是「基态」这条 transition,过冲曲线在这里表现为按完轻弹一下回位;
      按下去那一程由 .btn--press 自己的 80ms 负责,不受影响。
-     ⚠️ 全局 .cy-pressed 拿不到这个:它的宿主是任意元素、基态没有 transform 过渡,
-        松手一律瞬时跳回。要让那些也回弹得逐个给宿主加基态过渡,不值,见施工单 §3.1②。 */
-  transition: var(--cy-tr-press), box-shadow var(--cy-motion-standard) var(--cy-ease);
+     2026-12-05 弹簧原型:松手走标准弹簧档(--cy-tr-release = 380ms --cy-spring);
+     全局 .cy-pressed 的宿主改由 cy-press 类补基态过渡(style/press-release.wxss)。 */
+  transition: var(--cy-tr-release), box-shadow var(--cy-motion-standard) var(--cy-ease);
 }
 .btn--sm {
   height: auto;
@@ -88,6 +88,13 @@
 
 /* 盖章式点击下沉(主题无关) */
 .btn--press { transform: scale(0.97); opacity: 0.92; transition-duration: var(--cy-motion-press); }
+/* 药丸按钮按下 = 横向微胀、纵向压扁(原型 §2:scale(1.02, .95),80ms 按下、标准弹簧松手)。
+   按钮自己量不到圆角,由把 --cy-comp-btn-radius 设成药丸的容器顺手设 --cy-comp-btn-press-transform
+   (值读 --cy-comp-pill-btn-press);没设的按钮保持上面的等比 .97。 */
+.btn.btn--press { transform: var(--cy-comp-btn-press-transform, scale(0.97)); }
+/* 危险操作不回弹(弹簧规则:支付 / 危险确认 / 错误态不过冲) */
+.btn--danger { transition: transform var(--cy-motion-standard) var(--cy-ease-out), opacity var(--cy-motion-crossfade) var(--cy-ease-out), box-shadow var(--cy-motion-standard) var(--cy-ease); }
+.btn--danger.btn--press { transition-duration: var(--cy-motion-press); }
 .btn--primary.btn--press { background: var(--cy-color-text-secondary); }
 
 /* loading:提交转圈,替代原生 <button loading>;spinner 用 currentColor 适配各 variant */
