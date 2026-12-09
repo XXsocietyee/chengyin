@@ -98,6 +98,8 @@ Component({
     errFade: false, errGone: false },   // 判错那一块(原型 .gres.bad):2.2s 开始淡、2.7s 收掉
   observers: {
     /* 原型 gameApi.bad:setTimeout(fade, 2200) / setTimeout(remove, 2700)。每判一次错重新计时;换了状态(改字 / 答对)立刻收。 */
+    /* 冷却走完时字已放满(冷却中填满的)→ 这时再自动交 */
+    cooldownLeft(value) { if (!value) this._autoCheck(); },
     verdict(value) {
       clearTimeout(this._errT1); clearTimeout(this._errT2);
       if (this.data.errFade || this.data.errGone) this.setData({ errFade: false, errGone: false });
@@ -182,6 +184,7 @@ Component({
         clearCooldown(this);
         if (this.data.cooldownLeft) this.setData({ cooldownLeft: 0, cooldownPct: 0 });
       } else if (wrong) {
+        this._wrongKey = this._sentKey;
         this._nudgeStage();
         startCooldown(this, this.data.mistakeCooldownSec);
       }
@@ -215,6 +218,7 @@ Component({
         clearCooldown(this);
         if (this.data.cooldownLeft) this.setData({ cooldownLeft: 0, cooldownPct: 0 });
       } else if (wrong) {
+        this._wrongKey = this._sentKey;
         this._nudgeStage();
         startCooldown(this, this.data.mistakeCooldownSec);
       }
@@ -253,6 +257,15 @@ Component({
       this._pool = res.state;
       this._paintPool('', this.data.active, res.slot);
       this._popPool(res.slot);
+      this._autoCheck();
+    },
+    /** 原型 KIT.hangman:最后一格填上就判,没有「提交」。字母池填满 → 自动交服务端;
+     *  冷却中先不交,冷却走完再交;刚判错的同一组字不再自动重交(要先退回 / 换字)。 */
+    _autoCheck() {
+      if (!this.data.poolOn || this.data.solved || this.data.submitting || this.data.cooldownLeft > 0 || !this.data.canSubmit) return;
+      const payload = letterPool.hangmanPayload(this._pool || letterPool.empty(), this.data.slots);
+      if (!payload || JSON.stringify(payload) === this._wrongKey) return;
+      this.onSubmit();
     },
     /** 清空:放进去的字全部退回候选区。 */
     onClearPool() {
@@ -320,6 +333,7 @@ Component({
         : hangmanPayload(this.data.slots, this._typed, '');
       if (!payload) return;
       this._pending = true;
+      this._sentKey = JSON.stringify(payload);
       this.setData({ submitting: true, canSubmit: false });
       this.triggerEvent('submit', payload);
     },
