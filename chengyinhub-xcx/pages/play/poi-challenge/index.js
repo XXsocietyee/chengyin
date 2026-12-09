@@ -30,7 +30,7 @@ Page({
     backTop: 48,
     privacyGateShow: false,
     qaFailureSeq: 0,  // L02-002
-    shotFail: 0, shotTries: 0, shotWhy: '',
+    shotFail: 0,
     gap: null,                // 还没走到:{ text:'还差 xx 米', lat, lng, name }
   },
 
@@ -98,14 +98,11 @@ Page({
         if (!url) { this._shotFail((r && r.failures && r.failures[0] && r.failures[0].msg) || '照片没有上传成功，请重拍'); return; }
         this._photoUrl = url;
         if (this.data.node.validationMethod === 3) { this.onPhotoContinue(); return; }
-        this._submit('', (ok, msg) => { if (ok) this.onPhotoContinue(); else this._shotFail(msg, 1); });
+        this._submit('', (ok, msg) => { if (ok) this.onPhotoContinue(); else this._shotFail(msg); });
       },
     });
   },
-  _shotFail(msg, judged) {
-    if (!judged) cyToast(msg);
-    this.setData({ shotFail: this.data.shotFail + 1, shotTries: this.data.shotTries + (judged ? 1 : 0), shotWhy: judged ? msg || '' : '' });
-  },
+  _shotFail(msg) { cyToast(msg); this.setData({ shotFail: this.data.shotFail + 1 }); },
   onPhotoContinue() {
     if (this.data.node.validationMethod === 3) this.setData({ step: 'quiz' });
     else this._finish(this._result || {});

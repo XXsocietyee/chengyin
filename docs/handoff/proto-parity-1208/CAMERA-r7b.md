@@ -20,7 +20,7 @@ The viewfinder component is `pages/playkit/components/playkit-photocheck` (photo
 | 5 | objectCard | Overlay; DevTools showed a black box (fixed in r7). | Unchanged. If the camera fails, the shutter opens the album. |
 | 6 | Legacy game screen, photo question (`photoGame`, vm=2) | Dashed photo box plus 拍照上传, then the system picker and crop page. | The photo box is removed. 拍照上传 opens the viewfinder (`shotPick`, `upload-direct`). After 提交, the photo uploads through the original `app.chooseImage` pipeline (`paths`, no crop), and the original callback (`submitPhoto`) runs unchanged. |
 | 7 | Station task photo evidence (`photoPlayerTaskEvidence`) | 拍照或选择图片 opened the system picker (up to 3 photos) and the crop page. | Opens the viewfinder with one photo per shot. Retaking replaces the photo. The callback and its guards are unchanged. |
-| 8 | Official place challenge photo step (`pages/play/poi-challenge`) | playkit-qa shot screen, opening the system camera. | Same viewfinder. Upload and submit still run through the page's own `onShoot`, and the server still judges. A failure stays in the viewfinder with the reason. |
+| 8 | Official place challenge photo step (`pages/play/poi-challenge`) | playkit-qa shot screen, opening the system camera. | Same viewfinder. Upload and submit still run through the page's own `onShoot`, and the server still judges. A failed upload or a failed check keeps the player in the viewfinder with 上传失败，请重拍, and the server's reason shows as a toast. |
 | 9 | Roam nearby 开始挑战 (arrival) | `cy-proto-cam` floating card with a full-screen toggle and camera flip. | Same viewfinder. The shot uploads through the original `onSpotShot`. |
 | 10 | Album kit completion photo (`playkit-album`) | `chooseMedia(camera+album)` opened the system camera. | Opens the same viewfinder. The shot is passed back through the original `shoot` event. |
 | 11 | journeyCheck | No photo step (D20 check). | No change. |
@@ -34,4 +34,4 @@ The viewfinder component is `pages/playkit/components/playkit-photocheck` (photo
 | Not photo tasks, left as they are | Profile avatar (`playkit-profile`), the roam free footprint camera (`pages/roam` proto-cam), city-stamp postcard (`citystamp`, `stamp-camera`), and comment images. |
 
 ## Size
-`pages/play` must stay ≤ 1950KB (play-package-split-guard). To fit, the new code is compact and the dead `.gp2__photo` box was removed. After merging master the estimate is 1996793 bytes, only 7 bytes under the cap. The next lane that adds to `pages/play` must make room. The overlay logic lives in `pages/playkit`.
+`pages/play` must stay ≤ 1950KB (play-package-split-guard). To fit, the new code is compact and the dead `.gp2__photo` box was removed. After merging master (including #145) the estimate is 9 bytes under the cap. The next lane that adds to `pages/play` must make room. The overlay logic lives in `pages/playkit`.
