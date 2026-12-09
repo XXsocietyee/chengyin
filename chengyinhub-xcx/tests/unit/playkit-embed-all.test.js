@@ -17,7 +17,8 @@ test('半屏玩法:整屏走 cy-sheet,内嵌走原位 view,两处 include 同一
   for (const k of SHEET_KITS) {
     const wxml = read('pages/playkit/components/playkit-' + k + '/index.wxml')
     assert.match(wxml, /<cy-sheet wx:if="\{\{!inline\}\}"[^>]*>\s*<include src="body\.wxml" \/>\s*<\/cy-sheet>/, k + ' 整屏档')
-    assert.match(wxml, /<view wx:elif="\{\{show\}\}" class="pk-embed">\s*<include src="body\.wxml" \/>\s*<\/view>/, k + ' 内嵌档')
+    // 2026-12-09 r7:沉默点单 / 慢任务内嵌时正文外面多一层原型 .gk--inline 卡面(gk-selfcard.wxss),仍是同一份 include
+    assert.match(wxml, /<view wx:elif="\{\{show\}\}" class="pk-embed">[\s\S]*?<include src="body\.wxml" \/>[\s\S]*?<\/view>\s*$/, k + ' 内嵌档')
     assert.ok(!read('pages/playkit/components/playkit-' + k + '/body.wxml').includes('<cy-sheet'), k + ' 正文里不许再套半屏')
     assert.match(read('pages/playkit/components/playkit-' + k + '/index.js'), /inline: \{ type: Boolean, value: false \}/, k + ' 缺 inline 属性')
   }

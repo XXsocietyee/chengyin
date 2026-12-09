@@ -32,14 +32,17 @@ function ringDropDelay(tapAt, now) {
   return Math.max(0, RING_DROP_MS - waited);
 }
 
-/** 台面里按底图原比例收一个不裁的画框,给百分比(台面开场有缩放动画,量出来的像素会变,比例不会)。 */
-function containFrame(box, img) {
-  if (!box || !(box.width > 0) || !(box.height > 0) || !img || !(img.width > 0) || !(img.height > 0)) return '';
-  const s = Math.min(box.width / img.width, box.height / img.height);
-  const w = (img.width * s / box.width) * 100;
-  const h = (img.height * s / box.height) * 100;
+/** 画框取照片自己的比例(2026-12-09 主车道拍板):照片铺满画框、不裁、不留边。
+ *  横图 → 框变矮;竖过原型 3:4 的图 → 高度封顶在原型框高(宽的 133.333%),框收窄居中。
+ *  padding-bottom 的百分比按父宽算,所以封顶时 padding 固定 133.333%,只收 width。
+ *  点位仍量整张图(框 = 图),与编辑页同一把尺。 */
+const FRAME_MAX_RATIO = 4 / 3;
+function sceneBox(img) {
+  if (!img || !(img.width > 0) || !(img.height > 0)) return '';
+  const ratio = img.height / img.width;
   const pct = (v) => Number(v.toFixed(3));
-  return 'left:' + pct((100 - w) / 2) + '%;top:' + pct((100 - h) / 2) + '%;width:' + pct(w) + '%;height:' + pct(h) + '%;';
+  if (ratio <= FRAME_MAX_RATIO) return 'width:100%;padding-bottom:' + pct(ratio * 100) + '%;';
+  return 'width:' + pct(FRAME_MAX_RATIO / ratio * 100) + '%;padding-bottom:' + pct(FRAME_MAX_RATIO * 100) + '%;';
 }
 
 /** 原型 gameApi:判对 = 彩色抖点波(台面 ring(false)),判错 = 红波(台面 nudge());波由台面画,这里只报一声 */
@@ -58,7 +61,7 @@ Component({
     used: { type: Number, value: 0 },  // L02-005
     failureSeq: { type: Number, value: 0 },
   },
-  data: { rings: [], foundCount: 0, frame: '', submitting: false, won: false, gres: null },
+  data: { rings: [], foundCount: 0, scene: '', submitting: false, won: false, gres: null },
   lifetimes: { detached() { gkResult.clearTimers(this); this._clearRingTimers(); } },
   observers: {
     failureSeq: function (value) {
@@ -111,11 +114,11 @@ Component({
       this._dropPending();
       if (this.data.submitting) this.setData({ submitting: false });
     },
-    imageUrl() { this._imgSize = null; this.setData({ frame: '' }); },
+    imageUrl() { this._imgSize = null; this.setData({ scene: '' }); },
   },
   methods: {
     _toPercent: toPercent,      // 纯算法出口,供单测
-    _containFrame: containFrame,
+    _sceneBox: sceneBox,
     _ringDropDelay: ringDropDelay,
     onImgLoad(e) {
       const d = (e && e.detail) || {};
@@ -123,11 +126,8 @@ Component({
       this._fitFrame();
     },
     _fitFrame() {
-      if (!this._imgSize) return;
-      wx.createSelectorQuery().in(this).select('.hd__scene').boundingClientRect((rect) => {
-        const frame = containFrame(rect, this._imgSize);
-        if (frame && frame !== this.data.frame) this.setData({ frame });
-      }).exec();
+      const scene = sceneBox(this._imgSize);
+      if (scene && scene !== this.data.scene) this.setData({ scene });
     },
     _win() {
       if (this.data.won) return;

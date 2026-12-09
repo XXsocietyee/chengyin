@@ -4408,8 +4408,8 @@ Page({
           const lines = String(b.content || '').split(/\n+/).map((x) => keepNumerals(applyStoryVars(x.trim(), vars))).filter(Boolean);
           // 实玩评审 #14:两张卡都写「延伸阅读 / 延伸阅读」分不出来 —— 作者没给不同的署名时,副标题用正文开头一句当预告
           const who = b.who ? String(b.who).trim() : '';
-          const peek = who && who !== '延伸阅读' ? who : (lines[0].length > 18 ? lines[0].slice(0, 18) + '…' : lines[0]);
-          if (lines.length) items.push({ kind: 'optional', who, peek, lines, open: false, mood: curMood, odd: curOdd, cond: condOf(b) });
+          const peek = (ls) => (this.data.lookOn ? ls[0].slice(0, 16) + '…' : (who && who !== '延伸阅读' ? who : (ls[0].length > 18 ? ls[0].slice(0, 18) + '…' : ls[0])));   // proto/read-r7 原型 .more:每行一张卡,卡头预告 = 这行前 16 字 + …,署名进卡内
+          if (lines.length) (this.data.lookOn ? lines.map((ln) => [ln]) : [lines]).forEach((ls) => items.push({ kind: 'optional', who, peek: peek(ls), lines: ls, open: false, mood: curMood, odd: curOdd, cond: condOf(b) }));
         } else if (b.type === 'text') {
           const previousOdd = curOdd;
           if (b.level != null) curOdd = Math.max(0, Math.min(3, Number(b.level) || 0));
@@ -7753,7 +7753,7 @@ Page({
       .then((r) => {
         // L01-022:先别放行。成功分支里抛错时,catch 还要能认出这次写入仍是当前这一次。
         if (!isCurrent()) return;
-        if (r.code == 200 || r.code == '200') { committed = true; that._clearPlayCooldown(); that._resolveRouteAction('answer', g.nodeId); that._forceStartFix = false; that.clearGameNetworkError(); that._answerRight(g.nodeId, r.data, r.msg); }   // P-11:答对先在题卡里停一拍「对了」+ 揭示 / 碎片,再回故事流
+        if (r.code == 200 || r.code == '200') { committed = true; if (!that.data.wrongCount) that._right = (that._right || 0) + 1; that._clearPlayCooldown(); that._resolveRouteAction('answer', g.nodeId); that._forceStartFix = false; that.clearGameNetworkError(); that._answerRight(g.nodeId, r.data, r.msg); }   // P-11:答对先在题卡里停一拍「对了」+ 揭示 / 碎片,再回故事流
         else if (that._handleRouteConflict(r, 'answer', g.nodeId)) return;
         // 请求没送到 ≠ 服务端判你答错。原码把 code!=200 一律记 wrongCount++,断网提交两次
         // 就满足 canReveal(wc>=2) —— 系统替你答错两次、直接把答案揭示了。
@@ -10693,7 +10693,10 @@ Page({
   _openFinale(isShopDay) { if (this._xmasFinale(isShopDay)) return true;   // 圣诞寻树:look palette XMAS(或 31 个圣诞主题 id)接管通关过场
     if (!this.data.allDone || isShopDay || this.data.isPreview || this.data.isMock) return false;
     const sec = this._runElapsedSeconds();
+    const meta = this._topicMeta || {}, story = (this._look || {}).story || {}, pe = this.data.previewEnding || {}, end = (pe.list || [])[pe.idx || 0] || (this._previewEndings || [])[0] || {};
     const flip = chapterFlip.buildFinale({
+      topicId: this.data.topicId, city: meta.city, km: meta.totalMileage, minutes: sec / 60,
+      right: this._right, ending: end.title || end.name, take: story.keep, mark: story.mark,
       cards: this.data.chapterCards, nodes: this.data.nodes, topicCover: this.data.topicCover, topicName: this.data.topicName,
       doneCount: this.data.doneCount, elapsed: sec > 0 ? formatElapsed(sec) : '', score: this.data.finishScore,
       puzzle: { score: this.data.finishPuzzleScore, count: this.data.finishPuzzleCount },
