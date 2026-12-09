@@ -333,7 +333,8 @@ module.exports = { scroll: scroll, start: start, move: move, end: end };
         </view>
         <view wx:elif="{{item.kind === 'kit'}}" class="chfull__kit kit-tapsurface" catchtap="onKitAreaTap" hover-class="none">
           <template is="chfullKitAnchor" data="{{item, chrome}}" />
-          <view wx:if="{{playKit.card}}" class="chfull__kitcard" data-origin="card" catchtap="openKitStart" aria-role="button" aria-label="打开{{playKit.cardLabel ? playKit.cardLabel + '，' : ''}}{{advancedPlay.node.name || playKit.kit.title || playKit.kit.kicker || '玩法'}}" hover-class="chfull__kitcard--press" hover-stay-time="80"><view class="chfull__kitcard-cover"><image wx:if="{{advancedPlay.node.gamePhoto}}" class="chfull__kitcard-img" src="{{img.one(advancedPlay.node.gamePhoto)}}" mode="aspectFill" lazy-load="true" /><view wx:else class="chfull__kitcard-img photo-tex" aria-hidden="true"></view></view>
+          <view wx:if="{{playKit.cam}}" class="chfull__game-cue" data-origin="card" catchtap="openKitStart" aria-role="button" hover-class="cy-pressed"><view class="chfull__fsentry-title">{{playKit.cardLabel}} · {{advancedPlay.node.name}}</view></view>
+          <view wx:elif="{{playKit.card}}" class="chfull__kitcard" data-origin="card" catchtap="openKitStart" aria-role="button" aria-label="打开{{playKit.cardLabel ? playKit.cardLabel + '，' : ''}}{{advancedPlay.node.name || playKit.kit.title || playKit.kit.kicker || '玩法'}}" hover-class="chfull__kitcard--press" hover-stay-time="80"><view class="chfull__kitcard-cover"><image wx:if="{{advancedPlay.node.gamePhoto}}" class="chfull__kitcard-img" src="{{img.one(advancedPlay.node.gamePhoto)}}" mode="aspectFill" lazy-load="true" /><view wx:else class="chfull__kitcard-img photo-tex" aria-hidden="true"></view></view>
             <view class="chfull__kitcard-copy"><view class="chfull__kitcard-type" wx:if="{{playKit.cardLabel}}"><view wx:if="{{playKit.cardKind}}" class="kk-badge kk-badge--{{playKit.cardKind}}" aria-hidden="true"><view class="kk-badge__i"></view></view><text>{{playKit.cardLabel}}</text></view><text class="chfull__kitcard-title">{{advancedPlay.node.name || playKit.kit.title || playKit.kit.kicker || '玩法'}}</text></view>
             <view class="chfull__kitcard-play" aria-hidden="true"><view class="chfull__kitcard-tri"></view></view>
           </view>
@@ -1339,10 +1340,6 @@ module.exports = { scroll: scroll, start: start, move: move, end: end };
       </block>
       <block wx:elif="{{game.vm==2}}">
         <text class="gp2__q">{{game.photoDesc}}</text>
-        <view class="gp2__photo" bindtap="photoGame" aria-role="button" aria-label="拍照上传" hover-class="cy-pressed" hover-stay-time="80">
-          <cy-icon name="camera" size="61" />
-          <text>{{gWriteUnknown?'上传结果待确认':(photoTaken?'已拍摄，点击重拍':'拍照上传')}}</text>
-        </view>
       </block>
 
       <view class="gp2__feedback" id="gp2Feedback" wx:if="{{gWrong}}">{{game.feedback}}</view>
@@ -2022,6 +2019,7 @@ module.exports = { scroll: scroll, start: start, move: move, end: end };
 <cy-option-sheet checkmark="{{true}}" show="{{tagSheetShow}}" title="改成哪个结果" items="{{tagSheetItems}}"
                  bind:select="onTagSheetSelect" bind:cancel="onTagSheetCancel" />
 
+<cy-playkit-photocheck class="pk-lookhost {{lookClass}}" show="{{shotPick.show}}" title="{{shotPick.title}}" upload-direct bind:uploaded="onShotPickClose" bind:close="onShotPickClose" />
 <cy-playkit-album class="pk-lookhost {{lookClass}}" show="{{album.show}}" title="{{album.title}}" images="{{album.images}}" bind:close="closeAlbum" />
 
 <view class="theme-dark"><cy-theme-records title="{{topicName}}" history-open="{{themeHistoryOpen}}" rows="{{themeHistoryRows}}" more="{{themeHistoryMore}}" busy="{{themeRecordsBusy}}" error="{{themeRecordsError}}" read-failure="{{themeRecordsReadFailure}}" card-session="{{themeCardSessionId}}" card="{{themeResultCard}}" replay-allowed="{{themeRecordsState.replayAllowed === true}}" replay-busy="{{themeReplayBusy}}" bind:closehistory="closeThemeHistory" bind:morehistory="loadMoreThemeHistory" bind:opencard="openThemeRecordCard" bind:closecard="closeThemeResultCard" bind:replay="replayThemeSession" bind:report="openThemeRunReport" bind:checkreplay="checkThemeReplay" replay-unconfirmed="{{themeReplayUnconfirmed}}" bind:retrycard="retryThemeResultCard" /></view>

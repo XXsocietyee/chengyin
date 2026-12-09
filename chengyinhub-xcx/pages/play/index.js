@@ -3649,7 +3649,7 @@ Page({
     const node = ((this.data.gameModule && this.data.gameModule.nodes) || []).find((item) => item.nodeId === nodeId);
     if (!node || !node.playerTask || node.playerTask.inputType !== 'PHOTO') return;
     const context = this._playerTaskEvidenceContext(node);
-    app.chooseImage((urls) => {
+    this._openShotPick(node.name, (urls) => {
       if (!this._isPlayerTaskEvidenceCurrent(context)) return;
       const evidenceUrls = (Array.isArray(urls) ? urls : [])
         .map((url) => String(url || '').trim())
@@ -3660,7 +3660,7 @@ Page({
         type: 'PHOTO', ready: true, text: '', evidenceUrls,
         statusText: '已上传 ' + evidenceUrls.length + ' 张现场照片',
       });
-    }, 3);
+    });
   },
 
   reconcilePlayerChoice() {
@@ -7651,14 +7651,14 @@ Page({
     if (!this._isLegacyGameCurrent(context)) return;
     if (this.data.isPreview || this.data.isMock) { this.onComplete(g.nodeId, {}); return; }
     let picked = false;
-    app.chooseImage(function (urls) {
+    this._openShotPick(g.photoDesc, function (urls) {
       if (picked || !that._isLegacyGameReturn(context)) return;
       picked = true;
       const pic = (urls && urls[0]) || '';
       if (!pic) return;
       that.setData({ photoTaken: true, gNetErr: '', gNetRetryable: false });
       that.submitPhoto(g.nodeId, pic);
-    }, 1);
+    });
   },
   submitPhoto(nodeId, pic) {
     const viewContext = this._legacyGameContext();

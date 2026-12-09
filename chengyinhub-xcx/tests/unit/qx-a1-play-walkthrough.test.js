@@ -29,7 +29,7 @@ test('V3-10/53/11:要整屏的玩法内嵌时只放入口卡,其余玩法真内�
   const coin = kitCard.playKitState({}, { type: 'coinflip' }, true, false)
   // r2-play a1-v3-10-53:入口卡多带类型名与图标(非卡时为空串)
   // l-play 2026-11-10:多两个字段 —— pop(分支剧情的入口卡点开是居中弹窗)、cardIllus(没有配图时入口卡上的插图)
-  assert.deepEqual(coin, { show: false, kit: { type: 'coinflip' }, readyForBase: false, card: false, pop: false, cardLabel: '', cardIcon: '', cardIllus: '', cardKind: '' })
+  assert.deepEqual(coin, { show: false, kit: { type: 'coinflip' }, readyForBase: false, card: false, pop: false, cam: false, cardLabel: '', cardIcon: '', cardIllus: '', cardKind: '' })
   for (const type of ['album', 'ballshake', 'reaction', 'countdown']) {
     const s = kitCard.playKitState({}, { type }, true, false)
     assert.equal(s.card, true, type + ' 内嵌时应是入口卡')
@@ -38,7 +38,7 @@ test('V3-10/53/11:要整屏的玩法内嵌时只放入口卡,其余玩法真内�
   // 已经从卡点开的整屏:会话视图刷新不把它收回
   assert.equal(kitCard.playKitState({ card: true, show: true }, { type: 'album' }, true, true).show, true)
   // 作者配了整屏:照旧整屏,不是卡
-  assert.deepEqual(kitCard.playKitState({}, { type: 'album' }, false, false), { show: true, kit: { type: 'album' }, readyForBase: false, card: false, pop: false, cardLabel: '', cardIcon: '', cardIllus: '', cardKind: '' })
+  assert.deepEqual(kitCard.playKitState({}, { type: 'album' }, false, false), { show: true, kit: { type: 'album' }, readyForBase: false, card: false, pop: false, cam: false, cardLabel: '', cardIcon: '', cardIllus: '', cardKind: '' })
 })
 
 test('V3-10/53/11:入口卡点开整屏;关整屏只收回到卡,能继续就接着走故事', () => {
@@ -110,7 +110,9 @@ test('V3-10/53:故事流内嵌块不再撑满一屏、不再垫台面底色;滚�
   const wxml = read('pages/play/index.wxml')
   assert.match(wxml, /class="chfull__kit-anchor" id="\{\{'chapter-kit-' \+ item\.nodeId\}\}"/)
   // r2-play a1-v3-10-53:入口卡换成封面 + 类型 + 名字的横卡
-  assert.match(wxml, /wx:if="\{\{playKit\.card\}\}" class="chfull__kitcard" data-origin="card" catchtap="openKitStart"/)  // 2026-11-10 l-play:入口卡先开玩法开始弹窗(play-stage-pops.openKitStart),弹窗里「开始」再 expandPlayKit
+  // camera-r7b:拍照站在流里只是一行链接(playKit.cam),其余入口卡照旧
+  assert.match(wxml, /wx:if="\{\{playKit\.cam\}\}" class="chfull__game-cue" data-origin="card" catchtap="openKitStart"/)
+  assert.match(wxml, /wx:elif="\{\{playKit\.card\}\}" class="chfull__kitcard" data-origin="card" catchtap="openKitStart"/)  // 2026-11-10 l-play:入口卡先开玩法开始弹窗(play-stage-pops.openKitStart),弹窗里「开始」再 expandPlayKit
   assert.match(read('pages/play/index.js'), /const anchor = 'chapter-kit-' \+ this\._playKitNodeId;/)
 })
 

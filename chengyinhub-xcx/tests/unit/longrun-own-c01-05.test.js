@@ -16,6 +16,8 @@ function load() {
       { nodeId: 31, status: 'AVAILABLE', playerTask: { taskCode: 'PHOTO_A', inputType: 'PHOTO' } },
     ] } } });
   page.setData = patch => { if (patch['gameModule.nodes']) page.data.gameModule.nodes = patch['gameModule.nodes']; };
+  // camera-r7b:照片凭证先开上半屏取景层,上传完成的回调由 _openShotPick 交出(取景层提交后照原路上传再回调)
+  page._openShotPick = (title, cb) => uploads.push(cb);
   return { page, uploads };
 }
 for (const change of ['activity', 'session', 'task', 'submission', 'unload']) test('upload ignores changed ' + change, () => {

@@ -22,7 +22,8 @@ function load() {
     _routeState: { sessionId: 's9', version: 4 }, _routeActions: {}, setData(patch) { Object.assign(this.data, patch); },
     _routeWritePayload(kind, nodeId, extra) { return Object.assign({ activityId: this.data.activityId, routeActionId: 'original-fixture-key', routeSessionId: this._routeState.sessionId, expectedRouteVersion: this._routeState.version }, extra); },
     clearGameNetworkError() {}, _resolveRouteAction() {}, onComplete: id => completed.push(id), _applyAiScore() {} });
-  return { page, requests, completed, scan: () => scan, picked: () => picked };
+  // camera-r7b:拍照题先开上半屏取景层,上传完成的回调由 _openShotPick 保管
+  return { page, requests, completed, scan: () => scan, picked: () => picked || page._shotPickDone };
 }
 test('old scanner and picker cannot submit for replacement game', () => {
   const h = load(); const calls = []; h.page.checkin = (...args) => calls.push(args); h.page.submitPhoto = (...args) => calls.push(args);
