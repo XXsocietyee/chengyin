@@ -244,7 +244,9 @@ test('设备不报方向:3 秒后明说没数据,不装忙也不判输', () => {
   assert.equal(vm.data.noData, false, '不到 3 秒先别急着下结论');
   advance(vm, 1, 100, true, false);
   assert.equal(vm.data.noData, true);
-  assert.match(WXML, /这台设备还没报出方向/, '这行字必须真的在屏上(死数据闸)');
+  // r7 评审(原型):读不到方向时落到手动盘面(按钮 / 拖动,只看不交),失败由 toast 明说
+  assert.equal(vm.data.manual, true, '手动盘面接手');
+  assert.match(sourceOf(), /cyToast\('方向读取失败，请重试或退出'\)/, '这句必须真的弹出来(死数据闸)');
   assert.equal(vm.events.filter((e) => e && e.name === 'submit').length, 0);
   assert.equal(vm.stageCalls.find((c) => Array.isArray(c) && c[0] === 'fail'), undefined,
     '设备没罗盘不是玩家的错，不判负');
@@ -284,8 +286,9 @@ test('wxss 不许有标签选择器', () => {
   assert.doesNotMatch(WXSS, /^\s*(view|text|image|button)\s*[,{]/m);
 });
 
-test('首屏安全提示与契约钉的文案逐字一致', () => {
-  assert.match(WXML, /找个能站稳的地方再开始/);
+test('首屏没有「开始」和原型之外的提示句(r7 评审:原型没有「找个能站稳的地方再开始」)', () => {
+  assert.doesNotMatch(WXML, /找个能站稳的地方再开始/);
+  assert.match(WXML, /按住左转 \/ 右转，或拖动表盘/);
 });
 
 // ==================== 三处登记 + 动作线 + 负控 ====================
