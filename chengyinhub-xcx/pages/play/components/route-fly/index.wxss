@@ -40,6 +40,7 @@
 .vm__attr { position:absolute; right:12px; bottom:8px; z-index:2; font-weight:500; font-size:9.5px; line-height:1; letter-spacing:.02em; color:rgba(255,255,255,.5); } /* ds-ok 原型定值 */
 .m3--light .vm__attr { color:rgba(0,0,0,.45); } /* ds-ok 原型定值 */
 .op2__black { position:absolute; left:0; top:0; right:0; bottom:0; z-index:4; background:#000000; opacity:var(--black, 1); pointer-events:none; } /* ds-ok 原型 .op2__black */
+.op2__black.off { opacity:0; } /* 黑幕退完由类收尾,不只靠每帧的 --black(r7 开发者工具飞越整屏黑) */
 /* 穿过云层:三团盖住画面,从 scale(1) opacity 0.9 放到 scale(2.6) opacity 0。样式每帧由 --clo / --cls 写入。 */
 .m3cloud { position:absolute; left:0; top:0; right:0; bottom:0; z-index:3; pointer-events:none; opacity:var(--clo, 0); transform:scale(var(--cls, 1)); transform-origin:50% 50%; }
 .m3cloud__i { position:absolute; left:-30%; right:-30%; top:4%; height:46%; border-radius:50%; background:radial-gradient(circle closest-side, rgba(255,255,255,0.75), rgba(255,255,255,0)); filter:blur(6px); } /* ds-ok 原型 .m3cloud i */
@@ -62,7 +63,7 @@
 .rcard__mb { display:block; font-weight:800; font-size:26px; line-height:1; font-variant-numeric:tabular-nums; } /* ds-ok 原型 .rcard__min b */
 .rcard__ms { display:block; font-size:12px; line-height:1.5; opacity:0.55; } /* ds-ok 原型 .rcard__min span */
 .rcard__st { display:flex; align-items:center; gap:6px; margin-top:6px; font-size:12.5px; line-height:1.5; opacity:0.7; } /* ds-ok 原型 .rcard__st */
-.rcard__pin { flex:none; width:16px; height:16px; background:var(--lk-a, #E9E2D0); -webkit-mask:url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 21s-7-6.2-7-11a7 7 0 0114 0c0 4.8-7 11-7 11z' fill='none' stroke='%23000' stroke-width='1.9'/%3E%3Ccircle cx='12' cy='10' r='2.5'/%3E%3C/svg%3E") center / contain no-repeat; mask:url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 21s-7-6.2-7-11a7 7 0 0114 0c0 4.8-7 11-7 11z' fill='none' stroke='%23000' stroke-width='1.9'/%3E%3Ccircle cx='12' cy='10' r='2.5'/%3E%3C/svg%3E") center / contain no-repeat; } /* ds-ok 原型 ICON.pin,颜色 = --acc */
+.rcard__pin { flex:none; width:16px; height:16px; background:var(--lk-a, #E9E2D0); -webkit-mask:url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 21s-7-6.2-7-11a7 7 0 0114 0c0 4.8-7 11-7 11z' fill='none' stroke='%23000' stroke-width='1.9'/%3E%3Ccircle cx='12' cy='10' r='2.5'/%3E%3C/svg%3E") center / contain no-repeat; } /* ds-ok 原型 ICON.pin,颜色 = --acc;只留 -webkit-mask(iOS WebKit 与安卓 Chromium 都认),省 pages/play 体积 */
 .rcard__acts { display:flex; gap:8px; margin-top:12px; }
 .rcard__go { flex:1.6; min-width:0; height:46px; padding:0 16px; box-sizing:border-box; border-radius:23px; display:flex; align-items:center; justify-content:center; background:var(--lk-ink, #F2F2F0); color:var(--lk-bg, #0A0A0A); font-weight:700; font-size:13.5px; line-height:1; white-space:nowrap; } /* ds-ok 原型 .rcard__acts .b.pri(flex 1.6、46px、13.5px) */
 .rcard__go--2 { flex:1; background:rgba(127,127,127,.16); color:var(--lk-ink, #F2F2F0); } /* ds-ok 原型 .rcard__acts .b:not(.pri) */
@@ -75,7 +76,7 @@
 .m3lv__b { display:inline-block; font-weight:800; font-size:20px; line-height:1; font-variant-numeric:tabular-nums; color:#5AB8FF; transform:scale(var(--lvb, 1)); } /* ds-ok 原型 .m3lv b */
 /* 路线卡(原型 introCard .op2__popw / .op2__pop;皮肤按外观,原型 popskin.css) */
 .op2__popw { position:absolute; left:0; top:0; right:0; bottom:0; z-index:5; transform:translateZ(1px); display:flex; align-items:center; justify-content:center; padding:22px; background:rgba(0,0,0,var(--cscrim, 0)); } /* ds-ok 原型定值 */
-.op2__pop { position:relative; width:100%; box-sizing:border-box; padding:28px 22px 22px; border-radius:32px; display:flex; flex-direction:column; opacity:var(--co, 0); transform:translateY(var(--cy, 30px)) scale(var(--cs, .96)); filter:blur(var(--cb, 8px)); box-shadow:0 40px 90px rgba(0,0,0,.4); } /* ds-ok 原型定值 */
+.op2__pop { position:relative; width:100%; box-sizing:border-box; padding:28px 22px 22px; border-radius:32px; display:flex; flex-direction:column; opacity:var(--co, 1); transform:translateY(var(--cy, 0px)) scale(var(--cs, 1)); filter:blur(var(--cb, 0px)); box-shadow:0 40px 90px rgba(0,0,0,.4); } /* ds-ok 原型定值 */
 .op2__pop.out { opacity:0; transform:scale(.97); transition:opacity .3s, transform .3s; } /* ds-ok 原型定值 */
 .op2__k { font-weight:600; font-size:12px; line-height:1; letter-spacing:.1em; color:var(--pmute); text-align:center; } /* ds-ok 原型定值 */
 .op2__t { font-weight:700; font-size:28px; line-height:1.2; text-align:center; margin:10px 0 18px; color:var(--pink); } /* ds-ok 原型定值 */

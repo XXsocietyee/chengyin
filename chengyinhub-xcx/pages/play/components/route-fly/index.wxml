@@ -4,7 +4,7 @@
   <view class="m3" bindtouchend="onSkip">
     <view class="m3__cam" style="{{cam}}">
       <view class="m3__plane" style="{{plane}}" wx:if="{{ready}}">
-        <image class="m3__img" src="{{img}}" wx:if="{{img}}" mode="scaleToFill" bindload="onImgLoad" binderror="onImgLoad" />
+        <image class="m3__img" src="{{src}}" wx:if="{{src}}" mode="scaleToFill" bindload="onImgLoad" binderror="onImgErr" />
         <view class="seg seg--base" wx:for="{{segs}}" wx:key="c" style="left:{{item.x}}px;top:{{item.y}}px;--len:{{item.len}};--c:{{item.c}};transform:rotate({{item.ang}}deg)"></view>
         <view class="seg seg--lit" wx:for="{{segs}}" wx:key="c" style="left:{{item.x}}px;top:{{item.y}}px;--len:{{item.len}};--c:{{item.c}};transform:rotate({{item.ang}}deg)"><view class="seg__in"></view></view>
         <view class="seg seg--sweep" wx:for="{{segs}}" wx:key="c" style="left:{{item.x}}px;top:{{item.y}}px;--len:{{item.len}};--c:{{item.c}};transform:rotate({{item.ang}}deg)"></view>
@@ -24,7 +24,7 @@
     <view class="m3cloud__i m3cloud__i--2"></view>
     <view class="m3cloud__i m3cloud__i--3"></view>
   </view>
-  <view class="op2__black"></view>
+  <view class="op2__black {{blackOff ? 'off' : ''}}"></view>
   <view class="m3lv" wx:if="{{!leg}}" aria-live="polite"><text class="m3lv__b">{{lvN}}</text><text> / {{pins.length}} 关</text></view>
   <view class="m3eta" wx:if="{{leg}}" aria-live="polite"><text class="m3eta__b">{{etaM}} 米</text><text class="m3eta__s">约 {{etaMin}} 分钟 · {{etaName}}</text><view class="m3eta__bar"></view></view>
   <!-- proto-gates-1208 章间路线卡(原型 vmap.js vmLeg .rcard):左 = 第N章 · 下一站 / 站名,右 = N 分 / 步行 · M 米;地址行带图钉;两颗钮 开始第N章(1.6)+ 腾讯地图(1) -->
