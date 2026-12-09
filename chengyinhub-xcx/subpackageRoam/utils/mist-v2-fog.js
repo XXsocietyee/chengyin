@@ -14,7 +14,7 @@
  * 一次 stroke 内自身重叠的地方只算一次,和原型「走两遍不会更透」一致。 */
 
 const { m2lng } = require('../../utils/roam-geo.js')
-const { BAND_M, rgb, ink } = require('../../utils/mist-v2.js')
+const { BAND_M, rgb, ink } = require('./mist-v2.js')
 
 const FOG_RGB = '7,7,10' /* ds-ok 原型云底 #07070A */
 const FOG_ALPHA = 0.8 /* 原型 FOG_ALPHA */

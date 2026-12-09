@@ -3,7 +3,7 @@
    雾带按折线描(画布调用次数不随路线长度乘以常数)、存档只在变了时写、效果续帧只挂一条。 */
 const assert = require('node:assert/strict')
 const test = require('node:test')
-const mist = require('../../utils/mist-v2.js')
+const mist = require('../../subpackageRoam/utils/mist-v2.js')
 const fog = require('../../subpackageRoam/utils/mist-v2-fog.js')
 
 const O = { lat: 31.2, lng: 121.44 }
@@ -161,8 +161,8 @@ function fakePage(extra) {
     createSelectorQuery: () => ({ select: () => ({ boundingClientRect: () => ({ exec() {} }) }) }),
   }
   global.getApp = () => ({ globalData: { features: { roamMistV2: true } }, getUserID: () => '42' })
-  delete require.cache[require.resolve('../../pages/roam/mist-v2.js')]
-  const glue = require('../../pages/roam/mist-v2.js')
+  delete require.cache[require.resolve('../../subpackageRoam/utils/mist-v2-glue.js')]
+  const glue = require('../../subpackageRoam/utils/mist-v2-glue.js') /* 接线在漫游分包,页面上由主包占位 require.async 载入 */
   const page = Object.assign({ data: Object.assign({ paused: false, reducedMotion: false }, glue.MIST_DATA), setData(p, cb) {
     Object.keys(p).forEach((k) => { const ks = k.split('.'); let o = this.data; for (let i = 0; i < ks.length - 1; i += 1) o = o[ks[i]] = Object.assign({}, o[ks[i]]); o[ks[ks.length - 1]] = p[k] })
     this.setDataCalls = (this.setDataCalls || 0) + 1
@@ -231,13 +231,15 @@ test('圈的去重:绕同一块两圈只算一个;8 字两个;出门绕一块原
   assert.equal(big.length, 2, '先绕小块、再绕四倍大的一圈:两个')
 })
 
-test('雾的画法在漫游分包、按需异步载入;载入前不接管雾画布', () => {
+test('迷雾整包在漫游分包、按需异步载入;主包占位载入前不接管雾画布', () => {
   const src = require('node:fs').readFileSync(require('node:path').join(__dirname, '../../pages/roam/mist-v2.js'), 'utf8')
-  assert.match(src, /require\.async\('\.\.\/\.\.\/subpackageRoam\/utils\/mist-v2-fog\.js'\)/)
-  assert.doesNotMatch(src, /require\('[^']*mist-v2-fog/)
-  const { page } = fakePage()
-  page._pois = block()
-  page._mistSync()
-  assert.equal(page._mistDrawFog(fakeCtx().g, { width: 390, height: 844 }, REGION), false)
-  page._mistDispose()
+  assert.match(src, /require\.async\('\.\.\/\.\.\/subpackageRoam\/utils\/mist-v2-glue\.js'\)/)
+  assert.doesNotMatch(src, /require\('[^']*mist-v2(-fog|-glue)?\.js'\)/, '主包占位不同步引用分包里的迷雾代码')
+  global.getApp = () => ({ globalData: { features: { roamMistV2: true } } })
+  delete require.cache[require.resolve('../../pages/roam/mist-v2.js')]
+  const shim = require('../../pages/roam/mist-v2.js')
+  const page = Object.assign({ data: Object.assign({}, shim.MIST_DATA), setData() {} }, shim.methods())
+  assert.equal(page._mistSync(), false, '测试环境没有 require.async:保持关')
+  assert.equal(page._mistDrawFog(), false)
+  assert.equal(page._mistEnd(), null)
 })

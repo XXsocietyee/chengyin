@@ -180,7 +180,6 @@
   </view>
   <!-- ② 漫游护照:顶部四项读数 + 上排方卡(功能) + 下排大卡(玩法)。版式与 play 第二 tab 同一套 .pp-* -->
   <scroll-view wx:else class="intro-passport" scroll-y enhanced show-scrollbar="{{false}}">
-    <!-- 迷雾 v2(原型 homeHTML):全城的街 %、片区三行、今天的信(三个谜) -->
     <view class="mist-home" wx:if="{{mistOn && mistHome}}">
       <view class="mist-home__pct"><text class="mist-home__big">{{mistHome.pct}}</text><text class="mist-home__unit">%</text></view>
       <text class="mist-home__line">{{mistHome.line}}</text>
@@ -317,7 +316,6 @@
       <image class="tr__fa" wx:if="{{item.avatar}}" src="{{item.avatar}}" mode="aspectFill" style="border-color:{{item.color}}" />
       <view class="tr__fa tr__fa--ph" wx:else style="border-color:{{item.color}}"><text>{{item.initial}}</text></view>
       <text class="tr__nm">{{item.name}}</text>
-      <!-- 迷雾 v2(业主决定):附近的人不排名,不显示百分比 -->
       <text class="tr__pc" wx:if="{{!mistOn}}">{{item.pct}}%</text>
     </view>
   </view>
@@ -546,7 +544,6 @@
   </view>
 </view></scroll-view>
 <view class="pcard" wx:if="{{screen=='map' && !shopStrip.rows.length}}">
-  <!-- 迷雾 v2(原型 streetHTML):走在一条街上时,头部换成这条街和它的实时进度;不在街上时是信上还剩几个谜。右边是今天的信。 -->
   <view wx:if="{{mistOn}}" class="pcard__head mist-head">
     <view class="mist-street" aria-role="text" aria-label="{{mist.street ? mist.street.name + ' ' + mist.street.label : mist.lead}}">
       <text class="mist-street__name">{{mist.street ? mist.street.name : mist.lead}}</text>
@@ -626,7 +623,6 @@
     </view>
   </view>
 </view>
-<!-- ══ 迷雾 v2 · 反馈层 ══ 原型的火花 / 彩纸换成物体自己的弹簧位移(业主 2026-12-05);只动 transform / opacity。 -->
 <block wx:if="{{mistOn && screen=='map'}}">
   <image class="mist-fly {{mistFly.go ? 'go-' + mistFly.go : ''}}" wx:if="{{mistFly.uri}}" src="{{mistFly.uri}}" style="{{mistFly.style}}" aria-hidden="true" />
   <view class="mist-slam {{mistSlam.on ? 'is-in' : (mistSlam.out ? 'is-out' : '')}} {{reducedMotion ? 'is-reduced' : ''}}" aria-role="status" aria-live="polite" aria-hidden="{{!mistSlam.on}}">
@@ -637,7 +633,6 @@
 </block>
 </block>
 
-<!-- ══ 迷雾 v2 · 口袋:一次翻开一样(原型 revealHTML)══ -->
 <view class="roam-scene-host" wx:if="{{mistReveal}}" catchtouchmove="blockSceneTouch">
 <view class="pdim {{mistRevealIn ? 'is-in' : ''}} {{reducedMotion ? 'is-reduced' : ''}}" bindtap="closeMistReveal" aria-role="button" aria-label="关闭口袋" hover-class="cy-pressed" hover-stay-time="80"></view>
 <view class="mist-rev-wrap {{mistRevealIn ? 'is-in' : ''}} {{reducedMotion ? 'is-reduced' : ''}}">
@@ -661,7 +656,6 @@
 </view>
 </view>
 
-<!-- ══ 迷雾 v2 · 今天的信(原型 riddleSheet)══ 三个谜同时开着,各一个提示。 -->
 <view class="roam-scene-host" wx:if="{{mistSheet}}" catchtouchmove="blockSceneTouch">
 <view class="pdim {{mistSheetIn ? 'is-in' : ''}} {{reducedMotion ? 'is-reduced' : ''}}" bindtap="closeMistRiddles" aria-role="button" aria-label="关闭今天的信" hover-class="cy-pressed" hover-stay-time="80"></view>
 <view class="mist-sheet {{mistSheetIn ? 'is-in' : ''}} {{reducedMotion ? 'is-reduced' : ''}}" aria-role="dialog" aria-label="今天的信">
@@ -894,7 +888,6 @@
         <text class="runner__sub">正在附近漫游{{runnerView.since ? ' · ' + runnerView.since : ''}}</text>
       </view>
     </view>
-    <!-- 迷雾 v2(业主决定):附近的人不排名,TA 的地盘 % 也不显示 -->
     <view class="g3" wx:if="{{(!mistOn && runnerView.explorePct != null && runnerView.explorePct !== '') || (runnerView.shops != null && runnerView.shops !== '') || runnerView.elapsed}}">
       <view class="g3__c" wx:if="{{!mistOn && runnerView.explorePct != null && runnerView.explorePct !== ''}}"><text class="g3__v">{{runnerView.explorePct}}%</text><text class="g3__l">地盘</text></view>
       <view class="g3__c" wx:if="{{runnerView.shops != null && runnerView.shops !== ''}}"><text class="g3__v">{{runnerView.shops}}</text><text class="g3__l">探店</text></view>
@@ -976,7 +969,6 @@
     </view>
     <view class="settle__hr"></view>
     <!-- 到达数与分享、记录共用本次足迹，距离与用时保留可核对的行程事实。 -->
-    <!-- 迷雾 v2(原型 settleHTML):走完的街 / 全城的街 / 圈住的街块,谜的结果,这趟捡到的,向导写的这段足迹。不显示用时与距离。 -->
     <view class="mist-settle" wx:if="{{finish.mist}}">
       <view class="mist-settle__nums">
         <view class="mist-settle__c"><text class="mist-settle__v">{{finish.mist.streets}}</text><text class="mist-settle__l">走完的街</text></view>

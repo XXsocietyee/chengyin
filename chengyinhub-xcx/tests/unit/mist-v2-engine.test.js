@@ -2,7 +2,7 @@
 /* 迷雾 Mist v2 引擎:逐条核对原型 mist.js 的数值与规则(窄雾带、贴街、九成走完、圈、谜、口袋、片区四档)。 */
 const assert = require('node:assert/strict')
 const test = require('node:test')
-const mist = require('../../utils/mist-v2.js')
+const mist = require('../../subpackageRoam/utils/mist-v2.js')
 
 const O = { lat: 31.2, lng: 121.44 }
 const K = 111320

@@ -48,7 +48,7 @@ test('雾画布:在假 2D 上下文上画完,fx 播放中返回 true', () => {
 })
 
 test('页面接线:开关读法、反馈层不加 keyframes、雾里没有大富翁元素', () => {
-  const js = read('pages/roam/index.js'), wxml = read('pages/roam/index.wxml'), wxss = read('pages/roam/index.wxss'), mix = read('pages/roam/mist-v2.js')
+  const js = read('pages/roam/index.js'), wxml = read('pages/roam/index.wxml'), wxss = read('pages/roam/index.wxss'), mix = read('pages/roam/mist-v2.js') + read('subpackageRoam/utils/mist-v2-glue.js')
   assert.match(js, /\.\.\.mistV2\.methods\(\)/)
   assert.match(js, /this\._mistStep\(seg\)/)
   assert.match(js, /if \(!this\._mistDrawFog\(g, size, region\)\)/)
@@ -56,6 +56,6 @@ test('页面接线:开关读法、反馈层不加 keyframes、雾里没有大富
   assert.doesNotMatch(mistCss, /@keyframes|animation\s*:/)
   assert.doesNotMatch(mistCss, /transition:[^;]*(width|height|top|left|margin|padding)/)
   assert.match(mix, /motion\.haptic\(/)
-  assert.doesNotMatch(mix + read('utils/mist-v2.js'), /租金|金币|骰子|地主|\brent\b|\bcoins?\b|\bdice\b/i)
+  assert.doesNotMatch(mix + read('subpackageRoam/utils/mist-v2.js'), /租金|金币|骰子|地主|\brent\b|\bcoins?\b|\bdice\b/i)
   assert.match(wxml, /<text class="tr__pc" wx:if="\{\{!mistOn\}\}">/)
 })

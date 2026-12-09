@@ -81,7 +81,7 @@ const { currentScene, popScene, pushScene } = require('../../utils/scene-stack.j
 // 个性化地图(暗色底图)与 play 页共用一份配置,见 utils/map-style.js
 const { roam3dFor } = require('../../utils/map-style.js'); const mapSwitch = require('../../utils/map-style-switch.js'); const mapSnap = require('../../utils/map-snapshot.js'); const { routeGeo } = require('../../utils/roam-route-geo.js');
 const photoPins = require('./photo-pins.js');
-const mistV2 = require('./mist-v2.js'); // 迷雾 v2(features.roamMistV2,默认关)
+const mistV2 = require('./mist-v2.js');
 const { createMarkerIds } = require('../../utils/roam-marker-ids.js');
 const placeMap = require('../../utils/roam-place-map.js');
 const { resolvePlaceMedia, manifestPath } = require('../../utils/roam-place-media.js');
@@ -4038,7 +4038,7 @@ Page({
     for (let i = 0; i < seg.length; i += 1) this._track.push({ lat: seg[i].lat, lng: seg[i].lng });
     // L05-068:活轨迹超过既有 limitTrack 预算就抽稀。最新点是尾点,抽稀会留下;地图线与分享仍读这条轨迹。
     if (this._track.length > DEFAULT_MAX_POINTS) this._track = limitTrack(this._track);
-    this._mistStep(seg); // 迷雾 v2:窄带与街、圈、捡东西(geohash7 照常在下面 _addReveal 里上报)
+    this._mistStep(seg);
     const last = this._reveals[this._reveals.length - 1];
     if (!last || distM(last, p) > 15) this._addReveal(p);
     this._applyMovePatch(p, prev);
@@ -4937,7 +4937,7 @@ Page({
     };
     this._placeCardPoi = null;
     fin.footprints = footprintCount(fin);
-    const mistFin = this._mistEnd(); // 只进结算屏,不进本机足迹存档(贴纸是 data URI)
+    const mistFin = this._mistEnd();
     const settleGeo = routeGeo(this._track, (this._pois || []).filter(p => p.state === 'done' && !p.demo));
     this.setData({ screen: 'arrive', finish: mistFin ? { ...fin, mist: mistFin } : fin, settleGeo, placeCard: null, entrySheet: '', entryPlace: null,
       paceCard: { show: false, title: '', body: '', demo: false }, nearbyBanner: { show: false }, nearbyPois: [],
@@ -5615,7 +5615,7 @@ Page({
     this._cancelEndHold();
     if (paused) {
       if (this._sessionClock) this._sessionClock.pause();
-      this._mistBreak(); // 迷雾 v2:恢复后的第一个点只落点,暂停期间挪的那段不擦雾
+      this._mistBreak();
       this._flushTrackLine();
       this._fitRouteOverview();
     } else {
@@ -5753,7 +5753,7 @@ Page({
       return Promise.resolve(false);
     }
     const ok = roamMemory(this).clearLocal();
-    require('../../utils/mist-v2-store.js').clear(wx, getApp().getUserID && getApp().getUserID()); this._mist = null; // 迷雾 v2 的本机路线一并清
+    require('../../utils/mist-v2-store.js').clear(wx, getApp().getUserID && getApp().getUserID()); this._mist = null;
     this.setData({ clearAsk: false });
     if (!ok) { cyToast('清不干净，存储读写被拒了'); return Promise.resolve(false); }
     // 第二轮拍板 17:足迹删了,分享出去的足迹链接同步失效。没作废成功要说出来(下次分享前会补做)。
