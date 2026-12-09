@@ -71,3 +71,8 @@
   color: var(--cy-text-title);
 }
 .ct__action--pressed { opacity: .6; }
+
+/* stacked(AUDIT-SYSTEM,业主 12-09 照原型 world.css:599 .toast):底 120px、最宽 300px、居中、文字居中;
+   进场 fadeIn .25s(只动 opacity),到点直接移除,不上浮。 */
+.ct.ct--stack { bottom: 231rpx; max-width: 577rpx; justify-content: center; text-align: center; transform: translate(-50%, 0); transition: opacity 250ms linear; } /* ds-ok 原型 bottom 120px / max-width 300px / .25s */
+.ct.ct--stack.ct--in { opacity: 1; transform: translate(-50%, 0); transition: opacity 250ms linear; } /* ds-ok 同上 */

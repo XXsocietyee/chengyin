@@ -50,5 +50,34 @@ test('不带 ms / plain 的页面行为不变:2000ms、成功带勾', (t) => {
 
 test('游玩页挂的是 ms 2200 + plain', () => {
   const wxml = fs.readFileSync(path.join(ROOT, 'pages/play/index.wxml'), 'utf8')
-  assert.match(wxml, /<cy-toast id="cy-toast" lift ms="\{\{2200\}\}" plain \/>/)
+  assert.match(wxml, /<cy-toast id="cy-toast" lift ms="\{\{2200\}\}" plain stacked \/>/)
+})
+
+test('stacked:每条各自计时,新的不顶掉旧的(原型 core.js:70 每次 append 一个 .toast)', (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] })
+  try {
+    const c = mount({ ms: 2200, plain: true, stacked: true, reducedMotion: false })
+    c.show({ title: '第一条' })
+    t.mock.timers.tick(20)
+    assert.deepEqual(c.data.items.map((i) => [i.title, i.on]), [['第一条', true]], '下一拍淡入')
+    t.mock.timers.tick(1000)
+    c.show({ title: '第二条', kind: 'success' })
+    assert.deepEqual(c.data.items.map((i) => i.title), ['第一条', '第二条'], '叠上去,不替换')
+    assert.equal(c.data.visible, false, '单条那一路不出')
+    t.mock.timers.tick(1200)
+    assert.deepEqual(c.data.items.map((i) => i.title), ['第二条'], '第一条 2200ms 到点只删自己')
+    t.mock.timers.tick(1000)
+    assert.deepEqual(c.data.items, [])
+    c.show({ title: '已移出', actionText: '撤销', onCommit() {} })
+    assert.equal(c.data.visible, true, '可撤销提示条仍走单条')
+    c._clearTimers(); c._clearStack()
+  } finally { delete global.Component; delete global.Behavior }
+})
+
+test('stacked 样式:底 120px(231rpx)、最宽 300px(577rpx)、.25s 只淡入', () => {
+  const css = fs.readFileSync(path.join(ROOT, 'components/cy/toast/index.wxss'), 'utf8')
+  assert.match(css, /\.ct\.ct--stack \{ bottom: 231rpx; max-width: 577rpx;[^}]*transition: opacity 250ms linear; \}/)
+  const wxml = fs.readFileSync(path.join(ROOT, 'components/cy/toast/index.wxml'), 'utf8')
+  assert.match(wxml, /wx:for="\{\{items\}\}" wx:key="id" class="ct ct--stack/)
+  assert.doesNotMatch(wxml.slice(wxml.indexOf('ct--stack')), /cy-icon/, '纯文字')
 })

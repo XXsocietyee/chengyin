@@ -5,3 +5,7 @@
   <!-- 可撤销提示条(2026-10-23):只有一个文字按钮,点了不提交;4 秒没点才提交 -->
   <view wx:if="{{actionText}}" class="ct__action" bindtap="onAction" aria-role="button" aria-label="{{actionText}}" hover-class="ct__action--pressed" hover-stay-time="80">{{actionText}}</view>
 </view>
+<!-- stacked(原型 core.js:70):每条一块、各自计时,叠在同一处;纯文字 -->
+<view wx:for="{{items}}" wx:key="id" class="ct ct--stack {{item.on ? 'ct--in' : ''}}" aria-role="alert" aria-label="{{item.title}}">
+  <text class="ct__text">{{item.title}}</text>
+</view>

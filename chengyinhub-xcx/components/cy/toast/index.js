@@ -21,6 +21,9 @@ Component({
     // ms = 本页默认时长(调用方传了 duration 仍以调用方为准);plain = 不出成功 / 出错图标。
     ms: { type: Number, value: 0 },
     plain: { type: Boolean, value: false },
+    // stacked:照原型 core.js:70 —— 每条提示是自己的一块、自己计时,新的不顶掉旧的(叠在同一处,底 120px),
+    // 进场 .25s 淡入(原型 fadeIn .25s),到点直接移除。可撤销提示条仍走单条那一路。
+    stacked: { type: Boolean, value: false },
   },
   data: {
     visible: false,
@@ -29,9 +32,10 @@ Component({
     kind: 'info',       // info | success | error
     glyph: '',
     actionText: '', // 非空 = 可撤销提示条:可点,右侧一个文字按钮
+    items: [],      // stacked 模式:[{ id, title, on }],后来的在后(画在上面)
   },
   lifetimes: {
-    detached() { this._clearTimers(); this._flushCommit(); },
+    detached() { this._clearTimers(); this._clearStack(); this._flushCommit(); },
   },
   // 页面被盖住 / 小程序切到后台:未决的撤销条立即提交。后台可能被系统回收,等不到 4 秒到期,
   // 而用户没点撤销 = 同意 —— 不能让「已移出」的成员因为切了后台又回来。
@@ -47,6 +51,7 @@ Component({
       const kind = opts.kind === 'success' || opts.kind === 'error' ? opts.kind : 'info';
       const actionText = String(opts.actionText || '').trim();
       const duration = Math.min(MAX_MS, Math.max(800, Number(opts.duration) || (actionText ? UNDO_MS : (this.data.ms > 0 ? this.data.ms : DEFAULT_MS))));
+      if (this.data.stacked && !actionText) { this._pushStack(title, duration); return; }
       this._clearTimers();
       // 上一条可撤销提示还没到期就被顶掉:用户没点撤销,按同意处理,立即提交
       this._flushCommit();
@@ -83,6 +88,28 @@ Component({
       this._onAction = null;
       this._onCommit = null;
       if (commit) { try { commit(); } catch (e) { /* 同上 */ } }
+    },
+    /* stacked 模式:每条一个 id、一个定时器;到点只删自己那条 */
+    _pushStack(title, duration) {
+      const id = (this._stackSeq = (this._stackSeq || 0) + 1);
+      const rm = !!this.data.reducedMotion;
+      this._stackTimers = this._stackTimers || {};
+      this.setData({ items: (this.data.items || []).concat([{ id, title, on: rm }]) });
+      if (!rm) {
+        this._stackTimers['in' + id] = setTimeout(() => {
+          delete this._stackTimers['in' + id];
+          this.setData({ items: (this.data.items || []).map((it) => (it.id === id ? Object.assign({}, it, { on: true }) : it)) });
+        }, 20);
+      }
+      this._stackTimers['out' + id] = setTimeout(() => {
+        delete this._stackTimers['out' + id];
+        this.setData({ items: (this.data.items || []).filter((it) => it.id !== id) });
+      }, duration);
+    },
+    _clearStack() {
+      const t = this._stackTimers || {};
+      Object.keys(t).forEach((k) => clearTimeout(t[k]));
+      this._stackTimers = {};
     },
     _clearTimers() {
       if (this._enterTimer) { clearTimeout(this._enterTimer); this._enterTimer = null; }
