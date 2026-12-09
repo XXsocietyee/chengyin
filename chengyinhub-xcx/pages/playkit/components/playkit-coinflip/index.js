@@ -19,7 +19,9 @@
 
 const SPIN_MS = 2200;
 
-const { createCoinRenderer, PALETTE_FIELDS, playThud } = require('../../utils/d20-renderer.js');
+const { createCoinRenderer, PALETTE_FIELDS, playThud, slowMs } = require('../../utils/d20-renderer.js');
+// 慢放(MOTION-GAMES):getApp().globalData.motionScale
+const slow = (n) => (typeof slowMs === 'function' ? slowMs(n) : n);
 const { createShakeDetector, holdAccelerometer } = require('../../utils/play-shake.js');
 const reducedMotionBehavior = require('../../../../behaviors/reduced-motion.js');
 const motion = require('../../../../utils/motion.js');
@@ -102,7 +104,7 @@ Component({
         return;
       }
       if (this.data.reducedMotion) { this._settle(f); return; }
-      this._timer = setTimeout(() => this._settle(f), SPIN_MS);
+      this._timer = setTimeout(() => this._settle(f), slow(SPIN_MS));
     },
   },
   lifetimes: {
@@ -224,7 +226,7 @@ Component({
         gkResult.ok(this, line, { won: label });
         const stage = this.selectComponent('#cy-play-stage');
         if (stage && typeof stage.ring === 'function') stage.ring(false);
-      }, this.data.reducedMotion ? RESULT_MS_RM : RESULT_MS);
+      }, this.data.reducedMotion ? RESULT_MS_RM : slow(RESULT_MS));
     },
     /** 原型 thud + d3-pop:硬币压扁再按弹簧回弹;大字先摆到起点(上方 20px、放大、透明),下一拍放开由 wxss 过渡落下 */
     _land() {
