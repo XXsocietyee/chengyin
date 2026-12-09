@@ -98,8 +98,10 @@ test('次数用完(原型没有这一态):仍走台面失败屏,不出结果行'
 // 2026-12-07 业主:与 HTML 原型一致(kitsC · games.js KIT.stopwatch):没停准时同一颗圆钮变「再来一次」,
 // 原型是星尘深色整屏,不再套 #kit2 浅色玻璃皮肤
 // 2026-12-08 kitsB: 原型没停准只有结果行一句「差了 X 秒」(红叉,2.2s 淡出);还剩几次由台面右上角那排点记,容差跟在那一句后面
-test('over 屏:结果行一句 + 容差 + 圆钮变「再来一次」,按钮接的是 onBtn → onStop(开下一局)', () => {
-  assert.match(WXML, /class="sw__res-t"[^>]*>\{\{gres\.t\}\}<block wx:if="\{\{!gres\.ok\}\}"> · 允许差 ±\{\{tolText\}\} 秒<\/block>/);
+// 2026-12-09 games-c: 业主定「照原型」—— 原型 G:206 没停准只有「差了 X 秒」,不跟容差,所以改断言
+test('over 屏:结果行一句(不跟容差) + 圆钮变「再来一次」,按钮接的是 onBtn → onStop(开下一局)', () => {
+  assert.match(WXML, /class="sw__res-t"[^>]*>\{\{gres\.t\}\}<\/view>/);
+  assert.doesNotMatch(WXML, /允许差|tolText/);
   assert.doesNotMatch(WXML.replace(/aria-label="[^"]*"/g, ''), /次机会/, '还剩几次只进读屏标签,屏上由台面那排点表示');
   // kitsB 1208:剩余次数不再写进按钮的读屏标签(只进无障碍属性的 setData 字段过不了死数据门禁);次数是台面右上角那排点
   assert.match(WXML, /aria-label="[^"]*再来一次/);
@@ -120,14 +122,14 @@ test('规则显示保留毫秒精度；非整十毫秒容差不能被四舍五�
       Object.assign(vm.data, { targetSeconds: 3.125, toleranceMs });
       vm.observeDisplay.call(vm, true, '', 3.125, toleranceMs);
       assert.equal(vm.data.targetText, '3.125');
-      assert.equal(Number(vm.data.tolText), toleranceMs / 1000);
       assert.equal(vm.data.toleranceMs, toleranceMs, '显示格式不能改写判定属性');
     }
   }
   const source = fs.readFileSync(COMPONENT_PATH, 'utf8');
   assertDisplay(source);
-  const rounded = source.replace('tolText: (Number(tol || 0) / 1000).toFixed(3)',
-    'tolText: (Number(tol || 0) / 1000).toFixed(2)');
+  // 2026-12-09 games-c: 容差不再上屏(原型 G:206),负控锚点改成目标秒数的显示精度
+  const rounded = source.replace('targetText: Number(target || 0).toFixed(3)',
+    'targetText: Number(target || 0).toFixed(2)');
   assert.notEqual(rounded, source, '负控锚点必须存在');
   assert.throws(() => assertDisplay(rounded), assert.AssertionError);
 });
