@@ -368,7 +368,7 @@ module.exports = { scroll: scroll, start: start, move: move, end: end };
   <canvas type="2d" id="stFront" class="fx-story__dust fx-story__dust--front"></canvas>
 </view>
 <!-- 游玩工具层:P-28(2026-11-02)从故事流里提到页面层,自由探索的卡包页也能打开同一份菜单。行内容未改。 -->
-<tools-sheet wx:if="{{sessionToolsOpen}}" class="tsh-host" show="{{sessionToolsOpen}}" out="{{toolsOut}}" look="{{lookClass}}" title="{{topicName}}" reduced-motion="{{reducedMotion}}" bind:close="toggleSessionTools" top-gap="{{chrome.sheetTop + 10}}">
+<tools-sheet wx:if="{{sessionToolsOpen}}" class="tsh-host {{lookClass}}" show="{{sessionToolsOpen}}" out="{{toolsOut}}" look="{{lookClass}}" title="{{topicName}}" reduced-motion="{{reducedMotion}}" bind:close="toggleSessionTools" top-gap="{{chrome.sheetTop + 10}}">
   <!-- 游玩工具:2026-09-22 起从底栏抽屉转移到故事流右上角(用户裁决)。行内容一行未改,只换了容器与定位。 -->
         <!-- f-play2(2026-11-11):队长自己的几行(扫成员票核销 / 展示整团码 / 解锁下一章节 / 放行这一站 / 整团结算)提到菜单最上面。
              原来排在第 9 行以后,菜单 52vh 正好切在「队伍位置」下沿、又不显示滚动条:队员停在「等待放行」时,队长打开菜单看不到「解锁下一章节」。
@@ -454,16 +454,16 @@ module.exports = { scroll: scroll, start: start, move: move, end: end };
              接到 bindlongpress 上会叠加微信自己的 350ms,进度要半秒多才开始涨。 -->
         <view class="drow drow--hold" wx:if="{{mode!=2 && !allDone}}" bindtap="onRunToggleFromTools"
               bindtouchstart="onRunHoldStart" bindtouchend="onRunHoldEnd" bindtouchcancel="onRunHoldEnd"
-              aria-role="button" aria-label="{{runState === 'running' ? '暂停这一局' : '开始这一局'}}{{runState === 'idle' ? '' : '，长按结束本次'}}" hover-class="cy-pressed" hover-stay-time="80" data-t="c2">
+              aria-role="button" aria-label="{{runState === 'paused' ? '继续这一局' : '暂停这一局'}}{{runState === 'idle' ? '' : '，长按结束本次'}}" hover-class="cy-pressed" hover-stay-time="80" data-t="c2">
           <view class="drow__hold drow__hold--run" wx:if="{{runHoldPct > 0}}"></view>
-          <view class="dic pic {{runState === 'running' ? 'pic--pause' : 'pic--play'}}"></view>
-          <view class="dcopy"><text class="dt">{{runState === 'running' ? '暂停这一局' : '开始这一局'}}</text><text class="ds">{{runState === 'idle' ? '开始计时' : (runHoldPct > 0 ? (runHoldLeft > 0 ? '还有 ' + runHoldLeft + ' 站未完成 · 松开取消' : '松开取消') : '计时停下，进度保留 · 长按结束')}}</text></view>
+          <view class="dic pic {{runState === 'paused' ? 'pic--play' : 'pic--pause'}}"></view>
+          <view class="dcopy"><text class="dt">{{runState === 'paused' ? '继续这一局' : '暂停这一局'}}</text><text class="ds">{{runHoldPct > 0 ? (runHoldLeft > 0 ? '还有 ' + runHoldLeft + ' 站未完成 · 松开取消' : '松开取消') : (runState === 'paused' ? '计时从暂停处接着走' : '计时停下，进度保留')}}</text></view>
           <view class="darr"></view>
         </view>
         <!-- 自由探索在地图模式下的切章节:原来挂在底栏左键上,底栏没了就收到这里。f-play V3-08:城市定向多章时也在这里(走完后回看换章)。 -->
         <view class="drow" bindtap="openStackOrChaptersFromTools" aria-role="button" aria-label="切换章节" hover-class="cy-pressed" hover-stay-time="80" data-t="c3">
           <view class="dic pic pic--route"></view>
-          <view class="dcopy"><text class="dt">切换章节</text><text class="ds">{{chapter.idxLabel ? chapter.idxLabel + ' · ' : ''}}共 {{chapterCards.length > 1 ? chapterCards.length : (chapterCount || 1)}} 章</text></view>
+          <view class="dcopy"><text class="dt">切换章节</text><text class="ds">{{chapter.idxLabel ? chapter.idxLabel + ' · ' : ''}}共 {{chapterCount || 1}} 章</text></view>
           <view class="darr"></view>
         </view>
         <!-- 领队工具与模式无关:只要本场确有 lead 就出(F-57,与 master PR 1140 同口径);
@@ -595,7 +595,7 @@ module.exports = { scroll: scroll, start: start, move: move, end: end };
     <text class="st-intro__line" wx:if="{{storyIntro.line}}">{{storyIntro.line}}</text><!-- xfer FLOW:出发前(原型 showBrief)路线读数 + 第一站;写在同一行,不挪下方控件的台账行号 --><view class="flow-brief" wx:if="{{!storyIntro.brief && flowBrief.stats.length}}"><view class="flow-brief__s" wx:for="{{flowBrief.stats}}" wx:key="k"><text class="flow-brief__v">{{item.v}}</text><text class="flow-brief__k">{{item.k}}</text></view></view><view class="flow-first" wx:if="{{!storyIntro.brief && flowBrief.first}}"><cy-icon name="pin" size="32" /><view class="flow-first__c"><text class="flow-first__t">第一站 · {{flowBrief.first.name}}</text><text class="flow-first__a" wx:if="{{flowBrief.first.address}}">{{flowBrief.first.address}}</text></view></view><!-- parity-20261207 原型 brief__meta / brief__first --> <view class="st-intro__meta" wx:if="{{storyIntro.brief && storyIntro.stats.length}}"><view class="st-intro__m" wx:for="{{storyIntro.stats}}" wx:key="k"><text class="st-intro__mv">{{item.v}}</text><text>{{item.k}}</text></view></view> <view class="st-intro__pov" wx:if="{{storyIntro.brief && storyIntro.pov}}"><text>这条线有 </text><text class="st-intro__povb">{{storyIntro.pov.n}}</text><text>：{{storyIntro.pov.names}}。合起来才能破案。</text></view> <view class="st-intro__first" wx:if="{{storyIntro.brief && storyIntro.firstName}}"><cy-icon name="pin" size="42" /><view class="st-intro__fb"><text class="st-intro__fn">第一站 · {{storyIntro.firstName}}</text><text class="st-intro__fa" wx:if="{{storyIntro.firstAddr}}">{{storyIntro.firstAddr}}</text></view></view>
   </view>
   <view class="play-back cyb cyb--at {{lookClass}}" wx:if="{{!isPreview || storyIntro.brief}}" style="top:{{chrome.backMid}}px" bindtap="goBackDetail" aria-role="button" aria-label="返回" hover-class="cyb--on" hover-stay-time="80"></view><text class="st-intro__top cyb-t" wx:if="{{storyIntro.brief}}" style="top:{{chrome.backMid}}px">{{storyIntro.topTitle}}</text>
-  <view class="st-intro__acts"><view class="st-intro__go" bindtap="startStoryIntro" aria-role="button" aria-label="{{storyIntro.brief ? storyIntro.go : '开始游戏'}}" hover-class="cy-pressed" hover-stay-time="80">{{storyIntro.brief ? storyIntro.go : '开始游戏'}}</view><view class="st-intro__ghost" wx:if="{{storyIntro.brief && storyIntro.guide}}" bindtap="openBriefGreet" aria-role="button" aria-label="先听{{storyIntro.guide}}说两句" hover-class="cy-pressed" hover-stay-time="80">先听{{storyIntro.guide}}说两句</view></view><proto-pop show="{{briefGreet.show}}" look="{{lookClass}}" kicker="出发前" title="{{briefGreet.name}}" acts="{{briefGreet.acts}}" reduced-motion="{{reducedMotion}}" bind:action="goBriefGreet" bind:close="closeBriefGreet"><view class="st-greet__stage"><text class="st-greet__bub" wx:if="{{briefGreet.open}}">{{briefGreet.open}}</text><image class="st-greet__img" wx:if="{{briefGreet.img}}" src="{{briefGreet.img}}" mode="aspectFit" aria-hidden="true" /></view></proto-pop><!-- audit AU-01:原型 greet() = pop({k:出发前, extra:charStage, cls:pop--chr}),按外观换皮 + 角色立绘与气泡 -->
+  <view class="st-intro__acts"><view class="st-intro__go" bindtap="startStoryIntro" aria-role="button" aria-label="{{storyIntro.brief ? storyIntro.go : '开始游戏'}}" hover-class="cy-pressed" hover-stay-time="80">{{storyIntro.brief ? storyIntro.go : '开始游戏'}}</view><view class="st-intro__ghost" wx:if="{{storyIntro.brief && storyIntro.guide}}" bindtap="openBriefGreet" aria-role="button" aria-label="先听{{storyIntro.guide}}说两句" hover-class="cy-pressed" hover-stay-time="80">先听{{storyIntro.guide}}说两句</view></view><proto-pop class="{{lookClass}}" show="{{briefGreet.show}}" look="{{lookClass}}" kicker="出发前" title="{{briefGreet.name}}" acts="{{briefGreet.acts}}" reduced-motion="{{reducedMotion}}" bind:action="goBriefGreet" bind:close="closeBriefGreet"><view class="st-greet__stage"><text class="st-greet__bub" wx:if="{{briefGreet.open}}">{{briefGreet.open}}</text><image class="st-greet__img" wx:if="{{briefGreet.img}}" src="{{briefGreet.img}}" mode="aspectFit" aria-hidden="true" /></view></proto-pop><!-- audit AU-01:原型 greet() = pop({k:出发前, extra:charStage, cls:pop--chr}),按外观换皮 + 角色立绘与气泡 -->
 </view><cy-route-fly id="routeFly" class="route-fly" style="z-index:133" wx:if="{{routeFly.show}}" layout="{{routeFly.layout}}" img="{{routeFly.img}}" kind="{{routeFly.kind}}" glow="{{routeFly.glow}}" me="{{routeFly.me}}" card="{{routeFly.card}}" look="{{routeFly.look}}" pal="{{routeFly.pal}}" no-clouds="{{routeFly.noClouds}}" reduced-motion="{{reducedMotion}}" bind:go="onRouteFlyGo" /><cy-map-popup id="mapPopup" wx:if="{{mapPopup.show}}" info="{{mapPopup.info}}" look="{{lookClass}}" reduced-motion="{{reducedMotion}}" bind:close="closeMapPopup" />
 <!-- 初始状态(原型 statsIntro,2026-09-24):建档交上去之后,列出这一局带着出发的数值 -->
 <view class="st-stats {{startState.out ? 'st-stats--out' : ''}}" wx:if="{{startState.show}}">
@@ -632,7 +632,7 @@ module.exports = { scroll: scroll, start: start, move: move, end: end };
      「核销」两个模式都需要 ⇒ 提到地图右侧常驻圆钮,不跟模式相关的动作挤同一排。 -->
 <!-- f-play V3-08:选章放在「没走完才显示」的块外面 —— 原来在块里,走完一局(allDone)之后点「切换章节」数据开了、弹窗永远不渲染。 -->
   <!-- ===== 章节选择弹窗(自由探索:切换章节先选章,选完白卡换成该章的商家/地点)===== -->
-<proto-pop id="chpick" show="{{chapterPick.show}}" look="{{lookClass}}" list kicker="切换章节" title="跳到哪一章？" acts="{{chapterPick.acts}}" reduced-motion="{{reducedMotion}}" bind:action="onPickChapterAct" bind:close="closeChapterPick" /><!-- proto/pop-1208:原型 walk.js「切换章节」= 居中弹窗 pop--list(每外观一种材质,从按下的那一行长出来) -->
+<proto-pop id="chpick" class="{{lookClass}}" show="{{chapterPick.show}}" look="{{lookClass}}" list kicker="切换章节" title="跳到哪一章？" acts="{{chapterPick.acts}}" reduced-motion="{{reducedMotion}}" bind:action="onPickChapterAct" bind:close="closeChapterPick" /><!-- proto/pop-1208:原型 walk.js「切换章节」= 居中弹窗 pop--list(每外观一种材质,从按下的那一行长出来) -->
 <block wx:if="{{!screen && (!allDone || canContinueGames) && !emptyTip && !loading && !chapterFull}}">
 
   <!-- ===== 导航态顶部条(Figma 3962:14212)=====
@@ -2083,4 +2083,4 @@ module.exports = { scroll: scroll, start: start, move: move, end: end };
 </view>
 <!-- proto-1208 READ · AU-06 故事页左上的返回圆钮(原型 storyHud circleBtn('back') → leaveConfirm):点一下先问「回到主题列表？」。放在文件末尾,理由同上 -->
 <view class="rd-back cyb cyb--at {{lookClass}}" wx:if="{{chapterFull && lookOn && !isPreview && !walk.show && !storyMap && !chapterGate.show && !playKit.show && !advancedPlay.show && !album.show && !heroBox.show && screen !== 'gamePlay'}}" style="top:{{chrome.backMid}}px" bindtap="openLeaveConfirm" aria-role="button" aria-label="返回" hover-class="cyb--on" hover-stay-time="80"></view>
-<proto-pop wx:if="{{leavePop.show || leavePop.keep}}" show="{{leavePop.show}}" look="{{lookClass}}" kicker="暂停" title="回到主题列表？" body="进度会保存在这一站，回来时从这里继续。" acts="{{leavePop.acts}}" reduced-motion="{{reducedMotion}}" bind:action="onLeaveConfirm" bind:close="closeLeaveConfirm" />
+<proto-pop class="{{lookClass}}" wx:if="{{leavePop.show || leavePop.keep}}" show="{{leavePop.show}}" look="{{lookClass}}" kicker="暂停" title="回到主题列表？" body="进度会保存在这一站，回来时从这里继续。" acts="{{leavePop.acts}}" reduced-motion="{{reducedMotion}}" bind:action="onLeaveConfirm" bind:close="closeLeaveConfirm" />

@@ -33,7 +33,7 @@
 <view class="pb {{reducedMotion ? 'is-rm' : ''}}" catchtouchstart="{{press.down}}" catchtouchend="{{press.up}}" catchtouchcancel="{{press.up}}" data-press-sel=".pb-x, .pb-tab, .pb-sbtn, .pb-btn, .pb-back, .pb-slot.has" data-press-origin="1" data-press-rm="{{reducedMotion}}" data-press-look="{{lookClass}}">
   <view class="pb-top"><text class="pb-k">背包</text><view class="pb-x" bindtap="onClose" aria-role="button" aria-label="关闭背包" hover-class="pb-press" hover-stay-time="80"></view></view>
 
-  <view class="pb-stats" wx:if="{{stats.length}}">
+  <view class="pb-stats" wx:if="{{stats[0]}}">
     <view wx:for="{{stats}}" wx:key="key" class="pb-st {{item.low ? 'is-low' : ''}} {{item.off ? 'is-off' : ''}}" aria-label="{{item.name}}{{item.off ? '，这条线没有' : ' ' + item.value}}{{item.max ? '，共 ' + item.max : ''}}">
       <image class="pb-st__ic" src="{{item.src}}" aria-hidden="true" />
       <text class="pb-st__v">{{item.value}}</text>
@@ -43,8 +43,8 @@
   </view>
 
   <view class="pb-sr" wx:if="{{stamps && !stamps.hidden}}">
-    <view class="pb-sr__h"><text class="pb-sr__t">{{stamps.kind.noun}}</text><text class="pb-sr__c">{{stamps.rows.length}} / {{stamps.total}} {{stamps.kind.unit}}</text></view>
-    <scroll-view wx:if="{{stamps.rows.length}}" class="pb-sr__l" scroll-x enhanced show-scrollbar="{{false}}">
+    <view class="pb-sr__h"><text class="pb-sr__t">{{stamps.kind.noun}}</text><text class="pb-sr__c">{{counts.stamps}} / {{stamps.total}} {{stamps.kind.unit}}</text></view>
+    <scroll-view wx:if="{{counts.stamps > 0}}" class="pb-sr__l" scroll-x enhanced show-scrollbar="{{false}}">
       <view class="pb-sr__in">
         <block wx:for="{{stamps.rows}}" wx:key="key">
           <view wx:if="{{stamps.fam === 'stardust'}}" class="tok pb-sr__it" aria-role="img" aria-label="星图徽章：{{item.name}}">
@@ -108,10 +108,10 @@
     <view wx:else class="pb-stage">
     <view class="pb-pane {{tabs[tabIndex].key === 'items' ? 'on' : ''}}" aria-hidden="{{tabs[tabIndex].key !== 'items'}}">
       <view class="pb-cap">
-        <text>{{bag.capacity > 0 ? '已用 ' + bag.used + ' / ' + bag.capacity + ' 格' : bag.items.length + ' 件'}}</text>
-        <view class="pb-pips" wx:if="{{pips.length}}" aria-hidden="true"><view wx:for="{{pips}}" wx:key="index" class="pb-pip {{item ? 'on' : ''}}"></view></view>
+        <text>{{bag.capacity > 0 ? '已用 ' + bag.used + ' / ' + bag.capacity + ' 格' : counts.items + ' 件'}}</text>
+        <view class="pb-pips" wx:if="{{counts.pips}}" aria-hidden="true"><view wx:for="{{pips}}" wx:key="index" class="pb-pip {{item ? 'on' : ''}}"></view></view>
       </view>
-      <view class="pb-grid" aria-label="随身物品 {{bag.items.length}} 件">
+      <view class="pb-grid" aria-label="随身物品 {{counts.items}} 件">
         <view wx:for="{{bag.items}}" wx:key="id" class="pb-slot has" data-id="{{item.id}}" bindtap="openItem" aria-role="button" aria-label="{{item.name}}{{item.quantity > 1 ? '，×' + item.quantity : ''}}" hover-class="pb-slot--press" hover-stay-time="80">
           <image wx:if="{{item.image}}" class="pb-art pb-art--img" src="{{item.image}}" mode="aspectFill" aria-hidden="true" />
           <image wx:elif="{{item.art}}" class="pb-art" src="{{item.art}}" mode="aspectFit" data-i="{{index}}" binderror="onArtError" aria-hidden="true" />
@@ -120,7 +120,7 @@
         </view>
         <view wx:for="{{empties}}" wx:key="*this" class="pb-slot" aria-hidden="true"></view>
       </view>
-      <block wx:if="{{bag.pendingRows.length}}">
+      <block wx:if="{{counts.pending > 0}}">
         <text class="pb-h">待领取</text>
         <view class="pb-row" wx:for="{{bag.pendingRows}}" wx:key="id">
           <text class="pb-tile" aria-hidden="true">{{item.name ? item.name[0] : '礼'}}</text>
@@ -128,7 +128,7 @@
           <view class="pb-btn {{!item.canClaim || busy ? 'is-busy' : ''}}" data-operation="RECEIVE" data-id="{{item.id}}" bindtap="onAction" aria-role="button" aria-disabled="{{!item.canClaim || busy}}" aria-label="把{{item.name || '待领奖励'}}装进背包" hover-class="pb-press" hover-stay-time="80">装进背包</view>
         </view>
       </block>
-      <view class="pb-empty" wx:if="{{!bag.items.length && !bag.pendingRows.length}}"><text class="pb-empty__b">背包还是空的</text><text class="pb-empty__s">一次答对的站会送你一件东西：吃的能回体力，护身符涨幸运。</text></view>
+      <view class="pb-empty" wx:if="{{counts.empty}}"><text class="pb-empty__b">背包还是空的</text><text class="pb-empty__s">一次答对的站会送你一件东西：吃的能回体力，护身符涨幸运。</text></view>
     </view>
     <view class="pb-pane {{tabs[tabIndex].key === 'clues' ? 'on' : ''}}" aria-hidden="{{tabs[tabIndex].key !== 'clues'}}"><slot name="clues" /></view>
     <view class="pb-pane {{tabs[tabIndex].key !== 'items' && tabs[tabIndex].key !== 'clues' ? 'on' : ''}}" aria-hidden="{{tabs[tabIndex].key === 'items' || tabs[tabIndex].key === 'clues'}}"><slot name="tasks" /></view>

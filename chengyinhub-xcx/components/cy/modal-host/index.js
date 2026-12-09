@@ -20,6 +20,7 @@ Component({
     show: false,
     look: '',
     acts: [],
+    kicker: '',   // 原型 pop() 的小标(如「暂停」),只在按外观换皮的 proto-pop 上画
     title: '',
     content: '',
     confirmText: '确定',
@@ -61,6 +62,7 @@ Component({
         show: true,
         look,
         acts: look ? (showCancel ? [{ text: opts.cancelText || '取消', value: 0, ghost: true }] : []).concat([{ text: opts.confirmText || '确定', value: 1 }]) : [],
+        kicker: look && opts.kicker ? String(opts.kicker) : '',
         title: String(opts.title == null ? '' : opts.title),
         content: String(opts.content == null ? '' : opts.content),
         confirmText: opts.confirmText || '确定',
