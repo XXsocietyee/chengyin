@@ -1,8 +1,8 @@
 // 优惠券创建表单:校验 + 提交 + 日期工具的单一真源。
 // subpackageMember/couponInfo/couponInfo.js(独立页)和 pages/publishkit/components/reward-selector
 // (发布流程内嵌半屏 sheet)都调这一份,不各自写一遍校验/提交逻辑。
-const analytics = require('./analytics.js');
-const { sendUiStateRequest } = require('./ui-state-request.js');
+const analytics = require('../../../../utils/analytics.js');
+const { sendUiStateRequest } = require('../../../../utils/ui-state-request.js');
 
 // 券类型单一真源:picker index 从 1 起(0=请选择),上送时 -1 换成后端 couponType
 // 0 礼品券 / 1 9折券 / 2 8折券 / 3 体验卡。独立新建页、发布流 sheet、商家券列表共用。

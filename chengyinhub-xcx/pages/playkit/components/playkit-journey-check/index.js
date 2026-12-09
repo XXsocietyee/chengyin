@@ -10,7 +10,9 @@ const reducedMotionBehavior = require('../../../../behaviors/reduced-motion.js')
 const replayMotionBehavior = require('../../behaviors/replay-motion.js');
 const motion = require('../../../../utils/motion.js');
 const judgeHaptic = require('../../utils/judge-haptic.js');
-const { createD20Renderer, PALETTE_FIELDS, playThud } = require('../../utils/d20-renderer.js');
+const { createD20Renderer, PALETTE_FIELDS, playThud, slowMs } = require('../../utils/d20-renderer.js');
+// 慢放(MOTION-GAMES):getApp().globalData.motionScale
+const slow = (n) => (typeof slowMs === 'function' ? slowMs(n) : n);
 
 
 /** 重掷条件:掷过、没结算、没重掷过,且幸运还有剩。回执里 luck 缺省时不猜。 */
@@ -292,7 +294,7 @@ Component({
         // 没发出去(加载中 / 权限变了):把「接受结果」还给玩家
         if (!this.data.loading && this.data.receipt === before && !this._settleSent) this.setData({ settling: false });
         this._settleSent = false;
-      }, this.data.reducedMotion ? SETTLE_BEAT_RM_MS : SETTLE_BEAT_MS);
+      }, this.data.reducedMotion ? SETTLE_BEAT_RM_MS : slow(SETTLE_BEAT_MS));
     },
     _clearSettleBeat() {
       if (this._settleTimer) { clearTimeout(this._settleTimer); this._settleTimer = null; }
@@ -307,7 +309,7 @@ Component({
       // L02-165: 蓄力条由 holding 上的 CSS 过渡画(wxss .jc__charge.is-on,1.4s 线性),按住期间不再每 60ms 发一次
       this.setData({ holding: true });
       this._holdTimer = setInterval(() => {
-        const level = Math.min(1, (Date.now() - this._holdAt) / HOLD_FULL_MS);
+        const level = Math.min(1, (Date.now() - this._holdAt) / slow(HOLD_FULL_MS));
         if (this._die) this._die.charge(level, this.data.reducedMotion);
       }, 60);
     },
