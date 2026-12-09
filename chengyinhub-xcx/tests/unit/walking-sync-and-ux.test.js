@@ -184,7 +184,8 @@ test('游玩页线索解锁、半高抽屉、实景参考图、扣放仪式与�
   assert.doesNotMatch(playWxml, /class="play-dock"/);
   assert.match(playWxml, /themeBag\.inventoryEnabled && \(themeBag\.capacity > 0 \|\| themeBag\.items\.length > 0\)/);
   // proto-1208 READ:有外观的主题顶栏只留一个背包入口(原型 storyHud),线索册钮只在老主题出
-  assert.match(playWxml, /wx:if="\{\{themeBag\.clues\.length > 0 && !lookOn\}\}" bindtap="openClueDrawer"/);
+  // AUDIT-SYSTEM(业主 12-09 照原型去掉顶栏多出来的钮):线索册 / 案件册挪进「更多 → 本局线索」(原型 stop.js cluesList)
+  assert.match(playWxml, /wx:if="\{\{!gameModule\.enabled && themeBag\.clues\[0\]\}\}" bindtap="openClueDrawer"/);
   // proto/sheetsA-r7:线索册改成原型 cluesList 底部卡(list-sheet,壳同工具卡),不再是自绘半高抽屉
   assert.match(playWxml, /<list-sheet wx:if="\{\{clueDrawer\.show\}\}" class="clue-drawer"/);
   assert.match(playWxml, /现场被围挡\/找不到？查看实景参考图继续/);
