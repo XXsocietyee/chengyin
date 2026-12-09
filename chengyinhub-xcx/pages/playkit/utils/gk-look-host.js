@@ -19,4 +19,14 @@ function lookClassOfHost(comp) {
   return '';
 }
 
-module.exports = { answerClassOf, lookClassOfHost };
+/** 玩家页 lookClass → 卡面外观类 'gk-look--paper gk-pal--default'(gk-looks.wxss 认;与 cy-play-stage 同口径)。
+ *  只读 look_json 生成的类名,不认主题 id;认不出外观 = ''(不套卡面,照旧)。 */
+function gkLookClass(lookClass) {
+  const s = ' ' + String(lookClass || '') + ' ';
+  const look = /\slook--([a-z]+)\s/.exec(s);
+  if (!look || !STYLES[look[1]]) return '';
+  const pal = /\slook-palette--([a-z]+)\s/.exec(s);
+  return 'gk-look--' + look[1] + ' gk-pal--' + (pal ? pal[1] : 'default');
+}
+
+module.exports = { answerClassOf, lookClassOfHost, gkLookClass };

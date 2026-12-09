@@ -22,7 +22,7 @@
 <!-- 岔路弹窗(proto popShell / .gpopw):分支剧情在故事流里是一张入口卡,点开是压暗(纸本 / 城市再糊一层)的故事上居中一张玩法卡 ——
      只有这一张卡,标题只在卡里出现一次(r7:去掉外层带标题和 ✕ 的弹层壳);点卡外 = 先不选,回到故事。玩法本身仍是 cy-playkit(分支),提交链不变 -->
 <view class="lk-popwrap lk-popwrap--branch" wx:if="{{playKit.show && playKit.pop}}" catchtouchmove="noop" aria-role="dialog" aria-label="{{playKit.kit.title || '岔路'}}">
-  <view class="lk-pop-mask bp__mask" bindtap="closePlayKit" aria-role="button" aria-label="先不选，回到故事"></view>
+  <view class="lk-pop-mask bp__mask" bindtap="closePlayKit" hover-class="none" aria-role="button" aria-label="先不选，回到故事"></view>
   <view class="bp">
     <view class="bp__b chfull__kit"><cy-playkit kit="{{playKit.kit}}" show="{{true}}" inline="{{true}}" bind:kitaction="onPlayKitAction" /></view>
   </view>

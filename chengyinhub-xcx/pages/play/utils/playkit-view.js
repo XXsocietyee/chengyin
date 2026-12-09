@@ -192,6 +192,7 @@ function buildSteps(seg) {
 function buildDailySign(seg, now) {
   const cn = chinaParts(now || new Date()) || {};  // L02-077
   return {
+    title: seg.title || '',                 // 内嵌卡题目(原型 KIT.dailySign 的 .gk__t);没给就不出
     dateLabel: pad2(cn.month) + ' / ' + pad2(cn.day),
     address: seg.address || '',
     lines: seg.lines || [],
