@@ -321,6 +321,7 @@ function methods() {
      *  挂在故事流 scroll-view 的 touchend 上(不是 tap:正文面不是按钮,不该有按压态);
      *  刚滚过(手指拖动 / 惯性)的那次抬手不算点。下一次滚动(_resumeReveal)恢复动效,新滑进来的段照常显形。 */
     skipReveal() {
+      if (typeof this._releaseChapterEntrance === 'function' && this._releaseChapterEntrance()) { this._tapSettledAt = Date.now(); return; }   // AUDIT-PLAY 1.4:这一下只放开章首入场,不往前翻
       if (this._storyAt && Date.now() - this._storyAt < READ_TAP_SCROLL_MS) return;
       const timers = this._decodeTimers || {};
       // 点屏继续(onStoryTap)要知道这一下是不是「只把正在显形的字落定」:是的话这次点不再往前翻
