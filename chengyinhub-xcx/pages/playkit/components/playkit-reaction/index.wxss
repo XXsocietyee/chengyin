@@ -55,12 +55,12 @@
   font-weight: 700;
   line-height: 1;
   text-shadow: 0 2rpx 6rpx rgba(0, 0, 0, .45);     /* ds-ok 原型 0 1px 3px */
-  transition: background .05s, transform .5s cubic-bezier(.3, 1.5, .5, 1);   /* 原型 .rx 等红 → 就绪绿;松手回弹(spring.js k300 c11) */
+  transition: background .05s, transform var(--liq-out, .52s cubic-bezier(.3, 2.1, .45, 1));   /* 原型 .rx 等红 → 就绪绿;松手回弹(spring.js k300 c11) */
 }
 /* 颜色本身就是规则:红等、绿点 —— 玩法信号色,不是界面色 */
 .rx--go { background: #34C759; }                   /* ds-ok 原型 .rx.go */
 /* 按下只挤一下、不改色(原型 spring.js 大件 .975 × .96):颜色承载着「能不能点」 */
-.rx--press { transform: scale(.975, .96); transition: background .05s, transform .12s ease-out; }
+.rx--press { transform: scale(.975, .96); transition: background .05s, transform var(--liq-in, .14s cubic-bezier(.25, .7, .35, 1)); }
 .rk--rm .rx, .rk--rm .rx--press { transition: none; transform: none; }
 .rx__big { font-size: var(--cy-type-sheet-title); font-variant-numeric: tabular-nums; }  /* 原型 .rx 24px,最近的全站档 */
 .rx__u { font-size: var(--cy-type-sheet-title); }
@@ -101,8 +101,8 @@
   font-weight: 700;
   line-height: 1;
   box-shadow: var(--gk-sel-sh, none);              /* 原型星尘 .sbtn2.pri 0 6px 22px rgba(255,255,255,.18) */
-  transition: transform .5s cubic-bezier(.3, 1.5, .5, 1), opacity .2s ease;
+  transition: transform var(--liq-out, .52s cubic-bezier(.3, 2.1, .45, 1)), opacity .2s ease;
 }
-.rk__go--press { transform: scale(.975, .96); transition: transform .12s ease-out, opacity .2s ease; }
+.rk__go--press { transform: scale(.975, .96); transition: transform var(--liq-in, .14s cubic-bezier(.25, .7, .35, 1)), opacity .2s ease; }
 .rk--rm .rk__res, .rk--rm .rk__go, .rk--rm .rk__go--press { transition: none; transform: none; }
 
