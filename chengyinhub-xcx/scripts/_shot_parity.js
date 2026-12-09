@@ -44,7 +44,7 @@ function convert(name) {
     const [la, lo] = meta.city;
     return {
       nodeId: n.id, sortId: i + 1, chapterId: n.chapterId, name: n.name, address: n.address, description: n.description,
-      storyText: n.storyText, gameTitle: n.tplTitle, question: n.questionName, answerReveal: n.answerReveal, hint: n.hint1,
+      storyText: n.storyText, gameTitle: n.tplTitle, question: n.questionName, answerReveal: n.answerReveal, hint: n.hint1, hint1: n.hint1 || '', hint2: n.hint2 || '',   // harness-r7:游玩页 normNode 读 hint1 / hint2(index.js:5443),只给 hint 时「看提示」永远不出
       photoRequireDesc: n.photoRequireDesc, validationMethod: vmOf(n), hasGame: true, advancedConfigJson: n.adv ? JSON.stringify(n.adv) : '',
       latitude: la + Math.sin(i) * 0.002 + i * 0.0006, longitude: lo + Math.cos(i) * 0.002 + i * 0.0006,
       imgUrl: img(n.chapterId + '.jpg') || cover,

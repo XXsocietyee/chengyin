@@ -71,7 +71,7 @@ test('D6 渲染器:roll 转起来,settle 落到服务端点数后才回调;减�
   assert.equal(canvas.pending, 0, '销毁即停');
 });
 
-test('硬币渲染器:翻 2.2 秒落到那一面才回调;rest 直接摆好不回调;减少动态效果不自转', (t) => {
+test('硬币渲染器:翻 2.2 秒落到那一面才回调;rest 直接摆好不回调;停着不自转', (t) => {
   t.mock.timers.enable({ apis: ['Date'], now: 1000 });
   const canvas = surface();
   let done = 0;
@@ -80,7 +80,8 @@ test('硬币渲染器:翻 2.2 秒落到那一面才回调;rest 直接摆好不�
   coin.idle(true);
   assert.equal(canvas.pending, 0);
   coin.idle(false);
-  assert.equal(canvas.pending, 1, '停着时慢慢自转');
+  // r7 评审:停着时正面朝人不动,只在抛的时候翻(原先断言慢慢自转)
+  assert.equal(canvas.pending, 0, '停着时正面朝人静止');
   coin.flip('TAILS', false);
   t.mock.timers.tick(1000); canvas.step();
   assert.equal(done, 0);

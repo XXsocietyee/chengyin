@@ -13,7 +13,10 @@
 // 红针朝上、目标圆点、对准时一圈绿;「朝向 N° · …」一行。交上去的方位永远是罗盘真实读数(不提供手动转向)。
 // 2026-12-08 kitsB(原型 games.js gameApi.ok):服务端记下对准(done)后出结果行 —— 点阵勾 +「对准了，就是这个方向」+「继续」,
 // 这一局里刚交上去的那次同时震一下、台面亮判定圈;重开时已是 done 就安静地摆着。内嵌 750ms 后收成「眉题 + 罗盘对准 + 结果行」。
-// 原型的「◀ 左转 / 右转 ▶」是网页上代替罗盘的手动转向,这里不搬:手动拨出来的方位交给服务端复核就是造假读数。
+// 原型的「◀ 左转 / 右转 ▶」是网页上代替罗盘的手动转向:手动拨出来的方位交给服务端复核就是造假读数,所以不交。
+// 2026-12-09 r7 评审(照原型):没有「开始」,卡一出来就读罗盘;「◀ 左转 / 右转 ▶」+ 拖动表盘照搬 ——
+// 手机报不出方向(没罗盘 / 读取失败)时由它们转盘面看方位(manual),对准只亮绿圈,不交方位;罗盘在读时它们压暗。
+// 「已经看到它了」常驻:服务端放行跳过(P-23)就跳;还没放行时,读不到方向就再读一次,读得到就提示转身。
 
 const motion = require('../../../../utils/motion.js');
 // L02-162: 和其他玩法同一个减少动态效果来源(随系统设置变化,不只在挂载时读一次)
@@ -33,6 +36,11 @@ const EMA_ALPHA = 0.35;
 const EMA_SNAP_DEG = 45;
 const GRACE_MS = 350;
 const DRIFT_FALLBACK_MS = 20000;
+const MANUAL_START_OFF = 110;   // 原型开局朝向 200°、目标 90°:手动盘面从偏 110° 开始
+const SPIN_MS = 33;             // 原型按住连转 1.6°/帧(60fps)≈ 96°/s
+const SPIN_STEP = 3.2;
+const TAP_STEP = 15;            // 原型点一下 15°
+const DRAG_K = .8;              // 原型拖动 0.8°/px
 
 /** 两方位角的最小夹角。与服务端 angleDiff 同口径:359° 与 1° 相差 2° 而不是 358°。 */
 function angleDiff(a, b) {
@@ -104,6 +112,7 @@ Component({
     driftHint: false,
     rewardNote: '',
     reported: false,     // 本机保持满了、方位已交上去,服务端还没记下:只说「交上去了」,不先摆对勾
+    manual: false,       // 手机报不出方向:按钮 / 拖动转盘面看方位(不交方位)
     gres: null,          // 结果行(utils/gk-result.js)
     gkWon: '',
     gkFlash: false,
@@ -111,7 +120,12 @@ Component({
   observers: {
     rewardCeiling(value) { this.setData({ rewardNote: rewardNote(value) }); },
     // L02-035
-    show(v) { if (!v) { if (!this.data.done) this._sent = false; this._abort(); } else this._closed = false; },
+    show(v) {
+      if (!v) { if (!this.data.done) this._sent = false; this._abort(); return; }
+      this._closed = false;
+      // 原型没有「开始」:卡一出来就读罗盘
+      if (typeof wx.nextTick === 'function') wx.nextTick(() => { if (this.data.show && !this.data.done && !this._attempt && !this._sent && !this.data.manual) this.onStart(); });
+    },
     done(v) { if (v) this._abort(); },
     // 结果行只跟服务端的 done 走(本机保持满了只是把方位交上去,不算数)
     'show, done, skipped': function (show, done, skipped) {
@@ -126,7 +140,7 @@ Component({
     },
   },
   lifetimes: {
-    detached() { this._detached = true; this._abort(); gkResult.clearTimers(this); },
+    detached() { this._detached = true; this._abort(); this._spinStop(); gkResult.clearTimers(this); },
   },
   // 切后台停表:罗盘事件在后台会被限频,回来那一帧的间隔可能好几秒 ——
   // 不夹住的话等于「揣兜里那半分钟」白赚保持时长(与 quiethold 同一条)
@@ -166,6 +180,7 @@ Component({
     },
     _abort() {
       if (this._skipT) { clearTimeout(this._skipT); this._skipT = null; }
+      this._spinStop(); this._dragX = null;
       const stage = this._attempt ? this._attempt.stage : this.selectComponent('#cy-play-stage');
       this._attempt = null;
       this._stop(); this._stopCompass();
@@ -175,13 +190,14 @@ Component({
       this.setData({
         // L02-035: 只有服务端记下了才停在 done。交出去但没记上，收起后仍是待命，可以再交。
         stageKeys: [this.data.stageKeys[0] + 1], phase: this._sent && this.data.done ? 'done' : 'idle',
-        aligned: false, noData: false, hasHeading: false, lowAccuracy: false, driftHint: false, reported: false,
+        aligned: false, noData: false, hasHeading: false, lowAccuracy: false, driftHint: false, reported: false, manual: false,
       });
     },
     _failed(attempt, unsupported) {
       if (!this._current(attempt) || attempt.phase === 'reporting' || attempt.phase === 'done') return;
       this._abort();
       this.setData({ noData: true });
+      this._enterManual();
       cyToast('方向读取失败，请重试或退出');
       // P-23:失败次数由服务端记,够两次后它才会给出「跳过这一站」
       this.triggerEvent('readfail', unsupported ? { unsupported: true } : {});
@@ -206,7 +222,8 @@ Component({
         startedAt: Date.now(), runAt: 0, lastFrame: null, frames: 0, lastAligned: false, unalignedSince: null, driftNotified: false, startReturned: false, succeeded: false };
       this._heading = null; this._held = 0; this._lowAccuracy = false;
       this._prevNeedle = null; this._prevRose = null;
-      this.setData({ phase: 'idle', hasHeading: false, noData: false, aligned: false, lowAccuracy: false, driftHint: false, reported: false });
+      this._spinStop();
+      this.setData({ phase: 'idle', hasHeading: false, noData: false, aligned: false, lowAccuracy: false, driftHint: false, reported: false, manual: false });
       if (typeof wx.startCompass !== 'function' || typeof wx.onCompassChange !== 'function'
         || typeof wx.offCompassChange !== 'function' || typeof wx.stopCompass !== 'function'
         || typeof this.data.target !== 'number' || !Number.isFinite(this.data.target)) {
@@ -363,22 +380,68 @@ Component({
       }
     },
 
-    /* P-23:跳过由服务端判(次数、作者开关或队长放行都在服务端),这里只发请求 */
+    /* P-23:跳过由服务端判(次数、作者开关或队长放行都在服务端),这里只发请求。
+       原型「已经看到它了」常驻:还没放行时,读不到方向就再读一次,读得到就提示转身 */
     onSkip() {
       if (!this.data.done && this._sent && !this._attempt) this._sent = false;
-      if (!this.data.canSkip || this.data.done || this._sent || this._attempt || this._skipping) return;
+      if (this.data.done || this._sent || this._skipping) return;
+      if (!this.data.canSkip) {
+        if (this.data.manual || !this._attempt) this.onStart();
+        else cyToast('转身对准它就行');
+        return;
+      }
+      if (this._attempt) this._abort();
       this._skipping = true;
       if (this._skipT) clearTimeout(this._skipT);
       this._skipT = setTimeout(() => { this._skipT = null; this._skipping = false; }, 1500);
       this.triggerEvent('skip');
     },
-    onDriftSkip() {
-      if (!this.data.canSkip || this.data.done || this._sent || this._skipping) return;
-      this._abort();
-      this._skipping = true;
-      setTimeout(() => { this._skipping = false; }, 1500);
-      this.triggerEvent('skip');
+
+    /* ---- 手动盘面(原型 hd / spin / dragX):只在手机报不出方向时转,只看不交 ---- */
+    _enterManual() {
+      if (this.data.done || !this.data.show) return;
+      const target = Number.isFinite(this.data.target) ? this.data.target : 0;
+      this._target = ((target % 360) + 360) % 360;
+      this._manualHd = normalize(this._target + MANUAL_START_OFF);
+      this._prevNeedle = null; this._prevRose = null;
+      this._paintManual(true);
     },
+    _paintManual(enter) {
+      const hd = this._manualHd;
+      const needle = continuous(this._target - hd, this._prevNeedle);
+      const rose = continuous(-hd, this._prevRose);
+      this._prevNeedle = needle; this._prevRose = rose;
+      // hasHeading 只指罗盘真读数,手动盘面另走 manual
+      this.setData({ heading: normalize(hd), needleDeg: needle, roseDeg: rose,
+        aligned: angleDiff(hd, this._target) <= this._tolerance(), manual: enter ? true : this.data.manual });
+    },
+    _turn(deg) {
+      if (!this.data.manual) return;
+      this._manualHd = ((this._manualHd + deg) % 360 + 360) % 360;
+      this._paintManual();
+    },
+    _spinStop() { if (this._spinT) clearInterval(this._spinT); this._spinT = null; },
+    onTurnDown(e) {
+      if (!this.data.manual) return;
+      const dir = Number(e.currentTarget.dataset.dir) < 0 ? -1 : 1;
+      this._spinStop();
+      this._spinT = setInterval(() => this._turn(dir * SPIN_STEP), SPIN_MS);
+    },
+    onTurnUp() { this._spinStop(); },
+    onTurnTap(e) {
+      if (!this.data.manual) return;
+      motion.haptic({ reducedMotion: this.data.reducedMotion, type: 'light' });
+      this._turn((Number(e.currentTarget.dataset.dir) < 0 ? -1 : 1) * TAP_STEP);
+    },
+    onDialDown(e) { const t = e.touches && e.touches[0]; this._dragX = this.data.manual && t ? t.clientX : null; },
+    onDialMove(e) {
+      const t = e.touches && e.touches[0];
+      if (this._dragX == null || !t) return;
+      const dx = t.clientX - this._dragX;
+      this._dragX = t.clientX;
+      this._turn(dx * DRAG_K);
+    },
+    onDialUp() { this._dragX = null; },
 
     onVerdict(e) {
       const attempt = this._eventAttempt(e);

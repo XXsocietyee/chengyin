@@ -415,14 +415,14 @@ function createD6Renderer(canvas, width, height, count, pixelRatio, onDone, onEr
 const COIN_FLIP_MS = 2200;
 const COIN_EASE = bezier(.2, .62, .14, 1);
 /**
- * 硬币:idle() 停着时慢慢自转(九秒一圈,看得出有两面),flip(face) 翻 6–8 圈落到服务端给的那一面,
+ * 硬币:idle() 停着时正面朝人静止(r7 评审),flip(face) 翻 6–8 圈落到服务端给的那一面,
  * rest(face) 不动画直接摆好(重开时已有结果)。face = 'HEADS' | 'TAILS'。
  */
 function createCoinRenderer(canvas, width, height, pixelRatio, onDone, onError) {
   const { ctx, dpr } = surfaceOf(canvas, width, height, pixelRatio);
   const mesh = meshCoin();
   const QY = axisAngle([0, 1, 0], -.16), REST = -.2;
-  let ang = REST, a0 = 0, a1 = 0, frame = null, phase = '', started = 0, last = 0, disposed = false;
+  let ang = REST, a0 = 0, a1 = 0, frame = null, phase = '', started = 0, disposed = false;
   let C = paletteOf(null);
   const endOf = (face) => (face === 'TAILS' ? Math.PI : 0) + REST;
   function draw(lift, scale) {
@@ -437,29 +437,21 @@ function createCoinRenderer(canvas, width, height, pixelRatio, onDone, onError) 
   function animate() {
     frame = null;
     if (disposed || !phase) return;
-    const now = Date.now();
-    const dt = Math.min(.05, Math.max(0, (now - last) / 1000));
-    last = now;
-    if (phase === 'idle') {
-      ang += dt * TAU / 9;
-      draw(0, 1);
-    } else {
-      const t = Math.min(1, (now - started) / COIN_FLIP_MS);
-      ang = a0 + (a1 - a0) * COIN_EASE(t);
-      /* 离桌面朝你飞起,70% 时间落回,小弹一下,最后半圈慢慢转平 */
-      const u = t / .7, arc = t < .7 ? 4 * u * (1 - u) : Math.sin(Math.PI * (t - .7) / .3) * .07;
-      draw(arc * .6, 1 + arc * .14);
-      if (t === 1) { ang = a1 % TAU; draw(0, 1); stop(); onDone(); return; }
-    }
+    const t = Math.min(1, (Date.now() - started) / COIN_FLIP_MS);
+    ang = a0 + (a1 - a0) * COIN_EASE(t);
+    /* 离桌面朝你飞起,70% 时间落回,小弹一下,最后半圈慢慢转平 */
+    const u = t / .7, arc = t < .7 ? 4 * u * (1 - u) : Math.sin(Math.PI * (t - .7) / .3) * .07;
+    draw(arc * .6, 1 + arc * .14);
+    if (t === 1) { ang = a1 % TAU; draw(0, 1); stop(); onDone(); return; }
     frame = canvas.requestAnimationFrame(tick);
   }
   draw(0, 1);
   return {
-    idle(reducedMotion) {
+    /* r7 评审:停着时正面整个朝人(一枚圆的「正」),只有抛出去才翻;不再慢慢自转成一条侧边 */
+    idle() {
       if (phase === 'flip') return;
       stop();
-      if (reducedMotion) { draw(0, 1); return; }
-      phase = 'idle'; last = Date.now(); tick();
+      ang = REST; draw(0, 1);
     },
     flip(face, immediate) {
       stop();
@@ -467,7 +459,7 @@ function createCoinRenderer(canvas, width, height, pixelRatio, onDone, onError) 
       if (immediate) { ang = end; draw(0, 1); onDone(); return; }
       /* 6–8 整圈,每次圈数不同,再落到那一面 */
       a0 = ang; a1 = (Math.ceil(a0 / TAU) + 6 + Math.floor(Math.random() * 3)) * TAU + end;
-      started = Date.now(); last = started; phase = 'flip'; tick();
+      started = Date.now(); phase = 'flip'; tick();
     },
     rest(face) { stop(); ang = endOf(face); draw(0, 1); },
     setPalette(style) { C = paletteOf(style); if (!phase) draw(0, 1); },

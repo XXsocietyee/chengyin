@@ -160,7 +160,11 @@ Component({
 
     /** ◀ ▲ ▼ ▶:给球一推(原型 b.vx += ax * 7; vibrate(6))。只改速度,撞击仍由撞边判定、服务端按时间封顶复核 */
     onNudge(e) {
-      if (!this._attempt || this._attempt.phase !== 'running' || !this.data.running) return;
+      // r7 评审(原型没有「开始」):没在跑时按方向键就是开局;已经撞够了的不再开
+      if (!this._attempt || this._attempt.phase !== 'running' || !this.data.running) {
+        if (!(this.data.gres && this.data.gres.ok)) this.onStart();
+        return;
+      }
       const d = (e && e.currentTarget && e.currentTarget.dataset) || {};
       const k = NUDGE * ((this._w || 320) / 320);
       this._vx = (this._vx || 0) + (Number(d.ax) || 0) * k;
