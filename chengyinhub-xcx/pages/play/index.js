@@ -9,6 +9,7 @@ const { keepNumerals, keepMeasure } = require('./utils/keep-numerals.js');
 const cyLoading = require('../../utils/loading.js');
 const { safeDecode } = require('../../utils/safe-decode.js');
 const stationImage = require('./utils/station-image.js');
+const kitAim = require('./utils/kit-aim.js');   // 对准玩法卡后等入场走完再对准一次,卡片不压在顶栏下
 const cyToast = require('../../utils/toast.js');
 const motion = require('../../utils/motion.js');
 const { releaseNativeBackGuards } = require('../../utils/native-back-guard.js');
@@ -8674,10 +8675,7 @@ Page({
       aim();
       // 第一次是带动画的长距离滚动,途中上方段落还在重排(入场标记),实测会偏 95px 停在顶栏底下;
       // 动画结束后再对准一次(短距离,不会再偏)。ponytail: 固定 1200ms(实测 600ms 仍在重排),改动画要跟着改。
-      clearTimeout(this._kitAnchorTimer);
-      this._kitAnchorTimer = setTimeout(() => {
-        if (current() && this.data.chapterFull && this.data.chapterGameAnchor === anchor) aim();
-      }, 1200);
+      kitAim.reaimWhenSettled(this, anchor, current);   // 等章首入场走完再对准(固定 1200ms 不够,入场最长约 3 秒)
     }
   },
 
