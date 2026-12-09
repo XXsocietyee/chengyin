@@ -754,6 +754,7 @@ function pickPlayKit(view, now) {
         deckName: seg.deckName || '',
         drawn: drawn,
         drawCount: seg.drawCount || 0,
+        failureSeq: 0,   // 抽牌请求失败时页面 +1,翻着的那张放回去
         remaining: Math.max(0, (seg.drawCount || 0) - drawn.length),
       });
     }

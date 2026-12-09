@@ -72,8 +72,9 @@ test('V3-41 own list excludes draft/rejected/unknown states; approved private te
   h.page.getTempList();
   const request = h.sent.at(-1);
   assert.equal(request.url, '/api/template/my-list');
-  assert.equal(request.data.is_quote, 1);
-  assert.equal(request.data.draft_status, 1);
+  // 2026-12-09 业主:私有草稿也能选,不再带 is_quote / draft_status(在前端按状态挑)
+  assert.equal(request.data.is_quote, undefined);
+  assert.equal(request.data.draft_status, undefined);
   assert.equal(request.data.scope, 'MERCHANT');
   request.success({ code: 200, data: { rows: [own, { ...own, id: 32, draftStatus: 0 },
     { ...own, id: 33, status: 2 }, { ...own, id: 34, status: 0 }, { id: 35, title: '状态缺失' }] } });
