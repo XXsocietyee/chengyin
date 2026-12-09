@@ -20,8 +20,8 @@
     <view class="sw__s" wx:if="{{rewardNote}}">{{rewardNote}}</view>
     <view class="sw__res pk-in {{gres.fade ? 'sw__res--fade' : ''}}" wx:if="{{gres}}" aria-role="status" aria-live="polite">
       <cy-gk-mark class="sw__res-m" ok="{{gres.ok}}" size="big" />
-      <!-- 容差是这个玩法的规则(不是秘密):没停准时跟在那一句后面,玩家才知道差多少算准 -->
-      <view class="sw__res-t" wx:if="{{gres.t}}">{{gres.t}}<block wx:if="{{!gres.ok}}"> · 允许差 ±{{tolText}} 秒</block></view>
+      <!-- 原型 G:206 没停准只有一句「差了 X 秒」,不跟容差 -->
+      <view class="sw__res-t" wx:if="{{gres.t}}">{{gres.t}}</view>
       <view class="sw__go" wx:if="{{gres.ok}}" catchtap="onClose"
             aria-role="button" aria-label="继续" bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-rm="{{reducedMotion ? 1 : 0}}" data-big="1" hover-class="sw__go--press" hover-stay-time="80">继续</view>
     </view>
