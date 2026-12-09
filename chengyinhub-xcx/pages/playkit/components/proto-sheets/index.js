@@ -25,7 +25,7 @@ function snapshot(page) {
   const meta = (page && page._topicMeta) || {};
   return {
     topicName: d.topicName || '', nodes: d.nodes || [], sec,
-    right: (page && page._rightN) || 0, wrong: (page && page._wrongN) || 0,
+    right: (page && page._right) || 0, wrong: (page && page._wrongN) || 0,
     rewardRows: (d.journeyRewards && d.journeyRewards.rows) || [],
     gameNodeId: d.screen === 'gamePlay' && d.game ? d.game.nodeId : '',
     extra: d.screen === 'gamePlay' ? [].concat(d.shownHints || [], ((d.helpPanel && d.helpPanel.rows) || []).filter((r) => r && r.content && r.contentType !== 'IMAGE').map((r) => r.content)) : [],

@@ -1,3 +1,4 @@
+@import "/pages/playkit/style/gk-eyebrow.wxss";
 @import "/pages/playkit/style/playkit.wxss";
 @import "/pages/playkit/style/gameskin.wxss";
 @import "/pages/playkit/style/gk-looks.wxss";

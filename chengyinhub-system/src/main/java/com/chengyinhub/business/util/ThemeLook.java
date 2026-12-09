@@ -254,7 +254,7 @@ public final class ThemeLook
         for (Iterator<String> it = node.fieldNames(); it.hasNext(); )
         {
             String f = it.next();
-            if (!Arrays.asList("year", "guide", "open", "povs").contains(f))
+            if (!Arrays.asList("year", "guide", "open", "povs", "keep", "mark").contains(f))
             {
                 throw new IllegalArgumentException("故事读数不支持字段:" + f);
             }
@@ -270,6 +270,9 @@ public final class ThemeLook
         }
         out.put("guide", text(node.path("guide"), 12, "领路角色"));
         out.put("open", text(node.path("open"), 80, "开场白"));
+        // proto/finale-r7 原型 finale.js THEME_REWARD:通关页「收下……」一句与纪念卡编号前的印记;与小程序 theme-look.js storyOf 同口径
+        out.put("keep", text(node.path("keep"), 20, "通关收下的物件"));
+        out.put("mark", text(node.path("mark"), 6, "纪念卡印记"));
         JsonNode povs = node.path("povs");
         if (!povs.isMissingNode() && !povs.isNull())
         {
@@ -298,6 +301,14 @@ public final class ThemeLook
         if (out.path("open").asText().isEmpty())
         {
             out.remove("open");
+        }
+        if (out.path("keep").asText().isEmpty())
+        {
+            out.remove("keep");
+        }
+        if (out.path("mark").asText().isEmpty())
+        {
+            out.remove("mark");
         }
         return out;
     }

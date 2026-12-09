@@ -16,13 +16,13 @@ const SNAP = path.join(ROOT, 'docs/handoff/official-20-topics-snapshot.json');
 const IMG = process.env.PARITY_IMG_BASE || 'http://127.0.0.1:8765/';
 const HAS_IMG = fs.existsSync(path.join(__dirname, '_fixtures/parity'));
 
-// 与原型 GAMES 同一组主题与外观(web/src/world/data.js 的 look,调色板键大写成小程序枚举)
+// 与原型 GAMES 同一组主题与外观(web/src/world/data.js 的 look,调色板键大写成小程序枚举);story.keep / mark = 原型 finale.js THEME_REWARD(通关页标题与纪念卡印记)
 const THEMES = {
-  一猫三主: { cityName: '上海', id: '9914601', look: { style: 'STARDUST', palette: 'DEFAULT', story: { year: 1930, guide: '白袜团长', open: '喵。你也是来找我的？先说好，下午三点我要去永嘉路墙根晒太阳。', povs: ['周伯', '林眠', '小苏'] } }, city: [31.2096, 121.4505] },
-  迟到情书: { cityName: '天津', id: '9913301', look: { style: 'PAPER', palette: 'YELLOW', story: { year: 1925, guide: '慢邮差老周', open: '这封信在我包里压了很久了。你帮我一起把它送到，好不好？' } }, city: [39.1196, 117.2017] },
-  七封信: { cityName: '上海', id: '9913601', look: { style: 'PAPER', palette: 'BLUE', story: { year: 1937, guide: '海关大钟', open: '当——。我在外滩数了快一百年的整点。七张明信片，你找到第几张了？' } }, city: [31.2165, 121.4365] },
-  爷爷的画: { cityName: '杭州', id: '9914001', look: { style: 'SURVIVAL', palette: 'BLUE', climate: 'RAIN', story: { year: 1138, guide: '爷爷', open: '你拿着我的画来啦？那半幅留白，我一直想等人帮我补上。' } }, city: [30.2590, 120.1480] },
-  旧物罢工: { cityName: '上海', id: '9914301', look: { style: 'CYBER', palette: 'DEFAULT', story: { year: 1984, guide: '老电表', open: '同志你好。本表已正式罢工，诉求清单贴在窗台上，请你过目。' } }, city: [31.2240, 121.4680] },
+  一猫三主: { cityName: '上海', id: '9914601', look: { style: 'STARDUST', palette: 'DEFAULT', story: { year: 1930, guide: '白袜团长', keep: '收下白袜团长的小鱼干签', mark: '猫爪印', open: '喵。你也是来找我的？先说好，下午三点我要去永嘉路墙根晒太阳。', povs: ['周伯', '林眠', '小苏'] } }, city: [31.2096, 121.4505] },
+  迟到情书: { cityName: '天津', id: '9913301', look: { style: 'PAPER', palette: 'YELLOW', story: { year: 1925, guide: '慢邮差老周', keep: '收下这封终于送到的信', mark: '邮戳', open: '这封信在我包里压了很久了。你帮我一起把它送到，好不好？' } }, city: [39.1196, 117.2017] },
+  七封信: { cityName: '上海', id: '9913601', look: { style: 'PAPER', palette: 'BLUE', story: { year: 1937, guide: '海关大钟', keep: '收下第七张明信片', mark: '外滩', open: '当——。我在外滩数了快一百年的整点。七张明信片，你找到第几张了？' } }, city: [31.2165, 121.4365] },
+  爷爷的画: { cityName: '杭州', id: '9914001', look: { style: 'SURVIVAL', palette: 'BLUE', climate: 'RAIN', story: { year: 1138, guide: '爷爷', keep: '收下爷爷那半幅画', mark: '画押', open: '你拿着我的画来啦？那半幅留白，我一直想等人帮我补上。' } }, city: [30.2590, 120.1480] },
+  旧物罢工: { cityName: '上海', id: '9914301', look: { style: 'CYBER', palette: 'DEFAULT', story: { year: 1984, guide: '老电表', keep: '收下修好的怀表', mark: '维修单', open: '同志你好。本表已正式罢工，诉求清单贴在窗台上，请你过目。' } }, city: [31.2240, 121.4680] },
 };
 
 const img = (name) => (HAS_IMG && fs.existsSync(path.join(__dirname, '_fixtures/parity', name)) ? IMG + name : '');
