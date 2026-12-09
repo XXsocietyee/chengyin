@@ -14,6 +14,8 @@
 .is-light .mapv { background: #F3F1EC; } /* ds-ok 原型 .mapv 实测底色 */
 .mapv__img { display: block; width: 100%; height: 846rpx; } /* ds-ok 原型 342×440 画布 */
 .mapv__lab { position: absolute; right: 19rpx; top: 19rpx; height: 54rpx; padding: 0 21rpx; border-radius: 27rpx; background: rgba(255,255,255,.92); color: #111111; font-weight: 600; font-size: 23rpx; line-height: 54rpx; box-shadow: 0 4rpx 15rpx rgba(0,0,0,.15); } /* ds-ok 原型 .mapv__lab 28px 高 / 12px */
+.mapv__all { position: absolute; left: 0; top: 0; width: 120rpx; height: 92rpx; } /* ds-ok 「全程」热区 ≥ 88rpx */
+.mapv__lab--l { right: auto; left: 19rpx; } /* ds-ok 与「跟随」对称 */
 .mapv--on { opacity: .92; }
 .nav2__foot { font-weight: 500; font-size: 25rpx; line-height: 1.5; color: var(--tsh-mute, #8E8E93); } /* ds-ok 原型 13px/1.5 */
 .nav2__fb { font-weight: 700; font-size: 33rpx; line-height: 1; color: rgb(var(--tsh-ink-rgb, 255,255,255)); margin-right: 15rpx; } /* ds-ok 原型 17px */
