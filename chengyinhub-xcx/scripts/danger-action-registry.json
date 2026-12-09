@@ -410,6 +410,69 @@
       "irreversible": false,
       "confirmKey": "account.deregister.cancel",
       "reason": "撤销注销申请:账号回到正常状态,之后仍可重新申请注销。2026-11-23 AUDIT-1122 L10-008 注销流程从 utils/ 下沉到 pages/deregister 后进入扫描范围,补登记(已走 account.deregister.cancel 危险确认)"
+    },
+    {
+      "endpoint": "/api/team/command/cancel",
+      "file": "pages/activity/shared/utils/team-event-command.js",
+      "irreversible": false,
+      "confirmKey": null,
+      "reason": "撤回一条尚未落定的组队 / 报名指令(待处理请求);指令落定前撤回,原样再提交一次即可回到原状态。主包瘦身(034c492e)把传输层下沉到各分包 shared/ 后进入门禁扫描范围"
+    },
+    {
+      "endpoint": "/api/official/signup-command/cancel",
+      "file": "pages/activity/shared/utils/team-event-command.js",
+      "irreversible": false,
+      "confirmKey": null,
+      "reason": "撤回一条尚未落定的组队 / 报名指令(待处理请求);指令落定前撤回,原样再提交一次即可回到原状态。主包瘦身(034c492e)把传输层下沉到各分包 shared/ 后进入门禁扫描范围"
+    },
+    {
+      "endpoint": "/api/official/command/cancel",
+      "file": "pages/activity/shared/utils/team-event-command.js",
+      "irreversible": false,
+      "confirmKey": null,
+      "reason": "撤回一条尚未落定的组队 / 报名指令(待处理请求);指令落定前撤回,原样再提交一次即可回到原状态。主包瘦身(034c492e)把传输层下沉到各分包 shared/ 后进入门禁扫描范围"
+    },
+    {
+      "endpoint": "/api/team/command/cancel",
+      "file": "pages/team/shared/utils/team-event-command.js",
+      "irreversible": false,
+      "confirmKey": null,
+      "reason": "撤回一条尚未落定的组队 / 报名指令(待处理请求);指令落定前撤回,原样再提交一次即可回到原状态。主包瘦身(034c492e)把传输层下沉到各分包 shared/ 后进入门禁扫描范围"
+    },
+    {
+      "endpoint": "/api/official/signup-command/cancel",
+      "file": "pages/team/shared/utils/team-event-command.js",
+      "irreversible": false,
+      "confirmKey": null,
+      "reason": "撤回一条尚未落定的组队 / 报名指令(待处理请求);指令落定前撤回,原样再提交一次即可回到原状态。主包瘦身(034c492e)把传输层下沉到各分包 shared/ 后进入门禁扫描范围"
+    },
+    {
+      "endpoint": "/api/official/command/cancel",
+      "file": "pages/team/shared/utils/team-event-command.js",
+      "irreversible": false,
+      "confirmKey": null,
+      "reason": "撤回一条尚未落定的组队 / 报名指令(待处理请求);指令落定前撤回,原样再提交一次即可回到原状态。主包瘦身(034c492e)把传输层下沉到各分包 shared/ 后进入门禁扫描范围"
+    },
+    {
+      "endpoint": "/api/team/command/cancel",
+      "file": "subpackageRoam/shared/utils/team-event-command.js",
+      "irreversible": false,
+      "confirmKey": null,
+      "reason": "撤回一条尚未落定的组队 / 报名指令(待处理请求);指令落定前撤回,原样再提交一次即可回到原状态。主包瘦身(034c492e)把传输层下沉到各分包 shared/ 后进入门禁扫描范围"
+    },
+    {
+      "endpoint": "/api/official/signup-command/cancel",
+      "file": "subpackageRoam/shared/utils/team-event-command.js",
+      "irreversible": false,
+      "confirmKey": null,
+      "reason": "撤回一条尚未落定的组队 / 报名指令(待处理请求);指令落定前撤回,原样再提交一次即可回到原状态。主包瘦身(034c492e)把传输层下沉到各分包 shared/ 后进入门禁扫描范围"
+    },
+    {
+      "endpoint": "/api/official/command/cancel",
+      "file": "subpackageRoam/shared/utils/team-event-command.js",
+      "irreversible": false,
+      "confirmKey": null,
+      "reason": "撤回一条尚未落定的组队 / 报名指令(待处理请求);指令落定前撤回,原样再提交一次即可回到原状态。主包瘦身(034c492e)把传输层下沉到各分包 shared/ 后进入门禁扫描范围"
     }
   ]
 }
