@@ -177,8 +177,10 @@ function methods(send) {
     },
     openHelpPanel() {
       if (!this.data.helpPanel.enabled) return;
-      this._helpSet({ show: true, notice: '' });
       const c = this._helpCapture();
+      // 原型 hintPop:t = 这一站的站名(不是玩法标题)
+      const stop = (this.data.nodes || []).find((n) => n && id(n.nodeId) === c.nodeId);
+      this._helpSet({ show: true, notice: '', title: (stop && stop.name) || '' });
       this._helpPrune(c);
       const pending = this._helpPendingAll() || {};
       if (typeof this._stageEvent === 'function') this._stageEvent('hint_open', c.nodeId);   // CG-01-P2-9

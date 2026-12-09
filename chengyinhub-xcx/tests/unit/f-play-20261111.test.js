@@ -136,7 +136,7 @@ test('地点卡距离跟着定位走:开着的卡每一跳重算,走到站上不
 test('V3-08 选章弹窗不在「没走完才显示」的块里:走完一局后「切换章节」能真的弹出来;城市定向多章也有入口', () => {
   const wxml = read('pages/play/index.wxml');
   // proto/pop-1208:选章改成原型的居中弹窗(walk.js「切换章节」pop--list),位置要求不变
-  const pick = wxml.indexOf('<proto-pop id="chpick" show="{{chapterPick.show}}"');
+  const pick = wxml.indexOf('<proto-pop id="chpick" class="{{lookClass}}" show="{{chapterPick.show}}"');
   const gate = '<block wx:if="{{!screen && (!allDone || canContinueGames) && !emptyTip && !loading && !chapterFull}}">';
   const blockStart = wxml.indexOf(gate);
   assert.ok(pick > 0 && blockStart > 0 && pick < blockStart, '选章弹窗在 allDone 守卫块之前,不受它管');
