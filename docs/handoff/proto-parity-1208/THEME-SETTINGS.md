@@ -48,10 +48,38 @@ Tests are in `tests/unit/theme-settings-1208.test.js` unless another file is nam
 - `MODE=sheet [LOOK=… PAL=… FONT=…] [ADV=1]` opens `pages/publish/fabu` and presets `formData.look`. It then calls the real `openLookEditor()` and saves `sheet/<style>-<palette>.png`. The manifest records `palHead`, the selected chip and `hasPalettes`. It never saves. If the page redirects (login), the manifest records a note.
 - `--plan` works for both modes. The unit test is `shot-states-harness` #18.
 
+## Why some arrays lose `.length` in the view (not proven)
+
+There are about 1,000 `{{….length}}` bindings, and most of them work, so the failure depends on how the data arrived. The three confirmed cases have this in common:
+
+| Case | How the array reached the view |
+|---|---|
+| `proto-pop` `acts` (beaaddfa) | A component property declared `type: Array`. Callers bind it as a WXML array literal or a page field. |
+| `proto-bag` stats / stamps rows / pips (beaaddfa) | Arrays nested inside `type: Object` component properties (`bag`, `stamps`). |
+| chapter route `item.route.stops` (8ae6f7be) | An array nested in a `wx:for` item of `chapterParas`. The page updates that list with path-style `setData` (`'chapterParas[' + i + '].flick'`, `index.js:2140/2157/4529`). |
+| `look-sheet` `lookView.palettes` (this PR) | An array inside a page object (`lookView`) that `onLookAdvanced` also patches by path (`'lookView.adv'`). |
+
+Working hypothesis: when an object holding an array is sent across the logic → view boundary in pieces, the view layer's diff/merge can rebuild the nested array as an index-keyed object (`{0:…,1:…}`). Pieces here means a component property, or a path-style `setData` on a sibling key. `wx:for` still iterates such an object, so the list renders, but it has no `length`, so `{{x.length}}` is empty and false. That matches "the list shows but the count / `wx:if` is empty". Plain top-level arrays set whole are never path-patched, which is why most bindings work.
+
+To confirm in DevTools (I can't from this cloud lane):
+
+1. On the fabu page, run `p.setData({'lookView.adv': true})` after `openLookEditor()`.
+2. In the WXML panel, check whether `lookView.palettes` shows as an Array or an Object.
+3. Repeat with a whole-object `setData({lookView})` and compare.
+
+If confirmed, there are two safe patterns, both used here:
+
+- Precompute booleans and counts in JS (`hasPalettes`, `count`, `counts`).
+- Normalise numeric-key objects with `asArray()` (`theme-look.js`) wherever logic code reads an array back from `this.data` or properties.
+
 ## Still open
 
-- **`.length` in WXML elsewhere.** The brief asks to fix every one. There are 1038 `{{….length}}` bindings in 154 files: 146 in `pages/publish` (15 files) and 793 in `pages/` overall. Most are outside this lane's files, and each needs its own JS-side count. A blind mass rewrite without DevTools verification risks regressions, so I fixed only the look sheet. A lead-owned sweep (or a lint ratchet in `scripts/wxml-conditional-lint.js`) is recommended. The 7 `pages/publish/fabu` files with hits are `topic-detail-sheet.wxml`, `step3.wxml`, `index.wxml`, `runtime-editor.wxml`, `runtime-structure-editor.wxml`, `survival-editor.wxml` and `cast-sheet.wxml`.
+- **`.length` in WXML elsewhere.** Per the lead's note (12-09), I did not mass-rewrite. In the theme-settings flow, the only `.length` was the sub-category row gate in `look-sheet.wxml`, and it is fixed. The sheet's components (`cy-look-preview`, `proto-sheet`, `cy-sheet`) have none.
 - **迟到情书 font change.** The official look stores `storyFont: SONG` on 纸本. Until now 纸本 forced 楷体, so it showed 楷体. With fix 9 it shows 宋体, which is what the stored value says, but the prototype shows 楷体 for 迟到情书. If the owner wants 楷体 there, the official row should store `HAND` (跟随风格). That is a data change, and the owner has to run it.
 - **爷爷的画.** It stores `palette: BLUE` (雪) with `climate: RAIN`, so its play vignette is the rain one under a snow sky. That is pre-existing official data, and I left its rendering unchanged per the brief.
-- **城市 labels** (see above) need owner confirmation: 5 时段 (current) or city.js's 3 places.
+- **城市 labels** need owner confirmation. The lead's note (12-09) says to follow the prototype exactly. The prototype has two layers for 城市:
+  - `palettes.js` 白天 / 阴天 / 黎明 / 黄昏 / 夜晚. This is the owner's list, and it is what `city-bg.js` actually renders: five lit frames of the same model.
+  - `city.js`'s later override 街道·白天 / 街道·黄昏 / 街道·夜 / 地铁·高架 / 弄堂·夜, in order white, yellow, default, blue, red. That override describes camera paths the mini-program does not render.
+
+  Using the override would label an overcast street frame 「地铁·高架」, so I kept the `palettes.js` names. Switching is a one-line change to `PALETTE_LABELS.CYBER` / `PALETTE_ORDER.CYBER`, but only after new frames for those camera paths exist.
 - No WeChat DevTools in this cloud lane. Screenshots of the 20 combinations and of the sheet need the lead to run `MODE=looks` / `MODE=sheet`.
