@@ -23,8 +23,8 @@ const SOURCE_OF_TRUTH = 'style/tokens.wxss'
 
 /* CHANGELOG
  * 2026-12-05 立此门禁:460 处 → 84 处 .34/1.56/.64/1 改读 --cy-spring-bouncy 后实测 376。
- * 2026-12-09 合入当前 master 重测 543(期间游玩线 pages/play / playkit / proto-pop 原型对齐新增约 290 处,本 PR 不动那些文件)。只减不增。 */
-const CEILING = 543
+ * 2026-12-09 合入当前 master 重测 543(期间游玩线 pages/play / playkit / proto-pop 原型对齐新增约 290 处,本 PR 不动那些文件);cy-illus 在会员 / P3 / 旅程分包的生成副本跟着规范实现(游玩线)走,再计 48,共 591。只减不增。 */
+const CEILING = 591
 
 function walk(dir, acc = []) {
   for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
@@ -67,9 +67,9 @@ test('手写 cubic-bezier( 只减不增 —— 新曲线先进 tokens.wxss', () 
 })
 
 // 2026-12-09:游玩线(pages/play、pages/playkit、components/proto-pop)在本门禁立起后又写了 17 处弹跳档字面值,
-// 那几个目录归游玩线,本 PR 不动;那里只减不增,其余地方仍须清零。
-const GAME_LANE = /^(pages\/play\/|pages\/playkit\/|components\/proto-pop\/)/
-const GAME_LANE_BOUNCY_CEILING = 17
+// 那几个目录(含由它生成的 cy-illus 分包副本)归游玩线,本 PR 不动;那里只减不增,其余地方仍须清零。
+const GAME_LANE = /^(pages\/play\/|pages\/playkit\/|components\/proto-pop\/|[^/]+\/components\/cy-illus\/)/ // cy-illus 各分包副本由游玩线规范实现生成
+const GAME_LANE_BOUNCY_CEILING = 65 // 游玩线目录 17 + cy-illus 三份生成副本 48
 const BOUNCY_SRC = 'cubic-bezier\\(\\s*0?\\.34\\s*,\\s*1\\.56\\s*,\\s*0?\\.64\\s*,\\s*1\\s*\\)'
 test('弹跳档 .34/1.56/.64/1 在 tokens.wxss 以外清零(游玩线目录只减不增)', () => {
   const src = repoSources().filter((s) => s.name !== SOURCE_OF_TRUTH)

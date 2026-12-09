@@ -1,6 +1,4 @@
-/* 按压松手回弹(cy-press-release:2026-12-05 弹簧原型 §2):下列宿主挂 hover-class="cy-pressed",基态原本没有
-   transform 过渡,松手硬跳回。补标准弹簧档;按住时 :not(.cy-pressed) 不命中,按下仍走按压类自己的 80ms。
-   排在本文件其它规则之前,宿主日后写了自己的 transition 照常以它为准。门禁:press-release-coverage-contract。 */
+/* cy-press-release: 松手回弹,见 press-release-coverage-contract */
 .dz_li_edit:not(.cy-pressed),
 .dz_li_right:not(.cy-pressed) { transition: var(--cy-tr-release); }
 /* 发票抬头:照抄 pages/address/address.wxss(数值未改);第二行单独成行(原型 10-28:避免挤在名称后面)。 */

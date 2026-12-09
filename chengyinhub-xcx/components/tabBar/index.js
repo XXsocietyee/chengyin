@@ -3,9 +3,9 @@ const toast = require('../../utils/toast.js');
 const reducedMotionBehavior = require('../../behaviors/reduced-motion.js');
 const { haptic } = require('../../utils/motion.js');
 
-// 2026-12-05 弹簧原型 §3:每个 tab 页各挂一个底栏实例,切 tab 时旧实例随页面藏起、新实例才是看得见的那条。
-// 离开前把「从哪个 tab 来」记在 app.globalData,新页的底栏首帧先停在那一格,再长到自己那一格。
-// 只认刚刚(LAND_TTL_MS 内)、同一套 tab(consumer / merchant)的记录;读到即删,不会被别的页面重放。
+// 2026-12-05 弹簧原型 §3:每个 tab 页各挂一个底栏实例
+// 离开前把「从哪个 tab 来」记在 app.globalData
+// 只认刚刚(LAND_TTL_MS 内)、同一套 tab(consumer / m
 const LAND_KEY = 'tabBarLeaving';
 const LAND_TTL_MS = 1500;
 
@@ -224,8 +224,8 @@ Component({
       if (active !== -1) this._land(active);
     },
 
-    // 落到 active:刚从别的 tab 切过来时,先停在来源格(目标图标沉在 .86),下一帧再落到自己 ——
-    // 胶囊从 60% 宽长满、图标弹跳档弹回都靠这一次状态变化起跑。减少动态效果:只换选中(胶囊淡入),不沉不弹。
+    // 落到 active:刚从别的 tab 切过来时
+    // 胶囊从 60% 宽长满、图标弹跳档弹回都靠这一次状态变化起跑。减少动态效果
     _land(active) {
       const shared = sharedState();
       const from = shared && shared[LAND_KEY];

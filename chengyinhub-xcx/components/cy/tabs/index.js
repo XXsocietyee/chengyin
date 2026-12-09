@@ -61,7 +61,7 @@ Component({
       const popup = this._fitPopup;
       if (popup && typeof popup.contentWillChange === 'function') {
         const keys = (this.data.tabs || []).map((item) => item && item.key);
-        // 分页弹层返回 false:换页落定时由弹层震那一下(每次完成的切换只震一次)
+        // 分页弹层返回 false
         if (popup.contentWillChange(tabDirection(keys, this.data.active, key)) !== false) haptic({ reducedMotion: this.data.reducedMotion });
       }
       this.triggerEvent('change', { key });

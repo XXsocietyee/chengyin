@@ -1,9 +1,7 @@
 @import "./runtime-editor.wxss";
 @import "./look-tokens.wxss"; /* 游戏内外观变量 --lk-*(与 pages/play/look-tokens.wxss 逐字相同,l-editor-look-tokens-sync 锁住):弹窗预览用 */
 @import "../styles/photo-grid.wxss";
-/* 按压松手回弹(cy-press-release:2026-12-05 弹簧原型 §2):下列宿主挂 hover-class="cy-pressed",基态原本没有
-   transform 过渡,松手硬跳回。补标准弹簧档;按住时 :not(.cy-pressed) 不命中,按下仍走按压类自己的 80ms。
-   排在本文件其它规则之前,宿主日后写了自己的 transition 照常以它为准。门禁:press-release-coverage-contract。 */
+/* cy-press-release: 松手回弹,见 press-release-coverage-contract */
 .cast-add.cast-add--dashed:not(.cy-pressed),
 .cast-add:not(.cy-pressed),
 .cast-delete:not(.cy-pressed),

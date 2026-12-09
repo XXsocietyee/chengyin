@@ -1,8 +1,6 @@
 @import "../../../style/fade-in.wxss";  /* 减动效兜底要用它的 cy-fade-in(只淡不移) */
 @import "../../../style/merchant-light-scope.wxss";  /* M-24:商家浅色版根节点挂 .theme-merchant */
-/* 按压松手回弹(cy-press-release:2026-12-05 弹簧原型 §2):下列宿主挂 hover-class="cy-pressed",基态原本没有
-   transform 过渡,松手硬跳回。补标准弹簧档;按住时 :not(.cy-pressed) 不命中,按下仍走按压类自己的 80ms。
-   排在本文件其它规则之前,宿主日后写了自己的 transition 照常以它为准。门禁:press-release-coverage-contract。 */
+/* cy-press-release: 松手回弹,见 press-release-coverage-contract */
 .admin-tools-notice__retry:not(.cy-pressed),
 .comment-send:not(.cy-pressed),
 .member-avatar:not(.cy-pressed),

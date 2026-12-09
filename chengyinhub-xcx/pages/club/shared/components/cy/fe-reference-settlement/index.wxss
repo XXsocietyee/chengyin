@@ -1,7 +1,6 @@
 @import '../../../../../../style/fade-in.wxss';  /* 复用全站 cy-fade-in(只淡不移),不另写 keyframes */
 :host { display: block; }
-/* 按压松手回弹(cy-press-release:2026-12-05 弹簧原型 §2):下列宿主挂 hover-class="cy-pressed",基态原本没有
-   transform 过渡,松手硬跳回。补标准弹簧档;按住时 :not(.cy-pressed) 不命中,按下仍走按压类自己的 80ms。 */
+/* cy-press-release: 松手回弹,见 press-release-coverage-contract */
 .fe-ref-btn:not(.cy-pressed),
 .fe-ref-link:not(.cy-pressed) { transition: var(--cy-tr-release); }
 .fe-ref { margin: 0 0 var(--cy-space-5); padding: var(--cy-space-4); border-radius: var(--cy-radius-lg); background: var(--cy-bg-card); color: var(--cy-text-title); }

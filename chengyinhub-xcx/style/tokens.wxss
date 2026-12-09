@@ -341,7 +341,7 @@ page {
    * press < fast < standard < slow < celebrate,分别对应:按压回弹/微交互/局部状态/浮层出入/庆祝时刻 */
   --cy-motion-press:     80ms;      /* 按钮按压回弹(触觉级,勿加长) */
   --cy-tr-press: transform var(--cy-motion-standard) var(--cy-ease-spring), opacity var(--cy-motion-standard);
-  /* 松手回弹(2026-12-05 弹簧原型):位移走标准弹簧档,减淡 150ms 收回不过冲。cy-press / cy-btn 基态读这条。 */
+  /* 松手回弹(2026-12-05 弹簧原型):位移走标准弹簧档 */
   --cy-tr-release: transform var(--cy-motion-spring) var(--cy-spring), opacity var(--cy-motion-crossfade) var(--cy-ease-out);
   --cy-depth-rest: inset 0 1px 0 rgba(255,255,255,.10), 0 1px 2px rgba(0,0,0,.18);
   --cy-depth-float: var(--cy-depth-rest), 0 12px 32px rgba(0,0,0,.28);
@@ -368,7 +368,7 @@ page {
   --cy-comp-publish-stagger: 65ms;
   --cy-comp-publish-float: 500ms;
   --cy-comp-publish-ease: cubic-bezier(.18, 1.65, .35, 1);
-  /* 底栏选中项背后的软胶囊(2026-12-05 弹簧原型 §3):选中色同底栏品牌紫,22% 透明 */
+  /* 底栏选中项背后的软胶囊(2026-12-05 弹簧原型 §3) */
   --cy-comp-tabbar-pill: rgba(122, 92, 255, .22);
 
   /* —— 弹层 / 折叠动效档(2026-09-02;Figma 40:3「动效 token · 全部有出处」逐行落地) ——
@@ -591,7 +591,7 @@ page {
   /* 2026-11-10 r2 业主「底部按钮的圆角全站可以统一一下」:底部动作条、弹层底部按钮、原型半屏 .btn2
      都读这一个圆角(胶囊)。r2-visual 所有;其余 lane 只引用,不写死。 */
   --cy-comp-bottom-btn-radius: var(--cy-radius-pill);
-  /* 药丸按钮按下的挤压形变(2026-12-05 弹簧原型 §2);与上面的药丸圆角成对,由容器一起设给 cy-btn */
+  /* 药丸按钮按下的挤压形变(2026-12-05 弹簧原型 §2) */
   --cy-comp-pill-btn-press: scale(1.02, .95);
   --cy-comp-footer-h: calc(var(--cy-btn-h) + var(--cy-comp-footer-pad-y) * 2 + env(safe-area-inset-bottom));
   /* 底部面板 */
@@ -606,7 +606,7 @@ page {
   --cy-comp-sheet-float-inset: 24rpx;
   --cy-comp-sheet-float-radius-top: 48rpx;
   --cy-comp-sheet-float-radius-bottom: max(var(--cy-radius-lg), min(84rpx, calc(env(safe-area-inset-bottom) * 2.5)));
-  /* 长成整页(grow):卡片拉到顶后下圆角 = 屏幕圆角(同上取法,不扣边距),遮罩再压暗这么多 */
+  /* 长成整页(grow):卡片拉到顶后下圆角 = 屏幕圆角(同上取法,不扣边距) */
   --cy-comp-sheet-page-radius-bottom: max(0px, min(96rpx, calc(env(safe-area-inset-bottom) * 2.8)));
   --cy-comp-sheet-grow-veil: .4;
 
