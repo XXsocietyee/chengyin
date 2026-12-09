@@ -1,0 +1,47 @@
+/* 分享卡三个方向(业主 12-09「这朵花太丑了」)。底图 = 真小程序截图;只有卡片是提案。 */
+.shot,.sh-bg{position:absolute;inset:0;background-size:100% auto;background-position:top center}
+.sh-mask{position:absolute;inset:0;background:rgba(0,0,0,.45)}
+.sh{position:absolute;left:8px;right:8px;bottom:8px;border-radius:38px;background:#F2F2F7;padding:10px 0 34px;text-align:center}
+.sh__grab{width:36px;height:5px;border-radius:3px;background:rgba(0,0,0,.18);margin:0 auto 16px}
+.sh__p{font-size:13px;color:#6B6B70;margin:16px 0 14px}
+.sh__go{margin:0 22px;height:50px;line-height:50px;border-radius:14px;background:#5AC26A;color:#fff;font-weight:600;font-size:16px}
+.qr{width:46px;height:46px;flex:none;shape-rendering:crispEdges}
+.ca,.cb,.cc{width:260px;margin:0 auto;text-align:left;box-shadow:0 18px 40px rgba(0,0,0,.22),0 2px 6px rgba(0,0,0,.12)}
+
+/* A 航空邮简 */
+.ca{padding:9px;border-radius:6px;background:repeating-linear-gradient(135deg,#C8382E 0 14px,#F6F0E2 14px 22px,#2B4C8C 22px 36px,#F6F0E2 36px 44px)}
+.ca__in{position:relative;background:#F6F0E2 linear-gradient(0deg,rgba(120,90,40,.06),rgba(120,90,40,0));padding:12px 12px 12px;border-radius:2px}
+.ca__ph{height:178px;background-size:cover;background-position:center 40%;filter:sepia(.35) contrast(1.05);box-shadow:inset 0 0 0 1px rgba(0,0,0,.08)}
+.ca__stamp{position:absolute;right:20px;top:118px;width:58px;height:72px}
+.ca__st{position:absolute;inset:0;background:#fff;background-size:200% auto;background-position:30% 40%;border:4px solid #fff;-webkit-mask:radial-gradient(circle 3px at 3px 3px,transparent 98%,#000) -3px -3px/8px 8px;mask:radial-gradient(circle 3px at 3px 3px,transparent 98%,#000) -3px -3px/8px 8px;box-shadow:0 2px 6px rgba(0,0,0,.2)}
+.ca__pm{position:absolute;left:-34px;top:20px;width:60px;height:60px;border:2px solid rgba(40,40,60,.55);border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;color:rgba(40,40,60,.7);transform:rotate(-14deg);font-family:"Songti SC",serif}
+.ca__pm b{font-size:13px;letter-spacing:2px}.ca__pm i{font-style:normal;font-size:8px;letter-spacing:.5px;border-top:1px solid rgba(40,40,60,.45);margin-top:2px;padding-top:2px}
+.ca__t{margin-top:16px;font:700 30px/1.1 "Kaiti SC","STKaiti",serif;color:#2A211A;letter-spacing:4px}
+.ca__l{margin-top:6px;font-size:11px;color:#7A6A55;letter-spacing:1px}
+.ca__ft{display:flex;align-items:flex-end;justify-content:space-between;margin-top:14px;padding-top:10px;border-top:1px dashed rgba(122,106,85,.5)}
+.ca__addr i{display:block;font-style:normal;font-size:9px;color:#9A8A72;letter-spacing:2px}
+.ca__addr b{display:block;font:600 14px/1.4 "Kaiti SC","STKaiti",serif;color:#2A211A;border-bottom:1px solid rgba(42,33,26,.35);padding-bottom:2px}
+
+/* B 黑白电影海报 */
+.cb{position:relative;height:372px;border-radius:10px;overflow:hidden;background:#0E0D0C}
+.cb__ph{position:absolute;inset:0 0 70px;background-size:cover;background-position:center 30%}
+.cb__fade{position:absolute;inset:0;background:linear-gradient(180deg,rgba(14,13,12,0) 35%,rgba(14,13,12,.85) 70%,#0E0D0C 82%)}
+.cb__k{position:absolute;left:18px;top:16px;font-size:10px;letter-spacing:4px;color:rgba(255,255,255,.85)}
+.cb__t{position:absolute;left:16px;bottom:72px;font:900 54px/0.98 "Songti SC","STSong",serif;color:#F4EFE4;letter-spacing:2px;text-shadow:0 2px 20px rgba(0,0,0,.4)}
+.cb__row{position:absolute;left:18px;right:16px;bottom:16px;display:flex;align-items:flex-end;gap:16px;color:#F4EFE4}
+.cb__row b{display:block;font:800 italic 22px/1 -apple-system,"SF Pro Display",sans-serif;font-variant-numeric:tabular-nums}
+.cb__row i{display:block;font-style:normal;font-size:10px;opacity:.65;margin-top:3px}
+.cb__row .qr{margin-left:auto;width:42px;height:42px;padding:4px;background:#F4EFE4;border-radius:4px;fill:#0E0D0C}
+
+/* C 一枚大邮票 */
+.cc{box-sizing:border-box;padding:9px;background:#FBF8F1;-webkit-mask:linear-gradient(#000,#000) content-box,radial-gradient(circle 4.5px at 6.5px 6.5px,transparent 95%,#000) -6.5px -6.5px/13px 13px;mask:linear-gradient(#000,#000) content-box,radial-gradient(circle 4.5px at 6.5px 6.5px,transparent 95%,#000) -6.5px -6.5px/13px 13px;box-shadow:none;filter:drop-shadow(0 14px 26px rgba(0,0,0,.25))}
+.cc__in{position:relative;padding:8px;border:1px solid rgba(139,46,32,.25)}
+.cc__ph{position:relative;height:230px;background-size:cover;background-position:center;filter:sepia(.25) saturate(1.1)}
+.cc__wave{position:absolute;left:-10px;right:30px;top:58px;height:44px;opacity:.55;background:repeating-linear-gradient(0deg,transparent 0 7px,rgba(30,30,40,.8) 7px 8px);-webkit-mask:radial-gradient(ellipse 26px 6px at 50% 50%,#000 60%,transparent 62%) 0 0/26px 12px;transform:rotate(-6deg)}
+.cc__val{position:absolute;left:16px;top:14px;font:800 38px/1 "Songti SC",serif;color:#fff;text-shadow:0 2px 10px rgba(0,0,0,.45)}
+.cc__val i{font-style:normal;font-size:14px;margin-left:2px}
+.cc__seal{position:absolute;right:16px;top:132px;width:46px;padding:6px 0;background:#B3302A;color:#FBEDE4;text-align:center;font:700 16px/1.15 "Kaiti SC","STKaiti",serif;border-radius:3px;box-shadow:inset 0 0 0 2px rgba(251,237,228,.5)}
+.cc__ft{display:flex;align-items:center;justify-content:space-between;margin-top:10px}
+.cc__ft b{display:block;font:700 18px/1.2 "Kaiti SC","STKaiti",serif;color:#2A211A;letter-spacing:2px}
+.cc__ft i{display:block;font-style:normal;font-size:10px;color:#8A7A66;margin-top:3px}
+.cc__ft .qr{width:40px;height:40px}
