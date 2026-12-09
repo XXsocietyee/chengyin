@@ -8,7 +8,7 @@
 .tsh-host .dv { font-size: 24rpx; font-weight: 500; line-height: 1; color: var(--tsh-mute); } /* ds-ok 原型 .row__r 12.5px */
 .tsh-host .darr { display: none; } /* 原型的卡没有箭头 */
 .tsh-host .dsw { width: 100rpx; height: 62rpx; border-radius: 31rpx; background: rgba(127,127,127,.35); transition: background-color .25s; } /* ds-ok 原型 .audrow__sw 52×32 */
-.tsh-host .dsw.is-on { background: var(--cy-comp-switch-on); } /* ds-ok */
+.tsh-host .dsw.is-on { background: #34C759; } /* ds-ok 原型 games.css:724 .audrow__sw.on(AUDIT-SYSTEM) */
 .tsh-host .dsw-i { top: 6rpx; left: 6rpx; width: 50rpx; height: 50rpx; background: #FFFFFF; box-shadow: 0 4rpx 12rpx rgba(0,0,0,.25); transition: transform .32s cubic-bezier(.3,1.5,.4,1); } /* ds-ok 原型 .audrow__sw i 26px */
 .tsh-host .dsw.is-on .dsw-i { transform: translateX(38rpx); background: #FFFFFF; } /* ds-ok 原型 translateX(20px) */
 /* 原型 walk.js:小程序的「背景音乐 / 旁白」就在更多里,排在最上面的一张卡(games.css .audrow:圆角 18、底 .12、行高 60)。
