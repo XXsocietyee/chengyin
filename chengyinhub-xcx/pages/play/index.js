@@ -100,7 +100,6 @@ const COMMUNITY_FLAGS_TTL_MS = 5 * 60000;   // L01-009:社区开关在本页的�
 const PLAY_RELOAD_AFTER_HIDE_MS = 60000;
 const STEP_POLL_SYNC_MIN_MS = 120000;
 const PLAY_TRAIL_TTL_MS = 24 * 3600 * 1000;
-const KIT_BLOCK_TOP_PX = 138;   // 玩法块顶离屏顶(卡框顶 ≈ 170px,原型 844 高里卡顶位置);见 _settleKitTop
 const RUN_SERVER_SAVE_MIN_MS = 30000;   // L01-011:onHide 写服务端暂停快照的最短间隔(暂停态变了照写)   // L01-020:本机轨迹副本最长保留   // L01-003:轮询触发的步数上传最短间隔   // L01-002:不离开本页的切后台超过这么久,回前台才整页重读
 
 const { buildMilestone } = require('./utils/play-milestone.js'); // C 分享卡里程碑轴(纯函数,已单测)
@@ -2260,7 +2259,7 @@ Page({
       if (!this._isPlayAccountCurrent() || epoch !== this._runRestoreEpoch
           || sessionKey !== this._sessionKey()
           || chapterId !== String((this.data.chapter || {}).id || '')) return;
-      this.setData({ chapterGameAnchor: anchor }, () => { if (anchor.indexOf('chapter-kit-') === 0) this._settleKitTop(hit.nodeId); });
+      this.setData({ chapterGameAnchor: anchor });
     });
   },
 
@@ -8668,10 +8667,9 @@ Page({
       // 先清空再设:入口卡用的就是同一个 id,同值 setData 不会让 scroll-view 再对准一次,
       // 内嵌玩法的题干会停在入口卡当时的位置、被顶到顶栏底下(2026-09-23 整本试玩)。
       const anchor = 'chapter-kit-' + this._playKitNodeId;   // V3-10/53:块内锚点,让出顶栏与渐隐
-      const nodeId = this._playKitNodeId;
       const aim = () => {
         if (!current()) return;
-        this.setData({ chapterGameAnchor: '' }, () => { if (current()) this.setData({ chapterGameAnchor: anchor }, () => { if (current()) this._settleKitTop(nodeId); }); });
+        this.setData({ chapterGameAnchor: '' }, () => { if (current()) this.setData({ chapterGameAnchor: anchor }); });
       };
       aim();
       // 第一次是带动画的长距离滚动,途中上方段落还在重排(入场标记),实测会偏 95px 停在顶栏底下;
@@ -8681,27 +8679,6 @@ Page({
         if (current() && this.data.chapterFull && this.data.chapterGameAnchor === anchor) aim();
       }, 1200);
     }
-  },
-
-  /** 2026-12-09 业主截图(verdict 2):scroll-into-view 不认块内锚点的负 top,玩法卡停在雷达行底下、题干被裁。
-   *  照原型 rd.scrollTo(卡顶 - 偏移):量出玩法块在滚动内容里的位置(rect.top + scrollTop,与滚动 / 滚动动画无关),
-   *  直接滚到「卡框顶离屏顶 ~170px」(原型 844 高里约 170px;块顶比卡框顶高 64rpx 内边距 ≈ 32px)。截图脚本铺完块也调它。 */
-  _settleKitTop(nodeId) {
-    if (typeof wx === 'undefined' || typeof wx.createSelectorQuery !== 'function' || nodeId == null) return;
-    const q = wx.createSelectorQuery();
-    const sv = q.select('.chfull__scroll');
-    if (!sv || typeof sv.node !== 'function' || typeof sv.scrollOffset !== 'function') return;   // 老基础库 / 单测替身没有这两个口:留给 scroll-into-view
-    sv.node();
-    q.select('.chfull__scroll').scrollOffset();
-    q.select('#chapter-game-' + nodeId).boundingClientRect();
-    q.exec((res) => {
-      const node = res && res[0] && res[0].node, off = res && res[1], rect = res && res[2];
-      if (!node || typeof node.scrollTo !== 'function' || !off || !rect) return;
-      const target = Math.max(KIT_BLOCK_TOP_PX, ((this.data.chrome || {}).contentTop || 0) + 32);
-      const top = Math.max(0, Math.round(off.scrollTop + rect.top - target));
-      if (Math.abs(top - off.scrollTop) < 4) return;
-      node.scrollTo({ top, animated: !this.data.reducedMotion });
-    });
   },
 
   /**
