@@ -82,7 +82,7 @@
   line-height: 1;
   transition: transform var(--liq-out, .52s cubic-bezier(.3, 2.1, .45, 1));   /* 松手回弹(spring.js k300 c11) */
 }
-.sw__b--press { transform: scale(.893, .864); transition: transform var(--liq-in, .14s cubic-bezier(.25, .7, .35, 1)); }   /* 原型 .hold:active scale(.96) × spring.js 小件 .93 × .9 */
+.sw__b--press { transform: scale(.893, .864); transition: transform var(--liq-in, .14s ease-out); }   /* 原型 .hold:active scale(.96) × spring.js 小件 .93 × .9 */
 .sw--rm .sw__b, .sw--rm .sw__b--press { transition: none; transform: none; }
 .sw__s {
   margin: 12rpx 0 19rpx;                           /* ds-ok 原型 .sub 6px 0 10px */
@@ -131,7 +131,7 @@
   box-shadow: var(--gk-sel-sh, none);              /* 原型星尘 .sbtn2.pri 0 6px 22px rgba(255,255,255,.18) */
   transition: transform var(--liq-out, .52s cubic-bezier(.3, 2.1, .45, 1)), opacity .2s ease;
 }
-.sw__go--press { transform: scale(.975, .96); transition: transform var(--liq-in, .14s cubic-bezier(.25, .7, .35, 1)), opacity .2s ease; }
+.sw__go--press { transform: scale(.975, .96); transition: transform var(--liq-in, .14s ease-out), opacity .2s ease; }
 .sw--rm .sw__res, .sw--rm .sw__go, .sw--rm .sw__go--press { transition: none; transform: none; }
 
 .swt { font-family: var(--gk-num-font, var(--cy-font-numeric)); letter-spacing: var(--gk-num-ls, -.03em); } /* 原型末世 / 城市的读数用等宽字 */

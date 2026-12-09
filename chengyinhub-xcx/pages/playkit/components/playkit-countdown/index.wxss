@@ -93,7 +93,7 @@
   box-shadow: var(--gk-sel-sh, none);     /* 原型星尘 .sbtn2.pri 0 6px 22px rgba(255,255,255,.18),别的外观没有 */
   transition: transform var(--liq-out, .52s cubic-bezier(.3, 2.1, .45, 1)), opacity .2s ease;   /* 松手回弹(spring.js k300 c11) */
 }
-.oc .g-btn--press { transform: scale(.975, .96); opacity: 1; transition: transform var(--liq-in, .14s cubic-bezier(.25, .7, .35, 1)), opacity .2s ease; }   /* 原型 spring.js 大件 */
+.oc .g-btn--press { transform: scale(.975, .96); opacity: 1; transition: transform var(--liq-in, .14s ease-out), opacity .2s ease; }   /* 原型 spring.js 大件 */
 .oc .g-btn--disabled { opacity: .55; box-shadow: none; transform: none; }   /* 原型 .sbtn2[disabled] */
 .oc--reduced .g-btn, .oc--reduced .g-btn--press { transition: none; transform: none; }
 
@@ -133,6 +133,6 @@
   box-shadow: var(--gk-sel-sh, none);
   transition: transform var(--liq-out, .52s cubic-bezier(.3, 2.1, .45, 1)), opacity .2s ease;
 }
-.oc__go--press { transform: scale(.975, .96); transition: transform var(--liq-in, .14s cubic-bezier(.25, .7, .35, 1)), opacity .2s ease; }
+.oc__go--press { transform: scale(.975, .96); transition: transform var(--liq-in, .14s ease-out), opacity .2s ease; }
 .oc--reduced .oc__go, .oc--reduced .oc__go--press { transition: none; transform: none; }
 
