@@ -1995,7 +1995,7 @@ Page({
     const chapter = chapters[chapterIndex] || {};
     const blocks = chapter.blocks || [];
     const style = storyThemeLook.styleOf(pv.style) || storyThemeLook.styleOf(storyThemeLook.DEFAULT_STYLE);
-    const palLabel = (storyThemeLook.PALETTES.find((p) => p[0] === pv.palette) || ['DEFAULT', '黑'])[1];
+    const palLabel = storyThemeLook.paletteLabel(style.value, pv.palette);   // theme-settings-1208:子类名按外观(纸名 / 天气 / 时段)
     const lookClass = 'look--' + style.value.toLowerCase() + ' look-palette--' + String(pv.palette).toLowerCase();
     const caps = this.data.storyCaps || { open: '', end: '', next: '结束主题' };
     const byKey = (type) => blocks.find((b) => b && b.type === type && b.key === pv.blockKey) || blocks.find((b) => b && b.type === type);
@@ -2025,7 +2025,8 @@ Page({
       card,
       stages: STORY_PV_STAGES.map((s) => ({ key: s[0], label: s[1], on: s[0] === pv.stage })),
       looks: storyThemeLook.STYLES.map((s) => ({ value: s.value, label: s.label, sw: STORY_PV_SW[s.value] || '', on: s.value === style.value })),
-      palettes: storyThemeLook.PALETTES.map((p) => ({ value: p[0], label: p[1], cls: 'look--' + style.value.toLowerCase() + ' look-palette--' + p[0].toLowerCase(), on: p[0] === pv.palette })),
+      palHead: storyThemeLook.paletteHead(style.value),
+      palettes: storyThemeLook.paletteRow(style.value).map((p) => ({ value: p.value, label: p.label, cls: 'look--' + style.value.toLowerCase() + ' look-palette--' + p.value.toLowerCase(), on: p.value === pv.palette })),
     };
   },
 
@@ -6925,12 +6926,12 @@ Page({
       ],
       switches,
       look: look.look || null,
-      lookStyles: look.styles, lookPalettes: look.palettes, lookStyleKey: look.styleKey,
+      lookStyles: look.styles, lookPalettes: look.palettes, lookStyleKey: look.styleKey, lookPalHead: look.palHead,
       lookSample: { kick: fd.name || '', title: ((fd.chapters || [])[0] || {}).name || '',
         story: ((fd.chapters || [])[0] || {}).description || '', opt: '' },
       lookRows: [
         { k: '风格', v: lookOn(look.styles) },
-        { k: '主题配色', v: lookOn(look.palettes) },
+        { k: look.palHead, v: lookOn(look.palettes) },
         (look.times || []).length ? { k: '每章时间', v: look.times.map((t) => t.name + ' ' + (lookOn(t.options) || '—')).join(' · ') } : null,
         { k: '字体', v: lookOn(look.fonts) },
         { k: '文字动效', v: lookOn(look.textFxs) },

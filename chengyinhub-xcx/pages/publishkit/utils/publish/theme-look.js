@@ -43,7 +43,9 @@ var TRANSITIONS = [
 ];
 
 var STORY_FONTS = [
-  ['HAND', '手写'], ['SONG', '宋体'], ['KAI', '楷体'], ['HEI', '黑体'], ['BOLD', '粗斜'],
+  // theme-settings-1208:HAND 在已配外观的阅读页(.chfull.is-proto)就是原型每种外观自己的正文字体 —— 星尘 / 末世 / 城市系统无衬线,纸本楷体
+  // (原型 v4.css .ln var(--ui)、games.css 纸本 CY WenKai);名字照实叫「跟随风格」,存的值不变,老主题照旧。
+  ['HAND', '跟随风格'], ['SONG', '宋体'], ['KAI', '楷体'], ['HEI', '黑体'], ['BOLD', '粗斜'],
 ];
 // 主题配色(2026-10-30 业主:原「章节配色」提到主题层并改名):与章节配色同一套五档,每种风格把这五档映射成自己的底色。
 // 不设 = 各章沿用自己的章节配色,老主题外观不变。
@@ -60,6 +62,22 @@ var PALETTE_LABELS = {
 var XMAS = 'XMAS';
 // 末世:选配色(天气色)时顺手把天气参数换成对应的天气(原型里配色就是天气;这里天气仍是独立参数,作者可以再改)
 var SURVIVAL_PALETTE_CLIMATE = { DEFAULT: 'STORM', BLUE: 'SNOW', RED: 'RAIN', YELLOW: 'CLEAR', WHITE: 'FOG' };
+// theme-settings-1208:每种外观的子类自有顺序与行名(原型 palettes.js PAL_ORDER、panel.js panelPaint 的 .cp__palh)。
+// 星尘照 P_PALS 顺序;城市照 palettes.js(小程序城市底图是 city-bg.js 的五个时段,不是原型 city.js 后来覆盖的三处街景)。
+var PALETTE_ORDER = {
+  STARDUST: ['DEFAULT', 'BLUE', 'RED', 'YELLOW', 'WHITE'],
+  PAPER: ['WHITE', 'RED', 'YELLOW', 'BLUE', 'DEFAULT'],
+  SURVIVAL: ['YELLOW', 'BLUE', 'DEFAULT', 'RED', 'WHITE'],
+  CYBER: ['WHITE', 'BLUE', 'RED', 'YELLOW', 'DEFAULT'],
+};
+var PALETTE_HEADS = { STARDUST: '配色', PAPER: '纸', SURVIVAL: '天气', CYBER: '时段' };
+/** 某风格的子类行:[{ value, label }],按原型顺序;圣诞不在其中(只属官方圣诞寻树)。 */
+function paletteRow(style) {
+  var st = String(style || '').toUpperCase();
+  var order = PALETTE_ORDER[st] || PALETTE_ORDER.STARDUST;
+  return order.map(function (v) { return { value: v, label: paletteLabel(st, v) }; });
+}
+function paletteHead(style) { return PALETTE_HEADS[String(style || '').toUpperCase()] || PALETTE_HEADS.STARDUST; }
 /** 某风格下某档配色的名字(纸本 = 纸名,末世 = 天气,夜城 = 时段)。 */
 function paletteLabel(style, palette) {
   var t = PALETTE_LABELS[String(style || '').toUpperCase()] || PALETTE_LABELS.STARDUST;
@@ -85,8 +103,20 @@ function skinOf(look, key) { var n = normalizeLook(look); return n[key] || n.sty
 var TIMES = [['DAWN', '清晨'], ['NOON', '正午'], ['DUSK', '日落'], ['NIGHT', '夜晚']];
 var MAX_TIMES = 60;
 // 每章的天气(proto-1208 theme 车道,所有风格):按章节顺序,空串 = 这一章跟随主题天气(末世 = 配色的天气)。与 ThemeLook.java weathers 同口径。
+// 数组经组件属性 / 路径式 setData 传过来时可能变成 {0:…,1:…}(本项目 DevTools 实测);读时一律还原成数组
+function asArray(v) {
+  if (Array.isArray(v)) return v;
+  if (!v || typeof v !== 'object') return null;
+  var keys = Object.keys(v);
+  if (!keys.length || !keys.every(function (k) { return /^\d+$/.test(k); })) return null;
+  var out = [];
+  keys.forEach(function (k) { out[Number(k)] = v[k]; });
+  for (var i = 0; i < out.length; i++) if (out[i] === undefined) out[i] = '';
+  return out;
+}
 function chapterList(src, allowed) {
-  if (!Array.isArray(src)) return null;
+  src = asArray(src);
+  if (!src) return null;
   var out = src.slice(0, MAX_TIMES).map(function (t) { t = String(t || '').toUpperCase(); return has(allowed, t) ? t : ''; });
   while (out.length && !out[out.length - 1]) out.pop();
   return out.length ? out : null;
@@ -188,8 +218,8 @@ function storyOf(s) {
   if (open) out.open = open;
   // finale-r7 通关「收下……」/ 卡印记,同 ThemeLook.story
   [['keep', 20], ['mark', 6]].forEach(function (k) { var v = String(s[k[0]] || '').trim().slice(0, k[1]); if (v) out[k[0]] = v; });
-  if (Array.isArray(s.povs)) {
-    var povs = s.povs.slice(0, 6).map(function (p) { return String(p || '').trim().slice(0, 8); }).filter(Boolean);
+  if (asArray(s.povs)) {
+    var povs = asArray(s.povs).slice(0, 6).map(function (p) { return String(p || '').trim().slice(0, 8); }).filter(Boolean);
     if (povs.length) out.povs = povs;
   }
   return Object.keys(out).length ? out : null;
@@ -221,7 +251,8 @@ function lookClass(look) {
 }
 
 module.exports = {
-  STYLES: STYLES, TRANSITIONS: TRANSITIONS, STORY_FONTS: STORY_FONTS, PALETTES: PALETTES, PALETTE_LABELS: PALETTE_LABELS, XMAS: XMAS, SURVIVAL_PALETTE_CLIMATE: SURVIVAL_PALETTE_CLIMATE, paletteLabel: paletteLabel, isXmas: isXmas, MAPS: MAPS, TIMES: TIMES, TEXT_FX: TEXT_FX, STYLE_TEXT: STYLE_TEXT, DEFAULT_STYLE: DEFAULT_STYLE,
+  STYLES: STYLES, TRANSITIONS: TRANSITIONS, STORY_FONTS: STORY_FONTS, PALETTES: PALETTES, PALETTE_LABELS: PALETTE_LABELS,
+  PALETTE_ORDER: PALETTE_ORDER, PALETTE_HEADS: PALETTE_HEADS, paletteRow: paletteRow, paletteHead: paletteHead, asArray: asArray, XMAS: XMAS, SURVIVAL_PALETTE_CLIMATE: SURVIVAL_PALETTE_CLIMATE, paletteLabel: paletteLabel, isXmas: isXmas, MAPS: MAPS, TIMES: TIMES, TEXT_FX: TEXT_FX, STYLE_TEXT: STYLE_TEXT, DEFAULT_STYLE: DEFAULT_STYLE,
   SKINS: SKINS, WEATHERS: WEATHERS, PRESS: PRESS, INTRO: INTRO, COMPANIONS: COMPANIONS, skinOf: skinOf,
   chapterLook: chapterLook, normalizeLook: normalizeLook, serializeLook: serializeLook, resolveTransition: resolveTransition, lookClass: lookClass, styleOf: styleOf, textFxFor: textFxFor, textFxChars: textFxChars,
 };

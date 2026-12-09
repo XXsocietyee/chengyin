@@ -814,7 +814,7 @@
         <view class="pvl__look {{item.on ? 'is-on' : ''}}" wx:for="{{storyPreviewPop.looks}}" wx:key="value" data-style="{{item.value}}" catchtap="onStoryPreviewLook" aria-role="button" aria-label="{{item.label}}" aria-selected="{{item.on}}" hover-class="cy-pressed" hover-stay-time="80"><view class="look-sw {{item.sw}}"></view><text>{{item.label}}</text></view>
       </view>
       <view class="pvl__pals">
-        <text class="pvl__palk">主题配色</text>
+        <text class="pvl__palk">{{storyPreviewPop.palHead}}</text>
         <view class="pvl__pal {{item.cls}} {{item.on ? 'is-on' : ''}}" wx:for="{{storyPreviewPop.palettes}}" wx:key="value" data-pal="{{item.value}}" catchtap="onStoryPreviewPalette" aria-role="button" aria-label="{{item.label}}" aria-selected="{{item.on}}" hover-class="cy-pressed" hover-stay-time="80"></view>
       </view>
     </view>
@@ -1639,7 +1639,7 @@
         <scroll-view class="chapter-atmosphere__list" scroll-x enhanced show-scrollbar="{{false}}">
           <view class="chapter-atmosphere__track look-pal--{{publishCheck.preview.lookStyleKey}}">
             <view class="chapter-atmosphere__item {{item.className}} {{item.on ? 'is-on' : ''}}" wx:for="{{publishCheck.preview.lookPalettes}}" wx:key="value" data-value="{{item.value}}"
-                  bindtap="onPreviewLookPalette" aria-role="button" aria-label="主题配色：{{item.label}}" aria-selected="{{item.on}}" hover-class="cy-pressed" hover-stay-time="80">
+                  bindtap="onPreviewLookPalette" aria-role="button" aria-label="{{publishCheck.preview.lookPalHead}}：{{item.label}}" aria-selected="{{item.on}}" hover-class="cy-pressed" hover-stay-time="80">
               <text class="chapter-atmosphere__name">{{item.label}}</text>
               <text class="chapter-atmosphere__note">{{item.note}}</text><cy-icon wx:if="{{item.on}}" class="chapter-atmosphere__check" name="check" size="24" />
             </view>
