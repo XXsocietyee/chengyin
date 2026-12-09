@@ -29,7 +29,7 @@
     </view>
     <view class="ccard__k">{{cast.card.trustLabel}}</view>
     <view class="ccard__ticks" aria-role="img" aria-label="{{cast.card.trustLabel}}"><view wx:for="{{cast.card.ticks}}" wx:key="i" class="castend__tick {{item.on ? 'is-on' : ''}}" style="{{item.on ? 'background:' + cast.card.color : ''}}"></view></view>
-    <block wx:if="{{cast.card.clues.open.length || cast.card.clues.locked}}">
+    <block wx:if="{{cast.card.clues.any}}">
       <view class="ccard__k">你知道的</view>
       <view class="ccard__clue cy-story-hand" wx:for="{{cast.card.clues.open}}" wx:key="*this">{{item}}</view>
       <view class="ccard__lock" wx:if="{{cast.card.clues.locked}}">{{cast.card.clues.lockedText}}</view>

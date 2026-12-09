@@ -22,8 +22,9 @@ Component({
     maskId: { type: String, value: 'lsMask' },
     reducedMotion: { type: Boolean, value: false },
   },
-  data: { _out: false, _kind: 'base', _rough: '' },
+  data: { _out: false, _kind: 'base', _rough: '', _has: false },   /* _has:WXML 里不用 .length(本项目视图层读不到,#148) */
   observers: {
+    rows(v) { this.setData({ _has: Array.isArray(v) && v.length > 0 }); },
     look(v) { const k = lookKind(v); this.setData({ _kind: k, _rough: k === 'paper' ? rough(this._seed || (this._seed = 1 + Math.floor(Math.random() * 1e6))) : '' }); },
   },
   lifetimes: { detached() { clearTimeout(this._t); } },

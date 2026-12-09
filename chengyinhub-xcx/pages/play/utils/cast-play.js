@@ -138,7 +138,7 @@ function clueView(member, reachedChapterIds) {
     if (!k.text) return;
     if (trusted || k.chapterId == null || reached.has(k.chapterId)) open.push(k.text); else locked += 1;
   });
-  return { open, locked, lockedText: locked ? '还有 ' + locked + ' 条，走到下一站再看' : '' };
+  return { open, locked, any: open.length > 0 || locked > 0, lockedText: locked ? '还有 ' + locked + ' 条，走到下一站再看' : '' };
 }
 
 function cardView(cfg, castId, ctx) {
