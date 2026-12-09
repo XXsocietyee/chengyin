@@ -84,7 +84,7 @@ function protoChar(card, prog, you) {
   if (rpg && rpg.momentum) facts.push({ v: rpg.momentum.value + '/' + rpg.momentum.max, k: '动量' });
   (rpg ? rpg.clocks : []).forEach(c => { if (facts.length < 3) facts.push({ v: c.value + '/' + c.max, k: c.label }); });
   const log = (rpg ? rpg.facets.concat(rpg.aspects) : []).map(t => t.label).filter(Boolean).slice(0, 4);
-  return { title: you || '行路人', radar: protoRadar(card.attributes, p), bars, facts: facts.slice(0, 3), log, hasFacts: facts.length > 0, hasLog: log.length > 0 };   // has*:WXML 不用 .length
+  return { title: you || '行路人', radar: protoRadar(card.attributes, p), bars, facts: facts.slice(0, 3), log, hasFacts: !!facts.length, hasLog: !!log.length };   // has*:WXML 不用 .length
 }
 
 const CHAR_ACTS = [{ text: '好的', value: 'ok' }];
@@ -163,7 +163,7 @@ function scoreScreen(raw, board, extras) {
     of: board && scoreView.id(board.total) ? board.total : '',
     total: points(raw.totalCenti), elapsed,
     done: extras && extras.done != null ? extras.done : '', nodes: extras && extras.nodes != null ? extras.nodes : '',
-    rows, hasRows: rows.length > 0, hasBoard: list.length > 0,
+    rows, hasRows: !!rows.length, hasBoard: !!list.length,
     board: list.map(row => ({ rowKey: row.rowKey, rank: row.rank, mine: !!row.mine, name: row.mine ? '你' : '同行者',
       ava: row.mine ? '你' : '', time: row.elapsedMs != null ? clock(row.elapsedMs) : '', score: points(row.scoreCenti) })),
     deadline: windowOpen ? deadline(raw.disputeWindowDeadline) : '',

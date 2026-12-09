@@ -5,9 +5,9 @@
 <proto-pop show="{{charOv.show}}" look="{{lookClass}}" kicker="我的状态" title="{{charOv.state === 'ok' ? charOv.view.pop.title : ''}}" acts="{{charOv.state === 'ok' ? charOv.view.pop.acts : []}}" reduced-motion="{{reducedMotion}}" bind:action="onCharAct" bind:close="closeCharOverlay">
   <view wx:if="{{charOv.state === 'ok'}}" class="ccp" style="max-height:calc(100vh - {{chrome.contentTop || 100}}px - 440rpx)">
     <view class="ccp__radar" aria-hidden="true">
-      <image class="ccp__g" src="{{charOv.view.pop.radar.rings}}" aria-hidden="true" />
-      <view class="ccp__v" style="-webkit-mask-image:url('{{charOv.view.pop.radar.val}}');mask-image:url('{{charOv.view.pop.radar.val}}')" aria-hidden="true"></view>
-      <text wx:for="{{charOv.view.pop.radar.labels}}" wx:key="t" class="ccp__l" style="left:{{item.x}}%;top:{{item.y}}%" aria-hidden="true">{{item.t}}</text>
+      <image class="ccp__g" src="{{charOv.view.pop.radar.rings}}" />
+      <view class="ccp__v" style="-webkit-mask-image:url('{{charOv.view.pop.radar.val}}');mask-image:url('{{charOv.view.pop.radar.val}}')"></view>
+      <text wx:for="{{charOv.view.pop.radar.labels}}" wx:key="t" class="ccp__l" style="left:{{item.x}}%;top:{{item.y}}%">{{item.t}}</text>
     </view>
     <view wx:for="{{charOv.view.pop.bars}}" wx:key="key" class="ccp__row ccp__row--{{item.k}}" aria-label="{{item.n}} {{item.v}}，共 {{item.m}}">
       <cy-icon wx:if="{{item.k !== 'sta'}}" class="ccp__ci" name="{{item.k === 'hp' ? 'heart-filled' : 'star-filled'}}" size="35" /><view wx:else class="ccp__ic" aria-hidden="true"></view><text class="ccp__n">{{item.n}}</text>

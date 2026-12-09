@@ -11,20 +11,20 @@ const OUT_MS = 380;   /* 原型 sheet close:setTimeout(remove, 380) */
 
 Component({
   properties: {
-    show: { type: Boolean, value: false },
+    show: { type: Boolean, value: true },   /* 宿主用 wx:if 挂卸,挂上即开 */
     look: { type: String, value: '' },
     kicker: { type: String, value: '' },
     title: { type: String, value: '' },
     rows: { type: Array, value: [] },
     empty: { type: String, value: '' },
     ok: { type: String, value: '好的' },
-    anchor: { type: String, value: '' },
+    anchor: { type: String, value: '.fx-story__act, .fx-lhd__more' },   /* 没有按下记录时从右上 ⋯ 长出 */
     maskId: { type: String, value: 'lsMask' },
     reducedMotion: { type: Boolean, value: false },
   },
   data: { _out: false, _kind: 'base', _rough: '', _has: false },   /* _has:WXML 里不用 .length(本项目视图层读不到,#148) */
   observers: {
-    rows(v) { this.setData({ _has: Array.isArray(v) && v.length > 0 }); },
+    rows(v) { this.setData({ _has: !!(v && v.length) }); },
     look(v) { const k = lookKind(v); this.setData({ _kind: k, _rough: k === 'paper' ? rough(this._seed || (this._seed = 1 + Math.floor(Math.random() * 1e6))) : '' }); },
   },
   lifetimes: { detached() { clearTimeout(this._t); } },

@@ -16,7 +16,7 @@
   <view class="cstart__go {{cast.start.busy ? 'is-busy' : ''}}" bindtap="submitCastStart" aria-role="button" aria-label="{{cast.start.more ? '下一步' : '出发'}}" aria-disabled="{{cast.start.busy}}" hover-class="cy-pressed" hover-stay-time="80">{{cast.start.more ? '下一步' : '出发'}}</view>
 </view>
 <!-- E1 人物表:原型 stop.js cast() = 底部卡(眉标 人物表 · 这条线上的人 · 首字头像行 · 好的),壳与材质同工具卡(list-sheet → proto-sheet) -->
-<list-sheet wx:if="{{cast.bill.show}}" show look="{{lookClass}}" kicker="人物表" title="这条线上的人" rows="{{cast.bill.rows}}" anchor=".fx-story__act, .fx-lhd__more" mask-id="castMask" reduced-motion="{{reducedMotion}}" bind:close="closeCastBill" />
+<list-sheet wx:if="{{cast.bill.show}}" look="{{lookClass}}" kicker="人物表" title="这条线上的人" rows="{{cast.bill.rows}}" reduced-motion="{{reducedMotion}}" bind:close="closeCastBill" />
 <!-- E4 角色卡:点页边名字打开的半屏(深色面) -->
 <block wx:if="{{cast.card.show}}">
   <view class="ccard-mask {{cast.card.in ? 'is-in' : ''}}" catchtouchmove="noop" bindtap="closeCastCard" aria-role="button" aria-label="收起" hover-class="none"></view>

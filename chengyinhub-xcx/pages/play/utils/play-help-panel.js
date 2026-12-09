@@ -20,7 +20,7 @@ const PENDING_KEY = 'play-help-pending:v1';
 const TYPE_LABEL = { TEXT: '文字提示', IMAGE: '图片提示', LETTER: '首字', DIGIT: '一个数字', ANSWER: '答案', SKIP: '跳过，继续剧情', POOL_TRIM: '去掉干扰字' };
 const RENDERABLE = ['TEXT', 'IMAGE', 'LETTER', 'DIGIT', 'ANSWER', 'POOL_TRIM'];
 
-const data = { helpPanel: { show: false, enabled: false, hasRows: false, nodeId: '',
+const data = { helpPanel: { show: false, enabled: false, nodeId: '',
   freeLeft: null, rows: [], skip: null, notice: '', receipt: null, receiptOpen: false, receiptError: '', busy: false,
   // qx-u3 morph:busyLevel = 正在解锁的那一层(行尾收成转圈),doneLevel = 刚解锁、正在亮勾的那一层
   busyLevel: null, doneLevel: null,
@@ -126,7 +126,7 @@ function methods(send) {
       return !this._playDisposed && c.owner && c.owner === now.owner && c.runId === now.runId && c.nodeId === now.nodeId
         && c.epoch === now.epoch;
     },
-    _helpSet(patch) { const next = Object.assign({}, this.data.helpPanel, patch); next.hasRows = Array.isArray(next.rows) && next.rows.length > 0; this.setData({ helpPanel: next }); },   // hasRows:WXML 不用 .length
+    _helpSet(patch) { const n = Object.assign({}, this.data.helpPanel, patch); n.hasRows = !!(n.rows && n.rows.length); this.setData({ helpPanel: n }); },   // hasRows:WXML 不用 .length
     _helpPendingAll() {
       try { const all = wx.getStorageSync(PENDING_KEY); return all && typeof all === 'object' ? all : {}; } catch (e) { return null; }
     },
