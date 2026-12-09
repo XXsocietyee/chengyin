@@ -427,7 +427,8 @@ test('罗盘点开小地图;没有带坐标的地点时照旧回卡包;导航交
   page.data.navMap = false
   page.onNavTap()
   assert.equal(page.data.navMap, true, '罗盘点一下切到地图')
-  assert.equal(stored.cy_play_nav_mode, 'map', '选过的显示记在本机')
+  // AUDIT-SYSTEM(业主 12-09 照原型 core.js:123):每局从罗盘开始,不再记在本机
+  assert.equal(stored.cy_play_nav_mode, undefined, '不记在本机')
   page.data.storyMap = false
   page.data.fmNodes = [{ nodeId: 7, lat: 31.2304, lng: 121.4737 }]
   page.onNavTap()
@@ -435,7 +436,7 @@ test('罗盘点开小地图;没有带坐标的地点时照旧回卡包;导航交
   page.closeStoryMap()
   page.foldNavMap()
   assert.equal(page.data.navMap, false)
-  assert.equal(stored.cy_play_nav_mode, 'compass')
+  assert.equal(stored.cy_play_nav_mode, undefined)
 
   const wxml = read('pages/play/index.wxml')
   // kitsB r2(lead games-r3):正文里摆着玩法卡 / 检定卡时小地图收成罗盘小钮(原型玩法进行中只有 N 小钮),所以「大圆地图」多了这两个条件

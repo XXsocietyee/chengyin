@@ -11,6 +11,8 @@
 @import "/style/proto-icons.wxss";
 @import "/style/proto-sheet.wxss";
 @import "./proto-rows.wxss";
+/* cy-press-release: 松手回弹,见 press-release-coverage-contract(AUDIT-SYSTEM:更多里的行,含顶栏挪进来的「本局线索」) */
+.drow:not(.cy-pressed) { transition: var(--cy-tr-release); }
 /* 城瘾 · 游玩页(深色地图沉浸版) —— 视觉真值见 docs/游玩页-深色地图沉浸版-对接说明.md
  *
  * DS v2 迁移(Batch 2 · Immersive · 模板库 §7):
@@ -2304,6 +2306,8 @@ page { background: var(--cy-color-bg-page); }
 .chfull.is-proto .fx-story__hd:not(.is-kit) { align-items: flex-start; gap: 15rpx; } /* proto/read-r7 原型 .hud2:罗盘与右边圆钮顶对齐,距离字挂在罗盘下面不把圆钮往下推 */
 .chfull.is-proto .fx-story__acts { gap: 15rpx; }
 .chfull.is-proto .fx-story__act { width: 81rpx; height: 81rpx; background: rgba(var(--lk-ink-rgb, 242,242,240), .08); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); color: var(--lk-ink, #F2F2F0); } /* ds-ok 原型 .cb 42px 玻璃圆钮 */
+.chfull.is-proto .fx-story__act.cy-pressed { transform: scale(.92); opacity: 1; } /* AUDIT-SYSTEM:原型 world.css:625 .cb:active scale(.92),不变暗 */
+.play--reduced-motion .chfull.is-proto .fx-story__act.cy-pressed { transform: none; }
 .chfull.is-proto .theme-gpill { height: 50rpx; padding: 0 19rpx; border-radius: 25rpx; background: var(--lk-ink, #F2F2F0); color: var(--lk-bg, #0A0A0A); font-size: 23rpx; font-weight: 800; } /* ds-ok 原型 .gpill */
 .chfull.is-proto .theme-gpill__i { height: 6rpx; background: var(--lk-a, #E9E2D0); } /* ds-ok 原型 .gpill i */
 /* 雷达:132px 圆、3px 暗描边 + 投影;打开时按原型 radarIn(.45s cubic-bezier(.2,.9,.25,1.2))从 .6 放大,用 transition 不用 @keyframes */

@@ -38,7 +38,7 @@ const SKIP = new Set(['node_modules', 'miniprogram_npm', 'tests', 'docs', 'scrip
  *   55 处自带非 transform 过渡,24 处无静态类;另 8 处在 pages/topic 的 theme-records 副本里 ——
  *   它必须与游玩线 pages/play 的规范实现逐字一致,等游玩线给规范实现补上再同步,计 262。
  * 2026-12-09 合入后游玩线又修好 2 处,260;同日补齐游玩线以外 28 处,232。同日再给 54 个只靠父级选择器上样式的按钮补 cy-spr 类与回弹(合作页俱乐部卡宿主除外),178;商家详情下拉 .pop-topic .dd 补回弹,177。只减不增。 */
-const CEILING = 177
+const CEILING = 146   // AUDIT-SYSTEM:游玩页 .drow 补回弹规则后再减
 
 const strip = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '')
 
