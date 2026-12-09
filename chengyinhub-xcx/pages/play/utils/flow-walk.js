@@ -18,7 +18,8 @@
 const { ARRIVAL_RADIUS_METERS } = require('./arrival-radius.js')
 const { bearing, meters } = require('./play-topbar.js')
 const { buildPlayRoute } = require('../../../utils/play-ui-contract.js')
-const { ms, msStyle } = require('../../../utils/motion-scale.js')
+// 慢放钩子 getApp().globalData.motionScale(MOTION-POP 车道;线上恒为 1)
+const msc = () => { let s = 1; try { s = Number(getApp().globalData.motionScale) } catch (e) {} return s > 0 && s <= 50 ? s : 1 }
 
 const WALK_M_PER_MIN = 80          // 与地点卡(play-stage-pops.js)同一口径
 const NEAR_METERS = 150            // 「快到了」轻震一下
@@ -327,14 +328,14 @@ function methods() {
       clearTimeout(this._walkPillT)
       this._walkPillPending = !!(this.data.chapterGate && this.data.chapterGate.show)   // 章节门还在:门收起时再数(原型 openChapter 在门之后)
       this._pillState = null
-      this.setData({ 'walkPill.on': 0, 'walkPill.min': false, 'walkPill.ms': msStyle() })
+      this.setData({ 'walkPill.on': 0, 'walkPill.min': false, 'walkPill.ms': msc() === 1 ? '' : '--ms:' + msc() + ';' })
       if (this._walkPillPending) return
       this._walkPillT = setTimeout(() => {
         this._walkPillT = 0
         if (this._playDisposed || !this.data.chapterFull) return
         this.setData({ 'walkPill.on': 1 })
-        this._walkPillT = setTimeout(() => { this._walkPillT = 0; if (!this._playDisposed && this.data.walkPill.on) this.setData({ 'walkPill.on': 2 }) }, ms(PILL_SLIDE_MS))
-      }, ms(PILL_ENTER_MS))
+        this._walkPillT = setTimeout(() => { this._walkPillT = 0; if (!this._playDisposed && this.data.walkPill.on) this.setData({ 'walkPill.on': 2 }) }, PILL_SLIDE_MS * msc())
+      }, PILL_ENTER_MS * msc())
     },
     _stopFlow() {
       clearTimeout(this._walkPillT)
