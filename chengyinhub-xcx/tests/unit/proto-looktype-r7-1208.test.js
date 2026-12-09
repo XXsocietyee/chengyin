@@ -14,7 +14,8 @@ test('纸本 token:眉标宋体 .24em、题目楷体 400(台面与玩家页两�
     assert.match(s, /--gk-k-font: "Songti SC"/, f);
     assert.match(s, /--gk-k-ls: \.24em/, f);
     assert.match(s, /--gk-t-w: 400/, f);
-    assert.match(s, /--gk-t-font: "Kaiti SC"/, f);
+    // AUDIT-SYSTEM:原型 games.css:813 文楷排最前(CyWenKai 网络字体),系统楷体紧随其后
+    assert.match(s, /--gk-t-font: "CyWenKai", "Kaiti SC"/, f);
   }
   assert.match(css('pages/playkit/style/gk-looks.wxss'), /\.gk-look--cyber \{[^}]*--gk-k-font: var\(--lk-fm, monospace\); --gk-k-ls: \.1em/);
 });
