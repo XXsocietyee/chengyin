@@ -90,14 +90,11 @@ page { background: var(--cy-color-bg-page); }
   color: var(--cy-color-text-primary);
 }
 
-
-
 /* 顶部栈:唯一一处定位。状态条与 topBanner 槽纵向排队,起点 = 微信胶囊底缘(内联 chrome.contentTop)。
    pointer-events 只在子层打开,不然这块透明区会吃掉地图手势。 */
 .play-topstack{ position:absolute; left:var(--cy-space-3-5); right:var(--cy-space-3-5); z-index:40;
   display:flex; flex-direction:column; gap:var(--cy-space-2); pointer-events:none; }
 .play-topstack > view{ pointer-events:auto; }
-
 
 /* 正式图标库没有暂停图标时直接写明「暂停」，避免用 CSS 伪造双竖条。 */
 .gp2__audio-pause{ font-size:var(--cy-type-micro); font-weight:700; }
@@ -140,7 +137,7 @@ page { background: var(--cy-color-bg-page); }
 .sheet-cover{ position:relative; height:364rpx; background:transparent; display:flex; align-items:center; justify-content:center; }
 .sheet-cover image{ width:100%; height:100%; position:absolute; inset:0; background:var(--cy-color-play-surface-subtle); } /* ds-ok Figma 实测(用户裁决字面值) */
 /* 原占位字在封面底上实测 3.68:1,不达 4.5 ⇒ 收编 text-tertiary(4.72:1) */
-.cover-tip{ font-size: var(--cy-type-caption); color: var(--cy-color-text-tertiary); } /* ds-ok Figma 实测(用户裁决字面值) */
+
 .cover-tag{ position:absolute; top:var(--cy-space-3-5); left:var(--cy-space-4); background: var(--cy-color-bg-glass); border:1rpx solid var(--cy-color-border-subtle);
   border-radius:26rpx; padding:var(--cy-legacy-10) var(--cy-space-3); font-size: var(--cy-type-label); letter-spacing:2rpx; } /* ds-ok: border-radius 26rpx 无精确匹配圆角 token */
 .cover-photos{ position:absolute; right:var(--cy-space-3); bottom:var(--cy-space-3); background: var(--cy-color-bg-glass); border:1rpx solid var(--cy-color-border-strong); /* ds-ok Figma 实测(用户裁决字面值) */
@@ -206,7 +203,7 @@ page { background: var(--cy-color-bg-page); }
 
 /* ===== full-screen overlays (game / intro / finish / journal) ===== */
 .full{ position:absolute; inset:0; z-index:120; animation:fade .3s ease; overflow-y:auto; } /* ds-ok Figma 实测(用户裁决字面值) */
-.full-dark{ background: var(--play-narr-bg); }
+
 .chips{ display:flex; gap:var(--cy-legacy-18); flex-wrap:wrap; } /* ds-ok Figma 实测(用户裁决字面值) */
 .chip{ display:flex; align-items:center; gap:var(--cy-space-1-5); background: var(--play-narr-surface); border:1rpx solid var(--cy-color-border-subtle); /* ds-ok Figma 实测(用户裁决字面值) */
   border-radius:28rpx; padding:var(--cy-legacy-14) 24rpx; font-size:26rpx; color: var(--play-narr-text-strong); } /* ds-ok */
@@ -337,9 +334,8 @@ page { background: var(--cy-color-bg-page); }
 
 /* ===== 卡堆半屏(mode2 决策层)=====
    仅从地点详情进入：居中标题+右上圆X / 圆角深色行卡(左缩略图+大值+灰副标)/ 推荐行白描边+右侧圆✓。 */
-.bizdot-open{ background: var(--cy-color-play-accent); }
-/* 商家标签使用游玩黑白强调色,同时用描边而非只靠颜色表达语义。 */
 
+/* 商家标签使用游玩黑白强调色,同时用描边而非只靠颜色表达语义。 */
 
 /* ===================== 地点卡层(Figma 3960:13806)===================== */
 /* 商家横滑卡整段搬去 style/proto-shopstrip.wxss —— 漫游的 f-fun / f-discover 也用同一件。 */
@@ -430,9 +426,7 @@ page { background: var(--cy-color-bg-page); }
    (原来题干在 ~310rpx,被压成灰字);块的上内边距至少到渐隐终点。值与遮罩的 340rpx 同一个数,改一处要改两处。 */
 .chfull{position:fixed;inset:0;z-index:106;padding:0;background:#000;--chfull-fade-end:340rpx;} /* ds-ok 玩家指定纯黑故事背景;340rpx 同遮罩终点 */
 .chfull__game-cue { text-align:center; padding:var(--cy-space-4); }
-.chfull__head{ padding:0 46rpx 15rpx; text-align:center; } /* ds-ok 原型 .settle padding 0 24px */
-.chfull__eyebrow{display:block;margin-top:var(--cy-space-1);font-size:var(--cy-type-caption);color:var(--cy-color-text-tertiary);font-weight:400;} /* ds-ok 原型 11px #E2C489 800 */
-.chfull__title{ display:block; margin-top:12rpx; font-size:50rpx; font-weight:700; line-height:var(--cy-leading-tight); color:#FFFFFF; } /* ds-ok 原型 .h2 26px/700 / 上 6px */
+
 .chfull__stage{position:absolute;inset:0;z-index:1;}
 .chfull__scroll{ height:100%; }
 /* 顶部工具区全部裁掉，正文只在工具下方显示。L01-043(业主 2026-11-24 默认 A):原先是滚动区上的 mask-image,
@@ -463,8 +457,7 @@ page { background: var(--cy-color-bg-page); }
 .chfull__kit-anchor{ position:absolute; left:0; width:1rpx; height:1rpx; pointer-events:none; }
 /* 要整屏的玩法(摇一摇 / 相册 / 变色就点等):故事流里只留一张入口卡,点开整屏 */
 .chfull__kit .chfull__game-cue{ margin:0 auto; }
-.chfull__collapse{ position:absolute; right:13rpx; bottom:13rpx; color:#8A93A0; /* ds-ok 原型 --t2 */
-  width:88rpx; height:88rpx; display:flex; align-items:center; justify-content:center; }
+
 .chfull__stats{ flex:none; display:flex; gap:19rpx; margin:31rpx 46rpx 0; padding:31rpx 35rpx;
   background:#101418; border-radius:35rpx; } /* ds-ok 原型 .g3 gap10 / #101418 / r18 / padding 16 18 */
 /* 终章反转:整章翻成对话框。正文段 = 「我」发出去的消息(右侧气泡),反转块 = 对面的回话(左侧)。
@@ -507,17 +500,8 @@ page { background: var(--cy-color-bg-page); }
 .chfull__thought-e{ margin-top:19rpx; font-size:23rpx; color:rgba(255,255,255,.5); } /* ds-ok 原型 .e 12px */
 /* 故事玩法入口卡:照原型 .fsentry(margin 0 16px / r20 / min-h196 / #111 底 + 上浅下深遮罩;右上白胶囊,左下标签/名/说明)。 */
 /* 故事流玩法入口卡(2026-09-23 用户:原来 196px 的大图卡太高)。压成一行:图标块 · 类型+名字 · 动作药丸。 */
-.chfull__fsentry{ width:72%; margin:0 auto; box-sizing:border-box; display:flex; flex-direction:column; align-items:center; gap:20rpx;
-  padding:40rpx 32rpx 36rpx; border-radius:32rpx; text-align:center; /* ds-ok 故事流装饰值;2026-09-24 居中竖排 */
-  background:#141416; box-shadow:0 0 0 1rpx rgba(255,255,255,.12); } /* ds-ok 故事底上的一层实底 + 发丝描边 */
-.chfull__fsentry-ico{ flex:none; width:96rpx; height:96rpx; border-radius:24rpx; display:flex; align-items:center; justify-content:center; /* ds-ok 故事流装饰值 */
-  background:rgba(255,255,255,.08) center/cover no-repeat; color:#FFFFFF; } /* ds-ok 图标块 */
+
 .chfull__fsentry-title{ font-size:32rpx; font-weight:700; line-height:1.4; color:#FFFFFF; } /* ds-ok 玩法名 */
-.chfull__fsentry-go{ flex:none; height:64rpx; padding:0 36rpx; border-radius:var(--cy-radius-pill); display:flex; align-items:center; /* ds-ok 故事流装饰值 */
-  background:#FFFFFF; color:#0A0A0A; font-size:24rpx; font-weight:700; } /* ds-ok 白药丸墨字 */
-.chfull__fsentry.is-auto{ opacity:.6; }
-.chfull__fsentry.is-done .chfull__fsentry-go{ background:rgba(255,255,255,.14); color:#FFFFFF; } /* ds-ok 已完成弱化 */
-.chfull__fsentry.is-done{ opacity:.7; }
 
 /* ★ 游玩工具抽屉照原型 .sheet.drw 抄(2026-09-09 用户裁决:所有页面与 HTML 一模一样)。1px = 1.923rpx。
  * 行本身(.drow/.dic/.dcopy/.dt/.ds/.dv/.darr/.dsw)在 style/proto-sheet.wxss 里,与漫游抽屉同一份;
@@ -549,7 +533,7 @@ page { background: var(--cy-color-bg-page); }
 .gp2__grab{ width:76rpx; height:12rpx; border-radius:var(--cy-radius-pill); background:var(--cy-color-sheet-handle); margin:23rpx auto 8rpx; flex:none; } /* ds-ok Figma 实测(用户裁决字面值) */
 .gp2__head{ flex:none; display:flex; align-items:center; padding:0 31rpx 8rpx; }
 .gp2__back{ width:88rpx; height:88rpx; display:flex; align-items:center; justify-content:center; color:#FFFFFF; } /* ds-ok Figma 实测(用户裁决字面值) */
-.gp2__back--ghost{ pointer-events:none; opacity:0; }
+
 .gp2__title{ flex:1; min-width:0; text-align:left; font-size:var(--cy-comp-sheet-title-size); font-weight:700; color:#FFFFFF; /* ds-ok Figma 实测(用户裁决字面值) */
   white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 .gp2__scroll{ flex:1; min-height:0; }
@@ -654,7 +638,7 @@ page { background: var(--cy-color-bg-page); }
 .gp2.atmosphere--white .gp2__opt-k,
 .gp2.atmosphere--white .gp2__audio-s{ color:var(--atmo-muted); }
 .gp2.atmosphere--white .gp2__cta{ background:var(--atmo-text); color:var(--atmo-bg); }
-.chfull.atmosphere--white .chfull__title,
+
 .chfull.atmosphere--white .chfull__thought-t{ color:var(--atmo-text); }
 .chfull.atmosphere--white .chfull__thought-k,
 .chfull.atmosphere--white .chfull__thought-d,
@@ -682,7 +666,7 @@ page { background: var(--cy-color-bg-page); }
   --cy-color-bg-surface-subtle:var(--cy-color-play-story-surface); --cy-color-play-line:var(--cy-color-play-story-line); --cy-color-play-surface-solid:var(--cy-color-play-story-surface); --cy-color-play-accent:var(--cy-color-play-story-accent);
   --cy-color-action-primary-bg:var(--cy-color-play-story-accent); --cy-color-action-primary-fg:var(--cy-color-play-story-cta-fg);
   background:var(--cy-color-play-story-page); border-radius:var(--cy-comp-sheet-radius) var(--cy-comp-sheet-radius) 0 0; padding:0 31rpx calc(31rpx + env(safe-area-inset-bottom)); color:var(--cy-color-play-story-text); } /* ds-ok Figma 220:1415/1437 浅色收口 */
-.finsheet__grab{ width:76rpx; height:12rpx; border-radius:var(--cy-radius-pill); background:var(--cy-color-play-story-line); margin:23rpx auto 15rpx; }
+
 .finsheet__title{ margin-top:8rpx; text-align:center; font-size:var(--cy-type-sheet-title); font-weight:700; color:var(--cy-color-play-story-text); } /* ds-ok Figma 实测(用户裁决字面值) */
 .finsheet__result{ margin:15rpx auto 0; width:max-content; padding:8rpx 31rpx; border-radius:var(--cy-radius-pill);
   background:var(--cy-color-play-story-accent-soft); color:var(--cy-color-play-story-accent); font-size:var(--cy-type-body); font-weight:700; } /* ds-ok Figma 实测(用户裁决字面值) */
@@ -744,9 +728,8 @@ page { background: var(--cy-color-bg-page); }
 .finish-journal-entry{ margin:var(--cy-space-3) var(--cy-space-3) 0; padding:var(--cy-space-3); display:flex; align-items:center;
   justify-content:space-between; gap:var(--cy-space-3); border:1rpx solid var(--cy-color-play-line); border-radius:var(--cy-radius-md);
   background:var(--cy-color-play-surface-solid); color:var(--cy-color-text-primary); }
-.finish-journal-entry__title,.finish-journal-entry__sub{ display:block; }
+.finish-journal-entry__title{ display:block; }
 .finish-journal-entry__title{ font-size:var(--cy-type-label); font-weight:700; }
-.finish-journal-entry__sub{ margin-top:var(--cy-space-1); font-size:var(--cy-type-caption); color:var(--cy-color-text-tertiary); }
 
 /* ═══════════ 自由探索(mode2)首屏:通行证头 + 卡包 + 六宫格 ═══════════
    自由探索没有地图、没有章节卡、没有「下一站」,所以不复用 .pcard/.pbar 的几何,
@@ -803,14 +786,10 @@ page { background: var(--cy-color-bg-page); }
 /* 「N 家商户」那行右边那枚地图钮:换到地图模式(原型 x-run)。视觉 30rpx,热区撑到 88。 */
 .fx-meta__row{ display:flex; align-items:center; gap:var(--cy-space-2); }
 .fx-meta__row .fx-meta__l{ flex:1; min-width:0; }
-.fx-meta__map{ position:relative; flex:none; width:50rpx; height:50rpx; display:flex; align-items:center; justify-content:center; }
-.fx-meta__map::after{ content:''; position:absolute; left:50%; top:50%; width:88rpx; height:88rpx; transform:translate(-50%,-50%); }
-.fx-meta__map-i{ width:40rpx; height:40rpx; }
 
 .fx-lhd{ display:flex; align-items:baseline; gap:var(--cy-space-2); padding:0 var(--cy-page-x) var(--cy-space-2); }
 .fx-lhd__t{ font-size:27rpx; font-weight:700; color:var(--cy-color-text-primary); } /* ds-ok 分区小标题,body 与 caption 之间没有对应 token */
 .fx-lhd__more{ margin-left:auto; width:88rpx; height:88rpx; margin-top:-22rpx; margin-bottom:-22rpx; display:flex; align-items:center; justify-content:center; color:var(--cy-color-text-secondary); }
-.fx-lhd__s{ font-size:21rpx; color:var(--cy-color-text-tertiary); } /* ds-ok 同上,比 caption 再小一档 */
 
 /* 六宫格:六家同尺寸同时落在首屏,「谁排第一」的价值被摊平到接近零 */
 /* 开包前只该看见包:通行证头和小标题藏起来,跟第一张卡一起出来 */
@@ -866,17 +845,13 @@ page { background: var(--cy-color-bg-page); }
   white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 .fx-tile__p{ display:block; margin-top:8rpx; font-size:20rpx; color:rgba(255,255,255,.64); /* ds-ok 压在图上的文字恒白,不进夜端语义层 */
   white-space:nowrap; overflow:hidden; text-overflow:ellipsis; } /* ds-ok 同上 */
-.fx-tile__perk{ margin-top:14rpx; display:flex; align-items:baseline; gap:10rpx; }
-.fx-tile__cn{ flex:1; min-width:0; font-size:19rpx; color:rgba(255,255,255,.5); /* ds-ok 同上 */
-  white-space:nowrap; overflow:hidden; text-overflow:ellipsis; } /* ds-ok 同上 */
+
 .fx-tile__ph{ position:absolute; left:0; right:0; top:0; bottom:0; display:flex;
   align-items:center; justify-content:center;   /* 卡片按剩余高度等分后变高,贴顶会和章节小标撞上 */
   color:rgba(255,255,255,.13); } /* ds-ok 无封面时的占位,弱到不抢文字 */
 .fx-tile.is-done{ filter:grayscale(1) brightness(.72); }  /* 整卡压暗:灰化只挂 img 时,无图的卡看不出已体验 */
 .fx-tile.is-done .fx-tile__im{ opacity:.5; }
 .fx-tile.is-done .fx-tile__n{ color:#B7BBC2; } /* ds-ok 已体验转灰 */
-.fx-tail{ padding:var(--cy-space-5) var(--cy-page-x) var(--cy-space-6); text-align:center;
-  font-size:21rpx; color:var(--cy-color-text-tertiary); } /* ds-ok 页尾说明,比 caption 小一档 */
 
 /* ── 镭射卡包:全静态叠加,没有任何循环动画 ──
    真镭射膜的辨识度在「褶皱造成的高对比断裂」,不在均匀彩虹 ⇒ 色段宽窄刻意不均、
@@ -1067,7 +1042,6 @@ page { background: var(--cy-color-bg-page); }
 /* ── 探店日结算:集章列表与奖励行沿用共用字阶与故事主题 ── */
 .finsheet__stamplist{ margin:16rpx 40rpx 0; }
 .finsheet__stampline{ display:flex; align-items:center; gap:12rpx; padding:10rpx 0; font-size:var(--cy-type-label); color:var(--cy-color-play-story-muted); }
-.finsheet__reward{ margin:20rpx 40rpx 0; text-align:center; font-size:var(--cy-type-label); color:var(--cy-color-play-story-muted); }
 
 /* ===== 升级4:节点级前置解锁(前路未知)———硬闸在服务端,这里只做视觉置灰 ===== */
 .fx-tile.is-locked { opacity: 0.55; }
@@ -1445,11 +1419,7 @@ page { background: var(--cy-color-bg-page); }
   background:rgba(255,255,255,.92); color:#101828; } /* ds-ok 同 fx-tile__st:白底深字 */
 .fx-hero__name{ margin-top:var(--cy-space-3); font-size:44rpx; font-weight:700; line-height:1.25; /* ds-ok 与 fx-claim 同级:这一屏的主角 */
   color:var(--cy-color-text-primary); }
-.fx-hero__play{ margin-top:var(--cy-space-1); font-size:var(--cy-type-body); color:var(--cy-color-text-secondary); }
-.fx-hero__desc{ margin-top:var(--cy-space-3); font-size:var(--cy-type-body); line-height:1.6;
-  color:var(--cy-color-text-secondary); }
-.fx-hero__addr{ margin-top:var(--cy-space-3); display:flex; align-items:center; gap:10rpx;
-  font-size:var(--cy-type-caption); color:var(--cy-color-text-tertiary); }
+
 /* 卡片详情三段(章节 / 店铺 / 游戏)。正文直接写在背景上,不套面板 ——
    只有店铺那一块是卡片,因为它可点进分身对话,得看得出来是个可点的对象。 */
 .fx-hero__ey{ margin-top:var(--cy-space-2); font-size:var(--cy-type-caption); font-weight:700;
@@ -1712,8 +1682,7 @@ page { background: var(--cy-color-bg-page); }
 
 /* 工具抽屉转移到右上角(2026-09-22):行样式 .drow/.dic/.dcopy 原样复用,只改容器定位。 */
 /* P-28:菜单提到页面层后由这层承接 chfull 原来的定位上下文(fixed 满屏,压在故事流之上) */
-.tools-layer{ position:fixed; inset:0; z-index:107; }
-.tools-mask{ position:absolute; inset:0; z-index:40; }
+
 .tools--corner{ position:absolute; top:calc(var(--cy-btn-h) + var(--cy-space-6)); right:var(--cy-page-x);
   z-index:41; width:560rpx; max-height:60vh; border-radius:var(--cy-radius-lg);
   background:var(--cy-color-bg-elevated);   /* 投影见文件末尾 .tools--corner(--cy-depth-float),L01-143 */
@@ -1721,7 +1690,7 @@ page { background: var(--cy-color-bg-page); }
      收起淡出 fast 140(index.js 的 _toolsClose) */
   animation:cy-fade-in var(--cy-motion-standard) var(--cy-ease-out); }
 .tools--corner.is-out{ animation:none; opacity:0; transition:opacity var(--cy-motion-fast) var(--cy-ease-standard); pointer-events:none; }
-.tools-mask.is-out{ pointer-events:none; }
+
 .play--reduced-motion .tools--corner{ animation:none; }
 
 /* 菜单里的只读行(思维阁进度):没有箭头、不可点,与可点的 .drow 区分开。 */
@@ -1844,14 +1813,9 @@ page { background: var(--cy-color-bg-page); }
 /* 相册全屏(2026-09-24,效果照 X 上 @insporadesign「3D gradient cards」):白底,当前那张正对人,
    两侧沿 Y 轴向后弯;每张背后一团用它自己糊开的彩光,下面一份渐隐的倒影。只用 transition。 */
 .album{ position:fixed; left:0; right:0; top:0; bottom:0; z-index:118; overflow:hidden; background:#F4F4F6; } /* ds-ok 用户点名白底 */
-.album__glass{ position:absolute; left:0; right:0; top:12vh; }
+
 .album__line{ position:absolute; left:64rpx; right:64rpx; bottom:calc(env(safe-area-inset-bottom) + 230rpx); text-align:center;
   font-size:29rpx; line-height:1.7; color:#1C1C1E; } /* ds-ok 白底上的深字 */
-.album__count{ position:absolute; left:0; right:0; bottom:calc(env(safe-area-inset-bottom) + 190rpx); text-align:center;
-  font-size:21rpx; letter-spacing:4rpx; color:rgba(28,28,30,.45); } /* ds-ok 白底页码 */
-.album__back{ position:absolute; left:50%; bottom:calc(env(safe-area-inset-bottom) + 64rpx); transform:translateX(-50%);
-  height:var(--cy-btn-h); padding:0 46rpx; border-radius:var(--cy-radius-pill); display:flex; align-items:center; /* ds-ok 胶囊按钮 */
-  background:#1C1C1E; color:#FFFFFF; font-size:27rpx; font-weight:600; } /* ds-ok 白底上的深色主按钮(反色中性) */
 
 .finsheet__records{display:flex;flex-direction:column;gap:var(--cy-space-3);padding:var(--cy-space-4);margin:var(--cy-space-4) 0;background:var(--cy-comp-sheet-player-surface);border-radius:var(--cy-radius-xl);font-size:var(--cy-type-body)}
 
@@ -2195,7 +2159,7 @@ page { background: var(--cy-color-bg-page); }
 .chfull__audio { transition: var(--cy-tr-press); }
 .chfull__thought-e { transition: var(--cy-tr-press); }
 .chfull__game-cue { transition: var(--cy-tr-press); }
-.tools-mask { transition: var(--cy-tr-press); }
+
 .drow--hold { transition: var(--cy-tr-press); }
 .pv-ending__chip { transition: var(--cy-tr-press); }
 .st-intro__go { transition: var(--cy-tr-press); }
@@ -2369,7 +2333,8 @@ page { background: var(--cy-color-bg-page); }
 .chfull.is-proto .fx-story__compass { gap: 10rpx; }
 .chfull.is-proto .compass__dist { font-size: 23rpx; line-height: 1; font-weight: 700; letter-spacing: .04em; font-variant-numeric: tabular-nums; color: var(--lk-ink, #F2F2F0); text-shadow: 0 2rpx 12rpx rgba(0,0,0,.5); } /* ds-ok 原型定值 */
 .play.look--paper .chfull.is-proto .compass__dist { text-shadow: none; }
-.chfull.is-proto .hud2 .theme-story-hud { justify-content: flex-end; gap: 15rpx; padding-top: 0; align-self: center; }
+.chfull.is-proto .hud2 .theme-story-hud { justify-content: flex-end; gap: 15rpx; padding-top: 0; align-self: flex-end; margin-top: 16rpx; } /* proto/read-r7:进度药丸贴着右边一排圆钮(原型 .hud2__r gap 8px),与 42px 圆钮竖直居中 */
+.chfull.is-proto .fx-story__hd:not(.is-kit) { align-items: flex-start; gap: 15rpx; } /* proto/read-r7 原型 .hud2:罗盘与右边圆钮顶对齐,距离字挂在罗盘下面不把圆钮往下推 */
 .chfull.is-proto .fx-story__acts { gap: 15rpx; }
 .chfull.is-proto .fx-story__act { width: 81rpx; height: 81rpx; background: rgba(var(--lk-ink-rgb, 242,242,240), .08); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); color: var(--lk-ink, #F2F2F0); } /* ds-ok 原型 .cb 42px 玻璃圆钮 */
 .chfull.is-proto .theme-gpill { height: 50rpx; padding: 0 19rpx; border-radius: 25rpx; background: var(--lk-ink, #F2F2F0); color: var(--lk-bg, #0A0A0A); font-size: 23rpx; font-weight: 800; } /* ds-ok 原型 .gpill */
@@ -2432,6 +2397,34 @@ page { background: var(--cy-color-bg-page); }
 /* 角色钮:强调色实心圆,里面是角色名第一个字(原型 .cb__av 19px 标题字体) */
 .chfull.is-proto .fx-story__act.fx-story__chr { background: var(--lk-a, #E9E2D0); color: var(--lk-on-a, #0A0A0A); backdrop-filter: none; -webkit-backdrop-filter: none; } /* ds-ok 回落星尘 */
 .chfull.is-proto .fx-story__chr-t { font-family: var(--lk-fd, serif); font-size: 37rpx; font-weight: 400; line-height: 1; } /* ds-ok 原型 .cb__av 19px */
+.chfull.is-proto .fx-story__act.fx-story__chr.is-av { background: rgba(var(--lk-a-rgb), .22); } /* ds-ok proto/read-r7 原型 .cb__av--pet:角色静帧压在 22% 强调色上 */
+.chfull.is-proto .fx-story__chr.is-av .fx-story__chr-t { color: transparent; }
+.chfull.is-proto .fx-story__chr-av { left: -70%; top: -12%; width: 210%; height: 210%; } /* proto/read-r7 原型 petThumb 裁到脸:静帧放大、头部填满圆钮(r7 第 5 条「头像按原型大小」) */
+.chfull.is-proto .look-city__credit { display: none; } /* proto/read-r7 原型 city.js:3D 街景署名只在出发前(mode brief)出现,阅读面不画,不再压在「边走边听」上 */
+/* proto/read-r7 延伸阅读 = 原型 .more(mp.html 2024-2032,390 宽 ×1.923rpx):正文栏宽的圆角卡、卡头一行「延伸阅读 + 预告 + 下箭头」,展开后署名小标 + 正文;纸本 4px 细线小笺 */
+.chfull.is-proto .chfull__opt { margin: 0 58rpx 8rpx; padding: 0; border-radius: 38rpx; background: rgba(127,127,127,.1); overflow: hidden; color: var(--lk-ink); } /* ds-ok 原型 .more */
+.play.look--paper .chfull.is-proto .chfull__opt { border-radius: 8rpx; background: rgba(var(--lk-ink-rgb), .04); box-shadow: inset 0 0 0 1rpx rgba(var(--lk-ink-rgb), .22); } /* ds-ok 原型纸本 .more */
+.chfull.is-proto .chfull__opt-h { min-height: 100rpx; padding: 0 31rpx; gap: 19rpx; }
+.chfull.is-proto .chfull__opt-copy { flex-direction: row; align-items: center; gap: 19rpx; }
+.chfull.is-proto .chfull__opt-t { flex: none; font-size: 26rpx; line-height: 1; font-weight: 700; letter-spacing: .04em; } /* ds-ok 原型 .more__h b 13.5px */
+.chfull.is-proto .chfull__opt-s { flex: 1; min-width: 0; font-size: 26rpx; font-weight: 500; line-height: 1.3; color: var(--lk-mute); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; transition: opacity .2s; } /* ds-ok 原型 .more__h span */
+.chfull.is-proto .chfull__opt.is-open .chfull__opt-s { opacity: 0; }
+.chfull.is-proto .chfull__opt-chev { width: 17rpx; height: 17rpx; border-right: 4rpx solid var(--lk-mute); border-bottom: 4rpx solid var(--lk-mute); transform: rotate(45deg) translate(-4rpx,-4rpx); transition: transform .35s cubic-bezier(.3,1.4,.4,1); } /* ds-ok 原型 .more__h i:下箭头,展开翻成上箭头 */
+.chfull.is-proto .chfull__opt.is-open .chfull__opt-chev { transform: rotate(-135deg) translate(-4rpx,-4rpx); }
+.chfull.is-proto .chfull__opt-chev cy-icon { display: none; }
+.chfull.is-proto .chfull__opt-b { padding: 4rpx 31rpx 31rpx; }
+.chfull.is-proto .chfull__opt-who { margin-bottom: 15rpx; font-size: 23rpx; line-height: 1; font-weight: 600; letter-spacing: .12em; color: var(--lk-a); } /* ds-ok 原型 .ln .who 12px */
+.chfull.is-proto .chfull__opt-p { font-size: 30rpx; line-height: 1.85; color: var(--lk-ink); } /* ds-ok 原型 .more__b .ln 15.5px/1.85 */
+ /* ds-ok 原型纸本 .ln 18px 楷体 */
+.play--reduced-motion .chfull.is-proto .chfull__opt-chev, .play--reduced-motion .chfull.is-proto .chfull__opt-s { transition: none; }
+/* proto/read-r7 正文字族与说话人:原型 .ln 在星尘 / 末世 / 城市是系统无衬线(mp.html 975),纸本楷体(上面纸本规则管);默认「手写」字体的路线照原型。
+   段首「[手写]」的信件 / 便条(.cy-story-note)仍是手写体,与正文分得开。说话人(原型 .ln .who)是正文上方一行强调色小标,不挂在页边 */
+.story-font--hand .chfull.is-proto .chfull__para.cy-story-hand { font-family: -apple-system, "PingFang SC", "Noto Sans SC", sans-serif; letter-spacing: .01em; } /* ds-ok 原型 .ln var(--ui) */
+.story-font--hand.look--survival .chfull.is-proto .chfull__para.cy-story-hand, .story-font--hand.look--cyber .chfull.is-proto .chfull__para.cy-story-hand { letter-spacing: .02em; }
+.chfull.is-proto .chfull__who { position: relative; left: auto; top: auto; display: block; width: auto; overflow: visible; margin-bottom: 15rpx; font-size: 23rpx; line-height: 1; font-weight: 600; letter-spacing: .12em; color: var(--lk-a); opacity: 1; } /* ds-ok 原型 .ln .who 12px 600 */
+.chfull.is-proto .chfull__opt-t, .chfull.is-proto .chfull__opt-who, .chfull.is-proto .chfull__opt-p { font-family: -apple-system, "PingFang SC", sans-serif; } /* ds-ok 原型 var(--ui) */
+.play.look--paper .chfull.is-proto .chfull__opt-p { font-size: 35rpx; line-height: 1.95; font-family: "Kaiti SC", "STKaiti", "Songti SC", "Noto Serif SC", serif; } /* ds-ok 原型纸本楷体 */
+.chfull.is-proto .chfull__who::after { content: ""; position: absolute; left: -16rpx; right: -16rpx; top: -33rpx; bottom: -33rpx; } /* 能点开角色卡时命中区仍有 88rpx 高 */
 .chfull.is-proto .chfull__cover, .chfull.is-proto .chfull__img { border-radius: 0; background: transparent; -webkit-mask-image: linear-gradient(#000 70%, transparent); mask-image: linear-gradient(#000 70%, transparent); } /* ds-ok 原型 .hero img */
 .chfull.is-proto .chfull__cover { height: auto; aspect-ratio: 4 / 3; margin: 0; width: 100%; }
 /* proto-1208 原型 .hero(v4.css / games.css):出血到屏边、18px 圆角框、框里的图略放大留出倾斜时挪动的余量;倾斜由 story-lines.wxs 写 */

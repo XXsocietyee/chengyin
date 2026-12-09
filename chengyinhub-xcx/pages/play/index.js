@@ -4407,8 +4407,8 @@ Page({
           const lines = String(b.content || '').split(/\n+/).map((x) => keepNumerals(applyStoryVars(x.trim(), vars))).filter(Boolean);
           // 实玩评审 #14:两张卡都写「延伸阅读 / 延伸阅读」分不出来 —— 作者没给不同的署名时,副标题用正文开头一句当预告
           const who = b.who ? String(b.who).trim() : '';
-          const peek = who && who !== '延伸阅读' ? who : (lines[0].length > 18 ? lines[0].slice(0, 18) + '…' : lines[0]);
-          if (lines.length) items.push({ kind: 'optional', who, peek, lines, open: false, mood: curMood, odd: curOdd, cond: condOf(b) });
+          const peek = (ls) => (this.data.lookOn ? ls[0].slice(0, 16) + '…' : (who && who !== '延伸阅读' ? who : (ls[0].length > 18 ? ls[0].slice(0, 18) + '…' : ls[0])));   // proto/read-r7 原型 .more:每行一张卡,卡头预告 = 这行前 16 字 + …,署名进卡内
+          if (lines.length) (this.data.lookOn ? lines.map((ln) => [ln]) : [lines]).forEach((ls) => items.push({ kind: 'optional', who, peek: peek(ls), lines: ls, open: false, mood: curMood, odd: curOdd, cond: condOf(b) }));
         } else if (b.type === 'text') {
           const previousOdd = curOdd;
           if (b.level != null) curOdd = Math.max(0, Math.min(3, Number(b.level) || 0));
