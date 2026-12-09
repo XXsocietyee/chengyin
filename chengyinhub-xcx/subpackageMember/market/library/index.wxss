@@ -3,7 +3,7 @@
 .lb { min-height: 100vh; box-sizing: border-box; padding-bottom: calc(40rpx + env(safe-area-inset-bottom)); background: var(--cy-color-bg-page); color: var(--cy-color-text-primary); }
 .lb-kinds { display: flex; gap: 16rpx; padding: 8rpx var(--cy-page-x) 28rpx; }
 .lb-kind { min-height: 64rpx; padding: 0 28rpx; border-radius: var(--cy-radius-pill); display: flex; align-items: center; font-size: var(--cy-type-label); font-weight: 600;
-  background: var(--cy-comp-sheet-group-bg); color: var(--cy-color-text-secondary); transition: background-color var(--cy-motion-micro, 100ms) ease, color var(--cy-motion-micro, 100ms) ease; }
+  background: var(--cy-comp-sheet-group-bg); color: var(--cy-color-text-secondary); transition: var(--cy-tr-release), background-color var(--cy-motion-micro, 100ms) ease, color var(--cy-motion-micro, 100ms) ease; }
 .lb-kind.is-on { background: var(--cy-color-text-primary); color: var(--cy-color-bg-page); }
 .lb-list { display: flex; flex-direction: column; gap: 24rpx; padding: 0 var(--cy-page-x); }
 .lb-card { min-height: 428rpx; filter: opacity(calc(1 - var(--pm-l, 0))); translate: 0 calc(var(--pm-l, 0) * 31rpx);

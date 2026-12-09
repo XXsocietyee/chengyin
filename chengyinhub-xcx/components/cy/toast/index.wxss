@@ -1,5 +1,3 @@
-/* cy-toast · 轻提示:底部居中胶囊,不挡操作,色随主题(与 cy-modal 同一档面板色)
- * 进出场用 transition(棘轮:toast 这类快速重触发元素不开 @keyframes),减动效下直接切换。 */
 :host { display: block; }
 .ct {
   position: fixed;
@@ -23,17 +21,11 @@
   box-shadow: var(--cy-depth-float);
   opacity: 0;
   transform: translate(-50%, var(--cy-toast-rise, 16rpx));
-  /* 2026-10-23 弹层动效:收起比出现快一档 —— 出现 standard(220)减速收尾,收起 toast-out(150)加速离场。
-     起点态(没有 .ct--in)上挂的是收起那条,.ct--in 上挂出现那条:transition 取的是目标态的声明。 */
   transition: opacity var(--cy-motion-toast-out) var(--cy-ease-accelerate), transform var(--cy-motion-toast-out) var(--cy-ease-accelerate);
 }
-/* lift:底部整宽主键(高 104rpx + 提示行)之上。只给声明了 lift 的页面用,其它页位置不变。 */
 .ct.ct--lift { bottom: calc(env(safe-area-inset-bottom) + 340rpx); }
-/* 2026-12-05 弹簧原型 §8:上浮进场走柔和弹簧档(轻提示是大面,过冲最小);收起不变(上面那条,加速离场不过冲)。
-   错误提示不回弹(弹簧规则:错误态不过冲),上浮走减速收尾。 */
 .ct.ct--in { opacity: 1; transform: translate(-50%, 0); transition: opacity var(--cy-motion-standard) var(--cy-ease-out), transform var(--cy-motion-spring-soft) var(--cy-spring-soft); }
 .ct.ct--error.ct--in { transition: opacity var(--cy-motion-standard) var(--cy-ease-out), transform var(--cy-motion-standard) var(--cy-ease-out); }
-/* 减少动态效果:不上浮,只 150ms 淡入淡出 */
 .ct.ct--reduced-motion,
 .ct.ct--reduced-motion.ct--in { transform: translate(-50%, 0); transition: opacity var(--cy-motion-crossfade) linear; }
 .ct__icon { flex: none; }
@@ -41,8 +33,6 @@
 .ct--error .ct__icon { color: var(--cy-color-status-danger); }
 .ct__text { word-break: break-all; }
 
-/* 可撤销提示条(snackbar,2026-10-23):和 toast 同一个位置、同一张面板色,
- * 但横向撑满(左右留页边距)、文案左对齐、右侧一个文字按钮,所以它要接点击。 */
 .ct.ct--snack {
   left: var(--cy-page-x);
   right: var(--cy-page-x);
@@ -71,3 +61,6 @@
   color: var(--cy-text-title);
 }
 .ct__action--pressed { opacity: .6; }
+
+.ct.ct--stack { bottom: 231rpx; max-width: 577rpx; justify-content: center; text-align: center; transform: translate(-50%, 0); transition: opacity 250ms linear; } /* ds-ok 原型 .toast */
+.ct.ct--stack.ct--in { opacity: 1; } /* ds-ok */
