@@ -63,3 +63,11 @@
 .ag__footer { transition: transform var(--cy-motion-standard) var(--cy-ease-out), opacity var(--cy-motion-standard) var(--cy-ease-out); }
 .ag__footer:not(.is-ready) { transform: translateY(100%); opacity: 0; pointer-events: none; }
 .ag__footer--still { transition: none; }
+
+/* proto/sheetsA-r8 站点卡材质(原型 popskin.css .sh,与 proto-sheet 同一套),按页面 lookClass 换;没有外观的主题保持原样。没有描边。 */
+.ag--stardust, .ag--survival, .ag--cyber { color: #FFFFFF; --cy-text-title: #FFFFFF; --cy-text-secondary: rgba(255,255,255,.76); --cy-bg-page: transparent; --cy-bg-card: rgba(255,255,255,.08); } /* ds-ok */
+.ag--stardust { background: rgba(12,13,20,.46); -webkit-backdrop-filter: blur(23rpx) saturate(1.7); backdrop-filter: blur(23rpx) saturate(1.7); box-shadow: inset 4rpx 4rpx 8rpx -4rpx rgba(0,214,255,.4), inset -4rpx -4rpx 8rpx -4rpx rgba(255,96,64,.36); } /* ds-ok 星尘玻璃 + 色散边 */
+.ag--survival { background: rgba(30,38,48,.62); -webkit-backdrop-filter: blur(42rpx) saturate(1.5); backdrop-filter: blur(42rpx) saturate(1.5); } /* ds-ok 末世天气玻璃 */
+.ag--cyber { background: #17181C; box-shadow: inset 0 10rpx 0 var(--lk-a, #F3E600); } /* ds-ok 城市:线路色条在上缘 */
+.ag--paper { border-radius: 0; background: var(--lk-card, #EFE6D2); color: var(--lk-ink, #2B2620); --cy-text-title: var(--lk-ink, #2B2620); --cy-text-secondary: var(--lk-mute, #6B6152); --cy-bg-page: transparent; --cy-bg-card: rgba(0,0,0,.04); } /* ds-ok 纸本:本档纸色 */
+.ag--paper .ag__title { font-family: "Songti SC", "Noto Serif SC", serif; } /* ds-ok */

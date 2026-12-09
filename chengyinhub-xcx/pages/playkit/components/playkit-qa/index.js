@@ -62,7 +62,7 @@ function tableSpec(table, options) {
    而人还有下一次机会。 */
 const HEAD_OK = '答对了';
 const HEAD_NO = '再想想';
-const HEAD_SHOT = '拍好了';   // 第十二轮 k7 F16:拍照打卡没有对错,交了照片不说「答对了」
+const HEAD_SHOT = '通过审核，照片收进证据卡';   // 原型 G:227(qaShot = photoCheck):不说「答对了」,说审核过了、收进证据卡
 /* 打字题答错的兜底说法(与服务端通用错答同一句,句末不带句号)。服务端给了话就用服务端的 */
 const RETRY_TEXT = '还不对，再看看题面';
 /* 一进来题目占满一屏,一秒后选项才淡进来 */
@@ -192,6 +192,7 @@ Component({
     fbFade: false,
     fbGone: false,
     won: false,
+    hasRight: false,
     wonAnswer: '',   // 原型 gk-won__a:文字题收起后眉标下那一行答案
     okAnswer: '',    // 原型 qaText「答对了：X」那一句里的 X
     // 判过的那一行从 .95 弹回(原型 markIn → .opt.popback):popIdx 行号,popPhase 'is-pop'(缩)→ 'is-back'(弹回)
@@ -289,6 +290,11 @@ Component({
     },
     /* 证据表:选项状态 / 题面 / 判错规则一变就重画表(派生到 tableRows / ruleList,不写回被监听的键) */
     'optionList, table, rules, lastRule, passed, finished': function () { this._paintTable(); },
+    /* 选项题收起只留「对的那一行」:一行都没标对时不收(收了就只剩一条空卡,2026-12-09 业主截图)。回执重建 / settle 都经这里 */
+    optionList: function (list) {
+      const hasRight = (list || []).some((o) => o && o.state === 'is-right');
+      if (hasRight !== this.data.hasRight) this.setData({ hasRight });
+    },
     /* F03:服务端重读后候选字变了(提示去掉了干扰字)→ 对一遍已放的字 */
     letterPool: function () { if (this._qaVisible) this._syncQaPool(); },
     /* P-10 第四轮 rig 实测:作者的结果反馈(authoredOutcome)可能比 attempts 晚一拍落到组件上 ——

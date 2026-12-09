@@ -1,6 +1,7 @@
 @import '../../../style/merchant-light-scope.wxss';
 @import '../../../style/threads-menu.wxss';
 /* cy-press-release: 松手回弹,见 press-release-coverage-contract */
+.cy-spr:not(.cy-pressed),
 .cy-addr-tap:not(.cy-pressed),
 .mp-card-more:not(.cy-pressed),
 .tm-row.tm-row--danger:not(.cy-pressed),

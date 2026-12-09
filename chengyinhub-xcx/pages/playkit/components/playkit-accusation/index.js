@@ -77,7 +77,8 @@ Component({
     'outcome, pending, show': function (outcome, pending, show) {
       releaseSubmit(this);
       const illus = animKind(outcome, pending);
-      const ending = !!show && (!!illus);
+      // 结局整屏和 WXML 同一个条件(有结果且不是 WRONG,或确认中):原来只认已知结果种类,其余结果整屏挂上却不淡入 = 一片空白(2026-12-09 verdict 2)
+      const ending = !!show && ((!!outcome && outcome !== 'WRONG') || !!pending);
       this.setData({ illus });
       this._clearEnd();
       // 刚交完的这一次才画判定波(原型 end():对 → api.ok 的彩色点阵波,错 → 红);重进旧结局不画

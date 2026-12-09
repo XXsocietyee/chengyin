@@ -160,7 +160,8 @@ test('校准:2 秒采样取 80 分位当底噪,线 = thresholds 的红档', () =
   assert.equal(vm._hot, expect.hot);
 });
 
-test('持续是真持续:过线累计,掉线清零,攒着喊不算', () => {
+// 2026-12-09 games-c: 业主定「照原型」—— 原型 G:197-199 按住喊,松手 / 不够响按 2 倍速回退,不清零(服务端只校 heldMs ≤ 用时)
+test('按住喊:过线累计,不够响或松手按 2 倍速回退,攒不出假胜', () => {
   const vm = load();
   vm.onStart();
   for (let i = 0; i < 20; i++) { vm.frame(0.05); vm.onSample(); }
@@ -168,14 +169,21 @@ test('持续是真持续:过线累计,掉线清零,攒着喊不算', () => {
   vm.onRun();
   const hot = vm._hot + 0.05;
 
-  // 过 2 秒(20 拍 × 100ms),掉线 1 拍,再过 2 秒 —— 若不清零会凑成 4 秒假胜
   advance(vm, 20, 100, () => vm.frame(hot));
-  assert.equal(vm.data.loud, true, '过线时 loud 亮，屏上「过线了，别停」');
+  assert.equal(vm.data.loud, true, '过线时 loud 亮，屏上「就是这样，别停」');
+  const before = vm._held;
   advance(vm, 1, 100, () => vm.frame(0.01));
   assert.equal(vm.data.loud, false);
-  assert.equal(vm._held, 0, '掉线那一拍必须把攒的秒数清零');
-  advance(vm, 19, 100, () => vm.frame(hot));
-  assert.ok(vm._held > 1.5 && vm._held < 2.5, '2+2 拍过线只认最近一段:实得 ' + vm._held);
+  assert.ok(Math.abs(vm._held - (before - 0.2)) < 1e-6, '不够响那一拍按 2 倍速退 0.2 秒:实得 ' + vm._held);
+  vm.onHoldUp();
+  assert.equal(vm.data.pressing, false);
+  const up = vm._held;
+  advance(vm, 5, 100, () => vm.frame(hot));
+  assert.ok(Math.abs(vm._held - Math.max(0, up - 1)) < 1e-6, '松手后喊得再响也只往回退:实得 ' + vm._held);
+  vm.onHoldDown();
+  assert.equal(vm.data.pressing, true, '再按下接着这一局,不重开');
+  advance(vm, 10, 100, () => vm.frame(hot));
+  assert.ok(vm._held > 0.7 && vm._held < 1.9, '再按住接着攒:实得 ' + vm._held);
 });
 
 test('喊满秒数:判一次,交的是 submit + { heldMs },并且停表停麦', () => {
@@ -191,7 +199,7 @@ test('喊满秒数:判一次,交的是 submit + { heldMs },并且停表停麦', 
   assert.ok(submits[0].detail.heldMs >= 5000 && submits[0].detail.heldMs <= 5300,
     'payload 只有毫秒数:实得 ' + JSON.stringify(submits[0].detail));
   assert.ok(vm.events.includes('rec.stop'), '用完即弃:停麦');
-  assert.match(vm.stageCalls.join('|'), /连续喊满 5 秒/);
+  assert.match(vm.stageCalls.join('|'), /喊满 5 秒/);   // 2026-12-09 games-c: 回退不清零,不再叫「连续」
 });
 
 test('帧间断流中断测量，后台大间隔不送分', () => {
@@ -232,7 +240,7 @@ test('切后台中止:表停麦停,回来不许接着攒', () => {
 });
 
 test('屏上只说人话:过线时一句「别停」,安全提示只留一句短话,不出现相对音量 / 分贝这类读数说明', () => {
-  assert.match(SOURCE, /stage\.win\('连续喊满 '/);
+  assert.match(SOURCE, /stage\.win\('喊满 '/);   // 2026-12-09 games-c: 回退不清零,不再叫「连续」
   assert.match(WXML, /就是这样，别停/);
   assert.equal((WXML.match(/别对着人喊/g) || []).length, 1);
   assert.doesNotMatch(WXML, /相对音量|分贝|使用舒适音量/);
@@ -246,8 +254,9 @@ test('wxss:只有 transition 没有 keyframes,无 tag 选择器', () => {
   assert.ok(!/(^|\})\s*(view|text|button)\s*\{/.test(WXSS));
 });
 
-test('负控:删掉掉线清零那一行,上一条「持续」必须真红', () => {
-  const mutated = SOURCE.replace('else this._held = 0;', 'else void 0;');
+test('负控:删掉 2 倍速回退那一行,上一条必须真红', () => {
+  const line = 'else this._held = Math.max(0, this._held - 2 * dt);';
+  const mutated = SOURCE.replace(line, 'else void 0;');
   assert.notEqual(mutated, SOURCE, '变异没打上 = 这把尺子是橡皮图章');
   const vm = load(mutated);
   vm.onStart();
@@ -256,8 +265,8 @@ test('负控:删掉掉线清零那一行,上一条「持续」必须真红', () 
   vm.onRun();
   const hot = vm._hot + 0.05;
   advance(vm, 20, 100, () => vm.frame(hot));
-  advance(vm, 1, 100, () => vm.frame(0.01));
-  advance(vm, 19, 100, () => vm.frame(hot));
-  assert.ok(vm._held > 3.5,
-    '去掉清零后 2+2 秒被攒成 4 秒 —— 所以「持续」必须靠这一行成立:实得 ' + vm._held);
+  const before = vm._held;
+  vm.onHoldUp();
+  advance(vm, 5, 100, () => vm.frame(hot));
+  assert.equal(vm._held, before, '去掉回退后松手也不掉秒 —— 所以回退必须靠这一行成立');
 });

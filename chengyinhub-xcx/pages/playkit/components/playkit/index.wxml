@@ -187,7 +187,7 @@
 
 <cy-playkit-random wx:elif="{{kit.type === 'random'}}" style="{{inline ? '--pk-stage-height:1180rpx;--pk-stage-body-pos:absolute' : ''}}"
   show="{{show}}" deck-name="{{kit.deckName}}" cards="{{kit.cards}}"
-  drawn="{{kit.drawn}}" draw-count="{{kit.drawCount}}"
+  drawn="{{kit.drawn}}" draw-count="{{kit.drawCount}}" failure-seq="{{kit.failureSeq}}"
   bind:draw="onDraw" bind:drawn="onDrawn" bind:close="onClose" />
 
 <cy-playkit-bingo wx:elif="{{kit.type === 'bingo'}}"
