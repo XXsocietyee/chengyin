@@ -16,7 +16,7 @@
 
 /* 设置开关:原型 v4.css .tg 46×28,钮 24,开时右移 18px、底 #34C759 */
 .ps__tg { flex: none; position: relative; width: 88rpx; height: 54rpx; border-radius: 27rpx; background: rgba(127,127,127,.3); transition: background-color .2s; } /* ds-ok 原型 .tg */
-.ps__tg::after { content: ""; position: absolute; left: 4rpx; top: 4rpx; width: 46rpx; height: 46rpx; border-radius: 50%; background: #FFFFFF; box-shadow: 0 4rpx 12rpx rgba(0,0,0,.25); transition: transform .25s cubic-bezier(.3, 1.4, .5, 1); } /* ds-ok 原型 .tg::after */
+.ps__tg::after { content: ""; position: absolute; left: 4rpx; top: 4rpx; width: 46rpx; height: 46rpx; border-radius: 50%; background: #FFFFFF; box-shadow: 0 4rpx 12rpx rgba(0,0,0,.25); transition: transform .25s var(--cy-ease-spring); } /* ds-ok 原型 .tg::after;曲线读 token(原型 .3,1.4,.5,1) */
 .ps__tg.is-on { background: var(--cy-comp-switch-on); }
 .ps__tg.is-on::after { transform: translateX(35rpx); } /* ds-ok 原型 18px */
 
@@ -62,7 +62,7 @@
 /* 获得物品小卡(原型 games.css .rwd + .phone.is-mp .rwd:右 12 / 顶 148,圆角 18 6 18 18,从右侧滑入) */
 .rwd { position: fixed; right: 23rpx; top: 285rpx; z-index: 108; max-width: 500rpx; display: flex; align-items: center; gap: 23rpx; padding: 17rpx 25rpx 17rpx 17rpx; box-sizing: border-box; /* ds-ok 原型 260 宽 / gap 12 / 9 13 9 9 */
   border-radius: 35rpx 12rpx 35rpx 35rpx; background: var(--lk-pop, #222222); color: var(--lk-ink, #F2F2F0); box-shadow: 0 27rpx 77rpx rgba(0,0,0,.4); /* ds-ok 原型 --popc / 0 14 40 */
-  opacity: 0; transform: translateX(120%); transition: transform .6s cubic-bezier(.2, 1.2, .3, 1), opacity .3s; } /* ds-ok 原型同一条曲线 */
+  opacity: 0; transform: translateX(120%); transition: transform .6s var(--cy-ease-spring), opacity .3s; } /* ds-ok 曲线读 token(原型 .2,1.2,.3,1) */
 .rwd.is-on { opacity: 1; transform: none; }
 .rwd.is-rm { transition: opacity .2s; transform: none; }
 .rwd__g { flex: none; display: flex; align-items: center; justify-content: center; width: 85rpx; height: 85rpx; border-radius: 27rpx; background: var(--lk-a, #D9A93F); color: #1B1206; /* ds-ok 原型 .itile 44 / 14 */
