@@ -30,6 +30,8 @@ const judgeHaptic = require('../../utils/judge-haptic.js');
 const { withAttempt, freshAttempt } = require('../../utils/sensor-contract.js');
 // 结果行(原型 gameApi ok / bad):绿勾 + 一句 +「继续」/ 红叉 + 一句 2.2s 淡出;触感在这边给(对 medium / 错 heavy),结果行静音
 const gkResult = require('../../utils/gk-result.js');
+// 慢放(MOTION-GAMES):gk-result.slowMs;单测替身没有它时原样
+const slow = (n) => (gkResult && typeof gkResult.slowMs === 'function' ? gkResult.slowMs(n) : n);
 
 /** 随机等待时长。固定间隔的话第二轮就能背下来,测的就不是反应了。 */
 function pickWait(rand) {
@@ -104,7 +106,7 @@ Component({
         if (!this._active(epoch) || this.data.phase !== phase) return;
         this._timer = null;
         this._arm();
-      }, NEXT_MS);
+      }, slow(NEXT_MS));   // 只放慢读数后的停拍;等待变色不动(计的是真反应时间)
     },
 
     _active(epoch) {
