@@ -52,7 +52,9 @@ Still open. Each item is blocked by one of the two exceptions the owner kept (se
 | silentorder `qrUrl` / `elapsedSeconds`, sort/classify `lead` line | Need backend projection fields |
 | 跳过拍照 / ✕ completing a photo stop, countdown `找到了` + running out = fail | Change the server completion contract (an audited stop can't be skipped; countdown completion is server-recorded) |
 | compass prelude before each chapter's first quiz | A new story step that needs server-verified completion; next wave |
-| stopwatch: drop ` · 允许差 ±N 秒`; typeIn: case-sensitive and no 3-2-1 count-in; steps `/ 健康`; compass copy and the 10° tolerance; shout press-and-hold with decay | Client-only. Next PR for group C (the tolerance itself is the server's) |
+| ~~stopwatch tolerance suffix, typeIn 3-2-1 count-in, steps `/ 健康`~~ | Done in **#210** |
+| typeIn case-sensitive match | Server-judged (`caseSensitive` comes from the server); not changed |
+| compass copy and the 10° tolerance; shout press-and-hold with decay | Client-only; next wave (the compass tolerance is the server's) |
 | ballshake D-pad without an accelerometer; all motion items | MOTION-GAMES |
 
 ### Decided not to change in this wave (each needs the owner or the backend)
