@@ -29,6 +29,7 @@ function loadPage() {
       if (r.endsWith('/utils/order-status.js')) return require('../../utils/order-status.js')
       if (r.endsWith('/utils/ticket-game.js')) return require('../../subpackageMember/utils/ticket-game.js')
       if (r.endsWith('/utils/img-fade.js')) return require('../../utils/img-fade.js') // motion-1118 v2:票卡封面加载淡入
+      if (r.endsWith('/utils/motion.js')) return require('../../utils/motion.js') // 2026-12-05 peek 卡带:换票轻震 haptic()
       throw new Error('unexpected require: ' + r)
     },
   }
@@ -42,7 +43,8 @@ function loadPage() {
 
 test('V-02 背面只有标题和码:不露原始 token、不显示倒计时、没有说明行；码心放城瘾 logo', () => {
   const xml = read('subpackageMember/signup/index.wxml').replace(/<!--[\s\S]*?-->/g, '')
-  const back = xml.slice(xml.indexOf('wc__face wc__back'), xml.indexOf('team-entry'))
+  // 2026-12-05 peek 卡带:背面之后、队伍行之前多了镜面条与「2 / 5」计数,切片止于镜面条(背面本身不变)
+  const back = xml.slice(xml.indexOf('wc__face wc__back'), xml.indexOf('class="wl-strip'))
   assert.doesNotMatch(back, /qrCode|Code :/)
   assert.doesNotMatch(back, /qrCountdown/)
   assert.match(back, /<text wx:if="\{\{item\.wExpiry\}\}" class="wc__exp">\{\{item\.wExpiry\}\}<\/text>/)

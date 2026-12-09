@@ -19,6 +19,9 @@ function isXmasOn(now, envVersion) {
 }
 
 const CLIPS = [1, 2, 3, 4].map((n) => ({ src: XMAS_BASE + 'v' + n + '.mp4', poster: XMAS_BASE + 'p' + n + '.jpg' }));
+// 开屏四页 = 城瘾广告(地铁 / 城市路线 / 拼贴 / 闪星字标),全年每天首次打开播;圣诞街景只在首屏轮播
+const ADS_BASE = config.baseImgUrl + 'home-banners/ads/';
+const ADS = [1, 2, 3, 4].map((n) => ({ src: ADS_BASE + 'a' + n + '.mp4', poster: ADS_BASE + 'a' + n + '.jpg' }));
 
 const CITIES = [
   ['sh', '上海', 18, '梧桐小马路到外滩江边，大树小店一路收集', '16:00 出发，蓝调时刻亮灯'],
@@ -153,6 +156,6 @@ function sampleText(ctx, w, h, lines, step) {
 }
 
 module.exports = {
-  isXmasOn, CLIPS, CITIES, TREE_TOTAL, snowFlakes, drawKnit, sampleText, confettiDots,
+  isXmasOn, CLIPS, ADS, CITIES, TREE_TOTAL, snowFlakes, drawKnit, sampleText, confettiDots,
   PAC_W, PAC_H, PAC_DOTS, PAC_STEPS, drawPacBase, drawPacSprite, pacStyle, XMAS_FROM, XMAS_TO,
 };

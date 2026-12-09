@@ -128,7 +128,7 @@
           <view class="pb-btn {{!item.canClaim || busy ? 'is-busy' : ''}}" data-operation="RECEIVE" data-id="{{item.id}}" bindtap="onAction" aria-role="button" aria-disabled="{{!item.canClaim || busy}}" aria-label="把{{item.name || '待领奖励'}}装进背包" hover-class="pb-press" hover-stay-time="80">装进背包</view>
         </view>
       </block>
-      <view class="pb-empty" wx:if="{{!bag.items.length && !bag.pendingRows.length}}"><text class="pb-empty__b">背包还是空的</text><text class="pb-empty__s">走完站点拿到的东西会收在这里。</text></view>
+      <view class="pb-empty" wx:if="{{!bag.items.length && !bag.pendingRows.length}}"><text class="pb-empty__b">背包还是空的</text><text class="pb-empty__s">一次答对的站会送你一件东西：吃的能回体力，护身符涨幸运。</text></view>
     </view>
     <view class="pb-pane {{tabs[tabIndex].key === 'clues' ? 'on' : ''}}" aria-hidden="{{tabs[tabIndex].key !== 'clues'}}"><slot name="clues" /></view>
     <view class="pb-pane {{tabs[tabIndex].key !== 'items' && tabs[tabIndex].key !== 'clues' ? 'on' : ''}}" aria-hidden="{{tabs[tabIndex].key === 'items' || tabs[tabIndex].key === 'clues'}}"><slot name="tasks" /></view>
