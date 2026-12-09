@@ -112,7 +112,7 @@ module.exports = { scroll: scroll, start: start, move: move, end: end };
 
 <!-- 预览态返回(2026-09-24 用户:左上角就是返回,没有其它字,没有跳过)。a1-v3-10-53(业主「上面有两个返回」):玩法自己的返回在屏上时这颗让开。
      下一章 / 看结局改由故事流底部的「继续探索」接上(continueChapterStory 在试玩里走 advancePreview)。 -->
-<view class="preview-back cyb cyb--at {{lookClass}} {{(chapterFull && chapterGate.show) || routeFly.show ? 'cyb--gate' : ''}}" wx:if="{{isPreview && !playKit.show && !album.show && !(chapterFull && advancedPlay.show && playKit.kit && !playKit.card)}}" style="top:{{chrome.backMid}}px;"
+<view class="preview-back cyb cyb--at {{lookClass}} {{(chapterFull && chapterGate.show) || routeFly.show ? 'cyb--gate' : ''}}" wx:if="{{isPreview && !playKit.show && !album.show && !(chapterFull && advancedPlay.show && playKit.kit && playKit.show && !playKit.card)}}" style="top:{{chrome.backMid}}px;"
       bindtap="previewGoBack" aria-role="button" aria-label="返回草稿编辑" hover-class="cyb--on" hover-stay-time="80"></view>
 
 <!-- ===================== 已删除的层:别回潮 =====================
@@ -170,9 +170,9 @@ module.exports = { scroll: scroll, start: start, move: move, end: end };
      下面三格读数与三键栏沿用运行栈,不另做一套。 -->
 <view class="chfull {{lookOn ? 'is-proto' : ''}} {{lookWorld ? 'is-world' : ''}} {{readSkip ? 'is-read-skip' : ''}} {{storyChat ? 'is-chat' : ''}} {{(navMap && !playKit.kit && !journeyCheck.show) ? 'is-navmap' : ''}} {{lookLit ? 'is-lit' : ''}} {{chEnter ? 'ch-cin ch-cin--' + chEnter : ''}} {{chRide ? 'ch-ride' : ''}} {{chapter.atmosphereClass}}" style="{{worldBg && lookWorld && !lookSheet ? 'background:url(' + worldBg + ') center / 100% 100% no-repeat' : ''}}" wx:if="{{chapterFull}}" hidden="{{screen === 'gamePlay' || album.show || (playKit.show && !playKit.pop) || (advancedPlay.show && !playKit.kit && !(journeyCheck.show && journeyCheck.present === 'inline'))}}">
   <!-- P-09 第四轮(业主):猜数字的题目和返回、微信胶囊在同一行(返回右边、胶囊左边,最多两行),不再单独一行压在圆钮下面 -->
-  <view class="fx-story__hd {{advancedPlay.show && playKit.kit && !playKit.card ? 'is-kit' : ''}} {{advancedPlay.show && playKit.kit.type === 'estimate' ? 'is-kitq' : ''}}" style="{{advancedPlay.show && playKit.kit.type === 'estimate' ? 'padding-top:' + chrome.kitTop + 'px;padding-right:' + chrome.actionRight + 'px' : 'padding-top:' + chrome.contentTop + 'px'}}">
+  <view class="fx-story__hd {{advancedPlay.show && playKit.kit && playKit.show && !playKit.card ? 'is-kit' : ''}} {{advancedPlay.show && playKit.kit.type === 'estimate' ? 'is-kitq' : ''}}" style="{{advancedPlay.show && playKit.kit.type === 'estimate' ? 'padding-top:' + chrome.kitTop + 'px;padding-right:' + chrome.actionRight + 'px' : 'padding-top:' + chrome.contentTop + 'px'}}">
     <!-- P-09(2026-11-02 业主):整屏玩法在场时不显示左上地图与主题标题,换成返回;题目由玩法自己写在屏上 -->
-    <view class="fx-story__kitback cyb cyb--full {{playKit.kit.type === 'estimate' ? '' : 'cyb--at'}}" wx:if="{{advancedPlay.show && playKit.kit && !playKit.card}}" style="{{playKit.kit.type === 'estimate' ? '' : 'position:absolute;top:' + chrome.backMid + 'px'}}" bindtap="closePlayKit" aria-role="button" aria-label="返回故事" hover-class="cyb--on" hover-stay-time="80"></view>
+    <view class="fx-story__kitback cyb cyb--full {{playKit.kit.type === 'estimate' ? '' : 'cyb--at'}}" wx:if="{{advancedPlay.show && playKit.kit && playKit.show && !playKit.card}}" style="{{playKit.kit.type === 'estimate' ? '' : 'position:absolute;top:' + chrome.backMid + 'px'}}" bindtap="closePlayKit" aria-role="button" aria-label="返回故事" hover-class="cyb--on" hover-stay-time="80"></view>
     <view class="fx-story__kitq" wx:if="{{advancedPlay.show && playKit.kit.type === 'estimate' && playKit.kit.title}}">{{playKit.kit.title}}</view>
     <!-- 左上角:罗盘(2026-09-22 用户裁决「左上角还是地图切换」,按预制人生排版)。
          2026-09-23 裁决:点它打开真实小地图(下方 .story-map),没有带坐标的地点时回卡包;距离走既有的 _distText。 -->

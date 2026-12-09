@@ -45,3 +45,14 @@ test('人物表 fixture 与原型 cast() 同源:向导 + 多视角人物(一猫�
   assert.match(src, /\['周', '周伯', '永嘉路 · 一楼窗台'\], \['林', '林眠', '嘉澜庭 · 拱廊下的画室'\], \['苏', '小苏', '步高里 · 牌楼边的小店'\]/)
   assert.doesNotMatch(src, /这条线上的向导/)
 })
+
+test('故事流里内嵌的站点玩法不把顶栏换成整屏玩法头(雷达 / 距离 / 计数 / 背包 / 头像 / ⋯ 照常)', () => {
+  const wxml = read('pages/play/index.wxml')
+  // 整屏玩法头(is-kit:藏雷达 / 标题 / hud2,左上换返回)只给真正整屏的玩法:playKit.show
+  assert.match(wxml, /fx-story__hd \{\{advancedPlay\.show && playKit\.kit && playKit\.show && !playKit\.card \? 'is-kit' : ''\}\}/)
+  assert.match(wxml, /fx-story__kitback[^>]*wx:if="\{\{advancedPlay\.show && playKit\.kit && playKit\.show && !playKit\.card\}\}"/)
+  // 内嵌(故事流 + present:inline)的问答:playKitState 给 show:false
+  const { playKitState } = require('../../pages/play/utils/story-kit-card.js')
+  const st = playKitState({}, { type: 'qa', present: 'inline' }, true, false, false, false)
+  assert.equal(st.show, false)
+})
