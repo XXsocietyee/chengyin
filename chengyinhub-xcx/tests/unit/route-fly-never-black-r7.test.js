@@ -31,6 +31,7 @@ test('没有烘好的底图:按原型 VMPAL 现画街区,先铺底色再画楼�
   assert.equal(street.PAL.light.bg, '#eeeeec');
 });
 
+const realSetInterval = global.setInterval;
 function mountFly(props) {
   let def;
   global.Component = (d) => { def = d; };
@@ -45,6 +46,7 @@ function mountFly(props) {
   };
   Object.assign(inst, def.methods); inst._autoplay = false; inst._sp = Promise.resolve(require('../../pages/playkit/utils/fly-street.js'));
   def.lifetimes.attached.call(inst);
+  if (global.setInterval === realSetInterval) clearInterval(inst._wd);   // 看门狗只在专门那条测试里用假时钟跑
   return inst;
 }
 
@@ -84,4 +86,45 @@ test('出发前图源署名:贴底 22px,不加安全区(与按钮组同一基准
   const line = css.split('\n').find((l) => l.startsWith('.st-intro__credit{'));
   assert.match(line, /bottom:22px;/);
   assert.doesNotMatch(line, /safe-area/);
+});
+
+test('初始化不靠图、不靠 observer:没布局先挂上、出错下一拍再试;看门狗 4.5s 撤黑幕、15s 出卡', () => {
+  let tick = null;
+  const realSI = global.setInterval; const realCI = global.clearInterval;
+  global.setInterval = (fn) => { tick = fn; return 1; };
+  global.clearInterval = () => { tick = null; };
+  try {
+    // 布局晚到:挂上时没有,看门狗下一拍补建
+    const late = mountFly({ layout: null });
+    assert.equal(late.data.ready, false);
+    late.data.layout = LAYOUT; tick();
+    assert.equal(late.data.ready, true, '布局到了就建好');
+    // 建的时候抛错:记在 _err,下一拍再试
+    const flaky = mountFly({ layout: null });
+    const build = flaky._build; let fails = 1;
+    flaky._build = function (L) { if (fails-- > 0) throw new Error('boom'); return build.call(this, L); };
+    flaky.data.layout = LAYOUT; tick();
+    assert.equal(flaky.data.ready, false); assert.match(String(flaky._err), /boom/);
+    tick(); assert.equal(flaky.data.ready, true);
+    // 什么都建不起来:黑幕 4.5s 撤、15s 直接出卡
+    const dead = mountFly({ layout: null });
+    for (let i = 0; i < 15; i++) tick();
+    assert.equal(dead.data.blackOff, true);
+    assert.equal(dead.data.cardOn, false);
+    for (let i = 15; i < 50; i++) tick();
+    assert.equal(dead.data.cardOn, true);
+    assert.equal(dead.data.vars, '', '清掉每帧变量,卡片落回定格态缺省');
+  } finally { global.setInterval = realSI; global.clearInterval = realCI; }
+});
+
+test('截图脚本:MAP_BASE 下的烘图清单由 Node 先取好,wx.request 的 mock 直接回(开发者工具校验域名时 127.0.0.1 请求会 fail)', async () => {
+  const { mapsTable } = require('../../scripts/_shot_states.js');
+  const seen = [];
+  const got = await mapsTable('http://127.0.0.1:8765/oss/maps/', ['9914301', '404'], async (u) => { seen.push(u); if (u.endsWith('404.json')) throw new Error('404'); return { path: [[0, 0], [1, 1]] }; });
+  assert.deepEqual(seen, ['http://127.0.0.1:8765/oss/maps/9914301.json', 'http://127.0.0.1:8765/oss/maps/404.json']);
+  assert.deepEqual(Object.keys(got), ['http://127.0.0.1:8765/oss/maps/9914301.json']);
+  assert.deepEqual(await mapsTable('', ['1'], async () => ({ path: [] })), {});
+  const src = read('scripts/_shot_states.js');
+  assert.match(src, /guardNetwork\(mp, maps\)/);
+  assert.match(src, /const hit = tbl && tbl\[u\];/);
 });

@@ -38,17 +38,31 @@ Component({
       this._tearAsked = true; // 每帧 setData 都会进这里,只量一次;卡片节点下一拍才在
       wx.nextTick(() => this.createSelectorQuery().select('.op2__pop').boundingClientRect((r) => { if (r && r.width) this.setData({ tear: deckle.tearUrl(r.width, r.height, 11), rough: deckle.rough(12) }); }).exec());
     },
-    layout(L) { if (L && L.path && !this._L) this._build(L); },
+    layout() { this._try(); },
   },
   lifetimes: {
     attached() {
       // wx:if 创建时 layout 已经在 properties 上,observer 不会为这个初值再跑,平面就不画,读数停在 0/0
-      const L = this.data.layout;
-      if (L && L.path && !this._L) this._build(L);
+      this._try();
+      // 看门狗(r7 开发者工具实测:组件挂上了,ready 一直 false、vars 空 → 整屏黑):初始化不靠图、不靠 observer,没好就每 300ms 再试;
+      // 4.5s 黑幕必撤,15s 还没出卡就直接出卡(清掉每帧变量 → 落回样式里的定格态缺省),永远不会把人关在黑屏里
+      let n = 0;
+      this._wd = setInterval(() => {
+        n++; this._try();
+        if (n === 15 && !this.data.blackOff) this.setData({ blackOff: true });
+        if (n < 50) return;
+        clearInterval(this._wd);
+        if (!this._leg && !this.data.cardOn) this.setData({ blackOff: true, cardOn: true, vars: '' });
+      }, 300);
     },
-    detached() { this._stop(); },
+    detached() { this._stop(); clearInterval(this._wd); },
   },
   methods: {
+    /** 没建好就建;布局先过一遍 JSON(别的运行环境递来的数组也变成本地数组),出错记在 _err 留给探针,下一拍再试 */
+    _try() {
+      const L = this.data.layout;
+      if (!this.data.ready && L && L.path) try { this._build(JSON.parse(JSON.stringify(L))); } catch (e) { this._err = e; console.error('[route-fly]', e); }
+    },
     _build(L) {
       this._L = L;
       const sys = (wx.getWindowInfo ? wx.getWindowInfo() : wx.getSystemInfoSync());
@@ -63,16 +77,16 @@ Component({
       const pts = L.stopPts;
       const pins = pts.slice(1, -1).map((p, i) => ({ i, n: i + 1, x: +p.x.toFixed(1), y: +p.y.toFixed(1) }));
       const S0 = pts[0]; const SN = pts[pts.length - 1];
-      // 底图:烘好的图优先;没有就按原型 VMPAL 现画街区(r7:开发者工具里飞越整屏黑)
-      if (!this.data.img) this._street();
       this.setData({
         src: this.data.img, persp: '--glowa:' + alpha(this.data.glow, 0.65) + ';', segs, pins, pinState: pins.map(() => ''), start: { x: S0.x, y: S0.y }, flag: { x: SN.x, y: SN.y }, plane: 'width:' + Math.round(L.W) + 'px;height:' + Math.round(L.H) + 'px', ready: true,
         leg, etaName: card.etaName || '', legKicker: card.kicker || '', legTitle: card.title || '', legAddr: card.addr || '',
         legMinText: (card.minutes || 1) + ' 分', legMetersText: '步行 · ' + (card.meters || 0) + ' 米', legGo: card.go || '开始', legNav: !!card.nav,
       }, () => {
-        this._render(this._tl.frameAt(0));
+        this._safeRender(0);
         if (this._autoplay !== false) this.play();
       });
+      // 底图:烘好的图优先;没有就按原型 VMPAL 现画街区。建好之后再取,取不到也不影响开飞
+      if (!this.data.img) this._street();
     },
     play() {
       this._stop();
@@ -95,8 +109,10 @@ Component({
     onImgErr() { this._imgFail = true; this._street(); this.onImgLoad(); },
     /** 现画街区(pages/playkit/utils/fly-street.js,按需异步载入,不占 pages/play 体积) */
     _street() {
-      const p = this._sp || (require.async && (this._sp = require.async('../../../playkit/utils/fly-street.js')));
-      if (p) p.then((x) => { const s = x.bake(this._L, this.data.kind); if (s && (this._imgFail || !this.data.img)) this.setData({ src: s }); }).catch(() => {});
+      try {
+        const p = this._sp || (require.async && (this._sp = require.async('../../../playkit/utils/fly-street.js')));
+        if (p) p.then((x) => { const s = x.bake(this._L, this.data.kind); if (s && (this._imgFail || !this.data.img)) this.setData({ src: s }); }).catch(() => {});
+      } catch (e) { /* 分包异步载入不可用:留底色 */ }
     },
     /** 一帧出错不能把整段飞越停在黑幕上:出错就撤黑幕、继续下一帧 */
     _safeRender(t) {

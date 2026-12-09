@@ -16,3 +16,23 @@ Files outside the lane:
 Package size: after merging master 0e994cb9 (1996547 B est), pages/play is 1996766 B est, 34 B under the 1950 KB (1996800 B) per-package test, under the 1950 KB per-package test. To stay under it, the route card's pin icon keeps only `-webkit-mask`; the duplicate unprefixed `mask` with the same SVG is gone (iOS WebKit and Android Chromium both read the prefixed form). pages/playkit grows about 2.8 KB.
 
 New test: `tests/unit/route-fly-never-black-r7.test.js` (5 tests).
+
+## Follow-up after the live probe (head bfead003 was still black)
+
+The probe on chidao in fly-mid showed:
+- page: `routeFly.show` true, the layout present, `img=""`;
+- component: `ready=false`, `vars=""`, `segs=[]`;
+- no image or canvas nodes on the page.
+
+**(a) Why `img` is empty.** `wx.request` to `http://127.0.0.1:8765/…/maps/<id>.json` fails inside DevTools. `chengyinhub-xcx/project.config.json` doesn't turn off `urlCheck`, and DevTools checks request domains by default, while image loads are never domain-checked. The page then falls back to the layout computed from stop coordinates, and that layout carries no image; the intro reading 1.46 km instead of 1.77 shows the same thing.
+- **Harness fix:** `_shot_states.js` now fetches `MAP_BASE/<id>.json` on the Node side (`mapsTable`), and the `wx.request` mock answers those URLs with status 200. It also re-parses the JSON inside the mini-program runtime, so arrays belong to that runtime.
+- **App side:** the manifest is also accepted when it arrives as a string. When the page falls back, the reason is stored on `page._flyWhy` (`errMsg` or `manifest <status>`), so a probe can read it.
+
+**(b) Why the component never initialised.** I didn't find the exact throw: it doesn't reproduce in Node with all 5 real manifests and JSON-cloned layouts. One certain cause was my own change in bfead003: `_build` called `require.async` *before* its first `setData`, so a synchronous throw there left `ready=false`. The init no longer depends on anything that can fail silently:
+- **`_try()`:** builds from a JSON copy of the layout, so arrays handed in from another JS runtime become ordinary arrays. If the build throws, the error goes to `component._err` and `console.error('[route-fly]', …)`, and the next tick tries again.
+- **Order:** the street-map `require.async` runs after `setData` and inside `try`.
+- **Watchdog in `attached`:** every 300 ms it retries the build, which covers a layout that arrives late or an observer that never fires. At 4.5 s the curtain is forced off; at 15 s, if the card still isn't showing, it is forced on and the per-frame variables are cleared, so the card falls back to its settled-state CSS defaults.
+
+Size: the flag SVG was re-encoded as one `<path>` and renders pixel-identical (mean difference 0), and the four `.op2__s:nth-child` rules became one inline style using the index. pages/play stays under 1950 KB.
+
+To debug in DevTools: `getCurrentPages().pop()._flyWhy`, and `getCurrentPages().pop().selectComponent('#routeFly')._err`.

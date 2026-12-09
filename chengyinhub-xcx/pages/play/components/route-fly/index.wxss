@@ -82,10 +82,7 @@
 .op2__t { font-weight:700; font-size:28px; line-height:1.2; text-align:center; margin:10px 0 18px; color:var(--pink); } /* ds-ok 原型定值 */
 .op2__stats { display:flex; padding:14px 0; border-top:1px solid rgba(127,127,127,.18); border-bottom:1px solid rgba(127,127,127,.18); } /* ds-ok 原型定值 */
 .op2__s { flex:1; display:flex; flex-direction:column; align-items:center; gap:6px; font-weight:500; font-size:12px; line-height:1; color:var(--pmute); } /* ds-ok 原型定值 */
-.op2__s:nth-child(1) { opacity:var(--g0o, 1); transform:translateY(var(--g0y, 0)); filter:blur(var(--g0b, 0)); } /* ds-ok 原型定值 */
-.op2__s:nth-child(2) { opacity:var(--g1o, 1); transform:translateY(var(--g1y, 0)); filter:blur(var(--g1b, 0)); } /* ds-ok 原型定值 */
-.op2__s:nth-child(3) { opacity:var(--g2o, 1); transform:translateY(var(--g2y, 0)); filter:blur(var(--g2b, 0)); } /* ds-ok 原型定值 */
-.op2__s:nth-child(4) { opacity:var(--g3o, 1); transform:translateY(var(--g3y, 0)); filter:blur(var(--g3b, 0)); } /* ds-ok 原型定值 */
+/* 读数四格依次浮上:每格的 --g{i}o / --g{i}y / --g{i}b 由 index.wxml 的行内样式按下标取(原 4 条 nth-child 规则合成一处) */
 .op2__v { font-weight:700; font-size:24px; line-height:1; color:var(--pink); font-variant-numeric:tabular-nums; } /* ds-ok 原型定值 */
 .op2__chs { display:flex; flex-direction:column; gap:10px; margin:16px 2px 20px; } /* ds-ok 原型定值 */
 .op2__ch { display:flex; align-items:center; gap:10px; font-weight:500; font-size:14px; line-height:1.3; color:var(--pink); } /* ds-ok 原型定值 */
