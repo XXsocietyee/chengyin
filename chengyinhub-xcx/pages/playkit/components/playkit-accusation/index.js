@@ -9,6 +9,7 @@
 const reducedMotionBehavior = require('../../../../behaviors/reduced-motion.js');
 const motion = require('../../../../utils/motion.js');
 const gkResult = require('../../utils/gk-result.js');
+const { toList } = require('../../utils/kit-list.js');
 
 const FLIP_MS = 480;    // = --cy-motion-flip(MOTION.md §2.1);减少动态效果时 10ms
 /* 便签在板上的位置与倾斜(原型三张:左上 / 中下 / 右上;再多的循环错开,最多画 6 张) */
@@ -16,7 +17,7 @@ const PIN_SLOTS = [[40, 36, -4], [260, 120, 3], [460, 32, -2], [110, 136, 4], [3
 const MAX_PINS = 6;
 
 function withInitials(suspects) {
-  return (suspects || []).map((s) => Object.assign({}, s, { initial: Array.from(String(s.name || ''))[0] || '' }));
+  return toList(suspects).map((s) => Object.assign({}, s, { initial: Array.from(String(s.name || ''))[0] || '' }));
 }
 
 /** 二次确认文案:必须写明「这是最终指认」(UG-03)。r2 起由本屏自己的确认层展示,不再走系统弹窗。 */
@@ -33,7 +34,7 @@ function animKind(outcome, pending) {
 
 /** 已获得线索 → 板上的便签(位置 / 倾斜按槽位循环)。 */
 function pinsOf(clues) {
-  return (clues || []).slice(0, MAX_PINS).map((c, i) => {
+  return toList(clues).slice(0, MAX_PINS).map((c, i) => {
     const slot = PIN_SLOTS[i % PIN_SLOTS.length];
     return { id: c.id || String(i), name: c.name || '线索', text: c.text || '', img: c.img || '', x: slot[0], y: slot[1], rot: slot[2] };
   });
@@ -60,7 +61,7 @@ Component({
     retryNote: { type: String, value: '' },
     screen: { type: Array, value: [] },
   },
-  data: { suspects: [], pins: [], cur: 0, outIdx: -1, inIdx: -1, confirmOpen: false, confirmText: '', cfOn: false, clueOpen: -1, illus: '', endOn: false, retryShown: '' },
+  data: { suspects: [], susCount: 0, pins: [], pinCount: 0, cur: 0, outIdx: -1, inIdx: -1, confirmOpen: false, confirmText: '', cfOn: false, clueOpen: -1, illus: '', endOn: false, retryShown: '' },
   observers: {
     // 指错(还能再指):那一行字升上来的同时台面过一次红色点阵波(原型 judge → badQuiet → api.bad)
     wrongAttempt(value) {
@@ -76,7 +77,8 @@ Component({
     'outcome, pending, show': function (outcome, pending, show) {
       releaseSubmit(this);
       const illus = animKind(outcome, pending);
-      const ending = !!show && (!!illus);
+      // 结局整屏和 WXML 同一个条件(有结果且不是 WRONG,或确认中):原来只认已知结果种类,其余结果整屏挂上却不淡入 = 一片空白(2026-12-09 verdict 2)
+      const ending = !!show && ((!!outcome && outcome !== 'WRONG') || !!pending);
       this.setData({ illus });
       this._clearEnd();
       // 刚交完的这一次才画判定波(原型 end():对 → api.ok 的彩色点阵波,错 → 红);重进旧结局不画
@@ -90,12 +92,13 @@ Component({
       if (this.data.reducedMotion) { this.setData({ endOn: true }); return; }
       this._endT = setTimeout(() => { this._endT = null; this.setData({ endOn: true }); }, 34);
     },
-    clues: function (clues) { this.setData({ pins: pinsOf(clues) }); },
+    clues: function (clues) { const pins = pinsOf(clues); this.setData({ pins, pinCount: pins.length }); },
     'show, suspectList': function (show, list) {
       if (!show) { this._clearFlip(); this.setData({ confirmOpen: false, cfOn: false, clueOpen: -1, outIdx: -1, inIdx: -1 }); return; }
       const suspects = withInitials(list);
       const cur = Math.min(this.data.cur, Math.max(0, suspects.length - 1));
-      this.setData({ suspects, cur });
+      // WXML 不读 .length:几位嫌疑人在这里算好(属性数组也可能以 {0:…} 进来,先拉平)
+      this.setData({ suspects, cur, susCount: suspects.length });
     },
   },
   lifetimes: { detached() { this._clearFlip(); this._clearEnd(); this._clearPop(); releaseSubmit(this); } },

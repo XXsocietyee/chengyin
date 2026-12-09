@@ -44,6 +44,9 @@ function d20View(result, dc, modifier) {
     crit,
     verdict: crit && ok ? '大成功' : fumble && !ok ? '大失败' : diff > 0 ? '过线 ' + diff + ' 点' : diff === 0 ? '正好过线' : '差 ' + (-diff) + ' 点',
     fill: trackPct(total),
+    // 原型 D:334-336 finish 那一句:成败只读回执 success,不在这里判
+    settle: ok ? (crit ? '天然 20，大成功！' : '检定成功，' + (diff <= 0 ? '正好过线' : '过线 ' + diff + ' 点'))
+      : (fumble ? '天然 1。失败了，但故事继续' : '失败了，但故事继续'),
   };
 }
 
@@ -51,7 +54,9 @@ const reducedMotionBehavior = require('../../../../behaviors/reduced-motion.js')
 const motion = require('../../../../utils/motion.js');
 const judgeHaptic = require('../../utils/judge-haptic.js');
 const { createShakeDetector, holdAccelerometer } = require('../../utils/play-shake.js');
-const { createD20Renderer, createD6Renderer, PALETTE_FIELDS, playThud } = require('../../utils/d20-renderer.js');
+const { createD20Renderer, createD6Renderer, PALETTE_FIELDS, playThud, slowMs } = require('../../utils/d20-renderer.js');
+// 慢放(MOTION-GAMES):getApp().globalData.motionScale
+const slow = (n) => (typeof slowMs === 'function' ? slowMs(n) : n);
 
 /* 骰面点位:九宫格里哪几格有点。1 在中心、2 走对角,与真骰子一致 —— 
    随便摆的话玩家一眼看得出不对劲,虽然说不上哪儿不对。 */
@@ -183,7 +188,7 @@ Component({
          滚动这一拍先把点数和清零 —— 骰子还在转就报和,等于结果比动作先到。 */
       this.setData({ rolling: true, sum: 0 });
       this._stop();
-      this._timer = setTimeout(() => this._settle(settled), ROLL_MS);
+      this._timer = setTimeout(() => this._settle(settled), slow(ROLL_MS));
     },
   },
   lifetimes: {
@@ -315,7 +320,7 @@ Component({
         this._resultTimer = null;
         if (this.data.sum !== sum || !this.data.show) return;
         this._result(line, sum);
-      }, this.data.reducedMotion ? RESULT_MS_RM : RESULT_MS);
+      }, this.data.reducedMotion ? RESULT_MS_RM : slow(RESULT_MS));
     },
     _stopResult() {
       clearTimeout(this._resultTimer); this._resultTimer = null;
@@ -402,7 +407,7 @@ Component({
       motion.haptic({ reducedMotion: this.data.reducedMotion, type: 'light' });   // 原型 pointerdown vibrate(8)
       this.setData({ holding: true });   // 蓄力条由 wxss 过渡画(1.4s 线性),按住期间不再逐帧 setData
       this._holdTimer = setInterval(() => {
-        if (this._d20) this._d20.charge(Math.min(1, (Date.now() - this._holdAt) / HOLD_FULL_MS), this.data.reducedMotion);
+        if (this._d20) this._d20.charge(Math.min(1, (Date.now() - this._holdAt) / slow(HOLD_FULL_MS)), this.data.reducedMotion);
       }, 60);
     },
     _stopHold() { if (this._holdTimer) clearInterval(this._holdTimer); this._holdTimer = null; this._holdAt = 0; },

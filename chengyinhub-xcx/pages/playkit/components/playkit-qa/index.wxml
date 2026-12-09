@@ -2,10 +2,10 @@
 <!-- 三种问答共用这一屏,模式由玩法本身决定(type / pick / shot),不从 chip 读。
      铺成三个组件的话,同一处改动要改三遍,而它们的差别只在中间那一块。
      ⚠️ 逐值照原型 playkit.html 的 .hdr / .qabody / .qaopt / .qaentry / .qafb。 -->
-<cy-play-stage id="cy-play-stage" skin="{{theme === 'light' ? 'qa' : 'qadark'}}" show="{{show}}" back-label="退出"
+<cy-play-stage id="cy-play-stage" skin="{{theme === 'light' ? 'qa' : 'qadark'}}" show="{{show}}" back-label="退出" self-result="{{inline && mode === 'pick'}}"
                limit-seconds="{{finished ? 0 : limitSeconds}}" tries="{{triesCap}}" used="{{passed ? 0 : attempts}}"
                bind:back="onClose" bind:verdict="onVerdict" bind:burn="onBurn">
-  <view class="g-col qa {{inline ? 'qa--in' : ''}} {{won ? 'qa--won' : ''}} {{burning ? 'qa--burning' : ''}} {{reducedMotion ? 'pk--reduced qa--reduced' : ''}}">
+  <view class="g-col qa {{inline ? 'qa--in' : ''}} {{won && (mode !== 'pick' || hasRight) ? 'qa--won' : ''}} {{burning ? 'qa--burning' : ''}} {{reducedMotion ? 'pk--reduced qa--reduced' : ''}}">
     <!-- 拍照那一档的大字默认回落成题干(见 advanced-game-preview 的 shotLead)。
          两处印同一句话时,只留中间那一句 —— 上面再来一遍是重复,不是强调。 -->
     <view class="qa__q gk-t pe pe--blur" wx:if="{{!(mode === 'shot' && shotLead === title)}}">{{title}}<text class="qa__multi-tag" wx:if="{{mode === 'pick' && multi}}">多选</text></view>
@@ -126,7 +126,7 @@
       </view>
 
       <!-- 2026-12-07 原型 qaPick(games.js optionList + markIn):控件底圆角行,左边圆圈;判过的那一行圆圈原位换成点阵 ✓ / ✗,整行弹回一下 -->
-      <view class="qa__opts gk-opts {{gkAns}}" wx:elif="{{mode === 'pick'}}">
+      <view class="qa__opts gk-opts {{gkAns}} {{cooldownLeft > 0 ? 'qa__opts--cool' : ''}}" wx:elif="{{mode === 'pick'}}">
         <view class="qa__opt gk-opt {{item.state}} {{popIdx === index ? popPhase : ''}} {{index === 0 ? 'qa__opt--first' : ''}}"
               wx:for="{{optionList}}" wx:key="k"
               data-i="{{index}}" bindtap="onPick"
@@ -177,8 +177,8 @@
         </view>
       </view>
       <view class="pk-cd" wx:if="{{cooldownLeft > 0}}" aria-live="polite">
-        <text class="pk-cd__t">线索核对冷却中，{{cooldownLeft}} 秒后可再次作答</text>
-        <view class="pk-cd__bar"><view class="pk-cd__fill" style="transform:scaleX({{cooldownPct / 100}})"></view></view>
+        <!-- 原型 hints.js coolnote:只一句「先别急，N 秒后再选」,没有进度条 -->
+        <text class="pk-cd__t">先别急，{{cooldownLeft}} 秒后再{{mode === 'pick' ? '选' : '答'}}</text>
       </view>
       <view wx:if="{{finished && answerShown}}" class="qa__fb" aria-live="polite">{{answerShown}}</view>
       <view wx:if="{{remember && (finished || passed)}}" class="qa__remember" aria-live="polite">{{remember}}</view>

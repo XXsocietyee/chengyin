@@ -1,4 +1,5 @@
 /* cy-press-release: 松手回弹,见 press-release-coverage-contract */
+.cy-spr:not(.cy-pressed),
 .col3:not(.cy-pressed),
 .dock-cta:not(.cy-pressed),
 .dock-fav:not(.cy-pressed),
@@ -1935,7 +1936,7 @@ button::after {
 /* —— 标签:三格等分,选中白字加粗,底下一根 36px 白短线弹簧滑动 —— */
 .ttabs { position: relative; display: flex; height: 92rpx; background: #000; border-bottom: 1rpx solid rgba(255,255,255,.1); margin: 0; } /* ds-ok */
 .sticky-tab-wrapper .tab2.ttabs { height: 92rpx; padding: 0; }
-.ttabs__b { flex: 1; display: flex; align-items: center; justify-content: center; font-size: 29rpx; color: #8E8E93; transition: color .2s; } /* ds-ok */
+.ttabs__b { flex: 1; display: flex; align-items: center; justify-content: center; font-size: 29rpx; color: #8E8E93; transition: var(--cy-tr-release), color .2s; } /* ds-ok */
 .ttabs__b.on { color: #fff; font-weight: 600; } /* ds-ok */
 .ttabs__u { position: absolute; left: 0; bottom: -1rpx; width: 69rpx; height: 4rpx; border-radius: 2rpx; background: #fff; transition: transform .4s cubic-bezier(.34,1.32,.64,1); } /* ds-ok */
 .det4 .page-tab { margin: 0; }

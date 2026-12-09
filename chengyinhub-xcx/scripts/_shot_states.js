@@ -27,7 +27,7 @@
 //   STATES 状态名,逗号分隔(默认 9 个核心状态;proto / all 见上) · MODE states|games|looks · LOOK 玩法模式的外观 STYLE/PALETTE(默认 STARDUST/DEFAULT)
 //   GAMES 玩法键子集(原型 KIT_GROUPS 键) · PHASES start,correct,wrong 子集 · WX_CLI DevTools cli 路径
 //   SETTLE_MS 每个状态拍前额外等待(默认 0)
-//   MOTION_SCALE 慢放倍数(默认 1;0.1–50):写 getApp().globalData.motionScale,接了慢放的动效时长 × 它(未设 = 1)。
+//   MOTION_SCALE 慢放倍数(默认 1;0.1–50):写 getApp().globalData.motionScale,所有接了 utils/motion-scale.js 的时长 × 它。
 //                frames 模式只在「触发步」之前才设(前面的开场 / 章门照原速走完),拍完还原为 1
 //   FRAMES 逐帧模式拍几帧(默认 24,1–400) · FRAME_MS 帧间隔(默认 100ms;DevTools 截一张约 150–400ms,实际时刻记进 manifest 的 atMs)
 //
@@ -284,7 +284,7 @@ function verdictPatch(key, phase, kit) {
     : { attempts: 1, finished: false, passed: false, lastCorrect: false, failureSeq: 1, feedback: '不对，再想想。', lastFeedback: '不对，再想想。' };
   if (k.type === 'qa' && k.mode === 'pick' && (k.options || []).length) p.lastOptionId = k.options[ok ? 0 : 1].id;
   if (k.type === 'qa' && k.mode === 'pick' && ok) p.answerId = k.options[0].id;
-  if (k.type === 'accusation') Object.assign(p, ok ? { outcome: 'CORRECT', outcomeLabel: '指认成立' } : { wrongAttempt: true, retryNote: '证词对不上，再看看' });
+  if (k.type === 'accusation') Object.assign(p, ok ? { outcome: 'SOLVED', outcomeLabel: '指认成立' } : { wrongAttempt: true, retryNote: '证词对不上，再看看' });
   if (k.type === 'journeycheck') p.receipt = { rolled: true, tier: k.tier || 'medium', dc: 13, dice: [ok ? 17 : 4], kept: ok ? 17 : 4, total: ok ? 17 : 4, success: ok, nat: '', rerolled: false, settled: false, text: '', failCostLabel: '', hp: null, luck: null, exhausted: false, mods: [] };
   if (k.type === 'diceroll' && k.mode === 'd20') p.result = { values: [ok ? 15 : 3], kept: ok ? 15 : 3, total: (ok ? 15 : 3) + (k.modifier || 0), success: ok, text: ok ? k.successText : k.failText, sandbox: true, modifierSource: 'TEMPLATE_FIXED' };
   if (k.type === 'estimate') Object.assign(p, { submitted: true, locked: ok });
@@ -334,13 +334,14 @@ const PROTO_STEPS = {
   cast: R.concat(['castFixture', ['call', 'openCastBill'], ['await', 'cast.bill.show'], ['wait', 900]]),
   cluesList: R.concat([['call', 'openClueDrawer'], ['await', 'clueDrawer.show'], ['wait', 900]]),   // 线索册:新开局为空,与原型新开局「完成站点后…」同态
   evidence: R.concat([['call', 'openEvidenceCards'], ['await', 'evidence.show'], ['wait', 900]]),
-  rewards: R.concat(['rewardsFixture', ['wait', 900]]),
-  record: R.concat(['recordFixture', ['wait', 900]]),
-  settings: R.concat(['openTools', ['wait', 900]]),                                         // 部分:开关在工具菜单底部 tsh-shelf,没有单独的设置页
-  rewardCard: R.concat(['completeOne', ['wait', 1400]]),     // 部分:城印飞进背包(proto-bag issueCollectible),不是「获得 X」卡
+  rewards: R.concat([['call', 'openJourneyRewards'], ['await', 'journeyRewards.show'], ['wait', 900]]),   // 预览不读奖励接口,按站点列出(proto-sheets)
+  record: R.concat([['call', 'openPSheet', 'record'], ['await', 'pSheet'], ['wait', 900]]),
+  settings: R.concat(['openTools', ['wait', 600], 'openSettings', ['wait', 900]]),         // 工具卡 →「设置」:工具卡收回,设置卡单独长出
+  rewardCard: R.concat(['rewardFixture', ['wait', 1400]]),   // 原型 rewardCard(ITEMS.cake):不走完站(计数仍 0/N),只出「获得 桂花糕」小卡
   charCard: R.concat(['charFixture', ['await', 'charOv.show'], ['wait', 900]]),
-  recapSheet: R.concat(['openFinale', ['wait', 1200]]),                                     // 结算(showFinish) —— 与 finale 同一步,少等一点
-  shareCard: R.concat(['openFinale', ['wait', 4000]]),                                      // 部分:纪念卡上的保存 / 分享,不是独立分享弹层
+  recapSheet: R.concat([['call', 'openPSheet', 'recap'], ['await', 'pSheet'], ['wait', 900]]),   // 原型 recapSheet() 也直接开在正文上
+  shareCard: R.concat([['call', 'openPSheet', 'share'], ['await', 'pSheet'], ['wait', 900]]),
+  hintsList: R.concat([['call', 'openPSheet', 'hints'], ['await', 'pSheet'], ['wait', 900]]),
   openWalk: R.concat([['call', 'openWalk'], ['await', 'walk.show'], ['wait', 1200]]),
   toast: R.concat(['toast', ['wait', 500]]),
 };
@@ -349,7 +350,6 @@ const MISSING = {
   showHome: '主题选择:三棱锥转台 + 主题名 / 外观 · 城市 · 分钟 · 公里 + 选择 / 组件库(不在游玩页,游玩页返回是 navigateBack)',
   showGallery: '组件库:4 外观 × 5 配色同一套组件(原型开发面板;小程序用 MODE=looks 覆盖外观矩阵)',
   celebrate: '开场飞完后的彩纸(栅格开场 map.js celebrate);route-fly 飞完没有彩纸',
-  hintsList: '工具 → 提示:本站已看过的提示列表(小程序提示面板 openHelpPanel 在预览里不读,且只在玩法打开时有入口)',
   playersSheet: '正在玩同一主题的人(app 版)',
   chatWith: '与同玩者私信(app 版)',
   race: '比赛条「谁先到下一站」(app 版)',
@@ -431,7 +431,7 @@ function plan(env) {
 module.exports = {
   STATES, THEME_KEYS, KIT_GROUPS, GAME_KEYS, PHASES, STATE_STEPS, NO_VERDICT, PROTO_STATE_NAMES, PROTO_STATES, PROTO_STEPS, MISSING,
   parseList, themeKeys, stateList, gameList, phaseList, shotName, gameShotName, lookShotName, lookSlug,
-  parseLook, lookMatrix, isLoopback, syntheticTopic, kitFor, gameMount, waitRuntime, verdictPatch, plan, main: (env) => main(env),
+  parseLook, lookMatrix, isLoopback, syntheticTopic, kitFor, gameMount, waitRuntime, verdictPatch, plan, mapsTable, main: (env) => main(env),
   motionScale, frameOpts, frameSteps, frameName,
 };
 
@@ -464,20 +464,44 @@ async function waitRuntime(mp, opts) {
   throw new Error('mini-program runtime not ready: wx.request / getApp() still missing after ' + tries + ' tries');
 }
 
-/** 生产护栏:基址非回环 → 只放行回环请求;返回读到的基址 */
-async function guardNetwork(mp) {
+/**
+ * MAP_BASE 下的烘图清单(<id>.json)由 Node 这边先取好,交给 wx.request 的 mock 直接回 200。
+ * r7 gates:开发者工具默认校验合法域名(project.config.json 没关 urlCheck),wx.request 打 http://127.0.0.1:8765 直接 fail,
+ * 页面退到「站点现算布局」(intro 读 1.46 公里而不是清单的 1.77)、routeFly.img 为空。图片不校验域名,所以照片能出、清单出不来。
+ */
+async function mapsTable(base, ids, get) {
+  const out = {};
+  if (!base) return out;
+  for (const id of ids) {
+    const url = base + id + '.json';
+    try { const m = await get(url); if (m && Array.isArray(m.path)) out[url] = m; } catch (e) { /* 清单取不到:页面照常退到现算布局 */ }
+  }
+  return out;
+}
+
+/** 生产护栏:基址非回环 → 只放行回环请求;返回读到的基址。maps = mapsTable() 的结果,命中的请求直接回清单 */
+async function guardNetwork(mp, maps) {
   await waitRuntime(mp);
   const base = await mp.evaluate(() => { const a = getApp(); return (a && a.globalData && a.globalData.siteBaseUrl) || ''; });
-  if (isLoopback(base)) return { base, mocked: false };
-  for (const m of ['request', 'uploadFile', 'downloadFile', 'connectSocket']) {
-    await mp.mockWxMethod(m, function (options) {
+  const block = !isLoopback(base);
+  const table = maps && Object.keys(maps).length ? maps : null;
+  if (!block && !table) return { base, mocked: false };
+  for (const m of (block ? ['request', 'uploadFile', 'downloadFile', 'connectSocket'] : ['request'])) {
+    await mp.mockWxMethod(m, function (options, tbl, blockAll) {
       const u = String((options && options.url) || '');
+      const hit = tbl && tbl[u];
+      if (hit) {   // 在逻辑层里重新过一遍 JSON:evaluate / mock 递进来的数组不是本运行环境的 Array
+        const res = { statusCode: 200, data: JSON.parse(JSON.stringify(hit)), header: {}, errMsg: 'request:ok' };
+        setTimeout(() => { if (options && options.success) options.success(res); if (options && options.complete) options.complete(res); }, 0);
+        return { abort() {}, onHeadersReceived() {}, offHeadersReceived() {} };
+      }
+      if (!blockAll) return this.origin(options);
       const loop = /^(?:https?|wss?):\/\/(?:localhost|127(?:\.\d{1,3}){3}|\[::1\])(?:[:/?#]|$)/i.test(u);
       if (loop) return this.origin(options);
       const res = { errMsg: 'harness:fail non-loopback blocked ' + u.slice(0, 80) };
       setTimeout(() => { if (options && options.fail) options.fail(res); if (options && options.complete) options.complete(res); }, 0);
       return { abort() {}, onProgressUpdate() {}, offProgressUpdate() {}, onHeadersReceived() {}, offHeadersReceived() {}, onOpen() {}, onClose() {}, onError() {}, onMessage() {}, send() {}, close() {} };
-    });
+    }, m === 'request' ? table : null, block);
   }
   return { base, mocked: true };
 }
@@ -503,8 +527,8 @@ async function assertPreview(mp) {
 async function runStep(mp, step) {
   if (Array.isArray(step) && step[0] === 'wait') { await sleep(step[1]); return ''; }
   const call = (fn) => mp.evaluate(fn);
-  if (Array.isArray(step) && step[0] === 'call') {   // ['call', 方法名]:游玩页真实方法,无参调用
-    return mp.evaluate((m) => { const p = getCurrentPages().slice(-1)[0]; if (typeof p[m] !== 'function') return 'no method ' + m; const r = p[m](); if (r && r.catch) r.catch(() => {}); return ''; }, step[1]);
+  if (Array.isArray(step) && step[0] === 'call') {   // ['call', 方法名, 参数?]:游玩页真实方法,最多一个参数
+    return mp.evaluate((m, a) => { const p = getCurrentPages().slice(-1)[0]; if (typeof p[m] !== 'function') return 'no method ' + m; const r = a === undefined ? p[m]() : p[m](a); if (r && r.catch) r.catch(() => {}); return ''; }, step[1], step[2]);
   }
   if (Array.isArray(step) && step[0] === 'await') {  // ['await', 'a.b.c', 超时ms]:等页面数据这一路径为真
     const until = Date.now() + (step[2] || 3000);
@@ -549,13 +573,15 @@ async function runStep(mp, step) {
         p._loc = { latitude: Number(n.lat) - 0.0018, longitude: Number(n.lng), accuracy: 10 }; p.setData({ storyDistText: p._distText(n) }); if (typeof p._flowSync === 'function') p._flowSync(); return ''; });
     case 'continueGate':
       return call(() => { const p = getCurrentPages().slice(-1)[0]; if (p.data.chapterGate && p.data.chapterGate.show) { p.continueChapterGate(); return ''; } return p.data.chapterFull ? '' : 'not on reading page'; });
+    case 'openSettings':   // 工具卡里的「设置」行(tools-sheet openSettings)
+      return call(() => { const p = getCurrentPages().slice(-1)[0]; const t = p.selectComponent('.tsh-host'); if (!t) return 'tools sheet not open'; t.openSettings(); return ''; });
     case 'openTools':
       return call(() => { const p = getCurrentPages().slice(-1)[0]; if (!p.data.sessionToolsOpen) p.toggleSessionTools(); return ''; });
     case 'openMap': {    // 左上角:罗盘 → 雷达(onNavTap)→ 再点 = 导航弹层(openMapPopup,原型 mapPopup);没底图时退大地图
       await call(() => { const p = getCurrentPages().slice(-1)[0]; if (!p.data.navMap) p.onNavTap(); if (typeof p._radarPaint === 'function') p._radarPaint(true); });
       let radar = false;   // 雷达底图是离屏画布异步烘的:等它到了再点,否则 onNavTap 会走大地图分支
       for (let i = 0; i < 15 && !radar; i++) { await sleep(200); radar = await call(() => !!getCurrentPages().slice(-1)[0].data.radarImg); }
-      await mp.evaluate((r) => { const p = getCurrentPages().slice(-1)[0]; if (r) p.onNavTap(); else if (p.openMapPopup) p.openMapPopup(); }, radar);
+      await mp.evaluate((r) => { const p = getCurrentPages().slice(-1)[0]; if (r) p.onNavTap(); else if (p.openMapPopup && !(p.data.mapPopup && p.data.mapPopup.show)) p.openMapPopup(); }, radar);
       await sleep(600);   // openMapPopup 在 _flatImage 回调里才 setData
       const how = await call(() => { const p = getCurrentPages().slice(-1)[0]; return p.data.mapPopup && p.data.mapPopup.show ? '' : 'mapPopup not shown (no flat layout → story map)'; });
       return radar ? how : ['radar image never baked; called openMapPopup directly', how].filter(Boolean).join('; ');
@@ -617,20 +643,22 @@ async function runStep(mp, step) {
     case 'castFixture': {   // 预览里 _applyCast 直接返回:用主题自己的向导角色喂一份规范化 cast(cast-config.js normalizeCast 的输入形状)
       const { normalizeCast } = require('../utils/cast-config.js');
       const guide = await call(() => { const p = getCurrentPages().slice(-1)[0]; return ((p._look && p._look.story) || {}).guide || ''; });
-      const cfg = normalizeCast({ enabled: true, cast: [{ id: 'guide', name: guide || '向导', identity: '这条线上的向导', color: '#8E8E93', clues: [] }] });   // ds-ok 白名单色
+      // 头像字与一句话取原型 data.js 的 ex.char(av / d),与原型 cast() = lrow(char.av, char.n, char.d) 同源
+      const CHAR = { 白袜团长: ['猫', '在三条街各有一个主人的胖猫'], 慢邮差老周: ['邮', '送一封迟到了很多年的信'], 海关大钟: ['钟', '外滩江边报时近百年'], 爷爷: ['爷', '画了半幅江南长卷的人'], 老电表: ['电', '155 号窗台罢工带头人'] };
+      const ch = CHAR[guide] || ['', ''];
+      // 原型 cast() 还列 S.pov.povs(多视角主题,data.js POV;官方五条里只有一猫三主有):头像字 av · 名字 · role
+      const POV = { 白袜团长: [['周', '周伯', '永嘉路 · 一楼窗台'], ['林', '林眠', '嘉澜庭 · 拱廊下的画室'], ['苏', '小苏', '步高里 · 牌楼边的小店']] };
+      const cast = [{ id: 'guide', name: guide || '向导', glyph: ch[0], identity: ch[1], color: '#8E8E93', clues: [] }]   // ds-ok 白名单色
+        .concat((POV[guide] || []).map(([g, n, r], i) => ({ id: 'pov' + i, name: n, glyph: g, identity: r, color: '#8E8E93', clues: [] })));   // ds-ok 白名单色
+      const cfg = normalizeCast({ enabled: true, cast });
       return mp.evaluate((c) => { const p = getCurrentPages().slice(-1)[0]; p._castSet(JSON.parse(JSON.stringify(c))); return ''; }, cfg);
     }
-    case 'rewardsFixture':   // 各站奖励:预览不读 /api/play/journey/backpack,按站点摆出与原型 rewards() 同义的行(全部「完成后可领」)
-      return call(() => { const p = getCurrentPages().slice(-1)[0];
-        const rows = (p.data.nodes || []).map((n) => ({ nodeId: n.nodeId, name: n.name, reward: '城印', state: n.done ? '已领' : '完成后可领' }));
-        p.setData({ sessionToolsOpen: false, journeyRewards: { show: true, loading: false, error: '', rows } }); return ''; });
-    case 'recordFixture':   // 我的游玩记录:预览里 openThemeHistory 直接返回;打开同一个组件,空历史
-      return call(() => { const p = getCurrentPages().slice(-1)[0]; p.setData({ themeHistoryOpen: true, themeHistoryRows: [], themeHistoryMore: false, themeRecordsBusy: false, themeRecordsError: '' }); return 'empty history (preview has no past runs)'; });
-    case 'charFixture': {   // 我的角色:预览里 _overlayLive 为假;用原型 ST() 的初值(生命 5/5 · 体力 10/10 · 幸运 3/5)经真实 charView 出视图
-      const { charView } = require('../pages/play/utils/play-hud-overlays.js');
+    case 'rewardFixture':   // 原型 _proto_states 的 rewardCard 用 ITEMS.cake;小卡由 theme-backpack gainCard 在背包新进物品时给出,这里直接喂同样的一张
+      return call(() => { const p = getCurrentPages().slice(-1)[0]; p.setData({ pReward: { g: '糕', t: '获得 桂花糕', s: '体力 +2 · 已装进背包', k: Date.now() } }); return ''; });
+    case 'charFixture': {   // 我的角色:预览里 _overlayLive 为假;用原型 ST() 的初值(生命 5/5 · 体力 10/10 · 幸运 3/5),经页面自己的 _charView 出视图(站数 / 一次答对取页面真值)
       const attrs = [{ label: '生命值', value: 5, max: 5, percent: 100 }, { label: '体力', value: 10, max: 10, percent: 100 }, { label: '幸运值', value: 3, max: 5, percent: 60 }];
-      const name = await call(() => getCurrentPages().slice(-1)[0].data.topicName || '');
-      return mp.evaluate((v) => { const p = getCurrentPages().slice(-1)[0]; p.setData({ sessionToolsOpen: false, charOv: { show: true, state: 'ok', view: JSON.parse(JSON.stringify(v)) } }); return ''; }, (() => { const v = charView({ attributes: attrs }, name); v.pop.acts = [{ text: '打开背包', value: 'bag', ghost: true }, { text: '好的', value: 'ok' }]; return v; })());   // 原型 charCard acts
+      return mp.evaluate((a) => { const p = getCurrentPages().slice(-1)[0]; const v = p._charView({ attributes: a }); v.pop.acts = [{ text: '打开背包', value: 'bag', ghost: true }, { text: '好的', value: 'ok' }];   // 原型 charCard acts
+        p.setData({ sessionToolsOpen: false, charOv: { show: true, state: 'ok', view: v } }); return ''; }, attrs);
     }
     case 'toast':   // 页面自己的轻提示(cy-toast,diegetic)
       return call(() => { getCurrentPages().slice(-1)[0].diegetic('完成：选项问答'); return ''; });
@@ -740,7 +768,7 @@ async function shootGames(mp, OUT, env, manifest) {
       }, mount.playKit, mount.inline);
       await sleep(900);
       // 与线上一致(index.js 铺内嵌玩法块那段):第一次对准时上方段落还在入场重排,落定后再对准一次(先清空再设,同值不会再滚)
-      if (mount.inline) { await mp.evaluate(() => { const p = getCurrentPages().slice(-1)[0]; p.setData({ chapterGameAnchor: '' }, () => p.setData({ chapterGameAnchor: 'chapter-kit-harness' })); }); await sleep(700); }
+      if (mount.inline) { await mp.evaluate(() => { const p = getCurrentPages().slice(-1)[0]; if (typeof p._aimKitBlock === 'function') p._aimKitBlock('harness'); else p.setData({ chapterGameAnchor: '' }, () => p.setData({ chapterGameAnchor: 'chapter-kit-harness' })); }); await sleep(Number(process.env.KIT_SETTLE_MS || 3200)); }   // 走游戏自己的对准(含入场走完再对准),等入场结束再拍
       if (phase !== 'start') { await mp.evaluate((pt) => { const p = getCurrentPages().slice(-1)[0]; p.setData({ 'playKit.kit': JSON.parse(JSON.stringify(Object.assign({}, p.data.playKit.kit, pt))) }); }, patch); await sleep(1400); }
       await assertPreview(mp);
       const name = gameShotName(look, key, phase);
@@ -778,8 +806,12 @@ async function main(env) {
   const manifest = [];
   let guard = null;
   try {
-    const g = guard = await guardNetwork(mp);
-    console.log('siteBaseUrl', g.base || '(empty)', g.mocked ? '→ non-loopback requests blocked' : '(loopback)');
+    const { convert } = require('./_shot_parity.js');
+    const ids = mode === 'states' || mode === 'frames' ? themeKeys(env.THEMES).map((t) => convert(THEME_KEYS[t]).topicId) : [];
+    const maps = await mapsTable(env.MAP_BASE, ids, (u) => fetch(u).then((r) => (r.ok ? r.json() : null)));
+    console.log('map manifests served to wx.request:', Object.keys(maps).length + '/' + ids.length, env.MAP_BASE || '(no MAP_BASE)');
+    const g = guard = await guardNetwork(mp, maps);
+    console.log('siteBaseUrl', g.base || '(empty)', g.mocked ? '→ requests mocked (non-loopback blocked unless loopback base; map manifests served)' : '(loopback)');
     const scale = motionScale(env.MOTION_SCALE);
     if (mode !== 'frames' && scale !== 1) { await setMotionScale(mp, scale); console.log('motionScale', scale); }
     if (mode === 'states') await shootStates(mp, OUT, env, manifest);

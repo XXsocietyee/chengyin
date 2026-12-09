@@ -1,0 +1,7 @@
+{
+  "component": true,
+  "styleIsolation": "isolated",
+  "usingComponents": {
+    "proto-sheet": "/components/proto-pop/sheet/index"
+  }
+}

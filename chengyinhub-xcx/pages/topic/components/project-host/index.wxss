@@ -1,6 +1,7 @@
 @import '../../../../style/fade-in.wxss';
 @import '/style/merchant-light.wxss';
 /* cy-press-release: 松手回弹,见 press-release-coverage-contract */
+.cy-spr:not(.cy-pressed),
 .bx-p:not(.cy-pressed),
 .dr.player-row:not(.cy-pressed) { transition: var(--cy-tr-release); }
 

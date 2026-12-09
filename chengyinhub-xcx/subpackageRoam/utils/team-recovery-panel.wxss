@@ -1,3 +1,5 @@
+/* cy-press-release: 松手回弹,见 press-release-coverage-contract */
+.cy-spr:not(.cy-pressed) { transition: var(--cy-tr-release); }
 .team-command-panel { max-height: 45vh; box-sizing: border-box; color: var(--cy-comp-sheet-player-text); }
 .nb > .team-command-panel { position: fixed; left: 0; right: 0; bottom: env(safe-area-inset-bottom); z-index: 120; background: var(--cy-comp-sheet-player-bg); }
 .team-command-card { display: flex; flex-direction: column; gap: var(--cy-space-2); margin: var(--cy-space-3); padding: var(--cy-space-3); border-radius: var(--cy-radius-lg); background: var(--cy-comp-sheet-player-elevated); font-size: var(--cy-type-label); overflow-wrap: anywhere; }
