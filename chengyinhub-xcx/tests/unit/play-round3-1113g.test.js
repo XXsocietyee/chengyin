@@ -55,7 +55,7 @@ test('章节门:说明超长补省略号;章节印已去掉(2026-11-22 业主)',
   const long = '这是一段很长很长的说明文字它一直写一直写一直写一直写一直写一直写一直写一直写一直写一直写一直写完了吗'
   assert.equal(introLine(long), long.slice(0, 40) + '…')
   assert.equal(introLine('一句话。'), '一句话。')
-  const flip = read('pages/play/components/chapter-flip/index.js')
+  const flip = read('pages/playkit/components/chapter-flip/index.js')
   assert.match(flip, /this\._decode\(info, fromEnd \? RM\.READ_RISE_MS : RM\.READ_STAGGER_MS\)/)
   assert.doesNotMatch(flip, /_placeSeal|_buildSeal|SEAL/, '章节印整个去掉')
 })
