@@ -40,7 +40,9 @@ test('跳过按钮只听服务端的 canSkip;跳过过的站显示「已跳过�
   const skipped = pickPlayKit(view(Object.assign({}, base, { done: true, skipped: true })));
   assert.equal(skipped.skipped, true);
   const wxml = read('pages/playkit/components/playkit-compass/index.wxml');
-  assert.match(wxml, /wx:if="\{\{phase === 'idle' && !done && canSkip\}\}" class="cp__skip" bindtap="onSkip"/);
+  // r7 评审(原型 .cp__skip 常驻):链接一直在,点下去是否真跳仍只听服务端的 canSkip(组件 onSkip 判)
+  assert.match(wxml, /wx:if="\{\{!done\}\}" class="cp__skip" bindtap="onSkip"/);
+  assert.match(read('pages/playkit/components/playkit-compass/index.js'), /if \(!this\.data\.canSkip\) \{/);
   // 2026-12-07 业主:与 HTML 原型一致(kitsC):跳过入口是原型 .cp__skip 下划线链接「已经看到它了」,读屏名仍是「跳过这一站」
   assert.match(wxml, /aria-label="跳过这一站"[\s\S]*?>已经看到它了</);
   assert.match(wxml, /wx:elif="\{\{done && skipped\}\}" class="g-sub cp__s">这一站已跳过</);

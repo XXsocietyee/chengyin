@@ -53,7 +53,7 @@
 .cf__end.is-out .cf__cover { opacity: 0; transition: none; }
 .cf__fade { position: absolute; left: 0; right: 0; top: 0; height: 680rpx; background: linear-gradient(180deg, rgba(var(--lk-bg-rgb, 31,31,33), .3), var(--lk-bg, #1F1F21)); } /* ds-ok 回落原型底色 */
 .cf__body { position: absolute; left: 56rpx; right: 56rpx; top: 760rpx; display: flex; flex-direction: column; align-items: center; text-align: center; transition: opacity var(--cy-motion-read-transition, 320ms) ease, filter var(--cy-motion-read-transition, 320ms) ease, transform var(--cy-motion-read-transition, 320ms) ease; }
-.cf__end.is-out .cf__body, .cf__end.is-out .cf__foot { opacity: 0; filter: blur(16rpx); transform: translate(80rpx, -60rpx); }
+.cf__end.is-out .cf__body { opacity: 0; filter: blur(16rpx); transform: translate(80rpx, -60rpx); }
 .cf__ok { position: relative; height: 240rpx; margin: -80rpx auto 20rpx; display: flex; justify-content: center; }
 .cf__spk { position: absolute; }
 .cf__spk--a { right: calc(50% - 220rpx); top: -16rpx; }
@@ -66,15 +66,12 @@
 .cf__sv { font-size: 52rpx; font-weight: 700; font-family: var(--lk-fm, inherit); font-variant-numeric: tabular-nums; color: var(--lk-ink, #F5F5F2); } /* ds-ok 回落原型定值 */
 .cf__sl { font-size: 23rpx; letter-spacing: .14em; color: var(--lk-mute, rgba(245,245,242,.56)); } /* ds-ok 回落原型定值 */
 /* 底部按钮(开场「读下去」/ 完成「下一站」):外观按钮(--lk-ink 底 --lk-bg 字,圆角 / 切角随外观),按下微缩 */
-.cf__foot { position: absolute; left: 40rpx; right: 40rpx; bottom: calc(68rpx + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 20rpx; transition: opacity var(--cy-motion-read-fade, 160ms) ease, transform var(--cy-motion-read-fade, 160ms) ease, filter var(--cy-motion-read-transition, 320ms) ease; }
-.cf__foot--start { opacity: 0; transform: translateY(24rpx); pointer-events: none; }
-.cf__foot--start.is-on { opacity: 1; transform: none; pointer-events: auto; }
 .cf__btn { min-height: 100rpx; padding: 0 40rpx; display: flex; align-items: center; justify-content: center; box-sizing: border-box; border-radius: var(--lk-rb, 50rpx); clip-path: var(--lk-cut, none); /* ds-ok 圆角随外观,回落原型药丸 */
   background: var(--lk-ink, #F5F5F2); color: var(--lk-bg, #1F1F21); font-size: 32rpx; font-weight: 600; letter-spacing: .04em; transition: transform 80ms ease; } /* ds-ok 回落原型定值 */
 .cf-pressed .cf__btn, .cf__btn.cf-pressed { transform: scale(.97); opacity: 1; }
 /* 减少动态效果:文字直接落位,吹散不做位移 */
-.cf--reduced .cf__copy, .cf--reduced .cf__foot--start, .cf--reduced .cf__end { transition: none; opacity: 1; transform: none; }
-.cf--reduced .cf__end.is-out .cf__body, .cf--reduced .cf__end.is-out .cf__foot { transform: none; filter: none; }
+.cf--reduced .cf__copy, .cf--reduced .cf__end { transition: none; opacity: 1; transform: none; }
+.cf--reduced .cf__end.is-out .cf__body { transform: none; filter: none; }
 
 /* ===== 细节打磨 2026-11-12 · S2 / S3 环境细节:光晕、星尘、光芒都在画布后面,不占版面 ===== */
 .cf__amb { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }

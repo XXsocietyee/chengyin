@@ -12,6 +12,9 @@
 // ── 用法(都在 chengyinhub-xcx/ 下跑)──────────────────────────────────────────────
 //   WX_AUTO_PORT=9451 OUT=/tmp/mp node scripts/_shot_states.js                 # 5 主题 × 9 状态 → OUT/<theme>-<state>.png
 //   THEMES=yimao,chidao STATES=intro,gate node scripts/_shot_states.js          # 只拍子集
+//   STATES=proto node scripts/_shot_states.js                                   # 原型全部状态函数里小程序有对应的 27 个(名字 = 原型函数名,见 STATES-MAP.md)
+//   STATES=all node scripts/_shot_states.js                                     # 9 个核心状态 + proto
+//   node scripts/_proto_states.js                                               # 云端 / 本机出原型参考图(playwright,同名)
 //   MODE=games LOOK=PAPER/YELLOW GAMES=qaPick,sort node scripts/_shot_states.js # 44 玩法 × start/correct/wrong → OUT/games/<look>-<key>-<phase>.png
 //   MODE=looks STATES=read,tools node scripts/_shot_states.js                   # 合成玩家主题 × 4 外观 × 5 配色 → OUT/looks/<style>-<palette>-<state>.png
 //   node scripts/_shot_states.js --plan                                         # 不连 DevTools,只打印将要拍的文件清单(自检用)
@@ -19,7 +22,7 @@
 //
 // ── 环境变量 ─────────────────────────────────────────────────────────────────────
 //   WX_AUTO_PORT 自动化端口(默认 9451) · OUT 输出目录(默认 <repo>/.lane-logs/mp-states) · THEMES 主题键或中文名,逗号分隔
-//   STATES 状态名,逗号分隔(默认全部 9 个) · MODE states|games|looks · LOOK 玩法模式的外观 STYLE/PALETTE(默认 STARDUST/DEFAULT)
+//   STATES 状态名,逗号分隔(默认 9 个核心状态;proto / all 见上) · MODE states|games|looks · LOOK 玩法模式的外观 STYLE/PALETTE(默认 STARDUST/DEFAULT)
 //   GAMES 玩法键子集(原型 KIT_GROUPS 键) · PHASES start,correct,wrong 子集 · WX_CLI DevTools cli 路径
 //   SETTLE_MS 每个状态拍前额外等待(默认 0)
 //
@@ -71,7 +74,19 @@ function pickFrom(all, env, what) {
   want.forEach((w) => { if (all.indexOf(w) < 0) throw new Error('unknown ' + what + ' ' + w + ' (known: ' + all.join(',') + ')'); });
   return all.filter((x) => want.indexOf(x) >= 0);
 }
-const stateList = (env) => pickFrom(STATES, env, 'state');
+/** STATES:默认 9 个核心状态;`proto` = 原型全部有对应的状态,`all` = 两者;也可逐个点名(MISSING 的名字会被拒,并说明原型画的是什么) */
+function stateList(env) {
+  const want = parseList(env);
+  const all = STATES.concat(PROTO_STATES.filter((n) => STATES.indexOf(n) < 0));
+  if (!want.length) return STATES.slice();
+  if (want.length === 1 && want[0] === 'proto') return PROTO_STATES.slice();
+  if (want.length === 1 && want[0] === 'all') return all;
+  want.forEach((w) => {
+    if (MISSING[w]) throw new Error('state ' + w + ' is MISSING in the mini-program: ' + MISSING[w]);
+    if (all.indexOf(w) < 0) throw new Error('unknown state ' + w + ' (known: ' + all.join(',') + ',proto,all)');
+  });
+  return all.filter((x) => want.indexOf(x) >= 0);
+}
 const gameList = (env) => pickFrom(GAME_KEYS, env, 'game');
 const phaseList = (env) => pickFrom(PHASES, env, 'phase');
 
@@ -289,6 +304,66 @@ const STATE_STEPS = {
   finale: ['startIntro', 'skipFly', 'awaitGate', 'continueGate', ['wait', 1200], 'openFinale', ['wait', 4000]],
 };
 
+/* ---------- 原型全部 UI 状态函数(proto/harness-r7,2026-12-09)----------
+ * 原型 mp.html 暴露的每个状态函数(showHome … toast)在小程序里的对应:状态名 = 原型函数名,
+ * 与 scripts/_proto_states.js 拍的 proto/<theme>-<fn>.png 逐字同名,_pixdiff_batch.py 按名字配对。
+ * 对照表(含 file:line)见 docs/handoff/proto-parity-1208/STATES-MAP.md。
+ * 默认 STATES 仍是上面 9 个;STATES=proto 拍下面全部有对应的,STATES=all = 9 + proto。 */
+const R = ['startIntro', 'skipFly', 'awaitGate', 'continueGate', 'previewFix', 'settleRead', ['wait', 600]];   // = read
+const PROTO_STEPS = {
+  showBrief: [],                                                                            // = intro(出发前)
+  greet: [['call', 'openBriefGreet'], ['await', 'briefGreet.show'], ['wait', 900]],         // play-fly.js openBriefGreet;proto-pop 入场 ~400ms
+  leaveConfirm: R.concat([['call', 'openLeaveConfirm'], ['await', 'leavePop.show'], ['wait', 900]]),
+  lightbox: R.concat(['openHero', ['await', 'heroBox.on', 4000], ['wait', 900]]),           // play-look.js openHeroPic:等图载入后 spring 落定
+  endCard: R.concat(['toNextChapter', ['await', 'chapterGate.show', 6000], ['wait', 3000]]),  // 部分:小程序是下一章章门里的「第 N 章完成」,不是正文里的卡
+  leaveChapter: R.concat(['toNextChapter', 'awaitLeg', ['wait', 1600]]),                     // 第二章起的路段骑行(_beginChapterLeg → route-fly 路线卡)
+  introCard: ['startIntro', 'awaitFly', ['await', 'routeFly.show'], ['wait', 10000]],       // = fly-end(路线卡在飞完后居中出现)
+  themeOpening: ['startIntro', 'awaitFly', ['wait', 3000]],                                 // = fly-mid
+  nextCard: R.concat(['scrollGame', ['wait', 1200]]),                                       // 部分:正文里的玩法入口(chfull__game-cue),没有地图条 / 到了，开始 / 怎么走
+  openStop: R.concat(['openStopSheet', ['await', 'sheet.show'], ['wait', 900]]),           // 站点详情半屏(openSheet)
+  arrive: R.concat(['startFirstGame', ['wait', 1600]]),                                     // 到站即开玩法(预览里 arrive() 会直接记完成,所以走 startStoryGame/startGame)
+  challenge: R.concat(['startFirstGame', ['wait', 1600]]),
+  hintLink: R.concat(['startHintGame', ['await', 'canHint', 3000], ['wait', 900]]),         // gp2「看提示（1/2）」:要 _shot_parity 给 hint1(本 PR 修了键名)
+  hintPop: R.concat(['startHintGame', ['await', 'canHint', 3000], ['call', 'useHint'], ['wait', 900]]),   // 部分:预览里 useHint 就地揭示,不是带代价的弹窗
+  doneView: R.concat(['completeOne', ['wait', 2600], 'openDoneSheet', ['await', 'sheet.show'], ['wait', 900]]),
+  cast: R.concat(['castFixture', ['call', 'openCastBill'], ['await', 'cast.bill.show'], ['wait', 900]]),
+  cluesList: R.concat([['call', 'openClueDrawer'], ['await', 'clueDrawer.show'], ['wait', 900]]),   // 线索册:新开局为空,与原型新开局「完成站点后…」同态
+  evidence: R.concat([['call', 'openEvidenceCards'], ['await', 'evidence.show'], ['wait', 900]]),
+  rewards: R.concat(['rewardsFixture', ['wait', 900]]),
+  record: R.concat(['recordFixture', ['wait', 900]]),
+  settings: R.concat(['openTools', ['wait', 900]]),                                         // 部分:开关在工具菜单底部 tsh-shelf,没有单独的设置页
+  rewardCard: R.concat(['completeOne', ['wait', 1400]]),     // 部分:城印飞进背包(proto-bag issueCollectible),不是「获得 X」卡
+  charCard: R.concat(['charFixture', ['await', 'charOv.show'], ['wait', 900]]),
+  recapSheet: R.concat(['openFinale', ['wait', 1200]]),                                     // 结算(showFinish) —— 与 finale 同一步,少等一点
+  shareCard: R.concat(['openFinale', ['wait', 4000]]),                                      // 部分:纪念卡上的保存 / 分享,不是独立分享弹层
+  openWalk: R.concat([['call', 'openWalk'], ['await', 'walk.show'], ['wait', 1200]]),
+  toast: R.concat(['toast', ['wait', 500]]),
+};
+/** 小程序没有对应界面的原型状态:原型函数 → 原型画的是什么(不造 UI,只记下来) */
+const MISSING = {
+  showHome: '主题选择:三棱锥转台 + 主题名 / 外观 · 城市 · 分钟 · 公里 + 选择 / 组件库(不在游玩页,游玩页返回是 navigateBack)',
+  showGallery: '组件库:4 外观 × 5 配色同一套组件(原型开发面板;小程序用 MODE=looks 覆盖外观矩阵)',
+  celebrate: '开场飞完后的彩纸(栅格开场 map.js celebrate);route-fly 飞完没有彩纸',
+  hintsList: '工具 → 提示:本站已看过的提示列表(小程序提示面板 openHelpPanel 在预览里不读,且只在玩法打开时有入口)',
+  playersSheet: '正在玩同一主题的人(app 版)',
+  chatWith: '与同玩者私信(app 版)',
+  race: '比赛条「谁先到下一站」(app 版)',
+  notify: '顶部通知横幅「城印 · 已到达」(app 版锁屏;小程序是系统订阅消息)',
+  watchSay: 'Apple Watch 转向提示(app 版)',
+  arTurn: 'AR 箭头取景(app 版)',
+  eggCard: '彩蛋卡「得到一个念头」浮层(小程序只有正文里的 thought 段,预览 fixture 无 thoughts)',
+  islandNotify: '灵动岛通知(app 版)',
+  widgetPreview: '主屏幕小组件(app 版)',
+  statsStrip: '生命 / 体力 / 幸运 状态条(看外观主题的阅读页没有;小程序只在背包里有 hp)',
+};
+/** 原型状态函数全集(同 mp.html 暴露顺序) */
+const PROTO_STATE_NAMES = ['showHome', 'showBrief', 'greet', 'leaveConfirm', 'lightbox', 'endCard', 'leaveChapter', 'showGallery', 'celebrate', 'introCard', 'themeOpening',
+  'nextCard', 'openStop', 'arrive', 'challenge', 'hintLink', 'doneView', 'cast', 'hintsList', 'cluesList', 'evidence', 'rewards', 'record', 'settings', 'playersSheet',
+  'chatWith', 'race', 'notify', 'watchSay', 'arTurn', 'rewardCard', 'charCard', 'hintPop', 'eggCard', 'recapSheet', 'islandNotify', 'shareCard', 'widgetPreview',
+  'openWalk', 'statsStrip', 'toast'];
+Object.assign(STATE_STEPS, PROTO_STEPS);
+const PROTO_STATES = PROTO_STATE_NAMES.filter((n) => !MISSING[n]);
+
 /** --plan:列出将要写的文件(不连 DevTools) */
 function plan(env) {
   const mode = env.MODE || 'states';
@@ -315,7 +390,7 @@ function plan(env) {
 }
 
 module.exports = {
-  STATES, THEME_KEYS, KIT_GROUPS, GAME_KEYS, PHASES, STATE_STEPS, NO_VERDICT,
+  STATES, THEME_KEYS, KIT_GROUPS, GAME_KEYS, PHASES, STATE_STEPS, NO_VERDICT, PROTO_STATE_NAMES, PROTO_STATES, PROTO_STEPS, MISSING,
   parseList, themeKeys, stateList, gameList, phaseList, shotName, gameShotName, lookShotName, lookSlug,
   parseLook, lookMatrix, isLoopback, syntheticTopic, kitFor, gameMount, waitRuntime, verdictPatch, plan, mapsTable, main: (env) => main(env),
 };
@@ -412,6 +487,17 @@ async function assertPreview(mp) {
 async function runStep(mp, step) {
   if (Array.isArray(step) && step[0] === 'wait') { await sleep(step[1]); return ''; }
   const call = (fn) => mp.evaluate(fn);
+  if (Array.isArray(step) && step[0] === 'call') {   // ['call', 方法名]:游玩页真实方法,无参调用
+    return mp.evaluate((m) => { const p = getCurrentPages().slice(-1)[0]; if (typeof p[m] !== 'function') return 'no method ' + m; const r = p[m](); if (r && r.catch) r.catch(() => {}); return ''; }, step[1]);
+  }
+  if (Array.isArray(step) && step[0] === 'await') {  // ['await', 'a.b.c', 超时ms]:等页面数据这一路径为真
+    const until = Date.now() + (step[2] || 3000);
+    while (Date.now() < until) {
+      if (await mp.evaluate((k) => { let v = getCurrentPages().slice(-1)[0].data; for (const s of k.split('.')) v = v == null ? v : v[s]; return !!v; }, step[1])) return '';
+      await sleep(120);
+    }
+    return 'never saw ' + step[1];
+  }
   switch (step) {
     case 'startIntro':   // 出发前 →「看路线，出发」:startStoryIntro → _flyStart(有路线就飞)
       return call(() => { const p = getCurrentPages().slice(-1)[0]; if (!(p.data.storyIntro && p.data.storyIntro.show)) return 'storyIntro not shown'; p.startStoryIntro(); return ''; });
@@ -462,6 +548,69 @@ async function runStep(mp, step) {
       return call(() => { const p = getCurrentPages().slice(-1)[0]; const r = p.openThemeBackpack(); if (r && r.catch) r.catch(() => {}); return p.data.themeBackpackOpen ? '' : 'themeBackpackOpen false'; });
     case 'openFinale':   // 与 _shot_parity.js 同:临时关 isPreview 让 _openFinale 走正式分支,立刻还原
       return call(() => { const p = getCurrentPages().slice(-1)[0]; p.data.isPreview = false; p.data.allDone = true; p.setData({ showFinish: true }); let r; try { r = p._openFinale(false); } finally { p.data.isPreview = true; } return r === false ? '_openFinale returned false (medal screen path)' : ''; });
+    case 'openHero': {   // 正文里第一张配图(cover / image 段)→ openHeroPic,与 onStoryTap 点中图时同一个入口
+      const r = await call(() => { const p = getCurrentPages().slice(-1)[0];
+        const para = (p.data.chapterParas || []).find((x) => (x.kind === 'cover' || x.kind === 'image') && x.url);
+        if (!para) return { note: 'no picture paragraph in this chapter' };
+        p.setData({ chapterGameAnchor: 'chapter-block-' + para.i }); return { url: para.url, cap: para.altText || para.caption || '' }; });
+      if (r.note) return r.note;
+      await sleep(700);
+      return mp.evaluate((u, c) => { const p = getCurrentPages().slice(-1)[0]; return p.openHeroPic({ target: { dataset: { hero: u, cap: c } }, detail: { y: 400 } }) ? '' : 'openHeroPic refused (lookOn false?)'; }, r.url, r.cap);
+    }
+    case 'toNextChapter': {   // 预览:advancePreview 逐站记完成,本章做完后换下一章(= 原型 leaveChapter 之前「本章走完」)
+      const ch0 = await call(() => String((getCurrentPages().slice(-1)[0].data.chapter || {}).id));
+      for (let i = 0; i < 12; i++) {
+        await call(() => { getCurrentPages().slice(-1)[0].advancePreview(); });
+        await sleep(900);
+        const ch = await call(() => String((getCurrentPages().slice(-1)[0].data.chapter || {}).id));
+        if (ch !== ch0) return '';
+      }
+      return 'chapter never changed after 12 advancePreview()';
+    }
+    case 'awaitLeg':   // 第二章起的路段骑行(play-fly.js _beginChapterLeg → routeFly.card.leg);没有就记原因
+      for (let i = 0; i < 30; i++) {
+        if (await call(() => { const f = getCurrentPages().slice(-1)[0].data.routeFly; return !!(f && f.show && f.card && f.card.leg); })) return '';
+        await sleep(150);
+      }
+      return 'no chapter leg (reducedMotion / _flyDone / no layout) — shot shows the chapter gate instead';
+    case 'scrollGame':   // 正文里第一个玩法入口(kind: 'game')滚到视口
+      return call(() => { const p = getCurrentPages().slice(-1)[0]; const g = (p.data.chapterParas || []).find((x) => x.kind === 'game');
+        if (!g) return 'no game entry in this chapter'; p.setData({ chapterGameAnchor: '' }, () => p.setData({ chapterGameAnchor: 'chapter-game-' + g.nodeId })); return ''; });
+    case 'openStopSheet':
+      return call(() => { const p = getCurrentPages().slice(-1)[0]; const n = (p.data.nodes || []).find((x) => !x.done && String(x.chapterId) === String((p.data.chapter || {}).id)) || (p.data.nodes || []).find((x) => !x.done);
+        if (!n) return 'no open stop'; p.openSheet(n); return ''; });
+    case 'startFirstGame':   // 本章第一个没做的站:有正文入口走 startStoryGame(真实路径),否则 startGame(node)
+      return call(() => { const p = getCurrentPages().slice(-1)[0]; const n = (p.data.nodes || []).find((x) => !x.done && String(x.chapterId) === String((p.data.chapter || {}).id));
+        if (!n) return 'no open stop in this chapter';
+        const entry = (p.data.chapterParas || []).find((x) => x.kind === 'game' && String(x.nodeId) === String(n.nodeId));
+        if (entry) p.startStoryGame({ currentTarget: { dataset: { nodeid: n.nodeId } } }); else p.startGame(n); return entry ? '' : 'no story entry; startGame(node)'; });
+    case 'startHintGame':   // 第一个带提示(hint1/hint2)的站开玩法
+      return call(() => { const p = getCurrentPages().slice(-1)[0]; const n = (p.data.nodes || []).find((x) => !x.done && (x.hint1 || x.hint2));
+        if (!n) return 'no stop with hint1/hint2 in fixture'; p.startGame(n); return ''; });
+    case 'completeOne':   // 预览里把本章第一个没做的站记完成(_completePreviewNode → issueThemeCollectible 城印飞进背包)
+      return call(() => { getCurrentPages().slice(-1)[0].advancePreview(); return ''; });
+    case 'openDoneSheet':
+      return call(() => { const p = getCurrentPages().slice(-1)[0]; const n = (p.data.nodes || []).find((x) => x.done); if (!n) return 'no done stop'; p.openSheet(n); return ''; });
+    case 'castFixture': {   // 预览里 _applyCast 直接返回:用主题自己的向导角色喂一份规范化 cast(cast-config.js normalizeCast 的输入形状)
+      const { normalizeCast } = require('../utils/cast-config.js');
+      const guide = await call(() => { const p = getCurrentPages().slice(-1)[0]; return ((p._look && p._look.story) || {}).guide || ''; });
+      const cfg = normalizeCast({ enabled: true, cast: [{ id: 'guide', name: guide || '向导', identity: '这条线上的向导', color: '#8E8E93', clues: [] }] });   // ds-ok 白名单色
+      return mp.evaluate((c) => { const p = getCurrentPages().slice(-1)[0]; p._castSet(JSON.parse(JSON.stringify(c))); return ''; }, cfg);
+    }
+    case 'rewardsFixture':   // 各站奖励:预览不读 /api/play/journey/backpack,按站点摆出与原型 rewards() 同义的行(全部「完成后可领」)
+      return call(() => { const p = getCurrentPages().slice(-1)[0];
+        const rows = (p.data.nodes || []).map((n) => ({ nodeId: n.nodeId, name: n.name, reward: '城印', state: n.done ? '已领' : '完成后可领' }));
+        p.setData({ sessionToolsOpen: false, journeyRewards: { show: true, loading: false, error: '', rows } }); return ''; });
+    case 'recordFixture':   // 我的游玩记录:预览里 openThemeHistory 直接返回;打开同一个组件,空历史
+      return call(() => { const p = getCurrentPages().slice(-1)[0]; p.setData({ themeHistoryOpen: true, themeHistoryRows: [], themeHistoryMore: false, themeRecordsBusy: false, themeRecordsError: '' }); return 'empty history (preview has no past runs)'; });
+    case 'charFixture': {   // 我的角色:预览里 _overlayLive 为假;用原型 ST() 的初值(生命 5/5 · 体力 10/10 · 幸运 3/5)经真实 charView 出视图
+      const { charView } = require('../pages/play/utils/play-hud-overlays.js');
+      const attrs = [{ label: '生命值', value: 5, max: 5, percent: 100 }, { label: '体力', value: 10, max: 10, percent: 100 }, { label: '幸运值', value: 3, max: 5, percent: 60 }];
+      const name = await call(() => getCurrentPages().slice(-1)[0].data.topicName || '');
+      return mp.evaluate((v) => { const p = getCurrentPages().slice(-1)[0]; p.setData({ sessionToolsOpen: false, charOv: { show: true, state: 'ok', view: JSON.parse(JSON.stringify(v)) } }); return ''; }, charView({ attributes: attrs }, name));
+    }
+    case 'toast':   // 页面自己的轻提示(cy-toast,diegetic)
+      return call(() => { getCurrentPages().slice(-1)[0].diegetic('完成：选项问答'); return ''; });
     default:
       throw new Error('unknown step ' + step);
   }
@@ -485,6 +634,8 @@ async function shootStates(mp, OUT, env, manifest) {
       manifest.push({ name, theme, state, notes });
       console.log('shot', name, notes.length ? '(' + notes.join('; ') + ')' : '');
     }
+    // STATES=proto / all:原型有、小程序没有的状态也进 manifest(不拍,记原型画的是什么),_pixdiff_batch 那边是「缺图」
+    if (/^(proto|all)$/.test(String(env.STATES || '').trim())) Object.keys(MISSING).forEach((st) => manifest.push({ name: shotName(theme, st), theme, state: st, missing: true, notes: ['MISSING in mini-program: ' + MISSING[st]] }));
   }
 }
 

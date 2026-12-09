@@ -126,7 +126,7 @@ Component({
       this._coinPending = '';
       if (f) this._settle(f, true);
     },
-    /** 画布(#coinCanvas)在台面显示后才量得到;已有结果就摆好那一面,没有就慢慢自转 */
+    /** 画布(#coinCanvas)在台面显示后才量得到;已有结果就摆好那一面,没有就正面朝人静止 */
     _mountCoin() {
       if (!this._coinMounted || this._coin || !this.data.show || this._hidden) return;
       const version = this._coinVersion = (this._coinVersion || 0) + 1;
@@ -146,7 +146,7 @@ Component({
             this._coin.setPalette(item);
             const f = normalizeFace(this.data.face);
             if (f) this._coin.rest(f);
-            else this._coin.idle(this.data.reducedMotion);
+            else this._coin.idle();
           } catch (error) { this.onCoinCanvasError(); }
         });
       });
@@ -166,7 +166,7 @@ Component({
       this._result = '';
       const d = this.data;
       const lab = d.headsLabel + ' · ' + d.headsAction + '\n' + d.tailsLabel + ' · ' + d.tailsAction;
-      if (this._coin) this._coin.idle(this.data.reducedMotion);
+      if (this._coin) this._coin.idle();
       this._stopResult();
       gkResult.reset(this);
       if (!d.shown && d.big === '正面还是反面？' && d.lab === lab && !d.flipping) return;

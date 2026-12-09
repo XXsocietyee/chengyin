@@ -13,7 +13,7 @@
 .gk-look--paper { --gk-t-font: "Kaiti SC", "STKaiti", "Songti SC", "Noto Serif SC", serif; --gk-pl-r: 12rpx; --gk-pl-bg: rgba(var(--gk-ink-rgb), .05); --gk-pl-sh: inset 0 0 0 1rpx rgba(var(--gk-ink-rgb), .25); } /* ds-ok 原型 games.css:813 纸本的玩法题目和故事流里的选项是楷体(同章名、正文),其余外观不设 = 跟随界面字体;--gk-pl-*:games.css:551 纸本的播放器是 6px 圆角、墨色 5% 底加一圈细线 */
 .gk-look--survival { --gk-r: 19rpx; --gk-tr: 12rpx; --gk-i-r: 50%; --gk-btn-r: 48rpx; } /* ds-ok 原型 --gk-r / --gk-tr;末世的选项圆圈仍是圆的(gameskin.css:160 只改成 16px、3px 环)、按钮仍是 25px 胶囊再切一个角(:159);故事流给内嵌的 --gk-i-r:0 / --gk-btn-r:0 在卡里改回来(games-r4 实拍:方框 + 直角按钮) */
 .gk-look--cyber { --gk-r: 27rpx; --gk-tr: 19rpx; } /* ds-ok 原型 --gk-r / --gk-tr */
-.gk-look--stardust { --gk-r: 50rpx; --gk-tr: 31rpx; } /* ds-ok 原型 --gk-r / --gk-tr */
+.gk-look--stardust { --gk-r: 50rpx; --gk-tr: 31rpx; --gk-base: var(--lk-bg, #0A0A0A); } /* ds-ok 原型 --gk-r / --gk-tr */
 .gk-look--cyber.gk-pal--blue { --gk-card: #152641; --gk-tile: #1C3153; --gk-ink: #EEF2F6; --gk-ink-rgb: 238,242,246; --gk-mute: #C9D0D8; --gk-hi: #9FD0FF; --gk-on: #0B0B0F; --gk-yes: #1D5948; --gk-no: #522E3F; } /* ds-ok 原型 gameskin.css cyber·blue */
 .gk-look--cyber, .gk-look--cyber.gk-pal--default { --gk-card: #0D1C36; --gk-tile: #15294A; --gk-ink: #ECEBE4; --gk-ink-rgb: 236,235,228; --gk-mute: #BEBEBF; --gk-hi: #F3E600; --gk-on: #0B0B0F; --gk-yes: #185240; --gk-no: #4C2737; } /* ds-ok 原型 gameskin.css cyber·default */
 .gk-look--cyber.gk-pal--red { --gk-card: #1B274C; --gk-tile: #21325C; --gk-ink: #FFF1EC; --gk-ink-rgb: 255,241,236; --gk-mute: #E4D2D8; --gk-hi: #FF9E7A; --gk-on: #0B0B0F; --gk-yes: #215A50; --gk-no: #562F47; } /* ds-ok 原型 gameskin.css cyber·red */
