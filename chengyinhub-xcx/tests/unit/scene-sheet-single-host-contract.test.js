@@ -119,7 +119,8 @@ test('页内工具并入底部运行栈，真正的 scene-sheet 仍不得保留�
   assert.match(playJs, /sessionToolsOpen:\s*false/)
   // 2026-09-22 工具从底栏抽屉转移到故事流右上角:容器换了,但这条测的意图没变 ——
   // 它必须是页内自己的一层,不能被做成独立的 scene-sheet(下面那条 doesNotMatch 才是关键)。
-  assert.match(playWxml, /class="tools[^>]*sessionToolsOpen/)
+  // xfer-20261207 POP:业主「与 HTML 一模一样」—— 角菜单换成原型 openTools 底部卡 <tools-sheet>,行原样插在卡里,锚点跟着换
+  assert.match(playWxml, /<tools-sheet wx:if="\{\{sessionToolsOpen\}\}"/)
   assert.doesNotMatch(playWxml, /sceneCurrent\.id === 'play-session-tools'/)
   const roamJs = read('pages/roam/index.js')
   // locationPicker 的 data 位可以留(存别的字段),但不能再有人写它的 show

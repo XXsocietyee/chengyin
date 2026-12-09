@@ -36,8 +36,11 @@ function kindForLook(look) {
   const style = look && !look.legacy ? look.style : '';
   // 2026-11-22 owner「地图颜色和主题相近就行」:深色卡纸的纸本主题页面是深底,配黑底图
   if (style === 'PAPER' && String((look.params && look.params.paper) || '').toUpperCase() === 'CARD') return 'black';
-  if (style === 'PAPER') return 'paper';
+  // xfer-20261207(原型 flatmap.js:浅底配色配浅地图):星尘 / 末世的白(雾)是浅底 → white;纸本乌金笺是黑纸 → black
+  const pal = look && !look.legacy ? String(look.palette || '').toUpperCase() : '';
+  if (style === 'PAPER') return pal === 'DEFAULT' ? 'black' : 'paper';
   if (style === 'CYBER') return '2077';
+  if (pal === 'WHITE') return 'white';
   return 'black';
 }
 
@@ -80,7 +83,7 @@ function kindForLookJson(raw) {
     try { look = raw.trim() ? JSON.parse(raw) : null; } catch (e) { look = null; }
   }
   if (!look || typeof look !== 'object') return 'black';
-  return kindForLook({ style: String(look.style || '').toUpperCase(), map: look.map, params: look.params });
+  return kindForLook({ style: String(look.style || '').toUpperCase(), map: look.map, params: look.params, palette: look.palette });   // audit AU-X8:配色也要带上(纸本乌金笺→black,白→white,同游玩页)
 }
 
 /** 主题 look_json → 主题配色(DEFAULT / BLUE / RED / YELLOW / WHITE);没设、读不懂 = ''。 */

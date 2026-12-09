@@ -27,11 +27,11 @@
   font-size: var(--cy-type-sheet-title);
   font-weight: 700;
   color: var(--ink);
-  transition: opacity var(--cy-motion-fast) ease, transform var(--cy-motion-fast) ease;
+  transition: opacity var(--cy-motion-fast) ease, transform var(--liq-out, var(--cy-motion-fast) ease);
 }
 /* 用掉的字置灰:留在原位(位置不跳),淡到看得出「没了」 */
 .lp__key.is-used { opacity: .28; background: var(--soft); }
-.lp__press { opacity: .7; }
+.lp__press { transform: scale(.93, .9); transition: opacity var(--cy-motion-fast) ease, transform var(--liq-in, .14s ease); } /* 原型按压:挤扁再弹回(spring.js),不变淡 */
 /* 清空:次要动作,描边胶囊,不抢底部「提交」 */
 .lp__clear {
   min-width: 176rpx;                       /* ds-ok 两字按钮 + 左右留白 */

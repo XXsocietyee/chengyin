@@ -192,6 +192,7 @@ function buildSteps(seg) {
 function buildDailySign(seg, now) {
   const cn = chinaParts(now || new Date()) || {};  // L02-077
   return {
+    title: seg.title || '',                 // 内嵌卡题目(原型 KIT.dailySign 的 .gk__t);没给就不出
     dateLabel: pad2(cn.month) + ' / ' + pad2(cn.day),
     address: seg.address || '',
     lines: seg.lines || [],
@@ -339,6 +340,9 @@ function buildPhotoCheck(seg, receipt, placeName) {
     // C1:服务端 photoVerified / rewardCeiling 原样搬,缺失即 false / 空串(不说已核验、不承诺)
     photoVerified: seg.photoVerified === true,
     rewardCeiling: sensorContract.kitFields(seg).rewardCeiling,
+    // 2026-12-07:AI 参考分只搬服务端真给的(score > 0);缺失恒为 null,组件据此不出分
+    aiScore: seg.aiScore && Number(seg.aiScore.score) > 0
+      ? { score: Number(seg.aiScore.score), comment: String(seg.aiScore.comment || ''), note: String(seg.aiScore.note || '') } : null,
     /* 取景轮廓(S1):这两个键**恒产出** —— 分发器绑了 kit.frameUrl，playkit-view-contract
        那条「绑了必须有人产出」的门禁不容忍条件产出；没配时给空串，组件据此走原来的 chooseMedia。
        ⚠️ 「商家没配 = 玩家行为逐字相同」钉在组件的取景分支入口上，不是钉在键的存在与否上。 */
@@ -623,6 +627,9 @@ function pickPlayKit(view, now) {
         imageAlt: typeof seg.imageAlt === 'string' ? seg.imageAlt.trim() : '',   // CG-ALL-13:服务端给了才有
         referenceUrl: referenceUrlOf(seg, view),   // CG-10-D-3:题物看不清时的资料图,配了才有(支持 remoteFallbackImage 兜底)
         audioUrl: seg.audioUrl || '',
+        // 2026-12-07 听歌识曲波形:进度 / 时长由页面音频 onTimeUpdate 写回(_togglePlayKitAudio),初值 0
+        position: 0,
+        duration: 0,
         // 选项文案要给,**哪个是对的不给** —— 判定回来之后才知道
         /* UG-02:选项图只在服务端给了可显示地址时出现;没给或是 media-asset 引用就只显示文字 */
         options: questo.qaOptions(seg.options),

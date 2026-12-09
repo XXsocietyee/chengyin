@@ -11,7 +11,8 @@ const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8')
 
 test('L02-117:背包列表行里的每个 cy-illus 都传 loop=false', () => {
   const tags = read('pages/play/theme-backpack.wxml').match(/<cy-illus\b[^>]*>/g) || []
-  assert.equal(tags.length, 3, '待领取 / 随身物品格 / 线索三处')
+  // 2026-12-07 cloud-bag:业主「和 HTML 一样」—— 原型背包的待领取 / 格子 / 线索卡都没有插图,三处 cy-illus 撤掉;规则仍对今后加回来的生效
+  assert.equal(tags.length, 0, '原型背包没有插图')
   for (const tag of tags) assert.match(tag, /loop="\{\{false\}\}"/, tag)
 })
 

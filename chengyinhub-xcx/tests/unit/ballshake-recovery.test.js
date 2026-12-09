@@ -9,6 +9,11 @@ const STAGE = 'pages/playkit/components/play-stage/index';
 
 // Load both production components. The view host preserves keyed child instances,
 // so a stopped old stage can still deliver its captured callbacks in negative controls.
+const GK_RESULT = {
+  ok(c, t) { c.setData({ gres: { ok: true, t: String(t || ''), fade: false } }); },
+  bad(c, t) { c.setData({ gres: { ok: false, t: String(t || ''), fade: false } }); },
+  reset(c) { if (c.data.gres) c.setData({ gres: null }); }, clearTimers() {},
+};
 function host(options = {}) {
   let now = 1000, serial = 0, stage;
   const tasks = new Map(), history = [], listeners = new Set(), removed = [], starts = [], events = [], toasts = [];
@@ -27,7 +32,7 @@ function host(options = {}) {
   function load(file) {
     let def;
     vm.runInNewContext(fs.readFileSync(path.join(ROOT, file + '.js'), 'utf8'), {
-      Component: x => { def = x; }, require: name => name.endsWith('/sensor-contract.js') ? require('../../pages/play/utils/sensor-contract.js') : name.endsWith('/play-shake.js') ? require('../../pages/playkit/utils/play-shake.js') /* L02-031:共用传感器 */ : name.endsWith('/toast.js') ? title => toasts.push({title}) : ({ haptic() {} }), wx,
+      Component: x => { def = x; }, require: name => name.endsWith('/sensor-contract.js') ? require('../../pages/play/utils/sensor-contract.js') : name.endsWith('/play-shake.js') ? require('../../pages/playkit/utils/play-shake.js') /* L02-031:共用传感器 */ : name.endsWith('/toast.js') ? title => toasts.push({title}) : name.endsWith('/gk-result.js') ? GK_RESULT /* 2026-12-08 kitsB: 原型 KIT.shake 撞够了走结果行(utils/gk-result.js);替身不带定时器,只记 gres */ : ({ haptic() {}, ok() {}, bad() {} }), wx,
       Date: { now: () => now }, Math, Number,
       setTimeout: (fn, ms) => timer(fn, ms, false), clearTimeout: id => tasks.delete(id),
       setInterval: (fn, ms) => timer(fn, ms, true), clearInterval: id => tasks.delete(id),
@@ -313,4 +318,21 @@ test('ballshake submits the attemptId issued after this run started, never the s
   const legacy = stale.events.find(e=>e.name==='submit').detail;
   assert.deepEqual(Object.keys(legacy).sort(),['hits']);
   assert.deepEqual(plain(serverPayload('ballshake','submit',legacy)),{hits:1});
+});
+
+// 2026-12-08 kitsB: 原型 KIT.shake —— 本机撞够了是 api.ok('撞够了 N 次') 的结果行(绿勾 + 一句 + 继续),不弹整屏判定,限时也一并收掉
+test('local goal reached shows the prototype result row, stops the stage deadline, and 继续 closes', () => {
+  const wxml0 = fs.readFileSync(path.join(ROOT, BALL + '.wxml'), 'utf8');
+  const h = host({ props: { goal: 1 } }); h.run(); h.sample({ x: 0, y: 0 });
+  h.ball._x = 0; h.ball._step();
+  assert.equal(h.stage.data.verdict, 'win', '台面照常记判定(self-result 只是不盖判定屏)');
+  assert.equal(h.ball.data.gres.ok, true); assert.equal(h.ball.data.gres.t, '撞够了 1 次');
+  assert.deepEqual(writes(h).map(e => e.name), ['verdict', 'submit']);
+  h.tick(20000); assert.equal(h.stage.data.verdict, 'win', '撞够之后限时到点不再判负');
+  assert.match(wxml0, /self-result="{{gres\.ok === true}}"/);
+  const wxml = wxml0;
+  assert.match(wxml, /<cy-gk-mark[^>]*ok="{{gres\.ok}}"[^>]*size="big"/);
+  assert.match(wxml, /wx:if="{{gres\.ok}}" catchtap="onContinue"[\s\S]*?>继续</);
+  h.ball.onContinue();
+  assert.equal(h.ball.data.gres, null); assert.equal(h.events.filter(e => e.name === 'close').length, 1);
 });

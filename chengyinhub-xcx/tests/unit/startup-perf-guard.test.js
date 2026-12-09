@@ -125,7 +125,9 @@ test('预下载:首页拉主题详情分包、主题详情拉报名所在分包,
   // L10-004:我的页的资料组件在会员分包里。进这一页要先预下载 subpackageMember,不能只预下载 subpackageA。
   assert.equal(rule['pages/member/index/index'].packages[0], 'subpackageMember');
   assert.ok(rule['pages/member/index/index'].packages.includes('subpackageA'));
-  assert.deepEqual(rule['pages/topic/index/index'], { network: 'wifi', packages: ['subpackageMember', 'subpackagePlaykit'] }); // 2026-11-21 play 分包拆分:玩法组件分包一并预下载
+  // 2026-12-08 kitsB(lead 要求把 PR #124 修绿):玩法分包对齐原型后 member + playkit 合计过了微信预下载 2MB 上限(2072KB),主题详情页不再预下载 playkit —— 进游玩页时那一页自己会预下载它(network: all),这一页的下一步是报名(member)
+  assert.deepEqual(rule['pages/topic/index/index'], { network: 'wifi', packages: ['subpackageMember'] });
+  assert.ok(rule['pages/play/index'].packages.includes('subpackagePlaykit'));
   const names = new Set(app.subPackages.map((s) => s.name || s.root));
   for (const [page, r] of Object.entries(rule)) for (const pkg of r.packages) assert.ok(names.has(pkg), page + ' → ' + pkg);
   // 首页真实会去的分包(主题详情 / 报名)

@@ -231,7 +231,13 @@ test('选章面板:锁定的章打开该章锁卡', () => {
   const js = read('pages/play/index.js');
   assert.match(js, /if \(card && this\.data\.storyGate && card\.chapterLocked\) \{ this\._openChapterLockedCard\(card\); return true; \}/);
   const wxml = read('pages/play/index.wxml');
-  assert.match(wxml, /<text class="chpick__sub" wx:if="\{\{chapterPick\.states\[index\] === 'visit'\}\}">\{\{storyExpired \? feText\.expired : '到访后解锁'\}\}<\/text>/);
+  // proto/pop-1208:选章改成原型 pop--list,「到访后解锁 / 过期文案」由 chapterPickActs 写在按钮行尾
+  assert.match(wxml, /<proto-pop id="chpick"[^>]*acts="\{\{chapterPick\.acts\}\}"/);
+  const { chapterPickActs } = require('../../pages/play/utils/play-stage-pops.js');
+  assert.equal(chapterPickActs([{ meta: '', title: '甲' }], ['visit'], 0, '')[0].note, '到访后解锁');
+  assert.equal(chapterPickActs([{ meta: '', title: '甲' }], ['visit'], 0, '已过期')[0].note, '已过期');
+  assert.equal(chapterPickActs([{ meta: '', title: '甲' }], ['visit'], 0, '')[0].disabled, false, '到访锁的章仍可点开锁卡');
+  assert.match(pops, /this\.data\.storyExpired \? \(this\.data\.feText \|\| \{\}\)\.expired : ''/);
 });
 
 test('锁卡不渲染正文;锁定的章打不开;碎片卡标题按到访数', () => {

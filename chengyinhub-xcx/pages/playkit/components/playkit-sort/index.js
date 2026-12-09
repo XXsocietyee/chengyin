@@ -9,7 +9,7 @@
 // 整体通过才逐行变绿(那意味着每一位都对)。
 
 const reducedMotionBehavior = require('../../../../behaviors/reduced-motion.js');
-const motion = require('../../../../utils/motion.js');
+const gkResult = require('../../utils/gk-result.js');
 const { startCooldown, clearCooldown } = require('../../utils/mistake-cooldown.js');
 
 /** items → 本地行。就三个字段 —— 对错由 wxml 按 verdict 上色,别把答案状态混进来。 */
@@ -34,6 +34,8 @@ function moveRow(list, from, to) {
 /** 通过时交上去的那份顺序,按题面签名记在模块里:倒计时等后续玩法会把本组件整个卸载再挂回来,
  *  实例字段跟着丢,回来就又画成出题时的乱序却标着「排好了」(实走 A14)。 */
 const passedOrders = {};
+/** 原型 gameApi.ok:判对 750ms 后内嵌卡收起(games.js setTimeout(…, 750)) */
+const WON_MS = 750;
 
 /** 有东西可排才能提交:空列表 = 配置还没来,按钮亮着也没东西可交。 */
 function canSubmit(rows) {
@@ -58,13 +60,12 @@ Component({
   data: {
     // ⚠️ 派生行换键名(rows),别写回被监听的 items —— 那会自触发死循环(见 playkit-observer-selfloop)
     rows: [],
-    dragging: -1,
-    dragOffset: 0,      // 正在拖那一行相对它当前格子的偏移(px),跟手
-    picked: -1,         // 点选对调:先点的那一行
     verdict: '',        // '' 未判 / 'ok' 通过 / 'no' 判错
     submitting: false,
     cooldownLeft: 0,
     cooldownPct: 0,
+    fbFade: false,      // 判错那句 2.2s 后淡掉(原型 api.bad)
+    won: false,         // 内嵌判对后收起(原型 gk-won):只留眉标、「排序全对」和结果块
   },
   observers: {
     failureSeq: function (value) {
@@ -72,7 +73,7 @@ Component({
       this.setData({ submitting: false });
     },
     'show, items': function (show, items) {
-      if (!show) { this._configSignature = ''; if (this.data.submitting) this.setData({ submitting: false }); return; }
+      if (!show) { this._configSignature = ''; this._clearWon(); if (this.data.submitting || this.data.won) this.setData({ submitting: false, won: false }); return; }
       // 服务端回流会把同值的题面数组再赋一遍:题面没变就不重置台面(与停表 / typein 的签名同口径)
       const signature = JSON.stringify(items);
       if (signature === this._configSignature) return;
@@ -81,7 +82,9 @@ Component({
       const serverOrder = (this.data.lastOrder || []).length ? this.data.lastOrder : null;
       const kept = this.data.passed && (serverOrder || passedOrders[signature]);
       const rows = kept ? kept.map((id) => paint(items).find((r) => r.id === id)).filter(Boolean) : paint(items);
-      this.setData({ rows, dragging: -1, dragOffset: 0, picked: -1, verdict: kept ? 'ok' : '', submitting: false });
+      this._clearWon();
+      // 一打开就是排对过的旧视图:直接是收起的样子,不等 750ms
+      this.setData({ rows, verdict: kept ? 'ok' : '', submitting: false, won: !!kept });
       const stage = this.selectComponent('#cy-play-stage');
       if (stage) stage.begin();
     },
@@ -90,87 +93,52 @@ Component({
       if (!(attempts > 0)) return;
       const verdict = passed ? 'ok' : 'no';
       if (passed && this._configSignature && this._submittedOrder) passedOrders[this._configSignature] = this._submittedOrder;
-      if (verdict !== this.data.verdict || this.data.submitting) this.setData({ verdict, submitting: false });
+      const fresh = verdict !== this.data.verdict || this.data.submitting;
+      if (fresh || this.data.fbFade) this.setData({ verdict, submitting: false, fbFade: false });
+      clearTimeout(this._fadeT);
+      // 原型 api.bad:那句话 2.2s 后淡掉;次数用完那句要留着
+      if (!passed && !this.data.finished) this._fadeT = setTimeout(() => { if (this.data.verdict === 'no') this.setData({ fbFade: true }); }, 2200);
       // 判错整列抖一下(原型 .phone.shake);不逐行标红 —— 服务端只给整体对错
       if (!passed) {
-        const stage = this.selectComponent('#cy-play-stage');
-        if (stage && stage.nudge) stage.nudge();
+        gkResult.judge(this, true);
         if (!this.data.finished) startCooldown(this, this.data.mistakeCooldownSec);
       } else {
         clearCooldown(this);
         if (this.data.cooldownLeft) this.setData({ cooldownLeft: 0, cooldownPct: 0 });
+        // 判对:台面画一次彩色点阵波 + 彩虹圈(原型 api.ok → ditherWave);重进已通过的旧视图不再画
+        if (fresh && this._submittedOrder) { gkResult.judge(this, false); }
+        this._armWon(fresh && !!this._submittedOrder && !this.data.reducedMotion);
       }
     },
   },
-  lifetimes: { detached() { clearCooldown(this); } },
+  lifetimes: { detached() { clearCooldown(this); clearTimeout(this._fadeT); this._clearWon(); } },
   methods: {
     _moveRow: moveRow,
+    _clearWon() { if (this._wonT) { clearTimeout(this._wonT); this._wonT = null; } },
+    /** 判对后收起:刚交完的这一次等 750ms(原型),重进旧视图 / 减少动态直接收 */
+    _armWon(wait) {
+      if (this.data.won || this._wonT) return;
+      if (!wait) { this.setData({ won: true }); return; }
+      this._wonT = setTimeout(() => { this._wonT = null; if (this.data.verdict === 'ok') this.setData({ won: true }); }, WON_MS);
+    },
 
-    /** 拖拽:按下时量一次行高(含行间距),移动时那一行跟手;越过半行就和邻居换位,
-     *  换完把偏移扣掉一行,手指下面始终是同一行。 */
-    onDragStart(e) {
-      if (this.data.verdict === 'ok') return;   // 过了就别再动;判错还要重排再交
-      const i = Number(e.currentTarget.dataset.i);
-      this._dragFrom = i;
-      this._dragAt = i;
-      this._dragY = (e.touches && e.touches[0]) ? e.touches[0].clientY : 0;
-      this._moved = false;
-      wx.createSelectorQuery().in(this).select('.so__list').boundingClientRect((rect) => {
-        const n = this.data.rows.length;
-        this._rowH = (rect && rect.height > 0 && n > 0) ? rect.height / n : 0;
-      }).exec();
-    },
-    onDragMove(e) {
-      if (this._dragFrom == null || !(this._rowH > 0)) return;
-      const y = (e.touches && e.touches[0]) ? e.touches[0].clientY : this._dragY;
-      const dy = y - this._dragY;
-      if (!this._moved) {
-        if (Math.abs(dy) < 8) return;
-        this._moved = true;
-        motion.haptic({ reducedMotion: this.data.reducedMotion, type: 'light' });
-      }
-      const n = this.data.rows.length;
-      const target = Math.max(0, Math.min(n - 1, this._dragFrom + Math.round(dy / this._rowH)));
-      const dragOffset = Math.round(dy - (target - this._dragFrom) * this._rowH);
-      if (target === this._dragAt) {
-        // L02-180: 同一行里手指没挪满 1px 就不发;dragging / picked 只在变了时带上
-        const d = this.data;
-        if (d.dragging === target && d.dragOffset === dragOffset && d.picked === -1) return;
-        if (d.dragging === target && d.picked === -1) { this.setData({ dragOffset }); return; }
-        this.setData({ dragging: target, dragOffset, picked: -1 });
-        return;
-      }
-      const rows = moveRow(this.data.rows, this._dragAt, target);
-      this._dragAt = target;
-      motion.haptic({ reducedMotion: this.data.reducedMotion, type: 'light' });
-      this.setData({ rows, dragging: target, dragOffset, picked: -1, verdict: '' });
-    },
-    onDragEnd() {
-      const moved = this._moved;
-      this._dragFrom = null;
-      this._rowH = 0;
-      if (moved) this._releasedAt = Date.now();   // 紧跟着的那次 tap 不算点选
-      if (this.data.dragging >= 0 || this.data.dragOffset) this.setData({ dragging: -1, dragOffset: 0 });
-    },
-    /** 点选对调:先点一行(描边),再点另一行两行对调;点同一行取消 */
-    onTapRow(e) {
-      if (this.data.verdict === 'ok') return;
-      if (this._releasedAt && Date.now() - this._releasedAt < 400) return;
-      const i = Number(e.currentTarget.dataset.i);
-      const p = this.data.picked;
-      if (p < 0) { motion.haptic({ reducedMotion: this.data.reducedMotion, type: 'light' }); this.setData({ picked: i }); return; }
-      if (p === i) { this.setData({ picked: -1 }); return; }
-      const rows = this.data.rows.slice();
-      const t = rows[p]; rows[p] = rows[i]; rows[i] = t;
-      motion.haptic({ reducedMotion: this.data.reducedMotion, type: 'medium' });
-      this.setData({ rows, picked: -1, verdict: '' });
+    /** 2026-12-07 原型 → 正式(业主规则「按钮,不要滑动」,原型胜出):每行右侧 ↑ / ↓ 两个按钮,
+     *  点一下和上 / 下一行对调。去掉了按住拖动与「先点一行再点另一行」对调 —— 一个手势都不留。 */
+    onMove(e) {
+      if (this.data.verdict === 'ok' || this.data.finished) return;   // 过了就别再动;判错还要重排再交
+      const ds = (e && e.currentTarget && e.currentTarget.dataset) || {};
+      const i = Number(ds.i);
+      const to = i + (ds.d === 'up' ? -1 : 1);
+      const rows = moveRow(this.data.rows, i, to);
+      if (rows === this.data.rows) return;
+      clearTimeout(this._fadeT);
+      this.setData({ rows, verdict: '', fbFade: false });
     },
 
     onSubmit() {
       // 已通过 / 已结束 / 在途提交均不再交:防止连点烧次数或撞「已结束」
       if (!canSubmit(this.data.rows) || this.data.verdict === 'ok' || this.data.passed || this.data.finished || this.data.submitting || this.data.cooldownLeft > 0) return;
       this.setData({ submitting: true });
-      motion.haptic({ reducedMotion: this.data.reducedMotion, type: 'medium' });
       // ★ 只报顺序,不报对错 —— 对错在服务端
       this._submittedOrder = this.data.rows.map((r) => r.id);
       this.triggerEvent('submit', { order: this._submittedOrder });

@@ -10,7 +10,7 @@
 //   提交仍是 SUBMIT_HANGMAN {slots};错答后已填的字保留(F02),不清空。
 
 const reducedMotionBehavior = require('../../../../behaviors/reduced-motion.js');
-const motion = require('../../../../utils/motion.js');
+const gkResult = require('../../utils/gk-result.js');
 const { codePoints, hangmanPayload } = require('../../utils/playkit-questo.js');
 const { stripLeadingHandMark } = require('../../utils/hand-mark.js');
 const letterPool = require('../../utils/letter-pool.js');
@@ -91,11 +91,22 @@ Component({
     failureSeq: { type: Number, value: 0 },
     mistakeCooldownSec: { type: Number, value: 0 },
   },
-  data: { groups: [], active: -1, pop: -1, typedText: '', focused: false, cursor: 0, blankCount: 0, overLimit: false, submitting: false, verdict: '', canSubmit: false,
+  data: { won: false, groups: [], active: -1, pop: -1, typedText: '', focused: false, cursor: 0, blankCount: 0, overLimit: false, submitting: false, verdict: '', canSubmit: false,
     poolOn: false, poolRows: [], canClear: false, howtoOpen: false, passShown: '', wrongShown: '',
     DEFAULT_HOWTO: '一格填一个字或字母；拼音不写声调，ü 用 V 代替。',
-    cooldownLeft: 0, cooldownPct: 0 },
+    cooldownLeft: 0, cooldownPct: 0,
+    errFade: false, errGone: false },   // 判错那一块(原型 .gres.bad):2.2s 开始淡、2.7s 收掉
   observers: {
+    /* 原型 gameApi.bad:setTimeout(fade, 2200) / setTimeout(remove, 2700)。每判一次错重新计时;换了状态(改字 / 答对)立刻收。 */
+    /* 冷却走完时字已放满(冷却中填满的)→ 这时再自动交 */
+    cooldownLeft(value) { if (!value) this._autoCheck(); },
+    verdict(value) {
+      clearTimeout(this._errT1); clearTimeout(this._errT2);
+      if (this.data.errFade || this.data.errGone) this.setData({ errFade: false, errGone: false });
+      if (value !== 'no') return;
+      this._errT1 = setTimeout(() => this.setData({ errFade: true }), 2200);
+      this._errT2 = setTimeout(() => this.setData({ errGone: true }), 2700);
+    },
     feedback(value) {
       const passShown = stripLeadingHandMark(value);
       if (passShown !== this.data.passShown) this.setData({ passShown });
@@ -114,6 +125,16 @@ Component({
       }
       const canSubmit = !this.data.overLimit && !!hangmanPayload(this.data.slots, this._typed, '');
       this.setData({ submitting: false, canSubmit });
+    },
+    /* 2026-12-07 原型 gk-won:判对 750ms 后收起,只留答案一行 + ✓ + 「补全了：…」;一打开就是已答对的旧视图 = 直接收起 */
+    'solved, show': function (solved, show) {
+      clearTimeout(this._wonT);
+      if (!solved || !show) { if (show && !solved) this._hmSawOpen = true; if (this.data.won) this.setData({ won: false }); return; }
+      if (this.data.won) return;
+      if (!this._hmSawOpen || this.data.reducedMotion) { this.setData({ won: true }); return; }
+      // 原型 gameApi.ok:判对那一下彩色点阵波从卡里扫出去(台面 stage.ring(false) 画);只在这一局亲眼答对时出,重进旧视图不出
+      gkResult.judge(this, false);
+      this._wonT = setTimeout(() => this.setData({ won: true }), 750);
     },
     'show, slots, solved, inputMode, pool': function (show, slots, solved, inputMode, pool) {
       // L02-037
@@ -162,15 +183,14 @@ Component({
       if (solved) {
         clearCooldown(this);
         if (this.data.cooldownLeft) this.setData({ cooldownLeft: 0, cooldownPct: 0 });
-        motion.haptic({ reducedMotion: this.data.reducedMotion, type: 'medium' });
       } else if (wrong) {
-        motion.haptic({ reducedMotion: this.data.reducedMotion, type: 'light' });
+        this._wrongKey = this._sentKey;
         this._nudgeStage();
         startCooldown(this, this.data.mistakeCooldownSec);
       }
     },
   },
-  lifetimes: { detached() { clearCooldown(this); this._clearPop(); } },
+  lifetimes: { detached() { clearCooldown(this); this._clearPop(); clearTimeout(this._wonT); clearTimeout(this._errT1); clearTimeout(this._errT2); } },
   methods: {
     onToggleHowto() { this.setData({ howtoOpen: !this.data.howtoOpen }); },
     onOpenReference() {
@@ -197,9 +217,8 @@ Component({
       if (solved) {
         clearCooldown(this);
         if (this.data.cooldownLeft) this.setData({ cooldownLeft: 0, cooldownPct: 0 });
-        motion.haptic({ reducedMotion: this.data.reducedMotion, type: 'medium' });
       } else if (wrong) {
-        motion.haptic({ reducedMotion: this.data.reducedMotion, type: 'light' });
+        this._wrongKey = this._sentKey;
         this._nudgeStage();
         startCooldown(this, this.data.mistakeCooldownSec);
       }
@@ -236,15 +255,22 @@ Component({
       const res = letterPool.fill(this._pool || letterPool.empty(), this.data.slots, this.data.pool, k, this._poolOpts());
       if (res.slot < 0) return;
       this._pool = res.state;
-      motion.haptic({ reducedMotion: this.data.reducedMotion, type: 'light' });
       this._paintPool('', this.data.active, res.slot);
       this._popPool(res.slot);
+      this._autoCheck();
+    },
+    /** 原型 KIT.hangman:最后一格填上就判,没有「提交」。字母池填满 → 自动交服务端;
+     *  冷却中先不交,冷却走完再交;刚判错的同一组字不再自动重交(要先退回 / 换字)。 */
+    _autoCheck() {
+      if (!this.data.poolOn || this.data.solved || this.data.submitting || this.data.cooldownLeft > 0 || !this.data.canSubmit) return;
+      const payload = letterPool.hangmanPayload(this._pool || letterPool.empty(), this.data.slots);
+      if (!payload || JSON.stringify(payload) === this._wrongKey) return;
+      this.onSubmit();
     },
     /** 清空:放进去的字全部退回候选区。 */
     onClearPool() {
       if (this.data.solved || !this.data.poolOn || !this.data.canClear) return;
       this._pool = letterPool.clear(this._pool || letterPool.empty());
-      motion.haptic({ reducedMotion: this.data.reducedMotion, type: 'light' });
       this._paintPool('', this.data.active, -1);
     },
     /** 点格子:把光标挪到它、唤起系统键盘。预填 / 分隔符不响应;点格子板空白处 = 接着往下填。
@@ -258,14 +284,12 @@ Component({
         const next = letterPool.giveBack(this._pool || letterPool.empty(), i);
         if (next === this._pool) return;
         this._pool = next;
-        motion.haptic({ reducedMotion: this.data.reducedMotion, type: 'light' });
         this._paintPool('', this.data.active, -1);
         return;
       }
       const i = Number(e.currentTarget.dataset.i);
       const filled = codePoints(this.data.typedText).filter((c) => c.trim()).length;
       const n = i >= 0 ? Math.min(Number(e.currentTarget.dataset.n) || 0, filled) : filled;
-      motion.haptic({ reducedMotion: this.data.reducedMotion, type: 'light' });
       this.setData({ active: i >= 0 ? i : cellAt(this.data.slots, filled), cursor: n, focused: true });
     },
     onFocus() {
@@ -309,14 +333,14 @@ Component({
         : hangmanPayload(this.data.slots, this._typed, '');
       if (!payload) return;
       this._pending = true;
+      this._sentKey = JSON.stringify(payload);
       this.setData({ submitting: true, canSubmit: false });
-      motion.haptic({ reducedMotion: this.data.reducedMotion, type: 'medium' });
       this.triggerEvent('submit', payload);
     },
     onClose() { this.triggerEvent('close'); },
     /* 解开后的「继续」:内嵌在故事流里时没有可关的整屏,要把「继续」交给页面去收尾本站(到站打卡);
        整屏时仍是关闭(页面 closePlayKit 在 readyForBase 时同样接着走)。 */
     /** 答错:台面淡红闪一下(和其余玩法同一处 stage.nudge;2026-11-24 业主「答错轻轻闪一下红」) */
-    _nudgeStage() { const stage = typeof this.selectComponent === 'function' ? this.selectComponent('#cy-play-stage') : null; if (stage && stage.nudge) stage.nudge(); },
+    _nudgeStage() { gkResult.judge(this, true); },
   },
 });

@@ -28,6 +28,13 @@ public interface CmsTopicMapper
     /** 主题画面风格（look_json）单独读：不进通用列清单，老库 / 各集成测试自建的 cms_topic 表不受这一列影响。 */
     public String selectLookJsonById(Long id);
 
+    /**
+     * 公开列表的票面读数(小程序票夹):每个主题的 look_json 与章数,一次批量读。
+     * 同 selectLookJsonById:不进通用列清单,老库 / 各集成测试自建的 cms_topic 表不受影响。
+     * 每行 id / lookJson / chapterCount。
+     */
+    public java.util.List<java.util.Map<String, Object>> selectTicketFaceByIds(@Param("ids") java.util.List<Long> ids);
+
     /** 角色(Cast)配置 cast_config 单独读,同 look_json:不进通用列清单。NULL = 功能关闭。 */
     public String selectCastConfigById(Long id);
 

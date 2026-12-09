@@ -1,7 +1,42 @@
-<cy-sheet wx:if="{{!inline}}" show="{{show}}" handle="{{true}}" footer bind:close="onClose">
-  <include src="body.wxml" />
-</cy-sheet>
-<!-- 内嵌档(2026-10-30 所有玩法都内嵌):不能套 cy-sheet —— .chfull__para 带 transform/filter,是 fixed 后代的包含块,半屏会被圈进段落里。 -->
-<view wx:elif="{{show}}" class="pk-embed">
-  <include src="body.wxml" />
-</view>
+<!-- 计步挑战。2026-12-08 kitsB:照 HTML 原型 KIT.steps(games.js)重排 —— 眉标「计步挑战」+ 题目,200px 环(已走步数 / 目标),
+     居中一句「以微信运动的步数为准」;走够了 = 点阵勾 + 「走够了」+「继续」(内嵌 750ms 后收成 眉标 + 「N 步」+ 结果行,原型 .gk-won)。
+     原来那套 Figma 半屏(cy-sheet / 图标步骤行 / 分段环 / 减排与还差两行)撤掉;整屏与内嵌都走 cy-play-stage(内嵌 = 原型 .gk--inline 卡框)。
+     真机没有「自动走」:步数只从微信运动来,所以「刷新步数」留着(次要按钮,发 refresh,授权弹窗挂在页面的手势里)。
+     「继续」不绑事件:点击冒泡到台面 / 故事流,走原来「点一下继续」那条路(台面 done-tap)。 -->
+<wxs module="w">
+/* 两半环的转角:右半先走 0–180°,过半再轮到左半(原型 conic 的替代,见 wxss) */
+module.exports = {
+  r: function (p) { var k = p / 100; return -135 + (k < 0.5 ? k : 0.5) * 360; },
+  l: function (p) { var k = p / 100; return -135 + (k > 0.5 ? k - 0.5 : 0) * 360; }
+};
+</wxs>
+<cy-play-stage id="cy-play-stage" show="{{show}}" back-label="退出" card-type="steps" card-inline="{{inline}}" self-result done-tap="{{reached}}" bind:back="onClose">
+  <view class="sp {{reducedMotion ? 'pk--reduced' : ''}}">
+    <view class="sp__k pe pe--blur">计步挑战</view>
+    <view wx:if="{{won}}" class="sp__won">{{won}}</view>
+    <block wx:else>
+    <view class="sp__t pe pe--blur">{{title || ('走够 ' + goalLabel + ' 步')}}</view>
+
+    <view class="sp__ring pe pe--up" aria-role="text" aria-label="已走 {{stepsLabel}} 步，目标 {{goalLabel}} 步">
+      <view class="sp__trk" aria-hidden="true"></view>
+      <view class="sp__half sp__half--r" aria-hidden="true"><view class="sp__fill" style="transform:rotate({{w.r(percent)}}deg)"></view></view>
+      <view class="sp__half sp__half--l" aria-hidden="true"><view class="sp__fill" style="transform:rotate({{w.l(percent)}}deg)"></view></view>
+      <text class="sp__n">{{stepsLabel}}</text>
+      <text class="sp__u">/ {{goalLabel}} 步</text>
+    </view>
+
+    <view class="sp__s">以微信运动的步数为准</view>
+
+    <view wx:if="{{!reached}}" class="sp__acts">
+      <view class="g-btn sp__sec {{refreshing ? 'g-btn--disabled' : ''}}" bindtap="onRefresh"
+            aria-role="button" aria-label="刷新步数" hover-class="g-btn--press" hover-stay-time="80">{{refreshing ? '同步中…' : '刷新步数'}}</view>
+    </view>
+    </block>
+
+    <view wx:if="{{reached}}" class="sp__res pk-in {{won ? 'sp__res--won' : ''}}" aria-live="polite">
+      <cy-gk-mark class="sp__res-m" ok="{{true}}" size="big" />
+      <view class="sp__res-t">走够了</view>
+      <view class="g-btn" aria-role="button" aria-label="继续" hover-class="g-btn--press" hover-stay-time="80">继续</view>
+    </view>
+  </view>
+</cy-play-stage>

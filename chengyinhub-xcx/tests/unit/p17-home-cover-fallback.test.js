@@ -15,7 +15,8 @@ test('活动卡缺封面回落到中性的城市路线封面', () => {
 
 test('进行中的活动用中文标签,不用红色 LIVE', () => {
   assert.doesNotMatch(wxml, />LIVE</);
-  assert.match(wxml, /class="v3-nearby-live" wx:if="\{\{item\.started\}\}">进行中</);
-  const rule = wxss.slice(wxss.indexOf('.v3-nearby-live {'), wxss.indexOf('}', wxss.indexOf('.v3-nearby-live {')));
+  // 2026-12-08 首页改版:进行中写在图左上日期角标里
+  assert.match(wxml, /class="hx-ev-date">\{\{item\.started \? '进行中' :/);
+  const rule = wxss.slice(wxss.indexOf('.hx-ev-date {'), wxss.indexOf('}', wxss.indexOf('.hx-ev-date {')));
   assert.doesNotMatch(rule, /danger/);
 });

@@ -4,6 +4,7 @@ const FIRST_FRAME_MS = 3000;
 const FRAME_GAP_MS = 500;
 const reducedMotionBehavior = require('../../../../behaviors/reduced-motion.js');
 const motion = require('../../../../utils/motion.js');
+const judgeHaptic = require('../../utils/judge-haptic.js');
 const cyToast = require('../../../../utils/toast.js');
 const { baseline, thresholds, bandOf, peakOf, pcmPeak, denied } = require('../../utils/play-audio-level.js');
 // C1:挑战身份与奖励上限只搬服务端的;阈值说的是相对振幅,不是分贝
@@ -24,8 +25,10 @@ Component({
     skipped: { type: Boolean, value: false },
   },
   data: { left: '15.0', band: 'ok', running: false, preparing: false, stageKeys: [0],
+    level: 0,   // 电平条 0–1(相对红线,满格 = 过线);只用于显示,不参与判定
     // calibration: '' 未校准 / 'calibrating' 正在听环境音 / 'calibrated' 已校准(切走、重开即作废)
-    calibration: '', rewardNote: '', micDenied: false },
+    calibration: '', rewardNote: '', micDenied: false,
+    res: null, won: '' },   // 结果行(原型 .gres)与内嵌判对后的那一句(原型 .gk-won__a)
   observers: {
     rewardCeiling(value) { this.setData({ rewardNote: rewardNote(value) }); },
     'show, seconds': function (show, seconds) {
@@ -48,6 +51,14 @@ Component({
     _thresholds: thresholds,
     _bandOf: bandOf,
     _peakOf: peakOf,
+    /** 电平条读数:峰值相对红线(没校准时相对上限),量化到 1/40 格、100ms 节流;没变就给 null。只给人看,不参与判定 */
+    _level(peak, now) {
+      const top = this._hot > 0 ? this._hot : 0.72;
+      const level = Math.round(Math.min(1, Math.max(0, peak / top)) * 40) / 40;
+      if (level === this.data.level || now - (this._levelAt || 0) < 100) return null;
+      this._levelAt = now;
+      return level;
+    },
     _total() {
       const value = this.data.seconds;
       return typeof value === 'number' && Number.isFinite(value) && value > 0 ? value : 15;
@@ -66,7 +77,32 @@ Component({
       if (this._watchdog) clearTimeout(this._watchdog);
       if (this._skipT) clearTimeout(this._skipT);
       this._timer = null; this._watchdog = null; this._skipT = null;
+      this._clearRes();
     },
+    /* ---- 结果行(2026-12-08 kitsB,原型 games.js gameApi ok / bad)----
+     * 对 = 记号 + 一句 + 「继续」,内嵌 750ms 后收成一条(原型 .gk-won);错 = 记号 + 一句,2.2s 开始淡、2.7s 收掉。
+     * 只是把台面已经记下的判定摆出来(台面 self-result 不再盖判定屏);判定圈走 stage.ring。 */
+    _clearRes() { if (this._resT) clearTimeout(this._resT); this._resT = null; },
+    _result(stage, ok, text, won) {
+      this._clearRes();
+      this.setData({ res: { ok, t: text, fade: false }, won: '' });
+      if (stage && typeof stage.ring === 'function') stage.ring(!ok);
+      if (ok) {   // 量不了布局的宿主(没有选择器)不收,也不挂这一拍
+        if (won && typeof wx !== 'undefined' && typeof wx.createSelectorQuery === 'function') this._resT = setTimeout(() => { this._resT = null; this._collapse(won); }, 750);
+        return;
+      }
+      this._resT = setTimeout(() => {
+        if (this.data.res && !this.data.res.ok) this.setData({ res: { ok: false, t: text, fade: true } });
+        this._resT = setTimeout(() => { this._resT = null; if (this.data.res && !this.data.res.ok) this.setData({ res: null }); }, 500);
+      }, 2200);
+    },
+    /** 内嵌才收:量根节点的 position(内嵌 relative / 整屏 absolute,见 wxss)。量不到就不收。 */
+    _collapse(won) {
+      wx.createSelectorQuery().in(this).select('.qt').fields({ computedStyle: ['position'] }, (box) => {
+        if (box && box.position === 'relative' && this.data.res && this.data.res.ok && !this._detached) this.setData({ won });
+      }).exec();
+    },
+
     _stopMic(attempt) {
       const owner = attempt || this._attempt;
       if (!owner || !owner.rec) return;
@@ -89,7 +125,7 @@ Component({
       if (attempt) { if (stage) stage._stopAll(); this._retiredStage = stage; }
       const key = this.data.stageKeys[0] + (attempt ? 1 : 0);
       this.setData({ running: false, preparing: false, band: 'ok', left: this._total().toFixed(1),
-        calibration: '',
+        calibration: '', level: 0, res: null, won: '',
         stageKeys: [key] }, () => { if (after && this.data.stageKeys[0] === key && !this._detached) after(); });
     },
     /** 第十二轮 k8(k2 第 5 项遗留):麦克风被拒时屏上写出原因(与计步「需要授权微信运动才能计步」同口径),
@@ -192,17 +228,20 @@ Component({
       if (attempt.lastFrame !== null && now - attempt.lastFrame >= FRAME_GAP_MS) { this._micFailure(attempt); return; }
       attempt.lastFrame = now; attempt.serial += 1; this._peak = peak;
       this._watch(attempt, FRAME_GAP_MS);
-      if (attempt.phase !== 'running') return;
+      const level = this._level(peak, now);
+      if (attempt.phase !== 'running') { if (level !== null) this.setData({ level }); return; }
       const previous = attempt.runFrame;
       attempt.runFrame = now;
       const band = bandOf(peak, this._mid, this._hot);
-      if (band === 'hot') { this.setData({ band }); this._finish(false); return; }
+      if (band === 'hot') { this.setData({ band, level: 1 }); this._finish(false); return; }
       // Only consecutive real PCM frames establish a measured interval; timers never add time.
       const dt = previous === null ? 0 : Math.max(0, Math.min(TICK_MS / 1000, (now - previous) / 1000));
       this._held += dt;
       const left = Math.max(0, this._total() - this._held).toFixed(1);
-      // L02-048
-      if (band !== this.data.band || left !== this.data.left) this.setData({ band, left });
+      // L02-048:没变的帧不发 setData;电平条按 100ms 节流并入同一次
+      if (band !== this.data.band || left !== this.data.left || level !== null) {
+        this.setData({ band, left, level: level === null ? this.data.level : level });
+      }
       if (this._held >= this._total()) this._finish(true);
     },
     onSample(e) {
@@ -244,10 +283,11 @@ Component({
       const heldSeconds = Math.round(this._held);
       this._stop(); this._stopMic(attempt);
       this.setData({ running: false, preparing: false });
-      motion.haptic({ reducedMotion: this.data.reducedMotion, type: 'medium' });
+      if (won) judgeHaptic.ok(this); else judgeHaptic.bad(this);   // 原型 api.ok [15,40,25] / api.bad 60,各一次(台面 win / fail 那一下并进同一次)
       attempt.reporting = true;
       if (won) attempt.stage.win('安静地撑过了 ' + this._total() + ' 秒'); else attempt.stage.fail(false);
       attempt.reporting = false;
+      if (this._current(attempt)) this._result(attempt.stage, !!won, won ? '够安静' : '太吵了，再来一次', won ? '安静 ' + this._total() + ' 秒' : '');
       if (this._current(attempt)) this.triggerEvent('submit', withAttempt({ heldSeconds, passed: !!won },
         { attemptId: freshAttempt(this.data.attemptId, attempt.attemptAtRun) }));
     },

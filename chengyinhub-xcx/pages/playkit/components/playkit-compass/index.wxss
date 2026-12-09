@@ -1,256 +1,183 @@
 @import "/pages/playkit/style/play-surface.wxss";
+@import "/pages/playkit/style/gk-kit.wxss";
 
-/* cy-playkit-compass · 罗盘指向(原型真源:模板编辑页 v2 · playkit compass) */
+/* cy-playkit-compass · 罗盘指向
+ * 2026-12-07 业主:与 HTML 原型一致(kitsC):games.css .cp(162-167)、.cp__skip(918)。原型 390px 画布,1px = 750/390 rpx。
+ * 2026-12-08 kitsB:外框 = gk-kit.wxss 的 .gk(眉题 12.5px / 题目 18px·700 / 结果行同一套,gameskin.css 52-53)。
+ *   内嵌:台面已经是那张卡(gk-frame.wxss .gk-card),这里不再有第二层内距 / 底 / 投影;
+ *   整屏:原型 .gk--full(104px 22px 40px,题目 margin-bottom:auto 把表盘顶到下面),按钮顺排,不贴屏底。 */
 .cp {
-  position: var(--pk-col-pos, absolute);   /* 故事流内嵌 = 定高卡片(同 ballshake 的 bl--embed),整屏不变 */
-  min-height: var(--pk-card-h, 0);
-  border-radius: var(--pk-card-radius, 0);
-  overflow: hidden;
-  left: 0; right: 0; top: 0; bottom: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 40rpx;                                                       /* ds-ok 原型 20px */
-  padding: var(--pk-card-pad, 112rpx 56rpx 220rpx);                 /* ds-ok 原型 56px 28px;底部让出贴底的主按钮;内嵌由故事流给 */
-  text-align: center;
+  padding: var(--pk-col-pad, var(--pk-top, 208rpx) 44rpx calc(80rpx + env(safe-area-inset-bottom)));   /* ds-ok 内嵌 0(卡的内距在台面);整屏 = 原型 .gk--full 104px 22px 40px */
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
 }
+/* 内嵌收起那一下的绿圈(原型 gkFlash):圈的是整张卡,所以往外让出台面卡的内距;只过渡 opacity。整屏不画(--gkb-ic 只在内嵌给) */
+.cp.gk--flash { box-shadow: none; }
+.cp::after {
+  content: "";
+  display: var(--gkb-ic, none);
+  position: absolute;
+  left: -35rpx; right: -35rpx; top: -38rpx; bottom: -38rpx;   /* ds-ok 台面卡内距 38rpx 35rpx(gk-frame.wxss) */
+  border-radius: var(--gk-r);
+  box-shadow: 0 0 0 6rpx rgba(52, 199, 89, .9), 0 0 77rpx rgba(52, 199, 89, .55);   /* ds-ok 原型 gkFlash 峰值 3px / 40px */
+  opacity: 0;
+  transition: opacity .68s ease-out;
+  pointer-events: none;
+}
+.cp.gk--flash::after { opacity: 1; transition: opacity .22s ease-out; }
+.cp--rm::after { display: none; }
+/* 眉题 / 题目的版式在 gk-kit.wxss(.gk__k / .gk__t),这里只定字号档 */
+.cp__k { font-size: var(--cy-type-label); }             /* 原型 .gk__k 12.5px */
+.cp__t { font-size: var(--cy-type-section-title); }     /* 原型 .gk__t 18px */
+.cp .sbtn2.pri { border-radius: var(--gk-btn-r, var(--cy-radius-pill)); box-shadow: var(--gk-sel-sh, none); }
+.cp__mark { margin: 8rpx 0 19rpx; }                     /* ds-ok 原型 .gmark--d 4px 0 10px */
+/* 收起(原型 .gk.gk-won):只留眉题、「罗盘对准」、结果行。按类名收(组件 wxss 里不靠标签选择器);
+   原型是块布局(相邻外距折叠),这里是 flex 列不折叠,所以「罗盘对准」自己不带外距,下面各块的间距也按折叠后的值只写一边 */
+.cp.gk--won > .cp__t, .cp.gk--won > .cp__dial, .cp.gk--won > .cp__s, .cp.gk--won > .cp__btns,
+.cp.gk--won > .cp__skip, .cp.gk--won > .cp__acc, .cp.gk--won > .cp__drift { display: none; }
+.cp .gk-won__a { margin: 0; }
 
-/* 盘面:整圈代表「手机现在对着的方向」。底色比皮肤略亮一档,让针有参照 */
+/* 表盘 240px:淡灰径向底,对准时外圈一道 3px 绿(原型 .cp.on box-shadow)—— 用一层圆环淡入,只过渡 opacity */
 .cp__dial {
   position: relative;
-  width: 560rpx;                                                    /* ds-ok 原型 280px */
-  height: 560rpx;
+  width: 462rpx;                                   /* ds-ok 原型 240px */
+  height: 462rpx;
+  margin: calc(38rpx - var(--gkb-tmb, 0rpx)) auto 23rpx;   /* ds-ok 原型 20px auto 12px;内嵌时题目的下距(--gkb-tmb)与这 20px 在原型里折叠,这里减掉 */
   border-radius: 50%;
-  border: 4rpx solid rgba(240, 236, 229, .22);                      /* ds-ok 盘面描边 */
-  margin: 24rpx 0;                                                  /* ds-ok 给盘外的对准线与保持环让位 */
-  background: radial-gradient(circle, rgba(255, 255, 255, .05), rgba(255, 255, 255, 0) 68%); /* ds-ok */
+  background: radial-gradient(circle, rgba(127, 127, 127, .06), rgba(127, 127, 127, .16)); /* ds-ok 原型 .cp */
 }
-/* 持续量走 transition 不走 keyframes(契约 §6.1 关键帧只减不增):
-   罗盘事件约十帧一秒,0.16s 线性刚好接住两帧之间的空档 */
+.cp__ring {
+  position: absolute;
+  left: 0; right: 0; top: 0; bottom: 0;
+  border-radius: 50%;
+  box-shadow: 0 0 0 6rpx #34C759;                  /* ds-ok 原型 .cp.on 3px */
+  opacity: 0;
+  transition: opacity .3s ease;
+  pointer-events: none;
+}
+.cp--on .cp__ring { opacity: 1; }
+.cp--rm .cp__ring { transition: none; }
+
+/* 方位字:整层跟着朝向反转;罗盘事件约十帧一秒,0.16s 线性接住两帧之间的空档(只动 transform) */
+.cp__rose {
+  position: absolute;
+  left: 0; right: 0; top: 0; bottom: 0;
+  transition: transform .16s linear;
+}
+.cp__rl {
+  position: absolute;
+  left: 50%; top: 50%;
+  width: 40rpx;
+  height: 35rpx;                                   /* ds-ok 原型 18px 行高 */
+  margin: -17rpx 0 0 -20rpx;
+  text-align: center;
+  font-size: var(--cy-type-body);                  /* 原型 .cp__rose b 15px,最近的全站档 */
+  font-weight: 700;
+  line-height: 35rpx;                              /* ds-ok 原型 18px */
+  color: var(--gk-mute);
+}
+/* 原型 rotate(i*90deg) translateY(-104px) rotate(-i*90deg):字永远正立 */
+.cp__rl--n { transform: translateY(-200rpx); }     /* ds-ok 原型 104px */
+.cp__rl--e { transform: translateX(200rpx); }      /* ds-ok */
+.cp__rl--s { transform: translateY(200rpx); }      /* ds-ok */
+.cp__rl--w { transform: translateX(-200rpx); }     /* ds-ok */
+
+/* 红针:固定朝上,从盘顶 18px 到盘心,红渐透明 */
+.cp__needle {
+  position: absolute;
+  left: 50%;
+  top: 35rpx;                                      /* ds-ok 原型 18px */
+  width: 8rpx;                                     /* ds-ok 原型 4px */
+  height: 50%;
+  margin-left: -4rpx;
+  border-radius: 4rpx;                             /* ds-ok 原型 2px */
+  background: linear-gradient(#FF453A, rgba(255, 69, 58, 0)); /* ds-ok 原型 .cp__needle */
+  transform-origin: 50% 100%;                      /* 原型针轴在盘心;转向只走 transform,不加滑动 */
+}
+/* 目标圆点:整层转到「目标 - 朝向」,圆点在半径 104px 处 */
 .cp__arrow {
   position: absolute;
   left: 0; right: 0; top: 0; bottom: 0;
   transition: transform .16s linear;
 }
-/* 减动效不滑针:针直接跳到该在的位置,方向信息本身不能跟着被减掉 */
-.cp--rm .cp__arrow { transition: none; }
-
-.cp__head {
-  position: absolute;
-  top: 84rpx;                                                       /* ds-ok 让出外圈刻度与度数 */
-  left: 50%;
-  margin-left: -26rpx;                                              /* ds-ok 半宽 */
-  width: 0;
-  height: 0;
-  border-left: 26rpx solid transparent;
-  border-right: 26rpx solid transparent;
-  border-bottom: 72rpx solid #ff6b6b;                               /* ds-ok 目标针:红=要转去的方向 */
-  transition: border-bottom-color var(--cy-dur-fast) linear;
-}
-.cp__spoke {
-  position: absolute;
-  top: 156rpx;                                                      /* ds-ok 针头之下 */
-  left: 50%;
-  width: 6rpx;
-  height: 112rpx;                                                   /* ds-ok 接到轴心 */
-  margin-left: -3rpx;
-  background: rgba(255, 107, 107, .5);                              /* ds-ok */
-  transition: background var(--cy-dur-fast) linear;
-}
-/* 对准容差区:针整根转绿 —— 人只需要知道「进区了没有」,颜色够说清 */
-.cp--on .cp__head { border-bottom-color: #3ecf8e; }                 /* ds-ok 对准绿 */
-.cp--on .cp__spoke { background: rgba(62, 207, 142, .5); }          /* ds-ok */
-.cp__hub {
+.cp--rm .cp__arrow, .cp--rm .cp__rose { transition: none; }
+.cp__tgt {
   position: absolute;
   left: 50%; top: 50%;
-  width: 24rpx; height: 24rpx;                                      /* ds-ok 轴心 12px */
-  margin: -12rpx 0 0 -12rpx;
+  width: 27rpx;                                    /* ds-ok 原型 14px */
+  height: 27rpx;
+  margin: -13.5rpx 0 0 -13.5rpx;
   border-radius: 50%;
-  background: #f0ece5;                                              /* ds-ok */
+  background: var(--gk-hi);                        /* 原型 var(--acc):星尘白 */
+  transform: translateY(-200rpx);                  /* ds-ok 原型 104px */
 }
 
-.cp__n {
-  font-size: var(--cy-play-display-2xl);
-  line-height: 1;
-  letter-spacing: -4rpx;                                            /* ds-ok 原型 -2px */
-  color: #f0ece5;                                                   /* ds-ok */
-  transition: color var(--cy-dur-fast) linear;
+/* 「朝向 N° · …」:原型 .sub.c 13.5px 次要色居中 */
+.cp__s {
+  margin: 0 0 23rpx;                               /* ds-ok 原型 6px 0 10px,与表盘下距 12px、按钮行上距 12px 折叠后上下各 12px */
+  font-size: var(--cy-type-body);                  /* 原型 .gk .sub 13.5px */
+  line-height: 1.55;
+  text-align: center;
+  color: var(--gk-mute);
 }
-.cp--on .cp__n { color: #3ecf8e; }                                  /* ds-ok 对准绿 */
 
-.cp__hold {
-  font-size: var(--cy-type-card-title);
-  font-weight: 800;
-  color: #3ecf8e;                                                   /* ds-ok */
-}
-.cp__s { max-width: 24em; }
-
-
-/* P-23 跳过这一站:次要按钮,描边不填色,不抢「开始」 */
+/* 「已经看到它了」:下划线文字链接,点区 ≥ 44px */
 .cp__skip {
-  width: 100%;
+  align-self: center;
   min-height: 88rpx;
-  display: flex; align-items: center; justify-content: center;
-  border-radius: var(--cy-radius-pill);
-  box-shadow: inset 0 0 0 2rpx currentColor;
-  font-size: var(--cy-type-label);
-  font-weight: 700;
-  opacity: .8;
-  transition: opacity .16s ease;
+  margin-top: 23rpx;                               /* ds-ok 原型 12px */
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: var(--cy-type-body);                  /* 原型 14px */
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 6rpx;                     /* ds-ok 原型 3px */
+  color: var(--gk-mute);
 }
 .cp__skip--press { opacity: .6; }
 
-.cp__safe {
-  font-size: var(--cy-type-label);
-  color: #f0ece5;                                                   /* ds-ok */
-  opacity: .55;
-}
-
-/* 刻度尺:整盘跟着朝向反转,顶上永远是手机正对的方向。每 5° 一格,30° 长刻度 + 度数 */
-.cp__rose {
-  position: absolute;
-  left: 0; right: 0; top: 0; bottom: 0;
-  transition: transform .16s linear;                                /* ds-ok 同针,接住两帧间隔 */
-}
-.cp--rm .cp__rose { transition: none; }
-.cp__tick {
-  position: absolute;
-  left: 50%;
-  top: 6rpx;                                                        /* ds-ok 贴盘面内沿 */
-  width: 2rpx;
-  height: 12rpx;                                                    /* ds-ok 短刻度 */
-  margin-left: -1rpx;
-  transform-origin: 1rpx 274rpx;                                    /* ds-ok 盘心(半径 280 - top 6) */
-  background: rgba(240, 236, 229, .28);                             /* ds-ok */
-}
-.cp__tick--major {
-  width: 4rpx;
-  height: 22rpx;                                                    /* ds-ok 长刻度 */
-  margin-left: -2rpx;
-  transform-origin: 2rpx 274rpx;                                    /* ds-ok */
-  background: rgba(240, 236, 229, .6);                              /* ds-ok */
-}
-.cp__lbl {
-  position: absolute;
-  left: 50%;
-  top: 34rpx;                                                       /* ds-ok 长刻度之内 */
-  width: 72rpx;
-  height: 246rpx;                                                   /* ds-ok 到盘心 */
-  margin-left: -36rpx;
-  transform-origin: 36rpx 246rpx;                                   /* ds-ok */
-  text-align: center;
-}
-.cp__lbl-t {
-  font-family: var(--cy-font-numeric);
-  font-size: var(--cy-type-caption);
-  font-weight: 700;
-  line-height: 1;
-  color: rgba(240, 236, 229, .5);                                   /* ds-ok */
-}
-.cp__lbl-t--card { font-size: var(--cy-type-body); font-weight: 800; color: rgba(240, 236, 229, .85); } /* ds-ok */
-.cp__lbl-t--n { color: #ff6b6b; }                                   /* ds-ok 北=针红,同一套读法 */
-
-/* 对准线:钉在屏幕正上方不转。红针转到这根线下就是对准 */
-.cp__lubber {
-  position: absolute;
-  left: 50%;
-  top: -20rpx;                                                      /* ds-ok 探出盘外 */
-  width: 6rpx;
-  height: 44rpx;                                                    /* ds-ok */
-  margin-left: -3rpx;
-  border-radius: var(--cy-radius-pill);
-  z-index: 2;
-  background: #f0ece5;                                              /* ds-ok */
-}
-/* 容差区:对准线两侧 ±tolerance,一根根短棒排在盘外沿,固定不转 */
-.cp__zone {
-  position: absolute;
-  left: 50%;
-  top: -18rpx;                                                      /* ds-ok 盘外沿 */
-  width: 6rpx;
-  height: 12rpx;                                                    /* ds-ok */
-  margin-left: -3rpx;
-  border-radius: var(--cy-radius-pill);
-  transform-origin: 3rpx 298rpx;                                    /* ds-ok 盘心(280 + 18) */
-  background: #3ecf8e;                                              /* ds-ok 对准绿 */
-}
-/* 保持进度环:套在盘外,640 见方 */
-.cp__ring {
-  position: absolute;
-  left: -40rpx;                                                     /* ds-ok (640 - 560) / 2 */
-  top: -40rpx;
-}
-
-.cp__how {
-  font-size: var(--cy-type-body);
-  font-weight: 600;
-  line-height: 1.6;
-  color: #f0ece5;                                                   /* ds-ok */
-  opacity: .85;
-}
-.cp__hint {
-  display: inline-flex;
-  align-items: center;
-  gap: 16rpx;
-  max-width: 100%;
-  padding: 16rpx 28rpx;
-  border-radius: var(--cy-radius-md);
-  font-size: var(--cy-type-label);
-  line-height: 1.5;
-  color: #cfc9bf;                                                   /* ds-ok */
-  background: rgba(255, 255, 255, .07);                             /* ds-ok */
-  text-align: left;
-}
-.cp__hint-k {
-  flex: none;
-  font-size: var(--cy-type-caption);
-  font-weight: 700;
-  letter-spacing: 2rpx;
-  color: #8a857d;                                                   /* ds-ok */
-}
 .cp__acc {
-  max-width: 24em;
   font-size: var(--cy-type-label);
   line-height: 1.6;
-  color: #f5b95f;                                                   /* ds-ok 提醒黄:不是错,是读数不可信 */
+  text-align: center;
+  color: #f5b95f;                                  /* ds-ok 提醒黄:不是错,是读数不可信 */
 }
 .cp__drift {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 16rpx;
-  max-width: 100%;
+  margin-top: 16rpx;
 }
 .cp__drift-t {
   font-size: var(--cy-type-label);
   line-height: 1.5;
-  color: #f5b95f;                                                   /* ds-ok 同低精度提醒黄 */
+  color: #f5b95f;                                  /* ds-ok 同低精度提醒黄 */
 }
-.cp__drift-btn {
-  min-height: 72rpx;
-  padding: 0 36rpx;
-  display: inline-flex;
+/* 按钮行:原型 .cp__btns(居中,上距 12px)+ .cp__btn(min-width 110px / 48px / 圆角 24 / 600 15px)。
+   这颗是这张卡唯一的主动作,填色用主操作高亮(原型那两颗转向钮是控件底) */
+.cp__btns {
+  display: flex;
+  justify-content: center;
+  gap: 19rpx;                                      /* ds-ok 原型 10px */
+}                                                  /* 上距 12px 由前一块的下距给(见 .cp__s) */
+.cp__s--foot { margin: 12rpx 0 0; }                /* 按钮 / 链接下面的补充一句 */
+.cp__btn {
+  box-sizing: border-box;
+  min-width: 212rpx;                               /* ds-ok 原型 110px */
+  height: 92rpx;                                   /* ds-ok 原型 48px */
+  padding: 0 38rpx;
+  display: flex;
   align-items: center;
   justify-content: center;
-  border-radius: var(--cy-radius-pill);
-  box-shadow: inset 0 0 0 2rpx currentColor;
-  font-size: var(--cy-type-label);
-  font-weight: 700;
-  color: #f0ece5;                                                   /* ds-ok */
-  opacity: .88;
+  border-radius: var(--gk-btn-r, 46rpx);           /* ds-ok 原型 24px;纸本 / 末世按外观收方 */
+  background: var(--gk-hi);
+  color: var(--gk-on);
+  font-size: var(--cy-type-body);                  /* 原型 15px,最近的全站档 */
+  font-weight: 600;
+  line-height: 1;
+  transition: transform .15s ease, opacity .2s ease;
 }
-
-/* 已对准:完成态标签,不是按钮 —— 灰胶囊读起来像「按不动」 */
-.cp__done {
-  display: inline-flex;
-  align-items: center;
-  gap: 16rpx;
-  height: 104rpx;                                                   /* ds-ok 与开始按钮同高 */
-  padding: 0 44rpx;
-  border-radius: var(--cy-radius-pill);
-  box-shadow: inset 0 0 0 3rpx rgba(62, 207, 142, .6);              /* ds-ok */
-  color: #3ecf8e;                                                   /* ds-ok 对准绿 */
-  font-size: var(--cy-type-button);
-  font-weight: 800;
-}
+.cp__btn--press { transform: scale(.97); opacity: .88; }
+.cp--rm .cp__btn { transition: none; }

@@ -1,136 +1,148 @@
 @import "/pages/playkit/style/play-surface.wxss";
 
-/* cy-playkit-walk · 低碳行动 · 计步(逐值照抄原型 playkit.html 的 .g-walk / .lcd 一族)
- * 参考:Any Distance「目标设定 LCD」。琥珀点阵面板 + 七段数码大字 + 整块实心琥珀 CTA。
- * ⚠️ 整段是玩法道具色,ds-ok。原型 375px 画布,1px = 2rpx。
- * 内嵌(故事流 .chfull__kit 下发 --pk-col-pos / --pk-card-* / --pk-btn-pos):整块成一张卡、按钮跟在卡后,
- * 同 ballshake 的 bl--embed;原先写死 absolute,在故事流里按钮浮在半屏、步数面板被挤出屏幕。
- */
+/* cy-playkit-walk · 计步。2026-12-07 kitsC:逐值照 HTML 原型(games.css .ring / .sub / .sbtn2.pri.w;
+ * 390 宽稿 ×1.923rpx),原琥珀点阵 LCD 整套撤下。颜色只读台面的 --gk-*(gameskin.wxss)。
+ * 内嵌:故事流 .chfull__kit 下发 --pk-col-pos:relative / --pk-col-pad:0,整块跟着内容走。 */
 .wk {
   position: var(--pk-col-pos, absolute);
-  min-height: var(--pk-card-h, 0);
-  border-radius: var(--pk-card-radius, 0);
   left: 0; right: 0; top: 0; bottom: 0;
   display: flex;
   flex-direction: column;
-  align-items: stretch;
-  padding: var(--pk-card-pad, calc(env(safe-area-inset-top) + 180rpx) 44rpx 200rpx);
   box-sizing: border-box;
-  background: var(--pk-card-bg, #0B0B0C);                /* ds-ok 原型 .g-walk;内嵌透明(V3-10/53) */
-  color: #F2F2F2;                                        /* ds-ok */
+  padding: var(--pk-col-pad, var(--pk-top, 120rpx) 42rpx max(77rpx, calc(env(safe-area-inset-bottom) + 12rpx)));   /* ds-ok 原型 .gk--full 104px 22px 40px */
+  overflow-y: var(--pk-col-overflow, auto);
+  color: var(--gk-ink, var(--ink));
+  text-align: left;
 }
-.wk__h { font-size: var(--cy-type-display); font-weight: 900; }           /* ds-ok 原型 26px */
-
-/* 点阵是真的点:6px 一格的小圆点铺满,再压一层竖向渐变。
-   画成纯色块的话它就只是个深色卡片,读不出「这是一块屏」。 */
-.wk__lcd {
-  margin-top: 36rpx;                                     /* ds-ok 原型 18px */
-  padding: 32rpx 28rpx 28rpx;                            /* ds-ok 原型 16px 14px 14px */
-  border-radius: 28rpx;                                  /* ds-ok 原型 14px */
-  border: 2rpx solid rgba(245, 159, 0, .30);             /* ds-ok */
-  background:
-    radial-gradient(rgba(245, 159, 0, .16) 2rpx, transparent 2rpx) 0 0 / 12rpx 12rpx,  /* ds-ok 步数屏的网点与细线,逐值照原型 */
-    linear-gradient(180deg, #171106, #0E0B04);           /* ds-ok */
+.wk__k {
+  font-size: var(--cy-type-label);
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: 1rpx;                   /* ds-ok 原型 .5px */
+  color: var(--gk-mute, var(--sub));
+  margin-bottom: 19rpx;                   /* ds-ok 原型 10px */
 }
-.wk__k { text-align: center; font-size: var(--cy-type-caption); color: #C98A12; }   /* ds-ok 原型 11px */
-.wk__row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-top: 16rpx;
-}
-.wk__pm {
-  width: 88rpx; height: 88rpx;                           /* ds-ok 原型 44px */
-  display: flex; align-items: center; justify-content: center;
-  color: #F2F2F2;                                        /* ds-ok */
-  font-size: var(--cy-type-sheet-title);
-  font-weight: 300;
-}
-.wk__pm--press { opacity: .6; }
-/* 加减号画出来,不用「−」「＋」这两个字符:字符在不同机型上粗细和居中都不一样,
-   而且读屏器会把它念成「减号」这种没用的词(真正的意思在 aria-label 上)。 */
-.wk__minus, .wk__plus {
-  position: relative;
-  width: 30rpx; height: 4rpx;
-  background: currentColor;
-  border-radius: 2rpx;  /* ds-ok 步数屏的网点与细线,逐值照原型 */
-}
-.wk__plus::after {
-  content: '';
-  position: absolute;
-  left: 13rpx; top: -13rpx;
-  width: 4rpx; height: 30rpx;
-  background: currentColor;
-  border-radius: 2rpx;  /* ds-ok 步数屏的网点与细线,逐值照原型 */
-}
-.wk__n {
-  font-family: var(--cy-font-numeric);
-  font-size: var(--cy-play-display-xl);
-  line-height: 1;
-  letter-spacing: .04em;
-  color: #F5A200;                                        /* ds-ok 琥珀 */
-}
-.wk__hint { margin-top: 16rpx; text-align: center; font-size: var(--cy-type-caption); color: #8A6413; }  /* ds-ok */
-.wk__bar {
-  margin-top: 24rpx;
-  height: 10rpx;                                         /* ds-ok 原型 5px */
-  border-radius: 999rpx;  /* ds-ok 步数屏的网点与细线,逐值照原型 */
-  overflow: hidden;
-  background: rgba(245, 159, 0, .16);                    /* ds-ok */
-}
-.wk__bar-i {
-  width: 100%;
-  height: 100%;
-  border-radius: 999rpx;  /* ds-ok 步数屏的网点与细线,逐值照原型 */
-  background: #F5A200;                                   /* ds-ok */
-  /* 用 scaleX 不用 width:改 width 每帧触发 layout+paint,而这条在同步步数时会动 */
-  transform-origin: 0 50%;
-  transition: transform var(--cy-dur) var(--cy-ease);
-}
-.wk__sub { margin-top: 14rpx; text-align: center; font-size: var(--cy-type-caption); color: #8A6413; }   /* ds-ok */
-
-/* 三个数各占一张深色小卡:原型 .stats div 有底、有描边。
-   裸排在琥珀面板下面的话,它们看着像面板的一部分,而它们说的是另一回事。 */
-.wk__stats { display: flex; gap: 20rpx; margin-top: 32rpx; }   /* ds-ok 原型 10px / 16px */
-.wk__stat {
-  flex: 1;
-  padding: 24rpx;                                        /* ds-ok 原型 12px */
-  border-radius: 24rpx;                                  /* ds-ok 原型 12px */
-  background: #141416;                                   /* ds-ok */
-  border: 2rpx solid #202024;                            /* ds-ok */
-}
-.wk__dt { font-size: var(--cy-type-caption); color: #7C7C82; }            /* ds-ok 原型 11px #7C7C82 */
-.wk__dd {
-  margin-top: 12rpx;                                     /* ds-ok 原型 6px */
-  font-family: var(--cy-font-numeric);
+.wk__t {
   font-size: var(--cy-type-section-title);
   font-weight: 700;
-  color: #F2F2F2;                                        /* ds-ok */
+  line-height: 1.4;
+  letter-spacing: -.005em;
+  color: var(--gk-ink, var(--ink));
+  margin-bottom: 27rpx;                   /* ds-ok 原型 14px */
 }
-
-.wk__foot {
-  margin-top: 32rpx;
+/* 环:原型 .ring 200px,12px 粗,高亮色压 15% 灰。小程序渲染层不认锥形渐变(渲成实心灰盘,见 ring-meter),
+   改用两半裁切 + 旋转半环:右半先转满 180°,再轮到左半。只动 transform,不动布局。 */
+.wk__ring {
+  position: relative;
+  flex: none;
+  width: 385rpx;                          /* ds-ok 原型 200px */
+  height: 385rpx;                         /* ds-ok 原型 200px */
+  margin: 19rpx auto 23rpx;               /* ds-ok 原型 10px auto 12px */
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+.wk__trk {
+  position: absolute;
+  left: 0; right: 0; top: 0; bottom: 0;
+  box-sizing: border-box;
+  border-radius: 50%;
+  border: 23rpx solid rgba(127, 127, 127, .15);   /* ds-ok 原型 .ring 底色 / 12px */
+}
+.wk__half { position: absolute; top: 0; bottom: 0; width: 50%; overflow: hidden; }
+.wk__half--r { right: 0; }
+.wk__half--l { left: 0; }
+.wk__fill {
+  position: absolute;
+  top: 0;
+  width: 200%;
+  height: 100%;
+  box-sizing: border-box;
+  border-radius: 50%;
+  border: 23rpx solid transparent;        /* ds-ok 原型 12px */
+}
+.wk__half--r .wk__fill { left: -100%; border-top-color: var(--gk-hi, var(--accent)); border-right-color: var(--gk-hi, var(--accent)); }
+.wk__half--l .wk__fill { left: 0; border-bottom-color: var(--gk-hi, var(--accent)); border-left-color: var(--gk-hi, var(--accent)); }
+.wk__n {
+  position: relative;
+  font-size: var(--cy-type-data-2xl);
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -.03em;
+  font-variant-numeric: tabular-nums;
+  color: var(--gk-ink, var(--ink));
+}
+.wk__u {
+  position: relative;
   font-size: var(--cy-type-label);
-  line-height: 1.7;
-  color: #8A6413;                                        /* ds-ok */
+  font-weight: 500;
+  line-height: 1.4;
+  color: var(--gk-mute, var(--sub));
 }
-
-/* 整块实心琥珀 CTA —— 这一屏的主色就是它 */
-
-/* 第十一轮 i1:微信运动读不到时的红字(输入错误同一处理:红字贴在内容下面)与「跳过这一站」次要按钮 */
+.wk__pms { display: flex; gap: 19rpx; }   /* ds-ok 原型 .acts 10px */
+.wk__pm {
+  flex: 1;
+  height: 96rpx;                          /* ds-ok 原型 .sbtn2 50px */
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 48rpx;                   /* ds-ok 原型 25px */
+  background: var(--gk-tile, var(--soft));
+  color: var(--gk-ink, var(--ink));
+  font-size: var(--cy-type-body);
+  font-weight: 600;
+  transition: transform .15s ease, opacity .2s ease;
+}
+.wk__pm--press { transform: scale(.97); opacity: .88; }
+.wk__sub {
+  font-size: var(--cy-type-body);
+  line-height: 1.55;
+  text-align: center;
+  color: var(--gk-mute, var(--sub));
+  margin: 12rpx 0 19rpx;                  /* ds-ok 原型 .sub 6px 0 10px */
+}
 .wk__err {
   display: block;
-  margin-top: var(--cy-space-3);
+  margin-top: var(--cy-space-2);
 }
+.wk__foot {
+  font-size: var(--cy-type-body);
+  line-height: 1.55;
+  text-align: center;
+  color: var(--gk-mute, var(--sub));
+}
+/* 主按钮:仍是全玩法共用的那一颗 .g-btn(2026-11-21 统一),这里按 HTML 原型 .sbtn2.pri.w 改成跟在内容后面的
+   50px 高整宽胶囊、高亮底 + 底色字(2026-12-07 kitsC)。 */
+.wk .g-btn {
+  position: relative;
+  left: auto; right: auto; bottom: auto;
+  flex: none;
+  height: 96rpx;                          /* ds-ok 原型 50px */
+  margin-top: 35rpx;                      /* ds-ok 原型 .acts 18px */
+  border-radius: 48rpx;                   /* ds-ok 原型 25px */
+  background: var(--gk-hi, var(--accent));
+  color: var(--gk-on, var(--bg));
+  font-size: var(--cy-type-button);
+  font-weight: 700;
+  box-shadow: 0 12rpx 42rpx rgba(255, 255, 255, .18);   /* ds-ok 原型 星尘 .sbtn2.pri */
+  transition: transform .15s ease, opacity .2s ease;
+}
+.wk .g-btn--press { transform: scale(.97); opacity: .88; }
+.wk .g-btn--disabled { opacity: .55; box-shadow: none; }   /* 原型 .sbtn2[disabled] */
+.pk--reduced .g-btn { transition: none; }
+/* 跳过这一站:次要按钮,描边不填色,不抢主按钮 */
 .wk__skip {
+  flex: none;
   margin-top: var(--cy-space-3);
   min-height: 88rpx;
   display: flex; align-items: center; justify-content: center;
   border-radius: var(--cy-radius-pill);
   box-shadow: inset 0 0 0 2rpx currentColor;
+  color: var(--gk-mute, var(--sub));
   font-size: var(--cy-type-label);
   font-weight: 700;
-  opacity: .8;
   transition: opacity .16s ease;
 }
 .wk__skip--press { opacity: .6; }
+.pk--reduced .wk__pm { transition: none; }

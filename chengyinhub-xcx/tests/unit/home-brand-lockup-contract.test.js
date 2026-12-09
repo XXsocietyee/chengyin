@@ -6,11 +6,12 @@ const test = require('node:test')
 const ROOT = path.resolve(__dirname, '../..')
 const read = (relativePath) => fs.readFileSync(path.join(ROOT, relativePath), 'utf8')
 
-// 2026-08-26 品牌 lockup 退役:两端首页第一行都交给内容(玩家「Hi, xxx」/ 商家工作台),
-// 不再挂 logo + CHEIN。这里锁的是「不许回来」,任何一端加回都必须变红。
+// 2026-08-26 品牌 lockup 退役:两端首页第一行都交给内容,不再挂 logo + CHEIN 的 lockup。
+// 2026-12-08 业主首页改版(参考 Fotografiska):玩家首屏顶部改挂 CHEIN 字标(.hx-brand,纯文字、不挡点击);
+// 旧的 v3-hero-brand lockup 仍禁止回来,商家首页仍不挂品牌。
 function assertNoBrandLockups(source) {
-  assert.doesNotMatch(source.playerWxml, /v3-hero-brand|CHEIN/,
-    '玩家首页不挂品牌 lockup')
+  assert.doesNotMatch(source.playerWxml, /v3-hero-brand/,
+    '玩家首页不挂旧品牌 lockup')
   assert.doesNotMatch(source.playerWxss, /\.v3-hero-brand/,
     '玩家端品牌样式随节点一起退役，不留死样式')
   assert.doesNotMatch(source.merchantWxml, /rv-home-brand|CHEIN/,
@@ -19,7 +20,8 @@ function assertNoBrandLockups(source) {
     '商家端品牌样式随节点一起退役，不留死样式')
 }
 
-test('玩家与商家首页都不再挂 CHEIN 品牌 lockup', () => {
+test('玩家首页只挂 CHEIN 字标,商家首页不挂品牌 lockup', () => {
+  assert.match(read('pages/index/index.wxml'), /<text class="hx-brand"[^>]*>CHEIN<\/text>/)
   assertNoBrandLockups({
     playerWxml: read('pages/index/index.wxml'),
     playerWxss: read('pages/index/index.wxss'),

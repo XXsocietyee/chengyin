@@ -11,7 +11,7 @@
 // 整体通过才全部变绿(那意味着每条连线都在答案里)。
 
 const reducedMotionBehavior = require('../../../../behaviors/reduced-motion.js');
-const motion = require('../../../../utils/motion.js');
+const gkResult = require('../../utils/gk-result.js');
 const { startCooldown, clearCooldown } = require('../../utils/mistake-cooldown.js');
 
 /** 一列条目 → 本地行。badge = 它在 pairs 里的序号 +1(0 = 还没连),渲染时按 verdict 上色。 */
@@ -39,15 +39,31 @@ function lineFor(a, b, origin) {
   if (!(len > 0)) return null;
   return { x: Math.round(x1 * 10) / 10, y: Math.round(y1 * 10) / 10, len, deg: Math.round(Math.atan2(dy, dx) * 1800 / Math.PI) / 10 };
 }
+/** 一条线 → 原型那条 S 形曲线(games.js match draw:M x1 y1 C mx y1, mx y2, x2 y2,2.5px 圆头)。
+ *  返回曲线所在的盒子(相对画布)和一张只画这条线的 SVG 遮罩;盒子底色就是线的颜色。纯函数,供单测。 */
+const CURVE_PAD = 3;
+function curveFor(seg) {
+  if (!seg) return null;
+  const rad = seg.deg * Math.PI / 180;
+  const w = Math.round(seg.len * Math.cos(rad) * 10) / 10, dy = Math.round(seg.len * Math.sin(rad) * 10) / 10;
+  if (!(w > 0)) return null;
+  const h = Math.abs(dy) + CURVE_PAD * 2;
+  const ya = dy >= 0 ? CURVE_PAD : h - CURVE_PAD, yb = dy >= 0 ? h - CURVE_PAD : CURVE_PAD;
+  const svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + w + ' ' + h + '" preserveAspectRatio="none"><path d="M0 ' + ya + ' C ' + (w / 2) + ' ' + ya + ', ' + (w / 2) + ' ' + yb + ', ' + w + ' ' + yb + '" fill="none" stroke="black" stroke-width="2.5" stroke-linecap="round"/></svg>';
+  return { bx: seg.x, by: Math.round((seg.y - ya) * 10) / 10, bw: w, bh: Math.round(h * 10) / 10, mask: 'data:image/svg+xml,' + encodeURIComponent(svg).replace(/'/g, '%27').replace(/\(/g, '%28').replace(/\)/g, '%29') };
+}
 /** pairs + 量到的锚点 → 连线列表。anchors 键 = 'l:<左 id>' / 'r:<右 id>'。fresh 那条先收成 0 长,下一拍画出来 */
 function pairLines(pairs, anchors, origin, freshKey) {
   return (pairs || []).map((p, n) => {
     const seg = lineFor((anchors || {})['l:' + p[0]], (anchors || {})['r:' + p[1]], origin);
     if (!seg) return null;
     const key = p[0] + '-' + p[1];
-    return Object.assign(seg, { key, c: n % PALETTE, fresh: freshKey === key });
+    return Object.assign(seg, curveFor(seg), { key, c: n % PALETTE, fresh: freshKey === key });
   }).filter(Boolean);
 }
+
+/** 原型 gameApi.ok:判对 750ms 后内嵌卡收起(games.js setTimeout(…, 750)) */
+const WON_MS = 750;
 
 /** 连满才让提交:左右一一对应,少一条服务端不收,按钮亮着也没意义。 */
 function canSubmit(pairedCount, total) {
@@ -74,13 +90,14 @@ Component({
     rightRows: [],
     selected: '',
     selectedSide: '',
-    pairedCount: 0,
     total: 0,
-    verdict: '',          // '' 未判 / 'ok' 通过 / 'no' 判错
+    verdict: '',          // '' 未判 / 'ok' 通过 / 'no' 判错 / 'inc' 没连满就点了确认(原型「还有没连上的」,不经服务端)
+    won: false,           // 内嵌判对后收起(原型 gk-won):只留眉标、「连线全对」和结果块
     lines: [],
     submitting: false,
     cooldownLeft: 0,
     cooldownPct: 0,
+    fbFade: false,        // 判错那句 2.2s 后淡掉(原型 api.bad)
   },
   observers: {
     failureSeq: function (value) {
@@ -88,12 +105,13 @@ Component({
       this.setData({ submitting: false });
     },
     'show, left, right': function (show, left, right) {
-      if (!show) { this._configSignature = ''; if (this.data.submitting) this.setData({ submitting: false }); return; }
+      if (!show) { this._configSignature = ''; this._clearWon(); if (this.data.submitting || this.data.won) this.setData({ submitting: false, won: false }); return; }
       // 服务端回流会把同值的题面数组再赋一遍:题面没变就不重置台面(与停表 / typein 的签名同口径)
       const signature = JSON.stringify([left, right]);
       if (signature === this._configSignature) return;
       this._configSignature = signature;
-      if (this.data.submitting) this.setData({ submitting: false });
+      this._clearWon();
+      if (this.data.submitting || this.data.won) this.setData({ submitting: false, won: false });
       this._paintPairs([], '', left, right);
       const stage = this.selectComponent('#cy-play-stage');
       if (stage) stage.begin();
@@ -106,25 +124,39 @@ Component({
       if (!(attempts > 0)) return;
       if (passed) {
         clearCooldown(this);
-        if (this.data.verdict !== 'ok' || this.data.submitting || this.data.cooldownLeft) this.setData({ verdict: 'ok', submitting: false, cooldownLeft: 0, cooldownPct: 0 });
+        const fresh = this.data.verdict !== 'ok';
+        clearTimeout(this._fadeT);
+        if (fresh || this.data.submitting || this.data.cooldownLeft) this.setData({ verdict: 'ok', submitting: false, cooldownLeft: 0, cooldownPct: 0, fbFade: false });
+        // 判对:台面画一次彩色点阵波 + 彩虹圈(原型 api.ok → ditherWave);只在刚交完这一次画
+        if (fresh && this._submitted) { gkResult.judge(this, false); }
+        this._armWon(fresh && !!this._submitted && !this.data.reducedMotion);
         return;
       }
       if (seen != null && now <= seen) return;
       const verdict = passed ? 'ok' : 'no';
-      if (verdict !== this.data.verdict || this.data.submitting) this.setData({ verdict, submitting: false });
+      if (verdict !== this.data.verdict || this.data.submitting || this.data.fbFade) this.setData({ verdict, submitting: false, fbFade: false });
+      clearTimeout(this._fadeT);
+      this._fadeT = setTimeout(() => { if (this.data.verdict === 'no') this.setData({ fbFade: true }); }, 2200);   // 原型 api.bad:2.2s 后淡掉
       // 判错整块抖一下(原型 .phone.shake);不逐条标红 —— 服务端只给整体对错
       if (!passed) {
-        const stage = this.selectComponent('#cy-play-stage');
-        if (stage && stage.nudge) stage.nudge();
+        gkResult.judge(this, true);
         startCooldown(this, this.data.mistakeCooldownSec);
       }
     },
   },
-  lifetimes: { detached() { clearTimeout(this._drawT); clearCooldown(this); } },
+  lifetimes: { detached() { clearTimeout(this._drawT); clearTimeout(this._fadeT); clearCooldown(this); this._clearWon(); } },
   methods: {
+    _clearWon() { if (this._wonT) { clearTimeout(this._wonT); this._wonT = null; } },
+    /** 判对后收起:刚交完的这一次等 750ms(原型),重进旧视图 / 减少动态直接收 */
+    _armWon(wait) {
+      if (this.data.won || this._wonT) return;
+      if (!wait) { this.setData({ won: true }); return; }
+      this._wonT = setTimeout(() => { this._wonT = null; if (this.data.verdict === 'ok') this.setData({ won: true }); }, WON_MS);
+    },
     _paintSide: paintSide,      // 纯算法出口,供单测
     _pairLines: pairLines,
     _lineFor: lineFor,
+    _curveFor: curveFor,
     _canSubmit: canSubmit,
 
     /** 重画两列与角标。任何改动都要把上一次的判定撤掉 —— 红角标跟着新连线走是误导。 */
@@ -135,15 +167,16 @@ Component({
       this._pairs = pairs;
       const side = selected ? (selectedSide || this._selectedSide || '') : '';
       this._selectedSide = side;
+      this._pairedCount = pairs.length;   // 只给 onSubmit 自己读;视图不再用它(原型「确认连线」一直亮),所以不走 setData
       const leftRows = paintSide(l, 'l', pairs), rightRows = paintSide(r, 'r', pairs);
       const fresh = this.data.reducedMotion ? '' : (freshKey || '');
       this.setData({
         selected: selected,
         selectedSide: side,
         leftRows, rightRows,
-        pairedCount: pairs.length,
         total: l.length,
         verdict: '',
+        fbFade: false,
       }, () => this._measureLines(fresh));
     },
 
@@ -183,14 +216,12 @@ Component({
       // 先点右列再点左列:直接配对
       if (this.data.selected && this._selectedSide === 'r') {
         const rightId = this.data.selected;
-        motion.haptic({ reducedMotion: this.data.reducedMotion, type: 'medium' });
         const next = (this._pairs || [])
           .filter((p) => p[0] !== id && p[1] !== rightId)
           .concat([[id, rightId]]);
         this._paintPairs(next, '', null, null, id + '-' + rightId, '');
         return;
       }
-      motion.haptic({ reducedMotion: this.data.reducedMotion, type: 'light' });
       const same = this._selectedSide === 'l' && this.data.selected === id;
       this._selectedSide = same ? '' : 'l';
       this.setData({ selected: same ? '' : id, selectedSide: this._selectedSide });
@@ -207,7 +238,6 @@ Component({
       // 先点左列再点右列:配对
       if (this.data.selected && this._selectedSide === 'l') {
         const leftId = this.data.selected;
-        motion.haptic({ reducedMotion: this.data.reducedMotion, type: 'medium' });
         // 左边若已连过别人、或右边被占着,先把旧线拆掉再连 —— 一一对应
         const next = (this._pairs || [])
           .filter((p) => p[0] !== leftId && p[1] !== id)
@@ -216,22 +246,28 @@ Component({
         return;
       }
       // 支持先点右列选中,再点左列配对
-      motion.haptic({ reducedMotion: this.data.reducedMotion, type: 'light' });
       const same = this._selectedSide === 'r' && this.data.selected === id;
       this._selectedSide = same ? '' : 'r';
       this.setData({ selected: same ? '' : id, selectedSide: this._selectedSide });
     },
     _unpair(keep, selected, selectedSide) {
-      motion.haptic({ reducedMotion: this.data.reducedMotion, type: 'light' });
       this._paintPairs(this._pairs.filter(keep), selected, null, null, '', selectedSide);
     },
 
     onSubmit() {
       // 已通过 / 在途提交不再交:防止连点烧次数或撞「已结束」
-      if (!canSubmit(this.data.pairedCount, this.data.total) || this.data.verdict === 'ok' || this.data.passed || this.data.submitting || this.data.cooldownLeft > 0) return;
+      if (this.data.verdict === 'ok' || this.data.passed || this.data.submitting || this.data.cooldownLeft > 0) return;
+      // 原型:没连满点「确认连线」→ 红叉「还有没连上的」,2.2s 后淡掉。什么都不交(少一条服务端会整条打回),也不算一次作答
+      if (!canSubmit(this._pairedCount || 0, this.data.total)) {
+        if (!(this.data.total > 0)) return;
+        clearTimeout(this._fadeT);
+        this.setData({ verdict: 'inc', fbFade: false });
+        this._fadeT = setTimeout(() => { if (this.data.verdict === 'inc') this.setData({ fbFade: true }); }, 2200);
+        return;
+      }
       this.setData({ submitting: true });
-      motion.haptic({ reducedMotion: this.data.reducedMotion, type: 'medium' });
       // ★ 只报玩家连的那些,不报对错 —— 对错在服务端
+      this._submitted = true;
       this.triggerEvent('submit', { pairs: (this._pairs || []).map((p) => [p[0], p[1]]) });
     },
     onClose() { this._configSignature = ''; this.triggerEvent('close'); },

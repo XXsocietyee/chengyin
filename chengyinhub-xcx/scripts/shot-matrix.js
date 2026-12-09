@@ -356,6 +356,7 @@ const RAW = [
   ['C23', 'C23-topic-index-detail.png', '/pages/topic/index/index?id=9', 'player', 'normal', { id: 9, info: TOPIC_SHOT_INFO, loadError: false, missingTopicId: false, topicLoaded: true, activeTab: '0', routeReady: false, detailFacts: [], ratingRows: [], ratingTotal: 0, starsBox: [], uploadImages: [], isTabSticky: false, statusBarHeight: 24, navBarHeight: 88 }, undefined, TABS3, 'setData', 'P0', '', '首屏必须有真实封面；返回钮在圆圈正中'],
   ['C24', 'C24-topic-index-route.png', '/pages/topic/index/index?id=9', 'player', 'normal', { id: 9, info: TOPIC_SHOT_INFO, topicLoaded: true, activeTab: '2', routeReady: false, detailFacts: [], ratingRows: [], ratingTotal: 0, starsBox: [], uploadImages: [], isTabSticky: true, statusBarHeight: 24, navBarHeight: 88 }, 2400, TABS3, 'setData', 'P1', '', '滚到路线正文，至少显示一个章节与节点'],
   ['C25', 'C25-topic-index-missing.png', '/pages/topic/index/index', 'player', 'missing-param', { missingTopicId: true, loadError: true, topicLoaded: false, loadErrorTitle: '无法打开主题', loadErrorSub: '缺少主题信息，请返回发布广场重新选择。' }, undefined, EMPTY, 'setData', 'P1', '', '缺参态完整打开 loadError 门并显示唯一返回出口'],
+  ['C64', 'C64-topic-tickets-stack.png', '/pages/topic/tickets/index', 'player', 'normal', { state: 'ok', reduced: true, entered: true, tickets: [{ id: 9, no: 'No.001', name: '一猫三主', cover: IMG, city: '上海', kind: '城市定向', sub: '三个主人，三段下午', stats: [{ v: '85', k: '分钟' }, { v: '1.61', k: '公里' }, { v: '6', k: '站' }, { v: '4.9', k: '评分' }], live: '30 人已报名', route: '一条步行路线 · 上海' }, { id: 10, no: 'No.002', name: '迟到情书', cover: IMG, city: '上海', kind: '城市定向', sub: '', stats: [], live: '', route: '一条步行路线 · 上海' }], rows: [{ y: 0, z: 20, on: true }, { y: 912, z: 11, on: false }], fits: [{ h: 377, top: 0 }, { h: 377, top: 0 }], height: 1812 }, undefined, { selector: '.tk__t', min: 2 }, 'setData', 'P1', '', 'xfer FLOW 票夹:展开那张有封面 / 读数 / 齿孔票根与「选择」,下面一条露封面与名字'],
   ['C26', 'C26-merchantinfo-retake.png', '/pages/topic/merchantinfo/merchantinfo?id=9', 'merchant', 'normal', { fromMerchantJoin: true, activeTab: '0', topicId: 9, isJoin: 1, coverFailed: false, heroImg: IMG, modeText: '自由定向', allNodesList: [], allChaptersList: [], chapterRecruitmentLoading: false, merchantCategoryMissing: false }, undefined, TABS3, 'identity+setData', 'P0', '', '★替换废图 48（截进 DevTools chrome）；重拍前确认窗口未被缩窄'],
   ['C27', 'C27-merchantinfo-scrolled-retake.png', '/pages/topic/merchantinfo/merchantinfo?id=9', 'merchant', 'scrolled', { fromMerchantJoin: true, activeTab: '0', topicId: 9, isJoin: 1, coverFailed: false, heroImg: IMG, modeText: '自由定向', info: { name: '苏河湾夜行', imgUrl: IMG, description: '沿苏州河完成两段城市观察。', chaptersList: [{ name: '第一章', nodes: [{ name: '河畔咖啡', cmsMemberTemplate: { title: '找到桥下的灯' } }] }] }, allNodesList: [], allChaptersList: [], chapterRecruitmentLoading: false, merchantCategoryMissing: false }, 900, TABS3, 'identity+setData', 'P0', '', '滚动前必须有主题封面、说明和节点正文；scrollApplied.moved 必须为 true'],
   ['C28', 'C28-merchantinfo-joined.png', '/pages/topic/merchantinfo/merchantinfo?id=901&topicId=9', 'merchant', 'normal', { fromMerchantJoin: false, role: 'join', regId: 901, topicId: 9, loadFailed: false, info: { topicId: 9, topicName: '外滩夜行路线', templateId: 11 }, heroImg: IMG, heroFailed: false, modeText: '自由定向', scheduleValue: '开放时间待定', stateKey: 'confirmed', stateText: '已确认承接', stateClass: 'state-ok', stateSub: '开始时间待定', showFulfillment: true, pendingCount: 5, verifiedCount: 3, totalCount: 8, assignedLabel: '承接章节', assignedValue: '黄昏信标', sharingRateText: '12%', chapterActionText: '开始接待', primaryText: '联系客服申请退出', primaryAction: 'service', primaryDisabled: false }, undefined, { selector: '.hero-status, .metrics, .card--flush', min: 3, assertTarget: 'project-join' }, 'identity+setData', 'P1', '', '商家真实承接详情入口；confirmed 状态与履约指标首屏同屏'],
@@ -633,6 +634,9 @@ const RAW = [
   // 2026-11-12 club-payout-binding:俱乐部主个人收款页(无俱乐部参数时落到错误态,真数据需主理人身份)
   ['F315', 'F315-club-payout-receiver-missing-param.png', '/pages/club/payout-receiver/index', 'player', 'missing-param', null, undefined, { selector: 'cy-page-title', min: 1 }, 'real-data', 'P1', '', '个人收款:缺俱乐部信息时给出可重试的错误态'],
   ['F316', 'F316-market-pass-order-missing-param.png', '/subpackageMember/market/pass-order/index', 'player', 'missing-param', null, undefined, { selector: 'cy-page-title', min: 1 }, 'real-data', 'P1', '', '通行证订单详情:缺订单号时给出可重试的错误态'],
+  // 2026-12-07 xfer/xmas:圣诞寻树两页(纯本地数据,不发请求):城市列表与城市路线地图(上海)
+  ['F317', 'F317-xmas-cities-normal.png', '/subpackageJourney/pages/xmas/index', 'player', 'normal', null, undefined, { selector: '.xcs-c', min: 11 }, 'real-data', 'P1', '', '圣诞寻树选城:插画 + 11 座城网格 + 继续行(有上一局时)'],
+  ['F318', 'F318-xmas-city-map-normal.png', '/subpackageJourney/pages/xmas/city/index?city=sh', 'player', 'normal', null, undefined, { selector: '.xc-r', min: 2 }, 'real-data', 'P1', '', '圣诞寻树城市路线地图:彩色粗描边路线 + 起点字母 + 底部路线面板'],
 ];
 /* eslint-enable max-len */
 
@@ -686,11 +690,12 @@ const countBy = (pred) => SHOTS.filter(pred).length;
 // 2026-11-24 以物换物(barter)新增 F105 填充态(P1 setData actionable):total 355→356、P1 217→218、actionable 335→336(P1 210→211)、F 112→113、setData 183→184。
 // 2026-11-22 业主拍板 E:孤儿页「我的模板」(旧会员分包页)删除,D27(P0 setData)退场:total 356→355、P0 130→129、actionable 336→335(P0 124→123)、D 48→47、setData 184→183;blocked 与已验 fixture 不变。
 // 2026-11-24 调音台:新增 F203(playkit-mixer 填充态,setData 一行),total 355→356、P1 217→218、actionable P1 210→211 / total 335→336、F 112→113、setData 183→184。
+// 2026-12-07 xfer/xmas:新增 F317 / F318 圣诞寻树两页(P1 real-data normal),total 357→359、P1 219→221、actionable P1 212→214 / total 337→339、F 114→116、real-data 56→58。
 const STATS = {
-  "total": 357,
+  "total": 360,
   "byPriority": {
     "P0": 129,
-    "P1": 219,
+    "P1": 222,
     "P2": 9
   },
   "blockedByPriority": {
@@ -700,23 +705,23 @@ const STATS = {
   },
   "actionable": {
     "P0": 123,
-    "P1": 212,
+    "P1": 215,
     "P2": 2,
-    "total": 337
+    "total": 340
   },
   "blocked": 20,
   "domains": {
     "A": 48,
     "B": 70,
-    "C": 57,
+    "C": 58,
     "D": 47,
     "E": 21,
-    "F": 114
+    "F": 116
   },
   "control": {
-    "setData": 185,
+    "setData": 186,
     "identity+setData": 110,
-    "real-data": 56,
+    "real-data": 58,
     "real-device": 6
   },
   "fixtureVerified": 16

@@ -161,7 +161,8 @@ test('P2 推广中心：金额未知不补 0；多币种不合计；无提现通
 test('页面与入口：分包注册、战报只读入口、席位释放按钮不存在', () => {
   const app = JSON.parse(fs.readFileSync(path.join(ROOT, 'app.json'), 'utf8'));
   const sub = app.subPackages.find(s => s.root === 'subpackageJourney');
-  assert.deepEqual(sub.pages, ['pages/report/index', 'pages/landing/index', 'pages/seats/index', 'pages/promo/index', 'pages/settle/index']);
+  // 2026-12-07 xfer/xmas:圣诞寻树选城 / 城市路线地图两页并入本分包(纯本地数据,无写口)。
+  assert.deepEqual(sub.pages, ['pages/report/index', 'pages/landing/index', 'pages/seats/index', 'pages/promo/index', 'pages/settle/index', 'pages/xmas/index', 'pages/xmas/city/index']);
   const seatsWxml = fs.readFileSync(path.join(ROOT, 'subpackageJourney/pages/seats/index.wxml'), 'utf8');
   assert.ok(!/释放|release/i.test(seatsWxml));
   const seatsJs = fs.readFileSync(path.join(ROOT, 'subpackageJourney/pages/seats/index.js'), 'utf8');

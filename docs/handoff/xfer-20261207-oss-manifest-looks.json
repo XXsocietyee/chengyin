@@ -1,0 +1,20 @@
+{
+  "note": "xfer-20261207 LOOKS 车道:本地文件 → OSS key(bucket chengyin-oss,上海)。业主一次上传;URL = https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/<key>",
+  "files": {
+    "assets/xfer-20261207/city/city-blue-0.jpg": "upload/xfer-20261207/city/city-blue-0.jpg",
+    "assets/xfer-20261207/city/city-blue-1.jpg": "upload/xfer-20261207/city/city-blue-1.jpg",
+    "assets/xfer-20261207/city/city-blue-2.jpg": "upload/xfer-20261207/city/city-blue-2.jpg",
+    "assets/xfer-20261207/city/city-default-0.jpg": "upload/xfer-20261207/city/city-default-0.jpg",
+    "assets/xfer-20261207/city/city-default-1.jpg": "upload/xfer-20261207/city/city-default-1.jpg",
+    "assets/xfer-20261207/city/city-default-2.jpg": "upload/xfer-20261207/city/city-default-2.jpg",
+    "assets/xfer-20261207/city/city-red-0.jpg": "upload/xfer-20261207/city/city-red-0.jpg",
+    "assets/xfer-20261207/city/city-red-1.jpg": "upload/xfer-20261207/city/city-red-1.jpg",
+    "assets/xfer-20261207/city/city-red-2.jpg": "upload/xfer-20261207/city/city-red-2.jpg",
+    "assets/xfer-20261207/city/city-white-0.jpg": "upload/xfer-20261207/city/city-white-0.jpg",
+    "assets/xfer-20261207/city/city-white-1.jpg": "upload/xfer-20261207/city/city-white-1.jpg",
+    "assets/xfer-20261207/city/city-white-2.jpg": "upload/xfer-20261207/city/city-white-2.jpg",
+    "assets/xfer-20261207/city/city-yellow-0.jpg": "upload/xfer-20261207/city/city-yellow-0.jpg",
+    "assets/xfer-20261207/city/city-yellow-1.jpg": "upload/xfer-20261207/city/city-yellow-1.jpg",
+    "assets/xfer-20261207/city/city-yellow-2.jpg": "upload/xfer-20261207/city/city-yellow-2.jpg"
+  }
+}

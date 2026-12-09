@@ -73,6 +73,13 @@ EXPLICIT_AUXILIARY_SQL = {
     "sql/draft_zoucha2_20topics_stylized_covers.sql": "AUXILIARY_NOT_EXECUTED",
     "sql/draft_zoucha2_68chapters_real_images.sql": "AUXILIARY_NOT_EXECUTED",
     "sql/draft_zoucha2_b4_topic_covers_and_names.sql": "AUXILIARY_NOT_EXECUTED",
+    # 2026-12-07 原型移植的内容草稿。业主备份后手工执行,不进发布台账、不由 runner 跑。
+    "sql/draft_20261207_parity2_look_story.sql": "AUXILIARY_NOT_EXECUTED",
+    "sql/draft_20261207_parity_proto_images.sql": "AUXILIARY_NOT_EXECUTED",
+    "sql/draft_20261207_stop_copy_fixes.sql": "AUXILIARY_NOT_EXECUTED",
+    "sql/draft_20261207_stopgames_content.sql": "AUXILIARY_NOT_EXECUTED",
+    "sql/draft_20261207_theme_fixes.sql": "AUXILIARY_NOT_EXECUTED",
+    "sql/draft_20261207_xmas_tree_hunt_31_topics.sql": "AUXILIARY_NOT_EXECUTED",
     # Architecture-day A/D: exact disposable test fixtures and non-executed
     # review proposals; canonical executable migrations remain fully checked.
     "chengyinhub-admin/src/test/resources/architecture-day-a-fixture.sql": "TEST_FIXTURE",

@@ -75,7 +75,7 @@ test('有表的单选题:表、规则都画出来,行与选项一一对应', () 
   assert.deepEqual(c.data.tableRows[1].cells, ['乙', '周三', '潮汐'])
   assert.deepEqual(c.data.ruleList.map(r => r.k + r.t), ['①周一闭馆', '②周日只还不借'])
   assert.equal(c.data.anyStruck, false)
-  assert.equal(c.data.ctaLabel, '确认选择')
+  assert.equal(c.data.ctaLabel, '确认')  // 2026-12-07 业主「与 HTML 一模一样」:原型 qaPick 主钮写「确认」
   assert.equal(c.data.ctaDisabled, true)
 })
 
@@ -129,7 +129,7 @@ test('判错:那一行与 lastRule 那条规则标红,作者的话写出来,台�
   assert.equal(c.data.feedback, '周日不借')
   assert.equal(c.stage.nudges, 1)
   assert.equal(c.data.tableRows[0].struck, true, '判错后划痕还在')
-  assert.equal(c.data.ctaLabel, '确认选择')
+  assert.equal(c.data.ctaLabel, '确认')  // 2026-12-07 业主「与 HTML 一模一样」:原型 qaPick 主钮写「确认」
 })
 
 test('故事流:服务端回流 attempts / lastOptionId / lastRule,同样标红并 nudge', () => {

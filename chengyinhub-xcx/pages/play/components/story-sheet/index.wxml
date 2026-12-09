@@ -1,14 +1,15 @@
-<view class="sts {{show ? 'sts--on' : ''}} {{reduced ? 'sts--reduced' : ''}}" wx:if="{{show}}">
+<wxs module="mo" src="../../../../components/proto-pop/morph.wxs" />
+<view class="sts {{show ? 'sts--on' : ''}} {{reduced ? 'sts--reduced' : ''}} {{kind !== 'base' ? 'sts--look lk--' + kind + ' pal--' + pal : ''}} {{ready ? 'sts--ready' : ''}} {{dim ? 'sts--in' : ''}}" wx:if="{{on}}">
   <!-- 压暗层:Scale+Dim 的 Dim 半边(Scale 半边由页面根节点加 class 完成) -->
   <view class="sts__scrim" bindtap="onClose" aria-role="button" aria-label="关闭剧情" hover-class="cy-pressed" hover-stay-time="80"></view>
 
-  <view class="sts__panel" catchtap="noop" style="{{panelTop === null ? '' : 'top:' + panelTop + 'px'}}">
+  <view class="sts__panel sts__panel--{{kind}}" catchtap="noop" change:cmd="{{mo.sheetCmd}}" cmd="{{cmd}}" data-rm="{{reduced}}" data-rad="{{kind === 'cyber' ? 22 : (kind === 'paper' ? 0 : 34)}}" style="{{(panelTop === null ? '' : 'top:' + panelTop + 'px;') + '--sts-rad:' + radRpx + 'rpx;' + (tear ? '--tear:' + tear : '')}}">
     <view class="sts__nav" style="padding-top:{{closeTop === null ? 0 : closeTop}}px;">
       <view class="sts__nav-copy">
         <text class="sts__step" wx:if="{{step}}">{{step}}</text>
         <text class="sts__title serif">{{title}}</text>
       </view>
-      <view class="sts__close" bindtap="onClose" data-testid="story-sheet-close" aria-role="button" aria-label="关闭{{title}}" hover-class="cy-pressed" hover-stay-time="80"><cy-icon name="close-sm" size="44" /></view>
+      <view class="sts__close" bindtap="onClose" data-testid="story-sheet-close" aria-role="button" aria-label="关闭{{title}}" hover-class="cy-pressed" hover-stay-time="80"><view class="sts__x"><cy-icon name="close" size="27" /></view></view>
     </view>
 
     <scroll-view class="sts__scroll" scroll-y enhanced show-scrollbar="{{false}}">
@@ -22,3 +23,4 @@
     </scroll-view>
   </view>
 </view>
+<cy-back-guard show="{{show}}" bind:back="onClose" /><!-- AU-B7:开着时物理返回 / 侧滑先关这一层,不直接离开游玩页 -->

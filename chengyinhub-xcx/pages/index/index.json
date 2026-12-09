@@ -1,7 +1,6 @@
 {
   "usingComponents": {
     "tabBar": "/components/tabBar/index",
-    "cy-starfield": "/components/cy/starfield/index",
     "cy-dropdown": "/components/cy/dropdown/index",
     "cy-error": "/components/cy/error/index",
     "cy-empty": "/components/cy/empty/index",

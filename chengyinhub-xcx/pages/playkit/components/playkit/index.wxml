@@ -47,12 +47,12 @@
   bind:toggle="onToggle" bind:close="onClose" />
 
 <cy-playkit-steps wx:elif="{{kit.type === 'steps'}}"
-  show="{{show}}" inline="{{inline}}" eyebrow="{{kit.eyebrow}}" steps="{{kit.steps}}" goal="{{kit.goal}}"
+  show="{{show}}" inline="{{inline}}" eyebrow="{{kit.eyebrow}}" title="{{kit.title}}" steps="{{kit.steps}}" goal="{{kit.goal}}"
   co2-label="{{kit.co2Label}}" remain-label="{{kit.remainLabel}}" refreshing="{{kit.refreshing}}"
   bind:refresh="onRefresh" bind:close="onClose" />
 
 <cy-playkit-dailysign wx:elif="{{kit.type === 'dailysign'}}"
-  show="{{show}}" inline="{{inline}}" date-label="{{kit.dateLabel}}" address="{{kit.address}}"
+  show="{{show}}" inline="{{inline}}" title="{{kit.title}}" date-label="{{kit.dateLabel}}" address="{{kit.address}}"
   lines="{{kit.lines}}" signer="{{kit.signer}}" left-at="{{kit.leftAt}}"
   serial-label="{{kit.serialLabel}}"
   revealed="{{kit.revealed}}" photo-url="{{kit.photoUrl}}"
@@ -124,7 +124,7 @@
   attempt-id="{{kit.attemptId}}" reward-ceiling="{{kit.rewardCeiling}}"
   bind:start="onStart" bind:submit="onSubmit" bind:verdict="onVerdict" bind:close="onClose" />
 
-<cy-playkit-qa wx:elif="{{kit.type === 'qa'}}" inline="{{inline}}" audio-playing="{{kit.playing}}"
+<cy-playkit-qa wx:elif="{{kit.type === 'qa' && (inline || kit.mode !== 'shot')}}" inline="{{inline}}" audio-playing="{{kit.playing}}" audio-position="{{kit.position}}" audio-duration="{{kit.duration}}"
   session-id="{{kit.sessionId}}" node-id="{{kit.nodeId}}"
   show="{{show}}" mode="{{kit.mode}}" theme="{{kit.theme}}" title="{{kit.title}}"
   image-url="{{kit.imageUrl}}" image-alt="{{kit.imageAlt}}" reference-url="{{kit.referenceUrl}}" audio-url="{{kit.audioUrl}}" lead="{{kit.lead}}"
@@ -135,7 +135,7 @@
   feedback-images="{{kit.feedbackImages}}" failure-seq="{{kit.failureSeq}}"
   multi="{{kit.multi}}" attempts="{{kit.attempts}}" feedback-text="{{kit.feedback}}" authored-outcome="{{kit.authoredOutcome}}"
   passed="{{kit.passed}}" finished="{{kit.finished}}" remember="{{kit.remember}}" mistake-cooldown-sec="{{kit.mistakeCooldownSec}}"
-  bind:submit="onSubmit" bind:shoot="onShoot" bind:audio="onAudio"
+  bind:submit="onSubmit" bind:shoot="onShoot" bind:audio="onAudio" bind:seek="onSeek"
   bind:continue="onContinue"
   bind:verdict="onVerdict" bind:close="onClose" bind:reference="onReference" />
 
@@ -202,6 +202,12 @@
   ar-mode="{{kit.arMode}}" marker-url="{{kit.markerUrl}}" model-url="{{kit.modelUrl}}"
   bind:scanned="onScanned" bind:audio="onAudio" bind:close="onClose" />
 
+<!-- 2026-12-08 kitsB(lead games-r1):线上的计步段下发的是 walk。内嵌在故事流里时按原型 KIT.steps 画成那张环形卡(cy-playkit-steps);
+     目标没锁(玩家自己调步数)、读步数失败 / 可跳过 / 已跳过这几态原型没有,仍交给下面的 cy-playkit-walk。刷新 = 原来的同步(页面对 walk 的任何动作都是读微信运动并提交)。 -->
+<cy-playkit-steps wx:elif="{{kit.type === 'walk' && inline && kit.goalLocked && !kit.readError && !kit.canSkip && !kit.skipped}}"
+  show="{{show}}" inline="{{inline}}" steps="{{kit.steps}}" goal="{{kit.goal}}" refreshing="{{kit.syncing}}"
+  bind:refresh="onRefresh" bind:close="onClose" />
+
 <cy-playkit-walk wx:elif="{{kit.type === 'walk'}}"
   show="{{show}}" goal="{{kit.goal}}" steps="{{kit.steps}}" syncing="{{kit.syncing}}"
   goal-locked="{{kit.goalLocked}}" read-error="{{kit.readError}}"
@@ -220,7 +226,7 @@
      必须排在普通拍照前面,否则 wx:elif 链先落到旧屏。故事流里内嵌(inline)时仍走旧屏:
      那一层有 transform,固定定位的整屏面板会被圈进段落里。 -->
 <cy-playkit-objectcard wx:elif="{{kit.type === 'photocheck' && kit.mode === 'CARD' && !inline}}"
-  show="{{show}}" tries="{{kit.tries}}" passed="{{kit.passed}}"
+  show="{{show}}" title="{{kit.title}}" tries="{{kit.tries}}" passed="{{kit.passed}}"
   flagged="{{kit.flagged}}" degraded="{{kit.degraded}}" fallback="{{kit.fallback}}"
   last-reason="{{kit.lastReason}}" card="{{kit.card}}" place="{{kit.place}}"
   photo-fail-seq="{{kit.photoFailSeq}}" preview="{{kit.preview}}"
@@ -232,11 +238,20 @@
   fallback="{{kit.fallback}}" tries="{{kit.tries}}" passed="{{kit.passed}}"
   flagged="{{kit.flagged}}" degraded="{{kit.degraded}}" last-reason="{{kit.lastReason}}"
   last-url="{{kit.lastUrl}}" card="{{kit.card}}"
-  photo-verified="{{kit.photoVerified}}" reward-ceiling="{{kit.rewardCeiling}}"
+  photo-verified="{{kit.photoVerified}}" reward-ceiling="{{kit.rewardCeiling}}" ai-score="{{kit.aiScore}}"
   frame-url="{{kit.frameUrl}}" frame-opacity="{{kit.frameOpacity}}" inline="{{inline}}"
   photo-fail-seq="{{kit.photoFailSeq}}" photo-fail-kind="{{kit.photoFailKind}}" judging="{{kit.photoJudging}}"
   record-only="{{kit.recordOnly}}" text-confirmed="{{kit.textConfirmed}}"
   bind:shoot="onShoot" bind:resubmit="onResubmit" bind:textconfirm="onTextConfirm" bind:close="onClose" />
+
+<!-- kitsB r6(原型 games.js:qaShot(box, d, api) { KIT.photoCheck(box, d, api) }):拍照打卡盖在故事上时就是拍照审核那一屏取景层,
+     同一个组件、同一条 shoot → 上传 → 提交;判定仍是问答自己的(页面按 kit.type 分流,这里只换画面)。内嵌(作者预览等)仍走上面的问答屏(那一条的条件把「拍照档 + 不内嵌」让了出来,落到这里)。 -->
+<cy-playkit-photocheck wx:elif="{{kit.type === 'qa'}}"
+  show="{{show}}" title="{{kit.shotLead || kit.title}}" shot-note="{{kit.shotNote}}"
+  max-tries="{{kit.maxTries}}" tries="{{kit.attempts}}" passed="{{kit.passed}}"
+  last-reason="{{kit.passed ? '' : kit.feedback}}"
+  bind:shoot="onShoot" bind:close="onClose" />
+
 
 <cy-playkit-note wx:elif="{{kit.type === 'note'}}"
   show="{{show}}" title="{{kit.title}}" prompt="{{kit.prompt}}" max-length="{{kit.maxLength}}"
@@ -290,7 +305,7 @@
   bind:submit="onSubmit" bind:close="onClose" />
 
 <cy-playkit-journey-check wx:elif="{{kit.type === 'journeycheck'}}"
-  show="{{show}}" loading="{{false}}" skill="{{kit.skill}}" tier="{{kit.tier}}" mods="{{kit.mods}}"
+  show="{{show}}" inline="{{inline}}" title="{{kit.title}}" loading="{{false}}" skill="{{kit.skill}}" tier="{{kit.tier}}" mods="{{kit.mods}}"
   advantage="{{kit.advantage}}" disadvantage="{{kit.disadvantage}}" receipt="{{kit.receipt}}"
   r5="{{false}}" allowed-actions="{{[]}}" bind:action="onCheckAction" bind:close="onClose" />
 

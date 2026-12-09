@@ -3,5 +3,9 @@
 </cy-sheet>
 <!-- 内嵌档(2026-10-30 所有玩法都内嵌):不能套 cy-sheet —— .chfull__para 带 transform/filter,是 fixed 后代的包含块,半屏会被圈进段落里。 -->
 <view wx:elif="{{show}}" class="pk-embed">
-  <include src="body.wxml" />
+  <!-- r7:内嵌 = 原型 .gk--inline 那张玩法卡(外观 × 配色的卡面 + 右上角种类角标,style/gk-selfcard.wxss);认不出外观时照旧无框 -->
+  <view class="{{gkLook ? 'gk-skin gks--card ' + gkLook : ''}}">
+    <view wx:if="{{gkLook}}" class="gk__ic gk-badge gk-badge--play" aria-hidden="true"><view class="gk-badge__i"></view></view>
+    <include src="body.wxml" />
+  </view>
 </view>

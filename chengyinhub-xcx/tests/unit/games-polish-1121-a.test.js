@@ -21,27 +21,33 @@ const minHeightRpx = (body) => {
 // 主按钮 = cy-play-stage 的直接子节点、带 .g-btn、标签非空
 const mainButtons = (wxml) => [...wxml.matchAll(/<view\b[^>]*class="g-btn\b[^"]*"[^>]*>([\s\S]*?)<\/view>/g)];
 
-test('倒计时:内嵌时油面那块有固定最小高(子元素全绝对定位,不撑高就是一片空白),主按钮是统一 .g-btn', () => {
+test('倒计时:内嵌时不塌成 0 高,主按钮是统一 .g-btn', () => {
+  // 2026-12-07 业主:与 HTML 原型一致(kitsC)—— 原型 .gk--full 是顺排的一列(标题 / 油灯 .cd / 整宽按钮),
+  // .oc 里不再有整块绝对定位的油面,内嵌时由内容撑高,不再需要固定最小高;按钮照原型排在油灯之后、同一列里。
   const css = kit('countdown', 'wxss');
-  assert.ok(minHeightRpx(rule(css, '.oc')) >= 600, '.oc 内嵌时会塌成 0 高');
-  assert.doesNotMatch(rule(css, '.oc'), /min-height:\s*var\(--pk-card-h/);
+  const oc = rule(css, '.oc');
+  assert.match(oc, /display: flex;/);
+  assert.match(oc, /flex-direction: column;/);
+  assert.doesNotMatch(oc, /min-height:\s*var\(--pk-card-h/);
+  assert.match(rule(css, '.oc__lamp'), /height: \d+rpx;/, '油灯有自己的高,内嵌撑得起来');
   assert.doesNotMatch(css, /\.oc__b \{/, '旧的白底描边胶囊应已撤掉');
   const wxml = kit('countdown', 'wxml');
   const btns = mainButtons(wxml);
   assert.equal(btns.length, 1);
   assert.match(btns[0][1], /开始/);
   assert.match(btns[0][0], /bindtap="onStart"/);
-  // 按钮在 .oc 之外(stage 直接子节点):内嵌时跟在油面后面,不压进绝对定位的油里
-  assert.ok(wxml.indexOf('class="g-btn') > wxml.lastIndexOf('</view>\n\n  <!--'), '按钮应排在 .oc 之后');
+  assert.ok(wxml.indexOf('class="g-btn') > wxml.indexOf('class="oc__lamp'), '按钮应排在油灯之后');
 });
 
-test('翻卡:内嵌时牌堆台面不塌(以前只剩「换一张 / 就这张」)', () => {
+// 2026-12-07 kitsB:原型 KIT.random 的牌堆 .rd2 在玩法卡的流里、自带 250px 高(不再绝对定位,不会塌)(业主「与 HTML 完全一致」)
+test('翻卡:牌堆有自己的高度,不塌(以前只剩「换一张 / 就这张」)', () => {
   const css = kit('random', 'wxss');
-  const dk = rule(css, '.dk');
-  assert.ok(minHeightRpx(dk) >= 900, '.dk 的牌堆是绝对定位,必须有最小高');
-  assert.doesNotMatch(dk, /min-height:\s*var\(--pk-card-h-tall/);
-  // 手势按钮字色读墨色,不读可能透明的底色
-  assert.doesNotMatch(rule(css, '.dk__actbtn'), /color:\s*var\(--(pk-embed-bg|bg)\b/);
+  const deck = css.match(/\.rd2 \{([^}]*)\}/)[1];
+  assert.ok(Number((deck.match(/height:\s*(\d+)rpx/) || [])[1]) >= 450, '.rd2 自带牌堆高度');
+  assert.doesNotMatch(deck, /position:\s*absolute/);
+  assert.ok(!/\.dk__actbtn\b/.test(css), '滑动提示按钮已删(按钮,不要滑动 → 点牌即翻)');
+  // 2026-12-08 proto/kitsA:原型 KIT.random 这行提示翻开后也留着(结果块排在它下面),不再随 picked 收起
+  assert.match(kit('random', 'wxml'), /<view class="sub c">点一张翻开<\/view>/, '扇面提示字是玩法卡的 .sub(读 --gk-mute)');
 });
 
 test('分支剧情:选项字不再用 var(--bg) 压在墨色块上(预览里底色透明 → 一排空白框)', () => {
@@ -50,15 +56,22 @@ test('分支剧情:选项字不再用 var(--bg) 压在墨色块上(预览里底�
     assert.doesNotMatch(rule(css, sel), /color:\s*var\(--(bg|pk-embed-bg)\b/, sel);
   }
   assert.doesNotMatch(rule(css, '.br__opts'), /background:\s*var\(--ink\)/);
-  assert.match(rule(css, '.br__opt'), /color:\s*var\(--sub\)/);
-  assert.match(rule(css, '.br__opt.is-on'), /color:\s*var\(--ink\)/);
+  // 2026-12-08 第二轮:选项字的生效值一直是后写那条的 --gk-ink(原型 .opt 墨色);前面那条 var(--sub) 早被盖住,这次作为死声明清掉了 —— 改钉生效的那条
+  assert.match(css, /\.br__opt \{[^}]*background: var\(--gk-tile\); color: var\(--gk-ink\);/);
+  // 2026-12-08 改:选中行照原型 .opt.sel = 高亮底 + 高亮上的字(--gk-hi / --gk-on,gk-looks 逐外观给,不读 --bg);被盖住的旧墨色规则已删
+  assert.match(css, /\.br__opt\.is-on \{ background: var\(--gk-hi\); color: var\(--gk-on\);/);
   assert.match(kit('branch', 'wxml'), /<view class="br__t">\{\{item\.t\}\}<\/view>/);
 });
 
 test('弹球 / 掷骰子 / 安静 / 喊一嗓子 / 罗盘:主按钮都是统一 .g-btn,标签非空且字色不读透明底', () => {
+  // 2026-12-07 业主:与 HTML 原型一致(kitsC)—— 喊一嗓子的开局入口是原型 .hold 那颗 150px 圆钮(sh__hold,下面单独钉)
   const cases = {
-    ballshake: /开始/, quiethold: /开始/, shout: /开始/, compass: /开始/,
+    ballshake: /开始/, quiethold: /开始/,
   };
+  // 2026-12-08 kitsB: 原型 KIT.compass 的按钮在卡里顺着排(.cp__btns 那一行),不是贴底的 .g-btn;罗盘的「开始」单独钉
+  assert.match(kit('compass', 'wxml'), /class="[^"]*cp__btns[^"]*"[\s\S]*?bindtap="onStart"[\s\S]*?开始/, 'compass 的「开始」应在 .cp__btns 那一行');
+  const hold = kit('shout', 'wxml').match(/<view\b[^>]*class="sh__hold"[^>]*>([\s\S]*?)<\/view>\s*<!--/);
+  assert.ok(hold && /bindtap="onStart"/.test(hold[0]) && /开始/.test(hold[1]), 'shout 圆钮应是开局入口、标签有「开始」');
   for (const [name, label] of Object.entries(cases)) {
     const btns = mainButtons(kit(name, 'wxml'));
     assert.ok(btns.length >= 1, name + ' 没有 .g-btn 主按钮');
@@ -68,7 +81,8 @@ test('弹球 / 掷骰子 / 安静 / 喊一嗓子 / 罗盘:主按钮都是统一 
   const dice = kit('diceroll', 'wxml');
   const diceBtns = mainButtons(dice);
   assert.ok(diceBtns.some(b => /bindtap="onRoll"/.test(b[0]) && /掷骰子/.test(b[1])), '内嵌骰子主按钮应写「掷骰子」');
-  assert.ok(diceBtns.some(b => /掷 D20/.test(b[1])), 'D20 主按钮应写「掷 D20」');
+  // 2026-12-07 业主:与 HTML 原型一致(kitsC · dice3d.js d20Game)—— D20 主按钮是按住蓄力的「按住摇骰，松手掷出」
+  assert.ok(diceBtns.some(b => /d20__roll/.test(b[0])) && /class="d20__roll-t">[^<]*按住摇骰，松手掷出/.test(dice), 'D20 主按钮应写「按住摇骰，松手掷出」');
   // 旧的各自按钮样式已撤
   for (const [name, sel] of [['ballshake', '.bl__b'], ['quiethold', '.qt__b'], ['shout', '.sh__b'], ['compass', '.cp__b'], ['diceroll', '.dzi__roll']]) {
     assert.ok(!kit(name, 'wxss').includes(sel + ' {'), name + ' 仍留着自己的主按钮样式 ' + sel);

@@ -131,6 +131,7 @@ node --test tests/unit/page-cleanup-audit.test.js
 | `pages/topic/pricing/index` | 否 | `chengyinhub-xcx/pages/topic/index/index.js:751` | KEEP |
 | `pages/topic/pricing/partner/index` | 否 | `chengyinhub-xcx/pages/topic/pricing/index.js:212` | KEEP |
 | `pages/topic/catalog/index` | 否 | 无站内导航引用（F14c 城市合集已下线，只留旧分享卡重定向页，30 天后删） | KEEP |
+| `pages/topic/tickets/index` | 否 | 首页「编辑精选」标题行「票夹」入口（xfer-20261207 原型 home.js 票夹） | KEEP |
 | `pages/merchant/index/index` | 否 | `chengyinhub-xcx/components/cy/access-gate/index.js:85` | KEEP |
 | `pages/merchant/apply/index` | 否 | `chengyinhub-system/src/main/java/com/chengyinhub/business/service/impl/MerchantPrerequisiteServiceImpl.java:16` | KEEP |
 | `pages/merchant/ledger/index` | 否 | `chengyinhub-xcx/docs/audit-e2e-202609/logs/walk-merchant.json:26` | KEEP |
@@ -232,6 +233,8 @@ node --test tests/unit/page-cleanup-audit.test.js
 | `subpackageJourney/pages/seats/index` | 否 | `chengyinhub-xcx/subpackageJourney/pages/report/index.js:136` | KEEP |
 | `subpackageJourney/pages/promo/index` | 否 | `chengyinhub-xcx/pages/shezhi/shezhi.js:178` | KEEP |
 | `subpackageJourney/pages/settle/index` | 否 | `chengyinhub-xcx/pages/play/index.js:9475` | KEEP |
+| `subpackageJourney/pages/xmas/index` | 否 | `chengyinhub-xcx/subpackageRoam/official-routes/index.js`(圣诞寻树入口卡,2026-12-07) | KEEP |
+| `subpackageJourney/pages/xmas/city/index` | 否 | `chengyinhub-xcx/subpackageJourney/pages/xmas/index.js`(选城) | KEEP |
 | `pages/team/detail/index` | 否 | `chengyinhub-xcx/pages/team/join/index.js:119` | KEEP |
 | `pages/team/join/index` | 否 | `chengyinhub-xcx/pages/team/detail/index.js:172` | KEEP |
 | `subpackagePass/reveal/index` | 否 | `chengyinhub-xcx/subpackageMember/market/passes/index.js:69` | KEEP |

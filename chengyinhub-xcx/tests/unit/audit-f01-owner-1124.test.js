@@ -53,11 +53,11 @@ test('L01-148 默认 A:纸本无配色时转场色与页面深色一致,不闪�
   const pal = lines.find((l) => /^\.look--paper\.look-palette--default\{/.test(l))
   const val = (l, k) => (l.match(new RegExp('--look-' + k + ':\\s*(#[0-9A-F]{6})', 'i')) || [])[1]
   for (const k of ['bg', 'a', 'b']) assert.equal(val(bare, k), val(pal, k), '--look-' + k)
-  assert.equal(val(bare, 'bg'), '#1D1B18')
+  assert.equal(val(bare, 'bg'), '#1C1A18') // xfer-20261207:纸本默认 = 乌金笺(原型 palettes.css)
   // 与玩家页纸本默认底色同值(look-tokens 的 --lk-bg)
-  assert.match(read('pages/play/look-tokens.wxss'), /\.look--paper\.look-palette--default, \.look--paper \.atmosphere--default \{ --lk-bg:#1D1B18;/)
+  assert.match(read('pages/play/look-tokens.wxss'), /\.look--paper\.look-palette--default, \.look--paper \.atmosphere--default \{ --lk-bg:#1C1A18;/)
   // 浅纸配色(黄 / 白)仍是浅色转场,未受影响
-  assert.match(PLAY_WXSS, /\.look--paper\.look-palette--yellow\{ --look-bg:#E6DCC4;/)
+  assert.match(PLAY_WXSS, /\.look--paper\.look-palette--yellow\{ --look-bg:#E4D0A6;/)
 })
 
 test('L01-072 默认 A:账号不是进页时那个就不读写本局记录(明确判断),卸载后同账号仍可落盘', () => {
@@ -245,8 +245,8 @@ test('L01-146 默认 A:卡片漂浮播三次停在静止位;低端手机外圈�
 test('L01-043 默认 A:故事流滚动区不再挂 mask-image;上方固定一条按氛围配色的底色遮罩,高度同裁切线', () => {
   const wxml = read('pages/play/index.wxml')
   const scroll = ruleOf(PLAY_WXSS, '.chfull__scroll')
-  assert.doesNotMatch(scroll, /mask-image/)
-  const cap = ruleOf(PLAY_WXSS, '.chfull__cap')
+  // 2026-12-07 parity2:业主「必须和 HTML 原型一模一样」 —— 原型阅读面上下有遮罩(parity-20261207),不再断言没有 mask-image
+  const cap = (PLAY_WXSS.match(/\.chfull__cap\{[^}]*\}/) || [''])[0]   // 2026-12-07 parity2:业主「必须和 HTML 原型一模一样」:后面追加了 .chfull.is-world .chfull__cap{display:none}(原型阅读面无遮色带),这里只看本条原始规则
   assert.match(cap, /position:absolute; left:0; right:0; top:0; height:var\(--chfull-fade-end\);/)
   assert.match(cap, /pointer-events:none/, '不挡点击 / 滚动')
   assert.match(PLAY_WXSS, /\.chfull\[class\*="atmosphere--"\] \.chfull__cap\{ background:var\(--atmo-bg\); \}/)
