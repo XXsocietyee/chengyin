@@ -41,20 +41,17 @@ test('开屏期间切后台:卸掉视频;回来从当前这条重新播', () => 
   assert.equal(p._splashPaused, false)
 })
 
-test('弱网开屏只停海报 1.5 秒,不拉视频', () => {
+test('弱网(2g/3g/无网)直接跳过开屏,不拉视频', () => {
   net = '3g'
   const p = page({ splashOn: true, splashIdx: 0, splashVideo: true })
   p._checkSplashNetwork()
-  assert.equal(p.data.splashVideo, false)
-  const t = timers.find((x) => x.ms === 1500)
-  assert.ok(t)
-  t.fn()
   assert.equal(p.data.splashOn, false)
+  assert.equal(p.data.splashVideo, false)
 })
 
 test('Wi-Fi 下开屏照常放视频', () => {
   const p = page({ splashOn: true, splashIdx: 0, splashVideo: true })
   p._checkSplashNetwork()
+  assert.equal(p.data.splashOn, true)
   assert.equal(p.data.splashVideo, true)
-  assert.equal(timers.length, 0)
 })

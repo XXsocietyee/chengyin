@@ -1179,16 +1179,11 @@ Page({
   _resumeSplash() {
     this._splashPaused = false;
     if (!this.data.splashOn) return;
-    if (this.data.reducedMotion || this._splashSlow) this._splashTimer = setTimeout(() => this.endSplash(), 1000);
+    if (this.data.reducedMotion) this._splashTimer = setTimeout(() => this.endSplash(), 1000);
     else this.setData({ splashVideo: true });
   },
   _checkSplashNetwork() {
-    wx.getNetworkType({ success: r => {
-      if (!this.data.splashOn || HERO_SLOW_NETWORKS.indexOf(r.networkType) < 0) return;
-      this._splashSlow = true;
-      this.setData({ splashVideo: false });
-      if (!this._splashPaused) this._splashTimer = setTimeout(() => this.endSplash(), 1500);
-    } });
+    if (wx.getNetworkType) wx.getNetworkType({ success: r => { if (HERO_SLOW_NETWORKS.indexOf(r.networkType) >= 0) this.endSplash(); } });
   },
 
   _maybeXmasPop() {
