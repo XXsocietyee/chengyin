@@ -25,7 +25,6 @@ const WALK_M_PER_MIN = 80          // 与地点卡(play-stage-pops.js)同一口�
 const NEAR_METERS = 150            // 「快到了」轻震一下
 const HEADING_STEP = 4
 const PILL_TUCK_PX = 24            // 往下读 24px 收成圆钮,往回 24px 放开(原型 walkpill .min)
-const PILL_SLIDE_MS = 700          // 滑上来 .7s(原型 games.css:838),之后收放换回 .55s 弹簧
 const PILL_ENTER_MS = 3200         // 章节打开 3.2 秒后胶囊才从屏底滑上来(原型 walk.js:115 setTimeout(… 'on', 3200))
 
 const num = (v) => { const n = Number(v); return Number.isFinite(n) ? n : null }
@@ -328,14 +327,13 @@ function methods() {
       clearTimeout(this._walkPillT)
       this._walkPillPending = !!(this.data.chapterGate && this.data.chapterGate.show)   // 章节门还在:门收起时再数(原型 openChapter 在门之后)
       this._pillState = null
-      this.setData({ 'walkPill.on': 0, 'walkPill.min': false, 'walkPill.ms': msc() === 1 ? '' : '--ms:' + msc() + ';' })
+      const k = msc()
+      this.setData({ 'walkPill.on': 0, 'walkPill.min': false, 'walkPill.ms': k === 1 ? '' : '--ms:' + k + ';' })
       if (this._walkPillPending) return
       this._walkPillT = setTimeout(() => {
         this._walkPillT = 0
-        if (this._playDisposed || !this.data.chapterFull) return
-        this.setData({ 'walkPill.on': 1 })
-        this._walkPillT = setTimeout(() => { this._walkPillT = 0; if (!this._playDisposed && this.data.walkPill.on) this.setData({ 'walkPill.on': 2 }) }, PILL_SLIDE_MS * msc())
-      }, PILL_ENTER_MS * msc())
+        if (!this._playDisposed && this.data.chapterFull) this.setData({ 'walkPill.on': 1 })
+      }, PILL_ENTER_MS * k)
     },
     _stopFlow() {
       if (this._walkPillT) clearTimeout(this._walkPillT)
@@ -350,5 +348,5 @@ function methods() {
 
 module.exports = {
   data, methods, walkView, compassView, legView, briefView, pillTuck, chapterStops, needleAngle, walkMinutes,
-  readingRoute, placeRoute, placeChapterCover, attachRide, WALK_M_PER_MIN, NEAR_METERS, PILL_ENTER_MS, PILL_SLIDE_MS,
+  readingRoute, placeRoute, placeChapterCover, attachRide, WALK_M_PER_MIN, NEAR_METERS,
 }

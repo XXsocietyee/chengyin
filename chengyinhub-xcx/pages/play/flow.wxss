@@ -26,7 +26,6 @@
 .flow-pill--proto.is-min{ padding:0; transform:translateX(calc(50vw - 88rpx - 50%)); box-shadow:0 12rpx 35rpx rgba(0,0,0,.3); } /* ds-ok 原型 .walkpill.min */
 .flow-pill--proto{ opacity:0; pointer-events:none; transform:translate(-50%, 154rpx); transition:transform calc(.7s * var(--ms, 1)) cubic-bezier(.2,.9,.25,1.1), opacity calc(.4s * var(--ms, 1)); } /* ds-ok AUDIT-PLAY 3.1 原型 games.css:498/838 .walkpill:先藏在屏底下 80px */
 .flow-pill--proto.is-on{ opacity:1; pointer-events:auto; transform:translateX(-50%); } /* 原型 .walkpill.on:3.2 秒后滑上来 */
-.flow-pill--proto.is-on.is-set{ transition:transform calc(.55s * var(--ms, 1)) var(--cy-spring-soft), opacity calc(.4s * var(--ms, 1)); } /* 落定后收放仍走原型 games.css:935 的 .55s 弹簧 */
 .flow-pill--proto.is-on.is-min{ transform:translateX(calc(50vw - 88rpx - 50%)); }
 .play--reduced-motion .flow-pill.flow-pill--proto{ transition:none; }
 .play--reduced-motion .flow-pill, .play--reduced-motion .flow-pill__t{ transition:none; }
