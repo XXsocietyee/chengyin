@@ -11,6 +11,7 @@ const { safeDecode } = require('../../utils/safe-decode.js');
 const stationImage = require('./utils/station-image.js');
 const cyToast = require('../../utils/toast.js');
 const motion = require('../../utils/motion.js');
+const { releaseNativeBackGuards } = require('../../utils/native-back-guard.js');
 const playShake = require('../../utils/play-shake.js');
 const app = getApp();
 const discoverNav = require('../../utils/discover-nav.js');
@@ -5122,8 +5123,11 @@ Page({
 
   // 错误态次级退出路径(DS Error §):返回活动详情。play 由详情/票夹压入,优先 navigateBack;无栈则回票夹。
   goBackDetail() {
-    if (getCurrentPages().length > 1) wx.navigateBack();
-    else wx.reLaunch({ url: ticketWalletUrl(this.data.topicId) });
+    // 故事页挂着返回守卫(page-container)时 navigateBack 会被它吃掉:先撤守卫再走(无守卫时同步执行)
+    releaseNativeBackGuards(() => {
+      if (getCurrentPages().length > 1) wx.navigateBack();
+      else wx.reLaunch({ url: ticketWalletUrl(this.data.topicId) });
+    });
   },
 
   // ---------- 数据 ----------
