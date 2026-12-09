@@ -79,7 +79,9 @@ page { background: var(--cy-color-bg-page); }
 .glass{ background: var(--cy-color-play-surface); border:1rpx solid var(--cy-color-play-line);
   box-shadow:inset 0 1rpx 0 rgba(255,255,255,.08); /* ds-ok 刻意:玻璃顶边高光,inset 描边非表面色,token 层无对应 */ }
 /* 左上返回钮的样子统一在 ./cy-back.wxss(.cyb,原型 .tophd .cb);这里只留各自的层级与定位方式 */
-.preview-back { position: fixed; z-index: var(--cy-z-modal); }
+.preview-back { position: fixed; z-index: var(--cy-z-modal); transition: opacity .8s ease, transform .12s; }
+/* 原型 .gate 淡入盖住 .tophd */
+.preview-back.cyb--gate { opacity: 0; pointer-events: none; transition: opacity 1s ease; }
 
 /* 顶部栈:唯一一处定位。状态条与 topBanner 槽纵向排队,起点 = 微信胶囊底缘(内联 chrome.contentTop)。
    pointer-events 只在子层打开,不然这块透明区会吃掉地图手势。 */
@@ -2255,23 +2257,7 @@ page { background: var(--cy-color-bg-page); }
 .corridor-cue__spk{ font-size:var(--cy-type-caption); font-weight:700; color:var(--cy-color-text-secondary); letter-spacing:.06em; }
 .corridor-cue__txt{ font-size:var(--cy-type-body); line-height:1.5; color:var(--cy-color-text-primary); }
 
-.clue-drawer{ position:fixed; inset:0; z-index:var(--cy-z-modal); display:flex; flex-direction:column; justify-content:flex-end; }
-.clue-drawer__mask{ position:absolute; inset:0; background:rgba(0,0,0,.46); } /* ds-ok 半高线索抽屉压暗 */
-.clue-drawer__panel{ position:relative; z-index:2; max-height:54vh; min-height:36vh; border-radius:var(--cy-radius-xl) var(--cy-radius-xl) 0 0; background:var(--cy-comp-sheet-player-glass); box-shadow:var(--cy-comp-sheet-player-lift); border-top:1rpx solid var(--cy-comp-sheet-player-border-strong); display:flex; flex-direction:column; padding:16rpx var(--cy-page-x) calc(env(safe-area-inset-bottom) + 24rpx); box-sizing:border-box; }
-.clue-drawer__grab{ width:72rpx; height:8rpx; border-radius:var(--cy-radius-pill); background:var(--cy-comp-sheet-group-line); margin:0 auto 14rpx; }
-.clue-drawer__hd{ display:flex; align-items:center; justify-content:space-between; margin-bottom:var(--cy-space-3); }
-.clue-drawer__title{ font-size:var(--cy-type-section-title); font-weight:700; color:var(--cy-comp-sheet-player-text); }
-.clue-drawer__hd-acts{ display:flex; align-items:center; gap:var(--cy-space-3); }
-.clue-drawer__bag{ padding:8rpx 20rpx; border-radius:var(--cy-radius-pill); background:var(--cy-comp-sheet-group-bg); font-size:var(--cy-type-caption); color:var(--cy-comp-sheet-player-text); }
-.clue-drawer__close{ position:relative; width:64rpx; height:64rpx; display:flex; align-items:center; justify-content:center; }
 /* 透明热区撑到 88rpx(X12),视觉尺寸不变 */
-.clue-drawer__close::after{ content:""; position:absolute; left:50%; top:50%; width:88rpx; height:88rpx; transform:translate(-50%,-50%); }
-.clue-drawer__sv{ flex:1; min-height:0; }
-.clue-drawer__sec{ font-size:var(--cy-type-caption); color:var(--cy-comp-sheet-player-muted); margin:var(--cy-space-2) 0; }
-.clue-drawer__card{ padding:22rpx 24rpx; margin-bottom:var(--cy-space-2); border-radius:var(--cy-radius-md); background:var(--cy-comp-sheet-group-bg); border:1rpx solid var(--cy-comp-sheet-group-line); display:flex; flex-direction:column; gap:8rpx; }
-.clue-drawer__name{ font-size:var(--cy-type-body); font-weight:700; color:var(--cy-comp-sheet-player-text); }
-.clue-drawer__copy{ font-size:var(--cy-type-label); line-height:1.6; color:var(--cy-comp-sheet-player-muted); }
-.clue-drawer__empty{ padding:48rpx 0; text-align:center; font-size:var(--cy-type-label); color:var(--cy-comp-sheet-player-muted); }
 
 .fd-ritual{ position:fixed; inset:0; z-index:var(--cy-z-toast); background:rgba(8,8,8,.94); display:flex; align-items:center; justify-content:center; padding:48rpx; box-sizing:border-box; } /* ds-ok 扣放仪式纯黑压暗 */
 .fd-ritual__box{ width:100%; max-width:580rpx; display:flex; flex-direction:column; align-items:center; gap:28rpx; text-align:center; }

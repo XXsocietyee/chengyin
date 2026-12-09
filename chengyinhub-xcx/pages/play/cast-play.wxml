@@ -15,17 +15,8 @@
   </view>
   <view class="cstart__go {{cast.start.busy ? 'is-busy' : ''}}" bindtap="submitCastStart" aria-role="button" aria-label="{{cast.start.more ? '下一步' : '出发'}}" aria-disabled="{{cast.start.busy}}" hover-class="cy-pressed" hover-stay-time="80">{{cast.start.more ? '下一步' : '出发'}}</view>
 </view>
-<!-- E1 登场人物:路线名 · 标题 · 每位一行(名字 … 身份),玩家在细线之后 -->
-<view class="cbill {{cast.bill.in ? 'is-in' : ''}}" wx:if="{{cast.bill.show}}" catchtouchmove="noop" aria-role="dialog" aria-label="登场人物">
-  <view class="cbill__body">
-    <view class="cbill__route" wx:if="{{cast.bill.route}}">{{cast.bill.route}}</view>
-    <view class="cbill__t">登场人物</view>
-    <view class="cbill__row" wx:for="{{cast.bill.rows}}" wx:key="id"><text class="cbill__n">{{item.name}}</text><view class="cbill__dots"></view><text class="cbill__i">{{item.identity}}</text></view>
-    <view class="cbill__rule"></view>
-    <view class="cbill__row"><text class="cbill__n">{{cast.bill.player.name}}</text><view class="cbill__dots"></view><text class="cbill__i">{{cast.bill.player.identity}}</text></view>
-  </view>
-  <view class="cstart__go" bindtap="closeCastBill" aria-role="button" aria-label="{{cast.bill.menu ? '收起' : '开场'}}" hover-class="cy-pressed" hover-stay-time="80">{{cast.bill.menu ? '收起' : '开场'}}</view>
-</view>
+<!-- E1 人物表:原型 stop.js cast() = 底部卡(眉标 人物表 · 这条线上的人 · 首字头像行 · 好的),壳与材质同工具卡(list-sheet → proto-sheet) -->
+<list-sheet wx:if="{{cast.bill.show}}" show look="{{lookClass}}" kicker="人物表" title="这条线上的人" rows="{{cast.bill.rows}}" anchor=".fx-story__act, .fx-lhd__more" mask-id="castMask" reduced-motion="{{reducedMotion}}" bind:close="closeCastBill" />
 <!-- E4 角色卡:点页边名字打开的半屏(深色面) -->
 <block wx:if="{{cast.card.show}}">
   <view class="ccard-mask {{cast.card.in ? 'is-in' : ''}}" catchtouchmove="noop" bindtap="closeCastCard" aria-role="button" aria-label="收起" hover-class="none"></view>
