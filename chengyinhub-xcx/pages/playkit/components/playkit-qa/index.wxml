@@ -127,7 +127,7 @@
       </view>
 
       <!-- 2026-12-07 原型 qaPick(games.js optionList + markIn):控件底圆角行,左边圆圈;判过的那一行圆圈原位换成点阵 ✓ / ✗,整行弹回一下 -->
-      <view class="qa__opts gk-opts {{gkAns}}" wx:elif="{{mode === 'pick'}}">
+      <view class="qa__opts gk-opts {{gkAns}} {{cooldownLeft > 0 ? 'qa__opts--cool' : ''}}" wx:elif="{{mode === 'pick'}}">
         <view class="qa__opt gk-opt {{item.state}} {{popIdx === index ? popPhase : ''}} {{index === 0 ? 'qa__opt--first' : ''}}"
               wx:for="{{optionList}}" wx:key="k"
               data-i="{{index}}" bindtap="onPick"
@@ -178,8 +178,8 @@
         </view>
       </view>
       <view class="pk-cd" wx:if="{{cooldownLeft > 0}}" aria-live="polite">
-        <text class="pk-cd__t">线索核对冷却中，{{cooldownLeft}} 秒后可再次作答</text>
-        <view class="pk-cd__bar"><view class="pk-cd__fill" style="transform:scaleX({{cooldownPct / 100}})"></view></view>
+        <!-- 原型 hints.js coolnote:只一句「先别急，N 秒后再选」,没有进度条 -->
+        <text class="pk-cd__t">先别急，{{cooldownLeft}} 秒后再{{mode === 'pick' ? '选' : '答'}}</text>
       </view>
       <view wx:if="{{finished && answerShown}}" class="qa__fb" aria-live="polite">{{answerShown}}</view>
       <view wx:if="{{remember && (finished || passed)}}" class="qa__remember" aria-live="polite">{{remember}}</view>

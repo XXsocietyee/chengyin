@@ -12,7 +12,7 @@
     <view class="br__opts gk-opts {{gkAns}}" wx:if="{{!isEnd}}">
       <!-- 2026-12-07 原型 branch(popShell + optionList):控件底圆角行 + 左边圆圈,选中 = 高亮底 + 粗环 -->
       <view class="br__opt gk-opt {{index === 0 ? 'br__opt--first' : ''}} {{picked === index || (picked < 0 && chosen === index) ? 'is-on' : (picked >= 0 || !writable ? 'is-off' : '')}} pe pe--right"
-            wx:for="{{options}}" wx:key="id" data-i="{{index}}" bindtap="onPick"
+            wx:for="{{opts}}" wx:key="id" data-i="{{index}}" bindtap="onPick"
             aria-role="button" aria-label="{{item.t}}" aria-selected="{{chosen === index}}" aria-disabled="{{!writable || picked >= 0}}"
             hover-class="br__press" hover-stay-time="80">
         <view class="gk-opt__i" aria-hidden="true"></view>
@@ -25,6 +25,6 @@
   </view>
 
   <!-- F04:先选、可以换,按这里才算 -->
-  <view class="g-btn gk-btn {{chosen < 0 || picked >= 0 || !writable ? 'g-btn--disabled' : ''}}" wx:if="{{!isEnd && options.length > 1}}" bindtap="onConfirm"
+  <view class="g-btn gk-btn {{chosen < 0 || picked >= 0 || !writable ? 'g-btn--disabled' : ''}}" wx:if="{{!isEnd && optCount > 1}}" bindtap="onConfirm"
         aria-role="button" aria-label="确认" aria-disabled="{{chosen < 0 || picked >= 0 || !writable}}" bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-rm="{{reducedMotion ? 1 : 0}}" data-big="1" data-off="{{(chosen < 0 || picked >= 0 || !writable) ? 1 : 0}}" hover-class="g-btn--press" hover-stay-time="80">确认</view>
 </cy-play-stage>
