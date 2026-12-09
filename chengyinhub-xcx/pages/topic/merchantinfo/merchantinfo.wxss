@@ -1348,7 +1348,7 @@ image.david_stu {
   font-size: var(--cy-font-body);
   text-align: center;
   /* .check 只改 background/color/border-color */
-  transition: background-color var(--cy-dur) var(--cy-ease), color var(--cy-dur) var(--cy-ease), border-color var(--cy-dur) var(--cy-ease);
+  transition: var(--cy-tr-release), background-color var(--cy-dur) var(--cy-ease), color var(--cy-dur) var(--cy-ease), border-color var(--cy-dur) var(--cy-ease);
   flex-grow: 0;
 }
 
