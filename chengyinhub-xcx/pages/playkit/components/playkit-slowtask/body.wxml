@@ -2,11 +2,12 @@
   <view class="sl">
     <!-- 关闭一律是右上角的叉号(§6.5)。这枚画在卡自己身上而不是交给 cy-sheet 的头部:
          cy-sheet 只有传了 title 才出 ✕,而传 title 会把标题挪到眉标上面 —— 那是重排一张过了稿的卡。 -->
-    <view class="sl__x" bindtap="onClose" aria-role="button" aria-label="关闭" hover-class="cy-pressed" hover-stay-time="80">
+    <view class="sl__x" wx:if="{{!gkLook}}" bindtap="onClose" aria-role="button" aria-label="关闭" hover-class="cy-pressed" hover-stay-time="80">
       <cy-icon name="close-sm" size="44" />
     </view>
-    <view class="pk-eyebrow">{{eyebrow}}</view>
-    <view class="pk-title">{{title}}</view>
+    <!-- 内嵌卡(gkLook):眉标 / 题目用卡上的 .gk__k / .gk__t(原型 .gk--inline),故事流里不出 ✕ -->
+    <view class="{{gkLook ? 'gk__k' : 'pk-eyebrow'}}">{{eyebrow}}</view>
+    <view class="{{gkLook ? 'gk__t' : 'pk-title'}}">{{title}}</view>
 
     <!-- 未开始:一句话 + 一个按钮,不要求任何前置动作(稿:低摩擦开始) -->
     <view wx:if="{{!started}}" class="sl__intro">{{startHint}}</view>
@@ -27,7 +28,13 @@
       </cy-scratch>
     </view>
   </view>
-  <view slot="footer" class="sl__cta">
+  <!-- 内嵌卡:主钮是卡上的 .sbtn2.pri(原型 KIT.slowtask 的 sbtn('就这么定了', …, 'pri w')),跟外观的高亮色 -->
+  <view wx:if="{{gkLook}}" class="sl__cta sl__cta--card">
+    <view wx:if="{{!started}}" class="sbtn2 pri" bindtap="onStart" aria-role="button" aria-label="{{startLabel}}" hover-class="sbtn2--press" hover-stay-time="80">{{startLabel}}</view>
+    <view wx:elif="{{daysLeft > 0}}" class="sbtn2 sbtn2--off" aria-role="button" aria-disabled="{{true}}" aria-label="{{waitCta}}">{{waitCta}}</view>
+    <view wx:elif="{{!claimed}}" class="sbtn2 pri" bindtap="onClaim" aria-role="button" aria-label="{{unlockLabel}}" hover-class="sbtn2--press" hover-stay-time="80">{{unlockLabel}}</view>
+  </view>
+  <view wx:else slot="footer" class="sl__cta">
     <cy-btn wx:if="{{!started}}" variant="primary" bindtap="onStart">{{startLabel}}</cy-btn>
     <cy-btn wx:elif="{{daysLeft > 0}}" variant="ghost" disabled="{{true}}">{{waitCta}}</cy-btn>
     <cy-btn wx:elif="{{!claimed}}" variant="primary" bindtap="onClaim">{{unlockLabel}}</cy-btn>

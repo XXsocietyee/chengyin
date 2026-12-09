@@ -2,6 +2,7 @@
 // launch 只保留领取签文；不采集留言或照片。
 const reducedMotionBehavior = require('../../../../behaviors/reduced-motion.js');
 const motion = require('../../../../utils/motion.js');
+const { lookClassOfHost, gkLookClass } = require('../../utils/gk-look-host.js');
 const toast = require('../../../../utils/toast.js');
 function openAddress() { return require('../../../../utils/open-address.js') }
 const { readReducedMotion } = require('../../../../utils/motion-preference.js');
@@ -31,6 +32,8 @@ Component({
     inline:      { type: Boolean, value: false }, // 故事流内嵌:原位一块纸台,不铺整屏
     show:        { type: Boolean, value: false },
     dateLabel:   { type: String,  value: '' },
+    /* 这一站的题目(原型 DEMO.dailySign.title);内嵌卡上 .gk__t 用,没给就不出 */
+    title:       { type: String,  value: '' },
     /* 出发 = 这一站的地址(服务端从节点取,谁发的就是哪个地址) */
     address:     { type: String,  value: '' },
     /* 服务端下发的签文 */
@@ -48,6 +51,7 @@ Component({
     claimed:     { type: Boolean, value: false },
   },
   data: {
+    gkLook: '',          // 内嵌时的卡面外观类(r7:原型 .gk--inline × data-look);整屏不带
     printing: false,     // 正在出纸(这段时间抓不动,过渡也用 1.5s 档)
     printed: false,      // 小票已从槽里出来
     torn: false,         // 已撕断
@@ -70,6 +74,10 @@ Component({
     'serialLabel': function (serial) { this.setData({ bars: buildBars(serial) }); },
   },
   lifetimes: {
+    attached() {
+      const gkLook = this.data.inline ? gkLookClass(lookClassOfHost(this)) : '';
+      if (gkLook !== this.data.gkLook) this.setData({ gkLook });
+    },
     detached() { this._clearTimers(); releaseSubmit(this); },
   },
   methods: {

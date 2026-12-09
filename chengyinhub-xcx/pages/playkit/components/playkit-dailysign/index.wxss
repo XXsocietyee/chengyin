@@ -1,4 +1,5 @@
 @import '../../../../style/addr-tap.wxss';
+@import "/pages/playkit/style/gk-selfcard.wxss";
 /* cy-playkit-dailysign · 今日城市签(2026-09-05 重做:打印机 + 热敏小票)
  *
  * 小票卡面跟当前外观走(--gk-card / --gk-ink / --gk-mute / --gk-r)。
@@ -204,3 +205,8 @@
 .ds__navbtn { transition: var(--cy-tr-press); }
 .ds__addr { transition: var(--cy-tr-press); }
 .ds__alt { transition: var(--cy-tr-press); }
+
+/* r7 内嵌卡(gk-selfcard.wxss):卡在故事流里左右留页边,深色打印台面收进卡里(原型 .gk--inline > .mg-ds,题目下 14px) */
+.ds-card { margin: 0 var(--cy-page-x); }
+.ds-card__t { margin-bottom: 27rpx; }   /* ds-ok 原型 .gk__t 下距 14px */
+.ds-card .ds--embed { margin: 0; }
