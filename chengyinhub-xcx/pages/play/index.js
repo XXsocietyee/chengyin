@@ -4519,7 +4519,7 @@ Page({
       if (!readOnly && !wasOpen) this._resumeStory();
       this.measureChapter();
       this._scheduleChapterEntrance(readOnly, !freshOpen);
-      if (freshOpen && !this._themeBgm) { clearTimeout(this._bgmSoonT); this._bgmSoonT = setTimeout(() => { if (!this._playDisposed && this.data.chapterFull) this._startThemeBgm(); }, bgmFade.ms(bgmFade.START_MS)); }   // AUDIT-PLAY 3.8:开章 1.2 秒后配乐渐入(原型 music.js:44)
+      if (freshOpen && !this._themeBgm) { clearTimeout(this._bgmSoonT); this._bgmSoonT = setTimeout(() => this.data.chapterFull && this._startThemeBgm(), bgmFade.ms(1200)); }   // AUDIT-PLAY 3.8:开章 1.2 秒后配乐渐入(原型 music.js:44)
       if (!this.data.chapterGate.show && !this.playChapterVideo(freshOpen)) this.playChapterAudio(true);
     });
   },
@@ -4644,9 +4644,8 @@ Page({
   _fadeOutThemeBgm() {
     const ctx = this._themeBgm;
     if (!ctx) return;
-    if (ctx._cyRetryTimer) clearTimeout(ctx._cyRetryTimer);
     audioSession.unregister(ctx);
-    this._themeBgm = null;
+    this._themeBgm = null;   // 排着的重试看到 _themeBgm 已换就不再动它(_retryBgm)
     bgmFade.fadeOut(ctx, () => { try { ctx.stop(); ctx.destroy(); } catch (e) {} });
   },
   /* 站点背景音乐(模板「背景音乐」):故事流里内嵌的玩法不经 advanced-game 面板,原来一声不响(实走 A13 复核)。
