@@ -374,7 +374,7 @@ Page({
     heroClip: HERO_CLIPS[0].src,
     heroPoster: HERO_CLIPS[0].poster,
     heroOut: false,
-    clips: homeXmas.CLIPS,
+    ads: homeXmas.ADS,
     snow: XMAS_ON ? homeXmas.snowFlakes(30) : [],
     splashOn: false,
     splashIdx: 0,
@@ -492,7 +492,7 @@ Page({
     that._layoutChrome();   // 胶囊对齐 + 分屏高度(同步,首屏即正确)
     that.setData({ reducedMotion: readReducedMotion() });
     that._initHeroVideo();
-    if (XMAS_ON && onceToday('home_xmas_splash_day')) {
+    if (onceToday('home_splash_day')) {
       that.setData({ splashOn: true, splashIdx: 0, splashVideo: !that.data.reducedMotion });
       if (that.data.reducedMotion) that._splashTimer = setTimeout(() => that.endSplash(), 1000);
     } else if (XMAS_ON) {
@@ -1138,13 +1138,16 @@ Page({
   nextSplash() {
     if (!this.data.splashOn) return;
     const next = this.data.splashIdx + 1;
-    if (next >= this.data.clips.length) { this.endSplash(); return; }
+    if (next >= this.data.ads.length) { this.endSplash(); return; }
     this.setData({ splashIdx: next });
   },
   endSplash() {
     if (this._splashTimer) { clearTimeout(this._splashTimer); this._splashTimer = null; }
     if (!this.data.splashOn) return;
-    this.setData({ splashOn: false, splashVideo: false }, () => this._startHomeCanvases());
+    this.setData({ splashOn: false, splashVideo: false }, () => {
+      this._startHomeCanvases();
+      if (XMAS_ON) this._maybeXmasPop();
+    });
     this._maybeXmasPop();
   },
   onSplashVideoError() { this.endSplash(); },

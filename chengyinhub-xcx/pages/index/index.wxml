@@ -328,17 +328,13 @@
   </view>
 
   <view class="hx-splash" wx:if="{{splashOn}}" catchtouchmove="noop">
-    <image class="hx-fill" src="{{clips[splashIdx].poster}}" mode="aspectFill" />
-    <video wx:if="{{splashVideo}}" class="hx-fill" src="{{clips[splashIdx].src}}" autoplay muted="{{true}}" object-fit="cover"
+    <image class="hx-fill" src="{{ads[splashIdx].poster}}" mode="aspectFill" />
+    <video wx:if="{{splashVideo}}" class="hx-fill" src="{{ads[splashIdx].src}}" autoplay muted="{{true}}" object-fit="cover"
            controls="{{false}}" show-center-play-btn="{{false}}" show-fullscreen-btn="{{false}}" show-play-btn="{{false}}" show-progress="{{false}}"
            enable-progress-gesture="{{false}}" show-mute-btn="{{false}}" bindended="nextSplash" binderror="onSplashVideoError"></video>
-    <view class="hx-snow" wx:if="{{!reducedMotion}}" aria-hidden="true">
-      <view wx:for="{{snow}}" wx:key="index" class="hx-flake" style="left:{{item.x || 0}}%;width:{{item.s}}rpx;height:{{item.s}}rpx;opacity:{{item.o}};animation-duration:{{item.d}}s;animation-delay:{{item.dl}}s;"></view>
-    </view>
     <view class="hx-splash-prog" style="top:{{capsuleTop + 12}}px;">
-      <view wx:for="{{clips}}" wx:key="src" class="{{index <= splashIdx ? 'on' : ''}}"></view>
+      <view wx:for="{{ads}}" wx:key="src" class="{{index <= splashIdx ? 'on' : ''}}"></view>
     </view>
-    <view class="hx-splash-name"><text>CHEIN</text><text class="hx-splash-sub">MERRY CHRISTMAS</text></view>
     <view class="hx-skip" catchtap="endSplash" aria-role="button" aria-label="跳过开屏" hover-class="cy-pressed" hover-stay-time="80">跳过</view>
   </view>
 </view>
