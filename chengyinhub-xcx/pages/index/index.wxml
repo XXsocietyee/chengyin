@@ -23,7 +23,7 @@
                enable-progress-gesture="{{false}}" show-mute-btn="{{false}}" binderror="onHeroVideoError"></video>
         <view class="hx-shade"></view>
         <text class="hx-brand" style="top:{{heroActionsTop}}px;">CHEIN</text>
-        <view class="v3-avatar hx-avatar" style="top:{{heroActionsTop}}px; right:{{heroActionsRight}}px;" bindtap="goUser" aria-role="button" aria-label="{{heroGreeting}}，打开我的主页" hover-class="cy-pressed" hover-stay-time="80">
+        <view class="v3-avatar hx-avatar" style="top:{{heroActionsTop}}px; right:{{heroActionsRight}}px;" bindtap="goUser" aria-role="button" aria-label="打开我的主页" hover-class="cy-pressed" hover-stay-time="80">
           <image src="{{userInfo.avatar || '/images/d_profile.png'}}" mode="aspectFill" />
         </view>
         <view class="hx-menu" style="top:{{heroActionsTop + 60}}px;">
@@ -101,7 +101,7 @@
             </view>
           </scroll-view>
         </view>
-        <view class="hx-bar" wx:if="{{recoCards.length}}"><view style="width:{{100 / recoCards.length}}%;"></view></view>
+        <view class="hx-bar" wx:if="{{recoCards.length}}"><view style="width:{{100 / recoCards.length || 100}}%;"></view></view>
         <view class="hx-chev"></view>
       </view>
 
@@ -201,7 +201,7 @@
               </view>
               <view class="hx-xc-foot">
                 <text class="hx-xc-t">选一座城，去找圣诞树</text>
-                <text class="hx-xc-b">{{xmasCities.length}} 座城、{{xmasTreeTotal}} 棵树，一路走一路收集。往左滑选城。</text>
+                <text class="hx-xc-b">{{xmasCities.length || 0}} 座城、{{xmasTreeTotal}} 棵树，一路走一路收集。往左滑选城。</text>
                 <text class="hx-xc-c">改编自狄更斯《圣诞颂歌》（1843）</text>
               </view>
             </view>
@@ -307,7 +307,7 @@
   </scroll-view>
 
   <view class="hx-snow" wx:if="{{xmasOn && !reducedMotion && !splashOn}}" aria-hidden="true">
-    <view wx:for="{{snow}}" wx:key="index" class="hx-flake" style="left:{{item.x}}%;width:{{item.s}}rpx;height:{{item.s}}rpx;opacity:{{item.o}};animation-duration:{{item.d}}s;animation-delay:{{item.dl}}s;"></view>
+    <view wx:for="{{snow}}" wx:key="index" class="hx-flake" style="left:{{item.x || 0}}%;width:{{item.s}}rpx;height:{{item.s}}rpx;opacity:{{item.o}};animation-duration:{{item.d}}s;animation-delay:{{item.dl}}s;"></view>
   </view>
   <image class="hx-logo" wx:if="{{!splashOn}}" style="top:{{capsuleTop}}px;" src="/images/cy_logo_mark.png" mode="aspectFit" aria-role="img" aria-label="城瘾" />
 
@@ -332,7 +332,7 @@
            controls="{{false}}" show-center-play-btn="{{false}}" show-fullscreen-btn="{{false}}" show-play-btn="{{false}}" show-progress="{{false}}"
            enable-progress-gesture="{{false}}" show-mute-btn="{{false}}" bindended="nextSplash" binderror="onSplashVideoError"></video>
     <view class="hx-snow" wx:if="{{!reducedMotion}}" aria-hidden="true">
-      <view wx:for="{{snow}}" wx:key="index" class="hx-flake" style="left:{{item.x}}%;width:{{item.s}}rpx;height:{{item.s}}rpx;opacity:{{item.o}};animation-duration:{{item.d}}s;animation-delay:{{item.dl}}s;"></view>
+      <view wx:for="{{snow}}" wx:key="index" class="hx-flake" style="left:{{item.x || 0}}%;width:{{item.s}}rpx;height:{{item.s}}rpx;opacity:{{item.o}};animation-duration:{{item.d}}s;animation-delay:{{item.dl}}s;"></view>
     </view>
     <view class="hx-splash-prog" style="top:{{capsuleTop + 12}}px;">
       <view wx:for="{{clips}}" wx:key="src" class="{{index <= splashIdx ? 'on' : ''}}"></view>

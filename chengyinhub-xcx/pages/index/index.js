@@ -36,7 +36,6 @@ const HOME_MENU = [
 ];
 const HOME_HERO_FALLBACK = buildHomeActionBanners()[0];
 const HERO_SLOW_NETWORKS = ['2g', '3g', 'none', 'unknown'];
-const { homeGreeting } = require('../../utils/index/home-greeting.js');
 const { readReducedMotion } = require('../../utils/motion-preference.js');
 const { openScene } = require('../../utils/scene-entry.js');
 const { parseDoorScene, parseTopicScene, parseActivityScene, parseShopScene, parseTeamScene, rcPath, pathForScanEntry } = require('../../utils/game-door-entry.js');
@@ -97,7 +96,6 @@ function homeAccountChanged(page, memberId) {
 function clearPrivateDisplay(page) {
   page.setData({
     userInfo: { avatar: '', nickname: '', point: '0' },
-    heroGreeting: homeGreeting(null),
   });
 }
 
@@ -339,7 +337,6 @@ Page({
       nickname: '',
       point: '0',
     },
-    heroGreeting: homeGreeting(null),
 
     // 列表加载失败标记(按 listName 索引)。错误与空态必须分开:
     // 失败时列表停在 [],光判 length 会渲染成「本来就没有」甚至「正在加载」。
@@ -439,7 +436,7 @@ Page({
       const userInfo = Object.assign({}, that.data.userInfo);
       if (evt.patch.avatar) userInfo.avatar = avatarSrc(evt.patch.avatar, app.getImgUrl && app.getImgUrl.bind(app), evt.version);
       if (evt.patch.nickname) userInfo.nickname = evt.patch.nickname;
-      that.setData({ userInfo: userInfo, heroGreeting: homeGreeting(userInfo) });
+      that.setData({ userInfo: userInfo });
     });
 
     // 门口游戏码优先：没报名去买主题，已报名进游玩。不能先被商家分流吃掉 scene。
@@ -744,7 +741,7 @@ Page({
       const nextUser = Object.assign({}, curUser);
       if (latestAvatar) nextUser.avatar = latestAvatar;
       if (latestNick) nextUser.nickname = latestNick;
-      this.setData({ userInfo: nextUser, heroGreeting: homeGreeting(nextUser) });
+      this.setData({ userInfo: nextUser });
     }
 
     // L10-019:同一轮展示只走 getUserData 一次。loadPageData 已经发过的，这次定时器不再补发。
@@ -1346,7 +1343,7 @@ Page({
           const effectiveAvatarRaw = (latestMember && latestMember.avatar) || res.data.avatar;
           const userInfo = visibleHomeUser(res.data, avatarSrc(effectiveAvatarRaw, app.getImgUrl && app.getImgUrl.bind(app)));
           if (latestMember && latestMember.nickname) userInfo.nickname = latestMember.nickname;
-          that.setData({ userInfo: userInfo, heroGreeting: homeGreeting(userInfo) });
+          that.setData({ userInfo: userInfo });
         } else if (res && res.code == "401") {
           // L10-023:request-client 已静默重登过一次;页面层最多再重登一次,仍 401 就停在当前(游客)态。
           if (that._getUserDataRetryCount < 1) { that._getUserDataRetryCount += 1; that.firstLogin(); }

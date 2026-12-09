@@ -47,9 +47,9 @@ function snowFlakes(n) {
 
 function drawKnit(ctx, w, h) {
   const S = 6;
-  ctx.fillStyle = '#5E0A10';
+  ctx.fillStyle = '#5E0A10'; /* ds-ok */
   ctx.fillRect(0, 0, w, h);
-  const RED = ['#B3141D', '#B8161F', '#AD121B', '#BB1921'];
+  const RED = ['#B3141D', '#B8161F', '#AD121B', '#BB1921']; /* ds-ok */
   const MOT = {
     flake: ['...x...', '.x.x.x.', '..xxx..', 'xxxxxxx', '..xxx..', '.x.x.x.', '...x...'],
     deer: ['x.x....', '.x.....', '.xxxxx.', '..xxxx.', '..x..x.', '..x..x.'],
@@ -71,13 +71,13 @@ function drawKnit(ctx, w, h) {
   for (let r = 0; r < rows; r++) {
     for (let c = 0; c < cols; c++) {
       const cream = on[r + ':' + c];
-      const base = cream ? '#EFE4CF' : RED[(r * 7 + c * 3) % 4];
-      const hi = cream ? '#FFF8EA' : '#D23A40';
+      const base = cream ? '#EFE4CF' : RED[(r * 7 + c * 3) % 4]; /* ds-ok */
+      const hi = cream ? '#FFF8EA' : '#D23A40'; /* ds-ok */
       [[-0.45, 0.3], [0.45, 0.7]].forEach((lr) => {
         const cx = c * S + S * lr[1];
         const cy = r * S + S * 0.55;
         const g = ctx.createLinearGradient(cx, r * S, cx, r * S + S * 1.1);
-        g.addColorStop(0, hi); g.addColorStop(0.55, base); g.addColorStop(1, '#4A070C');
+        g.addColorStop(0, hi); g.addColorStop(0.55, base); g.addColorStop(1, '#4A070C'); /* ds-ok */
         ctx.fillStyle = g;
         ctx.beginPath(); ctx.ellipse(cx, cy, S * 0.27, S * 0.62, lr[0], 0, Math.PI * 2); ctx.fill();
       });
@@ -108,13 +108,13 @@ const PAC_SPRITE = [
 ];
 function drawPacBase(ctx, s) {
   const px = (x, y, w, h, col) => { ctx.fillStyle = col; ctx.fillRect(x * s, y * s, w * s, h * s); };
-  px(0, 0, PAC_W, PAC_H, '#000');
-  PAC_ROWS.forEach((rw, r) => { if (r % 2 === 1) px(rw.xs[0] - 3, rw.y + 5, rw.xs[rw.xs.length - 1] - rw.xs[0] + 7, 1, '#1FA34A'); });
-  px(PAC_W / 2 - 1, 102, 3, 6, '#1FA34A');
-  [[0, -2], [-1, -1], [0, -1], [1, -1], [-2, 0], [-1, 0], [0, 0], [1, 0], [2, 0], [-1, 1], [1, 1]].forEach((q) => px(PAC_W / 2 + q[0], 12 + q[1], 1, 1, '#FFD23F'));
+  px(0, 0, PAC_W, PAC_H, '#000'); /* ds-ok */
+  PAC_ROWS.forEach((rw, r) => { if (r % 2 === 1) px(rw.xs[0] - 3, rw.y + 5, rw.xs[rw.xs.length - 1] - rw.xs[0] + 7, 1, '#1FA34A'); }); /* ds-ok */
+  px(PAC_W / 2 - 1, 102, 3, 6, '#1FA34A'); /* ds-ok */
+  [[0, -2], [-1, -1], [0, -1], [1, -1], [-2, 0], [-1, 0], [0, 0], [1, 0], [2, 0], [-1, 1], [1, 1]].forEach((q) => px(PAC_W / 2 + q[0], 12 + q[1], 1, 1, '#FFD23F')); /* ds-ok */
 }
 function drawPacSprite(ctx, s, mouth, ox, oy) {
-  ctx.fillStyle = '#FFE600';
+  ctx.fillStyle = '#FFE600'; /* ds-ok */
   PAC_SPRITE[mouth].forEach((row, r) => row.split('').forEach((ch, k) => { if (ch === 'x') ctx.fillRect(ox + k * s, oy + r * s, s, s); }));
 }
 function pacStyle(step) {
@@ -123,7 +123,7 @@ function pacStyle(step) {
   return 'left:' + pctX(p[0] - 3) + ';top:' + pctY(p[1] - 3) + ';width:' + pctX(7) + ';height:' + pctY(7) + ';' + (p[2] < 0 ? 'transform:scaleX(-1);' : '');
 }
 
-const DOT_COLORS = ['#1E6BFF', '#FF6A1F', '#FFD23F', '#F6A6C8', '#0E8A3A', '#FFFFFF', '#A8CCF0'];
+const DOT_COLORS = ['#1E6BFF', '#FF6A1F', '#FFD23F', '#F6A6C8', '#0E8A3A', '#FFFFFF', '#A8CCF0']; /* ds-ok */
 function confettiDots(pts, w, h) {
   return pts.map((p) => {
     const d = w / 35 + Math.random() * (w / 55);
@@ -136,7 +136,7 @@ function confettiDots(pts, w, h) {
 
 function sampleText(ctx, w, h, lines, step) {
   ctx.clearRect(0, 0, w, h);
-  ctx.fillStyle = '#000';
+  ctx.fillStyle = '#000'; /* ds-ok */
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.font = '900 ' + Math.round(h * 0.38) + 'px sans-serif';

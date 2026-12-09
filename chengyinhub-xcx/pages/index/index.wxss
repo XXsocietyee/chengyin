@@ -335,7 +335,7 @@ page {
 .hx-dots view { width: 12rpx; height: 12rpx; border-radius: 6rpx; background: rgba(244,235,221,.4); transition: width .2s; } /* ds-ok */
 .hx-dots view.on { width: 35rpx; background: #F4EBDD; } /* ds-ok */
 
-.hx-snow { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 45; pointer-events: none; overflow: hidden; }
+.hx-snow { position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; z-index: 45; pointer-events: none; overflow: hidden; }
 .hx-flake { position: absolute; top: -20rpx; border-radius: 50%; background: #fff; animation-name: hxSnow; animation-timing-function: linear; animation-iteration-count: infinite; } /* ds-ok */
 @keyframes hxSnow { from { transform: translate3d(0, -40rpx, 0); } to { transform: translate3d(46rpx, 110vh, 0); } }
 
@@ -356,5 +356,5 @@ page {
 .hx-pop-k { font-size: 27rpx; font-weight: 700; }
 .hx-pop-t { margin: 8rpx 0 30rpx; font-size: 46rpx; font-weight: 700; }
 .hx-pop-btn { height: 92rpx; border-radius: 46rpx; background: #2340A8; color: #F3EBDD; display: flex; align-items: center; justify-content: center; font-size: 31rpx; font-weight: 700; } /* ds-ok */
-.hx-pop-x { width: 84rpx; height: 84rpx; border-radius: 42rpx; border: 4rpx solid #fff; color: #fff; display: flex; align-items: center; justify-content: center; font-size: 50rpx; line-height: 1; } /* ds-ok */
+.hx-pop-x { width: 88rpx; height: 88rpx; border-radius: 44rpx; border: 4rpx solid #fff; color: #fff; display: flex; align-items: center; justify-content: center; font-size: 50rpx; line-height: 1; } /* ds-ok */
 .v3--reduced-motion .hx-flake { animation: none; }
