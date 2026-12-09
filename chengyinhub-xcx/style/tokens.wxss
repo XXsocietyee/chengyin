@@ -577,6 +577,16 @@ page {
   --cy-comp-sheet-blur:   24rpx;   /* 弹窗玻璃模糊档位,与 --cy-comp-nav-blur 同档 */
   --cy-comp-sheet-radius: 24px;
   --cy-comp-sheet-inset-gap: var(--cy-space-2); /* 用户截图参照：375宽下约8px的窄边 */
+  /* 悬浮卡(业主 2026-12-05 第二条:「带切换的弹窗都长这样」,参照 Kavsoft resizable sheets)。
+     cy-sheet 里有 cy-tabs / cy-pane / 分页时默认开,float 属性可显式开关。
+     左右下三边等距离屏;上圆角小、下圆角跟手机屏幕圆角走:有底部安全区(全面屏,圆角屏)按安全区放大到 84rpx 封顶,
+     没有安全区(方角屏)退回 radius-lg。 */
+  --cy-comp-sheet-float-inset: 24rpx;
+  --cy-comp-sheet-float-radius-top: 48rpx;
+  --cy-comp-sheet-float-radius-bottom: max(var(--cy-radius-lg), min(84rpx, calc(env(safe-area-inset-bottom) * 2.5)));
+  /* 长成整页(grow):卡片拉到顶后下圆角 = 屏幕圆角(同上取法,不扣边距),遮罩再压暗这么多 */
+  --cy-comp-sheet-page-radius-bottom: max(0px, min(96rpx, calc(env(safe-area-inset-bottom) * 2.8)));
+  --cy-comp-sheet-grow-veil: .4;
 
   /* T5 胶囊弹窗(Figma 339:740)。稿上圆角 14pt = 28rpx —— 落在 --cy-radius-md(24) 与
      -lg(32) 中间,两边都差 2pt。按仓库既有惯例走组件级 token,不硬编码也不勉强靠档。
