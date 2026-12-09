@@ -1,5 +1,6 @@
 <!-- 分类 · 2026-12-08 对齐原型 games.js classify:中间一次一张高亮小卡,点下面的分类箱放进去,下一张落进来;
      分类箱里数字加一。放进去的小标签留着(点一下拿回来重放)—— 原型没有这一行,是服务端「整体判、可改」合同要的。 -->
+<wxs module="press" src="../../utils/wxs/press.wxs" />
 <cy-play-stage id="cy-play-stage" skin="qadark" show="{{show}}" back-label="退出"
                bind:back="onClose">
   <view class="g-col cf {{gkInl ? 'cf--in' : ''}} {{won ? 'cf--won' : ''}} {{reducedMotion ? 'pk--reduced' : ''}} {{reducedMotion ? 'cf--reduced' : ''}}">
@@ -19,11 +20,11 @@
     <view class="cf__bins" style="grid-template-columns:repeat({{binRows.length || 1}}, 1fr)">
       <view class="cf__bin" wx:for="{{binRows}}" wx:key="id" wx:for-item="bin"
             data-b="{{bin.id}}" bindtap="onDropTop"
-            aria-role="button" aria-label="把这一张放进「{{bin.label}}」，里面已有 {{bin.count}} 条" hover-class="cf__bin--press" hover-stay-time="80">
+            aria-role="button" aria-label="把这一张放进「{{bin.label}}」，里面已有 {{bin.count}} 条" bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-rm="{{reducedMotion ? 1 : 0}}" hover-class="cf__bin--press" hover-stay-time="80">
         <view class="cf__bin-h"><text class="cf__bin-t">{{bin.label}}</text><text class="cf__bin-n">{{bin.count}}</text></view>
         <view class="cf__chips" wx:if="{{bin.chips.length}}">
           <!-- 回执只有整体对错:判错时**不**逐条标红(服务端不给逐张对错),整体通过才全部变绿 -->
-          <view class="cf__chip {{verdict === 'ok' ? 'is-right' : ''}}" wx:for="{{bin.chips}}" wx:key="i" data-i="{{item.i}}" catchtap="onTakeBack" hover-class="cf__chip--press" hover-stay-time="80" hover-stop-propagation
+          <view class="cf__chip {{verdict === 'ok' ? 'is-right' : ''}}" wx:for="{{bin.chips}}" wx:key="i" data-i="{{item.i}}" catchtap="onTakeBack" bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-rm="{{reducedMotion ? 1 : 0}}" hover-class="cf__chip--press" hover-stay-time="80" hover-stop-propagation
                 aria-role="button" aria-label="把「{{item.label}}」拿回来">{{item.label}}</view>
         </view>
       </view>
@@ -44,7 +45,7 @@
   <!-- 原型没有这颗钮:放完最后一张就判。正式版的判定在服务端、一次作答可能有冷却,所以留一颗「分好了」,
        但只在全部分完时才出现 —— 分的过程中卡里和原型一样只有「当前这张 + 分类箱」 -->
   <view wx:if="{{!passed && placed >= total && total > 0}}" class="g-btn gk-btn {{gkInl ? 'cf__cta--in' : ''}} {{!(cooldownLeft > 0) ? '' : 'g-btn--disabled'}} pe pe--up" bindtap="onSubmit"
-        aria-role="button" aria-label="{{cooldownLeft > 0 ? '冷却中 ' + cooldownLeft + ' 秒' : '提交分好的结果'}}" aria-disabled="{{cooldownLeft > 0}}" hover-class="g-btn--press" hover-stay-time="80">
+        aria-role="button" aria-label="{{cooldownLeft > 0 ? '冷却中 ' + cooldownLeft + ' 秒' : '提交分好的结果'}}" aria-disabled="{{cooldownLeft > 0}}" bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-rm="{{reducedMotion ? 1 : 0}}" data-big="1" data-off="{{(cooldownLeft > 0) ? 1 : 0}}" hover-class="g-btn--press" hover-stay-time="80">
     {{cooldownLeft > 0 ? cooldownLeft + ' 秒后重试' : '分好了'}}
   </view>
 </cy-play-stage>
