@@ -411,9 +411,9 @@ Component({
       const needle = continuous(this._target - hd, this._prevNeedle);
       const rose = continuous(-hd, this._prevRose);
       this._prevNeedle = needle; this._prevRose = rose;
-      const patch = { heading: normalize(hd), needleDeg: needle, roseDeg: rose, aligned: angleDiff(hd, this._target) <= this._tolerance() };
-      if (enter) patch.manual = true;   // hasHeading 只指罗盘真读数,手动盘面另走 manual
-      this.setData(patch);
+      // hasHeading 只指罗盘真读数,手动盘面另走 manual
+      this.setData({ heading: normalize(hd), needleDeg: needle, roseDeg: rose,
+        aligned: angleDiff(hd, this._target) <= this._tolerance(), manual: enter ? true : this.data.manual });
     },
     _turn(deg) {
       if (!this.data.manual) return;
