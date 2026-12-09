@@ -256,8 +256,9 @@ function methods() {
       const was = this._walkPinged[key] || ''
       if (n.arrived && was !== 'here') {
         this._walkPinged[key] = 'here'
-        wx.vibrateShort({ type: 'heavy' })
-        this._walkTimers = (this._walkTimers || []).concat(setTimeout(() => { try { wx.vibrateShort({ type: 'heavy' }) } catch (e) {} }, 180))
+        // 原型 walk.js:101 到站 vibrate([30, 60, 30]):两下中等(30ms 落在 medium 档),间隔 30+60=90ms
+        wx.vibrateShort({ type: 'medium' })
+        this._walkTimers = (this._walkTimers || []).concat(setTimeout(() => { try { wx.vibrateShort({ type: 'medium' }) } catch (e) {} }, 90))
       } else if (!n.arrived && n.meters <= NEAR_METERS && !was) {
         this._walkPinged[key] = 'near'
         wx.vibrateShort({ type: 'light' })

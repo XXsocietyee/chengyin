@@ -42,6 +42,7 @@
 }
 .gk-look--paper .gk-k { letter-spacing: .24em; font-family: var(--gk-k-font, inherit); } /* 原型 gameskin.css:142 纸本眉标宋体(以 物 换 物) */
 .gk-look--survival .gk-k, .gk-look--cyber .gk-k { font-family: var(--cy-font-numeric); letter-spacing: .12em; }
+.gk-look--cyber .gk-k { letter-spacing: .1em; } /* AUDIT-SYSTEM:原型 gameskin.css:167 城市眉标字距 .1em(末世 .12em 不变) */
 .gk-look--survival .gk-k { text-transform: uppercase; }
 .gk-look--cyber .gk-k::before { content: ""; flex: none; width: 19rpx; height: 19rpx; border-radius: 4rpx; background: var(--acc2); } /* ds-ok 原型城市眉标 10px 方点 */
 .gk-badge.gk-badge--card { position: absolute; top: 27rpx; right: 27rpx; z-index: 2; width: 62rpx; height: 62rpx; } /* ds-ok 原型 .gk__ic 14px / 32px */

@@ -1,5 +1,5 @@
 'use strict'
-/* 迷雾 v2 主包占位:引擎 / 画法 / 接线都在漫游分包,开关打开时 require.async 载入后换上真方法。 */
+/* 迷雾 v2 主包占位:真方法在漫游分包,require.async 载入后换上 */
 const store = require('../../utils/mist-v2-store.js')
 
 const MIST_DATA = {
@@ -41,6 +41,9 @@ function load(page) {
     if (page._unloaded || !attach(page)) return
     page._mistSync()
     page._mistLoadHome()
+    const p = page._mistPending
+    page._mistPending = null
+    if (p && page._clock) page._mistStart(p)
   })
   return false
 }
@@ -51,11 +54,10 @@ const methods = {
     return load(this) ? this._mistSync() : false
   },
   _mistLoadHome() { if (this._mistSync()) this._mistLoadHome() },
-  _mistStart(p) { if (this._mistSync()) this._mistStart(p) },
+  _mistStart(p) { if (this._mistSync()) this._mistStart(p); else this._mistPending = p },
   _mistDrawFog() { return false },
-  _mistEnd() { return null },
+  _mistEnd() { this._mistPending = null; return null },
   _mistSave() {}, _mistDispose() {}, _mistPlaces() {}, _mistStep() {}, _mistTick() {}, _mistBreak() {},
-  // 模板上的迷雾件只在 mistOn 时出现;载入前点不到,载入后被真方法替换
   closeMistReveal() {}, closeMistRiddles() {}, flipMistReveal() {}, nextMistReveal() {}, onMistHint() {}, openMistPocket() {}, openMistRiddles() {},
 }
 

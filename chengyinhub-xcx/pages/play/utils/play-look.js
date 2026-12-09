@@ -315,7 +315,8 @@ function methods() {
     closeLeaveConfirm() { if ((this.data.leavePop || {}).show) this.setData({ 'leavePop.show': false }); },
     onLeaveConfirm(e) {
       const leave = !!(e && e.detail && Number(e.detail.value) === 1);
-      this.closeLeaveConfirm();
+      // 选了离开:同一次 setData 标 leaving,故事页返回守卫不在关确认框的那一拍重新挂上去吃掉 navigateBack
+      if (leave) { this.setData({ 'leavePop.show': false, 'leavePop.leaving': true }); } else this.closeLeaveConfirm();
       if (leave && typeof this.goBackDetail === 'function') this.goBackDetail();
     },
     /** 点一下即走完(2026-11-21 业主「读得快的人会着急」):显形 / 逐字 / 解码途中点正文,

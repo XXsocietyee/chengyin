@@ -26,7 +26,7 @@
 .pp__row-t { font-size: var(--cy-type-card-title); font-weight: 600; color: var(--cy-color-text-primary); }
 .pp__row-s { font-size: var(--cy-type-label); color: var(--cy-color-text-secondary); }
 .pp__plans { display: flex; gap: 20rpx; margin-top: 20rpx; }
-.pp__plan { position: relative; flex: 1; min-height: 88rpx; padding: 28rpx; border-radius: var(--cy-radius-xl); background: var(--cy-color-bg-surface); border: 3rpx solid var(--cy-color-border-subtle); transition: border-color 200ms ease; }
+.pp__plan { position: relative; flex: 1; min-height: 88rpx; padding: 28rpx; border-radius: var(--cy-radius-xl); background: var(--cy-color-bg-surface); border: 3rpx solid var(--cy-color-border-subtle); transition: var(--cy-tr-release), border-color 200ms ease; }
 .pp__plan.is-on { border-color: var(--cy-color-text-primary); }
 .pp__plan-p { display: block; font-size: var(--cy-type-sheet-title); font-weight: 800; }
 .pp__plan-l { display: block; margin-top: 4rpx; font-size: var(--cy-type-label); color: var(--cy-color-text-secondary); }
