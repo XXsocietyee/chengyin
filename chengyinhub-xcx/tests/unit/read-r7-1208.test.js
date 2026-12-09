@@ -42,11 +42,60 @@ test('截图 harness:阅读面等章首入场走完再拍,预览给一个玩家�
   assert.deepEqual(h.STATE_STEPS.read.slice(4, 6), ['previewFix', 'settleRead'])
 })
 
+/** 极简 WXML 树:去注释,按引号感知地切标签(属性里的 > 不会截断),返回 { tag, attrs, children, parent }。 */
+function wxmlTree(src) {
+  const text = src.replace(/<!--[\s\S]*?-->/g, '')
+  const re = /<(\/?)([A-Za-z][\w-]*)((?:[^>"']|"[^"]*"|'[^']*')*?)(\/?)>/g
+  const root = { tag: '#root', attrs: '', children: [], parent: null }
+  let cur = root, m
+  while ((m = re.exec(text))) {
+    const [, close, tag, attrs, self] = m
+    if (close) {
+      let n = cur
+      while (n && n.tag !== tag) n = n.parent
+      assert.ok(n, '多余的闭合标签 </' + tag + '>')
+      cur = n.parent
+    } else {
+      const node = { tag, attrs, children: [], parent: cur }
+      cur.children.push(node)
+      if (!self) cur = node
+    }
+  }
+  assert.equal(cur, root, 'WXML 标签不配对')
+  return root
+}
+const walk = (n, f) => { f(n); n.children.forEach((c) => walk(c, f)) }
+
+test('r7b:WXML 解析——路线块是 chapterParas 循环 <block> 的直接子节点,紧跟在不带条件的段落 view 后面,只读本项 item.route', () => {
+  const root = wxmlTree(read('pages/play/index.wxml'))
+  let route = null
+  walk(root, (n) => { if (/class="ch-route ch-route--flow"/.test(n.attrs)) route = n })
+  assert.ok(route, '有在流里的路线块')
+  const loop = route.parent
+  assert.equal(loop.tag, 'block')
+  assert.match(loop.attrs, /wx:for="\{\{chapterParas\}\}"/)
+  const idx = loop.children.indexOf(route)
+  assert.equal(idx, 1, '循环体里:段落 view 在前,路线块第二个')
+  const para = loop.children[0]
+  assert.equal(para.tag, 'view')
+  assert.match(para.attrs, /class="chfull__para /)
+  assert.doesNotMatch(para.attrs, /wx:(if|elif|else)\b/, '段落 view 不带条件,一项一个')
+  assert.match(route.attrs, /wx:if="\{\{item\.routeAfter && item\.route\.stops\.length\}\}"/)
+  let row = null
+  walk(route, (n) => { if (/wx:for="\{\{item\.route\.stops\}\}"/.test(n.attrs)) row = n })
+  assert.ok(row, '站点行按 item.route.stops 铺')
+})
+
+test('r7b:第一段那一项带着 route,_flowSync 刷新路线时一起改这一项', () => {
+  assert.match(read('pages/play/index.js'), /item\.routeAfter \? \{ route: this\._chRoute \} : \{\}/)
+  assert.match(read('pages/play/utils/flow-walk.js'), /patch\['chapterParas\[' \+ k \+ '\]\.route'\] = patch\.chapterRoute/)
+})
+
 test('r7b:本章要走 N 站是第一段后面的兄弟块(原型 first.after(cr)),不嵌在 .chfull__para 里;一项仍只有一个 .chfull__para', () => {
   const wxml = read('pages/play/index.wxml')
   const a = wxml.indexOf('<block wx:for="{{chapterParas}}" wx:key="i"><view id=')
   assert.ok(a > 0, '段落循环外面是 block')
-  const flow = wxml.indexOf('<view class="ch-route ch-route--flow" wx:if="{{item.routeAfter && chapterRoute.stops.length}}">', a)
+  const flow = wxml.indexOf('<view class="ch-route ch-route--flow" wx:if="{{item.routeAfter && item.route.stops.length}}">', a)
   assert.ok(flow > a)
   assert.match(wxml.slice(flow - 20, flow), /<\/view>$/, '紧跟在段落 view 关闭之后')
   assert.match(wxml.slice(flow), /^[^\n]*<\/view><\/block>/, '路线块之后就关掉循环 block')

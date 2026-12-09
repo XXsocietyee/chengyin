@@ -211,7 +211,11 @@ function methods() {
         flowCompass: compassView(this._loc, d.nextNode, this._flowHeading || 0),
         storyLeg: Object.assign({}, leg, { all: !!(d.storyLeg && d.storyLeg.all) }),
       }
-      if (d.chapterFull && d.lookOn && d.chapter && !d.chapter.ending) patch.chapterRoute = readingRoute(d.nodes, d.chapter.id)
+      if (d.chapterFull && d.lookOn && d.chapter && !d.chapter.ending) {
+        patch.chapterRoute = readingRoute(d.nodes, d.chapter.id)
+        const k = (d.chapterParas || []).findIndex((p) => p && p.routeAfter)   // proto/read-r7b:第一段那一项上的 route 一起刷新
+        if (k >= 0) patch['chapterParas[' + k + '].route'] = patch.chapterRoute
+      }
       if (d.storyIntro && d.storyIntro.show) {
         const cards = d.chapterCards || []
         const sum = (f) => cards.reduce((a, c) => a + (parseFloat(f(c)) || 0), 0)
