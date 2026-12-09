@@ -329,13 +329,14 @@ const PROTO_STEPS = {
   cast: R.concat(['castFixture', ['call', 'openCastBill'], ['await', 'cast.bill.show'], ['wait', 900]]),
   cluesList: R.concat([['call', 'openClueDrawer'], ['await', 'clueDrawer.show'], ['wait', 900]]),   // 线索册:新开局为空,与原型新开局「完成站点后…」同态
   evidence: R.concat([['call', 'openEvidenceCards'], ['await', 'evidence.show'], ['wait', 900]]),
-  rewards: R.concat(['rewardsFixture', ['wait', 900]]),
-  record: R.concat(['recordFixture', ['wait', 900]]),
-  settings: R.concat(['openTools', ['wait', 900]]),                                         // 部分:开关在工具菜单底部 tsh-shelf,没有单独的设置页
-  rewardCard: R.concat(['completeOne', ['wait', 1400]]),     // 部分:城印飞进背包(proto-bag issueCollectible),不是「获得 X」卡
+  rewards: R.concat([['call', 'openJourneyRewards'], ['await', 'journeyRewards.show'], ['wait', 900]]),   // 预览不读奖励接口,按站点列出(proto-sheets)
+  record: R.concat([['call', 'openPSheet', 'record'], ['await', 'pSheet'], ['wait', 900]]),
+  settings: R.concat(['openTools', ['wait', 600], 'openSettings', ['wait', 900]]),         // 工具卡 →「设置」:工具卡收回,设置卡单独长出
+  rewardCard: R.concat(['rewardFixture', ['wait', 1400]]),   // 原型 rewardCard(ITEMS.cake):不走完站(计数仍 0/N),只出「获得 桂花糕」小卡
   charCard: R.concat(['charFixture', ['await', 'charOv.show'], ['wait', 900]]),
-  recapSheet: R.concat(['openFinale', ['wait', 1200]]),                                     // 结算(showFinish) —— 与 finale 同一步,少等一点
-  shareCard: R.concat(['openFinale', ['wait', 4000]]),                                      // 部分:纪念卡上的保存 / 分享,不是独立分享弹层
+  recapSheet: R.concat([['call', 'openPSheet', 'recap'], ['await', 'pSheet'], ['wait', 900]]),   // 原型 recapSheet() 也直接开在正文上
+  shareCard: R.concat([['call', 'openPSheet', 'share'], ['await', 'pSheet'], ['wait', 900]]),
+  hintsList: R.concat([['call', 'openPSheet', 'hints'], ['await', 'pSheet'], ['wait', 900]]),
   openWalk: R.concat([['call', 'openWalk'], ['await', 'walk.show'], ['wait', 1200]]),
   toast: R.concat(['toast', ['wait', 500]]),
 };
@@ -344,7 +345,6 @@ const MISSING = {
   showHome: '主题选择:三棱锥转台 + 主题名 / 外观 · 城市 · 分钟 · 公里 + 选择 / 组件库(不在游玩页,游玩页返回是 navigateBack)',
   showGallery: '组件库:4 外观 × 5 配色同一套组件(原型开发面板;小程序用 MODE=looks 覆盖外观矩阵)',
   celebrate: '开场飞完后的彩纸(栅格开场 map.js celebrate);route-fly 飞完没有彩纸',
-  hintsList: '工具 → 提示:本站已看过的提示列表(小程序提示面板 openHelpPanel 在预览里不读,且只在玩法打开时有入口)',
   playersSheet: '正在玩同一主题的人(app 版)',
   chatWith: '与同玩者私信(app 版)',
   race: '比赛条「谁先到下一站」(app 版)',
@@ -463,8 +463,8 @@ async function assertPreview(mp) {
 async function runStep(mp, step) {
   if (Array.isArray(step) && step[0] === 'wait') { await sleep(step[1]); return ''; }
   const call = (fn) => mp.evaluate(fn);
-  if (Array.isArray(step) && step[0] === 'call') {   // ['call', 方法名]:游玩页真实方法,无参调用
-    return mp.evaluate((m) => { const p = getCurrentPages().slice(-1)[0]; if (typeof p[m] !== 'function') return 'no method ' + m; const r = p[m](); if (r && r.catch) r.catch(() => {}); return ''; }, step[1]);
+  if (Array.isArray(step) && step[0] === 'call') {   // ['call', 方法名, 参数?]:游玩页真实方法,最多一个参数
+    return mp.evaluate((m, a) => { const p = getCurrentPages().slice(-1)[0]; if (typeof p[m] !== 'function') return 'no method ' + m; const r = a === undefined ? p[m]() : p[m](a); if (r && r.catch) r.catch(() => {}); return ''; }, step[1], step[2]);
   }
   if (Array.isArray(step) && step[0] === 'await') {  // ['await', 'a.b.c', 超时ms]:等页面数据这一路径为真
     const until = Date.now() + (step[2] || 3000);
@@ -509,6 +509,8 @@ async function runStep(mp, step) {
         p._loc = { latitude: Number(n.lat) - 0.0018, longitude: Number(n.lng), accuracy: 10 }; p.setData({ storyDistText: p._distText(n) }); if (typeof p._flowSync === 'function') p._flowSync(); return ''; });
     case 'continueGate':
       return call(() => { const p = getCurrentPages().slice(-1)[0]; if (p.data.chapterGate && p.data.chapterGate.show) { p.continueChapterGate(); return ''; } return p.data.chapterFull ? '' : 'not on reading page'; });
+    case 'openSettings':   // 工具卡里的「设置」行(tools-sheet openSettings)
+      return call(() => { const p = getCurrentPages().slice(-1)[0]; const t = p.selectComponent('.tsh-host'); if (!t) return 'tools sheet not open'; t.openSettings(); return ''; });
     case 'openTools':
       return call(() => { const p = getCurrentPages().slice(-1)[0]; if (!p.data.sessionToolsOpen) p.toggleSessionTools(); return ''; });
     case 'openMap': {    // 左上角:罗盘 → 雷达(onNavTap)→ 再点 = 导航弹层(openMapPopup,原型 mapPopup);没底图时退大地图
@@ -580,12 +582,8 @@ async function runStep(mp, step) {
       const cfg = normalizeCast({ enabled: true, cast: [{ id: 'guide', name: guide || '向导', identity: '这条线上的向导', color: '#8E8E93', clues: [] }] });   // ds-ok 白名单色
       return mp.evaluate((c) => { const p = getCurrentPages().slice(-1)[0]; p._castSet(JSON.parse(JSON.stringify(c))); return ''; }, cfg);
     }
-    case 'rewardsFixture':   // 各站奖励:预览不读 /api/play/journey/backpack,按站点摆出与原型 rewards() 同义的行(全部「完成后可领」)
-      return call(() => { const p = getCurrentPages().slice(-1)[0];
-        const rows = (p.data.nodes || []).map((n) => ({ nodeId: n.nodeId, name: n.name, reward: '城印', state: n.done ? '已领' : '完成后可领' }));
-        p.setData({ sessionToolsOpen: false, journeyRewards: { show: true, loading: false, error: '', rows } }); return ''; });
-    case 'recordFixture':   // 我的游玩记录:预览里 openThemeHistory 直接返回;打开同一个组件,空历史
-      return call(() => { const p = getCurrentPages().slice(-1)[0]; p.setData({ themeHistoryOpen: true, themeHistoryRows: [], themeHistoryMore: false, themeRecordsBusy: false, themeRecordsError: '' }); return 'empty history (preview has no past runs)'; });
+    case 'rewardFixture':   // 原型 _proto_states 的 rewardCard 用 ITEMS.cake;小卡由 theme-backpack gainCard 在背包新进物品时给出,这里直接喂同样的一张
+      return call(() => { const p = getCurrentPages().slice(-1)[0]; p.setData({ pReward: { g: '糕', t: '获得 桂花糕', s: '体力 +2 · 已装进背包', k: Date.now() } }); return ''; });
     case 'charFixture': {   // 我的角色:预览里 _overlayLive 为假;用原型 ST() 的初值(生命 5/5 · 体力 10/10 · 幸运 3/5)经真实 charView 出视图
       const { charView } = require('../pages/play/utils/play-hud-overlays.js');
       const attrs = [{ label: '生命值', value: 5, max: 5, percent: 100 }, { label: '体力', value: 10, max: 10, percent: 100 }, { label: '幸运值', value: 3, max: 5, percent: 60 }];
