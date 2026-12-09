@@ -74,7 +74,8 @@
   font-size: var(--cy-type-label);
   font-weight: 600;
   line-height: 1.2;
-  letter-spacing: .04em;
+  font-family: var(--gk-k-font, inherit);   /* 纸本宋体 / 末世等宽(gk-looks.wxss 按外观给) */
+  letter-spacing: var(--gk-k-ls, .04em);   /* 纸本 .24em(以 物 换 物)/ 末世 .12em */
   color: var(--gk-mute);
 }
 .gk__k::before { content: var(--gk-k-mark, none); flex: none; width: var(--gk-k-s, 0); height: var(--gk-k-s, 0); border-radius: var(--gk-k-r, 0); background: var(--gk-k-bg, transparent); }
@@ -83,12 +84,15 @@
   margin-bottom: var(--gkb-tmb, auto);      /* 整屏:把下面的内容顶到底(原型 .gk--full>.gk__t margin-bottom:auto) */
   padding-bottom: var(--gkb-tpb, 36rpx);
   font-size: var(--gkb-t, var(--cy-type-sheet-title));
-  font-weight: 700;
+  font-weight: var(--gk-t-w, 700);          /* 纸本 400:原型文楷不合成粗体 */
   line-height: 1.4;
   letter-spacing: -.005em;
   color: var(--gk-ink);
   font-family: var(--gk-t-font, inherit);
 }
+/* 各玩法自己命名的题目也是原型 .gk__t:纸本换楷体、常规字重(r7 P1)。类名写两遍只为压过组件自己那条(它在 @import 之后) */
+.bt__title.bt__title, .cf__prompt.cf__prompt, .so__prompt.so__prompt, .ma__prompt.ma__prompt, .br__q.br__q, .hm__q.hm__q, .qa__q.qa__q, .ac__q.ac__q { font-family: var(--gk-t-font, inherit); font-weight: var(--gk-t-w, 700); }
+.dn__k.dn__k { font-family: var(--gk-k-font, inherit); letter-spacing: var(--gk-k-ls, .04em); }   /* 作品命名的眉标 = 原型 .gk__k */
 .gk .sub {
   margin: 12rpx 0 20rpx;
   font-size: var(--cy-type-body);

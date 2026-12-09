@@ -186,6 +186,8 @@ function storyOf(s) {
   if (guide) out.guide = guide;
   var open = String(s.open || '').trim().slice(0, 80);
   if (open) out.open = open;
+  // finale-r7 通关「收下……」/ 卡印记,同 ThemeLook.story
+  [['keep', 20], ['mark', 6]].forEach(function (k) { var v = String(s[k[0]] || '').trim().slice(0, k[1]); if (v) out[k[0]] = v; });
   if (Array.isArray(s.povs)) {
     var povs = s.povs.slice(0, 6).map(function (p) { return String(p || '').trim().slice(0, 8); }).filter(Boolean);
     if (povs.length) out.povs = povs;
