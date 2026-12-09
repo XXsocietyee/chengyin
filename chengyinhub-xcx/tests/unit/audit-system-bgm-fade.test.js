@@ -66,5 +66,14 @@ test('游玩页主题 / 站点配乐都走淡入淡出,不再直接 play() / sto
     assert.match(body(n), /bgmFade\.stopOut\(/, n)
     assert.doesNotMatch(body(n), /\.stop\(\);/, n)
   })
-  assert.match(body('_duckBgm'), /bgmFade\.setVolume\(this\._themeBgm,/)
+  assert.match(body('_duckBgm'), /bgmFade\.fadeTo\(this\._themeBgm,[^\n]*BGM_DUCK_MS\);/)
+  assert.match(body('_duckBgm'), /bgmFade\.fadeTo\(this\._stationBgm,[^\n]*BGM_DUCK_MS\);/)
+})
+
+test('旁白压低照原型 walk.js:.55 → .3 的比例、0.4s 斜坡', () => {
+  const js = fs.readFileSync(path.join(__dirname, '../../pages/play/index.js'), 'utf8')
+  const vol = JSON.parse(js.match(/const BGM_VOLUME = (\{[^}]*\})/)[1].replace(/(\w+):/g, '"$1":'))
+  const duck = JSON.parse(js.match(/const BGM_DUCKED = (\{[^}]*\})/)[1].replace(/(\w+):/g, '"$1":'))
+  Object.keys(vol).forEach((k) => assert.ok(Math.abs(duck[k] / vol[k] - 0.3 / 0.55) < 0.005, k))
+  assert.match(js, /const BGM_DUCK_MS = 400;/)
 })

@@ -49,7 +49,9 @@ const { cooldownSecondsFor } = require('./utils/mistake-cooldown.js'); // Wave2:
 const { refusalState } = require('./utils/business-refusal.js'); // F4 P0-1: 业务拒绝走整屏状态,不画答错
 // 配乐音量:平时 / 旁白在讲时(压低一档,旁白听得清,音乐不断)
 const BGM_VOLUME = { theme: 0.25, station: 0.35 };
-const BGM_DUCKED = { theme: 0.1, station: 0.14 };
+// 旁白压低:照原型 walk.js narrate() 底乐 .55 → .3(×0.545,业主 12-09「照原型」),0.4s 斜坡(BGM_DUCK_MS)
+const BGM_DUCKED = { theme: 0.136, station: 0.191 };
+const BGM_DUCK_MS = 400;
 // 章节配乐片段(chapter.audioUrl,与站点语音讲解共用 _audio):平时 / 旁白在念时(压低,不暂停)
 const CLIP_VOLUME = { normal: 1, ducked: 0.3 };
 /* 2026-11-25 业主:声音只两个开关,偏好按账号存本机(见 utils/sound-prefs.js)。
@@ -4553,9 +4555,9 @@ Page({
     if (on) this._duckSources.add(source); else this._duckSources.delete(source);
     const ducked = this._duckSources.size > 0;
     const corridorOnly = ducked && this._duckSources.size === 1 && this._duckSources.has('corridor');
-    // 压低 / 抬回接管正在走的淡入(bgmFade.setVolume 先取消淡变)
-    if (this._themeBgm) bgmFade.setVolume(this._themeBgm, ducked ? (corridorOnly ? walkingSync.duckVolume(BGM_VOLUME.theme, true) : BGM_DUCKED.theme) : BGM_VOLUME.theme);
-    if (this._stationBgm) bgmFade.setVolume(this._stationBgm, ducked ? (corridorOnly ? walkingSync.duckVolume(BGM_VOLUME.station, true) : BGM_DUCKED.station) : BGM_VOLUME.station);
+    // 压低 / 抬回:0.4s 斜坡,接管正在走的淡入(fadeTo 先取消旧淡变)
+    if (this._themeBgm) bgmFade.fadeTo(this._themeBgm, ducked ? (corridorOnly ? walkingSync.duckVolume(BGM_VOLUME.theme, true) : BGM_DUCKED.theme) : BGM_VOLUME.theme, BGM_DUCK_MS);
+    if (this._stationBgm) bgmFade.fadeTo(this._stationBgm, ducked ? (corridorOnly ? walkingSync.duckVolume(BGM_VOLUME.station, true) : BGM_DUCKED.station) : BGM_VOLUME.station, BGM_DUCK_MS);
   },
   /** 站点语音讲解(玩法模板「互动工具 · 语音讲解」):这一站的任务一打开就自动讲一次,
    *  与章节旁白共用一个播放器 —— 后播的顶掉前面那段,不会两段同时出声。已完成的站、试玩不自动讲;
