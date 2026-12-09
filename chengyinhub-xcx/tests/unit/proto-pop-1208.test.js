@@ -226,27 +226,28 @@ test('剧情全文卡:带外观时用本外观的底部卡材质,从按下的那
 })
 
 // ---------- 第二轮(lead DevTools 反馈 r2 + AUDIT AU-07 / AU-09 / AU-X5 / AU-X6 / AU-B7) ----------
-test('r2 游玩工具:行按原型 openTools 排 —— 音乐/旁白卡 → 圆角卡一列 → 主题名 → 普通行 → 设置 → 回到主题列表;处理函数与行号不动', () => {
+test('r7 游玩工具:只有一列原型圆角卡(没有带主题名的第二段),顺序照原型 openTools,每行有副行;卡顶让出标题栏;处理函数与行号不动', () => {
   const wxml = read('pages/play/index.wxml')
   const a = wxml.indexOf('<tools-sheet wx:if'); const blk = wxml.slice(a, wxml.indexOf('</tools-sheet>', a))
   const tagOf = (needle) => { const i = blk.indexOf(needle); assert.ok(i > 0, needle); const m = /data-t="(\w+)"/.exec(blk.slice(i, i + 900)); return m && m[1] }
   assert.deepEqual(['onRunToggleFromTools', 'openStackOrChaptersFromTools', 'openRightsFromTools', 'openBoardFromTools'].map((h) => tagOf('bindtap="' + h + '"')), ['c2', 'c3', 'c5', 'c8'])
   assert.equal(tagOf('bindtap="leadUnlockFromTools"'), 'c0', '领队的行仍在最上面')
-  assert.equal(tagOf('bindtap="onScanArriveFromTools"'), 'l2', '原型没有的真实功能留在列表靠后,不删')
-  assert.equal((blk.match(/bindtap="onLocationRowTap"[^>]*data-t="c6"/g) || []).length, 2)
-  assert.equal((blk.match(/bindtap="onLocationRowTap"[^>]*data-t="c7"/g) || []).length, 1)
-  assert.match(wxml, /bindtap="openJournalFromTools"[^>]*data-t="c4">/)
-  assert.match(wxml, /bindtap="openTicketFromTools"[^>]*data-t="c5">/)
+  assert.match(blk, /bind:close="toggleSessionTools" top-gap="\{\{chrome\.sheetTop\}\}">/)
+  for (const sub of ['这条线自己的音乐和环境声', '把故事读给你听', '计时停下，进度保留', '正在走这条线的人', '到站后扫现场的码']) assert.ok(blk.includes(sub), sub)
+  assert.match(wxml, /bindtap="openJournalFromTools"[^>]*data-t="c4">[\s\S]{0,160}照片、留言和路过的站/)
+  assert.match(wxml, /bindtap="openTicketFromTools"[^>]*data-t="c5">[\s\S]{0,220}我的权益 · 入场码[\s\S]{0,80}这条线附带的优惠和入场凭证/)
   const css = read('pages/play/proto-rows.wxss')
+  assert.match(css, /\.tsh-host \.drow \{ gap: 27rpx; margin: 0 0 15rpx; padding: 23rpx 27rpx; min-height: 117rpx;[^}]*border-radius: 35rpx; background: rgba\(127,127,127,\.12\);/, '所有行都是原型 .toolrow--ppl 卡')
   const order = (t) => Number(new RegExp('\\.tsh-host \\.drow\\[data-t="' + t + '"\\] \\{ order: (-?\\d+);').exec(css)[1])
-  const seq = ['c0', 'c2', 'c3', 'c4', 'c6', 'c7', 'c8'].map(order)
-  assert.deepEqual(seq, seq.slice().sort((x, y) => x - y), '卡的先后与原型一致')
-  assert.ok(Number(/\.tsh-host \.tsh-shelf \{ order: (-?\d+);/.exec(css)[1]) < order('c2') && order('c0') < Number(/\.tsh-host \.tsh-shelf \{ order: (-?\d+);/.exec(css)[1]))
-  assert.match(css, /\.tsh-host \.drow\[data-t\^="c"\] \{ order: -5; margin: 0 0 15rpx; padding: 23rpx 27rpx;[^}]*border-radius: 35rpx; background: rgba\(127,127,127,\.12\);/)
+  const shelf = Number(/\.tsh-host \.tsh-shelf \{ order: (-?\d+);/.exec(css)[1])
+  const seq = [order('c0'), shelf, order('c2'), order('c3'), order('c4'), order('c5'), order('c6'), order('c7'), order('c8')]
+  assert.deepEqual(seq, seq.slice().sort((x, y) => x - y), '领队行 → 音乐/旁白 → 原型七行,顺序一致')
+  assert.ok(order('c8') < 0, '原型没有的真实功能(默认 order 0)排在原型行之后')
   const own = read('pages/play/components/tools-sheet/index.wxss')
-  assert.match(own, /\.tsh-h2 \{ order: -1;/); assert.match(own, /\.tsh-row \{ order: 3; \}/); assert.match(own, /\.tsh-row--leave \{ order: 4; \}/)
+  assert.match(own, /\.tsh-row \{ order: 3;[^}]*border-radius: 35rpx; background: rgba\(127,127,127,\.12\);/); assert.match(own, /\.tsh-row--leave \{ order: 4; \}/)
   const tw = read('pages/play/components/tools-sheet/index.wxml')
-  assert.ok(tw.indexOf('class="tsh-h2"') < tw.indexOf('catchtap="openSettings"') && tw.indexOf('catchtap="openSettings"') < tw.indexOf('catchtap="onLeave"'))
+  assert.ok(!tw.includes('tsh-h2') && !/title="\{\{title\}\}"/.test(tw), '不再有带主题名的第二段')
+  assert.ok(tw.indexOf('catchtap="openSettings"') < tw.indexOf('catchtap="onLeave"'))
   assert.match(read('pages/play/components/tools-sheet/index.js'), /title: '回到主题列表？', content: '进度会保存在这一站，回来时从这里继续。', cancelText: '留在故事里', confirmText: '回到主题'/)
 })
 
