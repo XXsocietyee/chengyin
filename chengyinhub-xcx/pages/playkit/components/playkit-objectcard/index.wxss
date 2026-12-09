@@ -36,6 +36,7 @@
 .oc--reduced .oc__shot { transition: none; }
 .oc__live { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
 .oc__live.is-dim { opacity: 0.45; }
+.oc__ph { color: var(--cy-color-action-primary-fg-on-dark); opacity: .18; } /* 占位图标,同拍照审核 .pc__ph */
 .oc__live--off { display: flex; align-items: center; justify-content: center; padding: 0 64rpx; box-sizing: border-box;
   text-align: center; font-size: var(--cy-type-label); color: var(--cy-color-text-tertiary); }
 /* 上沿压暗,题目压得住(原型 .pvpop__card .pv::after 终版) */
