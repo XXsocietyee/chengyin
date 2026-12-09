@@ -19,7 +19,7 @@ const VARIANT_ICON = {
 
 const reducedMotionBehavior = require('../../../behaviors/reduced-motion.js');
 // 2026-12-05 弹簧原型 §10:数字角标换数时弹到 1.15 再落定(首次出现不弹)
-const countPop = require('../../../behaviors/count-pop.js');
+const { countPop } = require('../../../behaviors/count-pop.js');
 
 Component({
   behaviors: [reducedMotionBehavior, countPop],

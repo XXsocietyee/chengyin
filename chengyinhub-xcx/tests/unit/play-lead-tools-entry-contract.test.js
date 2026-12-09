@@ -297,7 +297,8 @@ test('C-03: play 页轻提示抬到底部主键之上，不压「开始游戏」
   const path = require('node:path')
   const root = path.join(__dirname, '..', '..')
   const read = (p) => fs.readFileSync(path.join(root, p), 'utf8')
-  assert.match(read('pages/play/index.wxml'), /<cy-toast id="cy-toast" lift \/>/)
+  // AUDIT-SYSTEM:游玩页 toast 另带原型 core.js:70 的默认 2200ms、无图标(ms / plain),lift 不变
+  assert.match(read('pages/play/index.wxml'), /<cy-toast id="cy-toast" lift[ >]/)
   assert.match(read('components/cy/toast/index.wxml'), /\{\{lift \? 'ct--lift' : ''\}\}/)
   const css = read('components/cy/toast/index.wxss')
   const lift = Number((css.match(/\.ct\.ct--lift \{ bottom: calc\(env\(safe-area-inset-bottom\) \+ (\d+)rpx\); \}/) || [])[1])
