@@ -105,7 +105,7 @@ function end(e, owner) {
 module.exports = { scroll: scroll, start: start, move: move, end: end };
 </wxs>
 
-<cy-advanced-game id="advancedGame" hide-panel="{{(!!playKit.kit && (chapterFull || playKit.show)) || (journeyCheck.r5 && journeyCheck.show)}}" show="{{advancedPlay.show}}" node="{{advancedPlay.node}}" continue-label="{{chapterFull ? '继续故事' : ''}}" reduced-motion="{{reducedMotion}}" style="--cy-comp-sheet-max-h: calc(100vh - {{chrome.sheetTop}}px)"
+<cy-advanced-game id="advancedGame" look="{{lookClass}}" hide-panel="{{(!!playKit.kit && (chapterFull || playKit.show)) || (journeyCheck.r5 && journeyCheck.show)}}" show="{{advancedPlay.show}}" node="{{advancedPlay.node}}" continue-label="{{chapterFull ? '继续故事' : ''}}" reduced-motion="{{reducedMotion}}" style="--cy-comp-sheet-max-h: calc(100vh - {{chrome.sheetTop}}px)"
   activity-id="{{activityId}}" topic-id="{{topicId}}" preview="{{isPreview}}" mock="{{isMock}}"
   bind:ready="onAdvancedReady" bind:close="onAdvancedClose" bind:session="onAdvancedSession"
   bind:actionfail="onAdvancedActionFail" bind:bgm="onAdvancedBgm" />
