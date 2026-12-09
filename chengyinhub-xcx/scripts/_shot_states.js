@@ -392,7 +392,7 @@ function plan(env) {
 module.exports = {
   STATES, THEME_KEYS, KIT_GROUPS, GAME_KEYS, PHASES, STATE_STEPS, NO_VERDICT, PROTO_STATE_NAMES, PROTO_STATES, PROTO_STEPS, MISSING,
   parseList, themeKeys, stateList, gameList, phaseList, shotName, gameShotName, lookShotName, lookSlug,
-  parseLook, lookMatrix, isLoopback, syntheticTopic, kitFor, gameMount, waitRuntime, verdictPatch, plan, main: (env) => main(env),
+  parseLook, lookMatrix, isLoopback, syntheticTopic, kitFor, gameMount, waitRuntime, verdictPatch, plan, mapsTable, main: (env) => main(env),
 };
 
 /* ===================== DevTools 驱动(miniprogram-automator) ===================== */
@@ -424,20 +424,44 @@ async function waitRuntime(mp, opts) {
   throw new Error('mini-program runtime not ready: wx.request / getApp() still missing after ' + tries + ' tries');
 }
 
-/** 生产护栏:基址非回环 → 只放行回环请求;返回读到的基址 */
-async function guardNetwork(mp) {
+/**
+ * MAP_BASE 下的烘图清单(<id>.json)由 Node 这边先取好,交给 wx.request 的 mock 直接回 200。
+ * r7 gates:开发者工具默认校验合法域名(project.config.json 没关 urlCheck),wx.request 打 http://127.0.0.1:8765 直接 fail,
+ * 页面退到「站点现算布局」(intro 读 1.46 公里而不是清单的 1.77)、routeFly.img 为空。图片不校验域名,所以照片能出、清单出不来。
+ */
+async function mapsTable(base, ids, get) {
+  const out = {};
+  if (!base) return out;
+  for (const id of ids) {
+    const url = base + id + '.json';
+    try { const m = await get(url); if (m && Array.isArray(m.path)) out[url] = m; } catch (e) { /* 清单取不到:页面照常退到现算布局 */ }
+  }
+  return out;
+}
+
+/** 生产护栏:基址非回环 → 只放行回环请求;返回读到的基址。maps = mapsTable() 的结果,命中的请求直接回清单 */
+async function guardNetwork(mp, maps) {
   await waitRuntime(mp);
   const base = await mp.evaluate(() => { const a = getApp(); return (a && a.globalData && a.globalData.siteBaseUrl) || ''; });
-  if (isLoopback(base)) return { base, mocked: false };
-  for (const m of ['request', 'uploadFile', 'downloadFile', 'connectSocket']) {
-    await mp.mockWxMethod(m, function (options) {
+  const block = !isLoopback(base);
+  const table = maps && Object.keys(maps).length ? maps : null;
+  if (!block && !table) return { base, mocked: false };
+  for (const m of (block ? ['request', 'uploadFile', 'downloadFile', 'connectSocket'] : ['request'])) {
+    await mp.mockWxMethod(m, function (options, tbl, blockAll) {
       const u = String((options && options.url) || '');
+      const hit = tbl && tbl[u];
+      if (hit) {   // 在逻辑层里重新过一遍 JSON:evaluate / mock 递进来的数组不是本运行环境的 Array
+        const res = { statusCode: 200, data: JSON.parse(JSON.stringify(hit)), header: {}, errMsg: 'request:ok' };
+        setTimeout(() => { if (options && options.success) options.success(res); if (options && options.complete) options.complete(res); }, 0);
+        return { abort() {}, onHeadersReceived() {}, offHeadersReceived() {} };
+      }
+      if (!blockAll) return this.origin(options);
       const loop = /^(?:https?|wss?):\/\/(?:localhost|127(?:\.\d{1,3}){3}|\[::1\])(?:[:/?#]|$)/i.test(u);
       if (loop) return this.origin(options);
       const res = { errMsg: 'harness:fail non-loopback blocked ' + u.slice(0, 80) };
       setTimeout(() => { if (options && options.fail) options.fail(res); if (options && options.complete) options.complete(res); }, 0);
       return { abort() {}, onProgressUpdate() {}, offProgressUpdate() {}, onHeadersReceived() {}, offHeadersReceived() {}, onOpen() {}, onClose() {}, onError() {}, onMessage() {}, send() {}, close() {} };
-    });
+    }, m === 'request' ? table : null, block);
   }
   return { base, mocked: true };
 }
@@ -693,8 +717,12 @@ async function main(env) {
   const manifest = [];
   let guard = null;
   try {
-    const g = guard = await guardNetwork(mp);
-    console.log('siteBaseUrl', g.base || '(empty)', g.mocked ? '→ non-loopback requests blocked' : '(loopback)');
+    const { convert } = require('./_shot_parity.js');
+    const ids = mode === 'states' ? themeKeys(env.THEMES).map((t) => convert(THEME_KEYS[t]).topicId) : [];
+    const maps = await mapsTable(env.MAP_BASE, ids, (u) => fetch(u).then((r) => (r.ok ? r.json() : null)));
+    console.log('map manifests served to wx.request:', Object.keys(maps).length + '/' + ids.length, env.MAP_BASE || '(no MAP_BASE)');
+    const g = guard = await guardNetwork(mp, maps);
+    console.log('siteBaseUrl', g.base || '(empty)', g.mocked ? '→ requests mocked (non-loopback blocked unless loopback base; map manifests served)' : '(loopback)');
     if (mode === 'states') await shootStates(mp, OUT, env, manifest);
     else if (mode === 'games') await shootGames(mp, OUT, env, manifest);
     else await shootLooks(mp, OUT, env, manifest);
