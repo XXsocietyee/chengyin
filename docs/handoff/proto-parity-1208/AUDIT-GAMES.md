@@ -12,16 +12,27 @@ Lane AUDIT-GAMES, 2026-12-09. Scope: each game's whole FLOW after the start scre
 
 | # | Item | Games | Status | Fix PR |
 |---|---|---|---|---|
-| 1 | Arrays from properties are not normalised (`{0:…}` objects), and WXML reads `.length`. The only controls can disappear: branch `确认`, album page-turn, the accusation deck, and sort's last `↓` is never disabled | branch, sort, classify, barter, album, accusation, note, diyname, bingo | DIFF (rule) | audit-games-1208-1 (branch/sort/classify/barter), -2 (others) |
-| 2 | Wrong-answer cooldown: P says `先别急，N 秒后再选`, has no bar, lasts clamp(base×wrong, 2, 30) and dims and locks the list. MP has `线索核对冷却中…` + a bar, a fixed time, and options stay tappable (a wrong option can be picked again) | qaPick (story stops) | DIFF | -1 |
-| 3 | The wrong line fades at 2.2s but is never removed at 2.7s | sort, match, classify | DIFF | -1 |
-| 4 | None of the game timers read `getApp().globalData.motionScale` | all (gk-result FADE/DROP/WON) | DIFF (rule) | -1 (gk-result) |
+| 1 | Arrays from properties are not normalised (`{0:…}` objects), and WXML reads `.length`. The only controls can disappear: branch `确认`, album page-turn, the accusation deck, and sort's last `↓` is never disabled | branch, sort, classify, barter, album, accusation, note, diyname, bingo | DIFF (rule) | #186 (branch/sort/classify/barter), -2 (album/accusation/note/diyname/bingo) |
+| 2 | Wrong-answer cooldown: P says `先别急，N 秒后再选`, has no bar, lasts clamp(base×wrong, 2, 30) and dims and locks the list. MP has `线索核对冷却中…` + a bar, a fixed time, and options stay tappable (a wrong option can be picked again) | qaPick (story stops) | DIFF | #186 |
+| 3 | The wrong line fades at 2.2s but is never removed at 2.7s | sort, match, classify | DIFF | #186 |
+| 4 | None of the game timers read `getApp().globalData.motionScale` | all (gk-result FADE/DROP/WON) | DIFF (rule) | #186 (gk-result); per-kit timers stay with MOTION-GAMES |
 | 5 | Hint entry: P has an in-card `要个提示` link under the options; MP has an ⓘ in the story action bar and in tools. MP's popup has no `用 1 点幸运值` button (only when the server marks `costUnit:'LUCK'`) and no live `这一站现在能拿 N 分 · 满分 100 · 答错一次 −10 · 已用提示 −X` line (MP folds a server receipt under `分数明细`) | qaPick | DIFF · scoring needs backend | open |
 | 6 | Compass prelude before the first quiz stop of each chapter (`先找到它：转身面向「站名」`) | compass/qa | MISSING · **needs approval** (new story step) | — |
 | 7 | Countdown: P = `找到了` button, and running out = `油烧完了，再来一次`. MP: zero counts as success (`时间到`), with no find button | countdown | DIFF · **needs approval** (result contract) | — |
 | 8 | 跳过拍照 / ✕ completes the stop as `已到达（未拍照）` (scores 50) in P; MP ✕ only closes, and audited stops can't be skipped | photoCheck, qaShot, objectCard | DIFF · **needs approval** (server contract) | — |
 | 9 | Leaving mid-game: P has none (browser) except blindTaste opening its eyes on `visibilitychange`. In MP, reaction, ballshake, quiet, shout, compass and stopwatch drop the attempt; countdown, typeIn and the stage `limitSeconds` keep running on the wall clock | timers | MP-only; listed for the owner | — |
 | 10 | Copy where the client owns the string: qaText `答对了：X`, barter `换到了X`, typeIn/reaction timings, photo `通过审核，照片收进证据卡`, steps sub line, estimate tier 4 | several | DIFF | -2 / -3 |
+| 11 | Reaction: waits 1.4–4.2s (P 0.9–2.7s) and a tap during the 900 ms readout starts the next round (P ignores it). TypeIn: the keyboard 完成 submits a half-typed line (P submits only on an exact match) | reaction, typeIn | DIFF | -3 |
+| 12 | Photo pass line `这张过了` (P `通过审核，照片收进证据卡`) | photoCheck | DIFF | -3 |
+
+### Decided not to change in this wave (each needs the owner or the backend)
+- **stopwatch ` · 允许差 ±N 秒` after a miss.** P says only `差了 N 秒`. Three existing contracts (`playkit-fidelity-contract`, `playkit-stopwatch-miss-contract` ×2) pin the tolerance as a rule the player should see, so this is the owner's call.
+- **note maxlength.** P 60, MP 40. The server validator defaults to 40 (`AdvancedGameConfigValidator.java:2271`), so a client-only 60 would let people type text the server rejects. The backend changes first.
+- **steps sub line.** P `以微信运动 / 健康的步数为准`; MP `以微信运动的步数为准`. The mini-program reads only WeRun, so `/ 健康` would be untrue. Kept.
+- **compass copy and tolerance.** In real-compass mode MP says `慢慢转身，对准目标` because there are no turn buttons to mention. The 15° tolerance is the server's. Kept; the owner decides.
+- **qaText substring match (`1930年` passes in P), hangman per-tap judging, per-item wrong counts, estimate's 4th tier, hidden's 3rd-miss hint, silentorder `qrUrl`/`elapsedSeconds`, the luck hint button and the live score line** need server fields. Listed in parts A–C.
+- **Needs approval (new step or screen, not built):** the compass prelude before each chapter's first quiz; countdown's `找到了` button and running out = fail; 跳过拍照 / ✕ completing the stop as `已到达（未拍照）`; the in-card `要个提示` link; the inline `继续` (removed by the owner on 2026-11-24).
+- **MOTION-GAMES:** all physics (ballshake gravity, and the D-pad working before the first accelerometer frame), dice/coin/d20 motion, the option `popback` and mark pop, hangman `shake2`, classify `dropIn`, match line draw-in, `gk-flash` and the height morph, the dither wave and ring, the viewfinder drop spring, the slow-motion hook inside each kit's own timeline, and haptics.
 
 Server-judged answers (no answers in the client) and server feedback strings are never counted as a DIFF, and backend messages are not reworded.
 
