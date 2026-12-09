@@ -65,7 +65,8 @@ function loadApply() {
       // 2026-11-03 集成:l5 M-16 入驻第 1 步加了必填「行业类型」,页面 require 行业短表
       if (request.endsWith('merchant-industry.js')) return require(path.join(ROOT, 'pages/merchant/utils/merchant-industry.js'))
       if (request.endsWith('merchant-business-hours.js')) return require(path.join(ROOT, 'pages/merchant/utils/merchant-business-hours.js'))
-      for (const rel of ['merchant-identity-policy.js', 'time-picker-options.js', 'motion-preference.js']) {
+      if (request.endsWith('merchant-identity-policy.js')) return require(path.join(ROOT, 'pages/merchant/shared/utils/merchant-identity-policy.js')) // 2026-12-09 下沉到商家分包
+      for (const rel of ['time-picker-options.js', 'motion-preference.js']) {
         if (request.endsWith(rel)) return require(path.join(ROOT, 'utils', rel))
       }
       if (request.endsWith('wizard-morph.js') || request.endsWith('publisher-identity.js')) {
