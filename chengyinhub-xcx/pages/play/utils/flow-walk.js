@@ -129,19 +129,30 @@ function readingRoute(nodes, chapterId) {
   const all = located ? (nodes || []).filter(hasXY) : (nodes || []).filter((n) => n && n.nodeId != null)
   let stops = chapterStops(nodes, chapterId)
   if (!stops.length && !located) { const own = all.filter((n) => chapterId != null && chapterId !== '' && sameId(n.chapterId, chapterId)); stops = own.length ? own : all }
-  if (!stops.length) { notifyRide(); return { minutes: 0, stops: [] } }
+  if (!stops.length) { notifyRide(); return { minutes: 0, count: 0, stops: [] } }
   let walked = 0
+  // proto/read-r7 原型 chapterRoute 把本章每站的 st.min 相加,第一站的那一段从上一站(上一章末站)走过来也算在内
+  const at = located ? all.findIndex((x) => sameId(x.nodeId, stops[0].nodeId)) : -1
+  if (at > 0) walked += meters(all[at - 1], stops[0])
   for (let i = 1; i < stops.length; i++) walked += meters(stops[i - 1], stops[i])
   const minutes = walked > 0 ? walkMinutes(walked) : Math.max(2, stops.length * 2)
   const next = stops.find((n) => !n.done)
   notifyRide()
   return {
     minutes,
+    count: stops.length,   // WXML 里 stops.length 在真机渲染层取不到(DevTools 实测为空),条件与「N 站」都读 count
     stops: stops.map((n) => {
       const i = all.findIndex((x) => sameId(x.nodeId, n.nodeId))
-      return { id: n.nodeId, n: i >= 0 ? i + 1 : 0, name: n.name || '', done: !!n.done, now: !!(next && sameId(next.nodeId, n.nodeId)) }
+      return { id: n.nodeId, n: i >= 0 ? i + 1 : 0, name: String(n.name || '').replace(/^\s*\d+\s*[·.、]\s*/, ''), done: !!n.done, now: !!(next && sameId(next.nodeId, n.nodeId)) }
     }),
   }
+}
+
+/** proto/read-r7b:路线清单挂到第一段的下一项上(routeBefore),在那一项的循环体里排第一个,屏上仍紧跟第一段 */
+function placeRoute(paras, route) {
+  const k = paras.findIndex((p) => p.routeAfter)
+  if (k >= 0 && paras[k + 1]) Object.assign(paras[k + 1], { routeBefore: true, route })
+  return paras
 }
 
 /** 原型 openChapter:章节图不放在章名下。两段正文之后插入;两段不够、先遇到站点卡,就插在站点卡前。 */
@@ -195,7 +206,7 @@ const data = {
   flowCompass: { needle: null, state: '', text: '' },
   storyLeg: { on: false, all: false, nodes: [], polyline: [], prevName: '' },
   flowBrief: { stats: [], first: null },
-  chapterRoute: { minutes: 0, stops: [] },
+  chapterRoute: { minutes: 0, count: 0, stops: [] },
 }
 
 function methods() {
@@ -208,7 +219,11 @@ function methods() {
         flowCompass: compassView(this._loc, d.nextNode, this._flowHeading || 0),
         storyLeg: Object.assign({}, leg, { all: !!(d.storyLeg && d.storyLeg.all) }),
       }
-      if (d.chapterFull && d.lookOn && d.chapter && !d.chapter.ending) patch.chapterRoute = readingRoute(d.nodes, d.chapter.id)
+      if (d.chapterFull && d.lookOn && d.chapter && !d.chapter.ending) {
+        patch.chapterRoute = readingRoute(d.nodes, d.chapter.id)
+        const k = (d.chapterParas || []).findIndex((p) => p && p.routeBefore)   // proto/read-r7b:第一段那一项上的 route 一起刷新
+        if (k >= 0) patch['chapterParas[' + k + '].route'] = patch.chapterRoute
+      }
       if (d.storyIntro && d.storyIntro.show) {
         const cards = d.chapterCards || []
         const sum = (f) => cards.reduce((a, c) => a + (parseFloat(f(c)) || 0), 0)
@@ -314,5 +329,5 @@ function methods() {
 
 module.exports = {
   data, methods, walkView, compassView, legView, briefView, pillTuck, chapterStops, needleAngle, walkMinutes,
-  readingRoute, placeChapterCover, attachRide, WALK_M_PER_MIN, NEAR_METERS,
+  readingRoute, placeRoute, placeChapterCover, attachRide, WALK_M_PER_MIN, NEAR_METERS,
 }

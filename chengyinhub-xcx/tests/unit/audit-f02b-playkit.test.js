@@ -413,7 +413,7 @@ test('L02-170: photocheck takes the camera context from the component, like obje
   let arg = 'unset';
   const vm = mount('../../pages/playkit/components/playkit-photocheck/index.js', {}, { createCameraContext: (a) => { arg = a; return { takePhoto() {} }; } });
   vm.setData({ busy: false });
-  vm.onFrameShutter();
+  vm._takeLive();   // camera-r7b:整屏取景层(onFrameShutter)退场,取景卡里的实时相机是唯一快门
   assert.equal(arg, vm);
   const fs = require('fs'); const path = require('path');
   assert.doesNotMatch(fs.readFileSync(path.join(__dirname, '../../pages/playkit/components/playkit-photocheck/index.wxml'), 'utf8'), /\{\{lastUrl \? 'is-filled' : ''\}\}/);

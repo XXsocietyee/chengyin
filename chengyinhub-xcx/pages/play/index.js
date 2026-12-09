@@ -491,8 +491,7 @@ Page({
     loading: true,
     reducedMotion: false,
     liteDevice: false,
-    statusBarHeight: 44,
-    chrome: { actionTop: 54, actionRight: 12, contentTop: 100, sheetTop: 99, kitTop: 48 },
+    chrome: { actionTop: 54, actionRight: 12, contentTop: 100, sheetTop: 99, kitTop: 48, backMid: 70 },
     emptyTip: '', emptyKind: '',    // 空态:'' 无 / missing 缺场次参数(重试无效) / error 加载失败 / signup 未报名 / empty 无打卡点
     timeBanner: '',                 // 非阻断横幅:活动未开始/已结束(仍可看足迹)
     isPreview: false,           // 预览态:fabu 创作器经 EventChannel 喂数据,屏蔽所有写接口/GPS
@@ -699,7 +698,6 @@ Page({
       this.setData({
         isMock: true,
         isPreview: false,
-        statusBarHeight: app.globalData.statusBarHeight || 44
       });
       // L01-066:演示数据只在开发版 mock 入口用,单独成文件按需 require,生产页面体不再夹着 60 行假站点
       this.applyPreviewData(require('./dev/mock-play-data.js').buildMockPlayData(options.mock));
@@ -712,7 +710,6 @@ Page({
         isPreview: true,
         isMock: false,
         loading: false, emptyTip: '暂无预览数据', emptyKind: 'preview',
-        statusBarHeight: getApp().globalData.statusBarHeight || 44
       });
       return;
     }
@@ -3652,7 +3649,7 @@ Page({
     const node = ((this.data.gameModule && this.data.gameModule.nodes) || []).find((item) => item.nodeId === nodeId);
     if (!node || !node.playerTask || node.playerTask.inputType !== 'PHOTO') return;
     const context = this._playerTaskEvidenceContext(node);
-    app.chooseImage((urls) => {
+    this._openShotPick(node.name, (urls) => {
       if (!this._isPlayerTaskEvidenceCurrent(context)) return;
       const evidenceUrls = (Array.isArray(urls) ? urls : [])
         .map((url) => String(url || '').trim())
@@ -3663,7 +3660,7 @@ Page({
         type: 'PHOTO', ready: true, text: '', evidenceUrls,
         statusText: '已上传 ' + evidenceUrls.length + ' 张现场照片',
       });
-    }, 3);
+    });
   },
 
   reconcilePlayerChoice() {
@@ -3837,7 +3834,8 @@ Page({
   },
   /** 核销入场:动态码收进场景栈(#572 单宿主收口),票面+放大码都在 scene-qr-ticket 组件里 */
   openEntryQr() {
-    if (this.data.isPreview || this.data.isMock) return;
+    // proto/pop-r7:工具卡里「我的权益 · 入场码」恒在(原型 walk.js),试玩里点了要有回应,不能没反应
+    if (this.data.isPreview || this.data.isMock) { cyToast('试玩里没有入场码'); return; }
     const regId = this.data.regId;
     if (!regId) { this._explainMissingEntryQr(); return; }
     this.openScene('qr-ticket', { registrationId: regId, title: this.data.topicName || '', until: this._passExpiresAt || '' });
@@ -3868,12 +3866,6 @@ Page({
     const cur = this.data.sceneCurrent;
     if (cur && cur.canBack) this.backScene();
     else this.requestSceneClose();
-  },
-  openBadge3d() {
-    const m = this.data.medal || {};
-    wx.navigateTo({ url: '/subpackageP3/pages/badge-3d/index?name=' + encodeURIComponent(m.name || '徽章')
-      + '&style=' + (m.style || 'glow')
-      + (m.img ? '&img=' + encodeURIComponent(m.img) : '') });
   },
   /** 券页显示层:券数据取「被点开的那个节点」(_voucherNode),不锁死 nextNode ——
    *  mode2 点非下一站的带券节点,票面商家名/地址必须是所点那家(review 抓出)。 */
@@ -4050,17 +4042,17 @@ Page({
   },
   // ---------- Wave2: 半高线索抽屉 / 走廊叙事 / 实景参考图 / 错答微冷却 / 30 秒扣放仪式 ----------
   // 2026-12-04:#47(9421a19c)撤掉底部悬浮操作坞,地图在左上角、线索册/提示收进顶栏;坞专用的 onDockMap / onDockHint 已无绑定,一并删除
+  /* 原型 stop.js cluesList:底部卡「本局线索 · 你已经知道的」,行 = 完成的站 + 收集到的线索(list-sheet);背包刷新回来再重排一次 */
   openClueDrawer() {
-    this.setData({ clueDrawer: { show: true } });
+    const rows = () => evidenceKit.clueRows(this.data.nodes, (this.data.themeBag || {}).clues);
+    this.setData({ sessionToolsOpen: false, clueDrawer: { show: true, rows: rows() } });
     if (this.data.themeBag && this.data.themeBag.sessionId && typeof this.refreshThemeBackpack === 'function') {
-      this.refreshThemeBackpack();
+      Promise.resolve(this.refreshThemeBackpack()).then(() => {
+        if (!this._playDisposed && this.data.clueDrawer && this.data.clueDrawer.show) this.setData({ 'clueDrawer.rows': rows() });
+      }).catch(() => {});
     }
   },
   closeClueDrawer() { this.setData({ 'clueDrawer.show': false }); },
-  openThemeBackpackFromClue() {
-    this.setData({ 'clueDrawer.show': false });
-    if (typeof this.openThemeBackpack === 'function') this.openThemeBackpack();
-  },
   openRemoteFallback() {
     const g = this.data.game || {};
     const raw = g.remoteFallbackImage || g.qImg || g.photo || '';
@@ -4407,8 +4399,8 @@ Page({
           const lines = String(b.content || '').split(/\n+/).map((x) => keepNumerals(applyStoryVars(x.trim(), vars))).filter(Boolean);
           // 实玩评审 #14:两张卡都写「延伸阅读 / 延伸阅读」分不出来 —— 作者没给不同的署名时,副标题用正文开头一句当预告
           const who = b.who ? String(b.who).trim() : '';
-          const peek = who && who !== '延伸阅读' ? who : (lines[0].length > 18 ? lines[0].slice(0, 18) + '…' : lines[0]);
-          if (lines.length) items.push({ kind: 'optional', who, peek, lines, open: false, mood: curMood, odd: curOdd, cond: condOf(b) });
+          const peek = (ls) => (this.data.lookOn ? ls[0].slice(0, 16) + '…' : (who && who !== '延伸阅读' ? who : (ls[0].length > 18 ? ls[0].slice(0, 18) + '…' : ls[0])));   // proto/read-r7 原型 .more:每行一张卡,卡头预告 = 这行前 16 字 + …,署名进卡内
+          if (lines.length) (this.data.lookOn ? lines.map((ln) => [ln]) : [lines]).forEach((ls) => items.push({ kind: 'optional', who, peek: peek(ls), lines: ls, open: false, mood: curMood, odd: curOdd, cond: condOf(b) }));
         } else if (b.type === 'text') {
           const previousOdd = curOdd;
           if (b.level != null) curOdd = Math.max(0, Math.min(3, Number(b.level) || 0));
@@ -4511,11 +4503,11 @@ Page({
       chapterFull: true,
       chRide: !!legHold,
       routeInFlow,
-      chapterRoute: (this.data.lookOn && !chap0.ending) ? flowWalk.readingRoute(nodes, chap0.id) : { minutes: 0, stops: [] },
-      chapterParas: this._castParas(items).map((item, i) => Object.assign({
+      chapterRoute: (this._chRoute = (this.data.lookOn && !chap0.ending) ? flowWalk.readingRoute(nodes, chap0.id) : { minutes: 0, count: 0, stops: [] }),   // proto/read-r7b:路线也挂在第一段那一项上(item.route),循环里只读本项数据
+      chapterParas: flowWalk.placeRoute(this._castParas(items).map((item, i) => Object.assign({
         i, text: '', url: '', audioKey: 'ch' + i,
         in: !!this.data.reducedMotion || !!(item.routeAfter && freshOpen), dir: 'up', d: 0,
-      }, item, item.url ? { url: secureOwnMedia(item.url) } : {}, this._textFx(item, i))),   /* 故事流语音 / 配图升 https;文字动效:选过风格的主题才有 */
+      }, item, item.url ? { url: secureOwnMedia(item.url) } : {}, this._textFx(item, i))), this._chRoute),   /* 故事流语音 / 配图升 https;文字动效:选过风格的主题才有 */
       storyChat: false,
     }, () => {
       if (!wasOpen) this._storyTop = 0;
@@ -7659,14 +7651,14 @@ Page({
     if (!this._isLegacyGameCurrent(context)) return;
     if (this.data.isPreview || this.data.isMock) { this.onComplete(g.nodeId, {}); return; }
     let picked = false;
-    app.chooseImage(function (urls) {
+    this._openShotPick(g.photoDesc, function (urls) {
       if (picked || !that._isLegacyGameReturn(context)) return;
       picked = true;
       const pic = (urls && urls[0]) || '';
       if (!pic) return;
       that.setData({ photoTaken: true, gNetErr: '', gNetRetryable: false });
       that.submitPhoto(g.nodeId, pic);
-    }, 1);
+    });
   },
   submitPhoto(nodeId, pic) {
     const viewContext = this._legacyGameContext();
@@ -7752,7 +7744,7 @@ Page({
       .then((r) => {
         // L01-022:先别放行。成功分支里抛错时,catch 还要能认出这次写入仍是当前这一次。
         if (!isCurrent()) return;
-        if (r.code == 200 || r.code == '200') { committed = true; that._clearPlayCooldown(); that._resolveRouteAction('answer', g.nodeId); that._forceStartFix = false; that.clearGameNetworkError(); that._answerRight(g.nodeId, r.data, r.msg); }   // P-11:答对先在题卡里停一拍「对了」+ 揭示 / 碎片,再回故事流
+        if (r.code == 200 || r.code == '200') { committed = true; if (!that.data.wrongCount) that._right = (that._right || 0) + 1; that._clearPlayCooldown(); that._resolveRouteAction('answer', g.nodeId); that._forceStartFix = false; that.clearGameNetworkError(); that._answerRight(g.nodeId, r.data, r.msg); }   // P-11:答对先在题卡里停一拍「对了」+ 揭示 / 碎片,再回故事流
         else if (that._handleRouteConflict(r, 'answer', g.nodeId)) return;
         // 请求没送到 ≠ 服务端判你答错。原码把 code!=200 一律记 wrongCount++,断网提交两次
         // 就满足 canReveal(wc>=2) —— 系统替你答错两次、直接把答案揭示了。
@@ -8393,12 +8385,6 @@ Page({
         || String(scene.params.merchantId || '') !== String(detail.merchantId || '')) return;
     this.setData({ 'sceneCurrent.title': detail.name, sceneStack: this.data.sceneStack.map((row, index) => index === this.data.sceneStack.length - 1 ? Object.assign({}, row, { title: detail.name }) : row) });
   },
-  setSceneDirty(dirty = true) {
-    if (!this.data.sceneStack.length) return;
-    const sceneStack = this.data.sceneStack.slice();
-    sceneStack[sceneStack.length - 1] = { ...sceneStack[sceneStack.length - 1], dirty: dirty === true };
-    this.setData({ sceneStack, sceneCurrent: currentScene(sceneStack) });
-  },
   openChildScene(event) {
     const detail = event.detail || {};
     if (detail.id) this.openScene(detail.id, detail.params || {});
@@ -8816,7 +8802,9 @@ Page({
     const detail = evt.detail || {};
     if (this.data.isPreview && !['close', 'requestclose', 'namechange', 'toggle', 'audio', 'seek'].includes(evt.action)) {
       const game = this.selectComponent('#advancedGame');
-      if (!game || !game.previewKitAction(evt)) cyToast('预览中可跳过此玩法');
+      // 罗盘卡一出来自动读方向:start / readfail 不是玩家点的,不弹提示(弹出来会压住左转 / 右转)
+      const auto = evt.type === 'compass' && (evt.action === 'start' || evt.action === 'readfail');
+      if ((!game || !game.previewKitAction(evt)) && !auto) cyToast('预览中可跳过此玩法');
       return;
     }
     switch (evt.action) {
@@ -10692,7 +10680,10 @@ Page({
   _openFinale(isShopDay) { if (this._xmasFinale(isShopDay)) return true;   // 圣诞寻树:look palette XMAS(或 31 个圣诞主题 id)接管通关过场
     if (!this.data.allDone || isShopDay || this.data.isPreview || this.data.isMock) return false;
     const sec = this._runElapsedSeconds();
+    const meta = this._topicMeta || {}, story = (this._look || {}).story || {}, pe = this.data.previewEnding || {}, end = (pe.list || [])[pe.idx || 0] || (this._previewEndings || [])[0] || {};
     const flip = chapterFlip.buildFinale({
+      topicId: this.data.topicId, city: meta.city, km: meta.totalMileage, minutes: sec / 60,
+      right: this._right, ending: end.title || end.name, take: story.keep, mark: story.mark,
       cards: this.data.chapterCards, nodes: this.data.nodes, topicCover: this.data.topicCover, topicName: this.data.topicName,
       doneCount: this.data.doneCount, elapsed: sec > 0 ? formatElapsed(sec) : '', score: this.data.finishScore,
       puzzle: { score: this.data.finishPuzzleScore, count: this.data.finishPuzzleCount },
@@ -10701,6 +10692,8 @@ Page({
     });
     // xfer-20261207:通关纪念卡跟外观(老主题没有外观 = 仍是银色城瘾标志)
     const look = this._look ? { style: this._look.style, palette: this._look.palette || '', legacy: !!this._look.legacy } : null;
+    // finale-r7b 原型 fin2 的 World:纪念卡垫在阅读面同一张世界底图上(城市 = 街景静帧)
+    const d = this.data; Object.assign(flip.card, { bg: d.worldBg, city: d.lookCity, credit: d.lookCityCredit });
     this.setData({ finale: Object.assign({ show: true, look }, flip) });
     return true;
   },

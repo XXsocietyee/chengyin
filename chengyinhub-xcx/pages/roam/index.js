@@ -81,6 +81,7 @@ const { currentScene, popScene, pushScene } = require('../../utils/scene-stack.j
 // 个性化地图(暗色底图)与 play 页共用一份配置,见 utils/map-style.js
 const { roam3dFor } = require('../../utils/map-style.js'); const mapSwitch = require('../../utils/map-style-switch.js'); const mapSnap = require('../../utils/map-snapshot.js'); const { routeGeo } = require('../../utils/roam-route-geo.js');
 const photoPins = require('./photo-pins.js');
+const mistV2 = require('./mist-v2.js');
 const { createMarkerIds } = require('../../utils/roam-marker-ids.js');
 const placeMap = require('../../utils/roam-place-map.js');
 const { resolvePlaceMedia, manifestPath } = require('../../utils/roam-place-media.js');
@@ -315,6 +316,7 @@ function buildNpcPorts(page) {
 
 Page({
   ...mapSwitch.methods(),
+  ...mistV2.methods(),
   onMapKindTap(e) { const kind = e.currentTarget.dataset.kind; if (kind) this._applyMapKind(kind, true); },
   // 地图重建后迷雾要换上新的 MapContext
   _onMapKindRebuilt() { const map = this.selectComponent('#roamMap'); if (map) this._mapCtx = map.getMapContext(); },
@@ -441,6 +443,7 @@ Page({
     roamPrompt: { show: false },    // 漫游提示（prompt-slot 栈最低优先级）
     footprintHint: { show: false }, // 本地足迹边缘，优先于通用提示、让位于到点/商家/活动
     finish: { photos: [] }, settleGeo: null, settleSafeBottom: 0,
+    ...mistV2.MIST_DATA,
   },
 
   // 隐私授权闸:app.js 优先调这里(真弹窗),没有这个方法的页面才回退到 /pages/privacy 路由页。
@@ -729,6 +732,7 @@ Page({
   /** 服务端已完成事实作为护照统计；本机照片仅作本机补充，不上传。 */
   async _loadIntroPassport() {
     if (this._passportReader) this._passportReader.dispose();
+    this._mistLoadHome();
     this._passportReadAt = Date.now(); this._passportReadOwner = String(readSession.memberId(getApp()) || '');
     // 2026-11-14：游客读公开玩法；个人档案只在点选后登录读取。
     if (!readSession.memberId(getApp())) {
@@ -945,6 +949,7 @@ Page({
     });
     this._currentAddress = '还没定位';
     roamMemory(this); // 固定本页玩家归属；切号后的旧异步回包不得写进新玩家桶
+    this._mistSync();
     this._loadDemoPois();
     this._bindRoamNetwork(); // BL-03 断网提示
     this._stats = { time: '00:00', shops: 0, explorePct: 0, distance: '0.0' };
@@ -1041,6 +1046,7 @@ Page({
     if (this._atmosTimer) { clearTimeout(this._atmosTimer); this._atmosTimer = null; }
     if (this._recoverySaveTimer) { clearTimeout(this._recoverySaveTimer); this._recoverySaveTimer = null; }
     this._disposeFogRenderer();
+    this._mistDispose();
     if (this._npc) this._npc.dispose();   // 停掉气泡定时器 + 之后一切 no-op
     this._flushReveal(); // P2:离开前尽量把未上报格子推上去
     this._persistTiles(); // 已探格子落地(中途退出雾也保持)
@@ -1076,6 +1082,7 @@ Page({
 
   onHide() {
     this._hidden = true;
+    this._mistSave(true);
     this._supersedePresencePrivacy();
     this._loginContinuationEpoch = (this._loginContinuationEpoch || 0) + 1; this.setData({ roamPageShown: false });
     if (this._cancelEndHold) this._cancelEndHold(); // L05-035:切走/锁屏都停长按圈,不能在后台把漫游结束掉
@@ -1111,6 +1118,7 @@ Page({
   },
   onShow() {
     this._hidden = false;
+    this._mistSync();
     if (this._clock) this._syncStats(); // P1-6:兜里短接的读数立即补一次,不等下一拍 1s
     this.setData({ fontScaleStyle: readPageStyle(), roamPageShown: true });
     this._syncRoamPermission();
@@ -2586,6 +2594,7 @@ Page({
   },
 
   _syncMarkers() {
+    this._mistPlaces();
     const mk = [];
     const targets = this._markerTargets = new Map();
     const allocate = this._markerIds || (this._markerIds = createMarkerIds());
@@ -3201,6 +3210,7 @@ Page({
     this._syncSparkCircles();
     this._syncMarkers();
     this._startClock();
+    this._mistStart(pending.p);
     if (pending.startTracking && pending.locationRevision === bgTracker.revision('roam')) this._startReal(true);
   },
 
@@ -3475,6 +3485,7 @@ Page({
     this._fogScreenCircleCount = circles.length;
     this._fogScreenAnchor = circles[0] || null;
     this._fogScreenLastRegion = region;
+    if (!this._mistDrawFog(g, size, region)) {
     g.save();
     g.globalCompositeOperation = 'source-over';
     g.clearRect(0, 0, size.width, size.height);
@@ -3498,6 +3509,7 @@ Page({
       g.restore();
     });
     g.restore();
+    }
     try {
       const dataUrl = this._fogScreenCv.toDataURL('image/png');
       const b64 = dataUrl.slice(dataUrl.indexOf(',') + 1);
@@ -4013,6 +4025,7 @@ Page({
     if (!sample) return;
     // BL-02 静止提示包含有效的 <3m 点，仅用于 HUD，不改变轨迹过滤。
     this._syncIdle(sample.point, now);
+    this._mistTick();
     const accepted = acceptRoamLocation(loc, this._realAnchor, now);
     if (!accepted) return;
     const prev = this._realAnchor;
@@ -4025,6 +4038,7 @@ Page({
     for (let i = 0; i < seg.length; i += 1) this._track.push({ lat: seg[i].lat, lng: seg[i].lng });
     // L05-068:活轨迹超过既有 limitTrack 预算就抽稀。最新点是尾点,抽稀会留下;地图线与分享仍读这条轨迹。
     if (this._track.length > DEFAULT_MAX_POINTS) this._track = limitTrack(this._track);
+    this._mistStep(seg);
     const last = this._reveals[this._reveals.length - 1];
     if (!last || distM(last, p) > 15) this._addReveal(p);
     this._applyMovePatch(p, prev);
@@ -4923,8 +4937,9 @@ Page({
     };
     this._placeCardPoi = null;
     fin.footprints = footprintCount(fin);
+    const mistFin = this._mistEnd();
     const settleGeo = routeGeo(this._track, (this._pois || []).filter(p => p.state === 'done' && !p.demo));
-    this.setData({ screen: 'arrive', finish: fin, settleGeo, placeCard: null, entrySheet: '', entryPlace: null,
+    this.setData({ screen: 'arrive', finish: mistFin ? { ...fin, mist: mistFin } : fin, settleGeo, placeCard: null, entrySheet: '', entryPlace: null,
       paceCard: { show: false, title: '', body: '', demo: false }, nearbyBanner: { show: false }, nearbyPois: [],
       camOpen: false, topicView: null, checkinView: null, runnerView: null, multiView: null,
       sceneStack: [], sceneCurrent: null });
@@ -5600,6 +5615,7 @@ Page({
     this._cancelEndHold();
     if (paused) {
       if (this._sessionClock) this._sessionClock.pause();
+      this._mistBreak();
       this._flushTrackLine();
       this._fitRouteOverview();
     } else {
@@ -5737,6 +5753,7 @@ Page({
       return Promise.resolve(false);
     }
     const ok = roamMemory(this).clearLocal();
+    require('../../utils/mist-v2-store.js').clear(wx, getApp().getUserID && getApp().getUserID()); this._mist = null;
     this.setData({ clearAsk: false });
     if (!ok) { cyToast('清不干净，存储读写被拒了'); return Promise.resolve(false); }
     // 第二轮拍板 17:足迹删了,分享出去的足迹链接同步失效。没作废成功要说出来(下次分享前会补做)。

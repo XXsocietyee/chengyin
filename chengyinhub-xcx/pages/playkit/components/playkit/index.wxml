@@ -52,7 +52,7 @@
   bind:refresh="onRefresh" bind:close="onClose" />
 
 <cy-playkit-dailysign wx:elif="{{kit.type === 'dailysign'}}"
-  show="{{show}}" inline="{{inline}}" date-label="{{kit.dateLabel}}" address="{{kit.address}}"
+  show="{{show}}" inline="{{inline}}" title="{{kit.title}}" date-label="{{kit.dateLabel}}" address="{{kit.address}}"
   lines="{{kit.lines}}" signer="{{kit.signer}}" left-at="{{kit.leftAt}}"
   serial-label="{{kit.serialLabel}}"
   revealed="{{kit.revealed}}" photo-url="{{kit.photoUrl}}"
@@ -124,7 +124,7 @@
   attempt-id="{{kit.attemptId}}" reward-ceiling="{{kit.rewardCeiling}}"
   bind:start="onStart" bind:submit="onSubmit" bind:verdict="onVerdict" bind:close="onClose" />
 
-<cy-playkit-qa wx:elif="{{kit.type === 'qa' && (inline || kit.mode !== 'shot')}}" inline="{{inline}}" audio-playing="{{kit.playing}}" audio-position="{{kit.position}}" audio-duration="{{kit.duration}}"
+<cy-playkit-qa wx:elif="{{kit.type === 'qa' && kit.mode !== 'shot'}}" inline="{{inline}}" audio-playing="{{kit.playing}}" audio-position="{{kit.position}}" audio-duration="{{kit.duration}}"
   session-id="{{kit.sessionId}}" node-id="{{kit.nodeId}}"
   show="{{show}}" mode="{{kit.mode}}" theme="{{kit.theme}}" title="{{kit.title}}"
   image-url="{{kit.imageUrl}}" image-alt="{{kit.imageAlt}}" reference-url="{{kit.referenceUrl}}" audio-url="{{kit.audioUrl}}" lead="{{kit.lead}}"
@@ -223,9 +223,10 @@
   bind:submit="onSubmit" bind:avatar="onAvatar" bind:close="onClose" />
 
 <!-- 拍物成卡(mode=CARD)走自己那一屏:取景 → 点阵消散 → 信息卡(样稿 artifact 9U7HFWDfbinjmt2tppvVGp)。
-     必须排在普通拍照前面,否则 wx:elif 链先落到旧屏。故事流里内嵌(inline)时仍走旧屏:
-     那一层有 transform,固定定位的整屏面板会被圈进段落里。 -->
-<cy-playkit-objectcard wx:elif="{{kit.type === 'photocheck' && kit.mode === 'CARD' && !inline}}"
+     必须排在普通拍照前面,否则 wx:elif 链先落到旧屏。
+     2026-12-09 proto/camera-r7b:拍照类(拍物成卡 / 拍照审核 / 拍照打卡)不论内嵌与否都只有原型 .pvpop 上半屏取景层,没有内嵌版式;
+     故事流里拍照站只是一行链接(pages/play/utils/story-kit-card.js cameraMeta → 入口卡),从不在段落里铺开,所以 fixed 不会被段落 transform 圈住。 -->
+<cy-playkit-objectcard wx:elif="{{kit.type === 'photocheck' && kit.mode === 'CARD'}}"
   show="{{show}}" title="{{kit.title}}" tries="{{kit.tries}}" passed="{{kit.passed}}"
   flagged="{{kit.flagged}}" degraded="{{kit.degraded}}" fallback="{{kit.fallback}}"
   last-reason="{{kit.lastReason}}" card="{{kit.card}}" place="{{kit.place}}"
@@ -239,15 +240,15 @@
   flagged="{{kit.flagged}}" degraded="{{kit.degraded}}" last-reason="{{kit.lastReason}}"
   last-url="{{kit.lastUrl}}" card="{{kit.card}}"
   photo-verified="{{kit.photoVerified}}" reward-ceiling="{{kit.rewardCeiling}}" ai-score="{{kit.aiScore}}"
-  frame-url="{{kit.frameUrl}}" frame-opacity="{{kit.frameOpacity}}" inline="{{inline}}"
+  frame-url="{{kit.frameUrl}}" frame-opacity="{{kit.frameOpacity}}" inline="{{false}}"
   photo-fail-seq="{{kit.photoFailSeq}}" photo-fail-kind="{{kit.photoFailKind}}" judging="{{kit.photoJudging}}"
   record-only="{{kit.recordOnly}}" text-confirmed="{{kit.textConfirmed}}"
   bind:shoot="onShoot" bind:resubmit="onResubmit" bind:textconfirm="onTextConfirm" bind:close="onClose" />
 
 <!-- kitsB r6(原型 games.js:qaShot(box, d, api) { KIT.photoCheck(box, d, api) }):拍照打卡盖在故事上时就是拍照审核那一屏取景层,
-     同一个组件、同一条 shoot → 上传 → 提交;判定仍是问答自己的(页面按 kit.type 分流,这里只换画面)。内嵌(作者预览等)仍走上面的问答屏(那一条的条件把「拍照档 + 不内嵌」让了出来,落到这里)。 -->
+     同一个组件、同一条 shoot → 上传 → 提交;判定仍是问答自己的(页面按 kit.type 分流,这里只换画面)。内嵌(作者预览等)也走这一层(camera-r7b:拍照没有内嵌版式)。 -->
 <cy-playkit-photocheck wx:elif="{{kit.type === 'qa'}}"
-  show="{{show}}" title="{{kit.shotLead || kit.title}}" shot-note="{{kit.shotNote}}"
+  show="{{show}}" inline="{{false}}" title="{{kit.shotLead || kit.title}}" shot-note="{{kit.shotNote}}"
   max-tries="{{kit.maxTries}}" tries="{{kit.attempts}}" passed="{{kit.passed}}"
   last-reason="{{kit.passed ? '' : kit.feedback}}"
   bind:shoot="onShoot" bind:close="onClose" />

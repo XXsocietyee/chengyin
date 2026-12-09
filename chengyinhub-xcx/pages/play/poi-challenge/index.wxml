@@ -1,4 +1,4 @@
-<!-- 官方地点挑战:一次一屏。拍照 / 答题用游玩页的 cy-playkit-qa,勋章用 v13 cy-medal-screen,不另画。 -->
+<!-- 官方地点挑战:一次一屏。拍照用游玩页的拍照取景层 cy-playkit-photocheck,答题用 cy-playkit-qa,勋章用 v13 cy-medal-screen,不另画。 -->
 <view class="pc-page">
   <cy-toast id="cy-toast" />
   <cy-loading-mask id="cy-loading" />
@@ -9,10 +9,8 @@
     <view class="pc-page__exit" bindtap="exit" aria-role="button" aria-label="返回地图" hover-class="cy-pressed" hover-stay-time="80">返回地图</view>
   </view>
 
-  <cy-playkit-qa wx:if="{{step === 'photo'}}" id="photoKit" show mode="shot" theme="dark"
-    title="{{node.templateTitle || node.name}}" shot-lead="{{node.photoRequireDesc || '拍下你到达这里的样子'}}"
-    shot-note="照片只作挑战凭证，不会公开"
-    bind:shoot="onShoot" bind:continue="onPhotoContinue" bind:verdict="onPhotoVerdict" bind:close="exit" />
+  <cy-playkit-photocheck wx:if="{{step === 'photo'}}" show title="{{node.templateTitle || node.name}}" shot-note="{{node.photoRequireDesc || '拍下你到达这里的样子'}}"
+    photo-fail-seq="{{shotFail}}" bind:shoot="onShoot" bind:close="exit" />
 
   <cy-playkit-qa wx:if="{{step === 'quiz'}}" id="quizKit" show mode="pick" theme="dark"
     title="{{questionTitle}}" lead="{{node.templateTitle || ''}}" options="{{options}}" failure-seq="{{qaFailureSeq}}"

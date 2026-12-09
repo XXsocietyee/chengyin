@@ -16,15 +16,22 @@
   <view class="pc {{inline ? 'pc--inline' : ''}} {{leaving ? 'pc--leaving' : ''}} {{washed ? 'pc--washed' : ''}} {{reducedMotion ? 'pk--reduced' : ''}} {{_motionReset ? 'pk--reset' : ''}}" style="--pc-top:{{viewfinderTop}}px">
     <view class="pc__dim" aria-hidden="true"></view>
     <view class="pc__pop" change:go="{{pop.drop}}" go="{{!show || inline ? 0 : (leaving ? 2 : 1)}}" data-rm="{{reducedMotion ? 1 : 0}}" aria-role="dialog" aria-label="拍照">
-      <view class="pc__pv {{judging ? 'is-washing' : ''}} {{pendingPath || sentPath || lastUrl ? 'is-taken' : ''}}">
-        <view class="pc__img" wx:if="{{pendingPath || sentPath || lastUrl}}">
+      <view class="pc__pv {{judging ? 'is-washing' : ''}} {{pendingPath || sentPath || (aim ? '' : lastUrl) ? 'is-taken' : ''}}">
+        <view class="pc__img" wx:if="{{pendingPath || sentPath || (aim ? '' : lastUrl)}}">
           <image class="pc__shot" src="{{pendingPath || sentPath || lastUrl}}" mode="aspectFill"
                  change:snap="{{pop.snap}}" snap="{{snapSeq}}" data-ms="{{washed ? 600 : 450}}" data-y2="{{washed ? 1.1 : 1.2}}" data-rm="{{reducedMotion ? 1 : 0}}"
                  aria-role="img" aria-label="{{pendingPath ? '刚拍的照片，还没提交' : '提交的照片'}}" />
         </view>
+        <!-- 2026-12-09 proto/camera-r7:原型取景卡里是满框实景 —— 卡落稳后挂微信原生相机(同层渲染,括号 / 标题 / ✕ / 胶囊照旧压在上面);
+             开发者工具、权限被拒、相机报错时回落到占位图标(liveCam = false,见 utils/live-cam.js)。这是本组件唯一的一台相机。 -->
+        <camera wx:elif="{{liveCam && !passed}}" class="pc__cam" device-position="back" flash="off" binderror="onCamError"
+                aria-role="img" aria-label="实时取景"></camera>
         <cy-icon wx:else class="pc__ph" name="camera" size="72" />
+        <!-- 取景轮廓(现场感 S1):作者配了轮廓就浮在取景卡的实时画面上,把实物套进去再按快门;加载失败只是不画(不拦拍照) -->
+        <image wx:if="{{frameUrl && !outlineFailed && liveCam && !passed && !pendingPath && !sentPath && (aim || !lastUrl)}}" class="pc__outline" src="{{frameUrl}}" mode="aspectFit"
+               style="opacity:{{frameOpacity / 100}}" binderror="onOutlineError" aria-role="img" aria-label="要套进去的轮廓" />
         <view class="pc__c" aria-hidden="true"></view>
-        <view class="pc__tag" aria-hidden="true">{{pendingPath || sentPath || lastUrl ? '已拍下' : '取景中'}}</view>
+        <view class="pc__tag" aria-hidden="true">{{pendingPath || sentPath || (aim ? '' : lastUrl) ? '已拍下' : '取景中'}}</view>
       </view>
       <view class="pc__ttl">{{title || '拍一张'}}</view>
       <view class="pc__x" wx:if="{{!inline}}" bindtap="onClose"
@@ -90,21 +97,4 @@
   <view class="pcw__dots"></view>
   <view class="pcw__c"><view class="pcw__spin"></view><text class="pcw__t">{{recordOnly ? '保存中' : '审核中'}}</text></view>
   <view class="pcw__ring"></view>
-</view>
-
-<!-- 取景层(现场感 S1):作者配了轮廓才进得来 —— 镜头里浮着一条轮廓，把实物套进去再按快门。
-     ⚠️ 与 cy-play-stage 平级、不套在它里面:台面有 overflow:hidden 和抖动关键帧，
-     原生 camera 的同层渲染压在带动画的祖先上最容易翻车(2026-09-22 记在契约里)。 -->
-<view class="pcv" wx:if="{{framing}}" style="--pcv-top:{{viewfinderTop}}px">
-  <camera class="pcv__cam" device-position="back" flash="off" binderror="onFrameError"></camera>
-  <!-- 轮廓加载失败只是不画框(下面 binderror 收掉)，绝不拦玩家拍这一张 -->
-  <image wx:if="{{!outlineFailed}}" class="pcv__outline" src="{{frameUrl}}" mode="aspectFit"
-         style="opacity:{{frameOpacity / 100}}" binderror="onOutlineError"
-         aria-role="img" aria-label="要套进去的轮廓" />
-  <view class="pcv__tip">{{title || '这一景'}} —— 把它套进轮廓里</view>
-  <view class="pcv__shutter {{busy ? 'pcv__shutter--busy' : ''}}" bindtap="onFrameShutter"
-        aria-role="button" aria-label="{{busy ? '正在出片' : '按快门拍照'}}"
-        hover-class="pcv--press" hover-stay-time="80"></view>
-  <view class="pcv__cancel" bindtap="onFrameCancel" aria-role="button" aria-label="退出取景"
-        hover-class="pcv--press" hover-stay-time="80">退出取景</view>
 </view>

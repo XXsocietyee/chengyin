@@ -29,19 +29,16 @@
 .cf-pressed { opacity: .8; }
 .cf--finale { z-index: 320; background: var(--lk-bg, #1F1F21); color: var(--lk-ink, #F5F5F2); } /* ds-ok x-fix4 N-11:通关卡跟主题外观,不再是固定灰;回落原型定值 */
 .cf--finale .cf__k, .cf--finale .cf__d, .cf--finale .cf__sk { color: var(--lk-mute, rgba(245,245,242,.56)); } /* ds-ok 回落原型定值 */
-.cf--finale .cf__copy { top: calc(33.3vh + 45vw + 24rpx); max-width: calc(100vw - 92rpx); overflow: visible; } /* x-fix6 R4-5:原 overflow:hidden 把模糊乱码字切成卡边「字影」、把底部 里程/用时 标签切半,改不裁切;宽度靠折行约束 */
 /* x-fix5 R3-9:不依赖 WebGL 的版面兜底 —— 标题/说明在容器内折行、数据行折行居中、不贴到卡边,文案区不压到底部按钮 */
-.cf--finale .cf__copy { box-sizing: border-box; width: calc(100vw - 92rpx); padding: 0 16rpx; bottom: calc(190rpx + env(safe-area-inset-bottom)); } /* ds-ok */
 .cf--finale .cf__t, .cf--finale .cf__d, .cf--finale .cf__k { max-width: 100%; white-space: normal; word-break: break-all; }
 /* x-fix7 R4-5/N-11:根因是每个解码字 .cf__c 自带 white-space:pre,父级的 normal/break-all 管不到字间折行,长标题一行排到卡外,两端被屏幕边缘切成「纸…」「…字」字影;finale 里字可折行,并只裁横向(不裁底部标签) */
 .cf--finale .cf__c { white-space: pre-wrap; }
-.cf--finale .cf__copy { overflow-x: clip; }
 .cf--finale .cf__stats { flex-wrap: wrap; justify-content: center; max-width: 100%; row-gap: 16rpx; }
 .cf--finale .cf__sk, .cf--finale .cf__v { max-width: 100%; white-space: normal; text-align: center; } /* x-fix4 N-11:避开银色标志下沿;解码乱码字不漏到两侧 */
 .cf--finale .cf__pill--s { background: rgba(var(--lk-ink-rgb, 245,245,242), .12); color: var(--lk-ink, #F5F5F2); } /* ds-ok 回落原型定值 */
 .cf--finale .cf__pill--p { background: var(--lk-a, #E9C47C); color: var(--lk-bg, #111111); } /* ds-ok 回落原型定值 */   /* 盖在通关勋章页(300)之上,播完关掉才露出它 */
 /* x-design1 D2:标志在上、文案在下留出明确间距;文案区铺满内容宽(与页面左右边距一致),不再比内容窄一圈;解码乱码字(is-n)在通关卡里不显示,避免标题后面叠出一层字影 */
-.cf--finale .cf__copy { top: calc(33.3vh + 45vw + 64rpx); left: var(--cy-page-x); right: var(--cy-page-x); width: auto; max-width: none; padding: 0; }
+.cf--finale .cf__copy { top: calc(33.3vh + 45vw + 64rpx); left: var(--cy-page-x); right: var(--cy-page-x); width: auto; max-width: none; padding: 0; box-sizing: border-box; bottom: calc(190rpx + env(safe-area-inset-bottom)); overflow: visible; overflow-x: clip; } /* ds-ok finale-r7b:原先 4 条同选择器规则合成一条,只留最终生效的值(overflow 不裁切见 x-fix6 R4-5) */
 .cf--finale .cf__c.is-n { opacity: 0; filter: none; }
 .cf-tap { opacity: .96; }
 /* ===== l-play 章节完成整屏(proto gp-chapter-end;没有卡片) =====
@@ -53,7 +50,7 @@
 .cf__end.is-out .cf__cover { opacity: 0; transition: none; }
 .cf__fade { position: absolute; left: 0; right: 0; top: 0; height: 680rpx; background: linear-gradient(180deg, rgba(var(--lk-bg-rgb, 31,31,33), .3), var(--lk-bg, #1F1F21)); } /* ds-ok 回落原型底色 */
 .cf__body { position: absolute; left: 56rpx; right: 56rpx; top: 760rpx; display: flex; flex-direction: column; align-items: center; text-align: center; transition: opacity var(--cy-motion-read-transition, 320ms) ease, filter var(--cy-motion-read-transition, 320ms) ease, transform var(--cy-motion-read-transition, 320ms) ease; }
-.cf__end.is-out .cf__body, .cf__end.is-out .cf__foot { opacity: 0; filter: blur(16rpx); transform: translate(80rpx, -60rpx); }
+.cf__end.is-out .cf__body { opacity: 0; filter: blur(16rpx); transform: translate(80rpx, -60rpx); }
 .cf__ok { position: relative; height: 240rpx; margin: -80rpx auto 20rpx; display: flex; justify-content: center; }
 .cf__spk { position: absolute; }
 .cf__spk--a { right: calc(50% - 220rpx); top: -16rpx; }
@@ -66,15 +63,12 @@
 .cf__sv { font-size: 52rpx; font-weight: 700; font-family: var(--lk-fm, inherit); font-variant-numeric: tabular-nums; color: var(--lk-ink, #F5F5F2); } /* ds-ok 回落原型定值 */
 .cf__sl { font-size: 23rpx; letter-spacing: .14em; color: var(--lk-mute, rgba(245,245,242,.56)); } /* ds-ok 回落原型定值 */
 /* 底部按钮(开场「读下去」/ 完成「下一站」):外观按钮(--lk-ink 底 --lk-bg 字,圆角 / 切角随外观),按下微缩 */
-.cf__foot { position: absolute; left: 40rpx; right: 40rpx; bottom: calc(68rpx + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 20rpx; transition: opacity var(--cy-motion-read-fade, 160ms) ease, transform var(--cy-motion-read-fade, 160ms) ease, filter var(--cy-motion-read-transition, 320ms) ease; }
-.cf__foot--start { opacity: 0; transform: translateY(24rpx); pointer-events: none; }
-.cf__foot--start.is-on { opacity: 1; transform: none; pointer-events: auto; }
 .cf__btn { min-height: 100rpx; padding: 0 40rpx; display: flex; align-items: center; justify-content: center; box-sizing: border-box; border-radius: var(--lk-rb, 50rpx); clip-path: var(--lk-cut, none); /* ds-ok 圆角随外观,回落原型药丸 */
   background: var(--lk-ink, #F5F5F2); color: var(--lk-bg, #1F1F21); font-size: 32rpx; font-weight: 600; letter-spacing: .04em; transition: transform 80ms ease; } /* ds-ok 回落原型定值 */
 .cf-pressed .cf__btn, .cf__btn.cf-pressed { transform: scale(.97); opacity: 1; }
 /* 减少动态效果:文字直接落位,吹散不做位移 */
-.cf--reduced .cf__copy, .cf--reduced .cf__foot--start, .cf--reduced .cf__end { transition: none; opacity: 1; transform: none; }
-.cf--reduced .cf__end.is-out .cf__body, .cf--reduced .cf__end.is-out .cf__foot { transform: none; filter: none; }
+.cf--reduced .cf__copy, .cf--reduced .cf__end { transition: none; opacity: 1; transform: none; }
+.cf--reduced .cf__end.is-out .cf__body { transform: none; filter: none; }
 
 /* ===== 细节打磨 2026-11-12 · S2 / S3 环境细节:光晕、星尘、光芒都在画布后面,不占版面 ===== */
 .cf__amb { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
@@ -117,6 +111,9 @@
    .sc__stats / .sc__no / .sc__map / .sc__chs / .sc__ph / .sc__foil / .sc__glare / .sc__hint / .sc__acts(390 宽稿 ×1.923rpx)。
    卡转着落下 = 类切换的 opacity .6s + transform 1.2s cubic-bezier(.22,1.25,.36,1);转动 / 光箔 / 高光在 card.wxs */
 .cfs { position: absolute; left: 0; top: 0; right: 0; bottom: 0; }
+.cfs__bg { position: absolute; left: 0; top: 0; width: 100%; height: 100%; background-size: 100% 100%; }
+.cfs__cy { opacity: .66; } /* 压在深色底上 = 阅读面 .look-city__veil 中段那层暗 */
+.cfs__cr { position: absolute; right: 24rpx; bottom: 6rpx; font-size: 18rpx; color: rgba(255,255,255,.5); } /* ds-ok CC BY 署名,压在三颗钮下面的底边 */
 .cfs__top { position: absolute; left: 0; right: 0; top: 200rpx; text-align: center; color: var(--lk-ink, #F3EFE6); opacity: 0; transform: translateY(19rpx); transition: opacity .9s .4s, transform .9s .4s; } /* ds-ok 原型定值 */
 .cfs.is-on .cfs__top { opacity: 1; transform: none; }
 .cfs__tk { font-size: 23rpx; line-height: 1; font-weight: 600; letter-spacing: .3em; color: var(--lk-mute, rgba(243,239,230,.6)); } /* ds-ok 原型定值 */
@@ -151,7 +148,7 @@
 .cfs__foil { position: absolute; left: 0; top: 0; right: 0; bottom: 0; pointer-events: none; opacity: 0; background-position: 50% 50%; }
 .cfs__glare { position: absolute; left: -50%; top: -50%; width: 200%; height: 200%; pointer-events: none; opacity: .18; mix-blend-mode: soft-light; background: radial-gradient(circle at 50% 50%, rgba(255,255,255,.75), rgba(255,255,255,0) 22.5%); } /* ds-ok 原型 .sc__glare */
 .cfs__hint { position: absolute; left: 0; right: 0; top: 1204rpx; text-align: center; font-size: 23rpx; line-height: 1; font-weight: 500; color: var(--lk-mute, rgba(243,239,230,.6)); } /* ds-ok 原型定值 */
-.cfs__acts { position: absolute; left: 46rpx; right: 46rpx; bottom: calc(65rpx + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 19rpx; }
+.cfs__acts { position: absolute; left: 46rpx; right: 46rpx; bottom: max(65rpx, env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 19rpx; }   /* finale-r7b 原型 bottom 34px 已含底部安全区;再叠一份会把三颗钮推上来盖住「左右拖动」提示 */
 .cfs__btn { box-sizing: border-box; height: 96rpx; border-radius: 48rpx; display: flex; align-items: center; justify-content: center; font-size: 29rpx; line-height: 1; font-weight: 800; background: var(--lk-ink, #F3EFE6); color: var(--lk-bg, #05060F); } /* ds-ok 原型 .fin__acts button */
 .cfs__btn--s { background: var(--lk-ctl, rgba(255,255,255,.08)); color: var(--lk-ink, #F3EFE6); border: 1rpx solid rgba(var(--lk-ink-rgb, 243,239,230), .16); } /* ds-ok 原型 .fin__acts button.s */
 .cf--reduced .cfs__top, .cf--reduced .cfs__wrap { transition: none; opacity: 1; transform: none; }

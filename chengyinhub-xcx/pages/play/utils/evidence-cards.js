@@ -5,15 +5,31 @@ function evidenceCards(nodes) {
     .map((n, i) => ({ key: String(n.nodeId != null ? n.nodeId : i), name: String(n.name || ''), text: String(n.passText).trim() }));
 }
 
+// 原型 stop.js cluesList / evidence 的行(list-sheet:a 头像字 · t 一行 · d 小字)。
+// 本局线索 = 完成的站(第几站 · 解开的那段话 · 站名)+ 收集到的线索(首字 · 名字 · 内容);证据卡 = 每张一行。
+function clueText(c) {
+  const parts = [String((c && c.content) || '').trim()].concat(((c && c.blocks) || []).map((b) => String((b && b.text) || '').trim()));
+  return parts.filter(Boolean).join('\n');
+}
+function clueRows(nodes, clues) {
+  const stops = [];
+  (nodes || []).forEach((n, i) => { if (n && n.done) stops.push({ a: String(i + 1), t: String(n.passText || '').trim() || '已完成', d: String(n.name || '') }); });
+  return stops.concat((clues || []).map((c) => { const name = String((c && c.name) || '线索'); return { a: name.slice(0, 1), t: name, d: clueText(c) }; }));
+}
+function evidenceRows(items) {
+  return (items || []).map((e, i) => ({ a: String(i + 1), t: e.name, d: e.text }));
+}
+
 function methods() {
   // 写成 const 对象再返回:台账 / 处理器门禁只扫模块里 `const X = {` 的键
   const api = {
     openEvidenceCards() {
-      this.setData({ sessionToolsOpen: false, evidence: { show: true, items: evidenceCards(this.data.nodes) } });
+      const items = evidenceCards(this.data.nodes);
+      this.setData({ sessionToolsOpen: false, evidence: { show: true, items, rows: evidenceRows(items) } });
     },
     closeEvidenceCards() { this.setData({ 'evidence.show': false }); },
   };
   return api;
 }
 
-module.exports = { evidenceCards, methods, data: { evidence: { show: false, items: [] }, evidenceCount: 0 } };
+module.exports = { evidenceCards, clueRows, evidenceRows, methods, data: { evidence: { show: false, items: [], rows: [] }, evidenceCount: 0 } };

@@ -52,6 +52,29 @@
       </view>
     </view>
 
+    <!-- 邀请码胶囊(原型 promo/invite.*):在队 + 招募中 + 服务端给了码才出现(_clearMembership 会把码清成 '')。
+         点胶囊掀开成两行(上行三拍落定),点上行收起。合着只占一行,展开才让出上行的位置;动效只换类名。 -->
+    <view wx:if="{{joined && team.status == 0 && team.inviteCode}}" class="ivp ivp--ph{{invitePh}} {{invitePh ? 'is-open' : ''}} {{inviteReduced ? 'ivp--reduced cy-motion-reduced' : ''}} cy-fade-in">
+      <view class="ivp-label" bindtap="foldInvitePill" aria-role="button" aria-label="收起邀请码" aria-hidden="{{invitePh !== 3}}" hover-class="cy-pressed" hover-stay-time="80">
+        <view class="ivp-label__face">你的队伍邀请码</view>
+      </view>
+      <view class="ivp-row ivp-code" aria-hidden="{{!invitePh}}">
+        <text class="ivp-code__v {{team.inviteCode.length > 24 ? 'is-xlong' : (team.inviteCode.length > 10 ? 'is-long' : '')}}" user-select>{{team.inviteCode}}</text>
+        <view class="ivp-copy {{inviteCopied ? 'is-copied' : ''}}" bindtap="copyInvitePill" aria-role="button" aria-label="{{inviteCopied ? '已复制' : '复制邀请码'}}" hover-class="cy-pressed" hover-stay-time="80">
+          <view class="ivp-copy__clip">
+            <view class="ivp-copy__t ivp-copy__t--a">复制</view>
+            <view class="ivp-copy__t ivp-copy__t--b"><view class="ivp-tick"></view>已复制</view>
+          </view>
+        </view>
+      </view>
+      <view class="ivp-row ivp-pill" bindtap="openInvitePill" aria-role="button" aria-label="展开队伍邀请码" aria-hidden="{{!!invitePh}}" hover-class="cy-pressed" hover-stay-time="80">
+        <view class="ivp-pill__face">
+          <text class="ivp-pill__t">队伍邀请码已生成</text>
+          <view class="ivp-arrow"><view class="ivp-arrow__i"><cy-icon name="arrow-right" size="32" /></view></view>
+        </view>
+      </view>
+    </view>
+
     <view class="team-actions cy-fade-in" wx:if="{{team.status == 0}}">
       <!-- l-after:邀请队友走统一的 Spotify 式邀请页(cy-share-card kind=invite);「发给微信好友」仍走本页 onShareAppMessage(按邀请码落加入页) -->
       <view class="team-action primary" bindtap="openInvite" aria-role="button" aria-label="邀请队友" hover-class="cy-pressed" hover-stay-time="80">邀请队友</view>

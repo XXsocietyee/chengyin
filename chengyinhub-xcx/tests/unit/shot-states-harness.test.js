@@ -141,3 +141,61 @@ test('护栏之前先等运行时:wx.request 和 App 都在了才去 mock(games-
   const guard = src.slice(src.indexOf('async function guardNetwork'));
   assert.ok(guard.indexOf('await waitRuntime(mp)') > 0 && guard.indexOf('await waitRuntime(mp)') < guard.indexOf('mockWxMethod'), '等运行时要排在 mock 之前');
 });
+
+// proto/harness-r7(2026-12-09):原型 mp.html 暴露的每个 UI 状态函数都在小程序侧有名字 —— 有对应就有步骤,没有就在 MISSING 里写明原型画的是什么
+test('原型全部状态函数:要么有小程序步骤,要么列为 MISSING,两边不重叠;默认 STATES 仍是 9 个', () => {
+  const PROTO_FNS = 'showHome showBrief greet leaveConfirm lightbox endCard leaveChapter showGallery celebrate introCard themeOpening nextCard openStop arrive challenge hintLink doneView cast hintsList cluesList evidence rewards record settings playersSheet chatWith race notify watchSay arTurn rewardCard charCard hintPop eggCard recapSheet islandNotify shareCard widgetPreview openWalk statsStrip toast'.split(' ');
+  assert.deepEqual(h.PROTO_STATE_NAMES, PROTO_FNS);
+  for (const fn of PROTO_FNS) {
+    const mapped = !!h.PROTO_STEPS[fn], missing = !!h.MISSING[fn];
+    assert.ok(mapped !== missing, fn + (mapped ? ' 既有步骤又列为 MISSING' : ' 既没有步骤也没列 MISSING'));
+    if (missing) assert.ok(h.MISSING[fn].length > 4, fn + ' MISSING 要写原型画的是什么');
+  }
+  assert.equal(h.PROTO_STATES.length + Object.keys(h.MISSING).length, PROTO_FNS.length);
+  // 旧的 9 个状态与步骤原样保留
+  assert.deepEqual(h.stateList(''), h.STATES);
+  assert.deepEqual(h.STATE_STEPS.read, ['startIntro', 'skipFly', 'awaitGate', 'continueGate', 'previewFix', 'settleRead', ['wait', 600]]);
+});
+
+test('plan:STATES=proto / all / 点名;MISSING 点名报错并说出原型画的内容', () => {
+  const proto = h.plan({ STATES: 'proto', THEMES: 'yimao' });
+  assert.deepEqual(proto, h.PROTO_STATES.map((s) => 'yimao-' + s));
+  assert.ok(!proto.includes('yimao-notify') && !proto.includes('yimao-showHome'));
+  assert.equal(h.plan({ STATES: 'proto' }).length, 5 * h.PROTO_STATES.length);
+  const all = h.plan({ STATES: 'all', THEMES: 'yeye' });
+  assert.deepEqual(all.slice(0, 9), h.STATES.map((s) => 'yeye-' + s));
+  assert.equal(all.length, 9 + h.PROTO_STATES.length);
+  assert.deepEqual(h.plan({ STATES: 'cast,leaveConfirm,intro', THEMES: 'jiuwu' }), ['jiuwu-intro', 'jiuwu-leaveConfirm', 'jiuwu-cast']);
+  assert.throws(() => h.stateList('notify'), /MISSING in the mini-program: .*横幅/);
+  assert.throws(() => h.stateList('lightBox'), /unknown state lightBox/);
+  assert.equal(h.plan({}).length, 45, '默认仍是 5 × 9');
+});
+
+test('每个状态的步骤都是 runStep 认识的(字符串步骤 / wait / call / await),await 的路径是数据路径', () => {
+  const src = fs.readFileSync(path.join(__dirname, '../../scripts/_shot_states.js'), 'utf8');
+  const known = new Set([...src.matchAll(/case '([a-zA-Z]+)':/g)].map((m) => m[1]));
+  for (const [name, steps] of Object.entries(h.STATE_STEPS)) {
+    for (const st of steps) {
+      if (typeof st === 'string') assert.ok(known.has(st), name + ': unknown step ' + st);
+      else {
+        assert.ok(['wait', 'call', 'await'].includes(st[0]), name + ': ' + st[0]);
+        if (st[0] === 'wait') assert.ok(st[1] > 0);
+        if (st[0] === 'await') assert.match(st[1], /^[a-zA-Z]+(\.[a-zA-Z]+)*$/);
+      }
+    }
+  }
+  // 弹层 / 半屏类状态都要等到可见再拍,不拍半截入场
+  for (const s of ['greet', 'leaveConfirm', 'lightbox', 'openStop', 'doneView', 'cast', 'cluesList', 'evidence', 'charCard', 'openWalk']) {
+    const steps = h.STATE_STEPS[s];
+    const i = steps.findIndex((x) => Array.isArray(x) && x[0] === 'await');
+    assert.ok(i >= 0, s + ' 没等可见');
+    assert.ok(steps.slice(i + 1).some((x) => Array.isArray(x) && x[0] === 'wait' && x[1] >= 900), s + ' 可见后没等入场动画');
+  }
+});
+
+test('_shot_parity 喂给游玩页的站点带 hint1 / hint2(normNode 读的键),hintLink 才有「看提示」', () => {
+  const { convert } = require('../../scripts/_shot_parity.js');
+  const nodes = convert('一猫三主').nodes;
+  assert.ok(nodes.some((n) => n.hint1), '至少一个站有 hint1');
+  for (const n of nodes) assert.equal(n.hint1, n.hint);
+});

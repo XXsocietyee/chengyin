@@ -1,11 +1,11 @@
 'use strict';
 
-// 2026-12-01 业主:首页编辑精选 = 玩家所在城市评分最高的主题(5 个);附近活动 = 所在城市 3 场;
+// 2026-12-01 业主:首页编辑精选 = 玩家所在城市评分最高的主题(5 个);2026-12-09:附近 = 所在城市的主题(6 个);
 // 没有城市(未定位/未选择)时按上海:主题 5 个、活动 5 场。只用城市,不用精确坐标(城市定位同意文案只覆盖城市)。
 const FALLBACK_CITY = '上海';
 const RECO_SIZE = 5;
-const NEARBY_SIZE_KNOWN = 3;
-const NEARBY_SIZE_FALLBACK = 5;
+const NEARBY_SIZE_KNOWN = 6;
+const NEARBY_SIZE_FALLBACK = 8;
 const RECO_POOL_SIZE = 30;
 
 function cityForLists(city) {
@@ -38,7 +38,7 @@ function recommendedParams(city) {
 
 function nearbyParams(city) {
   const c = cityForLists(city);
-  return { is_my: 0, sort_type: 2, pageNum: 1, pageSize: c.known ? NEARBY_SIZE_KNOWN : NEARBY_SIZE_FALLBACK, city_keyword: c.key };
+  return { pageNum: 1, pageSize: c.known ? NEARBY_SIZE_KNOWN : NEARBY_SIZE_FALLBACK, city_keyword: c.key };
 }
 
 module.exports = { FALLBACK_CITY, cityForLists, rankCityThemes, recommendedParams, nearbyParams };

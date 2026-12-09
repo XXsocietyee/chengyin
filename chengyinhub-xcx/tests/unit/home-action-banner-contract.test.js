@@ -82,13 +82,23 @@ test('已移除品牌封面绘制分支，左上白色 logo 常驻', () => {
   assert.match(wxml, /<image class="hx-logo"[^>]*src="\/images\/cy_logo_mark\.png"/)
   assert.match(read('pages/index/index.wxss'), /\.hx-logo \{[^}]*filter: brightness\(0\) invert\(1\)/)
 })
-// 2026-12-08 首页改版:首屏不再是轮换横幅,而是一段循环视频垫底的菜单页;减少动态时只留海报。
-test('首屏是一段循环视频 + 海报垫底的菜单页，不再轮换横幅', () => {
+// 2026-12-08 首页改版:首屏是视频垫底的菜单页;2026-12-09 业主:几段短片轮播、段间淡入淡出(不单段循环)。
+test('首屏短片轮播 + 海报垫底的菜单页，不再轮换横幅', () => {
   const wxml = read('pages/index/index.wxml')
   const hero = wxml.slice(wxml.indexOf('id="sec-hero"'), wxml.indexOf('id="sec-reco"'))
   assert.doesNotMatch(hero, /<swiper\b/)
   assert.match(hero, /<image class="hx-fill" src="\{\{heroPoster\}\}" mode="aspectFill" \/>/)
-  assert.match(hero, /<video wx:if="\{\{heroVideoOn && heroVisible && !splashOn\}\}" class="hx-fill" src="\{\{heroClip\}\}" autoplay loop muted="\{\{true\}\}"/)
+  const video = hero.slice(hero.indexOf('<video'), hero.indexOf('</video>'))
+  // 2026-12-09 业主「换段卡顿」:两层视频交替,下一段在另一层先起播,剩 1 秒时交叉淡入并慢推近
+  assert.match(video, /wx:for="\{\{heroSlots\}\}" wx:key="id"/, '每层换段时按 id 重建,autoplay 才会接着播')
+  assert.match(video, /poster="\{\{item\.poster\}\}"/, '下一段没起播前先显示它自己的海报,不黑不冻')
+  assert.match(video, /bindtimeupdate="onHeroTime"/)
+  assert.match(video, /bindended="onHeroEnded"/)
+  assert.doesNotMatch(video, /\bloop\b/, '不单段循环')
+  const js = read('pages/index/index.js')
+  assert.match(js, /d\.duration - d\.currentTime < 1\) this\._heroNext\(\)/, '快播完就提前交叉淡入,不等 ended')
+  const wxss = read('pages/index/index.wxss')
+  assert.match(wxss, /\.hx-hero-v\.is-zoom \{ transform: scale\(1\.12\)/, '每段慢推近')
 })
 test('整张 Banner 点击调用真实 navigateTo，不引入 Banner 内按钮', () => {
   const { buildHomeActionBanners, openHomeActionBanner } = loadBannerContract()
@@ -125,7 +135,7 @@ test('首屏视频:海报垫底;减弱动态/弱网/地址不受信/失败退回
   assert.match(hero, /binderror="onHeroVideoError"/)
   assert.doesNotMatch(hero, /motionSrc|\.gif/)
   assert.match(js, /_initHeroVideo\(\) \{\s*if \(this\.data\.reducedMotion\) return;/)
-  assert.match(js, /heroConfig\.isTrustedAssetUrl\(this\.data\.heroClip\)/)
+  assert.match(js, /heroConfig\.isTrustedAssetUrl\(this\.data\.heroSlots\[0\]\.src\)/)
   assert.match(js, /HERO_SLOW_NETWORKS = \['2g', '3g', 'none', 'unknown'\]/)
   assert.match(js, /if \(this\.data\.heroVisible\) this\.setData\(\{ heroVisible: false \}\);/)
 })

@@ -37,6 +37,21 @@ test('角色卡:雷达只在 3 项以上画,特质合并,动量画格', () => {
   assert.equal(view.momentum.pips.filter(p => p.on).length, 2);
 });
 
+test('我的状态(原型 charCard):5 轴雷达 = 前 3 项属性 + 眼力 + 脚程,条色按生命 / 体力 / 幸运,名字缺省行路人', () => {
+  const attrs = [{ label: '生命值', value: 5, max: 5, percent: 100 }, { label: '体力', value: 10, max: 10, percent: 100 }, { label: '幸运值', value: 3, max: 5, percent: 60 }];
+  const v = overlays.charView({ attributes: attrs }, '雾港', { done: 0, total: 11 }).pop;
+  assert.equal(v.title, '行路人');
+  assert.deepEqual(v.radar.labels.map(l => l.t), ['生命', '体力', '幸运', '眼力', '脚程']);
+  assert.equal(v.radar.labels[0].x, '50.0', '第一轴在正上方');
+  assert.match(v.radar.rings, /^data:image\/svg\+xml,/);
+  assert.match(decodeURIComponent(v.radar.val), /fill-opacity="\.28"/);
+  assert.deepEqual(v.bars.map(b => [b.k, b.v, b.m, b.p]), [['hp', 5, 5, 100], ['sta', 10, 10, 100], ['luck', 3, 5, 60]]);
+  assert.deepEqual(v.facts, [{ v: '0/11', k: '走过的站' }]);
+  assert.equal(overlays.charView(card, '雾', {}, '阿七').pop.title, '阿七');
+  assert.deepEqual(overlays.charView(card, '雾').pop.log, ['夜行者'], '特质成一行条目');
+  assert.deepEqual(overlays.charView(card, '雾').pop.bars.map(b => b.k), ['ink', 'ink', 'ink'], '别的属性名用墨色条');
+});
+
 test('本局成绩:进行中暂列,明细按维度,照片审核中单列,前 5 名', () => {
   const raw = { sessionId: '88', status: 0, totalCenti: 23000, pendingReviewCount: 1,
     byDimension: { TASK: 20000, PUZZLE: 3000, BONUS: 0, PENALTY: 0, ADJUSTMENT: 0 },
@@ -94,7 +109,8 @@ test('游玩页模板:两张全屏层挂在游玩页上,菜单第一行是联系
   const tools = wxml.slice(wxml.indexOf('<tools-sheet wx:if="{{sessionToolsOpen}}"'));
   assert.ok(tools.indexOf('callPlayContact') < tools.indexOf('openThemeHistory'), '联系主办在菜单第一行');
   for (const word of ['我的角色', '本局用时', '当前得分', '同行者榜', '本次到达未记录', '暂列']) assert.ok(wxml.includes(word), word);
-  assert.match(overlaysWxml, /aria-label="我的角色"/);
+  // proto/sheetsA-r7:角色卡改成原型 charCard 居中弹窗「我的状态」(proto-pop,按外观换皮),不再是全屏层
+  assert.match(overlaysWxml, /<proto-pop show="\{\{charOv\.show\}\}" look="\{\{lookClass\}\}" kicker="我的状态"/);
   assert.match(overlaysWxml, /aria-label="本局成绩"/);
   assert.match(overlaysWxml, />申诉<\/text>/);
   assert.doesNotMatch(wxml + overlaysWxml, /参与详情/);

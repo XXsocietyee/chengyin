@@ -148,8 +148,8 @@ test('逐字猜词组件 pool 模式:点字填、点格退回、清空、提交 
   c.onClearPool()
   assert.equal(c.data.canClear, false)
   ;[2, 3, 0].forEach((k) => c.onPickPool(tap({ k })))
-  assert.equal(c.data.canSubmit, true)
-  c.onSubmit()
+  // 2026-12-09 r7:原型 hangman 填满即判、没有「提交」钮 —— 最后一个字放下就自动交
+  assert.equal(c.data.submitting, true)
   assert.deepEqual(c.events.pop(), { name: 'submit', detail: { slots: { 0: 'A', 3: 'B', 4: 'C' } } })
   assert.equal(serverAction('hangman', 'submit'), 'SUBMIT_HANGMAN')
   assert.deepEqual(serverPayload('hangman', 'submit', { slots: { 0: 'A', 3: 'B', 4: 'C' } }), { slots: { 0: 'A', 3: 'B', 4: 'C' } })
@@ -159,6 +159,10 @@ test('逐字猜词组件 pool 模式:点字填、点格退回、清空、提交 
   assert.equal(c.data.verdict, 'no')
   assert.deepEqual(cellsOf().filter((x) => x.kind === 'FILLED').map((x) => x.ch), ['A', 'B', 'C'])
   assert.equal(c.data.canSubmit, true)
+  // 判错的同一组字冷却走完也不自动重交
+  const sent = c.events.length
+  c.update({ cooldownLeft: 0 }); c._autoCheck()
+  assert.equal(c.events.length, sent)
   // 提示去掉干扰字:重读后池变小
   c.update({ pool: ['A', 'B', 'C', 'Q'] })
   assert.equal(c.data.poolRows[0].keys.length, 4)
@@ -228,6 +232,9 @@ test('无障碍与样式:候选字 / 清空命中区 ≥ 44px;颜色只读皮肤
   }
   const hm = read('pages/playkit/components/playkit-hangman/index.wxml')
   assert.match(hm, /bindtap="onClearPool"[^>]*aria-label="清空"/)
+  // r7:字母池对齐原型,只有格子和候选字 —— 「提交」钮与「怎么填」只在键盘模式
+  assert.match(hm, /wx:if="\{\{!solved && !inline && !poolOn\}\}"/)
+  assert.match(hm, /class="hm__how-link" wx:if="\{\{!poolOn\}\}" bindtap="onToggleHowto"/)
   assert.match(hm, /aria-label="候选字 \{\{item\.ch\}\}/)
 })
 

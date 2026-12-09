@@ -251,7 +251,8 @@ function methods() {
       if ((this.data.heroBox || {}).show) return true;
       const show = (from) => { this._heroFrom = from || null; this.setData({ heroBox: { show: true, on: false, url: ds.hero, cap: String(ds.cap || '') } }); };
       if (typeof wx === 'undefined' || !wx.createSelectorQuery) { show(null); return true; }
-      wx.createSelectorQuery().select('.hero').boundingClientRect().exec((res) => show(res && res[0]));
+      const y = e && e.detail && Number(e.detail.y);   // proto/read-r7:正文里不止一张图,从点中的那一张长出来
+      wx.createSelectorQuery().selectAll('.hero').boundingClientRect().exec((res) => { const rs = (res && res[0]) || []; show(rs.find((r) => r && y >= r.top && y <= r.bottom) || rs[0]); });
       return true;
     },
     onHeroPicLoad() {

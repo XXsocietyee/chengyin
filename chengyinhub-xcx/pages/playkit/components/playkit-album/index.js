@@ -34,7 +34,7 @@ Component({
     // '' | 'retry'（重传同一张）| 'review_pending'（查看/重试原资产审核）| 'rejected'（审核未通过，重新选图）| 'reselect'（重新选图）
     uploadFailure: { type: String, value: '' },
   },
-  data: { cur: 0, imgIn: true, gres: null },
+  data: { cur: 0, imgIn: true, gres: null, shotOpen: false },
   lifetimes: { detached() { clearTimeout(this._doneTimer); clearTimeout(this._inTimer); this._clearSeen(); gkResult.clearTimers(this); } },  // L02-158
   methods: {
     _clearSeen() { if (this._seenTimer) { clearTimeout(this._seenTimer); this._seenTimer = null; } },
@@ -78,14 +78,14 @@ Component({
     choosePhoto() {
       if (!this.data.completionEnabled || this.data.done) return;
       if (this.data.uploadFailure === 'review_pending') { this.onCta(); return; }
-      // shortcut: 当前入口一次选择一张证据，需要多图相册时扩展现 uploadAll 批量参数。
-      wx.chooseMedia({
-        count: 1, mediaType: ['image'], sourceType: ['camera', 'album'],
-        success: res => {
-          const file = (res.tempFiles || [])[0];
-          if (file && file.tempFilePath) this.triggerEvent('shoot', { tempFilePath: file.tempFilePath, size: file.size });
-        },
-      });
+      // camera-r7b:凭证照片走原型 .pvpop 上半屏取景层(cy-playkit-photocheck),不开整屏系统相机;一次一张,提交后照原路上抛 shoot
+      this.setData({ shotOpen: true });
     },
+    onShotPicked(e) {
+      this.setData({ shotOpen: false });
+      const d = (e && e.detail) || {};
+      if (d.tempFilePath) this.triggerEvent('shoot', { tempFilePath: d.tempFilePath, size: d.size });
+    },
+    onShotClose() { this.setData({ shotOpen: false }); },
   },
 });

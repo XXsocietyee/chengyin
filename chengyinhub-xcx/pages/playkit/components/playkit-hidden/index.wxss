@@ -2,16 +2,23 @@
 @import "/pages/playkit/style/gk-kit.wxss";
 
 /* cy-playkit-hidden · 找东西(原型 games.css .hd / .hd__img / .hd__ring) */
+/* 整屏:这一格占原型 3:4 框(屏宽减两侧 22px 的 4/3)+ 一行提示(上 6px、下 10px、14.5px × 1.55)的高,
+   题目的 margin-bottom:auto 把它整格顶到底,于是框顶落在原型框顶(约 264px);框变矮时内容贴顶,不在题目下留大空 */
+.hd__slot { flex: none; display: flex; flex-direction: column; min-height: calc((100vw - 84rpx) * 4 / 3 + 76rpx); }   /* ds-ok 原型 .gk--full 两侧 22px / .sub 34px */
+.hd.gk--inl .hd__slot { min-height: 0; }
 .hd__scene {
   position: relative;
   flex: none;
   width: 100%;
   height: 0;
-  padding-bottom: 133.333%;              /* 原型 .hd__img aspect-ratio 3/4(padding 撑比例,老基础库也认) */
+  margin: 0 auto;                          /* 竖图封顶时框收窄居中 */
+  padding-bottom: 133.333%;              /* 原型 .hd__img aspect-ratio 3/4;图载入后行内样式改成照片自己的比例 */
   border-radius: 35rpx;                   /* ds-ok 原型 .hd 18px */
   overflow: hidden;
   background: var(--gk-tile);
+  box-shadow: var(--gk-glow, none);   /* 末世暖橙外发光(gk-looks.wxss 只给末世,r7) */
 }
+.hd .sbtn2.pri { box-shadow: var(--gk-glow, var(--gk-sel-sh, none)); }
 .hd__scene--busy { pointer-events: none; }   /* 等服务端判这一下的时候不再接第二下;样子不变(原型没有「等待」的样子,起的那一圈就是反馈) */
 .hd__scene--press { opacity: 1; }   /* 原型图面按下没有反馈(.hd 不在 LIQ_PRESS 里),点哪儿起一圈就是反馈 */
 .hd__frame { position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: hidden; }

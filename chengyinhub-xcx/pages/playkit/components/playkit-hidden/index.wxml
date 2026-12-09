@@ -9,10 +9,13 @@
     <view class="gk__k">找东西</view>
     <view class="gk__t">{{title}}</view>
 
-    <!-- 原型 .hd:3:4 圆角框。底图按原比例收在框里(不裁),坐标量的是图本身的框 .hd__frame —— 与编辑页标点同一把尺 -->
-    <view class="hd__scene {{submitting ? 'hd__scene--busy' : ''}}" bindtap="onTapScene" hover-class="hd__scene--press" hover-stay-time="60"
+    <!-- 原型 .hd 圆角框:框取照片自己的比例(横图变矮,竖图封顶 3:4 居中),照片铺满不裁;坐标量 .hd__frame = 整张图,与编辑页标点同一把尺 -->
+    <!-- 画框 + 提示收在一格里:这一格按原型 3:4 框 + 一行提示的高度占位,所以框顶永远落在原型的框顶(题目下面);
+         横图框变矮时照片仍贴着框顶,提示紧跟在照片下面,多出来的空在下面而不是题目和照片之间 -->
+    <view class="hd__slot">
+    <view style="{{scene}}" class="hd__scene {{submitting ? 'hd__scene--busy' : ''}}" bindtap="onTapScene" hover-class="hd__scene--press" hover-stay-time="60"
           aria-role="button" aria-busy="{{submitting}}" aria-label="在图上点中藏起来的目标">
-      <view class="hd__frame" style="{{frame}}">
+      <view class="hd__frame">
         <image class="hd__img" wx:if="{{imageUrl}}" src="{{imageUrl}}" mode="aspectFill" bindload="onImgLoad" />
         <view class="hd__ring {{item.pop ? 'hd__ring--pop' : ''}} {{item.ok ? 'hd__ring--ok' : ''}}" wx:for="{{rings}}" wx:key="id"
               style="left:{{item.x}}%;top:{{item.y}}%" aria-hidden="true"></view>
@@ -20,6 +23,7 @@
     </view>
     <!-- 原型这行提示找到之后也留着(结果块排在它下面) -->
     <view class="sub c">点图里你觉得藏着的位置{{total > 1 ? ' · ' + foundCount + ' / ' + total : ''}}</view>
+    </view>
 
     <view class="gres pk-in {{gres.ok ? 'gres--ok' : 'gres--bad'}} {{gres.quiet ? 'gres--quiet' : ''}} {{gres.fade ? 'gres--fade' : ''}}" wx:if="{{gres}}" aria-role="status">
       <cy-gk-mark class="gmark-d" wx:if="{{!gres.quiet}}" ok="{{gres.ok}}" size="big" />
