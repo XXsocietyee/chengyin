@@ -42,7 +42,7 @@
 
     <input class="ti__input {{mistyped ? 'ti__input--err' : ''}}" value="{{typed}}" disabled="{{locked || submitting || phase !== 'run'}}"
            placeholder="{{target}}" placeholder-class="ti__input-ph"
-           confirm-type="done" bindinput="onInput" bindconfirm="onSubmit"
+           confirm-type="done" bindinput="onInput"
            aria-label="照着上面那行打一遍" />
     <view class="ti__bar" wx:if="{{phase === 'run' ? barOn : (r5 ? deadlineAt > 0 : seconds > 0)}}" aria-hidden="true"><view class="ti__bar-i" style="transform:scaleX({{phase === 'run' ? barScale : (locked && !passed ? 0 : 1)}});transition-duration:{{phase === 'run' ? barDur : 0}}s"></view></view>
 
