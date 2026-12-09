@@ -279,7 +279,7 @@ function verdictPatch(key, phase, kit) {
     : { attempts: 1, finished: false, passed: false, lastCorrect: false, failureSeq: 1, feedback: '不对，再想想。', lastFeedback: '不对，再想想。' };
   if (k.type === 'qa' && k.mode === 'pick' && (k.options || []).length) p.lastOptionId = k.options[ok ? 0 : 1].id;
   if (k.type === 'qa' && k.mode === 'pick' && ok) p.answerId = k.options[0].id;
-  if (k.type === 'accusation') Object.assign(p, ok ? { outcome: 'CORRECT', outcomeLabel: '指认成立' } : { wrongAttempt: true, retryNote: '证词对不上，再看看' });
+  if (k.type === 'accusation') Object.assign(p, ok ? { outcome: 'SOLVED', outcomeLabel: '指认成立' } : { wrongAttempt: true, retryNote: '证词对不上，再看看' });
   if (k.type === 'journeycheck') p.receipt = { rolled: true, tier: k.tier || 'medium', dc: 13, dice: [ok ? 17 : 4], kept: ok ? 17 : 4, total: ok ? 17 : 4, success: ok, nat: '', rerolled: false, settled: false, text: '', failCostLabel: '', hp: null, luck: null, exhausted: false, mods: [] };
   if (k.type === 'diceroll' && k.mode === 'd20') p.result = { values: [ok ? 15 : 3], kept: ok ? 15 : 3, total: (ok ? 15 : 3) + (k.modifier || 0), success: ok, text: ok ? k.successText : k.failText, sandbox: true, modifierSource: 'TEMPLATE_FIXED' };
   if (k.type === 'estimate') Object.assign(p, { submitted: true, locked: ok });
