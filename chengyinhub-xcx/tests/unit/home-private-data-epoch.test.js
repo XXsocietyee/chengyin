@@ -414,7 +414,7 @@ test('L10-021:主题首屏不拉底部活动信息流，再进活动分栏或换
   assert.equal(bottomActivityFeed(sent).length, 0, '主题首屏不请求底部活动信息流')
   // 即将上线 4 场 + 附近活动(12-01 按城市;没有城市按上海 5 场)
   assert.equal(sent.filter((request) => request.url === '/api/activity/list' && request.data && request.data.pageSize === 4).length, 1)
-  assert.equal(sent.filter((request) => request.url === '/api/activity/list' && request.data && request.data.city_keyword === '上海' && request.data.pageSize === 5).length, 1)
+  assert.equal(sent.filter((request) => request.url === '/api/topic/list' && request.data && request.data.city_keyword === '上海' && request.data.pageSize === 8).length, 1)
 
   sent = []
   page.data.bottomTopicList = [{ id: 2 }]

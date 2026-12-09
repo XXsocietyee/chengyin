@@ -1,5 +1,6 @@
 /* 圣诞寻树 · 选城(原型 xmasgame.css「1 · cities」+ .xcs__film,1:1;px → rpx ×750/390)。只过渡 opacity / transform。 */
 @import "./xm-tokens.wxss";
+@import "./cy-back.wxss";
 page { background: var(--xm-bg); }
 .xcs { position: relative; min-height: 100vh; background: var(--xm-bg); color: var(--xm-ink); overflow: hidden; }
 .xcs__film { position: fixed; left: 0; top: 0; right: 0; bottom: 0; z-index: 0; background: var(--xm-bg); pointer-events: none; overflow: hidden; }

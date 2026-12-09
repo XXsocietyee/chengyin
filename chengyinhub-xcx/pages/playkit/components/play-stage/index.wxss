@@ -9,6 +9,7 @@
  * 而且**不报错**。踩过一次,是截图并排看才发现的。
  */
 @import "/pages/playkit/style/play-surface.wxss";
+@import "/pages/playkit/style/cy-back.wxss"; /* proto/nav-r7 左上返回钮 + 同行标题(原型 .gfull .tophd) */
 @import "/pages/playkit/style/play-skins.wxss";
 @import "/pages/playkit/style/gameskin.wxss";
 @import "/pages/playkit/style/gk-looks.wxss";
@@ -45,7 +46,7 @@
 .st--verdict .st__back,
 .st--verdict .st__limit-t,
 .st--verdict .st__limit-n { color: var(--cy-color-play-accent); }
-.skin-qadark:not(.st--verdict) .st__back { color: var(--pk-embed-back, var(--cy-color-play-accent)); }  /* 浅色纸面外观下读外观墨色(look-tokens.wxss),不再是白叉压在浅底上 */
+.skin-qadark:not(.st--verdict):not(.st--look) .st__back { color: var(--pk-embed-back, var(--cy-color-play-accent)); }  /* 浅色纸面外观下读外观墨色(look-tokens.wxss),不再是白叉压在浅底上 */
 .st--verdict .st__limit-bar { background: var(--cy-color-home-upcoming-desc); }
 .st--verdict .st__limit-fill { background: var(--cy-color-play-accent); }
 
@@ -54,18 +55,11 @@
    再摆一个「退出」会让人以为这一下会把整章关掉。由故事流那层给 --pk-back-display:none。 */
 .st__back {
   position: absolute;
-  left: var(--cy-page-x);
   z-index: 12;
   display: var(--pk-back-display, flex);
-  align-items: center;
-  justify-content: center;
-  width: 88rpx;
-  height: 88rpx;
-  border-radius: 50%;
-  background: var(--soft);
-  color: var(--sub);
 }
-.st__press { opacity: .88; }
+/* 样子统一在 cy-back.wxss(.cyb / .cyb--full / .cyb-t);墨色跟玩法外观 --gk-ink,没有就跟宿主外观 --lk-ink */
+.st__back, .st__title { --cyb-ink: var(--gk-ink, var(--lk-ink, #F2F2F0)); --cyb-ink-rgb: var(--gk-ink-rgb, var(--lk-ink-rgb, 242, 242, 240)); } /* ds-ok 回落星尘 */
 
 /* 限时条压在顶上,不进玩法内容区 —— 它是这一局的框,不是这一屏的一部分 */
 .st__limit {
@@ -168,9 +162,7 @@
 .st--fullin { opacity: var(--pk-fullin-o, var(--pe-go, 1)); transform: var(--pk-fullin-t, scale(calc(1.04 - var(--pe-go, 1) * .04))); transition: opacity .45s ease, transform .55s cubic-bezier(.2, .8, .2, 1); }
 /* 整屏顶栏(原型 .tophd):返回钮墨色 8% 底 + 14px 糊,右边 14.5px/700 的玩法名;右上角 32px 种类角标(原型 .gk--full 里的 .gk__ic,顶 104 / 右 22)。
    返回钮保持 88rpx(触控下限,原型 44px)。只在认出外观时换底色(.st--look),老主题照旧。 */
-.st--look .st__back { background: rgba(var(--gk-ink-rgb, 242, 242, 240), .08); color: var(--gk-ink); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
-.st__title { position: absolute; left: calc(var(--cy-page-x) + 88rpx + 8rpx); right: 212rpx; z-index: 12; height: 88rpx; display: var(--pk-back-display, flex); align-items: center; /* ds-ok 原型 left 64 / right 110px;88rpx = 返回钮同高 */
-  font-size: var(--cy-type-body); font-weight: 700; line-height: 1.3; color: var(--gk-ink, var(--ink)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none; }
+.st__title { position: absolute; z-index: 12; display: var(--pk-back-display, block); }
 .st--verdict .st__title, .st--verdict .st__fullic { display: none; }
 .gk-badge.st__fullic { position: absolute; right: 42rpx; z-index: 12; width: 62rpx; height: 62rpx; display: var(--pk-back-display, flex); pointer-events: none; } /* ds-ok 原型 .gk__ic 32px / 右 22px */
 .st__fullic .gk-badge__i { width: 31rpx; height: 31rpx; } /* ds-ok 原型 16px */

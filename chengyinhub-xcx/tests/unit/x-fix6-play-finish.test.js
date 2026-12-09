@@ -55,7 +55,8 @@ test('R4-5:通关卡文案区不再 overflow:hidden(否则乱码字被切成边�
   const rule = css.split('\n').find((l) => l.startsWith('.cf--finale .cf__copy { top:'))
   assert.ok(rule)
   assert.doesNotMatch(rule.split('/*')[0], /overflow:\s*hidden/)
-  assert.match(css, /\.cf--finale \.cf__copy \{ box-sizing: border-box; width: calc\(100vw - 92rpx\);/)
+  // finale-r7b:四条同选择器规则合成一条(width calc 早被后面的 width:auto 覆盖),只断言仍按 border-box 折行且不裁切
+  assert.match(rule, /box-sizing: border-box;/)
 })
 
 test('R4-6:章节选择 / 工具菜单下的地图底取外观底色,不是纯黑', () => {

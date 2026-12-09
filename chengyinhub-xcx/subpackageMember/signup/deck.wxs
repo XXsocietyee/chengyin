@@ -1,0 +1,430 @@
+/* subpackageMember/signup/deck.wxs —— 票夹 peek 卡带(视图层)
+ *
+ * 照业主批准的 design/prototypes/motion-components 第 1 节(票夹):居中大卡 + 左右各露 62rpx 的上一张 / 下一张。
+ * 触摸、逐卡 transform、松手弹簧都在视图层就地算,拖动途中不经逻辑层 setData;
+ * 每次换票只 callMethod('onDeckIndex', { index }) 告诉页面一次(换背景、清入场码、同步队伍、轻震)。
+ *
+ * 位置 p 以「票」为单位(第 i 张票居中时 p = i);每张卡到中心的距离 d = i - p(≥3 张时首尾相接)。
+ * 只写 transform / opacity。减动效(页面的 reduced 开关):同一套版式,换票 0.15s 淡出淡入,无弹簧 / 转角 / 高光。
+ *
+ * ES5 子集:不用 let / const / 箭头 / 模板字符串;时间用 getDate()。 */
+
+var STEP = 560;            // 一步 = 560rpx(居中卡 577 + 间距 24 后被缩放的邻卡对齐处)
+var SOFT = { k: 260, c: 26, m: 1 };
+var COMMIT_DX = 80;        // px:拖过 80px 就翻
+var COMMIT_MIN_DX = 8;     // px:或拖过 8px 且
+var COMMIT_V = 0.5;        // px/ms:甩速超过 0.5
+var DRAG_SLOP = 6;         // px:横向超过它且大于纵向才算拖动
+var TAP_SLOP = 8;
+var SOLO = 0.25;           // 只有一张票:拉伸 = 手指位移的 25%
+var NUDGE_RPX = 48;
+var NUDGE_DELAY = 600;
+var NUDGE_MS = 240;
+var FADE_MS = 150;
+var EPS = 0.0005;
+var NONE = '';
+
+function clamp(x, a, b) { return x < a ? a : (x > b ? b : x); }
+function mod(a, n) { return ((a % n) + n) % n; }
+function flag(v) { return v === true || v === 'true' || v === 1 || v === '1'; }
+function now() { return getDate().getTime(); }
+function fx(n, k) { return n.toFixed(k); }
+
+/* 每张卡到中心的距离 d(以步计) → 平移 / 缩放 / 转角 / 压暗。逐值照原型 geom():
+   内侧边做变换原点,24rpx 间距在 d=±1 处正好;居中卡在 d=0 附近与手指 1:1(斜率 560)。 */
+function geom(d) {
+  var a = Math.abs(d), c = Math.min(a, 1);
+  var tx = a <= 1 ? 560 * d + 41 * d * a : 601 * d;
+  return { tx: tx, s: 1 - 0.14 * c, r: (d < 0 ? -18 : 18) * c, dim: 0.45 * c, o: d < 0 ? '100% 50%' : '0% 50%' };
+}
+
+/* 越界阻尼(以步计,渐近线 = 一步) */
+function rubber(x) { return 1 - 1 / (x * 0.55 + 1); }
+
+/* 松手判定(沿用原页 pageTurn):不到两张不翻;拖过 80px 或拖过 8px 且甩速 > .5px/ms 就翻。
+   返回 +1 下一张 / -1 上一张 / 0 回到最近一张 */
+function turn(n, dx, vx) {
+  if (n < 2) return 0;
+  if (Math.abs(dx) > COMMIT_DX || (Math.abs(dx) > COMMIT_MIN_DX && Math.abs(vx) > COMMIT_V)) return dx < 0 ? 1 : -1;
+  return 0;
+}
+
+/* 阻尼弹簧 m*x'' = -k*(x-target) - c*x' 的解析一步(与原型 integrate 相同,帧率无关)。s = { p, v, target },v 以步/秒计 */
+function integrate(s, dt) {
+  var m = SOFT.m, w0 = Math.sqrt(SOFT.k / m), z = SOFT.c / (2 * Math.sqrt(SOFT.k * m));
+  var x0 = s.p - s.target, v0 = s.v, x, v, e;
+  if (Math.abs(z - 1) < 0.000001) {
+    var B = v0 + w0 * x0; e = Math.exp(-w0 * dt); x = e * (x0 + B * dt); v = e * (B - w0 * (x0 + B * dt));
+  } else if (z < 1) {
+    var sg = z * w0, wd = w0 * Math.sqrt(1 - z * z), A = x0, Bu = (v0 + sg * x0) / wd, cs = Math.cos(wd * dt), sn = Math.sin(wd * dt);
+    e = Math.exp(-sg * dt); x = e * (A * cs + Bu * sn); v = e * ((Bu * wd - sg * A) * cs - (A * wd + sg * Bu) * sn);
+  } else {
+    var q = Math.sqrt(z * z - 1), r1 = -w0 * (z - q), r2 = -w0 * (z + q), C2 = (v0 - r1 * x0) / (r2 - r1), C1 = x0 - C2;
+    var e1 = Math.exp(r1 * dt), e2 = Math.exp(r2 * dt);
+    x = C1 * e1 + C2 * e2; v = C1 * r1 * e1 + C2 * r2 * e2;
+  }
+  s.p = s.target + x; s.v = v;
+}
+
+function easeOut(t) { return 1 - (1 - t) * (1 - t) * (1 - t); }
+
+/* 模板用:第 i 张票相对当前票 cur 的角色。'c' 居中 / 'p' 上一张 / 'n' 下一张 / '' 不渲染(最多 3 张)。
+   1 张:只有自己;2 张:不首尾相接,另一张只在一侧;≥3 张:两侧都有,首尾相接。 */
+function role(i, cur, n) {
+  i = i * 1; cur = cur * 1; n = n * 1;
+  if (i === cur) return 'c';
+  if (!(n > 1)) return NONE;
+  if (n === 2) return i === cur + 1 ? 'n' : (i === cur - 1 ? 'p' : NONE);
+  var r = mod(i - cur, n);
+  return r === 1 ? 'n' : (r === n - 1 ? 'p' : NONE);
+}
+
+/* 第 i 张卡到位置 p 的距离;≥3 张首尾相接时取 (-n/2, n/2] 里那一份 */
+function dist(i, p, n, wrap) {
+  var d = i - p;
+  if (wrap) d = d - n * Math.floor((d + n / 2) / n);
+  return d;
+}
+
+function stepPx(st) { return STEP * (st.ww > 0 ? st.ww : 375) / 750; }
+
+function measureWidth(ins, fallback) {
+  var el = ins.selectComponent('.deck');
+  if (el && typeof el.getBoundingClientRect === 'function') {
+    var r = el.getBoundingClientRect();
+    if (r && r.width > 0) return r.width;
+  }
+  return (fallback * 1) || 375;
+}
+
+function setMoving(ins, on) {
+  var st = ins.getState();
+  if (!!st.movingCls === !!on) return;
+  st.movingCls = !!on;
+  var el = ins.selectComponent('.deck');
+  if (!el) return;
+  if (on) el.addClass('deck--moving'); else el.removeClass('deck--moving');
+}
+
+/* ——— 画一帧:只 setStyle,不 setData ——— */
+function render(ins) {
+  var st = ins.getState();
+  var n = st.n;
+  if (!(n > 0)) return;
+  var i, j, ds, d, g, a, tf, k;
+  var poses = {};
+  var hasL = false, hasR = false;
+  var cards = ins.selectAllComponents('.wc');
+  for (j = 0; j < cards.length; j++) {
+    ds = cards[j].getDataset();
+    i = ds.i * 1;
+    d = dist(i, st.p, n, st.wrap);
+    g = geom(d);
+    if (n === 1) g.r = g.r * 0.5;
+    if (st.rm) g.r = 0;
+    tf = 'translate3d(' + fx(g.tx, 2) + 'rpx,0,0) scale(' + fx(g.s, 4) + ') rotateY(' + fx(g.r, 3) + 'deg)';
+    k = 10 - Math.round(Math.abs(d) * 2);
+    poses[i] = { d: d, g: g, tf: tf, z: k };
+    cards[j].setStyle('transform:' + tf + ';transform-origin:' + g.o + ';z-index:' + k);
+    if (d < -0.3 && d > -1.7) hasL = true;
+    if (d > 0.3 && d < 1.7) hasR = true;
+  }
+  var dims = ins.selectAllComponents('.wc__dim');
+  for (j = 0; j < dims.length; j++) {
+    ds = dims[j].getDataset(); g = poses[ds.i * 1];
+    if (g) dims[j].setStyle('opacity:' + fx(g.g.dim, 3));
+  }
+  var specs = ins.selectAllComponents('.wc__spec');
+  for (j = 0; j < specs.length; j++) {
+    ds = specs[j].getDataset(); g = poses[ds.i * 1];
+    if (!g) continue;
+    a = Math.abs(g.d);
+    var band = st.rm ? 0 : clamp(a * 5, 0, 1) * clamp(1 - a, 0, 1);
+    specs[j].setStyle('opacity:' + fx(band, 3) + ';transform:translate3d(' + fx((0.27 + g.d * 1.5) * 577, 1) + 'rpx,0,0) skewX(-12deg)');
+  }
+  var clones = ins.selectAllComponents('.wm');
+  for (j = 0; j < clones.length; j++) {
+    ds = clones[j].getDataset(); g = poses[ds.i * 1];
+    if (g) clones[j].setStyle('transform:' + g.tf + ';transform-origin:' + g.g.o + ';z-index:' + g.z);
+  }
+  var cdims = ins.selectAllComponents('.wm__dim');
+  for (j = 0; j < cdims.length; j++) {
+    ds = cdims[j].getDataset(); g = poses[ds.i * 1];
+    if (g) cdims[j].setStyle('opacity:' + fx(g.g.dim, 3));
+  }
+  var sl = ins.selectComponent('.wl-strip__in--l');
+  var sr = ins.selectComponent('.wl-strip__in--r');
+  if (sl) sl.setStyle('opacity:' + (n > 1 && hasL ? '1' : '0'));
+  if (sr) sr.setStyle('opacity:' + (n > 1 && hasR ? '1' : '0'));
+  var hi = st.rm ? 0 : 0.2 * Math.sin(Math.PI * Math.abs(st.p - Math.round(st.p)));
+  var his = ins.selectAllComponents('.wl-strip__hi');
+  for (j = 0; j < his.length; j++) his[j].setStyle('opacity:' + fx(hi, 3));
+  var inn = ins.selectComponent('.deck__in');
+  if (inn) {
+    var e = st.enter, f = st.fade, css = '';
+    if (e) {
+      var t = e.t;
+      css = e.arrive
+        ? 'transform:translate3d(' + fx(40 * t, 1) + 'px,' + fx(-720 * t, 1) + 'px,0) rotate(' + fx(-12 * t, 2) + 'deg) scale(' + fx(1 + 0.15 * t, 4) + ')'
+        : 'transform:translate3d(0,' + fx(560 * t, 1) + 'px,0) scale(' + fx(1 - 0.1 * t, 4) + ')';
+    }
+    if (f) css += (css ? ';' : '') + 'opacity:' + fx(f.o, 3);
+    if (css !== st.innCss) { st.innCss = css; inn.setStyle(css); }
+  }
+}
+
+/* ——— 动画循环:ownerInstance.requestAnimationFrame,一个循环带所有在跑的值 ——— */
+function schedule(ins) {
+  var st = ins.getState();
+  if (st.raf) return;
+  st.raf = true;
+  ins.requestAnimationFrame(function () { tick(ins); });
+}
+
+function settled(ins) {
+  var st = ins.getState();
+  if (st.wrap && st.n > 0) { st.p = mod(st.p, st.n); st.target = st.p; }
+  if (!st.drag) setMoving(ins, false);
+}
+
+function tick(ins) {
+  var st = ins.getState();
+  st.raf = false;
+  var t = now();
+  var dt = st.last ? Math.min((t - st.last) / 1000, 1 / 30) : 1 / 60;
+  if (dt <= 0) dt = 1 / 60;
+  st.last = t;
+  var busy = false;
+  if (st.mode === 'spring') {
+    integrate(st, dt);
+    if (Math.abs(st.p - st.target) < EPS && Math.abs(st.v) < EPS * 20) {
+      st.p = st.target; st.v = 0; st.mode = null; settled(ins);
+    } else busy = true;
+  } else if (st.mode === 'tween') {
+    var tw = st.tw;
+    tw.t += dt * 1000;
+    var kk = Math.min(1, tw.t / tw.ms);
+    st.p = tw.from + (tw.to - tw.from) * easeOut(kk);
+    if (kk >= 1) { st.mode = 'spring'; st.target = tw.back; st.v = 0; st.tw = null; }
+    busy = true;
+  }
+  if (st.enter) {
+    var en = st.enter;
+    var s = { p: en.t, v: en.v, target: 0 };
+    integrate(s, dt);
+    en.t = s.p; en.v = s.v;
+    if (Math.abs(en.t) < 0.001 && Math.abs(en.v) < 0.02) { st.enter = null; if (st.nudgeWait) { st.nudgeWait = false; st.nudgeAt = t + NUDGE_DELAY; } }
+    busy = true;
+  }
+  if (st.fade) {
+    var f = st.fade;
+    f.t += dt * 1000;
+    var h = Math.min(1, f.t / FADE_MS);
+    if (h >= 0.5 && !f.swapped) { f.swapped = true; st.p = f.to; st.target = f.to; settled(ins); setMoving(ins, true); }
+    f.o = h < 0.5 ? 1 - 2 * h : 2 * h - 1;
+    if (h >= 1) { st.fade = null; settled(ins); } else busy = true;
+  }
+  if (st.nudgeAt) {
+    if (t >= st.nudgeAt) { st.nudgeAt = 0; startNudge(ins); }
+    busy = true;
+  }
+  render(ins);
+  if (busy) schedule(ins); else st.last = 0;
+}
+
+function startNudge(ins) {
+  var st = ins.getState();
+  if (st.rm || st.n < 2 || st.flip || st.drag || st.mode) return;
+  var b = Math.round(st.p);
+  st.mode = 'tween';
+  st.tw = { from: st.p, to: b + NUDGE_RPX / STEP, back: b, t: 0, ms: NUDGE_MS };
+  setMoving(ins, true);
+  schedule(ins);
+}
+
+/* 把卡带送到 target(以步计,未取模)。换了票就告诉页面一次 */
+function goTo(ins, target, v) {
+  var st = ins.getState();
+  var n = st.n;
+  if (!(n > 0)) return;
+  if (!st.wrap) target = clamp(target, 0, n - 1);
+  var idx = mod(Math.round(target), n);
+  setMoving(ins, true);
+  if (st.rm) {
+    st.mode = null; st.v = 0;
+    if (idx !== st.want) st.fade = { t: 0, o: 1, to: target, swapped: false };
+    else { st.p = target; st.target = target; settled(ins); }
+  } else {
+    st.mode = 'spring'; st.target = target;
+    if (v !== undefined && v !== null) st.v = v;
+  }
+  schedule(ins);
+  if (idx !== st.want) {
+    st.want = idx;
+    ins.callMethod('onDeckIndex', { index: idx });
+  }
+}
+
+/* ——— 触摸 ——— */
+function start(e, ins) {
+  var st = ins.getState();
+  st.drag = null;
+  var ds = e.currentTarget.dataset;
+  if (flag(ds.off) || !(st.n > 0)) return;
+  var t = e.touches && e.touches[0];
+  if (!t) return;
+  var caught = !!st.mode;
+  if (st.fade) return;                         // 减动效的换票淡切不到 0.15s,不打断
+  if (caught) { st.mode = null; st.tw = null; } // 接住:卡带停在手指按下的地方,速度清零
+  st.v = 0;
+  st.nudgeAt = 0; st.nudgeWait = false;
+  if (!st.ww) st.ww = measureWidth(ins, 375);   // 卡带铺满屏宽 = 窗口宽(px);一步 = 560rpx
+  st.drag = {
+    x0: t.clientX, y0: t.clientY, x: t.clientX, p0: st.p, base: Math.round(st.p),
+    on: false, moved: false, caught: caught, resume: Math.round(st.target),
+    sx: [t.clientX], stt: [e.timeStamp]
+  };
+}
+
+function sample(d, x, ts) {
+  d.sx.push(x); d.stt.push(ts);
+  while (d.sx.length > 2 && ts - d.stt[0] > 100) { d.sx.shift(); d.stt.shift(); }
+}
+
+function velocity(d) {
+  var n = d.sx.length;
+  if (n < 2) return 0;
+  var dt = d.stt[n - 1] - d.stt[0];
+  if (dt < 1) dt = 1;
+  return (d.sx[n - 1] - d.sx[0]) / dt;
+}
+
+function move(e, ins) {
+  var st = ins.getState();
+  var d = st.drag;
+  if (!d) return;
+  var t = e.touches && e.touches[0];
+  if (!t) return;
+  d.x = t.clientX;
+  sample(d, t.clientX, e.timeStamp);
+  var dx = t.clientX - d.x0, dy = t.clientY - d.y0;
+  if (!d.on) {
+    if (Math.abs(dx) > DRAG_SLOP && Math.abs(dx) > Math.abs(dy) && !st.flip) {
+      d.on = true;
+      setMoving(ins, true);
+    } else {
+      if (Math.abs(dx) > TAP_SLOP || Math.abs(dy) > TAP_SLOP) d.moved = true;
+      return;
+    }
+  }
+  if (st.rm) return false;                     // 减动效:拖动时卡带不跟手,松手直接换
+  var step = stepPx(st), n = st.n, raw;
+  if (n === 1) raw = d.p0 - SOLO * dx / step;
+  else {
+    raw = d.p0 - dx / step;
+    if (!st.wrap) {
+      if (raw < 0) raw = -rubber(-raw);
+      else if (raw > n - 1) raw = n - 1 + rubber(raw - (n - 1));
+    } else {
+      // 只渲染当前 ±1 三张:离起手那张超过一步就阻尼,不拖出空位
+      var lo = d.base - 1, hi = d.base + 1;
+      if (raw < lo) raw = lo - rubber(lo - raw);
+      else if (raw > hi) raw = hi + rubber(raw - hi);
+    }
+  }
+  st.p = raw; st.v = 0; st.target = raw;
+  render(ins);
+  return false;
+}
+
+function end(e, ins) {
+  var st = ins.getState();
+  var d = st.drag;
+  st.drag = null;
+  if (!d) return;
+  var cancelled = e.type === 'touchcancel';
+  var t = e.changedTouches && e.changedTouches[0];
+  var x = t ? t.clientX : d.x;
+  sample(d, x, e.timeStamp);
+  var dx = x - d.x0, v = velocity(d), n = st.n;
+  if (d.on && !cancelled) {
+    var target;
+    if (n === 1) target = 0;
+    else {
+      var k = turn(n, dx, v);
+      target = k ? d.base + k : Math.round(st.p);
+    }
+    var vp = -(v * 1000) / stepPx(st);
+    if (n === 1) vp = vp * SOLO;
+    goTo(ins, target, vp);
+    return;
+  }
+  if (d.on) { goTo(ins, Math.round(st.p), 0); return; }   // 系统打断:落到最近一张
+  if (d.caught) { goTo(ins, d.resume, 0); return; }       // 接住后没拖:继续去原来要去的那张
+  setMoving(ins, false);
+}
+
+/* ——— 逻辑层 → 视图层 ——— */
+/* deckst = 当前票|票数|翻面|减动效。页面自己换了当前票(重排 / 定位 / 回到页面)就直接落位;
+   是本模块换的(want 已经对上)就只补画新挂上的卡 */
+function sync(nv, ov, ins) {
+  if (nv === undefined || nv === null || nv === '') return;
+  var a = ('' + nv).split('|');
+  var st = ins.getState();
+  var c = a[0] * 1, n = a[1] * 1;
+  st.flip = flag(a[2]);
+  st.rm = flag(a[3]);
+  st.n = n > 0 ? n : 0;
+  st.wrap = st.n >= 3;
+  if (!(st.n > 0)) { st.mode = null; st.p = 0; st.target = 0; st.want = 0; return; }
+  if (!(c >= 0 && c < st.n)) c = 0;
+  // 本模块刚换了票、页面的 setData 还没回来时,当前票号没变的这次刷新(票数 / 翻面)不把卡带拽回旧票
+  var oldC = ov ? ('' + ov).split('|')[0] * 1 : -1;
+  var pageMoved = c !== oldC || !(st.want < st.n);
+  if (st.p === undefined || (st.want !== c && pageMoved)) {
+    st.drag = null; st.mode = null; st.tw = null; st.fade = null; st.v = 0;
+    st.p = c; st.target = c; st.want = c;
+    setMoving(ins, false);
+  }
+  if (st.flip || st.rm) { st.nudgeAt = 0; st.nudgeWait = false; }
+  render(ins);
+  // wx:if 新挂的卡在本次回调之后才进树:下一帧再补画一次
+  ins.requestAnimationFrame(function () { render(ins); });
+}
+
+/* deckcmd = 指令,参数,参数,序号:enter(进页升起;arrive=1 新票从右上落入;nudge=1 落定 0.6s 后左探 48rpx)/ nudge / go(点邻卡,参数是票下标) */
+function cmd(nv, ov, ins) {
+  if (!nv || nv === ov) return;
+  var a = ('' + nv).split(',');
+  var st = ins.getState();
+  if (a[0] === 'enter') {
+    if (st.rm) return;
+    st.enter = { t: 1, v: 0, arrive: a[1] === '1' };
+    if (a[2] === '1') st.nudgeWait = true;
+    render(ins);
+    schedule(ins);
+  } else if (a[0] === 'nudge') {
+    if (st.rm) return;
+    if (st.enter) st.nudgeWait = true;
+    else { st.nudgeAt = now() + NUDGE_DELAY; schedule(ins); }
+  } else if (a[0] === 'go') {
+    if (st.drag || st.flip || !(st.n > 1)) return;
+    var i = a[1] * 1;
+    if (!(i >= 0 && i < st.n)) return;
+    var base = Math.round(st.mode === 'spring' ? st.target : st.p);
+    goTo(ins, base + Math.round(dist(i, base, st.n, st.wrap)), st.v);
+  }
+}
+
+module.exports = {
+  geom: geom,
+  rubber: rubber,
+  turn: turn,
+  role: role,
+  dist: dist,
+  start: start,
+  move: move,
+  end: end,
+  sync: sync,
+  cmd: cmd
+};

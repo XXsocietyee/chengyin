@@ -491,8 +491,7 @@ Page({
     loading: true,
     reducedMotion: false,
     liteDevice: false,
-    statusBarHeight: 44,
-    chrome: { actionTop: 54, actionRight: 12, contentTop: 100, sheetTop: 99, kitTop: 48 },
+    chrome: { actionTop: 54, actionRight: 12, contentTop: 100, sheetTop: 99, kitTop: 48, backMid: 70 },
     emptyTip: '', emptyKind: '',    // 空态:'' 无 / missing 缺场次参数(重试无效) / error 加载失败 / signup 未报名 / empty 无打卡点
     timeBanner: '',                 // 非阻断横幅:活动未开始/已结束(仍可看足迹)
     isPreview: false,           // 预览态:fabu 创作器经 EventChannel 喂数据,屏蔽所有写接口/GPS
@@ -699,7 +698,6 @@ Page({
       this.setData({
         isMock: true,
         isPreview: false,
-        statusBarHeight: app.globalData.statusBarHeight || 44
       });
       // L01-066:演示数据只在开发版 mock 入口用,单独成文件按需 require,生产页面体不再夹着 60 行假站点
       this.applyPreviewData(require('./dev/mock-play-data.js').buildMockPlayData(options.mock));
@@ -712,7 +710,6 @@ Page({
         isPreview: true,
         isMock: false,
         loading: false, emptyTip: '暂无预览数据', emptyKind: 'preview',
-        statusBarHeight: getApp().globalData.statusBarHeight || 44
       });
       return;
     }
@@ -3837,7 +3834,8 @@ Page({
   },
   /** 核销入场:动态码收进场景栈(#572 单宿主收口),票面+放大码都在 scene-qr-ticket 组件里 */
   openEntryQr() {
-    if (this.data.isPreview || this.data.isMock) return;
+    // proto/pop-r7:工具卡里「我的权益 · 入场码」恒在(原型 walk.js),试玩里点了要有回应,不能没反应
+    if (this.data.isPreview || this.data.isMock) { cyToast('试玩里没有入场码'); return; }
     const regId = this.data.regId;
     if (!regId) { this._explainMissingEntryQr(); return; }
     this.openScene('qr-ticket', { registrationId: regId, title: this.data.topicName || '', until: this._passExpiresAt || '' });
@@ -3868,12 +3866,6 @@ Page({
     const cur = this.data.sceneCurrent;
     if (cur && cur.canBack) this.backScene();
     else this.requestSceneClose();
-  },
-  openBadge3d() {
-    const m = this.data.medal || {};
-    wx.navigateTo({ url: '/subpackageP3/pages/badge-3d/index?name=' + encodeURIComponent(m.name || '徽章')
-      + '&style=' + (m.style || 'glow')
-      + (m.img ? '&img=' + encodeURIComponent(m.img) : '') });
   },
   /** 券页显示层:券数据取「被点开的那个节点」(_voucherNode),不锁死 nextNode ——
    *  mode2 点非下一站的带券节点,票面商家名/地址必须是所点那家(review 抓出)。 */
@@ -4050,17 +4042,17 @@ Page({
   },
   // ---------- Wave2: 半高线索抽屉 / 走廊叙事 / 实景参考图 / 错答微冷却 / 30 秒扣放仪式 ----------
   // 2026-12-04:#47(9421a19c)撤掉底部悬浮操作坞,地图在左上角、线索册/提示收进顶栏;坞专用的 onDockMap / onDockHint 已无绑定,一并删除
+  /* 原型 stop.js cluesList:底部卡「本局线索 · 你已经知道的」,行 = 完成的站 + 收集到的线索(list-sheet);背包刷新回来再重排一次 */
   openClueDrawer() {
-    this.setData({ clueDrawer: { show: true } });
+    const rows = () => evidenceKit.clueRows(this.data.nodes, (this.data.themeBag || {}).clues);
+    this.setData({ sessionToolsOpen: false, clueDrawer: { show: true, rows: rows() } });
     if (this.data.themeBag && this.data.themeBag.sessionId && typeof this.refreshThemeBackpack === 'function') {
-      this.refreshThemeBackpack();
+      Promise.resolve(this.refreshThemeBackpack()).then(() => {
+        if (!this._playDisposed && this.data.clueDrawer && this.data.clueDrawer.show) this.setData({ 'clueDrawer.rows': rows() });
+      }).catch(() => {});
     }
   },
   closeClueDrawer() { this.setData({ 'clueDrawer.show': false }); },
-  openThemeBackpackFromClue() {
-    this.setData({ 'clueDrawer.show': false });
-    if (typeof this.openThemeBackpack === 'function') this.openThemeBackpack();
-  },
   openRemoteFallback() {
     const g = this.data.game || {};
     const raw = g.remoteFallbackImage || g.qImg || g.photo || '';
@@ -8393,12 +8385,6 @@ Page({
         || String(scene.params.merchantId || '') !== String(detail.merchantId || '')) return;
     this.setData({ 'sceneCurrent.title': detail.name, sceneStack: this.data.sceneStack.map((row, index) => index === this.data.sceneStack.length - 1 ? Object.assign({}, row, { title: detail.name }) : row) });
   },
-  setSceneDirty(dirty = true) {
-    if (!this.data.sceneStack.length) return;
-    const sceneStack = this.data.sceneStack.slice();
-    sceneStack[sceneStack.length - 1] = { ...sceneStack[sceneStack.length - 1], dirty: dirty === true };
-    this.setData({ sceneStack, sceneCurrent: currentScene(sceneStack) });
-  },
   openChildScene(event) {
     const detail = event.detail || {};
     if (detail.id) this.openScene(detail.id, detail.params || {});
@@ -10706,6 +10692,8 @@ Page({
     });
     // xfer-20261207:通关纪念卡跟外观(老主题没有外观 = 仍是银色城瘾标志)
     const look = this._look ? { style: this._look.style, palette: this._look.palette || '', legacy: !!this._look.legacy } : null;
+    // finale-r7b 原型 fin2 的 World:纪念卡垫在阅读面同一张世界底图上(城市 = 街景静帧)
+    const d = this.data; Object.assign(flip.card, { bg: d.worldBg, city: d.lookCity, credit: d.lookCityCredit });
     this.setData({ finale: Object.assign({ show: true, look }, flip) });
     return true;
   },

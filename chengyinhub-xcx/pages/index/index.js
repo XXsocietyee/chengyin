@@ -32,7 +32,8 @@ const HOME_MENU = [
   { zh: '成为商家', en: 'MERCHANTS', to: 'sec-shop' },
   XMAS_ON ? { zh: '圣诞颂歌', en: 'CHRISTMAS CAROL', to: 'sec-xmas' } : { zh: 'Mistwalk', en: '', to: 'roam' },
 ];
-const HOME_HERO_FALLBACK = buildHomeActionBanners()[0];
+// 首屏短片轮播,段间淡出到下一段海报
+const HERO_CLIPS = XMAS_ON ? homeXmas.CLIPS : buildHomeActionBanners().map((b) => ({ src: b.videoSrc, poster: b.poster }));
 const HERO_SLOW_NETWORKS = ['2g', '3g', 'none', 'unknown'];
 const { readReducedMotion } = require('../../utils/motion-preference.js');
 const { openScene } = require('../../utils/scene-entry.js');
@@ -53,14 +54,14 @@ function isHomeCityAgreement(row) {
     && row.scopeType == null && row.scopeId == null;
 }
 
-// A-01:邀请落地参数兼容两种键 —— 分享端现有两处都产 ?inviter=,但早期卡片是 ?id=,
-// 老卡片仍在外面流通;读取端两个都认(只改分享端会让存量卡片继续丢邀请关系)。
+// A-01:邀请落地参数兼容两种键 —— 分享端现有两处都产 ?inviter=
+// 老卡片仍在外面流通;读取端两个都认(只改分享端会让存量卡片继续丢邀请关系)
 function readInviterId(options) {
   if (!options) return '';
   return options.inviter || options.id || '';
 }
 
-// L10-124(业主 2026-11-24 默认项 A):首页改用全局统一的商家视图判断(utils/roleGuard,同一个 debug_user_view 开关),
+// L10-124(业主 2026-11-24 默认项 A)
 // 不再自己读 storage 拼一份;三处分流(data 初始化/onLoad/onShow)仍同源。
 function isMerchantView() {
   return roleGuard.isMerchantView();
@@ -68,9 +69,9 @@ function isMerchantView() {
 
 const MERCHANT_HOME = '/pages/merchant/index/index';
 
-// 跳商家首页的唯一出口。四处身份分流(onLoad 同步 / onShow 同步 / 登录落地复判 /
-// /api/user/info 兜底)共用:路由字符串只写一处,且失败不再静默 —— 原先四处 redirectTo
-// 都没有 fail 回调,导航被框架丢掉时零信号。这条日志同时是诊断闸:若"先进玩家首页"
+// 跳商家首页的唯一出口
+// /api/user/info 兜底)共用:路由字符串只写一处
+// 都没有 fail 回调,导航被框架丢掉时零信号。这条日志同时是诊断闸
 // 修完仍复现,它能分清是「没判出商家」还是「判出了却没跳成」。
 function goMerchantHome() {
   wx.redirectTo({
@@ -83,7 +84,7 @@ function normalizeMemberId(memberId) {
   return memberId || '';
 }
 
-// 第一次记下账号不算变更。之后换了账号，活动分栏正在显示才重拉底部活动信息流。
+// 第一次记下账号不算变更。之后换了账号，活动分栏正在显示才重拉底部活动信息流
 function homeAccountChanged(page, memberId) {
   const normalized = normalizeMemberId(memberId);
   const previous = page._homeFeedMemberId;
@@ -97,7 +98,7 @@ function clearPrivateDisplay(page) {
   });
 }
 
-// 问候区只用头像、昵称、积分。资料接口里的手机号等其余字段不进 setData。
+// 问候区只用头像、昵称、积分。资料接口里的手机号等其余字段不进 setData
 function visibleHomeUser(raw, avatar) {
   const source = raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {};
   const point = source.point == null || source.point === '' ? '0' : String(source.point);
@@ -164,7 +165,7 @@ function showHomeCityLocationError(page, scope, kind) {
   hideLocationLoading(page, scope);
   if (!isCurrentLocationRequest(page, scope)) return;
   endHomeLocationRequest(page, scope);
-  // V-01:冷启动/onShow 的自动定位失败不弹提示，保留上次城市，没有就露出手动选择；只有用户主动点定位才提示。
+  // V-01:自动定位失败不提示,保留上次城市;只有主动点定位才提示。
   if (scope.userInitiated) cyToast(homeCity.message(kind));
   else if (!page.data.city) applyCityFallback(page);
 }
@@ -175,7 +176,7 @@ function hideLocationLoading(page, scope) {
   cyLoading.hide();
 }
 
-// 定位请求从读同意开始算在途，直到成功、拒绝、失败或页面把这一轮作废。
+// 定位请求从读同意开始算在途，直到成功、拒绝、失败或页面把这一轮作废
 function beginHomeLocationRequest(page, opts) {
   const scope = captureLocationRequest(page);
   scope.userInitiated = !!(opts && opts.userInitiated);
@@ -194,6 +195,8 @@ function endHomeLocationRequest(page, scope) {
   page._locationRequestInFlight = false;
 }
 
+// 地点只留场馆名,与 utils/wxs/place.wxs 同规则
+const shortPlace = (raw) => String(raw || '').split('·').pop().replace(/[（(].*$/, '').replace(/^.{0,4}?[省市].{0,6}?[区县]/, '').trim() || raw || '';
 const HOME_FEED_PAGE_SIZE = 20;
 const HOME_SNAP_DELAY_MS = 1500; // 业主 2026-12-08:滑动停下约 1.5 秒后再贴
 const HOME_MOTION_TIMERS = [
@@ -221,6 +224,7 @@ function clearHomePageTimers(page) {
     clearTimeout(page._splashTimer);
     page._splashTimer = null;
   }
+  clearTimeout(page._heroFadeTimer);
   if (page._onShowRefreshTimer) {
     clearTimeout(page._onShowRefreshTimer);
     page._onShowRefreshTimer = null;
@@ -245,13 +249,13 @@ function clearHomePageTimers(page) {
   if (!page._unloaded && page.data && page.data.refreshing) page.setData({ refreshing: false });
 }
 
-// page-motion 的计时器只在卸载时停。切走首页是 onHide，不拦的话入场计时仍会在隐藏页 setData。
+// page-motion 计时器切走首页(onHide)也要停,免得隐藏页 setData。
 function enterHomeListMotion(page, key) {
   if (!page || page._unloaded || page._homeLocationHidden) return;
   pageMotion.enter(page, key, { once: true });
 }
 
-// L10-122:距离徽标只代表这次请求测出来的距离。经纬度要同时在范围内才算测过,0 也是有效坐标。
+// L10-122:距离徽标只代表这次请求测出来的距离。经纬度要同时在范围内才算测过
 function coordinateIncluded(value, limit) {
   if (typeof value === 'string') {
     const trimmed = value.trim();
@@ -337,9 +341,9 @@ Page({
     },
 
     // 列表加载失败标记(按 listName 索引)。错误与空态必须分开:
-    // 失败时列表停在 [],光判 length 会渲染成「本来就没有」甚至「正在加载」。
+    // 失败时列表停在 [],光判 length 会渲染成「本来就没有」甚至「正在加载」
     listErr: {},
-    // 首次加载和重试都必须立即给反馈；否则网络慢时用户点“重试”看起来完全没生效。
+    // 首次加载和重试都必须立即给反馈；否则网络慢时用户点“重试”看起来完全没生效
     listLoading: {}, listLoaded: {}, // H-03b:listLoaded = 该区已落地过一次;此后刷新不回骨架、不重挂区块,页面高度不跳
 
     // 分页相关数据。页码和 pageSize 只在逻辑里用，不进视图。
@@ -369,9 +373,13 @@ Page({
     heroVisible: true,  // 页面隐藏时卸掉视频,不在后台解码
     xmasOn: XMAS_ON,
     homeMenu: HOME_MENU,
-    heroClip: XMAS_ON ? homeXmas.CLIPS[0].src : HOME_HERO_FALLBACK.videoSrc,
-    heroPoster: XMAS_ON ? homeXmas.CLIPS[0].poster : HOME_HERO_FALLBACK.poster,
-    clips: homeXmas.CLIPS,
+    heroPoster: HERO_CLIPS[0].poster,
+    // 两层视频交替:下一段在另一层先起播,快结束前交叉淡入
+    heroSlots: [
+      { id: '0', src: HERO_CLIPS[0].src, poster: HERO_CLIPS[0].poster, top: true, zoom: false },
+      { id: 'b', src: '', poster: '', top: false, zoom: false },
+    ],
+    ads: homeXmas.ADS,
     snow: XMAS_ON ? homeXmas.snowFlakes(30) : [],
     splashOn: false,
     splashIdx: 0,
@@ -397,7 +405,7 @@ Page({
     activeTab: '0',
   },
 
-  // 隐私授权闸:app.js 优先调这里(真弹窗),没有这个方法的页面才回退到 /pages/privacy 路由页。
+  // 隐私授权闸:app.js 优先调这里(真弹窗)
   showPrivacyGate() {
     this.setData({ privacyGateShow: true });
   },
@@ -436,11 +444,11 @@ Page({
       that.setData({ userInfo: userInfo });
     });
 
-    // 门口游戏码优先：没报名去买主题，已报名进游玩。不能先被商家分流吃掉 scene。
+    // 门口游戏码优先：没报名去买主题，已报名进游玩。不能先被商家分流吃掉 scene
     if (this.consumeDoorScene(options)) return;
 
     // 身份分流：商户直接跳商户首页，不渲染玩家首页
-    // 必须实时判断（isMerchantView 实时读 storage），不能用 data 里的静态 _needsRedirect（模块加载时求值，之后不变）
+    // 实时判断商家视图(不用模块加载时求值的 _needsRedirect)
     if (isMerchantView()) {
       goMerchantHome();
       return;
@@ -460,9 +468,9 @@ Page({
     if (inviterId) that._pendingInviter = inviterId;
 
     app.waitForAppReady().then(() => {
-      // 登录落地后才知道真实身份:冷缓存冷启动时上面那次同步判定手里根本没有角色快照
-      // (restore() 拿不到、登录是异步的),商家会停在玩家首页直到下一次 onShow ——
-      // 2026-08-10 用户真机(体验版)实测的正是这个。必须排在 loadPageData/getHomeCityLocation
+      // 登录落地后才知道真实身份
+      // (restore() 拿不到、登录是异步的)
+      // 2026-08-10 用户真机(体验版)实测的正是这个
       // 之前,否则商家先被弹一次定位授权框再被跳走。
       // 本页已不是栈顶(用户自己切走了)就别抢导航。
       if (that._unloaded) return;
@@ -489,7 +497,7 @@ Page({
     that._layoutChrome();   // 胶囊对齐 + 分屏高度(同步,首屏即正确)
     that.setData({ reducedMotion: readReducedMotion() });
     that._initHeroVideo();
-    if (XMAS_ON && onceToday('home_xmas_splash_day')) {
+    if (onceToday('home_splash_day')) {
       that.setData({ splashOn: true, splashIdx: 0, splashVideo: !that.data.reducedMotion });
       if (that.data.reducedMotion) that._splashTimer = setTimeout(() => that.endSplash(), 1000);
     } else if (XMAS_ON) {
@@ -501,7 +509,7 @@ Page({
   },
 
   consumeDoorScene(options) {
-    // 主办方「本主题二维码」:直接进主题详情(买票 / 已有票进游玩都在详情页上)
+    // 主办方「本主题二维码」
     const topicId = parseTopicScene(options && options.scene) || parseTopicScene(app.pendingDoorScene);
     if (topicId) {
       app.pendingDoorScene = null;
@@ -538,7 +546,7 @@ Page({
         method: 'POST',
         data: { code },
         hideLoading: true,
-        // 2026-10-24 游客可浏览:扫门口码 = 开始游玩(按本人进度分流),游客 401 时由请求层弹「登录后继续」,登录后重发一次。
+        // 2026-10-24 游客可浏览:扫门口码 = 开始游玩
         write: true, loginReason: 'play',
         success(res) {
           const path = pathForScanEntry(res && res.data);
@@ -554,7 +562,7 @@ Page({
           that.finishDoorSceneFallback();
         },
         fail(res, status) {
-          // 游客在登录弹窗里点了「暂不登录」:不报「码无法打开」,直接回到可浏览的首页。
+          // 游客在登录弹窗里点了「暂不登录」:不报「码无法打开」,直接回到可浏览的首页
           if (!(Number(status) === 401 && !app.getUserID())) cyToast('这张码无法打开');
           that.finishDoorSceneFallback();
         },
@@ -585,8 +593,8 @@ Page({
   retryPendingInviter() {
     const inviterId = this._pendingInviter;
     if (!inviterId || this._unloaded) return;
-    // 2026-10-24 游客可浏览:打开不再建号,被邀请的游客要等首次登录(写前登录弹窗)后才有身份 ——
-    // 没身份时留着 pending,回到首页 onShow 再补发,别在游客态把邀请关系消费掉。
+    // 2026-10-24 游客可浏览:打开不再建号
+    // 没身份时留着 pending,回到首页 onShow 再补发
     if (!app.getUserID()) return;
     this._pendingInviter = '';
     this.handleInviter(inviterId);
@@ -600,7 +608,7 @@ Page({
     const hasInviter = wx.getStorageSync('has_inviter');
     const currentUserId = app.getUserID();
     
-    // 分享 path 里的 id 是字符串,getUserID() 是数字 —— 不归一化的话「自己点自己的卡片」判不出来
+    // 分享 path 的 id 是字符串,归一化后才能判出「点自己的卡片」
     if (currentUserId && !hasInviter && String(inviterId) !== String(currentUserId)) {
       app.sendRequest({
         url: '/api/user/setInviter',
@@ -624,8 +632,8 @@ Page({
     // 清除已有的定时器
     if (that._countdownTimer) clearInterval(that._countdownTimer);
     that._countdownTimer = null;
-    // 每60秒更新一次倒计时(L10-120:定时器句柄是实例字段,启停不再各发一次 setData)
-    // 人已经离开首页就不要再挂。晚到的即将上线回包会从这里把计时器重新拉起来。
+    // 每60秒更新一次倒计时(L10-120:定时器句柄是实例字段
+    // 人已经离开首页就不要再挂。晚到的即将上线回包会从这里把计时器重新拉起来
     if (that._unloaded || that._homeLocationHidden) return;
     that._countdownTimer = setInterval(() => {
       that.updateUpcomingActivitiesCountdown();
@@ -656,7 +664,7 @@ Page({
       return Object.assign({}, item, { remainingTime: r.remainingTime, started: r.started });
     });
     
-    // 如果有更新，则设置数据。计算过程中人可能已经离开，离开后不再 setData。
+    // 如果有更新，则设置数据。计算过程中人可能已经离开，离开后不再 setData
     if (updated && !that._unloaded && !that._homeLocationHidden) {
       that.setData({
         upcomingActivityList: updatedList
@@ -685,7 +693,7 @@ Page({
 
   onShow() {
     this.setData({ fontScaleStyle: readPageStyle(), heroVisible: true });
-    // L10-002:切回首页不是定位动作。只有离开时定位请求仍在途，才续读同意并取城市；城市只是问候。
+    // L10-002:切回首页不是定位动作;离开时定位仍在途才续读同意并取城市。
     const resumeHomeLocation = this._resumeHomeLocation === true;
     const resumeOpts = this._locationResumeOpts;
     const locationEpochAtShow = this._locationEpoch || 0;
@@ -708,7 +716,7 @@ Page({
     }
 
     // 身份分流：每次进首页 tab 都同步检查一次身份
-    // (冷启动时登录可能还在途、此处判不出商家;那一路由 onLoad 的 waitForAppReady 复判兜住)
+    // (冷启动时登录可能还在途、此处判不出商家
     if (isMerchantView()) {
       this._bootstrapPrivateEpoch = null;
       this.setData({ _needsRedirect: true });
@@ -720,13 +728,13 @@ Page({
     const showEpoch = this._showEpoch = (this._showEpoch || 0) + 1;
     claimColdStartPrivate(this, showEpoch);
     this.setData({ _needsRedirect: false });
-    // L10-020:同一轮展示只发一次。冷启动若已由 waitForAppReady 发过，这里认领而不再发。
+    // L10-020:同一轮展示只发一次
     if (this.data.isAppReady && this._accessFetchEpoch !== showEpoch) this.loadOperatorAccess();
 
-    // 确认留在首页后,保持深色:状态栏/导航切深色(白字)。离开首页时 onHide 复位浅色。
+    // 确认留在首页后,保持深色:状态栏/导航切深色(白字)
     applyTheme('dark');
 
-    // 2026-12-03 走查2:个人资料修改头像/昵称后回首页立即同步展示，不等 100ms 定时器与接口回包
+    // 2026-12-03 走查2:改头像/昵称后回首页立即同步
     const latestMember = identitySync.latestIdentity('member');
     const latestAvatarRaw = (latestMember && latestMember.avatar)
       || (typeof app.getAvatar === 'function' ? app.getAvatar() : (app.globalData && app.globalData.avatar) || '');
@@ -740,7 +748,7 @@ Page({
       this.setData({ userInfo: nextUser });
     }
 
-    // L10-019:同一轮展示只走 getUserData 一次。loadPageData 已经发过的，这次定时器不再补发。
+    // L10-019:同一轮展示只走 getUserData 一次
 
     if (this._onShowRefreshTimer) clearTimeout(this._onShowRefreshTimer);
     this._onShowRefreshTimer = setTimeout(() => {
@@ -869,11 +877,7 @@ Page({
     })
   },
 
-  /* ⚠️ 首页主体是整屏 <scroll-view style="height:{{scrollH}}px">,**页面自身永远不滚动**,
-   * app.json 的 enablePullDownRefresh 在这里点不着 —— 与 pages/merchant/index 同因,
-   * 所以同样走 scroll-view 自带的 refresher。
-   * 收圈时机:loadPageData 里那一批请求各自独立、都不返回 promise,给一个确定的收起时机,
-   * 否则要么永远转圈,要么得改动七八个 load 方法的签名。 */
+  /* ⚠️ 首页主体是整屏 <scroll-view style="height:{{scrollH}}px"> */
   onRefresh: function () {
     if (this.data.refreshing) return;
     this.setData({ refreshing: true });
@@ -889,7 +893,7 @@ Page({
   loadPageData: function () {
     const that = this;
 
-    // 这一轮自己会按当前分栏拉底部列表，getUserData 里的换账号重拉不要再发一次。
+    // 这一轮自己会按当前分栏拉底部列表，getUserData 里的换账号重拉不要再发一次
     that._loadingPageData = true;
     try {
       that.getUserData();
@@ -901,7 +905,7 @@ Page({
     // 固定行动 Banner 不再请求后台随机图。
 
 
-    // 编辑精选与附近活动按城市取(见 home-city-lists.js);城市变了由 _loadCityLists 重拉。
+    // 编辑精选与附近活动按城市取(见 home-city-lists.js)
     that._loadCityLists(true);
 
     // 即将上线
@@ -914,7 +918,7 @@ Page({
     });
 
     // L10-021:只加载当前分栏的底部列表。主题首屏不请求底部活动信息流。
-    // 打开活动分栏由 switchTab 重拉；回到主题不重拉。换账号且正停在活动分栏时由 getUserData 重拉。
+    // 活动分栏由 switchTab 重拉;回主题不重拉
     if (that.data.activeTab === '1') {
       that._bottomActivityPageNo = 1;
       that.setData({ hasMoreBottomActivity: false, bottomTopicList: [] }, () => {
@@ -926,7 +930,7 @@ Page({
       that.setData({
         hasMoreBottomTopic: false,
         bottomActivityList: []
-        // H-03:不先清空 bottomTopicList —— 刷新时旧的几行留在屏上,新一页到了整体替换(isRefresh),页面高度和滚动位置不跳
+        // H-03:刷新时旧行留在屏上,新一页到了整体替换,高度与滚动不跳
       }, () => {
         that.loadBottomTopicList(1, true);
       });
@@ -934,13 +938,14 @@ Page({
 
   },
 
-  // 首页定位仅用于确定城市，不把精确坐标用于排序。force=false 时城市没变就不重拉。
+  // 首页定位仅用于确定城市，不把精确坐标用于排序
   _loadCityLists(force) {
     const key = homeCityLists.cityForLists(this.data.city).key;
     if (!force && this._cityListsKey === key) return;
     this._cityListsKey = key;
     this.getListData('recommendedTopicList', '/api/topic/list', homeCityLists.recommendedParams(this.data.city), homeCityLists.rankCityThemes);
-    this.getListData('nearbyActivityList', '/api/activity/list', homeCityLists.nearbyParams(this.data.city));
+    // 业主 2026-12-09:「附近活动」= 所在城市的主题
+    this.getListData('nearbyActivityList', '/api/topic/list', homeCityLists.nearbyParams(this.data.city));
   },
   
   // 计算固定顶栏对齐胶囊 + 滚动区高度
@@ -998,7 +1003,7 @@ Page({
         clubAvatar: item.clubAvatar || item.merchantAvatar || item.cover,
         statusLabel: '',
         betaFlag: item.betaFlag == 1 ? 1 : 0,
-        metaLine: metaParts.join(' · ') || item.addressName || '',
+        metaLine: metaParts.join(' · ') || shortPlace(item.addressName),
       };
     });
     this.setData({
@@ -1009,19 +1014,52 @@ Page({
 
   _initHeroVideo() {
     if (this.data.reducedMotion) return;
-    if (!heroConfig.isTrustedAssetUrl(this.data.heroClip)) return;
+    if (!heroConfig.isTrustedAssetUrl(this.data.heroSlots[0].src)) return;
     if (typeof wx.getNetworkType !== 'function') return;
     wx.getNetworkType({
       success: (res) => {
         if (this._unloaded) return;
-        if (HERO_SLOW_NETWORKS.indexOf(res && res.networkType) < 0) this.setData({ heroVideoOn: true });
+        if (HERO_SLOW_NETWORKS.indexOf(res && res.networkType) < 0) this.setData({ heroVideoOn: true }, () => this.setData({ 'heroSlots[0].zoom': true }));
       },
     });
   },
 
-  // 视频没传上服务器 / 解码失败:整组退回包内海报,不重试、不提示。
+  // 当前这层快播完(剩不到 1 秒)就让下一段在另一层起播并交叉淡入
+  onHeroTime(e) {
+    const slot = this.data.heroSlots[e.currentTarget.dataset.i];
+    const d = e.detail || {};
+    if (slot && slot.top && d.duration > 0 && d.duration - d.currentTime < 1) this._heroNext();
+  },
+  onHeroEnded(e) {
+    const slot = this.data.heroSlots[e.currentTarget.dataset.i];
+    if (slot && slot.top) this._heroNext();
+  },
+
+  // 加载失败跳下一段;整组都失败才退回海报
   onHeroVideoError() {
-    if (this.data.heroVideoOn) this.setData({ heroVideoOn: false });
+    this._heroFails = (this._heroFails || 0) + 1;
+    this._heroXfade = false;
+    if (this._heroFails < HERO_CLIPS.length) this._heroNext();
+    else if (this.data.heroVideoOn) this.setData({ heroVideoOn: false });
+  },
+
+  _heroNext() {
+    if (this._heroXfade || this._unloaded) return;
+    this._heroXfade = true;
+    const cur = this.data.heroSlots[0].top ? 0 : 1;
+    const nxt = 1 - cur;
+    this._heroIdx = ((this._heroIdx || 0) + 1) % HERO_CLIPS.length;
+    const clip = HERO_CLIPS[this._heroIdx];
+    this._heroSeq = (this._heroSeq || 0) + 1;
+    // 先在下面那层建好下一段(海报垫底,起播),下一拍再把它换到上面
+    this.setData({ ['heroSlots[' + nxt + ']']: { id: String(this._heroSeq), src: clip.src, poster: clip.poster, top: false, zoom: false } });
+    clearTimeout(this._heroFadeTimer);
+    this._heroFadeTimer = setTimeout(() => {
+      if (this._unloaded) return;
+      this._heroFails = 0;
+      this.setData({ ['heroSlots[' + nxt + '].top']: true, ['heroSlots[' + nxt + '].zoom']: true, ['heroSlots[' + cur + '].top']: false, heroPoster: clip.poster });
+      this._heroFadeTimer = setTimeout(() => { this._heroXfade = false; }, 1200);
+    }, 150);
   },
 
   // 主滚动区
@@ -1118,13 +1156,16 @@ Page({
   nextSplash() {
     if (!this.data.splashOn) return;
     const next = this.data.splashIdx + 1;
-    if (next >= this.data.clips.length) { this.endSplash(); return; }
+    if (next >= this.data.ads.length) { this.endSplash(); return; }
     this.setData({ splashIdx: next });
   },
   endSplash() {
     if (this._splashTimer) { clearTimeout(this._splashTimer); this._splashTimer = null; }
     if (!this.data.splashOn) return;
-    this.setData({ splashOn: false, splashVideo: false }, () => this._startHomeCanvases());
+    this.setData({ splashOn: false, splashVideo: false }, () => {
+      this._startHomeCanvases();
+      if (XMAS_ON) this._maybeXmasPop();
+    });
     this._maybeXmasPop();
   },
   onSplashVideoError() { this.endSplash(); },
@@ -1263,7 +1304,7 @@ Page({
           cyToast.success('分享成功');
         },
         fail: function (res) {
-          // 原文案「分享取消」把失败说成用户主动取消 —— 这是 fail 分支,不是 cancel。
+          // 原文案「分享取消」把失败说成用户主动取消 —— 这是 fail 分支
           cyToast('没能分享出去，请重试');
         }
       };
@@ -1295,7 +1336,7 @@ Page({
   getUserData: function () {
     const that = this;
     const memberId = normalizeMemberId(app.getUserID());
-    // L10-021:人在活动分栏时换了账号，重拉这一栏。人在主题分栏时不请求底部活动信息流。
+    // L10-021:人在活动分栏时换了账号，重拉这一栏
     if (homeAccountChanged(that, memberId) && String(that.data.activeTab) === '1' && !that._loadingPageData) {
       that._bottomActivityPageNo = 1;
       that.loadBottomActivityList(1, true);
@@ -1303,7 +1344,7 @@ Page({
     const requestEpoch = capturePrivateRequest(that, memberId);
     if (!that._getUserDataRetryCount) that._getUserDataRetryCount = 0;
     if (!memberId) {
-      // 游客是合法状态；登录管理器自己负责落地/重试，这里不能把“尚无身份”误报成过期。
+      // 游客是合法状态,不能误报成过期。
       that._getUserDataRetryCount = 0;
       return;
     }
@@ -1317,7 +1358,7 @@ Page({
         if (!isCurrentPrivateRequest(that, memberId, requestEpoch)) return;
         if (res && res.code == "200" && res.data && typeof res.data === 'object' && !Array.isArray(res.data)) {
           that._getUserDataRetryCount = 0;  // 成功后重置,避免下次调用从陈旧计数开始
-          // 兜底：覆盖跨设备升级商户的场景(原 onShow 里单独再发一次 /api/user/info,L10-019 合并)
+          // 兜底：覆盖跨设备升级商户的场景(原 onShow 里单独再发一次 /api/user/
           if (res.data.role && wx.getStorageSync('debug_user_view') !== 'user') {
             app.setUserRole(res.data); // 回填含能力快照(role+isClubLeader...)
             // 能力模型:不再因 isClubLeader 自动跳管理台;主理人仍走首页。
@@ -1327,18 +1368,18 @@ Page({
               return;
             }
           }
-          // F-L5C-04/F-W1-14:首页不再主动弹窗索取手机号,只在确需的业务动作里按需请求或由用户在个人资料页绑定。
-          // V-15:头像过 getImgUrl(http 签名链接 / 相对路径真机拒载);若本会话刚改过头像/昵称,不让迟到或缓存的 /api/user/info 倒灌旧值
+          // F-L5C-04/F-W1-14:首页不主动索取手机号。
+          // V-15:头像过 getImgUrl;本会话刚改过头像/昵称时不让旧 /api/user/info 倒灌
           const latestMember = identitySync.latestIdentity('member');
           const effectiveAvatarRaw = (latestMember && latestMember.avatar) || res.data.avatar;
           const userInfo = visibleHomeUser(res.data, avatarSrc(effectiveAvatarRaw, app.getImgUrl && app.getImgUrl.bind(app)));
           if (latestMember && latestMember.nickname) userInfo.nickname = latestMember.nickname;
           that.setData({ userInfo: userInfo });
         } else if (res && res.code == "401") {
-          // L10-023:request-client 已静默重登过一次;页面层最多再重登一次,仍 401 就停在当前(游客)态。
+          // L10-023:页面层最多再重登一次,仍 401 就停在游客态。
           if (that._getUserDataRetryCount < 1) { that._getUserDataRetryCount += 1; that.firstLogin(); }
         } else {
-          // L10-022:不再 setOpenID(null) —— open_id 已无读者,改它会推高会话 revision,把在途的公开请求一并判为「登录状态已变更」。
+          // L10-022:不再 setOpenID(null),免得推高会话 revision 误判登录变更。
           app.tips((res && res.msg) || '用户信息加载失败');
         }
       },
@@ -1350,7 +1391,7 @@ Page({
   
   firstLogin: function (e) {
     // 委托单航班登录管理器(与 app.reLogin/sendRequest 401 共享在途锁),
-    // 由 session-manager 统一解析双层 data 并对「无 data」做空值守卫,页面不再裸取 res.data.data。
+    // 由 session-manager 统一解析双层 data 并对「无 data」做空值
     var that = this;
     invalidatePrivateRequests(that);
     app.reLogin(function (ok) {
@@ -1386,7 +1427,7 @@ Page({
       ['listErr.' + listName]: !!((that.data.listLoaded || {})[listName] && (that.data.listErr || {})[listName]), // H-03b:落地过的区刷新时留着原错误态,等结果再换
     });
 
-    // 失败标记:发起新请求时先清掉旧错误并显示 loading；失败/非 200 再进入 error。
+    // 失败标记:发起新请求时先清掉旧错误并显示 loading
     const markErr = function (why) {
       if (!isCurrent()) return;
       console.error('[index] 列表加载失败');
@@ -1407,7 +1448,7 @@ Page({
           
           // L10-121:日期整形只在 index-format 一处
           indexFormat.shapeListDates(list, true);
-          // L10-122:没传坐标就不展示距离(哪怕回包里带了 distance)。传了坐标也只保留正数实测值,0 不是距离。
+          // L10-122:没传坐标不展示距离;只留正数实测值。
           const measuredDistance = requestIncludedCoordinates(params);
           for (let i = 0; i < list.length; i++) {
             if (list[i]['startDate']) {
@@ -1423,7 +1464,7 @@ Page({
             list = dataProcessor(list);
           }
 
-          // 2026-12-02 业主:所在城市无主题/活动时自动回落全国列表，避免首页「编辑精选」「附近活动」整块消失
+          // 2026-12-02 业主:所在城市无内容时回落全国列表
           if ((listName === 'recommendedTopicList' && !list.length && params && params.city_keyword)
             || (listName === 'nearbyActivityList' && !list.length && params && params.city_keyword)) {
             const fallbackParams = Object.assign({}, params);
@@ -1440,7 +1481,6 @@ Page({
           else dataObj[listName] = list;
           dataObj['listErr.' + listName] = false; enterHomeListMotion(that, 'pm_' + listName); // 2026-10-23:列表到达时依次浮上来(H-02:只在首屏入场一次,下拉刷新不再藏起来重播)
           that.setData(dataObj, function () {
-            // L10-118:编辑精选卡只依赖 recommendedTopicList;行动 Banner 是 data 里的冻结常量,不再重设。
             if (listName === 'recommendedTopicList') that._buildRecoHero();
           });
 
@@ -1449,7 +1489,7 @@ Page({
             that.ensureCountdownTimerRunning();
           }
         } else {
-          // 非 200 也是失败:原码直接落地不管,列表停在 [] → 渲染成空态/「正在加载」
+          // 非 200 也是失败:原码直接落地不管
           markErr(res && res.msg ? res.msg : '列表加载失败，请下拉刷新');
         }
       },
@@ -1477,7 +1517,7 @@ loadBottomTopicList: function(pageNo, isRefresh = false) {
   const that = this;
   
   if (that.data.isBottomLoading && !isRefresh) return;
-  // 只认最后一次。更早的刷新回来会整表换掉已经翻出来的后面页，也会把后一次失败清成成功。
+  // 只认最后一次刷新,更早回来的作废。
   const requestEpoch = (that._bottomTopicEpoch || 0) + 1;
   that._bottomTopicEpoch = requestEpoch;
   const isCurrent = function () { return that._bottomTopicEpoch === requestEpoch; };
@@ -1521,7 +1561,7 @@ loadBottomTopicList: function(pageNo, isRefresh = false) {
             hasMoreBottomTopic: totalPages > pageNo
           });
         } else {
-          // 加载更多只按数组路径回传新增行(P0-4:整表 concat 会把已加载行每次全量跨序列化线重发)
+          // 加载更多只按数组路径回传新增行(P0-4)
           that.setData(Object.assign(
             {
               hasMoreBottomTopic: totalPages > pageNo
@@ -1588,7 +1628,7 @@ loadBottomActivityList: function(pageNo, isRefresh = false) {
             hasMoreBottomActivity: totalPages > pageNo
           });
         } else {
-          // 加载更多只按数组路径回传新增行(P0-4:整表 concat 会把已加载行每次全量跨序列化线重发)
+          // 加载更多只按数组路径回传新增行(P0-4)
           that.setData(Object.assign(
             {
               hasMoreBottomActivity: totalPages > pageNo
@@ -1638,7 +1678,7 @@ loadBottomActivityList: function(pageNo, isRefresh = false) {
     }
   },
 
-  // A-14-2:底部信息流行内重试。按失败页原样重来:第 1 页失败按刷新口径重拉(替换),
+  // A-14-2:底部信息流行内重试。按失败页原样重来
   // 第 N 页失败按翻页口径续拉(追加),不改变既有分页语义。
   retryBottomTopic() {
     const failedPage = this.data.bottomTopicFailedPage || 1;
@@ -1663,7 +1703,7 @@ loadBottomActivityList: function(pageNo, isRefresh = false) {
     const that = this;
     this.setData({ city: this.data.city || homeCity.readLastCity(), cityManual: false, cityPicker: false });
     this._loadCityLists();
-    // Round5 #7:本机记过「暂不定位」→ 自动流程到此为止(沿用上次城市/默认城市),等用户点城市再问
+    // Round5 #7:记过「暂不定位」就到此为止,等用户点城市再问
     if (!scope.userInitiated && homeCity.readLocationDeclined()) {
       endHomeLocationRequest(this, scope);
       if (!this.data.city) applyCityFallback(this);
@@ -1698,7 +1738,7 @@ loadBottomActivityList: function(pageNo, isRefresh = false) {
     if (!isCurrentLocationRequest(this, scope)) return;
     if (this.data.privacyGateShow || (app.getUsageConsent && !app.getUsageConsent().granted())) { endHomeLocationRequest(this, scope); return; } // P-38:隐私闸未关不叠定位弹窗,同意后 onPrivacyGateSettled 会重新发起
     if (scope.gateCoversLocation) { this.recordHomeCityConsent(scope); return; } // P-38:隐私闸已一并同意定位
-    // x-fix6 L2-1:不再用居中弹窗盖住 feed,改成 feed 顶部的非阻塞卡片,文案与隐私规则不变。
+    // x-fix6 L2-1:不再用居中弹窗盖住 feed
     this._locationPromptScope = scope;
     this.setData({ locationPrompt: {
       title: '首页城市定位',
@@ -1815,7 +1855,7 @@ loadBottomActivityList: function(pageNo, isRefresh = false) {
     this.getHomeCityLocation({ userInitiated: true });
   },
 
-  // 第九轮 m1-9:卡上「地点」一点开地图;没有地点照旧进详情(放文件尾:上方 UI 基线按行号锚定)
+  // 第九轮 m1-9:卡上「地点」一点开地图;没有地点照旧进详情(放文件尾
   onAddressTap: function (e) {
     const d = e.currentTarget.dataset;
     if (d.address) openAddress().openFromEvent(e);
