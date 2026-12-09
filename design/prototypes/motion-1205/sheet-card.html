@@ -1,0 +1,605 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>悬浮卡弹层 · motion-1205</title>
+<style>
+/* 城瘾 · 带切换的弹窗(业主 2026-12-05 第二条)原型
+ * 参照:Kavsoft「Resizable scrollable sheets」(悬浮卡 + 卡内横向翻页 + 高度随进度连续变化)
+ *       LucasReedft2i「Paywall sheet that grows into a page」(往上拉长成整页,一根弹簧可逆)
+ * 与小程序组件同一套做法(chengyinhub-xcx/utils/wxs/fit.wxs 分页 pg*、utils/wxs/gesture.wxs 长成整页 grow*):
+ *   · 布局高度只在起手 / 落定各变一次;拖动途中卡片看起来的高度只写成「上沿组」的 transform
+ *   · 分页容器钉一次 min-height(两页较高者),当前页占位、其余页绝对定位
+ *   · 长成整页:起手换成整页布局,同一帧用 clip-path 裁回卡片,之后每帧只写 clip-path / transform / opacity
+ *   · 没有 height / width / margin / border-radius 的过渡,没有 @keyframes
+ * 取值照 style/tokens.wxss(玩家深色档),rpx 按 2:1 折成 px。 */
+:root {
+  --bg-page: #000;
+  --overlay: rgba(0,0,0,.56);
+  --sheet-bg: #2C2C2E;
+  --card: #3A3A3C;
+  --text: #fff;
+  --text-2: rgba(255,255,255,.80);
+  --text-3: rgba(255,255,255,.58);
+  --violet: #7A5CFF;
+  --gold: #F2C46B;
+  --page-x: 16px;
+  --float-inset: 12px;          /* --cy-comp-sheet-float-inset 24rpx */
+  --float-r-top: 24px;          /* --cy-comp-sheet-float-radius-top 48rpx */
+  --float-r-bottom: 42px;       /* --cy-comp-sheet-float-radius-bottom:圆角屏 84rpx 封顶 */
+  --page-r-bottom: 48px;        /* --cy-comp-sheet-page-radius-bottom:屏幕圆角 */
+  --sheet-top: 88px;            /* 胶囊底 +5px */
+  --grow-veil: .4;              /* --cy-comp-sheet-grow-veil */
+}
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+html, body { height: 100%; background: #161618; color: var(--text); font-family: -apple-system, 'PingFang SC', 'Helvetica Neue', sans-serif; -webkit-font-smoothing: antialiased; }
+button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+.stage { min-height: 100%; display: flex; align-items: center; justify-content: center; padding: 24px; }
+.phone { position: relative; width: 390px; height: 844px; border-radius: 55px; overflow: hidden; background: var(--bg-page); box-shadow: 0 0 0 10px #0b0b0c, 0 30px 80px rgba(0,0,0,.5); touch-action: none; user-select: none; -webkit-user-select: none; }
+@media (max-width: 500px) {
+  html, body { background: var(--bg-page); }
+  .stage { padding: 0; }
+  .phone { width: 100vw; height: 100vh; height: 100dvh; border-radius: 0; box-shadow: none; }
+}
+.pressable:active { opacity: .82; }
+
+/* ——— 弹层后面的页面 ——— */
+.page { position: absolute; inset: 0; padding: 100px var(--page-x) 0; }
+.capsule { position: absolute; z-index: 60; top: 51px; right: 10px; width: 87px; height: 32px; border-radius: 16px; background: rgba(255,255,255,.12); display: flex; align-items: center; justify-content: space-around; }
+.capsule i { width: 18px; height: 3px; border-radius: 2px; background: rgba(255,255,255,.7); }
+.status { position: absolute; top: 16px; left: 32px; font-size: 15px; font-weight: 600; }
+.gear { position: absolute; z-index: 60; top: 51px; left: 12px; height: 32px; padding: 0 14px; border-radius: 16px; background: rgba(255,255,255,.12); font-size: 13px; }
+.page__title { font-size: 28px; font-weight: 700; }
+.page__map { margin-top: 18px; height: 260px; border-radius: 22px; position: relative; overflow: hidden; background:
+  radial-gradient(circle at 28% 34%, rgba(122,92,255,.55), transparent 42%),
+  radial-gradient(circle at 74% 62%, rgba(242,196,107,.35), transparent 40%),
+  linear-gradient(160deg, #17171a, #0c0c0e); }
+.launch { margin-top: 18px; display: flex; flex-direction: column; gap: 12px; }
+.launch__btn { height: 58px; border-radius: 999px; background: #1c1c1e; font-size: 16px; font-weight: 600; text-align: left; padding: 0 22px; display: flex; align-items: center; justify-content: space-between; }
+.launch__btn::after { content: ''; width: 8px; height: 8px; border-right: 2px solid var(--text-3); border-top: 2px solid var(--text-3); transform: rotate(45deg); }
+
+/* ——— 弹层(照 components/cy/sheet 悬浮卡) ——— */
+.sh { position: absolute; inset: 0; z-index: 20; display: none; align-items: flex-end; padding: 0 var(--float-inset) var(--float-inset); }
+.sh.is-mounted { display: flex; }
+.sh__mask { position: absolute; inset: 0; background: var(--overlay); opacity: 0; }
+.sh__veil { position: absolute; inset: 0; background: var(--overlay); opacity: 0; pointer-events: none; }
+.sh.is-grown .sh__veil { opacity: var(--grow-veil); }
+.sh__panel { position: relative; width: 100%; max-height: 80%; display: flex; flex-direction: column; overflow: hidden; background: var(--sheet-bg); padding: 0 var(--page-x) 20px;
+  border-radius: var(--float-r-top) var(--float-r-top) var(--float-r-bottom) var(--float-r-bottom); }
+.sh__shell { display: none; position: absolute; left: 0; right: 0; top: 0; height: 100%; z-index: -1; background: var(--sheet-bg); border-radius: var(--float-r-top) var(--float-r-top) 0 0; pointer-events: none; }
+.sh.is-fitting .sh__shell { display: block; }
+.sh.is-fitting .sh__panel { z-index: 0; background: transparent; }
+.sh.is-fitting .sh__footer, .sh.is-page .sh__footer { position: relative; z-index: 1; }
+.sh.is-fitting .sh__footer::before, .sh.is-page .sh__footer::before { content: ''; position: absolute; z-index: -1; top: 0; left: calc(-1 * var(--page-x)); right: calc(-1 * var(--page-x)); bottom: -20px; background: var(--sheet-bg); }
+.sh__grip { flex: none; padding: 8px 0 4px; cursor: grab; }
+.sh__handle { width: 36px; height: 5px; border-radius: 3px; background: #8E8E93; margin: 0 auto; }
+.sh__head { flex: none; display: flex; align-items: center; justify-content: space-between; min-height: 44px; cursor: grab; }
+.sh__title { font-size: 19px; font-weight: 700; }
+.sh__icon-btn { width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; color: var(--text-3); font-size: 20px; border-radius: 22px; }
+.sh__icon-btn[hidden] { display: flex; visibility: hidden; }
+.sh__body { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; margin: 0 calc(-1 * var(--page-x)); padding: 4px var(--page-x); scrollbar-width: none; }
+.sh__body::-webkit-scrollbar { display: none; }
+.sh__footer { flex: none; padding-top: 12px; }
+.cta { width: 100%; height: 50px; border-radius: 999px; background: #fff; color: #000; font-size: 16px; font-weight: 700; }
+/* 分页:页面在卡片边缘被裁;当前页占位,其余页叠在上面、不可见、不占高 */
+.sh__pager { position: relative; overflow: hidden; margin: 0 calc(-1 * var(--page-x)); }
+.sh__page { position: absolute; top: 0; left: 0; width: 100%; padding: 0 var(--page-x); visibility: hidden; }
+.sh__page.is-on { position: relative; visibility: visible; }
+/* 长成整页(is-grown 落定 / is-page 拖拽途中同一组规则) */
+.sh.is-grown, .sh.is-page { padding: 0; }
+.sh.is-grown .sh__panel, .sh.is-page .sh__panel { height: min(80%, calc(100% - var(--sheet-top))); max-height: min(80%, calc(100% - var(--sheet-top))); padding-left: calc(var(--page-x) + var(--float-inset)); padding-right: calc(var(--page-x) + var(--float-inset));
+  border-radius: var(--float-r-top) var(--float-r-top) var(--page-r-bottom) var(--page-r-bottom); }
+
+/* ——— 内容 ——— */
+.ob { padding: 8px 4px 6px; }
+.ob__art { width: 64px; height: 64px; border-radius: 20px; display: flex; align-items: center; justify-content: center; font-size: 30px; margin-bottom: 16px; }
+.ob__t { font-size: 24px; font-weight: 700; line-height: 1.25; }
+.ob__s { margin-top: 8px; font-size: 15px; line-height: 1.5; color: var(--text-2); }
+.ob__list { margin-top: 14px; display: flex; flex-direction: column; gap: 10px; }
+.ob__row { display: flex; gap: 12px; align-items: flex-start; font-size: 15px; line-height: 1.45; color: var(--text-2); }
+.ob__dot { flex: none; width: 28px; height: 28px; border-radius: 9px; background: var(--card); display: flex; align-items: center; justify-content: center; font-size: 14px; }
+.dots { display: flex; gap: 6px; justify-content: center; padding: 10px 0 2px; }
+.dots i { width: 6px; height: 6px; border-radius: 3px; background: rgba(255,255,255,.28); }
+.dots i.is-on { background: #fff; }
+.pills { display: flex; gap: 8px; padding: 2px 0 12px; }
+.pill { height: 34px; padding: 0 16px; border-radius: 999px; background: var(--card); font-size: 14px; color: var(--text-2); }
+.pill.is-on { background: #fff; color: #000; font-weight: 600; }
+.load { display: flex; align-items: baseline; justify-content: space-between; font-size: 13px; color: var(--text-3); padding-bottom: 10px; }
+.load b { font-size: 18px; color: var(--text); }
+.grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding-bottom: 4px; }
+.tile { aspect-ratio: 1; border-radius: 18px; background: var(--card); display: flex; flex-direction: column; justify-content: flex-end; padding: 12px; font-size: 14px; }
+.tile span { font-size: 28px; margin-bottom: auto; }
+.tile--empty { background: rgba(255,255,255,.06); }
+.row { display: flex; align-items: center; gap: 12px; padding: 12px; border-radius: 16px; background: var(--card); font-size: 15px; }
+.row + .row { margin-top: 8px; }
+.row small { display: block; color: var(--text-3); font-size: 12px; margin-top: 2px; }
+.row__btn { margin-left: auto; height: 32px; padding: 0 14px; border-radius: 999px; background: #fff; color: #000; font-size: 13px; font-weight: 600; }
+.clue { padding: 14px; border-radius: 16px; background: var(--card); font-size: 15px; line-height: 1.55; color: var(--text-2); }
+.pass__art { height: 120px; border-radius: 20px; margin: 4px 0 14px; background: linear-gradient(135deg, #7A5CFF, #2a1d6e 60%, #F2C46B); }
+.perk { display: flex; gap: 10px; align-items: center; font-size: 15px; color: var(--text-2); padding: 7px 0; }
+.perk::before { content: ''; width: 18px; height: 18px; border-radius: 9px; background: var(--gold); flex: none; }
+/* 卡片态只露前几条(正文在里面滚),长成整页后正文撑满 —— 这条上限随布局一起在起手 / 落定时切换,不做过渡 */
+#pass:not(.is-grown):not(.is-page) .sh__body { max-height: 300px; }
+
+/* ——— 调参抽屉 ——— */
+.drawer { position: absolute; z-index: 70; top: 90px; left: 12px; width: 260px; padding: 14px; border-radius: 18px; background: #232326; box-shadow: 0 16px 40px rgba(0,0,0,.5); opacity: 0; transform: translate3d(0,-8px,0); pointer-events: none; transition: opacity .14s ease-out, transform .22s ease-out; }
+.drawer.is-open { opacity: 1; transform: none; pointer-events: auto; }
+.drawer__row { display: flex; align-items: center; justify-content: space-between; font-size: 13px; min-height: 38px; gap: 8px; }
+.seg { display: flex; background: #39393c; border-radius: 999px; padding: 2px; }
+.seg button { height: 28px; padding: 0 10px; border-radius: 999px; font-size: 12px; color: var(--text-2); }
+.seg button.is-on { background: #fff; color: #000; }
+.switch { position: relative; width: 46px; height: 28px; border-radius: 14px; background: #48484a; }
+.switch::after { content: ''; position: absolute; top: 2px; left: 2px; width: 24px; height: 24px; border-radius: 12px; background: #fff; transition: transform .2s ease-out; }
+.switch[aria-checked="true"] { background: #34C759; }
+.switch[aria-checked="true"]::after { transform: translateX(18px); }
+.drawer__read { margin-top: 6px; font-size: 12px; color: var(--text-3); font-variant-numeric: tabular-nums; line-height: 1.6; }
+body.is-reduced .drawer, body.is-reduced .switch::after { transition: none; }
+@media (prefers-reduced-motion: reduce) { .drawer, .switch::after { transition: none; } }
+</style>
+</head>
+<body>
+<div class="stage">
+  <div class="phone" id="phone">
+    <div class="page">
+      <div class="status">9:41</div>
+      <div class="page__title">今晚去哪</div>
+      <div class="page__map"></div>
+      <div class="launch">
+        <button class="launch__btn pressable" data-open="ob">新手引导(三页翻页)</button>
+        <button class="launch__btn pressable" data-open="bag">背包(物品 / 线索 / 任务)</button>
+        <button class="launch__btn pressable" data-open="pass">通行证(往上拉长成整页)</button>
+      </div>
+    </div>
+    <button class="gear pressable" id="gear" aria-label="调参">调参</button>
+    <div class="capsule" aria-hidden="true"><i></i><i></i></div>
+
+    <!-- ① 三页引导卡(Kavsoft):翻页跟手,高度随进度,按钮钉在卡底 -->
+    <div class="sh" id="ob" role="dialog" aria-label="新手引导">
+      <div class="sh__mask" data-close></div>
+      <div class="sh__panel">
+        <div class="sh__shell"></div>
+        <div class="sh__grip" data-drag><div class="sh__handle"></div></div>
+        <div class="sh__head" data-drag><button class="sh__icon-btn pressable" data-back aria-label="上一页" hidden>‹</button><button class="sh__icon-btn pressable" data-close aria-label="关闭">✕</button></div>
+        <div class="sh__body">
+          <div class="sh__pager">
+            <div class="sh__page is-on"><div class="ob"><div class="ob__art" style="background:#3b2f7a">🗺</div><div class="ob__t">把城市当成游戏</div><div class="ob__s">跟着路线走,解谜、打卡、收集。</div></div></div>
+            <div class="sh__page"><div class="ob"><div class="ob__art" style="background:#22443a">📍</div><div class="ob__t">允许使用你的位置</div><div class="ob__s">只在你打开城瘾时读取位置,用来判断你是否到了任务点。离开小程序后不会继续读取,随时可以在设置里关掉。</div></div></div>
+            <div class="sh__page"><div class="ob"><div class="ob__art" style="background:#4a3a1c">✨</div><div class="ob__t">开始第一条路线</div>
+              <div class="ob__list"><div class="ob__row"><span class="ob__dot">1</span>挑一条离你最近的主题路线</div><div class="ob__row"><span class="ob__dot">2</span>到点后打开谜题,答对拿到线索</div><div class="ob__row"><span class="ob__dot">3</span>集齐线索,解锁结局和奖励</div><div class="ob__row"><span class="ob__dot">4</span>和朋友组队,一起刷新榜单</div></div></div></div>
+          </div>
+          <div class="dots" aria-hidden="true"><i class="is-on"></i><i></i><i></i></div>
+        </div>
+        <div class="sh__footer"><button class="cta pressable" data-next>继续</button></div>
+      </div>
+    </div>
+
+    <!-- ② 背包(物品 / 线索 / 任务):点页签或左右滑,同一个切换 -->
+    <div class="sh" id="bag" role="dialog" aria-label="背包">
+      <div class="sh__mask" data-close></div>
+      <div class="sh__panel">
+        <div class="sh__shell"></div>
+        <div class="sh__grip" data-drag><div class="sh__handle"></div></div>
+        <div class="sh__head" data-drag><div class="sh__title">背包</div><button class="sh__icon-btn pressable" data-close aria-label="关闭背包">✕</button></div>
+        <div class="sh__body">
+          <div class="load"><span>背包装载</span><span><b>3</b> / 6 格</span></div>
+          <div class="pills" role="tablist"><button class="pill is-on pressable" data-tab="0" role="tab">物品</button><button class="pill pressable" data-tab="1" role="tab">线索</button><button class="pill pressable" data-tab="2" role="tab">任务</button></div>
+          <div class="sh__pager">
+            <div class="sh__page is-on"><div class="grid"><div class="tile"><span>🔑</span>铜钥匙 ×1</div><div class="tile"><span>🧭</span>旧罗盘 ×1</div><div class="tile"><span>📜</span>残页 ×2</div><div class="tile tile--empty"></div></div></div>
+            <div class="sh__page"><div class="clue">钟楼第三层的窗户朝西。日落时分,影子会指向一块刻着鱼的石砖。</div></div>
+            <div class="sh__page"><div class="row">🗝<div>打开钟楼铁门<small>消耗 铜钥匙 ×1</small></div><button class="row__btn pressable">去完成</button></div><div class="row">🧩<div>拼出残页<small>还差 1 张</small></div><button class="row__btn pressable">查看</button></div><div class="row">🌅<div>日落前到达石桥<small>剩余 42 分钟</small></div><button class="row__btn pressable">导航</button></div><div class="row">🐟<div>找到刻鱼的石砖<small>需要线索 1 条</small></div><button class="row__btn pressable">查看</button></div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ③ 通行证:以内容高升起,往上拉长成整页,往下拉还原 -->
+    <div class="sh" id="pass" role="dialog" aria-label="城瘾通行证" data-grow>
+      <div class="sh__mask" data-close></div>
+      <div class="sh__veil"></div>
+      <div class="sh__panel">
+        <div class="sh__shell"></div>
+        <div class="sh__grip" data-drag><div class="sh__handle"></div></div>
+        <div class="sh__head" data-drag><div class="sh__title">城瘾通行证</div><button class="sh__icon-btn pressable" data-close aria-label="关闭">✕</button></div>
+        <div class="sh__body">
+          <div class="pass__art"></div>
+          <div class="perk">所有主题路线不限次</div><div class="perk">组队人数上限提到 8 人</div><div class="perk">结局卡高清保存</div>
+          <div class="perk">每月一张限定徽章</div><div class="perk">新路线提前 3 天体验</div><div class="perk">线下活动优先报名</div><div class="perk">商家联名折扣</div><div class="perk">专属客服通道</div>
+        </div>
+        <div class="sh__footer"><button class="cta pressable" data-expand>查看全部权益</button></div>
+      </div>
+    </div>
+
+    <div class="drawer" id="drawer" role="dialog" aria-label="调参">
+      <div class="drawer__row"><span>减少动态效果</span><button class="switch" id="rm" role="switch" aria-checked="false" aria-label="减少动态效果"></button></div>
+      <div class="drawer__row"><span>翻页弹簧</span><div class="seg" id="spring"><button class="is-on" data-k="400" data-c="30">standard</button><button data-k="260" data-c="26">soft</button></div></div>
+      <div class="drawer__read" id="read">—</div>
+    </div>
+  </div>
+</div>
+<script>
+'use strict';
+/* ——— 物理:与 utils/wxs/fit.wxs 同一套(半隐式欧拉、固定子步) ——— */
+var SUB_DT = 0.004, MAX_DT = 0.034, EPS = 0.5, V_EPS = 6;
+function springStep(x, v, to, dt, k, c) {
+  var n = Math.max(1, Math.ceil(dt / SUB_DT)), h = dt / n;
+  for (var i = 0; i < n; i++) { var a = -k * (x - to) - c * v; v += a * h; x += v * h; }
+  return { x: x, v: v };
+}
+function settled(x, v, to) { return Math.abs(x - to) < EPS && Math.abs(v) < V_EPS; }
+function px(n) { return Math.round(n * 10) / 10; }
+function clamp01(n) { return n < 0 ? 0 : (n > 1 ? 1 : n); }
+
+var S = { rm: false, pk: 400, pc: 30, haptics: 0, last: '' };
+var SOFT_K = 260, SOFT_C = 26;                 // 升起 / 长成整页:soft 档
+var PG_SLOP = 6, PG_FLING = 0.5, PG_RATIO = 0.5, PG_RUBBER = 0.25, FADE_MS = 150;
+var phone = document.getElementById('phone');
+
+function pageHeight(H0, HB, p) { return H0 + (HB - H0) * p; }                       // = fit.wxs pageHeight
+function pageRelease(x, vx, W, hasNb) {                                              // = fit.wxs pageRelease
+  if (!hasNb || x === 0) return false;
+  if (vx > PG_FLING || vx < -PG_FLING) return (vx < 0) === (x < 0);
+  return W > 0 && Math.abs(x) > W * PG_RATIO;
+}
+function haptic(why) { S.haptics += 1; S.last = why; if (!S.rm && navigator.vibrate) { try { navigator.vibrate(8); } catch (e) {} } read(); }
+
+/* ——— 一个弹层 ——— */
+function Sheet(el, opts) {
+  this.el = el; this.opts = opts || {};
+  this.panel = el.querySelector('.sh__panel');
+  this.mask = el.querySelector('.sh__mask');
+  this.veil = el.querySelector('.sh__veil');
+  this.body = el.querySelector('.sh__body');
+  this.footer = el.querySelector('.sh__footer');
+  this.pager = el.querySelector('.sh__pager');
+  this.pages = this.pager ? [].slice.call(this.pager.querySelectorAll('.sh__page')) : [];
+  this.rise = [el.querySelector('.sh__shell'), el.querySelector('.sh__grip'), el.querySelector('.sh__head'), this.body];
+  this.cur = 0;
+  this.pg = { on: false, run: false, x: 0, v: 0, to: 0, nb: -1, sg: 0, W: 0, H0: 0, HB: 0, box: 0, tok: 0, link: false, queue: -1, d: null };
+  this.sp = { y: 0, v: 0, to: 0, run: false, tok: 0, hid: 0, out: false };
+  this.gw = { y: 0, v: 0, to: 0, at: 0, run: false, tok: 0, G: 0, is: 0, ib: 0, rt: 24, rb0: 42, rb1: 48, busy: false };
+  this.grow = el.hasAttribute('data-grow');
+  this.bind();
+}
+var P = Sheet.prototype;
+P.rect = function (node) { var r = node.getBoundingClientRect(), f = phone.getBoundingClientRect(); return { top: r.top - f.top, left: r.left - f.left, width: r.width, height: r.height, bottom: r.bottom - f.top }; };
+
+/* 升起:soft 弹簧从屏外拉到 0,遮罩透明度跟位置;减动效 150ms 淡入 */
+P.open = function () {
+  var self = this;
+  this.cur = 0; this.syncPages(); this.onChange && this.onChange(0);
+  this.el.classList.add('is-mounted'); this.el.classList.remove('is-grown'); this.gw.at = 0;
+  if (S.rm) {
+    this.panel.style.transform = ''; this.panel.style.opacity = '0'; this.mask.style.opacity = '0';
+    requestAnimationFrame(function () { requestAnimationFrame(function () {
+      self.panel.style.transition = self.mask.style.transition = 'opacity ' + FADE_MS + 'ms linear';
+      self.panel.style.opacity = self.mask.style.opacity = '1';
+    }); });
+    return;
+  }
+  this.panel.style.transition = this.mask.style.transition = 'none'; this.panel.style.opacity = '';
+  var r = this.rect(this.panel);
+  this.sp.hid = phone.clientHeight - r.top + 8;
+  this.sp.y = this.sp.hid; this.sp.out = false;
+  this.paintSp(this.sp.y);
+  this.spGo(0, 0, SOFT_C);
+};
+P.paintSp = function (y) {
+  this.sp.y = y;
+  this.panel.style.transform = 'translate3d(0,' + px(y) + 'px,0)';
+  this.mask.style.opacity = String(clamp01(1 - y / this.sp.hid));
+};
+P.spGo = function (to, v, c) {
+  var sp = this.sp, self = this, tok = ++sp.tok, t0 = performance.now();
+  sp.to = to; sp.v = v; sp.run = true;
+  (function frame() {
+    if (sp.tok !== tok) return;
+    var t = performance.now(), dt = Math.min(MAX_DT, Math.max(0.001, (t - t0) / 1000)); t0 = t;
+    var s = springStep(sp.y, sp.v, sp.to, dt, SOFT_K, c); sp.v = s.v;
+    if (settled(s.x, s.v, sp.to)) { sp.run = false; self.paintSp(sp.to); if (sp.out) self.unmount(); else if (sp.to === 0) self.panel.style.transform = ''; return; }
+    self.paintSp(s.x); requestAnimationFrame(frame);
+  })();
+};
+P.close = function () {
+  if (S.rm) { this.unmount(); return; }
+  if (!this.sp.hid) this.sp.hid = phone.clientHeight;
+  this.sp.out = true; this.spGo(this.sp.hid, Math.max(0, this.sp.v), 2 * Math.sqrt(SOFT_K));   // 退场临界阻尼,不过冲
+};
+P.unmount = function () {
+  this.el.classList.remove('is-mounted', 'is-fitting', 'is-page', 'is-grown');
+  this.panel.style.cssText = ''; this.mask.style.cssText = ''; if (this.veil) this.veil.style.cssText = '';
+  this.rise.forEach(function (n) { if (n) n.style.transform = ''; }); if (this.footer) this.footer.style.transform = '';
+  this.pgClear(); this.gw.busy = false;
+};
+
+/* ——— 分页(= fit.wxs pg*) ——— */
+P.syncPages = function () { var cur = this.cur; this.pages.forEach(function (p, i) { p.classList.toggle('is-on', i === cur); p.setAttribute('aria-hidden', i === cur ? 'false' : 'true'); }); };
+P.riseAll = function (y) { var t = y === null ? '' : 'translate3d(0,' + px(y) + 'px,0)'; this.rise.forEach(function (n) { if (n) n.style.transform = t; }); };
+P.pgSetup = function (nb) {
+  var pg = this.pg, a = this.pages[this.cur], b = this.pages[nb];
+  pg.nb = nb; pg.sg = nb > this.cur ? 1 : -1; pg.W = this.pager.getBoundingClientRect().width;
+  b.style.visibility = 'visible'; b.style.transform = 'translate3d(' + px(pg.sg * pg.W) + 'px,0,0)'; b.style.opacity = ''; b.style.transition = 'none';
+  pg.link = !this.el.classList.contains('is-grown');
+  if (!pg.link) return;
+  var hA = a.getBoundingClientRect().height, hB = b.getBoundingClientRect().height;
+  pg.H0 = this.panel.getBoundingClientRect().height;
+  this.pager.style.minHeight = Math.max(hA, hB) + 'px';                       // 钉一次
+  pg.box = this.panel.getBoundingClientRect().height;
+  var HB = pg.H0 + (hB - hA); pg.HB = HB > pg.box ? pg.box : HB;
+  this.el.classList.add('is-fitting');
+};
+P.pgDrop = function () {
+  var pg = this.pg; if (pg.nb < 0) return;
+  var b = this.pages[pg.nb]; b.style.visibility = b.style.transform = b.style.transition = '';
+  this.pager.style.minHeight = ''; this.riseAll(null); this.el.classList.remove('is-fitting');
+  pg.nb = -1; pg.link = false;
+};
+P.pgPaint = function (x) {
+  var pg = this.pg; pg.x = x;
+  var a = this.pages[this.cur]; a.style.transform = 'translate3d(' + px(x) + 'px,0,0)'; a.style.transition = 'none';
+  if (pg.nb < 0) return;
+  this.pages[pg.nb].style.transform = 'translate3d(' + px(x + pg.sg * pg.W) + 'px,0,0)';
+  var p = pg.W > 0 ? -x * pg.sg / pg.W : 0;
+  if (pg.link) { var rise = pg.box - pageHeight(pg.H0, pg.HB, p); this.riseAll(rise > 0 ? rise : 0); }
+  this.onProgress && this.onProgress(this.cur, pg.nb, clamp01(p));
+  read(this, p);
+};
+P.pgClear = function () {
+  this.pages.forEach(function (p) { p.style.transform = p.style.visibility = p.style.opacity = p.style.transition = ''; });
+  if (this.pager) this.pager.style.minHeight = '';
+  this.riseAll(null); this.el.classList.remove('is-fitting');
+  this.pg.nb = -1; this.pg.x = 0; this.pg.v = 0; this.pg.link = false;
+};
+P.pgGo = function (to, v) {
+  var pg = this.pg, self = this, tok = ++pg.tok, t0 = performance.now();
+  pg.to = to; pg.v = v; pg.run = true;
+  (function frame() {
+    if (pg.tok !== tok) return;
+    var t = performance.now(), dt = Math.min(MAX_DT, Math.max(0.001, (t - t0) / 1000)); t0 = t;
+    var s = springStep(pg.x, pg.v, pg.to, dt, S.pk, S.pc); pg.v = s.v;
+    if (settled(s.x, s.v, pg.to)) { pg.run = false; self.pgPaint(pg.to); self.pgDone(); return; }
+    self.pgPaint(s.x); requestAnimationFrame(frame);
+  })();
+};
+/* 落定:到了目标页 ⇒ 换占位页并在同一帧撤掉钉子与位移(小程序里这一步是逻辑层 setData _pageOn + pgon) */
+P.pgDone = function () {
+  var pg = this.pg;
+  if (pg.to === 0 || pg.nb < 0) { this.pgClear(); this.pgNext(); return; }
+  this.settle(pg.nb);
+};
+P.settle = function (index) {
+  var from = this.cur;
+  this.pgClear(); this.cur = index; this.syncPages();
+  if (S.rm) {
+    var el = this.pages[index]; el.style.opacity = '0'; el.style.transition = 'none';
+    requestAnimationFrame(function () { requestAnimationFrame(function () { el.style.transition = 'opacity ' + FADE_MS + 'ms linear'; el.style.opacity = '1'; }); });
+  }
+  if (from !== index) { haptic('换页'); this.onChange && this.onChange(index); }
+  this.pgNext();
+};
+P.pgNext = function () { var q = this.pg.queue; this.pg.queue = -1; if (q >= 0 && q !== this.cur) this.goTo(q); };
+/* 页签 / 按钮:同一根弹簧 */
+P.goTo = function (to) {
+  var pg = this.pg;
+  if (to < 0 || to >= this.pages.length) return;
+  if (pg.on) { pg.queue = to; return; }
+  if (pg.run) {
+    if (to === pg.nb) { this.pgGo(-pg.sg * pg.W, pg.v); return; }
+    if (to === this.cur) { pg.queue = -1; this.pgGo(0, pg.v); return; }
+    pg.queue = to; return;
+  }
+  if (to === this.cur) return;
+  if (S.rm) { this.settle(to); return; }
+  this.onProgress && this.onProgress(this.cur, to, 0);
+  this.pgSetup(to); pg.x = 0; this.pgGo(-pg.sg * pg.W, 0);
+};
+P.pgStart = function (e) {
+  var pg = this.pg; pg.d = null;
+  if (this.pages.length < 2) return;
+  var base = 0, caught = false;
+  if (pg.run) { pg.run = false; pg.tok++; caught = true; base = pg.x; }
+  pg.d = { x0: e.clientX, y0: e.clientY, x: e.clientX, t: e.timeStamp, px: null, pt: null, base: base, lock: caught ? 1 : 0 };
+  if (caught) pg.on = true;
+};
+P.pgMove = function (e) {
+  var pg = this.pg, d = pg.d; if (!d) return false;
+  d.px = d.x; d.pt = d.t; d.x = e.clientX; d.t = e.timeStamp;
+  var dx = d.x - d.x0, dy = e.clientY - d.y0;
+  if (!d.lock) {
+    if (Math.abs(dx) < PG_SLOP && Math.abs(dy) < PG_SLOP) return false;
+    if (Math.abs(dy) >= Math.abs(dx)) { pg.d = null; return false; }
+    d.lock = 1; d.x0 = d.x; dx = 0; pg.on = true;
+  }
+  if (S.rm) return true;
+  var raw = d.base + dx;
+  var keep = pg.nb >= 0 && raw * -pg.sg > 0;
+  var want = raw < 0 ? this.cur + 1 : this.cur - 1;
+  if (want >= this.pages.length) want = -1;
+  if (raw !== 0 && !keep && want !== pg.nb) { this.pgDrop(); if (want >= 0) this.pgSetup(want); }
+  if (!(pg.W > 0)) pg.W = this.pager.getBoundingClientRect().width;
+  var x = pg.nb >= 0 ? raw : raw * PG_RUBBER;
+  x = Math.max(-pg.W, Math.min(pg.W, x));
+  this.pgPaint(x);
+  return true;
+};
+P.pgEnd = function () {
+  var pg = this.pg, d = pg.d; pg.d = null;
+  if (!d || !d.lock) { pg.on = false; return; }
+  pg.on = false;
+  var vx = 0; if (d.px !== null) vx = (d.x - d.px) / Math.max(1, d.t - d.pt);
+  if (S.rm) {
+    var dx = d.x - d.x0, to = dx < 0 ? this.cur + 1 : this.cur - 1;
+    if (to >= 0 && to < this.pages.length && (Math.abs(dx) > this.pager.getBoundingClientRect().width * 0.3 || Math.abs(vx) > PG_FLING)) this.settle(to);
+    return;
+  }
+  this.pgGo(pageRelease(pg.x, vx, pg.W, pg.nb >= 0) ? -pg.sg * pg.W : 0, vx * 1000);
+};
+
+/* ——— 下拉关闭 / 往上拉长成整页(= gesture.wxs sheet* / grow*) ——— */
+P.dragStart = function (e) {
+  var gw = this.gw, caught = false;
+  if (this.sp.run && !this.sp.out) { this.sp.run = false; this.sp.tok++; }
+  if (gw.run) { gw.run = false; gw.tok++; caught = true; }
+  this.dd = { y0: e.clientY, y: e.clientY, t: e.timeStamp, py: null, pt: null, on: caught, gmode: caught, g0: caught ? gw.y / gw.G : 0, base: this.sp.y || 0 };
+};
+P.dragMove = function (e) {
+  var d = this.dd; if (!d) return;
+  d.py = d.y; d.pt = d.t; d.y = e.clientY; d.t = e.timeStamp;
+  var dy = d.y - d.y0;
+  if (!d.on) { if (Math.abs(dy) < 4) return; d.on = true; }
+  var grown = this.el.classList.contains('is-grown');
+  if (this.grow && (d.gmode || grown || d.base + dy < 0)) { this.growMove(d); return; }
+  if (!this.sp.hid) this.sp.hid = phone.clientHeight - this.rect(this.panel).top + 8;
+  var y = d.base + dy; if (y < 0) y = S.rm ? 0 : y * 0.25;                       // 往上 25% 阻尼
+  this.panel.style.transition = this.mask.style.transition = 'none';
+  this.paintSp(y);
+};
+P.dragEnd = function () {
+  var d = this.dd; this.dd = null; if (!d) return;
+  if (d.gmode) { this.growEnd(d); return; }
+  if (!d.on) return;
+  var v = d.py === null ? 0 : (d.y - d.py) / Math.max(1, d.t - d.pt);
+  var h = this.panel.getBoundingClientRect().height;
+  if (v > 0.5 || this.sp.y > h * 0.3) { haptic('下拉关闭'); this.sp.v = v * 1000; this.close(); return; }
+  if (S.rm) { this.paintSp(0); this.panel.style.transform = ''; return; }
+  haptic('弹回'); this.spGo(0, v * 1000, SOFT_C);
+};
+P.growPrep = function () {
+  var gw = this.gw;
+  if (gw.at === 0) {
+    var r = this.rect(this.panel), cs = getComputedStyle(this.panel);
+    gw.G = r.top - Math.max(parseFloat(getComputedStyle(phone).getPropertyValue('--sheet-top')), phone.clientHeight * 0.2);   // full 档 80%
+    gw.is = r.left; gw.ib = phone.clientHeight - r.bottom;
+    gw.rt = parseFloat(cs.borderTopLeftRadius); gw.rb0 = parseFloat(cs.borderBottomLeftRadius);
+    gw.rb1 = parseFloat(getComputedStyle(phone).getPropertyValue('--page-r-bottom'));
+    gw.y = 0;
+  } else gw.y = gw.G;
+  if (!(gw.G > 1)) return false;
+  gw.busy = true;
+  this.el.classList.add('is-page');                     // 起手换整页布局(一次)
+  this.growPaint(gw.y);                                 // 同一帧裁回卡片
+  return true;
+};
+P.growPaint = function (y) {
+  var gw = this.gw; gw.y = y;
+  var g = gw.G > 0 ? clamp01(y / gw.G) : 0, k = 1 - g, rb = gw.rb0 + (gw.rb1 - gw.rb0) * g;
+  var clip = 'inset(' + px(k * gw.G) + 'px ' + px(k * gw.is) + 'px ' + px(k * gw.ib) + 'px ' + px(k * gw.is) + 'px round ' + gw.rt + 'px ' + gw.rt + 'px ' + px(rb) + 'px ' + px(rb) + 'px)';
+  this.panel.style.clipPath = clip; this.panel.style.webkitClipPath = clip; this.panel.style.transform = '';
+  this.riseAll(k * gw.G);
+  this.footer.style.transform = 'translate3d(0,' + px(-k * gw.ib) + 'px,0)';
+  this.veil.style.opacity = String(Math.round(g * 0.4 * 1000) / 1000);
+  read(this, g, '长成整页');
+};
+P.growClear = function () {
+  this.panel.style.clipPath = this.panel.style.webkitClipPath = '';
+  this.riseAll(null); this.footer.style.transform = ''; this.veil.style.opacity = '';
+  this.el.classList.remove('is-page'); this.gw.busy = false; this.gw.run = false;
+};
+P.growMove = function (d) {
+  if (!d.gmode) { d.gmode = true; if (S.rm) return; if (!this.growPrep()) { d.gmode = false; return; } d.g0 = this.gw.at; d.y0 = d.y; }
+  if (S.rm) return;
+  var g = d.g0 - (d.y - d.y0) / this.gw.G;
+  if (g > 1) g = 1 + (g - 1) * 0.05; if (g < 0) g = 0;
+  this.growPaint(g * this.gw.G);
+};
+P.growEnd = function (d) {
+  var v = d.py === null ? 0 : (d.y - d.py) / Math.max(1, d.t - d.pt), gw = this.gw;
+  if (S.rm) { var dy = d.y - d.y0, to = dy < -40 || v < -0.5 ? 1 : (dy > 40 || v > 0.5 ? 0 : gw.at); if (to !== gw.at) this.growSettle(to); return; }
+  if (!gw.busy) return;
+  var g = gw.y / gw.G, target = v < -0.5 ? 1 : (v > 0.5 ? 0 : (g > 0.5 ? 1 : 0));
+  this.growGo(target, d.on ? -v * 1000 : gw.v);
+};
+P.growGo = function (to, v) {
+  var gw = this.gw, self = this, tok = ++gw.tok, t0 = performance.now();
+  gw.to = to; gw.v = v; gw.run = true;
+  (function frame() {
+    if (gw.tok !== tok) return;
+    var t = performance.now(), dt = Math.min(MAX_DT, Math.max(0.001, (t - t0) / 1000)); t0 = t;
+    var target = gw.to * gw.G, s = springStep(gw.y, gw.v, target, dt, SOFT_K, SOFT_C); gw.v = s.v;
+    if (settled(s.x, s.v, target)) { gw.run = false; self.growPaint(target); if (gw.to === gw.at) self.growClear(); else self.growSettle(gw.to); return; }
+    self.growPaint(s.x); requestAnimationFrame(frame);
+  })();
+};
+/* 落定:挂 / 摘 is-grown 并在同一帧撤掉行内值(小程序里是逻辑层 _onGrowSettled + gwon) */
+P.growSettle = function (to) {
+  this.el.classList.toggle('is-grown', to === 1); this.gw.at = to;
+  this.growClear(); haptic(to ? '长成整页' : '收回卡片');
+  this.onGrow && this.onGrow(to === 1);
+};
+P.expand = function (to) {
+  var gw = this.gw;
+  if (S.rm) { if (to !== gw.at) this.growSettle(to); return; }
+  if (gw.run) { this.growGo(to, gw.v); return; }
+  if (to === gw.at || !this.growPrep()) return;
+  this.growGo(to, 0);
+};
+
+P.bind = function () {
+  var self = this;
+  this.el.querySelectorAll('[data-close]').forEach(function (n) { n.addEventListener('click', function () { self.close(); }); });
+  this.el.querySelectorAll('[data-drag]').forEach(function (n) {
+    n.addEventListener('pointerdown', function (e) { if (e.target.closest('button')) return; n.setPointerCapture(e.pointerId); self.dragStart(e); });
+    n.addEventListener('pointermove', function (e) { self.dragMove(e); });
+    n.addEventListener('pointerup', function () { self.dragEnd(); });
+    n.addEventListener('pointercancel', function () { self.dragEnd(); });
+  });
+  if (this.pager) {
+    var p = this.pager;
+    p.addEventListener('pointerdown', function (e) { if (e.target.closest('button')) return; p.setPointerCapture(e.pointerId); self.pgStart(e); });
+    p.addEventListener('pointermove', function (e) { self.pgMove(e); });
+    p.addEventListener('pointerup', function () { self.pgEnd(); });
+    p.addEventListener('pointercancel', function () { self.pgEnd(); });
+  }
+};
+
+/* ——— 三个示例 ——— */
+var ob = new Sheet(document.getElementById('ob'));
+var obCta = ob.el.querySelector('[data-next]'), obBack = ob.el.querySelector('[data-back]'), obDots = ob.el.querySelectorAll('.dots i');
+var OB_CTA = ['继续', '允许', '开始探索'];
+ob.onChange = function (i) {
+  obCta.textContent = OB_CTA[i]; obBack.hidden = i === 0;
+  obDots.forEach(function (d, j) { d.classList.toggle('is-on', j === i); });
+};
+obCta.addEventListener('click', function () { var t = ob.pg.run ? ob.pg.nb : ob.cur; if (t >= 2) ob.close(); else ob.goTo(t + 1); });
+obBack.addEventListener('click', function () { ob.goTo(Math.max(0, (ob.pg.run ? ob.pg.nb : ob.cur) - 1)); });
+
+var bag = new Sheet(document.getElementById('bag'));
+var pills = bag.el.querySelectorAll('[data-tab]');
+bag.onChange = function (i) { pills.forEach(function (p, j) { p.classList.toggle('is-on', j === i); p.setAttribute('aria-selected', j === i ? 'true' : 'false'); }); };
+pills.forEach(function (p) { p.addEventListener('click', function () { var i = +p.dataset.tab; bag.onChange(i); bag.goTo(i); }); });
+
+var pass = new Sheet(document.getElementById('pass'));
+var passCta = pass.el.querySelector('[data-expand]');
+pass.onGrow = function (on) { passCta.textContent = on ? '开通 · ¥18 / 月' : '查看全部权益'; };
+passCta.addEventListener('click', function () { if (pass.gw.at === 1) return; pass.expand(1); });
+
+var sheets = { ob: ob, bag: bag, pass: pass };
+document.querySelectorAll('[data-open]').forEach(function (b) { b.addEventListener('click', function () { var s = sheets[b.dataset.open]; s.open(); if (s.onGrow) s.onGrow(false); }); });
+
+/* ——— 抽屉 ——— */
+var drawer = document.getElementById('drawer'), rmBtn = document.getElementById('rm'), readEl = document.getElementById('read');
+document.getElementById('gear').addEventListener('click', function () { drawer.classList.toggle('is-open'); });
+rmBtn.addEventListener('click', function () {
+  S.rm = !S.rm; rmBtn.setAttribute('aria-checked', String(S.rm)); document.body.classList.toggle('is-reduced', S.rm); read();
+});
+document.querySelectorAll('#spring button').forEach(function (b) {
+  b.addEventListener('click', function () {
+    S.pk = +b.dataset.k; S.pc = +b.dataset.c;
+    document.querySelectorAll('#spring button').forEach(function (x) { x.classList.toggle('is-on', x === b); }); read();
+  });
+});
+function read(sheet, p, what) {
+  var lines = ['翻页弹簧 k' + S.pk + ' / c' + S.pc + (S.rm ? ' · 减动效:交叉淡入 150ms' : '')];
+  if (sheet && typeof p === 'number') {
+    var vis = sheet.panel.getBoundingClientRect().height - (sheet.body.style.transform ? parseFloat(sheet.body.style.transform.split(',')[1]) : 0);
+    lines.push((what || '翻页') + '进度 ' + Math.round(clamp01(p) * 100) + '% · 卡片高 ' + Math.round(vis) + 'px');
+  }
+  lines.push('触感 ×' + S.haptics + (S.last ? '(上一次:' + S.last + ')' : ''));
+  readEl.innerHTML = lines.join('<br>');
+}
+if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) rmBtn.click();
+read();
+window.__proto = { sheets: sheets, S: S };
+</script>
+</body>
+</html>
