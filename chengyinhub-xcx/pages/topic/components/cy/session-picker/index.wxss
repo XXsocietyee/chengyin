@@ -1,4 +1,6 @@
 @import '../../../../../style/fade-in.wxss';
+/* cy-press-release: 松手回弹,见 press-release-coverage-contract */
+.sp-ticket:not(.cy-pressed) { transition: var(--cy-tr-release); }
 /* isolated 组件内全局 .cy-pressed 进不来,本地定义一份。 */
 .cy-pressed { opacity: .88; }
 

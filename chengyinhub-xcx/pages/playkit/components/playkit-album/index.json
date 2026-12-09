@@ -3,6 +3,7 @@
   "styleIsolation": "isolated",
   "usingComponents": {
     "cy-play-stage": "/pages/playkit/components/play-stage/index",
-    "cy-gk-mark": "/pages/playkit/components/gk-mark/index"
+    "cy-gk-mark": "/pages/playkit/components/gk-mark/index",
+    "cy-playkit-photocheck": "/pages/playkit/components/playkit-photocheck/index"
   }
 }

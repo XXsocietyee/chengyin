@@ -121,17 +121,21 @@ test('拍照审核弹出取景:底栏 从相册选 / 快门 / 重拍,提交后 W
 })
 
 test('拍照审核:快门只开相机,「从相册选」只开相册,判定前不发任何请求', () => {
+  // camera-r7b:快门只从取景卡里的实时相机拍(takePhoto),不再开整屏系统相机;「从相册选」只开相册
   const calls = []
   const prev = global.wx
-  global.wx = { chooseMedia: (o) => { calls.push(o.sourceType.join('+')); o.success({ tempFiles: [{ tempFilePath: 'wxfile://a.jpg', size: 1 }] }) }, vibrateShort() {}, getWindowInfo: () => ({}) }
+  global.wx = { chooseMedia: (o) => { calls.push(o.sourceType.join('+')); o.success({ tempFiles: [{ tempFilePath: 'wxfile://a.jpg', size: 1 }] }) },
+    createCameraContext: () => ({ takePhoto: (o) => { calls.push('takePhoto'); o.success({ tempImagePath: 'wxfile://a.jpg' }) } }), vibrateShort() {}, getWindowInfo: () => ({}) }
   try {
     const vm = mountComponent('pages/playkit/components/playkit-photocheck/index.js', { show: true })
+    vm.data.liveCam = true
     vm.onShoot()
     assert.equal(vm.data.pendingPath, 'wxfile://a.jpg')
     vm.onRetake()
+    vm.onShoot()
     vm.data.pendingPath = ''
     vm.onPickAlbum()
-    assert.deepEqual(calls, ['camera', 'camera', 'album'])
+    assert.deepEqual(calls, ['takePhoto', 'takePhoto', 'album'])
     assert.deepEqual(vm.events, [], '只预览,不上传')
   } finally { global.wx = prev }
 })

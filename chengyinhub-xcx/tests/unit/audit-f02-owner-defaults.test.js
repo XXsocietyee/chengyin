@@ -22,7 +22,7 @@ function defOf(rel, globals = {}) {
 }
 
 test('L02-019 (owner A): an idle chapter gate repaints every 100 ms instead of every frame, and goes back to frames on new motion', () => {
-  const def = defOf('pages/play/components/chapter-flip/index.js');
+  const def = defOf('pages/playkit/components/chapter-flip/index.js');
   const timers = []; const realSet = global.setTimeout; global.setTimeout = (fn, ms) => { timers.push(ms); return 1; };
   try {
     let rafs = 0;
@@ -100,7 +100,7 @@ test('L02-109 (owner A): the advanced-game status pill row has its own classes, 
 });
 
 test('L02-110 (owner A): on cast themes (book chapter heads) the hidden letter decode settles at once with no 45 ms timer', () => {
-  const def = defOf('pages/play/components/chapter-flip/index.js');
+  const def = defOf('pages/playkit/components/chapter-flip/index.js');
   const intervals = []; const realSI = global.setInterval; global.setInterval = (fn, ms) => { intervals.push(ms); return 1; };
   try {
     const patches = [];
@@ -125,7 +125,7 @@ test('L02-111 (owner A): the story sheet defines .serif itself, with the same fa
 
 test('L02-112 (owner A): backpack, hint pop, spinner and press scaling follow the page reduced-motion class', () => {
   const rules = {
-    'pages/play/play-help.wxss': ['.play--reduced-motion .phl__chev{transition:none}', '.play--reduced-motion .phl .cy-mm__spin{animation:none}', '.play--reduced-motion .phl-pop{animation:none}'],
+    'pages/play/play-help.wxss': ['.play--reduced-motion .phl__chev{transition:none}', '.play--reduced-motion .hl .cy-mm__spin { animation: none; }', '.play--reduced-motion .phl-pop{animation:none}'],
     'pages/play/play-topbar.wxss': ['.play--reduced-motion .chfull__tasks--press{transform:none;}', '.play--reduced-motion .chfull .hud2{transition:none;}'],
     'pages/play/theme-backpack.wxss': ['.play--reduced-motion .tbp{animation:none}'],
     // 2026-12-07 cloud-bag:背包格搬进 components/proto-bag,减动效由组件自己的 reduced-motion 属性挂 .is-rm

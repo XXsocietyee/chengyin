@@ -56,9 +56,9 @@ test('b7 / CG-ALL-28 用时满 1 小时写「N 小时 M 分」', () => {
 })
 
 test('b6/b7 章节完成屏:数据直接显示真值(L02-110 起只有 v,没有滚动用的 shown)', () => {
-  const wxml = fs.readFileSync(path.join(ROOT, 'pages/play/components/chapter-flip/index.wxml'), 'utf8')
+  const wxml = fs.readFileSync(path.join(ROOT, 'pages/playkit/components/chapter-flip/index.wxml'), 'utf8')
   assert.match(wxml, /<text class="cf__sv">\{\{item\.v\}\}<\/text>/)
-  assert.doesNotMatch(fs.readFileSync(path.join(ROOT, 'pages/play/components/chapter-flip/index.js'), 'utf8'), /shown:/)
+  assert.doesNotMatch(fs.readFileSync(path.join(ROOT, 'pages/playkit/components/chapter-flip/index.js'), 'utf8'), /shown:/)
 })
 
 test('E-C2 续玩状态盖局号:换了新一局读不到上一局的开场 / 章节门 / finished / 草稿', () => {

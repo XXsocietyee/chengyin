@@ -3,19 +3,19 @@
 <!-- 我的状态:原型 stats.js charCard = 居中弹窗 pop({k:我的状态, t:名字, extra:.cc, acts:[打开背包, 好的]}),按外观换皮(proto-pop)。
      雷达 = 前 3 项属性 + 眼力 + 脚程;数值形是一张遮罩,底色取外观主色。 -->
 <proto-pop show="{{charOv.show}}" look="{{lookClass}}" kicker="我的状态" title="{{charOv.state === 'ok' ? charOv.view.pop.title : ''}}" acts="{{charOv.state === 'ok' ? charOv.view.pop.acts : []}}" reduced-motion="{{reducedMotion}}" bind:action="onCharAct" bind:close="closeCharOverlay">
-  <view wx:if="{{charOv.state === 'ok'}}" class="ccp">
+  <view wx:if="{{charOv.state === 'ok'}}" class="ccp" style="max-height:calc(100vh - {{chrome.contentTop || 100}}px - 440rpx)">
     <view class="ccp__radar" aria-hidden="true">
-      <image class="ccp__g" src="{{charOv.view.pop.radar.rings}}" aria-hidden="true" />
-      <view class="ccp__v" style="-webkit-mask-image:url('{{charOv.view.pop.radar.val}}');mask-image:url('{{charOv.view.pop.radar.val}}')" aria-hidden="true"></view>
-      <text wx:for="{{charOv.view.pop.radar.labels}}" wx:key="t" class="ccp__l" style="left:{{item.x}}%;top:{{item.y}}%" aria-hidden="true">{{item.t}}</text>
+      <image class="ccp__g" src="{{charOv.view.pop.radar.rings}}" />
+      <view class="ccp__v" style="-webkit-mask-image:url('{{charOv.view.pop.radar.val}}');mask-image:url('{{charOv.view.pop.radar.val}}')"></view>
+      <text wx:for="{{charOv.view.pop.radar.labels}}" wx:key="t" class="ccp__l" style="left:{{item.x}}%;top:{{item.y}}%">{{item.t}}</text>
     </view>
     <view wx:for="{{charOv.view.pop.bars}}" wx:key="key" class="ccp__row ccp__row--{{item.k}}" aria-label="{{item.n}} {{item.v}}，共 {{item.m}}">
       <cy-icon wx:if="{{item.k !== 'sta'}}" class="ccp__ci" name="{{item.k === 'hp' ? 'heart-filled' : 'star-filled'}}" size="35" /><view wx:else class="ccp__ic" aria-hidden="true"></view><text class="ccp__n">{{item.n}}</text>
       <view class="ccp__bar" aria-hidden="true"><view class="ccp__f" style="transform:scaleX({{item.p / 100}})"></view></view>
       <text class="ccp__b">{{item.v}}<text class="ccp__m"> / {{item.m}}</text></text>
     </view>
-    <view wx:if="{{charOv.view.pop.facts.length}}" class="ccp__facts"><view wx:for="{{charOv.view.pop.facts}}" wx:key="k" class="ccp__fact"><text class="ccp__fv">{{item.v}}</text><text>{{item.k}}</text></view></view>
-    <view wx:if="{{charOv.view.pop.log.length}}" class="ccp__log"><text wx:for="{{charOv.view.pop.log}}" wx:key="*this" class="ccp__chip">{{item}}</text></view>
+    <view class="ccp__facts"><view wx:for="{{charOv.view.pop.facts}}" wx:key="k" class="ccp__fact"><text class="ccp__fv">{{item.v}}</text><text>{{item.k}}</text></view></view>
+    <view class="ccp__log"><text wx:for="{{charOv.view.pop.log}}" wx:key="*this" class="ccp__chip">{{item}}</text></view>
   </view>
   <view wx:elif="{{charOv.state === 'loading'}}" class="ccp" aria-role="status" aria-label="正在读取状态"><cy-skeleton type="list" count="3" /></view>
   <view wx:else class="pov-empty"><text class="pov-empty__t">状态暂时没有读到</text><cy-btn variant="secondary" bindtap="openCharOverlay">重试</cy-btn></view>
@@ -37,11 +37,11 @@
         <view class="sc-t" wx:if="{{scoreOv.view.elapsed}}"><text class="sc-t__v">{{scoreOv.view.elapsed}}</text><text class="sc-t__k">用时</text></view>
         <view class="sc-t" wx:if="{{scoreOv.view.nodes}}"><text class="sc-t__v">{{scoreOv.view.done}}<text class="sc-t__m">/{{scoreOv.view.nodes}}</text></text><text class="sc-t__k">完成节点</text></view>
       </view>
-      <view class="cc-sec cc-in" style="--d:2" wx:if="{{scoreOv.view.rows.length}}">
+      <view class="cc-sec cc-in" style="--d:2" wx:if="{{scoreOv.view.hasRows}}">
         <view class="cc-h"><text>得分明细</text></view>
         <view class="sc-r {{item.wait ? 'is-wait' : ''}}" wx:for="{{scoreOv.view.rows}}" wx:key="key"><text>{{item.label}}</text><text class="sc-r__v">{{item.value}}</text></view>
       </view>
-      <view class="cc-sec cc-in" style="--d:3" wx:if="{{scoreOv.view.board.length}}">
+      <view class="cc-sec cc-in" style="--d:3" wx:if="{{scoreOv.view.hasBoard}}">
         <view class="cc-h"><text>排行</text></view>
         <view class="sc-p {{item.mine ? 'is-me' : ''}}" wx:for="{{scoreOv.view.board}}" wx:key="rowKey">
           <text class="sc-p__r {{item.rank === '1' ? 'm1' : ''}}">{{item.rank}}</text>

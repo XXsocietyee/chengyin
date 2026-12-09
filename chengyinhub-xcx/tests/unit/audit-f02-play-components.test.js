@@ -21,7 +21,7 @@ function vmOf(def, data) {
 }
 
 test('L02-018: the chapter gate loads only the first cover and does no face rendering', () => {
-  const def = loadComponent('../../pages/play/components/chapter-flip/index.js');
+  const def = loadComponent('../../pages/playkit/components/chapter-flip/index.js');
   const faces = [{ cover: 'a.jpg', style: 'engrave', photos: ['p1', 'p2'] }, { cover: 'b.jpg' }, { cover: 'c.jpg' }];
   const srcs = []; let canvases = 0;
   const vm = vmOf(def, { mode: 'gate', faces });
@@ -34,7 +34,7 @@ test('L02-018: the chapter gate loads only the first cover and does no face rend
 });
 
 test('L02-018: the finale still loads all three faces', () => {
-  const def = loadComponent('../../pages/play/components/chapter-flip/index.js');
+  const def = loadComponent('../../pages/playkit/components/chapter-flip/index.js');
   const srcs = [];
   const vm = vmOf(def, { mode: 'finale', faces: [{ cover: 'a.jpg' }, { cover: 'b.jpg' }, { cover: 'c.jpg' }] });
   vm._covers = []; vm._art = []; vm._sprites = [];

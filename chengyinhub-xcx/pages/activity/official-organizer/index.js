@@ -11,7 +11,7 @@ const merchantTheme = require('../../../utils/merchant-theme.js');
 const policy = require('../../../utils/identity/identity-policy.js');
 const rules = require('./organizer-rules.js');
 const { exactId, reader, sameReader } = require('../../../utils/user-character.js');
-const { createRecovery } = require('../../../utils/team-event-command.js');
+const { createRecovery } = require('../shared/utils/team-event-command.js');
 const app = getApp();
 
 const CONFIRM_KEY = {

@@ -1,3 +1,4 @@
+@import "../../../style/count-pop.wxss";
 :host { display: inline-flex; }
 
 .bd {

@@ -2,6 +2,67 @@
 @import "/style/proto-sheet.wxss";
 @import "/style/proto-shopstrip.wxss";
 /* 城瘾 · 自由漫游 — 雾散、足迹与真实城市响应 */
+/* cy-press-release: 松手回弹,见 press-release-coverage-contract */
+.btn2.btn2--d:not(.cy-pressed),
+.btn2.btn2--w:not(.cy-pressed),
+.dkind:not(.cy-pressed),
+.dr-opt:not(.cy-pressed),
+.dr-skip:not(.cy-pressed),
+.drow:not(.cy-pressed),
+.dsw:not(.cy-pressed),
+.entry-card.live-card:not(.cy-pressed),
+.entry-card:not(.cy-pressed),
+.entry-peek__fold:not(.cy-pressed),
+.entry-peek__locate:not(.cy-pressed),
+.entry-peek__state:not(.cy-pressed),
+.entry-peek__tab:not(.cy-pressed),
+.entry-place__link:not(.cy-pressed),
+.entry-place__src:not(.cy-pressed),
+.entry-sheet__back:not(.cy-pressed),
+.entry-sheet__create-team:not(.cy-pressed),
+.entry-sheet__primary:not(.cy-pressed),
+.entry-team:not(.cy-pressed),
+.event-overlay__close:not(.cy-pressed),
+.event-task__btn:not(.cy-pressed),
+.intro-ava-hit:not(.cy-pressed),
+.intro-card:not(.cy-pressed),
+.maptip:not(.cy-pressed),
+.maptip__act:not(.cy-pressed),
+.pact.pact--main:not(.cy-pressed),
+.pact:not(.cy-pressed),
+.pc-action.pc-action--nav:not(.cy-pressed),
+.pc-action:not(.cy-pressed),
+.pc-body.cy-addr-tap:not(.cy-pressed),
+.pc-body.pc-link:not(.cy-pressed),
+.pc-close:not(.cy-pressed),
+.pc-error-retry:not(.cy-pressed),
+.pc-src:not(.cy-pressed),
+.pcard__head.pcard__head--goal:not(.cy-pressed),
+.pcard__rules:not(.cy-pressed),
+.pin-count:not(.cy-pressed),
+.pmask:not(.cy-pressed),
+.poi__addr.poi__dist.cy-addr-tap:not(.cy-pressed),
+.poi__go:not(.cy-pressed),
+.pp-tile:not(.cy-pressed),
+.pp-trip:not(.cy-pressed),
+.psheet__grab:not(.cy-pressed),
+.psheet__x.entry-sheet__close:not(.cy-pressed),
+.psheet__x:not(.cy-pressed),
+.roam-prompt-close:not(.cy-pressed),
+.rsh-ch-i:not(.cy-pressed),
+.rsh-swatch:not(.cy-pressed),
+.settle__cta:not(.cy-pressed),
+.settle__mapbtn:not(.cy-pressed),
+.settle__minor-act:not(.cy-pressed),
+.settle__x:not(.cy-pressed),
+.sh-vis__seg:not(.cy-pressed),
+.zc-close:not(.cy-pressed),
+.zc-go:not(.cy-pressed),
+.mist-rd__btn:not(.cy-pressed),
+.mist-rev:not(.cy-pressed),
+.mist-rev__next:not(.cy-pressed),
+.mist-riddle:not(.cy-pressed),
+.pstat.pstat--mid:not(.cy-pressed) { transition: var(--cy-tr-release); }
 page{ background:var(--cy-color-bg-page); }
 .roam{ position:relative; width:100vw; height:100vh; overflow:hidden; background:var(--cy-color-play-page); color:var(--cy-color-text-primary);
   --cy-color-bg-page:var(--cy-color-play-page); --cy-color-bg-surface:var(--cy-color-play-surface-base); --cy-color-bg-surface-subtle:var(--cy-color-play-surface-subtle);
@@ -828,8 +889,8 @@ page{ background:var(--cy-color-bg-page); }
 .mist-slam.is-out{ opacity:0; transform:translate(-50%,-50%) scale(1.06); transition:transform 400ms ease, opacity 400ms ease; } /* ds-ok */
 .mist-slam.is-reduced{ transition:none; }
 .mist-slam__stk{ width:254rpx; height:254rpx; transform:rotate(-8deg); } /* ds-ok */
-.mist-slam__t{ margin-top:19rpx; font-size:50rpx; font-weight:800; line-height:1.2; color:#FFFFFF; } /* ds-ok */
-.mist-slam__s{ margin-top:19rpx; font-size:27rpx; line-height:1.45; color:rgba(255,255,255,.85); } /* ds-ok */
+.mist-slam__t{ margin-top:19rpx; font-size:50rpx; font-weight:800; line-height:1.2; color:#FFFFFF; text-shadow:0 2rpx 16rpx rgba(0,0,0,.7); } /* ds-ok 印章落在玩家脚下已散雾的浅色地图上,压一道暗影 */
+.mist-slam__s{ margin-top:19rpx; font-size:27rpx; line-height:1.45; color:rgba(255,255,255,.85); text-shadow:0 2rpx 12rpx rgba(0,0,0,.7); } /* ds-ok */
 
 .mist-rev-wrap{ position:fixed; left:50%; top:46%; z-index:2; display:flex; flex-direction:column; align-items:center; gap:31rpx;
   opacity:0; transform:translate(-50%,-50%) translateY(46rpx) scale(.92); transition:transform 420ms cubic-bezier(.2,1.4,.4,1), opacity 200ms ease-out; } /* ds-ok */

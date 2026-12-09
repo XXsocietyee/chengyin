@@ -1,3 +1,6 @@
+/* cy-press-release: 松手回弹,见 press-release-coverage-contract */
+.al-fab:not(.cy-pressed),
+.al-fly:not(.cy-pressed) { transition: var(--cy-tr-release); }
 /* 集邮册刻意走浅色纸感(根节点挂 .theme-light 逃生口):
    集邮册要像一张真的贴纸册,邮票是【贴在纸上】而不是浮在暗底上 —— 这是 STAMPA 那面墙好看的根由。
 

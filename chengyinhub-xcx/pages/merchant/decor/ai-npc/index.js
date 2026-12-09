@@ -15,9 +15,8 @@ const voiceJournal = require('../../utils/voice-enrollment-journal.js');
 const merchantTheme = require('../../../../utils/merchant-theme.js');
 const { beats } = require('../../../../utils/page-motion.js');
 const { readReducedMotion } = require('../../../../utils/motion-preference.js');
-const { announceContentChange } = require('../../../../behaviors/content-fit.js');
 const pixelAvatar = require('../../../../utils/pixel-avatar.js');
-const profileReview = require('../../../../utils/profile-review.js');
+const profileReview = require('../../shared/utils/profile-review.js');
 const pixelPortrait = require('../../utils/pixel-portrait.js');
 
 function staffErrorText(error, fallback) {
@@ -185,11 +184,16 @@ Page({
   prevIntro() {
     if (this.data.introStep > 0) this._goIntro(this.data.introStep - 1);
   },
+  // 2026-12-05 业主「带切换的弹窗都长这样」:introStep 即弹层的 page,改它就在卡片里横向换页、高度跟着走
   _goIntro(step) {
-    // 2026-12-05 业主:换步前先通知弹窗 —— 文案按翻页方向滑入,弹窗高度滑到新高度(behaviors/content-fit.js)
-    announceContentChange(this, '#ni-sheet', step > this.data.introStep ? 1 : -1);
+    if (step === this.data.introStep) return;
     this.setData({ introPrev: this.data.introStep, introStep: step });
     this._introBeats(step);
+  },
+  // 文案区左右滑换页(视图层跟手)落定后回写步号
+  onIntroPage(e) {
+    const step = e && e.detail ? e.detail.index : -1;
+    if (step >= 0 && step < this.data.introSteps.length) this._goIntro(step);
   },
   // 每步的多段动作按原关键帧逐段重放:星光闪(1.4s 一个来回,一直闪)、手挥两下、闹钟摆两下;第 4 步没有多段动作
   _introBeats(step) {

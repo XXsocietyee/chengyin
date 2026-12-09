@@ -1,4 +1,4 @@
-const sendRecovery = require('../../../../utils/im-send-recovery.js');
+const sendRecovery = require('../../../shared/utils/im-send-recovery.js');
 const { toTimestamp, chinaDateKey, chinaParts } = require('../../../../utils/datetime');
 const { isRecordList, isBizOk } = require('../../../../utils/response-shape.js');
 const { decodeDisplayText } = require('../../../../utils/display-text.js');

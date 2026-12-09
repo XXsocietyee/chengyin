@@ -1,3 +1,8 @@
+/* cy-press-release: 松手回弹,见 press-release-coverage-contract */
+.addrbar__c:not(.cy-pressed),
+.addrrow__nav:not(.cy-pressed),
+.dim:not(.cy-pressed),
+.searchbar:not(.cy-pressed) { transition: var(--cy-tr-release); }
 /* 顶部输入地址 —— 逐条照原型 .searchbar / .addrbar / .addrlist / .dim 抄。
  * 原型 390px 机身 → 750rpx,1px = 1.923rpx。颜色一律原值。
  *

@@ -1,4 +1,6 @@
 :host { display: block; height: 100%; }
+/* cy-press-release: 松手回弹,见 press-release-coverage-contract */
+.deregister-code-send:not(.cy-pressed) { transition: var(--cy-tr-release); }
 .deregister-scene { min-height: 100%; box-sizing: border-box; display: flex; flex-direction: column; padding-bottom: calc(var(--cy-space-4) + env(safe-area-inset-bottom)); color: var(--cy-text-title); }
 .deregister-card { padding: var(--cy-space-5) var(--cy-space-4); border-radius: var(--cy-radius-lg); background: var(--cy-color-bg-surface-subtle); }
 .deregister-card--blocked { text-align: center; }

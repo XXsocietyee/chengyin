@@ -46,3 +46,4 @@
   </view>
 </cy-play-stage>
 </view>
+<cy-playkit-photocheck show="{{shotOpen}}" title="{{title}}" bind:shoot="onShotPicked" bind:close="onShotClose" />

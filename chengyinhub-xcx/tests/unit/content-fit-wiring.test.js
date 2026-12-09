@@ -2,7 +2,7 @@
 //   · cy-tabs 在弹层里:先通知弹层(带页签顺序的方向)再发 change;不在弹层里行为与以前逐字相同
 //   · contentWillChange:先让 cy-pane 落到起点,再让视图层起盯;退场中 / 未挂载不动
 //   · 模板:底部按钮区不在位移名单里;full / fixed / morph / 被压在下面的弹层不参与
-//   · 采用方:背包页签、分身引导换步都在 setData 之前通知
+//   · 采用方:背包页签、分身引导换步(2026-12-05 sheet-card 起是 cy-sheet 的页)
 const assert = require('node:assert/strict')
 const fs = require('node:fs')
 const path = require('node:path')
@@ -151,9 +151,11 @@ test('cy-sheet 模板:按钮区不在位移名单里;full / fixed / morph / 被�
   assert.deepEqual(rise, ['.sh__shell', '.sh__grip', '.sh__nav', '.sh__progress', '.sh__head', '.sh__body'])
   assert.equal(rise.includes('.sh__footer'), false, '底部按钮区不在名单里:全程不动')
   rise.forEach((sel) => assert.match(wxml, new RegExp('class="' + sel.slice(1) + '[ "]'), sel + ' 必须是模板里真实存在的节点'))
-  assert.match(wxml, /data-fit="\{\{fit && variant !== 'full' && !fixed && !anchorSelector && !stacked && !_under\}\}"/)
+  assert.match(wxml, /data-fit="\{\{fit && variant !== 'full' && !fixed && !anchorSelector && !stacked && !_under && !_grown\}\}"/)
   assert.match(wxml, /change:fitcmd="\{\{ft\.arm\}\}" fitcmd="\{\{_fitCmd\}\}" change:fitkey="\{\{ft\.key\}\}" fitkey="\{\{contentKey\}\}"/)
-  assert.match(wxml, /data-rm="\{\{reducedMotion\}\}" data-off="\{\{_closing\}\}"/, '减动效与退场都要传到视图层')
+  // 与 sheet-spring 共用同一个 data-rm(两个 WXS 都读它),所以只查两个属性都在,不查先后
+  assert.match(wxml, /data-rm="\{\{reducedMotion\}\}"/, '减动效要传到视图层')
+  assert.match(wxml, /data-off="\{\{_closing\}\}"/, '退场要传到视图层')
   assert.match(wxml, /data-fithost="\.sh__panel" data-fitroot="\.sh" data-fitcls="sh--fitting"/)
   assert.match(wxml, /data-fitmode="bottom"/)
 })
@@ -168,35 +170,13 @@ test('cy-modal 模板:✕ / 标题 / 正文跟上沿,按钮跟下沿(不在名�
   assert.match(css, /\.mo\.mo--fitting \.mo__content \{ flex-grow: 1; \}/, '钉在旧高度时按钮要留在卡片底')
 })
 
-test('采用方:背包页签与分身引导换步都在 setData 之前通知,且内容包在 cy-pane 里', () => {
-  const bag = read('pages/play/utils/theme-backpack.js')
-  const at = bag.indexOf('changeThemeBackpackTab(e) {')
-  const body = bag.slice(at, bag.indexOf('},', at))
-  assert.ok(body.indexOf("announceContentChange(this, '#tb-sheet'") > 0)
-  assert.ok(body.indexOf('announceContentChange') < body.indexOf('this.setData('), '先通知再换内容')
-  const bagView = read('pages/play/theme-backpack.wxml')
-  // 2026-12-07:背包外壳改成 proto-bag 里的 proto-pop 底部卡,id 仍在这一层,页面还是 selectComponent('#tb-sheet')
-  assert.match(bagView, /<proto-bag [^>]*id="tb-sheet"/)
-  assert.match(bagView, /bind:close="closeThemeBackpack"/)
-  // 2026-12-07 cloud-bag:背包内容由 components/proto-bag 排(原型 .bag2);页签经 bind:tab 回到 changeThemeBackpackTab(先通知弹层再换),
-  // 换下来的内容在组件里自己从方向一侧滑入(原型 morphH,26px),页签栏在滑动块外面不跟着滑
-  assert.match(bagView, /<proto-bag [^>]*bind:tab="changeThemeBackpackTab"/)
-  const pbView = read('pages/playkit/components/proto-bag/index.wxml')
-  assert.ok(pbView.indexOf('class="pb-tabs"') < pbView.indexOf('class="pb-body'), '页签栏留在滑动内容外面,不跟着滑')
-  // proto/pop-1208:背包外壳是 proto-sheet(不是 cy-sheet),页面那一声通知由 proto-bag.contentWillChange 接住,转给自己的底部卡滑高度、并让新内容横向滑入
-  const pb = read('pages/playkit/components/proto-bag/index.js')
-  assert.match(pb, /contentWillChange\(dir\) \{[\s\S]*?selectComponent\('#pbSheet'\)[\s\S]*?sheet\.contentWillChange\(\)[\s\S]*?this\._slide\(dir > 0 \? 'r' : 'l'\)/)
-  assert.match(pbView, /<proto-sheet show="\{\{sheetOn\}\}"[^>]* id="pbSheet" switching /)
-
+test('采用方(2026-12-05 sheet-card 起改为分页):分身引导四步是 cy-sheet 的页,改 page 即换页', () => {
+  // 游玩页背包(pages/play)归游玩线,何时改分页由那条线定;这里只钉商家分身引导
   const npc = read('pages/merchant/decor/ai-npc/index.js')
-  const go = npc.slice(npc.indexOf('_goIntro(step) {'), npc.indexOf('_introBeats(step) {'))
-  assert.ok(go.indexOf("announceContentChange(this, '#ni-sheet', step > this.data.introStep ? 1 : -1)") > 0)
-  assert.ok(go.indexOf('announceContentChange') < go.indexOf('this.setData('))
+  assert.doesNotMatch(npc, /announceContentChange/)
+  assert.match(npc, /onIntroPage\(e\) \{/)
   const npcView = read('pages/merchant/decor/ai-npc/index.wxml')
-  assert.match(npcView, /<cy-sheet id="ni-sheet" show="\{\{introVisible\}\}" inset footer /)
+  assert.match(npcView, /<cy-sheet id="ni-sheet" show="\{\{introVisible\}\}" inset footer pages="\{\{4\}\}" page="\{\{introStep\}\}" bind:pagechange="onIntroPage"/)
   assert.match(npcView, /<view slot="footer" class="ni-foot">\s*<view class="ni-btn" bindtap="nextIntro"/, '主按钮在 footer 里,换步时不动')
-  assert.match(npcView, /<cy-pane class="ni-pane">/)
-  for (const json of ['pages/play/index.json', 'pages/merchant/decor/ai-npc/index.json']) {
-    assert.equal(JSON.parse(read(json)).usingComponents['cy-pane'], '/components/cy/pane/index')
-  }
+  for (let i = 0; i < 4; i++) assert.ok(npcView.includes(`<view slot="page${i}" class="ni-copy">`), 'page' + i)
 })

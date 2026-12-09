@@ -186,7 +186,7 @@ test('游玩页线索解锁、半高抽屉、实景参考图、扣放仪式与�
   // proto-1208 READ:有外观的主题顶栏只留一个背包入口(原型 storyHud),线索册钮只在老主题出
   assert.match(playWxml, /wx:if="\{\{themeBag\.clues\.length > 0 && !lookOn\}\}" bindtap="openClueDrawer"/);
   // proto/sheetsA-r7:线索册改成原型 cluesList 底部卡(list-sheet,壳同工具卡),不再是自绘半高抽屉
-  assert.match(playWxml, /<list-sheet wx:if="\{\{clueDrawer\.show\}\}" class="clue-drawer"/);
+  assert.match(helpWxml, /<list-sheet wx:if="\{\{clueDrawer\.show\}\}"/);   // r7c:挪进 .play 根节点
   assert.match(playWxml, /现场被围挡\/找不到？查看实景参考图继续/);
   assert.match(playWxml, /class="fd-ritual"/);
   assert.match(playWxml, /静默凝视 30 秒/);
@@ -360,7 +360,8 @@ test('Wave4: 底部悬浮坞已收纳至顶栏、户外浅底高对比与减弱�
   assert.match(surfaceWxss, /#7B1212/);
   assert.match(lookWxss, /#7B1212/);
 
-  assert.match(helpWxss, /\.play--reduced-motion \.phl__orb-fill\{transition:none\}/);
+  // proto/pop-r7b:提示改成原型 hintPop(充能球是 .hl__orb 圆环,无过渡),减弱动态护栏落在行与转圈上
+  assert.match(helpWxss, /\.play--reduced-motion \.hl__row \{ transition: none; \}/);
   assert.match(playWxss, /\.play--reduced-motion \.gp2__cd-fill, \.play--reduced-motion \.fd-ritual__ring\{\s*transition:none;\s*\}/);
   assert.match(surfaceWxss, /\.pk--reduced \.pk-cd__fill \{\s*transition: none;\s*\}/);
 });

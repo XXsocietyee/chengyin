@@ -288,7 +288,8 @@ test('WXS 只写 transform / opacity / 一次性 min-height,没有 height 过渡
   let m
   // 只取「键:」—— 值里的逗号 / 冒号(translate3d(0,…)) 不算
   while ((m = re.exec(src))) (m[1].match(/(?:^|,)\s*'?([a-z-]+)'?\s*:/g) || []).forEach((k) => keys.add(k.replace(/[^a-z-]/g, '')))
-  assert.deepEqual([...keys].sort(), ['min-height', 'opacity', 'transform', 'transition'])
+  // visibility:分页时把相邻页显出来(2026-12-05 sheet-card),不触发布局
+  assert.deepEqual([...keys].sort(), ['min-height', 'opacity', 'transform', 'transition', 'visibility'])
   const transitions = src.match(/transition: '[^']*'/g) || []
   transitions.forEach((t) => assert.match(t, /^transition: '(|none|opacity )/, `行内过渡只许 none / opacity:${t}`))
 })

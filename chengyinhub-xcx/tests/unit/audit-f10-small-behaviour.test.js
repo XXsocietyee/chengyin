@@ -210,7 +210,7 @@ test('L10-094:表驱动 scene 解析与旧实现逐例等价(期望值取自改�
 });
 
 test('L10-097:官方招商截止时间 ISO 带偏移也能解析(iOS 不再露原始串),按中国日历出日', () => {
-  const { decorateInvite } = require('../../utils/merchant-official-channel.js');
+  const { decorateInvite } = require('../../pages/merchant/shared/utils/merchant-official-channel.js');
   assert.equal(decorateInvite({ expireTime: '2026-09-24T23:30:00+08:00' }).deadline, '截止 9月24日');
   assert.equal(decorateInvite({ expireTime: '2026-09-24T16:30:00Z' }).deadline, '截止 9月25日');
   assert.equal(decorateInvite({ expireTime: '2026-09-24 10:00:00' }).deadline, '截止 9月24日');

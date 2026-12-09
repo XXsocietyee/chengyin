@@ -1,4 +1,6 @@
 @import "../team.wxss";
+/* cy-press-release: 松手回弹,见 press-release-coverage-contract */
+.team-action.primary:not(.cy-pressed) { transition: var(--cy-tr-release); }
 
 /* U06-01 加入页(r2-join):席位圈依次弹入;事实两栏;邀请到期一行 */
 .tj-head { padding-bottom: var(--cy-space-4); }

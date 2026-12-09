@@ -277,7 +277,7 @@ test('public TEAM command slot survives cleanup for exact owner/target only', ()
 })
 
 test('TEAM/EVENT/SIGNUP and invitation scope UNKNOWN survive cleanup and reopen only for the original actor', async () => {
-  const { createRecovery } = require('../../utils/team-event-command.js')
+  const { createRecovery } = require('../../pages/team/shared/utils/team-event-command.js')
   const storage = memoryStorage({ authorization: 'fixture', 'roam_memory_v1:7:sessions': [] })
   let entropy = 0
   storage.getRandomValues = o => o.success({ randomValues: new Uint8Array(16).fill(++entropy).buffer })

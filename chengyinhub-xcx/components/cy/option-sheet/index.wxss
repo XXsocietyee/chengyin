@@ -4,6 +4,8 @@
   --os-row-h: 112rpx;                                  /* 56px */
   --os-line: var(--cy-comp-sheet-role-divider);
 }
+/* cy-press-release: 松手回弹,见 press-release-coverage-contract */
+.os__row:not(.cy-pressed) { transition: var(--cy-tr-release); }
 
 .os { display: block; }
 
