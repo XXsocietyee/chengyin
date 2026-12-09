@@ -2,6 +2,17 @@
    地图在 .xm-mapslot(本地 lane 画);面板是星尘玻璃(blur 22 + saturate 1.5),高度跟内容走。只过渡 opacity / transform。 */
 @import "../xm-tokens.wxss";
 @import "../cy-back.wxss";
+/* 按压松手回弹(cy-press-release:2026-12-05 弹簧原型 §2):下列宿主挂 hover-class="cy-pressed",基态原本没有
+   transform 过渡,松手硬跳回。补标准弹簧档;按住时 :not(.cy-pressed) 不命中,按下仍走按压类自己的 80ms。 */
+.xbk-c:not(.cy-pressed),
+.xbk-go:not(.cy-pressed),
+.xbk-x:not(.cy-pressed),
+.xc-book:not(.cy-pressed),
+.xc-go.xc-go--sm:not(.cy-pressed),
+.xc-go:not(.cy-pressed),
+.xd-back.xd-back--sm:not(.cy-pressed),
+.xd-back:not(.cy-pressed),
+.xr:not(.cy-pressed) { transition: var(--cy-tr-release); }
 page { background: var(--xm-bg); height: 100%; overflow: hidden; }
 .xc { position: relative; height: 100vh; overflow: hidden; color: var(--xm-ink); background: var(--xm-bg); }
 .xm-mapslot { position: absolute; left: 0; top: 0; right: 0; bottom: 0; background: var(--xm-bg); }

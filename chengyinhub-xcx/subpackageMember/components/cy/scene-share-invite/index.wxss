@@ -1,4 +1,8 @@
 :host { display: block; height: 100%; }
+/* 按压松手回弹(cy-press-release:2026-12-05 弹簧原型 §2):下列宿主挂 hover-class="cy-pressed",基态原本没有
+   transform 过渡,松手硬跳回。补标准弹簧档;按住时 :not(.cy-pressed) 不命中,按下仍走按压类自己的 80ms。
+   排在本文件其它规则之前,宿主日后写了自己的 transition 照常以它为准。门禁:press-release-coverage-contract。 */
+.siv__qr-frame:not(.cy-pressed) { transition: var(--cy-tr-release); }
 
 .siv {
   width: 100%;
@@ -67,7 +71,7 @@
   transition: opacity 900ms ease 700ms; }
 .siv__ripple--done { opacity: 0; }
 .siv__logo { position: absolute; left: 50%; top: 50%; width: 112rpx; height: 112rpx; margin: -56rpx 0 0 -56rpx; border-radius: 28rpx; background: #fff; /* ds-ok: 码中心的白底 logo 位 */
-  display: flex; align-items: center; justify-content: center; opacity: 0; transform: scale(.6); transition: opacity 300ms ease 500ms, transform 400ms cubic-bezier(.34,1.56,.64,1) 500ms; }
+  display: flex; align-items: center; justify-content: center; opacity: 0; transform: scale(.6); transition: opacity 300ms ease 500ms, transform 400ms var(--cy-spring-bouncy) 500ms; }
 .siv__logo-img { width: 84rpx; height: 84rpx; filter: brightness(0); } /* 业主:中间是黑色的城瘾 logo */
 .siv__logo--ready { opacity: 1; transform: scale(1); }
 .siv--reduced .siv__qr, .siv--reduced .siv__ripple, .siv--reduced .siv__logo { transition: none; }

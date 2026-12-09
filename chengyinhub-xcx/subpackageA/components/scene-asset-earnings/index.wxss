@@ -2,6 +2,10 @@
 @import '../../../style/threads-menu.wxss';
 
 :host { display: flex; flex-direction: column; min-height: 100%; }
+/* 按压松手回弹(cy-press-release:2026-12-05 弹簧原型 §2):下列宿主挂 hover-class="cy-pressed",基态原本没有
+   transform 过渡,松手硬跳回。补标准弹簧档;按住时 :not(.cy-pressed) 不命中,按下仍走按压类自己的 80ms。
+   排在本文件其它规则之前,宿主日后写了自己的 transition 照常以它为准。门禁:press-release-coverage-contract。 */
+.tm-row:not(.cy-pressed) { transition: var(--cy-tr-release); }
 /* 2026-10-28 G-9 业主「参考 Revolut,间距加大一点、上下空间高一点、四个按钮」 */
 .ae { flex: 1; min-height: 100%; box-sizing: border-box; display: flex; flex-direction: column; padding-bottom: calc(var(--cy-space-8) + env(safe-area-inset-bottom)); }
 .ae-fill { display: flex; flex: 1; flex-direction: column; justify-content: center; }

@@ -1,3 +1,10 @@
+/* 按压松手回弹(cy-press-release:2026-12-05 弹簧原型 §2):下列宿主挂 hover-class="cy-pressed",基态原本没有
+   transform 过渡,松手硬跳回。补标准弹簧档;按住时 :not(.cy-pressed) 不命中,按下仍走按压类自己的 80ms。
+   排在本文件其它规则之前,宿主日后写了自己的 transition 照常以它为准。门禁:press-release-coverage-contract。 */
+.sc-ch-i:not(.cy-pressed),
+.sc-primary:not(.cy-pressed),
+.sc-swatch:not(.cy-pressed),
+.sc-x:not(.cy-pressed) { transition: var(--cy-tr-release); }
 /* 通用分享页(P-8;r3-share 改版,参考 refs4/share-page-cards):页面是压暗的色块底,中间一张整色卡;
    卡 560×896rpx(导出图 750×1200 的 0.7467 倍),上半封面、下沿一道弧、徽标压在弧上、两行大标题;卡下色块圆点 + 一颗主按钮 + 一排小渠道 */
 .sc { position: fixed; left: 0; right: 0; top: 0; bottom: 0; z-index: calc(var(--cy-z-sheet) + 10); box-sizing: border-box; display: flex; flex-direction: column; background: var(--sc-bg); color: var(--cy-color-text-primary); transition: background .3s; }

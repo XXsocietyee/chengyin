@@ -1,3 +1,11 @@
+/* 按压松手回弹(cy-press-release:2026-12-05 弹簧原型 §2):下列宿主挂 hover-class="cy-pressed",基态原本没有
+   transform 过渡,松手硬跳回。补标准弹簧档;按住时 :not(.cy-pressed) 不命中,按下仍走按压类自己的 80ms。
+   排在本文件其它规则之前,宿主日后写了自己的 transition 照常以它为准。门禁:press-release-coverage-contract。 */
+.cam__flip:not(.cy-pressed),
+.cam__full:not(.cy-pressed),
+.cam__live.cam__live--off:not(.cy-pressed),
+.cam__shutter:not(.cy-pressed),
+.cam__x:not(.cy-pressed) { transition: var(--cy-tr-release); }
 /* 原型 camPanel 的取景卡。整段从 subpackageRoam/citystamp/index.wxss 抽出来,一行未改;
    抽的原因是 2026-09-11 用户裁决:漫游与集邮册也要用这一件,拟物 Canon 那页退场。
    position:absolute ⇒ 宿主自己要是定位上下文(.roam/.cs 都是 position:relative 的整屏)。 */
