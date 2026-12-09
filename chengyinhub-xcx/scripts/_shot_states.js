@@ -17,12 +17,15 @@
 //   node scripts/_proto_states.js                                               # 云端 / 本机出原型参考图(playwright,同名)
 //   MODE=games LOOK=PAPER/YELLOW GAMES=qaPick,sort node scripts/_shot_states.js # 44 玩法 × start/correct/wrong → OUT/games/<look>-<key>-<phase>.png
 //   MODE=looks STATES=read,tools node scripts/_shot_states.js                   # 合成玩家主题 × 4 外观 × 5 配色 → OUT/looks/<style>-<palette>-<state>.png
+//   MODE=looks LOOK=PAPER PAL=RED STATES=read node scripts/_shot_states.js       # 只拍一种外观 × 子类(LOOK=PAPER/RED 同义;FONT=KAI 加字体 → looks/paper-red-kai-read.png)
+//   MODE=sheet LOOK=CYBER ADV=1 node scripts/_shot_states.js                    # 发布页「画面风格」面板本身(按 look 预置后打开,ADV=1 展开高级)→ OUT/sheet/<style>-<palette>.png
 //   node scripts/_shot_states.js --plan                                         # 不连 DevTools,只打印将要拍的文件清单(自检用)
 //   python3 scripts/_pixdiff_batch.py --proto ../docs/handoff/proto-parity-1208/shots/proto --mp /tmp/mp --out /tmp/mp/diff
 //
 // ── 环境变量 ─────────────────────────────────────────────────────────────────────
 //   WX_AUTO_PORT 自动化端口(默认 9451) · OUT 输出目录(默认 <repo>/.lane-logs/mp-states) · THEMES 主题键或中文名,逗号分隔
-//   STATES 状态名,逗号分隔(默认 9 个核心状态;proto / all 见上) · MODE states|games|looks · LOOK 玩法模式的外观 STYLE/PALETTE(默认 STARDUST/DEFAULT)
+//   STATES 状态名,逗号分隔(默认 9 个核心状态;proto / all 见上) · MODE states|games|looks|sheet · LOOK 玩法模式的外观 STYLE/PALETTE(默认 STARDUST/DEFAULT);
+//   looks / sheet 模式里 LOOK=STYLE 或 STYLE/PALETTE、PAL=PALETTE、FONT=HAND|SONG|KAI|HEI|BOLD 过滤 4×5 矩阵(不给 = 全部 20 种)
 //   GAMES 玩法键子集(原型 KIT_GROUPS 键) · PHASES start,correct,wrong 子集 · WX_CLI DevTools cli 路径
 //   SETTLE_MS 每个状态拍前额外等待(默认 0)
 //
@@ -94,7 +97,8 @@ const phaseList = (env) => pickFrom(PHASES, env, 'phase');
 function shotName(theme, state) { return theme + '-' + state; }
 function gameShotName(look, key, phase) { return 'games/' + lookSlug(look) + '-' + key + '-' + phase; }
 function lookShotName(look, state) { return 'looks/' + lookSlug(look) + '-' + state; }
-function lookSlug(look) { return String(look.style).toLowerCase() + '-' + String(look.palette).toLowerCase(); }
+function lookSlug(look) { return String(look.style).toLowerCase() + '-' + String(look.palette).toLowerCase() + (look.storyFont ? '-' + String(look.storyFont).toLowerCase() : ''); }
+function sheetShotName(look) { return 'sheet/' + lookSlug(look); }
 
 /** LOOK=STYLE/PALETTE → { style, palette },按 theme-look.js 的真枚举校验(XMAS 不在 4×5 矩阵里,但允许显式指定) */
 function parseLook(s) {
@@ -112,6 +116,21 @@ function lookMatrix() {
   const out = [];
   TL.STYLES.forEach((s) => TL.PALETTES.forEach((p) => out.push({ style: s.value, palette: p[0] })));
   return out;
+}
+
+/** looks / sheet 模式的外观子集(theme-settings-1208):LOOK=PAPER 或 PAPER/RED,PAL=RED,FONT=KAI;按 theme-look.js 真枚举校验 */
+function lookSelection(env) {
+  const TL = require('../pages/play/utils/theme-look.js');
+  const e = env || {};
+  const [st, pa] = String(e.LOOK || '').toUpperCase().split('/');
+  const pal = String(e.PAL || pa || '').toUpperCase(), font = String(e.FONT || '').toUpperCase();
+  if (st && !TL.STYLES.some((x) => x.value === st)) throw new Error('unknown look style ' + st);
+  if (pal && !TL.PALETTES.some((p) => p[0] === pal) && pal !== TL.XMAS) throw new Error('unknown palette ' + pal);
+  if (pal === TL.XMAS && st && st !== 'STARDUST') throw new Error('unknown palette ' + pal + ' for ' + st);
+  if (font && !TL.STORY_FONTS.some((f) => f[0] === font)) throw new Error('unknown font ' + font);
+  const list = pal === TL.XMAS ? [{ style: 'STARDUST', palette: TL.XMAS }]
+    : lookMatrix().filter((l) => (!st || l.style === st) && (!pal || l.palette === pal));
+  return font ? list.map((l) => Object.assign({}, l, { storyFont: font })) : list;
 }
 
 function isLoopback(url) {
@@ -383,16 +402,17 @@ function plan(env) {
   if (mode === 'looks') {
     const states = parseList(env.STATES).length ? stateList(env.STATES) : ['intro', 'gate', 'read'];
     const out = [];
-    lookMatrix().forEach((l) => states.forEach((s) => out.push(lookShotName(l, s))));
+    lookSelection(env).forEach((l) => states.forEach((s) => out.push(lookShotName(l, s))));
     return out;
   }
-  throw new Error('unknown MODE ' + mode + ' (states|games|looks)');
+  if (mode === 'sheet') return lookSelection(env).map(sheetShotName);
+  throw new Error('unknown MODE ' + mode + ' (states|games|looks|sheet)');
 }
 
 module.exports = {
   STATES, THEME_KEYS, KIT_GROUPS, GAME_KEYS, PHASES, STATE_STEPS, NO_VERDICT, PROTO_STATE_NAMES, PROTO_STATES, PROTO_STEPS, MISSING,
   parseList, themeKeys, stateList, gameList, phaseList, shotName, gameShotName, lookShotName, lookSlug,
-  parseLook, lookMatrix, isLoopback, syntheticTopic, kitFor, gameMount, waitRuntime, verdictPatch, plan, main: (env) => main(env),
+  parseLook, lookMatrix, lookSelection, sheetShotName, isLoopback, syntheticTopic, kitFor, gameMount, waitRuntime, verdictPatch, plan, main: (env) => main(env),
 };
 
 /* ===================== DevTools 驱动(miniprogram-automator) ===================== */
@@ -671,7 +691,7 @@ async function shootGames(mp, OUT, env, manifest) {
 async function shootLooks(mp, OUT, env, manifest) {
   fs.mkdirSync(path.join(OUT, 'looks'), { recursive: true });
   const states = parseList(env.STATES).length ? stateList(env.STATES) : ['intro', 'gate', 'read'];
-  for (const look of lookMatrix()) {
+  for (const look of lookSelection(env)) {
     for (const state of states) {
       await freshPreview(mp, syntheticTopic(look));
       const notes = [];
@@ -683,6 +703,30 @@ async function shootLooks(mp, OUT, env, manifest) {
       manifest.push({ name, look, state, lookClass, notes });
       console.log('shot', name, lookClass);
     }
+  }
+}
+
+/** 发布页「画面风格」面板:按 look 预置 formData.look 后打开(不保存、不发请求外的任何写);ADV=1 展开「高级」 */
+async function shootSheet(mp, OUT, env, manifest) {
+  fs.mkdirSync(path.join(OUT, 'sheet'), { recursive: true });
+  const TL = require('../pages/play/utils/theme-look.js');
+  for (const look of lookSelection(env)) {
+    const notes = [];
+    await mp.reLaunch('/pages/publish/fabu/index'); await sleep(2500);
+    const route = await mp.evaluate(() => { const p = getCurrentPages().slice(-1)[0]; return p ? p.route : ''; });
+    if (route !== 'pages/publish/fabu/index') { notes.push('landed on ' + route + ' (login / creator gate?)'); manifest.push({ name: sheetShotName(look), look, notes }); console.log('skip', route); continue; }
+    const raw = TL.serializeLook(Object.assign({ transition: 'AUTO' }, look));
+    await mp.evaluate((r, adv) => {
+      const p = getCurrentPages().slice(-1)[0];
+      p.setData({ 'formData.look': r, 'formData.chapters': (p.data.formData.chapters && p.data.formData.chapters.length) ? p.data.formData.chapters : [{ name: '巷口的旧邮筒' }, { name: '梧桐下的回信' }], lookAdv: !!adv });
+      p.openLookEditor();
+    }, raw, env.ADV === '1');
+    await sleep(1200);
+    const view = await mp.evaluate(() => { const v = getCurrentPages().slice(-1)[0].data.lookView || {}; return { head: v.palHead, on: (v.palettes || []).filter((x) => x.on).map((x) => x.label), has: v.hasPalettes, summary: v.summary }; });
+    const name = sheetShotName(look);
+    await mp.screenshot({ path: path.join(OUT, name + '.png') });
+    manifest.push({ name, look, view, notes });
+    console.log('shot', name, JSON.stringify(view));
   }
 }
 
@@ -699,6 +743,7 @@ async function main(env) {
     console.log('siteBaseUrl', g.base || '(empty)', g.mocked ? '→ non-loopback requests blocked' : '(loopback)');
     if (mode === 'states') await shootStates(mp, OUT, env, manifest);
     else if (mode === 'games') await shootGames(mp, OUT, env, manifest);
+    else if (mode === 'sheet') await shootSheet(mp, OUT, env, manifest);
     else await shootLooks(mp, OUT, env, manifest);
   } finally {
     fs.writeFileSync(path.join(OUT, 'manifest-' + mode + '.json'), JSON.stringify(manifest, null, 1));
