@@ -626,6 +626,9 @@ async function shootStates(mp, OUT, env, manifest) {
   const extra = Number(env.SETTLE_MS || 0);
   for (const theme of themeKeys(env.THEMES)) {
     const data = convert(THEME_KEYS[theme]);
+    // r9:本主题烘好的路线清单直接随预览数据递进去(play-fly.js _flyPrep 预览分支),不靠 wx.request —— 开发者工具校验域名时请求到不了 127.0.0.1,
+    // 页面会退到站点现算布局(公里数 / 关卡数都和原型对不上)。仓库根 assets/xfer-20261207/maps/<topicId>.json 就是 OSS 上那一份。
+    try { data.mapManifest = JSON.parse(fs.readFileSync(path.join(ROOT, 'assets/xfer-20261207/maps', String(data.topicId) + '.json'), 'utf8')); } catch (e) { /* 没有烘图清单的主题照旧走请求 / 现算 */ }
     if (env.MAP_BASE) data.mapBase = env.MAP_BASE;
     if (env.CITY_BASE) data.cityBase = env.CITY_BASE;
     for (const state of stateList(env.STATES)) {
