@@ -30,7 +30,7 @@
     </view>
     <block wx:else>
       <!-- 线索板:板图(作者配)+ 已获得线索的便签(服务端 view.clues),点便签看详情 -->
-      <view class="ac__board pk-in" wx:if="{{boardImg || pins.length}}" aria-role="group" aria-label="{{boardAlt || '线索板'}}">
+      <view class="ac__board pk-in" wx:if="{{boardImg || pinCount}}" aria-role="group" aria-label="{{boardAlt || '线索板'}}">
         <image wx:if="{{boardImg}}" class="ac__board-img" src="{{boardImg}}" mode="aspectFill" aria-hidden="true" />
         <view class="ac__pin" wx:for="{{pins}}" wx:key="id" style="left:{{item.x}}rpx;top:{{item.y}}rpx;--rot:{{item.rot}}deg"
               data-i="{{index}}" bindtap="onOpenClue" aria-role="button" aria-label="线索：{{item.name}}" hover-class="ac__pin--press" hover-stay-time="80"><view class="ac__pin-t">{{item.name}}</view></view>
@@ -40,11 +40,11 @@
       <!-- 嫌疑人翻页卡:一次一张;点卡片 / 右下箭头 / 「再想想」翻到下一张;D-56 左右滑也翻 -->
       <view class="ac__err {{wrongAttempt ? 'is-show' : ''}}" aria-live="polite"><text wx:if="{{wrongAttempt}}" class="ac__err-t">{{retryShown || '还不是这个人，继续调查'}}</text></view>
 
-      <view class="ac__deck" wx:if="{{suspects.length}}">
+      <view class="ac__deck" wx:if="{{susCount}}">
         <view wx:for="{{suspects}}" wx:key="id"
               class="ac__fcard {{index === cur ? 'is-on' : ''}} {{index === outIdx ? 'is-out' : ''}} {{index === inIdx ? 'is-in' : ''}}"
               data-i="{{index}}" bindtap="onFlipNext" aria-role="button" aria-hidden="{{index !== cur}}"
-              aria-label="{{item.name}}{{item.identity ? '，' + item.identity : ''}}，第 {{index + 1}} / {{suspects.length}} 位，点一下看下一位"
+              aria-label="{{item.name}}{{item.identity ? '，' + item.identity : ''}}，第 {{index + 1}} / {{susCount}} 位，点一下看下一位"
               hover-class="ac__fcard--press" hover-stay-time="80">
           <image wx:if="{{item.avatar}}" class="ac__cov" src="{{item.avatar}}" mode="aspectFill" aria-hidden="true" />
           <view wx:else class="ac__cov ac__cov--none" aria-hidden="true">{{item.initial}}</view>
@@ -56,28 +56,28 @@
           </view>
         </view>
         <!-- 原型 .mg-ac__ctl:圆点 + 右边「下一位」箭头,压在卡组底部。原型的「上一位」靠左右滑;正式版不接滑动(业主 2026-12-07:按钮,不要滑动),所以左边留一枚「上一位」 -->
-        <view class="ac__ctl" wx:if="{{suspects.length > 1}}">
+        <view class="ac__ctl" wx:if="{{susCount > 1}}">
           <view class="ac__arrow" catchtap="onFlipPrev" aria-role="button" aria-label="上一位" hover-class="ac__arrow--press" hover-stay-time="80"><cy-icon name="back" size="38" /></view>
           <view class="ac__dots" aria-hidden="true"><view class="ac__dot {{index === cur ? 'is-on' : ''}}" wx:for="{{suspects}}" wx:key="id"></view></view>
           <view class="ac__arrow" catchtap="onFlipNext" aria-role="button" aria-label="下一位" hover-class="ac__arrow--press" hover-stay-time="80"><cy-icon name="chevron-right" size="38" /></view>
         </view>
       </view>
       <!-- 内嵌:底栏在卡里(原型 .acts.mg-ac__bar 是 .mg-ac 的最后一个孩子) -->
-      <view wx:if="{{inline && !pending && suspects.length}}" class="ac__bar ac__bar--in">
-        <view wx:if="{{suspects.length > 1}}" class="ac__ghost" bindtap="onFlipNext" aria-role="button" aria-label="再想想，看下一位" hover-class="ac__liq--press" hover-stay-time="80">再想想</view>
+      <view wx:if="{{inline && !pending && susCount}}" class="ac__bar ac__bar--in">
+        <view wx:if="{{susCount > 1}}" class="ac__ghost" bindtap="onFlipNext" aria-role="button" aria-label="再想想，看下一位" hover-class="ac__liq--press" hover-stay-time="80">再想想</view>
         <view class="g-btn ac__go" bindtap="onConfirm" aria-role="button" aria-label="指认{{suspects[cur].name}}" hover-class="ac__liq--press" hover-stay-time="80">指认 {{suspects[cur].name}}</view>
       </view>
     </block>
   </view>
 
-  <view wx:if="{{!inline && (!outcome || outcome === 'WRONG') && !pending && suspects.length}}" class="ac__bar ac__bar--full">
-    <view wx:if="{{suspects.length > 1}}" class="ac__ghost" bindtap="onFlipNext" aria-role="button" aria-label="再想想，看下一位" hover-class="ac__liq--press" hover-stay-time="80">再想想</view>
+  <view wx:if="{{!inline && (!outcome || outcome === 'WRONG') && !pending && susCount}}" class="ac__bar ac__bar--full">
+    <view wx:if="{{susCount > 1}}" class="ac__ghost" bindtap="onFlipNext" aria-role="button" aria-label="再想想，看下一位" hover-class="ac__liq--press" hover-stay-time="80">再想想</view>
     <view class="g-btn ac__go" bindtap="onConfirm" aria-role="button" aria-label="指认{{suspects[cur].name}}" hover-class="ac__liq--press" hover-stay-time="80">指认 {{suspects[cur].name}}</view>
   </view>
 
   <!-- 确认:居中弹窗(原型 pop-accuse),「确认指认」才交原 SUBMIT_QA 的 optionId;「再想想」关掉 -->
   <view class="ac-cf {{cfOn ? 'is-on' : ''}}" wx:if="{{confirmOpen}}" catchtouchmove="noop">
-    <view class="ac-cf__mask" aria-hidden="true"></view>
+    <view class="ac-cf__mask" bindtap="onConfirmCancel" aria-role="button" aria-label="再想想"></view>
     <view class="ac-cf__panel" aria-role="dialog" aria-label="{{confirmText}}">
       <view class="ac-cf__ava" aria-hidden="true">
         <image wx:if="{{suspects[cur].avatar}}" class="ac-cf__ava-img" src="{{suspects[cur].avatar}}" mode="aspectFill" />
@@ -92,7 +92,7 @@
 
   <!-- 线索详情:居中弹窗(原型 pop-clue):图 + 名字 + 一句描述;「收起」(线索已在背包里,这里只是看一眼) -->
   <view class="ac-cf ac-cl {{cfOn ? 'is-on' : ''}}" wx:if="{{clueOpen >= 0}}" catchtouchmove="noop">
-    <view class="ac-cf__mask" aria-hidden="true"></view>
+    <view class="ac-cf__mask" bindtap="onCloseClue" aria-role="button" aria-label="收起线索"></view>
     <view class="ac-cf__panel ac-cl__panel" aria-role="dialog" aria-label="线索：{{pins[clueOpen].name}}">
       <view class="ac-cl__h">线索</view>
       <image wx:if="{{pins[clueOpen].img}}" class="ac-cl__img" src="{{pins[clueOpen].img}}" mode="aspectFill" aria-hidden="true" binderror="onClueImgError" data-i="{{clueOpen}}" />
