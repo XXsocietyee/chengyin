@@ -41,3 +41,14 @@ test('截图 harness:阅读面等章首入场走完再拍,预览给一个玩家�
   const h = require('../../scripts/_shot_states.js')
   assert.deepEqual(h.STATE_STEPS.read.slice(4, 6), ['previewFix', 'settleRead'])
 })
+
+test('r7b:本章要走 N 站是第一段后面的兄弟块(原型 first.after(cr)),不嵌在 .chfull__para 里;一项仍只有一个 .chfull__para', () => {
+  const wxml = read('pages/play/index.wxml')
+  const a = wxml.indexOf('<block wx:for="{{chapterParas}}" wx:key="i"><view id=')
+  assert.ok(a > 0, '段落循环外面是 block')
+  const flow = wxml.indexOf('<view class="ch-route ch-route--flow" wx:if="{{item.routeAfter && chapterRoute.stops.length}}">', a)
+  assert.ok(flow > a)
+  assert.match(wxml.slice(flow - 20, flow), /<\/view>$/, '紧跟在段落 view 关闭之后')
+  assert.match(wxml.slice(flow), /^[^\n]*<\/view><\/block>/, '路线块之后就关掉循环 block')
+  assert.match(read('pages/play/index.wxss'), /\.chfull\.is-proto \.ch-route--flow \{ margin: -15rpx 58rpx 58rpx; \}/)
+})
