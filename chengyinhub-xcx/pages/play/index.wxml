@@ -30,7 +30,7 @@
   <view class="finsheet__result {{finishResult.win ? 'is-win' : ''}}" wx:if="{{finishResult.label}}">{{finishResult.label}}</view>
 </template>
 <template name="toolsTicketJournal">
-  <view class="drow" wx:if="{{regId && !isPreview && !isMock}}" bindtap="openTicketFromTools" aria-role="button" aria-label="入场码" hover-class="cy-pressed" hover-stay-time="80" data-t="c5">
+  <view class="drow" bindtap="openTicketFromTools" aria-role="button" aria-label="入场码" hover-class="cy-pressed" hover-stay-time="80" data-t="c5">
     <view class="dic pic pic--ticket"></view>
     <view class="dcopy"><text class="dt">{{mode==2 ? '入场码' : '我的权益 · 入场码'}}</text><text class="ds">这条线附带的优惠和入场凭证</text></view>
     <view class="darr"></view>
@@ -369,7 +369,7 @@ module.exports = { scroll: scroll, start: start, move: move, end: end };
   <canvas type="2d" id="stFront" class="fx-story__dust fx-story__dust--front"></canvas>
 </view>
 <!-- 游玩工具层:P-28(2026-11-02)从故事流里提到页面层,自由探索的卡包页也能打开同一份菜单。行内容未改。 -->
-<tools-sheet wx:if="{{sessionToolsOpen}}" class="tsh-host" show="{{sessionToolsOpen}}" out="{{toolsOut}}" look="{{lookClass}}" title="{{topicName}}" reduced-motion="{{reducedMotion}}" bind:close="toggleSessionTools" top-gap="{{chrome.sheetTop}}">
+<tools-sheet wx:if="{{sessionToolsOpen}}" class="tsh-host" show="{{sessionToolsOpen}}" out="{{toolsOut}}" look="{{lookClass}}" title="{{topicName}}" reduced-motion="{{reducedMotion}}" bind:close="toggleSessionTools" top-gap="{{chrome.sheetTop + 10}}">
   <!-- 游玩工具:2026-09-22 起从底栏抽屉转移到故事流右上角(用户裁决)。行内容一行未改,只换了容器与定位。 -->
         <!-- f-play2(2026-11-11):队长自己的几行(扫成员票核销 / 展示整团码 / 解锁下一章节 / 放行这一站 / 整团结算)提到菜单最上面。
              原来排在第 9 行以后,菜单 52vh 正好切在「队伍位置」下沿、又不显示滚动条:队员停在「等待放行」时,队长打开菜单看不到「解锁下一章节」。
@@ -443,7 +443,7 @@ module.exports = { scroll: scroll, start: start, move: move, end: end };
           <view class="drow drow--static" wx:elif="{{sessStats.state === 'loading'}}" aria-role="text" aria-label="正在读取本局用时与得分" data-t="l2"><view class="dic pic pic--route"></view><view class="dcopy"><text class="dt">本局用时 · 当前得分</text></view><text class="dv">…</text></view>
           <view class="drow" wx:else bindtap="loadSessionStats" aria-role="button" aria-label="暂时没有读到，轻点重试" hover-class="cy-pressed" hover-stay-time="80" data-t="l2"><view class="dic pic pic--route"></view><view class="dcopy"><text class="dt">暂时没有读到</text></view><text class="dv">重试</text></view>
         </block>
-        <view class="drow" wx:if="{{mode!=2 && !isPreview && !isMock}}" bindtap="openBoardFromTools" aria-role="button" aria-label="同行者榜" hover-class="cy-pressed" hover-stay-time="80" data-t="c8"><view class="dic pic pic--team"></view><view class="dcopy"><text class="dt">同路的人</text><text class="ds">正在走这条线的人 · 打个招呼</text></view><text class="dv" wx:if="{{sessStats.rank}}">第 {{sessStats.rank}} 名</text><view class="darr"></view></view>
+        <view class="drow" wx:if="{{mode!=2}}" bindtap="openBoardFromTools" aria-role="button" aria-label="同行者榜" hover-class="cy-pressed" hover-stay-time="80" data-t="c8"><view class="dic pic pic--team"></view><view class="dcopy"><text class="dt">同路的人</text><text class="ds">正在走这条线的人 · 打个招呼</text></view><text class="dv" wx:if="{{sessStats.rank}}">第 {{sessStats.rank}} 名</text><view class="darr"></view></view>
         <!-- 扫码到达:原来在底栏,底栏转移后这里是它唯一的入口(对账发现漏了才补上)。 -->
         <view class="drow" wx:if="{{mode!=2}}" bindtap="onScanArriveFromTools" aria-role="button" aria-label="扫码到达" hover-class="cy-pressed" hover-stay-time="80" data-t="l2">
           <view class="dic pic pic--scan"></view>
@@ -462,9 +462,9 @@ module.exports = { scroll: scroll, start: start, move: move, end: end };
           <view class="darr"></view>
         </view>
         <!-- 自由探索在地图模式下的切章节:原来挂在底栏左键上,底栏没了就收到这里。f-play V3-08:城市定向多章时也在这里(走完后回看换章)。 -->
-        <view class="drow" wx:if="{{mode==2 || chapterCards.length > 1}}" bindtap="openStackOrChaptersFromTools" aria-role="button" aria-label="切换章节" hover-class="cy-pressed" hover-stay-time="80" data-t="c3">
+        <view class="drow" bindtap="openStackOrChaptersFromTools" aria-role="button" aria-label="切换章节" hover-class="cy-pressed" hover-stay-time="80" data-t="c3">
           <view class="dic pic pic--route"></view>
-          <view class="dcopy"><text class="dt">切换章节</text><text class="ds" wx:if="{{chapterCards.length > 1}}">{{chapter.idxLabel ? chapter.idxLabel + ' · ' : ''}}共 {{chapterCards.length}} 章</text></view>
+          <view class="dcopy"><text class="dt">切换章节</text><text class="ds">{{chapter.idxLabel ? chapter.idxLabel + ' · ' : ''}}共 {{chapterCards.length > 1 ? chapterCards.length : (chapterCount || 1)}} 章</text></view>
           <view class="darr"></view>
         </view>
         <!-- 领队工具与模式无关:只要本场确有 lead 就出(F-57,与 master PR 1140 同口径);
@@ -521,7 +521,7 @@ module.exports = { scroll: scroll, start: start, move: move, end: end };
         <!-- 动态效果是本机偏好,就地能翻 —— 真开关,不带箭头、不跳页。
              ⚠️ 这一行此前被写在「设置」那一行的内部(标签没闭合就插了新行),
              于是屏上出现两行「设置」,里外两层还都可点。 -->
-        <view class="tsh-shelf"><view class="drow" wx:if="{{musicAvailable}}">
+        <view class="tsh-shelf"><view class="drow">
           <view class="dic pic pic--play"></view>
           <view class="dcopy"><text class="dt">背景音乐</text><text class="ds">这条线自己的音乐和环境声</text></view>
           <view class="dsw {{themeBgmOn ? 'is-on' : ''}}" catchtap="toggleThemeBgm" aria-role="switch" aria-checked="{{themeBgmOn}}" aria-label="背景音乐" hover-class="cy-pressed" hover-stay-time="80"><view class="dsw-i"></view></view>

@@ -232,7 +232,15 @@ test('r7 游玩工具:只有一列原型圆角卡(没有带主题名的第二段
   const tagOf = (needle) => { const i = blk.indexOf(needle); assert.ok(i > 0, needle); const m = /data-t="(\w+)"/.exec(blk.slice(i, i + 900)); return m && m[1] }
   assert.deepEqual(['onRunToggleFromTools', 'openStackOrChaptersFromTools', 'openRightsFromTools', 'openBoardFromTools'].map((h) => tagOf('bindtap="' + h + '"')), ['c2', 'c3', 'c5', 'c8'])
   assert.equal(tagOf('bindtap="leadUnlockFromTools"'), 'c0', '领队的行仍在最上面')
-  assert.match(blk, /bind:close="toggleSessionTools" top-gap="\{\{chrome\.sheetTop\}\}">/)
+  // DevTools r7 复核:卡顶要落在返回钮下面(返回钮比胶囊低 6px),所以让出 sheetTop + 10;卡底的 15rpx 内边距也从最大高度里扣掉
+  assert.match(blk, /bind:close="toggleSessionTools" top-gap="\{\{chrome\.sheetTop \+ 10\}\}">/)
+  assert.match(read('components/proto-pop/sheet/index.wxml'), /'--sh-max:calc\(100vh - ' \+ topGap \+ 'px - 15rpx\);'/)
+  // 原型九行恒在,不随试玩 / 单章 / 没配乐 / 没报名而消失(处理函数各有兜底)
+  assert.match(blk, /<view class="tsh-shelf"><view class="drow">\s*<view class="dic pic pic--play"><\/view>\s*<view class="dcopy"><text class="dt">背景音乐/)
+  assert.match(blk, /<view class="drow" bindtap="openStackOrChaptersFromTools"/)
+  assert.match(blk, /<view class="drow" wx:if="\{\{mode!=2\}\}" bindtap="openBoardFromTools"/)
+  assert.match(wxml, /<view class="drow" bindtap="openTicketFromTools"/)
+  assert.match(read('pages/play/index.js'), /if \(this\.data\.isPreview \|\| this\.data\.isMock\) \{ cyToast\('试玩里没有入场码/)
   for (const sub of ['这条线自己的音乐和环境声', '把故事读给你听', '计时停下，进度保留', '正在走这条线的人 · 打个招呼', '到站后扫现场的码', '走过的路线画进手记', '快到下一站时轻震一下', "chapter.idxLabel + ' · '", '这条线上的人', '用时、站数和答题']) assert.ok(blk.includes(sub), sub)
   assert.doesNotMatch(blk, /<cy-icon name="clock" size="36" \/><text>我的游玩记录/, '游玩记录也是标题 + 副行的卡')
   assert.match(wxml, /bindtap="openJournalFromTools"[^>]*data-t="c4">[\s\S]{0,160}照片、留言和路过的站/)
