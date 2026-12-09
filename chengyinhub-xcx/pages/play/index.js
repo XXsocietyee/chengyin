@@ -421,7 +421,7 @@ const themeTrade = require('./utils/theme-trade.js');
 const themePlans = require('./utils/theme-plans.js');
 const playerOps = require('./utils/theme-player-ops.js');
 const { loadStoryFont, handPara } = require('./utils/story-font.js'); const { storyFontUrl: STORY_FONT_URL } = require('../../utils/config.js');
-const flowWalk = require('./utils/flow-walk.js'); /* xfer FLOW:边走边听 / 罗盘针 / 地图这一段 / 出发前读数 */ const playOverlays = require('./utils/play-hud-overlays.js'); const playTopbar = require('./utils/play-topbar.js'); const locOnce = require('./utils/play-location-once.js'); const { connectionFailure } = require('./utils/play-net-fail.js'); const playLook = require('./utils/play-look.js'); const playFly = require('./utils/play-fly.js'); /* parity2 出发前 + 开场路线飞越 */ const RM = require('./utils/reading-motion.js'); const stageEvents = require('./utils/stage-events.js'); const { perkOnlyOf } = require('./utils/perk-only.js'); const runStartMode = require('./utils/run-start-mode.js'); const evidenceKit = require('./utils/evidence-cards.js'); /* 故事流顶栏:罗盘⇄地图、背包、案件册、各站奖励 */
+const flowWalk = require('./utils/flow-walk.js'); /* xfer FLOW:边走边听 / 罗盘针 / 地图这一段 / 出发前读数 */ const playOverlays = require('./utils/play-hud-overlays.js'); const playTopbar = require('./utils/play-topbar.js'); const locOnce = require('./utils/play-location-once.js'); const { connectionFailure } = require('./utils/play-net-fail.js'); const playLook = require('./utils/play-look.js'); const playFly = require('./utils/play-fly.js'); /* parity2 出发前 + 开场路线飞越 */ const RM = require('./utils/reading-motion.js'); const motionK = () => { let k = 1; try { k = Number(getApp().globalData.motionScale); } catch (e) {} return k > 0 && k <= 50 ? k : 1; };   /* 慢放钩子(MOTION-POP 车道),线上恒为 1 */ const stageEvents = require('./utils/stage-events.js'); const { perkOnlyOf } = require('./utils/perk-only.js'); const runStartMode = require('./utils/run-start-mode.js'); const evidenceKit = require('./utils/evidence-cards.js'); /* 故事流顶栏:罗盘⇄地图、背包、案件册、各站奖励 */
 const feStoryGate = require('./utils/fe-story-gate.js'); const feVisit = require('./utils/fe-story-visit.js'); // 自由探索:只读已到访地点的章节
 const { recordPressOrigin } = require('../../components/proto-pop/origin.js'); const chapterVideo = require('./chapter-video.js'); const packDetail = require('./utils/pack-detail.js'); const menuOpen = require('./utils/menu-open.js'); const castPlay = require('./utils/cast-play.js'); /* 角色 Cast v1:页边名字 / 起名 / 人物表 / 角色卡 / 行内选项 */
 Page({
@@ -3298,7 +3298,9 @@ Page({
   },
   // Round5 #9:本局线索原来没有入口。从「更多」打开(ROUTE 会话的投影在 _loadPlayerGameModule 里已置 enabled=false,
   // 所以 gameModule.enabled 即剧情/俱乐部 STORY 会话)。
-  openHelpFromTools() { this.setData({ sessionToolsOpen: false }); this.openHelpPanel(); },
+  /* proto/sheetsB:原型 listSheet / recapSheet / shareCard(pages/playkit/components/proto-sheets);工具卡先收,卡再长出 */
+  openPSheet(e) { const k = e && e.currentTarget ? ((e.detail && e.detail.k) || e.currentTarget.dataset.k) : e; if (this.data.sessionToolsOpen) this._toolsClose(); this.setData({ pSheet: k }); },
+  closePSheet() { this.setData({ pSheet: '' }); if (this.data.journeyRewards.show) this.closeJourneyRewards(); },
   openGameModuleFromTools() { this.setData({ sessionToolsOpen: false }); this.openGameModule(); },
   closeGameModule() { this._outThen('gmod'); },
   retryGameModule() { this._loadPlayerGameModule(); },
@@ -4217,14 +4219,14 @@ Page({
     (this._chEnterTimers || []).forEach((t) => clearTimeout(t));
     this._chEnterTimers = [];
   },
-  _enterLater(ms, fn) {
+  _enterLater(delay, fn) {
     const gen = this._chEnterGen;
     const t = setTimeout(() => {
       this._chEnterTimers = (this._chEnterTimers || []).filter((x) => x !== t);
       if (gen !== this._chEnterGen || this._playDisposed || !this.data.chapterFull) return;
       if (this.data.reducedMotion) { if (this.data.chEnter) this.setData({ chEnter: '', chShift: 0 }); return; }
       fn();
-    }, ms);
+    }, delay * motionK());   // 慢放钩子 getApp().globalData.motionScale
     this._chEnterTimers = (this._chEnterTimers || []).concat(t);
   },
   _scheduleChapterEntrance(readOnly, wasOpen) {
@@ -4282,6 +4284,7 @@ Page({
       if (title && title.height) { tops.push(title.top); bots.push(title.bottom); }
       if (para && para.height) { tops.push(para.top); bots.push(para.bottom); }
       const blockCenter = (Math.min.apply(null, tops) + Math.max.apply(null, bots)) / 2;
+      const keep = (this.data.chapterParas || []).find((p) => p && p.routeAfter), firstChars = keep && keep.text ? keep.text.length : 0;
       const shift = Math.round(((scroll.top + scroll.height / 2) - blockCenter) * 10) / 10;
       const later = (ms, next) => {
         if (gen !== this._chEnterGen || this._playDisposed || !this.data.chapterFull) return;
@@ -4289,14 +4292,24 @@ Page({
       };
       clearTimeout(this._chEnterSafe); this._chEnterSafe = setTimeout(() => { if (!this._playDisposed && this.data.chEnter) this.setData({ chEnter: '', chShift: 0 }); }, 2600); this.setData({ chEnter: 'hold', chShift: shift }, () => {   // proto-1208 保险:入场不许卡在半路(正文偏下、路线清单不出)
         later(32, () => this.setData({ chEnter: 'arm' }, () => {
-          later(32, () => this.setData({ chEnter: 'on' }, () => {
-            later(360, () => this.setData({ chEnter: 'go', chShift: 0 }, () => {
+          later(168, () => this.setData({ chEnter: 'on' }, () => {   // AUDIT-PLAY 1.5:章名 200ms 出现,等第一段显形完再放开(原型 intro.js:70-74)
+            later(playLook.cinHoldMs(this.data.lookSheet ? 'paper' : this.data.lookCity ? 'cyber' : '', firstChars), () => this.setData({ chEnter: 'go', chShift: 0 }, () => {
               later(1300, () => { if (this.data.chEnter) this.setData({ chEnter: '', chShift: 0 }); });
             }));
           }));
         }));
       });
     });
+  },
+  /** AUDIT-PLAY 1.4(原型 intro.js:68 pointerdown → release):入场还在居中 / 等字时,手指一碰就放开 —— 直接升起,其余块照样一个接一个回来。 */
+  _releaseChapterEntrance() {
+    const st = this.data.chEnter;
+    if (st !== 'hold' && st !== 'arm' && st !== 'on') return false;
+    this._clearChapterEntrance();
+    this.setData({ chEnter: 'go', chShift: 0 }, () => {
+      this._enterLater(1300, () => { if (this.data.chEnter) this.setData({ chEnter: '', chShift: 0 }); });
+    });
+    return true;
   },
   openChapterFull() {
     this._clearChapterEntrance();
@@ -7787,6 +7800,7 @@ Page({
           if (refusal) { that.setData({ gWrong: false, gNetErr: '', gNetRetryable: false, emptyTip: refusal.emptyTip, emptyKind: refusal.emptyKind }); return; }
           const wc = answerWrong ? that.data.wrongCount + 1 : that.data.wrongCount;
           if (answerWrong) that._stageEvent('wrong_answer', g.nodeId);   // CG-01-P2-9
+          if (answerWrong) that._wrongN = (that._wrongN || 0) + 1;   // proto-sheets 我的游玩记录「答错 N 次」
           if (answerWrong) {
             motion.haptic({ reducedMotion: that.data.reducedMotion, type: 'heavy' });   // proto-1208 原型 stop.js 答错 60ms 一下长震,light 太轻
             that._startPlayCooldown(cooldownSecondsFor({
