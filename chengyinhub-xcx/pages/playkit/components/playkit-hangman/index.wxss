@@ -142,6 +142,8 @@
 .hm--won .hm__fb { font-size: var(--cy-type-body); }   /* 原型 .gk-won .gres__t 15px */
 .hm__err--limit { margin: 12rpx 0 0; color: var(--cy-color-status-danger); }   /* 「最多填 N 个字」是输入提示不是判定,留在输入框下面 */
 .hm--reduced .hm__res { transition: none; }
-.hm .lp__clear { align-self: center; }                               /* 「清空」是原型没有的辅助动作(这里先放字、交卷才判):收成居中的小胶囊,不撑满一行去抢「提交」 */
+/* 「清空」是原型没有的辅助动作:只做一个居中的小字链接(r7:不要描边钮);命中区仍 44px */
+.hm .lp__clear.hm__clear { align-self: center; min-width: 0; margin-top: var(--cy-space-2); padding: 0 var(--cy-space-3); box-shadow: none; background: transparent; font-size: var(--cy-type-caption); font-weight: 500; color: var(--gk-mute); text-decoration: underline; opacity: 1; transition: opacity var(--cy-motion-fast) ease; }
+.hm .lp__clear.hm__clear--press { opacity: .6; }
 /* 内嵌卡的题干:同 playkit-qa —— 原型内嵌卡 .gk__t 18px / 1.4 / 下距 14px(games-r4 实拍对照) */
 .hm--inline .hm__q { font-family: var(--gk-t-font, inherit); font-size: var(--cy-type-section-title); line-height: 1.4; margin-bottom: 27rpx; }

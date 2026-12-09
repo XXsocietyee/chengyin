@@ -331,6 +331,7 @@ const BUILDERS = {
       key: q.key, label: txt(q.label), kind: q.kind,
       required: q.required == null ? q.kind === 'pick' : !!q.required,
       maxLength: num(q.maxLength, 12),
+      placeholder: txt(q.placeholder || q.hint),   // 原型 KIT.profile:输入框占位 = 作者给的例子(比如：夜行者)
       options: (Array.isArray(q.options) ? q.options : []).map(o => ({ key: o.key, label: txt(o.label) })),
       kaccha: q.override ? { option: q.override.option, voice: txt(q.override.voice) }
         : (q.kaccha && q.kaccha.enabled ? { option: q.kaccha.option, voice: txt(q.kaccha.voice) } : null),
