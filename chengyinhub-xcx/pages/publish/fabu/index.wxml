@@ -1118,7 +1118,7 @@
             <text class="pk-row__t ep1">{{item.title}}</text>
             <text class="pk-row__i ep1">{{item.players || '--'}} · {{item.duration === 0 ? 0 : (item.duration || '--')}}分钟{{mineSupportReasons[item.id] ? ' · ' + mineSupportReasons[item.id] + '（通用结算）' : ''}}</text>
           </view>
-          <text class="pk-row__mode">{{item._reviewing ? '审核中' : '我的'}}</text>
+          <text class="pk-row__mode">{{item._reviewing ? '审核中' : item._draft ? '草稿' : '我的'}}</text>
           <view class="pk-row__ck"><cy-icon name="check" size="24" /></view>
         </view>
       </view>
