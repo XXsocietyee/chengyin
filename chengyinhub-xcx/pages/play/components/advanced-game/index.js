@@ -9,7 +9,6 @@ const { buildActionKey, buildUnitId } = require('../../utils/play-action-key.js'
 const { canContinue, isR5, feedbackWritable } = require('../../utils/playkit-r5-segments.js');
 
 const { bundledMerchantGameAudioPath } = require('../../utils/merchant-game-assets.js');
-const { lookKind } = require('../../../../components/proto-pop/deckle.js');
 
 // 本地锁定到期后不再把这一局钉死。到期只解除锁定,不自动重发。
 const LOCAL_LOCK_MS = 120000;
@@ -38,7 +37,8 @@ Component({
   properties: {
     show: { type: Boolean, value: false },
     hidePanel: { type: Boolean, value: false },
-    look: { type: String, value: '' },   /* proto/sheetsA-r8:站点卡按外观换皮(与工具卡 / 背包同一套材质),不再是一张纯黑卡 */
+    // proto/sheetsA-r8:站点卡按外观换皮(与工具卡 / 背包同一套材质),不再是一张纯黑卡
+    look: { type: String, value: '' },
     node: { type: Object, value: null },
     activityId: { type: null, value: '' },
     topicId: { type: null, value: '' },
@@ -70,8 +70,8 @@ Component({
     playingDrawId: ''
   },
   observers: {
-    look(v) { this.setData({ _kind: lookKind(v) }); },
-    /* 站名本身带「N · 」编号(官方主题 1 · 东方华尔街…):卡头只要站名 */
+    look(v) { this.setData({ _kind: (/look(?:-pop)?--(stardust|paper|survival|cyber)\b/.exec(v) || [])[1] || 'base' }); },
+    // 站名本身带「N · 」编号(官方主题 1 · 东方华尔街…):卡头只要站名
     node(n) { const t = String((n && (n.gameTitle || n.name)) || ''); this.setData({ _title: t.replace(/^\s*\d+\s*[·.、]\s*/, '') }); },
     'show,node.nodeId': function (show, nodeId) {
       /* f-play V3-11:同一个打开着的节点只开局一次。父页每次 setData 重新传 node(试玩里会话视图回来就给节点挂新的 previewKit)

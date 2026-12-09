@@ -17,7 +17,8 @@ function normalizeCast(raw) {
     const lines = isObj(c.endingLines) ? c.endingLines : {};
     return {
       id: str(c.id), name: str(c.name).trim(), identity: str(c.identity).trim(),
-      glyph: Array.from(str(c.glyph).trim())[0] || '',   // 人物表头像字(原型 char.av,如「邮」);没给就用名字首字
+      // 人物表头像字(原型 char.av,如「邮」);没给就用名字首字
+      glyph: Array.from(str(c.glyph).trim())[0] || '',
       avatarUrl: str(c.avatarUrl), color: CAST_COLORS.indexOf(c.color) >= 0 ? c.color : CAST_COLORS[5],
       voice: { mode: ['preset', 'record', 'none'].indexOf(voice.mode) >= 0 ? voice.mode : 'none', preset: str(voice.preset) },
       clues: (Array.isArray(c.clues) ? c.clues : []).filter(isObj).slice(0, 6)
