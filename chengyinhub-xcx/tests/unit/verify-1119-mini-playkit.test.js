@@ -53,7 +53,7 @@ test('CG-01-P2-5 逐字猜词题面下常驻「怎么填」入口(含 V＝ü),�
   def.methods.onToggleHowto.call(vm)
   assert.equal(vm.data.howtoOpen, false, '可反复开合')
   const wxml = read('pages/playkit/components/playkit-hangman/index.wxml')
-  assert.match(wxml, /<view class="hm__how pk-in" wx:if="\{\{!solved\}\}">/)
+  assert.match(wxml, /<view class="hm__how pk-in" wx:if="\{\{!solved && \(!poolOn \|\| referenceUrl\)\}\}">/ /* r7:字母池对齐原型只留格子与候选字,「怎么填」只在键盘模式 */)
   assert.match(wxml, /bindtap="onToggleHowto"[^>]*>怎么填</)
   assert.match(wxml, /\{\{howto \|\| DEFAULT_HOWTO\}\}/)
   assert.match(read('pages/playkit/components/playkit/index.wxml'), /howto="\{\{kit\.howto\}\}"/)

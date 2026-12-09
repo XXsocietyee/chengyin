@@ -60,7 +60,7 @@
   width: 62rpx; height: 62rpx;                     /* ds-ok 原型 32px,与 index.js R 同值 */
   margin: -31rpx 0 0 -31rpx;
   border-radius: 50%;
-  background: radial-gradient(circle at 34% 34%, #FFFFFF 0, #FFFFFF 7%, var(--gk-hi, var(--pk-embed-accent, var(--accent))) 77%); /* ds-ok 原型球的白高光:焦点偏左上 5px、内圈 2px,到球的远边正好是强调色 */
+  background: radial-gradient(circle at 34% 34%, #FFFFFF 0, #FFFFFF 7%, var(--lk-a, var(--gk-hi, var(--pk-embed-accent, var(--accent)))) 77%); /* ds-ok 原型球 = 页面 --acc(外观强调色:纸本金、星尘米白;r7 评审),白高光:焦点偏左上 5px、内圈 2px,到球的远边正好是强调色 */
 }
 
 /* 计数行:原型 .sub.c 13.5px 次要色居中 */
