@@ -123,6 +123,7 @@ Component({
     attached() {
       const top = capsuleSafeTop();
       if (top !== this.data.viewfinderTop) this.setData({ viewfinderTop: top });
+      this._seenFailSeq = Number(this.data.photoFailSeq) || 0;   // 挂上之前的失败序号不再报(同拍物成卡 _failSeen)
       if (this.data.show) this._armCam();
     },
     detached() { this._clearSend(); this._clearCam(); if (this._leaveT) { clearTimeout(this._leaveT); this._leaveT = null; } },
