@@ -203,7 +203,7 @@ Component({
         verdict = PHOTO_FALLBACK_VERDICT;
         verdictKind = 'ok';
       } else if (passed) {
-        verdict = '这张过了';
+        verdict = '通过审核，照片收进证据卡';   // 原型 photoCheck api.ok
         verdictKind = 'ok';
       } else if (used > 0) {
         verdict = '还差一点，再拍一张';
