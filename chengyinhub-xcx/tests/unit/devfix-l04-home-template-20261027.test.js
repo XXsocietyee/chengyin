@@ -18,24 +18,23 @@ const rule = (css, selector) => {
 const homeWxml = () => read('pages/index/index.wxml');
 const homeWxss = () => read('pages/index/index.wxss');
 
+// 2026-12-08 业主首页改版:招呼语撤掉,CHEIN 字标在上,城市单独一行放在首屏左下(.hx-city)。
 function assertGreetRow(wxml, wxss) {
-  const start = wxml.indexOf('class="v3-hero-greet-row"');
-  assert.ok(start > 0, '缺少招呼语行');
-  const block = wxml.slice(start, wxml.indexOf('class="v3-hero-dots"', start));
-  const hi = block.indexOf('class="v3-hero-hi"');
-  const mem = block.indexOf('class="v3-hero-mem');
-  assert.ok(hi > 0 && mem > hi, 'P-01:名字在上，城市在下');
-  assert.match(block.slice(mem), /v3-hero-mem-loc"[^>]*>(?:·\s*)?\{\{city\}\}/);
-  const row = rule(wxss, '.v3-hero-greet-row');
-  assert.match(row, /flex-direction:\s*column/, 'P-01:名字必须单独占一行');
+  const brand = wxml.indexOf('class="hx-brand"');
+  const start = wxml.indexOf('class="hx-city"');
+  assert.ok(brand > 0 && start > brand, 'P-01:字标在上，城市在下');
+  const block = wxml.slice(start, wxml.indexOf('class="hx-chev"', start));
+  assert.match(block, /v3-hero-mem-loc"[^>]*>(?:·\s*)?\{\{city\}\}/);
+  const row = rule(wxss, '.hx-city');
+  assert.match(row, /position:\s*absolute/, 'P-01:城市必须单独占一行');
 }
 
-test('P-01:名字单独一行，下一行「✓ 玩家 · 城市」', () => {
+test('P-01:字标在上，城市单独一行', () => {
   assertGreetRow(homeWxml(), homeWxss());
 });
 
-test('P-01 负控:招呼语行改回横排会判红', () => {
-  const broken = homeWxss().replace(/(\.v3-hero-greet-row\s*\{[\s\S]*?)flex-direction:\s*column;/, '$1');
+test('P-01 负控:城市行改回跟着内容流会判红', () => {
+  const broken = homeWxss().replace(/(\.hx-city\s*\{[\s\S]*?)position:\s*absolute;/, '$1');
   assert.notEqual(broken, homeWxss());
   assert.throws(() => assertGreetRow(homeWxml(), broken), /单独占一行/);
 });

@@ -59,7 +59,7 @@ test('首页编辑精选按城市取主题(无城市=上海)，正常回包生�
   assert.deepEqual(page.data.recoHero.tags, ['夜游']);
   assert.match(page.data.recoHero.metaLine, /3 人已报名/);
   assert.equal(page.data.recoHero.statusLabel, '');
-  page.goRecoHero({ currentTarget: { dataset: { index: 0 } } });
+  page.goTopic({ currentTarget: { dataset: { id: page.data.recoCards[0].id } } }); // 2026-12-08 推荐主题横滑整卡,点卡直达详情
   assert.deepEqual(routes, ['/pages/topic/index/index?id=31']);
 });
 
@@ -86,8 +86,6 @@ test('刷新保留现有精选卡，空回包清空轮播，失败仍保留独�
   requests[0].complete();
   assert.equal(page.data.recoHero, null);
   assert.deepEqual(page.data.recoCards, []);
-  assert.deepEqual(page.data.recoCardStyles, []);
-  assert.equal(page.data.recoCurrent, 0);
   assert.equal(page.data.listErr.recommendedTopicList, false);
   page.retryList({ currentTarget: { dataset: { list: 'recommendedTopicList' } } });
   assert.deepEqual(requests[1].data, { is_recommend: 1 });

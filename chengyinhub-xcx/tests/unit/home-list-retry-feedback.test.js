@@ -293,50 +293,7 @@ test('底部页码和编辑精选原列表不进 setData，触底仍请求下一
   assert.equal(requests.at(-1).data.pageNum, 2);
 });
 
-test('L10-024:编辑精选样式没变不重发，进度变了卡仍跟着动', () => {
-  const { page } = loadPage();
-  page.data.recoCards = [{ id: 1 }, { id: 2 }, { id: 3 }];
-  page.data.recoCurrent = 0;
-  page.data.reducedMotion = false;
-  page._recoSnapPx = 300;
-  let sets = 0;
-  const original = page.setData;
-  page.setData = (patch, callback) => {
-    if (Object.prototype.hasOwnProperty.call(patch, 'recoCardStyles')) sets += 1;
-    return original(patch, callback);
-  };
-  page.onRecoTransition({ detail: { dx: -100 } });
-  const moved = page.data.recoCardStyles[0];
-  page.onRecoTransition({ detail: { dx: -101 } });
-  page.onRecoTransition({ detail: { dx: -102 } });
-  assert.equal(sets, 1, '同一进度档样式没变，不再重发整组');
-  assert.match(moved, /--reco-mask-opacity:0\.3333/, '拖动中焦点卡已经让出透明度，不是停在静止档');
-  page.onRecoTransition({ detail: { dx: -150 } });
-  assert.equal(sets, 2);
-  assert.notEqual(page.data.recoCardStyles[0], moved, '过半后样式继续变，卡仍跟着动');
-  page.onRecoTransition({ detail: { dx: -150 } });
-  assert.equal(sets, 2, '同一档再来一帧不重发整组样式');
-  assert.equal(page.data.recoCardStyles.length, 3);
-});
-
-test('推荐主题切换后忽略旧 transition 尾帧，焦点卡不得重新变糊', async () => {
-  const { page } = loadPage();
-  page.data.recoCards = [{ id: 1 }, { id: 2 }];
-  page.data.recoCurrent = 0;
-
-  page.onRecoChange({ detail: { current: 1 } });
-  await new Promise((resolve) => setTimeout(resolve, 180));
-  page.onRecoTransition({ detail: { dx: 500 } });
-
-  assert.match(page.data.recoCardStyles[1], /--reco-card-scale:1\.0000;--reco-mask-opacity:0\.0000;--reco-blur:0\.00px/,
-    '第 2 张成为当前项后，旧手势尾帧不能把它恢复成非焦点态');
-
-  page._recoTransitionLocked = false;
-  page.onRecoTransition({ detail: { dx: 500 } });
-  assert.doesNotMatch(page.data.recoCardStyles[1], /--reco-card-scale:1\.0000;--reco-mask-opacity:0\.0000;--reco-blur:0\.00px/,
-    '负控：不拦旧尾帧时必须能复现焦点卡重新变糊');
-  clearTimeout(page._recoTransitionUnlockTimer);
-});
+// 2026-12-08 首页改版:推荐主题从焦点轮播改成横滑整卡,L10-024 拖动帧样式与旧尾帧两条随 swiper 删除。
 
 test('底部主题旧刷新回来不得清掉已加载的后面页，也不得把失败写成成功', () => {
   const { page, requests } = loadPage();

@@ -23,15 +23,15 @@ function extractViewByClass(source, className) {
   assert.fail(`${className} 没有闭合`)
 }
 
+// 2026-12-08 业主首页改版:首屏 = CHEIN 字标 + 头像 + 菜单;招呼语撤掉,城市行移到首屏左下 .hx-city。
 function assertHomeChrome(source) {
   const wxml = stripComments(source)
-  const actions = wxml.slice(wxml.indexOf('class="v3-hero-actions'), wxml.indexOf('class="v3-hero-greet-row'))
-  assert.match(actions, /class="v3-avatar"/)
-  assert.doesNotMatch(actions, /goSearch|goNotifications|name="search"|name="bell"/)
+  const hero = extractViewByClass(wxml, 'hx-page hx-hero')
+  assert.match(hero, /class="v3-avatar hx-avatar"[^>]*bindtap="goUser"/)
+  assert.doesNotMatch(hero, /goSearch|goNotifications|name="search"|name="bell"/)
   assert.doesNotMatch(wxml, /v3-city-events|v3-ce-/)
-  const greeting = extractViewByClass(wxml, 'v3-hero-greet-row')
-  assert.match(greeting, /class="v3-hero-mem\b/, '玩家徽标必须在招呼语同一父节点内')
-  assert.ok(greeting.indexOf('v3-hero-hi') < greeting.indexOf('v3-hero-mem'), '玩家徽标必须紧跟招呼语同排')
+  const city = extractViewByClass(wxml, 'hx-city')
+  assert.match(city, /class="v3-hero-mem\b/, '玩家的城市行必须留在首屏 .hx-city 里')
 }
 
 function assertFavoriteCardsOnly(source) {
@@ -48,7 +48,7 @@ function assertFavoriteCardsOnly(source) {
   assert.match(wxml, /class="favorite-card__type"[^>]*\{\{\s*item\.categoryText\s*\}\}/, '收藏卡要显示基本类型')
 }
 
-test('A01：首页只留头像，玩家徽标与招呼语同排，城市事件链路删除', () => {
+test('A01：首页首屏只留头像入口，城市行在首屏左下，城市事件链路删除', () => {
   assertHomeChrome(read('pages/index/index.wxml'))
   // 2026-09-19 用户改判摘除首页搜索入口(09-17 拍板 #15 未给看过截图,按误加处理),
   // goSearch 例外随之收回;A01 冻结的「hero 操作区只留头像」自本条起无例外。
@@ -59,19 +59,19 @@ test('A01：首页只留头像，玩家徽标与招呼语同排，城市事件�
 
 test('A01 negative control：把旧城市事件卡注入首页必须判红', () => {
   const source = read('pages/index/index.wxml')
-  // 2026-10-27 P-08 删掉了「继续探索」卡，注入锚点改到紧随其后的「附近活动」注释。
-  const mutated = source.replace('<!-- 附近活动', '<view class="v3-city-events">城市事件</view>\n      <!-- 附近活动')
+  // 注入锚点:「附近活动」整页(2026-12-08 改版后按 id 定位,不靠注释)。
+  const mutated = source.replace('<view id="sec-nearby"', '<view class="v3-city-events">城市事件</view>\n      <view id="sec-nearby"')
   assert.notEqual(mutated, source)
   assert.throws(() => assertHomeChrome(mutated), /v3-city-events/)
 })
 
-test('A01 negative control：把玩家徽标移出招呼语父节点必须判红', () => {
+test('A01 negative control：把城市行移出首屏 .hx-city 必须判红', () => {
   const source = read('pages/index/index.wxml')
-  const greeting = extractViewByClass(source, 'v3-hero-greet-row')
-  const member = extractViewByClass(greeting, 'v3-hero-mem')
-  const mutated = source.replace(greeting, `${greeting.replace(member, '')}\n${member}`)
+  const city = extractViewByClass(source, 'hx-city')
+  const member = extractViewByClass(city, 'v3-hero-mem')
+  const mutated = source.replace(city, city.replace(member, ''))
   assert.notEqual(mutated, source)
-  assert.throws(() => assertHomeChrome(mutated), /同一父节点/)
+  assert.throws(() => assertHomeChrome(mutated), /城市行/)
 })
 
 test('A01：首页头像入口使用全局 44px 最小触达区 token', () => {
@@ -80,10 +80,11 @@ test('A01：首页头像入口使用全局 44px 最小触达区 token', () => {
   assert.ok(rule, '缺少 .v3-avatar 样式')
   assert.match(rule[1], /width:\s*var\(--cy-btn-h\)\s*;/)
   assert.match(rule[1], /height:\s*var\(--cy-btn-h\)\s*;/)
-  const greeting = wxss.match(/\.v3-hero-greet-row\s*\{([^}]*)\}/)
-  assert.ok(greeting, '缺少 .v3-hero-greet-row 样式')
-  assert.match(greeting[1], /pointer-events:\s*none\s*;/,
-    '纯文案招呼层不得以整行透明盒遮住右侧头像点击中心')
+  const brand = wxss.match(/\.hx-brand\s*\{([^}]*)\}/)
+  assert.ok(brand, '缺少 .hx-brand 样式')
+  assert.match(brand[1], /pointer-events:\s*none\s*;/,
+    '纯文字字标不得以透明盒遮住右侧头像点击中心')
+  assert.doesNotMatch(wxss.match(/\.hx-avatar\s*\{([^}]*)\}/)[1], /width|height/, '头像尺寸只认 .v3-avatar 的触达 token')
 })
 
 test('A05/A06：帖文卡共用可玩卡与完赛成绩卡(2026-10-29 广场列表页已删,列表页断言随之删除)', () => {
