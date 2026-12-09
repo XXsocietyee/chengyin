@@ -19,7 +19,7 @@ function mountFinale(props) {
   let def
   global.Component = (d) => { def = d }
   global.wx = new Proxy({ getWindowInfo: () => ({ pixelRatio: 2 }), createOffscreenCanvas: canvas }, { get: (t, k) => (k in t ? t[k] : () => {}) })
-  const file = require.resolve('../../pages/play/components/chapter-flip/index.js')
+  const file = require.resolve('../../pages/playkit/components/chapter-flip/index.js')
   delete require.cache[file]
   try { require(file) } finally { global.Component = saved.Component }
   const data = JSON.parse(JSON.stringify(def.data))
@@ -64,21 +64,21 @@ test('纪念卡数据同原型 finale.js:城市 · 日期 / 结局名 / 印记 +
   assert.equal(bare.card.take, '收下《海上方舟》的纪念')
   assert.equal(bare.card.ending, '完成')
   assert.equal(bare.card.no, 'No. 2224')   // 原型同:没有主题 id 时按 1224
-  const wxml = fs.readFileSync(path.join(ROOT, 'pages/play/components/chapter-flip/index.wxml'), 'utf8')
+  const wxml = fs.readFileSync(path.join(ROOT, 'pages/playkit/components/chapter-flip/index.wxml'), 'utf8')
   assert.match(wxml, /<view class="cfs__tt">\{\{souvenir\.take\}\}<\/view>/)
   for (const t of ['左右拖动转一转 · 轻点翻面', '生成分享卡 · 发朋友圈', '再走一条线', '看这一趟的记录']) assert.ok(wxml.includes(t), t)
 })
 
 test('finale-r7b:卡静止时斜立(原型对照图)、提示不被三颗钮盖住、每种外观都垫阅读面的世界底图', () => {
   const read = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8')
-  const wxs = read('pages/play/components/chapter-flip/card.wxs')
+  const wxs = read('pages/playkit/components/chapter-flip/card.wxs')
   assert.match(wxs, /var REST_X = 4, REST_Y = -16;/)
   assert.match(wxs, /rotateX\(' \+ \(st\.rx \+ REST_X\)\.toFixed\(2\) \+ 'deg\) rotateY\(' \+ \(st\.ry \+ REST_Y\)/)
-  const css = read('pages/play/components/chapter-flip/index.wxss')
+  const css = read('pages/playkit/components/chapter-flip/index.wxss')
   // 原型 .sc__acts bottom 34px 已含底部安全区:钮顶 640 > 提示 626 + 12
   assert.match(css, /\.cfs__acts \{[^}]*bottom: max\(65rpx, env\(safe-area-inset-bottom\)\);/)
   assert.match(css, /\.cfs__hint \{[^}]*top: 1204rpx;/)
-  const wxml = read('pages/play/components/chapter-flip/index.wxml')
+  const wxml = read('pages/playkit/components/chapter-flip/index.wxml')
   assert.match(wxml, /<view class="cfs__bg" wx:if="\{\{souvenir\.bg\}\}" style="background-image:url\(\{\{souvenir\.bg\}\}\)"/)
   assert.match(wxml, /<image class="cfs__bg cfs__cy" src="\{\{souvenir\.city\}\}"/)
   assert.match(wxml, /<text class="cfs__cr"[^>]*>\{\{souvenir\.credit\}\}<\/text>/)
