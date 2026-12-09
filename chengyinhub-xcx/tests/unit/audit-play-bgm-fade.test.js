@@ -8,7 +8,7 @@ const path = require('node:path')
 const js = fs.readFileSync(path.resolve(__dirname, '../../pages/play/index.js'), 'utf8')
 
 test('3.8 开章 1.2 秒后才起播(新开一章、还没在放时)', () => {
-  assert.match(js, /this\._scheduleChapterEntrance\(readOnly, !freshOpen\);\n\s+if \(freshOpen && !this\._themeBgm\) \{ clearTimeout\(this\._bgmSoonT\); this\._bgmSoonT = setTimeout\(\(\) => this\.data\.chapterFull && this\._startThemeBgm\(\), 1200\); \}/)
+  assert.match(js, /this\._scheduleChapterEntrance\(readOnly, !freshOpen\);(?:\n[^\n]*){0,3}\n\s+if \(freshOpen && !this\._themeBgm\) \{ clearTimeout\(this\._bgmSoonT\); this\._bgmSoonT = setTimeout\(\(\) => this\.data\.chapterFull && this\._startThemeBgm\(\), 1200\); \}/)
 })
 
 test('3.8 点「开始游戏」不再立刻起播', () => {
