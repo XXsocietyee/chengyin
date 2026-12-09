@@ -4025,9 +4025,9 @@ Page({
     if (!sample) return;
     // BL-02 静止提示包含有效的 <3m 点，仅用于 HUD，不改变轨迹过滤。
     this._syncIdle(sample.point, now);
-    this._mistTick();
     const accepted = acceptRoamLocation(loc, this._realAnchor, now);
-    if (!accepted) return;
+    // 迷雾口袋「停 20 秒自动打开」:真走了一步先记步再判,免得 GPS 静止期没回调时一抬脚就弹
+    if (!accepted) { this._mistTick(); return; }
     const prev = this._realAnchor;
     const p = accepted.point;
     this._realAnchor = p; this._player = p;
@@ -4039,6 +4039,7 @@ Page({
     // L05-068:活轨迹超过既有 limitTrack 预算就抽稀。最新点是尾点,抽稀会留下;地图线与分享仍读这条轨迹。
     if (this._track.length > DEFAULT_MAX_POINTS) this._track = limitTrack(this._track);
     this._mistStep(seg);
+    this._mistTick();
     const last = this._reveals[this._reveals.length - 1];
     if (!last || distM(last, p) > 15) this._addReveal(p);
     this._applyMovePatch(p, prev);
