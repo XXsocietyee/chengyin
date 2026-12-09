@@ -360,7 +360,8 @@ test('Wave4: 底部悬浮坞已收纳至顶栏、户外浅底高对比与减弱�
   assert.match(surfaceWxss, /#7B1212/);
   assert.match(lookWxss, /#7B1212/);
 
-  assert.match(helpWxss, /\.play--reduced-motion \.phl__orb-fill\{transition:none\}/);
+  // proto/pop-r7b:提示改成原型 hintPop(充能球是 .hl__orb 圆环,无过渡),减弱动态护栏落在行与转圈上
+  assert.match(helpWxss, /\.play--reduced-motion \.hl__row \{ transition: none; \}/);
   assert.match(playWxss, /\.play--reduced-motion \.gp2__cd-fill, \.play--reduced-motion \.fd-ritual__ring\{\s*transition:none;\s*\}/);
   assert.match(surfaceWxss, /\.pk--reduced \.pk-cd__fill \{\s*transition: none;\s*\}/);
 });

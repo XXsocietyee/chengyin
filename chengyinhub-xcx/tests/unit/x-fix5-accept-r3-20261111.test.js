@@ -69,7 +69,8 @@ test('R3-5 旅程手记按章分组:多章时每章第一站带章标题', () =>
 test('R3-6 通关后工具菜单不再给「开始这一局」,三行图标各不相同', () => {
   const wxml = read('pages/play/index.wxml')
   assert.match(wxml, /class="drow drow--hold" wx:if="\{\{mode!=2 && !allDone\}\}"/)
-  assert.match(wxml, /pic--pause' : 'pic--play'/)
+  // proto/pop-r7:原型工具卡这一行是「暂停这一局 / 继续这一局」,停着时显示播放图标
+  assert.match(wxml, /pic--play' : 'pic--pause'/)
   assert.match(wxml, /aria-label="本局读数">\s*<view class="dic pic pic--info">/)
 })
 

@@ -126,7 +126,7 @@ function methods(send) {
       return !this._playDisposed && c.owner && c.owner === now.owner && c.runId === now.runId && c.nodeId === now.nodeId
         && c.epoch === now.epoch;
     },
-    _helpSet(patch) { const n = Object.assign({}, this.data.helpPanel, patch); n.hasRows = !!(n.rows && n.rows.length); this.setData({ helpPanel: n }); },   // hasRows:WXML 不用 .length
+    _helpSet(patch) { this.setData({ helpPanel: Object.assign({}, this.data.helpPanel, patch) }); },
     _helpPendingAll() {
       try { const all = wx.getStorageSync(PENDING_KEY); return all && typeof all === 'object' ? all : {}; } catch (e) { return null; }
     },
@@ -177,8 +177,10 @@ function methods(send) {
     },
     openHelpPanel() {
       if (!this.data.helpPanel.enabled) return;
-      this._helpSet({ show: true, notice: '' });
       const c = this._helpCapture();
+      // 原型 hintPop:t = 这一站的站名(不是玩法标题)
+      const stop = (this.data.nodes || []).find((n) => n && id(n.nodeId) === c.nodeId);
+      this._helpSet({ show: true, notice: '', title: (stop && stop.name) || '' });
       this._helpPrune(c);
       const pending = this._helpPendingAll() || {};
       if (typeof this._stageEvent === 'function') this._stageEvent('hint_open', c.nodeId);   // CG-01-P2-9
