@@ -25,6 +25,36 @@ Lane AUDIT-GAMES, 2026-12-09. Scope: each game's whole FLOW after the start scre
 | 11 | Reaction: waits 1.4–4.2s (P 0.9–2.7s) and a tap during the 900 ms readout starts the next round (P ignores it). TypeIn: the keyboard 完成 submits a half-typed line (P submits only on an exact match) | reaction, typeIn | DIFF | #195 |
 | 12 | Photo pass line `这张过了` (P `通过审核，照片收进证据卡`) | photoCheck | DIFF | #195 |
 
+### Owner decision 2026-12-09: follow the prototype for every item
+
+Done since that decision:
+- **#206** (stacked on #186), 问答/推理:
+  - the haptics live in `judge-haptic.js` only (the copy in gk-result is deleted);
+  - qaText `答对了：X`;
+  - the music quiz stops its audio on pass;
+  - the in-card `要个提示` link, with the story-bar ⓘ removed;
+  - barter `换到了X`;
+  - classify judges as soon as the last item is placed and resets the deck on a wrong answer;
+  - branch ends on `就这样` with no verdict overlay.
+- **#208**, 互动:
+  - slowtask shows `继续` after the reveal;
+  - dailySign shows `继续`;
+  - random lets a failed draw be tapped again and times its flip from the tap;
+  - blindTaste has quiet ok/bad lines;
+  - objectCard and profile show the permission guide.
+
+Still open. Each item is blocked by one of the two exceptions the owner kept (server-judged truths, backend messages and fields), or is too large to finish this wave:
+
+| Item | Why it is not done yet |
+|---|---|
+| hangman per-tap judging, per-item wrong counts (`第 N 条…`, `N 条连错了/放错了`), qaText substring match, estimate's 4th tier, hidden's `提示：在画面右半边` | The answer and its position are server-judged. The prototype strings need new server fields |
+| note maxlength 60 | Server validator default is 40 |
+| silentorder `qrUrl` / `elapsedSeconds`, sort/classify `lead` line | Need backend projection fields |
+| 跳过拍照 / ✕ completing a photo stop, countdown `找到了` + running out = fail | Change the server completion contract (an audited stop can't be skipped; countdown completion is server-recorded) |
+| compass prelude before each chapter's first quiz | A new story step that needs server-verified completion; next wave |
+| stopwatch: drop ` · 允许差 ±N 秒`; typeIn: case-sensitive and no 3-2-1 count-in; steps `/ 健康`; compass copy and the 10° tolerance; shout press-and-hold with decay | Client-only. Next PR for group C (the tolerance itself is the server's) |
+| ballshake D-pad without an accelerometer; all motion items | MOTION-GAMES |
+
 ### Decided not to change in this wave (each needs the owner or the backend)
 - **stopwatch ` · 允许差 ±N 秒` after a miss.** P says only `差了 N 秒`. Three existing contracts (`playkit-fidelity-contract`, `playkit-stopwatch-miss-contract` ×2) pin the tolerance as a rule the player should see, so this is the owner's call.
 - **note maxlength.** P 60, MP 40. The server validator defaults to 40 (`AdvancedGameConfigValidator.java:2271`), so a client-only 60 would let people type text the server rejects. The backend changes first.
