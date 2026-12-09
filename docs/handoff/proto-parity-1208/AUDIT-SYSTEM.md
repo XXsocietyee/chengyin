@@ -3,7 +3,7 @@
 车道：AUDIT-SYSTEM（proto-parity-1208）。原型 = `origin/design/prototype-web` 的 `prototype/web/src/world/*`（下文简写 `proto:文件:行`）；小程序 = `master@46a4fcd1` 的 `chengyinhub-xcx/*`（下文简写 `xcx:路径:行`）。
 判定：**MATCH** 一致 · **DIFF** 有差（写明差在哪）· **MISSING** 小程序没有 · **N/A** 原型没有、无可对齐。
 修复列「本车道 PR n」= 分支 `proto/audit-system-1208-<n>`；别的车道负责的写车道名，本车道不动。
-换算 1px = 750/390 = 1.923rpx。业主规则（BRIEF-pop / CLOUD-BRIEF）：**界面无音效，只用触感**；旁白与主题配乐是内容，保留。
+换算 1px = 750/390 = 1.923rpx。基线 master `46a4fcd1`；之后 `ec527431`（#170）把 chapter-flip 挪到 `pages/playkit/components/chapter-flip/`，下文按新路径写。业主规则（BRIEF-pop / CLOUD-BRIEF）：**界面无音效，只用触感**；旁白与主题配乐是内容，保留。
 
 ## 1. 声音
 
@@ -40,10 +40,10 @@
 | 提示充能球每点一下 | `8`（`proto:hints.js:17`） | light，满格 medium（`xcx:pages/play/utils/play-help-panel.js:244-245`），**裸调** | DIFF（减弱动态）→ PR 3 |
 | 路线飞越每过一站 | `8`（`proto:map.js:121`、`map3d.js:80`） | light（`xcx:pages/play/components/route-fly/index.js:145`），**裸调** | DIFF（减弱动态）→ 归 gates（飞越） |
 | 路线飞越到终点 | `[10,50,10,50,30]`（`proto:map.js:127`、`map3d.js:85`、`vmap.js:204`） | 无 | **MISSING** → 归 gates（飞越） |
-| 章节结束 / 通关 done | `[8,30,8]`（`proto:finale.js:20`） | `xcx:pages/play/components/chapter-flip/index.js:566,618` light | MATCH（单下近似） |
-| 纪念卡翻面 | `8` / 甩 `6`（`proto:finale.js:65-66`） | `chapter-flip/index.js:763` light | MATCH |
-| 通关 900ms 处 | chime + `[10,40,20]`（`proto:finale.js:68`） | `chapter-flip/index.js:736` medium | MATCH |
-| 走路模式到达 | `[30,60,30]`（`proto:walk.js:101`） | heavy + 180ms heavy（`xcx:pages/play/utils/flow-walk.js:259-260`），**裸调** | DIFF（减弱动态）→ PR 3 |
+| 章节结束 / 通关 done | `[8,30,8]`（`proto:finale.js:20`） | `xcx:pages/playkit/components/chapter-flip/index.js:566,618` light | MATCH（单下近似） |
+| 纪念卡翻面 | `8` / 甩 `6`（`proto:finale.js:65-66`） | `xcx:pages/playkit/components/chapter-flip/index.js:763` light | MATCH |
+| 通关 900ms 处 | chime + `[10,40,20]`（`proto:finale.js:68`） | `xcx:pages/playkit/components/chapter-flip/index.js:736` medium | MATCH |
+| 走路模式到达 | `[30,60,30]`（`proto:walk.js:101`） | heavy + 180ms heavy（`xcx:pages/play/utils/flow-walk.js:259-260`） | MATCH；兜里唯一的到站信号，减弱动态下也震（PR 3 特意不改） |
 | 盖章落下 | `18`（`proto:stamps.js:85`） | 归 AUDIT-GAMES / finale | 其他车道 |
 | 纸本章节印 | `[6,30,14]`（`proto:paper.js:115`） | 归 gates | 其他车道 |
 | 角色 / 宠物戳一下 | 1 下 `10`/`12`，2 下 `14`，3 下 `[8,40,8]`（`proto:character.js:86`、`pet3d.js:225-228`） | `xcx:pages/play/components/play-companion/index.js:88` pokeHaptic(n) | MATCH |
@@ -93,7 +93,7 @@
 | 项 | 原型 | 小程序 | 判定 |
 |---|---|---|---|
 | 主按钮 `.b` 按下 | `scale(.96)` .12s，不变暗（`proto:world.css:606-607`） | 开场页覆盖为 .96 / 不变暗（`xcx:pages/play/index.wxss:2480`）；其他处 `cy-pressed` .97 + .92 | 开场 MATCH；其余归 MOTION-POP（弹簧三档） |
-| 通关按钮 | `.fin__acts button` 无按下态（`proto:world.css:588-589`） | `cf-pressed{opacity:.8}`（`xcx:pages/play/components/chapter-flip/index.wxss:29`） | DIFF → 归 AUDIT-GAMES / finale |
+| 通关按钮 | `.fin__acts button` 无按下态（`proto:world.css:588-589`） | `cf-pressed{opacity:.8}`（`xcx:pages/playkit/components/chapter-flip/index.wxss:29`） | DIFF → 归 AUDIT-GAMES / finale |
 | 故事站点卡 `.nx` | `scale(.985)` .2s | `.98` 140ms（`xcx:pages/play/index.wxss:2074-2075`） | DIFF → AUDIT-PLAY |
 | 加载 / 骨架 / 离线 / 重试 | 原型无（只有拍照「审核中」、签图「生成中…」） | 骨架（`index.wxml:1666`）、遮罩（`:11`）、「网络状态暂未刷新 · 点击重试」（`:152-155`）、玩法网络错重试（`:1356-1359`）、「重新同步」（`:1840`） | N/A（小程序独有，保留；不改后端文案） |
 | 空状态 | 原型无 | `cy-empty`「暂无协作记录」，条件用 `.length`（`index.wxml:1880`） | 规则违例：WXML 里 `.length`。`pages/play/*.wxml` 共约 77 处（`index.wxml` 49 处）→ 跟进项（逐处预算数），本车道不在此波全改 |
@@ -112,7 +112,7 @@
 | 门 → 章节 | 「开始阅读」门 .8s 淡出同时 openChapter（`proto:gates.js:12`） | `_withLookTransition` 先盖再开（`xcx:pages/play/index.js:5072`） | DIFF → gates |
 | 故事 → 整屏玩法 | 透明 .45s、scale 1.04→1 .55s（`proto:games.js:65-67`） | `.st--fullin` 同值（`xcx:pages/playkit/components/play-stage/index.wxss:162`），但外面又套了一层外观过场（`index.js:6629`） | DIFF → AUDIT-GAMES |
 | 章末 → 下一章 | 「本章走完 / 进入下一章」卡（`proto:core.js:338-347`） | 业主 11-24 改为点继续 | DIFF（业主决定）→ AUDIT-PLAY |
-| 通关 | 文案「生成分享卡 · 发朋友圈」「再走一条线」 | `xcx:pages/play/components/chapter-flip/index.wxml:141-142` 同 | MATCH |
+| 通关 | 文案「生成分享卡 · 发朋友圈」「再走一条线」 | `xcx:pages/playkit/components/chapter-flip/index.wxml:141-142` 同 | MATCH |
 | 故事页返回钮 | 弹 leaveConfirm：暂停 / 回到主题列表？/ 进度会保存在这一站，回来时从这里继续。/ 留在故事里 · 回到主题（`proto:core.js:181,215`） | 同文案同按钮（`xcx:pages/play/utils/play-look.js:311-317`） | MATCH |
 | **故事页返回手势 / 安卓返回键** | 原型唯一出口是上面那句确认 | 只有英雄卡 / 站点故事 / 店主 / 弹层 / 玩法挂了 `cy-back-guard`（`xcx:pages/play/index.wxml:808,979,1040,1750,1752`），`chapterFull` 没挂：侧滑直接离开，不问 | **MISSING** → 本车道 PR 7 |
 | 开场 / 玩法返回 | 开场直接回、玩法「退出这个玩法」直接关 | 同（`index.js:5121,8757`） | MATCH |
@@ -138,22 +138,46 @@
 | 首次引导 / 教练标 | 无（`hints.js` 是付费提示梯，`intro.js` 是正文显形） | 无 | MATCH（新增需批准） |
 | 定位用途说明 | 交接页「小程序会调用微信的位置能力，交给你手机上的地图 App 做步行导航。走到后回到城印，下滑抵达。」（`proto:platform.js:113`） | `app.json` `permission.scope.userLocation.desc`「用于确定首页城市、到点打卡判定与漫游足迹记录」；拒绝后「打开定位 / 点右上角「···」→「设置」→「位置信息」…/ 去设置 · 扫站点码」（`xcx:pages/play/utils/play-location-once.js:43-48`） | DIFF（原型是演示交接页，小程序走微信原生授权 + 拒绝引导）→ 保留，交接页属新界面 needs approval |
 | 打开地图 App | toast「将打开地图 App：X」+ 震 10（`proto:core.js:244`） | 直接 `wx.openLocation`（toast 会被系统地图盖住）（`xcx:pages/play/components/map-popup/index.js:85-93`） | MATCH（等效） |
-| 分享卡 | 「生成分享卡 · 发朋友圈」，不剧透卡：封面 + 主题名 + 我点亮了 N 处 · 城市（`proto:platform.js:184-187`） | `xcx:pages/play/components/chapter-flip/index.wxml:141` 同按钮文案；画卡 `paintFinishCard` | MATCH（版式归 finale） |
+| 分享卡 | 「生成分享卡 · 发朋友圈」，不剧透卡：封面 + 主题名 + 我点亮了 N 处 · 城市（`proto:platform.js:184-187`） | `xcx:pages/playkit/components/chapter-flip/index.wxml:141` 同按钮文案；画卡 `paintFinishCard` | MATCH（版式归 finale） |
 | 存相册 | 演示 toast「长按图片即可保存」 | `wx.saveImageToPhotosAlbum`；拒绝 →「需要相册权限 / 保存足迹卡要用到相册，请在设置里打开「保存到相册」，回来会自动保存。/ 去设置 · 先不存」，回来自动重存（`xcx:pages/play/index.js:10428-10445`） | N/A（小程序真实实现，保留） |
+
+## 业主决定（2026-12-09，lead 转达：「照原型，去掉多出来的钮」）
+
+清单里原先标「needs approval / 保留 / 无害 / 有意」的，一律改照原型。例外只有三类：服务端判定（到站半径）、后端文案不改写、微信要求的授权说明文字。
+
+| 项 | 决定 | 落在 |
+|---|---|---|
+| toast 叠放 vs 替换 | 照原型叠放：每条一块、各自计时，底 120px，纯文字，2200ms，.25s 淡入 | PR 4（`stack` 属性；可撤销提示条仍走单条） |
+| toast 高度 C-03 | 照原型底 120px（叠放的每条） | PR 4 |
+| 指南针 / 雷达模式 | 每局从罗盘开始，不记本机 | PR 8 |
+| 设置开关开色 | #34C759 | PR 6 |
+| 顶栏圆钮按下 | `.cb:active` scale(.92)，不变暗 | PR 6 |
+| 旁白压低底乐 | .55 → .3 的比例（×0.545），0.4s 斜坡 | PR 2 |
+| 底乐淡入淡出 | 2.5s / 0.8s | PR 2 |
+| 触感强度 | 照原型（ms 越长越重：≤12 light、13–30 medium、>30 heavy） | PR 3 |
+| 屏间淡入淡出 .6 / .45s | 照原型 | 归 gates（外观过场、门、飞越），本车道不动，已在「交给其他车道」 |
+| 顶栏多出的 线索册 / 提示 / 案件册 / 旁白 | 去掉。线索册、案件册 → 更多「本局线索 · 你已经知道的」（原型 stop.js cluesList）；提示 → 更多「提示」（同条件，玩法卡里另有提示入口）；旁白 → 更多「旁白」开关 | PR 8 |
+| 纸本网络字体 CY WenKai | 照原型：纸本外观 `wx.loadFontFace` 载 CyWenKai，排在 "Kaiti SC" 前；字体文件放 `assets/xfer-20261208/audit-system/` + OSS 清单，待业主上传（上传前回落系统楷体） | PR 9 |
+| 定位交接页 | 原型是演示页；小程序走微信原生授权 + 拒绝后引导（微信要求的授权文字属例外） | 不改 |
+| 大字号是否记住 | 原型不记；小程序本来就记（早于本车道），PR 1 只修「不生效」 | 仍开（如要照原型不记，删 reading-big 的写入即可） |
+| WXML `.length` 约 77 处 | 非原型对齐项，项目规则跟进 | 仍开 |
 
 ## 本车道修复（每个一个小 PR，自 origin/master 切，各带单测）
 
 | PR | 分支 | 内容 | 单测 |
 |---|---|---|---|
-| 1 | proto/audit-system-1208-1 | 大字号：首帧读 `play.readingBig`；`.play--read-big` 正文 37.5rpx 并压过各外观正文规则 | `tests/unit/audit-system-reading-big.test.js` |
-| 2 | proto/audit-system-1208-2 | 主题 / 站点底乐 2.5s 淡入、0.8s 淡出（原型 ambience） | `tests/unit/audit-system-bgm-fade.test.js` |
-| 3 | proto/audit-system-1208-3 | 游玩流里裸调的 `wx.vibrateShort` 改走 `motion.haptic()`（减弱动态下不震） | `tests/unit/audit-system-haptic-gate.test.js` |
-| 4 | proto/audit-system-1208-4 | 游玩页 toast 默认 2200ms、不出图标 | `tests/unit/audit-system-toast.test.js` |
-| 5 | proto/audit-system-1208-5 | 排版：城市眉标 .1em、秒表数字随外观、标题 `text-wrap: balance` | `tests/unit/audit-system-type.test.js` |
+| 1 (#181) | proto/audit-system-1208-1 | 大字号：首帧读 `play.readingBig`；`.play--read-big` 正文 37.5rpx 并压过各外观正文规则 | `tests/unit/audit-system-reading-big.test.js` |
+| 2 (#182) | proto/audit-system-1208-2 | 主题 / 站点底乐 2.5s 淡入、0.8s 淡出；旁白压低 ×0.545、0.4s 斜坡 | `tests/unit/audit-system-bgm-fade.test.js` |
+| 3 (#185) | proto/audit-system-1208-3 | 游玩流里裸调的 `wx.vibrateShort` 改走 `motion.haptic()`（减弱动态下不震） | `tests/unit/audit-system-haptic-gate.test.js` |
+| 4 (#190) | proto/audit-system-1208-4 | 游玩页 toast 默认 2200ms、不出图标、叠放、底 120px | `tests/unit/audit-system-toast.test.js` |
+| 5 (#193) | proto/audit-system-1208-5 | 排版：城市眉标 .1em、秒表数字随外观、标题 `text-wrap: balance` | `tests/unit/audit-system-type.test.js` |
 | 6 | proto/audit-system-1208-6 | 图标：⋯ 38rpx、顶栏圆钮按下 .92 不变暗、设置开关开色 #34C759 | `tests/unit/audit-system-icons.test.js` |
-| 7 | proto/audit-system-1208-7 | 故事页返回手势 / 安卓返回键走「回到主题列表？」确认 | `tests/unit/audit-system-back-guard.test.js` |
+| 7 (#192) | proto/audit-system-1208-7 | 故事页返回手势 / 安卓返回键走「回到主题列表？」确认 | `tests/unit/audit-system-back-guard.test.js` |
+| 8 | proto/audit-system-1208-8（叠在 PR 6 上，含 PR 6） | 顶栏去掉 线索册 / 提示 / 案件册 / 旁白，功能挪进更多；指南针每局从罗盘开始 | `tests/unit/audit-system-topbar.test.js` |
 
-（各 PR 落地后在此表补提交号；没做成的移到下面「仍开」。）
+| 9 | proto/audit-system-1208-9 | 纸本外观载原型文楷 CyWenKai（OSS 待上传） | `tests/unit/audit-system-paper-font.test.js` |
+
+CI：各 PR 的 `Mini program static gates / static checks` 红在 `lint:danger-confirm:selftest`，master（ec527431、76d7a80f）同样红——#166 把 `team-event-command.js` 复制进 `subpackageRoam/shared/` 后两条取消接口未登记危险动作，与本车道无关。`A3 全部包合计` 每个 PR 单独都在棘轮内；几个 PR 一起合会超出几 KB，按 brief 由 lead 合并时重设基线。
 
 ## 交给其他车道
 
