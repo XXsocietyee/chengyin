@@ -1,4 +1,5 @@
 @import "/pages/playkit/style/playkit.wxss";
+@import "/pages/playkit/style/gk-selfcard.wxss";
 
 /* cy-playkit-silentorder · 沉默点单 · 店员见证制
  * 2026-12-07 kitsC:逐值照 HTML 原型 moregames.css .mg-so*(眉标 / 标题同内嵌卡 .nx__play .gk__k / .gk__t)。px → rpx ×1.923。
@@ -56,3 +57,6 @@
 .so__over { margin-top: 23rpx; text-align: center; font-size: 27rpx; font-weight: 500; line-height: 1.6; color: var(--gk-mute, var(--pk-embed-sub, var(--cy-color-text-secondary))); } /* ds-ok 原型 14px/500,上 12px */
 .so__cont { margin-top: 35rpx; height: 96rpx; border-radius: var(--gk-btn-r, var(--gk-r)); display: flex; align-items: center; justify-content: center;
   background: var(--gk-hi, var(--lk-a, var(--cy-comp-btn-primary-bg))); color: var(--gk-on, var(--lk-bg, var(--cy-comp-btn-primary-fg))); font-size: 30rpx; font-weight: 700; } /* ds-ok 原型 .sbtn2.pri 底 --gk-hi、字 --gk-on */
+
+/* r7 内嵌卡(gk-selfcard.wxss):卡上的眉标 / 题目 / 字色读外观 × 配色的 --gk-*;说明在题目下 18px(原型 .mg-so__desc) */
+.gks--card .so { padding-top: 0; }

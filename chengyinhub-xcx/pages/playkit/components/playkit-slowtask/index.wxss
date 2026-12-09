@@ -1,4 +1,5 @@
 @import "/pages/playkit/style/playkit.wxss";
+@import "/pages/playkit/style/gk-selfcard.wxss";
 
 /* cy-playkit-slowtask · 跨日慢任务(Figma「🌙 低压游戏循环 UX」
  * ← Pokémon Sleep / Focus Friend / Waterllama)
@@ -71,3 +72,11 @@
   --cy-comp-btn-primary-bg: var(--cy-color-playkit-slow);
   --cy-comp-btn-primary-fg: var(--cy-color-action-primary-fg);
 }
+
+/* r7 内嵌卡(gk-selfcard.wxss):卡里的字读外观 × 配色的 --gk-*(原型 moregames.css .mg-sl* 在 .gk--inline 里),主钮上距 16px */
+.gks--card .sl { padding-top: 0; }
+.gks--card .sl__intro, .gks--card .sl__ready, .gks--card .sl__waithint { color: var(--gk-mute); }
+.gks--card .sl__days, .gks--card .sl__unlock { color: var(--gk-ink); }
+.gks--card .sl__moon { border-color: var(--gk-hi); color: var(--gk-hi); }
+.gks--card .sl__unlock { border-color: var(--gk-hi); }
+.sl__cta--card { margin-top: 31rpx; }   /* ds-ok 原型 .btnrow 16px */
