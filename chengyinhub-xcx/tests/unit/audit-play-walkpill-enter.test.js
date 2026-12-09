@@ -79,7 +79,7 @@ test('样式与模板:藏在屏底 80px(154rpx)、.on 回到原位、落定后 .
   const css = read('pages/play/flow.wxss')
   assert.match(css, /\.flow-pill--proto\{ opacity:0; pointer-events:none; transform:translate\(-50%, 154rpx\); transition:transform calc\(\.7s \* var\(--ms, 1\)\) cubic-bezier\(\.2,\.9,\.25,1\.1\), opacity calc\(\.4s \* var\(--ms, 1\)\); \}/)
   assert.match(css, /\.flow-pill--proto\.is-on\{ opacity:1; pointer-events:auto; transform:translateX\(-50%\); \}/)
-  assert.match(css, /\.flow-pill--proto\.is-on\.is-set\{ transition:transform calc\(\.55s \* var\(--ms, 1\)\) cubic-bezier\(\.3,1\.25,\.4,1\)/)
+  assert.match(css, /\.flow-pill--proto\.is-on\.is-set\{ transition:transform calc\(\.55s \* var\(--ms, 1\)\) var\(--cy-spring-soft\)/)   // --cy-spring-soft = cubic-bezier(.3,1.25,.4,1)
   assert.match(css, /\.play--reduced-motion \.flow-pill\.flow-pill--proto\{ transition:none; \}/)
   const wxml = read('pages/play/index.wxml')
   assert.match(wxml, /class="flow-pill [^"]*\{\{walkPill\.on \? 'is-on' : ''\}\} \{\{walkPill\.on === 2 \? 'is-set' : ''\}\}[^"]*" style="\{\{walkPill\.ms\}\}"/)

@@ -338,7 +338,7 @@ function methods() {
       }, PILL_ENTER_MS * msc())
     },
     _stopFlow() {
-      clearTimeout(this._walkPillT)
+      if (this._walkPillT) clearTimeout(this._walkPillT)
       this._walkPillT = 0
       this._stopFlowHeading();
       (this._walkTimers || []).forEach((t) => clearTimeout(t))
