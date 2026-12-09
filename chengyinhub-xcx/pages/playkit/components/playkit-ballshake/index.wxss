@@ -92,9 +92,9 @@
   justify-content: center;
   background: var(--gk-tile, rgba(127, 127, 127, .16)); /* ds-ok 原型 .bs__btn */
   color: var(--gk-ink, var(--pk-embed-ink, var(--ink)));
-  transition: transform .5s cubic-bezier(.3, 1.5, .5, 1);   /* 松手回弹(spring.js k300 c11) */
+  transition: transform var(--liq-out, .52s cubic-bezier(.3, 2.1, .45, 1));   /* 松手回弹(spring.js k300 c11) */
 }
-.bl__btn--press { transform: scale(.93, .9); transition: transform .12s ease-out; }   /* 原型 spring.js 小件 */
+.bl__btn--press { transform: scale(.93, .9); transition: transform var(--liq-in, .14s ease-out); }   /* 原型 spring.js 小件 */
 .bl__btns--off .bl__btn--press { transform: none; }
 .bl--rm .bl__btn, .bl--rm .bl__btn--press { transition: none; transform: none; }
 /* 三角用边框画:字符箭头是伪图标(全站图标门禁)。大小照 17px 字形(原型截图里约 13×14px) */
@@ -122,9 +122,9 @@
   font-weight: 700;
   letter-spacing: 0;
   box-shadow: var(--gk-sel-sh, none);              /* 原型星尘 .sbtn2.pri 0 6px 22px rgba(255,255,255,.18),别的外观没有 */
-  transition: transform .5s cubic-bezier(.3, 1.5, .5, 1), opacity .2s ease;
+  transition: transform var(--liq-out, .52s cubic-bezier(.3, 2.1, .45, 1)), opacity .2s ease;
 }
-.bl .g-btn--press.bl__go { transform: scale(.975, .96); opacity: 1; transition: transform .12s ease-out, opacity .2s ease; }   /* 原型 spring.js 大件 */
+.bl .g-btn--press.bl__go { transform: scale(.975, .96); opacity: 1; transition: transform var(--liq-in, .14s ease-out), opacity .2s ease; }   /* 原型 spring.js 大件 */
 .bl .g-btn--disabled.bl__go { opacity: .55; box-shadow: none; transform: none; }   /* 原型 .sbtn2[disabled] */
 .bl .bl__go--run { display: none; }
 .bl--rm .g-btn.bl__go { transition: none; transform: none; }
@@ -163,9 +163,9 @@
   font-weight: 700;
   line-height: 1;
   box-shadow: var(--gk-sel-sh, none);
-  transition: transform .5s cubic-bezier(.3, 1.5, .5, 1), opacity .2s ease;
+  transition: transform var(--liq-out, .52s cubic-bezier(.3, 2.1, .45, 1)), opacity .2s ease;
 }
-.bl__cont--press { transform: scale(.975, .96); transition: transform .12s ease-out, opacity .2s ease; }
+.bl__cont--press { transform: scale(.975, .96); transition: transform var(--liq-in, .14s ease-out), opacity .2s ease; }
 .bl--rm .bl__cont, .bl--rm .bl__cont--press { transition: none; transform: none; }
 
 /* 第十一轮 i1 跳过这一站:次要文字链接,不抢「开始」 */
