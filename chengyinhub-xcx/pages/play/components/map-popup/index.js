@@ -2,6 +2,7 @@
 //   导航 · 第 N 站 / 转向箭头 + 「x 米后左转 · 进入 某路」/ 平面路线图(点一下在「跟随」与「全段」间切换)/ 剩余米数 + 约几分钟 /
 //   「导航去这里」(wx.openLocation,WGS-84 → GCJ-02)+「好的」。底图 = 开场飞越同一张烘图(utils/flat-map.js 画成图片)。
 const FM = require('../../utils/flat-map.js');
+const { haptic } = require('../../../../utils/motion.js');
 const reducedMotionBehavior = require('../../../../behaviors/reduced-motion.js');
 const { motionScale } = require('../../../../utils/motion-scale.js');
 const { pressOriginBehavior } = require('../../../../components/proto-pop/origin.js');
@@ -90,7 +91,7 @@ Component({
       let lng = Number(st.lng); let lat = Number(st.lat);
       if (!isFinite(lat) || !isFinite(lng) || !lat) return;
       if (!st.gcj) { const q = wgsToGcj(lng, lat); lng = q[0]; lat = q[1]; }
-      try { wx.vibrateShort({ type: 'light' }); } catch (e) { /* 不支持震动 */ }
+      haptic({ type: 'light', reducedMotion: this.data.reducedMotion });   // 原型 core.js:244 vibrate(10)
       wx.openLocation({ latitude: lat, longitude: lng, name: st.name || '', address: st.address || '', scale: 17, fail: () => {} });
     },
     onClose() {
