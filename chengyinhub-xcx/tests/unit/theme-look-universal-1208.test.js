@@ -10,7 +10,7 @@ const ROOT = path.join(__dirname, '../..');
 const read = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8');
 global.wx = global.wx || {};
 const themeLook = require('../../pages/play/utils/theme-look.js');
-const gates = require('../../pages/play/components/chapter-flip/gates.js');
+const gates = require('../../pages/play/utils/flip-gates.js');
 const deckle = require('../../components/proto-pop/deckle.js');
 const protoWorld = require('../../pages/play/utils/proto-world.js');
 const companion = require('../../pages/play/utils/play-companion.js');

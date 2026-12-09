@@ -8,9 +8,9 @@ const path = require('node:path')
 const vm = require('node:vm')
 
 const ROOT = path.resolve(__dirname, '../..')
-const DIR = path.join(ROOT, 'pages/play/components/chapter-flip')
+const DIR = path.join(ROOT, 'pages/playkit/components/chapter-flip')
 const read = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8')
-const G = require('../../pages/play/components/chapter-flip/gates.js')
+const G = require('../../pages/play/utils/flip-gates.js')
 const { buildFinale, sheetFrom } = require('../../pages/play/utils/chapter-flip-data.js')
 
 test('每种外观一道门:星尘三棱锥 / 城市站牌点阵 / 纸本折信 + 印 / 末世雾 / 圣诞针织面;四档不掉回圆点;老主题仍是圆点', () => {
@@ -29,14 +29,14 @@ test('每种外观一道门:星尘三棱锥 / 城市站牌点阵 / 纸本折信 
   assert.equal(G.variantFor({}), 'dots')
   assert.equal(G.variantFor({ style: '  ' }), 'dots')
   assert.deepEqual([1, 9, 10, 12, 20, 35].map(G.chineseNo), ['一', '九', '十', '十二', '二十', '三十五'])
-  const wxml = read('pages/play/components/chapter-flip/index.wxml')
+  const wxml = read('pages/playkit/components/chapter-flip/index.wxml')
   assert.match(wxml, /class="cfp/)
   // proto-gates-1208:原型 paper.js 的纸本门是毛笔竖写 + 白文石印(覆盖了 gates.js 的折信),所以不再有 fold__*
   assert.match(wxml, /gp__seal/)
   assert.doesNotMatch(wxml, /fold__/)
   assert.match(wxml, /class="fog/)
   assert.match(wxml, /class="bd /)
-  assert.match(read('pages/play/components/chapter-flip/index.wxss'), /\.cf__knit \{[^}]*transform-origin: 50% 100%;/)
+  assert.match(read('pages/playkit/components/chapter-flip/index.wxss'), /\.cf__knit \{[^}]*transform-origin: 50% 100%;/)
 })
 
 test('站牌点阵:真 5×7 字面,亮格 + 暗格 = 两位数 70 格;居中', () => {
@@ -128,7 +128,7 @@ test('通关纪念卡:有外观才出(老主题仍是银色标志);数据只写�
   assert.equal(c._souvenirOn(), true)
   c._showSouvenir()
   assert.equal(c.data.souvenirOn, true); assert.equal(c.data.souvenir.title, '外滩的信')
-  const js = read('pages/play/components/chapter-flip/index.js')
+  const js = read('pages/playkit/components/chapter-flip/index.js')
   assert.doesNotMatch(js, /chime|InnerAudioContext|playSound/, '业主:不要 UI 声音')
   assert.match(read('pages/play/index.wxml'), /mode="finale" faces="\{\{finale\.faces\}\}" info="\{\{finale\.info\}\}" look="\{\{finale\.look\}\}" card="\{\{finale\.card\}\}"/)
 })
@@ -154,7 +154,7 @@ test('结算单:分数条、评语、成就、外观收藏;没传的槽留空,�
   assert.equal(sheetFrom({ keeps: ['甲'] }, {}, 'knit').kind, 'token')
   assert.equal(sheetFrom({ bars: [{ v: '3/5', k: '分' }] }).score.of, '分 / 5')
   assert.equal(sheetFrom({}, { stats: [{ v: '9', k: '站' }] }).score, null)
-  const wxml = read('pages/play/components/chapter-flip/index.wxml')
+  const wxml = read('pages/playkit/components/chapter-flip/index.wxml')
   assert.doesNotMatch(wxml, /没有分数|没有评语|没有成就|没有收藏/)
   assert.match(wxml, /class="rc__score"/)
   assert.match(wxml, /class="rc__say"/)
@@ -181,9 +181,9 @@ const ry = (v) => Math.round((Number(/rotateY\((-?[\d.]+)deg\)/.exec(v.card.styl
 
 test('card.wxs:进场从 rotateY(-540) 跑原型弹簧(k90 / c13)落到正面;轻点翻到背面;拖动按惯性落到最近一面;减动效直接到位;只写 transform / background-position', () => {
   // proto-gates-1208:原型 finale.js 的进场是逐帧弹簧(过冲 ≈ +19°),不是一条 1s 贝塞尔;所以 .cfs__spin 那层 CSS 过渡退场,弹簧回到 card.wxs
-  const css = read('pages/play/components/chapter-flip/index.wxss').replace(/\/\*[\s\S]*?\*\//g, '')
+  const css = read('pages/playkit/components/chapter-flip/index.wxss').replace(/\/\*[\s\S]*?\*\//g, '')
   assert.doesNotMatch(css, /cfs__spin/)
-  assert.doesNotMatch(read('pages/play/components/chapter-flip/index.wxml'), /cfs__spin/)
+  assert.doesNotMatch(read('pages/playkit/components/chapter-flip/index.wxml'), /cfs__spin/)
   const clock = { t: 0 }, C = loadCard(clock), v = view()
   const run = (n) => { for (let i = 0; i < n && v.frames.length; i++) { clock.t += 16; v.frames.shift()() } }
   C.arm(true, false, v.ins, { getDataset: () => ({ rm: false }) })
@@ -209,10 +209,10 @@ test('card.wxs:进场从 rotateY(-540) 跑原型弹簧(k90 / c13)落到正面;�
 })
 
 test('门与卡不加关键帧、不过渡布局属性', () => {
-  const css = read('pages/play/components/chapter-flip/index.wxss')
+  const css = read('pages/playkit/components/chapter-flip/index.wxss')
   assert.doesNotMatch(css, /@keyframes|transition:\s*all/)
   assert.match(css, /\.cf__knit \{[^}]*transform-origin: 50% 100%;/)
-  const wxml = read('pages/play/components/chapter-flip/index.wxml')
+  const wxml = read('pages/playkit/components/chapter-flip/index.wxml')
   assert.match(wxml, /<wxs module="cardx" src="\.\/card\.wxs"><\/wxs>/)
   assert.match(wxml, /change:prop="\{\{cardx\.arm\}\}"/)
 })
@@ -246,14 +246,15 @@ test('城市街景(业主决定 2):预渲染静帧走 OSS,五个时段 × 3 帧�
   }
   const wxml = read('pages/play/index.wxml')
   // proto-1208 READ:阅读面那张街景跟着正文走(原型 city.js:路随滚动往前),多一个 pw-move 类和位移比例
-  assert.equal((wxml.match(/<image class="look-city(?: pw-move" data-k="0\.08)?" src="\{\{lookCity\}\}"/g) || []).length, 2)
+  // r7 gates:原型的章节门也压在这张街景上(.gate-world),所以是 3 张:出发前 / 阅读面 / 章节门
+  assert.equal((wxml.match(/<image class="look-city(?: pw-move" data-k="0\.08)?" src="\{\{lookCity\}\}"/g) || []).length, 3)
   assert.match(wxml, /look-city__credit[^>]*>\{\{lookCityCredit\}\}/)
   assert.equal(cb.CREDIT, 'Littlest Tokyo · Glen Fox · CC BY 4.0')
 })
 
 /* xfer-gates:星尘门的真 3D 三棱锥(原型 prism.js pyramid(250, {tiltX:-10}))—— 面的几何、gate-prism.wxs 的转面与摆动 */
 function loadPrism(clock) {
-  const src = fs.readFileSync(path.join(ROOT, 'pages/play/utils/wxs/gate-prism.wxs'), 'utf8')
+  const src = fs.readFileSync(path.join(ROOT, 'pages/playkit/utils/wxs/gate-prism.wxs'), 'utf8')
   const module = { exports: {} }
   vm.runInNewContext(src, { module, Math, Number, getDate: () => ({ getTime: () => clock.t }) })
   return module.exports

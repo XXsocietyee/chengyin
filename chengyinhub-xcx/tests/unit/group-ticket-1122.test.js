@@ -6,7 +6,7 @@ const assert = require('node:assert/strict');
 const path = require('node:path');
 
 const m = require('../../pages/topic/utils/topic-motion.js');
-const pu = require('../../utils/commerce/pass-unlock-view.js');
+const pu = require('../../pages/topic/shared/utils/commerce/pass-unlock-view.js');
 
 const ROOT = path.resolve(__dirname, '../..');
 const TOPIC_PAGE = path.join(ROOT, 'pages/topic/index/index.js');

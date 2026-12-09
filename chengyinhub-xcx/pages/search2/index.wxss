@@ -1,3 +1,7 @@
+/* cy-press-release: 松手回弹,见 press-release-coverage-contract */
+.dd:not(.cy-pressed),
+.li:not(.cy-pressed),
+.picker:not(.cy-pressed) { transition: var(--cy-tr-release); }
 @charset "UTF-8";
 @import '../../style/picker-wheel.wxss';
 @import '../../style/merchant-light-scope.wxss';

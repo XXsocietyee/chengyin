@@ -5,7 +5,7 @@ const assert = require('node:assert/strict');
 const path = require('node:path');
 
 const { checkoutView } = require('../../pages/topic/utils/checkout-view.js');
-const po = require('../../utils/commerce/product-order.js');
+const po = require('../../pages/topic/shared/utils/commerce/product-order.js');
 
 const ROOT = path.resolve(__dirname, '../..');
 const TOPIC_PAGE = path.join(ROOT, 'pages/topic/index/index.js');
@@ -167,8 +167,14 @@ test('城市通票入口仍进原通行证详情页(其他入口不变)', () => 
   assert.deepEqual(h.navigations, ['/subpackageMember/market/pass/index?id=31']);
 });
 
-test('下单请求体口径共用:通行证详情页 market-view 与主题页同一个 orderRequest', () => {
+test('下单请求体口径共用:通行证详情页 market-view 与主题页同一份 orderRequest', () => {
+  // 2026-12-09 主包瘦身:product-order 下沉到 pages/topic 与 subpackageMember 各一份;口径仍是同一份源码(逐字一致),
+  // market-view 用的就是本分包那份
   const mv = require('../../subpackageMember/utils/market-view.js');
-  assert.equal(mv.orderRequest, po.orderRequest);
-  assert.equal(mv.reasonText, po.reasonText);
+  const memberPo = require('../../subpackageMember/shared/utils/commerce/product-order.js');
+  assert.equal(mv.orderRequest, memberPo.orderRequest);
+  assert.equal(mv.reasonText, memberPo.reasonText);
+  const fsx = require('node:fs'), px = require('node:path');
+  const src = (rel) => fsx.readFileSync(px.join(__dirname, '../..', rel), 'utf8').replace(/require\('[^']*'\)/g, "require('…')"); // 两个分包目录深度不同,相对路径不比
+  assert.equal(src('subpackageMember/shared/utils/commerce/product-order.js'), src('pages/topic/shared/utils/commerce/product-order.js'));
 });

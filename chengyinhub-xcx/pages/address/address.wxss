@@ -1,3 +1,5 @@
+/* cy-press-release: 松手回弹,见 press-release-coverage-contract */
+.dz_li_right:not(.cy-pressed) { transition: var(--cy-tr-release); }
 /* aaa 空态要在「标题下方到屏幕底部」的剩余空间里居中,靠的是 cy-empty 的 flex:1。
    前提是从 page 根到组件的整条父容器链都是 flex column 且有确定高度,断一层就吃不到剩余空间。 */
 page{ display: flex; flex-direction: column; min-height: 100vh; }

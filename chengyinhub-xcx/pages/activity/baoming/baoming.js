@@ -34,7 +34,7 @@ const { readReducedMotion } = require('../../../utils/motion-preference.js');
 // 优惠码过场的节拍(ms)。票面扫完的 380 与 baoming.wxss 的 .pm-ticket-mask、dust.js 的 sweepMs 是同一个数。
 const PROMO_FX = { ticketHold: 520, clearTicket: 420, openChip: 560 };
 const { refundRuleTiers } = require('../utils/refund-tiers.js'); // OR-022:退款三档同一份文案
-const marketingConsent = require('../../../utils/marketing-consent-entry.js');
+const marketingConsent = require('../shared/utils/marketing-consent-entry.js');
 const quoteView = require('../utils/quote-view.js');
 const { hostReservationView } = require('../utils/host-reservation.js');
 const referral = require('../../../utils/commerce/referral.js');

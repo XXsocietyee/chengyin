@@ -3,6 +3,8 @@
  * 最小 88rpx 圆角 pill,左侧复用统一 search 图标;
  * 只读 --cy-color-* 语义 token;host 撑满所在格,并排按钮由页面 flex 控制。 */
 :host { display: block; }
+/* cy-press-release: 松手回弹,见 press-release-coverage-contract */
+.search__clear:not(.cy-pressed) { transition: var(--cy-tr-release); }
 
 .search {
   display: flex;

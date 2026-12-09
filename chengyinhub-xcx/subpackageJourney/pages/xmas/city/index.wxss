@@ -2,6 +2,16 @@
    地图在 .xm-mapslot(本地 lane 画);面板是星尘玻璃(blur 22 + saturate 1.5),高度跟内容走。只过渡 opacity / transform。 */
 @import "../xm-tokens.wxss";
 @import "../cy-back.wxss";
+/* cy-press-release: 松手回弹,见 press-release-coverage-contract */
+.xbk-c:not(.cy-pressed),
+.xbk-go:not(.cy-pressed),
+.xbk-x:not(.cy-pressed),
+.xc-book:not(.cy-pressed),
+.xc-go.xc-go--sm:not(.cy-pressed),
+.xc-go:not(.cy-pressed),
+.xd-back.xd-back--sm:not(.cy-pressed),
+.xd-back:not(.cy-pressed),
+.xr:not(.cy-pressed) { transition: var(--cy-tr-release); }
 page { background: var(--xm-bg); height: 100%; overflow: hidden; }
 .xc { position: relative; height: 100vh; overflow: hidden; color: var(--xm-ink); background: var(--xm-bg); }
 .xm-mapslot { position: absolute; left: 0; top: 0; right: 0; bottom: 0; background: var(--xm-bg); }

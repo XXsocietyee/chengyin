@@ -32,7 +32,7 @@ function loadFlip() {
   let def = null
   const prev = global.Component
   global.Component = (d) => { def = d }
-  const file = path.join(ROOT, 'pages/play/components/chapter-flip/index.js')
+  const file = path.join(ROOT, 'pages/playkit/components/chapter-flip/index.js')
   delete require.cache[require.resolve(file)]
   require(file)
   global.Component = prev
@@ -108,7 +108,7 @@ test('章节完成:整屏(照片 + 方块号 + 三格真实数据 + 下一站);�
 })
 
 test('过场组件 WXML / WXSS:完成整屏、读下去、插图;章节门跟 --lk-*,没有新增 keyframes', () => {
-  const w = read('pages/play/components/chapter-flip/index.wxml')
+  const w = read('pages/playkit/components/chapter-flip/index.wxml')
   assert.match(w, /<view class="cf__end [^"]*" wx:if="\{\{endCard\}\}">/)
   assert.match(w, /<image wx:if="\{\{endCard\.cover\}\}" class="cf__cover"/)
   assert.match(w, /<cy-illus name="success" size="240"/)
@@ -118,10 +118,10 @@ test('过场组件 WXML / WXSS:完成整屏、读下去、插图;章节门跟 --
   assert.match(w, /^<view class="cf cf--\{\{mode\}\}[^>]*bindtap="onTap"/)
   assert.match(w, /<view class="cf__next cf__d" wx:if="\{\{endCard\.next\}\}">下一站 · \{\{endCard\.next\}\}<\/view>/)
   assert.doesNotMatch(w, /cf__badge|cf__tick|cf__rows/, 'r2-finish 的卡片结构已退场')
-  const css = read('pages/play/components/chapter-flip/index.wxss')
+  const css = read('pages/playkit/components/chapter-flip/index.wxss')
   assert.match(css, /\.cf--gate \{ background: var\(--lk-bg, #1F1F21\); color: var\(--lk-ink, #F5F5F2\); \}/)
   assert.equal((css.match(/@keyframes/g) || []).length, 0)
-  assert.deepEqual(JSON.parse(read('pages/play/components/chapter-flip/index.json')).usingComponents, { 'cy-illus': '/pages/play/components/cy-illus/index' })
+  assert.deepEqual(JSON.parse(read('pages/playkit/components/chapter-flip/index.json')).usingComponents, { 'cy-illus': '/pages/play/components/cy-illus/index' })
   assert.equal(JSON.parse(read('pages/play/index.json')).usingComponents['cy-illus'], '/pages/play/components/cy-illus/index')
 })
 

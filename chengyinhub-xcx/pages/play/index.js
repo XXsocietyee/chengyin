@@ -8399,7 +8399,15 @@ Page({
   blockSceneTouch() {},
   // 收进菜单的动作:先关菜单再执行,与其它 *FromTools 同一条规矩。
   onScanArriveFromTools() { this.setData({ sessionToolsOpen: false }, () => this.onScanArrive()); },
-  onRunToggleFromTools() { this.setData({ sessionToolsOpen: false }, () => this.onRunToggle()); },
+  /* 原型 walk.js 工具卡「暂停这一局 / 继续这一局」:计时从进页就在走,这一行只管停与续。
+     还没「开始」过(idle)时先按原链路开一局,再立即停下 —— 结果就是原型的「计时停下，进度保留」;队伍同意门拦下时不再补停。 */
+  onRunToggleFromTools() {
+    this.setData({ sessionToolsOpen: false }, () => {
+      const idle = this.data.runState === 'idle';
+      this.onRunToggle();
+      if (idle && this.data.runState === 'running') this.onRunToggle();
+    });
+  },
   openStackOrChaptersFromTools() { this.setData({ sessionToolsOpen: false }, () => this.openStackOrChapters()); },
   toggleSessionTools() { if (this.data.sessionToolsOpen) this._toolsClose(); else { this.setData({ sessionToolsOpen: true, toolsOut: false }); this.loadSessionStats(); this.loadPlayContact(); } },   /* xfer-20261207 POP:工具卡自己从 ⋯ 里长出来(tools-sheet),不再缩放角菜单 */
   onPressOrigin(r) { recordPressOrigin(this, r); },   /* xfer-20261207 POP:utils/wxs/press.wxs 交来刚按下的控件矩形,弹层从这里长出来(原型 LAST_PRESS) */

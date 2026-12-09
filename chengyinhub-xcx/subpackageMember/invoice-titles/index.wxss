@@ -1,3 +1,6 @@
+/* cy-press-release: 松手回弹,见 press-release-coverage-contract */
+.dz_li_edit:not(.cy-pressed),
+.dz_li_right:not(.cy-pressed) { transition: var(--cy-tr-release); }
 /* 发票抬头:照抄 pages/address/address.wxss(数值未改);第二行单独成行(原型 10-28:避免挤在名称后面)。 */
 page{ display: flex; flex-direction: column; min-height: 100vh; }
 .davidbox{ overflow: hidden; display: flex; flex-direction: column; flex: 1; min-height: 0; }

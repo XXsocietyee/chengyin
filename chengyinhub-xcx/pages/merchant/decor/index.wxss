@@ -1,2 +1,17 @@
 @import "../../../style/merchant-light.wxss";
 @import "./design.wxss";
+/* cy-press-release: 松手回弹,见 press-release-coverage-contract */
+.dc-avatar:not(.cy-pressed),
+.dc-choice:not(.cy-pressed),
+.dc-close:not(.cy-pressed),
+.dc-cover-wrap:not(.cy-pressed),
+.dc-edit-hit.dc-edit-hit--avatar:not(.cy-pressed),
+.dc-edit-hit.dc-edit-hit--cover:not(.cy-pressed),
+.dc-edit-label:not(.cy-pressed),
+.dc-heading:not(.cy-pressed),
+.dc-image-preview.dc-placeholder:not(.cy-pressed),
+.dc-public:not(.cy-pressed),
+.dc-qr-thumb:not(.cy-pressed),
+.dc-tag.dc-selected:not(.cy-pressed),
+.dc-tag.dc-tag--lib:not(.cy-pressed),
+.dc-touch:not(.cy-pressed) { transition: var(--cy-tr-release); }

@@ -100,7 +100,7 @@ test('UI-C5 主题编辑器: 底部内容留空让出固定操作栏高度，空
 });
 
 test('Bug 1 营销商品购买: 退款窗口缺失原因码有明确玩家文案', () => {
-  const { reasonText } = require(path.join(ROOT, 'utils/commerce/product-order.js'));
+  const { reasonText } = require(path.join(ROOT, 'pages/topic/shared/utils/commerce/product-order.js'));
   assert.equal(reasonText('REFUND_WINDOW_MISSING'), '该商品暂不可售');
 });
 

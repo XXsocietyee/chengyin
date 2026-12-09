@@ -1,0 +1,177 @@
+<view class="cf cf--{{mode}} cf--v-{{variant}} {{out ? 'is-out' : ''}} {{pre ? 'is-pre' : ''}} {{reducedMotion ? 'cf--reduced' : ''}}" bindtap="onTap" hover-class="cf-tap" hover-stay-time="80" aria-role="{{mode === 'gate' ? 'button' : 'dialog'}}" aria-label="{{mode === 'gate' ? (endCard ? endCard.kicker : info.title) + '，轻点继续' : info.title}}">
+  <slot></slot><!-- r7:页面垫进来的世界底图(城市街景 + 压暗 + 署名),绝对定位铺满,画在门内容之下 -->
+  <view wx:if="{{!souvenir}}" class="cf__hold" catchtouchmove="noop">
+  <view class="cf__amb" wx:if="{{ambient.on}}" aria-hidden="true">
+    <view class="cf__rays" wx:if="{{ambient.rays}}" style="{{ambient.haloStyle}}"></view>
+    <view class="cf__halo" style="{{ambient.haloStyle}}"></view>
+    <view wx:for="{{ambient.sparks}}" wx:key="i" class="cf__spl cf__spl-{{item.i}}" style="left:{{item.left}}%;top:{{item.top}}px;"></view>
+  </view>
+  <!-- proto-gates-1208 圣诞开场(原型 xmasgame.js xmFlipUp):整块毛衣针织面从底边翻起(1.1s,this.animate 只动 transform / opacity),上下各一条 160px 的费尔岛花带,
+       落定后标题卡浮上、0.4s 后「出发」亮起;2.6s 或点一下,针织面向后翻走(0.52s),接着才是这一章的门。只在第一章出;雪在画布上,落在标题卡下面 -->
+  <view class="cf__knit {{knitIn ? 'is-in' : ''}}" wx:if="{{variant === 'knit'}}" aria-hidden="true">
+    <image wx:if="{{knit.fabric}}" class="cf__kfab" src="{{knit.fabric}}" mode="aspectFill" />
+    <view class="cf__band"><image wx:if="{{knit.band}}" class="cf__kband" src="{{knit.band}}" mode="aspectFill" /></view>
+    <view class="cf__band cf__band--b"><image wx:if="{{knit.band}}" class="cf__kband" src="{{knit.band}}" mode="aspectFill" /></view>
+  </view>
+  <canvas type="2d" id="cf" class="cf__fx" aria-hidden="true"></canvas>
+  <block wx:if="{{variant === 'knit' && knit}}">
+    <view class="xflip__t {{knit.t ? 'on' : ''}}"><text class="xflip__tb">{{knit.title}}</text><text class="xflip__ts" wx:if="{{knit.sub}}">{{knit.sub}}</text></view>
+    <view class="xflip__go {{knit.go ? 'on' : ''}}" catchtap="onKnitGo" aria-role="button" aria-label="出发" hover-class="cf-pressed" hover-stay-time="80">出发</view>
+  </block>
+  <!-- proto-gates-1208 四道门的视图层照原型 gates.js / paper.js 逐值移植(开发者工具截不到 canvas,所以形状都在视图上):
+       末世 = 天色 .9 盖在 gate__under 上,章号对角擦出,写完整层淡到 .5;纸本 = 毛笔竖写「第N章」+ 白文石印按下;城市 = 5×7 站牌点阵,亮点从下方散点飞入 -->
+  <block wx:if="{{fogView}}">
+    <view class="fog__under" aria-hidden="true"></view>
+    <view class="fog {{fogView.on ? 'is-on' : ''}} {{fogView.clear ? 'is-clear' : ''}}" style="background:{{fogView.bg}};" aria-hidden="true">
+      <text class="fog__n">{{fogView.num}}</text>
+    </view>
+    <view class="fog__low" aria-hidden="true"></view>
+  </block>
+  <view class="gp__stage" wx:if="{{gp}}" aria-hidden="true">
+    <view class="gp {{gp.on ? 'is-on' : ''}}">
+      <view class="gp__n"><text class="gp__ch" wx:for="{{gp.chars}}" wx:key="i" style="transition-delay:{{item.d}}ms;">{{item.c}}</text></view>
+      <view class="gp__seal {{gp.dark ? 'gp__seal--dark' : ''}} {{gp.press ? 'is-press' : ''}}">
+        <view class="gp__sb"></view>
+        <view class="gp__sf"></view>
+        <view class="gp__sg gp__sg--{{gp.seal.n}}"><view class="gp__sc" wx:for="{{gp.seal.cols}}" wx:key="index" wx:for-item="col"><text class="gp__st" wx:for="{{col}}" wx:key="index">{{item}}</text></view></view>
+      </view>
+    </view>
+  </view>
+  <view class="bd {{boardView.lit ? 'is-in' : ''}}" wx:if="{{boardView}}" aria-hidden="true">
+    <view class="bd__scrim"></view>
+    <view wx:for="{{boardView.ghost}}" wx:key="i" class="bd__d bd__g" style="left:{{item.x}}px;top:{{item.y}}px;width:{{boardView.g}}px;height:{{boardView.g}}px;"></view>
+    <view wx:for="{{boardView.on}}" wx:key="i" class="bd__d bd__on" style="left:{{item.x}}px;top:{{item.y}}px;width:{{boardView.d}}px;height:{{boardView.d}}px;--bx:{{item.dx}}px;--by:{{item.dy}}px;transition-delay:{{item.d}}ms,{{item.d}}ms,{{item.d + 1000}}ms;"></view>
+  </view>
+  <!-- xfer-gates 星尘门:真 CSS 3D 三棱锥(原型 prism.js pyramid / gates.js gatePyramid),面 = 章节照片;转动与压暗在 gate-prism.wxs 逐帧 setStyle -->
+  <view class="cfp__stage" wx:if="{{pyr}}" aria-hidden="true">
+    <view class="cfp {{pyr.rise ? 'cfp--rise' : ''}} {{pyrIn ? 'is-in' : ''}}" style="{{pyr.style}}" prop="{{prism}}" change:prop="{{prismx.arm}}">
+      <view class="cfp__rot">
+        <view wx:for="{{pyr.faces}}" wx:key="i" class="cfp__f" style="{{item.style}}">
+          <view class="cfp__win"><view class="cfp__wash"></view><image wx:if="{{item.img}}" class="cfp__img" src="{{item.img}}" mode="aspectFill" /></view>
+          <view class="cfp__sh"></view>
+          <view class="cfp__hl"></view>
+          <view class="cfp__ln"></view>
+        </view>
+      </view>
+    </view>
+  </view>
+  <!-- l-play 章节完成整屏(proto/game gp-chapter-end):本章照片渐入底色 → 星点锁成方块章节号(画布)→ 成功插图 → 第 N 章完成 · 章名 → 三格数据滚上来 → 下一站;
+       点「下一站」照片与文字化成细粉尘吹散(画布),下一章开场浮现。没有卡片。 -->
+  <view class="cf__end {{endIn ? 'is-in' : ''}} {{endOut ? 'is-out' : ''}}" wx:if="{{endCard}}">
+    <image wx:if="{{endCard.cover}}" class="cf__cover" src="{{endCard.cover}}" mode="aspectFill" aria-hidden="true" />
+    <view class="cf__fade" aria-hidden="true"></view>
+    <view class="cf__body">
+      <view class="cf__ok" aria-hidden="true">
+        <cy-illus name="success" size="240" delay="{{120}}" reduced-motion="{{reducedMotion}}" />
+        <view class="cf__spk cf__spk--a"><cy-illus name="sparkles" size="88" delay="{{240}}" bare="{{true}}" reduced-motion="{{reducedMotion}}" /></view>
+        <view class="cf__spk cf__spk--b"><cy-illus name="sparkles" size="64" delay="{{280}}" bare="{{true}}" reduced-motion="{{reducedMotion}}" /></view>
+      </view>
+      <view class="cf__ek">{{endCard.kicker}}</view>
+      <view class="cf__et" wx:if="{{endCard.title}}">{{endCard.title}}</view>
+      <view class="cf__stats2" wx:if="{{endStats.length}}">
+        <view class="cf__st" wx:for="{{endStats}}" wx:key="k"><text class="cf__sv">{{item.v}}</text><text class="cf__sl">{{item.k}}</text></view>
+      </view>
+      <view class="cf__stats2 cf__d" wx:if="{{endCard.reward}}">奖励 · {{endCard.reward}}</view>
+    </view>
+    <!-- 2026-11-24 业主:不留按钮,整屏点一下继续(根节点 onTap);下一站名留成一行字 -->
+    <view class="cf__next cf__d" wx:if="{{endCard.next}}">下一站 · {{endCard.next}}</view>
+  </view>
+  <!-- 章节开始 / 通关的文字:方块章节号(开场)或三棱锥 → 城瘾标志(通关)在画布上,这里只有逐字解码的章眉 / 章名 / 说明 / 数据 -->
+  <!-- 角色 Cast v1 · E2 书页式章首(只在开了角色的主题,info.book = 「第N章」):小字疏排章序 + 大标题 + 28px 发丝线,取代逐字解码那组字 -->
+  <view class="cf__book {{startIn ? 'is-in' : ''}}" wx:if="{{info.book && start && !endCard}}" aria-hidden="true">
+    <view class="cf__book-k">{{info.book}}</view>
+    <view class="cf__book-t">{{info.title}}</view>
+    <view class="cf__book-rule"></view>
+  </view>
+  <!-- parity-20261207 原型 gateCaption:章序 · 站数 / 章名 / 说明 / 「开始阅读」,四行依次浮上(只动 opacity / transform);屏上任意处仍可点 -->
+  <view class="cf__cap {{capIn ? 'is-in' : ''}}" wx:if="{{cap}}">
+    <view class="cf__ck">{{cap.k}}</view>
+    <view class="cf__ct">{{cap.t}}</view>
+    <view class="cf__cd" wx:if="{{cap.d}}">{{cap.d}}</view>
+    <view class="cf__go" catchtap="onTap" aria-role="button" aria-label="开始阅读" hover-class="cf-pressed" hover-stay-time="80">开始阅读</view>
+  </view>
+  <view class="cf__copy {{startIn ? 'is-in' : ''}} {{quiet ? 'is-quiet' : ''}}" wx:if="{{copy && !info.book && !cap}}" aria-hidden="true">
+    <view class="cf__k"><text wx:for="{{copy.k}}" wx:key="index" class="cf__c {{item.n ? 'is-n' : ''}}">{{item.c}}</text></view>
+    <view class="cf__t"><text wx:for="{{copy.t}}" wx:key="index" class="cf__c {{item.n ? 'is-n' : ''}}">{{item.c}}</text></view>
+    <view class="cf__d" wx:if="{{copy.d.length}}"><text wx:for="{{copy.d}}" wx:key="index" class="cf__c {{item.n ? 'is-n' : ''}}">{{item.c}}</text></view>
+    <view class="cf__stats" wx:if="{{copy.stats.length}}">
+      <view class="cf__stat" wx:for="{{copy.stats}}" wx:key="index" wx:for-item="st">
+        <view class="cf__v"><text wx:for="{{st.v}}" wx:key="index" class="cf__c {{item.n ? 'is-n' : ''}}">{{item.c}}</text></view>
+        <view class="cf__sk"><text wx:for="{{st.k}}" wx:key="index" class="cf__c {{item.n ? 'is-n' : ''}}">{{item.c}}</text></view>
+      </view>
+    </view>
+  </view>
+  <!-- 章节开场:整屏点一下读下去(根节点 onTap),不再画「读下去」钮(2026-11-24 业主) -->
+  <view class="cf__btns {{cta ? 'is-on' : ''}}" wx:if="{{mode === 'finale' && !souvenir}}">
+    <view class="cf__pill cf__pill--s" catchtap="onClose" aria-role="button" aria-label="继续" hover-class="cf-pressed" hover-stay-time="80">继续</view>
+    <view class="cf__pill cf__pill--p" catchtap="onSave" aria-role="button" aria-label="保存通关卡" hover-class="cf-pressed" hover-stay-time="80">保存通关卡</view>
+  </view>
+  </view>
+  <!-- proto-gates-1208 通关纪念卡(原型 finale.js + v4.css .fin2/.sc*,固定版式不滚动):通关 / 收下《》的纪念 104px → 卡 190px(300×420,从上方落下,
+       同时 card.wxs 用原型的弹簧 k90 / c13 从 rotateY(-540deg) 转到正面)→ 提示 626px → 底部三颗钮。轻点翻 180°、拖动带惯性、高光跟手指 / 倾斜。
+       「看这一趟的记录」升起原型 stamps.js recapSheet 的底部弹层,只渲染调用方传来的分数、评语、成就、收藏 -->
+  <view class="cfs {{souvenirOn ? 'is-on' : ''}}" wx:if="{{souvenir}}" catchtouchmove="noop">
+    <view class="cfs__bg" wx:if="{{souvenir.bg}}" style="background-image:url({{souvenir.bg}})" aria-hidden="true"></view>
+    <block wx:if="{{souvenir.city}}"><image class="cfs__bg cfs__cy" src="{{souvenir.city}}" mode="aspectFill" aria-hidden="true" /><text class="cfs__cr" aria-hidden="true">{{souvenir.credit}}</text></block>
+    <view class="cfs__top"><view class="cfs__tk">通关</view><view class="cfs__tt">{{souvenir.take}}</view></view>
+    <view class="cfs__wrap {{souvenirIn ? 'is-in' : ''}}" data-rm="{{reducedMotion}}" prop="{{souvenirIn}}" change:prop="{{cardx.arm}}" tilt="{{tilt}}" change:tilt="{{cardx.tilt}}" bindtouchstart="{{cardx.start}}" catchtouchmove="{{cardx.move}}" bindtouchend="{{cardx.end}}" bindtouchcancel="{{cardx.end}}"
+          aria-role="button" aria-label="通关纪念卡,轻点翻面" hover-class="none">
+      <view class="cfs__card">
+        <view class="cfs__face cfs__front">
+          <view class="cfs__img {{souvenir.cover ? '' : 'cfs__img--none'}}" aria-hidden="true"><image wx:if="{{souvenir.cover}}" class="cfs__mapi" src="{{souvenir.cover}}" mode="aspectFill" /></view>
+          <view class="cfs__body">
+            <view class="cfs__k">{{souvenir.kicker}}</view>
+            <view class="cfs__t">{{souvenir.title}}</view>
+            <view class="cfs__e">{{souvenir.ending}}</view>
+            <view class="cfs__stats" wx:if="{{souvenir.stats.length}}"><view class="cfs__st" wx:for="{{souvenir.stats}}" wx:key="k"><text class="cfs__sv">{{item.v}}</text><text class="cfs__sl">{{item.k}}</text></view></view>
+          </view>
+          <view class="cfs__no" wx:if="{{souvenir.no}}">{{souvenir.no}}</view>
+          <view class="cfs__foil"></view><view class="cfs__glare"></view>
+        </view>
+        <view class="cfs__face cfs__back">
+          <view class="cfs__map" aria-hidden="true"><image wx:if="{{souvenir.cover}}" class="cfs__mapi" src="{{souvenir.cover}}" mode="aspectFill" /><view class="cfs__lit"><view class="cfs__lit-line"></view><view class="cfs__lit-dot" wx:for="{{souvenir.chapters}}" wx:key="index" style="left:{{item.x}}%;"></view></view></view>
+          <view class="cfs__chs"><view class="cfs__ch" wx:for="{{souvenir.chapters}}" wx:key="index"><text class="cfs__chn">{{item.n}}</text><text class="cfs__cht">{{item.t}}</text></view></view>
+          <view class="cfs__ph" wx:if="{{souvenir.photos.length}}"><image class="cfs__phi" wx:for="{{souvenir.photos}}" wx:key="index" src="{{item}}" mode="aspectFill" aria-hidden="true" /></view>
+          <view class="cfs__foil"></view><view class="cfs__glare"></view>
+        </view>
+      </view>
+    </view>
+    <view class="cfs__hint">左右拖动转一转 · 轻点翻面</view>
+    <view class="cfs__acts" wx:if="{{cta}}">
+      <view class="cfs__btn" catchtap="onSave" aria-role="button" aria-label="生成分享卡 · 发朋友圈" hover-class="cf-pressed" hover-stay-time="80">生成分享卡 · 发朋友圈</view>
+      <view class="cfs__btn cfs__btn--s" catchtap="onClose" aria-role="button" aria-label="再走一条线" hover-class="cf-pressed" hover-stay-time="80">再走一条线</view>
+      <view class="cfs__btn cfs__btn--s" catchtap="onRecap" aria-role="button" aria-label="看这一趟的记录" hover-class="cf-pressed" hover-stay-time="80">看这一趟的记录</view>
+    </view>
+    <view class="cfs__shw {{recapOn ? 'is-on' : ''}}" wx:if="{{sheet.show && recap}}">
+      <view class="cfs__dim cfs-scrim" catchtap="onRecapClose" aria-role="button" aria-label="关闭这一趟的记录" hover-class="none"></view>
+      <view class="cfs__sheet" aria-role="dialog" aria-label="这一趟">
+        <view class="cfs__grab"></view>
+        <scroll-view scroll-y enhanced show-scrollbar="{{false}}" class="cfs__shb">
+          <view class="cfs__shtop"><text class="cfs__shk">这一趟</text><view class="cfs__shx" catchtap="onRecapClose" aria-role="button" aria-label="关闭" hover-class="cf-pressed" hover-stay-time="80"><view class="cfs__shxi"></view></view></view>
+          <view class="cfs__shh">{{souvenir.title}}</view>
+          <view class="rc__score" wx:if="{{sheet.score}}">
+            <text class="rc__score-n">{{sheet.score.total}}</text>
+            <text class="rc__score-u">{{sheet.score.of}}</text>
+            <view class="rc__score-i"><view class="rc__score-f" style="width:{{sheet.score.w}};"></view></view>
+          </view>
+          <block wx:if="{{sheet.line}}">
+            <view class="cfs__shl">他们怎么看你</view>
+            <view class="rc__say"><text class="rc__who" wx:if="{{sheet.who}}">{{sheet.who}}</text><text class="rc__verdict">{{sheet.line}}</text></view>
+          </block>
+          <block wx:if="{{sheet.achievements.length}}">
+            <view class="cfs__shl">成就</view>
+            <view class="rc__chips"><text class="rc__chip" wx:for="{{sheet.achievements}}" wx:key="index">{{item}}</text></view>
+          </block>
+          <scroll-view scroll-x enhanced show-scrollbar="{{false}}" class="stamprow" wx:if="{{sheet.keeps.length}}">
+            <view class="stamprow__l">
+              <view class="keep keep--{{sheet.kind}}" wx:for="{{sheet.keeps}}" wx:key="index"><view class="keep__mark"></view><text class="keep__n">{{item}}</text></view>
+            </view>
+          </scroll-view>
+          <view class="cfs__btn cfs__shok" catchtap="onRecapClose" aria-role="button" aria-label="好的" hover-class="cf-pressed" hover-stay-time="80">好的</view>
+        </scroll-view>
+      </view>
+    </view>
+  </view>
+</view>
+<wxs module="cardx" src="./card.wxs"></wxs>
+<wxs module="prismx" src="../../utils/wxs/gate-prism.wxs"></wxs>

@@ -71,7 +71,7 @@ const ok = (data) => ({ code: 200, data });
 // ---------- (1) 入驻 → 审核 → 通过 → 经营台 ----------
 
 test('J1-1 入驻申请已生效:状态页主按钮是「进入经营台」,点了直接进经营台', () => {
-  const policy = require('../../utils/merchant-identity-policy.js');
+  const policy = require('../../pages/merchant/shared/utils/merchant-identity-policy.js');
   assert.equal(policy.decorateApplication({ id: 1, status: 1, accountStatus: 1 }).canEnterWorkbench, true);
   assert.equal(policy.decorateApplication({ id: 1, status: 0, accountStatus: 0 }).canEnterWorkbench, false, '审核中不能给进经营台');
   assert.equal(policy.decorateApplication({ id: 1, status: 1, accountStatus: 2 }).canEnterWorkbench, false, '停用不能给进经营台');
@@ -134,7 +134,7 @@ test('J1-4 入驻表单从系统选图(相册+裁剪)/选点回来不整页复�
 });
 
 test('J1-5 入驻页主理人俱乐部无名时不露「俱乐部 #id」', () => {
-  const policy = require('../../utils/merchant-identity-policy.js');
+  const policy = require('../../pages/merchant/shared/utils/merchant-identity-policy.js');
   const [club] = policy.normalizeOwnedClubs([{ id: 88, name: '', status: 1 }]);
   assert.equal(club.name, '未命名俱乐部');
 });

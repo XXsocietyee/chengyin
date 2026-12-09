@@ -1,4 +1,6 @@
 @import '../../../style/merchant-light.wxss';
+/* cy-press-release: 松手回弹,见 press-release-coverage-contract */
+.cta-btn:not(.cy-pressed) { transition: var(--cy-tr-release); }
 
 page { background: var(--cy-bg-page); }
 .page { min-height: 100vh; padding-bottom: var(--cy-space-5); }

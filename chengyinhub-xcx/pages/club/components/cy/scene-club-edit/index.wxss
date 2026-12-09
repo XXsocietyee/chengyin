@@ -1,6 +1,9 @@
 @import '../../../../../style/fade-in.wxss';
 /* 俱乐部编辑表单样式沿用原页面;去掉页面 chrome(顶部交给 scene-sheet)。 */
 :host { display: block; height: 100%; }
+/* cy-press-release: 松手回弹,见 press-release-coverage-contract */
+.chip:not(.cy-pressed),
+.danger-btn:not(.cy-pressed) { transition: var(--cy-tr-release); }
 .cle { width:100%; min-height:100%; box-sizing:border-box; }
 /* 复用申请页的全套 iOS 浅色样式(card/frow/fl/fi/chip/h1/mt/last/sec-label/bottom…) */
 @import "../../../style/club-apply-form.wxss";
