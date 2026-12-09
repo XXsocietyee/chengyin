@@ -5,6 +5,7 @@
 const motion = require('../../../../utils/motion.js');
 const reducedMotionBehavior = require('../../../../behaviors/reduced-motion.js');
 const { lookClassOfHost, gkLookClass } = require('../../utils/gk-look-host.js');
+const gkResult = require('../../utils/gk-result.js');
 Component({
   behaviors: [reducedMotionBehavior],
   properties: {
@@ -22,8 +23,9 @@ Component({
     claimed:     { type: Boolean, value: false },
     daysLeft:    { type: Number,  value: 0 },
   },
-  data: { gkLook: '' },   // 内嵌时的卡面外观类(r7:原型 .gk--inline × data-look);半屏不带
+  data: { gkLook: '', gres: null },   // 内嵌时的卡面外观类(r7:原型 .gk--inline × data-look);半屏不带
   lifetimes: {
+    detached() { gkResult.clearTimers(this); },
     attached() {
       const gkLook = this.data.inline ? gkLookClass(lookClassOfHost(this)) : '';
       if (gkLook !== this.data.gkLook) this.setData({ gkLook });
@@ -35,6 +37,11 @@ Component({
       // 跨日等待的兑现点,领了就没了 → medium。开头那下(onStart)只是定意图,不震。
       motion.haptic({ reducedMotion: this.data.reducedMotion, type: 'medium' });
       this.triggerEvent('claim');
+    },
+    /** 刮开了:原型 onReveal → api.ok('', '跨日慢任务 · 已揭示', true) —— 就地、无字,只多一颗「继续」 */
+    onRevealed() {
+      if (this.data.gres && this.data.gres.ok) return;
+      gkResult.ok(this, '', { quiet: true });
     },
     onClose() { this.triggerEvent('close'); },
   },

@@ -43,6 +43,11 @@
       <view class="bt__foot" wx:if="{{xpLabel}}">{{xpLabel}}</view>
     </view>
     <block wx:if="{{gkInl}}"><include src="btns.wxml" /></block>
+    <!-- 原型 api.ok / api.bad(…, true):就地一句(无大记号),排在按钮后面;答对只剩「继续」 -->
+    <view class="gres pk-in {{gres.ok ? 'gres--ok' : 'gres--bad'}} gres--quiet {{gres.fade ? 'gres--fade' : ''}}" wx:if="{{gres}}" aria-role="status">
+      <view class="gres__t" wx:if="{{gres.t}}">{{gres.t}}</view>
+      <view class="sbtn2 pri" wx:if="{{gres.ok}}" bindtap="onClose" aria-role="button" aria-label="继续" hover-class="sbtn2--press" hover-stay-time="80">继续</view>
+    </view>
   </view>
 
   <!-- 眼皮:上下两片黑合拢;合上之后中间一个呼吸圈倒数 -->
