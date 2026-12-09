@@ -2323,6 +2323,7 @@ page { background: var(--cy-color-bg-page); }
 .chfull.is-proto .chfull__pad:first-child { height: 435rpx; } /* 原型 v4.css .rd__in padding-top:58%(390 宽 = 226px) */
 .chfull.is-proto .chh { display: flex; flex-direction: column; margin: 0 58rpx 65rpx; }
 .chfull.is-proto .ch-route { margin: -27rpx 58rpx 65rpx; }
+.chfull.is-proto .ch-route--flow { margin: -15rpx 58rpx 58rpx; } /* proto/read-r7b 原型 .cr margin -8px 0 30px,接在第一段(段距 22px)后面 */
 .chfull.is-proto .ch-route__k { display: block; font-size: 23rpx; line-height: 1; font-weight: 700; letter-spacing: .16em; color: var(--lk-mute, rgba(242,242,240,.6)); margin-bottom: 19rpx; } /* ds-ok 原型 .cr__k 12px */
 .chfull.is-proto .ch-route__i { display: flex; align-items: center; gap: 19rpx; margin-top: 12rpx; font-size: 26rpx; line-height: 1.4; font-weight: 600; color: var(--lk-mute, rgba(242,242,240,.6)); } /* ds-ok 原型 .cr__i 13.5px */
 .chfull.is-proto .ch-route__n { flex: none; width: 42rpx; height: 42rpx; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: rgba(var(--lk-ink-rgb, 242,242,240), .1); color: var(--lk-ink, #F2F2F0); font-size: 23rpx; font-weight: 800; line-height: 1; } /* ds-ok 原型圆点 22px */
