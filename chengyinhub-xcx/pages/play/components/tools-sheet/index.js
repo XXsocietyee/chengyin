@@ -33,6 +33,7 @@ Component({
     out: { type: Boolean, value: false },
     look: { type: String, value: '' },
     title: { type: String, value: '' },
+    topGap: { type: Number, value: 0 },   /* 卡顶让出标题栏(px) */
     reducedMotion: { type: Boolean, value: false },
   },
   methods: {

@@ -1,13 +1,7 @@
 /* 设置入口和设置卡上的开关。插槽里的行仍由页面 proto-rows.wxss 画。无描边。 */
-.tsh-row { display: flex; align-items: center; gap: 27rpx; padding: 27rpx 0; min-height: 92rpx; color: inherit; border-top: 1rpx solid rgba(127,127,127,.18); } /* ds-ok 原型 .row */
+.tsh-row { order: 3; display: flex; align-items: center; gap: 27rpx; margin: 0 0 15rpx; padding: 23rpx 27rpx; min-height: 117rpx; box-sizing: border-box; border-radius: 35rpx; background: rgba(127,127,127,.12); color: inherit; } /* ds-ok 原型 .toolrow--ppl */
 .tsh-row--on { opacity: 0.72; }
 .tsh-copy { flex: 1; min-width: 0; }
-.tsh-t { display: block; font-size: 29rpx; font-weight: 500; line-height: 1.35; color: inherit; } /* ds-ok 原型 .row__b 15px */
+.tsh-t { display: block; font-size: 29rpx; font-weight: 600; line-height: 1.35; color: inherit; } /* ds-ok 原型 .row__b 15px */
 .tsh-s { display: block; margin-top: 4rpx; font-size: 24rpx; line-height: 1.45; color: var(--tsh-mute, rgba(127,127,127,.72)); } /* ds-ok 原型 12.5px */
-.tsh-arr { flex: none; width: 31rpx; height: 31rpx; opacity: 0.45; background: currentColor;
-  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M9 5l7 7-7 7' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
-  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M9 5l7 7-7 7' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 100% 100% no-repeat; } /* ds-ok 原型 chev */
-/* 原型 openTools:主题名在那一列圆角卡之后、普通行之前;设置 / 回到主题列表是最后两行(顺序用 order,行由 rows.wxss 排在前后) */
-.tsh-h2 { order: -1; display: block; margin: 0 0 15rpx; font-weight: 700; font-size: 40rpx; line-height: 1.38; color: inherit; } /* ds-ok 原型 .sh h2 21px / 下 8px */
-.tsh-row { order: 3; }
 .tsh-row--leave { order: 4; }
