@@ -129,3 +129,12 @@ test('纸本的玩法题目是楷体(games-r5 qaText:原型 games.css:813),其�
   assert.match(rd('pages/playkit/components/playkit-qa/index.wxss'), /\.qa--in \.qa__q \{ font-family: var\(--gk-t-font, inherit\)/);
   assert.match(rd('pages/playkit/components/playkit-hangman/index.wxss'), /\.hm--inline \.hm__q \{ font-family: var\(--gk-t-font, inherit\)/);
 });
+
+test('纸本:听歌识曲的播放器是 6px 圆角加细线,故事流里的选项也是楷体(games-r6 music;原型 games.css:551 / :813)', () => {
+  const rd = (p) => fs.readFileSync(path.join(__dirname, '../..', p), 'utf8');
+  const looks = rd('pages/playkit/style/gk-looks.wxss');
+  assert.match(looks, /\.gk-look--paper \{[^}]*--gk-pl-r: 12rpx; --gk-pl-bg: rgba\(var\(--gk-ink-rgb\), \.05\); --gk-pl-sh: inset 0 0 0 1rpx rgba\(var\(--gk-ink-rgb\), \.25\)/);
+  const qa = rd('pages/playkit/components/playkit-qa/index.wxss');
+  assert.match(qa, /\.qa__player \{[^}]*border-radius: var\(--gk-pl-r, 46rpx\); background: var\(--gk-pl-bg, rgba\(127, 127, 127, \.12\)\); box-shadow: var\(--gk-pl-sh, none\)/);
+  assert.match(qa, /\.qa__opt \{ width: 100%;[^}]*font-family: var\(--gk-t-font, inherit\)/);
+});
