@@ -1,6 +1,7 @@
 <!-- cy-playkit-note · 留言(2026-12-07 原型 web/src/world/games.js KIT.note 一比一:
      眉题 + 题目 + 文本框「写一句…」+ 一排现成短句(点一下填进去)+「留下」;空着点 → 红叉「写一句再留下」;
      服务端记下之后 → 绿勾「留在了这里，下一个人会看到」+ 继续)。 -->
+<wxs module="press" src="../../utils/wxs/press.wxs" />
 <cy-play-stage id="cy-play-stage" skin="none" show="{{show}}" back-label="退出" bind:back="onClose">
   <view class="{{reducedMotion ? 'pk--reduced' : ''}} gk {{gkInl ? 'gk--inl' : ''}} nt {{reducedMotion ? 'gk--reduced' : ''}} {{gkWon ? 'gk--won' : ''}} {{gkFlash ? 'gk--flash' : ''}}">
     <view class="gk__ic gk-badge gk-badge--play {{done ? 'gk-badge--done' : ''}}" aria-hidden="true"><view class="gk-badge__i"></view></view>
@@ -24,13 +25,13 @@
     </view>
 
     <view class="acts" wx:if="{{!done || gkInl}}">
-      <view class="sbtn2 pri" bindtap="onSubmit" aria-role="button" aria-label="留下" hover-class="sbtn2--press" hover-stay-time="80">留下</view>
+      <view class="sbtn2 pri" bindtap="onSubmit" aria-role="button" aria-label="留下" bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-rm="{{reducedMotion ? 1 : 0}}" data-big="1" hover-class="sbtn2--press" hover-stay-time="80">留下</view>
     </view>
 
     <view class="gres pk-in {{gres.ok ? 'gres--ok' : 'gres--bad'}} {{gres.fade ? 'gres--fade' : ''}}" wx:if="{{gres}}" aria-role="status">
       <cy-gk-mark class="gres__m" ok="{{gres.ok}}" size="big" />
       <view class="gres__t" wx:if="{{gres.t}}">{{gres.t}}</view>
-      <view class="sbtn2 pri" wx:if="{{gres.ok}}" bindtap="onClose" aria-role="button" aria-label="继续" hover-class="sbtn2--press" hover-stay-time="80">继续</view>
+      <view class="sbtn2 pri" wx:if="{{gres.ok}}" bindtap="onClose" aria-role="button" aria-label="继续" bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-rm="{{reducedMotion ? 1 : 0}}" data-big="1" hover-class="sbtn2--press" hover-stay-time="80">继续</view>
     </view>
   </view>
 </cy-play-stage>

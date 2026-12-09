@@ -1,3 +1,4 @@
+<wxs module="press" src="../../utils/wxs/press.wxs" />
 <wxs module="gs" src="../../../../utils/wxs/gesture.wxs" />
 <!-- cy-playkit-album · 相册(2026-12-07 原型 web/src/world/games.js KIT.album 一比一:
      眉题 + 题目 + 一张 3:4 圆角照片(换张淡入)+ 「n / N」+ 「上一张 / 下一张」;翻到最后一张 0.6s 后「看完了」+ 继续)。
@@ -27,21 +28,21 @@
         <text wx:elif="{{uploadFailure === 'reselect'}}" aria-live="polite">这张照片没能上传，请重新选择照片</text>
       </view>
       <view class="acts album__acts">
-        <view wx:if="{{uploaded || uploadFailure === 'retry'}}" class="sbtn2" bindtap="choosePhoto" aria-role="button" aria-label="重新选择照片" hover-class="sbtn2--press" hover-stay-time="80">重新选择照片</view>
-        <view bindtap="onCta" class="sbtn2 pri album__cta" aria-role="button" aria-label="{{uploadFailure === 'review_pending' ? '查看/重试审核，批准后提交相册' : uploadFailure === 'retry' ? '重试上传这张照片' : uploaded ? '重新提交照片' : uploadFailure === 'rejected' || uploadFailure === 'reselect' ? '重新选择照片' : '拍照或选择照片'}}" hover-class="sbtn2--press" hover-stay-time="80">{{uploadFailure === 'review_pending' ? '查看/重试审核' : uploadFailure === 'retry' ? '重试上传这张照片' : uploaded ? '重新提交照片' : uploadFailure === 'reselect' || uploadFailure === 'rejected' ? '重新选择照片' : '拍照或选择照片完成相册'}}</view>
+        <view wx:if="{{uploaded || uploadFailure === 'retry'}}" class="sbtn2" bindtap="choosePhoto" aria-role="button" aria-label="重新选择照片" bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-rm="{{reducedMotion ? 1 : 0}}" hover-class="sbtn2--press" hover-stay-time="80">重新选择照片</view>
+        <view bindtap="onCta" class="sbtn2 pri album__cta" aria-role="button" aria-label="{{uploadFailure === 'review_pending' ? '查看/重试审核，批准后提交相册' : uploadFailure === 'retry' ? '重试上传这张照片' : uploaded ? '重新提交照片' : uploadFailure === 'rejected' || uploadFailure === 'reselect' ? '重新选择照片' : '拍照或选择照片'}}" bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-rm="{{reducedMotion ? 1 : 0}}" hover-class="sbtn2--press" hover-stay-time="80">{{uploadFailure === 'review_pending' ? '查看/重试审核' : uploadFailure === 'retry' ? '重试上传这张照片' : uploaded ? '重新提交照片' : uploadFailure === 'reselect' || uploadFailure === 'rejected' ? '重新选择照片' : '拍照或选择照片完成相册'}}</view>
       </view>
     </view>
 
     <!-- 原型:「看完了」出来后两颗翻页钮还在(结果块接在它们下面),可以接着翻 -->
     <view class="acts" wx:if="{{images.length}}">
-      <view class="sbtn2" bindtap="onPrev" aria-role="button" aria-label="上一张" hover-class="sbtn2--press" hover-stay-time="80">上一张</view>
-      <view class="sbtn2 {{completionEnabled && !done ? '' : 'pri'}}" bindtap="onNext" aria-role="button" aria-label="下一张" hover-class="sbtn2--press" hover-stay-time="80">下一张</view>
+      <view class="sbtn2" bindtap="onPrev" aria-role="button" aria-label="上一张" bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-rm="{{reducedMotion ? 1 : 0}}" hover-class="sbtn2--press" hover-stay-time="80">上一张</view>
+      <view class="sbtn2 {{completionEnabled && !done ? '' : 'pri'}}" bindtap="onNext" aria-role="button" aria-label="下一张" bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-rm="{{reducedMotion ? 1 : 0}}" hover-class="sbtn2--press" hover-stay-time="80">下一张</view>
     </view>
 
     <view class="gres pk-in gres--ok" wx:if="{{gres && gres.ok}}" aria-role="status">
       <cy-gk-mark class="gres__m" ok="{{true}}" size="big" />
       <view class="gres__t">{{gres.t}}</view>
-      <view class="sbtn2 pri" bindtap="close" aria-role="button" aria-label="继续" hover-class="sbtn2--press" hover-stay-time="80">继续</view>
+      <view class="sbtn2 pri" bindtap="close" aria-role="button" aria-label="继续" bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-rm="{{reducedMotion ? 1 : 0}}" data-big="1" hover-class="sbtn2--press" hover-stay-time="80">继续</view>
     </view>
   </view>
 </cy-play-stage>
