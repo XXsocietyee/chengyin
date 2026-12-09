@@ -1,4 +1,5 @@
 /* cy-press-release: 松手回弹,见 press-release-coverage-contract */
+.cy-spr:not(.cy-pressed),
 .dd:not(.cy-pressed),
 .item-meta-row.cy-addr-tap:not(.cy-pressed),
 .item-txt:not(.cy-pressed),

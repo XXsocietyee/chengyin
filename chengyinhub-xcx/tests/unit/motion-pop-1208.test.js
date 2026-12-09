@@ -89,9 +89,8 @@ test('工具卡切到下一张(原型 openTools 行:v.close(); setTimeout(fn, 22
   page.data.sessionToolsOpen = false
   page.openCastBill({})
   assert.deepEqual(calls, ['close', 'cast:1', 'cast:1'], '工具卡没开时直接打开')
-  const ts = read('pages/play/components/tools-sheet/index.js')
-  assert.match(ts, /this\._setT = setTimeout\(show, ms\(220\)\)/)
-  assert.match(read('pages/play/components/tools-sheet/index.wxml'), /out="\{\{out \|\| away\}\}"/)
+  // 设置卡(master:proto-sheets kind=settings,page.openPSheet)也走同一层延后
+  assert.match(js, /const TOOLS_SWITCH = \[[^\]]*'openPSheet'/)
 })
 
 test('列表卡:「好的」= 原型 .sbtn2:active scale(.97) .15s + 弹簧;属性数组先规整,WXML 不用 .length', () => {

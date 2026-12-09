@@ -8,6 +8,7 @@
 
 const BAYER4 = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map((v) => (v + 0.5) / 16);
 const CELL = 5;           // 原型 cell = 5px,每格画 4px
+const { motionScale } = require('./motion-scale.js');   // 慢放(MOTION-GAMES)
 const DUR_OK = 1050;
 const DUR_BAD = 520;
 
@@ -68,7 +69,7 @@ function run(canvas, box, press, bad, done) {
   const ctx = canvas.getContext('2d');
   const o = origin({ width: W, height: H, left: box.left, top: box.top }, press);
   const g = band(W, H, o, bad);
-  const dur = bad ? DUR_BAD : DUR_OK;
+  const dur = (bad ? DUR_BAD : DUR_OK) * motionScale();
   const raf = typeof canvas.requestAnimationFrame === 'function' ? (fn) => canvas.requestAnimationFrame(fn) : (fn) => setTimeout(fn, 16);
   const caf = typeof canvas.cancelAnimationFrame === 'function' ? (id) => canvas.cancelAnimationFrame(id) : (id) => clearTimeout(id);
   const t0 = Date.now();
@@ -103,7 +104,7 @@ function wobble(bad) {
   pts.push({ x: 1, y: 1 });
   const last = pts.length - 1;
   return {
-    duration: Math.round((n / 240) * 1000),
+    duration: Math.round((n / 240) * 1000 * motionScale()),
     frames: pts.map((p, i) => ({ offset: i / last, scale: [Math.round(p.x * 10000) / 10000, Math.round(p.y * 10000) / 10000] })),
   };
 }

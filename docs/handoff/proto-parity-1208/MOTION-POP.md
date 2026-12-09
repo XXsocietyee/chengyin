@@ -77,7 +77,7 @@ MOTION_SCALE=10 MODE=frames STATES=tools,bag,map,cast,charCard FRAMES=40 FRAME_M
 
 | 项 | 原型 | 小程序 | 差异 / 处理 |
 |---|---|---|---|
-| 工具 → 人物表 / 线索 / 证据卡 / 奖励 / 背包 / 记录 / 设置 / 提示 / 章节 / 我的状态 | 行的点击是 `v.close(); setTimeout(fn, 220)`。工具卡先收回 ⋯，220ms 后下一张打开。`.row` 不在 `LIQ_PRESS` 里，所以下一张也从 ⋯ 长出来（stop.js:143） | 原来开卡方法 `setData({ sessionToolsOpen: false })` 让工具卡当帧消失，没有收回动画；下一张同一帧从被按的那一行长出来。设置卡则叠在工具卡上面 | **已修**：`onLoad` 用 `_wrapToolsSwitch` 把 9 个开卡方法包一层，行上的 bindtap 不动。工具卡开着时：先 `_toolsClose()` 收回，220ms 后把起点设回打开工具时按的 ⋯，再调原方法。不是从工具卡调用时，照原样直接执行。设置卡也照这个流程：工具卡先收回（`away`），220ms 后设置卡从 ⋯ 长出；关闭设置就是收起整个工具。剩一处差异：原方法在 220ms 时把 `sessionToolsOpen` 置假，工具卡在这时卸载，比原型的 380ms 早。此时收回弹簧（k520 c46，约 175ms 落定）已经走完，但遮罩还剩约四分之一没淡完 |
+| 工具 → 人物表 / 线索 / 证据卡 / 奖励 / 背包 / 记录 / 设置 / 提示 / 章节 / 我的状态 | 行的点击是 `v.close(); setTimeout(fn, 220)`。工具卡先收回 ⋯，220ms 后下一张打开。`.row` 不在 `LIQ_PRESS` 里，所以下一张也从 ⋯ 长出来（stop.js:143） | 原来开卡方法 `setData({ sessionToolsOpen: false })` 让工具卡当帧消失，没有收回动画；下一张同一帧从被按的那一行长出来。设置卡则叠在工具卡上面 | **已修**：`onLoad` 用 `_wrapToolsSwitch` 把 9 个开卡方法包一层，行上的 bindtap 不动。工具卡开着时：先 `_toolsClose()` 收回，220ms 后把起点设回打开工具时按的 ⋯，再调原方法。不是从工具卡调用时，照原样直接执行。设置卡（master 已移到 playkit 的 proto-sheets，由 `page.openPSheet('settings')` 打开）也加进了同一个包装：工具卡先收回，220ms 后设置卡从 ⋯ 长出。剩一处差异：原方法在 220ms 时把 `sessionToolsOpen` 置假，工具卡在这时卸载，比原型的 380ms 早。此时收回弹簧（k520 c46，约 175ms 落定）已经走完，但遮罩还剩约四分之一没淡完 |
 | 我的状态 → 打开背包 | 弹窗缩回自己的起点（250ms 淡出）。同时背包从「打开背包」这颗按钮长出来，因为它是 `.pop__go`，会更新 `LAST_PRESS` | proto-pop 的按钮带 `data-press-origin`，背包从这颗按钮长出 | 一致 |
 | 分支 / 本站完成（同一张卡里换页） | `view()` 加 shv，卡高过渡 .45s | 站点半屏还是旧的 `.sheet`（index.wxml:1113），换页没有卡高过渡 | **还没做**：站点半屏的结构属于页面，不在本车道文件里 |
 

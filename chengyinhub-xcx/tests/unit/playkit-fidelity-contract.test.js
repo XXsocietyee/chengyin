@@ -188,7 +188,7 @@ test('★精准停表照原型 .swt / .hold:大读数 + 圆钮 + 一行目标说
 
   const m = wxml('playkit-stopwatch')
   assert.match(m, /目标 \{\{targetText \* 1\}\} 秒 · 3 秒后数字会藏起来/)
-  assert.match(m, /\{\{tolText\}\}/)
+  assert.doesNotMatch(m, /\{\{tolText\}\}/, '2026-12-09 games-c: 原型 G:206 不在屏上写容差')
   assert.match(m, /'开始' : phase === 'over' \? '再来一次' : '停'/)
   assert.doesNotMatch(m, /本机测量读数|切到后台会中断本机计时/, '不摆系统说明行')
 })

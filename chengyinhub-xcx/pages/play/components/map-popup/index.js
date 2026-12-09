@@ -1,6 +1,6 @@
 // 导航弹层(原型 web/src/world/core.js mapPopup,parity2 2026-12-07):点左上雷达打开。
 //   导航 · 第 N 站 / 转向箭头 + 「x 米后左转 · 进入 某路」/ 平面路线图(点一下在「跟随」与「全段」间切换)/ 剩余米数 + 约几分钟 /
-//   「导航去这里」(wx.openLocation,WGS-84 → GCJ-02)+「好的」。底图 = 开场飞越同一张烘图(utils/flat-map.js 画成图片)。
+//   「导航去这里」(wx.openLocation,节点坐标已是 GCJ-02)+「好的」。底图 = 开场飞越同一张烘图(utils/flat-map.js 画成图片)。
 const FM = require('../../utils/flat-map.js');
 const { haptic } = require('../../../../utils/motion.js');
 const reducedMotionBehavior = require('../../../../behaviors/reduced-motion.js');
@@ -25,15 +25,6 @@ function loadImg(src, cb) {
     img.src = src;
   } catch (e) { cb(null); }
 }
-/** 原型 wgsToGcj:OSM 坐标是 WGS-84,微信地图要 GCJ-02(港澳除外) */
-function wgsToGcj(lng, lat) {
-  const a = 6378245; const ee = 0.00669342162296594323; const PI = Math.PI;
-  const tl = (x, y) => -100 + 2 * x + 3 * y + 0.2 * y * y + 0.1 * x * y + 0.2 * Math.sqrt(Math.abs(x)) + (20 * Math.sin(6 * x * PI) + 20 * Math.sin(2 * x * PI)) * 2 / 3 + (20 * Math.sin(y * PI) + 40 * Math.sin(y / 3 * PI)) * 2 / 3 + (160 * Math.sin(y / 12 * PI) + 320 * Math.sin(y * PI / 30)) * 2 / 3;
-  const tg = (x, y) => 300 + x + 2 * y + 0.1 * x * x + 0.1 * x * y + 0.1 * Math.sqrt(Math.abs(x)) + (20 * Math.sin(6 * x * PI) + 20 * Math.sin(2 * x * PI)) * 2 / 3 + (20 * Math.sin(x * PI) + 40 * Math.sin(x / 3 * PI)) * 2 / 3 + (150 * Math.sin(x / 12 * PI) + 300 * Math.sin(x / 30 * PI)) * 2 / 3;
-  let dl = tl(lng - 105, lat - 35); let dg = tg(lng - 105, lat - 35); const rl = lat / 180 * PI; let m = Math.sin(rl); m = 1 - ee * m * m; const sm = Math.sqrt(m);
-  dl = dl * 180 / ((a * (1 - ee)) / (m * sm) * PI); dg = dg * 180 / (a / sm * Math.cos(rl) * PI); return [lng + dg, lat + dl];
-}
-
 Component({
   behaviors: [reducedMotionBehavior, pressOriginBehavior],
   properties: {
@@ -88,16 +79,16 @@ Component({
     onToggle() { this.setData({ follow: !this.data.follow }, () => this._paint()); },
     onNavigate() {
       const st = (this.data.info || {}).stop || {};
-      let lng = Number(st.lng); let lat = Number(st.lat);
+      const lng = Number(st.lng); const lat = Number(st.lat);   // 节点坐标本来就是 GCJ-02(调用方都给 gcj:true)
       if (!isFinite(lat) || !isFinite(lng) || !lat) return;
-      if (!st.gcj) { const q = wgsToGcj(lng, lat); lng = q[0]; lat = q[1]; }
       haptic({ type: 'light', reducedMotion: this.data.reducedMotion });   // 原型 core.js:244 vibrate(10)
       wx.openLocation({ latitude: lat, longitude: lng, name: st.name || '', address: st.address || '', scale: 17, fail: () => {} });
     },
+    onFull() { this._full = 1; this.onClose(); },
     onClose() {
       if (this._closing) return; this._closing = true;
       this.setData({ out: true });   /* proto-sheet 收回按下的雷达(没有起点时落到屏外) */
-      this._leave = setTimeout(() => { this._leave = null; this.triggerEvent('close'); }, this.data.reducedMotion ? 0 : OUT_MS * this.data.ms);
+      this._leave = setTimeout(() => { this._leave = null; this.triggerEvent(this._full ? 'full' : 'close'); }, this.data.reducedMotion ? 0 : OUT_MS * this.data.ms);
     },
   },
 });

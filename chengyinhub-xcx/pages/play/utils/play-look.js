@@ -9,6 +9,7 @@ const lookColors = require('./look-colors.js');
 const cityBg = require('./city-bg.js');
 const { haptic } = require('../../../utils/motion.js');
 const flipGates = require('./flip-gates.js');
+const paperFont = require('./paper-font.js');
 const TYPED_MAX = 400;
 /** 同一批显形逐条错开(秒,写进 --d):阅读面 read-stagger 档。 */
 const READ_STAGGER_S = readingMotion.READ_STAGGER_MS / 1000;
@@ -115,6 +116,7 @@ function methods() {
       this._lookKey = JSON.stringify(look);
       // lookOn:选过风格的主题,故事流才铺章节 / 主题配色的底(老主题保持纯黑故事背景)
       this.setData({ lookPlain: look.press === 'PLAIN', lookClass: themeLook.lookClass(look), lookTransition: themeLook.resolveTransition(look), lookOn: !look.legacy, lookCity: cityBg.cityBgFor(look, 0), lookCityCredit: cityBg.CREDIT, lookWorld: protoWorld.handles(look), lookSheet: !look.legacy && String(look.style).toUpperCase() === 'PAPER', lookGlass: !look.legacy && String(look.style).toUpperCase() === 'SURVIVAL', worldBg: '', wfxKind: protoWorld.particlesFor(look, themeLook.chapterLook(look, 0).weather), wfxDots: protoWorld.dotsFor(protoWorld.particlesFor(look, themeLook.chapterLook(look, 0).weather)), lookStar: !look.legacy && String(look.style).toUpperCase() === 'STARDUST' && String(look.palette || '').toUpperCase() !== 'XMAS' && !this.data.reducedMotion });   // parity-20261207 lookWorld:阅读面背景走原型 World(utils/proto-world.js)   // xfer-20261207 城市街景静帧(OSS)
+      paperFont.ensurePaperFont(this.data.lookClass);   // 纸本外观:载文楷(原型 games.css:812),失败回落系统楷体
       this._applyMapLook(look);
     },
     /** 第九轮 m4 第 2 项:底图按外观选(纸本 paper、夜城 2077、其余 black)。layer-style 不能运行时改:
@@ -322,6 +324,8 @@ function methods() {
      *  挂在故事流 scroll-view 的 touchend 上(不是 tap:正文面不是按钮,不该有按压态);
      *  刚滚过(手指拖动 / 惯性)的那次抬手不算点。下一次滚动(_resumeReveal)恢复动效,新滑进来的段照常显形。 */
     skipReveal() {
+      if (this._releaseChapterEntrance && this._releaseChapterEntrance()) { this._tapSettledAt = Date.now(); return; }   // AUDIT-PLAY 1.4:这一下只放开章首入场,不往前翻
+      this._storyTouchAt = Date.now();   // kit-aim:玩家动过故事流后不再自动对准玩法卡
       if (this._storyAt && Date.now() - this._storyAt < READ_TAP_SCROLL_MS) return;
       const timers = this._decodeTimers || {};
       // 点屏继续(onStoryTap)要知道这一下是不是「只把正在显形的字落定」:是的话这次点不再往前翻
@@ -386,4 +390,10 @@ function readLiteDevice() {
   } catch (e) { return false; }
 }
 
-module.exports = { methods, typedKey, READ_STAGGER_S, readLiteDevice, CHAR_FX_HEAD, CHAR_FX_MAX_LEN, LOOK_FX, springSamples };
+/** AUDIT-PLAY 1.5 章首入场放开前等多久(原型 intro.js:70-74):章名 200ms 出现,第一段按外观显形 d 毫秒,放开在 300 + min(d, 900) 之后。
+ *  d 按原型 revealText 的节奏估:纸本逐行写 46ms/字,夜城打字 ≈35ms/字+200;星尘(≥900)与末世凝珠(≥1077)总是封顶 900;超过 90 字快 1.8 倍。 */
+function cinHoldMs(fam, n) {
+  const k = n > 90 ? 1.8 : 1;
+  return 300 + Math.min(900, fam === 'paper' ? n * 46 / k : fam === 'cyber' ? n * 35 / k + 200 : 900);
+}
+module.exports = { methods, typedKey, READ_STAGGER_S, readLiteDevice, CHAR_FX_HEAD, CHAR_FX_MAX_LEN, LOOK_FX, springSamples, cinHoldMs };

@@ -23,7 +23,7 @@ Component({
     skipped: { type: Boolean, value: false },
   },
   // level:电平条 0–1(相对过线那条线,满格 = 够响);只用于显示,不参与判定。reducedMotion:减弱动效(给样式用)
-  data: { left: '5.0', loud: false, running: false, preparing: false, stageKeys: [0], rewardNote: '', micDenied: false, level: 0, reducedMotion: false,
+  data: { left: '5.0', loud: false, running: false, preparing: false, pressing: false, stageKeys: [0], rewardNote: '', micDenied: false, level: 0, reducedMotion: false,
     res: null, won: '' },   // 结果行(原型 .gres)与内嵌判对后的那一句(原型 .gk-won__a)
   observers: {
     rewardCeiling(value) { this.setData({ rewardNote: rewardNote(value) }); },
@@ -162,7 +162,8 @@ Component({
         started: false, returned: false, frameAt: null, frameSeq: 0, sampledSeq: 0,
         runAt: null, runLoud: false, samples: 0, listeners: [] };
       this._samples = []; this._peak = null; this._held = 0;
-      this.setData({ preparing: true, running: false, loud: false });
+      this._pressing = true;   // 开局就是按下去的那一下(onHoldDown)
+      this.setData({ preparing: true, running: false, loud: false, pressing: true });
       this._startMic(a);
     },
     _startMic(a) {
@@ -189,9 +190,11 @@ Component({
           this._armWatchdog(a, GAP_MS);
           const level = this._level(peak, now);
           if (a.phase !== 'running') { if (level !== null) this.setData({ level }); return; }
-          const loud = bandOf(peak, this._mid, this._hot) === 'hot';
-          if (a.runAt !== null && a.runLoud && loud) this._held += Math.min(0.1, Math.max(0, (now - a.runAt) / 1000));
-          else this._held = 0; // 掉线清零，不能攒着喊。
+          // 原型 G:197-199 按住喊:手按着且够响才攒;松手或不够响按 2 倍速往回退(不清零)
+          const loud = !!this._pressing && bandOf(peak, this._mid, this._hot) === 'hot';
+          const dt = a.runAt === null ? 0 : Math.min(0.1, Math.max(0, (now - a.runAt) / 1000));
+          if (a.runAt !== null && a.runLoud && loud) this._held += dt;
+          else this._held = Math.max(0, this._held - 2 * dt);
           a.runAt = now; a.runLoud = loud; a.samples += 1;
           const left = Math.max(0, this._total() - this._held).toFixed(1);
           if (loud !== this.data.loud || left !== this.data.left || level !== null) {  // L02-048
@@ -212,6 +215,20 @@ Component({
         a.returned = true;
         this._beginStage(a);
       } catch (error) { this._failure(a, error); }
+    },
+    /** 原型 .hold:按下开局 / 接着喊,松手只停攒秒(不断这一局) */
+    onHoldDown() {
+      if (this.data.skipped) return;
+      if (this._attempt && this._attempt.phase !== 'finished') {
+        this._pressing = true;
+        if (!this.data.pressing) this.setData({ pressing: true });
+        return;
+      }
+      this.onStart();
+    },
+    onHoldUp() {
+      this._pressing = false;
+      if (this.data.pressing) this.setData({ pressing: false, loud: false });
     },
     onSample(e) {
       const a = this._stageAttempt(e);
@@ -252,7 +269,7 @@ Component({
       this._stop(); this._stopMic(a);
       this.setData({ running: false, preparing: false });
       judgeHaptic.ok(!!this._rm);   // 原型 api.ok [15,40,25] 一次(台面 win 那一下并进同一次)
-      a.stage.win('连续喊满 ' + this._total() + ' 秒');
+      a.stage.win('喊满 ' + this._total() + ' 秒');
       if (!this._current(a)) return;
       a.phase = 'finished';
       this._result(a.stage, true, '够响！', '喊满 ' + this._total() + ' 秒');

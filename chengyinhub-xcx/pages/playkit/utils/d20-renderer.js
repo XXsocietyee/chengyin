@@ -75,6 +75,9 @@ function slerp(a, b, t) {
 const TAU = Math.PI * 2;
 const mix = (a, b, t) => a + (b - a) * t;
 const rgb = (c, a) => 'rgba(' + Math.round(c[0]) + ',' + Math.round(c[1]) + ',' + Math.round(c[2]) + ',' + (a == null ? 1 : a) + ')';
+// 慢放(MOTION-GAMES):渲染时钟除以 getApp().globalData.motionScale,整段蓄力 / 掷出 / 落定 / 翻硬币同倍放慢
+const { motionScale } = require('./motion-scale.js');
+const clock = () => Date.now() / motionScale();
 const ROLL_MS = 220 * Math.PI;
 const SETTLE_MS = 1150;
 const ROLL_TIMEOUT_MS = 8000;   // 回执一直没来:停转,按钮由组件的兜底解锁
@@ -314,12 +317,12 @@ function createDiceRow(canvas, width, height, count, pixelRatio, mesh, paint, ta
   }
   function stop() { if (frame !== null) canvas.cancelAnimationFrame(frame); frame = null; phase = ''; }
   function tick() { try { animate(); } catch (error) { stop(); onError(error); } }
-  function go(p) { phase = p; started = last = Date.now(); if (frame === null) tick(); }
-  function beginSettle() { waiting = false; from = poses; phase = 'settle'; started = last = Date.now(); }
+  function go(p) { phase = p; started = last = clock(); if (frame === null) tick(); }
+  function beginSettle() { waiting = false; from = poses; phase = 'settle'; started = last = clock(); }
   function animate() {
     frame = null;
     if (disposed || !phase) return;
-    const now = Date.now();
+    const now = clock();
     const el = Math.max(0, now - started);
     const dt = Math.min(.05, Math.max(0, (now - last) / 1000));
     last = now;
@@ -339,7 +342,7 @@ function createDiceRow(canvas, width, height, count, pixelRatio, mesh, paint, ta
       draw(mesh.hop(t));
       if (t === 1) {
         poses = targets;
-        if (selected >= 0) { phase = 'focus'; started = last = Date.now(); }
+        if (selected >= 0) { phase = 'focus'; started = last = clock(); }
         else { stop(); draw(0); onDone(); return; }
       }
     } else if (phase === 'focus') {
@@ -363,7 +366,7 @@ function createDiceRow(canvas, width, height, count, pixelRatio, mesh, paint, ta
       selected = -1; focus = 0; gold = false; waiting = false;
       w0 = mix(10, 26, charge); charge = 0; lift0 = lift;
       if (reducedMotion) { stop(); draw(0); return; }
-      if (phase === 'charge') { phase = 'roll'; started = last = Date.now(); return; }
+      if (phase === 'charge') { phase = 'roll'; started = last = clock(); return; }
       go('roll');
     },
     /** values = 服务端点数;kept = 两颗时取用的那颗(只有二十面骰有) */
@@ -372,7 +375,7 @@ function createDiceRow(canvas, width, height, count, pixelRatio, mesh, paint, ta
       if (values.length !== n) { n = values.length; poses = targets.slice(); }
       selected = n === 2 && kept != null ? values.indexOf(kept) : -1; focus = 0;
       if (immediate) { stop(); poses = targets; focus = selected >= 0 ? 1 : 0; draw(0); onDone(); return; }
-      if (phase === 'roll' && Date.now() - started < ROLL_MS) { waiting = true; return; }   // 掷出那一段走满再落
+      if (phase === 'roll' && clock() - started < ROLL_MS) { waiting = true; return; }   // 掷出那一段走满再落
       stop(); from = poses; go('settle');
     },
     setGold(on) { gold = !!on; if (!phase) draw(lift); },
@@ -437,7 +440,7 @@ function createCoinRenderer(canvas, width, height, pixelRatio, onDone, onError) 
   function animate() {
     frame = null;
     if (disposed || !phase) return;
-    const t = Math.min(1, (Date.now() - started) / COIN_FLIP_MS);
+    const t = Math.min(1, (clock() - started) / COIN_FLIP_MS);
     ang = a0 + (a1 - a0) * COIN_EASE(t);
     /* 离桌面朝你飞起,70% 时间落回,小弹一下,最后半圈慢慢转平 */
     const u = t / .7, arc = t < .7 ? 4 * u * (1 - u) : Math.sin(Math.PI * (t - .7) / .3) * .07;
@@ -459,7 +462,7 @@ function createCoinRenderer(canvas, width, height, pixelRatio, onDone, onError) 
       if (immediate) { ang = end; draw(0, 1); onDone(); return; }
       /* 6–8 整圈,每次圈数不同,再落到那一面 */
       a0 = ang; a1 = (Math.ceil(a0 / TAU) + 6 + Math.floor(Math.random() * 3)) * TAU + end;
-      started = Date.now(); phase = 'flip'; tick();
+      started = clock(); phase = 'flip'; tick();
     },
     rest(face) { stop(); ang = endOf(face); draw(0, 1); },
     setPalette(style) { C = paletteOf(style); if (!phase) draw(0, 1); },
@@ -484,7 +487,7 @@ function thudFrames() {
   }
   pts.push([1, 1]);
   const last = pts.length - 1, r4 = (v) => Math.round(v * 10000) / 10000;
-  return { duration: Math.round(n / 240 * 1000), frames: pts.map((p, i) => ({ offset: i / last, scale: [r4(p[0]), r4(p[1])] })) };
+  return { duration: Math.round(n / 240 * 1000 * motionScale()), frames: pts.map((p, i) => ({ offset: i / last, scale: [r4(p[0]), r4(p[1])] })) };
 }
 /** 在组件的画布节点上播一次压扁回弹;基础库没有 this.animate 时返回 false,调用方落回 wxss 的类切换 */
 function playThud(component, selector) {
@@ -504,5 +507,7 @@ const PALETTE_FIELDS = ['color', 'borderTopColor', 'outlineColor'];
 module.exports = {
   createD20Renderer, faces, orientFace, rotate,
   createD6Renderer, createCoinRenderer, meshD6, meshCoin, orientSolid,
-  paletteOf, PALETTE_FIELDS, ROLL_MS, SETTLE_MS, COIN_FLIP_MS, thudFrames, playThud,
+  paletteOf, PALETTE_FIELDS, ROLL_MS,
+  /** 时长 × 慢放倍数,给骰子 / 硬币组件的停拍用(组件不另 require motion-scale) */
+  slowMs: (n) => n * motionScale(), SETTLE_MS, COIN_FLIP_MS, thudFrames, playThud,
 };
