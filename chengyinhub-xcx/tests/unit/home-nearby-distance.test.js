@@ -126,8 +126,8 @@ test('L10-122:首页刷新的附近列表本身不传坐标,因此不显示距�
   let locationCalls = 0;
   wx.getLocation = () => { locationCalls += 1; };
   page.loadPageData();
-  const nearby = requests.find((request) => request.url === '/api/activity/list'
-    && request.data && request.data.is_my === 0 && request.data.pageSize === 5);
+  const nearby = requests.find((request) => request.url === '/api/topic/list'
+    && request.data && request.data.pageSize === 8); // 2026-12-09 业主:附近 = 主题
   assert.ok(nearby);
   assert.equal(nearby.data.city_keyword, '上海');
   assert.equal('latitude' in nearby.data, false);

@@ -3,7 +3,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const path = require('node:path');
 const { platform, receipt } = require('./helpers/team-event-platform');
-const { createRecovery } = require('../../utils/team-event-command');
+const { createRecovery } = require('../../pages/team/shared/utils/team-event-command');
 function boot(kind, wx = platform()) {
   let uid = '71', token = 'a', definition;
   const requests = [];

@@ -19,11 +19,12 @@ test('record:四行 时 / 站 / 答 / 照,标题是主题名', () => {
   assert.deepEqual(v.rows.map((r) => r.i + ' ' + r.t), ['时 已玩 1 分钟', '站 完成 1 / 3 站', '答 一次答对 1 题 · 答错 2 次', '照 拍照 1 张']);
 });
 
-test('rewards:每站一行,完成为 ✓ · 已得,其余序号 · 未到;服务端奖励名做第二行', () => {
-  const v = B.rewardsView({ nodes, rewardRows: [{ nodeId: 2, reward: '咖啡券', state: '完成后可领' }] });
+test('rewards:每站一行,只有站名和右侧状态(完成为 ✓ · 已得,其余序号 · 未到);站名里的「1 · 」去掉', () => {
+  const named = nodes.map((n, i) => Object.assign({}, n, { name: (i + 1) + ' · ' + n.name }));
+  const v = B.rewardsView({ nodes: named, rewardRows: [{ nodeId: 2, reward: '咖啡券', state: '已领' }] });
   assert.equal(v.title, '每站完成，得一枚城印');
   assert.deepEqual(v.rows.map((r) => [r.i, r.t, r.d, r.r]), [
-    ['✓', '东方华尔街的第一排石柱', '', '已得'], ['2', '窗间浮雕的小心思', '咖啡券', '未到'], ['3', '给 80 号留一张复古底片', '', '未到']]);
+    ['✓', '东方华尔街的第一排石柱', undefined, '已得'], ['2', '窗间浮雕的小心思', undefined, '已领'], ['3', '给 80 号留一张复古底片', undefined, '未到']]);
 });
 
 test('hints:进行中的站;没用过提示时是空态那句', () => {
@@ -72,6 +73,10 @@ test('卡壳与工具卡、背包同一个 proto-pop/sheet;页面工具行接到
   const sheets = fs.readFileSync(path.join(root, 'pages/playkit/components/proto-sheets/index.wxml'), 'utf8');
   assert.match(sheets, /aria-label="好的"/);
   assert.match(sheets, /catchtap="onPref"/);
+  // 通关卡的两个按钮(原型 finale「生成分享卡」/「看这一趟的记录」)开这里的分享卡 / 这一趟,而且层级压在通关卡上
+  assert.match(wxml, /recap-host bind:continue="closeFinale" bind:save="openPSheet" bind:recap="openPSheet" data-k="share"/);
+  assert.match(fs.readFileSync(path.join(root, 'pages/playkit/components/chapter-flip/index.js'), 'utf8'), /if \(this\.data\.recapHost\) \{ this\.triggerEvent\('recap', \{ k: 'recap' \}\)/);
+  assert.match(fs.readFileSync(path.join(root, 'pages/playkit/components/proto-sheets/index.wxss'), 'utf8'), /\.ps-layer \{[^}]*z-index: 330/);
   assert.ok(!/\.length/.test(sheets), 'WXML 不读 .length:视图层渲染为空(lead DevTools 实测),计数和布尔先在 JS 算好');
 });
 

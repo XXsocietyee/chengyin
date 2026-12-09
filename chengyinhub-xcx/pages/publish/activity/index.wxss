@@ -1,4 +1,11 @@
 @import '../../../style/merchant-light.wxss';
+/* cy-press-release: 松手回弹,见 press-release-coverage-contract */
+.add-more.flex-cc:not(.cy-pressed),
+.david_del:not(.cy-pressed),
+.item-cont:not(.cy-pressed),
+.li:not(.cy-pressed),
+.picker.picker2.flex-cb:not(.cy-pressed),
+.picker_group.flex-cb:not(.cy-pressed) { transition: var(--cy-tr-release); }
 
 .fabu {
   padding-bottom: 250rpx; /* ds-ok: 底部固定CTA栏预留高度,不是排版间距 */

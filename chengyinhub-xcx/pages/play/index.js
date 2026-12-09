@@ -3290,7 +3290,7 @@ Page({
   // Round5 #9:本局线索原来没有入口。从「更多」打开(ROUTE 会话的投影在 _loadPlayerGameModule 里已置 enabled=false,
   // 所以 gameModule.enabled 即剧情/俱乐部 STORY 会话)。
   /* proto/sheetsB:原型 listSheet / recapSheet / shareCard(pages/playkit/components/proto-sheets);工具卡先收,卡再长出 */
-  openPSheet(e) { const k = e && e.currentTarget ? e.currentTarget.dataset.k : e; if (this.data.sessionToolsOpen) this._toolsClose(); this.setData({ pSheet: k }); },
+  openPSheet(e) { const k = e && e.currentTarget ? ((e.detail && e.detail.k) || e.currentTarget.dataset.k) : e; if (this.data.sessionToolsOpen) this._toolsClose(); this.setData({ pSheet: k }); },
   closePSheet() { this.setData({ pSheet: '' }); if (this.data.journeyRewards.show) this.closeJourneyRewards(); },
   openGameModuleFromTools() { this.setData({ sessionToolsOpen: false }); this.openGameModule(); },
   closeGameModule() { this._outThen('gmod'); },
@@ -3651,7 +3651,7 @@ Page({
     const node = ((this.data.gameModule && this.data.gameModule.nodes) || []).find((item) => item.nodeId === nodeId);
     if (!node || !node.playerTask || node.playerTask.inputType !== 'PHOTO') return;
     const context = this._playerTaskEvidenceContext(node);
-    app.chooseImage((urls) => {
+    this._openShotPick(node.name, (urls) => {
       if (!this._isPlayerTaskEvidenceCurrent(context)) return;
       const evidenceUrls = (Array.isArray(urls) ? urls : [])
         .map((url) => String(url || '').trim())
@@ -3662,7 +3662,7 @@ Page({
         type: 'PHOTO', ready: true, text: '', evidenceUrls,
         statusText: '已上传 ' + evidenceUrls.length + ' 张现场照片',
       });
-    }, 3);
+    });
   },
 
   reconcilePlayerChoice() {
@@ -4505,11 +4505,11 @@ Page({
       chapterFull: true,
       chRide: !!legHold,
       routeInFlow,
-      chapterRoute: (this.data.lookOn && !chap0.ending) ? flowWalk.readingRoute(nodes, chap0.id) : { minutes: 0, stops: [] },
-      chapterParas: this._castParas(items).map((item, i) => Object.assign({
+      chapterRoute: (this._chRoute = (this.data.lookOn && !chap0.ending) ? flowWalk.readingRoute(nodes, chap0.id) : { minutes: 0, count: 0, stops: [] }),   // proto/read-r7b:路线也挂在第一段那一项上(item.route),循环里只读本项数据
+      chapterParas: flowWalk.placeRoute(this._castParas(items).map((item, i) => Object.assign({
         i, text: '', url: '', audioKey: 'ch' + i,
         in: !!this.data.reducedMotion || !!(item.routeAfter && freshOpen), dir: 'up', d: 0,
-      }, item, item.url ? { url: secureOwnMedia(item.url) } : {}, this._textFx(item, i))),   /* 故事流语音 / 配图升 https;文字动效:选过风格的主题才有 */
+      }, item, item.url ? { url: secureOwnMedia(item.url) } : {}, this._textFx(item, i))), this._chRoute),   /* 故事流语音 / 配图升 https;文字动效:选过风格的主题才有 */
       storyChat: false,
     }, () => {
       if (!wasOpen) this._storyTop = 0;
@@ -7653,14 +7653,14 @@ Page({
     if (!this._isLegacyGameCurrent(context)) return;
     if (this.data.isPreview || this.data.isMock) { this.onComplete(g.nodeId, {}); return; }
     let picked = false;
-    app.chooseImage(function (urls) {
+    this._openShotPick(g.photoDesc, function (urls) {
       if (picked || !that._isLegacyGameReturn(context)) return;
       picked = true;
       const pic = (urls && urls[0]) || '';
       if (!pic) return;
       that.setData({ photoTaken: true, gNetErr: '', gNetRetryable: false });
       that.submitPhoto(g.nodeId, pic);
-    }, 1);
+    });
   },
   submitPhoto(nodeId, pic) {
     const viewContext = this._legacyGameContext();
@@ -8402,7 +8402,15 @@ Page({
   blockSceneTouch() {},
   // 收进菜单的动作:先关菜单再执行,与其它 *FromTools 同一条规矩。
   onScanArriveFromTools() { this.setData({ sessionToolsOpen: false }, () => this.onScanArrive()); },
-  onRunToggleFromTools() { this.setData({ sessionToolsOpen: false }, () => this.onRunToggle()); },
+  /* 原型 walk.js 工具卡「暂停这一局 / 继续这一局」:计时从进页就在走,这一行只管停与续。
+     还没「开始」过(idle)时先按原链路开一局,再立即停下 —— 结果就是原型的「计时停下，进度保留」;队伍同意门拦下时不再补停。 */
+  onRunToggleFromTools() {
+    this.setData({ sessionToolsOpen: false }, () => {
+      const idle = this.data.runState === 'idle';
+      this.onRunToggle();
+      if (idle && this.data.runState === 'running') this.onRunToggle();
+    });
+  },
   openStackOrChaptersFromTools() { this.setData({ sessionToolsOpen: false }, () => this.openStackOrChapters()); },
   toggleSessionTools() { if (this.data.sessionToolsOpen) this._toolsClose(); else { this.setData({ sessionToolsOpen: true, toolsOut: false }); this.loadSessionStats(); this.loadPlayContact(); } },   /* xfer-20261207 POP:工具卡自己从 ⋯ 里长出来(tools-sheet),不再缩放角菜单 */
   onPressOrigin(r) { recordPressOrigin(this, r); },   /* xfer-20261207 POP:utils/wxs/press.wxs 交来刚按下的控件矩形,弹层从这里长出来(原型 LAST_PRESS) */

@@ -1,3 +1,6 @@
+/* cy-press-release: 松手回弹,见 press-release-coverage-contract */
+.oc-fly:not(.cy-pressed),
+.oc-gather:not(.cy-pressed) { transition: var(--cy-tr-release); }
 /* 藏品册(施工文档第四版 §3.3):玩家档暗色。顶部标题 + 分类药丸 + ✦,下面整块是物品堆 canvas。 */
 
 page {

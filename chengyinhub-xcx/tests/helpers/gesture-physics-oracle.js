@@ -96,7 +96,79 @@ function swipeRelease(dx, vx, width) {
   return width > 0 && dx > width * DISMISS_RATIO;
 }
 
+/* ——— 弹簧(sheet-spring,2026-12-05;业主批准 HTML 原型 §6 的 soft 档 k260 / c26 / m1) ———
+ * 阻尼弹簧 m·x'' = -k·(x - target) - c·x' 在 dt 内的解析解,与帧率无关。x 为 px,v 为 px/s,dt 为 s。
+ * 与原型 integrate() 同一组公式;WXS 镜像在 utils/wxs/gesture.wxs,parity 单测逐值比对。 */
+var SPRING_K = 260;
+var SPRING_C = 26;
+var SPRING_M = 1;
+var OVERSHOOT_RPX = 8;
+var SETTLE_EPS = 0.1;
+var RM_FADE_MS = 150;
+
+/* 退场不许过冲:同刚度、临界阻尼 */
+function springCritical(k, m) {
+  return 2 * Math.sqrt(k * m);
+}
+
+function springStep(x, v, target, k, c, m, dt) {
+  var w0 = Math.sqrt(k / m);
+  var z = c / (2 * Math.sqrt(k * m));
+  var x0 = x - target;
+  var nx, nv, e;
+  if (Math.abs(z - 1) < 0.000001) {
+    var B = v + w0 * x0;
+    e = Math.exp(-w0 * dt);
+    nx = e * (x0 + B * dt);
+    nv = e * (B - w0 * (x0 + B * dt));
+  } else if (z < 1) {
+    var sg = z * w0;
+    var wd = w0 * Math.sqrt(1 - z * z);
+    var Bu = (v + sg * x0) / wd;
+    var cs = Math.cos(wd * dt);
+    var sn = Math.sin(wd * dt);
+    e = Math.exp(-sg * dt);
+    nx = e * (x0 * cs + Bu * sn);
+    nv = e * ((Bu * wd - sg * x0) * cs - (x0 * wd + sg * Bu) * sn);
+  } else {
+    var q = Math.sqrt(z * z - 1);
+    var r1 = -w0 * (z - q);
+    var r2 = -w0 * (z + q);
+    var C2 = (v - r1 * x0) / (r2 - r1);
+    var C1 = x0 - C2;
+    var e1 = Math.exp(r1 * dt);
+    var e2 = Math.exp(r2 * dt);
+    nx = C1 * e1 + C2 * e2;
+    nv = C1 * r1 * e1 + C2 * r2 * e2;
+  }
+  return { x: target + nx, v: nv };
+}
+
+function tanh(u) {
+  if (u > 20) return 1;
+  var e2 = Math.exp(2 * u);
+  return (e2 - 1) / (e2 + 1);
+}
+
+/* 向上过冲的显示值:floor 以内(松手时已在最高档之上的那段)原样显示,超出部分按 tanh 软收在 cap(px)以内 */
+function overshootDisplay(y, floor, cap) {
+  if (y >= 0) return y;
+  var u = -y;
+  var a = floor > 0 ? floor : 0;
+  if (u <= a || !(cap > 0)) return y;
+  return -(a + cap * tanh((u - a) / cap));
+}
+
 module.exports = {
+  SPRING_K: SPRING_K,
+  SPRING_C: SPRING_C,
+  SPRING_M: SPRING_M,
+  OVERSHOOT_RPX: OVERSHOOT_RPX,
+  SETTLE_EPS: SETTLE_EPS,
+  RM_FADE_MS: RM_FADE_MS,
+  springStep: springStep,
+  springCritical: springCritical,
+  overshootDisplay: overshootDisplay,
   DISMISS_VELOCITY: DISMISS_VELOCITY,
   DISMISS_RATIO: DISMISS_RATIO,
   RUBBER: RUBBER,

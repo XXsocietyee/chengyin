@@ -113,7 +113,9 @@ Component({
     onSave() {
       const page = hostOf(this);
       this.triggerEvent('close', {});
-      if (page && typeof page.saveFinishCard === 'function') page.saveFinishCard();
+      if (!page) return;
+      if (page.data && page.data.finale && page.data.finale.show && typeof page.saveFinale === 'function') page.saveFinale();
+      else if (typeof page.saveFinishCard === 'function') page.saveFinishCard();
     },
   },
 });

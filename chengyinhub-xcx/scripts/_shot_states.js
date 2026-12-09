@@ -324,7 +324,7 @@ const PROTO_STEPS = {
   arrive: R.concat(['startFirstGame', ['wait', 1600]]),                                     // 到站即开玩法(预览里 arrive() 会直接记完成,所以走 startStoryGame/startGame)
   challenge: R.concat(['startFirstGame', ['wait', 1600]]),
   hintLink: R.concat(['startHintGame', ['await', 'canHint', 3000], ['wait', 900]]),         // gp2「看提示（1/2）」:要 _shot_parity 给 hint1(本 PR 修了键名)
-  hintPop: R.concat(['startHintGame', ['await', 'canHint', 3000], ['call', 'useHint'], ['wait', 900]]),   // 部分:预览里 useHint 就地揭示,不是带代价的弹窗
+  hintPop: R.concat(['hintFixture', ['await', 'helpPanel.show'], ['wait', 900]]),   // proto/pop-r7b:原型 hintPop = 提示阶梯弹窗(play-help.wxml proto-pop);预览不读 /api/play/help,由 hintFixture 喂三层再走真 openHelpPanel
   doneView: R.concat(['completeOne', ['wait', 2600], 'openDoneSheet', ['await', 'sheet.show'], ['wait', 900]]),
   cast: R.concat(['castFixture', ['call', 'openCastBill'], ['await', 'cast.bill.show'], ['wait', 900]]),
   cluesList: R.concat([['call', 'openClueDrawer'], ['await', 'clueDrawer.show'], ['wait', 900]]),   // 线索册:新开局为空,与原型新开局「完成站点后…」同态
@@ -332,7 +332,7 @@ const PROTO_STEPS = {
   rewards: R.concat([['call', 'openJourneyRewards'], ['await', 'journeyRewards.show'], ['wait', 900]]),   // 预览不读奖励接口,按站点列出(proto-sheets)
   record: R.concat([['call', 'openPSheet', 'record'], ['await', 'pSheet'], ['wait', 900]]),
   settings: R.concat(['openTools', ['wait', 600], 'openSettings', ['wait', 900]]),         // 工具卡 →「设置」:工具卡收回,设置卡单独长出
-  rewardCard: R.concat(['completeOne', ['wait', 1400]]),     // 部分:城印飞进背包(proto-bag issueCollectible),不是「获得 X」卡
+  rewardCard: R.concat(['rewardFixture', ['wait', 1400]]),   // 原型 rewardCard(ITEMS.cake):不走完站(计数仍 0/N),只出「获得 桂花糕」小卡
   charCard: R.concat(['charFixture', ['await', 'charOv.show'], ['wait', 900]]),
   recapSheet: R.concat([['call', 'openPSheet', 'recap'], ['await', 'pSheet'], ['wait', 900]]),   // 原型 recapSheet() 也直接开在正文上
   shareCard: R.concat([['call', 'openPSheet', 'share'], ['await', 'pSheet'], ['wait', 900]]),
@@ -565,6 +565,13 @@ async function runStep(mp, step) {
     case 'startHintGame':   // 第一个带提示(hint1/hint2)的站开玩法
       return call(() => { const p = getCurrentPages().slice(-1)[0]; const n = (p.data.nodes || []).find((x) => !x.done && (x.hint1 || x.hint2));
         if (!n) return 'no stop with hint1/hint2 in fixture'; p.startGame(n); return ''; });
+    case 'hintFixture':   // 提示阶梯:预览里 loadHelpLadder 直接返回;喂与原型 hintPop 同形的三层(第 1 层免费可解、第 2 层扣分、答案待上一层),再调真 openHelpPanel
+      return call(() => { const p = getCurrentPages().slice(-1)[0];
+        if (p.data.screen !== 'gamePlay') { const n = (p.data.nodes || []).find((x) => !x.done && (x.hint1 || x.hint2)) || (p.data.nodes || []).find((x) => !x.done); if (!n) return 'no open stop'; p.startGame(n); }
+        const row = (level, type, label, state, cost, action) => ({ level, type, label, state, cost, unit: '分', action, content: null, contentType: '', charge: '', pending: false, error: '' });
+        p.setData({ helpPanel: Object.assign({}, p.data.helpPanel, { enabled: true, freeLeft: 2, skip: { level: 0 }, receipt: null, receiptOpen: false,
+          rows: [row(1, 'TEXT', '文字提示', 'free', 0, '免费'), row(2, 'TEXT', '文字提示', 'cost', 20, '20 分'), row(3, 'ANSWER', '答案', 'gated', 0, '需先看上一层')] }) });
+        p.openHelpPanel(); return ''; });
     case 'completeOne':   // 预览里把本章第一个没做的站记完成(_completePreviewNode → issueThemeCollectible 城印飞进背包)
       return call(() => { getCurrentPages().slice(-1)[0].advancePreview(); return ''; });
     case 'openDoneSheet':
@@ -575,6 +582,8 @@ async function runStep(mp, step) {
       const cfg = normalizeCast({ enabled: true, cast: [{ id: 'guide', name: guide || '向导', identity: '这条线上的向导', color: '#8E8E93', clues: [] }] });   // ds-ok 白名单色
       return mp.evaluate((c) => { const p = getCurrentPages().slice(-1)[0]; p._castSet(JSON.parse(JSON.stringify(c))); return ''; }, cfg);
     }
+    case 'rewardFixture':   // 原型 _proto_states 的 rewardCard 用 ITEMS.cake;小卡由 theme-backpack gainCard 在背包新进物品时给出,这里直接喂同样的一张
+      return call(() => { const p = getCurrentPages().slice(-1)[0]; p.setData({ pReward: { g: '糕', t: '获得 桂花糕', s: '体力 +2 · 已装进背包', k: Date.now() } }); return ''; });
     case 'charFixture': {   // 我的角色:预览里 _overlayLive 为假;用原型 ST() 的初值(生命 5/5 · 体力 10/10 · 幸运 3/5)经真实 charView 出视图
       const { charView } = require('../pages/play/utils/play-hud-overlays.js');
       const attrs = [{ label: '生命值', value: 5, max: 5, percent: 100 }, { label: '体力', value: 10, max: 10, percent: 100 }, { label: '幸运值', value: 3, max: 5, percent: 60 }];

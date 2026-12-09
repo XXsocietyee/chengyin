@@ -99,6 +99,11 @@ function setup(view) {
   const wrapper = component(wrapperDef, { kit: page._kit() });
   wrapper.triggerEvent = (name, detail) => page.onPlayKitAction({ detail });
   const album = component(albumDef, { completionEnabled: true, done: false, uploaded: false });
+  // camera-r7b:凭证照片改开上半屏取景层;取景层打开 = 原来「打开选图」,它提交的那张照原路交回(onShotPicked)
+  album.setData = function (patch, cb) {
+    setData.call(this, patch, cb);
+    if (patch.shotOpen === true) media = { count: 1, success: (res) => { const f = res.tempFiles[0]; album.onShotPicked({ detail: { tempFilePath: f.tempFilePath, size: f.size } }); } };
+  };
   album.triggerEvent = (name, detail) => {
     wrapper.data.kit = page._kit();
     if (name === 'shoot') wrapper.onShoot({ detail });

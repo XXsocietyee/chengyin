@@ -6,7 +6,7 @@ const fs = require('node:fs')
 const path = require('node:path')
 
 const ROOT = path.join(__dirname, '../..')
-const DIR = path.join(ROOT, 'pages/play/components/chapter-flip')
+const DIR = path.join(ROOT, 'pages/playkit/components/chapter-flip')
 
 function load() {
   let def = null

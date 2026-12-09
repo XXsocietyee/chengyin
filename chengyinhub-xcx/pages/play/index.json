@@ -44,10 +44,11 @@
     "cy-map-address-search": "/components/cy/map-address-search/index",
     "cy-empty": "/components/cy/empty/index",
     "cy-playkit-journey-check": "/pages/playkit/components/playkit-journey-check/index",
-    "cy-chapter-flip": "/pages/play/components/chapter-flip/index",
+    "cy-chapter-flip": "/pages/playkit/components/chapter-flip/index",
     "xmas-finale": "/pages/play/components/xmas-finale/index", "xmas-stop": "/pages/play/components/xmas-finale/stop/index",
     "cy-inline-error": "/components/cy/inline-error/index",
     "cy-playkit-album": "/pages/playkit/components/playkit-album/index",
+    "cy-playkit-photocheck": "/pages/playkit/components/playkit-photocheck/index",
     "cy-sheet": "/components/cy/sheet/index",
     "cy-pane": "/components/cy/pane/index",
     "cy-theme-records": "/pages/play/components/cy/theme-records/index",
@@ -63,6 +64,7 @@
     "cy-map-popup": "/pages/play/components/map-popup/index"
   },
   "componentPlaceholder": {
+    "cy-chapter-flip": "view",
     "cy-slide-confirm": "view",
     "proto-bag": "view",
     "proto-sheets": "view",
@@ -78,6 +80,7 @@
     "cy-scene-game-coupon-wallet": "view",
     "cy-playkit": "view",
     "cy-playkit-journey-check": "view",
-    "cy-playkit-album": "view"
+    "cy-playkit-album": "view",
+    "cy-playkit-photocheck": "view"
   }
 }

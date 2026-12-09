@@ -49,7 +49,7 @@ Component({
       const page = pageOf(this);
       if (!page || typeof page.goBackDetail !== 'function') return;
       this.triggerEvent('close', {});
-      modal.show({ title: '回到主题列表？', content: '进度会保存在这一站，回来时从这里继续。', cancelText: '留在故事里', confirmText: '回到主题',
+      modal.show({ kicker: '暂停', title: '回到主题列表？', content: '进度会保存在这一站，回来时从这里继续。', cancelText: '留在故事里', confirmText: '回到主题',
         success: (res) => { if (res && res.confirm) page.goBackDetail(); } });
     },
     /* 原型 openTools → settings:工具卡先收,设置卡单独长出(pages/playkit/components/proto-sheets) */

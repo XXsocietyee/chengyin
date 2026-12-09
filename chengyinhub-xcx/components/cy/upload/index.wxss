@@ -3,6 +3,11 @@
  * 缩略与添加位 160×160rpx、圆角 sm;上传中转圈遮罩、失败保留位就地重试;
  * 只读 --cy-color-* 语义 token;图上遮罩/角标为恒暗层,不随主题(标 ds-ok)。 */
 :host { display: block; }
+/* cy-press-release: 松手回弹,见 press-release-coverage-contract */
+.upload__add:not(.cy-pressed),
+.upload__img:not(.cy-pressed),
+.upload__mask.upload__mask--error:not(.cy-pressed),
+.upload__remove:not(.cy-pressed) { transition: var(--cy-tr-release); }
 
 .upload__tip {
   margin-bottom: var(--cy-space-2);

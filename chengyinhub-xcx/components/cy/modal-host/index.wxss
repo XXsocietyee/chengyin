@@ -1,5 +1,7 @@
 /* cy-modal-host · 只在 editable 时有自己的样式:正文说明 + 一行输入框,其余全交给 cy-modal */
 :host { display: block; }
+/* cy-press-release: 松手回弹,见 press-release-coverage-contract */
+.mh__contact:not(.cy-pressed) { transition: var(--cy-tr-release); }
 .mh__editable { display: flex; flex-direction: column; gap: var(--cy-space-3); text-align: left; }
 .mh__content { font-size: var(--cy-font-body); color: var(--cy-color-text-secondary); line-height: 1.5; }
 .mh__input {

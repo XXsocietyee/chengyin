@@ -58,7 +58,7 @@
 .pov-empty{padding:500rpx 64rpx 0;text-align:center}
 .pov-empty__t{display:block;margin-bottom:36rpx;font-size:var(--cy-type-section-title);font-weight:700}
 /* 减少动态效果:进场与分段淡入全部直接到位 */
-.play--reduced-motion .pov,.play--reduced-motion .cc-in,.play--reduced-motion .cc-fig,.play--reduced-motion .sc-rank{animation:none;opacity:1;transform:none}
+.play--reduced-motion .pov,.play--reduced-motion .cc-in,.play--reduced-motion .sc-rank{animation:none;opacity:1;transform:none}
 
 /* 细节打磨二期 L1/L5/L7 */
 .pov__x { transition: var(--cy-tr-press); }
@@ -66,22 +66,21 @@
 .sc-rank__n { font-variant-numeric: tabular-nums; }
 
 /* 我的状态:原型 games.css .cc(居中弹窗 proto-pop 的插槽)。px×750/390。条色是原型三色,雷达数值形用外观主色。 */
-.ccp{margin-top:12rpx;text-align:left}
+.ccp{margin-top:12rpx;text-align:left;overflow-y:auto} /* 高度封顶:屏高 - 顶栏 - 卡头与按钮(440rpx),卡永远整张在屏内,多出的在卡里滚 */
 .ccp__radar{position:relative;width:327rpx;height:327rpx;margin:0 auto 12rpx} /* ds-ok 原型 .cc__radar 170px */
 .ccp__g,.ccp__v{position:absolute;left:0;top:0;width:100%;height:100%}
 .ccp__v{background:var(--lk-a, var(--cy-color-play-accent));-webkit-mask-size:100% 100%;mask-size:100% 100%;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat} /* ds-ok 原型 .cc__radar .v:主色 .28 填 + 1.4 描边 */
 .ccp__l{position:absolute;transform:translate(-50%,-50%);font-size:22rpx;font-weight:600;line-height:1;white-space:nowrap;color:var(--lkp-mute, var(--cy-color-text-secondary))} /* ds-ok 原型 7/100 × 170px */
 .ccp__row{display:flex;align-items:center;gap:19rpx;min-height:73rpx} /* ds-ok 原型 .cc__row 38px / gap 10 */
-.ccp__ic{flex:none;width:35rpx;height:35rpx;background:currentColor;-webkit-mask:var(--ccp-ic) center/100% 100% no-repeat;mask:var(--ccp-ic) center/100% 100% no-repeat} /* ds-ok 原型 .cc__ic 18px */
+.ccp__ic{flex:none;width:35rpx;height:35rpx;background:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M13.5 2.5 5 13.5h5.5L9.5 21.5 19 10h-6z'/%3E%3C/svg%3E") center/100% 100% no-repeat} /* ds-ok 原型 .cc__ic 18px */
 .ccp__n{flex:none;width:100rpx;font-size:27rpx;font-weight:600;line-height:1} /* ds-ok 原型 .cc__n 52px / 14px */
 .ccp__bar{flex:1;height:15rpx;border-radius:8rpx;background:rgba(127,127,127,.22);overflow:hidden} /* ds-ok 原型 .cc__bar 8px */
 .ccp__f{height:100%;border-radius:8rpx;background:var(--lkp-ink, var(--cy-color-text-primary));transform-origin:0 50%} /* ds-ok */
 .ccp__b{flex:none;min-width:96rpx;text-align:right;font-size:29rpx;font-weight:700;line-height:1;font-variant-numeric:tabular-nums} /* ds-ok 原型 b 15px */
 .ccp__m{font-size:23rpx;font-weight:500;color:var(--lkp-mute, var(--cy-color-text-secondary))} /* ds-ok 12px */
-.ccp__ic{--ccp-ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M13.5 2.5 5 13.5h5.5L9.5 21.5 19 10h-6z'/%3E%3C/svg%3E")}
-.ccp__row--hp{color:#FF453A}.ccp__row--hp .ccp__f{background:#FF453A} /* ds-ok 原型 hp */
-.ccp__row--sta{color:#FFD60A}.ccp__row--sta .ccp__f{background:#FFD60A} /* ds-ok 原型 sta */
-.ccp__row--luck{color:#34C759}.ccp__row--luck .ccp__f{background:#34C759} /* ds-ok 原型 luck */
+.ccp__row--hp .ccp__ci{color:#FF453A}.ccp__row--hp .ccp__f{background:#FF453A} /* ds-ok 原型 hp */
+.ccp__row--sta .ccp__ic{color:#FFD60A}.ccp__row--sta .ccp__f{background:#FFD60A} /* ds-ok 原型 sta */
+.ccp__row--luck .ccp__ci{color:#34C759}.ccp__row--luck .ccp__f{background:#34C759} /* ds-ok 原型 luck */
 .ccp__facts{display:flex;gap:15rpx;margin:23rpx 0 19rpx} /* ds-ok 原型 .cc__facts gap 8 / 12 0 10 */
 .ccp__fact{flex:1;min-width:0;padding:19rpx 12rpx;border-radius:27rpx;background:rgba(127,127,127,.12);text-align:center;font-size:23rpx;line-height:1.3;color:var(--lkp-mute, var(--cy-color-text-secondary))} /* ds-ok 原型 div 10 6 / 圆角 14 / 12px */
 .ccp__fv{display:block;font-size:37rpx;font-weight:700;line-height:1.2;color:var(--lkp-ink, var(--cy-color-text-primary));font-variant-numeric:tabular-nums} /* ds-ok 原型 b 19px */

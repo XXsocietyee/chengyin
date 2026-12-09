@@ -141,7 +141,11 @@ test('登记为「同挂类兜底」的，必须在 WXML 里真的与兜底类�
 
 test('负控：把某处 WXSS 兜底摘掉必须判红', () => {
   const victim = 'components/cy/sheet/index.wxss'
-  const mutated = read(victim).replace(/\.sh--reduced-motion \.sh__panel \{ animation: none; transition: none; \}[^\n]*\n/, '')
+  // 2026-12-05 sheet-spring:弹簧进场的减动效起点(.sh--spring-in.sh--reduced-motion .sh__panel { …opacity: 0 })
+  // 本身也是 .sh__panel 的一条兜底,两条都摘掉退场 sh-down 才真的没有兜底
+  const mutated = read(victim)
+    .replace(/\.sh--reduced-motion \.sh__panel \{ animation: none; transition: none; \}[^\n]*\n/, '')
+    .replace(/\.sh\.sh--spring-in\.sh--reduced-motion \.sh__panel \{[^}]*\}\n/, '')
   assert.notEqual(mutated, read(victim), '负控必须真实移除保底')
   const { gaps } = survey({ [victim]: mutated })
   assert.ok(gaps.some((g) => g.startsWith(victim)), '摘掉保底后必须被抓出来')

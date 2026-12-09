@@ -1,5 +1,11 @@
 @import "../../../style/fade-in.wxss";  /* 减动效兜底要用它的 cy-fade-in(只淡不移) */
 @import "../../../style/merchant-light-scope.wxss";  /* M-24:商家浅色版根节点挂 .theme-merchant */
+/* cy-press-release: 松手回弹,见 press-release-coverage-contract */
+.admin-tools-notice__retry:not(.cy-pressed),
+.comment-send:not(.cy-pressed),
+.member-avatar:not(.cy-pressed),
+.profile-share:not(.cy-pressed),
+.quick-act:not(.cy-pressed) { transition: var(--cy-tr-release); }
 /* Strava 风俱乐部主页 — 纯黑顶区 + 炭灰内容区 + 橙色强调 */
 page { background: var(--cy-bg-page); }
 

@@ -1,5 +1,5 @@
 const { exactId, reader, sameReader } = require('../../../../utils/user-character.js');
-const { createRecovery } = require('../../../../utils/team-event-command.js');
+const { createRecovery } = require('../../shared/utils/team-event-command.js');
 const modal = require('../../../../utils/modal.js');
 const toast = require('../../../../utils/toast.js');
 const FIELDS = [

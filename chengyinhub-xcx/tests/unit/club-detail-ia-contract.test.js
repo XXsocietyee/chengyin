@@ -113,7 +113,7 @@ function loadSettings() {
     Page(page) { definition = page },
     require(request) {
       const modules = {
-        '../../utils/im-send-recovery.js': require('../../utils/im-send-recovery.js'),
+        './shared/utils/im-send-recovery.js': require('../../pages/shezhi/shared/utils/im-send-recovery.js'), // 2026-12-09 下沉到设置页分包
         '../../utils/motion.js': require('../../utils/motion.js'),
         '../../utils/motion-preference.js': require('../../utils/motion-preference.js'),
         '../../utils/identity/identity-policy.js': { isMerchantView: () => false },

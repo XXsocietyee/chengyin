@@ -3,7 +3,7 @@ const { normalizeJoinCode } = require('../utils/team-invite-qr.js');
 const toast = require('../../../utils/toast.js');
 const { enter } = require('../../../utils/page-motion.js');
 const { exactId, reader, sameReader } = require('../../../utils/user-character.js');
-const { createRecovery } = require('../../../utils/team-event-command.js');
+const { createRecovery } = require('../shared/utils/team-event-command.js');
 const app = getApp();
 
 Page({

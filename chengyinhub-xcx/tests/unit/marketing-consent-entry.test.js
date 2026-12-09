@@ -13,7 +13,7 @@ const ROOT = path.resolve(__dirname, '../..');
 const TOPIC_JS = path.join(ROOT, 'pages/topic/index/index.js');
 const BAOMING_JS = path.join(ROOT, 'pages/activity/baoming/baoming.js');
 const ORDER_JS = path.join(ROOT, 'subpackageMember/components/cy/scene-member-order-detail/index.js');
-const util = require(path.join(ROOT, 'utils/marketing-consent-entry.js'));
+const util = require(path.join(ROOT, 'pages/topic/shared/utils/marketing-consent-entry.js'));
 
 const OFFER_ROW = {
   merchantRowId: 77,

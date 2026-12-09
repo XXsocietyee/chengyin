@@ -15,6 +15,8 @@ const text = (v) => (v == null ? '' : String(v).trim());
 const nodesOf = (nodes) => (Array.isArray(nodes) ? nodes.filter((n) => n && typeof n === 'object') : []);
 const doneOf = (nodes) => nodesOf(nodes).filter((n) => n.done).length;
 const minutesOf = (sec) => Math.max(1, Math.round((Number(sec) || 0) / 60));
+/* 站名里作者写的「1 · 」序号去掉,行头已经有序号(同 #148) */
+const stationName = (v) => text(v).replace(/^\s*\d+\s*[·.、]\s*/, '');
 const hintText = (h) => text(h && typeof h === 'object' ? (h.text || h.content || h.hint) : h);
 
 function recordView(src) {
@@ -32,7 +34,7 @@ function recordView(src) {
   };
 }
 
-/* 服务端 /api/play/journey/backpack 有这一站的奖励时,奖励名放第二行,状态取服务端的;没有就按完成与否 */
+/* 原型 rewards():只有站名和右侧状态;服务端 /api/play/journey/backpack 说已领就写已领,否则按完成与否 */
 function rewardsView(src) {
   const s = src || {};
   const byNode = {};
@@ -41,7 +43,7 @@ function rewardsView(src) {
     kicker: '各站奖励', title: '每站完成，得一枚城印', empty: '',
     rows: nodesOf(s.nodes).map((n, i) => {
       const got = byNode[String(n.nodeId)];
-      return { i: n.done ? '✓' : String(i + 1), t: text(n.name), d: got ? text(got.reward) : '', r: got && got.state === '已领' ? '已领' : (n.done ? '已得' : '未到') };
+      return { i: n.done ? '✓' : String(i + 1), t: stationName(n.name), r: got && got.state === '已领' ? '已领' : (n.done ? '已得' : '未到') };
     }),
   };
 }
@@ -60,7 +62,7 @@ function hintsView(src) {
   const seen = [];
   [].concat(node.usedHints || [], s.extra || []).map(hintText).forEach((t) => { if (t && seen.indexOf(t) < 0) seen.push(t); });
   return {
-    kicker: '提示 · ' + text(node.name), title: seen.length ? '已看过的提示' : '这一站还没用提示',
+    kicker: '提示 · ' + stationName(node.name), title: seen.length ? '已看过的提示' : '这一站还没用提示',
     empty: '到站答题时，可以在题目下面要提示，一次一条。',
     rows: seen.map((t, i) => ({ i: String(i + 1), t })),
   };

@@ -1,5 +1,6 @@
 <wxs module="press" src="../../../../utils/wxs/press.wxs" />
 <!-- 原型 listSheet / recapSheet:本外观的底部卡(眉标 + 标题 + 行 + 好的);shareCard:浅色中性卡(封面 · 码 · 绿色保存图片) -->
+<view wx:if="{{on}}" class="ps-layer">
 <proto-sheet wx:if="{{on && on !== 'share'}}" show="{{!!on}}" out="{{out}}" look="{{look}}" kicker="{{v.kicker}}" title="{{v.title}}" mask-id="psMask" reduced-motion="{{reducedMotion}}" bind:close="onClose">
   <view class="ps ps--{{lk}}">
     <block wx:if="{{on === 'recap'}}">
@@ -40,4 +41,5 @@
     <view class="sc__go" catchtap="onSave" catchtouchstart="{{press.down}}" catchtouchend="{{press.up}}" catchtouchcancel="{{press.up}}" data-press-rm="{{reducedMotion}}" data-press-look="{{look}}" aria-role="button" aria-label="保存图片" hover-class="ps__ok--on" hover-stay-time="80">保存图片</view>
   </view>
 </proto-sheet>
+</view>
 <view wx:if="{{rw}}" class="rwd {{rwOn ? 'is-on' : ''}} {{reducedMotion ? 'is-rm' : ''}}" aria-role="status" aria-live="polite" aria-label="{{rw.t}}，{{rw.s}}"><text class="rwd__g">{{rw.g}}</text><view class="rwd__b"><text class="rwd__t">{{rw.t}}</text><text class="rwd__s">{{rw.s}}</text></view></view>

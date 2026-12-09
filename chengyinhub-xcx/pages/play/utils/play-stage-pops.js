@@ -131,7 +131,7 @@ function methods() {
       const node = (this.data.nodes || []).find((n) => String(n.nodeId) === String(ds.nodeid));
       if (!node) return;
       const entry = (this.data.chapterParas || []).find((p) => p.kind === 'game' && String(p.nodeId) === String(node.nodeId));
-      if (!entry || !this._isStoryGame(node) || node.done) { this.startStoryGame(e); return; }
+      if (!entry || !this._isStoryGame(node) || node.done || /拍/.test(kitTypeLabel(node))) { this.startStoryGame(e); return; }   // camera-r7b:拍照站不弹开始卡
       const place = (this.data.nodes || []).find((n) => String(n.nodeId) === String(node.placeNodeId)) || null;
       // 外壳(2026-11-21):弹窗抬头写「第N站」(路线全程站序,与地点卡角标同号)+ 章名小字;站名 / 玩法名只在大标题写一次;
       //   说明用这一站的引子 —— 与开始后整屏台面左上那一行同一份(utils/game-shell.js)

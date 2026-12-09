@@ -1,3 +1,6 @@
+/* cy-press-release: 松手回弹,见 press-release-coverage-contract */
+.request-btn.request-btn--approve:not(.cy-pressed),
+.request-btn.request-btn--reject:not(.cy-pressed) { transition: var(--cy-tr-release); }
 page { background: var(--cy-bg-page); }
 .page { position: relative; min-height: 100vh; display: flex; flex-direction: column; box-sizing: border-box; padding-bottom: calc(var(--cy-space-5) + var(--cy-safe-bottom)); background: var(--cy-bg-page); color: var(--cy-color-text-primary); } /* 浅色作用域内铺底：page{} 在 .theme-merchant 之外取不到浅色变量 */
 cy-empty { display: flex !important; flex: 1 !important; min-height: 0; }

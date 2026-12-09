@@ -87,8 +87,24 @@ public class ApiConfigController extends BaseController {
         data.put("freeExploreBundle", freeExploreBundleSwitches != null && freeExploreBundleSwitches.ledgerEnabled());
         // P0-14 / P2-020:生成式 AI 算法备案号公示位;未配置为空串,小程序据此不显示
         data.put("aigcFilingNo", aigcFilingNo());
+        // 2026-12-09 业主开启城市迷雾:小程序默认开,只有后台建了 feature.flag.roamMistV2 这一行才下发(远程关停用)
+        Boolean mist = roamMistV2();
+        if (mist != null) data.put("roamMistV2", mist);
         return success(data);
     }
+
+    /** 城市迷雾远程开关:sys_config 没有这一行 / 读失败 → null(不下发,小程序按默认开);有就按 flagOn 判定 */
+    Boolean roamMistV2() {
+        try {
+            String value = configService.selectConfigByKey(ROAM_MIST_V2_KEY);
+            if (value == null || value.trim().isEmpty()) return null;
+            return NpcFeatureFlags.flagOn(value);
+        } catch (RuntimeException e) {
+            return null;
+        }
+    }
+
+    static final String ROAM_MIST_V2_KEY = "feature.flag.roamMistV2";
 
     private Long viewer() {
         try {
