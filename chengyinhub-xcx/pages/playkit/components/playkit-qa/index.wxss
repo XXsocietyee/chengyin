@@ -403,3 +403,8 @@
 .qa--in .qa__fb { margin-top: 31rpx; font-size: var(--cy-type-body); line-height: 1.6; color: var(--gk-ink); } /* ds-ok 原型 .gres 16px;.gres__t 14.5px / 1.6,整块结果错了也是正文色 */
 .qa--in .qa__fb--pick { margin-top: 35rpx; font-size: var(--cy-type-card-title); line-height: 1.7; } /* ds-ok 原型 .gres--quiet 18px;15.5px / 1.7 */
 .qa--in .qa__fb--pick.qa__fb--no { color: var(--gk-mute); }          /* 原型 .gres.bad.gres--quiet .gres__t */
+
+/* 原型 hints.js 冷却(games.css .opts.cool / .coolnote):列表半透明点不动,下面一句红字居中,没有底框和进度条 */
+.qa__opts--cool { opacity: .5; transition: opacity .3s; pointer-events: none; }
+.qa .pk-cd { margin-top: 20rpx; padding: 0; border: 0; background: transparent; text-align: center; }
+.qa .pk-cd__t { color: var(--cy-danger); font-size: var(--cy-type-label); line-height: 1.4; }

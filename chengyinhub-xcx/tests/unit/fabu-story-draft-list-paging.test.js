@@ -14,7 +14,8 @@ test('站点选玩法：不请求或展示草稿，只保留最新返回的已�
 
   page.getTempList();
   assert.equal(sent.length, 1);
-  assert.equal(sent[0].data.is_quote, 1); assert.equal(sent[0].data.draft_status, 1);
+  // 2026-12-09 业主:私有草稿(draftStatus 0 且 status 0)也能选,请求不再带 is_quote / draft_status;142 是 status 1 的非草稿形态,仍不列
+  assert.equal(sent[0].data.is_quote, undefined); assert.equal(sent[0].data.draft_status, undefined);
   const published = { id: 141, title: '已发布玩法', draftStatus: 1, status: 1, publishStatus: 0 };
   sent[0].success({ code: 200, data: { rows: [published,
     { ...published, id: 142, draftStatus: 0 }, { ...published, id: 143, status: 0 },

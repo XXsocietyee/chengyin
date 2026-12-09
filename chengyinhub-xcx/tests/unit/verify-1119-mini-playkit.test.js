@@ -122,7 +122,7 @@ test('CG-ALL-12 只记录拍照(#866):读 photoCheck.mode=RECORD,提交走 SUBMI
   assert.equal(typed.data.verdict, '没拍照，已继续')
   const judge = { data: Object.assign({}, def.data), setData(p) { Object.assign(this.data, p) }, replayMotion() {} }
   obs.call(judge, true, 1, 3, true, false, false, 'retake', '')
-  assert.equal(judge.data.verdict, '这张过了', '审核模式不变')
+  assert.equal(judge.data.verdict, '通过审核，照片收进证据卡', '审核模式不变')   // 2026-12-09 AUDIT-GAMES:原型 photoCheck 的通过句
   const wxml = read('pages/playkit/components/playkit-photocheck/index.wxml')
   assert.match(wxml, /judging \? \(recordOnly \? '保存中…' : '审核中…'\)/)
   assert.match(read('pages/playkit/components/playkit/index.wxml'), /record-only="\{\{kit\.recordOnly\}\}" text-confirmed="\{\{kit\.textConfirmed\}\}"\n  bind:shoot="onShoot" bind:resubmit="onResubmit" bind:textconfirm="onTextConfirm"/)

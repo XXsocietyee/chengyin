@@ -101,7 +101,8 @@ test('以物换物:次钮「重来」清空整份预演;「就这样换」只在
   inst.onUndo()
   assert.deepEqual(inst._order, [], '原型 bag = d.start.slice()')
   const wxml = kit('barter', 'index.wxml')
-  assert.match(wxml, /wx:if="\{\{!passed && \(v\.allMet \|\| \(!v\.goals\.length && v\.canSubmit\)\)\}\}" class="g-btn gk-btn/)
+  // 2026-12-09 AUDIT-GAMES:WXML 不读 .length(本项目视图层的坑),目标数在预演视图里算好成 v.goalCount
+  assert.match(wxml, /wx:if="\{\{!passed && \(v\.allMet \|\| \(!v\.goalCount && v\.canSubmit\)\)\}\}" class="g-btn gk-btn/)
   assert.ok(wxml.includes('<text class="bt__goal-k">目标：</text>'))
   assert.doesNotMatch(wxml, /bt-ic--glyph/, '没配图标不再画首字圈(原型是纯字胶囊)')
 })
@@ -110,14 +111,16 @@ test('分类:「分好了」只在全部分完时出现,没有「还有 N 条没
   const wxml = kit('classify', 'index.wxml')
   assert.match(wxml, /wx:if="\{\{!passed && placed >= total && total > 0\}\}" class="g-btn gk-btn/)
   assert.doesNotMatch(wxml, /条没分/)
-  assert.ok(wxml.includes('<view class="cf__chips" wx:if="{{bin.chips.length}}">'))
+  // 2026-12-09 AUDIT-GAMES:WXML 不读 .length,用 binView 已算好的 bin.count
+  assert.ok(wxml.includes('<view class="cf__chips" wx:if="{{bin.count}}">'))
 })
 
 test('指认 / 时间轴对照 / 作品命名:内嵌卡画在玩法自己身上(.gk--inl + 眉标 + 角标),按钮排在卡里', () => {
   const ac = kit('accusation', 'index.wxml')
   assert.ok(ac.includes("{{inline ? 'ac--inline ac--card gk--inl' : 'ac--full'}}"))
   assert.ok(ac.includes('<view class="gk__k">指认</view>'))
-  assert.match(ac, /wx:if="\{\{inline && !pending && suspects\.length\}\}" class="ac__bar ac__bar--in"/)
+  // 2026-12-09 AUDIT-GAMES:WXML 不读 .length,嫌疑人数在观察者里算成 susCount
+  assert.match(ac, /wx:if="\{\{inline && !pending && susCount\}\}" class="ac__bar ac__bar--in"/)
   assert.match(kit('accusation', 'index.wxss'), /\.ac-cf__btn \{ background: var\(--lk-ink, /, '弹窗主钮 = 世界墨色底(原型 .mg-pop .sbtn2.pri)')
   const cp = kit('compare', 'index.wxml')
   assert.ok(cp.includes("{{inline ? 'so--in cp--card gk--inl' : ''}}"))
