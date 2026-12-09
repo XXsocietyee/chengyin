@@ -30,8 +30,8 @@ test('a1-v3-10-53 入口卡:封面 + 类型 + 名字,不写「打开」;类型�
 
 test('a1-v3-10-53 同一时刻只有一个返回:入口卡在流里时不出玩法返回,玩法自己的返回在屏上时预览返回让开', () => {
   const wxml = read('pages/play/index.wxml')
-  assert.match(wxml, /class="fx-story__act fx-story__kitback" wx:if="\{\{advancedPlay\.show && playKit\.kit && !playKit\.card\}\}"/)
-  assert.match(wxml, /class="preview-back glass" wx:if="\{\{isPreview && !playKit\.show && !album\.show && !\(chapterFull && advancedPlay\.show && playKit\.kit && !playKit\.card\)\}\}"/)
+  assert.match(wxml, /class="fx-story__kitback cyb[^"]*" wx:if="\{\{advancedPlay\.show && playKit\.kit && !playKit\.card\}\}"/ /* proto/nav-r7:共用 .cyb 返回钮(原型 .gfull .tophd .cb) */)
+  assert.match(wxml, /class="preview-back cyb cyb--at \{\{lookClass\}\}" wx:if="\{\{isPreview && !playKit\.show && !album\.show && !\(chapterFull && advancedPlay\.show && playKit\.kit && !playKit\.card\)\}\}"/)
 })
 
 function ballHost() {

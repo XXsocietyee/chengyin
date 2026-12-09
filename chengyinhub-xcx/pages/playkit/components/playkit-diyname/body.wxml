@@ -1,7 +1,7 @@
 <!-- 玩法正文:整屏(半屏 cy-sheet)与内嵌(故事流原位)两处 include 同一份,不复制。
      2026-12-08 原型 web/src/world/moregames.js KIT.diyname 一比一:眉题 + 右上角种类角标(内嵌) + 照片 96px 与题目并排 +
      输入框(高亮色描边) + 「猫向导递来几个备选：」+ 备选胶囊 + 「提交作品」;服务端存下名字后收成「作品命名 · 名字」+ 一句 + 继续。 -->
-  <view class="dn gk-skin {{gkLook}} {{inline ? 'dn--card gk--inl' : ''}} {{reducedMotion ? 'dn--reduced' : ''}}">
+  <view class="dn gk-skin {{gkLook || 'dn--nolook'}} {{inline ? 'dn--card gk--inl' : ''}} {{reducedMotion ? 'dn--reduced' : ''}}">
     <view wx:if="{{inline}}" class="dn__ic gk-badge gk-badge--play {{named ? 'gk-badge--done' : ''}} {{reducedMotion ? 'pk--reduced' : ''}}" aria-hidden="true"><view class="gk-badge__i"></view></view>
     <view class="dn__k">{{eyebrow}}</view>
     <block wx:if="{{!won}}">
@@ -36,7 +36,7 @@
           hover-class="{{named || (value && !submitting) ? 'dn__go--press' : 'none'}}" hover-stay-time="80">{{named ? '继续' : ctaLabel}}</view>
     </view>
   </view>
-  <view wx:if="{{!inline}}" slot="footer" class="dn__cta gk-skin {{gkLook}} {{named ? 'dn__cta--res' : ''}} {{reducedMotion ? 'dn--reduced' : ''}}">
+  <view wx:if="{{!inline}}" slot="footer" class="dn__cta gk-skin {{gkLook || 'dn--nolook'}} {{named ? 'dn__cta--res' : ''}} {{reducedMotion ? 'dn--reduced' : ''}}">
     <view class="dn__go {{named ? 'dn__go--next' : ''}} {{named || (value && !submitting) ? '' : 'dn__go--off'}}" bindtap="onSubmit"
           aria-role="button" aria-label="{{named ? '继续' : ctaLabel}}" aria-disabled="{{!named && (!value || submitting)}}"
           hover-class="{{named || (value && !submitting) ? 'dn__go--press' : 'none'}}" hover-stay-time="80">{{named ? '继续' : ctaLabel}}</view>

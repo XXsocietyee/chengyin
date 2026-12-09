@@ -188,8 +188,41 @@
 .wl-nav__add { width: 88rpx; height: 88rpx; display: flex; align-items: center; justify-content: center; color: #fff; } /* ds-ok */
 .wl-nav__add cy-icon { width: 64rpx; height: 64rpx; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: rgba(255,255,255,.18); backdrop-filter: blur(20rpx); -webkit-backdrop-filter: blur(20rpx); } /* ds-ok */
 .wl-nav__me { width: 88rpx; height: 88rpx; display: flex; align-items: center; justify-content: center; }
-.deck { position: fixed; left: 50%; top: calc(50vh - 414rpx); top: max(calc(50vh - 414rpx), 290rpx); width: 577rpx; height: 865rpx; margin-left: -288rpx; z-index: 2; }
-.wc { position: absolute; top: 0; left: 0; right: 0; bottom: 0; transform-origin: 50% 0; transition: transform .45s cubic-bezier(.2,.8,.2,1), filter .45s, opacity .3s; } /* ds-ok: v13 动效原型定值 */
+/* peek 卡带(业主批准 motion-components 原型第 1 节):卡带铺满屏宽,居中卡 577×865 左右各让出 86.5rpx;
+   邻卡缩 .86、朝中心转 18°、间距 24 ⇒ 每侧露 62rpx。逐卡 transform 由 deck.wxs 写行内样式,下面的 --p / --n 是它接手前与减动效的静止位。 */
+.deck { position: fixed; left: 0; right: 0; top: calc(50vh - 414rpx); top: max(calc(50vh - 414rpx), 290rpx); height: 865rpx; z-index: 2; }
+.deck__in { position: absolute; top: 0; left: 0; right: 0; bottom: 0; }
+.deck__row { position: absolute; top: 0; left: 0; right: 0; bottom: 0; perspective: 1500rpx; perspective-origin: 50% 50%; }
+.wc, .wm { position: absolute; top: 0; left: 86.5rpx; width: 577rpx; height: 865rpx; transform-style: preserve-3d; }
+.wc { transition: opacity .2s ease; } /* ds-ok: 翻面时邻卡淡出(只走 opacity) */
+.wc--c { z-index: 10; }
+.wc--p { z-index: 8; transform: translate3d(-601rpx,0,0) scale(.86) rotateY(-18deg); transform-origin: 100% 50%; }
+.wc--n { z-index: 8; transform: translate3d(601rpx,0,0) scale(.86) rotateY(18deg); transform-origin: 0% 50%; }
+.signup--reduced .wc--p { transform: translate3d(-601rpx,0,0) scale(.86); }
+.signup--reduced .wc--n { transform: translate3d(601rpx,0,0) scale(.86); }
+/* 邻卡压暗:黑色遮罩层的 opacity(不用 filter),静止 .45,拖动时 deck.wxs 按到中心的距离连续写 */
+.wc__dim, .wm__dim { position: absolute; top: 0; right: 0; bottom: 0; left: 0; background: #000; opacity: 0; pointer-events: none; z-index: 5; } /* ds-ok: 原型 wc-dim */
+.wc--p .wc__dim, .wc--n .wc__dim { opacity: .45; }
+/* 翻面看入场码时邻卡与镜面条淡出,卡带不接拖动(deck.wxs 读 flipped) */
+.deck--flipped .wc--p, .deck--flipped .wc--n { opacity: 0; pointer-events: none; }
+/* 弹簧在跑时落下的手指交给卡带接住,不落到卡上(不触发翻面) */
+.deck--moving .wc { pointer-events: none; }
+/* 镜面玻璃条:屏幕两侧各 28rpx、与邻卡同高,把邻卡外侧 28rpx 水平翻折回来;内侧 1px 亮线、外侧一道柔和暗线 */
+.wl-strip { position: absolute; top: 60.5rpx; width: 28rpx; height: 744rpx; overflow: hidden; pointer-events: none; z-index: 20; transition: opacity .2s ease; } /* ds-ok: 原型 wal-strip */
+.wl-strip--l { left: 0; }
+.wl-strip--r { right: 0; }
+.deck--flipped .wl-strip { opacity: 0; }
+.wl-strip__in { position: absolute; top: 0; right: 0; bottom: 0; left: 0; opacity: 0; transition: opacity .2s ease; } /* ds-ok */
+.wl-strip__mir { position: absolute; top: -60.5rpx; width: 750rpx; height: 865rpx; transform: scaleX(-1); perspective: 1500rpx; perspective-origin: 50% 50%; }
+.wl-strip--l .wl-strip__mir { left: 0; transform-origin: 28rpx 0; }
+.wl-strip--r .wl-strip__mir { left: -722rpx; transform-origin: 722rpx 0; }
+.wl-strip__glass, .wl-strip__hi, .wl-strip__edge { position: absolute; top: 0; right: 0; bottom: 0; left: 0; }
+.wl-strip__glass { background: linear-gradient(180deg, rgba(255,255,255,.06), rgba(255,255,255,0) 40%, rgba(255,255,255,.04)); } /* ds-ok: 原型 wal-glass */
+.wl-strip__hi { background: #fff; opacity: 0; } /* ds-ok: 卡划过时提亮,最多 20% */
+.wl-strip--r .wl-strip__edge { box-shadow: inset 1px 0 0 rgba(255,255,255,.55), inset -5px 0 7px -3px rgba(0,0,0,.6); } /* ds-ok: 原型 wal-edge */
+.wl-strip--l .wl-strip__edge { box-shadow: inset -1px 0 0 rgba(255,255,255,.55), inset 5px 0 7px -3px rgba(0,0,0,.6); } /* ds-ok */
+/* 计数「2 / 5」:卡下 24rpx,说明文字字号;只有一张票不出 */
+.deck__count { position: absolute; left: 0; right: 0; top: 889rpx; text-align: center; font-size: var(--cy-font-caption); letter-spacing: 1rpx; color: var(--cy-text-muted); font-variant-numeric: tabular-nums; pointer-events: none; }
 /* 2026-10-28 翻面:卡面放到正反两面上,外层 .wc 只管卡堆位置 */
 .wc__flip { position: absolute; top: 0; left: 0; right: 0; bottom: 0; transform-style: preserve-3d; transition: transform .62s cubic-bezier(.2,.9,.25,1.08); }
 .wc__flip--back { transform: rotateY(180deg); }
@@ -213,11 +246,7 @@
 .signup--go .deck { transform: scale(1.18) translateY(-40rpx); opacity: 0; transition: transform .5s cubic-bezier(.5,0,.2,1) .3s, opacity .35s .45s; }
 .signup--go .team-entry { opacity: 0; transition: opacity .2s; }
 .signup--reduced .wc__flip, .signup--reduced .wl-burst, .signup--reduced .deck { transition: none; }
-.deck--still .wc { transition: none; }
 .signup--reduced .wc { transition: none; }
-/* r3-visual 卷页阴影:跟着 --curl(0 → .9)从卷起的那一侧压暗,像书页翻起时背光的一面 */
-.wc__curl { position: absolute; top: 0; right: 0; bottom: 0; left: 0; pointer-events: none; opacity: var(--curl, 0);
-  background: linear-gradient(var(--curl-a, 90deg), rgba(0,0,0,0) 0%, rgba(0,0,0,.25) 55%, rgba(0,0,0,.65) 100%), linear-gradient(var(--curl-a, 90deg), rgba(255,255,255,0) 70%, rgba(255,255,255,.22) 92%, rgba(255,255,255,0) 100%); } /* ds-ok: 卷页明暗 */
 .wc__go { position: absolute; right: 31rpx; top: 27rpx; width: 62rpx; height: 62rpx; border-radius: 50%; display: flex; align-items: center; justify-content: center; }
 .wc__go image { width: 27rpx; height: 27rpx; }
 .wc__t { position: absolute; left: 46rpx; right: 46rpx; top: 100rpx; display: flex; flex-direction: column; align-items: center; text-align: center; }
@@ -239,9 +268,11 @@
 .wc__tag { align-self: center; margin-top: 12rpx; padding: 4rpx 16rpx; border-radius: var(--cy-radius-pill, 999rpx); font-size: 21rpx; letter-spacing: 2rpx; color: #fff; background: rgba(255,255,255,.16); } /* ds-ok: 压在票面深色底上,与 .wc__s 同一组定值 */
 /* 即将开始 / 退款中:整卡置灰、不能点(大麦电子票没到开演时间同做法) */
 .wc__front--locked { filter: grayscale(1); opacity: .55; }
-.wc__spec { position: absolute; top: 0; right: 0; bottom: 0; left: 0; border-radius: 54rpx; pointer-events: none; opacity: var(--spec, 0); mix-blend-mode: screen; /* ds-ok: 上线波次原型逐值(装饰 / 品牌色块) */
-  background: linear-gradient(100deg, transparent calc(var(--sx, 120%) - 18%), rgba(255,255,255,.55) var(--sx, 120%), transparent calc(var(--sx, 120%) + 10%)); } /* ds-ok: 卷页镜面高光带 */
-.wc { -webkit-box-reflect: below 12rpx linear-gradient(transparent 62%, rgba(255,255,255,.18)); } /* ds-ok: 卡下倒影(proto wal3) */
+/* 镜面高光带:拖动时扫过居中卡。deck.wxs 按卡到中心的距离写 translate3d + opacity(原型 wc-band),静止时 0 */
+.wc__spec { position: absolute; top: -10%; bottom: -10%; left: 0; width: 46%; pointer-events: none; opacity: 0; z-index: 4; /* ds-ok: 原型 wc-band 逐值 */
+  background: linear-gradient(100deg, rgba(255,255,255,0) 0%, rgba(255,255,255,.26) 50%, rgba(255,255,255,0) 100%); } /* ds-ok */
+.signup--reduced .wc__spec { opacity: 0; }
+.wc--c { -webkit-box-reflect: below 12rpx linear-gradient(transparent 62%, rgba(255,255,255,.18)); } /* ds-ok: 卡下倒影(proto wal3),只给居中卡 */
 /* x-fix2 P-18:无封面票卡的插画位:居中,不叠封面压暗 */
 .wc__im--illus { display: flex; align-items: center; justify-content: center; }
 .wc__im--illus::after { display: none; }

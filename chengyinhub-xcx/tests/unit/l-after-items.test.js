@@ -115,7 +115,7 @@ test('票夹(F13 / OR-011):一个列表,可用在前按到期升序、即将开�
   global.getApp = () => ({ globalData: {}, getImgUrl: (x) => x })
   global.Page = () => {}
   global.wx = { getStorageSync: () => '' }
-  const { walletOrder, walletCard, usableTicket, pagePoses } = require(P)
+  const { walletOrder, walletCard, usableTicket } = require(P)
   const paid = { registrationStatus: 2, paymentStatus: 2 }
   const card = (o) => walletCard(Object.assign({ kind: 'topic', wType: '城市定向' }, paid, o))
   const list = [
@@ -144,17 +144,14 @@ test('票夹(F13 / OR-011):一个列表,可用在前按到期升序、即将开�
   assert.equal(refunding.wLocked, true)
   // F12:亲子票卡面写「1 大 1 小同享」
   assert.match(card({ wKey: 'f', usableState: 'USABLE', party: { adultCount: 1, childCount: 1, childAge: 7 } }).wSub, /1 大 1 小同享/)
-  const left = pagePoses(3, 0, -150, 300)
-  assert.match(left[0], /--spec: 0\.750/)
-  assert.match(left[0], /--sx: 45\.0%/)
-  assert.match(left[0], /skewY\(-2\.0deg\)/)
+  // 2026-12-05 peek 卡带:高光带改由 deck.wxs 按卡到中心的距离写 transform / opacity(逐值见 signup-peek-carousel.test.js)
   const wxml = read('subpackageMember/signup/index.wxml')
   assert.doesNotMatch(wxml, /wl-pop|pickWalFilter/, '没有筛选弹层')
   assert.match(wxml, /class="wc__face wc__front \{\{item\.wLocked \? 'wc__front--locked' : ''\}\}"/)
   assert.match(wxml, /<text wx:if="\{\{item\.wTag\}\}" class="wc__tag/)
   const wxss = read('subpackageMember/signup/index.wxss')
-  assert.match(wxss, /\.wc__spec \{[^}]*opacity: var\(--spec, 0\)/)
-  assert.match(wxss, /\.wc \{ -webkit-box-reflect: below 12rpx/)
+  assert.match(wxss, /\.wc__spec \{[^}]*opacity: 0;/)
+  assert.match(wxss, /\.wc--c \{ -webkit-box-reflect: below 12rpx/, '倒影只给居中卡')
   assert.doesNotMatch(wxss.split('===== l-after')[1] || '', /@keyframes/)
 })
 

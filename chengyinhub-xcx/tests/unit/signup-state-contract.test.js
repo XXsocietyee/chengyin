@@ -451,20 +451,20 @@ function loadDeckPage() {
   return { page, timers, writes }
 }
 
+// 2026-12-05 peek 卡带:翻页 / 进场不再由逻辑层计时器驱动(_settle / _armDeck / deckPoses 整套删除,动画在视图层 deck.wxs 的
+// requestAnimationFrame 里跑,页面隐藏时随视图层停)。原断言「离开后计时器不再改卡面」改成更强的一条:翻页和进场根本不挂计时器。
 test('离开票夹后，翻页和进场计时器不再改卡面', () => {
   const { page, timers, writes } = loadDeckPage()
   page.data.ticketList = [{ id: 1, wImg: 'a' }, { id: 2, wImg: 'b' }]
   page.data.currentSwiperTicket = 0
-  page._settle()
-  assert.equal(page._throwing, true)
   page._playEnter(false)
-  assert.equal(page._entering, true)
-  assert.ok(timers.some(timer => !timer.cleared))
+  page.onDeckIndex({ index: 1 })
+  assert.equal(typeof page._settle, 'undefined')
+  assert.equal(typeof page._armDeck, 'undefined')
+  assert.deepEqual(timers, [], '翻页 / 进场不挂逻辑层计时器')
+  page.data.flipped = true
   page.onHide()
-  assert.equal(page._throwing, false)
-  assert.equal(page._entering, false)
-  assert.ok(timers.length > 0)
-  assert.ok(timers.every(timer => timer.cleared))
+  assert.equal(page.data.flipped, false)
   writes.length = 0
   timers.forEach(timer => timer.fn())
   assert.deepEqual(writes, [])

@@ -19,7 +19,8 @@ const ROOT = path.resolve(__dirname, '../..');
 // 2026-11-19 motion-1118 v2:img-fade 只调页面自己的 setData(bindload 标记 imgOn),不碰 wx。
 // 2026-11-24 L09-114:票夹改用共享 motion-preference(在沙箱 wx 上读开关)/ order-status / ticket-game(纯函数),不再内联副本。
 // 2026-10-29:ticket-expiry 是纯函数(只按日期算「N 天内过期」,不碰 wx),票夹映射票卡时用它。
-const UI_MODULE = /utils\/(toast|loading|modal|datetime|coop-publisher-access|coop-invite-return|roleGuard|session\/login-reload|display-text|page-motion|ticket-expiry|img-fade|motion-preference|order-status|ticket-game)\.js$/;
+// 2026-12-05 票夹 peek 卡带:换票时调 utils/motion.js 的 haptic(调用时才读沙箱 wx.vibrateShort,模块本身无依赖、无副作用)。
+const UI_MODULE = /utils\/(toast|loading|modal|datetime|coop-publisher-access|coop-invite-return|roleGuard|session\/login-reload|display-text|page-motion|ticket-expiry|img-fade|motion-preference|order-status|ticket-game|motion)\.js$/;
 const LATE_MODULE = /utils\/(motion-preference|order-status|ticket-game)\.js$/;
 const INSTALLED = Symbol('ui-sandbox-vm');
 

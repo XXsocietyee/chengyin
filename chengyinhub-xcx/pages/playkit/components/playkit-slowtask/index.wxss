@@ -34,8 +34,8 @@
   align-items: center;
   justify-content: center;
   border-radius: var(--cy-radius-pill);
-  border: 2rpx solid var(--cy-color-playkit-slow);
-  color: var(--cy-color-playkit-slow);
+  border: 2rpx solid var(--gk-hi, var(--cy-color-playkit-slow));
+  color: var(--gk-hi, var(--cy-color-playkit-slow));
 }
 .sl__days {
   font-size: 35rpx; /* ds-ok 原型 .mg-sl__days 18px */
@@ -62,16 +62,21 @@
   padding: 23rpx 27rpx; /* ds-ok 原型 12px 14px */
   border-radius: 35rpx; /* ds-ok 原型 18px */
   background: rgba(127, 127, 127, .12); /* ds-ok 原型半透明填充 */
-  border: 2rpx solid var(--pk-embed-accent, var(--cy-color-playkit-slow));
+  border: 2rpx solid var(--gk-hi, var(--pk-embed-accent, var(--cy-color-playkit-slow)));
   font-size: 28rpx; /* ds-ok 原型 14.5px */
   font-weight: 400;
   line-height: 1.8;
   color: var(--cy-color-text-primary);
 }
+/* 主钮 / 月亮圈 / 刮开框跟外观的卡面高亮色 --gk-hi(玩家页 flow.wxss 按外观 × 配色挂在页面上:纸本砖红、星尘白、末世橙、城市黄);
+   原来四个外观一律暮蓝 #7E8CE0(r7 P2)。没有外观(编辑页试玩)才落回暮蓝 */
 .sl__cta {
-  --cy-comp-btn-primary-bg: var(--cy-color-playkit-slow);
-  --cy-comp-btn-primary-fg: var(--cy-color-action-primary-fg);
+  --cy-comp-btn-primary-bg: var(--gk-hi, var(--cy-color-playkit-slow));
+  --cy-comp-btn-primary-fg: var(--gk-on, var(--cy-color-action-primary-fg));
 }
+/* 眉标 / 题目照原型 .gk__k / .gk__t 的外观字(纸本宋体字距 .24em、楷体常规字重;别的外观原值) */
+.sl .pk-eyebrow { font-family: var(--gk-k-font, inherit); letter-spacing: var(--gk-k-ls, 3rpx); }
+.sl .pk-title { font-family: var(--gk-t-font, inherit); font-weight: var(--gk-t-w, 900); }
 
 /* r7 内嵌卡(gk-selfcard.wxss):卡里的字读外观 × 配色的 --gk-*(原型 moregames.css .mg-sl* 在 .gk--inline 里),主钮上距 16px */
 .gks--card .sl { padding-top: 0; }
