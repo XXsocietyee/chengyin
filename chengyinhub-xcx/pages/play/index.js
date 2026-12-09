@@ -3834,7 +3834,8 @@ Page({
   },
   /** 核销入场:动态码收进场景栈(#572 单宿主收口),票面+放大码都在 scene-qr-ticket 组件里 */
   openEntryQr() {
-    if (this.data.isPreview || this.data.isMock) return;
+    // proto/pop-r7:工具卡里「我的权益 · 入场码」恒在(原型 walk.js),试玩里点了要有回应,不能没反应
+    if (this.data.isPreview || this.data.isMock) { cyToast('试玩里没有入场码'); return; }
     const regId = this.data.regId;
     if (!regId) { this._explainMissingEntryQr(); return; }
     this.openScene('qr-ticket', { registrationId: regId, title: this.data.topicName || '', until: this._passExpiresAt || '' });

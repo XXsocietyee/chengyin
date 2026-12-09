@@ -142,7 +142,8 @@ test('V3-08 选章弹窗不在「没走完才显示」的块里:走完一局后�
   assert.ok(pick > 0 && blockStart > 0 && pick < blockStart, '选章弹窗在 allDone 守卫块之前,不受它管');
   const before = wxml.slice(0, pick);
   assert.equal((before.match(/<block\b/g) || []).length, (before.match(/<\/block>/g) || []).length, '外面没有未闭合的 block 包着选章弹窗');
-  assert.match(wxml, /<view class="drow" wx:if="\{\{mode==2 \|\| chapterCards\.length > 1\}\}" bindtap="openStackOrChaptersFromTools"/);
+  // proto/pop-r7 DevTools 复核:原型工具卡「切换章节」恒在;单章时 openStackOrChapters 兜底打开卡包
+  assert.match(wxml, /<view class="drow" bindtap="openStackOrChaptersFromTools"/);
 });
 
 test('V3-09 选章每行带完成态:已完成写「已完成」,未解锁压暗,判据与 onPickChapter 同一个 chapterReadState', () => {
