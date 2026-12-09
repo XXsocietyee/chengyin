@@ -1,7 +1,7 @@
 /* 开场路线飞越 —— 底稿:scripts/_proto2wxml.js 从原型 #ph > .scr.vmop 导出(games.css .m3* / .op2__* + vmap.css + popskin.css),
    px 原样保留(3D 相机按屏素算);所有动效由 index.js 每帧写的 CSS 变量驱动,这里不加 @keyframes、不加过渡。 */
 .op { position:absolute; left:0; top:0; right:0; bottom:0; overflow:hidden; font-family:-apple-system,"PingFang SC","Helvetica Neue",sans-serif; --s:1; --rot:0rad; --tilt:0deg; --d:0; } /* ds-ok 原型定值 */
-.m3 { position:absolute; z-index:0; left:0; top:0; right:0; bottom:0; overflow:hidden; perspective:820px; perspective-origin:50% 30%; background:#0b1220; } /* ds-ok 原型 games.css:334 perspective 820px、原点 50% 30%;VMPAL.dark.bg */
+.m3 { position:absolute; z-index:0; left:0; top:0; right:0; bottom:0; overflow:hidden; perspective:var(--pd, 1266px); perspective-origin:50% 60%; background:#0b1220; } /* ds-ok 原型 vmap.js VMap:MapLibre 视场 36.87° → 透视距离 1.5×屏高(--pd 由 index.js 按屏高写),消失点 = 跟随点 50% 60%;VMPAL.dark.bg */
 .m3--light .m3 { background:#eeeeec; } /* ds-ok 原型 VMPAL.light.bg */
 .m3__cam { position:absolute; left:50%; top:60%; width:0; height:0; transform-style:preserve-3d; transform-origin:0 0; } /* ds-ok 原型 games.css:336 left 50% top 60% */
 .m3__plane { position:absolute; left:0; top:0; transform-style:preserve-3d; } /* ds-ok 原型定值 */
@@ -11,9 +11,9 @@
 .seg--base { height:calc(4.5px / var(--s)); margin-top:calc(-2.25px / var(--s)); width:calc(var(--len) * 1px); transform-origin:0 50%; background-image:radial-gradient(circle closest-side, rgba(255,255,255,.34) 0, rgba(255,255,255,.34) 90%, rgba(255,255,255,0) 100%); background-size:calc(10.8px / var(--s)) 100%; background-repeat:repeat-x; } /* ds-ok 原型 route-base 虚点 */
 .m3--light .seg--base { background-image:radial-gradient(circle closest-side, rgba(20,24,32,.34) 0, rgba(20,24,32,.34) 90%, rgba(20,24,32,0) 100%); } /* ds-ok 原型 VMPAL.light.base */
 .seg--lit { height:calc(26px / var(--s)); margin-top:calc(-13px / var(--s)); margin-left:calc(-3px / var(--s)); transform-origin:calc(3px / var(--s)) 50%; overflow:hidden; border-radius:0; width:clamp(0px, calc((var(--d) - var(--c)) * 1px + 6px / var(--s)), calc(var(--len) * 1px + 6px / var(--s))); } /* ds-ok 原型定值 */
-.seg__in { position:absolute; left:0; top:calc(10px / var(--s)); height:calc(6px / var(--s)); width:calc(var(--len) * 1px + 6px / var(--s)); border-radius:999px; background:var(--glow); box-shadow:0 0 calc(9px / var(--s)) calc(3px / var(--s)) var(--glowa, rgba(90,184,255,.65)); } /* ds-ok 原型 route-glow:宽 16、模糊 9、不透明 .65 */
+.seg__in { position:absolute; left:0; top:calc(10px / var(--s)); height:calc(6px / var(--s)); width:calc(var(--len) * 1px + 6px / var(--s)); border-radius:999px; background:var(--glow); box-shadow:0 0 calc(5px / var(--s)) 0 var(--glowa, rgba(90,184,255,.65)); } /* ds-ok 原型 route-glow:宽 16、line-blur 9、.65 —— MapLibre 的 blur 在线宽之内往里虚(总宽仍 16,一层柔光);box-shadow 往外长,所以只给 5 的模糊、不外扩:6 + 2×5 = 16(r9:之前 3 外扩 + 9 模糊 ≈ 30 宽,开发者工具里成了一团糊) */
 .m3--light .seg__in { box-shadow:none; } /* ds-ok 原型定值 */
-.seg--sweep { margin-left:clamp(0px, calc((var(--sk0) - var(--c)) * 1px), calc(var(--len) * 1px)); width:calc(clamp(0px, calc((var(--sk1) - var(--c)) * 1px), calc(var(--len) * 1px)) - clamp(0px, calc((var(--sk0) - var(--c)) * 1px), calc(var(--len) * 1px))); height:calc(8px / var(--s)); margin-top:calc(-4px / var(--s)); transform-origin:calc(clamp(0px, calc((var(--sk0) - var(--c)) * 1px), calc(var(--len) * 1px)) * -1) 50%; background:#ffffff; opacity:var(--sw, 0); } /* ds-ok 原型 route-sweep 白光 */
+.seg--sweep { margin-left:clamp(0px, calc((var(--sk0) - var(--c)) * 1px), calc(var(--len) * 1px)); width:calc(clamp(0px, calc((var(--sk1) - var(--c)) * 1px), calc(var(--len) * 1px)) - clamp(0px, calc((var(--sk0) - var(--c)) * 1px), calc(var(--len) * 1px))); height:calc(8px / var(--s)); margin-top:calc(-4px / var(--s)); transform-origin:calc(clamp(0px, calc((var(--sk0) - var(--c)) * 1px), calc(var(--len) * 1px)) * -1) 50%; background-image:linear-gradient(90deg, rgba(255,255,255,0) 0, var(--glow) 86%, #ffffff 100%); background-size:calc((var(--sk1) - var(--sk0)) * 1px) 100%; background-position:calc(min(0px, (var(--sk0) - var(--c)) * 1px)) 0; background-repeat:no-repeat; opacity:var(--sw, 0); } /* ds-ok 原型 route-sweep(vmGrad band):尾部透明 → 主色,头上一点白;渐变铺满整条光带,按本段在带里的位置偏移 */
 /* 标记:平面上的点,子元素反向转回来立在屏上(原型 .m3__mk>*) */
 .mk { position:absolute; width:0; height:0; transform-style:preserve-3d; } /* ds-ok 原型定值 */
 .mk__c { position:absolute; left:0; bottom:0; transform-origin:0 100%; transform:rotate(var(--nrot)) rotateX(var(--ntilt)) scale(var(--kk, var(--is))) translate(-50%, calc(var(--mb, 0px) * -1)); } /* 反向角 / 倒数由 index.js 每帧算好(calc 除法在 scale() 里开发者工具不认) */
@@ -40,12 +40,13 @@
 .vm__attr { position:absolute; right:12px; bottom:8px; z-index:2; font-weight:500; font-size:9.5px; line-height:1; letter-spacing:.02em; color:rgba(255,255,255,.5); } /* ds-ok 原型定值 */
 .m3--light .vm__attr { color:rgba(0,0,0,.45); } /* ds-ok 原型定值 */
 .op2__black { position:absolute; left:0; top:0; right:0; bottom:0; z-index:4; background:#000000; opacity:var(--black, 1); pointer-events:none; } /* ds-ok 原型 .op2__black */
+.op2__black.off { opacity:0; } /* 黑幕退完由类收尾,不只靠每帧的 --black(r7 开发者工具飞越整屏黑) */
 /* 穿过云层:三团盖住画面,从 scale(1) opacity 0.9 放到 scale(2.6) opacity 0。样式每帧由 --clo / --cls 写入。 */
 .m3cloud { position:absolute; left:0; top:0; right:0; bottom:0; z-index:3; pointer-events:none; opacity:var(--clo, 0); transform:scale(var(--cls, 1)); transform-origin:50% 50%; }
 .m3cloud__i { position:absolute; left:-30%; right:-30%; top:4%; height:46%; border-radius:50%; background:radial-gradient(circle closest-side, rgba(255,255,255,0.75), rgba(255,255,255,0)); filter:blur(6px); } /* ds-ok 原型 .m3cloud i */
 .m3cloud__i--2 { top:34%; left:-50%; }
 .m3cloud__i--3 { top:62%; right:-50%; }
-.is-leg .m3__cam { top:52%; } /* ds-ok 原型 games.css:337 .route3 .m3__cam;透视原点仍是 50% 30% */
+.is-leg .m3__cam { top:52%; } .is-leg .m3 { perspective-origin:50% 52%; } /* ds-ok 原型 vmLeg 的 VMap top .52:跟随点与消失点同在 52% */
 .m3eta { position:absolute; left:16px; right:16px; top:112px; z-index:4; display:flex; align-items:baseline; gap:10px; padding:12px 16px 14px; border-radius:20px; background:rgba(14,18,26,0.82); color:#ffffff; opacity:var(--eo, 0); transform:translateY(var(--ey, -14px)); overflow:hidden; pointer-events:none; } /* ds-ok 原型 .m3eta */
 .m3eta__b { font-weight:800; font-size:22px; line-height:1; font-variant-numeric:tabular-nums; } /* ds-ok 原型 .m3eta b */
 .m3eta__s { flex:1; font-weight:500; font-size:13px; line-height:1.3; color:rgba(255,255,255,0.75); overflow:hidden; white-space:nowrap; text-overflow:ellipsis; } /* ds-ok 原型 .m3eta span */
@@ -62,7 +63,7 @@
 .rcard__mb { display:block; font-weight:800; font-size:26px; line-height:1; font-variant-numeric:tabular-nums; } /* ds-ok 原型 .rcard__min b */
 .rcard__ms { display:block; font-size:12px; line-height:1.5; opacity:0.55; } /* ds-ok 原型 .rcard__min span */
 .rcard__st { display:flex; align-items:center; gap:6px; margin-top:6px; font-size:12.5px; line-height:1.5; opacity:0.7; } /* ds-ok 原型 .rcard__st */
-.rcard__pin { flex:none; width:16px; height:16px; background:var(--lk-a, #E9E2D0); -webkit-mask:url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 21s-7-6.2-7-11a7 7 0 0114 0c0 4.8-7 11-7 11z' fill='none' stroke='%23000' stroke-width='1.9'/%3E%3Ccircle cx='12' cy='10' r='2.5'/%3E%3C/svg%3E") center / contain no-repeat; mask:url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 21s-7-6.2-7-11a7 7 0 0114 0c0 4.8-7 11-7 11z' fill='none' stroke='%23000' stroke-width='1.9'/%3E%3Ccircle cx='12' cy='10' r='2.5'/%3E%3C/svg%3E") center / contain no-repeat; } /* ds-ok 原型 ICON.pin,颜色 = --acc */
+.rcard__pin { flex:none; width:16px; height:16px; background:var(--lk-a, #E9E2D0); -webkit-mask:url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 21s-7-6.2-7-11a7 7 0 0114 0c0 4.8-7 11-7 11z' fill='none' stroke='%23000' stroke-width='1.9'/%3E%3Ccircle cx='12' cy='10' r='2.5'/%3E%3C/svg%3E") center / contain no-repeat; } /* ds-ok 原型 ICON.pin,颜色 = --acc;只留 -webkit-mask(iOS WebKit 与安卓 Chromium 都认),省 pages/play 体积 */
 .rcard__acts { display:flex; gap:8px; margin-top:12px; }
 .rcard__go { flex:1.6; min-width:0; height:46px; padding:0 16px; box-sizing:border-box; border-radius:23px; display:flex; align-items:center; justify-content:center; background:var(--lk-ink, #F2F2F0); color:var(--lk-bg, #0A0A0A); font-weight:700; font-size:13.5px; line-height:1; white-space:nowrap; } /* ds-ok 原型 .rcard__acts .b.pri(flex 1.6、46px、13.5px) */
 .rcard__go--2 { flex:1; background:rgba(127,127,127,.16); color:var(--lk-ink, #F2F2F0); } /* ds-ok 原型 .rcard__acts .b:not(.pri) */
@@ -75,16 +76,13 @@
 .m3lv__b { display:inline-block; font-weight:800; font-size:20px; line-height:1; font-variant-numeric:tabular-nums; color:#5AB8FF; transform:scale(var(--lvb, 1)); } /* ds-ok 原型 .m3lv b */
 /* 路线卡(原型 introCard .op2__popw / .op2__pop;皮肤按外观,原型 popskin.css) */
 .op2__popw { position:absolute; left:0; top:0; right:0; bottom:0; z-index:5; transform:translateZ(1px); display:flex; align-items:center; justify-content:center; padding:22px; background:rgba(0,0,0,var(--cscrim, 0)); } /* ds-ok 原型定值 */
-.op2__pop { position:relative; width:100%; box-sizing:border-box; padding:28px 22px 22px; border-radius:32px; display:flex; flex-direction:column; opacity:var(--co, 0); transform:translateY(var(--cy, 30px)) scale(var(--cs, .96)); filter:blur(var(--cb, 8px)); box-shadow:0 40px 90px rgba(0,0,0,.4); } /* ds-ok 原型定值 */
+.op2__pop { position:relative; width:100%; box-sizing:border-box; padding:28px 22px 22px; border-radius:32px; display:flex; flex-direction:column; opacity:var(--co, 1); transform:translateY(var(--cy, 0px)) scale(var(--cs, 1)); filter:blur(var(--cb, 0px)); box-shadow:0 40px 90px rgba(0,0,0,.4); } /* ds-ok 原型定值 */
 .op2__pop.out { opacity:0; transform:scale(.97); transition:opacity .3s, transform .3s; } /* ds-ok 原型定值 */
 .op2__k { font-weight:600; font-size:12px; line-height:1; letter-spacing:.1em; color:var(--pmute); text-align:center; } /* ds-ok 原型定值 */
 .op2__t { font-weight:700; font-size:28px; line-height:1.2; text-align:center; margin:10px 0 18px; color:var(--pink); } /* ds-ok 原型定值 */
 .op2__stats { display:flex; padding:14px 0; border-top:1px solid rgba(127,127,127,.18); border-bottom:1px solid rgba(127,127,127,.18); } /* ds-ok 原型定值 */
 .op2__s { flex:1; display:flex; flex-direction:column; align-items:center; gap:6px; font-weight:500; font-size:12px; line-height:1; color:var(--pmute); } /* ds-ok 原型定值 */
-.op2__s:nth-child(1) { opacity:var(--g0o, 1); transform:translateY(var(--g0y, 0)); filter:blur(var(--g0b, 0)); } /* ds-ok 原型定值 */
-.op2__s:nth-child(2) { opacity:var(--g1o, 1); transform:translateY(var(--g1y, 0)); filter:blur(var(--g1b, 0)); } /* ds-ok 原型定值 */
-.op2__s:nth-child(3) { opacity:var(--g2o, 1); transform:translateY(var(--g2y, 0)); filter:blur(var(--g2b, 0)); } /* ds-ok 原型定值 */
-.op2__s:nth-child(4) { opacity:var(--g3o, 1); transform:translateY(var(--g3y, 0)); filter:blur(var(--g3b, 0)); } /* ds-ok 原型定值 */
+/* 读数四格依次浮上:每格的 --g{i}o / --g{i}y / --g{i}b 由 index.wxml 的行内样式按下标取(原 4 条 nth-child 规则合成一处) */
 .op2__v { font-weight:700; font-size:24px; line-height:1; color:var(--pink); font-variant-numeric:tabular-nums; } /* ds-ok 原型定值 */
 .op2__chs { display:flex; flex-direction:column; gap:10px; margin:16px 2px 20px; } /* ds-ok 原型定值 */
 .op2__ch { display:flex; align-items:center; gap:10px; font-weight:500; font-size:14px; line-height:1.3; color:var(--pink); } /* ds-ok 原型定值 */

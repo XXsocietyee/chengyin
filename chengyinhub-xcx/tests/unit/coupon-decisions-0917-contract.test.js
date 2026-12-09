@@ -63,7 +63,7 @@ function loadCouponPage(source) {
     Page: (value) => { definition = value },
     require: (id) => {
       if (/coupon-credential\.js$/.test(id)) return require(path.join(ROOT, 'subpackageMember/utils/coupon-credential.js'))
-      if (/coupon-form\.js$/.test(id)) return require(path.join(ROOT, 'utils/coupon-form.js'))
+      if (/coupon-form\.js$/.test(id)) return require(path.join(ROOT, 'subpackageMember/shared/utils/coupon-form.js'))
       if (/datetime\.js$/.test(id)) return require(path.join(ROOT, 'utils/datetime.js'))
       if (/\/modal\.js$/.test(id)) return { show: (opts) => modals.push(opts) }
       if (/\/toast\.js$/.test(id)) {

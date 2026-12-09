@@ -11,10 +11,11 @@
 const reducedMotionBehavior = require('../../../../behaviors/reduced-motion.js');
 const gkResult = require('../../utils/gk-result.js');
 const { startCooldown, clearCooldown } = require('../../utils/mistake-cooldown.js');
+const { toList } = require('../../utils/kit-list.js');
 
 /** items → 本地行。就三个字段 —— 对错由 wxml 按 verdict 上色,别把答案状态混进来。 */
 function paint(items) {
-  return (items || []).map((it, i) => ({
+  return toList(items).map((it, i) => ({
     id: it.id || ('i' + i),
     label: it.label || '',
     img: it.img || '',
@@ -60,6 +61,7 @@ Component({
   data: {
     // ⚠️ 派生行换键名(rows),别写回被监听的 items —— 那会自触发死循环(见 playkit-observer-selfloop)
     rows: [],
+    lastIdx: -1,        // rows 末行下标:WXML 不读 .length(↓ 按钮末行置灰、提交按钮可用都看它)
     verdict: '',        // '' 未判 / 'ok' 通过 / 'no' 判错
     submitting: false,
     cooldownLeft: 0,
@@ -84,7 +86,7 @@ Component({
       const rows = kept ? kept.map((id) => paint(items).find((r) => r.id === id)).filter(Boolean) : paint(items);
       this._clearWon();
       // 一打开就是排对过的旧视图:直接是收起的样子,不等 750ms
-      this.setData({ rows, verdict: kept ? 'ok' : '', submitting: false, won: !!kept });
+      this.setData({ rows, lastIdx: rows.length - 1, verdict: kept ? 'ok' : '', submitting: false, won: !!kept });
       const stage = this.selectComponent('#cy-play-stage');
       if (stage) stage.begin();
     },
@@ -97,7 +99,7 @@ Component({
       if (fresh || this.data.fbFade) this.setData({ verdict, submitting: false, fbFade: false });
       clearTimeout(this._fadeT);
       // 原型 api.bad:那句话 2.2s 后淡掉;次数用完那句要留着
-      if (!passed && !this.data.finished) this._fadeT = setTimeout(() => { if (this.data.verdict === 'no') this.setData({ fbFade: true }); }, 2200);
+      if (!passed && !this.data.finished) gkResult.fadeBad(this, 'no');   // 原型 api.bad:2.2s 淡、2.7s 收
       // 判错整列抖一下(原型 .phone.shake);不逐行标红 —— 服务端只给整体对错
       if (!passed) {
         gkResult.judge(this, true);

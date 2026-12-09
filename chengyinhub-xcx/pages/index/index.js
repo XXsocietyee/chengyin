@@ -386,6 +386,8 @@ Page({
     splashIdx: 0,
     splashVideo: false,
     popOn: false,
+    popOut: false,
+    splashOut: false,
     xmasCities: homeXmas.CITIES,
     xmasTreeTotal: homeXmas.TREE_TOTAL,
     xmasDots: [0].concat(homeXmas.CITIES.map((c) => c.id)),
@@ -798,6 +800,9 @@ Page({
    */
   onHide() {
     if (this.data.heroVisible) this.setData({ heroVisible: false });
+    // 后台不保证 transitionend:淡出途中离开就直接收尾
+    if (this.data.splashOut) this._finishSplash();
+    if (this.data.popOut) this.setData({ popOn: false, popOut: false });
     if (this.data.splashOn) {
       this._splashPaused = true;
       this.setData({ splashVideo: false });
@@ -1166,10 +1171,16 @@ Page({
     if (next >= this.data.ads.length) { this.endSplash(); return; }
     this.setData({ splashIdx: next });
   },
+  // 开屏结束先整层淡出再卸(transitionend 收尾);减弱动效直接卸
   endSplash() {
     if (this._splashTimer) { clearTimeout(this._splashTimer); this._splashTimer = null; }
-    if (!this.data.splashOn) return;
-    this.setData({ splashOn: false, splashVideo: false }, () => {
+    if (!this.data.splashOn || this.data.splashOut) return;
+    if (this.data.reducedMotion) this._finishSplash();
+    else this.setData({ splashOut: true });
+  },
+  onSplashFaded(e) { if (this.data.splashOut && e && e.target && e.target.id === 'hxSplash') this._finishSplash(); },
+  _finishSplash() {
+    this.setData({ splashOn: false, splashVideo: false, splashOut: false }, () => {
       this._startHomeCanvases();
       if (XMAS_ON) this._maybeXmasPop();
     });
@@ -1189,9 +1200,14 @@ Page({
   _maybeXmasPop() {
     if (XMAS_ON && onceToday('home_xmas_pop_day')) this.setData({ popOn: true });
   },
-  closeXmasPop() { if (this.data.popOn) this.setData({ popOn: false }); },
+  closeXmasPop() {
+    if (!this.data.popOn || this.data.popOut) return;
+    if (this.data.reducedMotion) this.setData({ popOn: false });
+    else this.setData({ popOut: true });
+  },
+  onPopFaded(e) { if (this.data.popOut && e && e.target && e.target.id === 'hxPop') this.setData({ popOn: false, popOut: false }); },
   openXmasFromPop() {
-    this.setData({ popOn: false });
+    this.closeXmasPop();
     this._scrollToSection('sec-xmas');
   },
 
