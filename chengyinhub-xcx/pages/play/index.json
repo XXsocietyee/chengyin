@@ -8,6 +8,7 @@
     "cy-footer-bar": "/components/cy/footer-bar/index",
     "cy-icon": "/components/cy/icon/index",
     "tools-sheet": "./components/tools-sheet/index",
+    "list-sheet": "./components/list-sheet/index",
     "cy-skeleton": "/components/cy/skeleton/index",
     "cy-celebrate": "/components/cy/celebrate/index",
     "cy-slide-confirm": "/subpackageRoam/components/cy/slide-confirm/index",
