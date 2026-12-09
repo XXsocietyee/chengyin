@@ -17,6 +17,10 @@ Component({
   properties: {
     // C-03(2026-11-02):页面底部有整宽主键时(play 开场「开始游戏」、集合屏「我到了」)抬到主键之上,不压按钮。
     lift: { type: Boolean, value: false },
+    // AUDIT-SYSTEM(proto-parity-1208):游玩页照原型 core.js:70 toast(t, ms) —— 默认 2200ms、只有字不带图标。
+    // ms = 本页默认时长(调用方传了 duration 仍以调用方为准);plain = 不出成功 / 出错图标。
+    ms: { type: Number, value: 0 },
+    plain: { type: Boolean, value: false },
   },
   data: {
     visible: false,
@@ -42,13 +46,13 @@ Component({
       if (!title) return;
       const kind = opts.kind === 'success' || opts.kind === 'error' ? opts.kind : 'info';
       const actionText = String(opts.actionText || '').trim();
-      const duration = Math.min(MAX_MS, Math.max(800, Number(opts.duration) || (actionText ? UNDO_MS : DEFAULT_MS)));
+      const duration = Math.min(MAX_MS, Math.max(800, Number(opts.duration) || (actionText ? UNDO_MS : (this.data.ms > 0 ? this.data.ms : DEFAULT_MS))));
       this._clearTimers();
       // 上一条可撤销提示还没到期就被顶掉:用户没点撤销,按同意处理,立即提交
       this._flushCommit();
       this._onAction = actionText && typeof opts.onAction === 'function' ? opts.onAction : null;
       this._onCommit = actionText && typeof opts.onCommit === 'function' ? opts.onCommit : null;
-      const glyph = kind === 'success' ? 'check' : (kind === 'error' ? 'warning' : '');
+      const glyph = this.data.plain ? '' : (kind === 'success' ? 'check' : (kind === 'error' ? 'warning' : ''));
       if (this.data.visible || this.data.reducedMotion) {
         this.setData({ visible: true, entered: true, title, kind, glyph, actionText });
       } else {

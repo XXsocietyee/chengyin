@@ -1,5 +1,5 @@
 <view class="play {{lookClass}} {{reducedMotion ? 'play--reduced-motion' : ''}} {{liteDevice ? 'play--lite' : ''}} {{story.show ? 'play--scaled' : ''}} {{chapterFull && chapterGate.show ? 'play--gate' : ''}} {{readingBig ? 'play--read-big' : ''}}" style="--cy-psheet-max-h: calc(100vh - {{chrome.sheetTop}}px)" bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-press-sel="play" data-press-origin="1" data-press-rm="{{reducedMotion || lookPlain}}">
-  <cy-toast id="cy-toast" lift />
+  <cy-toast id="cy-toast" lift ms="{{2200}}" plain />
   <cy-look-transition id="lookTx" kind="{{lookTransition}}" reduced-motion="{{reducedMotion}}" />
   <include src="theme-backpack.wxml" />
   <include src="theme-player-ops.wxml" />
