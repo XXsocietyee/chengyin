@@ -46,6 +46,112 @@ button.team-action::after { border: 0; }
 .tm-qr__v { flex: 1; min-width: 0; color: var(--cy-text-title); font-size: var(--cy-font-body); word-break: break-all; }
 .tm-qr__copy { flex: none; color: var(--cy-brand); font-size: var(--cy-font-caption); font-weight: 600; }
 
+/* ── 队伍邀请码胶囊(原型 promo/invite.*,业主已过) ─────────────────────
+   胶囊被压扁、掀起来变成上面那一行,原位露出带点线框的邀请码。
+   本页是 theme-dark,胶囊直接落在页底(黑)上、不在白卡里:面用 --cy-bg-elevated(同席位小标签),
+   箭头圆与「复制」用 --cy-brand / --cy-text-inverse(同「邀请队友」主按钮)。
+   合着时只占胶囊那一行(112rpx),不留空洞;展开时 .is-open 直接把高度换成 192rpx(不加过渡,
+   上面那一行从胶囊上沿弹出,掩住这一下),此外展开 / 收起只动 transform 与 opacity。
+   不用 @keyframes:每一拍是一个类(.ivp--ph1/2/3),由 JS 按 ../utils/invite-pill.js 的节拍换,
+   毫秒两边要一起改。按压态挂在外层(.cy-pressed 的 scale),位移挂在内层 __face,两者不打架。
+   原型的 linear() 弹簧换成 --cy-ease-spring(只过冲一次)。 */
+.ivp { position: relative; height: 112rpx; margin-top: var(--cy-space-2); }
+.ivp.is-open { height: 192rpx; }
+.ivp + .team-actions { margin-top: var(--cy-space-3); }
+.ivp-row { position: absolute; left: 0; right: 0; bottom: 0; height: 112rpx; box-sizing: border-box; border-radius: var(--cy-radius-pill); }
+
+/* 合上的胶囊。展开:90ms 压成一条 + 向右上掀(skew),随即消失;收起:等 90ms 用弹簧弹回原形 */
+.ivp-pill { z-index: 2; }
+.ivp-pill__face {
+  height: 100%; box-sizing: border-box; padding: 0 20rpx 0 44rpx;
+  display: flex; align-items: center; justify-content: space-between;
+  border-radius: var(--cy-radius-pill); background: var(--cy-bg-elevated); box-shadow: var(--cy-depth-float);
+  color: var(--cy-text-title); font-size: var(--cy-font-body); font-weight: 600;
+  transform-origin: 50% 0;
+  transition: transform 320ms var(--cy-ease-spring) 90ms, opacity 40ms linear 90ms;
+}
+.ivp.is-open .ivp-pill { pointer-events: none; }
+.ivp.is-open .ivp-pill__face {
+  opacity: 0; transform: translateY(-6rpx) scaleY(.14) skewX(-18deg);
+  transition: transform 90ms var(--cy-ease-accelerate), opacity 30ms linear 75ms;
+}
+.ivp-arrow {
+  flex: none; width: 72rpx; height: 72rpx; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  background: var(--cy-brand); color: var(--cy-text-inverse);
+}
+.ivp-arrow__i { display: flex; transform: rotate(90deg); }
+
+/* 邀请码那一行:和胶囊同位同尺寸,平时被胶囊盖着。码有 6 / 22 / 32 位三种,长码降一档字号,不截断 */
+.ivp-code {
+  display: flex; align-items: center; justify-content: space-between; gap: var(--cy-space-2); padding: 0 22rpx 0 44rpx;
+  background: var(--cy-bg-elevated); box-shadow: var(--cy-depth-float); color: var(--cy-text-title);
+  opacity: 0; pointer-events: none;
+  transition: opacity 60ms linear 260ms;
+}
+.ivp-code::before {
+  content: ""; position: absolute; left: 10rpx; right: 10rpx; top: 10rpx; bottom: 10rpx; pointer-events: none;
+  border-radius: var(--cy-radius-pill); border: 3rpx dotted var(--cy-color-play-line);
+}
+.ivp.is-open .ivp-code { opacity: 1; pointer-events: auto; transition: opacity 50ms linear 20ms; }
+.ivp-code__v {
+  position: relative; flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
+  font-size: var(--cy-type-section-title); font-weight: 800; letter-spacing: .06em; font-variant-numeric: tabular-nums;
+}
+.ivp-code__v.is-long { font-size: var(--cy-font-body); letter-spacing: .02em; }
+.ivp-code__v.is-xlong { font-size: var(--cy-font-caption); font-weight: 700; letter-spacing: 0; }
+
+/* 复制 → 已复制:按钮宽度不变,两段字上下换位;底色由白变成成功绿的淡底。
+   transition 里带上 .cy-pressed 的 transform / opacity,按下去的缩放照样有过渡。 */
+.ivp-copy {
+  position: relative; flex: none; width: 152rpx; height: 68rpx;
+  border-radius: var(--cy-radius-pill); background: var(--cy-brand); color: var(--cy-text-inverse);
+  font-size: var(--cy-font-label); font-weight: 700;
+  transition: background-color 240ms var(--cy-ease-out), color 240ms var(--cy-ease-out), transform var(--cy-motion-press) var(--cy-ease-out), opacity var(--cy-motion-press) var(--cy-ease-out);
+}
+/* 两段字的上下换位在内层裁切;外层不裁,透明 ::after 才能把命中区上下撑到 88rpx(DS §3.2) */
+.ivp-copy__clip { position: absolute; left: 0; right: 0; top: 0; bottom: 0; overflow: hidden; border-radius: inherit; }
+.ivp-copy::after { content: ""; position: absolute; left: 0; right: 0; top: calc((68rpx - 88rpx) / 2); bottom: calc((68rpx - 88rpx) / 2); }
+.ivp-copy.is-copied { background: var(--cy-color-status-success-soft); color: var(--cy-color-status-success); }
+.ivp-copy__t {
+  position: absolute; left: 0; right: 0; top: 0; bottom: 0;
+  display: flex; align-items: center; justify-content: center;
+  transition: transform 300ms var(--cy-ease-out), opacity 220ms var(--cy-ease-out), filter 300ms var(--cy-ease-out);
+}
+.ivp-copy__t--b { transform: translateY(70%); opacity: 0; filter: blur(3px); }
+.ivp-copy.is-copied .ivp-copy__t--a { transform: translateY(-70%); opacity: 0; filter: blur(3px); }
+.ivp-copy.is-copied .ivp-copy__t--b { transform: none; opacity: 1; filter: none; }
+.ivp-tick { width: 10rpx; height: 18rpx; margin: -6rpx 14rpx 0 0; border: solid currentColor; border-width: 0 4rpx 4rpx 0; transform: rotate(45deg); }
+
+/* 上面那一行(点它收起)。以下沿为轴只动 scaleY:
+   0 藏在胶囊上沿 → 1 弹出并略过冲(100ms) → 2 被压回一条(200ms) → 3 展开回稳(300ms)。
+   收起时从任何一拍直接回 0(100ms)。只有第 3 拍可点。 */
+.ivp-label { position: absolute; left: 16rpx; right: 16rpx; bottom: 124rpx; height: 68rpx; pointer-events: none; }
+.ivp-label__face {
+  height: 100%; display: flex; align-items: center; justify-content: center;
+  border-radius: var(--cy-radius-pill); background: var(--cy-bg-elevated); box-shadow: inset 0 1rpx 0 var(--cy-comp-card-highlight);
+  color: var(--cy-text-secondary); font-size: var(--cy-font-label); font-weight: 600;
+  transform-origin: 50% 100%; opacity: 0; transform: translateY(16rpx) scaleY(.12);
+  transition: transform 100ms var(--cy-ease-accelerate), opacity 30ms linear 80ms;
+}
+.ivp--ph1 .ivp-label__face {
+  opacity: 1; transform: translateY(-6rpx) scaleY(1.07);
+  transition: transform 100ms var(--cy-ease-out) 80ms, opacity 20ms linear 80ms;
+}
+.ivp--ph2 .ivp-label__face { opacity: 1; transform: translateY(10rpx) scaleY(.13); transition: transform 200ms var(--cy-ease-standard); }
+.ivp--ph3 .ivp-label { pointer-events: auto; }
+.ivp--ph3 .ivp-label__face { opacity: 1; transform: none; transition: transform 300ms var(--cy-ease-emphasized-decelerate); }
+
+/* 减少动态效果:JS 直接跳到第 3 拍;这里撤掉所有位移 / 压扁 / 模糊,只留淡入淡出 —— 反馈不归零。
+   根上同时挂了 .cy-motion-reduced,全局 .cy-pressed 的缩放也随之撤掉。 */
+.ivp.ivp--reduced .ivp-pill__face,
+.ivp.ivp--reduced .ivp-label__face,
+.ivp.ivp--reduced .ivp-copy__t { transform: none !important; filter: none !important; }
+.ivp.ivp--reduced .ivp-pill__face,
+.ivp.ivp--reduced .ivp-label__face,
+.ivp.ivp--reduced .ivp-code,
+.ivp.ivp--reduced .ivp-copy__t { transition: opacity var(--cy-motion-crossfade) linear !important; }
+
 /* 细节打磨二期 L1/L5/L7 */
 .team-report { transition: var(--cy-tr-press); }
 .tm-qr__code { transition: var(--cy-tr-press); }
