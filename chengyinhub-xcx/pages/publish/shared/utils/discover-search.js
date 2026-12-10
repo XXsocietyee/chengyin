@@ -1,10 +1,10 @@
 // 发现搜索的纯数据层：六类公开对象(主题/活动/俱乐部/商家 + 主题模板/玩法模板)共用同一套「接口响应 → 结果卡」约定。
 // 页面只负责请求与跳转；这里不依赖 wx/app，便于单测且避免四处手写字段兜底。
 
-const { merchantHomeUrl } = require('./merchant-home-link.js');
-const { templateArt } = require('./template-art.js');
-const { formatDurationMinutes } = require('./template-display.js');
-const { firstCategoryName } = require('./category-icon.js');
+const { merchantHomeUrl } = require('../../../../utils/merchant-home-link.js');
+const { templateArt } = require('../../../../utils/template-art.js');
+const { formatDurationMinutes } = require('../../../../utils/template-display.js');
+const { firstCategoryName } = require('../../../../utils/category-icon.js');
 
 // 商家的落点是统一主页,主体 ID 是 memberId 而不是列表行 id ——「前缀 + id」这种形状拼不出来,
 // 所以它给 pathOf 而不是 path。其余三类的 path 前缀一字未改。
