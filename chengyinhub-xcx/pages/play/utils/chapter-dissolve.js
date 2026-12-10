@@ -125,9 +125,23 @@ function finish(page, layer, swap) {
   swap();
   page.setData({}, () => page.setData({}, () => {
     done();
+    if (txBusy(page)) { liftAfterTx(page, layer); return; }
     if (!coveredNext(page)) { layer.lift(); return; }
     page._fxTimers = (page._fxTimers || []).concat(setTimeout(() => layer.lift(), ms(COVER_IN)));
   }));
 }
 
-module.exports = { kindFor, dotsFor, plan, run, busy, finish, countVisible, coveredNext, LINE_CAP, SPEC, COVER_IN };
+/** 换章接的是外观转场(_withLookTransition):转场先盖住、再换章。它换完之前不揭幕 —— 否则旧正文会在幕与转场之间露一下(业主 12-10 走查)。 */
+function txBusy(page) {
+  const tx = page && page.selectComponent ? page.selectComponent('#lookTx') : null;
+  return !!(tx && tx._pending);
+}
+function liftAfterTx(page, layer) {
+  const tick = () => {
+    if (page._playDisposed || !txBusy(page)) { layer.lift(); return; }
+    page._fxTimers = (page._fxTimers || []).concat(setTimeout(tick, 50));
+  };
+  tick();
+}
+
+module.exports = { kindFor, dotsFor, plan, run, busy, finish, countVisible, coveredNext, txBusy, LINE_CAP, SPEC, COVER_IN };
