@@ -21,7 +21,7 @@ test('搜索用的玩法图标表：文件都存在，标题都是货架保留�
 });
 
 test('模板结果按模板页行样式画:具象图标优先,meta 为人数 · 时长', () => {
-  const discover = require('../../utils/discover-search.js');
+  const discover = require('../../pages/publish/shared/utils/discover-search.js');
   const game = discover.decorateItem('gameTemplate', { id: 9, title: '今晚的暗号', players: '1-4 人', duration: 15 });
   assert.equal(game.tplRow, true);
   assert.equal(game.art, '/images/interaction-templates/merchant-secret-code.svg');

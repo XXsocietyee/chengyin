@@ -4,7 +4,7 @@ function openAddress() { return require('../../utils/open-address.js') }
 const app = getApp();
 const { resolveMenuChrome } = require('../../utils/nav-safe-area.js');
 const { mapFontSize } = require('../../utils/font-scale.js');
-const discoverSearch = require('../../utils/discover-search.js');
+const discoverSearch = require('./shared/utils/discover-search.js');
 const { openScene } = require('../../utils/scene-entry.js');
 const { buildNodeLevelMarkerStyle } = require('../roam/node-level-style.js');
 const { isRecordList } = require('../../utils/response-shape.js');
