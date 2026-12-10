@@ -101,11 +101,12 @@ function stateList(env) {
   }
   if (want.length === 1 && want[0] === 'proto') return PROTO_STATES.slice();
   if (want.length === 1 && want[0] === 'all') return core;
+  const extra = Object.keys(STATE_STEPS).filter((n) => all.indexOf(n) < 0 && !MISSING[n]);   // 只点名时拍的额外状态(look-transitions)
   want.forEach((w) => {
     if (MISSING[w]) throw new Error('state ' + w + ' is MISSING in the mini-program: ' + MISSING[w]);
-    if (all.indexOf(w) < 0) throw new Error('unknown state ' + w + ' (known: ' + all.join(',') + ',proto,all,pops)');
+    if (all.indexOf(w) < 0 && extra.indexOf(w) < 0) throw new Error('unknown state ' + w + ' (known: ' + all.concat(extra).join(',') + ',proto,all,pops)');
   });
-  return all.filter((x) => want.indexOf(x) >= 0);
+  return all.concat(extra).filter((x) => want.indexOf(x) >= 0);
 }
 /* pop-cam-1210:GAMES=photo = 三个拍照玩法(取景层);GAMES=pops = 玩法里的居中弹窗(岔路弹窗 / 指认确认) */
 const GAME_ALIAS = { photo: ['photoCheck', 'qaShot', 'objectCard'], pops: ['branch', 'accusation'] };

@@ -177,7 +177,7 @@ test('接线:玩家页挂溶解层与 wxs 钩子,两处进下一章都先溶解;
   const js = read('pages/play/index.js');
   const cont = js.slice(js.indexOf('  continueChapterStory() {'), js.indexOf('// 结局章读完'));
   assert.match(cont, /chapterDissolve\.run\(this, \(\) => \{[^\n]*\n\s+const next = this\._chapterTrailNext;\n\s+if \(!next\) return;\n\s+this\._chapterTrailNext = null;/);
-  assert.match(cont, /chapterDissolve\.run\(this, \(\) => \{[\s\S]*this\.setData\(\{ chapter: next \}, \(\) => this\.openChapterFull\(\)\);/);
+  assert.match(cont, /chapterDissolve\.run\(this, \(\) => \{[\s\S]*(this\._withLookTransition\(\(\) => )?this\.setData\(\{ chapter: next \}, \(\) => this\.openChapterFull\(\)\)\)?;/);
   const prev = js.slice(js.indexOf('  advancePreview() {'), js.indexOf('  previewEditNode() {'));
   assert.match(prev, /chapterDissolve\.run\(this, \(\) => \{[\s\S]*this\.openChapterFull\(\);/);
   const wxss = read('pages/play/components/chapter-dissolve/index.wxss');
@@ -212,7 +212,7 @@ test('真实游玩走完本章最后一站(rebuild 换章):先溶解,data.chapte
   const rb = js.slice(js.indexOf('  rebuild() {'), js.indexOf('  _chapterFromCard(card) {'));
   assert.match(rb, /const dissolveTo = chapterChanged && !this\._chapterReadCursor && String\(activeChapter\.id\) !== String\(this\.data\.chapter\.id\) \? activeChapter : null;/);
   assert.match(rb, /chapter: dissolveTo \? this\.data\.chapter : activeChapter,/);
-  assert.match(rb, /if \(dissolveTo\) chapterDissolve\.run\(this, \(\) => this\.setData\(\{ chapter: dissolveTo \}, \(\) => this\.openChapterFull\(\)\)\); else if \(chapterChanged\) this\.openChapterFull\(\);/);
+  assert.match(rb, /if \(dissolveTo\) chapterDissolve\.run\(this, \(\) => (this\._withLookTransition\(\(\) => )?this\.setData\(\{ chapter: dissolveTo \}, \(\) => this\.openChapterFull\(\)\)\)?\); else if \(chapterChanged\) this\.openChapterFull\(\);/);
   assert.equal((rb.match(/this\.openChapterFull\(\)/g) || []).length, 2, 'rebuild 里没有别的地方绕过溶解直接开下一章');
 });
 
@@ -232,3 +232,21 @@ test('换章后章节门 / 骑行盖上来时,幕等它完全盖住(慢放后的
     }
   } finally { global.setTimeout = realSet; }
 });
+
+test('溶解接外观转场:转场换章之前不揭幕(旧正文不在幕与转场之间露出)', () => {
+  const CD = require('../../pages/play/utils/chapter-dissolve.js')
+  let lifted = 0
+  const tx = { _pending: () => {} }
+  const page = { data: { chapterFull: true }, selectComponent: (id) => (id === '#lookTx' ? tx : null), setData: (d, cb) => { if (cb) cb() } }
+  const layer = { lift() { lifted++ } }
+  const timers = []
+  const realSet = global.setTimeout
+  global.setTimeout = (fn) => { timers.push(fn); return timers.length }
+  try {
+    CD.finish(page, layer, () => {})
+    assert.equal(lifted, 0, '转场还在盖、没换章:幕不能揭')
+    tx._pending = null
+    while (timers.length) timers.shift()()
+    assert.equal(lifted, 1, '转场换完章:幕揭开一次')
+  } finally { global.setTimeout = realSet }
+})

@@ -4832,7 +4832,7 @@ Page({
         this._chapterTrailRead = Object.assign({}, this._chapterTrailRead, { [String((this.data.chapter || {}).id)]: true });
         storyResume.patch(this._runSessionScope(), { trails: Object.assign({}, storyResume.read(this._runSessionScope()).trails, this._chapterTrailRead) });
         this._lastActiveChapterId = next.id;
-        this.setData({ chapter: next }, () => this.openChapterFull());
+        this._withLookTransition(() => this.setData({ chapter: next }, () => this.openChapterFull()));
       });
       return Promise.resolve();
     }
@@ -5772,7 +5772,7 @@ Page({
       remainingGameCount: nodes.filter((node) => node.hasTemplate && (mode === 2 && Number(node.merchantId) > 0
         ? node.hasGame && !node.gameDone : !node.done)).length, canContinueGames,
       total: visibleNodes.length, merchantCount, merchantDoneCount, perkOnlyTopic, evidenceCount: evidenceKit.evidenceCards(nodes).length, seatTiles, ringSegs, searchPlaces }, () => { wx.nextTick(() => packDetail.ensure(this)); /* 细节打磨 S4:卡包流光 / 悬浮 */
-      if (dissolveTo) chapterDissolve.run(this, () => this.setData({ chapter: dissolveTo }, () => this.openChapterFull())); else if (chapterChanged) this.openChapterFull(); this._refreshNavRim(); if (this._flowSync) this._flowSync(); if (this._finishTrailWait) this.openFinish();
+      if (dissolveTo) chapterDissolve.run(this, () => this._withLookTransition(() => this.setData({ chapter: dissolveTo }, () => this.openChapterFull()))); else if (chapterChanged) this.openChapterFull(); this._refreshNavRim(); if (this._flowSync) this._flowSync(); if (this._finishTrailWait) this.openFinish();
       wx.nextTick(() => this._measureDeal());   // 布局落定后才量得到瓦片/卡包的真实矩形
       // 探店日:核销完最后一家回到本页(onShow 重拉)时自动弹结算 —— 只认 allDone 上升沿,
       // 重进一个早已完成的主题不重放仪式。经典定向有自己的 completed→openFinish 链,不走这里。
@@ -6877,9 +6877,9 @@ Page({
     chapterDissolve.run(this, () => {   // 章末溶解后再换章(与真实游玩同一段)
       this._previewChapterIndex = index;
       this.stopAudio();
-      this.setData({ chapter: this.buildChapter({ chapters: [chapter] }, this.data.nodes), chapterGameAnchor: '' }, () => {
+      this._withLookTransition(() => this.setData({ chapter: this.buildChapter({ chapters: [chapter] }, this.data.nodes), chapterGameAnchor: '' }, () => {   // 溶解 → 外观转场 → 换章
         this.openChapterFull();
-      });
+      }));
     });
   },
   // 预览态:从节点详情卡跳回 fabu 创作器并定位该节点编辑
