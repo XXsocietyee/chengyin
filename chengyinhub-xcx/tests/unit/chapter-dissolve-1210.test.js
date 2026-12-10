@@ -173,7 +173,7 @@ test('接线:玩家页挂溶解层与 wxs 钩子,两处进下一章都先溶解;
   const json = JSON.parse(read('pages/play/index.json'));
   assert.equal(json.usingComponents['cy-chapter-dissolve'], '/pages/play/components/chapter-dissolve/index');
   const wxml = read('pages/play/index.wxml');
-  assert.match(wxml, /<cy-toast id="cy-toast" lift ms="\{\{2200\}\}" plain stacked \/><wxs src="\.\/utils\/wxs\/chapter-dissolve\.wxs" module="cdis" \/><cy-chapter-dissolve id="chDissolve" \/><view hidden change:cd="\{\{cdis\.lift\}\}" cd="\{\{chDissolve\}\}">/);
+  assert.match(wxml, /<include src="theme-player-ops\.wxml" \/><wxs src="\.\/utils\/wxs\/chapter-dissolve\.wxs" module="cdis" \/><cy-chapter-dissolve id="chDissolve" \/><view hidden change:cd="\{\{cdis\.lift\}\}" cd="\{\{chDissolve\}\}">/);
   const js = read('pages/play/index.js');
   const cont = js.slice(js.indexOf('  continueChapterStory() {'), js.indexOf('// 结局章读完'));
   assert.match(cont, /chapterDissolve\.run\(this, \(\) => \{[^\n]*\n\s+const next = this\._chapterTrailNext;\n\s+if \(!next\) return;\n\s+this\._chapterTrailNext = null;/);
