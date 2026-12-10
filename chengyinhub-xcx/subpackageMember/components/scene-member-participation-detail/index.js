@@ -71,8 +71,8 @@ Component({
         // 没有 id 就永远拿不到详情:既不能停在「一直加载中」,也不能把缺参伪装成加载失败
         this.setData({
           loadState: 'missing-param',
-          missingTitle: tt('linkExpired'),
-          errorActionText: tt('back'),
+          missingTitle: '链接已失效',
+          errorActionText: '返回',
         })
         return
       }
@@ -120,7 +120,7 @@ Component({
       this._invalidateParticipationCancellation();
       this._cancelRecordPending = true;
       // 后到的 id 要把「缺参」态翻回加载中,否则界面还停在死文字上而请求已经在路上。
-      this.setData({ id, info: {}, loadState: 'loading', loadErrorText: '', errorActionText: tt('retry') })
+      this.setData({ id, info: {}, loadState: 'loading', loadErrorText: '', errorActionText: '重试' })
       this.getData()
     },
     _submitVerification(key, loadingTitle, options, callback) {
@@ -135,7 +135,7 @@ Component({
       if (target && !seatCurrent()) return false;
       if (!this._verificationWorkflow) this._verificationWorkflow = createVerificationWorkflow({ deadlineMs: 15000, storage: wx, getOwner: () => app.getUserID && app.getUserID() });
       if (!target && this._verificationWorkflow.isBusy(key)) {
-        cyToast(tt('verifying'));
+        cyToast('核销处理中，请勿重复提交');
         return false;
       }
       const loadingOwner = {};
@@ -163,7 +163,7 @@ Component({
         if (that._detailDisposed || generation !== (that._detailGeneration || 0)
             || owner !== String(app.getUserID && app.getUserID() || '')) return;
         if (result.status === 'unknown') {
-          callback({ code: 202, msg: target ? tt('seatPending') : tt('redeemPending') });
+          callback({ code: 202, msg: target ? '原席位结果待确认；再次扫描同一席位只查询结果，请勿改选席位重发' : '核销结果待确认，请勿重复核销；请先查看核销记录' });
           if (!target) offerVerificationReadback(key, that._verificationWorkflow);
           return;
         }
@@ -285,7 +285,7 @@ Component({
           }
           if (!['/api/verify/groupcode/redeem', '/api/registration/scan_dynamic_code',
             '/api/registration/scan_qr_code', '/api/coupon/verification'].includes(scan.url)) {
-            cyToast(tt('qrBad'));
+            cyToast('二维码格式错误');
             return;
           }
           // 路由仍来自原扫码解析；四个原端点显式展开，不接收任意 URL。
@@ -302,7 +302,7 @@ Component({
               // ponytail: 本页是快捷入口,不复刻 merchant/index 的选章面板 UI;一码对应多章节这种
               // 需要选章的场景引导去商家后台完整核销流程处理,而不是静默按失败提示。
               if (d.needChapterChoice || d.needStationChoice) {
-                cyToast(tt('multiChapter'));
+                cyToast('该码含多个章节，请到商家后台核销');
                 return;
               }
               const verdict = resolveVerificationResult(r, scan.successTitle || '核销');
@@ -310,7 +310,7 @@ Component({
               if (r.code == '200') {
                 cyToast.success(r.msg || scan.successTitle);
               } else {
-                cyToast(r.msg || tt('redeemFail'));
+                cyToast(r.msg || '核销失败');
               }
           });
         }
@@ -341,13 +341,13 @@ Component({
         that.setData({ info: {}, displayInfo: {} });
         const code = Number(statusCode || (res && res.code));
         if (code === 403 || code === 404 || (res && res.code != '200' && GONE_RECORD_MSG.test(String(res.msg || '')))) {
-          that.setData({ loadState: 'missing-param', missingTitle: tt('linkExpired'), errorActionText: tt('back') });
+          that.setData({ loadState: 'missing-param', missingTitle: '链接已失效', errorActionText: '返回' });
           return;
         }
         const msg = app.getRequestErrorMessage
           ? app.getRequestErrorMessage(res, tt('openFail'))
           : ((res && (res.msg || res.errMsg)) || tt('openFail'));
-        that.setData({ loadState: 'error', loadErrorText: msg, errorActionText: tt('retry') });
+        that.setData({ loadState: 'error', loadErrorText: msg, errorActionText: '重试' });
       };
       app.sendRequest({
         hideLoading: true,

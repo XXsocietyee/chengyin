@@ -49,7 +49,7 @@ test('p1 N-4:别人的参与记录 / 已不存在的记录 → 「链接已失�
   assert.match(js, /that\.setData\(\{ loadState: 'missing-param', missingTitle: '链接已失效', errorActionText: '返回' \}\)/);
   assert.match(js, /if \(!this\.data\.id \|\| this\.data\.loadState === 'missing-param'\) \{\n        this\.backToList\(\);/);
   const wxml = read('subpackageMember/components/scene-member-participation-detail/index.wxml');
-  assert.match(wxml, /wx:elif="\{\{loadState === 'missing-param'\}\}" kind="missing-param" title="\{\{missingTitle\}\}" cta="\{\{errorActionText\}\}" bind:cta="onErrorAction"/);
+  assert.match(wxml, /wx:elif="\{\{loadState === 'missing-param'\}\}" kind="missing-param" title="\{\{missingTitle === '链接已失效' \? \(L\.linkExpired\|\|'链接已失效'\) : missingTitle\}\}" cta="\{\{errorActionText === '返回' \? \(L\.back\|\|'返回'\) : errorActionText === '重试' \? \(L\.retry\|\|'重试'\) : errorActionText\}\}" bind:cta="onErrorAction"/);
 });
 
 test('p1 N-5 剩余:排行榜游客只说一遍「登录后查看排行榜」;队伍详情游客不写「请重新登录后再打开这支队伍」', () => {
@@ -110,7 +110,7 @@ test('p1 N-14:没有这一场的票被拒 → 按钮变「去买这一场的票�
 
 test('p1 N-16:参与详情与订单详情、票夹同叫「开始游戏」', () => {
   const wxml = read('subpackageMember/components/scene-member-participation-detail/index.wxml');
-  assert.match(wxml, /bindtap="goPlay"[^>]*>开始游戏<\/view>/);
+  assert.match(wxml, /bindtap="goPlay"[^>]*>(?:\{\{L\.startGame\|\|'开始游戏'\}\}|开始游戏)<\/view>/);
   assert.doesNotMatch(wxml, />开始玩</);
 });
 

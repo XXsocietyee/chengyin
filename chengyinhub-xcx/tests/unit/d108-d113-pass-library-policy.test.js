@@ -17,6 +17,7 @@ function libraryPage(merchant, response) {
       if (name.endsWith('/page-motion.js')) return { enter() {} }
       if (name.endsWith('/roleGuard.js')) return { isMerchantView: () => merchant }
       if (name.endsWith('/response-shape.js')) return { isBizOk: (r) => r.code === 200 }
+      if (/(^|\/)i18n(\/member\w+)?$/.test(name)) return require(require('path').join(__dirname, '../..', /\/i18n\//.test(name) ? 'subpackageMember/i18n/' + name.split('/').pop() : 'utils/i18n')) // mp-i18n:字典与运行时用真模块
       throw new Error('Unexpected dependency: ' + name)
     }
   })

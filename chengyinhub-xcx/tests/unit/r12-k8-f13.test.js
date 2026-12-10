@@ -32,6 +32,7 @@ function loadPage() {
       if (request === '../../utils/play-engine.js') return require('../../utils/play-engine.js');
       if (request.endsWith('/utils/session/login-reload.js')) return require('../../utils/session/login-reload.js');
       if (request.endsWith('/utils/ticket-expiry.js')) return require('../../utils/ticket-expiry.js');
+      if (/(^|\/)i18n(\/member\w+)?$/.test(request)) return require(require('path').join(__dirname, '../..', /\/i18n\//.test(request) ? 'subpackageMember/i18n/' + request.split('/').pop() : 'utils/i18n')) // mp-i18n:字典与运行时用真模块
       throw new Error('unexpected require: ' + request);
     },
   };

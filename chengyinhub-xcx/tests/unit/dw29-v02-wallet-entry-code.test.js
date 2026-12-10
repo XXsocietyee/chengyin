@@ -30,6 +30,7 @@ function loadPage() {
       if (r.endsWith('/utils/ticket-game.js')) return require('../../subpackageMember/utils/ticket-game.js')
       if (r.endsWith('/utils/img-fade.js')) return require('../../utils/img-fade.js') // motion-1118 v2:票卡封面加载淡入
       if (r.endsWith('/utils/motion.js')) return require('../../utils/motion.js') // 2026-12-05 peek 卡带:换票轻震 haptic()
+      if (/(^|\/)i18n(\/member\w+)?$/.test(r)) return require(require('path').join(__dirname, '../..', /\/i18n\//.test(r) ? 'subpackageMember/i18n/' + r.split('/').pop() : 'utils/i18n')) // mp-i18n:字典与运行时用真模块
       throw new Error('unexpected require: ' + r)
     },
   }

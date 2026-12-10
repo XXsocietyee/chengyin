@@ -16,6 +16,7 @@ function load() {
       sendRequest: request => { if (!/\/api\/play\/seat-invitations\//.test(request.url)) requests.push(request); } }),
     Page: page => { config = page; }, setTimeout: () => 1,
     wx: { showToast() {}, navigateTo(options) { navigations.push(options.url); } }, console,
+    require: (r) => { if (/(^|\/)i18n(\/member\w+)?$/.test(r)) return require(path.join(__dirname, '../..', /\/i18n\//.test(r) ? 'subpackageMember/i18n/' + r.split('/').pop() : 'utils/i18n')); throw new Error('unexpected require: ' + r) }, // mp-i18n:字典与运行时用真模块
   };
   vm.createContext(context);
   vm.runInContext(fs.readFileSync(path.resolve(__dirname, '../../subpackageMember/signup/index.js'), 'utf8'), context);

@@ -35,6 +35,7 @@ function loadPage(mutate) {
       switchTab() {},
     },
     setTimeout() {},
+    require: (r) => { if (/(^|\/)i18n(\/member\w+)?$/.test(r)) return require(path.join(__dirname, '../..', /\/i18n\//.test(r) ? 'subpackageMember/i18n/' + r.split('/').pop() : 'utils/i18n')); throw new Error('unexpected require: ' + r) }, // mp-i18n:字典与运行时用真模块
   }
   vm.runInNewContext(source, sandbox, { filename: JS_PATH })
   const page = Object.assign({}, definition, {

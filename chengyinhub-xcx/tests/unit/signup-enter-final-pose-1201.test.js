@@ -43,6 +43,7 @@ function loadDeckPage({ storage = {}, reduced = false } = {}) {
       vibrateShort(o) { vibrations.push(o && o.type) },
     },
     console,
+    require: (r) => { if (/(^|\/)i18n(\/member\w+)?$/.test(r)) return require(path.join(__dirname, '../..', /\/i18n\//.test(r) ? 'subpackageMember/i18n/' + r.split('/').pop() : 'utils/i18n')); throw new Error('unexpected require: ' + r) }, // mp-i18n:字典与运行时用真模块
   }
   vm.createContext(context)
   vm.runInContext(fs.readFileSync(FILE, 'utf8'), context, { filename: 'subpackageMember/signup/index.js' })

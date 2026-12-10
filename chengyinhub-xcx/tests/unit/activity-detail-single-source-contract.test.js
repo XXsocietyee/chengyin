@@ -36,6 +36,7 @@ function loadOrderPage() {
       if (request.endsWith('activity-share.js')) return share
       // M-25:订单页进页先问视角(商家改去我的项目);本用例是玩家宿主
       if (request.endsWith('roleGuard.js')) return { isMerchantView: () => false }
+      if (/(^|\/)i18n(\/member\w+)?$/.test(request)) return require(require('path').join(__dirname, '../..', /\/i18n\//.test(request) ? 'subpackageMember/i18n/' + request.split('/').pop() : 'utils/i18n')) // mp-i18n:字典与运行时用真模块
       throw new Error(`unexpected dependency: ${request}`)
     },
   }, { filename })
@@ -60,6 +61,7 @@ function loadActivityDetailPage(wx) {
       if (request.endsWith('identity-policy.js')) return { isMerchantView() { return false } }
       if (request.endsWith('merchant-theme.js')) return { merchantPageShow() {}, merchantPageRestore() {} }
       if (request.endsWith('commerce/referral.js')) return { capture() {}, sharePathPromise() { return Promise.resolve({}) } }
+      if (/(^|\/)i18n(\/member\w+)?$/.test(request)) return require(require('path').join(__dirname, '../..', /\/i18n\//.test(request) ? 'subpackageMember/i18n/' + request.split('/').pop() : 'utils/i18n')) // mp-i18n:字典与运行时用真模块
       throw new Error(`unexpected dependency: ${request}`)
     },
   }, { filename })

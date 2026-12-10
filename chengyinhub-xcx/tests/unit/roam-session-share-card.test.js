@@ -191,7 +191,7 @@ test('分享 sheet 的主保存动作使用语义按钮，并给两个动作提�
   )
   assert.match(
     PAGE_WXML,
-    /<button class="ss-share-action ss-share-action--native" open-type="share">[\s\S]*?<text class="ss-share-action__label">微信分享<\/text>[\s\S]*?<\/button>/
+    /<button class="ss-share-action ss-share-action--native" open-type="share">[\s\S]*?<text class="ss-share-action__label">\{\{L\.wxShare\|\|'微信分享'\}\}<\/text>[\s\S]*?<\/button>/
   )
 })
 

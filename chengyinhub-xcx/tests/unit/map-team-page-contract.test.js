@@ -27,7 +27,7 @@ test('顶部条「附近的队伍 · N 支在招募」+ 底部只剩「范围」
   assert.ok(wrap, '角控件要包在 mt-corners 里')
   assert.match(wrap[0], /wx:if="\{\{!sheet( && viewMode === 'map')?\}\}"/, '开任何半屏时角控件收起(v13:列表模式也收起)')
   assert.match(WXML, /\{\{rangeText\}\}/)
-  assert.match(WXML, /aria-label="\{\{myTeamsN \? '我的队伍/)
+  assert.match(WXML, /aria-label="\{\{myTeamsN \? \(L\.myTeams\|\|'我的队伍'\)/)
   assert.doesNotMatch(WXML, /openTools|openStampCamera|pgrabhit/, '旧抽屉/拍照入口不再留在地图上')
 })
 
