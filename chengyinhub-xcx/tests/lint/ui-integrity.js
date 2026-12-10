@@ -1098,7 +1098,9 @@ function hasVisibleU5Feedback(file, source, candidate, seen = new Set()) {
     if (closeParen > openParen && bodies.some(({ body, params }) => {
       const args = splitTopLevel(masked, openParen + 1, closeParen)
         .map(([start, end]) => candidate.slice(start, end).trim());
-      const literalParams = params.filter((param, index) => param && /^(['"])[^'"]+\1$/.test(args[index] || ''));
+      // 2026-12-10 mp-i18n:t(ns, 'key') / tt('key') 取的是字典里的固定文案,与字面量同等可见
+      const literalParams = params.filter((param, index) => param && (/^(['"])[^'"]+\1$/.test(args[index] || '')
+        || /^(?:tt|i18n\.t)\(\s*['"][^'"]+['"][^()]*\)$/.test(args[index] || '')));
       return literalParams.length && helperRendersVisibleMessage(file, body, literalParams);
     })) return true;
     const nextSeen = new Set(seen);

@@ -33,11 +33,13 @@ Component({
     // 宿主没传文案时(仍是中文默认值)按当前语言换成对应文案;宿主传了就用宿主的
     attached() {
       i18n.attach(this, 'roamWidgets');
-      const d = this.data, patch = {};
-      if (d.label === '滑动确认') patch.label = tt('slide');
-      if (d.releaseLabel === '松手确认') patch.releaseLabel = tt('release');
-      if (d.doneLabel === '已确认') patch.doneLabel = tt('done');
-      if (Object.keys(patch).length) this.setData(patch);
+      const d = this.data;
+      if (i18n.lang() !== 'en') return;
+      this.setData({
+        label: d.label === '滑动确认' ? tt('slide') : d.label,
+        releaseLabel: d.releaseLabel === '松手确认' ? tt('release') : d.releaseLabel,
+        doneLabel: d.doneLabel === '已确认' ? tt('done') : d.doneLabel
+      });
     },
     ready() { this._measure(); },
   },
