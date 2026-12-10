@@ -56,7 +56,7 @@ test('★取景卡里挂原生相机(后置、关闪光),括号 / 标题 / ✕ /
   const pv = wxml.slice(wxml.indexOf('class="pc__pop"'), wxml.indexOf('class="pc__box'))
   assert.match(pv, /<camera wx:elif="\{\{liveCam && !passed\}\}" class="pc__cam" device-position="back" flash="off" binderror="onCamError"/)
   for (const k of ['pc__c', 'pc__tag', 'pc__ttl', 'pc__x', 'pc__ph']) assert.ok(pv.includes(k), '取景卡里少了 ' + k)
-  assert.match(read('pages/playkit/components/playkit-photocheck/index.wxss'), /\.pc__cam \{ position: absolute; left: 0; top: 0; width: 100%; height: 100%; \}/)
+  assert.match(read('pages/playkit/components/playkit-photocheck/index.wxss'), /\.pc__cam \{ position: absolute; left: 0; top: 0; display: block; width: 100%; height: 100%; \}/)   // pop-cam-1210:加 display:block(直接父层 .pc__pv 裁圆角,见 pop-cam-1210-camera-geometry)
   const oc = read('pages/playkit/components/playkit-objectcard/index.wxml')
   assert.match(oc, /<camera wx:if="\{\{phase === 'cam' && camOn && camReady\}\}" class="oc__live" device-position="back" flash="off"/)
   assert.match(oc, /camSoft\}\}" class="oc__live oc__live--off" aria-hidden="true"><cy-icon class="oc__ph" name="camera"/)
