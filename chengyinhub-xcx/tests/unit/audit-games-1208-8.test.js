@@ -35,7 +35,8 @@ test('选项问答内嵌:判定就地标在选项上(台面 self-result,不盖�
 test('以物换物:答对「换到了 目标」+ ✓,答错服务端那句 + ✗(原型 barter api.ok / api.bad)', () => {
   const wxml = read(KIT + 'playkit-barter/index.wxml');
   assert.match(wxml, /class="gres gres--ok" wx:if="\{\{passed\}\}"[\s\S]*?换到了\{\{goalText\}\}/);
-  assert.match(wxml, /class="gres gres--bad" wx:elif="\{\{attempts > 0 && \(v\.wrongLine \|\| lastFeedback\)\}\}"[\s\S]*?\{\{v\.wrongLine \|\| lastFeedback\}\}/);
+  // VERDICT 1210-3:判错那一句(v.wrongLine || lastFeedback)经 gk-result.bad 放进 gres,2.2s 淡、2.7s 收
+  assert.match(wxml, /class="gres gres--bad \{\{gres\.fade \? 'gres--fade' : ''\}\}" wx:elif="\{\{gres && !gres\.ok\}\}"[\s\S]*?\{\{gres\.t\}\}/);
   assert.equal(JSON.parse(read(KIT + 'playkit-barter/index.json')).usingComponents['cy-gk-mark'], '/pages/playkit/components/gk-mark/index');
 });
 
