@@ -126,8 +126,10 @@ def main():
             for t, table, rid, payload in items:
                 if t != cur:
                     f.write("\n-- ===== topic %d %s =====\n" % (t, names.get(t, ""))); cur = t
-                f.write("UPDATE %s SET i18n = JSON_MERGE_PATCH(COALESCE(i18n, JSON_OBJECT()), CAST(%s AS JSON)) WHERE id = %d;\n"
-                        % (table, sql_str(payload), rid))
+                # 块对齐键形如 "key":"p1124-sh03-tangmai",gitleaks 的 generic-api-key 会误报;逐行豁免(只含展示文字与块 id)
+                allow = " -- gitleaks:allow" if '"key":"' in payload else ""
+                f.write("UPDATE %s SET i18n = JSON_MERGE_PATCH(COALESCE(i18n, JSON_OBJECT()), CAST(%s AS JSON)) WHERE id = %d;%s\n"
+                        % (table, sql_str(payload), rid, allow))
             f.write("\nCOMMIT;\n")
         print("wrote", os.path.relpath(path, ROOT), len(items), "rows,", len(topics), "topics")
     print("fields translated:", dict(stats), "missing:", len(missing))
