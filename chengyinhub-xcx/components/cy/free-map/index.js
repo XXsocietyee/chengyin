@@ -399,6 +399,7 @@ Component({
     },
     zoomIn()  { this.setData({ _scale: Math.min(19, this.data._scale + 1) }); },
     zoomOut() { this.setData({ _scale: Math.max(12, this.data._scale - 1) }); },
+    zoomTo(s) { const v = Number(s); if (v > 0) this.setData({ _scale: Math.max(12, Math.min(19, Math.round(v))) }); },
 
     // S5 M1 相机俯冲落地(≈900ms,由 map 原生 includePoints 过渡承担,不手撸定时器)
     // 组件内 wx.createMapContext 必须传 this 作第二参,否则拿不到组件内 <map id="fmap">。
