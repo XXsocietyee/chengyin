@@ -11,6 +11,8 @@ const replayMotionBehavior = require('../../behaviors/replay-motion.js');
 const motion = require('../../../../utils/motion.js');
 const judgeHaptic = require('../../utils/judge-haptic.js');
 const { createD20Renderer, PALETTE_FIELDS, playThud, slowMs } = require('../../utils/d20-renderer.js');
+/* 类数组归一(与 utils/to-list.js 同一份;本组件在单测沙箱里的 require 只放行几个模块) */
+function toList(v) { if (Array.isArray(v)) return v; if (!v || typeof v !== 'object') return []; return Object.keys(v).filter((k) => /^\d+$/.test(k)).map(Number).sort((a, b) => a - b).map((k) => v[k]); }
 // 慢放(MOTION-GAMES):getApp().globalData.motionScale
 const slow = (n) => (typeof slowMs === 'function' ? slowMs(n) : n);
 
@@ -104,12 +106,12 @@ Component({
     title: { type: String, value: '' },
     skill: { type: String, value: '' },
     tier: { type: String, value: '' },
-    mods: { type: Array, value: [] },        // 题面条件修正:[{label,value,held}]
+    mods: { type: null, value: [] },        // 题面条件修正:[{label,value,held}]
     advantage: { type: Boolean, value: false },
     disadvantage: { type: Boolean, value: false },
     receipt: { type: Object, value: null },  // checkReceiptView() 的产物;没掷时 null
     r5: { type: Boolean, value: false },
-    allowedActions: { type: Array, value: [] },
+    allowedActions: { type: null, value: [] },   /* type:null:父页面经点路径 setData 写进来,Array 型会被重置成 [] / 以 {0:…} 进来(#298 / #314);observer 里归一成数组 */
     disabledReason: { type: String, value: '' },
     /* 2026-12-08 kitsB:故事流里那一份(pages/play/index.wxml 的 .chfull__kit 里)给 true —— 台面据此画原型 .gk--inline 卡框;
        页面底部那份整屏检定不给,照旧铺满。两份是同一个组件,自己分不出来,只能由挂的地方说。 */
@@ -137,9 +139,10 @@ Component({
     dieError: false,
   },
   observers: {
+    mods(v) { if (!Array.isArray(v)) this.setData({ mods: toList(v) }); },
     'r5, allowedActions': function (r5, allowedActions) {
-      this.setData({ rollVisible: !r5 || (allowedActions || []).includes('ROLL_CHECK'),
-        settleVisible: !r5 || (allowedActions || []).includes('SUBMIT_CHECK') });
+      this.setData({ rollVisible: !r5 || toList(allowedActions).includes('ROLL_CHECK'),
+        settleVisible: !r5 || toList(allowedActions).includes('SUBMIT_CHECK') });
     },
     // 请求失败(没有新回执、loading 落下):放开按钮让玩家再掷;骰子自己最多转 8 秒就停
     loading: function (loading) {
@@ -301,7 +304,7 @@ Component({
     },
 
     /* ---------- 按住摇骰 ---------- */
-    _canRoll() { return !this.data.unknown && !this.data.loading && !this.data.receipt && !this._rolling && !(this.data.r5 && !this.data.allowedActions.includes('ROLL_CHECK')); },
+    _canRoll() { return !this.data.unknown && !this.data.loading && !this.data.receipt && !this._rolling && !(this.data.r5 && !toList(this.data.allowedActions).includes('ROLL_CHECK')); },
     onHoldStart() {
       if (!this._canRoll()) return;
       this._holdAt = Date.now();
@@ -346,7 +349,7 @@ Component({
     },
     onSettle() {
       if (this.data.unknown || this.data.loading || !this.data.receipt || this.data.receipt.settled || this.data.receipt.pending) return;
-      if (this.data.r5 && !this.data.allowedActions.includes('SUBMIT_CHECK')) return;
+      if (this.data.r5 && !toList(this.data.allowedActions).includes('SUBMIT_CHECK')) return;
       this._settleSent = true;   // 接受结果这一下不震:触感在结算回执落下时(原型 finish → api.ok)
       this.setData({ settling: true });
       this.triggerEvent('action', { action: 'settle' });

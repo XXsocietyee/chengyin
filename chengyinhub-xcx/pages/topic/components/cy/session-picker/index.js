@@ -16,6 +16,7 @@ const { ticketWindowText } = require('../../../../../utils/ticket-window.js');
 const { refundRuleText } = require('../../../utils/refund-tiers.js');
 
 const { chinaParts } = require('../../../../../utils/datetime.js');
+const { toList } = require('../../../../../utils/to-list.js');
 
 const WEEKDAY = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
 
@@ -51,7 +52,7 @@ function isWindow(activity) {
 
 /** P-18/P-30:只给真场次;按开始时间排;没有真场次时才保留档期那一条。 */
 function sessionRows(activities) {
-  const list = (activities || []).filter((a) => a && a.id);
+  const list = toList(activities).filter((a) => a && a.id);
   const real = list.filter((a) => !isWindow(a));
   const rows = real.length ? real : list;
   return rows.slice().sort((a, b) => {
@@ -82,7 +83,7 @@ Component({
   properties: {
     show: { type: Boolean, value: false },
     // 宿主传 info.activityList(该主题已上架、未结束的场次)
-    activities: { type: Array, value: [] },
+    activities: { type: null, value: [] },   /* type:null:父页面经点路径 setData 写进来,Array 型会被重置成 [] / 以 {0:…} 进来(#298 / #314);observer 里归一成数组 */
     preferName: { type: String, value: '' }, // 购买半屏里选的票种名称:票读出来后预选同名的那张
   },
   data: {

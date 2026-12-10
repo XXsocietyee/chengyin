@@ -1,3 +1,5 @@
+/* 类数组归一(与 utils/to-list.js 同一份;本组件在单测沙箱里只给 Component,不能 require) */
+function toList(v) { if (Array.isArray(v)) return v; if (!v || typeof v !== 'object') return []; return Object.keys(v).filter((k) => /^\d+$/.test(k)).map(Number).sort((a, b) => a - b).map((k) => v[k]); }
 /* cy-option-sheet · 底部选项弹层(2026-09-02,收编 wx.showActionSheet)
  *
  * 病:`wx.showActionSheet` 是系统弹层 —— 系统蓝、系统字、系统圆角,完全在设计体系外,
@@ -28,7 +30,7 @@ Component({
     title: { type: String, value: '请选择' },
     /* 选项。字符串数组即可(与 itemList 同形);要禁用某项时传
      * { label, disabled } 对象。 */
-    items: { type: Array, value: [] },
+    items: { type: null, value: [] },   /* type:null:父页面经点路径 setData 写进来,Array 型会被重置成 [] / 以 {0:…} 进来(#298 / #314);observer 里归一成数组 */
     /* true = 动作菜单:点一行立刻发 select,不画圆点、不画 CTA */
     immediate: { type: Boolean, value: false },
     confirmText: { type: String, value: '确定' },
@@ -42,8 +44,8 @@ Component({
     picked: -1,
   },
   observers: {
-    items(list) { this._buildRows(list, this.data.immediate); },
-    immediate(v) { this._buildRows(this.data.items, v); },
+    items(list) { this._buildRows(toList(list), this.data.immediate); },
+    immediate(v) { this._buildRows(toList(this.data.items), v); },
     show(v) {
       if (v) this.setData({ picked: this.data.defaultIndex });
     },

@@ -2,6 +2,7 @@
 // 读 /binding-status(作者或商家岗位),绑定只走 /binding(服务端校验归属、编辑窗口、同城、修订号)。
 // 只有 level=error 才写「挡住发布」;warn 只提示。没有地点合同的主题整块不渲染。
 const todos = require('../../utils/publish/location-todos.js');
+const { toList } = require('../../../../utils/to-list.js');
 const app = getApp();
 
 Component({
@@ -9,14 +10,14 @@ Component({
   properties: {
     topicId: { type: String, value: '' },
     scope: { type: String, value: '' },
-    chapters: { type: Array, value: [] }
+    chapters: { type: null, value: [] }   /* type:null:父页面经点路径 setData 写进来,Array 型会被重置成 [] / 以 {0:…} 进来(#298 / #314);observer 里归一成数组 */
   },
   data: { view: null, summary: '', open: false, pickShow: false, pickItems: [], rowError: {}, busyKey: '', slots: {} },
   observers: {
     topicId(id) { if (id) this.load(); },
     // 每一行对应的节点与它当前的地址(编辑器里的真实表单值),替换后立刻跟着变
     // 没有地点合同(view 为空)或结果没变就不 setData:编辑器每敲一个字都会推一遍 chapters(L04-034)
-    chapters(chapters) { this._syncSlots(chapters); }
+    chapters(chapters) { this._syncSlots(toList(chapters)); }
   },
   lifetimes: { detached() { this._seq = (this._seq || 0) + 1; } },
   // 回到编辑页只在两种情况下重读:刚从「换地址」回来,或者首次读取没成功(L04-062)
@@ -39,7 +40,7 @@ Component({
           if (!res || String(res.code) !== '200') return;
           this._loaded = true;
           const view = todos.view(res.data);
-          this.setData({ view, summary: todos.summaryText(view), slots: todos.slotNodes(view, this.data.chapters) });
+          this.setData({ view, summary: todos.summaryText(view), slots: todos.slotNodes(view, toList(this.data.chapters)) });
         }
       });
     },
@@ -47,7 +48,7 @@ Component({
     closeSheet() { if (!this.data.busyKey) this.setData({ open: false, pickShow: false }); },
     pickNode(e) {
       if (this.data.busyKey) return;
-      const nodes = todos.bindableNodes(this.data.chapters);
+      const nodes = todos.bindableNodes(toList(this.data.chapters));
       const slotKey = e.currentTarget.dataset.slot;
       if (!nodes.length) { this.setData({ ['rowError.' + slotKey]: '先在章节里给节点设置这座城市的地点并保存' }); return; }
       this._pickSlot = slotKey;

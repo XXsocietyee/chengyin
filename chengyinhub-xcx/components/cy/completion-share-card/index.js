@@ -1,3 +1,4 @@
+const { toList } = require('../../../utils/to-list.js');
 // Figma 297:1827 Roam variant 的内容主体(外壳在 cy-post-card)。
 // 纯展示组件:不拼文案、不换算单位 —— 距离/探店/用时都收成已格式化的字符串,
 // 由数据侧决定「5.2 公里」还是「5.2km」,免得同一口径在组件和页面各写一份。
@@ -23,7 +24,7 @@ Component({
     durationText: { type: String, value: '' },
 
     // Kudos:头像 URL 数组(只取前三枚)+ 整句文案(如「你和 11 人点亮了这次漫游」)
-    kudosAvatars: { type: Array, value: [] },
+    kudosAvatars: { type: null, value: [] },   /* type:null:父页面经点路径 setData 写进来,Array 型会被重置成 [] / 以 {0:…} 进来(#298 / #314);observer 里归一成数组 */
     kudosText: { type: String, value: '' },
 
     // CommentPreview:一条评论 + 总条数
@@ -35,6 +36,9 @@ Component({
     // 那一行由 cy-post-card 出,所以 post-card 传 tail=false,自己在动作行之后画这两块;
     // 其它直接使用本组件的地方保持默认 true,不受影响。
     tail: { type: Boolean, value: true },
+  },
+  observers: {
+    kudosAvatars(v) { if (!Array.isArray(v)) this.setData({ kudosAvatars: toList(v) }); },
   },
 
   methods: {

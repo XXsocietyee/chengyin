@@ -24,7 +24,7 @@ Component({
     } },
     title: { type: String, value: '相册' },
     // 可能以 {0:…} 对象进来:张数在 JS 里算好成 count,WXML 不读 .length(读了「n / N」和翻页钮会整块不出)
-    images: { type: Array, value: [], observer(v) { this.setData({ count: toList(v).length }); } },
+    images: { type: null, value: [], observer(v) { this.setData({ count: toList(v).length }); } },   /* type:null:页面经 'album.images' 点路径写进来(#298 / #314 同形);读的地方都过 toList */
     completionEnabled: { type: Boolean, value: false },
     // 第十二轮 k8 N11:刚交完照片(没完成 → 完成)时收起相册,露出下面的「继续故事」;以前要先找到「收起相册」
     done: { type: Boolean, value: false, observer(value, old) {

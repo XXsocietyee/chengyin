@@ -15,6 +15,7 @@ const RM = require('../../utils/reading-motion.js');   // 2026-11-21 阅读面�
 const G = require('../../utils/flip-gates.js');   // xfer-20261207:每种外观一道章节门 + 通关纪念卡(原型 gates.js / paper.js / finale.js)
 const flipData = require('../../utils/chapter-flip-data.js');
 const { motionScale, ms: msScaled } = require('../../utils/motion-scale.js');   // motion-finale-1210 慢放   // motion-gates-1210:章节门的计时、过渡、三棱锥转面也乘它
+const { toList } = require('../../utils/kit-list.js');
 
 const AW = 360, AH = 378;                 // 面图分辨率(与 250×262 的面同比例)
 const NOISE = '░▒▓█▚▞■□';
@@ -62,7 +63,7 @@ Component({
   properties: {
     recapHost: { type: Boolean, value: false },   /* proto/sheetsB:宿主页面用 proto-sheets 画「这一趟」 */
     mode: { type: String, value: 'gate' },          // gate | finale
-    faces: { type: Array, value: [] },              // [{ cover, style:'riso'|'engrave'|'gold', label, photos:[] }],三面
+    faces: { type: null, value: [] },              // [{ cover, style:'riso'|'engrave'|'gold', label, photos:[] }],三面
     endInfo: { type: Object, value: null },         // 上一章完成:{ number:'01', kicker, title, stats:[{v,k}] }
     info: { type: Object, value: {} },              // 这一章 / 通关:{ kicker, title, desc, stats:[{v,k}] }
     reducedMotion: { type: Boolean, value: false },
@@ -132,14 +133,14 @@ Component({
     _loadFaces() {
       // L02-018
       if (this.data.mode !== 'finale' && this._v !== 'pyramid') {
-        const f = (this.data.faces || [])[0];
+        const f = toList(this.data.faces)[0];
         if (!f || !f.cover) return;
         const img = this._off(4, 4).createImage();
         img.onload = () => { if (!this._gone) this._covers[0] = img; };
         img.src = f.cover;
         return;
       }
-      (this.data.faces || []).slice(0, 3).forEach((f, i) => {
+      toList(this.data.faces).slice(0, 3).forEach((f, i) => {
         const style = E.STYLES[f.style] ? f.style : 'riso';
         const render = (img) => {
           if (this._gone) return;
@@ -562,7 +563,7 @@ Component({
     _knitOpen(info) {
       this._stage = 'knit';
       const rm = !!this.data.reducedMotion, K = G.KNIT;
-      const name = String(((this.data.faces || [])[2] || {}).label || '').replace(/^通关\s*·\s*/, '');
+      const name = String((toList(this.data.faces)[2] || {}).label || '').replace(/^通关\s*·\s*/, '');
       const tt = G.knitTitle(name, info.title);
       this._flakes = Array.from({ length: 80 }, () => ({ x: Math.random() * this._W, y: Math.random() * this._H, z: 0.3 + Math.random() * 0.7 }));
       const shown = () => {
@@ -593,7 +594,7 @@ Component({
         // 星尘:三棱锥,三面 = 上一章 / 这一章 / 通关面;第一章直接升起正对,之后从上一章那面转过来一面(原型 gatePyramid)
         // xfer-gates:真 CSS 3D 三棱锥(原型 prism.js),不再是画布上的 2D 投影;转动在 utils/wxs/gate-prism.wxs
         const ci = Math.max(0, (parseInt(info.number, 10) || 1) - 1);
-        const pyr = G.prismLayout(this.data.faces, ci, S); if (rm) pyr.rise = false;
+        const pyr = G.prismLayout(toList(this.data.faces), ci, S); if (rm) pyr.rise = false;
         this.setData({ pyr, prism: G.prismMotion(ci, S, rm, motionScale()) }, () => { if (pyr.rise) this._at(() => this.setData({ pyrIn: true }), 30); });
         this._dust = rm ? null : G.dustField(this._W, this._H, ci === 0 ? 1600 : 2300, now, motionScale());
         return;
@@ -610,7 +611,7 @@ Component({
       if (v === 'brush') {
         // 纸本:毛笔竖写「第N章」,再在旁边按下主题名前四字的白文石印(原型 paper.js gatePaper,它覆盖了 gates.js 的折信)。字和印都在视图层
         const n = parseInt(info.number, 10) || 1, chars = G.brushChars(n), T = G.brushTimes(chars.length);
-        const name = String(((this.data.faces || [])[2] || {}).label || '').replace(/^通关\s*·\s*/, '');
+        const name = String((toList(this.data.faces)[2] || {}).label || '').replace(/^通关\s*·\s*/, '');
         let seal = null;
         try { const sz = Math.round(92 * S), oc = this._off(sz, sz); G.drawSeal(oc.getContext('2d'), (name || chars.join('')).slice(0, 4), sz); seal = oc; } catch (e) { seal = null; }
         this._brush = { text: chars, t0: now, per: T.per, start: T.start, seal, sealAt: T.seal, done: true };
