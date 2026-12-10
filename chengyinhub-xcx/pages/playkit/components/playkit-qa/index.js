@@ -249,9 +249,7 @@ Component({
       if (okAnswer !== this.data.okAnswer) this.setData({ okAnswer });
       // 原型 music:答对 p.stop() —— 题目音频跟着停
       if (this.data.playing) { this.setData({ playing: false }); this.triggerEvent('audio', { playing: false }); }
-      if (this.data.won) return;
-      if (!this._qaSawUnpassed || this.data.reducedMotion) { this.setData({ won: true, wonAnswer: this._wonAnswer() }); return; }
-      this._wonT = setTimeout(() => this.setData({ won: true, wonAnswer: this._wonAnswer() }), 750);
+      // VERDICT 1210-6(lead b12):判对后不再收成一条 —— 题、选项(对的那项绿 + ✓)和结果一句都留着
     },
     'audioPosition, audioDuration': function (position, duration) {
       const lit = waveLit(position, duration, WAVE_BARS.length);
