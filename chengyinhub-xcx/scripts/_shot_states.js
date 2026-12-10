@@ -87,6 +87,9 @@ function stateList(env) {
   const want = parseList(env);
   const all = STATES.concat(PROTO_STATES.filter((n) => STATES.indexOf(n) < 0));
   if (!want.length) return STATES.slice();
+  if (want.every((w) => MOTION_STATES.indexOf(w) >= 0 || all.indexOf(w) >= 0) && want.some((w) => MOTION_STATES.indexOf(w) >= 0)) {
+    return all.concat(MOTION_STATES).filter((x) => want.indexOf(x) >= 0);   // 动效状态(不是原型状态函数)只点名拍,不进 proto / all
+  }
   if (want.length === 1 && want[0] === 'proto') return PROTO_STATES.slice();
   if (want.length === 1 && want[0] === 'all') return all;
   want.forEach((w) => {
@@ -341,6 +344,7 @@ const PROTO_STEPS = {
   lightbox: R.concat(['openHero', ['await', 'heroBox.on', 4000], ['wait', 900]]),           // play-look.js openHeroPic:等图载入后 spring 落定
   endCard: R.concat(['toNextChapter', ['await', 'chapterGate.show', 6000], ['wait', 3000]]),  // 部分:小程序是下一章章门里的「第 N 章完成」,不是正文里的卡
   leaveChapter: R.concat(['toNextChapter', 'awaitLeg', ['wait', 1600]]),                     // 第二章起的路段骑行(_beginChapterLeg → route-fly 路线卡)
+  chEnd: R.concat(['toNextChapter']),   // 章末溶解(utils/chapter-dissolve.js):toNextChapter 在溶解开始那一刻返回,MODE=frames 从字开始散拍起
   introCard: ['startIntro', 'awaitFly', ['await', 'routeFly.show'], ['wait', 10000]],       // = fly-end(路线卡在飞完后居中出现)
   themeOpening: ['startIntro', 'awaitFly', ['wait', 3000]],                                 // = fly-mid
   nextCard: R.concat(['scrollGame', ['wait', 1200]]),                                       // 部分:正文里的玩法入口(chfull__game-cue),没有地图条 / 到了，开始 / 怎么走
@@ -387,6 +391,8 @@ const PROTO_STATE_NAMES = ['showHome', 'showBrief', 'greet', 'leaveConfirm', 'li
   'openWalk', 'statsStrip', 'toast'];
 Object.assign(STATE_STEPS, PROTO_STEPS);
 const PROTO_STATES = PROTO_STATE_NAMES.filter((n) => !MISSING[n]);
+/** 不是原型状态函数的动效状态(PROTO_STEPS 里有步骤,但不在 PROTO_STATE_NAMES):只能点名,STATES=proto / all 不含 */
+const MOTION_STATES = Object.keys(PROTO_STEPS).filter((n) => PROTO_STATE_NAMES.indexOf(n) < 0);
 
 /* ---------- 慢放 / 逐帧(proto/motion-pop-1208)---------- */
 /** MOTION_SCALE → 倍数;空 = 1;不是 0.1–50 的数就报错(不静默按原速拍) */
@@ -449,7 +455,7 @@ function plan(env) {
 }
 
 module.exports = {
-  STATES, THEME_KEYS, KIT_GROUPS, GAME_KEYS, PHASES, STATE_STEPS, NO_VERDICT, PROTO_STATE_NAMES, PROTO_STATES, PROTO_STEPS, MISSING,
+  STATES, THEME_KEYS, KIT_GROUPS, GAME_KEYS, PHASES, STATE_STEPS, NO_VERDICT, PROTO_STATE_NAMES, PROTO_STATES, PROTO_STEPS, MOTION_STATES, MISSING,
   parseList, themeKeys, stateList, gameList, phaseList, shotName, gameShotName, lookShotName, lookSlug,
   parseLook, lookMatrix, lookSelection, sheetShotName, isLoopback, syntheticTopic, kitFor, gameMount, waitRuntime, verdictPatch, plan, mapsTable, main: (env) => main(env),
   motionScale, frameOpts, frameSteps, frameName,
@@ -620,16 +626,22 @@ async function runStep(mp, step) {
       return mp.evaluate((u, c) => { const p = getCurrentPages().slice(-1)[0]; return p.openHeroPic({ target: { dataset: { hero: u, cap: c } }, detail: { y: 400 } }) ? '' : 'openHeroPic refused (lookOn false?)'; }, r.url, r.cap);
     }
     case 'toNextChapter': {   // 预览:advancePreview 逐站记完成,本章做完后换下一章(= 原型 leaveChapter 之前「本章走完」)
+      // 换章前先放章末溶解(utils/chapter-dissolve.js,page._chDissolve):溶解一开始就返回,逐帧从字散开拍起;
+      // 原来等到 chapter.id 变了才返回,那时溶解已经放完、骑行路线卡已经盖上来,逐帧第 0 帧就是路线卡。
       const ch0 = await call(() => String((getCurrentPages().slice(-1)[0].data.chapter || {}).id));
       for (let i = 0; i < 12; i++) {
-        await call(() => { getCurrentPages().slice(-1)[0].advancePreview(); });
-        await sleep(900);
-        const ch = await call(() => String((getCurrentPages().slice(-1)[0].data.chapter || {}).id));
-        if (ch !== ch0) return '';
+        const started = await call(() => { const p = getCurrentPages().slice(-1)[0]; p.advancePreview(); return !!p._chDissolve; });
+        if (started) return '';
+        for (let t = 0; t < 18; t++) {
+          await sleep(50);
+          const st = await call(() => { const p = getCurrentPages().slice(-1)[0]; return { d: !!p._chDissolve, ch: String((p.data.chapter || {}).id) }; });
+          if (st.d || st.ch !== ch0) return '';
+        }
       }
       return 'chapter never changed after 12 advancePreview()';
     }
     case 'awaitLeg':   // 第二章起的路段骑行(play-fly.js _beginChapterLeg → routeFly.card.leg);没有就记原因
+      for (let i = 0; i < 600 && await call(() => !!getCurrentPages().slice(-1)[0]._chDissolve); i++) await sleep(100);   // 章末溶解放完才换章、起骑行
       for (let i = 0; i < 30; i++) {
         if (await call(() => { const f = getCurrentPages().slice(-1)[0].data.routeFly; return !!(f && f.show && f.card && f.card.leg); })) return '';
         await sleep(150);
@@ -731,7 +743,7 @@ async function shootFrames(mp, OUT, env, manifest) {
       await setMotionScale(mp, 1);
       await freshPreview(mp, data);
       const notes = [];
-      const { steps, trigger } = frameSteps(STATE_STEPS[state]);
+      const { steps, trigger } = frameSteps(STATE_STEPS[state] || PROTO_STEPS[state]);
       if (trigger < 0) notes.push('no trigger step: frames start from the fresh preview');
       else await sleep(Number(env.SETTLE_MS || 0));
       let t0 = Date.now();

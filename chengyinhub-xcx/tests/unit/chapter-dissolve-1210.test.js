@@ -190,3 +190,28 @@ test('接线:玩家页挂溶解层与 wxs 钩子,两处进下一章都先溶解;
   assert.match(tokens, /--cy-ease-dissolve-fade: cubic-bezier\(\.4, 0, \.6, 1\);/, '原型字淡出曲线');
   assert.match(tokens, /--cy-ease-dissolve-lift: cubic-bezier\(\.5, 0, \.75, 0\);/, '原型上提曲线');
 });
+
+test('截图脚本:chEnd 可点名逐帧;toNextChapter 在溶解开始那一刻返回,awaitLeg 等溶解放完再等骑行', () => {
+  const h = require('../../scripts/_shot_states.js');
+  assert.deepEqual(h.PROTO_STEPS.chEnd, h.PROTO_STEPS.leaveConfirm.slice(0, 7).concat(['toNextChapter']));
+  assert.deepEqual(h.MOTION_STATES, ['chEnd']);
+  assert.deepEqual(h.stateList('chEnd'), ['chEnd']);
+  assert.deepEqual(h.plan({ MODE: 'frames', STATES: 'chEnd', THEMES: 'yimao', FRAMES: 2 }), ['frames/yimao-chEnd/f000', 'frames/yimao-chEnd/f001']);
+  assert.ok(!h.plan({ STATES: 'all' }).some((x) => /chEnd/.test(x)), '不进 STATES=all / proto');
+  const src = read('scripts/_shot_states.js');
+  assert.match(src, /frameSteps\(STATE_STEPS\[state\] \|\| PROTO_STEPS\[state\]\)/);
+  const step = src.slice(src.indexOf("case 'toNextChapter':"), src.indexOf("case 'awaitLeg':"));
+  assert.match(step, /p\.advancePreview\(\); return !!p\._chDissolve;/);
+  assert.match(step, /if \(st\.d \|\| st\.ch !== ch0\) return '';/);
+  const leg = src.slice(src.indexOf("case 'awaitLeg':"), src.indexOf("case 'scrollGame':"));
+  assert.match(leg, /getCurrentPages\(\)\.slice\(-1\)\[0\]\._chDissolve\); i\+\+\) await sleep\(100\);/);
+});
+
+test('真实游玩走完本章最后一站(rebuild 换章):先溶解,data.chapter 留在本章,溶解完才换章 → openChapterFull(骑行 / 章节门)', () => {
+  const js = read('pages/play/index.js');
+  const rb = js.slice(js.indexOf('  rebuild() {'), js.indexOf('  _chapterFromCard(card) {'));
+  assert.match(rb, /const dissolveTo = chapterChanged && !this\._chapterReadCursor && String\(activeChapter\.id\) !== String\(this\.data\.chapter\.id\) \? activeChapter : null;/);
+  assert.match(rb, /chapter: dissolveTo \? this\.data\.chapter : activeChapter,/);
+  assert.match(rb, /if \(dissolveTo\) chapterDissolve\.run\(this, \(\) => this\.setData\(\{ chapter: dissolveTo \}, \(\) => this\.openChapterFull\(\)\)\); else if \(chapterChanged\) this\.openChapterFull\(\);/);
+  assert.equal((rb.match(/this\.openChapterFull\(\)/g) || []).length, 2, 'rebuild 里没有别的地方绕过溶解直接开下一章');
+});
