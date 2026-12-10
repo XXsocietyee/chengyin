@@ -161,7 +161,7 @@ function plan(env) {
   }
   if (mode === 'games') {
     lookList(env.LOOKS).forEach((l) => H.gameList(env.GAMES).forEach((k) => phaseList(env.PHASES).forEach((ph) => {
-      if (ph === 'wrong' && H.NO_VERDICT.indexOf(k) >= 0) return;   // 没有对错之分的玩法:与小程序侧一样不拍 wrong
+      if (ph === 'wrong' && (H.NO_VERDICT.indexOf(k) >= 0 || H.NO_WRONG.indexOf(k) >= 0)) return;   // 没有对错之分的玩法:与小程序侧一样不拍 wrong
       out.push(gameShotName(l, k, ph));
     })));
     return out;
@@ -406,7 +406,7 @@ async function main(env) {
     }
   } else {
     for (const look of lookList(env.LOOKS)) for (const key of H.gameList(env.GAMES)) for (const ph of phaseList(env.PHASES)) {
-      if (ph === 'wrong' && H.NO_VERDICT.indexOf(key) >= 0) continue;
+      if (ph === 'wrong' && (H.NO_VERDICT.indexOf(key) >= 0 || H.NO_WRONG.indexOf(key) >= 0)) continue;
       jobs.push(Object.assign(() => runGame(browser, base, OUT, look, key, ph, env, blocked).then((r) => (console.log('shot', r.name, r.notes.join('; ')), r)), { label: gameShotName(look, key, ph) }));
     }
   }
