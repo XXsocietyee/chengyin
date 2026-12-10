@@ -12,21 +12,21 @@
          标题只留主题名一处:「编辑主题」那颗小字和下面放大的主题名是两个标题,
          而主题名不在这一层改(命名由前一步的命名页负责),所以撤的是小字那行。 -->
     <view class="node-sheet__top"><view class="node-sheet__top-spacer"></view>
-      <view class="node-sheet__done" bindtap="closeTopicDetail" aria-role="button" aria-label="完成主题详情编辑" hover-class="cy-pressed" hover-stay-time="80">完成</view>
+      <view class="node-sheet__done" bindtap="closeTopicDetail" aria-role="button" aria-label="{{L.ace}}" hover-class="cy-pressed" hover-stay-time="80">{{L.ba}}</view>
 
     </view>
     <view class="node-sheet__titlebar">
-      <text class="node-sheet__name node-sheet__name--static">{{formData.name || '未命名主题'}}</text>
+      <text class="node-sheet__name node-sheet__name--static">{{formData.name || L.hl}}</text>
     </view>
 
-    <view class="node-card" id="fieldSubtitle"><view class="node-card__row"><view class="node-card__ico"><cy-icon name="edit" size="32" /></view><view class="node-card__main"><text class="node-card__title">主题描述<text class="g-req">*</text></text><text wx:if="{{!subtitleEditing && formData.subtitle}}" class="node-card__value">{{formData.subtitle}}</text></view><view class="node-pill" bindtap="toggleSubtitleEditing" aria-role="button" hover-class="cy-pressed" hover-stay-time="80">编辑<cy-icon name="chevron-right" size="24" /></view></view><textarea wx:if="{{subtitleEditing}}" class="pd-card-textarea" placeholder="填写主题描述" value="{{formData.subtitle}}" bindinput="onSubtitleChange" maxlength="20" /><text wx:if="{{subtitleEditing}}" class="pd-card-count">{{formData.subtitle.length || 0}}/20</text></view>
-    <view class="node-card" id="fieldCategory" bindtap="navigateToCategorySelect" aria-role="button" aria-label="选择主题类别" hover-class="cy-pressed" hover-stay-time="80">
+    <view class="node-card" id="fieldSubtitle"><view class="node-card__row"><view class="node-card__ico"><cy-icon name="edit" size="32" /></view><view class="node-card__main"><text class="node-card__title">{{L.acf}}<text class="g-req">*</text></text><text wx:if="{{!subtitleEditing && formData.subtitle}}" class="node-card__value">{{formData.subtitle}}</text></view><view class="node-pill" bindtap="toggleSubtitleEditing" aria-role="button" hover-class="cy-pressed" hover-stay-time="80">{{L.cw}}<cy-icon name="chevron-right" size="24" /></view></view><textarea wx:if="{{subtitleEditing}}" class="pd-card-textarea" placeholder="{{L.acg}}" value="{{formData.subtitle}}" bindinput="onSubtitleChange" maxlength="20" /><text wx:if="{{subtitleEditing}}" class="pd-card-count">{{formData.subtitle.length || 0}}/20</text></view>
+    <view class="node-card" id="fieldCategory" bindtap="navigateToCategorySelect" aria-role="button" aria-label="{{L.ach}}" hover-class="cy-pressed" hover-stay-time="80">
       <view class="node-card__row">
         <view class="node-card__ico"><cy-icon name="filter" size="32" /></view>
         <view class="node-card__main">
-          <text class="node-card__title">主题类别<text class="g-req">*</text></text>
+          <text class="node-card__title">{{L.aci}}<text class="g-req">*</text></text>
         </view>
-        <view class="node-pill"><text>{{selectedCategoryNamesStr || '选择类别'}}</text><cy-icon name="chevron-right" size="24" /></view>
+        <view class="node-pill"><text>{{selectedCategoryNamesStr || L.acj}}</text><cy-icon name="chevron-right" size="24" /></view>
       </view>
       <cy-inline-error kind="field" wx:if="{{errors.categoryIds}}" title="{{errors.categoryIds}}" />
     </view>
@@ -36,12 +36,12 @@
       <view class="node-card__row">
         <view class="node-card__ico"><cy-icon name="image" size="32" /></view>
         <view class="node-card__main">
-          <text class="node-card__title">竖版封面<text class="g-req">*</text></text>
+          <text class="node-card__title">{{L.ack}}<text class="g-req">*</text></text>
         </view>
-        <view wx:if="{{formData.imgUrl}}" class="node-pill" catchtap="removeBanner" aria-role="button" aria-label="删除竖版封面" hover-class="cy-pressed"><text>删除</text></view>
-        <view class="node-pill node-pill--solid" catchtap="uploadBanner" aria-role="button" aria-label="{{formData.imgUrl ? '更换竖版封面' : '上传竖版封面'}}" hover-class="cy-pressed" hover-stay-time="80">
-          <text wx:if="{{formData.imgUrl}}">已上传</text>
-          <block wx:else><cy-icon name="plus" size="24" /><text>上传 3:4</text></block>
+        <view wx:if="{{formData.imgUrl}}" class="node-pill" catchtap="removeBanner" aria-role="button" aria-label="{{L.acl}}" hover-class="cy-pressed"><text>{{L.aa}}</text></view>
+        <view class="node-pill node-pill--solid" catchtap="uploadBanner" aria-role="button" aria-label="{{formData.imgUrl ? L.acm : L.acn}}" hover-class="cy-pressed" hover-stay-time="80">
+          <text wx:if="{{formData.imgUrl}}">{{L.aco}}</text>
+          <block wx:else><cy-icon name="plus" size="24" /><text>{{L.acp}}</text></block>
           <image wx:if="{{formData.imgUrl}}" class="pd-pill-thumb pd-pill-thumb--portrait" src="{{formData.imgUrl}}" mode="aspectFill" />
         </view>
       </view>
@@ -52,17 +52,17 @@
       <view class="node-card__row">
         <view class="node-card__ico"><cy-icon name="image" size="32" /></view>
         <view class="node-card__main">
-          <text class="node-card__title">横版封面</text>
+          <text class="node-card__title">{{L.acq}}</text>
         </view>
-        <view class="node-pill" catchtap="uploadImgArr" wx:if="{{imgArrList.length < imgArrMax}}" aria-role="button" aria-label="{{imgArrList.length ? '继续上传横版封面' : '上传横版封面'}}" hover-class="cy-pressed" hover-stay-time="80">
-          <text wx:if="{{imgArrList.length}}">已上传</text>
-          <block wx:else><cy-icon name="plus" size="24" /><text>上传 16:9</text></block>
+        <view class="node-pill" catchtap="uploadImgArr" wx:if="{{imgArrList.length < imgArrMax}}" aria-role="button" aria-label="{{imgArrList.length ? L.acr : L.acs}}" hover-class="cy-pressed" hover-stay-time="80">
+          <text wx:if="{{imgArrList.length}}">{{L.aco}}</text>
+          <block wx:else><cy-icon name="plus" size="24" /><text>{{L.act}}</text></block>
         </view>
       </view>
       <view class="pd-gallery" wx:if="{{imgArrList.length}}">
         <view wx:for="{{imgArrList}}" wx:key="*this" class="pd-gitem">
           <image src="{{item}}" mode="aspectFill" class="pd-gimg" />
-          <view class="pd-gdel" catchtap="removeImgArr" data-i="{{index}}" aria-role="button" aria-label="删除横版封面 {{index + 1}}" hover-class="cy-pressed" hover-stay-time="80"><view class="pd-gdel__surface"><cy-icon name="close-sm" size="24" /></view></view>
+          <view class="pd-gdel" catchtap="removeImgArr" data-i="{{index}}" aria-role="button" aria-label="{{L.acu}} {{index + 1}}" hover-class="cy-pressed" hover-stay-time="80"><view class="pd-gdel__surface"><cy-icon name="close-sm" size="24" /></view></view>
         </view>
       </view>
     </view>
@@ -70,20 +70,20 @@
     <view class="node-card" id="fieldThemeAudio">
       <view class="node-card__row">
         <view class="node-card__ico"><cy-icon name="play" size="32" /></view>
-        <view class="node-card__main"><text class="node-card__title">主题配乐</text></view>
-        <view wx:if="{{formData.audioUrl}}" class="node-pill" bindtap="clearThemeAudio" aria-role="button" aria-label="移除主题配乐" hover-class="cy-pressed">移除</view>
-        <view class="node-pill" bindtap="uploadThemeAudio" aria-role="button" aria-label="上传主题配乐" hover-class="cy-pressed">{{formData.audioUrl ? '更换' : '上传'}}<cy-icon name="plus" size="24" /></view>
+        <view class="node-card__main"><text class="node-card__title">{{L.acv}}</text></view>
+        <view wx:if="{{formData.audioUrl}}" class="node-pill" bindtap="clearThemeAudio" aria-role="button" aria-label="{{L.acw}}" hover-class="cy-pressed">{{L.dp}}</view>
+        <view class="node-pill" bindtap="uploadThemeAudio" aria-role="button" aria-label="{{L.acx}}" hover-class="cy-pressed">{{formData.audioUrl ? L.acy : L.xb}}<cy-icon name="plus" size="24" /></view>
       </view>
     </view>
 
-    <view class="node-card" id="fieldLook" bindtap="openLookEditor" aria-role="button" aria-label="设置画面风格" hover-class="cy-pressed" hover-stay-time="80">
+    <view class="node-card" id="fieldLook" bindtap="openLookEditor" aria-role="button" aria-label="{{L.acz}}" hover-class="cy-pressed" hover-stay-time="80">
       <view class="node-card__row">
         <view class="node-card__ico"><cy-icon name="image" size="32" /></view>
         <view class="node-card__main">
-          <text class="node-card__title">画面风格</text>
+          <text class="node-card__title">{{L.ud}}</text>
           <text class="node-card__value">{{lookView.summary}}</text>
         </view>
-        <view class="node-pill"><text>选择</text><cy-icon name="chevron-right" size="24" /></view>
+        <view class="node-pill"><text>{{L.sf}}</text><cy-icon name="chevron-right" size="24" /></view>
       </view>
     </view>
 
@@ -91,149 +91,149 @@
       <view class="node-card__row">
         <view class="node-card__ico"><cy-icon name="flag" size="32" /></view>
         <view class="node-card__main">
-          <text class="node-card__title">剧情详情<text class="g-req">*</text></text>
+          <text class="node-card__title">{{L.ada}}<text class="g-req">*</text></text>
         </view>
       </view>
-      <textarea class="pd-card-textarea" placeholder="写下这个主题的故事…" placeholder-class="slopes-story-placeholder" value="{{formData.description}}" bindinput="onIntroductionChange" maxlength="1000" show-confirm-bar="{{false}}" />
+      <textarea class="pd-card-textarea" placeholder="{{L.adb}}" placeholder-class="slopes-story-placeholder" value="{{formData.description}}" bindinput="onIntroductionChange" maxlength="1000" show-confirm-bar="{{false}}" />
       <cy-inline-error kind="field" wx:if="{{errors.description}}" title="{{errors.description}}" />
     </view>
 
     <!-- 伏笔(2026-09-24 用户:「伏笔应该是在主题详情里配置」):面板照旧,只是入口从创作页挪到这里 -->
-    <view class="node-card" bindtap="openThoughts" aria-role="button" aria-label="{{thoughtOptions.length ? '编辑伏笔' : '添加伏笔'}}" hover-class="cy-pressed" hover-stay-time="80">
+    <view class="node-card" bindtap="openThoughts" aria-role="button" aria-label="{{thoughtOptions.length ? L.adc : L.add}}" hover-class="cy-pressed" hover-stay-time="80">
       <view class="node-card__row">
         <view class="node-card__ico"><cy-icon name="flag" size="32" /></view>
         <view class="node-card__main">
-          <text class="node-card__title">伏笔</text>
-          <text class="node-card__value" wx:if="{{thoughtOptions.length}}">{{thoughtOptions.length > 1 ? '请保留一个伏笔' : thoughtOptions[0].name}}</text>
+          <text class="node-card__title">{{L.mf}}</text>
+          <text class="node-card__value" wx:if="{{thoughtOptions.length}}">{{thoughtOptions.length > 1 ? L.ade : thoughtOptions[0].name}}</text>
         </view>
-        <view class="node-pill"><text>{{thoughtOptions.length ? '编辑' : '添加'}}</text><cy-icon name="chevron-right" size="24" /></view>
+        <view class="node-pill"><text>{{thoughtOptions.length ? L.cw : L.cc}}</text><cy-icon name="chevron-right" size="24" /></view>
       </view>
     </view>
 
     <view id="fieldRuntimeState" class="node-card">
-      <cy-inline-error load-failure wx:if="{{supportMatrixLoadError}}" title="{{supportMatrixLoadError}}" sub="仍可保存，支持情况以保存结果为准" action="重试" bind:action="retrySupportMatrix" />
-      <view class="node-card__row"><view class="node-card__main"><text class="node-card__title">{{runtimeHpLabel}}</text><text class="node-card__value">{{runtimeHpEnabled ? '已启用 · 玩家可见 · 0 至 ' + runtimeHpMax : '未启用'}}</text></view><cy-switch checked="{{runtimeHpEnabled}}" accessibility-label="{{runtimeHpLabel}}" data-stat="hp" bindchange="onRuntimeStatToggle" /><view class="node-pill" data-stat="hp" bindtap="editRuntimeStat" aria-role="button" aria-label="编辑{{runtimeHpLabel}}" hover-class="cy-pressed">编辑<cy-icon name="chevron-right" size="24" /></view></view>
+      <cy-inline-error load-failure wx:if="{{supportMatrixLoadError}}" title="{{supportMatrixLoadError}}" sub="{{L.yp}}" action="{{L.u}}" bind:action="retrySupportMatrix" />
+      <view class="node-card__row"><view class="node-card__main"><text class="node-card__title">{{runtimeHpLabel}}</text><text class="node-card__value">{{runtimeHpEnabled ? L.adf + runtimeHpMax : L.adg}}</text></view><cy-switch checked="{{runtimeHpEnabled}}" accessibility-label="{{runtimeHpLabel}}" data-stat="hp" bindchange="onRuntimeStatToggle" /><view class="node-pill" data-stat="hp" bindtap="editRuntimeStat" aria-role="button" aria-label="{{L.cw}}{{runtimeHpLabel}}" hover-class="cy-pressed">{{L.cw}}<cy-icon name="chevron-right" size="24" /></view></view>
       <view wx:if="{{runtimeEditingStat === 'hp'}}">
-      <view class="rt-field"><text>显示名称</text><input value="{{runtimeHpName}}" placeholder="生命值" maxlength="20" data-field="hpName" bindinput="onRuntimeName" /></view>
-      <view class="rt-field" wx:if="{{runtimeHpEnabled}}"><text>上限</text><input type="number" value="{{runtimeHpMax}}" data-stat="hp" bindinput="onRuntimeStatMax" /></view>
-      <view class="rt-field" bindtap="openZeroHpEditor" aria-role="button" aria-label="设置{{runtimeHpLabel}}归零后" hover-class="cy-pressed" hover-stay-time="80"><text>归零后</text><view class="rt-select"><text class="pd-summary-2l">{{runtimeZeroHpSummary}}</text><cy-icon name="chevron-right" size="24" /></view></view>
+      <view class="rt-field"><text>{{L.adh}}</text><input value="{{runtimeHpName}}" placeholder="{{L.adi}}" maxlength="20" data-field="hpName" bindinput="onRuntimeName" /></view>
+      <view class="rt-field" wx:if="{{runtimeHpEnabled}}"><text>{{L.adj}}</text><input type="number" value="{{runtimeHpMax}}" data-stat="hp" bindinput="onRuntimeStatMax" /></view>
+      <view class="rt-field" bindtap="openZeroHpEditor" aria-role="button" aria-label="{{L.adk}}{{runtimeHpLabel}}{{L.adl}}" hover-class="cy-pressed" hover-stay-time="80"><text>{{L.adl}}</text><view class="rt-select"><text class="pd-summary-2l">{{runtimeZeroHpSummary}}</text><cy-icon name="chevron-right" size="24" /></view></view>
       </view>
       <view class="node-card__hr"></view>
-      <view class="node-card__row"><view class="node-card__main"><text class="node-card__title">{{runtimeLuckLabel}}</text><text class="node-card__value">{{runtimeLuckEnabled ? '已启用 · 玩家可见 · 0 至 ' + runtimeLuckMax : '未启用'}}</text></view><cy-switch checked="{{runtimeLuckEnabled}}" accessibility-label="{{runtimeLuckLabel}}" data-stat="luck" bindchange="onRuntimeStatToggle" /><view class="node-pill" data-stat="luck" bindtap="editRuntimeStat" aria-role="button" aria-label="编辑{{runtimeLuckLabel}}" hover-class="cy-pressed">编辑<cy-icon name="chevron-right" size="24" /></view></view>
-      <view class="rt-field" wx:if="{{runtimeEditingStat === 'luck'}}"><text>显示名称</text><input value="{{runtimeLuckName}}" placeholder="幸运值" maxlength="20" data-field="luckName" bindinput="onRuntimeName" /></view>
-      <view class="rt-field" wx:if="{{runtimeEditingStat === 'luck' && runtimeLuckEnabled}}"><text>上限</text><input type="number" value="{{runtimeLuckMax}}" data-stat="luck" bindinput="onRuntimeStatMax" /></view>
+      <view class="node-card__row"><view class="node-card__main"><text class="node-card__title">{{runtimeLuckLabel}}</text><text class="node-card__value">{{runtimeLuckEnabled ? L.adf + runtimeLuckMax : L.adg}}</text></view><cy-switch checked="{{runtimeLuckEnabled}}" accessibility-label="{{runtimeLuckLabel}}" data-stat="luck" bindchange="onRuntimeStatToggle" /><view class="node-pill" data-stat="luck" bindtap="editRuntimeStat" aria-role="button" aria-label="{{L.cw}}{{runtimeLuckLabel}}" hover-class="cy-pressed">{{L.cw}}<cy-icon name="chevron-right" size="24" /></view></view>
+      <view class="rt-field" wx:if="{{runtimeEditingStat === 'luck'}}"><text>{{L.adh}}</text><input value="{{runtimeLuckName}}" placeholder="{{L.adm}}" maxlength="20" data-field="luckName" bindinput="onRuntimeName" /></view>
+      <view class="rt-field" wx:if="{{runtimeEditingStat === 'luck' && runtimeLuckEnabled}}"><text>{{L.adj}}</text><input type="number" value="{{runtimeLuckMax}}" data-stat="luck" bindinput="onRuntimeStatMax" /></view>
       <view class="node-card__hr"></view>
-      <view class="node-card__row"><view class="node-card__main"><text class="node-card__title">{{runtimeActionLabel}}</text><text class="node-card__value">{{runtimeActionEnabled ? '已启用 · 玩家可见 · 0 至 ' + runtimeActionLimit : '未启用'}}</text></view><cy-switch checked="{{runtimeActionEnabled}}" accessibility-label="{{runtimeActionLabel}}" bindchange="onRuntimeActionToggle" /><view class="node-pill" data-stat="action" bindtap="editRuntimeStat" aria-role="button" aria-label="编辑{{runtimeActionLabel}}" hover-class="cy-pressed">编辑<cy-icon name="chevron-right" size="24" /></view></view>
-      <view class="rt-field" wx:if="{{runtimeEditingStat === 'action'}}"><text>显示名称</text><input value="{{runtimeActionName}}" placeholder="行动次数" maxlength="20" data-field="actionName" bindinput="onRuntimeName" /></view>
-      <view class="rt-field" wx:if="{{runtimeEditingStat === 'action' && runtimeActionEnabled}}"><text>上限</text><input type="number" value="{{runtimeActionLimit}}" bindinput="onRuntimeActionLimit" /></view>
+      <view class="node-card__row"><view class="node-card__main"><text class="node-card__title">{{runtimeActionLabel}}</text><text class="node-card__value">{{runtimeActionEnabled ? L.adf + runtimeActionLimit : L.adg}}</text></view><cy-switch checked="{{runtimeActionEnabled}}" accessibility-label="{{runtimeActionLabel}}" bindchange="onRuntimeActionToggle" /><view class="node-pill" data-stat="action" bindtap="editRuntimeStat" aria-role="button" aria-label="{{L.cw}}{{runtimeActionLabel}}" hover-class="cy-pressed">{{L.cw}}<cy-icon name="chevron-right" size="24" /></view></view>
+      <view class="rt-field" wx:if="{{runtimeEditingStat === 'action'}}"><text>{{L.adh}}</text><input value="{{runtimeActionName}}" placeholder="{{L.adn}}" maxlength="20" data-field="actionName" bindinput="onRuntimeName" /></view>
+      <view class="rt-field" wx:if="{{runtimeEditingStat === 'action' && runtimeActionEnabled}}"><text>{{L.adj}}</text><input type="number" value="{{runtimeActionLimit}}" bindinput="onRuntimeActionLimit" /></view>
       <view class="node-card__hr"></view>
       <view class="node-card__row" wx:for="{{runtimeValues}}" wx:key="key" wx:for-index="vi">
-        <view class="node-card__main"><text class="node-card__title">{{item.label}}</text><text class="node-card__value">已启用 · {{item.visible ? '玩家可见' : '玩家隐藏'}} · {{item.min}} 至 {{item.max}}{{item.invalidInitial ? ' · 开局值越界' : ''}}</text></view>
-        <cy-switch checked="{{true}}" data-key="{{item.key}}" bindchange="onValueEnabled" accessibility-label="启用{{item.label}}" />
-        <view class="node-pill" data-index="{{vi}}" bindtap="openValueEditor" aria-role="button" aria-label="编辑{{item.label}}" hover-class="cy-pressed">编辑<cy-icon name="chevron-right" size="24" /></view>
+        <view class="node-card__main"><text class="node-card__title">{{item.label}}</text><text class="node-card__value">{{L.ado}} {{item.visible ? L.uz : L.adp}} · {{item.min}} {{L.vu}} {{item.max}}{{item.invalidInitial ? L.adq : ''}}</text></view>
+        <cy-switch checked="{{true}}" data-key="{{item.key}}" bindchange="onValueEnabled" accessibility-label="{{L.vs}}{{item.label}}" />
+        <view class="node-pill" data-index="{{vi}}" bindtap="openValueEditor" aria-role="button" aria-label="{{L.cw}}{{item.label}}" hover-class="cy-pressed">{{L.cw}}<cy-icon name="chevron-right" size="24" /></view>
       </view>
-      <view class="node-card__row"><view class="node-card__main"><text class="node-card__title">自定义整数值</text></view><view class="node-pill" bindtap="openValueEditor" aria-role="button" aria-label="添加自定义整数值" hover-class="cy-pressed">添加<cy-icon name="plus" size="24" /></view></view>
+      <view class="node-card__row"><view class="node-card__main"><text class="node-card__title">{{L.adr}}</text></view><view class="node-pill" bindtap="openValueEditor" aria-role="button" aria-label="{{L.ads}}" hover-class="cy-pressed">{{L.cc}}<cy-icon name="plus" size="24" /></view></view>
       <!-- 无实际效果时是否消耗（R3）：值域的共同规则，放在值域卡末尾，缺省关闭 -->
       <view class="node-card__hr"></view>
       <view class="node-card__row">
-        <view class="node-card__main"><text class="node-card__title">没有实际效果时也消耗</text><text class="node-card__value pd-summary-2l">{{runtimeConsumeOnNoEffectDisabledReason || (runtimeConsumeOnNoEffect ? '数值已满时使用恢复，仍扣费用并计一次' : '数值已满时使用恢复，不扣费用、不计次数')}}</text></view>
-        <cy-switch checked="{{runtimeConsumeOnNoEffect}}" disabled="{{!!runtimeConsumeOnNoEffectDisabledReason}}" bindchange="onThemeConsumeOnNoEffect" accessibility-label="没有实际效果时也消耗" />
+        <view class="node-card__main"><text class="node-card__title">{{L.adt}}</text><text class="node-card__value pd-summary-2l">{{runtimeConsumeOnNoEffectDisabledReason || (runtimeConsumeOnNoEffect ? L.adu : L.adv)}}</text></view>
+        <cy-switch checked="{{runtimeConsumeOnNoEffect}}" disabled="{{!!runtimeConsumeOnNoEffectDisabledReason}}" bindchange="onThemeConsumeOnNoEffect" accessibility-label="{{L.adt}}" />
       </view>
       <cy-inline-error kind="error" wx:if="{{runtimeValueError}}" title="{{runtimeValueError}}" />
     </view>
     <!-- 玩法规则（R3 修正）：只留主题级的进行方式、结果卡与再玩一次。恢复/救助、公共设施、运行结局不在主题设置里配置——
          恢复写在独立玩法模板的原有效果里，设施即带核验/费用/次数/效果的玩法模板，结局归最终章。 -->
     <view class="node-card" id="fieldGameRules">
-      <view class="node-card__row" data-kind="mode" bindtap="openStructure" aria-role="button" aria-label="设置进行方式" hover-class="cy-pressed" hover-stay-time="80">
+      <view class="node-card__row" data-kind="mode" bindtap="openStructure" aria-role="button" aria-label="{{L.adw}}" hover-class="cy-pressed" hover-stay-time="80">
         <view class="node-card__ico"><cy-icon name="tab-club" size="32" /></view>
-        <view class="node-card__main"><text class="node-card__title">进行方式</text><text class="node-card__value">{{structureSummary.modeLabel}}</text></view>
-        <view class="node-pill">选择<cy-icon name="chevron-right" size="24" /></view>
+        <view class="node-card__main"><text class="node-card__title">{{L.ym}}</text><text class="node-card__value">{{structureSummary.modeLabel}}</text></view>
+        <view class="node-pill">{{L.sf}}<cy-icon name="chevron-right" size="24" /></view>
       </view>
       <block wx:if="{{themeWorldShared}}">
         <view class="node-card__hr"></view>
         <view class="node-card__row">
           <view class="node-card__ico"><cy-icon name="switch-chapter" size="32" /></view>
-          <view class="node-card__main"><text class="node-card__title">队伍之间可以交换物资</text></view>
-          <cy-switch checked="{{themeAllowTrade}}" bindchange="onThemeAllowTrade" accessibility-label="队伍之间可以交换物资" />
+          <view class="node-card__main"><text class="node-card__title">{{L.adx}}</text></view>
+          <cy-switch checked="{{themeAllowTrade}}" bindchange="onThemeAllowTrade" accessibility-label="{{L.adx}}" />
         </view>
         <view class="node-card__hr"></view>
         <cy-dropdown topic-editor range="{{themeVotePolicies}}" range-key="label" value="{{themeVotePolicyIndex}}" bind:change="onThemeVotePolicy">
           <view class="node-card__row">
             <view class="node-card__ico"><cy-icon name="filter-lines" size="32" /></view>
-            <view class="node-card__main"><text class="node-card__title">表决方式</text><text class="node-card__value">{{themeVotePolicies[themeVotePolicyIndex].label}}</text></view>
-            <view class="node-pill">选择<cy-icon name="chevron-right" size="24" /></view>
+            <view class="node-card__main"><text class="node-card__title">{{L.ady}}</text><text class="node-card__value">{{themeVotePolicies[themeVotePolicyIndex].label}}</text></view>
+            <view class="node-pill">{{L.sf}}<cy-icon name="chevron-right" size="24" /></view>
           </view>
         </cy-dropdown>
       </block>
       <view class="node-card__hr"></view>
-      <view class="node-card__row" data-section="card" bindtap="openSurvivalEditor" aria-role="button" aria-label="设置结果卡" hover-class="cy-pressed" hover-stay-time="80">
+      <view class="node-card__row" data-section="card" bindtap="openSurvivalEditor" aria-role="button" aria-label="{{L.adz}}" hover-class="cy-pressed" hover-stay-time="80">
         <view class="node-card__ico"><cy-icon name="star" size="32" /></view>
-        <view class="node-card__main"><text class="node-card__title">结果卡</text><text class="node-card__value">{{survivalSummary.cardText}}</text></view>
-        <view class="node-pill">配置<cy-icon name="chevron-right" size="24" /></view>
+        <view class="node-card__main"><text class="node-card__title">{{L.abt}}</text><text class="node-card__value">{{survivalSummary.cardText}}</text></view>
+        <view class="node-pill">{{L.sj}}<cy-icon name="chevron-right" size="24" /></view>
       </view>
       <view class="node-card__hr"></view>
       <view class="node-card__row">
         <view class="node-card__ico"><cy-icon name="play" size="32" /></view>
-        <view class="node-card__main"><text class="node-card__title">允许再玩一次</text></view>
-        <cy-switch checked="{{themeReplayEnabled}}" bindchange="toggleThemeReplay" accessibility-label="允许再玩一次" />
+        <view class="node-card__main"><text class="node-card__title">{{L.aea}}</text></view>
+        <cy-switch checked="{{themeReplayEnabled}}" bindchange="toggleThemeReplay" accessibility-label="{{L.aea}}" />
       </view>
       <cy-inline-error class="node-binding__error pd-rules__error" wx:if="{{themeReplayError}}" kind="error" title="{{themeReplayError}}" />
       <!-- 第九轮 m2 第 2 项:作者可以整体关掉同场队伍互相看到路线(默认开) -->
       <view class="node-card__hr"></view>
       <view class="node-card__row">
         <view class="node-card__ico"><cy-icon name="route" size="32" /></view>
-        <view class="node-card__main"><text class="node-card__title">同场路线</text></view>
-        <cy-switch checked="{{themeTeamTrail}}" bindchange="toggleThemeTeamTrail" accessibility-label="同场路线" />
+        <view class="node-card__main"><text class="node-card__title">{{L.aeb}}</text></view>
+        <cy-switch checked="{{themeTeamTrail}}" bindchange="toggleThemeTeamTrail" accessibility-label="{{L.aeb}}" />
       </view>
       <!-- 文档二 L1(10-27 业主):d20、RPG 规则、角色属性合成一个入口。开关关着时下面那一行不出现。 -->
       <view class="node-card__hr"></view>
       <view class="node-card__row">
         <view class="node-card__ico"><cy-icon name="star-filled" size="32" /></view>
-        <view class="node-card__main"><text class="node-card__title">d20 检定</text></view>
-        <cy-switch checked="{{d20Enabled}}" disabled="{{editScope === 'WHITELIST'}}" bindchange="onD20Toggle" accessibility-label="d20 检定" />
+        <view class="node-card__main"><text class="node-card__title">{{L.aec}}</text></view>
+        <cy-switch checked="{{d20Enabled}}" disabled="{{editScope === 'WHITELIST'}}" bindchange="onD20Toggle" accessibility-label="{{L.aec}}" />
       </view>
       <block wx:if="{{d20Enabled}}">
         <view class="node-card__hr"></view>
-        <view class="node-card__row" bindtap="openD20Sheet" aria-role="button" aria-label="d20 与角色设定 {{d20Summary}}" hover-class="cy-pressed" hover-stay-time="80">
+        <view class="node-card__row" bindtap="openD20Sheet" aria-role="button" aria-label="{{L.cp}} {{d20Summary}}" hover-class="cy-pressed" hover-stay-time="80">
           <view class="node-card__ico"><cy-icon name="tab-club" size="32" /></view>
-          <view class="node-card__main"><text class="node-card__title">d20 与角色设定</text></view>
+          <view class="node-card__main"><text class="node-card__title">{{L.cp}}</text></view>
           <view class="node-pill"><text>{{d20Summary}}</text><cy-icon name="chevron-right" size="24" /></view>
         </view>
       </block>
       <!-- 旧版配置只读提示（R3）：主题设置不再编辑恢复/设施/运行结局；已有的旧配置照常运行 -->
       <block wx:if="{{legacyRuntimeSummary.hasLegacy}}">
         <view class="node-card__hr"></view>
-        <view class="node-card__row" aria-label="该主题含旧版配置，仍按原样运行">
+        <view class="node-card__row" aria-label="{{L.aed}}">
           <view class="node-card__ico"><cy-icon name="info" size="32" /></view>
-          <view class="node-card__main"><text class="node-card__title">旧版配置仍按原样运行</text><text class="node-card__value pd-summary-2l">{{legacyRuntimeSummary.text}}</text></view>
+          <view class="node-card__main"><text class="node-card__title">{{L.aee}}</text><text class="node-card__value pd-summary-2l">{{legacyRuntimeSummary.text}}</text></view>
         </view>
       </block>
     </view>
     <!-- 文档二 L1:可玩时段(俱乐部带队的主题整行不出现)、开局前准备,各一行,右边是当前值 -->
-    <view class="node-card" wx:if="{{clubIndex < 0}}" bindtap="openPlayWindow" aria-role="button" aria-label="可玩时段 {{playWindowLabel}}" hover-class="cy-pressed" hover-stay-time="80"><view class="node-card__row"><view class="node-card__ico"><cy-icon name="clock" size="32" /></view><view class="node-card__main"><text class="node-card__title">可玩时段</text></view><view class="node-pill"><text>{{playWindowLabel}}</text><cy-icon name="chevron-right" size="24" /></view></view></view>
-    <view class="node-card" bindtap="openPrepSheet" aria-role="button" aria-label="开局前准备 {{prepItems.length ? prepItems.length + ' 项' : '未设置'}}" hover-class="cy-pressed" hover-stay-time="80"><view class="node-card__row"><view class="node-card__ico"><cy-icon name="check" size="32" /></view><view class="node-card__main"><text class="node-card__title">开局前准备</text></view><view class="node-pill"><text>{{prepItems.length ? prepItems.length + ' 项' : '未设置'}}</text><cy-icon name="chevron-right" size="24" /></view></view></view>
-    <view class="node-card" id="fieldCompleteReward" bindtap="openThemeRewards" aria-role="button" hover-class="cy-pressed" hover-stay-time="80"><view class="node-card__row"><view class="node-card__ico"><cy-icon name="gift" size="32" /></view><view class="node-card__main"><text class="node-card__title">主题通关奖励</text></view><view class="node-pill">配置<cy-icon name="chevron-right" size="24" /></view></view></view>
+    <view class="node-card" wx:if="{{clubIndex < 0}}" bindtap="openPlayWindow" aria-role="button" aria-label="{{L.uw}} {{playWindowLabel}}" hover-class="cy-pressed" hover-stay-time="80"><view class="node-card__row"><view class="node-card__ico"><cy-icon name="clock" size="32" /></view><view class="node-card__main"><text class="node-card__title">{{L.uw}}</text></view><view class="node-pill"><text>{{playWindowLabel}}</text><cy-icon name="chevron-right" size="24" /></view></view></view>
+    <view class="node-card" bindtap="openPrepSheet" aria-role="button" aria-label="{{L.ef}} {{prepItems.length ? prepItems.length + L.aef : L.zq}}" hover-class="cy-pressed" hover-stay-time="80"><view class="node-card__row"><view class="node-card__ico"><cy-icon name="check" size="32" /></view><view class="node-card__main"><text class="node-card__title">{{L.ef}}</text></view><view class="node-pill"><text>{{prepItems.length ? prepItems.length + L.aef : L.zq}}</text><cy-icon name="chevron-right" size="24" /></view></view></view>
+    <view class="node-card" id="fieldCompleteReward" bindtap="openThemeRewards" aria-role="button" hover-class="cy-pressed" hover-stay-time="80"><view class="node-card__row"><view class="node-card__ico"><cy-icon name="gift" size="32" /></view><view class="node-card__main"><text class="node-card__title">{{L.aeg}}</text></view><view class="node-pill">{{L.sj}}<cy-icon name="chevron-right" size="24" /></view></view></view>
     <!-- 主题级 N/M：自由探索继续认商家权益核销，不能被节点数量覆盖。 -->
     <view class="node-card" id="fieldCompletionRule" wx:if="{{formData.productType === 1}}">
       <view class="node-card__row">
         <view class="node-card__ico"><cy-icon name="flag" size="32" /></view>
         <view class="node-card__main">
-          <text class="node-card__title">通关条件</text>
+          <text class="node-card__title">{{L.aeh}}</text>
         </view>
-        <cy-switch wx:if="{{formData.productType === 1}}" checked="{{completionRuleMode === 'AT_LEAST'}}" accessibility-label="通关条件" bindchange="onCompletionRuleToggle" />
+        <cy-switch wx:if="{{formData.productType === 1}}" checked="{{completionRuleMode === 'AT_LEAST'}}" accessibility-label="{{L.aeh}}" bindchange="onCompletionRuleToggle" />
       </view>
       <block wx:if="{{formData.productType === 1 && completionRuleMode === 'AT_LEAST'}}">
         <view class="node-card__hr"></view>
         <view class="pd-completion-rule">
-          <text>完成</text>
+          <text>{{L.ba}}</text>
           <input class="pd-completion-rule__input {{completionRuleError || errors.completionRule ? 'is-error' : ''}}" type="number" value="{{completionRequiredCount}}" bindinput="onCompletionRequiredCountInput" />
-          <text>/ {{totalStats.totalNodes || 0}} 个节点即通关</text>
+          <text>/ {{totalStats.totalNodes || 0}} {{L.aei}}</text>
         </view>
         <cy-inline-error kind="error" class="pd-completion-rule__error" wx:if="{{completionRuleError || errors.completionRule}}" title="{{completionRuleError || errors.completionRule}}" />
       </block>
     </view>
 
-    <view class="node-card" id="fieldBingo" bindtap="openThemeBingo" aria-role="button" hover-class="cy-pressed" hover-stay-time="80"><view class="node-card__row"><view class="node-card__ico"><view class="rt-grid-glyph"><view wx:for="{{[1,2,3,4,5,6,7,8,9]}}" wx:key="*this"></view></view></view><view class="node-card__main"><text class="node-card__title">宾果九宫格</text></view><view class="node-pill">配置<cy-icon name="chevron-right" size="24" /></view></view></view>
+    <view class="node-card" id="fieldBingo" bindtap="openThemeBingo" aria-role="button" hover-class="cy-pressed" hover-stay-time="80"><view class="node-card__row"><view class="node-card__ico"><view class="rt-grid-glyph"><view wx:for="{{[1,2,3,4,5,6,7,8,9]}}" wx:key="*this"></view></view></view><view class="node-card__main"><text class="node-card__title">{{L.aej}}</text></view><view class="node-pill">{{L.sj}}<cy-icon name="chevron-right" size="24" /></view></view></view>
     <!-- 举办方式。设计源码里这张卡是「需要商家参与 / 发布到创意广场」两个开关,
          但商家承接在本仓是【章节级】字段、且发布后才配得准(招商要等商家看得到主题),
          主题层没有这个开关 —— 不凭空造一个点了不生效的假开关,只留真有的那两项。 -->
@@ -241,9 +241,9 @@
       <view class="node-card__row">
         <view class="node-card__ico"><cy-icon name="tab-feed" size="32" /></view>
         <view class="node-card__main">
-          <text class="node-card__title">发布到创意广场</text>
+          <text class="node-card__title">{{L.aek}}</text>
         </view>
-        <cy-switch checked="{{publishToCreative}}" accessibility-label="发布到创意广场" bindchange="onPublishToCreativeChange" />
+        <cy-switch checked="{{publishToCreative}}" accessibility-label="{{L.aek}}" bindchange="onPublishToCreativeChange" />
       </view>
       <block wx:if="{{myClubs.length > 0}}">
         <view class="node-card__hr"></view>
@@ -251,10 +251,10 @@
           <view class="node-card__row">
             <view class="node-card__ico"><cy-icon name="tab-club" size="32" /></view>
             <view class="node-card__main">
-              <text class="node-card__title">归属俱乐部</text>
-              <text class="node-card__value">{{clubIndex >= 0 ? myClubs[clubIndex].name : '未选择'}}</text>
+              <text class="node-card__title">{{L.ael}}</text>
+              <text class="node-card__value">{{clubIndex >= 0 ? myClubs[clubIndex].name : L.aem}}</text>
             </view>
-            <view class="node-pill"><text>选择</text><cy-icon name="chevron-right" size="24" /></view>
+            <view class="node-pill"><text>{{L.sf}}</text><cy-icon name="chevron-right" size="24" /></view>
           </view>
         </cy-dropdown>
       </block>
@@ -265,12 +265,12 @@
     <topic-state-keys wx:if="{{editingTopicId}}" topic-id="{{editingTopicId}}" scope="{{operationScope}}"
                       read-only="{{editScope === 'WHITELIST'}}" items="{{keysItems}}"
                       bind:itemchange="onKeysItemChange" bind:sheetchange="onKeysSheet" />
-    <view class="node-card" wx:else><text class="node-card__title">线索与物品</text><text style="font-size:24rpx;color:#6b7280">保存为主题后，才能在这里添加线索与物品。</text></view>
+    <view class="node-card" wx:else><text class="node-card__title">{{L.aen}}</text><text style="font-size:24rpx;color:#6b7280">{{L.aeo}}</text></view>
 
     <!-- 「清空本地草稿」原先挂在创作页那条常驻提示条上,提示条 2026-08-11 下线后
          入口挪到这里 —— 它是"把这份草稿丢掉重来"的破坏性动作,本来也不该常驻在
          首屏第一眼的位置。 -->
-    <view class="node-card node-card--danger" bindtap="clearLocalDraft" aria-role="button" aria-label="清空本地草稿" hover-class="cy-pressed" hover-stay-time="80">清空本地草稿</view>
+    <view class="node-card node-card--danger" bindtap="clearLocalDraft" aria-role="button" aria-label="{{L.aep}}" hover-class="cy-pressed" hover-stay-time="80">{{L.aep}}</view>
   </view>
 </cy-sheet>
 

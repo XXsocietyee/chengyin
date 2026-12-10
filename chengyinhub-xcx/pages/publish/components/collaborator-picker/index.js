@@ -6,6 +6,8 @@
 //
 // 选择器语义:点"邀请"即选中即回传即关闭，不需要"确定"按钮，也不需要 dirty——
 // 这不是表单，点遮罩关掉不丢任何用户输入。
+const { attach } = require('../../../../utils/i18n.js');
+const I18N_NS = require('../../i18n/publish.js');
 const app = getApp();
 const { isRecordList } = require('../../../../utils/response-shape.js');
 
@@ -40,7 +42,10 @@ Component({
     },
   },
   lifetimes: {
-    detached() { clearTimeout(this._searchTimer); },
+    attached() {
+      this._i18nOff = attach(this, I18N_NS);
+    },
+    detached() { if (this._i18nOff) this._i18nOff(); clearTimeout(this._searchTimer); },
   },
   methods: {
     // 停手 300ms 再搜(L04-019):逐键发 /api/user/list 既压服务端又让列表闪。

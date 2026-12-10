@@ -1,3 +1,5 @@
+const { t, attach } = require('../../../utils/i18n.js')
+const I18N_NS = require('../i18n/publish.js')
 const templateAdoption = require('../utils/publish/template-adoption.js');
 const checkContext = require('../utils/publish/check-context.js');
 const { readReducedMotion } = require('../../../utils/motion-preference.js');
@@ -148,15 +150,15 @@ const { safeDecode } = require('../../../utils/safe-decode.js');
 const STORY_SENTINEL = '​';
 // 顶部「添加」栏(编辑器原型 v2):段落 / 图片 / 音频 / 玩法 / 分支 / 分割线。分割线用自绘 divider 图标(D-87,与其余添加栏图标同描边同尺寸)。
 const STORY_ADD_ITEMS = [
-  { kind: 'text', label: '段落', icon: 'list' }, { kind: 'gallery', label: '图片', icon: 'image' }, { kind: 'audio', label: '音频', icon: 'play' },
-  { kind: 'node', label: '玩法', icon: 'tab-explore' }, { kind: 'branch', label: '分支', icon: 'turn-right' }, { kind: 'divider', label: '分割线', icon: 'divider' },
+  { kind: 'text', label: t(I18N_NS, 'bej'), icon: 'list' }, { kind: 'gallery', label: t(I18N_NS, 'nr'), icon: 'image' }, { kind: 'audio', label: t(I18N_NS, 'atu'), icon: 'play' },
+  { kind: 'node', label: t(I18N_NS, 'jf'), icon: 'tab-explore' }, { kind: 'branch', label: t(I18N_NS, 'nu'), icon: 'turn-right' }, { kind: 'divider', label: t(I18N_NS, 'bek'), icon: 'divider' },
 ];
 const STORY_GALLERY_LAYOUTS = [1, 2, 3, 4].map((n) => ({ n, label: ['单图', '双图', '三图', '四图'][n - 1], cells: Array.from({ length: n }, (_, i) => i) }));
 const storyThemeLook = require('../utils/publish/theme-look.js');
 // 玩家端弹窗预览的六个阶段(编辑器原型 v2 · preview.js)
 const STORY_PV_STAGES = [['theme', '主题开始'], ['chStart', '章节开始'], ['chEnd', '章节结束'], ['gStart', '玩法开始'], ['gEnd', '玩法结束'], ['branch', '分支选择']];
 const STORY_PV_SW = { STARDUST: 'look-sw--stardust', PAPER: 'look-sw--paper', SURVIVAL: 'look-sw--survival', CYBER: 'look-sw--cyber' };
-const STORY_BRANCH_TO_BASE = [{ value: 'continue', label: '继续本章' }, { value: 'end', label: '结束本章' }];
+const STORY_BRANCH_TO_BASE = [{ value: 'continue', label: t(I18N_NS, 'bel') }, { value: 'end', label: t(I18N_NS, 'bem') }];
 const publishStats = require('../utils/publish/publish-stats.js');
 const publishDate = require('../utils/publish/publish-datetime.js');
 const { pickLocation } = require('../../../utils/location/location-manager.js');
@@ -513,8 +515,8 @@ Page({
     // 结局编辑器(2026-09-22 接线)。list 是 story-ending.parse 出来的界面形状,
     // 保存时由同一个 serialize 转回服务端形状 —— 校验口径与 JourneyStoryValidator 一致,不另写一套。
     // 结局章(2026-09-24):章节设置里的「设为结局」—— 什么时候播 + 选哪个伏笔 / 选项 / 站点
-    chapterEndingKinds: [{ key: 'fallback', label: '默认（其它结局都不满足时）' }, { key: 'thought', label: '某个伏笔应验了' },
-      { key: 'tag', label: '选过某个选项' }, { key: 'node', label: '到过某个节点' }],
+    chapterEndingKinds: [{ key: 'fallback', label: t(I18N_NS, 'ben') }, { key: 'thought', label: t(I18N_NS, 'beo') },
+      { key: 'tag', label: t(I18N_NS, 'bep') }, { key: 'node', label: t(I18N_NS, 'beq') }],
     chapterEndingKindIndex: 0, chapterEndingPickIndex: -1,
     endingTagOptions: [],
     // 只列已经有服务端编号的站点:新建的站点只有 _localId,选了条件永远不成立且不报错。
@@ -697,7 +699,7 @@ Page({
       show: false,
       field: '',
       mode: 'date',
-      title: '选择时间'
+      title: t(I18N_NS, 'up')
     },
     ticketDateIndex: [0],
     ticketTimeIndex: [9, 0],
@@ -712,10 +714,10 @@ Page({
       return;
     }
     modal.show({
-      title: '草稿还没有保存',
-      content: '本机存储空间可能不足，直接返回会丢失本次修改。',
-      confirmText: '仍要返回',
-      cancelText: '继续编辑',
+      title: t(I18N_NS, 'ber'),
+      content: t(I18N_NS, 'bes'),
+      confirmText: t(I18N_NS, 'bet'),
+      cancelText: t(I18N_NS, 'bdu'),
       success: (res) => {
         if (res.confirm) this._exitEditor();
       }
@@ -745,7 +747,7 @@ Page({
     this.setData({ submitting: false, draftSaving: false, editIsDraft: false, submitError: reason, submitErrorNeedsEdit: publishIssueTarget.isContentRejection(reason),
       themeSaveState: 'localFailed', themeSaveLabel: SAVE_STATE_LABELS.localFailed,
       resultSheet: { show: true, kind: 'fail', title: rejected ? '审核未通过，修改尚未保存' : '后续修改尚未保存',
-        sub: '请勿离开本页', meta: '当前修改尚未保存',
+        sub: t(I18N_NS, 'beu'), meta: '当前修改尚未保存',
         why: reason, duration: RESULT_SHEET_MS } });
   },
 
@@ -911,7 +913,7 @@ Page({
     } catch (error) {
       if (!this._draftSaveWarned) {
         this._draftSaveWarned = true;
-        cyToast('本地草稿保存失败，请检查存储空间');
+        cyToast(t(I18N_NS, 'bgw'));
       }
       return false;
     }
@@ -1003,7 +1005,7 @@ Page({
     if (restored.status === 'member_mismatch' || restored.status === 'scope_mismatch') {
       draftUuid = proEditorDraft.createDraftUuid();
       this.setData({ draftUuid });
-      cyToast('草稿属于其他账号，已新建草稿');
+      cyToast(t(I18N_NS, 'bgx'));
       return false;
     }
     if (restored.status !== 'ready') return false;
@@ -1093,8 +1095,8 @@ Page({
         content: unknownExistingWrite
           ? '是否保留本机草稿，或使用当前已保存版本？'
           : '其他设备上的草稿已更新，是否用本机草稿覆盖？',
-        confirmText: '使用本地草稿',
-        cancelText: '使用已保存版本',
+        confirmText: t(I18N_NS, 'bev'),
+        cancelText: t(I18N_NS, 'bew'),
         success: (res) => {
           if (!isCurrent()) return;
           if (res.confirm) this._applyDraftEnvelope(result.envelope);
@@ -1139,22 +1141,22 @@ Page({
   clearLocalDraft() {
     if (this._publishAttempt || this._serverDraftAttempt || this.data.submitting || this.data.draftSaving) {
       // 只提示不改 submitError:那块「这次还没有保存 · 重试」是发布失败的出口,点重试会重新发布,不是这里要的动作
-      cyToast('上次发布未确认，不能清空草稿');
+      cyToast(t(I18N_NS, 'bgy'));
       return;
     }
     if (this._draftStorageUnavailable) { this._markDraftStorageUnavailable(); return; }
     const owner = memberId(app);
     if (this._unloaded) return;
     if (!owner || String(this.data.draftMemberId || '') !== owner) {
-      cyToast('请重新进入当前账号的草稿');
+      cyToast(t(I18N_NS, 'bgz'));
       return;
     }
     const topicId = this.data.editingTopicId;
     const draftUuid = this.data.draftUuid;
     modal.show({
-      title: '清空本地草稿？',
-      content: '当前未发布的章节和待编排素材都会从本机删除。',
-      confirmText: '清空',
+      title: t(I18N_NS, 'bex'),
+      content: t(I18N_NS, 'bey'),
+      confirmText: t(I18N_NS, 'bez'),
       success: (res) => {
         if (!res.confirm || this._unloaded || this._draftStorageUnavailable
             || this._publishAttempt || this._serverDraftAttempt || this.data.submitting || this.data.draftSaving
@@ -1164,7 +1166,7 @@ Page({
         this._draftAutosaveReady = false;
         if (!this._clearDraftEnvelope()) {
           this._draftAutosaveReady = true;
-          cyToast('本地草稿清空失败，请稍后重试');
+          cyToast(t(I18N_NS, 'bha'));
           return;
         }
         const mode = Number(this.data.formData.productType) === 2 ? 2 : 1;
@@ -1409,7 +1411,7 @@ Page({
     if (this.data.storyLineRec) this._stopCastRecording(true);
     const current = (this.data.formData.chapters || [])[this.data.storyEditor.chapterIndex];
     if ((current && current.blocks || []).some(b => b.type === 'dream' && b.title != null && !(b.images || []).length)) { // L03-137:缺 images 不抛错
-      cyToast('相册至少添加 1 张照片');
+      cyToast(t(I18N_NS, 'bhb'));
       return;
     }
     this.destroyPreviewAudio(); // 关编辑器停掉故事流预听,不留一段在后台继续响
@@ -1526,7 +1528,7 @@ Page({
     const chapter = (this.data.formData.chapters || [])[chapterIndex];
     if (!chapter) return;
     if (chapter.opening && e.currentTarget.dataset.kind !== 'game') {
-      cyToast('开局请添加故事玩法');
+      cyToast(t(I18N_NS, 'bhc'));
       return;
     }
     const issue = proEditorPolicy.formalNodeCreationIssue(this.data.formData, chapterIndex);
@@ -1563,7 +1565,7 @@ Page({
   // 既点不开也说不清的空块,而这块已经算进「每章 200 块」的额度里了。
   insertStoryImageAt(e) {
     if (this._storyMediaUploadOperation && !this._storyMediaUploadOperation.isFinished() && !this._storyMediaUploadOperation.isAborted()) {
-      cyToast('上一张还在上传，传完再加'); // 点了没反应会被当成坏了
+      cyToast(t(I18N_NS, 'bhd')); // 点了没反应会被当成坏了
       return;
     }
     const index = Number(e.currentTarget.dataset.index);
@@ -1712,7 +1714,7 @@ Page({
 
   /** 「谁能看到」下拉:所有人 / 选过某个选项(本主题玩法里挂了「记住这个选择」的)/ 某个伏笔应验了。 */
   _storyWhenPatch() {
-    const options = [{ value: '', label: '所有人都看得到' }];
+    const options = [{ value: '', label: t(I18N_NS, 'bfa') }];
     storyInitialState.optionTagsOf(this.data.formData.chapters).forEach((t) => options.push({ value: t.tag, label: '选过「' + t.label + '」' }));
     thoughtPatchOf(this.data.formData.journeyRules).thoughtOptions.forEach((t) => options.push({ value: 'thought.' + t.key + '.done', label: '想通「' + t.name + '」' }));
     const labelOf = {};
@@ -1761,7 +1763,7 @@ Page({
     const error = advancedGameConfig.validate(parsed.value);
     if (error) { cyToast(error); return true; }
     if (!this.data.storyEditor.show || this._pendingInsertAt == null) {
-      cyToast('请在故事流中添加相册');
+      cyToast(t(I18N_NS, 'bhe'));
       return true;
     }
     const inserted = this._insertStoryMedia('dream', this._pendingInsertAt, {
@@ -2001,9 +2003,9 @@ Page({
     const byKey = (type) => blocks.find((b) => b && b.type === type && b.key === pv.blockKey) || blocks.find((b) => b && b.type === type);
     let card = { kick: '', title: '', body: '', meta: '', cta: '', opts: [], mark: '' };
     if (pv.stage === 'theme') {
-      card = { kick: '城瘾 · 城市剧情', title: String(this.data.formData.name || '').trim() || '未命名主题', body: String(this.data.formData.description || '').trim(), meta: chapters.length + ' 章 · ' + style.label, cta: '开始', opts: [], mark: '' };
+      card = { kick: '城瘾 · 城市剧情', title: String(this.data.formData.name || '').trim() || '未命名主题', body: String(this.data.formData.description || '').trim(), meta: chapters.length + ' 章 · ' + style.label, cta: t(I18N_NS, 'bi'), opts: [], mark: '' };
     } else if (pv.stage === 'chStart') {
-      card = { kick: '第 ' + (chapterIndex + 1) + ' 章', title: String(chapter.name || '').trim() || '未命名章节', body: String(caps.open || '').trim(), meta: '', cta: '进入本章', opts: [], mark: '' };
+      card = { kick: '第 ' + (chapterIndex + 1) + ' 章', title: String(chapter.name || '').trim() || '未命名章节', body: String(caps.open || '').trim(), meta: '', cta: t(I18N_NS, 'bfb'), opts: [], mark: '' };
     } else if (pv.stage === 'chEnd') {
       card = { kick: '本章完成', title: String(chapter.name || '').trim() || '未命名章节', body: String(caps.end || '').trim(), meta: '', cta: caps.next || '下一章', opts: [], mark: '' };
     } else if (pv.stage === 'gStart' || pv.stage === 'gEnd') {
@@ -2011,7 +2013,7 @@ Page({
       const node = nodeBlock && (chapter.nodes || []).find((n) => n && n._localId === nodeBlock.nodeKey);
       const tpl = node && node.templateInfo && node.templateInfo.title ? String(node.templateInfo.title) : '';
       const name = tpl || (node && node.name ? String(node.name) : '') || '未选玩法模板';
-      if (pv.stage === 'gStart') card = { kick: '玩法', title: name, body: node && node.address ? String(node.address) : '', meta: '', cta: '开始', opts: [], mark: '' };
+      if (pv.stage === 'gStart') card = { kick: '玩法', title: name, body: node && node.address ? String(node.address) : '', meta: '', cta: t(I18N_NS, 'bi'), opts: [], mark: '' };
       else card = { kick: pv.fail ? '失败' : '成功', title: pv.fail ? '再想想' : '完成', body: name === '未选玩法模板' ? '' : name, meta: '', cta: pv.fail ? '再试一次' : '继续', opts: [], mark: pv.fail ? 'close' : 'check' };
     } else {
       const branch = byKey('branch');
@@ -2428,8 +2430,8 @@ Page({
   removeStoryText(e) {
     const blockKey = e.currentTarget.dataset.blockkey;
     modal.show({
-      title: '删除这段文字？',
-      content: '前后的文字块会保持原样，不会自动合并。',
+      title: t(I18N_NS, 'bfc'),
+      content: t(I18N_NS, 'bfd'),
       success: (res) => {
         if (!res.confirm) return;
         try {
@@ -2485,8 +2487,8 @@ Page({
   removeStoryNode(e) {
     const blockKey = e.currentTarget.dataset.blockkey;
     modal.show({
-      title: '确认删除节点',
-      content: '删除后 5 秒内可以撤销，过后不可恢复。',
+      title: t(I18N_NS, 'bfe'),
+      content: t(I18N_NS, 'bff'),
       success: (res) => {
         if (res.confirm) this._removeStoryNodeNow(blockKey);
       },
@@ -2519,7 +2521,7 @@ Page({
         popChapterNodes: false,
         popChapterNodesAction: 0,
         'storyEditor.selectedBlockKey': '',
-        pendingUndo: { show: true, materialLocalId: '', text: '节点已删除' },
+        pendingUndo: { show: true, materialLocalId: '', text: t(I18N_NS, 'bfg') },
       });
       const removed = result.removed;
       // ⚠️ 2026-08-11:removeNode 改真删后,removed 里【不再有 material】(不留影子副本)。
@@ -2602,7 +2604,7 @@ Page({
     const localId = ds.localid || ds.localId;
     const material = (this.data.pendingMaterials || []).find(item => item._localId === localId);
     if (!material) {
-      cyToast('未找到待编排素材');
+      cyToast(t(I18N_NS, 'bhf'));
       return;
     }
     const pendingNode = proEditorMaterials.nodeFromMaterial(material, 1);
@@ -2644,8 +2646,8 @@ Page({
     const material = (this.data.pendingMaterials || []).find(item => item._localId === localId);
     if (!material) return;
     modal.show({
-      title: '删除这个素材？',
-      content: '素材尚未进入正式章节，删除后无法恢复。',
+      title: t(I18N_NS, 'bfh'),
+      content: t(I18N_NS, 'bfi'),
       success: (res) => {
         if (!res.confirm) return;
         this.setData({
@@ -2667,7 +2669,7 @@ Page({
         this._formalNodeRetry = null;
         if (again && !this._unloaded && roleGuard.hasSnapshot()) again();
       });
-      cyToast('权限加载中，请稍候重试');
+      cyToast(t(I18N_NS, 'bhg'));
       return false;
     }
     return true; // 节点数量不限；上面只确认身份权限已加载。
@@ -2683,11 +2685,11 @@ Page({
     const material = pending[materialIndex];
     const chapter = chapters[chapterIndex];
     if (!material || !chapter) {
-      cyToast('未找到素材或章节');
+      cyToast(t(I18N_NS, 'bhh'));
       return;
     }
     if (!proEditorPolicy.hasUsableCoords(material)) {
-      cyToast('请先补齐有效地点坐标');
+      cyToast(t(I18N_NS, 'bhi'));
       this.editPendingMaterial({ currentTarget: { dataset: { localid: localId } } });
       return;
     }
@@ -2728,7 +2730,7 @@ Page({
     const material = (this.data.pendingMaterials || []).find(item => item._localId === localId);
     if (!material) return;
     if (!proEditorPolicy.hasUsableCoords(material)) {
-      cyToast('请先补齐有效地点坐标');
+      cyToast(t(I18N_NS, 'bhi'));
       this.editPendingMaterial({ currentTarget: { dataset: { localid: localId } } });
       return;
     }
@@ -2761,7 +2763,7 @@ Page({
         const pending = (this.data.pendingMaterials || []).concat([material]);
         this.setData({ pendingMaterials: pending });
         this.updateAllStatistics();
-        cyToast('已录入地点，可继续添加');
+        cyToast(t(I18N_NS, 'bhj'));
         this._scheduleClubPoiContinuation(() => this._pickNextClubPlace());
       },
       onCancel: () => { this._clubPlaceCaptureActive = false; },
@@ -2783,7 +2785,7 @@ Page({
     const chapters = JSON.parse(JSON.stringify(this.data.formData.chapters || []));
     const chapter = chapters[ci];
     if (!chapter || !Array.isArray(chapter.nodes) || !chapter.nodes[ni]) {
-      cyToast('未找到节点，请重试');
+      cyToast(t(I18N_NS, 'bhk'));
       return false;
     }
     const node = chapter.nodes[ni];
@@ -2816,7 +2818,7 @@ Page({
     const inlineEdit = this._inlineEdit;
     const cur = (node && node.imgUrl) ? node.imgUrl.split(',').filter(Boolean) : [];
     const remain = 9 - cur.length;
-    if (remain <= 0) { cyToast('每个节点最多9张'); return; }
+    if (remain <= 0) { cyToast(t(I18N_NS, 'bhl')); return; }
     app.chooseImage(function (res) {
       if (that._unloaded || owner !== memberId(app)
           || drawerForm !== that.data.nodesForm || inlineEdit !== that._inlineEdit) return;
@@ -2845,13 +2847,13 @@ Page({
         }
       }
     }
-    cyToast('没有找到这个地点对应的节点');
+    cyToast(t(I18N_NS, 'bhm'));
   },
 
   pickNodeLocation(e) {
     const { chapterindex, nodeindex } = e.currentTarget.dataset;
     if (chapterindex == null || nodeindex == null) {
-      cyToast('节点信息不完整，请检查后重试');
+      cyToast(t(I18N_NS, 'bhn'));
       return;
     }
     const that = this;
@@ -2891,7 +2893,7 @@ Page({
     if (!chapter) return;
     if (Number(this.data.formData.productType) === 1) {
       this.openStoryEditor({ currentTarget: { dataset: { index: chapterIndex } } });
-      cyToast('请点击目标缝添加节点');
+      cyToast(t(I18N_NS, 'bho'));
       return;
     }
     const issue = proEditorPolicy.formalNodeCreationIssue(this.data.formData, chapterIndex);
@@ -2933,6 +2935,7 @@ Page({
   },
 
   onLoad(options) {
+    attach(this, I18N_NS);
     this._creatorEntryOptions = options || {};
     this.setData({ imgCtx: imageUrl.wxsContext() }); // L03-099
     if (!memberId(app)) {
@@ -3288,11 +3291,11 @@ Page({
   _assertLockedFieldsUntouched() {
     if (this._lockedSnapshot === this._lockedFingerprint()) return true;
     modal.show({
-      title: '这些改动存不下来',
-      content: '主题已过审开卖，开始/结束日期、章节节点结构、票种与价格都不能再改了。'
+      title: t(I18N_NS, 'bfj'),
+      content: t(I18N_NS, 'bfk')
         + '要改这些只能先下架 → 退款 → 重发。其余文案与图片的修改可以正常保存。',
       showCancel: false,
-      confirmText: '知道了'
+      confirmText: t(I18N_NS, 'bfl')
     });
     return false;
   },
@@ -3416,7 +3419,7 @@ Page({
     wx.navigateTo({
       url: '/pages/publish/fabu/index?mode=' + nextMode,
       // L03-151:打不开新页(页面栈满等)时收回刚写的复制稿,免得下次新建时被当成 AI 草稿灌进去
-      fail: () => { writeAiDraft(null); cyToast('没能打开新草稿，请返回后再试'); },
+      fail: () => { writeAiDraft(null); cyToast(t(I18N_NS, 'bhp')); },
     });
   },
 
@@ -3456,9 +3459,9 @@ Page({
       return;
     }
     modal.show({
-      title: '复制为新草稿？',
-      content: '当前草稿会保留不变；将复制一份并切换主题模式。',
-      confirmText: '复制并切换',
+      title: t(I18N_NS, 'bfm'),
+      content: t(I18N_NS, 'bfn'),
+      confirmText: t(I18N_NS, 'bfo'),
       success: (res) => {
         if (res.confirm) this._openCopiedDraft(nextMode);
       }
@@ -3765,7 +3768,7 @@ Page({
     const endTime = toTimestamp(endDateTime);
 
     if (!Number.isFinite(startTime) || !Number.isFinite(endTime) || endTime <= startTime) {
-      cyToast('结束时间必须晚于开始时间');
+      cyToast(t(I18N_NS, 'bea'));
       return;
     }
 
@@ -3901,7 +3904,7 @@ Page({
     const aiDraftKey = aiDraftStorageKey();
     if (aiDraftKey) wx.removeStorageSync(aiDraftKey);
     this.updateAllStatistics();
-    if (draft.copyReferenceNotice) modal.show({ title: '复制提醒', content: draft.copyReferenceNotice, showCancel: false, confirmText: '知道了' });
+    if (draft.copyReferenceNotice) modal.show({ title: t(I18N_NS, 'bfp'), content: draft.copyReferenceNotice, showCancel: false, confirmText: t(I18N_NS, 'bfl') });
   },
 
   isBlankTopicDraft() {
@@ -4017,10 +4020,10 @@ Page({
     const that = this;
     const popChapterIndex = Number(this.data.popChapterIndex); // L03-165:统一成数字,运行配置与章节过滤用同一个下标
     modal.show({
-      title: '确认删除章节',
+      title: t(I18N_NS, 'bfq'),
       // CU-C-158 的可见入口已补上:删完底部出 5 秒「已删除章节 · 撤销」条(_pageUndoBar),
       // 撤销走同一个 _undoStack 快照。分支去向按章号记,删章后顺带前移/改回「继续本章」。
-      content: '删除后 5 秒内可以撤销。',
+      content: t(I18N_NS, 'bfr'),
       success(r) {
         if (!r.confirm) return;
         that._pushUndo();
@@ -4226,7 +4229,7 @@ Page({
     const ids = String(form.allowedCategoryIds || '').split(',').map(Number).filter(value => value > 0 && value !== primary);
     const at = ids.indexOf(id);
     if (at >= 0) ids.splice(at, 1);
-    else if (ids.length >= 7) { cyToast('最多选择 8 个品类'); return; }
+    else if (ids.length >= 7) { cyToast(t(I18N_NS, 'bhq')); return; }
     else ids.push(id);
     this.setData({ 'chapterForm.allowedCategoryIds': allowedCategoryCsv(primary, ids.join(',')) });
   },
@@ -4266,24 +4269,24 @@ Page({
     chapter.recruitEnabled = Number(chapter.recruitEnabled) === 1 ? 1 : 0;
     if (Number(this.data.formData.productType) !== 2 || chapter.recruitEnabled !== 1) return true;
     if (!(Number(chapter.categoryId) > 0)) {
-      cyToast('请选择适合商家的招募品类');
+      cyToast(t(I18N_NS, 'bhr'));
       return false;
     }
     chapter.allowedCategoryIds = allowedCategoryCsv(chapter.categoryId, chapter.allowedCategoryIds);
     if (chapter.termsMode !== 'PERK' && chapter.termsMode !== 'TRAFFIC' && chapter.termsMode !== 'REVSHARE') {
-      cyToast('请选择平台条款档');
+      cyToast(t(I18N_NS, 'bhs'));
       return false;
     }
     const maxMerchant = Number(chapter.maxMerchant);
     if (!Number.isInteger(maxMerchant) || maxMerchant < 0 || maxMerchant > 127) {
-      cyToast('商家名额填 0 到 127 的整数');
+      cyToast(t(I18N_NS, 'bht'));
       return false;
     }
     chapter.maxMerchant = maxMerchant;
     if (chapter.termsMode === 'REVSHARE') {
       const fee = chapter.maxPerHeadFee == null ? '' : String(chapter.maxPerHeadFee).trim();
       if (!(Number(this.data.formData.clubId) > 0) || !priceInput.isValidPrice(fee) || Number(fee) <= 0) {
-        cyToast('选俱乐部，填大于 0 的整数元');
+        cyToast(t(I18N_NS, 'bhu'));
         return false;
       }
       // L03-044(业主 2026-11-24 默认 A):提交前保持作者填的原样,不转浮点
@@ -4303,7 +4306,7 @@ Page({
     // L03-044:权益门槛与计酬上限同一规则 —— 大于 0、最多两位小数,保持原样不转换
     const perkMinValue = String(chapter.perkMinValue).trim();
     if (!priceInput.isValidPrice(perkMinValue) || Number(perkMinValue) <= 0) {
-      cyToast('权益门槛须为大于 0 的整数元');
+      cyToast(t(I18N_NS, 'bhv'));
       return false;
     }
     chapter.perkMinValue = perkMinValue;
@@ -4339,7 +4342,7 @@ Page({
       const pending = (this.data.pendingMaterials || []).slice();
       const pendingIndex = pending.findIndex(item => item._localId === this._assignPendingLocalId);
       if (this._assignPendingLocalId && pendingIndex < 0) {
-        cyToast('待编排素材已不存在');
+        cyToast(t(I18N_NS, 'bhw'));
         return false;
       }
       if (pendingIndex >= 0 && !cityStoryFlow) {
@@ -4494,7 +4497,7 @@ Page({
     if (!node) return;
     if (Number(this.data.formData.productType) === 1) {
       this.openStoryEditor({ currentTarget: { dataset: { index: ci } } });
-      cyToast('已定位到故事流，请点节点卡编辑');
+      cyToast(t(I18N_NS, 'bhx'));
       return;
     }
     const ni = (chapters[ci].nodes || []).indexOf(node);
@@ -4586,18 +4589,18 @@ Page({
     const chapters = JSON.parse(JSON.stringify(this.data.formData.chapters || []));
     const ci = chapters.findIndex(c => c._localId === this._editTargetChapterLid);
     if (ci < 0) {
-      cyToast('未找到章节');
+      cyToast(t(I18N_NS, 'bhy'));
       return;
     }
     const nodes = chapters[ci].nodes || [];
     const ni = nodes.findIndex(n => n._localId === this.data.editTargetNodeLid);
     if (ni < 0) {
-      cyToast('未找到节点');
+      cyToast(t(I18N_NS, 'bhz'));
       return;
     }
     modal.show({
-      title: '确认删除',
-      content: '节点会移到待编排区，5 秒内可以撤销。',
+      title: t(I18N_NS, 'bfs'),
+      content: t(I18N_NS, 'bft'),
       success: (r) => {
         if (!r.confirm) return;
         const previousRouteNodes = this._routeNodes();
@@ -4623,7 +4626,7 @@ Page({
           pendingMaterials: pending,
           popChapterNodes: false,
           popChapterNodesAction: 0,
-          pendingUndo: { show: true, materialLocalId: material._localId, text: '节点已移到待编排区' },
+          pendingUndo: { show: true, materialLocalId: material._localId, text: t(I18N_NS, 'bfu') },
         });
         this._realignStoryRouteGraph(previousRouteNodes);
         this._pruneRouteGraphToCurrentNodes();
@@ -4815,14 +4818,14 @@ Page({
     const node = Object.assign({}, this.data.nodesForm);
     node.name = String(node.name || '').trim();
     if (!node.name) {
-      cyToast('请填写节点名称');
+      cyToast(t(I18N_NS, 'bia'));
       return;
     }
     const gameplayIssue = proEditorPolicy.storyGameIssue(node);
     if (gameplayIssue) { cyToast(gameplayIssue); return; }
     if (templateAdoption.id(node.templateId) && !(node.templateInfo
       && Object.prototype.hasOwnProperty.call(node.templateInfo, 'advancedConfigJson'))) {
-      cyToast('玩法详情未加载，请稍后再完成节点');
+      cyToast(t(I18N_NS, 'bib'));
       return;
     }
     node.nodeTime = Number(node.nodeTime || 30);
@@ -4843,7 +4846,7 @@ Page({
     const chapters = JSON.parse(JSON.stringify(this.data.formData.chapters || []));
     const chapterIndex = chapters.findIndex(chapter => chapter._localId === this._editTargetChapterLid);
     if (chapterIndex < 0) {
-      cyToast('未找到章节');
+      cyToast(t(I18N_NS, 'bhy'));
       return;
     }
     const creationIssue = proEditorPolicy.formalNodeCreationIssue(this.data.formData, chapterIndex);
@@ -4856,7 +4859,7 @@ Page({
     const nodeIndex = nodesAction === 1
       ? currentNodes.findIndex(item => item._localId === this.data.editTargetNodeLid) : -1;
     if (nodesAction === 1 && nodeIndex < 0) {
-      cyToast('未找到节点');
+      cyToast(t(I18N_NS, 'bhz'));
       return;
     }
     node._localId = nodeIndex >= 0
@@ -4870,7 +4873,7 @@ Page({
           return item && item.type === 'node' && item.nodeKey === node._localId;
         });
         if (!storyBlock) {
-          cyToast('未找到节点块');
+          cyToast(t(I18N_NS, 'bic'));
           return;
         }
         try {
@@ -4897,7 +4900,7 @@ Page({
           this._nodeDraftDestination = 'formal';
           this._editingPendingLocalId = '';
           this._removeNodeTemplateBinding(node);
-          cyToast('地点待补，已移到待编排区');
+          cyToast(t(I18N_NS, 'bid'));
         } catch (error) {
           cyToast(app.getRequestErrorMessage(error, '移动节点失败'));
         }
@@ -4920,7 +4923,7 @@ Page({
       });
       if (nodeIndex >= 0) this._removeNodeTemplateBinding(node);
       this.updateAllStatistics();
-      cyToast('地点待补，已移到待编排区');
+      cyToast(t(I18N_NS, 'bid'));
       return;
     }
 
@@ -5030,7 +5033,7 @@ Page({
     if (!this._undoStack || !this._undoStack.length) return;
     this.undo();
     this.refreshPrimaryActionState();
-    cyToast('已撤销');
+    cyToast(t(I18N_NS, 'bie'));
   },
   // 撤销:恢复完整编辑快照并重画地图与统计
   undo() {
@@ -5170,16 +5173,16 @@ Page({
     try { body = feAuthorSale.publishBody(this.data.editingTopicId, panel.rows); }
     catch (err) { cyToast(err.message); return; }
     modal.show({
-      title: '发布开售',
-      content: '票价发布后锁定，玩家即可购票。确认发布？',
-      confirmText: '发布',
-      cancelText: '再看看',
+      title: t(I18N_NS, 'hj'),
+      content: t(I18N_NS, 'bfv'),
+      confirmText: t(I18N_NS, 'hk'),
+      cancelText: t(I18N_NS, 'bfw'),
       success: (res) => {
         if (!res.confirm) return;
         this.setData({ fePublishing: true });
         feAuthorSale.publishForSale(app, body.topicId, panel.rows).then(() => {
           this.setData({ fePublishing: false, 'fePricing.show': false });
-          cyToast('已发布开售');
+          cyToast(t(I18N_NS, 'bif'));
           this._exitEditor();
         }).catch(err => {
           this.setData({ fePublishing: false });
@@ -5352,7 +5355,7 @@ Page({
     const nodeLid = that.data.editTargetNodeLid;
     const cur = that.data.nodesForm.imgUrl ? that.data.nodesForm.imgUrl.split(',').filter(Boolean) : [];
     const remain = 9 - cur.length;
-    if (remain <= 0) { cyToast('每个节点最多9张'); return; }
+    if (remain <= 0) { cyToast(t(I18N_NS, 'bhl')); return; }
     app.chooseImage(function (res) {
       if (that._unloaded || !that.data.popChapterNodes
           || owner !== memberId(app)
@@ -6007,7 +6010,7 @@ Page({
   removeTicket(e) {
     const index = e.currentTarget.dataset.index;
     if (index === 0) {
-      cyToast('至少保留一个票价');
+      cyToast(t(I18N_NS, 'big'));
       return;
     }
 
@@ -6294,7 +6297,7 @@ Page({
     const nodes = this._routeNodes();
     let source = nodes.find((node) => node.id === requestedId || node.clientNodeKey === requestedId);
     if (!source) {
-      cyToast('请先保存节点');
+      cyToast(t(I18N_NS, 'bih'));
       return;
     }
     const returnToNodeEditor = !!this.data.popChapterNodes;
@@ -6321,13 +6324,13 @@ Page({
       }
     }
     if (!(source.outcomes || []).length) {
-      cyToast('请先重新选择玩法模板');
+      cyToast(t(I18N_NS, 'bii'));
       return;
     }
     const sourceId = source.id;
     const graph = topicRouteGraph.normalizeGraph(this._routeGraph).graph;
     const nextNodeId = this._nextStoryNodeId(sourceId, nodes);
-    const targetOptions = [{ id: '', label: '继续故事流' }].concat(nodes
+    const targetOptions = [{ id: '', label: t(I18N_NS, 'bfx') }].concat(nodes
       .filter((node) => node.id !== sourceId)
       .map((node) => ({ id: node.id, label: node.label })));
     const rows = (source.outcomes || []).reduce((all, outcome) => {
@@ -6786,17 +6789,17 @@ Page({
     // CU-C-168:只数**填全了**的票 —— 数组里躺一张空票不等于配好了一种票。
     const readyTickets = (fd.tickets || []).filter((t) => !this._ticketBlockReason(t));
     const items = [
-      { label: '主题名称已填写', ok: !!(fd.name && fd.name.trim()) },
-      { label: '主题封面已上传', ok: !!fd.imgUrl },
-      { label: '主题简介已填写', ok: !!(fd.description && fd.description.trim()) },
+      { label: t(I18N_NS, 'bfy'), ok: !!(fd.name && fd.name.trim()) },
+      { label: t(I18N_NS, 'bfz'), ok: !!fd.imgUrl },
+      { label: t(I18N_NS, 'bga'), ok: !!(fd.description && fd.description.trim()) },
       { label: `已编排 ${chapters.length} 个章节`, ok: chapters.length > 0 },
       { label: `已放置 ${nodeCount} 个节点`, ok: nodeCount > 0 },
       { label: `已配置 ${readyTickets.length} 种票单`, ok: readyTickets.length > 0 },
       // L03-168:按校验袋里真实的通关规则判定(completionRuleMode 默认 'ALL',恒真等于没检查)
-      { label: '通关规则已确定', ok: !this._buildValidationBag().errors.completionRule },
-      { label: '内容安全预检通过', ok: !!precheckOk },
+      { label: t(I18N_NS, 'bgb'), ok: !this._buildValidationBag().errors.completionRule },
+      { label: t(I18N_NS, 'bgc'), ok: !!precheckOk },
       // RUN-52:已登记才进这份清单(未登记时它出现在「必填项」那一侧,不能两头都算)
-      { label: '发布者实名已登记', ok: publisherIdentity.topicRequiresIdentity(fd) && !!this.data.identityRegistered },
+      { label: t(I18N_NS, 'bgd'), ok: publisherIdentity.topicRequiresIdentity(fd) && !!this.data.identityRegistered },
     ];
     return items.filter((item) => item.ok);
   },
@@ -6871,12 +6874,12 @@ Page({
     const lockReason = '商家发的城市定向只能自己带，不能邀俱乐部和商家';
     // 发布后的合作:只放后端真有的开关,没有的不画(界面不骗人)
     const switches = [];
-    if (!fd.clubId && !freeExplore) switches.push({ key: 'club', icon: 'tab-club', label: '俱乐部承接',
+    if (!fd.clubId && !freeExplore) switches.push({ key: 'club', icon: 'tab-club', label: t(I18N_NS, 'zw'),
       on: !!fd.openClubPool, locked: merchantScope, reason: lockReason });
-    if (freeExplore && (this.data.merchantPoolEditable || merchantScope)) switches.push({ key: 'merchant', icon: 'discover-shop', label: '商家承接',
+    if (freeExplore && (this.data.merchantPoolEditable || merchantScope)) switches.push({ key: 'merchant', icon: 'discover-shop', label: t(I18N_NS, 'sz'),
       on: recruitOn, note: '每一站按档位邀商家（' + (fd.clubId ? '权益 / 计酬 / 引流' : '权益 / 引流') + '）' });
-    else if (!freeExplore && merchantScope) switches.push({ key: 'merchant', icon: 'discover-shop', label: '商家承接', locked: true, reason: lockReason });
-    else if (!freeExplore && this.data.merchantPoolEditable) switches.push({ key: 'merchant', icon: 'discover-shop', label: '商家承接', on: !!fd.openMerchantPool });
+    else if (!freeExplore && merchantScope) switches.push({ key: 'merchant', icon: 'discover-shop', label: t(I18N_NS, 'sz'), locked: true, reason: lockReason });
+    else if (!freeExplore && this.data.merchantPoolEditable) switches.push({ key: 'merchant', icon: 'discover-shop', label: t(I18N_NS, 'sz'), on: !!fd.openMerchantPool });
     if (this.data.editScope === 'WHITELIST') switches.forEach(row => {
       if (!row.fixed) { row.locked = true; row.reason = '主题已过审，合作设置不能在内容编辑器中修改'; }
     });
@@ -7750,10 +7753,10 @@ Page({
     if (this.data.submitErrorRetry === 'draft') this.setData({ submitErrorRetry: '' });
 
     if (this.data.submitting) return;
-    if (this._serverDraftBusy()) { cyToast('正在保存草稿，保存完成后再发布'); return; }
+    if (this._serverDraftBusy()) { cyToast(t(I18N_NS, 'bij')); return; }
     // 编辑态回填没到位就保存 = 拿空表单去重建,原主题的章节与票会被删光
     if (this.data.editingTopicId && !this.data.editLoaded) {
-      cyToast('主题还在加载，稍等一下');
+      cyToast(t(I18N_NS, 'bik'));
       return;
     }
     // L03-186:上次保存结果不明时,先只读核对那一次保存(不跑 AI 预检),核对完提示作者再点发布
@@ -7770,7 +7773,7 @@ Page({
     const isCityOrienteering = Number(this.data.formData.productType) === 1; reconcileClubPick(this);
     if (isCityOrienteering && this.data.myClubs.length > 0 && !this.data.formData.clubId) {
       this.openTopicDetail(); // L03-067:俱乐部选择在主题详情里(没有 fieldClub 锚点),像封面缺失一样直接打开它
-      cyToast('请选择路线归属的俱乐部');
+      cyToast(t(I18N_NS, 'bil'));
       return;
     }
 
@@ -7826,7 +7829,7 @@ Page({
   // 拦住存草稿会成死结;发布仍过这道闸,后端校验照旧。
   _buildSubmitPayload(options) {
     if (Object.keys(this._routeRuleDrafts || {}).length) {
-      if (!(options && options.quiet)) cyToast('有条件与效果未完成，请先补全');
+      if (!(options && options.quiet)) cyToast(t(I18N_NS, 'bim'));
       return null;
     }
     const draft = !!(options && options.draft);
@@ -7968,7 +7971,7 @@ Page({
   _doSubmit() {
     // 预检弹层期间可能刚起了一次自动保存:三者串行,不并发写同一份草稿
     if (this.data.submitting) return;
-    if (this._serverDraftBusy()) { cyToast('正在保存草稿，保存完成后再发布'); return; }
+    if (this._serverDraftBusy()) { cyToast(t(I18N_NS, 'bij')); return; }
     this._cancelCloudDraftAutosave();
     const apiData = this._buildSubmitPayload();
     if (!apiData) return;
@@ -8176,8 +8179,8 @@ Page({
           // meta 带「草稿仍在本机」(稿 D):失败这一刻用户最想知道的是"我白写了吗",
           // 这句直接回答它,而且是真的 —— 本地草稿信封没被清(见 _clearDraftEnvelope
           // 只在成功路径调用)。
-          resultSheet: { show: true, kind: 'fail', title: '这次还没有发布出去',
-            sub: '修改后重试', meta: '草稿仍在本机',
+          resultSheet: { show: true, kind: 'fail', title: t(I18N_NS, 'bge'),
+            sub: t(I18N_NS, 'ka'), meta: '草稿仍在本机',
             why: reason, duration: RESULT_SHEET_MS }
         });
       }
@@ -8444,7 +8447,7 @@ Page({
         this._resultSheetNext = '';
         this.setData({
           resultSheet: { show: true, kind: 'success', title: recheck ? '已核对上次保存，请再点发布' : '草稿已保存到云端',
-            sub: '已存草稿，可在「我的项目」继续编辑', meta: '',
+            sub: t(I18N_NS, 'bgf'), meta: '',
             why: '', duration: RESULT_SHEET_MS }
         });
       },
@@ -8487,7 +8490,7 @@ Page({
     if (this._persistDraftEnvelope() && previous && previous.draftUuid && this.data.editingTopicId) {
       try { proEditorDraft.removeDraft(wx, previous, { memberId: this.data.draftMemberId || app.getUserID(), operationScope: this.data.operationScope }); } catch (error) {}
     }
-    if (!automatic) cyToast('已存上一版，后续修改会自动保存');
+    if (!automatic) cyToast(t(I18N_NS, 'bin'));
     this._cloudAutosaveQueued = true;
     this._setSaveState('local');
     this._queueCloudDraftAutosave();
@@ -8554,17 +8557,17 @@ Page({
     }
     const sheet = res.stage === 'publish'
       ? (res.unknown
-        ? { title: '发布结果待确认', sub: '重试沿用原发布请求，不会重复发布', meta: '本机内容已保留' }
+        ? { title: t(I18N_NS, 'bgg'), sub: t(I18N_NS, 'bgh'), meta: '本机内容已保留' }
         : res.localChanges
-          ? { title: '本次发布未成功', sub: '提交后的修改仍在本机，请保存后重试', meta: '草稿仍在本机' }
-          : { title: '草稿已保存，但还没有发布', sub: '草稿已保存，可重试', meta: '' })
+          ? { title: t(I18N_NS, 'bgi'), sub: t(I18N_NS, 'bgj'), meta: '草稿仍在本机' }
+          : { title: t(I18N_NS, 'bgk'), sub: t(I18N_NS, 'bgl'), meta: '' })
       : res.stage === 'readback'
-        ? { title: '保存结果待确认', sub: '原保存输入和当前修改均已保留，请再次核对', meta: '草稿仍在本机' }
+        ? { title: t(I18N_NS, 'bgm'), sub: t(I18N_NS, 'bgn'), meta: '草稿仍在本机' }
         : res.unknown
-          ? { title: '保存结果待确认', sub: '草稿已存本机，可重试', meta: '草稿仍在本机' }
+          ? { title: t(I18N_NS, 'bgm'), sub: t(I18N_NS, 'bgo'), meta: '草稿仍在本机' }
           : publish
-            ? { title: '这次还没有发布出去', sub: '草稿已存本机，可重试', meta: '草稿仍在本机' }
-            : { title: '草稿还没有保存到云端', sub: '修改后重试', meta: '草稿仍在本机' };
+            ? { title: t(I18N_NS, 'bge'), sub: t(I18N_NS, 'bgo'), meta: '草稿仍在本机' }
+            : { title: t(I18N_NS, 'bgp'), sub: t(I18N_NS, 'ka'), meta: '草稿仍在本机' };
     this.setData({
       resultSheet: Object.assign({ show: true, kind: 'fail', why: reason, duration: RESULT_SHEET_MS }, sheet)
     });
@@ -8614,9 +8617,9 @@ Page({
 
   // 发布成功的标题与下一步按模式说:自由探索没有俱乐部带队,商家发布也不去招俱乐部
   _publishedCopy() {
-    if (Number(this.data.formData.productType) === 2) return { title: '自由探索已发布', next: '路线已进入你的项目列表。' };
-    if (this.data.operationScope === 'MERCHANT') return { title: '城市路线已发布', next: '路线已进入你的项目列表。' };
-    return { title: '城市路线已发布', next: '接下来去招商家承接节点、找俱乐部带团。' };
+    if (Number(this.data.formData.productType) === 2) return { title: t(I18N_NS, 'bgq'), next: '路线已进入你的项目列表。' };
+    if (this.data.operationScope === 'MERCHANT') return { title: t(I18N_NS, 'bgr'), next: '路线已进入你的项目列表。' };
+    return { title: t(I18N_NS, 'bgr'), next: '接下来去招商家承接节点、找俱乐部带团。' };
   },
 
   _showPublishUnknown() {
@@ -8624,8 +8627,8 @@ Page({
       ? '发布结果暂时无法确认，请到项目列表确认原主题。采用已保存版本前不会再次发布，本地草稿已保留。'
       : '发布结果暂时无法确认，请到项目列表确认。为避免重复创建，当前草稿不会再次发布，内容仍在本机。';
     this.setData({ submitting: false, submitError: reason, submitErrorNeedsEdit: publishIssueTarget.isContentRejection(reason),
-      resultSheet: { show: true, kind: 'fail', title: '发布结果待确认',
-        sub: '请先确认项目列表', meta: '草稿仍在本机', why: reason, duration: RESULT_SHEET_MS } });
+      resultSheet: { show: true, kind: 'fail', title: t(I18N_NS, 'bgg'),
+        sub: t(I18N_NS, 'bgs'), meta: '草稿仍在本机', why: reason, duration: RESULT_SHEET_MS } });
   },
 
   /* 面板收掉才跳走 —— 落点由各成功路径事先写进 _resultSheetNext。
@@ -8822,7 +8825,7 @@ Page({
   // 完成按钮事件
   confirmTemp: function () {
     if (!this.data.selectedTempInfo) {
-      cyToast('请先选择一个模板');
+      cyToast(t(I18N_NS, 'bio'));
       return;
     }
     const selectedTemplate = this.data.selectedTempInfo;
@@ -8972,7 +8975,7 @@ Page({
         if (this._bindNodeTemplate(detail.data) === 'bound') {
           try { templateAdoption.clear(wx, record); } catch (_) { /* Retrying reads the same known draft. */ }
           this.setData({ templateAdoptionError: '' });
-          cyToast('已存为我的玩法草稿并绑定');
+          cyToast(t(I18N_NS, 'bip'));
         }
       },
       fail: () => {
@@ -8988,7 +8991,7 @@ Page({
   },
   // L03-072:模板结果因换节点 / 换账号 / 换操作身份被丢弃时,页面还在前台就提示重新选择,不再点了没反应
   _templateResultDropped() {
-    if (!this._unloaded && !this._hidden) cyToast('请重新选择');
+    if (!this._unloaded && !this._hidden) cyToast(t(I18N_NS, 'biq'));
   },
   inspectAdoptedTemplates() {
     this.setData({ nodeSheetView: 'games' });
@@ -9012,10 +9015,10 @@ Page({
           if (res && res.code == '200' && isRecord(res.data) && templateAdoption.id(res.data.id) === templateAdoption.id(selectedTemplate.id)
               && Object.prototype.hasOwnProperty.call(res.data, 'advancedConfigJson'))
             { if (that._bindNodeTemplate(res.data) === 'bound' && onBound) onBound(); }
-          else cyToast('玩法详情未加载，请重新选择');
+          else cyToast(t(I18N_NS, 'bir'));
         },
         fail() { if (token === that._nodeTemplateLoadToken) that._loadingSelectedTemplate = 0;
-          if (current()) cyToast('玩法详情未加载，请重新选择'); else that._templateResultDropped(); },
+          if (current()) cyToast(t(I18N_NS, 'bir')); else that._templateResultDropped(); },
       });
       return 'pending';
     }
@@ -9023,7 +9026,7 @@ Page({
     if (reason) { cyToast(reason); return 'rejected'; }
     let slots;
     try { slots = templateBinding.slotsOf(selectedTemplate); }
-    catch (error) { cyToast('玩法资源声明无法读取'); return 'rejected'; }
+    catch (error) { cyToast(t(I18N_NS, 'bis')); return 'rejected'; }
     const saved = (templateBinding.parse(this.data.formData.themeRuntimeConfig).templateBindings || {})[
       templateBinding.nodeKey(this.data.nodesForm)];
     const previous = this._nodeBindingDraft || saved;
@@ -9611,7 +9614,7 @@ Page({
           mapScale: Math.max(that.data.mapScale, 16)
         }, function () {
           that.buildRouteMap();
-          cyToast('地点已定位到地图');
+          cyToast(t(I18N_NS, 'bit'));
         });
       }
     });
@@ -9748,10 +9751,10 @@ Page({
         awaitingDecision = true;
         cyLoading.hide();
         modal.show({
-          title: '发布前提示',
+          title: t(I18N_NS, 'bgt'),
           content: warns.map((issue) => issue.message).join('\n'),
-          confirmText: '继续发布',
-          cancelText: '再改改',
+          confirmText: t(I18N_NS, 'bgu'),
+          cancelText: t(I18N_NS, 'bgv'),
           success: (r) => {
             if (!current() || settled) return;
             if (r && r.confirm) cyLoading.show('正在保存并发布');
@@ -9803,7 +9806,7 @@ function draftCoverMissing(page, automatic) {
   if (!automatic) {
     page.setData({ 'errors.imgUrl': '请上传主题封面' });
     page.openTopicDetail();
-    cyToast('请上传主题封面');
+    cyToast(t(I18N_NS, 'biu'));
   }
   return true;
 }

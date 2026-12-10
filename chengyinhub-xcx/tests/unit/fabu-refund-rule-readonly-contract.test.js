@@ -1,11 +1,12 @@
 // 2026-09-23 裁决(CU-C-08):票种编辑页「支持随时退款」开关后端从不读(OmsTicket.refundSupported 仅落库回显),
 // 说明写的「活动前 24 小时」还是场次票口径。改为只读展示主题票真实规则(与 RefundPolicy 同口径)。
 const test = require('node:test')
+const { zhSource } = require('../helpers/i18n-zh-source.js')
 const assert = require('node:assert/strict')
 const fs = require('node:fs')
 const path = require('node:path')
 
-const read = (p) => fs.readFileSync(path.join(__dirname, '../..', p), 'utf8')
+const read = (p) => zhSource(path.join(__dirname, '../..', p))
 
 test('票种编辑:退款是只读规则说明,不是开关;城市定向按集合时间、自由探索按有效期开始', () => {
   const wxml = read('pages/publish/fabu/step3.wxml')

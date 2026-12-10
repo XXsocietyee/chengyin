@@ -1,11 +1,12 @@
 // F12 亲子票(1 大 1 小,照搬携程/美团亲子票):编辑器模板、承接方开关、购票只选儿童年龄、核销页显示构成。
 const test = require('node:test')
+const { zhSource } = require('../helpers/i18n-zh-source.js')
 const assert = require('node:assert/strict')
 const fs = require('node:fs')
 const path = require('node:path')
 
 const ROOT = path.resolve(__dirname, '../..')
-const read = (file) => fs.readFileSync(path.join(ROOT, file), 'utf8')
+const read = (file) => zhSource(path.join(ROOT, file))
 const family = require('../../utils/family-ticket.js')
 
 test('票种:模板预填 1 大 1 小与 3–12 岁;只允许 1+0 / 1+1;亲子票年龄段必填', () => {

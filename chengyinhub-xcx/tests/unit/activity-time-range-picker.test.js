@@ -1,4 +1,5 @@
 const test = require('node:test')
+const { zhSource } = require('../helpers/i18n-zh-source.js')
 const assert = require('node:assert/strict')
 const fs = require('node:fs')
 const path = require('node:path')
@@ -182,7 +183,7 @@ function assertUnifiedPickerMarkup(source) {
 }
 
 test('WXML 使用一个有明确取消/下一步/完成语义的起止时间面板', () => {
-  assertUnifiedPickerMarkup(fs.readFileSync(WXML_PATH, 'utf8'))
+  assertUnifiedPickerMarkup(zhSource(WXML_PATH))
 })
 
 test('负控：若开始步骤提前提交或移除开始时间可访问名称，契约必须判红', () => {
@@ -196,7 +197,7 @@ test('负控：若开始步骤提前提交或移除开始时间可访问名称�
   }
   assert.throws(() => assertStartStepKeepsDraft(page), /不得把开始时间写入正式表单/)
 
-  const source = fs.readFileSync(WXML_PATH, 'utf8')
+  const source = zhSource(WXML_PATH)
   assert.throws(
     () => assertUnifiedPickerMarkup(source.replace(/aria-label="编辑开始时间，当前\{\{timePickerStartPreview\}\}"/, '')),
     /aria-label/,

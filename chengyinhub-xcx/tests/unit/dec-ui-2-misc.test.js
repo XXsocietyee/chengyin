@@ -1,10 +1,11 @@
 // DEC-UI-2:D-76 / D-87 / D-112 / D-116(业主 2026-11-11)的合同。
 const test = require('node:test')
+const { zhSource } = require('../helpers/i18n-zh-source.js')
 const assert = require('node:assert/strict')
 const fs = require('node:fs')
 const path = require('node:path')
 const ROOT = path.join(__dirname, '../..')
-const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8')
+const read = (p) => zhSource(path.join(ROOT, p))
 const { passView } = require('../../subpackageMember/utils/platform-pass.js')
 
 test('D-87 添加栏分割线用自绘 divider 图标(与其余图标同 SVG 描边),不再画短横', () => {
@@ -55,6 +56,6 @@ test('个人主页预下载商家分包(不新增页面/路由)', () => {
   const app = JSON.parse(require('node:fs').readFileSync(require('node:path').resolve(__dirname, '../../app.json'), 'utf8'))
   assert.deepEqual(app.preloadRule['pages/userinfo/userinfo'], { network: 'wifi', packages: ['subpackageMerchant'] })
   assert.ok(app.subPackages.some((p) => p.root === 'pages/merchant' && p.name === 'subpackageMerchant'))
-  const profile = require('node:fs').readFileSync(require('node:path').resolve(__dirname, '../../subpackageMember/components/cy/profile/index.js'), 'utf8')
+  const profile = zhSource(require('node:path').resolve(__dirname, '../../subpackageMember/components/cy/profile/index.js'))
   assert.match(profile, /url: '\/pages\/merchant\/reviews\/index\?merchantRowId='/, '评价页仍是原路由')
 })

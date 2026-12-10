@@ -19,6 +19,7 @@
 // 三条的共同点:**判据只许有一份**。票填没填全 = _ticketBlockReason();
 // 开关开没开 = !!templateId;预检状态 = 三值(未跑 / 跳过 / 通过),不许用空串冒充「通过」。
 const { test } = require('node:test');
+const { zhSource } = require('../helpers/i18n-zh-source.js')
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -28,7 +29,7 @@ const { createRequire } = require('node:module');
 const ROOT = path.resolve(__dirname, '../..');
 const FABU_JS = 'pages/publish/fabu/index.js';
 const FABU_WXML = 'pages/publish/fabu/index.wxml';
-const read = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8');
+const read = (rel) => zhSource(path.join(ROOT, rel));
 
 const noop = () => {};
 const makeWx = () => ({

@@ -1,5 +1,6 @@
 // 玩法模板 · 检定 / 消耗与效果(原型 A e-temp / e-after,2026-10-28 晚)
 const test = require('node:test');
+const { zhSource } = require('../helpers/i18n-zh-source.js');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -18,7 +19,7 @@ const RULES = {
     aspects: [{ key: 'night_owl', label: '夜行者', kind: 'aspect' }],
   },
 };
-const WXML = fs.readFileSync(path.join(__dirname, '../../pages/publish/temp/index.wxml'), 'utf8');
+const WXML = zhSource(path.join(__dirname, '../../pages/publish/temp/index.wxml'));
 
 let definition;
 const app = { globalData: {}, tips() {}, getAuthorization: () => '', sendRequest() {} };

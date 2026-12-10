@@ -1,4 +1,5 @@
 const test = require('node:test');
+const { zhSource } = require('../helpers/i18n-zh-source.js');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -8,13 +9,13 @@ const outcomes = require('../../pages/publish/utils/publish/node-outcome-contrac
 const { gameTemplateCover } = require('../../utils/template-display.js');
 const detail = require('../../pages/templatedetail/utils/templateDetail.js');
 const root = path.resolve(__dirname, '../../..');
-const editorWxml = fs.readFileSync(path.join(root, 'chengyinhub-xcx/pages/publish/temp/index.wxml'), 'utf8');
+const editorWxml = zhSource(path.join(root, 'chengyinhub-xcx/pages/publish/temp/index.wxml'));
 
 test('42款真实种子：加载、结果合同、计时、保存再打开均不丢配置', () => {
   let count = 0;
   for (const file of ['migration_seed_merchant_game_a8_20260823.sql',
     'migration_seed_merchant_game_b27_20260823.sql', 'migration_seed_merchant_game_v51_20260827.sql']) {
-    const sql = fs.readFileSync(path.join(root, 'chengyinhub-admin/sql', file), 'utf8');
+    const sql = zhSource(path.join(root, 'chengyinhub-admin/sql', file));
     const pattern = /VALUES \('([a-z0-9_]+)', '(\{[\s\S]*?\})'(?:, (?:NULL|'[\s\S]*?'))?\);/g;
     for (const match of sql.matchAll(pattern)) {
       const source = JSON.parse(match[2].replace(/''/g, "'"));

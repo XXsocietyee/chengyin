@@ -3,12 +3,13 @@
 // 不得埋在滚动正文里留大片空白；「不发券」行与券条目同构（reward-sheet__copy 上下两行）。
 // 相册证据：~/Desktop/城瘾temp优惠券sheet修复验证_20260919/。
 const assert = require('node:assert/strict');
+const { zhSource } = require('../helpers/i18n-zh-source.js');
 const fs = require('node:fs');
 const path = require('node:path');
 const test = require('node:test');
 
 const ROOT = path.resolve(__dirname, '../..');
-const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8');
+const read = (p) => zhSource(path.join(ROOT, p));
 
 test('选择奖励 sheet：新建奖励收进 footer slot，正文里不再埋 CTA', () => {
   const wxml = read('pages/publishkit/components/reward-selector/index.wxml');

@@ -1,8 +1,9 @@
 const { test } = require('node:test');
+const { zhSource } = require('../helpers/i18n-zh-source.js');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const wxml = fs.readFileSync(path.resolve(__dirname, '../../pages/publish/temp/index.wxml'), 'utf8');
+const wxml = zhSource(path.resolve(__dirname, '../../pages/publish/temp/index.wxml'));
 function assertExplicitMarketSubmission(text) {
   assert.doesNotMatch(text, /bindchange="switch1Change"|checked="{{\s*formData\.isSync/);
   assert.match(text, /先保存为我的玩法/);

@@ -1,15 +1,16 @@
 'use strict'
 
 const assert = require('node:assert/strict')
+const { zhSource } = require('../helpers/i18n-zh-source.js')
 const fs = require('node:fs')
 const path = require('node:path')
 const test = require('node:test')
 
 const ROOT = path.join(__dirname, '../..')
-const pageWxml = fs.readFileSync(path.join(ROOT, 'pages/publish/fabu/index.wxml'), 'utf8')
-const detailWxml = fs.readFileSync(path.join(ROOT, 'pages/publish/fabu/topic-detail-sheet.wxml'), 'utf8')
-const pageJs = fs.readFileSync(path.join(ROOT, 'pages/publish/fabu/index.js'), 'utf8')
-const pageJson = fs.readFileSync(path.join(ROOT, 'pages/publish/fabu/index.json'), 'utf8')
+const pageWxml = zhSource(path.join(ROOT, 'pages/publish/fabu/index.wxml'))
+const detailWxml = zhSource(path.join(ROOT, 'pages/publish/fabu/topic-detail-sheet.wxml'))
+const pageJs = zhSource(path.join(ROOT, 'pages/publish/fabu/index.js'))
+const pageJson = zhSource(path.join(ROOT, 'pages/publish/fabu/index.json'))
 
 test('原故事流保持主界面，路线能力只作为节点内的下一站摘要', () => {
   assert.doesNotMatch(pageWxml, /id="routeGraphCard"/,

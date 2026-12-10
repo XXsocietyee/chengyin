@@ -1,6 +1,7 @@
 'use strict'
 
 const assert = require('node:assert/strict')
+const { zhSource } = require('../helpers/i18n-zh-source.js')
 const fs = require('node:fs')
 const path = require('node:path')
 const test = require('node:test')
@@ -21,8 +22,8 @@ function rule(source, selector) {
 }
 
 function assertContract(overrides = {}) {
-  const wxml = overrides.wxml === undefined ? fs.readFileSync(WXML, 'utf8') : overrides.wxml
-  const wxss = overrides.wxss === undefined ? fs.readFileSync(WXSS, 'utf8') : overrides.wxss
+  const wxml = overrides.wxml === undefined ? zhSource(WXML) : overrides.wxml
+  const wxss = overrides.wxss === undefined ? zhSource(WXSS) : overrides.wxss
 
   // 2026-11-10 r2-create:故事流顶栏换成 X Articles 式(.sx-*);l-editor:工具栏换成顶部添加栏(.sx-add__i),
   // 章节卡「预览弹窗」(.ed-cap__pv)、分支卡动作(.story-branch__act)、去向筹码(.ed-chip)、版式格(.sx-il__opt)
@@ -54,7 +55,7 @@ test('发布故事流、节点弹层和叙事返回动作均为 44px 且语义�
 })
 
 test('负控：故事块删除退回 48rpx 会判红', () => {
-  const wxss = fs.readFileSync(WXSS, 'utf8').replace(
+  const wxss = zhSource(WXSS).replace(
     /(\.story-block-x\s*\{[^}]*?)width:\s*var\(--cy-btn-h\);\s*height:\s*var\(--cy-btn-h\);/s,
     '$1width:48rpx; height:48rpx;',
   )
@@ -62,6 +63,6 @@ test('负控：故事块删除退回 48rpx 会判红', () => {
 })
 
 test('负控：章节音频移除键名称丢失会判红', () => {
-  const wxml = fs.readFileSync(WXML, 'utf8').replace(' aria-label="移除章节音频"', '')
+  const wxml = zhSource(WXML).replace(' aria-label="移除章节音频"', '')
   assert.throws(() => assertContract({ wxml }), /移除章节音频/)
 })

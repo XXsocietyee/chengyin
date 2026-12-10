@@ -7,15 +7,16 @@
  *   4 前置说明示例文字跟形式走  5 置灰按钮点了定位到缺项  6 选择玩法的名字 / 说明  7 参与方式有标题
  */
 const test = require('node:test')
+const { zhSource } = require('../helpers/i18n-zh-source.js')
 const assert = require('node:assert/strict')
 const fs = require('node:fs')
 const path = require('node:path')
 
 const ROOT = path.resolve(__dirname, '../..')
 const DIR = path.join(ROOT, 'pages/publish/temp')
-const RAW = fs.readFileSync(path.join(DIR, 'index.wxml'), 'utf8')
+const RAW = zhSource(path.join(DIR, 'index.wxml'))
 const WXML = RAW.replace(/<!--[\s\S]*?-->/g, '')
-const JS = fs.readFileSync(path.join(DIR, 'index.js'), 'utf8')
+const JS = zhSource(path.join(DIR, 'index.js'))
 const layout = require('../../pages/publish/temp/editor-layout.js')
 const r5 = require('../../pages/publish/temp/r5-editor.js')
 const catalog = require('../../pages/publish/utils/publish/node-game-catalog.js')

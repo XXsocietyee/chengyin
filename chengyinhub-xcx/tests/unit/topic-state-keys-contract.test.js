@@ -1,12 +1,13 @@
 'use strict'
 // C7 创作者主题状态键:规则与后端 ThemeStateKey.KEY_NAME 一致;删除走 DELETE + 危险确认
 const test = require('node:test')
+const { zhSource } = require('../helpers/i18n-zh-source.js')
 const assert = require('node:assert/strict')
 const fs = require('node:fs')
 const path = require('node:path')
 
 const root = path.join(__dirname, '..', '..')
-const read = (p) => fs.readFileSync(path.join(root, p), 'utf8')
+const read = (p) => zhSource(path.join(root, p))
 const keys = require('../../pages/publish/components/topic-state-keys/rules.js')
 
 test('C7: 键名由系统生成且合后端规则;界面只显示名字', () => {

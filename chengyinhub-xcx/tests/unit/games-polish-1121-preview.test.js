@@ -1,12 +1,13 @@
 // 2026-11-21 主人走查「游戏要顺、主题一致」:编辑页试玩(先看再选)与共享入场动效的回归钉。
 // 每条对应 lead 在 DevTools 里实测到的一处坏:没有试玩、空白屏、英文示例、店家请客口吻、首屏要等 3 秒。
 const test = require('node:test');
+const { zhSource } = require('../helpers/i18n-zh-source.js');
 const assert = require('node:assert/strict');
 const fs = require('fs');
 const path = require('path');
 
 const ROOT = path.join(__dirname, '..', '..');
-const read = rel => fs.readFileSync(path.join(ROOT, rel), 'utf8');
+const read = rel => zhSource(path.join(ROOT, rel));
 const catalog = require('../../pages/publish/utils/publish/node-game-catalog.js');
 const preview = require('../../pages/publish/utils/publish/advanced-game-preview.js');
 const config = require('../../pages/publish/utils/publish/advanced-game-config.js');

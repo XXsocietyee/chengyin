@@ -1,4 +1,5 @@
 const { test } = require('node:test')
+const { zhSource, i18nRequire } = require('../helpers/i18n-zh-source.js')
 const assert = require('node:assert/strict')
 const fs = require('node:fs')
 const path = require('node:path')
@@ -9,7 +10,7 @@ const ROOT = path.resolve(__dirname, '../..')
 function loadPage(relativePath, wx, transform = source => source) {
   const filename = path.join(ROOT, relativePath)
   let definition = null
-  const source = transform(fs.readFileSync(filename, 'utf8'))
+  const source = transform(zhSource(filename))
   const sandbox = {
     Page(config) { definition = config },
     getApp() {
@@ -20,6 +21,7 @@ function loadPage(relativePath, wx, transform = source => source) {
     },
     wx,
     require(request) {
+      const i18nMod = i18nRequire(request); if (i18nMod) return i18nMod;
       if (request.endsWith('/theme.js')) return { applyTheme: theme => { if (wx.onTheme) wx.onTheme(theme) } }
       if (request.includes('motion-preference')) return { readReducedMotion: () => false }
       if (request.includes('play-visual-tokens')) return { TOPIC_EDITOR_SWITCH_COLOR: '#000000' }
@@ -104,7 +106,7 @@ function hasCleanTemplateLibraryExit(source) {
 }
 
 test('保存完成后进入模板库会清理创建栈，不把旧命名页留在返回路径里', () => {
-  const source = fs.readFileSync(path.join(ROOT, 'pages/publish/temp/index.js'), 'utf8')
+  const source = zhSource(path.join(ROOT, 'pages/publish/temp/index.js'))
   assert.equal(hasCleanTemplateLibraryExit(source), true)
 })
 
@@ -130,7 +132,7 @@ test('预览层内保存成功的“返回上一页”必须离开编辑器，�
   assert.equal(result.events.length, 1)
   assert.equal(result.events[0].type, 'navigateBack')
   assert.equal(result.events[0].options.delta, 1)
-  const source = fs.readFileSync(path.join(ROOT, 'pages/publish/temp/index.js'), 'utf8')
+  const source = zhSource(path.join(ROOT, 'pages/publish/temp/index.js'))
   // 保存成功后的离场计时改挂 _armPageTimer('_exitTimer', …)(页面卸载时统一清),离场动作仍是 exitPage
   assert.match(source, /that\._armPageTimer\('_exitTimer', function \(\) \{ if \(current\(\)\) that\.exitPage\(\); \}, 600\)/)
 })
@@ -146,7 +148,7 @@ test('负控：成功离场误复用 goBack 时，previewVisible 会把用户留
 // 2026-11-22 我的模板孤儿页(subpackageMember/mytemplate)删除,模板库改为 myproject?type=template;
 // 原「清栈后我的模板页返回落节点玩法主页」两条用例随页删除。
 test('负控：成功离场退回 redirectTo 时契约必须判红', () => {
-  const source = fs.readFileSync(path.join(ROOT, 'pages/publish/temp/index.js'), 'utf8')
+  const source = zhSource(path.join(ROOT, 'pages/publish/temp/index.js'))
   // ⚠️ 必须 replaceAll:本页有两条去模板库的离场路径,只换第一处会留下另一处仍是
   // reLaunch —— 那样这条负控就永远红不了(2026-09-06 实际踩到)。
   const mutated = source.replaceAll("wx.reLaunch({ url: '/subpackageA/pages/myproject/index?type=template'",

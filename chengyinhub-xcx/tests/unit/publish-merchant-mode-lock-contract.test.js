@@ -11,6 +11,7 @@
 // 模式在进这一页之前就选完了。
 
 const assert = require('node:assert/strict')
+const { zhSource } = require('../helpers/i18n-zh-source.js')
 const fs = require('node:fs')
 const path = require('node:path')
 const test = require('node:test')
@@ -27,8 +28,8 @@ function head(source, name, lines = 6) {
 }
 
 function assertContract(overrides = {}) {
-  const js = overrides.js === undefined ? fs.readFileSync(JS_PATH, 'utf8') : overrides.js
-  const wxml = overrides.wxml === undefined ? fs.readFileSync(WXML_PATH, 'utf8') : overrides.wxml
+  const js = overrides.js === undefined ? zhSource(JS_PATH) : overrides.js
+  const wxml = overrides.wxml === undefined ? zhSource(WXML_PATH) : overrides.wxml
 
   for (const name of ['openModePicker', 'requestModeSwitch']) {
     assert.match(
@@ -49,7 +50,7 @@ test('商家档创作模式只读，闸落在两个入口而不只是选择器',
 
 // 负控:只挡 openModePicker、放开真正的写入口,必须判红
 test('负控：只挡选择器、放开 requestModeSwitch 会判红', () => {
-  const js = fs.readFileSync(JS_PATH, 'utf8').replace(
+  const js = zhSource(JS_PATH).replace(
     /(requestModeSwitch\(e\) \{)([\s\S]{0,400}?)\n    if \(this\.data\.operationScope === 'MERCHANT'\) return;/,
     '$1$2',
   )
@@ -57,6 +58,6 @@ test('负控：只挡选择器、放开 requestModeSwitch 会判红', () => {
 })
 
 test('负控：锁定态没有文案会判红', () => {
-  const wxml = fs.readFileSync(WXML_PATH, 'utf8').replace(/商家发布固定/g, '切换')
+  const wxml = zhSource(WXML_PATH).replace(/商家发布固定/g, '切换')
   assert.throws(() => assertContract({ wxml }), /锁定态文案/)
 })

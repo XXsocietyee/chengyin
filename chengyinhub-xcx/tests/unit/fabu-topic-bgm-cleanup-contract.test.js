@@ -1,14 +1,15 @@
 // 2026-11-05 owner: restore one optional theme track; chapter narration stays separate.
 const { test } = require('node:test')
+const { zhSource } = require('../helpers/i18n-zh-source.js')
 const assert = require('node:assert/strict')
 const fs = require('node:fs')
 const path = require('node:path')
 
 const ROOT = path.join(__dirname, '../..')
-const SOURCE = fs.readFileSync(path.join(ROOT, 'pages/publish/fabu/index.js'), 'utf8')
+const SOURCE = zhSource(path.join(ROOT, 'pages/publish/fabu/index.js'))
 // 判据只看代码:行首注释里保留的历史说明(「原来写的是主题级 …」)不算读写残留。
 const CODE = SOURCE.replace(/^\s*\/\/.*$/gm, '')
-const WXML = fs.readFileSync(path.join(ROOT, 'pages/publish/fabu/index.wxml'), 'utf8')
+const WXML = zhSource(path.join(ROOT, 'pages/publish/fabu/index.wxml'))
 
 const PAGE = '../../pages/publish/fabu/index.js'
 let pageConfig
@@ -83,7 +84,7 @@ test('主题配乐在编辑、复制与提交路径保留', () => {
   assert.match(CODE, /'formData\.audioUrl': topic\.audioUrl/)
   assert.match(CODE, /'formData\.audioUrl': sourceData\.audioUrl/)
   assert.match(CODE, /audioUrl: this\.data\.formData\.audioUrl/)
-  const sheet = fs.readFileSync(path.join(ROOT, 'pages/publish/fabu/topic-detail-sheet.wxml'), 'utf8')
+  const sheet = zhSource(path.join(ROOT, 'pages/publish/fabu/topic-detail-sheet.wxml'))
   assert.match(sheet, /主题配乐/)
   assert.match(sheet, /bindtap="uploadThemeAudio"/)
 })

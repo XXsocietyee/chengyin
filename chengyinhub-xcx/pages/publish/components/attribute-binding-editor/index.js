@@ -1,6 +1,16 @@
 'use strict';
+const { attach } = require('../../../../utils/i18n.js');
+const I18N_NS = require('../../i18n/publish.js');
 const contract=require('../../utils/publish/attribute-binding');
 Component({
+  lifetimes: {
+    attached() {
+      this._i18nOff = attach(this, I18N_NS);
+    },
+    detached() {
+      if (this._i18nOff) this._i18nOff();
+    },
+  },
   properties:{rules:{type:String,value:''},snapshot:{type:Object,value:null},topicId:{type:String,value:''},configVersion:{type:null,value:null},readOnly:{type:Boolean,value:false}},
   data:{ready:false,options:[],conflicts:[],error:'',notice:''},
   observers:{'rules,snapshot,topicId,configVersion'(){if(this._active)this.reload();}},

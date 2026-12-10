@@ -1,5 +1,5 @@
 <view class="sn">
-  <view class="sn__l" bindtap="onLeft" aria-role="button" aria-label="{{back ? '返回' + back : left}}" hover-class="cy-pressed" hover-stay-time="80">
+  <view class="sn__l" bindtap="onLeft" aria-role="button" aria-label="{{back ? L.e + back : left}}" hover-class="cy-pressed" hover-stay-time="80">
     <cy-icon wx:if="{{back}}" name="back" size="34" />
     <text class="sn__lt">{{back || left}}</text>
   </view>

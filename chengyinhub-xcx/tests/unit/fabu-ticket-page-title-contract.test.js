@@ -4,13 +4,14 @@
 // 修法:给这一步补一个与全站同一个 L1 组件(cy-page-title)的单一标题,
 // 措辞与「进来时点的那张卡」和「底部完成的无障碍名」同一套词。
 const { test } = require('node:test');
+const { zhSource } = require('../helpers/i18n-zh-source.js');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 
 const dir = path.resolve(__dirname, '../../pages/publish/fabu');
-const step3 = fs.readFileSync(path.join(dir, 'step3.wxml'), 'utf8');
-const index = fs.readFileSync(path.join(dir, 'index.wxml'), 'utf8');
+const step3 = zhSource(path.join(dir, 'step3.wxml'));
+const index = zhSource(path.join(dir, 'index.wxml'));
 const json = JSON.parse(fs.readFileSync(path.join(dir, 'index.json'), 'utf8'));
 
 // step3 由 index.wxml <include> 进来,组件注册看页面 json;两张卡与那颗「完成」也都在 index 里。

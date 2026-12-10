@@ -2,6 +2,8 @@
 // 复用 /api/category/list 接口 + 页面既有的 updateCategorySelection(selectedIds, selectedCategories)
 // 回调形状——发起页不用改接收逻辑,只把 wx.navigateTo 换成显示本组件 + 监听 'select' 事件。
 // 2026-09-06:pages/publish/biaoqian 路由页已删,分类选择只走本组件。
+const { attach } = require('../../../../../../utils/i18n.js');
+const I18N_NS = require('../../../../i18n/publish.js');
 const toast = require('../../../../../../utils/toast.js');
 const { resolveCategoryIcon } = require('../../../../../../utils/category-icon.js');
 const app = getApp();
@@ -28,7 +30,11 @@ Component({
     },
   },
   lifetimes: {
+    attached() {
+      this._i18nOff = attach(this, I18N_NS);
+    },
     detached() {
+      if (this._i18nOff) this._i18nOff();
       this._dead = true;
       this._epoch = (this._epoch || 0) + 1;
     },

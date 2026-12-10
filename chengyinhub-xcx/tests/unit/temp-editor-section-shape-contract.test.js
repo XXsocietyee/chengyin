@@ -18,6 +18,7 @@
  * 手册会烂,这份门禁不会 —— 冲突时以本文件为准。
  */
 const test = require('node:test')
+const { zhSource } = require('../helpers/i18n-zh-source.js');
 const assert = require('node:assert/strict')
 const fs = require('node:fs')
 const path = require('node:path')
@@ -53,7 +54,7 @@ function sections(src) {
   return out
 }
 
-const read = () => fs.readFileSync(WXML, 'utf8')
+const read = () => zhSource(WXML)
 
 /* ===================== R0 扫描分母 ===================== */
 
@@ -172,7 +173,7 @@ test('negative control:两个位的 cg-qmedia 不许被误伤', () => {
 })
 
 test('★R4 配套:--one 这条规则本身必须还在 wxss 里', () => {
-  assert.match(fs.readFileSync(WXSS, 'utf8').replace(/\/\*[\s\S]*?\*\//g, ''),
+  assert.match(zhSource(WXSS).replace(/\/\*[\s\S]*?\*\//g, ''),
     /\.cg-qmedia--one[^{]*\{[^}]*flex:/,
     'wxss 里没有 .cg-qmedia--one 的收窄规则 —— 那 wxml 上挂着的类就是个空类，白挂')
 })

@@ -1,12 +1,13 @@
 const { test } = require('node:test');
+const { zhSource } = require('../helpers/i18n-zh-source.js');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 
 const ROOT = path.join(__dirname, '../..');
-const wxml = fs.readFileSync(path.join(ROOT, 'pages/publish/fabu/index.wxml'), 'utf8');
-const detailWxml = fs.readFileSync(path.join(ROOT, 'pages/publish/fabu/topic-detail-sheet.wxml'), 'utf8');
-const wxss = fs.readFileSync(path.join(ROOT, 'pages/publish/fabu/index.wxss'), 'utf8');
+const wxml = zhSource(path.join(ROOT, 'pages/publish/fabu/index.wxml'));
+const detailWxml = zhSource(path.join(ROOT, 'pages/publish/fabu/topic-detail-sheet.wxml'));
+const wxss = zhSource(path.join(ROOT, 'pages/publish/fabu/index.wxss'));
 
 // 2026-09-08 用户逐屏走查:「这个下一站回民街是什么,删除掉这个下一站」——
 // 故事流的节点块上原来挂了一行「下一站 · XX」摘要,在那个位置读不出它是什么,

@@ -6,6 +6,7 @@
 // 只要这条成立,迁移就只是改标签名,调用方的 JS 处理器一行都不用动;
 // 一旦漂移成「回传值本身」,所有调用方的 options[index] 都会取到 undefined 而且不报错。
 const test = require('node:test')
+const { zhSource } = require('../helpers/i18n-zh-source.js');
 const assert = require('node:assert/strict')
 const fs = require('node:fs')
 const path = require('node:path')
@@ -15,7 +16,7 @@ const { flattenComponentToPage } = require('../helpers/component-as-page')
 
 const ROOT = path.resolve(__dirname, '../..')
 const REL = 'components/cy/dropdown/index.js'
-const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8')
+const read = (p) => zhSource(path.join(ROOT, p))
 
 // behaviors/*.js 是被 createRequire 在 Node 模块作用域里加载的,不走 vm 沙箱,
 // 所以 Behavior/wx 必须先挂到 global 上,否则 require 那一刻就 ReferenceError。
@@ -240,8 +241,8 @@ test('选择玩法：分类标签左右滑、玩法竖排列表(l-misc 业主 ro
 test('cy-dropdown 从触发器长出:scale(.9, .6) → 1 标准弹簧,原点在触发器,收起只淡出不过冲', () => {
   const fs = require('node:fs')
   const path = require('node:path')
-  const css = fs.readFileSync(path.join(__dirname, '../../components/cy/dropdown/index.wxss'), 'utf8')
-  const js = fs.readFileSync(path.join(__dirname, '../../components/cy/dropdown/index.js'), 'utf8')
+  const css = zhSource(path.join(__dirname, '../../components/cy/dropdown/index.wxss'))
+  const js = zhSource(path.join(__dirname, '../../components/cy/dropdown/index.js'))
   assert.match(css, /@keyframes cdd-in\s*\{ from \{ opacity: 0; transform: scale\(\.9, \.6\); \} to \{ opacity: 1; transform: none; \} \}/)
   assert.match(css, /animation: cdd-in var\(--cy-motion-spring, var\(--cy-motion-fast\)\) var\(--cy-spring, var\(--cy-ease-out\)\);/)
   assert.match(css, /@keyframes cdd-out \{ from \{ opacity: 1; \} to \{ opacity: 0; \} \}/, '收起只淡出')

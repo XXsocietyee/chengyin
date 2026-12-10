@@ -1,11 +1,12 @@
 'use strict';
 const { test } = require('node:test');
+const { zhSource, i18nRequire } = require('../helpers/i18n-zh-source.js');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 
 const ROOT = path.resolve(__dirname, '../..');
-const read = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8');
+const read = (rel) => zhSource(path.join(ROOT, rel));
 
 test('UI-C1 徽章墙: 无专属徽记的通关成就徽章显示名字首字，不回退统一 DEFAULT 靶心', async () => {
   const js = read('subpackageP3/pages/badge-wall/index/index.js');
@@ -22,6 +23,7 @@ test('UI-C1 徽章墙: 无专属徽记的通关成就徽章显示名字首字，
     Page: (d) => { def = d; },
     getApp: () => ({ globalData: { navBarHeight: 44, menuButtonInfo: {} }, getUserID: () => 990050 }),
     require: (p) => {
+      const i18nMod = i18nRequire(p); if (i18nMod) return i18nMod;
       if (p.includes('enamel-pin')) return { render() {}, optsFor() { return { finish: 'gold', enamel: 'hard' }; } };
       if (p.includes('page-motion')) return { enter() {} };
       if (p.includes('login-reload')) return { recoverReadSession() { return false; } };

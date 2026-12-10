@@ -1,6 +1,7 @@
 'use strict';
 // 文档二 L1(2026-10-28):d20 与角色设定 / 可玩时段 / 开局前准备 / 半屏通用小件。
 const test = require('node:test');
+const { zhSource } = require('../helpers/i18n-zh-source.js');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -8,7 +9,7 @@ const path = require('node:path');
 const ROOT = path.resolve(__dirname, '../..');
 const d20 = require('../../pages/publish/fabu/theme-d20.js');
 const storyInitialState = require('../../pages/publish/utils/publish/story-initial-state.js');
-const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8');
+const read = (p) => zhSource(path.join(ROOT, p));
 
 function loadComponent(rel) {
   let cfg;

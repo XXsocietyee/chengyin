@@ -6,20 +6,20 @@
 <cy-sheet show="{{structureEditor.show}}" back-guard="{{false}}" fixed="full" bind:close="closeStructure" style="--cy-comp-sheet-max-h:calc(100vh - {{chrome.sheetTop + 18}}px);--cy-comp-sheet-role-glass:#f3f4f5">
  <view class="rt-editor">
   <!-- 10-28 原型 A e-quest：到达与引导用 L1 的 cy-sheet-nav「取消 / 到达与引导 / 完成」；其它内容照旧。 -->
-  <cy-sheet-nav wx:if="{{structureEditor.kind === 'quests'}}" title="到达与引导" action="完成" action-disabled="{{structureSaving}}" bind:cancel="closeStructure" bind:action="saveStructure" />
-  <view class="node-sheet__top" wx:else><view class="node-sheet__close" bindtap="closeStructure" aria-role="button" aria-label="关闭{{structureEditor.title}}" hover-class="cy-pressed" hover-stay-time="80">退出</view>
-   <view class="node-sheet__done" bindtap="saveStructure" aria-role="button" aria-label="完成{{structureEditor.title}}" hover-class="cy-pressed" hover-stay-time="80">完成</view>
+  <cy-sheet-nav wx:if="{{structureEditor.kind === 'quests'}}" title="{{L.pk}}" action="{{L.ba}}" action-disabled="{{structureSaving}}" bind:cancel="closeStructure" bind:action="saveStructure" />
+  <view class="node-sheet__top" wx:else><view class="node-sheet__close" bindtap="closeStructure" aria-role="button" aria-label="{{L.fg}}{{structureEditor.title}}" hover-class="cy-pressed" hover-stay-time="80">{{L.ql}}</view>
+   <view class="node-sheet__done" bindtap="saveStructure" aria-role="button" aria-label="{{L.ba}}{{structureEditor.title}}" hover-class="cy-pressed" hover-stay-time="80">{{L.ba}}</view>
 
   </view>
 
   <block wx:if="{{structureEditor.kind === 'mode'}}">
    <view class="node-sheet__titlebar">
-    <text class="node-sheet__eyebrow">进行方式</text>
-    <text class="node-sheet__name node-sheet__name--static">队伍怎样一起玩？</text>
+    <text class="node-sheet__eyebrow">{{L.ym}}</text>
+    <text class="node-sheet__name node-sheet__name--static">{{L.yn}}</text>
    </view>
    <cy-inline-error kind="error" wx:if="{{structureError}}" title="{{structureError}}" />
-   <text wx:if="{{supportMatrixLoading}}" aria-live="polite">正在读取玩法支持范围</text>
-<cy-inline-error load-failure wx:if="{{supportMatrixLoadError}}" title="{{supportMatrixLoadError}}" sub="仍可保存，支持情况以保存结果为准" action="重试" bind:action="retrySupportMatrix" />
+   <text wx:if="{{supportMatrixLoading}}" aria-live="polite">{{L.yo}}</text>
+<cy-inline-error load-failure wx:if="{{supportMatrixLoadError}}" title="{{supportMatrixLoadError}}" sub="{{L.yp}}" action="{{L.u}}" bind:action="retrySupportMatrix" />
    <view wx:for="{{structureModeOptions}}" wx:key="key" class="node-card mode-opt {{item.reason ? 'rt-disabled' : ''}}" data-key="{{item.key}}" bindtap="chooseStructureMode" aria-role="radio" aria-checked="{{item.selected}}" aria-disabled="{{!!item.reason}}" hover-class="{{item.reason ? 'none' : 'cy-pressed'}}" hover-stay-time="80">
     <view class="node-card__row">
      <view class="node-card__ico mode-opt__ico"><cy-icon name="{{item.icon}}" size="32" /></view>
@@ -33,22 +33,22 @@
   </block>
 
   <block wx:elif="{{structureEditor.kind === 'endings'}}">
-   <view class="rt-title"><text>运行结局</text></view>
+   <view class="rt-title"><text>{{L.yq}}</text></view>
    <cy-inline-error kind="error" wx:if="{{structureError}}" title="{{structureError}}" />
-   <text class="story-initial__example rt-lead">队伍表决的方案执行后，按这里的结局收场。剧情结局在结局章中编写。</text>
+   <text class="story-initial__example rt-lead">{{L.yr}}</text>
    <view class="node-card" wx:for="{{structureEndings}}" wx:key="id" wx:for-index="ei">
     <view class="rt-card-head">
-     <view class="rt-head-title"><text>结局 {{ei + 1}}</text><text wx:if="{{item.isFallback}}" class="rt-tag">默认收尾</text></view>
-     <view class="rt-delete" data-index="{{ei}}" bindtap="removeStructureEnding" aria-role="button" aria-label="删除结局 {{ei + 1}}" hover-class="cy-pressed" hover-stay-time="80">删除</view>
+     <view class="rt-head-title"><text>{{L.iv}} {{ei + 1}}</text><text wx:if="{{item.isFallback}}" class="rt-tag">{{L.ys}}</text></view>
+     <view class="rt-delete" data-index="{{ei}}" bindtap="removeStructureEnding" aria-role="button" aria-label="{{L.yt}} {{ei + 1}}" hover-class="cy-pressed" hover-stay-time="80">{{L.aa}}</view>
     </view>
-    <view class="rt-field"><text>名称</text><input value="{{item.title}}" data-index="{{ei}}" data-field="title" bindinput="onStructureEnding" maxlength="80" placeholder="例如：成功撤离" /></view>
-    <view class="rt-field"><text>结局说明</text><textarea value="{{item.summary}}" data-index="{{ei}}" data-field="summary" bindinput="onStructureEnding" maxlength="2000" placeholder="玩家看到的结果说明" /></view>
+    <view class="rt-field"><text>{{L.di}}</text><input value="{{item.title}}" data-index="{{ei}}" data-field="title" bindinput="onStructureEnding" maxlength="80" placeholder="{{L.yu}}" /></view>
+    <view class="rt-field"><text>{{L.yv}}</text><textarea value="{{item.summary}}" data-index="{{ei}}" data-field="summary" bindinput="onStructureEnding" maxlength="2000" placeholder="{{L.yw}}" /></view>
     <view class="node-card__row rt-radio-row" data-index="{{ei}}" bindtap="chooseStructureFallbackEnding" aria-role="radio" aria-checked="{{item.isFallback}}" hover-class="cy-pressed" hover-stay-time="80">
-     <view class="node-card__main"><text class="node-card__title">设为默认收尾</text><text class="node-card__value">没有方案通过时，工作人员可用它收尾</text></view>
+     <view class="node-card__main"><text class="node-card__title">{{L.yx}}</text><text class="node-card__value">{{L.yy}}</text></view>
      <view class="mode-opt__mark {{item.isFallback ? 'is-on' : ''}}" aria-hidden="true" />
     </view>
    </view>
-   <view class="node-pill rt-add" bindtap="addStructureEnding" aria-role="button" aria-label="添加运行结局" hover-class="cy-pressed" hover-stay-time="80"><cy-icon name="plus" size="24" />添加结局</view>
+   <view class="node-pill rt-add" bindtap="addStructureEnding" aria-role="button" aria-label="{{L.yz}}" hover-class="cy-pressed" hover-stay-time="80"><cy-icon name="plus" size="24" />{{L.za}}</view>
   </block>
 
   <!-- 10-28 原型 A e-quest：三组列表，说明都删掉；换个方式的开关就在行里，打开的那一行下面直接是要填的；
@@ -61,26 +61,26 @@
    <cy-inline-error kind="error" wx:if="{{structureError}}" title="{{structureError}}" />
    <cy-list-group>
     <cy-dropdown topic-editor range="{{structureLocations}}" range-key="label" value="{{structureLocationIndex}}" bind:change="onStructureLocation">
-     <cy-list-row title="到达地点" value="{{structureLocationIndex >= 0 ? structureLocations[structureLocationIndex].label : '选择本主题节点'}}" chevron />
+     <cy-list-row title="{{L.zb}}" value="{{structureLocationIndex >= 0 ? structureLocations[structureLocationIndex].label : L.zc}}" chevron />
     </cy-dropdown>
-    <cy-list-row title="工作人员引导答题" hr tappable="{{false}}"><cy-switch checked="{{!!structureEditor.quest.guideKey}}" disabled="{{!structureGuideAllowed}}" bindchange="onStructureGuide" accessibility-label="工作人员引导答题" /></cy-list-row>
+    <cy-list-row title="{{L.zd}}" hr tappable="{{false}}"><cy-switch checked="{{!!structureEditor.quest.guideKey}}" disabled="{{!structureGuideAllowed}}" bindchange="onStructureGuide" accessibility-label="{{L.zd}}" /></cy-list-row>
    </cy-list-group>
-   <cy-list-group header="找不到时换个方式">
+   <cy-list-group header="{{L.ze}}">
     <block wx:for="{{structureAlts}}" wx:key="type" wx:for-item="alt" wx:for-index="ai">
      <cy-list-row title="{{alt.label}}" hr="{{ai > 0}}" tappable="{{false}}"><cy-switch checked="{{alt.on}}" data-type="{{alt.type}}" bindchange="onStructureAltToggle" accessibility-label="{{alt.label}}" /></cy-list-row>
      <block wx:if="{{alt.on}}">
-      <cy-list-row title="{{alt.type === 'QUIZ' ? '题目' : alt.type === 'PHOTO' ? '拍摄内容' : '提示'}}" hr tappable="{{false}}">
-       <input class="rt-row-input" value="{{alt.prompt}}" data-type="{{alt.type}}" data-field="prompt" bindinput="onStructureAltInput" maxlength="500" aria-label="{{alt.label}}{{alt.type === 'QUIZ' ? '题目' : alt.type === 'PHOTO' ? '拍摄内容' : '提示'}}" /></cy-list-row>
-      <cy-list-row wx:if="{{alt.type === 'QUIZ'}}" title="答案" hr tappable="{{false}}">
-       <input class="rt-row-input" value="{{alt.answer}}" data-type="QUIZ" data-field="answer" bindinput="onStructureAltInput" maxlength="100" aria-label="答题答案" /></cy-list-row>
+      <cy-list-row title="{{alt.type === 'QUIZ' ? L.zf : alt.type === 'PHOTO' ? L.zg : L.zh}}" hr tappable="{{false}}">
+       <input class="rt-row-input" value="{{alt.prompt}}" data-type="{{alt.type}}" data-field="prompt" bindinput="onStructureAltInput" maxlength="500" aria-label="{{alt.label}}{{alt.type === 'QUIZ' ? L.zf : alt.type === 'PHOTO' ? L.zg : L.zh}}" /></cy-list-row>
+      <cy-list-row wx:if="{{alt.type === 'QUIZ'}}" title="{{L.zi}}" hr tappable="{{false}}">
+       <input class="rt-row-input" value="{{alt.answer}}" data-type="QUIZ" data-field="answer" bindinput="onStructureAltInput" maxlength="100" aria-label="{{L.zj}}" /></cy-list-row>
      </block>
     </block>
    </cy-list-group>
    <cy-list-group gap>
-    <cy-list-row title="备用节点" value="{{structureFallbackSummary}}" fold open="{{structureFallbackOpen}}" bind:press="toggleStructureFallbackOpen" />
+    <cy-list-row title="{{L.zk}}" value="{{structureFallbackSummary}}" fold open="{{structureFallbackOpen}}" bind:press="toggleStructureFallbackOpen" />
     <block wx:if="{{structureFallbackOpen}}">
      <cy-list-row wx:for="{{structureFallbackNodes}}" wx:key="id" title="{{item.label}}" hr data-id="{{item.id}}" bind:press="toggleStructureFallback"><cy-icon wx:if="{{item.selected}}" name="check" size="28" /></cy-list-row>
-     <cy-list-row wx:if="{{!structureFallbackNodes.length}}" title="请先保存其它节点" hr tappable="{{false}}" disabled />
+     <cy-list-row wx:if="{{!structureFallbackNodes.length}}" title="{{L.zl}}" hr tappable="{{false}}" disabled />
     </block>
    </cy-list-group>
   </block>

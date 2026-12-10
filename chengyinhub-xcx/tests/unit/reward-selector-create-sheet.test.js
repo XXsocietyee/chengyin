@@ -2,6 +2,7 @@
 // dirty 拦截在提交成功/失败两条真实网络路径下的行为(automator 只能跑到"网络失败"这条,
 // 因为本地没有可连的后端;成功路径必须靠这里的单测坐实)。
 const { beforeEach, test } = require('node:test')
+const { zhSource } = require('../helpers/i18n-zh-source.js')
 const assert = require('node:assert/strict')
 const fs = require('node:fs')
 const path = require('node:path')
@@ -159,14 +160,14 @@ test('体验卡入口使用体验卡文案与固定类型,默认值本身不触�
 })
 
 test('内嵌创建表单保留有效期和投放数，完整日期使用整行', () => {
-  const wxml = fs.readFileSync(COMPONENT_WXML, 'utf8')
+  const wxml = zhSource(COMPONENT_WXML)
   const row = wxml.slice(wxml.indexOf('class="create-row"'), wxml.indexOf('wx:if="{{rewardKind !== \'PASS\'}}"'))
   assert.match(row, /有效期/)
   assert.match(row, /投放数/)
   assert.match(wxml, /'体验卡名称' : '优惠券名称'\}\}/)
   assert.match(wxml, /create-field__label">类型/)
   assert.match(wxml, /create-field__label">说明/)
-  const wxss = fs.readFileSync(COMPONENT_WXML.replace('.wxml', '.wxss'), 'utf8')
+  const wxss = zhSource(COMPONENT_WXML.replace('.wxml', '.wxss'))
   assert.match(wxss, /\.create-row\s*\{[^}]*flex-direction:\s*column/)
   assert.doesNotMatch(wxml, />发放数量</)
 })
@@ -213,7 +214,7 @@ test('L04-108 券列表读失败:显示没加载成功并可重试,不当成「�
   const first = sandbox.requests.at(-1)
   first.fail(); first.complete()
   assert.equal(inst.data.loadError, true)
-  const wxml = fs.readFileSync(COMPONENT_WXML, 'utf8')
+  const wxml = zhSource(COMPONENT_WXML)
   assert.ok(wxml.indexOf('wx:elif="{{loadError}}"') < wxml.indexOf('wx:elif="{{!visibleCoupons.length}}"'), '失败态排在空态前面')
   inst.loadCoupons()
   const retry = sandbox.requests.at(-1)

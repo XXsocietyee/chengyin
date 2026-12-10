@@ -1,12 +1,13 @@
 // P1-UI4 正式界面图标结构契约。
 // 这里只约束三张页面的 UI 装饰：叙事/业务文案里的 emoji 不在本契约范围内。
 const test = require('node:test');
+const { zhSource } = require('../helpers/i18n-zh-source.js');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 
 const XCX = process.env.FORMAL_ICON_ROOT || path.resolve(__dirname, '../..');
-const read = (file) => fs.readFileSync(path.join(XCX, file), 'utf8');
+const read = (file) => zhSource(path.join(XCX, file));
 const renderable = (wxml) => wxml.replace(/<!--[\s\S]*?-->/g, '');
 const UI_EMOJI = /[\u{1F300}-\u{1FAFF}]/u;
 

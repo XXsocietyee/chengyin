@@ -1,10 +1,11 @@
 // 2026-11-21 一致性收口 · 创作域(主题编辑器 fabu / 玩法编辑器 temp / 活动发布 / 模板库与详情 / 我的节点玩法)
 const test = require('node:test')
+const { zhSource } = require('../helpers/i18n-zh-source.js')
 const assert = require('node:assert/strict')
 const fs = require('node:fs')
 const path = require('node:path')
 const ROOT = path.join(__dirname, '..', '..')
-const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8')
+const read = (p) => zhSource(path.join(ROOT, p))
 const noComments = (s) => s.replace(/<!--[\s\S]*?-->/g, '')
 const rule = (css, selector) => {
   const at = css.indexOf(selector + ' {')

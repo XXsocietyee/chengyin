@@ -1,6 +1,7 @@
 'use strict'
 
 const assert = require('node:assert/strict')
+const { zhSource } = require('../helpers/i18n-zh-source.js')
 const fs = require('node:fs')
 const path = require('node:path')
 const { createRequire } = require('node:module')
@@ -9,7 +10,7 @@ const vm = require('../helpers/ui-sandbox-vm.js') // node:vm + 沙箱里装真 u
 
 const ROOT = path.resolve(__dirname, '../..')
 const { platform } = require('./helpers/team-event-platform')
-const read = (relative) => fs.readFileSync(path.join(ROOT, relative), 'utf8')
+const read = (relative) => zhSource(path.join(ROOT, relative))
 
 const TEAM_COMPLIANCE_FILES = [
   'pages/team/detail/index.js',

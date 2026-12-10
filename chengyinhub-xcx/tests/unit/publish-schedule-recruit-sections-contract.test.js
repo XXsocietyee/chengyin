@@ -13,6 +13,7 @@
 //     而真实后果是发布时被后端硬拒。
 
 const assert = require('node:assert/strict')
+const { zhSource } = require('../helpers/i18n-zh-source.js');
 const fs = require('node:fs')
 const path = require('node:path')
 const test = require('node:test')
@@ -26,7 +27,7 @@ function sectionTitles(wxml) {
 }
 
 function assertContract(overrides = {}) {
-  const raw = overrides.wxml === undefined ? fs.readFileSync(WXML_PATH, 'utf8') : overrides.wxml
+  const raw = overrides.wxml === undefined ? zhSource(WXML_PATH) : overrides.wxml
   // ⚠️ 必须先去注释再断言:本页的注释里【逐字引用了被废弃的旧文案】(那是它们该待的地方 ——
   //    注释要说清楚改的是什么)。不去注释,"旧文案不许再出现"这条会永远红在自己的说明上。
   const wxml = raw.replace(/<!--[\s\S]*?-->/g, '')
@@ -66,7 +67,7 @@ test('档期与商家招商拆成两块，标题固定、文案不按入口切',
 })
 
 test('负控：标题退回按身份插值会判红', () => {
-  const wxml = fs.readFileSync(WXML_PATH, 'utf8').replace(
+  const wxml = zhSource(WXML_PATH).replace(
     '<view class="pd-section-title">档期</view>',
     `<view class="pd-section-title">{{merchantPoolEditable ? '档期与商家池' : '档期'}}</view>`,
   )
@@ -74,7 +75,7 @@ test('负控：标题退回按身份插值会判红', () => {
 })
 
 test('负控：开关文案退回按 lockClub 切会判红', () => {
-  const wxml = fs.readFileSync(WXML_PATH, 'utf8').replace(
+  const wxml = zhSource(WXML_PATH).replace(
     '<text class="node-card__title">开放给商家承接</text>',
     `<text class="node-card__title">{{lockClub ? '愿意商家参与' : '开放给商家市场'}}</text>`,
   )

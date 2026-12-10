@@ -1,3 +1,5 @@
+const { t, attach } = require('../../../utils/i18n.js')
+const I18N_NS = require('../i18n/publish.js')
 const priceInput = require('../../../utils/price-input.js')
 const modal = require('../../../utils/modal.js');
 const { releaseNativeBackGuards } = require('../../../utils/native-back-guard.js');
@@ -34,11 +36,11 @@ const timeOptions = require('../../../utils/time-picker-options.js');
       这里不动分步,只把每一步的问句按它**实际问的内容**写 —— 照抄稿的四句会
       在第一步承诺「只问名字」,而那一屏还要填地点和时间。 */
 const STEPS = [
-  { key: 'basic', title: '基本信息', heading: '这场活动叫什么、在哪儿办？',
+  { key: 'basic', title: t(I18N_NS, 'bdq'), heading: '这场活动叫什么、在哪儿办？',
     fields: ['name', 'addressName', 'startDate', 'endDate', 'categoryIds'] },
-  { key: 'content', title: '活动内容', heading: '这场活动玩什么？',
+  { key: 'content', title: t(I18N_NS, 'bdr'), heading: '这场活动玩什么？',
     fields: ['content', 'description', 'imgUrl', 'templateId'] },
-  { key: 'ticket', title: '票务与合作', heading: '这场活动怎么卖票？',
+  { key: 'ticket', title: t(I18N_NS, 'bds'), heading: '这场活动怎么卖票？',
     fields: ['ticket*'] },
 ]
 
@@ -350,7 +352,7 @@ Page({
     const { tickets } = this.data.formData
 
     if (tickets.length <= 1) {
-      cyToast('至少保留一个票单')
+      cyToast(t(I18N_NS, 'bdv'))
       return
     }
 
@@ -763,6 +765,7 @@ Page({
    * 生命周期函数--监听页面加载
    */
   onLoad(options) {
+    attach(this, I18N_NS);
     var that = this
     this.setData({ accessState: 'checking', accessError: '', activityLoadError: '' })
     // CU-M-05:商家主办入口带 scope=MERCHANT 进来。判据换成岗位权限(店主的「项目管理」),
@@ -942,8 +945,8 @@ Page({
     modal.show({
       title: this.editingActivityId ? '放弃未保存的修改？' : '放弃未发布的活动？',
       content: this.editingActivityId ? '这次改动不会写回活动。' : '已填写的活动内容不会保留。',
-      confirmText: '放弃',
-      cancelText: '继续编辑',
+      confirmText: t(I18N_NS, 'bdt'),
+      cancelText: t(I18N_NS, 'bdu'),
       success: (res) => {
         // F4 P0-2:返回守卫开着时 navigateBack 会被它吃掉,先撤守卫再退页
         if (res.confirm) releaseNativeBackGuards(() => wx.navigateBack({ delta: 1, fail() { wx.switchTab({ url: '/pages/talent/list/index' }) } }))
@@ -987,7 +990,7 @@ Page({
     // CR-63:已售出后时间锁死。服务端还会再拦一次;这里先讲明白,不让用户白点。
     if (this.data.timeLocationLocked) {
       // 长说明落在页内 field-purpose--locked(已售出须知),toast 只给最短事实。
-      cyToast('已售出，时间不可改')
+      cyToast(t(I18N_NS, 'bdw'))
       return
     }
     const startDraft = this.resolveTimePickerDraft(
@@ -1100,7 +1103,7 @@ Page({
   advanceTimePicker() {
     const start = this.getTimePickerSelection('start')
     if (!start) {
-      cyToast('请选择完整的开始时间')
+      cyToast(t(I18N_NS, 'bdx'))
       return false
     }
 
@@ -1118,7 +1121,7 @@ Page({
         suggestedDayIndex = startDayIndex + Math.floor(suggestedTotalMinutes / (24 * 60))
       }
       if (suggestedDayIndex >= this.data.dateList.length) {
-        cyToast('开始时间已到可选范围末端')
+        cyToast(t(I18N_NS, 'bdy'))
         return false
       }
 
@@ -1165,14 +1168,14 @@ Page({
     const start = this.getTimePickerSelection('start')
     const end = this.getTimePickerSelection('end')
     if (!start || !end) {
-      cyToast('请选择完整的活动时间')
+      cyToast(t(I18N_NS, 'bdz'))
       return false
     }
 
     // API 格式固定为 YYYY-MM-DD HH:mm:ss，可直接按字典序比较，避免 Date 的本地/UTC 解析差异。
     if (end.apiValue <= start.apiValue) {
       this.setData({ 'timePicker.active': 'end' })
-      cyToast('结束时间必须晚于开始时间')
+      cyToast(t(I18N_NS, 'bea'))
       return false
     }
     this.data.dirty = true   // L04-057:只改时间也要触发离开前的放弃提示
@@ -1382,7 +1385,7 @@ Page({
 
       cyToast.success(`已添加： ${selectedUser.nickname}`);
     } else {
-      cyToast('该合作者已添加');
+      cyToast(t(I18N_NS, 'beb'));
     }
   },
 
@@ -1428,7 +1431,7 @@ Page({
   // 选择模板事件
   selectTemp: function (e) {
     const item = e.currentTarget.dataset.item;
-    if (item && item._reviewing) { cyToast('审核通过后才能选用'); return; }
+    if (item && item._reviewing) { cyToast(t(I18N_NS, 'bec')); return; }
     const tempId = item.id;
 
     if (this.data.selectedTempId === tempId) {
@@ -1544,7 +1547,7 @@ Page({
   choosePoiForNode() {
     // CR-63:已售出后地点锁死(与时间同一道锁)。服务端为准,这里只负责别让人白选一次。
     if (this.data.timeLocationLocked) {
-      cyToast('已售出，地点不可改')
+      cyToast(t(I18N_NS, 'bed'))
       return
     }
     const that = this;

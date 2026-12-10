@@ -1,4 +1,5 @@
 const test = require('node:test');
+const { zhSource } = require('../helpers/i18n-zh-source.js');
 const assert = require('node:assert/strict');
 
 function loadPage() {
@@ -41,5 +42,5 @@ test('线索工具行显示对应剧情段号；未配时提示未配内容', ()
   page._syncClueContent();
   assert.deepEqual(page.data.clueContent, { 'EV04 维护规程': '内容：剧情第1、3段' }, '空段落不算内容');
   const fs = require('node:fs'), path = require('node:path');
-  assert.match(fs.readFileSync(path.resolve(__dirname, '../../pages/publish/temp/index.wxml'), 'utf8'), /clueContent\[clue\.name\] \|\| '未配内容'/);
+  assert.match(zhSource(path.resolve(__dirname, '../../pages/publish/temp/index.wxml')), /clueContent\[clue\.name\] \|\| '未配内容'/);
 });

@@ -1,7 +1,17 @@
 // cy-chips · 预设药丸(2026-10-28 文档二):「点一下就加上」。只列还没加的由父页过滤好再传。
 // add 有值时末尾多一颗描边「+ add」,点了原地变成输入框 +「添加」;taken 里有同名时输入框变红、
 // 下面一句 duplicateText,「添加」灰掉。输入框空着失焦就收回药丸。
+const { attach } = require('../../../../utils/i18n.js')
+const I18N_NS = require('../../i18n/publish.js')
 Component({
+  lifetimes: {
+    attached() {
+      this._i18nOff = attach(this, I18N_NS)
+    },
+    detached() {
+      if (this._i18nOff) this._i18nOff()
+    },
+  },
   options: { addGlobalClass: true },
   properties: {
     items: { type: Array, value: [] },        // [{label, dot}],dot 为颜色 token 名,可空
