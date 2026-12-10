@@ -1,9 +1,9 @@
 <!-- 罗盘指向。2026-12-07 业主:与 HTML 原型一致(kitsC · games.js KIT.compass / games.css .cp .cp__rose .cp__needle .cp__tgt .cp__skip):
      眉标 + 题目;240px 表盘(N/E/S/W 随朝向反转、红针朝上、目标圆点、对准一圈绿);「朝向 N° · …」;下划线「已经看到它了」。
      2026-12-08 kitsB:外框换成原型的 .gk(内嵌 = 台面那张卡里的内容;整屏 = .gk--full,题目把表盘顶到下面);
-     按钮行回到原型 .cp__btns 的位置(表盘 → 一句 → 按钮 → 下划线链接),顺排在流里,不再贴屏底。
-     2026-12-09 r7 评审:照原型不要「开始」—— 卡一出来就读罗盘;「◀ 左转 / 右转 ▶」与拖动表盘照搬,
-     但只在手机报不出方向时转盘面看方位(不交方位,服务端只认罗盘读数);「已经看到它了」常驻,跳过仍由服务端放行。
+     表盘 → 一句 → 下划线链接,顺排在流里,不再贴屏底。
+     2026-12-09 r7 评审:照原型不要「开始」—— 卡一出来就读罗盘。2026-12-10 业主:去掉转向钮和表盘拖动,只跟手机罗盘走;
+     读不到方向时只说一句,「已经看到它了」常驻,跳过仍由服务端放行。
      服务端记下对准后出原型 api.ok 那一行:点阵勾 +「对准了，就是这个方向」+「继续」。 -->
 <wxs module="press" src="../../utils/wxs/press.wxs" />
 <block wx:for="{{stageKeys}}" wx:key="*this" wx:for-item="stageKey">
@@ -16,10 +16,8 @@
 
     <!-- 盘面 = 手机当前朝向:方位字跟着朝向反转(roseDeg),红针永远朝上,目标圆点转到针下就是对准。
          两个转角都由 JS 走连续轨道,过正北不会倒着绕圈。 -->
-    <!-- 原型 .cp:可拖的表盘。手机报得出方向时盘面跟罗盘走;报不出(没有罗盘 / 读取失败)时按钮和拖动转的是这块盘,
-         只用来看方位,不交方位 —— 服务端只认罗盘读数。读取失败后点表盘再读一次。 -->
-    <view class="cp__dial pe pe--up" aria-role="img" aria-label="{{hasHeading || manual ? '朝向 ' + heading + ' 度' : '罗盘'}}"
-          bindtouchstart="onDialDown" bindtouchmove="onDialMove" bindtouchend="onDialUp" bindtouchcancel="onDialUp">
+    <!-- 2026-12-10 业主:不要左转 / 右转按钮,也不拖表盘 —— 只跟手机罗盘走。读不到方向时只说一句,靠「已经看到它了」过站。 -->
+    <view class="cp__dial pe pe--up" aria-role="img" aria-label="{{hasHeading ? '朝向 ' + heading + ' 度' : '罗盘'}}">
       <view class="cp__rose" style="transform: rotate({{roseDeg}}deg)">
         <text class="cp__rl cp__rl--n">N</text>
         <text class="cp__rl cp__rl--e">E</text>
@@ -27,7 +25,7 @@
         <text class="cp__rl cp__rl--w">W</text>
       </view>
       <view class="cp__needle"></view>
-      <view wx:if="{{hasHeading || manual}}" class="cp__arrow" style="transform: rotate({{needleDeg}}deg)">
+      <view wx:if="{{hasHeading}}" class="cp__arrow" style="transform: rotate({{needleDeg}}deg)">
         <view class="cp__tgt"></view>
       </view>
       <view class="cp__ring"></view>
@@ -35,7 +33,8 @@
 
     <view wx:if="{{reported && !done}}" class="g-sub cp__s">这次的方向交上去了</view>
     <view wx:elif="{{done && skipped}}" class="g-sub cp__s">这一站已跳过</view>
-    <view wx:elif="{{(hasHeading || manual) && !done}}" class="cp__s">朝向 {{heading}}° · {{aligned ? (manual ? '对准了' : '对准了，保持住') : (manual ? '按住左转 / 右转，或拖动表盘' : '慢慢转身，对准目标')}}</view>
+    <view wx:elif="{{hasHeading && !done}}" class="cp__s">朝向 {{heading}}° · {{aligned ? '对准了，保持住' : '慢慢转身，对准目标'}}</view>
+    <view wx:elif="{{manual && !done}}" class="cp__s">这台手机读不到方向</view>
     <view wx:elif="{{!done}}" class="cp__s">正在读方向…</view>
 
     <view wx:if="{{phase === 'run' && lowAccuracy && !noData}}" class="cp__acc">方向有点飘，离金属远一点，拿手机画个「8」</view>
@@ -43,15 +42,6 @@
       <text class="cp__drift-t">磁场不稳定？{{canSkip ? '可跳过此站' : '可稍后重试或退出'}}</text>
     </view>
 
-    <!-- 原型 .cp__btns:◀ 左转 / 右转 ▶(三角用边框画,字符箭头过不了全站图标门禁;按住连转,点一下 15°)。罗盘在读时转身就行,这两颗压暗 -->
-    <view wx:if="{{!done}}" class="cp__btns pe pe--up">
-      <view class="cp__btn {{manual ? '' : 'cp__btn--off'}}" data-dir="-1" bindtouchstart="onTurnDown" bindtouchend="onTurnUp" bindtouchcancel="onTurnUp" bindtap="onTurnTap"
-            aria-role="button" aria-label="向左转" aria-disabled="{{!manual}}"
-            hover-class="cp__btn--press" hover-stay-time="80"><view class="cp__tri cp__tri--l" aria-hidden="true"></view>左转</view>
-      <view class="cp__btn {{manual ? '' : 'cp__btn--off'}}" data-dir="1" bindtouchstart="onTurnDown" bindtouchend="onTurnUp" bindtouchcancel="onTurnUp" bindtap="onTurnTap"
-            aria-role="button" aria-label="向右转" aria-disabled="{{!manual}}"
-            hover-class="cp__btn--press" hover-stay-time="80">右转<view class="cp__tri cp__tri--r" aria-hidden="true"></view></view>
-    </view>
     <!-- 原型 .cp__skip「已经看到它了」:跳过由服务端放行(P-23:读取失败两次 + 作者允许或队长放行) -->
     <view wx:if="{{!done}}" class="cp__skip" bindtap="onSkip"
           aria-role="button" aria-label="跳过这一站"

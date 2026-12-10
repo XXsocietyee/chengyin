@@ -28,7 +28,7 @@
 <view class="lk-popwrap" wx:if="{{storyTasks.show}}" catchtouchmove="noop" aria-role="dialog" aria-label="延伸任务">
   <view class="lk-pop-mask" bindtap="closeStoryTasks" hover-class="none" aria-role="button" aria-label="关闭延伸任务"></view>
   <view class="lk-pop ks">
-    <view class="ks__h"><text class="ks__t lk-title">延伸任务</text><view class="ks__x" bindtap="closeStoryTasks" aria-role="button" aria-label="关闭延伸任务" hover-class="cy-pressed" hover-stay-time="80"><cy-icon name="close-sm" size="32" /></view></view>
+    <view class="ks__h"><text class="ks__t lk-title">延伸任务</text><view class="ks__x" bindtap="closeStoryTasks" aria-role="button" aria-label="关闭延伸任务" hover-class="cy-pressed" hover-stay-time="80"><cy-icon name="close" size="31" /></view></view>
     <view class="ks__b">
       <view class="xd" aria-live="polite">
         <view class="xd__c lk-card {{index === extDeck.idx ? (extDeck.flipping ? 'is-on is-out' : 'is-on') : (extDeck.flipping && index === extDeck.next ? 'is-in' : '')}}" wx:for="{{storyTasks.rows}}" wx:key="nodeId" bindtap="flipExtTask" aria-role="button" aria-label="{{item.name}}，第 {{index + 1}} 张，共 {{storyTasks.rows.length}} 张，轻点翻到下一张" hover-class="xd__c--press" hover-stay-time="80">

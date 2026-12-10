@@ -40,7 +40,7 @@ for(const direction of [null,false,true,'', '0',[],{},NaN,Infinity,undefined])te
   const h=host();h.kit.onStart();h.sample(direction);h.tick(3000);assert.equal(h.kit.data.hasHeading,false);assert.equal(results(h).length,0);assert.equal(h.handlers.size,0);assert.equal(h.tasks.size,0);
 });
 test('no sample shows no fake zero degrees, first sample timeout enables retry',()=>{
-  const h=host();h.kit.onStart();assert.equal(h.kit.data.hasHeading,false);assert.match(fs.readFileSync(path.join(ROOT,FILE+'.wxml'),'utf8'),/wx:elif="{{\(hasHeading \|\| manual\) && !done}}"/ /* r7:读不到方向时手动盘面另走 manual,hasHeading 仍只指真读数 */);h.tick(3000);assert.notEqual(h.kit.data.phase,'run');assert.equal(h.handlers.size,0);h.kit.onStart();h.continuous();assert.equal(h.events.filter(e=>e.name==='submit').length,1);
+  const h=host();h.kit.onStart();assert.equal(h.kit.data.hasHeading,false);assert.match(fs.readFileSync(path.join(ROOT,FILE+'.wxml'),'utf8'),/wx:elif="{{hasHeading && !done}}"/ /* r7:读不到方向时手动盘面另走 manual,hasHeading 仍只指真读数 */);h.tick(3000);assert.notEqual(h.kit.data.phase,'run');assert.equal(h.handlers.size,0);h.kit.onStart();h.continuous();assert.equal(h.events.filter(e=>e.name==='submit').length,1);
 });
 test('single direction sample cannot complete a hold, and stale _finish cannot bypass sampling',()=>{
   const h=host();h.kit.onStart();h.sample(0);h.tick(1000);assert.equal(results(h).length,0);assert.equal(h.kit.data.hasHeading,false);assert.equal(h.handlers.size,0);h.kit._finish();assert.equal(results(h).length,0);

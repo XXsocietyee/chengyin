@@ -23,14 +23,15 @@ Component({
     kicker: { type: String, value: '' },
     title: { type: String, value: '' },
     body: { type: String, value: '' },
-    acts: { type: Array, value: [] },
+    acts: { type: null, value: [] },   /* type:null:Array 型属性经父页面路径 setData(chapterPick.acts)进来被置成 [],选章弹窗不出章节行(业主 12-10 截图;DevTools 回读 _acts 0→3) */
     closable: { type: Boolean, value: true },
     list: { type: Boolean, value: false },   /* 原型 pop--list */
     modal: { type: Boolean, value: false },          /* 原型 o.modal:点遮罩不关 */
     origin: { type: Object, value: null },           /* 显式起点(px 矩形);不给就取刚按下的控件 */
   },
-  data: { _on: false, _in: false, _out: false, _ms: 1, _cmd: '', _kind: 'base', _pal: 'default', _tear: '', _rough: [] },
+  data: { _on: false, _in: false, _out: false, _ms: 1, _cmd: '', _kind: 'base', _pal: 'default', _tear: '', _rough: [], _acts: [], _has: false },   /* _acts/_has:嵌套数组可能以类数组对象进来、视图层不读 .length(#148,同 list-sheet) */
   observers: {
+    acts(v) { const a = Array.isArray(v) ? v : Object.values(v || {}); this.setData({ _acts: a, _has: a.length > 0 }); },
     show(v) { if (!this._attached) return; if (v) this._open(); else this._close(); },
     look(v) { this.setData({ _kind: lookKind(v), _pal: lookPal(v) }); },
   },
@@ -44,7 +45,7 @@ Component({
       if (this._outTimer) { clearTimeout(this._outTimer); this._outTimer = null; }
       this._seq = (this._seq || 0) + 1;
       const kind = lookKind(this.data.look);
-      const acts = this.data.acts || [];
+      const acts = this.data._acts || [];
       const seed = this._seed || (this._seed = 1 + Math.floor(Math.random() * 1e9));
       this.setData({ _on: true, _in: false, _out: false, _ms: motionScale(), _kind: kind, _pal: lookPal(this.data.look), _rough: kind === 'paper' ? acts.map((a, i) => rough(seed + i + 1)) : [] }, () => {
         const from = this.data.origin || pressOrigin(this);
@@ -68,7 +69,7 @@ Component({
     onX() { this.triggerEvent('close', {}); },   /* 原型不震动 */
     onAct(e) {
       const i = Number(e.currentTarget.dataset.i);
-      const a = (this.data.acts || [])[i];
+      const a = (this.data._acts || [])[i];
       if (!a || a.disabled) return;
       this.triggerEvent('action', { value: a.value, index: i });
     },

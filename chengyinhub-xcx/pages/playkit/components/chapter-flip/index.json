@@ -1,7 +1,8 @@
 {
   "component": true,
   "usingComponents": {
-    "cy-illus": "/pages/play/components/cy-illus/index"
+    "cy-illus": "/pages/play/components/cy-illus/index",
+    "cy-icon": "/components/cy/icon/index"
   },
   "componentPlaceholder": {
     "cy-illus": "view"

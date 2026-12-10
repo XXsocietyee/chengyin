@@ -121,7 +121,7 @@ test('过场组件 WXML / WXSS:完成整屏、读下去、插图;章节门跟 --
   const css = read('pages/playkit/components/chapter-flip/index.wxss')
   assert.match(css, /\.cf--gate \{ background: var\(--lk-bg, #1F1F21\); color: var\(--lk-ink, #F5F5F2\); \}/)
   assert.equal((css.match(/@keyframes/g) || []).length, 0)
-  assert.deepEqual(JSON.parse(read('pages/playkit/components/chapter-flip/index.json')).usingComponents, { 'cy-illus': '/pages/play/components/cy-illus/index' })
+  assert.deepEqual(JSON.parse(read('pages/playkit/components/chapter-flip/index.json')).usingComponents, { 'cy-illus': '/pages/play/components/cy-illus/index', 'cy-icon': '/components/cy/icon/index' })   // POP-STANDARD-1210:结算单 ✕ 换标准 cy-icon close
   assert.equal(JSON.parse(read('pages/play/index.json')).usingComponents['cy-illus'], '/pages/play/components/cy-illus/index')
 })
 
