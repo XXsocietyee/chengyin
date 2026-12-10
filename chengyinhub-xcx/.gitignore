@@ -10,3 +10,10 @@ docs/小程序截图/
 app.miniapp.json
 project.miniapp.json
 i18n/
+# mp-i18n(2026-12-10):各分包的中英字典 <pkg>/i18n/<ns>.js 是源码,要进库
+!/subpackageRoam/i18n/
+!/subpackageMember/i18n/
+!/subpackageTools/i18n/
+!/subpackageP3/i18n/
+!/subpackageB/i18n/
+!/pages/club/i18n/

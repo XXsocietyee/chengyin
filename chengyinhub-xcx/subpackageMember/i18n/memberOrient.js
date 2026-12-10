@@ -1,0 +1,50 @@
+/* subpackageMember 字典(ns: memberOrient)。WXML 写 {{L.key || '中文原文'}}:中文原文是 zh 的唯一来源,只被 WXML 用的 key 只写 en;JS 里 t() 取的 key 中英都写。 */
+const i18n = require('../../utils/i18n');
+module.exports = i18n.register('memberOrient', {
+  zh: {
+    kSYNC: '同步任务', kSETTLE: '结算本局', kAPPEAL: '计分申诉', kDISPUTE: '成绩争议', kSTORAGE: '本机记录',
+    linkInvalid: '链接已失效', loginOwn: '请登录本人账号查看对局', noSessions: '没有可查看的本人对局',
+    nStorage: '这台手机上的记录读不出来，刷新试试', nManual: '这一步没法自动确认，可以请人工核对', nNotFound: '还没查到结果，不代表没提交成功，先别重复操作',
+    nSyncOk: '同步结果已确认', nSettleOk: '结算结果已确认', nReceived: '申请已收到', nStillConfirming: '结果还在确认中，先别重复操作',
+    mRecTitle: '提交历史操作人工核对', mRecContent: '将本局历史待办交给计分审核人员核对。登记不会重放原操作，也不会解除原待办。', mRecOk: '提交核对', cancel: '取消',
+    nRecPending: '核对申请还没确认，稍后刷新看看', mResTitle: '接着同步刚才的任务', mResContent: '已经算过的分不会重复计。确认结果前，先不能做新的操作。', mResOk: '继续同步',
+    nResPending: '刚才的任务还没确认，稍后再看看结果', eReason: '请填写 1–500 字的理由', eTarget: '选一条计分，或填写漏记任务的节点编号', eDup: '该条目已有待处理申诉，请等待复核',
+    tSYNC: '同步已通过任务', tSETTLE: '结算本局成绩', tAPPEAL: '提交计分申诉', tDISPUTE: '提交成绩争议',
+    cSETTLE: '按本局已记录的成绩结算，积分与探索值以结算结果为准。', cSYNC: '将本局已通过任务同步入账，已结算的对局不再入账。', cReview: '提交后进入平台复核，提交成功不代表已采纳。\n',
+    confirmSubmit: '确认提交', dSETTLE: '已取得本局结算结果', dSYNC: '任务同步已确认', dReview: '已提交复核，请等待处理', nFail: '没有提交成功，刷新后再试',
+    nBlocked: '待办未能保存，本次未提交，请检查本机存储', nUnknown: '操作结果待确认，请勿重复提交',
+    dimTASK: '任务', dimPUZZLE: '解谜', dimBONUS: '奖励', dimPENALTY: '处罚', dimADJUSTMENT: '调整', pts: ' 分',
+    phPREPARED: '待开始', phRUNNING: '进行中', phFINISHED: '已完成', phABANDONED: '已放弃', phDISQUALIFIED: '已取消资格',
+    st0: '待处理', st1: '已采纳', st2: '已驳回', stUnknown: '状态待确认', gameEnded: '对局已结束', gameRunning: '对局进行中',
+    recPending: '人工核对中', recDone: '已记录核对意见', elapsedUnknown: '用时待确认', ms: ' 毫秒',
+    fOff: '城市定向计分尚未启用', fOwn: '请使用本人账号查看对局', fBad: '请从合法的对局记录进入', fRead: '计分暂时无法读取'
+  },
+  en: {
+    isEn: true,
+    kSYNC: 'Sync tasks', kSETTLE: 'Settle game', kAPPEAL: 'Score appeal', kDISPUTE: 'Result dispute', kSTORAGE: 'On-device record',
+    linkInvalid: 'This link has expired', loginOwn: 'Log in with your own account to view games', noSessions: 'No games of yours to view',
+    nStorage: 'Couldn\'t read the record on this phone — try refreshing', nManual: 'This step can\'t be confirmed automatically — you can ask for a manual check', nNotFound: 'No result yet — that doesn\'t mean it failed, so don\'t repeat it yet',
+    nSyncOk: 'Sync confirmed', nSettleOk: 'Settlement confirmed', nReceived: 'Request received', nStillConfirming: 'Still confirming — don\'t repeat it yet',
+    mRecTitle: 'Request a manual check of past actions', mRecContent: 'Pending past actions in this game go to the scoring reviewers. This won\'t replay or clear the original actions.', mRecOk: 'Request check', cancel: 'Cancel',
+    nRecPending: 'Check request not confirmed yet — refresh in a moment', mResTitle: 'Continue the last sync', mResContent: 'Points already counted won\'t be counted twice. You can\'t do anything new until the result is confirmed.', mResOk: 'Continue sync',
+    nResPending: 'The last task isn\'t confirmed yet — check back soon', eReason: 'Enter a reason of 1–500 characters', eTarget: 'Pick a score entry, or enter the node number of the missed task', eDup: 'This entry already has a pending appeal — please wait for review',
+    tSYNC: 'Sync approved tasks', tSETTLE: 'Settle this game', tAPPEAL: 'Submit score appeal', tDISPUTE: 'Submit result dispute',
+    cSETTLE: 'Settles with the scores recorded in this game. Points and XP follow the settlement result.', cSYNC: 'Approved tasks in this game will be credited. Settled games are not credited again.', cReview: 'It goes to platform review. Submitting doesn\'t mean it\'s accepted.\n',
+    confirmSubmit: 'Submit', dSETTLE: 'Settlement result received', dSYNC: 'Task sync confirmed', dReview: 'Submitted for review — please wait', nFail: 'Not submitted — refresh and try again',
+    nBlocked: 'Couldn\'t save the pending action, so nothing was submitted — check your phone storage', nUnknown: 'Result pending — please don\'t submit again',
+    dimTASK: 'Tasks', dimPUZZLE: 'Puzzles', dimBONUS: 'Bonus', dimPENALTY: 'Penalty', dimADJUSTMENT: 'Adjustment', pts: ' pts',
+    phPREPARED: 'Not started', phRUNNING: 'In progress', phFINISHED: 'Finished', phABANDONED: 'Abandoned', phDISQUALIFIED: 'Disqualified',
+    st0: 'Pending', st1: 'Accepted', st2: 'Rejected', stUnknown: 'Status pending', gameEnded: 'Game over', gameRunning: 'Game in progress',
+    recPending: 'Manual check in progress', recDone: 'Check notes recorded', elapsedUnknown: 'Time pending', ms: ' ms',
+    fOff: 'City orienteering scoring isn\'t on yet', fOwn: 'Use your own account to view games', fBad: 'Please open this from a valid game record', fRead: 'Scores can\'t be loaded right now',
+    navTitle: 'Game score', chooseTitle: 'Choose one of your games', viewThis: 'View this score', loadingScore: 'Loading score', back: 'Back', reload: 'Reload',
+    scoreTitle: 'Game score · ', stillConfirming: 'The last step is still being confirmed', origAction: 'Original action', viewResult: 'View result', askManual: 'Ask for a manual check', resumeSync: 'Continue sync',
+    settleTitle: 'Settlement', settled: 'Settled · ', pointsLbl: 'Points ', xpLbl: ' · XP ', notSettled: 'Not settled yet', syncApproved: 'Sync approved tasks', inReviewPre: 'Tasks still in review: ', settleBtn: 'Settle game',
+    histTitle: 'Manual checks of past actions', histAction: 'Past action', checkNote: 'Check notes: ',
+    boardTitle: 'Leaderboard', boardLoading: 'Loading leaderboard', boardView: 'View leaderboard', boardErr: 'Leaderboard didn\'t load — tap again', boardEmpty: 'No results yet', me: 'Me', player: 'Player', reachedEnd: 'Reached ending', notEnd: 'No ending', myRank: 'My rank ',
+    timelineTitle: 'Score timeline', timelineEmpty: 'No score entries yet', running: 'Total ', reversed: 'Reversed', appealing: 'Appeal in review', appealThis: 'Appeal this entry', appealMissed: 'Appeal a missed task',
+    appealTitle: 'Score appeals', appealEmpty: 'No score appeals', handleNote: 'Notes: ',
+    disputeTitle: 'Result disputes', deadline: 'Dispute deadline: ', disputeEmpty: 'No result disputes', raiseDispute: 'Dispute result', refresh: 'Refresh score', chooseOther: 'Choose another game',
+    appealOne: 'Appeal this score entry', nodeLbl: 'Node number of the missed task', reasonLbl: 'Reason', pendingLater: 'The last step is still being confirmed — check back later', submit: 'Submit'
+  }
+});

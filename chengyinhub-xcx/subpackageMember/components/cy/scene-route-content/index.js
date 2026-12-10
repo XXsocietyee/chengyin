@@ -11,6 +11,7 @@ const merchantAccessPolicy = require('../../../../utils/merchant-access-policy.j
 // L09-089
 // 原放在 Component() 之后的 require 挪回文件头
 const merchantIdentityPolicy = require('../../../shared/utils/merchant-identity-policy.js')
+const i18n = require('../../../../utils/i18n'); require('../../../i18n/memberCmpRoute'); const tt = (k, p) => i18n.t('memberCmpRoute', k, p)
 
 const isOk = (res) => res && (res.code === 200 || res.code === '200')
 
@@ -149,6 +150,8 @@ Component({
 
   lifetimes: {
     attached() {
+      i18n.attach(this, 'memberCmpRoute')
+      this.setData({ emptyText: tt('noRecords') })
       this._attached = true
       this._loadSceneIfChanged()
     },
@@ -200,7 +203,7 @@ Component({
       if (sceneId === 'merchant-apply') this.loadIdentityStatus()
       this.setData({ state: 'loading', errorText: '', items: [], detail: {}, submitted: false, submitting: false, submitError: '' })
       if (!config) {
-        this.setData({ state: 'error', errorText: '场景配置缺失，请返回后重试' })
+        this.setData({ state: 'error', errorText: tt('cfgMissing') })
         return
       }
       if (config.requiresId && !config.data.id) {
@@ -232,7 +235,7 @@ Component({
         success: (res) => {
           if (token !== this._loadToken) return
           if (!isOk(res)) {
-            this.setData({ state: 'error', errorText: (res && res.msg) || '服务暂不可用' })
+            this.setData({ state: 'error', errorText: (res && res.msg) || tt('svcDown') })
             return
           }
           const access = merchantAccessPolicy.normalizeMerchantAccess(payloadOf(res))
@@ -244,7 +247,7 @@ Component({
           this.requestConfiguredScene('merchant-citynode', params, config, token)
         },
         fail: () => {
-          if (token === this._loadToken) this.setData({ state: 'error', errorText: '网络没连上，请稍后重试' })
+          if (token === this._loadToken) this.setData({ state: 'error', errorText: tt('netLater') })
         },
         successStatusAbnormal: (res) => {
           if (token === this._loadToken) {
@@ -267,16 +270,16 @@ Component({
         success: (res) => {
           if (token !== this._loadToken) return
           if (!isOk(res)) {
-            this.setData({ state: 'error', errorText: (res && res.msg) || '服务暂不可用' })
+            this.setData({ state: 'error', errorText: (res && res.msg) || tt('svcDown') })
             return
           }
           this.applyPayload(sceneId, payloadForScene(sceneId, res), config.formType, params)
         },
         fail: () => {
-          if (token === this._loadToken) this.setData({ state: 'error', errorText: '网络没连上，请稍后重试' })
+          if (token === this._loadToken) this.setData({ state: 'error', errorText: tt('netLater') })
         },
         successStatusAbnormal: () => {
-          if (token === this._loadToken) this.setData({ state: 'error', errorText: '服务暂不可用，请稍后重试' })
+          if (token === this._loadToken) this.setData({ state: 'error', errorText: tt('svcLater') })
         },
       })
     },
@@ -292,16 +295,16 @@ Component({
         success: (res) => {
           if (token !== this._loadToken) return
           if (!isOk(res)) {
-            this.setData({ state: 'error', errorText: (res && res.msg) || '收藏内容暂时没有响应' })
+            this.setData({ state: 'error', errorText: (res && res.msg) || tt('favNoResp') })
             return
           }
           this.applyPayload('settings-likes', payloadOf(res), '', {})
         },
         fail: () => {
-          if (token === this._loadToken) this.setData({ state: 'error', errorText: '网络没连上，请稍后重试' })
+          if (token === this._loadToken) this.setData({ state: 'error', errorText: tt('netLater') })
         },
         successStatusAbnormal: () => {
-          if (token === this._loadToken) this.setData({ state: 'error', errorText: '收藏内容暂时无法读取' })
+          if (token === this._loadToken) this.setData({ state: 'error', errorText: tt('favReadFail') })
         },
       })
     },
@@ -310,7 +313,7 @@ Component({
       const ownedClubs = sceneId === 'club-manage' && data && Array.isArray(data.owned) ? data.owned : null
       const rows = ownedClubs || rowsOf(data)
       if (rows === null || rows.some((item) => !item || typeof item !== 'object' || Array.isArray(item))) {
-        this.setData({ state: 'error', errorText: '返回数据暂时无法读取，请重试' })
+        this.setData({ state: 'error', errorText: tt('dataFail') })
         return
       }
       const detail = ownedClubs ? (ownedClubs[0] || {}) : (Array.isArray(data) ? {} : (data && typeof data === 'object' ? data : {}))
@@ -336,14 +339,14 @@ Component({
 
     emptyText(sceneId) {
       const texts = {
-        'asset-income-detail': '还没有收益明细',
-        'member-withdraw-history': '还没有提现记录',
-        'member-order-history': '还没有订单',
-        'settings-likes': '还没有收藏内容',
+        'asset-income-detail': tt('noIncome'),
+        'member-withdraw-history': tt('noWithdraw'),
+        'member-order-history': tt('noOrders'),
+        'settings-likes': tt('noLikes'),
         'merchant-citynode': '还没有城市节点',
         'club-manage': '还没有可管理的俱乐部',
       }
-      return texts[sceneId] || '这里还没有记录'
+      return texts[sceneId] || tt('noRecords')
     },
 
     reload() { this.loadScene() },
@@ -363,8 +366,8 @@ Component({
       const item = this.data.items[index]
       if (!item || !item.id) return
       modal.show({
-        title: '提示',
-        content: '确定要取消点赞吗？',
+        title: tt('tip'),
+        content: tt('unlikeQ'),
         success: (modalRes) => {
           if (!modalRes.confirm) return
           app.sendRequest({
@@ -374,15 +377,15 @@ Component({
             hideLoading: true,
             success: (res) => {
               if (!isOk(res)) {
-                toast((res && res.msg) || '操作失败')
+                toast((res && res.msg) || tt('opFail'))
                 return
               }
               // BL-190:按 id 移除，请求期间列表重载过也不会删错行
               const items = this.data.items.filter((row) => !row || row.id !== item.id)
               if (items.length !== this.data.items.length) this.setData({ items, state: items.length ? 'ready' : 'empty' })
-              toast.success('取消点赞成功')
+              toast.success(tt('unliked'))
             },
-            fail: () => toast('网络错误，请重试'),
+            fail: () => toast(tt('netRetry')),
           })
         },
       })
@@ -393,7 +396,7 @@ Component({
       // 2026-08-11 用户裁决:收益明细是页面不是弹层,这一支不再走场景栈
       if (action === 'income') wx.navigateTo({ url: '/subpackageA/pages/assetcenter/income-detail/income-detail' })
       else if (action === 'club-edit') this.emitOpen('club-edit', { id: this.data.detail.id || this.data.form.clubId })
-      else if (action === 'group-code') this.emitOpen('qr-group-code', { topicId: this.data.detail.topicId, name: this.data.detail.name || '本场次' })
+      else if (action === 'group-code') this.emitOpen('qr-group-code', { topicId: this.data.detail.topicId, name: this.data.detail.name || tt('thisSession') })
     },
 
     emitOpen(id, params) { this.triggerEvent('open', { id, params: params || {} }) },
@@ -487,7 +490,7 @@ Component({
       }
       const request = requests[sceneId]
       if (!request) {
-        this.setData({ submitError: '当前表单暂时无法提交，请返回后重试' })
+        this.setData({ submitError: tt('cantSubmitBack') })
         return
       }
       const token = (this._submitToken || 0) + 1
@@ -499,9 +502,9 @@ Component({
           if (isOk(res)) {
             this.setData({ submitting: false, submitted: true, submitError: '' })
             this._emitDirty(false)
-            toast.success('已提交')
+            toast.success(tt('submitted'))
           } else {
-            this.setData({ submitting: false, submitError: (res && res.msg) || '提交失败，请重试' })
+            this.setData({ submitting: false, submitError: (res && res.msg) || tt('submitFail') })
           }
         },
         fail: (error) => {
@@ -509,13 +512,13 @@ Component({
             this.setData({
               submitting: false,
               submitError: error && error.errMsg
-                ? '网络没连上，已填写内容不会丢失，请重试'
-                : '当前表单暂时无法提交，请重试',
+                ? tt('netKept')
+                : tt('cantSubmit'),
             })
           }
         },
         successStatusAbnormal: () => {
-          if (token === this._submitToken && sceneId === this.data.sceneId) this.setData({ submitting: false, submitError: '提交失败，请重试' })
+          if (token === this._submitToken && sceneId === this.data.sceneId) this.setData({ submitting: false, submitError: tt('submitFail') })
         },
       }
       app.sendRequest({

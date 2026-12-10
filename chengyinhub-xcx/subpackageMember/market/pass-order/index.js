@@ -7,6 +7,9 @@ const subscribe = require('../../../utils/subscribe.js')
 const { isBizOk } = require('../../../utils/response-shape.js')
 const pp = require('../../utils/platform-pass.js')
 const payFlow = require('../../utils/platform-pass-pay.js')
+const i18n = require('../../../utils/i18n')
+require('../../i18n/memberMarketUi')
+const tt = (k, p) => i18n.t('memberMarketUi', k, p)
 
 function request(opts) {
   return new Promise((resolve, reject) => {
@@ -32,6 +35,8 @@ Page({
     terms: []
   },
   onLoad(options) {
+    i18n.attach(this, 'memberMarketUi')
+    this.setData({ words: Object.assign({}, pp.WORDS) })
     this._orderNo = options && options.orderNo ? decodeURIComponent(options.orderNo) : ''
     try { this._canVirtual = !!(wx.canIUse && wx.canIUse('requestVirtualPayment')) } catch (e) { this._canVirtual = false }
     if (!this._orderNo) { this.setData({ state: 'missing' }); return }   // PG-041:缺单号落缺参态,不给「重试」空单号请求
@@ -82,11 +87,11 @@ Page({
         request({ url: '/api/platform-pass/orders/' + encodeURIComponent(this._orderNo) + '/cancel', method: 'POST', write: true }).then((res) => {
           if (this._unloaded) return
           this.setData({ busy: false })
-          if (!isBizOk(res)) { this.setData({ notice: (res && res.msg) || '取消失败，请稍后再试' }); return }
-          if (res.data && res.data.status === 'CANCELLED') cyToast('订单已取消')
+          if (!isBizOk(res)) { this.setData({ notice: (res && res.msg) || tt('cancelFail') }); return }
+          if (res.data && res.data.status === 'CANCELLED') cyToast(tt('orderCancelled'))
           else this.setData({ notice: pp.orderStateText(res.data) })
           this.load()
-        }, () => { if (!this._unloaded) this.setData({ busy: false, notice: '取消失败，请稍后再试' }) })
+        }, () => { if (!this._unloaded) this.setData({ busy: false, notice: tt('cancelFail') }) })
       }
     })
   },
@@ -114,21 +119,21 @@ Page({
   onRefundSubmit() {
     const reason = String(this.data.reason || '').trim()
     if (this.data.busy) return
-    if (!reason) { this.setData({ notice: '请填写退款原因' }); return }
+    if (!reason) { this.setData({ notice: tt('fillReason') }); return }
     // OR-007:点提交时顺手请求退款结果订阅(须在点击手势内);审批后的站内信由服务端发
     subscribe.request(['refund'])
     this.setData({ busy: true, notice: '' })
     request({ url: '/api/platform-pass/orders/' + encodeURIComponent(this._orderNo) + '/refund-apply', method: 'POST', write: true, data: { reason } }).then((res) => {
       if (this._unloaded) return
       this.setData({ busy: false })
-      if (!isBizOk(res)) { this.setData({ notice: (res && res.msg) || '申请失败，请稍后再试' }); return }
+      if (!isBizOk(res)) { this.setData({ notice: (res && res.msg) || tt('applyFail') }); return }
       this.setData({ refunding: false, reason: '' })
       // OR-006:按服务端回来的订单退款状态提示;已在处理中(409)走上面的 msg 分支
       const st = res.data && res.data.refund && res.data.refund.reviewStatus
-      if (!st || st === 'PENDING') cyToast('已提交退款申请')
+      if (!st || st === 'PENDING') cyToast(tt('refundSubmitted'))
       else this.setData({ notice: pp.refundText(res.data) || pp.orderStateText(res.data) })
       this.load()
-    }, () => { if (!this._unloaded) this.setData({ busy: false, notice: '申请失败，请稍后再试' }) })
+    }, () => { if (!this._unloaded) this.setData({ busy: false, notice: tt('applyFail') }) })
   },
   goBack() {
     if (getCurrentPages().length > 1) wx.navigateBack()
