@@ -75,7 +75,7 @@ function selfSupplyBody(topicId, chapterId, perk) {
   };
 }
 
-const toast = require('./toast.js');
+const toast = require('../../../../utils/toast.js');
 
 /* 每个请求都写字面量 URL(UI 门禁按 /api 字面量核对后端 Mapping);失败一律在 fail 里 toast 原话,
    reject 出去的 Error 带 shown=true,页面只收尾状态,不再重复提示。 */

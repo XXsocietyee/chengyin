@@ -190,7 +190,9 @@ test('共享弹层统一挂 0 尺寸 page-container 守卫', () => {
   }
   // 包了一层共享弹层的组件把开关透传下去
   // datetime-range 2026-11-22 随唯一使用方 reward-selector 搬进 pages/publishkit
-  const sharedDir = (name) => name === 'datetime-range' ? 'pages/publishkit/components/cy' : 'components/cy'
+  // category-sheet 2026-12-09 下沉到用到它的分包(publish / searchmap / gerenziliao 各一份,shared-copies-identical 守一致)
+  const sharedDir = (name) => name === 'datetime-range' ? 'pages/publishkit/components/cy'
+    : name === 'category-sheet' ? 'pages/publish/shared/components/cy' : 'components/cy'
   for (const name of ['option-sheet', 'category-sheet', 'result-sheet', 'datetime-range']) {
     assert.match(read(`${sharedDir(name)}/${name}/index.wxml`), /back-guard="\{\{backGuard\}\}"/, name)
   }
