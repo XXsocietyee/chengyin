@@ -262,9 +262,7 @@
 .cfs__shk, .cfs__shl { font-size: 23rpx; line-height: 1; font-weight: 600; letter-spacing: .16em; color: var(--lk-mute, rgba(235,236,245,.76)); } /* ds-ok 原型 .sh__k / .sh__h */
 .cfs__shl { margin: 15rpx 0; }
 .cfs__shx { position: relative; width: 88rpx; height: 88rpx; margin: -15rpx -15rpx -15rpx 0; display: flex; align-items: center; justify-content: center; }
-.cfs__shxi { position: relative; width: 58rpx; height: 58rpx; border-radius: 50%; background: rgba(var(--lk-ink-rgb, 255,255,255), .1); }
-.cfs__shxi::before, .cfs__shxi::after { content: ""; position: absolute; left: 50%; top: 50%; width: 23rpx; height: 3rpx; margin: -1.5rpx 0 0 -11.5rpx; border-radius: 2rpx; background: var(--lk-ink, #F3EFE6); transform: rotate(45deg); } /* ds-ok */
-.cfs__shxi::after { transform: rotate(-45deg); }
+.cfs__shxi { width: 58rpx; height: 58rpx; border-radius: 50%; background: rgba(var(--lk-ink-rgb, 255,255,255), .1); color: var(--lk-ink, #F3EFE6); display: flex; align-items: center; justify-content: center; } /* ds-ok 同 .sh__x */
 .cfs__shh { margin-bottom: 15rpx; font-size: 40rpx; line-height: 1.38; font-weight: 600; letter-spacing: .01em; } /* ds-ok 原型 .sh h2 21px */
 .cfs__shok { margin-top: 31rpx; }
 .cf--reduced .cfs__dim, .cf--reduced .cfs__sheet { transition: none; }
@@ -272,7 +270,7 @@
 .rc__score-n { font-size: 108rpx; font-weight: 800; line-height: 1; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; } /* ds-ok 原型 56px 分数 */
 .rc__score-u { font-size: 29rpx; font-weight: 600; line-height: 1; color: var(--lk-mute, rgba(243,239,230,0.6)); } /* ds-ok */
 .rc__score-i { position: absolute; left: 0; right: 0; bottom: 0; height: 12rpx; border-radius: 6rpx; overflow: hidden; background: rgba(127,127,127,0.22); } /* ds-ok 原型分数槽 */
-.rc__score-f { height: 100%; border-radius: 6rpx; background: linear-gradient(90deg, #34c759, #32ade6, #af52de, #ff7a18); } /* ds-ok 原型分数渐变 */
+.rc__score-f { height: 100%; border-radius: 6rpx; background: var(--lk-a, currentColor); } /* 12-10 业主:弹层不用彩色渐变 */
 .rc__say { padding: 23rpx 27rpx; border-radius: 35rpx 35rpx 35rpx 12rpx; background: rgba(127,127,127,0.12); } /* ds-ok */
 .rc__who { display: block; margin-bottom: 8rpx; font-size: 24rpx; font-weight: 700; line-height: 1.2; color: var(--lk-a, #FFCF7A); } /* ds-ok */
 .rc__verdict { font-size: 29rpx; font-weight: 500; line-height: 1.65; } /* ds-ok 原型 15px 评语 */

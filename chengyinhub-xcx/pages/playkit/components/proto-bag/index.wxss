@@ -8,9 +8,8 @@
 /* shTop:小标「背包」+ 30px 关闭圆钮(热区 44px) */
 .pb-top { display: flex; align-items: center; justify-content: space-between; height: 58rpx; margin-bottom: 12rpx; }
 .pb-k { font-size: 23rpx; font-weight: 600; line-height: 1; color: var(--pb-mute); } /* ds-ok 原型 .sh__k 12px */
-.pb-x { position: relative; flex: none; width: 58rpx; height: 58rpx; border-radius: 50%; background: rgba(var(--pb-ink-rgb), .1); } /* ds-ok 原型 .sh__x 圆 */
+.pb-x { position: relative; flex: none; width: 58rpx; height: 58rpx; border-radius: 50%; background: rgba(var(--pb-ink-rgb), .1); color: var(--pb-ink); display: flex; align-items: center; justify-content: center; } /* ds-ok 原型 .sh__x 圆 */
 .pb-x::before { content: ""; position: absolute; left: 50%; top: 50%; width: 88rpx; height: 88rpx; transform: translate(-50%, -50%); }
-.pb-x::after { content: ""; position: absolute; left: 50%; top: 50%; width: 17rpx; height: 17rpx; transform: translate(-50%, -50%); background: linear-gradient(45deg, transparent calc(50% - 1.3rpx), var(--pb-ink) calc(50% - 1.3rpx), var(--pb-ink) calc(50% + 1.3rpx), transparent calc(50% + 1.3rpx)), linear-gradient(-45deg, transparent calc(50% - 1.3rpx), var(--pb-ink) calc(50% - 1.3rpx), var(--pb-ink) calc(50% + 1.3rpx), transparent calc(50% + 1.3rpx)); } /* ds-ok 原型关闭图标:14px 的 svg 里十字只占 6..18(约 8px),线宽 2.2/24×14 ≈ 1.3px */
 
 /* statsStrip 在弹层里:三格读数卡 */
 .pb-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 15rpx; margin: 4rpx 0 27rpx; }
