@@ -101,7 +101,7 @@ Component({
     poolOn: false, poolRows: [], canClear: false, howtoOpen: false, passShown: '', wrongShown: '',
     DEFAULT_HOWTO: '一格填一个字或字母；拼音不写声调，ü 用 V 代替。',
     cooldownLeft: 0, cooldownPct: 0,
-    errFade: false, errGone: false, errOn: false, errSeq: 0, shake: 0 },   // 判错那一块(原型 .gres.bad):2.2s 开始淡、2.7s 收掉
+    errFade: false, errOn: false, errSeq: 0, shake: 0 },   // 判错那一块(原型 .gres.bad):2.2s 开始淡、2.7s 收掉
   observers: {
     /* 原型 gameApi.bad:setTimeout(fade, 2200) / setTimeout(remove, 2700)。每判一次错重新计时;换了状态(改字 / 答对)立刻收。 */
     /* 冷却走完时字已放满(冷却中填满的)→ 这时再自动交 */
@@ -111,9 +111,9 @@ Component({
     verdict(value) {
       if (value !== 'no') return;
       clearTimeout(this._errT1); clearTimeout(this._errT2); clearTimeout(this._shakeT);
-      this.setData({ errOn: true, errFade: false, errGone: false, errSeq: (this.data.errSeq || 0) + 1, shake: 0 });
+      this.setData({ errOn: true, errFade: false, errSeq: (this.data.errSeq || 0) + 1, shake: 0 });
       this._errT1 = setTimeout(() => this.setData({ errFade: true }), 2200);
-      this._errT2 = setTimeout(() => this.setData({ errGone: true, errOn: false, errFade: false }), 2700);
+      this._errT2 = setTimeout(() => this.setData({ errOn: false, errFade: false }), 2700);
       if (this.data.reducedMotion) return;
       // 原型 shake2 .4s 的五段(每段 80ms,ease):-7 → 6 → -4 → 2 → 0px。本组件不加关键帧(l-kits 门禁),逐段切类走 transition;先回 0 一拍,连错两次也重抖
       const step = (k) => {

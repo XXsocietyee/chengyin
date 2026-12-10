@@ -194,3 +194,18 @@ test('种类角标判对填满高亮色;只有纸本歪 -4°(原型 gameskin.css
   const wxml = read(STAGE + 'index.wxml');
   assert.equal((wxml.match(/verdict === 'win' \|\| doneTap \|\| \(rcpt && rcpt\.ok\) \? 'gk-badge--done'/g) || []).length, 3);
 });
+
+test('结果行:判错再判错 / 判错后判对,旧行先摘掉再挂新行(原型 games.js:77 remove → append),入场与记号从头出', () => {
+  const R = require('../../pages/playkit/utils/gk-result.js');
+  const t = fakeTimers();
+  try {
+    const log = [];
+    const comp = { data: { gres: null, reducedMotion: true }, setData(p) { log.push(JSON.parse(JSON.stringify(p))); Object.assign(this.data, p); } };
+    R.bad(comp, '一');
+    assert.deepEqual(log.map((p) => p.gres && p.gres.t), ['一'], '第一次不用先摘');
+    log.length = 0; R.bad(comp, '二');
+    assert.deepEqual(log.map((p) => (p.gres === null ? null : p.gres.t)), [null, '二']);
+    log.length = 0; R.ok(comp, '对');
+    assert.deepEqual(log.map((p) => (p.gres === null ? null : p.gres.t)), [null, '对']);
+  } finally { t.restore(); }
+});

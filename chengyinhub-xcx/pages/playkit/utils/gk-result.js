@@ -68,6 +68,8 @@ function ok(comp, text, opts) {
   clearTimers(comp);
   const quiet = !!(opts && opts.quiet);
   if (!(opts && opts.silent)) { hapticOk(comp); wave(comp, false); }
+  // 原型 api.bad 每次删掉旧行、挂新行:判错之后判对也换一行,入场与记号从头再出(FEEDBACK 1210)
+  if (comp.data && comp.data.gres && !comp.data.gres.ok) comp.setData({ gres: null });
   comp.setData({ gres: { ok: true, t: String(text || ''), quiet, fade: false } });
   const won = opts && opts.won ? String(opts.won) : '';
   if (won) comp._gresWon = setTimeout(() => { comp._gresWon = null; collapseIfInline(comp, won); }, opts && opts.silent ? 0 : ms(WON_MS));
@@ -78,6 +80,7 @@ function bad(comp, text, opts) {
   clearTimers(comp);
   const quiet = !!(opts && opts.quiet);
   if (!(opts && opts.silent)) { hapticBad(comp); wave(comp, true); }
+  if (comp.data && comp.data.gres) comp.setData({ gres: null });   // 原型 games.js:77 旧的 .gres.bad 先 remove 再 append
   comp.setData({ gres: { ok: false, t: String(text || ''), quiet, fade: false } });
   comp._gresFade = setTimeout(() => { comp._gresFade = null; if (comp.data.gres && !comp.data.gres.ok) comp.setData({ 'gres.fade': true }); }, ms(FADE_MS));
   comp._gresDrop = setTimeout(() => { comp._gresDrop = null; if (comp.data.gres && !comp.data.gres.ok) comp.setData({ gres: null }); }, ms(DROP_MS));
