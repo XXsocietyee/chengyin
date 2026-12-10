@@ -190,7 +190,7 @@ test('card.wxs:进场从 rotateY(-540) 跑原型弹簧(k90 / c13)落到正面;�
   assert.equal(ry(v), -540, '从 -540° 起')
   let peak = -540; for (let i = 0; i < 200 && v.frames.length; i++) { clock.t += 16; v.frames.shift()(); peak = Math.max(peak, ry(v)) }
   assert.ok(peak > 15 && peak < 23, '原型弹簧的过冲约 +19°,实际 ' + peak)
-  assert.equal(ry(v), 0, '停在正面'); assert.equal(v.frames.length, 0, '停稳后不再跑帧')
+  assert.equal(ry(v), 0, '停在正面'); assert.equal(v.frames.length, 1, 'motion-finale-1210:停稳后仍逐帧漂浮(原型卡一直跟倾斜微动)')
   const touch = (x) => ({ touches: [{ clientX: x, clientY: 300 }], currentTarget: { dataset: {} }, instance: { getBoundingClientRect: () => ({ left: 0, top: 0, width: 300, height: 420 }) } })
   C.start(touch(100), v.ins); C.end(touch(100), v.ins)
   assert.deepEqual(v.calls, ['onCardFlip'])
