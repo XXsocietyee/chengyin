@@ -13,6 +13,7 @@ const kitAim = require('./utils/kit-aim.js');   // 对准玩法卡后等入场�
 const cyToast = require('../../utils/toast.js');
 const motion = require('../../utils/motion.js');
 const { ms: msScaled } = require('../../utils/motion-scale.js');
+const chapterDissolve = require('./utils/chapter-dissolve.js');   // 章末溶解:进下一章前字散成本外观的粒子
 /* motion-pop:从游玩工具里打开的下一张卡(见 _wrapToolsSwitch) */
 const TOOLS_SWITCH = ['openCastBill', 'openEvidenceCards', 'openJourneyRewards', 'openCharOverlay', 'openThemeGameplay', 'openHelpFromTools', 'openStackOrChaptersFromTools', 'openThemeHistory', 'openClueDrawer', 'openPSheet'];
 const { releaseNativeBackGuards } = require('../../utils/native-back-guard.js');
@@ -4819,16 +4820,20 @@ Page({
   },
 
   continueChapterStory() {
+    if (chapterDissolve.busy(this)) return Promise.resolve();   // 溶解中的第二下不落到别的分支
     if (this._chapterReadCursor) { this.closeChapterFull(); return Promise.resolve(); }
     const opening = this._routeState && this._routeState.opening;
     // P-29:本章收尾读完了,这才换到下一章(章节卡随 openChapterFull 出现)
     if (this._chapterTrailNext && !this.data.isPreview) {
-      const next = this._chapterTrailNext;
-      this._chapterTrailNext = null;
-      this._chapterTrailRead = Object.assign({}, this._chapterTrailRead, { [String((this.data.chapter || {}).id)]: true });
-      storyResume.patch(this._runSessionScope(), { trails: Object.assign({}, storyResume.read(this._runSessionScope()).trails, this._chapterTrailRead) });
-      this._lastActiveChapterId = next.id;
-      this.setData({ chapter: next }, () => this.openChapterFull());
+      chapterDissolve.run(this, () => {
+        const next = this._chapterTrailNext;
+        if (!next) return;
+        this._chapterTrailNext = null;
+        this._chapterTrailRead = Object.assign({}, this._chapterTrailRead, { [String((this.data.chapter || {}).id)]: true });
+        storyResume.patch(this._runSessionScope(), { trails: Object.assign({}, storyResume.read(this._runSessionScope()).trails, this._chapterTrailRead) });
+        this._lastActiveChapterId = next.id;
+        this.setData({ chapter: next }, () => this.openChapterFull());
+      });
       return Promise.resolve();
     }
     // 结局章读完:收起故事流,出结局卡(真实游玩与试玩同一条)
@@ -6867,10 +6872,12 @@ Page({
       card();
       return;
     }
-    this._previewChapterIndex = index;
-    this.stopAudio();
-    this.setData({ chapter: this.buildChapter({ chapters: [chapter] }, this.data.nodes), chapterGameAnchor: '' }, () => {
-      this.openChapterFull();
+    chapterDissolve.run(this, () => {   // 章末溶解后再换章(与真实游玩同一段)
+      this._previewChapterIndex = index;
+      this.stopAudio();
+      this.setData({ chapter: this.buildChapter({ chapters: [chapter] }, this.data.nodes), chapterGameAnchor: '' }, () => {
+        this.openChapterFull();
+      });
     });
   },
   // 预览态:从节点详情卡跳回 fabu 创作器并定位该节点编辑

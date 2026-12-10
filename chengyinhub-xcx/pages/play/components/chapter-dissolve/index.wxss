@@ -1,0 +1,30 @@
+/* 章末溶解:幕在章节故事流(.chfull 106)之上、章节门(.cf 130)之下;颜色全取宿主 .look--* 的 --lk-*,没配风格落回章节默认黑。 */
+.cd { --e: cubic-bezier(.2,.6,.3,1); position: fixed; left: 0; top: 0; right: 0; bottom: 0; z-index: 107; overflow: hidden; pointer-events: none; background: transparent; }
+.cd__veil { position: absolute; left: 0; top: 0; right: 0; bottom: 0; background: var(--lk-bg, #000); opacity: 0; transition: opacity var(--vm) cubic-bezier(.4,0,.2,1) var(--vd); } /* ds-ok 原型 .chveil = var(--bg);兜底同 .chfull 纯黑 */
+.is-on .cd__veil { opacity: 1; }
+.is-off .cd__veil { opacity: 0; transition: opacity var(--lift) ease; }
+
+.cd__p { position: absolute; opacity: 0; transform: translate(-50%, -50%); background: rgb(var(--lk-a-rgb, 233,226,208)); } /* ds-ok 粒子取外观强调色,兜底星尘 · 黑 */
+.is-on .cd__p { opacity: var(--o); transform: translate(-50%, -50%) translate3d(var(--dx), var(--dy), 0) rotate(var(--r)) scale(var(--sx), var(--sy));
+  transition: opacity var(--di) ease-out var(--d), transform var(--t) var(--e) var(--d); }
+.is-fade .cd__p { opacity: 0; transition: opacity var(--do) ease-in, transform var(--t) var(--e) var(--d); }
+.is-off .cd__p { opacity: 0; transition: opacity var(--lift) ease; }
+
+/* 星尘:向上飘散、渐小的星点 */
+.cd--star .cd__p { border-radius: 50%; box-shadow: 0 0 10rpx rgba(var(--lk-a-rgb, 233,226,208), .8); } /* ds-ok */
+/* 纸本:往下洇开的墨点 */
+.cd--ink .cd__p { border-radius: 50% 46% 54% 48%; background: rgb(var(--lk-ink-rgb, 238,230,210)); } /* ds-ok */
+.cd--ink { --e: cubic-bezier(.1,.8,.3,1); }
+/* 末世:本章天气 —— 雨丝 / 雷暴斜雨落下,雪片飘落,沙被风横着刮走 */
+.cd--rain .cd__p, .cd--pour .cd__p { border-radius: 1px; background: linear-gradient(180deg, rgba(var(--lk-ink-rgb, 225,233,242), 0), rgba(var(--lk-ink-rgb, 225,233,242), .75)); } /* ds-ok 原型 weather.js 雨丝 */
+.cd--rain, .cd--pour { --e: cubic-bezier(.5,0,.9,.6); }
+.cd--snow .cd__p { border-radius: 50%; background: rgb(var(--lk-ink-rgb, 255,255,255)); } /* ds-ok 原型雪片 */
+.cd--sand .cd__p { border-radius: 1px; background: rgb(var(--lk-a-rgb, 255,138,61)); } /* ds-ok 末世强调色 */
+.cd--sand { --e: cubic-bezier(.4,0,.8,.5); }
+/* 城市:霓虹碎条横向扫开、收成一点 */
+.cd--neon .cd__p { border-radius: 2px; box-shadow: 0 0 12rpx rgba(var(--lk-a-rgb, 243,230,0), .9); } /* ds-ok 霓虹取外观两色 */
+.cd--neon .cd__p--b { background: rgb(var(--lk-b-rgb, 36,224,232)); box-shadow: 0 0 12rpx rgba(var(--lk-b-rgb, 36,224,232), .9); } /* ds-ok */
+.cd--neon { --e: cubic-bezier(.7,0,.3,1); }
+
+/* 减弱动态:只有一次平淡出,没有粒子 */
+.cd--rm .cd__p { display: none; }

@@ -1,0 +1,49 @@
+// 章末溶解的行动作(原型 mp.html dissolveText):屏上看得见的章名 / 路线 / 段落从上到下,每行晚 step 毫秒,
+// 淡出(cubic-bezier(0.4,0,0.6,1))、上提 18px(cubic-bezier(0.5,0,0.75,0))、失焦 5px。先挂过渡,下一帧再给终值。
+// 减弱动态(rm = 1)只淡出,不错开、不上提、不失焦。值变回空时把这几类行的样式全部还原(新一章已铺好)。
+// 时长由逻辑层 utils/chapter-dissolve.js 按慢放算好传进来。小数写成 0.5 这种带前导 0 的形式,微信上传才编得过。
+var SEL = ['.chh', '.ch-route', '.chfull__para'];
+
+function all(owner) {
+  var out = [];
+  for (var s = 0; s < SEL.length; s++) {
+    var got = owner.selectAllComponents(SEL[s]);
+    for (var i = 0; i < got.length; i++) out.push(got[i]);
+  }
+  return out;
+}
+
+function lift(nv, ov, owner, ins) {
+  if (!owner) return;
+  if (!nv || !nv.on) {
+    if (!ov || !ov.on) return;
+    var back = all(owner);
+    for (var b = 0; b < back.length; b++) back[b].setStyle({});
+    return;
+  }
+  var host = owner.selectComponent('.chfull__scroll');
+  var box = host && host.getBoundingClientRect ? host.getBoundingClientRect() : null;
+  var list = all(owner), vis = [];
+  for (var i = 0; i < list.length; i++) {
+    var r = list[i].getBoundingClientRect ? list[i].getBoundingClientRect() : null;
+    if (!r || !r.height) continue;
+    if (box && (r.top + r.height <= box.top || r.top >= box.top + box.height)) continue;
+    vis.push({ el: list[i], top: r.top });
+  }
+  vis.sort(function (a, c) { return a.top - c.top; });
+  var rm = nv.rm === 1, tr = [];
+  for (var k = 0; k < vis.length; k++) {
+    var d = rm ? 0 : k * nv.step;
+    tr.push(rm ? 'opacity ' + nv.op + 'ms ease'
+      : 'opacity ' + nv.op + 'ms ' + d + 'ms cubic-bezier(0.4,0,0.6,1), transform ' + nv.tr + 'ms ' + d + 'ms cubic-bezier(0.5,0,0.75,0), filter ' + nv.op + 'ms ' + d + 'ms');
+    vis[k].el.setStyle({ transition: tr[k] });
+  }
+  owner.requestAnimationFrame(function () {
+    for (var j = 0; j < vis.length; j++) {
+      vis[j].el.setStyle(rm ? { transition: tr[j], opacity: 0 }
+        : { transition: tr[j], opacity: 0, transform: 'translateY(-18px)', filter: 'blur(5px)' });
+    }
+  });
+}
+
+module.exports = { lift: lift };
