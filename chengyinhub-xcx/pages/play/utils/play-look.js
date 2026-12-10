@@ -12,6 +12,7 @@ const flipGates = require('./flip-gates.js');
 const paperFont = require('./paper-font.js');
 const { motionScale } = require('../../../utils/motion-scale.js');   // 慢放:页根写 --mk,故事正文的显形时长 × 它
 const TYPED_MAX = 400;
+const FLY_HOLD_MS = 700;
 /** 同一批显形逐条错开(秒,写进 --d):阅读面 read-stagger 档。 */
 const READ_STAGGER_S = readingMotion.READ_STAGGER_MS / 1000;
 /** 抬手前这么久内还在滚 = 这是一次拖动 / 惯性,不是点。 */
@@ -119,6 +120,32 @@ function methods() {
       this.setData({ mk: motionScale(), lookPlain: look.press === 'PLAIN', lookClass: themeLook.lookClass(look), lookTransition: themeLook.resolveTransition(look), lookOn: !look.legacy, lookCity: cityBg.cityBgFor(look, 0), lookCityCredit: cityBg.CREDIT, lookWorld: protoWorld.handles(look), lookSheet: !look.legacy && String(look.style).toUpperCase() === 'PAPER', lookGlass: !look.legacy && String(look.style).toUpperCase() === 'SURVIVAL', worldBg: '', wfxKind: protoWorld.particlesFor(look, themeLook.chapterLook(look, 0).weather), wfxDots: protoWorld.dotsFor(protoWorld.particlesFor(look, themeLook.chapterLook(look, 0).weather)), lookStar: !look.legacy && String(look.style).toUpperCase() === 'STARDUST' && String(look.palette || '').toUpperCase() !== 'XMAS' && !this.data.reducedMotion });   // parity-20261207 lookWorld:阅读面背景走原型 World(utils/proto-world.js)   // xfer-20261207 城市街景静帧(OSS)
       paperFont.ensurePaperFont(this.data.lookClass);   // 纸本外观:载文楷(原型 games.css:812),失败回落系统楷体
       this._applyMapLook(look);
+      this._syncCityFrame();
+    },
+    /** 城市静帧按章轮换(第 i 章取 i % 3 帧) */
+    _syncCityFrame() {
+      const look = this._look, d = this.data || {};
+      if (!look || look.legacy || look.style !== 'CYBER') return;
+      const url = cityBg.cityBgFor(look, cityBg.frameForChapter(d.chapterCards, (d.chapter || {}).id));
+      if (url !== d.lookCity) this.setData({ lookCity: url });
+    },
+    /** 故事地图飞入:铺好(全景)后停一拍,平移到下一站再拉近一级;平面 */
+    _mapFlyIn() {
+      const d = this.data || {}, n = d.nextNode, lat = n && Number(n.lat), lng = n && Number(n.lng);
+      this._flyPlan = d.reducedMotion || d.teamFollowKey || !lat || !lng ? null : { lat, lng };
+    },
+    onStoryMapUpdated() {
+      const plan = this._flyPlan;
+      if (!plan) return;
+      this._flyPlan = null;
+      clearTimeout(this._flyTimer);
+      this._flyTimer = setTimeout(() => {
+        const on = () => !pageGone(this) && this.data.storyMap, map = on() && this.selectComponent('#storyMap'), ctx = map && map.getMapContext();
+        if (!ctx || !ctx.moveToLocation) return;
+        try {
+          ctx.moveToLocation({ latitude: plan.lat, longitude: plan.lng, complete: () => { if (on() && ctx.getScale) ctx.getScale({ success: (r) => { if (on()) map.zoomTo(Math.round(r.scale) + 1); } }); } });
+        } catch (e) { /* 老基础库 */ }
+      }, FLY_HOLD_MS);
     },
     /** 第九轮 m4 第 2 项:底图按外观选(纸本 paper、夜城 2077、其余 black)。layer-style 不能运行时改:
      *  第一次外观落定才放地图出来;同一页里外观真变了,先撤地图、下一拍按新样式重建,不在旧图上改属性。 */
@@ -399,4 +426,4 @@ function cinHoldMs(fam, n) {
   const k = n > 90 ? 1.8 : 1;
   return 300 + Math.min(900, fam === 'paper' ? n * 46 / k : fam === 'cyber' ? n * 35 / k + 200 : 900);
 }
-module.exports = { methods, typedKey, READ_STAGGER_S, readLiteDevice, CHAR_FX_HEAD, CHAR_FX_MAX_LEN, LOOK_FX, springSamples, cinHoldMs };
+module.exports = { methods, typedKey, READ_STAGGER_S, readLiteDevice, CHAR_FX_HEAD, CHAR_FX_MAX_LEN, LOOK_FX, springSamples, cinHoldMs, FLY_HOLD_MS };

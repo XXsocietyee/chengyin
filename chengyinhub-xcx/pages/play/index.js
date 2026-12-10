@@ -4034,7 +4034,7 @@ Page({
     const n = this.data.nextNode;
     // 以下一站为中心;没有下一站(已走完)就用整条路线的中心
     const center = n && n.lat && n.lng ? { lat: Number(n.lat), lng: Number(n.lng) } : this.data.fmCenter;
-    this.setData({ storyMap: true, storyMapCenter: center, sessionToolsOpen: false });
+    this.setData({ storyMap: true, storyMapCenter: center, sessionToolsOpen: false }, () => this._mapFlyIn());
     this._flushTrail(true);
   },
   closeStoryMap() {
