@@ -4539,7 +4539,7 @@ Page({
         i, text: '', url: '', audioKey: 'ch' + i,
         in: !!this.data.reducedMotion || !!(item.routeAfter && freshOpen), dir: 'up', d: 0,
       }, item, item.url ? { url: secureOwnMedia(item.url) } : {}, this._textFx(item, i))), this._chRoute),   /* 故事流语音 / 配图升 https;文字动效:选过风格的主题才有 */
-      storyChat: false,
+      storyChat: false, flowHold: 0,
     }, () => {
       if (!wasOpen) this._storyTop = 0;
       if (!readOnly) this._enterThemeChapter();
@@ -4547,7 +4547,7 @@ Page({
       if (!readOnly && typeof this._noteChapterShown === 'function') this._noteChapterShown();
       if (!readOnly) this.showChapterGate();
       if (!readOnly && !wasOpen) this._resumeStory();
-      this.measureChapter();
+      this.measureChapter(); this._flowAfterDone(freshOpen || readOnly);   // proto/flow 原型 core.js:320:这一站刚完成 → 下一段露出,正文平滑下滚 240px
       this._scheduleChapterEntrance(readOnly, !freshOpen);
       this._walkPillArm(freshOpen);   // AUDIT-PLAY 3.1:边走边听胶囊 3.2 秒后滑上来
       if (freshOpen && !this._themeBgm) { clearTimeout(this._bgmSoonT); this._bgmSoonT = setTimeout(() => this.data.chapterFull && this._startThemeBgm(), 1200); }   // AUDIT-PLAY 3.8:开章 1.2 秒后配乐渐入(原型 music.js:44)
@@ -8763,7 +8763,7 @@ Page({
 
   continueStoryGame() {
     const game = this.selectComponent('#advancedGame');
-    if (game && this.data.playKit.readyForBase) game.continueBase();
+    if (game && this.data.playKit.readyForBase) this._flowHoldKit(() => game.continueBase());   // proto/flow:先记下玩法块此刻的高度再继续,重铺之前不让它塌掉
   },
 
   /* 2026-11-24 业主:故事流里除了到站的「我已到达」和答题的确认钮,不留任何按钮 —— 点屏幕往下走。
