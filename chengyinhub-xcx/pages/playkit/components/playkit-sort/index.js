@@ -35,8 +35,6 @@ function moveRow(list, from, to) {
 /** 通过时交上去的那份顺序,按题面签名记在模块里:倒计时等后续玩法会把本组件整个卸载再挂回来,
  *  实例字段跟着丢,回来就又画成出题时的乱序却标着「排好了」(实走 A14)。 */
 const passedOrders = {};
-/** 原型 gameApi.ok:判对 750ms 后内嵌卡收起(games.js setTimeout(…, 750)) */
-const WON_MS = 750;
 
 /** 有东西可排才能提交:空列表 = 配置还没来,按钮亮着也没东西可交。 */
 function canSubmit(rows) {
@@ -86,7 +84,7 @@ Component({
       const rows = kept ? kept.map((id) => paint(items).find((r) => r.id === id)).filter(Boolean) : paint(items);
       this._clearWon();
       // 一打开就是排对过的旧视图:直接是收起的样子,不等 750ms
-      this.setData({ rows, lastIdx: rows.length - 1, verdict: kept ? 'ok' : '', submitting: false, won: !!kept });
+      this.setData({ rows, lastIdx: rows.length - 1, verdict: kept ? 'ok' : '', submitting: false, won: false });
       const stage = this.selectComponent('#cy-play-stage');
       if (stage) stage.begin();
     },
@@ -118,11 +116,8 @@ Component({
     _moveRow: moveRow,
     _clearWon() { if (this._wonT) { clearTimeout(this._wonT); this._wonT = null; } },
     /** 判对后收起:刚交完的这一次等 750ms(原型),重进旧视图 / 减少动态直接收 */
-    _armWon(wait) {
-      if (this.data.won || this._wonT) return;
-      if (!wait) { this.setData({ won: true }); return; }
-      this._wonT = setTimeout(() => { this._wonT = null; if (this.data.verdict === 'ok') this.setData({ won: true }); }, WON_MS);
-    },
+    // VERDICT 1210-6(lead b12):判对后卡不收,题和作答都留着(玩完能回看);won 不再置真
+    _armWon() {},
 
     /** 2026-12-07 原型 → 正式(业主规则「按钮,不要滑动」,原型胜出):每行右侧 ↑ / ↓ 两个按钮,
      *  点一下和上 / 下一行对调。去掉了按住拖动与「先点一行再点另一行」对调 —— 一个手势都不留。 */

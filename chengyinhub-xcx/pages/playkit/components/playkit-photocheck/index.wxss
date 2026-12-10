@@ -29,7 +29,9 @@
   border-radius: 65rpx; background: #101012; box-shadow: 0 46rpx 135rpx rgba(0, 0, 0, .5); /* ds-ok 原型 .pvpop__card 34px 圆角、#101012 底与浮起卡影 */
   will-change: transform; }
 .pc--inline .pc__pop { position: relative; left: auto; right: auto; top: auto; height: 904rpx; box-shadow: none; } /* ds-ok 原型 470px */
-.pc__pv { position: absolute; left: 0; top: 0; right: 0; bottom: 0; display: flex; align-items: center; justify-content: center; background: #111; } /* ds-ok 原型 .pv */
+/* pop-cam-1210:相机的直接父层自己裁圆角(overflow + 圆角,同集邮相机 .sc-card 在线上的写法)。只靠外层 .pc__pop 裁的话,
+   中间隔着这一层、外层又带下落弹簧的 transform,同层渲染的原生相机可能露出直角 */
+.pc__pv { position: absolute; left: 0; top: 0; right: 0; bottom: 0; display: flex; align-items: center; justify-content: center; overflow: hidden; border-radius: 65rpx; background: #111; } /* ds-ok 原型 .pv;圆角同 .pvpop__card 34px */
 /* 上缘压暗,标题压得住(.pvpop__card .pv::after) */
 .pc__pv::after { content: ""; position: absolute; left: 0; top: 0; right: 0; bottom: 0; pointer-events: none;
   background: linear-gradient(rgba(0, 0, 0, .55) 0, rgba(0, 0, 0, 0) 30%); } /* ds-ok 原型 .pv::after */
@@ -41,7 +43,7 @@
 .pk--reduced .pc__img { transition: none; }
 .pc__ph { color: var(--cy-color-action-primary-fg-on-dark); opacity: .18; }
 /* 2026-12-09 proto/camera-r7:实时相机铺满取景卡(原型 .pv img 满框 cover);圆角由 .pc__pop 的 overflow:hidden 裁 */
-.pc__cam { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
+.pc__cam { position: absolute; left: 0; top: 0; display: block; width: 100%; height: 100%; }
 /* 取景轮廓(S1)浮在实时画面上,竖向居中占 58%(原整屏取景层同一比例) */
 .pc__outline { position: absolute; left: 0; top: 21%; width: 100%; height: 58%; pointer-events: none; }
 /* 四角括号:一层八段渐变,臂长 22px、粗 2px,inset 22% 12% 18%(.pvpop__card .pv__c);拍下后不再画 */

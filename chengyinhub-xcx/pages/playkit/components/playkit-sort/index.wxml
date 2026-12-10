@@ -38,7 +38,7 @@
   </view>
   <!-- 2026-11-24 业主:除了答题确认不留按钮 —— 过了之后整屏点一下继续(台面 done-tap),不再出「继续」钮。
        内嵌档(原型 inlineShell):「确认顺序」在判对后还留 750ms,等卡收起才一起收掉;结果块排在按钮下面(原型 box.append(list, acts) 之后才是 .gres) -->
-  <view wx:if="{{(verdict !== 'ok' && !finished) || (inline && verdict === 'ok' && !won)}}" class="g-btn gk-btn {{inline ? 'so__cta--in' : ''}} {{lastIdx >= 0 && verdict !== 'ok' && !submitting && !(cooldownLeft > 0) ? '' : 'g-btn--disabled'}} pe pe--up" bindtap="onSubmit"
+  <view wx:if="{{verdict !== 'ok' && !finished}}" class="g-btn gk-btn {{inline ? 'so__cta--in' : ''}} {{lastIdx >= 0 && verdict !== 'ok' && !submitting && !(cooldownLeft > 0) ? '' : 'g-btn--disabled'}} pe pe--up" bindtap="onSubmit"
         aria-role="button" aria-label="{{cooldownLeft > 0 ? '冷却中 ' + cooldownLeft + ' 秒' : (submitting ? '提交中' : '提交排好的顺序')}}" aria-disabled="{{lastIdx < 0 || submitting || cooldownLeft > 0 || verdict === 'ok'}}" bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-rm="{{reducedMotion ? 1 : 0}}" data-big="1" data-off="{{(lastIdx < 0 || submitting || cooldownLeft > 0 || verdict === 'ok') ? 1 : 0}}" hover-class="g-btn--press" hover-stay-time="80">
     {{cooldownLeft > 0 ? cooldownLeft + ' 秒后重试' : (submitting ? '提交中…' : '确认顺序')}}
   </view>
