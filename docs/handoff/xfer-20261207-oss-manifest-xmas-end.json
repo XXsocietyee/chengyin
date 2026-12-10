@@ -1,0 +1,13 @@
+{
+  "bucket": "chengyin-oss",
+  "region": "oss-cn-shanghai",
+  "base": "https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/",
+  "note": "xmas-end lane (proto/xmas-end-1210): 圣诞颂歌收尾页 + 圣诞抽奖照片卡弹窗的素材(原型 origin/proto/brief-1208:docs/handoff/proto-parity-1208/xmas-end/assets)。2027 的字体是 Cormorant Garamond Light 300 只取数字 0–9 的子集(Google Fonts,SIL OFL 1.1),wx.loadFontFace 载入,失败回落系统衬线。上传前页面上这些图是空的、年份是系统衬线。",
+  "files": {
+    "assets/xfer-20261207/xmas-end/logo-light.png": "upload/xfer-20261207/xmas-end/logo-light.png",
+    "assets/xfer-20261207/xmas-end/logo-dark.png": "upload/xfer-20261207/xmas-end/logo-dark.png",
+    "assets/xfer-20261207/xmas-end/divider-1.png": "upload/xfer-20261207/xmas-end/divider-1.png",
+    "assets/xfer-20261207/xmas-end/divider-2.png": "upload/xfer-20261207/xmas-end/divider-2.png",
+    "assets/xfer-20261207/xmas-end/cormorant-garamond-300-digits.woff2": "upload/xfer-20261207/xmas-end/cormorant-garamond-300-digits.woff2"
+  }
+}

@@ -15,6 +15,7 @@ import com.chengyinhub.business.domain.dto.ClubRoleRevokeRequest;
 import com.chengyinhub.business.domain.vo.ClubRoleAssignmentVO;
 import com.chengyinhub.business.service.IClubRoleAssignmentService;
 import com.chengyinhub.business.service.IClubService;
+import com.chengyinhub.business.service.support.ClubRoleReceiptService;
 import com.chengyinhub.common.constant.HttpStatus;
 import com.chengyinhub.common.core.controller.BaseController;
 import com.chengyinhub.common.core.domain.AjaxResult;
@@ -48,6 +49,45 @@ public class ApiClubRoleController extends BaseController {
     @Autowired private IClubAccessService clubAccessService;
     @Autowired private IClubRoleAssignmentService clubRoleAssignmentService;
     @Autowired private IClubService clubService;
+    @Autowired private ClubRoleReceiptService clubRoleReceiptService;
+
+    /** 分配原请求回读体。expiresAtEpochMs 只为对齐 App 请求形状,原生端恒为 null。 */
+    public record AssignReceiptRequest(Long clubId, Long activityId, Long targetMemberId, String roleCode,
+                                       String requestId, Long expiresAtEpochMs) { }
+    /** 撤销原请求回读体。reasonSHA256 = 原撤销原因(去首尾空白后)UTF-8 的 SHA-256 小写十六进制。 */
+    public record RevokeReceiptRequest(Long clubId, Long activityId, Long assignmentId, Integer version,
+                                       Long targetMemberId, String roleCode,
+                                       @com.fasterxml.jackson.annotation.JsonProperty("reasonSHA256") String reasonSHA256,
+                                       String requestId) { }
+
+    @Operation(summary = "角色分配原请求回读(只读审计,不重放写入)")
+    @PostMapping("/roles/assign-receipt")
+    public AjaxResult assignReceipt(@RequestBody(required = false) AssignReceiptRequest request) {
+        Long principal = principal();
+        if (principal == null) return new AjaxResult(HttpStatus.UNAUTHORIZED, "请先登录");
+        if (request == null) return new AjaxResult(HttpStatus.BAD_REQUEST, "缺少角色参数");
+        try {
+            return success(clubRoleReceiptService.assignReceipt(principal, request.clubId(), request.activityId(),
+                    request.targetMemberId(), request.roleCode(), request.requestId()));
+        } catch (ServiceException e) {
+            return serviceError(e);
+        }
+    }
+
+    @Operation(summary = "角色撤销原请求回读(只读审计,不重放写入)")
+    @PostMapping("/roles/revoke-receipt")
+    public AjaxResult revokeReceipt(@RequestBody(required = false) RevokeReceiptRequest request) {
+        Long principal = principal();
+        if (principal == null) return new AjaxResult(HttpStatus.UNAUTHORIZED, "请先登录");
+        if (request == null) return new AjaxResult(HttpStatus.BAD_REQUEST, "缺少角色参数");
+        try {
+            return success(clubRoleReceiptService.revokeReceipt(principal, request.clubId(), request.activityId(),
+                    request.assignmentId(), request.version(), request.targetMemberId(), request.roleCode(),
+                    request.reasonSHA256(), request.requestId()));
+        } catch (ServiceException e) {
+            return serviceError(e);
+        }
+    }
 
     @Operation(summary = "当前账号在指定俱乐部/活动的访问上下文")
     @PostMapping("/access/me")

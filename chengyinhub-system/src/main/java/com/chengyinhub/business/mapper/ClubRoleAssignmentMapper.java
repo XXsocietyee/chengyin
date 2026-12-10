@@ -18,6 +18,8 @@ public interface ClubRoleAssignmentMapper {
                                                         @Param("activityId") Long activityId,
                                                         @Param("now") Date now);
     ClubRoleAssignment selectByIdForUpdate(Long id);
+    /** 回执只读回查,不加锁。 */
+    ClubRoleAssignment selectById(Long id);
     ClubRoleAssignment selectActiveByUniqueScope(@Param("clubId") Long clubId,
                                                   @Param("targetMemberId") Long targetMemberId,
                                                   @Param("scopeType") String scopeType,

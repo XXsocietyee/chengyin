@@ -86,6 +86,7 @@ function loadRouteFly(props) {
       if (p.endsWith('motion-scale.js')) return require('../../utils/motion-scale.js')
       if (p.endsWith('route-fly.js')) return require('../../pages/play/utils/route-fly.js')
       if (p.endsWith('deckle.js')) return {}
+      if (p.endsWith('fly-video.js')) return require('../../pages/play/utils/fly-video.js')
       throw new Error('unexpected require ' + p)
     } }
   vm.runInNewContext(read('pages/play/components/route-fly/index.js'), ctx)

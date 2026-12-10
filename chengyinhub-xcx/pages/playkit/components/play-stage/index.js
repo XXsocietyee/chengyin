@@ -215,6 +215,7 @@ Component({
     /* 回执兜底那一行 { ok, t, fade, inl } */
     rcpt: null,
     rowWin: false,
+    rowFull: false,
   },
   observers: {
     show: function (show) {
@@ -331,14 +332,14 @@ Component({
     _stopAll() {
       this._stopTick(); this._stopDeadline(); this._stopBurn();
       this._done = false;
-      this.setData({ countingIn: false, calibrating: false, verdict: '', verdictText: '', rowWin: false });
+      this.setData({ countingIn: false, calibrating: false, verdict: '', verdictText: '', rowWin: false, rowFull: false });
     },
 
     /** 开一局。校准 → 3-2-1 → 真正开跑,缺哪步跳哪步。 */
     begin(options) {
       this._done = false;
       this._clearReceipt();
-      this.setData({ verdict: '', verdictText: '', timedOut: false, rowWin: false });
+      this.setData({ verdict: '', verdictText: '', timedOut: false, rowWin: false, rowFull: false });
       if (options && options.immediate === true) { this._run(); return; }
       if (this.data.calibrateLabel) { this.setData({ calibrating: true }); return; }
       this._afterCalibrate();
@@ -395,10 +396,13 @@ Component({
       this._stopTick(); this._stopDeadline();
       // 判对的触感只此一处图案(原型 games.js:74 vibrate([15, 40, 25]) 一次):玩法自己的结果行随后还会震时传 noHaptic
       if (!(opts && opts.noHaptic)) judgeHaptic.ok(this);
-      /* 内嵌卡判对不盖判定屏(原型只在卡里追加一行);neutral 与整屏照旧 */
-      const rowWin = !this.data.selfResult && !(opts && opts.neutral) && !!(this.data.cardInline || cardOfHost(this).inline);
-      this.setData({ verdict: 'win', verdictText: text || '', verdictNeutral: !!(opts && opts.neutral), timedOut: false, rowWin });
-      if (rowWin) this.receipt(true, text || '');
+      /* 判对不盖判定屏(原型 gameApi.ok 只在卡里追加一行):内嵌排在内容下面;整屏浮在靠下,
+         另加一颗「继续」(原型 fullShell 那行的 sbtn('继续'),VERDICT 1210-5),点它冒泡到 onStageTap 走原来的继续。neutral 照旧 */
+      const rowWin = !this.data.selfResult && !(opts && opts.neutral);
+      const rowFull = rowWin && !(this.data.cardInline || cardOfHost(this).inline);
+      this.setData({ verdict: 'win', verdictText: text || '', verdictNeutral: !!(opts && opts.neutral), timedOut: false, rowWin, rowFull });
+      // 整屏不等那一拍:当场摆 ✓ 一行(不留定时器);玩法随后自己画了 ✓ 由 markSeen 让位
+      if (rowFull) { if (!this._ownVerdict(true)) this.setData({ rcpt: { ok: true, t: String(text || ''), fade: false, inl: false } }); } else if (rowWin) this.receipt(true, text || '');
       this.triggerEvent('verdict', { kind: 'win' });
     },
     /** 判负。timedOut 决定屏上那两个字是「时间到」还是「失败」。 */

@@ -42,6 +42,10 @@ public class BaseEntity implements Serializable
     @JsonInclude(JsonInclude.Include.NON_EMPTY)
     private Map<String, Object> params;
 
+    /** 内容语言:仅当请求明确要求语言(lang / Accept-Language)且本行是可译内容时才有值(en=已译 / zh=仅中文),其余为空不下发 */
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    private String contentLang;
+
     public String getSearchValue()
     {
         return searchValue;
@@ -114,5 +118,15 @@ public class BaseEntity implements Serializable
     public void setParams(Map<String, Object> params)
     {
         this.params = params;
+    }
+
+    public String getContentLang()
+    {
+        return contentLang;
+    }
+
+    public void setContentLang(String contentLang)
+    {
+        this.contentLang = contentLang;
     }
 }

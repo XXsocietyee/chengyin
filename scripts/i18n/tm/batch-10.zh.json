@@ -1,0 +1,3810 @@
+[
+ {
+  "k": 0,
+  "topic": 9920001,
+  "topicName": "圣诞寻树 · 上海 · 北外滩到外滩源 · 江边市集",
+  "ctx": "member_template.title",
+  "flag": null,
+  "zh": "圣诞寻树 · sh-d · 01 半岛酒店"
+ },
+ {
+  "k": 1,
+  "topic": 9920001,
+  "topicName": "圣诞寻树 · 上海 · 北外滩到外滩源 · 江边市集",
+  "ctx": "member_template.description",
+  "flag": null,
+  "zh": "大堂茶座立传统彩球大树，二楼可俯拍\n免费 · 酒店大堂 · 可进去暖和\n照片：そらみみ (Soramimi) / Wikimedia Commons / CC BY-SA 4.0"
+ },
+ {
+  "k": 2,
+  "topic": 9920001,
+  "topicName": "圣诞寻树 · 上海 · 北外滩到外滩源 · 江边市集",
+  "ctx": "member_template.players",
+  "flag": null,
+  "zh": "不限"
+ },
+ {
+  "k": 3,
+  "topic": 9920001,
+  "topicName": "圣诞寻树 · 上海 · 北外滩到外滩源 · 江边市集",
+  "ctx": "member_template.usage_location",
+  "flag": null,
+  "zh": "黄浦区中山东一路32号"
+ },
+ {
+  "k": 4,
+  "topic": 9920001,
+  "topicName": "圣诞寻树 · 上海 · 北外滩到外滩源 · 江边市集",
+  "ctx": "member_template.required_materials",
+  "flag": null,
+  "zh": "手机"
+ },
+ {
+  "k": 5,
+  "topic": 9920001,
+  "topicName": "圣诞寻树 · 上海 · 北外滩到外滩源 · 江边市集",
+  "ctx": "member_template.difficulty",
+  "flag": null,
+  "zh": "入门"
+ },
+ {
+  "k": 6,
+  "topic": 9920001,
+  "topicName": "圣诞寻树 · 上海 · 北外滩到外滩源 · 江边市集",
+  "ctx": "member_template.rule_instructions",
+  "flag": null,
+  "zh": "顺路经过，到了就收进图鉴，不用拍照。"
+ },
+ {
+  "k": 7,
+  "topic": 9920001,
+  "topicName": "圣诞寻树 · 上海 · 北外滩到外滩源 · 江边市集",
+  "ctx": "member_template.feedback_text",
+  "flag": null,
+  "zh": "拍好了？真好看。我们接着走，故事接着讲。"
+ },
+ {
+  "k": 8,
+  "topic": 9920001,
+  "topicName": "圣诞寻树 · 上海 · 北外滩到外滩源 · 江边市集",
+  "ctx": "member_template.story_text",
+  "flag": null,
+  "zh": "到了吗？好，先把这里拍下来，故事还在后头呢。"
+ },
+ {
+  "k": 9,
+  "topic": 9920001,
+  "topicName": "圣诞寻树 · 上海 · 北外滩到外滩源 · 江边市集",
+  "ctx": "member_template.title",
+  "flag": null,
+  "zh": "圣诞寻树 · sh-d · 02 外滩源"
+ },
+ {
+  "k": 10,
+  "topic": 9920001,
+  "topicName": "圣诞寻树 · 上海 · 北外滩到外滩源 · 江边市集",
+  "ctx": "member_template.description",
+  "flag": null,
+  "zh": "老建筑间的德式木屋市集，有巨树和人造雪\n需购票 · 预售30—38元，现场40—48元 · 市集 · 有热饮 · 周三至五15:00、周末12:00开至22:00\n照片：Livelikerw / Wikimedia Commons / CC BY-SA 3.0"
+ },
+ {
+  "k": 11,
+  "topic": 9920001,
+  "topicName": "圣诞寻树 · 上海 · 北外滩到外滩源 · 江边市集",
+  "ctx": "member_template.usage_location",
+  "flag": null,
+  "zh": "黄浦区圆明园路（北京东路至南苏州路）"
+ },
+ {
+  "k": 12,
+  "topic": 9920001,
+  "topicName": "圣诞寻树 · 上海 · 北外滩到外滩源 · 江边市集",
+  "ctx": "member_template.rule_instructions",
+  "flag": null,
+  "zh": "找到这棵树，站到最好的位置拍一张；拍好就得徽章。拍不了也可以跳过。"
+ },
+ {
+  "k": 13,
+  "topic": 9920001,
+  "topicName": "圣诞寻树 · 上海 · 北外滩到外滩源 · 江边市集",
+  "ctx": "member_template.feedback_text",
+  "flag": null,
+  "zh": "收好啦。下一站在前面，故事也在前面。"
+ },
+ {
+  "k": 14,
+  "topic": 9920001,
+  "topicName": "圣诞寻树 · 上海 · 北外滩到外滩源 · 江边市集",
+  "ctx": "member_template.story_text",
+  "flag": null,
+  "zh": "就是这儿吧？拍一张。拍好了，我们接着讲。"
+ },
+ {
+  "k": 15,
+  "topic": 9920001,
+  "topicName": "圣诞寻树 · 上海 · 北外滩到外滩源 · 江边市集",
+  "ctx": "member_template.medal_name",
+  "flag": null,
+  "zh": "阿里巴巴的书"
+ },
+ {
+  "k": 16,
+  "topic": 9920001,
+  "topicName": "圣诞寻树 · 上海 · 北外滩到外滩源 · 江边市集",
+  "ctx": "member_template.photo_require_desc",
+  "flag": null,
+  "zh": "画面里有圣诞树，或者圣诞的氛围：灯、装饰、橱窗都算"
+ },
+ {
+  "k": 17,
+  "topic": 9920001,
+  "topicName": "圣诞寻树 · 上海 · 北外滩到外滩源 · 江边市集",
+  "ctx": "member_template.advanced_config_json.photoCheck.title",
+  "flag": null,
+  "zh": "外滩源 · 德国圣诞市集巨树"
+ },
+ {
+  "k": 18,
+  "topic": 9920001,
+  "topicName": "圣诞寻树 · 上海 · 北外滩到外滩源 · 江边市集",
+  "ctx": "member_template.advanced_config_json.photoCheck.cardTitle",
+  "flag": null,
+  "zh": "圣诞寻树 · 阿里巴巴的书"
+ },
+ {
+  "k": 19,
+  "topic": 9920001,
+  "topicName": "圣诞寻树 · 上海 · 北外滩到外滩源 · 江边市集",
+  "ctx": "member_template.advanced_config_json.photoCheck.shotNote",
+  "flag": null,
+  "zh": "圆明园路北口回望，老建筑和树同框"
+ },
+ {
+  "k": 20,
+  "topic": 9920001,
+  "topicName": "圣诞寻树 · 上海 · 北外滩到外滩源 · 江边市集",
+  "ctx": "member_template.title",
+  "flag": null,
+  "zh": "圣诞寻树 · sh-d · 03 宝格丽酒店"
+ },
+ {
+  "k": 21,
+  "topic": 9920001,
+  "topicName": "圣诞寻树 · 上海 · 北外滩到外滩源 · 江边市集",
+  "ctx": "member_template.description",
+  "flag": null,
+  "zh": "47楼酒吧里的高大节日树，大堂还有蓝橙雪橇\n免费 · 酒店大堂 · 可进去暖和\n照片：Fayhoo / Wikimedia Commons / CC BY-SA 3.0"
+ },
+ {
+  "k": 22,
+  "topic": 9920001,
+  "topicName": "圣诞寻树 · 上海 · 北外滩到外滩源 · 江边市集",
+  "ctx": "member_template.usage_location",
+  "flag": null,
+  "zh": "静安区北苏州路470号（河南北路33号）"
+ },
+ {
+  "k": 23,
+  "topic": 9920001,
+  "topicName": "圣诞寻树 · 上海 · 北外滩到外滩源 · 江边市集",
+  "ctx": "member_template.feedback_text",
+  "flag": null,
+  "zh": "好，往下一站走吧。路上冷，把围巾围好。"
+ },
+ {
+  "k": 24,
+  "topic": 9920001,
+  "topicName": "圣诞寻树 · 上海 · 北外滩到外滩源 · 江边市集",
+  "ctx": "member_template.story_text",
+  "flag": null,
+  "zh": "到啦？站到灯最亮的地方，拍下来。可是，接下来会怎样呢？"
+ },
+ {
+  "k": 25,
+  "topic": 9920001,
+  "topicName": "圣诞寻树 · 上海 · 北外滩到外滩源 · 江边市集",
+  "ctx": "member_template.medal_name",
+  "flag": null,
+  "zh": "最后一棵树"
+ },
+ {
+  "k": 26,
+  "topic": 9920001,
+  "topicName": "圣诞寻树 · 上海 · 北外滩到外滩源 · 江边市集",
+  "ctx": "member_template.advanced_config_json.photoCheck.title",
+  "flag": null,
+  "zh": "宝格丽酒店 · 47楼酒吧节日树"
+ },
+ {
+  "k": 27,
+  "topic": 9920001,
+  "topicName": "圣诞寻树 · 上海 · 北外滩到外滩源 · 江边市集",
+  "ctx": "member_template.advanced_config_json.photoCheck.cardTitle",
+  "flag": null,
+  "zh": "圣诞寻树 · 最后一棵树"
+ },
+ {
+  "k": 28,
+  "topic": 9920001,
+  "topicName": "圣诞寻树 · 上海 · 北外滩到外滩源 · 江边市集",
+  "ctx": "member_template.advanced_config_json.photoCheck.shotNote",
+  "flag": null,
+  "zh": "大堂先拍雪橇，再上47楼酒吧拍树和外滩夜景"
+ },
+ {
+  "k": 29,
+  "topic": 9920001,
+  "topicName": "圣诞寻树 · 上海 · 北外滩到外滩源 · 江边市集",
+  "ctx": "member_template.title",
+  "flag": null,
+  "zh": "圣诞寻树 · sh-d · 选择"
+ },
+ {
+  "k": 30,
+  "topic": 9920001,
+  "topicName": "圣诞寻树 · 上海 · 北外滩到外滩源 · 江边市集",
+  "ctx": "member_template.description",
+  "flag": null,
+  "zh": "圣诞节的早上，两个幽灵都来了。你跟谁走？"
+ },
+ {
+  "k": 31,
+  "topic": 9920001,
+  "topicName": "圣诞寻树 · 上海 · 北外滩到外滩源 · 江边市集",
+  "ctx": "member_template.rule_instructions",
+  "flag": null,
+  "zh": "在故事里做一个选择，它决定你读到哪一个结局。"
+ },
+ {
+  "k": 32,
+  "topic": 9920001,
+  "topicName": "圣诞寻树 · 上海 · 北外滩到外滩源 · 江边市集",
+  "ctx": "member_template.advanced_config_json.branch.steps.title",
+  "flag": null,
+  "zh": "跟哪个幽灵走？"
+ },
+ {
+  "k": 33,
+  "topic": 9920001,
+  "topicName": "圣诞寻树 · 上海 · 北外滩到外滩源 · 江边市集",
+  "ctx": "member_template.advanced_config_json.branch.steps.options.label",
+  "flag": null,
+  "zh": "跟未来之灵去 2027 年"
+ },
+ {
+  "k": 34,
+  "topic": 9920001,
+  "topicName": "圣诞寻树 · 上海 · 北外滩到外滩源 · 江边市集",
+  "ctx": "member_template.advanced_config_json.branch.steps.options.label",
+  "flag": null,
+  "zh": "跟过去之灵回到 2026 年"
+ },
+ {
+  "k": 35,
+  "topic": 9920001,
+  "topicName": "圣诞寻树 · 上海 · 北外滩到外滩源 · 江边市集",
+  "ctx": "member_template.advanced_config_json.branch.steps.title",
+  "flag": null,
+  "zh": "结局一 · 2027 年的圣诞节"
+ },
+ {
+  "k": 36,
+  "topic": 9920001,
+  "topicName": "圣诞寻树 · 上海 · 北外滩到外滩源 · 江边市集",
+  "ctx": "member_template.advanced_config_json.branch.steps.body",
+  "flag": null,
+  "zh": "未来之灵带你走进二〇二七年：一座灯的城市，万斯变了，你还在那棵树下。"
+ },
+ {
+  "k": 37,
+  "topic": 9920001,
+  "topicName": "圣诞寻树 · 上海 · 北外滩到外滩源 · 江边市集",
+  "ctx": "member_template.advanced_config_json.branch.steps.title",
+  "flag": null,
+  "zh": "结局二 · 回看 2026"
+ },
+ {
+  "k": 38,
+  "topic": 9920001,
+  "topicName": "圣诞寻树 · 上海 · 北外滩到外滩源 · 江边市集",
+  "ctx": "member_template.advanced_config_json.branch.steps.body",
+  "flag": null,
+  "zh": "过去之灵带你回到二〇二六年：回头看看这一年，再接着往前走。"
+ },
+ {
+  "k": 39,
+  "topic": 9920001,
+  "topicName": "圣诞寻树 · 上海 · 北外滩到外滩源 · 江边市集",
+  "ctx": "topic.name",
+  "flag": null,
+  "zh": "圣诞寻树 · 上海 · 北外滩到外滩源 · 江边市集"
+ },
+ {
+  "k": 40,
+  "topic": 9920001,
+  "topicName": "圣诞寻树 · 上海 · 北外滩到外滩源 · 江边市集",
+  "ctx": "topic.subtitle",
+  "flag": null,
+  "zh": "上海 · 走路 1.3 公里 · 3 棵树 · 一个狄更斯的圣诞故事"
+ },
+ {
+  "k": 41,
+  "topic": 9920001,
+  "topicName": "圣诞寻树 · 上海 · 北外滩到外滩源 · 江边市集",
+  "ctx": "topic.description",
+  "flag": null,
+  "zh": "准备好了吗？在热闹的城市里，一起走进狄更斯的《圣诞颂歌》：吝啬的万斯、马利的鬼魂、三个圣诞幽灵。从一棵圣诞树走到另一棵，每到一处，故事往下讲一段。\n从上海半岛酒店大堂出发（地铁12号线国际客运中心站），走路约 1.3 公里、36 分钟，沿途 3 棵树，其中 2 处拍照得徽章。\n故事约 3 小时，比走路长，可以找个暖和的地方坐下来听；中途可以先退出，改天接着走。\n3 处可以歇脚、上洗手间、暖和一下。\n建议：16:00 出发，蓝调时刻亮灯。\n收费：外滩源 预售30—38元，现场40—48元。其余免费。\n故事的最后有一个选择：跟哪个幽灵走，决定你读到哪一个结局。\n本故事改编自查尔斯·狄更斯《圣诞颂歌》（1843）。 插画：Arthur Rackham，1915。地点照片来自 Wikimedia Commons，作者与许可写在每一站。"
+ },
+ {
+  "k": 42,
+  "topic": 9920001,
+  "topicName": "圣诞寻树 · 上海 · 北外滩到外滩源 · 江边市集",
+  "ctx": "topic.address_name",
+  "flag": null,
+  "zh": "上海 · 上海半岛酒店大堂出发"
+ },
+ {
+  "k": 43,
+  "topic": 9920001,
+  "topicName": "圣诞寻树 · 上海 · 北外滩到外滩源 · 江边市集",
+  "ctx": "topic.finish_medal_name",
+  "flag": null,
+  "zh": "圣诞寻树 · 上海"
+ },
+ {
+  "k": 44,
+  "topic": 9920001,
+  "topicName": "圣诞寻树 · 上海 · 北外滩到外滩源 · 江边市集",
+  "ctx": "topic_node.name",
+  "flag": null,
+  "zh": "半岛酒店 · 大堂传统圣诞树"
+ },
+ {
+  "k": 45,
+  "topic": 9920001,
+  "topicName": "圣诞寻树 · 上海 · 北外滩到外滩源 · 江边市集",
+  "ctx": "topic_node.hook_text",
+  "flag": null,
+  "zh": "顺路经过 · 到了就收进图鉴"
+ },
+ {
+  "k": 46,
+  "topic": 9920001,
+  "topicName": "圣诞寻树 · 上海 · 北外滩到外滩源 · 江边市集",
+  "ctx": "topic_node.card_hook_long",
+  "flag": null,
+  "zh": "免费 · 酒店大堂 · 可进去暖和\n最佳机位 · 11月17日已点灯，天黑后更亮：二楼回廊栏杆边，俯拍大堂整棵树\n顺路暖一暖：大堂茶座下午茶"
+ },
+ {
+  "k": 47,
+  "topic": 9920001,
+  "topicName": "圣诞寻树 · 上海 · 北外滩到外滩源 · 江边市集",
+  "ctx": "topic_node.fragment_text",
+  "flag": null,
+  "zh": "下面这段故事约 45 分钟，适合在「大堂茶座下午茶」坐下来听。"
+ },
+ {
+  "k": 48,
+  "topic": 9920001,
+  "topicName": "圣诞寻树 · 上海 · 北外滩到外滩源 · 江边市集",
+  "ctx": "topic_node.hook_text",
+  "flag": null,
+  "zh": "拍下这里，得徽章「阿里巴巴的书」"
+ },
+ {
+  "k": 49,
+  "topic": 9920001,
+  "topicName": "圣诞寻树 · 上海 · 北外滩到外滩源 · 江边市集",
+  "ctx": "topic_node.card_hook_long",
+  "flag": null,
+  "zh": "需购票 · 预售30—38元，现场40—48元 · 市集 · 有热饮 · 周三至五15:00、周末12:00开至22:00\n最佳机位 · 天黑后至22:00：圆明园路北口回望，老建筑和树同框\n顺路暖一暖：德国香肠；热红酒"
+ },
+ {
+  "k": 50,
+  "topic": 9920001,
+  "topicName": "圣诞寻树 · 上海 · 北外滩到外滩源 · 江边市集",
+  "ctx": "topic_node.fragment_text",
+  "flag": null,
+  "zh": "下面这段故事约 1.5 小时，适合在「德国香肠」坐下来听。"
+ },
+ {
+  "k": 51,
+  "topic": 9920001,
+  "topicName": "圣诞寻树 · 上海 · 北外滩到外滩源 · 江边市集",
+  "ctx": "topic_node.hook_text",
+  "flag": null,
+  "zh": "拍下这里，得徽章「最后一棵树」"
+ },
+ {
+  "k": 52,
+  "topic": 9920001,
+  "topicName": "圣诞寻树 · 上海 · 北外滩到外滩源 · 江边市集",
+  "ctx": "topic_node.card_hook_long",
+  "flag": null,
+  "zh": "免费 · 酒店大堂 · 可进去暖和\n最佳机位 · 天黑后：大堂先拍雪橇，再上47楼酒吧拍树和外滩夜景\n顺路暖一暖：苏河湾餐厅"
+ },
+ {
+  "k": 53,
+  "topic": 9920001,
+  "topicName": "圣诞寻树 · 上海 · 北外滩到外滩源 · 江边市集",
+  "ctx": "topic_node.hook_text",
+  "flag": null,
+  "zh": "这一站在故事里：跟哪个幽灵走？"
+ },
+ {
+  "k": 54,
+  "topic": 9920001,
+  "topicName": "圣诞寻树 · 上海 · 北外滩到外滩源 · 江边市集",
+  "ctx": "topic_node.card_hook_long",
+  "flag": null,
+  "zh": "在哪里都可以选，选完读结局。"
+ },
+ {
+  "k": 55,
+  "topic": 9920101,
+  "topicName": "圣诞寻树 · 香港 · 中环 · 广场与老建筑",
+  "ctx": "member_template.title",
+  "flag": null,
+  "zh": "圣诞寻树 · hk-a · 01 皇后像广场"
+ },
+ {
+  "k": 56,
+  "topic": 9920101,
+  "topicName": "圣诞寻树 · 香港 · 中环 · 广场与老建筑",
+  "ctx": "member_template.description",
+  "flag": null,
+  "zh": "22米巨树，配12米蒸汽火车和木屋市集\n免费 · 商场 · 洗手间 · 可歇脚 · 18:00亮灯；光影秀19:00—23:00每30分钟，24—26日及12月31日—1月2日延至凌晨1点 · 约 22 米\n照片：小红书 @芝芝芒芒_ · https://www.xiaohongshu.com/explore/6b0ee831000000002803958e"
+ },
+ {
+  "k": 57,
+  "topic": 9920101,
+  "topicName": "圣诞寻树 · 香港 · 中环 · 广场与老建筑",
+  "ctx": "member_template.usage_location",
+  "flag": null,
+  "zh": "中环遮打道皇后像广场"
+ },
+ {
+  "k": 58,
+  "topic": 9920101,
+  "topicName": "圣诞寻树 · 香港 · 中环 · 广场与老建筑",
+  "ctx": "member_template.title",
+  "flag": null,
+  "zh": "圣诞寻树 · hk-a · 02 中环街市"
+ },
+ {
+  "k": 59,
+  "topic": 9920101,
+  "topicName": "圣诞寻树 · 香港 · 中环 · 广场与老建筑",
+  "ctx": "member_template.description",
+  "flag": null,
+  "zh": "冰场中央立7米树，冰蓝牛仔圣诞主题\n免费 · 市集 · 有热饮 · 多数日子12:00—20:00；12月21—23日18:30—22:00；24—26日及12月31日—1月2日12:00—22:00 · 约 7 米\n照片：LN9267 / Wikimedia Commons / CC BY-SA 4.0"
+ },
+ {
+  "k": 60,
+  "topic": 9920101,
+  "topicName": "圣诞寻树 · 香港 · 中环 · 广场与老建筑",
+  "ctx": "member_template.usage_location",
+  "flag": null,
+  "zh": "中环皇后大道中93号"
+ },
+ {
+  "k": 61,
+  "topic": 9920101,
+  "topicName": "圣诞寻树 · 香港 · 中环 · 广场与老建筑",
+  "ctx": "member_template.advanced_config_json.photoCheck.title",
+  "flag": null,
+  "zh": "中环街市 · 冰场中央7米树"
+ },
+ {
+  "k": 62,
+  "topic": 9920101,
+  "topicName": "圣诞寻树 · 香港 · 中环 · 广场与老建筑",
+  "ctx": "member_template.advanced_config_json.photoCheck.shotNote",
+  "flag": null,
+  "zh": "一楼回廊栏杆边，俯拍冰场和树"
+ },
+ {
+  "k": 63,
+  "topic": 9920101,
+  "topicName": "圣诞寻树 · 香港 · 中环 · 广场与老建筑",
+  "ctx": "member_template.title",
+  "flag": null,
+  "zh": "圣诞寻树 · hk-a · 03 大馆"
+ },
+ {
+  "k": 64,
+  "topic": 9920101,
+  "topicName": "圣诞寻树 · 香港 · 中环 · 广场与老建筑",
+  "ctx": "member_template.description",
+  "flag": null,
+  "zh": "12米大树，灯饰做成彩绘玻璃风\n免费 · 商场 · 洗手间 · 可歇脚 · 08:00—23:00，入夜亮灯 · 约 12 米\n照片：小红书 @橘子的看展记录 · https://www.xiaohongshu.com/explore/6b167e9b000000000c00d20d"
+ },
+ {
+  "k": 65,
+  "topic": 9920101,
+  "topicName": "圣诞寻树 · 香港 · 中环 · 广场与老建筑",
+  "ctx": "member_template.usage_location",
+  "flag": null,
+  "zh": "中环荷李活道10号"
+ },
+ {
+  "k": 66,
+  "topic": 9920101,
+  "topicName": "圣诞寻树 · 香港 · 中环 · 广场与老建筑",
+  "ctx": "member_template.advanced_config_json.photoCheck.title",
+  "flag": null,
+  "zh": "大馆 · 检阅广场12米树"
+ },
+ {
+  "k": 67,
+  "topic": 9920101,
+  "topicName": "圣诞寻树 · 香港 · 中环 · 广场与老建筑",
+  "ctx": "member_template.advanced_config_json.photoCheck.shotNote",
+  "flag": null,
+  "zh": "检阅广场东侧，以警察总部作背景"
+ },
+ {
+  "k": 68,
+  "topic": 9920101,
+  "topicName": "圣诞寻树 · 香港 · 中环 · 广场与老建筑",
+  "ctx": "member_template.title",
+  "flag": null,
+  "zh": "圣诞寻树 · hk-a · 选择"
+ },
+ {
+  "k": 69,
+  "topic": 9920101,
+  "topicName": "圣诞寻树 · 香港 · 中环 · 广场与老建筑",
+  "ctx": "topic.name",
+  "flag": null,
+  "zh": "圣诞寻树 · 香港 · 中环 · 广场与老建筑"
+ },
+ {
+  "k": 70,
+  "topic": 9920101,
+  "topicName": "圣诞寻树 · 香港 · 中环 · 广场与老建筑",
+  "ctx": "topic.subtitle",
+  "flag": null,
+  "zh": "香港 · 走路 1.1 公里 · 3 棵树 · 一个狄更斯的圣诞故事"
+ },
+ {
+  "k": 71,
+  "topic": 9920101,
+  "topicName": "圣诞寻树 · 香港 · 中环 · 广场与老建筑",
+  "ctx": "topic.description",
+  "flag": null,
+  "zh": "准备好了吗？在热闹的城市里，一起走进狄更斯的《圣诞颂歌》：吝啬的万斯、马利的鬼魂、三个圣诞幽灵。从一棵圣诞树走到另一棵，每到一处，故事往下讲一段。\n从皇后像广场花园出发（港铁中环站K出口（遮打花园）），走路约 1.1 公里、34 分钟，沿途 3 棵树，其中 2 处拍照得徽章。\n故事约 3 小时，比走路长，可以找个暖和的地方坐下来听；中途可以先退出，改天接着走。\n3 处可以歇脚、上洗手间、暖和一下。\n建议：17:00 出发，18:00 亮灯后看光影秀。\n故事的最后有一个选择：跟哪个幽灵走，决定你读到哪一个结局。\n本故事改编自查尔斯·狄更斯《圣诞颂歌》（1843）。 插画：Arthur Rackham，1915。地点照片来自 Wikimedia Commons 和小红书笔记，作者与来源写在每一站。"
+ },
+ {
+  "k": 72,
+  "topic": 9920101,
+  "topicName": "圣诞寻树 · 香港 · 中环 · 广场与老建筑",
+  "ctx": "topic.address_name",
+  "flag": null,
+  "zh": "香港 · 皇后像广场花园出发"
+ },
+ {
+  "k": 73,
+  "topic": 9920101,
+  "topicName": "圣诞寻树 · 香港 · 中环 · 广场与老建筑",
+  "ctx": "topic.finish_medal_name",
+  "flag": null,
+  "zh": "圣诞寻树 · 香港"
+ },
+ {
+  "k": 74,
+  "topic": 9920101,
+  "topicName": "圣诞寻树 · 香港 · 中环 · 广场与老建筑",
+  "ctx": "topic_node.name",
+  "flag": null,
+  "zh": "皇后像广场 · 22米冬日小镇巨树"
+ },
+ {
+  "k": 75,
+  "topic": 9920101,
+  "topicName": "圣诞寻树 · 香港 · 中环 · 广场与老建筑",
+  "ctx": "topic_node.card_hook_long",
+  "flag": null,
+  "zh": "免费 · 商场 · 洗手间 · 可歇脚 · 18:00亮灯；光影秀19:00—23:00每30分钟，24—26日及12月31日—1月2日延至凌晨1点 · 约 22 米\n最佳机位 · 19:00光影秀：广场内退远竖拍，让汇丰总行入镜\n顺路暖一暖：市集木屋小食；历山大厦咖啡"
+ },
+ {
+  "k": 76,
+  "topic": 9920101,
+  "topicName": "圣诞寻树 · 香港 · 中环 · 广场与老建筑",
+  "ctx": "topic_node.fragment_text",
+  "flag": null,
+  "zh": "下面这段故事约 45 分钟，适合在「市集木屋小食」坐下来听。"
+ },
+ {
+  "k": 77,
+  "topic": 9920101,
+  "topicName": "圣诞寻树 · 香港 · 中环 · 广场与老建筑",
+  "ctx": "topic_node.card_hook_long",
+  "flag": null,
+  "zh": "免费 · 市集 · 有热饮 · 多数日子12:00—20:00；12月21—23日18:30—22:00；24—26日及12月31日—1月2日12:00—22:00 · 约 7 米\n最佳机位 · 傍晚灯亮后：一楼回廊栏杆边，俯拍冰场和树\n顺路暖一暖：市集小摊；兰芳园奶茶"
+ },
+ {
+  "k": 78,
+  "topic": 9920101,
+  "topicName": "圣诞寻树 · 香港 · 中环 · 广场与老建筑",
+  "ctx": "topic_node.fragment_text",
+  "flag": null,
+  "zh": "下面这段故事约 1.5 小时，适合在「市集小摊」坐下来听。"
+ },
+ {
+  "k": 79,
+  "topic": 9920101,
+  "topicName": "圣诞寻树 · 香港 · 中环 · 广场与老建筑",
+  "ctx": "topic_node.card_hook_long",
+  "flag": null,
+  "zh": "免费 · 商场 · 洗手间 · 可歇脚 · 08:00—23:00，入夜亮灯 · 约 12 米\n最佳机位 · 天黑后灯更亮：检阅广场东侧，以警察总部作背景\n顺路暖一暖：泰昌饼家蛋挞"
+ },
+ {
+  "k": 80,
+  "topic": 9920201,
+  "topicName": "圣诞寻树 · 香港 · 湾仔到铜锣湾 · 利东街到希慎",
+  "ctx": "member_template.title",
+  "flag": null,
+  "zh": "圣诞寻树 · hk-b · 01 合和商场"
+ },
+ {
+  "k": 81,
+  "topic": 9920201,
+  "topicName": "圣诞寻树 · 香港 · 湾仔到铜锣湾 · 利东街到希慎",
+  "ctx": "member_template.description",
+  "flag": null,
+  "zh": "3楼中庭6米彩球大树，旁边有雪橇热气球布景\n免费 · 商场 · 洗手间 · 可歇脚 · 12:00—20:00 · 约 6 米\n照片：Kathumpol / Wikimedia Commons / CC BY-SA 4.0"
+ },
+ {
+  "k": 82,
+  "topic": 9920201,
+  "topicName": "圣诞寻树 · 香港 · 湾仔到铜锣湾 · 利东街到希慎",
+  "ctx": "member_template.usage_location",
+  "flag": null,
+  "zh": "湾仔皇后大道东183号 3楼中庭"
+ },
+ {
+  "k": 83,
+  "topic": 9920201,
+  "topicName": "圣诞寻树 · 香港 · 湾仔到铜锣湾 · 利东街到希慎",
+  "ctx": "member_template.title",
+  "flag": null,
+  "zh": "圣诞寻树 · hk-b · 02 利东街"
+ },
+ {
+  "k": 84,
+  "topic": 9920201,
+  "topicName": "圣诞寻树 · 香港 · 湾仔到铜锣湾 · 利东街到希慎",
+  "ctx": "member_template.description",
+  "flag": null,
+  "zh": "8米红蝴蝶结礼物树，晚上有人造飘雪\n免费 · 小店 · 可以坐坐 · 17:00亮灯；指定日子19:00—21:00每30分钟飘雪 · 约 8 米\n照片：Streetdeck / Wikimedia Commons / CC BY-SA 4.0"
+ },
+ {
+  "k": 85,
+  "topic": 9920201,
+  "topicName": "圣诞寻树 · 香港 · 湾仔到铜锣湾 · 利东街到希慎",
+  "ctx": "member_template.usage_location",
+  "flag": null,
+  "zh": "湾仔利东街"
+ },
+ {
+  "k": 86,
+  "topic": 9920201,
+  "topicName": "圣诞寻树 · 香港 · 湾仔到铜锣湾 · 利东街到希慎",
+  "ctx": "member_template.advanced_config_json.photoCheck.title",
+  "flag": null,
+  "zh": "利东街 · 8米星光礼物树"
+ },
+ {
+  "k": 87,
+  "topic": 9920201,
+  "topicName": "圣诞寻树 · 香港 · 湾仔到铜锣湾 · 利东街到希慎",
+  "ctx": "member_template.advanced_config_json.photoCheck.shotNote",
+  "flag": null,
+  "zh": "街中段往北竖拍，整条红蝴蝶结入镜"
+ },
+ {
+  "k": 88,
+  "topic": 9920201,
+  "topicName": "圣诞寻树 · 香港 · 湾仔到铜锣湾 · 利东街到希慎",
+  "ctx": "member_template.title",
+  "flag": null,
+  "zh": "圣诞寻树 · hk-b · 03 时代广场"
+ },
+ {
+  "k": 89,
+  "topic": 9920201,
+  "topicName": "圣诞寻树 · 香港 · 湾仔到铜锣湾 · 利东街到希慎",
+  "ctx": "member_template.description",
+  "flag": null,
+  "zh": "铜色星光树，旁边是小树木屋村\n免费 · 商场 · 洗手间 · 可歇脚 · 10:00—22:00 · 约 8 米\n照片：Bernard Spragg. NZ / Wikimedia Commons / CC0"
+ },
+ {
+  "k": 90,
+  "topic": 9920201,
+  "topicName": "圣诞寻树 · 香港 · 湾仔到铜锣湾 · 利东街到希慎",
+  "ctx": "member_template.usage_location",
+  "flag": null,
+  "zh": "铜锣湾勿地臣街1号"
+ },
+ {
+  "k": 91,
+  "topic": 9920201,
+  "topicName": "圣诞寻树 · 香港 · 湾仔到铜锣湾 · 利东街到希慎",
+  "ctx": "member_template.medal_name",
+  "flag": null,
+  "zh": "费昔威的圣诞树"
+ },
+ {
+  "k": 92,
+  "topic": 9920201,
+  "topicName": "圣诞寻树 · 香港 · 湾仔到铜锣湾 · 利东街到希慎",
+  "ctx": "member_template.advanced_config_json.photoCheck.title",
+  "flag": null,
+  "zh": "时代广场 · 圣诞老人总部双树"
+ },
+ {
+  "k": 93,
+  "topic": 9920201,
+  "topicName": "圣诞寻树 · 香港 · 湾仔到铜锣湾 · 利东街到希慎",
+  "ctx": "member_template.advanced_config_json.photoCheck.cardTitle",
+  "flag": null,
+  "zh": "圣诞寻树 · 费昔威的圣诞树"
+ },
+ {
+  "k": 94,
+  "topic": 9920201,
+  "topicName": "圣诞寻树 · 香港 · 湾仔到铜锣湾 · 利东街到希慎",
+  "ctx": "member_template.advanced_config_json.photoCheck.shotNote",
+  "flag": null,
+  "zh": "罗素街口，横拍广场全景"
+ },
+ {
+  "k": 95,
+  "topic": 9920201,
+  "topicName": "圣诞寻树 · 香港 · 湾仔到铜锣湾 · 利东街到希慎",
+  "ctx": "member_template.title",
+  "flag": null,
+  "zh": "圣诞寻树 · hk-b · 04 希慎广场"
+ },
+ {
+  "k": 96,
+  "topic": 9920201,
+  "topicName": "圣诞寻树 · 香港 · 湾仔到铜锣湾 · 利东街到希慎",
+  "ctx": "member_template.description",
+  "flag": null,
+  "zh": "7米Dior姜饼树，旁边还有小星星树\n免费 · 商场 · 洗手间 · 可歇脚 · 11:00—22:00 · 约 7 米\n照片：(Uploader) / Wikimedia Commons / CC BY-SA 3.0"
+ },
+ {
+  "k": 97,
+  "topic": 9920201,
+  "topicName": "圣诞寻树 · 香港 · 湾仔到铜锣湾 · 利东街到希慎",
+  "ctx": "member_template.usage_location",
+  "flag": null,
+  "zh": "铜锣湾轩尼诗道500号"
+ },
+ {
+  "k": 98,
+  "topic": 9920201,
+  "topicName": "圣诞寻树 · 香港 · 湾仔到铜锣湾 · 利东街到希慎",
+  "ctx": "member_template.story_text",
+  "flag": null,
+  "zh": "先别急着听，拍一张。我也想看看，你那边的圣诞节什么样。"
+ },
+ {
+  "k": 99,
+  "topic": 9920201,
+  "topicName": "圣诞寻树 · 香港 · 湾仔到铜锣湾 · 利东街到希慎",
+  "ctx": "member_template.advanced_config_json.photoCheck.title",
+  "flag": null,
+  "zh": "希慎广场 · 7米Dior姜饼树"
+ },
+ {
+  "k": 100,
+  "topic": 9920201,
+  "topicName": "圣诞寻树 · 香港 · 湾仔到铜锣湾 · 利东街到希慎",
+  "ctx": "member_template.advanced_config_json.photoCheck.shotNote",
+  "flag": null,
+  "zh": "地下中庭正面，竖拍收进姜饼树顶"
+ },
+ {
+  "k": 101,
+  "topic": 9920201,
+  "topicName": "圣诞寻树 · 香港 · 湾仔到铜锣湾 · 利东街到希慎",
+  "ctx": "member_template.title",
+  "flag": null,
+  "zh": "圣诞寻树 · hk-b · 选择"
+ },
+ {
+  "k": 102,
+  "topic": 9920201,
+  "topicName": "圣诞寻树 · 香港 · 湾仔到铜锣湾 · 利东街到希慎",
+  "ctx": "topic.name",
+  "flag": null,
+  "zh": "圣诞寻树 · 香港 · 湾仔到铜锣湾 · 利东街到希慎"
+ },
+ {
+  "k": 103,
+  "topic": 9920201,
+  "topicName": "圣诞寻树 · 香港 · 湾仔到铜锣湾 · 利东街到希慎",
+  "ctx": "topic.subtitle",
+  "flag": null,
+  "zh": "香港 · 走路 1.7 公里 · 4 棵树 · 一个狄更斯的圣诞故事"
+ },
+ {
+  "k": 104,
+  "topic": 9920201,
+  "topicName": "圣诞寻树 · 香港 · 湾仔到铜锣湾 · 利东街到希慎",
+  "ctx": "topic.description",
+  "flag": null,
+  "zh": "准备好了吗？在热闹的城市里，一起走进狄更斯的《圣诞颂歌》：吝啬的万斯、马利的鬼魂、三个圣诞幽灵。从一棵圣诞树走到另一棵，每到一处，故事往下讲一段。\n从合和商场3楼中庭出发（港铁湾仔站A3出口），走路约 1.7 公里、48 分钟，沿途 4 棵树，其中 3 处拍照得徽章。\n故事约 3 小时，比走路长，可以找个暖和的地方坐下来听；中途可以先退出，改天接着走。\n4 处可以歇脚、上洗手间、暖和一下。\n建议：17:00 出发，18:00 亮灯后看光影秀。\n故事的最后有一个选择：跟哪个幽灵走，决定你读到哪一个结局。\n本故事改编自查尔斯·狄更斯《圣诞颂歌》（1843）。 插画：Arthur Rackham，1915。地点照片来自 Wikimedia Commons，作者与许可写在每一站。"
+ },
+ {
+  "k": 105,
+  "topic": 9920201,
+  "topicName": "圣诞寻树 · 香港 · 湾仔到铜锣湾 · 利东街到希慎",
+  "ctx": "topic.address_name",
+  "flag": null,
+  "zh": "香港 · 合和商场3楼中庭出发"
+ },
+ {
+  "k": 106,
+  "topic": 9920201,
+  "topicName": "圣诞寻树 · 香港 · 湾仔到铜锣湾 · 利东街到希慎",
+  "ctx": "topic_node.name",
+  "flag": null,
+  "zh": "合和商场 · 6米中庭树"
+ },
+ {
+  "k": 107,
+  "topic": 9920201,
+  "topicName": "圣诞寻树 · 香港 · 湾仔到铜锣湾 · 利东街到希慎",
+  "ctx": "topic_node.card_hook_long",
+  "flag": null,
+  "zh": "免费 · 商场 · 洗手间 · 可歇脚 · 12:00—20:00 · 约 6 米\n最佳机位 · 任何时间：3楼中庭正面拍树和热气球\n顺路暖一暖：合和食街"
+ },
+ {
+  "k": 108,
+  "topic": 9920201,
+  "topicName": "圣诞寻树 · 香港 · 湾仔到铜锣湾 · 利东街到希慎",
+  "ctx": "topic_node.fragment_text",
+  "flag": null,
+  "zh": "下面这段故事约 45 分钟，适合在「合和食街」坐下来听。"
+ },
+ {
+  "k": 109,
+  "topic": 9920201,
+  "topicName": "圣诞寻树 · 香港 · 湾仔到铜锣湾 · 利东街到希慎",
+  "ctx": "topic_node.card_hook_long",
+  "flag": null,
+  "zh": "免费 · 小店 · 可以坐坐 · 17:00亮灯；指定日子19:00—21:00每30分钟飘雪 · 约 8 米\n最佳机位 · 19:00后飘雪：街中段往北竖拍，整条红蝴蝶结入镜\n顺路暖一暖：利东街咖啡店；再兴烧腊"
+ },
+ {
+  "k": 110,
+  "topic": 9920201,
+  "topicName": "圣诞寻树 · 香港 · 湾仔到铜锣湾 · 利东街到希慎",
+  "ctx": "topic_node.hook_text",
+  "flag": null,
+  "zh": "拍下这里，得徽章「费昔威的圣诞树」"
+ },
+ {
+  "k": 111,
+  "topic": 9920201,
+  "topicName": "圣诞寻树 · 香港 · 湾仔到铜锣湾 · 利东街到希慎",
+  "ctx": "topic_node.card_hook_long",
+  "flag": null,
+  "zh": "免费 · 商场 · 洗手间 · 可歇脚 · 10:00—22:00 · 约 8 米\n最佳机位 · 傍晚亮灯后：罗素街口，横拍广场全景\n顺路暖一暖：罗素街茶餐厅"
+ },
+ {
+  "k": 112,
+  "topic": 9920201,
+  "topicName": "圣诞寻树 · 香港 · 湾仔到铜锣湾 · 利东街到希慎",
+  "ctx": "topic_node.fragment_text",
+  "flag": null,
+  "zh": "下面这段故事约 1.5 小时，适合在「罗素街茶餐厅」坐下来听。"
+ },
+ {
+  "k": 113,
+  "topic": 9920201,
+  "topicName": "圣诞寻树 · 香港 · 湾仔到铜锣湾 · 利东街到希慎",
+  "ctx": "topic_node.card_hook_long",
+  "flag": null,
+  "zh": "免费 · 商场 · 洗手间 · 可歇脚 · 11:00—22:00 · 约 7 米\n最佳机位 · 天黑后：地下中庭正面，竖拍收进姜饼树顶\n顺路暖一暖：商场内餐厅"
+ },
+ {
+  "k": 114,
+  "topic": 9920301,
+  "topicName": "圣诞寻树 · 香港 · 西九到尖沙咀 · 海滨树线",
+  "ctx": "member_template.title",
+  "flag": null,
+  "zh": "圣诞寻树 · hk-c · 01 西九艺术公园"
+ },
+ {
+  "k": 115,
+  "topic": 9920301,
+  "topicName": "圣诞寻树 · 香港 · 西九到尖沙咀 · 海滨树线",
+  "ctx": "member_template.description",
+  "flag": null,
+  "zh": "海滨圣诞小镇里的12米大树，有市集\n免费 · 平日14:00—23:00；周末12:00—23:00；12月24—26日及31日至凌晨1点 · 约 12 米\n照片：小红书 @小叶同学 · https://www.xiaohongshu.com/explore/6b1524b5000000000f032423"
+ },
+ {
+  "k": 116,
+  "topic": 9920301,
+  "topicName": "圣诞寻树 · 香港 · 西九到尖沙咀 · 海滨树线",
+  "ctx": "member_template.usage_location",
+  "flag": null,
+  "zh": "西九文化区博物馆道18号"
+ },
+ {
+  "k": 117,
+  "topic": 9920301,
+  "topicName": "圣诞寻树 · 香港 · 西九到尖沙咀 · 海滨树线",
+  "ctx": "member_template.title",
+  "flag": null,
+  "zh": "圣诞寻树 · hk-c · 02 中港城"
+ },
+ {
+  "k": 118,
+  "topic": 9920301,
+  "topicName": "圣诞寻树 · 香港 · 西九到尖沙咀 · 海滨树线",
+  "ctx": "member_template.description",
+  "flag": null,
+  "zh": "6米树做成港式霓虹招牌风，有市集\n免费 · 商场 · 洗手间 · 可歇脚 · 市集14:00—20:00（24日16:00—23:00） · 约 6 米\n照片：HO KA SHOW WINKY / Wikimedia Commons / CC BY-SA 4.0"
+ },
+ {
+  "k": 119,
+  "topic": 9920301,
+  "topicName": "圣诞寻树 · 香港 · 西九到尖沙咀 · 海滨树线",
+  "ctx": "member_template.usage_location",
+  "flag": null,
+  "zh": "尖沙咀广东道33号"
+ },
+ {
+  "k": 120,
+  "topic": 9920301,
+  "topicName": "圣诞寻树 · 香港 · 西九到尖沙咀 · 海滨树线",
+  "ctx": "member_template.advanced_config_json.photoCheck.title",
+  "flag": null,
+  "zh": "中港城 · 6米港式霓虹树"
+ },
+ {
+  "k": 121,
+  "topic": 9920301,
+  "topicName": "圣诞寻树 · 香港 · 西九到尖沙咀 · 海滨树线",
+  "ctx": "member_template.advanced_config_json.photoCheck.shotNote",
+  "flag": null,
+  "zh": "广东道入口外侧平台，正面拍树"
+ },
+ {
+  "k": 122,
+  "topic": 9920301,
+  "topicName": "圣诞寻树 · 香港 · 西九到尖沙咀 · 海滨树线",
+  "ctx": "member_template.title",
+  "flag": null,
+  "zh": "圣诞寻树 · hk-c · 03 海港城"
+ },
+ {
+  "k": 123,
+  "topic": 9920301,
+  "topicName": "圣诞寻树 · 香港 · 西九到尖沙咀 · 海滨树线",
+  "ctx": "member_template.description",
+  "flag": null,
+  "zh": "8米白色走入式树，配火车站大堂布景\n免费 · 商场 · 洗手间 · 可歇脚 · 10:00—22:00 · 约 8 米\n照片：小红书 @蠟筆小cc · https://www.xiaohongshu.com/explore/6b140a74000000000d032ecd"
+ },
+ {
+  "k": 124,
+  "topic": 9920301,
+  "topicName": "圣诞寻树 · 香港 · 西九到尖沙咀 · 海滨树线",
+  "ctx": "member_template.usage_location",
+  "flag": null,
+  "zh": "尖沙咀广东道海运大厦外"
+ },
+ {
+  "k": 125,
+  "topic": 9920301,
+  "topicName": "圣诞寻树 · 香港 · 西九到尖沙咀 · 海滨树线",
+  "ctx": "member_template.advanced_config_json.photoCheck.title",
+  "flag": null,
+  "zh": "海港城 · 8米白色走入式树"
+ },
+ {
+  "k": 126,
+  "topic": 9920301,
+  "topicName": "圣诞寻树 · 香港 · 西九到尖沙咀 · 海滨树线",
+  "ctx": "member_template.advanced_config_json.photoCheck.shotNote",
+  "flag": null,
+  "zh": "广场入口正面，树和车站布景同框"
+ },
+ {
+  "k": 127,
+  "topic": 9920301,
+  "topicName": "圣诞寻树 · 香港 · 西九到尖沙咀 · 海滨树线",
+  "ctx": "member_template.title",
+  "flag": null,
+  "zh": "圣诞寻树 · hk-c · 选择"
+ },
+ {
+  "k": 128,
+  "topic": 9920301,
+  "topicName": "圣诞寻树 · 香港 · 西九到尖沙咀 · 海滨树线",
+  "ctx": "topic.name",
+  "flag": null,
+  "zh": "圣诞寻树 · 香港 · 西九到尖沙咀 · 海滨树线"
+ },
+ {
+  "k": 129,
+  "topic": 9920301,
+  "topicName": "圣诞寻树 · 香港 · 西九到尖沙咀 · 海滨树线",
+  "ctx": "topic.subtitle",
+  "flag": null,
+  "zh": "香港 · 走路 2.9 公里 · 3 棵树 · 一个狄更斯的圣诞故事"
+ },
+ {
+  "k": 130,
+  "topic": 9920301,
+  "topicName": "圣诞寻树 · 香港 · 西九到尖沙咀 · 海滨树线",
+  "ctx": "topic.description",
+  "flag": null,
+  "zh": "准备好了吗？在热闹的城市里，一起走进狄更斯的《圣诞颂歌》：吝啬的万斯、马利的鬼魂、三个圣诞幽灵。从一棵圣诞树走到另一棵，每到一处，故事往下讲一段。\n从西九文化区艺术公园出发（港铁柯士甸站步行至M+，约10分钟），走路约 2.9 公里、59 分钟，沿途 3 棵树，其中 2 处拍照得徽章。\n故事约 3 小时，比走路长，可以找个暖和的地方坐下来听；中途可以先退出，改天接着走。\n2 处可以歇脚、上洗手间、暖和一下。\n建议：17:00 出发，18:00 亮灯后看光影秀。\n故事的最后有一个选择：跟哪个幽灵走，决定你读到哪一个结局。\n本故事改编自查尔斯·狄更斯《圣诞颂歌》（1843）。 插画：Arthur Rackham，1915。地点照片来自 Wikimedia Commons 和小红书笔记，作者与来源写在每一站。"
+ },
+ {
+  "k": 131,
+  "topic": 9920301,
+  "topicName": "圣诞寻树 · 香港 · 西九到尖沙咀 · 海滨树线",
+  "ctx": "topic.address_name",
+  "flag": null,
+  "zh": "香港 · 西九文化区艺术公园出发"
+ },
+ {
+  "k": 132,
+  "topic": 9920301,
+  "topicName": "圣诞寻树 · 香港 · 西九到尖沙咀 · 海滨树线",
+  "ctx": "topic_node.name",
+  "flag": null,
+  "zh": "西九艺术公园 · 维港边12米树"
+ },
+ {
+  "k": 133,
+  "topic": 9920301,
+  "topicName": "圣诞寻树 · 香港 · 西九到尖沙咀 · 海滨树线",
+  "ctx": "topic_node.card_hook_long",
+  "flag": null,
+  "zh": "免费 · 平日14:00—23:00；周末12:00—23:00；12月24—26日及31日至凌晨1点 · 约 12 米\n最佳机位 · 日落后蓝调时分：草坡高处，以维港天际线作背景\n顺路暖一暖：海滨市集；M+附近餐厅"
+ },
+ {
+  "k": 134,
+  "topic": 9920301,
+  "topicName": "圣诞寻树 · 香港 · 西九到尖沙咀 · 海滨树线",
+  "ctx": "topic_node.fragment_text",
+  "flag": null,
+  "zh": "下面这段故事约 45 分钟，适合在「海滨市集」坐下来听。"
+ },
+ {
+  "k": 135,
+  "topic": 9920301,
+  "topicName": "圣诞寻树 · 香港 · 西九到尖沙咀 · 海滨树线",
+  "ctx": "topic_node.card_hook_long",
+  "flag": null,
+  "zh": "免费 · 商场 · 洗手间 · 可歇脚 · 市集14:00—20:00（24日16:00—23:00） · 约 6 米\n最佳机位 · 天黑后灯更亮：广东道入口外侧平台，正面拍树\n顺路暖一暖：中港城茶楼"
+ },
+ {
+  "k": 136,
+  "topic": 9920301,
+  "topicName": "圣诞寻树 · 香港 · 西九到尖沙咀 · 海滨树线",
+  "ctx": "topic_node.fragment_text",
+  "flag": null,
+  "zh": "下面这段故事约 1.5 小时，适合在「中港城茶楼」坐下来听。"
+ },
+ {
+  "k": 137,
+  "topic": 9920301,
+  "topicName": "圣诞寻树 · 香港 · 西九到尖沙咀 · 海滨树线",
+  "ctx": "topic_node.card_hook_long",
+  "flag": null,
+  "zh": "免费 · 商场 · 洗手间 · 可歇脚 · 10:00—22:00 · 约 8 米\n最佳机位 · 傍晚亮灯后：广场入口正面，树和车站布景同框\n顺路暖一暖：海运大厦咖啡"
+ },
+ {
+  "k": 138,
+  "topic": 9920401,
+  "topicName": "圣诞寻树 · 香港 · 尖沙咀 · 酒店与尖东星光",
+  "ctx": "member_template.title",
+  "flag": null,
+  "zh": "圣诞寻树 · hk-d · 01 半岛酒店"
+ },
+ {
+  "k": 139,
+  "topic": 9920401,
+  "topicName": "圣诞寻树 · 香港 · 尖沙咀 · 酒店与尖东星光",
+  "ctx": "member_template.description",
+  "flag": null,
+  "zh": "大堂里又立起高耸的CHANEL大树，外墙金鹿入夜亮灯\n免费 · 酒店大堂 · 可进去暖和 · 入夜外墙亮灯\n照片：dawvon (Flickr) / Wikimedia Commons / CC BY 2.0"
+ },
+ {
+  "k": 140,
+  "topic": 9920401,
+  "topicName": "圣诞寻树 · 香港 · 尖沙咀 · 酒店与尖东星光",
+  "ctx": "member_template.usage_location",
+  "flag": null,
+  "zh": "尖沙咀梳士巴利道22号"
+ },
+ {
+  "k": 141,
+  "topic": 9920401,
+  "topicName": "圣诞寻树 · 香港 · 尖沙咀 · 酒店与尖东星光",
+  "ctx": "member_template.title",
+  "flag": null,
+  "zh": "圣诞寻树 · hk-d · 02 K11购物艺术馆"
+ },
+ {
+  "k": 142,
+  "topic": 9920401,
+  "topicName": "圣诞寻树 · 香港 · 尖沙咀 · 酒店与尖东星光",
+  "ctx": "member_template.description",
+  "flag": null,
+  "zh": "约2000串水晶垂饰挂成的金色树\n免费 · 约 7 米\n照片：Yakeu Woangibar 3005 / Wikimedia Commons / CC BY-SA 4.0"
+ },
+ {
+  "k": 143,
+  "topic": 9920401,
+  "topicName": "圣诞寻树 · 香港 · 尖沙咀 · 酒店与尖东星光",
+  "ctx": "member_template.usage_location",
+  "flag": null,
+  "zh": "尖沙咀河内道18号K11购物艺术馆地下Piazza"
+ },
+ {
+  "k": 144,
+  "topic": 9920401,
+  "topicName": "圣诞寻树 · 香港 · 尖沙咀 · 酒店与尖东星光",
+  "ctx": "member_template.advanced_config_json.photoCheck.title",
+  "flag": null,
+  "zh": "K11购物艺术馆 · 金色水晶树"
+ },
+ {
+  "k": 145,
+  "topic": 9920401,
+  "topicName": "圣诞寻树 · 香港 · 尖沙咀 · 酒店与尖东星光",
+  "ctx": "member_template.advanced_config_json.photoCheck.shotNote",
+  "flag": null,
+  "zh": "河内道入口广场，正面仰拍"
+ },
+ {
+  "k": 146,
+  "topic": 9920401,
+  "topicName": "圣诞寻树 · 香港 · 尖沙咀 · 酒店与尖东星光",
+  "ctx": "member_template.title",
+  "flag": null,
+  "zh": "圣诞寻树 · hk-d · 03 美丽华广场"
+ },
+ {
+  "k": 147,
+  "topic": 9920401,
+  "topicName": "圣诞寻树 · 香港 · 尖沙咀 · 酒店与尖东星光",
+  "ctx": "member_template.description",
+  "flag": null,
+  "zh": "7.5米点唱机树，80年代复古餐厅风\n免费 · 小店 · 可以坐坐 · 18:00起每15分钟一场灯光秀 · 约 7.5 米\n照片：Keun PAgosau LVHSOVH / Wikimedia Commons / CC BY-SA 4.0"
+ },
+ {
+  "k": 148,
+  "topic": 9920401,
+  "topicName": "圣诞寻树 · 香港 · 尖沙咀 · 酒店与尖东星光",
+  "ctx": "member_template.usage_location",
+  "flag": null,
+  "zh": "尖沙咀弥敦道132号"
+ },
+ {
+  "k": 149,
+  "topic": 9920401,
+  "topicName": "圣诞寻树 · 香港 · 尖沙咀 · 酒店与尖东星光",
+  "ctx": "member_template.advanced_config_json.photoCheck.title",
+  "flag": null,
+  "zh": "美丽华广场 · 7.5米点唱机树"
+ },
+ {
+  "k": 150,
+  "topic": 9920401,
+  "topicName": "圣诞寻树 · 香港 · 尖沙咀 · 酒店与尖东星光",
+  "ctx": "member_template.advanced_config_json.photoCheck.shotNote",
+  "flag": null,
+  "zh": "弥敦道Mira Steps，正面拍树"
+ },
+ {
+  "k": 151,
+  "topic": 9920401,
+  "topicName": "圣诞寻树 · 香港 · 尖沙咀 · 酒店与尖东星光",
+  "ctx": "member_template.title",
+  "flag": null,
+  "zh": "圣诞寻树 · hk-d · 04 尖东百周年花园"
+ },
+ {
+  "k": 152,
+  "topic": 9920401,
+  "topicName": "圣诞寻树 · 香港 · 尖沙咀 · 酒店与尖东星光",
+  "ctx": "member_template.description",
+  "flag": null,
+  "zh": "8米太空树，挂行星和防骗吉祥物提子\n免费 · 18:00—23:00；平安夜、圣诞、除夕、元旦延长 · 约 8 米\n照片：Joybot / Wikimedia Commons / CC BY-SA 2.0"
+ },
+ {
+  "k": 153,
+  "topic": 9920401,
+  "topicName": "圣诞寻树 · 香港 · 尖沙咀 · 酒店与尖东星光",
+  "ctx": "member_template.usage_location",
+  "flag": null,
+  "zh": "尖沙咀东部麽地道"
+ },
+ {
+  "k": 154,
+  "topic": 9920401,
+  "topicName": "圣诞寻树 · 香港 · 尖沙咀 · 酒店与尖东星光",
+  "ctx": "member_template.advanced_config_json.photoCheck.title",
+  "flag": null,
+  "zh": "尖东百周年花园 · 8米太空提子树"
+ },
+ {
+  "k": 155,
+  "topic": 9920401,
+  "topicName": "圣诞寻树 · 香港 · 尖沙咀 · 酒店与尖东星光",
+  "ctx": "member_template.advanced_config_json.photoCheck.shotNote",
+  "flag": null,
+  "zh": "喷水池南侧，以LED外墙作背景"
+ },
+ {
+  "k": 156,
+  "topic": 9920401,
+  "topicName": "圣诞寻树 · 香港 · 尖沙咀 · 酒店与尖东星光",
+  "ctx": "member_template.title",
+  "flag": null,
+  "zh": "圣诞寻树 · hk-d · 选择"
+ },
+ {
+  "k": 157,
+  "topic": 9920401,
+  "topicName": "圣诞寻树 · 香港 · 尖沙咀 · 酒店与尖东星光",
+  "ctx": "topic.name",
+  "flag": null,
+  "zh": "圣诞寻树 · 香港 · 尖沙咀 · 酒店与尖东星光"
+ },
+ {
+  "k": 158,
+  "topic": 9920401,
+  "topicName": "圣诞寻树 · 香港 · 尖沙咀 · 酒店与尖东星光",
+  "ctx": "topic.subtitle",
+  "flag": null,
+  "zh": "香港 · 走路 1.8 公里 · 4 棵树 · 一个狄更斯的圣诞故事"
+ },
+ {
+  "k": 159,
+  "topic": 9920401,
+  "topicName": "圣诞寻树 · 香港 · 尖沙咀 · 酒店与尖东星光",
+  "ctx": "topic.description",
+  "flag": null,
+  "zh": "准备好了吗？在热闹的城市里，一起走进狄更斯的《圣诞颂歌》：吝啬的万斯、马利的鬼魂、三个圣诞幽灵。从一棵圣诞树走到另一棵，每到一处，故事往下讲一段。\n从香港半岛酒店出发（港铁尖沙咀站E出口），走路约 1.8 公里、49 分钟，沿途 4 棵树，其中 3 处拍照得徽章。\n故事约 3 小时，比走路长，可以找个暖和的地方坐下来听；中途可以先退出，改天接着走。\n2 处可以歇脚、上洗手间、暖和一下。\n建议：17:00 出发，18:00 亮灯后看光影秀。\n故事的最后有一个选择：跟哪个幽灵走，决定你读到哪一个结局。\n本故事改编自查尔斯·狄更斯《圣诞颂歌》（1843）。 插画：Arthur Rackham，1915。地点照片来自 Wikimedia Commons，作者与许可写在每一站。"
+ },
+ {
+  "k": 160,
+  "topic": 9920401,
+  "topicName": "圣诞寻树 · 香港 · 尖沙咀 · 酒店与尖东星光",
+  "ctx": "topic.address_name",
+  "flag": null,
+  "zh": "香港 · 香港半岛酒店出发"
+ },
+ {
+  "k": 161,
+  "topic": 9920401,
+  "topicName": "圣诞寻树 · 香港 · 尖沙咀 · 酒店与尖东星光",
+  "ctx": "topic_node.name",
+  "flag": null,
+  "zh": "半岛酒店 · 大堂巨树"
+ },
+ {
+  "k": 162,
+  "topic": 9920401,
+  "topicName": "圣诞寻树 · 香港 · 尖沙咀 · 酒店与尖东星光",
+  "ctx": "topic_node.card_hook_long",
+  "flag": null,
+  "zh": "免费 · 酒店大堂 · 可进去暖和 · 入夜外墙亮灯\n最佳机位 · 天黑后灯更亮：梳士巴利道对面太空馆一侧，拉远拍全幅外墙\n顺路暖一暖：半岛下午茶（收费）"
+ },
+ {
+  "k": 163,
+  "topic": 9920401,
+  "topicName": "圣诞寻树 · 香港 · 尖沙咀 · 酒店与尖东星光",
+  "ctx": "topic_node.fragment_text",
+  "flag": null,
+  "zh": "下面这段故事约 45 分钟，适合在「半岛下午茶（收费）」坐下来听。"
+ },
+ {
+  "k": 164,
+  "topic": 9920401,
+  "topicName": "圣诞寻树 · 香港 · 尖沙咀 · 酒店与尖东星光",
+  "ctx": "topic_node.card_hook_long",
+  "flag": null,
+  "zh": "免费 · 约 7 米\n最佳机位 · 天黑后灯更亮：河内道入口广场，正面仰拍\n顺路暖一暖：K11地库美食"
+ },
+ {
+  "k": 165,
+  "topic": 9920401,
+  "topicName": "圣诞寻树 · 香港 · 尖沙咀 · 酒店与尖东星光",
+  "ctx": "topic_node.card_hook_long",
+  "flag": null,
+  "zh": "免费 · 小店 · 可以坐坐 · 18:00起每15分钟一场灯光秀 · 约 7.5 米\n最佳机位 · 17:00后户外灯亮：弥敦道Mira Steps，正面拍树\n顺路暖一暖：美丽华B1美食"
+ },
+ {
+  "k": 166,
+  "topic": 9920401,
+  "topicName": "圣诞寻树 · 香港 · 尖沙咀 · 酒店与尖东星光",
+  "ctx": "topic_node.fragment_text",
+  "flag": null,
+  "zh": "下面这段故事约 1.5 小时，适合在「美丽华B1美食」坐下来听。"
+ },
+ {
+  "k": 167,
+  "topic": 9920401,
+  "topicName": "圣诞寻树 · 香港 · 尖沙咀 · 酒店与尖东星光",
+  "ctx": "topic_node.card_hook_long",
+  "flag": null,
+  "zh": "免费 · 18:00—23:00；平安夜、圣诞、除夕、元旦延长 · 约 8 米\n最佳机位 · 18:00后亮灯：喷水池南侧，以LED外墙作背景\n顺路暖一暖：尖东海滨长廊"
+ },
+ {
+  "k": 168,
+  "topic": 9920501,
+  "topicName": "圣诞寻树 · 澳门 · 路氹西 · 度假村巨树线",
+  "ctx": "member_template.title",
+  "flag": null,
+  "zh": "圣诞寻树 · mo-c · 01 银河时尚汇"
+ },
+ {
+  "k": 169,
+  "topic": 9920501,
+  "topicName": "圣诞寻树 · 澳门 · 路氹西 · 度假村巨树线",
+  "ctx": "member_template.description",
+  "flag": null,
+  "zh": "8米金色花园树，配法式庭园\n免费 · 商场 · 洗手间 · 可歇脚 · 约 8 米\n照片：任晏延 / Wikimedia Commons / CC BY 4.0"
+ },
+ {
+  "k": 170,
+  "topic": 9920501,
+  "topicName": "圣诞寻树 · 澳门 · 路氹西 · 度假村巨树线",
+  "ctx": "member_template.usage_location",
+  "flag": null,
+  "zh": "路氹城澳门银河时尚汇"
+ },
+ {
+  "k": 171,
+  "topic": 9920501,
+  "topicName": "圣诞寻树 · 澳门 · 路氹西 · 度假村巨树线",
+  "ctx": "member_template.title",
+  "flag": null,
+  "zh": "圣诞寻树 · mo-c · 02 澳门银河"
+ },
+ {
+  "k": 172,
+  "topic": 9920501,
+  "topicName": "圣诞寻树 · 澳门 · 路氹西 · 度假村巨树线",
+  "ctx": "member_template.description",
+  "flag": null,
+  "zh": "7.5米Dior树，顶上幸运星配胡桃夹子\n免费 · 酒店大堂 · 可进去暖和 · 市集11:00—21:00 · 约 7.5 米\n照片：任晏延 / Wikimedia Commons / CC BY 4.0"
+ },
+ {
+  "k": 173,
+  "topic": 9920501,
+  "topicName": "圣诞寻树 · 澳门 · 路氹西 · 度假村巨树线",
+  "ctx": "member_template.usage_location",
+  "flag": null,
+  "zh": "路氹城澳门银河"
+ },
+ {
+  "k": 174,
+  "topic": 9920501,
+  "topicName": "圣诞寻树 · 澳门 · 路氹西 · 度假村巨树线",
+  "ctx": "member_template.advanced_config_json.photoCheck.title",
+  "flag": null,
+  "zh": "澳门银河 · 7.5米Dior树"
+ },
+ {
+  "k": 175,
+  "topic": 9920501,
+  "topicName": "圣诞寻树 · 澳门 · 路氹西 · 度假村巨树线",
+  "ctx": "member_template.advanced_config_json.photoCheck.shotNote",
+  "flag": null,
+  "zh": "欧珀大堂正面，竖拍收进树顶星"
+ },
+ {
+  "k": 176,
+  "topic": 9920501,
+  "topicName": "圣诞寻树 · 澳门 · 路氹西 · 度假村巨树线",
+  "ctx": "member_template.title",
+  "flag": null,
+  "zh": "圣诞寻树 · mo-c · 03 新濠影汇"
+ },
+ {
+  "k": 177,
+  "topic": 9920501,
+  "topicName": "圣诞寻树 · 澳门 · 路氹西 · 度假村巨树线",
+  "ctx": "member_template.description",
+  "flag": null,
+  "zh": "8米红白可乐树，配北极熊和人造雪\n免费 · 酒店大堂 · 可进去暖和 · 12:00—21:00 · 约 8 米\n照片：Doraemon.tvb / Wikimedia Commons / CC BY-SA 3.0"
+ },
+ {
+  "k": 178,
+  "topic": 9920501,
+  "topicName": "圣诞寻树 · 澳门 · 路氹西 · 度假村巨树线",
+  "ctx": "member_template.usage_location",
+  "flag": null,
+  "zh": "路氹连贯公路新濠影汇"
+ },
+ {
+  "k": 179,
+  "topic": 9920501,
+  "topicName": "圣诞寻树 · 澳门 · 路氹西 · 度假村巨树线",
+  "ctx": "member_template.medal_name",
+  "flag": null,
+  "zh": "费昔威的货栈"
+ },
+ {
+  "k": 180,
+  "topic": 9920501,
+  "topicName": "圣诞寻树 · 澳门 · 路氹西 · 度假村巨树线",
+  "ctx": "member_template.advanced_config_json.photoCheck.title",
+  "flag": null,
+  "zh": "新濠影汇 · 8米可口可乐冰雪树"
+ },
+ {
+  "k": 181,
+  "topic": 9920501,
+  "topicName": "圣诞寻树 · 澳门 · 路氹西 · 度假村巨树线",
+  "ctx": "member_template.advanced_config_json.photoCheck.cardTitle",
+  "flag": null,
+  "zh": "圣诞寻树 · 费昔威的货栈"
+ },
+ {
+  "k": 182,
+  "topic": 9920501,
+  "topicName": "圣诞寻树 · 澳门 · 路氹西 · 度假村巨树线",
+  "ctx": "member_template.advanced_config_json.photoCheck.shotNote",
+  "flag": null,
+  "zh": "北极熊旁，以红色小屋作背景"
+ },
+ {
+  "k": 183,
+  "topic": 9920501,
+  "topicName": "圣诞寻树 · 澳门 · 路氹西 · 度假村巨树线",
+  "ctx": "member_template.title",
+  "flag": null,
+  "zh": "圣诞寻树 · mo-c · 04 巴黎人"
+ },
+ {
+  "k": 184,
+  "topic": 9920501,
+  "topicName": "圣诞寻树 · 澳门 · 路氹西 · 度假村巨树线",
+  "ctx": "member_template.description",
+  "flag": null,
+  "zh": "17米倒挂树，挂巨型缎带蝴蝶结\n免费 · 酒店大堂 · 可进去暖和 · 铁塔入夜亮灯 · 约 17 米\n照片：小红书 @夏奇羊jje · https://www.xiaohongshu.com/explore/6b16e077000000000402454f"
+ },
+ {
+  "k": 185,
+  "topic": 9920501,
+  "topicName": "圣诞寻树 · 澳门 · 路氹西 · 度假村巨树线",
+  "ctx": "member_template.usage_location",
+  "flag": null,
+  "zh": "路氹金光大道巴黎人"
+ },
+ {
+  "k": 186,
+  "topic": 9920501,
+  "topicName": "圣诞寻树 · 澳门 · 路氹西 · 度假村巨树线",
+  "ctx": "member_template.advanced_config_json.photoCheck.title",
+  "flag": null,
+  "zh": "巴黎人 · 17米倒挂缎结树"
+ },
+ {
+  "k": 187,
+  "topic": 9920501,
+  "topicName": "圣诞寻树 · 澳门 · 路氹西 · 度假村巨树线",
+  "ctx": "member_template.advanced_config_json.photoCheck.shotNote",
+  "flag": null,
+  "zh": "正门进入后喷泉旁，仰拍倒挂树"
+ },
+ {
+  "k": 188,
+  "topic": 9920501,
+  "topicName": "圣诞寻树 · 澳门 · 路氹西 · 度假村巨树线",
+  "ctx": "member_template.title",
+  "flag": null,
+  "zh": "圣诞寻树 · mo-c · 05 威尼斯人"
+ },
+ {
+  "k": 189,
+  "topic": 9920501,
+  "topicName": "圣诞寻树 · 澳门 · 路氹西 · 度假村巨树线",
+  "ctx": "member_template.description",
+  "flag": null,
+  "zh": "13米大树，金色球饰配红丝绒\n免费 · 酒店大堂 · 可进去暖和 · 入夜外墙亮灯 · 约 13 米\n照片：soeperbaby / Wikimedia Commons / CC BY 2.0"
+ },
+ {
+  "k": 190,
+  "topic": 9920501,
+  "topicName": "圣诞寻树 · 澳门 · 路氹西 · 度假村巨树线",
+  "ctx": "member_template.usage_location",
+  "flag": null,
+  "zh": "路氹金光大道威尼斯人"
+ },
+ {
+  "k": 191,
+  "topic": 9920501,
+  "topicName": "圣诞寻树 · 澳门 · 路氹西 · 度假村巨树线",
+  "ctx": "member_template.story_text",
+  "flag": null,
+  "zh": "到了。拍下这一刻——然后，我们回到那个下雪的伦敦。"
+ },
+ {
+  "k": 192,
+  "topic": 9920501,
+  "topicName": "圣诞寻树 · 澳门 · 路氹西 · 度假村巨树线",
+  "ctx": "member_template.advanced_config_json.photoCheck.title",
+  "flag": null,
+  "zh": "威尼斯人 · 钟楼前13米金红树"
+ },
+ {
+  "k": 193,
+  "topic": 9920501,
+  "topicName": "圣诞寻树 · 澳门 · 路氹西 · 度假村巨树线",
+  "ctx": "member_template.advanced_config_json.photoCheck.shotNote",
+  "flag": null,
+  "zh": "钟楼对面湖边，树和钟楼同框"
+ },
+ {
+  "k": 194,
+  "topic": 9920501,
+  "topicName": "圣诞寻树 · 澳门 · 路氹西 · 度假村巨树线",
+  "ctx": "member_template.title",
+  "flag": null,
+  "zh": "圣诞寻树 · mo-c · 选择"
+ },
+ {
+  "k": 195,
+  "topic": 9920501,
+  "topicName": "圣诞寻树 · 澳门 · 路氹西 · 度假村巨树线",
+  "ctx": "topic.name",
+  "flag": null,
+  "zh": "圣诞寻树 · 澳门 · 路氹西 · 度假村巨树线"
+ },
+ {
+  "k": 196,
+  "topic": 9920501,
+  "topicName": "圣诞寻树 · 澳门 · 路氹西 · 度假村巨树线",
+  "ctx": "topic.subtitle",
+  "flag": null,
+  "zh": "澳门 · 走路 3.5 公里 · 5 棵树 · 一个狄更斯的圣诞故事"
+ },
+ {
+  "k": 197,
+  "topic": 9920501,
+  "topicName": "圣诞寻树 · 澳门 · 路氹西 · 度假村巨树线",
+  "ctx": "topic.description",
+  "flag": null,
+  "zh": "准备好了吗？在热闹的城市里，一起走进狄更斯的《圣诞颂歌》：吝啬的万斯、马利的鬼魂、三个圣诞幽灵。从一棵圣诞树走到另一棵，每到一处，故事往下讲一段。\n从银河时尚汇中央大道出发（可乘酒店免费穿梭巴士），走路约 3.5 公里、80 分钟，沿途 5 棵树，其中 4 处拍照得徽章。\n故事约 3 小时，比走路长，可以找个暖和的地方坐下来听；中途可以先退出，改天接着走。\n5 处可以歇脚、上洗手间、暖和一下。\n建议：17:00 出发，前地亮灯后转路氹。\n故事的最后有一个选择：跟哪个幽灵走，决定你读到哪一个结局。\n本故事改编自查尔斯·狄更斯《圣诞颂歌》（1843）。 插画：Arthur Rackham，1915。地点照片来自 Wikimedia Commons 和小红书笔记，作者与来源写在每一站。"
+ },
+ {
+  "k": 198,
+  "topic": 9920501,
+  "topicName": "圣诞寻树 · 澳门 · 路氹西 · 度假村巨树线",
+  "ctx": "topic.address_name",
+  "flag": null,
+  "zh": "澳门 · 银河时尚汇中央大道出发"
+ },
+ {
+  "k": 199,
+  "topic": 9920501,
+  "topicName": "圣诞寻树 · 澳门 · 路氹西 · 度假村巨树线",
+  "ctx": "topic.finish_medal_name",
+  "flag": null,
+  "zh": "圣诞寻树 · 澳门"
+ },
+ {
+  "k": 200,
+  "topic": 9920501,
+  "topicName": "圣诞寻树 · 澳门 · 路氹西 · 度假村巨树线",
+  "ctx": "topic_node.name",
+  "flag": null,
+  "zh": "银河时尚汇 · 8米Chaumet花园树"
+ },
+ {
+  "k": 201,
+  "topic": 9920501,
+  "topicName": "圣诞寻树 · 澳门 · 路氹西 · 度假村巨树线",
+  "ctx": "topic_node.card_hook_long",
+  "flag": null,
+  "zh": "免费 · 商场 · 洗手间 · 可歇脚 · 约 8 米\n最佳机位 · 上午人少好拍：中央大道正面，竖拍收进金色树顶\n顺路暖一暖：东翼广场冬日市集；银河时尚汇餐厅"
+ },
+ {
+  "k": 202,
+  "topic": 9920501,
+  "topicName": "圣诞寻树 · 澳门 · 路氹西 · 度假村巨树线",
+  "ctx": "topic_node.fragment_text",
+  "flag": null,
+  "zh": "下面这段故事约 45 分钟，适合在「东翼广场冬日市集」坐下来听。"
+ },
+ {
+  "k": 203,
+  "topic": 9920501,
+  "topicName": "圣诞寻树 · 澳门 · 路氹西 · 度假村巨树线",
+  "ctx": "topic_node.card_hook_long",
+  "flag": null,
+  "zh": "免费 · 酒店大堂 · 可进去暖和 · 市集11:00—21:00 · 约 7.5 米\n最佳机位 · 上午人少好拍：欧珀大堂正面，竖拍收进树顶星\n顺路暖一暖：东翼广场冬日市集"
+ },
+ {
+  "k": 204,
+  "topic": 9920501,
+  "topicName": "圣诞寻树 · 澳门 · 路氹西 · 度假村巨树线",
+  "ctx": "topic_node.hook_text",
+  "flag": null,
+  "zh": "拍下这里，得徽章「费昔威的货栈」"
+ },
+ {
+  "k": 205,
+  "topic": 9920501,
+  "topicName": "圣诞寻树 · 澳门 · 路氹西 · 度假村巨树线",
+  "ctx": "topic_node.card_hook_long",
+  "flag": null,
+  "zh": "免费 · 酒店大堂 · 可进去暖和 · 12:00—21:00 · 约 8 米\n最佳机位 · 12:00—21:00：北极熊旁，以红色小屋作背景\n顺路暖一暖：影汇美食街"
+ },
+ {
+  "k": 206,
+  "topic": 9920501,
+  "topicName": "圣诞寻树 · 澳门 · 路氹西 · 度假村巨树线",
+  "ctx": "topic_node.card_hook_long",
+  "flag": null,
+  "zh": "免费 · 酒店大堂 · 可进去暖和 · 铁塔入夜亮灯 · 约 17 米\n最佳机位 · 上午人少好拍：正门进入后喷泉旁，仰拍倒挂树\n顺路暖一暖：巴黎人美食街"
+ },
+ {
+  "k": 207,
+  "topic": 9920501,
+  "topicName": "圣诞寻树 · 澳门 · 路氹西 · 度假村巨树线",
+  "ctx": "topic_node.fragment_text",
+  "flag": null,
+  "zh": "下面这段故事约 1.5 小时，适合在「巴黎人美食街」坐下来听。"
+ },
+ {
+  "k": 208,
+  "topic": 9920501,
+  "topicName": "圣诞寻树 · 澳门 · 路氹西 · 度假村巨树线",
+  "ctx": "topic_node.card_hook_long",
+  "flag": null,
+  "zh": "免费 · 酒店大堂 · 可进去暖和 · 入夜外墙亮灯 · 约 13 米\n最佳机位 · 入夜亮灯后：钟楼对面湖边，树和钟楼同框\n顺路暖一暖：大运河美食广场"
+ },
+ {
+  "k": 209,
+  "topic": 9920601,
+  "topicName": "圣诞寻树 · 澳门 · 路氹东 · 金树与复古树",
+  "ctx": "member_template.title",
+  "flag": null,
+  "zh": "圣诞寻树 · mo-d · 01 新濠天地"
+ },
+ {
+  "k": 210,
+  "topic": 9920601,
+  "topicName": "圣诞寻树 · 澳门 · 路氹东 · 金树与复古树",
+  "ctx": "member_template.description",
+  "flag": null,
+  "zh": "大堂8米几何金树，南门花园还有13米金鹿和整点泡泡秀\n免费 · 酒店大堂 · 可进去暖和 · 泡泡秀15:00—22:00每整点 · 约 8 米\n照片：Bita RmJohnson Liuosa / Wikimedia Commons / CC0"
+ },
+ {
+  "k": 211,
+  "topic": 9920601,
+  "topicName": "圣诞寻树 · 澳门 · 路氹东 · 金树与复古树",
+  "ctx": "member_template.usage_location",
+  "flag": null,
+  "zh": "路氹连贯公路新濠天地"
+ },
+ {
+  "k": 212,
+  "topic": 9920601,
+  "topicName": "圣诞寻树 · 澳门 · 路氹东 · 金树与复古树",
+  "ctx": "member_template.title",
+  "flag": null,
+  "zh": "圣诞寻树 · mo-d · 02 美狮美高梅"
+ },
+ {
+  "k": 213,
+  "topic": 9920601,
+  "topicName": "圣诞寻树 · 澳门 · 路氹东 · 金树与复古树",
+  "ctx": "member_template.description",
+  "flag": null,
+  "zh": "玻璃天幕下的巨型树和圣诞村\n免费 · 酒店大堂 · 可进去暖和 · 表演时间未公布\n照片：Hugo F.H.C / Wikimedia Commons / CC BY-SA 4.0"
+ },
+ {
+  "k": 214,
+  "topic": 9920601,
+  "topicName": "圣诞寻树 · 澳门 · 路氹东 · 金树与复古树",
+  "ctx": "member_template.usage_location",
+  "flag": null,
+  "zh": "路氹体育馆大马路美狮美高梅"
+ },
+ {
+  "k": 215,
+  "topic": 9920601,
+  "topicName": "圣诞寻树 · 澳门 · 路氹东 · 金树与复古树",
+  "ctx": "member_template.advanced_config_json.photoCheck.title",
+  "flag": null,
+  "zh": "美狮美高梅 · 视博广场巨树"
+ },
+ {
+  "k": 216,
+  "topic": 9920601,
+  "topicName": "圣诞寻树 · 澳门 · 路氹东 · 金树与复古树",
+  "ctx": "member_template.advanced_config_json.photoCheck.shotNote",
+  "flag": null,
+  "zh": "二层回廊俯拍，树和天幕同框"
+ },
+ {
+  "k": 217,
+  "topic": 9920601,
+  "topicName": "圣诞寻树 · 澳门 · 路氹东 · 金树与复古树",
+  "ctx": "member_template.title",
+  "flag": null,
+  "zh": "圣诞寻树 · mo-d · 03 葡京人H853"
+ },
+ {
+  "k": 218,
+  "topic": 9920601,
+  "topicName": "圣诞寻树 · 澳门 · 路氹东 · 金树与复古树",
+  "ctx": "member_template.description",
+  "flag": null,
+  "zh": "三棵复古风圣诞树，像回到2000年\n免费 · 商场 · 洗手间 · 可歇脚\n照片：Hugo F.H.C / Wikimedia Commons / CC BY-SA 4.0"
+ },
+ {
+  "k": 219,
+  "topic": 9920601,
+  "topicName": "圣诞寻树 · 澳门 · 路氹东 · 金树与复古树",
+  "ctx": "member_template.usage_location",
+  "flag": null,
+  "zh": "路氹溜冰路葡京人H853"
+ },
+ {
+  "k": 220,
+  "topic": 9920601,
+  "topicName": "圣诞寻树 · 澳门 · 路氹东 · 金树与复古树",
+  "ctx": "member_template.advanced_config_json.photoCheck.title",
+  "flag": null,
+  "zh": "葡京人H853 · 复古风圣诞树"
+ },
+ {
+  "k": 221,
+  "topic": 9920601,
+  "topicName": "圣诞寻树 · 澳门 · 路氹东 · 金树与复古树",
+  "ctx": "member_template.advanced_config_json.photoCheck.shotNote",
+  "flag": null,
+  "zh": "小镇街口，三棵树排成一行横拍"
+ },
+ {
+  "k": 222,
+  "topic": 9920601,
+  "topicName": "圣诞寻树 · 澳门 · 路氹东 · 金树与复古树",
+  "ctx": "member_template.title",
+  "flag": null,
+  "zh": "圣诞寻树 · mo-d · 选择"
+ },
+ {
+  "k": 223,
+  "topic": 9920601,
+  "topicName": "圣诞寻树 · 澳门 · 路氹东 · 金树与复古树",
+  "ctx": "topic.name",
+  "flag": null,
+  "zh": "圣诞寻树 · 澳门 · 路氹东 · 金树与复古树"
+ },
+ {
+  "k": 224,
+  "topic": 9920601,
+  "topicName": "圣诞寻树 · 澳门 · 路氹东 · 金树与复古树",
+  "ctx": "topic.subtitle",
+  "flag": null,
+  "zh": "澳门 · 走路 1.6 公里 · 3 棵树 · 一个狄更斯的圣诞故事"
+ },
+ {
+  "k": 225,
+  "topic": 9920601,
+  "topicName": "圣诞寻树 · 澳门 · 路氹东 · 金树与复古树",
+  "ctx": "topic.description",
+  "flag": null,
+  "zh": "准备好了吗？在热闹的城市里，一起走进狄更斯的《圣诞颂歌》：吝啬的万斯、马利的鬼魂、三个圣诞幽灵。从一棵圣诞树走到另一棵，每到一处，故事往下讲一段。\n从新濠天地大堂出发（轻轨路氹东站），走路约 1.6 公里、41 分钟，沿途 3 棵树，其中 2 处拍照得徽章。\n故事约 3 小时，比走路长，可以找个暖和的地方坐下来听；中途可以先退出，改天接着走。\n3 处可以歇脚、上洗手间、暖和一下。\n建议：17:00 出发，前地亮灯后转路氹。\n故事的最后有一个选择：跟哪个幽灵走，决定你读到哪一个结局。\n本故事改编自查尔斯·狄更斯《圣诞颂歌》（1843）。 插画：Arthur Rackham，1915。地点照片来自 Wikimedia Commons，作者与许可写在每一站。"
+ },
+ {
+  "k": 226,
+  "topic": 9920601,
+  "topicName": "圣诞寻树 · 澳门 · 路氹东 · 金树与复古树",
+  "ctx": "topic.address_name",
+  "flag": null,
+  "zh": "澳门 · 新濠天地大堂出发"
+ },
+ {
+  "k": 227,
+  "topic": 9920601,
+  "topicName": "圣诞寻树 · 澳门 · 路氹东 · 金树与复古树",
+  "ctx": "topic_node.name",
+  "flag": null,
+  "zh": "新濠天地 · 8米金色几何树"
+ },
+ {
+  "k": 228,
+  "topic": 9920601,
+  "topicName": "圣诞寻树 · 澳门 · 路氹东 · 金树与复古树",
+  "ctx": "topic_node.card_hook_long",
+  "flag": null,
+  "zh": "免费 · 酒店大堂 · 可进去暖和 · 泡泡秀15:00—22:00每整点 · 约 8 米\n最佳机位 · 泡泡秀时段：大堂正面拍树，南门花园拍驯鹿\n顺路暖一暖：新濠天地美食"
+ },
+ {
+  "k": 229,
+  "topic": 9920601,
+  "topicName": "圣诞寻树 · 澳门 · 路氹东 · 金树与复古树",
+  "ctx": "topic_node.fragment_text",
+  "flag": null,
+  "zh": "下面这段故事约 45 分钟，适合在「新濠天地美食」坐下来听。"
+ },
+ {
+  "k": 230,
+  "topic": 9920601,
+  "topicName": "圣诞寻树 · 澳门 · 路氹东 · 金树与复古树",
+  "ctx": "topic_node.card_hook_long",
+  "flag": null,
+  "zh": "免费 · 酒店大堂 · 可进去暖和 · 表演时间未公布\n最佳机位 · 白天天光最好：二层回廊俯拍，树和天幕同框\n顺路暖一暖：美狮美高梅美食"
+ },
+ {
+  "k": 231,
+  "topic": 9920601,
+  "topicName": "圣诞寻树 · 澳门 · 路氹东 · 金树与复古树",
+  "ctx": "topic_node.fragment_text",
+  "flag": null,
+  "zh": "下面这段故事约 1.5 小时，适合在「美狮美高梅美食」坐下来听。"
+ },
+ {
+  "k": 232,
+  "topic": 9920601,
+  "topicName": "圣诞寻树 · 澳门 · 路氹东 · 金树与复古树",
+  "ctx": "topic_node.card_hook_long",
+  "flag": null,
+  "zh": "免费 · 商场 · 洗手间 · 可歇脚\n最佳机位 · 傍晚亮灯后：小镇街口，三棵树排成一行横拍\n顺路暖一暖：H853二楼BROWN & FRIENDS咖啡；燊哥冰室"
+ },
+ {
+  "k": 233,
+  "topic": 9920701,
+  "topicName": "圣诞寻树 · 澳门 · 澳门半岛 · 前地到新口岸",
+  "ctx": "member_template.title",
+  "flag": null,
+  "zh": "圣诞寻树 · mo-e · 01 议事亭前地"
+ },
+ {
+  "k": 234,
+  "topic": 9920701,
+  "topicName": "圣诞寻树 · 澳门 · 澳门半岛 · 前地到新口岸",
+  "ctx": "member_template.description",
+  "flag": null,
+  "zh": "发光方块叠成的树，底座是童话城堡\n免费 · 入夜亮灯\n照片：Cdip150 / Wikimedia Commons / Public domain"
+ },
+ {
+  "k": 235,
+  "topic": 9920701,
+  "topicName": "圣诞寻树 · 澳门 · 澳门半岛 · 前地到新口岸",
+  "ctx": "member_template.usage_location",
+  "flag": null,
+  "zh": "澳门议事亭前地"
+ },
+ {
+  "k": 236,
+  "topic": 9920701,
+  "topicName": "圣诞寻树 · 澳门 · 澳门半岛 · 前地到新口岸",
+  "ctx": "member_template.title",
+  "flag": null,
+  "zh": "圣诞寻树 · mo-e · 02 塔石广场"
+ },
+ {
+  "k": 237,
+  "topic": 9920701,
+  "topicName": "圣诞寻树 · 澳门 · 澳门半岛 · 前地到新口岸",
+  "ctx": "member_template.description",
+  "flag": null,
+  "zh": "市集大树，有旋转木马和小火车\n免费 · 市集 · 有热饮 · 14:00—23:00（24、25、31日至午夜）\n照片：LN9267 / Wikimedia Commons / CC BY-SA 4.0"
+ },
+ {
+  "k": 238,
+  "topic": 9920701,
+  "topicName": "圣诞寻树 · 澳门 · 澳门半岛 · 前地到新口岸",
+  "ctx": "member_template.usage_location",
+  "flag": null,
+  "zh": "澳门塔石广场"
+ },
+ {
+  "k": 239,
+  "topic": 9920701,
+  "topicName": "圣诞寻树 · 澳门 · 澳门半岛 · 前地到新口岸",
+  "ctx": "member_template.advanced_config_json.photoCheck.title",
+  "flag": null,
+  "zh": "塔石广场 · 圣诞市集大树"
+ },
+ {
+  "k": 240,
+  "topic": 9920701,
+  "topicName": "圣诞寻树 · 澳门 · 澳门半岛 · 前地到新口岸",
+  "ctx": "member_template.advanced_config_json.photoCheck.shotNote",
+  "flag": null,
+  "zh": "广场北侧，以葡式建筑作背景拍树"
+ },
+ {
+  "k": 241,
+  "topic": 9920701,
+  "topicName": "圣诞寻树 · 澳门 · 澳门半岛 · 前地到新口岸",
+  "ctx": "member_template.title",
+  "flag": null,
+  "zh": "圣诞寻树 · mo-e · 03 雅辰酒店"
+ },
+ {
+  "k": 242,
+  "topic": 9920701,
+  "topicName": "圣诞寻树 · 澳门 · 澳门半岛 · 前地到新口岸",
+  "ctx": "member_template.description",
+  "flag": null,
+  "zh": "5.5米环保树，挂着居民手绘瓷砖\n免费 · 酒店大堂 · 可进去暖和 · 约 5.5 米\n照片：Newstodayhoho / Wikimedia Commons / CC BY-SA 4.0"
+ },
+ {
+  "k": 243,
+  "topic": 9920701,
+  "topicName": "圣诞寻树 · 澳门 · 澳门半岛 · 前地到新口岸",
+  "ctx": "member_template.usage_location",
+  "flag": null,
+  "zh": "新口岸友谊大马路956-1110号"
+ },
+ {
+  "k": 244,
+  "topic": 9920701,
+  "topicName": "圣诞寻树 · 澳门 · 澳门半岛 · 前地到新口岸",
+  "ctx": "member_template.advanced_config_json.photoCheck.title",
+  "flag": null,
+  "zh": "雅辰酒店 · 5.5米手绘砖树"
+ },
+ {
+  "k": 245,
+  "topic": 9920701,
+  "topicName": "圣诞寻树 · 澳门 · 澳门半岛 · 前地到新口岸",
+  "ctx": "member_template.advanced_config_json.photoCheck.shotNote",
+  "flag": null,
+  "zh": "大堂入口正对树，平视拍瓷砖细节"
+ },
+ {
+  "k": 246,
+  "topic": 9920701,
+  "topicName": "圣诞寻树 · 澳门 · 澳门半岛 · 前地到新口岸",
+  "ctx": "member_template.title",
+  "flag": null,
+  "zh": "圣诞寻树 · mo-e · 选择"
+ },
+ {
+  "k": 247,
+  "topic": 9920701,
+  "topicName": "圣诞寻树 · 澳门 · 澳门半岛 · 前地到新口岸",
+  "ctx": "topic.name",
+  "flag": null,
+  "zh": "圣诞寻树 · 澳门 · 澳门半岛 · 前地到新口岸"
+ },
+ {
+  "k": 248,
+  "topic": 9920701,
+  "topicName": "圣诞寻树 · 澳门 · 澳门半岛 · 前地到新口岸",
+  "ctx": "topic.subtitle",
+  "flag": null,
+  "zh": "澳门 · 走路 2.4 公里 · 3 棵树 · 一个狄更斯的圣诞故事"
+ },
+ {
+  "k": 249,
+  "topic": 9920701,
+  "topicName": "圣诞寻树 · 澳门 · 澳门半岛 · 前地到新口岸",
+  "ctx": "topic.description",
+  "flag": null,
+  "zh": "准备好了吗？在热闹的城市里，一起走进狄更斯的《圣诞颂歌》：吝啬的万斯、马利的鬼魂、三个圣诞幽灵。从一棵圣诞树走到另一棵，每到一处，故事往下讲一段。\n从议事亭前地出发（新马路西段，巴士新马路站），走路约 2.4 公里、52 分钟，沿途 3 棵树，其中 2 处拍照得徽章。\n故事约 3 小时，比走路长，可以找个暖和的地方坐下来听；中途可以先退出，改天接着走。\n2 处可以歇脚、上洗手间、暖和一下。\n建议：17:00 出发，前地亮灯后转路氹。\n故事的最后有一个选择：跟哪个幽灵走，决定你读到哪一个结局。\n本故事改编自查尔斯·狄更斯《圣诞颂歌》（1843）。 插画：Arthur Rackham，1915。地点照片来自 Wikimedia Commons，作者与许可写在每一站。"
+ },
+ {
+  "k": 250,
+  "topic": 9920701,
+  "topicName": "圣诞寻树 · 澳门 · 澳门半岛 · 前地到新口岸",
+  "ctx": "topic.address_name",
+  "flag": null,
+  "zh": "澳门 · 议事亭前地出发"
+ },
+ {
+  "k": 251,
+  "topic": 9920701,
+  "topicName": "圣诞寻树 · 澳门 · 澳门半岛 · 前地到新口岸",
+  "ctx": "topic_node.name",
+  "flag": null,
+  "zh": "议事亭前地 · 发光方块童话树"
+ },
+ {
+  "k": 252,
+  "topic": 9920701,
+  "topicName": "圣诞寻树 · 澳门 · 澳门半岛 · 前地到新口岸",
+  "ctx": "topic_node.card_hook_long",
+  "flag": null,
+  "zh": "免费 · 入夜亮灯\n最佳机位 · 入夜亮灯后：喷水池旁，朝民政总署方向拍树\n顺路暖一暖：义顺牛奶；黄枝记云吞面"
+ },
+ {
+  "k": 253,
+  "topic": 9920701,
+  "topicName": "圣诞寻树 · 澳门 · 澳门半岛 · 前地到新口岸",
+  "ctx": "topic_node.fragment_text",
+  "flag": null,
+  "zh": "下面这段故事约 45 分钟，适合在「义顺牛奶」坐下来听。"
+ },
+ {
+  "k": 254,
+  "topic": 9920701,
+  "topicName": "圣诞寻树 · 澳门 · 澳门半岛 · 前地到新口岸",
+  "ctx": "topic_node.card_hook_long",
+  "flag": null,
+  "zh": "免费 · 市集 · 有热饮 · 14:00—23:00（24、25、31日至午夜）\n最佳机位 · 天黑后灯更亮：广场北侧，以葡式建筑作背景拍树\n顺路暖一暖：市集美食摊"
+ },
+ {
+  "k": 255,
+  "topic": 9920701,
+  "topicName": "圣诞寻树 · 澳门 · 澳门半岛 · 前地到新口岸",
+  "ctx": "topic_node.fragment_text",
+  "flag": null,
+  "zh": "下面这段故事约 1.5 小时，适合在「市集美食摊」坐下来听。"
+ },
+ {
+  "k": 256,
+  "topic": 9920701,
+  "topicName": "圣诞寻树 · 澳门 · 澳门半岛 · 前地到新口岸",
+  "ctx": "topic_node.card_hook_long",
+  "flag": null,
+  "zh": "免费 · 酒店大堂 · 可进去暖和 · 约 5.5 米\n最佳机位 · 任何时间：大堂入口正对树，平视拍瓷砖细节\n顺路暖一暖：酒店大堂吧；新口岸葡国餐厅"
+ },
+ {
+  "k": 257,
+  "topic": 9920801,
+  "topicName": "圣诞寻树 · 北京 · 三里屯到亮马河 · 礼盒与蓝杉",
+  "ctx": "member_template.title",
+  "flag": null,
+  "zh": "圣诞寻树 · bj-c · 01 三里屯南区"
+ },
+ {
+  "k": 258,
+  "topic": 9920801,
+  "topicName": "圣诞寻树 · 北京 · 三里屯到亮马河 · 礼盒与蓝杉",
+  "ctx": "member_template.description",
+  "flag": null,
+  "zh": "橱窗里的红球格子树，顺路看\n免费 · 小店 · 可以坐坐 · 随店铺营业\n照片：N509FZ / Wikimedia Commons / CC BY-SA 4.0"
+ },
+ {
+  "k": 259,
+  "topic": 9920801,
+  "topicName": "圣诞寻树 · 北京 · 三里屯到亮马河 · 礼盒与蓝杉",
+  "ctx": "member_template.usage_location",
+  "flag": null,
+  "zh": "朝阳区三里屯路19号 太古里南区"
+ },
+ {
+  "k": 260,
+  "topic": 9920801,
+  "topicName": "圣诞寻树 · 北京 · 三里屯到亮马河 · 礼盒与蓝杉",
+  "ctx": "member_template.title",
+  "flag": null,
+  "zh": "圣诞寻树 · bj-c · 02 三里屯太古里"
+ },
+ {
+  "k": 261,
+  "topic": 9920801,
+  "topicName": "圣诞寻树 · 北京 · 三里屯到亮马河 · 礼盒与蓝杉",
+  "ctx": "member_template.description",
+  "flag": null,
+  "zh": "礼盒造型楼体装置，配星点心愿之树\n免费 · 心愿之树18:00-21:00；灯光秀18、19、20点整，周五至日飘雪\n照片：SPLCorp / Wikimedia Commons / CC BY-SA 3.0"
+ },
+ {
+  "k": 262,
+  "topic": 9920801,
+  "topicName": "圣诞寻树 · 北京 · 三里屯到亮马河 · 礼盒与蓝杉",
+  "ctx": "member_template.usage_location",
+  "flag": null,
+  "zh": "朝阳区三里屯路19号北区"
+ },
+ {
+  "k": 263,
+  "topic": 9920801,
+  "topicName": "圣诞寻树 · 北京 · 三里屯到亮马河 · 礼盒与蓝杉",
+  "ctx": "member_template.advanced_config_json.photoCheck.title",
+  "flag": null,
+  "zh": "三里屯太古里 · 心愿之树"
+ },
+ {
+  "k": 264,
+  "topic": 9920801,
+  "topicName": "圣诞寻树 · 北京 · 三里屯到亮马河 · 礼盒与蓝杉",
+  "ctx": "member_template.advanced_config_json.photoCheck.shotNote",
+  "flag": null,
+  "zh": "北区N8前庭，楼体和树同框竖拍"
+ },
+ {
+  "k": 265,
+  "topic": 9920801,
+  "topicName": "圣诞寻树 · 北京 · 三里屯到亮马河 · 礼盒与蓝杉",
+  "ctx": "member_template.title",
+  "flag": null,
+  "zh": "圣诞寻树 · bj-c · 03 宝格丽酒店"
+ },
+ {
+  "k": 266,
+  "topic": 9920801,
+  "topicName": "圣诞寻树 · 北京 · 三里屯到亮马河 · 礼盒与蓝杉",
+  "ctx": "member_template.description",
+  "flag": null,
+  "zh": "5米科罗拉多蓝杉，挂蓝白礼盒和B字\n免费 · 酒店大堂 · 可进去暖和 · 室内 · 约 5 米\n照片：Windmemories / Wikimedia Commons / CC BY-SA 4.0"
+ },
+ {
+  "k": 267,
+  "topic": 9920801,
+  "topicName": "圣诞寻树 · 北京 · 三里屯到亮马河 · 礼盒与蓝杉",
+  "ctx": "member_template.usage_location",
+  "flag": null,
+  "zh": "朝阳区新源南路8号院（亮马河畔）"
+ },
+ {
+  "k": 268,
+  "topic": 9920801,
+  "topicName": "圣诞寻树 · 北京 · 三里屯到亮马河 · 礼盒与蓝杉",
+  "ctx": "member_template.advanced_config_json.photoCheck.title",
+  "flag": null,
+  "zh": "宝格丽酒店 · 5米蓝杉"
+ },
+ {
+  "k": 269,
+  "topic": 9920801,
+  "topicName": "圣诞寻树 · 北京 · 三里屯到亮马河 · 礼盒与蓝杉",
+  "ctx": "member_template.advanced_config_json.photoCheck.shotNote",
+  "flag": null,
+  "zh": "大堂入口雪橇旁，正面拍蓝杉"
+ },
+ {
+  "k": 270,
+  "topic": 9920801,
+  "topicName": "圣诞寻树 · 北京 · 三里屯到亮马河 · 礼盒与蓝杉",
+  "ctx": "member_template.title",
+  "flag": null,
+  "zh": "圣诞寻树 · bj-c · 选择"
+ },
+ {
+  "k": 271,
+  "topic": 9920801,
+  "topicName": "圣诞寻树 · 北京 · 三里屯到亮马河 · 礼盒与蓝杉",
+  "ctx": "topic.name",
+  "flag": null,
+  "zh": "圣诞寻树 · 北京 · 三里屯到亮马河 · 礼盒与蓝杉"
+ },
+ {
+  "k": 272,
+  "topic": 9920801,
+  "topicName": "圣诞寻树 · 北京 · 三里屯到亮马河 · 礼盒与蓝杉",
+  "ctx": "topic.subtitle",
+  "flag": null,
+  "zh": "北京 · 走路 1.8 公里 · 3 棵树 · 一个狄更斯的圣诞故事"
+ },
+ {
+  "k": 273,
+  "topic": 9920801,
+  "topicName": "圣诞寻树 · 北京 · 三里屯到亮马河 · 礼盒与蓝杉",
+  "ctx": "topic.description",
+  "flag": null,
+  "zh": "准备好了吗？在热闹的城市里，一起走进狄更斯的《圣诞颂歌》：吝啬的万斯、马利的鬼魂、三个圣诞幽灵。从一棵圣诞树走到另一棵，每到一处，故事往下讲一段。\n从三里屯太古里南区出发（地铁10号线团结湖站），走路约 1.8 公里、44 分钟，沿途 3 棵树，其中 2 处拍照得徽章。\n故事约 3 小时，比走路长，可以找个暖和的地方坐下来听；中途可以先退出，改天接着走。\n2 处可以歇脚、上洗手间、暖和一下。\n建议：16:30 出发，17:30 老建筑亮灯。\n故事的最后有一个选择：跟哪个幽灵走，决定你读到哪一个结局。\n本故事改编自查尔斯·狄更斯《圣诞颂歌》（1843）。 插画：Arthur Rackham，1915。地点照片来自 Wikimedia Commons，作者与许可写在每一站。"
+ },
+ {
+  "k": 274,
+  "topic": 9920801,
+  "topicName": "圣诞寻树 · 北京 · 三里屯到亮马河 · 礼盒与蓝杉",
+  "ctx": "topic.address_name",
+  "flag": null,
+  "zh": "北京 · 三里屯太古里南区出发"
+ },
+ {
+  "k": 275,
+  "topic": 9920801,
+  "topicName": "圣诞寻树 · 北京 · 三里屯到亮马河 · 礼盒与蓝杉",
+  "ctx": "topic.finish_medal_name",
+  "flag": null,
+  "zh": "圣诞寻树 · 北京"
+ },
+ {
+  "k": 276,
+  "topic": 9920801,
+  "topicName": "圣诞寻树 · 北京 · 三里屯到亮马河 · 礼盒与蓝杉",
+  "ctx": "topic_node.name",
+  "flag": null,
+  "zh": "三里屯南区 · 优衣库橱窗树"
+ },
+ {
+  "k": 277,
+  "topic": 9920801,
+  "topicName": "圣诞寻树 · 北京 · 三里屯到亮马河 · 礼盒与蓝杉",
+  "ctx": "topic_node.card_hook_long",
+  "flag": null,
+  "zh": "免费 · 小店 · 可以坐坐 · 随店铺营业\n最佳机位 · 营业时间内：橱窗正前方，避开玻璃反光斜拍\n顺路暖一暖：太古里南区餐厅；三里屯咖啡"
+ },
+ {
+  "k": 278,
+  "topic": 9920801,
+  "topicName": "圣诞寻树 · 北京 · 三里屯到亮马河 · 礼盒与蓝杉",
+  "ctx": "topic_node.fragment_text",
+  "flag": null,
+  "zh": "下面这段故事约 45 分钟，适合在「太古里南区餐厅」坐下来听。"
+ },
+ {
+  "k": 279,
+  "topic": 9920801,
+  "topicName": "圣诞寻树 · 北京 · 三里屯到亮马河 · 礼盒与蓝杉",
+  "ctx": "topic_node.card_hook_long",
+  "flag": null,
+  "zh": "免费 · 心愿之树18:00-21:00；灯光秀18、19、20点整，周五至日飘雪\n最佳机位 · 18:00飘雪灯光秀：北区N8前庭，楼体和树同框竖拍\n顺路暖一暖：太古里北区餐厅"
+ },
+ {
+  "k": 280,
+  "topic": 9920801,
+  "topicName": "圣诞寻树 · 北京 · 三里屯到亮马河 · 礼盒与蓝杉",
+  "ctx": "topic_node.fragment_text",
+  "flag": null,
+  "zh": "下面这段故事约 1.5 小时，适合在「太古里北区餐厅」坐下来听。"
+ },
+ {
+  "k": 281,
+  "topic": 9920801,
+  "topicName": "圣诞寻树 · 北京 · 三里屯到亮马河 · 礼盒与蓝杉",
+  "ctx": "topic_node.card_hook_long",
+  "flag": null,
+  "zh": "免费 · 酒店大堂 · 可进去暖和 · 室内 · 约 5 米\n最佳机位 · 天黑后灯更亮：大堂入口雪橇旁，正面拍蓝杉\n顺路暖一暖：亮马河沿岸"
+ },
+ {
+  "k": 282,
+  "topic": 9920901,
+  "topicName": "圣诞寻树 · 深圳 · 福田CBD · 屋顶花火",
+  "ctx": "member_template.title",
+  "flag": null,
+  "zh": "圣诞寻树 · sz-b · 01 星河COCO Park"
+ },
+ {
+  "k": 283,
+  "topic": 9920901,
+  "topicName": "圣诞寻树 · 深圳 · 福田CBD · 屋顶花火",
+  "ctx": "member_template.description",
+  "flag": null,
+  "zh": "14米屋顶花火灯光树，夜里像根蜡烛\n免费 · 夜间亮灯 · 约 14 米\n照片：Dinkun Chen / Wikimedia Commons / CC BY-SA 4.0"
+ },
+ {
+  "k": 284,
+  "topic": 9920901,
+  "topicName": "圣诞寻树 · 深圳 · 福田CBD · 屋顶花火",
+  "ctx": "member_template.usage_location",
+  "flag": null,
+  "zh": "福田区福华三路268号"
+ },
+ {
+  "k": 285,
+  "topic": 9920901,
+  "topicName": "圣诞寻树 · 深圳 · 福田CBD · 屋顶花火",
+  "ctx": "member_template.title",
+  "flag": null,
+  "zh": "圣诞寻树 · sz-b · 02 卓悦中心"
+ },
+ {
+  "k": 286,
+  "topic": 9920901,
+  "topicName": "圣诞寻树 · 深圳 · 福田CBD · 屋顶花火",
+  "ctx": "member_template.description",
+  "flag": null,
+  "zh": "6米旋转星光树，旁边是CRYBABY旋转木马\n免费 · 商场 · 洗手间 · 可歇脚 · 约 6 米\n照片：ShenzhenPages / Wikimedia Commons / CC BY-SA 4.0"
+ },
+ {
+  "k": 287,
+  "topic": 9920901,
+  "topicName": "圣诞寻树 · 深圳 · 福田CBD · 屋顶花火",
+  "ctx": "member_template.usage_location",
+  "flag": null,
+  "zh": "福田区深南大道2005号"
+ },
+ {
+  "k": 288,
+  "topic": 9920901,
+  "topicName": "圣诞寻树 · 深圳 · 福田CBD · 屋顶花火",
+  "ctx": "member_template.advanced_config_json.photoCheck.title",
+  "flag": null,
+  "zh": "卓悦中心 · 6米旋转星光树"
+ },
+ {
+  "k": 289,
+  "topic": 9920901,
+  "topicName": "圣诞寻树 · 深圳 · 福田CBD · 屋顶花火",
+  "ctx": "member_template.advanced_config_json.photoCheck.shotNote",
+  "flag": null,
+  "zh": "中央大街正面，树和旋转木马同框"
+ },
+ {
+  "k": 290,
+  "topic": 9920901,
+  "topicName": "圣诞寻树 · 深圳 · 福田CBD · 屋顶花火",
+  "ctx": "member_template.title",
+  "flag": null,
+  "zh": "圣诞寻树 · sz-b · 选择"
+ },
+ {
+  "k": 291,
+  "topic": 9920901,
+  "topicName": "圣诞寻树 · 深圳 · 福田CBD · 屋顶花火",
+  "ctx": "topic.name",
+  "flag": null,
+  "zh": "圣诞寻树 · 深圳 · 福田CBD · 屋顶花火"
+ },
+ {
+  "k": 292,
+  "topic": 9920901,
+  "topicName": "圣诞寻树 · 深圳 · 福田CBD · 屋顶花火",
+  "ctx": "topic.subtitle",
+  "flag": null,
+  "zh": "深圳 · 走路 1.5 公里 · 2 棵树 · 一个狄更斯的圣诞故事"
+ },
+ {
+  "k": 293,
+  "topic": 9920901,
+  "topicName": "圣诞寻树 · 深圳 · 福田CBD · 屋顶花火",
+  "ctx": "topic.description",
+  "flag": null,
+  "zh": "准备好了吗？在热闹的城市里，一起走进狄更斯的《圣诞颂歌》：吝啬的万斯、马利的鬼魂、三个圣诞幽灵。从一棵圣诞树走到另一棵，每到一处，故事往下讲一段。\n从福田星河COCO Park天台出发（地铁1/3号线购物公园站），走路约 1.5 公里、33 分钟，沿途 2 棵树，其中 1 处拍照得徽章。\n故事约 3 小时，比走路长，可以找个暖和的地方坐下来听；中途可以先退出，改天接着走。\n1 处可以歇脚、上洗手间、暖和一下。\n建议：17:00 出发，天黑亮灯后逛。\n故事的最后有一个选择：跟哪个幽灵走，决定你读到哪一个结局。\n本故事改编自查尔斯·狄更斯《圣诞颂歌》（1843）。 插画：Arthur Rackham，1915。地点照片来自 Wikimedia Commons，作者与许可写在每一站。"
+ },
+ {
+  "k": 294,
+  "topic": 9920901,
+  "topicName": "圣诞寻树 · 深圳 · 福田CBD · 屋顶花火",
+  "ctx": "topic.address_name",
+  "flag": null,
+  "zh": "深圳 · 福田星河COCO Park天台出发"
+ },
+ {
+  "k": 295,
+  "topic": 9920901,
+  "topicName": "圣诞寻树 · 深圳 · 福田CBD · 屋顶花火",
+  "ctx": "topic.finish_medal_name",
+  "flag": null,
+  "zh": "圣诞寻树 · 深圳"
+ },
+ {
+  "k": 296,
+  "topic": 9920901,
+  "topicName": "圣诞寻树 · 深圳 · 福田CBD · 屋顶花火",
+  "ctx": "topic_node.name",
+  "flag": null,
+  "zh": "星河COCO Park · 14米屋顶花火树"
+ },
+ {
+  "k": 297,
+  "topic": 9920901,
+  "topicName": "圣诞寻树 · 深圳 · 福田CBD · 屋顶花火",
+  "ctx": "topic_node.card_hook_long",
+  "flag": null,
+  "zh": "免费 · 夜间亮灯 · 约 14 米\n最佳机位 · 天黑后亮灯：天台空中花园，退远竖拍整棵树\n顺路暖一暖：B1 Hi0755街区"
+ },
+ {
+  "k": 298,
+  "topic": 9920901,
+  "topicName": "圣诞寻树 · 深圳 · 福田CBD · 屋顶花火",
+  "ctx": "topic_node.fragment_text",
+  "flag": null,
+  "zh": "下面这段故事约 2.5 小时，适合在「B1 Hi0755街区」坐下来听。"
+ },
+ {
+  "k": 299,
+  "topic": 9920901,
+  "topicName": "圣诞寻树 · 深圳 · 福田CBD · 屋顶花火",
+  "ctx": "topic_node.card_hook_long",
+  "flag": null,
+  "zh": "免费 · 商场 · 洗手间 · 可歇脚 · 约 6 米\n最佳机位 · 16:00后飘雪时段：中央大街正面，树和旋转木马同框\n顺路暖一暖：商场内餐厅"
+ },
+ {
+  "k": 300,
+  "topic": 9921001,
+  "topicName": "圣诞寻树 · 深圳 · 宝安 · 星光街到星愿树",
+  "ctx": "member_template.title",
+  "flag": null,
+  "zh": "圣诞寻树 · sz-d · 01 前海壹方城"
+ },
+ {
+  "k": 301,
+  "topic": 9921001,
+  "topicName": "圣诞寻树 · 深圳 · 宝安 · 星光街到星愿树",
+  "ctx": "member_template.description",
+  "flag": null,
+  "zh": "星光巨树，会不定时人工飘雪\n免费 · 商场 · 洗手间 · 可歇脚 · 10:00—22:00，不定时飘雪\n照片：SYSHLWO MSRPSL SUNGA / Wikimedia Commons / CC BY-SA 4.0"
+ },
+ {
+  "k": 302,
+  "topic": 9921001,
+  "topicName": "圣诞寻树 · 深圳 · 宝安 · 星光街到星愿树",
+  "ctx": "member_template.usage_location",
+  "flag": null,
+  "zh": "宝安区新湖路99号"
+ },
+ {
+  "k": 303,
+  "topic": 9921001,
+  "topicName": "圣诞寻树 · 深圳 · 宝安 · 星光街到星愿树",
+  "ctx": "member_template.title",
+  "flag": null,
+  "zh": "圣诞寻树 · sz-d · 02 宝安大仟里"
+ },
+ {
+  "k": 304,
+  "topic": 9921001,
+  "topicName": "圣诞寻树 · 深圳 · 宝安 · 星光街到星愿树",
+  "ctx": "member_template.description",
+  "flag": null,
+  "zh": "14米大树，前面是北欧雪国小木屋\n免费 · 商场 · 洗手间 · 可歇脚 · 约 14 米"
+ },
+ {
+  "k": 305,
+  "topic": 9921001,
+  "topicName": "圣诞寻树 · 深圳 · 宝安 · 星光街到星愿树",
+  "ctx": "member_template.usage_location",
+  "flag": null,
+  "zh": "宝安区海城路3号"
+ },
+ {
+  "k": 306,
+  "topic": 9921001,
+  "topicName": "圣诞寻树 · 深圳 · 宝安 · 星光街到星愿树",
+  "ctx": "member_template.advanced_config_json.photoCheck.title",
+  "flag": null,
+  "zh": "宝安大仟里 · 14米星愿树"
+ },
+ {
+  "k": 307,
+  "topic": 9921001,
+  "topicName": "圣诞寻树 · 深圳 · 宝安 · 星光街到星愿树",
+  "ctx": "member_template.advanced_config_json.photoCheck.shotNote",
+  "flag": null,
+  "zh": "许愿小屋门前，竖拍屋顶和树顶"
+ },
+ {
+  "k": 308,
+  "topic": 9921001,
+  "topicName": "圣诞寻树 · 深圳 · 宝安 · 星光街到星愿树",
+  "ctx": "member_template.title",
+  "flag": null,
+  "zh": "圣诞寻树 · sz-d · 选择"
+ },
+ {
+  "k": 309,
+  "topic": 9921001,
+  "topicName": "圣诞寻树 · 深圳 · 宝安 · 星光街到星愿树",
+  "ctx": "topic.name",
+  "flag": null,
+  "zh": "圣诞寻树 · 深圳 · 宝安 · 星光街到星愿树"
+ },
+ {
+  "k": 310,
+  "topic": 9921001,
+  "topicName": "圣诞寻树 · 深圳 · 宝安 · 星光街到星愿树",
+  "ctx": "topic.subtitle",
+  "flag": null,
+  "zh": "深圳 · 走路 2.8 公里 · 2 棵树 · 一个狄更斯的圣诞故事"
+ },
+ {
+  "k": 311,
+  "topic": 9921001,
+  "topicName": "圣诞寻树 · 深圳 · 宝安 · 星光街到星愿树",
+  "ctx": "topic.description",
+  "flag": null,
+  "zh": "准备好了吗？在热闹的城市里，一起走进狄更斯的《圣诞颂歌》：吝啬的万斯、马利的鬼魂、三个圣诞幽灵。从一棵圣诞树走到另一棵，每到一处，故事往下讲一段。\n从前海壹方城L1星辰街出发（地铁1/5/11号线宝安中心站），走路约 2.8 公里、53 分钟，沿途 2 棵树，其中 1 处拍照得徽章。\n故事约 3 小时，比走路长，可以找个暖和的地方坐下来听；中途可以先退出，改天接着走。\n2 处可以歇脚、上洗手间、暖和一下。\n建议：17:00 出发，天黑亮灯后逛。\n故事的最后有一个选择：跟哪个幽灵走，决定你读到哪一个结局。\n本故事改编自查尔斯·狄更斯《圣诞颂歌》（1843）。 插画：Arthur Rackham，1915。地点照片来自 Wikimedia Commons，作者与许可写在每一站。"
+ },
+ {
+  "k": 312,
+  "topic": 9921001,
+  "topicName": "圣诞寻树 · 深圳 · 宝安 · 星光街到星愿树",
+  "ctx": "topic.address_name",
+  "flag": null,
+  "zh": "深圳 · 前海壹方城L1星辰街出发"
+ },
+ {
+  "k": 313,
+  "topic": 9921001,
+  "topicName": "圣诞寻树 · 深圳 · 宝安 · 星光街到星愿树",
+  "ctx": "topic_node.name",
+  "flag": null,
+  "zh": "前海壹方城 · 星光绮境巨树"
+ },
+ {
+  "k": 314,
+  "topic": 9921001,
+  "topicName": "圣诞寻树 · 深圳 · 宝安 · 星光街到星愿树",
+  "ctx": "topic_node.card_hook_long",
+  "flag": null,
+  "zh": "免费 · 商场 · 洗手间 · 可歇脚 · 10:00—22:00，不定时飘雪\n最佳机位 · 天黑后灯更亮：L1星辰街正面，等飘雪时竖拍\n顺路暖一暖：商场餐饮"
+ },
+ {
+  "k": 315,
+  "topic": 9921001,
+  "topicName": "圣诞寻树 · 深圳 · 宝安 · 星光街到星愿树",
+  "ctx": "topic_node.fragment_text",
+  "flag": null,
+  "zh": "下面这段故事约 2.5 小时，适合在「商场餐饮」坐下来听。"
+ },
+ {
+  "k": 316,
+  "topic": 9921001,
+  "topicName": "圣诞寻树 · 深圳 · 宝安 · 星光街到星愿树",
+  "ctx": "topic_node.card_hook_long",
+  "flag": null,
+  "zh": "免费 · 商场 · 洗手间 · 可歇脚 · 约 14 米\n最佳机位 · 天黑后灯更亮：许愿小屋门前，竖拍屋顶和树顶\n顺路暖一暖：大仟里商场餐厅；西乡海城路小吃"
+ },
+ {
+  "k": 317,
+  "topic": 9921101,
+  "topicName": "圣诞寻树 · 广州 · 天河路到珠江新城 · 声音树到天德树",
+  "ctx": "member_template.title",
+  "flag": null,
+  "zh": "圣诞寻树 · gz-c · 01 太古汇"
+ },
+ {
+  "k": 318,
+  "topic": 9921101,
+  "topicName": "圣诞寻树 · 广州 · 天河路到珠江新城 · 声音树到天德树",
+  "ctx": "member_template.description",
+  "flag": null,
+  "zh": "6米声音树，钟铃和管风琴整点报时\n免费 · 商场 · 洗手间 · 可歇脚 · 约 6 米\n照片：小红书 @感性城市SCity · https://www.xiaohongshu.com/explore/6b1772f3000000000e002977"
+ },
+ {
+  "k": 319,
+  "topic": 9921101,
+  "topicName": "圣诞寻树 · 广州 · 天河路到珠江新城 · 声音树到天德树",
+  "ctx": "member_template.usage_location",
+  "flag": null,
+  "zh": "天河区天河路383号"
+ },
+ {
+  "k": 320,
+  "topic": 9921101,
+  "topicName": "圣诞寻树 · 广州 · 天河路到珠江新城 · 声音树到天德树",
+  "ctx": "member_template.title",
+  "flag": null,
+  "zh": "圣诞寻树 · gz-c · 02 广州柏悦"
+ },
+ {
+  "k": 321,
+  "topic": 9921101,
+  "topicName": "圣诞寻树 · 广州 · 天河路到珠江新城 · 声音树到天德树",
+  "ctx": "member_template.description",
+  "flag": null,
+  "zh": "这棵树能和广州塔拍进同一张\n免费 · 酒店大堂 · 可进去暖和\n照片：小红书 @小咪 · https://www.xiaohongshu.com/explore/6b157ccd000000001100e17d"
+ },
+ {
+  "k": 322,
+  "topic": 9921101,
+  "topicName": "圣诞寻树 · 广州 · 天河路到珠江新城 · 声音树到天德树",
+  "ctx": "member_template.usage_location",
+  "flag": null,
+  "zh": "天河区华夏路16号"
+ },
+ {
+  "k": 323,
+  "topic": 9921101,
+  "topicName": "圣诞寻树 · 广州 · 天河路到珠江新城 · 声音树到天德树",
+  "ctx": "member_template.advanced_config_json.photoCheck.title",
+  "flag": null,
+  "zh": "广州柏悦 · 和广州塔同框的树"
+ },
+ {
+  "k": 324,
+  "topic": 9921101,
+  "topicName": "圣诞寻树 · 广州 · 天河路到珠江新城 · 声音树到天德树",
+  "ctx": "member_template.advanced_config_json.photoCheck.shotNote",
+  "flag": null,
+  "zh": "站到最好的位置，把整棵树拍进来"
+ },
+ {
+  "k": 325,
+  "topic": 9921101,
+  "topicName": "圣诞寻树 · 广州 · 天河路到珠江新城 · 声音树到天德树",
+  "ctx": "member_template.title",
+  "flag": null,
+  "zh": "圣诞寻树 · gz-c · 03 igc 天汇广场"
+ },
+ {
+  "k": 326,
+  "topic": 9921101,
+  "topicName": "圣诞寻树 · 广州 · 天河路到珠江新城 · 声音树到天德树",
+  "ctx": "member_template.description",
+  "flag": null,
+  "zh": "天汇广场里的圣诞树\n免费 · 商场 · 洗手间 · 可歇脚"
+ },
+ {
+  "k": 327,
+  "topic": 9921101,
+  "topicName": "圣诞寻树 · 广州 · 天河路到珠江新城 · 声音树到天德树",
+  "ctx": "member_template.usage_location",
+  "flag": null,
+  "zh": "天河区兴民路222号"
+ },
+ {
+  "k": 328,
+  "topic": 9921101,
+  "topicName": "圣诞寻树 · 广州 · 天河路到珠江新城 · 声音树到天德树",
+  "ctx": "member_template.advanced_config_json.photoCheck.title",
+  "flag": null,
+  "zh": "igc 天汇广场 · 商场圣诞树"
+ },
+ {
+  "k": 329,
+  "topic": 9921101,
+  "topicName": "圣诞寻树 · 广州 · 天河路到珠江新城 · 声音树到天德树",
+  "ctx": "member_template.title",
+  "flag": null,
+  "zh": "圣诞寻树 · gz-c · 04 广州康莱德"
+ },
+ {
+  "k": 330,
+  "topic": 9921101,
+  "topicName": "圣诞寻树 · 广州 · 天河路到珠江新城 · 声音树到天德树",
+  "ctx": "member_template.description",
+  "flag": null,
+  "zh": "天汇广场隔壁酒店的圣诞树\n免费 · 酒店大堂 · 可进去暖和"
+ },
+ {
+  "k": 331,
+  "topic": 9921101,
+  "topicName": "圣诞寻树 · 广州 · 天河路到珠江新城 · 声音树到天德树",
+  "ctx": "member_template.advanced_config_json.photoCheck.title",
+  "flag": null,
+  "zh": "广州康莱德 · 酒店圣诞树"
+ },
+ {
+  "k": 332,
+  "topic": 9921101,
+  "topicName": "圣诞寻树 · 广州 · 天河路到珠江新城 · 声音树到天德树",
+  "ctx": "member_template.title",
+  "flag": null,
+  "zh": "圣诞寻树 · gz-c · 05 天德广场"
+ },
+ {
+  "k": 333,
+  "topic": 9921101,
+  "topicName": "圣诞寻树 · 广州 · 天河路到珠江新城 · 声音树到天德树",
+  "ctx": "member_template.description",
+  "flag": null,
+  "zh": "水晶折光的大树，周五到周日整点飘雪\n免费 · 商场 · 洗手间 · 可歇脚 · 16:00 亮灯，周一至四到 24:00，周五至日到次日 02:00；整点有飘雪和泡泡\n照片：小红书 @一只煤气罐罐 · https://www.xiaohongshu.com/explore/6b142935000000000a03ebfa"
+ },
+ {
+  "k": 334,
+  "topic": 9921101,
+  "topicName": "圣诞寻树 · 广州 · 天河路到珠江新城 · 声音树到天德树",
+  "ctx": "member_template.usage_location",
+  "flag": null,
+  "zh": "天河区临江大道391号 合利天德广场中庭"
+ },
+ {
+  "k": 335,
+  "topic": 9921101,
+  "topicName": "圣诞寻树 · 广州 · 天河路到珠江新城 · 声音树到天德树",
+  "ctx": "member_template.advanced_config_json.photoCheck.title",
+  "flag": null,
+  "zh": "天德广场 · 九紫天德树"
+ },
+ {
+  "k": 336,
+  "topic": 9921101,
+  "topicName": "圣诞寻树 · 广州 · 天河路到珠江新城 · 声音树到天德树",
+  "ctx": "member_template.advanced_config_json.photoCheck.shotNote",
+  "flag": null,
+  "zh": "户外广场靠江一侧，带珠江夜景"
+ },
+ {
+  "k": 337,
+  "topic": 9921101,
+  "topicName": "圣诞寻树 · 广州 · 天河路到珠江新城 · 声音树到天德树",
+  "ctx": "member_template.title",
+  "flag": null,
+  "zh": "圣诞寻树 · gz-c · 选择"
+ },
+ {
+  "k": 338,
+  "topic": 9921101,
+  "topicName": "圣诞寻树 · 广州 · 天河路到珠江新城 · 声音树到天德树",
+  "ctx": "topic.name",
+  "flag": null,
+  "zh": "圣诞寻树 · 广州 · 天河路到珠江新城 · 声音树到天德树"
+ },
+ {
+  "k": 339,
+  "topic": 9921101,
+  "topicName": "圣诞寻树 · 广州 · 天河路到珠江新城 · 声音树到天德树",
+  "ctx": "topic.subtitle",
+  "flag": null,
+  "zh": "广州 · 走路 3.8 公里 · 5 棵树 · 一个狄更斯的圣诞故事"
+ },
+ {
+  "k": 340,
+  "topic": 9921101,
+  "topicName": "圣诞寻树 · 广州 · 天河路到珠江新城 · 声音树到天德树",
+  "ctx": "topic.description",
+  "flag": null,
+  "zh": "准备好了吗？在热闹的城市里，一起走进狄更斯的《圣诞颂歌》：吝啬的万斯、马利的鬼魂、三个圣诞幽灵。从一棵圣诞树走到另一棵，每到一处，故事往下讲一段。\n从太古汇西门出发（地铁3号线石牌桥站），走路约 3.8 公里、75 分钟，沿途 5 棵树，其中 4 处拍照得徽章。\n故事约 3 小时，比走路长，可以找个暖和的地方坐下来听；中途可以先退出，改天接着走。\n5 处可以歇脚、上洗手间、暖和一下。\n建议：16:00 出发，天德广场 16:00 已亮灯。\n故事的最后有一个选择：跟哪个幽灵走，决定你读到哪一个结局。\n本故事改编自查尔斯·狄更斯《圣诞颂歌》（1843）。 插画：Arthur Rackham，1915。地点照片来自小红书笔记，作者与来源写在每一站。"
+ },
+ {
+  "k": 341,
+  "topic": 9921101,
+  "topicName": "圣诞寻树 · 广州 · 天河路到珠江新城 · 声音树到天德树",
+  "ctx": "topic.address_name",
+  "flag": null,
+  "zh": "广州 · 太古汇西门出发"
+ },
+ {
+  "k": 342,
+  "topic": 9921101,
+  "topicName": "圣诞寻树 · 广州 · 天河路到珠江新城 · 声音树到天德树",
+  "ctx": "topic.finish_medal_name",
+  "flag": null,
+  "zh": "圣诞寻树 · 广州"
+ },
+ {
+  "k": 343,
+  "topic": 9921101,
+  "topicName": "圣诞寻树 · 广州 · 天河路到珠江新城 · 声音树到天德树",
+  "ctx": "topic_node.name",
+  "flag": null,
+  "zh": "太古汇 · 6米声林星愿树"
+ },
+ {
+  "k": 344,
+  "topic": 9921101,
+  "topicName": "圣诞寻树 · 广州 · 天河路到珠江新城 · 声音树到天德树",
+  "ctx": "topic_node.card_hook_long",
+  "flag": null,
+  "zh": "免费 · 商场 · 洗手间 · 可歇脚 · 约 6 米\n最佳机位 · 整点听报时：西门外正面竖拍树，进商场看声之森\n顺路暖一暖：太古汇MU层餐厅"
+ },
+ {
+  "k": 345,
+  "topic": 9921101,
+  "topicName": "圣诞寻树 · 广州 · 天河路到珠江新城 · 声音树到天德树",
+  "ctx": "topic_node.fragment_text",
+  "flag": null,
+  "zh": "下面这段故事约 45 分钟，适合在「太古汇MU层餐厅」坐下来听。"
+ },
+ {
+  "k": 346,
+  "topic": 9921101,
+  "topicName": "圣诞寻树 · 广州 · 天河路到珠江新城 · 声音树到天德树",
+  "ctx": "topic_node.card_hook_long",
+  "flag": null,
+  "zh": "免费 · 酒店大堂 · 可进去暖和"
+ },
+ {
+  "k": 347,
+  "topic": 9921101,
+  "topicName": "圣诞寻树 · 广州 · 天河路到珠江新城 · 声音树到天德树",
+  "ctx": "topic_node.card_hook_long",
+  "flag": null,
+  "zh": "免费 · 商场 · 洗手间 · 可歇脚"
+ },
+ {
+  "k": 348,
+  "topic": 9921101,
+  "topicName": "圣诞寻树 · 广州 · 天河路到珠江新城 · 声音树到天德树",
+  "ctx": "topic_node.fragment_text",
+  "flag": null,
+  "zh": "下面这段故事约 1.5 小时，找个暖和的地方坐下来听吧。"
+ },
+ {
+  "k": 349,
+  "topic": 9921101,
+  "topicName": "圣诞寻树 · 广州 · 天河路到珠江新城 · 声音树到天德树",
+  "ctx": "topic_node.card_hook_long",
+  "flag": null,
+  "zh": "免费 · 商场 · 洗手间 · 可歇脚 · 16:00 亮灯，周一至四到 24:00，周五至日到次日 02:00；整点有飘雪和泡泡\n最佳机位 · 天黑后：户外广场靠江一侧，带珠江夜景\n顺路暖一暖：猎德一带餐厅"
+ },
+ {
+  "k": 350,
+  "topic": 9921201,
+  "topicName": "圣诞寻树 · 成都 · 东大街到建设路 · 三棵星光树",
+  "ctx": "member_template.title",
+  "flag": null,
+  "zh": "圣诞寻树 · cd-f · 01 环贸ICD"
+ },
+ {
+  "k": 351,
+  "topic": 9921201,
+  "topicName": "圣诞寻树 · 成都 · 东大街到建设路 · 三棵星光树",
+  "ctx": "member_template.description",
+  "flag": null,
+  "zh": "8米音乐圣诞树，会旋转\n免费 · 落雪：11月13、14、21日多场（已过） · 约 8 米"
+ },
+ {
+  "k": 352,
+  "topic": 9921201,
+  "topicName": "圣诞寻树 · 成都 · 东大街到建设路 · 三棵星光树",
+  "ctx": "member_template.usage_location",
+  "flag": null,
+  "zh": "锦江区东大街"
+ },
+ {
+  "k": 353,
+  "topic": 9921201,
+  "topicName": "圣诞寻树 · 成都 · 东大街到建设路 · 三棵星光树",
+  "ctx": "member_template.title",
+  "flag": null,
+  "zh": "圣诞寻树 · cd-f · 02 光环购物公园"
+ },
+ {
+  "k": 354,
+  "topic": 9921201,
+  "topicName": "圣诞寻树 · 成都 · 东大街到建设路 · 三棵星光树",
+  "ctx": "member_template.description",
+  "flag": null,
+  "zh": "16米树由10万颗星灯组成，旁有市集\n免费 · 每晚18:30亮灯 · 约 16 米\n照片：来斤小仓鼠吧 / Wikimedia Commons / CC BY-SA 4.0"
+ },
+ {
+  "k": 355,
+  "topic": 9921201,
+  "topicName": "圣诞寻树 · 成都 · 东大街到建设路 · 三棵星光树",
+  "ctx": "member_template.usage_location",
+  "flag": null,
+  "zh": "锦江区东大街东大路段333号"
+ },
+ {
+  "k": 356,
+  "topic": 9921201,
+  "topicName": "圣诞寻树 · 成都 · 东大街到建设路 · 三棵星光树",
+  "ctx": "member_template.advanced_config_json.photoCheck.title",
+  "flag": null,
+  "zh": "光环购物公园 · 16米万灯星愿树"
+ },
+ {
+  "k": 357,
+  "topic": 9921201,
+  "topicName": "圣诞寻树 · 成都 · 东大街到建设路 · 三棵星光树",
+  "ctx": "member_template.advanced_config_json.photoCheck.shotNote",
+  "flag": null,
+  "zh": "户外公园区正面，退远竖拍全树"
+ },
+ {
+  "k": 358,
+  "topic": 9921201,
+  "topicName": "圣诞寻树 · 成都 · 东大街到建设路 · 三棵星光树",
+  "ctx": "member_template.title",
+  "flag": null,
+  "zh": "圣诞寻树 · cd-f · 03 SM广场"
+ },
+ {
+  "k": 359,
+  "topic": 9921201,
+  "topicName": "圣诞寻树 · 成都 · 东大街到建设路 · 三棵星光树",
+  "ctx": "member_template.description",
+  "flag": null,
+  "zh": "18米星光圣诞树，星光蜜境主题\n免费 · 商场 · 洗手间 · 可歇脚 · 飘雪：12月19-20日16:00、17:00、19:00各30分钟；12月24-25日18:00、18:40、19:20各30分钟 · 约 18 米"
+ },
+ {
+  "k": 360,
+  "topic": 9921201,
+  "topicName": "圣诞寻树 · 成都 · 东大街到建设路 · 三棵星光树",
+  "ctx": "member_template.usage_location",
+  "flag": null,
+  "zh": "成华区二环路东二段29号"
+ },
+ {
+  "k": 361,
+  "topic": 9921201,
+  "topicName": "圣诞寻树 · 成都 · 东大街到建设路 · 三棵星光树",
+  "ctx": "member_template.advanced_config_json.photoCheck.title",
+  "flag": null,
+  "zh": "SM广场 · 18米星光树"
+ },
+ {
+  "k": 362,
+  "topic": 9921201,
+  "topicName": "圣诞寻树 · 成都 · 东大街到建设路 · 三棵星光树",
+  "ctx": "member_template.advanced_config_json.photoCheck.shotNote",
+  "flag": null,
+  "zh": "1号门外广场，退远竖拍整棵树"
+ },
+ {
+  "k": 363,
+  "topic": 9921201,
+  "topicName": "圣诞寻树 · 成都 · 东大街到建设路 · 三棵星光树",
+  "ctx": "member_template.title",
+  "flag": null,
+  "zh": "圣诞寻树 · cd-f · 选择"
+ },
+ {
+  "k": 364,
+  "topic": 9921201,
+  "topicName": "圣诞寻树 · 成都 · 东大街到建设路 · 三棵星光树",
+  "ctx": "topic.name",
+  "flag": null,
+  "zh": "圣诞寻树 · 成都 · 东大街到建设路 · 三棵星光树"
+ },
+ {
+  "k": 365,
+  "topic": 9921201,
+  "topicName": "圣诞寻树 · 成都 · 东大街到建设路 · 三棵星光树",
+  "ctx": "topic.subtitle",
+  "flag": null,
+  "zh": "成都 · 走路 5 公里 · 3 棵树 · 一个狄更斯的圣诞故事"
+ },
+ {
+  "k": 366,
+  "topic": 9921201,
+  "topicName": "圣诞寻树 · 成都 · 东大街到建设路 · 三棵星光树",
+  "ctx": "topic.description",
+  "flag": null,
+  "zh": "准备好了吗？在热闹的城市里，一起走进狄更斯的《圣诞颂歌》：吝啬的万斯、马利的鬼魂、三个圣诞幽灵。从一棵圣诞树走到另一棵，每到一处，故事往下讲一段。\n从成都环贸ICD出发（地铁2号线东大路站），走路约 5 公里、89 分钟，沿途 3 棵树，其中 2 处拍照得徽章。\n故事约 3 小时，比走路长，可以找个暖和的地方坐下来听；中途可以先退出，改天接着走。\n1 处可以歇脚、上洗手间、暖和一下。\n建议：17:00 出发，18:30 亮灯。\n故事的最后有一个选择：跟哪个幽灵走，决定你读到哪一个结局。\n本故事改编自查尔斯·狄更斯《圣诞颂歌》（1843）。 插画：Arthur Rackham，1915。地点照片来自 Wikimedia Commons，作者与许可写在每一站。"
+ },
+ {
+  "k": 367,
+  "topic": 9921201,
+  "topicName": "圣诞寻树 · 成都 · 东大街到建设路 · 三棵星光树",
+  "ctx": "topic.address_name",
+  "flag": null,
+  "zh": "成都 · 成都环贸ICD出发"
+ },
+ {
+  "k": 368,
+  "topic": 9921201,
+  "topicName": "圣诞寻树 · 成都 · 东大街到建设路 · 三棵星光树",
+  "ctx": "topic.finish_medal_name",
+  "flag": null,
+  "zh": "圣诞寻树 · 成都"
+ },
+ {
+  "k": 369,
+  "topic": 9921201,
+  "topicName": "圣诞寻树 · 成都 · 东大街到建设路 · 三棵星光树",
+  "ctx": "topic_node.name",
+  "flag": null,
+  "zh": "环贸ICD · 8米音乐旋转树"
+ },
+ {
+  "k": 370,
+  "topic": 9921201,
+  "topicName": "圣诞寻树 · 成都 · 东大街到建设路 · 三棵星光树",
+  "ctx": "topic_node.card_hook_long",
+  "flag": null,
+  "zh": "免费 · 落雪：11月13、14、21日多场（已过） · 约 8 米\n最佳机位 · 天黑后灯更亮：L2中庭或西广场，等树转起来拍\n顺路暖一暖：东大街一带餐厅"
+ },
+ {
+  "k": 371,
+  "topic": 9921201,
+  "topicName": "圣诞寻树 · 成都 · 东大街到建设路 · 三棵星光树",
+  "ctx": "topic_node.fragment_text",
+  "flag": null,
+  "zh": "下面这段故事约 45 分钟，适合在「东大街一带餐厅」坐下来听。"
+ },
+ {
+  "k": 372,
+  "topic": 9921201,
+  "topicName": "圣诞寻树 · 成都 · 东大街到建设路 · 三棵星光树",
+  "ctx": "topic_node.card_hook_long",
+  "flag": null,
+  "zh": "免费 · 每晚18:30亮灯 · 约 16 米\n最佳机位 · 18:30亮灯后：户外公园区正面，退远竖拍全树\n顺路暖一暖：星幕市集"
+ },
+ {
+  "k": 373,
+  "topic": 9921201,
+  "topicName": "圣诞寻树 · 成都 · 东大街到建设路 · 三棵星光树",
+  "ctx": "topic_node.fragment_text",
+  "flag": null,
+  "zh": "下面这段故事约 1.5 小时，适合在「星幕市集」坐下来听。"
+ },
+ {
+  "k": 374,
+  "topic": 9921201,
+  "topicName": "圣诞寻树 · 成都 · 东大街到建设路 · 三棵星光树",
+  "ctx": "topic_node.card_hook_long",
+  "flag": null,
+  "zh": "免费 · 商场 · 洗手间 · 可歇脚 · 飘雪：12月19-20日16:00、17:00、19:00各30分钟；12月24-25日18:00、18:40、19:20各30分钟 · 约 18 米\n最佳机位 · 飘雪日傍晚：1号门外广场，退远竖拍整棵树\n顺路暖一暖：建设路美食街"
+ },
+ {
+  "k": 375,
+  "topic": 9921301,
+  "topicName": "圣诞寻树 · 青岛 · 银鱼巷到琴屿路 · 树塔到考拉树",
+  "ctx": "member_template.title",
+  "flag": null,
+  "zh": "圣诞寻树 · qd-d · 01 银鱼巷"
+ },
+ {
+  "k": 376,
+  "topic": 9921301,
+  "topicName": "圣诞寻树 · 青岛 · 银鱼巷到琴屿路 · 树塔到考拉树",
+  "ctx": "member_template.description",
+  "flag": null,
+  "zh": "巷口一座银白色巨型树塔，整条小巷都是圣诞装饰\n免费\n照片：小红书 @爱分享的盖茨比 · https://www.xiaohongshu.com/explore/6b14d237000000002a007202"
+ },
+ {
+  "k": 377,
+  "topic": 9921301,
+  "topicName": "圣诞寻树 · 青岛 · 银鱼巷到琴屿路 · 树塔到考拉树",
+  "ctx": "member_template.usage_location",
+  "flag": null,
+  "zh": "市南区宁阳路 银鱼巷（南巷口）"
+ },
+ {
+  "k": 378,
+  "topic": 9921301,
+  "topicName": "圣诞寻树 · 青岛 · 银鱼巷到琴屿路 · 树塔到考拉树",
+  "ctx": "member_template.title",
+  "flag": null,
+  "zh": "圣诞寻树 · qd-d · 02 银鱼巷"
+ },
+ {
+  "k": 379,
+  "topic": 9921301,
+  "topicName": "圣诞寻树 · 青岛 · 银鱼巷到琴屿路 · 树塔到考拉树",
+  "ctx": "member_template.description",
+  "flag": null,
+  "zh": "每家小店门口的布置都不一样，慢慢逛\n免费 · 小店 · 可以坐坐"
+ },
+ {
+  "k": 380,
+  "topic": 9921301,
+  "topicName": "圣诞寻树 · 青岛 · 银鱼巷到琴屿路 · 树塔到考拉树",
+  "ctx": "member_template.usage_location",
+  "flag": null,
+  "zh": "市南区宁阳路3号 银鱼巷"
+ },
+ {
+  "k": 381,
+  "topic": 9921301,
+  "topicName": "圣诞寻树 · 青岛 · 银鱼巷到琴屿路 · 树塔到考拉树",
+  "ctx": "member_template.advanced_config_json.photoCheck.title",
+  "flag": null,
+  "zh": "银鱼巷 · 每家小店的树"
+ },
+ {
+  "k": 382,
+  "topic": 9921301,
+  "topicName": "圣诞寻树 · 青岛 · 银鱼巷到琴屿路 · 树塔到考拉树",
+  "ctx": "member_template.title",
+  "flag": null,
+  "zh": "圣诞寻树 · qd-d · 03 琴屿路"
+ },
+ {
+  "k": 383,
+  "topic": 9921301,
+  "topicName": "圣诞寻树 · 青岛 · 银鱼巷到琴屿路 · 树塔到考拉树",
+  "ctx": "member_template.description",
+  "flag": null,
+  "zh": "两棵紫球树夹着一道拐杖糖拱门\n免费"
+ },
+ {
+  "k": 384,
+  "topic": 9921301,
+  "topicName": "圣诞寻树 · 青岛 · 银鱼巷到琴屿路 · 树塔到考拉树",
+  "ctx": "member_template.usage_location",
+  "flag": null,
+  "zh": "市南区琴屿路"
+ },
+ {
+  "k": 385,
+  "topic": 9921301,
+  "topicName": "圣诞寻树 · 青岛 · 银鱼巷到琴屿路 · 树塔到考拉树",
+  "ctx": "member_template.advanced_config_json.photoCheck.title",
+  "flag": null,
+  "zh": "琴屿路 · 拐杖糖拱门紫球树"
+ },
+ {
+  "k": 386,
+  "topic": 9921301,
+  "topicName": "圣诞寻树 · 青岛 · 银鱼巷到琴屿路 · 树塔到考拉树",
+  "ctx": "member_template.advanced_config_json.photoCheck.shotNote",
+  "flag": null,
+  "zh": "站在两棵紫球树中间，把拱门收进来"
+ },
+ {
+  "k": 387,
+  "topic": 9921301,
+  "topicName": "圣诞寻树 · 青岛 · 银鱼巷到琴屿路 · 树塔到考拉树",
+  "ctx": "member_template.title",
+  "flag": null,
+  "zh": "圣诞寻树 · qd-d · 04 ECHO"
+ },
+ {
+  "k": 388,
+  "topic": 9921301,
+  "topicName": "圣诞寻树 · 青岛 · 银鱼巷到琴屿路 · 树塔到考拉树",
+  "ctx": "member_template.description",
+  "flag": null,
+  "zh": "考拉树隔壁的红色邮筒树，还会飘雪\n免费 · 小店 · 可以坐坐"
+ },
+ {
+  "k": 389,
+  "topic": 9921301,
+  "topicName": "圣诞寻树 · 青岛 · 银鱼巷到琴屿路 · 树塔到考拉树",
+  "ctx": "member_template.usage_location",
+  "flag": null,
+  "zh": "市南区琴屿路 ECHO"
+ },
+ {
+  "k": 390,
+  "topic": 9921301,
+  "topicName": "圣诞寻树 · 青岛 · 银鱼巷到琴屿路 · 树塔到考拉树",
+  "ctx": "member_template.advanced_config_json.photoCheck.title",
+  "flag": null,
+  "zh": "ECHO · 红色邮筒树"
+ },
+ {
+  "k": 391,
+  "topic": 9921301,
+  "topicName": "圣诞寻树 · 青岛 · 银鱼巷到琴屿路 · 树塔到考拉树",
+  "ctx": "member_template.title",
+  "flag": null,
+  "zh": "圣诞寻树 · qd-d · 05 Koala one Coffee"
+ },
+ {
+  "k": 392,
+  "topic": 9921301,
+  "topicName": "圣诞寻树 · 青岛 · 银鱼巷到琴屿路 · 树塔到考拉树",
+  "ctx": "member_template.description",
+  "flag": null,
+  "zh": "满墙白考拉堆成一棵大树，挂着酒红色大蝴蝶结\n免费 · 小店 · 可以坐坐\n照片：小红书 @爱分享的盖茨比 · https://www.xiaohongshu.com/explore/6b129ee9000000001003f521"
+ },
+ {
+  "k": 393,
+  "topic": 9921301,
+  "topicName": "圣诞寻树 · 青岛 · 银鱼巷到琴屿路 · 树塔到考拉树",
+  "ctx": "member_template.usage_location",
+  "flag": null,
+  "zh": "市南区琴屿路 Koala one Coffee"
+ },
+ {
+  "k": 394,
+  "topic": 9921301,
+  "topicName": "圣诞寻树 · 青岛 · 银鱼巷到琴屿路 · 树塔到考拉树",
+  "ctx": "member_template.advanced_config_json.photoCheck.title",
+  "flag": null,
+  "zh": "Koala one Coffee · 考拉圣诞树"
+ },
+ {
+  "k": 395,
+  "topic": 9921301,
+  "topicName": "圣诞寻树 · 青岛 · 银鱼巷到琴屿路 · 树塔到考拉树",
+  "ctx": "member_template.title",
+  "flag": null,
+  "zh": "圣诞寻树 · qd-d · 选择"
+ },
+ {
+  "k": 396,
+  "topic": 9921301,
+  "topicName": "圣诞寻树 · 青岛 · 银鱼巷到琴屿路 · 树塔到考拉树",
+  "ctx": "topic.name",
+  "flag": null,
+  "zh": "圣诞寻树 · 青岛 · 银鱼巷到琴屿路 · 树塔到考拉树"
+ },
+ {
+  "k": 397,
+  "topic": 9921301,
+  "topicName": "圣诞寻树 · 青岛 · 银鱼巷到琴屿路 · 树塔到考拉树",
+  "ctx": "topic.subtitle",
+  "flag": null,
+  "zh": "青岛 · 走路 2.7 公里 · 5 棵树 · 一个狄更斯的圣诞故事"
+ },
+ {
+  "k": 398,
+  "topic": 9921301,
+  "topicName": "圣诞寻树 · 青岛 · 银鱼巷到琴屿路 · 树塔到考拉树",
+  "ctx": "topic.description",
+  "flag": null,
+  "zh": "准备好了吗？在热闹的城市里，一起走进狄更斯的《圣诞颂歌》：吝啬的万斯、马利的鬼魂、三个圣诞幽灵。从一棵圣诞树走到另一棵，每到一处，故事往下讲一段。\n从银鱼巷南巷口出发（地铁1号线中山路站D口），走路约 2.7 公里、54 分钟，沿途 5 棵树，其中 4 处拍照得徽章。\n故事约 3 小时，比走路长，可以找个暖和的地方坐下来听；中途可以先退出，改天接着走。\n3 处可以歇脚、上洗手间、暖和一下。\n建议：15:30 出发，16:30 后琴屿路蓝调亮灯。\n海边风大，记得围巾帽子。\n故事的最后有一个选择：跟哪个幽灵走，决定你读到哪一个结局。\n本故事改编自查尔斯·狄更斯《圣诞颂歌》（1843）。 插画：Arthur Rackham，1915。地点照片来自小红书笔记，作者与来源写在每一站。"
+ },
+ {
+  "k": 399,
+  "topic": 9921301,
+  "topicName": "圣诞寻树 · 青岛 · 银鱼巷到琴屿路 · 树塔到考拉树",
+  "ctx": "topic.address_name",
+  "flag": null,
+  "zh": "青岛 · 银鱼巷南巷口出发"
+ },
+ {
+  "k": 400,
+  "topic": 9921301,
+  "topicName": "圣诞寻树 · 青岛 · 银鱼巷到琴屿路 · 树塔到考拉树",
+  "ctx": "topic.finish_medal_name",
+  "flag": null,
+  "zh": "圣诞寻树 · 青岛"
+ },
+ {
+  "k": 401,
+  "topic": 9921301,
+  "topicName": "圣诞寻树 · 青岛 · 银鱼巷到琴屿路 · 树塔到考拉树",
+  "ctx": "topic_node.name",
+  "flag": null,
+  "zh": "银鱼巷 · 巷口巨型树塔"
+ },
+ {
+  "k": 402,
+  "topic": 9921301,
+  "topicName": "圣诞寻树 · 青岛 · 银鱼巷到琴屿路 · 树塔到考拉树",
+  "ctx": "topic_node.card_hook_long",
+  "flag": null,
+  "zh": "免费"
+ },
+ {
+  "k": 403,
+  "topic": 9921301,
+  "topicName": "圣诞寻树 · 青岛 · 银鱼巷到琴屿路 · 树塔到考拉树",
+  "ctx": "topic_node.fragment_text",
+  "flag": null,
+  "zh": "下面这段故事约 45 分钟，找个暖和的地方坐下来听吧。"
+ },
+ {
+  "k": 404,
+  "topic": 9921301,
+  "topicName": "圣诞寻树 · 青岛 · 银鱼巷到琴屿路 · 树塔到考拉树",
+  "ctx": "topic_node.card_hook_long",
+  "flag": null,
+  "zh": "免费 · 小店 · 可以坐坐"
+ },
+ {
+  "k": 405,
+  "topic": 9921301,
+  "topicName": "圣诞寻树 · 青岛 · 银鱼巷到琴屿路 · 树塔到考拉树",
+  "ctx": "topic_node.card_hook_long",
+  "flag": null,
+  "zh": "免费\n最佳机位：站在两棵紫球树中间，把拱门收进来"
+ },
+ {
+  "k": 406,
+  "topic": 9921401,
+  "topicName": "圣诞寻树 · 天津 · 五大道到泰安道 · 小店树到格纹树",
+  "ctx": "member_template.title",
+  "flag": null,
+  "zh": "圣诞寻树 · tj-d · 01 和尔泰餐厅"
+ },
+ {
+  "k": 407,
+  "topic": 9921401,
+  "topicName": "圣诞寻树 · 天津 · 五大道到泰安道 · 小店树到格纹树",
+  "ctx": "member_template.description",
+  "flag": null,
+  "zh": "庭院里小象瀑布、会动的麋鹿，围着一棵发光树\n免费 · 小店 · 可以坐坐 · 天黑亮灯"
+ },
+ {
+  "k": 408,
+  "topic": 9921401,
+  "topicName": "圣诞寻树 · 天津 · 五大道到泰安道 · 小店树到格纹树",
+  "ctx": "member_template.usage_location",
+  "flag": null,
+  "zh": "和平区睦南道 和尔泰餐厅"
+ },
+ {
+  "k": 409,
+  "topic": 9921401,
+  "topicName": "圣诞寻树 · 天津 · 五大道到泰安道 · 小店树到格纹树",
+  "ctx": "member_template.title",
+  "flag": null,
+  "zh": "圣诞寻树 · tj-d · 02 棠礼的花园"
+ },
+ {
+  "k": 410,
+  "topic": 9921401,
+  "topicName": "圣诞寻树 · 天津 · 五大道到泰安道 · 小店树到格纹树",
+  "ctx": "member_template.description",
+  "flag": null,
+  "zh": "门头一棵蝴蝶结复古大树，暖灯绕了一圈又一圈\n免费 · 小店 · 可以坐坐"
+ },
+ {
+  "k": 411,
+  "topic": 9921401,
+  "topicName": "圣诞寻树 · 天津 · 五大道到泰安道 · 小店树到格纹树",
+  "ctx": "member_template.usage_location",
+  "flag": null,
+  "zh": "和平区睦南道 棠礼的花园"
+ },
+ {
+  "k": 412,
+  "topic": 9921401,
+  "topicName": "圣诞寻树 · 天津 · 五大道到泰安道 · 小店树到格纹树",
+  "ctx": "member_template.title",
+  "flag": null,
+  "zh": "圣诞寻树 · tj-d · 03 睦南道104"
+ },
+ {
+  "k": 413,
+  "topic": 9921401,
+  "topicName": "圣诞寻树 · 天津 · 五大道到泰安道 · 小店树到格纹树",
+  "ctx": "member_template.description",
+  "flag": null,
+  "zh": "几家咖啡馆门口挨着：毛线帽树、红球树、蓝白树\n免费 · 小店 · 可以坐坐"
+ },
+ {
+  "k": 414,
+  "topic": 9921401,
+  "topicName": "圣诞寻树 · 天津 · 五大道到泰安道 · 小店树到格纹树",
+  "ctx": "member_template.usage_location",
+  "flag": null,
+  "zh": "和平区睦南道104号"
+ },
+ {
+  "k": 415,
+  "topic": 9921401,
+  "topicName": "圣诞寻树 · 天津 · 五大道到泰安道 · 小店树到格纹树",
+  "ctx": "member_template.advanced_config_json.photoCheck.title",
+  "flag": null,
+  "zh": "睦南道104 · 咖啡馆门口的树"
+ },
+ {
+  "k": 416,
+  "topic": 9921401,
+  "topicName": "圣诞寻树 · 天津 · 五大道到泰安道 · 小店树到格纹树",
+  "ctx": "member_template.title",
+  "flag": null,
+  "zh": "圣诞寻树 · tj-d · 04 重庆道"
+ },
+ {
+  "k": 417,
+  "topic": 9921401,
+  "topicName": "圣诞寻树 · 天津 · 五大道到泰安道 · 小店树到格纹树",
+  "ctx": "member_template.description",
+  "flag": null,
+  "zh": "一路小店门口都摆着小树，边走边看\n免费"
+ },
+ {
+  "k": 418,
+  "topic": 9921401,
+  "topicName": "圣诞寻树 · 天津 · 五大道到泰安道 · 小店树到格纹树",
+  "ctx": "member_template.usage_location",
+  "flag": null,
+  "zh": "和平区重庆道（民园往泰安道方向）"
+ },
+ {
+  "k": 419,
+  "topic": 9921401,
+  "topicName": "圣诞寻树 · 天津 · 五大道到泰安道 · 小店树到格纹树",
+  "ctx": "member_template.advanced_config_json.photoCheck.title",
+  "flag": null,
+  "zh": "重庆道 · 小店门口的小树"
+ },
+ {
+  "k": 420,
+  "topic": 9921401,
+  "topicName": "圣诞寻树 · 天津 · 五大道到泰安道 · 小店树到格纹树",
+  "ctx": "member_template.title",
+  "flag": null,
+  "zh": "圣诞寻树 · tj-d · 05 布拉格餐厅"
+ },
+ {
+  "k": 421,
+  "topic": 9921401,
+  "topicName": "圣诞寻树 · 天津 · 五大道到泰安道 · 小店树到格纹树",
+  "ctx": "member_template.description",
+  "flag": null,
+  "zh": "欧式外摆前一棵暖光树，鼹鼠在旁边等你\n免费 · 小店 · 可以坐坐"
+ },
+ {
+  "k": 422,
+  "topic": 9921401,
+  "topicName": "圣诞寻树 · 天津 · 五大道到泰安道 · 小店树到格纹树",
+  "ctx": "member_template.usage_location",
+  "flag": null,
+  "zh": "和平区重庆道83号 民园广场西楼"
+ },
+ {
+  "k": 423,
+  "topic": 9921401,
+  "topicName": "圣诞寻树 · 天津 · 五大道到泰安道 · 小店树到格纹树",
+  "ctx": "member_template.advanced_config_json.photoCheck.title",
+  "flag": null,
+  "zh": "布拉格餐厅 · 民园暖光树"
+ },
+ {
+  "k": 424,
+  "topic": 9921401,
+  "topicName": "圣诞寻树 · 天津 · 五大道到泰安道 · 小店树到格纹树",
+  "ctx": "member_template.title",
+  "flag": null,
+  "zh": "圣诞寻树 · tj-d · 06 安里甘艺术中心"
+ },
+ {
+  "k": 425,
+  "topic": 9921401,
+  "topicName": "圣诞寻树 · 天津 · 五大道到泰安道 · 小店树到格纹树",
+  "ctx": "member_template.description",
+  "flag": null,
+  "zh": "红砖老楼和大窗户前立着大树，周末人多\n免费 · 商场 · 洗手间 · 可歇脚\n照片：小红书 @是鹿鹿啊. · https://www.xiaohongshu.com/explore/6b177e620000000013006811"
+ },
+ {
+  "k": 426,
+  "topic": 9921401,
+  "topicName": "圣诞寻树 · 天津 · 五大道到泰安道 · 小店树到格纹树",
+  "ctx": "member_template.usage_location",
+  "flag": null,
+  "zh": "和平区泰安道 安里甘艺术中心"
+ },
+ {
+  "k": 427,
+  "topic": 9921401,
+  "topicName": "圣诞寻树 · 天津 · 五大道到泰安道 · 小店树到格纹树",
+  "ctx": "member_template.medal_name",
+  "flag": null,
+  "zh": "灯塔里的圣诞树"
+ },
+ {
+  "k": 428,
+  "topic": 9921401,
+  "topicName": "圣诞寻树 · 天津 · 五大道到泰安道 · 小店树到格纹树",
+  "ctx": "member_template.advanced_config_json.photoCheck.title",
+  "flag": null,
+  "zh": "安里甘艺术中心 · 红砖老楼前的树"
+ },
+ {
+  "k": 429,
+  "topic": 9921401,
+  "topicName": "圣诞寻树 · 天津 · 五大道到泰安道 · 小店树到格纹树",
+  "ctx": "member_template.advanced_config_json.photoCheck.cardTitle",
+  "flag": null,
+  "zh": "圣诞寻树 · 灯塔里的圣诞树"
+ },
+ {
+  "k": 430,
+  "topic": 9921401,
+  "topicName": "圣诞寻树 · 天津 · 五大道到泰安道 · 小店树到格纹树",
+  "ctx": "member_template.title",
+  "flag": null,
+  "zh": "圣诞寻树 · tj-d · 07 泰安道最美街角"
+ },
+ {
+  "k": 431,
+  "topic": 9921401,
+  "topicName": "圣诞寻树 · 天津 · 五大道到泰安道 · 小店树到格纹树",
+  "ctx": "member_template.description",
+  "flag": null,
+  "zh": "红砖洋楼配格纹树，亮灯后定时飘雪\n免费 · 小店 · 可以坐坐 · 16:30 左右亮灯\n照片：小红书 @就爱吃汉堡🍔 · https://www.xiaohongshu.com/explore/6b16aa1b0000000028020f3d"
+ },
+ {
+  "k": 432,
+  "topic": 9921401,
+  "topicName": "圣诞寻树 · 天津 · 五大道到泰安道 · 小店树到格纹树",
+  "ctx": "member_template.usage_location",
+  "flag": null,
+  "zh": "和平区泰安道 12Stay 街角"
+ },
+ {
+  "k": 433,
+  "topic": 9921401,
+  "topicName": "圣诞寻树 · 天津 · 五大道到泰安道 · 小店树到格纹树",
+  "ctx": "member_template.advanced_config_json.photoCheck.title",
+  "flag": null,
+  "zh": "泰安道最美街角 · 12Stay 格纹树"
+ },
+ {
+  "k": 434,
+  "topic": 9921401,
+  "topicName": "圣诞寻树 · 天津 · 五大道到泰安道 · 小店树到格纹树",
+  "ctx": "member_template.title",
+  "flag": null,
+  "zh": "圣诞寻树 · tj-d · 选择"
+ },
+ {
+  "k": 435,
+  "topic": 9921401,
+  "topicName": "圣诞寻树 · 天津 · 五大道到泰安道 · 小店树到格纹树",
+  "ctx": "topic.name",
+  "flag": null,
+  "zh": "圣诞寻树 · 天津 · 五大道到泰安道 · 小店树到格纹树"
+ },
+ {
+  "k": 436,
+  "topic": 9921401,
+  "topicName": "圣诞寻树 · 天津 · 五大道到泰安道 · 小店树到格纹树",
+  "ctx": "topic.subtitle",
+  "flag": null,
+  "zh": "天津 · 走路 1.8 公里 · 7 棵树 · 一个狄更斯的圣诞故事"
+ },
+ {
+  "k": 437,
+  "topic": 9921401,
+  "topicName": "圣诞寻树 · 天津 · 五大道到泰安道 · 小店树到格纹树",
+  "ctx": "topic.description",
+  "flag": null,
+  "zh": "准备好了吗？在热闹的城市里，一起走进狄更斯的《圣诞颂歌》：吝啬的万斯、马利的鬼魂、三个圣诞幽灵。从一棵圣诞树走到另一棵，每到一处，故事往下讲一段。\n从睦南道和尔泰餐厅出发（地铁8号线马场道站），走路约 1.8 公里、36 分钟，沿途 7 棵树，其中 5 处拍照得徽章。\n故事约 3 小时，比走路长，可以找个暖和的地方坐下来听；中途可以先退出，改天接着走。\n6 处可以歇脚、上洗手间、暖和一下。\n建议：14:00 出发慢慢逛，16:30 泰安道街角亮灯。\n故事的最后有一个选择：跟哪个幽灵走，决定你读到哪一个结局。\n本故事改编自查尔斯·狄更斯《圣诞颂歌》（1843）。 插画：Arthur Rackham，1915。地点照片来自小红书笔记，作者与来源写在每一站。"
+ },
+ {
+  "k": 438,
+  "topic": 9921401,
+  "topicName": "圣诞寻树 · 天津 · 五大道到泰安道 · 小店树到格纹树",
+  "ctx": "topic.address_name",
+  "flag": null,
+  "zh": "天津 · 睦南道和尔泰餐厅出发"
+ },
+ {
+  "k": 439,
+  "topic": 9921401,
+  "topicName": "圣诞寻树 · 天津 · 五大道到泰安道 · 小店树到格纹树",
+  "ctx": "topic.finish_medal_name",
+  "flag": null,
+  "zh": "圣诞寻树 · 天津"
+ },
+ {
+  "k": 440,
+  "topic": 9921401,
+  "topicName": "圣诞寻树 · 天津 · 五大道到泰安道 · 小店树到格纹树",
+  "ctx": "topic_node.name",
+  "flag": null,
+  "zh": "和尔泰餐厅 · 庭院发光树"
+ },
+ {
+  "k": 441,
+  "topic": 9921401,
+  "topicName": "圣诞寻树 · 天津 · 五大道到泰安道 · 小店树到格纹树",
+  "ctx": "topic_node.card_hook_long",
+  "flag": null,
+  "zh": "免费 · 小店 · 可以坐坐 · 天黑亮灯\n顺路暖一暖：和尔泰餐厅，可中途吃饭歇脚"
+ },
+ {
+  "k": 442,
+  "topic": 9921401,
+  "topicName": "圣诞寻树 · 天津 · 五大道到泰安道 · 小店树到格纹树",
+  "ctx": "topic_node.name",
+  "flag": null,
+  "zh": "棠礼的花园 · 蝴蝶结复古大树"
+ },
+ {
+  "k": 443,
+  "topic": 9921401,
+  "topicName": "圣诞寻树 · 天津 · 五大道到泰安道 · 小店树到格纹树",
+  "ctx": "topic_node.fragment_text",
+  "flag": null,
+  "zh": "下面这段故事约 43 分钟，找个暖和的地方坐下来听吧。"
+ },
+ {
+  "k": 444,
+  "topic": 9921401,
+  "topicName": "圣诞寻树 · 天津 · 五大道到泰安道 · 小店树到格纹树",
+  "ctx": "topic_node.card_hook_long",
+  "flag": null,
+  "zh": "免费 · 小店 · 可以坐坐\n顺路暖一暖：布拉格餐厅，正餐简餐都有"
+ },
+ {
+  "k": 445,
+  "topic": 9921401,
+  "topicName": "圣诞寻树 · 天津 · 五大道到泰安道 · 小店树到格纹树",
+  "ctx": "topic_node.fragment_text",
+  "flag": null,
+  "zh": "下面这段故事约 49 分钟，适合在「布拉格餐厅，正餐简餐都有」坐下来听。"
+ },
+ {
+  "k": 446,
+  "topic": 9921401,
+  "topicName": "圣诞寻树 · 天津 · 五大道到泰安道 · 小店树到格纹树",
+  "ctx": "topic_node.hook_text",
+  "flag": null,
+  "zh": "拍下这里，得徽章「灯塔里的圣诞树」"
+ },
+ {
+  "k": 447,
+  "topic": 9921401,
+  "topicName": "圣诞寻树 · 天津 · 五大道到泰安道 · 小店树到格纹树",
+  "ctx": "topic_node.fragment_text",
+  "flag": null,
+  "zh": "下面这段故事约 42 分钟，找个暖和的地方坐下来听吧。"
+ },
+ {
+  "k": 448,
+  "topic": 9921401,
+  "topicName": "圣诞寻树 · 天津 · 五大道到泰安道 · 小店树到格纹树",
+  "ctx": "topic_node.card_hook_long",
+  "flag": null,
+  "zh": "免费 · 小店 · 可以坐坐 · 16:30 左右亮灯"
+ },
+ {
+  "k": 449,
+  "topic": 9921501,
+  "topicName": "圣诞寻树 · 西安 · 海德小镇到老城根 · 巨树到落雪广场",
+  "ctx": "member_template.title",
+  "flag": null,
+  "zh": "圣诞寻树 · xa-d · 01 海德小镇"
+ },
+ {
+  "k": 450,
+  "topic": 9921501,
+  "topicName": "圣诞寻树 · 西安 · 海德小镇到老城根 · 巨树到落雪广场",
+  "ctx": "member_template.description",
+  "flag": null,
+  "zh": "十几米巨树，亮灯后像撒了一把银河\n免费 · 天黑亮灯；圣诞期间18:00—20:00人工飘雪\n照片：小红书 @牵马走江湖 · https://www.xiaohongshu.com/explore/6b138103000000000d005df4"
+ },
+ {
+  "k": 451,
+  "topic": 9921501,
+  "topicName": "圣诞寻树 · 西安 · 海德小镇到老城根 · 巨树到落雪广场",
+  "ctx": "member_template.usage_location",
+  "flag": null,
+  "zh": "莲湖区大兴东路81号（近方欣海鲜市场）"
+ },
+ {
+  "k": 452,
+  "topic": 9921501,
+  "topicName": "圣诞寻树 · 西安 · 海德小镇到老城根 · 巨树到落雪广场",
+  "ctx": "member_template.title",
+  "flag": null,
+  "zh": "圣诞寻树 · xa-d · 02 鸳鸯Bistro"
+ },
+ {
+  "k": 453,
+  "topic": 9921501,
+  "topicName": "圣诞寻树 · 西安 · 海德小镇到老城根 · 巨树到落雪广场",
+  "ctx": "member_template.description",
+  "flag": null,
+  "zh": "门口一棵挂满小灯的树，配白雪布景\n免费 · 小店 · 可以坐坐 · 下午五点多亮灯\n照片：小红书 @Kami · https://www.xiaohongshu.com/explore/6b153a66000000000901a020"
+ },
+ {
+  "k": 454,
+  "topic": 9921501,
+  "topicName": "圣诞寻树 · 西安 · 海德小镇到老城根 · 巨树到落雪广场",
+  "ctx": "member_template.usage_location",
+  "flag": null,
+  "zh": "莲湖区星火路22号 老城根G PARK"
+ },
+ {
+  "k": 455,
+  "topic": 9921501,
+  "topicName": "圣诞寻树 · 西安 · 海德小镇到老城根 · 巨树到落雪广场",
+  "ctx": "member_template.advanced_config_json.photoCheck.title",
+  "flag": null,
+  "zh": "鸳鸯Bistro · 门口挂灯小树"
+ },
+ {
+  "k": 456,
+  "topic": 9921501,
+  "topicName": "圣诞寻树 · 西安 · 海德小镇到老城根 · 巨树到落雪广场",
+  "ctx": "member_template.title",
+  "flag": null,
+  "zh": "圣诞寻树 · xa-d · 03 老城根"
+ },
+ {
+  "k": 457,
+  "topic": 9921501,
+  "topicName": "圣诞寻树 · 西安 · 海德小镇到老城根 · 巨树到落雪广场",
+  "ctx": "member_template.description",
+  "flag": null,
+  "zh": "一路小店门口都是圣诞树和雪国小木屋\n免费\n照片：小红书 @是亭诺呀 · https://www.xiaohongshu.com/explore/6b153414000000000e0025e3"
+ },
+ {
+  "k": 458,
+  "topic": 9921501,
+  "topicName": "圣诞寻树 · 西安 · 海德小镇到老城根 · 巨树到落雪广场",
+  "ctx": "member_template.advanced_config_json.photoCheck.title",
+  "flag": null,
+  "zh": "老城根 · 小店门口的树"
+ },
+ {
+  "k": 459,
+  "topic": 9921501,
+  "topicName": "圣诞寻树 · 西安 · 海德小镇到老城根 · 巨树到落雪广场",
+  "ctx": "member_template.title",
+  "flag": null,
+  "zh": "圣诞寻树 · xa-d · 04 下沉广场"
+ },
+ {
+  "k": 460,
+  "topic": 9921501,
+  "topicName": "圣诞寻树 · 西安 · 海德小镇到老城根 · 巨树到落雪广场",
+  "ctx": "member_template.description",
+  "flag": null,
+  "zh": "超大一棵白色蛋糕树，台阶下晚上有乐队\n免费 · 商场 · 洗手间 · 可歇脚\n照片：小红书 @面白白 · https://www.xiaohongshu.com/explore/6b1530970000000013004b4c"
+ },
+ {
+  "k": 461,
+  "topic": 9921501,
+  "topicName": "圣诞寻树 · 西安 · 海德小镇到老城根 · 巨树到落雪广场",
+  "ctx": "member_template.usage_location",
+  "flag": null,
+  "zh": "莲湖区星火路22号 老城根G PARK 下沉广场"
+ },
+ {
+  "k": 462,
+  "topic": 9921501,
+  "topicName": "圣诞寻树 · 西安 · 海德小镇到老城根 · 巨树到落雪广场",
+  "ctx": "member_template.advanced_config_json.photoCheck.title",
+  "flag": null,
+  "zh": "下沉广场 · 白色蛋糕树"
+ },
+ {
+  "k": 463,
+  "topic": 9921501,
+  "topicName": "圣诞寻树 · 西安 · 海德小镇到老城根 · 巨树到落雪广场",
+  "ctx": "member_template.title",
+  "flag": null,
+  "zh": "圣诞寻树 · xa-d · 05 晶梦童话广场"
+ },
+ {
+  "k": 464,
+  "topic": 9921501,
+  "topicName": "圣诞寻树 · 西安 · 海德小镇到老城根 · 巨树到落雪广场",
+  "ctx": "member_template.description",
+  "flag": null,
+  "zh": "覆雪的树、红电车、冰雪城堡，逢半点下雪\n免费 · 商场 · 洗手间 · 可歇脚 · 17:30 之后逢半点大概率飘雪，人多时可能暂停\n照片：小红书 @长安游记 · https://www.xiaohongshu.com/explore/6b14409d000000000d007d4e"
+ },
+ {
+  "k": 465,
+  "topic": 9921501,
+  "topicName": "圣诞寻树 · 西安 · 海德小镇到老城根 · 巨树到落雪广场",
+  "ctx": "member_template.advanced_config_json.photoCheck.title",
+  "flag": null,
+  "zh": "晶梦童话广场 · 覆雪圣诞树"
+ },
+ {
+  "k": 466,
+  "topic": 9921501,
+  "topicName": "圣诞寻树 · 西安 · 海德小镇到老城根 · 巨树到落雪广场",
+  "ctx": "member_template.title",
+  "flag": null,
+  "zh": "圣诞寻树 · xa-d · 选择"
+ },
+ {
+  "k": 467,
+  "topic": 9921501,
+  "topicName": "圣诞寻树 · 西安 · 海德小镇到老城根 · 巨树到落雪广场",
+  "ctx": "topic.name",
+  "flag": null,
+  "zh": "圣诞寻树 · 西安 · 海德小镇到老城根 · 巨树到落雪广场"
+ },
+ {
+  "k": 468,
+  "topic": 9921501,
+  "topicName": "圣诞寻树 · 西安 · 海德小镇到老城根 · 巨树到落雪广场",
+  "ctx": "topic.subtitle",
+  "flag": null,
+  "zh": "西安 · 走路 1.8 公里 · 5 棵树 · 一个狄更斯的圣诞故事"
+ },
+ {
+  "k": 469,
+  "topic": 9921501,
+  "topicName": "圣诞寻树 · 西安 · 海德小镇到老城根 · 巨树到落雪广场",
+  "ctx": "topic.description",
+  "flag": null,
+  "zh": "准备好了吗？在热闹的城市里，一起走进狄更斯的《圣诞颂歌》：吝啬的万斯、马利的鬼魂、三个圣诞幽灵。从一棵圣诞树走到另一棵，每到一处，故事往下讲一段。\n从海德小镇出发（地铁8号线光化门站A口），走路约 1.8 公里、35 分钟，沿途 5 棵树，其中 4 处拍照得徽章。\n故事约 3 小时，比走路长，可以找个暖和的地方坐下来听；中途可以先退出，改天接着走。\n3 处可以歇脚、上洗手间、暖和一下。\n建议：16:30 出发，17:30 后老城根逢半点飘雪。\n故事的最后有一个选择：跟哪个幽灵走，决定你读到哪一个结局。\n本故事改编自查尔斯·狄更斯《圣诞颂歌》（1843）。 插画：Arthur Rackham，1915。地点照片来自小红书笔记，作者与来源写在每一站。"
+ },
+ {
+  "k": 470,
+  "topic": 9921501,
+  "topicName": "圣诞寻树 · 西安 · 海德小镇到老城根 · 巨树到落雪广场",
+  "ctx": "topic.address_name",
+  "flag": null,
+  "zh": "西安 · 海德小镇出发"
+ },
+ {
+  "k": 471,
+  "topic": 9921501,
+  "topicName": "圣诞寻树 · 西安 · 海德小镇到老城根 · 巨树到落雪广场",
+  "ctx": "topic.finish_medal_name",
+  "flag": null,
+  "zh": "圣诞寻树 · 西安"
+ },
+ {
+  "k": 472,
+  "topic": 9921501,
+  "topicName": "圣诞寻树 · 西安 · 海德小镇到老城根 · 巨树到落雪广场",
+  "ctx": "topic_node.name",
+  "flag": null,
+  "zh": "海德小镇 · 十几米巨型树"
+ },
+ {
+  "k": 473,
+  "topic": 9921501,
+  "topicName": "圣诞寻树 · 西安 · 海德小镇到老城根 · 巨树到落雪广场",
+  "ctx": "topic_node.card_hook_long",
+  "flag": null,
+  "zh": "免费 · 天黑亮灯；圣诞期间18:00—20:00人工飘雪\n最佳机位 · 亮灯后，18:00—20:00 飘雪：站在树下仰拍"
+ },
+ {
+  "k": 474,
+  "topic": 9921501,
+  "topicName": "圣诞寻树 · 西安 · 海德小镇到老城根 · 巨树到落雪广场",
+  "ctx": "topic_node.card_hook_long",
+  "flag": null,
+  "zh": "免费 · 小店 · 可以坐坐 · 下午五点多亮灯\n顺路暖一暖：鸳鸯Bistro 圣诞限定套餐"
+ },
+ {
+  "k": 475,
+  "topic": 9921501,
+  "topicName": "圣诞寻树 · 西安 · 海德小镇到老城根 · 巨树到落雪广场",
+  "ctx": "topic_node.card_hook_long",
+  "flag": null,
+  "zh": "免费 · 商场 · 洗手间 · 可歇脚 · 17:30 之后逢半点大概率飘雪，人多时可能暂停"
+ }
+]

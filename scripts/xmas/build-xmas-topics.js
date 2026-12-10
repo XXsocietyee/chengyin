@@ -58,6 +58,10 @@ const OSS_PREFIX = 'upload/xfer-20261207/xmas/';
 const SEED_TAG = 'seed_xmas_tree_hunt_20261207';
 const MEMBER_ID = 100000;          // platform account (official topics, see migration_seed_official_solo_story_topics_20260823)
 const PRICE = '9.90';              // owner decision 2026-12-06: ¥9.9 per route
+// owner 2026-12-10: on sale 12.15–1.5. Same shape as the live official paid themes: lifecycle 3 (售票中), fee 0 (platform route),
+// selling_started_at / sale_end_at, no start_date (pass valid from purchase, standard refund rule); end_date = last day to play.
+const SALE_FROM = '2026-12-15 00:00:00';
+const SALE_TO = '2027-01-05 23:59:59';
 /* fresh id range (31 slots reserved, the visible routes use the first ones): topic T = 9920001 + 100·k (k = 0..30), chapters T+10.., nodes T+20.., templates T+40..
    (the 20 official topics use 9913001–9915151 the same way; nothing in the repo uses 9920001–9923099). */
 const ID_BASE = 9920001;
@@ -365,7 +369,7 @@ function buildSql(data, routes) {
   L.push('--');
   L.push('-- 做什么：');
   L.push('--   · cms_topic ' + ids.length + ' 行（id ' + ID_BASE + '–' + (ID_BASE + ID_STEP * (ids.length - 1)) + '，步长 100），member_id=100000 平台自营、topic_type=1、product_type=1、');
-  L.push('--     self_play=1、self_play_price=' + PRICE + '、status=0 / user_status=0（未上架）、city_code=城市 adcode、');
+  L.push('--     self_play=1、self_play_price=' + PRICE + '、status=0 / user_status=0（未上架）、lifecycle=3 售票中、平台费率 0、开售 ' + SALE_FROM + ' 至 ' + SALE_TO + '（end_date 同售止）、city_code=城市 adcode、');
   L.push('--     look_json=STARDUST + palette XMAS（⚠️ 依赖 looks 线把 XMAS 加进 ThemeLook.java PALETTES 与 theme-look.js；之前客户端按默认配色显示）、');
   L.push('--     journey_story_json 两个结局（tag.xmas_future → 结局一；兜底 → 结局二）、theme_runtime_config_json 结局卡（card/endings）；');
   L.push('--   · product_role 每主题一行 CONTENT/PLATFORM；');
@@ -389,14 +393,18 @@ function buildSql(data, routes) {
   L.push('--    WHERE id BETWEEN ' + ID_BASE + ' AND ' + ID_LAST + ' AND create_by=\'' + SEED_TAG + '\' AND del_flag=0;');
   L.push('-- ============================================================================');
   L.push('');
-  L.push('START TRANSACTION;');
+  // 事务由 ci/run_migration.py --transaction 包(runner: requires=transaction);文件里不写 START TRANSACTION / COMMIT,
+  // 白名单只收 INSERT / UPDATE / 临时表,任一守卫行主键冲突即整段回滚。
   L.push('');
   L.push('-- ---------- 0) 号段守卫：' + ID_BASE + '–' + ID_LAST + ' 里只要有一行不是本种子写的，主键冲突中止 ----------');
-  L.push('DROP TEMPORARY TABLE IF EXISTS seed_xmas_guard;');
+  L.push('DROP TEMPORARY TABLE IF EXISTS seed_xmas_guard, seed_xmas_one;');
   L.push('CREATE TEMPORARY TABLE seed_xmas_guard (id INT NOT NULL PRIMARY KEY) ENGINE=InnoDB;');
   L.push('INSERT INTO seed_xmas_guard (id) VALUES (1);');
+  // 单行行源(代替 DUAL:run_migration --transaction 的 InnoDB 引用检查把 DUAL 当表);守卫表不能同句自读自写,另建一张
+  L.push('CREATE TEMPORARY TABLE seed_xmas_one (id INT NOT NULL PRIMARY KEY) ENGINE=InnoDB;');
+  L.push('INSERT INTO seed_xmas_one (id) VALUES (1);');
   for (const [table] of [['cms_topic'], ['cms_topic_chapter'], ['cms_topic_node'], ['cms_member_template']]) {
-    L.push('INSERT INTO seed_xmas_guard (id) SELECT 1 FROM DUAL WHERE EXISTS (SELECT 1 FROM ' + table + ' WHERE id BETWEEN ' + ID_BASE + ' AND ' + ID_LAST + ' AND NOT (create_by <=> \'' + SEED_TAG + '\'));');
+    L.push('INSERT INTO seed_xmas_guard (id) SELECT 1 FROM seed_xmas_one WHERE EXISTS (SELECT 1 FROM ' + table + ' WHERE id BETWEEN ' + ID_BASE + ' AND ' + ID_LAST + ' AND NOT (create_by <=> \'' + SEED_TAG + '\'));');
   }
   L.push('');
   const now = 'NOW()';
@@ -425,15 +433,17 @@ function buildSql(data, routes) {
     L.push('INSERT INTO cms_topic (id, member_id, topic_type, product_type, city_code, name, subtitle, description, address_name,');
     L.push('       total_time, total_mileage, location_count, template_count, img_url, category_ids, is_template, status, user_status,');
     L.push('       merchant_status, self_play, self_play_price, self_play_quota, finish_medal_name, finish_medal_img, lifecycle, del_flag,');
+    L.push('       fee_platform_rate, selling_started_at, sale_end_at, end_date,');
     L.push('       look_json, journey_story_json, theme_runtime_config_json, published_theme_runtime_config_json, create_by, create_time)');
     L.push('SELECT ' + [T, MEMBER_ID, 1, 1, sqlStr(ADCODE[city.id]), sqlStr(topicName()), sqlStr(subtitle),
       sqlStr(topicDescription(st, city, route, b)), sqlStr(clip(addressName(city, route, fr), 200)),
       Math.max(route.mins, b.storyMin) * 60, Number(route.km).toFixed(2), b.nodes.length, b.nodes.length, sqlStr(coverUrl), "'0'", 0, 0, 0,
-      0, 1, PRICE, 'NULL', sqlStr('圣诞寻树 · ' + city.name), sqlStr(plateUrl(PLATES.cover)), 0, 0,
+      0, 1, PRICE, 'NULL', sqlStr('圣诞寻树 · ' + city.name), sqlStr(plateUrl(PLATES.cover)), 3, 0,
+      "'0.0000'", sqlStr(SALE_FROM), sqlStr(SALE_TO), sqlStr(SALE_TO),
       sqlJson(LOOK), sqlJson(journey), sqlJson(runtime), sqlJson(runtime), sqlStr(SEED_TAG), now].join(', '));
-    L.push('  FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM cms_topic WHERE id=' + T + ');');
+    L.push('  FROM seed_xmas_one WHERE NOT EXISTS (SELECT 1 FROM cms_topic WHERE id=' + T + ');');
     L.push('INSERT INTO product_role (topic_id, slot, entity_type, entity_id, status)');
-    L.push("SELECT " + T + ", 'CONTENT', 'PLATFORM', NULL, 1 FROM DUAL");
+    L.push("SELECT " + T + ", 'CONTENT', 'PLATFORM', NULL, 1 FROM seed_xmas_one");
     L.push(" WHERE NOT EXISTS (SELECT 1 FROM product_role WHERE topic_id=" + T + " AND slot='CONTENT' AND status=1);");
     for (const ch of b.chapters.concat(b.endings)) {
       const nodeCount = b.nodes.filter((n) => n.ci === ch.sort - 1).length;
@@ -442,7 +452,7 @@ function buildSql(data, routes) {
       L.push('       recruit_enabled, max_merchant, terms_mode, atmosphere_preset, blocks, create_by, create_time)');
       L.push('SELECT ' + [ch.id, T, sqlStr(ch.name), sqlStr(ch.description), sqlStr(ch.img), ch.sort, ch.secs || 0, nodeCount, nodeCount, 1, 0, 0, "'TRAFFIC'", "'NIGHT'",
         sqlJson(blocks), sqlStr(SEED_TAG), now].join(', '));
-      L.push('  FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM cms_topic_chapter WHERE id=' + ch.id + ');');
+      L.push('  FROM seed_xmas_one WHERE NOT EXISTS (SELECT 1 FROM cms_topic_chapter WHERE id=' + ch.id + ');');
     }
     for (const n of b.nodes) {
       const cfg = templateConfig(st, n);
@@ -458,13 +468,13 @@ function buildSql(data, routes) {
         "'入门'", 0, sqlStr(n.choice ? '在故事里做一个选择，它决定你读到哪一个结局。' : n.badge ? '找到这棵树，站到最好的位置拍一张；拍好就得徽章。拍不了也可以跳过。' : '顺路经过，到了就收进图鉴，不用拍照。'),
         0, sqlStr(n.choice ? '' : n.leave), sqlStr(n.choice ? st.choice.body : n.arrive), sqlStr(n.badge || null),
         sqlStr(n.badge ? st.photoReq : null), cfg ? sqlJson(cfg) : 'NULL', 0, 1, 1, 1, 1, 0, sqlStr(SEED_TAG), now].join(', '));
-      L.push('  FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM cms_member_template WHERE id=' + n.tplId + ');');
+      L.push('  FROM seed_xmas_one WHERE NOT EXISTS (SELECT 1 FROM cms_member_template WHERE id=' + n.tplId + ');');
       L.push('INSERT INTO cms_topic_node (id, topic_id, chapter_id, name, description, address, longitude, latitude, img_url, template_id,');
       L.push('       checkin_code, status, sort_id, xp_value, hook_text, card_hook_long, fragment_text, unlock_after_node_id, create_by, create_time)');
       L.push('SELECT ' + [n.id, T, T + 10 + n.ci, sqlStr(clip(tx.name, 255)), sqlStr(tx.description), sqlStr(tx.address), sqlStr(fix6(lng)), sqlStr(fix6(lat)),
         sqlStr(t && t.img ? ossUrl(imgRel(t.img.file)) : null), n.tplId, sqlStr(crypto.createHash('md5').update(SEED_TAG + n.id).digest('hex')),
         1, n.i + 1, 0, sqlStr(tx.hook), sqlStr(tx.cardLong), sqlStr(tx.fragment || null), n.i ? n.id - 1 : 'NULL', sqlStr(SEED_TAG), now].join(', '));
-      L.push('  FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM cms_topic_node WHERE id=' + n.id + ');');
+      L.push('  FROM seed_xmas_one WHERE NOT EXISTS (SELECT 1 FROM cms_topic_node WHERE id=' + n.id + ');');
     }
     L.push('');
   }
@@ -478,7 +488,7 @@ function buildSql(data, routes) {
   L.push('-- ---------- 8) 图片登记为已审媒体(' + keys.length + ' 张),本种子各行改用 media-asset:<id> 引用 ----------');
   for (const k of keys) {
     L.push('INSERT INTO app_media_asset (member_id, object_key, media_type, review_state, version, owner_type, storage_type, public_url, create_time, update_time) SELECT ' +
-      MEMBER_ID + ', ' + sqlStr(k) + ", 'IMAGE', 'APPROVED', 0, 'APP', 'OSS', NULL, NOW(), NOW() FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM app_media_asset WHERE object_key = " + sqlStr(k) + ');');
+      MEMBER_ID + ', ' + sqlStr(k) + ", 'IMAGE', 'APPROVED', 0, 'APP', 'OSS', NULL, NOW(), NOW() FROM seed_xmas_one WHERE NOT EXISTS (SELECT 1 FROM app_media_asset WHERE object_key = " + sqlStr(k) + ');');
   }
   for (const k of keys) {
     const url = sqlStr(OSS_BASE + k);
@@ -490,18 +500,17 @@ function buildSql(data, routes) {
   L.push('');
   L.push('-- ---------- 9) 事务内回读：数量与上架状态不对就主键冲突中止 ----------');
   for (const [table, cols] of MEDIA_COLS) {
-    L.push('INSERT INTO seed_xmas_guard (id) SELECT 1 FROM DUAL WHERE EXISTS (SELECT 1 FROM ' + table + ' WHERE id BETWEEN ' + ID_BASE + ' AND ' + ID_LAST + " AND create_by='" + SEED_TAG + "' AND (" +
+    L.push('INSERT INTO seed_xmas_guard (id) SELECT 1 FROM seed_xmas_one WHERE EXISTS (SELECT 1 FROM ' + table + ' WHERE id BETWEEN ' + ID_BASE + ' AND ' + ID_LAST + " AND create_by='" + SEED_TAG + "' AND (" +
       cols.map((c) => c + ' LIKE ' + sqlStr('%' + OSS_BASE + OSS_PREFIX + '%') + ' OR ' + c + " LIKE '%media-asset:''%' OR " + c + " LIKE '%media-asset:\"%'").join(' OR ') + '));');
   }
   const nodeTotal = routes.reduce((a, b) => a + b.nodes.length, 0);
-  L.push('INSERT INTO seed_xmas_guard (id) SELECT 1 FROM DUAL WHERE (SELECT COUNT(*) FROM cms_topic WHERE id BETWEEN ' + ID_BASE + ' AND ' + ID_LAST + " AND create_by='" + SEED_TAG + "') <> " + routes.length + ';');
-  L.push('INSERT INTO seed_xmas_guard (id) SELECT 1 FROM DUAL WHERE (SELECT COUNT(*) FROM cms_topic_chapter WHERE id BETWEEN ' + ID_BASE + ' AND ' + ID_LAST + " AND create_by='" + SEED_TAG + "') <> " + routes.length * 6 + ';');
-  L.push('INSERT INTO seed_xmas_guard (id) SELECT 1 FROM DUAL WHERE (SELECT COUNT(*) FROM cms_topic_node WHERE id BETWEEN ' + ID_BASE + ' AND ' + ID_LAST + " AND create_by='" + SEED_TAG + "' AND longitude IS NOT NULL AND latitude IS NOT NULL) <> " + nodeTotal + ';');
-  L.push('INSERT INTO seed_xmas_guard (id) SELECT 1 FROM DUAL WHERE (SELECT COUNT(*) FROM cms_member_template WHERE id BETWEEN ' + ID_BASE + ' AND ' + ID_LAST + " AND create_by='" + SEED_TAG + "') <> " + nodeTotal + ';');
-  L.push('INSERT INTO seed_xmas_guard (id) SELECT 1 FROM DUAL WHERE EXISTS (SELECT 1 FROM cms_topic WHERE id BETWEEN ' + ID_BASE + ' AND ' + ID_LAST + " AND create_by='" + SEED_TAG + "' AND (self_play<>1 OR self_play_price<>" + PRICE + ' OR is_template<>0 OR del_flag<>0));');
-  L.push('DROP TEMPORARY TABLE IF EXISTS seed_xmas_guard;');
+  L.push('INSERT INTO seed_xmas_guard (id) SELECT 1 FROM seed_xmas_one WHERE (SELECT COUNT(*) FROM cms_topic WHERE id BETWEEN ' + ID_BASE + ' AND ' + ID_LAST + " AND create_by='" + SEED_TAG + "') <> " + routes.length + ';');
+  L.push('INSERT INTO seed_xmas_guard (id) SELECT 1 FROM seed_xmas_one WHERE (SELECT COUNT(*) FROM cms_topic_chapter WHERE id BETWEEN ' + ID_BASE + ' AND ' + ID_LAST + " AND create_by='" + SEED_TAG + "') <> " + routes.length * 6 + ';');
+  L.push('INSERT INTO seed_xmas_guard (id) SELECT 1 FROM seed_xmas_one WHERE (SELECT COUNT(*) FROM cms_topic_node WHERE id BETWEEN ' + ID_BASE + ' AND ' + ID_LAST + " AND create_by='" + SEED_TAG + "' AND longitude IS NOT NULL AND latitude IS NOT NULL) <> " + nodeTotal + ';');
+  L.push('INSERT INTO seed_xmas_guard (id) SELECT 1 FROM seed_xmas_one WHERE (SELECT COUNT(*) FROM cms_member_template WHERE id BETWEEN ' + ID_BASE + ' AND ' + ID_LAST + " AND create_by='" + SEED_TAG + "') <> " + nodeTotal + ';');
+  L.push('INSERT INTO seed_xmas_guard (id) SELECT 1 FROM seed_xmas_one WHERE EXISTS (SELECT 1 FROM cms_topic WHERE id BETWEEN ' + ID_BASE + ' AND ' + ID_LAST + " AND create_by='" + SEED_TAG + "' AND (self_play<>1 OR self_play_price<>" + PRICE + ' OR is_template<>0 OR del_flag<>0));');
+  L.push('DROP TEMPORARY TABLE IF EXISTS seed_xmas_guard, seed_xmas_one;');
   L.push('');
-  L.push('COMMIT;');
   L.push('');
   return L.join('\n');
 }

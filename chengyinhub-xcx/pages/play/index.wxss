@@ -2433,6 +2433,11 @@ page { background: var(--cy-color-bg-page); }
 .pw-glass { position: absolute; left: 0; top: 0; width: 100%; height: calc(100% + 640rpx); z-index: 0; pointer-events: none; opacity: .5; background-image: linear-gradient(115deg, rgba(255,255,255,0) 30%, rgba(255,255,255,.07) 38%, rgba(255,255,255,0) 46%, rgba(255,255,255,0) 68%, rgba(255,255,255,.04) 74%, rgba(255,255,255,0) 80%), url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 0.09 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E"); background-size: 100% 640rpx, 320rpx 320rpx; background-repeat: repeat-y, repeat; } /* ds-ok 原型 glass.js:玻璃的磨砂颗粒和两道斜反光,跟正文一起滚 */
 .chfull .look-city.pw-move { height: 116%; }
 .play--reduced-motion .pw-glass { display: none; }
+/* motion-depth 1/4 陀螺仪景深:.pw-tilt 的位移由 story-lines.wxs 写(倾角 × data-tx / data-ty);四边多出 32px,挪动不露边 */
+.pw-bg { position: absolute; left: -32px; top: -32px; right: -32px; bottom: -32px; z-index: -1; pointer-events: none; background-position: center; background-size: 100% 100%; background-repeat: no-repeat; will-change: transform; }
+.chfull .look-city.pw-tilt { left: -32px; width: calc(100% + 64px); top: -32px; }
+.pw-sheet.pw-tilt { left: -8px; width: calc(100% + 16px); }
+.look-tex.pw-tilt { left: -8px; right: -8px; will-change: transform; }
 /* proto-1208 章节图点开的大图(原型 games.css .lbx,390 宽稿 ×1.923rpx):底 .32s 压暗;图从原位弹簧长出(play-look openHeroPic);图说和关闭钮晚 .15~.22s 出 */
 .lbx { position: fixed; left: 0; top: 0; right: 0; bottom: 0; z-index: 120; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 135rpx 35rpx 77rpx; box-sizing: border-box; background: rgba(0,0,0,0); transition: background-color .32s; } /* ds-ok 原型定值 */
 .lbx.is-on { background: rgba(0,0,0,.86); } /* ds-ok 原型定值 */

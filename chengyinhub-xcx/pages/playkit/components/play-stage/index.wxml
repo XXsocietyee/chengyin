@@ -49,6 +49,7 @@
   <view class="st__body"><slot></slot></view>
   <!-- 回执兜底(VERDICT.md S2) -->
   <view wx:if="{{rcpt}}" class="st__rcpt {{rcpt.inl ? 'st__rcpt--in' : ''}} {{rcpt.fade ? 'st__rcpt--fade' : ''}}" aria-role="alert" aria-label="{{(rcpt.ok ? '正确' : '不对') + (rcpt.t ? '。' + rcpt.t : '')}}"><cy-gk-mark ok="{{rcpt.ok}}" size="big" /><view class="st__rcpt-t" wx:if="{{rcpt.t}}">{{rcpt.t}}</view></view>
+  <view wx:if="{{rowFull}}" class="st__go" aria-role="button" aria-label="继续" hover-class="st__go--press" hover-stay-time="80">继续</view>
   <canvas wx:if="{{waveOn}}" type="2d" id="st-wave" class="st__wave" aria-hidden="true"></canvas>
   <view wx:if="{{card || ringHost}}" class="gk-ring {{ringBad ? 'gk-ring--bad' : ''}} {{ringOn ? 'gk-ring--on' : ''}}" aria-hidden="true"></view>
 

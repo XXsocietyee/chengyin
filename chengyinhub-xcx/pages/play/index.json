@@ -55,6 +55,7 @@
     "cy-dropdown": "/components/cy/dropdown/index",
     "cy-back-guard": "/components/cy/back-guard/index",
     "cy-look-transition": "/pages/play/components/look-transition/index",
+    "cy-chapter-dissolve": "/pages/play/components/chapter-dissolve/index",
     "cy-illus": "/pages/play/components/cy-illus/index",
     "proto-bag": "/pages/playkit/components/proto-bag/index",
     "proto-sheets": "/pages/playkit/components/proto-sheets/index",

@@ -161,7 +161,7 @@ test('模板:那一行在内容下面,记号 + 一句;角标跟着填满;WXML �
   assert.doesNotMatch(rule, /@keyframes|transition:[^;]*(height|margin|top|bottom|all)/);
 });
 
-test('内嵌卡判对不盖判定屏:改在卡里出那一行;整屏玩法、分支结局(neutral)、结果自己画的照旧', () => {
+test('判对不盖判定屏:改在卡里出那一行;分支结局(neutral)、结果自己画的照旧', () => {
   const def = load(KIT + 'play-stage/index.js');
   const t = fakeTimers();
   const mk = (over) => Object.assign(stageInst(def, { triggerEvent() {}, _stopTick() {}, _stopDeadline() {} }), over || {});
@@ -175,8 +175,9 @@ test('内嵌卡判对不盖判定屏:改在卡里出那一行;整屏玩法、分
     st.begin({ immediate: true });
     assert.equal(st.data.rowWin, false);
 
+    // VERDICT 1210-5:整屏也不再盖判定屏,改出那一行 + 「继续」(见 verdict-1210-5.test.js)
     st = mk(); st.win('整屏'); t.run(200);
-    assert.equal(st.data.rowWin, false); assert.equal(st.data.rcpt, null, '整屏照旧走判定屏');
+    assert.equal(st.data.rowWin, true); assert.equal(st.data.rowFull, true);
     st = mk(); st.data.cardInline = true; st.win('结局', { neutral: true }); t.run(200);
     assert.equal(st.data.rowWin, false);
     st = mk(); st.data.cardInline = true; st.data.selfResult = true; st.win('x'); t.run(200);
