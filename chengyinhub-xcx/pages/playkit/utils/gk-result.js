@@ -99,4 +99,4 @@ function reset(comp) {
   if (comp && comp.data && (comp.data.gres || comp.data.gkWon)) comp.setData({ gres: null, gkWon: '', gkFlash: false });
 }
 
-module.exports = { ok, bad, fadeBad, judge, reset, clearTimers, wave, hapticOk, hapticBad, OK_PATTERN, BAD_PULSE, FADE_MS, DROP_MS, WON_MS };
+module.exports = { ok, bad, fadeBad, judge, reset, clearTimers, wave, slowMs: ms, hapticOk, hapticBad, OK_PATTERN, BAD_PULSE, FADE_MS, DROP_MS, WON_MS };

@@ -30,3 +30,10 @@ test('只走回环:页面请求的放行判断', () => {
   for (const u of ['http://127.0.0.1:5173/mp.html', 'data:image/png;base64,xx', 'blob:http://127.0.0.1/x']) assert.equal(p.isLoopback(u), true, u);
   for (const u of ['https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js', 'https://fonts.googleapis.com/css', 'http://127.0.0.1.evil.com/']) assert.equal(p.isLoopback(u), false, u);
 });
+
+test('慢放:MODE=frames 与小程序侧逐帧同名;虚拟时钟按倍数拉长时间、动画 playbackRate = 1/倍数', () => {
+  const p = require('../../scripts/_proto_states.js');
+  assert.deepEqual(p.plan({ MODE: 'frames', THEMES: 'yimao', STATES: 'cast', FRAMES: '2' }), ['frames/yimao-cast/f000', 'frames/yimao-cast/f001']);
+  assert.throws(() => p.plan({ MOTION_SCALE: '-1' }), /MOTION_SCALE/);
+  for (const k of ['performance', 'Date.now', 'requestAnimationFrame', 'setTimeout', 'setInterval', 'playbackRate', 'transitionrun', 'Element.prototype.animate', '__setMotionScale']) assert.ok(p.MOTION_PRELUDE.includes(k), k);
+});

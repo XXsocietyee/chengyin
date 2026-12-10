@@ -31,6 +31,8 @@ function attach(relativePath, windowInfo, capsule, legacyApi = false) {
       if (request.endsWith('behaviors/content-fit.js')) return { contentFit: {}, popupRelations: () => ({}) }
       // proto/pop-1208:剧情全文卡带外观时用原型底部卡材质(毛边 / 起点两个纯函数模块),沙箱里用真模块
       if (/components\/proto-pop\/(deckle|origin)\.js$/.test(request)) return require('../../components/proto-pop/' + request.split('/').pop())
+      // motion-pop-1208:慢放开关(globalData.motionScale,默认 1),沙箱里用真模块
+      if (request.endsWith('utils/motion-scale.js')) return require('../../utils/motion-scale.js')
       throw new Error('Unexpected dependency: ' + request)
     },
   }
