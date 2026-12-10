@@ -4,7 +4,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 global.wx = global.wx || { showToast() {} };
-const fe = require('../../utils/fe-author-sale.js');
+const fe = require('../../pages/publish/shared/utils/fe-author-sale.js');
 
 const ROOT = path.resolve(__dirname, '../..');
 const read = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8');
