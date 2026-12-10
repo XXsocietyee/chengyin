@@ -64,14 +64,7 @@ const CLIP_VOLUME = { normal: 1, ducked: 0.3 };
 /* 2026-11-25 业主:声音只两个开关,偏好按账号存本机(见 utils/sound-prefs.js)。
    旁白 narrationOn = 所有人声(章节配音 + 站点语音讲解);背景音乐 themeBgmOn = 所有音乐(主题配乐 + 章节配乐片段 + 站点配乐)。 */
 const soundPrefs = require('./utils/sound-prefs.js');
-/** 本局有没有人声:站点语音讲解 / 带配音的正文段。没有就不出「旁白」开关。 */
-function hasVoice(d, nodes) {
-  return (nodes || []).some((n) => n && n.audio) || storyNarration.hasStoryVoice(d && d.chapters);
-}
-/** 本局有没有音乐:主题配乐 / 章节配乐片段。没有就不出「背景音乐」开关。 */
-function hasMusic(d) {
-  return !!(d && d.topicAudioUrl) || ((d && d.chapters) || []).some((c) => c && c.audioUrl);
-}
+/* settings-etc 1210:两个声音开关恒在(全局偏好,不按本局有没有人声 / 配乐压暗或藏),原 hasVoice / hasMusic 与 narrationAvailable / musicAvailable 一并退场。 */
 const { createPoller } = require('./utils/poller.js');           // 带领场进度:退避轮询
 const { createPlayTrail } = require('./utils/play-trail.js');
 const teamTrailKit = require('./utils/team-trail.js');
@@ -555,10 +548,8 @@ Page({
     ringSegs: [],                 // 已核销环:等分间断条,一家一条,核销一家亮一条(见 _ringSegs)
     topicName: '', topicAiGenerated: false, // 卡包印刷用:一章一商家后 chapter.name 只是第一章,不能拿它当主题名
     themeBgmOn: true,             // 「背景音乐」:主题配乐 + 章节配乐片段 + 站点配乐(play.musicOn.<账号>)
-    musicAvailable: false,        // 本局有音乐才出「背景音乐」开关
     chapterVideoMuted: true,      // F06 章节视频静音自动播放;玩家点「开声音」才出声
     narrationOn: false,           // 「旁白」:默认关闭，用户可在工具菜单手动开启(play.voiceOn.<账号>)
-    narrationAvailable: false,    // 本局有人声才出「旁白」开关
     stationRole: null,            // F05 站点卡角色卡:{ nodeId, view } —— view 原样是 encounter 的 roleView
     topicCover: '',               // 卡包首屏底图:主题长图,虚化后铺底(没有就退回 chapter.cover)
     topicDesc: '',                // 通行证首屏那段简介:同理,chapters[0].description 讲的是第一家店的事
@@ -5259,7 +5250,6 @@ Page({
       that._topicAudioUrl = d.topicAudioUrl || '';
       that.setData({
         loading: false, emptyTip: '', emptyKind: '', topicId: d.topicId || '', companionInfo: kitCard.companionOf(d.topicId, d.companion, themeLook.normalizeLook(d.look)), topicName, topicDesc: d.topicDesc || '', topicCover: d.topicCover || '', topicAiGenerated: d.topicAiGenerated === true,
-        narrationAvailable: hasVoice(d, nodes), musicAvailable: hasMusic(d),
         mode, playContact: playOverlays.contact(d.contact), packOpen: skipPack || that.data.packOpen, headIn: skipPack || that.data.headIn,
         modeLabel: mode == 2 ? '自由探索' : '城市定向',
         storyGate: mode === 2 && d.storyTotal != null, storyUnlocked: Number(d.storyUnlocked) || 0, storyTotal: Number(d.storyTotal) || 0, storyOffline: false,
@@ -5368,7 +5358,6 @@ Page({
     that._topicAudioUrl = d.topicAudioUrl || '';
     this.setData({
       loading: false, emptyTip: '', emptyKind: '', topicId: d.topicId || '', companionInfo: kitCard.companionOf(d.topicId, d.companion, themeLook.normalizeLook(d.look)), topicName: d.topicName || this._entryTopicName || '', topicDesc: d.topicDesc || '', topicCover: d.topicCover || '', topicAiGenerated: d.topicAiGenerated === true, mode,
-      narrationAvailable: hasVoice(d, nodes), musicAvailable: hasMusic(d),
       modeLabel: mode == 2 ? '自由探索' : '城市定向', packOpen: skipPack || that.data.packOpen, headIn: skipPack || that.data.headIn,
       routeNotice: that._routeNoticeForState(routeState),
         journeyAttributes: routeState.attributes,
