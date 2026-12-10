@@ -4,7 +4,7 @@ const path = require('node:path')
 const test = require('node:test')
 
 const ROOT = path.resolve(__dirname, '../..')
-const read = (relativePath) => fs.readFileSync(path.join(ROOT, relativePath), 'utf8')
+const read = (relativePath) => require('../helpers/i18n-zh-wxml.js').read(path.join(ROOT, relativePath)) // 2026-12-09:WXML 的 {{L.key}} 换回中文
 
 test('关于页底部展示素材署名(设置页不再放)，独立署名页不再注册', () => {
   const app = JSON.parse(read('app.json'))

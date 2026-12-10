@@ -4,7 +4,7 @@ const fs = require('node:fs')
 const path = require('node:path')
 
 const ROOT = path.resolve(__dirname, '../..')
-const read = (relativePath) => fs.readFileSync(path.join(ROOT, relativePath), 'utf8')
+const read = (relativePath) => require('../helpers/i18n-zh-wxml.js').read(path.join(ROOT, relativePath))
 const renderable = (source) => source.replace(/<!--[\s\S]*?-->/g, '').replace(/\/\*[\s\S]*?\*\//g, '')
 
 // 2026-09-11:两块正文从「广场列表页往 slot 里塞」改成「帖文卡组件自己按 post 字段出」,

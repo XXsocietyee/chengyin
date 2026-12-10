@@ -8,6 +8,13 @@ const app = getApp();
 const discoverSearch = require('../shared/utils/discover-search.js');
 const { openScene } = require('../../../utils/scene-entry.js');
 const { memberId, failureStatus, recoverReadSession } = require('../../../utils/session/login-reload.js');
+const i18n = require('../../../utils/i18n.js');
+i18n.register('search', require('../i18n/search.js'));
+const tr = (key) => i18n.t('search', key);
+// 共享 discover-search 产出的类型名 / 兜底副标题是中文原文,按原文查词典(查不到原样显示)
+const kindText = (text) => { const key = 'k.' + text; const out = i18n.t('search', key); return out === key ? text : out; };
+const localizeTabs = (tabs) => tabs.map((tab) => Object.assign({}, tab, { label: tab.key === 'all' ? tr('all') : kindText(tab.label) }));
+const localizeRow = (row) => Object.assign({}, row, { typeLabel: kindText(row.typeLabel), detail: kindText(row.detail) });
 const DEFAULT_RESULT_TABS = [{ key: 'all', label: '全部' }];
 // L05-159:合并搜索服务端默认关闭(503)。没打开就不发 /api/search/unified,只用拆开的列表。
 function unifiedAvailable() {
@@ -56,6 +63,7 @@ Page({
   },
 
   onLoad(options) { if (isMerchantView()) this.setData({ merchantView: true });
+    i18n.attach(this, 'search', { onLang: () => this.commitResults(this._resultGroups, { resultTabs: this._rawTabs || DEFAULT_RESULT_TABS }) });
     const keyword = options.keyword ? decodeQuery(options.keyword) : '';
     const categoryId = options.categoryId || null;
     this._filters = {
@@ -177,11 +185,11 @@ Page({
         showSearchSkeleton: false,
         everLoaded: this.data.everLoaded || hasResults,
         searchError: failed > 0 && !hasResults
-          ? (allFailed ? '搜索服务暂不可用，请重试' : '部分搜索没有完成，请重试后再确认结果')
+          ? (allFailed ? tr('serviceDown') : tr('partialRetry'))
           : '',
         resultTabs: DEFAULT_RESULT_TABS.concat(discoverSearch.resultTabs(resultGroups, !this.data.merchantView))
       });
-      if (failed > 0 && hasResults) toast('部分搜索没有完成，结果可能不全');
+      if (failed > 0 && hasResults) toast(tr('partialToast'));
     };
     const finish = () => {
       pending -= 1;
@@ -217,7 +225,7 @@ Page({
         const code = failureStatus(res, status);
         if (code === 401 || code === 403) {
           groupsByType[request.type] = [];
-          if (request.type === 'club') this.setData({ clubSearchDenied: code === 403 ? '当前身份不能搜索俱乐部' : '' });
+          if (request.type === 'club') this.setData({ clubSearchDenied: code === 403 ? tr('clubDenied') : '' });
         }
         settled = true;
         failed += 1;
@@ -318,13 +326,14 @@ Page({
         this._resultGroups = (this._resultGroups || []).filter(g => !['topic', 'activity', 'post'].includes(g.type));
       }
       const nextTabs = DEFAULT_RESULT_TABS.concat(discoverSearch.resultTabs(this._resultGroups, !this.data.merchantView));
-      const contentError = code === 503 ? '内容搜索暂未开放，可稍后重试'
-        : code === 403 ? '当前身份不能查看这些内容' : '内容搜索未完成，重试本页';
+      const contentError = code === 503 ? tr('contentClosed')
+        : code === 403 ? tr('contentDenied') : tr('contentFail');
       if (code === 401 || code === 403) {
         this.commitResults(this._resultGroups, { resultTabs: nextTabs, contentLoading: false, contentError: contentError });
         return;
       }
-      this.setData({ resultTabs: nextTabs, contentLoading: false, contentError: contentError });
+      this._rawTabs = nextTabs;
+      this.setData({ resultTabs: localizeTabs(nextTabs), contentLoading: false, contentError: contentError });
     };
     app.sendRequest({
       url: '/api/search/unified', method: 'GET', hideLoading: true, autoErrorToast: false,
@@ -351,12 +360,14 @@ Page({
 
   // L05-161:分组不进页面数据。当前页签的行和一起变的状态一次 setData。
   commitResults(groups, extra) {
-    const patch = extra || {};
+    const patch = Object.assign({}, extra);
     const type = Object.prototype.hasOwnProperty.call(patch, 'activeResultType') ? patch.activeResultType : this.data.activeResultType;
     this._resultGroups = groups || [];
     const visibleResults = this._resultGroups.reduce((all, group) => {
       return type === 'all' || discoverSearch.tabKeyOf(group.type, !this.data.merchantView) === type ? all.concat(group.items || []) : all;
     }, []);
+    if (patch.resultTabs) { this._rawTabs = patch.resultTabs; patch.resultTabs = localizeTabs(patch.resultTabs); }
+    visibleResults.forEach((row, i) => { visibleResults[i] = localizeRow(row); });
     this.setData(Object.assign({ visibleResults: visibleResults }, patch));
   },
 
@@ -376,6 +387,6 @@ Page({
     const path = e.currentTarget.dataset.path;
     // 商家结果没绑会员主体时拼不出主页地址 —— 点了没反应会被当成卡死,给一句话
     if (path) wx.navigateTo({ url: path });
-    else toast('这条结果暂不可打开');
+    else toast(tr('cantOpen'));
   }
 });

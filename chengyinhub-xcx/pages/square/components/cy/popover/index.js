@@ -12,7 +12,10 @@ const { resolveMenuChrome } = require('../../../../../utils/nav-safe-area.js');
 const GAP_PT = 6;
 const EDGE_PT = 8;
 
+const i18n = require('../../../../../utils/i18n.js');
+i18n.register('square', require('../../../i18n/square.js'));
 Component({
+  behaviors: [i18n.behavior('square')],
   options: { styleIsolation: 'isolated' },
 
   properties: {

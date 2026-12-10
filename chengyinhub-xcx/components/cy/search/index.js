@@ -5,8 +5,9 @@ const reducedMotionBehavior = require('../../../behaviors/reduced-motion.js');
  * 状态:default / focused / filled(有值,呈现为清除钮)/ loading(联想中)。
  * placeholder 只写功能文案,禁营销话术;"取消/搜索"按钮在组件外,由页面 flex 排布。
  * clear 时同步补发 input(value:''),受控父不用单独监听 clear 也能同步 keyword。 */
+const cyI18n = require('../cy-i18n.js');
 Component({
-  behaviors: [reducedMotionBehavior],
+  behaviors: [reducedMotionBehavior, cyI18n.behavior],
   properties: {
     accessibilityLabel: { type: String, value: '' },
     value:       { type: String,  value: '' },

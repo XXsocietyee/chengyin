@@ -1,10 +1,11 @@
+const __zhView = require('../helpers/i18n-zh-view.js') // 2026-12-09 中英双语:按中文词典还原模板再断言
 const assert = require('node:assert/strict')
 const fs = require('node:fs')
 const path = require('node:path')
 const test = require('node:test')
 
 const ROOT = path.resolve(__dirname, '../..')
-const read = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8')
+const read = (rel) => require('../helpers/i18n-zh-wxml.js').read(path.join(ROOT, rel))
 const stripComments = (source) => source.replace(/<!--[^]*?-->/g, '').replace(/\/\*[^]*?\*\//g, '')
 
 function extractViewByClass(source, className) {
@@ -108,7 +109,7 @@ test('A05/A06：帖文卡共用可玩卡与完赛成绩卡(2026-10-29 广场列�
 })
 
 test('A10：详情无“动态”页标题，作者名可见，点赞和分享图标前后一致', () => {
-  const detail = stripComments(read('pages/square/detail/index.wxml'))
+  const detail = stripComments(__zhView('pages/square/detail/index.wxml'))
   const listCard = stripComments(read('components/cy/post-card/index.wxml'))
   assert.doesNotMatch(detail, /<cy-page-title\b/)
   assert.match(detail, /class="detail-nav-spacer"/)
@@ -116,7 +117,7 @@ test('A10：详情无“动态”页标题，作者名可见，点赞和分享�
   // 2026-09-02 Figma 379:2571:点赞按稿改成「已赞实心红心 / 未赞描边」,name 由 isLiked 三元决定,
   // 断言从写死的 name="heart" 换成这条绑定 —— 两个态的图标名都要出现,少一个就红。
   assert.match(detail, /class="act act--like[^>]*[\s\S]*?name="\{\{info\.isLiked==1 \? 'heart-filled' : 'heart'\}\}"[\s\S]*?\{\{info\.likeCount \|\| ''\}\}/)
-  assert.match(detail, /class="act act--comment[^>]*[\s\S]*?\{\{info\.commentCount \|\| 0\}\}/)
+  assert.match(detail, /class="act act--comment[^>]*[\s\S]*?info\.commentCount \|\| 0/)
   assert.match(detail, /class="comment-like[^>]*[\s\S]*?name="heart"[\s\S]*?\{\{item\.likeCount \|\| ''\}\}/)
   assert.doesNotMatch(detail, /\{\{item\.likeCount\}\}\s*赞/)
   // 2026-09-21 用户拍板:帖文分享统一改成产品既有弯箭头位图，不使用方框上箭头。
@@ -155,7 +156,7 @@ test('A14/A15 + UI-19：俱乐部主 tab 贴导航等分，有页标题，一张
 })
 
 test('A26：搜索结果页顶部只画搜索框与输入关键词', () => {
-  const wxml = stripComments(read('pages/search2/result/index.wxml'))
+  const wxml = stripComments(__zhView('pages/search2/result/index.wxml'))
   const json = JSON.parse(read('pages/search2/result/index.json'))
   const searchWxml = read('components/cy/search/index.wxml')
   const searchWxss = read('components/cy/search/index.wxss')

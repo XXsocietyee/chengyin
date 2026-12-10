@@ -15,7 +15,9 @@ function pageLook() {
   } catch (e) { return ''; }
 }
 
+const cyI18n = require('../cy-i18n.js');
 Component({
+  behaviors: [cyI18n.behavior],
   data: {
     show: false,
     look: '',
@@ -61,7 +63,7 @@ Component({
       this.setData({
         show: true,
         look,
-        acts: look ? (showCancel ? [{ text: opts.cancelText || '取消', value: 0, ghost: true }] : []).concat([{ text: opts.confirmText || '确定', value: 1 }]) : [],
+        acts: look ? (showCancel ? [{ text: cyI18n.z(opts.cancelText || '取消'), value: 0, ghost: true }] : []).concat([{ text: cyI18n.z(opts.confirmText || '确定'), value: 1 }]) : [],
         kicker: look && opts.kicker ? String(opts.kicker) : '',
         title: String(opts.title == null ? '' : opts.title),
         content: String(opts.content == null ? '' : opts.content),

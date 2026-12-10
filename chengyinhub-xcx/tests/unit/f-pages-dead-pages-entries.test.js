@@ -9,14 +9,14 @@ const fs = require('fs');
 const path = require('path');
 
 const ROOT = path.resolve(__dirname, '..', '..');
-const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8');
+const read = (p) => require('../helpers/i18n-zh-wxml.js').read(path.join(ROOT, p)); // 2026-12-09:WXML 的 {{L.key}} 换回中文
 
 test('官方路线入口:护照大卡只认服务端路线数,点卡进 official-routes', () => {
   const js = read('pages/roam/index.js');
   const body = js.slice(js.indexOf('_loadOfficialRoutes() {'), js.indexOf('retryPassport() {'));
   assert.match(body, /req\('\/api\/preset\/route\/list', 'GET'/);
   assert.match(body, /if \(!routes\.length \|\| !Array\.isArray\(passport\.plays\)/, '没有路线不摆卡');
-  assert.match(body, /key: 'routes', icon: 'map', title: '官方路线', sub: routes\.length \+ ' 条路线'/);
+  assert.match(body, /key: 'routes', icon: 'map', title: T\('officialRoutes', '官方路线'\), sub: T\('nRoutes', '\{n\} 条路线', \{ n: routes\.length \}\)/);
   assert.match(js, /if \(key === 'routes'\) \{[^\n]*wx\.navigateTo\(\{ url: '\/subpackageRoam\/official-routes\/index'/);
   assert.match(js, /this\._loadActiveRoamEvents\(\);\s*this\._loadOfficialRoutes\(\);/);
   // 豁免表里不再有它
@@ -43,9 +43,13 @@ test('据点页:评价区保留,表单在半屏弹层里,入口只对已完成�
 
 test('我的收藏「据点」页签:读 favorites,行进 poi-detail,取消收藏按 toggle 回包摘卡', () => {
   const js = read('pages/mylike/mylike.js');
-  assert.match(js, /\{ key: 'posts', label: '帖文' \}, \{ key: 'topics', label: '主题' \}, \{ key: 'nodes', label: '据点' \}/);
+  // 2026-12-09 中英双语:页签文案走 mylike 词典,由 favoriteTabs(withPosts) 生成
+  assert.match(js, /\[\{ key: 'topics', label: tr\('tabTopics'\) \}, \{ key: 'nodes', label: tr\('tabNodes'\) \}\]/);
+  assert.match(js, /\[\{ key: 'posts', label: tr\('tabPosts'\) \}\]\.concat\(tabs\)/);
+  const dict = require('../../pages/mylike/i18n/mylike.js').zh;
+  assert.deepEqual([dict.tabPosts, dict.tabTopics, dict.tabNodes], ['帖文', '主题', '据点']);
   // 社区读闸关时仍有「据点」
-  assert.match(js, /favoriteTabs: \[\{ key: 'topics', label: '主题' \}, \{ key: 'nodes', label: '据点' \}\], activeFavoriteTab: 'topics'/);
+  assert.match(js, /favoriteTabs: favoriteTabs\(false\), activeFavoriteTab: 'topics'/);
   assert.match(js, /url: '\/api\/city\/nodes\/favorites',\s*method: 'GET'/);
   assert.match(js, /url: '\/api\/city\/nodes\/' \+ encodeURIComponent\(requestKey\) \+ '\/favorite',\s*method: 'POST'/);
   assert.match(js, /res\.data\.favorited === false\) \{\s*that\._recordFavoriteRemoval\('nodes', requestKey\);/);

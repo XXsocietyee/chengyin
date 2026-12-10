@@ -7,6 +7,9 @@ const { HISTORY_MAX, normalizeSearchHistory, searchHistoryStorageKey } = require
 // CU-M-63:固定推荐位常量迁进 utils(原来写死在页面 data 里),并随注释说清它不是什么
 const { SEARCH_HOT_WORDS } = require('./utils/hot-words.js');
 const { resolveCategoryIcon } = require('../../utils/category-icon.js');
+const i18n = require('../../utils/i18n.js');
+i18n.register('search', require('./i18n/search.js'));
+const tr = (key) => i18n.t('search', key);
 
 const LEGACY_HISTORY_KEY = 'search2_history';
 const DATE_YEARS = Array.from({ length: 81 }, (_, index) => 1970 + index);
@@ -62,7 +65,7 @@ Page({
     enddate: '结束日期',
     dateSheetVisible: false,
     datePickerField: 'startdate',
-    datePickerTitle: '选择开始日期',
+    datePickerTitle: tr('pickStart'),
     datePickerYears: DATE_YEARS,
     datePickerMonths: DATE_MONTHS,
     datePickerDays: dateDays(new Date().getFullYear(), new Date().getMonth() + 1),
@@ -127,7 +130,7 @@ Page({
       || num(filterConditions.minPrice) > 0
       || (num(filterConditions.maxPrice) != null && num(filterConditions.maxPrice) < 1000);
     if (!keyword && !filterConditions.categoryId && !dateOrPrice) {
-      toast('请输入关键词或选择类别');
+      toast(tr('needKeyword'));
       return;
     }
 
@@ -318,7 +321,7 @@ Page({
     const { min, max } = this.data.priceRange;
     const value = Math.max(min, Math.min(max, parseInt(text, 10)));
     if (type === 'min' ? value >= this.data.maxPrice : value <= this.data.minPrice) {
-      toast(type === 'min' ? '最低价格不能大于等于最高价格' : '最高价格不能小于等于最低价格');
+      toast(type === 'min' ? tr('minTooHigh') : tr('maxTooLow'));
       return;
     }
     this._applyPrice(type, ((value - min) / (max - min)) * 100, value);
@@ -388,7 +391,7 @@ Page({
     this.setData({
       dateSheetVisible: true,
       datePickerField: field,
-      datePickerTitle: field === 'enddate' ? '选择结束日期' : '选择开始日期',
+      datePickerTitle: field === 'enddate' ? tr('pickEnd') : tr('pickStart'),
       datePickerDays: state.days,
       datePickerValue: state.value,
     });
@@ -412,11 +415,11 @@ Page({
     const selected = formatPickerDate(value[0], value[1], value[2]);
     const field = this.data.datePickerField;
     if (field === 'startdate' && isDateValue(this.data.enddate) && selected > this.data.enddate) {
-      toast('开始日期不能晚于结束日期');
+      toast(tr('startAfterEnd'));
       return;
     }
     if (field === 'enddate' && isDateValue(this.data.startdate) && selected < this.data.startdate) {
-      toast('结束日期不能早于开始日期');
+      toast(tr('endBeforeStart'));
       return;
     }
     this.setData({ [field]: selected, dateSheetVisible: false });
@@ -466,6 +469,7 @@ Page({
   onUnload() { if (this.data.merchantView) merchantTheme.merchantPageRestore(); },
 
   onLoad(options) {
+    i18n.attach(this, 'search');
     wx.removeStorageSync(LEGACY_HISTORY_KEY); // L05-177:旧全局键只在进页时清一次,不再每次读 / 存历史都清
     this.setData({ merchantView: isMerchantView() });
     this.getCategoryList();
@@ -520,8 +524,8 @@ Page({
 
   _setCategoryError(res) {
     const msg = app.getRequestErrorMessage
-      ? app.getRequestErrorMessage(res, '类别加载失败，请重试')
-      : ((res && (res.msg || res.errMsg)) || '类别加载失败，请重试');
+      ? app.getRequestErrorMessage(res, tr('categoryRetry'))
+      : ((res && (res.msg || res.errMsg)) || tr('categoryRetry'));
     this.setData({ categoryList: [], categoryLoading: false, categoryError: msg });
   },
 });

@@ -3,7 +3,7 @@
     <!-- 语义只挂在这一层:它既是唯一可点的节点,又受 back 开关条件渲染 ⇒ 不会念得出却点不动。
          内层 .nav__back-inner / .nav__back-icon 是纯视觉容器与真实图标,刻意不挂 aria-*,
          否则读屏会把一个返回钮念成两三个控件(契约 cy-nav-back-accessibility 的负控盯着)。 -->
-    <view class="nav__back" wx:if="{{back}}" bindtap="onBack" hover-class="nav__back--press" aria-role="button" aria-label="返回">
+    <view class="nav__back" wx:if="{{back}}" bindtap="onBack" hover-class="nav__back--press" aria-role="button" aria-label="{{L['nav.back']}}">
       <view class="nav__back-inner {{pill ? 'nav__back-inner--pill' : ''}} {{pill && pillDark ? 'nav__back-inner--pill-dark' : ''}}">
         <cy-icon class="nav__back-icon" name="back" size="48" />
       </view>

@@ -41,9 +41,10 @@ function onNativeBack(vm) {
   if (vm.data.maskClosable || hasClose) vm._requestClose('back');
 }
 
+const cyI18n = require('../cy-i18n.js');
 Component(withNativeBackGuard({
   options: { multipleSlots: true },
-  behaviors: [reducedMotionBehavior, exitMotion(250), morphEntrance({ shellSelector: '.sh__panel' }), sheetDepth, contentFit],
+  behaviors: [reducedMotionBehavior, exitMotion(250), morphEntrance({ shellSelector: '.sh__panel' }), sheetDepth, contentFit, cyI18n.behavior],
   /* 高度跟内容走(behaviors/content-fit.js):弹层里的 cy-tabs 切换时自己通知,cy-pane 负责内容滑入 */
   relations: popupRelations(),
   properties: {
@@ -95,7 +96,7 @@ Component(withNativeBackGuard({
   },
   data: {
     stepList: [],
-    closeLabel: '关闭当前面板',
+    closeLabel: cyI18n.t('modal.closePanel'),
     /* full 变体的面板顶:按胶囊实测几何下发(见 attached),拿不到时 wxss 退回安全区 token。
      * ⚠️ CU-M-163 改法:这里原来是 navTop + navRight —— 拿「把 ✕ 往左推约 100px」躲胶囊,
      *   结果右上角关闭停在面板中部偏右,和 bottom 档贴弹层右缘的 ✕ 长得不一样。
@@ -120,7 +121,7 @@ Component(withNativeBackGuard({
   observers: {
     'title, navTitle'(title, navTitle) {
       const label = navTitle || title;
-      this.setData({ closeLabel: label ? '关闭' + label : '关闭当前面板' });
+      this.setData({ closeLabel: label ? cyI18n.t('modal.closeX', { name: label }) : cyI18n.t('modal.closePanel') });
     },
     steps(n) {
       this.setData({ stepList: Array.from({ length: Math.max(0, n) }, (_, i) => i) });
@@ -153,7 +154,7 @@ Component(withNativeBackGuard({
         // 值是字符串拼出来的:wxml 侧只做一次三元拼接,不在模板里算几何。
         fullMaxH: `--cy-comp-sheet-max-h: calc(100vh - ${sheetTop}px);`,
         _pageOn: this._clampPage(this.data.page),
-        closeLabel: (this.data.navTitle || this.data.title) ? '关闭' + (this.data.navTitle || this.data.title) : '关闭当前面板',
+        closeLabel: (this.data.navTitle || this.data.title) ? cyI18n.t('modal.closeX', { name: this.data.navTitle || this.data.title }) : cyI18n.t('modal.closePanel'),
       });
     },
     detached() {

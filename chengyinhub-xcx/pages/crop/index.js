@@ -11,6 +11,9 @@
  * ★ emit 唯一出口在 onUnload(pop 已提交),侧滑/物理返回也能兜住,调用方不会永久挂起。
  */
 const { parseRatio, clampTransform, computeCropRect } = require('./utils/crop-geometry');
+const i18n = require('../../utils/i18n.js');
+i18n.register('crop', require('./i18n/crop.js'));
+const tr = (key, params) => i18n.t('crop', key, params);
 
 // 2026-10-30 P-5(M-09):取景框最宽 342pt,左右至少留 24pt、上下至少留 24pt
 const FRAME_MAX_W = 342;
@@ -33,6 +36,9 @@ function presentCropError(message, fallback) {
   if (typeof message !== 'string') return fallback;
   const text = message.trim();
   if (!text || text.length > 40) return fallback;
+  // 本页自己的文案(含英文版)原样显示;其余带字母 / 路径的一律换成兜底
+  const own = i18n.table('crop');
+  if (Object.keys(own).some((k) => own[k] === text)) return text;
   if (/[A-Za-z]|[:\\/]/.test(text)) return fallback;
   return text;
 }
@@ -64,6 +70,8 @@ Page({
   },
 
   onLoad() {
+    i18n.attach(this, 'crop');
+    if (this.data.title === '裁剪') this.setData({ title: tr('title') });
     this.done = false;
     this.result = null;      // onUnload 抛它;保持 null = 取消
     this.queue = [];
@@ -120,14 +128,14 @@ Page({
   showMissingSource() {
     this.clearSourceWait();
     if (this._unloaded) return;
-    this.setData({ sourceState: 'missing', sourceError: '', exportError: '', ready: false, busy: false, title: '裁剪' });
+    this.setData({ sourceState: 'missing', sourceError: '', exportError: '', ready: false, busy: false, title: tr('title') });
   },
 
   showSourceError(message) {
     if (this._unloaded) return;
     this.setData({
       sourceState: 'error',
-      sourceError: presentCropError(message, '这张图片暂时无法读取，请重试或使用原图'),
+      sourceError: presentCropError(message, tr('readFail')),
       exportError: '',
       ready: false,
       busy: false,
@@ -138,7 +146,7 @@ Page({
     if (this._unloaded) return;
     this.setData({
       busy: false,
-      exportError: presentCropError(message, '裁剪结果没有生成，请重试或使用原图'),
+      exportError: presentCropError(message, tr('exportFail')),
     });
   },
 
@@ -159,7 +167,7 @@ Page({
       exportError: '',
       ready: false,
       busy: false,
-      title: this.queue.length > 1 ? `裁剪 ${i + 1}/${this.queue.length}` : '裁剪',
+      title: this.queue.length > 1 ? tr('titleN', { i: i + 1, n: this.queue.length }) : tr('title'),
     });
     const loadGen = (this._loadGen = (this._loadGen || 0) + 1);
     wx.getImageInfo({
@@ -173,7 +181,7 @@ Page({
           this.showSourceError();
         }
       },
-      fail: () => this.showSourceError('这张图片暂时无法读取，请重试或使用原图'),
+      fail: () => this.showSourceError(tr('readFail')),
     });
   },
 
@@ -187,7 +195,7 @@ Page({
   layout() {
     if (this._unloaded) return;
     const { w: natW, h: natH } = this.natural;
-    if (!(natW > 0 && natH > 0)) { this.showSourceError('图片尺寸无法识别，请重试或使用原图'); return; }
+    if (!(natW > 0 && natH > 0)) { this.showSourceError(tr('sizeFail')); return; }
 
     // 自由比例 = 跟随原图比例(此时框即全图,用户仍可放大取局部)
     const ratio = parseRatio(this.ratioLiteral) || natW / natH;
@@ -269,7 +277,7 @@ Page({
       frameW: this.data.frameW, frameH: this.data.frameH,
       scale: this.data.scale, x: this.data.tx, y: this.data.ty,
     });
-    if (!rect) { this.showExportError('裁剪范围无效，请调整图片后重试'); return; }
+    if (!rect) { this.showExportError(tr('rectFail')); return; }
 
     this.setData({ busy: true, exportError: '' });
     if (typeof this._exportGen !== 'number') this._exportGen = 0;
@@ -277,7 +285,7 @@ Page({
     wx.createSelectorQuery().in(this).select('#cropCanvas').fields({ node: true }).exec((res) => {
       if (this._unloaded || exportGen !== this._exportGen) return;
       const node = res && res[0] && res[0].node;
-      if (!node) { this.showExportError('裁剪工具暂时不可用，请重试或使用原图'); return; }
+      if (!node) { this.showExportError(tr('toolFail')); return; }
       this.drawAndExport(node, rect);
     });
   },
@@ -333,7 +341,7 @@ Page({
       };
       img.onerror = () => {
         if (this._unloaded || gen !== this._exportGen) return;
-        this.showExportError('图片载入失败，请重试或使用原图');
+        this.showExportError(tr('loadFail'));
       };
       img.src = this.data.src;
     } catch (err) {

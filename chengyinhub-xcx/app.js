@@ -24,6 +24,7 @@ const { safeUserMessage } = require('./utils/transport/safe-user-message.js');
 const requireLoginGuard = require('./utils/auth/require-login.js');
 const { avatarSrc, resetIdentity } = require('./utils/identity-sync.js');
 const singlePage = require('./utils/single-page-mode.js');
+const i18n = require('./utils/i18n.js');
 App({
   // 开发版判定:只用于开发调试入口(如 debug_user_view、显式预览参数);不得用于伪造登录身份(F-W1-01)。
   isDevEnv: function () {
@@ -408,7 +409,8 @@ App({
         getErrorMessage: function (res, fallback) { return that.getRequestErrorMessage(res, fallback); },
         shouldAutoToast: function (param, body) { return that.shouldAutoToastRequestError(param, body); },
         // G-4(2026-10-27):玩家视角不请求商家工作台接口、不展示商家身份报错,页面不再各自打补丁。
-        isPlayerView: function () { return !roleGuard.isMerchantView(); }
+        isPlayerView: function () { return !roleGuard.isMerchantView(); },
+        getLang: function () { return i18n.lang(); }
       });
     }
     return this._requestClient;

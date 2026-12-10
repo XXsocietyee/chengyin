@@ -815,7 +815,7 @@ test('j4 F5: without a real location the entry reads no nearby lists and shows p
     assert.doesNotMatch(JSON.stringify(page.data.entryStrip), /距你/)
     assert.deepEqual(page.data.entryMarkers, [])
     const wxml = require('node:fs').readFileSync(require('node:path').resolve(__dirname, '../../pages/roam/index.wxml'), 'utf8')
-    assert.match(wxml, /wx:if="\{\{!entryLocated && !entryReadAccess\}\}"[^>]*bindtap="enableEntryLocation"[^>]*>开启定位</)
+    assert.match(wxml, /wx:if="\{\{!entryLocated && !entryReadAccess\}\}"[^>]*bindtap="enableEntryLocation"[^>]*>\{\{L\.enableLoc \|\| '开启定位'\}\}</)
   } finally { mount.unlocated = false }
 })
 

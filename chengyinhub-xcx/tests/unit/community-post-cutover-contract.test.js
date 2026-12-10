@@ -170,9 +170,9 @@ test('nonpublic lifecycle is retained instead of being forged into an old reject
 test('existing badge displays exact canonical lifecycle labels while preserving legacy rejection', () => {
   const fs=require('node:fs'),path=require('node:path');
   const wxml=fs.readFileSync(path.join(__dirname,'../../components/cy/post-card/index.wxml'),'utf8');
-  function assertBadge(source){assert.match(source,/post\.lifecycleLabel \|\| \(!post\.lifecycle && post\.status == 2\)/);assert.match(source,/\{\{post\.lifecycleLabel \|\| '未通过审核 · 仅自己可见'\}\}/);}
+  function assertBadge(source){assert.match(source,/post\.lifecycleLabel \|\| \(!post\.lifecycle && post\.status == 2\)/);assert.match(source,/\{\{post\.lifecycleLabel \|\| L\['post\.rejected'\]\}\}/);assert.equal(require('../../i18n/cy.js').zh['post.rejected'],'未通过审核 · 仅自己可见');}
   assertBadge(wxml);
-  const mutation=wxml.replace("{{post.lifecycleLabel || '未通过审核 · 仅自己可见'}}",'未通过审核 · 仅自己可见');assert.notEqual(mutation,wxml);assert.throws(()=>assertBadge(mutation),assert.AssertionError);
+  const mutation=wxml.replace("{{post.lifecycleLabel || L['post.rejected']}}",'未通过审核 · 仅自己可见');assert.notEqual(mutation,wxml);assert.throws(()=>assertBadge(mutation),assert.AssertionError);
   for(const [lifecycle,label]of Object.entries({DRAFT:'草稿',CHECKING:'审核中',LIMITED:'展示受限',HIDDEN:'已隐藏',REMOVED:'已移除'})){assert.equal(normalizePost(bundle(56,{lifecycle})).lifecycleLabel,label);}
   assert.equal(normalizePost(bundle()).lifecycleLabel,'');
 });

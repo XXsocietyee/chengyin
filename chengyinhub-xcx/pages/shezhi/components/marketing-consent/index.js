@@ -1,7 +1,11 @@
 const toast = require('../../../../utils/toast.js');
 const app = getApp();
+const i18n = require('../../../../utils/i18n.js');
+i18n.register('settingsMore', require('../../i18n/settings-more.js'));
+const tr = (key, params) => i18n.t('settingsMore', key, params);
 
 Component({
+  behaviors: [i18n.behavior('settingsMore')],
   properties: {
     show: { type: Boolean, value: false },
     // L10-198:原 layout 'sheet' 档(说明行/副标题/重试钮)已无调用方,只剩 P-55 的独立页面版式。
@@ -34,7 +38,7 @@ Component({
         method: 'GET',
         success: (res) => {
           if (!ok(res) || !Array.isArray(res.data)) {
-            this.setData({ state: 'error', error: shapeRequestError(res, '营销设置加载失败') });
+            this.setData({ state: 'error', error: shapeRequestError(res, tr('mcSettingsFail')) });
             return;
           }
           const state = res.data.length ? 'ready' : 'empty';
@@ -42,7 +46,7 @@ Component({
           if (preserveError) this.setData({ state, rows });
           else this.setData({ state, rows, error: '' });
         },
-        fail: () => this.setData({ state: 'error', error: '网络异常，请重试' }),
+        fail: () => this.setData({ state: 'error', error: tr('netRetry') }),
       });
     },
 
@@ -65,7 +69,7 @@ Component({
         header: { 'Content-Type': 'application/json' },
         success: (res) => {
           if (!ok(res)) {
-            this.setData({ savingKey: '', error: requestError(res, optedIn ? '同意保存失败' : '退订失败') });
+            this.setData({ savingKey: '', error: requestError(res, optedIn ? tr('optInFail') : tr('optOutFail')) });
             this.load({ preserveError: true });
             return;
           }
@@ -75,10 +79,10 @@ Component({
               ? { inAppOptedIn: optedIn } : { couponOptedIn: optedIn });
           });
           this.setData({ rows, savingKey: '', state: rows.length ? 'ready' : 'empty' });
-          toast.success(optedIn ? '已同意' : '已退订');
+          toast.success(optedIn ? tr('optedIn') : tr('optedOut'));
         },
         fail: () => {
-          this.setData({ savingKey: '', error: '网络连接失败，状态未更改' });
+          this.setData({ savingKey: '', error: tr('netUnchanged') });
           this.load({ preserveError: true });
         },
       });
@@ -93,7 +97,7 @@ function shapeMerchant(value) {
   return {
     merchantRowId: positiveSafeId(row.merchantRowId),
     merchantOwnerMemberId: positiveSafeId(row.merchantOwnerMemberId),
-    merchantName: String(row.merchantName || '商家'),
+    merchantName: String(row.merchantName || tr('merchant')),
     merchantLogo: row.merchantLogo && typeof app.getImgUrl === 'function' ? app.getImgUrl(String(row.merchantLogo)) : String(row.merchantLogo || ''),
     inAppOptedIn: row.inAppOptedIn === true,
     couponOptedIn: row.couponOptedIn === true,

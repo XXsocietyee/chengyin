@@ -95,9 +95,13 @@ test('读图失败把原因和重试画出来,不留白也不自动离开', () =
   const branch = wxml.match(/sourceState === 'error'[\s\S]*?<cy-error\b([^>]*?)\s*\/>/);
   assert.ok(branch, '读图失败必须用 cy-error');
   const tag = branch[1];
-  assert.match(tag, /title="图片没能打开"/);
+  // 2026-12-09 中英双语:文案走 crop 词典,中文仍是「图片没能打开」/「重试」
+  const zh = require('../../pages/crop/i18n/crop.js').zh;
+  assert.match(tag, /title="\{\{L\.openFail\}\}"/);
+  assert.equal(zh.openFail, '图片没能打开');
   assert.match(tag, /sub="\{\{sourceError\}\}"/);
-  assert.match(tag, /retry="重试"/);
+  assert.match(tag, /retry="\{\{L\.retry\}\}"/);
+  assert.equal(zh.retry, '重试');
   assert.match(tag, /bind:retry="onRetrySource"/);
   assert.doesNotMatch(tag, /load-failure/, 'load-failure 会把原因和重试画成空白');
   assert.doesNotMatch(tag, /auto-back/, 'auto-back 会在两秒后离开,来不及重试或使用原图');

@@ -6,10 +6,10 @@
   topic-id="{{topicId}}" chapter-id="{{chapterId}}" topic-name="{{topicName}}" operation-scope="{{operationScope}}" preview-self="{{previewSelf}}" bind:subjectmerchant="onSubjectMerchant" />
 <view wx:else class="userinfo-missing">
   <cy-nav-bar custom-back bind:back="onBack" />
-  <cy-page-title title="个人主页" />
+  <cy-page-title title="{{L.title}}" />
   <view class="userinfo-missing__body">
     <cy-empty kind="missing-param" fill="{{true}}" size="lg"
-      cta="返回" bind:cta="onBack" />
+      cta="{{L.back}}" bind:cta="onBack" />
   </view>
 </view>
 </view>

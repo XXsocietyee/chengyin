@@ -6,7 +6,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const root = path.join(__dirname, '..', '..');
-const read = (p) => fs.readFileSync(path.join(root, p), 'utf8');
+const read = (p) => require('../helpers/i18n-zh-wxml.js').read(path.join(root, p)); // 2026-12-09:WXML 的 {{L.key}} 换回中文
 const json = (p) => JSON.parse(read(p));
 
 test('aigc-label 判据与后端 AigcLabel 一致;备案号只取 features 字符串', () => {

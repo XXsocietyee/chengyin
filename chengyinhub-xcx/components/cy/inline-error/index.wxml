@@ -1,5 +1,5 @@
 <view class="inline-error inline-error--{{kind}}"
-      aria-role="alert" aria-live="polite" aria-label="{{aria || _title}}{{!aria && _sub ? '，' + _sub : ''}}">
+      aria-role="alert" aria-live="polite" aria-label="{{aria || _title}}{{!aria && _sub ? L['a11y.sep'] + _sub : ''}}">
   <view wx:if="{{kind !== 'field'}}" class="inline-error__icon" aria-hidden="true">
     <cy-icon name="{{_glyph}}" size="36" />
   </view>

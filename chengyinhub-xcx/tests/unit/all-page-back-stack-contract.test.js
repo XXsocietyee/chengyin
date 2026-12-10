@@ -9,7 +9,7 @@ const { exactId } = require('../../utils/user-character.js')
 const ROOT = path.resolve(__dirname, '../..')
 
 function read(relativePath) {
-  return fs.readFileSync(path.join(ROOT, relativePath), 'utf8')
+  return require('../helpers/i18n-zh-wxml.js').read(path.join(ROOT, relativePath))
 }
 
 function readWxmlTree(relativePath, seen = new Set()) {
@@ -285,7 +285,7 @@ function runDefaultNavBack(stackLength, transform = (source) => source) {
   vm.runInNewContext(source, {
     Component(config) { definition = config },
     // L10-165:nav-bar 取窗口几何改走 utils/nav-safe-area 的缓存
-    require: (request) => { if (request.endsWith('nav-safe-area.js')) return require('../../utils/nav-safe-area.js'); throw new Error('Unexpected dependency: ' + request) },
+    require: (request) => { if (request.endsWith('nav-safe-area.js')) return require('../../utils/nav-safe-area.js'); if (request.endsWith('cy-i18n.js')) return require('../helpers/i18n-require.js')(request); throw new Error('Unexpected dependency: ' + request) },
     getCurrentPages: () => Array.from({ length: stackLength }, () => ({})),
     getApp: () => ({ globalData: { statusBarHeight: 20, navBarHeight: 44 } }),
     wx: {

@@ -100,7 +100,7 @@ test('Figma Field 深色常态无白边，禁用态不继承填写或聚焦描�
 
 test('Field 空值聚焦不变为已填，禁用和只读不能输入或清空', () => {
   let definition;
-  require('node:vm').runInNewContext(read('components/cy/field/index.js'), { Component(d) { definition = d; } });
+  require('node:vm').runInNewContext(read('components/cy/field/index.js'), { Component(d) { definition = d; }, require: (id) => require('../helpers/i18n-require.js')(id) });
   const events = [];
   const instance = { data: { value: '城瘾', _filled: false, disabled: false, readonly: false }, setData(p) { Object.assign(this.data, p); }, triggerEvent(name, detail) { events.push({name, detail}); } };
   definition.observers['value, displayValue'].call(instance, '', '');

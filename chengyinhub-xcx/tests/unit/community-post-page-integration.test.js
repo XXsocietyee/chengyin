@@ -67,7 +67,7 @@ test('real profile own caller also shows own club posts; empty state only when b
   assert.equal(h.page.data.nodata,true);assert.equal(h.page.data.clubPostList.length,1);
   assert.equal(h.page.data.clubPostList[0].contents,'俱乐部里发的');assert.equal(h.page.data.clubPostList[0].source,'club');
   assert.equal(h.page.data.clubPostList[0].picList.join(';'),'a.jpg;b.jpg');
-  const wxml=fs.readFileSync(path.join(ROOT,'subpackageMember/components/cy/profile/index.wxml'),'utf8');
+  const wxml=require('../helpers/i18n-zh-wxml.js').read(path.join(ROOT,'subpackageMember/components/cy/profile/index.wxml'));
   assert.match(wxml,/wx:elif="\{\{nodata && !clubPostList\.length\}\}" title="还没有帖文"/);
   assert.match(wxml,/wx:for="\{\{clubPostList\}\}"[^>]*bind:detail="onClubPostCardDetail"/);
   let opened;h.wx.navigateTo=o=>{opened=o.url;};

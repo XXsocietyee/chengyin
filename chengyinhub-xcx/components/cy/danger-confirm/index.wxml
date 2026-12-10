@@ -32,9 +32,9 @@
 <!-- 执行失败:留在原地给重试,不要把用户踢回列表让他猜有没有删掉 -->
 <cy-modal
   show="{{stage === 'error'}}"
-  title="没能完成"
+  title="{{L['dc.failTitle']}}"
   content="{{errorText}}"
-  confirm-text="重试"
-  cancel-text="先不弄了"
+  confirm-text="{{L['z.重试']}}"
+  cancel-text="{{L['dc.notNow']}}"
   bind:confirm="onRetry"
   bind:cancel="onCloseDone" />

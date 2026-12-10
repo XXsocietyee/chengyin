@@ -11,7 +11,7 @@ function loadComponentFromSource(source, filename) {
   let definition
   vm.runInNewContext(source, {
     Component(value) { definition = value },
-    require(request) { assert.match(request, /(behaviors\/reduced-motion|utils\/entry-rhythm)\.js$/); return {} },
+    require(request) { if (/cy-i18n\.js$/.test(request)) return require('../helpers/i18n-require.js')(request); assert.match(request, /(behaviors\/reduced-motion|utils\/entry-rhythm)\.js$/); return {} },
   }, { filename })
   assert.ok(definition, `${filename} 必须注册 Component`)
   return definition
@@ -55,7 +55,8 @@ function assertEmptyStateA11y(source) {
   assert.ok(root, 'empty 必须保留单一根状态容器')
   assert.match(root[0], /aria-role="status"/, '普通空态只能是非紧急 status')
   assert.match(root[0], /aria-live="polite"/, '空态变化应礼貌播报')
-  assert.match(root[0], /aria-label="\{\{aria \|\| _title\}\}\{\{!aria && _sub \? '，' \+ _sub : ''\}\}"/,
+  // 2026-12-09 中英双语:分隔符走 cy 词典 a11y.sep(中文「，」)
+  assert.match(root[0], /aria-label="\{\{aria \|\| _title\}\}\{\{!aria && _sub \? L\['a11y\.sep'\] \+ _sub : ''\}\}"/,
     '空态根节点必须直接由可见标题与说明组成名称')
   assert.match(root[0], /aria-busy="\{\{_loading\}\}"/, 'loading 必须暴露 busy 状态')
   assert.doesNotMatch(root[0], /aria-role="alert"/, '正常空态不得升级成严重错误提示')
@@ -107,7 +108,7 @@ function assertErrorStateA11y(source) {
   assert.ok(root, 'error 必须保留单一根状态容器')
   assert.match(root[0], /aria-role="alert"/, '真实错误态必须暴露 alert')
   assert.match(root[0], /aria-live="polite"/, '错误需播报，但不应粗暴打断正在进行的操作')
-  assert.match(root[0], /aria-label="\{\{aria \|\| title\}\}\{\{!aria && sub \? '，' \+ sub : ''\}\}"/,
+  assert.match(root[0], /aria-label="\{\{aria \|\| L\['z\.' \+ title\] \|\| title\}\}\{\{!aria && sub \? L\['a11y\.sep'\] \+ sub : ''\}\}"/,
     '错误根节点必须直接由最终可见文案命名，显式 aria 优先')
 }
 
@@ -130,7 +131,7 @@ test('负控：error 降级成普通 status 或丢失名称必须判红', () => 
     },
     {
       name: '错误态丢失可读名称',
-      source: { ...source, wxml: source.wxml.replace(' aria-label="{{aria || title}}{{!aria && sub ? \'，\' + sub : \'\'}}"', '') },
+      source: { ...source, wxml: source.wxml.replace(' aria-label="{{aria || L[\'z.\' + title] || title}}{{!aria && sub ? L[\'a11y.sep\'] + sub : \'\'}}"', '') },
     },
   ]
   mutants.forEach((mutant) => {
@@ -150,7 +151,8 @@ function assertQrVoucherStateA11y(wxml) {
   assert.ok(loading, 'QR 凭证必须保留独立 loading 根状态')
   assert.match(loading[0], /aria-role="status"/, 'QR loading 必须是非紧急 status')
   assert.match(loading[0], /aria-live="polite"/, 'QR loading 应礼貌播报')
-  assert.match(loading[0], /aria-label="二维码加载中"/, 'QR loading 必须有稳定可读名称')
+  assert.match(loading[0], /aria-label="\{\{L\['qr\.loading'\]\}\}"/, 'QR loading 必须有稳定可读名称')
+  assert.equal(require('../../i18n/cy.js').zh['qr.loading'], '二维码加载中')
   assert.match(loading[0], /aria-busy="true"/, 'QR loading 必须暴露 busy 状态')
 }
 

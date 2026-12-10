@@ -230,6 +230,6 @@ test('确认到点成功后卡片换成完成态,不再给「确认到点」', a
   assert.equal(page.data.paceCard.meaning, '')
   assert.equal(page._paceCardFor(page._pois[0]).confirmed, true, '再打开仍是完成态')
   const wxml = require('node:fs').readFileSync(require('node:path').resolve(__dirname, '../../pages/roam/index.wxml'), 'utf8')
-  assert.match(wxml, /wx:if="\{\{paceCard\.canDiscover && !paceCard\.confirmed && !paceCard\.meaning && !paceCard\.checkinErr\}\}"[^>]*>确认到点/)
-  assert.match(wxml, /pc-action--done" wx:if="\{\{paceCard\.canDiscover && paceCard\.confirmed\}\}"[^>]*>已到达/)
+  assert.match(wxml, /wx:if="\{\{paceCard\.canDiscover && !paceCard\.confirmed && !paceCard\.meaning && !paceCard\.checkinErr\}\}"[^>]*>\{\{L\.confirmArrive \|\| '确认到点'\}\}/)
+  assert.match(wxml, /pc-action--done" wx:if="\{\{paceCard\.canDiscover && paceCard\.confirmed\}\}"[^>]*>\{\{L\.arrived \|\| '已到达'\}\}/)
 })

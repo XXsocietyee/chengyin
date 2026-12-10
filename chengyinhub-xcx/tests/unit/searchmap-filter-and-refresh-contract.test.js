@@ -189,7 +189,7 @@ test('负控:摘掉客户端过滤,日期筛选用例真红', () => {
 
 test('负控:刷新失败改回静默清空,旧结果仍在但无任何提示 ⇒ 用例真红', () => {
   const source = read();
-  const broken = source.replace("        pageError: msg || '刷新失败，请重试',", "        pageError: '',");
+  const broken = source.replace("        pageError: msg || tr('refreshRetry'),", "        pageError: '',");
   assert.notEqual(broken, source, '负控锚点失效:刷新失败分支未命中');
 
   const { page, requests } = loadPage(broken);

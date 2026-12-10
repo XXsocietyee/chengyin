@@ -1,7 +1,9 @@
 // Figma 297:1827 Roam variant 的内容主体(外壳在 cy-post-card)。
 // 纯展示组件:不拼文案、不换算单位 —— 距离/探店/用时都收成已格式化的字符串,
 // 由数据侧决定「5.2 公里」还是「5.2km」,免得同一口径在组件和页面各写一份。
+const cyI18n = require('../cy-i18n.js');
 Component({
+  behaviors: [cyI18n.behavior],
   properties: {
     cover: { type: String, value: '' },        // 轨迹图(漫游成绩长图 / 路线预览图)
     title: { type: String, value: '' },

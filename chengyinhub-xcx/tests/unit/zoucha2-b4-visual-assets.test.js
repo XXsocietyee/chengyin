@@ -37,7 +37,7 @@ test('走查2 B4: 漫游护照白底 3D 图标、官方活动/官方路线/发�
   }
   const roamJs = read('pages/roam/index.js')
   const roamWxml = read('pages/roam/index.wxml')
-  assert.match(roamJs, /key: 'routes'[^}]*photo: 'routes'/)
+  assert.match(roamJs, /key: 'routes'.*photo: 'routes'/)
   assert.match(roamJs, /key: 'discover'[^}]*photo: 'discover'/)
   assert.match(roamJs, /onPassportPlayImgError\(e\)/)
   assert.match(roamWxml, /binderror="onPassportPlayImgError"/)

@@ -4,7 +4,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const ROOT = path.resolve(__dirname, '../..');
-const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8');
+const read = (p) => require('../helpers/i18n-zh-wxml.js').read(path.join(ROOT, p)); // 2026-12-09:WXML 的 {{L.key}} 换回中文
 
 const CREATE_JS = 'pages/club/create/index.js';
 const CREATE_WXSS = 'pages/club/create/index.wxss';

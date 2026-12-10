@@ -1,10 +1,10 @@
-<view wx:if="{{loading || club}}" class="photo-card cc" hover-class="{{loading ? '' : 'photo-card--pressed'}}" hover-stay-time="80" aria-role="{{interactive ? 'button' : ''}}" aria-label="查看俱乐部：{{club.name}}" aria-disabled="{{loading}}" catchtap="onTap">
+<view wx:if="{{loading || club}}" class="photo-card cc" hover-class="{{loading ? '' : 'photo-card--pressed'}}" hover-stay-time="80" aria-role="{{interactive ? 'button' : ''}}" aria-label="{{tx.f(L['cc.view'], 'name', club.name)}}" aria-disabled="{{loading}}" catchtap="onTap">
   <view wx:if="{{loading}}" class="photo-card__skeleton"><view class="photo-card__skeleton-logo"></view><view class="photo-card__space"></view><view class="photo-card__skeleton-line"></view><view class="photo-card__skeleton-line short"></view></view>
   <block wx:else>
     <image class="photo-card__cover" src="{{club.coverUrl && !_coverFailed ? club.coverUrl : '/images/cards/default-cover.png'}}" mode="aspectFill" binderror="onCoverError" />
     <view class="photo-card__gradient cc__gradient" aria-hidden="true"></view>
     <view class="photo-card__top">
-      <text wx:if="{{_joined}}" class="cc__tag">已加入</text>
+      <text wx:if="{{_joined}}" class="cc__tag">{{L['cc.joined']}}</text>
       <view class="photo-card__fill"></view>
       <view wx:if="{{club.city}}" class="cc__city"><image class="photo-card__icon" src="/images/cards/pin.svg" /><text>{{club.city}}</text></view>
     </view>
@@ -16,3 +16,4 @@
     </view>
   </block>
 </view>
+<wxs module="tx" src="/utils/i18n.wxs" />

@@ -25,7 +25,8 @@ test('无源/读图失败/等图三态所在舞台不挂 WXS 观察器和手势'
   assert.match(gesture, /change:pose="\{\{cg\.syncPose\}\}"/);
   assert.match(gesture, /catchtouchstart="\{\{cg\.start\}\}"/);
   const emptyBody = wxml.slice(wxml.indexOf(empty), wxml.indexOf(gesture));
-  assert.match(emptyBody, /kind="missing-param" title="没有可裁剪的图片"/);
+  assert.match(emptyBody, /kind="missing-param" title="\{\{L\.noImage\}\}"/);
+  assert.equal(require('../../pages/crop/i18n/crop.js').zh.noImage, '没有可裁剪的图片');
   assert.match(emptyBody, /sourceState === 'error'/);
   assert.match(emptyBody, /sourceState === 'waiting'/);
 });

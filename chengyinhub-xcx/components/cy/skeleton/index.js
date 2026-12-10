@@ -12,9 +12,10 @@ function merchantViewCached() {
   return merchantView;
 }
 
+const cyI18n = require('../cy-i18n.js');
 Component({
   options: { multipleSlots: false },
-  behaviors: [reducedMotionBehavior],
+  behaviors: [reducedMotionBehavior, cyI18n.behavior],
   properties: {
     type: { type: String, value: 'list' },
     count: { type: Number, value: 4 },

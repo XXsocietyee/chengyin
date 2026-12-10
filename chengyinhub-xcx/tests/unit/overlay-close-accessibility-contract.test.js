@@ -7,8 +7,9 @@ const test = require('node:test')
 
 const ROOT = path.resolve(__dirname, '../..')
 
+// 2026-12-09 中英双语:WXML 里的 {{L[…]}} 换回中文词典原文再断言
 function read(relative) {
-  return fs.readFileSync(path.join(ROOT, relative), 'utf8')
+  return require('../helpers/i18n-zh-wxml.js').read(path.join(ROOT, relative))
 }
 
 function rule(source, selector) {

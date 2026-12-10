@@ -158,7 +158,7 @@ test('L06-025:我的节点 / 章节抽屉 / 客户名单抽屉加载失败时显
   assert.match(players, /action="重新加载"[^>]*data-act="retryPlayerSheet"[^>]*bind:action="emit"/);
   // 组件本身:不带 loadFailure 时画标题与重试
   const errWxml = read('components/cy/error/index.wxml');
-  assert.match(errWxml, /wx:if="\{\{loadFailure\}\}"[\s\S]*<view class="cy-error-title">\{\{title\}\}<\/view>[\s\S]*wx:if="\{\{retry\}\}"/);
+  assert.match(errWxml, /wx:if="\{\{loadFailure\}\}"[\s\S]*<view class="cy-error-title">\{\{(?:L\['z\.' \+ title\] \|\| )?title\}\}<\/view>[\s\S]*wx:if="\{\{retry\}\}"/);
   // 页面派发白名单里三个重试都在
   const page = read('pages/topic/merchantinfo/merchantinfo.js');
   for (const act of ['retryMyChapterNodes', 'retryPlayerSheet', 'openChapterSheet']) assert.match(page, new RegExp('\\b' + act + ': 1'));

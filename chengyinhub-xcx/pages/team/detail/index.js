@@ -9,6 +9,9 @@ const { ROAM_SHARE_COVER } = require('../../../utils/roam-menu-share.js');
 const { applicantRows } = require('../utils/team-applicant-rows.js');
 const invitePill = require('../utils/invite-pill.js');
 const { readReducedMotion } = require('../../../utils/motion-preference.js');
+const i18n = require('../../../utils/i18n.js');
+i18n.register('team', require('../i18n/team.js'));
+const tr = (key, params) => i18n.t('team', key, params);
 const app = getApp();
 
 // Preserve numeric IDs for existing callers, but never round a Long string.
@@ -17,7 +20,7 @@ const requestId = value => {
   return id && Number.isSafeInteger(Number(id)) ? Number(id) : id;
 };
 
-const STATUS_TEXT = ['招募中', '已满员', '进行中', '已结束', '已解散'];
+const STATUS_TEXT = ['stRecruiting', 'stFull', 'stOngoing', 'stEnded', 'stDisbanded']; // i18n/team.js 词条键
 
 // 第十二轮 k7(j4 F15):没起名的队伍按队长昵称叫,与「我的队伍」、附近招募同一口径
 function teamTitleOf(team, members) {
@@ -25,7 +28,7 @@ function teamTitleOf(team, members) {
   if (title) return title;
   const lead = (members || []).find((m) => m && Number(m.role) === 1);
   const name = String((lead && (lead.memberName || lead.name)) || '').trim();
-  return name ? name + '的队伍' : '一起出发的玩家队伍';
+  return name ? tr('teamOf', { name }) : tr('defaultTeamTitle');
 }
 
 Page({
@@ -57,7 +60,7 @@ Page({
     error: '',
     errorKind: 'network',
     errorSub: '',
-    errorAction: '重新加载',
+    errorAction: tr('reload'),
     reportShow: false,
     reportTeamId: '',
     // l-misc:队伍小程序码 + 加入码弹层。state: loading | ready(码 + 加入码)| code(微信不可用,只给加入码)| error
@@ -76,10 +79,10 @@ Page({
       this.setData({
         loading: false,
         refreshing: false,
-        error: '队伍链接不完整',
+        error: tr('linkIncomplete'),
         errorKind: 'missing-param',
         errorSub: '',
-        errorAction: '返回上一页'
+        errorAction: tr('backPrev')
       });
     }
   },
@@ -107,14 +110,14 @@ Page({
         const out = value.outcome && value.outcome.state === 'REJECTED' ? value.outcome : null;
         this.setData({ commandRecovery: value, recoveryShown: !!(value.card || value.busy) && !(fresh && value.busy),
           joinModeSaving: value.busy || value.state === 'UNKNOWN',
-          commandReject: out && !value.busy ? { action: out.action, message: out.message || '操作没有完成，请刷新后重试' } : null }); },
+          commandReject: out && !value.busy ? { action: out.action, message: out.message || tr('opNotDone') } : null }); },
       terminal: (result, command) => {
         this._resetReads();
         if (result.state === 'APPLIED' && ['quit', 'disband'].includes(command.action)) {
           // j4 F3:已不在队里,不再重读一支看不见的队伍(会留下「已满员 2/2」压着空名单),直接回到上一页 / 我的队伍。
           this._clearMembership();
           this._left = true;
-          cyToast(command.action === 'quit' ? '已退出队伍' : '队伍已解散');
+          cyToast(command.action === 'quit' ? tr('quitDone') : tr('disbanded'));
           wx.navigateBack({ delta: 1, fail() { wx.redirectTo({ url: '/subpackageRoam/my-teams/index' }); } });
           return;
         }
@@ -156,7 +159,7 @@ Page({
           || this._readContext.reader.token !== context.reader.token)) return false;
       this._resetReads();
       this.setData({ team: null, members: [], joined: false, leader: false, loading: false,
-        error: '账号状态已变化，请重新加载队伍', errorAction: '重新加载' });
+        error: tr('accountChanged'), errorAction: tr('reload') });
       return false;
     }
     return true;
@@ -191,7 +194,7 @@ Page({
       refreshing: hasTeam,
       error: '',
       errorSub: '',
-      errorAction: '重新加载'
+      errorAction: tr('reload')
     });
     app.sendRequest({
       url: '/api/team/info', method: 'POST', hideLoading: true, autoErrorToast: false,
@@ -214,7 +217,7 @@ Page({
             members: res.data.members || [],
             joined: !!res.data.joined,
             leader: !!res.data.leader,
-            statusText: STATUS_TEXT[team.status] || '状态未知',
+            statusText: STATUS_TEXT[team.status] ? tr(STATUS_TEXT[team.status]) : tr('unknownStatus'),
             expireText: teamSeats.fmt(team.expireTime) || (team.expireTime ? String(team.expireTime) : ''),
             joinModePublic: team.joinMode == 2,
             // U06-01:席位与邀请期限只回放服务端投影;缺字段整行不画
@@ -237,12 +240,12 @@ Page({
           that.setData({
             loading: false,
             refreshing: false,
-            error: authDenied ? '当前队伍无法查看' : refused ? app.getRequestErrorMessage(res, '无法查看这支队伍') : hasTeam ? '队伍状态暂未更新' : '队伍暂时不可用',
+            error: authDenied ? tr('teamDenied') : refused ? app.getRequestErrorMessage(res, tr('cantView')) : hasTeam ? tr('notUpdated') : tr('unavailable'),
             errorKind: authDenied ? 'no-permission' : refused ? 'missing-param' : 'data',
-            errorSub: authDenied ? '' : refused ? '' : app.getRequestErrorMessage(res, hasTeam ? '已保留上次确认的队伍信息' : '请稍后重新加载'),
+            errorSub: authDenied ? '' : refused ? '' : app.getRequestErrorMessage(res, hasTeam ? tr('keptLast') : tr('reloadLater')),
             boardState: 'error',
-            boardMessage: '队伍成员资格暂未确认，请重新加载',
-            errorAction: refused ? '返回上一页' : '重新加载'
+            boardMessage: tr('membershipUnconfirmed'),
+            errorAction: refused ? tr('backPrev') : tr('reload')
           });
         }
       },
@@ -254,11 +257,11 @@ Page({
         that.setData({
           loading: false,
           refreshing: false,
-          boardState: 'error', boardMessage: '队伍成员资格暂未确认，请重新加载',
-          error: hasTeam ? '队伍状态暂未更新' : '网络没连上',
+          boardState: 'error', boardMessage: tr('membershipUnconfirmed'),
+          error: hasTeam ? tr('notUpdated') : tr('offline'),
           errorKind: 'network',
-          errorSub: hasTeam ? '已保留上次确认的队伍信息' : '检查网络连接后重试',
-          errorAction: '重新加载'
+          errorSub: hasTeam ? tr('keptLast') : tr('checkNetwork'),
+          errorAction: tr('reload')
         });
       }
     });
@@ -270,8 +273,8 @@ Page({
     if (code === 'ORIENT_DISABLED') return ['disabled', ''];
     if (code === 'ORIENT_NOT_ORIENTEERING') return ['not-orient', ''];
     if (code === 'ORIENT_TEAM_NOT_MEMBER') return ['not-member', ''];
-    if (code === 'ORIENT_LOGIN_REQUIRED' || isLoginRequired(app, res, status)) return ['login', '请重新登录后查看定向进度'];
-    return ['error', '定向队伍数据暂不可用，请重新加载'];
+    if (code === 'ORIENT_LOGIN_REQUIRED' || isLoginRequired(app, res, status)) return ['login', tr('reloginOrient')];
+    return ['error', tr('orientUnavailable')];
   },
   _loadBoard(context, team, joined) {
     if (!joined) {
@@ -279,13 +282,13 @@ Page({
       return;
     }
     if (!context.reader.id || !context.reader.token) {
-      this.setData({ boardState: 'login', boardMessage: '请重新登录后查看定向进度' });
+      this.setData({ boardState: 'login', boardMessage: tr('reloginOrient') });
       return;
     }
     const ownerId = exactId(team.ownerId);
     const ownerType = team.ownerType;
     if (!ownerId || ![1, 2, '1', '2'].includes(ownerType)) {
-      this.setData({ boardState: 'error', boardMessage: '队伍关联信息不完整，请重新加载' });
+      this.setData({ boardState: 'error', boardMessage: tr('linkInfoIncomplete') });
       return;
     }
     this.setData({ boardState: 'loading' });
@@ -326,19 +329,19 @@ Page({
         const self = d.members.find(m => exactId(m.memberId) === context.reader.id);
         // L08-126: activeCount 是任务板上的活跃人数。席位行的名册人数和空位只认 /api/team/info。
         this.setData({ members: d.members.map(m => ({ memberId: exactId(m.memberId),
-          memberName: m.name || '城瘾玩家', memberAvatar: m.avatar || '', role: m.role })),
+          memberName: m.name || tr('defaultPlayer'), memberAvatar: m.avatar || '', role: m.role })),
           teamTitle: teamTitleOf(this.data.team, d.members.map(m => ({ name: m.name, role: m.role }))),
           joined: true, leader: self.role == null ? this.data.leader : self.role == 1 });
         this._syncSeatBreath();
         // Only project server completion facts; never infer team completion from member counts.
-        const tasks = d.tasks.map(t => ({ taskId: exactId(t.taskId), name: t.name || '未命名任务',
+        const tasks = d.tasks.map(t => ({ taskId: exactId(t.taskId), name: t.name || tr('untitledTask'),
           completedCount: t.completedCount, teamDone: t.teamDone }));
         this.setData({ boardState: 'ready', boardMessage: '',
           board: { threshold: { required: d.threshold.required, activeCount: d.threshold.activeCount },
             summary: { teamDoneCount: d.summary.teamDoneCount, totalTasks: d.summary.totalTasks }, tasks,
             rows: d.members.map(m => {
               const done = new Set(m.doneTaskIds.map(id => String(exactId(id))));
-              return { memberId: exactId(m.memberId), name: m.name || '城瘾玩家',
+              return { memberId: exactId(m.memberId), name: m.name || tr('defaultPlayer'),
                 cells: tasks.map(t => ({ taskId: t.taskId, done: done.has(String(t.taskId)) })) };
             }) } });
         this._loadRanking(context, ownerType, ownerId);
@@ -370,7 +373,7 @@ Page({
   rejectApplicant(e) {
     this._confirmationReader = reader(app);
     const dc = this.selectComponent && this.selectComponent('#dcReject');
-    if (dc) dc.open('team.reject', { name: e.currentTarget.dataset.name || '这位玩家', id: exactId(e.currentTarget.dataset.id) });
+    if (dc) dc.open('team.reject', { name: e.currentTarget.dataset.name || tr('thisPlayer'), id: exactId(e.currentTarget.dataset.id) });
   },
   onConfirmReject(e) {
     if (this._confirmationReader && !sameReader(app, this._confirmationReader)) return;
@@ -415,7 +418,7 @@ Page({
             || !Number.isSafeInteger(r.teamDoneCount) || r.teamDoneCount < 0
             || !Number.isSafeInteger(r.totalTasks) || r.totalTasks < 0)) { reject(null); return; }
         this.setData({ rankingState: 'ready', boardRanks: rows.map(r => ({ teamId: exactId(r.teamId),
-          title: r.title || '玩家队伍', rank: r.rank, teamDoneCount: r.teamDoneCount, totalTasks: r.totalTasks, mine: r.mine === true })) });
+          title: r.title || tr('playerTeam'), rank: r.rank, teamDoneCount: r.teamDoneCount, totalTasks: r.totalTasks, mine: r.mine === true })) });
       },
       fail: (res, status) => { if (finish()) reject(res, status); }
     });
@@ -430,7 +433,7 @@ Page({
       wx.navigateBack({ delta: 1, fail() { wx.switchTab({ url: '/pages/talent/list/index' }); } });
       return;
     }
-    if (this.data.errorAction === '登录') { retryLogin(this, app, function () { this.load(); }); return; }
+    if (this.data.errorAction === tr('login')) { retryLogin(this, app, function () { this.load(); }); return; }
     this.load();
   },
 
@@ -458,7 +461,7 @@ Page({
   // l-after:邀请队友 = 统一的 Spotify 式邀请页(队名 + 还有 N 个席位);码由 l-misc 的按邀请码生成小程序码接口补上,这里先不画码
   openInvite() {
     if (!this.data.team || !this.data.team.inviteCode) {
-      cyToast('邀请已失效');
+      cyToast(tr('inviteExpired'));
       return;
     }
     const t = this.data.team;
@@ -466,7 +469,7 @@ Page({
     // 邀请人写队长昵称(服务端 members 里 role 1 的那位);读不到就不写
     const lead = (this.data.members || []).find(m => m && Number(m.role) === 1) || null;
     const inviter = lead ? String(lead.memberName || '').trim() : ''; // PG-010:members 已映射为 memberName
-    this.setData({ inviteShow: true, inviteCard: { kind: 'invite', id: '', title: t.title || '来和我一起组队出发', cover: t.coverUrl || t.topicCover || '', meta: '邀请 · 来和我一起组队出发', inviter, seatsLeft: open } });
+    this.setData({ inviteShow: true, inviteCard: { kind: 'invite', id: '', title: t.title || tr('comeTogether'), cover: t.coverUrl || t.topicCover || '', meta: tr('inviteMeta'), inviter, seatsLeft: open } });
   },
   closeInvite() { this.setData({ inviteShow: false }); },
 
@@ -522,7 +525,7 @@ Page({
 
   goJoin() {
     if (!this.data.team || !this.data.team.inviteCode) {
-      cyToast('邀请已失效');
+      cyToast(tr('inviteExpired'));
       return;
     }
     wx.navigateTo({ url: '/pages/team/join/index?code=' + encodeURIComponent(this.data.team.inviteCode) });
@@ -547,7 +550,7 @@ Page({
   copyJoinCode() {
     const code = this.data.qrSheet && this.data.qrSheet.code;
     if (!code) return;
-    wx.setClipboardData({ data: code, success() { cyToast('加入码已复制'); } });
+    wx.setClipboardData({ data: code, success() { cyToast(tr('codeCopied')); } });
   },
 
   // 三段式第一段:三个危险动作都先过确认弹窗。文案(含后果与「此操作不可撤销」)
@@ -564,7 +567,7 @@ Page({
   kick(e) {
     this._confirmationReader = reader(app);
     const dc = this.selectComponent && this.selectComponent('#dcKick');
-    if (dc) dc.open('team.kick', { name: e.currentTarget.dataset.name || '这名队员', id: requestId(e.currentTarget.dataset.id) });
+    if (dc) dc.open('team.kick', { name: e.currentTarget.dataset.name || tr('thisMember'), id: requestId(e.currentTarget.dataset.id) });
   },
 
   disband() {
@@ -599,10 +602,10 @@ Page({
   // 都会进卡片。链接只带邀请码(加入页按码读,后端只回队伍标题、人数与成员昵称头像),不带队伍 id 或成员信息。
   onShareAppMessage() {
     if (!this.data.team || !this.data.team.inviteCode) {
-      return { title: '队伍邀请已失效', path: '/pages/index/index', imageUrl: ROAM_SHARE_COVER };
+      return { title: tr('teamInviteExpired'), path: '/pages/index/index', imageUrl: ROAM_SHARE_COVER };
     }
     return {
-      title: this.data.team.title || '来和我一起组队出发',
+      title: this.data.team.title || tr('comeTogether'),
       path: '/pages/team/join/index?code=' + encodeURIComponent(this.data.team.inviteCode),
       imageUrl: ROAM_SHARE_COVER
     };

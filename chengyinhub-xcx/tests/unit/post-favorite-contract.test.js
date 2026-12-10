@@ -1,4 +1,5 @@
 'use strict'
+const __zhView = require('../helpers/i18n-zh-view.js') // 2026-12-09 中英双语:按中文词典还原模板再断言
 
 const assert = require('node:assert/strict')
 const fs = require('node:fs')
@@ -6,12 +7,13 @@ const path = require('node:path')
 const test = require('node:test')
 
 const ROOT = path.resolve(__dirname, '../..')
-const read = (file) => fs.readFileSync(path.join(ROOT, file), 'utf8')
+// 2026-12-09 中英双语:WXML 里的 {{L[…]}} 换回中文词典原文再断言
+const read = (file) => require('../helpers/i18n-zh-wxml.js').read(path.join(ROOT, file))
 
 test('帖文收藏在详情、个人主页和我的收藏中共用同一接口(2026-10-29 广场列表页已删)', () => {
   const componentJs = read('components/cy/post-card/index.js')
   const componentWxml = read('components/cy/post-card/index.wxml')
-  const detailJs = read('pages/square/detail/index.js')
+  const detailJs = __zhView.zhJs('pages/square/detail/index.js')
   const profileJs = read('subpackageMember/components/cy/profile/index.js')
   const mylikeJs = read('pages/mylike/mylike.js')
 
@@ -26,7 +28,7 @@ test('帖文收藏在详情、个人主页和我的收藏中共用同一接口(2
 
 test('分享使用产品箭头且点赞不再播放扩散圆环', () => {
   const componentWxml = read('components/cy/post-card/index.wxml')
-  const detailWxml = read('pages/square/detail/index.wxml')
+  const detailWxml = __zhView('pages/square/detail/index.wxml')
   const detailWxss = read('pages/square/detail/index.wxss')
 
   // 卡片里「转发」现在是站内转发;分享到微信的按钮改叫「分享到微信」,图标不变

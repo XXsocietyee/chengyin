@@ -7,11 +7,15 @@
 //    故 pages/privacy 路由页保留不删。
 const toast = require('../../../../utils/toast.js');
 const app = getApp();
+const i18n = require('../../../../utils/i18n.js');
+i18n.register('settingsMore', require('../../i18n/settings-more.js'));
+const tr = (key, params) => i18n.t('settingsMore', key, params);
 const { reader, sameReader } = require('../../../../utils/user-character.js');
 const presencePrivacy = require('../../../../utils/roam-presence-privacy.js');
 const bgTracker = require('../../../../utils/location/bg-tracker.js');
 
 Component({
+  behaviors: [i18n.behavior('settingsMore')],
   options: { multipleSlots: true },
   properties: {
     show: { type: Boolean, value: false },
@@ -51,13 +55,13 @@ Component({
     openOwnMedia() {
       if (this.data.submitting) return;
       wx.navigateTo({ url: '/pages/privacy/index', success: () => this.triggerEvent('close'),
-        fail: () => toast('隐私设置无法打开，请重试') });
+        fail: () => toast(tr('pvOpenFail')) });
     },
 
     openPrivacyContract() {
       wx.openPrivacyContract({
         fail() {
-          toast('隐私保护指引暂不可用');
+          toast(tr('privacyUnavailable'));
         },
       });
     },
@@ -67,8 +71,8 @@ Component({
       this.setData({ submitting: true, presenceError: '' });
       const current = this.privacyActionCurrent();
       Promise.resolve().then(() => current() ? presencePrivacy.setSharing(app, null, false) : Promise.reject(new Error('账号已变化')))
-        .then(() => { if (current()) toast('已关闭附近的人位置分享'); })
-        .catch(() => { if (current()) this.setData({ presenceError: '附近的人位置分享未能关闭，请重试' }); })
+        .then(() => { if (current()) toast(tr('presenceOff')); })
+        .catch(() => { if (current()) this.setData({ presenceError: tr('presenceOffFail') }); })
         .finally(() => { if (current()) this.setData({ submitting: false }); });
     },
 
@@ -99,10 +103,10 @@ Component({
           if (stopped && stopped.ok && recorded) this._roamWithdrawalPending = false;
         }
         if (!current()) return;
-        const message = this._roamStopFailed ? '系统停止定位未确认，请再次点击撤回按钮重试'
-          : !recorded ? '本机漫游已停，记录待确认' : '';
+        const message = this._roamStopFailed ? tr('roamStopFail')
+          : !recorded ? tr('roamRecordPending') : '';
         this.setData({ submitError: message });
-        if (!message) toast('已撤回漫游定位同意');
+        if (!message) toast(tr('roamWithdrawn'));
       }).finally(() => {
         if (current()) this.setData({ submitting: false });
       });

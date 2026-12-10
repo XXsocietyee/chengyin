@@ -1,6 +1,10 @@
 const toast = require('../../../utils/toast.js'); const pageMotion = require('../../../utils/page-motion.js');
 const { readPageStyle } = require('../../../utils/font-scale.js');
 const app = getApp();
+const i18n = require('../../../utils/i18n.js');
+i18n.register('clubs', require('../../../i18n/clubs.js'));
+const tr = (key) => i18n.t('clubs', key);
+const topTabsOf = () => [{ key: 'feed', label: tr('tabPosts') }, { key: 'club', label: tr('tabClubs') }];
 const roleGuard = require('../../../utils/roleGuard.js');
 const merchantTheme = require('../../../utils/merchant-theme.js');
 const policy = require('../../../utils/identity/identity-policy.js');
@@ -18,8 +22,7 @@ const postFeedActions = require('../../../utils/post-feed-actions.js');
 
 
 // 主理人 L1-L5 等级对外文案(俱乐部继承展示;level=0 不显示)
-const LEVEL_LABELS = ['', 'L1 新手', 'L2 稳定', 'L3 成熟', 'L4 城市运营者', 'L5 区域策划方'];
-function levelTextOf(lv) { return (lv && LEVEL_LABELS[lv]) ? LEVEL_LABELS[lv] : (lv ? ('Lv.' + lv) : ''); }
+function levelTextOf(lv) { return (lv >= 1 && lv <= 5) ? tr('lv' + lv) : (lv ? ('Lv.' + lv) : ''); }
 function isOkRes(res) { return !!(res && (res.code == 200 || res.code == '200')); }
 // null、空串、布尔和缺字段都不能当成 0。只有明确的非负整数才是未读数。
 function unreadTotal(data) {
@@ -164,7 +167,7 @@ Page({
     this.setData({
       feedState: ctx.hasSnapshot ? 'stale-error' : 'error',
       feedLoginRequired: !!(res && res.loginRequired),
-      feedError: res && res.loginRequired ? '' : requestError(res, '动态加载失败，请重试'),
+      feedError: res && res.loginRequired ? '' : requestError(res, tr('feedFailRetry')),
     });
   },
 
@@ -333,6 +336,8 @@ Page({
   },
 
   onLoad(options) {
+    i18n.attach(this, 'clubs', { onLang: () => this.setData({ topTabs: topTabsOf() }) });
+    this.setData({ topTabs: topTabsOf() });
     this._unloaded = false;
     this._skipInitialShow = true;
     this._identityEpoch = identitySync.identityEpoch();
@@ -525,14 +530,14 @@ Page({
         that._nearbyAll = [];
         that.setData({ myClubs: [], joinedClubs: [], nearbyClubs: [],
           clubsLoginRequired: loginRequired, clubsPermissionDenied: denied, clubsLoaded: false,
-          clubsError: true, clubsState: 'error', clubsErrorText: loginRequired ? '登录后可查看我的俱乐部' : requestError(res, '当前身份不能查看俱乐部') });
+          clubsError: true, clubsState: 'error', clubsErrorText: loginRequired ? tr('loginClubsHint') : requestError(res, tr('clubDenied')) });
         return;
       }
       that.setData({
         clubsLoaded: hasSnapshot,
         clubsError: true,
         clubsState: hasSnapshot ? 'stale-error' : 'error',
-        clubsErrorText: requestError(res, '俱乐部列表加载失败，请重试'),
+        clubsErrorText: requestError(res, tr('clubsFailRetry')),
       });
     }
     app.sendRequest({
@@ -585,7 +590,7 @@ Page({
       if (!isCurrent()) return;
       that._clubHomeLoading = false;
       that.setData({ clubsLoginRequired: false, clubsPermissionDenied: false, clubsError: true,
-        clubsState: 'error', clubsErrorText: '俱乐部加载失败，请重试' });
+        clubsState: 'error', clubsErrorText: tr('clubsFail2') });
     };
     app.sendRequest({
       complete() { wx.stopPullDownRefresh(); },
@@ -623,9 +628,9 @@ Page({
       if (this._unloaded || epoch !== this._clubsLoginEpoch) return;
       this.setData({ clubsLoginPending: false });
       if (app.getUserID() && !(result && result.ok === false)) this.loadClubHome();
-      else this.setData({ clubsErrorText: '登录没有成功，请检查网络后重试' });
+      else this.setData({ clubsErrorText: tr('loginFail') });
     }).catch(() => {
-      if (!this._unloaded && epoch === this._clubsLoginEpoch) this.setData({ clubsLoginPending: false, clubsErrorText: '登录没有成功，请检查网络后重试' });
+      if (!this._unloaded && epoch === this._clubsLoginEpoch) this.setData({ clubsLoginPending: false, clubsErrorText: tr('loginFail') });
     });
   },
 
@@ -697,18 +702,18 @@ Page({
     if (res.from === 'button' && dataset && dataset.postId) {
       if (dataset.clubId) {
         return {
-          title: '城瘾俱乐部帖文',
+          title: tr('shareClubPost'),
           path: '/pages/club/detail/index?id=' + dataset.clubId + '&postId=' + dataset.postId
         };
       }
       return {
-        title: '城瘾发现动态',
+        title: tr('sharePost'),
         path: '/pages/square/detail/index?id=' + dataset.postId
       };
     }
     if (res.from === 'button' && dataset && dataset.id) {
       return {
-        title: dataset.name || '城市路线',
+        title: dataset.name || tr('shareRoute'),
         path: '/pages/topic/index/index?id=' + dataset.id
       };
     }

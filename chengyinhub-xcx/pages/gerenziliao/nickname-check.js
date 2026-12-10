@@ -12,6 +12,10 @@
  *   保存仍走 /api/user/update,服务端会再查一遍 —— 这里的结论只是提示,不替代保存校验。
  */
 
+var i18n = require('../../utils/i18n.js');
+i18n.register('profile', require('./i18n/profile.js'));
+function tr(key, params) { return i18n.t('profile', key, params); }
+
 var MIN_LENGTH = 2;
 var MAX_LENGTH = 24;
 
@@ -40,11 +44,11 @@ function normalize(value) {
 /** 本地先判一遍:返回问题文案;空串表示本地无法判错,需要问服务端。 */
 function localIssue(raw) {
   var value = normalize(raw);
-  if (!value) return '请输入昵称';
+  if (!value) return tr('nameRequired');
   var length = codePointLength(value);
-  if (length < MIN_LENGTH) return '昵称至少 ' + MIN_LENGTH + ' 个字';
-  if (length > MAX_LENGTH) return '昵称最多 ' + MAX_LENGTH + ' 个字';
-  if (CHARSET && !CHARSET.test(value)) return '昵称只能用文字、数字和 _ # - . · 空格';
+  if (length < MIN_LENGTH) return tr('nameMin', { n: MIN_LENGTH });
+  if (length > MAX_LENGTH) return tr('nameMax', { n: MAX_LENGTH });
+  if (CHARSET && !CHARSET.test(value)) return tr('nameCharset');
   return '';
 }
 
@@ -58,15 +62,15 @@ function isOk(res) {
  */
 function readCheckResult(res) {
   if (!isOk(res) || !res.data || typeof res.data !== 'object') {
-    return { state: 'error', text: '暂时没查到昵称是否可用，可以重试或直接保存' };
+    return { state: 'error', text: tr('nameUnknown') };
   }
   var data = res.data;
-  if (data.available === true) return { state: 'available', text: '这个昵称可以用' };
-  if (data.errorCode === ERROR_TAKEN) return { state: 'taken', text: '这个昵称已被占用，换一个试试' };
+  if (data.available === true) return { state: 'available', text: tr('nameOk') };
+  if (data.errorCode === ERROR_TAKEN) return { state: 'taken', text: tr('nameTaken') };
   if (data.errorCode === ERROR_INVALID) {
-    return { state: 'invalid', text: localIssue(data.nickname) || '昵称不符合规则' };
+    return { state: 'invalid', text: localIssue(data.nickname) || tr('nameInvalid') };
   }
-  return { state: 'error', text: '暂时没查到昵称是否可用，可以重试或直接保存' };
+  return { state: 'error', text: tr('nameUnknown') };
 }
 
 /** /nickname/suggest 的响应:成功给出候选与下一次的 cursor;失败给出可读原因。 */
@@ -77,9 +81,9 @@ function readSuggestResult(res) {
     return { ok: true, nickname: res.data.nickname, cursor: Number.isFinite(cursor) ? cursor : null };
   }
   var code = res && res.errorCode;
-  if (code === ERROR_EXHAUSTED) return { ok: false, text: '这个名字的候选都被占用了，换个写法试试' };
-  if (code === ERROR_INVALID) return { ok: false, text: '先把昵称改成符合规则的写法，再换一个' };
-  return { ok: false, text: '暂时没拿到推荐，可以再点一次' };
+  if (code === ERROR_EXHAUSTED) return { ok: false, text: tr('suggestExhausted') };
+  if (code === ERROR_INVALID) return { ok: false, text: tr('suggestInvalid') };
+  return { ok: false, text: tr('suggestFail') };
 }
 
 module.exports = {

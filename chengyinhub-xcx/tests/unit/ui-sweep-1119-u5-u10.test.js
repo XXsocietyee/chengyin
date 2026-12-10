@@ -9,7 +9,7 @@ const vm = require('node:vm')
 const { createRequire } = require('node:module')
 
 const ROOT = path.resolve(__dirname, '../..')
-const read = (file) => fs.readFileSync(path.join(ROOT, file), 'utf8')
+const read = (file) => require('../helpers/i18n-zh-wxml.js').read(path.join(ROOT, file)) // 2026-12-09:WXML 的 {{L.key}} 换回中文
 const rule = (css, selector) => {
   const at = css.indexOf(selector + ' {')
   assert.ok(at >= 0, 'missing rule ' + selector)

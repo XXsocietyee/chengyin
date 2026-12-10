@@ -21,7 +21,10 @@
  * 删除不再走确认闸(2026-10-23 业主定):草稿只在本机,改成「先删、提示条里可撤销」。
  * 组件点垃圾桶直接上报 delete;页面负责从列表拿掉 + toast.undo + 到期才真正删 storage。
  */
+const i18n = require('../../../../../utils/i18n.js');
+i18n.register('square', require('../../../i18n/square.js'));
 Component({
+  behaviors: [i18n.behavior('square')],
   properties: {
     show:    { type: Boolean, value: false },
     /* 草稿还在读:走骨架而不是先闪一下空态(空态是个结论,读完才知道对不对)。 */

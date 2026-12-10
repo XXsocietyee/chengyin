@@ -19,6 +19,7 @@ const wantsAutoBack = (autoBack, kind) => !!autoBack && !!AUTO_BACK_KINDS[kind];
 // 加载没成功类状态一律留白:不展示错误文案、重试或返回半屏。缺参、无权限、空态不在此列。
 const LOAD_FAILURE_KINDS = { error: 1, data: 1, network: 1, offline: 1 };
 
+const cyI18n = require('../cy-i18n.js');
 Component({
   properties: {
     kind: { type: String, value: 'empty' },
@@ -47,12 +48,13 @@ Component({
   observers: {
     'kind, title, sub, aria, primary': function (kind, title, sub, aria, primary) {
       const defaults = STATE_DEFAULTS[kind] || STATE_DEFAULTS.error;
-      const resolvedTitle = title || defaults.title;
-      const resolvedSub = sub || defaults.sub;
+      const resolvedTitle = cyI18n.z(title || defaults.title);
+      const resolvedSub = cyI18n.z(sub || defaults.sub);
       let action = String(primary || '').trim();
-      if (action === resolvedTitle || action === '出错了') {
+      if (action === resolvedTitle || action === '出错了' || action === cyI18n.z('出错了')) {
         action = (defaults.renderer === 'error' || kind === 'network' || kind === 'offline') ? '重试' : '';
       }
+      action = cyI18n.z(action);
       this.setData({
         _renderer: defaults.renderer,
         _emptyKind: defaults.emptyKind,

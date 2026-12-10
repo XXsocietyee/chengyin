@@ -51,6 +51,7 @@ test('negative control：摘掉二维码失败回调会被生命周期契约判�
 function loadUserInfoPage(wx, pages = []) {
   let definition
   vm.runInNewContext(read('pages/userinfo/userinfo.js'), {
+    require: (id) => require('../helpers/i18n-require.js')(id, 'pages/userinfo/userinfo.js'),
     Page(value) { definition = value },
     wx,
     getCurrentPages() { return pages },
@@ -78,7 +79,8 @@ test('公开主页缺少用户 ID 时显示真实参数空态，并提供可执�
   assert.equal(json.usingComponents['cy-empty'], '/components/cy/empty/index')
   assert.equal(json.usingComponents['cy-nav-bar'], '/components/cy/nav-bar/index')
   assert.match(wxml, /<cy-profile\b[^>]*wx:if="\{\{!missingUser\}\}"/)
-  assert.match(wxml, /<cy-empty\b[^>]*kind="missing-param"[^>]*cta="返回"[^>]*bind:cta="onBack"/)
+  assert.match(wxml, /<cy-empty\b[^>]*kind="missing-param"[^>]*cta="\{\{L\.back\}\}"[^>]*bind:cta="onBack"/)
+  assert.equal(context.data.L.back, '返回')
   assert.match(wxml, /<cy-nav-bar\b[^>]*custom-back[^>]*bind:back="onBack"/)
 
   page.onBack.call(context)

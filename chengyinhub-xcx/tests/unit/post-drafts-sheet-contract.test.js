@@ -17,7 +17,7 @@ const ROOT = path.resolve(__dirname, '../..')
 const read = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8')
 
 const DIR = 'pages/square/components/cy/post-drafts'
-const WXML = read(`${DIR}/index.wxml`)
+const WXML = require('../helpers/i18n-zh-view.js')(`${DIR}/index.wxml`) // 2026-12-09 中英双语:按中文词典还原
 const WXSS = read(`${DIR}/index.wxss`)
 const JS = read(`${DIR}/index.js`)
 const JSON_SRC = read(`${DIR}/index.json`)
@@ -129,7 +129,8 @@ test('三态互斥且完整:Loading / Filled / Empty 各占一支', () => {
   assert.match(WXML, /wx:elif="\{\{drafts\.length\}\}"/, '有草稿才画列表')
   assert.match(WXML, /<cy-empty wx:else kind="empty"/, '稿上没画 Empty,但一条都没有时不能是一块空白面板；且必须用 cy-empty 不自绘')
   assert.doesNotMatch(WXML, /<cy-empty[^>]*\scta=/, 'cy-empty 的默认 CTA 没有默认动作 = 假按钮；要 CTA 得由接入页显式接住')
-  assert.match(WXML, /只有 \{\{drafts\.length \|\| 0\}\} 条草稿/, '数字插值后紧跟量词必须有 || 保底(孤立单位门禁)')
+  // 2026-12-09 中英双语:「只有 {n} 条草稿」进词典,插值仍须 || 保底(孤立单位门禁)
+  assert.match(WXML, /\{\{i\.f\('只有 \{n\} 条草稿', 'n', drafts\.length \|\| 0\)\}\}/, '数字插值后紧跟量词必须有 || 保底(孤立单位门禁)')
 })
 
 test('两个小于 88rpx 的可点元素都把热区撑到了 88rpx', () => {

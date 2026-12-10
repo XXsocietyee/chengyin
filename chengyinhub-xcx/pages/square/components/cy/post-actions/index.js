@@ -24,7 +24,10 @@
 const DELETE_CONFIRM_KEY = 'club.post.delete';
 const { postExcerpt } = require('../../../../../utils/danger-actions.js');
 
+const i18n = require('../../../../../utils/i18n.js');
+i18n.register('square', require('../../../i18n/square.js'));
 Component({
+  behaviors: [i18n.behavior('square')],
   properties: {
     show:   { type: Boolean, value: false },
     /* 是不是本人的帖。只有本人看得到「编辑」「删除」;别人只剩「举报」一行。 */

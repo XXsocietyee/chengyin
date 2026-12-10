@@ -189,7 +189,7 @@ function clearHarness(reply, localOk = true) {
   const method = require('../../scripts/uiaudit/build-action-ledger').handlerSlices(path.join(ROOT, 'pages/roam/index.js')).get('confirmClearRoamLocal')
   const config = require('node:vm').runInNewContext(`({${method}})`, {
     require: require('node:module').createRequire(path.join(ROOT, 'pages/roam/index.js')),
-    getApp: () => app, wx, cyToast() {}, roamMemory: () => ({ clearLocal: () => { cleared++; return localOk } }),
+    getApp: () => app, wx, cyToast() {}, T: (key, zh) => zh, roamMemory: () => ({ clearLocal: () => { cleared++; return localOk } }),
   })
   const page = { data: { clearAsk: true }, setData(patch) { Object.assign(this.data, patch) } }
   return { sent, storage, page, cleared: () => cleared, run: () => config.confirmClearRoamLocal.call(page) }

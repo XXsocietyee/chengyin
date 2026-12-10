@@ -8,7 +8,7 @@ const vm = require('node:vm');
 const { createRequire } = require('node:module');
 
 const ROOT = path.resolve(__dirname, '../..');
-const read = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8');
+const read = (rel) => require('../helpers/i18n-zh-wxml.js').read(path.join(ROOT, rel));
 global.Behavior = global.Behavior || ((b) => b);
 function load(rel, globals) {
   let def;

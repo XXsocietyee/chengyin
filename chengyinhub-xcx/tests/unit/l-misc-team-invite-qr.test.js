@@ -1,4 +1,5 @@
 'use strict'
+const __zhView = require('../helpers/i18n-zh-view.js') // 2026-12-09 中英双语:按中文词典还原模板再断言
 
 // l-misc(2026-11-10 业主「可以的 需要的」):队伍小程序码 + 加入码。
 // 后端 /api/team/invite-qrcode 只给本队在队成员;微信不可用时 qrState=UNAVAILABLE,只给加入码。
@@ -65,8 +66,8 @@ test('手输加入码:去空白,只认两种服务端形状', () => {
 })
 
 test('队伍详情:二维码入口只给在队成员,弹层按回包画码 / 加入码,复制加入码', () => {
-  const wxml = read('pages/team/detail/index.wxml')
-  const js = read('pages/team/detail/index.js')
+  const wxml = __zhView('pages/team/detail/index.wxml')
+  const js = __zhView.zhJs('pages/team/detail/index.js')
   assert.match(wxml, /<view wx:if="\{\{joined\}\}" class="team-action secondary" bindtap="openInviteQr"/)
   assert.match(wxml, /<cy-sheet show="\{\{qrSheet\.show\}\}" title="队伍二维码"/)
   assert.match(wxml, /<image wx:if="\{\{qrSheet\.state === 'ready'\}\}"/)
@@ -79,8 +80,8 @@ test('队伍详情:二维码入口只给在队成员,弹层按回包画码 / 加
 })
 
 test('加入页:?entry=code 先手输,码不对红字在框下,不弹窗', () => {
-  const js = read('pages/team/join/index.js')
-  const wxml = read('pages/team/join/index.wxml')
+  const js = __zhView.zhJs('pages/team/join/index.js')
+  const wxml = __zhView('pages/team/join/index.wxml')
   assert.match(js, /this\.codeEntry = !this\.inviteCode && !this\.legacyTeamId && options\.entry === 'code';/)
   assert.match(js, /codeError: '加入码不对，检查一下再输'/)
   assert.match(wxml, /<cy-field label="加入码"[^>]*error-text="\{\{codeError\}\}"/)

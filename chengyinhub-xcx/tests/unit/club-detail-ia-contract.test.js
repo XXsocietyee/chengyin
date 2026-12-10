@@ -137,6 +137,7 @@ function loadSettings() {
       if (request === '../../../utils/club-post-repost.js') return require('../../utils/club-post-repost.js')
       // 2026-11-22 一位小数:金额显示统一走 utils/money-format.js(纯模块,给真实现)
       if (/(^|\/)utils\/money-format\.js$/.test(request)) return module.require('../../utils/money-format.js')
+      { const real = require('../helpers/i18n-require.js')(request, SETTINGS_JS); if (real) return real } // 2026-12-09 中英双语
       throw new Error(`unexpected require: ${request}`)
     },
     wx: {

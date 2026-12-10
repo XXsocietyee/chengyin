@@ -1,7 +1,9 @@
 const policy = require('../../../utils/identity/identity-policy.js');
 const app = getApp();
 
+const cyI18n = require('../cy-i18n.js');
 Component({
+  behaviors: [cyI18n.behavior],
   options: { styleIsolation: 'apply-shared' },
   properties: { viewer: { type: String, value: 'self' } },
   data: { navMode: 'consumer', failed: false, loading: false },

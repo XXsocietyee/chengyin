@@ -59,7 +59,9 @@ function assertContract(overrides = {}) {
   // 2026-09-22 编辑页单选统一下拉:玩法形态、勋章样式不再是一颗颗芯片,可读名称由 cy-dropdown 触发器自带
   //   (「当前选择 X，点击更换」),这里钉住组件那一处,不再逐颗钉芯片的 aria-label。
   assert.match(fs.readFileSync(path.join(__dirname, '../../components/cy/dropdown/index.wxml'), 'utf8'),
-    /aria-label="\{\{labels\[value\] \? '当前选择 ' \+ labels\[value\] \+ '，点击更换' : '展开选项'\}\}"/)
+    /aria-label="\{\{labels\[value\] \? tx\.f\(L\['dropdown\.current'\], 'name', labels\[value\]\) : L\['dropdown\.open'\]\}\}"/)
+  // 2026-12-09 中英双语:触发器名称走 cy 词典(中文「当前选择 X，点击更换」/「展开选项」)
+  assert.equal(require('../../i18n/cy.js').zh['dropdown.current'], '当前选择 {name}，点击更换')
   assert.match(fabuWxml, /class="pgrid-del"[^\n]*aria-role="button"[^\n]*aria-label="删除节点照片 \{\{pi \+ 1\}\}"/)
 }
 

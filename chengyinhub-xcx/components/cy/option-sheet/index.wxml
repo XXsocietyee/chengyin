@@ -1,4 +1,4 @@
-<cy-sheet inset="{{immediate && rows.length <= 3}}" show="{{show}}" title="{{title}}" closable="{{true}}" footer="{{!immediate}}"
+<cy-sheet inset="{{immediate && rows.length <= 3}}" show="{{show}}" title="{{L['z.' + title] || title}}" closable="{{true}}" footer="{{!immediate}}"
           bind:close="onClose" bind:requestclose="onClose" back-guard="{{backGuard}}">
   <view class="os">
     <view class="os__row {{!immediate && !checkmark ? 'os__row--point' : ''}} {{row.disabled ? 'os__row--off' : ''}} {{row.danger ? 'os__row--danger' : ''}} {{(!immediate && picked === row.index) ? 'os__row--on' : ''}}"
@@ -15,6 +15,6 @@
     </view>
   </view>
   <view slot="footer" wx:if="{{!immediate}}">
-    <cy-btn variant="{{picked < 0 ? 'disabled' : 'primary'}}" disabled="{{picked < 0}}" bindtap="onConfirm">{{confirmText}}</cy-btn>
+    <cy-btn variant="{{picked < 0 ? 'disabled' : 'primary'}}" disabled="{{picked < 0}}" bindtap="onConfirm">{{L['z.' + confirmText] || confirmText}}</cy-btn>
   </view>
 </cy-sheet>

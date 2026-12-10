@@ -1,6 +1,7 @@
+<wxs module="tx" src="/utils/i18n.wxs" />
 <wxs module="ft" src="../../../utils/wxs/fit.wxs" />
 <view class="mo {{compact ? 'mo--compact' : ''}} {{reducedMotion ? 'mo--reduced-motion' : ''}} {{_closing ? 'mo--closing' : ''}} {{_keepMask ? 'mo--keep-mask' : ''}} {{_handoffIn ? 'mo--handoff-in' : ''}}" wx:if="{{_render}}" catchtouchmove="noop" aria-hidden="{{!show || _closing}}">
-  <view class="mo__mask" bindtap="onMask" aria-role="button" aria-label="关闭当前面板" hover-class="cy-pressed" hover-stay-time="80"></view>
+  <view class="mo__mask" bindtap="onMask" aria-role="button" aria-label="{{L['modal.closePanel']}}" hover-class="cy-pressed" hover-stay-time="80"></view>
   <view class="mo__card" change:fitcmd="{{ft.arm}}" fitcmd="{{_fitCmd}}" change:fitkey="{{ft.key}}" fitkey="{{contentKey}}"
         data-fit="{{fit}}" data-rm="{{reducedMotion}}" data-off="{{_closing}}"
         data-fithost=".mo__card" data-fitroot=".mo" data-fitcls="mo--fitting" data-fitrise=".mo__shell,.mo__close,.mo__title,.mo__content" data-fitmode="center">
@@ -10,7 +11,7 @@
          ✕ 走 cancel 这条出口 = 「放弃这次弹窗」，不替用户按下任何带业务后果的确认键;
          请求在途(loading)时整颗不出,和底部按钮一起锁住,不给半路退出。 -->
     <view class="mo__close" wx:if="{{!loading}}" bindtap="onClose" data-testid="modal-close"
-          aria-role="button" aria-label="{{title ? '关闭' + title : '关闭当前弹窗'}}"
+          aria-role="button" aria-label="{{title ? tx.f(L['modal.closeX'], 'name', title) : L['modal.closeDialog']}}"
           hover-class="cy-pressed" hover-stay-time="80"><cy-icon name="close-sm" size="44" /></view>
     <view class="mo__title" wx:if="{{title}}">{{title}}</view>
     <!-- 正文是卡片里唯一的滚动区(2026-10-23):说明偏长时在这里滚,按钮固定在卡片底部 -->
@@ -39,15 +40,15 @@
       </view>
       <view class="mo__btn-row">
         <view class="mo__btn mo__btn--cancel mo__btn--secondary" wx:if="{{showCancel}}"
-              bindtap="onCancel" aria-role="button" aria-label="{{cancelText}}"
-              hover-class="cy-pressed" hover-stay-time="80">{{cancelText}}</view>
+              bindtap="onCancel" aria-role="button" aria-label="{{L['z.' + cancelText] || cancelText}}"
+              hover-class="cy-pressed" hover-stay-time="80">{{L['z.' + cancelText] || cancelText}}</view>
         <view class="mo__btn mo__btn--act {{danger ? 'mo__btn--danger' : 'mo__btn--primary'}} {{loading ? 'is-loading' : ''}}"
-              bindtap="onConfirm" aria-role="button" aria-label="{{loading ? '处理中' : confirmText}}" aria-busy="{{loading}}"
+              bindtap="onConfirm" aria-role="button" aria-label="{{loading ? L['z.处理中'] : (L['z.' + confirmText] || confirmText)}}" aria-busy="{{loading}}"
               hover-class="cy-pressed" hover-stay-time="80">
           <!-- 忙碌态保留可见文字与静态图形替代，不与原按钮文案叠加占位。 -->
           <view wx:if="{{loading}}" class="mo__spinner" aria-hidden="true"></view>
-          <text wx:if="{{loading}}" aria-role="status" aria-live="polite">处理中</text>
-          <text wx:else>{{confirmText}}</text>
+          <text wx:if="{{loading}}" aria-role="status" aria-live="polite">{{L['z.处理中']}}</text>
+          <text wx:else>{{L['z.' + confirmText] || confirmText}}</text>
         </view>
       </view>
     </view>

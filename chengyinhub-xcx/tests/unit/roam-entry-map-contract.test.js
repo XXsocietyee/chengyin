@@ -47,7 +47,7 @@ test('活动详情使用紧凑摘要卡，不再使用整幅英雄图', () => {
 })
 
 test('两个首页都有现有底栏，活动与章节首卡对齐', () => {
-  assert.match(WXML, /intro-title">漫游</)
+  assert.match(WXML, /intro-title">\{\{L\.roam \|\| '漫游'\}\}</)
   assert.match(WXML, /<tabBar\s+wx:if="\{\{screen=='entry-map'\|\|screen=='intro'\}\}"/)
   // 2026-10-14 用户确认的漫游原型:章节卡与附近活动左缘对齐标题(46rpx = 24px),卡片尺寸不变(310×100)
   assert.match(WXML, /previous-margin="46rpx"/)
@@ -56,7 +56,7 @@ test('两个首页都有现有底栏，活动与章节首卡对齐', () => {
 })
 
 test('报名按钮使用白色 token，入口弹层按内容定高并统一透明玻璃 token', () => {
-  assert.match(WXML, /entry-sheet__primary[^>]+bindtap="openEntryActivityDetail"[^>]*>\{\{entryActivity\.ended \? '查看详情' : '去报名'\}\}</)
+  assert.match(WXML, /entry-sheet__primary[^>]+bindtap="openEntryActivityDetail"[^>]*>\{\{entryActivity\.ended \? \(L\.details \|\| '查看详情'\) : \(L\.signUp \|\| '去报名'\)\}\}</)
   assert.match(WXSS, /\.entry-sheet__primary\s*\{[^}]*background:\s*var\(--cy-comp-sheet-player-text\)/s)
   assert.match(WXML, /class="psheet \{\{entrySheetIn\?'is-in':''\}\} entry-sheet"/)
   assert.match(WXML, /class="pdim \{\{entrySheetIn\?'is-in':''\}\} entry-sheet__mask"/)
@@ -157,7 +157,7 @@ test('A1.1 / A1.5 / A1.6 入口读地点不依赖定位,半径取自视口,读�
 test('A1.4 / B5.8 地点进图层、卡片带;本城推荐与「<城市> · N 处推荐」来自同一份目录', () => {
   assert.match(JS, /ENTRY_LAYERS = \{ activities: true, teams: true, posts: true, places: true \}/)  // L05-044:地点图层恒开
   assert.match(WXML, /<cy-roam-city-strip lat="\{\{center\.lat\}\}" lng="\{\{center\.lng\}\}" bind:strip="onEntryCityStrip" \/>/)
-  assert.match(JS, /strip\.name \+ ' · ' \+ strip\.count \+ ' 处推荐'/)
+  assert.match(JS, /T\('cityPicksN', '\{name\} · \{n\} 处推荐', \{ name: strip\.name, n: strip\.count \}\)/)
   assert.match(WXML, /entry-peek \{\{entryPeekFold \? 'is-fold' : ''\}\}/)
   assert.match(JS, /foldEntryPeek\(\) \{ this\.setData\(\{ entryPeekFold/)
 })
@@ -168,7 +168,7 @@ test('V3-35 / A3.2 点地点图钉开同一个入口弹层,理由由分包理由
   assert.match(JS, /onEntryPlaceNote\(e\) \{[\s\S]{0,160}place\.tags !== d\.tags\) return;/)
   assert.match(WXML, /wx:elif="\{\{entrySheet=='place' && entryPlace\}\}"/)
   assert.match(WXML, /<text class="entry-sheet__title">\{\{entryPlace\.name\}\}<\/text>/)
-  assert.match(WXML, /bindtap="toggleEntrySources"[^>]*aria-label="资料来源"/)
+  assert.match(WXML, /bindtap="toggleEntrySources"[^>]*aria-label="\{\{L\.sources \|\| '资料来源'\}\}"/)
   assert.match(WXML, /bindtap="copyEntrySource"/)
 })
 

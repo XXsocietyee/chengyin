@@ -1,4 +1,5 @@
-'use strict';
+'use strict'
+const __zhView = require('../helpers/i18n-zh-view.js') // 2026-12-09 中英双语:按中文词典还原模板再断言;
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -15,7 +16,7 @@ function thread() {
 }
 
 test('deleted ancestor WXML renders only its notice and keeps normal comment controls in the other branch', () => {
-  const wxml = fs.readFileSync(path.join(root, 'pages/square/detail/index.wxml'), 'utf8');
+  const wxml = __zhView('pages/square/detail/index.wxml');
   assert.match(wxml, /wx:for="\{\{ list \}\}" wx:key="id"/);
   assert.match(wxml, /<view[^>]*wx:if="\{\{item\.deletedPlaceholder === true \|\| item\.lifecycle === 'DELETED'\}\}"[^>]*>该评论已删除<\/view>\s*<view[^>]*wx:else[^>]*class="item flex-b"/);
   const placeholder = wxml.match(/<view[^>]*wx:if="\{\{item\.deletedPlaceholder[^>]*>([\s\S]*?)<\/view>/)[1];

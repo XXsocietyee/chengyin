@@ -23,8 +23,8 @@ test('A-14-3:搜索入口页不再绑死字段 searchLoading', () => {
 
   // 负控:把绑定加回去,判据必须能抓住
   const broken = wxml.replace(
-    'placeholder="搜索主题、活动、俱乐部、商家" bind:input="onKeywordInput"',
-    'placeholder="搜索主题、活动、俱乐部、商家" loading="{{searchLoading}}" bind:input="onKeywordInput"',
+    'placeholder="{{L.placeholder}}" bind:input="onKeywordInput"',
+    'placeholder="{{L.placeholder}}" loading="{{searchLoading}}" bind:input="onKeywordInput"',
   );
   assert.notEqual(broken, wxml, '负控锚点失效:搜索入口绑定未命中');
   assert.match(broken, /loading="\{\{searchLoading\}\}"/, '负控必须复现死绑定');

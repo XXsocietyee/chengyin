@@ -273,10 +273,12 @@ test('B09 漫游找不到这次记录走缺参图标', () => {
 
 test('A30 定位权限条是唯一恢复出口，不叠加载失败胶囊（L05-151:列表正常时胶囊仍在）', () => {
   const wxml = read('pages/searchmap/index.wxml')
-  assert.match(wxml, /smap-location-error__action[\s\S]{0,280}去设置/)
+  assert.match(wxml, /smap-location-error__action[\s\S]{0,280}L\.goSettings/)
+  assert.equal(require('../../pages/searchmap/i18n/searchmap.js').zh.goSettings, '去设置')
   assert.match(wxml, /smap-listbtn[\s\S]{0,80}wx:if="\{\{!\(locationError && listState === 'error'\) && !bmShow/)
   const js = read('pages/searchmap/index.js')
-  assert.match(js, /定位权限未开启'/)
+  assert.match(js, /denied \? tr\('denied'\)/)
+  assert.equal(require('../../pages/searchmap/i18n/searchmap.js').zh.denied, '定位权限未开启')
   const data = FIXTURES().A30.data
   assert.equal(data.locationError, true)
   assert.equal(data.locationAction, 'open-setting')
@@ -363,7 +365,7 @@ test('C27 滚动夹具带主题封面和节点，空卡滚不动', () => {
 test('D38 注销页只留一次左对齐标题，夹具打进 scene 资格态', () => {
   const { SHOTS } = require('../../scripts/shot-matrix.js')
   const shot = SHOTS.find((item) => item.id === 'D38')
-  const wxml = read('pages/deregister/index.wxml')
+  const wxml = require('../helpers/i18n-zh-wxml.js').read(path.join(ROOT, 'pages/deregister/index.wxml')) // 2026-12-09:{{L.key}} 换回中文
   assert.match(wxml, /<cy-page-title title="注销账号"/)
   assert.match(wxml, /<cy-sheet[^>]*show="\{\{true\}\}"/)
   assert.doesNotMatch(wxml, /<cy-sheet[^>]*title=/)

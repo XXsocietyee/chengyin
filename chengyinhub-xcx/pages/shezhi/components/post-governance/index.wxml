@@ -1,33 +1,34 @@
+<wxs module="i" src="/utils/i18n.wxs" />
 <view class="pg">
-  <text class="pg-intro">复核前的处置不是最终结论</text>
-  <view class="pg-loading" wx:if="{{state === 'loading'}}">正在加载…</view>
-  <view class="pg-empty" wx:elif="{{state === 'login'}}">登录后查看处置记录</view>
-  <cy-inline-error wx:elif="{{state === 'error'}}" load-failure kind="network" title="处置记录暂未取回" sub="{{error}}" action="重试" bind:action="retry" />
-  <view class="pg-empty" wx:elif="{{state === 'empty'}}">暂无处置记录。</view>
+  <text class="pg-intro">{{L.pgIntro}}</text>
+  <view class="pg-loading" wx:if="{{state === 'loading'}}">{{L.loading}}</view>
+  <view class="pg-empty" wx:elif="{{state === 'login'}}">{{L.pgLogin}}</view>
+  <cy-inline-error wx:elif="{{state === 'error'}}" load-failure kind="network" title="{{L.pgLoadFail}}" sub="{{error}}" action="{{L.retry}}" bind:action="retry" />
+  <view class="pg-empty" wx:elif="{{state === 'empty'}}">{{L.pgEmpty}}</view>
   <view class="pg-list" wx:else>
     <view class="pg-item" wx:for="{{rows}}" wx:key="id">
       <view class="pg-head">
         <text class="pg-type">{{item.typeText}}</text>
         <text class="pg-state pg-state--{{item.stateKey}}">{{item.stateLabel}}</text>
       </view>
-      <text class="pg-meta">{{item.targetText}}{{item.timeText ? ' · ' + item.timeText : ''}}{{item.endText ? ' · 至 ' + item.endText : ''}}</text>
+      <text class="pg-meta">{{item.targetText}}{{item.timeText ? ' · ' + item.timeText : ''}}{{item.endText ? i.f(L.pgUntil, 'time', item.endText) : ''}}</text>
       <text class="pg-meta" wx:if="{{item.stateNote}}">{{item.stateNote}}</text>
-      <text class="pg-meta" wx:if="{{item.decisionReason}}">复核说明：{{item.decisionReason}}</text>
-      <text class="pg-meta pg-warn" wx:if="{{item.pendingUnknown}}">上次申诉的提交结果未确认，可以再次提交（不会重复提交）</text>
+      <text class="pg-meta" wx:if="{{item.decisionReason}}">{{i.f(L.pgReview, 'reason', item.decisionReason)}}</text>
+      <text class="pg-meta pg-warn" wx:if="{{item.pendingUnknown}}">{{L.pgUnknown}}</text>
       <block wx:if="{{item.canAppeal}}">
-        <view wx:if="{{editingId !== item.id}}" class="pg-action" data-id="{{item.id}}" bindtap="startAppeal" aria-role="button" aria-label="对这条处置提交申诉" hover-class="cy-pressed" hover-stay-time="80">提交申诉</view>
+        <view wx:if="{{editingId !== item.id}}" class="pg-action" data-id="{{item.id}}" bindtap="startAppeal" aria-role="button" aria-label="{{L.pgAppealLabel}}" hover-class="cy-pressed" hover-stay-time="80">{{L.pgAppeal}}</view>
         <view wx:else class="pg-form">
-          <textarea class="pg-input" value="{{reason}}" maxlength="{{reasonMax}}" placeholder="写下申诉理由（仅文字）" disabled="{{submitting}}" bindinput="onReasonInput" />
+          <textarea class="pg-input" value="{{reason}}" maxlength="{{reasonMax}}" placeholder="{{L.pgReasonPh}}" disabled="{{submitting}}" bindinput="onReasonInput" />
           <cy-inline-error wx:if="{{notice}}" kind="field" title="{{notice}}" />
           <text class="pg-count">{{reason.length}}/{{reasonMax}}</text>
           <view class="pg-form-actions">
-            <view class="pg-action pg-action--plain" bindtap="cancelAppeal" aria-role="button" aria-label="取消申诉" hover-class="cy-pressed" hover-stay-time="80">取消</view>
-            <view class="pg-action {{submitting ? 'pg-action--busy' : ''}}" bindtap="submitAppeal" aria-role="button" aria-label="提交申诉" hover-class="cy-pressed" hover-stay-time="80">{{submitting ? '提交中…' : '提交'}}</view>
+            <view class="pg-action pg-action--plain" bindtap="cancelAppeal" aria-role="button" aria-label="{{L.pgCancelLabel}}" hover-class="cy-pressed" hover-stay-time="80">{{L.cancel}}</view>
+            <view class="pg-action {{submitting ? 'pg-action--busy' : ''}}" bindtap="submitAppeal" aria-role="button" aria-label="{{L.pgAppeal}}" hover-class="cy-pressed" hover-stay-time="80">{{submitting ? L.submitting : L.submit}}</view>
           </view>
         </view>
       </block>
     </view>
-    <view class="pg-more" wx:if="{{nextCursor}}" bindtap="loadMore" aria-role="button" aria-label="加载更多处置记录" hover-class="cy-pressed" hover-stay-time="80">{{loadingMore ? '加载中…' : '加载更多'}}</view>
+    <view class="pg-more" wx:if="{{nextCursor}}" bindtap="loadMore" aria-role="button" aria-label="{{L.pgMoreLabel}}" hover-class="cy-pressed" hover-stay-time="80">{{loadingMore ? L.loadingMore : L.loadMore}}</view>
   </view>
-  <cy-inline-error class="pg-notice" wx:if="{{error && state === 'ready'}}" kind="data" title="更多处置记录暂未取回" sub="{{error}}" />
+  <cy-inline-error class="pg-notice" wx:if="{{error && state === 'ready'}}" kind="data" title="{{L.pgMoreFail}}" sub="{{error}}" />
 </view>

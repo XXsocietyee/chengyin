@@ -9,14 +9,17 @@
  * 码图只来自服务端;没有 qrcodeUrl 就不画码。加入码只来自服务端回包,不用页面里缓存的 team.inviteCode 冒充。
  */
 const URL = '/api/team/invite-qrcode'
+const i18n = require('../../../utils/i18n.js')
+i18n.register('team', require('../i18n/team.js'))
+const tr = (key) => i18n.t('team', key)
 
 function viewOf(res, imgUrl) {
   const ok = res && (res.code == 200 || res.code == '200') && res.data && typeof res.data === 'object'
   if (!ok) {
-    return { state: 'error', qr: '', code: '', message: (res && res.msg) || '加入码没读到' }
+    return { state: 'error', qr: '', code: '', message: (res && res.msg) || tr('codeNotRead') }
   }
   const code = typeof res.data.inviteCode === 'string' ? res.data.inviteCode.trim() : ''
-  if (!code) return { state: 'error', qr: '', code: '', message: '邀请已失效' }
+  if (!code) return { state: 'error', qr: '', code: '', message: tr('inviteExpired') }
   const raw = res.data.qrState === 'READY' && typeof res.data.qrcodeUrl === 'string' ? res.data.qrcodeUrl.trim() : ''
   const qr = raw ? (typeof imgUrl === 'function' ? imgUrl(raw) : raw) : ''
   return { state: qr ? 'ready' : 'code', qr, code, message: '' }
@@ -28,7 +31,7 @@ function load(app, teamId, done) {
     data: JSON.stringify({ teamId }),
     header: { 'Content-Type': 'application/json' },
     success(res) { done(viewOf(res, app.getImgUrl && app.getImgUrl.bind(app))) },
-    fail() { done({ state: 'error', qr: '', code: '', message: '网络不太好，稍后再试' }) },
+    fail() { done({ state: 'error', qr: '', code: '', message: tr('weakNetwork') }) },
   })
 }
 

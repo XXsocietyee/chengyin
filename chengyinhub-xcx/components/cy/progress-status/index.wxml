@@ -7,7 +7,7 @@
       <view wx:else class="ps__dot"></view>
     </view>
     <view class="ps__copy">
-      <view class="ps__eyebrow">{{_progressCopy || (_allDone ? '已完成' : '进行中')}}</view>
+      <view class="ps__eyebrow">{{_progressCopy || (_allDone ? L['prs.done'] : L['prs.current'])}}</view>
       <view wx:if="{{title}}" class="ps__title">{{title}}</view>
       <view wx:if="{{sub}}" class="ps__sub">{{sub}}</view>
       <view wx:if="{{!_allDone}}" class="ps__trace" aria-hidden="true">

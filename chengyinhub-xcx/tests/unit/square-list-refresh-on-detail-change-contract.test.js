@@ -91,7 +91,7 @@ test('A-14-1:评论点赞失败且后端无 msg 时,兜底文案不静默也不�
 
   // 负控:退回原始的一行 toast(res.msg),无 msg 时用户什么都看不到
   const source = read(DETAIL_REL).replace(
-    "toast(app.getRequestErrorMessage(res, '操作失败，请重试'));",
+    "toast(app.getRequestErrorMessage(res, tr('opRetry')));",
     'toast(res.msg);',
   );
   assert.notEqual(source, read(DETAIL_REL), '负控锚点失效:保底文案未命中');

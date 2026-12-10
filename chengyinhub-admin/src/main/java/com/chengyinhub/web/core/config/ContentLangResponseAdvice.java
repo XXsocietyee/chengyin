@@ -18,8 +18,10 @@ import com.chengyinhub.common.i18n.ContentLang;
  * 玩家接口（/api/**）的内容语言：请求明确要求语言（{@code lang=en} 或 {@code Accept-Language: en}）时，
  * 把响应里主题 / 章节 / 站点 / 玩法模板 / 徽章 / 官方路线对象换成该语言的译文，并标 {@code contentLang}。
  *
- * <p>没有明确要求语言（小程序现状）⇒ 直接放行，响应逐字不变。控制器已执行完毕、只改本次响应对象，
- * 不写库；任何异常都按原响应返回。</p>
+ * <p>小程序（Referer servicewechat.com）只认显式 {@code lang=en}：用户在小程序 设置 → 语言 选了英文
+ * （或微信语言非中文）时，请求通道在 URL 上带 {@code lang=en}；Accept-Language 对小程序一律不看
+ * （见 {@link ContentLang#requested}）。没有明确要求语言 ⇒ 直接放行，响应逐字不变（中文）。
+ * 控制器已执行完毕、只改本次响应对象，不写库；任何异常都按原响应返回。</p>
  */
 @RestControllerAdvice
 public class ContentLangResponseAdvice implements ResponseBodyAdvice<Object>

@@ -1,3 +1,4 @@
+<wxs module="tx" src="/utils/i18n.wxs" />
 <!-- 协议类长文 = 全屏弹窗(用户定)。footer 关掉:只读长文没有底部 CTA,
      退出走顶栏 ✕(cy-sheet full 变体自带)。canBack 不传 = 首步不显示返回箭头。 -->
 <!-- 只绑 bind:close:本弹窗从不置 dirty,cy-sheet 在非 dirty 时 requestclose 与 close 会**同时**发,
@@ -10,6 +11,6 @@
       <text class="agr-sheet__h">{{item.h}}</text>
       <text class="agr-sheet__p">{{item.p}}</text>
     </view>
-    <text class="agr-sheet__meta">生效日期：{{doc.updatedAt}}</text>
+    <text class="agr-sheet__meta">{{tx.f(L['agreement.effective'], 'date', doc.updatedAt)}}</text>
   </view>
 </cy-scene-sheet>

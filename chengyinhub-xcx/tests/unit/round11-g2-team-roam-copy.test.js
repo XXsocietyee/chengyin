@@ -1,4 +1,5 @@
 'use strict';
+const __zhView = require('../helpers/i18n-zh-view.js') // 2026-12-09 中英双语:按中文词典还原模板再断言
 // 第十一轮 g2:j4 F9(说明小字、退队确认、加入方式)与 F12(评价读不到时不再同时说「暂无评分」)。
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -21,13 +22,13 @@ test('F9 退队确认:队员不看「你是队长的话」、不写不实的「�
     const texts = [a.title, a.content, a.done.title, a.done.text].concat(a.consequences.map(c => c.text));
     for (const t of texts) assert.doesNotMatch(t, /[,;]/, t);
   }
-  const detail = read('pages/team/detail/index.js');
+  const detail = __zhView.zhJs('pages/team/detail/index.js');
   assert.match(detail, /if \(this\.data\.leader\) dc\.open\('team\.quit-leader', \{\}\);\s*else dc\.open\('team\.quit', \{\}\);/);
 });
 
 test('F9 加入方式绑定真实 joinMode;队伍详情对招募中的队长只留开关一处「公开招募」', () => {
-  assert.match(read('pages/team/join/index.wxml'), /team\.joinMode == 2 \? '公开招募' : '仅邀请'/);
-  const detail = read('pages/team/detail/index.wxml');
+  assert.match(__zhView('pages/team/join/index.wxml'), /team\.joinMode == 2 \? '公开招募' : '仅邀请'/);
+  const detail = __zhView('pages/team/detail/index.wxml');
   // 招募中的队长已有「公开招募」开关,副标题只给其他人看,不再同屏重复
   assert.match(detail, /<view wx:if="\{\{!\(leader && team\.status == 0\)\}\}" class="team-sub">/);
 });

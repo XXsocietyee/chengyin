@@ -202,7 +202,7 @@ test('A-14-2:加载更多失败按翻页口径重试(pageNum 前进),活动列�
 });
 
 test('A-14-2:底部信息流行内重试入口接了两条线,负控撤掉失败标记必须真红', () => {
-  const wxml = fs.readFileSync(path.resolve(__dirname, '../../pages/index/index.wxml'), 'utf8');
+  const wxml = require('../helpers/i18n-zh-wxml.js').read(path.resolve(__dirname, '../../pages/index/index.wxml'));
   // 行内重试元素本身带 `>` 比较表达式,正则按元素内逐条属性钉,不跨 `>` 匹配
   const errorBlock = (cond, handler) => {
     const start = wxml.indexOf('wx:if="{{' + cond + '}}"');
@@ -230,7 +230,7 @@ test('A-14-2:底部信息流行内重试入口接了两条线,负控撤掉失败
 });
 
 test('首页三类列表首次 loading 使用同构骨架，不得短暂冒充空态', () => {
-  const wxml = fs.readFileSync(path.resolve(__dirname, '../../pages/index/index.wxml'), 'utf8');
+  const wxml = require('../helpers/i18n-zh-wxml.js').read(path.resolve(__dirname, '../../pages/index/index.wxml'));
   assert.match(wxml, /listLoading\.nearbyActivityList\s*&&\s*!nearbyActivityList\.length[\s\S]{0,220}<cy-skeleton[^>]*type="feed-card"/);
   assert.match(wxml, /listLoading\.recommendedTopicList\s*&&\s*!recoHero[\s\S]{0,220}<cy-skeleton[^>]*type="feed-card"/);
   assert.match(wxml, /listLoading\.upcomingActivityList\s*&&\s*!upcomingActivityList\.length[\s\S]{0,220}<cy-skeleton[^>]*type="feed-card"/);
@@ -238,7 +238,7 @@ test('首页三类列表首次 loading 使用同构骨架，不得短暂冒充�
 
 test('首页旧内容重试时显示轻量同步态，离页会取消 onShow 延迟任务', () => {
   const js = fs.readFileSync(path.resolve(__dirname, '../../pages/index/index.js'), 'utf8');
-  const wxml = fs.readFileSync(path.resolve(__dirname, '../../pages/index/index.wxml'), 'utf8');
+  const wxml = require('../helpers/i18n-zh-wxml.js').read(path.resolve(__dirname, '../../pages/index/index.wxml'));
 
   for (const condition of [
     'listLoading.recommendedTopicList && recoHero',

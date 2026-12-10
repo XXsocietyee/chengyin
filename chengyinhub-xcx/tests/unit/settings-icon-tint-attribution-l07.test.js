@@ -4,7 +4,7 @@ const assert = require('node:assert/strict')
 const fs = require('node:fs')
 const path = require('node:path')
 
-const read = (rel) => fs.readFileSync(path.resolve(__dirname, '../..', rel), 'utf8')
+const read = (rel) => require('../helpers/i18n-zh-wxml.js').read(path.resolve(__dirname, '../..', rel)) // 2026-12-09:WXML 的 {{L.key}} 换回中文
 
 test('设置页商家视角所有菜单图标同色(ink),不再 tint=""', () => {
   const wxml = read('pages/shezhi/shezhi.wxml')

@@ -71,7 +71,12 @@ test('U2 缺参态只用「链接已失效」一种说法 + 「返回」一个�
     const tags = wxml.match(/<cy-empty\b[^>]*kind="missing-param"[^>]*>/g) || [];
     assert.ok(tags.length, rel + ' 必须有 missing-param 缺参态');
     for (const tag of tags) {
-      assert.match(tag, /cta="返回"/, rel);
+      // 2026-12-09 中英双语:可写成页面词典 L.back,其中文必须仍是「返回」
+      if (/cta="\{\{L\.back\}\}"/.test(tag)) {
+        const dir = path.join(__dirname, '../..', path.dirname(rel), 'i18n');
+        const backs = fs.readdirSync(dir).map((f) => require(path.join(dir, f)).zh.back);
+        assert.ok(backs.includes('返回'), rel + ' 词典 back 应为「返回」');
+      } else assert.match(tag, /cta="返回"/, rel);
       assert.doesNotMatch(tag, OLD_COPY, rel);
       assert.doesNotMatch(tag, /\btitle="/, rel + ' 缺参态用组件默认文案');
       assert.doesNotMatch(tag, /\bsub="/, rel + ' 缺参态不加副文案');

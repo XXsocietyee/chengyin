@@ -116,6 +116,8 @@ test('聊天失败提示与页面重试按钮使用同一文案', () => {
 
 test('地图只在列表显示的活动不再使用“未标注”开发术语', () => {
   const source = fs.readFileSync(path.join(ROOT, 'pages/searchmap/index.wxml'), 'utf8')
-  assert.doesNotMatch(source, /未标注|无坐标/)
-  assert.match(source, /个活动只在列表显示/)
+  const dict = fs.readFileSync(path.join(ROOT, 'pages/searchmap/i18n/searchmap.js'), 'utf8')
+  assert.doesNotMatch(source + dict, /未标注|无坐标|unmarked|no coordinates/i)
+  assert.match(source, /i\.f\(L\.listOnly, 'n', noCoordCount \|\| 0\)/)
+  assert.match(dict, /个活动只在列表显示/)
 })

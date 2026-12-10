@@ -10,7 +10,9 @@ const KIND_DEFAULTS = {
   field:   { glyph: 'warning', title: '',                 sub: '' },   // 栏下红字:无底色无图标
 };
 
+const cyI18n = require('../cy-i18n.js');
 Component({
+  behaviors: [cyI18n.behavior],
   properties: {
     kind: { type: String, value: 'data' },
     title: { type: String, value: '' },
@@ -29,11 +31,11 @@ Component({
   observers: {
     'kind, title, sub, aria': function (kind, title, sub, aria) {
       const defaults = KIND_DEFAULTS[kind] || KIND_DEFAULTS.data;
-      const resolvedTitle = title || defaults.title;
+      const resolvedTitle = cyI18n.z(title || defaults.title);
       // 兜底文案只在调用方**什么都没说**时顶上去。给了自己的 title 就是在说一件具体的事,
       // 再补一句通用重试话术等于把无关解释挂上去(CU-C-140:必填校验被补成
       // 「重试一次，或稍后再来」;modal-host 甚至明写了 sub="" 要求没有副标题)。
-      const resolvedSub = title ? sub : defaults.sub;
+      const resolvedSub = cyI18n.z(title ? sub : defaults.sub);
       this.setData({
         _glyph: defaults.glyph,
         _title: resolvedTitle,

@@ -20,9 +20,9 @@
          ⚠️ 原来这里是「取消」文字 + 居中标题 —— 那是 T1 底部弹窗的长相,而草稿是 T4 全屏叠。
             真源写死「凡是关闭这个动作一律用圆形 ✕,不用文字」。 -->
     <view class="pd-head">
-      <view class="pd-head__title">草稿</view>
+      <view class="pd-head__title">{{L.draftTitle}}</view>
       <view class="pd-close" bindtap="onClose"
-            aria-role="button" aria-label="关闭草稿列表"
+            aria-role="button" aria-label="{{L.closeDrafts}}"
             hover-class="cy-pressed" hover-stay-time="80">
         <cy-icon name="close-sm" size="44" />
       </view>
@@ -31,7 +31,7 @@
 
     <!-- Loading:骨架与真行同一套几何(头像 80rpx + 内容列从 128rpx 起),加载完不横向跳。 -->
     <view wx:if="{{loading}}" class="pd-skeleton"
-          aria-role="status" aria-live="polite" aria-label="正在读取草稿">
+          aria-role="status" aria-live="polite" aria-label="{{L.readingDrafts}}">
       <view class="pd-row" wx:for="{{[1, 2, 3]}}" wx:key="*this">
         <view class="pd-skeleton-bar pd-skeleton-avatar"></view>
         <view class="pd-col">
@@ -45,7 +45,7 @@
     <!-- Filled -->
     <view wx:elif="{{drafts.length}}" class="pd-list">
       <view class="pd-row" wx:for="{{drafts}}" wx:key="key" data-index="{{index}}"
-            bindtap="onSelect" aria-role="button" aria-label="继续编辑这条草稿"
+            bindtap="onSelect" aria-role="button" aria-label="{{L.continueDraft}}"
             hover-class="cy-pressed" hover-stay-time="80">
         <view class="pd-avatar"><cy-avatar size="80" src="{{item.avatar}}" name="{{item.nickname}}" /></view>
         <view class="pd-col">
@@ -57,17 +57,18 @@
         </view>
         <!-- catchtap:删除不能顺带把整行的「继续编辑」也点了。 -->
         <view class="pd-del" data-index="{{index}}" catchtap="onDelete"
-              aria-role="button" aria-label="删除这条草稿"
+              aria-role="button" aria-label="{{L.deleteDraft}}"
               hover-class="cy-pressed" hover-stay-time="80">
           <cy-icon name="trash" size="40" />
         </view>
       </view>
-      <view class="pd-count">只有 {{drafts.length || 0}} 条草稿</view>
+      <view class="pd-count">{{i.f(L.draftCount, 'n', drafts.length || 0)}}</view>
     </view>
 
     <!-- Empty:稿上没有这一态,但一条草稿都没有时面板不能是一片空白。 -->
-    <cy-empty wx:else kind="empty" title="还没有草稿"
-              sub="写到一半退出时会自动存成草稿，回到这里就能接着写。" />
+    <cy-empty wx:else kind="empty" title="{{L.noDrafts}}"
+              sub="{{L.noDraftsHint}}" />
   </view>
 </cy-sheet>
 
+<wxs module="i" src="/utils/i18n.wxs" />

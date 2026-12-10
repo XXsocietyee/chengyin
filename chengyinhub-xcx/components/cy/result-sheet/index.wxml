@@ -1,3 +1,4 @@
+<wxs module="tx" src="/utils/i18n.wxs" />
 <!-- cy-result-sheet · 一次动作做完之后的结果面板(success / fail / loading)
      壳复用 cy-sheet:遮罩、上滑、退场、安全区、主题 role 重映射全在那边,这里只画内容。 -->
 <cy-sheet class="rs-shell" inset show="{{show}}" handle mask-closable="{{kind !== 'loading'}}" bind:close="onSheetClose" back-guard="{{backGuard}}">
@@ -40,15 +41,15 @@
          勾了才停下等保存结果(见 index.js 的 _schedule)。 -->
     <view class="rs__consent" wx:if="{{consentName}}">
       <cy-consent-check checked="{{consentChecked}}"
-        text="接收「{{consentName}}」的活动消息（站内消息，可随时在设置里退订）"
+        text="{{tx.f(L['rs.consent'], 'name', consentName)}}"
         bind:change="onConsentChange" />
-      <view class="rs__consent-state" wx:if="{{consentState === 'saving'}}">正在保存…</view>
+      <view class="rs__consent-state" wx:if="{{consentState === 'saving'}}">{{L['rs.saving']}}</view>
       <view class="rs__consent-err" wx:elif="{{consentState === 'failed'}}" aria-role="alert">
         <text class="rs__consent-err-text">{{consentError}}</text>
         <text class="rs__consent-err-act" bindtap="onConsentRetry" hover-class="rs__press" hover-stay-time="80"
-              aria-role="button" aria-label="重试">重试</text>
+              aria-role="button" aria-label="{{L['z.重试']}}">{{L['z.重试']}}</text>
       </view>
-      <view class="rs__consent-ok" wx:elif="{{consentState === 'saved'}}">已同意，可在设置里随时退订</view>
+      <view class="rs__consent-ok" wx:elif="{{consentState === 'saved'}}">{{L['rs.saved']}}</view>
     </view>
 
     <!-- pill:一条中性事实(「等待对方确认」「支付方式 …」),不是可点的东西 -->

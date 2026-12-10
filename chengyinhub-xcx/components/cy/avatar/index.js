@@ -1,5 +1,7 @@
 // cy-avatar · 头像(DS §3.5)。数据回退 image→initial→placeholder;角标单槽 verified>online。
+const cyI18n = require('../cy-i18n.js');
 Component({
+  behaviors: [cyI18n.behavior],
   properties: {
     size: { type: null, value: 88 },        // xs/sm/md/lg/xl 或数字 rpx
     src: { type: String, value: '' },

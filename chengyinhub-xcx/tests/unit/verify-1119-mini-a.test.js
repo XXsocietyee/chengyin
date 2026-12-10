@@ -67,7 +67,8 @@ test('PG-007/PG-008/PG-044:地图搜索只留「最近」;筛选无关键词给�
   const js = read('pages/search2/index.js');
   const filter = js.slice(js.indexOf('  searchFilter() {'), js.indexOf('  // 选择日期'));
   assert.match(filter, /\n\s*this\.navigateToSearchList\(\);\n\s*\},/);
-  assert.match(js, /toast\('请输入关键词或选择类别'\)/);
+  assert.match(js, /toast\(tr\('needKeyword'\)\)/);
+  assert.equal(require('../../pages/search2/i18n/search.js').zh.needKeyword, '请输入关键词或选择类别');
   for (const p of ['pages/search2/index', 'pages/searchmap/index']) {
     const wxml = read(p + '.wxml');
     assert.match(wxml, /<cy-date-sheet [^>]*dark="\{\{!merchantView\}\}"/, p);

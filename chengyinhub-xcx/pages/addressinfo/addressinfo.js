@@ -1,5 +1,8 @@
 const toast = require('../../utils/toast.js');
 const app = getApp()
+const i18n = require('../../utils/i18n.js');
+i18n.register('addressinfo', require('./i18n/addressinfo.js'));
+const tr = (key) => i18n.t('addressinfo', key);
 const { isValidMobile, deriveCanSubmit } = require('../../utils/form-state.js')
 
 function isAddressPayload(address) {
@@ -38,13 +41,15 @@ Page({
     bootstrapErrorSub: '',
     saveError: '',
     saveSucceeded: false,
-    saveSteps: ['保存参与人信息']
+    saveSteps: [tr('save')]
   },
 
   /**
    * 生命周期函数--监听页面加载
    */
   onLoad(options) {
+    i18n.attach(this, 'addressinfo', { onLang: () => this.setData({ saveSteps: [tr('save')] }) });
+    this.setData({ saveSteps: [tr('save')] });
     this.loadBoundPhone();
     // 判断是编辑还是新增
     if (options.id) {
@@ -119,11 +124,11 @@ Page({
         } else {
           that.setData({
             bootstrapping: false,
-            bootstrapError: '参与人信息暂时不可用',
+            bootstrapError: tr('unavailable'),
             bootstrapErrorKind: 'data',
             bootstrapErrorSub: res.code == "200"
-              ? '返回内容不完整，请重新加载'
-              : app.getRequestErrorMessage(res, '参与人信息加载失败，请重试')
+              ? tr('incomplete')
+              : app.getRequestErrorMessage(res, tr('loadFail'))
           });
         }
       },
@@ -132,7 +137,7 @@ Page({
         that._bootstrapTask = null;
         that.setData({
           bootstrapping: false,
-          bootstrapError: '网络没连上',
+          bootstrapError: tr('offline'),
           bootstrapErrorKind: 'network',
           bootstrapErrorSub: ''
         });
@@ -200,7 +205,7 @@ Page({
           that._saveSucceeded = true;
           that._addressRequestId = null;
           that.setData({ saving: false, canSubmit: false, saveError: '', saveSucceeded: true });
-          toast.success('参与人信息已保存', { duration: 1500 });
+          toast.success(tr('saved'), { duration: 1500 });
 
           const savedAddress = Object.assign({}, form, {
             id: (res.data && (res.data.id || res.data.addressId)) || form.id || '',
@@ -226,7 +231,7 @@ Page({
                       url: '/pages/address/address',
                       fail() {
                         that.setData({ saving: false, canSubmit: false });
-                        toast('已保存，请返回参与人列表查看');
+                        toast(tr('savedGoList'));
                       }
                     });
                   }
@@ -236,12 +241,12 @@ Page({
           }, 1500);
         } else {
           that.setData({
-            saveError: app.getRequestErrorMessage(res, '参与人信息暂时没有保存，请重试')
+            saveError: app.getRequestErrorMessage(res, tr('saveFail'))
           });
         }
       },
       fail: function (res) {
-        that.setData({ saveError: '网络没连上，请检查后重试' });
+        that.setData({ saveError: tr('saveOffline') });
       },
       complete: function () {
         that._saveTask = null;
@@ -260,9 +265,9 @@ Page({
     const mobilePhone = typeof form.mobilePhone === 'string' ? form.mobilePhone : '';
     // 第四轮(业主:输入问题只在字段下方红字说):两栏各自报,不再弹提示。
     const fieldErrors = {
-      fullName: fullName.trim() === '' ? '请输入姓名' : '',
-      mobilePhone: mobilePhone.trim() === '' ? '请输入手机号'
-        : (isValidMobile(mobilePhone.trim()) ? '' : '请输入正确的手机号'),
+      fullName: fullName.trim() === '' ? tr('nameRequired') : '',
+      mobilePhone: mobilePhone.trim() === '' ? tr('phoneRequired')
+        : (isValidMobile(mobilePhone.trim()) ? '' : tr('phoneInvalid')),
     };
     this.setData({ fieldErrors });
     return !fieldErrors.fullName && !fieldErrors.mobilePhone;

@@ -2,6 +2,8 @@ const { readReducedMotion } = require('../../utils/motion-preference.js');
 const cyToast = require('../../utils/toast.js');
 const { readPageStyle } = require('../../utils/font-scale.js');
 const app = getApp();
+const i18n = require('../../utils/i18n.js');
+i18n.register('template', require('../../i18n/template.js'));
 const policy = require('../../utils/identity/identity-policy.js');
 const merchantTheme = require('../../utils/merchant-theme.js');
 const merchantAccessPolicy = require('../../utils/merchant-access-policy.js');
@@ -41,6 +43,7 @@ Page({
   },
 
   onLoad(options) {
+    i18n.attach(this, 'template');
     options = options || {};
     const mi = getApp().globalData.menuButtonInfo || {};
     const sh = this.data.statusBarHeight;

@@ -22,6 +22,9 @@ const { remixTopicTemplate } = require('../utils/topic-template-remix.js');
 const { isRecordList } = require('../../../utils/response-shape.js');
 const mediaPreview = require('../../../utils/media-preview.js');
 const { buildSquareShare } = require('../utils/square-share.js');
+const i18n = require('../../../utils/i18n.js');
+i18n.register('square', require('../i18n/square.js'));
+const tr = (key, params) => i18n.t('square', key, params);
 const GONE_POST_MSG = /^(内容不存在|已删除|审核中|数据不存在|参数不合规|帖文不存在)/;
 
 Page({
@@ -89,7 +92,7 @@ Page({
       const pending = community.pendingComment(this.data.id);
       this.setData({ commentRecoveryPending: !!pending });
       if (!pending) return;
-      const message = '上次评论尚未确认，请按原内容重试确认';
+      const message = tr('commentUnconfirmed');
       if (pending.parentId != null) {
         this.setData({ replyId: pending.parentId, replyContent: pending.body, canReply: true,
           popShow: true, replySubmitError: message });
@@ -97,7 +100,7 @@ Page({
         this.setData({ commentContent: pending.body, canComment: true, commentSubmitError: message });
       }
     } catch (error) {
-      this.setData({ commentRecoveryPending: true, commentSubmitError: error.msg || '原评论记录暂不可读，请重试' });
+      this.setData({ commentRecoveryPending: true, commentSubmitError: error.msg || tr('commentUnreadable') });
     }
   },
 
@@ -143,9 +146,9 @@ Page({
       if (!anchor) { this.goUserInfo(); return; }
       const items = [];
       if (info.isFollowTheUser == 0 && info.memberId != this.data.userId) {
-        items.push({ key: 'follow', label: '关注', icon: 'plus' });
+        items.push({ key: 'follow', label: tr('follow'), icon: 'plus' });
       }
-      items.push({ key: 'profile', label: '访问个人主页' });
+      items.push({ key: 'profile', label: tr('visitProfile') });
       this.setData({ avatarPopShow: true, avatarPopAnchor: anchor, avatarPopItems: items });
     });
   },
@@ -161,7 +164,7 @@ Page({
   goUserInfo() { const info = this.data.info || {}; if (!info.memberId || this._navigating) return; this._navigating = true; // 跳转中不响应连点
     wx.navigateTo({
       url: '/pages/userinfo/userinfo?userId=' + info.memberId,
-      fail: () => toast('无法打开这个主页'), complete: () => { this._navigating = false; },
+      fail: () => toast(tr('cantOpenProfile')), complete: () => { this._navigating = false; },
     });
   },
 
@@ -200,7 +203,7 @@ Page({
     const content = String(that.data.commentContent || '').trim();
     
     if (!content) {
-      toast('评论内容不能为空');
+      toast(tr('commentEmpty'));
       return;
     }
     if (that._commentSubmitting) return;
@@ -227,7 +230,7 @@ Page({
       },
       success: function (res) {
         if (res.code == "200") {
-          toast.success('评论成功');
+          toast.success(tr('commentOk'));
           that.setData({
             commentContent: that.data.commentContent.trim() === content ? '' : that.data.commentContent,
             canComment: that.data.commentContent.trim() !== content,
@@ -239,7 +242,7 @@ Page({
           that.refreshCommentCount();
         } else {
           that.setData({
-            commentSubmitError: app.getRequestErrorMessage(res, '评论失败，请稍后重试'),
+            commentSubmitError: app.getRequestErrorMessage(res, tr('commentFail')),
             commentSubmitErrorKind: 'data'
           });
           that._restorePendingComment();
@@ -247,7 +250,7 @@ Page({
       },
       fail: function (res) {
         that.setData({
-          commentSubmitError: app.getRequestErrorMessage(res, '网络异常，请检查连接后重试'),
+          commentSubmitError: app.getRequestErrorMessage(res, tr('netCheck')),
           commentSubmitErrorKind: 'network'
         });
         that._restorePendingComment();
@@ -273,12 +276,12 @@ Page({
       try {
         const pending = community.pendingComment(that.data.id);
         recoveringOriginal = !!pending && pending.body === content && String(pending.parentId) === String(that.data.replyId);
-      } catch (error) { toast(error.msg || '原评论记录暂不可读'); return; }
+      } catch (error) { toast(error.msg || tr('commentUnreadableShort')); return; }
     }
-    if (!that.data.replyId || !recoveringOriginal && that.data.list.some(row => String(row.id) === String(that.data.replyId) && (row.deletedPlaceholder === true || row.lifecycle === 'DELETED'))) { toast('回复目标已变化，请重新选择'); return; }
+    if (!that.data.replyId || !recoveringOriginal && that.data.list.some(row => String(row.id) === String(that.data.replyId) && (row.deletedPlaceholder === true || row.lifecycle === 'DELETED'))) { toast(tr('replyTargetChanged')); return; }
     
     if (!content) {
-      toast('回复内容不能为空');
+      toast(tr('replyEmpty'));
       return;
     }
     if (that._replySubmitting) return;
@@ -305,7 +308,7 @@ Page({
       },
       success: function (res) {
         if (res.code == "200") {
-          toast.success('回复成功');
+          toast.success(tr('replyOk'));
           const parentId = that.data.replyId;
           that.setData({
             replyContent: that.data.replyContent.trim() === content ? '' : that.data.replyContent,
@@ -319,7 +322,7 @@ Page({
           that.refreshCommentCount();
         } else {
           that.setData({
-            replySubmitError: app.getRequestErrorMessage(res, '回复失败，请稍后重试'),
+            replySubmitError: app.getRequestErrorMessage(res, tr('replyFail')),
             replySubmitErrorKind: 'data'
           });
           that._restorePendingComment();
@@ -327,7 +330,7 @@ Page({
       },
       fail: function (res) {
         that.setData({
-          replySubmitError: app.getRequestErrorMessage(res, '网络异常，请检查连接后重试'),
+          replySubmitError: app.getRequestErrorMessage(res, tr('netCheck')),
           replySubmitErrorKind: 'network'
         });
         that._restorePendingComment();
@@ -368,6 +371,7 @@ Page({
    * 生命周期函数--监听页面加载
    */
   onLoad(options) { if (this.data.merchantView !== isMerchantView()) this.setData({ merchantView: isMerchantView() });
+    if (!this._i18nOff) this._i18nOff = i18n.attach(this, 'square');
     this._pageReader = reader(app);
     this._unloaded = false;
     this._accountEpoch = (this._accountEpoch || 0) + 1;
@@ -447,13 +451,13 @@ Page({
           const nextFollowState = intendedFollow;
           that.setData({ 'info.isFollowTheUser': nextFollowState });
 
-          toast(nextFollowState ? '关注成功' : '已取消关注');
+          toast(nextFollowState ? tr('followOk') : tr('unfollowed'));
         } else {
-          toast(res.msg || '操作失败');
+          toast(res.msg || tr('opFail'));
         }
       },
       fail: function (res) {
-        toast('网络错误，请重试');
+        toast(tr('netRetry'));
       },
       complete: function () {
         that._followRequestInFlight = false;
@@ -505,7 +509,7 @@ Page({
       },
       success: function (res) {
         if (res.code != "200") {
-          toast(res.msg || '操作失败');
+          toast(res.msg || tr('opFail'));
           return;
         }
           let newinfo = that.data.info
@@ -521,7 +525,7 @@ Page({
 
       },
       fail: function (res) {
-        toast('网络错误，请重试');
+        toast(tr('netRetry'));
       },
       complete: function () {
         that._likeRequestInFlight = false;
@@ -548,7 +552,7 @@ Page({
       },
       success: (res) => {
         if (!res || res.code != '200') {
-          toast((res && res.msg) || '操作失败');
+          toast((res && res.msg) || tr('opFail'));
           return;
         }
         // L06-182:与点赞同一减弱动效判据;连点时先清旧定时器
@@ -566,7 +570,7 @@ Page({
           }, 480); // 弹跳档 cy-like-pop 450ms 播完再摘(2026-12-05 与点赞统一时长)
         }
       },
-      fail: () => toast('网络错误，请重试'),
+      fail: () => toast(tr('netRetry')),
       complete: () => { this._favoriteRequestInFlight = false; }
     });
   },
@@ -577,7 +581,7 @@ Page({
     const item = this.data.list[index];
     if (item && (item.deletedPlaceholder === true || item.lifecycle === 'DELETED')) return;
     if (!item || !item.memberId) {
-      toast('用户信息不完整，请刷新后重试');
+      toast(tr('userIncomplete'));
       return;
     }
     const requestKey = String(item.memberId);
@@ -601,15 +605,15 @@ Page({
             ? Object.assign({}, row, { isFollowTheUser: 1 }) : row));
           releaseRequest();
           this.setData({ list });
-          toast('关注成功');
+          toast(tr('followOk'));
           return;
         }
         releaseRequest();
-        toast(res.msg || '关注失败，请重试');
+        toast(res.msg || tr('followFail'));
       },
       fail() {
         releaseRequest();
-        toast('网络错误，请重试');
+        toast(tr('netRetry'));
       }
     });
   },
@@ -620,7 +624,7 @@ Page({
     let index = e.currentTarget.dataset.index;
     let item = that.data.list[index]
     if (!item || !item.id || item.deletedPlaceholder === true || item.lifecycle === 'DELETED') return;
-    if (item.pendingLocal) { toast('这条评论刚发出，请稍后再赞'); return; }
+    if (item.pendingLocal) { toast(tr('likeTooSoon')); return; }
     let id = item['id']
     const requestKey = String(id);
     that._commentLikeRequests = that._commentLikeRequests || Object.create(null);
@@ -656,11 +660,11 @@ Page({
           that._ackOwnMutation();
         }else{
           // A-14-1:后端 code!=200 却缺 msg 时,原来直接把 undefined 弹给用户。
-          toast(app.getRequestErrorMessage(res, '操作失败，请重试'));
+          toast(app.getRequestErrorMessage(res, tr('opRetry')));
         }
       },
       fail: function (res) {
-        toast('网络错误，请重试');
+        toast(tr('netRetry'));
       },
       complete: function () {
         delete that._commentLikeRequests[requestKey];
@@ -676,9 +680,9 @@ Page({
     const that = this;
     const id = that.data.id, owner = String(app.getUserID() || ''), current = () => !that._unloaded && String(that.data.id) === String(id) && owner === String(app.getUserID() || '');
     modal.show({
-      title: '举报内容',
-      content: '确认举报这条内容？举报后将提交平台审核。',
-      confirmText: '举报',
+      title: tr('reportTitle'),
+      content: tr('reportConfirm'),
+      confirmText: tr('report'),
       success(res) {
         if (!res.confirm || !current()) {
           return;
@@ -695,19 +699,19 @@ Page({
           success(resp) {
             if (!current() || Number(resp && resp.code) === 499) return;
             if (resp.code == '200') {
-              toast('已提交举报');
+              toast(tr('reported'));
               if (that._reportLeaveTimer) clearTimeout(that._reportLeaveTimer);
               that._reportLeaveTimer = setTimeout(() => {
                 that._reportLeaveTimer = null;
                 if (current()) that.goBack();
               }, 800);
             } else {
-              toast(resp.msg || '举报失败');
+              toast(resp.msg || tr('reportFail'));
             }
           },
           fail() {
             if (!current()) return;
-            toast('网络异常，请重试');
+            toast(tr('netError'));
           }
         });
       }
@@ -730,7 +734,7 @@ Page({
     if (!context || !detail.id || String(detail.id) !== context.id || context.id !== String(this.data.id)
       || context.owner !== String(app.getUserID() || '') || this._unloaded) {
       // L06-183:确认删除后组件已进忙碌态,任何提前返回都要解除,不能让确认框一直转
-      if (detail.action === 'delete') this._releaseDeleteConfirm('帖子状态已变化，请刷新后重试');
+      if (detail.action === 'delete') this._releaseDeleteConfirm(tr('postChanged'));
       return;
     }
     if (detail.action === 'edit') { this.openPostEdit(); return; }
@@ -755,7 +759,7 @@ Page({
     const id = this.data.id;
     if (this._deleting) return; // 在途请求的回执会解除忙碌态
     if (!id || String((this.data.info || {}).memberId) !== String(app.getUserID() || '')) {
-      this._releaseDeleteConfirm('只能删除自己的帖子');
+      this._releaseDeleteConfirm(tr('onlyOwnPost'));
       return;
     }
     const owner = String(app.getUserID() || ''), current = () => !this._unloaded && String(this.data.id) === String(id) && owner === String(app.getUserID() || '');
@@ -775,13 +779,13 @@ Page({
           this.markListDirty();
           this.setData({ postActionShow: false, detailState: 'empty' });
         } else if (pa) {
-          pa.deleteFailed((res && res.msg) || '删除失败');
+          pa.deleteFailed((res && res.msg) || tr('deleteFail'));
         }
       },
       fail: () => {
         if (!current()) return;
         this._deleting = false;
-        if (pa) pa.deleteFailed('网络异常，请重试');
+        if (pa) pa.deleteFailed(tr('netError'));
       },
     });
   },
@@ -879,9 +883,9 @@ Page({
       return;
     }
     modal.show({
-      title: '举报评论',
-      content: '确认举报这条评论？举报后将提交平台审核。',
-      confirmText: '举报',
+      title: tr('reportComment'),
+      content: tr('reportCommentConfirm'),
+      confirmText: tr('report'),
       success(res) {
         if (!res.confirm || !current()) {
           return;
@@ -905,14 +909,14 @@ Page({
                   nodata: list.length < 1
                 });
               }
-              toast('已提交举报');
+              toast(tr('reported'));
             } else {
-              toast(resp.msg || '举报失败');
+              toast(resp.msg || tr('reportFail'));
             }
           },
           fail() {
             if (!current()) return;
-            toast('网络异常，请重试');
+            toast(tr('netError'));
           }
         });
       }
@@ -967,12 +971,12 @@ Page({
                 if (!item.lifecycle || !approval) that.getData();
               }
               that.markListDirty();
-              toast('评论已删除');
+              toast(tr('commentRemoved'));
             } else {
-              toast(app.getRequestErrorMessage(resp, '删除失败，请重试'));
+              toast(app.getRequestErrorMessage(resp, tr('deleteRetry')));
             }
           },
-          fail() { toast('网络错误，请重试'); },
+          fail() { toast(tr('netRetry')); },
           complete() { delete that._commentDeleteRequests[requestKey]; },
         });
       },
@@ -993,7 +997,7 @@ Page({
       // U-171 分享回执:只有老基础库会回调 success/fail,新基础库不回调 —— 能拿到时如实记一笔。
       success: function (res) {
         analytics.track('square_share_complete', { bizType: 'square', bizId: shareBizId });
-        toast.success('分享成功');
+        toast.success(tr('shareOk'));
       },
       fail: function () {
         analytics.track('square_share_fail', { bizType: 'square', bizId: shareBizId, properties: { reason: 'cancelled' } });
@@ -1038,7 +1042,7 @@ Page({
           const count = res && res.data && Number(res.data.commentCount);
           if (!res || res.code != 200 || !res.data || String(res.data.id) !== id
               || res.data.commentCount == null || !Number.isSafeInteger(count) || count < 0) {
-            toast('评论已发送，计数请刷新查看');
+            toast(tr('countStale'));
             return;
           }
           that.setData({ 'info.commentCount': count });
@@ -1051,7 +1055,7 @@ Page({
           if (GONE_POST_MSG.test(String(res.msg || ''))) { that.setData({ detailState: 'gone', detailError: '' }); return; }
           that.setData({
             detailState: 'error',
-            detailError: res.msg || '服务暂时无法提供这条动态',
+            detailError: res.msg || tr('detailUnavailable'),
           });
           return;
         }
@@ -1089,11 +1093,11 @@ Page({
         }
       },
       fail: function () {
-        if (countOnly) { toast('评论已发送，计数请刷新查看'); return; }
+        if (countOnly) { toast(tr('countStale')); return; }
         if (requestId !== that._detailRequestId) return;
         that.setData({
           detailState: 'error',
-          detailError: '网络异常，请检查连接后重试',
+          detailError: tr('netCheck'),
         });
       },
       complete: function () {
@@ -1130,22 +1134,12 @@ Page({
     const hours = Math.floor((diffTime % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
     const minutes = Math.floor((diffTime % (1000 * 60 * 60)) / (1000 * 60));
     
-    let result = '';
-    if (days > 0) {
-      result += days + '天';
-    }else{
-      if (hours > 0) {
-        result += hours + '时';
-      }
-      if (minutes > 0) {
-        result += minutes + '分';
-      }
-  
-      // 第十二轮 k9(j5 N8):「刚刚」本身就是时间,不再接「前」(原来读成「刚刚前」);
-      // 时钟略快的负差也算刚刚
-      if (hours <= 0 && minutes <= 0) return '刚刚';
-    }
-    return result + '前';
+    if (days > 0) return tr('daysAgo', { n: days });
+    // 第十二轮 k9(j5 N8):「刚刚」本身就是时间,不再接「前」(原来读成「刚刚前」);
+    // 时钟略快的负差也算刚刚
+    if (hours <= 0 && minutes <= 0) return tr('justNow');
+    if (hours > 0 && minutes > 0) return tr('hoursMinutesAgo', { h: hours, m: minutes });
+    return hours > 0 ? tr('hoursAgo', { n: hours }) : tr('minutesAgo', { n: minutes });
   },
 
   /**
@@ -1239,11 +1233,11 @@ Page({
             ))
           }
         } else {
-          setCommentError(res, isLoadMore ? '更多评论加载失败，请重试' : '评论加载失败，请重试');
+          setCommentError(res, isLoadMore ? tr('moreCommentsRetry') : tr('commentsRetry'));
         }
       },
       fail: function (res) {
-        setCommentError(res, '网络异常，请检查连接后重试');
+        setCommentError(res, tr('netCheck'));
       },
       complete: function () {
         if (requestId !== that._commentsRequestId) return;
@@ -1282,7 +1276,7 @@ Page({
       likeCount: 0,
       isFollowTheUser: 0,
       parentId: replyId || 0,
-      formattedCreateTime: '刚刚',
+      formattedCreateTime: tr('justNow'),
     };
     const oldLen = (this.data.list || []).length;
     this.setData(Object.assign({

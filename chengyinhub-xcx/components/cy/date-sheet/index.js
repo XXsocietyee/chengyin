@@ -19,8 +19,9 @@ const { withNativeBackGuard, onBackGuardLeave } = require('../../../utils/native
 /* G-2(2026-10-27):物理返回 = 右上角 ✕(取消),半截的滚轮值不落下去。 */
 function onNativeBack(vm) { vm.onCancel(); }
 
+const cyI18n = require('../cy-i18n.js');
 Component(withNativeBackGuard({
-  behaviors: [reducedMotionBehavior, exitMotion(250)],
+  behaviors: [reducedMotionBehavior, exitMotion(250), cyI18n.behavior],
   properties: {
     // G-2:页面已有自己的 page-container 覆盖这个弹层时传 false 让位(一页只能有一个容器)
     backGuard: { type: Boolean, value: true },

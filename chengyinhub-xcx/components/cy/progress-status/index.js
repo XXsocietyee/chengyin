@@ -1,8 +1,9 @@
 // 长任务的静态可读进度。current 为 0-based 当前步骤；等于 steps.length 表示全部完成。
 const reducedMotionBehavior = require('../../../behaviors/reduced-motion.js');
 
+const cyI18n = require('../cy-i18n.js');
 Component({
-  behaviors: [reducedMotionBehavior],
+  behaviors: [reducedMotionBehavior, cyI18n.behavior],
   properties: {
     density: { type: String, value: 'compact' }, // compact | steps
     steps: { type: Array, value: [] },
@@ -33,15 +34,15 @@ Component({
           : (index === safeCurrent && !allDone ? 'current' : 'pending');
         return {
           key: `i${index}`,
-          label: String(value || `步骤 ${index + 1}`),
+          label: String(value || cyI18n.t('prs.step', { n: index + 1 })),
           state,
-          status: state === 'done' ? '已完成' : (state === 'current' ? '进行中' : '待处理'),
+          status: cyI18n.t(state === 'done' ? 'prs.done' : (state === 'current' ? 'prs.current' : 'prs.pending')),
         };
       });
       const progressCopy = source.length
         ? (allDone
-          ? `全部完成，共 ${source.length} 步`
-          : `第 ${Math.min(safeCurrent + 1, source.length)} 步，共 ${source.length} 步`)
+          ? cyI18n.t('prs.allDone', { total: source.length })
+          : cyI18n.t('prs.stepOf', { n: Math.min(safeCurrent + 1, source.length), total: source.length }))
         : '';
       this.setData({
         _steps: normalized,

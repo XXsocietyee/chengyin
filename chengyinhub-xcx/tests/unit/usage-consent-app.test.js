@@ -120,14 +120,14 @@ test('actor switch during consent readback cannot make a foreign owner agreement
   await assert.rejects(attempt,/同意记录失败/);assert.equal(h.requests.filter(r=>r.url.endsWith('/consents')).length,1);
 });
 test('privacy page keeps checkbox + tick-gated agree (unchanged)',()=>{
-  const w=fs.readFileSync(path.join(root,'pages/privacy','index.wxml'),'utf8');
+  const w=require('../helpers/i18n-zh-wxml.js').read(path.join(root,'pages/privacy','index.wxml'));
   assert.match(w,/checkbox-group[^>]*bindchange="toggleService"/);assert.match(w,/type="service"/);
   assert.match(w,/catchtap="openService"[^>]*>《用户服务协议》/);assert.match(w,/catchtap="openPrivacyContract"[^>]*>《隐私保护指引》/);
   assert.match(w,/open-type="agreePrivacyAuthorization"[^>]*disabled="\{\{submitting \|\| !serviceAgreed\}\}"/);
   assert.match(fs.readFileSync(path.join(root,'pages/privacy','index.js'),'utf8'),/app\.agreeUsageConsent\(event, this\.data\.serviceAgreed\)/);
 });
 test('privacy gate pop-up (2026-11-13 owner): ONE white confirm button agrees to both documents + grants authorization, no checkbox, decline stays a text link',()=>{
-  const w=fs.readFileSync(path.join(root,'components/cy/privacy-gate','index.wxml'),'utf8');
+  const w=require('../helpers/i18n-zh-wxml.js').read(path.join(root,'components/cy/privacy-gate','index.wxml'));
   assert.doesNotMatch(w,/<checkbox/);assert.doesNotMatch(w,/toggleService|serviceAgreed/);
   assert.equal((w.match(/open-type="agreePrivacyAuthorization"/g)||[]).length,1);
   assert.match(w,/open-type="agreePrivacyAuthorization"[^>]*disabled="\{\{submitting\}\}"[^>]*>同意并继续/);

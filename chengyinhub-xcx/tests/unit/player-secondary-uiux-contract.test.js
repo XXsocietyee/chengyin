@@ -131,7 +131,7 @@ test('裁剪等待、读图错误和导出错误都使用现有状态组件', ()
 
 test('负控：裁剪失败退回 acceptRaw 会被契约判红', () => {
   const source = read('pages/crop/index.js')
-  const anchor = "fail: () => this.showSourceError('这张图片暂时无法读取，请重试或使用原图')"
+  const anchor = "fail: () => this.showSourceError(tr('readFail'))"
   assert.ok(source.includes(anchor))
   const broken = source.replace(anchor, "fail: () => this.acceptRaw()")
   assert.notEqual(broken, source, '负控锚点失效')

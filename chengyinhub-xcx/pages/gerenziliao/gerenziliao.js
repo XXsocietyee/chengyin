@@ -10,6 +10,9 @@ function heroBgKey() {
 const { isRecordList } = require('../../utils/response-shape.js');
 const { isValidMobile } = require('../../utils/form-state.js');
 const nicknameCheck = require('./nickname-check.js');
+const i18n = require('../../utils/i18n.js');
+i18n.register('profile', require('./i18n/profile.js'));
+const tr = (key, params) => i18n.t('profile', key, params);
 const { safeUserMessage } = require('../../utils/transport/safe-user-message.js');
 const profileReview = require('./shared/utils/profile-review.js');
 const identitySync = require('../../utils/identity-sync.js');
@@ -106,7 +109,7 @@ Page({
     saveError: '',
     saveRetryable: false,
     saveSucceeded: false,
-    saveSteps: ['保存资料'],
+    saveSteps: [tr('saveStep')],
   },
 
   //个人介绍
@@ -237,7 +240,7 @@ Page({
       this.setData({ nicknameState: 'invalid', nicknameHint: issue });
       return;
     }
-    this.setData({ nicknameState: 'checking', nicknameHint: '正在检查昵称是否可用…' });
+    this.setData({ nicknameState: 'checking', nicknameHint: tr('checkingName') });
     const seq = this._nicknameSeq;
     this._nicknameTimer = setTimeout(() => {
       this._nicknameTimer = null;
@@ -251,7 +254,7 @@ Page({
     const stale = () => that._unloaded || that._hidden || seq !== that._nicknameSeq || !that.currentProfileContext(context);
     const onFailure = () => {
       if (stale()) return;
-      that.setData({ nicknameState: 'error', nicknameHint: '无法验证昵称，可直接保存' });
+      that.setData({ nicknameState: 'error', nicknameHint: tr('cantVerifyName') });
     };
     app.sendRequest({
       hideLoading: true,
@@ -277,7 +280,7 @@ Page({
       this.scheduleNicknameCheck(value);
       return;
     }
-    this.setData({ nicknameState: 'checking', nicknameHint: '正在检查昵称是否可用…' });
+    this.setData({ nicknameState: 'checking', nicknameHint: tr('checkingName') });
     this.requestNicknameCheck(value, this._nicknameSeq);
   },
 
@@ -289,7 +292,7 @@ Page({
     if (this.data.nicknameSuggesting || this.data.saving) return;
     const base = more ? this._suggestBase : nicknameCheck.normalize(raw);
     if (!base || nicknameCheck.localIssue(base)) {
-      this.setData({ nicknameSuggestions: [], nicknameSuggestError: '先写一个 2–24 字、符合规则的昵称，再看推荐' });
+      this.setData({ nicknameSuggestions: [], nicknameSuggestError: tr('fixNameFirst') });
       return;
     }
     if (!more || base !== this._suggestBase) {
@@ -309,7 +312,7 @@ Page({
       that.setData({
         nicknameSuggesting: false,
         nicknameSuggestions: collected.slice(),
-        nicknameSuggestError: collected.length ? '' : (failText || '暂时没拿到推荐，可以再试一次')
+        nicknameSuggestError: collected.length ? '' : (failText || tr('suggestFailRetry'))
       });
     };
     const step = (attempt) => {
@@ -364,7 +367,7 @@ Page({
     const remainingCount = 9 - that.data.tempCasePics.length;
     
     if (remainingCount <= 0) {
-      app.tips('最多只能上传9张图片');
+      app.tips(tr('maxPics'));
       return;
     }
 
@@ -440,6 +443,7 @@ Page({
    * 生命周期函数--监听页面加载
    */
   onLoad(options) {
+    i18n.attach(this, 'profile', { onLang: () => this.setData({ saveSteps: [tr('saveStep')] }) });
     var that = this
     this._unloaded = false;
     const latestMember = identitySync.latestIdentity('member');
@@ -654,9 +658,9 @@ Page({
           that.setData({
             loading: false,
             refreshing: false,
-            loadError: hadLoaded ? '' : '资料暂时不可用',   // 有旧资料时静默降级,wxml 只在 !loaded 渲染
+            loadError: hadLoaded ? '' : tr('unavailable'),   // 有旧资料时静默降级,wxml 只在 !loaded 渲染
             loadErrorKind: 'data',
-            loadErrorSub: hadLoaded ? '' : profileFailureText(res, '请稍后重新加载')
+            loadErrorSub: hadLoaded ? '' : profileFailureText(res, tr('reloadLater'))
           });
         }
       },
@@ -666,9 +670,9 @@ Page({
         that.setData({
           loading: false,
           refreshing: false,
-          loadError: hadLoaded ? '' : '网络没连上',   // 同上:有旧资料时静默
+          loadError: hadLoaded ? '' : tr('offline'),   // 同上:有旧资料时静默
           loadErrorKind: 'network',
-          loadErrorSub: hadLoaded ? '' : '检查网络连接后重试'
+          loadErrorSub: hadLoaded ? '' : tr('checkNetwork')
         });
       }
     })
@@ -708,7 +712,7 @@ Page({
 
     // 基本验证
     if (!userInfo.name || userInfo.name.trim() === '') {
-      app.tips('请输入姓名');
+      app.tips(tr('enterName'));
       return;
     }
 
@@ -744,7 +748,7 @@ Page({
           // G-5(2026-10-27):头像/昵称保存成功全局广播,我的页、主页等不必等下次冷启动
           identitySync.publishIdentity('member', { nickname: data.name, avatar: data.avatar });
           that.setData({ saving: false, saveError: '', saveSucceeded: true });
-          toast.success('资料已保存', { duration: 2000 });
+          toast.success(tr('saved'), { duration: 2000 });
           that.scheduleProfileReturn();
         } else if (res && (res.errorCode === nicknameCheck.ERROR_TAKEN || res.errorCode === nicknameCheck.ERROR_INVALID)) {
           // 保存时服务端判昵称不可用:直接把昵称面板打开并带上原因,被占用时列出推荐供点选
@@ -752,11 +756,11 @@ Page({
           that.resetNicknameCheck();
           that.setData({
             saving: false,
-            saveError: profileFailureText(res, taken ? '昵称已被占用，请换一个' : '昵称不符合规则'),
+            saveError: profileFailureText(res, taken ? tr('nameTakenShort') : tr('nameInvalid')),
             popDavid4: true,
             tempName: userInfo.name,
             nicknameState: taken ? 'taken' : 'invalid',
-            nicknameHint: taken ? '这个昵称已被占用，换一个试试' : (nicknameCheck.localIssue(userInfo.name) || '昵称不符合规则'),
+            nicknameHint: taken ? tr('nameTaken') : (nicknameCheck.localIssue(userInfo.name) || tr('nameInvalid')),
             nicknameSuggestions: [],
             nicknameSuggestError: ''
           });
@@ -764,14 +768,14 @@ Page({
         } else {
           that.setData({
             saving: false,
-            saveError: profileFailureText(res, '资料暂时没有保存，请重试')
+            saveError: profileFailureText(res, tr('saveFail'))
           });
         }
         });
       },
       fail: function (res) {
         that.applyProfileResult(context, () => {
-          that.setData({ saving: false, saveError: '网络没连上，请检查后重试', saveRetryable: true });
+          that.setData({ saving: false, saveError: tr('saveOffline'), saveRetryable: true });
         });
       }
     });
@@ -797,7 +801,7 @@ Page({
       if (!localPreview || that.data.heroImg !== localPreview) {
         that.setData({ heroImg: identitySync.bustMediaUrl(remoteUrl, identitySync.mediaVersion('heroBg')) });
       }
-      toast('背景已更新');
+      toast(tr('bgUpdated'));
     }, 1, {
       crop: true, cropScale: '16:9',
       onUploadStart(filePaths) {
@@ -856,11 +860,11 @@ Page({
           success(saveRes) {
             if (saveRes && saveRes.code == '200') return;
             if (!that.currentProfileContext(context) || autoSaveSeq !== that._avatarAutoSaveSeq || that.data.saving || that.data.saveSucceeded) return;
-            toast('头像同步失败，请点击保存重试');
+            toast(tr('avatarSyncFail'));
           },
           fail() {
             if (!that.currentProfileContext(context) || autoSaveSeq !== that._avatarAutoSaveSeq || that.data.saving || that.data.saveSucceeded) return;
-            toast('头像同步失败，请点击保存重试');
+            toast(tr('avatarSyncFail'));
           }
         });
       });
@@ -900,17 +904,17 @@ Page({
     const context = this.profileContext();
     if (this._unloaded || this._hidden) return;
     if (!e || !e.detail || e.detail.errMsg !== 'getPhoneNumber:ok') {
-      toast('您已取消授权');
+      toast(tr('authCancelled'));
       return;
     }
     const code = e.detail.code;
     if (!code) {
-      toast('获取手机号失败');
+      toast(tr('phoneFail'));
       return;
     }
     if (this._profilePhoneLoading) return;
     const loading = this._profilePhoneLoading = { active: true };
-    cyLoading.show('获取中…');
+    cyLoading.show(tr('fetching'));
     app.sendRequest({
       url: '/api/getwxbindphone',
       method: 'POST',
@@ -921,7 +925,7 @@ Page({
         if (res.code == '200') {
           const phone = boundPhoneFromResponse(res);
           if (!phone) {
-            toast(profileFailureText(res, '获取手机号失败'));
+            toast(profileFailureText(res, tr('phoneFail')));
             return;
           }
           that.setData({
@@ -929,14 +933,14 @@ Page({
             phoneMasked: maskPhone(phone)
           });
         } else {
-          toast(profileFailureText(res, '获取手机号失败'));
+          toast(profileFailureText(res, tr('phoneFail')));
         }
         });
       },
       fail() {
         that.releaseProfilePhoneLoading(loading);
         that.applyProfileResult(context, () => {
-          toast('网络错误，请重试');
+          toast(tr('netFail'));
         });
       }
     });

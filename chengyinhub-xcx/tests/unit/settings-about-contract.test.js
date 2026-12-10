@@ -55,6 +55,7 @@ function loadAboutPage(script, version = '9.8.7') {
     // 关于页是共享页,主题两分复用 utils/identity/identity-policy(与 shezhi 父页同源),
     // 沙箱要给出 require 与 storage 桩,否则加载即抛 ReferenceError
     require: (id) => {
+      const real = require('../helpers/i18n-require.js')(id, 'pages/shezhi/about/index.js'); if (real) return real
       if (String(id).includes('identity-policy')) return { isMerchantView: () => false }
       if (String(id).includes('merchant-theme')) return { merchantPageShow() {}, merchantPageRestore() {} }
       if (String(id).includes('aigc-label')) return { filingNo: () => '' }
@@ -81,7 +82,8 @@ test('关于页从运行时账号信息读取版本，并展示应用图标', ()
   page.onLoad()
   assert.equal(data.version, '9.8.7', '版本必须来自 wx.getAccountInfoSync().miniProgram.version')
   assert.match(SOURCE.aboutWxml, /<image\b[^>]*class="about-app__logo"[^>]*\/>/, '关于页必须展示应用图标')
-  assert.match(SOURCE.aboutWxml, /class="about-app__version"[^>]*>[^<]*\{\{version\}\}/, '版本展示必须绑定运行时值')
+  // 2026-12-09 中英双语:「版本 {version}」走词典模板,仍绑运行时 version
+  assert.match(SOURCE.aboutWxml, /class="about-app__version"[^>]*>[^<]*\{\{i\.f\(L\.version, 'version', version\)\}\}/, '版本展示必须绑定运行时值')
 })
 
 test('PG-011:关于页不再有「我的二维码」块,也不自绘码卡', () => {

@@ -58,7 +58,7 @@ test('帖文收藏刷新 502 保留旧卡片与操作，并在 complete 后停�
   assert.deepEqual(vm.data.postList, previous);
   assert.equal(vm.data.refreshError, '服务暂不可用，请稍后重试');
   assert.equal(sandbox.pullStops, 1);
-  const view = fs.readFileSync(VIEW_PATH, 'utf8');
+  const view = require('../helpers/i18n-zh-wxml.js').read(VIEW_PATH); // 2026-12-09:WXML 的 {{L.key}} 换回中文
   assert.doesNotMatch(view, /<cy-inline-error[^>]*staleError/);
   assert.match(view, /<cy-inline-error wx:if="\{\{refreshError\}\}" kind="data" title="\{\{refreshError\}\}" action="重试" bind:action="refreshData"/);
   assert.match(view, /bind:detail="goPost"/);

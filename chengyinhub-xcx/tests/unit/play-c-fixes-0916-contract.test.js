@@ -1,4 +1,5 @@
 'use strict';
+const __zhView = require('../helpers/i18n-zh-view.js') // 2026-12-09 中英双语:按中文词典还原模板再断言
 // C 组修复契约(2026-09-16):游玩域 C-18 / C-19(前端) / C-21(前端) / C-22 / C-24 / C-27
 // 与地图域 C-01 / C-02。每条钉住修复后的行为,撤掉修复即判红。
 const { test } = require('node:test');
@@ -9,7 +10,7 @@ const path = require('node:path');
 const read = (p) => fs.readFileSync(path.resolve(__dirname, '../..', p), 'utf8');
 const PLAY_JS = () => read('pages/play/index.js');
 const PLAY_WXML = () => read('pages/play/index.wxml');
-const TEAM_DETAIL_WXML = () => read('pages/team/detail/index.wxml');
+const TEAM_DETAIL_WXML = () => __zhView('pages/team/detail/index.wxml');
 const MAP_TEAM_JS = () => read('subpackageRoam/utils/map-team.js');
 
 // C-18(2026-09-17 用户拍板第16条改口径):拍照节点人工审核开关下线,一律机审。

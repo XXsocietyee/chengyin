@@ -28,7 +28,7 @@ function scanSharedA11y(read = (file) => fs.readFileSync(path.join(ROOT, file), 
   check('field', 'wxml', /class="fd__select"[^>]*aria-role="button"[^>]*aria-label="[^"\n]*displayValue[^>]*aria-disabled=/, '选择字段必须读出名称、值和禁用态');
   check('field', 'wxml', /class="fd__help"[^>]*aria-live="polite"/, '字段错误必须动态宣布');
   check('search', 'wxml', /<input\b[^>]*aria-label="[^"\n]*accessibilityLabel[^"\n]*placeholder/, '搜索输入必须有可读名称');
-  check('search', 'wxml', /class="search__clear"[^>]*aria-role="button"[^>]*aria-label="清除搜索内容"/, '清除搜索必须有操作语义');
+  check('search', 'wxml', /class="search__clear"[^>]*aria-role="button"[^>]*aria-label="(?:清除搜索内容|\{\{L\['search\.clear'\]\}\})"/, '清除搜索必须有操作语义');
   check('btn', 'wxml', /aria-busy="{{loading}}"/, '提交按钮必须读出忙碌状态');
   check('btn', 'wxml', /<text\b[^>]*wx:if="{{loading}}"[^>]*aria-live="polite"[^>]*>[^<]*loadingLabel/, '提交中必须保留可见文本替代');
   check('cell', 'wxml', /aria-label="[^"\n]*title[^"\n]*value[^"\n]*description/, '单元格不能只读标题而丢掉当前值和说明');
@@ -43,7 +43,8 @@ function scanSharedA11y(read = (file) => fs.readFileSync(path.join(ROOT, file), 
   }
   for (const component of ['search', 'upload', 'modal']) {
     check(component, 'wxml', /aria-busy="\{\{(?:loading|item.uploading)\}\}"/, '加载中必须提供忙碌状态');
-    check(component, 'wxml', /<text\b[^>]*>(?:搜索中|上传中|处理中)<\/text>/, '加载中必须保留可见文字替代');
+    // 2026-12-09 中英双语:可见文字走 cy 词典(中文值仍是「搜索中 / 上传中 / 处理中」)
+    check(component, 'wxml', /<text\b[^>]*>(?:搜索中|上传中|处理中|\{\{L\['(?:search\.searching|upload\.uploading|z\.处理中)'\]\}\})<\/text>/, '加载中必须保留可见文字替代');
     check(component, 'wxml', /aria-role="status"[^>]*aria-live="polite"/, '加载状态必须动态宣布');
   }
   const fieldCss = read('components/cy/field/index.wxss').replace(/\/\*[\s\S]*?\*\//g, '');
@@ -63,9 +64,9 @@ function scanSharedA11y(read = (file) => fs.readFileSync(path.join(ROOT, file), 
   }
   // 2026-10-27 业主 G-7/M-20 推翻「当前值不能被省略截断」:设置行右侧说明单行 + 省略号,完整值由整行 aria-label 承载。
   check('cell', 'wxss', /\.cell__value\s*\{[^}]*white-space:\s*nowrap;[^}]*overflow:\s*hidden;[^}]*text-overflow:\s*ellipsis;/, '单元格右侧值必须单行省略，不能折行');
-  check('cell', 'wxml', /aria-label="\{\{title\}\}[^"]*\{\{value \? '，' \+ value : ''\}\}/, '被省略的单元格值必须完整进入整行 aria-label');
+  check('cell', 'wxml', /aria-label="\{\{title\}\}[^"]*\{\{value \? (?:'，'|L\['a11y\.sep'\]) \+ value : ''\}\}/, '被省略的单元格值必须完整进入整行 aria-label');
   for (const component of ['btn', 'search', 'empty', 'upload']) {
-    check(component, 'js', /behaviors:\s*\[reducedMotionBehavior\]/, '必须复用已有减少动效偏好');
+    check(component, 'js', /behaviors:\s*\[reducedMotionBehavior(?:, cyI18n\.behavior)?\]/, '必须复用已有减少动效偏好');
     check(component, 'wxml', /reducedMotion \? '[^']*--reduced-motion'/, '必须消费减少动效状态');
     check(component, 'wxss', /--reduced-motion[^{}]+\{\s*animation:\s*none;/, '减少动效必须停止转圈');
   }

@@ -1,4 +1,6 @@
+const cyI18n = require('../cy-i18n.js');
 Component({
+  behaviors: [cyI18n.behavior],
   properties: {
     cover: { type: String, value: '' },
     title: { type: String, value: '' },

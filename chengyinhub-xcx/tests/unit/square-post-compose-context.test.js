@@ -39,6 +39,7 @@ function mount(canonical = false) {
   vm.runInNewContext(fs.readFileSync(path.join(root, component), 'utf8'), {
     getApp: () => app, Component: value => { definition = value; }, wx, console,
     require(id) {
+      const real = require('../helpers/i18n-require.js')(id, 'pages/square/components/cy/post-compose/index.js'); if (real) return real;
       if (id.includes('community-post-api')) return canonical ? require('../../utils/community-post-api') : require('../helpers/community-page-seam');
       if (id.includes('pro-editor-draft')) return {
         loadDraft(wx, identity, options) {
@@ -222,7 +223,7 @@ for (const route of ['detail']) { // 2026-10-29:广场列表页已删
     let definition;
     vm.runInNewContext(fs.readFileSync(path.join(root, 'pages/square/' + route + '/index.js'), 'utf8'), {
       Page: value => { definition = value; }, getApp: () => ({ globalData: {} }), wx: {},
-      require: id => id.includes('community-post-api') ? { createClient: () => ({}) } : Object.assign(() => {}, { remixTopicTemplate() {} }),
+      require: id => require('../helpers/i18n-require.js')(id, 'pages/square/' + route + '/index.js') || (id.includes('community-post-api') ? { createClient: () => ({}) } : Object.assign(() => {}, { remixTopicTemplate() {} })),
     });
     let refreshes = 0, dirties = 0;
     const page = { data: { composeShow: true, composeEdit: { id: 56 }, composePrefill: 'newer text', valCont: 'inline draft', canSubmit: true },

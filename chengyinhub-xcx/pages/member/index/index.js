@@ -1,6 +1,8 @@
 const { readPageStyle } = require('../../../utils/font-scale.js');
 const session = require('../../../utils/session/login-reload.js');
 const app = getApp();
+const i18n = require('../../../utils/i18n.js');
+i18n.register('me', require('../../../i18n/me.js'));
 function authorization() {
   const value = typeof app.getAuthorization === 'function' ? app.getAuthorization()
     : typeof app.getToken === 'function' ? app.getToken() : app.globalData && app.globalData.authorization;
@@ -9,6 +11,7 @@ function authorization() {
 
 Page({
   data: { privacyGateShow: false, fontScaleStyle: '', profileMounts: [] },
+  onLoad() { i18n.attach(this, 'me'); },
   syncProfileSession() {
     const owner = session.memberId(app), token = authorization();
     const changed = owner !== this._profileOwner || token !== this._profileToken;
@@ -79,7 +82,7 @@ Page({
   onShareAppMessage: function (res) {
     var profile = this.selectComponent('#profile');
     return profile && typeof profile.getSharePayload === 'function' ? profile.getSharePayload(res || {}) : {
-      title: '城瘾 · 城市探索',
+      title: i18n.t('me', 'shareTitle'),
       path: '/pages/member/index/index'
     };
   }

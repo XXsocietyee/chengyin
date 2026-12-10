@@ -5,6 +5,8 @@ const { DEFAULT_TYPE, getDoc, resolveKey } = require('../../utils/agreement-docs
 // PG-092/OR-043:协议页按身份切主题(商家浅色 / 玩家深色),与关于页同源判断
 const policy = require('../../utils/identity/identity-policy.js');
 const merchantTheme = require('../../utils/merchant-theme.js');
+const i18n = require('../../utils/i18n.js');
+i18n.register('agreement', require('./i18n/agreement.js'));
 
 // 本页只作深链/分享落地页:站内的设置页、注销页都改用 cy-agreement-sheet 弹层,不再跳到这里(L10-197)。
 // 栈首页时 navigateBack 会失败,按 type 落回与该协议相关的页面:
@@ -34,6 +36,7 @@ Page({
   },
 
   onLoad(query) {
+    i18n.attach(this, 'agreement');
     const type = (query && query.type) || DEFAULT_TYPE;
     const doc = getDoc(type);
     // 兜底路由必须与上面 doc 的回退**同步**:未知 type 既落 user_agreement 文档,

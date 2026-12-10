@@ -1,4 +1,5 @@
-'use strict';
+'use strict'
+const __zhView = require('../helpers/i18n-zh-view.js') // 2026-12-09 中英双语:按中文词典还原模板再断言;
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -161,7 +162,7 @@ test('refreshing comments that are already on screen keeps an inline error', asy
   await tick();
   assert.match(h.page.data.commentRefreshError, /网络/);
   assert.equal(h.page.data.commentsState, 'ready');
-  assert.match(read('pages/square/detail/index.wxml'), /commentRefreshError/);
+  assert.match(__zhView('pages/square/detail/index.wxml'), /commentRefreshError/);
 });
 
 test('leaving the detail, template and activity list clears pending timers', () => {
@@ -360,5 +361,5 @@ test('one failed activity source keeps the rows that did load', () => {
   assert.equal(h.page.data.activityError, true);
   assert.equal(h.page.data.activityList.length, 1);
   assert.equal(h.page.data.activityList[0].name, '夜跑');
-  assert.match(read('pages/square/components/cy/post-compose/index.wxml'), /有一部分活动没加载出来/);
+  assert.match(__zhView('pages/square/components/cy/post-compose/index.wxml'), /有一部分活动没加载出来/);
 });

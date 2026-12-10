@@ -43,7 +43,9 @@ function _batchByDistance(markers, refLat, refLng, size) {
 // L10-139:进程内共用的地图图标临时文件(基础 8 张 + 按需生成的序号图标)。
 const SHARED_ICONS = { base: null, num: {} };
 
+const cyI18n = require('../cy-i18n.js');
 Component({
+  behaviors: [cyI18n.behavior],
   properties: {
     scene:  { type: String, value: 'route' },
     nodes:  { type: Array,  value: [] },

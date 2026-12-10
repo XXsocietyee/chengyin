@@ -1,8 +1,9 @@
+<wxs module="tx" src="/utils/i18n.wxs" />
 <view class="av {{clickable ? 'av--clickable' : ''}} {{disabled ? 'av--disabled' : ''}}"
       style="--av-size:{{_size}}rpx;width:{{_size}}rpx;height:{{_size}}rpx"
       hover-class="{{clickable && !disabled ? 'av--press' : ''}}" hover-stay-time="80"
       aria-role="{{clickable ? 'button' : ''}}"
-      aria-label="{{clickable ? (name ? '查看' + name + '的资料' : '查看头像资料') : ''}}"
+      aria-label="{{clickable ? (name ? tx.f(L['avatar.view'], 'name', name) : L['avatar.viewSelf']) : ''}}"
       aria-disabled="{{disabled}}" bindtap="onTap">
   <view class="av__visual">
     <view class="av__inner {{bordered ? 'av__inner--bordered' : ''}} {{shape === 'rounded' ? 'av__inner--rounded' : ''}}">

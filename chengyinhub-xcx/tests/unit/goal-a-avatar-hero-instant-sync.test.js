@@ -59,6 +59,7 @@ function loadGerenziliao(sync, storage) {
     getCurrentPages: () => [{}, {}],
     Page(v) { definition = v },
     require(req) {
+      const real = require('../helpers/i18n-require.js')(req, 'pages/gerenziliao/gerenziliao.js'); if (real) return real
       if (req === '../../utils/response-shape.js') return require('../../utils/response-shape.js')
       if (req === '../../utils/form-state.js') return require('../../utils/form-state.js')
       if (req === '../../utils/transport/safe-user-message.js') return require('../../utils/transport/safe-user-message.js')

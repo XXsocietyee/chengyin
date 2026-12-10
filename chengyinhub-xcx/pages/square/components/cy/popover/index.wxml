@@ -8,7 +8,7 @@
   <!-- 「点外面即关」的承接层。稿说「不给遮罩」指的是**不压暗**,不是不要这一层 ——
        没有它就只能靠冒泡,而帖文卡自己 bindtap 会先把点击吃掉,弹窗关不掉。
        所以这里是**全透明**的命中层:视觉上等于没有,行为上接住外部点击。 -->
-  <view class="pop__catch" bindtap="onClose" aria-role="button" aria-label="关闭菜单"></view>
+  <view class="pop__catch" bindtap="onClose" aria-role="button" aria-label="{{L.closeMenu}}"></view>
 
   <!-- 面板与上面那层是**兄弟**,不是父子 —— 点面板不会冒泡到承接层,
        所以不需要 catchtap="noop" 吞冒泡。少一个裸可点元素,也少一处按压反馈缺口。 -->
@@ -20,3 +20,4 @@
     </view>
   </view>
 </view>
+<wxs module="i" src="/utils/i18n.wxs" />

@@ -4,7 +4,7 @@ const assert = require('node:assert/strict')
 const fs = require('node:fs')
 const path = require('node:path')
 const ROOT = path.join(__dirname, '..', '..')
-const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8')
+const read = (p) => require('../helpers/i18n-zh-wxml.js').read(path.join(ROOT, p))
 const noComments = (s) => s.replace(/<!--[\s\S]*?-->/g, '')
 
 test('P-1 已截止主题:头图按钮只讲「已截止」,不再给报名/自玩/解锁入口', () => {
@@ -139,11 +139,15 @@ test('P-9 旅程手记:不再有说明句,左格不塞节点名;P-10 里程碑�
 })
 
 test('P-11 首页城市定位确认是一句陈述,不再是长问句(合规要点:精确位置 / 发送给城瘾以确定首页城市 / 不用于附近排序 保留)', () => {
-  for (const f of ['pages/index/index.js', 'pages/privacy/index.js']) {
-    const s = read(f)
-    assert.match(s, /content: '精确位置会发送给城瘾以确定首页城市，之后自动定位，不用于附近排序。'/, f)
-    assert.doesNotMatch(s, /附近排序吗？/, f)
-  }
+  // 2026-12-09 中英双语:首页文案进主包词典 i18n/home.js(locBody),合同改查词典原文 + 页面取词
+  const home = read('pages/index/index.js')
+  assert.match(home, /content: tr\('locBody'\)/)
+  assert.equal(require(path.join(ROOT, 'i18n/home.js')).zh.locBody, '精确位置会发送给城瘾以确定首页城市，之后自动定位，不用于附近排序。')
+  // 隐私页同一句也进了分包词典 pages/privacy/i18n/privacy.js(homeCityBody)
+  const privacy = read('pages/privacy/index.js')
+  assert.match(privacy, /content: tr\('homeCityBody'\)/)
+  assert.equal(require(path.join(ROOT, 'pages/privacy/i18n/privacy.js')).zh.homeCityBody, '精确位置会发送给城瘾以确定首页城市，之后自动定位，不用于附近排序。')
+  for (const s of [privacy, fs.readFileSync(path.join(ROOT, 'pages/privacy/i18n/privacy.js'), 'utf8')]) assert.doesNotMatch(s, /附近排序吗？/)
 })
 
 test('P-13/P-15/P-16/P-18/ME-4 玩家侧小项', () => {

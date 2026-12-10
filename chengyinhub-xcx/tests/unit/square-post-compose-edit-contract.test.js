@@ -60,6 +60,7 @@ function loadComponent(opts) {
           discard() { intentCalls.push('discard'); },
         };
       }
+      const real = require('../helpers/i18n-require.js')(id, 'pages/square/components/cy/post-compose/index.js'); if (real) return real;
       if (id.includes('/toast')) return Object.assign(() => {}, { success() {}, hide() {} });
       if (id.includes('nav-safe-area')) return { resolveMenuChrome: () => ({ sheetTop: 60 }) };
       if (id.includes('location-manager')) return { pickLocation() {} };
@@ -105,7 +106,7 @@ const openEdit = (h) => h.definition.observers.show.call(h.instance, true);
 const openCreate = (h) => h.definition.observers.show.call(h.instance, true);
 
 test('渲染层:编辑态换标题/提交键,收起草稿入口与附件工具;删掉 editMode 条件即红', () => {
-  const wxml = read(COMPONENT_WXML);
+  const wxml = require('../helpers/i18n-zh-view.js')(COMPONENT_WXML); // 2026-12-09 中英双语:按中文词典还原
   const assertRender = (source) => {
     assert.match(source, /cmp-bar-title">\{\{editMode \? '编辑帖文' : '新建帖文'\}\}/, '标题要随编辑态切换');
     assert.match(source, /wx:if="\{\{!editMode\}\}" bindtap="onOpenDrafts"/, '编辑器不读也不写新建草稿，编辑态不给草稿入口');

@@ -14,7 +14,8 @@ const path = require('node:path')
 const test = require('node:test')
 
 const ROOT = path.resolve(__dirname, '../..')
-const read = (relativePath) => fs.readFileSync(path.join(ROOT, relativePath), 'utf8')
+// 2026-12-09 中英双语:WXML 里的 {{L[…]}} 换回中文词典原文再断言
+const read = (relativePath) => require('../helpers/i18n-zh-wxml.js').read(path.join(ROOT, relativePath))
 
 const WXML = 'components/cy/modal/index.wxml'
 const WXSS = 'components/cy/modal/index.wxss'

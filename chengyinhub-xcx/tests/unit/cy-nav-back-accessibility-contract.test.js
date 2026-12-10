@@ -26,7 +26,8 @@ const path = require('node:path')
 const test = require('node:test')
 
 const ROOT = path.resolve(__dirname, '../..')
-const read = (relativePath) => fs.readFileSync(path.join(ROOT, relativePath), 'utf8')
+// 2026-12-09 中英双语:WXML 里的 {{L[…]}} 换回中文词典原文再断言
+const read = (relativePath) => require('../helpers/i18n-zh-wxml.js').read(path.join(ROOT, relativePath))
 const NAV_WXML = 'components/cy/nav-bar/index.wxml'
 
 // 变异必须真的命中锚点(否则 replace 落空 ⇒ 拿原文跑 ⇒ 恒绿的假负控),

@@ -7,7 +7,8 @@ const { TEMPLATES } = require('../../utils/subscribe.js')
 const ROOT = path.resolve(__dirname, '../..')
 
 function read(relativePath) {
-  return fs.readFileSync(path.join(ROOT, relativePath), 'utf8')
+  // 2026-12-09 中英双语:WXML 的 {{L.key}} 换回中文再断言
+  return require('../helpers/i18n-zh-wxml.js').read(path.join(ROOT, relativePath))
 }
 
 function applyDataPatch(target, patch) {

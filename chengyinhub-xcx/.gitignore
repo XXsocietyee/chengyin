@@ -9,4 +9,4 @@ docs/小程序截图/
 .audit-result.json
 app.miniapp.json
 project.miniapp.json
-i18n/
+# 2026-12-09 中英双语:原 i18n/ 忽略(多端模板遗留)会把所有词典目录挡在提交外,改为不忽略。

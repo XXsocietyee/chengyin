@@ -16,6 +16,36 @@ const { pickLocation } = require('../../utils/location/location-manager.js');
 const analytics = require('../../utils/analytics.js');
 // U-171 分享回执的渠道码(埋点只放码,不放中文渠道名以外的任何内容)
 const ROAM_SHARE_CHANNEL_CODE = { '广场': 'square', '保存': 'album', '朋友圈': 'moments', '小红书': 'xhs' };
+// 2026-12-09 中英双语:中文在主包 i18n/roam.js,英文在 pages/shezhi/i18n/main-en/roam.js(英文用户按需拉)
+// 主包体积闸:中文原文就地写在调用处当回落(不再占一份主包中文词典),只有英文进词典。
+// 单测桩 require 返回 {} 时也照样回中文。
+const i18n = require('../../utils/i18n.js');
+if (i18n.register) i18n.register('roam', require('../../i18n/roam.js'));
+const T = (key, zh, params) => {
+  const v = (i18n.table ? i18n.table('roam') : {})[key];
+  const text = v === undefined ? zh : v;
+  return params ? String(text).replace(/\{(\w+)\}/g, (m, k) => (params[k] == null ? m : String(params[k]))) : text;
+};
+// 分享渠道的 data-ch 仍是中文码(埋点 / 分支用),展示时换成当前语言
+const CHANNEL_LABEL = { '广场': 'squareCh', '保存': 'album', '朋友圈': 'moments', '小红书': 'xhs' };
+const channelLabel = (ch) => (CHANNEL_LABEL[ch] ? T(CHANNEL_LABEL[ch], ch === '保存' ? '相册' : ch) : ch);
+const ARRIVAL_REASONS = {
+  NOT_SIGNED: '当前报名资格无效，不能计入活动',
+  ACTIVITY_NOT_LIVE: '活动不在进行中，不能验证到达。',
+  LOCATION_INVALID: '定位数据无效，请在地图定位稳定后重试。',
+  LOCATION_ACCURACY_TOO_LOW: '定位精度不足，请到开阔处等待定位稳定后重试。',
+  DISTANCE_TOO_FAR: '距离活动目标仍有一段距离，靠近后再验证。',
+  MOVE_TOO_FAST: '位置变化异常快，本次验证已被风控拦截。',
+  ROAM_CONTEXT_REQUIRED: '缺少本次漫游会话，先开始漫游再验证。',
+  SESSION_NOT_OWNED: '本次漫游会话不属于当前账号。',
+  SESSION_NOT_ACTIVE: '本次漫游已结束，重新开始漫游后再验证。',
+  ARRIVAL_TOO_FREQUENT: '验证太频繁了，请在原地稍等片刻再试。',
+  MISSION_ALREADY_COMPLETED: '该任务已经完成过了，无需重复验证。',
+  ROAM_POI_ADAPTER_DISABLED: '漫游到达验证当前已暂停，请稍后再试。',
+  POI_UNAVAILABLE: '活动引用点当前不可用，已反馈给运营。',
+  EVENT_POINT_ADAPTER_DISABLED: '活动自有点验证尚未完成安全核验，暂不计奖。',
+  EVENT_POINT_CONFIG_INVALID: '活动自有点配置不完整，暂不能验证。',
+};
 const { activityShareFromEvent } = require('../../utils/activity-share.js');
 const { buildPlayHeader, createSessionClock } = require('../../utils/play-ui-contract.js');
 const {
@@ -232,7 +262,7 @@ function req(url, method, data, opts) {
         if (res && res.reason === 'sessionChanged') { resolve(res); return; }
         const code = readSession.failureStatus(res, statusCode);
         if (code === 401 || code === 403) { resolve({ code }); return; }
-        resolve({ code: 'fail', netFail: true, msg: '网络异常，请重试' });
+        resolve({ code: 'fail', netFail: true, msg: T('netRetry', '网络异常，请重试') });
       },
     });
   });
@@ -261,8 +291,8 @@ function shareGate(visibility, app) {
 }
 /** L05-050:不分城市的公开主题 → 远处卡;兜底与无定位两条读取共用 */
 function farTopicCards(list, img) {
-  return list.map((t) => ({ key: 'far-topic-' + t.id, id: t.id, kind: 'far-topic', title: String(t.name || '未命名主题'),
-    cover: img(String(t.imgArr || t.imgUrl || '').split(/[,;]/)[0].trim()), tag: Number(t.productType) === 2 ? '自由探索' : '城市定向', meta: String(t.city || t.addressName || '') }));
+  return list.map((t) => ({ key: 'far-topic-' + t.id, id: t.id, kind: 'far-topic', title: String(t.name || T('unnamedTopic', '未命名主题')),
+    cover: img(String(t.imgArr || t.imgUrl || '').split(/[,;]/)[0].trim()), tag: Number(t.productType) === 2 ? '自由探索' : '城市定向', tagText: (Number(t.productType) === 2 ? T('freeExplore', '自由探索') : T('cityOrient', '城市定向')), meta: String(t.city || t.addressName || '') }));
 }
 /** L05-062:图片 key → 地址的唯一写法(原来有的地方判 getImgUrl 是否存在、有的不判) */
 function imgUrl(v) { const app = getApp(); return app && typeof app.getImgUrl === 'function' ? app.getImgUrl(v) : v; }
@@ -499,7 +529,7 @@ Page({
   /* 投一张换一张(§6.4)。整套在分包里 —— 信箱那张实物图 37KB,主包资源棘轮只准降,
    * 而这是点进来才用的一段玩法,分包按需下载正合适。 */
   openCityStamp(e) {
-    const place = (e && e.detail && e.detail.place) || this._currentAddress || '这一站';
+    const place = (e && e.detail && e.detail.place) || this._currentAddress || T('thisStop', '这一站');
     if (this._navigating) return; this._navigating = true; this.closeScene();
     wx.navigateTo({ url: '/subpackageRoam/citystamp/index?kind=sign&place=' + encodeURIComponent(place), complete: () => { this._navigating = false; } });
   },
@@ -525,7 +555,7 @@ Page({
         img: photoPins.pinPhoto(p, MOCK_IMG) || (p.imgUrl !== MOCK_IMG && p.imgUrl) || '',   // L05-022:没有真照片就空着,不拿占位图冒充店面
         lat: p.lat, lng: p.lng,
       }));
-    if (!rows.length) { cyToast('这一片还没有合作商家'); return; }
+    if (!rows.length) { cyToast(T('noShopsHere', '这一片还没有合作商家')); return; }
     this.closeScene();
     if (this.data.placeCard) this.closePlaceCard();
     this.setData({ shopStrip: { rows, idx } });
@@ -586,16 +616,16 @@ Page({
           topicView: {
             topicId: String(poi.topicId),
             tone: free ? 'free' : 'city',
-            tag: free ? '自由探索' : '城市定向',
-            eyebrow: [poi.distM ? poi.distM + 'm' : '', free ? '不限顺序' : '按顺序'].filter(Boolean).join(' · '),
+            tag: free ? '自由探索' : '城市定向', tagText: (free ? T('freeExplore', '自由探索') : T('cityOrient', '城市定向')),
+            eyebrow: [poi.distM ? poi.distM + 'm' : '', (free ? T('anyOrder', '不限顺序') : T('inOrder', '按顺序'))].filter(Boolean).join(' · '),
             title: d.name,
             desc: d.description || d.intro || '',
             pics: [d.coverUrl || d.cover || poi.imgUrl].filter(Boolean),
             // 三格只放真读到的:场次数、走法、距你。场次没读到按 UI-04 显示 0;
             // 「距你」是相对位置测量(0m 会读成就在脚下),读不到仍留「—」。
-            stats: [{ v: String(list.length || 0), l: '场次' },
-                    { v: free ? '不限顺序' : '按顺序', l: '走法' },
-                    { v: poi.distM ? poi.distM + 'm' : '—', l: '距你' }],
+            stats: [{ v: String(list.length || 0), l: T('sessions', '场次') },
+                    { v: (free ? T('anyOrder', '不限顺序') : T('inOrder', '按顺序')), l: T('route', '走法') },
+                    { v: poi.distM ? poi.distM + 'm' : '—', l: T('fromYou', '距你') }],
           },
           nearbyBanner: { show: false }, topicIn: false,
         }, () => that._topicEnter());
@@ -632,21 +662,21 @@ Page({
   openCheckinView(poi, timeLabel) {
     this.setData({
       checkinView: {
-        name: (poi && poi.name) || this._currentAddress || '这一站',
-        sub: ['已打卡' + (timeLabel ? ' ' + timeLabel : ''), '在这儿留下点什么'].join(' · '),
-        place: (poi && poi.name) || this._currentAddress || '这一站',
+        name: (poi && poi.name) || this._currentAddress || T('thisStop', '这一站'),
+        sub: [T('checkedIn', '已打卡') + (timeLabel ? ' ' + timeLabel : ''), T('leaveSth', '在这儿留下点什么')].join(' · '),
+        place: (poi && poi.name) || this._currentAddress || T('thisStop', '这一站'),
       },
     });
   },
   closeCheckinView() { this.setData({ checkinView: null }); },
   onCheckinStamp() {
-    const place = (this.data.checkinView && this.data.checkinView.place) || this._currentAddress || '这一站';
+    const place = (this.data.checkinView && this.data.checkinView.place) || this._currentAddress || T('thisStop', '这一站');
     this.setData({ checkinView: null });
     // 不带 kind 会落到默认的「今日城市签」(3-24)
     if (this._navigating) return; this._navigating = true; wx.navigateTo({ url: '/subpackageRoam/citystamp/index?kind=sticker&place=' + encodeURIComponent(place), complete: () => { this._navigating = false; } });
   },
   onCheckinSign() {
-    const place = (this.data.checkinView && this.data.checkinView.place) || this._currentAddress || '这一站';
+    const place = (this.data.checkinView && this.data.checkinView.place) || this._currentAddress || T('thisStop', '这一站');
     this.setData({ checkinView: null });
     if (this._navigating) return; this._navigating = true; wx.navigateTo({ url: '/subpackageRoam/citystamp/index?kind=sign&place=' + encodeURIComponent(place), complete: () => { this._navigating = false; } });
   },
@@ -657,7 +687,7 @@ Page({
   openMultiView() {
     const runners = this._runners || [];
     const rows = [{
-      key: 'me', name: '你', color: '#4ADE80', avatar: '', initial: '你',   /* ds-ok 原型 f-multi 里「你」是绿的 */
+      key: 'me', name: T('you', '你'), color: '#4ADE80', avatar: '', initial: T('you', '你').charAt(0),   /* ds-ok 原型 f-multi 里「你」是绿的 */
       pct: Math.max(0, Math.min(99, Number(this._stats.explorePct) || 0)),
     }].concat(runners.map((r) => ({
       key: 'r' + r.memberId, name: r.nickname, color: r.color,
@@ -740,13 +770,13 @@ Page({
       this.setData({ passportLoading: false, passportError: false, passport: {
         stats: [],
         tiles: [
-          { key: 'history', icon: 'route', title: '漫游记录', value: '', img: '', photo: 'history' },
-          { key: 'stamp', icon: 'image', title: '集邮册', value: '', img: '', photo: 'stamp' },
-          { key: 'goals', icon: 'flag', title: '探索目标', value: '', photo: 'goals' },
+          { key: 'history', icon: 'route', title: T('roamRecords', '漫游记录'), value: '', img: '', photo: 'history' },
+          { key: 'stamp', icon: 'image', title: T('stampBook', '集邮册'), value: '', img: '', photo: 'stamp' },
+          { key: 'goals', icon: 'flag', title: T('goals', '探索目标'), value: '', photo: 'goals' },
         ],
         plays: [
-          { key: 'event', icon: 'calendar', title: '官方活动', sub: '限时任务与奖励', cover: '', photo: 'event' },
-          { key: 'discover', icon: 'discover-shop', title: '发现附近店铺', sub: '现在能去哪', cover: '', photo: 'discover' },
+          { key: 'event', icon: 'calendar', title: T('officialEvent', '官方活动'), sub: T('limitedTasks', '限时任务与奖励'), cover: '', photo: 'event' },
+          { key: 'discover', icon: 'discover-shop', title: T('discoverShops', '发现附近店铺'), sub: T('whereNow', '现在能去哪'), cover: '', photo: 'discover' },
         ],
       } });
       this._loadActiveRoamEvents(); this._loadOfficialRoutes();
@@ -774,22 +804,22 @@ Page({
       passportLoading: false, passportError: false,
       passport: {
         stats: [
-          { k: '漫游', v: summary.trips },
-          { k: '探店', v: value(summary.shops) },
-          { k: '活跃日', v: value(summary.days) },
-          { k: '公里', v: summary.distanceM == null ? '—' : (summary.distanceM / 1000).toFixed(1) },
+          { k: T('ppRoam', '漫游'), v: summary.trips },
+          { k: T('ppShop', '探店'), v: value(summary.shops) },
+          { k: T('ppDays', '活跃日'), v: value(summary.days) },
+          { k: T('ppKm', '公里'), v: summary.distanceM == null ? '—' : (summary.distanceM / 1000).toFixed(1) },
         ],
         // 2026-12-03 走查2 B4:漫游记录统一使用纯白底高清 3D 图标(不再被黑底绿线 SVG 盖住);集邮册无本机图或图失效时回退高清 3D 集邮册图标
         tiles: [
-          { key: 'history', icon: 'route', title: '漫游记录', value: summary.trips + ' 次已完成旅程', img: '', photo: 'history' },
-          { key: 'stamp', icon: 'image', title: '集邮册', value: stamps == null ? '本机邮票暂不可读' : stamps + ' 张本机邮票', img: latestStampImage(localRows), photo: 'stamp' },
+          { key: 'history', icon: 'route', title: T('roamRecords', '漫游记录'), value: T('tripsDone', '{n} 次已完成旅程', { n: summary.trips }), img: '', photo: 'history' },
+          { key: 'stamp', icon: 'image', title: T('stampBook', '集邮册'), value: stamps == null ? T('stampsUnreadable', '本机邮票暂不可读') : T('localStamps', '{n} 张本机邮票', { n: stamps }), img: latestStampImage(localRows), photo: 'stamp' },
           // 2026-10-14 随漫游上线的两项(读数在各自页面现读,方卡不摆数字)
-          { key: 'goals', icon: 'flag', title: '探索目标', value: '给自己定个小目标', photo: 'goals' }, // r2 a4-v3-36:三卡同一种 3D 图标样式
+          { key: 'goals', icon: 'flag', title: T('goals', '探索目标'), value: T('setGoal', '给自己定个小目标'), photo: 'goals' }, // r2 a4-v3-36:三卡同一种 3D 图标样式
         ],
         // 2026-10-28 业主:「官方活动就是漫游」—— 大卡常驻(不再是「暂未开放」灰卡),有可参与的活动时换上它的封面(_loadActiveRoamEvents)
         plays: [
-          { key: 'event', icon: 'calendar', title: '官方活动', sub: '限时任务与奖励', cover: '', photo: 'event' },
-          { key: 'discover', icon: 'discover-shop', title: '发现附近店铺', sub: '现在能去哪', cover: '', photo: 'discover' },
+          { key: 'event', icon: 'calendar', title: T('officialEvent', '官方活动'), sub: T('limitedTasks', '限时任务与奖励'), cover: '', photo: 'event' },
+          { key: 'discover', icon: 'discover-shop', title: T('discoverShops', '发现附近店铺'), sub: T('whereNow', '现在能去哪'), cover: '', photo: 'discover' },
         ],
       },
     });
@@ -810,7 +840,7 @@ Page({
       if (!routes.length || !Array.isArray(passport.plays) || passport.plays.some((p) => p && p.key === 'routes')) return;
       const first = routes[0];
       const cover = first.previewImg ? imgUrl(first.previewImg) : '';
-      const card = { key: 'routes', icon: 'map', title: '官方路线', sub: routes.length + ' 条路线', cover, photo: 'routes' };
+      const card = { key: 'routes', icon: 'map', title: T('officialRoutes', '官方路线'), sub: T('nRoutes', '{n} 条路线', { n: routes.length }), cover, photo: 'routes' };
       const plays = passport.plays.slice();
       const eventIdx = plays.findIndex((p) => p && p.key === 'event');
       plays.splice(eventIdx >= 0 ? eventIdx + 1 : 0, 0, card);
@@ -822,7 +852,7 @@ Page({
     const key = e.currentTarget.dataset.key;
     const app = getApp();
     this._passportTileIntent = key;
-    if (app.ensureLoginFor && !app.ensureLoginFor('登录后查看自己的漫游记录', () => this.onPassportTileTap(e),
+    if (app.ensureLoginFor && !app.ensureLoginFor(T('loginHistory', '登录后查看自己的漫游记录'), () => this.onPassportTileTap(e),
       { owner: this, target: () => [this._passportTileIntent, this.data.introTab] })) return;
     if (!e.ppExpanded && this._ppExpand(key)) return; // 2026-10-22:先放大成大卡再执行原动作
     if (key === 'history') this.openRoamHistory();
@@ -845,7 +875,7 @@ Page({
       this._activeRoamEventId = card.eventId;
       // P-29:没有可参与活动时不摆灰卡;有活动才把官方活动大卡插到最前
       const plays = passport.plays.some((p) => p && p.key === 'event') ? passport.plays
-        : [{ key: 'event', icon: 'calendar', title: '官方活动', sub: '限时任务与奖励', cover: '', photo: 'event' }].concat(passport.plays);
+        : [{ key: 'event', icon: 'calendar', title: T('officialEvent', '官方活动'), sub: T('limitedTasks', '限时任务与奖励'), cover: '', photo: 'event' }].concat(passport.plays);
       if (card.cover) card.cover = imgUrl(card.cover);
       this.setData({ 'passport.plays': applyEventCard(plays, card) });
     });
@@ -904,7 +934,7 @@ Page({
     wx.openSetting && wx.openSetting({ success: () => this._syncRoamPermission() });
   },
   toggleReducedMotion() {
-    const reducedMotion = writeReducedMotion(null, !this.data.reducedMotion); if (reducedMotion === null) { cyToast('设置未保存，请重试'); return; }
+    const reducedMotion = writeReducedMotion(null, !this.data.reducedMotion); if (reducedMotion === null) { cyToast(T('settingNotSaved', '设置未保存，请重试')); return; }
     if (reducedMotion && this._zoomAnim) {
       clearInterval(this._zoomAnim);
       this._zoomAnim = null;
@@ -918,13 +948,13 @@ Page({
       }
     }
     this.setData({ reducedMotion });
-    cyToast(reducedMotion ? '已减少动态效果' : '已恢复动态效果');
+    cyToast((reducedMotion ? T('motionReduced', '已减少动态效果') : T('motionRestored', '已恢复动态效果')));
   },
   // 2026-10-27 owner P-32:设置里关掉迷雾 —— 只停画雾层,足迹/点亮照常记;地点搜索本来就不受迷雾影响
   toggleFogOff() {
-    const fogOff = writeFogOff(null, !this.data.fogOff); if (fogOff === null) { cyToast('设置未保存，请重试'); return; }
+    const fogOff = writeFogOff(null, !this.data.fogOff); if (fogOff === null) { cyToast(T('settingNotSaved', '设置未保存，请重试')); return; }
     this.setData({ fogOff });
-    cyToast(fogOff ? '已关闭迷雾' : '已开启迷雾');
+    cyToast((fogOff ? T('fogOffT', '已关闭迷雾') : T('fogOnT', '已开启迷雾')));
   },
   _triggerCelebration(moment) {
     if (!moment) return;
@@ -939,6 +969,11 @@ Page({
 
   onLoad(q) {
     this._unloaded = false;
+    if (i18n.attach) {
+      i18n.attach(this, 'roam', { onLang: () => this._localizeStatic() });
+      this._localizeStatic();
+      i18n.loadMainEn().then(() => { if (!this._unloaded) this._localizeStatic(); });
+    }
     this._offIdentity = identitySync.onIdentityChange((evt) => {
       if (!evt || evt.scope !== 'member' || this._unloaded) return;
       if (evt.patch && evt.patch.avatar) {
@@ -1026,6 +1061,22 @@ Page({
     // ?scene=xxx:来自组局页「设置」的定向跳转(它是 tabBar 页,navigateTo 进不来,只能 reLaunch 带参)。
     // 只认白名单内的 scene,别的值一律忽略,不给外部输入开弹层的口子。
     if (q && q.scene === 'roam-settings') this.openScene('roam-settings');
+  },
+
+  // data 初值里的固定文案(中文写在 data 里,中文用户首帧不闪);英文或切语言时按词典重设
+  _localizeStatic() {
+    const goal = this.data.goal || {};
+    this.setData({
+      introTabs: [{ key: 'start', label: T('startRoam', '开始漫游') }, { key: 'passport', label: T('passport', '漫游护照') }],
+      introCards: [
+        { key: 'start', icon: 'route', title: T('startRoam', '开始漫游'), sub: '' },
+        { key: 'map', icon: 'map', title: T('openMap', '打开地图'), sub: T('findTeam', '寻找组队') },
+        { key: 'my-teams', icon: 'tab-club', title: T('myTeams', '我的队伍'), sub: '' },
+      ],
+      trackTip: T('noTrack', '这次没有记录到轨迹'),
+    });
+    if (goal.stateKey === 'target' && !goal.text) this.setData({ 'goal.readerLabel': T('goalReader', '当前目标。继续行走，点亮这片街区。') });
+    if (!this.data.entryCityStrip) this.setData({ entryCityLabel: T('cityPicks', '本城推荐') });
   },
 
   onUnload() {
@@ -1201,7 +1252,7 @@ Page({
     // 两者都不是玩家站的地方,不能拿去换探索值。没开实时定位就不发请求。
     const me = this._realOn ? this._realAnchor : null;
     if (!me || !Number.isFinite(Number(me.lat)) || !Number.isFinite(Number(me.lng))) {
-      cyToast('开启实时定位后才能点亮');
+      cyToast(T('liveLocToLight', '开启实时定位后才能点亮'));
       return;
     }
     // L05-002:同一时刻只发一笔点亮,连点不重复 POST。
@@ -1218,13 +1269,13 @@ Page({
       this._poiTapPending = false;
       if (this._unloaded) return;
       const r = (res && res.data) || {};
-      if (r.tooFar) { cyToast('离得有点远，走近点'); return; }
+      if (r.tooFar) { cyToast(T('tooFar', '离得有点远，走近点')); return; }
       if (r.participating && r.poiId) {
         this.openScene('roam-poi-detail', { poiId: r.poiId });
         return;
       }
       if (r.participating === false) {
-        cyToast(r.firstVisit ? ('+' + r.xp + ' 探索值 · 点亮' + (d.name || '')) : '已点亮过');
+        cyToast(r.firstVisit ? T('xpLit', '+{xp} 探索值 · 点亮{name}', { xp: r.xp, name: d.name || '' }) : T('litBefore', '已点亮过'));
         // 首亮提示：只有这条分支才有 firstVisit —— participating===true 那支(上面)
         // 已 navigateTo 跳走,在那里冒泡等于用户看不见却白扣配额+发 impression(埋点谎报)。
         // 去重键用坐标:bindpoitap 的 detail 只有 {name,latitude,longitude},没有任何 id。
@@ -1237,11 +1288,11 @@ Page({
         }
         return;   // 3-06:不 return 的话下面兜底 toast 会立刻盖掉首亮提示
       }
-      if (netFail(res)) { cyToast('网络异常，请重试'); return; }
-      if (httpFail(res)) { cyToast(res.msg || '服务暂不可用'); return; }
-      if (res && (res.code === 401 || res.code === 403)) { cyToast('登录后才能点亮'); return; }
-      if (apiOk(res)) { cyToast('这个地点暂时没有可记录的信息'); return; }
-      cyToast((res && res.msg) || '点亮没有成功，请重试');
+      if (netFail(res)) { cyToast(T('netRetry', '网络异常，请重试')); return; }
+      if (httpFail(res)) { cyToast(res.msg || T('serviceDown', '服务暂不可用')); return; }
+      if (res && (res.code === 401 || res.code === 403)) { cyToast(T('loginToLight', '登录后才能点亮')); return; }
+      if (apiOk(res)) { cyToast(T('nothingToRecord', '这个地点暂时没有可记录的信息')); return; }
+      cyToast((res && res.msg) || T('lightFail', '点亮没有成功，请重试'));
     });
   },
 
@@ -1463,12 +1514,12 @@ Page({
           topicId: n.topicId,
           regId: n.id,
           cat: 'merchant',
-          name: n.addressName || '商家',
+          name: n.addressName || T('shop', '商家'),
           // address_name 可空(建表 DEFAULT ''、DTO 无 @NotBlank),兜底的 '商家' 是伪造名:
           // 一批无名商家会全叫「商家」→ 按名归组会把它们误并成一家。标出来,归组时跳过。
           nameKnown: !!(n.addressName && String(n.addressName).trim()),
           lat, lng,
-          desc: n.address || '附近合作商家',
+          desc: n.address || T('nearbyPartner', '附近合作商家'),
           address: n.address || '',
           imgUrl,
           // 第九轮 m1:照片图钉只认真照片;没有 picUrl 就是空,不用占位图冒充
@@ -1476,11 +1527,11 @@ Page({
           merchantId: n.merchantId || null,
           points: 30,
           icon: '☕',
-          catLabel: '商家 · 探店',
+          catLabel: T('catShop', '商家 · 探店'),
           color: '#D9D9D9',
           state: 'fog',
           first: true,
-          metaLine: '商家 · 探店' + (n.distance ? ' · ' + distLabel(n.distance) : ''),
+          metaLine: T('catShop', '商家 · 探店') + (n.distance ? ' · ' + distLabel(n.distance) : ''),
           distM: n.distance ? Math.round(n.distance) : null,
           // 商家上传头像优先；没有时才使用门店 NPC 形象。
           mapAvatar: merchantAvatar || npcAvatar,
@@ -1726,7 +1777,7 @@ Page({
   _saveRoamRecovery() {
     if (this._recoverySaveTimer) { clearTimeout(this._recoverySaveTimer); this._recoverySaveTimer = null; }
     if (this._roamRecoveryAbandoned) return true;
-    if (!this._recoveryOwnerCurrent()) return this._recoveryFailure('登录账号已变化，请回到漫游页确认');
+    if (!this._recoveryOwnerCurrent()) return this._recoveryFailure(T('rcAccount', '登录账号已变化，请回到漫游页确认'));
     const record = {
       clientSessionKey: this._clientSessionKey || '', sessionId: exactSessionId(this._roamSid),
       collectedAt: Object.fromEntries((this._pendingTiles || []).filter(tile => Object.prototype.hasOwnProperty.call(this._pendingCollectedAt || {}, tile)).map(tile => [tile, this._pendingCollectedAt[tile]])),
@@ -1740,7 +1791,7 @@ Page({
       eventId: this._eventId || 0, missionCode: this._eventMissionCode || '',
     };
     if (!validRecovery(record) || !roamMemory(this).writeRecovery(record))
-      return this._recoveryFailure('漫游记录未能保存到本机，请释放存储空间后重试；待确认记录仍保留在本页');
+      return this._recoveryFailure(T('rcNoSpace', '漫游记录未能保存到本机，请释放存储空间后重试；待确认记录仍保留在本页'));
     return true;
   },
 
@@ -1762,7 +1813,7 @@ Page({
     const state = roamMemory(this).readRecoveryState();
     if (!state.ok || (state.record && !validRecovery(state.record))) {
       this._recoveryReadFailed = true;
-      return this._recoveryFailure('本机漫游记录暂时无法读取，请重试确认');
+      return this._recoveryFailure(T('rcLocalRead', '本机漫游记录暂时无法读取，请重试确认'));
     }
     this._recoveryReadFailed = false;
     if (!state.record) return true;
@@ -1805,18 +1856,18 @@ Page({
       if (generation !== this._roamWriteGeneration || !this._recoveryOwnerCurrent()) return false;
       const fact = res && res.data;
       if (!apiOk(res) || !fact || !['ACTIVE', 'FINISHED', 'NOT_FOUND'].includes(fact.state))
-        return this._recoveryFailure('漫游状态暂时无法确认，请稍后重试；待确认记录仍保留');
+        return this._recoveryFailure(T('rcStateKeep', '漫游状态暂时无法确认，请稍后重试；待确认记录仍保留'));
       if (fact.state !== 'NOT_FOUND') {
         const sid = exactSessionId(fact.sessionId);
         if (!sid || (exactSessionId(this._roamSid) && sid !== exactSessionId(this._roamSid)) || (this._clientSessionKey && fact.clientSessionKey !== this._clientSessionKey))
-          return this._recoveryFailure('漫游关联响应不完整，请重新确认');
+          return this._recoveryFailure(T('rcIncomplete', '漫游关联响应不完整，请重新确认'));
         this._roamSid = sid;
       } else if (!this._clientSessionKey || exactSessionId(this._roamSid)) {
-        return this._recoveryFailure('原漫游记录未找到，请稍后重新确认');
+        return this._recoveryFailure(T('rcNotFound', '原漫游记录未找到，请稍后重新确认'));
       }
       if (fact.state === 'NOT_FOUND' && this._finishRequested && !this._pendingTiles.length) {
         this.setData({ recoveryCanContinue: true });
-        return this._recoveryFailure('尚未产生已上报的探索格子，本次会话还未建立；本机记录已保留，可继续探索后再结束');
+        return this._recoveryFailure(T('rcNoCells', '尚未产生已上报的探索格子，本次会话还未建立；本机记录已保留，可继续探索后再结束'));
       }
       this.setData({ recoveryCanContinue: false });
       if (fact.state === 'FINISHED') {
@@ -1824,7 +1875,7 @@ Page({
         this._finishRequested = true;
         const result = fact.result;
         if (!result || typeof result.totalXp !== 'number' || !Number.isFinite(result.totalXp))
-          return this._recoveryFailure('本次结果暂时无法读取，请重新确认');
+          return this._recoveryFailure(T('rcResultRead', '本次结果暂时无法读取，请重新确认'));
         if (fact.locationExpired === true) {
           this._track = []; this._pendingTiles = []; this._pendingCollectedAt = {}; this._sessionTiles = {}; this._foundRoamPois = {}; this._pois = [];
           const { stripGeometry } = require('../../utils/roam-location-retention.js');
@@ -1832,10 +1883,10 @@ Page({
           if (!this._saveRoamRecovery()) return false;
           const memory = roamMemory(this);
           const state = memory.readSessionState();
-          if (!state.ok) return this._recoveryFailure('足迹存档暂时无法读取，请重试确认');
+          if (!state.ok) return this._recoveryFailure(T('rcArchiveRead', '足迹存档暂时无法读取，请重试确认'));
           const rows = state.sessions.map(row => row.ts === this._recoveryArchiveTs
             ? { ...stripGeometry(row), finishedAt: fact.finishedAt, locationExpired: true } : row);
-          if (!memory.writeSessions(rows)) return this._recoveryFailure('过期足迹清理未保存，请重试确认');
+          if (!memory.writeSessions(rows)) return this._recoveryFailure(T('rcPurge', '过期足迹清理未保存，请重试确认'));
         }
         if (fact.locationExpired !== true && !await this._archiveFinishedRecords()) return false;
         if (generation !== this._roamWriteGeneration || !this._recoveryOwnerCurrent()) return false;
@@ -1848,7 +1899,7 @@ Page({
       return this._flushReveal().then(ok => ok && this._finishRequested ? this._postRoamFinish(this._lastDistanceM || 0) : ok);
     }).catch(() => {
       if (generation !== this._roamWriteGeneration || !this._recoveryOwnerCurrent()) return false;
-      return this._recoveryFailure('漫游状态暂时无法确认，请稍后重试；原会话记录仍保留');
+      return this._recoveryFailure(T('rcStateOrig', '漫游状态暂时无法确认，请稍后重试；原会话记录仍保留'));
     });
     this._recoveryPromise = pending;
     const release = () => { if (this._recoveryPromise === pending) this._recoveryPromise = null; };
@@ -1868,7 +1919,7 @@ Page({
       if (!current() || !this._recoveryOwnerCurrent()) return false;
       if (!apiOk(res) || !res.data || String(res.data.sessionId) !== exactSessionId(this._roamSid)
           || res.data.evidenceType !== 'CLIENT_REPORTED' || res.data.acceptedRecords !== new Set(batch).size)
-        return this._recoveryFailure('原行程补传暂未确认，待核记录仍保留');
+        return this._recoveryFailure(T('rcUpload', '原行程补传暂未确认，待核记录仍保留'));
       const old = this._pendingTiles;
       const oldTimes = this._pendingCollectedAt;
       this._pendingTiles = old.slice(batch.length);
@@ -1942,7 +1993,7 @@ Page({
         const event = res.data;
         const v2 = Number(event.contractVersion || 1) >= 2;
         this._eventContractVersion = v2 ? 2 : 1;
-        const patch = { boundEvent: { id: eventId, title: event.title || '官方活动', err: '', v2 } };
+        const patch = { boundEvent: { id: eventId, title: event.title || T('officialEvent', '官方活动'), err: '', v2 } };
         patch.eventOverlay = v2 ? this._buildEventOverlay(event, eventId) : { show: false, missions: [], points: [], feedback: null };
         this.setData(patch, () => {
           this._syncPlayHeader();
@@ -1959,7 +2010,7 @@ Page({
   _buildEventOverlay(event, eventId) {
     const missions = (event.missions || []).map((mission) => ({
       missionCode: mission.missionCode,
-      title: mission.title || mission.missionCode || '活动任务',
+      title: mission.title || mission.missionCode || T('evTask', '活动任务'),
       description: mission.description || mission.missionType || '',
       missionType: mission.missionType,
       canVerifyArrival: !!mission.canVerifyArrival,
@@ -1967,10 +2018,10 @@ Page({
     }));
     const points = (event.overlay || []).map((point) => ({
       latitude: Number(point.latitude), longitude: Number(point.longitude), radiusM: Number(point.radiusM || 120),
-      name: point.name || point.bindingCode || '活动节点', missionCodes: point.missionCodes || [],
+      name: point.name || point.bindingCode || T('evPoint', '活动节点'), missionCodes: point.missionCodes || [],
     })).filter((point) => isFinite(point.latitude) && isFinite(point.longitude));
     return {
-      show: true, id: eventId, title: event.title || '官方活动', status: event.status,
+      show: true, id: eventId, title: event.title || T('officialEvent', '官方活动'), status: event.status,
       signed: !!event.signed, paused: !!event.paused, pausedReason: event.pausedReason || '',
       missions, points, selectedMissionCode: this._eventMissionCode || '', feedback: this._eventOverlayFeedback || null,
     };
@@ -1995,24 +2046,24 @@ Page({
     const mission = (overlay.missions || []).find((item) => item.missionCode === missionCode);
     if (!overlay.id || !mission || !mission.canVerifyArrival) return;
     if (!overlay.signed) {
-      this._setEventFeedback('请先报名；报名后的新到达才会计入本场活动。', 'warn');
+      this._setEventFeedback(T('evSignUp', '请先报名；报名后的新到达才会计入本场活动。'), 'warn');
       return;
     }
     if (overlay.paused) {
-      this._setEventFeedback('活动当前暂停，暂不接受新的到达验证。', 'warn');
+      this._setEventFeedback(T('evPaused', '活动当前暂停，暂不接受新的到达验证。'), 'warn');
       return;
     }
     if (overlay.status !== 3) {
-      this._setEventFeedback('活动尚未进行中，暂不能验证到达。', 'warn');
+      this._setEventFeedback(T('evNotLive', '活动尚未进行中，暂不能验证到达。'), 'warn');
       return;
     }
     if (!this._realOn) {
-      this._setEventFeedback('请先开启实时定位，再主动验证当前到达。', 'warn');
+      this._setEventFeedback(T('evLiveLoc', '请先开启实时定位，再主动验证当前到达。'), 'warn');
       this.toggleGps();
       return;
     }
     if (!this._roamSid) {
-      this._setEventFeedback('先开始漫游并移动一小段，建立本次会话后再验证。', 'warn');
+      this._setEventFeedback(T('evMoveFirst', '先开始漫游并移动一小段，建立本次会话后再验证。'), 'warn');
       return;
     }
     const requestKey = overlay.id + ':' + missionCode;
@@ -2024,7 +2075,7 @@ Page({
     if (!this._eventArrivalRequests) this._eventArrivalRequests = {};
     const requestId = this._eventArrivalRequests[requestKey] || ('arrival-' + requestKey + '-' + Date.now());
     this._eventArrivalRequests[requestKey] = requestId;
-    this._setEventFeedback('正在确认你是否到达…', 'loading');
+    this._setEventFeedback(T('evChecking', '正在确认你是否到达…'), 'loading');
     wx.getLocation({
       type: 'gcj02',
       success: (location) => {
@@ -2038,46 +2089,30 @@ Page({
         }, { silentError: true }).then((res) => {
           if (!done()) return;
           if (!apiOk(res) || !res.data) {
-            this._setEventFeedback((res && res.msg) || '本次验证没有送达，请保持当前位置后重试。', 'error');
+            this._setEventFeedback((res && res.msg) || T('evNotSent', '本次验证没有送达，请保持当前位置后重试。'), 'error');
             return;
           }
           const data = res.data;
           if (data.accepted) {
             const missions = ((this.data.eventOverlay || {}).missions || []).map((item) => item.missionCode === missionCode
               ? Object.assign({}, item, { complete: !!data.completed }) : item);
-            this._eventOverlayFeedback = { text: '验证成功，已计入本场活动', tone: 'success' };
+            this._eventOverlayFeedback = { text: T('evOk', '验证成功，已计入本场活动'), tone: 'success' };
             this.setData({ 'eventOverlay.missions': missions, 'eventOverlay.feedback': this._eventOverlayFeedback });
             if (data.completed) this._triggerCelebration('task-complete');
             motion.haptic({ type: 'light', reducedMotion: readReducedMotion() });
-            cyToast.success('到达验证成功');
+            cyToast.success(T('evOkToast', '到达验证成功'));
             return;
           }
           delete this._eventArrivalRequests[requestKey];
           this._setEventFeedback(this._arrivalReason(data.reason), 'error');
         });
       },
-      fail: () => { if (done()) this._setEventFeedback('未能获取当前位置；请检查定位授权后重试。', 'error'); },
+      fail: () => { if (done()) this._setEventFeedback(T('evNoLoc', '未能获取当前位置；请检查定位授权后重试。'), 'error'); },
     });
   },
 
   _arrivalReason(reason) {
-    return ({
-      NOT_SIGNED: '当前报名资格无效，不能计入活动',
-      ACTIVITY_NOT_LIVE: '活动不在进行中，不能验证到达。',
-      LOCATION_INVALID: '定位数据无效，请在地图定位稳定后重试。',
-      LOCATION_ACCURACY_TOO_LOW: '定位精度不足，请到开阔处等待定位稳定后重试。',
-      DISTANCE_TOO_FAR: '距离活动目标仍有一段距离，靠近后再验证。',
-      MOVE_TOO_FAST: '位置变化异常快，本次验证已被风控拦截。',
-      ROAM_CONTEXT_REQUIRED: '缺少本次漫游会话，先开始漫游再验证。',
-      SESSION_NOT_OWNED: '本次漫游会话不属于当前账号。',
-      SESSION_NOT_ACTIVE: '本次漫游已结束，重新开始漫游后再验证。',
-      ARRIVAL_TOO_FREQUENT: '验证太频繁了，请在原地稍等片刻再试。',
-      MISSION_ALREADY_COMPLETED: '该任务已经完成过了，无需重复验证。',
-      ROAM_POI_ADAPTER_DISABLED: '漫游到达验证当前已暂停，请稍后再试。',
-      POI_UNAVAILABLE: '活动引用点当前不可用，已反馈给运营。',
-      EVENT_POINT_ADAPTER_DISABLED: '活动自有点验证尚未完成安全核验，暂不计奖。',
-      EVENT_POINT_CONFIG_INVALID: '活动自有点配置不完整，暂不能验证。',
-    })[reason] || '这次到达还没有确认成功，请稍后重试。';
+    return ARRIVAL_REASONS[reason] ? T('ev' + reason, ARRIVAL_REASONS[reason]) : T('evDefault', '这次到达还没有确认成功，请稍后重试。');
   },
 
   _setEventFeedback(text, tone) {
@@ -2151,7 +2186,7 @@ Page({
 
   _applyRoamFinishResult(result, complete, badgeDelivery) {
     if (typeof result.totalXp !== 'number' || !Number.isFinite(result.totalXp))
-      return this._recoveryFailure('本次结果暂时无法读取，请重新确认');
+      return this._recoveryFailure(T('rcResultRead', '本次结果暂时无法读取，请重新确认'));
     this._finishedAt = result.finishedAt || this._finishedAt || 0;
     const moment = formatRoamMoment(this._finishedAt);
     const zone = typeof result.zone === 'string' ? result.zone.trim() : '';
@@ -2174,7 +2209,7 @@ Page({
       'finish.resultIncomplete': !complete, 'finish.settleErr': '', recoveryError: '' });
     const memory = roamMemory(this);
     const archiveState = memory.readSessionState();
-    if (!archiveState.ok) return this._recoveryFailure('结果已确认，足迹存档暂时无法读取，请重试确认');
+    if (!archiveState.ok) return this._recoveryFailure(T('rcArchiveOk', '结果已确认，足迹存档暂时无法读取，请重试确认'));
     let saved = false;
     if (this._recoveryArchiveTs && !archiveState.sessions.some(row => row.ts === this._recoveryArchiveTs)) {
       if (!this._saveSession(this.data.finish)) return false;
@@ -2188,7 +2223,7 @@ Page({
       archived.sessionId = exactSessionId(this._roamSid);
       archived.xpAwarded = result.totalXp;
       archived.medal = medal; archived.shopMedalName = shopMedal ? shopMedal.name : '';
-      if (!memory.writeSessions(arr)) return this._recoveryFailure('结果已确认，足迹存档更新失败，请重试确认');
+      if (!memory.writeSessions(arr)) return this._recoveryFailure(T('rcArchiveUpd', '结果已确认，足迹存档更新失败，请重试确认'));
     }
     this._roamBadgePending = !!exactSessionId(this._roamSid) && !!((result.medal && !medal) || (result.shopMedal && !shopMedal));
     if (this._roamBadgePending) {
@@ -2196,12 +2231,12 @@ Page({
     } else {
       // 复核 #945(B05-R1):结算回执落地、清恢复记录前先撤掉排队中的那次保存,免得 10 秒后又把已结束的漫游写回成「未完成」
       if (this._recoverySaveTimer) { clearTimeout(this._recoverySaveTimer); this._recoverySaveTimer = null; }
-      if (!memory.writeRecovery(null)) return this._recoveryFailure('结果已确认，本机恢复记录更新失败，请重试确认');
+      if (!memory.writeRecovery(null)) return this._recoveryFailure(T('rcRecoveryUpd', '结果已确认，本机恢复记录更新失败，请重试确认'));
     }
     if (!this._roamCompleted) {
       if (medal || shopMedal) this._triggerCelebration('medal-earned');
       if (result.routeStory) analytics.track('roam_route_story_shown', { bizType: 'roam' });
-      if (medal) cyToast('获得勋章：' + medal);
+      if (medal) cyToast(T('medalGot', '获得勋章：{name}', { name: medal }));
     }
     this._roamCompleted = true; this._finishRequested = false;
     this._recoveryNeedsLookup = false; this._revealBootstrapUnknown = false;
@@ -2527,7 +2562,7 @@ Page({
   _searchPlaces() {
     return (this._pois || []).filter((p) => p.lat && p.lng).map((p) => ({
       id: String(p.id),
-      name: p.name || '未命名地点',
+      name: p.name || T('unnamedPlace', '未命名地点'),
       address: p.desc || '',
       kind: p.topicId ? (Number(p.productType) === 2 ? 'free' : 'city') : 'none',
       lat: p.lat, lng: p.lng, poiId: p.id,
@@ -2674,7 +2709,7 @@ Page({
       if (stateKey === 'actionable') {
         // 真 POI 只显店名；演示种子必须从地图首层就表明非真实，不能等点开卡片才澄清。
         m.callout = {
-          content: p.demo ? '演示点 · 非真实\n' + p.name : p.name,
+          content: p.demo ? T('demoMarker', '演示点 · 非真实') + '\n' + p.name : p.name,
           color: '#FFFFFF',
           fontSize: calloutFont,
           borderRadius: 10,
@@ -2685,7 +2720,7 @@ Page({
       }
       if (stateKey === 'target') {
         m.callout = {
-          content: '正在打卡',
+          content: T('checkingInM', '正在打卡'),
           color: '#FFFFFF',
           fontSize: calloutFont,
           borderRadius: 10,
@@ -2696,7 +2731,7 @@ Page({
       }
       if (stateKey === 'checkin-failed') {
         m.callout = {
-          content: '打卡未记录',
+          content: T('checkinNotSaved', '打卡未记录'),
           color: '#FFFFFF',
           fontSize: calloutFont,
           borderRadius: 10,
@@ -2707,7 +2742,7 @@ Page({
       }
       if (stateKey === 'completed') {
         m.callout = {
-          content: p.cat === 'merchant' ? '已探店' : '已点亮',
+          content: T(p.cat === 'merchant' ? 'visited' : 'lit'),
           color: '#FFFFFF',
           fontSize: calloutFont,
           borderRadius: 10,
@@ -2718,8 +2753,8 @@ Page({
       }
       if (p.isCityNode) {
         m.callout = {
-          content: nodeStyle.glyph + ' ' + nodeStyle.label + ' · ' + p.name
-            + (stateKey === 'completed' ? ' · 已探店' : ''),
+          content: nodeStyle.glyph + ' ' + T('lvl' + nodeStyle.level, nodeStyle.label) + ' · ' + p.name
+            + (stateKey === 'completed' ? ' · ' + T('visited', '已探店') : ''),
           display: 'ALWAYS',
         };
       }
@@ -2982,7 +3017,7 @@ Page({
     if (!row || !row.memberId || this._navigating) return; this._navigating = true; // 开会话到跳转完成前不响应连点
     req('/api/im/start', 'POST', { target_member_id: row.memberId }).then((res) => {
       const cid = res && res.code == '200' && res.data && res.data.conversationId;
-      if (!cid) { this._navigating = false; cyToast((res && res.msg) || '这会儿开不了会话，晚点再试'); return; }
+      if (!cid) { this._navigating = false; cyToast((res && res.msg) || T('noChatNow', '这会儿开不了会话，晚点再试')); return; }
       wx.navigateTo({
         url: '/subpackageB/pages/im/chat/index?conversationId=' + cid
           + '&name=' + encodeURIComponent(row.nickname || '')
@@ -3035,7 +3070,7 @@ Page({
         this._roamStartPending = false;
         if (typeof loginApp.getUserID === 'function' && loginApp.getUserID()) { this._loadEntryMap(this.data.center); this.goStart(); return; } // j4 F13:登录后入口的「附近活动」一并按新身份重读
         if (ok === false) return; // 用户选「暂不登录」:不报错,留在游客浏览态
-        this.setData({ introError: '登录失败，请重试', locErr: false });
+        this.setData({ introError: T('loginFail', '登录失败，请重试'), locErr: false });
       });
       return;
     }
@@ -3045,7 +3080,7 @@ Page({
       return;
     }
     if (!loginApp || typeof loginApp.recordConsent !== 'function') {
-      this.setData({ introError: '登录失败，请重试', locErr: false });
+      this.setData({ introError: T('loginFail', '登录失败，请重试'), locErr: false });
       return;
     }
     this._roamStartPending = true;
@@ -3086,32 +3121,32 @@ Page({
           if (stale()) { abandon(); return; }
           this._roamStartPending = false;
           this._shootAfterStart = false;
-          this.setData({ introError: '请开启定位后重试', locErr: true });
+          this.setData({ introError: T('locRetry', '请开启定位后重试'), locErr: true });
         },
       });
     };
     // Existing system permission does not replace a fresh explicit choice after a recorded revoke.
     const askConsent = () => { try { cyModal.show({
-      title: '开启实时定位',
-      content: '用于实时定位、打卡和轨迹记录，锁屏后仍会记录，结束漫游即停止。',
-      confirmText: '同意并开启',
-      cancelText: '暂不开启',
+      title: T('liveLocTitle', '开启实时定位'),
+      content: T('liveLocBody', '用于实时定位、打卡和轨迹记录，锁屏后仍会记录，结束漫游即停止。'),
+      confirmText: T('agreeOn', '同意并开启'),
+      cancelText: T('notYet', '暂不开启'),
       success: (result) => {
         if (stale()) { abandon(); return; }
         if (!result.confirm) { abandon(); return; }
         Promise.resolve().then(() => {
           if (stale()) { abandon(); return; }
           return loginApp.recordConsent({ docType: 'privacy_policy', scene: 'roam_location', eventType: 'AGREE' });
-        }).then(locate).catch(() => abandon('同意记录失败，请检查网络后重试'));
+        }).then(locate).catch(() => abandon(T('consentFail', '同意记录失败，请检查网络后重试')));
       },
-      fail: () => abandon('定位同意未完成，请重试'),
-    }); } catch (e) { abandon('定位同意未完成，请重试'); } };
+      fail: () => abandon(T('consentUnfinished', '定位同意未完成，请重试')),
+    }); } catch (e) { abandon(T('consentUnfinished', '定位同意未完成，请重试')); } };
     const { currentLocationConsent } = require('../../utils/roam-recovery.js');
     const { VERSIONS } = require('../../utils/compliance/usage-consent.js');
     const readFailed = () => {
       if (stale()) { abandon(); return; }
       abandon();
-      this.setData({ introError: '定位授权状态暂时无法读取，请重试', locErr: false });
+      this.setData({ introError: T('authUnreadable', '定位授权状态暂时无法读取，请重试'), locErr: false });
     };
     loginApp.sendRequest({ url: '/api/compliance/consents/latest', method: 'POST',
       data: JSON.stringify({ docType: 'privacy_policy', scene: 'roam_location' }),
@@ -3455,17 +3490,17 @@ Page({
       this._fogRetryShown = true;
       try {
         cyModal.show({
-          title: '迷雾没画上',
-          content: '再试一次会重新画上。',
-          confirmText: '重试',
-          cancelText: '取消',
+          title: T('fogFailTitle', '迷雾没画上'),
+          content: T('fogFailBody', '再试一次会重新画上。'),
+          confirmText: T('retry', '重试'),
+          cancelText: T('cancel', '取消'),
           success: (m) => { if (m && m.confirm) this.retryScreenFog(); },
         });
       } catch (e) { /* 弹不出来也不能挡住之后的重试 */ }
       return;
     }
     this._fogAutoRetried = true;
-    try { cyToast('迷雾没画上，正在重试'); } catch (e) { /* 说不出来也要再画一次 */ }
+    try { cyToast(T('fogRetrying', '迷雾没画上，正在重试')); } catch (e) { /* 说不出来也要再画一次 */ }
     this._fogAutoRetryTimer = setTimeout(() => {
       this._fogAutoRetryTimer = null;
       if (generation !== this._fogLifecycleGen) return;
@@ -3862,7 +3897,7 @@ Page({
     if (this._realOn) {
       this._stopReal();
       this._syncGoal();
-      cyToast('已停止实时定位');
+      cyToast(T('liveLocStopped', '已停止实时定位'));
     } else {
       this._startReal();
     }
@@ -3887,16 +3922,16 @@ Page({
         ? {
             stateKey: 'actionable',
             icon: 'flag',
-            text: '官方活动 · 验证“' + pendingArrival.title + '”',
+            text: T('evVerifyGoal', '官方活动 · 验证“{name}”', { name: pendingArrival.title }),
             act: 'event',
-            readerLabel: '可行动。官方活动任务“' + pendingArrival.title + '”可以验证到达。',
+            readerLabel: T('evVerifyReader', '可行动。官方活动任务“{name}”可以验证到达。', { name: pendingArrival.title }),
           }
         : {
             stateKey: 'restricted',
             icon: 'flag',
-            text: '官方活动 · 先报名再完成任务',
+            text: T('evSignGoal', '官方活动 · 先报名再完成任务'),
             act: 'event',
-            readerLabel: '受限。请先报名官方活动，再完成任务。',
+            readerLabel: T('evSignReader', '受限。请先报名官方活动，再完成任务。'),
           };
     } else {
       goal = buildRoamGoal({
@@ -3980,19 +4015,19 @@ Page({
         abandon();
         that.setData({ locErr: true });
         that._syncGoal();
-        cyToast('未授权定位，无法开启实时漫游');
+        cyToast(T('noLocAuth', '未授权定位，无法开启实时漫游'));
       },
       });
     };
     const recordAndStart = () => getApp().recordConsent({ docType: 'privacy_policy', scene: 'roam_location', eventType: 'AGREE' })
       .then(startLocation)
-      .catch(() => { if (live()) { abandon(); cyToast('同意记录失败，请检查网络后重试'); } });
+      .catch(() => { if (live()) { abandon(); cyToast(T('consentFail', '同意记录失败，请检查网络后重试')); } });
     if (consentAlreadyRecorded) { startLocation(); return; }
     cyModal.show({
-      title: '开启实时定位',
-      content: '用于实时定位、打卡和轨迹记录，锁屏后仍会记录，结束漫游即停止。',
-      confirmText: '同意并开启',
-      cancelText: '暂不开启',
+      title: T('liveLocTitle', '开启实时定位'),
+      content: T('liveLocBody', '用于实时定位、打卡和轨迹记录，锁屏后仍会记录，结束漫游即停止。'),
+      confirmText: T('agreeOn', '同意并开启'),
+      cancelText: T('notYet', '暂不开启'),
       success(result) {
         if (!live()) return;
         if (!result.confirm) { abandon(); return; }
@@ -4296,7 +4331,7 @@ Page({
     // A2.1:「?」剪影只告诉玩家还差多远,不开卡、不露名字
     if (poi.state === 'fog' && poi._roamId) {
       const gap = placeMap.gapText(placeMap.distanceFrom(this._player, poi) - (poi.radiusM || 80));
-      cyToast(gap ? gap + '，走近点亮' : '走近点亮');
+      cyToast(gap ? T('walkToLightGap', '{gap}，走近点亮', { gap }) : T('walkToLight', '走近点亮'));
       return;
     }
     // 第九轮 m1 第 4 项:横滑卡开着时,点图钉 = 滑到它那张卡
@@ -4339,11 +4374,11 @@ Page({
   _placeCardFor(poi) {
     const me = this._player;
     const d = me && me.lat != null ? distM(me, poi) : (Number.isFinite(Number(poi.distM)) ? Number(poi.distM) : null);
-    const distText = d == null ? '' : (d < 1000 ? Math.max(1, Math.round(d)) + ' 米' : (d / 1000).toFixed(1) + ' 公里');
+    const distText = d == null ? '' : (d < 1000 ? T('dM', '{n} 米', { n: Math.max(1, Math.round(d)) }) : T('dKm', '{n} 公里', { n: (d / 1000).toFixed(1) }));
     // 官方目录地点与据点共用公开落地页；未核对的普通地标仍不给分享。
     const shareKind = poi._roamId && (poi.isCityNode || placeMap.hasSeedTag(poi)) && !poi.demo ? 'poi' : (poi.merchantId && !poi.demo ? 'merchant' : '');
     return {
-      id: poi.id, name: poi.name || '地点', address: poi.address || '',
+      id: poi.id, name: poi.name || T('place', '地点'), address: poi.address || '',
       photo: photoPins.pinPhoto(poi, MOCK_IMG) || '/images/home-route-city-placeholder.jpg', distText, lat: poi.lat, lng: poi.lng,
       shareKind, shareId: shareKind === 'poi' ? String(poi._roamId) : (shareKind === 'merchant' ? String(poi.merchantId) : ''),
     };
@@ -4430,7 +4465,7 @@ Page({
     const dist = placeMap.distanceFrom(this._player, poi);   // L05-036:一次算完,原来同一距离算三遍
     return Object.assign({
       show: true,
-      title: poi.name || '地点',
+      title: poi.name || T('place', '地点'),
       body: poi.desc || '',
       address: poi.address || '',
       lat: poi.lat, lng: poi.lng,   // 第九轮 m1 第 9 项:地址可点开地图
@@ -4481,13 +4516,13 @@ Page({
     if (!poi || !poi._roamId || poi.cat === 'merchant' || poi.demo) return;
     if (!this._roamSid) {
       this.setData({
-        'paceCard.checkinErr': '先移动一小段，建立本次漫游记录后再确认地点。',
+        'paceCard.checkinErr': T('moveFirstConfirm', '先移动一小段，建立本次漫游记录后再确认地点。'),
         'paceCard.checkinRetryable': true,
       });
       return;
     }
     this._roamPoiDiscovering = true;
-    cyLoading.show('确认地点');
+    cyLoading.show(T('confirmingPlace', '确认地点'));
     const generation = this._roamWriteGeneration;
     // L05-052:无论回包是否作废,先撤加载层、放掉在途标记 —— cyLoading 是计数单例,漏一次 hide
     // 下一页的遮罩就关不掉;标记不放则本页之后的确认全被拦住。
@@ -4497,9 +4532,9 @@ Page({
       if (generation !== this._roamWriteGeneration) return false;
       if (!result.ok) {
         const unknown = result.reason === 'unknown';
-        let tip = result.msg || '暂时无法确认这次到点，可以保持当前位置后重试。';
-        if (result.reason === 'net') tip = '确认没有送出去，网络恢复后可以重试。';
-        if (unknown) tip = result.msg || '服务响应异常，确认结果待确认。请稍后重新进入查看，暂请勿重复提交。';
+        let tip = result.msg || T('cantConfirm', '暂时无法确认这次到点，可以保持当前位置后重试。');
+        if (result.reason === 'net') tip = T('confirmNotSent', '确认没有送出去，网络恢复后可以重试。');
+        if (unknown) tip = result.msg || T('confirmUnknown', '服务响应异常，确认结果待确认。请稍后重新进入查看，暂请勿重复提交。');
         this.setData({ 'paceCard.checkinErr': tip, 'paceCard.checkinRetryable': !unknown });
         return false;
       }
@@ -4517,14 +4552,14 @@ Page({
       }
       this._syncMarkers();
       this._syncSparkCircles();
-      cyToast(result.meaning ? '地点已点亮' : '地点已确认');
+      cyToast((result.meaning ? T('placeLit', '地点已点亮') : T('placeConfirmed', '地点已确认')));
       return true;
     }).catch(() => {
       this._roamPoiDiscovering = false;
       cyLoading.hide();
       if (generation !== this._roamWriteGeneration) return false;
       this.setData({
-        'paceCard.checkinErr': '确认没有送出去，请检查网络后重试。',
+        'paceCard.checkinErr': T('confirmNotSentNet', '确认没有送出去，请检查网络后重试。'),
         'paceCard.checkinRetryable': true,
       });
       return false;
@@ -4535,7 +4570,7 @@ Page({
   },
 
   _requestRoamPoiDiscover(poi) {
-    if (!this._player) return Promise.resolve({ ok: false, reason: 'net', msg: '还没拿到当前位置，稍后再试' });   // L05-053
+    if (!this._player) return Promise.resolve({ ok: false, reason: 'net', msg: T('noPosYet', '还没拿到当前位置，稍后再试') });   // L05-053
     return req('/api/roam/poi/discover', 'POST', {
       sessionId: String(this._roamSid),
       poiId: String(poi._roamId),
@@ -4555,7 +4590,7 @@ Page({
     if (!poi || poi.state === 'done') return;
     if (this.data.visit && this.data.visit.active) return;   // L05-054:连点不重复发 shop/visit
     if (poi.demo) {
-      cyToast('演示点仅供浏览，暂不支持打卡');
+      cyToast(T('demoNoCheckin', '演示点仅供浏览，暂不支持打卡'));
       return;
     }
     // 用户拍板(9-16):距离不够就是不能打卡,只提示还差多远 —— 不发请求、不开打卡卡、
@@ -4568,7 +4603,7 @@ Page({
         String(m.id) === String(poi.id) ? Object.assign({}, m, { gapM, canCheckin: false }) : m
       ));
       if (rows.length) this.setData({ nearbyPois: rows });
-      cyToast('还差 ' + gapM + ' 米，走近后再打卡');
+      cyToast(T('gapThenCheckin', '还差 {n} 米，走近后再打卡', { n: gapM }));
       return;
     }
     wx.vibrateShort && wx.vibrateShort({ type: 'light' });
@@ -4600,7 +4635,7 @@ Page({
    */
   _sendCheckin(poi) {
     const generation = this._roamWriteGeneration;
-    cyLoading.show('打卡中');
+    cyLoading.show(T('checkingInLoad', '打卡中'));
     return this._apiShopVisit(poi).then((r) => {
       if (generation !== this._roamWriteGeneration) { cyLoading.hide(); return false; }
       cyLoading.hide();
@@ -4612,13 +4647,13 @@ Page({
       }
       // 失败不落失败态:照片留下,打卡卡收掉,只留一句提示。
       (this.data.visit.photos || []).forEach((photo) => {
-        this._appendSessionPhoto(photo, (poi && poi.name) || '漫游打卡');
+        this._appendSessionPhoto(photo, (poi && poi.name) || T('roamCheckin', '漫游打卡'));
       });
-      let tip = r.msg || '这次打卡还没有确认成功，走近一点再试。';
-      if (r.reason === 'net') tip = '打卡没送出去，网络不通。这一站还没记上，恢复网络后走近再试。';
-      if (r.reason === 'nosession') tip = '这次漫游还没正式开始记录。先在地图上走一小段，再回来打卡。';
-      if (r.reason === 'nolocal') tip = '这个节点不是合作商家，打不了卡。换一个节点或稍后再试。';
-      if (r.reason === 'unknown') tip = r.msg || '服务响应异常，打卡结果待确认。请稍后重新进入查看，暂请勿重复提交。';
+      let tip = r.msg || T('ciFail', '这次打卡还没有确认成功，走近一点再试。');
+      if (r.reason === 'net') tip = T('ciNet', '打卡没送出去，网络不通。这一站还没记上，恢复网络后走近再试。');
+      if (r.reason === 'nosession') tip = T('ciNoSession', '这次漫游还没正式开始记录。先在地图上走一小段，再回来打卡。');
+      if (r.reason === 'nolocal') tip = T('ciNoLocal', '这个节点不是合作商家，打不了卡。换一个节点或稍后再试。');
+      if (r.reason === 'unknown') tip = r.msg || T('ciUnknown', '服务响应异常，打卡结果待确认。请稍后重新进入查看，暂请勿重复提交。');
       this.setData({ visit: { active: false, checkinOk: false, poi: {}, photos: [] } });
       this._syncGoal();
       cyToast(tip);
@@ -4631,8 +4666,8 @@ Page({
   onCenterTap() {
     const v = this.data.visit;
     if (v.checkinOk) { this._finishVisit(); return; }
-    if (v.active) { cyToast('正在确认打卡，稍等片刻'); return; }
-    cyToast('走近合作商家会弹出探店卡');
+    if (v.active) { cyToast(T('ciWait', '正在确认打卡，稍等片刻')); return; }
+    cyToast(T('ciHint', '走近合作商家会弹出探店卡'));
   },
 
   /** 长按主键 3 秒结束本次漫游。进行中和已暂停都能按 —— 一枚圆钮承担开始/暂停/结束(9-09 裁决),
@@ -4693,7 +4728,7 @@ Page({
     if (!visit.active || !visit.poi) return;
     const poiRef = visit.poi;
     (visit.photos || []).forEach((photo) => {
-      this._appendSessionPhoto(photo, poiRef.name || '漫游打卡');
+      this._appendSessionPhoto(photo, poiRef.name || T('roamCheckin', '漫游打卡'));
     });
     const poi = this._pois.find((p) => p.id === poiRef.id);
     // P0-1:first 在下一行被清掉,先抓首发状态,末尾判是否弹二选一仪式卡
@@ -4714,7 +4749,7 @@ Page({
     this._syncSparkCircles();
     this._syncStats();
     // L05-056(业主默认项 A):奖励数只用服务器给的 xp;没有服务器值(商家 / 演示点用的是本地默认数)只说「已打卡」
-    cyToast(poiRef.serverXp > 0 ? '+' + poiRef.serverXp + ' 探索值' : '已打卡');
+    cyToast(poiRef.serverXp > 0 ? T('xpPlus', '+{n} 探索值', { n: poiRef.serverXp }) : T('checkedIn', '已打卡'));
     // 首次发现商家 → 券/任务二选一仪式卡;park/landmark 只 +分
     // L05-026/038(业主默认项 A):漫游途中的「三店连亮」徽章弹窗永远弹不出来(只有结算后才有服务器徽章),连同进页那次请求一并删掉
     if (wasFirst && poi && poi.cat === 'merchant') {
@@ -4873,7 +4908,7 @@ Page({
     const scope = this._roamReadScope();
     const sessionId = this._roamSid, sessionKey = this._clientSessionKey;
     const visit = this.data.visit;
-    const address = this._currentAddress || '漫游打卡';
+    const address = this._currentAddress || T('roamCheckin', '漫游打卡');
     const current = () => scope() && !this._unloaded && sessionId === this._roamSid
       && sessionKey === this._clientSessionKey && visit === this.data.visit;
     // 打卡照走自由比例裁剪(与全站上传同一套裁剪页);取消 = 放弃这张,不静默存原图
@@ -4894,9 +4929,9 @@ Page({
         } else {
           this._appendSessionPhoto(photo, address);
         }
-        cyToast(photo.persisted ? (this.data.visit.active ? '探店照片已保存' : '照片已保存') : '照片仅本次可用');
+        cyToast(photo.persisted ? (this.data.visit.active ? T('shopPhotoSaved', '探店照片已保存') : T('photoSaved', '照片已保存')) : T('photoTemp', '照片仅本次可用'));
       });
-    }).catch(() => { if (current()) cyToast('照片未保存，请重试'); });
+    }).catch(() => { if (current()) cyToast(T('photoNotSaved', '照片未保存，请重试')); });
   },
 
   _arrive() {
@@ -4908,25 +4943,25 @@ Page({
         if (generation !== this._roamWriteGeneration) return;
         if (ok) return this._arrive();
         this._roamPoiFinishBlocked = true;
-        cyToast('还不能结束，请先处理地点卡');
+        cyToast(T('cantEndCard', '还不能结束，请先处理地点卡'));
       });
       this._arrivalWait = pending;
       return pending;
     }
     if (this._roamPoiFinishBlocked) {
-      cyToast('还不能结束，请先处理地点卡');
+      cyToast(T('cantEndCard', '还不能结束，请先处理地点卡'));
       return;
     }
     if (this.data.screen === 'arrive') return;
     if (this.data.visit.active) {
-      cyToast('请先结束当前探店');
+      cyToast(T('endVisitFirst', '请先结束当前探店'));
       return;
     }
     this._stopClock(); this._stopReal();
     const shops = doneShopCount(this._pois);   // #22:结算屏/足迹卡的探店数同样按店名去重
     const moment = formatRoamMoment(Date.now());
     const fin = {
-      zone: this.data.entryCityStrip && this.data.entryCityStrip.name || (this._currentAddress && !['当前位置', '还没定位', '尚未开启定位'].includes(this._currentAddress) ? this._currentAddress : '城市漫游'),
+      zone: this.data.entryCityStrip && this.data.entryCityStrip.name || (this._currentAddress && !['当前位置', '还没定位', '尚未开启定位'].includes(this._currentAddress) ? this._currentAddress : T('cityRoam', '城市漫游')),
       date: moment.date,
       dateLine: moment.dateLine,
       shops,
@@ -5146,13 +5181,13 @@ Page({
   // 2026-10-31 P-8「更多」:导出同一张卡,交给系统图片分享菜单(发给朋友 / 收藏 / 保存);可见范围同「保存」一道闸
   onShareCardClose() { this.setData({ 'shareCard.show': false }); },
   shareMore() {
-    if (!this.data.share.can.save) { cyToast('当前可见范围不导出图片'); return Promise.resolve(false); }
+    if (!this.data.share.can.save) { cyToast(T('noExportScope', '当前可见范围不导出图片')); return Promise.resolve(false); }
     const current = this._shareScope();
     return this._drawShareCard().then((path) => {
       if (!current() || !path) return false;
       wx.showShareImageMenu({ path, fail: () => {} });
       return true;
-    }, () => { if (current()) cyToast('卡片图没生成，请重试'); return false; });
+    }, () => { if (current()) cyToast(T('cardFail', '卡片图没生成，请重试')); return false; });
   },
   /**
    * P0-2 所见即所得:按预览卡画同版式 canvas 导出,预览=导出图。
@@ -5169,7 +5204,7 @@ Page({
     if (!ch) return Promise.resolve({ ok: false, channel: '', saved: false, posted: false, blocked: true }); // 没带渠道不是用户选了渠道,不拼「不发布到」
     // 可见性是**闸**不是标签(选了「仅自己」还能点进广场,选择器就是假的);按钮已按 share.can 置灰,这里再拦一道:置灰挡不住 automator/深链。
     if (!isChannelAllowed(ch, this.data.share.visibility)) {
-      cyToast('当前可见范围不发布到' + (ch === '保存' ? '相册' : ch));
+      cyToast(T('noPublishTo', '当前可见范围不发布到{ch}', { ch: channelLabel(ch) }));
       return Promise.resolve({ ok: false, channel: ch, saved: false, posted: false, blocked: true });
     }
     const shareBizId = Number(this._activeShareSessionId()) || 0;
@@ -5185,7 +5220,7 @@ Page({
     };
     if (ch === '广场') return this._shareToSquare().then(receipt);
     if (ch === '保存') {
-      return this._exportAndSave('生成卡片', () => this._drawShareCard(), this._shareScope())
+      return this._exportAndSave(T('genCard', '生成卡片'), () => this._drawShareCard(), this._shareScope())
         .then((r) => ({ ok: r.saved, channel: ch, saved: r.saved, posted: false, cancelled: r.outcome === ALBUM_SAVE.CANCELLED }))
         .then(receipt);
     }
@@ -5200,12 +5235,12 @@ Page({
   _shareToAlbumGuide(ch) {
     const current = this._shareScope();
     const copy = this._shareCopy();
-    return this._exportAndSave('生成卡片', () => this._drawShareCard(), current).then((r) => {
+    return this._exportAndSave(T('genCard', '生成卡片'), () => this._drawShareCard(), current).then((r) => {
       if (!current() || !r.saved) return { ok: false, channel: ch, saved: false, posted: false, cancelled: r.outcome === ALBUM_SAVE.CANCELLED };
       cyModal.show({
-        title: '去' + ch + '发布',
-        content: '足迹卡已存到相册，打开' + ch + '选它就行。文案参考（可长按复制）：\n' + copy,
-        confirmText: '知道了', showCancel: false,
+        title: T('goPost', '去{ch}发布', { ch: channelLabel(ch) }),
+        content: T('guideBody', '足迹卡已存到相册，打开{ch}选它就行。文案参考（可长按复制）：\n{copy}', { ch: channelLabel(ch), copy }),
+        confirmText: T('gotIt', '知道了'), showCancel: false,
       });
       return { ok: true, channel: ch, saved: true, posted: false };
     });
@@ -5215,7 +5250,7 @@ Page({
   _shareCopy() {
     const f = this._activeShareFinish();
     const metric = (value) => (value == null ? 0 : value);
-    return (this._shareSource ? f.date : '今天') + '点亮了 ' + metric(f.shops) + ' 家店 · ' + metric(f.distance) + 'km · 探索度 ' + metric(f.explorePct) + '% #城瘾CityFog';
+    return T('shareCopy', '{date}点亮了 {shops} 家店 · {km}km · 探索度 {pct}% #城瘾CityFog', { date: this._shareSource ? f.date : T('today', '今天'), shops: metric(f.shops), km: metric(f.distance), pct: metric(f.explorePct) });
   },
 
   /**
@@ -5226,16 +5261,16 @@ Page({
   _shareToSquare() {
     const app = getApp();
     const writeAllowed = () => typeof app.canUseCommunity === 'function' && app.canUseCommunity(true);
-    if (!writeAllowed()) { cyToast('当前身份不能发布到广场'); return Promise.resolve({ ok: false, channel: '广场', posted: false, saved: false, blocked: true }); }
+    if (!writeAllowed()) { cyToast(T('noSquareRole', '当前身份不能发布到广场')); return Promise.resolve({ ok: false, channel: '广场', posted: false, saved: false, blocked: true }); }
     const scope = this._shareScope();
     const current = () => scope() && writeAllowed();
     const cancelled = () => ({ ok: false, channel: '广场', saved: false, posted: false, cancelled: true });
     const fail = (msg) => { cyToast(msg); return { ok: false, channel: '广场', saved: false, posted: false }; };
     if (!current()) return Promise.resolve(cancelled());
-    if (this._squarePostUnknown) return Promise.resolve(fail('上次发布结果待确认，请先到广场查看，暂不要重复发布'));
-    if (this._squarePostInFlight) return Promise.resolve(fail('正在发布，请勿重复操作'));
+    if (this._squarePostUnknown) return Promise.resolve(fail(T('sqPending', '上次发布结果待确认，请先到广场查看，暂不要重复发布')));
+    if (this._squarePostInFlight) return Promise.resolve(fail(T('sqBusy', '正在发布，请勿重复操作')));
     const sessionId = this._activeShareSessionId();
-    if (!sessionId) return Promise.resolve(fail(this._shareSource ? '这条漫游记录还没有关联线上会话，暂时不能发到广场' : '漫游记录尚未生成，请稍后再试'));
+    if (!sessionId) return Promise.resolve(fail((this._shareSource ? T('sqNoSession', '这条漫游记录还没有关联线上会话，暂时不能发到广场') : T('sqNotReady', '漫游记录尚未生成，请稍后再试'))));
     const state = { ownerId: String(getApp().getUserID() || ''), sent: false, settled: false };
     this._squarePostFlow = state;
     this._squarePostInFlight = true;
@@ -5247,16 +5282,16 @@ Page({
     };
     const flow = new Promise((resolve) => {
       cyModal.show({
-        title: '发到广场', editable: true, placeholderText: '说点什么…',
-        content: this._shareCopy(), confirmText: '发布',
+        title: T('postSquareA', '发到广场'), editable: true, placeholderText: T('saySth', '说点什么…'),
+        content: this._shareCopy(), confirmText: T('publish', '发布'),
         success: (m) => resolve(m.confirm ? (m.content || '').trim() : null),
         fail: () => resolve(null),
       });
     }).then((contents) => {
       if (!current() || contents === null) return cancelled();
-      if (!contents) return fail('说点什么再发吧');
+      if (!contents) return fail(T('saySthFirst', '说点什么再发吧'));
       this._shareLoading = true;
-      cyLoading.show('发布中');
+      cyLoading.show(T('publishing', '发布中'));
       return this._drawShareCard()
         .then((path) => { requireCurrent(); return this._uploadOne(path); })
         .then((url) => {
@@ -5271,7 +5306,7 @@ Page({
           });
           state.intentKey = shareIntent.key;
           state.intentMemberId = shareMemberId;
-          if (shareIntent.previousUnknown) cyToast('上次分享未确认，重试不重复发');
+          if (shareIntent.previousUnknown) cyToast(T('prevUnconfirmed', '上次分享未确认，重试不重复发'));
           return req('/api/creativesquare/action', 'POST', {
             contents, pics: url,
             data_id: String(sessionId), data_type: '3',
@@ -5286,12 +5321,12 @@ Page({
           if (httpFail(res) || netFail(res)) {
             rememberUnknown();
             settleIntent('unknown');
-            return fail('发布响应异常，帖文可能已经发出，请到广场确认，暂不要重复发布');
+            return fail(T('sqMaybePosted', '发布响应异常，帖文可能已经发出，请到广场确认，暂不要重复发布'));
           }
           state.settled = true;
           if (res && (res.code == '200' || res.code == 200)) {
             settleIntent('success');
-            cyToast(res.data && res.data.lifecycle === 'PUBLISHED' ? '已发到广场' : '已提交审核');
+            cyToast(T(res.data && res.data.lifecycle === 'PUBLISHED' ? 'sqPosted' : 'sqReview'));
             return { ok: true, channel: '广场', saved: false, posted: true, postId: (res.data && res.data.id) || 0 };
           }
           if (res && res.intentDiscarded === true) {
@@ -5300,7 +5335,7 @@ Page({
           } else {
             settleIntent('rejected');
           }
-          return fail((res && res.msg) || '发布失败');
+          return fail((res && res.msg) || T('publishFail', '发布失败'));
         })
         .catch((err) => {
           if (state.sent && !state.settled) {
@@ -5309,7 +5344,7 @@ Page({
           }
           if (!current() || (err && err.cancelled)) return cancelled();
           console.warn('square share fail');
-          return fail(state.sent ? '发布结果待确认，请到广场查看，暂不要重复发布' : ((err && err.message) || '发布失败'));
+          return fail(state.sent ? T('sqResultPending', '发布结果待确认，请到广场查看，暂不要重复发布') : ((err && err.message) || T('publishFail', '发布失败')));
         });
     });
     return flow.finally(() => {
@@ -5323,7 +5358,7 @@ Page({
 
   /** 单图上传 OSS,返回 URL;失败抛错(交给上游统一兜) */
   _uploadOne(path) {
-    if (!path) return Promise.reject(new Error('生成图片失败'));
+    if (!path) return Promise.reject(new Error(T('genFail', '生成失败')));
     return new Promise((resolve, reject) => {
       const app = getApp();
       const operation = app.createPageBoundOperation();
@@ -5339,7 +5374,7 @@ Page({
           operation.finish();
           if (this._shareUploadOperation === operation) this._shareUploadOperation = null;
           if (r && r.ok && r.results[0]) resolve(r.results[0]);
-          else reject(new Error((r && r.failures && r.failures[0] && r.failures[0].msg) || '图片上传失败'));
+          else reject(new Error((r && r.failures && r.failures[0] && r.failures[0].msg) || T('uploadFail', '图片上传失败')));
         },
       }));
     });
@@ -5367,7 +5402,7 @@ Page({
       releaseLoading();
       if (!current()) return { path: null, saved: false };
       // 只有仍是当前作用域的失败才提示
-      cyToast(err && err.mapSnapshot ? '地图未生成，请重试' : '生成失败');
+      cyToast((err && err.mapSnapshot ? T('mapGenFail', '地图未生成，请重试') : T('genFail', '生成失败')));
       console.warn('card export fail');
       return { path: null, saved: false };
     });
@@ -5401,18 +5436,18 @@ Page({
       if (!current()) { resolve(ALBUM_SAVE.FAILED); return; }
       wx.saveImageToPhotosAlbum({
         filePath: path,
-        success: () => { if (!current()) { resolve(ALBUM_SAVE.FAILED); return; } cyToast('已保存到相册'); resolve(ALBUM_SAVE.SAVED); },
+        success: () => { if (!current()) { resolve(ALBUM_SAVE.FAILED); return; } cyToast(T('savedAlbum', '已保存到相册')); resolve(ALBUM_SAVE.SAVED); },
         fail: (e) => {
           if (!current()) { resolve(ALBUM_SAVE.FAILED); return; }
           const outcome = classifyAlbumSaveError(e);
           if (outcome === ALBUM_SAVE.DENIED) {
             cyModal.show({
-              title: '需要相册权限', content: '在设置里允许保存到相册后重试。',
-              confirmText: '去设置', cancelText: '取消',
+              title: T('albumPermTitle', '需要相册权限'), content: T('albumPermBody', '在设置里允许保存到相册后重试。'),
+              confirmText: T('goSettings', '去设置'), cancelText: T('cancel', '取消'),
               success: (m) => { if (m.confirm && current()) wx.openSetting({}); },
             });
           } else if (outcome === ALBUM_SAVE.FAILED) {
-            cyToast('保存失败');
+            cyToast(T('saveFail', '保存失败'));
           }
           resolve(outcome);
         },
@@ -5473,7 +5508,7 @@ Page({
       mapSnap.drawContain(g, mapImage, ix, iy, iw, ih);
     } else if (!mapSnap.drawRoute(g, arch && arch.archGeo, ix, iy, iw, ih)) {
       g.fillStyle = '#686868'; g.font = '24px sans-serif'; g.textAlign = 'center';
-      g.fillText('今日足迹', ix + iw / 2, iy + ih / 2);
+      g.fillText(T('todayTrail', '今日足迹'), ix + iw / 2, iy + ih / 2);
     }
     g.restore();
     // 数字行画在卡内、地图下方(与预览一致;日期只出现在卡下水印行,不进穹顶)
@@ -5508,14 +5543,14 @@ Page({
       g.fillStyle = this.data.share.bg || bg; g.fillRect(0, 0, W, H);
       // UI-04(2026-09-18):没取到的数字统计显示 0(原为「—」,R9-42 的旧口径已被本批覆盖)。
       const cols = [
-        { v: String(fin.footprints == null ? footprintCount(fin) : fin.footprints), l: '处到达' },
+        { v: String(fin.footprints == null ? footprintCount(fin) : fin.footprints), l: T('placesReached', '处到达') },
         { v: fin.distance == null ? '0' : String(fin.distance), l: 'km' },
-        { v: fin.explorePct == null ? '0' : String(fin.explorePct) + '%', l: '探索度' },
+        { v: fin.explorePct == null ? '0' : String(fin.explorePct) + '%', l: T('exploration', '探索度') },
       ];
       g.textAlign = 'center';
       this._drawShareArch(g, cols, arch, mapImage); // 卡内含数字行(140..700)
       g.fillStyle = '#5A5A5A'; g.font = '22px sans-serif'; /* ds-ok 分享图画布底色,原值 */
-      g.fillText('城瘾 · ' + (fin.date || 'CityFog'), W / 2, 772); // 卡下水印,同预览 sh-wm
+      g.fillText(T('brand', '城瘾') + ' · ' + (fin.date || 'CityFog'), W / 2, 772); // 卡下水印,同预览 sh-wm
       return this._canvasExport(cv);
     });
   },
@@ -5525,7 +5560,7 @@ Page({
       const memory = roamMemory(this);
       this._recoveryArchiveTs = this._recoveryArchiveTs || Date.now();
       const state = memory.readSessionState();
-      if (!state.ok) return this._recoveryFailure('足迹存档暂时无法读取，本次记录保留待重试');
+      if (!state.ok) return this._recoveryFailure(T('rcKeepRetry', '足迹存档暂时无法读取，本次记录保留待重试'));
       const s = state.sessions;
       const session = {
         ts: this._recoveryArchiveTs, ...fin, startedAt: this._roamStartedAt || null, finishedAt: this._finishedAt || 0,
@@ -5546,13 +5581,13 @@ Page({
       const evicted = evictedSavedPhotos(s, session);
       const existing = s.findIndex(row => row.ts === this._recoveryArchiveTs);
       if (existing >= 0) s[existing] = session; else s.unshift(session);
-      if (!memory.writeSessions(s.slice(0, 50))) return this._recoveryFailure('足迹存档保存失败，本次记录保留待重试');
+      if (!memory.writeSessions(s.slice(0, 50))) return this._recoveryFailure(T('rcSaveRetry', '足迹存档保存失败，本次记录保留待重试'));
       releaseSavedPhotos(wx, evicted);
       if (!memory.writeReveals(memory.readReveals().concat(this._reveals).slice(-2000)))
-        return this._recoveryFailure('足迹轨迹保存失败，本次记录保留待重试');
+        return this._recoveryFailure(T('rcTrackRetry', '足迹轨迹保存失败，本次记录保留待重试'));
       this._revealsSaved = true; // onUnload 不再重复追加
       return true;
-    } catch (e) { return this._recoveryFailure('足迹存档保存失败，本次记录保留待重试'); }
+    } catch (e) { return this._recoveryFailure(T('rcSaveRetry', '足迹存档保存失败，本次记录保留待重试')); }
   },
 
   /** 原「探索护照」场景已删(内容只剩四项读数,与漫游护照 tab 顶部完全重复)。
@@ -5591,13 +5626,13 @@ Page({
     const event = this.data.boundEvent;
     if (!event) { if (this.data.playHeader) this.setData({ playHeader: null }); return; }
     const next = buildPlayHeader({
-      section: '自由漫游',
-      modeLabel: '官方活动',
-      title: event.err ? '活动信息未加载' : event.title,
+      section: T('freeRoamT', '自由漫游'),
+      modeLabel: T('officialEvent', '官方活动'),
+      title: event.err ? T('evNotLoaded', '活动信息未加载') : event.title,
       current: this._stats.explorePct,
       total: 100,
       progressKind: 'percent',
-      actionLabel: event.err ? '重试活动' : '',
+      actionLabel: event.err ? T('retryEvent', '重试活动') : '',
     });
     const prev = this.data.playHeader;
     if (prev && prev.eyebrow === next.eyebrow && prev.title === next.title
@@ -5710,10 +5745,10 @@ Page({
         else if (this._player) {
           Promise.resolve(this._reportPresence(this._player)).then(() => this._fetchRunners(this._player));
         }
-        cyToast(saved ? '已开启附近的人位置分享' : '已关闭附近的人位置分享');
+        cyToast((saved ? T('presenceOnT', '已开启附近的人位置分享') : T('presenceOffT', '已关闭附近的人位置分享')));
       }).catch(() => { // L05-066:不把内部错误原文给玩家
         if (!current()) return;
-        cyToast('位置分享没改成，请重试');
+        cyToast(T('presenceFail', '位置分享没改成，请重试'));
       }).finally(() => {
         if (!current()) return;
         this.setData({ presenceSubmitting: false });
@@ -5721,8 +5756,8 @@ Page({
     };
     if (this.data.presenceVisible) { apply(false); return; }
     cyModal.show({
-      title: '单独同意位置分享', content: presencePrivacy.DISCLOSURE,
-      confirmText: '同意并开启', cancelText: '暂不开启',
+      title: T('presenceConsent', '单独同意位置分享'), content: presencePrivacy.DISCLOSURE,
+      confirmText: T('agreeOn', '同意并开启'), cancelText: T('notYet', '暂不开启'),
       success: result => { if (result.confirm) apply(true); },
     });
   },
@@ -5740,7 +5775,7 @@ Page({
      原来这一行直接开了「最近一个人」的半屏 —— 跳过了「这一片有谁」这一层。 */
   openNearestRunner() {
     if (!this.data.presenceVisible) { this.openRoamSettings(); return; }
-    if (!(this._runners || []).length) { cyToast('这会儿附近没人在走'); return; }
+    if (!(this._runners || []).length) { cyToast(T('nobodyWalking', '这会儿附近没人在走')); return; }
     this.closeScene();
     this.openMultiView();
   },
@@ -5750,16 +5785,16 @@ Page({
   cancelClearRoamLocal() { this.setData({ clearAsk: false }); },
   confirmClearRoamLocal() {
     if (!require('../../utils/roam-share-snapshot.js').prepareShareRevocation(getApp(), wx)) {
-      cyToast('未能保存分享撤销记录，请重试');
+      cyToast(T('revokeFail', '未能保存分享撤销记录，请重试'));
       return Promise.resolve(false);
     }
     const ok = roamMemory(this).clearLocal();
     require('../../utils/mist-v2-store.js').clear(wx, getApp().getUserID && getApp().getUserID()); this._mist = null;
     this.setData({ clearAsk: false });
-    if (!ok) { cyToast('清不干净，存储读写被拒了'); return Promise.resolve(false); }
+    if (!ok) { cyToast(T('clearDenied', '清不干净，存储读写被拒了')); return Promise.resolve(false); }
     // 第二轮拍板 17:足迹删了,分享出去的足迹链接同步失效。没作废成功要说出来(下次分享前会补做)。
     return require('../../utils/roam-share-snapshot.js').revokeShareSnapshots(getApp(), wx).then((revoked) => {
-      cyToast(revoked ? '已清空本机缓存' : '分享过的足迹链接暂未失效，下次分享前会先作废');
+      cyToast((revoked ? T('cleared', '已清空本机缓存') : T('linksPending', '分享过的足迹链接暂未失效，下次分享前会先作废')));
       return revoked;
     });
   },
@@ -5920,7 +5955,7 @@ Page({
     if (hasNear) this._entryFarCards = [];
     this.setData({ liveCards, entryMarkers: view.markers,
       entryStrip: this._composeStrip(view.cards, view.placeCards, this._entryFarCards), searchPlaces: view.searchPlaces,
-      introTeamsLive: (this._entryTeams || []).length ? '附近 ' + this._entryTeams.length + ' 支队伍在组队' : '',
+      introTeamsLive: (this._entryTeams || []).length ? T('teamsNearby', '附近 {n} 支队伍在组队', { n: this._entryTeams.length }) : '',
       entryLoading: hasNear || view.placeCards.length ? false : this.data.entryLoading });
     if (!hasNear && this._entryErrors && !this._entryErrors.activities && this.data.entryLocated) this._loadEntryFallback(); // 2026-10-28 附近为空走兜底
     this._refreshEntryCityStrip();
@@ -5976,7 +6011,7 @@ Page({
     const d = e.detail || {};
     const strip = d.strip || null;
     this._entryCityCatalog = strip;
-    const label = d.inCity && strip ? strip.name + ' · ' + strip.count + ' 处推荐' : '本城推荐';
+    const label = d.inCity && strip ? T('cityPicksN', '{name} · {n} 处推荐', { name: strip.name, n: strip.count }) : T('cityPicks', '本城推荐');
     // L05-049:封面与标签一起算好,有变化才写一次(原来先写一次再由 _refreshEntryCityStrip 无条件再写)
     const next = strip ? this._cityStripWithCovers(strip) : null;
     if (label !== this.data.entryCityLabel || JSON.stringify(next) !== JSON.stringify(this.data.entryCityStrip || null)) {
@@ -6012,7 +6047,7 @@ Page({
       this.setData({ center: { lat: Number(row.lat), lng: Number(row.lng) } });
       this._showEntrySheet('place', null, entryMap.placeView(row, { getImgUrl: imgUrl, origin: this._entryOrigin() }));
     } catch (error) {
-      if (!this._unloaded && owner === this._entryIdentity() && token === this._entryPlaceToken) cyToast('这个地点暂时打不开，请重试');   // L05-066
+      if (!this._unloaded && owner === this._entryIdentity() && token === this._entryPlaceToken) cyToast(T('placeOpenFail', '这个地点暂时打不开，请重试'));   // L05-066
     }
   },
   onPlaceNote(e) {
@@ -6236,13 +6271,13 @@ Page({
         this.setData({ center: point, entryLocated: true });
         this._loadEntryMap(this.data.center);
         if (saved === false && lastLocation.valid(r)) {
-          try { cyToast('这个位置只在这次使用，没有保存'); } catch (e) { /* 提示失败也不丢掉这次定位 */ }
+          try { cyToast(T('locOnce', '这个位置只在这次使用，没有保存')); } catch (e) { /* 提示失败也不丢掉这次定位 */ }
         }
       },
       // L05-051:openSetting 只能在点按里调;异步回调里改成弹窗,由「去设置」那一下打开
       fail: () => {
         if (this._unloaded || automatic === true) return;
-        cyModal.show({ title: '需要定位权限', content: '在设置里允许使用位置后，再回来开启定位。', confirmText: '去设置', cancelText: '取消',
+        cyModal.show({ title: T('locPermTitle', '需要定位权限'), content: T('locPermBody', '在设置里允许使用位置后，再回来开启定位。'), confirmText: T('goSettings', '去设置'), cancelText: T('cancel', '取消'),
           success: (m) => { if (m.confirm) wx.openSetting({ fail() {} }); } });
       },
       complete: () => { this._entryLocating = false; } });

@@ -4,7 +4,9 @@
 // 路由页 pages/agreement 保留不删 —— 深链/分享/其它入口仍走它。
 const { getDoc } = require('../../../utils/agreement-docs.js');
 
+const cyI18n = require('../cy-i18n.js');
 Component({
+  behaviors: [cyI18n.behavior],
   options: { multipleSlots: true },
   properties: {
     show: { type: Boolean, value: false },

@@ -8,7 +8,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const ROOT = path.resolve(__dirname, '../..');
-const read = (file) => fs.readFileSync(path.join(ROOT, file), 'utf8');
+const read = (file) => require('../helpers/i18n-zh-wxml.js').read(path.join(ROOT, file));
 const discoverFeed = require('../../utils/discover-feed.js');
 const discoverNav = require('../../utils/discover-nav.js');
 const flush = () => new Promise((resolve) => setImmediate(resolve));

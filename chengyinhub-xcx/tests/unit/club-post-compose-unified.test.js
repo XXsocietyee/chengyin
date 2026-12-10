@@ -27,6 +27,7 @@ function mount(props) {
   vm.runInNewContext(read('pages/square/components/cy/post-compose/index.js'), {
     getApp: () => app, Component: (value) => { definition = value; }, wx, console,
     require(id) {
+      const real = require('../helpers/i18n-require.js')(id, 'pages/square/components/cy/post-compose/index.js'); if (real) return real;
       if (id.includes('community-post-api')) return { createClient: () => ({ request() {}, captureUpload() {} }) };
       if (id.includes('pro-editor-draft')) return {
         loadDraft(w, identity) { drafts.push(['load', identity.topicId]); return { status: 'empty' }; },

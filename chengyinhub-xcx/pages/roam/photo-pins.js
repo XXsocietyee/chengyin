@@ -1,4 +1,5 @@
 'use strict';
+const i18n = require('../../utils/i18n.js');
 const DOT_SCALE = 14;
 const PIN_SIZE = 40;
 const PIN_SIZE_NEAR = 46;
@@ -110,7 +111,7 @@ function layoutPins(cands, region, viewport, obstacles) {
 
 function nearbyCountLabel(n) {
   const count = Number(n) || 0;
-  return count >= COUNT_MIN ? '附近 ' + count + ' 个地点' : '';
+  return count >= COUNT_MIN ? String((i18n.table ? i18n.table('roam') : {}).nearbyPlaces || '附近 {n} 个地点').replace('{n}', count) : '';
 }
 
 function markerSignature(markers, pins) {

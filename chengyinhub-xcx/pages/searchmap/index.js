@@ -11,6 +11,9 @@ const { isRecordList } = require('../../utils/response-shape.js');
 const { appendByIndex } = require('../../utils/list-append.js');
 const { playerMapStyle, lightMapStyle } = require('../../utils/map-style.js');
 const { isMerchantView } = require('../../utils/roleGuard.js');
+const i18n = require('../../utils/i18n.js');
+i18n.register('searchmap', require('./i18n/searchmap.js'));
+const tr = (key, params) => i18n.t('searchmap', key, params);
 const DATE_YEARS = Array.from({ length: 81 }, (_, index) => 1970 + index);
 const DATE_MONTHS = Array.from({ length: 12 }, (_, index) => index + 1);
 
@@ -99,7 +102,7 @@ Page({
 
     // 结果态(§11:Loading/Empty/Error 必须已设计;胶囊入口据此四态可达)
     listState: 'loading',   // loading | ready | empty | error
-    capsuleText: '附近活动',
+    capsuleText: tr('nearby'),
     errorMsg: '',
     pageError: '',
     pageErrorIsRefresh: false, // A-08:区分「刷新失败(旧结果仍在)」与「翻页失败」,文案不同
@@ -110,7 +113,7 @@ Page({
     // (设备定位与「用户拖过地图」两个事实只参与判定、不驱动渲染,按本仓 U4 口径存实例字段,
     // 不走 data —— 见 this._hasLocation / this._regionUserChosen)
     offline: false,
-    offlineMessage: '当前离线，暂无可显示的活动',
+    offlineMessage: tr('offlineEmpty'),
     lastListUpdatedText: '',
 
     // 选中的标记对应对象(模板库 §4.4②:标记选中后底部 Sheet 展示对应对象)
@@ -123,7 +126,7 @@ Page({
     enddate: '结束日期',
     dateSheetVisible: false,
     datePickerField: 'startdate',
-    datePickerTitle: '选择开始日期',
+    datePickerTitle: tr('pickStart'),
     datePickerYears: DATE_YEARS,
     datePickerMonths: DATE_MONTHS,
     datePickerDays: dateDays(new Date().getFullYear(), new Date().getMonth() + 1),
@@ -258,7 +261,7 @@ Page({
     if (requestPage === 1 && hasCachedList) {
       this.setData({
         listState: 'ready',
-        capsuleText: '查看全部 ' + this.data.list.length + ' 个结果',
+        capsuleText: tr('viewAll', { n: this.data.list.length }),
         errorMsg: '',
         pageError: '',
         listRefreshing: true
@@ -296,12 +299,12 @@ Page({
         if (!res || res.code != "200") {
           // 非 200 原先直接穿透 = 静默失败:页面只剩一张空地图,不说明也不能重试。
           // 仅首页失败才翻错误态 —— 翻页失败不该把已加载的结果整段换掉(与 loading 守卫对称)。
-          that.setPageError((res && res.msg) || '服务返回异常', requestPage);
+          that.setPageError((res && res.msg) || tr('badResponse'), requestPage);
           that._finishMarkerSide('activity', false);
           return;
         }
         if (!res.data || !isRecordList(res.data.rows)) {
-          that.setPageError('活动列表加载失败，请重试', requestPage);
+          that.setPageError(tr('listFail'), requestPage);
           that._finishMarkerSide('activity', false);
           return;
         }
@@ -309,7 +312,7 @@ Page({
           const pointKind = discoverSearch.mapPointKind(activity);
           return Object.assign({}, activity, {
             mapPointKind: pointKind,
-            mapPointLabel: pointKind === 'topic' ? '主题节点' : '活动节点'
+            mapPointLabel: pointKind === 'topic' ? tr('topicNode') : tr('activityNode')
           });
         });
         // A-02:日期/价格筛选后端不消费,这里用 search2/result 同一套 matchesFilters 客户端过滤,
@@ -331,7 +334,7 @@ Page({
         }, replaceList ? { list: newList } : appendByIndex('list', oldLen, newList));
         if (keepFilling) {
           patch.listState = 'loading';
-          patch.capsuleText = '附近活动';
+          patch.capsuleText = tr('nearby');
           patch.errorMsg = '';
         }
         that.setData(patch);
@@ -347,7 +350,7 @@ Page({
       fail: (err) => {
         if (!isCurrentQuery()) return;
         finishPageRequest();
-        that.setPageError((err && err.errMsg) || '网络异常，请重试', requestPage);
+        that.setPageError((err && err.errMsg) || tr('netError'), requestPage);
         that._finishMarkerSide('activity', false);
       }
     });
@@ -356,10 +359,10 @@ Page({
   // 结果态单一出口:胶囊文案随态走,保证地图之外始终有一条可见、可恢复的通路(模板库 §4.4③)
   setListState(state, msg) {
     const text = {
-      loading: '附近活动',
-      error: '加载失败，点这里重试',
-      empty: '这一带还没有活动',
-      ready: '查看全部 ' + this.data.list.length + ' 个结果'
+      loading: tr('nearby'),
+      error: tr('loadRetry'),
+      empty: tr('emptyHere'),
+      ready: tr('viewAll', { n: this.data.list.length })
     }[state];
     this.setData({ listState: state, capsuleText: text, errorMsg: msg || '' });
   },
@@ -372,7 +375,7 @@ Page({
     if (failedPage === 1 && (this.data.list || []).length) {
       this.setData({
         listState: 'ready',
-        pageError: msg || '刷新失败，请重试',
+        pageError: msg || tr('refreshRetry'),
         pageErrorIsRefresh: true,
       });
       return;
@@ -380,13 +383,13 @@ Page({
     if (failedPage === 1) { this.setData({ pageErrorIsRefresh: false }); this.setListState('error', msg); return; }
     // 自动翻页时列表还是空的:不能画成「0 个结果」,否则后面其实还有匹配也像这一带没有。
     if (!(this.data.list || []).length) {
-      this.setData({ pageError: msg || '加载更多失败，请重试', pageErrorIsRefresh: false });
+      this.setData({ pageError: msg || tr('moreRetry'), pageErrorIsRefresh: false });
       this.setListState('error', msg);
       return;
     }
     this.setData({
       listState: 'ready',
-      pageError: msg || '加载更多失败，请重试',
+      pageError: msg || tr('moreRetry'),
       pageErrorIsRefresh: false,
     });
   },
@@ -462,9 +465,9 @@ Page({
     if (this._located) { this.moveToLocation(); return; }
     const spatialEpoch = this._beginSpatialInput();
     modal.show({
-      title: '定位说明',
-      content: '用于将地图移到你附近的活动、主题节点与商家节点，并按距离排列结果，仅在本次操作中读取一次位置。',
-      confirmText: '继续定位',
+      title: tr('locTitle'),
+      content: tr('locContent'),
+      confirmText: tr('locConfirm'),
       success: (result) => {
         if (!this._isCurrentSpatialInput(spatialEpoch)) return;
         if (result.confirm) this.moveToLocation();
@@ -513,7 +516,7 @@ Page({
         this.setData({
           locationError: true,
           locationAction: denied ? 'open-setting' : 'retry',
-          locationMessage: sysOff ? '请在系统设置开启定位' : denied ? '定位权限未开启' : '暂时无法获取当前位置，请重试'
+          locationMessage: sysOff ? tr('sysOff') : denied ? tr('denied') : tr('locFail')
         });
       }
     });
@@ -532,12 +535,12 @@ Page({
           this.setData({ locationError: false, locationMessage: '', locationAction: '' });
           this.moveToLocation();
         } else {
-          this.setData({ locationMessage: '仍未获得定位权限，可在系统设置中开启后重试' });
+          this.setData({ locationMessage: tr('stillDenied') });
         }
       },
       fail: () => {
         if (!this._isCurrentSpatialInput(spatialEpoch)) return;
-        this.setData({ locationMessage: '暂时无法打开设置，请稍后重试' });
+        this.setData({ locationMessage: tr('settingFail') });
       }
     });
   },
@@ -553,7 +556,7 @@ Page({
       iconPath: activity.mapPointKind === 'topic' || ['主题', '城市旅团'].includes(activity.categoryName) ? '/pages/searchmap/images/d_smapicon.png' : '/pages/searchmap/images/d_location2.png',
       width: 30,
       height: 30,
-      callout: callout(activity.name + (activity.mapPointKind === 'topic' ? ' · 主题节点' : ''), 'ALWAYS'),
+      callout: callout(activity.name + (activity.mapPointKind === 'topic' ? tr('topicSuffix') : ''), 'ALWAYS'),
       activityId: index,
       kind: 'activity'
     };
@@ -624,7 +627,7 @@ Page({
         }
         const nodes = res.data;
         const markers = nodes.filter(n => n.lat && n.lng && n.poiId != null).map((node) => { // L05-173:没有 poiId 的节点不落点(否则 id 是 NaN)
-          const nodeStyle = buildNodeLevelMarkerStyle(node.nodeLevel, 'actionable'), name = node.name || node.merchantName || '商家节点';
+          const nodeStyle = buildNodeLevelMarkerStyle(node.nodeLevel, 'actionable'), name = node.name || node.merchantName || tr('merchantNode');
           return {
             id: 1000000 + Number(node.poiId),
             latitude: Number(node.lat),
@@ -829,7 +832,7 @@ Page({
     const { min, max } = this.data.priceRange;
     const value = Math.max(min, Math.min(max, parseInt(text, 10)));
     if (type === 'min' ? value >= this.data.maxPrice : value <= this.data.minPrice) {
-      toast(type === 'min' ? '最低价格不能大于等于最高价格' : '最高价格不能小于等于最低价格');
+      toast(type === 'min' ? tr('minTooHigh') : tr('maxTooLow'));
       return;
     }
     this._applyPrice(type, ((value - min) / (max - min)) * 100, value);
@@ -899,7 +902,7 @@ Page({
     this.setData({
       dateSheetVisible: true,
       datePickerField: field,
-      datePickerTitle: field === 'enddate' ? '选择结束日期' : '选择开始日期',
+      datePickerTitle: field === 'enddate' ? tr('pickEnd') : tr('pickStart'),
       datePickerDays: state.days,
       datePickerValue: state.value,
     });
@@ -923,11 +926,11 @@ Page({
     const selected = formatPickerDate(value[0], value[1], value[2]);
     const field = this.data.datePickerField;
     if (field === 'startdate' && isDateValue(this.data.enddate) && selected > this.data.enddate) {
-      toast('开始日期不能晚于结束日期');
+      toast(tr('startAfterEnd'));
       return;
     }
     if (field === 'enddate' && isDateValue(this.data.startdate) && selected < this.data.startdate) {
-      toast('结束日期不能早于开始日期');
+      toast(tr('endBeforeStart'));
       return;
     }
 
@@ -1005,8 +1008,8 @@ Page({
     this.setData({
       offline: Boolean(isOffline),
       offlineMessage: hasCachedList
-        ? '当前离线，地图节点与活动列表来自上次加载'
-        : '当前离线，暂无可显示的活动'
+        ? tr('offlineCached')
+        : tr('offlineEmpty')
     });
   },
 
@@ -1034,13 +1037,13 @@ Page({
       success: (result) => {
         if (result.networkType === 'none') {
           this.applyNetworkState(true);
-          toast('仍未连接网络');
+          toast(tr('stillOffline'));
           return;
         }
         this.applyNetworkState(false);
         this.refreshMapResults();
       },
-      fail: () => toast('暂时无法检查网络')
+      fail: () => toast(tr('netCheckFail'))
     });
   },
 
@@ -1101,6 +1104,7 @@ Page({
   },
 
   onLoad(options) {
+    i18n.attach(this, 'searchmap');
     this._unloaded = false;
     // 初始化地图上下文
     this.mapContext = wx.createMapContext('myMap', this);

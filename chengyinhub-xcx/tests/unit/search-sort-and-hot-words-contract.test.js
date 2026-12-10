@@ -16,6 +16,7 @@ const read = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8')
 const strip = (html) => html.replace(/<!--[\s\S]*?-->/g, '')
 
 const { SEARCH_HOT_WORDS } = require('../../pages/search2/utils/hot-words.js')
+const SEARCH_DICT = require('../../pages/search2/i18n/search.js')
 const INDEX_MODULE = path.join(ROOT, 'pages/search2/index.js')
 const RESULT_MODULE = path.join(ROOT, 'pages/search2/result/index.js')
 
@@ -60,7 +61,9 @@ test('CU-M-63 推荐位标题不作个性化承诺,也不冒充聚合热搜', ()
   const wxml = strip(read('pages/search2/index.wxml'))
   assert.doesNotMatch(wxml, /猜你想搜/, '固定词表不能写「猜你想搜」——那是按用户/内容算出来的意思')
   assert.doesNotMatch(wxml, /热门搜索/, '也不写「热门搜索」:没有聚合数据源,2026-08-04 已否过')
-  assert.match(wxml, /推荐搜索/)
+  assert.match(wxml, /\{\{L\.recommended\}\}/)
+  assert.equal(SEARCH_DICT.zh.recommended, '推荐搜索')
+  assert.doesNotMatch(JSON.stringify(SEARCH_DICT), /猜你想搜|热门搜索|最热|Trending|Popular|For you/)
 })
 
 // 词能不能搜出东西只有生产数据说了算(见 hot-words.js 的 2026-09-24 核对记录);仓内没有能代表
@@ -84,7 +87,8 @@ test('CU-M-66 排序选择必须进结果页 URL,「最热」从 UI 撤掉', () 
 
   const wxml = strip(read('pages/search2/index.wxml'))
   assert.doesNotMatch(wxml, /最热/, '四类后端都没有热度排序，这个选项不能留在 UI 上')
-  assert.match(wxml, /最近/)
+  assert.match(wxml, /\{\{L\.recent\}\}/)
+  assert.equal(SEARCH_DICT.zh.recent, '最近')
 })
 
 test('CU-M-66 结果页收下 sortType 但不把它映射成 sort_type(「最近」即默认序)', () => {

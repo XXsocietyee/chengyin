@@ -46,6 +46,7 @@ function loadPage() {
     getCurrentPages: () => [{}, {}],
     Page(value) { definition = value },
     require(request) {
+      const real = require('../helpers/i18n-require.js')(request, 'pages/gerenziliao/gerenziliao.js'); if (real) return real
       if (request === '../../utils/response-shape.js') return require('../../utils/response-shape.js')
       if (request === '../../utils/form-state.js') return require('../../utils/form-state.js')
       if (request === '../../utils/transport/safe-user-message.js') return require('../../utils/transport/safe-user-message.js')

@@ -1,7 +1,7 @@
 <wxs module="gs" src="../../../utils/wxs/gesture.wxs" />
 <wxs module="ft" src="../../../utils/wxs/fit.wxs" />
 <view class="sh sh--{{variant}} {{(stacked || _under) ? 'sh--stacked' : ''}} {{inset ? 'sh--inset' : ''}} {{footer ? 'sh--has-footer' : ''}} {{anchorSelector ? 'sh--morph' : ''}} {{_morphOpen ? 'sh--morph-open' : ''}} {{reducedMotion ? 'sh--reduced-motion' : ''}} {{_closing ? 'sh--closing' : ''}} {{_dragOut ? 'sh--drag-out' : ''}} {{fixed ? 'sh--fixed sh--fixed-' + fixed : ''}} {{_lv ? 'sh--lv-' + _lv : ''}} {{_measuring ? 'sh--measure' : ''}} {{_keepMask ? 'sh--keep-mask' : ''}} {{_handoffIn ? 'sh--handoff-in' : ''}} {{_springIn ? 'sh--spring-in' : ''}} {{_float ? 'sh--float' : ''}} {{pages < 2 ? '' : 'sh--paged'}} {{_grown ? 'sh--grown' : ''}}" wx:if="{{_render}}" catchtouchmove="noop" aria-hidden="{{!show || _closing}}" style="{{fullMaxH}}">
-  <view class="sh__mask" bindtap="onMask" catchtouchmove="noop" aria-role="button" aria-label="关闭当前面板" hover-class="cy-pressed" hover-stay-time="80"></view>
+  <view class="sh__mask" bindtap="onMask" catchtouchmove="noop" aria-role="button" aria-label="{{L['modal.closePanel']}}" hover-class="cy-pressed" hover-stay-time="80"></view>
   <!-- 长成整页(grow):遮罩再压暗一层,透明度由视图层跟着拉伸进度写;不接点击 -->
   <view class="sh__veil" wx:if="{{grow}}" aria-hidden="true"></view>
   <view class="sh__panel {{anchorSelector ? 'sh__panel--morph' : ''}}" catchtap="noop" data-gpanel="1" bindtransitionend="{{gs.sheetSettle}}" change:gcmd="{{gs.sheetCmd}}" gcmd="{{_gestureCmd}}" change:gspring="{{gs.sheetSpring}}" gspring="{{_springCmd}}" data-spring="1" data-mask=".sh__mask" data-rm="{{reducedMotion}}" style="{{(_morphOpen && !_closing) ? '' : _morphStyle}}"
@@ -20,7 +20,7 @@
           catchtouchend="{{gs.sheetEnd}}" catchtouchcancel="{{gs.sheetEnd}}"
           data-panel=".sh__panel" data-root=".sh" data-dragcls="sh--dragging" data-off="{{_closing}}"
           data-blocked="{{!maskClosable || dirty}}" data-rm="{{reducedMotion}}" data-whsel=".sh__mask" data-spring="1" data-grow="{{grow && !_closing}}" data-grown="{{_grown}}"
-          aria-label="向下拖动关闭当前面板">
+          aria-label="{{L['sheet.dragClose']}}">
       <view class="sh__handle"></view>
     </view>
 
@@ -28,7 +28,7 @@
          这一行不再吃 padding-top / padding-right:面板顶已经落在胶囊底下,✕ 直接贴弹层右缘(CU-M-163) -->
     <view class="sh__nav" wx:if="{{variant === 'full' && (navTitle || title || canBack)}}">
       <view class="sh__nav-left">
-        <view class="sh__nav-btn" wx:if="{{canBack}}" bindtap="onBack" aria-role="button" aria-label="上一步" hover-class="cy-pressed" hover-stay-time="80"><cy-icon name="back" size="34" /></view>
+        <view class="sh__nav-btn" wx:if="{{canBack}}" bindtap="onBack" aria-role="button" aria-label="{{L['sheet.prev']}}" hover-class="cy-pressed" hover-stay-time="80"><cy-icon name="back" size="34" /></view>
         <view class="sh__nav-title">{{navTitle || title}}</view>
       </view>
       <view class="sh__nav-btn sh__nav-btn--close" wx:if="{{closable}}" bindtap="onClose" data-testid="sheet-close" aria-role="button" aria-label="{{closeLabel}}" hover-class="cy-pressed" hover-stay-time="80"><cy-icon name="{{closeIcon}}" size="{{closeIconSize}}" /></view>

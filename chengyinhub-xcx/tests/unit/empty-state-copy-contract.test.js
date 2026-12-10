@@ -4,7 +4,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const ROOT = path.resolve(__dirname, '../..');
-const read = (relativePath) => fs.readFileSync(path.join(ROOT, relativePath), 'utf8');
+const read = (relativePath) => require('../helpers/i18n-zh-wxml.js').read(path.join(ROOT, relativePath));
 
 // 2026-10-29 发现页帖文改成全站流:空态不再分「没有俱乐部 / 俱乐部没人发」两种说法,
 // 只说这里没有帖文;业主规则不加副标题,也不能再把俱乐部当前置条件。

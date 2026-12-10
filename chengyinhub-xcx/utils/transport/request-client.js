@@ -16,6 +16,7 @@
 //   - getErrorMessage(res, fallback) / shouldAutoToast(param, body):沿用 app.js 既有纯函数。
 //   - newRequestId():         同意接口 requestId 冲突时换的新号(默认 consent-时间-随机)。
 //   - isPlayerView():         当前是否玩家视角(G-4,生产 = !roleGuard.isMerchantView());缺省 false = 不过滤。
+//   - getLang():              界面语言(utils/i18n.js lang());'en' 时带 Accept-Language: en 与 lang=en,缺省中文不带。
 
 var sanitizeResponseMessage = require('./safe-user-message.js').sanitizeResponseMessage;
 var normalizeClientVersion = require('../client-version.js').normalizeClientVersion;
@@ -124,6 +125,17 @@ function createRequestClient(deps) {
   var newRequestId = deps.newRequestId || defaultConsentRequestId;
   var defaultTimeoutMs = Math.max(1000, Number(deps.defaultTimeoutMs) || 12000);
   var isPlayerView = deps.isPlayerView || function () { return false; };
+  var getLang = deps.getLang || function () { return ''; };
+  // 2026-12-09 中英双语:只有英文才标;后端对小程序 Referer 不看 Accept-Language,只认显式 lang=en。
+  function wantsEnglish() {
+    try { return getLang() === 'en'; } catch (unavailable) { return false; }
+  }
+  function withLangQuery(url) {
+    if (!wantsEnglish() || /[?&]lang=/.test(url)) return url;
+    var hash = url.indexOf('#');
+    var head = hash >= 0 ? url.slice(0, hash) : url;
+    return head + (head.indexOf('?') >= 0 ? '&' : '?') + 'lang=en' + (hash >= 0 ? url.slice(hash) : '');
+  }
   function playerView() {
     try { return !!isPlayerView(); } catch (unavailable) { return false; }
   }
@@ -155,6 +167,7 @@ function createRequestClient(deps) {
     var buildType = '';
     try { buildType = clientBuildType(getBuildType()); } catch (unavailable) {}
     if (buildType) header = Object.assign({}, header, { 'X-Client-Env': buildType });
+    if (wantsEnglish() && header['Accept-Language'] === undefined) header = Object.assign({}, header, { 'Accept-Language': 'en' });
     return header;
   }
 
@@ -178,7 +191,7 @@ function createRequestClient(deps) {
 
   function send(param, customSiteUrl, _state) {
     var method = (param.method || 'GET').toUpperCase();
-    var requestUrl = (customSiteUrl || getBaseUrl()) + param.url;
+    var requestUrl = withLangQuery((customSiteUrl || getBaseUrl()) + param.url);
     var header = buildHeader(param, method);
     // 重试守卫存于内部 state(不污染调用方 param;复用同一 param 的多次请求各自独立重登)。
     // task/aborted 让调用方能取消当前尝试和静默重登后的下一跳；同一个 state 只暴露一个 control。

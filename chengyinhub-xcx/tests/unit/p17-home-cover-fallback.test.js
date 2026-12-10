@@ -4,7 +4,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('fs');
 const path = require('path');
-const wxml = fs.readFileSync(path.join(__dirname, '../../pages/index/index.wxml'), 'utf8');
+const wxml = require('../helpers/i18n-zh-wxml.js').read(path.join(__dirname, '../../pages/index/index.wxml'));
 const wxss = fs.readFileSync(path.join(__dirname, '../../pages/index/index.wxss'), 'utf8');
 
 test('活动卡缺封面回落到中性的城市路线封面', () => {

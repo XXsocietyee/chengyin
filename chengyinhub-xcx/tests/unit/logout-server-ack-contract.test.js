@@ -269,10 +269,10 @@ test('#16 负控:撤掉「先服务端确认」守卫(旧行为:success 一律�
   const broken = source.replace(
     `      success(res) {
         if (res && (res.code == 200 || loginExpired(res))) {
-          if (!clearLocalLogin() && dc) dc.failed('本机登录信息清理失败，请重试');
+          if (!clearLocalLogin() && dc) dc.failed(tr('clearFail'));
           return;
         }
-        const message = (res && res.msg) || '退出没有完成，请重试';
+        const message = (res && res.msg) || tr('logoutFail');
         if (dc) dc.failed(message);
       },`,
     '      success() { clearLocalLogin(); },');

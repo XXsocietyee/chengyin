@@ -6,7 +6,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const ROOT = path.resolve(__dirname, '../..');
-const read = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8');
+const read = (rel) => require('../helpers/i18n-zh-wxml.js').read(path.join(ROOT, rel));
 const strip = (css) => css.replace(/\/\*[\s\S]*?\*\//g, '');
 const rule = (css, selector) => {
   const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');

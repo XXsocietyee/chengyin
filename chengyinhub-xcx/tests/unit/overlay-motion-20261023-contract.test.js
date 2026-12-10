@@ -9,7 +9,8 @@ const fs = require('node:fs')
 const path = require('node:path')
 
 const ROOT = path.resolve(__dirname, '../..')
-const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8')
+// 2026-12-09 中英双语:WXML 里的 {{L[…]}} 换回中文词典原文再断言
+const read = (p) => require('../helpers/i18n-zh-wxml.js').read(path.join(ROOT, p))
 const strip = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '')
 const tokens = read('style/tokens.wxss')
 const ms = (name) => {
@@ -85,7 +86,7 @@ test('① cy-scene-sheet:有退场、按档位定速、不再占 keyframes', () 
   const js = read('components/cy/scene-sheet/index.js')
   // 2026-11-10 qx-s2 staging:qx-u3 给 scene-sheet 叠了 sheetDepth(叠层景深)behavior,退场 behavior 仍是 exitMotion(250) 且排第一。
   // L10-178:末尾再叠 reduced-motion behavior(系统/本机减少动态偏好),退场 behavior 仍排第一
-  assert.match(js, /behaviors: \[exitMotion\(250\)(, sheetDepth)?(, reducedMotionBehavior)?\]/)
+  assert.match(js, /behaviors: \[exitMotion\(250\)(, sheetDepth)?(, reducedMotionBehavior)?(, cyI18n\.behavior)?\]/)
   const m = /LEVEL_EXIT_MS = \{ half: (\d+), full: (\d+) \}/.exec(js)
   assert.deepEqual(m.slice(1).map(Number), [ms('sheet-out'), ms('sheet-full-out')])
   const wxss = strip(read('components/cy/scene-sheet/index.wxss'))

@@ -6,7 +6,7 @@ const path = require('node:path')
 const test = require('node:test')
 
 const ROOT = path.resolve(__dirname, '../..')
-const read = (relativePath) => fs.readFileSync(path.join(ROOT, relativePath), 'utf8')
+const read = (relativePath) => require('../helpers/i18n-zh-wxml.js').read(path.join(ROOT, relativePath))
 
 function assertSharedPostCard(overrides = {}) {
   const componentWxml = overrides.componentWxml || read('components/cy/post-card/index.wxml')

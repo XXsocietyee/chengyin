@@ -4,7 +4,9 @@ const { matchPlaces, decoratePlaces, cityNodesToPlaces } = require('../../../uti
 // 2026-10-27 owner P-33:下拉面板最多 5 条结果,面板之下要还能看到地图
 const MAX_RESULTS = 5;
 
+const cyI18n = require('../cy-i18n.js');
 Component({
+  behaviors: [cyI18n.behavior],
   properties: {
     // 可搜的地址。每条至少要有 id / name / kind;kind ∈ hangout|city|free|none。
     places: { type: Array, value: [] },

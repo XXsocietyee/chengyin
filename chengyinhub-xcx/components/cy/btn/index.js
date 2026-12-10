@@ -1,7 +1,8 @@
 const reducedMotionBehavior = require('../../../behaviors/reduced-motion.js');
 
+const cyI18n = require('../cy-i18n.js');
 Component({
-  behaviors: [reducedMotionBehavior],
+  behaviors: [reducedMotionBehavior, cyI18n.behavior],
   options: { multipleSlots: false },
   properties: {
     // 新语义 API(文档1 §2):primary(反色中性) | secondary | ghost | danger

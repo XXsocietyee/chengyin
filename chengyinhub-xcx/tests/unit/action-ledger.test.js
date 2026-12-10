@@ -1773,7 +1773,7 @@ test('合并后可达动作 variant 全部进入台账且 handler 真源可定�
   for (const api of ['/api/merchant/commerce/capabilities', '/api/merchant/subscription']) {
     assert.ok(entitlementRetry[0].targets.primaryApis.includes(api), '权益重试必须回读 ' + api)
   }
-  const decorWxml = fs.readFileSync(path.join(__dirname, '../../pages/merchant/decor/index.wxml'), 'utf8')
+  const decorWxml = require('../helpers/i18n-zh-wxml.js').read(path.join(__dirname, '../../pages/merchant/decor/index.wxml'))
   assert.match(decorWxml, /<cy-cell\b[^>]*bind:tap="retryEntitlements"[^>]*>/,
     '台账不能脱离实际 WXML 绑定')
   // IM 记录/原单与合法 generic 卡片共用 handler；台账保守包含历史广播 click 写入。
@@ -1786,7 +1786,7 @@ test('合并后可达动作 variant 全部进入台账且 handler 真源可定�
   const imOriginal = imViews.filter(item => item.control.handler === 'onCardBtn' && item.control.ariaLabel === '查看当前原单')
   assert.equal(imOriginal.length, 1)
   assert.equal(imOriginal[0].control.visibleCondition, '{{item.currentOriginalUrl}}')
-  const imWxml = fs.readFileSync(path.join(__dirname, '../../subpackageB/pages/im/chat/index.wxml'), 'utf8')
+  const imWxml = require('../helpers/i18n-zh-wxml.js').read(path.join(__dirname, '../../subpackageB/pages/im/chat/index.wxml'))
   for (const handler of ['onCardTap', 'onCardBtn']) {
     const generic = imViews.filter(item => item.control.handler === handler && !item.control.ariaLabel)
     assert.equal(generic.length, 1, handler + '合法 generic 卡片保留一个真实绑定')

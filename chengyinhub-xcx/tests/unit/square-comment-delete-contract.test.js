@@ -1,4 +1,5 @@
-'use strict';
+'use strict'
+const __zhView = require('../helpers/i18n-zh-view.js') // 2026-12-09 中英双语:按中文词典还原模板再断言;
 
 // A-04(P2):自己的评论删不掉 —— 后端 /api/comment/delete 早已存在且带 owner 校验,
 // 小程序全仓零入口。本契约钉三件事:
@@ -100,7 +101,7 @@ function readyWithComments(h, over) {
 }
 
 test('渲染层:本人评论有删除入口,非本人只留举报', () => {
-  const wxml = read('pages/square/detail/index.wxml');
+  const wxml = __zhView('pages/square/detail/index.wxml');
   assert.match(wxml, /<button class="comment-report comment-delete"[^>]*wx:if="\{\{item\.memberId == userId\}\}"[^>]*bindtap="deleteComment"[^>]*aria-label="删除评论"/,
     '删除入口必须只对本人渲染且绑定 deleteComment');
   assert.match(wxml, /bindtap="reportComment"/, '举报入口不能被顶掉');

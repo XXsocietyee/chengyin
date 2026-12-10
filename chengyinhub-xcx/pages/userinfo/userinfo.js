@@ -1,3 +1,5 @@
+const i18n = require('../../utils/i18n.js');
+i18n.register('userinfo', require('./i18n/userinfo.js'));
 // L10-200
 function decodeURIComponentSafe(value) {
   try { return decodeURIComponent(value); } catch (e) { return String(value); }
@@ -34,6 +36,7 @@ Page({
 
 
   onLoad: function (options) {
+    i18n.attach(this, 'userinfo');
     options = options || {};
     if (typeof wx.hideShareMenu === 'function') wx.hideShareMenu({ menus: ['shareTimeline'], fail: function () {} });
     var userId = String(options.userId || options.id || '').trim();
@@ -65,13 +68,13 @@ Page({
   onShareTimeline: function () {
     var profile = this.selectComponent('#profile');
     var payload = profile && typeof profile.getTimelinePayload === 'function' ? profile.getTimelinePayload() : null;
-    return payload || { title: '城瘾 · 城市探索', query: this.data.userId ? 'userId=' + this.data.userId + '&tab=about' : '' };
+    return payload || { title: i18n.t('userinfo', 'share'), query: this.data.userId ? 'userId=' + this.data.userId + '&tab=about' : '' };
   },
 
   onShareAppMessage: function (res) {
     var profile = this.selectComponent('#profile');
     return profile && typeof profile.getSharePayload === 'function' ? profile.getSharePayload(res || {}) : {
-      title: '城瘾 · 城市探索',
+      title: i18n.t('userinfo', 'share'),
       path: this.data.userId
         ? '/pages/userinfo/userinfo?userId=' + this.data.userId
         : '/pages/member/index/index'

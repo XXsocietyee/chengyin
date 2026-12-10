@@ -161,7 +161,9 @@ test('① 空列表仍然走 cy-empty 且 nodata 真被消费(R1 已修,别回�
 test('② 退出账号不得用 danger 红(可逆操作)', () => {
   const wxml = read('pages/shezhi/shezhi.wxml')
   const logoutBlock = wxml.slice(wxml.indexOf('sz-logout'), wxml.indexOf('sz-logout') + 400)
-  assert.ok(logoutBlock.includes('退出账号'), '定位到退出账号块')
+  // 2026-12-09 中英双语:按钮文案走设置页词典 L.logout(中文「退出账号」)
+  assert.ok(logoutBlock.includes('{{L.logout}}'), '定位到退出账号块')
+  assert.equal(require('../../pages/shezhi/i18n/shezhi.js').zh.logout, '退出账号')
   assert.doesNotMatch(logoutBlock, /variant="danger"/, '退出登录可逆，不得用危险语义')
   assert.match(logoutBlock, /variant="secondary"/, '应为中性动作语义')
 })

@@ -8,7 +8,7 @@ const test = require('node:test')
 const vm = require('../helpers/ui-sandbox-vm.js')
 
 const ROOT = path.resolve(__dirname, '../..')
-const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8')
+const read = (p) => require('../helpers/i18n-zh-wxml.js').read(path.join(ROOT, p))
 
 function setPath(target, dotted, value) {
   const parts = dotted.split('.')
