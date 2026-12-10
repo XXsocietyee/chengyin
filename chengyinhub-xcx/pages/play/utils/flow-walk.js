@@ -349,6 +349,7 @@ function methods() {
       if (id == null) return
       // 原型 walk.js「开始这一站」:滚到这一站的卡离顶 160px(390 宽稿),不贴顶——贴顶会落在 .chfull__cap 不透明顶带下面
       const anchor = () => this.setData({ chapterGameAnchor: '' }, () => this.setData({ chapterGameAnchor: 'chapter-game-' + id }))
+      if (typeof this.createSelectorQuery !== 'function') { anchor(); return }
       const q = this.createSelectorQuery()
       q.select('#chapter-game-' + id).boundingClientRect()
       q.select('.chfull__scroll').fields({ node: true, size: true, scrollOffset: true, rect: true })

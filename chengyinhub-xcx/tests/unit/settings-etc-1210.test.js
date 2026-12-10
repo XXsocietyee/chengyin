@@ -116,7 +116,7 @@ test('B-B10: 背包关着时落袋的城印按整条路线编号(不再总是 No
 
 test('B-B5: 点背包顶上的读数条 = 原型 charCard「我的状态」', () => {
   const w = read('pages/playkit/components/proto-bag/index.wxml')
-  assert.match(w, /<view class="pb-stats" wx:if="\{\{stats\[0\]\}\}" bindtap="onStats" aria-role="button" aria-label="我的状态">/)
+  assert.match(w, /<view class="pb-stats" wx:if="\{\{stats\[0\]\}\}" bindtap="onStats" aria-role="button" aria-label="我的状态" hover-class="pb-press" hover-stay-time="80">/)
   assert.match(read('pages/play/theme-backpack.wxml'), /bind:stats="openCharOverlay"/)
   const { inst } = loadComponent('pages/playkit/components/proto-bag/index.js')
   inst.onStats()
@@ -149,6 +149,8 @@ test('B-E5: 通关纪念卡没有里程写「—」,不是假 0 公里', () => {
   assert.equal(km(flip.buildFinale(Object.assign({ km: '' }, base))), '—')
   assert.equal(km(flip.buildFinale(Object.assign({ km: '3.5' }, base))), '3.5')
   assert.equal(flip.buildFinale(Object.assign({ right: 0 }, base)).card.stats.find((s) => s.k === '一次答对').v, '0', '答对 0 题是真 0')
+  const kitCopy = require('../../pages/playkit/utils/chapter-flip-data.js')   // 终屏 chapter-flip 在 playkit 分包里读的是这份生成副本
+  assert.equal(km(kitCopy.buildFinale(Object.assign({}, base))), '—')
 })
 
 test('B-E8: 这一趟回顾总是四格,没有里程那格写「—」', () => {

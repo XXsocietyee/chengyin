@@ -71,8 +71,8 @@ test('P-3/P-4 游玩工具菜单:我的权益按商家计数;各站奖励有图�
   const wxml = read('pages/play/index.wxml')
   assert.match(wxml, /<text class="dt">我的权益<\/text><text class="ds">\{\{merchantCount\}\} 家 · 已核销 \{\{merchantDoneCount\}\} 家<\/text>/)
   assert.doesNotMatch(wxml, /\{\{total\}\} 家 · 已核销/)
-  // proto/pop-r7:原型工具卡每行带副行,各站奖励的 dcopy 里多一行「已完成 N 站」
-  assert.match(wxml, /aria-label="各站奖励"[^>]*><view class="dic pic pic--gift"><\/view><view class="dcopy"><text class="dt">各站奖励<\/text><text class="ds">已完成 \{\{doneCount\}\} 站<\/text><\/view><view class="darr"><\/view><\/view>/)
+  // proto/pop-r7:原型工具卡每行带副行;settings-etc 1210 照原型 openTools 改成「done / total」
+  assert.match(wxml, /aria-label="各站奖励"[^>]*><view class="dic pic pic--gift"><\/view><view class="dcopy"><text class="dt">各站奖励<\/text><text class="ds">\{\{doneCount\}\} \/ \{\{total\}\}<\/text><\/view><view class="darr"><\/view><\/view>/)
   const js = read('pages/play/index.js')
   assert.match(js, /const merchantDoneCount = new Set\(visibleNodes\.filter\(\(node\) => Number\(node\.merchantId\) > 0 && node\.done\)/)
   assert.match(js, /merchantCount, merchantDoneCount, perkOnlyTopic, evidenceCount: [^,]+, seatTiles/)

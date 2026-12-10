@@ -33,7 +33,7 @@
 <view class="pb {{reducedMotion ? 'is-rm' : ''}}" catchtouchstart="{{press.down}}" catchtouchend="{{press.up}}" catchtouchcancel="{{press.up}}" style="{{ms !== 1 ? '--ms:' + ms : ''}}" data-press-sel=".pb-stats, .pb-x, .pb-tab, .pb-sbtn, .pb-btn, .pb-back, .pb-slot.has" data-press-origin="1" data-press-rm="{{reducedMotion}}" data-press-look="{{lookClass}}">
   <view class="pb-top"><text class="pb-k">背包</text><view class="pb-x" bindtap="onClose" aria-role="button" aria-label="关闭背包" hover-class="pb-press" hover-stay-time="80"><cy-icon name="close" size="27" /></view></view>
 
-  <view class="pb-stats" wx:if="{{stats[0]}}" bindtap="onStats" aria-role="button" aria-label="我的状态">
+  <view class="pb-stats" wx:if="{{stats[0]}}" bindtap="onStats" aria-role="button" aria-label="我的状态" hover-class="pb-press" hover-stay-time="80">
     <view wx:for="{{stats}}" wx:key="key" class="pb-st {{item.low ? 'is-low' : ''}} {{item.off ? 'is-off' : ''}}" aria-label="{{item.name}}{{item.off ? '，这条线没有' : ' ' + item.value}}{{item.max ? '，共 ' + item.max : ''}}">
       <image class="pb-st__ic" src="{{item.src}}" aria-hidden="true" />
       <text class="pb-st__v">{{item.value}}</text>

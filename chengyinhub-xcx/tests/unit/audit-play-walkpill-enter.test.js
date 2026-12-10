@@ -76,7 +76,7 @@ test('慢放钩子:getApp().globalData.motionScale 乘到 3.2 秒上,并写 --ms
 
 test('样式与模板:藏在屏底 80px(154rpx)、.on 回到原位、减弱动态无过渡、只动 transform/opacity', () => {
   const css = read('pages/play/flow.wxss')
-  assert.match(css, /\.flow-pill--proto\{ opacity:0; pointer-events:none; transform:translate\(-50%, 154rpx\); transition:transform calc\(\.7s \* var\(--ms, 1\)\) cubic-bezier\(\.2,\.9,\.25,1\.1\), opacity calc\(\.4s \* var\(--ms, 1\)\); \}/)
+  assert.match(css, /\.flow-pill--proto\{ opacity:0; pointer-events:none; transform:translate\(-50%, 154rpx\); transition:transform calc\(\.7s \* var\(--ms, 1\)\) var\(--cy-ease-walk\), opacity calc\(\.4s \* var\(--ms, 1\)\); \}/)
   assert.match(css, /\.flow-pill--proto\.is-on\{ opacity:1; pointer-events:auto; transform:translateX\(-50%\); \}/)
   assert.match(css, /\.play--reduced-motion \.flow-pill\.flow-pill--proto\{ transition:none; \}/)
   const wxml = read('pages/play/index.wxml')

@@ -2,7 +2,7 @@
      cy-read-big 挂在页面上,大字号把阅读段升到已有的标题档。 -->
 <view class="tb-root {{readingBig ? 'is-read-big' : ''}}">
 <view class="cy-read-big" wx:if="{{readingBig}}" aria-hidden="true"></view>
-<proto-bag bag="{{themeBag}}" id="tb-sheet" show="{{themeBackpackOpen && !themePlanKey && !themeItemDetail && !themeCostChoice && !themeQuestChoice && !themeRewardPreview && !themePendingClaim && !themeTradeForm}}" tab="{{themeBackpackTab}}" tabs="{{themeBagTabs}}" look-class="{{lookOn ? lookClass : ''}}" nodes="{{themeBackpackOpen ? nodes : []}}" city="{{topicCity}}" busy="{{themeBagBusy}}" reduced-motion="{{reducedMotion}}" sheet-top="{{chrome.sheetTop}}" anchor=".ptb-bag" bind:close="closeThemeBackpack" bind:stats="openCharOverlay" bind:tab="changeThemeBackpackTab" bind:action="onThemeBagAction" bind:arterror="onThemeItemArtError">
+<proto-bag bag="{{themeBag}}" id="tb-sheet" show="{{themeBackpackOpen && !themePlanKey && !themeItemDetail && !themeCostChoice && !themeQuestChoice && !themeRewardPreview && !themePendingClaim && !themeTradeForm}}" tab="{{themeBackpackTab}}" tabs="{{themeBagTabs}}" look-class="{{lookOn ? lookClass : ''}}" nodes="{{themeBackpackOpen ? nodes : []}}" city="{{topicCity}}" busy="{{themeBagBusy}}" reduced-motion="{{reducedMotion}}" sheet-top="{{chrome.sheetTop}}" anchor=".ptb-bag" bind:stats="openCharOverlay" bind:close="closeThemeBackpack" bind:tab="changeThemeBackpackTab" bind:action="onThemeBagAction" bind:arterror="onThemeItemArtError">
 <view slot="notice">
 <!-- 生命值只在背包顶上的读数卡里(原型 stats.js statsStrip),物品页不再另列一行「生命值 5 / 5」 -->
 <text class="tb-purpose tb-ended" wx:if="{{themeBag.claimOnly}}">本局已结束，仅可领取待领奖励</text>
