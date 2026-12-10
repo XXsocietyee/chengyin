@@ -109,12 +109,25 @@ function run(page, swap) {
   return true;
 }
 
-/** 换章;新一章铺好(两轮 setData 回调,排在 openChapterFull 之后)再还原行样式、揭幕。页面已关或已卸载就只收幕,不换章。 */
-function finish(page, layer, swap) {
-  const reset = () => { page._chDissolve = false; if (!page._playDisposed) page.setData({ chDissolve: null }); layer.lift(); };
-  if (page._playDisposed || !page.data.chapterFull) { reset(); return; }
-  swap();
-  page.setData({}, () => page.setData({}, reset));
+/** 换章后接着盖上来的那一层(章节门 .cf 淡入 .32s / 章间骑行)完全盖住之前,幕不揭 —— 否则旧正文会从淡入中的门底下透出来。 */
+const COVER_IN = 400;
+function coveredNext(page) {
+  const d = page.data || {};
+  return !!((d.chapterGate && d.chapterGate.show) || (d.routeFly && d.routeFly.show) || d.chRide);
 }
 
-module.exports = { kindFor, dotsFor, plan, run, busy, finish, countVisible, LINE_CAP, SPEC };
+/** 换章;新一章铺好(两轮 setData 回调,排在 openChapterFull 之后)再还原行样式、揭幕。
+ *  顺序:溶解 → 幕 → 换章 → 骑行路线卡 / 章节门盖上来 → 揭幕(此后才轮到章节门收起时的外观转场 _withLookTransition)。
+ *  页面已关或已卸载就只收幕,不换章。 */
+function finish(page, layer, swap) {
+  const done = () => { page._chDissolve = false; if (!page._playDisposed) page.setData({ chDissolve: null }); };
+  if (page._playDisposed || !page.data.chapterFull) { done(); layer.lift(); return; }
+  swap();
+  page.setData({}, () => page.setData({}, () => {
+    done();
+    if (!coveredNext(page)) { layer.lift(); return; }
+    page._fxTimers = (page._fxTimers || []).concat(setTimeout(() => layer.lift(), ms(COVER_IN)));
+  }));
+}
+
+module.exports = { kindFor, dotsFor, plan, run, busy, finish, countVisible, coveredNext, LINE_CAP, SPEC, COVER_IN };

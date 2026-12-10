@@ -173,7 +173,7 @@ test('接线:玩家页挂溶解层与 wxs 钩子,两处进下一章都先溶解;
   const json = JSON.parse(read('pages/play/index.json'));
   assert.equal(json.usingComponents['cy-chapter-dissolve'], '/pages/play/components/chapter-dissolve/index');
   const wxml = read('pages/play/index.wxml');
-  assert.match(wxml, /<wxs src="\.\/utils\/wxs\/chapter-dissolve\.wxs" module="cdis" \/><cy-chapter-dissolve id="chDissolve" \/><view hidden change:cd="\{\{cdis\.lift\}\}" cd="\{\{chDissolve\}\}">/);
+  assert.match(wxml, /<cy-toast id="cy-toast" lift ms="\{\{2200\}\}" plain stacked \/><wxs src="\.\/utils\/wxs\/chapter-dissolve\.wxs" module="cdis" \/><cy-chapter-dissolve id="chDissolve" \/><view hidden change:cd="\{\{cdis\.lift\}\}" cd="\{\{chDissolve\}\}">/);
   const js = read('pages/play/index.js');
   const cont = js.slice(js.indexOf('  continueChapterStory() {'), js.indexOf('// 结局章读完'));
   assert.match(cont, /chapterDissolve\.run\(this, \(\) => \{[^\n]*\n\s+const next = this\._chapterTrailNext;\n\s+if \(!next\) return;\n\s+this\._chapterTrailNext = null;/);
@@ -214,4 +214,21 @@ test('真实游玩走完本章最后一站(rebuild 换章):先溶解,data.chapte
   assert.match(rb, /chapter: dissolveTo \? this\.data\.chapter : activeChapter,/);
   assert.match(rb, /if \(dissolveTo\) chapterDissolve\.run\(this, \(\) => this\.setData\(\{ chapter: dissolveTo \}, \(\) => this\.openChapterFull\(\)\)\); else if \(chapterChanged\) this\.openChapterFull\(\);/);
   assert.equal((rb.match(/this\.openChapterFull\(\)/g) || []).length, 2, 'rebuild 里没有别的地方绕过溶解直接开下一章');
+});
+
+test('换章后章节门 / 骑行盖上来时,幕等它完全盖住(慢放后的 400ms)才揭;没有下一层就立刻揭', () => {
+  const cd = load(2);
+  const realSet = global.setTimeout, queued = [];
+  global.setTimeout = (fn, ms) => { queued.push({ fn, ms }); return queued.length; };
+  try {
+    for (const [patch, covered] of [[{ chapterGate: { show: true } }, true], [{ routeFly: { show: true } }, true], [{ chRide: true }, true], [{}, false]]) {
+      queued.length = 0;
+      const { page, layer } = fakePage();
+      cd.run(page, () => Object.assign(page.data, patch));
+      queued.shift().fn();
+      assert.equal(cd.busy(page), false);
+      if (covered) { assert.equal(layer.lifts, 0, '门还在淡入,幕不揭'); assert.equal(queued[0].ms, 800); queued[0].fn(); }
+      assert.equal(layer.lifts, 1);
+    }
+  } finally { global.setTimeout = realSet; }
 });
