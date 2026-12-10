@@ -77,6 +77,7 @@ test('台面:判对 = 色差(ok → ok2 → 收)+ 内嵌卡外一圈;同一下�
     const n = st.log.length;
     st.ring(false); st.judged(true);   // 玩法自己的那一下 + 兜底:不重画
     assert.equal(st.log.length, n);
+    assert.equal(t.next(), 80);   // VERDICT 1210-8:先是露出卡底那一下(这里没有 wx,不动)
     t.next(); assert.equal(st.data.chroma, 'ok2');
     t.next(); assert.equal(st.data.chroma, '');
   } finally { t.restore(); }
