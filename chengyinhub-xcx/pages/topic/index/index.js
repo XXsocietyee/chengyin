@@ -1,3 +1,5 @@
+const { t, attach } = require('../../../utils/i18n.js')
+const I18N_NS = require('../i18n/topic.js')
 const modal = require('../../../utils/modal.js'); const { safeUserMessage } = require('../../../utils/transport/safe-user-message.js'); const referral = require('../../../utils/commerce/referral.js'); const parallax = require('../utils/parallax.js'); const pageMotion = require('../../../utils/page-motion.js');
 const loading = require('../../../utils/loading.js');
 const imgFade = require('../../../utils/img-fade.js'); const imageUrl = require('../../../utils/image-url.js'); /* 2026-11-21:封面/章节/站点图按槽位出缩略图(img.wxs fit) */ const castPlay = require('../../../utils/cast-config.js'); // motion-1118 v2:封面 / 头图在占位色上淡入;角色 Cast v1 · E5「人物」(配置顺手缓存给游玩页)
@@ -159,7 +161,7 @@ Page({
     openChapterKey: '',
     // 页内手写 .ttabs 标签条的数据源(cy-tabs 组件已不在本页使用,注册已删 L06-070)。
     // 2026-10-22 业主:三个标签 = 详情 / 剧情 / 路线(自由探索没有固定路线,第三个叫「地点」)
-    topicTabs: [{ key: '0', label: '详情' }, { key: '1', label: '剧情' }, { key: '2', label: '路线' }],
+    topicTabs: [{ key: '0', label: t(I18N_NS, 'details') }, { key: '1', label: t(I18N_NS, 'story') }, { key: '2', label: t(I18N_NS, 'route') }],
     // ===== 2026-10-22 动效与新增块(docs/design/动效界面落地_20261022) =====
     imgOn: {}, imgCtx: null, coverImages: [], kbIdx: 0, coverLeaving: false, detailEnter: false, heroIdx: 0, navSolid: false, storyChars: [], castRow: [], routeNote: '', sketchPoints: [], routeReal: false, tabPre: false, tabRun: false, buyOpts: [], buySel: 0, sessionPreferName: '',
     publisher: { name: '', avatar: '' }, heroCta: { kind: '', text: '' }, faved: false,
@@ -232,7 +234,7 @@ Page({
     // 新增：吸顶相关数据
   },
 
-  onLoad(options) { referral.capture(options); // §18 I 落地只存来源凭据
+  onLoad(options) { attach(this, I18N_NS); referral.capture(options); // §18 I 落地只存来源凭据
     this.setData({ imgCtx: imageUrl.wxsContext() });
     const that = this;
     const topicId = Number(options.id);
@@ -1137,7 +1139,7 @@ Page({
     const view = (this.data.checkout && this.data.checkout.view) || {};
     const lines = (view.notice && view.notice.lines) || [];
     if (!lines.length) return;
-    modal.show({ title: '购买须知与退款规则', content: lines.join('\n'), showCancel: false, confirmText: '知道了' });
+    modal.show({ title: t(I18N_NS, 'purchaseNotesRefund'), content: lines.join('\n'), showCancel: false, confirmText: t(I18N_NS, 'got') });
   },
 
   /* E-B9:报价请求失败后的「重新获取价格」。只重取事实,不建单。 */
@@ -1483,7 +1485,7 @@ Page({
       method: "POST",
       success: function (res) {
         if (res.code == "200") {
-          toast.success('评价成功');
+          toast.success(t(I18N_NS, 'reviewPosted'));
           const posted = { rating: answer + 1, contents: String(plnr || '').trim() };
           that.voteClose();
           // 只补评价列表和均分,不再整页重拉主题(会连带重跑封面、路线和一串侧向请求)
@@ -1615,9 +1617,9 @@ Page({
     const topicId = that.data.id;
     if (!topicId) return;
     modal.show({
-      title: '转为正式主题',
-      content: '转正后不再显示 Beta 标记。主题内容、已售出的票和进行中的行程都不受影响。',
-      confirmText: '确认转正',
+      title: t(I18N_NS, 'makeOfficial'),
+      content: t(I18N_NS, 'afterGoesOfficial'),
+      confirmText: t(I18N_NS, 'confirm'),
       success(m) {
         // L06-078:在途不重发;网络失败如实说
         if (!m.confirm || that._graduating) return;
@@ -1679,9 +1681,9 @@ Page({
     that.setData({ clubSheetShow: false });
     if (!club || !topicId) return;
     modal.show({
-      title: '移交给俱乐部承接',
+      title: t(I18N_NS, 'handOverClub'),
       content: '将复制一份新的城市定向主题(有人带)，挂到「' + club.name + '」承接；原主题会下架，历史票不受影响。',
-      confirmText: '确认移交',
+      confirmText: t(I18N_NS, 'confirmHandover'),
       success(m) {
         if (!m.confirm) return;
         if (that._transferredToClub || that._transferringToClub) return;
@@ -1697,9 +1699,9 @@ Page({
               that._transferredToClub = true; // 成功后保持在途标记,直到页面重新加载
               const newId = r.data && r.data.newTopicId;
               modal.show({
-                title: '已移交',
-                content: '已生成新的城市定向草稿，去配置票种并邀请该俱乐部承接？',
-                confirmText: '去配置', cancelText: '稍后',
+                title: t(I18N_NS, 'handedOver'),
+                content: t(I18N_NS, 'newCityOrienteering'),
+                confirmText: t(I18N_NS, 'setUp'), cancelText: t(I18N_NS, 'later'),
                 success(g) {
                   if (g.confirm && newId) {
                     wx.navigateTo({ url: '/pages/topic/index/index?id=' + newId });
@@ -2179,10 +2181,10 @@ Page({
         if (profile) { that._createSelfPlayOrder(topicId); return; }
         if (that.data.selfPlayCheckoutShow) { that._completeProfileInSheet(topicId); return; } // 1122:在结算层里补,不跳页
         modal.show({
-          title: '还差姓名和手机号',
-          content: '下单需要真实姓名和手机号',
-          confirmText: '去补全',
-          cancelText: '稍后再说',
+          title: t(I18N_NS, 'namePhoneNumber'),
+          content: t(I18N_NS, 'ordersNeedReal'),
+          confirmText: t(I18N_NS, 'completeInfo'),
+          cancelText: t(I18N_NS, 'maybeLater'),
           success(res) {
             if (res && res.confirm) that._goFixSignupProfile();
           }
@@ -2278,10 +2280,10 @@ Page({
     if (that._unknownPolling) { toast('还在确认支付结果，请稍候'); return; }
     that._unknownPolling = true;
     modal.show({
-      title: '支付结果待确认',
+      title: t(I18N_NS, 'paymentResultPending'),
       content: content || '暂不要重复支付。可以刷新订单状态，确认后会自动进入通行证。',
-      confirmText: '刷新订单状态',
-      cancelText: '稍后再说',
+      confirmText: t(I18N_NS, 'refreshOrderStatus'),
+      cancelText: t(I18N_NS, 'maybeLater'),
       success(res) {
         if (res && res.confirm) { toast('正在刷新订单状态'); that._recheckPayment(); }
       }
@@ -2341,8 +2343,8 @@ Page({
   _goSelfPlay(topicId, offer) {
     this.setData({
       resultSheet: {
-        show: true, kind: 'success', title: '购买成功',
-        sub: '已放入票夹',
+        show: true, kind: 'success', title: t(I18N_NS, 'purchaseComplete'),
+        sub: t(I18N_NS, 'addedTicketWallet'),
         meta: '', pill: '', why: '', duration: RESULT_SHEET_MS,
         consentName: '', consentChecked: false, consentState: 'idle', consentError: '',
       },

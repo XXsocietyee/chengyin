@@ -6,9 +6,10 @@ const { test } = require('node:test')
 const assert = require('node:assert/strict')
 const fs = require('node:fs')
 const path = require('node:path')
+const { zhSource } = require('../helpers/i18n-zh-source.js')
 
 const P = (rel) => path.resolve(__dirname, '../../', rel)
-const read = (rel) => fs.readFileSync(P(rel), 'utf8')
+const read = (rel) => zhSource(P(rel))
 
 const INFO_WXML = 'pages/topic/components/project-join/index.wxml'
 const INFO_JS = 'pages/topic/merchantinfo/merchantinfo.js'

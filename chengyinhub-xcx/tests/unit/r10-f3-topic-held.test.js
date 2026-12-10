@@ -3,10 +3,11 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
+const { zhSource } = require('../helpers/i18n-zh-source.js');
 
 const root = path.join(__dirname, '..', '..');
-const js = fs.readFileSync(path.join(root, 'pages/topic/index/index.js'), 'utf8');
-const wxml = fs.readFileSync(path.join(root, 'pages/topic/index/index.wxml'), 'utf8');
+const js = zhSource(path.join(root, 'pages/topic/index/index.js'));
+const wxml = zhSource(path.join(root, 'pages/topic/index/index.wxml'));
 
 function pick(name) {
   const start = js.indexOf('function ' + name + '(');

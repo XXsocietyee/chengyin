@@ -12,7 +12,7 @@
     <view class="statusBar trans" style="height: {{ statusBarHeight }}px;"></view>
     <view class="titBar trans flex-ac" style="height: {{ navBarHeight }}px;">
       <view class="back">
-        <button bindtap="goBack" aria-role="button" aria-label="返回上一页">
+        <button bindtap="goBack" aria-role="button" aria-label="{{L.backPreviousPage}}">
           <cy-icon name="back" size="40" />
         </button>
       </view>
@@ -28,10 +28,10 @@
   <view class="topic-state" wx:if="{{loadError}}" style="padding-top: {{ statusBarHeight + navBarHeight + 32 }}px;">
     <!-- class="fill-slot" 放在属性尾部:c02 契约用 /<cy-empty wx:if="\{\{missingTopicId\}\}"([^>]*)\/>/
          匹配这条分支,wx:if 必须紧跟标签名,插在前面会让那条契约假红。 -->
-    <cy-empty wx:if="{{missingTopicId}}" kind="missing-param" cta="返回" fill="{{true}}" size="lg" bind:cta="goBack" class="fill-slot" />
+    <cy-empty wx:if="{{missingTopicId}}" kind="missing-param" cta="{{L.back}}" fill="{{true}}" size="lg" bind:cta="goBack" class="fill-slot" />
     <!-- PR10 F-W1-12:未登录(无会话 / 401)不是加载失败,给登录引导 -->
-    <cy-empty wx:elif="{{loadRefused}}" kind="not-found" title="{{loadErrorTitle}}" cta="返回" fill="{{true}}" size="lg" bind:cta="goBack" class="fill-slot" />
-    <cy-error load-failure wx:else icon="empty-state" title="{{loadErrorTitle}}" sub="{{loadErrorSub}}" retry="重新加载" fill="{{true}}" size="lg" bind:retry="onRetryLoad" class="fill-slot" auto-back="{{!everLoaded}}" />
+    <cy-empty wx:elif="{{loadRefused}}" kind="not-found" title="{{loadErrorTitle}}" cta="{{L.back}}" fill="{{true}}" size="lg" bind:cta="goBack" class="fill-slot" />
+    <cy-error load-failure wx:else icon="empty-state" title="{{loadErrorTitle}}" sub="{{loadErrorSub}}" retry="{{L.reload}}" fill="{{true}}" size="lg" bind:retry="onRetryLoad" class="fill-slot" auto-back="{{!everLoaded}}" />
   </view>
 
   <!-- bbb 标准(2026-07-31):首屏请求返回前(既非错误也未加载完成)用骨架屏占位,不留黑屏 -->
@@ -54,16 +54,16 @@
          不随主题变,压深渐变在它上面算不出可靠对比。 -->
     <view class="slide-txt {{coverLeaving ? 'slide-txt--leave' : ''}}">
       <view class="cover-brief" wx:if="{{ !info.imgUrl }}">
-        <text class="cover-brief-type">{{ info.place || (info.productType == 2 ? '自由探索' : '城市定向') }}</text>
-        <view class="cover-brief-title">{{ info.name || '主题详情' }}</view>
+        <text class="cover-brief-type">{{ info.place || (info.productType == 2 ? L.freeRoam : L.cityOrienteering) }}</text>
+        <view class="cover-brief-title">{{ info.name || L.themeDetails }}</view>
         <text class="cover-brief-value" wx:if="{{ info.subtitle || info.storyText }}">{{ info.subtitle || info.storyText }}</text>
       </view>
       <block wx:else>
-        <text class="cv-type">{{ info.place || (info.productType == 2 ? '自由探索' : '城市定向') }}</text>
+        <text class="cv-type">{{ info.place || (info.productType == 2 ? L.freeRoam : L.cityOrienteering) }}</text>
         <view class="cover-title">{{info.name}}</view>
         <view class="cover-subtitle" wx:if="{{info.subtitle}}">{{info.subtitle}}</view>
       </block>
-      <view id="topic-cover-details" class="cv-btn" bindtap="scrollToSecond" aria-role="button" aria-label="查看详情与报名" hover-class="cy-pressed" hover-stay-time="80">查看详情与报名</view>
+      <view id="topic-cover-details" class="cv-btn" bindtap="scrollToSecond" aria-role="button" aria-label="{{L.detailsSignUp}}" hover-class="cy-pressed" hover-stay-time="80">{{L.detailsSignUp}}</view>
 
     </view>
   </view>
@@ -88,24 +88,24 @@
       <view class="hero-info dt__txt">
         <view class="hero-by" wx:if="{{publisher.name}}">
           <cy-avatar size="xs" src="{{publisher.avatar}}" name="{{publisher.name}}" />
-          <text class="hero-by__n">{{publisher.name}}</text><text class="hero-by__k">发布</text>
+          <text class="hero-by__n">{{publisher.name}}</text><text class="hero-by__k">{{L.publish}}</text>
         </view>
         <text class="hero-place" wx:if="{{info.place}}">{{info.place}}</text>
         <view class="hero-title">{{info.name}}</view>
         <view class="hero-desc" wx:if="{{info.heroIntro}}">{{info.heroIntro}}</view>
         <view class="hero-acts" id="heroActs">
           <view wx:if="{{heroCta.text}}" class="hero-cta {{heroCta.kind === 'locked' || heroCta.kind === 'closed' ? 'is-off' : ''}} {{(docked && activeTab == '0') ? 'is-away' : ''}}" bindtap="onHeroCta" aria-role="button" aria-label="{{heroCta.text}}" hover-class="cy-pressed" hover-stay-time="80">{{heroCta.text}}</view>
-          <view class="hero-fav {{faved ? 'is-on' : ''}} {{(docked && activeTab == '0') ? 'is-away' : ''}}" bindtap="toggleFav" aria-role="button" aria-label="{{faved ? '取消收藏' : '收藏主题'}}" hover-class="cy-pressed" hover-stay-time="80"><image class="bm-ic" src="{{faved ? '/pages/topic/images/icon_bm_on.svg' : '/pages/topic/images/icon_bm.svg'}}" mode="aspectFit" /></view>
+          <view class="hero-fav {{faved ? 'is-on' : ''}} {{(docked && activeTab == '0') ? 'is-away' : ''}}" bindtap="toggleFav" aria-role="button" aria-label="{{faved ? L.removeFromFavorites : L.favoriteTheme}}" hover-class="cy-pressed" hover-stay-time="80"><image class="bm-ic" src="{{faved ? '/pages/topic/images/icon_bm_on.svg' : '/pages/topic/images/icon_bm.svg'}}" mode="aspectFit" /></view>
           <!-- 2026-10-31 业主:收藏旁边放分享,进通用分享页(主题卡 + 色块 + 渠道;微信好友在那一页) -->
-          <view class="hero-fav hero-share" bindtap="openShareCard" aria-role="button" aria-label="分享主题" hover-class="cy-pressed" hover-stay-time="80"><cy-icon name="share" size="35" /></view>
+          <view class="hero-fav hero-share" bindtap="openShareCard" aria-role="button" aria-label="{{L.shareTheme}}" hover-class="cy-pressed" hover-stay-time="80"><cy-icon name="share" size="35" /></view>
           <!-- R11 p1 F-12:类型只在封面题签说一次,按钮旁只在作者看审核态时出那一枚 -->
           <text wx:if="{{ownerStateText}}" class="hero-type hero-type--held">{{ownerStateText}}</text>
         </view>
-        <view class="bm-closed" wx:if="{{merchantClosed && is_join == 0}}" aria-role="alert">商家暂停营业，暂不可报名</view>
+        <view class="bm-closed" wx:if="{{merchantClosed && is_join == 0}}" aria-role="alert">{{L.merchantClosedSign}}</view>
       </view>
     </view>
     <view wx:if="{{info.isOwner==1}}" class="topic-transfer-entry">
-      <cy-btn variant="secondary" size="sm" bindtap="onTransferToClub">移交给俱乐部承接</cy-btn>
+      <cy-btn variant="secondary" size="sm" bindtap="onTransferToClub">{{L.handOverClub}}</cy-btn>
     </view>
 
     <!-- Beta 试玩期:玩家照常可玩,只是明说「还在试玩、欢迎提意见」;作者本人另见转正入口。
@@ -114,10 +114,10 @@
          和下面的数据条同属「图后的第一条说明」。 -->
     <view class="topic-beta" wx:if="{{info.betaFlag==1}}">
       <view class="topic-beta__head flex-ac">
-        <text class="topic-beta__badge">Beta 试玩</text>
+        <text class="topic-beta__badge">{{L.beta}}</text>
       </view>
       <view class="topic-beta__action" wx:if="{{info.isOwner==1}}">
-        <cy-btn variant="secondary" size="sm" bindtap="onGraduateBeta">转为正式主题</cy-btn>
+        <cy-btn variant="secondary" size="sm" bindtap="onGraduateBeta">{{L.makeOfficial}}</cy-btn>
       </view>
     </view>
 
@@ -169,7 +169,7 @@
         </view>
 
         <view class="topic-shops" wx:if="{{isExplore && merchantCards.length}}">
-          <view class="det-type">参与商家 · {{merchantCards.length || 0}} 家</view>
+          <view class="det-type">{{L.merchants}} {{merchantCards.length || 0}} {{L.s}}</view>
           <cy-merchant-cards items="{{merchantCards}}" owned="{{is_join == 1}}" bind:open="onMerchantOpen" />
         </view>
         <!-- 原型 B T-36 开局前准备:作者配了准备项或可玩时段才出现(B1),行形与上一行相同 -->
@@ -178,7 +178,7 @@
         <view class="det4" wx:if="{{ info.chapterCards.length }}">
           <!-- 2026-11-19 业主:节点介绍一章一张卡(章节自己的图 + 玩法数/时长),点开原地展开本章介绍;结局章不出卡 -->
           <view class="dl">
-            <view class="det-type david_sti">节点介绍</view>
+            <view class="det-type david_sti">{{L.nodeIntro}}</view>
             <view class="temp-list">
               <view class="ul  scroll-list">
                 <view wx:for="{{ info.chapterCards }}" wx:key="key" wx:for-item="card"
@@ -209,36 +209,36 @@
             <!-- CU-M-39:没填介绍时后端给 null(或历史脏数据字面量 'null'),整块不出,不渲染出「null」。
                  2026-11-21:正文里的安全 / 营业 / 路线这类实用话拆进下面「出发前」,这里只留故事引子。 -->
             <block wx:if="{{info.storyText}}">
-            <view class="det-type">活动内容</view>
+            <view class="det-type">{{L.whatSIncluded}}</view>
             <view class="cont1">
               <text class="txt1 para">{{info.storyText}}</text>
             </view>
             </block>
             <!-- 出发前:价格与包含 / 同票人数 / 暂停续玩 / 通关所得 / 正文里的实用话,一行一条;全是已有字段,缺就少一条 -->
             <view class="topic-includes" wx:if="{{info.departNotes.length}}">
-              <view class="topic-includes__t">出发前</view>
+              <view class="topic-includes__t">{{L.beforeGo}}</view>
               <view class="topic-includes__li" wx:for="{{info.departNotes}}" wx:key="index">{{item}}</view>
             </view>
 
             <!-- 探店日(productType=2):场次是可选的时间槽,不是花名册 —— 玩家要在这里看到
                  几点、在哪集合、还剩几席、多少钱;参与者头像墙对探店日无意义。 -->
             <view class="det5" style="padding-bottom: 24rpx;" wx:if="{{isExplore}}">
-              <view class="det-type" style="margin-top: 40rpx;">场次</view>
+              <view class="det-type" style="margin-top: 40rpx;">{{L.sessions}}</view>
               <view class="sess__capacity" wx:if="{{info.perkCapacityText}}">{{info.perkCapacityText}}</view>
               <view class="sess" wx:for="{{info.omsTicketList}}" wx:key="id" bindtap="bmClick" data-id="{{item.id}}" hover-class="cy-pressed" hover-stay-time="80">
                 <view class="sess__main">
                   <view class="sess__name">{{item.name}}</view>
                   <view class="sess__time" wx:if="{{item.sessionTimeText}}">{{item.sessionTimeText}}</view>
-                  <view class="sess__meet" wx:if="{{item.meetingPoint}}">集合点 · {{item.meetingPoint}}</view>
-                  <view class="sess__meet" wx:if="{{item.refundRuleText}}">退改 · {{item.refundRuleText}}</view>
+                  <view class="sess__meet" wx:if="{{item.meetingPoint}}">{{L.meetingPoint}} {{item.meetingPoint}}</view>
+                  <view class="sess__meet" wx:if="{{item.refundRuleText}}">{{L.changesRefunds}} {{item.refundRuleText}}</view>
                 </view>
                 <view class="sess__side">
                   <view class="sess__price" wx:if="{{item.price != null}}">{{money.amount(item.price)}}</view>
-                  <view class="sess__left" wx:if="{{item.remaining != null}}">余 {{item.remaining}} 席</view>
-                  <view class="sess__left" wx:else>余席 —</view>
+                  <view class="sess__left" wx:if="{{item.remaining != null}}">{{L.s2}} {{item.remaining}} {{L.seatsLeft}}</view>
+                  <view class="sess__left" wx:else>{{L.seatsLeft2}}</view>
                 </view>
               </view>
-              <view class="sess__note">场次内自由顺序，不带队</view>
+              <view class="sess__note">{{L.anyOrderWithin}}</view>
             </view>
           </view>
         </view>
@@ -249,12 +249,12 @@
              同一家商家会挂在多个节点上,去重在 buildLineup 里做(不去重横滑条里会重复)。
              ⚠️ 一个都没有就整块不渲染 ——「没有就没有」这条性质原来就成立,保留。 -->
         <view class="lineup" wx:if="{{info.lineup.length}}">
-          <view class="det-type">参与品牌</view>
+          <view class="det-type">{{L.brands}}</view>
           <view class="lineup-row">
             <view class="lineup-card" wx:for="{{info.lineup}}" wx:key="key"
               data-kind="{{item.kind}}" data-id="{{item.targetId}}" bindtap="onLineupTap"
               hover-class="cy-pressed" hover-stay-time="80"
-              aria-role="button" aria-label="查看{{item.role}}：{{item.name}}">
+              aria-role="button" aria-label="{{L.view}}{{item.role}}：{{item.name}}">
               <cy-avatar size="88" src="{{item.avatar}}" name="{{item.name}}" />
               <view class="lineup-tx"><text class="lineup-name ep1">{{item.name}}</text>
               <text class="lineup-role">{{item.role}}</text></view>
@@ -265,35 +265,35 @@
         <!-- 2026-10-22 业主:参与品牌下面写组队情况 —— 已组几支、还差几人;购买后才能在地图上组队。
              读 /api/team/nearby(以场地坐标为圆心)再按 topicId 过滤;读不到或没有队伍整块不出。 -->
         <view class="topic-teams" wx:if="{{teams.rows.length}}">
-          <view class="det-type">组队</view>
+          <view class="det-type">{{L.teams}}</view>
           <!-- 原型 B T-31:已购的城市定向主题整卡可点,进「我的队伍 · 本场招募」 -->
           <view class="topic-teams__card" bindtap="openTeamLobby" hover-class="{{is_join == 1 && info.productType == 1 ? 'cy-pressed' : 'none'}}" hover-stay-time="80"
-                aria-role="button" aria-label="组队">
-            <view class="topic-teams__hd"><text class="topic-teams__n">已组 {{teams.rows.length}} 支队伍</text><text class="topic-teams__need" wx:if="{{teams.need > 0}}">还差 {{teams.need || 0}} 人</text></view>
+                aria-role="button" aria-label="{{L.teams}}">
+            <view class="topic-teams__hd"><text class="topic-teams__n">{{L.s3}} {{teams.rows.length}} {{L.teamsFormed}}</text><text class="topic-teams__need" wx:if="{{teams.need > 0}}">{{L.needs}} {{teams.need || 0}} {{L.more}}</text></view>
             <view class="topic-teams__row" wx:for="{{teams.rows}}" wx:key="teamId">
               <view class="topic-teams__av"><cy-avatar wx:for="{{item.faces}}" wx:for-item="f" wx:key="index" size="xs" src="{{f}}" bordered /></view>
               <view class="topic-teams__tx"><text class="topic-teams__t">{{item.title}}</text><text class="topic-teams__s">{{item.sub}}</text></view>
-              <view class="topic-teams__cnt"><text class="topic-teams__c">{{item.count}}</text><text class="topic-teams__m" wx:if="{{item.missing > 0}}">还差 {{item.missing || 0}} 人</text></view>
+              <view class="topic-teams__cnt"><text class="topic-teams__c">{{item.count}}</text><text class="topic-teams__m" wx:if="{{item.missing > 0}}">{{L.needs}} {{item.missing || 0}} {{L.more}}</text></view>
             </view>
-            <view wx:if="{{is_join == 1 && info.productType == 1}}" class="topic-teams__ft topic-teams__ft--go"><text>查看本场全部队伍</text><cy-icon name="chevron-right" size="24" /></view>
+            <view wx:if="{{is_join == 1 && info.productType == 1}}" class="topic-teams__ft topic-teams__ft--go"><text>{{L.seeAllTeams}}</text><cy-icon name="chevron-right" size="24" /></view>
           </view>
         </view>
 
         <!-- 2026-11-26 拍板:微信要求用户发布内容有举报入口。不放头图，评价区下方一行文字。 -->
         <!-- v13 评价:标题 + 一张深灰卡;没人评价时整张卡就是写评价入口(原「投票」同一个 voteClick) -->
         <view class="det6">
-          <view class="det-type">评价</view>
-          <view class="det6-empty" wx:if="{{!info.commentCount}}" bindtap="voteClick" aria-role="button" aria-label="成为第一个评价的人" hover-class="cy-pressed" hover-stay-time="80">
-            <text class="det6-empty-t">还没有评价</text>
+          <view class="det-type">{{L.reviews}}</view>
+          <view class="det6-empty" wx:if="{{!info.commentCount}}" bindtap="voteClick" aria-role="button" aria-label="{{L.firstReview}}" hover-class="cy-pressed" hover-stay-time="80">
+            <text class="det6-empty-t">{{L.noReviews}}</text>
           </view>
           <block wx:else>
             <view class="row1 flex-cb">
               <view class="col1">{{ info.averageRating || '—' }}</view>
               <view class="col2 flex-a">
                 <view class="star flex-ac"><cy-icon wx:for="{{ratingStars}}" wx:key="star" name="star-filled" size="24" /></view>
-                <view class="row2">基于{{ info.commentCount || 0 }}条评论</view>
+                <view class="row2">{{L.based}}{{ info.commentCount || 0 }}{{L.reviews2}}</view>
               </view>
-              <view class="col3" bindtap="voteClick" aria-role="button" aria-label="写评价" hover-class="cy-pressed" hover-stay-time="80">写评价</view>
+              <view class="col3" bindtap="voteClick" aria-role="button" aria-label="{{L.writeReview}}" hover-class="cy-pressed" hover-stay-time="80">{{L.writeReview}}</view>
             </view>
             <view class="rev-dist" wx:if="{{ratingBars.length}}">
               <view class="rev-dist__row" wx:for="{{ratingBars}}" wx:key="star">
@@ -309,13 +309,13 @@
                     <view class="col1">
                       <view class="rev-head-row">
                         <view class="tit">{{item.memberNickname}}</view>
-                        <text class="rev-verified" wx:if="{{item.verified}}">已实走通关</text>
+                        <text class="rev-verified" wx:if="{{item.verified}}">{{L.walkedReal}}</text>
                       </view>
                       <view class="time">{{item.createTime}}</view>
                     </view>
                     <view class="col2">
                       <cy-icon wx:for="{{ item.rating }}" wx:key="*this" name="star-filled" size="24" />
-                      <text class="ugc-report" catchtap="reportComment" data-id="{{item.id}}" aria-role="button" aria-label="举报评价" hover-class="cy-pressed" hover-stay-time="80">举报</text>
+                      <text class="ugc-report" catchtap="reportComment" data-id="{{item.id}}" aria-role="button" aria-label="{{L.reportReview}}" hover-class="cy-pressed" hover-stay-time="80">{{L.report}}</text>
                     </view>
                   </view>
                   <view class="rev-dims" wx:if="{{item.dimensions.length}}">
@@ -324,38 +324,38 @@
                   <view class="rev-tags" wx:if="{{item.tags.length}}">
                     <text class="rev-tag" wx:for="{{item.tags}}" wx:for-item="tag" wx:key="*this">{{tag}}</text>
                   </view>
-                  <view class="rev-spoiler" wx:if="{{item.isSpoiler && !item.spoilerRevealed}}" data-index="{{index}}" bindtap="revealCommentSpoiler" aria-role="button" aria-label="含剧透评价，点此展开查看" hover-class="cy-pressed" hover-stay-time="80">
+                  <view class="rev-spoiler" wx:if="{{item.isSpoiler && !item.spoilerRevealed}}" data-index="{{index}}" bindtap="revealCommentSpoiler" aria-role="button" aria-label="{{L.containsSpoilersTap}}" hover-class="cy-pressed" hover-stay-time="80">
                     <text class="rev-spoiler__blur">{{item.displayContents}}</text>
-                    <view class="rev-spoiler__veil"><text class="rev-spoiler__cta">含剧透 · 点击展开</text></view>
+                    <view class="rev-spoiler__veil"><text class="rev-spoiler__cta">{{L.spoilersTapExpand}}</text></view>
                   </view>
                   <view class="item-desc" wx:else>
                     {{item.displayContents}}
                   </view>
                   <view class="rev-photos" wx:if="{{item.photos.length && item.spoilerRevealed}}">
-                    <image class="rev-photo" wx:for="{{item.photos}}" wx:for-item="purl" wx:key="*this" src="{{purl}}" data-url="{{purl}}" data-urls="{{item.photos}}" mode="aspectFill" lazy-load="true" bindtap="previewCommentImg" hover-class="cy-pressed" hover-stay-time="80" aria-role="button" aria-label="查看评价图片" />
+                    <image class="rev-photo" wx:for="{{item.photos}}" wx:for-item="purl" wx:key="*this" src="{{purl}}" data-url="{{purl}}" data-urls="{{item.photos}}" mode="aspectFill" lazy-load="true" bindtap="previewCommentImg" hover-class="cy-pressed" hover-stay-time="80" aria-role="button" aria-label="{{L.viewReviewPhotos}}" />
                   </view>
                 </view>
               </view>
             </view>
-            <view class="rev-more" wx:if="{{info.commentCount > 5}}" bindtap="toggleAllComments" aria-role="button" aria-label="{{reviewsExpanded ? '收起评价' : '查看全部评价'}}" hover-class="cy-pressed" hover-stay-time="80">
-              <text>{{reviewsLoading ? '加载中…' : (reviewsExpanded ? '收起部分评价' : '查看全部 ' + info.commentCount + ' 条评价')}}</text>
+            <view class="rev-more" wx:if="{{info.commentCount > 5}}" bindtap="toggleAllComments" aria-role="button" aria-label="{{reviewsExpanded ? L.collapseReview : L.seeAllReviews}}" hover-class="cy-pressed" hover-stay-time="80">
+              <text>{{reviewsLoading ? L.loading : (reviewsExpanded ? L.showFewerReviews : L.seeAll + info.commentCount + L.reviews3)}}</text>
             </view>
           </block>
         </view>
-        <view wx:if="{{canReport}}" class="ugc-report ugc-report--block" bindtap="reportTopic" aria-role="button" aria-label="举报" hover-class="cy-pressed" hover-stay-time="80">举报</view>
+        <view wx:if="{{canReport}}" class="ugc-report ugc-report--block" bindtap="reportTopic" aria-role="button" aria-label="{{L.report}}" hover-class="cy-pressed" hover-stay-time="80">{{L.report}}</view>
         <!-- 业主 2026-10-22:详情页没有底栏(v13);价格按钮滚出顶栏后停到右下角。
              自玩主题另有拼场场次时,留一行进场次选择,不让这条路断掉。 -->
-        <view class="topic-audio" wx:if="{{is_join == 0 && info.selfPlay == 1 && info.activityList.length}}" bindtap="bmClick" aria-role="button" aria-label="查看场次" hover-class="cy-pressed" hover-stay-time="80"><cy-icon name="calendar" size="36" /><text>查看场次</text><cy-icon name="chevron-right" size="28" /></view>
+        <view class="topic-audio" wx:if="{{is_join == 0 && info.selfPlay == 1 && info.activityList.length}}" bindtap="bmClick" aria-role="button" aria-label="{{L.viewSessions}}" hover-class="cy-pressed" hover-stay-time="80"><cy-icon name="calendar" size="36" /><text>{{L.viewSessions}}</text><cy-icon name="chevron-right" size="28" /></view>
       </view>
 
       <view class="{{tabPre ? 'tab-pre ' : ''}}{{tabRun ? 'tab-run ' : ''}}tabcont" wx:if="{{ activeTab=='1' }}">
         <!-- v13 故事:扇形章节卡 → 标题与一句话 → 章节卡(照片 + 模糊渐变,点开展开)→ 主要角色(圆头像) -->
-        <cy-story-fan wx:if="{{storyCards.length}}" noun="{{isExplore ? '这一页' : '这一章'}}" items="{{storyCards}}" nav-height="{{statusBarHeight + navBarHeight + 45}}" reduced-motion="{{reducedMotion}}" bind:dock="onStoryDock" />
+        <cy-story-fan wx:if="{{storyCards.length}}" noun="{{isExplore ? L.page : L.chapter}}" items="{{storyCards}}" nav-height="{{statusBarHeight + navBarHeight + 45}}" reduced-motion="{{reducedMotion}}" bind:dock="onStoryDock" />
         <view class="story-head" wx:if="{{storyCards.length}}"><text class="story-head__t">{{info.name}}</text><text class="story-head__s">{{storyMeta}}</text></view>
         <view class="story-lead" wx:if="{{storyCards.length && info.subtitle}}">{{info.subtitle}}</view>
         <!-- 角色 Cast v1 · E5 人物:开了角色的主题,在故事正文前排一行头像(54px)· 名字 · 身份的第一小句 -->
         <view class="castrow-sec" wx:if="{{castRow.length}}">
-          <view class="det-type">人物</view>
+          <view class="det-type">{{L.characters}}</view>
           <scroll-view class="castrow" scroll-x enhanced show-scrollbar="{{false}}">
             <view class="castrow__i" wx:for="{{castRow}}" wx:key="id">
               <image wx:if="{{item.face.url}}" class="castrow__face" src="{{img.fit(item.face.url, imgCtx, 'avatar', true)}}" data-raw="{{item.face.url}}" binderror="onImgRenditionError" webp="{{true}}" mode="aspectFill" lazy-load="true" />
@@ -365,10 +365,10 @@
             </view>
           </scroll-view>
         </view>
-        <view class="det-type story-sec" wx:if="{{storyCards.length}}">{{isExplore ? '护照' : '章节'}}</view>
+        <view class="det-type story-sec" wx:if="{{storyCards.length}}">{{isExplore ? L.passport : L.chapters}}</view>
         <view class="story-cards {{docked ? 'is-docked' : ''}}" wx:if="{{storyCards.length}}">
           <view class="story-cc {{openChapter === index ? 'is-open' : ''}}{{item.locked ? ' is-locked' : ''}}" style="{{tabRun ? 'transition-delay: 0s, ' + (300 + index * 80) + 'ms, ' + (300 + index * 80) + 'ms;' : ''}}" wx:for="{{storyCards}}" wx:key="index" data-i="{{index}}" bindtap="onChapterCard"
-                aria-role="button" aria-label="{{item.label}} {{item.title}}，{{item.locked ? '未解锁，点按解锁' : (openChapter === index ? '收起' : '展开')}}" hover-class="cy-pressed" hover-stay-time="80">
+                aria-role="button" aria-label="{{item.label}} {{item.title}}，{{item.locked ? L.lockedTapUnlock : (openChapter === index ? L.collapse : L.expand)}}" hover-class="cy-pressed" hover-stay-time="80">
             <image wx:if="{{item.img}}" class="story-cc__img" src="{{img.fit(item.img, imgCtx, 'card', true)}}" data-raw="{{item.img}}" binderror="onImgRenditionError" webp="{{true}}" mode="aspectFill" lazy-load="true" />
             <view class="story-cc__blur"></view><view class="story-cc__sh"></view>
             <view class="story-cc__hd"><text class="story-cc__k" wx:if="{{item.label}}">{{item.label}}</text><text class="story-cc__t">{{item.title}}</text></view>
@@ -377,24 +377,24 @@
           </view>
         </view>
         <view class="story-chars" wx:if="{{storyChars.length}}">
-          <view class="det-type">主要角色</view>
+          <view class="det-type">{{L.mainCharacters}}</view>
           <view class="chars">
             <view class="char" wx:for="{{storyChars}}" wx:key="key"><cy-avatar size="132" src="{{item.avatar}}" name="{{item.name}}" /><text class="char__n">{{item.name}}</text><text class="char__s">{{item.sub}}</text></view>
           </view>
         </view>
         <view class="david_tgb">
           <cy-empty wx:if="{{activeTab == '1' && !info.chaptersList.length}}" kind="empty"
-                    title="路线配置中" cta="浏览其他主题" bind:cta="goTopicList" />
+                    title="{{L.routeBeingSet}}" cta="{{L.browseOtherThemes}}" bind:cta="goTopicList" />
           <view class="topic-story-paywall" wx:if="{{info.storyLocked && info.lockedChapterCount > 0}}">
             <view class="topic-story-paywall__fade"></view>
             <view class="topic-story-paywall__card">
-              <view class="topic-story-paywall__title">解锁完整体验</view>
-              <view class="topic-story-paywall__sub">解锁后可看全部故事线、答题揭秘{{merchantCards.length ? '与到店权益' : ''}}</view>
+              <view class="topic-story-paywall__title">{{L.unlockFullExperience}}</view>
+              <view class="topic-story-paywall__sub">{{L.unlockReadEvery}}{{merchantCards.length ? L.storePerks : ''}}</view>
               <view class="topic-story-paywall__price-row">
                 <view class="topic-story-paywall__price">{{money.amount(info.selfPlayPrice)}}</view>
               </view>
-              <view class="topic-story-paywall__cta" wx:if="{{heroCta.kind !== 'closed'}}" bindtap="selfPlayBuy" aria-role="button" aria-label="立即解锁" hover-class="cy-pressed" hover-stay-time="80">立即解锁</view>
-              <view class="topic-story-paywall__orders" bindtap="goJoinedPlay" aria-role="button" aria-label="已购？去票夹" hover-class="cy-pressed" hover-stay-time="80">已购？去票夹</view>
+              <view class="topic-story-paywall__cta" wx:if="{{heroCta.kind !== 'closed'}}" bindtap="selfPlayBuy" aria-role="button" aria-label="{{L.unlockNow}}" hover-class="cy-pressed" hover-stay-time="80">{{L.unlockNow}}</view>
+              <view class="topic-story-paywall__orders" bindtap="goJoinedPlay" aria-role="button" aria-label="{{L.alreadyBoughtOpen}}" hover-class="cy-pressed" hover-stay-time="80">{{L.alreadyBoughtOpen}}</view>
             </view>
           </view>
         </view>
@@ -420,13 +420,13 @@
             </map>
 
           </view>
-          <view class="route-note route-note--{{isExplore ? 'free' : 'city'}}"><text class="route-note__k">{{isExplore ? '没有固定路线' : '固定路线'}}</text><text class="route-note__v">{{routeNote}}</text></view>
-          <view wx:if="{{isExplore && merchantCards.length}}"><view class="det-type">参与商家</view><cy-merchant-cards items="{{merchantCards}}" owned="{{is_join == 1}}" bind:open="onMerchantOpen" /></view>
+          <view class="route-note route-note--{{isExplore ? 'free' : 'city'}}"><text class="route-note__k">{{isExplore ? L.noFixedRoute : L.fixedRoute}}</text><text class="route-note__v">{{routeNote}}</text></view>
+          <view wx:if="{{isExplore && merchantCards.length}}"><view class="det-type">{{L.merchants2}}</view><cy-merchant-cards items="{{merchantCards}}" owned="{{is_join == 1}}" bind:open="onMerchantOpen" /></view>
         </view>
         <!-- CU-M-190:这一层的标签叫「路线」,空态标题却写「任务」,而下面一句又按「每一站」
              解释 —— 同一屏三个词。跟标签与副文案统一到「站点」。 -->
         <cy-empty wx:if="{{activeTab == '2' && !info.chaptersList.length}}" kind="empty"
-                  title="路线配置中" cta="浏览其他主题" bind:cta="goTopicList" />
+                  title="{{L.routeBeingSet}}" cta="{{L.browseOtherThemes}}" bind:cta="goTopicList" />
         <block wx:if="{{!isExplore}}" wx:for="{{info.chaptersList}}" wx:key="index" wx:for-item="chapter"
           wx:for-index="chapterIndex">
         <view class="wp davidxfxi" wx:if="{{!chapter.isEnding && chapter.nodes.length}}">
@@ -445,7 +445,7 @@
                   <view class="david_hp_con_txt"><text class="node-card-name" wx:if="{{node.registrationMerchantList[0].mmsMerchant.name}}">{{stationTitle.text(node.registrationMerchantList[0].mmsMerchant.name)}}</text><text class="node-card-name" wx:elif="{{node.name}}">{{stationTitle.text(node.name)}}</text></view>
                   <view class="dz" wx:if="{{ node.address }}">{{ node.address }}</view>
                   <view class="david_hp_con_time" wx:if="{{ node.businessTime }}">{{ node.businessTime }}</view>
-                  <view class="stn-gift" wx:if="{{ node.giftText }}">到店礼 · {{ node.giftText }}</view>
+                  <view class="stn-gift" wx:if="{{ node.giftText }}">{{L.visitGift}} {{ node.giftText }}</view>
                 </view>
               </view>
             </block>
@@ -457,35 +457,35 @@
   </view>
 
 
-  <cy-sheet show="{{ prepShow }}" title="开局前准备" bind:close="closePrep">
+  <cy-sheet show="{{ prepShow }}" title="{{L.beforeStart}}" bind:close="closePrep">
     <view class="prep">
-      <view wx:if="{{prep.windowText}}" class="prep-li {{prep.closed ? 'is-bad' : ''}}"><text>可玩时段</text><text class="prep-li__v">{{prep.windowText}}{{prep.closed ? ' · 当前未开放' : ''}}</text></view>
+      <view wx:if="{{prep.windowText}}" class="prep-li {{prep.closed ? 'is-bad' : ''}}"><text>{{L.playHours}}</text><text class="prep-li__v">{{prep.windowText}}{{prep.closed ? L.notOpenNow : ''}}</text></view>
       <view class="prep-check" wx:for="{{prep.items}}" wx:key="k"><cy-consent-check checked="{{item.on}}" text="{{item.text}}" data-index="{{index}}" bind:change="onPrepTick" /></view>
-      <view class="prep-cta"><cy-btn variant="primary" style="width:100%" disabled="{{!prep.ready || prep.refused || prepBusy}}" bindtap="startPrepPlay">开始游玩</cy-btn></view>
-      <text wx:if="{{prep.refused}}" class="prep-note">按平台规则，现在不能开始这个主题。</text>
+      <view class="prep-cta"><cy-btn variant="primary" style="width:100%" disabled="{{!prep.ready || prep.refused || prepBusy}}" bindtap="startPrepPlay">{{L.startPlaying}}</cy-btn></view>
+      <text wx:if="{{prep.refused}}" class="prep-note">{{L.platformRulesDon}}</text>
     </view>
   </cy-sheet>
 
   <!-- 投票弹窗标题与关闭出口由共用 sheet 提供。 -->
-  <cy-sheet show="{{ voteShow }}" title="评价路线" style="--cy-sheet-heading-size: var(--cy-comp-sheet-title-size);" bind:close="voteClose">
+  <cy-sheet show="{{ voteShow }}" title="{{L.rateRoute}}" style="--cy-sheet-heading-size: var(--cy-comp-sheet-title-size);" bind:close="voteClose">
     <view class="pop pop-vote">
       <view class="pop-cont">
         <view class="pingfen flex-cc">
           <view class="image-item-hit" wx:for="{{starsBox}}" wx:key="index" wx:for-index="index" wx:for-item="item"
-            data-index="{{index}}" bindtap="changePic" aria-role="button" aria-label="评 {{index + 1}} 星" hover-class="cy-pressed" hover-stay-time="80">
+            data-index="{{index}}" bindtap="changePic" aria-role="button" aria-label="{{L.rated}} {{index + 1}} {{L.stars}}" hover-class="cy-pressed" hover-stay-time="80">
             <image lazy-load="true" class="image-item"
               src="{{index<=answer? '/pages/topic/images/icon_star2.png' : '/pages/topic/images/icon_star1.png'}}" mode="aspectFit"></image>
           </view>
         </view>
 
         <view class="vote-cont">
-          <textarea bindinput="onCommentInput" auto-height placeholder="请输入您的评价内容..." value="{{ plnr }}" />
+          <textarea bindinput="onCommentInput" auto-height placeholder="{{L.writeReview2}}" value="{{ plnr }}" />
         </view>
         <view class="vote-pic flex-w">
           <view class="li" wx:for="{{ uploadImages }}" wx:key="index">
             <view class="item">
-              <image class="cy-spr" lazy-load="true" src="{{ item }}" mode="aspectFill" bindtap="previewImage" aria-role="button" aria-label="查看大图" data-src="{{ item }}"  hover-class="cy-pressed" hover-stay-time="80"/>
-              <view class="delete-btn" bindtap="deleteImage" data-index="{{ index }}" aria-role="button" aria-label="删除第{{index + 1 || 1}}张图片" hover-class="cy-pressed" hover-stay-time="80">
+              <image class="cy-spr" lazy-load="true" src="{{ item }}" mode="aspectFill" bindtap="previewImage" aria-role="button" aria-label="{{L.viewFullImage}}" data-src="{{ item }}"  hover-class="cy-pressed" hover-stay-time="80"/>
+              <view class="delete-btn" bindtap="deleteImage" data-index="{{ index }}" aria-role="button" aria-label="{{L.deleteImage}}{{index + 1 || 1}}{{L.s4}}" hover-class="cy-pressed" hover-stay-time="80">
                 <view class="delete-btn__glyph"><cy-icon name="trash" size="28" /></view>
               </view>
             </view>
@@ -496,13 +496,13 @@
               <view class="icon">
                 <image lazy-load="true" src="/pages/topic/images/icon_photo2.png" mode="widthFix" />
               </view>
-              <view class="tit">添加图片</view>
+              <view class="tit">{{L.addImage}}</view>
             </view>
           </view>
         </view>
       </view>
       <view class="bm-btn btn1">
-        <cy-btn variant="primary" style="width:100%" disabled="{{!canSubmitComment}}" bindtap="submitComment">发布评价</cy-btn>
+        <cy-btn variant="primary" style="width:100%" disabled="{{!canSubmitComment}}" bindtap="submitComment">{{L.postReview}}</cy-btn>
       </view>
     </view>
   </cy-sheet>
@@ -510,16 +510,16 @@
 
   <!-- M2 自玩通行证:2026-10-22 业主 —— 「随时开玩」不直接付款,弹层只讲清买的是什么,按钮「去结算」进确认订单页。
        单独同意(不默认勾、不打包进按钮)随付款一起搬到确认订单页,口径不变。 -->
-  <view class="bdim {{buyIn ? 'is-in' : ''}} {{reducedMotion ? 'is-still' : ''}}" wx:if="{{selfPlayConfirmShow}}" bindtap="onSelfPlayCancel" aria-role="button" aria-label="关闭" hover-class="cy-pressed" hover-stay-time="80"></view>
-  <view class="bsheet {{buyIn ? 'is-in' : ''}} {{reducedMotion ? 'is-still' : ''}}" wx:if="{{selfPlayConfirmShow}}" aria-role="dialog" aria-label="标准单人票">
+  <view class="bdim {{buyIn ? 'is-in' : ''}} {{reducedMotion ? 'is-still' : ''}}" wx:if="{{selfPlayConfirmShow}}" bindtap="onSelfPlayCancel" aria-role="button" aria-label="{{L.close}}" hover-class="cy-pressed" hover-stay-time="80"></view>
+  <view class="bsheet {{buyIn ? 'is-in' : ''}} {{reducedMotion ? 'is-still' : ''}}" wx:if="{{selfPlayConfirmShow}}" aria-role="dialog" aria-label="{{L.standardSingleTicket}}">
     <view class="bsheet__grab"></view>
-    <view class="bsheet__x" bindtap="onSelfPlayCancel" aria-role="button" aria-label="关闭" hover-class="cy-pressed" hover-stay-time="80"><view class="bsheet__xi"></view></view>
-    <text class="bsheet__h">标准单人票</text>
-    <text class="bsheet__sub">{{selfPlayValidText}}，不用选场次</text>
+    <view class="bsheet__x" bindtap="onSelfPlayCancel" aria-role="button" aria-label="{{L.close}}" hover-class="cy-pressed" hover-stay-time="80"><view class="bsheet__xi"></view></view>
+    <text class="bsheet__h">{{L.standardSingleTicket}}</text>
+    <text class="bsheet__sub">{{selfPlayValidText}}{{L.noSessionNeeded}}</text>
     <view class="hticket">
       <image class="hticket__im" src="{{img.fit((coverImages && coverImages[0]) || info.imgUrl, imgCtx, 'half', true)}}" data-raw="{{(coverImages && coverImages[0]) || info.imgUrl}}" binderror="onImgRenditionError" webp="{{true}}" mode="aspectFill" />
       <view class="hticket__perf"></view>
-      <view class="hticket__in"><text class="hticket__k">城瘾 · 主题门票</text><text class="hticket__b">{{info.name}}</text><text class="hticket__p">{{buyOpts[buySel].priceText}}</text><text class="hticket__u">{{buyOpts[buySel].name}}</text></view>
+      <view class="hticket__in"><text class="hticket__k">{{L.cheinThemeTicket}}</text><text class="hticket__b">{{info.name}}</text><text class="hticket__p">{{buyOpts[buySel].priceText}}</text><text class="hticket__u">{{buyOpts[buySel].name}}</text></view>
       <view class="hticket__holo"></view><view class="hticket__glare"></view>
       <view class="hticket__n hticket__n--t"></view><view class="hticket__n hticket__n--b"></view>
     </view>
@@ -528,9 +528,9 @@
       <view class="bseg__u" style="width: {{(100 / (buyOpts.length < 3 ? 3 : buyOpts.length)) || 0}}%; transform: translateX({{(buySel * 100) || 0}}%);"></view>
     </view>
     <view class="bchips"><text class="bchip" wx:for="{{buyChips}}" wx:key="*this">{{item}}</text></view>
-    <text class="bsheet__note">期间可随时开玩本{{info.productType == 2 ? '主题' : '路线'}}。请遵守安全须知，注意交通与人身安全。</text>
-    <view class="btotal"><text class="btotal__k">合计</text><text wx:if="{{buyOpts[buySel].perPersonText}}" class="btotal__pp">{{buyOpts[buySel].perPersonText}}</text><text class="btotal__v">{{buyOpts[buySel].priceText}}</text></view>
-    <view class="bsheet__go" bindtap="onBuyGo" aria-role="button" aria-label="{{buyOpts[buySel].kind === 'ticket' ? '选场次' : '去结算'}}" hover-class="cy-pressed" hover-stay-time="80">{{buyOpts[buySel].kind === 'ticket' ? '选场次' : '去结算'}}</view>
+    <text class="bsheet__note">{{L.duringTimeCan}}{{info.productType == 2 ? L.theme : L.route}}{{L.anytimeFollowSafety}}</text>
+    <view class="btotal"><text class="btotal__k">{{L.total2}}</text><text wx:if="{{buyOpts[buySel].perPersonText}}" class="btotal__pp">{{buyOpts[buySel].perPersonText}}</text><text class="btotal__v">{{buyOpts[buySel].priceText}}</text></view>
+    <view class="bsheet__go" bindtap="onBuyGo" aria-role="button" aria-label="{{buyOpts[buySel].kind === 'ticket' ? L.chooseSession2 : L.checkout}}" hover-class="cy-pressed" hover-stay-time="80">{{buyOpts[buySel].kind === 'ticket' ? L.chooseSession2 : L.checkout}}</view>
   </view>
 
   <cy-self-play-checkout show="{{selfPlayCheckoutShow}}" top-inset="{{statusBarHeight + navBarHeight}}"
@@ -549,12 +549,12 @@
 
   <!-- 2026-10-22 停靠层:仅在详情Tab滚出顶栏后停靠右下角；剧情与路线Tab固定留在顶部操作栏不压底部内容 -->
   <view wx:if="{{docked && activeTab == '0' && heroCta.text}}" class="dock-cta {{heroCta.kind === 'locked' || heroCta.kind === 'closed' ? 'is-off' : ''}}" style="{{dockCtaStyle}}" bindtap="onHeroCta" aria-role="button" aria-label="{{heroCta.text}}" hover-class="cy-pressed" hover-stay-time="80">{{heroCta.text}}</view>
-  <view wx:if="{{docked && activeTab == '0'}}" class="dock-fav {{faved ? 'is-on' : ''}}" style="{{dockFavStyle}}" bindtap="toggleFav" aria-role="button" aria-label="{{faved ? '取消收藏' : '收藏主题'}}" hover-class="cy-pressed" hover-stay-time="80"><image class="bm-ic" src="{{faved ? '/pages/topic/images/icon_bm_on.svg' : '/pages/topic/images/icon_bm.svg'}}" mode="aspectFit" /></view>
+  <view wx:if="{{docked && activeTab == '0'}}" class="dock-fav {{faved ? 'is-on' : ''}}" style="{{dockFavStyle}}" bindtap="toggleFav" aria-role="button" aria-label="{{faved ? L.removeFromFavorites : L.favoriteTheme}}" hover-class="cy-pressed" hover-stay-time="80"><image class="bm-ic" src="{{faved ? '/pages/topic/images/icon_bm_on.svg' : '/pages/topic/images/icon_bm.svg'}}" mode="aspectFit" /></view>
 </view>
-  <cy-option-sheet show="{{clubSheetShow}}" title="选择承接俱乐部" items="{{clubSheetItems}}" confirm-text="下一步"
+  <cy-option-sheet show="{{clubSheetShow}}" title="{{L.chooseClubHost}}" items="{{clubSheetItems}}" confirm-text="{{L.next}}"
                    bind:select="onClubSheetSelect" bind:cancel="onClubSheetCancel" />
-  <cy-option-sheet show="{{reportReasonShow}}" title="选择举报原因" items="{{reportReasonItems}}"
-    confirm-text="提交举报" bind:select="onReportReasonSelect" bind:cancel="onReportReasonCancel" />
+  <cy-option-sheet show="{{reportReasonShow}}" title="{{L.chooseReportReason}}" items="{{reportReasonItems}}"
+    confirm-text="{{L.submitReport}}" bind:select="onReportReasonSelect" bind:cancel="onReportReasonCancel" />
 </view>
 <!-- 选场次 / 选票种(稿 11 240:401 · 11a 240:446):主题页内选完直接进结算,
      不再把人踢去活动详情页重选一遍 -->

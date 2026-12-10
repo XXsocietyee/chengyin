@@ -4,9 +4,10 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
+const { zhSource } = require('../helpers/i18n-zh-source.js');
 
 const ROOT = path.join(__dirname, '../..');
-const read = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8');
+const read = (rel) => zhSource(path.join(ROOT, rel));
 
 const STANDARD = /<cy-empty\b[^>]*kind="missing-param"[^>]*cta="返回"[^>]*bind:cta="[A-Za-z]+"/;
 

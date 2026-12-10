@@ -9,10 +9,11 @@
 const assert = require('node:assert/strict')
 const fs = require('node:fs')
 const path = require('node:path')
+const { zhSource } = require('../helpers/i18n-zh-source.js')
 const test = require('node:test')
 
 const ROOT = path.resolve(__dirname, '../..')
-const read = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8')
+const read = (rel) => zhSource(path.join(ROOT, rel))
 
 // 共享组件 cy-nav-bar 的纯算法(不复制一份到测试里 —— 复制的那份只会证明它自己)
 function loadTitleInsets() {

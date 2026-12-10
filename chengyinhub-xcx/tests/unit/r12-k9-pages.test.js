@@ -4,7 +4,8 @@ const assert = require('assert');
 const test = require('node:test');
 const fs = require('fs');
 const path = require('path');
-const read = p => fs.readFileSync(path.join(__dirname, '../..', p), 'utf8');
+const { zhSource } = require('../helpers/i18n-zh-source.js');
+const read = p => zhSource(path.join(__dirname, '../..', p));
 
 const PRODUCT_DIRS = ['pages', 'components', 'subpackageMember', 'subpackageB', 'subpackageP3', 'subpackageRoam', 'subpackageTools', 'subpackageA'];
 function productFiles(dir, out) {

@@ -2,6 +2,7 @@ const { beforeEach, test } = require('node:test')
 const assert = require('node:assert/strict')
 const fs = require('node:fs')
 const path = require('node:path')
+const { zhSource } = require('../helpers/i18n-zh-source.js')
 
 const PAGE_PATH = '../../pages/activity/baoming/baoming.js'
 
@@ -106,8 +107,8 @@ test('缺少 activityId 时进入 missing-param、零请求，并能返回或去
   ])
 
   const dir = path.join(__dirname, '../../pages/activity/baoming')
-  const wxml = fs.readFileSync(path.join(dir, 'baoming.wxml'), 'utf8')
-  const wxss = fs.readFileSync(path.join(dir, 'baoming.wxss'), 'utf8')
+  const wxml = zhSource(path.join(dir, 'baoming.wxml'))
+  const wxss = zhSource(path.join(dir, 'baoming.wxss'))
   const json = JSON.parse(fs.readFileSync(path.join(dir, 'baoming.json'), 'utf8'))
   assert.ok(json.usingComponents['cy-empty'])
   assert.match(wxml, /<cy-nav-bar[^>]*custom-back[^>]*bind:back="onNavBack"/)
@@ -135,7 +136,7 @@ test('参与人初次请求有独立 loading/error/ready，失败不会冒充空
   assert.equal(page.data.participantState, 'ready')
 
   const dir = path.join(__dirname, '../../pages/activity/baoming')
-  const wxml = fs.readFileSync(path.join(dir, 'baoming.wxml'), 'utf8')
+  const wxml = zhSource(path.join(dir, 'baoming.wxml'))
   const json = JSON.parse(fs.readFileSync(path.join(dir, 'baoming.json'), 'utf8'))
   assert.ok(json.usingComponents['cy-inline-error'])
   assert.match(wxml, /<cy-skeleton[^>]*participantState === 'loading'[^>]*addressList.length === 0/)
@@ -173,8 +174,7 @@ test('参与人名单刷新失败进入 staleError，并保留已有名单和选
   assert.equal(page.data.addressList, existing)
   assert.equal(page.data.selectedAddress, existing[0])
 
-  const wxml = fs.readFileSync(
-    path.join(__dirname, '../../pages/activity/baoming/baoming.wxml'), 'utf8')
+  const wxml = zhSource(path.join(__dirname, '../../pages/activity/baoming/baoming.wxml'))
   assert.match(wxml, /<cy-inline-error[^>]*participantState === 'staleError'[^>]*action="重试"[^>]*bind:action="retryAddressList"/)
   assert.doesNotMatch(wxml, /participantState === 'staleError'[^\n>]*暂无参与人信息/)
 })
@@ -203,8 +203,7 @@ test('活动 200 但无有效票时明确暂不可报名，付款资格和模板
   page.handlePayment()
   assert.equal(requests.length, 1, '空票禁用 CTA 不能发报价或下单请求')
 
-  const wxml = fs.readFileSync(
-    path.join(__dirname, '../../pages/activity/baoming/baoming.wxml'), 'utf8')
+  const wxml = zhSource(path.join(__dirname, '../../pages/activity/baoming/baoming.wxml'))
   assert.match(wxml, /wx:if="\{\{pageState === 'ready' && signupState === 'unavailable'\}\}"[^>]*title="暂无可用票"/)
   assert.match(wxml, /wx:if="\{\{pageState === 'ready' && selectedTicket\}\}"[^>]*class="setly"/)
   assert.match(wxml, /!selectedTicket \? '暂不可报名：暂无可用票'/)
@@ -342,7 +341,7 @@ test('B-08:单票种保持原样,不给换票入口;候补 hold 待支付时也�
   offered.openTicketSheet()
   assert.equal(offered.data.ticketSheetShow, false, 'OFFERED 是真实库存 hold,不让换票打断付款')
 
-  const wxml = fs.readFileSync(path.join(__dirname, '../../pages/activity/baoming/baoming.wxml'), 'utf8')
+  const wxml = zhSource(path.join(__dirname, '../../pages/activity/baoming/baoming.wxml'))
   const json = JSON.parse(fs.readFileSync(path.join(__dirname, '../../pages/activity/baoming/baoming.json'), 'utf8'))
   assert.match(wxml, /wx:if="\{\{ticketList\.length > 1 && waitlistState !== 'OFFERED'\}\}"[^>]*bindtap="openTicketSheet"/)
   assert.match(wxml, /<cy-option-sheet[^>]*show="\{\{ticketSheetShow\}\}"[^>]*items="\{\{ticketSheetItems\}\}"[^>]*bind:select="onTicketSheetSelect"/)
@@ -350,7 +349,7 @@ test('B-08:单票种保持原样,不给换票入口;候补 hold 待支付时也�
 })
 
 test('B-08 负控:选择回调不更新 selectedTicket,主用例必须真红', () => {
-  const source = fs.readFileSync(path.join(__dirname, PAGE_PATH), 'utf8')
+  const source = zhSource(path.join(__dirname, PAGE_PATH))
   const broken = source.replace(
     '    const ticket = (this._ticketSheetList || [])[index];',
     '    const ticket = (this._ticketSheetList || [])[0];',

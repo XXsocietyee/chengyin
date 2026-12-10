@@ -1,20 +1,32 @@
 'use strict';
 // Chinese view of an i18n-wired source file, for source-contract tests written against Chinese copy.
 // WXML: {{L.key}} → 中文, L.key inside {{ }} → '中文'. JS: t(I18N_NS, 'key') → '中文'.
-// The dictionary is the nearest i18n/*.js above the file (one per package, see mp-i18n-contract.md).
+// The dictionary is the one the file (or its sibling JS) requires, else the nearest package i18n/ folder.
 const fs = require('node:fs');
 const path = require('node:path');
 const Module = require('node:module');
 
 const XCX = path.resolve(__dirname, '../..');
 
+// The dictionary a file uses: its own (or, for WXML, its sibling JS's) `I18N_NS = require('…/i18n/<ns>.js')`.
+function ownDict(file) {
+  const js = file.endsWith('.wxml') ? file.replace(/\.wxml$/, '.js') : file;
+  if (!fs.existsSync(js)) return null;
+  const m = /I18N_NS = require\((['"])([^'"]*\/i18n\/[\w-]+\.js)\1\)/.exec(fs.readFileSync(js, 'utf8'));
+  return m ? dictZh(path.resolve(path.dirname(js), m[2])) : null;
+}
+
 function loadDict(file) {
+  const own = ownDict(file);
+  if (own) return own;
   let dir = path.dirname(file);
   while (dir.startsWith(XCX) && dir !== XCX) {
     const i18nDir = path.join(dir, 'i18n');
     if (fs.existsSync(i18nDir)) {
       const merged = {};
-      for (const name of fs.readdirSync(i18nDir).filter((n) => n.endsWith('.js')).sort()) {
+      // included WXML (no JS of its own) belongs to the package page: its dictionary, the largest one, wins
+      const size = (n) => fs.statSync(path.join(i18nDir, n)).size;
+      for (const name of fs.readdirSync(i18nDir).filter((n) => n.endsWith('.js')).sort((a, b) => size(a) - size(b))) {
         Object.assign(merged, dictZh(path.join(i18nDir, name)));
       }
       return merged;

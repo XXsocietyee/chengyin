@@ -1,15 +1,15 @@
 <view class="theme-dark tk {{entered ? 'tk--in' : ''}} {{reduced ? 'tk--still' : ''}}">
-  <cy-nav-bar title="主题" title-align="left" />
-  <view class="tk__state" wx:if="{{state === 'loading'}}" aria-live="polite">正在取票</view>
+  <cy-nav-bar title="{{L.theme}}" title-align="left" />
+  <view class="tk__state" wx:if="{{state === 'loading'}}" aria-live="polite">{{L.gettingTickets}}</view>
   <view class="tk__state" wx:elif="{{state === 'error'}}">
-    <text>票夹没取到</text>
-    <view class="tk__retry" bindtap="load" aria-role="button" aria-label="重试" hover-class="cy-pressed" hover-stay-time="80">重试</view>
+    <text>{{L.couldnTLoad}}</text>
+    <view class="tk__retry" bindtap="load" aria-role="button" aria-label="{{L.retry}}" hover-class="cy-pressed" hover-stay-time="80">{{L.retry}}</view>
   </view>
-  <view class="tk__state" wx:elif="{{state === 'empty'}}">这座城市还没有主题</view>
+  <view class="tk__state" wx:elif="{{state === 'empty'}}">{{L.noThemesCity}}</view>
   <view class="tk__stack" wx:else role="list" style="height:{{height}}rpx">
     <view wx:for="{{tickets}}" wx:key="id" class="tk__t {{rows[index].on ? 'is-on' : ''}}" aria-role="listitem"
           style="transform:translateY({{rows[index].y + (entered ? 0 : 1731)}}rpx);z-index:{{rows[index].z}};transition-delay:{{rows[index].on ? 0 : index * 45}}ms">
-      <view class="tk__head" data-i="{{index}}" bindtap="onOpen" aria-role="button" aria-expanded="{{rows[index].on}}" aria-label="打开主题 {{item.name}}" hover-class="cy-pressed" hover-stay-time="80">
+      <view class="tk__head" data-i="{{index}}" bindtap="onOpen" aria-role="button" aria-expanded="{{rows[index].on}}" aria-label="{{L.openTheme}} {{item.name}}" hover-class="cy-pressed" hover-stay-time="80">
         <image class="tk__img" wx:if="{{item.cover}}" src="{{item.cover}}" mode="aspectFill" data-i="{{index}}" bindload="onCover" aria-hidden="true"
                style="height:{{fits[index].h}}rpx;top:{{fits[index].top}}rpx" />
         <view class="tk__shade" aria-hidden="true"></view>
@@ -28,8 +28,8 @@
               <text class="tk__live" wx:if="{{item.live}}">● {{item.live}}</text>
               <text class="tk__route">{{item.route}}</text>
             </view>
-            <view class="tk__go" wx:if="{{rows[index].on}}" data-id="{{item.id}}" bindtap="onGo" aria-role="button" aria-label="选择 {{item.name}}" hover-class="cy-pressed" hover-stay-time="80">选择</view>
-            <view class="tk__go" wx:else aria-hidden="true">选择</view>
+            <view class="tk__go" wx:if="{{rows[index].on}}" data-id="{{item.id}}" bindtap="onGo" aria-role="button" aria-label="{{L.select}} {{item.name}}" hover-class="cy-pressed" hover-stay-time="80">{{L.select}}</view>
+            <view class="tk__go" wx:else aria-hidden="true">{{L.select}}</view>
           </view>
         </view>
       </view>

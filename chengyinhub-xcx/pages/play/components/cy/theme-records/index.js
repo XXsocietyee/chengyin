@@ -1,4 +1,14 @@
+const { attach } = require('../../../../../utils/i18n.js')
+const I18N_NS = require('../../../i18n/theme-records.js')
 Component({
+  lifetimes: {
+    attached() {
+      this._i18nOff = attach(this, I18N_NS)
+    },
+    detached() {
+      if (this._i18nOff) this._i18nOff()
+    },
+  },
   options: { addGlobalClass: true },
   properties: { title: String, historyOpen: Boolean, rows: Array, more: Boolean, busy: Boolean, error: String, readFailure: Boolean,
     cardSession: Number, card: Object, replayAllowed: Boolean, replayBusy: Boolean, replayUnconfirmed: Boolean,

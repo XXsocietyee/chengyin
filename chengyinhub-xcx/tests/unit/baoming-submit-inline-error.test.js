@@ -2,6 +2,7 @@ const { beforeEach, test } = require('node:test')
 const assert = require('node:assert/strict')
 const fs = require('node:fs')
 const path = require('node:path')
+const { zhSource } = require('../helpers/i18n-zh-source.js')
 
 const PAGE_PATH = '../../pages/activity/baoming/baoming.js'
 const PAGE_DIR = path.join(__dirname, '../../pages/activity/baoming')
@@ -122,8 +123,8 @@ test('报名或支付失败会持久显示，重新提交及关键选择变化�
 })
 
 test('提交错误在固定动作区使用可访问 inline error，并为扩展高度留出正文空间', () => {
-  const wxml = fs.readFileSync(path.join(PAGE_DIR, 'baoming.wxml'), 'utf8')
-  const wxss = fs.readFileSync(path.join(PAGE_DIR, 'baoming.wxss'), 'utf8')
+  const wxml = zhSource(path.join(PAGE_DIR, 'baoming.wxml'))
+  const wxss = zhSource(path.join(PAGE_DIR, 'baoming.wxss'))
   const barStart = wxml.indexOf('class="bmbottom"')
   const errorStart = wxml.indexOf('<cy-inline-error class="submit-inline-error"')
   const payButton = wxml.indexOf('<cy-btn variant="primary"', errorStart)
@@ -181,6 +182,6 @@ test('资料晚于参与人回包:已选参与人的姓名/手机保留,付款�
   page.handlePayment()
   assert.equal(page.data.participantError, '', '已选了有姓名的参与人,不得报「需要包含姓名」')
   assert.ok(latestHandlers, '校验通过后必须进入下单')
-  const wxml = fs.readFileSync(path.join(PAGE_DIR, 'baoming.wxml'), 'utf8')
+  const wxml = zhSource(path.join(PAGE_DIR, 'baoming.wxml'))
   assert.match(wxml, /<cy-inline-error class="participant-err" wx:if="\{\{pageState === 'ready' && participantError\}\}" kind="field"/)
 })

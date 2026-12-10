@@ -4,12 +4,13 @@ const test = require('node:test')
 const assert = require('node:assert/strict')
 const fs = require('node:fs')
 const path = require('node:path')
+const { zhSource } = require('../helpers/i18n-zh-source.js')
 
 const { splitDescription, buildDepartNotes } = require('../../pages/topic/utils/depart-notes.js')
 const { buildTopicStatBar } = require('../../pages/topic/utils/topic-detail-facts.js')
 
 const ROOT = path.join(__dirname, '..', '..')
-const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8')
+const read = (p) => zhSource(path.join(ROOT, p))
 
 test('正文拆分:故事句留下,安全 / 营业 / 路线句拿进出发前,不改字', () => {
   const text = '这条街上的猫从来没丢过。直到今天，橘子没有回家。停稳再看手机，不在斑马线上停留。\n部分店铺营业时间 10:00-21:00\n\n路线：\n1. 巷口面馆\n2. 旧书店'

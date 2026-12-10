@@ -1,10 +1,11 @@
 const assert = require('node:assert/strict')
 const fs = require('node:fs')
 const path = require('node:path')
+const { zhSource } = require('../helpers/i18n-zh-source.js')
 const test = require('node:test')
 
 const ROOT = path.resolve(__dirname, '../..')
-const read = (relativePath) => fs.readFileSync(path.join(ROOT, relativePath), 'utf8')
+const read = (relativePath) => zhSource(path.join(ROOT, relativePath))
 const stripWxmlComments = (source) => source.replace(/<!--[\s\S]*?-->/g, '')
 
 /* 按 <view> 配平取整块,不拿「下一个兄弟是谁」当哨兵。

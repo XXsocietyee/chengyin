@@ -4,11 +4,12 @@
 const assert = require('node:assert/strict')
 const fs = require('node:fs')
 const path = require('node:path')
+const { zhSource } = require('../helpers/i18n-zh-source.js')
 const test = require('node:test')
 const vm = require('node:vm') // toast/modal 由本文件自己打桩(见 loadPage)
 
 const ROOT = path.resolve(__dirname, '../..')
-const read = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8')
+const read = (rel) => zhSource(path.join(ROOT, rel))
 const strip = (s) => s.replace(/<!--[\s\S]*?-->/g, '')
 
 function loadPage(rel, opts = {}) {

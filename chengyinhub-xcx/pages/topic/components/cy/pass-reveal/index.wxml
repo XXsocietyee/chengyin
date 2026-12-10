@@ -1,4 +1,4 @@
-<view wx:if="{{show}}" class="pr {{phase}} {{reducedMotion ? 'pr--reduced' : ''}}" style="--pr-tier: {{tierColor}};" catchtouchmove="noop" bindtap="onSkip" hover-class="{{btns || fly || reducedMotion ? 'none' : 'pr-tap'}}" hover-stay-time="80" aria-role="dialog" aria-label="通行证已到账">
+<view wx:if="{{show}}" class="pr {{phase}} {{reducedMotion ? 'pr--reduced' : ''}}" style="--pr-tier: {{tierColor}};" catchtouchmove="noop" bindtap="onSkip" hover-class="{{btns || fly || reducedMotion ? 'none' : 'pr-tap'}}" hover-stay-time="80" aria-role="dialog" aria-label="{{L.passReceived}}">
   <view class="pr__blur"></view>
   <view class="pr__black"></view>
   <view class="pr__edge">
@@ -20,21 +20,21 @@
         <image class="pr__mk" src="/images/cy_logo_mark.png" mode="aspectFit" />
         <view class="pr__t"><text class="pr__kind">{{kindText}}</text><text class="pr__name">{{name}}</text></view>
         <view class="pr__row">
-          <view class="pr__cell"><text class="pr__k">可玩至</text><text class="pr__v">{{untilText || '—'}}</text></view>
-          <view class="pr__cell" wx:if="{{daysText}}"><text class="pr__k">剩余</text><text class="pr__v">{{daysText || 0}} 天</text></view>
-          <view class="pr__cell"><text class="pr__k">票种</text><text class="pr__v">{{skuText}}</text></view>
+          <view class="pr__cell"><text class="pr__k">{{L.playableUntil}}</text><text class="pr__v">{{untilText || '—'}}</text></view>
+          <view class="pr__cell" wx:if="{{daysText}}"><text class="pr__k">{{L.remaining}}</text><text class="pr__v">{{daysText || 0}} {{L.days}}</text></view>
+          <view class="pr__cell"><text class="pr__k">{{L.ticketType}}</text><text class="pr__v">{{skuText}}</text></view>
         </view>
         <view class="pr__holo"></view>
       </view>
       <view class="pr__b">
         <view class="pr__metal"></view>
         <image class="pr__logo" src="/images/cy_logo_mark.png" mode="aspectFit" />
-        <text class="pr__brand">城 瘾</text>
+        <text class="pr__brand">{{L.cHE}}</text>
       </view>
     </view>
   </view>
   <view class="pr__btns {{btns ? 'is-on' : ''}}">
-    <view class="pr__btn pr__btn--s" bindtap="onWallet" aria-role="button" aria-label="放进票夹" hover-class="pr-pressed" hover-stay-time="80">放进票夹</view>
-    <view class="pr__btn pr__btn--w" bindtap="onPlay" aria-role="button" aria-label="开始游戏" hover-class="pr-pressed" hover-stay-time="80">开始游戏</view>
+    <view class="pr__btn pr__btn--s" bindtap="onWallet" aria-role="button" aria-label="{{L.addTicketWallet}}" hover-class="pr-pressed" hover-stay-time="80">{{L.addTicketWallet}}</view>
+    <view class="pr__btn pr__btn--w" bindtap="onPlay" aria-role="button" aria-label="{{L.startGame}}" hover-class="pr-pressed" hover-stay-time="80">{{L.startGame}}</view>
   </view>
 </view>

@@ -16,6 +16,7 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const path = require('node:path');
+const { zhSource } = require('../helpers/i18n-zh-source.js')
 
 const PAGE_PATH = path.resolve(__dirname, '../../pages/topic/index/index.js');
 
@@ -109,7 +110,7 @@ test('getData 把服务端期级容量格式化后写进真实页面状态', () 
 });
 
 test('模板只在场次列表外显示一次期级容量并保留 unknown 文案', () => {
-  const wxml = require('node:fs').readFileSync(path.resolve(__dirname, '../../pages/topic/index/index.wxml'), 'utf8');
+  const wxml = zhSource(path.resolve(__dirname, '../../pages/topic/index/index.wxml'));
   assert.equal((wxml.match(/class="sess__capacity"/g) || []).length, 1,
     '期级容量不能复制到每张场次卡');
   assert.match(wxml, /余席 —/, '活动壳真值缺失时必须照实显示 unknown');
@@ -130,7 +131,7 @@ test('展示评分星不得缩短投票五星', () => {
   } });
   assert.equal(vm.data.starsBox.length, 5, '投票弹层必须仍是五档');
   assert.equal(vm.data.ratingStars.length, 4, '展示星按四舍五入的评分颗数');
-  const wxml = require('node:fs').readFileSync(path.resolve(__dirname, '../../pages/topic/index/index.wxml'), 'utf8');
+  const wxml = zhSource(path.resolve(__dirname, '../../pages/topic/index/index.wxml'));
   assert.match(wxml, /wx:for="\{\{ratingStars\}\}"/);
   assert.match(wxml, /bindtap="changePic"[\s\S]{0,80}starsBox|starsBox[\s\S]{0,120}bindtap="changePic"/);
 });

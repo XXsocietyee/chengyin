@@ -3,9 +3,10 @@ const test = require('node:test')
 const assert = require('node:assert/strict')
 const fs = require('node:fs')
 const path = require('node:path')
+const { zhSource } = require('../helpers/i18n-zh-source.js')
 
 const ROOT = path.resolve(__dirname, '../..')
-const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8')
+const read = (p) => zhSource(path.join(ROOT, p))
 const motion = require('../../pages/topic/utils/topic-motion.js')
 
 test('Round2-1: 主题详情路线地图 42 枚定位标齐全，且路线列表编号为白圆黑字', () => {

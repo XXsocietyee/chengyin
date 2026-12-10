@@ -1,3 +1,5 @@
+const { t, attach } = require('../../../utils/i18n.js')
+const I18N_NS = require('../i18n/activity.js')
 const moneyFormat = require('../../../utils/money-format.js')
 const modal = require('../../../utils/modal.js');
 const cyLoading = require('../../../utils/loading.js');
@@ -164,18 +166,18 @@ function waitlistPresentation(data) {
   }
   if (data.waitlistState === 'CANCELLED') {
     return {
-      title: '已退出候补',
+      title: t(I18N_NS, 'leftWaitlist'),
       detail: data.ticketSoldOut ? '本票种仍已满，如仍需参加可重新加入候补。' : '当前已有名额，可直接报名。'
     };
   }
   if (data.waitlistState === 'EXPIRED') {
     return {
-      title: '候补名额已过期',
+      title: t(I18N_NS, 'waitlistSpotExpired'),
       detail: data.ticketSoldOut ? '本票种仍已满，如仍需参加可重新加入候补。' : '当前已有名额，可直接报名。'
     };
   }
   return {
-    title: '本票种已满',
+    title: t(I18N_NS, 'ticketTypeFull'),
     detail: '加入后按先到先得顺序候补；名额保留有时限。'
   };
 }
@@ -330,6 +332,7 @@ Page({
   },
 
   onLoad(options) {
+    attach(this, I18N_NS);
     const that = this;
     this._skipInitialShow = true;
     this._destroyed = false;
@@ -1924,10 +1927,10 @@ Page({
     if (Number(that.data.totalAmount || 0) > 0
       && that._quoteRefundableNow === false && !that._nonRefundableConfirmed) {
       modal.show({
-        title: '本单不可退',
-        content: '该场次已开始，支付后不可退款。确认继续下单？',
-        confirmText: '继续下单',
-        cancelText: '再想想',
+        title: t(I18N_NS, 'nonRefundableOrder'),
+        content: t(I18N_NS, 'sessionHasAlready'),
+        confirmText: t(I18N_NS, 'continueOrder'),
+        cancelText: t(I18N_NS, 'letMeThink'),
         success: function (res) {
           if (res && res.confirm) {
             that._nonRefundableConfirmed = true;
@@ -1941,11 +1944,11 @@ Page({
     if (Number(that.data.totalAmount || 0) > 0
       && that._quoteRefundPercentNow === 50 && !that._nonRefundableConfirmed) {
       modal.show({
-        title: '取消只退 50%',
+        title: t(I18N_NS, 'cancellationRefundsOnl'),
         content: (that.data.selectedTicket && Number(that.data.selectedTicket.mode) === 2
           ? '该场次已进入开始前 24 小时' : '该场次已进入集合前 24 小时') + '，支付后取消只退实付的 50%。确认继续下单？',
-        confirmText: '继续下单',
-        cancelText: '再想想',
+        confirmText: t(I18N_NS, 'continueOrder'),
+        cancelText: t(I18N_NS, 'letMeThink'),
         success: function (res) {
           if (res && res.confirm) {
             that._nonRefundableConfirmed = true;
@@ -2120,7 +2123,7 @@ Page({
           }
         });
         that.finishSignup({
-          title: '报名成功',
+          title: t(I18N_NS, 'signedUp'),
           detail: '票已放入票夹，出发前 30 分钟到集合点核验',
         });
       },
@@ -2133,8 +2136,8 @@ Page({
            duration: 0 —— 在途没有终点,不自愈;终点由下面各 onPay* 回调改写。 */
         that.setData({
           verifyingPayment: true,
-          resultSheet: { show: true, kind: 'loading', title: '确认支付结果',
-            sub: '正在确认支付', meta: '', pill: '', why: '',
+          resultSheet: { show: true, kind: 'loading', title: t(I18N_NS, 'confirmPaymentResult'),
+            sub: t(I18N_NS, 'confirmingPayment'), meta: '', pill: '', why: '',
             primaryText: '', secondaryText: '', duration: 0 },
         });
       },
@@ -2159,7 +2162,7 @@ Page({
           }
         });
         that.finishSignup({
-          title: '支付成功',
+          title: t(I18N_NS, 'paymentSuccessful'),
           detail: '票已放入票夹，可随时出示入场码',
         });
       },
@@ -2184,7 +2187,7 @@ Page({
           // 面板负责「说清楚发生了什么」并自愈;重试出口是页内那条 submitError,
           // 它一直留在页上 —— 恢复动作不能放进会自己消失的面板里。
           // 原来这里还会再 app.tips 一次,和面板+页内错误就是同一句话说三遍,故去掉。
-          resultSheet: { show: true, kind: 'fail', title: '这笔没有付成功',
+          resultSheet: { show: true, kind: 'fail', title: t(I18N_NS, 'paymentDidnT'),
             sub: launched ? unconfirmed : '未扣款，可重试',
             meta: '', pill: '', why: launched ? '' : message, primaryText: '', secondaryText: '', duration: SUCCESS_HOLD_MS },
         }, () => that.refreshPaymentState());
@@ -2215,7 +2218,7 @@ Page({
   _paymentUnknownDialog(content) {
     const id = this._regId;
     return {
-      title: '支付结果待确认',
+      title: t(I18N_NS, 'paymentResultPending'),
       content,
       showCancel: false,
       confirmText: id ? '查看订单' : '知道了',

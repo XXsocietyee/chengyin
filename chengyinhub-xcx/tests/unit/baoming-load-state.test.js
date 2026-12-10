@@ -1,5 +1,6 @@
 const { beforeEach, test } = require('node:test')
 const assert = require('node:assert/strict')
+const { zhSource } = require('../helpers/i18n-zh-source.js')
 
 const BAOMING_PAGE = '../../pages/activity/baoming/baoming.js'
 
@@ -245,8 +246,7 @@ test('非 ready 态点付款不发任何下单请求', () => {
 test('模板在非 ready 态不渲染活动卡/金额/报名勾选/付款 CTA', () => {
   const fs = require('node:fs')
   const path = require('node:path')
-  const wxml = fs.readFileSync(
-    path.join(__dirname, '../../pages/activity/baoming/baoming.wxml'), 'utf8')
+  const wxml = zhSource(path.join(__dirname, '../../pages/activity/baoming/baoming.wxml'))
 
   // 行为断言:每个含付款语义的区块都必须挂在 ready 闸门上
   // (原 setly_hj 独立总计块已并入 .setly 费用明细块,闸门由 setly 那条覆盖;
@@ -287,7 +287,7 @@ test('loading 态必须有可见提示，不能只是一片空白', () => {
   const fs = require('node:fs')
   const path = require('node:path')
   const dir = path.join(__dirname, '../../pages/activity/baoming')
-  const wxml = fs.readFileSync(path.join(dir, 'baoming.wxml'), 'utf8')
+  const wxml = zhSource(path.join(dir, 'baoming.wxml'))
   const json = JSON.parse(fs.readFileSync(path.join(dir, 'baoming.json'), 'utf8'))
 
   // 统一状态组件负责骨架的可见性与排版，页面只需把 loading 闸接到它。
@@ -444,8 +444,7 @@ test('候补名额另算售止:拿着未过期 OFFER 的人不被票种截止误
 test('模板把「报名已截止」说到人看得见的地方:空态与置灰 CTA 文案都另有出口', () => {
   const fs = require('node:fs')
   const path = require('node:path')
-  const wxml = fs.readFileSync(
-    path.join(__dirname, '../../pages/activity/baoming/baoming.wxml'), 'utf8')
+  const wxml = zhSource(path.join(__dirname, '../../pages/activity/baoming/baoming.wxml'))
 
   assert.match(wxml, /<cy-empty[^>]*signupState === 'closed'[^>]*title="报名已截止"/,
     '已截止要有整屏可见的说明，不能只有置灰按钮')

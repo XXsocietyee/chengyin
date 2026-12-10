@@ -1,7 +1,7 @@
 <wxs src="../../../../../utils/wxs/img.wxs" module="img" />
 <view class="sf" style="--sf-collapse: {{collapse}};" bindtouchstart="onFanTouchStart" bindtouchend="onFanTouchEnd">
   <view class="sf__c {{reducedMotion ? 'sf__c--still' : ''}}" wx:for="{{items}}" wx:key="index" style="{{poses[index]}}"
-        data-i="{{index}}" bindtap="onCard" aria-role="button" aria-label="{{item.label}} {{item.title}}，点按翻面" hover-class="sf-pressed" hover-stay-time="80">
+        data-i="{{index}}" bindtap="onCard" aria-role="button" aria-label="{{item.label}} {{item.title}}{{L.tapFlip}}" hover-class="sf-pressed" hover-stay-time="80">
     <view class="sf__e {{entering ? 'is-pre' : ''}}" style="transition-delay: {{index * 70}}ms;"><view class="sf__in {{focus === index ? 'is-flip' : ''}}">
       <view class="sf__f">
         <image class="sf__img" src="{{imgErrors[index] ? '/images/route_city_cover.png' : (item.img ? img.one(item.img) : '/images/route_city_cover.png')}}" data-i="{{index}}" binderror="onImgError" mode="aspectFill" />
@@ -14,5 +14,5 @@
       </view>
     </view></view>
   </view>
-  <text class="sf__cap">{{caption || '点一张卡片，翻到背面看' + noun}}</text>
+  <text class="sf__cap">{{caption || L.tapCardSee + noun}}</text>
 </view>

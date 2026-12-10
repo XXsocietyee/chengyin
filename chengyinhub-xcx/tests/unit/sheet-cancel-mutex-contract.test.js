@@ -4,10 +4,11 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
+const { zhSource } = require('../helpers/i18n-zh-source.js');
 const test = require('node:test');
 
 const ROOT = path.resolve(__dirname, '../..');
-const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8');
+const read = (p) => zhSource(path.join(ROOT, p));
 
 test('roam 分享 sheet：无底部「取消」，✕ 走 onProtoSheetClose', () => {
   const wxml = read('pages/roam/index.wxml');

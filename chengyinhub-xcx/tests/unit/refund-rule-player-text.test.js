@@ -4,6 +4,7 @@ const test = require('node:test')
 const assert = require('node:assert')
 const fs = require('fs')
 const path = require('path')
+const { zhSource } = require('../helpers/i18n-zh-source.js')
 const ROOT = path.resolve(__dirname, '../..')
 const { refundRuleText } = require('../../pages/topic/utils/refund-rule.js')
 
@@ -20,14 +21,14 @@ test('免费票 / 空票不写退款说明', () => {
 })
 
 test('主题页场次行与选场次弹层都不再读 refundRule 原文', () => {
-  const wxml = fs.readFileSync(path.join(ROOT, 'pages/topic/index/index.wxml'), 'utf8')
+  const wxml = zhSource(path.join(ROOT, 'pages/topic/index/index.wxml'))
   assert.doesNotMatch(wxml, /item\.refundRule\b(?!Text)/)
   assert.match(wxml, /退改 · \{\{item\.refundRuleText\}\}/)
-  const js = fs.readFileSync(path.join(ROOT, 'pages/topic/index/index.js'), 'utf8')
+  const js = zhSource(path.join(ROOT, 'pages/topic/index/index.js'))
   // AUDIT-1122 L06-010/L06-112:真源 refund-tiers 在文件头引入一次,循环里直接调
   assert.match(js, /const \{ refundRuleText \} = require\('\.\.\/utils\/refund-tiers\.js'\)/)
   assert.match(js, /list\[i\]\['refundRuleText'\] = refundRuleText\(list\[i\]\)/)
-  const picker = fs.readFileSync(path.join(ROOT, 'pages/topic/components/cy/session-picker/index.js'), 'utf8')
+  const picker = zhSource(path.join(ROOT, 'pages/topic/components/cy/session-picker/index.js'))
   assert.match(picker, /rule: refundRuleText\(t\)/)
   assert.doesNotMatch(picker, /t\.refundRule/)
 })

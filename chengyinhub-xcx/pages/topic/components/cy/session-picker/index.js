@@ -10,6 +10,8 @@
 //    (「主题级报名已废弃,避免买了票既玩不了又没人核销」)把这两件事混成了一件。
 //
 // 多日 → 先选日期再选票种(稿 11);只有一个场次 → 跳过选日期,顶部直接写明是哪天(稿 11a)。
+const { attach } = require('../../../../../utils/i18n.js');
+const I18N_NS = require('../../../i18n/topic.js');
 const app = getApp();
 const money = require('../../../../../utils/money-format.js');
 const { ticketWindowText } = require('../../../../../utils/ticket-window.js');
@@ -141,7 +143,10 @@ Component({
     },
   },
   lifetimes: {
-    detached() { this._ticketRequestId = (this._ticketRequestId || 0) + 1; },
+    attached() {
+      this._i18nOff = attach(this, I18N_NS);
+    },
+    detached() { if (this._i18nOff) this._i18nOff(); this._ticketRequestId = (this._ticketRequestId || 0) + 1; },
   },
   methods: {
     onPickDay(e) {

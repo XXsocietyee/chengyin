@@ -3,6 +3,8 @@
    · 点一张:它走到中间放大并翻到背面,背面是这一章的一小段内容;再点收回;
    · 上滑时扇面收拢,滑出顶栏后通知页面在顶栏左侧放一叠迷你卡(dock 事件)。
    收拢进度用 IntersectionObserver 量,不跟 onPageScroll 逐帧 setData。 */
+const { attach } = require('../../../../../utils/i18n.js');
+const I18N_NS = require('../../../i18n/topic.js');
 const STEPS = [0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1];
 
 /* 位姿照 v13 原型(px × 1.923 = rpx):展开时每张横移 46px、下沉 10px、转 14°;
@@ -46,6 +48,7 @@ Component({
   },
   lifetimes: {
     attached() {
+      this._i18nOff = attach(this, I18N_NS);
       if (this._laidOut) return;
       const n = (this.data.items || []).length;
       const centerIdx = n > 0 ? Math.floor((n - 1) / 2) : 0;
@@ -56,7 +59,7 @@ Component({
       this._enter();
     },
     ready() { this._observe(); },
-    detached() { if (this._io) this._io.disconnect(); clearTimeout(this._enterTimer); },
+    detached() { if (this._i18nOff) this._i18nOff(); if (this._io) this._io.disconnect(); clearTimeout(this._enterTimer); },
   },
   methods: {
     onImgError(e) {

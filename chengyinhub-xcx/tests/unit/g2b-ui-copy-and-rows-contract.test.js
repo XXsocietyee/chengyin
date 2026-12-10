@@ -12,10 +12,11 @@
 const assert = require('node:assert/strict')
 const fs = require('node:fs')
 const path = require('node:path')
+const { zhSource } = require('../helpers/i18n-zh-source.js');
 const test = require('node:test')
 
 const ROOT = path.resolve(__dirname, '../..')
-const read = (relativePath) => fs.readFileSync(path.join(ROOT, relativePath), 'utf8')
+const read = (relativePath) => zhSource(path.join(ROOT, relativePath))
 
 test('CU-C-33:结算页补上所选票种的集合点,没填就整行不出', () => {
   const wxml = read('pages/activity/baoming/baoming.wxml')

@@ -31,10 +31,11 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
+const { zhSource } = require('../helpers/i18n-zh-source.js');
 const graph = require('../../scripts/lib/package-graph.js');
 
 const ROOT = path.resolve(__dirname, '../..');
-const read = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8');
+const read = (rel) => zhSource(path.join(ROOT, rel));
 const KB = 1024;
 const baseline = require('../../scripts/baselines/package-size.json').est;
 const PLAY_EST_LIMIT = 1950 * KB;

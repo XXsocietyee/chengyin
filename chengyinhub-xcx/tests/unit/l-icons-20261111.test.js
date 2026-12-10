@@ -5,9 +5,10 @@ const assert = require('node:assert/strict')
 const { test } = require('node:test')
 const fs = require('node:fs')
 const path = require('node:path')
+const { zhSource } = require('../helpers/i18n-zh-source.js');
 
 const ROOT = path.join(__dirname, '../..')
-const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8')
+const read = (p) => zhSource(path.join(ROOT, p))
 const LC = require('../../pages/play/utils/look-colors.js')
 
 test('look-colors 是 look-tokens.wxss 四种外观 × 五种配色 --lk-a / --lk-ink / --lk-bg 的逐字镜像', () => {

@@ -3,6 +3,8 @@
 // 完整版只在第一次进入(本机本账号记一次)和开通成功(mode=paid)时播;之后进来直接是待机循环 + 文字 + 按钮。
 // 减少动态效果:直接停在 4.6s 的终态(待机第 0 帧 + 渐变 + 文字 + 按钮)。商家账号没有通行证:整页只给一句原因。
 // 文案里的数字只来自上一页带来的服务端事实(count / until),没有就不写那一行。
+const { attach } = require('../../utils/i18n.js')
+const I18N_NS = require('../i18n/pass.js')
 const app = getApp()
 const { readReducedMotion } = require('../../utils/motion-preference.js')
 const roleGuard = require('../../utils/roleGuard.js')
@@ -60,6 +62,7 @@ Page({
     copy: { eb: '通行证', h: '赢取你的钥匙', p: '持证期间，主题库里的城市定向随时开玩。', btn: '开始' }
   },
   onLoad(options) {
+    attach(this, I18N_NS)
     const o = options || {}
     let reduced = false
     try { reduced = !!readReducedMotion() } catch (e) { reduced = false }

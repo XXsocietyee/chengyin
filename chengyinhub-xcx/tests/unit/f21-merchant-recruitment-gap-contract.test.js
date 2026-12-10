@@ -10,11 +10,12 @@
 const assert = require('node:assert/strict')
 const fs = require('node:fs')
 const path = require('node:path')
+const { zhSource } = require('../helpers/i18n-zh-source.js');
 const test = require('node:test')
 const vm = require('node:vm')
 
 const ROOT = path.resolve(__dirname, '../..')
-const read = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8')
+const read = (rel) => zhSource(path.join(ROOT, rel))
 const channel = require('../../pages/merchant/shared/utils/merchant-official-channel.js')
 
 const PAGE_JS = 'pages/merchant/coop-center/index.js'
@@ -32,6 +33,7 @@ function mountListPage() {
     getApp: () => ({ globalData: {}, sendRequest() {} }),
     Page(config) { definition = config },
     require(request) {
+      if (/\/i18n(\.js|\/)/.test(request)) return require(path.resolve(path.dirname(LIST_JS), request))
       if (request.indexOf('../../../utils/') === 0) {
         return require(path.join(ROOT, 'utils', request.slice('../../../utils/'.length)))
       }
