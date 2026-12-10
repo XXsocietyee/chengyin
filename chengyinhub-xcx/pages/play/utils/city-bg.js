@@ -20,4 +20,12 @@ function cityBgFor(look, frame) {
 /** 预览 / 对照截图:把静帧目录指到本地(scripts/_mp2.js 的 fixture 服务);正式环境不调 */
 function setBase(b) { if (b) BASE = b; }
 
-module.exports = { BASE: BASE, CREDIT: CREDIT, FRAMES: FRAMES, cityBgFor: cityBgFor, setBase: setBase };
+/** 章 id → 章节卡下标(找不到 = 0) */
+function frameForChapter(cards, chapterId) {
+  var list = Array.isArray(cards) ? cards : [];
+  var id = chapterId == null ? '' : String(chapterId);
+  for (var i = 0; i < list.length; i++) if (list[i] && list[i].id != null && String(list[i].id) === id) return i;
+  return 0;
+}
+
+module.exports = { BASE: BASE, CREDIT: CREDIT, FRAMES: FRAMES, cityBgFor: cityBgFor, frameForChapter: frameForChapter, setBase: setBase };

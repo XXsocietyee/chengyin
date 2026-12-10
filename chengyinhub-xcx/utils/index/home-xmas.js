@@ -4,8 +4,9 @@ const config = require('../config.js');
 const XMAS_BASE = config.baseImgUrl + 'home-banners/xmas/';
 const OSS = 'https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/xfer-20261207/xmas/img/';
 
-const XMAS_FROM = '2026-12-20';
-const XMAS_TO = '2026-12-26';
+// 业主 2026-12-10:圣诞颂歌 12.15–1.5 开售,首页圣诞屏与售卖同一窗口
+const XMAS_FROM = '2026-12-15';
+const XMAS_TO = '2027-01-05';
 
 function ymd(d) {
   const p = (n) => (n < 10 ? '0' : '') + n;
