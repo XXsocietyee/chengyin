@@ -224,11 +224,9 @@ function waitLabelOf(closeAtHour, revealDays, revealHour, shopAnswers) {
     && revealDays >= 0 && revealDays <= 30 ? revealDays : -1;
 
   const closeSay = close ? '今天 ' + close + ' 截止' : '';
-  const revealSay = (days >= 0 && reveal) ? dayText(days) + ' ' + reveal + ' 由商家给出答案' : '';
-  /* 这一句接在「已记下你的预测 · 」后面(原型 api.ok('已记下你的预测 · ' + d.due),due = '明天 15:00 公布'):句末不带句号;
-     拿不到可信时间就是空串,那一行只说「已记下你的预测」(index.wxml)。 */
-  if (closeSay && revealSay) return closeSay + '，' + revealSay;
-  if (revealSay) return revealSay;
+  /* 这一句接在「已记下你的预测 · 」后面,照原型 due 的说法:「明天 15:00 公布」(业主 12-09 批:照原型,不再带截止那半句);
+     拿不到可信的公布时间才退回说截止;都没有就是空串,那一行只说「已记下你的预测」(index.wxml)。 */
+  if (days >= 0 && reveal) return dayText(days) + ' ' + reveal + ' 公布';
   if (closeSay) return closeSay + '，之后由商家给出答案';
   return '';
 }
