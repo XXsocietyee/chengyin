@@ -1,6 +1,7 @@
 <!-- cy-playkit-hidden · 找东西(2026-12-07 原型 web/src/world/games.js KIT.hidden 一比一:
      眉题 + 题目 + 3:4 圆角大图 + 一句「点图里你觉得藏着的位置」;点哪儿在哪儿起一圈,
      没中那圈 0.7s 散掉,中了绿圈留下、画面压暗;全找到 → 绿勾 + 「找到了」 + 继续)。判定在服务端,坐标不下发。 -->
+<wxs module="press" src="../../utils/wxs/press.wxs" />
 <cy-play-stage id="cy-play-stage" skin="none" show="{{show}}" back-label="退出"
                limit-seconds="{{limitSeconds}}" tries="{{maxTries}}" used="{{used}}"
                bind:back="onClose" bind:verdict="onVerdict">
@@ -28,7 +29,7 @@
     <view class="gres pk-in {{gres.ok ? 'gres--ok' : 'gres--bad'}} {{gres.quiet ? 'gres--quiet' : ''}} {{gres.fade ? 'gres--fade' : ''}}" wx:if="{{gres}}" aria-role="status">
       <cy-gk-mark class="gmark-d" wx:if="{{!gres.quiet}}" ok="{{gres.ok}}" size="big" />
       <view class="gres__t" wx:if="{{gres.t}}">{{gres.t}}</view>
-      <view class="sbtn2 pri" wx:if="{{gres.ok}}" bindtap="onClose" aria-role="button" aria-label="继续" hover-class="sbtn2--press" hover-stay-time="80">继续</view>
+      <view class="sbtn2 pri" wx:if="{{gres.ok}}" bindtap="onClose" aria-role="button" aria-label="继续" bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-rm="{{reducedMotion ? 1 : 0}}" data-big="1" hover-class="sbtn2--press" hover-stay-time="80">继续</view>
     </view>
   </view>
 </cy-play-stage>
