@@ -1315,7 +1315,7 @@ module.exports = {
   // (本支) "chengyinhub-xcx/subpackageMember/components/cy/scene-route-content/index.js:515": "request 只取自本方法内 requests[sceneId] 的七个非提现固定写接口对象，未知 sceneId 显示提交错误并返回；提现分支在此前已转交 withdrawal-preflight，不会走到本调用；owner=小程序，复核=2026-09-15",
   // (本支) "chengyinhub-xcx/pages/activity/official-inbox/index.js:109": "url 由 organizerInvite 与受控 action 组合成两组官方邀约路由，前两行字面量及动态后缀均由 U1 扫描；owner=小程序，复核=2026-09-15",
   // (本支) "chengyinhub-xcx/pages/index/index.js:1086": "retry 只回放 _listReq 中由 getListData 首次字面量调用冻结的 topic/list 或 activity/list，外部输入不能写该缓存；owner=小程序，复核=2026-09-15",
-  // (本支) "chengyinhub-xcx/pages/search2/result/index.js:113": "request 数组只由 utils/discover-search.buildRequests 构造，其按搜索类型枚举后端字面量且当前 U1 全仓扫描覆盖；owner=小程序，复核=2026-09-15",
+  // (本支) "chengyinhub-xcx/pages/search2/result/index.js:113": "request 数组只由 pages/publish/shared/utils/discover-search.buildRequests 构造，其按搜索类型枚举后端字面量且当前 U1 全仓扫描覆盖；owner=小程序，复核=2026-09-15",
   // (本支) "chengyinhub-xcx/subpackageA/pages/myproject/index.js:394": "上下架 URL 只由 bizType 在 activity/update_publish_status 与 topic/update_user_status 两个字面量间选择，未知 bizType 仍落固定 topic 路由；owner=小程序，复核=2026-09-15",
   // (本支) "chengyinhub-xcx/subpackageMember/components/scene-member-participation-detail/index.js:154": "会员快捷核销只消费 verification-scan.js 的有限核销路由，非法扫码在 sendRequest 前显示 toast 并返回；owner=小程序，复核=2026-09-15"
     "chengyinhub-xcx/app.js#site:88eb7f2725f01ea98c271c530611524f727fdd540d70453264bc90d0f37ad829:1": "consent adapter 的 options 只由 utils/compliance/consent-client.js 构造，该模块把唯一 endpoint 固定为 /api/compliance/consents；owner=小程序，复核=2026-09-15",
@@ -1324,7 +1324,7 @@ module.exports = {
     "chengyinhub-xcx/subpackageMember/components/cy/scene-route-content/index.js#site:274e82543a8978f6d35600664e1a7614127ad04bc90fe94dd722eed6e2016572:1": "request 只取自本方法内 requests[sceneId] 的七个非提现固定写接口对象，未知 sceneId 显示提交错误并返回；提现分支在此前已转交 withdrawal-preflight，不会走到本调用；owner=小程序，复核=2026-09-15",
     "chengyinhub-xcx/pages/index/index.js#site:6d70661838a11d65ea61f616007c8a75ca7f3e605c2c5d71b15d6ea2f0b60742:1": "retry 只回放 _listReq 中由 getListData 首次字面量调用冻结的 topic/list 或 activity/list，外部输入不能写该缓存；owner=小程序，复核=2026-09-15",
     // 2026-12-01 L12:集成分支合入 release-1126-all(2f1867ac)代码后保留了 master 基线,下列调用点按门禁实测 site key 逐项登记(理由取 2f1867ac 已审登记或逐行核对源码新写)。
-    "chengyinhub-xcx/pages/search2/result/index.js#site:36681f416196dd27ad0c1d8806892596a86a77563c6bab8b12727a6549a3239d:1": "request 数组只由 utils/discover-search.buildRequests 构造，其按搜索类型枚举后端字面量且当前 U1 全仓扫描覆盖；owner=小程序，复核=2026-09-15",
+    "chengyinhub-xcx/pages/search2/result/index.js#site:36681f416196dd27ad0c1d8806892596a86a77563c6bab8b12727a6549a3239d:1": "request 数组只由 pages/publish/shared/utils/discover-search.buildRequests 构造，其按搜索类型枚举后端字面量且当前 U1 全仓扫描覆盖；owner=小程序，复核=2026-09-15",
   },
   "u3Debt": {
     "chengyinhub-xcx/subpackageMember/components/cy/profile/index.js#onCompare": "存量零绑定债务：onCompare 在同页 WXML 与 JS 调用图均无入口；owner=小程序，到期=2026-09-30",

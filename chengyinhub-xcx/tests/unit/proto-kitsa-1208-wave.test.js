@@ -13,6 +13,8 @@ const read = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8');
 function loadResult(calls) {
   const file = path.join(ROOT, 'pages/playkit/utils/gk-result.js');
   delete require.cache[require.resolve(file)];
+  // 2026-12-09 AUDIT-GAMES:触感只在 judge-haptic.js 一处,去重窗口是模块级的,换一份干净的
+  delete require.cache[require.resolve(path.join(ROOT, 'pages/playkit/utils/judge-haptic.js'))];
   global.wx = { vibrateShort(o) { calls.push(o.type); } };
   return require(file);
 }

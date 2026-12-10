@@ -80,6 +80,11 @@ Component({
       this.triggerEvent('choose', { index: i, optionId: opt.id || '' });
     },
 
+    /** 原型 branch 终点「就这样」→ api.done:台面已经记过通过(self-result 不盖判定屏),这里走台面那一下「继续」 */
+    onEndTap() {
+      const stage = this.selectComponent('#cy-play-stage');
+      if (stage && typeof stage.onStageTap === 'function') stage.onStageTap();
+    },
     onVerdict(e) { this.triggerEvent('verdict', e.detail); },
     onClose() { this.triggerEvent('close'); },
   },

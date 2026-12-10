@@ -5,7 +5,7 @@
     "cy-reward-selector": "/pages/publishkit/components/reward-selector/index",
     "creation-success": "/pages/publishkit/components/creation-success/index",
     "cy-nav-bar": "/components/cy/nav-bar/index",
-    "cy-category-sheet": "/components/cy/category-sheet/index",
+    "cy-category-sheet": "../shared/components/cy/category-sheet/index",
     "cy-switch": "/components/cy/switch/index",
     "cy-stepper": "/pages/publish/components/stepper/index",
     "cy-icon": "/components/cy/icon/index",

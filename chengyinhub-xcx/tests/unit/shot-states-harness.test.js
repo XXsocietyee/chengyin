@@ -200,6 +200,17 @@ test('_shot_parity 喂给游玩页的站点带 hint1 / hint2(normNode 读的键)
   for (const n of nodes) assert.equal(n.hint1, n.hint);
 });
 
+test('theme-settings-1208:LOOK / PAL / FONT 选任意外观 × 子类;MODE=sheet 拍画面风格面板', () => {
+  assert.deepEqual(h.plan({ MODE: 'looks', LOOK: 'PAPER', PAL: 'RED', STATES: 'read' }), ['looks/paper-red-read']);
+  assert.deepEqual(h.plan({ MODE: 'looks', LOOK: 'paper/red', FONT: 'kai', STATES: 'read' }), ['looks/paper-red-kai-read']);
+  assert.equal(h.plan({ MODE: 'looks', LOOK: 'CYBER', STATES: 'read' }).length, 5);
+  assert.equal(h.plan({ MODE: 'sheet' }).length, 20);
+  assert.deepEqual(h.plan({ MODE: 'sheet', LOOK: 'STARDUST', PAL: 'XMAS' }), ['sheet/stardust-xmas']);
+  assert.throws(() => h.lookSelection({ LOOK: 'PAPER', PAL: 'XMAS' }), /unknown palette/);
+  assert.throws(() => h.lookSelection({ PAL: 'GREEN' }), /unknown palette/);
+  assert.throws(() => h.lookSelection({ FONT: 'COMIC' }), /unknown font/);
+});
+
 test('慢放 / 逐帧:MOTION_SCALE 只收 0.1–50,FRAMES 逐帧名与原型侧同名,触发步之前才设慢放', () => {
   assert.equal(h.motionScale(''), 1);
   assert.equal(h.motionScale('10'), 10);

@@ -97,7 +97,9 @@ Component({
       if (passed) {
         clearCooldown(this);
         if (this.data.cooldownLeft) this.setData({ cooldownLeft: 0, cooldownPct: 0 });
-        if (stage) { gkResult.judge(this, false); stage.win(''); }   // 原型 api.ok:[15,40,25] 一次 + 彩色抖点波
+        // 原型 barter api.ok('换到了' + d.goal):判定屏那一句写换到了什么(目标名来自题面,不是服务端反馈)
+        const goal = ((this.data.v && this.data.v.goals) || []).map((g) => g.label).filter(Boolean).join('、');
+        if (stage) { gkResult.judge(this, false); stage.win(goal ? '换到了' + goal : ''); }   // 原型 api.ok:[15,40,25] 一次 + 彩色抖点波
       } else {
         if (stage) gkResult.judge(this, true);
         if (!this.data.finished) startCooldown(this, this.data.mistakeCooldownSec);
