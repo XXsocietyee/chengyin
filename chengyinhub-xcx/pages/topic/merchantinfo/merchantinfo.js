@@ -1,7 +1,7 @@
 const moneyFormat = require('../../../utils/money-format.js')
 const cyModal = require('../../../utils/modal.js');
 const cyLoading = require('../../../utils/loading.js'); function openAddress() { return require('../../../utils/open-address.js') }
-const cyToast = require('../../../utils/toast.js'); const feAuthorSale = require('../../../utils/fe-author-sale.js');
+const cyToast = require('../../../utils/toast.js'); const feAuthorSale = require('../shared/utils/fe-author-sale.js');
 const broadcastSheet = require('../utils/broadcast-sheet.js');
 const app = getApp();
 /* 原生 showModal / showActionSheet 由微信自己渲染,读不到 WXSS token,只收字面色值。

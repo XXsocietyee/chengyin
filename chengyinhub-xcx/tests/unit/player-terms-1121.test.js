@@ -6,7 +6,7 @@ const fs = require('node:fs')
 const path = require('node:path')
 
 const ROOT = path.join(__dirname, '../..')
-const ds = require('../../utils/discover-search.js')
+const ds = require('../../pages/publish/shared/utils/discover-search.js')
 
 test('玩家视角:模板结果卡标「主题 / 玩法」,商家视角保留原词', () => {
   const [topicTpl] = ds.decorateRows('topicTemplate', [{ id: 1, name: '风味巡游' }], { playerView: true })
