@@ -225,7 +225,10 @@ function buildRoute(data, city, route, k) {
       const n = nodeOf(null, ci, { choice: true });
       blocks.push({ key: 'n' + String(n.i + 1).padStart(2, '0'), type: 'node', nodeId: n.id });
     }
-    chapters.push({ id: cid, sort: ci + 1, name: C.name, description: C.description || '', img: plateUrl(PLATES.chapters[ci]), blocks });
+    // 页面按「第一章…」给章节编号,名字里再带「第一节 ·」会印成「第一章 · 第一节 · …」;
+    // total_time = 本章朗读时长(秒):没有站的章(三棵树的路线上第三节)不写时长会被页面当成结局藏掉。
+    const chars = blocks.reduce((a, x) => a + ((x.type === 'text' || x.type === 'cap') ? String(x.content).length : 0), 0);
+    chapters.push({ id: cid, sort: ci + 1, name: C.name.replace(/^第[一二三四五六七八九十]+节\s*·\s*/, ''), description: C.description || '', img: plateUrl(PLATES.chapters[ci]), blocks, secs: Math.max(60, Math.round(chars / XM_CPM) * 60) });
   });
   /* the two endings — every block conditioned (object form) so a player only ever reads the ending they chose,
      even if the journey ending config were missing and both chapters showed up as plain chapters */
@@ -358,6 +361,7 @@ function buildSql(data, routes) {
   L.push('--   · cms_topic_node + cms_member_template：拍照站 photoCheck.mode=RECORD（徽章 = medal_name），路过站 validation_method=0 无玩法，');
   L.push('--     最后一站 branch 选择（ADD_TAG tag.xmas_future / tag.xmas_past）。坐标：内地 GCJ-02，香港 / 澳门保持 WGS-84。');
   L.push('--   · 图片指向未来 OSS 地址 ' + OSS_BASE + OSS_PREFIX + 'img/…（清单 docs/handoff/xfer-20261207-oss-manifest-xmas.json，须先上传）。');
+  L.push('--   · 这些图登记进 app_media_asset（APPROVED，已有就不重复），本种子各行改引用 media-asset:<id>：玩家接口只下发登记过、已审的图（AppMediaReferenceGuard），未登记的地址一律回空。');
   L.push('--');
   L.push('-- 幂等：所有 INSERT 以显式 id + NOT EXISTS 守卫，重放不重复；号段被别的数据占用时守卫让事务失败（不覆盖任何已有行）。');
   L.push('-- 纯 DML，不改表结构。依赖列：look_json（x12）、theme_runtime_config_json / published_theme_runtime_config_json（20261004）、journey_story_json。');
@@ -422,9 +426,9 @@ function buildSql(data, routes) {
     for (const ch of b.chapters.concat(b.endings)) {
       const nodeCount = b.nodes.filter((n) => n.ci === ch.sort - 1).length;
       const blocks = ch.blocks;
-      L.push('INSERT INTO cms_topic_chapter (id, topic_id, name, description, img_arr, sort_id, location_count, template_count, required,');
+      L.push('INSERT INTO cms_topic_chapter (id, topic_id, name, description, img_arr, sort_id, total_time, location_count, template_count, required,');
       L.push('       recruit_enabled, max_merchant, terms_mode, atmosphere_preset, blocks, create_by, create_time)');
-      L.push('SELECT ' + [ch.id, T, sqlStr(ch.name), sqlStr(ch.description), sqlStr(ch.img), ch.sort, nodeCount, nodeCount, 1, 0, 0, "'TRAFFIC'", "'NIGHT'",
+      L.push('SELECT ' + [ch.id, T, sqlStr(ch.name), sqlStr(ch.description), sqlStr(ch.img), ch.sort, ch.secs || 0, nodeCount, nodeCount, 1, 0, 0, "'TRAFFIC'", "'NIGHT'",
         sqlJson(blocks), sqlStr(SEED_TAG), now].join(', '));
       L.push('  FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM cms_topic_chapter WHERE id=' + ch.id + ');');
     }
@@ -452,7 +456,31 @@ function buildSql(data, routes) {
     }
     L.push('');
   }
+  // 玩家接口只下发登记过、已审的图(AppMediaReferenceGuard):未登记的外链一律回空串,主题封面 / 章节插画 / 站图 / 徽章全空。
+  // 与已上线的 20 套官方主题同一做法(applied_20261203_zoucha2_88covers_and_20topic_intros.sql):登记 app_media_asset,
+  // 本种子写的列里把地址换成 media-asset:<id>。结局卡封面(theme_runtime_config_json.card.cover)按原样透传,保留地址。
+  const imgRe = new RegExp(OSS_BASE.replace(/[.]/g, '\\.') + '(' + OSS_PREFIX + '[A-Za-z0-9_./-]+\\.(?:jpg|jpeg|png))', 'g');
+  const keys = [...new Set([...L.join('\n').matchAll(imgRe)].map((m) => m[1]))].sort();
+  const assetRef = (k) => "CONCAT('media-asset:', (SELECT id FROM app_media_asset WHERE object_key = " + sqlStr(k) + ' ORDER BY id LIMIT 1))';
+  const MEDIA_COLS = [['cms_topic', ['img_url', 'finish_medal_img']], ['cms_topic_chapter', ['img_arr', 'blocks']], ['cms_topic_node', ['img_url']], ['cms_member_template', ['img_url']]];
+  L.push('-- ---------- 8) 图片登记为已审媒体(' + keys.length + ' 张),本种子各行改用 media-asset:<id> 引用 ----------');
+  for (const k of keys) {
+    L.push('INSERT INTO app_media_asset (member_id, object_key, media_type, review_state, version, owner_type, storage_type, public_url, create_time, update_time) SELECT ' +
+      MEMBER_ID + ', ' + sqlStr(k) + ", 'IMAGE', 'APPROVED', 0, 'APP', 'OSS', NULL, NOW(), NOW() FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM app_media_asset WHERE object_key = " + sqlStr(k) + ');');
+  }
+  for (const k of keys) {
+    const url = sqlStr(OSS_BASE + k);
+    for (const [table, cols] of MEDIA_COLS) {
+      L.push('UPDATE ' + table + ' SET ' + cols.map((c) => c + ' = REPLACE(' + c + ', ' + url + ', ' + assetRef(k) + ')').join(', ') +
+        ' WHERE id BETWEEN ' + ID_BASE + ' AND ' + ID_LAST + " AND create_by='" + SEED_TAG + "' AND (" + cols.map((c) => c + ' LIKE ' + sqlStr('%' + k + '%')).join(' OR ') + ');');
+    }
+  }
+  L.push('');
   L.push('-- ---------- 9) 事务内回读：数量与上架状态不对就主键冲突中止 ----------');
+  for (const [table, cols] of MEDIA_COLS) {
+    L.push('INSERT INTO seed_xmas_guard (id) SELECT 1 FROM DUAL WHERE EXISTS (SELECT 1 FROM ' + table + ' WHERE id BETWEEN ' + ID_BASE + ' AND ' + ID_LAST + " AND create_by='" + SEED_TAG + "' AND (" +
+      cols.map((c) => c + ' LIKE ' + sqlStr('%' + OSS_BASE + OSS_PREFIX + '%') + ' OR ' + c + " LIKE '%media-asset:''%' OR " + c + " LIKE '%media-asset:\"%'").join(' OR ') + '));');
+  }
   const nodeTotal = routes.reduce((a, b) => a + b.nodes.length, 0);
   L.push('INSERT INTO seed_xmas_guard (id) SELECT 1 FROM DUAL WHERE (SELECT COUNT(*) FROM cms_topic WHERE id BETWEEN ' + ID_BASE + ' AND ' + ID_LAST + " AND create_by='" + SEED_TAG + "') <> " + routes.length + ';');
   L.push('INSERT INTO seed_xmas_guard (id) SELECT 1 FROM DUAL WHERE (SELECT COUNT(*) FROM cms_topic_chapter WHERE id BETWEEN ' + ID_BASE + ' AND ' + ID_LAST + " AND create_by='" + SEED_TAG + "') <> " + routes.length * 6 + ';');
