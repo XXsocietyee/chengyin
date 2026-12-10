@@ -69,6 +69,8 @@ Component({
     photoFailSeq: { type: Number, value: 0 },
     // 取景卡左上那句题目(原型 .pvpop__ttl = 这一站的题目);没给就用旧句
     title: { type: String, value: '' },
+    // 卡下那句要求(原型 d.req || '拍一件东西…'):作者在 photoCheck 里写的拍摄说明
+    shotNote: { type: String, value: '' },
     // 编辑页预览:没有会话可提交,按快门只提示,不拍、不上抛
     preview: { type: Boolean, value: false },
   },

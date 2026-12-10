@@ -4,6 +4,7 @@
      点数与成败只来自服务端(ROLL_DICE / 回执),这里只发请求、只演。
      2026-12-08 kitsB:内嵌 = 台面那张原型 .gk--inline 卡里的内容 —— 眉标「掷骰子」+ 题目(商家那句)靠左,台面、一句、按钮顺排;
      落定只留大号点数,520ms 后出原型 api.ok 那一行:点阵勾 +「掷到 n：任务」+「继续」;内嵌再过 750ms 收成 眉标 +「骰子 n」+ 结果行。 -->
+<wxs module="press" src="../../utils/wxs/press.wxs" />
 <cy-play-stage wx:if="{{mode === 'd20'}}" id="cy-play-stage" skin="qadark" show="{{show}}" back-label="退出" bind:back="onClose">
   <view class="g-col d20 {{inline ? 'd20--card' : ''}} {{reducedMotion ? 'pk--reduced' : ''}} {{land ? 'd20--land' : ''}} {{thud ? 'd20--thud' : ''}}">
     <view class="d20__content">
@@ -28,7 +29,7 @@
         <canvas type="2d" id="d20Canvas" class="d20__canvas" binderror="onD20CanvasError" />
       </view>
       <view class="d20__error" wx:if="{{d20Error}}">骰子暂时无法显示。
-        <text class="d20__retry" bindtap="onRetryD20" aria-role="button" aria-label="重试显示 3D 骰子" hover-class="g-btn--press" hover-stay-time="80">重试显示</text>
+        <text class="d20__retry" bindtap="onRetryD20" aria-role="button" aria-label="重试显示 3D 骰子" bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-rm="{{reducedMotion ? 1 : 0}}" data-big="1" hover-class="g-btn--press" hover-stay-time="80">重试显示</text>
       </view>
       <view class="d20__out" aria-live="polite">
         <block wx:if="{{d20}}">
@@ -50,7 +51,7 @@
     <view class="d20__charge {{holding ? 'is-on' : ''}}"></view>
     <text class="d20__roll-t">{{d20Rolling ? '骰子在转…' : (holding ? '摇……松手掷出' : '按住摇骰，松手掷出')}}</text>
   </view>
-  <view class="g-btn" wx:else bindtap="onClose" aria-role="button" aria-label="继续"
+  <view class="g-btn" wx:else bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-rm="{{reducedMotion ? 1 : 0}}" data-big="1" bindtap="onClose" aria-role="button" aria-label="继续"
         hover-class="g-btn--press" hover-stay-time="80">继续</view>
 </cy-play-stage>
 <block wx:else>
@@ -70,7 +71,7 @@
             <view class="dzi__pip" wx:for="{{item.pips}}" wx:for-item="pip" wx:key="k" style="visibility:{{pip.on ? 'visible' : 'hidden'}}"></view>
           </view>
         </view>
-        <view class="dz__fb">立体骰子没显示出来，点数照样算。<text class="dz__retry" catchtap="onRetryD6" aria-role="button" aria-label="重试显示立体骰子" hover-class="g-btn--press" hover-stay-time="80">重试</text></view>
+        <view class="dz__fb">立体骰子没显示出来，点数照样算。<text class="dz__retry" catchtap="onRetryD6" aria-role="button" aria-label="重试显示立体骰子" bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-rm="{{reducedMotion ? 1 : 0}}" data-big="1" hover-class="g-btn--press" hover-stay-time="80">重试</text></view>
       </block>
     </view>
     <!-- 原型:落定后这里只剩大号点数(out.replaceChildren(d3-total));要做什么写在随后的结果行里 -->
@@ -86,8 +87,8 @@
     </view>
   </view>
   <view wx:if="{{!sum}}" class="g-btn gk-btn dzi__btn {{rolling || throwing ? 'g-btn--disabled' : ''}} pe pe--up" bindtap="onRoll"
-        aria-role="button" aria-label="掷骰子" aria-disabled="{{rolling || throwing}}" hover-class="g-btn--press" hover-stay-time="60">{{rolling || throwing ? '掷出去了…' : '掷骰子'}}</view>
-  <view wx:elif="{{done}}" class="g-btn gk-btn dzi__btn dzi__btn--res" bindtap="onClose"
+        aria-role="button" aria-label="掷骰子" aria-disabled="{{rolling || throwing}}" bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-rm="{{reducedMotion ? 1 : 0}}" data-big="1" data-off="{{(rolling || throwing) ? 1 : 0}}" hover-class="g-btn--press" hover-stay-time="60">{{rolling || throwing ? '掷出去了…' : '掷骰子'}}</view>
+  <view wx:elif="{{done}}" class="g-btn gk-btn dzi__btn dzi__btn--res" bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-rm="{{reducedMotion ? 1 : 0}}" data-big="1" bindtap="onClose"
         aria-role="button" aria-label="继续" hover-class="g-btn--press" hover-stay-time="80">继续</view>
 </cy-play-stage>
 
@@ -103,7 +104,7 @@
             <view class="dzi__pip" wx:for="{{item.pips}}" wx:for-item="pip" wx:key="k" style="visibility:{{pip.on ? 'visible' : 'hidden'}}"></view>
           </view>
         </view>
-        <view class="dz__fb">立体骰子没显示出来，点数照样算。<text class="dz__retry" catchtap="onRetryD6" aria-role="button" aria-label="重试显示立体骰子" hover-class="g-btn--press" hover-stay-time="80">重试</text></view>
+        <view class="dz__fb">立体骰子没显示出来，点数照样算。<text class="dz__retry" catchtap="onRetryD6" aria-role="button" aria-label="重试显示立体骰子" bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-rm="{{reducedMotion ? 1 : 0}}" data-big="1" hover-class="g-btn--press" hover-stay-time="80">重试</text></view>
       </block>
     </view>
     <view class="dz__out" aria-live="polite">
@@ -117,8 +118,8 @@
     </view>
   </view>
   <view wx:if="{{!sum}}" class="g-btn {{rolling || throwing ? 'g-btn--disabled' : ''}} pe pe--up" bindtap="onRoll"
-        aria-role="button" aria-label="掷骰子" aria-disabled="{{rolling || throwing}}" hover-class="g-btn--press" hover-stay-time="60">{{rolling || throwing ? '掷出去了…' : '掷骰子'}}</view>
-  <view wx:elif="{{done}}" class="g-btn" bindtap="onClose"
+        aria-role="button" aria-label="掷骰子" aria-disabled="{{rolling || throwing}}" bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-rm="{{reducedMotion ? 1 : 0}}" data-big="1" data-off="{{(rolling || throwing) ? 1 : 0}}" hover-class="g-btn--press" hover-stay-time="60">{{rolling || throwing ? '掷出去了…' : '掷骰子'}}</view>
+  <view wx:elif="{{done}}" class="g-btn" bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-rm="{{reducedMotion ? 1 : 0}}" data-big="1" bindtap="onClose"
         aria-role="button" aria-label="继续" hover-class="g-btn--press" hover-stay-time="80">继续</view>
 </cy-play-stage>
 </block>
