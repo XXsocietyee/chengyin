@@ -20,13 +20,28 @@ Component({
   },
   data: { step: 0 },
   observers: {
-    'ok, seq': function () { this._run(); },
+    'ok, seq': function () { this._run(); this._report(); },
   },
   lifetimes: {
-    attached() { this._run(); },
-    detached() { this._stop(); },
+    attached() { this._att = true; this._run(); this._report(); },
+    detached() { this._stop(); this._report(true); },
   },
   methods: {
+    /* 报给这张卡的台面:玩法自己画了记号,回执兜底就不补 */
+    _report(gone) {
+      if (!this._att) return;   // 属性初值的 observer 先于 attached:那时还找不到宿主
+      const pol = gone ? '' : (this.data.ok ? 'ok' : 'no');
+      if (pol === (this._pol || '')) { if (pol && this._stageRef && this._stageRef.markSeen) this._stageRef.markSeen(pol, 0); return; }
+      if (!this._stageRef) {
+        try {
+          const owner = typeof this.selectOwnerComponent === 'function' ? this.selectOwnerComponent() : null;
+          this._stageRef = owner && typeof owner.selectComponent === 'function' ? owner.selectComponent('#cy-play-stage') : null;
+        } catch (e) { this._stageRef = null; }   // 宿主里没有台面(判定屏 / 台面自己那一行):不计
+      }
+      const st = this._stageRef;
+      if (st && typeof st.markSeen === 'function') { if (this._pol) st.markSeen(this._pol, -1); if (pol) st.markSeen(pol, 1); }
+      this._pol = pol;
+    },
     _stop() { (this._timers || []).forEach(clearTimeout); this._timers = []; },
     _run() {
       this._stop();

@@ -34,6 +34,8 @@ const KIT_TYPES = [
   'hangman', 'accusation',
 ];
 
+const verdictReceipt = require('../../utils/verdict-receipt.js');
+
 const LIGHT_KITS = ['estimate', 'countdown', 'stopwatch', 'diceroll', 'bingo'];
 
 Component({
@@ -56,6 +58,7 @@ Component({
      页面自绘导航,这里只动前景色,和页面 _albumStatusBar 同一套写法。 */
   observers: {
     'show, kit, inline'(show, kit, inline) {
+      verdictReceipt.watch(this, show, kit);   // 回执刚判对 / 判错而玩法自己没画时,台面补一行(utils/verdict-receipt.js)
       const light = !!(show && !inline && kit && !kit.terminal && LIGHT_KITS.indexOf(kit.type) >= 0);
       if (light === !!this._lightBar) return;
       this._lightBar = light;

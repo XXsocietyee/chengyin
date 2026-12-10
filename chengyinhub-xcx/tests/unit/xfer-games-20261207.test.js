@@ -78,7 +78,8 @@ test('gameskin.wxss:token 从外观变量派生、六枚角标齐全、不新增
   assert.match(stage, /@import "\/pages\/playkit\/style\/gameskin\.wxss";/)
   const wxml = read('pages/playkit/components/play-stage/index.wxml')
   assert.match(wxml, /class="st st-tapsurface gk-skin /)
-  assert.match(wxml, /gk-badge gk-badge--\{\{kind\}\} \{\{verdict === 'win' \|\| doneTap \? 'gk-badge--done' : ''\}\}/)
+  // 2026-12-10 VERDICT:回执兜底判对那一行也算通过,角标同样填满(原型 .gk:has(.gres.ok)>.gk__ic)
+  assert.match(wxml, /gk-badge gk-badge--\{\{kind\}\} \{\{verdict === 'win' \|\| doneTap \|\| \(rcpt && rcpt\.ok\) \? 'gk-badge--done' : ''\}\}/)
 })
 
 test('背包道具预渲染图:按名字认原型五件,商家配了图就不用;宠物按主题选装扮', () => {
