@@ -47,7 +47,7 @@ public class ApiExternalGameController extends BaseController {
         return call(() -> service.submit(principal(), requestId, monetization, bytes(archive)));
     }
 
-    @Operation(summary = "我的投稿(分页:limit, cursor)")
+    @Operation(summary = "我的投稿(分页：limit, cursor)")
     @GetMapping("/submissions/mine")
     public AjaxResult mine(@RequestParam(value = "cursor", required = false) String cursor,
                            @RequestParam(value = "limit", required = false) Integer limit) {
@@ -88,7 +88,7 @@ public class ApiExternalGameController extends BaseController {
         return call(() -> success(service.linkTemplate(principal(), id, request == null ? null : request.templateId())));
     }
 
-    @Operation(summary = "已发布目录(分页:limit, cursor)")
+    @Operation(summary = "已发布目录(分页：limit, cursor)")
     @GetMapping("/catalog")
     public AjaxResult catalog(@RequestParam(value = "cursor", required = false) String cursor,
                               @RequestParam(value = "limit", required = false) Integer limit) {

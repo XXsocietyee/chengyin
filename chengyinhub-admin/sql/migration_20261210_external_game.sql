@@ -34,13 +34,13 @@ CREATE TABLE IF NOT EXISTS app_external_game_submission (
   KEY idx_ext_game_author (author_member_id, id),
   KEY idx_ext_game_game (game_id, published, status),
   KEY idx_ext_game_status (status, id)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 CREATE TABLE IF NOT EXISTS app_external_game_package (
   submission_id BIGINT NOT NULL,
   archive LONGTEXT NOT NULL,
   PRIMARY KEY (submission_id)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 CREATE TABLE IF NOT EXISTS app_external_game_report (
   id BIGINT NOT NULL AUTO_INCREMENT,
@@ -57,7 +57,7 @@ CREATE TABLE IF NOT EXISTS app_external_game_report (
   PRIMARY KEY (id),
   UNIQUE KEY uk_ext_game_report_request (reporter_member_id, request_id),
   KEY idx_ext_game_report_game (game_id, status)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 -- 后台审核权限:挂在「官方主题」菜单下,一行 F 按钮;父菜单缺失或不唯一时不写(回读失败,fail-closed)。
 -- 故意不写 sys_role_menu:授予 0 个角色,超管走通配,其他角色由负责人单独授予。

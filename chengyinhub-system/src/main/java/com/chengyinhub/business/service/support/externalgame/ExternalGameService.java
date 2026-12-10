@@ -98,7 +98,7 @@ public class ExternalGameService {
             row.setId(submissionId);
             if (mapper.updateResubmitted(row) != 1
                     || mapper.replaceArchive(submissionId, new String(archive, StandardCharsets.UTF_8)) != 1) {
-                return new AjaxResult(409, "投稿状态已变化,请刷新");
+                return new AjaxResult(409, "投稿状态已变化，请刷新");
             }
             return AjaxResult.success("已重新提交审核", submissionFact(mapper.selectById(submissionId)));
         });
@@ -124,7 +124,7 @@ public class ExternalGameService {
         if (current == null) throw new ServiceException("投稿不存在", 404);
         if (!ExternalGameSubmission.APPROVED.equals(current.getStatus())) throw new ServiceException("审核通过后才能发布", 409);
         mapper.unpublishGame(current.getGameId());
-        if (mapper.updatePublished(submissionId, 1) != 1) throw new ServiceException("投稿状态已变化,请刷新", 409);
+        if (mapper.updatePublished(submissionId, 1) != 1) throw new ServiceException("投稿状态已变化，请刷新", 409);
         return submissionFact(mapper.selectById(submissionId));
     }
 

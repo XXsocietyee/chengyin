@@ -31,7 +31,7 @@ public class ExternalGameReviewController extends BaseController {
 
     public record RejectRequest(String reason) { }
 
-    @Operation(summary = "审核列表(status=PENDING/APPROVED/REJECTED/CANCELLED,可空)")
+    @Operation(summary = "审核列表(status=PENDING/APPROVED/REJECTED/CANCELLED，可空)")
     @PreAuthorize(PERM)
     @GetMapping("/list")
     public AjaxResult list(@RequestParam(value = "status", required = false) String status,
@@ -40,14 +40,14 @@ public class ExternalGameReviewController extends BaseController {
         return call(() -> success(service.reviewList(status, beforeId, limit)));
     }
 
-    @Operation(summary = "审核通过(不自动发布;由作者发布)")
+    @Operation(summary = "审核通过(不自动发布；由作者发布)")
     @PreAuthorize(PERM)
     @PostMapping("/{id}/approve")
     public AjaxResult approve(@PathVariable("id") Long id) {
         return call(() -> success(service.approve(id, getUsername())));
     }
 
-    @Operation(summary = "驳回(原因 1–500 字,作者可见)")
+    @Operation(summary = "驳回(原因 1–500 字，作者可见)")
     @PreAuthorize(PERM)
     @PostMapping("/{id}/reject")
     public AjaxResult reject(@PathVariable("id") Long id, @RequestBody(required = false) RejectRequest request) {

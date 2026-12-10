@@ -71,7 +71,7 @@ public final class ExternalGamePackageValidator {
             throw new Rejected("PACKAGE_OVERSIZED", "游戏包体积超限(上限 10 MB)");
         }
         if (archive.length >= 2 && archive[0] == 0x50 && archive[1] == 0x4b) {
-            throw new Rejected("UNSUPPORTED_ARCHIVE", "ZIP/.qmod 包请走工坊模块导入,这里只收 H5 游戏 JSON 包");
+            throw new Rejected("UNSUPPORTED_ARCHIVE", "ZIP/.qmod 包请走工坊模块导入，这里只收 H5 游戏 JSON 包");
         }
         String text = utf8(archive);
         if (text == null) throw new Rejected("MALFORMED_ARCHIVE", "游戏包格式损坏或无法解析");
@@ -93,7 +93,7 @@ public final class ExternalGamePackageValidator {
         }
         String gameId = string(manifest, "id");
         if (gameId == null || !isValidPackageId(gameId)) {
-            throw new Rejected("INVALID_ID", "游戏标识无效,须为 3–64 位小写字母、数字、点、下划线或连字符");
+            throw new Rejected("INVALID_ID", "游戏标识无效，须为 3–64 位小写字母、数字、点、下划线或连字符");
         }
         String name = string(manifest, "name");
         String trimmedName = name == null ? "" : name.trim();
@@ -102,11 +102,11 @@ public final class ExternalGamePackageValidator {
         }
         String version = string(manifest, "version");
         if (version == null || !version.matches("\\d+\\.\\d+\\.\\d+") || version.length() > 32) {
-            throw new Rejected("INVALID_VERSION", "版本号格式无效,须符合 x.y.z");
+            throw new Rejected("INVALID_VERSION", "版本号格式无效，须符合 x.y.z");
         }
         String rating = manifest.containsKey("contentRating") ? string(manifest, "contentRating") : "4+";
         if (rating == null || !CONTENT_RATINGS.contains(rating)) {
-            throw new Rejected("INVALID_RATING", "内容分级无效,仅支持 4+、9+、12+、17+");
+            throw new Rejected("INVALID_RATING", "内容分级无效，仅支持 4+、9+、12+、17+");
         }
         String entry = string(manifest, "entry");
         if (entry == null || !isSafeRelativePath(entry)) {
@@ -120,7 +120,7 @@ public final class ExternalGamePackageValidator {
         for (String permission : permissions) {
             String normalized = permission.trim().toLowerCase(Locale.ROOT);
             if (FORBIDDEN_PERMISSIONS.contains(normalized) || !ALLOWED_PERMISSIONS.contains(normalized)) {
-                throw new Rejected("FORBIDDEN_PERMISSION", "请求了未授权或禁止的权限:" + permission);
+                throw new Rejected("FORBIDDEN_PERMISSION", "请求了未授权或禁止的权限：" + permission);
             }
         }
         List<String> domains = stringList(manifest, "allowedDomains");
@@ -128,7 +128,7 @@ public final class ExternalGamePackageValidator {
             throw new Rejected("TOO_MANY_DOMAINS", "域名白名单最多 10 个");
         }
         for (String domain : domains) {
-            if (!isValidDomain(domain)) throw new Rejected("INVALID_DOMAIN", "域名白名单不安全或非法:" + domain);
+            if (!isValidDomain(domain)) throw new Rejected("INVALID_DOMAIN", "域名白名单不安全或非法：" + domain);
         }
         String author = optional(manifest, "author", 120);
         String summary = optional(manifest, "summary", 1000);
@@ -140,9 +140,9 @@ public final class ExternalGamePackageValidator {
         long total = 0;
         for (Map.Entry<String, Object> file : files.entrySet()) {
             String path = file.getKey();
-            if (!isSafeRelativePath(path)) throw new Rejected("PATH_TRAVERSAL", "检测到非法路径或目录穿越:" + path);
+            if (!isSafeRelativePath(path)) throw new Rejected("PATH_TRAVERSAL", "检测到非法路径或目录穿越：" + path);
             if (!ALLOWED_EXTENSIONS.contains(extension(path))) {
-                throw new Rejected("DISALLOWED_FILE_TYPE", "包含不允许的文件类型:" + path);
+                throw new Rejected("DISALLOWED_FILE_TYPE", "包含不允许的文件类型：" + path);
             }
             if (!(file.getValue() instanceof String encoded)) {
                 throw new Rejected("MALFORMED_ARCHIVE", "文件内容须为 base64:" + path);
@@ -162,7 +162,7 @@ public final class ExternalGamePackageValidator {
                 if (source != null) {
                     for (String token : FORBIDDEN_CONTENT_TOKENS) {
                         if (source.contains(token)) {
-                            throw new Rejected("PAYMENT_DETECTED", "外部导入游戏禁止包含支付或内购调用:" + token);
+                            throw new Rejected("PAYMENT_DETECTED", "外部导入游戏禁止包含支付或内购调用：" + token);
                         }
                     }
                 }
@@ -170,7 +170,7 @@ public final class ExternalGamePackageValidator {
             decoded.put(path, data);
         }
         byte[] entryData = decoded.get(entry);
-        if (entryData == null) throw new Rejected("MISSING_ENTRY", "缺少入口文件:" + entry);
+        if (entryData == null) throw new Rejected("MISSING_ENTRY", "缺少入口文件：" + entry);
         if (utf8(entryData) == null) throw new Rejected("MALFORMED_ARCHIVE", "入口文件不是 UTF-8 文本");
 
         String declared = string(manifest, "sha256");
@@ -277,10 +277,10 @@ public final class ExternalGamePackageValidator {
     private static String optional(JSONObject object, String key, int max) {
         Object value = object.get(key);
         if (value == null) return null;
-        if (!(value instanceof String s)) throw new Rejected("MALFORMED_ARCHIVE", "清单字段格式错误:" + key);
+        if (!(value instanceof String s)) throw new Rejected("MALFORMED_ARCHIVE", "清单字段格式错误：" + key);
         String trimmed = s.trim();
         if (trimmed.codePointCount(0, trimmed.length()) > max) {
-            throw new Rejected("MALFORMED_ARCHIVE", "清单字段过长:" + key);
+            throw new Rejected("MALFORMED_ARCHIVE", "清单字段过长：" + key);
         }
         return trimmed.isEmpty() ? null : trimmed;
     }
@@ -288,10 +288,10 @@ public final class ExternalGamePackageValidator {
     private static List<String> stringList(JSONObject object, String key) {
         Object value = object.get(key);
         if (value == null) return List.of();
-        if (!(value instanceof JSONArray array)) throw new Rejected("MALFORMED_ARCHIVE", "清单字段格式错误:" + key);
+        if (!(value instanceof JSONArray array)) throw new Rejected("MALFORMED_ARCHIVE", "清单字段格式错误：" + key);
         List<String> out = new ArrayList<>();
         for (Object item : array) {
-            if (!(item instanceof String s)) throw new Rejected("MALFORMED_ARCHIVE", "清单字段格式错误:" + key);
+            if (!(item instanceof String s)) throw new Rejected("MALFORMED_ARCHIVE", "清单字段格式错误：" + key);
             out.add(s);
         }
         return out;
