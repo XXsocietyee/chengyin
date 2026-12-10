@@ -185,7 +185,7 @@ test('4 开局闸仍在 startGame 打开任务之前(题目 / 玩法整屏之前
   const start = js.indexOf('  startGame(nodeOverride) {')
   const gate = js.indexOf('if (this._startGate(node, () => this.startGame())) return;', start)
   const open = js.indexOf("screen: 'gamePlay', 'sheet.show': false", start)
-  const adv = js.indexOf('advancedPlay: { show: true, node } });', start)
+  const adv = js.indexOf('advancedPlay: { show: true, node, inline:', start)   // proto/flow-1210:多带一个 inline(就地开的内嵌玩法不藏正文),闸的先后不变
   assert.ok(start > 0 && gate > start && gate < open && gate < adv)
   const once = read('pages/play/utils/play-location-once.js')
   assert.match(once, /const tooFar = this\._startTooFar\(node\);\s*if \(tooFar\) \{ this\._startRefusal\(tooFar, resume\); return true; \}/)

@@ -155,6 +155,46 @@ function readingRoute(nodes, chapterId, km) {
   }
 }
 
+/** proto/flow-1210 原型 games.js playStop:内嵌(present=inline)的站从正文里点开时,玩法就长在卡下面,正文不换屏。
+ *  只认「正文开着 + 这一站有会话玩法 + 作者配的是内嵌」;其余(整屏 / 老任务页 / 到达类)照旧。 */
+function opensInPlace(node, present, chapterFull) {
+  return !!node && !!chapterFull && !!node.hasAdvanced && present === 'inline'
+}
+
+/** proto/flow-1210:同一章重铺(开玩 / 玩完 / 会话回包)时认出「上一份里已经显形过」的段落,不让整篇字重新淡入一遍。
+ *  键 = 种类 + 站 + 正文开头;新露出来的段落不在上一份里,照常显形(原型 S.resolve:只有下一组是新出现的)。 */
+function paraKey(p) {
+  return [p.kind || 'text', p.nodeId == null ? '' : p.nodeId, String(p.text || p.url || '').slice(0, 40)].join('|')
+}
+function seenParas(prev) {
+  const keys = {}
+  ;(Array.isArray(prev) ? prev : []).forEach((p) => { if (p && p.in) keys[paraKey(p)] = true })
+  return (item) => !!item && keys[paraKey(item)] === true
+}
+
+/** proto/flow-1210 原型 stop.js paintCard(st.done):完成的站在正文里留一张卡 ——「第 N 站 · 已完成」+ ✓ + 这一站的结果。
+ *  结果只用服务端在完成之后才下发的那句(node.reveal,_answerTextForSetData 把关);没有就写「已完成」,跳过的站写「已跳过」。
+ *  编号按整条路线(与章首路线清单同一口径)。 */
+function doneStopCard(n, nodes, mood) {
+  const list = (nodes || []).filter((x) => x && x.nodeId != null)
+  const located = list.some(hasXY) ? list.filter(hasXY) : list
+  const at = located.findIndex((x) => sameId(x.nodeId, n.nodeId))
+  const skipped = !!n.skipped || String(n.completionMode || '').toUpperCase() === 'SKIPPED'
+  const answer = String(n.reveal || '').replace(/\s+/g, ' ').trim()
+  return {
+    kind: 'stopdone', nodeId: n.nodeId, mood: mood || '',
+    k: (at >= 0 ? '第 ' + (at + 1) + ' 站 · ' : '') + '已完成',
+    name: String(n.name || '').replace(/^\s*\d+\s*[·.、]\s*/, ''),
+    result: skipped ? '已跳过' : (answer.length > 60 ? answer.slice(0, 60) + '…' : answer) || '已完成',
+  }
+}
+
+/** proto/flow-1210:原型玩完一站正文下滚 240px(390 宽);按屏宽折算,取整 */
+function flowStep(width) {
+  const w = Number(width)
+  return Math.round(240 * (w > 0 ? w : 390) / 390)
+}
+
 /** proto/read-r7b:路线清单挂到第一段的下一项上(routeBefore),在那一项的循环体里排第一个,屏上仍紧跟第一段 */
 function placeRoute(paras, route) {
   const k = paras.findIndex((p) => p.routeAfter)
@@ -208,6 +248,7 @@ function pillTuck(state, scrollTop, scrollHeight, viewHeight) {
 }
 
 const data = {
+  flowHold: 0,   // proto/flow-1210:玩完到重铺之间,玩法块保持的最小高度(px);0 = 不撑
   walk: { show: false, out: false, view: null, voice: false, voiceOn: false },
   walkPill: { min: false, on: 0, ms: '' },
   flowCompass: { needle: null, state: '', text: '' },
@@ -295,6 +336,40 @@ function methods() {
       this.closeWalk()
       if (id != null) this.setData({ chapterGameAnchor: '' }, () => this.setData({ chapterGameAnchor: 'chapter-game-' + id }))
     },
+    /** proto/flow-1210 原型 stop.js:30:点完成的站卡 = 轻提示「站名 · 结果」 */
+    onDoneStopTap(e) {
+      const id = e && e.currentTarget && e.currentTarget.dataset.nodeid
+      const card = (this.data.chapterParas || []).find((p) => p.kind === 'stopdone' && sameId(p.nodeId, id))
+      if (card && typeof this.diegetic === 'function') this.diegetic(card.name + ' · ' + card.result)
+    },
+    /** proto/flow-1210:「继续」之前量一次内嵌玩法块此刻的高度(判定收起之后的样子),写成它的最小高度,再往下走。
+     *  「继续」会先清掉玩法数据、等到站 / 提交回包才重铺整章;这段时间块不塌,滚动位置不被顶回去。重铺时归零(openChapterFull)。
+     *  正文没开 / 不是内嵌 / 量不到:直接往下走。量的这一下里再点一次不重复继续。 */
+    _flowHoldKit(next) {
+      if (this._flowHolding) return
+      const kit = this.data.playKit && this.data.playKit.kit
+      if (!this.data.chapterFull || !kit || kit.present !== 'inline' || typeof this.createSelectorQuery !== 'function') { next(); return }
+      this._flowHolding = true
+      this.createSelectorQuery().select('.chfull__kit').boundingClientRect().exec((res) => {
+        this._flowHolding = false
+        const h = res && res[0] ? Math.round(res[0].height) : 0
+        if (h > 0) this.setData({ flowHold: h }, next); else next()
+      })
+    },
+    /** proto/flow-1210 原型 core.js:316-321 S.resolve:这一站刚完成 → 下一组露出来,正文平滑往下带 240px(原型 390 宽下的值,按屏宽折算)。
+     *  用「本章已完成的站数比上一次重铺多了」认这一下:同一次完成重铺两遍也只滚一次;新开一章 / 只读回看只记数不滚。减弱动效时不带动画。 */
+    _flowAfterDone(skip) {
+      const chapter = this.data.chapter || {}
+      const n = (this.data.nodes || []).filter((x) => x && x.done && sameId(x.chapterId, chapter.id)).length
+      const prev = this._flowDone
+      this._flowDone = { id: String(chapter.id), n }
+      if (skip || !prev || prev.id !== String(chapter.id) || n <= prev.n) return
+      this.createSelectorQuery().select('.chfull__scroll').fields({ node: true, size: true, scrollOffset: true }).exec((res) => {
+        const box = res && res[0]
+        if (!box || !this.data.chapterFull || !box.node || typeof box.node.scrollTo !== 'function') return
+        box.node.scrollTo({ top: box.scrollTop + flowStep(box.width), animated: !this.data.reducedMotion })
+      })
+    },
     onWalkVoice() { if (typeof this.toggleStoryAudio === 'function') this.toggleStoryAudio(); this._walkTimers = (this._walkTimers || []).concat(setTimeout(() => { if (this.data.walk && this.data.walk.show) this._walkPaint() }, 300)) },
     _flowScroll(e) {
       const d = this.data
@@ -353,5 +428,5 @@ function methods() {
 
 module.exports = {
   data, methods, walkView, compassView, legView, briefView, pillTuck, chapterStops, needleAngle, walkMinutes,
-  readingRoute, placeRoute, placeChapterCover, attachRide, WALK_M_PER_MIN, NEAR_METERS,
+  readingRoute, placeRoute, placeChapterCover, flowStep, doneStopCard, opensInPlace, seenParas, attachRide, WALK_M_PER_MIN, NEAR_METERS,
 }
