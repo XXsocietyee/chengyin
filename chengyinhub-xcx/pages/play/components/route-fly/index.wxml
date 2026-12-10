@@ -19,13 +19,18 @@
     <text class="vm__attr">{{attr}}</text>
   </view>
   <!-- 三团云:黑幕下面。放大和淡出由时间线每帧写 --clo / --cls,不用新的 @keyframes。 -->
-  <view class="m3cloud" wx:if="{{!leg && !reducedMotion && !noClouds}}">
+  <!-- 开场视频(原型预渲染的开场飞越):首帧图垫底,真开播才显出视频(安卓原生视频首帧前是黑的);播完停在最后一帧,卡片浮上。点一下跳到最后 -->
+  <block wx:if="{{vmode}}">
+    <image class="fv__poster" wx:if="{{vposter}}" src="{{vposter}}" mode="aspectFill" aria-hidden="true" />
+    <video id="flyVideo" class="fv {{vshow ? 'on' : ''}}" src="{{vsrc}}" poster="{{vposter}}" autoplay="{{!reducedMotion}}" muted="{{true}}" controls="{{false}}" show-center-play-btn="{{false}}" show-play-btn="{{false}}" show-fullscreen-btn="{{false}}" show-mute-btn="{{false}}" enable-progress-gesture="{{false}}" object-fit="cover" bindplay="onVPlay" bindtimeupdate="onVPlay" bindended="onVEnd" binderror="onVErr" bindloadedmetadata="onVMeta" bindtap="onVSkip" aria-label="路线总览"></video>
+  </block>
+  <view class="m3cloud" wx:if="{{!leg && !reducedMotion && !noClouds && !vmode}}">
     <view class="m3cloud__i"></view>
     <view class="m3cloud__i m3cloud__i--2"></view>
     <view class="m3cloud__i m3cloud__i--3"></view>
   </view>
   <view class="op2__black {{blackOff ? 'off' : ''}}"></view>
-  <view class="m3lv" wx:if="{{!leg}}" aria-live="polite"><text class="m3lv__b">{{lvN}}</text><text> / {{pins.length}} 关</text></view>
+  <view class="m3lv" wx:if="{{!leg && !vmode}}" aria-live="polite"><text class="m3lv__b">{{lvN}}</text><text> / {{pinsN}} 关</text></view>
   <view class="m3eta" wx:if="{{leg}}" aria-live="polite"><text class="m3eta__b">{{etaM}} 米</text><text class="m3eta__s">约 {{etaMin}} 分钟 · {{etaName}}</text><view class="m3eta__bar"></view></view>
   <!-- proto-gates-1208 章间路线卡(原型 vmap.js vmLeg .rcard):左 = 第N章 · 下一站 / 站名,右 = N 分 / 步行 · M 米;地址行带图钉;两颗钮 开始第N章(1.6)+ 腾讯地图(1) -->
   <view class="rcard {{cardOut ? 'out' : ''}}" wx:if="{{leg && legOn}}">

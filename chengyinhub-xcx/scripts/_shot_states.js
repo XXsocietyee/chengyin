@@ -7,6 +7,7 @@
 //   · npm i -D miniprogram-automator 不在依赖里:`npm i --no-save miniprogram-automator` 或 NODE_PATH 指向已装的那份。
 //   · 可选:章节配图 / 封面(同 _shot_parity.js:原型 web/assets/covers|chapters/*.jpg → scripts/_fixtures/parity/,
 //     在那里 `python3 -m http.server 8765 --bind 127.0.0.1`);开场飞行底图同 _mp2.js 的 MAP_BASE / CITY_BASE。
+//   · 开场飞越视频:FLY_BASE=http://127.0.0.1:8765/oss/fly/(<topicId>-<外观>.mp4 / .jpg,缺了用 -default);片子 8–14s,fly-end 要等片子播完。
 //     DevTools「详情 → 本地设置」勾「不校验合法域名」。
 //
 // ── 用法(都在 chengyinhub-xcx/ 下跑)──────────────────────────────────────────────
@@ -673,6 +674,7 @@ async function shootStates(mp, OUT, env, manifest) {
   for (const theme of themeKeys(env.THEMES)) {
     const data = convert(THEME_KEYS[theme]);
     if (env.MAP_BASE) data.mapBase = env.MAP_BASE;
+    if (env.FLY_BASE) data.flyBase = env.FLY_BASE;   // 开场飞越视频目录(本地 http://127.0.0.1:8765/oss/fly/),同 MAP_BASE
     if (env.CITY_BASE) data.cityBase = env.CITY_BASE;
     for (const state of stateList(env.STATES)) {
       await freshPreview(mp, data);
@@ -703,6 +705,7 @@ async function shootFrames(mp, OUT, env, manifest) {
   for (const theme of themeKeys(env.THEMES)) {
     const data = convert(THEME_KEYS[theme]);
     if (env.MAP_BASE) data.mapBase = env.MAP_BASE;
+    if (env.FLY_BASE) data.flyBase = env.FLY_BASE;   // 开场飞越视频目录(本地 http://127.0.0.1:8765/oss/fly/),同 MAP_BASE
     if (env.CITY_BASE) data.cityBase = env.CITY_BASE;
     for (const state of stateList(env.STATES)) {
       await setMotionScale(mp, 1);

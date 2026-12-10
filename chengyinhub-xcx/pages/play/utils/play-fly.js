@@ -6,6 +6,7 @@
 //   · 背景:原型 World 的静层(星尘星云 + 星点 / 纸本纸张 / 末世玻璃)画一次导成图(utils/proto-world.js)。
 'use strict';
 const RF = require('./route-fly.js');
+const FV = require('./fly-video.js');   // 开场飞越视频(原型预渲染,owner 2026-12-10 方案 1)
 const protoWorld = require('./proto-world.js');
 const LC = require('./look-colors.js');
 const FM = require('./flat-map.js');
@@ -135,6 +136,7 @@ function methods() {
       this._flyDone = done;
       this.setData({ routeFly: { show: true, layout: L, img: this._flyImg || '', kind: this._flyKind(), glow: c.a || '#5AB8FF', /* ds-ok 原型 vmColor 兜底 */
         me: (story.guide || '我').slice(0, 1), noClouds: look.intro === 'OFF', look: String(look.style || 'STARDUST').toLowerCase(), pal: String(look.palette || 'DEFAULT').toLowerCase(),
+        video: FV.clip(this._flyVideoBase, this.data.topicId, look),   // <FLY_BASE><topicId>-<外观>.mp4 → -default.mp4;片子不行 route-fly 自己退回动画
         card: { city: meta.city || '', name: this.data.topicName || '', stats, chs } } });
       return true;
     },
