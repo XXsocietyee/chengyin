@@ -27,38 +27,7 @@ function mount(def, props) {
   return { inst, events };
 }
 
-test('盲品:答错 → 就地红字「不是这一种」(原型 api.bad(…, true)),2.7s 收', () => {
-  const def = load('blindtaste');
-  const { inst } = mount(def, { show: true, options: [{ key: 'A', label: '乌龙' }], attempts: 0, mistakeCooldownSec: 0 });
-  def.observers['show, selectedKey, locked'].call(inst, true, '', false);
-  inst.data.attempts = 1;
-  def.observers.attempts.call(inst, 1);
-  assert.deepEqual(inst.data.gres, { ok: false, t: '不是这一种', quiet: true, fade: false });
-  def.lifetimes.detached.call(inst);
-});
-
-test('盲品:答对 → 就地无字 + 「继续」(原型 api.ok(d.okText || \'\', …, true))', () => {
-  const def = load('blindtaste');
-  const { inst } = mount(def, { show: true, options: [{ key: 'A', label: '乌龙' }], answering: true });
-  def.observers['show, selectedKey, locked'].call(inst, true, 'A', true);
-  assert.equal(inst.data.gres.ok, true);
-  assert.equal(inst.data.gres.quiet, true);
-  const wxml = read(KIT + 'playkit-blindtaste/index.wxml');
-  assert.match(wxml, /class="sbtn2 pri" wx:if="\{\{gres\.ok\}\}" bindtap="onClose"[^>]*>继续</);
-  def.lifetimes.detached.call(inst);
-});
-
-test('跨日慢任务:刮开 → 「继续」(原型 scratch onReveal → api.ok)', () => {
-  const def = load('slowtask');
-  const { inst } = mount(def, { show: true, started: true, claimed: true });
-  inst.onRevealed();
-  assert.equal(inst.data.gres.ok, true);
-  const body = read(KIT + 'playkit-slowtask/body.wxml');
-  assert.match(body, /threshold="0\.4" bind:reveal="onRevealed"/);
-  assert.match(body, /wx:elif="\{\{gres && gres\.ok\}\}" class="sbtn2 pri pk-in" bindtap="onClose"/);
-  assert.match(body, /<cy-btn wx:elif="\{\{gres && gres\.ok\}\}" variant="primary" bindtap="onClose">继续<\/cy-btn>/);
-});
-
+// 盲品判对判错句、慢任务刮开给继续已由 master ec557cba 落地(audit-games-1208-5 覆盖),这里只测本 PR 剩下的时间轴对照
 test('时间轴对照:内嵌标对 / 次数用完,卡里有「继续」(原型 api.ok / api.done)', () => {
   const wxml = read(KIT + 'playkit-compare/index.wxml');
   assert.match(wxml, /wx:if="\{\{inline && \(verdict === 'ok' \|\| finished\)\}\}" class="g-btn gk-btn so__cta--in pe pe--up" bindtap="onClose"/);

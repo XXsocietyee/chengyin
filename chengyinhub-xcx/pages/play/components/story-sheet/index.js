@@ -12,6 +12,7 @@ const { resolveMenuChrome } = require('../../../../utils/nav-safe-area.js');
 const { lookKind, lookPal, tearUrl } = require('../../../../components/proto-pop/deckle.js');
 const { pressOrigin, openCmd, closeCmd } = require('../../../../components/proto-pop/origin.js');
 const RADIUS_RPX = { base: 65, stardust: 65, survival: 65, cyber: 42, paper: 0 };   // 画出来的圆角(px×750/390);clip-path 用的布局 px 在模板里按外观给(34 / 22 / 0)
+const { motionScale } = require('../../../../utils/motion-scale.js');
 const OUT_MS = 380;   // 原型 sheet.close:.out 后 380ms 移除
 
 Component({
@@ -78,7 +79,7 @@ Component({
       const seq = this._seq;
       const kind = lookKind(this.data.look);
       const from = pressOrigin(this);
-      this.setData({ on: true, ready: false, dim: false, cmd: '', kind, pal: lookPal(this.data.look), radRpx: RADIUS_RPX[kind] }, () => {
+      this.setData({ on: true, ready: false, dim: false, cmd: '', ms: motionScale(), kind, pal: lookPal(this.data.look), radRpx: RADIUS_RPX[kind] }, () => {
         if (seq !== this._seq || kind === 'base') return;
         this.setData({ ready: true, dim: true, cmd: openCmd(seq, from) });
         if (kind === 'paper') this._tearT = setTimeout(() => { this._tearT = null; this._deckle(seq); }, 80);
@@ -89,7 +90,7 @@ Component({
       const seq = this._seq;
       if (this.data.kind === 'base' || this.data.reduced) { this.setData({ on: false, ready: false, dim: false, cmd: '' }); return; }
       this.setData({ dim: false, cmd: closeCmd(seq) });   // 卡还画着(ready 不动),遮罩先淡出,卡收回按下的那一行
-      this._outT = setTimeout(() => { this._outT = null; if (seq === this._seq && !this.data.show) this.setData({ on: false, ready: false, cmd: '' }); }, OUT_MS);
+      this._outT = setTimeout(() => { this._outT = null; if (seq === this._seq && !this.data.show) this.setData({ on: false, ready: false, cmd: '' }); }, OUT_MS * (this.data.ms || 1));
     },
     // 纸本:按卡的实际尺寸画一道毛边(量不到就保持直边纸)
     _deckle(seq) {

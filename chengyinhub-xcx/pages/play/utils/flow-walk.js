@@ -18,11 +18,14 @@
 const { ARRIVAL_RADIUS_METERS } = require('./arrival-radius.js')
 const { bearing, meters } = require('./play-topbar.js')
 const { buildPlayRoute } = require('../../../utils/play-ui-contract.js')
+// 慢放钩子 getApp().globalData.motionScale(MOTION-POP 车道;线上恒为 1)
+const msc = () => { let s = 1; try { s = Number(getApp().globalData.motionScale) } catch (e) {} return s > 0 && s <= 50 ? s : 1 }
 
 const WALK_M_PER_MIN = 80          // 与地点卡(play-stage-pops.js)同一口径
 const NEAR_METERS = 150            // 「快到了」轻震一下
 const HEADING_STEP = 4
 const PILL_TUCK_PX = 24            // 往下读 24px 收成圆钮,往回 24px 放开(原型 walkpill .min)
+const PILL_ENTER_MS = 3200         // 章节打开 3.2 秒后胶囊才从屏底滑上来(原型 walk.js:115 setTimeout(… 'on', 3200))
 
 const num = (v) => { const n = Number(v); return Number.isFinite(n) ? n : null }
 const hasXY = (n) => !!n && num(n.lat) !== null && num(n.lng) !== null && !(Number(n.lat) === 0 && Number(n.lng) === 0)
@@ -202,7 +205,7 @@ function pillTuck(state, scrollTop, scrollHeight, viewHeight) {
 
 const data = {
   walk: { show: false, out: false, view: null, voice: false, voiceOn: false },
-  walkPill: { min: false },
+  walkPill: { min: false, on: 0, ms: '' },
   flowCompass: { needle: null, state: '', text: '' },
   storyLeg: { on: false, all: false, nodes: [], polyline: [], prevName: '' },
   flowBrief: { stats: [], first: null },
@@ -256,8 +259,9 @@ function methods() {
       const was = this._walkPinged[key] || ''
       if (n.arrived && was !== 'here') {
         this._walkPinged[key] = 'here'
-        wx.vibrateShort({ type: 'heavy' })
-        this._walkTimers = (this._walkTimers || []).concat(setTimeout(() => { try { wx.vibrateShort({ type: 'heavy' }) } catch (e) {} }, 180))
+        // 原型 walk.js:101 到站 vibrate([30, 60, 30]):两下中等(30ms 落在 medium 档),间隔 30+60=90ms
+        wx.vibrateShort({ type: 'medium' })
+        this._walkTimers = (this._walkTimers || []).concat(setTimeout(() => { try { wx.vibrateShort({ type: 'medium' }) } catch (e) {} }, 90))
       } else if (!n.arrived && n.meters <= NEAR_METERS && !was) {
         this._walkPinged[key] = 'near'
         wx.vibrateShort({ type: 'light' })
@@ -318,7 +322,23 @@ function methods() {
       this._flowHeading = 0
       if (!this._headingCb) { try { wx.stopCompass({ fail: () => {} }) } catch (e) {} }   // 顶栏雷达还在听就别关
     },
+    /** 每打开一章:胶囊先藏在屏底下,3.2 秒后滑上来(原型 .walkpill → .on)。同一章重铺不再藏一次。 */
+    _walkPillArm(fresh) {
+      if (!fresh) return
+      clearTimeout(this._walkPillT)
+      this._walkPillPending = !!(this.data.chapterGate && this.data.chapterGate.show)   // 章节门还在:门收起时再数(原型 openChapter 在门之后)
+      this._pillState = null
+      const k = msc()
+      this.setData({ 'walkPill.on': 0, 'walkPill.min': false, 'walkPill.ms': k === 1 ? '' : '--ms:' + k + ';' })
+      if (this._walkPillPending) return
+      this._walkPillT = setTimeout(() => {
+        this._walkPillT = 0
+        if (!this._playDisposed && this.data.chapterFull) this.setData({ 'walkPill.on': 1 })
+      }, PILL_ENTER_MS * k)
+    },
     _stopFlow() {
+      if (this._walkPillT) clearTimeout(this._walkPillT)
+      this._walkPillT = 0
       this._stopFlowHeading();
       (this._walkTimers || []).forEach((t) => clearTimeout(t))
       this._walkTimers = []

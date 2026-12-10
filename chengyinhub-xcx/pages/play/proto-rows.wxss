@@ -8,7 +8,7 @@
 .tsh-host .dv { font-size: 24rpx; font-weight: 500; line-height: 1; color: var(--tsh-mute); } /* ds-ok 原型 .row__r 12.5px */
 .tsh-host .darr { display: none; } /* 原型的卡没有箭头 */
 .tsh-host .dsw { width: 100rpx; height: 62rpx; border-radius: 31rpx; background: rgba(127,127,127,.35); transition: background-color .25s; } /* ds-ok 原型 .audrow__sw 52×32 */
-.tsh-host .dsw.is-on { background: var(--cy-comp-switch-on); } /* ds-ok */
+.tsh-host .dsw.is-on { background: #34C759; } /* ds-ok 原型 games.css:724 .audrow__sw.on(AUDIT-SYSTEM) */
 .tsh-host .dsw-i { top: 6rpx; left: 6rpx; width: 50rpx; height: 50rpx; background: #FFFFFF; box-shadow: 0 4rpx 12rpx rgba(0,0,0,.25); transition: transform .32s cubic-bezier(.3,1.5,.4,1); } /* ds-ok 原型 .audrow__sw i 26px */
 .tsh-host .dsw.is-on .dsw-i { transform: translateX(38rpx); background: #FFFFFF; } /* ds-ok 原型 translateX(20px) */
 /* 原型 walk.js:小程序的「背景音乐 / 旁白」就在更多里,排在最上面的一张卡(games.css .audrow:圆角 18、底 .12、行高 60)。
@@ -27,10 +27,15 @@
 .tsh-host .drow[data-t="c6"] { order: -4; }
 .tsh-host .drow[data-t="c7"] { order: -3; }
 .tsh-host .drow[data-t="c8"] { order: -2; }
-/* 大字号:阅读段升到已有的弹窗标题档,不另加字体、不改 --cy-type-scale(那会把标题再乘一档)。页面根挂 play--read-big。 */
+/* 大字号:原型 v4.css `.phone.big .ln{font-size:19.5px!important}` —— 正文 19.5px(×750/390 = 37.5rpx),各外观一律压过。
+   原型靠 !important 压过纸本楷体等外观字号;这里把选择器写到比各外观正文规则更具体(.play.look--x .chfull.is-proto …),不加 !important。
+   页面根挂 play--read-big(onLoad 就从本机偏好读,设置卡里开关当场生效)。 */
 .cy-read-big { position: absolute; width: 0; height: 0; overflow: hidden; opacity: 0; pointer-events: none; }
-.play--read-big .chfull__para,
-.play--read-big .st-line { font-size: var(--cy-type-sheet-title); }
+.play.play--read-big .chfull__para,
+.play.play--read-big .chfull.is-proto .chfull__para,
+.play.play--read-big[class*="look--"] .chfull.is-proto .chfull__para:not(.chfull__para--wide),
+.play.play--read-big .st-line { font-size: 37.5rpx; } /* ds-ok 原型 .phone.big .ln 19.5px */
 /* 轻提示(proto/pop-1208,原型 world.css .toast):深色小胶囊、白字、没有描边和投影。cy-toast 是全站组件,这里只在带外观的游玩页里改它读的几个变量。
    放这份(游玩页 @import 的弹层样式)而不放 look-tokens.wxss:那份与 pages/publish/fabu 的副本必须逐字一致。 */
 [class*="look--"] #cy-toast { --cy-comp-modal-panel: rgba(20,20,22,.9); --cy-border-card: transparent; --cy-text-title: #FFFFFF; --cy-radius-pill: 35rpx; --cy-font-body: 25rpx; --cy-space-2-5: 17rpx; --cy-space-4: 29rpx; --cy-depth-float: none; --cy-toast-weight: 600; --cy-toast-lh: 1.5; --cy-toast-rise: 0rpx; } /* ds-ok 原型 .toast:rgba(20,20,22,.9) / 圆角 18 / 13px / padding 10 16(含 2rpx 透明边) */
+[class*="look--"] #cy-toast { --cy-motion-standard: 250ms; --cy-ease-out: ease; --cy-motion-toast-out: 0ms; } /* motion-pop:原型 .toast animation fadeIn .25s(ease),到时直接移除、没有淡出 */

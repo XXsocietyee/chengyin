@@ -9,10 +9,26 @@ const RF = require('../../utils/route-fly.js');
 const deckle = require('../../../../components/proto-pop/deckle.js'); // 纸本路线卡的毛边 / 印字边,与弹层同一份(主包)
 
 const TICK = 16;
-const PERSP = 820; // 原型 games.css:334 .m3 perspective,屏素,不跟屏高
+// 投影(r7 motion):原型开场 / 章间走的是 vmap.js 的 MapLibre 相机,不是 games.css 那个 820px 的栅格版。MapLibre 视场 36.87°
+// → 相机到画面中心的距离 = 1.5 × 屏高;跟随点(开场 60%、章间 52%,VMap top)就是消失点。同一相机下并排对照见 docs/handoff/proto-parity-1208/GATES-motion.md。
+const PERSP_K = 1.5;
+/** 慢放钩子(lane MOTION-POP):getApp().globalData.motionScale = 4 → 时间线慢 4 倍,逐帧对照用 */
+function motionScale() { try { const v = Number(getApp().globalData.motionScale); return v > 0 ? v : 1; } catch (e) { return 1; } }
 const EASE = RF.bezier(0.25, 0.1, 0.25, 1);
 /** '#RRGGBB' → rgba(…, a) */
 function alpha(hex, a) { const n = parseInt(String(hex || '').replace('#', ''), 16) || 0; return 'rgba(' + ((n >> 16) & 255) + ',' + ((n >> 8) & 255) + ',' + (n & 255) + ',' + a + ')'; }
+
+/** 2026-12-09 DevTools 实测:layout 里的数组过 properties 后变成 {0:…,1:…} 的类数组对象(stopPts.slice 报错、整屏只剩底色),
+ *  这里把「键全是 0..n-1」的对象还原成数组,递归处理。 */
+function arrify(v) {
+  if (Array.isArray(v)) return v.map(arrify)
+  if (!v || typeof v !== 'object') return v
+  const keys = Object.keys(v)
+  if (keys.length && keys.every((k, i) => k === String(i))) return keys.map((k) => arrify(v[k]))
+  const out = {}
+  keys.forEach((k) => { out[k] = arrify(v[k]) })
+  return out
+}
 
 Component({
   properties: {
@@ -38,21 +54,36 @@ Component({
       this._tearAsked = true; // 每帧 setData 都会进这里,只量一次;卡片节点下一拍才在
       wx.nextTick(() => this.createSelectorQuery().select('.op2__pop').boundingClientRect((r) => { if (r && r.width) this.setData({ tear: deckle.tearUrl(r.width, r.height, 11), rough: deckle.rough(12) }); }).exec());
     },
-    layout(L) { if (L && L.path && !this._L) this._build(L); },
+    layout() { this._try(); },
   },
   lifetimes: {
     attached() {
       // wx:if 创建时 layout 已经在 properties 上,observer 不会为这个初值再跑,平面就不画,读数停在 0/0
-      const L = this.data.layout;
-      if (L && L.path && !this._L) this._build(L);
+      this._try();
+      // 看门狗(r7 开发者工具实测:组件挂上了,ready 一直 false、vars 空 → 整屏黑):初始化不靠图、不靠 observer,没好就每 300ms 再试;
+      // 4.5s 黑幕必撤,15s 还没出卡就直接出卡(清掉每帧变量 → 落回样式里的定格态缺省),永远不会把人关在黑屏里
+      let n = 0;
+      this._wd = setInterval(() => {
+        n++; this._try();
+        if (n === 15) this.setData({ blackOff: true });
+        if (n < 50) return;
+        clearInterval(this._wd);
+        if (!this._leg && !this.data.cardOn) this.setData({ blackOff: true, cardOn: true, vars: '' });
+      }, 300);
     },
-    detached() { this._stop(); },
+    detached() { this._stop(); clearInterval(this._wd); },
   },
   methods: {
+    /** 没建好就建;布局先过一遍 JSON(别的运行环境递来的数组也变成本地数组),出错记在 _err 留给探针(开发者工具里 selectComponent('#routeFly')._err),下一拍再试 */
+    _try() {
+      const L = this.data.layout;
+      if (!this.data.ready && L && L.path) try { this._build(arrify(JSON.parse(JSON.stringify(L)))); } catch (e) { this._err = e; }
+    },
     _build(L) {
       this._L = L;
       const sys = (wx.getWindowInfo ? wx.getWindowInfo() : wx.getSystemInfoSync());
       const W = sys.windowWidth || 390; const H = sys.windowHeight || 844;
+      this._D = PERSP_K * H;
       const card = this.data.card || {};
       const leg = !!card.leg;
       this._leg = leg;
@@ -64,13 +95,15 @@ Component({
       const pins = pts.slice(1, -1).map((p, i) => ({ i, n: i + 1, x: +p.x.toFixed(1), y: +p.y.toFixed(1) }));
       const S0 = pts[0]; const SN = pts[pts.length - 1];
       this.setData({
-        persp: '--glowa:' + alpha(this.data.glow, 0.65), segs, pins, pinState: pins.map(() => ''), start: { x: S0.x, y: S0.y }, flag: { x: SN.x, y: SN.y }, plane: 'width:' + Math.round(L.W) + 'px;height:' + Math.round(L.H) + 'px', ready: true,
+        src: this.data.img, persp: '--glowa:' + alpha(this.data.glow, 0.65) + ';--pd:' + Math.round(this._D) + 'px;', segs, pins, pinState: pins.map(() => ''), start: { x: S0.x, y: S0.y }, flag: { x: SN.x, y: SN.y }, plane: 'width:' + Math.round(L.W) + 'px;height:' + Math.round(L.H) + 'px', ready: true,
         leg, etaName: card.etaName || '', legKicker: card.kicker || '', legTitle: card.title || '', legAddr: card.addr || '',
         legMinText: (card.minutes || 1) + ' 分', legMetersText: '步行 · ' + (card.meters || 0) + ' 米', legGo: card.go || '开始', legNav: !!card.nav,
       }, () => {
-        this._render(this._tl.frameAt(0));
+        this._safeRender(0);
         if (this._autoplay !== false) this.play();
       });
+      // 底图:烘好的图优先;没有就按原型 VMPAL 现画街区。建好之后再取,取不到也不影响开飞
+      if (!this.data.img) this._street();
     },
     play() {
       this._stop();
@@ -78,28 +111,45 @@ Component({
       // 开场:地图就绪(或 2.5s)后再把时间线对齐到 T_LOAD,黑幕才开始退。章间:就绪(或 2s)后从 0 起算,350ms 后才开骑。
       const begin = () => {
         if (this._begun) return; this._begun = true;
-        this._t0 = Date.now() - (this._leg ? 0 : RF.T_LOAD);
+        this._ms = motionScale();
+        this._t0 = Date.now() - (this._leg ? 0 : RF.T_LOAD) * this._ms;
         const loop = () => {
-          const t = Date.now() - this._t0;
-          this._render(this._tl.frameAt(t));
+          const t = this._now();
+          this._safeRender(t);
           if (t < this._tl.T_END) this._timer = setTimeout(loop, TICK);
         };
         loop();
       };
       this._begin = begin;
-      if (!this.data.img || this._imgReady) begin(); else this._timer = setTimeout(begin, this._leg ? 2000 : 2500);
+      if (!this.data.img || this._imgReady) begin(); else this._timer = setTimeout(begin, (this._leg ? 2000 : 2500) * motionScale());
+    },
+    /** 烘好的底图加载失败:换成现画的街区,照常开飞 */
+    onImgErr() { this._imgFail = true; this._street(); this.onImgLoad(); },
+    /** 现画街区(pages/playkit/utils/fly-street.js,按需异步载入,不占 pages/play 体积) */
+    _street() {
+      try {
+        const p = this._sp || (require.async && (this._sp = require.async('../../../playkit/utils/fly-street.js')));
+        if (p) p.then((x) => { const s = x.bake(this._L, this.data.kind); if (s && (this._imgFail || !this.data.img)) this.setData({ src: s }); }).catch(() => {});
+      } catch (e) { /* 分包异步载入不可用:留底色 */ }
+    },
+    /** 一帧出错不能把整段飞越停在黑幕上:出错就撤黑幕、继续下一帧 */
+    _safeRender(t) {
+      try { this._render(this._tl.frameAt(t)); } catch (e) { this.setData({ blackOff: true }); }
     },
     onImgLoad() { this._imgReady = true; if (this._begin && !this._begun) { this._stop(); this._begin(); } },
     /** 对照截图:停在时间线的 t(ms) */
-    seek(t) { if (!this._tl) return; this._stop(); this._render(this._tl.frameAt(t)); },
+    seek(t) { if (!this._tl) return; this._stop(); this._safeRender(t); },
     _stop() { if (this._timer) clearTimeout(this._timer); this._timer = null; },
+    /** 时间线上的 t(ms):真实流逝 ÷ 慢放倍数 */
+    _now() { return (Date.now() - this._t0) / (this._ms || 1); },
+    _seekTo(t) { this._t0 = Date.now() - t * (this._ms || 1); },
     /** 点地图:开场跳到骑完,章间跳到路线卡开始升起(原型 skipped) */
     onSkip() {
       if (!this._tl || this.data.cardOn || this.data.legOn) return;
-      const t = Date.now() - this._t0;
       if (!this._begun) return;
-      if (this._leg) { if (t < this._tl.cardAt) this._t0 = Date.now() - this._tl.cardAt; return; }
-      if (t < this._tl.rideEnd) this._t0 = Date.now() - this._tl.rideEnd;
+      const t = this._now();
+      if (this._leg) { if (t < this._tl.cardAt) this._seekTo(this._tl.cardAt); return; }
+      if (t < this._tl.rideEnd) this._seekTo(this._tl.rideEnd);
     },
     onGo() {
       if (this._going) return; this._going = true;
@@ -121,7 +171,7 @@ Component({
         '--clo:' + cloud.o, '--cls:' + cloud.s];
       f.pin.forEach((p, i) => vars.push('--p' + i + ':' + p.sc));
       // 原型的标记是屏幕上的 DOM(MapLibre Marker),远近一样大;CSS 3D 里远的会被透视缩小,这里按深度乘回去。视距与 .m3 perspective 同一 820px。
-      const D = PERSP; const tz = Math.sin(c.tilt * Math.PI / 180); const cr = Math.cos(c.rot); const sr = Math.sin(c.rot);
+      const D = this._D || PERSP_K * 844; const tz = Math.sin(c.tilt * Math.PI / 180); const cr = Math.cos(c.rot); const sr = Math.sin(c.rot);
       const kz = (q) => { const x = (q.x - c.x) * c.s; const y = (q.y - c.y) * c.s; const z = (x * sr + y * cr) * tz; return ((D - z) / D / c.s).toFixed(4); };
       this.data.pins.forEach((q, i) => vars.push('--k' + i + ':' + kz(q)));
       if (this.data.start) vars.push('--ks:' + kz(this.data.start), '--kf:' + kz(this.data.flag), '--km:' + kz(f.me));
@@ -147,7 +197,7 @@ Component({
       // 字段写死成字面量:动态 setData 门禁核不出写了哪些顶层字段。
       const eta = f.eta || { m: 0, min: 1 };
       this.setData({
-        vars: vars.join(';'), cam: RF.camCss(c), pinState: pv, lvN: f.lvN, flagOn: !!f.flag, cardOn: !!f.card,
+        vars: vars.join(';'), cam: RF.camCss(c), pinState: pv, lvN: f.lvN, flagOn: !!f.flag, cardOn: !!f.card, blackOff: f.black <= 0,
         legOn: !!(f.legCard && f.legCard.on), etaM: eta.m, etaMin: eta.min,
       });
     },

@@ -1,7 +1,7 @@
 <wxs module="mo" src="./morph.wxs" />
 <wxs module="press" src="../../utils/wxs/press.wxs" />
-<view wx:if="{{_on}}" id="ppMask" class="ppw pp-mask ppw--{{_kind}} lk--{{_kind}} pal--{{_pal}} {{_in ? 'is-on' : ''}} {{reducedMotion ? 'is-rm' : ''}}" bindtap="onMask" catchtouchmove="noop" catchtouchstart="{{press.down}}" catchtouchend="{{press.up}}" catchtouchcancel="{{press.up}}" data-press-sel=".pp__go, .pp__x" data-press-origin="1" data-press-rm="{{reducedMotion}}" data-press-look="{{look}}" hover-class="none" aria-role="dialog" aria-label="{{title || kicker}}">
-  <view class="pp pp--{{_kind}} {{list ? 'pp--list' : ''}}" change:cmd="{{mo.popCmd}}" cmd="{{_cmd}}" data-rm="{{reducedMotion}}" style="{{_tear ? '--tear:' + _tear : ''}}">
+<view wx:if="{{_on}}" id="ppMask" class="ppw pp-mask ppw--{{_kind}} lk--{{_kind}} pal--{{_pal}} {{_in ? 'is-on' : ''}} {{_out ? 'is-out' : ''}} {{reducedMotion ? 'is-rm' : ''}}" style="--ms:{{_ms}}" bindtap="onMask" catchtouchmove="noop" catchtouchstart="{{press.down}}" catchtouchend="{{press.up}}" catchtouchcancel="{{press.up}}" data-press-sel=".pp__go, .pp__x" data-press-origin="1" data-press-rm="{{reducedMotion}}" data-press-look="{{look}}" hover-class="none" aria-role="dialog" aria-label="{{title || kicker}}">
+  <view class="pp pp--{{_kind}} {{list ? 'pp--list' : ''}}" change:cmd="{{mo.popCmd}}" cmd="{{_cmd}}" data-ms="{{_ms}}" data-rm="{{reducedMotion}}" style="{{_tear ? '--tear:' + _tear : ''}}">
     <view wx:if="{{closable}}" class="pp__x" catchtap="onX" aria-role="button" aria-label="关闭" hover-class="pp__x--on" hover-stay-time="80"><cy-icon name="close" size="31" /></view>
     <text wx:if="{{kicker}}" class="pp__k">{{kicker}}</text>
     <text wx:if="{{title}}" class="pp__t">{{title}}</text>

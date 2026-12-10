@@ -5,6 +5,7 @@
 //   · 没发出去(intentNotExecuted)可以再点;结果未知只回读 /api/play/nodes 与原命令回执,不自动重发;
 //   · 服务端确认之后才翻卡、触感一次、打开该章。城市定向(mode 1)不进这里任何分支。
 const cyModal = require('../../../utils/modal.js');
+const motion = require('../../../utils/motion.js');
 const cyToast = require('../../../utils/toast.js');
 const playAccuracy = require('./play-accuracy.js');
 const { deniedBySystem } = require('./play-location-once.js');
@@ -175,7 +176,7 @@ function methods(req) {
         this._visitUnknown = null;
       }
       const tile = (this.data.seatTiles || []).find((t) => String(t.nodeId) === String(id)) || {};
-      try { wx.vibrateShort({ type: 'medium' }); } catch (e) {}
+      motion.haptic({ type: 'medium', reducedMotion: this.data.reducedMotion });
       this.setData({ 'hero.node': Object.assign({}, tile, this._heroView(node)) }, () => this.openChapStory());
     },
     _saveFeStoryCache(d) {

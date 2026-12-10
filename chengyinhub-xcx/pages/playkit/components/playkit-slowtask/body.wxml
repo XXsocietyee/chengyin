@@ -33,11 +33,11 @@
     <view wx:if="{{!started}}" class="sbtn2 pri" bindtap="onStart" aria-role="button" aria-label="{{startLabel}}" hover-class="sbtn2--press" hover-stay-time="80">{{startLabel}}</view>
     <view wx:elif="{{daysLeft > 0}}" class="sbtn2 sbtn2--off" aria-role="button" aria-disabled="{{true}}" aria-label="{{waitCta}}">{{waitCta}}</view>
     <view wx:elif="{{!claimed}}" class="sbtn2 pri" bindtap="onClaim" aria-role="button" aria-label="{{unlockLabel}}" hover-class="sbtn2--press" hover-stay-time="80">{{unlockLabel}}</view>
-    <view wx:elif="{{gres && gres.ok}}" class="sbtn2 pri pk-in" bindtap="onClose" aria-role="button" aria-label="继续" hover-class="sbtn2--press" hover-stay-time="80">继续</view>
+    <view wx:elif="{{revealed}}" class="sbtn2 pri" bindtap="onClose" aria-role="button" aria-label="继续" hover-class="sbtn2--press" hover-stay-time="80">继续</view>
   </view>
   <view wx:else slot="footer" class="sl__cta">
     <cy-btn wx:if="{{!started}}" variant="primary" bindtap="onStart">{{startLabel}}</cy-btn>
     <cy-btn wx:elif="{{daysLeft > 0}}" variant="ghost" disabled="{{true}}">{{waitCta}}</cy-btn>
     <cy-btn wx:elif="{{!claimed}}" variant="primary" bindtap="onClaim">{{unlockLabel}}</cy-btn>
-    <cy-btn wx:elif="{{gres && gres.ok}}" variant="primary" bindtap="onClose">继续</cy-btn>
+    <cy-btn wx:elif="{{revealed}}" variant="primary" bindtap="onClose">继续</cy-btn>
   </view>

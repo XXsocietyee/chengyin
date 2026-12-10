@@ -151,7 +151,7 @@ test('相册审核：pending 一句状态，CTA 与 aria 明示审核及批准�
   assert.ok(pending);
   assert.equal(pending[1], '照片审核中');
   const cta = wxml.match(/<view bindtap="onCta"[^>]+>([^<]+)<\/view>/)[0];
-  const context = { uploadFailure: 'review_pending', uploaded: false };
+  const context = { uploadFailure: 'review_pending', uploaded: false , press: {}, reducedMotion: false }; // MOTION-GAMES 1209:CTA 挂了按压弹簧(press.wxs),渲染时带上它的模块与减弱开关
   const rendered = cta.replace(/\{\{([\s\S]*?)\}\}/g, (_, expression) => vm.runInNewContext(expression, context));
   assert.match(rendered, /aria-label="查看\/重试审核，批准后提交相册"/);
   assert.match(rendered, />查看\/重试审核<\/view>/);
@@ -207,7 +207,7 @@ test('相册审核：REJECTED 与审核中区分，拒绝后提供重新选图�
   const status = wxml.match(/<text wx:elif="\{\{uploadFailure === 'rejected'\}\}" aria-live="polite">([^<]+)<\/text>/);
   assert.ok(status); assert.match(status[1], /未通过审核/); assert.doesNotMatch(status[1], /审核中/);
   const cta = wxml.match(/<view bindtap="onCta"[^>]+>([^<]+)<\/view>/)[0]
-    .replace(/\{\{([\s\S]*?)\}\}/g, (_, expression) => vm.runInNewContext(expression, { uploadFailure: 'rejected', uploaded: false }));
+    .replace(/\{\{([\s\S]*?)\}\}/g, (_, expression) => vm.runInNewContext(expression, { uploadFailure: 'rejected', uploaded: false, press: {}, reducedMotion: false })); // MOTION-GAMES 1209:CTA 挂了按压弹簧
   assert.match(cta, /aria-label="重新选择照片"/); assert.match(cta, />重新选择照片<\/view>/);
 
   const direct = setup(albumView());
