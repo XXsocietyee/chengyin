@@ -3,7 +3,7 @@ const checkContext = require('../utils/publish/check-context.js');
 const { readReducedMotion } = require('../../../utils/motion-preference.js');
 const morph = require('../../../utils/morph-success.js');
 const modal = require('../../../utils/modal.js');
-const feAuthorSale = require('../../../utils/fe-author-sale.js');
+const feAuthorSale = require('../shared/utils/fe-author-sale.js');
 const subscribe = require('../../../utils/subscribe.js'); // 订阅授权契约测试按 subscribe.request([...]) 字面量扫描,保持顶层引用
 const cyLoading = require('../../../utils/loading.js');
 const DRAFT_PERSIST_MS = 400; // L03-003:本机草稿落盘节流窗口
@@ -63,7 +63,7 @@ function writeAiDraft(draft) {
 }
 const supportMatrix = require('../utils/publish/gameplay-support-matrix.js');
 const analytics = require('../../../utils/analytics.js');
-const { firstImage: firstTemplateImage } = require('../../../utils/discover-search.js');
+const { firstImage: firstTemplateImage } = require('../shared/utils/discover-search.js');
 function templateCardImage(item) {
   if (!item.imgUrl) return item;
   return Object.assign({}, item, { imgUrl: app.getImgUrl(firstTemplateImage(item.imgUrl)) });

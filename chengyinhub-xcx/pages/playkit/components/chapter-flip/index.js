@@ -14,6 +14,7 @@ const LC = require('../../utils/look-colors.js');
 const RM = require('../../utils/reading-motion.js');   // 2026-11-21 阅读面提速:章节门 / 通关的计时都按阅读档
 const G = require('../../utils/flip-gates.js');   // xfer-20261207:每种外观一道章节门 + 通关纪念卡(原型 gates.js / paper.js / finale.js)
 const flipData = require('../../utils/chapter-flip-data.js');
+const { motionScale, ms: msScaled } = require('../../utils/motion-scale.js');   // motion-finale-1210 慢放
 
 const AW = 360, AH = 378;                 // 面图分辨率(与 250×262 的面同比例)
 const NOISE = '░▒▓█▚▞■□';
@@ -70,7 +71,7 @@ Component({
   },
   data: { ambient: null, copy: null, quiet: false, cta: false, out: false, endCard: null, endIn: false, endOut: false, endStats: [], start: false, startIn: false,
     variant: 'dots', pre: false, knitIn: false, pyr: null, prism: null, pyrIn: false, cap: null, capIn: false, souvenir: null, souvenirOn: false, souvenirIn: false, souvenirBack: false,
-    gp: null, fogView: null, boardView: null, sheet: null, tilt: '', recap: false, recapOn: false, knit: null },
+    gp: null, fogView: null, boardView: null, sheet: null, tilt: '', recap: false, recapOn: false, knit: null, ms: 1 },
   lifetimes: {
     // xfer-gates:有外观的章节门像原型 .gate 一样先透明、再 1s 淡入(.on);老主题圆点门不变
     attached() {
@@ -728,14 +729,18 @@ Component({
       const chapters = list.map((t, i) => ({ n: G.chineseNo(i + 1), t, x: list.length <= 1 ? 50 : Math.round(8 + (84 * i) / (list.length - 1)) }));
       const sheet = flipData.sheetFrom(c, info, this._v);
       // souvenirOn 先落 false,节点挂上后再置 true,change:prop 才会从 -540° 起弹簧(同一次 setData 里视图层不一定收到变化)
-      this.setData({ souvenir: { cover: c.cover || '', kicker: c.kicker || '', title: info.title || '', take: c.take || '', ending: c.ending || '完成', stats: arr(c.stats).slice(0, 4), chapters, photos: arr(c.photos).slice(0, 3), no: c.no || '', bg: c.bg || '', city: c.city || '', credit: c.credit || '' }, sheet, gp: null, fogView: null, boardView: null, souvenirOn: false, quiet: true }, () => {
+      this.setData({ souvenir: { cover: c.cover || '', kicker: c.kicker || '', title: info.title || '', take: c.take || '', ending: c.ending || '完成', stats: arr(c.stats).slice(0, 4), chapters, photos: arr(c.photos).slice(0, 3), no: c.no || '', bg: c.bg || '', city: c.city || '', credit: c.credit || '' }, sheet, ms: motionScale(), gp: null, fogView: null, boardView: null, souvenirOn: false, quiet: true }, () => {
         if (this._gone) return;
         this.setData({ souvenirOn: true });
         this._confettiUntil = 0;
         this._tiltStart();
-        this._at(() => this.setData({ souvenirIn: true }), 60);
-        this._at(() => this.setData({ cta: true }), 600);
-        if (!this.data.reducedMotion) this._at(() => wx.vibrateShort({ type: 'medium' }), 900);   // 原型 900ms 处有提示音 + 震动;业主:不要声音,只留震动
+        this._at(() => this.setData({ souvenirIn: true }), msScaled(60));
+        this._at(() => this.setData({ cta: true }), msScaled(600));
+        // 原型 900ms 处提示音 + vibrate([10, 40, 20]);业主:不要声音,只留震动 —— 轻 · 停 40ms · 中
+        if (!this.data.reducedMotion) {
+          this._at(() => wx.vibrateShort({ type: 'light' }), msScaled(900));
+          this._at(() => wx.vibrateShort({ type: 'medium' }), msScaled(950));
+        }
       });
     },
     _tiltStart() {
