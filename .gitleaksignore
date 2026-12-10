@@ -85,5 +85,6 @@ chengyinhub-admin/src/test/java/com/chengyinhub/business/service/SettlementGener
 # content-en(PR #250)PR 分支历史的精确指纹:章节块对齐 id(如 p1124-sh03-…)被 generic-api-key 误报;
 # 当前源码已逐行 gitleaks:allow,这里只豁免这两处历史提交里的同一误报,不放宽路径或规则。
 # 2026-12-10 rebase 到 master 3d2aec10 后按新提交号重登(1f742a79→a53f2618、f4a3592b→c1adcf86)。
-a53f2618f8b5a31b1bbb1a1166cd0c31002f9356:sql/draft_20261209_content_en_official_3.sql:generic-api-key:63
-c1adcf861bbfbea1b03b5d866ab580e978e09715:scripts/i18n/build_content_en_sql.py:generic-api-key:129
+# 2026-12-10 再 rebase 到架构归属登记 1fb0584f 后重登(a53f2618→479e8284、c1adcf86→e37279ee)。
+479e8284a5fc1b65a4ab83006669c91ec2c14e80:sql/draft_20261209_content_en_official_3.sql:generic-api-key:63
+e37279ee6682850f25a8bac472a60285a033662a:scripts/i18n/build_content_en_sql.py:generic-api-key:129
