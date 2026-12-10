@@ -58,9 +58,10 @@ test('高级:六组覆盖目录里的每一个选项(作者与官方主题同一
   const v = editor.view(JSON.stringify({ style: 'PAPER' }), [{ name: '序' }], true);
   assert.deepEqual(v.groups.map((g) => g.label), ['画面', '文字', '弹窗与组件', '天气与时段', '开场与动效', '陪伴']);
   const offered = (key) => v.groups.flatMap((g) => g.rows).filter((r) => r.key === key).flatMap((r) => r.options.map((o) => o.value)).filter(Boolean);
-  for (const p of themeLook.styleOf('PAPER').params) assert.deepEqual(offered(p.key), p.options.map((o) => o[0]), p.key);
+  // theme-settings-1208:旧的每风格参数不再给作者(纸张 = 子类「纸」重复,其余游玩页不读 / 原型没有);老数据照旧读
+  for (const p of themeLook.styleOf('PAPER').params) assert.deepEqual(offered(p.key), [], p.key);
   for (const sk of themeLook.SKINS) assert.deepEqual(offered(sk.key), sk.options.map((o) => o[0]), sk.key);
-  const all = { map: themeLook.MAPS, storyFont: themeLook.STORY_FONTS, textFx: themeLook.TEXT_FX, weather: themeLook.WEATHERS, tod: themeLook.TIMES, press: themeLook.PRESS, intro: themeLook.INTRO, companion: themeLook.COMPANIONS };
+  const all = { map: themeLook.MAPS, storyFont: themeLook.STORY_FONTS, textFx: themeLook.TEXT_FX, weather: themeLook.WEATHERS, tod: themeLook.TIMES, press: themeLook.PRESS, intro: themeLook.INTRO, companion: themeLook.COMPANIONS };   // PAPER 视图:有主题级时段(城市没有)
   for (const k of Object.keys(all)) assert.deepEqual(offered(k), all[k].map((o) => o[0]), k);
   assert.deepEqual(offered('transition'), themeLook.TRANSITIONS.map((t) => t[0]).filter((t) => t !== 'AUTO'));
   const ch = v.groups.find((g) => g.key === 'sky').chapters[0];

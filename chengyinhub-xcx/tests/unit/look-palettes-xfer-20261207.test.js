@@ -102,13 +102,16 @@ test('编辑器:圣诞不给作者选(parity-20261207 业主:只属于圣诞寻�
   page.data.formData.look = JSON.stringify({ style: 'STARDUST', palette: 'XMAS' }); page._refreshLookView()
   assert.deepEqual(page.data.lookView.styles.map((s) => s.label), ['星尘', '纸本', '末世', '城市', '圣诞'])
   assert.equal(page.data.lookView.palettes.length, 0, '圣诞没有配色行')
+  assert.equal(page.data.lookView.hasPalettes, false)
   assert.ok(page.data.lookView.styles.find((s) => s.value === 'XMAS').on)
   tap('onLookStyle', 'SURVIVAL')
   assert.equal(JSON.parse(page.data.formData.look).palette, 'DEFAULT', '离开圣诞配色回黑')
   tap('onLookPalette', 'BLUE')
   assert.equal(JSON.parse(page.data.formData.look).params.climate, 'SNOW', '末世 · 雪')
   assert.equal(page.data.lookView.palettes.find((p) => p.on).label, '雪')
-  assert.match(read('pages/publish/fabu/look-sheet.wxml'), /class="chapter-atmosphere look-palettes" wx:if="\{\{lookView\.palettes\.length\}\}"/)
+  // theme-settings-1208:WXML 里 arr.length 在视图层取不到(DevTools 实测),子类行的有无改读 JS 算好的 hasPalettes
+  assert.equal(page.data.lookView.hasPalettes, true, '离开圣诞后子类行回来')
+  assert.match(read('pages/publish/fabu/look-sheet.wxml'), /class="chapter-atmosphere look-palettes" wx:if="\{\{lookView\.hasPalettes\}\}"/)
 })
 
 test('弹层不描边(业主):每种外观一种材质 —— 玻璃色散 / 毛边纸 / 天气玻璃 / 交通卡色条', () => {
