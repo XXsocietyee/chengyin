@@ -79,7 +79,14 @@ test('SQL:每条 INSERT 的 JSON 字面量都能解析,数量对得上,上架状
   assert.match(sql, /^START TRANSACTION;$/m)
   assert.match(sql, /^COMMIT;$/m)
   assert.match(sql, /-- {3}UPDATE cms_topic SET status=1, user_status=1/)
-  assert.doesNotMatch(sql, /^UPDATE /m, '上架 UPDATE 只能以注释出现')
+  assert.doesNotMatch(sql, /^UPDATE [^;]*\b(status|user_status|del_flag)\s*=/m, '上架 UPDATE 只能以注释出现')
+  // 图片登记(第 8 段):玩家接口只下发登记过、已审的图;本种子的图都登记为 APPROVED,各行改引用 media-asset:<id>
+  const updates = sql.match(/^UPDATE .*$/gm) || []
+  assert.ok(updates.length > 0)
+  for (const u of updates) assert.match(u, /^UPDATE (cms_topic|cms_topic_chapter|cms_topic_node|cms_member_template) SET (\w+ = REPLACE\(\w+, '[^']+', CONCAT\('media-asset:', \(SELECT id FROM app_media_asset WHERE object_key = '[^']+' ORDER BY id LIMIT 1\)\)\)(, )?)+ WHERE id BETWEEN 9920001 AND 9923100 AND create_by='seed_xmas_tree_hunt_20261207' AND /, u.slice(0, 120))
+  const assets = sql.match(/^INSERT INTO app_media_asset .*'APPROVED'.*WHERE NOT EXISTS \(SELECT 1 FROM app_media_asset WHERE object_key = 'upload\/xfer-20261207\/xmas\/[^']+'\);$/gm) || []
+  assert.equal(assets.length, count(/^INSERT INTO app_media_asset /gm))
+  assert.ok(assets.length >= 7, 'Rackham 插画 + 封面都要登记')
   let jsonLiterals = 0
   for (const s of sqlStrings(sql)) {
     if (!/^[[{]/.test(s)) continue
