@@ -211,3 +211,10 @@
   font-size: var(--cy-type-body); font-weight: 500; line-height: 1.6;
   color: var(--gk-ink, var(--ink));
 }
+
+/* 判定那一下的色差抖字(原型 games.css .dchroma / .dchroma-bad,VERDICT 1210-7):字边彩色错位 → 弱一档 → 收回。
+   这里只挂类、靠 text-shadow 过渡(会继承进玩法组件里的字),没有逐帧动画。减弱动态不挂类(台面 wave 早退)。 */
+.st__body { transition: text-shadow .45s ease-out; }
+.st--chroma-ok .st__body { text-shadow: -6rpx 0 rgba(255, 45, 85, .85), 6rpx 0 rgba(50, 173, 230, .85), 0 4rpx rgba(255, 214, 10, .55); transition: text-shadow .15s ease-out; }   /* ds-ok 原型 dchroma 25% 处 3px / 2px */
+.st--chroma-ok2 .st__body { text-shadow: -3rpx 0 rgba(175, 82, 222, .6), 3rpx 0 rgba(52, 199, 89, .6); transition: text-shadow .21s ease-out; }   /* ds-ok 原型 dchroma 60% 处 1.5px */
+.st--chroma-bad .st__body { text-shadow: -6rpx 0 rgba(255, 59, 48, .9), 6rpx 0 rgba(255, 59, 48, .55); transition: text-shadow .135s ease-out; }   /* ds-ok 原型 dchromaBad 30% 处 3px */
