@@ -10,6 +10,7 @@ const cyLoading = require('../../utils/loading.js');
 const { safeDecode } = require('../../utils/safe-decode.js');
 const stationImage = require('./utils/station-image.js');
 const kitAim = require('./utils/kit-aim.js');   // 对准玩法卡后等入场走完再对准一次,卡片不压在顶栏下
+const verdictHold = require('./utils/verdict-hold.js');   // 判对后故事自动接走前,判定至少留多久
 const cyToast = require('../../utils/toast.js');
 const motion = require('../../utils/motion.js');
 const { ms: msScaled } = require('../../utils/motion-scale.js');
@@ -8676,7 +8677,7 @@ Page({
         const latest = this.data.advancedPlay;
         if (scopeCurrent() && latest.show && latest.node && String(latest.node.nodeId) === nodeId
             && this.data.playKit.readyForBase) this.continueStoryGame();
-      }, this.data.reducedMotion ? 0 : 900);
+      }, verdictHold.advanceDelay());   // 判定先被看见(原型一直留到按「继续」);以前 0.9 秒就收走,勾还没显完
     }
     /* 故事流正开着:就地补一块,别让玩家退出重进才看见。只认「还没铺过」这一条上升沿,
        否则每次会话视图(每个动作都来一次)都会重铺整章、把滚到一半的位置弹回开头。 */
