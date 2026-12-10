@@ -232,3 +232,21 @@ test('换章后章节门 / 骑行盖上来时,幕等它完全盖住(慢放后的
     }
   } finally { global.setTimeout = realSet; }
 });
+
+test('溶解接外观转场:转场换章之前不揭幕(旧正文不在幕与转场之间露出)', () => {
+  const CD = require('../../pages/play/utils/chapter-dissolve.js')
+  let lifted = 0
+  const tx = { _pending: () => {} }
+  const page = { data: { chapterFull: true }, selectComponent: (id) => (id === '#lookTx' ? tx : null), setData: (d, cb) => { if (cb) cb() } }
+  const layer = { lift() { lifted++ } }
+  const timers = []
+  const realSet = global.setTimeout
+  global.setTimeout = (fn) => { timers.push(fn); return timers.length }
+  try {
+    CD.finish(page, layer, () => {})
+    assert.equal(lifted, 0, '转场还在盖、没换章:幕不能揭')
+    tx._pending = null
+    while (timers.length) timers.shift()()
+    assert.equal(lifted, 1, '转场换完章:幕揭开一次')
+  } finally { global.setTimeout = realSet }
+})
