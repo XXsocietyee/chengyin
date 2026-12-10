@@ -236,7 +236,7 @@ test('岔路:分支剧情在流里是入口卡(钥匙插图),点开是居中弹�
   const stage = read('pages/play/play-stage.wxml')
   assert.match(stage, /<view class="lk-popwrap lk-popwrap--branch" wx:if="\{\{playKit\.show && playKit\.pop\}\}"/)
   assert.match(stage, /<view class="bp__b chfull__kit"><cy-playkit kit="\{\{playKit\.kit\}\}" show="\{\{true\}\}" inline="\{\{true\}\}" bind:kitaction="onPlayKitAction" \/>/)
-  assert.match(stage, /<view class="lk-popwrap" wx:if="\{\{kitStart\.show\}\}"/)
+  assert.match(stage, /<view class="lk-popwrap lk-popwrap--mo [^"]*" style="--ms:\{\{lkMo\.ms \|\| 1\}\}" wx:if="\{\{kitStart\.show\}\}"/)   // pop-motion 1210:开关动效
   assert.match(stage, /data-mode="embed" bindtap="pickKitMode"[\s\S]*data-mode="full" bindtap="pickKitMode"/)
   assert.match(stage, /bindtap="confirmKitStart"/)
 })

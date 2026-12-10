@@ -45,7 +45,8 @@ test('D-56 → 2026-12-07:翻页卡不再接滑动,上一位 / 下一位 两颗�
     assert.equal(inst.data.cur, 2, '第一位往前回到最后一位')
   } finally { restore() }
   const wxml = read('pages/playkit/components/playkit-accusation/index.wxml')
-  assert.doesNotMatch(wxml, /bindtouchstart|bindtouchend/)
+  // pop-motion 1210:按钮上的 press.wxs 水滴弹簧(按下 / 松手)不是滑动翻页,先剔掉再查
+  assert.doesNotMatch(wxml.replace(/bindtouch(start|end|cancel)="\{\{press\.(down|up)\}\}"/g, ''), /bindtouchstart|bindtouchend/)
   assert.match(wxml, /catchtap="onFlipPrev" aria-role="button" aria-label="上一位"/)
   assert.match(wxml, /bindtap="onFlipNext"/)
   assert.doesNotMatch(read('pages/playkit/components/playkit-accusation/index.wxss'), /@keyframes/)

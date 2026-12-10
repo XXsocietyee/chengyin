@@ -14,30 +14,35 @@
 .seg__in { position:absolute; left:0; top:calc(10px / var(--s)); height:calc(6px / var(--s)); width:calc(var(--len) * 1px + 6px / var(--s)); border-radius:999px; background:var(--glow); box-shadow:0 0 calc(5px / var(--s)) 0 var(--glowa, rgba(90,184,255,.65)); } /* ds-ok 原型 route-glow:宽 16、line-blur 9、.65 —— MapLibre 的 blur 在线宽之内往里虚(总宽仍 16,一层柔光);box-shadow 往外长,所以只给 5 的模糊、不外扩:6 + 2×5 = 16(r9:之前 3 外扩 + 9 模糊 ≈ 30 宽,开发者工具里成了一团糊) */
 .m3--light .seg__in { box-shadow:none; } /* ds-ok 原型定值 */
 .seg--sweep { margin-left:clamp(0px, calc((var(--sk0) - var(--c)) * 1px), calc(var(--len) * 1px)); width:calc(clamp(0px, calc((var(--sk1) - var(--c)) * 1px), calc(var(--len) * 1px)) - clamp(0px, calc((var(--sk0) - var(--c)) * 1px), calc(var(--len) * 1px))); height:calc(8px / var(--s)); margin-top:calc(-4px / var(--s)); transform-origin:calc(clamp(0px, calc((var(--sk0) - var(--c)) * 1px), calc(var(--len) * 1px)) * -1) 50%; background-image:linear-gradient(90deg, rgba(255,255,255,0) 0, var(--glow) 86%, #ffffff 100%); background-size:calc((var(--sk1) - var(--sk0)) * 1px) 100%; background-position:calc(min(0px, (var(--sk0) - var(--c)) * 1px)) 0; background-repeat:no-repeat; opacity:var(--sw, 0); } /* ds-ok 原型 route-sweep(vmGrad band):尾部透明 → 主色,头上一点白;渐变铺满整条光带,按本段在带里的位置偏移 */
-/* 标记:平面上的点,子元素反向转回来立在屏上(原型 .m3__mk>*) */
-.mk { position:absolute; width:0; height:0; transform-style:preserve-3d; } /* ds-ok 原型定值 */
-.mk__c { position:absolute; left:0; bottom:0; transform-origin:0 100%; transform:rotate(var(--nrot)) rotateX(var(--ntilt)) scale(var(--kk, var(--is))) translate(-50%, calc(var(--mb, 0px) * -1)); } /* 反向角 / 倒数由 index.js 每帧算好(calc 除法在 scale() 里开发者工具不认) */
-.mk--me { left:var(--mx); top:var(--my); } /* ds-ok 原型定值;层级靠 WXML 先后:站点 / 终点后画,盖在「我」上面 */
+/* 标记 = 原型 MapLibre Marker(.m3__mk>*:bottom 0、translateX(-50%),vmap 下 --rot/--tilt/--s 都是缺省 → 不倾、不缩):
+   屏幕层上一个 0×0 的点,index.js 每帧把投影后的屏幕坐标写进 translate;子元素底边落在点上再按 --mb 上下挪。
+   在雾 / 暗角(z1)之下,与原型 .vm .m3__haze{z-index:1} 同层序。层级靠 WXML 先后:站点 / 终点后画,盖在「我」上面 */
+.mks { position:absolute; left:0; top:0; right:0; bottom:0; pointer-events:none; } /* ds-ok 原型定值 */
+.mk { position:absolute; left:0; top:0; width:0; height:0; } /* ds-ok 原型定值 */
+.mk__c { position:absolute; left:0; bottom:0; transform-origin:0 100%; transform:translate(-50%, calc(var(--mb, 0px) * -1)); } /* ds-ok 原型 .m3__mk>* */
 .m3start { display:flex; flex-direction:column; align-items:center; gap:4px; --mb:-9px; } /* ds-ok 原型定值 */
 .m3start__i { order:2; width:18px; height:18px; border-radius:50%; background:#ffffff; box-shadow:inset 0 0 0 5px var(--glow), 0 2px 6px rgba(0,0,0,.4); } /* ds-ok 原型 .m3start i */
 .m3lab { order:1; padding:3px 8px; border-radius:9px; background:rgba(17,19,24,.82); color:#ffffff; font-weight:700; font-size:11px; line-height:1.2; letter-spacing:.06em; white-space:nowrap; } /* ds-ok 原型 .m3start span */
 .m3--light .m3lab { background:#ffffff; color:#111111; box-shadow:0 1px 4px rgba(0,0,0,.18); } /* ds-ok 原型 .m3--light .m3start span */
-.mk--stop .mk__c { --mb:2px; scale:var(--ps, 1); } /* 业主 12-10「数字只显示一半」:3D 地面上原型的 -12px 会把下半个圆埋进地面;站钉整圆立在地面上 */
-.m3pin { display:flex; align-items:center; justify-content:center; width:24px; height:24px; border-radius:50%; background:#5b616b; box-shadow:0 0 0 2.5px #ffffff, 0 3px 8px rgba(0,0,0,.35); color:#ffffff; font-weight:700; font-size:11.5px; line-height:1; } /* ds-ok 原型 games.css:360 .m3pin 24px */
-.m3pin__b { font-weight:900; } /* ds-ok 原型定值 */
+.mk--stop .mk__c { --mb:-4px; scale:var(--ps, 1); } /* ds-ok 原型 mp.html:2276-2277「站钉立在线上(底边碰到点)」margin-bottom:-4px;屏幕层上画,整圆永远在地面之上(业主 12-10「数字只显示一半」) */
+.m3pin { display:flex; align-items:center; justify-content:center; width:30px; height:30px; border-radius:50%; background:#5b616b; box-shadow:0 0 0 3px #ffffff, 0 6px 14px rgba(0,0,0,.5); color:#ffffff; font-weight:700; font-size:14px; line-height:1; } /* ds-ok 原型 mp.html:2277 30px / 3px 白圈 / 14px(!important,压过 .m3pass 与下一站的外晕) */
+.m3pin__r { position:absolute; left:-6px; top:-6px; right:-6px; bottom:-6px; border-radius:50%; box-shadow:0 0 0 2px rgba(90,184,255,.9); opacity:var(--ro, 0); transform:scale(var(--rs, .6)); } /* ds-ok 原型 .m3pass .m3pin::after passRing:时间线写 --rs / --ro */
+.m3pin__b { font-weight:700; } /* ds-ok 原型 <b> = bold(700),与 .m3pin 同重 */
 .mk--stop.on .m3pin { background:var(--glow); color:#111111; } /* ds-ok 原型 .m3__mk--stop.on */
-.mk--stop.pass .m3pin { background:#2D8CFF; color:#ffffff; box-shadow:0 0 0 3px #ffffff, 0 0 0 10px rgba(45,140,255,.35), 0 0 28px 10px rgba(45,140,255,.65); } /* ds-ok 原型 .m3pass */
+.mk--stop.pass .m3pin { background:#2D8CFF; color:#ffffff; } /* ds-ok 原型 .m3pass:只换底色,外晕被 2277 的 !important 盖掉 */
 .m3flag { display:flex; flex-direction:column; align-items:flex-start; gap:3px; --mb:-2px; } /* ds-ok 原型定值 */
 .m3flag .m3lab { margin-left:2px; } /* ds-ok 原型定值 */
-.m3flag__svg { width:30px; height:46px; filter:drop-shadow(0 3px 4px rgba(0,0,0,.4)); transform-origin:4px 14px; transform:skewY(var(--fsk, 0deg)) scaleX(var(--fsx, 1)); } /* ds-ok 原型定值;旗布摆动由时间线写 --fsk / --fsx,对应 m3wave */
+.m3flag__svg { position:relative; width:30px; height:46px; filter:drop-shadow(0 3px 4px rgba(0,0,0,.4)); } /* ds-ok 原型定值 */
+.m3flag__p, .m3flag__c { position:absolute; left:0; top:0; width:30px; height:46px; } /* ds-ok 旗杆 / 旗布分两层 */
+.m3flag__c { transform-origin:3px 12px; transform:skewY(var(--fsk, 0deg)) scaleX(var(--fsx, 1)); } /* ds-ok 原型 .m3flag__cloth(transform-origin 3px 12px,view-box):只摆旗布,旗杆不动;时间线写 --fsk / --fsx */
 .m3me { display:flex; align-items:center; justify-content:center; width:38px; height:38px; --mb:40px; border-radius:50%; background:var(--lk-ink, #F2F2F0); color:var(--lk-bg, #0A0A0A); font-weight:700; font-size:16px; line-height:1; box-shadow:0 0 0 3px var(--glow), 0 6px 14px rgba(0,0,0,.45); } /* ds-ok 原型 .m3me */
-.m3me__b { font-weight:900; } /* ds-ok 原型定值 */
+.m3me__b { font-weight:700; } /* ds-ok 原型 <b> = bold(700) */
 .m3me__stem { position:absolute; left:50%; bottom:-40px; width:2px; height:38px; margin-left:-1px; background:linear-gradient(var(--glow), rgba(0,0,0,0)); } /* ds-ok 原型定值 */
 .m3__haze { position:absolute; left:0; top:0; right:0; bottom:0; z-index:1; background:linear-gradient(#0b1220 0, rgba(11,18,32,.85) 12%, rgba(11,18,32,0) 38%); opacity:var(--haze, 0); } /* ds-ok 原型 games.css:350 默认 0;低机位由时间线 --haze 收到 1(games.css:352),不新增 m3haze 关键帧 */
 .m3--light .m3__haze { background:linear-gradient(#eceae4 0, rgba(236,234,228,.85) 12%, rgba(236,234,228,0) 38%); } /* ds-ok */
 .m3__edge { position:absolute; left:0; top:0; right:0; bottom:0; z-index:1; box-shadow:inset 0 0 70px rgba(0,0,0,.55); } /* ds-ok 原型定值 */
 .m3--light .m3__edge { box-shadow:inset 0 0 60px rgba(0,0,0,.12); } /* ds-ok 原型定值 */
-.vm__attr { position:absolute; right:12px; bottom:8px; z-index:2; font-weight:500; font-size:9.5px; line-height:1; letter-spacing:.02em; color:rgba(255,255,255,.5); } /* ds-ok 原型定值 */
+.vm__attr { position:absolute; right:12px; bottom:calc(8px + env(safe-area-inset-bottom)); z-index:2; font-weight:500; font-size:9.5px; line-height:1; letter-spacing:.02em; color:rgba(255,255,255,.5); } /* ds-ok 原型定值 */
 .m3--light .vm__attr { color:rgba(0,0,0,.45); } /* ds-ok 原型定值 */
 .op2__black { position:absolute; left:0; top:0; right:0; bottom:0; z-index:4; background:#000000; opacity:var(--black, 1); pointer-events:none; } /* ds-ok 原型 .op2__black */
 .op2__fx { position:absolute; left:0; top:0; width:100%; height:100%; z-index:3; pointer-events:none; } /* 开场彩纸(原型 .op2__fx):黑幕(4)、路线卡(5)之下 */
@@ -47,6 +52,7 @@
 .m3cloud__i { position:absolute; left:-30%; right:-30%; top:4%; height:46%; border-radius:50%; background:radial-gradient(circle closest-side, rgba(255,255,255,0.75), rgba(255,255,255,0)); filter:blur(6px); } /* ds-ok 原型 .m3cloud i */
 .m3cloud__i--2 { top:34%; left:-50%; }
 .m3cloud__i--3 { top:62%; right:-50%; }
+.is-leg .vm__attr { bottom:auto; top:100px; } /* ds-ok 原型 .route3 .vm__attr */
 .is-leg .m3__cam { top:52%; } .is-leg .m3 { perspective-origin:50% 52%; } /* ds-ok 原型 vmLeg 的 VMap top .52:跟随点与消失点同在 52% */
 .m3eta { position:absolute; left:16px; right:16px; top:112px; z-index:4; display:flex; align-items:baseline; gap:10px; padding:12px 16px 14px; border-radius:20px; background:rgba(14,18,26,0.82); color:#ffffff; opacity:var(--eo, 0); transform:translateY(var(--ey, -14px)); overflow:hidden; pointer-events:none; } /* ds-ok 原型 .m3eta */
 .m3eta__b { font-weight:800; font-size:22px; line-height:1; font-variant-numeric:tabular-nums; } /* ds-ok 原型 .m3eta b */
@@ -54,8 +60,7 @@
 .m3eta__bar { position:absolute; left:0; bottom:0; width:100%; height:3px; transform:scaleX(var(--ek, 0)); transform-origin:0 50%; background:var(--glow, #3B9BFF); } /* ds-ok 原型 .m3eta::after;进度用 scaleX,不加 width 过渡 */
 .m3--light .m3eta { background:rgba(255,255,255,0.92); color:#111111; } /* ds-ok 原型 .m3--light~.m3eta */
 .m3--light .m3eta__s { color:#555555; } /* ds-ok 原型 .m3--light~.m3eta span */
-.mk--stop.next .mk__c { --mb:2px; } /* 同上:下一站整圆可见 */
-.mk--stop.next .m3pin { width:30px; height:30px; font-size:13px; background:#FF3B30; color:#ffffff; box-shadow:0 0 0 3px #ffffff, 0 0 0 9px rgba(255,59,48,0.25), 0 4px 10px rgba(0,0,0,0.4); } /* ds-ok 原型 games.css:364 下一站 30px */
+.mk--stop.next .m3pin { background:#FF3B30; color:#ffffff; } /* ds-ok 原型 .m3__mk--next:红底;尺寸 / 白圈 / 投影同其它站钉(2277 !important,没有红色外晕) */
 .m3lv { position:absolute; left:50%; top:104px; z-index:4; transform:translate(-50%, var(--lvy, -10px)); display:flex; align-items:baseline; gap:2px; padding:8px 16px; border-radius:18px; background:rgba(10,14,22,.78); color:#ffffff; font-weight:500; font-size:14px; line-height:1; opacity:var(--lvo, 0); pointer-events:none; } /* ds-ok 原型 .m3lv */
 .m3lv__b { display:inline-block; font-weight:800; font-size:20px; line-height:1; font-variant-numeric:tabular-nums; color:#5AB8FF; transform:scale(var(--lvb, 1)); } /* ds-ok 原型 .m3lv b */
 /* 路线卡(原型 introCard .op2__popw / .op2__pop;皮肤按外观,原型 popskin.css) */

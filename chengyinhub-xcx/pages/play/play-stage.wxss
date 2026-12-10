@@ -7,6 +7,15 @@
 .lk-pop-mask { position: absolute; left: 0; top: 0; right: 0; bottom: 0; background: rgba(0,0,0,.5); } /* ds-ok 原型 .gm-pop .mask */
 .look--stardust .lk-pop-mask { background: rgba(0,0,0,.4); } /* ds-ok 原型是 .18;这里压到 .4 —— 故事流底部的白色「继续探索」会透过果冻玻璃糊成一道白光,压暗一点仍看得见星野 */
 .lk-popwrap .lk-pop { width: 100%; max-height: 80%; margin: auto; display: flex; flex-direction: column; }
+/* pop-motion:玩法开始卡 / 延伸任务 = 原型 pop():遮罩 .25s 淡入(星尘 / 末世只淡底色 .3s)、.25s 淡出;面板 opacity 交给 morph.wxs(40ms 后 .18s 显出,关时 .16s 延 .06s) */
+.lk-popwrap--mo .lk-pop-mask { opacity: 0; transition: opacity calc(.25s * var(--ms, 1)); }
+.look--stardust .lk-popwrap--mo .lk-pop-mask, .look--survival .lk-popwrap--mo .lk-pop-mask { transition-duration: calc(.3s * var(--ms, 1)); }
+.lk-popwrap--mo.is-on .lk-pop-mask { opacity: 1; }
+.look--stardust .lk-popwrap--mo.is-out .lk-pop-mask, .look--survival .lk-popwrap--mo.is-out .lk-pop-mask { transition-duration: calc(.25s * var(--ms, 1)); }
+.lk-popwrap--mo .lk-pop { opacity: 0; transition: opacity calc(.18s * var(--ms, 1)); }
+.lk-popwrap--mo.is-on .lk-pop { opacity: 1; }
+.lk-popwrap--mo.is-out { pointer-events: none; }
+.lk-popwrap--mo.is-rm .lk-pop-mask, .lk-popwrap--mo.is-rm .lk-pop { opacity: 1; transition: none; }
 
 /* ===== 玩法开始弹窗(proto pop-kitstart / .kstart) ===== */
 .ks__h { display: flex; align-items: center; justify-content: space-between; padding: 36rpx 36rpx 0; flex: none; }

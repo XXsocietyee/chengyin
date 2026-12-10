@@ -2473,6 +2473,7 @@ page { background: var(--cy-color-bg-page); }
 .look--survival .st-greet__bub::after{ border-top-color:#F1EBDE; } /* ds-ok */
 .st-greet__img{ width:440rpx; height:380rpx; }
 .route-fly{ position:fixed; left:0; top:0; right:0; bottom:0; z-index:130; display:block; background:#0b1220; } /* ds-ok 原型 VMPAL.dark.bg,图未到时的底 */
+.play-back.leg-back, .st-intro__top.leg-top{ z-index:134; } /* 章间路线的返回与标题压在路线飞越(133)上(原型 vmLeg .tophd) */
 /* parity2 出发前:原型是 390 屏的 px 定值,rpx 在开发者工具里会向下取整,这里直接给 px */
 .st-intro--brief .st-intro__body{ padding-top:140px; } /* ds-ok 原型定值 */
 .st-intro--brief .st-intro__kick{ font-size:12px; line-height:12px; letter-spacing:.22em; } /* ds-ok 原型定值 */
