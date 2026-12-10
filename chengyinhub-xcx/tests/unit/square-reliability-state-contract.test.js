@@ -250,7 +250,9 @@ test('广场评论与举报入口有准确可读名称，举报不再错用默�
   const postActionsWxml = __zhView('pages/square/components/cy/post-actions/index.wxml')
   // 正文输入在 cy-post-compose 里(带「帖文内容」可读名称)
   assert.match(__zhView('pages/square/components/cy/post-compose/index.wxml'), /<textarea[^>]*aria-label="帖文内容"/s)
-  assert.match(postCardWxml, /catchtap="emitComment"[^>]*aria-role="button"[^>]*aria-label="查看评论，当前 \{\{post\.commentCount \|\| 0\}\}"/s)
+  // 2026-12-09 中英双语:可读名称走 cy 词典,中文原文「查看评论，当前 N」不变
+  assert.match(postCardWxml, /catchtap="emitComment"[^>]*aria-role="button"[^>]*aria-label="\{\{L\['post\.comments'\]\}\}\{\{tx\.f\(L\['post\.countNow'\], 'n', post\.commentCount \|\| 0\)\}\}"/s)
+  assert.equal(require('../../i18n/cy.js').zh['post.comments'] + require('../../i18n/cy.js').zh['post.countNow'], '查看评论，当前 {n}')
   // 2026-09-16(H050/H051 收口):举报行从列表页自绘弹层退役,搬进三合一 cy-post-actions
   // (编辑/删除/举报)。守的判据不变:举报必须有可读名称,且不许顶一张默认头像冒充。
   assert.match(postActionsWxml, /aria-label="举报这条帖文"/s)

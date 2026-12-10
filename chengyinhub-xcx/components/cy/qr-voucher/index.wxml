@@ -47,8 +47,8 @@
      整个码卡静默不渲染(有标题、无正文、零 console error)。#572 引入 template 化时漏了 data=,
      四个承载面(入场码/优惠券/据点码/团码)的页面侧与弹窗侧同时空白。新增字段必须同步进这两处 data。 -->
 <block wx:if="{{embedded}}">
-  <template is="qr-voucher-body" data="{{show, reducedMotion, surface, state, qr, code, errorText, retryText, showLogo, countdown, desc, secondaryText}}" />
+  <template is="qr-voucher-body" data="{{show, reducedMotion, surface, state, qr, code, errorText, retryText, showLogo, countdown, desc, secondaryText, L}}" />
 </block>
 <cy-scene-sheet wx:else show="{{show}}" variant="full" theme="player" title="{{title || L['z.出示核销码']}}" mask-closable="{{maskClosable}}" reduced-motion="{{reducedMotion}}" z-index="{{zIndex}}" bind:requestclose="onClose">
-  <template is="qr-voucher-body" data="{{show, reducedMotion, surface, state, qr, code, errorText, retryText, showLogo, countdown, desc, secondaryText}}" />
+  <template is="qr-voucher-body" data="{{show, reducedMotion, surface, state, qr, code, errorText, retryText, showLogo, countdown, desc, secondaryText, L}}" />
 </cy-scene-sheet>

@@ -40,7 +40,8 @@ function assertContract(overrides = {}) {
     '定位拒权态必须保留可达的去设置主动作')
   assert.match(stateShellWxml, /<cy-empty[^>]*cta="\{\{_primary\}\}"[^>]*bind:cta="onPrimary"/s,
     'state-shell 必须把主动作转交 cy-empty')
-  assert.match(emptyWxml, /class="cy-empty-cta"[^>]*aria-role="button"[^>]*aria-label="\{\{cta\}\}"/s,
+  // 2026-12-09 中英双语:可读名称 = 主动作文案(英文下按原文查 cy 词典,查不到仍是原文)
+  assert.match(emptyWxml, /class="cy-empty-cta"[^>]*aria-role="button"[^>]*aria-label="\{\{L\['z\.' \+ cta\] \|\| cta\}\}"/s,
     'cy-empty 主动作必须保留按钮语义和可读名称')
   assert.match(rule(emptyWxss, '.cy-empty-cta'), /height:\s*var\(--cy-btn-h\)/,
     'cy-empty 主动作高度不足 44px')
@@ -49,11 +50,13 @@ function assertContract(overrides = {}) {
     '关闭地点提示', '确认到达漫游点', '重试确认漫游点', '关闭足迹提示',
     '查看漫游数据', '漫游记录', '跳过首次发现奖励', // 「取消分享」已随底部取消键退役(2026-09-19 裁决:退出口只留 ✕)
   ]) {
-    assert.match(wxml, new RegExp(`aria-label="${label.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}"`), `缺少可读名称：${label}`)
+    // 2026-12-09 中英双语:漫游页写成 {{L.key || '中文'}},中文原文仍逐字在 WXML 里
+    const esc = label.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+    assert.match(wxml, new RegExp(`aria-label="(?:${esc}|\\{\\{L\\.\\w+ \\|\\| '${esc}'\\}\\})"`), `缺少可读名称：${label}`)
   }
   // 拍板 9-16:打卡钮不再有失败重试态,但「可打卡/还差多少米」两种态都必须读得出人话。
-  assert.match(wxml, /'在' \+ item\.name \+ '打卡'/, '缺少可读名称：附近商家打卡钮')
-  assert.match(wxml, /'还差 ' \+ \(item\.gapM \|\| 0\) \+ ' 米才能打卡，走近后再试'/,
+  assert.match(wxml, /i\.f\(\(L\.checkinAt \|\| '在\{name\}打卡'\), 'name', item\.name\)/, '缺少可读名称：附近商家打卡钮')
+  assert.match(wxml, /i\.f\(\(L\.gapCheckin \|\| '还差 \{n\} 米才能打卡，走近后再试'\), 'n', item\.gapM \|\| 0\)/,
     '距离不够的打卡钮必须读得出还差多少米')
 }
 
@@ -70,6 +73,6 @@ test('负控：官方活动关闭退回 44rpx 会判红', () => {
 })
 
 test('负控：打卡钮丢失可读名称会判红', () => {
-  const wxml = fs.readFileSync(WXML, 'utf8').replace("'在' + item.name + '打卡'", "''")
+  const wxml = fs.readFileSync(WXML, 'utf8').replace("i.f((L.checkinAt || '在{name}打卡'), 'name', item.name)", "''")
   assert.throws(() => assertContract({ wxml }), /可读名称/)
 })

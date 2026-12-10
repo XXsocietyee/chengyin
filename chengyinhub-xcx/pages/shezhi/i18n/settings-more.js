@@ -3,8 +3,8 @@ module.exports = {
   zh: {
     devVersion: '开发版本', sourceCopied: '来源地址已复制', copyFail: '复制失败，可长按选中地址', privacyUnavailable: '隐私保护指引暂不可用',
     about: '关于', appName: '城瘾', version: '版本 {version}', agreement: '用户服务协议', privacyGuide: '隐私保护指引', contact: '联系我们',
-    credits: '素材署名', gameIcons: 'game-icons.net 游戏图标 · Creative Commons BY 3.0（要求署名）',
-    gameIconsBy: '作者：Delapouite、Lorc、Skoll、Sbed、Quoting、Lord Berandas', copyGameIcons: '复制 game-icons.net 来源地址',
+    credits: '素材署名', gameIcons: '游戏图标', attrReq: '（要求署名）',
+    by: '作者：', copyGameIcons: '复制 game-icons.net 来源地址',
     copySource: '复制来源地址 · {host}', pixelCity: '像素城市场景 · Luis Zuno（ansimuz）· CC0 1.0',
     pixelCityBy: '底图：Synth Cities、Warped City、Warped Miami Synth', copyAnsimuz: '复制 ansimuz 来源地址',
     lucide: 'Lucide 图标 · ISC License', lucideBy: 'Lucide Contributors；部分图形源自 Feather · Cole Bemis · MIT License。完整版权与许可声明随图标文件保留。',
@@ -38,8 +38,8 @@ module.exports = {
   en: {
     devVersion: 'Dev build', sourceCopied: 'Source link copied', copyFail: 'Couldn’t copy. Long-press to select the link.', privacyUnavailable: 'Privacy Guide unavailable',
     about: 'About', appName: 'Chein', version: 'Version {version}', agreement: 'Terms of Service', privacyGuide: 'Privacy Guide', contact: 'Contact us',
-    credits: 'Credits', gameIcons: 'game-icons.net icons · Creative Commons BY 3.0 (attribution required)',
-    gameIconsBy: 'By Delapouite, Lorc, Skoll, Sbed, Quoting, Lord Berandas', copyGameIcons: 'Copy the game-icons.net source link',
+    credits: 'Credits', gameIcons: 'icons', attrReq: ' (attribution required)',
+    by: 'By ', copyGameIcons: 'Copy the game-icons.net source link',
     copySource: 'Copy source link · {host}', pixelCity: 'Pixel city scenes · Luis Zuno (ansimuz) · CC0 1.0',
     pixelCityBy: 'Backgrounds: Synth Cities, Warped City, Warped Miami Synth', copyAnsimuz: 'Copy the ansimuz source link',
     lucide: 'Lucide icons · ISC License', lucideBy: 'Lucide Contributors; some shapes from Feather · Cole Bemis · MIT License. Full copyright and license notices ship with the icon files.',

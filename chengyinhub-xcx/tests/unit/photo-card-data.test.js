@@ -5,7 +5,7 @@ const vm = require('node:vm');
 const path = require('node:path');
 function card(name) {
   let def;
-  vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../../components/cy', name, 'index.js'), 'utf8'), { Component: value => { def = value; } });
+  vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../../components/cy', name, 'index.js'), 'utf8'), { Component: value => { def = value; }, require: (id) => require('../helpers/i18n-require.js')(id, 'components/cy/' + name + '/index.js') || require(path.resolve(__dirname, '../../components/cy', name, id)) }); // 2026-12-09:组件接了 cy 词典
   const instance = { data: { ...def.data }, setData(patch) { Object.assign(this.data, patch); } };
   return { def, instance };
 }

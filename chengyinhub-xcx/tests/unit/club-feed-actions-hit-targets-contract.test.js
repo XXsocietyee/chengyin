@@ -43,8 +43,11 @@ function assertContract(overrides = {}) {
   ]) {
     assert.match(wxml, new RegExp(`aria-label="${label.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}"`), `缺少可读名称：${label}`)
   }
-  assert.match(postCardWxml, /aria-label="\{\{post\.isLiked == 1 \? '取消点赞' : '点赞'\}\}，当前 \{\{post\.likeCount \|\| 0\}\}"[^>]*aria-pressed="\{\{post\.isLiked == 1\}\}"/)
-  assert.match(postCardWxml, /aria-label="查看评论，当前 \{\{post\.commentCount \|\| 0\}\}"/)
+  // 2026-12-09 中英双语:可读名称走 cy 词典(中文原文不变,见下方词典断言)
+  assert.match(postCardWxml, /aria-label="\{\{post\.isLiked == 1 \? L\['post\.unlike'\] : L\['post\.like'\]\}\}\{\{tx\.f\(L\['post\.countNow'\], 'n', post\.likeCount \|\| 0\)\}\}"[^>]*aria-pressed="\{\{post\.isLiked == 1\}\}"/)
+  assert.match(postCardWxml, /aria-label="\{\{L\['post\.comments'\]\}\}\{\{tx\.f\(L\['post\.countNow'\], 'n', post\.commentCount \|\| 0\)\}\}"/)
+  const cyZh = require('../../i18n/cy.js').zh
+  assert.deepEqual([cyZh['post.unlike'], cyZh['post.like'], cyZh['post.comments'], cyZh['post.countNow']], ['取消点赞', '点赞', '查看评论', '，当前 {n}'])
 }
 
 test('俱乐部发帖、互动、评论与团码动作均满足 44px 和可读语义', () => {

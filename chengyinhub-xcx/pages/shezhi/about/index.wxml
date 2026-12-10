@@ -26,8 +26,8 @@
     <view class="sz-attribution" aria-label="{{L.credits}}">
       <view class="sz-attribution__title">{{L.credits}}</view>
       <view class="sz-attribution__block">
-        <view class="sz-attribution__name">{{L.gameIcons}}</view>
-        <view class="sz-attribution__body">{{L.gameIconsBy}}</view>
+        <view class="sz-attribution__name">game-icons.net {{L.gameIcons}} · Creative Commons BY 3.0{{L.attrReq}}</view>
+        <view class="sz-attribution__body">{{L.by}}Delapouite · Lorc · Skoll · Sbed · Quoting · Lord Berandas</view>
         <view class="sz-attribution__link" data-link="https://game-icons.net/" bindtap="copyAttributionLink" hover-class="cy-pressed" hover-stay-time="80" aria-role="button" aria-label="{{L.copyGameIcons}}">{{i.f(L.copySource, 'host', 'game-icons.net')}}</view>
       </view>
       <view class="sz-attribution__divider"></view>

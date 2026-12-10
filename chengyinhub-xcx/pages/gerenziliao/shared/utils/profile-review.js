@@ -11,18 +11,14 @@
  * 回执缺失或读失败同样返回空串,页面不显示任何审核结论。
  */
 
-var i18n = require('../../../../utils/i18n.js');
-i18n.register('profile', require('../../i18n/profile.js'));
-function tr(key) { return i18n.t('profile', key); }
-
 function memberAvatarText(receipt) {
   if (!receipt || receipt.available !== true || !receipt.avatar) return '';
   var avatar = receipt.avatar;
   var live = avatar.live === true;
-  if (avatar.state === 'PENDING') return live ? tr('avatarPending') : '';
-  if (avatar.state === 'APPROVED') return live ? tr('avatarApproved') : '';
+  if (avatar.state === 'PENDING') return live ? '头像已更新，图片安全复核中；未通过会被撤下' : '';
+  if (avatar.state === 'APPROVED') return live ? '头像已通过图片安全复核' : '';
   if (avatar.state === 'REJECTED') {
-    return live ? tr('avatarRejectedLive') : tr('avatarRejected');
+    return live ? '头像未通过图片安全复核，正在撤下，请换一张' : '上次提交的头像未通过图片安全复核，已撤下，请换一张';
   }
   return '';
 }
@@ -31,13 +27,13 @@ function memberAvatarText(receipt) {
 function merchantNpcText(receipt) {
   if (!receipt || receipt.hasProfile !== true) return '';
   var parts = [];
-  if (receipt.review === 'PENDING') parts.push(tr('lookPending'));
-  else if (receipt.review === 'REJECTED') parts.push(tr('lookRejected'));
-  else if (receipt.review === 'APPROVED') parts.push(receipt.playerVisible === true ? tr('lookVisible') : tr('lookInactive'));
-  if (receipt.avatarReview === 'PENDING') parts.push(tr('lookImgPending'));
-  else if (receipt.avatarReview === 'REJECTED') parts.push(tr('lookImgRejected'));
-  else if (receipt.avatarReview === 'APPROVED') parts.push(tr('lookImgApproved'));
-  return parts.join(tr('joiner'));
+  if (receipt.review === 'PENDING') parts.push('审核通过前玩家看不到这个形象');
+  else if (receipt.review === 'REJECTED') parts.push('未通过审核，玩家看不到这个形象');
+  else if (receipt.review === 'APPROVED') parts.push(receipt.playerVisible === true ? '玩家现在能看到这个形象' : '形象已过审，但当前未启用');
+  if (receipt.avatarReview === 'PENDING') parts.push('形象图片安全复核中');
+  else if (receipt.avatarReview === 'REJECTED') parts.push('形象图片未通过安全复核，请换一张');
+  else if (receipt.avatarReview === 'APPROVED') parts.push('形象图片已通过安全复核');
+  return parts.join('；');
 }
 
 module.exports = { memberAvatarText: memberAvatarText, merchantNpcText: merchantNpcText };
