@@ -3,8 +3,12 @@
 // 这里只在视图层逐帧转 rotor:translateY(Hh) rotateX(x) rotateY(-rot),并按每面偏离正面的角度压暗、排前后(原型 tick)。
 // 不经逻辑层 setData;没有 @keyframes。转面缓动 = 原型 easeInOutCubic;转完以后 ±7° / 1800ms 左右摆(原型 sway,手机倾斜 TILT 不接)。
 // 减少动态效果(rm):直接落到目标面,不摆。
-// prop = { on, from, to, delay, ms, h, x, rm }:from / to 是面序号(0..2),h = 锥高 px,x = 俯视角(原型 tiltX -10)。
+// prop = { on, from, to, delay, ms, h, x, rm, sc }:from / to 是面序号(0..2),h = 锥高 px,x = 俯视角(原型 tiltX -10),
+// sc = 慢放倍数(utils/motion-scale.js;delay / ms 已在逻辑层乘过,这里只拉长摆动周期)。
+// motion-gates-1210:change:prop 跟三棱锥节点同一次 setData 创建,首帧常取不到 .cfp__rot;原先取不到就停 = 开发者工具里锥体整段不动。
+// 改成原型 tick 的 el._seen:没挂上就继续等(最多 LOST 帧),挂上过又不见了(门已卸下)才停。
 
+var LOST = 240;
 function now() { return getDate().getTime(); }
 function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
 function ease(t) { return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; }
@@ -16,10 +20,11 @@ function paint(ins, st, t) {
   var k = st.ms > 0 ? clamp((t - st.t0) / st.ms, 0, 1) : 1;
   if (t < st.t0) k = 0;
   st.rot = st.from + (st.to - st.from) * ease(k);
-  var sway = (!st.rm && k >= 1) ? Math.sin(t / 1800) * 7 : 0, rot = st.rot + sway;
+  var sway = (!st.rm && k >= 1) ? Math.sin(t / (1800 * st.sc)) * 7 : 0, rot = st.rot + sway;
   var rotor = ins.selectComponent('.cfp__rot');
-  if (!rotor) { st.run = false; return 1; }   // 门已卸下:停下逐帧
-  if (rotor) rotor.setStyle({ transform: 'translateY(' + st.h + 'px) rotateX(' + st.x + 'deg) rotateY(' + (-rot).toFixed(3) + 'deg)' });
+  if (!rotor) { st.miss = (st.miss || 0) + 1; if (st.seen || st.miss > LOST) st.run = false; return -1; }   // 还没挂上:下一帧再找;挂上过又没了 = 门已卸下
+  st.seen = true; st.miss = 0;
+  rotor.setStyle({ transform: 'translateY(' + st.h + 'px) rotateX(' + st.x + 'deg) rotateY(' + (-rot).toFixed(3) + 'deg)' });
   var sh = ins.selectAllComponents('.cfp__sh'), fs = ins.selectAllComponents('.cfp__f');
   for (var i = 0; i < 3; i++) {
     var rel = ((i * 120 - rot) % 360 + 540) % 360 - 180, a = Math.abs(rel);
@@ -33,7 +38,7 @@ function tick(ins) {
   var st = ins.getState();
   if (!st.run) return;
   var k = paint(ins, st, now());
-  if (!st.run || (st.rm && k >= 1)) { st.run = false; return; }
+  if (!st.run || (st.rm && k >= 1)) { st.run = false; return; }   // k = -1(节点未挂上)时继续逐帧
   ins.requestAnimationFrame(function () { tick(ins); });
 }
 
@@ -41,14 +46,16 @@ function arm(nv, ov, ins) {
   var st = ins.getState();
   if (!nv || !nv.on) { st.run = false; return; }
   var t = now();
-  st.h = (nv.h) * 1 || 255; st.x = nv.x == null ? -10 : nv.x * 1; st.rm = !!nv.rm;
+  st.h = (nv.h) * 1 || 255; st.x = nv.x == null ? -10 : nv.x * 1; st.rm = !!nv.rm; st.sc = (nv.sc) * 1 > 0 ? nv.sc * 1 : 1;
+  st.seen = false; st.miss = 0;
   var from = ((nv.from) * 1 || 0) * 120;
   st.from = from; st.rot = from;
   st.to = target((nv.to) * 1 || 0, from);
   st.t0 = t + (st.rm ? 0 : ((nv.delay) * 1 || 0));
   st.ms = st.rm ? 0 : ((nv.ms) * 1 || 0);
-  paint(ins, st, t);
+  var k = paint(ins, st, t);
   if (st.run) return;
+  if (st.rm && k >= 1) { st.run = false; return; }   // 减动效且已落位:不逐帧
   st.run = true;
   ins.requestAnimationFrame(function () { tick(ins); });
 }

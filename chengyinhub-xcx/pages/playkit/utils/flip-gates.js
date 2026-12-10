@@ -150,23 +150,24 @@ function prismLayout(faces, ci, S) {
       style: 'width:' + px(g.a) + ';height:' + px(g.s) + ';left:' + px(-g.a / 2) + ';top:' + px(-g.s) + ';transform:rotateY(' + (i * 120) + 'deg) translateZ(' + px(g.r) + ') rotateX(' + g.tilt.toFixed(3) + 'deg);' })),
   };
 }
-/** 第一章:正对第 0 面、整体升起,不转;之后每章 380ms 后从上一章那面转一面到这一章(650ms,原型 easeInOutCubic) */
-function prismMotion(ci, S, rm) {
-  const g = prismGeom(S), first = ci === 0;
-  return { on: true, from: first ? 0 : (ci - 1) % 3, to: ci % 3, delay: first ? 0 : 380, ms: first ? 0 : 650, h: Number(g.Hh.toFixed(2)), x: -10, rm: !!rm };
+/** 第一章:正对第 0 面、整体升起,不转;之后每章 380ms 后从上一章那面转一面到这一章(650ms,原型 easeInOutCubic)。
+ *  sc = 慢放倍数(utils/motion-scale.js):delay / ms 乘它,gate-prism.wxs 的摆动周期也乘它 */
+function prismMotion(ci, S, rm, sc) {
+  const g = prismGeom(S), first = ci === 0, k = sc > 0 ? sc : 1;
+  return { on: true, from: first ? 0 : (ci - 1) % 3, to: ci % 3, delay: first ? 0 : 380 * k, ms: first ? 0 : 650 * k, h: Number(g.Hh.toFixed(2)), x: -10, rm: !!rm, sc: k };
 }
 
 /* 星尘门的尘:150 粒被引力吸进锥心,成形后(ms)引力降到 .12 慢慢绕,再 6 秒停画(原型 gateDust,rng(5) 固定种子) */
 function rng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
-function dustField(W, H, ms, t0) {
+function dustField(W, H, ms, t0, sc) {
   const S = (W || 390) / 390, cx = (W || 390) / 2, cy = (H || 844) * 0.4, r = rng(5);
   const P = Array.from({ length: 150 }, () => { const a = r() * 6.283, d = (160 + r() * 340) * S, v = (40 + r() * 50) * S;
     return { x: cx + Math.cos(a) * d, y: cy + Math.sin(a) * d * 0.8, vx: -Math.sin(a) * v, vy: Math.cos(a) * v, s: (1 + r() * 1.8) * S, a: 0.45 + r() * 0.5, in: false }; });
-  return { P, cx, cy, S, ms, t0, last: t0 };
+  return { P, cx, cy, S, ms, t0, last: t0, k: sc > 0 ? sc : 1 };   /* k = 慢放倍数:时钟按它放慢 */
 }
 /** 画一帧;过了 ms + 6000 返回 false(不再画) */
 function drawDust(ctx, f, now) {
-  const dt = Math.min(0.05, Math.max(0, (now - f.last) / 1000)), t = now - f.t0, pull = t < f.ms ? 1 : 0.12, G3 = 160000 * f.S * f.S * f.S;
+  const k = f.k || 1, dt = Math.min(0.05, Math.max(0, (now - f.last) / 1000 / k)), t = (now - f.t0) / k, pull = t < f.ms ? 1 : 0.12, G3 = 160000 * f.S * f.S * f.S;
   f.last = now;
   for (const p of f.P) {
     const dx = f.cx - p.x, dy = f.cy - p.y, d = Math.hypot(dx, dy) + 20 * f.S, g = G3 * pull / (d * d);

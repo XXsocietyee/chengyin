@@ -14,6 +14,7 @@ const LC = require('../../utils/look-colors.js');
 const RM = require('../../utils/reading-motion.js');   // 2026-11-21 阅读面提速:章节门 / 通关的计时都按阅读档
 const G = require('../../utils/flip-gates.js');   // xfer-20261207:每种外观一道章节门 + 通关纪念卡(原型 gates.js / paper.js / finale.js)
 const flipData = require('../../utils/chapter-flip-data.js');
+const MS = require('../../utils/motion-scale.js');   // motion-gates-1210:章节门的计时、过渡、三棱锥转面都乘慢放倍数
 
 const AW = 360, AH = 378;                 // 面图分辨率(与 250×262 的面同比例)
 const NOISE = '░▒▓█▚▞■□';
@@ -70,12 +71,13 @@ Component({
   },
   data: { ambient: null, copy: null, quiet: false, cta: false, out: false, endCard: null, endIn: false, endOut: false, endStats: [], start: false, startIn: false,
     variant: 'dots', pre: false, knitIn: false, pyr: null, prism: null, pyrIn: false, cap: null, capIn: false, souvenir: null, souvenirOn: false, souvenirIn: false, souvenirBack: false,
-    gp: null, fogView: null, boardView: null, sheet: null, tilt: '', recap: false, recapOn: false, knit: null },
+    gp: null, fogView: null, boardView: null, sheet: null, tilt: '', recap: false, recapOn: false, knit: null, msc: 1 },
   lifetimes: {
     // xfer-gates:有外观的章节门像原型 .gate 一样先透明、再 1s 淡入(.on);老主题圆点门不变
+    // motion-gates-1210:减少动态效果也走这一下淡入(只剩淡入,门内不动);--ms = 慢放倍数,WXSS 里的过渡时长乘它
     attached() {
       const v = G.variantFor(this.data.look);
-      if (this.data.mode === 'gate' && v !== 'dots' && !this.data.reducedMotion) this.setData({ variant: v, pre: true });
+      if (this.data.mode === 'gate' && v !== 'dots') this.setData({ variant: v, pre: true, msc: MS.motionScale() });
     },
     ready() {
       this.createSelectorQuery().select('#cf').fields({ node: true, size: true }).exec((res) => {
@@ -92,7 +94,7 @@ Component({
         this._t0 = Date.now();
         this._v = G.variantFor(this.data.look);
         if (this._v !== 'dots') this.setData({ variant: this._v });
-        if (this.data.pre) this._at(() => this.setData({ pre: false }), 30);
+        if (this.data.pre) (this._timers = this._timers || []).push(setTimeout(() => { if (!this._gone) this.setData({ pre: false }); }, 30));   // 减动效也要淡入,不走 _at 的 0ms
         this._initWorld();
         this._loadFaces();
         if (this.data.mode === 'finale') this._finale(); else this._gate();
@@ -112,7 +114,7 @@ Component({
       this._raf = 0;
       clearTimeout(this._slowT); this._slowT = 0;
     },
-    _at(fn, ms) { (this._timers = this._timers || []).push(setTimeout(() => { if (!this._gone) fn(); }, this.data.reducedMotion ? 0 : ms)); },
+    _at(fn, ms) { (this._timers = this._timers || []).push(setTimeout(() => { if (!this._gone) fn(); }, this.data.reducedMotion ? 0 : MS.ms(ms))); },
 
     // ---------- 世界状态 ----------
     _initWorld() {
@@ -592,15 +594,15 @@ Component({
         // xfer-gates:真 CSS 3D 三棱锥(原型 prism.js),不再是画布上的 2D 投影;转动在 utils/wxs/gate-prism.wxs
         const ci = Math.max(0, (parseInt(info.number, 10) || 1) - 1);
         const pyr = G.prismLayout(this.data.faces, ci, S); if (rm) pyr.rise = false;
-        this.setData({ pyr, prism: G.prismMotion(ci, S, rm) }, () => { if (pyr.rise) this._at(() => this.setData({ pyrIn: true }), 30); });
-        this._dust = rm ? null : G.dustField(this._W, this._H, ci === 0 ? 1600 : 2300, now);
+        this.setData({ pyr, prism: G.prismMotion(ci, S, rm, MS.motionScale()) }, () => { if (pyr.rise) this._at(() => this.setData({ pyrIn: true }), 30); });
+        this._dust = rm ? null : G.dustField(this._W, this._H, ci === 0 ? 1600 : 2300, now, MS.motionScale());
         return;
       }
       if (v === 'board') {
         // 城市:站牌点阵(原型 gateDots:画布 top 120、高 380 → 中心 310px)。视图层用同一套格子:暗格 .36 格、亮点 .38 格,亮点从下方散点飞入
         const b = G.boardPoints(info.number, this._cx, 310 * S, S);
         const px = (p, i) => ({ i, x: Math.round(p.x * 10) / 10, y: Math.round(p.y * 10) / 10 });
-        this.setData({ boardView: { d: Math.round(b.cell * 0.76 * 10) / 10, g: Math.round(b.cell * 0.72 * 10) / 10, ghost: b.ghost.map(px), on: b.on.map((p, i) => Object.assign(px(p, i), G.boardScatter(p))), lit: rm } });
+        this.setData({ boardView: { d: Math.round(b.cell * 0.76 * 10) / 10, g: Math.round(b.cell * 0.72 * 10) / 10, ghost: b.ghost.map(px), on: b.on.map((p, i) => { const sc = G.boardScatter(p); return Object.assign(px(p, i), sc, { d: Math.round(MS.ms(sc.d)), e: Math.round(MS.ms(sc.d + 1000)) }); }), lit: rm } });
         if (!rm) this._at(() => this.setData({ 'boardView.lit': true }), 30);
         this._board = { b, t0: now, done: true, pts: b.on.map((p) => ({ tx: p.x, ty: p.y, x: p.x, y: p.y, d: 0 })) };
         return;
@@ -613,7 +615,7 @@ Component({
         try { const sz = Math.round(92 * S), oc = this._off(sz, sz); G.drawSeal(oc.getContext('2d'), (name || chars.join('')).slice(0, 4), sz); seal = oc; } catch (e) { seal = null; }
         this._brush = { text: chars, t0: now, per: T.per, start: T.start, seal, sealAt: T.seal, done: true };
         const dark = String((this.data.look && this.data.look.palette) || '').toUpperCase() === 'DEFAULT';
-        this.setData({ gp: { chars: chars.map((c, i) => ({ i, c, d: T.start + i * T.per })), seal: G.sealLayout(name || chars.join('')), dark, on: rm, press: rm } });
+        this.setData({ gp: { chars: chars.map((c, i) => ({ i, c, d: Math.round(MS.ms(T.start + i * T.per)) })), seal: G.sealLayout(name || chars.join('')), dark, on: rm, press: rm } });
         if (!rm) {
           this._at(() => this.setData({ 'gp.on': true }), 30);
           this._at(() => {
@@ -621,7 +623,7 @@ Component({
             // 原型 @keyframes press .42s cubic-bezier(.3,1.5,.5,1):放大 1.5 / -6° → 60% 处压到 .96 / -3° → 落定 1 / -3°、.95
             if (typeof this.animate !== 'function') { this.setData({ 'gp.press': true }); return; }
             const ease = 'cubic-bezier(.3,1.5,.5,1)';
-            this.animate('.gp__seal', [{ offset: 0, opacity: 0, scale: [1.5, 1.5], rotate: -6, ease }, { offset: 0.6, opacity: 1, scale: [0.96, 0.96], rotate: -3, ease }, { offset: 1, opacity: 0.95, scale: [1, 1], rotate: -3 }], 420, () => { if (!this._gone) this.setData({ 'gp.press': true }); });
+            this.animate('.gp__seal', [{ offset: 0, opacity: 0, scale: [1.5, 1.5], rotate: -6, ease }, { offset: 0.6, opacity: 1, scale: [0.96, 0.96], rotate: -3, ease }, { offset: 1, opacity: 0.95, scale: [1, 1], rotate: -3 }], MS.ms(420), () => { if (!this._gone) this.setData({ 'gp.press': true }); });
           }, T.seal);
         }
         return;
