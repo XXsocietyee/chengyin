@@ -81,12 +81,39 @@ test('Wi-Fi 下开屏照常放视频', () => {
   assert.equal(p.data.splashVideo, true)
 })
 
-// 2026-12-09 业主:首次打开不要层层叠 —— 开屏一次只放一条(轮换)、最长 10 秒;圣诞弹窗从第二次打开起
-test('开屏一次只放一条:放完(ended)直接收尾,不接下一条', () => {
-  const p = page({ splashOn: true, splashIdx: 2, splashVideo: true })
+// 2026-12-10 业主:开屏四条连着放,一页一条;「跳过」到下一条,长按全部跳过
+test('开屏四条连着放:放完一条接下一条,第四条之后才收尾', () => {
+  const p = page({ splashOn: true, splashIdx: 0, splashVideo: true })
+  p.nextSplash(); p.nextSplash(); p.nextSplash()
+  assert.equal(p.data.splashIdx, 3)
+  assert.equal(p.data.splashOut, false)
   p.nextSplash()
   assert.equal(p.data.splashOut, true)
+  assert.equal(p.data.splashIdx, 3)
+})
+
+test('每条最长 10 秒:到点换下一条,不是整段结束', () => {
+  const p = page({ splashOn: true, splashIdx: 1, splashVideo: true })
+  p._armSplash()
+  const t = timers.filter((x) => x.ms === 10000).pop()
+  t.fn()
   assert.equal(p.data.splashIdx, 2)
+  assert.equal(p.data.splashOut, false)
+})
+
+test('某条加载失败:跳到下一条;淡出途中再触发不改条目', () => {
+  const p = page({ splashOn: true, splashIdx: 0, splashVideo: true })
+  p.onSplashVideoError()
+  assert.equal(p.data.splashIdx, 1)
+  p.endSplash()
+  p.nextSplash()
+  assert.equal(p.data.splashIdx, 1)
+})
+
+test('「跳过」点按到下一条,长按全部跳过', () => {
+  const wxml = require('fs').readFileSync(require('path').join(__dirname, '../../pages/index/index.wxml'), 'utf8')
+  assert.match(wxml, /class="hx-skip" catchtap="nextSplash" catchlongpress="endSplash"/)
+  assert.match(wxml, /wx:for="\{\{ads\}\}" wx:key="src" class="\{\{index <= splashIdx \? 'on' : ''\}\}"/)
 })
 
 test('开屏回到前台:重新挂 10 秒上限', () => {
@@ -101,6 +128,6 @@ test('圣诞弹窗:第一次打开不出,第二次起才出', () => {
   const src = require('fs').readFileSync(require('path').join(__dirname, '../../pages/index/index.js'), 'utf8')
   assert.match(src, /if \(XMAS_ON && this\._launches > 1 && onceToday\('home_xmas_pop_day'\)\)/)
   assert.match(src, /that\._launches = countLaunch\(\);/)
-  assert.match(src, /splashIdx: nextAdIndex\(that\.data\.ads\.length\)/)
+  assert.match(src, /splashOn: true, splashIdx: 0,/)
   assert.match(src, /const SPLASH_CAP_MS = 10000;/)
 })
