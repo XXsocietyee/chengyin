@@ -1,0 +1,75 @@
+'use strict';
+// 车道 FEEDBACK 1210 · lead 12-10 两条 P0(origin/proto/brief-1208 docs/handoff/proto-parity-1208/shots/check/):
+//   paper-hidden-black-1210.png:纸本整屏玩法(找东西)落在皮肤缺省的近黑底上,纸本墨色字 / 纸色框看不见;
+//   paper-check-button-under-indicator-1210.png:故事流里 D20 卡高过一屏,「按住摇骰」停在底部渐隐 / Home 条下。
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('fs');
+const path = require('path');
+
+const ROOT = path.resolve(__dirname, '..', '..');
+const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8');
+const STAGE = 'pages/playkit/components/play-stage/';
+
+function load(rel) {
+  let def = null;
+  const prevC = global.Component, prevB = global.Behavior;
+  global.Behavior = (b) => b; global.Component = (d) => { def = d; };
+  const file = path.join(ROOT, rel);
+  delete require.cache[require.resolve(file)];
+  try { require(file); } finally { global.Component = prevC; global.Behavior = prevB; }
+  return def;
+}
+
+test('纸本整屏:台面认出外观且不是内嵌 → 挂 st--fulllook,底 = 纸色 --gk-card(原型 .gfull);内嵌 / 没外观不挂', () => {
+  const wxml = read(STAGE + 'index.wxml');
+  assert.match(wxml, /\{\{fullLook \? 'st--fulllook' : ''\}\}/);
+  const css = read(STAGE + 'index.wxss');
+  assert.match(css, /\.gk-look--paper\.st--fulllook \{ background: var\(--gk-card\); \}/);
+  assert.match(css, /\.st--fulllook \{ background: var\(--lk-bg, var\(--bg\)\); \}/);
+  const def = load(STAGE + 'index.js');
+  const src = read(STAGE + 'index.js');
+  assert.match(src, /const fullLook = !!\(show && c\.look && !c\.inline && !this\.data\.cardInline\);/);
+  assert.equal(def.data.fullLook, false);
+  // 规则在 .st 基础规则(background: var(--pk-stage-bg, var(--bg)))之后,同权重后写者胜
+  assert.ok(css.indexOf('.gk-look--paper.st--fulllook') > css.indexOf('background: var(--pk-stage-bg, var(--bg));'));
+});
+
+test('主按钮露出来:按钮底落在「屏高 − 135rpx 渐隐 − 8px」之上;不够就多滚,但块顶最多滚到故事流顶', () => {
+  const A = require('../../pages/play/utils/kit-aim.js');
+  const fade = A.FADE_RPX * 390 / 750;   // 390 宽机
+  // 截图那张:块顶 172,块底 700(含下内边距 60),可见 676 → 按钮底 640 > 676 − 70 − 8
+  const by = A.liftBy({ top: 172, bottom: 700, padBottom: 60 }, 676, fade);
+  assert.ok(by > 0);
+  assert.ok(Math.abs(640 - by - (676 - fade - 8)) < 1e-6, '滚完按钮底正好在渐隐之上');
+  // 已经露着:不动
+  assert.equal(A.liftBy({ top: 172, bottom: 500, padBottom: 60 }, 676, fade), 0);
+  // 卡高过一屏:最多把块顶滚到 0
+  assert.equal(A.liftBy({ top: 40, bottom: 2000, padBottom: 60 }, 676, fade), 40);
+  assert.equal(A.liftBy(null, 676, fade), 0);
+  assert.equal(A.FADE_RPX, 135);
+  assert.match(read('pages/play/index.wxss'), /calc\(100% - 135rpx\), transparent\)/, '渐隐值与故事流遮罩同步');
+});
+
+test('主按钮露出来:对准之后真的去量、去滚;玩家碰过故事流就不动', () => {
+  const A = require('../../pages/play/utils/kit-aim.js');
+  const calls = [];
+  const realWx = global.wx;
+  global.wx = { getWindowInfo: () => ({ windowWidth: 390 }) };
+  const q = { _f: [], select(s) { this._f.push(s); return this; }, fields() { return this; }, exec(cb) {
+    cb([{ node: { scrollTo: (o) => calls.push(o) }, height: 676, top: 0, scrollTop: 1000 }, { top: 172, bottom: 700, paddingBottom: '60px' }]); } };
+  const page = { data: { chapterFull: true, reducedMotion: true }, createSelectorQuery: () => q };
+  try {
+    A.liftAction(page, 'chapter-kit-77', Date.now());
+    assert.deepEqual(q._f, ['.chfull__scroll', '#kitblk-77']);
+    assert.equal(calls.length, 1); assert.ok(calls[0].top > 1000); assert.equal(calls[0].animated, false);
+    calls.length = 0; page._storyTouchAt = Date.now() + 5;
+    A.liftAction(page, 'chapter-kit-77', Date.now());
+    assert.equal(calls.length, 0);
+  } finally { global.wx = realWx; }
+  // 两种内嵌块(玩法 / D20 检定)都带 kitblk-<nodeId>
+  const wxml = read('pages/play/index.wxml');
+  assert.match(wxml, /<view id="kitblk-\{\{item\.nodeId\}\}" wx:elif="\{\{item\.kind === 'kit'\}\}" class="chfull__kit /);
+  assert.match(wxml, /<view id="kitblk-\{\{item\.nodeId\}\}" wx:elif="\{\{item\.kind === 'journeyCheck'\}\}" class="chfull__kit /);
+  assert.match(read('pages/play/utils/kit-aim.js'), /setTimeout\(\(\) => liftAction\(page, anchor, t0\), LIFT_AFTER_MS\)/);
+});

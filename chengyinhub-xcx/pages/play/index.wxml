@@ -328,7 +328,7 @@ module.exports = { scroll: scroll, start: start, move: move, end: end };
               aria-role="button" aria-label="{{item.go}}:{{item.text}}" hover-class="cy-pressed" hover-stay-time="80">
           <xmas-stop wx:if="{{wfxKind === 'xmas' && xmasStops[item.nodeId]}}" stop="{{xmasStops[item.nodeId]}}" /><view wx:else class="chfull__fsentry-title">{{item.text}}</view>
         </view>
-        <view wx:elif="{{item.kind === 'kit'}}" class="chfull__kit kit-tapsurface" catchtap="onKitAreaTap" hover-class="none" style="min-height:{{flowHold}}px">
+        <view id="kitblk-{{item.nodeId}}" wx:elif="{{item.kind === 'kit'}}" class="chfull__kit kit-tapsurface" catchtap="onKitAreaTap" hover-class="none" style="min-height:{{flowHold}}px">
           <template is="chfullKitAnchor" data="{{item, chrome}}" /><view wx:if="{{flowHold && !playKit.kit}}" class="nxd" aria-label="{{sheet.node.name}}，已完成，下滑继续上路"><text class="nxd__k">{{sheet.node.name}}</text><view class="nxd__r"><view class="nxd__ok" aria-hidden="true"><cy-icon name="check" size="24" /></view><text class="nxd__t">下滑 · 继续上路</text></view></view><!-- proto/flow-1210-5 原型 kits.js verdict「下滑 · 继续上路」:继续之后、重铺之前撑住的玩法块里先落一张已完成的卡,不留空块 -->
           <view wx:if="{{playKit.cam}}" class="chfull__game-cue" data-origin="card" catchtap="openKitStart" aria-role="button" hover-class="cy-pressed"><view class="chfull__fsentry-title">{{playKit.cardLabel}} · {{advancedPlay.node.name}}</view></view>
           <view wx:elif="{{playKit.card}}" class="kc-flip"><view class="chfull__kitcard" data-origin="card" catchtap="openKitStart" aria-role="button" aria-label="打开{{playKit.cardLabel ? playKit.cardLabel + '，' : ''}}{{advancedPlay.node.name || playKit.kit.title || playKit.kit.kicker || '玩法'}}" hover-class="chfull__kitcard--press" hover-stay-time="80"><view class="chfull__kitcard-cover"><image wx:if="{{advancedPlay.node.gamePhoto}}" class="chfull__kitcard-img" src="{{img.one(advancedPlay.node.gamePhoto)}}" mode="aspectFill" lazy-load="true" /><view wx:else class="chfull__kitcard-img photo-tex" aria-hidden="true"></view></view>
@@ -337,7 +337,7 @@ module.exports = { scroll: scroll, start: start, move: move, end: end };
           </view></view>
           <cy-playkit wx:else kit="{{playKit.kit}}" show="{{!(playKit.show && !playKit.pop)}}" inline="{{true}}" hint-on="{{helpHere.on(helpPanel, advancedPlay, playKit)}}" bind:kitaction="onPlayKitAction" />
         </view>
-        <view wx:elif="{{item.kind === 'journeyCheck'}}" class="chfull__kit kit-tapsurface" catchtap="noop" hover-class="none">
+        <view id="kitblk-{{item.nodeId}}" wx:elif="{{item.kind === 'journeyCheck'}}" class="chfull__kit kit-tapsurface" catchtap="noop" hover-class="none">
           <template is="chfullKitAnchor" data="{{item, chrome}}" />
           <cy-playkit-journey-check inline="{{true}}" show="{{journeyCheck.show}}" title="{{advancedPlay.node.name}}" loading="{{journeyCheck.loading}}" unknown="{{journeyCheck.unknown}}"
             skill="{{journeyCheck.skill}}" tier="{{journeyCheck.tier}}" mods="{{journeyCheck.mods}}"

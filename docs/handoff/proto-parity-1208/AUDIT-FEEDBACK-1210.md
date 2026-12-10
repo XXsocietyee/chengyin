@@ -273,6 +273,14 @@ Proof tests are in `tests/unit/feedback-1210-d.test.js` unless another file is n
 - No headless prototype frames or strips were rendered for group D; the lead already has `docs/handoff/proto-parity-1208/feedback/strips/`.
 - Nothing was checked in DevTools, so every motion and timing item above is proved by contract or behaviour tests only.
 
+
+## Lead P0s (12-10 master DevTools sweep, `MODE=games LOOK=PAPER`)
+
+| # | Finding | Cause | Fix | Proof |
+|---|---|---|---|---|
+| L1 | 找东西 (hidden) in 纸本: black screen, no title / photo / hint (`paper-hidden-black-1210.png` on `origin/proto/brief-1208`) | A full-screen stage paints `background: var(--pk-stage-bg, var(--bg))`. `skin-none` defaults `--bg` to `#0d0d10`, and the 纸本 base only came from the tint over the baked world image (`.gk-look--paper .st__world-tint`). With no world image the paper ink (`#2B241C`) sat on near-black. The prototype's `.gfull` always has `background-color: var(--gk-card)` (`gameskin.css:46, :140`). | The stage marks full-screen + recognised look as `st--fulllook`: base = the look's screen colour (`--lk-bg`), 纸本 = `--gk-card` (`play-stage/index.js` `fullLook`, `index.wxss`) | `feedback-1210-lead` test 1; offline render (real component WXML/WXSS via miniprogram-simulate → Chromium) `feedback/hidden-paper-offline-after-1210.png`: stardust left, 纸本 right. **Not proven:** the DevTools frame also showed one white line at half height and no photo frame, which the offline render does not reproduce. Please re-capture `MODE=games LOOK=PAPER GAMES=hidden` with this branch |
+| L2 | 检定 (D20) in 纸本: card taller than the screen, 按住摇骰 under the home indicator and bottom fade | The card has the same proportions as the prototype's (the prototype also runs into its fade, `feedback/stills/paper-4.jpg`). Aiming the inline kit puts the card's top under the HUD and never looks at its bottom | After every inline aim (`kit-aim.reaimWhenSettled`, used by qa / D20 / every inline kit), measure the block `#kitblk-<nodeId>`. If its last action (block bottom minus its safe-area padding) is below `viewport − 135rpx fade − 8px`, scroll that much more, but never push the block's top above the story view. A touch on the story cancels it | `feedback-1210-lead` tests 2–3. **Not proven in DevTools.** The other long inline cards (dailySign, barter, accusation, album) use the same aim, so they get the same lift; nothing here checks full-screen kits in the 4 looks for overflow |
+
 ## Open (not done here; needs a decision or another lane)
 1. **countdown**: prototype has a red ✗ when the oil runs out and ✓ only on 找到了; the mini-program shows ✓ 时间到 because the server's countdown submit only accepts "time reached". Backend + owner decision.
 2. **Quiet sentence size 15.5 px** (`.gres--quiet`, d20 / journey-check fail line): no 30 rpx type token exists; kept at the body token. Needs a token decision.

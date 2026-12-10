@@ -210,6 +210,7 @@ Component({
     /* 整屏(原型 fullShell 的 .gfull):外观世界垫在后面(worldBg = 玩家页烘好的静帧),上面压一层本外观的色(gameskin.css 216–220);
        入场 = 淡入 .45s + 1.04 → 1 缩回 .55s(games.css .gfull / .gfull.on)。内嵌(故事流里)两样都没有。 */
     worldBg: '',
+    fullLook: false,
     fullIn: false,
     fullTitle: '',
     fullKind: '',
@@ -237,6 +238,10 @@ Component({
       if ((c.full || '') !== this.data.fullTitle) this.setData({ fullTitle: c.full || '', fullKind: c.fullKind || '' });
       const world = show && !c.inline && !this.data.cardInline ? c.world : '';
       if (world !== this.data.worldBg) this.setData({ worldBg: world });
+      // 整屏 + 认出外观:台面自己铺原型 .gfull 的底(gameskin.css:46 / :140 background-color:--gk-card);
+      // 没有这一层时纸本整屏玩法落在皮肤缺省的近黑底上,纸本墨色字 / 纸色图框全看不见(FEEDBACK 1210,lead 纸本 找东西 全黑)
+      const fullLook = !!(show && c.look && !c.inline && !this.data.cardInline);
+      if (fullLook !== this.data.fullLook) this.setData({ fullLook });
       this._clearEnter();
       if (!show || this.data.reducedMotion) { if (this.data.peGo !== 1 || this.data.peOn || this.data.fullIn) this.setData({ peGo: 1, peOn: 0, fullIn: false }); return; }
       this.setData({ peGo: 0, peOn: 1, fullIn: !c.inline && !this.data.cardInline });

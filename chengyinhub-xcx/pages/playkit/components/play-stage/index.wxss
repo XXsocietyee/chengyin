@@ -150,6 +150,9 @@
 .st__world { display: var(--pk-world-display, block); position: absolute; left: 0; right: 0; top: 0; bottom: 0; z-index: 0; pointer-events: none; overflow: hidden; }
 .st__world-img { position: absolute; left: 0; right: 0; top: 0; bottom: 0; background-position: center; background-size: 100% 100%; background-repeat: no-repeat; }
 .st__world-tint { position: absolute; left: 0; right: 0; top: 0; bottom: 0; background: rgba(6, 7, 12, .38); }   /* ds-ok 原型 [data-look=stardust] .gfull */
+/* 整屏 + 纸本:台面底 = 纸色(原型 #ph .gfull{background-color:var(--gk-card)});有外观世界时世界图 + 88% 纸色照旧盖在上面 */
+.st--fulllook { background: var(--lk-bg, var(--bg)); }   /* 原型 .gfull 底下就是本外观的屏底 */
+.gk-look--paper.st--fulllook { background: var(--gk-card); }
 .gk-look--paper .st__world-tint { background: var(--gk-card); opacity: .88; }                                      /* 原型 color-mix(--gk-card 88%, transparent) */
 .gk-look--survival .st__world-tint { background: linear-gradient(rgba(4, 8, 16, 0) 0%, rgba(4, 8, 16, .28) 60%, rgba(4, 8, 16, .4)); }   /* ds-ok 原型 [data-look=survival] .gfull */
 .gk-look--survival.gk-pal--white .st__world-tint { background: linear-gradient(rgba(244, 242, 236, 0), rgba(244, 242, 236, .35)); }      /* ds-ok 原型 survival·white */
