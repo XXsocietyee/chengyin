@@ -64,6 +64,7 @@ Component({
     torn: false,         // 已撕断
     dragging: false,     // 手正按着(关掉过渡,纸跟手)
     paperStyle: '',      // 拖拽中的 transform;松手清空,交回给 css 过渡
+    noLine: true,        // 服务端还没给签文(领取前 lines=[]):先收下,签文到了再刮(FEEDBACK 1210,不刮一张空签)
     writing: false,      // 签文已揭示,等待收下
     ctaDisabled: true,   // 揭示后才能收下
     bars: [],            // 条形码:按签号种子生成,同一张签每次一样
@@ -83,6 +84,10 @@ Component({
       if (claimed && this._accepted) { this._accepted = false; this._won(); }
     },
     'serialLabel': function (serial) { this.setData({ bars: buildBars(serial) }); },
+    'lines': function (lines) {
+      const noLine = !(Array.isArray(lines) && lines.some((t) => String(t || '').trim()));
+      if (noLine !== this.data.noLine) { this.setData({ noLine }); this._syncStep(); }
+    },
   },
   lifetimes: {
     attached() {
@@ -118,7 +123,7 @@ Component({
       });
       // L02-154: 条形码由 serialLabel 的 observer 生成;打开时只在还没有时补一次,不再每次重发 46 条
       if (!(this.data.bars && this.data.bars.length)) this.setData({ bars: buildBars(this.data.serialLabel) });
-      this._syncStep(skip && !revealed ? HINT.scratch : '');
+      this._syncStep(skip && !revealed && !this.data.noLine ? HINT.scratch : '');
       if (skip) return;
       this._printTimer = setTimeout(() => {
         this.setData({ printing: true, printed: true });
@@ -155,7 +160,8 @@ Component({
     _syncStep(hintOverride) {
       const claimed = !!this.data.claimed;
       const unlocked = !!this._unlocked;
-      const writing = unlocked && !claimed;
+      // 原型:刮开 → 收下。线上签文要收下(领取)之后才下发 —— 没有签文时撕下来就能收,刮层锁着等签文到
+      const writing = (unlocked || (!!this.data.torn && !!this.data.noLine)) && !claimed;
       const hint = hintOverride || (claimed ? HINT.done : writing ? HINT.write : this.data.hint);
       this.setData({
         writing,
@@ -208,7 +214,7 @@ Component({
       motion.haptic({ reducedMotion: this.data.reducedMotion, type: 'medium' });
       this.setData({ dragging: false, paperStyle: this._paperStyle(fromY + 54, -6) });
       this._tearTimer = setTimeout(() => {
-        this.setData({ torn: true, paperStyle: '', hint: this.data.revealed ? '' : HINT.scratch });
+        this.setData({ torn: true, paperStyle: '', hint: this.data.revealed || this.data.noLine ? '' : HINT.scratch });
         this._syncStep();
       }, 280);
     },
@@ -220,7 +226,7 @@ Component({
     },
 
     /* ── 刮开 / 留一句 / 收下 ── */
-    onReveal() { this._unlock(); },
+    onReveal() { if (this.data.noLine) return; this._unlock(); },   // 空签不算揭示(刮层此时被锁层盖着,这是第二道)
     onAccept() {
       if (this.data.claimed) { this.triggerEvent('close'); return; }
       // cy-btn disabled 已拦,这里是第二道

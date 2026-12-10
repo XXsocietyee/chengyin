@@ -69,10 +69,10 @@
               </view>
             </cy-scratch>
             <!-- 撕下来之前刮不动:纸还连在机器上。这层把触摸转交给拖拽,不是挡板 -->
-            <view class="ds__lock" wx:if="{{!torn && !revealed}}" aria-hidden="true"
+            <view class="ds__lock" wx:if="{{(!torn || noLine) && !revealed}}" aria-hidden="true"
                   catchtouchstart="onPaperStart" catchtouchmove="onPaperMove"
                   catchtouchend="onPaperEnd" catchtouchcancel="onPaperEnd">
-              <text>先撕下来</text>
+              <text>{{torn ? '收下后刮开' : '先撕下来'}}</text>
             </view>
           </view>
           <view class="ds__hr"></view>

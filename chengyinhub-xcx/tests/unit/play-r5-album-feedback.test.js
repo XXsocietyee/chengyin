@@ -275,7 +275,8 @@ test('相册：真实组件→分发器→认证上传→SUBMIT_ALBUM，只提�
   const command = JSON.parse(requests[0].data);
   assert.equal(command.action, 'SUBMIT_ALBUM');
   assert.deepEqual(command.payload, { imageUrls: [PLAYER_PHOTO] });
-  assert.deepEqual(page._kit().images, [], '上传成功不冒充服务端完成回执');
+  // FEEDBACK 1210:完成前组件显示作者配图(带 line);上传成功也不把玩家照片塞进来冒充服务端完成回执
+  assert.deepEqual(page._kit().images, [{ url: AUTHOR_PHOTO, line: '作者示意' }], '上传成功不冒充服务端完成回执');
   requests[0].success({ code: 200, data: albumView(true) });
   await tick();
   assert.equal(page._kit().done, true);
