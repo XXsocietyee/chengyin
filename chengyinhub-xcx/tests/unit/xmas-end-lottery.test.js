@@ -100,6 +100,19 @@ test('收尾页取代原完成面板:花环 / 卡片两段不动,我的圣诞卡
   assert.match(js, /saveLottery\(\) \{ this\._toAlbum\(this\._lotImage\(\)\); \}/)
 })
 
+// 业主 12-10:收尾页与抽奖弹窗全部纯色 —— 不用线性 / 径向渐变、渐变遮罩、渐变阴影;金按钮纯 #d9b76a 底 #262626 字,2027 纯 #d9b76a
+test('收尾页与抽奖弹窗不用任何渐变(业主 12-10),金按钮 / 2027 是纯色香槟金', () => {
+  const css = read(DIR + 'index.wxss'), js = read(DIR + 'index.js')
+  const xe = css.slice(css.indexOf('/* 圣诞颂歌收尾页'), css.indexOf('/* 我的圣诞卡(原型 xmCards'))
+  assert.ok(xe.includes('.xp-card') && xe.includes('.xe-btn--gold'), '切到的是收尾页 + 弹窗那一段')
+  assert.doesNotMatch(xe, /gradient/i)
+  assert.match(xe, /\.xe-btn--gold \{ color: var\(--xe-bg\); background: var\(--xe-gold\); \}/)
+  assert.match(xe, /--xe-bg: #262626;/); assert.match(xe, /--xe-gold: #D9B76A;/)
+  assert.match(xe, /\.xy-n \{[^}]*color: var\(--xe-gold\); \}/)
+  const lot = js.slice(js.indexOf('_lotImage() {'))
+  assert.doesNotMatch(lot, /Gradient/, '保存的白卡也不画渐变')
+})
+
 function fakeComponent(def, data) {
   const c = Object.assign({ data: Object.assign({}, def.data, data), setData(p) { Object.assign(this.data, p) }, triggerEvent() {} }, def.methods)
   return c

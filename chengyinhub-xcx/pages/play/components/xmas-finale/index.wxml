@@ -64,19 +64,19 @@
         <image class="xe-div" src="{{xe.div2}}" mode="aspectFit" aria-hidden="true" />
         <view class="xe-acts">
           <view class="xe-btn xe-btn--gold" bindtap="openLottery" aria-role="button" aria-label="参加圣诞抽奖" hover-class="cy-pressed" hover-stay-time="80">参加圣诞抽奖</view>
-          <view class="xe-row" bindtap="openCards" aria-role="button" aria-label="我的圣诞卡，{{cards.length}} 张" hover-class="cy-pressed" hover-stay-time="80"><text>我的圣诞卡</text><text class="xe-v">{{cards.length}} ›</text></view>
-          <view wx:if="{{info.city}}" class="xe-row" bindtap="openBook" aria-role="button" aria-label="{{info.city}}图鉴，已点亮 {{info.got}} 棵" hover-class="cy-pressed" hover-stay-time="80"><text>{{info.city}}图鉴</text><text class="xe-v">{{info.got}}{{info.total ? ' / ' + info.total : ''}} ›</text></view>
+          <view class="xe-row" bindtap="openCards" aria-role="button" aria-label="我的圣诞卡，{{cards.length}} 张" hover-class="cy-pressed" hover-stay-time="80"><text>我的圣诞卡</text><view class="xe-v"><text>{{cards.length}}</text><cy-icon name="chevron-right" size="28" /></view></view>
+          <view wx:if="{{info.city}}" class="xe-row" bindtap="openBook" aria-role="button" aria-label="{{info.city}}图鉴，已点亮 {{info.got}} 棵" hover-class="cy-pressed" hover-stay-time="80"><text>{{info.city}}图鉴</text><view class="xe-v"><text>{{info.got}}{{info.total ? ' / ' + info.total : ''}}</text><cy-icon name="chevron-right" size="28" /></view></view>
           <view class="xe-btn2" bindtap="walkAnother" aria-role="button" aria-label="再走一条" hover-class="cy-pressed" hover-stay-time="80">再走一条</view>
         </view>
       </view>
     </scroll-view>
-    <view class="xe-back" style="top: {{navTop}}px;" bindtap="goBack" aria-role="button" aria-label="返回" hover-class="cy-pressed" hover-stay-time="80"><text class="xe-backc">‹</text></view>
+    <view class="xe-back" style="top: {{navTop}}px;" bindtap="goBack" aria-role="button" aria-label="返回" hover-class="cy-pressed" hover-stay-time="80"><view class="xe-backc"><cy-icon name="back" size="36" /></view></view>
 
     <!-- 圣诞抽奖(xm-pop):收尾页压暗留在后面,底部弹起一张不滚动的照片卡;点空白处或 ✕ 收起。白卡 = 存进相册的那张图 -->
     <view wx:if="{{lotShow}}" class="xp-w {{lotOn ? 'on' : ''}}" catchtouchmove="noop">
       <view class="xp-mask" bindtap="closeLottery" hover-class="none" aria-role="button" aria-label="关闭圣诞抽奖" />
       <view class="xp" role="dialog" aria-label="圣诞抽奖">
-        <view class="xp-x" bindtap="closeLottery" aria-role="button" aria-label="关闭" hover-class="cy-pressed" hover-stay-time="80"><text class="xp-xc">✕</text></view>
+        <view class="xp-x" bindtap="closeLottery" aria-role="button" aria-label="关闭" hover-class="cy-pressed" hover-stay-time="80"><view class="xp-xc"><cy-icon name="close" size="24" /></view></view>
         <view class="xp-card">
           <view class="xp-hd"><image class="xp-logo" src="{{xe.logoDark}}" mode="aspectFit" aria-label="Merry Christmas" /><text class="xp-t">圣诞抽奖</text><text class="xp-codev" user-select aria-label="抽奖码 {{info.code}}">{{info.code}}</text></view>
           <view class="xp-grid" style="width: {{lot.size}}rpx; height: {{lot.size}}rpx; grid-template-columns: repeat({{lot.cols}}, 1fr);" role="list" aria-label="这一晚拍的 {{lot.count}} 张照片">
@@ -84,7 +84,7 @@
           </view>
           <view class="xp-meta"><text>{{ev.meta}}</text><text>{{ev.count}}</text></view>
         </view>
-        <view class="xp-steps"><text>保存图片</text><text class="xp-i">›</text><text>发小红书 #城瘾圣诞颂歌</text><text class="xp-i">›</text><text>私信客服抽奖码</text></view>
+        <view class="xp-steps"><text>保存图片</text><view class="xp-i"><cy-icon name="chevron-right" size="22" /></view><text>发小红书 #城瘾圣诞颂歌</text><view class="xp-i"><cy-icon name="chevron-right" size="22" /></view><text>私信客服抽奖码</text></view>
         <view class="xe-btn xe-btn--blk" bindtap="saveLottery" aria-role="button" aria-label="保存图片" hover-class="cy-pressed" hover-stay-time="80">{{busy ? '正在画…' : '保存图片'}}</view>
       </view>
     </view>
