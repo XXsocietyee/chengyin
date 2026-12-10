@@ -60,10 +60,9 @@ Component({
     blur: '',                                // 模糊那层写的字:藏起来时「?.??」,停表那一下换成成绩再淡出
     gres: null,                              // 结果行 { ok, t, fade }(utils/gk-result.js)
     targetText: '10.000',
-    tolText: '0.300',
     rewardNote: '',
   },
-  /* ⚠️ 这里监听的四个全是**属性**,组件内部一个都不许写(targetText / tolText 才是
+  /* ⚠️ 这里监听的四个全是**属性**,组件内部一个都不许写(targetText 才是
      内部那份)。observer 监听它、内部又写它,会自己触发自己,死循环把运行时打挂,
      而且一条错都不报 —— 掷骰子那屏踩过一次,查了很久才发现不是环境的问题。 */
   observers: {
@@ -79,7 +78,6 @@ Component({
       this.setData({
         phase: 'intro', big: '0.00', hidden: false, blur: '',
         targetText: Number(target || 0).toFixed(3),
-        tolText: (Number(tol || 0) / 1000).toFixed(3),
       });
     },
   },

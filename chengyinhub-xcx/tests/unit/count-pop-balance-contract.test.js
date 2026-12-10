@@ -26,7 +26,7 @@ test('cy-badge:同一个角标换数才弹;首次出现、数字不变都不弹;
   const timers = []
   const def = loadBadge(timers)
   assert.ok(def.behaviors.length === 2, '挂 reduced-motion 与 count-pop 两个 behavior')
-  const countPop = require('../../behaviors/count-pop.js')
+  const { countPop } = require('../../behaviors/count-pop.js')
   const comp = Object.assign({}, def.methods, countPop.methods, {
     data: Object.assign({ type: 'count', count: 0, max: 99, zero: false }, def.data, countPop.data),
     sets: [], setData(v) { this.sets.push(v); Object.assign(this.data, v) },
@@ -87,5 +87,21 @@ test('积分余额 showPoints:首次从 0 滚到余额,之后从旧显示值滚�
     timers.sort((a, b) => a.ms - b.ms).forEach((t) => t.f())
     assert.equal(page.data.pointShown, 1200)
     assert.equal(timers.length > 1, !reduced, reduced ? '减动效一帧到位' : '逐帧滚动')
+  }
+})
+
+// 2026-12-09 DevTools 实测:真机/开发者工具里 Behavior() 返回标识串,
+// 旧写法 module.exports.POP_IN_MS = … 在严格模式抛「Cannot create property 'POP_IN_MS' on string」,角标组件整个加载失败。
+test('count-pop 在 Behavior() 返回字符串的环境里也能加载', () => {
+  const file = require.resolve('../../behaviors/count-pop.js')
+  delete require.cache[file]
+  global.Behavior = () => '/8/behavior-id'
+  try {
+    const mod = require(file)
+    assert.equal(mod.countPop, '/8/behavior-id')
+    assert.equal(mod.POP_IN_MS, 80)
+  } finally {
+    delete global.Behavior
+    delete require.cache[file]
   }
 })

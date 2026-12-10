@@ -7,6 +7,9 @@ const modal = require('../../../../utils/modal.js');
 const reducedMotionBehavior = require('../../../../behaviors/reduced-motion.js');
 const gkInline = require('../../utils/gk-inline.js');
 const gkResult = require('../../utils/gk-result.js');
+// 慢放(MOTION-GAMES):gk-result.slowMs;单测替身没有它时原样
+const slow = (n) => (gkResult && typeof gkResult.slowMs === 'function' ? gkResult.slowMs(n) : n);
+const { toList } = require('../../utils/kit-list.js');
 
 const DONE_MS = 600;   // 原型:翻到最后一张后 600ms 才说「看完了」
 const SEEN_TEXT = '看完了';
@@ -20,7 +23,8 @@ Component({
       if (value) { this._clearSeen(); gkResult.reset(this); this._paint(0); }   // 原型 paint() 开场就跑一遍:第一张也是 alIn 淡入(减弱动态直接在)
     } },
     title: { type: String, value: '相册' },
-    images: { type: Array, value: [] },
+    // 可能以 {0:…} 对象进来:张数在 JS 里算好成 count,WXML 不读 .length(读了「n / N」和翻页钮会整块不出)
+    images: { type: Array, value: [], observer(v) { this.setData({ count: toList(v).length }); } },
     completionEnabled: { type: Boolean, value: false },
     // 第十二轮 k8 N11:刚交完照片(没完成 → 完成)时收起相册,露出下面的「继续故事」;以前要先找到「收起相册」
     done: { type: Boolean, value: false, observer(value, old) {
@@ -34,7 +38,7 @@ Component({
     // '' | 'retry'（重传同一张）| 'review_pending'（查看/重试原资产审核）| 'rejected'（审核未通过，重新选图）| 'reselect'（重新选图）
     uploadFailure: { type: String, value: '' },
   },
-  data: { cur: 0, imgIn: true, gres: null, shotOpen: false },
+  data: { cur: 0, count: 0, imgIn: true, gres: null, shotOpen: false },
   lifetimes: { detached() { clearTimeout(this._doneTimer); clearTimeout(this._inTimer); this._clearSeen(); gkResult.clearTimers(this); } },  // L02-158
   methods: {
     _clearSeen() { if (this._seenTimer) { clearTimeout(this._seenTimer); this._seenTimer = null; } },
@@ -46,19 +50,19 @@ Component({
       this._inTimer = setTimeout(() => { this._inTimer = null; this.setData({ imgIn: true }); }, 30);
     },
     onPrev() {
-      const n = (this.data.images || []).length;
+      const n = toList(this.data.images).length;
       if (n < 2) return;
       this._paint((this.data.cur + n - 1) % n);
     },
     onNext() {
-      const n = (this.data.images || []).length;
+      const n = toList(this.data.images).length;
       if (!n) return;
       const i = (this.data.cur + 1) % n;
       this._paint(i);
       // 要交照片才算完成的相册,翻完不说「看完了」(完成由服务端回执)
       if (i === n - 1 && !this.data.gres && !(this.data.completionEnabled && !this.data.done)) {
         this._clearSeen();
-        this._seenTimer = setTimeout(() => { this._seenTimer = null; /* 原型 api.ok:看完那一下有一次成功触感 */ gkResult.ok(this, SEEN_TEXT); }, DONE_MS);
+        this._seenTimer = setTimeout(() => { this._seenTimer = null; /* 原型 api.ok:看完那一下有一次成功触感 */ gkResult.ok(this, SEEN_TEXT); }, slow(DONE_MS));
       }
     },
     close() { this._clearSeen(); this.triggerEvent('close'); },

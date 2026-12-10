@@ -148,3 +148,24 @@ node scripts/_shot_states.js --plan     # 不连 DevTools，只列出要写的�
   - 各站奖励：用 `journeyRewards` 的行
   - 游玩记录：空历史
 - 不改应用代码。修了一个开发脚本：`_shot_parity.js` 原来只给 `hint`，现在补上 `hint1`/`hint2`（页面 normNode 读的是这两个键），否则「看提示」永远不会出现。
+
+## motion-pop（2026-12-09）：慢放与逐帧
+
+用来逐帧对比弹层、底部卡和按压的动效。
+
+```bash
+cd chengyinhub-xcx
+# 原型：40 帧，每 150ms 一帧，慢 10 倍
+MOTION_SCALE=10 MODE=frames STATES=cast,charCard,toast FRAMES=40 FRAME_MS=150 node scripts/_proto_states.js
+# 小程序（DevTools）：同名输出 OUT/frames/<theme>-<state>/f000.png …
+MOTION_SCALE=10 MODE=frames STATES=tools,bag,map,cast,charCard FRAMES=40 FRAME_MS=150 node scripts/_shot_states.js
+```
+
+- `MOTION_SCALE`（0.1–50，默认 1）：
+  - 小程序：写 `getApp().globalData.motionScale`。接了 `utils/motion-scale.js` 的时长都乘以它（JS 用 `ms(d)`；WXS 弹簧读宿主的 `data-ms`；WXSS 用 `calc(时长 * var(--ms, 1))`）。线上恒为 1。也可以在 DevTools 控制台里直接改这个值。
+  - 原型：页面里装一只虚拟时钟。`performance.now`、`Date.now` 和 rAF 时间戳都除以倍数，`setTimeout`、`setInterval` 的延时乘以倍数，所以 `spring.js` 的弹簧、sheet 覆写和 `pop()` 都变慢。Web Animations 以及 CSS animation、transition 的 `playbackRate` 设为 1/倍数，相当于时长乘以倍数。
+- `MODE=frames`：两边都先照原速走到状态的「触发步」之前，再设慢放，然后触发，每 `FRAME_MS` 拍一帧，共 `FRAMES` 帧，不等动画落定。
+  - 小程序的触发步是去掉末尾 `wait` 后最后一个做事的步骤（`await` 不算）。
+  - 原型的触发步是状态函数本身。
+  - DevTools 截一张图大约要 150–400ms，所以每帧的实际时刻记在 `manifest-frames.json` 的 `atMs` 里。
+- 拍完后，小程序的 `motionScale` 会还原为 1。

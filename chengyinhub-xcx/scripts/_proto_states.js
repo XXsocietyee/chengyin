@@ -9,6 +9,8 @@
 //   MODE=games node scripts/_proto_states.js                       # 44 玩法 × 答对/答错 × 4 外观 → OUT/games/<style>-default-<key>-<phase>.png
 //   MODE=games LOOKS=paper GAMES=qaPick,sort PHASES=start,correct,wrong node scripts/_proto_states.js
 //   node scripts/_proto_states.js --plan                           # 只列文件名,不开浏览器
+//   MOTION_SCALE=10 MODE=frames STATES=cast,charCard FRAMES=40 FRAME_MS=150 node scripts/_proto_states.js
+//                                                                  # 慢放逐帧 → OUT/frames/<theme>-<state>/f000.png …(与 _shot_states.js 同名)
 //
 // ── 环境变量 ────────────────────────────────────────────────────────────────────────
 //   PROTO_DIR  已检出的 prototype/web 目录;不给就 `git archive origin/design/prototype-web prototype/web` 解到临时目录
@@ -16,6 +18,11 @@
 //   OUT        输出目录(默认 <repo>/.lane-logs/proto-states) · THEMES 主题键或中文名 · STATES 状态名子集
 //   MODE       states|games · LOOKS stardust,paper,survival,cyber 子集 · GAMES 原型 KIT_GROUPS 键 · PHASES start,correct,wrong(默认 correct,wrong)
 //   CONCURRENCY 并行页数(默认 4) · SETTLE_MS 每张额外等待
+//   MOTION_SCALE 慢放倍数(默认 1;0.1–50)。页面里装一只虚拟时钟:performance.now / Date.now / rAF 时间戳 ÷ 倍数、
+//                setTimeout / setInterval 延时 × 倍数(spring.js 的弹簧、sheet 覆写、pop() 都按它走),
+//                Web Animations(el.animate)与 CSS animation / transition 一律 playbackRate = 1/倍数(= 时长 × 倍数)。
+//                frames 模式只在调状态函数之前才设,开场 / openChapter 照原速走完
+//   FRAMES 逐帧拍几帧(默认 24) · FRAME_MS 帧间隔(默认 100ms)
 //
 // ── 约束 ────────────────────────────────────────────────────────────────────────────
 //   · 只开 127.0.0.1 上的静态服务;页面里任何非回环请求一律 abort(字体 / CDN 缺了就缺,记进 manifest 的 blocked)。
@@ -91,6 +98,34 @@ const PROTO_STATES = [
   { name: 'toast', call: 'toast("完成：" + (KIT_LABEL.qaPick || "选项问答"))', waitFor: '.toast', wait: 250 },
 ];
 const STATE_NAMES = PROTO_STATES.map((s) => s.name);
+
+/** 慢放:页面里的虚拟时钟 + 动画 playbackRate(addInitScript,先于原型脚本)。window.__setMotionScale(s) 随时换倍数,时间连续不跳 */
+const MOTION_PRELUDE = `(() => {
+  if (window.__setMotionScale) return;
+  let scale = 1;
+  const P = performance, rNow = P.now.bind(P), rDate = Date.now, rRaf = window.requestAnimationFrame.bind(window);
+  const rST = window.setTimeout.bind(window), rSI = window.setInterval.bind(window);
+  let rBase = rNow(), vBase = rBase, dBase = rDate(), dvBase = dBase;
+  const vAt = (r) => vBase + (r - rBase) / scale;
+  P.now = () => vAt(rNow());
+  Date.now = () => Math.round(dvBase + (rDate() - dBase) / scale);
+  window.requestAnimationFrame = (cb) => rRaf((t) => cb(vAt(t)));
+  window.setTimeout = (fn, d, ...a) => rST(fn, (Number(d) || 0) * scale, ...a);
+  window.setInterval = (fn, d, ...a) => rSI(fn, (Number(d) || 0) * scale, ...a);
+  const tag = (a) => { try { if (a.__ms !== scale) { a.playbackRate = (a.__base || (a.__base = a.playbackRate || 1)) / scale; a.__ms = scale; } } catch (e) {} };
+  const sweep = () => { try { document.getAnimations().forEach(tag); } catch (e) {} };
+  const ea = Element.prototype.animate;
+  Element.prototype.animate = function () { const a = ea.apply(this, arguments); tag(a); return a; };
+  const onStart = (e) => { const t = e.target; if (t && t.getAnimations) t.getAnimations().forEach(tag); };
+  ['transitionrun', 'animationstart'].forEach((ev) => document.addEventListener(ev, onStart, true));
+  (function loop() { if (scale !== 1 || document.getAnimations().some((a) => a.__ms && a.__ms !== 1)) sweep(); rRaf(loop); })();
+  window.__setMotionScale = (s) => {
+    const r = rNow(), d = rDate();
+    vBase = vAt(r); rBase = r; dvBase = dvBase + (d - dBase) / scale; dBase = d;
+    scale = s > 0 ? s : 1; sweep(); return scale;
+  };
+})();`;
+
 const PHASES = ['start', 'correct', 'wrong'];
 
 const parseList = H.parseList;
@@ -105,12 +140,21 @@ const lookList = (env) => pick(LOOKS, env, 'look');
 const phaseList = (env) => (parseList(env).length ? pick(PHASES, env, 'phase') : ['correct', 'wrong']);
 
 function shotName(theme, state) { return theme + '-' + state; }
+const motionScale = H.motionScale;
+const frameOpts = H.frameOpts;
+const frameName = H.frameName;   // frames/<theme>-<state>/f000:与小程序侧逐字同名
 /** 与 _shot_states.js gameShotName 同形(外观小写-配色小写-键-阶段),配色固定 default */
 function gameShotName(look, key, phase) { return 'games/' + look + '-default-' + key + '-' + phase; }
 
 function plan(env) {
   const mode = env.MODE || 'states';
   const out = [];
+  motionScale(env.MOTION_SCALE);
+  if (mode === 'frames') {
+    const { n } = frameOpts(env);
+    H.themeKeys(env.THEMES).forEach((t) => stateList(env.STATES).forEach((s) => { for (let i = 0; i < n; i++) out.push(frameName(t, s, i)); }));
+    return out;
+  }
   if (mode === 'states') {
     H.themeKeys(env.THEMES).forEach((t) => stateList(env.STATES).forEach((s) => out.push(shotName(t, s))));
     return out;
@@ -122,12 +166,12 @@ function plan(env) {
     })));
     return out;
   }
-  throw new Error('unknown MODE ' + mode + ' (states|games)');
+  throw new Error('unknown MODE ' + mode + ' (states|games|frames)');
 }
 
 function isLoopback(u) { return H.isLoopback(u) || /^(data|blob|about):/i.test(String(u || '')); }
 
-module.exports = { THEME_INDEX, LOOKS, PROTO_STATES, STATE_NAMES, PHASES, stateList, lookList, phaseList, shotName, gameShotName, plan, isLoopback };
+module.exports = { THEME_INDEX, LOOKS, PROTO_STATES, STATE_NAMES, PHASES, MOTION_PRELUDE, stateList, lookList, phaseList, shotName, gameShotName, frameName, plan, isLoopback };
 
 /* ===================== 浏览器驱动 ===================== */
 
@@ -223,8 +267,9 @@ async function settle(page, maxMs) {
   }), maxMs || 4000);
 }
 
-async function newPage(browser, base, blocked) {
+async function newPage(browser, base, blocked, opts) {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true });   // pointer:coarse + ≤520px → fitPhone 取 1,手机框铺满视口
+  if (opts && opts.motion) await ctx.addInitScript(MOTION_PRELUDE);
   await ctx.route('**/*', (r) => { const u = r.request().url(); if (isLoopback(u)) return r.continue(); blocked.add(u.slice(0, 120)); return r.abort(); });
   const page = await ctx.newPage();
   const errors = [];
@@ -244,11 +289,13 @@ async function shoot(page, file) {
 }
 
 async function runState(browser, base, OUT, theme, st, env, blocked) {
-  const { ctx, page, errors } = await newPage(browser, base, blocked);
+  const scale = motionScale(env.MOTION_SCALE);
+  const { ctx, page, errors } = await newPage(browser, base, blocked, { motion: scale !== 1 });
   const notes = [];
   try {
     await page.evaluate((g) => { OVR = { style: null, pal: null }; startGame(GAMES[g]); }, THEME_INDEX[theme]);
     if (!st.fresh) { await page.evaluate(() => openChapter()); await settle(page, 5000); }
+    if (scale !== 1) await page.evaluate((s) => window.__setMotionScale(s), scale);
     const n = await page.evaluate('(() => { const r = (' + st.call.replace(/;\s*/g, ', ') + '); return typeof r === "string" ? r : ""; })()');
     if (typeof n === 'string' && n) notes.push(n);
     if (st.waitFor) {
@@ -261,6 +308,32 @@ async function runState(browser, base, OUT, theme, st, env, blocked) {
     const name = shotName(theme, st.name);
     await shoot(page, path.join(OUT, name + '.png'));
     return { name, theme, state: st.name, notes, errors };
+  } finally { await ctx.close(); }
+}
+
+/** MODE=frames:走到状态函数之前 → 设慢放 → 调状态函数 → 每 FRAME_MS 拍一帧(不等动画落定) */
+async function runFrames(browser, base, OUT, theme, st, env, blocked) {
+  const scale = motionScale(env.MOTION_SCALE);
+  const { n, gap } = frameOpts(env);
+  const { ctx, page, errors } = await newPage(browser, base, blocked, { motion: true });
+  const notes = [];
+  try {
+    await page.evaluate((g) => { OVR = { style: null, pal: null }; startGame(GAMES[g]); }, THEME_INDEX[theme]);
+    if (!st.fresh) { await page.evaluate(() => openChapter()); await settle(page, 5000); }
+    await sleep(Number(env.SETTLE_MS || 0));
+    await page.evaluate((s) => window.__setMotionScale(s), scale);
+    const t0 = Date.now();
+    const r = await page.evaluate('(() => { const r = (' + st.call.replace(/;\s*/g, ', ') + '); return typeof r === "string" ? r : ""; })()');
+    if (typeof r === 'string' && r) notes.push(r);
+    if (st.appOnly) notes.push('app-only in prototype (P.app); mp.html may show nothing');
+    const at = [];
+    for (let i = 0; i < n; i++) {
+      const w = t0 + i * gap - Date.now();
+      if (w > 0) await sleep(w);
+      at.push(Date.now() - t0);
+      await shoot(page, path.join(OUT, frameName(theme, st.name, i) + '.png'));
+    }
+    return { name: theme + '-' + st.name, theme, state: st.name, scale, frames: n, gapMs: gap, atMs: at, notes, errors };
   } finally { await ctx.close(); }
 }
 
@@ -321,7 +394,12 @@ async function main(env) {
   const browser = await chromium.launch();
   const blocked = new Set();
   const jobs = [];
-  if (mode === 'states') {
+  if (mode === 'frames') {
+    for (const theme of H.themeKeys(env.THEMES)) for (const s of stateList(env.STATES)) {
+      const st = PROTO_STATES.find((x) => x.name === s);
+      jobs.push(Object.assign(() => runFrames(browser, base, OUT, theme, st, env, blocked).then((r) => (console.log('frames', r.name, r.frames + ' × ' + r.gapMs + 'ms @ ×' + r.scale, r.notes.join('; ')), r)), { label: theme + '-' + s }));
+    }
+  } else if (mode === 'states') {
     for (const theme of H.themeKeys(env.THEMES)) for (const s of stateList(env.STATES)) {
       const st = PROTO_STATES.find((x) => x.name === s);
       jobs.push(Object.assign(() => runState(browser, base, OUT, theme, st, env, blocked).then((r) => (console.log('shot', r.name, r.notes.join('; ')), r)), { label: shotName(theme, s) }));

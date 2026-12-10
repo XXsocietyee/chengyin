@@ -110,7 +110,8 @@ test('边走边听:开 / 关 / 到站轻震两下(每站一次,没有声音)/「
     page._loc = { latitude: north(380).lat, longitude: 121.4737 }
     page._onFlowLocation()
     page._onFlowLocation()
-    assert.equal(buzz.filter((t) => t === 'heavy').length, 1, '到了先震一下,180ms 后第二下(定时器)')
+    // AUDIT-SYSTEM:业主 12-09 触感照原型 walk.js:101 [30,60,30] → 两下 medium,间隔 90ms
+    assert.equal(buzz.filter((t) => t === 'medium').length, 1, '到了先震一下,90ms 后第二下(定时器)')
     assert.equal(page.data.flowCompass.text, '到了')
     page.onWalkStart()
     assert.equal(page.data.walk.show, false, '减少动态效果:立即关')

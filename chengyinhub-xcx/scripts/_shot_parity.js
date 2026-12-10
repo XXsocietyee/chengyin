@@ -35,7 +35,7 @@ function previewKitOf(n) {
   if (a.photoCheck && a.photoCheck.enabled) pk.photoCheck = a.photoCheck;
   if (!Object.keys(pk).length) return null;
   const { pickPlayKit } = require('../pages/play/utils/playkit-view.js');
-  return pickPlayKit({ sessionId: 'preview', version: 0, status: 'RUNNING', nodeId: n.id, playKit: pk }, new Date());
+  return pickPlayKit({ sessionId: 'preview', version: 0, status: 'RUNNING', nodeId: n.id, present: 'inline', playKit: pk }, new Date());   // 官方主题都是故事流:玩法铺在正文里(原型 nextCard 下就地开玩)
 }
 const vmOf = (n) => { const a = n.adv || {}; if (a.photoCheck && a.photoCheck.enabled) return 2; if (n.optionJson || n.options) return 3; return n.questionAnswer || n.correctAnswer ? 1 : 0; };
 
@@ -65,6 +65,8 @@ function convert(name) {
   return {
     topicId: t.id, topicName: t.name, topicDesc: t.subtitle, topicCover: cover, mode: 1, productType: 1, totalTime: t.totalTime, totalMileage: t.totalMileage, city: meta.cityName,
     look: meta.look, chapters: chapters.filter((c) => !c.ending), endings: chapters.filter((c) => c.ending), nodes,
+    // 背包读数 = 原型 stats.js ST() 的开局状态(生命 5/5、体力 10/10、幸运 3/5、6 格);只在预览里经 applyPreviewData → _applyThemeView
+    themeView: { sessionId: 'preview-' + t.id, scope: 'PERSONAL', inventoryEnabled: true, capacity: 6, used: 0, contents: [], hpEnabled: true, hp: 5, hpMax: 5, luckEnabled: true, luck: 3, luckMax: 5, stamina: 10, staminaMax: 10 },
   };
 }
 

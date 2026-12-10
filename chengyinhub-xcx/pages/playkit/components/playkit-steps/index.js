@@ -4,6 +4,8 @@
 // 「刷新步数」发事件而不是自己拉:授权弹窗要挂在页面的用户手势上下文里。
 
 const { groupThousands } = require('../../utils/group-thousands.js');
+// 原型 G:172 步数直接打原数(600 / 6000),不加千分位
+function rawCount(n) { const v = Math.floor(Number(n)); return String(v > 0 ? v : 0); }
 
 /** 纯函数:已走/目标 → 百分比(封顶 100,超额不画成两圈) */
 function stepPercent(steps, goal) {
@@ -53,12 +55,12 @@ Component({
       const crossed = this._reachedGoal === false && percent >= 100;
       this._reachedGoal = percent >= 100;
       const reached = percent >= 100;
-      const won = reached ? groupThousands(goal) + ' 步' : '';
+      const won = reached ? rawCount(goal) + ' 步' : '';
       if (this._wonT) { clearTimeout(this._wonT); this._wonT = null; }
       this.setData({
         percent: percent,
-        stepsLabel: groupThousands(steps),
-        goalLabel: groupThousands(goal),
+        stepsLabel: rawCount(steps),
+        goalLabel: rawCount(goal),
         reached: reached,
         // 内嵌才收成一条(原型整屏不收);打开时已经走够的直接是收好的样子,刚走够的先让人看见环满(原型 750ms)
         won: reached && this.data.inline && !crossed ? won : '',
@@ -72,6 +74,7 @@ Component({
   lifetimes: { detached() { if (this._wonT) { clearTimeout(this._wonT); this._wonT = null; } } },
   methods: {
     _groupThousands: groupThousands,   // 纯算法出口,供单测
+    _rawCount: rawCount,
     _stepPercent: stepPercent,
 
     onRefresh() {

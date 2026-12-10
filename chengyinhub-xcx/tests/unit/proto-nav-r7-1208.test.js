@@ -79,12 +79,14 @@ test('圣诞选城 / 城市路线:原型 .tophd 玻璃圆 + 左对齐标题,cy-n
 
 test('r7b 章节门:原型 .gate(z60 不透明)1s 淡入盖住 .tophd —— 试玩返回钮在门上跟着淡没、不可点,门走后 .8s 回来', () => {
   const wxml = read('pages/play/index.wxml')
-  assert.match(wxml, /class="preview-back cyb cyb--at \{\{lookClass\}\} \{\{chapterFull && chapterGate\.show \? 'cyb--gate' : ''\}\}"/)
+  // r9 gates:原型开场飞越 / 章间骑行也没有返回钮(只有胶囊),预览返回钮在飞越期间同样淡出(routeFly.show)
+  assert.match(wxml, /class="preview-back cyb cyb--at \{\{lookClass\}\} \{\{\(chapterFull && chapterGate\.show\) \|\| routeFly\.show \? 'cyb--gate' : ''\}\}"/)
   const css = read('pages/play/index.wxss')
   assert.match(css, /\.preview-back \{ position: fixed; z-index: var\(--cy-z-modal\); transition: opacity \.8s ease, transform \.12s; \}/)
   assert.match(css, /\.preview-back\.cyb--gate \{ opacity: 0; pointer-events: none; transition: opacity 1s ease; \}/)
   // 正式游玩里阅读页返回钮在门上本来就不挂(门 z130 盖住),不变
-  assert.match(wxml, /class="rd-back cyb cyb--at \{\{lookClass\}\}" wx:if="\{\{chapterFull && lookOn && !isPreview && !walk\.show && !storyMap && !chapterGate\.show/)
+  // AUDIT-PLAY 1.3:返回钮在章首入场时多一个 is-cin / is-cin-go 类(原型 .cin .tophd 放开 450ms 后才淡入),类名后允许追加
+  assert.match(wxml, /class="rd-back cyb cyb--at \{\{lookClass\}\}[^"]*" wx:if="\{\{chapterFull && lookOn && !isPreview && !walk\.show && !storyMap && !chapterGate\.show/)
 })
 
 test('r7b 整屏玩法:有外观时深色题皮(qadark,拍照打卡等)不再改返回钮颜色,墨色只跟台面 --gk-ink', () => {

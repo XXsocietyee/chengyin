@@ -36,7 +36,7 @@ function preview(data, view) {
         rewards: Object.entries(owner.grants || {}).map(([itemId, quantity]) => ({ itemId, quantity, name: itemName(itemId, view),
           discard: (drops.find(row => row.itemId === itemId) || {}).quantity || 0 })),
       };
-    }),
+    }).map(o => ({ ...o, empty: !o.sources.length && !o.rewards.length })),   // WXML 不读 .length(#148)
   };
 }
 
