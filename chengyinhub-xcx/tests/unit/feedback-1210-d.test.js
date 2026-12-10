@@ -244,3 +244,12 @@ test('弹球团队挑战:等着的这一局被判成 = win + 彩波;重进时早
   assert.deepEqual(mk(true), [['win', '挑战已完成', null], ['ring', false]]);
   assert.deepEqual(mk(false), [['win', '挑战已完成', { noHaptic: true }]]);
 });
+
+test('FEEDBACK 1210 CI:变色就点 / 精准停表的结果行按 badN 换 key,判错再判错整行重建(入场 + 记号重出),badN 真被渲染(U4 死字段门禁)', () => {
+  const fsx = require('fs'), px = require('path');
+  for (const [k, c] of [['reaction', 'rk'], ['stopwatch', 'sw']]) {
+    const w = fsx.readFileSync(px.join(__dirname, '..', '..', 'pages/playkit/components/playkit-' + k + '/index.wxml'), 'utf8');
+    assert.ok(w.includes('<block wx:for="{{gres ? [badN] : []}}" wx:for-item="rowKey" wx:key="*this"><view class="' + c + '__res pk-in'), k);
+    assert.ok(/<\/view><\/block>/.test(w), k + ' 块闭合');
+  }
+});

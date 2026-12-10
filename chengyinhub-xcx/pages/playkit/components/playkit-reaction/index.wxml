@@ -14,12 +14,12 @@
       <text class="rx__big">{{big === '—' ? (phase === 'done' ? '这一局结束了' : '点一下开始') : big}}</text>
       <text wx:if="{{unit}}" class="rx__u">{{unit}}</text>
     </view>
-    <view class="rk__res pk-in {{gres.fade ? 'rk__res--fade' : ''}}" wx:if="{{gres}}" aria-role="status" aria-live="polite">
+    <block wx:for="{{gres ? [badN] : []}}" wx:for-item="rowKey" wx:key="*this"><view class="rk__res pk-in {{gres.fade ? 'rk__res--fade' : ''}}" aria-role="status" aria-live="polite">
       <cy-gk-mark class="rk__res-m" ok="{{gres.ok}}" size="big" seq="{{badN}}" />
       <view class="rx__s" wx:if="{{gres.t}}">{{gres.t}}</view>
       <view class="rk__go" wx:if="{{gres.ok}}" catchtap="onClose"
             aria-role="button" aria-label="继续" bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-rm="{{reducedMotion ? 1 : 0}}" data-big="1" hover-class="rk__go--press" hover-stay-time="80">继续</view>
-    </view>
+    </view></block>
   </view>
   </view>
 </cy-play-stage>

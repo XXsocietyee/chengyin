@@ -18,13 +18,13 @@
           aria-role="button" aria-label="{{phase === 'intro' ? '开始' : phase === 'over' ? '再来一次' : '停'}}">{{phase === 'intro' ? '开始' : phase === 'over' ? '再来一次' : '停'}}</view>
     <view class="sw__s">目标 {{targetText * 1}} 秒 · 3 秒后数字会藏起来</view>
     <view class="sw__s" wx:if="{{rewardNote}}">{{rewardNote}}</view>
-    <view class="sw__res pk-in {{gres.fade ? 'sw__res--fade' : ''}}" wx:if="{{gres}}" aria-role="status" aria-live="polite">
+    <block wx:for="{{gres ? [badN] : []}}" wx:for-item="rowKey" wx:key="*this"><view class="sw__res pk-in {{gres.fade ? 'sw__res--fade' : ''}}" aria-role="status" aria-live="polite">
       <cy-gk-mark class="sw__res-m" ok="{{gres.ok}}" size="big" seq="{{badN}}" />
       <!-- 原型 G:206 没停准只有一句「差了 X 秒」,不跟容差 -->
       <view class="sw__res-t" wx:if="{{gres.t}}">{{gres.t}}</view>
       <view class="sw__go" wx:if="{{gres.ok}}" catchtap="onClose"
             aria-role="button" aria-label="继续" bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-rm="{{reducedMotion ? 1 : 0}}" data-big="1" hover-class="sw__go--press" hover-stay-time="80">继续</view>
-    </view>
+    </view></block>
   </view>
   </view>
 </cy-play-stage>
