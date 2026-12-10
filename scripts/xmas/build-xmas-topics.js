@@ -393,7 +393,8 @@ function buildSql(data, routes) {
   L.push('--    WHERE id BETWEEN ' + ID_BASE + ' AND ' + ID_LAST + ' AND create_by=\'' + SEED_TAG + '\' AND del_flag=0;');
   L.push('-- ============================================================================');
   L.push('');
-  L.push('START TRANSACTION;');
+  // 事务由 ci/run_migration.py --transaction 包(runner: requires=transaction);文件里不写 START TRANSACTION / COMMIT,
+  // 白名单只收 INSERT / UPDATE / 临时表,任一守卫行主键冲突即整段回滚。
   L.push('');
   L.push('-- ---------- 0) 号段守卫：' + ID_BASE + '–' + ID_LAST + ' 里只要有一行不是本种子写的，主键冲突中止 ----------');
   L.push('DROP TEMPORARY TABLE IF EXISTS seed_xmas_guard;');
@@ -507,7 +508,6 @@ function buildSql(data, routes) {
   L.push('INSERT INTO seed_xmas_guard (id) SELECT 1 FROM DUAL WHERE EXISTS (SELECT 1 FROM cms_topic WHERE id BETWEEN ' + ID_BASE + ' AND ' + ID_LAST + " AND create_by='" + SEED_TAG + "' AND (self_play<>1 OR self_play_price<>" + PRICE + ' OR is_template<>0 OR del_flag<>0));');
   L.push('DROP TEMPORARY TABLE IF EXISTS seed_xmas_guard;');
   L.push('');
-  L.push('COMMIT;');
   L.push('');
   return L.join('\n');
 }

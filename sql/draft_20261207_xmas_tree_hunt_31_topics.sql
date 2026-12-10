@@ -31,7 +31,6 @@
 --    WHERE id BETWEEN 9920001 AND 9923100 AND create_by='seed_xmas_tree_hunt_20261207' AND del_flag=0;
 -- ============================================================================
 
-START TRANSACTION;
 
 -- ---------- 0) 号段守卫：9920001–9923100 里只要有一行不是本种子写的，主键冲突中止 ----------
 DROP TEMPORARY TABLE IF EXISTS seed_xmas_guard;
@@ -2015,4 +2014,3 @@ INSERT INTO seed_xmas_guard (id) SELECT 1 FROM DUAL WHERE (SELECT COUNT(*) FROM 
 INSERT INTO seed_xmas_guard (id) SELECT 1 FROM DUAL WHERE EXISTS (SELECT 1 FROM cms_topic WHERE id BETWEEN 9920001 AND 9923100 AND create_by='seed_xmas_tree_hunt_20261207' AND (self_play<>1 OR self_play_price<>9.90 OR is_template<>0 OR del_flag<>0));
 DROP TEMPORARY TABLE IF EXISTS seed_xmas_guard;
 
-COMMIT;

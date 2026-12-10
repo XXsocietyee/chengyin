@@ -76,8 +76,9 @@ test('SQL:每条 INSERT 的 JSON 字面量都能解析,数量对得上,上架状
   assert.equal(count(/^INSERT INTO cms_topic_node \(/gm), stops)
   assert.equal(count(/^INSERT INTO cms_member_template \(/gm), stops)
   assert.equal(count(/^INSERT INTO product_role \(/gm), 16)
-  assert.match(sql, /^START TRANSACTION;$/m)
-  assert.match(sql, /^COMMIT;$/m)
+  // runner --transaction 包整段;文件内不得自带事务控制,只许 INSERT / UPDATE / 临时表
+  assert.match(sql, /^-- runner: requires=transaction$/m)
+  assert.doesNotMatch(sql, /^(START TRANSACTION|COMMIT|ROLLBACK|DELETE |TRUNCATE |ALTER |DROP TABLE)/m)
   assert.match(sql, /-- {3}UPDATE cms_topic SET status=1, user_status=1/)
   assert.doesNotMatch(sql, /^UPDATE [^;]*\b(status|user_status|del_flag)\s*=/m, '上架 UPDATE 只能以注释出现')
   // 图片登记(第 8 段):玩家接口只下发登记过、已审的图;本种子的图都登记为 APPROVED,各行改引用 media-asset:<id>
