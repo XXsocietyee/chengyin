@@ -117,3 +117,39 @@ test('已修:分数条 / 结算头 / 头像不再用彩色渐变', () => {
   assert.doesNotMatch(read('pages/playkit/components/chapter-flip/index.wxss'), /\.rc__score-f \{[^}]*gradient/)
   assert.doesNotMatch(read('pages/play/play-overlays.wxss'), /\.sc-hero\{[^}]*gradient|\.sc-p__ava\{[^}]*gradient/)
 })
+
+// 12-10 lead DevTools:「跳到哪一章？」只出标题、不出章节行。页面经 'chapterPick.acts' 路径写嵌套数组,
+// 进组件可能是类数组对象,视图层又不读 .length(#148);proto-pop 照 list-sheet 在 JS 里摊平成 _acts + _has 再渲染。
+test('proto-pop:acts 以类数组对象进来也照样出按钮行(选章弹窗)', () => {
+  const w = read('components/proto-pop/index.wxml')
+  assert.match(w, /<view wx:if="\{\{_has\}\}" class="pp__acts">/)
+  assert.match(w, /<view wx:for="\{\{_acts\}\}" wx:key="text"/)
+  assert.doesNotMatch(w, /acts\[0\]|wx:for="\{\{acts\}\}"/)
+  let def = null
+  global.Component = (d) => { def = d }
+  global.Behavior = (b) => b
+  global.wx = global.wx || { getSystemInfoSync: () => ({}), getAppBaseInfo: () => ({}) }
+  try {
+    delete require.cache[require.resolve('../../components/proto-pop/index.js')]
+    require('../../components/proto-pop/index.js')
+  } finally { delete global.Component }
+  const { chapterPickActs } = require('../../pages/play/utils/play-stage-pops.js')
+  const acts = chapterPickActs([{ meta: '第一章', title: '巷口的旧邮筒' }, { meta: '第二章', title: '梧桐下的回信' }, { meta: '第三章', title: '老唱片店' }], ['completed', 'open', 'locked'], 1, '')
+  for (const incoming of [acts, Object.assign({}, acts)]) {
+    const inst = { data: {}, setData(p) { Object.assign(this.data, p) } }
+    def.observers.acts.call(inst, incoming)
+    assert.equal(inst.data._has, true)
+    assert.deepEqual(inst.data._acts.map((a) => a.text), ['第一章　巷口的旧邮筒', '第二章　梧桐下的回信', '第三章　老唱片店'])
+    assert.deepEqual(inst.data._acts.map((a) => !!a.ghost), [true, false, true], '当前章是主按钮')
+    assert.equal(inst.data._acts[2].disabled, true, '锁定章压暗')
+    // 点行:读 _acts,锁定的不发 action
+    const fired = []
+    const host = Object.assign(inst, { triggerEvent: (n, d) => fired.push([n, d]) })
+    def.methods.onAct.call(host, { currentTarget: { dataset: { i: 0 } } })
+    def.methods.onAct.call(host, { currentTarget: { dataset: { i: 2 } } })
+    assert.deepEqual(fired, [['action', { value: 0, index: 0 }]])
+  }
+  const empty = { data: {}, setData(p) { Object.assign(this.data, p) } }
+  def.observers.acts.call(empty, null)
+  assert.equal(empty.data._has, false)
+})
