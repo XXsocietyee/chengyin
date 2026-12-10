@@ -230,7 +230,7 @@
   show="{{show}}" title="{{kit.title}}" tries="{{kit.tries}}" passed="{{kit.passed}}"
   flagged="{{kit.flagged}}" degraded="{{kit.degraded}}" fallback="{{kit.fallback}}"
   last-reason="{{kit.lastReason}}" card="{{kit.card}}" place="{{kit.place}}"
-  photo-fail-seq="{{kit.photoFailSeq}}" preview="{{kit.preview}}"
+  photo-fail-seq="{{kit.photoFailSeq}}" preview="{{kit.preview}}" shot-note="{{kit.shotNote}}"
   bind:shoot="onShoot" bind:close="onClose" />
 
 <cy-playkit-photocheck wx:elif="{{kit.type === 'photocheck'}}"
