@@ -310,6 +310,7 @@ function verdictPatch(key, phase, kit) {
   if (k.type === 'diceroll' && k.mode === 'd20') p.result = { values: [ok ? 15 : 3], kept: ok ? 15 : 3, total: (ok ? 15 : 3) + (k.modifier || 0), success: ok, text: ok ? k.successText : k.failText, sandbox: true, modifierSource: 'TEMPLATE_FIXED' };
   // VERDICT 1210-4:补上各玩法自己画判定要读的那个回执字段,harness 拍到的是玩法自己的 ✓ / ✗,不是开局
   if (k.type === 'estimate') Object.assign(p, ok ? { submitted: true, locked: true, tier: 'HIT', guess: 84, answer: 84 } : { submitted: false, locked: false, tier: 'FAR' });
+  if (k.type === 'hangman' && ok) p.display = '霞飞路';   // 原型 DEMO.hangman 的答案:「补全了：霞飞路」
   if (k.type === 'pricepair' && (k.items || []).length > 1) p.lastPickId = k.items[ok ? 0 : 1].id;
   if (k.type === 'blindtaste' && ok && (k.options || []).length) Object.assign(p, { selectedKey: k.options[0].key, locked: true });
   if (k.type === 'journeycheck' && p.receipt) Object.assign(p.receipt, { settled: true, text: ok ? k.successText || '' : k.failText || '' });

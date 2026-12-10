@@ -29,6 +29,11 @@ test('盲品判对:selectedKey + locked(玩法翻到答案那一步才画);检�
   assert.equal(f.settled, true); assert.equal(f.success, false); assert.equal(f.text, '脚下一滑，再试一次。');
 });
 
+test('逐字猜词判对带 display(原型 DEMO.hangman 答案),判错不带', () => {
+  assert.equal(P('hangman', 'correct').display, '霞飞路');
+  assert.equal(P('hangman', 'wrong').display, undefined);
+});
+
 test('预测「完成」= 服务端记下本人那一项(myOptionKey),玩法据此出「已记下你的预测」', () => {
   assert.equal(P('predict', 'correct').myOptionKey, 'a');
   assert.equal(P('predict', 'wrong'), null);
