@@ -78,7 +78,8 @@ Component({
         if (n === 15) this.setData({ blackOff: true });
         if (n < 50) return;
         clearInterval(this._wd);
-        if (!this._leg && !this._vid && !this.data.cardOn) this.setData({ blackOff: true, cardOn: true, vars: '' });
+        // 15s 还没出卡:落到时间线的终帧(全线俯视、各站点亮、关数 N / N 已淡出、卡在位),不是没有相机的平面(lead 12-10:卡上方停着「0 / 7 关」)
+        if (!this._leg && !this._vid && !this.data.cardOn) { this._stop(); this._endFrame(); this.setData({ blackOff: true, cardOn: true }); }
       }, 300);
     },
     detached() { this._stop(); clearInterval(this._wd); this._vClear(); this._fxOff = true; },
@@ -168,14 +169,21 @@ Component({
     },
     onVEnd() { this._vEnd(); },
     /** 卡片入场:RF.cardFrame 与开场时间线同一条曲线;读数四格依次浮上(gkIn .6s,间隔 80ms) */
+    /** 终帧(原型飞完:关数停在 N / N,900ms 后淡出;全线俯视、各站点亮)。返回这一帧的 CSS 变量,卡片的变量接在后面覆盖 */
+    _endFrame() {
+      if (!this._tl) return (this._endVars = '');
+      this._safeRender(this._tl.T_END);
+      return (this._endVars = this.data.vars || '');
+    },
     _vCard(settled) {
       const ms = motionScale(); const t0 = Date.now();
+      const base = this._endVars || this._endFrame();   // 视频停在最后一帧,底下的平面也落在终帧(片子显示不出来时不露没有相机的平面)
       const step = () => {
         const dt = settled ? 99999 : (Date.now() - t0) / ms;
         const c = RF.cardFrame(dt);
         const vars = ['--co:' + c.o, '--cy:' + c.y + 'px', '--cs:' + c.sc, '--cb:' + c.blur + 'px', '--cscrim:' + c.scrim];
         for (let i = 0; i < 4; i++) { const e = EASE(Math.max(0, Math.min(1, (dt - i * 80) / 600))); vars.push('--g' + i + 'o:' + e.toFixed(3), '--g' + i + 'y:' + (12 * (1 - e)).toFixed(2) + 'px', '--g' + i + 'b:' + (6 * (1 - e)).toFixed(2) + 'px'); }
-        this.setData({ vars: vars.join(';'), cardOn: true, blackOff: true });
+        this.setData({ vars: (base ? base + ';' : '') + vars.join(';'), cardOn: true, blackOff: true });
         if (dt < 900 + 3 * 80) this._ct = setTimeout(step, TICK);
       };
       step();

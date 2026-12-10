@@ -253,3 +253,41 @@ test('L6 章间路线:圆返回钮(→ 暂停确认,不直接退页)+「主题 �
   assert.match(read('pages/play/utils/play-fly.js'), /head: \(this\.data\.topicName \|\| ''\) \+ ' · 第' \+ cn \+ '章'/);
   assert.doesNotMatch(read('pages/play/utils/play-fly.js').slice(0, read('pages/play/utils/play-fly.js').indexOf('onRouteFlyGo')), /head:/, '开场飞越的卡没有 head → 不出顶栏(原型开场只有跳过)');
 });
+
+/* ---------- O4c 关数收尾(lead 12-10 DevTools:卡上方停着「0 / 7 关」,一猫三主 / 迟到情书 / 旧物罢工 / 七封信) ---------- */
+test('O4c 飞完关数停在 N / N,到终点 900ms 后淡出;卡一出来关数就不在了(动画、开场视频、15s 兜底三条路都一样)', async () => {
+  const pins = LAYOUT.stopPts.length - 2;
+  const tl = RF.timeline(LAYOUT, { W: 390, H: 844 });
+  assert.equal(tl.frameAt(tl.rideEnd).lvN, pins);
+  assert.equal(tl.frameAt(tl.rideEnd + 899).lv.o, 1, '到终点后 900ms 内还在');
+  assert.equal(tl.frameAt(tl.rideEnd + 1200).lv.o, 0, '然后淡出(.3s)');
+  assert.ok(tl.rideEnd + 1200 < tl.cardAt, '卡出来之前已经淡完');
+  assert.match(WXML, /<view class="m3lv" wx:if="\{\{!leg && !vmode && !cardOn\}\}"/, '卡在位时不渲染关数');
+  // 动画路:终帧
+  const live = mountFly(); live.seek(live._tl.T_END);
+  assert.equal(live.data.lvN, pins); assert.equal(varsOf(live.data.vars)['--lvo'], '0.000'); assert.ok(live.data.cardOn);
+  // 开场视频路:片子播完 → 卡浮上,底下的平面落在终帧(有相机、各站点亮、关数 N / N)
+  let def; global.Component = (d) => { def = d; };
+  global.wx = { getWindowInfo: () => ({ windowWidth: 390, windowHeight: 844 }), nextTick: (f) => f(), vibrateShort() {}, createVideoContext: () => ({ seek() {}, pause() {} }) };
+  delete require.cache[require.resolve('../../pages/play/components/route-fly/index.js')];
+  require('../../pages/play/components/route-fly/index.js');
+  const v = { data: Object.assign({}, def.data, { layout: LAYOUT, img: '', kind: 'dark', glow: '#5AB8FF', card: { city: '', name: '', stats: [], chs: [] }, look: 'stardust', video: { srcs: ['a.mp4'], posters: [] } }), setData(o, cb) { Object.assign(this.data, o); if (cb) cb(); }, createSelectorQuery() { return { select() { return { boundingClientRect() { return { exec() {} }; }, fields() { return { exec() {} }; } }; } }; }, triggerEvent() {} };
+  Object.assign(v, def.methods); v._autoplay = false; v._sp = Promise.resolve({ bake: () => '' });
+  def.lifetimes.attached.call(v); clearInterval(v._wd);
+  assert.equal(v.data.cam, '', '片子在播:平面还没画');
+  v.onVPlay(); v.onVEnd(); v._vClear();
+  assert.equal(v.data.cardOn, true);
+  assert.notEqual(v.data.cam, '', '卡浮上时平面有相机(终帧全线俯视)');
+  assert.equal(v.data.lvN, pins);
+  assert.ok(v.data.pinState.every((x) => /on/.test(x)), '各站点亮');
+  const vv = varsOf(v.data.vars); assert.ok(Number(vv['--co']) < 0.1, '卡片入场变量(刚开始浮上)覆盖在终帧变量(--co:1)之后'); assert.ok(vv['--x0'], '标记有位置');
+  // 15s 兜底:不再是 vars:''(没有相机的平面 + 「0 / N」),而是终帧
+  const realSI = global.setInterval; let tick = null;
+  global.setInterval = (fn) => { tick = fn; return 1; };
+  try {
+    const w = mountFly(); w._try = () => {};   // 模拟一直没起跑
+    w.data.vars = ''; w.data.cam = ''; w.data.cardOn = false;
+    for (let i = 0; i < 50; i++) tick();
+    assert.equal(w.data.cardOn, true); assert.notEqual(w.data.cam, ''); assert.equal(w.data.lvN, pins); assert.equal(varsOf(w.data.vars)['--lvo'], '0.000');
+  } finally { global.setInterval = realSI; }
+});

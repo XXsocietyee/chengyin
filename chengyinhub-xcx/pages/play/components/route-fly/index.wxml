@@ -35,7 +35,7 @@
   </view>
   <canvas type="2d" id="flyFx" class="op2__fx" wx:if="{{fx}}" aria-hidden="true"></canvas>
   <view class="op2__black {{blackOff ? 'off' : ''}}"></view>
-  <view class="m3lv" wx:if="{{!leg && !vmode}}" aria-live="polite"><text class="m3lv__b">{{lvN}}</text><text> / {{pinsN}} 关</text></view>
+  <view class="m3lv" wx:if="{{!leg && !vmode && !cardOn}}" aria-live="polite"><text class="m3lv__b">{{lvN}}</text><text> / {{pinsN}} 关</text></view>
   <view class="m3eta" wx:if="{{leg}}" aria-live="polite"><text class="m3eta__b">{{etaM}} 米</text><text class="m3eta__s">约 {{etaMin}} 分钟 · {{etaName}}</text><view class="m3eta__bar"></view></view>
   <!-- 章间路线卡(原型 vmap.js vmLeg .rcard;owner 12-10:换成本程序标准弹层材质 —— 与开场路线卡 .op2__pop 同一套 popskin 外观材质、内边距、字级与主按钮):
        左 = 第N章 · 下一站 / 站名,右 = N 分 / 步行 · M 米;地址行带图钉;一主(开始第N章)一次(腾讯地图)。贴底,原型 .rcard 1.1s 升起 -->
