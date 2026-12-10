@@ -14,6 +14,7 @@ const LC = require('../../utils/look-colors.js');
 const RM = require('../../utils/reading-motion.js');   // 2026-11-21 阅读面提速:章节门 / 通关的计时都按阅读档
 const G = require('../../utils/flip-gates.js');   // xfer-20261207:每种外观一道章节门 + 通关纪念卡(原型 gates.js / paper.js / finale.js)
 const flipData = require('../../utils/chapter-flip-data.js');
+const { motionScale } = require('../../utils/motion-scale.js');   // motion-depth 3/4:慢放钩子乘到门的计时与 CSS 时长(--ms)
 
 const AW = 360, AH = 378;                 // 面图分辨率(与 250×262 的面同比例)
 const NOISE = '░▒▓█▚▞■□';
@@ -70,10 +71,11 @@ Component({
   },
   data: { ambient: null, copy: null, quiet: false, cta: false, out: false, endCard: null, endIn: false, endOut: false, endStats: [], start: false, startIn: false,
     variant: 'dots', pre: false, knitIn: false, pyr: null, prism: null, pyrIn: false, cap: null, capIn: false, souvenir: null, souvenirOn: false, souvenirIn: false, souvenirBack: false,
-    gp: null, fogView: null, boardView: null, sheet: null, tilt: '', recap: false, recapOn: false, knit: null },
+    gp: null, fogView: null, boardView: null, sheet: null, tilt: '', recap: false, recapOn: false, knit: null, ms: 0 },
   lifetimes: {
     // xfer-gates:有外观的章节门像原型 .gate 一样先透明、再 1s 淡入(.on);老主题圆点门不变
     attached() {
+      this._k = motionScale(); if (this._k !== 1) this.setData({ ms: this._k });
       const v = G.variantFor(this.data.look);
       if (this.data.mode === 'gate' && v !== 'dots' && !this.data.reducedMotion) this.setData({ variant: v, pre: true });
     },
@@ -112,7 +114,7 @@ Component({
       this._raf = 0;
       clearTimeout(this._slowT); this._slowT = 0;
     },
-    _at(fn, ms) { (this._timers = this._timers || []).push(setTimeout(() => { if (!this._gone) fn(); }, this.data.reducedMotion ? 0 : ms)); },
+    _at(fn, ms) { (this._timers = this._timers || []).push(setTimeout(() => { if (!this._gone) fn(); }, this.data.reducedMotion ? 0 : ms * (this._k || 1))); },
 
     // ---------- 世界状态 ----------
     _initWorld() {
@@ -592,7 +594,8 @@ Component({
         // xfer-gates:真 CSS 3D 三棱锥(原型 prism.js),不再是画布上的 2D 投影;转动在 utils/wxs/gate-prism.wxs
         const ci = Math.max(0, (parseInt(info.number, 10) || 1) - 1);
         const pyr = G.prismLayout(this.data.faces, ci, S); if (rm) pyr.rise = false;
-        this.setData({ pyr, prism: G.prismMotion(ci, S, rm) }, () => { if (pyr.rise) this._at(() => this.setData({ pyrIn: true }), 30); });
+        this.setData({ pyr, prism: G.prismMotion(ci, S, rm, this._k) }, () => { if (pyr.rise) this._at(() => this.setData({ pyrIn: true }), 30); });
+        this._tiltStart();   // 原型 sway 加 TILT.x·8°:复用通关卡那路陀螺仪,门卸下(detached)时停
         this._dust = rm ? null : G.dustField(this._W, this._H, ci === 0 ? 1600 : 2300, now);
         return;
       }
@@ -600,7 +603,7 @@ Component({
         // 城市:站牌点阵(原型 gateDots:画布 top 120、高 380 → 中心 310px)。视图层用同一套格子:暗格 .36 格、亮点 .38 格,亮点从下方散点飞入
         const b = G.boardPoints(info.number, this._cx, 310 * S, S);
         const px = (p, i) => ({ i, x: Math.round(p.x * 10) / 10, y: Math.round(p.y * 10) / 10 });
-        this.setData({ boardView: { d: Math.round(b.cell * 0.76 * 10) / 10, g: Math.round(b.cell * 0.72 * 10) / 10, ghost: b.ghost.map(px), on: b.on.map((p, i) => Object.assign(px(p, i), G.boardScatter(p))), lit: rm } });
+        this.setData({ boardView: { d: Math.round(b.cell * 0.76 * 10) / 10, g: Math.round(b.cell * 0.72 * 10) / 10, ghost: b.ghost.map(px), on: b.on.map((p, i) => { const sc = G.boardScatter(p); sc.d *= this._k || 1; return Object.assign(px(p, i), sc); }), lit: rm } });
         if (!rm) this._at(() => this.setData({ 'boardView.lit': true }), 30);
         this._board = { b, t0: now, done: true, pts: b.on.map((p) => ({ tx: p.x, ty: p.y, x: p.x, y: p.y, d: 0 })) };
         return;
@@ -613,7 +616,7 @@ Component({
         try { const sz = Math.round(92 * S), oc = this._off(sz, sz); G.drawSeal(oc.getContext('2d'), (name || chars.join('')).slice(0, 4), sz); seal = oc; } catch (e) { seal = null; }
         this._brush = { text: chars, t0: now, per: T.per, start: T.start, seal, sealAt: T.seal, done: true };
         const dark = String((this.data.look && this.data.look.palette) || '').toUpperCase() === 'DEFAULT';
-        this.setData({ gp: { chars: chars.map((c, i) => ({ i, c, d: T.start + i * T.per })), seal: G.sealLayout(name || chars.join('')), dark, on: rm, press: rm } });
+        this.setData({ gp: { chars: chars.map((c, i) => ({ i, c, d: (T.start + i * T.per) * (this._k || 1) })), seal: G.sealLayout(name || chars.join('')), dark, on: rm, press: rm } });
         if (!rm) {
           this._at(() => this.setData({ 'gp.on': true }), 30);
           this._at(() => {

@@ -151,9 +151,9 @@ function prismLayout(faces, ci, S) {
   };
 }
 /** 第一章:正对第 0 面、整体升起,不转;之后每章 380ms 后从上一章那面转一面到这一章(650ms,原型 easeInOutCubic) */
-function prismMotion(ci, S, rm) {
-  const g = prismGeom(S), first = ci === 0;
-  return { on: true, from: first ? 0 : (ci - 1) % 3, to: ci % 3, delay: first ? 0 : 380, ms: first ? 0 : 650, h: Number(g.Hh.toFixed(2)), x: -10, rm: !!rm };
+function prismMotion(ci, S, rm, sc) {
+  const g = prismGeom(S), first = ci === 0, k = sc > 0 ? sc : 1;   // k = 慢放倍数(utils/motion-scale.js)
+  return { on: true, from: first ? 0 : (ci - 1) % 3, to: ci % 3, delay: first ? 0 : 380 * k, ms: first ? 0 : 650 * k, h: Number(g.Hh.toFixed(2)), x: -10, rm: !!rm, sc: k };
 }
 
 /* 星尘门的尘:150 粒被引力吸进锥心,成形后(ms)引力降到 .12 慢慢绕,再 6 秒停画(原型 gateDust,rng(5) 固定种子) */
