@@ -5,6 +5,7 @@
      2026-12-09 r7 评审:照原型不要「开始」—— 卡一出来就读罗盘;「◀ 左转 / 右转 ▶」与拖动表盘照搬,
      但只在手机报不出方向时转盘面看方位(不交方位,服务端只认罗盘读数);「已经看到它了」常驻,跳过仍由服务端放行。
      服务端记下对准后出原型 api.ok 那一行:点阵勾 +「对准了，就是这个方向」+「继续」。 -->
+<wxs module="press" src="../../utils/wxs/press.wxs" />
 <block wx:for="{{stageKeys}}" wx:key="*this" wx:for-item="stageKey">
 <cy-play-stage id="cy-play-stage" data-stage-key="{{stageKey}}" show="{{show}}" back-label="退出"
                bind:back="onClose" bind:run="onRun" bind:verdict="onVerdict">
@@ -62,7 +63,7 @@
       <cy-gk-mark class="cp__mark" ok="{{true}}" size="big" />
       <view class="gres__t" wx:if="{{gres.t}}">{{gres.t}}</view>
       <view class="sbtn2 pri" catchtap="onClose" data-stage-key="{{stageKey}}" aria-role="button" aria-label="继续"
-            hover-class="sbtn2--press" hover-stay-time="80">继续</view>
+            bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-rm="{{reducedMotion ? 1 : 0}}" data-big="1" hover-class="sbtn2--press" hover-stay-time="80">继续</view>
     </view>
   </view>
 </cy-play-stage>

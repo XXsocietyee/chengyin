@@ -7,7 +7,7 @@
 //    风约半秒散掉后继续落;末世的雪片、雨丝匀速落。全在字下面那层(.wfx),不盖字。每帧 requestAnimationFrame 写 transform。
 // 减弱动态(data-rm = 1)时三件都不做。小数写成 0.5 这种带前导 0 的形式,微信上传才编得过。
 var clamp = function (x, a, b) { return x < a ? a : (x > b ? b : x); };
-var FX = { kind: '', P: null, W: 0, H: 0, wind: 0, lastTop: -1, last: 0, on: false, tok: 0, seed: 13, miss: 0 };
+var FX = { kind: '', P: null, W: 0, H: 0, wind: 0, lastTop: -1, last: 0, on: false, tok: 0, seed: 13, miss: 0, gx: 0, gy: 0, bTop: 0, bH: 0 };
 
 function rnd() {
   FX.seed = (FX.seed * 9301 + 49297) % 233280;
@@ -33,14 +33,22 @@ function lines(host, ins, star) {
       else el.setStyle({ opacity: o.toFixed(2), transform: 'translate3d(0,' + (t * 34 - u * 14).toFixed(1) + 'px,0) scale(' + (1 - t * 0.1 - u * 0.05).toFixed(3) + ')' });
     }
   }
-  // 章节图:在屏上偏下时上沿往后仰、偏上时往前倾(±3°),图在框里反向挪一点,像隔着窗看(原型 fx.js heroTilt 的阅读位置那一半;手机倾角那一半视图层拿不到)
+  FX.bTop = box.top; FX.bH = H;
+  heroes(ins);
+}
+
+// 章节图:在屏上偏下时上沿往后仰、偏上时往前倾(±3°),图在框里反向挪一点,像隔着窗看;
+// 手机怎么拿也一起算(陀螺仪 gx / gy,由 tilt 观察器写入):rotateX 多 gy·-5°、rotateY gx·6°,图反向挪 gx·-10 / gy·-8 px(原型 fx.js heroTilt)
+function heroes(ins) {
+  var H = FX.bH;
+  if (!H) return;
   var hs = ins.selectAllComponents('.hero'), ps = ins.selectAllComponents('.hero__img');
   for (var j = 0; j < hs.length; j++) {
     var hr = hs[j].getBoundingClientRect();
-    if (!hr || !hr.height || hr.top > box.top + H || hr.top + hr.height < box.top) continue;
-    var k = clamp((hr.top + hr.height / 2 - box.top - H / 2) / H, -1, 1);
-    hs[j].setStyle({ transform: 'perspective(900px) rotateX(' + (k * -3).toFixed(2) + 'deg)' });
-    if (ps[j]) ps[j].setStyle({ transform: 'scale(1.08) translate3d(0,' + (k * 10).toFixed(1) + 'px,0)' });
+    if (!hr || !hr.height || hr.top > FX.bTop + H || hr.top + hr.height < FX.bTop) continue;
+    var k = clamp((hr.top + hr.height / 2 - FX.bTop - H / 2) / H, -1, 1);
+    hs[j].setStyle({ transform: 'perspective(900px) rotateX(' + (FX.gy * -5 + k * -3).toFixed(2) + 'deg) rotateY(' + (FX.gx * 6).toFixed(2) + 'deg)' });
+    if (ps[j]) ps[j].setStyle({ transform: 'scale(1.08) translate3d(' + (FX.gx * -10).toFixed(1) + 'px,' + (FX.gy * -8 + k * 10).toFixed(1) + 'px,0)' });
   }
 }
 
@@ -98,7 +106,7 @@ function stepDots(dt, t) {
     if (kind === 'star' || xmas) {
       term = xmas ? 6 + p.z * 10 : 10 + p.z * 26;
       p.vy += (40 - (p.vy / term) * 40) * dt + FX.wind * (0.35 + p.z * 0.8) * dt;
-      p.vx += (Math.sin(t * (xmas ? 0.5 : 0.6) + p.ph) * 6 - p.vx * 0.8) * dt;
+      p.vx += (Math.sin(t * (xmas ? 0.5 : 0.6) + p.ph) * 6 + FX.gx * 14 - p.vx * 0.8) * dt;   // 侧拿手机 = 侧向重力(原型 GR.x * 14)
       p.x += p.vx * dt; p.y += p.vy * dt;
       if (p.y > H + 16) { p.y = -16; p.x = rnd() * W; p.vy = term * 0.6; }
       if (p.y < -40) { p.y = H + 14; p.x = rnd() * W; }
@@ -177,4 +185,13 @@ function scroll(e, ins) {
   }
   ins.callMethod('onChapterScroll', { detail: { scrollTop: top, scrollHeight: e.detail.scrollHeight } });
 }
-module.exports = { scroll: scroll, drift: drift };
+/** change:tilt —— 逻辑层节流写来的 "x,y"(-1..1,tilt.js);空 = 不听 / 减弱动态。改漂浮物的侧向重力,并当场重摆章节图。 */
+function tilt(nv, ov, owner, ins) {
+  var ds = ins && ins.getDataset ? (ins.getDataset() || {}) : {};
+  var a = (nv || '').split(',');
+  FX.gx = ds.rm == 1 || a.length < 2 ? 0 : clamp(a[0] * 1 || 0, -1, 1);
+  FX.gy = ds.rm == 1 || a.length < 2 ? 0 : clamp(a[1] * 1 || 0, -1, 1);
+  if (!FX.bH && ins && ins.getBoundingClientRect) { var r = ins.getBoundingClientRect(); if (r) { FX.bTop = r.top; FX.bH = r.height; } }
+  if (owner) heroes(owner);
+}
+module.exports = { scroll: scroll, drift: drift, tilt: tilt };

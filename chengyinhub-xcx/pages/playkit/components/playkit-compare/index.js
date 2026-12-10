@@ -36,7 +36,7 @@ const WON_MS = 750;
 Component({
   behaviors: [reducedMotionBehavior],
   properties: {
-    inline: { type: Boolean, value: false },   // 故事流里就地玩:过了之后往下走用故事流自己的「继续故事」,本屏不再出第二个「继续」
+    inline: { type: Boolean, value: false },   // 故事流里就地玩:标对 / 次数用完后卡里一颗「继续」(原型 api.ok / api.done)
     show: { type: Boolean, value: false },
     prompt: { type: String, value: '' },
     left: { type: Object, value: {} },

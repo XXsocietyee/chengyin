@@ -4,6 +4,7 @@
      点了拉起微信扫一扫,扫中交给服务端比对的那几秒里扫描线从上扫到下;回执到了换成绿勾 + 商家那句话 + 继续。
      2026-12-08 kitsB:普通三档(文字 / 语音 / 图片)的外框换成原型的 .gk(内嵌 = 台面那张卡里的内容,整屏 = .gk--full);
      回执是原型 api.ok 的 .gres:点阵勾 + 商家的回复 +「继续」(内嵌也有),750ms 后收成「眉题 + 扫码 + 回执」。显形档(ar/)原样不动。 -->
+<wxs module="press" src="../../utils/wxs/press.wxs" />
 <cy-play-stage id="cy-play-stage" skin="qadark" show="{{show}}" back-label="退出" bind:back="onClose">
   <view class="{{kindKey === '显形' ? 'g-col' : 'gk'}} sc {{inline ? 'sc--embed' : ''}} {{reducedMotion ? 'pk--reduced' : ''}} {{reducedMotion ? 'gk--reduced' : ''}} {{gkWon ? 'gk--won' : ''}} {{gkFlash ? 'gk--flash' : ''}}">
     <!-- 显形档是整屏相机(上面不留玩法页的地址栏,用户 2026-09-22 纠正):
@@ -24,7 +25,7 @@
         </view>
         <view class="acts sc__acts pe pe--up" wx:if="{{kindKey !== '显形'}}">
           <view class="sbtn2 pri sc__go {{sweeping ? 'sbtn2--off' : ''}}" bindtap="onScan" aria-disabled="{{sweeping}}"
-                aria-role="button" aria-label="扫一扫" hover-class="sbtn2--press" hover-stay-time="80">扫一扫</view>
+                aria-role="button" aria-label="扫一扫" bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-rm="{{reducedMotion ? 1 : 0}}" data-big="1" data-off="{{(sweeping) ? 1 : 0}}" hover-class="sbtn2--press" hover-stay-time="80">扫一扫</view>
         </view>
         <!-- C1:比对的是这一站的静态任务码 —— 说清是码对得上,不是到场核验 -->
         <view class="sc__sub" wx:if="{{kindKey !== '显形'}}">{{matchNote}}</view>
@@ -116,7 +117,7 @@
 
       <view class="gres__t sc__reply" wx:elif="{{reply}}">{{reply}}</view>
       <view class="sbtn2 pri sc__cont" wx:if="{{kindKey !== '显形' && (reply || imageUrl || audioUrl)}}" catchtap="onClose"
-            aria-role="button" aria-label="继续" hover-class="sbtn2--press" hover-stay-time="80">继续</view>
+            aria-role="button" aria-label="继续" bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-rm="{{reducedMotion ? 1 : 0}}" data-big="1" hover-class="sbtn2--press" hover-stay-time="80">继续</view>
     </view>
   </view>
 </cy-play-stage>
