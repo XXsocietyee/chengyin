@@ -32,6 +32,18 @@
         for update
     </select>
 
+    <!-- 原请求回执只读回查:不加锁;原事务未提交时读不到,调用方按 UNKNOWN 处理。 -->
+    <select id="selectByDomainActionRequest" resultMap="BusinessAuditEventResult">
+        select id, domain_type, domain_id, owner_member_id, actor_type, actor_member_id, actor_role_code,
+               action, target_type, target_id, relation_id, before_json, after_json,
+               reason, request_id, create_time
+        from business_audit_event
+        where domain_type = #{domainType}
+          and domain_id = #{domainId}
+          and action = #{action}
+          and request_id = #{requestId}
+    </select>
+
     <insert id="insertBusinessAuditEvent" useGeneratedKeys="true" keyProperty="id"
             parameterType="com.chengyinhub.business.domain.BusinessAuditEvent">
         insert into business_audit_event

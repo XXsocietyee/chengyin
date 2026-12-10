@@ -86,6 +86,13 @@
         for update
     </select>
 
+    <!-- 回执只读回查:不加锁,未提交的原事务对回读不可见,回读即 UNKNOWN。 -->
+    <select id="selectById" parameterType="Long" resultMap="ClubRoleAssignmentResult">
+        select <include refid="assignmentColumns"/>
+        from club_role_assignment
+        where id = #{id}
+    </select>
+
     <select id="selectActiveByUniqueScope" resultMap="ClubRoleAssignmentResult">
         select <include refid="assignmentColumns"/>
         from club_role_assignment

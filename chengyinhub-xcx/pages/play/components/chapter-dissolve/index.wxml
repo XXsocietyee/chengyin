@@ -1,0 +1,1 @@
+<view class="cd cd--{{kind}} {{phase}} {{rm ? 'cd--rm' : ''}}" wx:if="{{phase}}" style="{{vs}}" aria-hidden="true"><view class="cd__veil"></view><view class="cd__p {{item.b ? 'cd__p--b' : ''}}" wx:for="{{dots}}" wx:key="i" style="{{item.st}}"></view></view>
