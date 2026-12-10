@@ -81,7 +81,7 @@
   <view class="ac-probe" wx:if="{{inline}}" aria-hidden="true"></view>
   <root-portal enable="{{!!cfVars}}" wx:if="{{confirmOpen}}">
   <view class="ac-cf {{cfVars ? 'ac-cf--portal' : (inline ? 'ac-cf--card' : '')}} {{reducedMotion ? 'ac-cf--reduced' : ''}} {{cfOn ? 'is-on' : ''}} {{cfOut ? 'is-out' : ''}}" style="{{cfVars}}" catchtouchmove="noop">
-    <view class="ac-cf__mask ac-scrim" bindtap="onConfirmCancel" hover-class="none" aria-role="button" aria-label="再想想"></view>
+    <view class="ac-cf__mask ac-scrim" bindtap="onConfirmCancel" hover-class="none" aria-role="button" aria-label="再想想" style="--ms:{{cfMs}}"></view>
     <view class="ac-cf__panel" change:cmd="{{mo.popCmd}}" cmd="{{cfCmd}}" data-ms="{{cfMs}}" data-rm="{{reducedMotion}}" aria-role="dialog" aria-label="{{confirmText}}">
       <view class="ac-cf__ava" aria-hidden="true">
         <image wx:if="{{suspects[cur].avatar}}" class="ac-cf__ava-img" src="{{suspects[cur].avatar}}" mode="aspectFill" />
@@ -98,7 +98,7 @@
   <!-- 线索详情:居中弹窗(原型 pop-clue):图 + 名字 + 一句描述;「收起」(线索已在背包里,这里只是看一眼) -->
   <root-portal enable="{{!!cfVars}}" wx:if="{{clueOpen >= 0}}">
   <view class="ac-cf ac-cl {{cfVars ? 'ac-cf--portal' : (inline ? 'ac-cf--card' : '')}} {{reducedMotion ? 'ac-cf--reduced' : ''}} {{cfOn ? 'is-on' : ''}} {{cfOut ? 'is-out' : ''}}" style="{{cfVars}}" catchtouchmove="noop">
-    <view class="ac-cf__mask ac-scrim" bindtap="onCloseClue" hover-class="none" aria-role="button" aria-label="收起线索"></view>
+    <view class="ac-cf__mask ac-scrim" bindtap="onCloseClue" hover-class="none" aria-role="button" aria-label="收起线索" style="--ms:{{cfMs}}"></view>
     <view class="ac-cf__panel ac-cl__panel" change:cmd="{{mo.popCmd}}" cmd="{{cfCmd}}" data-ms="{{cfMs}}" data-rm="{{reducedMotion}}" aria-role="dialog" aria-label="线索：{{pins[clueOpen].name}}">
       <view class="ac-cl__h">线索</view>
       <image wx:if="{{pins[clueOpen].img}}" class="ac-cl__img" src="{{pins[clueOpen].img}}" mode="aspectFill" aria-hidden="true" binderror="onClueImgError" data-i="{{clueOpen}}" />

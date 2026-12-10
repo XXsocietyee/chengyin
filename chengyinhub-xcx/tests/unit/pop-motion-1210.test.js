@@ -159,9 +159,10 @@ test('B 指认 WXML / WXSS:两个面板挂 morph.wxs popCmd,按钮与便签报�
   assert.equal((wxml.match(/class="g-btn ac__go" bindtap="onConfirm" bindtouchstart="\{\{press\.down\}\}"[^>]*data-origin="1"/g) || []).length, 2, '两处「指认 X」都报起点(原型 .sbtn2 在 LIQ_PRESS)')
   assert.match(wxml, /class="ac__pin"[^>]*bindtap="onOpenClue" bindtouchstart="\{\{press\.down\}\}" data-off="1" data-origin="1"/, '便签只报起点不挤(原型便签不在 LIQ_PRESS)')
   assert.equal((wxml.match(/\{\{cfOut \? 'is-out' : ''\}\}/g) || []).length, 2)
+  assert.equal((wxml.match(/class="ac-cf__mask ac-scrim"[^>]*style="--ms:\{\{cfMs\}\}"/g) || []).length, 2, '慢放倍数进遮罩 --ms(遮罩淡出跟着慢放)')
   const css = read('pages/playkit/components/playkit-accusation/index.wxss')
   assert.match(css, /\.ac-cf\.is-out \{ pointer-events: none; \}/, '原型 .mg-popw.out')
-  assert.match(css, /\.ac-cf__mask \{ background: rgba\(0, 0, 0, \.5\); transition: opacity \.3s; \}/, '原型 .mg-popw background .3s')
+  assert.match(css, /\.ac-cf__mask \{ background: rgba\(0, 0, 0, \.5\); transition: opacity calc\(\.3s \* var\(--ms, 1\)\); \}/, '原型 .mg-popw background .3s')
 })
 
 test('B playkit press.wxs:data-origin 先报矩形(在 off / rm 之前),再按原值挤', () => {
