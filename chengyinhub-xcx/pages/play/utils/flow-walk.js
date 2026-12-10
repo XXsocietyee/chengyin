@@ -26,6 +26,8 @@ const NEAR_METERS = 150            // 「快到了」轻震一下
 const HEADING_STEP = 4
 const PILL_TUCK_PX = 24            // 往下读 24px 收成圆钮,往回 24px 放开(原型 walkpill .min)
 const PILL_ENTER_MS = 3200         // 章节打开 3.2 秒后胶囊才从屏底滑上来(原型 walk.js:115 setTimeout(… 'on', 3200))
+const WALK_START_GAP = 160        // 原型 walk.js:开始这一站后卡顶离屏顶 160px
+const WALK_OUT_MS = 450           // 原型 walk.js closeWalk:.walk.out 淡出 .45s,setTimeout(remove, 450)
 
 const num = (v) => { const n = Number(v); return Number.isFinite(n) ? n : null }
 const hasXY = (n) => !!n && num(n.lat) !== null && num(n.lng) !== null && !(Number(n.lat) === 0 && Number(n.lng) === 0)
@@ -74,11 +76,14 @@ function walkView(input) {
   const m = next && me ? meters(me, { lat: Number(next.lat), lng: Number(next.lng) }) : null
   const here = m != null && m <= ARRIVAL_RADIUS_METERS
   const min = walkMinutes(m)
+  const route = (o.nodes || []).filter((x) => x && x.nodeId != null)
+  const located = route.some(hasXY) ? route.filter(hasXY) : route
+  const num = next ? located.findIndex((x) => sameId(x.nodeId, next.nodeId)) + 1 : 0   // 原型到站卡「到了 · 第 N 站」= 全线第几站(同 doneStopCard)
   return {
     plate: { k: chapter.idxLabel || '', t: chapter.name || '' },
     progress: { done, total, pct: total ? Math.round(done / total * 1000) / 1000 : 0, text: total ? '本章 ' + done + ' / ' + total + ' 站' : '' },
     next: next ? {
-      nodeId: next.nodeId, name: next.name || '下一站', address: next.address || '',
+      nodeId: next.nodeId, num, name: next.name || '下一站', address: next.address || '',
       meters: m == null ? null : Math.round(m), distText: here ? '到了' : distanceText(m),
       minText: here ? '就在这里' : (min ? '步行约 ' + min + ' 分钟' : ''),
       arrived: here, needle: needleAngle(me, next, o.heading),
@@ -231,6 +236,13 @@ function briefView(input) {
   return { stats, first: first ? { name: first.name || '', address: first.address || '' } : null }
 }
 
+/** 「开始这一站」滚动目标:卡顶落在滚动区顶下 160px(原型 390 宽稿,按屏宽等比)。 */
+function walkStartTop(box, card) {
+  const w = Number(box && box.width) || 390
+  const top = (Number(box.scrollTop) || 0) + (Number(card.top) || 0) - (Number(box.top) || 0) - Math.round(WALK_START_GAP * w / 390)
+  return Math.max(0, top)
+}
+
 /** 往下读收起、往回或到底放开(原型 walkpill 的 Safari 工具条式行为)。返回新的 min 值或 null(不变)。 */
 function pillTuck(state, scrollTop, scrollHeight, viewHeight) {
   const s = state || { last: 0, acc: 0, min: false }
@@ -326,7 +338,7 @@ function methods() {
       const hide = () => this.setData({ 'walk.show': false, 'walk.out': false })
       if (this.data.reducedMotion) { hide(); return }
       this.setData({ 'walk.out': true })
-      this._walkTimers = (this._walkTimers || []).concat(setTimeout(hide, 240))
+      this._walkTimers = (this._walkTimers || []).concat(setTimeout(hide, WALK_OUT_MS * msc()))   // 原型 .walk.out 淡出 .45s,450ms 后才移走
     },
     onWalkNav() { if (typeof this.openNextStopNav === 'function') this.openNextStopNav() },
     /** 「开始这一站 / 我已到达」:回到故事流里这一站的卡(到达仍由那张卡和服务端裁决,这里不替它到达)。 */
@@ -334,7 +346,19 @@ function methods() {
       const view = this.data.walk && this.data.walk.view
       const id = view && view.next && view.next.nodeId
       this.closeWalk()
-      if (id != null) this.setData({ chapterGameAnchor: '' }, () => this.setData({ chapterGameAnchor: 'chapter-game-' + id }))
+      if (id == null) return
+      // 原型 walk.js「开始这一站」:滚到这一站的卡离顶 160px(390 宽稿),不贴顶——贴顶会落在 .chfull__cap 不透明顶带下面
+      const anchor = () => this.setData({ chapterGameAnchor: '' }, () => this.setData({ chapterGameAnchor: 'chapter-game-' + id }))
+      if (typeof this.createSelectorQuery !== 'function') { anchor(); return }
+      const q = this.createSelectorQuery()
+      q.select('#chapter-game-' + id).boundingClientRect()
+      q.select('.chfull__scroll').fields({ node: true, size: true, scrollOffset: true, rect: true })
+      q.exec((res) => {
+        const card = res && res[0]
+        const box = res && res[1]
+        if (!card || !box || !box.node || typeof box.node.scrollTo !== 'function') { anchor(); return }
+        box.node.scrollTo({ top: walkStartTop(box, card), animated: !this.data.reducedMotion })
+      })
     },
     /** proto/flow-1210 原型 stop.js:30:点完成的站卡 = 轻提示「站名 · 结果」 */
     onDoneStopTap(e) {
@@ -421,12 +445,21 @@ function methods() {
       this._stopFlowHeading();
       (this._walkTimers || []).forEach((t) => clearTimeout(t))
       this._walkTimers = []
+      // 正在淡出的边走边听(看全文后 240ms 内切后台):收起的那一拍已被清掉,这里直接收,别留一层透明全屏挡住故事流
+      if (this.data.walk && this.data.walk.show && this.data.walk.out) this.setData({ 'walk.show': false, 'walk.out': false })
+    },
+    /** 回前台(onShow):_stopFlow 清掉的东西接回来。胶囊还没滑上来(3.2 秒内切了后台)就重数一次;边走边听开着就按现在的位置重画、续上朝向。 */
+    _resumeFlow() {
+      if (!this.data.chapterFull) return
+      const pill = this.data.walkPill || {}
+      if (!pill.on && !this._walkPillT && !this._walkPillPending) this._walkPillArm(true)
+      if (this.data.walk && this.data.walk.show && !this.data.walk.out) { this._walkPaint(); this._startFlowHeading() }
     },
   }
   return api
 }
 
 module.exports = {
-  data, methods, walkView, compassView, legView, briefView, pillTuck, chapterStops, needleAngle, walkMinutes,
+  data, methods, walkView, walkStartTop, compassView, legView, briefView, pillTuck, chapterStops, needleAngle, walkMinutes,
   readingRoute, placeRoute, placeChapterCover, flowStep, doneStopCard, opensInPlace, seenParas, attachRide, WALK_M_PER_MIN, NEAR_METERS,
 }

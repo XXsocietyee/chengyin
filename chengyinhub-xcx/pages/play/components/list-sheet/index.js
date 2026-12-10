@@ -15,7 +15,7 @@ Component({
     look: { type: String, value: '' },
     kicker: { type: String, value: '' },
     title: { type: String, value: '' },
-    rows: { type: Array, value: [] },
+    rows: { type: null, value: [] },   /* type:null:页面经 'cast.bill.rows' / 'clueDrawer.rows' 路径写,类数组对象进来时 Array 型会被重置成 [](同 #298 proto-pop acts) */
     empty: { type: String, value: '' },
     ok: { type: String, value: '好的' },
     anchor: { type: String, value: '.fx-story__act, .fx-lhd__more' },   /* 没有按下记录时从右上 ⋯ 长出 */

@@ -155,6 +155,15 @@ function sheetFrom(card, info, variant) {
   };
 }
 
+/** 纪念卡正面图(原型 finale.js sc__img = S.g.card || S.g.cover,永远有图):主题封面 → 最后一章封面 → 任一章封面 → 任一站的图。
+ *  都没有才回空,由宿主再垫阅读面同一张世界底图(index.js _openFinale)—— 不出纯色块(lead 12-10 finale-*-no-photo)。 */
+function finaleCover(topicCover, b, list, nodes) {
+  const pick = [firstImg(topicCover), b && b.cover]
+    .concat((list || []).slice().reverse().map((c) => firstImg(c && c.cover)))
+    .concat((nodes || []).map((n) => firstImg(n && n.imgUrl)));
+  return pick.find(Boolean) || '';
+}
+
 function buildFinale({ cards, nodes, topicCover, topicName, topicId, city, km, minutes, right, ending, take, mark, doneCount, elapsed, score, puzzle, date, companion, line, note, achievements, keeps, collection, bars }) {
   const list = (cards || []).filter((c) => c && !c.opening);
   const last = list.length - 1;
@@ -173,14 +182,14 @@ function buildFinale({ cards, nodes, topicCover, topicName, topicId, city, km, m
   // finale-r7 原型 finale.js
   const day = d.getFullYear() + '.' + pad2(d.getMonth() + 1) + '.' + pad2(d.getDate()), at = asText(city);
   const card = {
-    cover: firstImg(topicCover) || (b && b.cover) || '',
+    cover: finaleCover(topicCover, b, list, nodes),
     kicker: at ? at + ' · ' + day : day,
     ending: asText(ending).replace(/^结局\s*·\s*/, '') || '完成',
     take: asText(take) || '收下《' + (topicName || '主题通关') + '》的纪念',
     chapters: list.map((c) => String(c.title || '')).filter(Boolean).slice(0, 8),
     photos,
     no: (asText(mark) || 'No.') + ' ' + String(1000 + (parseInt(String(topicId).replace(/\D/g, ''), 10) || 1224) % 8999).slice(-4),
-    stats: [[+doneCount || (nodes || []).length, '站'], [km, '公里'], [Math.max(1, Math.round(minutes) || 0), '分钟'], [right, '一次答对']].map(([v, k]) => ({ v: String(+v > 0 ? +v : 0), k })),
+    stats: [[+doneCount || (nodes || []).length, '站'], [km, '公里'], [Math.max(1, Math.round(minutes) || 0), '分钟'], [right, '一次答对']].map(([v, k]) => ({ v: k === '公里' ? (+v > 0 ? String(+v) : '—') : String(+v > 0 ? +v : 0), k })),   /* 里程没有就是「—」,不是假 0 */
   };
   const said = asText(companion || line || note);
   if (said) card.line = said;
@@ -197,4 +206,4 @@ function buildFinale({ cards, nodes, topicCover, topicName, topicId, city, km, m
   return { faces: [a, b, goldFace(topicCover || (b && b.cover), topicName)], info: { kicker: '全部完成', title: topicName || '主题通关', desc: '', stats }, card };  // 拿不到主题名时与通关勋章页同口径
 }
 
-module.exports = { buildGateFlip, buildFinale, faceLabel, sheetFrom, stampKind };
+module.exports = { finaleCover, buildGateFlip, buildFinale, faceLabel, sheetFrom, stampKind };

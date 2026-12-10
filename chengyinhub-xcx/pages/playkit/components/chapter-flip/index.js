@@ -719,6 +719,12 @@ Component({
     },
 
     // ---------- xfer-20261207:通关纪念卡(原型 finale.js;card.wxs 管转动)----------
+    /* 封面图加载失败:换成阅读面同一张世界底图;再失败才退成外观色块(不留一块空图) */
+    onSouvenirCoverErr() {
+      const v = this.data.souvenir;
+      if (!v) return;
+      this.setData({ 'souvenir.cover': v.bg && v.bg !== v.cover ? v.bg : '' });
+    },
     _souvenirOn() { return !!(this.data.card && this.data.look && !this.data.look.legacy && this.data.look.style); },
     _showSouvenir() {
       if (this._gone || this.data.souvenirOn) return;

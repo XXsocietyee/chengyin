@@ -986,7 +986,9 @@ async function shootGamesLook(mp, OUT, env, manifest, look) {
       if (patch === null) { manifest.push({ name: gameShotName(look, key, phase), key, phase, notes: ['n/a: no right/wrong in this game'] }); continue; }
       await freshPreview(mp, topic);
       // 先到阅读页(外观 / 章节配色已落),再把 kit 交给整屏玩法外壳 #playKit(index.wxml cy-playkit)
-      for (const st of ['startIntro', 'skipFly', 'awaitGate', 'continueGate', ['wait', 1000]]) await runStep(mp, st);
+      // settleRead:等章首入场(chEnter)走完再挂玩法 —— 玩家只能在正文铺好后点入口卡打开岔路弹窗;入场中途挂上去,
+      // 拍到的是黑底 + 屏中章标题从弹窗后透出来、顶栏还没出(lead 12-10 branch-overlap-1210.png 就是这个挂载时序)
+      for (const st of ['startIntro', 'skipFly', 'awaitGate', 'continueGate', 'settleRead', ['wait', 1000]]) await runStep(mp, st);
       const mount = gameMount(kit);
       await mp.evaluate((pk, inline) => {
         const p = getCurrentPages().slice(-1)[0];

@@ -140,8 +140,8 @@ test('页面钩子只有几行:定位回调 / rebuild / 滚动 / 收尾 都接�
 })
 
 test('组件:44px 以上带字的按钮;减少动态效果即时;只动 transform / opacity;无 @keyframes', () => {
-  const wxml = read('pages/play/components/walk-mode/index.wxml')
-  const wxss = read('pages/play/components/walk-mode/index.wxss')
+  const wxml = read('pages/playkit/components/walk-mode/index.wxml')
+  const wxss = read('pages/playkit/components/walk-mode/index.wxss')
   for (const m of wxml.matchAll(/<view class="wk__btn[^"]*"[^>]*>/g)) {
     assert.match(m[0], /aria-role="button"/)
     assert.match(m[0], /aria-label="/)
@@ -150,7 +150,7 @@ test('组件:44px 以上带字的按钮;减少动态效果即时;只动 transfor
   assert.match(wxss, /\.wk__btn \{ min-width: 88rpx; min-height: 88rpx;/)
   // proto-1208 READ:原型边走边听没有进度条(walk.js openWalk),这一屏只剩箭头有过渡
   assert.match(wxss, /\.wk--still, \.wk--still \.wk__arrow \{ transition: none; \}/)
-  for (const f of ['pages/play/components/walk-mode/index.wxss', 'pages/play/flow.wxss', 'pages/topic/tickets/index.wxss', 'pages/playkit/style/answer-skin.wxss']) {
+  for (const f of ['pages/playkit/components/walk-mode/index.wxss', 'pages/play/flow.wxss', 'pages/topic/tickets/index.wxss', 'pages/playkit/style/answer-skin.wxss']) {
     const css = read(f).replace(/\/\*[\s\S]*?\*\//g, '')
     assert.doesNotMatch(css, /@keyframes/, f)
     for (const t of css.matchAll(/transition:\s*([^;}]+)/g)) {

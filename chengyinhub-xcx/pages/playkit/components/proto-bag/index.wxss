@@ -20,7 +20,7 @@
 .pb-st.is-low .pb-st__v { color: var(--cy-color-status-danger); }
 .pb-st__n { grid-column: 1 / -1; font-size: 23rpx; font-weight: 500; line-height: 1.2; } /* ds-ok 原型 12px */
 .pb-st__bar { position: absolute; left: 23rpx; right: 23rpx; bottom: 10rpx; height: 4rpx; border-radius: 2rpx; overflow: hidden; background: rgba(var(--pb-grey), .35); } /* ds-ok 原型 .stats__c i */
-.pb-st__fill { width: 100%; height: 100%; background: currentColor; transform-origin: left center; transition: transform .5s cubic-bezier(.2, .8, .2, 1); }
+.pb-st__fill { width: 100%; height: 100%; background: var(--pb-ink); /* 原型 .stats__c 色 = --ink(.stats),条 currentColor 即墨色;本格字色是 mute */ transform-origin: left center; transition: transform .5s cubic-bezier(.2, .8, .2, 1); }
 
 /* stamps.js 收藏行 */
 .pb-sr { margin: 0 0 27rpx; }

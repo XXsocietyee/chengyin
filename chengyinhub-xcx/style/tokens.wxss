@@ -411,6 +411,7 @@ page {
   /* —— 缓动家族(收编全站事实标准,原字面散落各页) —— */
   --cy-ease-out:    cubic-bezier(.22,.61,.36,1);  /* 减速收尾:入场 / 上滑 / 浮层(原 roam/play 事实标准) */
   --cy-ease-spring: cubic-bezier(.2,1.4,.5,1);    /* 过冲弹性:徽章 stamp / 庆祝元素落位 */
+  --cy-ease-walk:   cubic-bezier(.2,.9,.25,1.1);  /* 原型 walk.js:边走边听胶囊 .walkpill 上滑 / 到站卡 walkArr 升起 */
   /* —— 弹簧三档(2026-12-05 业主批准的 liquid-rebound 原型 design/prototypes/motion-components) ——
    * 曲线 + 时长成对用:transition: transform var(--cy-motion-spring) var(--cy-spring)。
    * 手势弹簧(WXS 逐帧积分)用同档的 stiffness / damping / mass,镜像在 utils/wxs/spring.wxs 与

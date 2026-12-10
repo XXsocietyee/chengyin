@@ -398,8 +398,8 @@ test('两个开关按账号写进本机(play.musicOn.<账号> / play.voiceOn.<�
   const load = js.slice(js.indexOf('  onLoad(options) {'), js.indexOf('  onLoad(options) {') + 2600)
   assert.match(load, /const sound = soundPrefs\.read\(this\._soundMember\);[\s\S]{0,1200}themeBgmOn: sound\.musicOn,\s*narrationOn: sound\.voiceOn,/)
   const wxml = read('pages/play/index.wxml')
-  // proto/pop-r7:背景音乐行恒在(原型工具卡),开关只是本机偏好,没配乐时开着也不出声
-  assert.match(wxml, /<view class="drow \{\{musicAvailable \? '' : 'is-off'\}\}">[\s\S]{0,300}catchtap="toggleThemeBgm"[\s\S]{0,400}<view class="drow" wx:if="\{\{narrationAvailable\}\}">[\s\S]{0,300}catchtap="toggleNarration" aria-role="switch" aria-checked="\{\{narrationOn\}\}" aria-label="旁白"/, '两个声音开关在同一个设置抽屉里')
+  // proto/pop-r7:背景音乐行恒在(原型工具卡),开关只是本机偏好,没配乐时开着也不出声;settings-etc 1210:旁白行也恒在,两行都不压暗(业主 11-25 两个独立开关)
+  assert.match(wxml, /<view class="drow">[\s\S]{0,300}catchtap="toggleThemeBgm"[\s\S]{0,400}<view class="drow">[\s\S]{0,300}catchtap="toggleNarration" aria-role="switch" aria-checked="\{\{narrationOn\}\}" aria-label="旁白"/, '两个声音开关在同一个设置抽屉里')
 })
 
 test('旁白正在讲站点语音时关掉旁白,这一段停下;章节配乐片段不停', () => {
