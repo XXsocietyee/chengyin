@@ -330,7 +330,7 @@ test('R4 M-16:商家侧读 type=MERCHANT(商家行业),主题类别与路线偏�
   assert.match(read('pages/publish/fabu/index.wxml'), /<cy-category-sheet show="\{\{categorySheetVisible\}\}" type="\{\{1\}\}"/)
   assert.match(read('pages/gerenziliao/gerenziliao.wxml'), /<cy-category-sheet class="profile-edit-sheet" show="\{\{categorySheetVisible\}\}" type="\{\{1\}\}"/)
   // 组件 type 属性要能收字符串 MERCHANT
-  assert.match(read('components/cy/category-sheet/index.js'), /type: \{ type: null, value: 0 \}/)
+  assert.match(read('pages/publish/shared/components/cy/category-sheet/index.js'), /type: \{ type: null, value: 0 \}/)
   const sql = fs.readFileSync(path.join(ROOT, '../chengyinhub-admin/sql/migration_20261102_merchant_industry_categories.sql'), 'utf8')
   assert.match(sql, /SELECT 6, 0, n\.name/)
   assert.doesNotMatch(sql, /SELECT 1, 0, n\.name/)

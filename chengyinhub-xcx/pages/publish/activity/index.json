@@ -13,7 +13,7 @@
     "cy-error": "/components/cy/error/index",
     "cy-empty": "/components/cy/empty/index",
     "cy-inline-error": "/components/cy/inline-error/index",
-    "cy-category-sheet": "/components/cy/category-sheet/index",
+    "cy-category-sheet": "../shared/components/cy/category-sheet/index",
     "cy-collaborator-picker": "/pages/publish/components/collaborator-picker/index",
     "cy-toast": "/components/cy/toast/index",
     "cy-loading-mask": "/components/cy/loading-mask/index",
