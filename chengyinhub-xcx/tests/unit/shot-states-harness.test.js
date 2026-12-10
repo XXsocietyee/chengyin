@@ -47,7 +47,7 @@ test('判定补丁:start 不改 kit;没有对错的玩法 wrong 为 n/a;plan 跳
     const kit = h.kitFor(key);
     assert.deepEqual(h.verdictPatch(key, 'start', kit), {});
     assert.ok(h.verdictPatch(key, 'correct', kit), key);
-    if (h.NO_VERDICT.includes(key)) assert.equal(h.verdictPatch(key, 'wrong', kit), null, key);
+    if (h.NO_VERDICT.includes(key) || h.NO_WRONG.includes(key)) assert.equal(h.verdictPatch(key, 'wrong', kit), null, key);
     else assert.equal(h.verdictPatch(key, 'wrong', kit).passed, false, key);
   }
   const names = h.plan({ MODE: 'games', GAMES: 'qaPick,coin', LOOK: 'paper/yellow' });
