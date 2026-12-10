@@ -14,6 +14,7 @@ const LC = require('../../utils/look-colors.js');
 const RM = require('../../utils/reading-motion.js');   // 2026-11-21 阅读面提速:章节门 / 通关的计时都按阅读档
 const G = require('../../utils/flip-gates.js');   // xfer-20261207:每种外观一道章节门 + 通关纪念卡(原型 gates.js / paper.js / finale.js)
 const flipData = require('../../utils/chapter-flip-data.js');
+const { motionScale, ms: msScaled } = require('../../utils/motion-scale.js');   // motion-finale-1210 慢放   // motion-gates-1210:章节门的计时、过渡、三棱锥转面也乘它
 
 const AW = 360, AH = 378;                 // 面图分辨率(与 250×262 的面同比例)
 const NOISE = '░▒▓█▚▞■□';
@@ -70,12 +71,13 @@ Component({
   },
   data: { ambient: null, copy: null, quiet: false, cta: false, out: false, endCard: null, endIn: false, endOut: false, endStats: [], start: false, startIn: false,
     variant: 'dots', pre: false, knitIn: false, pyr: null, prism: null, pyrIn: false, cap: null, capIn: false, souvenir: null, souvenirOn: false, souvenirIn: false, souvenirBack: false,
-    gp: null, fogView: null, boardView: null, sheet: null, tilt: '', recap: false, recapOn: false, knit: null },
+    gp: null, fogView: null, boardView: null, sheet: null, tilt: '', recap: false, recapOn: false, knit: null, ms: 1 },
   lifetimes: {
     // xfer-gates:有外观的章节门像原型 .gate 一样先透明、再 1s 淡入(.on);老主题圆点门不变
+    // motion-gates-1210:减少动态效果也走这一下淡入(只剩淡入,门内不动);--ms = 慢放倍数,WXSS 里的过渡时长乘它
     attached() {
       const v = G.variantFor(this.data.look);
-      if (this.data.mode === 'gate' && v !== 'dots' && !this.data.reducedMotion) this.setData({ variant: v, pre: true });
+      if (this.data.mode === 'gate' && v !== 'dots') this.setData({ variant: v, pre: true, ms: motionScale() });
     },
     ready() {
       this.createSelectorQuery().select('#cf').fields({ node: true, size: true }).exec((res) => {
@@ -92,7 +94,7 @@ Component({
         this._t0 = Date.now();
         this._v = G.variantFor(this.data.look);
         if (this._v !== 'dots') this.setData({ variant: this._v });
-        if (this.data.pre) this._at(() => this.setData({ pre: false }), 30);
+        if (this.data.pre) (this._timers = this._timers || []).push(setTimeout(() => { if (!this._gone) this.setData({ pre: false }); }, 30));   // 减动效也要淡入,不走 _at 的 0ms
         this._initWorld();
         this._loadFaces();
         if (this.data.mode === 'finale') this._finale(); else this._gate();
@@ -213,7 +215,7 @@ Component({
       if (this.data.mode === 'gate' && this._v !== 'dots' && !info.book) {
         const n = parseInt(info.number, 10) || 0, st = (info.stats || []).find((x) => x && x.k === '站');
         this.setData({ cap: { k: (n ? '第' + G.chineseNo(n) + '章' : '序章') + (st ? ' · ' + st.v + ' 站' : ''), t: info.title || '', d: info.desc || '' } });
-        this._at(() => this.setData({ capIn: true }), G.captionAt(this._v, n));
+        this._at(() => this.setData({ capIn: true }), msScaled(G.captionAt(this._v, n)));
       }
       if (info.number && !this.data.cap) ambient.start(this, { cx: this._cx, cy: this._cy });   /* 细节打磨 S2:章节号背后的光晕呼吸与星尘 */
       this._at(() => this.setData({ startIn: true }), 40);
@@ -266,7 +268,7 @@ Component({
       this._scatter();
       this.setData({ out: true });
       // xfer-gates:外观门照原型 .gate.out 淡出 .8s、900ms 后撤下;老主题圆点门仍按阅读档
-      this._at(() => this.triggerEvent('continue'), this._v && this._v !== 'dots' ? 900 : RM.READ_TRANSITION_MS);   // 原 420
+      this._at(() => this.triggerEvent('continue'), this._v && this._v !== 'dots' ? msScaled(900) : RM.READ_TRANSITION_MS);   // 原 420
     },
     /** 点任意处:章节完成屏 → 立刻吹散并浮现下一章开场;开场屏 → 进正文。通关过场中途不响应,等按钮出来。 */
     onTap() {
@@ -592,15 +594,15 @@ Component({
         // xfer-gates:真 CSS 3D 三棱锥(原型 prism.js),不再是画布上的 2D 投影;转动在 utils/wxs/gate-prism.wxs
         const ci = Math.max(0, (parseInt(info.number, 10) || 1) - 1);
         const pyr = G.prismLayout(this.data.faces, ci, S); if (rm) pyr.rise = false;
-        this.setData({ pyr, prism: G.prismMotion(ci, S, rm) }, () => { if (pyr.rise) this._at(() => this.setData({ pyrIn: true }), 30); });
-        this._dust = rm ? null : G.dustField(this._W, this._H, ci === 0 ? 1600 : 2300, now);
+        this.setData({ pyr, prism: G.prismMotion(ci, S, rm, motionScale()) }, () => { if (pyr.rise) this._at(() => this.setData({ pyrIn: true }), 30); });
+        this._dust = rm ? null : G.dustField(this._W, this._H, ci === 0 ? 1600 : 2300, now, motionScale());
         return;
       }
       if (v === 'board') {
         // 城市:站牌点阵(原型 gateDots:画布 top 120、高 380 → 中心 310px)。视图层用同一套格子:暗格 .36 格、亮点 .38 格,亮点从下方散点飞入
         const b = G.boardPoints(info.number, this._cx, 310 * S, S);
         const px = (p, i) => ({ i, x: Math.round(p.x * 10) / 10, y: Math.round(p.y * 10) / 10 });
-        this.setData({ boardView: { d: Math.round(b.cell * 0.76 * 10) / 10, g: Math.round(b.cell * 0.72 * 10) / 10, ghost: b.ghost.map(px), on: b.on.map((p, i) => Object.assign(px(p, i), G.boardScatter(p))), lit: rm } });
+        this.setData({ boardView: { d: Math.round(b.cell * 0.76 * 10) / 10, g: Math.round(b.cell * 0.72 * 10) / 10, ghost: b.ghost.map(px), on: b.on.map((p, i) => { const sc = G.boardScatter(p); return Object.assign(px(p, i), sc, { d: Math.round(msScaled(sc.d)), e: Math.round(msScaled(sc.d + 1000)) }); }), lit: rm } });
         if (!rm) this._at(() => this.setData({ 'boardView.lit': true }), 30);
         this._board = { b, t0: now, done: true, pts: b.on.map((p) => ({ tx: p.x, ty: p.y, x: p.x, y: p.y, d: 0 })) };
         return;
@@ -613,7 +615,7 @@ Component({
         try { const sz = Math.round(92 * S), oc = this._off(sz, sz); G.drawSeal(oc.getContext('2d'), (name || chars.join('')).slice(0, 4), sz); seal = oc; } catch (e) { seal = null; }
         this._brush = { text: chars, t0: now, per: T.per, start: T.start, seal, sealAt: T.seal, done: true };
         const dark = String((this.data.look && this.data.look.palette) || '').toUpperCase() === 'DEFAULT';
-        this.setData({ gp: { chars: chars.map((c, i) => ({ i, c, d: T.start + i * T.per })), seal: G.sealLayout(name || chars.join('')), dark, on: rm, press: rm } });
+        this.setData({ gp: { chars: chars.map((c, i) => ({ i, c, d: Math.round(msScaled(T.start + i * T.per)) })), seal: G.sealLayout(name || chars.join('')), dark, on: rm, press: rm } });
         if (!rm) {
           this._at(() => this.setData({ 'gp.on': true }), 30);
           this._at(() => {
@@ -621,8 +623,8 @@ Component({
             // 原型 @keyframes press .42s cubic-bezier(.3,1.5,.5,1):放大 1.5 / -6° → 60% 处压到 .96 / -3° → 落定 1 / -3°、.95
             if (typeof this.animate !== 'function') { this.setData({ 'gp.press': true }); return; }
             const ease = 'cubic-bezier(.3,1.5,.5,1)';
-            this.animate('.gp__seal', [{ offset: 0, opacity: 0, scale: [1.5, 1.5], rotate: -6, ease }, { offset: 0.6, opacity: 1, scale: [0.96, 0.96], rotate: -3, ease }, { offset: 1, opacity: 0.95, scale: [1, 1], rotate: -3 }], 420, () => { if (!this._gone) this.setData({ 'gp.press': true }); });
-          }, T.seal);
+            this.animate('.gp__seal', [{ offset: 0, opacity: 0, scale: [1.5, 1.5], rotate: -6, ease }, { offset: 0.6, opacity: 1, scale: [0.96, 0.96], rotate: -3, ease }, { offset: 1, opacity: 0.95, scale: [1, 1], rotate: -3 }], msScaled(420), () => { if (!this._gone) this.setData({ 'gp.press': true }); });
+          }, msScaled(T.seal));
         }
         return;
       }
@@ -632,7 +634,7 @@ Component({
         const num = String(parseInt(info.number, 10) || 1);
         const a9 = (c) => { const m = /^#([0-9a-f]{6})$/i.exec(c); if (!m) return c; const k = parseInt(m[1], 16); return 'rgba(' + ((k >> 16) & 255) + ',' + ((k >> 8) & 255) + ',' + (k & 255) + ',.9)'; };
         this.setData({ fogView: { bg: 'linear-gradient(180deg,' + a9(sky[0]) + ',' + a9(sky[1]) + ' 50%,' + a9(sky[2]) + ')', num, on: rm, clear: rm } });
-        if (!rm) { this._at(() => this.setData({ 'fogView.on': true }), G.FOG.write); this._at(() => this.setData({ 'fogView.clear': true }), G.FOG.clear); }
+        if (!rm) { this._at(() => this.setData({ 'fogView.on': true }), msScaled(G.FOG.write)); this._at(() => this.setData({ 'fogView.clear': true }), msScaled(G.FOG.clear)); }
         const W = this._W, H = this._H;
         let layer = null, pts = [];
         try {
@@ -643,6 +645,9 @@ Component({
           pts.sort((a, b) => (a[1] - b[1]) * 0.6 + (a[0] - b[0]) * 0.4);
         } catch (e) { layer = null; pts = []; }
         if (layer) this._fog = { layer, pts, i: pts.length, t0: now, done: true, clearAt: 0 };
+        // motion-gates-1210 原型 gateShell → World(survival):门底下是活的天(雷暴的雨 + 闪电 / 雪 / 轻雨),天色铺底 + 动的天气画在画布上,压在 fog__under 与天色层下面
+        this._wxSky = sky;   // 原型 wxSkyBase:这一档天气的天色(与上面天色层同一组色)铺底
+        this._wx = rm ? null : G.weatherField(G.weatherOf(this.data.look), W, H, motionScale(), now);
         return;
       }
       this._assemble({ text: info.number, top: 150 * S, dots: true });
@@ -691,6 +696,8 @@ Component({
         } else if (G.brushProgress(total - 1, el, br.per, br.start, br.done) >= 1) br.done = true;
         ctx.globalAlpha = 1;
       }
+      if (this._wxSky && this.data.mode === 'gate') { const g = ctx.createLinearGradient(0, 0, 0, this._H); g.addColorStop(0, this._wxSky[0]); g.addColorStop(0.5, this._wxSky[1]); g.addColorStop(1, this._wxSky[2]); ctx.globalAlpha = 1; ctx.fillStyle = g; ctx.fillRect(0, 0, this._W, this._H); }
+      if (this._wx && this.data.mode === 'gate') { ctx.globalAlpha = 1; G.drawWeather(ctx, this._wx, now); }
       const f = this._fog;
       if (f && this.data.fogView) f.done = true;
       else if (f) {
@@ -728,14 +735,18 @@ Component({
       const chapters = list.map((t, i) => ({ n: G.chineseNo(i + 1), t, x: list.length <= 1 ? 50 : Math.round(8 + (84 * i) / (list.length - 1)) }));
       const sheet = flipData.sheetFrom(c, info, this._v);
       // souvenirOn 先落 false,节点挂上后再置 true,change:prop 才会从 -540° 起弹簧(同一次 setData 里视图层不一定收到变化)
-      this.setData({ souvenir: { cover: c.cover || '', kicker: c.kicker || '', title: info.title || '', take: c.take || '', ending: c.ending || '完成', stats: arr(c.stats).slice(0, 4), chapters, photos: arr(c.photos).slice(0, 3), no: c.no || '', bg: c.bg || '', city: c.city || '', credit: c.credit || '' }, sheet, gp: null, fogView: null, boardView: null, souvenirOn: false, quiet: true }, () => {
+      this.setData({ souvenir: { cover: c.cover || '', kicker: c.kicker || '', title: info.title || '', take: c.take || '', ending: c.ending || '完成', stats: arr(c.stats).slice(0, 4), chapters, photos: arr(c.photos).slice(0, 3), no: c.no || '', bg: c.bg || '', city: c.city || '', credit: c.credit || '' }, sheet, ms: motionScale(), gp: null, fogView: null, boardView: null, souvenirOn: false, quiet: true }, () => {
         if (this._gone) return;
         this.setData({ souvenirOn: true });
         this._confettiUntil = 0;
         this._tiltStart();
-        this._at(() => this.setData({ souvenirIn: true }), 60);
-        this._at(() => this.setData({ cta: true }), 600);
-        if (!this.data.reducedMotion) this._at(() => wx.vibrateShort({ type: 'medium' }), 900);   // 原型 900ms 处有提示音 + 震动;业主:不要声音,只留震动
+        this._at(() => this.setData({ souvenirIn: true }), msScaled(60));
+        this._at(() => this.setData({ cta: true }), msScaled(600));
+        // 原型 900ms 处提示音 + vibrate([10, 40, 20]);业主:不要声音,只留震动 —— 轻 · 停 40ms · 中
+        if (!this.data.reducedMotion) {
+          this._at(() => wx.vibrateShort({ type: 'light' }), msScaled(900));
+          this._at(() => wx.vibrateShort({ type: 'medium' }), msScaled(950));
+        }
       });
     },
     _tiltStart() {
@@ -778,7 +789,7 @@ Component({
     },
     _idle(now) {
       if (this._v === 'knit' && this.data.mode === 'gate' && !this.data.reducedMotion) return false;   // 圣诞门:雪一直在落
-      if ((this._brush && !this._brush.done) || (this._fog && !this._fog.done) || (this._board && !this._board.done) || (this._v === 'pyramid' && this._scene.show) || this._dust) return false;
+      if ((this._brush && !this._brush.done) || (this._fog && !this._fog.done) || (this._board && !this._board.done) || (this._v === 'pyramid' && this._scene.show) || this._dust || this._wx) return false;
       if (this._turn || this._flash || this._shards.length || this._waves.length || this._confetti.length) return false;
       if (now < this._confettiUntil || !this._tiles.length || this._sparks.some((p) => p.g)) return false;
       return this._tiles.every((t) => !t.loose && Math.abs(t.vx) + Math.abs(t.vy) < 0.05

@@ -7,6 +7,7 @@
 //   · npm i -D miniprogram-automator 不在依赖里:`npm i --no-save miniprogram-automator` 或 NODE_PATH 指向已装的那份。
 //   · 可选:章节配图 / 封面(同 _shot_parity.js:原型 web/assets/covers|chapters/*.jpg → scripts/_fixtures/parity/,
 //     在那里 `python3 -m http.server 8765 --bind 127.0.0.1`);开场飞行底图同 _mp2.js 的 MAP_BASE / CITY_BASE。
+//   · 开场飞越视频:FLY_BASE=http://127.0.0.1:8765/oss/fly/(<topicId>-<外观>.mp4 / .jpg,缺了用 -default);片子 8–14s,fly-end 要等片子播完。
 //     DevTools「详情 → 本地设置」勾「不校验合法域名」。
 //
 // ── 用法(都在 chengyinhub-xcx/ 下跑)──────────────────────────────────────────────
@@ -17,8 +18,12 @@
 //   node scripts/_proto_states.js                                               # 云端 / 本机出原型参考图(playwright,同名)
 //   MODE=games LOOK=PAPER/YELLOW GAMES=qaPick,sort node scripts/_shot_states.js # 44 玩法 × start/correct/wrong → OUT/games/<look>-<key>-<phase>.png
 //   MODE=looks STATES=read,tools node scripts/_shot_states.js                   # 合成玩家主题 × 4 外观 × 5 配色 → OUT/looks/<style>-<palette>-<state>.png
+//   MODE=flow THEMES=yimao node scripts/_shot_states.js                         # 读 → 解锁 → 玩 → 判定 → 继续 → 往回滚,一条路 9 帧 → OUT/flow/<theme>-<nn>-<step>.png(FLOW.md)
 //   MODE=looks LOOK=PAPER PAL=RED STATES=read node scripts/_shot_states.js       # 只拍一种外观 × 子类(LOOK=PAPER/RED 同义;FONT=KAI 加字体 → looks/paper-red-kai-read.png)
 //   MODE=sheet LOOK=CYBER ADV=1 node scripts/_shot_states.js                    # 发布页「画面风格」面板本身(按 look 预置后打开,ADV=1 展开高级)→ OUT/sheet/<style>-<palette>.png
+//   MODE=xmas node scripts/_shot_states.js                                     # 圣诞颂歌收尾页 + 圣诞抽奖照片卡 × 9 / 16 / 30 张 → OUT/xm-finale.png、xm-pop.png(对 xmas-end/xm-finale.png / xm-pop.png)、xm-*-16、xm-*-30
+//   MODE=xmas XMAS_PHOTOS=16,25,30 STATES=xm-pop XMAS_END_BASE=http://127.0.0.1:8765/xmas-end/ node scripts/_shot_states.js
+//                                                                               # 换照片张数看 4 / 5 列和「超过 25 取最近 25」→ OUT/xm-pop-16.png …;素材走本机
 //   node scripts/_shot_states.js --plan                                         # 不连 DevTools,只打印将要拍的文件清单(自检用)
 //   MOTION_SCALE=10 MODE=frames STATES=tools,charCard FRAMES=40 FRAME_MS=150 node scripts/_shot_states.js
 //                                                                               # 慢放逐帧:触发状态后每 FRAME_MS 拍一帧 → OUT/frames/<theme>-<state>/f000.png …
@@ -26,10 +31,12 @@
 //
 // ── 环境变量 ─────────────────────────────────────────────────────────────────────
 //   WX_AUTO_PORT 自动化端口(默认 9451) · OUT 输出目录(默认 <repo>/.lane-logs/mp-states) · THEMES 主题键或中文名,逗号分隔
-//   STATES 状态名,逗号分隔(默认 9 个核心状态;proto / all 见上) · MODE states|games|looks|sheet · LOOK 玩法模式的外观 STYLE/PALETTE(默认 STARDUST/DEFAULT);
+//   STATES 状态名,逗号分隔(默认 9 个核心状态;proto / all 见上) · MODE states|games|looks|frames|sheet|flow · LOOK 玩法模式的外观 STYLE/PALETTE(默认 STARDUST/DEFAULT);
 //   looks / sheet 模式里 LOOK=STYLE 或 STYLE/PALETTE、PAL=PALETTE、FONT=HAND|SONG|KAI|HEI|BOLD 过滤 4×5 矩阵(不给 = 全部 20 种)
 //   GAMES 玩法键子集(原型 KIT_GROUPS 键) · PHASES start,correct,wrong 子集 · WX_CLI DevTools cli 路径
 //   SETTLE_MS 每个状态拍前额外等待(默认 0)
+//   XMAS_END_BASE 圣诞颂歌收尾素材基址(默认 OSS upload/xfer-20261207/xmas-end/;写进 getApp().globalData.xmasEndBase,同 MAP_BASE 的用法)
+//   XMAS_PHOTOS  xmas 模式抽奖卡的照片张数,逗号分隔(默认 9,16,30;9 张时文件名不带张数) · PHOTO_BASE 照片基址(默认 OSS 上的圣诞树照片 upload/xfer-20261207/xmas/img/)
 //   MOTION_SCALE 慢放倍数(默认 1;0.1–50):写 getApp().globalData.motionScale,所有接了 utils/motion-scale.js 的时长 × 它。
 //                frames 模式只在「触发步」之前才设(前面的开场 / 章门照原速走完),拍完还原为 1
 //   FRAMES 逐帧模式拍几帧(默认 24,1–400) · FRAME_MS 帧间隔(默认 100ms;DevTools 截一张约 150–400ms,实际时刻记进 manifest 的 atMs)
@@ -89,13 +96,17 @@ function stateList(env) {
   const all = core.concat(POP_ONLY);   // 点名时也认 pop-cam-1210 那 4 个;STATES=all 的张数不变
   if (!want.length) return STATES.slice();
   if (want.length === 1 && want[0] === 'pops') return POP_STATES.slice();   // pop-cam-1210:每一个居中弹窗
+  if (want.every((w) => MOTION_STATES.indexOf(w) >= 0 || all.indexOf(w) >= 0) && want.some((w) => MOTION_STATES.indexOf(w) >= 0)) {
+    return all.concat(MOTION_STATES).filter((x) => want.indexOf(x) >= 0);   // 动效状态(不是原型状态函数)只点名拍,不进 proto / all
+  }
   if (want.length === 1 && want[0] === 'proto') return PROTO_STATES.slice();
   if (want.length === 1 && want[0] === 'all') return core;
+  const extra = Object.keys(STATE_STEPS).filter((n) => all.indexOf(n) < 0 && !MISSING[n]);   // 只点名时拍的额外状态(look-transitions)
   want.forEach((w) => {
     if (MISSING[w]) throw new Error('state ' + w + ' is MISSING in the mini-program: ' + MISSING[w]);
-    if (all.indexOf(w) < 0) throw new Error('unknown state ' + w + ' (known: ' + all.join(',') + ',proto,all,pops)');
+    if (all.indexOf(w) < 0 && extra.indexOf(w) < 0) throw new Error('unknown state ' + w + ' (known: ' + all.concat(extra).join(',') + ',proto,all,pops)');
   });
-  return all.filter((x) => want.indexOf(x) >= 0);
+  return all.concat(extra).filter((x) => want.indexOf(x) >= 0);
 }
 /* pop-cam-1210:GAMES=photo = 三个拍照玩法(取景层);GAMES=pops = 玩法里的居中弹窗(岔路弹窗 / 指认确认) */
 const GAME_ALIAS = { photo: ['photoCheck', 'qaShot', 'objectCard'], pops: ['branch', 'accusation'] };
@@ -115,6 +126,31 @@ function gameShotName(look, key, phase) { return 'games/' + lookSlug(look) + '-'
 function lookShotName(look, state) { return 'looks/' + lookSlug(look) + '-' + state; }
 function lookSlug(look) { return String(look.style).toLowerCase() + '-' + String(look.palette).toLowerCase() + (look.storyFont ? '-' + String(look.storyFont).toLowerCase() : ''); }
 function sheetShotName(look) { return 'sheet/' + lookSlug(look); }
+
+/* ---------- 圣诞颂歌收尾(xmas-end,业主 12-10 定稿)----------
+ * xm-finale = 收尾页(xmas-finale 组件 stage done);xm-pop = 其上弹起的圣诞抽奖照片卡。名字与原型 screens.js 的屏 id 同名。
+ * 游玩页的 _xmasFinale 在预览里不接管(真实通关才接管),这里直接把同形状的 xmasFinale 模型喂给组件,再调组件自己的 keepCard / openLottery。 */
+const XMAS_STATES = ['xm-finale', 'xm-pop'];
+// 默认照片 = OSS 上已有的 30 张圣诞树照片(cloud-xmas 清单,公开图片,不是业务接口);PHOTO_BASE 可换成本机 _fixtures/parity
+const XMAS_PHOTO_BASE = 'https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/xfer-20261207/xmas/img/';
+const XMAS_PICS = ['sh-yuyuan.jpg', 'sh-moneyshops.jpg', 'sh-lapie.jpg', 'sh-paulaner.jpg', 'sh-bfc.jpg', 'sh-ifc.jpg', 'sh-pdkerry.jpg', 'sh-grandgateway.jpg', 'hk-starstreet.jpg', 'mo-taipa-houses.jpg',
+  'hrb-xicheng.jpg', 'hrb-icesnow.jpg', 'bj-xishiku.jpg', 'bj-skp.jpg', 'bj-universal.jpg', 'bj-rosewood.jpg', 'sz-upperhills.jpg', 'sz-starbucks-uh.jpg', 'sz-mixc-luohu.jpg', 'sz-mixcworld.jpg',
+  'sz-k11ecoast.jpg', 'gz-lourdes.jpg', 'gz-whiteswan.jpg', 'cd-ifs.jpg', 'cd-taikooli.jpg', 'cd-pinganqiao.jpg', 'cd-raffles.jpg', 'cd-skp.jpg', 'tj-wanghailou.jpg', 'xa-wuxingjie.jpg'];
+function xmasStateList(env) { return pickFrom(XMAS_STATES, env, 'xmas state'); }
+function xmasPhotoCounts(env) {
+  const l = parseList(env).map(Number);
+  if (l.some((n) => !(n >= 0 && n <= 60 && Math.floor(n) === n))) throw new Error('XMAS_PHOTOS must be integers 0–60');
+  return l.length ? l : [9, 16, 30];   // lead 12-10:默认就拍 3 / 4 / 5 列(30 张 = 超过 25 取最近 25)
+}
+function xmasShotName(state, photos) { return state + (photos === 9 ? '' : '-' + photos); }
+/** 与 xmas-play.js finaleModel 同形状的收尾模型(原型 xm-finale 的读数:上海 · 7 棵树 · 9 张 · 我的圣诞卡 / 图鉴 7 / 12) */
+function xmasFixture(photos, photoBase) {
+  const b = photoBase || XMAS_PHOTO_BASE;
+  const pics = []; for (let i = 0; i < photos; i++) pics.push(b + XMAS_PICS[i % XMAS_PICS.length] + (i >= XMAS_PICS.length ? '?n=' + i : ''));
+  const tiles = ['外滩源', '半岛酒店', '宝格丽酒店', '静安嘉里中心', '浦东嘉里城', '上海万象城', '蟠龙天地'].map((name, i) => ({ key: 'h' + i, name, src: b + XMAS_PICS[i % XMAS_PICS.length], own: i < photos, story: false, badge: '', earned: false, l: 20, span: 0 }));
+  return { show: true, runKey: 'harness:xmas-end', no: 'No.27024', code: 'XM27-8K4Q', date: '2026.12.24', city: '上海', cityId: 'sh', route: '北外滩到外滩源 · 江边市集',
+    ending: '', endingShort: '', plate: '', prize: null, tiles, cols: 3, rows: 3, got: 7, total: 12, walked: 7, shot: Math.min(photos, 7), earned: [], photos: pics };
+}
 
 /** LOOK=STYLE/PALETTE → { style, palette },按 theme-look.js 的真枚举校验(XMAS 不在 4×5 矩阵里,但允许显式指定) */
 function parseLook(s) {
@@ -308,11 +344,13 @@ function gameMount(kit) {
 
 // 没有对 / 错之分的玩法(抛硬币、音乐角、签到…):只拍 start 与「完成」,wrong 记 n/a
 const NO_VERDICT = ['coin', 'dice', 'musiccorner', 'silentorder', 'slowtask', 'steps', 'countdown', 'random', 'album', 'note', 'profile', 'dailySign', 'diyname', 'scan', 'bingo', 'predict', 'branch'];
+// 原型里没有判错这一态的玩法(games.js:181 / :193 / :199 只有 api.ok):wrong 记 n/a,不拍(VERDICT 1210-4)
+const NO_WRONG = ['compass', 'shake', 'shout'];
 /** 判完的样子 = 服务端回包把这些字段写回 kit(与 playkit-view 产出的字段同名);组件内部状态不在这里伪造 */
 function verdictPatch(key, phase, kit) {
   if (phase === 'start') return {};
   const k = kit || {};
-  if (phase === 'wrong' && NO_VERDICT.indexOf(key) >= 0) return null;
+  if (phase === 'wrong' && (NO_VERDICT.indexOf(key) >= 0 || NO_WRONG.indexOf(key) >= 0)) return null;
   const ok = phase === 'correct';
   const p = ok
     ? { attempts: 1, finished: true, passed: true, lastCorrect: true, solved: true, done: true }
@@ -322,11 +360,17 @@ function verdictPatch(key, phase, kit) {
   if (k.type === 'accusation') Object.assign(p, ok ? { outcome: 'SOLVED', outcomeLabel: '指认成立' } : { wrongAttempt: true, retryNote: '证词对不上，再看看' });
   if (k.type === 'journeycheck') p.receipt = { rolled: true, tier: k.tier || 'medium', dc: 13, dice: [ok ? 17 : 4], kept: ok ? 17 : 4, total: ok ? 17 : 4, success: ok, nat: '', rerolled: false, settled: false, text: '', failCostLabel: '', hp: null, luck: null, exhausted: false, mods: [] };
   if (k.type === 'diceroll' && k.mode === 'd20') p.result = { values: [ok ? 15 : 3], kept: ok ? 15 : 3, total: (ok ? 15 : 3) + (k.modifier || 0), success: ok, text: ok ? k.successText : k.failText, sandbox: true, modifierSource: 'TEMPLATE_FIXED' };
-  if (k.type === 'estimate') Object.assign(p, { submitted: true, locked: ok });
+  // VERDICT 1210-4:补上各玩法自己画判定要读的那个回执字段,harness 拍到的是玩法自己的 ✓ / ✗,不是开局
+  if (k.type === 'estimate') Object.assign(p, ok ? { submitted: true, locked: true, tier: 'HIT', guess: 84, answer: 84 } : { submitted: false, locked: false, tier: 'FAR' });
+  if (k.type === 'hangman' && ok) p.display = '霞飞路';   // 原型 DEMO.hangman 的答案:「补全了：霞飞路」
+  if (k.type === 'pricepair' && (k.items || []).length > 1) p.lastPickId = k.items[ok ? 0 : 1].id;
+  if (k.type === 'blindtaste' && ok && (k.options || []).length) Object.assign(p, { selectedKey: k.options[0].key, locked: true });
+  if (k.type === 'journeycheck' && p.receipt) Object.assign(p.receipt, { settled: true, text: ok ? k.successText || '' : k.failText || '' });
   if (k.type === 'compass' || k.type === 'quiethold' || k.type === 'shout') p.success = ok;
   if (key === 'coin') return { done: true, finished: true, face: 'HEADS' };       // 「完成」那张:服务端回的那一面
   if (key === 'dice') return { done: true, finished: true, values: [5] };
   if (key === 'scan') return { done: true, finished: true, reply: k.scanReply || k.reply || '' };   // 「完成」那张:服务端比对通过后回的那句
+  if (key === 'predict' && (k.options || []).length) return { done: true, finished: true, myOptionKey: k.options[0].key };   // 「完成」= 服务端记下了本人选的那一项
   if (NO_VERDICT.indexOf(key) >= 0) return { done: true, finished: true, claimed: true, revealed: true, named: true };
   return p;
 }
@@ -357,6 +401,7 @@ const PROTO_STEPS = {
   lightbox: R.concat(['openHero', ['await', 'heroBox.on', 4000], ['wait', 900]]),           // play-look.js openHeroPic:等图载入后 spring 落定
   endCard: R.concat(['toNextChapter', ['await', 'chapterGate.show', 6000], ['wait', 3000]]),  // 部分:小程序是下一章章门里的「第 N 章完成」,不是正文里的卡
   leaveChapter: R.concat(['toNextChapter', 'awaitLeg', ['wait', 1600]]),                     // 第二章起的路段骑行(_beginChapterLeg → route-fly 路线卡)
+  chEnd: R.concat(['toNextChapter']),   // 章末溶解(utils/chapter-dissolve.js):toNextChapter 在溶解开始那一刻返回,MODE=frames 从字开始散拍起
   introCard: ['startIntro', 'awaitFly', ['await', 'routeFly.show'], ['wait', 10000]],       // = fly-end(路线卡在飞完后居中出现)
   themeOpening: ['startIntro', 'awaitFly', ['wait', 3000]],                                 // = fly-mid
   nextCard: R.concat(['scrollGame', ['wait', 1200]]),                                       // 部分:正文里的玩法入口(chfull__game-cue),没有地图条 / 到了，开始 / 怎么走
@@ -390,6 +435,23 @@ const POP_STEPS = {
 /** 每一个居中弹窗(STATES=pops):原型有同名函数的 5 个 + 上面 4 个 */
 const POP_STATES = ['greet', 'leaveConfirm', 'hintPop', 'charCard', 'introCard', 'chapters', 'kitStart', 'storyTasks', 'confirm'];
 const POP_ONLY = ['chapters', 'kitStart', 'storyTasks', 'confirm'];
+/* ---------- MODE=flow(proto/flow-1210):读 → 解锁 → 玩 → 判定 → 继续 → 往回滚,一条路走到底 ----------
+ * 与上面各状态不同:整条只开一次预览,中间不重来,每一步拍一帧 → OUT/flow/<theme>-<nn>-<step>.png。
+ * 看的是衔接(有没有换屏 / 闪 / 丢滚动位置),所以每帧还把正文的 scrollTop、段数、是否被藏起来记进 manifest。
+ * 原型同一条路的参考帧:docs/handoff/proto-parity-1208/flow/proto-*.jpg;逐步对照见 FLOW.md。 */
+const FLOW_SEQ = [
+  ['read', R],                                                                                   // 章首,入场走完
+  ['unlock', ['scrollGame', ['wait', 1200]]],                                                    // 往下读到站卡(原型 proto-02-card)
+  ['play-open', ['startFirstGame', ['wait', 300]]],                                              // 刚点开的那一瞬:正文不该被藏起来 / 盖住
+  ['play', [['await', 'playKit.kit', 6000], ['wait', 1600]]],                                    // 玩法长在卡下面(原型 proto-06 / 07)
+  ['verdict', ['flowVerdict', ['wait', 1600]]],                                                  // 判定通过(原型 proto-09-right / 09b-collapsed)
+  ['continue-open', ['completeOne', ['wait', 300]]],                                             // 刚继续的那一瞬:正文不该闪 / 重排
+  ['continue', [['wait', 2600]]],                                                                // 下一段露出并往下带(原型 proto-10c)
+  ['back', ['scrollBack', ['wait', 1200]]],                                                      // 往回滚:前面的正文 + 带结果的站卡(原型 proto-11-back)
+  ['tap-done', ['tapDone', ['wait', 500]]],                                                      // 点完成的卡:「站名 · 结果」(原型 proto-12-tapdone)
+];
+function flowShotName(theme, i, step) { return 'flow/' + theme + '-' + String(i + 1).padStart(2, '0') + '-' + step; }
+
 /** 小程序没有对应界面的原型状态:原型函数 → 原型画的是什么(不造 UI,只记下来) */
 const MISSING = {
   showHome: '主题选择:三棱锥转台 + 主题名 / 外观 · 城市 · 分钟 · 公里 + 选择 / 组件库(不在游玩页,游玩页返回是 navigateBack)',
@@ -413,6 +475,8 @@ const PROTO_STATE_NAMES = ['showHome', 'showBrief', 'greet', 'leaveConfirm', 'li
   'openWalk', 'statsStrip', 'toast'];
 Object.assign(STATE_STEPS, PROTO_STEPS, POP_STEPS);
 const PROTO_STATES = PROTO_STATE_NAMES.filter((n) => !MISSING[n]);
+/** 不是原型状态函数的动效状态(PROTO_STEPS 里有步骤,但不在 PROTO_STATE_NAMES):只能点名,STATES=proto / all 不含 */
+const MOTION_STATES = Object.keys(PROTO_STEPS).filter((n) => PROTO_STATE_NAMES.indexOf(n) < 0);
 
 /* ---------- 几何探针(pop-cam-1210)----------
  * 截图之后量一遍屏上每个居中弹窗 / 取景层零件的盒子,连同它离屏幕正中的偏移写进 manifest 的 geom。
@@ -494,15 +558,26 @@ function plan(env) {
     return out;
   }
   if (mode === 'sheet') return lookSelection(env).map(sheetShotName);
-  throw new Error('unknown MODE ' + mode + ' (states|games|looks|frames|sheet)');
+  if (mode === 'xmas') {
+    const out = [];
+    xmasPhotoCounts(env.XMAS_PHOTOS).forEach((n) => xmasStateList(env.STATES).forEach((s) => out.push(xmasShotName(s, n))));
+    return out;
+  }
+  if (mode === 'flow') {
+    const out = [];
+    themeKeys(env.THEMES).forEach((t) => FLOW_SEQ.forEach((f, i) => out.push(flowShotName(t, i, f[0]))));
+    return out;
+  }
+  throw new Error('unknown MODE ' + mode + ' (states|games|looks|frames|sheet|flow|xmas)');
 }
 
 module.exports = {
-  STATES, THEME_KEYS, KIT_GROUPS, GAME_KEYS, PHASES, STATE_STEPS, NO_VERDICT, PROTO_STATE_NAMES, PROTO_STATES, PROTO_STEPS, MISSING,
+  STATES, THEME_KEYS, KIT_GROUPS, GAME_KEYS, PHASES, STATE_STEPS, NO_VERDICT, NO_WRONG, PROTO_STATE_NAMES, PROTO_STATES, PROTO_STEPS, MOTION_STATES, MISSING,
   POP_STATES, GAME_ALIAS, GEOM_TARGETS, geomOffsets, lookList,
   parseList, themeKeys, stateList, gameList, phaseList, shotName, gameShotName, lookShotName, lookSlug,
   parseLook, lookMatrix, lookSelection, sheetShotName, isLoopback, syntheticTopic, kitFor, gameMount, waitRuntime, verdictPatch, plan, mapsTable, main: (env) => main(env),
-  motionScale, frameOpts, frameSteps, frameName,
+  motionScale, frameOpts, frameSteps, frameName, FLOW_SEQ, flowShotName,
+  XMAS_STATES, xmasStateList, xmasPhotoCounts, xmasShotName, xmasFixture,
 };
 
 /* ===================== DevTools 驱动(miniprogram-automator) ===================== */
@@ -670,16 +745,22 @@ async function runStep(mp, step) {
       return mp.evaluate((u, c) => { const p = getCurrentPages().slice(-1)[0]; return p.openHeroPic({ target: { dataset: { hero: u, cap: c } }, detail: { y: 400 } }) ? '' : 'openHeroPic refused (lookOn false?)'; }, r.url, r.cap);
     }
     case 'toNextChapter': {   // 预览:advancePreview 逐站记完成,本章做完后换下一章(= 原型 leaveChapter 之前「本章走完」)
+      // 换章前先放章末溶解(utils/chapter-dissolve.js,page._chDissolve):溶解一开始就返回,逐帧从字散开拍起;
+      // 原来等到 chapter.id 变了才返回,那时溶解已经放完、骑行路线卡已经盖上来,逐帧第 0 帧就是路线卡。
       const ch0 = await call(() => String((getCurrentPages().slice(-1)[0].data.chapter || {}).id));
       for (let i = 0; i < 12; i++) {
-        await call(() => { getCurrentPages().slice(-1)[0].advancePreview(); });
-        await sleep(900);
-        const ch = await call(() => String((getCurrentPages().slice(-1)[0].data.chapter || {}).id));
-        if (ch !== ch0) return '';
+        const started = await call(() => { const p = getCurrentPages().slice(-1)[0]; p.advancePreview(); return !!p._chDissolve; });
+        if (started) return '';
+        for (let t = 0; t < 18; t++) {
+          await sleep(50);
+          const st = await call(() => { const p = getCurrentPages().slice(-1)[0]; return { d: !!p._chDissolve, ch: String((p.data.chapter || {}).id) }; });
+          if (st.d || st.ch !== ch0) return '';
+        }
       }
       return 'chapter never changed after 12 advancePreview()';
     }
     case 'awaitLeg':   // 第二章起的路段骑行(play-fly.js _beginChapterLeg → routeFly.card.leg);没有就记原因
+      for (let i = 0; i < 600 && await call(() => !!getCurrentPages().slice(-1)[0]._chDissolve); i++) await sleep(100);   // 章末溶解放完才换章、起骑行
       for (let i = 0; i < 30; i++) {
         if (await call(() => { const f = getCurrentPages().slice(-1)[0].data.routeFly; return !!(f && f.show && f.card && f.card.leg); })) return '';
         await sleep(150);
@@ -740,6 +821,18 @@ async function runStep(mp, step) {
     case 'confirmFixture':   // 普通确认框:页面的命令式弹窗宿主(带外观的页面上渲染成 proto-pop)
       return call(() => { const p = getCurrentPages().slice(-1)[0]; const h = p.selectComponent('#cy-modal-host'); if (!h || typeof h.open !== 'function') return 'no #cy-modal-host';
         h.open({ title: '回到主题列表？', content: '进度会保存在这一站，回来接着走。', confirmText: '回到列表', cancelText: '继续走' }); return ''; });
+    case 'flowVerdict': {   // 判定通过:与 games 模式同一份 verdictPatch(服务端回包写回 kit 的那几个字段),写在正开着的那份 kit 上
+      const kit = await call(() => { const k = getCurrentPages().slice(-1)[0].data.playKit.kit; return k ? { type: k.type, mode: k.mode, options: (k.options || []).map((o) => ({ id: o.id })) } : null; });
+      if (!kit) return 'no playKit.kit — the game never mounted';
+      return mp.evaluate((pt) => { const p = getCurrentPages().slice(-1)[0]; p.setData({ 'playKit.kit': JSON.parse(JSON.stringify(Object.assign({}, p.data.playKit.kit, pt))) }); return ''; }, verdictPatch('', 'correct', kit));
+    }
+    case 'scrollBack':   // 往回滚到第一张完成的站卡(kind: 'stopdone');还没有这种卡时退到第一段
+      return call(() => { const p = getCurrentPages().slice(-1)[0]; const paras = p.data.chapterParas || []; const d = paras.find((x) => x.kind === 'stopdone');
+        const id = d ? 'chapter-game-' + d.nodeId : 'chapter-block-0';
+        p.setData({ chapterGameAnchor: '' }, () => p.setData({ chapterGameAnchor: id })); return d ? '' : 'no done-stop card in the story (kind stopdone) — scrolled to the first paragraph'; });
+    case 'tapDone':   // 点完成的站卡(onDoneStopTap):轻提示「站名 · 结果」
+      return call(() => { const p = getCurrentPages().slice(-1)[0]; const d = (p.data.chapterParas || []).find((x) => x.kind === 'stopdone');
+        if (!d) return 'no done-stop card'; if (typeof p.onDoneStopTap !== 'function') return 'no onDoneStopTap'; p.onDoneStopTap({ currentTarget: { dataset: { nodeid: d.nodeId } } }); return ''; });
     case 'toast':   // 页面自己的轻提示(cy-toast,diegetic)
       return call(() => { getCurrentPages().slice(-1)[0].diegetic('完成：选项问答'); return ''; });
     default:
@@ -783,6 +876,7 @@ async function shootStates(mp, OUT, env, manifest) {
     // 页面会退到站点现算布局(公里数 / 关卡数都和原型对不上)。仓库根 assets/xfer-20261207/maps/<topicId>.json 就是 OSS 上那一份。
     try { data.mapManifest = JSON.parse(fs.readFileSync(path.join(ROOT, 'assets/xfer-20261207/maps', String(data.topicId) + '.json'), 'utf8')); } catch (e) { /* 没有烘图清单的主题照旧走请求 / 现算 */ }
     if (env.MAP_BASE) data.mapBase = env.MAP_BASE;
+    if (env.FLY_BASE) data.flyBase = env.FLY_BASE;   // 开场飞越视频目录(本地 http://127.0.0.1:8765/oss/fly/),同 MAP_BASE
     if (env.CITY_BASE) data.cityBase = env.CITY_BASE;
     for (const state of stateList(env.STATES)) {
       await freshPreview(mp, data);
@@ -813,12 +907,13 @@ async function shootFrames(mp, OUT, env, manifest) {
   for (const theme of themeKeys(env.THEMES)) {
     const data = convert(THEME_KEYS[theme]);
     if (env.MAP_BASE) data.mapBase = env.MAP_BASE;
+    if (env.FLY_BASE) data.flyBase = env.FLY_BASE;   // 开场飞越视频目录(本地 http://127.0.0.1:8765/oss/fly/),同 MAP_BASE
     if (env.CITY_BASE) data.cityBase = env.CITY_BASE;
     for (const state of stateList(env.STATES)) {
       await setMotionScale(mp, 1);
       await freshPreview(mp, data);
       const notes = [];
-      const { steps, trigger } = frameSteps(STATE_STEPS[state]);
+      const { steps, trigger } = frameSteps(STATE_STEPS[state] || PROTO_STEPS[state]);
       if (trigger < 0) notes.push('no trigger step: frames start from the fresh preview');
       else await sleep(Number(env.SETTLE_MS || 0));
       let t0 = Date.now();
@@ -909,6 +1004,32 @@ async function shootLooks(mp, OUT, env, manifest) {
   }
 }
 
+/** MODE=flow:一个主题一次预览走完 FLOW_SEQ,每步一帧;每帧记下正文的滚动位置和是否还在屏上 */
+async function shootFlow(mp, OUT, env, manifest) {
+  const { convert } = require('./_shot_parity.js');
+  const extra = Number(env.SETTLE_MS || 0);
+  fs.mkdirSync(path.join(OUT, 'flow'), { recursive: true });
+  for (const theme of themeKeys(env.THEMES)) {
+    const data = convert(THEME_KEYS[theme]);
+    if (env.MAP_BASE) data.mapBase = env.MAP_BASE;
+    if (env.CITY_BASE) data.cityBase = env.CITY_BASE;
+    await freshPreview(mp, data);
+    for (let i = 0; i < FLOW_SEQ.length; i++) {
+      const notes = [];
+      for (const st of FLOW_SEQ[i][1]) { const n = await runStep(mp, st); if (n) notes.push(n); }
+      if (extra) await sleep(extra);
+      await assertPreview(mp);
+      const name = flowShotName(theme, i, FLOW_SEQ[i][0]);
+      await mp.screenshot({ path: path.join(OUT, name + '.png') });
+      const reader = await mp.evaluate(() => { const p = getCurrentPages().slice(-1)[0], d = p.data, k = d.playKit || {}, a = d.advancedPlay || {};
+        return { scrollTop: Math.round(p._storyTop || 0), paras: (d.chapterParas || []).map((x) => x.kind).join(','),
+          hidden: !!(d.screen === 'gamePlay' || (k.show && !k.pop) || (a.show && !k.kit)), chapterFull: !!d.chapterFull }; });
+      manifest.push({ name, theme, step: FLOW_SEQ[i][0], reader, notes });
+      console.log('shot', name, JSON.stringify(reader), notes.length ? '(' + notes.join('; ') + ')' : '');
+    }
+  }
+}
+
 /** 发布页「画面风格」面板:按 look 预置 formData.look 后打开(不保存、不发请求外的任何写);ADV=1 展开「高级」 */
 async function shootSheet(mp, OUT, env, manifest) {
   fs.mkdirSync(path.join(OUT, 'sheet'), { recursive: true });
@@ -933,6 +1054,48 @@ async function shootSheet(mp, OUT, env, manifest) {
   }
 }
 
+/** MODE=xmas:全新预览(护栏同上)→ 喂收尾模型 → 组件 keepCard(收尾页)→ openLottery(照片卡)。
+ *  组件句柄走游玩页自己的 selectComponent('#xmasFinale')(在逻辑层 evaluate 里),不靠 automator 的标签选择器 ——
+ *  glass-easel 下按标签名选不到自定义组件(lead 12-10 实测 $$ 为 0)。挂不上时把诊断写进 manifest。 */
+async function xmasDrive(mp, fx, state) {
+  await mp.evaluate((d) => { const p = getCurrentPages().slice(-1)[0]; p.setData({ showFinish: true, xmasFinale: JSON.parse(JSON.stringify(d)) }); return ''; }, fx);
+  let r = null;
+  for (let i = 0; i < 20; i++) {
+    await sleep(200);
+    r = await mp.evaluate((st) => {
+      const p = getCurrentPages().slice(-1)[0];
+      const c = typeof p.selectComponent === 'function' ? p.selectComponent('#xmasFinale') : null;
+      if (!c) return { found: false, showFinish: !!p.data.showFinish, show: !!(p.data.xmasFinale && p.data.xmasFinale.show), route: p.route, isPreview: p.data.isPreview };
+      if (typeof c._clear === 'function') c._clear();
+      if (c.data.stage !== 'done') c.keepCard();
+      if (st === 'xm-pop' && !c.data.lotShow) c.openLottery();
+      return { found: true, stage: c.data.stage, lot: !!c.data.lotShow, cols: c.data.lot && c.data.lot.cols, year: c.data.ev && c.data.ev.year, logo: (c.data.xe || {}).logoDark || '' };
+    }, state);
+    if (r && r.found) return r;
+  }
+  return r;
+}
+
+async function shootXmas(mp, OUT, env, manifest) {
+  const { convert } = require('./_shot_parity.js');
+  const data = convert(THEME_KEYS[themeKeys(env.THEMES)[0]]);
+  await mp.evaluate((b) => { const a = getApp(); if (!a.globalData) a.globalData = {}; a.globalData.xmasEndBase = b || ''; return ''; }, env.XMAS_END_BASE || '');
+  for (const n of xmasPhotoCounts(env.XMAS_PHOTOS)) {
+    for (const state of xmasStateList(env.STATES)) {
+      await freshPreview(mp, data);
+      const name = xmasShotName(state, n);
+      const r = await xmasDrive(mp, xmasFixture(n, env.PHOTO_BASE), state);
+      if (!r || !r.found) { const note = 'xmas-finale did not mount: ' + JSON.stringify(r); manifest.push({ name, state, photos: n, notes: [note] }); console.log('skip', name, note); continue; }
+      await sleep(1200 + Number(env.SETTLE_MS || 0));   // 收尾页淡入 .45s、照片卡升起 .32s,再等照片载入
+      if (state === 'xm-pop') r.logoOk = await mp.evaluate(() => { const c = getCurrentPages().slice(-1)[0].selectComponent('#xmasFinale'); return c ? (c._logoOk === undefined ? null : c._logoOk) : 'no component'; });   // 抽奖卡字标载没载出来(null = 还没回 load / error)
+      await assertPreview(mp);
+      await mp.screenshot({ path: path.join(OUT, name + '.png') });
+      manifest.push({ name, state, photos: n, view: r, notes: [] });
+      console.log('shot', name, JSON.stringify(r));
+    }
+  }
+}
+
 async function main(env) {
   const mode = env.MODE || 'states';
   plan(env);   // 先校验参数,错了不连 DevTools
@@ -943,7 +1106,7 @@ async function main(env) {
   let guard = null;
   try {
     const { convert } = require('./_shot_parity.js');
-    const ids = mode === 'states' || mode === 'frames' ? themeKeys(env.THEMES).map((t) => convert(THEME_KEYS[t]).topicId) : [];
+    const ids = mode === 'states' || mode === 'frames' || mode === 'flow' ? themeKeys(env.THEMES).map((t) => convert(THEME_KEYS[t]).topicId) : [];
     const maps = await mapsTable(env.MAP_BASE, ids, (u) => fetch(u).then((r) => (r.ok ? r.json() : null)));
     console.log('map manifests served to wx.request:', Object.keys(maps).length + '/' + ids.length, env.MAP_BASE || '(no MAP_BASE)');
     const g = guard = await guardNetwork(mp, maps);
@@ -952,8 +1115,10 @@ async function main(env) {
     if (mode !== 'frames' && scale !== 1) { await setMotionScale(mp, scale); console.log('motionScale', scale); }
     if (mode === 'states') await shootStates(mp, OUT, env, manifest);
     else if (mode === 'frames') await shootFrames(mp, OUT, env, manifest);
+    else if (mode === 'flow') await shootFlow(mp, OUT, env, manifest);
     else if (mode === 'games') await shootGames(mp, OUT, env, manifest);
     else if (mode === 'sheet') await shootSheet(mp, OUT, env, manifest);
+    else if (mode === 'xmas') await shootXmas(mp, OUT, env, manifest);
     else await shootLooks(mp, OUT, env, manifest);
   } finally {
     fs.writeFileSync(path.join(OUT, 'manifest-' + mode + '.json'), JSON.stringify(manifest, null, 1));

@@ -567,6 +567,9 @@ test('故事玩法只在服务端确认完成后自动衔接，重复回包不�
   page.onAdvancedSession({ detail: { ...detail, readyForBase: true } })
   page.onAdvancedSession({ detail: { ...detail, readyForBase: true } })
   await new Promise(resolve => setTimeout(resolve, 950))
+  // 2026-12-10 VERDICT: 判定先留够 2.7 秒再自动衔接(原型一直留到按「继续」);0.9 秒时卡还在
+  assert.equal(continued, 0)
+  await new Promise(resolve => setTimeout(resolve, 1850))
   assert.equal(continued, 1)
 });
 

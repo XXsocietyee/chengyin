@@ -8,6 +8,8 @@
 // 减弱动态(data-rm = 1)时三件都不做。小数写成 0.5 这种带前导 0 的形式,微信上传才编得过。
 var clamp = function (x, a, b) { return x < a ? a : (x > b ? b : x); };
 var FX = { kind: '', P: null, W: 0, H: 0, wind: 0, lastTop: -1, last: 0, on: false, tok: 0, seed: 13, miss: 0, gx: 0, gy: 0, bTop: 0, bH: 0 };
+// 陀螺仪:tx / ty = 逻辑层节流写来的目标(原型 TILT),gx / gy 每帧往它插 0.06(原型 fx.js tickGrav 的 GR)
+var TL = { tx: 0, ty: 0, on: false, tok: 0 };
 
 function rnd() {
   FX.seed = (FX.seed * 9301 + 49297) % 233280;
@@ -70,8 +72,29 @@ function surfaces(host, ins, top) {
     o = Math.round(o * 10) / 10;
     if (o === st.o) continue;
     st.o = o;
-    el.setStyle({ transform: 'translate3d(0,' + (-o) + 'px,0)' });
+    place(el, st, ds);
   }
+}
+
+// 背景层的位移 = 跟字滚的 -o,加上手机怎么拿的景深:data-tx / data-ty 是每层的系数(px / 单位倾角),
+// 照原型各外观:星尘星云 -7.5 / -5(world.js camX·0.05)、末世玻璃后的景 -28 / -22(world.js:138)、
+// 纸 -4 / -4(paper.js:95)、城市街景 -22 / -18(world.js:187)、圣诞毛衣 -3 / 0(xmas.js:67)
+function place(el, st, ds) {
+  var x = ds.tx ? FX.gx * ds.tx : 0, y = (ds.ty ? FX.gy * ds.ty : 0) - (st.o || 0);
+  el.setStyle({ transform: 'translate3d(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px,0)' });
+}
+function layers(ins) {
+  var list = ins.selectAllComponents('.pw-tilt');
+  for (var i = 0; list && i < list.length; i++) place(list[i], list[i].getState(), list[i].getDataset() || {});
+}
+function tiltFrame(owner, tok) {
+  if (tok !== TL.tok) return;
+  FX.gx += (TL.tx - FX.gx) * 0.06; FX.gy += (TL.ty - FX.gy) * 0.06;
+  var done = Math.abs(TL.tx - FX.gx) < 0.003 && Math.abs(TL.ty - FX.gy) < 0.003;
+  if (done) { FX.gx = TL.tx; FX.gy = TL.ty; }
+  heroes(owner); layers(owner);
+  if (done) { TL.on = false; return; }
+  owner.requestAnimationFrame(function () { tiltFrame(owner, tok); });
 }
 
 /* ---------- 3) 字后漂浮物 ---------- */
@@ -185,13 +208,21 @@ function scroll(e, ins) {
   }
   ins.callMethod('onChapterScroll', { detail: { scrollTop: top, scrollHeight: e.detail.scrollHeight } });
 }
-/** change:tilt —— 逻辑层节流写来的 "x,y"(-1..1,tilt.js);空 = 不听 / 减弱动态。改漂浮物的侧向重力,并当场重摆章节图。 */
+/** change:tilt —— 逻辑层节流写来的 "x,y"(-1..1,tilt.js);空 = 不听 / 减弱动态。设目标,每帧插过去:
+ *  漂浮物的侧向重力、章节图、背景各层都读插过的 gx / gy。减弱动态当场归零。 */
 function tilt(nv, ov, owner, ins) {
   var ds = ins && ins.getDataset ? (ins.getDataset() || {}) : {};
   var a = (nv || '').split(',');
-  FX.gx = ds.rm == 1 || a.length < 2 ? 0 : clamp(a[0] * 1 || 0, -1, 1);
-  FX.gy = ds.rm == 1 || a.length < 2 ? 0 : clamp(a[1] * 1 || 0, -1, 1);
+  TL.tx = ds.rm == 1 || a.length < 2 ? 0 : clamp(a[0] * 1 || 0, -1, 1);
+  TL.ty = ds.rm == 1 || a.length < 2 ? 0 : clamp(a[1] * 1 || 0, -1, 1);
   if (!FX.bH && ins && ins.getBoundingClientRect) { var r = ins.getBoundingClientRect(); if (r) { FX.bTop = r.top; FX.bH = r.height; } }
-  if (owner) heroes(owner);
+  if (!owner) return;
+  if (ds.rm == 1 || !owner.requestAnimationFrame) {
+    TL.tok += 1; TL.on = false; FX.gx = TL.tx; FX.gy = TL.ty; heroes(owner); layers(owner); return;
+  }
+  if (TL.on) return;
+  TL.on = true; TL.tok += 1;
+  var tok = TL.tok;
+  owner.requestAnimationFrame(function () { tiltFrame(owner, tok); });
 }
 module.exports = { scroll: scroll, drift: drift, tilt: tilt };

@@ -34,6 +34,19 @@ MODE=games GAMES=qaPick,sort PHASES=start,wrong node scripts/_shot_states.js
 # 4) 外观模式：合成玩家主题 × 4 外观 × 5 配色（默认状态 intro,gate,read）→ $OUT/looks/<style>-<palette>-<state>.png
 MODE=looks STATES=read,tools node scripts/_shot_states.js
 
+# 5) 流程模式：读 → 解锁 → 玩 → 判定 → 继续 → 往回滚，一个主题只开一次预览、一步一帧 → $OUT/flow/<theme>-<nn>-<step>.png
+#    每帧在 manifest-flow.json 里记着正文的 scrollTop、段落种类、正文是否被藏起来（hidden）；对照 flow/proto-*.jpg 和 FLOW.md
+MODE=flow THEMES=yimao node scripts/_shot_states.js
+
+# 6) 圣诞颂歌收尾（xmas-end，业主 12-10 定稿）：收尾页 + 圣诞抽奖照片卡 → $OUT/xm-finale.png、$OUT/xm-pop.png
+#    对照 origin/proto/brief-1208:docs/handoff/proto-parity-1208/xmas-end/xm-finale.png / xm-pop.png。
+#    素材上 OSS 之前：把 assets/xfer-20261207/xmas-end/ 用 http.server 起在本机，XMAS_END_BASE 指过去（写进 getApp().globalData.xmasEndBase）。
+#    默认 XMAS_PHOTOS=9,16,30（3 / 4 / 5 列与「超过 25 取最近 25」；9 张时文件名不带张数）→ xm-finale、xm-pop、xm-*-16、xm-*-30。
+#    照片默认取 OSS 上的 30 张圣诞树照片（PHOTO_BASE 可换成本机）。组件经游玩页 selectComponent('#xmasFinale') 驱动（glass-easel 下按标签名选不到），
+#    挂不上时 manifest-xmas.json 里记诊断（showFinish / xmasFinale.show / route / isPreview）。
+MODE=xmas node scripts/_shot_states.js
+MODE=xmas XMAS_END_BASE=http://127.0.0.1:8765/oss/xmas-end/ STATES=xm-pop XMAS_PHOTOS=25 node scripts/_shot_states.js
+
 node scripts/_shot_states.js --plan     # 不连 DevTools，只列出要写的文件名（检查参数用）
 ```
 
@@ -45,7 +58,7 @@ node scripts/_shot_states.js --plan     # 不连 DevTools，只列出要写的�
 | `OUT` | 默认 `<repo>/.lane-logs/mp-states` |
 | `THEMES` | 键（`yimao chidao qifeng yeye jiuwu`）或中文名 |
 | `STATES` | 下面 9 个状态名的子集 |
-| `MODE` | `states`、`games` 或 `looks` |
+| `MODE` | `states`、`games`、`looks`、`frames` 或 `flow` |
 | `LOOK` | `STYLE/PALETTE` |
 | `GAMES` | 原型 `KIT_GROUPS` 键 |
 | `PHASES` | `start`、`correct`、`wrong` 的子集 |

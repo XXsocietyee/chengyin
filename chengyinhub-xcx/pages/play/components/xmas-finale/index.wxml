@@ -1,4 +1,4 @@
-<!-- 圣诞寻树 · 收尾(原型 xmBaubles → xmCard → xmDone → xmCards):剪纸圣诞球拉远 → 今晚的树挂成一串 → 唯一一张圣诞卡 → 安静的完成面板 → 我的圣诞卡。 -->
+<!-- 圣诞寻树 · 收尾(原型 xmBaubles → xmCard → xm-finale → xmCards / xm-pop):剪纸圣诞球拉远 → 今晚的树挂成一串 → 唯一一张圣诞卡 → 圣诞颂歌收尾页 → 我的圣诞卡 / 圣诞抽奖照片卡。 -->
 <view class="xf {{reducedMotion ? 'xf--rm' : ''}} {{inOn ? 'in' : ''}}" role="dialog" aria-label="圣诞快乐">
   <view wx:if="{{stage === 'garland'}}" class="xbau xbau-tapsurface {{flip ? 'out' : ''}}" bindtap="skip" hover-class="none">
     <view class="xbau__pg xbau__pg--2">
@@ -50,16 +50,43 @@
     </view>
   </view>
 
-  <view wx:else class="xdone {{sheetOn ? 'in' : ''}}">
-    <view class="xdone__c">
-      <text class="xdone__b">今晚的圣诞树都收好了</text>
-      <text class="xdone__s">圣诞卡和领取码都存在本机。</text>
-      <view class="xdone__row" bindtap="openCards" aria-role="button" aria-label="我的圣诞卡，{{cards.length}} 张" hover-class="cy-pressed" hover-stay-time="80"><text>我的圣诞卡</text><view class="xdone__v"><text>{{cards.length}} 张</text><cy-icon name="chevron-right" size="28" /></view></view>
-      <text wx:if="{{info.endingShort}}" class="xdone__end">这个故事有两个结局 · 你看到了「{{info.endingShort}}」，下次可以跟另一个幽灵走。</text>
-      <view wx:if="{{info.city}}" class="xdone__row" bindtap="openBook" aria-role="button" aria-label="{{info.city}}图鉴，已点亮 {{info.got}} 棵" hover-class="cy-pressed" hover-stay-time="80"><text>{{info.city}}图鉴</text><view class="xdone__v"><text>{{info.got}}{{info.total ? ' / ' + info.total : ''}}</text><cy-icon name="chevron-right" size="28" /></view></view>
-      <view class="xcard__go" bindtap="walkAnother" aria-role="button" aria-label="再走一条" hover-class="cy-pressed" hover-stay-time="80">再走一条{{info.city ? ' · ' + info.city : ''}}</view>
-      <view class="xcard__lnk" bindtap="goHome" aria-role="button" aria-label="回到首页" hover-class="cy-pressed" hover-stay-time="80">回到首页</view>
-    </view>
+  <view wx:else class="xdone xe {{sheetOn ? 'in' : ''}}">
+    <!-- 圣诞颂歌收尾页(业主 12-10 定稿 xm-finale):深炭底、亮色字标、2027(写法 A)、金色分隔、祝福、参加圣诞抽奖、我的圣诞卡、图鉴、再走一条 -->
+    <scroll-view scroll-y="{{!lotShow}}" class="xe-sc" enhanced show-scrollbar="{{false}}">
+      <view class="xe-in" style="padding-top: {{navTop + 44}}px;">
+        <image class="xe-logo" src="{{xe.logoLight}}" mode="aspectFit" aria-label="Merry Christmas" />
+        <view class="xy" aria-label="{{ev.year}}"><text class="xy-k" aria-hidden="true">MERRY CHRISTMAS · HAPPY NEW YEAR</text><text class="xy-n" aria-hidden="true">{{ev.year}}</text></view>
+        <image class="xe-div" src="{{xe.div1}}" mode="aspectFit" aria-hidden="true" />
+        <text class="xe-h">圣诞快乐，新年快乐！</text>
+        <text class="xe-p">{{ev.line}}
+愿你和家人平安喜乐，把这一路的灯光带回家。</text>
+        <text class="xe-sig">城瘾 · 圣诞颂歌</text>
+        <image class="xe-div" src="{{xe.div2}}" mode="aspectFit" aria-hidden="true" />
+        <view class="xe-acts">
+          <view class="xe-btn xe-btn--gold" bindtap="openLottery" aria-role="button" aria-label="参加圣诞抽奖" hover-class="cy-pressed" hover-stay-time="80">参加圣诞抽奖</view>
+          <view class="xe-row" bindtap="openCards" aria-role="button" aria-label="我的圣诞卡，{{cards.length}} 张" hover-class="cy-pressed" hover-stay-time="80"><text>我的圣诞卡</text><view class="xe-v"><text>{{cards.length}}</text><cy-icon name="chevron-right" size="28" /></view></view>
+          <view wx:if="{{info.city}}" class="xe-row" bindtap="openBook" aria-role="button" aria-label="{{info.city}}图鉴，已点亮 {{info.got}} 棵" hover-class="cy-pressed" hover-stay-time="80"><text>{{info.city}}图鉴</text><view class="xe-v"><text>{{info.got}}{{info.total ? ' / ' + info.total : ''}}</text><cy-icon name="chevron-right" size="28" /></view></view>
+          <view class="xe-btn2" bindtap="walkAnother" aria-role="button" aria-label="再走一条" hover-class="cy-pressed" hover-stay-time="80">再走一条</view>
+        </view>
+      </view>
+    </scroll-view>
+    <view class="xe-back" style="top: {{navTop}}px;" bindtap="goBack" aria-role="button" aria-label="返回" hover-class="cy-pressed" hover-stay-time="80"><view class="xe-backc"><cy-icon name="back" size="36" /></view></view>
+
+    <!-- 圣诞抽奖(xm-pop):app 标准底部卡 proto-sheet(中性浅卡,抓手 / 圆角 / 留白 / 右上关闭与其他底部卡同一套),从「参加圣诞抽奖」长出;
+         点空白处 / 关闭 / 下拖收起。一屏放下不滚动(方阵边长按屏高算好)。白卡 = 存进相册的那张图 -->
+    <proto-sheet wx:if="{{lotShow}}" show="{{lotShow}}" out="{{lotOut}}" neutral light kicker="圣诞抽奖" mask-id="xpMask" reduced-motion="{{reducedMotion}}" bind:close="closeLottery">
+      <view class="xp" style="width: {{lot.size + 46}}rpx;">
+        <view class="xp-card">
+          <view class="xp-hd"><image class="xp-logo" src="{{xe.logoDark}}" style="width: 123rpx; height: 62rpx;" mode="aspectFit" bindload="onLogoLoad" binderror="onLogoError" aria-label="Merry Christmas" /><text class="xp-t">圣诞抽奖</text><text class="xp-codev" user-select aria-label="抽奖码 {{info.code}}">{{info.code}}</text></view>
+          <view class="xp-grid" style="width: {{lot.size}}rpx; height: {{lot.size}}rpx; grid-template-columns: repeat({{lot.cols}}, 1fr);" role="list" aria-label="这一晚拍的 {{lot.count}} 张照片">
+            <view wx:for="{{lot.cells}}" wx:key="k" class="xp-ph" style="width: {{lot.cell}}rpx; height: {{lot.cell}}rpx;" role="listitem"><image wx:if="{{item.src}}" class="xp-img" src="{{item.src}}" mode="aspectFill" lazy-load /></view>
+          </view>
+          <view class="xp-meta"><text>{{ev.meta}}</text><text class="xp-n">{{ev.count}}</text></view>
+        </view>
+        <view class="xp-steps"><text>保存图片</text><view class="xp-i"><cy-icon name="chevron-right" size="22" /></view><text>发小红书 #城瘾圣诞颂歌</text><view class="xp-i"><cy-icon name="chevron-right" size="22" /></view><text>私信客服抽奖码</text></view>
+        <view class="xp-go" bindtap="saveLottery" aria-role="button" aria-label="保存图片" hover-class="cy-pressed" hover-stay-time="80">{{busy ? '正在画…' : '保存图片'}}</view>
+      </view>
+    </proto-sheet>
     <!-- 我的圣诞卡(原型 xmCards → listSheet):玻璃底板压在完成面板上,领取码在右边 -->
     <view wx:if="{{stage === 'cards'}}" class="xshw {{cardsOn ? 'on' : ''}} {{cardsOut ? 'out' : ''}}" catchtouchmove="noop">
       <view class="xshw-scrim" bindtap="backToDone" hover-class="none" aria-role="button" aria-label="关闭我的圣诞卡" />

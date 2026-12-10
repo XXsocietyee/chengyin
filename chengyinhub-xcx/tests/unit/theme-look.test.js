@@ -34,12 +34,12 @@ test('至少 10 种转场(不含跟随风格),每种风格的默认转场都在�
   for (const s of look.STYLES) assert.ok(look.TRANSITIONS.some(t => t[0] === s.transition), s.value)
 })
 
-test('未配置 / 读不懂 → 默认星尘 + 跟随风格(光圈) + 手写,老主题外观不变', () => {
+test('未配置 / 读不懂 → 默认星尘 + 跟随风格(渐隐) + 手写,老主题外观不变', () => {
   const def = look.normalizeLook(null)
   assert.equal(def.style, 'STARDUST')
   assert.equal(def.transition, 'AUTO')
   assert.equal(def.storyFont, 'HAND')
-  assert.equal(look.resolveTransition(null), 'IRIS')
+  assert.equal(look.resolveTransition(null), 'FADE')   // 2026-12-10 业主「星空渐隐渐现」:星尘默认转场由光圈改为渐隐(look-transition fade 档)
   assert.deepEqual(look.normalizeLook('{bad'), def)
   assert.deepEqual(look.normalizeLook({ style: 'SUN', transition: 'BOOM', storyFont: 'COMIC' }), def)
   assert.equal(look.serializeLook(null), ''); assert.equal(look.serializeLook('{bad'), '')   // audit AU-X3:明确选了星尘也存(否则玩家页当老主题);没选过风格仍存空串
@@ -49,7 +49,7 @@ test('参数只认本风格的键,错值回落该参数默认;换风格不串参
   const n = look.normalizeLook({ style: 'cyber', params: { neon: 'cyan_pink', current: 'NOPE', climate: 'STORM' }, transition: 'warp', storyFont: 'kai' })
   assert.deepEqual(n, { style: 'CYBER', params: { neon: 'CYAN_PINK', current: 'MID', glitch: 'TRANSITION' }, transition: 'WARP', storyFont: 'KAI' })
   assert.equal(look.resolveTransition(n), 'WARP')
-  assert.equal(look.resolveTransition({ style: 'SURVIVAL' }), 'GUST')
+  assert.equal(look.resolveTransition({ style: 'SURVIVAL' }), 'FADE')   // 2026-12-10 业主「天气渐隐渐现」:末世默认转场由风刮改为渐隐
   assert.equal(look.lookClass(n), 'look--cyber look-neon--cyan_pink look-current--mid look-glitch--transition story-font--kai')
 })
 
@@ -81,7 +81,7 @@ test('玩家页:根节点挂风格类、转场层已注册、两张远景画布�
   const wxml = read('pages/play/index.wxml')
   assert.match(wxml, /<view class="play \{\{lookClass\}\}/)
   assert.match(wxml, /<cy-look-transition id="lookTx" kind="\{\{lookTransition\}\}"/)
-  assert.equal((wxml.match(/id="stBack" class="fx-story__dust"><\/canvas><view class="look-tex"><\/view>/g) || []).length, 2)
+  assert.equal((wxml.match(/id="stBack" class="fx-story__dust"><\/canvas><view class="look-tex(?: \{\{wfxKind === 'xmas' \? 'pw-tilt' : ''\}\}" data-tx="-3)?"><\/view>/g) || []).length, 2)
   assert.ok(JSON.parse(read('pages/play/index.json')).usingComponents['cy-look-transition'])
   const js = read('pages/play/index.js')
   assert.match(js, /that\._applyLook\(d\.look\)/)
@@ -272,7 +272,7 @@ test('故事文字动效(2026-10-30 业主定稿原型 v3):每段滑进来播一
   assert.match(js, /\}, item, (?:item\.url \? \{ url: secureOwnMedia\(item\.url\) \} : \{\}, )?this\._textFx\(item, i\)\)\),/)  // 并 #690:配图 / 语音先升 https,再叠文字动效
   assert.match(js, /if \(chapterFull && ln\.fx === 'decode'\) that\._decodeLine\(i\);/)
   assert.match(wxml, /\{\{item\.fx \? 'tfx tfx--' \+ item\.fx : ''\}\}/)
-  assert.match(wxml, /class="tfx__c \{\{c\.raw \? 'is-raw' : ''\}\}" style="--i:\{\{c\.i\}\};--r:\{\{c\.r\}\};--dx:\{\{c\.dx\}\}px;--dy:\{\{c\.dy\}\}px" aria-hidden="true"/)
+  assert.match(wxml, /class="tfx__c \{\{c\.raw \? 'is-raw' : ''\}\}" style="--i:\{\{c\.i\}\};--r:\{\{c\.r\}\};--dx:\{\{c\.dx\}\}px;--dy:\{\{c\.dy\}\}px;--w:\{\{c\.w\}\}" aria-hidden="true"/)   // motion-story 1/4:--w = 纸本笔在这个字里走多久
   assert.match(wxml, /<text wx:if="\{\{item\.chars\}\}" class="tfx__sr">\{\{item\.text\}\}<\/text>/, '拆成单字后整句仍给读屏')
   for (const fx of ['type', 'ink', 'gather', 'drop', 'wind', 'signal']) assert.match(wxss, new RegExp('\\.tfx--' + fx + '\\.is-in \\.tfx__c\\{'), fx + ' 在 is-in 时显形')
   for (const fx of ['glow', 'wipe', 'fog', 'neon', 'scan']) assert.match(wxss, new RegExp('\\.chfull__para\\.tfx--' + fx + '\\.is-in\\{'), fx)

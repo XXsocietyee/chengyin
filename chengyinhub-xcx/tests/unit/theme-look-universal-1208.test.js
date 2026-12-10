@@ -129,7 +129,7 @@ test('天气与时段:主题级与每章都生效,任何风格都有;晴 / 雾 /
   for (const [t] of themeLook.TIMES) for (const st of STYLES) assert.match(wxss, new RegExp('\\.look--' + st.toLowerCase() + ' \\.look-time--' + t.toLowerCase() + ' \\.look-tint, \\.look--' + st.toLowerCase() + ' \\.fx-story\\.look-time--' + t.toLowerCase() + '[,{]'), st + ' ' + t);
   assert.match(wxss, /\.look-wx--fog \.look-tint::after\{/);
   assert.match(wxss, /^\.wfx--rain \.wfx__p, \.wfx--pour \.wfx__p \{/m, '雨丝样式不再只限末世');
-  assert.match(read('pages/play/index.wxml'), /<view class="look-tex"><\/view><view class="look-tint" aria-hidden="true"><\/view><view class="wfx wfx--/);
+  assert.match(read('pages/play/index.wxml'), /<view class="look-tex[^"]*"[^>]*><\/view><view class="look-tint" aria-hidden="true"><\/view><view class="wfx wfx--/);
   // 换章:字后漂浮物跟着本章天气换;夜城(不走原型 World)也让雨雪落
   const p2 = fakePage({ chapter: { atmosphereClass: 'atmosphere--default look-wx--storm' }, wfxKind: '' });
   p2._look = look({ style: 'CYBER' });
@@ -153,7 +153,8 @@ test('按压 / 开场云层 / 陪伴角色:对玩家自建主题照样生效', (
 
   assert.equal((read('pages/play/utils/play-fly.js').match(/noClouds: look\.intro === 'OFF'/g) || []).length, 2);
   assert.match(read('pages/play/index.wxml'), /no-clouds="\{\{routeFly\.noClouds\}\}"/);
-  assert.match(read('pages/play/components/route-fly/index.wxml'), /<view class="m3cloud" wx:if="\{\{!leg && !reducedMotion && !noClouds\}\}">/);
+  // fly video 2026-12-10:开场改放原型预渲染视频时(vmode)不叠动画的云;退回动画时外观「开场云层」照旧生效
+  assert.match(read('pages/play/components/route-fly/index.wxml'), /<view class="m3cloud" wx:if="\{\{!leg && !reducedMotion && !noClouds && !vmode\}\}">/);
 
   for (const [v] of themeLook.COMPANIONS) {
     const n = look({ companion: v, story: { guide: '阿青', open: '跟我来。' } });

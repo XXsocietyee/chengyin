@@ -37,9 +37,9 @@ function sqlStrings(sql) {
   return out
 }
 
-/* 一条 INSERT … SELECT … FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM <table> WHERE id=…) 语句(正文里可以有换行) */
+/* 一条 INSERT … SELECT … FROM seed_xmas_one WHERE NOT EXISTS (SELECT 1 FROM <table> WHERE id=…) 语句(正文里可以有换行) */
 function statements(sql, table) {
-  const re = new RegExp('^INSERT INTO ' + table + ' \\([\\s\\S]*?FROM DUAL WHERE NOT EXISTS \\(SELECT 1 FROM ' + table + ' WHERE id=\\d+\\);$', 'gm')
+  const re = new RegExp('^INSERT INTO ' + table + ' \\([\\s\\S]*?FROM seed_xmas_one WHERE NOT EXISTS \\(SELECT 1 FROM ' + table + ' WHERE id=\\d+\\);$', 'gm')
   return sql.match(re) || []
 }
 
@@ -76,10 +76,18 @@ test('SQL:每条 INSERT 的 JSON 字面量都能解析,数量对得上,上架状
   assert.equal(count(/^INSERT INTO cms_topic_node \(/gm), stops)
   assert.equal(count(/^INSERT INTO cms_member_template \(/gm), stops)
   assert.equal(count(/^INSERT INTO product_role \(/gm), 16)
-  assert.match(sql, /^START TRANSACTION;$/m)
-  assert.match(sql, /^COMMIT;$/m)
+  // runner --transaction 包整段;文件内不得自带事务控制,只许 INSERT / UPDATE / 临时表
+  assert.match(sql, /^-- runner: requires=transaction$/m)
+  assert.doesNotMatch(sql, /^(START TRANSACTION|COMMIT|ROLLBACK|DELETE |TRUNCATE |ALTER |DROP TABLE)/m)
   assert.match(sql, /-- {3}UPDATE cms_topic SET status=1, user_status=1/)
-  assert.doesNotMatch(sql, /^UPDATE /m, '上架 UPDATE 只能以注释出现')
+  assert.doesNotMatch(sql, /^UPDATE [^;]*\b(status|user_status|del_flag)\s*=/m, '上架 UPDATE 只能以注释出现')
+  // 图片登记(第 8 段):玩家接口只下发登记过、已审的图;本种子的图都登记为 APPROVED,各行改引用 media-asset:<id>
+  const updates = sql.match(/^UPDATE .*$/gm) || []
+  assert.ok(updates.length > 0)
+  for (const u of updates) assert.match(u, /^UPDATE (cms_topic|cms_topic_chapter|cms_topic_node|cms_member_template) SET (\w+ = REPLACE\(\w+, '[^']+', CONCAT\('media-asset:', \(SELECT id FROM app_media_asset WHERE object_key = '[^']+' ORDER BY id LIMIT 1\)\)\)(, )?)+ WHERE id BETWEEN 9920001 AND 9923100 AND create_by='seed_xmas_tree_hunt_20261207' AND /, u.slice(0, 120))
+  const assets = sql.match(/^INSERT INTO app_media_asset .*'APPROVED'.*WHERE NOT EXISTS \(SELECT 1 FROM app_media_asset WHERE object_key = 'upload\/xfer-20261207\/xmas\/[^']+'\);$/gm) || []
+  assert.equal(assets.length, count(/^INSERT INTO app_media_asset /gm))
+  assert.ok(assets.length >= 7, 'Rackham 插画 + 封面都要登记')
   let jsonLiterals = 0
   for (const s of sqlStrings(sql)) {
     if (!/^[[{]/.test(s)) continue
@@ -231,4 +239,9 @@ test('图片:每张引用的图都在 assets/xfer-20261207/xmas/img,并在 CREDI
     assert.equal(manifest.files['assets/xfer-20261207/xmas/' + file], 'upload/xfer-20261207/xmas/' + file)
   }
   for (const row of credits.split('\n').filter((l) => /^\| img\//.test(l))) assert.doesNotMatch(row, /（未记录） \| （未记录）/, row)
+})
+
+test('生产分片:sql/xmas-seed-parts-20261210 与种子一致(scripts/xmas/split-xmas-seed.py --check)', () => {
+  const out = require('node:child_process').execFileSync('python3', [path.join(REPO, 'scripts/xmas/split-xmas-seed.py'), '--check'], { encoding: 'utf8' })
+  assert.match(out, /parts up to date \(\d+\)/)
 })

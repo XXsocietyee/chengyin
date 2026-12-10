@@ -40,4 +40,12 @@ public class BadgeWallItemVO {
     public void setProgressPercent(Integer v) { this.progressPercent = v; }
     public Boolean getNextMilestone() { return nextMilestone; }
     public void setNextMilestone(Boolean v) { this.nextMilestone = v; }
+
+    /** 内容语言(仅请求明确要求语言时下发):en=已译 / zh=仅中文 */
+    @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
+    private String contentLang;
+
+    public String getContentLang() { return contentLang; }
+
+    public void setContentLang(String contentLang) { this.contentLang = contentLang; }
 }

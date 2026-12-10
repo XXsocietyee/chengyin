@@ -86,3 +86,14 @@
 .look--survival.look-palette--white { --gk-card: #DEDCCE; --gk-tile: #D1CCBA; --gk-ink: #14202B; --gk-ink-rgb: 20,32,43; --gk-mute: #2E3944; --gk-hi: #B4470F; --gk-on: #FFFFFF; --gk-yes: #AAD9AB; --gk-no: #E7B5A8; } /* ds-ok 原型 gameskin.css survival·white */
 .look--survival.look-palette--yellow { --gk-card: #342E1E; --gk-tile: #4C442F; --gk-ink: #FFF2DC; --gk-ink-rgb: 255,242,220; --gk-mute: #F0DFC3; --gk-hi: #8FD3FF; --gk-on: #150C04; --gk-yes: #335F2F; --gk-no: #693425; } /* ds-ok 原型 gameskin.css survival·yellow */
 .look--stardust.look-palette--xmas { --gk-card: rgba(255,255,255,.06); --gk-tile: rgba(255,255,255,.1); --gk-ink: #F4F6FC; --gk-ink-rgb: 244,246,252; --gk-mute: #AEB8D6; --gk-hi: #F0C878; --gk-on: #1A1206; --gk-yes: rgba(48,209,88,.26); --gk-no: rgba(255,69,58,.26); --gk-pop: rgba(12,20,48,.9); } /* ds-ok 原型 gameskin.css stardust·xmas */
+
+/* proto/flow-1210 完成的站卡(原型 games.css:16-21 .nx.done + v4.css:19-34):「第 N 站 · 已完成」/ ✓ + 结果。
+   只动 transform(按下 .985,原型 v4.css:20);颜色读外观变量。 */
+.nxd{ margin:0 2rpx; padding:23rpx 31rpx; border-radius:var(--lk-r, 50rpx); background:var(--lk-card, rgba(255,255,255,.045)); text-align:left; transition:transform 200ms ease-out; } /* ds-ok 原型 12px 16px / 26px;左右边距由外层 .chfull__para--wide 给(原型卡边离屏 22px) */
+.nxd--press{ transform:scale(.985); }
+.nxd__k{ display:block; margin-bottom:8rpx; font-size:23rpx; font-weight:600; line-height:1.4; letter-spacing:.08em; color:var(--lk-mute, var(--cy-color-text-secondary)); } /* ds-ok 原型 .nx__k 12px */
+.nxd__r{ display:flex; align-items:center; gap:15rpx; margin-top:23rpx; color:var(--lk-ink, var(--cy-color-text-primary)); }
+.nxd__ok{ flex:none; width:42rpx; height:42rpx; border-radius:50%; display:flex; align-items:center; justify-content:center; background:#34C759; color:#FFFFFF; } /* ds-ok 原型 games.css:841 .nx__ok */
+.nxd__t{ flex:1; min-width:0; font-size:26rpx; font-weight:500; line-height:1.4; } /* ds-ok 原型 .nx__r 13.5px */
+.play.look--paper .nxd{ border-radius:8rpx; } /* ds-ok 原型 games.css:265 纸本 4px */
+.play--reduced-motion .nxd{ transition:none; }

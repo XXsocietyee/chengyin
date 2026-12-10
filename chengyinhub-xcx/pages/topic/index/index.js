@@ -37,7 +37,7 @@ const { createCheckoutWorkflow, hasCompletePaymentParams, isOrderExpiredFailure,
   ORDER_REBUILD_REQUIRED, ORDER_EXPIRED_USER_MESSAGE } = require('../../../utils/checkout/checkout-workflow.js');
 const subscribe = require('../../../utils/subscribe.js');
 const { createRegistrationPaymentVerifier } = require('../../../utils/checkout/registration-payment-verifier.js');
-const { buildTopicStatBar, sessionWindowsText, buildContentIncludes, durationText } = require('../utils/topic-detail-facts.js');
+const { buildTopicStatBar, sessionWindowsText, buildContentIncludes, durationText, placeLine } = require('../utils/topic-detail-facts.js');
 const { isRecordList } = require('../../../utils/response-shape.js');
 const { haversine, distanceText } = require('../../../utils/geo.js');
 const { lightMapStyle, mapStyleFor, routeMapKind, routeMapLines } = require('../../../utils/map-style.js');
@@ -971,7 +971,7 @@ Page({
             });
             return;
           }
-          facts.quoteState = 'refused'; facts.refusal = res && res.msg;
+          facts.quoteState = 'refused'; facts.refusal = saleRefusal(res && res.msg);
           this.setData({ 'checkout.promoLoading': false });
           render();
         },
@@ -986,7 +986,7 @@ Page({
             });
             return;
           }
-          facts.quoteState = 'refused'; facts.refusal = res && res.msg;
+          facts.quoteState = 'refused'; facts.refusal = saleRefusal(res && res.msg);
           this.setData({ 'checkout.promoLoading': false });
           render();
         },
@@ -2697,6 +2697,7 @@ Page({
           // 2026-11-26:公开且非本人才可举报。入口在评价下方一行(canReport);reportTopic 同样按 canReport 放行
           that._canReport = canReportTopic(res.data, typeof app.getUserID === 'function' ? app.getUserID() : '');
           const routeStyle = routeMapStyleOf(res.data);
+          res.data.place = placeLine(res.data.addressName);
           that.setData({
             info: res.data, mapSubkey: routeStyle.mapSubkey, mapLayerStyle: routeStyle.mapLayerStyle, canReport: that._canReport, castRow: castPlay.routeCastRow(castPlay.remember(that.data.id, res.data.castConfig)), openChapterKey: '',
             // P0(2026-09-05 审核):已购态不再只信 URL 参数 is_join(全仓只有订单详情会传 1,
@@ -2964,6 +2965,8 @@ Page({
   }
 })
 
+// 售卖闸原话是给作者看的字段名(SaleAvailabilityPolicy),玩家结账页换成人话
+function saleRefusal(msg) { var m = String(msg || ''); return /^sellingStartedAt /.test(m) ? '还没开售，开售后再来' : /^saleEndAt 已到/.test(m) ? '已停售' : m; }
 function refusalOf(res) { var c = Number(res && res.code), m = String(res && res.msg || ''); return c && c !== 200 && c !== 401 && c !== 2 && m && m !== '系统繁忙，请稍后重试' ? m : ''; }
 // j5 H2:作者看自己没公开的主题要知道它没公开(机审留置 / 待审 = 审核中,人工驳回 = 未通过,其余 = 已下架)。
 function ownerStateText(info) {

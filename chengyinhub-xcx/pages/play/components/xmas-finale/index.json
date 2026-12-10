@@ -1,5 +1,5 @@
 {
   "component": true,
   "styleIsolation": "apply-shared",
-  "usingComponents": { "cy-icon": "/components/cy/icon/index" }
+  "usingComponents": { "cy-icon": "/components/cy/icon/index", "proto-sheet": "/components/proto-pop/sheet/index" }
 }

@@ -443,6 +443,13 @@ page {
   /* 页面入场浮起(utils/page-motion.js 的 --pm-* 列表/区块上浮)。原字面 cubic-bezier(.2,.82,.2,1) 散在 ~40 份 wxss,
    * 值不变收成一条,日后调「再快一点」改这一处。r2-shared 2026-11-02。 */
   --cy-ease-page-rise: cubic-bezier(.2, .82, .2, 1);
+  /* 章末溶解(pages/play/utils/chapter-dissolve.js,原型 mp.html dissolveText):字淡出 / 上提的两条原型曲线。 */
+  --cy-ease-dissolve-fade: cubic-bezier(.4, 0, .6, 1);
+  --cy-ease-dissolve-lift: cubic-bezier(.5, 0, .75, 0);
+  /* motion-story 故事正文显形(原型 intro.js / mp.html paperWrite):对焦出模糊、墨由湿到干、笔在一个字里先快后落 */
+  --cy-ease-story-focus: cubic-bezier(.2, .8, .2, 1);
+  --cy-ease-story-ink: cubic-bezier(.3, .6, .3, 1);
+  --cy-ease-story-pen: cubic-bezier(.35, .05, .45, 1);
 
   /* ==========================================================
    * ①'' 组件 token 层(T2,2026-07-14;DTCG tier-3 / M3 comp)
