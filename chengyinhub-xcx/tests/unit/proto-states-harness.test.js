@@ -19,7 +19,7 @@ test('plan:states = 主题 × 状态;games = 4 外观 × 玩法 × 阶段,没有
   const g = p.plan({ MODE: 'games', GAMES: 'qaPick,coin', LOOKS: 'paper' });
   assert.deepEqual(g, ['games/paper-default-qaPick-correct', 'games/paper-default-qaPick-wrong', 'games/paper-default-coin-correct']);
   assert.equal(p.plan({ MODE: 'games', LOOKS: 'cyber', GAMES: 'qaPick', PHASES: 'start' })[0], 'games/cyber-default-qaPick-start');
-  const n = h.GAME_KEYS.length * 2 - h.NO_VERDICT.length;
+  const n = h.GAME_KEYS.length * 2 - h.NO_VERDICT.length - h.NO_WRONG.length;
   assert.equal(p.plan({ MODE: 'games' }).length, 4 * n);
   // 与小程序侧 games 模式同名
   assert.equal(p.gameShotName('paper', 'sort', 'wrong'), h.gameShotName({ style: 'PAPER', palette: 'DEFAULT' }, 'sort', 'wrong'));

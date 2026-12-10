@@ -1,6 +1,6 @@
 const assert = require('node:assert/strict');
 const test = require('node:test');
-const search = require('../../utils/discover-search.js');
+const search = require('../../pages/publish/shared/utils/discover-search.js');
 
 test('六类搜索请求走现有公开接口，俱乐部与商家使用 RequestBody', () => {
   const requests = search.buildRequests('外滩', 8);

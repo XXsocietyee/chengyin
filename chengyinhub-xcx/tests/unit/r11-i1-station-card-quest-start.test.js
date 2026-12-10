@@ -12,7 +12,7 @@ const body = src.slice(start, src.indexOf('\n  },\n', start));
 test('详情卡开始任务先开始本站任务,再进玩法', () => {
   const questAt = body.indexOf("operation: 'QUEST_START'");
   assert.ok(questAt > 0, '用背包同一条命令开始任务');
-  assert.ok(questAt < body.indexOf('advancedPlay: { show: true, node }'), '开始任务在进玩法之前');
+  assert.ok(questAt < body.indexOf('advancedPlay: { show: true, node, inline:'), '开始任务在进玩法之前');   // proto/flow-1210:多带一个 inline,先后不变
   assert.match(body, /row\.kind === 'QUEST'[\s\S]*row\.operation === 'QUEST_START'/);
   assert.match(body, /this\._hasGenericProofFlow\(\)/, '只对通用局主题');
   assert.match(body, /themeCostChoice: \{ row: questStart, selected: -1 \}/, '要选费用组时走背包同一张选择单');

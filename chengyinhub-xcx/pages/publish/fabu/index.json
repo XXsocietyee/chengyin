@@ -9,7 +9,7 @@
     "cy-date-sheet": "/components/cy/date-sheet/index",
     "cy-btn": "/components/cy/btn/index",
     "cy-reward-selector": "/pages/publishkit/components/reward-selector/index",
-    "cy-category-sheet": "/components/cy/category-sheet/index",
+    "cy-category-sheet": "../shared/components/cy/category-sheet/index",
     "cy-switch": "/components/cy/switch/index",
     "cy-icon": "/components/cy/icon/index",
     "cy-sheet": "/components/cy/sheet/index",
