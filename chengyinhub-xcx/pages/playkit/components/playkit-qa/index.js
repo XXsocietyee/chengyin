@@ -332,6 +332,24 @@ Component({
       this.setData({ submitted: false, ctaDisabled: !hasText, ctaLabel: hasText ? '重试' : '提交' });
     },
     'show, options, mode, multi, passed, finished, judge, lastOptionId, lastOptionIds, feedbackText, feedbackImages, sessionId, nodeId': function (show, options, mode, multi, passed, finished) {
+      this._syncProps(show, options, mode, multi, passed, finished);
+    },
+  },
+  lifetimes: {
+    /* 挂上之后再对一次:选项题打开着、组件里一条选项都没排出来、可属性里明明有 → 用属性重排一遍(重触发上面的观察器) */
+    ready() {
+      const rows = optionRows(this.data.options);
+      if (this.data.show && this.data.mode === 'pick' && rows.length && !(this.data.optionList || []).length) this._syncProps(true, rows, this.data.mode, this.data.multi, this.data.passed, this.data.finished);
+    },
+    detached() {
+      clearCooldown(this);
+      clearTimeout(this._fbT1); clearTimeout(this._fbT2); clearTimeout(this._wonT); clearTimeout(this._popT);
+      this._qaDisposed = true; this._qaVisible = false; this._qaEpoch = (this._qaEpoch || 0) + 1;
+    },
+  },
+  methods: {
+    /** 属性 → 选项列表 / 按钮 / 反馈(原来写在上面那条观察器里;挂上后的自检也走这里,不写回 options 属性) */
+    _syncProps(show, options, mode, multi, passed, finished) {
       // 2026-12-07 won 收起要不要等 750ms:这一局里亲眼看着还没答对过 = 等;一打开就是答对的旧视图 = 直接收起
       if (show && !passed) this._qaSawUnpassed = true; else if (!show) this._qaSawUnpassed = false;
       if (this._qaDisposed) return;
@@ -404,20 +422,6 @@ Component({
       /* 2026-11-21 主人「游戏要顺」:题、选项、按钮首帧一起出 —— 原来先藏 1 秒选项再淡入,
          叠上入场错峰,选项问答(路线里用得最多的玩法)实测近 3 秒才能点。 */
     },
-  },
-  lifetimes: {
-    /* 挂上之后再对一次:选项题打开着、组件里一条选项都没排出来、可属性里明明有 → 用属性重排一遍(重触发上面的观察器) */
-    ready() {
-      const rows = optionRows(this.data.options);
-      if (this.data.show && this.data.mode === 'pick' && rows.length && !(this.data.optionList || []).length) this.setData({ options: rows.slice() });
-    },
-    detached() {
-      clearCooldown(this);
-      clearTimeout(this._fbT1); clearTimeout(this._fbT2); clearTimeout(this._wonT); clearTimeout(this._popT);
-      this._qaDisposed = true; this._qaVisible = false; this._qaEpoch = (this._qaEpoch || 0) + 1;
-    },
-  },
-  methods: {
     /** 原型 gameApi.ok 收起时的 gk-won__a:文字题 = 玩家答对的那个答案(服务端认可的写法优先);选项题那一行自己就是答案,不另写 */
     _wonAnswer() {
       if (this.data.mode !== 'type') return '';
