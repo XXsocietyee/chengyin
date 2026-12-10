@@ -2548,7 +2548,13 @@ page { background: var(--cy-color-bg-page); }
    perspective translateY(46px) rotateX(-18deg) scale(.96)、透明 → 原位,.9s 回弹曲线、透明度 .6s。
    翻的是包在卡外的 .kc-flip:锚点(chfullKitAnchor)和段落本身不动,scroll-into-view 量到的位置不受影响;按压留在卡上。 */
 .kc-flip { opacity: 0; transform: perspective(900px) translateY(88rpx) rotateX(-18deg) scale(.96); } /* ds-ok 原型 46px */
-.chfull__para.is-in .kc-flip { opacity: 1; transform: none; transition: transform .9s cubic-bezier(.22, 1.2, .36, 1), opacity .6s ease; }
+.chfull__para.is-in .kc-flip, .chfull__para.is-in .chfull__game-cue { opacity: 1; transform: none; transition: transform calc(.9s * var(--ms, 1)) cubic-bezier(.22, 1.2, .36, 1), opacity calc(.6s * var(--ms, 1)) ease; }
 .play--reduced-motion .kc-flip { opacity: 1; transform: none; transition: none; }
+/* motion-depth 2/4 故事流里的站卡 / 游戏卡(原型 .nx,含圣诞寻树站卡 .nx.xnx)同样翻下来(fx.js:66-67 .enter → .in);
+   按下仍是 cy-pressed 的 .97 + 整页液体弹簧(press.wxs 的 scale,与 transform 叠加)。--ms = 慢放钩子(utils/motion-scale.js)。 */
+.chfull__para .chfull__game-cue { opacity: 0; transform: perspective(900px) translateY(88rpx) rotateX(-18deg) scale(.96); } /* ds-ok 原型 46px */
+.chfull__para.is-in .chfull__game-cue.cy-pressed { opacity: .92; transform: scale(.97); transition: transform var(--cy-motion-press) var(--cy-ease-out), opacity var(--cy-motion-press) var(--cy-ease-out); }
+.play--reduced-motion .chfull__para .chfull__game-cue { opacity: 1; transform: none; transition: none; }
+.chfull.is-chat .chfull__para .chfull__game-cue { opacity: 1; transform: none; }
 /* AUDIT-PLAY 3.9 正在念的那一段(原型 games.css:546 .rd .ln.reading):强调色 55% 的下划线,1.5px 粗、离字 6px */
 .chfull__para.is-reading { text-decoration: underline; text-decoration-color: rgba(var(--lk-a-rgb, 255, 255, 255), .55); text-decoration-thickness: 3rpx; text-underline-offset: 12rpx; } /* ds-ok 原型定值 */

@@ -677,6 +677,7 @@ Page({
 
   onLoad(options) {
     walkingSync.ensureAudioPlaysInSilentMode(wx);
+    if (motionK() !== 1) this.setData({ motionMs: motionK() });   // motion-depth 2/4:慢放钩子乘到阅读面的 CSS 时长(--ms)
     this._armSystemUiCover(); // L01-011:相机 / 扫码 / 预览等短系统界面之后的 onHide 不再写服务端暂停快照
     loadStoryFont(STORY_FONT_URL); /* P-60:故事流手写体(未配置 / 失败时 .cy-story-hand 回落系统字体) */ this._initTopbar(); /* 左上角上次选的显示(罗盘 / 地图) */
     this._playOwner = this._playMember();
