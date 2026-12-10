@@ -69,7 +69,7 @@ function popTick(inst) {
   var m = st.m;
   if (!m || !m.live) return;
   var t = vt(m);
-  if (m.dir === 'in' && !m.shown && t - m.t0 >= 40) { m.shown = true; st.tr = 'opacity ' + sec(.18, m.sc); st.op = ''; }
+  if (m.dir === 'in' && !m.shown && t - m.t0 >= 40) { m.shown = true; st.tr = 'opacity ' + sec(0.18, m.sc); st.op = ''; }
   spring2Step(m, adv(m, t));
   var done = spring2Done(m) || t - m.t0 > 2500;
   if (done) { m.x = m.bx; m.y = m.by; }
@@ -114,7 +114,7 @@ function popCmd(nv, ov, owner, inst) {
     popRun(inst, 'in', 260, 19);
   } else if (c.op === 'close') {
     if (!st.liq || truthy(ds.rm)) return;
-    var s = scaleOf(inst); st.op = '0'; st.tr = 'opacity ' + sec(.16, s) + ' ' + sec(.06, s);
+    var s = scaleOf(inst); st.op = '0'; st.tr = 'opacity ' + sec(0.16, s) + ' ' + sec(0.06, s);
     popRun(inst, 'out', 700, 52);
   }
 }
@@ -350,7 +350,7 @@ function dragEnd(e, owner) {
   if (!sh) return;
   if (d.dy > 140 || v > 700) {
     var r = rectOf(sh);
-    if (w) w.setStyle({ 'background-color': 'rgba(0,0,0,0)', transition: 'background-color ' + sec(.3, scaleOf(sh)) });
+    if (w) w.setStyle({ 'background-color': 'rgba(0,0,0,0)', transition: 'background-color ' + sec(0.3, scaleOf(sh)) });
     if (!d.rm) shSlide(sh, d.dy, ((r && r.height) || 600) + 40, 160, 20, v);
     owner.callMethod('onDragClose', {});
   } else {
