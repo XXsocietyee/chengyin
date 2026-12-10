@@ -100,3 +100,17 @@ test('源码:对照原型 scrollIntoView nearest;卸载时清掉定时器', () =
   assert.match(js, /scrollIntoView\(\{ block: 'nearest' \}\)\(games\.js:75\)/);
   assert.match(js, /detached\(\) \{[^}]*clearTimeout\(this\._revealT\)/);
 });
+
+test('排版:以物换物判定那一行(✓ / ✗ 与冷却)排在「重来」上面;连线内嵌档判定块排在「确认连线」上面', () => {
+  const kit = (n) => fs.readFileSync(path.join(ROOT, 'pages/playkit/components/' + n + '/index.wxml'), 'utf8');
+  const bt = kit('playkit-barter');
+  const undo = bt.indexOf('<view class="bt__undo"');
+  assert.ok(undo > 0);
+  for (const k of ['<view class="gres gres--ok"', '<view class="gres gres--bad', '<view class="pk-cd"']) assert.ok(bt.indexOf(k) > 0 && bt.indexOf(k) < undo, k);
+  const ma = kit('playkit-match');
+  const inl = ma.indexOf('<view class="ma__res {{won ?');
+  const cta = ma.indexOf('class="g-btn gk-btn {{inline ? \'ma__cta--in\'');
+  assert.ok(inl > 0 && cta > 0 && inl < cta);
+  const cf = kit('playkit-classify');
+  assert.ok(cf.indexOf('<view class="cf__res') < cf.indexOf('class="g-btn gk-btn'), '分类本来就在按钮上面');
+});

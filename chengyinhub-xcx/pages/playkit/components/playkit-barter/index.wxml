@@ -45,24 +45,25 @@
       </view>
     </view>
 
-    <!-- 原型 .acts 里只有一颗次钮「重来」:背包回到开局(一直是亮的,过了才收) -->
-    <view class="bt__undo" wx:if="{{!passed}}" bindtap="onUndo"
-          aria-role="button" aria-label="重来，背包回到开局"
-          bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-rm="{{reducedMotion ? 1 : 0}}" data-big="1" hover-class="bt__undo--press" hover-stay-time="80">重来</view>
-
-    <!-- 原型 barter api.ok('换到了' + 目标) / api.bad:点阵 ✓ / ✗ + 一句,在卡里(2026-12-09 verdict 2:原来答对 / 答错和开局一模一样) -->
+    <!-- 原型 barter api.ok('换到了' + 目标) / api.bad:点阵 ✓ / ✗ + 一句,在卡里;✗ 一行 2.2s 淡、2.7s 收(gk-result.bad,VERDICT 1210-3) -->
     <view class="gres gres--ok" wx:if="{{passed}}" aria-role="status">
       <cy-gk-mark class="gres__m" ok="{{true}}" size="big" seq="{{attempts}}" />
       <view class="gres__t">换到了{{goalText}}</view>
     </view>
-    <view class="gres gres--bad" wx:elif="{{attempts > 0 && (v.wrongLine || lastFeedback)}}" aria-role="alert">
+    <view class="gres gres--bad {{gres.fade ? 'gres--fade' : ''}}" wx:elif="{{gres && !gres.ok}}" aria-role="alert">
       <cy-gk-mark class="gres__m" ok="{{false}}" size="big" seq="{{attempts}}" />
-      <view class="gres__t">{{v.wrongLine || lastFeedback}}</view>
+      <view class="gres__t">{{gres.t}}</view>
     </view>
     <view class="pk-cd" wx:if="{{cooldownLeft > 0}}" aria-live="polite">
       <text class="pk-cd__t">线索核对冷却中，{{cooldownLeft}} 秒后可再次提交</text>
       <view class="pk-cd__bar"><view class="pk-cd__fill" style="transform:scaleX({{cooldownPct / 100}})"></view></view>
     </view>
+
+    <!-- 原型 .acts 里只有一颗次钮「重来」:背包回到开局(一直是亮的,过了才收)。
+         VERDICT 1210-8(lead b14):判定那一行排在它上面 —— 高卡在小屏上「重来」已到屏底,排在下面的 ✗ 只露出半个 -->
+    <view class="bt__undo" wx:if="{{!passed}}" bindtap="onUndo"
+          aria-role="button" aria-label="重来，背包回到开局"
+          bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-rm="{{reducedMotion ? 1 : 0}}" data-big="1" hover-class="bt__undo--press" hover-stay-time="80">重来</view>
   </view>
 
   <!-- 原型没有这颗钮:换到目标那一下就结。正式版的判定在服务端重放,所以留一颗「就这样换」,
