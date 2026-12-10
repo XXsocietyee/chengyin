@@ -1,0 +1,7 @@
+# Lane backend-routes (cloud-1209)
+The iOS app is waiting on backend routes that don't exist yet. Add them backward compatibly, with tests, matching existing controller/service patterns (find similar routes first).
+1. Media upload for feedback images in the template import form, and for club post-image / logo / cover via the existing media-receipt mechanism (search "receipt" in controllers; reuse it).
+2. External game link for templates: upload an H5/Cocos/.qmod package (≤10 MB), store it, link it to a template, review status (pending/approved/rejected), publish. Validation server-side: size, file types, no payment code (mirror the app's ExternalGameValidator / WorkshopModuleImportGate rules — read them in repo XXsocietyee/chein-app branch parity/g11-integrated).
+3. The five recovery/receipt routes the app calls but the backend lacks (12-05 finding): find them by grepping the app (chein-app, parity/g11-integrated) for API paths and diffing against this backend's @RequestMapping paths; list every app-called path with no backend route, implement the player-facing ones, and list the rest.
+4. Universal links: add the `apple-app-site-association` file content for www.chengyinhub.com (paths the app handles: find them in the app's deep-link router) under the ops/static location this repo uses; document how ops deploys it. App ID prefix/team: leave a clearly marked placeholder if not in the repo.
+Report in the PR: route list, tests, deploy steps.
