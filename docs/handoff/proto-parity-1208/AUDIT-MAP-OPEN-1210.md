@@ -86,7 +86,8 @@ Status: **MATCH** = same behaviour and value. **DIFF** = present but different. 
 | L3 | Haze: `.m3--leg .m3__haze{animation:m3haze 3.6s both}` with keyframes 0–70 % at 1 and 100 % at 0 (ease), so the top haze clears from 2.52 s to 3.6 s (measured) | `hz = 1` for the whole leg | **DIFF → fixed** |
 | L4 | `.route3 .vm__attr{bottom:auto;top:100px}` | attribution stays at the bottom, under the card | **DIFF → fixed** |
 | L5 | Pins as O8; the next pin is red `#FF3B30`, 30 px, same white 3 px ring and drop shadow (no halo: 2277 overrides 1737) | next pin 30 px with a 9 px red halo; other pins 24 px | **DIFF → fixed** |
-| L6 | `.tophd`: back circle and 「<主题> · 第N章」 over the leg | none (r9 removed the back button "because the prototype has none", but `vmLeg` builds one) | **MISSING, not fixed here**: a new tappable needs the action ledger, the press-coverage ratchet (28) and the single-back rule. Left for a lead/owner decision |
+| L6 (**P0**, lead DevTools frames 12-10) | `.tophd`: back circle and 「<主题> · 第N章」 over the leg (`vmLeg`, raster `chapterLeg` alike); the opening has none | none: the route-fly layer (z 133) covered the page back after the first frame, so the player had no in-page way back and no title | **MISSING → fixed**: the standard `cyb` back (same position as the page back) and a `cyb-t` title at z 134, for the whole leg in all looks; back opens the quit confirmation (`openLeaveConfirm`), which is lifted above the leg (z 135). The opening still shows no header |
+| L9 | Avatar during the leg: vector `vmLeg` moves it along the ride (`onStep: map.mv(me, p)`, mp.html:6900) and it ends at B (measured frame `proto-survival-leg-card.jpg`); only the raster fallback `chapterLeg` leaves it at A | moves to B, raised 40 px so it doesn't cover the red pin (owner 12-10) | MATCH with the vector reference (the lead's note cites the raster fallback) |
 | L7 | `.rcard` bottom card, 1.1 s rise | standard pop material `.op2__pop.is-leg`, same 1.1 s rise | **KEPT** (owner 12-10, #295) |
 | L8 | Card → `chapterGate` | look transition → gate (owner 12-10) | **KEPT** |
 
@@ -139,7 +140,6 @@ All 12 fix tests fail against master's source and pass on this branch (negative 
 
 - **O3 clouds**: the prototype's vector opening has none. The mini-program shows them because the editor has an option 「开场云层」 (default 开). Either drop the clouds and the option, or keep both.
 - **O20 confetti**: the prototype's vector opening has none. It was added by #264 (owner-approved motion lane).
-- **L6 leg header**: the prototype `vmLeg` draws a back button and 「主题 · 第N章」. Adding a tappable needs the action ledger, press-coverage and single-back gates, plus an owner call (r9 removed it).
 - **P3 / P4 street names and turn side**: the manifests have no street steps.
 - **O24 upright street labels**: baked images can't do this; see above.
 - **Radar pulse**: the radar is a 132 px baked image in the page (no free keyframes slot there). It keeps the static first ring.

@@ -234,3 +234,22 @@ test('O22 深 / 浅底图按外观:20 个外观 × 配色与原型 PAL_LIGHT(mp.
   assert.match(read('pages/play/utils/play-fly.js'), /_flyKind\(\) \{ const c = LC\.colorsFor\(this\._look\); return LC\.luminance\(c\.bg\) > LC\.luminance\(c\.ink\) \? 'light' : 'dark'; \}/);
   void def;
 });
+
+/* ---------- L6 章间路线的顶栏(lead 12-10 DevTools 帧 P0:路线盖住页面返回,玩家没有页内退路也没有标题) ---------- */
+test('L6 章间路线:圆返回钮(→ 暂停确认,不直接退页)+「主题 · 第N章」整段都在、压在路线之上;开场飞越不出', () => {
+  const page = read('pages/play/index.wxml');
+  const fly = page.indexOf('<cy-route-fly id="routeFly"');
+  const back = page.indexOf('<view class="play-back leg-back cyb cyb--at {{lookClass}}" wx:if="{{routeFly.show && routeFly.card.leg}}" style="top:{{chrome.backMid}}px" bindtap="openLeaveConfirm" aria-role="button" aria-label="返回" hover-class="cyb--on"');
+  assert.ok(fly > 0 && back > fly, '同一颗标准返回钮(cyb、胶囊左侧同一位置),只在章间(card.leg)出');
+  assert.match(page, /<text class="st-intro__top leg-top cyb-t" wx:if="\{\{routeFly\.show && routeFly\.card\.leg\}\}" style="top:\{\{chrome\.backMid\}\}px">\{\{routeFly\.card\.head\}\}<\/text>/, '标题同出发前顶栏(原型 .tophd__t)');
+  assert.match(page, /<proto-pop class="\{\{lookClass\}\}" wx:if="\{\{leavePop\.show \|\| leavePop\.keep\}\}" style="position:relative;z-index:135"/, '暂停确认的宿主抬到路线之上(章间路线上点返回)');
+  const css = read('pages/play/index.wxss');
+  const z = (re) => Number((css.match(re) || [])[1]);
+  const flyZ = Number((page.match(/<cy-route-fly id="routeFly" class="route-fly" style="z-index:(\d+)"/) || [])[1]);
+  assert.ok(z(/\.play-back\.leg-back, \.st-intro__top\.leg-top\{ z-index:(\d+); \}/) > flyZ, '顶栏压在路线上');
+  assert.ok(135 > z(/\.play-back\.leg-back, \.st-intro__top\.leg-top\{ z-index:(\d+); \}/), '暂停确认浮在路线与顶栏之上');
+  assert.match(read('pages/play/utils/play-look.js'), /openLeaveConfirm\(\) \{ this\.setData\(\{ 'leavePop\.show': true/);
+  // 标题 = 原型 S.g.name + ' · 第' + chapterNo(S.ci) + '章'
+  assert.match(read('pages/play/utils/play-fly.js'), /head: \(this\.data\.topicName \|\| ''\) \+ ' · 第' \+ cn \+ '章'/);
+  assert.doesNotMatch(read('pages/play/utils/play-fly.js').slice(0, read('pages/play/utils/play-fly.js').indexOf('onRouteFlyGo')), /head:/, '开场飞越的卡没有 head → 不出顶栏(原型开场只有跳过)');
+});
