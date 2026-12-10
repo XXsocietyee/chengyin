@@ -133,6 +133,9 @@ function dispatcherOf(comp) {
 
 /* 烧穿那一下的时长,与 WXSS 里 burnaway 同值;两边错开会出现「烧完了还停在黑屏上」 */
 const BURN_MS = 1500;
+// 判定圈升到峰值的时长(原型 .dring 关键帧 30% 处):对 1.9s × .3,错 .7s × .3。退的时长写在 gk-frame.wxss
+const RING_UP_OK = 570;
+const RING_UP_BAD = 210;
 
 Component({
   behaviors: [reducedMotionBehavior],
@@ -450,7 +453,8 @@ Component({
       if (!this.data.card && !this.data.ringHost) this.setData({ ringHost: true });
       if (this._ringT) clearTimeout(this._ringT);
       this.setData({ ringOn: true, ringBad: !!bad });
-      this._ringT = setTimeout(() => { this._ringT = null; this.setData({ ringOn: false }); }, ms(bad ? 350 : 900));
+      // 原型 @keyframes dring:30% 处到峰(.95),之后退到 0 —— 对 1.9s → 570ms 升、1330ms 退;错 .7s → 210ms 升、490ms 退(FEEDBACK 1210)
+      this._ringT = setTimeout(() => { this._ringT = null; this.setData({ ringOn: false }); }, ms(bad ? RING_UP_BAD : RING_UP_OK));
     },
 
     /** 刚按下的位置(屏上坐标):点阵波从这儿扫出去(原型 spring.js 的 LAST_PRESS)。只记数,不 setData。 */
@@ -564,11 +568,15 @@ Component({
         没有逐帧动画:挂类 → 换成弱一档 → 摘掉,text-shadow 过渡接着走(WXSS .st--chroma*)。 */
     _chroma(bad) {
       clearTimeout(this._chromaT);
-            this.setData({ chroma: bad ? 'bad' : 'ok' });
-      this._chromaT = setTimeout(() => {
-        if (!bad) this.setData({ chroma: 'ok2' });
-        this._chromaT = setTimeout(() => { this._chromaT = null; this.setData({ chroma: '' }); }, ms(bad ? 0 : 210));
-      }, ms(bad ? 135 : 150));
+      // 原型 dchroma .6s:0 → 25%(150ms)满 → 60%(360ms)弱一档 → 100%(600ms)无;dchromaBad .45s:0 → 30%(135ms)满 → 100%(450ms)无。
+      // 每一段一个类,类上写这一段的过渡时长;最后一段(-end)也要有自己的时长,否则摘类那一下字边是「啪」地没的(FEEDBACK 1210)
+      const plan = bad ? [['bad', 135], ['bad-end', 315]] : [['ok', 150], ['ok2', 210], ['ok-end', 240]];
+      const go = (i) => {
+        if (i >= plan.length) { this._chromaT = null; this.setData({ chroma: '' }); return; }
+        this.setData({ chroma: plan[i][0] });
+        this._chromaT = setTimeout(() => go(i + 1), ms(plan[i][1]));
+      };
+      go(0);
     },
     /** 分发器看见服务端刚判对 / 判错(任何玩法,内嵌和整屏都算):补那一下波 + 圈 + 色差(VERDICT 1210-7)。
         玩法自己已经扫过的,ring / wave 的去重会挡掉。 */

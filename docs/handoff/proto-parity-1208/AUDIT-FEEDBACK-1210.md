@@ -1,0 +1,33 @@
+# AUDIT-FEEDBACK-1210 — right vs wrong feedback, every game kind
+
+Lane FEEDBACK, 2026-12-10. Branch `feedback/proto-parity-1210` off `origin/master` `b7492893`. Prototype: `origin/design/prototype-web` `prototype/web/mp.html` + `src/world/*`.
+
+Status: shared section below is done (fixed + tested). The per-kind tables (groups A 问答 / B 推理 / C 互动 / D 挑战) are being filled in and will be appended in the next push.
+
+Reference frames: `feedback/strips/<look>-<key>-<phase>.jpg` = prototype slow-motion strips (×8 virtual clock, one frame per 100 prototype-ms from the press of 确认), made with `feedback/proto-feedback-strips.js`.
+
+## Shared verdict (every kind): `gameApi.ok / .bad`, `ditherWave`, `ditherCheck / ditherCross`, `.dring`, `.dchroma`, `.gres`
+
+Prototype refs: `games.js:71-80` (gameApi), `:285-291` (inline won override), `dither.js:8-60`, `games.css:38-41, :325-331, :434-449, :910-916`, `gameskin.css:57-60, :151`, `walk.js:132` (chime → haptic only), `spring.js:9-17`.
+MP refs: `KIT/` = `chengyinhub-xcx/pages/playkit/components/`, `U/` = `chengyinhub-xcx/pages/playkit/utils/`, `ST/` = `chengyinhub-xcx/pages/playkit/style/`.
+
+| # | Aspect | Prototype (correct / wrong) | Mini-program before | Status | Fix / proof |
+|---|---|---|---|---|---|
+| S1 | Haptic | ok `vibrate([15,40,25])` then `chime(true)` → `vibrate(10)`; bad `vibrate(60)` then `vibrate(30)` (`games.js:74,77`, `walk.js:132`) | ok light + medium 55 ms later, bad heavy, deduped per polarity (`U/judge-haptic.js:23-42`) | MATCH (two distinct patterns; `wx.vibrateShort` has no ms) | — |
+| S2 | Sound | none in mp.html (owner 12-05, `walk.js:129-132`) | none | MATCH | — |
+| S3 | Dither wave | ok multicolour 1050 ms, band max(90, R/2); bad red 520 ms, band max(160, .95R) floods; ease 1-(1-t)^2.2; cell 5 px (`dither.js:8-29`) | same formulas (`U/dither-wave.js:8-87`), canvas on the stage (`KIT/play-stage/index.js:464-500`) | MATCH | `playkit-dither-wave.test.js`, `verdict-1210-9` |
+| S4 | Wave origin | centre of the last pressed control (`spring.js:20-21` LAST_PRESS rect) | touch point of the last press (`KIT/play-stage/index.js:457-460`) | DIFF (accepted) | the touch point is inside the same control; WeChat events give no element rect across component boundaries |
+| S5 | Wobble | ok spring x .985 / y 1.02 → 1, k 200 c 9; bad x 1.03 / y .985 vx −3, k 420 c 13 (`dither.js:19`) | sampled from the same spring (`U/dither-wave.js:91-113`) | MATCH | `playkit-dither-wave.test.js` |
+| S6 | Colour fringes | `.dchroma` .6s: 150 ms full → 360 ms half → 600 ms none; `.dchroma-bad` .45s: 135 ms full → 450 ms none (`games.css:438-449`) | ok 150 → ok2 210 → class dropped, base `.45s` fade (≈810 ms); bad 135 → dropped, `.45s` (≈585 ms) (`KIT/play-stage/index.js:565-571`, `index.wxss:228-231`) | DIFF | each segment is its own class with its own duration: ok 150 / 210 / 240, bad 135 / 315 (`play-stage/index.js` `_chroma`, `index.wxss` `.st--chroma-*-end`). Test: `feedback-1210-shared` "色差" |
+| S7 | Outline ring | `.dring` keyframes 0 → .95 at 30 % → 0, ease-out: ok 1.9 s (570 up / 1330 down), bad .7 s (210 / 490) (`games.css:435-447`) | on .25 s to opacity 1, off after 900 / 350 ms, fade 1 s / .35 s (`ST/gk-frame.wxss:55-59`, `play-stage/index.js:453`) | DIFF | peak .95; up .57 s / .21 s; off at 570 / 210 ms; down 1.33 s / .49 s. Test: "判定圈" |
+| S8 | ✓ / ✗ mark reveal | ✓ starts 180 ms, 520 ms, lit when 1.25t > .9·bayer + .25·row → 25/50/75/100 % at 326/419/513/647 ms; ✗ 60 ms + 240 ms, 1.2t > bayer → 104/154/204/254 ms (`dither.js:31-60`) | ✓ steps at 180/310/440/570 ms (first step already 25 % at 180); ✗ 60/120/180/240 (`KIT/gk-mark/index.js:9-11, :49-50`) | DIFF | step times = the prototype's coverage times (`gk-mark/index.js` `STEPS_OK / STEPS_NO`), slow-motion hook applied. Tests: "记号 ✓ …", "记号:同一行再判一次" |
+| S9 | Mark size / colours | 56 px big, 22 px in option, #34C759 / #FF3B30, white stroke s·.095 | 108 rpx / 42 rpx, same colours (`KIT/gk-mark/index.wxss`) | MATCH | — |
+| S10 | Result row entrance | `.gres{animation:gkIn .4s both}`: opacity 0, translateY 12 px, blur 6 px → none, `ease` (`games.css:12, :38`) | `pk-in`: 200 ms, 18 px, no blur, `cubic-bezier(.2,.9,.3,1)` (`ST/play-surface.wxss:100-114`); stage fallback row had no entrance | DIFF | `.gres.pk-in, .gk-res.pk-in, .st__rcpt.pk-in`: .4 s ease, 23 rpx, blur 6 px via `--pk-in-y / --pk-in-f` in the existing `pk-in` keyframes (no new keyframes). Test: "结果行入场" |
+| S11 | Wrong row fade | `.gres.fade{opacity:0;transition:opacity .45s}` at 2200 ms, removed 2700 ms (`games.js:78`, `games.css:39`) | **bug**: `pk-in` fills `both`, so its last frame (opacity 1) overrides `.gres--fade` on the same node; the ✗ row never faded, it vanished at 2.7 s. Same on hangman `hm__res`, reaction `rk__res`, stopwatch `sw__res` | DIFF (bug) | `animation-fill-mode: backwards` on every result node that also fades (Chromium check: before = opacity stays 1; after = 0.22 at +200 ms, 0 at +600 ms). Gate test scans every playkit WXML: "判错那行:任何同时挂 pk-in 与 gres--fade" |
+| S12 | Row text | 500 14.5 px / 1.6, margin 2 8 6, max 300 px; quiet 15.5 / 1.7, wrong-quiet in mute; row margin-top 16 / quiet 18 (`games.css:38-41, :329-331`) | `ST/gk-kit.wxss:137-157` | MATCH | — |
+| S13 | Correct row stays | until 继续; inline also green flash at 750 ms (`gkFlash` .9 s) and collapse (`games.js:285-291`) | flash MATCH (`U/gk-result.js:32-44`, `ST/gk-kit.wxss:269-270`); no collapse | MATCH / lead override | VERDICT 1210-6: the card does not collapse (lead decision) |
+| S14 | Wrong row replaced on repeat | old `.gres.bad` removed before the new one (`games.js:77`) | `gk-result.bad` clears timers and replaces `gres` (`U/gk-result.js:83-91`) | MATCH | — |
+| S15 | Repeat wrongs replay wave / ring / fringe / haptic | every `api.bad` call | stage dedupes only within 400 ms of the same polarity (one judgement arriving by two paths); haptic 300 ms | MATCH | Test: "判错连着来" |
+| S16 | Kind badge | fills `--gk-hi` / icon `--gk-on` on correct, `.35s`; PAPER also `rotate(-4deg)` (`gameskin.css:57-60, :151`) | fill MATCH (`ST/gameskin.wxss:42-43`); no PAPER tilt | MISSING | `--gk-done-rot: -4deg` on `.gk-look--paper` (`ST/gk-looks.wxss`), `.gk-badge--done{transform:rotate(var(--gk-done-rot,0deg))}`. Test: "种类角标" |
+| S17 | Reduced motion | no wave / fringe / spring; mark drawn crisp; ring .01 s | no wave / ring / fringe / haptic; mark step 4 at once | MATCH (MP also skips haptic: `utils/motion.js:222`) | — |
+| S18 | Per-look option colours `--gk-yes / --gk-no` | `gameskin.css:11-37` × 4 looks × 5 palettes + xmas | `ST/gk-looks.wxss:17-37`, `pages/play/flow.wxss:68-…` | MATCH (value-for-value) | `audit-f02b-verdict-colours.test.js` |

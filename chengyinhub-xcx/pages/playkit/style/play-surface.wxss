@@ -109,8 +109,8 @@
  * 就重新起播。节点复用、只有内容原地变的场景(重掷/第二次判定/换节点)只能这么补。 */
 .pk--reset .pk-in { animation: none; }
 @keyframes pk-in {
-  from { transform: translateY(36rpx); opacity: 0; }        /* ds-ok 原型 18px */
-  to { transform: none; opacity: 1; }
+  from { transform: translateY(var(--pk-in-y, 36rpx)); opacity: 0; filter: var(--pk-in-f, none); }        /* ds-ok 原型 18px;结果行改走 gkIn 的 12px + 6px 糊(gk-kit.wxss) */
+  to { transform: none; opacity: 1; filter: none; }
 }
 
 /* ============ 入场(2026-10-23 主人定稿「玩法入场动效」原型;2026-11-21 收短) ============
