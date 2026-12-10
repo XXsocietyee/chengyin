@@ -1,9 +1,15 @@
 // 帖子处置(F0521):me/enforcements 行是 SQL map(下划线键),同一处置可能因多次申诉 LEFT JOIN 出多行。
-const TYPE_TEXT = {
-  LABEL: '内容加标注', DOWNRANK: '降低推荐', SEARCH_EXCLUDE: '不出现在搜索中', INTERACTION_LIMIT: '限制互动',
-  HIDE_PENDING_REVIEW: '隐藏待复核', REMOVE: '移除内容', WARNING: '警告', POST_RATE_LIMIT: '限制发帖频率',
-  COMMENT_TIMEOUT: '暂停评论', READ_ONLY: '账号只读', TEMP_SUSPEND: '临时停用', PERMANENT_BAN: '永久停用',
+const i18n = require('../../../../utils/i18n.js');
+i18n.register('settingsMore', require('../../i18n/settings-more.js'));
+const tr = (key, params) => i18n.t('settingsMore', key, params);
+// 处置类型 → 词典键(中文原文见 settings-more.js;TYPE_TEXT 仍按中文导出给既有调用方)
+const TYPE_KEY = {
+  LABEL: 'tLabel', DOWNRANK: 'tDownrank', SEARCH_EXCLUDE: 'tSearchExclude', INTERACTION_LIMIT: 'tInteractionLimit',
+  HIDE_PENDING_REVIEW: 'tHidePending', REMOVE: 'tRemove', WARNING: 'tWarning', POST_RATE_LIMIT: 'tPostRate',
+  COMMENT_TIMEOUT: 'tCommentTimeout', READ_ONLY: 'tReadOnly', TEMP_SUSPEND: 'tTempSuspend', PERMANENT_BAN: 'tPermBan',
 };
+const ZH = require('../../i18n/settings-more.js').zh;
+const TYPE_TEXT = Object.keys(TYPE_KEY).reduce((out, k) => { out[k] = ZH[TYPE_KEY[k]]; return out; }, {});
 const APPEAL_OPEN = ['SUBMITTED', 'REVIEWING'];
 
 function positiveId(value) {
@@ -24,12 +30,12 @@ function timeText(value) {
 
 // 只有 UPHELD / REVERSED 是复核结论;ACTIVE 与申诉中都不得写成最终结论。
 function stateOf(status, appealStatus) {
-  if (status === 'REVERSED' || appealStatus === 'REVERSED') return { key: 'reversed', label: '已撤销处置', note: '申诉复核后原处置已撤销' };
-  if (appealStatus === 'UPHELD') return { key: 'upheld', label: '维持处置', note: '申诉复核后维持原处置' };
-  if (APPEAL_OPEN.includes(appealStatus)) return { key: 'appealing', label: '申诉处理中', note: '复核完成前不是最终结论' };
-  if (status === 'ACTIVE') return { key: 'active', label: '处置生效中', note: '尚未经过申诉复核，不是最终结论' };
-  if (status === 'EXPIRED') return { key: 'expired', label: '处置已到期', note: '' };
-  return { key: 'unknown', label: '状态待确认', note: '' };
+  if (status === 'REVERSED' || appealStatus === 'REVERSED') return { key: 'reversed', label: tr('sReversed'), note: tr('nReversed') };
+  if (appealStatus === 'UPHELD') return { key: 'upheld', label: tr('sUpheld'), note: tr('nUpheld') };
+  if (APPEAL_OPEN.includes(appealStatus)) return { key: 'appealing', label: tr('sAppealing'), note: tr('nAppealing') };
+  if (status === 'ACTIVE') return { key: 'active', label: tr('sActive'), note: tr('nActive') };
+  if (status === 'EXPIRED') return { key: 'expired', label: tr('sExpired'), note: '' };
+  return { key: 'unknown', label: tr('sUnknown'), note: '' };
 }
 
 function enforcementRows(items) {
@@ -52,8 +58,8 @@ function enforcementRows(items) {
     const type = text(row.enforcement_type).toUpperCase();
     return {
       id: positiveId(row.id),
-      typeText: TYPE_TEXT[type] || '处置',
-      targetText: positiveId(row.post_id) ? '帖文处置' : '账号处置',
+      typeText: TYPE_KEY[type] ? tr(TYPE_KEY[type]) : tr('tDefault'),
+      targetText: positiveId(row.post_id) ? tr('postAction') : tr('accountAction'),
       timeText: timeText(row.create_time),
       endText: timeText(row.ends_at),
       stateKey: state.key,

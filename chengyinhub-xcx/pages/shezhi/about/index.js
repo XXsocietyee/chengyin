@@ -4,13 +4,16 @@ const app = getApp();
 const policy = require('../../../utils/identity/identity-policy.js');
 const merchantTheme = require('../../../utils/merchant-theme.js');
 const aigcLabel = require('../../../utils/aigc-label.js');
+const i18n = require('../../../utils/i18n.js');
+i18n.register('settingsMore', require('../i18n/settings-more.js'));
+const tr = (key, params) => i18n.t('settingsMore', key, params);
 
 function getRuntimeVersion() {
   try {
     const accountInfo = wx.getAccountInfoSync();
-    return (accountInfo && accountInfo.miniProgram && accountInfo.miniProgram.version) || '开发版本';
+    return (accountInfo && accountInfo.miniProgram && accountInfo.miniProgram.version) || tr('devVersion');
   } catch (error) {
-    return '开发版本';
+    return tr('devVersion');
   }
 }
 
@@ -26,6 +29,7 @@ Page({
   },
 
   onLoad() {
+    i18n.attach(this, 'settingsMore');
     this.setData({ version: getRuntimeVersion() });
     this.syncViewTheme();
   },
@@ -59,8 +63,8 @@ Page({
     if (!link) return;
     wx.setClipboardData({
       data: link,
-      success() { toast('来源地址已复制'); },
-      fail() { toast('复制失败，可长按选中地址'); },
+      success() { toast(tr('sourceCopied')); },
+      fail() { toast(tr('copyFail')); },
     });
   },
 
@@ -72,7 +76,7 @@ Page({
   openPrivacyContract() {
     wx.openPrivacyContract({
       fail() {
-        toast('隐私保护指引暂不可用');
+        toast(tr('privacyUnavailable'));
       },
     });
   },

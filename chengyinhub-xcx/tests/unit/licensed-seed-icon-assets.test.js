@@ -110,7 +110,8 @@ test('twelve PNGs are complete decodable 192px RGBA images; corrupt and truncate
 });
 
 test('the existing offline credit area retains old notices and adds no new action', () => {
-  const wxml = read('chengyinhub-xcx/pages/shezhi/about/index.wxml').toString();
+  // 2026-12-09 中英双语:署名文案走设置分包词典,{{L.key}} 换回中文再断言
+  const wxml = require('../helpers/i18n-zh-wxml.js').read(path.join(__dirname, '../../pages/shezhi/about/index.wxml'));
   assert.match(wxml, /game-icons\.net 游戏图标/);
   assert.match(wxml, /像素城市场景 · Luis Zuno/);
   const lucide = wxml.match(/<view class="sz-attribution__name">Lucide 图标[\s\S]*?来源：lucide\.dev · 许可：lucide\.dev\/license<\/view>/);

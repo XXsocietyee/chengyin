@@ -11,6 +11,13 @@ function userText(res, fallback) {
     : fallback;
 }
 const merchantTheme = require('../../utils/merchant-theme.js');
+const i18n = require('../../utils/i18n.js');
+i18n.register('mylike', require('./i18n/mylike.js'));
+const tr = (key, params) => i18n.t('mylike', key, params);
+function favoriteTabs(withPosts) {
+  const tabs = [{ key: 'topics', label: tr('tabTopics') }, { key: 'nodes', label: tr('tabNodes') }];
+  return withPosts ? [{ key: 'posts', label: tr('tabPosts') }].concat(tabs) : tabs;
+}
 
 Page({
   /**
@@ -23,12 +30,12 @@ Page({
     navBarHeight: (app.globalData || {}).navBarHeight || 44,
     isMerchantView: false,
     // f-pages OFF-FAV-01(2026-11-11):加「据点」页签,读 GET /api/city/nodes/favorites(一次全量,无分页)
-    favoriteTabs: [{ key: 'posts', label: '帖文' }, { key: 'topics', label: '主题' }, { key: 'nodes', label: '据点' }],
+    favoriteTabs: favoriteTabs(true),
     activeFavoriteTab: 'posts',
     nodeList: [],
     postList: [],
     postMoreShow: false,
-    postMoreItems: ['取消收藏'],
+    postMoreItems: [tr('unfavorite')],
     ztList1: [], // 路线列表
     loading: false,
     refreshing: false,
@@ -47,6 +54,12 @@ Page({
    * 生命周期函数--监听页面加载
    */
   onLoad(options) {
+    i18n.attach(this, 'mylike', {
+      onLang: () => this.setData({
+        favoriteTabs: favoriteTabs(this.data.favoriteTabs.some((t) => t.key === 'posts')),
+        postMoreItems: [tr('unfavorite')]
+      })
+    });
     this.syncViewTheme();
     this.syncCommunityTab();
     this.loadLikeData();
@@ -57,13 +70,13 @@ Page({
   syncCommunityTab() {
     const readable = () => typeof app.canUseCommunity === 'function' && app.canUseCommunity(false);
     if (readable()) return;
-    this.setData({ favoriteTabs: [{ key: 'topics', label: '主题' }, { key: 'nodes', label: '据点' }], activeFavoriteTab: 'topics' });
+    this.setData({ favoriteTabs: favoriteTabs(false), activeFavoriteTab: 'topics' });
     const owner = String(app.getUserID ? app.getUserID() || '' : '');
     const pending = typeof app.loadFeatureFlags === 'function' ? app.loadFeatureFlags() : null;
     if (!pending || typeof pending.then !== 'function') return;
     pending.then(() => {
       if (owner !== String(app.getUserID ? app.getUserID() || '' : '') || !readable()) return;
-      this.setData({ favoriteTabs: [{ key: 'posts', label: '帖文' }, { key: 'topics', label: '主题' }, { key: 'nodes', label: '据点' }] });
+      this.setData({ favoriteTabs: favoriteTabs(true) });
     });
   },
 
@@ -266,15 +279,15 @@ Page({
             const postList = pageConfig.pageNum === 1 ? rows : that.data.postList.concat(rows);
             that.setData({ postList: postList, hasMorePosts: res.data.hasMore === true, errorMsg: '', refreshError: '' });
           }
-        } else finishLoadError(res, '收藏帖文加载失败');
+        } else finishLoadError(res, tr('postsLoadFail'));
       },
       fail: function (res, statusCode) {
         if (!isCurrent()) return;
-        finishLoadError(res, '收藏帖文加载失败', statusCode);
+        finishLoadError(res, tr('postsLoadFail'), statusCode);
       },
       successStatusAbnormal: function (res, statusCode) {
         if (!isCurrent()) return;
-        finishLoadError(res, '服务暂不可用，请稍后重试', statusCode);
+        finishLoadError(res, tr('serviceFail'), statusCode);
       },
       complete: function () {
         if (!isCurrent()) return;
@@ -368,16 +381,16 @@ Page({
             });
           }
         } else {
-          finishLoadError(res, '喜欢列表加载失败');
+          finishLoadError(res, tr('likesLoadFail'));
         }
       },
       fail: function (res, statusCode) {
         if (!isCurrent()) return;
-        finishLoadError(res, '喜欢列表加载失败', statusCode);
+        finishLoadError(res, tr('likesLoadFail'), statusCode);
       },
       successStatusAbnormal: function (res, statusCode) {
         if (!isCurrent()) return;
-        finishLoadError(res, '服务暂不可用，请稍后重试', statusCode);
+        finishLoadError(res, tr('serviceFail'), statusCode);
       },
       complete: function () {
         if (!isCurrent()) return;
@@ -418,16 +431,16 @@ Page({
           const rows = res.data.map(function (row) { return Object.assign({}, row, { id: row.poiId }); });
           that.setData({ nodeList: that._filterFavoriteRead('nodes', rows, removalVersion), errorMsg: '', refreshError: '' });
         } else {
-          finishLoadError(res, '收藏加载失败');
+          finishLoadError(res, tr('loadFail'));
         }
       },
       fail: function (res, statusCode) {
         if (!isCurrent()) return;
-        finishLoadError(res, '收藏加载失败', statusCode);
+        finishLoadError(res, tr('loadFail'), statusCode);
       },
       successStatusAbnormal: function (res, statusCode) {
         if (!isCurrent()) return;
-        finishLoadError(res, '服务暂不可用，请稍后重试', statusCode);
+        finishLoadError(res, tr('serviceFail'), statusCode);
       },
       complete: function () {
         if (!isCurrent()) return;
@@ -462,8 +475,8 @@ Page({
       return true;
     };
     modal.show({
-      title: '提示',
-      content: '确定要取消收藏吗？',
+      title: tr('tip'),
+      content: tr('confirmUnfavorite'),
       success: function (res) {
         if (!finishPrompt() || !that._isFavoriteResponseCurrent(owner, generation)) return;
         if (!res.confirm || that._nodeUnfavoriteRequests[requestKey]) return;
@@ -485,13 +498,13 @@ Page({
               // 回包说仍在收藏(并发下被 toggle 回来):不摘卡,重读列表对齐
               request.unknown = true;
             } else {
-              toast(userText(res, '操作失败'));
+              toast(userText(res, tr('opFail')));
             }
           },
           fail: function () {
             if (!isCurrent()) return;
             request.unknown = true;
-            toast('取消结果未确认，正在确认');
+            toast(tr('unknownChecking'));
           },
           complete: function () {
             if (!isCurrent()) return;
@@ -535,10 +548,10 @@ Page({
   // PC-180:推荐偏好设置与「不再推荐」尚未上线——说明只讲现状,不给任何会被理解成已能排除推荐的入口。
   showRecommendNote() {
     modal.show({
-      title: '收藏与推荐',
-      content: '推荐会参考你的浏览、点赞等行为。取消收藏只会把内容从这里移除，不会撤回已经记录的推荐兴趣。目前还不能设置推荐偏好，也不能把某个内容排除出推荐。',
+      title: tr('noteTitle'),
+      content: tr('noteBody'),
       showCancel: false,
-      confirmText: '知道了',
+      confirmText: tr('gotIt'),
     });
   },
 
@@ -550,7 +563,7 @@ Page({
     const maxPages = 10;
     const isCurrent = () => that._isFavoriteResponseCurrent(owner, generation)
       && that._unlikeRequests && that._unlikeRequests[requestKey] === request;
-    const stillUnknown = () => { request.reading = false; toast('取消结果未确认，请稍后再点确认'); };
+    const stillUnknown = () => { request.reading = false; toast(tr('unknownLater')); };
     request.reading = true;
     const readPage = function (pageNum) {
       app.sendRequest({
@@ -562,7 +575,7 @@ Page({
           if (!rows) return stillUnknown();
           if (rows.some(row => String(row.id) === requestKey)) {
             delete that._unlikeRequests[requestKey];
-            toast('取消没成功，可以再试一次');
+            toast(tr('unfavoriteFail'));
             return;
           }
           if (rows.length >= pageSize) {
@@ -572,7 +585,7 @@ Page({
           delete that._unlikeRequests[requestKey];
           that._recordFavoriteRemoval('topics', requestKey);
           that.setData({ ztList1: that.data.ztList1.filter(topic => String(topic.id) !== requestKey) });
-          toast('已取消收藏');
+          toast(tr('unfavorited'));
         },
         fail: function () { if (isCurrent()) stillUnknown(); },
         successStatusAbnormal: function () { if (isCurrent()) stillUnknown(); },
@@ -611,8 +624,8 @@ Page({
     };
 
     modal.show({
-      title: '提示',
-      content: '确定要取消点赞吗？',
+      title: tr('tip'),
+      content: tr('confirmUnlike'),
       success: function (res) {
         if (!finishPrompt() || !that._isFavoriteResponseCurrent(owner, generation)) return;
         if (res.confirm) {
@@ -632,20 +645,20 @@ Page({
               if (!isCurrent()) return;
               if (res.code == "200") {
                 that._recordFavoriteRemoval('topics', requestKey);
-                toast.success('取消点赞成功');
+                toast.success(tr('unliked'));
                 
                 // 回包顺序可能与点击顺序不同，按 ID 删除避免旧 index 误删其他收藏。
                 const ztList1 = that.data.ztList1.filter(topic => String(topic.id) !== requestKey);
                 that.setData({ ztList1 });
               } else {
-                toast(userText(res, '操作失败'));
+                toast(userText(res, tr('opFail')));
               }
             },
             fail: function (res) {
               if (!isCurrent()) return;
               // 断网=结果未知:锁不放、原卡片不摘,经 like_list 回读后再决定
               request.unknown = true;
-              toast('取消结果未确认，正在确认');
+              toast(tr('unknownChecking'));
             },
             complete: function () {
               if (!isCurrent()) return;
@@ -705,7 +718,7 @@ Page({
       success: (res) => {
         if (!isCurrent()) return;
         if (!res || res.code != '200') {
-          toast(userText(res, '操作失败'));
+          toast(userText(res, tr('opFail')));
           return;
         }
         this._recordFavoriteRemoval('posts', requestKey);
@@ -714,7 +727,7 @@ Page({
       },
       fail: () => {
         if (!isCurrent()) return;
-        toast('网络错误，请重试');
+        toast(tr('netFail'));
       },
       complete: () => {
         if (!isCurrent()) return;
@@ -746,13 +759,13 @@ Page({
       const dataset = res.target.dataset;
       if (dataset.postId) {
         return {
-          title: '分享一条城瘾动态',
+          title: tr('sharePost'),
           path: '/pages/square/detail/index?id=' + dataset.postId
         };
       }
       if (dataset.type === 'node') {
         return {
-          title: dataset.name ? ('据点：' + dataset.name) : '城瘾据点',
+          title: dataset.name ? tr('shareNodeTitle', { name: dataset.name }) : tr('shareNodeDefault'),
           path: '/subpackageRoam/poi-detail/index?poiId=' + encodeURIComponent(dataset.id),
           imageUrl: dataset.img || undefined
         };
@@ -762,23 +775,23 @@ Page({
       const imageUrl = dataset.img;
       
       return {
-        title: `推荐路线：${name}`,
+        title: tr('shareRoute', { name }),
         path: `/pages/topic/index/index?id=${id}`,
         imageUrl: imageUrl,
         success: function (res) {
-          toast.success('分享成功');
+          toast.success(tr('shared'));
         },
         fail: function (res) {
-          toast('分享取消');
+          toast(tr('shareCancelled'));
         }
       };
     }
     
     return {
-      title: '我的收藏',
+      title: tr('title'),
       path: '/pages/mylike/mylike',
       success: function (res) {
-        toast.success('分享成功');
+        toast.success(tr('shared'));
       }
     };
   },

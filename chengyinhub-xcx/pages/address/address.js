@@ -1,4 +1,7 @@
 const app = getApp()
+const i18n = require('../../utils/i18n.js')
+i18n.register('address', require('./i18n/address.js'))
+const tr = (key) => i18n.t('address', key)
 
 function requestErrorMessage(res, fallback) {
   return app.getRequestErrorMessage ? app.getRequestErrorMessage(res, fallback) : fallback;
@@ -32,6 +35,7 @@ Page({
    * 生命周期函数--监听页面加载
    */
   onLoad(options) {
+    i18n.attach(this, 'address');
     this._listDirty = false;
     this._listOwner = accountKey();
     this.getList();
@@ -123,16 +127,16 @@ Page({
             refreshing: false,
           })
         } else {
-          finishLoadError(res, '参与人信息加载失败');
+          finishLoadError(res, tr('loadFail'));
         }
       },
       fail: function (res) {
         if (generation !== that._listGeneration) return;
-        finishLoadError(res, '网络异常，请重试');
+        finishLoadError(res, tr('netFail'));
       },
       successStatusAbnormal: function (res) {
         if (generation !== that._listGeneration) return;
-        finishLoadError(res, '服务暂不可用，请稍后重试');
+        finishLoadError(res, tr('serviceFail'));
       },
       complete: function () {
         if (generation !== that._listGeneration) return;
@@ -203,11 +207,11 @@ Page({
           // 重新获取列表
           that.getList();
         } else {
-          if (dc) dc.failed(res.msg || '删除失败');
+          if (dc) dc.failed(res.msg || tr('deleteFail'));
         }
       },
       fail: function (res) {
-        if (dc) dc.failed('网络错误，请重试');
+        if (dc) dc.failed(tr('deleteNetFail'));
       },
       complete: function () {
         const next = Object.assign({}, that.data.deletingIds);

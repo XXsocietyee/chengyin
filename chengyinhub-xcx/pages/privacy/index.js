@@ -5,6 +5,9 @@ const app = getApp();
 const presencePrivacy = require('../../utils/roam-presence-privacy.js');
 const bgTracker = require('../../utils/location/bg-tracker.js');
 const { reader, sameReader } = require('../../utils/user-character.js');
+const i18n = require('../../utils/i18n.js');
+i18n.register('privacy', require('./i18n/privacy.js'));
+const tr = (key) => i18n.t('privacy', key);
 
 // OR-042:本人媒体行显示上传日期。服务端 createdAt 可能是毫秒数、ISO 串或「yyyy-MM-dd HH:mm:ss」;读不出就不显示。
 function uploadTimeText(value) {
@@ -42,6 +45,7 @@ Page({
   },
 
   onLoad() {
+    i18n.attach(this, 'privacy', { onLang: () => this.syncRoamCollection() });
     this.setData({ pendingAuthorization: app.hasPendingPrivacyAuthorization() });
   },
 
@@ -60,8 +64,8 @@ Page({
       const stopped = bgTracker.stopState() === 'confirmed';
       this._failedAction = this._roamAuditConfirmed ? (stopped ? '' : 'stop') : 'revoke';
       this.setData({ submitting: false,
-        submitError: this._roamAuditConfirmed ? (stopped ? '' : '系统停止定位尚未确认，请重试停止')
-          : stopped ? '本机定位已停，撤回记录待确认，请重试' : '系统停止定位及撤回记录尚未确认，请重试' });
+        submitError: this._roamAuditConfirmed ? (stopped ? '' : tr('stopUnconfirmed'))
+          : stopped ? tr('stoppedRecordPending') : tr('stopAndRecordPending') });
     }
     this.syncRoamCollection();
     this._homeCityConsentEpoch = (this._homeCityConsentEpoch || 0) + 1;
@@ -145,15 +149,15 @@ Page({
         this._mediaBeforeId = '';
         this.setData({ mediaRows: [], mediaLoading: false, mediaHasMore: false, mediaBusyId: '', mediaPreviewUrl: '', mediaPreviewType: '',
           mediaAuthRequired: code !== 403, mediaAccessDenied: code === 403,
-          mediaError: code === 403 ? '暂时无权查看媒体，请刷新重试' : '请重新登录查看本人媒体' });
+          mediaError: code === 403 ? tr('mediaNoAccess') : tr('mediaLogin') });
         return;
       }
-      done(res && Number(res.code) === 200 ? null : new Error('媒体信息加载失败，请重试'), res && res.data);
+      done(res && Number(res.code) === 200 ? null : new Error(tr('mediaLoadFail')), res && res.data);
     };
     try { app.sendRequest({ url, method, hideLoading: true, silentError: true,
       success: receive, fail: (res, status) => {
         receive(res, status);
-        if (this.mediaScopeLive(scope)) this.setData({ mediaError: '媒体请求失败，请刷新后重试' });
+        if (this.mediaScopeLive(scope)) this.setData({ mediaError: tr('mediaReqFail') });
       } }); }
     catch (error) { receive({ code: 500 }); }
   },
@@ -189,14 +193,14 @@ Page({
       return !row || (typeof row.assetId === 'number' && !Number.isSafeInteger(row.assetId)) || !this.validMediaId(id) || !['HOLD', 'APPROVED', 'REJECTED', 'UNAVAILABLE'].includes(row.reviewState)
         || (append && !this.mediaIdBefore(id, cursor)) || (index > 0 && !this.mediaIdBefore(id, String(rows[index - 1].assetId)));
     })) {
-      this.setData({ mediaLoading: false, mediaError: '媒体列表加载失败，请重试' }); return;
+      this.setData({ mediaLoading: false, mediaError: tr('mediaListFail') }); return;
     }
     this._mediaRowsScope = scope;
     this._mediaVisitLoaded = true;
-    const labels = { HOLD: '待审核', APPROVED: '已通过', REJECTED: '未通过', UNAVAILABLE: '审核暂不可用' };
-    const types = { IMAGE: '图片', AUDIO: '音频', MODEL3D: '3D 模型' };
+    const labels = { HOLD: tr('stHold'), APPROVED: tr('stApproved'), REJECTED: tr('stRejected'), UNAVAILABLE: tr('stUnavailable') };
+    const types = { IMAGE: tr('tImage'), AUDIO: tr('tAudio'), MODEL3D: tr('tModel') };
     const mapped = rows.map(row => ({ assetId: String(row.assetId), reviewState: row.reviewState,
-      reviewReason: String(row.reviewReason || ''), stateLabel: labels[row.reviewState], typeLabel: types[row.mediaType] || '媒体',
+      reviewReason: String(row.reviewReason || ''), stateLabel: labels[row.reviewState], typeLabel: types[row.mediaType] || tr('tMedia'),
       mediaType: row.mediaType, uploadTimeText: uploadTimeText(row.createdAt) }));
     this._mediaBeforeId = mapped.length ? mapped[mapped.length - 1].assetId : cursor;
     this.setData({ mediaLoading: false, mediaRows: append ? this.data.mediaRows.concat(mapped) : mapped,
@@ -239,7 +243,7 @@ Page({
     this.setData({ mediaBusyId: row.assetId, mediaError: '' });
     this.requestOwnMedia('/api/media/asset/' + row.assetId + '/retry', 'POST', scope, (error, result) => {
       this.setData({ mediaBusyId: '' });
-      if (error || !result || result.reviewState !== 'HOLD') { this.setData({ mediaError: '重新提审失败，请重试' }); return; }
+      if (error || !result || result.reviewState !== 'HOLD') { this.setData({ mediaError: tr('resubmitFail') }); return; }
       this.loadOwnMedia();
     });
   },
@@ -251,7 +255,7 @@ Page({
     this.requestOwnMedia('/api/media/asset/' + row.assetId, 'GET', scope, (error, result) => {
       this.setData({ mediaBusyId: '' });
       if (error || !result || !['HOLD', 'APPROVED', 'REJECTED', 'UNAVAILABLE'].includes(result.reviewState)) {
-        this.setData({ mediaError: '状态查询失败，请重试' }); return;
+        this.setData({ mediaError: tr('statusFail') }); return;
       }
       this.loadOwnMedia();
     });
@@ -265,14 +269,14 @@ Page({
       this.setData({ mediaBusyId: '' });
       const url = result && result.authorPreviewUrl;
       if (error || typeof url !== 'string' || !/^https?:\/\//.test(url)) {
-        this.setData({ mediaError: '本人预览加载失败，请重试' }); return;
+        this.setData({ mediaError: tr('previewLoadFail') }); return;
       }
       this.setData({ mediaPreviewUrl: url, mediaPreviewType: row.mediaType });
     });
   },
   mediaPreviewFailed() {
     if (this._mediaHidden) return;
-    this.setData({ mediaPreviewUrl: '', mediaPreviewType: '', mediaError: '预览失败，请刷新后重试；文件仍仅本人可见' });
+    this.setData({ mediaPreviewUrl: '', mediaPreviewType: '', mediaError: tr('previewFail') });
   },
   rotateMediaModel() {
     const viewer = this.selectComponent('#authorMediaModel');
@@ -292,7 +296,7 @@ Page({
     this.requestOwnMedia('/api/media/asset/' + row.assetId, 'GET', scope, (error, result) => {
       this.setData({ mediaBusyId: '' });
       if (error || !result || result.reviewState !== 'APPROVED' || typeof result.url !== 'string' || !/^https?:\/\//.test(result.url)) {
-        this.setData({ mediaError: '已审链接暂不可用，请查询状态或重试' }); return;
+        this.setData({ mediaError: tr('linkUnavailable') }); return;
       }
       wx.setClipboardData({ data: result.url });
     });
@@ -328,7 +332,7 @@ Page({
   openPrivacyContract() {
     wx.openPrivacyContract({
       fail() {
-        toast('隐私保护指引暂不可用');
+        toast(tr('privacyUnavailable'));
       },
     });
   },
@@ -345,7 +349,7 @@ Page({
     }).catch(() => {
       // F-L5C-10:同 cy-privacy-gate —— 本机已记下明确同意时,留痕待登录后自动补传,不把用户卡在本页。
       if (app.getUsageConsent && app.getUsageConsent().granted()) {
-        toast('已同意，联网后会自动补记同意记录');
+        toast(tr('agreedOffline'));
         wx.navigateBack({
           fail() { wx.switchTab({ url: '/pages/index/index' }); },
         });
@@ -354,7 +358,7 @@ Page({
       this._failedAction = 'agree';
       this.setData({
         submitting: false,
-        submitError: '同意记录失败，请检查网络后重试',
+        submitError: tr('consentFail'),
       });
     });
   },
@@ -375,7 +379,7 @@ Page({
     if (this._mediaHidden || this.data.pendingAuthorization || this.data.homeCityBusy || this.data.submitting) return;
     const scope = this.mediaScope();
     if (!(Number(scope.owner) > 0) || !scope.token || scope.token === 'dev-token') {
-      this.setData({ homeCityError: '请先登录再设置首页定位' }); return;
+      this.setData({ homeCityError: tr('loginForHomeCity') }); return;
     }
     const epoch = this._homeCityConsentEpoch || 0;
     const current = () => {
@@ -388,7 +392,7 @@ Page({
       if (!this._mediaHidden && epoch === (this._homeCityConsentEpoch || 0)) this.setData({ homeCityBusy: false });
     };
     const failed = () => {
-      if (current()) this.setData({ homeCityError: '首页城市定位设置未保存，请重试' });
+      if (current()) this.setData({ homeCityError: tr('homeCityNotSaved') });
       finish();
     };
     const eventType = enabled ? 'AGREE' : 'REVOKE';
@@ -406,17 +410,17 @@ Page({
             || row.docVersion !== VERSIONS.privacy_policy || row.eventType !== eventType) {
           throw new Error('首页定位同意记录未完成');
         }
-        toast(enabled ? '已开启首页城市自动定位' : '已关闭首页城市自动定位');
+        toast(enabled ? tr('homeCityOn') : tr('homeCityOff'));
       }).catch(failed).finally(finish);
     };
     this.setData({ homeCityBusy: true, homeCityError: '' });
     if (!enabled) { save(); return; }
     try {
       modal.show({
-        title: '首页城市定位',
-        content: '精确位置会发送给城瘾以确定首页城市，之后自动定位，不用于附近排序。',
-        confirmText: '同意定位',
-        cancelText: '暂不定位',
+        title: tr('homeCityTitle'),
+        content: tr('homeCityBody'),
+        confirmText: tr('agreeLocate'),
+        cancelText: tr('notLocate'),
         success: result => { if (result.confirm && current()) save(); else finish(); },
         fail: failed,
       });
@@ -430,8 +434,8 @@ Page({
     const live = () => !this._mediaHidden && epoch === (this._presenceEpoch || 0);
     this.setData({ submitting: true, presenceError: '' });
     presencePrivacy.setSharing(app, null, false)
-      .then(() => { if (live()) toast('已关闭附近的人位置分享'); })
-      .catch(() => { if (live()) this.setData({ presenceError: '附近的人位置分享未能关闭，请重试' }); })
+      .then(() => { if (live()) toast(tr('presenceOff')); })
+      .catch(() => { if (live()) this.setData({ presenceError: tr('presenceOffFail') }); })
       .finally(() => {
         if (!live()) return;
         this._presenceFlight = null;
@@ -441,11 +445,11 @@ Page({
 
   // PC-168:只读本机按用途的持有状态(bg-tracker),不改撤回核心(#439)。
   syncRoamCollection() {
-    const text = bgTracker.stopState() === 'failed' ? '系统停止定位尚未确认，请重试停止'
-      : bgTracker.stopState() === 'stopping' ? '正在请求系统停止定位'
-      : bgTracker.hasOwner('roam') ? '本机正在为漫游采集位置'
-      : bgTracker.isRunning() ? '漫游已停止采集；其他已开启的功能仍在使用定位'
-        : '本机未在为漫游采集位置';
+    const text = bgTracker.stopState() === 'failed' ? tr('stopUnconfirmed')
+      : bgTracker.stopState() === 'stopping' ? tr('stopping')
+      : bgTracker.hasOwner('roam') ? tr('roamCollecting')
+      : bgTracker.isRunning() ? tr('roamStoppedOthers')
+        : tr('roamNotCollecting');
     this.setData({ roamCollectionText: text });
   },
 
@@ -477,13 +481,13 @@ Page({
       if (!stopped || !stopped.ok) {
         this._failedAction = recorded ? 'stop' : 'revoke';
         this.setData({
-          submitError: recorded ? '已撤回漫游用途，但系统停止定位未确认，请重试停止'
-            : '系统停止定位及撤回记录尚未确认，请重试' });
+          submitError: recorded ? tr('withdrawnStopPending')
+            : tr('stopAndRecordPending') });
       } else if (!recorded) {
         this._failedAction = 'revoke';
-        this.setData({ submitError: '本机定位已停，撤回记录待确认，请重试' });
+        this.setData({ submitError: tr('stoppedRecordPending') });
       } else {
-        toast('已撤回漫游定位同意');
+        toast(tr('roamWithdrawn'));
         this._failedAction = '';
         this.setData({ submitError: '' });
       }
@@ -506,7 +510,7 @@ Page({
       if (!current()) return;
       this.syncRoamCollection();
       this._failedAction = result.ok ? '' : 'stop';
-      this.setData({ submitError: result.ok ? '' : '系统停止定位仍未确认，请重试停止' });
+      this.setData({ submitError: result.ok ? '' : tr('stopStillPending') });
     }).finally(() => { if (current()) { this._roamRevokeInFlight = false; this.setData({ submitting: false }); } });
   },
 

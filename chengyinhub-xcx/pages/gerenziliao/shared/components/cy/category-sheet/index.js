@@ -5,8 +5,11 @@
 const toast = require('../../../../../../utils/toast.js');
 const { resolveCategoryIcon } = require('../../../../../../utils/category-icon.js');
 const app = getApp();
+const i18n = require('../../../../../../utils/i18n.js');
+i18n.register('profile', require('../../../../i18n/profile.js'));
 
 Component({
+  behaviors: [i18n.behavior('profile')],
   properties: {
     // G-2:透传给内层弹层的返回守卫开关;宿主页已有自己的 page-container 覆盖它时传 false
     backGuard: { type: Boolean, value: true },
@@ -63,7 +66,7 @@ Component({
             that.setData({
               categoryList: [],
               loaded: false,
-              loadError: app.getRequestErrorMessage(res, '分类加载失败'),
+              loadError: app.getRequestErrorMessage(res, i18n.t('profile', 'categoryFail')),
             });
           }
         },
@@ -72,7 +75,7 @@ Component({
           that.setData({
             categoryList: [],
             loaded: false,
-            loadError: app.getRequestErrorMessage(res, '分类加载失败'),
+            loadError: app.getRequestErrorMessage(res, i18n.t('profile', 'categoryFail')),
           });
         },
       });

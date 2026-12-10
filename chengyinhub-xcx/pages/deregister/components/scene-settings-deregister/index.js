@@ -1,6 +1,9 @@
 const { initialData, methods } = require('../../deregister-flow.js');
+const i18n = require('../../../../utils/i18n.js');
+i18n.register('deregister', require('../../i18n/deregister.js'));
 
 Component({
+  behaviors: [i18n.behavior('deregister')],
   properties: {
     theme: { type: String, value: 'player' },
   },

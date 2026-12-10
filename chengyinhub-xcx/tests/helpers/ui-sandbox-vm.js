@@ -49,6 +49,8 @@ function install(sandbox) {
   const inner = sandbox.require;
   const shim = function (request) {
     if (/(^|\/)(utils\/i18n|cy-i18n)(\.js)?$/.test(String(request))) return i18nRequire(String(request));
+    // 分包词典 i18n/<ns>.js(沙箱没有文件名时按词典名找唯一一份)
+    if (/(^|\/)i18n\/[\w-]+(\.js)?$/.test(String(request))) { const dict = i18nRequire(String(request)); if (dict) return dict; }
     // 2026-11-24 L09-114 补加的三个共享模块:测试自己的 require 桩优先,桩不认识(抛错)时才装真模块
     if (LATE_MODULE.test(String(request)) && typeof inner === 'function') {
       try { return inner.apply(this, arguments); } catch (error) { return loadUiModule(request, sandbox); }

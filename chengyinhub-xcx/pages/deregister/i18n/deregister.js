@@ -1,0 +1,45 @@
+// 账号注销词典(《账号注销须知》正文是法律文本,仍按原文显示)
+module.exports = {
+  zh: {
+    title: '注销账号', submitted: '注销申请已提交',
+    coolingEnded: '冷静期已结束，账号将在随后的凌晨批次中完成注销；完成前仍可撤销。', paused: '账号功能已暂停，冷静期结束前可撤销申请',
+    coolingEndAt: '冷静期结束时间：{time}', executeAt: '预计执行时间：{time}', cancelFail: '撤销没有完成', retry: '重试', cancelApply: '撤销注销申请',
+    consequence: '注销后账号无法恢复；公开内容将匿名化，依法需要留存的交易记录将停止用于其他目的。', viewNotice: '查看《账号注销须知》',
+    readConfirm: '我已阅读并理解注销后果', smsCode: '短信验证码', sending: '正在发送验证码', sendingShort: '发送中…', resend: '重新发送', getCode: '获取验证码',
+    codeSent: '验证码已发送至尾号 {phone} 的手机号', codeNotSent: '验证码没有发送', wechatVerify: '此账号未绑定手机号，提交时将通过微信重新确认本人。',
+    verifyUnavailable: '身份验证暂不可用，请重新核验注销条件。', applyFail: '注销申请没有提交', applyWechat: '微信确认并申请注销', applyConfirm: '确认申请注销',
+    blocked: '暂时无法注销', handleFirst: '请先处理以下事项：', recheck: '我已处理，重新检查',
+    loginToView: '登录后查看账号注销条件', noAccess: '当前身份不能查看注销条件', login: '登录', refresh: '刷新',
+    checkFail: '注销条件核验失败', checking: '正在核验注销条件', statusUnknown: '账号状态待确认',
+    errCheck: '没能确认注销条件，请稍后重试', errStatusRead: '注销状态暂时无法读取，请重试', errStatusUnknown: '账号注销状态待确认，请稍后重试',
+    errStatusNet: '网络异常，注销状态没有读取成功', errService: '服务暂时不可用，请稍后重试', errPrecheck: '注销条件返回异常，请稍后重试',
+    errPrecheckNet: '网络异常，注销条件没有核验成功', errBindPhone: '请先绑定手机号后再获取验证码', errSmsFail: '验证码发送失败，请重试',
+    errSmsNet: '网络异常，验证码没有发送', errSmsService: '服务暂时不可用，验证码没有发送', errPhoneNet: '网络异常，手机号没有读取成功',
+    errPhoneService: '服务暂时不可用，手机号没有读取成功', errConfirmRead: '请先确认已阅读并理解注销后果', errVerifyUnavailable: '身份验证暂不可用，请重新核验',
+    errEnterCode: '请输入短信验证码', errApply: '注销申请没有提交成功，请重试', errApplyNet: '网络异常，验证码和确认状态已保留，请重试',
+    errApplyService: '服务暂时不可用，验证码和确认状态已保留，请重试', errWechat: '微信身份确认失败，请重试', errConsent: '同意记录失败，请重试',
+    errCancel: '撤销申请没有完成，请重试', errCancelNet: '网络异常，撤销申请没有完成', errCancelService: '服务暂时不可用，撤销申请没有完成',
+    errCancelOpen: '撤销确认没有打开，请重试'
+  },
+  en: {
+    title: 'Delete account', submitted: 'Deletion request submitted',
+    coolingEnded: 'The cooling-off period has ended. Your account will be deleted in the next overnight batch; you can still cancel until then.', paused: 'Your account is paused. You can cancel the request before the cooling-off period ends.',
+    coolingEndAt: 'Cooling-off ends: {time}', executeAt: 'Scheduled for: {time}', cancelFail: 'Cancel didn’t go through', retry: 'Retry', cancelApply: 'Cancel deletion request',
+    consequence: 'A deleted account can’t be restored. Public content will be anonymized; transaction records kept by law will no longer be used for anything else.', viewNotice: 'Read the Account Deletion Notice',
+    readConfirm: 'I have read and understand what deletion means', smsCode: 'SMS code', sending: 'Sending code', sendingShort: 'Sending…', resend: 'Resend', getCode: 'Get code',
+    codeSent: 'Code sent to the phone ending in {phone}', codeNotSent: 'Code not sent', wechatVerify: 'No phone is linked to this account. WeChat will confirm it’s you when you submit.',
+    verifyUnavailable: 'Identity check unavailable. Check deletion eligibility again.', applyFail: 'Deletion request not submitted', applyWechat: 'Confirm with WeChat and request deletion', applyConfirm: 'Request deletion',
+    blocked: 'Can’t delete yet', handleFirst: 'Please sort out the following first:', recheck: 'Done, check again',
+    loginToView: 'Log in to check deletion eligibility', noAccess: 'This role can’t view deletion eligibility', login: 'Log in', refresh: 'Refresh',
+    checkFail: 'Eligibility check failed', checking: 'Checking eligibility', statusUnknown: 'Account status unconfirmed',
+    errCheck: 'Couldn’t confirm eligibility. Try again later.', errStatusRead: 'Couldn’t read deletion status. Try again.', errStatusUnknown: 'Deletion status unconfirmed. Try again later.',
+    errStatusNet: 'Network error. Deletion status not loaded.', errService: 'Service unavailable. Try again later.', errPrecheck: 'Unexpected eligibility response. Try again later.',
+    errPrecheckNet: 'Network error. Eligibility not checked.', errBindPhone: 'Link a phone number before requesting a code', errSmsFail: 'Couldn’t send the code. Try again.',
+    errSmsNet: 'Network error. Code not sent.', errSmsService: 'Service unavailable. Code not sent.', errPhoneNet: 'Network error. Phone number not loaded.',
+    errPhoneService: 'Service unavailable. Phone number not loaded.', errConfirmRead: 'Confirm you have read and understand what deletion means', errVerifyUnavailable: 'Identity check unavailable. Check again.',
+    errEnterCode: 'Enter the SMS code', errApply: 'Deletion request not submitted. Try again.', errApplyNet: 'Network error. Your code and confirmation are kept; try again.',
+    errApplyService: 'Service unavailable. Your code and confirmation are kept; try again.', errWechat: 'WeChat confirmation failed. Try again.', errConsent: 'Couldn’t record your consent. Try again.',
+    errCancel: 'Cancel didn’t go through. Try again.', errCancelNet: 'Network error. Cancel didn’t go through.', errCancelService: 'Service unavailable. Cancel didn’t go through.',
+    errCancelOpen: 'Couldn’t open the cancel confirmation. Try again.'
+  }
+}

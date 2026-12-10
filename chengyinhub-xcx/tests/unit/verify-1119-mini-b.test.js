@@ -382,7 +382,7 @@ test('OR-037:写判定词表补 confirm/orders/logout,通行证写接口显式 w
 })
 
 test('OR-040:关于页有「隐私保护指引」入口,协议页显示版本号', () => {
-  const about = read('pages/shezhi/about/index.wxml')
+  const about = require('../helpers/i18n-zh-wxml.js').read(path.join(__dirname, '../..', 'pages/shezhi/about/index.wxml')) // 2026-12-09:{{L.key}} 换回中文
   assert.match(about, /title="隐私保护指引" description="" bind:tap="openPrivacyContract"/)
   assert.match(read('pages/shezhi/about/index.js'), /wx\.openPrivacyContract\(/)
   assert.match(read('pages/agreement/index.wxml'), /i\.f2\(L\.meta, 'version', doc\.version, 'date', doc\.updatedAt\)/)

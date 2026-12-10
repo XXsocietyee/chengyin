@@ -1,3 +1,4 @@
+<wxs module="i" src="/utils/i18n.wxs" />
 <view class="theme-dark">
   <cy-toast id="cy-toast" />
   <cy-access-gate kind="login" />
@@ -9,10 +10,10 @@
   <cy-nav-bar custom-back bind:back="onBack" />
   <!-- A46 基准：显式 nav 等高占位后紧接标题，不再由各页混用 safeTop 推算。 -->
   <view class="title-nav-spacer" style="height: {{statusBarHeight + navBarHeight}}px;"></view>
-  <cy-page-title title="参与人信息" safe-top="{{false}}" />
+  <cy-page-title title="{{L.title}}" safe-top="{{false}}" />
   <view class="dz">
     <cy-skeleton wx:if="{{loadState === 'loading'}}" type="list" count="4" />
-    <view class="dz-refreshing cy-refresh-float" wx:if="{{refreshing}}" aria-role="status" aria-live="polite">正在更新参与人信息…</view>
+    <view class="dz-refreshing cy-refresh-float" wx:if="{{refreshing}}" aria-role="status" aria-live="polite">{{L.refreshing}}</view>
     <block wx:if="{{loadState === 'ready' && list.length}}">
       <view class="dz_li" wx:for="{{list}}" wx:key="id" bindtap="selectAddress" data-address="{{item}}" hover-class="cy-pressed" hover-stay-time="80">
         <view class="dz_li_left">
@@ -23,8 +24,8 @@
           </view>
 
         </view>
-        <view class="dz_li_edit" catchtap="goEditAddress" data-id="{{item.id}}" aria-role="button" aria-label="编辑{{item.fullName}}" hover-class="cy-pressed" hover-stay-time="80" hover-stop-propagation="true">编辑</view>
-        <view class="dz_li_right {{deletingIds[item.id] ? 'is-disabled' : ''}}" catchtap="deleteAddress" data-id="{{item.id}}" aria-role="button" aria-disabled="{{deletingIds[item.id]}}" aria-label="删除{{item.fullName}}" hover-class="{{deletingIds[item.id] ? 'none' : 'cy-pressed'}}" hover-stay-time="80" hover-stop-propagation="true">
+        <view class="dz_li_edit" catchtap="goEditAddress" data-id="{{item.id}}" aria-role="button" aria-label="{{i.f(L.editName, 'name', item.fullName)}}" hover-class="cy-pressed" hover-stay-time="80" hover-stop-propagation="true">{{L.edit}}</view>
+        <view class="dz_li_right {{deletingIds[item.id] ? 'is-disabled' : ''}}" catchtap="deleteAddress" data-id="{{item.id}}" aria-role="button" aria-disabled="{{deletingIds[item.id]}}" aria-label="{{i.f(L.deleteName, 'name', item.fullName)}}" hover-class="{{deletingIds[item.id] ? 'none' : 'cy-pressed'}}" hover-stay-time="80" hover-stop-propagation="true">
           <image lazy-load="true" src="/pages/address/images/d_close.png" mode="widthFix" />
         </view>
       </view>
@@ -32,16 +33,16 @@
 
     <!-- aaa 标准:fill + size="lg" 撑满剩余空间并放大;.fill-slot 让宿主节点本身也成为 flex 项
          (光有组件内部的 fill 不够,宿主默认 display:block 吃不到父级给的 flex:1) -->
-    <cy-empty wx:if="{{loadState === 'ready' && !list.length}}" kind="empty" fill size="lg" class="fill-slot" title="还没有参与人信息"
+    <cy-empty wx:if="{{loadState === 'ready' && !list.length}}" kind="empty" fill size="lg" class="fill-slot" title="{{L.empty}}"
               />
     <cy-error load-failure wx:if="{{loadState === 'error'}}" fill size="lg" class="fill-slot" title="{{loadErrorMsg}}"
-              retry="重试" bind:retry="getList" auto-back />
+              retry="{{L.retry}}" bind:retry="getList" auto-back />
   </view>
 </view>
 
 <cy-footer-bar wx:if="{{loadState === 'ready'}}">
   <view>
-    <cy-btn variant="primary" bindtap="goAddAddress">新增参与人信息</cy-btn>
+    <cy-btn variant="primary" bindtap="goAddAddress">{{L.add}}</cy-btn>
   </view>
 </cy-footer-bar>
 </view>

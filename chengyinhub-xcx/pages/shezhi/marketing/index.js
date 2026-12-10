@@ -3,6 +3,8 @@
 const app = getApp();
 const policy = require('../../../utils/identity/identity-policy.js');
 const merchantTheme = require('../../../utils/merchant-theme.js');
+const i18n = require('../../../utils/i18n.js');
+i18n.register('settingsMore', require('../i18n/settings-more.js'));
 
 Page({
   data: {
@@ -12,6 +14,7 @@ Page({
   },
 
   onLoad() {
+    i18n.attach(this, 'settingsMore');
     this.syncViewTheme();
   },
 

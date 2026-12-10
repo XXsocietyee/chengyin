@@ -2,6 +2,9 @@ const toast = require('../../../../utils/toast.js');
 const intent = require('../../../../utils/publish/publish-intent.js');
 const { enforcementRows } = require('./view-model.js');
 const app = getApp();
+const i18n = require('../../../../utils/i18n.js');
+i18n.register('settingsMore', require('../../i18n/settings-more.js'));
+const tr = (key, params) => i18n.t('settingsMore', key, params);
 const REASON_MAX = 500;
 
 // 申诉意图按 账号 + 处置 持久化(publish-intent):结果未知后重试/冷恢复复用同一 requestId,
@@ -13,6 +16,7 @@ function requestError(res, fallback) {
 }
 
 Component({
+  behaviors: [i18n.behavior('settingsMore')],
   properties: {
     show: { type: Boolean, value: false },
   },
@@ -50,8 +54,8 @@ Component({
       const current = () => epoch === this._epoch && owner === this._owner();
       return new Promise((resolve) => {
         const failed = (res) => {
-          if (current() && more) this.setData({ loadingMore: false, error: requestError(res, '更多处置记录暂未取回') });
-          else if (current()) this.setData({ state: 'error', rows: [], nextCursor: null, error: requestError(res, '处置记录暂未取回') });
+          if (current() && more) this.setData({ loadingMore: false, error: requestError(res, tr('pgMoreFail')) });
+          else if (current()) this.setData({ state: 'error', rows: [], nextCursor: null, error: requestError(res, tr('pgLoadFail')) });
           resolve(null);
         };
         app.sendRequest({
@@ -101,8 +105,8 @@ Component({
       const reason = String(this.data.reason || '').trim();
       const owner = this._owner();
       if (!enforcementId || this.data.submitting) return;
-      if (!reason) { this.setData({ notice: '请写下申诉理由' }); return; }
-      if (!Number(owner)) { this.setData({ notice: '请先登录后再申诉' }); return; }
+      if (!reason) { this.setData({ notice: tr('pgNeedReason') }); return; }
+      if (!Number(owner)) { this.setData({ notice: tr('pgNeedLogin') }); return; }
       const scope = scopeOf(enforcementId);
       const started = intent.begin(wx, { scope, memberId: owner, payload: [enforcementId, reason] });
       this.setData({ submitting: true, notice: '' });
@@ -116,11 +120,11 @@ Component({
       const unknown = () => {
         intent.settle(wx, scope, owner, started.key, 'unknown');
         if (!sameOwner()) return;
-        this.setData({ notice: '提交结果未确认，正在确认…' });
+        this.setData({ notice: tr('pgConfirming') });
         this.load().then((rows) => {
           const row = (rows || []).find((item) => item.id === enforcementId);
           if (row && !row.canAppeal) done('', true);
-          else done(rows ? '没有查到这条申诉，可以再次提交（不会重复提交）' : '提交结果暂未确认，请稍后刷新确认');
+          else done(rows ? tr('pgNotFound') : tr('pgLater'));
         });
       };
       app.sendRequest({
@@ -133,19 +137,19 @@ Component({
             intent.settle(wx, scope, owner, started.key, 'success');
             if (!sameOwner()) return;
             done('', true);
-            toast.success('申诉已提交');
+            toast.success(tr('pgSubmitted'));
             this.load();
             return;
           }
           // 409 = 该处置已有进行中的申诉(含同一 requestId 已落库),回读核对即可
           if (Number(res && res.code) === 409) { unknown(); return; }
           intent.settle(wx, scope, owner, started.key, 'rejected');
-          done(requestError(res, '申诉未提交'));
+          done(requestError(res, tr('pgNotSubmitted')));
         },
         successStatusAbnormal: (res, status) => {
           if (Number(status) >= 400 && Number(status) < 500 && Number(status) !== 408 && Number(status) !== 409) {
             intent.settle(wx, scope, owner, started.key, 'rejected');
-            done(requestError(res, '申诉未提交'));
+            done(requestError(res, tr('pgNotSubmitted')));
           } else unknown();
         },
         fail: () => unknown(),

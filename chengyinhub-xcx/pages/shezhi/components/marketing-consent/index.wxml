@@ -1,9 +1,9 @@
 <view class="mc mc--page">
-  <view class="mc-loading" wx:if="{{state === 'loading'}}">正在加载…</view>
+  <view class="mc-loading" wx:if="{{state === 'loading'}}">{{L.loading}}</view>
   <view class="mc-error" wx:elif="{{state === 'error'}}">
-    <cy-inline-error load-failure kind="network" title="营销同意状态加载失败" sub="{{error}}" action="重试" bind:action="retry" />
+    <cy-inline-error load-failure kind="network" title="{{L.mcLoadFail}}" sub="{{error}}" action="{{L.retry}}" bind:action="retry" />
   </view>
-  <cy-empty class="mc-fill" wx:elif="{{state === 'empty'}}" fill="{{true}}" size="lg" kind="empty" title="还没有商家消息" />
+  <cy-empty class="mc-fill" wx:elif="{{state === 'empty'}}" fill="{{true}}" size="lg" kind="empty" title="{{L.noMerchants}}" />
   <view class="mc-list" wx:else>
     <view class="mc-merchant" wx:for="{{rows}}" wx:key="merchantRowId">
       <!-- 2026-10-28 业主「参考 Revolut,和我们其他页面对齐」:组头 = 商家头像 + 店名,下面两行开关缩进对齐店名;
@@ -14,13 +14,13 @@
         <text class="mc-name" aria-role="heading">{{item.merchantName}}</text>
       </view>
       <view class="mc-channel">
-        <view><text class="mc-label">站内活动消息</text></view>
+        <view><text class="mc-label">{{L.inAppMsg}}</text></view>
         <cy-switch checked="{{item.inAppOptedIn}}" disabled="{{!!savingKey}}"
                    data-row="{{item.merchantRowId}}" data-owner="{{item.merchantOwnerMemberId}}"
                    data-channel="IN_APP" bind:change="onConsentChange" />
       </view>
       <view class="mc-channel">
-        <view><text class="mc-label">商家优惠券</text></view>
+        <view><text class="mc-label">{{L.coupons}}</text></view>
         <cy-switch checked="{{item.couponOptedIn}}" disabled="{{!!savingKey}}"
                    data-row="{{item.merchantRowId}}" data-owner="{{item.merchantOwnerMemberId}}"
                    data-channel="COUPON" bind:change="onConsentChange" />
@@ -28,5 +28,5 @@
     </view>
   </view>
   <cy-inline-error class="mc-error-text" wx:if="{{error && state !== 'error'}}" kind="data"
-    title="营销同意状态未更新" sub="{{error}}" />
+    title="{{L.mcNotUpdated}}" sub="{{error}}" />
 </view>

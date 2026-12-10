@@ -5,6 +5,14 @@ const { sendUiStateRequest } = require('../../utils/ui-state-request.js');
 const { safeUserMessage } = require('../../utils/transport/safe-user-message.js');
 const { formatRefundDeadline } = require('../../utils/order-status.js');
 const { toTimestamp } = require('../../utils/datetime.js');
+const i18n = require('../../utils/i18n.js');
+const DEREGISTER_DICT = require('./i18n/deregister.js');
+
+// 中英双语:词典在首次取词时登记(本文件不留顶层副作用,见 build-action-ledger deregisterDelegates)
+function tr(key) {
+  if (!i18n.table('deregister', 'zh').title) i18n.register('deregister', DEREGISTER_DICT);
+  return i18n.t('deregister', key);
+}
 
 const STATUS_AFTER_APPLICATION = ['NORMAL', 'CANCELLED', 'FAILED'];
 
@@ -174,7 +182,7 @@ const methods = {
     }).catch(() => { if (epoch === (this._readLoginEpoch || 0)) this._readLoginPending = false; });
   },
   _statusFailure(message) {
-    this.setData({ status: 'ERROR', statusError: message || '没能确认注销条件，请稍后重试', blockers: [] });
+    this.setData({ status: 'ERROR', statusError: message || tr('errCheck'), blockers: [] });
   },
 
   loadStatus(options) {
@@ -195,7 +203,7 @@ const methods = {
         const data = isOk(res) && isRecord(res.data) ? res.data : null;
         if (!data || typeof data.status !== 'string') {
           if (keepSnapshot) return;
-          this._statusFailure(failureText(res, '注销状态暂时无法读取，请重试'));
+          this._statusFailure(failureText(res, tr('errStatusRead')));
           return;
         }
         if (data.status === 'PENDING') {
@@ -208,10 +216,10 @@ const methods = {
           return;
         }
         if (keepSnapshot) return;
-        this._statusFailure('账号注销状态待确认，请稍后重试');
+        this._statusFailure(tr('errStatusUnknown'));
       },
-      fail: (res, code) => { if (this._readCurrent(token, memberId, res, code) && !keepSnapshot) this._statusFailure('网络异常，注销状态没有读取成功'); },
-      successStatusAbnormal: (res, code) => { if (this._readCurrent(token, memberId, res, code) && !keepSnapshot) this._statusFailure('服务暂时不可用，请稍后重试'); },
+      fail: (res, code) => { if (this._readCurrent(token, memberId, res, code) && !keepSnapshot) this._statusFailure(tr('errStatusNet')); },
+      successStatusAbnormal: (res, code) => { if (this._readCurrent(token, memberId, res, code) && !keepSnapshot) this._statusFailure(tr('errService')); },
     });
   },
 
@@ -231,7 +239,7 @@ const methods = {
         if (!data || (data.status !== 'ELIGIBLE' && data.status !== 'BLOCKED') || blockers === null
           || (data.status === 'ELIGIBLE' && blockers.length) || (data.status === 'BLOCKED' && !blockers.length)) {
           if (keepSnapshot) return;
-          this._statusFailure(failureText(res, '注销条件返回异常，请稍后重试'));
+          this._statusFailure(failureText(res, tr('errPrecheck')));
           return;
         }
         const verificationMethod = data.verificationMethod == null ? 'SMS'
@@ -247,8 +255,8 @@ const methods = {
         this._statusMemberId = memberId;
         this.setData(patch, () => { if (preserveForm) this.refreshApplyState(); });
       },
-      fail: (res, code) => { if (this._readCurrent(token, memberId, res, code) && !keepSnapshot) this._statusFailure('网络异常，注销条件没有核验成功'); },
-      successStatusAbnormal: (res, code) => { if (this._readCurrent(token, memberId, res, code) && !keepSnapshot) this._statusFailure('服务暂时不可用，请稍后重试'); },
+      fail: (res, code) => { if (this._readCurrent(token, memberId, res, code) && !keepSnapshot) this._statusFailure(tr('errPrecheckNet')); },
+      successStatusAbnormal: (res, code) => { if (this._readCurrent(token, memberId, res, code) && !keepSnapshot) this._statusFailure(tr('errService')); },
     });
   },
 
@@ -288,7 +296,7 @@ const methods = {
         if (!smsCurrent()) return;
         const phone = isOk(res) && isRecord(res.data) && typeof res.data.phone === 'string' ? res.data.phone.trim() : '';
         if (!phone) {
-          this.setData({ smsSending: false, smsSent: false, smsError: failureText(res, '请先绑定手机号后再获取验证码') });
+          this.setData({ smsSending: false, smsSent: false, smsError: failureText(res, tr('errBindPhone')) });
           return;
         }
         sendUiStateRequest(app, '/api/sms/send', {
@@ -301,14 +309,14 @@ const methods = {
               armSmsResendLock(this);
               return;
             }
-            this.setData({ smsSending: false, smsSent: false, smsError: failureText(smsRes, '验证码发送失败，请重试') });
+            this.setData({ smsSending: false, smsSent: false, smsError: failureText(smsRes, tr('errSmsFail')) });
           },
-          fail: () => { if (smsCurrent()) this.setData({ smsSending: false, smsSent: false, smsError: '网络异常，验证码没有发送' }); },
-          successStatusAbnormal: () => { if (smsCurrent()) this.setData({ smsSending: false, smsSent: false, smsError: '服务暂时不可用，验证码没有发送' }); },
+          fail: () => { if (smsCurrent()) this.setData({ smsSending: false, smsSent: false, smsError: tr('errSmsNet') }); },
+          successStatusAbnormal: () => { if (smsCurrent()) this.setData({ smsSending: false, smsSent: false, smsError: tr('errSmsService') }); },
         });
       },
-      fail: () => { if (smsCurrent()) this.setData({ smsSending: false, smsSent: false, smsError: '网络异常，手机号没有读取成功' }); },
-      successStatusAbnormal: () => { if (smsCurrent()) this.setData({ smsSending: false, smsSent: false, smsError: '服务暂时不可用，手机号没有读取成功' }); },
+      fail: () => { if (smsCurrent()) this.setData({ smsSending: false, smsSent: false, smsError: tr('errPhoneNet') }); },
+      successStatusAbnormal: () => { if (smsCurrent()) this.setData({ smsSending: false, smsSent: false, smsError: tr('errPhoneService') }); },
     });
   },
 
@@ -316,15 +324,15 @@ const methods = {
     if (this.data.submitting || this.data.status !== 'ELIGIBLE' || this._hidden || this._detached || this._unloaded) return;
     const smscode = (this.data.smscode || '').trim();
     if (!this.data.confirmed) {
-      this.setData({ applyError: '请先确认已阅读并理解注销后果' });
+      this.setData({ applyError: tr('errConfirmRead') });
       return;
     }
     if (!['SMS', 'WECHAT'].includes(this.data.verificationMethod)) {
-      this.setData({ applyError: '身份验证暂不可用，请重新核验' });
+      this.setData({ applyError: tr('errVerifyUnavailable') });
       return;
     }
     if (this.data.verificationMethod === 'SMS' && !smscode) {
-      this.setData({ applyError: '请输入短信验证码' });
+      this.setData({ applyError: tr('errEnterCode') });
       return;
     }
     const token = (this._applyToken || 0) + 1;
@@ -375,16 +383,16 @@ const methods = {
             this.setData({ status: 'BLOCKED', blockers, submitting: false, applyError: '' });
             return;
           }
-          this.setData({ submitting: false, applyError: failureText(res, '注销申请没有提交成功，请重试') });
+          this.setData({ submitting: false, applyError: failureText(res, tr('errApply')) });
           this._reconcileApply();
         },
         // F-R2S-07:回包丢失时申请可能已在服务端生效(冷静期已开始、会话已失效),先回查真实状态。
-        fail: () => { if (current()) { this.setData({ submitting: false, applyError: '网络异常，验证码和确认状态已保留，请重试' }); this._reconcileApply(); } },
-        successStatusAbnormal: () => { if (current()) { this.setData({ submitting: false, applyError: '服务暂时不可用，验证码和确认状态已保留，请重试' }); this._reconcileApply(); } },
+        fail: () => { if (current()) { this.setData({ submitting: false, applyError: tr('errApplyNet') }); this._reconcileApply(); } },
+        successStatusAbnormal: () => { if (current()) { this.setData({ submitting: false, applyError: tr('errApplyService') }); this._reconcileApply(); } },
       });
     }).catch(error => {
       if (current()) this.setData({ submitting: false, applyError: error && error.message === 'WECHAT_CONFIRMATION_FAILED'
-        ? '微信身份确认失败，请重试' : '同意记录失败，请重试' });
+        ? tr('errWechat') : tr('errConsent') });
     });
   },
 
@@ -440,13 +448,13 @@ const methods = {
               this.loadPrecheck();
               return;
             }
-            this.setData({ canceling: false, cancelError: failureText(res, '撤销申请没有完成，请重试') });
+            this.setData({ canceling: false, cancelError: failureText(res, tr('errCancel')) });
           },
-          fail: () => { if (token === this._cancelToken) this.setData({ canceling: false, cancelError: '网络异常，撤销申请没有完成' }); },
-          successStatusAbnormal: () => { if (token === this._cancelToken) this.setData({ canceling: false, cancelError: '服务暂时不可用，撤销申请没有完成' }); },
+          fail: () => { if (token === this._cancelToken) this.setData({ canceling: false, cancelError: tr('errCancelNet') }); },
+          successStatusAbnormal: () => { if (token === this._cancelToken) this.setData({ canceling: false, cancelError: tr('errCancelService') }); },
         });
       },
-      fail: () => { if (token === this._cancelToken) this.setData({ canceling: false, cancelError: '撤销确认没有打开，请重试' }); },
+      fail: () => { if (token === this._cancelToken) this.setData({ canceling: false, cancelError: tr('errCancelOpen') }); },
     });
   },
 
