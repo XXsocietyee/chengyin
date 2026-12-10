@@ -268,7 +268,7 @@ test('D12 参与详情缺参不是错误态插画', () => {
 
 test('B09 漫游找不到这次记录走缺参图标', () => {
   const wxml = read('subpackageRoam/components/cy/scene-roam-session/index.wxml')
-  assert.match(wxml, /<cy-empty[^>]*kind="missing-param"[^>]*title="找不到这次漫游"/)
+  assert.match(wxml, /<cy-empty[^>]*kind="missing-param"[^>]*title="\{\{L\.rsMissing\|\|'找不到这次漫游'\}\}"/)
 })
 
 test('A30 定位权限条是唯一恢复出口，不叠加载失败胶囊（L05-151:列表正常时胶囊仍在）', () => {

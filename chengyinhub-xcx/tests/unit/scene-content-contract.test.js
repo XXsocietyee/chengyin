@@ -15,7 +15,7 @@ test('漫游历史已接入真实 scene-full 内容，不是空壳跳转', () =>
   const componentJs = read('subpackageRoam/components/cy/scene-roam-history/index.js')
 
   assert.match(componentWxml, /wx:for="\{\{list\}\}"/)
-  assert.match(componentWxml, /<cy-empty[^>]*title="还没有漫游记录"/)
+  assert.match(componentWxml, /<cy-empty[^>]*title="\{\{L\.empty\|\|'还没有漫游记录'\}\}"/)
   assert.match(componentWxml, /bindtap="openSession"/)
   // readSessionState 是 readSessions 的带 ok 位版本:本地读失败与「真的没有记录」
   // 必须分开,读失败走 error 可重试,不能显示成一段空历史。
@@ -125,7 +125,8 @@ test('任务场景复用官方活动与我的活动接口，详情打开官方�
   assert.doesNotMatch(componentJs, /id: 'play-activity-detail'/)
   assert.match(componentWxml, /state === 'loading'/)
   assert.match(componentWxml, /活动列表没能打开/)
-  assert.match(componentJs, /没有找到相关活动/)
+  assert.match(componentJs, /emptyTitle: keyword \? tt\('noMatch'\)/)
+  assert.equal(require('../../subpackageRoam/i18n/roamTasks.js').zh.noMatch, '没有找到相关活动')
   assert.match(componentWxml, /wx:for="\{\{events\}\}"/)
   assert.doesNotMatch(componentJs, /wx\.navigateTo/)
 })
@@ -342,9 +343,9 @@ test('Figma 三个弹窗接入真实入口，并锁定玩家深色/商户浅色�
   assert.match(historyWxml, /class="hs-total"/) // 2026-10-31 P-7:总成绩(NRC)
   assert.match(historyWxml, /class="rc__stats"/)
   assert.match(historyWxml, /class="rc__badges"/)
-  assert.match(historyJs, /const \{ WEEK, nonNegativeNumber \} = require\('..\/..\/..\/utils\/roam-format.js'\)/) // L05-105:星期表收进分包 roam-format
+  assert.match(historyJs, /const \{ dateFull, monthText, dayPart, nonNegativeNumber \} = require\('..\/..\/..\/utils\/roam-format.js'\)/) // L05-105:星期表收进分包 roam-format
   assert.deepEqual(require('../../subpackageRoam/utils/roam-format.js').WEEK[0], '日')
-  assert.match(historyJs, /'日期不可用'/)
+  assert.equal(require('../../subpackageRoam/utils/roam-format.js').dateFull(null), '日期不可用') // 日期写法收进 roam-format.dateFull(中英)
   assert.doesNotMatch(historyJs, /Date unavailable|AM|PM/)
 })
 

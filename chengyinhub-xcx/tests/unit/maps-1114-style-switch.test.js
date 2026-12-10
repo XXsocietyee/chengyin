@@ -88,7 +88,7 @@ test('漫游与附近都接了切换;底图重建后 free-map 带 tone', () => {
   assert.match(nearJs, /\.\.\.mapSwitch\.methods\(\)/)
   assert.match(nearJs, /onShow\(\) \{ this\._hidden = false; this\._syncMapKindPref\(\)/)
   assert.match(nearWxml, /<free-map id="fmap"[^>]*wx:if="\{\{fmStyleReady\}\}"[^>]*tone="\{\{fmTone\}\}"/)
-  assert.match(nearWxml, /<cy-option-sheet show="\{\{mapKindSheetShow\}\}" title="地图样式"/)
+  assert.match(nearWxml, /<cy-option-sheet show="\{\{mapKindSheetShow\}\}" title="\{\{L\.mapStyle\|\|'地图样式'\}\}"/)
 })
 
 // 2026-11-24 业主决策 L06-170:闲置的 square route-map 组件已删,只剩 topic 路线图

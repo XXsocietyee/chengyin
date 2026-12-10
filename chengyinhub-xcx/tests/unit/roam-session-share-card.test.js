@@ -187,7 +187,7 @@ test('分享 sheet 的主保存动作使用语义按钮，并给两个动作提�
   assert.equal(PAGE_JSON.usingComponents['cy-btn'], '/components/cy/btn/index')
   assert.match(
     PAGE_WXML,
-    /<cy-btn[^>]*class="ss-share-action"[^>]*variant="primary"[^>]*loading="\{\{share\.saving\}\}"[^>]*disabled="\{\{share\.saving\}\}"[^>]*bindtap="saveShareCard">[\s\S]*?<text class="ss-share-action__label">保存到相册<\/text>[\s\S]*?<\/cy-btn>/
+    /<cy-btn[^>]*class="ss-share-action"[^>]*variant="primary"[^>]*loading="\{\{share\.saving\}\}"[^>]*disabled="\{\{share\.saving\}\}"[^>]*bindtap="saveShareCard">[\s\S]*?<text class="ss-share-action__label">\{\{L\.saveAlbum\|\|'保存到相册'\}\}<\/text>[\s\S]*?<\/cy-btn>/
   )
   assert.match(
     PAGE_WXML,
@@ -286,7 +286,7 @@ test('无效目标记录不显示重新生成，也不能绕过有效性门禁�
   assert.deepEqual(retried, { ok: false, imagePath: '' })
   assert.equal(prepareCalls, 0)
   assert.match(page.data.share.error, /无法生成/)
-  assert.match(PAGE_WXML, /retry="\{\{err \? '' : '重新生成'\}\}"/)
+  assert.match(PAGE_WXML, /retry="\{\{err \? '' : \(L\.regenerate\|\|'重新生成'\)\}\}"/)
 })
 
 test('缺失或空数组字段保持既有空态，而不是把合法记录误报为读失败', () => {

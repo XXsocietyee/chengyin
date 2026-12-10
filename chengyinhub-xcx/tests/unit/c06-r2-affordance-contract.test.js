@@ -105,7 +105,7 @@ function assertCodeMissingState(wxml) {
 
   // ① 真插画 + 真实原因 + 唯一真出口
   assert.match(missing[0], /kind="missing-param"/, 'missing 态要用四态族的 missing-param(自带既有插画，不臆造资源)')
-  assert.match(missing[0], /cta="返回"[\s\S]*?bind:cta="onMissingBack"/, 'missing 态必须给一个真的走得通的出口')
+  assert.match(missing[0], /cta="\{\{L\.back\|\|'返回'\}\}"[\s\S]*?bind:cta="onMissingBack"/, 'missing 态必须给一个真的走得通的出口')
 
   // ② 零重试:缺参重试永远回到同一状态
   assert.doesNotMatch(missing[0], /重试|重新载入|重新加载/, 'missing 分支不得出现任何重试字样(参数不会因重试而出现)')
@@ -162,7 +162,7 @@ test('negative control R2-1: 缺参退回 error ⇒ 假重试复活,静态与行
   assert.throws(() => assertCodeMissingState(noElse), assert.AssertionError)
 
   // 静态侧:往 missing 分支里塞回一个重试 ⇒ 判红
-  const withRetry = wxml.replace('cta="返回"', 'cta="点此重试"')
+  const withRetry = wxml.replace(`cta="{{L.back||'返回'}}"`, 'cta="点此重试"')
   assert.notEqual(withRetry, wxml, '变异锚点失效(源码已改动?)')
   assert.throws(() => assertCodeMissingState(withRetry), assert.AssertionError)
 })

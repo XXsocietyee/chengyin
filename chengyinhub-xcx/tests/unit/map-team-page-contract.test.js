@@ -22,7 +22,7 @@ test('顶部条「附近的队伍 · N 支在招募」+ 底部只剩「范围」
   assert.match(WXML, /\{\{headerText\}\}/)
   const corners = WXML.match(/class="mt-corner[ "][^>]*>/g) || []
   assert.equal(corners.length, 3, '底部角控件必须恰好三枚(2026-11-14 加地图样式切换)')
-  assert.match(WXML, /aria-label="地图样式"/)
+  assert.match(WXML, /aria-label="\{\{L\.mapStyle\|\|'地图样式'\}\}"/)
   const wrap = WXML.match(/<view class="mt-corners(?: [^"]*)?"[^>]*>/)
   assert.ok(wrap, '角控件要包在 mt-corners 里')
   assert.match(wrap[0], /wx:if="\{\{!sheet( && viewMode === 'map')?\}\}"/, '开任何半屏时角控件收起(v13:列表模式也收起)')
@@ -46,8 +46,8 @@ test('P5 同意/拒绝是一行里并排的两颗小按钮,拒绝(次)在左、�
   assert.ok(row, '申请人按钮组')
   const i = row[0].indexOf('拒绝'); const j = row[0].indexOf('同意')
   assert.ok(i > 0 && j > i)
-  assert.match(row[0], /mt-sbtn mt-sbtn--s[^"]*"[^>]*>拒绝/)
-  assert.match(row[0], /mt-sbtn mt-sbtn--w[^"]*"[^>]*>同意/)
+  assert.match(row[0], /mt-sbtn mt-sbtn--s[^"]*"[^>]*>\{\{L\.decline\|\|'拒绝'\}\}/)
+  assert.match(row[0], /mt-sbtn mt-sbtn--w[^"]*"[^>]*>\{\{L\.approve\|\|'同意'\}\}/)
 })
 
 // ── 行为 ──────────────────────────────────────────────

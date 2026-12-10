@@ -139,7 +139,7 @@ test('拍板17 朋友点开带令牌的分享:不读本机、只读快照,直接
   const shared = { ts: 1717243200000, routeName: '外滩夜走', time: '42:05', distance: 3.2, track: [{ lat: 31.2, lng: 121.4 }, { lat: 31.21, lng: 121.41 }], pois: [] }
   const app = Object.assign(fakeApp(() => ({ code: 200, data: shared })), { globalData: {}, getUserID: () => '' })
   let storageReads = 0
-  const page = loadPage(app, { getStorageSync: () => { storageReads += 1; return '' } })
+  const page = loadPage(app, { getStorageSync: (key) => { if (key !== 'cy.lang') storageReads += 1; return '' } }) // cy.lang 是界面语言偏好,不是足迹
   page.onLoad({ shareToken: TOKEN })
   await flush()
   assert.equal(app.sent[0].url, '/api/roam/share/snapshot')

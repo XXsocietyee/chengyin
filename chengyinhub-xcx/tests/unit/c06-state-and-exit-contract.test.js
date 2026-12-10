@@ -509,7 +509,7 @@ test('negative control: 把圆底 ✕ 加回去必须判红', () => {
 function assertSessionIdentity(wxml, wxss, sceneWxml) {
   const title = wxml.match(/<cy-page-title[^>]*>/)
   assert.ok(title, '必须有页面身份大标题')
-  assert.match(title[0], /title="本次漫游"/, '页面身份文案必须稳定:' + title[0])
+  assert.match(title[0], /title="\{\{L\.ssTitle\|\|'本次漫游'\}\}"/, '页面身份文案必须稳定:' + title[0])
   assert.ok(
     wxml.indexOf('<cy-page-title') < wxml.indexOf('<cy-scene-roam-session'),
     '大标题必须排在正文组件之前，让组件内错误/正常两态共享页面身份',

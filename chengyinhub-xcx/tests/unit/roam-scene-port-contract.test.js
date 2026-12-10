@@ -54,7 +54,7 @@ function assertPortContract(files) {
   const historyPageJson = JSON.parse(files.historyPageJson)
   assert.equal(historyPageJson.usingComponents['cy-scene-roam-history'], '/subpackageRoam/components/cy/scene-roam-history/index')
   assert.match(files.historyPageWxml, /<cy-nav-bar\b/)
-  assert.match(files.historyPageWxml, /<cy-page-title[^>]*title="漫游记录"/) // 2026-10-31 P-7 标题「漫游记录」
+  assert.match(files.historyPageWxml, /<cy-page-title[^>]*title="\{\{L\.title\|\|'漫游记录'\}\}"/) // 2026-10-31 P-7 标题「漫游记录」
   assert.match(files.historyPageWxml, /<cy-scene-roam-history\b/)
   assert.doesNotMatch(files.historyPageWxml, /wx:for|class="rc|class="hs-total/, '深链页不得复制 RunCard 正文')
   assert.doesNotMatch(files.historyPageJs, /roam_sessions/, '漫游历史深链页不得复制列表取数与整形')

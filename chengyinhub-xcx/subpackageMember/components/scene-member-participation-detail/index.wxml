@@ -92,7 +92,7 @@
 <!-- R1-C04:原来只在有 topicImgArr 时才渲染这块,商家没传封面图 = 整块连同"点进去看模板"这个
      入口一起消失,用户看不到商家配置了什么模板。改成:只要有 templateId 就必须渲染、必须可点,
      图只是锦上添花,不是这块存不存在的开关。 -->
-<view class="cyinfozt" wx:if="{{info.templateId}}" bindtap="goInfo" hover-class="cyinfozt--press" aria-role="button" aria-label="{{L.viewMerchantTemplate||'查看商家模板「'}}{{info.templateName}}{{L.txt||'」详情'}}">
+<view class="cyinfozt" wx:if="{{info.templateId}}" bindtap="goInfo" hover-class="cyinfozt--press" aria-role="button" aria-label="{{L.tplOpen||'查看商家模板「'}}{{info.templateName}}{{L.tplClose||'」详情'}}">
   <!-- ⚠️ topicImage 来自 info.topicImgArr —— 名字就写着是**数组**(index.js:199 直接整份赋过来)。
        直接当 src 绑定会被 WXML 字符串化成 "a.png,b.png" 这种非法路径,图出不来;
        同文件第 30 行的封面早就用 img.first() 取首图,这一行漏了。
@@ -100,7 +100,7 @@
        的 UI 小图标被当 banner 放大 14 倍,而这里本该是主题横幅。 -->
   <image class="mci-banner" wx:if="{{img.first(displayInfo.topicImage)}}" lazy-load="true" src="{{img.first(displayInfo.topicImage)}}" mode="widthFix" />
   <view class="cyinfozt_name {{displayInfo.topicImage ? 'cyinfozt_name--overlay' : ''}}">
-    <text class="cyinfozt_name_txt">{{info.templateName || L.viewMerchantTemplate2 || '查看商家模板'}}</text>
+    <text class="cyinfozt_name_txt">{{info.templateName || L.viewTpl || '查看商家模板'}}</text>
     <cy-icon name="arrow-right" size="28" />
   </view>
 </view>

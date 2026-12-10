@@ -30,7 +30,7 @@ test('换不到就如实说,不编一张票出来', () => {
   assert.match(wxml, /wx:if="\{\{!got\}\}" class="sgempty"/);
   assert.match(wxml, /wx:else class="sgpaperwrap"/);
   // 理由取服务端的,取不到才回落到本地那句
-  assert.match(wxml, /\{\{gotReason \|\| '还没有可以换的票'\}\}/);
+  assert.match(wxml, /\{\{gotReason \|\| L\.noTicket \|\| '还没有可以换的票'\}\}/);
   assert.match(js, /gotReason: d\.reason \|\| ''/);
 });
 
@@ -62,7 +62,8 @@ test('配文 30 字上限带计数,空着也能投', () => {
   assert.match(wxml, /maxlength="\{\{CAPTION_MAX\}\}"/);
   assert.match(wxml, /\{\{note\.length\}\}\/\{\{CAPTION_MAX\}\}/);
   // 拦的是「没拍照」,不是「没写字」—— 空着也能投
-  assert.match(js, /if \(!this\.data\.photo\) \{ cyToast\('先拍一张'\); return; \}/);
+  assert.match(js, /if \(!this\.data\.photo\) \{ cyToast\(tt\('shootFirst'\)\); return; \}/);
+  assert.equal(require('../../subpackageRoam/i18n/roamStamp.js').zh.shootFirst, '先拍一张');
   assert.doesNotMatch(js, /if \(!this\.data\.note[\s\S]{0,40}?return;/);
 });
 
