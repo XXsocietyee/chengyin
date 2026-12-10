@@ -124,3 +124,7 @@
 .op2__go.lg__go { flex:1.6; width:auto; min-width:0; } /* ds-ok */
 .op2__pop .op2__go.lg__go2 { flex:1; width:auto; min-width:0; background:rgba(127,127,127,.18); background-image:none; color:var(--pink); box-shadow:none; } /* ds-ok 次按钮:半透明中性底,不抢主按钮 */
 .op2__pop.is-leg.out { opacity:0; transform:translateY(12px); transition:opacity .3s, transform .3s; } /* ds-ok 点「开始第N章」后淡出(原型 .rcard.out) */
+/* 开场视频(原型预渲染):铺满整屏,首帧图垫底;.on(真开播)才显出视频。层级在地图平面(0)/ 雾与暗角(1)之上,黑幕(4)、路线卡(5)之下 */
+.fv__poster, .fv { position:absolute; left:0; top:0; width:100%; height:100%; z-index:2; }
+.fv { opacity:0; }
+.fv.on { opacity:1; }
