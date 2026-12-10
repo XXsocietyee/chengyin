@@ -213,9 +213,12 @@ function serializeLook(look) {
 }
 
 /** 实际用到的转场（AUTO 换成风格默认）。 */
+// 2026-12-10 业主「翻页像关电视,能不能是星空」:星尘永远不走会把画面挤成一条线的转场(翻页 / 百叶),落到星空渐隐。
+var STARDUST_NO = { PAGE: 1, SHUTTER: 1 };
 function resolveTransition(look) {
   var n = normalizeLook(look);
-  return n.transition === 'AUTO' ? styleOf(n.style).transition : n.transition;
+  var t = n.transition === 'AUTO' ? styleOf(n.style).transition : n.transition;
+  return n.style === 'STARDUST' && STARDUST_NO[t] ? 'FADE' : t;
 }
 
 /** 挂在玩家页根节点上的类：look--cyber look-neon--yellow_cyan … story-font--kai */

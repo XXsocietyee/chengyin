@@ -32,6 +32,10 @@ test('默认转场:星尘、末世改为渐隐;纸本翻页、城市电流不变
   assert.equal(look.resolveTransition({ style: 'PAPER' }), 'PAGE')
   assert.equal(look.resolveTransition({ style: 'CYBER' }), 'SURGE')
   assert.equal(look.resolveTransition({ style: 'STARDUST', transition: 'IRIS' }), 'IRIS', '作者显式选的转场照旧')
+  // 业主「翻页像关电视,能不能是星空」:星尘不走翻页 / 百叶(会挤成一条线),落到星空渐隐;别的外观照旧
+  assert.equal(look.resolveTransition({ style: 'STARDUST', transition: 'PAGE' }), 'FADE')
+  assert.equal(look.resolveTransition({ style: 'STARDUST', transition: 'SHUTTER' }), 'FADE')
+  assert.equal(look.resolveTransition({ style: 'PAPER', transition: 'SHUTTER' }), 'SHUTTER')
 })
 
 test('翻页:0.3s 盖住时换内容,再 0.7s 翻走', (t) => {
@@ -92,16 +96,18 @@ test('慢放钩子:计时与 CSS(--ms)同乘', (t) => {
 
 test('样式:翻页绕左书脊 -180°、背面可见、纸纹、阴影扫过;渐隐 0.45 / 0.6;只动 transform / opacity', () => {
   const css = read('pages/play/components/look-transition/index.wxss')
-  assert.match(css, /\.lt--page \.lt__panel \{[^}]*transform-origin: 0 50%; transform: rotateY\(-40deg\); opacity: 0; backface-visibility: visible;/)
-  assert.match(css, /\.lt--page\.is-in \.lt__panel \{ transform: none; opacity: 1; transition: transform calc\(300ms \* var\(--ms, 1\)\) var\(--cy-ease-out\)/)
-  assert.match(css, /\.lt--page\.is-out \.lt__panel \{ transform: rotateY\(-180deg\); opacity: 1; transition: transform calc\(700ms \* var\(--ms, 1\)\) var\(--cy-ease-standard\); \}/)
+  assert.match(css, /\.lt__book \{ position: absolute; left: 0; top: 0; right: 0; bottom: 0; perspective: 1200px; perspective-origin: 50% 50%; \}/, '透视父层,消失点在屏幕中央:翻到侧面不会成一条线')
+  assert.match(css, /\.lt__sheet \{[^}]*transform-origin: 0 50%; transform: rotateY\(-40deg\); opacity: 0; backface-visibility: visible;/)
+  assert.match(css, /\.lt--page\.is-in \.lt__sheet \{ transform: rotateY\(0deg\); opacity: 1; transition: transform calc\(300ms \* var\(--ms, 1\)\) var\(--cy-ease-out\)/)
+  assert.match(css, /\.lt--page\.is-out \.lt__sheet \{ transform: rotateY\(-180deg\); opacity: 1; transition: transform calc\(700ms \* var\(--ms, 1\)\) var\(--cy-ease-standard\); \}/)
   assert.match(css, /\.lt--page\.is-out \.lt__shade \{ transform: translateX\(-100%\); opacity: 1;/)
   assert.match(css, /\.lt--fade\.is-in \.lt__panel \{ transition-duration: calc\(450ms \* var\(--ms, 1\)\);/)
   assert.match(css, /\.lt--fade\.is-out \.lt__panel \{ transition-duration: calc\(600ms \* var\(--ms, 1\)\);/)
   const block = css.slice(css.indexOf('/* 翻页'), css.indexOf('/* 擦除'))
+  assert.doesNotMatch(block, /rotateY\(90deg\)/, '不再有把整屏转到侧面的那一帧')
   assert.doesNotMatch(block, /transition:[^;]*(width|height|left|top|margin|padding|all)\b/)
   const wxml = read('pages/play/components/look-transition/index.wxml')
-  assert.match(wxml, /style="\{\{k=='page' && tex \? 'background-image:url\(' \+ tex \+ '\)' : ''\}\}"/)
+  assert.match(wxml, /<view class="lt__book" wx:if="\{\{k=='page'\}\}"><view class="lt__sheet" style="\{\{tex \? 'background-image:url\(' \+ tex \+ '\)' : ''\}\}"><\/view><\/view>/)
   assert.match(wxml, /<view class="lt__shade" wx:if="\{\{k=='page'\}\}"><\/view>/)
   assert.match(read('pages/play/index.wxml'), /<cy-look-transition id="lookTx" kind="\{\{lookTransition\}\}" reduced-motion="\{\{reducedMotion\}\}" tex="\{\{lookSheet \? worldBg : ''\}\}" \/>/)
 })

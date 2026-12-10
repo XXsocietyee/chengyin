@@ -28,14 +28,16 @@
 /* s0-fixture-play-entry(2026-11-10 业主「这个看起来bug了」):揭开时圆往回缩成中心一块黑斑,深色故事页上像卡住的污点。
    改成圆继续略放大并整体淡出 —— 画面从整屏均匀亮起,中间不留实心圆。盖上那一段不变。 */
 .lt--iris.is-out .lt__circle { transform: scale(1.15); opacity: 0; }
-/* 翻页(2026-12-10 业主「纸本要有翻页的感觉」):纸页先 0.3s 落下盖住(绕左侧书脊从 -40° 放平),换内容;
-   再从右缘掀起、绕书脊翻到 -180° 离开(0.7s 缓入缓出),背面同样是纸纹;翻过去时一道阴影从右往左扫过底下的新页
-   (阴影色沿用原型 paperlook.css .pcurl 的纸面卷边色)。只动 transform / opacity。 */
-.lt--page .lt__panel { background-color: var(--g); background-size: cover; background-position: center; transform-origin: 0 50%; transform: rotateY(-40deg); opacity: 0; backface-visibility: visible; -webkit-backface-visibility: visible; }
-.lt--page .lt__panel::after { content: ""; position: absolute; left: 0; top: 0; right: 0; bottom: 0; background: linear-gradient(90deg, rgba(60,40,18,0) 55%, rgba(60,40,18,.16) 86%, rgba(255,236,200,.08) 94%, rgba(60,40,18,.38) 100%); opacity: 0; } /* ds-ok 原型 .pcurl 卷边色 */
-.lt--page.is-in .lt__panel { transform: none; opacity: 1; transition: transform calc(300ms * var(--ms, 1)) var(--cy-ease-out), opacity calc(200ms * var(--ms, 1)) ease-out; }
-.lt--page.is-out .lt__panel { transform: rotateY(-180deg); opacity: 1; transition: transform calc(700ms * var(--ms, 1)) var(--cy-ease-standard); }
-.lt--page.is-out .lt__panel::after { opacity: 1; transition: opacity calc(350ms * var(--ms, 1)) ease-in; }
+/* 翻页(2026-12-10 业主「纸本要有翻页的感觉」「翻页像关电视」):纸页挂在一个有透视的父层 .lt__book 里
+   (perspective 1200px、消失点在屏幕中央),纸页本身绕左侧书脊(transform-origin 左缘)转 —— 翻到侧面时是一张立在左边、
+   近大远小的纸,不会被压成屏幕中间的一条线。先 0.3s 落下盖住(-40° → 0°),换内容;再从右缘掀起、翻到 -180° 离开(0.7s),
+   背面同样是纸纹;翻页面上一道越来越深的卷边阴影,底下的新页上一道阴影从右往左扫过(阴影色沿用原型 paperlook.css .pcurl)。 */
+.lt__book { position: absolute; left: 0; top: 0; right: 0; bottom: 0; perspective: 1200px; perspective-origin: 50% 50%; }
+.lt__sheet { position: absolute; left: 0; top: 0; right: 0; bottom: 0; background-color: var(--g); background-size: cover; background-position: center; transform-origin: 0 50%; transform: rotateY(-40deg); opacity: 0; backface-visibility: visible; -webkit-backface-visibility: visible; box-shadow: 24rpx 0 60rpx rgba(60,40,18,.28); }
+.lt__sheet::after { content: ""; position: absolute; left: 0; top: 0; right: 0; bottom: 0; background: linear-gradient(90deg, rgba(60,40,18,.05) 0%, rgba(60,40,18,.12) 45%, rgba(60,40,18,.26) 84%, rgba(255,236,200,.14) 93%, rgba(60,40,18,.45) 100%); opacity: 0; } /* ds-ok 原型 .pcurl 卷边色 */
+.lt--page.is-in .lt__sheet { transform: rotateY(0deg); opacity: 1; transition: transform calc(300ms * var(--ms, 1)) var(--cy-ease-out), opacity calc(200ms * var(--ms, 1)) ease-out; }
+.lt--page.is-out .lt__sheet { transform: rotateY(-180deg); opacity: 1; transition: transform calc(700ms * var(--ms, 1)) var(--cy-ease-standard); }
+.lt--page.is-out .lt__sheet::after { opacity: 1; transition: opacity calc(350ms * var(--ms, 1)) ease-in; }
 .lt__shade { position: absolute; left: 0; top: 0; bottom: 0; width: 60%; background: linear-gradient(90deg, rgba(60,40,18,0), rgba(60,40,18,.28) 70%, rgba(60,40,18,0)); transform: translateX(170%); opacity: 0; } /* ds-ok 原型 .pcurl 卷边色 */
 .lt--page.is-out .lt__shade { transform: translateX(-100%); opacity: 1; transition: transform calc(700ms * var(--ms, 1)) var(--cy-ease-standard), opacity calc(120ms * var(--ms, 1)); }
 /* 擦除 */
