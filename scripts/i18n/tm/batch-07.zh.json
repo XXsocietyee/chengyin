@@ -1,0 +1,5322 @@
+[
+ {
+  "k": 0,
+  "topic": 9914801,
+  "topicName": "毕业清仓",
+  "ctx": "member_template.title",
+  "flag": null,
+  "zh": "1 · 石鼓路清仓开张打卡"
+ },
+ {
+  "k": 1,
+  "topic": 9914801,
+  "topicName": "毕业清仓",
+  "ctx": "member_template.description",
+  "flag": null,
+  "zh": "站在石鼓路97号外，先拍一张集美骑楼街景开启毕业漫游。"
+ },
+ {
+  "k": 2,
+  "topic": 9914801,
+  "topicName": "毕业清仓",
+  "ctx": "member_template.story_text",
+  "flag": null,
+  "zh": "刚站到石鼓路97号外侧的人行道上，宿舍清仓群就炸了锅。周可挂出一把缠着黄胶带的弯骨旧伞，文案写得理直气壮：「九成新，意思是有九成回忆都是新的，定价1000元，谢绝砍价。」\n许满在群里笑喷：「你这是清仓还是拍卖传家宝啊？先把咱们最爱的石鼓路拍一张发群里，证明毕业售后部正式营业！」"
+ },
+ {
+  "k": 3,
+  "topic": 9914801,
+  "topicName": "毕业清仓",
+  "ctx": "member_template.question_name",
+  "flag": null,
+  "zh": "站在石鼓路97号外公共人行道，拍下集美学村标志性的骑楼或红砖建筑外立面（不拍路人正脸）。"
+ },
+ {
+  "k": 4,
+  "topic": 9914801,
+  "topicName": "毕业清仓",
+  "ctx": "member_template.advanced_config_json.photoCheck.title",
+  "flag": null,
+  "zh": "毕业清仓 · 石鼓路骑楼存照"
+ },
+ {
+  "k": 5,
+  "topic": 9914801,
+  "topicName": "毕业清仓",
+  "ctx": "member_template.advanced_config_json.photoCheck.shotNote",
+  "flag": null,
+  "zh": "站在公共人行道拍下石鼓路沿街骑楼、红砖外立面或街景，避开路人正脸"
+ },
+ {
+  "k": 6,
+  "topic": 9914801,
+  "topicName": "毕业清仓",
+  "ctx": "member_template.advanced_config_json.photoCheck.cardTitle",
+  "flag": null,
+  "zh": "集美石鼓路 · 青春第一站"
+ },
+ {
+  "k": 7,
+  "topic": 9914801,
+  "topicName": "毕业清仓",
+  "ctx": "member_template.advanced_config_json.photoCheck.requirement",
+  "flag": null,
+  "zh": "画面可见石鼓路骑楼或嘉庚风格建筑外立面，不拍路人正脸"
+ },
+ {
+  "k": 8,
+  "topic": 9914801,
+  "topicName": "毕业清仓",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "站在人行道宽敞处，收入骑楼拱廊或红砖立面与街景即可，避开路人正脸。"
+ },
+ {
+  "k": 9,
+  "topic": 9914801,
+  "topicName": "毕业清仓",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "拍一张石鼓路骑楼外观（或点击跳过）即可开启本趟集美漫游。"
+ },
+ {
+  "k": 10,
+  "topic": 9914801,
+  "topicName": "毕业清仓",
+  "ctx": "member_template.advanced_config_json.outcomeRules.pass.reply",
+  "flag": null,
+  "zh": "照片刚进群，周可秒回：「行，开张大吉。往前走两步躲进骑楼檐下，我给你讲讲这把伞和嘉庚建筑的渊源。」"
+ },
+ {
+  "k": 11,
+  "topic": 9914801,
+  "topicName": "毕业清仓",
+  "ctx": "member_template.advanced_config_json.outcomeRules.fail.reply",
+  "flag": null,
+  "zh": "骑楼檐下光线明暗差较大，稍微调整角度拍清建筑轮廓即可，也可以直接跳过。"
+ },
+ {
+  "k": 12,
+  "topic": 9914801,
+  "topicName": "毕业清仓",
+  "ctx": "member_template.hint1",
+  "flag": null,
+  "zh": "站在石鼓路97号（石鼓路与集源路交汇处）门外人行道上，对准建筑外立面或石鼓路骑楼街景拍照即可。"
+ },
+ {
+  "k": 13,
+  "topic": 9914801,
+  "topicName": "毕业清仓",
+  "ctx": "member_template.hint2",
+  "flag": null,
+  "zh": "不用进庭院和展厅，避开陌生人正脸，轻松拍出一张带点午后阳光的街景就行。"
+ },
+ {
+  "k": 14,
+  "topic": 9914801,
+  "topicName": "毕业清仓",
+  "ctx": "member_template.answer_reveal",
+  "flag": null,
+  "zh": "任意清晰的石鼓路97号外立面或嘉庚街道实景照均可通过并铸成留念卡。"
+ },
+ {
+  "k": 15,
+  "topic": 9914801,
+  "topicName": "毕业清仓",
+  "ctx": "member_template.title",
+  "flag": null,
+  "zh": "2 · 穿西装戴斗笠的嘉庚骑楼"
+ },
+ {
+  "k": 16,
+  "topic": 9914801,
+  "topicName": "毕业清仓",
+  "ctx": "member_template.description",
+  "flag": null,
+  "zh": "躲进石鼓路南侧嘉庚骑楼檐下，聊聊集美学村最出圈的建筑美学。"
+ },
+ {
+  "k": 17,
+  "topic": 9914801,
+  "topicName": "毕业清仓",
+  "ctx": "member_template.story_text",
+  "flag": null,
+  "zh": "往前挪了几十步躲进骑楼檐下，夏末的阳光被廊柱挡得舒舒服服。周可拎着那把1000元破伞从宿舍那头小跑过来，嘴硬道：「标高价是因为没人买我就不用打包了。再说了，这把伞当年陪我走过整条石鼓路骑楼，见过的嘉庚建筑比你们吃过的沙茶面还多。」\n许满立刻接梗：「少吹牛，你说说集美最招牌的嘉庚建筑，外头人用哪六个字形容它的混搭长相？」"
+ },
+ {
+  "k": 18,
+  "topic": 9914801,
+  "topicName": "毕业清仓",
+  "ctx": "member_template.question_name",
+  "flag": null,
+  "zh": "陈嘉庚先生在集美学村首创的「嘉庚建筑」中西合璧风格，民间最形象的六字概括是？"
+ },
+ {
+  "k": 19,
+  "topic": 9914801,
+  "topicName": "毕业清仓",
+  "ctx": "member_template.advanced_config_json.qa.options.label",
+  "flag": null,
+  "zh": "穿西装，戴斗笠"
+ },
+ {
+  "k": 20,
+  "topic": 9914801,
+  "topicName": "毕业清仓",
+  "ctx": "member_template.advanced_config_json.qa.options.fb",
+  "flag": null,
+  "zh": "答对了。西洋式的红砖廊柱、券拱楼身好比「穿西装」，屋顶配上高翘优美的闽南传统燕尾脊歇山顶就像「戴斗笠」，既遮阳挡雨又独具闽南韵味。"
+ },
+ {
+  "k": 21,
+  "topic": 9914801,
+  "topicName": "毕业清仓",
+  "ctx": "member_template.advanced_config_json.qa.options.label",
+  "flag": null,
+  "zh": "穿长衫，打领结"
+ },
+ {
+  "k": 22,
+  "topic": 9914801,
+  "topicName": "毕业清仓",
+  "ctx": "member_template.advanced_config_json.qa.options.fb",
+  "flag": null,
+  "zh": "听着很民国文人，但形容嘉庚建筑「西洋楼身+闽南大屋顶」最经典的说法是「穿西装，戴斗笠」。"
+ },
+ {
+  "k": 23,
+  "topic": 9914801,
+  "topicName": "毕业清仓",
+  "ctx": "member_template.advanced_config_json.qa.options.label",
+  "flag": null,
+  "zh": "披蓑衣，踩木屐"
+ },
+ {
+  "k": 24,
+  "topic": 9914801,
+  "topicName": "毕业清仓",
+  "ctx": "member_template.advanced_config_json.qa.options.fb",
+  "flag": null,
+  "zh": "那是古早雨夜渔夫画风，嘉庚建筑讲究的是西洋廊柱配中式飞檐大屋顶。"
+ },
+ {
+  "k": 25,
+  "topic": 9914801,
+  "topicName": "毕业清仓",
+  "ctx": "member_template.advanced_config_json.qa.options.label",
+  "flag": null,
+  "zh": "着旗袍，捧咖啡"
+ },
+ {
+  "k": 26,
+  "topic": 9914801,
+  "topicName": "毕业清仓",
+  "ctx": "member_template.advanced_config_json.qa.options.fb",
+  "flag": null,
+  "zh": "那更像上海老洋房下午茶，集美嘉庚建筑的招牌概括是「穿西装，戴斗笠」。"
+ },
+ {
+  "k": 27,
+  "topic": 9914801,
+  "topicName": "毕业清仓",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "楼身是西洋式柱廊（像西装），屋顶是宽大翘檐的闽南歇山顶（像大斗笠）。"
+ },
+ {
+  "k": 28,
+  "topic": 9914801,
+  "topicName": "毕业清仓",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "答案：穿西装，戴斗笠。"
+ },
+ {
+  "k": 29,
+  "topic": 9914801,
+  "topicName": "毕业清仓",
+  "ctx": "member_template.advanced_config_json.outcomeRules.pass.reply",
+  "flag": null,
+  "zh": "周可满意地哼了一声：「算你们没白在集美读四年书。继续沿石鼓路往南走，去看看二手群里那几个戏精买家又出什么幺蛾子。」"
+ },
+ {
+  "k": 30,
+  "topic": 9914801,
+  "topicName": "毕业清仓",
+  "ctx": "member_template.advanced_config_json.outcomeRules.fail.reply",
+  "flag": null,
+  "zh": "想想西洋楼身配上闽南宽大飞檐屋顶的画面，是不是很像「穿西装，戴斗笠」？"
+ },
+ {
+  "k": 31,
+  "topic": 9914801,
+  "topicName": "毕业清仓",
+  "ctx": "member_template.hint1",
+  "flag": null,
+  "zh": "盯住做了就改不回去的变化：伞上有没有胶带、胶带是正在缠还是已经缠好、圆杯垫有没有缺角。"
+ },
+ {
+  "k": 32,
+  "topic": 9914801,
+  "topicName": "毕业清仓",
+  "ctx": "member_template.hint2",
+  "flag": null,
+  "zh": "从伞上还没有胶带的那张排起。胶带得先缠上，才能举着它合影；杯垫的角剪掉了就补不回来。"
+ },
+ {
+  "k": 33,
+  "topic": 9914801,
+  "topicName": "毕业清仓",
+  "ctx": "member_template.answer_reveal",
+  "flag": null,
+  "zh": "正确顺序：照片#3 → 照片#1 → 照片#4 → 照片#2。"
+ },
+ {
+  "k": 34,
+  "topic": 9914801,
+  "topicName": "毕业清仓",
+  "ctx": "member_template.title",
+  "flag": null,
+  "zh": "3 · 石鼓路美食街的毕业执念"
+ },
+ {
+  "k": 35,
+  "topic": 9914801,
+  "topicName": "毕业清仓",
+  "ctx": "member_template.description",
+  "flag": null,
+  "zh": "走到石鼓路中段骑楼，回味集美学子深夜最难忘的闽南小吃。"
+ },
+ {
+  "k": 36,
+  "topic": 9914801,
+  "topicName": "毕业清仓",
+  "ctx": "member_template.story_text",
+  "flag": null,
+  "zh": "沿骑楼往南走到石鼓路中段，两边飘来沙茶面、炸五香和甜汤的香气。许满突然停住脚，抱着纸箱一脸悲壮：「清仓群里有个买家留言说，只要把我们宿舍那枚圆杯垫卖给他，他请吃十碗石鼓路四果汤。我死活没答应——杯垫背面写满了咱们四个人的名字，十碗四果汤也换不走！」\n周可吞了口口水：「话是这么说……走之前咱们还是得自己去喝一碗冰冰凉的闽南四果汤吧。」"
+ },
+ {
+  "k": 37,
+  "topic": 9914801,
+  "topicName": "毕业清仓",
+  "ctx": "member_template.question_name",
+  "flag": null,
+  "zh": "厦门与闽南街头消暑神器「四果汤」，它最灵魂的晶莹嫩滑打底食材通常是？"
+ },
+ {
+  "k": 38,
+  "topic": 9914801,
+  "topicName": "毕业清仓",
+  "ctx": "member_template.advanced_config_json.qa.options.label",
+  "flag": null,
+  "zh": "由海藻熬制凝结而成的石花膏（搭配阿达子、仙草、绿豆等小料）"
+ },
+ {
+  "k": 39,
+  "topic": 9914801,
+  "topicName": "毕业清仓",
+  "ctx": "member_template.advanced_config_json.qa.options.fb",
+  "flag": null,
+  "zh": "答对了。清凉爽滑的石花膏刨成细条，加上Q弹的阿达子、绿豆、薏米、西瓜、蜂蜜冰水，一碗下肚，集美夏天的暑气瞬间散了一半。"
+ },
+ {
+  "k": 40,
+  "topic": 9914801,
+  "topicName": "毕业清仓",
+  "ctx": "member_template.advanced_config_json.qa.options.label",
+  "flag": null,
+  "zh": "四颗完整的盐渍话梅配热姜茶"
+ },
+ {
+  "k": 41,
+  "topic": 9914801,
+  "topicName": "毕业清仓",
+  "ctx": "member_template.advanced_config_json.qa.options.fb",
+  "flag": null,
+  "zh": "四果汤里的「四果」指任选四种以上丰富配料，主打冰爽消暑，可不是热姜茶。"
+ },
+ {
+  "k": 42,
+  "topic": 9914801,
+  "topicName": "毕业清仓",
+  "ctx": "member_template.advanced_config_json.qa.options.label",
+  "flag": null,
+  "zh": "现磨黑芝麻糊加四颗汤圆"
+ },
+ {
+  "k": 43,
+  "topic": 9914801,
+  "topicName": "毕业清仓",
+  "ctx": "member_template.advanced_config_json.qa.options.fb",
+  "flag": null,
+  "zh": "那是冬天暖胃甜品，石鼓路夏夜最火的是石花膏打底的冰镇四果汤。"
+ },
+ {
+  "k": 44,
+  "topic": 9914801,
+  "topicName": "毕业清仓",
+  "ctx": "member_template.advanced_config_json.qa.options.label",
+  "flag": null,
+  "zh": "纯牛奶煮苹果、雪梨、香蕉和橘子"
+ },
+ {
+  "k": 45,
+  "topic": 9914801,
+  "topicName": "毕业清仓",
+  "ctx": "member_template.advanced_config_json.qa.options.fb",
+  "flag": null,
+  "zh": "听着像水果沙拉奶昔，地道闽南四果汤的灵魂是海藻熬成的石花膏。"
+ },
+ {
+  "k": 46,
+  "topic": 9914801,
+  "topicName": "毕业清仓",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "一种用沿海石花菜（海藻）熬出来的透明冻状物，刨成细丝拌糖水吃。"
+ },
+ {
+  "k": 47,
+  "topic": 9914801,
+  "topicName": "毕业清仓",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "答案：由海藻熬制凝结而成的石花膏（搭配阿达子、仙草、绿豆等小料）。"
+ },
+ {
+  "k": 48,
+  "topic": 9914801,
+  "topicName": "毕业清仓",
+  "ctx": "member_template.advanced_config_json.outcomeRules.pass.reply",
+  "flag": null,
+  "zh": "许满笑着把圆杯垫塞回包里：「杯垫留下，四果汤咱们散伙饭自己AA喝个够！往前走到老书店外头，看看后台那三个买家到底什么来头。」"
+ },
+ {
+  "k": 49,
+  "topic": 9914801,
+  "topicName": "毕业清仓",
+  "ctx": "member_template.advanced_config_json.outcomeRules.fail.reply",
+  "flag": null,
+  "zh": "闽南四果汤最不可替代的透明爽滑基底，是用海藻熬制的「石花膏」。"
+ },
+ {
+  "k": 50,
+  "topic": 9914801,
+  "topicName": "毕业清仓",
+  "ctx": "member_template.hint1",
+  "flag": null,
+  "zh": "先看每张报价要你交出什么。你手里只有一枚不能换的圆杯垫和一只夹子：哪一头的报价，能只靠夹子一路换到搬运带？"
+ },
+ {
+  "k": 51,
+  "topic": 9914801,
+  "topicName": "毕业清仓",
+  "ctx": "member_template.hint2",
+  "flag": null,
+  "zh": "往北两张都要交出圆杯垫；往南两张能连起来换：夹子→标签纸→搬运带。朝石鼓路继续往南延伸的方向平端手机（162°–212°均可）稳住2秒；罗盘受干扰也可直接跳过。"
+ },
+ {
+  "k": 52,
+  "topic": 9914801,
+  "topicName": "毕业清仓",
+  "ctx": "member_template.answer_reveal",
+  "flag": null,
+  "zh": "将手机罗盘指向石鼓路正南微偏西（约 187°）稳住 2 秒即可锁定方向。"
+ },
+ {
+  "k": 53,
+  "topic": 9914801,
+  "topicName": "毕业清仓",
+  "ctx": "member_template.title",
+  "flag": null,
+  "zh": "4 · 为什么叫「集美学村」"
+ },
+ {
+  "k": 54,
+  "topic": 9914801,
+  "topicName": "毕业清仓",
+  "ctx": "member_template.description",
+  "flag": null,
+  "zh": "走到石鼓路中南段老书店外，一边拆解怪账一边聊百年学村的胸怀。"
+ },
+ {
+  "k": 55,
+  "topic": 9914801,
+  "topicName": "毕业清仓",
+  "ctx": "member_template.story_text",
+  "flag": null,
+  "zh": "走到石鼓路中南段的老书店外，周可把1000元的劝退标价悄悄撤了下来，改成一句软话：「其实它不值钱，只是大一下暴雨那天我很需要你们。」\n可你点开二手群后台一看，差点笑出声：三个神秘买家居然卡着同一分钟抬价，连头像都是集美学村里的老建筑。趁着还没走到龙舟池，先考考大家一个在集美待了四年最容易被外地朋友问到的问题。"
+ },
+ {
+  "k": 56,
+  "topic": 9914801,
+  "topicName": "毕业清仓",
+  "ctx": "member_template.question_name",
+  "flag": null,
+  "zh": "厦门「集美学村」之所以被称为「学村」而非单一的某所学校，最核心的历史原因是？"
+ },
+ {
+  "k": 57,
+  "topic": 9914801,
+  "topicName": "毕业清仓",
+  "ctx": "member_template.advanced_config_json.qa.options.label",
+  "flag": null,
+  "zh": "陈嘉庚先生自1913年起倾资兴学，将幼儿园、中小学至大学、师范、航海等多级学校与村落融为一体"
+ },
+ {
+  "k": 58,
+  "topic": 9914801,
+  "topicName": "毕业清仓",
+  "ctx": "member_template.advanced_config_json.qa.options.fb",
+  "flag": null,
+  "zh": "答对了。「村即是校，校即是村」，从小学到大学一应俱全，嘉庚先生倾家兴学的胸怀让这座半岛成了闻名海内外的百年学村。"
+ },
+ {
+  "k": 59,
+  "topic": 9914801,
+  "topicName": "毕业清仓",
+  "ctx": "member_template.advanced_config_json.qa.options.label",
+  "flag": null,
+  "zh": "因为以前这里只招收住在集美村里的本地学生"
+ },
+ {
+  "k": 60,
+  "topic": 9914801,
+  "topicName": "毕业清仓",
+  "ctx": "member_template.advanced_config_json.qa.options.fb",
+  "flag": null,
+  "zh": "集美学校自创办起就广纳八方学子，绝不仅限本村人。"
+ },
+ {
+  "k": 61,
+  "topic": 9914801,
+  "topicName": "毕业清仓",
+  "ctx": "member_template.advanced_config_json.qa.options.label",
+  "flag": null,
+  "zh": "因为每栋教学楼都建得像农家茅草屋"
+ },
+ {
+  "k": 62,
+  "topic": 9914801,
+  "topicName": "毕业清仓",
+  "ctx": "member_template.advanced_config_json.qa.options.fb",
+  "flag": null,
+  "zh": "集美学村可是以气派典雅的嘉庚建筑群闻名，完全不是茅草屋画风。"
+ },
+ {
+  "k": 63,
+  "topic": 9914801,
+  "topicName": "毕业清仓",
+  "ctx": "member_template.advanced_config_json.qa.options.label",
+  "flag": null,
+  "zh": "因为当年学校规定每位毕业生都要在村里种一棵龙眼树"
+ },
+ {
+  "k": 64,
+  "topic": 9914801,
+  "topicName": "毕业清仓",
+  "ctx": "member_template.advanced_config_json.qa.options.fb",
+  "flag": null,
+  "zh": "校园里确实绿树成荫，但「学村」得名于覆盖全学段的完整教育聚落。"
+ },
+ {
+  "k": 65,
+  "topic": 9914801,
+  "topicName": "毕业清仓",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "想想集美学村里除了大学，还有集美中学、集美小学、幼儿园，校舍与街巷融为一体。"
+ },
+ {
+  "k": 66,
+  "topic": 9914801,
+  "topicName": "毕业清仓",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "答案：陈嘉庚先生自1913年起倾资兴学，将幼儿园、中小学至大学、师范、航海等多级学校与村落融为一体。"
+ },
+ {
+  "k": 67,
+  "topic": 9914801,
+  "topicName": "毕业清仓",
+  "ctx": "member_template.advanced_config_json.outcomeRules.pass.reply",
+  "flag": null,
+  "zh": "许满推了推你：「快看群里，那三个十倍买家居然把交接地点全约在了龙舟池北岸！走，去吹吹海风抓现行。」"
+ },
+ {
+  "k": 68,
+  "topic": 9914801,
+  "topicName": "毕业清仓",
+  "ctx": "member_template.advanced_config_json.outcomeRules.fail.reply",
+  "flag": null,
+  "zh": "集美学村的独特之处在于陈嘉庚先生把从幼儿园到大学的完整学校群建成了与村落交融的「学村」。"
+ },
+ {
+  "k": 69,
+  "topic": 9914801,
+  "topicName": "毕业清仓",
+  "ctx": "member_template.hint1",
+  "flag": null,
+  "zh": "回想前两章：伞、杯子、台灯、纸箱各自出过什么怪事？先连你最有把握的两件。"
+ },
+ {
+  "k": 70,
+  "topic": 9914801,
+  "topicName": "毕业清仓",
+  "ctx": "member_template.hint2",
+  "flag": null,
+  "zh": "破伞连着那几张雨夜照；台灯连着“路过不买”。剩下两件自己对一对。"
+ },
+ {
+  "k": 71,
+  "topic": 9914801,
+  "topicName": "毕业清仓",
+  "ctx": "member_template.answer_reveal",
+  "flag": null,
+  "zh": "配对：P01破伞→认出私密雨夜照；P02磕口杯→改实话后翻十倍；P03台灯→仅收藏迟迟不发货；P04空纸箱→三次上架被问包邮。"
+ },
+ {
+  "k": 72,
+  "topic": 9914801,
+  "topicName": "毕业清仓",
+  "ctx": "member_template.title",
+  "flag": null,
+  "zh": "5 · 龙舟池畔的三个戏精买家"
+ },
+ {
+  "k": 73,
+  "topic": 9914801,
+  "topicName": "毕业清仓",
+  "ctx": "member_template.description",
+  "flag": null,
+  "zh": "抵达石鼓路南端龙舟池北岸入口，识破同钱包演戏的小把戏。"
+ },
+ {
+  "k": 74,
+  "topic": 9914801,
+  "topicName": "毕业清仓",
+  "ctx": "member_template.story_text",
+  "flag": null,
+  "zh": "一走出石鼓路南端，开阔的龙舟池豁然展开在眼前，海风带着微咸的水汽迎面扑来。你点开二手群的交易核查单，终于忍不住笑出声：那三个抢着给破伞、旧台灯和空纸箱出十倍价的「豪横买家」，付款账号居然绑着同一个钱包编号「W03」！\n池畔微风阵阵，沿着北岸亭台慢慢走，顺便考考你这座集美学子每天路过的龙舟池有什么来历。"
+ },
+ {
+  "k": 75,
+  "topic": 9914801,
+  "topicName": "毕业清仓",
+  "ctx": "member_template.question_name",
+  "flag": null,
+  "zh": "集美标志性的「龙舟池」，当年是由陈嘉庚先生在1950年代如何主持修建而成的？"
+ },
+ {
+  "k": 76,
+  "topic": 9914801,
+  "topicName": "毕业清仓",
+  "ctx": "member_template.advanced_config_json.qa.options.label",
+  "flag": null,
+  "zh": "在海滩上筑堤围垦，将海水引入内池，建成专供端午赛龙舟与师生休憩的水上场地"
+ },
+ {
+  "k": 77,
+  "topic": 9914801,
+  "topicName": "毕业清仓",
+  "ctx": "member_template.advanced_config_json.qa.options.fb",
+  "flag": null,
+  "zh": "答对了。嘉庚先生在海滩筑堤围出面积广阔的龙舟池，池畔建起七座精致的歇山顶中式亭台，每年端午锣鼓喧天，平日则是看日落散步的绝佳去处。"
+ },
+ {
+  "k": 78,
+  "topic": 9914801,
+  "topicName": "毕业清仓",
+  "ctx": "member_template.advanced_config_json.qa.options.label",
+  "flag": null,
+  "zh": "原本是明代留下的天然高山淡水湖"
+ },
+ {
+  "k": 79,
+  "topic": 9914801,
+  "topicName": "毕业清仓",
+  "ctx": "member_template.advanced_config_json.qa.options.fb",
+  "flag": null,
+  "zh": "集美靠海，龙舟池并不是高山湖，而是筑堤围海建成的特色水池。"
+ },
+ {
+  "k": 80,
+  "topic": 9914801,
+  "topicName": "毕业清仓",
+  "ctx": "member_template.advanced_config_json.qa.options.label",
+  "flag": null,
+  "zh": "为了拍摄电影临时挖出来的人工泳池"
+ },
+ {
+  "k": 81,
+  "topic": 9914801,
+  "topicName": "毕业清仓",
+  "ctx": "member_template.advanced_config_json.qa.options.fb",
+  "flag": null,
+  "zh": "龙舟池始建于1950年代，承载着深厚的端午龙舟文化与嘉庚精神。"
+ },
+ {
+  "k": 82,
+  "topic": 9914801,
+  "topicName": "毕业清仓",
+  "ctx": "member_template.advanced_config_json.qa.options.label",
+  "flag": null,
+  "zh": "以前是停靠远洋万吨货轮的深水集装箱码头"
+ },
+ {
+  "k": 83,
+  "topic": 9914801,
+  "topicName": "毕业清仓",
+  "ctx": "member_template.advanced_config_json.qa.options.fb",
+  "flag": null,
+  "zh": "万吨货轮可开不进龙舟池呀，这里专供赛龙舟和观赏学村建筑风貌。"
+ },
+ {
+  "k": 84,
+  "topic": 9914801,
+  "topicName": "毕业清仓",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "集美本身是临海半岛，龙舟池就在海堤内侧，一听名字就知道和端午民俗有关。"
+ },
+ {
+  "k": 85,
+  "topic": 9914801,
+  "topicName": "毕业清仓",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "答案：在海滩上筑堤围垦，将海水引入内池，建成专供端午赛龙舟与师生休憩的水上场地。"
+ },
+ {
+  "k": 86,
+  "topic": 9914801,
+  "topicName": "毕业清仓",
+  "ctx": "member_template.advanced_config_json.outcomeRules.pass.reply",
+  "flag": null,
+  "zh": "海风把你的衣角吹得鼓起来，你把「W03」的截图往群里一甩：「三位土豪买家，别演了，前头亭子底下集合！」"
+ },
+ {
+  "k": 87,
+  "topic": 9914801,
+  "topicName": "毕业清仓",
+  "ctx": "member_template.advanced_config_json.outcomeRules.fail.reply",
+  "flag": null,
+  "zh": "龙舟池是陈嘉庚先生在海滩筑堤围垦建成的，专为端午赛龙舟和学村景观而设。"
+ },
+ {
+  "k": 88,
+  "topic": 9914801,
+  "topicName": "毕业清仓",
+  "ctx": "member_template.hint1",
+  "flag": null,
+  "zh": "记住判定线：买卖双方都确认交接（含0元）或主动坦诚改实话进真实盒；单方抬价、同钱包开马甲、仅收藏未发货进拖延盒。"
+ },
+ {
+  "k": 89,
+  "topic": 9914801,
+  "topicName": "毕业清仓",
+  "ctx": "member_template.hint2",
+  "flag": null,
+  "zh": "两只盒子各 3 条：双方都确认的两单，加上那条主动改回的实话，放进真实盒。"
+ },
+ {
+  "k": 90,
+  "topic": 9914801,
+  "topicName": "毕业清仓",
+  "ctx": "member_template.answer_reveal",
+  "flag": null,
+  "zh": "真实盒：C02、B04、许满实话；拖延盒：同钱包W03、U01万元伞、L03未发货台灯。"
+ },
+ {
+  "k": 91,
+  "topic": 9914801,
+  "topicName": "毕业清仓",
+  "ctx": "member_template.title",
+  "flag": null,
+  "zh": "6 · 替宿舍存一张龙舟池明信片"
+ },
+ {
+  "k": 92,
+  "topic": 9914801,
+  "topicName": "毕业清仓",
+  "ctx": "member_template.description",
+  "flag": null,
+  "zh": "沿龙舟池北岸临水步道，拍下水面与对岸嘉庚建筑群远景。"
+ },
+ {
+  "k": 93,
+  "topic": 9914801,
+  "topicName": "毕业清仓",
+  "ctx": "member_template.story_text",
+  "flag": null,
+  "zh": "沿龙舟池北岸步道往西慢走，一座座飞檐翘角的小亭倒映在水面上，对岸一排红顶白墙的嘉庚建筑气势恢宏。周可在语音里感慨：「大一那晚手机没电，我在池边绕着亭子走了好久，最后还是你们打着伞一路找过来。毕业前，咱们替宿舍存一张龙舟池全景吧。」\n站在北岸公共临水步道上，把碧波水面和对岸的红顶建筑群收进镜头，留给未来想念集美的自己。"
+ },
+ {
+  "k": 94,
+  "topic": 9914801,
+  "topicName": "毕业清仓",
+  "ctx": "member_template.question_name",
+  "flag": null,
+  "zh": "站在龙舟池北岸公共步道，拍下龙舟池水面与对岸嘉庚建筑群远景（不拍路人正脸）。"
+ },
+ {
+  "k": 95,
+  "topic": 9914801,
+  "topicName": "毕业清仓",
+  "ctx": "member_template.advanced_config_json.photoCheck.title",
+  "flag": null,
+  "zh": "毕业明信片 · 龙舟池与嘉庚建筑群"
+ },
+ {
+  "k": 96,
+  "topic": 9914801,
+  "topicName": "毕业清仓",
+  "ctx": "member_template.advanced_config_json.photoCheck.shotNote",
+  "flag": null,
+  "zh": "站在北岸公共临水步道，收入龙舟池水面、亭台或对岸红顶建筑群远景，避开路人正脸"
+ },
+ {
+  "k": 97,
+  "topic": 9914801,
+  "topicName": "毕业清仓",
+  "ctx": "member_template.advanced_config_json.photoCheck.cardTitle",
+  "flag": null,
+  "zh": "集美龙舟池 · 青春倒影"
+ },
+ {
+  "k": 98,
+  "topic": 9914801,
+  "topicName": "毕业清仓",
+  "ctx": "member_template.advanced_config_json.photoCheck.requirement",
+  "flag": null,
+  "zh": "画面可见龙舟池水面及对岸嘉庚风格建筑或亭台轮廓，不拍路人正脸"
+ },
+ {
+  "k": 99,
+  "topic": 9914801,
+  "topicName": "毕业清仓",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "面向南侧水面，把碧绿池水与对岸红屋顶的建筑群一起收进横构图里最好看。"
+ },
+ {
+  "k": 100,
+  "topic": 9914801,
+  "topicName": "毕业清仓",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "拍一张龙舟池与对岸建筑远景（或点击跳过）即可前往正望南薰楼揭晓真身。"
+ },
+ {
+  "k": 101,
+  "topic": 9914801,
+  "topicName": "毕业清仓",
+  "ctx": "member_template.advanced_config_json.outcomeRules.pass.reply",
+  "flag": null,
+  "zh": "照片发进宿舍群，三个人同时回了一排泪目表情。林早弱弱冒了个泡：「那个……钱包 W03 我先自首一半。」"
+ },
+ {
+  "k": 102,
+  "topic": 9914801,
+  "topicName": "毕业清仓",
+  "ctx": "member_template.advanced_config_json.outcomeRules.fail.reply",
+  "flag": null,
+  "zh": "逆光时稍微侧一下机身避开眩光，拍出水面与建筑轮廓即可，也可以直接跳过。"
+ },
+ {
+  "k": 103,
+  "topic": 9914801,
+  "topicName": "毕业清仓",
+  "ctx": "member_template.hint1",
+  "flag": null,
+  "zh": "分开数匾上的字：前面几座亭子每座挂两个字，后面几座小亭每座只挂一个字。"
+ },
+ {
+  "k": 104,
+  "topic": 9914801,
+  "topicName": "毕业清仓",
+  "ctx": "member_template.hint2",
+  "flag": null,
+  "zh": "两个字的匾是启明、南辉、长庚；一个字的小亭连起来是一句四字成语。"
+ },
+ {
+  "k": 105,
+  "topic": 9914801,
+  "topicName": "毕业清仓",
+  "ctx": "member_template.answer_reveal",
+  "flag": null,
+  "zh": "答案是 7 座（滑块落在 6–8 座范围内即可通过）。"
+ },
+ {
+  "k": 106,
+  "topic": 9914801,
+  "topicName": "毕业清仓",
+  "ctx": "member_template.title",
+  "flag": null,
+  "zh": "7 · 南薰楼前揭晓 W03 真身"
+ },
+ {
+  "k": 107,
+  "topic": 9914801,
+  "topicName": "毕业清仓",
+  "ctx": "member_template.description",
+  "flag": null,
+  "zh": "正望南薰楼，拆穿三个十倍买家其实是嘴硬室友的自导自演。"
+ },
+ {
+  "k": 108,
+  "topic": 9914801,
+  "topicName": "毕业清仓",
+  "ctx": "member_template.story_text",
+  "flag": null,
+  "zh": "走到龙舟池北岸西段步道，正对面就是集美学村最气派的地标主楼——南薰楼。夕阳把琉璃瓦染得金亮，群里终于全员「自首」：原来钱包 W03 就是林早拉着大家凑的宿舍公用小金库！林早嘴硬怕你们走散，干脆开了三个小号，想把大家的旧伞、台灯和纸箱全「高价买下来」替大家收着。\n周可笑得直擦眼角：「合着咱们四个人演了一下午悬疑剧，全在彼此兜底呢。」趁着夕阳正好，聊聊对面这座见证了无数届毕业生的南薰楼吧。"
+ },
+ {
+  "k": 109,
+  "topic": 9914801,
+  "topicName": "毕业清仓",
+  "ctx": "member_template.question_name",
+  "flag": null,
+  "zh": "龙舟池畔最负盛名的地标主楼「南薰楼」，其楼名出自哪句古诗文？"
+ },
+ {
+  "k": 110,
+  "topic": 9914801,
+  "topicName": "毕业清仓",
+  "ctx": "member_template.advanced_config_json.qa.options.label",
+  "flag": null,
+  "zh": "「南风之薰兮，可以解吾民之愠兮」（古诗《南风歌》）"
+ },
+ {
+  "k": 111,
+  "topic": 9914801,
+  "topicName": "毕业清仓",
+  "ctx": "member_template.advanced_config_json.qa.options.fb",
+  "flag": null,
+  "zh": "答对了。楼名取自相传舜帝所作《南风歌》，寓意和煦南风能解百姓之忧、育栋梁之才，也寄托了陈嘉庚先生兴学育人的深厚情怀。"
+ },
+ {
+  "k": 112,
+  "topic": 9914801,
+  "topicName": "毕业清仓",
+  "ctx": "member_template.advanced_config_json.qa.options.label",
+  "flag": null,
+  "zh": "「南朝四百八十寺，多少楼台烟雨中」"
+ },
+ {
+  "k": 113,
+  "topic": 9914801,
+  "topicName": "毕业清仓",
+  "ctx": "member_template.advanced_config_json.qa.options.fb",
+  "flag": null,
+  "zh": "那是杜牧写江南春景的名句，南薰楼的「南薰」二字取自和煦南风之意。"
+ },
+ {
+  "k": 114,
+  "topic": 9914801,
+  "topicName": "毕业清仓",
+  "ctx": "member_template.advanced_config_json.qa.options.label",
+  "flag": null,
+  "zh": "「采菊东篱下，悠然见南山」"
+ },
+ {
+  "k": 115,
+  "topic": 9914801,
+  "topicName": "毕业清仓",
+  "ctx": "member_template.advanced_config_json.qa.options.fb",
+  "flag": null,
+  "zh": "那是陶渊明的田园诗，和「南薰」没有直接对应哦。"
+ },
+ {
+  "k": 116,
+  "topic": 9914801,
+  "topicName": "毕业清仓",
+  "ctx": "member_template.advanced_config_json.qa.options.label",
+  "flag": null,
+  "zh": "「春风又绿江南岸，明月何时照我还」"
+ },
+ {
+  "k": 117,
+  "topic": 9914801,
+  "topicName": "毕业清仓",
+  "ctx": "member_template.advanced_config_json.qa.options.fb",
+  "flag": null,
+  "zh": "这句里没有「薰」字，南薰楼源自《南风歌》中的「南风之薰兮」。"
+ },
+ {
+  "k": 118,
+  "topic": 9914801,
+  "topicName": "毕业清仓",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "注意楼名里的「南」和「薰」两个字，和和煦温暖的南风有关。"
+ },
+ {
+  "k": 119,
+  "topic": 9914801,
+  "topicName": "毕业清仓",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "答案：「南风之薰兮，可以解吾民之愠兮」（古诗《南风歌》）。"
+ },
+ {
+  "k": 120,
+  "topic": 9914801,
+  "topicName": "毕业清仓",
+  "ctx": "member_template.advanced_config_json.outcomeRules.pass.reply",
+  "flag": null,
+  "zh": "林早拿着一卷黄胶带小跑着赶到第七座亭子旁，笑得有点不好意思：「行吧，全被你拆穿了。这回不演戏了，毕业清仓最后怎么收尾，你说了算。」"
+ },
+ {
+  "k": 121,
+  "topic": 9914801,
+  "topicName": "毕业清仓",
+  "ctx": "member_template.advanced_config_json.outcomeRules.fail.reply",
+  "flag": null,
+  "zh": "抓紧「南」和「薰」两个关键字，出自歌颂和煦南风的古诗《南风歌》。"
+ },
+ {
+  "k": 122,
+  "topic": 9914801,
+  "topicName": "毕业清仓",
+  "ctx": "member_template.hint1",
+  "flag": null,
+  "zh": "看过宿舍相册、知道杯垫背面写了什么——这个买家只能是屋里的人。周可明天就走，许满刚坦白了心事——三个室友里，还有谁一句实话都没说？"
+ },
+ {
+  "k": 123,
+  "topic": 9914801,
+  "topicName": "毕业清仓",
+  "ctx": "member_template.hint2",
+  "flag": null,
+  "zh": "回到第一章开头：群名“住完这间就毕业”是谁起的？谁管账、管钥匙，又把0元空纸箱挂了三次？"
+ },
+ {
+  "k": 124,
+  "topic": 9914801,
+  "topicName": "毕业清仓",
+  "ctx": "member_template.answer_reveal",
+  "flag": null,
+  "zh": "从字池点选拼出「林早」，揭开三个十倍买家的真身。"
+ },
+ {
+  "k": 125,
+  "topic": 9914801,
+  "topicName": "毕业清仓",
+  "ctx": "member_template.title",
+  "flag": null,
+  "zh": "8 · 最后一次室友会"
+ },
+ {
+  "k": 126,
+  "topic": 9914801,
+  "topicName": "毕业清仓",
+  "ctx": "member_template.description",
+  "flag": null,
+  "zh": "夕阳照亮南薰楼，替宿舍清仓选定最后的告别方式。"
+ },
+ {
+  "k": 127,
+  "topic": 9914801,
+  "topicName": "毕业清仓",
+  "ctx": "member_template.story_text",
+  "flag": null,
+  "zh": "夕阳把远处南薰楼的琉璃瓦染得金亮。许满抱着那盏旧台灯，周可在群里开着语音，林早攥着那卷黄胶带，谁也没先开口，都在等你这个「临时售后部」落笔。\n告别的方式，还有那把缠着黄胶带的破伞最终去处，就定在龙舟池畔的晚风里吧。"
+ },
+ {
+  "k": 128,
+  "topic": 9914801,
+  "topicName": "毕业清仓",
+  "ctx": "member_template.question_name",
+  "flag": null,
+  "zh": "替这场毕业清仓和那把黄胶带破伞，选定最终的告别方式。"
+ },
+ {
+  "k": 129,
+  "topic": 9914801,
+  "topicName": "毕业清仓",
+  "ctx": "member_template.advanced_config_json.branch.steps.title",
+  "flag": null,
+  "zh": "龙舟池畔 · 最后一次室友会"
+ },
+ {
+  "k": 130,
+  "topic": 9914801,
+  "topicName": "毕业清仓",
+  "ctx": "member_template.advanced_config_json.branch.steps.body",
+  "flag": null,
+  "zh": "真假订单已落定，夕阳映在龙舟池水面。三个人都在等你这个「临时售后部」，替这一下午的告别和那把黄胶带破伞定下最终去处："
+ },
+ {
+  "k": 131,
+  "topic": 9914801,
+  "topicName": "毕业清仓",
+  "ctx": "member_template.advanced_config_json.branch.steps.options.label",
+  "flag": null,
+  "zh": "当面把话说完，旧伞留在聚餐桌边（下回约第七座亭见）"
+ },
+ {
+  "k": 132,
+  "topic": 9914801,
+  "topicName": "毕业清仓",
+  "ctx": "member_template.advanced_config_json.branch.steps.options.label",
+  "flag": null,
+  "zh": "三段话分别送达留白，旧伞先寄存在林早家门口"
+ },
+ {
+  "k": 133,
+  "topic": 9914801,
+  "topicName": "毕业清仓",
+  "ctx": "member_template.advanced_config_json.branch.steps.options.label",
+  "flag": null,
+  "zh": "撕掉1000元劝退价签，把旧伞免费转交下一届学妹"
+ },
+ {
+  "k": 134,
+  "topic": 9914801,
+  "topicName": "毕业清仓",
+  "ctx": "member_template.advanced_config_json.branch.steps.title",
+  "flag": null,
+  "zh": "尾声 · 当面把话说完"
+ },
+ {
+  "k": 135,
+  "topic": 9914801,
+  "topicName": "毕业清仓",
+  "ctx": "member_template.advanced_config_json.branch.steps.body",
+  "flag": null,
+  "zh": "群名改成了「搬完也能约饭」。大家约好退宿前当面吃顿石鼓路散伙饭，旧伞留在餐桌边，下一次重聚就约在龙舟池第七座亭子底下。"
+ },
+ {
+  "k": 136,
+  "topic": 9914801,
+  "topicName": "毕业清仓",
+  "ctx": "member_template.advanced_config_json.branch.steps.outcomeLabel",
+  "flag": null,
+  "zh": "当面把话说完"
+ },
+ {
+  "k": 137,
+  "topic": 9914801,
+  "topicName": "毕业清仓",
+  "ctx": "member_template.advanced_config_json.branch.steps.title",
+  "flag": null,
+  "zh": "尾声 · 纸箱只装一半"
+ },
+ {
+  "k": 138,
+  "topic": 9914801,
+  "topicName": "毕业清仓",
+  "ctx": "member_template.advanced_config_json.branch.steps.body",
+  "flag": null,
+  "zh": "三段告别按各自的节奏分别送达。林早门口多了一个折平的纸箱和那把贴着「需要时再借」的旧伞，不再替所有人保管一切，只接住说清楚的委托。"
+ },
+ {
+  "k": 139,
+  "topic": 9914801,
+  "topicName": "毕业清仓",
+  "ctx": "member_template.advanced_config_json.branch.steps.outcomeLabel",
+  "flag": null,
+  "zh": "纸箱只装一半"
+ },
+ {
+  "k": 140,
+  "topic": 9914801,
+  "topicName": "毕业清仓",
+  "ctx": "member_template.advanced_config_json.branch.steps.title",
+  "flag": null,
+  "zh": "尾声 · 伞留给下一届"
+ },
+ {
+  "k": 141,
+  "topic": 9914801,
+  "topicName": "毕业清仓",
+  "ctx": "member_template.advanced_config_json.branch.steps.body",
+  "flag": null,
+  "zh": "黄胶带没有拆，交接单上只留了一句「龙舟池很大，别一个人绕」。学妹回了个敬礼表情，旧物各有去处，没说出口的话也都变成了「已读」。"
+ },
+ {
+  "k": 142,
+  "topic": 9914801,
+  "topicName": "毕业清仓",
+  "ctx": "member_template.advanced_config_json.branch.steps.outcomeLabel",
+  "flag": null,
+  "zh": "伞留给下一届"
+ },
+ {
+  "k": 143,
+  "topic": 9914801,
+  "topicName": "毕业清仓",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "这是一次毕业季的态度选择，没有标准答案，按你最舍不得又最舒服的方式选就好。"
+ },
+ {
+  "k": 144,
+  "topic": 9914801,
+  "topicName": "毕业清仓",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "任意选择一个告别方式即可解锁对应的集美毕业结局。"
+ },
+ {
+  "k": 145,
+  "topic": 9914801,
+  "topicName": "毕业清仓",
+  "ctx": "member_template.advanced_config_json.outcomeRules.pass.reply",
+  "flag": null,
+  "zh": "海风拂过南薰楼的琉璃瓦，宿舍清仓正式结单，青春的下一站顺风顺水。"
+ },
+ {
+  "k": 146,
+  "topic": 9914801,
+  "topicName": "毕业清仓",
+  "ctx": "member_template.advanced_config_json.outcomeRules.fail.reply",
+  "flag": null,
+  "zh": "请从三个告别方式中任选一项完成结单。"
+ },
+ {
+  "k": 147,
+  "topic": 9914801,
+  "topicName": "毕业清仓",
+  "ctx": "member_template.hint1",
+  "flag": null,
+  "zh": "三种告别方案没有对错之分，分别对应三段截然不同的毕业尾声与通关称号。"
+ },
+ {
+  "k": 148,
+  "topic": 9914801,
+  "topicName": "毕业清仓",
+  "ctx": "member_template.hint2",
+  "flag": null,
+  "zh": "喜欢热闹重逢可选第一项，偏爱留白克制可选第二项，想把旧伞传承下去可选第三项。"
+ },
+ {
+  "k": 149,
+  "topic": 9914801,
+  "topicName": "毕业清仓",
+  "ctx": "member_template.answer_reveal",
+  "flag": null,
+  "zh": "点击任一告别方案提交，即可结案并开启对应毕业尾声章节。"
+ },
+ {
+  "k": 150,
+  "topic": 9914801,
+  "topicName": "毕业清仓",
+  "ctx": "topic.subtitle",
+  "flag": null,
+  "zh": "宿舍清仓破伞炒出十倍天价，逛石鼓路龙舟池揭穿戏精室友"
+ },
+ {
+  "k": 151,
+  "topic": 9914801,
+  "topicName": "毕业清仓",
+  "ctx": "topic.description",
+  "flag": null,
+  "zh": "【闽南校园轻喜剧 · 集美学村毕业季漫游】\n毕业退宿前最后一个下午，宿舍闲置群里画风突变：周可挂出去的一把黄胶带破伞标了1000元「劝退价」，居然真冒出三个神秘买家抢着抬价十倍！\n你作为宿舍「临时售后部」，沿着厦门集美学村最热闹的石鼓路嘉庚骑楼一路逛到龙舟池北岸望南薰楼，一边回味石鼓路的沙茶面与四果汤、打卡「穿西装戴斗笠」的嘉庚建筑，一边拆穿这届嘴硬室友借清仓耍花枪的暖心告别。\n\n【户外步行与街区贴士】\n• 路线：石鼓路97号原集美老法院外 → 石鼓路嘉庚骑楼 → 石鼓路中南段 → 龙舟池北岸步道（望南薰楼），全程公共人行道约 1.1 公里、约 50–65 分钟。\n• 街区礼仪：全部点位位于开放公共人行道与临水步道，不进校园教学区、不进店消费，拍照留念时只拍建筑与风景，避开路人正脸。"
+ },
+ {
+  "k": 152,
+  "topic": 9914801,
+  "topicName": "毕业清仓",
+  "ctx": "topic.name",
+  "flag": null,
+  "zh": "毕业清仓"
+ },
+ {
+  "k": 153,
+  "topic": 9914801,
+  "topicName": "毕业清仓",
+  "ctx": "topic.address_name",
+  "flag": null,
+  "zh": "福建省厦门市集美区·石鼓路—岑东路—鳌园路—龙舟池畔"
+ },
+ {
+  "k": 154,
+  "topic": 9914801,
+  "topicName": "毕业清仓",
+  "ctx": "topic_chapter.name",
+  "flag": null,
+  "zh": "九成新相册"
+ },
+ {
+  "k": 155,
+  "topic": 9914801,
+  "topicName": "毕业清仓",
+  "ctx": "topic_chapter.description",
+  "flag": null,
+  "zh": "石鼓路97号老法院门口，宿舍清仓闲置被人玩起文字游戏，连陈年雨夜相册都被翻了出来。"
+ },
+ {
+  "k": 156,
+  "topic": 9914801,
+  "topicName": "毕业清仓",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "下午四点十七分，宿舍群弹出一条消息：“0元空纸箱，重新上架。”\n这是林早今天第三次挂它。两秒后，她又发了一句什么，我还没看清，就撤回了。\n我蹲在石鼓路97号门外的台阶边，脚边就是那只纸箱，黄胶带贴歪了一角。手机还在震，群名叫“住完这间就毕业”。"
+ },
+ {
+  "k": 157,
+  "topic": 9914801,
+  "topicName": "毕业清仓",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "群名是林早起的。她管账、管钥匙，四年里每个月的水电费，都是她一分一分算清的。\n她有个毛病：写完的东西总要划掉一遍，发出去的消息总要撤回一遍，好像只有收回来的话才最保险。\n这张宿舍清仓清单，就是她用红蓝两支圆珠笔涂改了三遍的作品。"
+ },
+ {
+  "k": 158,
+  "topic": 9914801,
+  "topicName": "毕业清仓",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "周可的车票是明天早上八点。她是我们这层出了名的路痴，大一开学第一天就在学校附近迷过路，到现在开着导航，还要在群里问一句“往哪边”。\n宿管下了最后通知：明天中午十二点前清空房间、交回钥匙。\n也就是说，这间屋子的四年，只剩今天一个下午可以收拾。"
+ },
+ {
+  "k": 159,
+  "topic": 9914801,
+  "topicName": "毕业清仓",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "许满是屋里嘴最快的那个，吐槽从来不打草稿。可这几天她有点反常：入职通知一直压在枕头底下，谁问都说“还早”；她挂的那盏台灯，明明有人收藏了，她也迟迟不点发货。\n我问她急不急，她把胶带撕得哗哗响：“灯又不会跑。”"
+ },
+ {
+  "k": 160,
+  "topic": 9914801,
+  "topicName": "毕业清仓",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "清单上挤着四件宝贝。周可那把折叠伞，伞骨弯了，标价1000元；许满的陶瓷杯，写着“九成新”，杯口其实磕了个小口子；一盏台灯，挂了好几天，不亮，也不发货；最后，就是林早那只0元的空纸箱。\n每一件都标得离谱，像是谁都不太想把它卖出去。"
+ },
+ {
+  "k": 161,
+  "topic": 9914801,
+  "topicName": "毕业清仓",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "我住隔壁，在她们屋里蹭了四年火锅，最后被一致推举为“临时售后部”：专门回答买家的问题，也专门替卖家说出她们不好意思说的话。\n我原本以为，这个下午只需要打包、贴标签、拍照、喊快递。\n许满在群里补了一句：“售后部不包邮，但包哭。”"
+ },
+ {
+  "k": 162,
+  "topic": 9914801,
+  "topicName": "毕业清仓",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "纸箱最底下压着一枚圆杯垫，软木的，缺了一角。背面密密麻麻写满了字，是四年里谁都往上添过两笔的东西。\n许满把它抽出来，塞进我的背包：“这个不卖，谁出多少都不卖。”\n我把它和台灯的备用夹子放在一起，拉上了拉链。"
+ },
+ {
+  "k": 163,
+  "topic": 9914801,
+  "topicName": "毕业清仓",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "直到我把清单夹上板夹，翻过来，背面多了一张陌生的便利贴。字迹工整，落款“收尾人”：\n“我出十倍价全收——前提是，商品描述里不许再撒谎。”\n许满凑过来看了一眼：“十倍？那把伞岂不是要一万。”周可在群里发来三个问号。\n林早什么也没回。"
+ },
+ {
+  "k": 164,
+  "topic": 9914801,
+  "topicName": "毕业清仓",
+  "ctx": "topic_chapter.blocks.altText",
+  "flag": null,
+  "zh": "证据卡：宿舍清仓手写清单与“收尾人”便利贴"
+ },
+ {
+  "k": 165,
+  "topic": 9914801,
+  "topicName": "毕业清仓",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "二手群里的买卖，向来约在石鼓路交货。这条街北头接着集源路口，往南一直走到头，就是龙舟池。\n四年里，她们拎着外卖、抱着快递、撑着伞，在骑楼的廊柱底下来来回回，走过不知多少遍。\n今天下午，它是我们的售后柜台。天黑以前，四件货都得有个说法。"
+ },
+ {
+  "k": 166,
+  "topic": 9914801,
+  "topicName": "毕业清仓",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "许满把杯子从纸箱里拿出来，攥在手心，朝身后那栋老楼抬了抬下巴。石鼓路97号，以前是集美的老法院，现在改成了谁都能进去坐坐的公共空间。\n“先从这儿算起吧，”她说，“杯子的来历，得在这栋楼门口讲。”\n我照着定位，走到97号北侧门外的人行道上。"
+ },
+ {
+  "k": 167,
+  "topic": 9914801,
+  "topicName": "毕业清仓",
+  "ctx": "topic_chapter.blocks.who",
+  "flag": null,
+  "zh": "延伸阅读"
+ },
+ {
+  "k": 168,
+  "topic": 9914801,
+  "topicName": "毕业清仓",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "【老法院变成了客厅】石鼓路97号，以前是集美的老法院。2025年4月，集美学村艺术设计发展中心在这里落成，旧楼改成了一处公共空间，设计的关键词是“停留”。它立在石鼓路和集源路的交汇点上。\n本路线的人物与情节均为虚构；这一段是真实信息。来源：厦门网2025-04-28；东南网2025-04-28；worldarchitecture.org项目页。"
+ },
+ {
+  "k": 169,
+  "topic": 9914801,
+  "topicName": "毕业清仓",
+  "ctx": "topic_chapter.blocks.altText",
+  "flag": null,
+  "zh": "证据卡：“收尾人”发来的四张雨夜乱序照"
+ },
+ {
+  "k": 170,
+  "topic": 9914801,
+  "topicName": "毕业清仓",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "两件货对上了。杯子说了实话，伞有了来历，它的故事停在龙舟池边。\n可许满那个问题还挂在群里：一个陌生买家，怎么会有我们的私人相册？\n林早发了一句“先往南走”。两秒后，撤回了。"
+ },
+ {
+  "k": 171,
+  "topic": 9914801,
+  "topicName": "毕业清仓",
+  "ctx": "topic_chapter.name",
+  "flag": null,
+  "zh": "十倍起拍"
+ },
+ {
+  "k": 172,
+  "topic": 9914801,
+  "topicName": "毕业清仓",
+  "ctx": "topic_chapter.description",
+  "flag": null,
+  "zh": "沿石鼓路嘉庚骑楼一路往南，破旧闲置报价翻了十倍。翻开后台乐了：三个戏精买家竟卡着同一分钟抬价。"
+ },
+ {
+  "k": 173,
+  "topic": 9914801,
+  "topicName": "毕业清仓",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "“收尾人”的报价越涨越离谱。群里又冒出两个买家，一个叫“路过不买”，专盯那盏不亮的台灯；一个叫“空箱收藏家”，专问那只0元的空纸箱。\n周可明天一早就搬走，行李还差一根搬运带。林早在群里催，许满按着纸箱拦，谁也说服不了谁。\n这条街她们走了四年，每天晚上拎着外卖往回走。我顺着嘉庚骑楼的人行道往南，风里带着一点海的咸味。"
+ },
+ {
+  "k": 174,
+  "topic": 9914801,
+  "topicName": "毕业清仓",
+  "ctx": "topic_chapter.blocks.who",
+  "flag": null,
+  "zh": "路上"
+ },
+ {
+  "k": 175,
+  "topic": 9914801,
+  "topicName": "毕业清仓",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "周可就站在我旁边，低头在群里打字：“往南是哪边？”\n林早秒回：“顺着石鼓路一直走，再走一百来米就到中段。”\n许满：“这句话，建议转发给周可本人，连发四年。”"
+ },
+ {
+  "k": 176,
+  "topic": 9914801,
+  "topicName": "毕业清仓",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "“空箱收藏家”第一个开口：“0元那个纸箱，还能便宜点吗？”\n林早：“已经0元了。”\n“空箱收藏家”：“那包邮吗？”\n许满手一滑，把“已售出”的标签贴到了群成员周可的头像上。\n周可：“我卖了多少钱？”\n林早：“0元，买家拒收。”\n群里刷了一排笑哭的表情。笑完，许满悄悄把标签撤了，补了一句：“不卖。她明天才走呢。”"
+ },
+ {
+  "k": 177,
+  "topic": 9914801,
+  "topicName": "毕业清仓",
+  "ctx": "topic_chapter.blocks.altText",
+  "flag": null,
+  "zh": "证据卡：石鼓路南北摊位换物报价与方向"
+ },
+ {
+  "k": 178,
+  "topic": 9914801,
+  "topicName": "毕业清仓",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "走到石鼓路中南段，林早在二手群里刷到一条帖子：“收毕业生旧台灯、旧风扇，九月转给新生。”\n许满：“我们的灯还没卖，下家都排好了。”\n林早：“每年六月收一批，九月再卖回去。东西在这条街上转圈，人不转回来。”\n群里没人接话。过了一会儿，周可发来一句：“补充一句，别说了，我在路上呢。”"
+ },
+ {
+  "k": 179,
+  "topic": 9914801,
+  "topicName": "毕业清仓",
+  "ctx": "topic_chapter.blocks.altText",
+  "flag": null,
+  "zh": "证据卡：四件旧物的怪账备忘"
+ },
+ {
+  "k": 180,
+  "topic": 9914801,
+  "topicName": "毕业清仓",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "周可撤了1000元劝退价，四件旧物的怪账也终于摆上桌面，林早却在群里沉默了整整三分钟。\n偏偏就在同一分钟，“收尾人”“路过不买”“空箱收藏家”齐齐改了价。\n三个陌生买家，一模一样的手速。我继续往南走到龙舟池边，把这笔账彻底算清。"
+ },
+ {
+  "k": 181,
+  "topic": 9914801,
+  "topicName": "毕业清仓",
+  "ctx": "topic_chapter.name",
+  "flag": null,
+  "zh": "龙舟池收件人"
+ },
+ {
+  "k": 182,
+  "topic": 9914801,
+  "topicName": "毕业清仓",
+  "ctx": "topic_chapter.description",
+  "flag": null,
+  "zh": "吹着龙舟池北岸海风，正望南薰楼，钱包 W03 背后的真身终于藏不住。谁在借清仓跟你耍花枪？"
+ },
+ {
+  "k": 183,
+  "topic": 9914801,
+  "topicName": "毕业清仓",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "石鼓路走到头，海风一下子敞开，龙舟池开阔的水面在眼前铺开。这就是周可大一开学那晚绕了一整圈的池子。\n许满：“三个陌生人，同一分钟改价。我练面试都没这么整齐。”\n话音刚落，二手平台的“交易助手”突然自动弹出一份《异常抬价与成交核查单》：“检测到多笔关联询价，请核对有效订单。”"
+ },
+ {
+  "k": 184,
+  "topic": 9914801,
+  "topicName": "毕业清仓",
+  "ctx": "topic_chapter.blocks.altText",
+  "flag": null,
+  "zh": "证据卡：平台交易助手《异常抬价与成交核查单》"
+ },
+ {
+  "k": 185,
+  "topic": 9914801,
+  "topicName": "毕业清仓",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "【海里围出来的池子】龙舟池是陈嘉庚在海滩上筑堤围出来的，分外、中、内三池，总面积约24万平方米。1955年，陈嘉庚亲自为它选址。人民网称它是大陆第一个龙舟竞技专用人工池。“嘉庚杯”“敬贤杯”海峡两岸龙舟赛，到2026年已经办到第十九届。\n来源：人民网福建频道2024-06-14；东南网2024-06-14；澎湃新闻；新华网2026-06-05。"
+ },
+ {
+  "k": 186,
+  "topic": 9914801,
+  "topicName": "毕业清仓",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "【陈嘉庚与集美学校】陈嘉庚1874年生于同安集美社，十七岁去新加坡随父经商。1913年，他出资开办的集美小学开学，此后中学、师范、水产航海、商科等学校陆续在家乡办起来，统称集美学校；1921年，他又创办了厦门大学。两校师生至今尊称他为“校主”。\n据报道，他一生创办和资助的学校有一百多所。1961年，他在北京病逝，灵柩运回集美，安葬在鳌园。第二年，在他逝世一周年那天，归来堂落成。\n本路线的人物与情节均为虚构；这一段是真实历史。来源：共产党员网2019-07-31；人民政协网2024-11-18；澎湃新闻；人民日报客户端。"
+ },
+ {
+  "k": 187,
+  "topic": 9914801,
+  "topicName": "毕业清仓",
+  "ctx": "topic_chapter.blocks.altText",
+  "flag": null,
+  "zh": "证据卡：周可大一雨夜寻路手记"
+ },
+ {
+  "k": 188,
+  "topic": 9914801,
+  "topicName": "毕业清仓",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "【左右逢源】池畔七座亭子叫启明、南辉、长庚，还有左、右、逢、源，后四座连起来就是“左右逢源”。北岸居中的南辉亭是观景台，也是龙舟赛的指挥台。池子西侧的南侨楼群，1954到1959年陆续建成。2016年，集美学村入选首批中国20世纪建筑遗产。\n来源：澎湃新闻；东南网2024-06-14；搜狐2025；买购网词条。"
+ },
+ {
+  "k": 189,
+  "topic": 9914801,
+  "topicName": "毕业清仓",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "数完七座亭子，许满也放下了台灯的心事，我停在北岸西段的步道上，远处山字形的南薰楼正映在水面。\n周可：“就停那儿吧。那天我就是在那儿蹲下来，等到了伞。”\n现在只剩最后一个谜底：绑着三个买家马甲的钱包 W03，到底属于谁？"
+ },
+ {
+  "k": 190,
+  "topic": 9914801,
+  "topicName": "毕业清仓",
+  "ctx": "topic_chapter.blocks.altText",
+  "flag": null,
+  "zh": "证据卡：钱包 W03 四条身份交叉核对表"
+ },
+ {
+  "k": 191,
+  "topic": 9914801,
+  "topicName": "毕业清仓",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "真身落地，谁也没再装酷。周可明天一早动身，许满晚两个月离厦，林早留在厦门上班——三个人头一回把各自的时间表坦坦荡荡摊在一张纸上。\n走到第七座亭子旁，海风把黄胶带吹得轻轻响。林早把空白结案单推过来：“临时售后部，最后这一笔，由你来定。”"
+ },
+ {
+  "k": 192,
+  "topic": 9914801,
+  "topicName": "毕业清仓",
+  "ctx": "topic_chapter.blocks.altText",
+  "flag": null,
+  "zh": "证据卡：毕业清仓最终售后工单（三种告别方案）"
+ },
+ {
+  "k": 193,
+  "topic": 9914801,
+  "topicName": "毕业清仓",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "四张记忆卡依次显示“送达”。毕业清仓，到此结案。\n周可发来一张照片：搬空的屋子，门框上还留着三道铅笔线，是大一那年量身高时画的。“这个卖不掉，也带不走。”\n群里没人回“哈”。\n林早在输入框里打了很久，终于发出一行字。我下意识盯着屏幕默数：一秒，两秒，五秒。\n这一次，它还在。"
+ },
+ {
+  "k": 194,
+  "topic": 9914801,
+  "topicName": "毕业清仓",
+  "ctx": "topic_chapter.name",
+  "flag": null,
+  "zh": "结局一·不撤回的那一条"
+ },
+ {
+  "k": 195,
+  "topic": 9914801,
+  "topicName": "毕业清仓",
+  "ctx": "topic_chapter.description",
+  "flag": null,
+  "zh": "那天，谁也没再开价，林早那条带伞来接的消息也没有撤回。"
+ },
+ {
+  "k": 196,
+  "topic": 9914801,
+  "topicName": "毕业清仓",
+  "ctx": "topic_chapter.blocks.who",
+  "flag": null,
+  "zh": "尾声"
+ },
+ {
+  "k": 197,
+  "topic": 9914801,
+  "topicName": "毕业清仓",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "林早那条消息一直没有撤回：“我留在厦门。以后谁回来，我从池子那头去接，带伞。”\n那天晚上，我们四个挤进石鼓路上常去的那家小馆子，吃了散伙饭。旧伞靠在桌腿边，谁也没再开价，憋了一下午的话，就着一锅汤当面说完了。\n群名被改成了“搬完也能约饭”。许满把推迟后的时间表发了出来，台灯先搬去林早那儿；周可把伞的“1000元”改成了“谢谢那天来接我”。\n林早把今天的售后工单发进群里，一条一条，都是我经手的：P02的广告改回了实话；四张旧照排回了原序；圆杯垫靠一枚夹子保住了，背面那行字还在；W03查到了她自己；环池七座亭子一座没少；C02、B04成交，一万块那单作废。\n工单最后一栏写着：告别方式，当面说完。经办人，临时售后部。\n第二天一早，周可在车上发来一条语音，背景里是报站声。她只说了一句“我走啦”，后面很长一段，全是吸鼻子的声音。\n三个人没许诺每年见面，只约好一件事：下次想见，别先问“你忙不忙”。就在池子这头，第七座亭子底下。\n收拾书架时，林早还抖出一张上海大学路寄来的明信片——她交换学期认识的朋友说，毕业十年后他们终于把总站在镜头后的摄影师补回了花名册最后一行。林早看完笑了，单独艾特我：“售后部，下一顿你也来。说好的，概不退货。”\n——售后终身有效。四年，也算。"
+ },
+ {
+  "k": 198,
+  "topic": 9914801,
+  "topicName": "毕业清仓",
+  "ctx": "topic_chapter.name",
+  "flag": null,
+  "zh": "结局二·纸箱只装一半"
+ },
+ {
+  "k": 199,
+  "topic": 9914801,
+  "topicName": "毕业清仓",
+  "ctx": "topic_chapter.description",
+  "flag": null,
+  "zh": "三段告别分别送达，贴好便签的旧伞留在林早家门口。"
+ },
+ {
+  "k": 200,
+  "topic": 9914801,
+  "topicName": "毕业清仓",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "林早那条消息一直没有撤回：“我留在厦门。以后谁回来，我从池子那头去接，带伞。”\n三段告别分别送达，没有人被要求当场回应。这是我替她们选的：各自按自己的节奏，慢慢消化离别。\n林早门口多了一个折平的纸箱，和那把我请她寄存的伞。伞柄上贴着一张纸：需要时再借。她不再替所有人保管所有东西，只接住了这一件说清楚的委托。\n她把售后工单私发给我：P02改回了实话；四张雨夜照排回原序；杯垫保住了；W03是她自己；环池七座亭子；C02、B04成交。末尾一行：“经办人，你。”\n许满第二天回了一条很长的语音。周可隔了三天才回：“杯垫背面那行字，我拍下来了。补充一句，我哭了一路，但没迷路。”\n纸箱夹层里还躺着林早交换学期收到的一张上海大学路明信片，背面写着“十年后终于把最后一个名字写对了”。群没有解散，纸箱也只装了一半，另一半，留给以后谁回厦门再慢慢放。\n——售后终身有效。没说完的，以后慢慢说。"
+ },
+ {
+  "k": 201,
+  "topic": 9914801,
+  "topicName": "毕业清仓",
+  "ctx": "topic_chapter.name",
+  "flag": null,
+  "zh": "结局三·伞留给下一届"
+ },
+ {
+  "k": 202,
+  "topic": 9914801,
+  "topicName": "毕业清仓",
+  "ctx": "topic_chapter.description",
+  "flag": null,
+  "zh": "黄胶带破伞有了新主人，没说出口的话一条条变成已读。"
+ },
+ {
+  "k": 203,
+  "topic": 9914801,
+  "topicName": "毕业清仓",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "林早那条消息一直没有撤回：“我留在厦门。以后谁回来，我从池子那头去接，带伞。”\n那把黄胶带破伞，照我选的，撕掉了1000元劝退价签，交给了下一届搬进这间屋子的学妹。周可在交接单上只写了一句：池子很大，别一个人绕。\n学妹回了个敬礼的表情，问：“二手群里标价1000的那把，就是它吗？”林早：“就是它。现在免费。”\n留言一条接一条，变成“已读”。林早终于承认，她舍不得的从来不是纸箱。她发来最后一张清仓单：P02说了实话，四张雨夜照排回原序，杯垫还在，W03是她，七座亭子，C02、B04成交。物品各有去处，没说出口的话，已经送达。\n周可出发那天起了个大早，一个人走到龙舟池边，发来一张照片，配了一句：这次是我自己找到的，没绕。林早回她一张夹在旧书里的上海大学路明信片：“听说那边有群毕业十年的老友，也刚把名字补齐了。我们比他们早十年说完，挺好。”\n明年九月，又会有新生站在这片水边。那把缠着黄胶带的伞，会替她们继续往下传。\n——售后终身有效。伞，会接着往下传。"
+ },
+ {
+  "k": 204,
+  "topic": 9914801,
+  "topicName": "毕业清仓",
+  "ctx": "topic_node.address",
+  "flag": null,
+  "zh": "厦门市集美区石鼓路97号（原集美老法院）北侧公共人行道"
+ },
+ {
+  "k": 205,
+  "topic": 9914801,
+  "topicName": "毕业清仓",
+  "ctx": "topic_node.address",
+  "flag": null,
+  "zh": "厦门市集美区石鼓路97号南侧嘉庚骑楼檐下人行道"
+ },
+ {
+  "k": 206,
+  "topic": 9914801,
+  "topicName": "毕业清仓",
+  "ctx": "topic_node.address",
+  "flag": null,
+  "zh": "厦门市集美区石鼓路中段骑楼人行道（近集美财经学院北）"
+ },
+ {
+  "k": 207,
+  "topic": 9914801,
+  "topicName": "毕业清仓",
+  "ctx": "topic_node.address",
+  "flag": null,
+  "zh": "厦门市集美区石鼓路中南段老书店外侧公共人行道"
+ },
+ {
+  "k": 208,
+  "topic": 9914801,
+  "topicName": "毕业清仓",
+  "ctx": "topic_node.address",
+  "flag": null,
+  "zh": "厦门市集美区石鼓路南端·龙舟池北岸东段入口步道"
+ },
+ {
+  "k": 209,
+  "topic": 9914801,
+  "topicName": "毕业清仓",
+  "ctx": "topic_node.address",
+  "flag": null,
+  "zh": "厦门市集美区龙舟池北岸东中段临水步道（亭群起点）"
+ },
+ {
+  "k": 210,
+  "topic": 9914801,
+  "topicName": "毕业清仓",
+  "ctx": "topic_node.address",
+  "flag": null,
+  "zh": "厦门市集美区龙舟池北岸西段步道（正望南薰楼东侧）"
+ },
+ {
+  "k": 211,
+  "topic": 9914801,
+  "topicName": "毕业清仓",
+  "ctx": "topic_node.address",
+  "flag": null,
+  "zh": "厦门市集美区龙舟池北岸西端步道（第七座亭旁望南薰楼）"
+ },
+ {
+  "k": 212,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.title",
+  "flag": null,
+  "zh": "01 白玉兰广场热网点"
+ },
+ {
+  "k": 213,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.description",
+  "flag": null,
+  "zh": "在静安雕塑公园北京西路一号门入园白玉兰花瓣广场，拍下白玉兰地标轮廓，接入 7 号传感器。"
+ },
+ {
+  "k": 214,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.story_text",
+  "flag": null,
+  "zh": "【应急短波 · 03:21】\n滋啦——这里是第七热网巡检频段。你刚踏进静安雕塑公园北京西路一号门，眼前的白玉兰花瓣广场已被积雪盖住半边，上海市花轮廓在探照灯下泛着冷白。\n公频广播还在用平稳女声循环：“静安节点供暖压正常，请市民留守室内。”可你掌心的 7 号便携监测仪却弹出红警：外区管压正在每分钟掉 4%。先用光学终端拍下白玉兰地标，完成热网节点签到。"
+ },
+ {
+  "k": 215,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.question_name",
+  "flag": null,
+  "zh": "请在北京西路一号门入园白玉兰广场，拍下白玉兰花瓣地标或广场雕塑轮廓（不拍路人正脸）。"
+ },
+ {
+  "k": 216,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.advanced_config_json.photoCheck.title",
+  "flag": null,
+  "zh": "静安节点 · 白玉兰广场打卡"
+ },
+ {
+  "k": 217,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.advanced_config_json.photoCheck.shotNote",
+  "flag": null,
+  "zh": "站在广场公共步道取景，收入白玉兰花瓣广场地标或户外雕塑轮廓，避开路人正脸"
+ },
+ {
+  "k": 218,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.advanced_config_json.photoCheck.cardTitle",
+  "flag": null,
+  "zh": "极寒档案 · 01 号热网点"
+ },
+ {
+  "k": 219,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.advanced_config_json.photoCheck.requirement",
+  "flag": null,
+  "zh": "画面可见白玉兰广场地面标识、花瓣造型或周边固定雕塑轮廓，不拍路人正脸"
+ },
+ {
+  "k": 220,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "从北京西路一号门入园即可看到白玉兰花瓣广场。"
+ },
+ {
+  "k": 221,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "对准广场固定雕塑或花瓣构筑物轮廓即可，避开过往行人。"
+ },
+ {
+  "k": 222,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "如遇光线过暗，可点击跳过继续接收电台信号。"
+ },
+ {
+  "k": 223,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.advanced_config_json.outcomeRules.pass.reply",
+  "flag": null,
+  "zh": "节点签到完成。监测仪确认：公频维稳广播是两小时前的预录带，外区热网真的出事了。前往中心草坪西侧休整点。"
+ },
+ {
+  "k": 224,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.advanced_config_json.outcomeRules.fail.reply",
+  "flag": null,
+  "zh": "信号核验未通过，请对准广场固定地标再拍一次，或跳过继续。"
+ },
+ {
+  "k": 225,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.hint1",
+  "flag": null,
+  "zh": "盯紧 EV01 上的三个时间戳：03:10 正常采样、03:17 压力骤降、03:21 复用旧缓存。只把读数直接证明的内容归为事实。"
+ },
+ {
+  "k": 226,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.hint2",
+  "flag": null,
+  "zh": "「03:21 广播沿用 03:10 旧采样」是有依据的事实，「去备份终端追查 03:17 关阀授权」是下一步核查，其余四条 EV01 都无法证明。"
+ },
+ {
+  "k": 227,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.answer_reveal",
+  "flag": null,
+  "zh": "有依据的事实：03:21 广播沿用了 03:10 的旧采样。下一步核查：去备份终端追查 03:17 关阀的授权。其余四条都是证据不足的推断。"
+ },
+ {
+  "k": 228,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.title",
+  "flag": null,
+  "zh": "04 流动展示长廊终端"
+ },
+ {
+  "k": 229,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.description",
+  "flag": null,
+  "zh": "在公园中心草坪以北的流动展示长廊，听取黑匣子回放，揪出被人为倒置的事故时间戳。"
+ },
+ {
+  "k": 230,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.story_text",
+  "flag": null,
+  "zh": "【应急短波 · 03:46】\n流动展示长廊的玻璃幕墙外结满冰花，长廊本身的曲线造型像一截停在雪地里的未来列车。你接入终端读取事故黑匣子，发现日志里躺着三条相互打架的时间戳：\n日志 A：02:40 外区巡检员老陈上报压力正常；日志 B：02:55 主控室强行启动“抽热协议”；日志 C：03:10 公共广播宣称“02:30 外区已因冻裂自动关阀”。"
+ },
+ {
+  "k": 231,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.question_name",
+  "flag": null,
+  "zh": "比对黑匣子三条记录，公频广播（日志 C）里最明显的造假破绽是什么？"
+ },
+ {
+  "k": 232,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.advanced_config_json.qa.title",
+  "flag": null,
+  "zh": "核对流动展示长廊黑匣子日志，哪一项直接戳穿了公频广播的谎言？"
+ },
+ {
+  "k": 233,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.advanced_config_json.qa.options.label",
+  "flag": null,
+  "zh": "02:40 巡检员仍上报外区正常，广播却谎称 02:30 就已冻裂关阀"
+ },
+ {
+  "k": 234,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.advanced_config_json.qa.options.fb",
+  "flag": null,
+  "zh": "一针见血。为了掩盖 02:55 主动启动的抽热协议，主控室伪造了一个更早的“02:30 冻裂关阀”借口。"
+ },
+ {
+  "k": 235,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.advanced_config_json.qa.options.label",
+  "flag": null,
+  "zh": "02:40 与 02:55 相隔十五分钟太短"
+ },
+ {
+  "k": 236,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.advanced_config_json.qa.options.fb",
+  "flag": null,
+  "zh": "十五分钟足够主控室下达并执行指令，这并非矛盾。"
+ },
+ {
+  "k": 237,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.advanced_config_json.qa.options.label",
+  "flag": null,
+  "zh": "巡检员老陈不应该在凌晨两点多巡检"
+ },
+ {
+  "k": 238,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.advanced_config_json.qa.options.fb",
+  "flag": null,
+  "zh": "极寒红警期实行 24 小时轮班巡检，凌晨在岗完全正常。"
+ },
+ {
+  "k": 239,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.advanced_config_json.qa.options.label",
+  "flag": null,
+  "zh": "公频广播在 03:10 才播报，不够准点"
+ },
+ {
+  "k": 240,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.advanced_config_json.qa.options.fb",
+  "flag": null,
+  "zh": "延迟播报不算造假，核心破绽在于颠倒了 02:30 与 02:40 的事实先后。"
+ },
+ {
+  "k": 241,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "把三个时间点按先后排一下：02:30、02:40、02:55。"
+ },
+ {
+  "k": 242,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "如果 02:30 管道就冻裂关阀了，02:40 的老陈怎么可能测出压力正常。"
+ },
+ {
+  "k": 243,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "参考答案：02:40 巡检员仍上报外区正常，广播却谎称 02:30 就已冻裂关阀。"
+ },
+ {
+  "k": 244,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.advanced_config_json.outcomeRules.pass.reply",
+  "flag": null,
+  "zh": "时间轴抢回来了。档案倒置的背后是一套代号“白日计划”的绝密指令。继续往北，去山海关路入口配给站补充负重。"
+ },
+ {
+  "k": 245,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.advanced_config_json.outcomeRules.fail.reply",
+  "flag": null,
+  "zh": "把 02:30 和 02:40 两条记录放在一起对照看看。"
+ },
+ {
+  "k": 246,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.hint1",
+  "flag": null,
+  "zh": "别按 03:22→03:25 的「收到时间」排！回看 EV02 卡上每条残片的「发生时间」：先有 2042 年 12 月，再有 2043 年 1 月 3 日凌晨。"
+ },
+ {
+  "k": 247,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.hint2",
+  "flag": null,
+  "zh": "正确先后：12-14 外站白日计划失控 → 12-16 第七避难所冷启登记 → 01-03 03:00 签发 E-17 → 01-03 03:17 切断外区回热。"
+ },
+ {
+  "k": 248,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.answer_reveal",
+  "flag": null,
+  "zh": "从早到晚：白日外站联动失控（12-14）→ 第七避难所冷启登记（12-16）→ 主控室签发 E-17（01-03 03:00）→ 切断外区回热主阀（01-03 03:17）。"
+ },
+ {
+  "k": 249,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.title",
+  "flag": null,
+  "zh": "05 山海关路配给站"
+ },
+ {
+  "k": 250,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.description",
+  "flag": null,
+  "zh": "在山海关路入口广场内侧步道，背包仅余最后一格负重，做出你的极寒物资取舍。"
+ },
+ {
+  "k": 251,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.story_text",
+  "flag": null,
+  "zh": "【应急短波 · 03:58】\n北侧山海关路入口风势猛烈。应急配给箱已经见底，只剩最后三件关键物资，而你的防寒背囊只装得下其中一件。\n电台那头沉默了两秒：“前方暴雪升级，每多背一公斤都是消耗。你带哪一件，就会决定后面在哪个节点更有底气。”"
+ },
+ {
+  "k": 252,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.question_name",
+  "flag": null,
+  "zh": "在山海关路配给站做出负重抉择，决定背囊最后一格装入哪一件物资。"
+ },
+ {
+  "k": 253,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.advanced_config_json.branch.steps.title",
+  "flag": null,
+  "zh": "山海关路配给站 · 最后一格负重"
+ },
+ {
+  "k": 254,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.advanced_config_json.branch.steps.body",
+  "flag": null,
+  "zh": "配给箱里只剩三件封装完好的应急装备，背囊容量仅够带走一件。你的选择是？"
+ },
+ {
+  "k": 255,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.advanced_config_json.branch.steps.options.label",
+  "flag": null,
+  "zh": "高热值固体燃料块（保障供暖炉与旁路预热）"
+ },
+ {
+  "k": 256,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.advanced_config_json.branch.steps.options.label",
+  "flag": null,
+  "zh": "精密热网维修件（应对阀门卡死与分控故障）"
+ },
+ {
+  "k": 257,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.advanced_config_json.branch.steps.options.label",
+  "flag": null,
+  "zh": "极寒防失温医疗包（应对暴风雪救援与伤员）"
+ },
+ {
+  "k": 258,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.advanced_config_json.branch.steps.title",
+  "flag": null,
+  "zh": "已装载 · 高热值燃料块"
+ },
+ {
+  "k": 259,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.advanced_config_json.branch.steps.body",
+  "flag": null,
+  "zh": "你将燃料块扣紧在背囊外侧，金属盒沉甸甸的。电台记录：“巡检员选择优先保障热源。”"
+ },
+ {
+  "k": 260,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.advanced_config_json.branch.steps.outcomeLabel",
+  "flag": null,
+  "zh": "携带高热值燃料块"
+ },
+ {
+  "k": 261,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.advanced_config_json.branch.steps.title",
+  "flag": null,
+  "zh": "已装载 · 热网维修件"
+ },
+ {
+  "k": 262,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.advanced_config_json.branch.steps.body",
+  "flag": null,
+  "zh": "你将扳手与密封圈塞进防潮袋。电台记录：“巡检员选择优先保障管网机械修复。”"
+ },
+ {
+  "k": 263,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.advanced_config_json.branch.steps.outcomeLabel",
+  "flag": null,
+  "zh": "携带热网维修件"
+ },
+ {
+  "k": 264,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.advanced_config_json.branch.steps.title",
+  "flag": null,
+  "zh": "已装载 · 极寒医疗包"
+ },
+ {
+  "k": 265,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.advanced_config_json.branch.steps.body",
+  "flag": null,
+  "zh": "你将保温毯与应急药剂贴身收好。电台记录：“巡检员选择优先保障人员生命安全。”"
+ },
+ {
+  "k": 266,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.advanced_config_json.branch.steps.outcomeLabel",
+  "flag": null,
+  "zh": "携带极寒医疗包"
+ },
+ {
+  "k": 267,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "三种物资各有用处，按你自己的判断选择最看重的一项即可。"
+ },
+ {
+  "k": 268,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "没有标准对错，抉择会记入你的极寒巡检日志。"
+ },
+ {
+  "k": 269,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "任选一件物资装入背囊，即可继续前往石门二路维修站。"
+ },
+ {
+  "k": 270,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.advanced_config_json.outcomeRules.pass.reply",
+  "flag": null,
+  "zh": "负重锁定，拉紧拉链。沿园区西缘步道转向石门二路维修站。"
+ },
+ {
+  "k": 271,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.advanced_config_json.outcomeRules.fail.reply",
+  "flag": null,
+  "zh": "背囊只能装一件，先选定你最信任的物资吧。"
+ },
+ {
+  "k": 272,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.hint1",
+  "flag": null,
+  "zh": "逐行对比左右两张表：内区 24 人与单人口粮标准都没变，变的是「生效依据」和「外区保障栏」。"
+ },
+ {
+  "k": 273,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.hint2",
+  "flag": null,
+  "zh": "标出右侧 V2 表的两条破绽：外区保障栏被清空、以及 03:00 依 E-17 单方覆盖跳过复核。"
+ },
+ {
+  "k": 274,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.answer_reveal",
+  "flag": null,
+  "zh": "标出右侧 V2 表两处：「外区保障栏清空」与「依 E-17 优先令单方覆盖旧表，跳过复核」。"
+ },
+ {
+  "k": 275,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.title",
+  "flag": null,
+  "zh": "06 石门二路维修站"
+ },
+ {
+  "k": 276,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.description",
+  "flag": null,
+  "zh": "在园区西缘近石门二路雕塑小广场步道，破译热网分控箱的故障自检代码。"
+ },
+ {
+  "k": 277,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.story_text",
+  "flag": null,
+  "zh": "【应急短波 · 04:06】\n石门二路一侧的雕塑小广场空无一人，街灯把行道树拉成细长的暗影。热网维修箱屏幕不停闪烁着三行报错：`ERR-01 内压过高`、`ERR-02 外阀锁死`、`ERR-03 旁路待命`。\n老技师在短波里压低嗓音：“别慌，看清第三行——‘旁路待命’。这说明主控室还没来得及把备用旁路管焊死，整个静安节点还有救。”"
+ },
+ {
+  "k": 278,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.question_name",
+  "flag": null,
+  "zh": "维修箱屏幕提示 `ERR-03 旁路待命`，这在热网工程上意味着什么？"
+ },
+ {
+  "k": 279,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.advanced_config_json.qa.title",
+  "flag": null,
+  "zh": "在石门二路维修站解读自检代码：`ERR-03 旁路待命` 给外区居民留下了哪一线生机？"
+ },
+ {
+  "k": 280,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.advanced_config_json.qa.options.label",
+  "flag": null,
+  "zh": "备用旁路阀门尚未锁死，仍可手动分流热量救回外区"
+ },
+ {
+  "k": 281,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.advanced_config_json.qa.options.fb",
+  "flag": null,
+  "zh": "正确。只要在 05:40 维护窗口结束前启动 BP-2 旁路主阀，就能把部分热量平稳分回外区。"
+ },
+ {
+  "k": 282,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.advanced_config_json.qa.options.label",
+  "flag": null,
+  "zh": "备用旁路已经彻底冻裂报废，无法使用"
+ },
+ {
+  "k": 283,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.advanced_config_json.qa.options.fb",
+  "flag": null,
+  "zh": "“待命”表示系统处于可唤醒的就绪状态，而非报废。"
+ },
+ {
+  "k": 284,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.advanced_config_json.qa.options.label",
+  "flag": null,
+  "zh": "整个上海电网将在三分钟内恢复夏日常温"
+ },
+ {
+  "k": 285,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.advanced_config_json.qa.options.fb",
+  "flag": null,
+  "zh": "旁路只能实现局部热网稳压保命，无法瞬间改变极寒气候。"
+ },
+ {
+  "k": 286,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.advanced_config_json.qa.options.label",
+  "flag": null,
+  "zh": "所有应急电台信号将被永久屏蔽"
+ },
+ {
+  "k": 287,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.advanced_config_json.qa.options.fb",
+  "flag": null,
+  "zh": "代码属于热网阀门状态，与无线电通信无关。"
+ },
+ {
+  "k": 288,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "注意“待命”两个字——它说明备用通道还在等一个启动指令。"
+ },
+ {
+  "k": 289,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "主阀被锁死了，但旁边还有一条“旁路”通道可以绕过去给外区供热。"
+ },
+ {
+  "k": 290,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "参考答案：备用旁路阀门尚未锁死，仍可手动分流热量救回外区。"
+ },
+ {
+  "k": 291,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.advanced_config_json.outcomeRules.pass.reply",
+  "flag": null,
+  "zh": "BP-2 旁路阀还在待命。记下这份日志，绕往东北转角后勤箱核验外围雕塑区。"
+ },
+ {
+  "k": 292,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.advanced_config_json.outcomeRules.fail.reply",
+  "flag": null,
+  "zh": "再看一眼 `ERR-03 旁路待命` 四个字，这是坏消息里的唯一好消息。"
+ },
+ {
+  "k": 293,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.hint1",
+  "flag": null,
+  "zh": "按工程原理对应：冰堵化霜需要热源燃料，黑屏掉电需要电源，法兰渗汽需要管接头维修件，失温冻伤需要医疗包。"
+ },
+ {
+  "k": 294,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.hint2",
+  "flag": null,
+  "zh": "四组连线：主阀冰堵→燃料F、终端掉电→电源E、法兰渗汽→维修件P、人员失温→医疗包M。"
+ },
+ {
+  "k": 295,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.answer_reveal",
+  "flag": null,
+  "zh": "主阀冰堵→燃料 F；终端掉电→电源 E；法兰渗汽→维修件 P；人员失温→医疗包 M。"
+ },
+ {
+  "k": 296,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.title",
+  "flag": null,
+  "zh": "07 东北转角后勤箱"
+ },
+ {
+  "k": 297,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.description",
+  "flag": null,
+  "zh": "在山海关路与成都北路转角内侧步道，拍下公园固定雕塑或导览标识轮廓，完成东北象限巡检。"
+ },
+ {
+  "k": 298,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.story_text",
+  "flag": null,
+  "zh": "【应急短波 · 04:14】\n来到园区东北角，高架桥的轮廓在远处雪雾里若隐若现。静安雕塑公园本身就是一座露天的城市美术馆，数十件来自各国艺术家的现代雕塑散落在绿道间，今夜在极寒广播的语境里，它们成了辨认方位的静音路标。\n请拍下转角处任意一座固定雕塑或公园导览牌轮廓，向电台回传东北象限安全确认。"
+ },
+ {
+  "k": 299,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.question_name",
+  "flag": null,
+  "zh": "请在山海关路与成都北路转角内侧步道，拍下附近固定雕塑或园区导览牌轮廓（不拍路人正脸）。"
+ },
+ {
+  "k": 300,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.advanced_config_json.photoCheck.title",
+  "flag": null,
+  "zh": "东北象限 · 雕塑与标牌存照"
+ },
+ {
+  "k": 301,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.advanced_config_json.photoCheck.shotNote",
+  "flag": null,
+  "zh": "站在转角公共步道取景，拍下周边固定雕塑或园区导览标牌，避开路人正脸"
+ },
+ {
+  "k": 302,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.advanced_config_json.photoCheck.cardTitle",
+  "flag": null,
+  "zh": "极寒档案 · 东北转角确认"
+ },
+ {
+  "k": 303,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.advanced_config_json.photoCheck.requirement",
+  "flag": null,
+  "zh": "画面可见户外固定雕塑、立柱或公园导览标牌轮廓，不拍路人正脸"
+ },
+ {
+  "k": 304,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "只需拍摄步道旁的固定雕塑或公园导览牌，无需离开铺装路面。"
+ },
+ {
+  "k": 305,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "镜头避开路人与车流，保持画面稳定即可。"
+ },
+ {
+  "k": 306,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "如夜间视野不佳，可直接点击跳过进入暴风雪三岔口。"
+ },
+ {
+  "k": 307,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.advanced_config_json.outcomeRules.pass.reply",
+  "flag": null,
+  "zh": "东北象限确认完毕。短波突然传来一阵急促的求救蜂鸣——西南角梅园方向触发了风暴信标。"
+ },
+ {
+  "k": 308,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.advanced_config_json.outcomeRules.fail.reply",
+  "flag": null,
+  "zh": "请对准固定雕塑或标牌重新取景，或跳过继续前行。"
+ },
+ {
+  "k": 309,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.hint1",
+  "flag": null,
+  "zh": "用领料单算：每箱装 7 套滤芯（每人 1 套），凌晨共截停了 2 箱，一共对应多少人？"
+ },
+ {
+  "k": 310,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.hint2",
+  "flag": null,
+  "zh": "再用管网容量复核：40 人总容量减去 2 人冗余再减去内区 24 人，结果同样是 14。"
+ },
+ {
+  "k": 311,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.answer_reveal",
+  "flag": null,
+  "zh": "14（7 套 × 2 箱 = 14；40 − 2 − 24 = 14）"
+ },
+ {
+  "k": 312,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.title",
+  "flag": null,
+  "zh": "08 梅园风暴救援点"
+ },
+ {
+  "k": 313,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.description",
+  "flag": null,
+  "zh": "在园区西南角梅园外围步道，用手机罗盘校准西南方向，锁定风暴中的求救信标。"
+ },
+ {
+  "k": 314,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.story_text",
+  "flag": null,
+  "zh": "【应急短波 · 04:24】\n西南角梅园一带风雪最急。白日里这里以大片梅林闻名静安，此刻只剩光秃的枝桠在寒风里作响。\n电台捕捉到一束微弱的断续求救波：“……这里是外区三号巡检组……定位漂移……我们在西南梅园外围……”端平罗盘，对准西南方向锁定他们的准确方位。"
+ },
+ {
+  "k": 315,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.question_name",
+  "flag": null,
+  "zh": "请站在梅园外围公共步道，端平手机面朝西南方向（约 225°）稳住 2 秒，锁定救援信标。"
+ },
+ {
+  "k": 316,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.advanced_config_json.compass.hint",
+  "flag": null,
+  "zh": "端平手机转向西南方向（约 225°），稳住 2 秒完成信标对接"
+ },
+ {
+  "k": 317,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.advanced_config_json.compass.kicker",
+  "flag": null,
+  "zh": "梅园外围 · 锁定西南求救信标"
+ },
+ {
+  "k": 318,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.advanced_config_json.compass.skipText",
+  "flag": null,
+  "zh": "若园区磁场干扰导致罗盘漂移，可直接跳过前往东侧物资回收点。"
+ },
+ {
+  "k": 319,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "正南是 180°，正西是 270°，西南方向居中约 225°。"
+ },
+ {
+  "k": 320,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "将手机水平端稳，缓慢转动直到指针进入目标区保持 2 秒。"
+ },
+ {
+  "k": 321,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "若罗盘持续晃动，可点击跳过继续推进任务。"
+ },
+ {
+  "k": 322,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.advanced_config_json.outcomeRules.pass.reply",
+  "flag": null,
+  "zh": "信标对接成功！三号巡检组已按你的方位指引撤向避风区，并回传了一段东侧物资车的加密短波。"
+ },
+ {
+  "k": 323,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.advanced_config_json.outcomeRules.fail.reply",
+  "flag": null,
+  "zh": "方向稍有偏差，请端平手机朝西南（约 225°）微调。"
+ },
+ {
+  "k": 324,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.hint1",
+  "flag": null,
+  "zh": "极地失温急救黄金法则：先拖离风口隔绝冻地、再包裹核心复温稳住体征，命保住了再核对铁盒名单、最后呼叫转送。"
+ },
+ {
+  "k": 325,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.hint2",
+  "flag": null,
+  "zh": "正确顺序：移至背风隔绝冻地 → 包裹躯干稳住体征 → 启封核对红章人口原表 → 短波回报 X04-17 安排转送。"
+ },
+ {
+  "k": 326,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.answer_reveal",
+  "flag": null,
+  "zh": "移至背风石阶隔绝冻地 → 包裹躯干稳住体温 → 启封铁盒核对红章原表 → 短波回报 X04-17 安排转送。"
+ },
+ {
+  "k": 327,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.title",
+  "flag": null,
+  "zh": "09 东侧物资回收点"
+ },
+ {
+  "k": 328,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.description",
+  "flag": null,
+  "zh": "在园区东侧艺术中心外围绿道（不入室内），破译失联物资车发出的最后一段电文。"
+ },
+ {
+  "k": 329,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.story_text",
+  "flag": null,
+  "zh": "【应急短波 · 04:32】\n沿绿道折向东侧艺术中心外围。失联物资车的行车记录仪通过短波吐出最后一句残缺电文：“……奉‘白日计划’令，优先封存内区三十八人名单之外的所有……备用……已藏在自然博物馆南侧……”\n电台里一片死寂。三十八人名单，意味着其余外区居民在“白日计划”里被直接划出了供暖保障。"
+ },
+ {
+  "k": 330,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.question_name",
+  "flag": null,
+  "zh": "失联物资车的最后电文，把寻找“白日计划”完整档案的线索指向了园区内的哪一座标志性建筑外侧？"
+ },
+ {
+  "k": 331,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.advanced_config_json.qa.title",
+  "flag": null,
+  "zh": "根据刚收到的残缺电文，你下一步应当赶往静安雕塑公园内的哪一处户外地标核查卷宗？"
+ },
+ {
+  "k": 332,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.advanced_config_json.qa.options.label",
+  "flag": null,
+  "zh": "上海自然博物馆南侧外广场"
+ },
+ {
+  "k": 333,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.advanced_config_json.qa.options.fb",
+  "flag": null,
+  "zh": "准确。电文明确提到备用档案藏在自然博物馆南侧外广场（户外区域，无需入馆）。"
+ },
+ {
+  "k": 334,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.advanced_config_json.qa.options.label",
+  "flag": null,
+  "zh": "北京西路一号门外的地铁站台"
+ },
+ {
+  "k": 335,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.advanced_config_json.qa.options.fb",
+  "flag": null,
+  "zh": "电文指向的是园区内部的自然博物馆南侧，并非地铁站。"
+ },
+ {
+  "k": 336,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.advanced_config_json.qa.options.label",
+  "flag": null,
+  "zh": "苏州河沿岸的码头仓库"
+ },
+ {
+  "k": 337,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.advanced_config_json.qa.options.fb",
+  "flag": null,
+  "zh": "静安雕塑公园环线不涉及苏州河码头。"
+ },
+ {
+  "k": 338,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.advanced_config_json.qa.options.label",
+  "flag": null,
+  "zh": "外滩万国建筑群钟楼"
+ },
+ {
+  "k": 339,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.advanced_config_json.qa.options.fb",
+  "flag": null,
+  "zh": "外滩距离静安雕塑公园数公里，不在本次环线范围内。"
+ },
+ {
+  "k": 340,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "重新读一遍电文最后十个字。"
+ },
+ {
+  "k": 341,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "静安雕塑公园内最著名的螺壳造型科普场馆正是上海自然博物馆。"
+ },
+ {
+  "k": 342,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "参考答案：上海自然博物馆南侧外广场。"
+ },
+ {
+  "k": 343,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.advanced_config_json.outcomeRules.pass.reply",
+  "flag": null,
+  "zh": "坐标明确。离开东侧绿道前，先去西侧林带哨位给公频留一条路况电文，随后直奔自然博物馆南广场。"
+ },
+ {
+  "k": 344,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.advanced_config_json.outcomeRules.fail.reply",
+  "flag": null,
+  "zh": "仔细看电文里提到的场馆名称，就在静安雕塑公园内部。"
+ },
+ {
+  "k": 345,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.hint1",
+  "flag": null,
+  "zh": "先让锁能打开，再打开货斗；箱子看清了才往背包里装。"
+ },
+ {
+  "k": 346,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.hint2",
+  "flag": null,
+  "zh": "正确顺序：敲掉锁孔冻冰 → 撬开货斗锁扣 → 逐箱核对铅封与登记 → 装走 F1、P1。"
+ },
+ {
+  "k": 347,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.answer_reveal",
+  "flag": null,
+  "zh": "敲掉锁孔冻冰 → 撬开货斗锁扣 → 逐箱核对铅封与登记 → 装走 F1、P1。"
+ },
+ {
+  "k": 348,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.title",
+  "flag": null,
+  "zh": "10 西侧固守哨位"
+ },
+ {
+  "k": 349,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.description",
+  "flag": null,
+  "zh": "在石门二路侧行道林带步道，向应急电台公频留下一句给后来巡检员的极寒路况电文。"
+ },
+ {
+  "k": 350,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.story_text",
+  "flag": null,
+  "zh": "【应急短波 · 04:40】\n石门二路侧的行道林带静得出奇。暴风雪短暂歇脚，天空压着铅灰色的云层。应急电台的公频中继器在这里亮着绿灯——每一个走过这条环线的巡检员，都会留下一句极短的电文，好让后面赶来的人知道前路并非死寂。"
+ },
+ {
+  "k": 351,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.question_name",
+  "flag": null,
+  "zh": "在西侧固守哨位，向应急电台公频发送一句不超过 40 字的极寒路况或寄语。"
+ },
+ {
+  "k": 352,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.advanced_config_json.note.title",
+  "flag": null,
+  "zh": "西侧哨位 · 应急短波公频留言"
+ },
+ {
+  "k": 353,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.advanced_config_json.note.prompt",
+  "flag": null,
+  "zh": "写一句留给下一位极寒巡检员的短波电文（也可直接点选下方预设）："
+ },
+ {
+  "k": 354,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.advanced_config_json.note.presets",
+  "flag": null,
+  "zh": "04:40 静安西侧风速下降，BP-2 旁路仍在待命。"
+ },
+ {
+  "k": 355,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.advanced_config_json.note.presets",
+  "flag": null,
+  "zh": "别信公频维稳带，去自然博物馆南侧看真相。"
+ },
+ {
+  "k": 356,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.advanced_config_json.note.presets",
+  "flag": null,
+  "zh": "零下 28°C，只要还有人巡检，这座城就没睡死。"
+ },
+ {
+  "k": 357,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.advanced_config_json.note.presets",
+  "flag": null,
+  "zh": "稳住体温，05:40 维护窗口见。"
+ },
+ {
+  "k": 358,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "这是一次自由电文播报，写下任何你想留给后来者的短句即可。"
+ },
+ {
+  "k": 359,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "也可以直接点选下方预设电文快速发送。"
+ },
+ {
+  "k": 360,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "发送后立即前往上海自然博物馆南侧外广场。"
+ },
+ {
+  "k": 361,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.advanced_config_json.outcomeRules.pass.reply",
+  "flag": null,
+  "zh": "电文已上传公频中继。前面就是上海自然博物馆巨大的螺壳外立面，也是“白日计划”卷宗的藏身处。"
+ },
+ {
+  "k": 362,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.advanced_config_json.outcomeRules.fail.reply",
+  "flag": null,
+  "zh": "请输入一句简短电文或点选预设短语后再发送。"
+ },
+ {
+  "k": 363,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.hint1",
+  "flag": null,
+  "zh": "本哨位为固守记录，不扣保温储备；可直接点选下方预设质询句，或亲手写一句 40 字以内的话。"
+ },
+ {
+  "k": 364,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.hint2",
+  "flag": null,
+  "zh": "提交你的外勤笔录即可推进至第五幕，并可翻看其他守夜人留下的追问。"
+ },
+ {
+  "k": 365,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.answer_reveal",
+  "flag": null,
+  "zh": "选择预设短句或输入自己的质询语句并提交即可。"
+ },
+ {
+  "k": 366,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.title",
+  "flag": null,
+  "zh": "11 自然博物馆南侧汇总板"
+ },
+ {
+  "k": 367,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.description",
+  "flag": null,
+  "zh": "在上海自然博物馆南侧外广场（不入馆），拍下标志性螺壳建筑外立面轮廓，解锁“白日计划”卷宗。"
+ },
+ {
+  "k": 368,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.story_text",
+  "flag": null,
+  "zh": "【应急短波 · 04:48】\n站在上海自然博物馆南侧外广场，这座以“绿螺”为灵感的螺旋形现代建筑在寒夜里宛如一座巨大的地下方舟入口。设计师当年以鹦鹉螺壳的几何比例构筑它的外墙，而在 2043 年的极寒档案里，它正下方就是静安节点最深的一口地热井。\n站在户外广场长椅旁，拍下自然博物馆外立面轮廓，核验“白日计划”坐标。"
+ },
+ {
+  "k": 369,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.question_name",
+  "flag": null,
+  "zh": "请在上海自然博物馆南侧外广场（不入馆），拍下博物馆标志性建筑外立面轮廓（不拍路人正脸）。"
+ },
+ {
+  "k": 370,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.advanced_config_json.photoCheck.title",
+  "flag": null,
+  "zh": "上海自然博物馆 · 螺壳立面存照"
+ },
+ {
+  "k": 371,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.advanced_config_json.photoCheck.shotNote",
+  "flag": null,
+  "zh": "站在南侧外广场公共区域取景，收入自然博物馆特色外墙轮廓，不入馆、不拍路人正脸"
+ },
+ {
+  "k": 372,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.advanced_config_json.photoCheck.cardTitle",
+  "flag": null,
+  "zh": "极寒档案 · 白日计划坐标"
+ },
+ {
+  "k": 373,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.advanced_config_json.photoCheck.requirement",
+  "flag": null,
+  "zh": "画面可见上海自然博物馆建筑外立面或标志性细胞墙/螺壳轮廓，不拍路人正脸"
+ },
+ {
+  "k": 374,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "完全在室外广场拍摄，无需购票或进入博物馆室内。"
+ },
+ {
+  "k": 375,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "退到广场长椅一侧，将博物馆极具辨识度的建筑外墙收入镜头即可。"
+ },
+ {
+  "k": 376,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "若光线较暗或反光，可点击跳过直接读取卷宗。"
+ },
+ {
+  "k": 377,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.advanced_config_json.outcomeRules.pass.reply",
+  "flag": null,
+  "zh": "坐标核验通过！“白日计划”绝密附件自动解密：总工程师林岚在签署抽热指令的同一分钟，私下在底层代码里埋下了 BP-2 旁路豁免口。"
+ },
+ {
+  "k": 378,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.advanced_config_json.outcomeRules.fail.reply",
+  "flag": null,
+  "zh": "请对准自然博物馆外立面重拍一次，或点击跳过继续。"
+ },
+ {
+  "k": 379,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.hint1",
+  "flag": null,
+  "zh": "先剥离 C6（修复一个公园节点的热网旁路不可能终结全球寒冬）进「未证实臆断」；再区分客观事件、拍板签字人与现场执行。"
+ },
+ {
+  "k": 380,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.hint2",
+  "flag": null,
+  "zh": "事实=C1/C2/C3；拍板决策=C4（顾闻舟 03:00 签 E-17）；现场执行=C5（ECHO 截阀、陈默封门）；臆断=C6。"
+ },
+ {
+  "k": 381,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.answer_reveal",
+  "flag": null,
+  "zh": "客观事实：C1、C2、C3；拍板决策：C4；现场执行：C5；未证实臆断：C6。"
+ },
+ {
+  "k": 382,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.title",
+  "flag": null,
+  "zh": "12 营地公共供暖炉"
+ },
+ {
+  "k": 383,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.description",
+  "flag": null,
+  "zh": "在自然博物馆东南侧外广场避风区，拆解总工程师林岚留下的最后一段绝密语音。"
+ },
+ {
+  "k": 384,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.story_text",
+  "flag": null,
+  "zh": "【应急短波 · 04:56】\n东南侧避风区里的公共供暖炉只剩微弱余温。你点开刚解密的语音附件，里面是总工程师林岚冷静到近乎疲惫的声音：“上面只批了三十八人的内区保底指标。我拦不住主网抽热，只能把 BP-2 旁路阀写成维护窗口隐藏项——如果凌晨五点四十之前，有人冒着零下 28 度走完整个静安环线，就由他来决定要不要推翻这份名单。”"
+ },
+ {
+  "k": 385,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.question_name",
+  "flag": null,
+  "zh": "根据总工程师林岚的绝密语音，她私下在系统里预留 BP-2 旁路阀的真正目的是什么？"
+ },
+ {
+  "k": 386,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.advanced_config_json.qa.title",
+  "flag": null,
+  "zh": "在自然博物馆东南侧避风区听完林岚的语音，她为什么暗中保留 BP-2 旁路阀？"
+ },
+ {
+  "k": 387,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.advanced_config_json.qa.options.label",
+  "flag": null,
+  "zh": "在主网抽热之外留下一条救回外区居民的隐蔽活口"
+ },
+ {
+  "k": 388,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.advanced_config_json.qa.options.fb",
+  "flag": null,
+  "zh": "准确。她无力直接抗命，便把重启全区旁路的权限留给了凌晨走完环线的现场巡检员。"
+ },
+ {
+  "k": 389,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.advanced_config_json.qa.options.label",
+  "flag": null,
+  "zh": "为了给内区再多增加十度室温"
+ },
+ {
+  "k": 390,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.advanced_config_json.qa.options.fb",
+  "flag": null,
+  "zh": "内区已经通过主网抽热超压供暖，旁路阀恰恰是为了反哺外区。"
+ },
+ {
+  "k": 391,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.advanced_config_json.qa.options.label",
+  "flag": null,
+  "zh": "纯粹是系统升级时忘记删除的旧代码"
+ },
+ {
+  "k": 392,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.advanced_config_json.qa.options.fb",
+  "flag": null,
+  "zh": "语音明确说明这是她有意写进维护窗口的隐藏项。"
+ },
+ {
+  "k": 393,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.advanced_config_json.qa.options.label",
+  "flag": null,
+  "zh": "为了在天亮后彻底炸毁静安雕塑公园"
+ },
+ {
+  "k": 394,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.advanced_config_json.qa.options.fb",
+  "flag": null,
+  "zh": "恰恰相反，旁路阀是为了稳压救人，避免管网爆裂。"
+ },
+ {
+  "k": 395,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "听林岚最后那句话：她希望有人来决定“要不要推翻这份三十八人名单”。"
+ },
+ {
+  "k": 396,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "三十八人名单放弃了外区，而旁路阀正是替外区留下的那一线生机。"
+ },
+ {
+  "k": 397,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "参考答案：在主网抽热之外留下一条救回外区居民的隐蔽活口。"
+ },
+ {
+  "k": 398,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.advanced_config_json.outcomeRules.pass.reply",
+  "flag": null,
+  "zh": "真相彻底明朗。现在只剩最后四十四分钟，全区电网已逼近临界点。起身赶往东廊雕塑群北端平台。"
+ },
+ {
+  "k": 399,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.advanced_config_json.outcomeRules.fail.reply",
+  "flag": null,
+  "zh": "再读一遍林岚的语音，她不是要放弃外区，而是偷偷留了后手。"
+ },
+ {
+  "k": 400,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.hint1",
+  "flag": null,
+  "zh": "点燃暖炉需要消耗 1 份燃料，换取 3 点保温储备；若燃料紧缺可先保留。"
+ },
+ {
+  "k": 401,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.hint2",
+  "flag": null,
+  "zh": "连续摇动手机达到 6 次撞击即可引燃炉芯，立即生效。"
+ },
+ {
+  "k": 402,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.answer_reveal",
+  "flag": null,
+  "zh": "投入 1 份燃料并完成 6 次摇动打火即可回暖。"
+ },
+ {
+  "k": 403,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.title",
+  "flag": null,
+  "zh": "02 中心营地·战术休整点"
+ },
+ {
+  "k": 404,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.description",
+  "flag": null,
+  "zh": "在中心草坪西侧长椅区，比对三组电台遥测读数，辨认真正触发红警的异常信号。"
+ },
+ {
+  "k": 405,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.story_text",
+  "flag": null,
+  "zh": "【应急短波 · 03:28】\n中心草坪西侧长椅上积着薄霜。你坐下调出便携电台的遥测回放：03:00 之前，静安热网内区与外区管压一致维持在 1.8 兆帕；03:15 起，内区气压反常升至 2.2 兆帕，而外区骤降至 0.9 兆帕。\n电台值班员的声音带着电流杂音：“这不是自然冻裂。管网爆裂会全线失压，不可能一边暴跌、一边飙升。”"
+ },
+ {
+  "k": 406,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.question_name",
+  "flag": null,
+  "zh": "根据遥测数据（内区管压反常飙升、外区管压骤降），最合理的故障判断是什么？"
+ },
+ {
+  "k": 407,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.advanced_config_json.qa.title",
+  "flag": null,
+  "zh": "在中心草坪西侧核对遥测曲线：内区升压、外区骤降，说明热网正在发生什么？"
+ },
+ {
+  "k": 408,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.advanced_config_json.qa.options.label",
+  "flag": null,
+  "zh": "有人主动切走外区流量，将热量强行抽调向内区"
+ },
+ {
+  "k": 409,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.advanced_config_json.qa.options.fb",
+  "flag": null,
+  "zh": "判断准确。自然管道冻裂会导致全线失压；一边飙升一边骤降，说明主控室有人在定向抽热。"
+ },
+ {
+  "k": 410,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.advanced_config_json.qa.options.label",
+  "flag": null,
+  "zh": "全区所有供暖锅炉在同一秒全部熄火"
+ },
+ {
+  "k": 411,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.advanced_config_json.qa.options.fb",
+  "flag": null,
+  "zh": "如果锅炉全部熄火，内区和外区管压会同步跌落，不会出现内区反升。"
+ },
+ {
+  "k": 412,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.advanced_config_json.qa.options.label",
+  "flag": null,
+  "zh": "室外温度突然回升到零上十度"
+ },
+ {
+  "k": 413,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.advanced_config_json.qa.options.fb",
+  "flag": null,
+  "zh": "温度回升不会造成外区管压瞬间腰斩。"
+ },
+ {
+  "k": 414,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.advanced_config_json.qa.options.label",
+  "flag": null,
+  "zh": "传感器电池没电导致的随机乱码"
+ },
+ {
+  "k": 415,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.advanced_config_json.qa.options.fb",
+  "flag": null,
+  "zh": "内区与外区呈现严格反向波动，具备明确工程逻辑，并非乱码。"
+ },
+ {
+  "k": 416,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "想想水管总阀：如果整条管子破了，水压会一起掉；只有调阀分流才会一高一低。"
+ },
+ {
+  "k": 417,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "内区多出来的压力，正是从外区强行抽走的。"
+ },
+ {
+  "k": 418,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "参考答案：有人主动切走外区流量，将热量强行抽调向内区。"
+ },
+ {
+  "k": 419,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.advanced_config_json.outcomeRules.pass.reply",
+  "flag": null,
+  "zh": "定向抽热。公频广播之所以还在维稳，是为了拖延到 05:40 维护窗口自动锁死。转向南侧避风亭检查应急保温箱。"
+ },
+ {
+  "k": 420,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.advanced_config_json.outcomeRules.fail.reply",
+  "flag": null,
+  "zh": "再对比一下内区升、外区降的反向变化，那绝不是普通的管道冻裂。"
+ },
+ {
+  "k": 421,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.hint1",
+  "flag": null,
+  "zh": "营地休整不消耗任何背包物资，全场限用 2 次。"
+ },
+ {
+  "k": 422,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.hint2",
+  "flag": null,
+  "zh": "任选一种休整方式即可立刻恢复 2 点保温储备。"
+ },
+ {
+  "k": 423,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.answer_reveal",
+  "flag": null,
+  "zh": "任选一项确认即可完成休整。"
+ },
+ {
+  "k": 424,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.title",
+  "flag": null,
+  "zh": "03 中心营地·应急保温箱"
+ },
+ {
+  "k": 425,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.description",
+  "flag": null,
+  "zh": "在中心草坪南侧避风亭，按零下 28°C 户外防失温协议核对保温箱启封顺序。"
+ },
+ {
+  "k": 426,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.story_text",
+  "flag": null,
+  "zh": "【应急短波 · 03:35】\n南侧避风亭挡住了大半北风。箱盖上贴着静安极寒应急规程：室外零下 28°C 作业，巡检员每二十分钟必须检查末梢体温与电源电量。锂电池在极寒环境下掉电极快，而人体失温初期往往伴随判断力下降。\n电台里老技师提醒你：“先保住核心装备和体温，别犯新手错误。”"
+ },
+ {
+  "k": 427,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.question_name",
+  "flag": null,
+  "zh": "在零下 28°C 的极寒户外巡检时，以下哪一项操作最符合防失温与保电规范？"
+ },
+ {
+  "k": 428,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.advanced_config_json.qa.title",
+  "flag": null,
+  "zh": "核对中心营地应急保温箱的极寒作业规范：下列哪项做法是正确的？"
+ },
+ {
+  "k": 429,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.advanced_config_json.qa.options.label",
+  "flag": null,
+  "zh": "将备用电池贴身放在内层保温袋，并保持防风外层干燥"
+ },
+ {
+  "k": 430,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.advanced_config_json.qa.options.fb",
+  "flag": null,
+  "zh": "正确。低温会令锂电池活性骤降，贴身保温可延长续航；保持衣物干燥则是极寒防失温第一原则。"
+ },
+ {
+  "k": 431,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.advanced_config_json.qa.options.label",
+  "flag": null,
+  "zh": "剧烈奔跑到满身大汗，再脱掉外衣散热"
+ },
+ {
+  "k": 432,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.advanced_config_json.qa.options.fb",
+  "flag": null,
+  "zh": "极寒下出汗浸湿内衣会加速热量散失，极易引发致命失温。"
+ },
+ {
+  "k": 433,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.advanced_config_json.qa.options.label",
+  "flag": null,
+  "zh": "把备用电池直接摊在雪地上散热"
+ },
+ {
+  "k": 434,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.advanced_config_json.qa.options.fb",
+  "flag": null,
+  "zh": "低温不是高温，摊在雪地上会让电池瞬间掉电关机。"
+ },
+ {
+  "k": 435,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.advanced_config_json.qa.options.label",
+  "flag": null,
+  "zh": "喝高度烈酒来持续提升核心体温"
+ },
+ {
+  "k": 436,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.advanced_config_json.qa.options.fb",
+  "flag": null,
+  "zh": "酒精会扩张体表血管加速热量散失，在极寒环境中极其危险。"
+ },
+ {
+  "k": 437,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "极寒户外的两大天敌是“潮湿出汗”和“锂电池低温断电”。"
+ },
+ {
+  "k": 438,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "把电池放在贴身内袋保暖、保持外层防风干燥，是最基础的生存常识。"
+ },
+ {
+  "k": 439,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "参考答案：将备用电池贴身放在内层保温袋，并保持防风外层干燥。"
+ },
+ {
+  "k": 440,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.advanced_config_json.outcomeRules.pass.reply",
+  "flag": null,
+  "zh": "装备与体温均在安全线内。现在穿出草坪往北，进入流动展示长廊调取黑匣子档案。"
+ },
+ {
+  "k": 441,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.advanced_config_json.outcomeRules.fail.reply",
+  "flag": null,
+  "zh": "想想极寒天气下，出汗和酒精反而会加速失温，电池则怕冻不怕热。"
+ },
+ {
+  "k": 442,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.hint1",
+  "flag": null,
+  "zh": "当保温储备低于 4 点时启用最划算，全场限用 1 次。"
+ },
+ {
+  "k": 443,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.hint2",
+  "flag": null,
+  "zh": "任选一项确认即可启用高热应急暖包，将保温保底拉回 4 点。"
+ },
+ {
+  "k": 444,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.answer_reveal",
+  "flag": null,
+  "zh": "任选一项确认即可激活应急保温箱。"
+ },
+ {
+  "k": 445,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.title",
+  "flag": null,
+  "zh": "13 东廊物资整备台"
+ },
+ {
+  "k": 446,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.description",
+  "flag": null,
+  "zh": "在东廊雕塑群北端平台，核算黎明前维持全区最低保命供暖的电网负荷配比。"
+ },
+ {
+  "k": 447,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.story_text",
+  "flag": null,
+  "zh": "【应急短波 · 05:04】\n东廊雕塑群北端平台视野开阔。终端显示全区剩余可用热负荷为 100 单位：若维持内区“奢侈恒温”需消耗 85 单位，外区将彻底失温；若将内区下调至“防冻保命档”（55 单位），外区刚好可分得 45 单位稳压过冬。\n老技师问你：“账就在这儿，谁说一定得二选一？”"
+ },
+ {
+  "k": 448,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.question_name",
+  "flag": null,
+  "zh": "若全区总热负荷为 100 单位，采用“内区降档至 55 单位”方案后，外区可获得多少单位负荷实现共同过冬？"
+ },
+ {
+  "k": 449,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.advanced_config_json.qa.title",
+  "flag": null,
+  "zh": "在东廊北端平台核对电网负荷账目：总负荷 100 单位，内区降档至 55 单位后，外区能分到多少单位？"
+ },
+ {
+  "k": 450,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.advanced_config_json.qa.options.label",
+  "flag": null,
+  "zh": "45 单位，足以让内外区共同撑过寒夜"
+ },
+ {
+  "k": 451,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.advanced_config_json.qa.options.fb",
+  "flag": null,
+  "zh": "正确。所谓“必须牺牲外区”，本质上是有人不愿把内区从奢侈恒温降到防冻保命档。"
+ },
+ {
+  "k": 452,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.advanced_config_json.qa.options.label",
+  "flag": null,
+  "zh": "15 单位，完全无法维持供暖"
+ },
+ {
+  "k": 453,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.advanced_config_json.qa.options.fb",
+  "flag": null,
+  "zh": "15 单位是内区占满 85 单位时的残余，降档后远不止于此。"
+ },
+ {
+  "k": 454,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.advanced_config_json.qa.options.label",
+  "flag": null,
+  "zh": "0 单位，外区管道已经消失"
+ },
+ {
+  "k": 455,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.advanced_config_json.qa.options.fb",
+  "flag": null,
+  "zh": "100 减去 55 等于 45，外区管道只需旁路通流即可复温。"
+ },
+ {
+  "k": 456,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.advanced_config_json.qa.options.label",
+  "flag": null,
+  "zh": "100 单位，内区必须彻底断暖"
+ },
+ {
+  "k": 457,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.advanced_config_json.qa.options.fb",
+  "flag": null,
+  "zh": "内区仍保留 55 单位保命负荷，并非彻底断暖。"
+ },
+ {
+  "k": 458,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "总负荷 100 单位，减去内区防冻保命所需的 55 单位。"
+ },
+ {
+  "k": 459,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "100 - 55 = 45，正好满足外区最低稳压门槛。"
+ },
+ {
+  "k": 460,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "参考答案：45 单位，足以让内外区共同撑过寒夜。"
+ },
+ {
+  "k": 461,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.advanced_config_json.outcomeRules.pass.reply",
+  "flag": null,
+  "zh": "负荷账彻底算清了。所谓“资源绝对不够”，不过是把体面算成了刚需。快步切向石门二路电子校验箱。"
+ },
+ {
+  "k": 462,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.advanced_config_json.outcomeRules.fail.reply",
+  "flag": null,
+  "zh": "做一道简单减法：100 减去 55 是多少。"
+ },
+ {
+  "k": 463,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.hint1",
+  "flag": null,
+  "zh": "算一算重启耗材占几格：燃料 2 份×2 格 = 4 格，加上电源 2、维修件 2、医疗包 1，总共几格？此外 EV04 还强制要求什么？"
+ },
+ {
+  "k": 464,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.hint2",
+  "flag": null,
+  "zh": "共占 9 格（未超 18 格背包上限），且 EV04 规程强制要求完成全区负载校验。"
+ },
+ {
+  "k": 465,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.answer_reveal",
+  "flag": null,
+  "zh": "选「备齐 9 格耗材并完成全区负载校验」。"
+ },
+ {
+  "k": 466,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.title",
+  "flag": null,
+  "zh": "14 石门二路电子校验箱"
+ },
+ {
+  "k": 467,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.description",
+  "flag": null,
+  "zh": "在石门二路侧热网分控步道节点，输入校验逻辑，解除内区抽热锁死警报。"
+ },
+ {
+  "k": 468,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.story_text",
+  "flag": null,
+  "zh": "【应急短波 · 05:12】\n回到石门二路一侧的分控节点。电子校验箱要求在解锁旁路前确认一条安全原则：当主网与旁路同时切换时，必须“先开旁路分流，再降主网抽压”，否则骤然断压会导致管网水锤爆裂。\n你深吸一口冷空气，确认操作时序。"
+ },
+ {
+  "k": 469,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.question_name",
+  "flag": null,
+  "zh": "在热网高压切换瞬间，为防止管网水锤爆裂，正确的阀门操作先后顺序是什么？"
+ },
+ {
+  "k": 470,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.advanced_config_json.qa.title",
+  "flag": null,
+  "zh": "在石门二路电子校验箱前确认工程安全规程：主网与旁路切换时应遵循哪条顺序？"
+ },
+ {
+  "k": 471,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.advanced_config_json.qa.options.label",
+  "flag": null,
+  "zh": "先缓慢开启旁路分流，再逐步降低主网抽压"
+ },
+ {
+  "k": 472,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.advanced_config_json.qa.options.fb",
+  "flag": null,
+  "zh": "完全正确。先给高压流体留出泄压与分流通道，再降主压，可有效避免水锤冲击。"
+ },
+ {
+  "k": 473,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.advanced_config_json.qa.options.label",
+  "flag": null,
+  "zh": "先瞬间关死所有进出阀门，等十分钟再说"
+ },
+ {
+  "k": 474,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.advanced_config_json.qa.options.fb",
+  "flag": null,
+  "zh": "高压状态下瞬间全关阀门正是诱发管网水锤爆裂的元凶。"
+ },
+ {
+  "k": 475,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.advanced_config_json.qa.options.label",
+  "flag": null,
+  "zh": "直接砸碎压力表，跳过系统监测"
+ },
+ {
+  "k": 476,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.advanced_config_json.qa.options.fb",
+  "flag": null,
+  "zh": "失去压力监测只会让后续稳压彻底失控。"
+ },
+ {
+  "k": 477,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.advanced_config_json.qa.options.label",
+  "flag": null,
+  "zh": "先切断全区电力，让水泵在零下 28°C 下原地结冰"
+ },
+ {
+  "k": 478,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.advanced_config_json.qa.options.fb",
+  "flag": null,
+  "zh": "停泵滞流在极寒下会迅速冻堵整条热网。"
+ },
+ {
+  "k": 479,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "疏通高压管道的常识是“先开泄流口，再关主阀”。"
+ },
+ {
+  "k": 480,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "只有先打开旁路让热水流过去，主网降压才不会撞坏管壁。"
+ },
+ {
+  "k": 481,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "参考答案：先缓慢开启旁路分流，再逐步降低主网抽压。"
+ },
+ {
+  "k": 482,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.advanced_config_json.outcomeRules.pass.reply",
+  "flag": null,
+  "zh": "校验箱绿灯亮起，电子锁解除！前往北京西路侧南坡雕塑区完成黎明前最后一次人工复核。"
+ },
+ {
+  "k": 483,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.advanced_config_json.outcomeRules.fail.reply",
+  "flag": null,
+  "zh": "记住高压管网铁律：先给水流开出新路，再动旧阀。"
+ },
+ {
+  "k": 484,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.hint1",
+  "flag": null,
+  "zh": "前 3 位是二号旁通段 BP-2 去掉短横线后的代号；后 2 位是内区 24 人加上外区 14 人的全区实有人口。"
+ },
+ {
+  "k": 485,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.hint2",
+  "flag": null,
+  "zh": "BP2 加上 24+14=38，从字符池依次点选 5 位校验码：B-P-2-3-8。"
+ },
+ {
+  "k": 486,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.title",
+  "flag": null,
+  "zh": "15 南坡人工复核点"
+ },
+ {
+  "k": 487,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.description",
+  "flag": null,
+  "zh": "在北京西路侧南坡雕塑区步道，拍下户外雕塑轮廓，完成 05:40 维护窗口前的人工复核存档。"
+ },
+ {
+  "k": 488,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.story_text",
+  "flag": null,
+  "zh": "【应急短波 · 05:20】\n天边仍然黑沉，距离 05:40 维护窗口只剩最后二十分钟。北京西路一侧的南坡雕塑群静立在寒风中，像一排等待天明的守望者。\n按照林岚留下的最终协议，进入中心广场终局终端前，需在南坡完成最后一次实景光学复核，证明此刻确有活人站在风雪现场，而非自动脚本操作。"
+ },
+ {
+  "k": 489,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.question_name",
+  "flag": null,
+  "zh": "请在北京西路侧南坡雕塑区步道，拍下任意一座户外固定雕塑轮廓（不拍路人正脸），完成人工复核。"
+ },
+ {
+  "k": 490,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.advanced_config_json.photoCheck.title",
+  "flag": null,
+  "zh": "南坡雕塑区 · 人工复核存照"
+ },
+ {
+  "k": 491,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.advanced_config_json.photoCheck.shotNote",
+  "flag": null,
+  "zh": "站在北京西路侧南坡公共步道取景，拍下户外固定雕塑轮廓，避开路人正脸"
+ },
+ {
+  "k": 492,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.advanced_config_json.photoCheck.cardTitle",
+  "flag": null,
+  "zh": "极寒档案 · 黎明前复核"
+ },
+ {
+  "k": 493,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.advanced_config_json.photoCheck.requirement",
+  "flag": null,
+  "zh": "画面可见南坡户外固定雕塑或基座轮廓，不拍路人正脸"
+ },
+ {
+  "k": 494,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "就在南坡步道旁选取任意一座固定雕塑拍摄即可。"
+ },
+ {
+  "k": 495,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "无需跨越草坪护栏，站在公共步道上取景。"
+ },
+ {
+  "k": 496,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "若夜间光线不足，可点击跳过直接进入 05:40 终局章节。"
+ },
+ {
+  "k": 497,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.advanced_config_json.outcomeRules.pass.reply",
+  "flag": null,
+  "zh": "人工复核通过！前方中心广场的四座终局终端已同时点亮，维护窗口进入最后倒计时。"
+ },
+ {
+  "k": 498,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.advanced_config_json.outcomeRules.fail.reply",
+  "flag": null,
+  "zh": "请对准南坡固定雕塑再拍一次，或点击跳过进入终局。"
+ },
+ {
+  "k": 499,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.hint1",
+  "flag": null,
+  "zh": "人口把内外区相加；负载把两段百分比相加；余量用 40 单位容量减去人口；耗材别忘了燃料一份占 2 格。"
+ },
+ {
+  "k": 500,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.hint2",
+  "flag": null,
+  "zh": "四组连线：全区实有人口→38人，合并总负载→84%（低于90%红线），剩余安全容量→2单位，BP-2最低耗材→9格。"
+ },
+ {
+  "k": 501,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.answer_reveal",
+  "flag": null,
+  "zh": "全区实有人口→38 人；合并总负载→84%；安全余量→2 单位；重启耗材→9 格。"
+ },
+ {
+  "k": 502,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.title",
+  "flag": null,
+  "zh": "16 终局·撤离调度台"
+ },
+ {
+  "k": 503,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.description",
+  "flag": null,
+  "zh": "在北京西路中段入口内侧撤离集结标牌处，用罗盘校准正南方向，接通南撤车队链路。"
+ },
+ {
+  "k": 504,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.story_text",
+  "flag": null,
+  "zh": "【应急短波 · 05:25】\n终局第一座终端亮在北京西路中段入口内侧。如果决定放弃静态留守，护送完整档案与名单带队南撤，就必须先校准正南方向的应急车队联络波束。\n端平手机，朝正南稳住罗盘，测试撤离链路是否畅通。"
+ },
+ {
+  "k": 505,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.question_name",
+  "flag": null,
+  "zh": "请站在北京西路中段入口内侧，端平手机面朝正南方向（约 180°）稳住 2 秒，测试撤离调度链路。"
+ },
+ {
+  "k": 506,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.advanced_config_json.compass.hint",
+  "flag": null,
+  "zh": "端平手机面向正南（约 180°），保持 2 秒接通南撤车队信号"
+ },
+ {
+  "k": 507,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.advanced_config_json.compass.kicker",
+  "flag": null,
+  "zh": "撤离调度台 · 校准正南链路"
+ },
+ {
+  "k": 508,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.advanced_config_json.compass.skipText",
+  "flag": null,
+  "zh": "若罗盘信号受干扰，可直接跳过前往中心主轴西侧方舟留守台。"
+ },
+ {
+  "k": 509,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "正南方位即 180°，面向北京西路一侧即可大致对齐。"
+ },
+ {
+  "k": 510,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "水平端稳手机，缓慢转动直到指针停在 180° 附近 2 秒。"
+ },
+ {
+  "k": 511,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "如磁干扰严重，点击跳过即可继续检查其余终端。"
+ },
+ {
+  "k": 512,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.advanced_config_json.outcomeRules.pass.reply",
+  "flag": null,
+  "zh": "撤离链路测试畅通，南撤车队已在待命。继续走向中心雕塑主轴西侧，核验方舟留守台。"
+ },
+ {
+  "k": 513,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.advanced_config_json.outcomeRules.fail.reply",
+  "flag": null,
+  "zh": "请端平手机朝正南（约 180°）再微调几度。"
+ },
+ {
+  "k": 514,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.hint1",
+  "flag": null,
+  "zh": "南撤的第一步是认准方向：北京西路在公园南缘，背对园内、正对马路对面就是南撤方向。"
+ },
+ {
+  "k": 515,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.hint2",
+  "flag": null,
+  "zh": "平端手机正对北京西路对面的街区（约 170°，正南略偏东；140°–200° 皆可），稳住 2 秒。"
+ },
+ {
+  "k": 516,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.answer_reveal",
+  "flag": null,
+  "zh": "正对北京西路对面的街区、约 170°（正南略偏东）稳住 2 秒锁定南撤方向；罗盘受干扰时可直接跳过。"
+ },
+ {
+  "k": 517,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.title",
+  "flag": null,
+  "zh": "17 终局·方舟留守台"
+ },
+ {
+  "k": 518,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.description",
+  "flag": null,
+  "zh": "在中心雕塑主轴西侧基座步道，核对“地下方舟”合并保障表的最后一项核心原则。"
+ },
+ {
+  "k": 519,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.story_text",
+  "flag": null,
+  "zh": "【应急短波 · 05:29】\n第二座终局终端位于中心雕塑主轴西侧。屏幕上展开的是“地下方舟”预案：不再区分内区与外区，所有人共享静安地下空间与短期供暖配额，隔门彻底升起。\n系统弹出最后一道确认题，确保你清楚这项方案的核心代价与底线。"
+ },
+ {
+  "k": 520,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.question_name",
+  "flag": null,
+  "zh": "启动“地下方舟”合并保障方案后，原本分隔内区与外区的物理隔门将如何处置？"
+ },
+ {
+  "k": 521,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.advanced_config_json.qa.title",
+  "flag": null,
+  "zh": "在中心主轴西侧核对“地下方舟”方案条文：该方案对内外区隔门的规定是什么？"
+ },
+ {
+  "k": 522,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.advanced_config_json.qa.options.label",
+  "flag": null,
+  "zh": "升起隔门，将内区与外区居民写入同一张短期保障表共渡寒夜"
+ },
+ {
+  "k": 523,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.advanced_config_json.qa.options.fb",
+  "flag": null,
+  "zh": "准确。方舟方案的核心就是打破内外区壁垒，把三十八人名单扩为全员短期共保。"
+ },
+ {
+  "k": 524,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.advanced_config_json.qa.options.label",
+  "flag": null,
+  "zh": "永久焊死隔门，只留内区三十八人"
+ },
+ {
+  "k": 525,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.advanced_config_json.qa.options.fb",
+  "flag": null,
+  "zh": "那是原版“白日计划”的冷酷做法，并非“地下方舟”方案。"
+ },
+ {
+  "k": 526,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.advanced_config_json.qa.options.label",
+  "flag": null,
+  "zh": "拆除全部供暖设备改烧公园长椅"
+ },
+ {
+  "k": 527,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.advanced_config_json.qa.options.fb",
+  "flag": null,
+  "zh": "方舟方案依赖原有地下热网短期统筹，而非破坏设备。"
+ },
+ {
+  "k": 528,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.advanced_config_json.qa.options.label",
+  "flag": null,
+  "zh": "立刻驱逐所有巡检员离开静安区"
+ },
+ {
+  "k": 529,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.advanced_config_json.qa.options.fb",
+  "flag": null,
+  "zh": "方案强调全员留守互助，不会驱逐巡检员。"
+ },
+ {
+  "k": 530,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "“方舟”的含义，是让所有人在同一条船上熬过风雪。"
+ },
+ {
+  "k": 531,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "它与“白日计划”最大的区别，就是取消内外区隔离、升起隔门。"
+ },
+ {
+  "k": 532,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "参考答案：升起隔门，将内区与外区居民写入同一张短期保障表共渡寒夜。"
+ },
+ {
+  "k": 533,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.advanced_config_json.outcomeRules.pass.reply",
+  "flag": null,
+  "zh": "方舟预案已就绪。移步中心雕塑主轴东侧，核验第三座终端——主网停机台。"
+ },
+ {
+  "k": 534,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.advanced_config_json.outcomeRules.fail.reply",
+  "flag": null,
+  "zh": "回想一下“地下方舟”章节简介里提到的隔门变化。"
+ },
+ {
+  "k": 535,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.hint1",
+  "flag": null,
+  "zh": "供暖与管道保压配「燃料与维修件」，失温救治配「医疗包」，内区 24 人与外区 14 人同归「38人统一名册」。"
+ },
+ {
+  "k": 536,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.hint2",
+  "flag": null,
+  "zh": "五项里只有一项是救人；两项是让管道和大厅热起来；剩下两项说的都是「谁算在册」。"
+ },
+ {
+  "k": 537,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.answer_reveal",
+  "flag": null,
+  "zh": "供暖热源、管道检修→燃料与维修件；伤员救治→医疗包；内区与外区的保障权→38人统一名册。"
+ },
+ {
+  "k": 538,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.title",
+  "flag": null,
+  "zh": "18 终局·主网停机台"
+ },
+ {
+  "k": 539,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.description",
+  "flag": null,
+  "zh": "在中心雕塑主轴东侧基座步道，确认“关闭太阳”主网平滑离线方案的安全前提。"
+ },
+ {
+  "k": 540,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.story_text",
+  "flag": null,
+  "zh": "【应急短波 · 05:34】\n第三座终局终端在主轴东侧。屏幕上闪烁着代号“关闭太阳”的紧急离线程序——彻底终止以牺牲他人换取局部恒温的主网抽热机器，同时释放完整核验档案上云。\n但在极寒之下，任何强制离线都必须执行平滑泄压，以免次生灾害。"
+ },
+ {
+  "k": 541,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.question_name",
+  "flag": null,
+  "zh": "若选择“关闭太阳”让抽热主网离线，为什么必须执行平滑泄压而不是直接拉断总闸？"
+ },
+ {
+  "k": 542,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.advanced_config_json.qa.title",
+  "flag": null,
+  "zh": "在中心主轴东侧核对主网停机协议：强制离线前必须执行平滑泄压的原因是什么？"
+ },
+ {
+  "k": 543,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.advanced_config_json.qa.options.label",
+  "flag": null,
+  "zh": "防止高压热网瞬间爆管并保留完整档案上传的最后电力窗口"
+ },
+ {
+  "k": 544,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.advanced_config_json.qa.options.fb",
+  "flag": null,
+  "zh": "准确。平滑离线既能避免高压管网次生事故，又能为档案上传争取宝贵的几分钟余电。"
+ },
+ {
+  "k": 545,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.advanced_config_json.qa.options.label",
+  "flag": null,
+  "zh": "为了让主网继续加速抽取外区热量"
+ },
+ {
+  "k": 546,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.advanced_config_json.qa.options.fb",
+  "flag": null,
+  "zh": "停机的目的正是终止抽热，而非加速抽热。"
+ },
+ {
+  "k": 547,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.advanced_config_json.qa.options.label",
+  "flag": null,
+  "zh": "因为总闸按钮被涂上了油漆按不动"
+ },
+ {
+  "k": 548,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.advanced_config_json.qa.options.fb",
+  "flag": null,
+  "zh": "这是严肃的工程安全协议，而非机械卡壳。"
+ },
+ {
+  "k": 549,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.advanced_config_json.qa.options.label",
+  "flag": null,
+  "zh": "为了让室外暴风雪立刻停止"
+ },
+ {
+  "k": 550,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.advanced_config_json.qa.options.fb",
+  "flag": null,
+  "zh": "停机协议无法左右自然天气。"
+ },
+ {
+  "k": 551,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "结合第 14 站学过的管网安全逻辑，高压设备最怕瞬间断电断流。"
+ },
+ {
+  "k": 552,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "同时别忘了，档案上传也需要最后一点稳定的余电。"
+ },
+ {
+  "k": 553,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "参考答案：防止高压热网瞬间爆管并保留完整档案上传的最后电力窗口。"
+ },
+ {
+  "k": 554,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.advanced_config_json.outcomeRules.pass.reply",
+  "flag": null,
+  "zh": "三座外围终局终端全部核验完毕。现在只剩最后五分钟——走向中心广场核心碑座旁的 BP-2 旁路主阀，做出最终落锤。"
+ },
+ {
+  "k": 555,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.advanced_config_json.outcomeRules.fail.reply",
+  "flag": null,
+  "zh": "想想高压管道瞬间断流的风险，以及上传档案所需的电力。"
+ },
+ {
+  "k": 556,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.hint1",
+  "flag": null,
+  "zh": "按 EV04 安全停机铁律：人命永远排第一，先转移居民，再隔离额外抽热，接着停供能，最后确认离线。"
+ },
+ {
+  "k": 557,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.hint2",
+  "flag": null,
+  "zh": "正确顺序：安排居民转移 → 隔离额外抽热 → 停止持续供能 → 确认主网离线。"
+ },
+ {
+  "k": 558,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.answer_reveal",
+  "flag": null,
+  "zh": "安排在册居民安全转移 → 隔离外区额外抽热回路 → 停止主网持续供能 → 读取仪表确认彻底离线。"
+ },
+ {
+  "k": 559,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.title",
+  "flag": null,
+  "zh": "19 终局·BP-2 旁路主阀"
+ },
+ {
+  "k": 560,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.description",
+  "flag": null,
+  "zh": "在中心广场热网核心碑座旁，面对 05:40 维护窗口最后时刻，亲手落锤决定静安第七避难所的命运。"
+ },
+ {
+  "k": 561,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.story_text",
+  "flag": null,
+  "zh": "【应急短波 · 05:38】\n静安雕塑公园中心广场，风雪略微放缓，城市天际线还沉在墨蓝里。BP-2 旁路主阀的指示灯发出稳定的琥珀色光。\n四条经过你亲手核验的终局路径同时摆在控制台上：重启旁路迎来第二次日出、带完整档案南撤、开启地下方舟共熬冬夜，或平稳离线关闭这台不公的机器。\n应急电台进入最后十秒倒计时。请落锤。"
+ },
+ {
+  "k": 562,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.question_name",
+  "flag": null,
+  "zh": "在 05:40 维护窗口关闭前，做出你的终局生存抉择。"
+ },
+ {
+  "k": 563,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.advanced_config_json.branch.steps.title",
+  "flag": null,
+  "zh": "05:40 · 第七避难所终局控制台"
+ },
+ {
+  "k": 564,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.advanced_config_json.branch.steps.body",
+  "flag": null,
+  "zh": "维护窗口即将关闭。BP-2 旁路主阀、南撤调度台、方舟留守台与主网停机台均已就绪。作为今晚走完静安环线的最后一名巡检员，你按下哪一枚确认键？"
+ },
+ {
+  "k": 565,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.advanced_config_json.branch.steps.options.label",
+  "flag": null,
+  "zh": "启动 BP-2 旁路稳压重启（内区降档，全区共同复温）"
+ },
+ {
+  "k": 566,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.advanced_config_json.branch.steps.options.label",
+  "flag": null,
+  "zh": "启动撤离调度（携完整名单与真相档案带队南撤）"
+ },
+ {
+  "k": 567,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.advanced_config_json.branch.steps.options.label",
+  "flag": null,
+  "zh": "启用地下方舟（升起内外区隔门，全员短期共保）"
+ },
+ {
+  "k": 568,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.advanced_config_json.branch.steps.options.label",
+  "flag": null,
+  "zh": "执行平滑离线（终止抽热机器，上传全部真相档案）"
+ },
+ {
+  "k": 569,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.advanced_config_json.branch.steps.title",
+  "flag": null,
+  "zh": "结局 · 第二次日出"
+ },
+ {
+  "k": 570,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.advanced_config_json.branch.steps.body",
+  "flag": null,
+  "zh": "05:40 整，BP-2 旁路主阀平稳开启。滚烫的蒸汽冲破冻土，内区降档、外区复温，三十八人名单作废——这一夜，没有一个人被留在门外。"
+ },
+ {
+  "k": 571,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.advanced_config_json.branch.steps.title",
+  "flag": null,
+  "zh": "结局 · 最后的撤离者"
+ },
+ {
+  "k": 572,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.advanced_config_json.branch.steps.body",
+  "flag": null,
+  "zh": "你封存了黑匣子原档与全部核验记录，率领集结完毕的队伍沿北京西路南撤。静安节点暂时沉入风雪，但真相被活着带去了下一座城市。"
+ },
+ {
+  "k": 573,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.advanced_config_json.branch.steps.title",
+  "flag": null,
+  "zh": "结局 · 地下方舟"
+ },
+ {
+  "k": 574,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.advanced_config_json.branch.steps.body",
+  "flag": null,
+  "zh": "隔门缓缓升起，内区与外区重新写进同一张短期保障表。零下 28°C 的寒夜里，人们挤在同一束微光下，把这座冰封的公园守成了方舟。"
+ },
+ {
+  "k": 575,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.advanced_config_json.branch.steps.title",
+  "flag": null,
+  "zh": "结局 · 关闭太阳"
+ },
+ {
+  "k": 576,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.advanced_config_json.branch.steps.body",
+  "flag": null,
+  "zh": "抽热主网平稳离线，全部档案成功上传冰封的上海夜空。你以清醒的代价终止了那台以牺牲他人换取温暖的机器，把黎明交还给醒来的人。"
+ },
+ {
+  "k": 577,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "四条终局路线都已通过前序核验，按你的价值观落锤即可。"
+ },
+ {
+  "k": 578,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "不同选择对应不同终章结局，不存在错误选项。"
+ },
+ {
+  "k": 579,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "点击任意一枚终局确认键即可完成《末日寒冬》。"
+ },
+ {
+  "k": 580,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.advanced_config_json.outcomeRules.pass.reply",
+  "flag": null,
+  "zh": "05:40 维护窗口正式闭合。静安第七避难所应急电台记录归档完毕。"
+ },
+ {
+  "k": 581,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.advanced_config_json.outcomeRules.fail.reply",
+  "flag": null,
+  "zh": "倒计时仍在跳动，请在四项终局方案中选择其一。"
+ },
+ {
+  "k": 582,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.hint1",
+  "flag": null,
+  "zh": "回看 EV04 三步强制顺序：第一步隔离（ISO）、第二步旁通（BYP）、第三步启动（START）。槽位已给出首尾字母 I__-B__-S___T。"
+ },
+ {
+  "k": 583,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.hint2",
+  "flag": null,
+  "zh": "从字符池依次补入 7 个空槽字母：S、O、Y、P、T、A、R，拼成完整序列 ISO-BYP-START。"
+ },
+ {
+  "k": 584,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "member_template.answer_reveal",
+  "flag": null,
+  "zh": "ISO-BYP-START（依次补入空槽：S O Y P T A R）。"
+ },
+ {
+  "k": 585,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "topic.subtitle",
+  "flag": null,
+  "zh": "2043 极寒应急电台：零下 28°C 静安热网红警，05:40 维护窗口倒计时"
+ },
+ {
+  "k": 586,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "topic.description",
+  "flag": null,
+  "zh": "【科幻生存电台播客 · 上海静安雕塑公园环线】\n这里是上海静安第七避难所应急短波电台，记录时间 2043 年冬，凌晨 03:21，室外气温零下 28°C。全区公共广播仍在循环播报“供暖稳定”，你手中的 7 号热网传感器却亮起刺目红警。\n\n沿静安雕塑公园环线（北京西路白玉兰广场—中心草坪—流动展示长廊—山海关路—石门二路—西南梅园—上海自然博物馆南侧外广场—东廊雕塑群—中心广场核心碑座），十九段冷静克制的应急电台记录、户外雕塑与建筑实景核验、罗盘定向与生存抉择，带你揭开“白日计划”背后的冷酷算计，在 05:40 维护窗口关闭前决定这座冰封城市的去向。\n\n全程约 2.2 公里，均为静安雕塑公园户外公共步道，不入室内场馆、不拍路人正脸。"
+ },
+ {
+  "k": 587,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "topic.name",
+  "flag": null,
+  "zh": "末日寒冬"
+ },
+ {
+  "k": 588,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "topic.address_name",
+  "flag": null,
+  "zh": "上海市静安区·静安雕塑公园（北京西路—石门二路—山海关路—成都北路环线）"
+ },
+ {
+  "k": 589,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "topic_chapter.name",
+  "flag": null,
+  "zh": "红警03:21"
+ },
+ {
+  "k": 590,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "topic_chapter.description",
+  "flag": null,
+  "zh": "03:21，零下 28°C 暴雪压城。全区广播仍在维稳，白玉兰广场的 7 号热网传感器却亮起红警。"
+ },
+ {
+  "k": 591,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "凌晨三点二十一分，对讲机自己亮了。全区广播用调度系统 ECHO 那副永远不慌的合成女声念：「第七避难所全区供热稳定，请居民安心休息。」\n你正蹲在北京西路一号门的岗亭里给靴底缠防滑链。广播念到第二遍时，挂在你胸口的 7 号热网读数器震了一下，屏幕从绿跳成红，又跳回绿——像有人在另一头，把它按住了。"
+ },
+ {
+  "k": 592,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "2043 年 1 月 3 日，零下二十八度，上海已经冻了十九天。\n北京西路两侧的梧桐只剩黑枝，枝杈间垂着冰溜子，风一过就互相敲出细碎的响声。成都北路高架下停着三辆被雪埋到车窗的公交车，线路牌还亮着最后一格电。街上没有人，只有脚下的热网管道还在嗡嗡地响——那是这一片最后一点温度在流动。"
+ },
+ {
+  "k": 593,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "你是第七避难所今晚唯一进园子的核查员，北线和南线的两个同伴守在园外的马路上，只能隔着短波跟你说话。活儿听上去很简单：沿着雕塑公园的步道，逐个读热网传感器的原始数字，再跟广播里的数字对一遍。\n你右手手套的食指剪了个口，方便在冻住的屏幕上划动。那根手指早就冻得发白，可你每次还是用它——读数器只认皮肤。"
+ },
+ {
+  "k": 594,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "出门前，总工周启明把你叫进地下泵房。他六十出头，眼镜腿用电工胶布缠了三圈，说话前总要先咳一声。\n他盯着墙上的压力表看了很久，才说：「数字对不上的时候，先别信广播，信你自己算的。」\n他像是还有半句话没说完，嘴唇动了两下，最后只摆摆手，转身回去拧阀门了。泵房的铁门在你身后合上时，你听见他又咳了一声，比平时重。"
+ },
+ {
+  "k": 595,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "外区联络员许遥，是你在短波里最熟的声音。他每晚十一点准时报一次外区亮着几盏灯，报完总要加一句废话：「今天门口又有人堆了个雪人。」他妹妹许岚在外区带一间临时学堂，总在旁边笑他报得啰嗦。\n可今晚十一点，他没有报。零点、一点、两点，你每隔一刻钟呼一次，7 号频道里只剩一片沙沙的静电。最后一次，静电里好像有人敲了三下话筒，又什么都没有了。"
+ },
+ {
+  "k": 596,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "为什么偏偏是这里？静安雕塑公园底下压着这一片热网的主干分段。北京西路、石门二路、山海关路、成都北路四条马路围出来的这块绿地，是第七避难所所有回热管道交汇的地方，七号传感器就是它的脉搏。\n园子北边那座螺旋形的自然博物馆，冬天以前总有孩子在它门前比谁的影子更长；现在它只是雪幕里一团安静的黑影。"
+ },
+ {
+  "k": 597,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "出门时你还看见一件小事：凌晨三点，配给处的玻璃门上换了一张新的保障表，糨糊还没干，右下角盖着主控室顾闻舟的章。新表比旧表短了一截，最底下那几行的位置，只剩一块颜色发白的空。\n值班员说是系统自动更新。你没多问，只是记住了它短了多少。走廊尽头，防卫队长陈默正把内外区之间那道隔门的门闩，又压下去一道。"
+ },
+ {
+  "k": 598,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "今天不能等。热网每七十二小时只开一次维护窗口，这一次在早上六点关闭。窗口一关，所有阀门锁死，再想动它们，要等三天以后。\n离六点还剩两小时三十九分。背包里只有一份口粮、一罐燃料、一块电源；保温储备是 12，在这样的风里，每走一站都要掉一点。"
+ },
+ {
+  "k": 599,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "你把读数器塞回胸口的保温袋，拉下护目镜，从一号门的铁栅缝里侧身进了雕塑公园。\n雪地上没有一个脚印。正前方，白玉兰花瓣雕塑立在路灯下，几片巨大的白瓣冻成了冰壳，7 号传感器就装在它的底座旁。先去读那里的原始数字——看看广播到底在替谁报平安。"
+ },
+ {
+  "k": 600,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "第一幕核验完成。03:21 的全区广播偷偷复用了 03:10 的旧采样缓存；真正的外区回热压力，早在 03:17 就断崖跌破了红线。\n寒风里，北线同伴的声音被风撕得断断续续：「去北侧的流动展示长廊！那台防霜备份终端还没被清空——查查到底是谁在 03:17 动了阀门！」"
+ },
+ {
+  "k": 601,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "topic_chapter.name",
+  "flag": null,
+  "zh": "倒置的档案"
+ },
+ {
+  "k": 602,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "topic_chapter.description",
+  "flag": null,
+  "zh": "穿过静默雕塑群进入流动展示长廊，黑匣子录音里的时间轴被人恶意篡改，必须在失温前抢回真相。"
+ },
+ {
+  "k": 603,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "你顶着风雪穿过沉默的雕塑群，踏入园子北侧的流动展示长廊。玻璃顶棚积着厚雪，防霜机箱里的备份终端还亮着微弱的琥珀色光标。\n有人试图用错乱的接收时间戳覆盖凌晨三点前后的操作日志，把一切都推给全球降温。趁终端电池冻亏前，把四条残片按真实发生时间排回原位。"
+ },
+ {
+  "k": 604,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "topic_chapter.blocks.altText",
+  "flag": null,
+  "zh": "EV02：备份终端四条失序残片"
+ },
+ {
+  "k": 605,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "备份终端的屏幕在你指尖下一格一格暗下去，电池终于冻亏了。你把那行标红的「BP-2 旁路缺件」抄进防水本——寒冬里缺件的东西多了，偏偏这一件，为什么要特意标红？\n第一轮寒夜配给结算启动：消耗 1 份口粮（缺粮则保温储备下降 2 点）。成都北路高架那边，冻雨正往园子里压过来。"
+ },
+ {
+  "k": 606,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "topic_chapter.name",
+  "flag": null,
+  "zh": "负重取舍"
+ },
+ {
+  "k": 607,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "topic_chapter.description",
+  "flag": null,
+  "zh": "冻雨砸落、体温急坠。山海关路配给站、石门二路维修站与东北后勤箱摆在眼前，你背不走全部物资。"
+ },
+ {
+  "k": 608,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "成都北路高架方向卷来新一波冻雨，气温跌破零下 29°C。园子边缘的山海关路配给站、石门二路维修站与东北转角后勤箱，还各有一批尚未冻死的应急物资。\n寒夜行动额度有限：在三处补给点中任选两处即可推进（若继续扫荡第三处将占用机动额度）。留心 18 格背包上限——每份燃料占 2 格。"
+ },
+ {
+  "k": 609,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "拉链在冻雨里发出干脆的金属声，你把闯过暴雪的底牌贴身压实。箱单与字条指向同一个令人背脊发凉的疑问：V2 表上凭空消失的外区，此刻依然有热网脉冲在黑夜里跳动。\n就在你扣紧背带的刹那，对讲机刺出最高优先级求救波段——微弱的喘息声，正从西南角的梅园石阶传来。"
+ },
+ {
+  "k": 610,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "topic_chapter.name",
+  "flag": null,
+  "zh": "暴风雪三岔口"
+ },
+ {
+  "k": 611,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "topic_chapter.description",
+  "flag": null,
+  "zh": "暴风雪正面撕裂园区。西南梅园求救信标、东侧失联物资车与西侧林带哨位同时告急。"
+ },
+ {
+  "k": 612,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "暴风雪迎面压下来，雪粒打在脸上像碎玻璃。对讲机里同时亮起三条紧急信标：\n西南角梅园外围步道，外区联络员许遥在断续呼救：「……盖章原表还在我怀里……别让这些名字冻死在雪里……」；东侧艺术中心外围绿道，一台半埋积雪的工程拖车仍亮着物资灯；西侧石门二路林带则可背风固守、保住宝贵体温。\n风暴窗口只够你奔赴一处。这一步，你选救人、抢物资，还是保存体力？"
+ },
+ {
+  "k": 613,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "最猛烈的一阵暴雪终于略过树梢，你在零下三十度的空气里吐出一口白雾。\n无论你此刻怀里护着梅园的染雪铁盒、肩上扛着抢运回来的硬通货，还是揣着满格清醒走出避风林，所有线索都已收束到自然博物馆南侧外广场——是时候把一切摊在雪光下算清了。"
+ },
+ {
+  "k": 614,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "topic_chapter.name",
+  "flag": null,
+  "zh": "白日计划"
+ },
+ {
+  "k": 615,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "topic_chapter.description",
+  "flag": null,
+  "zh": "自然博物馆南侧外广场，绝密语音档案揭开“白日计划”的冷酷算计——是谁在牺牲名单外暗留一线活口。"
+ },
+ {
+  "k": 616,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "自然博物馆南侧外广场的避风石椅上，你把一路冒雪带回的采样单、时间轴残片与无线电传抄的卷宗一一用鹅卵石压好。\n北线与南线同伴同时接入短波，逐字念出他们截获的 BP-2 旁路规程（EV04）与 E-17 授权备忘（EV05）。若此刻体温告急，也可先去自然博物馆东南角的避风区点燃营地公共供暖炉回暖。"
+ },
+ {
+  "k": 617,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "topic_chapter.blocks.altText",
+  "flag": null,
+  "zh": "EV04：BP-2 旁路维修与安全停机规程"
+ },
+ {
+  "k": 618,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "topic_chapter.blocks.altText",
+  "flag": null,
+  "zh": "EV05：E-17 优先令授权链备忘"
+ },
+ {
+  "k": 619,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "风掀起鹅卵石下一页纸的角，你伸手按住。签字的、关阀的、封门的、偷偷留下生路的，都已经各归其位；剩下的只是一道算术题：怎样在六点之前，让三十八个人都暖起来。\n第二轮寒夜配给结算完成（消耗 1 份口粮，缺粮则保温储备下降 2 点）。离 06:00 维护窗口关闭，只剩最后两幕。"
+ },
+ {
+  "k": 620,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "topic_chapter.name",
+  "flag": null,
+  "zh": "电网临界"
+ },
+ {
+  "k": 621,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "topic_chapter.description",
+  "flag": null,
+  "zh": "黎明前最致命的一小时。东廊整备台、石门二路分控箱与南坡复核点之间，主网正滑向崩溃临界。"
+ },
+ {
+  "k": 622,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "凌晨五点过，雪夜沉到最暗的谷底。周启明的 EV04 规程就压在你胸口的防水袋里——要让 BP-2 回热旁路护住全部 38 人，最后这一幕得把账一笔一笔算清。\n东廊整备台可以补齐最后一件耗材；石门二路分控箱能做电子负载校验（消耗 1 份电源）；若舍不得电池，也可占用机动额度去北京西路南坡，用周启明的铜标尺手算复核。"
+ },
+ {
+  "k": 623,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "最后一程外勤整备收尾。风雪在天际泛出一丝极淡的铁青色——中心广场和北京西路入口的四座终局操作台，已在积雪与雾气里同时点亮了指示灯。\n检查背包里的每一格耗材与每一页案卷，走向属于你的终局阀门。"
+ },
+ {
+  "k": 624,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "topic_chapter.description",
+  "flag": null,
+  "zh": "05:40 维护窗口仅余二十分钟，四座终局终端在暴雪白雾中亮起。第七避难所的命运由你落锤。"
+ },
+ {
+  "k": 625,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "凌晨 05:40，距离维护窗口关闭只剩最后二十分钟。四座操作终端在漫天飞雪里同时亮起幽微的灯光：\n中心广场正中、积雪最深处的【BP-2 旁路主阀】，主轴西侧的【方舟留守台】，主轴东侧的【主网停机台】；还有一座在南边的北京西路中段入口内侧，背后就是出园的路——【撤离调度台】。\n四选一终局抉择——一旦提交，第七避难所与这三十八个人的黎明便就此落定。"
+ },
+ {
+  "k": 626,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "06:00，维护窗口闭合，所有阀门在同一秒锁死。雪还在下。\n你把手从面板上收回来，才发现那根剪了口的食指早已没有知觉——可你按下去的那一下，已经替第七避难所把这个早晨定了下来。"
+ },
+ {
+  "k": 627,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "topic_chapter.description",
+  "flag": null,
+  "zh": "三十八人全区旁路稳压重启，滚烫蒸汽冲破冻土，没有一个人被留在门外。"
+ },
+ {
+  "k": 628,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "白汽在第一缕淡金色的晨光里翻卷升腾，越过北京西路梧桐的黑枝，一路朝外区的方向飘过去。\n对讲机里先是长达三秒的死寂，紧接着爆出许遥沙哑的哭笑声、外区孩子们拍打暖气片的清脆回响，还有北线同伴的一句低语：「压力稳在 84%，全区三十八人，一个没少。」"
+ },
+ {
+  "k": 629,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "topic_chapter.blocks.altText",
+  "flag": null,
+  "zh": "EV06：38 人全区供暖管网承载压力测试回执"
+ },
+ {
+  "k": 630,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "topic_chapter.blocks.altText",
+  "flag": null,
+  "zh": "EV03：第七避难所人口原表（38人完整归档）"
+ },
+ {
+  "k": 631,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "topic_chapter.blocks.altText",
+  "flag": null,
+  "zh": "EV07：许岚的手写铁盒留言"
+ },
+ {
+  "k": 632,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "七点过一刻，泵房的铁门从里面推开了。周启明扶着门框站在白汽里，眼镜腿上的胶布被热气熏得卷了边。他先咳了一声，才说：「我就知道，你会自己算。」\n外区门口，那个雪人还立着。一个孩子踮起脚，把一条红围巾绕上了它的脖子。"
+ },
+ {
+  "k": 633,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "topic_chapter.description",
+  "flag": null,
+  "zh": "护着完整名单与全案记录带队南撤，把静安节点的真相带往下一座城市。"
+ },
+ {
+  "k": 634,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "清晨六点，北京西路中段入口的积雪上印出一长串并肩向南的深脚印。\n你用省下的六格硬通货撬开了撤离通道，怀里的防水袋装着三十八个人的完整名册、EV01 到 EV05 的核验原件，以及一盏仍在微亮的风雪提灯。\n静安节点渐渐隐入身后的雪雾里。你回头看了最后一眼那座结满冰棱的白玉兰雕塑——活下来的人会替这座冻土之城记住，今天凌晨到底发生过什么。"
+ },
+ {
+  "k": 635,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "队伍拐上北京西路时，许岚走在最后，一个名字一个名字地点。念到第十四个，她停下来，又从头念了一遍。"
+ },
+ {
+  "k": 636,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "topic_chapter.description",
+  "flag": null,
+  "zh": "内区与外区重新写进同一张短期保障表，隔门升起，所有人共熬这个冬夜。"
+ },
+ {
+  "k": 637,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "七格耗材推入方舟留守台，那道自凌晨三点十七分起紧闭的厚重隔门，伴着沉闷的齿轮声缓缓升起。\n外区的人裹着毯子走进地下大厅，有人手里还攥着冻硬的饭盒。顾闻舟删改过的 V2 简表被当众撕成两半，塞进了那台黄铜暖炉。\n明天的燃料和配给依然捉襟见肘，但从今晚起，第七避难所里再也没有谁被关在门外。"
+ },
+ {
+  "k": 638,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "许岚是最后一个进门的。她回头看了看门口那个半塌的雪人，轻声说：「等暖气够了，再来接你。」"
+ },
+ {
+  "k": 639,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "topic_chapter.description",
+  "flag": null,
+  "zh": "主网持续抽热平稳离线，你以清醒的代价终止了以牺牲他人换取温暖的机器。"
+ },
+ {
+  "k": 640,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "按周启明留下的四步停机规程，你把最后那只结冰的手轮一圈圈拧到底，冰碴簌簌落进雪里。\n你终止了一种藏在管道深处、看不见的掠夺，也接过了失去现有供热的代价。晨光还没刺破云层，雪依然在下——三十八个人头一回站在了同一场雪里。"
+ },
+ {
+  "k": 641,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "泵房里，周启明摘下缠着胶布的眼镜，对着归零的压力表站了很久，最后只说了一句：「这样也好。至少今晚，大家冷得一样。」"
+ },
+ {
+  "k": 642,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "topic_chapter.name",
+  "flag": null,
+  "zh": "结局 · 沉默的城市"
+ },
+ {
+  "k": 643,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "topic_chapter.description",
+  "flag": null,
+  "zh": "维护窗口在风雪中关闭，但你冒雪上传的核验档案永远留在了冰封的上海夜空。"
+ },
+ {
+  "k": 644,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "06:00 整，四座终局操作台的指示灯依次熄灭。风雪封死了中心广场最后一道阀门，没有一项方案在时限内落成。\n整座园子只剩北边流动展示长廊那台备份终端还亮着。对讲机电量耗尽前，你把一路核验的原始记录全数转给了它；琥珀色光标一行一行地跳，把它们送上公用短波——只要还有后来者穿过这片冻土，那些被抹去的名字就不会真正消失。"
+ },
+ {
+  "k": 645,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "很多天以后，南边一座城市的值班员在公用频道里听到一段反复播放的录音。录音很短，只有一串采样数字，和一个被念了两遍的数——三十八。"
+ },
+ {
+  "k": 646,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "topic_node.address",
+  "flag": null,
+  "zh": "静安雕塑公园·北京西路一号门入园白玉兰花瓣广场"
+ },
+ {
+  "k": 647,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "topic_node.address",
+  "flag": null,
+  "zh": "静安雕塑公园·中心草坪西侧长椅区"
+ },
+ {
+  "k": 648,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "topic_node.address",
+  "flag": null,
+  "zh": "静安雕塑公园·中心草坪南侧避风亭（近北京西路侧）"
+ },
+ {
+  "k": 649,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "topic_node.address",
+  "flag": null,
+  "zh": "静安雕塑公园·流动展示长廊中段（中心草坪以北步道）"
+ },
+ {
+  "k": 650,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "topic_node.address",
+  "flag": null,
+  "zh": "静安雕塑公园·山海关路入口广场内侧步道"
+ },
+ {
+  "k": 651,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "topic_node.address",
+  "flag": null,
+  "zh": "静安雕塑公园·园区西缘近石门二路雕塑小广场步道"
+ },
+ {
+  "k": 652,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "topic_node.address",
+  "flag": null,
+  "zh": "静安雕塑公园·山海关路与成都北路转角内侧步道"
+ },
+ {
+  "k": 653,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "topic_node.address",
+  "flag": null,
+  "zh": "静安雕塑公园·西南角梅园外围步道（近石门二路侧）"
+ },
+ {
+  "k": 654,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "topic_node.address",
+  "flag": null,
+  "zh": "静安雕塑公园·东侧艺术中心外围绿道（不入室内）"
+ },
+ {
+  "k": 655,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "topic_node.address",
+  "flag": null,
+  "zh": "静安雕塑公园·石门二路侧行道林带步道"
+ },
+ {
+  "k": 656,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "topic_node.address",
+  "flag": null,
+  "zh": "静安雕塑公园·自然博物馆南侧外广场长椅（不入馆）"
+ },
+ {
+  "k": 657,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "topic_node.address",
+  "flag": null,
+  "zh": "静安雕塑公园·自然博物馆东南侧外广场避风区"
+ },
+ {
+  "k": 658,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "topic_node.address",
+  "flag": null,
+  "zh": "静安雕塑公园·东廊雕塑群北端平台"
+ },
+ {
+  "k": 659,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "topic_node.address",
+  "flag": null,
+  "zh": "静安雕塑公园·石门二路侧热网分控步道节点"
+ },
+ {
+  "k": 660,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "topic_node.address",
+  "flag": null,
+  "zh": "静安雕塑公园·北京西路侧南坡雕塑区步道"
+ },
+ {
+  "k": 661,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "topic_node.address",
+  "flag": null,
+  "zh": "静安雕塑公园·北京西路中段入口内侧撤离集结标牌处"
+ },
+ {
+  "k": 662,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "topic_node.address",
+  "flag": null,
+  "zh": "静安雕塑公园·中心雕塑主轴西侧基座步道"
+ },
+ {
+  "k": 663,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "topic_node.address",
+  "flag": null,
+  "zh": "静安雕塑公园·中心雕塑主轴东侧基座步道"
+ },
+ {
+  "k": 664,
+  "topic": 9915101,
+  "topicName": "末日寒冬",
+  "ctx": "topic_node.address",
+  "flag": null,
+  "zh": "静安雕塑公园·中心广场热网核心碑座旁步道"
+ }
+]

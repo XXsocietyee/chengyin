@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.chengyinhub.business.mapper.ContentI18nMapper">
+
+    <sql id="byIds">
+        where i18n is not null and id in
+        <foreach collection="ids" item="id" open="(" separator="," close=")">#{id}</foreach>
+    </sql>
+
+    <!-- 表名白名单:choose 写死,不用 ${} -->
+    <select id="selectI18nByIds" resultType="java.util.LinkedHashMap">
+        <choose>
+            <when test="table == 'cms_topic'">select id, cast(i18n as char) as i18n from cms_topic <include refid="byIds"/></when>
+            <when test="table == 'cms_topic_chapter'">select id, cast(i18n as char) as i18n from cms_topic_chapter <include refid="byIds"/></when>
+            <when test="table == 'cms_topic_node'">select id, cast(i18n as char) as i18n from cms_topic_node <include refid="byIds"/></when>
+            <when test="table == 'cms_member_template'">select id, cast(i18n as char) as i18n from cms_member_template <include refid="byIds"/></when>
+            <when test="table == 'growth_badge'">select id, cast(i18n as char) as i18n from growth_badge <include refid="byIds"/></when>
+            <when test="table == 'cms_preset_route'">select id, cast(i18n as char) as i18n from cms_preset_route <include refid="byIds"/></when>
+            <when test="table == 'cms_preset_route_node'">select id, cast(i18n as char) as i18n from cms_preset_route_node <include refid="byIds"/></when>
+            <when test="table == 'cms_preset_theme_style'">select id, cast(i18n as char) as i18n from cms_preset_theme_style <include refid="byIds"/></when>
+            <otherwise>select null as id, null as i18n from dual where 1 = 0</otherwise>
+        </choose>
+    </select>
+
+    <select id="selectBadgeI18nByCodes" resultType="java.util.LinkedHashMap">
+        select badge_code as code, cast(i18n as char) as i18n, name_en
+          from growth_badge
+         where badge_code in
+        <foreach collection="codes" item="c" open="(" separator="," close=")">#{c}</foreach>
+    </select>
+</mapper>
