@@ -427,27 +427,7 @@ Component({
       this._paintManual();
     },
     _spinStop() { if (this._spinT) clearInterval(this._spinT); this._spinT = null; },
-    onTurnDown(e) {
-      if (!this.data.manual) return;
-      const dir = Number(e.currentTarget.dataset.dir) < 0 ? -1 : 1;
-      this._spinStop();
-      this._spinT = setInterval(() => this._turn(dir * SPIN_STEP), SPIN_MS);
-    },
-    onTurnUp() { this._spinStop(); },
-    onTurnTap(e) {
-      if (!this.data.manual) return;
-      motion.haptic({ reducedMotion: this.data.reducedMotion, type: 'light' });
-      this._turn((Number(e.currentTarget.dataset.dir) < 0 ? -1 : 1) * TAP_STEP);
-    },
-    onDialDown(e) { const t = e.touches && e.touches[0]; this._dragX = this.data.manual && t ? t.clientX : null; },
-    onDialMove(e) {
-      const t = e.touches && e.touches[0];
-      if (this._dragX == null || !t) return;
-      const dx = t.clientX - this._dragX;
-      this._dragX = t.clientX;
-      this._turn(dx * DRAG_K);
-    },
-    onDialUp() { this._dragX = null; },
+    // 2026-12-10 业主:罗盘不要左转 / 右转按钮,也不拖表盘 —— 对应的 6 个手势处理已删,只跟手机罗盘走
 
     onVerdict(e) {
       const attempt = this._eventAttempt(e);

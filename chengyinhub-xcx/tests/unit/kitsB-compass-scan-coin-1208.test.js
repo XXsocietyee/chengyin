@@ -104,7 +104,8 @@ test('三张卡:内嵌时根不带第二层内距 / 底 / 投影,按钮顺排在
 test('罗盘:手动转向只转盘面不交方位;方位只来自罗盘读数,结果行只跟服务端的 done 走', () => {
   const js = kit('compass', 'js'), wxml = kit('compass', 'wxml').replace(/<!--[\s\S]*?-->/g, '');
   // r7 评审照原型加回「◀ 左转 / 右转 ▶」:只在读不到方向(manual)时转盘面,_turn 不碰 _heading,交的永远是罗盘读数
-  assert.match(wxml, /cp__tri--l[^>]*><\/view>左转</); assert.match(wxml, />右转<view class="cp__tri cp__tri--r"/);
+  // 2026-12-10 业主:不要左转 / 右转按钮,也不拖表盘 —— 只跟手机罗盘走
+  assert.doesNotMatch(wxml, /左转|右转|cp__btns|onTurn|onDial/);
   assert.doesNotMatch(wxml, /bindtap="onStart"/, '原型没有「开始」:卡一出来就读罗盘');
   assert.match(js, /_turn\(deg\) \{\s*if \(!this\.data\.manual\) return;\s*this\._manualHd = /);
   assert.doesNotMatch(js.slice(js.indexOf('_enterManual() {'), js.indexOf('onVerdict(e) {')), /this\._heading =|triggerEvent\('submit'/, '手动盘面不写读数、不交方位');
