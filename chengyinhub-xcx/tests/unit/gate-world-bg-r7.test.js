@@ -20,8 +20,8 @@ test('门组件:slot 在最前(画在门内容之下);有外观的门淡入淡�
   assert.match(lines[0], /^<view class="cf cf--\{\{mode\}\}/);
   assert.match(lines[1], /^\s*<slot><\/slot>/);
   const css = read('pages/playkit/components/chapter-flip/index.wxss');
-  assert.match(css, /\.cf--gate:not\(\.cf--v-dots\) \{ transition: opacity 1s ease; \}/);
-  assert.match(css, /\.cf--gate:not\(\.cf--v-dots\)\.is-out \{ transition: opacity \.8s ease; \}/);
+  assert.match(css, /\.cf--gate:not\(\.cf--v-dots\) \{ transition: opacity calc\(1s\*var\(--ms,1\)\) ease; \}/);
+  assert.match(css, /\.cf--gate:not\(\.cf--v-dots\)\.is-out \{ transition: opacity calc\(\.8s\*var\(--ms,1\)\) ease; \}/);
   // :not(.cf--v-dots) 与原来逐个列出的五种有外观的门是同一组
   const gates = require('../../pages/play/utils/flip-gates.js');
   const seen = new Set(['STARDUST', 'CYBER', 'PAPER', 'SURVIVAL', 'OTHER'].map((style) => gates.variantFor({ style })).concat([gates.variantFor({ style: 'STARDUST', palette: 'XMAS' }), gates.variantFor(null)]));
