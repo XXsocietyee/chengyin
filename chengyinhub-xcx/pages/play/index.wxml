@@ -335,11 +335,11 @@ module.exports = { scroll: scroll, start: start, move: move, end: end };
             <view class="chfull__kitcard-copy"><view class="chfull__kitcard-type" wx:if="{{playKit.cardLabel}}"><view wx:if="{{playKit.cardKind}}" class="kk-badge kk-badge--{{playKit.cardKind}}" aria-hidden="true"><view class="kk-badge__i"></view></view><text>{{playKit.cardLabel}}</text></view><text class="chfull__kitcard-title">{{advancedPlay.node.name || playKit.kit.title || playKit.kit.kicker || '玩法'}}</text></view>
             <view class="chfull__kitcard-play" aria-hidden="true"><view class="chfull__kitcard-tri"></view></view>
           </view></view>
-          <cy-playkit wx:else kit="{{playKit.kit}}" show="{{!(playKit.show && !playKit.pop)}}" inline="{{true}}" hint-on="{{helpHere.on(helpPanel, advancedPlay, playKit)}}" bind:kitaction="onPlayKitAction" />
+          <cy-playkit wx:else kit="{{playKit.kit}}" show="{{!(playKit.show && !playKit.pop)}}" inline="{{true}}" style="{{kitFitId == item.nodeId ? '--kit-fit-max:' + kitFitPx + 'px;--kit-fit-ov:auto' : ''}}" hint-on="{{helpHere.on(helpPanel, advancedPlay, playKit)}}" bind:kitaction="onPlayKitAction" />
         </view>
         <view id="kitblk-{{item.nodeId}}" wx:elif="{{item.kind === 'journeyCheck'}}" class="chfull__kit kit-tapsurface" catchtap="noop" hover-class="none">
           <template is="chfullKitAnchor" data="{{item, chrome}}" />
-          <cy-playkit-journey-check inline="{{true}}" show="{{journeyCheck.show}}" title="{{advancedPlay.node.name}}" loading="{{journeyCheck.loading}}" unknown="{{journeyCheck.unknown}}"
+          <cy-playkit-journey-check inline="{{true}}" show="{{journeyCheck.show}}" title="{{advancedPlay.node.name}}" style="{{kitFitId == item.nodeId ? '--kit-fit-max:' + kitFitPx + 'px;--kit-fit-ov:auto' : ''}}" loading="{{journeyCheck.loading}}" unknown="{{journeyCheck.unknown}}"
             skill="{{journeyCheck.skill}}" tier="{{journeyCheck.tier}}" mods="{{journeyCheck.mods}}"
             advantage="{{journeyCheck.advantage}}" disadvantage="{{journeyCheck.disadvantage}}"
             receipt="{{journeyCheck.receipt}}" r5="{{journeyCheck.r5}}" allowed-actions="{{journeyCheck.allowedActions}}" disabled-reason="{{journeyCheck.disabledReason}}" bind:action="onJourneyCheckAction" bind:close="closeJourneyCheck" />

@@ -531,6 +531,7 @@ Page({
     // 思维阁:玩家已经得到的念头与进度(右上角菜单里那一行)
     storyThoughts: [],
     chapterGameAnchor: '',
+    kitFitId: '', kitFitPx: 0,   // 故事流里卡高过「顶栏下沿 → 底部渐隐」时,卡中段压到多高(utils/kit-aim.js liftAction)
     storyMap: false,     // 故事流左上角罗盘点开的小地图(2026-09-23 裁决:罗盘 = 地图切换)
     storyMapCenter: null,
     storyChat: false,    // 终章反转:读到反转块后整章翻成对话框(正文 = 「我」发出去的消息)        // 越往后越不正常:此刻正闪的那一段(chapterParas 的 i)

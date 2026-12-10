@@ -23,21 +23,37 @@ function reaimWhenSettled(page, anchor, stillWanted) {
   page._kitReaimTimer = setTimeout(tick, 200);
 }
 
-/* ---------- 主按钮露出来 ----------
+/* ---------- 主按钮露出来,卡顶不进顶栏 ----------
  * 块(.chfull__kit,id = kitblk-<nodeId>)的下内边距已经让过 Home 条;故事流底边还有一段 135rpx 的渐隐(index.wxss .is-proto 遮罩)。
- * 块底减去下内边距 = 最后一个按钮的底;它要落在「屏高 − 渐隐」之上。不够就往下多滚这一截 ——
- * 但块顶最多滚到故事流顶(卡高过一屏时先保住按钮,题目往上滑就能回看;原型这张卡同样高过一屏,只能滚)。 */
+ * 块里的锚点 chapter-kit-<nodeId> 就是「让出顶栏与渐隐」的那条线(对准时它贴在故事流顶,卡顶正好落在顶栏下沿)。
+ *   ① 按钮底(块底 − 下内边距)要落在「屏高 − 渐隐 − 8px」之上:不够就往下多滚 ——
+ *   ② 但锚点最多滚到故事流顶:卡顶永远不进顶栏(lead 12-10 回归:纸本 D20 卡头被抬到罗盘 / 0/4 / 背包底下)。
+ *   ③ 滚到顶了按钮还被压着:把卡中段(检定 .jc__fit.kit-fit-body / 问答 .qa__opts)压矮这一截、在里面滚,卡头与主按钮不动。
+ *      页面在玩法组件宿主上给 --kit-fit-max + --kit-fit-ov:auto;没压时 visible,不裁发丝边。 */
 const LIFT_AFTER_MS = 450;          // scroll-into-view 带动画那一段走完
 const FADE_RPX = 135;               // ds-ok 与 index.wxss .chfull.is-proto .chfull__scroll 遮罩 calc(100% - 135rpx) 同值
 const GAP_PX = 8;
+const FIT_MIN_PX = 120;             // 中段最少留这么高(再矮就没法滚着看了)
 
-/** 纯函数:要多滚多少(px,≥0)。block = { top, bottom, padBottom },viewH = 故事流可见高,fade = 底部渐隐 px */
-function liftBy(block, viewH, fade) {
-  if (!block || !(viewH > 0)) return 0;
+/** 纯函数。block = { bottom, padBottom }(相对故事流可见区顶),anchorTop = 锚点相对可见区顶,viewH,fade(px)。
+ *  返回 { by: 多滚多少(≥0), rest: 滚完还压着多少(≥0,交给中段压矮) } */
+function liftPlan(block, anchorTop, viewH, fade) {
+  if (!block || !(viewH > 0)) return { by: 0, rest: 0 };
   const actionBottom = block.bottom - (block.padBottom || 0);
   const need = actionBottom - (viewH - fade - GAP_PX);
-  if (!(need > 0)) return 0;
-  return Math.max(0, Math.min(need, block.top));
+  if (!(need > 0)) return { by: 0, rest: 0 };
+  const room = Math.max(0, Number(anchorTop) || 0);   // 锚点到顶就停:卡顶 ≥ 顶栏下沿
+  const by = Math.min(need, room);
+  return { by, rest: need - by };
+}
+/** 兼容旧调用:只要滚多少 */
+function liftBy(block, viewH, fade, anchorTop) {
+  return liftPlan(block, anchorTop == null ? block && block.top : anchorTop, viewH, fade).by;
+}
+/** 中段压到多高(px);0 = 不压 */
+function fitHeight(bodyH, rest) {
+  if (!(rest > 0) || !(bodyH > 0)) return 0;
+  return Math.max(FIT_MIN_PX, Math.floor(bodyH - rest));
 }
 
 function liftAction(page, anchor, t0) {
@@ -51,12 +67,17 @@ function liftAction(page, anchor, t0) {
   page.createSelectorQuery()
     .select('.chfull__scroll').fields({ node: true, size: true, scrollOffset: true, rect: true })
     .select('#kitblk-' + id).fields({ rect: true, computedStyle: ['paddingBottom'] })
+    .select('#chapter-kit-' + id).boundingClientRect()
+    .select('#kitblk-' + id + ' >>> .kit-fit-body, #kitblk-' + id + ' >>> .qa__opts').boundingClientRect()   // 卡中段:检定 .jc__fit / 问答选项
     .exec((res) => {
-      const box = res && res[0], blk = res && res[1];
+      const box = res && res[0], blk = res && res[1], anc = res && res[2], body = res && res[3];
       if (!box || !blk || !box.node || typeof box.node.scrollTo !== 'function') return;
       const top0 = box.top || 0;
-      const by = liftBy({ top: blk.top - top0, bottom: blk.bottom - top0, padBottom: parseFloat(blk.paddingBottom) || 0 }, box.height, FADE_RPX * rpx);
-      if (by > 0) box.node.scrollTo({ top: box.scrollTop + Math.round(by), animated: !page.data.reducedMotion });
+      const plan = liftPlan({ bottom: blk.bottom - top0, padBottom: parseFloat(blk.paddingBottom) || 0 },
+        anc ? anc.top - top0 : 0, box.height, FADE_RPX * rpx);
+      if (plan.by > 0) box.node.scrollTo({ top: box.scrollTop + Math.round(plan.by), animated: !page.data.reducedMotion });
+      const fit = fitHeight(body && body.height, plan.rest);
+      if (fit && (page.data.kitFitId !== id || page.data.kitFitPx !== fit)) page.setData({ kitFitId: id, kitFitPx: fit });
     });
 }
 
@@ -72,4 +93,4 @@ function liftSoon(page, anchor) {
   });
 }
 
-module.exports = { reaimWhenSettled, liftBy, liftAction, liftSoon, FADE_RPX, LIFT_SOON_MS };
+module.exports = { reaimWhenSettled, liftBy, liftPlan, fitHeight, liftAction, liftSoon, FADE_RPX, LIFT_SOON_MS, FIT_MIN_PX };

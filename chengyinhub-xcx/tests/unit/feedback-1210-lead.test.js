@@ -56,12 +56,12 @@ test('主按钮露出来:对准之后真的去量、去滚;玩家碰过故事流
   const calls = [];
   const realWx = global.wx;
   global.wx = { getWindowInfo: () => ({ windowWidth: 390 }) };
-  const q = { _f: [], select(s) { this._f.push(s); return this; }, fields() { return this; }, exec(cb) {
-    cb([{ node: { scrollTo: (o) => calls.push(o) }, height: 676, top: 0, scrollTop: 1000 }, { top: 172, bottom: 700, paddingBottom: '60px' }]); } };
+  const q = { _f: [], select(s) { this._f.push(s); return this; }, fields() { return this; }, boundingClientRect() { return this; }, exec(cb) {
+    cb([{ node: { scrollTo: (o) => calls.push(o) }, height: 676, top: 0, scrollTop: 1000 }, { top: 172, bottom: 700, paddingBottom: '60px' }, { top: 120 }, null]); } };
   const page = { data: { chapterFull: true, reducedMotion: true }, createSelectorQuery: () => q };
   try {
     A.liftAction(page, 'chapter-kit-77', Date.now());
-    assert.deepEqual(q._f, ['.chfull__scroll', '#kitblk-77']);
+    assert.deepEqual(q._f, ['.chfull__scroll', '#kitblk-77', '#chapter-kit-77', '#kitblk-77 >>> .kit-fit-body, #kitblk-77 >>> .qa__opts']);
     assert.equal(calls.length, 1); assert.ok(calls[0].top > 1000); assert.equal(calls[0].animated, false);
     calls.length = 0; page._storyTouchAt = Date.now() + 5;
     A.liftAction(page, 'chapter-kit-77', Date.now());
@@ -86,8 +86,8 @@ test('就地开的内嵌玩法(块早在流里、不对准)也抬主按钮:每�
   const scrolled = [];
   const realWx = global.wx; global.wx = { getWindowInfo: () => ({ windowWidth: 390 }) };
   try {
-    const page = { data: { chapterFull: true, reducedMotion: false }, createSelectorQuery: () => ({ select() { return this; }, fields() { return this; },
-      exec(cb) { cb([{ node: { scrollTo: (o) => scrolled.push(o.top) }, height: 676, top: 0, scrollTop: 0 }, { top: 120, bottom: 760, paddingBottom: '60px' }]); } }) };
+    const page = { data: { chapterFull: true, reducedMotion: false }, createSelectorQuery: () => ({ select() { return this; }, fields() { return this; }, boundingClientRect() { return this; },
+      exec(cb) { cb([{ node: { scrollTo: (o) => scrolled.push(o.top) }, height: 676, top: 0, scrollTop: 0 }, { top: 120, bottom: 760, paddingBottom: '60px' }, { top: 100 }, null]); } }), setData() {} };
     A.liftSoon(page, 'chapter-kit-5');
     assert.deepEqual(q.map((x) => x[1]), [700, 1600]);
     q[0][0]();
@@ -108,4 +108,48 @@ test('眉题空串也不只剩城市那颗方点:治愈音乐角 / 沉默点单 
     for (const m of fs.readFileSync(p, 'utf8').matchAll(/<view class="[^"]*\bgk__k\b[^"]*"[^>]*>\{\{\s*[\w.]+\s*\}\}<\/view>/g)) if (!/wx:if/.test(m[0])) bare.push(k + '/' + f);
   }
   assert.deepEqual(bare, []);
+});
+
+
+test('lead 12-10 回归:卡顶 ≥ 顶栏下沿 —— 抬按钮最多把块内锚点(让出顶栏那条线)滚到故事流顶;还压着就压矮卡中段、在里面滚', () => {
+  const A = require('../../pages/play/utils/kit-aim.js');
+  const fade = A.FADE_RPX * 390 / 750;
+  // 截图那张:锚点已对准在顶(0),按钮底压进渐隐 —— 一点都不许往上滚,剩下的全交给中段
+  let p = A.liftPlan({ bottom: 700, padBottom: 60 }, 0, 676, fade);
+  assert.equal(p.by, 0, '锚点在顶:卡顶已贴顶栏下沿,不能再往上');
+  assert.ok(p.rest > 0);
+  // 锚点在顶下 30:最多滚 30
+  p = A.liftPlan({ bottom: 700, padBottom: 60 }, 30, 676, fade);
+  assert.equal(p.by, 30);
+  // 任意组合:滚完锚点仍 ≥ 0(卡顶 ≥ 顶栏下沿)
+  for (const anchor of [0, 5, 40, 200]) for (const bottom of [500, 700, 1400]) {
+    const q = A.liftPlan({ bottom, padBottom: 60 }, anchor, 676, fade);
+    assert.ok(anchor - q.by >= 0, 'anchor ' + anchor + ' bottom ' + bottom);
+    assert.ok(q.by >= 0 && q.rest >= 0);
+  }
+  // 中段压矮这一截,不低于 FIT_MIN_PX
+  assert.equal(A.fitHeight(400, 90), 310);
+  assert.equal(A.fitHeight(150, 90), A.FIT_MIN_PX);
+  assert.equal(A.fitHeight(400, 0), 0);
+});
+
+test('卡中段压矮的接线:量到中段 → 页面 kitFitId / kitFitPx → 宿主 style 给 --kit-fit-max + --kit-fit-ov:auto;检定 .jc__fit / 问答 .qa__opts 读它', () => {
+  const A = require('../../pages/play/utils/kit-aim.js');
+  const realWx = global.wx; global.wx = { getWindowInfo: () => ({ windowWidth: 390 }) };
+  const sets = [];
+  try {
+    const page = { data: { chapterFull: true, reducedMotion: true, kitFitId: '', kitFitPx: 0 }, setData(p) { sets.push(p); Object.assign(this.data, p); },
+      createSelectorQuery: () => ({ select() { return this; }, fields() { return this; }, boundingClientRect() { return this; },
+        exec(cb) { cb([{ node: { scrollTo() {} }, height: 676, top: 0, scrollTop: 0 }, { top: 120, bottom: 760, paddingBottom: '60px' }, { top: 0 }, { height: 420 }]); } }) };
+    A.liftAction(page, 'chapter-kit-9', Date.now());
+    assert.equal(sets.length, 1);
+    assert.equal(sets[0].kitFitId, '9');
+    assert.ok(sets[0].kitFitPx >= A.FIT_MIN_PX && sets[0].kitFitPx < 420);
+  } finally { global.wx = realWx; }
+  const wxml = read('pages/play/index.wxml');
+  assert.equal((wxml.match(/style="\{\{kitFitId == item\.nodeId \? '--kit-fit-max:' \+ kitFitPx \+ 'px;--kit-fit-ov:auto' : ''\}\}"/g) || []).length, 2, 'cy-playkit 与检定两处宿主');
+  assert.match(read('pages/play/index.js'), /kitFitId: '', kitFitPx: 0,/);
+  assert.match(read('pages/playkit/components/playkit-journey-check/index.wxml'), /<view class="jc__fit kit-fit-body">\n    <block wx:if="\{\{!\(inline && won\)\}\}">/);
+  assert.match(read('pages/playkit/components/playkit-journey-check/index.wxss'), /\.jc__fit\.kit-fit-body \{ max-height: var\(--kit-fit-max, none\); overflow-y: var\(--kit-fit-ov, visible\); \}/);
+  assert.match(read('pages/playkit/components/playkit-qa/index.wxss'), /\.qa__opts \{ max-height: var\(--kit-fit-max, none\); overflow-y: var\(--kit-fit-ov, visible\); \}/);
 });

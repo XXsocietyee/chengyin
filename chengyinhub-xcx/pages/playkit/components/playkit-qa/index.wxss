@@ -412,3 +412,6 @@
 /* 原型 hints.js .hintlnk(games.css:632):选项下面一行下划线小字,44px 高的点击区,灰字 */
 .qa__hint { display: flex; align-items: center; justify-content: center; align-self: center; min-height: 88rpx; margin: 27rpx auto 0; padding: 0 19rpx; color: var(--gk-mute); font-size: var(--cy-type-body); font-weight: 600; line-height: 1; text-decoration: underline; text-underline-offset: 8rpx; } /* ds-ok 原型 14.5px / 44px / 14px / 4px */
 .qa__hint--press { opacity: .6; }
+
+/* 故事流里卡高过「顶栏下沿 → 底部渐隐」时,玩家页给 --kit-fit-max(utils/kit-aim.js):选项这一段(.qa__opts)压矮、在里面滚,题目与「确认」不动 */
+.qa__opts { max-height: var(--kit-fit-max, none); overflow-y: var(--kit-fit-ov, visible); }   /* 没压时 visible:不裁选项的发丝边 / 判定圈 */
