@@ -247,7 +247,7 @@ test('城市街景(业主决定 2):预渲染静帧走 OSS,五个时段 × 3 帧�
   const wxml = read('pages/play/index.wxml')
   // proto-1208 READ:阅读面那张街景跟着正文走(原型 city.js:路随滚动往前),多一个 pw-move 类和位移比例
   // r7 gates:原型的章节门也压在这张街景上(.gate-world),所以是 3 张:出发前 / 阅读面 / 章节门
-  assert.equal((wxml.match(/<image class="look-city(?: pw-move" data-k="0\.08)?" src="\{\{lookCity\}\}"/g) || []).length, 3)
+  assert.equal((wxml.match(/<image class="look-city(?: pw-move pw-tilt" data-k="0\.08" data-tx="-22" data-ty="-18)?" src="\{\{lookCity\}\}"/g) || []).length, 3)
   assert.match(wxml, /look-city__credit[^>]*>\{\{lookCityCredit\}\}/)
   assert.equal(cb.CREDIT, 'Littlest Tokyo · Glen Fox · CC BY 4.0')
 })

@@ -41,6 +41,14 @@ function handles(look) {
   const st = String(look.style).toUpperCase();
   return st === 'STARDUST' || st === 'PAPER' || st === 'SURVIVAL';
 }
+/* motion-depth 1/4:手机倾 1 个单位时,烘好的背景层挪多少 px(原型 GR 系数)。星尘 = 星云跟相机 camX·0.05 / camY·0.05
+ * (world.js:105-106,camX = GR.x·150、camY = GR.y·100);末世 = 玻璃后的景 GR·-28 / -22(world.js:138);纸 -4 / -4(paper.js:95)。 */
+const DEPTH = { stardust: [-7.5, -5], survival: [-28, -22], paper: [-4, -4], xmas: [-3, 0] };
+function famOf(look) {
+  const st = String(look.style).toUpperCase(), pal = String(look.palette || 'DEFAULT').toUpperCase();
+  return st === 'PAPER' ? 'paper' : st === 'SURVIVAL' ? 'survival' : pal === 'XMAS' ? 'xmas' : 'stardust';
+}
+function depthOf(look) { return handles(look) ? DEPTH[famOf(look)] : [0, 0]; }
 /* 作者设的天气(theme-look WEATHERS,主题级或每章)→ 字后漂浮物;晴 / 雾不撒粒子(雾是 index.wxss 的 .look-wx--fog 薄雾) */
 const WX_PARTICLES = { SNOW: 'snow', RAIN: 'rain', STORM: 'pour', CLEAR: '', FOG: '' };
 /** 字后面那层漂浮物。星尘 = 14 颗星;圣诞 = 26 片雪;末世雪 / 雨 / 雷暴的雨丝也在这层,不画到会压住字的画布上。
@@ -64,11 +72,11 @@ function offscreen(w, h) { return wx.createOffscreenCanvas({ type: '2d', width: 
 
 /** look, W, H(画布 CSS 尺寸), o = { img: 本章照片 URL, canvas: 用来 createImage 的画布节点 } */
 function create(look, W, H, o) {
-  const st = String(look.style).toUpperCase(), pal = String(look.palette || 'DEFAULT').toUpperCase();
-  const fam = st === 'PAPER' ? 'paper' : st === 'SURVIVAL' ? 'survival' : pal === 'XMAS' ? 'xmas' : 'stardust';
+  const pal = String(look.palette || 'DEFAULT').toUpperCase();
+  const fam = famOf(look);
   const col = LC.colorsFor(look);
   const sheet = PAPER[pal] || PAPER.WHITE;
-  const w = { fam, pal, W, H, p: 0, v: 0, t: 0, z: 0, last: 0, r: rng(7),
+  const w = { fam, pal, W, H, p: 0, v: 0, t: 0, z: 0, last: 0, r: rng(7), tx: 0, ty: 0, gx: 0, gy: 0,
     C: { bg: rgbOf(col.bg), ink: rgbOf(col.ink), acc: rgbOf(col.a), light: LC.luminance(col.bg) > LC.luminance(col.ink) },
     weather: (o && o.weather && WX[String(o.weather).toLowerCase()]) ? String(o.weather).toLowerCase() : (WEATHER_OF[pal] || 'storm') };   // 末世:本章设了天气用本章的天色
   if (fam === 'paper') w.C.bg = sheet.base;
@@ -187,6 +195,8 @@ function glassCanvas(w) {
 
 /** 原型 World.set:p 读到几成,v 滚动速度(px/帧,夹在 ±80) */
 function set(w, p, v) { w.p = clamp(p || 0, 0, 1); w.v = clamp(v || 0, -80, 80); }
+/** 陀螺仪目标(-1..1,原型 TILT);draw() 每帧往它插 0.06 成 gx / gy(原型 GR) */
+function tilt(w, x, y) { w.tx = clamp(+x || 0, -1, 1); w.ty = clamp(+y || 0, -1, 1); }
 
 /** 静的一层:画在 c(W×H)上,调用方随后导出成图片做背景。圣诞不烘(返回 false)。 */
 function backdrop(w, c) {
@@ -204,6 +214,7 @@ function backdrop(w, c) {
 /** 动的一层(透明底):每帧 clearRect 之后调。雪和雨不在这里画。 */
 function draw(w, c, now, reduced) {
   const t = now / 1000, dt = w.last ? Math.min(0.05, t - w.last) : 0.016; w.last = t; w.t = t; w.dt = reduced ? 0 : dt;
+  if (reduced) { w.gx = 0; w.gy = 0; } else { w.gx += (w.tx - w.gx) * 0.06; w.gy += (w.ty - w.gy) * 0.06; }
   c.save();
   if (w.fam === 'stardust') stardust(w, c, true); else if (w.fam === 'survival') flashOnly(w, c);
   c.restore();
@@ -214,12 +225,12 @@ function stardust(w, c, live) {
   const W = w.W, H = w.H, t = w.t, C = w.C, dt = w.dt;
   if (!live) { c.fillStyle = rgba(C.bg, 1); c.fillRect(0, 0, W, H); }
   const speed = 60 + Math.abs(w.v) * 40;
-  w.z += speed * dt; const camY = -w.p * 120, F = 300;
+  w.z += speed * dt; const camX = (w.gx || 0) * 150, camY = (w.gy || 0) * 100 - w.p * 120, F = 300;   // 手机倾 = 镜头四下看(原型 world.js:105)
   if (w.neb && !live) { c.save(); c.globalAlpha = 0.9; c.translate(W / 2, H / 2 - camY * 0.05); c.rotate(t * 0.004); c.drawImage(w.neb, -W * 0.7, -H * 0.7, W * 1.4, H * 1.4); c.restore(); }
   const star = C.light ? [30, 34, 48] : [235, 240, 255], warm = C.light ? [80, 60, 30] : [255, 228, 196];
   for (const s of w.stars) {
     let z = (s.z - w.z) % 3000; if (z < 0) z += 3000; z += 1;
-    const x = s.x / z * F + W / 2, y = (s.y - camY) / z * F + H / 2; if (x < -20 || x > W + 20 || y < -20 || y > H + 20) continue;
+    const x = (s.x - camX) / z * F + W / 2, y = (s.y - camY) / z * F + H / 2; if (x < -20 || x > W + 20 || y < -20 || y > H + 20) continue;
     const near = 1 - z / 3000, size = 0.35 + near * near * 3.2 + s.b * 1.1, a = clamp(0.18 + near * 1.2, 0, 1) * (0.6 + 0.4 * Math.sin(t * 1.3 + s.tw)) * (0.6 + s.b * 0.4);
     c.fillStyle = rgba(s.warm ? warm : star, a.toFixed(2));
     c.beginPath(); c.arc(x, y, size > 1.6 ? Math.min(size, 2.4) * 0.55 : size, 0, 6.29); c.fill();
@@ -343,4 +354,4 @@ function dotsFor(kind) {
   return out;
 }
 
-module.exports = { handles, particlesFor, dotsFor, create, set, draw, backdrop, WEATHER_OF, WX, PAPER };
+module.exports = { handles, particlesFor, dotsFor, create, set, tilt, depthOf, DEPTH, draw, backdrop, WEATHER_OF, WX, PAPER };
