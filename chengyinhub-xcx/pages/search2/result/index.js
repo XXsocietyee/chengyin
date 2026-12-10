@@ -367,7 +367,8 @@ Page({
       return type === 'all' || discoverSearch.tabKeyOf(group.type, !this.data.merchantView) === type ? all.concat(group.items || []) : all;
     }, []);
     if (patch.resultTabs) { this._rawTabs = patch.resultTabs; patch.resultTabs = localizeTabs(patch.resultTabs); }
-    this.setData(Object.assign({ visibleResults: visibleResults.map(localizeRow) }, patch));
+    visibleResults.forEach((row, i) => { visibleResults[i] = localizeRow(row); });
+    this.setData(Object.assign({ visibleResults: visibleResults }, patch));
   },
 
   onResultTab(e) {

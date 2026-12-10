@@ -1,4 +1,3 @@
-<wxs module="tx" src="/utils/i18n.wxs" />
 <view wx:if="{{loading || club}}" class="photo-card cc" hover-class="{{loading ? '' : 'photo-card--pressed'}}" hover-stay-time="80" aria-role="{{interactive ? 'button' : ''}}" aria-label="{{tx.f(L['cc.view'], 'name', club.name)}}" aria-disabled="{{loading}}" catchtap="onTap">
   <view wx:if="{{loading}}" class="photo-card__skeleton"><view class="photo-card__skeleton-logo"></view><view class="photo-card__space"></view><view class="photo-card__skeleton-line"></view><view class="photo-card__skeleton-line short"></view></view>
   <block wx:else>
@@ -17,3 +16,4 @@
     </view>
   </block>
 </view>
+<wxs module="tx" src="/utils/i18n.wxs" />

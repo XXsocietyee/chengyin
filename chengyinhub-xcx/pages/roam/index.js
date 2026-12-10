@@ -1066,7 +1066,7 @@ Page({
   // data 初值里的固定文案(中文写在 data 里,中文用户首帧不闪);英文或切语言时按词典重设
   _localizeStatic() {
     const goal = this.data.goal || {};
-    const patch = {
+    this.setData({
       introTabs: [{ key: 'start', label: T('startRoam', '开始漫游') }, { key: 'passport', label: T('passport', '漫游护照') }],
       introCards: [
         { key: 'start', icon: 'route', title: T('startRoam', '开始漫游'), sub: '' },
@@ -1074,10 +1074,9 @@ Page({
         { key: 'my-teams', icon: 'tab-club', title: T('myTeams', '我的队伍'), sub: '' },
       ],
       trackTip: T('noTrack', '这次没有记录到轨迹'),
-    };
-    if (goal.stateKey === 'target' && !goal.text) patch['goal.readerLabel'] = T('goalReader', '当前目标。继续行走，点亮这片街区。');
-    if (!this.data.entryCityStrip) patch.entryCityLabel = T('cityPicks', '本城推荐');
-    this.setData(patch);
+    });
+    if (goal.stateKey === 'target' && !goal.text) this.setData({ 'goal.readerLabel': T('goalReader', '当前目标。继续行走，点亮这片街区。') });
+    if (!this.data.entryCityStrip) this.setData({ entryCityLabel: T('cityPicks', '本城推荐') });
   },
 
   onUnload() {
@@ -1331,9 +1330,9 @@ Page({
     // PG-061:演示种子点在 subpackageRoam/data/roam-demo-pois.js,开发版开关打开时才异步载入,不进主包
     const raw = selectDemoRoamPois(getApp(), this._demoPoisFactory ? this._demoPoisFactory(P, MOCK_IMG) : []);
     const catMap = {
-      park: { icon: 'poi-park', catLabel: T('catPark', '公园 · 绿地'), color: '#A6A6A6' },
-      merchant: { icon: 'poi-shop', catLabel: T('catShop', '商家 · 探店'), color: '#D9D9D9' },
-      landmark: { icon: 'poi-landmark', catLabel: T('catLandmark', '地标'), color: BRAND },
+      park: { icon: 'poi-park', catLabel: '公园 · 绿地', color: '#A6A6A6' },
+      merchant: { icon: 'poi-shop', catLabel: '商家 · 探店', color: '#D9D9D9' },
+      landmark: { icon: 'poi-landmark', catLabel: '地标', color: BRAND },
     };
     this._pois = this._mergeSessionDonePois(raw.map((p) => ({ ...p, demo: true,
       ...catMap[p.cat],
