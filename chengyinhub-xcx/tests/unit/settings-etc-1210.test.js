@@ -292,3 +292,55 @@ test('C-B11: 本章路线已到的站用 --acc2(--lk-b),正在去的用 --acc(--
   assert.match(tok, /\.look--stardust\.look-palette--default[^{]*\{[^}]*--lk-b:#9AA0AA;/)
   assert.match(tok, /\.look--paper\.look-palette--default[^{]*\{[^}]*--lk-b:#A89C80;/)
 })
+
+/* ---------- lead 12-10 sweep: 分支剧情 pop over the story ---------- */
+
+test('LEAD-1 星尘岔路弹窗卡 = 原型 --gk-pop(近不透明),故事不从选项后面透出来', () => {
+  const stage = read('pages/play/play-stage.wxss')
+  assert.match(stage, /\.look--stardust \.lk-popwrap--branch \.bp__b \{ --gk-pop-card: rgba\(16,18,24,\.9\); \}/)
+  assert.match(stage, /\.look--stardust\.look-palette--white \.lk-popwrap--branch \.bp__b \{ --gk-pop-card: rgba\(250,250,252,\.94\); \}/)
+  assert.match(stage, /\.look--stardust\.look-palette--xmas \.lk-popwrap--branch \.bp__b \{ --gk-pop-card: rgba\(12,20,48,\.9\); \}/)
+  // 与玩法卡皮肤里的原型值同源
+  const looks = read('pages/playkit/style/gk-looks.wxss')
+  assert.match(looks, /\.gk-look--stardust, \.gk-look--stardust\.gk-pal--default \{[^}]*--gk-pop: rgba\(16,18,24,\.9\);/)
+  assert.match(looks, /\.gk-look--stardust\.gk-pal--white \{[^}]*--gk-pop: rgba\(250,250,252,\.94\);/)
+  assert.match(looks, /\.gk-look--stardust\.gk-pal--xmas \{[^}]*--gk-pop: rgba\(12,20,48,\.9\);/)
+  // 卡框读宿主给的弹窗底,流里(没有 --gk-pop-card)照旧是 --gk-card 玻璃
+  assert.match(read('pages/playkit/style/gk-frame.wxss'), /background-color: var\(--gk-pop-card, var\(--gk-card\)\);/)
+  // 遮罩照原型 .gpopw.on:.38 压暗;星尘 / 末世不糊
+  assert.match(stage, /\.lk-popwrap--branch \.bp__mask \{ background: rgba\(0,0,0,\.38\);/)
+  // 其余外观的弹窗卡本身不透明(纸本 / 城市)或自带磨砂(末世)
+  assert.match(looks, /\.gk-look--paper, \.gk-look--paper\.gk-pal--default \{ --gk-card: #EFE6CF;/)
+  assert.match(looks, /\.gk-look--cyber, \.gk-look--cyber\.gk-pal--default \{ --gk-card: #0D1C36;/)
+  assert.match(looks, /\.gk-look--survival \{[^}]*--gk-bd: blur\(35rpx\)/)
+})
+
+test('LEAD-1 岔路弹窗开着时故事的返回键仍在(压在遮罩下),整屏玩法开着才收', () => {
+  const w = read('pages/play/index.wxml')
+  const line = w.split('\n').find((l) => l.includes('class="rd-back cyb'))
+  assert.match(line, /!\(playKit\.show && !playKit\.pop\)/)
+  assert.doesNotMatch(line, /&& !playKit\.show &&/)
+  // z 序:返回键 106 < 弹窗 --cy-z-modal 900
+  assert.match(read('pages/play/index.wxss'), /\.rd-back \{ position: fixed; z-index: 106; \}/)
+  assert.match(read('pages/play/play-stage.wxss'), /\.lk-popwrap \{ position: fixed;[^}]*z-index: var\(--cy-z-modal\);/)
+})
+
+test('LEAD-1 截图 harness:章首入场走完(settleRead)才挂玩法,同玩家真实时序', () => {
+  const src = read('scripts/_shot_states.js')
+  assert.match(src, /for \(const st of \['startIntro', 'skipFly', 'awaitGate', 'continueGate', 'settleRead', \['wait', 1000\]\]\) await runStep\(mp, st\);/)
+  // 岔路弹窗只能从故事流里的入口卡点开:playKitState 给 pop 时 show=false(不自动盖上来)
+  const { playKitState } = require('../../pages/play/utils/story-kit-card.js')
+  const st = playKitState(null, { type: 'branch', options: [] }, true, false, false)
+  assert.equal(st.pop, true)
+  assert.equal(st.show, false)
+})
+
+test('LEAD-1 岔路弹窗开着时系统返回 = 先不选回到故事,不离开游玩页;故事页返回守卫让位', () => {
+  const w = read('pages/play/index.wxml')
+  assert.match(w, /<cy-back-guard show="\{\{playKit\.show \|\| \(journeyCheck\.show && journeyCheck\.present !== 'inline'\)\}\}" bind:back="onGameStageBack" \/>/)
+  const story = w.match(/<cy-back-guard show="\{\{([^}]*)\}\}" bind:back="openLeaveConfirm" \/>/)[1]
+  assert.match(story, /&& !playKit\.show &&/, '弹窗开着时不弹离开确认(会被 z900 的弹窗盖住)')
+  const js = read('pages/play/index.js')
+  const body = /onGameStageBack\(\) \{([\s\S]*?)\n {2}\},/.exec(js)[1]
+  assert.match(body, /if \(this\.data\.playKit\.show\) this\.closePlayKit\(\);/)
+})

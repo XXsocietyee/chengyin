@@ -434,3 +434,14 @@ Items already closed in FLOW.md / AUDIT-PLAY.md / POP-CAM.md / CAMERA-r7*.md are
 - W10 / W11: the narration caption and 重听 / ⏯ / 下一段 controls need the paragraph-narration mapping.
 - W18: walk auto-reopen.
 - W5: the 音乐 toggle.
+
+## Lead findings (master DevTools sweep, 2026-12-10 20:44)
+
+| # | Item | Prototype | Mini-program | Status | Finding / fix |
+|---|---|---|---|---|---|
+| LEAD-1a | 分支剧情 pop card material in 星尘 | `#ph[data-look=stardust] .gk--pop{background-color:var(--gk-pop)}` = rgba(16,18,24,.9); white .94; xmas rgba(12,20,48,.9) | `pages/playkit/style/gk-frame.wxss` `.st.gk-card` always used `--gk-card` (星尘 rgba(255,255,255,.045), the inline glass) | **DIFF (real, every player)** | Under a .38 scrim, the story behind the pop (chapter heading, paragraphs) reads through the options. Fixed: the host sets `--gk-pop-card` per 星尘 palette on `.lk-popwrap--branch .bp__b`; the card frame reads `var(--gk-pop-card, var(--gk-card))`. 纸本 and 城市 cards are opaque hex, and 末世 has a `--gk-bd` 35rpx blur, which matches the prototype, so those looks are unchanged. |
+| LEAD-1b | Story chrome under the pop | `.gpopw` z40 sits above `.tophd` z31: the top bar stays visible, dimmed by the scrim | `.rd-back` was `wx:if … !playKit.show`, so it disappeared while the branch pop was open | DIFF | Now `!(playKit.show && !playKit.pop)`: the back button stays under the scrim (z106 < 900). The story guard still yields while the pop is open. |
+| LEAD-1c | System back while the branch pop is open | — | No guard covered the pop: `cy-back-guard` showed only for `playKit.show && !playKit.pop`, so back left the play page | **BUG** | The guard now covers the pop, and `onGameStageBack` → `closePlayKit()` = 先不选，回到故事, the same as tapping outside the card. |
+| LEAD-1d | Black page and no top bar in the lead frame | Branch pops open only from the entry card in the story | `playKitState` gives `pop` with `show:false` (no auto-open). The player can only tap the card after the chapter entrance has finished. | **Harness mount order** | `scripts/_shot_states.js` games mode mounted the kit 1000 ms after `continueGate`, mid-way through the chapter-entrance cinematic (`chEnter`). At that point the world and top bar are not shown yet and the centred chapter title is on screen. It now runs `settleRead` first. The material bug in LEAD-1a still applies in real play. |
+
+Tests: `tests/unit/settings-etc-1210.test.js` LEAD-1 (4 tests) and `kitsB-round2-1208` (guard condition updated).

@@ -133,6 +133,11 @@
    星尘 / 末世不糊(原型 popskin.css:8 对这两个外观关掉 backdrop-filter)。卡的材质就是故事流内嵌卡自己的,外面不再套弹层壳 ===== */
 .lk-popwrap--branch .bp__mask { background: rgba(0,0,0,.38); -webkit-backdrop-filter: blur(19rpx); backdrop-filter: blur(19rpx); } /* ds-ok 原型 .gpopw.on */
 .look--stardust .lk-popwrap--branch .bp__mask, .look--survival .lk-popwrap--branch .bp__mask { -webkit-backdrop-filter: none; backdrop-filter: none; }
+/* 原型 #ph[data-look=stardust] .gk--pop{background-color:var(--gk-pop)}:星尘弹窗卡不是流里那张 .045 的玻璃,是近不透明的 --gk-pop(gameskin.css);
+   不给的话遮罩只压 .38,章标题 / 正文从选项后面整行透出来(lead 12-10 branch-overlap)。其余外观的卡本身不透明或自带磨砂,不动。 */
+.look--stardust .lk-popwrap--branch .bp__b { --gk-pop-card: rgba(16,18,24,.9); } /* ds-ok 原型 --gk-pop */
+.look--stardust.look-palette--white .lk-popwrap--branch .bp__b { --gk-pop-card: rgba(250,250,252,.94); } /* ds-ok 原型 stardust·white --gk-pop */
+.look--stardust.look-palette--xmas .lk-popwrap--branch .bp__b { --gk-pop-card: rgba(12,20,48,.9); } /* ds-ok 原型 stardust·xmas --gk-pop */
 .bp { position: relative; width: 100%; max-height: 80%; margin: auto; display: flex; flex-direction: column; }
 .bp__b { flex: 1; min-height: 0; overflow-x: hidden; overflow-y: auto; box-sizing: border-box; }
 /* 弹层里不要故事流 .chfull__kit 的上下留白(那 ~75px 底距 + 判定圈左右外扩 12rpx 撑出的横向滚动条,就是卡下面那道细线);
