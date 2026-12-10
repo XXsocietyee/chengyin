@@ -142,7 +142,8 @@ const MATRIX = [
   ['pages/topic/pricing/index.js', "url: '/api/topic/pricing/sale-status'", 'required', 'author/merchant', 'owned-merchant-resource'],
   ['pages/topic/pricing/index.js', "url: '/api/topic/pricing/settlement-pending'", 'required', 'author/merchant', 'owned-merchant-resource'],
   // 2026-11-18 F10:自由探索作者位置承接进度,服务端按 topic.member_id 校验,只读作者本人主题。
-  ['utils/fe-author-sale.js', "url: '/api/topic/fe/sale-readiness'", 'required', 'author', 'self-publisher'],
+  ['pages/publish/shared/utils/fe-author-sale.js', "url: '/api/topic/fe/sale-readiness'", 'required', 'author', 'self-publisher'],
+  ['pages/topic/shared/utils/fe-author-sale.js', "url: '/api/topic/fe/sale-readiness'", 'required', 'author', 'self-publisher'],
   // 商家套票预约：VERIFY 岗位派生店主，只读本店预约。
   ['pages/merchant/bundle-reservations/index.js', "url: '/api/free-explore/bundle/merchant/reservations'", 'required', 'merchant/VERIFY', 'owned-merchant-or-club-receivable'],
   ['pages/deregister/deregister-flow.js', "sendUiStateRequest(app, '/api/user/deregister/status'", 'required', 'member', 'self-account'],
@@ -582,8 +583,8 @@ test('全部 GET 调用点都有 URL + method + auth/角色/scope 分类，新�
   // 2026-11-27 N1-03:玩法详情页同包内直接读举报原因字典 GET /api/v1/community/capabilities(同端点同权限档,已入 MATRIX),153 → 154。
   // 2026-11-30 合流 wave1-integration:节点 NPC 试听回查已保存文件(5b29f5a7,node-npc-form,同权限档),154 → 155。
   // 2026-12-09 主包瘦身:fe-reference-settlement 下沉成两份副本(同端点同权限档,矩阵逐份登记),155 → 156。
-  // 2026-12-09 营销同意入口三份副本 156 → 158。
-  assert.equal(directCount, 158, '直接 GET 数量变化时必须逐条复核权限并更新矩阵');
+  // 2026-12-09 营销同意入口三份副本 156 → 158;fe-author-sale 下沉到 publish / topic 两份 158 → 159。
+  assert.equal(directCount, 159, '直接 GET 数量变化时必须逐条复核权限并更新矩阵');
   // 2026-10-09 U04 只读主题请求增加6处，22 → 28。
   // 2026-10-19 Claude 小程序线移植到 master(用户批准冻结数值更新):漫游 BL-41 可参与官方活动 req 包装 GET +1(已入 MATRIX),28 → 29。
   // 2026-10-22 L21 BL-186:pages/play 本章结算 GET /api/play/journey/stage-end(与 /ending 同档),29 → 30。

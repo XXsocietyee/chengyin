@@ -268,7 +268,7 @@ test('入口8 店铺装修预览 → canonical + preview=1(访客视角预览)',
 });
 
 test('入口9 全站搜索商家结果项 → canonical', () => {
-  const { decorateItem } = require('../../utils/discover-search.js');
+  const { decorateItem } = require('../../pages/publish/shared/utils/discover-search.js');
   const item = decorateItem('merchant', { id: 7, memberId: 88, name: '城市运动装备馆' });
   assert.equal(item.path, CANONICAL);
   // 没绑会员主体的行拼不出主页地址;宁可给不可打开,也不能拿行 id 当 userId

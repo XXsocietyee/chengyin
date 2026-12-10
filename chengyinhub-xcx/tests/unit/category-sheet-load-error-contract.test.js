@@ -12,7 +12,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const ROOT = path.resolve(__dirname, '../..');
-const COMPONENT_REL = 'components/cy/category-sheet/index.js';
+const COMPONENT_REL = 'pages/publish/shared/components/cy/category-sheet/index.js';
 const COMPONENT_PATH = path.join(ROOT, COMPONENT_REL);
 const read = () => fs.readFileSync(COMPONENT_PATH, 'utf8');
 
@@ -86,8 +86,8 @@ test('服务端确认空数组:走既有空态,不挂错误条', () => {
 });
 
 test('渲染与接线:错误条用 cy-inline-error,action 指回 getCategoryList;请求压掉通道 toast', () => {
-  const wxml = fs.readFileSync(path.join(ROOT, 'components/cy/category-sheet/index.wxml'), 'utf8');
-  const json = JSON.parse(fs.readFileSync(path.join(ROOT, 'components/cy/category-sheet/index.json'), 'utf8'));
+  const wxml = fs.readFileSync(path.join(ROOT, 'pages/publish/shared/components/cy/category-sheet/index.wxml'), 'utf8');
+  const json = JSON.parse(fs.readFileSync(path.join(ROOT, 'pages/publish/shared/components/cy/category-sheet/index.json'), 'utf8'));
   const js = read();
 
   assert.match(wxml, /<cy-inline-error[^>]*wx:elif="\{\{loadError\}\}"[^>]*bind:action="getCategoryList"/);
@@ -138,6 +138,6 @@ test('L10-031:加载中或失败时保存无效;重开按传入 ids 复位选择
   assert.equal(events[0].name, 'select');
   assert.deepEqual(events[0].detail.selectedIds, [3]);
 
-  const wxml = fs.readFileSync(path.join(ROOT, 'components/cy/category-sheet/index.wxml'), 'utf8');
+  const wxml = fs.readFileSync(path.join(ROOT, 'pages/publish/shared/components/cy/category-sheet/index.wxml'), 'utf8');
   assert.match(wxml, /<cy-btn[^>]*disabled="\{\{!loaded \|\| !!loadError\}\}"[^>]*bindtap="onSave"/, '加载中或失败时保存按钮必须禁用');
 });

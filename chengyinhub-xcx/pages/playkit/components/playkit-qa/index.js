@@ -112,6 +112,7 @@ function mmss(sec) {
 Component({
   behaviors: [reducedMotionBehavior, gkAnswer],
   properties: {
+    hintOn: { type: Boolean, value: false },   // 原型 hints.js:这一站有提示时选项下面一行「要个提示」
     audioPlaying: { type: Boolean, value: false, observer(v) { if (!!v !== this.data.playing) this.setData({ playing: !!v }); } },  // L02-045
     inline: { type: Boolean, value: false },   // 故事流里就地玩:过了之后往下走用故事流自己的「继续故事」,本屏不再出第二个「继续」
     show: { type: Boolean, value: false },
@@ -193,6 +194,7 @@ Component({
     won: false,
     hasRight: false,
     wonAnswer: '',   // 原型 gk-won__a:文字题收起后眉标下那一行答案
+    okAnswer: '',    // 原型 qaText「答对了：X」那一句里的 X
     // 判过的那一行从 .95 弹回(原型 markIn → .opt.popback):popIdx 行号,popPhase 'is-pop'(缩)→ 'is-back'(弹回)
     popIdx: -1,
     popPhase: '',
@@ -241,7 +243,12 @@ Component({
     /* 原型 gk-won:判对 750ms 后卡收起,只留答对的一行和一句话;重进时已答对就直接是收起的样子 */
     'passed, show': function (passed, show) {
       clearTimeout(this._wonT);
-      if (!passed || !show) { if (this.data.won) this.setData({ won: false }); return; }
+      if (!passed || !show) { if (this.data.won || this.data.okAnswer) this.setData({ won: false, okAnswer: '' }); return; }
+      // 原型 qaText api.ok('答对了：' + v):文字题答对那一句带上答对的写法(客户端句子,服务端反馈照原样跟在下面)
+      const okAnswer = this._wonAnswer();
+      if (okAnswer !== this.data.okAnswer) this.setData({ okAnswer });
+      // 原型 music:答对 p.stop() —— 题目音频跟着停
+      if (this.data.playing) { this.setData({ playing: false }); this.triggerEvent('audio', { playing: false }); }
       if (this.data.won) return;
       if (!this._qaSawUnpassed || this.data.reducedMotion) { this.setData({ won: true, wonAnswer: this._wonAnswer() }); return; }
       this._wonT = setTimeout(() => this.setData({ won: true, wonAnswer: this._wonAnswer() }), 750);
@@ -569,6 +576,7 @@ Component({
       const typed = String(e.detail.value || '');
       this.setData({ typed, typeWrong: false, selectAll: -1, ctaDisabled: !typed.trim() });
     },   // P-10:下一次输入即清掉描红
+    onHint() { this.triggerEvent('hint'); },
     onToggleAudio() {
       this.setData({ playing: !this.data.playing });
       this.triggerEvent('audio', { playing: this.data.playing });
