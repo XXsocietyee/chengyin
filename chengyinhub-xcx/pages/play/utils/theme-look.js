@@ -43,7 +43,9 @@ var TRANSITIONS = [
 ];
 
 var STORY_FONTS = [
-  ['HAND', '手写'], ['SONG', '宋体'], ['KAI', '楷体'], ['HEI', '黑体'], ['BOLD', '粗斜'],
+  // theme-settings-1208:HAND 在已配外观的阅读页(.chfull.is-proto)就是原型每种外观自己的正文字体 —— 星尘 / 末世 / 城市系统无衬线,纸本楷体
+  // (原型 v4.css .ln var(--ui)、games.css 纸本 CY WenKai);名字照实叫「跟随风格」,存的值不变,老主题照旧。
+  ['HAND', '跟随风格'], ['SONG', '宋体'], ['KAI', '楷体'], ['HEI', '黑体'], ['BOLD', '粗斜'],
 ];
 // 主题配色(2026-10-30 业主:原「章节配色」提到主题层并改名):与章节配色同一套五档,每种风格把这五档映射成自己的底色。
 // 不设 = 各章沿用自己的章节配色,老主题外观不变。
@@ -52,9 +54,10 @@ var PALETTES = [['DEFAULT', '黑'], ['BLUE', '松绿'],   // audit AU-X9:原型 
 // xfer-20261207(业主决定 1):五档在每种风格里叫法不同 —— 纸本是五种真纸,末世是天气色,夜城是一天的时段(原型 palettes.js PAL_LABELS)。末世红档在 weather.js 里改叫雨。
 var PALETTE_LABELS = {
   STARDUST: { DEFAULT: '黑', BLUE: '松绿', RED: '红', YELLOW: '黄', WHITE: '白', XMAS: '圣诞' },
-  PAPER: { DEFAULT: '乌金笺', BLUE: '牛皮纸', RED: '红格信笺', YELLOW: '旧纸', WHITE: '宣纸' },
-  SURVIVAL: { DEFAULT: '雷暴', BLUE: '雪', RED: '雨', YELLOW: '晴', WHITE: '雾' },
-  CYBER: { DEFAULT: '夜晚', BLUE: '阴天', RED: '黎明', YELLOW: '黄昏', WHITE: '白天' },
+  // theme-settings-1208:键序 = 原型 PAL_ORDER(发布页 theme-look-editor paletteRow 照这个顺序出)
+  PAPER: { WHITE: '宣纸', RED: '红格信笺', YELLOW: '旧纸', BLUE: '牛皮纸', DEFAULT: '乌金笺' },
+  SURVIVAL: { YELLOW: '晴', BLUE: '雪', DEFAULT: '雷暴', RED: '雨', WHITE: '雾' },
+  CYBER: { WHITE: '白天', BLUE: '阴天', RED: '黎明', YELLOW: '黄昏', DEFAULT: '夜晚' },
 };
 // 第 5 种外观「圣诞」= 星尘 + 配色 XMAS(业主决定 4);XMAS 只对星尘有效,别的风格读到一律丢掉。与 ThemeLook.java 同口径。
 var XMAS = 'XMAS';
@@ -85,8 +88,13 @@ function skinOf(look, key) { var n = normalizeLook(look); return n[key] || n.sty
 var TIMES = [['DAWN', '清晨'], ['NOON', '正午'], ['DUSK', '日落'], ['NIGHT', '夜晚']];
 var MAX_TIMES = 60;
 // 每章的天气(proto-1208 theme 车道,所有风格):按章节顺序,空串 = 这一章跟随主题天气(末世 = 配色的天气)。与 ThemeLook.java weathers 同口径。
+// 数组经组件属性 / 路径式 setData 传过来可能成了 {0:…}(DevTools 实测),读时还原
+function asArray(v) {
+  return Array.isArray(v) ? v : v && typeof v === 'object' && '0' in v ? Array.from({ length: Math.max.apply(null, Object.keys(v)) + 1 }, function (x, i) { return i in v ? v[i] : ''; }) : null;
+}
 function chapterList(src, allowed) {
-  if (!Array.isArray(src)) return null;
+  src = asArray(src);
+  if (!src) return null;
   var out = src.slice(0, MAX_TIMES).map(function (t) { t = String(t || '').toUpperCase(); return has(allowed, t) ? t : ''; });
   while (out.length && !out[out.length - 1]) out.pop();
   return out.length ? out : null;
@@ -188,8 +196,8 @@ function storyOf(s) {
   if (open) out.open = open;
   // finale-r7 通关「收下……」/ 卡印记,同 ThemeLook.story
   [['keep', 20], ['mark', 6]].forEach(function (k) { var v = String(s[k[0]] || '').trim().slice(0, k[1]); if (v) out[k[0]] = v; });
-  if (Array.isArray(s.povs)) {
-    var povs = s.povs.slice(0, 6).map(function (p) { return String(p || '').trim().slice(0, 8); }).filter(Boolean);
+  if (asArray(s.povs)) {
+    var povs = asArray(s.povs).slice(0, 6).map(function (p) { return String(p || '').trim().slice(0, 8); }).filter(Boolean);
     if (povs.length) out.povs = povs;
   }
   return Object.keys(out).length ? out : null;
@@ -221,7 +229,8 @@ function lookClass(look) {
 }
 
 module.exports = {
-  STYLES: STYLES, TRANSITIONS: TRANSITIONS, STORY_FONTS: STORY_FONTS, PALETTES: PALETTES, PALETTE_LABELS: PALETTE_LABELS, XMAS: XMAS, SURVIVAL_PALETTE_CLIMATE: SURVIVAL_PALETTE_CLIMATE, paletteLabel: paletteLabel, isXmas: isXmas, MAPS: MAPS, TIMES: TIMES, TEXT_FX: TEXT_FX, STYLE_TEXT: STYLE_TEXT, DEFAULT_STYLE: DEFAULT_STYLE,
+  STYLES: STYLES, TRANSITIONS: TRANSITIONS, STORY_FONTS: STORY_FONTS, PALETTES: PALETTES, PALETTE_LABELS: PALETTE_LABELS,
+  XMAS: XMAS, SURVIVAL_PALETTE_CLIMATE: SURVIVAL_PALETTE_CLIMATE, paletteLabel: paletteLabel, isXmas: isXmas, MAPS: MAPS, TIMES: TIMES, TEXT_FX: TEXT_FX, STYLE_TEXT: STYLE_TEXT, DEFAULT_STYLE: DEFAULT_STYLE,
   SKINS: SKINS, WEATHERS: WEATHERS, PRESS: PRESS, INTRO: INTRO, COMPANIONS: COMPANIONS, skinOf: skinOf,
   chapterLook: chapterLook, normalizeLook: normalizeLook, serializeLook: serializeLook, resolveTransition: resolveTransition, lookClass: lookClass, styleOf: styleOf, textFxFor: textFxFor, textFxChars: textFxChars,
 };

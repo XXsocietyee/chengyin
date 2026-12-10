@@ -2,12 +2,11 @@
 //
 //   ok(text)  → 绿勾 + 一句 + 「继续」(一局只结一次;判定来自服务端回执,这里只负责摆出来)
 //   bad(text) → 红叉 + 一句,2.2s 开始淡出、2.7s 收掉(原型 setTimeout 2200 / 2700);新的一句顶掉旧的
-// 组件 data 里放 gres: null;WXML 用 style/gk-kit.wxss 的 .gres / .gmark。触感走 utils/motion.js haptic(没有声音)。
+// 组件 data 里放 gres: null;WXML 用 style/gk-kit.wxss 的 .gres / .gmark。触感走 utils/judge-haptic.js(没有声音)。
 //   内嵌(故事流里)对了以后 750ms:卡闪一圈绿,收成「眉题 + 结果一句 + 结果行」(原型 games.js 的 gk-won / gkFlash);
 //   整屏不收。哪一档由 .gk 的计算样式 position 认(内嵌 relative / 整屏 absolute,见 gk-kit.wxss),组件不用另传属性。
 //   WXML:.gk 上挂 {{gkWon ? 'gk--won' : ''}} {{gkFlash ? 'gk--flash' : ''}},眉题后放 <view class="gk-won__a" wx:if="{{gkWon}}">{{gkWon}}</view>。
 
-const motion = require('../../../utils/motion.js');
 const { ms } = require('./motion-scale.js');   // 慢放钩子:getApp().globalData.motionScale
 
 const FADE_MS = 2200;
@@ -15,35 +14,14 @@ const DROP_MS = 2700;
 const WON_MS = 750;      // 原型 setTimeout(…, 750)
 const FLASH_MS = 225;    // 原型 gkFlash .9s 的 25% 处是峰值,之后退掉
 
-/* ---------- 触感(原型 games.js:74 / :77,逐值) ----------
- * 判对 = vibrate([15, 40, 25]):短一下、停 40ms、再重一点的一下,整局只来一次;
- * 判错 = vibrate(60):一下重的。小程序没有按毫秒震的口,用 wx.vibrateShort 的 light / medium / heavy 串起来,间隔照原型。
- * 一次判定常常经过好几层(玩法 → 结果行 → 台面 → 页面),所以这里按时间去重:同一种 HAPTIC_GAP_MS 内只震一遍。
- * 减弱动态不震(motion.haptic 里统一管)。没有声音。 */
+/* ---------- 触感(原型 games.js:74 / :77) ----------
+ * 判对 = vibrate([15, 40, 25]),判错 = vibrate(60)。实现只在 utils/judge-haptic.js 一处(2026-12-09 AUDIT-GAMES 并掉这里原来那份拷贝):
+ * 同一次判定经好几层(玩法 → 结果行 → 台面 → 页面)进来,由它按极性去重,只震一遍。减弱动态不震,没有声音。 */
+const judgeHaptic = require('./judge-haptic.js');
 const OK_PATTERN = [15, 40, 25];
 const BAD_PULSE = 60;
-const HAPTIC_GAP_MS = 400;
-function reducedOf(comp) { return !!(comp && comp.data && comp.data.reducedMotion); }
-/* 去重的钟记在玩法实例上(comp._gkHap / comp._gkWave):同一局里层层转进来的是同一个实例,换一局 / 换一个玩法互不相干 */
-function hapOf(comp) { return comp._gkHap || (comp._gkHap = { ok: 0, bad: 0, t: null }); }
-function hapticOk(comp) {
-  if (!comp) return false;
-  const now = Date.now(), h = hapOf(comp);
-  if (now - h.ok < HAPTIC_GAP_MS) return false;
-  if (!motion.haptic({ reducedMotion: reducedOf(comp), type: 'light' })) return false;
-  h.ok = now;
-  if (h.t) clearTimeout(h.t);
-  h.t = setTimeout(() => { h.t = null; motion.haptic({ reducedMotion: reducedOf(comp), type: 'medium' }); }, OK_PATTERN[0] + OK_PATTERN[1]);
-  return true;
-}
-function hapticBad(comp) {
-  if (!comp) return false;
-  const now = Date.now(), h = hapOf(comp);
-  if (now - h.bad < HAPTIC_GAP_MS) return false;
-  if (!motion.haptic({ reducedMotion: reducedOf(comp), type: 'heavy' })) return false;
-  h.bad = now;
-  return true;
-}
+function hapticOk(comp) { return !!comp && judgeHaptic.ok(comp); }
+function hapticBad(comp) { return !!comp && judgeHaptic.bad(comp); }
 
 function clearTimers(comp) {
   if (!comp) return;
@@ -121,4 +99,4 @@ function reset(comp) {
   if (comp && comp.data && (comp.data.gres || comp.data.gkWon)) comp.setData({ gres: null, gkWon: '', gkFlash: false });
 }
 
-module.exports = { ok, bad, fadeBad, judge, reset, clearTimers, wave, slowMs: ms, hapticOk, hapticBad, OK_PATTERN, BAD_PULSE, HAPTIC_GAP_MS, FADE_MS, DROP_MS, WON_MS };
+module.exports = { ok, bad, fadeBad, judge, reset, clearTimers, wave, slowMs: ms, hapticOk, hapticBad, OK_PATTERN, BAD_PULSE, FADE_MS, DROP_MS, WON_MS };

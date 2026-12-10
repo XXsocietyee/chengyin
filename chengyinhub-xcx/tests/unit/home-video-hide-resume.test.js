@@ -80,3 +80,27 @@ test('Wi-Fi 下开屏照常放视频', () => {
   assert.equal(p.data.splashOn, true)
   assert.equal(p.data.splashVideo, true)
 })
+
+// 2026-12-09 业主:首次打开不要层层叠 —— 开屏一次只放一条(轮换)、最长 10 秒;圣诞弹窗从第二次打开起
+test('开屏一次只放一条:放完(ended)直接收尾,不接下一条', () => {
+  const p = page({ splashOn: true, splashIdx: 2, splashVideo: true })
+  p.nextSplash()
+  assert.equal(p.data.splashOut, true)
+  assert.equal(p.data.splashIdx, 2)
+})
+
+test('开屏回到前台:重新挂 10 秒上限', () => {
+  const p = page({ splashOn: true, splashIdx: 0, splashVideo: true })
+  p.onHide()
+  p._resumeSplash()
+  assert.ok(timers.some((t) => t.ms === 10000), '有 10 秒上限')
+  assert.equal(p.data.splashVideo, true)
+})
+
+test('圣诞弹窗:第一次打开不出,第二次起才出', () => {
+  const src = require('fs').readFileSync(require('path').join(__dirname, '../../pages/index/index.js'), 'utf8')
+  assert.match(src, /if \(XMAS_ON && this\._launches > 1 && onceToday\('home_xmas_pop_day'\)\)/)
+  assert.match(src, /that\._launches = countLaunch\(\);/)
+  assert.match(src, /splashIdx: nextAdIndex\(that\.data\.ads\.length\)/)
+  assert.match(src, /const SPLASH_CAP_MS = 10000;/)
+})

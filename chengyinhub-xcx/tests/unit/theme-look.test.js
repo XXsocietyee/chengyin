@@ -118,7 +118,8 @@ test('画面风格(2026-10-30 业主,对齐原型 v7):预览常驻;风格 → �
   const at = (k) => sheet.indexOf(k)
   // proto-1208 theme:预览 → 一键预设 → 风格 → 主题配色 → 高级(参数 / 字体等分组进了高级)
   assert.ok(at('cy-look-preview') < at('onLookPreset') && at('onLookPreset') < at('onLookStyle') && at('onLookStyle') < at('onLookPalette') && at('onLookPalette') < at('onLookAdvanced') && at('onLookAdvanced') < at('onLookPick'), '预览 → 预设 → 风格 → 主题配色 → 高级')
-  assert.match(sheet, /<text>主题配色<\/text>/)
+  // theme-settings-1208:行名按外观(原型 .cp__palh:配色 / 纸 / 天气 / 时段),不再一律「主题配色」
+  assert.match(sheet, /<text>\{\{lookView\.palHead\}\}<\/text>/)
   for (const gone of ['onLookTransition', 'lookPreview.show']) assert.ok(!sheet.includes(gone), '作者面板不再有 ' + gone)
   assert.match(read('pages/publish/fabu/index.wxml'), /class="chapter-atmosphere" wx:if="\{\{formData\.productType === 1 && !lookView\.themed\}\}"/, '设了主题配色,章节里不再单设')
 
