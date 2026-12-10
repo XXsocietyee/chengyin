@@ -17,6 +17,18 @@ function envVersion() {
   try { return (wx.getAccountInfoSync().miniProgram || {}).envVersion || ''; } catch (e) { return ''; }
 }
 function todayKey() { const d = new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); }
+// 2026-12-09 业主:首次打开别一层叠一层 —— 开屏每次只放一条(四条轮换)、最长 10 秒;圣诞弹窗从第二次打开起才出
+const SPLASH_CAP_MS = 10000;
+function nextAdIndex(count) {
+  let n = 0;
+  try { n = Number(wx.getStorageSync('home_splash_rot')) || 0; wx.setStorageSync('home_splash_rot', n + 1); } catch (e) {}
+  return n % count;
+}
+function countLaunch() {
+  let n = 0;
+  try { n = (Number(wx.getStorageSync('home_launches')) || 0) + 1; wx.setStorageSync('home_launches', n); } catch (e) {}
+  return n;
+}
 function onceToday(key) {
   try {
     if (wx.getStorageSync(key) === todayKey()) return false;
@@ -500,10 +512,11 @@ Page({
     that._layoutChrome();   // 胶囊对齐 + 分屏高度(同步,首屏即正确)
     that.setData({ reducedMotion: readReducedMotion() });
     that._initHeroVideo();
+    that._launches = countLaunch();
     if (onceToday('home_splash_day')) {
-      that.setData({ splashOn: true, splashIdx: 0, splashVideo: !that.data.reducedMotion });
-      if (that.data.reducedMotion) that._splashTimer = setTimeout(() => that.endSplash(), 1000);
-      else that._checkSplashNetwork();
+      that.setData({ splashOn: true, splashIdx: nextAdIndex(that.data.ads.length), splashVideo: !that.data.reducedMotion });
+      that._splashTimer = setTimeout(() => that.endSplash(), that.data.reducedMotion ? 1000 : SPLASH_CAP_MS);
+      if (!that.data.reducedMotion) that._checkSplashNetwork();
     } else if (XMAS_ON) {
       that._maybeXmasPop();
     }
@@ -1165,12 +1178,7 @@ Page({
     if (page !== this.data.xmasPage) this.setData({ xmasPage: page });
   },
 
-  nextSplash() {
-    if (!this.data.splashOn) return;
-    const next = this.data.splashIdx + 1;
-    if (next >= this.data.ads.length) { this.endSplash(); return; }
-    this.setData({ splashIdx: next });
-  },
+  nextSplash() { this.endSplash(); },
   // 开屏结束先整层淡出再卸(transitionend 收尾);减弱动效直接卸
   endSplash() {
     if (this._splashTimer) { clearTimeout(this._splashTimer); this._splashTimer = null; }
@@ -1190,15 +1198,15 @@ Page({
   _resumeSplash() {
     this._splashPaused = false;
     if (!this.data.splashOn) return;
-    if (this.data.reducedMotion) this._splashTimer = setTimeout(() => this.endSplash(), 1000);
-    else this.setData({ splashVideo: true });
+    this._splashTimer = setTimeout(() => this.endSplash(), this.data.reducedMotion ? 1000 : SPLASH_CAP_MS);
+    if (!this.data.reducedMotion) this.setData({ splashVideo: true });
   },
   _checkSplashNetwork() {
     if (wx.getNetworkType) wx.getNetworkType({ success: r => { if (HERO_SLOW_NETWORKS.indexOf(r.networkType) >= 0) this.endSplash(); } });
   },
 
   _maybeXmasPop() {
-    if (XMAS_ON && onceToday('home_xmas_pop_day')) this.setData({ popOn: true });
+    if (XMAS_ON && this._launches > 1 && onceToday('home_xmas_pop_day')) this.setData({ popOn: true });
   },
   closeXmasPop() {
     if (!this.data.popOn || this.data.popOut) return;
