@@ -36,6 +36,12 @@ Measured facts these items rely on (identical in all 4 looks):
 - In the leg, `.vm__attr` sits at `top:100px`. In the opening it sits at the bottom.
 - The next-stop pin is `rgb(255,59,48)` with shadow `#fff 0 0 0 3px, rgba(0,0,0,.5) 0 6px 14px`. It has no red halo.
 
+## Mini-program frames from this branch
+
+There's no DevTools in the cloud, so `scratchpad mpframe/render.js` mounts the real `route-fly` component in Node, takes the per-frame data it writes (`vars`, `cam`, `segs`, `pins`, `pinState`, ...), and lays it into the component's own WXSS and WXML structure. It then screenshots that in Chromium at 390×844, using the repo's baked base images (`assets/xfer-20261207/maps/<id>-<kind>.jpg`). Results are in `map-open/mp-<look>-open.jpg` and `map-open/mp-<look>-leg.jpg`. These frames are not DevTools frames. They show only the layout and timing the component asks for. The lead still checks every item in DevTools.
+
+The frame check found one bug that the contract tests had missed. An extra `position:relative` on `.m3pin` pushed the pin back into normal flow, so it hung below the point. After the fix, every leg pin box is exactly point − (15, 26) and 30×30. That is the same number measured on the prototype (box top = point.y − 26, so the bottom edge is 4 px below the point).
+
 ## Item table
 
 Status: **MATCH** = same behaviour and value. **DIFF** = present but different. **MISSING** = the prototype has it and the mini-program does not. **KEPT** = deliberately different by an earlier owner decision; not changed here, listed so the lead can see it.
@@ -69,6 +75,7 @@ Status: **MATCH** = same behaviour and value. **DIFF** = present but different. 
 | O21 | Reduced motion: skip to the end, 1 ms tween, no sweep | `frameAt(T_END)` | MATCH |
 | O22 | Dark/light base per look: `PAL_LIGHT[fam][pal]` (4634) | `_flyKind` by bg/ink luminance | MATCH for all 20 look × palette pairs (checked by script, now a test) |
 | O23 | Route colour = `--acc` | `colorsFor(look).a` | MATCH |
+| O24 | Street names are MapLibre symbols: `text-keep-upright`, pitch-aligned to the viewport, so they always read upright | street names are baked into the base image, so they turn with the heading-up camera and can be upside down in a leg (see `mp-survival-leg.jpg`) | **DIFF, not fixed (architecture)**: it needs vector label rendering, or a label layer projected like the markers from data the manifests don't carry |
 
 ### Chapter leg (`vmLeg` ↔ route-fly `card.leg`)
 
@@ -88,7 +95,7 @@ Status: **MATCH** = same behaviour and value. **DIFF** = present but different. 
 | # | Prototype | Mini-program | Status |
 |---|---|---|---|
 | P1 | `.sh.neutral` (`.light` on light maps), 342×440 map, 「导航 · 第 N 站」, arrow and turn, 跟随/全段 toggle, metres and ETA, 导航去这里 + 好的 | map-popup | MATCH (MAPSHEET-r7) |
-| P2 | Next stop on the flat map: red pin plus a **pulsing ring** (period 1.3 s, radius 10 → 32, alpha 1 → 0) (flatmap `drawMarks` big) | static ring, radius 10, alpha 1, baked into the image | **MISSING → fixed** (pop-up and radar: a CSS ring over the image at the pin's screen point) |
+| P2 | Next stop on the flat map: red pin plus a **pulsing ring** (period 1.3 s, radius 10 → 32, alpha 1 → 0) (flatmap `drawMarks` big) | static ring, radius 10, alpha 1, baked into the image | **MISSING → fixed in the pop-up** (a CSS ring over the image at the pin's screen point). The radar keeps the static ring (see "Not fixed here") |
 | P3 | Sub line 「进入 <街名>」 from `L.steps` | 「前往 <站名>」 | DIFF, data-limited: the OSS manifests have no street steps. Not fixed (no fake street names) |
 | P4 | Turn side from the route geometry at the next step (±14 px, .35 rad) | first heading change > .61 rad | DIFF, data-limited (same cause). Not fixed |
 | P5 | The walker glides along the leg (+.0006 per frame), a demo | static at real progress (GPS, else reading progress) | **KEPT** (no simulated movement in the real app) |
@@ -110,3 +117,30 @@ Status: **MATCH** = same behaviour and value. **DIFF** = present but different. 
 | W1 | Walk mode (`openWalk`, walk.js) | has no map in the prototype (arrow, metres, turn text, arrival card). Owned by the flow/walk lanes; nothing map-specific to fix |
 | C1 | City / roam map (`pages/roam` entry map) | no counterpart in mp.html (`city.js` is the CYBER look's 3D street backdrop, not a map). N/A |
 | X1 | Brief → opening hand-off (prototype `screen()` swap, brief fades over about 150 ms) | owned by the look-transitions lane (#257). Not changed |
+
+## Fixed in this PR, and what proves each one
+
+| # | Change | Proof |
+|---|---|---|
+| O8 / O11 / L5 | Markers move out of the 3D plane into a screen layer. They are placed with `RF.project` (the same camera as `camCss`) and sit under the haze and edge, like the prototype markers. Pins are 30 px, with the bottom 4 px below the point, a 3 px ring and drop shadow, and 14 px labels. The next pin is red with no halo | `map-open-1210.test.js` "O8 …" ×4: projection equals the CSS 4×4 matrices (error < 1e-6); in Chromium it equals `getBoundingClientRect` of the CSS-3D point to 0.045 px; the vars written each frame equal the projection; template and CSS values. Frames `mp-*-leg.jpg`: pin box = point − (15, 26), the same as the prototype |
+| O9 | Pass: blue background only, plus the `passRing` ring (scale .6 → 2.4, opacity 1 → 0, .3 s ease-out) | test "O9" |
+| O4b | `lvBump`: 1.5 → 1 with `(.3,1.6,.4,1)` | test "O4b" |
+| O12 | Only the flag cloth waves, ease-in-out, origin 3 px 12 px, starting when the flag lights | test "O12" |
+| O14 | Arrival: two light taps 140 ms apart; none in screenshots or with reduced motion | test "O14" |
+| L3 | Leg haze holds at 1 until 2.52 s, then eases to 0 at 3.6 s | test "L3" |
+| O19 / L4 | Attribution sits above the safe area in the opening and at top 100 px in the leg | test "O19 / L4" |
+| O1v | Video path: the black stays until the clip actually plays; falling back to the animation starts from black (no navy frame, no second black) | test "O1v" |
+| P2 | Map pop-up: a pulsing ring over the next stop (1.3 s linear, radius 10 → 32, 2 px, alpha 1 → 0). It is a radial gradient driven by `background-size`, so the stroke stays 2 px. With reduced motion it stops at the first ring. The keyframes slot comes from the unused `@keyframes r-go` in `pages/roam`, so the keyframes ratchet stays at 105 | test "P2" |
+| T1 / O22 | Locked: the 20 manifests are valid, and dark/light per look matches `PAL_LIGHT` | tests "T1", "O22" |
+
+All 12 fix tests fail against master's source and pass on this branch (negative control: master's source files with this branch's tests).
+
+## Not fixed here (needs a decision or data)
+
+- **O3 clouds**: the prototype's vector opening has none. The mini-program shows them because the editor has an option 「开场云层」 (default 开). Either drop the clouds and the option, or keep both.
+- **O20 confetti**: the prototype's vector opening has none. It was added by #264 (owner-approved motion lane).
+- **L6 leg header**: the prototype `vmLeg` draws a back button and 「主题 · 第N章」. Adding a tappable needs the action ledger, press-coverage and single-back gates, plus an owner call (r9 removed it).
+- **P3 / P4 street names and turn side**: the manifests have no street steps.
+- **O24 upright street labels**: baked images can't do this; see above.
+- **Radar pulse**: the radar is a 132 px baked image in the page (no free keyframes slot there). It keeps the static first ring.
+- **T2 OSS reachability**: not reachable from this sandbox. Check it in DevTools.

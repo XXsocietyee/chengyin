@@ -49,7 +49,7 @@ function marks(ctx, W, H, L, M, kind, view, o) {
   if (o.next != null && o.next < L.stopPts.length) {
     const k = o.next; const p = toScreen(L.stopPts[k].x, L.stopPts[k].y, W, H, view);
     if (p.x > -40 && p.x < W + 40 && p.y > -40 && p.y < H + 40) {
-      ctx.save(); ctx.strokeStyle = M.pin; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(p.x, p.y, 10, 0, 6.29); ctx.stroke();
+      ctx.save(); if (!o.pulse) { ctx.strokeStyle = M.pin; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(p.x, p.y, 10, 0, 6.29); ctx.stroke(); } // 弹层上这圈由叠在图上的 .mapv__pulse 一直脉冲(原型 pulse);雷达烘成静帧,留脉冲起点那一圈
       ctx.shadowColor = 'rgba(0,0,0,.3)'; ctx.shadowBlur = 8; ctx.shadowOffsetY = 2; ctx.fillStyle = M.pin; ctx.beginPath(); ctx.arc(p.x, p.y - 16, 13, 0, 6.29); ctx.fill(); /* ds-ok 原型 flatmap.js 定值 */
       ctx.beginPath(); ctx.moveTo(p.x - 7, p.y - 9); ctx.lineTo(p.x, p.y); ctx.lineTo(p.x + 7, p.y - 9); ctx.fill(); ctx.shadowColor = 'transparent';
       ctx.fillStyle = '#fff'; ctx.font = '700 12px -apple-system,sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(String(k), p.x, p.y - 16); ctx.restore(); /* ds-ok 原型 flatmap.js 定值 */
@@ -106,7 +106,14 @@ function popupView(L, si, p, follow, W, H, tag) {
     const bw = Math.abs(A.x - B.x) + 240; const bh = Math.abs(A.y - B.y) + 240;
     view = { x: (A.x + B.x) / 2, y: (A.y + B.y) / 2, s: Math.min(1.6, W / bw, H / bh), rot: 0 };
   }
-  return { view, o: { leg: [g.d, g.b], next: si + 1, player: { x: g.pos.x, y: g.pos.y, ang: g.ang }, tag: follow ? null : tag }, g };
+  return { view, o: { leg: [g.d, g.b], next: si + 1, pulse: true, player: { x: g.pos.x, y: g.pos.y, ang: g.ang }, tag: follow ? null : tag }, g };
+}
+
+/** 下一站在画好的图上的屏幕点(与 draw 同一个 clampView);图外返回 null。给图上叠的脉冲圈定位(原型 drawMarks big 的 pulse) */
+function pinScreen(L, W, H, view, k) {
+  if (!L || !L.stopPts || k == null || k >= L.stopPts.length) return null;
+  const p = toScreen(L.stopPts[k].x, L.stopPts[k].y, W, H, clampView(L, W, H, view));
+  return p.x > -40 && p.x < W + 40 && p.y > -40 && p.y < H + 40 ? { x: +p.x.toFixed(1), y: +p.y.toFixed(1) } : null;
 }
 
 /** 画成图片:返回 Promise<dataURL>;img 由调用方缓存(离屏画布 createImage) */
@@ -116,4 +123,4 @@ function render(W, H, dpr, fn) {
   try { return cv.toDataURL('image/png'); } catch (e) { return ''; }
 }
 
-module.exports = { draw, legState, progressFromGps, radarView, popupView, render, MAPKIND };
+module.exports = { draw, pinScreen, legState, progressFromGps, radarView, popupView, render, MAPKIND };
