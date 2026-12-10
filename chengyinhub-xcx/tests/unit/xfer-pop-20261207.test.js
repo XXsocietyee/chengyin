@@ -2,13 +2,14 @@
 // 物理逐值比对原型 web/src/world/spring.js 与 stop.js 的公式(下面 oracle 段是原型源码的直译);
 // WXS 在 vm 里跑(只给 WXS 运行时有的全局 + getDate),行为用假视图层驱动。
 const assert = require('node:assert/strict')
+const { zhSource } = require('../helpers/i18n-zh-source.js');
 const test = require('node:test')
 const fs = require('node:fs')
 const path = require('node:path')
 const vm = require('node:vm')
 
 const ROOT = path.resolve(__dirname, '../..')
-const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8')
+const read = (p) => zhSource(path.join(ROOT, p))
 
 function loadWxs(rel, clock) {
   const src = read(rel)

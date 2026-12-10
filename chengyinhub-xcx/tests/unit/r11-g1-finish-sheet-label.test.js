@@ -1,10 +1,10 @@
 /* R11 g1(j4 F8):一站没做就收尾时,完成页不说「本章完成」、不摆一个巨大的 0 */
 const assert = require('node:assert/strict')
+const { zhSource } = require('../helpers/i18n-zh-source.js')
 const test = require('node:test')
-const fs = require('node:fs')
 const path = require('node:path')
-const wxml = fs.readFileSync(path.resolve(__dirname, '../../pages/play/index.wxml'), 'utf8')
-const js = fs.readFileSync(path.resolve(__dirname, '../../pages/play/index.js'), 'utf8')
+const wxml = zhSource(path.resolve(__dirname, '../../pages/play/index.wxml'))
+const js = zhSource(path.resolve(__dirname, '../../pages/play/index.js'))
 
 test('结果标签:通关 / 本章真完成 / 其余一律「已结束」(qx-b8 U08-01 起由服务端战报定通关)', () => {
   assert.ok(wxml.includes('{{finishResult.label}}'))

@@ -7,6 +7,8 @@
 // 回执:服务端给 lastOrder / failedGoals / lastFeedback。目标只有在「交上去的那份计划 == 眼前的预演」时才标红,
 // 玩家一动卡片,红就退回未达成的灰 —— 那已经是另一份计划了。判对走 stage.win(绿「通过」章)。
 
+const { attach } = require('../../../../utils/i18n.js');
+const I18N_NS = require('../../i18n/playkit.js');
 const reducedMotionBehavior = require('../../../../behaviors/reduced-motion.js');
 const gkResult = require('../../utils/gk-result.js');
 const cyToast = require('../../../../utils/toast.js');
@@ -110,7 +112,7 @@ Component({
       }
     },
   },
-  lifetimes: { detached() { clearCooldown(this); gkResult.clearTimers(this); } },
+  lifetimes: { attached() { this._i18nOff = attach(this, I18N_NS); }, detached() { if (this._i18nOff) this._i18nOff(); clearCooldown(this); gkResult.clearTimers(this); } },
   methods: {
     _render(order) {
       const v = plan.view(config(this.data), order, receipt(this.data));

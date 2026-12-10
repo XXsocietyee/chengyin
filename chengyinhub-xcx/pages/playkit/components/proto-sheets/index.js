@@ -4,6 +4,8 @@
  *   <proto-sheets kind="{{pSheet}}" look="{{lookClass}}" reduced-motion="{{reducedMotion}}" bind:close="closePSheet" />
  * kind:record | rewards | hints | settings | recap | share;置空即收回。内容读宿主页面上已有的数(build.js),不另发请求;
  * 只有分享卡去取主题的小程序码(与通关路线卡同一个接口)。 */
+const { attach } = require('../../../../utils/i18n.js');
+const I18N_NS = require('../../i18n/playkit.js');
 const B = require('./build.js');
 const Poster = require('./poster.js');
 const { lookKind, rough } = require('../../../../components/proto-pop/deckle.js');
@@ -56,7 +58,7 @@ Component({
     kind(k) { if (k) this._open(k); else this._close(); },
     reward(r) { if (r && r.t) this._reward(r); },
   },
-  lifetimes: { detached() { clearTimeout(this._t); clearTimeout(this._rt); this._seq = (this._seq || 0) + 1; } },
+  lifetimes: { attached() { this._i18nOff = attach(this, I18N_NS); }, detached() { if (this._i18nOff) this._i18nOff(); clearTimeout(this._t); clearTimeout(this._rt); this._seq = (this._seq || 0) + 1; } },
   methods: {
     /* 获得物品的小卡:从右侧滑进顶栏背包下面,2.6 秒后滑出(原型 .phone.is-mp .rwd) */
     _reward(r) {

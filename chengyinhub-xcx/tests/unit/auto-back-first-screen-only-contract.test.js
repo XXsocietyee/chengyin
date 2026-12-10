@@ -17,11 +17,11 @@
 'use strict'
 const test = require('node:test')
 const assert = require('node:assert/strict')
-const fs = require('node:fs')
 const path = require('node:path')
+const { zhSource } = require('../helpers/i18n-zh-source.js')
 
 const ROOT = path.join(__dirname, '../..')
-const read = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8')
+const read = (rel) => zhSource(path.join(ROOT, rel))
 const stripComments = (s) => s.replace(/<!--[\s\S]*?-->/g, '')
 
 // 这四页都是「读到内容之后还会在页内再发请求」的,所以 auto-back 必须带首屏条件。

@@ -9,6 +9,8 @@
 // 商家配置时不填坐标、不填判定半径 —— 点哪儿就是哪儿,半径由系统定。
 // 让商家调半径等于让他调难度,而他没有手感依据。
 
+const { attach } = require('../../../../utils/i18n.js');
+const I18N_NS = require('../../i18n/playkit.js');
 const reducedMotionBehavior = require('../../../../behaviors/reduced-motion.js');
 const gkInline = require('../../utils/gk-inline.js');
 const gkResult = require('../../utils/gk-result.js');
@@ -66,7 +68,7 @@ Component({
     failureSeq: { type: Number, value: 0 },
   },
   data: { rings: [], foundCount: 0, scene: '', submitting: false, won: false, gres: null },
-  lifetimes: { detached() { gkResult.clearTimers(this); this._clearRingTimers(); } },
+  lifetimes: { attached() { this._i18nOff = attach(this, I18N_NS); }, detached() { if (this._i18nOff) this._i18nOff(); gkResult.clearTimers(this); this._clearRingTimers(); } },
   observers: {
     failureSeq: function (value) {
       if (!value || !this.data.submitting) return;

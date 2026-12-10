@@ -16,7 +16,7 @@
                flush=true —— .slopes-info-page 自己带 32rpx 横向内边距,别叠成双倍缩进。
                返回路径不靠这颗顶部箭头(那枚是离开整个编辑器,2026-08-11 定):
                底部整宽「完成」回到创作页,是这一屏唯一的收尾动作。 -->
-          <cy-page-title title="票务设置" safe-top="{{false}}" flush="{{true}}" />
+          <cy-page-title title="{{L.hw}}" safe-top="{{false}}" flush="{{true}}" />
 
           <!-- 2026-09-05 用户拍板:区块标题不再随身份变。
                原来是 `merchantPoolEditable ? '档期与商家池' : '档期'` —— 标题的职责是说
@@ -24,7 +24,7 @@
                「与商家池」,名不副实。现在拆成两块:档期(恒显示)+ 商家招商(能开才显示),
                标题各自固定,关掉开关时整块消失。 -->
           <!-- P-4(V-25):分区标题右侧红色「* 还有 N 项未填」,点它滚到这一区 -->
-          <view class="pd-sec-hd"><view class="pd-section-title">档期</view><view class="req-left" wx:if="{{ticketMissing.dates}}" data-anchor="fieldDates" bindtap="onReqLeftTap" aria-role="button" aria-label="档期还有 {{ticketMissing.dates || 0}} 项未填，去填写" hover-class="cy-pressed" hover-stay-time="80"><text class="req-left__star">*</text> 还有 {{ticketMissing.dates || 0}} 项未填</view></view>
+          <view class="pd-sec-hd"><view class="pd-section-title">{{L.zm}}</view><view class="req-left" wx:if="{{ticketMissing.dates}}" data-anchor="fieldDates" bindtap="onReqLeftTap" aria-role="button" aria-label="{{L.zn}} {{ticketMissing.dates || 0}} {{L.zo}}" hover-class="cy-pressed" hover-stay-time="80"><text class="req-left__star">*</text> {{L.hx}} {{ticketMissing.dates || 0}} {{L.hy}}</view></view>
 
           <!-- 档期(主题起止)2026-08-10 从主题详情弹窗迁来:用户「档期与商家池不是在这里配置」。
                ⚠️ 不能只删不搬:票种编辑器的「与主题日期一致」拿的就是这两个值,删了它就没来源。 -->
@@ -32,17 +32,17 @@
             <view class="node-card__row" id="fieldDates" bindtap="showStartTimePicker" aria-role="button" hover-class="cy-pressed" hover-stay-time="80">
               <view class="node-card__ico"><cy-icon name="calendar" size="32" /></view>
               <view class="node-card__main">
-                <text class="node-card__title">开始日期<text class="g-req">*</text></text>
+                <text class="node-card__title">{{L.zp}}<text class="g-req">*</text></text>
                 </view>
-              <text class="node-card__rv {{(startDateTime == '开始时间' ? '未设置' : startDateTime) === '未设置' ? 'is-empty' : ''}}">{{startDateTime == '开始时间' ? '未设置' : startDateTime}}</text><cy-icon name="chevron-right" size="24" />
+              <text class="node-card__rv {{(startDateTime == '开始时间' ? L.zq : startDateTime) === '未设置' ? 'is-empty' : ''}}">{{startDateTime == '开始时间' ? L.zq : startDateTime}}</text><cy-icon name="chevron-right" size="24" />
             </view>
             <view class="node-card__hr"></view>
             <view class="node-card__row" bindtap="showEndTimePicker" aria-role="button" hover-class="cy-pressed" hover-stay-time="80">
               <view class="node-card__ico"><cy-icon name="calendar" size="32" /></view>
               <view class="node-card__main">
-                <text class="node-card__title">结束日期<text class="g-req">*</text></text>
+                <text class="node-card__title">{{L.zr}}<text class="g-req">*</text></text>
                 </view>
-              <text class="node-card__rv {{(endDateTime == '结束时间' ? '未设置' : endDateTime) === '未设置' ? 'is-empty' : ''}}">{{endDateTime == '结束时间' ? '未设置' : endDateTime}}</text><cy-icon name="chevron-right" size="24" />
+              <text class="node-card__rv {{(endDateTime == '结束时间' ? L.zq : endDateTime) === '未设置' ? 'is-empty' : ''}}">{{endDateTime == '结束时间' ? L.zq : endDateTime}}</text><cy-icon name="chevron-right" size="24" />
             </view>
             <block wx:if="{{formData.productType === 2 || formData.openMerchantPool}}">
               <view class="node-card__hr"></view>
@@ -54,9 +54,9 @@
                          后端拿它把主题置入 lifecycle=1(招募),见 utils/publish/pro-editor-policy.js:11。
                          所以它留在档期块,不能挪进下面的商家招商块(那会暗示关了就不用填)。
                          副文说的是它在时间轴上卡哪一刀:招募截止 → 锁价 → 开售 → 档期。 -->
-                    <text class="node-card__title">招商截止日期<text class="g-req">*</text></text>
+                    <text class="node-card__title">{{L.zs}}<text class="g-req">*</text></text>
                     </view>
-                  <text class="node-card__rv {{(formData.recruitDeadline || '未设置') === '未设置' ? 'is-empty' : ''}}">{{formData.recruitDeadline || '未设置'}}</text><cy-icon name="chevron-right" size="24" />
+                  <text class="node-card__rv {{(formData.recruitDeadline || L.zq) === '未设置' ? 'is-empty' : ''}}">{{formData.recruitDeadline || L.zq}}</text><cy-icon name="chevron-right" size="24" />
                 </view>
               </cy-date-field>
             </block>
@@ -64,7 +64,7 @@
 
           <!-- 招商资格(2026-08-11 拍板):只有俱乐部主理人能开商家池,开关对其余人不露面。
                后端 CmsTopicServiceImpl.resolveMerchantPoolFlag 有同型闸——两层都要,少一层等于没关。 -->
-          <view class="pd-section-title" wx:if="{{merchantPoolEditable}}">商家招商</view>
+          <view class="pd-section-title" wx:if="{{merchantPoolEditable}}">{{L.zt}}</view>
           <view class="node-card" wx:if="{{merchantPoolEditable}}">
             <view class="node-card__row">
               <view class="node-card__ico"><cy-icon name="discover-shop" size="32" /></view>
@@ -74,9 +74,9 @@
                      【进这一页时带没带 clubId】,跟身份无关 —— 同一个主理人从俱乐部入口进来
                      看到 A、从「我的主题」进来看到 B,同一个人同一件事两个说法。
                      这句话描述的是【主题的属性】,不是读者的身份,所以对谁都是同一个名字。 -->
-                <text class="node-card__title">开放给商家承接</text>
+                <text class="node-card__title">{{L.zu}}</text>
               </view>
-              <cy-switch checked="{{formData.openMerchantPool}}" accessibility-label="开放给商家承接" disabled="{{editScope === 'WHITELIST'}}" bindchange="onMerchantPoolChange" />
+              <cy-switch checked="{{formData.openMerchantPool}}" accessibility-label="{{L.zu}}" disabled="{{editScope === 'WHITELIST'}}" bindchange="onMerchantPoolChange" />
             </view>
             <!-- ⚠️ merchantPoolEditable 在【权限快照还没拉到】时是 true(fail-open,见
                  index.js#_syncMerchantPoolEligibility:判不出资格不擅自压值,否则会静默关掉
@@ -87,7 +87,7 @@
             <view class="node-card__row" wx:if="{{formData.openMerchantPool}}">
               <view class="node-card__ico"><cy-icon name="info" size="32" /></view>
               <view class="node-card__main">
-                <text class="node-card__value">开放招商需要俱乐部主理人身份，发布时会再核一次</text>
+                <text class="node-card__value">{{L.zv}}</text>
               </view>
             </view>
           </view>
@@ -102,72 +102,72 @@
                (2026-09-15 补充裁决,审查D §1 第 4 条)。 -->
           <!-- D3(2026-09-05,业主 2026-10-31 再次确认):商家发的城市定向只能自己带,不邀俱乐部 —— 商家主体不露面、上送恒 0,
                后端 CmsTopicServiceImpl.isMerchantScope 同样恒 0。 -->
-          <view class="pd-section-title" wx:if="{{formData.productType === 1 && !formData.clubId && operationScope !== 'MERCHANT'}}">俱乐部承接</view>
+          <view class="pd-section-title" wx:if="{{formData.productType === 1 && !formData.clubId && operationScope !== 'MERCHANT'}}">{{L.zw}}</view>
           <view class="node-card" wx:if="{{formData.productType === 1 && !formData.clubId && operationScope !== 'MERCHANT'}}">
             <view class="node-card__row">
               <view class="node-card__ico"><cy-icon name="tab-club" size="32" /></view>
               <view class="node-card__main">
-                <text class="node-card__title">邀请俱乐部带队</text>
+                <text class="node-card__title">{{L.zx}}</text>
               </view>
-              <cy-switch checked="{{formData.openClubPool}}" accessibility-label="邀请俱乐部带队" disabled="{{editScope === 'WHITELIST'}}" bindchange="onClubPoolChange" />
+              <cy-switch checked="{{formData.openClubPool}}" accessibility-label="{{L.zx}}" disabled="{{editScope === 'WHITELIST'}}" bindchange="onClubPoolChange" />
             </view>
           </view>
 
-          <view class="pd-section-title" id="fieldTeam">玩家组队</view>
+          <view class="pd-section-title" id="fieldTeam">{{L.zy}}</view>
           <view class="node-card">
             <view class="node-card__row">
               <view class="node-card__ico"><cy-icon name="tab-club" size="32" /></view>
               <view class="node-card__main">
-                <text class="node-card__title">支持组队</text>
+                <text class="node-card__title">{{L.zz}}</text>
               </view>
-              <cy-switch checked="{{formData.teamMode > 0}}" accessibility-label="支持组队" bindchange="onTeamSupportChange" />
+              <cy-switch checked="{{formData.teamMode > 0}}" accessibility-label="{{L.zz}}" bindchange="onTeamSupportChange" />
             </view>
             <block wx:if="{{formData.teamMode > 0}}">
               <view class="node-card__hr"></view>
               <view class="tk-field">
-                <text class="tk-label">入口时机</text>
+                <text class="tk-label">{{L.aaa}}</text>
                 <view class="tk-segment">
-                  <view class="tk-segment__item {{formData.teamMode === 1 ? 'is-active' : ''}}" bindtap="onTeamModeSelect" aria-role="button" data-mode="1" hover-class="cy-pressed" hover-stay-time="80">报名时</view>
-                  <view class="tk-segment__item {{formData.teamMode === 2 ? 'is-active' : ''}}" bindtap="onTeamModeSelect" aria-role="button" data-mode="2" hover-class="cy-pressed" hover-stay-time="80">报名后</view>
+                  <view class="tk-segment__item {{formData.teamMode === 1 ? 'is-active' : ''}}" bindtap="onTeamModeSelect" aria-role="button" data-mode="1" hover-class="cy-pressed" hover-stay-time="80">{{L.aab}}</view>
+                  <view class="tk-segment__item {{formData.teamMode === 2 ? 'is-active' : ''}}" bindtap="onTeamModeSelect" aria-role="button" data-mode="2" hover-class="cy-pressed" hover-stay-time="80">{{L.aac}}</view>
                 </view>
               </view>
               <view class="node-card__hr"></view>
               <cy-dropdown range="{{teamMemberOptions}}" value="{{formData.teamMaxMembers - 2}}" bind:change="onTeamMaxMembersChange">
                 <view class="node-card__row">
                   <view class="node-card__main">
-                    <text class="node-card__title">队伍人数上限</text>
+                    <text class="node-card__title">{{L.aad}}</text>
                   </view>
-                  <view class="node-pill"><text>{{formData.teamMaxMembers || 4}} 人</text><cy-icon name="chevron-right" size="24" /></view>
+                  <view class="node-pill"><text>{{formData.teamMaxMembers || 4}} {{L.aae}}</text><cy-icon name="chevron-right" size="24" /></view>
                 </view>
               </cy-dropdown>
             </block>
           </view>
 
-          <view class="pd-sec-hd"><view class="pd-section-title">票务</view><view class="req-left" wx:if="{{ticketMissing.tickets}}" data-anchor="ticketSection" bindtap="onReqLeftTap" aria-role="button" aria-label="票务还有 {{ticketMissing.tickets || 0}} 项未填，去填写" hover-class="cy-pressed" hover-stay-time="80"><text class="req-left__star">*</text> 还有 {{ticketMissing.tickets || 0}} 项未填</view></view>
+          <view class="pd-sec-hd"><view class="pd-section-title">{{L.hv}}</view><view class="req-left" wx:if="{{ticketMissing.tickets}}" data-anchor="ticketSection" bindtap="onReqLeftTap" aria-role="button" aria-label="{{L.aaf}} {{ticketMissing.tickets || 0}} {{L.zo}}" hover-class="cy-pressed" hover-stay-time="80"><text class="req-left__star">*</text> {{L.hx}} {{ticketMissing.tickets || 0}} {{L.hy}}</view></view>
           <view id="ticketSection">
             <view class="node-card" wx:for="{{formData.tickets}}" wx:key="index" wx:for-item="ticket" wx:for-index="ti" bindtap="openTicketEditor" aria-role="button" data-index="{{ti}}" hover-class="cy-pressed" hover-stay-time="80">
               <view class="node-card__row">
                 <view class="node-card__ico"><cy-icon name="coupon" size="32" /></view>
                 <view class="node-card__main">
-                  <text class="node-card__title">{{ticket.name || '未命名票种'}}</text>
-                  <text class="node-card__value">{{ticket.price === '' || ticket.price === null ? (ticket.mode === 1 ? '未填票价' : '开售前定价') : (ticket.price > 0 ? money.amount(ticket.price) : '免费')}} · {{ticket.mode === 1 ? '城市定向' : '自由探索'}} · {{ticket.totalStock || 0}} 张{{ticket.childCount == 1 ? ' · 1 大 1 小' : ''}}</text>
+                  <text class="node-card__title">{{ticket.name || L.aag}}</text>
+                  <text class="node-card__value">{{ticket.price === '' || ticket.price === null ? (ticket.mode === 1 ? L.aah : L.aai) : (ticket.price > 0 ? money.amount(ticket.price) : L.aaj)}} · {{ticket.mode === 1 ? L.hr : L.hq}} · {{ticket.totalStock || 0}} {{L.jn}}{{ticket.childCount == 1 ? L.aak : ''}}</text>
                 </view>
                 <!-- 2026-09-05:正在编辑的那一行要看得出来。编辑器就在下面展开着,
                      这一行却还写「编辑 ›」,读起来像"还能再点开一个",实际点了是收起。 -->
-                <view class="node-pill"><text>{{showTicketEditor && editingTicket.editIndex === ti ? '编辑中' : '编辑'}}</text><cy-icon name="{{showTicketEditor && editingTicket.editIndex === ti ? 'collapse' : 'chevron-right'}}" size="24" /></view>
+                <view class="node-pill"><text>{{showTicketEditor && editingTicket.editIndex === ti ? L.aal : L.cw}}</text><cy-icon name="{{showTicketEditor && editingTicket.editIndex === ti ? 'collapse' : 'chevron-right'}}" size="24" /></view>
               </view>
             </view>
 
             <!-- 空态那句「城市定向或自由探索」删掉:票种模式是跟着主题走的(见编辑器里的
                  活动模式两格),这句读起来像"这里可以二选一",是个假选项。 -->
-            <view class="slopes-add-chapter" wx:if="{{!showTicketEditor}}" bindtap="openTicketEditor" data-index="-1" aria-role="button" aria-label="{{formData.tickets.length ? '添加新票种' : '添加票种'}}" hover-class="cy-pressed" hover-stay-time="80">
+            <view class="slopes-add-chapter" wx:if="{{!showTicketEditor}}" bindtap="openTicketEditor" data-index="-1" aria-role="button" aria-label="{{formData.tickets.length ? L.aam : L.aan}}" hover-class="cy-pressed" hover-stay-time="80">
               <view class="slopes-add-chapter__ico"><cy-icon name="plus" size="28" /></view>
-              <text class="slopes-add-chapter__txt">{{formData.tickets.length ? '添加新票种' : '添加票种'}}</text>
+              <text class="slopes-add-chapter__txt">{{formData.tickets.length ? L.aam : L.aan}}</text>
             </view>
             <!-- F12 亲子票模板:一张票一个码,1 大 1 小同享,只登记儿童年龄段 -->
-            <view class="slopes-add-chapter" wx:if="{{!showTicketEditor}}" bindtap="openFamilyTicketEditor" aria-role="button" aria-label="添加亲子票（1 大 1 小）" hover-class="cy-pressed" hover-stay-time="80">
+            <view class="slopes-add-chapter" wx:if="{{!showTicketEditor}}" bindtap="openFamilyTicketEditor" aria-role="button" aria-label="{{L.aao}}" hover-class="cy-pressed" hover-stay-time="80">
               <view class="slopes-add-chapter__ico"><cy-icon name="plus" size="28" /></view>
-              <text class="slopes-add-chapter__txt">亲子票（1 大 1 小）</text>
+              <text class="slopes-add-chapter__txt">{{L.aap}}</text>
             </view>
 
         <!-- 票种编辑器【就地展开】(Figma 2770:13325 自由探索档 / 2770:11762 城市定向档)。
@@ -178,13 +178,13 @@
         <block wx:if="{{showTicketEditor}}">
           <view class="tk-editor">
             <view class="tk-editor__hd">
-              <text class="tk-editor__label">{{editingTicket.editIndex >= 0 ? '编辑票种' : '添加票种'}}</text>
-              <view class="node-pill" bindtap="closeTicketEditor" aria-role="button" hover-class="cy-pressed" hover-stay-time="80">收起</view>
+              <text class="tk-editor__label">{{editingTicket.editIndex >= 0 ? L.aaq : L.aan}}</text>
+              <view class="node-pill" bindtap="closeTicketEditor" aria-role="button" hover-class="cy-pressed" hover-stay-time="80">{{L.aar}}</view>
             </view>
             <view class="node-card">
               <view class="tk-field">
-                <text class="tk-label">票种名称<text class="g-req">*</text></text>
-                <input class="tk-input" placeholder="例如：早鸟票、团体票" placeholder-class="slopes-story-placeholder" value="{{editingTicket.name}}" bindinput="onEditTicketChange" data-field="name" maxlength="20" />
+                <text class="tk-label">{{L.aas}}<text class="g-req">*</text></text>
+                <input class="tk-input" placeholder="{{L.aat}}" placeholder-class="slopes-story-placeholder" value="{{editingTicket.name}}" bindinput="onEditTicketChange" data-field="name" maxlength="20" />
               </view>
             </view>
 
@@ -194,12 +194,12 @@
             <view class="node-card">
               <view class="tk-grid">
                 <view class="tk-field">
-                  <text class="tk-label">票单价格 (¥)<text class="g-req" wx:if="{{formData.productType != 2}}">*</text></text>
-                  <input class="tk-input" type="number" placeholder="{{formData.productType == 2 ? '开售前定价' : '0'}}" placeholder-class="slopes-story-placeholder" value="{{editingTicket.price}}" bindinput="onEditTicketChange" data-field="price" />
+                  <text class="tk-label">{{L.aau}}<text class="g-req" wx:if="{{formData.productType != 2}}">*</text></text>
+                  <input class="tk-input" type="number" placeholder="{{formData.productType == 2 ? L.aai : '0'}}" placeholder-class="slopes-story-placeholder" value="{{editingTicket.price}}" bindinput="onEditTicketChange" data-field="price" />
                   <cy-inline-error wx:if="{{ticketPriceError}}" kind="field" title="{{ticketPriceError}}" />
                 </view>
                 <view class="tk-field">
-                  <text class="tk-label">发行数量 (张)</text>
+                  <text class="tk-label">{{L.aav}}</text>
                   <input class="tk-input" type="number" placeholder="100" placeholder-class="slopes-story-placeholder" value="{{editingTicket.totalStock}}" bindinput="onEditTicketChange" data-field="totalStock" />
                 </view>
               </view>
@@ -209,17 +209,17 @@
               <view class="node-card__row" bindtap="showTicketTimePicker" aria-role="button" data-field="saleStartTime" data-mode="date" hover-class="cy-pressed" hover-stay-time="80">
                 <view class="node-card__ico"><cy-icon name="clock" size="32" /></view>
                 <view class="node-card__main">
-                  <text class="node-card__title">售票开始<text class="g-req">*</text></text>
+                  <text class="node-card__title">{{L.aaw}}<text class="g-req">*</text></text>
                   </view>
-                <text class="node-card__rv {{(editingTicket.saleStartTime || '未设置') === '未设置' ? 'is-empty' : ''}}">{{editingTicket.saleStartTime || '未设置'}}</text><cy-icon name="chevron-right" size="24" />
+                <text class="node-card__rv {{(editingTicket.saleStartTime || L.zq) === '未设置' ? 'is-empty' : ''}}">{{editingTicket.saleStartTime || L.zq}}</text><cy-icon name="chevron-right" size="24" />
               </view>
               <view class="node-card__hr"></view>
               <view class="node-card__row" bindtap="showTicketTimePicker" aria-role="button" data-field="saleEndTime" data-mode="date" hover-class="cy-pressed" hover-stay-time="80">
                 <view class="node-card__ico"><cy-icon name="clock" size="32" /></view>
                 <view class="node-card__main">
-                  <text class="node-card__title">售票结束<text class="g-req">*</text></text>
+                  <text class="node-card__title">{{L.aax}}<text class="g-req">*</text></text>
                   </view>
-                <text class="node-card__rv {{(editingTicket.saleEndTime || '未设置') === '未设置' ? 'is-empty' : ''}}">{{editingTicket.saleEndTime || '未设置'}}</text><cy-icon name="chevron-right" size="24" />
+                <text class="node-card__rv {{(editingTicket.saleEndTime || L.zq) === '未设置' ? 'is-empty' : ''}}">{{editingTicket.saleEndTime || L.zq}}</text><cy-icon name="chevron-right" size="24" />
               </view>
               <view class="node-card__hr"></view>
             </view>
@@ -229,35 +229,35 @@
             <view class="node-card">
               <view class="tk-subhead">
                 <cy-icon name="{{editingTicket.mode === 1 ? 'flag' : 'tab-explore'}}" size="28" />
-                <text>{{editingTicket.mode === 1 ? '定向活动配置' : '探索有效期'}}</text>
+                <text>{{editingTicket.mode === 1 ? L.aay : L.aaz}}</text>
               </view>
 
               <block wx:if="{{editingTicket.mode === 1}}">
                 <view class="node-card__hr"></view>
                 <view class="node-card__row" bindtap="showTicketTimePicker" aria-role="button" data-field="startTime" data-mode="datetime" hover-class="cy-pressed" hover-stay-time="80">
                   <view class="node-card__main">
-                    <text class="node-card__title">集合时间<text class="g-req">*</text></text>
+                    <text class="node-card__title">{{L.aba}}<text class="g-req">*</text></text>
                     </view>
-                  <text class="node-card__rv {{(editingTicket.startTime || '未设置') === '未设置' ? 'is-empty' : ''}}">{{editingTicket.startTime || '未设置'}}</text><cy-icon name="chevron-right" size="24" />
+                  <text class="node-card__rv {{(editingTicket.startTime || L.zq) === '未设置' ? 'is-empty' : ''}}">{{editingTicket.startTime || L.zq}}</text><cy-icon name="chevron-right" size="24" />
                 </view>
                 <view class="node-card__hr"></view>
                 <view class="node-card__row" bindtap="showTicketTimePicker" aria-role="button" data-field="endTime" data-mode="datetime" hover-class="cy-pressed" hover-stay-time="80">
                   <view class="node-card__main">
-                    <text class="node-card__title">集合结束<text class="g-req">*</text></text>
+                    <text class="node-card__title">{{L.abb}}<text class="g-req">*</text></text>
                     </view>
-                  <text class="node-card__rv {{(editingTicket.endTime || '未设置') === '未设置' ? 'is-empty' : ''}}">{{editingTicket.endTime || '未设置'}}</text><cy-icon name="chevron-right" size="24" />
+                  <text class="node-card__rv {{(editingTicket.endTime || L.zq) === '未设置' ? 'is-empty' : ''}}">{{editingTicket.endTime || L.zq}}</text><cy-icon name="chevron-right" size="24" />
                 </view>
                 <view class="node-card__hr"></view>
                 <view class="tk-field">
-                  <text class="tk-label">建议组队 (人)</text>
-                  <input class="tk-input" type="number" placeholder="不限" placeholder-class="slopes-story-placeholder" value="{{editingTicket.teamSize}}" bindinput="onEditTicketChange" data-field="teamSize" />
+                  <text class="tk-label">{{L.abc}}</text>
+                  <input class="tk-input" type="number" placeholder="{{L.tq}}" placeholder-class="slopes-story-placeholder" value="{{editingTicket.teamSize}}" bindinput="onEditTicketChange" data-field="teamSize" />
                 </view>
                 <view class="node-card__hr"></view>
                 <view class="node-card__row" bindtap="chooseTicketMeetingPoint" aria-role="button" hover-class="cy-pressed" hover-stay-time="80">
                   <view class="node-card__main">
-                    <text class="node-card__title">集合地点<text class="g-req">*</text></text>
+                    <text class="node-card__title">{{L.abd}}<text class="g-req">*</text></text>
                     </view>
-                  <text class="node-card__rv {{(editingTicket.meetingPoint || '未设置') === '未设置' ? 'is-empty' : ''}}">{{editingTicket.meetingPoint || '未设置'}}</text><cy-icon name="chevron-right" size="24" />
+                  <text class="node-card__rv {{(editingTicket.meetingPoint || L.zq) === '未设置' ? 'is-empty' : ''}}">{{editingTicket.meetingPoint || L.zq}}</text><cy-icon name="chevron-right" size="24" />
                 </view>
               </block>
 
@@ -265,24 +265,24 @@
                 <view class="node-card__hr"></view>
                 <view class="node-card__row">
                   <view class="node-card__main">
-                    <text class="node-card__title">与主题日期保持一致</text>
+                    <text class="node-card__title">{{L.abe}}</text>
                   </view>
-                  <cy-switch checked="{{editingTicket.syncWithTheme}}" accessibility-label="与主题日期保持一致" bindchange="onEditTicketSyncToggle" />
+                  <cy-switch checked="{{editingTicket.syncWithTheme}}" accessibility-label="{{L.abe}}" bindchange="onEditTicketSyncToggle" />
                 </view>
                 <block wx:if="{{!editingTicket.syncWithTheme}}">
                   <view class="node-card__hr"></view>
                   <view class="node-card__row" bindtap="showTicketTimePicker" aria-role="button" data-field="startTime" data-mode="datetime" hover-class="cy-pressed" hover-stay-time="80">
                     <view class="node-card__main">
-                      <text class="node-card__title">开始日期<text class="g-req">*</text></text>
+                      <text class="node-card__title">{{L.zp}}<text class="g-req">*</text></text>
                       </view>
-                    <text class="node-card__rv {{(editingTicket.startTime || '未设置') === '未设置' ? 'is-empty' : ''}}">{{editingTicket.startTime || '未设置'}}</text><cy-icon name="chevron-right" size="24" />
+                    <text class="node-card__rv {{(editingTicket.startTime || L.zq) === '未设置' ? 'is-empty' : ''}}">{{editingTicket.startTime || L.zq}}</text><cy-icon name="chevron-right" size="24" />
                   </view>
                   <view class="node-card__hr"></view>
                   <view class="node-card__row" bindtap="showTicketTimePicker" aria-role="button" data-field="endTime" data-mode="datetime" hover-class="cy-pressed" hover-stay-time="80">
                     <view class="node-card__main">
-                      <text class="node-card__title">结束日期<text class="g-req">*</text></text>
+                      <text class="node-card__title">{{L.zr}}<text class="g-req">*</text></text>
                       </view>
-                    <text class="node-card__rv {{(editingTicket.endTime || '未设置') === '未设置' ? 'is-empty' : ''}}">{{editingTicket.endTime || '未设置'}}</text><cy-icon name="chevron-right" size="24" />
+                    <text class="node-card__rv {{(editingTicket.endTime || L.zq) === '未设置' ? 'is-empty' : ''}}">{{editingTicket.endTime || L.zq}}</text><cy-icon name="chevron-right" size="24" />
                   </view>
                 </block>
               </block>
@@ -292,11 +292,11 @@
               <!-- F12 亲子票:构成固定 1 大 1 小,儿童只填年龄段(不要姓名);超出年龄段的玩家不能下单 -->
               <view class="tk-grid">
                 <view class="tk-field">
-                  <text class="tk-label">儿童最小年龄 (岁)<text class="g-req">*</text></text>
+                  <text class="tk-label">{{L.abf}}<text class="g-req">*</text></text>
                   <input class="tk-input" type="number" placeholder="3" placeholder-class="slopes-story-placeholder" value="{{editingTicket.childAgeMin}}" bindinput="onEditTicketChange" data-field="childAgeMin" />
                 </view>
                 <view class="tk-field">
-                  <text class="tk-label">儿童最大年龄 (岁)<text class="g-req">*</text></text>
+                  <text class="tk-label">{{L.abg}}<text class="g-req">*</text></text>
                   <input class="tk-input" type="number" placeholder="12" placeholder-class="slopes-story-placeholder" value="{{editingTicket.childAgeMax}}" bindinput="onEditTicketChange" data-field="childAgeMax" />
                 </view>
               </view>
@@ -311,20 +311,20 @@
               <view class="node-card__row">
                 <view class="node-card__ico"><cy-icon name="lock" size="32" /></view>
                 <view class="node-card__main">
-                  <text class="node-card__title">退款规则</text>
-                  <text class="node-card__value">{{formData.productType === 2 ? '有效期开始前可全额退款；开始后或已核销不退' : '集合时间前可全额退款；错过集合或已核销不退'}}</text>
+                  <text class="node-card__title">{{L.abh}}</text>
+                  <text class="node-card__value">{{formData.productType === 2 ? L.abi : L.abj}}</text>
                 </view>
               </view>
               <view class="node-card__hr"></view>
               <view class="tk-field">
-                <text class="tk-label">特别提示</text>
-                <textarea class="pd-card-textarea" placeholder="例如：建议穿着运动鞋，自备饮用水…" placeholder-class="slopes-story-placeholder" value="{{editingTicket.description}}" bindinput="onEditTicketChange" data-field="description" show-confirm-bar="{{false}}" />
+                <text class="tk-label">{{L.abk}}</text>
+                <textarea class="pd-card-textarea" placeholder="{{L.abl}}" placeholder-class="slopes-story-placeholder" value="{{editingTicket.description}}" bindinput="onEditTicketChange" data-field="description" show-confirm-bar="{{false}}" />
               </view>
             </view>
 
             <view class="pd-ticket-editor-footer">
-              <cy-btn id="ticketEditorSave" variant="primary" style="display:block;width:100%" disabled="{{!canSaveTicket}}" bindtap="saveTicket" bind:disabledtap="onSaveTicketDisabledTap">保存票种</cy-btn>
-              <view wx:if="{{editingTicket.editIndex >= 0}}" class="tk-editor__delete" bindtap="deleteTicket" data-index="{{editingTicket.editIndex}}" aria-role="button" aria-label="删除这个票种" hover-class="cy-pressed" hover-stay-time="80">删除这个票种</view>
+              <cy-btn id="ticketEditorSave" variant="primary" style="display:block;width:100%" disabled="{{!canSaveTicket}}" bindtap="saveTicket" bind:disabledtap="onSaveTicketDisabledTap">{{L.abm}}</cy-btn>
+              <view wx:if="{{editingTicket.editIndex >= 0}}" class="tk-editor__delete" bindtap="deleteTicket" data-index="{{editingTicket.editIndex}}" aria-role="button" aria-label="{{L.abn}}" hover-class="cy-pressed" hover-stay-time="80">{{L.abn}}</view>
             </view>
           </view>
         </block>
@@ -333,21 +333,21 @@
           <!-- RUN-52 发布者实名(P-4 从发布确认搬来,放票务页最后一个分区):要收钱就得知道收钱的人是谁(电商法 §27)。
                姓名 + 身份证号 + 单独同意,字段与同意文案照原样;已登记的人整节不见 —— 接口只回真假,值不下发也不回显。 -->
           <block wx:if="{{identityRequired && !identityRegistered}}">
-            <view class="pd-sec-hd"><view class="pd-section-title">发布者实名</view><view class="req-left" wx:if="{{ticketMissing.identity}}" data-anchor="fieldIdentity" bindtap="onReqLeftTap" aria-role="button" aria-label="发布者实名还有 {{ticketMissing.identity || 0}} 项未填，去填写" hover-class="cy-pressed" hover-stay-time="80"><text class="req-left__star">*</text> 还有 {{ticketMissing.identity || 0}} 项未填</view></view>
+            <view class="pd-sec-hd"><view class="pd-section-title">{{L.ak}}</view><view class="req-left" wx:if="{{ticketMissing.identity}}" data-anchor="fieldIdentity" bindtap="onReqLeftTap" aria-role="button" aria-label="{{L.abo}} {{ticketMissing.identity || 0}} {{L.zo}}" hover-class="cy-pressed" hover-stay-time="80"><text class="req-left__star">*</text> {{L.hx}} {{ticketMissing.identity || 0}} {{L.hy}}</view></view>
             <!-- V3-29:白卡,左边线跟区块标题对齐 -->
             <view class="pc-identity node-card" id="fieldIdentity">
-              <cy-field label="真实姓名" required placeholder="与身份证一致"
+              <cy-field label="{{L.al}}" required placeholder="{{L.am}}"
                         value="{{identityRealName}}" maxlength="{{20}}"
                         data-field="identityRealName" bindinput="onIdentityFieldInput" />
-              <cy-field label="身份证号" required placeholder="18 位"
+              <cy-field label="{{L.ao}}" required placeholder="{{L.ap}}"
                         value="{{identityIdCard}}" maxlength="{{18}}"
                         data-field="identityIdCard" bindinput="onIdentityFieldInput" />
               <cy-consent-check class="pc-identity__consent" checked="{{identityConsented}}"
                                 text="{{identityHint}}" bind:change="onIdentityConsent" />
-              <view class="pc-identity__foot">修改实名请联系客服</view>
+              <view class="pc-identity__foot">{{L.abp}}</view>
             </view>
             <cy-inline-error class="pc-identity__err" wx:if="{{identityError}}" kind="error"
-                             title="实名没有登记" sub="{{identityError}}" />
+                             title="{{L.abq}}" sub="{{identityError}}" />
           </block>
 
       </view>

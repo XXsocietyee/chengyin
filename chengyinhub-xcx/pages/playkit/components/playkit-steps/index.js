@@ -3,6 +3,8 @@
 // 步数来源是微信运动(wx.getWeRunData),取数与解密归页面/服务端;组件只负责画。
 // 「刷新步数」发事件而不是自己拉:授权弹窗要挂在页面的用户手势上下文里。
 
+const { attach } = require('../../../../utils/i18n.js');
+const I18N_NS = require('../../i18n/playkit.js');
 const { groupThousands } = require('../../utils/group-thousands.js');
 // 原型 G:172 步数直接打原数(600 / 6000),不加千分位
 function rawCount(n) { const v = Math.floor(Number(n)); return String(v > 0 ? v : 0); }
@@ -68,7 +70,7 @@ Component({
       if (stage && typeof stage.ring === 'function') stage.ring(false);   // 原型判对的那一圈
     },
   },
-  lifetimes: { detached() { if (this._wonT) { clearTimeout(this._wonT); this._wonT = null; } } },
+  lifetimes: { attached() { this._i18nOff = attach(this, I18N_NS); }, detached() { if (this._i18nOff) this._i18nOff(); if (this._wonT) { clearTimeout(this._wonT); this._wonT = null; } } },
   methods: {
     _groupThousands: groupThousands,   // 纯算法出口,供单测
     _rawCount: rawCount,

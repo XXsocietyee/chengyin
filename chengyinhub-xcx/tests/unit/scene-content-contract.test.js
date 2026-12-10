@@ -1,12 +1,12 @@
 'use strict'
 
 const assert = require('node:assert/strict')
-const fs = require('node:fs')
+const { zhSource } = require('../helpers/i18n-zh-source.js')
 const path = require('node:path')
 const test = require('node:test')
 
 const ROOT = path.resolve(__dirname, '../..')
-const read = (relativePath) => fs.readFileSync(path.join(ROOT, relativePath), 'utf8')
+const read = (relativePath) => zhSource(path.join(ROOT, relativePath))
 
 test('漫游历史已接入真实 scene-full 内容，不是空壳跳转', () => {
   const hostJson = JSON.parse(read('pages/roam/index.json'))

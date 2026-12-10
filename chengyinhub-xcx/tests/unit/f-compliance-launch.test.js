@@ -1,12 +1,12 @@
 'use strict';
 // f-compliance(2026-11-11):AIGC 标识与备案号、AI 对话记录设置入口、游玩页紧急求助、附近队伍举报。
 const test = require('node:test');
+const { zhSource } = require('../helpers/i18n-zh-source.js');
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
 const path = require('node:path');
 
 const root = path.join(__dirname, '..', '..');
-const read = (p) => fs.readFileSync(path.join(root, p), 'utf8');
+const read = (p) => zhSource(path.join(root, p));
 const json = (p) => JSON.parse(read(p));
 
 test('aigc-label 判据与后端 AigcLabel 一致;备案号只取 features 字符串', () => {

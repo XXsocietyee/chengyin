@@ -3,12 +3,12 @@
 // → 章节卡 reward → 章节结束卡多一行「奖励 · …」;没设就整行不出。
 'use strict';
 const assert = require('node:assert/strict');
+const { zhSource } = require('../helpers/i18n-zh-source.js');
 const { test } = require('node:test');
-const fs = require('node:fs');
 const path = require('node:path');
 
 const ROOT = path.join(__dirname, '..', '..');
-const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8');
+const read = (p) => zhSource(path.join(ROOT, p));
 const { buildGateFlip } = require('../../pages/play/utils/chapter-flip-data.js');
 
 global.getApp = global.getApp || (() => ({ globalData: {}, tips() {} }));

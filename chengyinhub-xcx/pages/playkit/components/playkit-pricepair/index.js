@@ -10,6 +10,8 @@
 // 还有次数就别急着揭晓:上一版点错一张就把答案亮出来、整题结束,那「还能错 N 次」
 // 这行字是骗人的。
 
+const { attach } = require('../../../../utils/i18n.js');
+const I18N_NS = require('../../i18n/playkit.js');
 const reducedMotionBehavior = require('../../../../behaviors/reduced-motion.js');
 const gkInline = require('../../utils/gk-inline.js');
 const gkResult = require('../../utils/gk-result.js');
@@ -61,7 +63,7 @@ Component({
     gkWon: '',
     gkFlash: false,
   },
-  lifetimes: { detached() { gkResult.clearTimers(this); } },
+  lifetimes: { attached() { this._i18nOff = attach(this, I18N_NS); }, detached() { if (this._i18nOff) this._i18nOff(); gkResult.clearTimers(this); } },
   observers: {
     'show, items, attempts, finished, passed, lastPickId, answerId': function (show, items) {
       if (!show) { this._begunSig = null; this._seenAttempts = null; this._wrong = null; return; }

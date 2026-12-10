@@ -1,6 +1,8 @@
 // 导航弹层(原型 web/src/world/core.js mapPopup,parity2 2026-12-07):点左上雷达打开。
 //   导航 · 第 N 站 / 转向箭头 + 「x 米后左转 · 进入 某路」/ 平面路线图(点一下在「跟随」与「全段」间切换)/ 剩余米数 + 约几分钟 /
 //   「导航去这里」(wx.openLocation,节点坐标已是 GCJ-02)+「好的」。底图 = 开场飞越同一张烘图(utils/flat-map.js 画成图片)。
+const { attach } = require('../../../../utils/i18n.js');
+const I18N_NS = require('../../i18n/play.js');
 const FM = require('../../utils/flat-map.js');
 const { haptic } = require('../../../../utils/motion.js');
 const reducedMotionBehavior = require('../../../../behaviors/reduced-motion.js');
@@ -50,8 +52,8 @@ Component({
     },
   },
   lifetimes: {
-    attached() { const m = motionScale(); if (m !== 1) this.setData({ ms: m }); },
-    detached() { if (this._arm) clearTimeout(this._arm); if (this._leave) clearTimeout(this._leave); this._arm = this._leave = null; },
+    attached() { this._i18nOff = attach(this, I18N_NS); const m = motionScale(); if (m !== 1) this.setData({ ms: m }); },
+    detached() { if (this._i18nOff) this._i18nOff(); if (this._arm) clearTimeout(this._arm); if (this._leave) clearTimeout(this._leave); this._arm = this._leave = null; },
   },
   methods: {
     _plain(v) {

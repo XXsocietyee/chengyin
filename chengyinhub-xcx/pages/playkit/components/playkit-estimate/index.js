@@ -12,6 +12,8 @@
 //
 // ★ 判定同样在服务端:客户端只报"我停在哪个数"。
 
+const { attach } = require('../../../../utils/i18n.js')
+const I18N_NS = require('../../i18n/playkit.js')
 const reducedMotionBehavior = require('../../../../behaviors/reduced-motion.js');
 const gkInline = require('../../utils/gk-inline.js');
 const gkResult = require('../../utils/gk-result.js');
@@ -143,7 +145,7 @@ Component({
     gkWon: '',
     gkFlash: false,
   },
-  lifetimes: { detached() { gkResult.clearTimers(this); } },
+  lifetimes: { attached() { this._i18nOff = attach(this, I18N_NS); }, detached() { if (this._i18nOff) this._i18nOff(); gkResult.clearTimers(this); } },
   observers: {
     failureSeq: function (value) {
       if (!value || this.data.locked) return;

@@ -1,7 +1,7 @@
 'use strict'
 
 const assert = require('node:assert/strict')
-const fs = require('node:fs')
+const { zhSource } = require('../helpers/i18n-zh-source.js')
 const path = require('node:path')
 const test = require('node:test')
 
@@ -29,10 +29,10 @@ function assertSquare(wxss, selector) {
 }
 
 function assertContract(overrides = {}) {
-  const tempWxml = overrides.tempWxml === undefined ? fs.readFileSync(TEMP_WXML, 'utf8') : overrides.tempWxml
-  const tempWxss = overrides.tempWxss === undefined ? fs.readFileSync(TEMP_WXSS, 'utf8') : overrides.tempWxss
-  const fabuWxml = overrides.fabuWxml === undefined ? fs.readFileSync(FABU_WXML, 'utf8') : overrides.fabuWxml
-  const gridWxss = overrides.gridWxss === undefined ? fs.readFileSync(GRID_WXSS, 'utf8') : overrides.gridWxss
+  const tempWxml = overrides.tempWxml === undefined ? zhSource(TEMP_WXML) : overrides.tempWxml
+  const tempWxss = overrides.tempWxss === undefined ? zhSource(TEMP_WXSS) : overrides.tempWxss
+  const fabuWxml = overrides.fabuWxml === undefined ? zhSource(FABU_WXML) : overrides.fabuWxml
+  const gridWxss = overrides.gridWxss === undefined ? zhSource(GRID_WXSS) : overrides.gridWxss
 
   // 2026-09-22 勋章样式两颗 .cg-ms-opt 改成 cy-dropdown,触发器是 .cg-pick(height:88rpx = 44px),不再有 .cg-ms-opt
   // AUDIT-1122 L04-047:旧版首条 .cg-chip 的 44px 最小高被后面的定稿 .cg-chip(56rpx 胶囊)整条覆盖,
@@ -58,7 +58,7 @@ function assertContract(overrides = {}) {
   }
   // 2026-09-22 编辑页单选统一下拉:玩法形态、勋章样式不再是一颗颗芯片,可读名称由 cy-dropdown 触发器自带
   //   (「当前选择 X，点击更换」),这里钉住组件那一处,不再逐颗钉芯片的 aria-label。
-  assert.match(fs.readFileSync(path.join(__dirname, '../../components/cy/dropdown/index.wxml'), 'utf8'),
+  assert.match(zhSource(path.join(__dirname, '../../components/cy/dropdown/index.wxml')),
     /aria-label="\{\{labels\[value\] \? '当前选择 ' \+ labels\[value\] \+ '，点击更换' : '展开选项'\}\}"/)
   assert.match(fabuWxml, /class="pgrid-del"[^\n]*aria-role="button"[^\n]*aria-label="删除节点照片 \{\{pi \+ 1\}\}"/)
 }
@@ -68,7 +68,7 @@ test('玩法编辑器紧凑动作与共享照片删除均满足 44px 和可读�
 })
 
 test('负控：语音播放按钮退回 76rpx 会判红', () => {
-  const tempWxss = fs.readFileSync(TEMP_WXSS, 'utf8').replace(
+  const tempWxss = zhSource(TEMP_WXSS).replace(
     /(\.cg-audio-play\s*\{[^}]*?)width:\s*var\(--cy-btn-h\);\s*height:\s*var\(--cy-btn-h\);/s,
     '$1width:76rpx; height:76rpx;',
   )
@@ -76,6 +76,6 @@ test('负控：语音播放按钮退回 76rpx 会判红', () => {
 })
 
 test('负控：播放按钮丢失状态名称会判红', () => {
-  const tempWxml = fs.readFileSync(TEMP_WXML, 'utf8').replace(" aria-label=\"{{audioPreviewPlaying?'暂停导览音频':'播放导览音频'}}\"", '')
+  const tempWxml = zhSource(TEMP_WXML).replace(" aria-label=\"{{audioPreviewPlaying?'暂停导览音频':'播放导览音频'}}\"", '')
   assert.throws(() => assertContract({ tempWxml }), /播放导览音频/)
 })

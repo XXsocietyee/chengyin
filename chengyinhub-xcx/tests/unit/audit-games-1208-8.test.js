@@ -2,13 +2,13 @@
 // AUDIT-GAMES 1208 · verdict 2(业主 / 主控 2026-12-09 DevTools 截图 verdict-b4-1209.png):
 //   选项问答答对收成空条、以物换物对错与开局一样、指认答对一片空白。
 const { test } = require('node:test');
+const { zhSource } = require('../helpers/i18n-zh-source.js');
 const assert = require('node:assert/strict');
-const fs = require('fs');
 const path = require('path');
 
 const ROOT = path.resolve(__dirname, '..', '..');
 const KIT = 'pages/playkit/components/';
-const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8');
+const read = (p) => zhSource(path.join(ROOT, p));
 
 function load(kit) {
   let def = null;

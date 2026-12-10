@@ -5,11 +5,11 @@
      2026-12-08 kitsB:普通三档(文字 / 语音 / 图片)的外框换成原型的 .gk(内嵌 = 台面那张卡里的内容,整屏 = .gk--full);
      回执是原型 api.ok 的 .gres:点阵勾 + 商家的回复 +「继续」(内嵌也有),750ms 后收成「眉题 + 扫码 + 回执」。显形档(ar/)原样不动。 -->
 <wxs module="press" src="../../utils/wxs/press.wxs" />
-<cy-play-stage id="cy-play-stage" skin="qadark" show="{{show}}" back-label="退出" bind:back="onClose">
+<cy-play-stage id="cy-play-stage" skin="qadark" show="{{show}}" back-label="{{L.exit}}" bind:back="onClose">
   <view class="{{kindKey === '显形' ? 'g-col' : 'gk'}} sc {{inline ? 'sc--embed' : ''}} {{reducedMotion ? 'pk--reduced' : ''}} {{reducedMotion ? 'gk--reduced' : ''}} {{gkWon ? 'gk--won' : ''}} {{gkFlash ? 'gk--flash' : ''}}">
     <!-- 显形档是整屏相机(上面不留玩法页的地址栏,用户 2026-09-22 纠正):
          标题跟着内容走 —— 取景时在底部说明条里,相机起不来时是旁路块的第一行。 -->
-    <view class="gk__k sc__k pe pe--blur" wx:if="{{kindKey !== '显形'}}">扫码参与</view>
+    <view class="gk__k sc__k pe pe--blur" wx:if="{{kindKey !== '显形'}}">{{L.scanJoin}}</view>
     <view class="gk-won__a" wx:if="{{gkWon && kindKey !== '显形'}}">{{gkWon}}</view>
     <view class="gk__t sc__q pe pe--blur" wx:if="{{kindKey !== '显形'}}">{{titleText}}</view>
 
@@ -18,14 +18,14 @@
       <block wx:if="{{!(reply || imageUrl || audioUrl)}}">
         <!-- 取景框(原型 .scan2):点框与点「扫一扫」是同一件事 -->
         <view class="sc__frame {{sweeping ? 'sc__frame--go' : ''}} {{reducedMotion ? 'sc__frame--reduced' : ''}} pe pe--up" wx:if="{{kindKey !== '显形'}}" bindtap="onScan"
-              aria-role="button" aria-label="扫这个节点的码"
+              aria-role="button" aria-label="{{L.scanNodeS}}"
               hover-class="sc__press" hover-stay-time="80">
           <view class="sc__line"></view>
           <view class="sc__qr" style="background-image:url('{{qrSrc}}')" aria-hidden="true"></view>
         </view>
         <view class="acts sc__acts pe pe--up" wx:if="{{kindKey !== '显形'}}">
           <view class="sbtn2 pri sc__go {{sweeping ? 'sbtn2--off' : ''}}" bindtap="onScan" aria-disabled="{{sweeping}}"
-                aria-role="button" aria-label="扫一扫" bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-rm="{{reducedMotion ? 1 : 0}}" data-big="1" data-off="{{(sweeping) ? 1 : 0}}" hover-class="sbtn2--press" hover-stay-time="80">扫一扫</view>
+                aria-role="button" aria-label="{{L.scan}}" bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-rm="{{reducedMotion ? 1 : 0}}" data-big="1" data-off="{{(sweeping) ? 1 : 0}}" hover-class="sbtn2--press" hover-stay-time="80">{{L.scan}}</view>
         </view>
         <!-- C1:比对的是这一站的静态任务码 —— 说清是码对得上,不是到场核验 -->
         <view class="sc__sub" wx:if="{{kindKey !== '显形'}}">{{matchNote}}</view>
@@ -35,7 +35,7 @@
       <cy-gk-mark class="sc__mark" wx:if="{{kindKey !== '显形' && (reply || imageUrl || audioUrl)}}" ok="{{true}}" size="big" />
       <block wx:if="{{kindKey === '语音'}}">
         <view class="sc__bub sc__bub--voice {{playing ? 'sc__bub--playing' : ''}}" wx:if="{{audioUrl}}" bindtap="onPlay"
-              aria-role="button" aria-label="{{playing ? '暂停商家的语音' : '播放商家的语音'}}"
+              aria-role="button" aria-label="{{playing ? L.pauseMerchantS : L.playMerchantS}}"
               hover-class="sc__press" hover-stay-time="80">
           <view class="sc__play"></view>
           <view class="sc__wave">
@@ -48,7 +48,7 @@
 
       <block wx:elif="{{kindKey === '图片'}}">
         <image class="sc__pic" wx:if="{{imageUrl}}" src="{{imageUrl}}" mode="aspectFill"
-               aria-role="img" aria-label="商家配的图" />
+               aria-role="img" aria-label="{{L.merchantSPicture}}" />
         <view class="gres__t sc__reply" wx:if="{{reply}}">{{reply}}</view>
       </block>
 
@@ -71,7 +71,7 @@
             </view>
             <view class="sc__pill">
               <view class="sc__pill-t">{{titleText}}</view>
-              <view class="sc__pill-s">对准这一站的码</view>
+              <view class="sc__pill-s">{{L.pointStopS}}</view>
               <view class="sc__pill-s">{{matchNote}}</view>
             </view>
           </block>
@@ -84,15 +84,15 @@
         </view>
         <view class="sc__camoff" wx:elif="{{!arLive}}">
           <view class="sc__camoff-h">{{titleText}}</view>
-          <view class="sc__camoff-t">相机没开成。用微信扫一扫这一站照样能过。</view>
-          <view class="sc__act sc__act--ghost" bindtap="onOpenCamSetting" aria-role="button" aria-label="去设置里开相机权限"
-                hover-class="sc__press" hover-stay-time="80">去设置</view>
-          <view class="sc__act" bindtap="onScan" aria-role="button" aria-label="用微信扫一扫"
-                hover-class="sc__press" hover-stay-time="80">用微信扫一扫</view>
+          <view class="sc__camoff-t">{{L.cameraDidnT}}</view>
+          <view class="sc__act sc__act--ghost" bindtap="onOpenCamSetting" aria-role="button" aria-label="{{L.allowCameraAccess}}"
+                hover-class="sc__press" hover-stay-time="80">{{L.openSettings}}</view>
+          <view class="sc__act" bindtap="onScan" aria-role="button" aria-label="{{L.useWechatScan}}"
+                hover-class="sc__press" hover-stay-time="80">{{L.useWechatScan}}</view>
         </view>
         <!-- 旁路扫完回来的东西没有镜头可叠 —— 按图片档的样子给,不空手骗人说显形了 -->
         <image class="sc__pic" wx:if="{{!camLive && !arLive && overlayUrl}}" src="{{overlayUrl}}" mode="aspectFill"
-               aria-role="img" aria-label="显形出来的图" />
+               aria-role="img" aria-label="{{L.revealedImage}}" />
         <view class="sc__bub" wx:if="{{!camLive && !arLive && reply}}">{{reply}}</view>
         <!-- 真 AR(xr-frame):东西钉在现实里 —— 平面放置 / 贴着识别图长出来。
              说明文字与气泡盖在 3D 画面上,但这一层必须 pointer-events:none:
@@ -105,11 +105,11 @@
         <view class="sc__arui" wx:if="{{arLive}}">
           <view class="sc__pill" wx:if="{{arPill}}">
             <image class="sc__pill-mk" wx:if="{{arMode === 'MARKER'}}" src="{{markerUrl}}" mode="aspectFill"
-                   aria-role="img" aria-label="要找的那张图" />
+                   aria-role="img" aria-label="{{L.imageFind}}" />
             <view class="sc__pill-t">{{titleText}}</view>
             <view class="sc__pill-s">{{arPill}}</view>
-            <view class="sc__ar-giveup" bindtap="onArGiveUp" aria-role="button" aria-label="看不到，改成镜头叠图"
-                  hover-class="sc__press" hover-stay-time="80">看不到？改成叠图</view>
+            <view class="sc__ar-giveup" bindtap="onArGiveUp" aria-role="button" aria-label="{{L.canTSee2}}"
+                  hover-class="sc__press" hover-stay-time="80">{{L.canTSee3}}</view>
           </view>
           <view class="sc__bub sc__ar-bub" wx:if="{{arDone && reply}}">{{reply}}</view>
         </view>
@@ -117,7 +117,7 @@
 
       <view class="gres__t sc__reply" wx:elif="{{reply}}">{{reply}}</view>
       <view class="sbtn2 pri sc__cont" wx:if="{{kindKey !== '显形' && (reply || imageUrl || audioUrl)}}" catchtap="onClose"
-            aria-role="button" aria-label="继续" bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-rm="{{reducedMotion ? 1 : 0}}" data-big="1" hover-class="sbtn2--press" hover-stay-time="80">继续</view>
+            aria-role="button" aria-label="{{L.continue}}" bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-rm="{{reducedMotion ? 1 : 0}}" data-big="1" hover-class="sbtn2--press" hover-stay-time="80">{{L.continue}}</view>
     </view>
   </view>
 </cy-play-stage>

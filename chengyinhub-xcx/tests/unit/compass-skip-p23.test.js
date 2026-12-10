@@ -2,10 +2,10 @@
 // 作者可勾「允许跳过」(默认关);读取失败两次后出现「跳过这一站」;服务端 0 分完成并记下跳过。
 // 次数、作者开关、队长放行全在服务端判,客户端只报失败、只发跳过请求、只照服务端的 canSkip 显示按钮。
 const test = require('node:test');
+const { zhSource } = require('../helpers/i18n-zh-source.js');
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
 const path = require('node:path');
-const read = (p) => fs.readFileSync(path.join(__dirname, '../../', p), 'utf8');
+const read = (p) => zhSource(path.join(__dirname, '../../', p));
 const { pickPlayKit, serverAction, serverPayload } = require('../../pages/play/utils/playkit-view.js');
 const config = require('../../pages/publish/utils/publish/advanced-game-config.js');
 

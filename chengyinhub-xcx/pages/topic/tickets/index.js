@@ -1,6 +1,8 @@
 // 主题票夹(xfer-20261207 HOME,原型 home.js showHome 1:1):本城编辑精选的主题叠成一摞票,点票条展开,「选择」进主题页开始。
 // 数据与首页编辑精选同源(/api/topic/list + home-city-lists 的城市口径),这里不另起推荐规则。
 // 进场:整摞从屏幕下方 900px 处逐张(45ms 一张)弹上来,与原型 .tkh:not(.in) → .tkh.in 相同;减少动态效果时直接到位。
+const { attach } = require('../../../utils/i18n.js')
+const I18N_NS = require('../i18n/topic.js')
 const app = getApp()
 const homeCityLists = require('../../../utils/index/home-city-lists.js')
 const { readReducedMotion } = require('../../../utils/motion-preference.js')
@@ -10,6 +12,7 @@ const INFO_WAIT_MS = 2500   // 等详情补外观名 / 章数的上限;到点先
 Page({
   data: { tickets: [], rows: [], fits: [], height: 0, state: 'loading', reduced: false, entered: false },
   onLoad(options) {
+    attach(this, I18N_NS)
     this._city = decodeURIComponent((options && options.city) || '')
     this._open = 0
     this.setData({ reduced: !!readReducedMotion() })

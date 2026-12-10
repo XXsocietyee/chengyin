@@ -1,8 +1,8 @@
 'use strict'
 // 第九轮 m2 第 3 项:路线分享卡。首尾各剪 150 米,路线框与大数字不相交,画面只用传入的数据。
 const test = require('node:test')
+const { zhSource } = require('../helpers/i18n-zh-source.js')
 const assert = require('node:assert')
-const fs = require('fs')
 const path = require('path')
 const rc = require('../../pages/play/utils/route-card.js')
 
@@ -54,12 +54,12 @@ test('画卡:底图之上出字和码', () => {
 })
 
 test('游玩页:通关面板里就是这张卡,保存走同一张,不另加通关页,不奖励分享', () => {
-  const src = fs.readFileSync(path.join(__dirname, '../../pages/play/index.js'), 'utf8')
+  const src = zhSource(path.join(__dirname, '../../pages/play/index.js'))
   assert.match(src, /this\.buildReview\(\); this\._startRouteCard\(\);/)
   assert.match(src, /paintFinishCard\(cb\) \{\s*const rc = this\.data\.routeCard \|\| \{\};\s*if \(rc\.on && \(rc\.ready \|\| rc\.error && this\.data\.finishSnap\)/)
   const share = src.slice(src.indexOf('  shareRouteCard() {'), src.indexOf('  paintFinishCard(cb) {'))
   assert.doesNotMatch(share, /reward|grant|coupon|xp/i)
-  const wxml = fs.readFileSync(path.join(__dirname, '../../pages/play/index.wxml'), 'utf8')
+  const wxml = zhSource(path.join(__dirname, '../../pages/play/index.wxml'))
   assert.match(wxml, /<canvas type="2d" id="routecv"/)
   assert.match(wxml, /bindtap="saveFinishCard">保存图片<\/cy-btn>/)
 })

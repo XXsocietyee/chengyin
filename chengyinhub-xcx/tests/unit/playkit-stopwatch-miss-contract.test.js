@@ -4,21 +4,21 @@
  * 停准了走台面判定屏,这一屏不该出现。 */
 
 const test = require('node:test');
+const { zhSource } = require('../helpers/i18n-zh-source.js');
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
 const path = require('node:path');
 const Module = require('node:module');
 
 const ROOT = path.resolve(__dirname, '../..');
 const DIR = path.join(ROOT, 'pages/playkit/components/playkit-stopwatch');
 const COMPONENT_PATH = path.join(DIR, 'index.js');
-const WXML = fs.readFileSync(path.join(DIR, 'index.wxml'), 'utf8');
+const WXML = zhSource(path.join(DIR, 'index.wxml'));
 
 global.setInterval = () => ({ fake: true });
 global.clearInterval = () => {};
 global.setTimeout = () => ({ fake: true });
 
-function load(triesLeft, source = fs.readFileSync(COMPONENT_PATH, 'utf8')) {
+function load(triesLeft, source = zhSource(COMPONENT_PATH)) {
   let definition = null;
   global.Component = (config) => { definition = config; };
   global.Behavior = (b) => b;
@@ -125,7 +125,7 @@ test('规则显示保留毫秒精度；非整十毫秒容差不能被四舍五�
       assert.equal(vm.data.toleranceMs, toleranceMs, '显示格式不能改写判定属性');
     }
   }
-  const source = fs.readFileSync(COMPONENT_PATH, 'utf8');
+  const source = zhSource(COMPONENT_PATH);
   assertDisplay(source);
   // 2026-12-09 games-c: 容差不再上屏(原型 G:206),负控锚点改成目标秒数的显示精度
   const rounded = source.replace('targetText: Number(target || 0).toFixed(3)',

@@ -3,6 +3,8 @@
    · 每过一个章节点亮一个小圆点,并冒出「第 N 章 ✓」;
    · 只有真的全部完成才开宝箱庆祝,不会自己归零重来。
    进度只认后端已下发的 unlockedChapterCount / totalChapterCount,没买或没开局就是 0,不演示假进度。 */
+const { attach } = require('../../../../../utils/i18n.js');
+const I18N_NS = require('../../../i18n/topic.js');
 const DUR = 2200;
 // easeOutCubic 的反函数:已知进度 p 求到达时刻,用来安排每个圆点何时点亮
 const timeAt = (p) => 1 - Math.cbrt(1 - p);
@@ -22,9 +24,9 @@ Component({
   },
   lifetimes: {
     // L06-128:创建时属性 observer 已经 _prepare 过就不再来一遍
-    attached() { if (!this._prepared) this._prepare(); },
+    attached() { this._i18nOff = attach(this, I18N_NS); if (!this._prepared) this._prepare(); },
     ready() { this._ready = true; this._observe(); },
-    detached() { this._ready = false; if (this._io) this._io.disconnect(); this._io = null; this._clear(); },
+    detached() { if (this._i18nOff) this._i18nOff(); this._ready = false; if (this._io) this._io.disconnect(); this._io = null; this._clear(); },
   },
   methods: {
     _clear() { (this._timers || []).forEach(clearTimeout); this._timers = []; },

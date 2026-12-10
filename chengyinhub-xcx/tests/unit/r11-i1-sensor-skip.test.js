@@ -1,10 +1,10 @@
 // 第十一轮 i1(业主规则:站点永远不许把玩家困住):弹球、安静挑战、喊一嗓子、计步同罗盘一条规则 ——
 // 读不出数两次或拒了权限,服务端给「跳过这一站」(0 分);客户端只报失败、只发跳过、只照服务端的 canSkip 显示。
 const test = require('node:test');
+const { zhSource } = require('../helpers/i18n-zh-source.js');
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
 const path = require('node:path');
-const read = (p) => fs.readFileSync(path.join(__dirname, '../../', p), 'utf8');
+const read = (p) => zhSource(path.join(__dirname, '../../', p));
 const { pickPlayKit, serverAction, serverPayload } = require('../../pages/play/utils/playkit-view.js');
 
 const GAMES = { ballshake: 'ballShake', quiethold: 'quietHold', shout: 'shout', walk: 'steps' };

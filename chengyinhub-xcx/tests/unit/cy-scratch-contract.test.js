@@ -18,12 +18,12 @@
  */
 
 const assert = require('node:assert/strict')
+const { zhSource } = require('../helpers/i18n-zh-source.js')
 const test = require('node:test')
-const fs = require('node:fs')
 const path = require('node:path')
 
 const ROOT = path.resolve(__dirname, '../..')
-const read = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8')
+const read = (rel) => zhSource(path.join(ROOT, rel))
 const JS = read('pages/playkit/components/scratch/index.js')
 const WXML = read('pages/playkit/components/scratch/index.wxml')
 const { sampledAlphaProgress, CLEARED_ALPHA } = require('../../pages/playkit/utils/scratch-progress.js')

@@ -3,13 +3,13 @@
 //  · photoCheck 出卡 G:227:「藏品卡已收进背包」
 //  · d20 D:268 眉标「检定 · 属性」、D:329 算式写属性名、D:334-336 结算句(成败只读回执)
 const test = require('node:test');
+const { zhSource } = require('../helpers/i18n-zh-source.js');
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 
 const DIR = path.join(__dirname, '../../pages/playkit/components');
-const read = (kit, ext) => fs.readFileSync(path.join(DIR, kit, 'index.' + ext), 'utf8');
+const read = (kit, ext) => zhSource(path.join(DIR, kit, 'index.' + ext));
 
 test('qaShot: 过了那一句照原型 photoCheck', () => {
   assert.match(read('playkit-qa', 'js'), /const HEAD_SHOT = '通过审核，照片收进证据卡';/);

@@ -1,7 +1,7 @@
 'use strict'
 
 const assert = require('node:assert/strict')
-const fs = require('node:fs')
+const { zhSource } = require('../helpers/i18n-zh-source.js')
 const path = require('node:path')
 const test = require('node:test')
 
@@ -19,7 +19,7 @@ const TARGETS = [
 ]
 
 const PSEUDO_ICON = /[›‹×✕✓＋↗◷✦⋯→←⏳◈✎🏅▶⏸]/
-const read = (relativePath) => fs.readFileSync(path.join(ROOT, relativePath), 'utf8')
+const read = (relativePath) => zhSource(path.join(ROOT, relativePath))
 
 function visibleSource(source) {
   return source

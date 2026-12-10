@@ -1,6 +1,6 @@
 const { test } = require('node:test');
+const { zhSource } = require('../helpers/i18n-zh-source.js');
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
 const path = require('node:path');
 
 const toasts = [];
@@ -103,13 +103,13 @@ test('内置数值改名写入主题 JSON，回读及作者文案有默认值', 
   assert.equal(loaded.data.runtimeHpInitialLabel, '精力');
   loaded.onRuntimeName(event('hpName', '甲'.repeat(25)));
   assert.equal(loaded._runtimeConfig().hpName.length, 20);
-  const wxml = fs.readFileSync(path.join(__dirname, '../../pages/publish/fabu/index.wxml'), 'utf8');
+  const wxml = zhSource(path.join(__dirname, '../../pages/publish/fabu/index.wxml'));
   // 2026-10-12 用户定:数值消耗是通用的,章节弹窗不再单设「{{runtimeHpLabel}}消耗」;改名后的标签仍用于章末配给的扣减项
   assert.doesNotMatch(wxml, /\{\{runtimeHpLabel\}\}消耗/);
   assert.match(wxml, /\|\| runtimeHpLabel\}\}<\/text>/);
   assert.match(wxml, /开局\{\{runtimeHpInitialLabel\}\}/);
-  assert.match(fs.readFileSync(path.join(__dirname, '../../pages/publish/fabu/runtime-editor.wxml'), 'utf8'), /item.statLabel \+ '变化'/);
-  const detail = fs.readFileSync(path.join(__dirname, '../../pages/publish/fabu/topic-detail-sheet.wxml'), 'utf8');
+  assert.match(zhSource(path.join(__dirname, '../../pages/publish/fabu/runtime-editor.wxml')), /item.statLabel \+ '变化'/);
+  const detail = zhSource(path.join(__dirname, '../../pages/publish/fabu/topic-detail-sheet.wxml'));
   assert.match(detail, /data-stat="hp" bindtap="editRuntimeStat"/);
   assert.match(detail, /data-stat="luck" bindtap="editRuntimeStat"/);
   assert.match(detail, /data-stat="action" bindtap="editRuntimeStat"/);
@@ -191,7 +191,7 @@ test('旧CHALLENGE无v2在新面板只读，所有编辑入口与完成均保留
 });
 
 test('第一章设置有入口，初始状态完成保存、关闭丢弃', () => {
-  const wxml = fs.readFileSync(path.join(__dirname, '../../pages/publish/fabu/index.wxml'), 'utf8');
+  const wxml = zhSource(path.join(__dirname, '../../pages/publish/fabu/index.wxml'));
   assert.match(wxml, /popChapterAction == 1 && chapterNumbers\[popChapterIndex\] == 1[^>]+bindtap="openInitialState"/);
   global.Page = config => { global.pageConfig = config; };
   require('../../pages/publish/fabu/index.js');
@@ -319,7 +319,7 @@ test('章节默认完成规则不写入主题配置，值域页面不显示内�
   assert.equal(p.data.formData.themeRuntimeConfig, '');
   assert.equal(p._saveChapterRules(), true);
   assert.equal(p.data.formData.themeRuntimeConfig, '');
-  const wxml = fs.readFileSync(path.join(__dirname, '../../pages/publish/fabu/index.wxml'), 'utf8');
+  const wxml = zhSource(path.join(__dirname, '../../pages/publish/fabu/index.wxml'));
   assert.match(wxml, /完成要求/);
   assert.match(wxml, /bindchange="onChapterCompleteAll"/);
   assert.match(wxml, /互斥选项/);
@@ -516,7 +516,7 @@ test('章末消耗：存量生命/自定义数值消耗在章节弹窗可见可�
   assert.equal(p._saveChapterRules(), true);
   row = p._runtimeConfig().chapters[0];
   assert.deepEqual([row.hpCost, row.luckCost, row.statCosts], [0, 0, undefined]);
-  const wxml = fs.readFileSync(path.join(__dirname, '../../pages/publish/fabu/index.wxml'), 'utf8');
+  const wxml = zhSource(path.join(__dirname, '../../pages/publish/fabu/index.wxml'));
   assert.match(wxml, /章末消耗/);
   assert.match(wxml, /bind:change="addChapterCost"/);
 });
@@ -579,7 +579,7 @@ test('章末配给：写入既有 survival.rations（本章 actKey），每章�
   saved = JSON.parse(p.data.formData.themeRuntimeConfig);
   assert.deepEqual(saved.gameplayRuntime.survival.rations.map(r => r.actKey), ['chapter_12'], '关闭只移除本章');
   assert.equal(runtime.validate(saved, initial.parse('{"schemaVersion":1,"stateEnabled":true,"hp":{"enabled":true,"init":8,"max":12}}'), ['BLOCK_HP_COST']), '');
-  const wxml = fs.readFileSync(path.join(__dirname, '../../pages/publish/fabu/index.wxml'), 'utf8');
+  const wxml = zhSource(path.join(__dirname, '../../pages/publish/fabu/index.wxml'));
   const settings = wxml.slice(wxml.indexOf('pop-chapter-settings'));
   assert.match(settings, /章末配给<\/text>[\s\S]*?bindchange="onChapterRationToggle"/);
   assert.match(settings, /bind:change="onChapterRationItem"/);
@@ -675,7 +675,7 @@ test('AUDIT-1122 L03-231 互斥组有稳定 gid（只在视图里，不存配置
   assert.equal(new Set(gids).size, 3);
   p.removeChapterExclusiveGroup({ currentTarget: { dataset: { index: 1 } } });
   assert.deepEqual(p.data.runtimeChapterRules.groups.map(g => g.gid), [gids[0], gids[2]]);
-  const wxml = fs.readFileSync(path.join(__dirname, '../../pages/publish/fabu/index.wxml'), 'utf8');
+  const wxml = zhSource(path.join(__dirname, '../../pages/publish/fabu/index.wxml'));
   assert.match(wxml, /wx:for="\{\{runtimeChapterRules\.groups\}\}" wx:for-item="group" wx:for-index="gi" wx:key="gid"/);
   assert.match(wxml, /wx:for="\{\{img\.list\(nodesForm\.imgUrl\)\}\}" wx:key="\*this"/);
 });

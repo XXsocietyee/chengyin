@@ -1,12 +1,12 @@
 'use strict';
 
 const test = require('node:test');
+const { zhSource } = require('../helpers/i18n-zh-source.js');
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
 const path = require('node:path');
 
 const ROOT = path.resolve(__dirname, '../..');
-const read = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8');
+const read = (rel) => zhSource(path.join(ROOT, rel));
 
 const walkingSync = require('../../pages/play/utils/walking-sync.js');
 const { createStoryNarration } = require('../../pages/play/utils/story-narration.js');

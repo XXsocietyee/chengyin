@@ -1,4 +1,5 @@
 const test = require('node:test');
+const { zhSource } = require('../helpers/i18n-zh-source.js');
 const { beforeEach } = require('node:test');
 const assert = require('node:assert/strict');
 const cfg = require('../../pages/publish/utils/publish/advanced-game-config.js');
@@ -433,7 +434,7 @@ test('独立模板无上下文仍拦真实冲突，空主题上下文也不当�
 });
 
 test('R5 输入挑战不显示旧的限时秒数输入；只有旧版配置保留该字段', () => {
-  const wxml = require('node:fs').readFileSync(require('node:path').join(__dirname, '../../pages/publish/temp/index.wxml'), 'utf8');
+  const wxml = zhSource(require('node:path').join(__dirname, '../../pages/publish/temp/index.wxml'));
   // 2026-11-19:次数上限(选填)收进「高级设置 · 作答规则」(editor-layout.js);这里只剩旧版配置才出现的限时秒数
   const grid = wxml.match(/<block wx:if="\{\{advanced\.outcomeRules\.version !== 1\}\}">\n\s*<view class="cg-cfg-label">限时（3 至 120 秒）[^\n]*data-section="typeIn" data-field="seconds"[^\n]*\n\s*<\/block>/);
   assert.ok(grid, '旧版配置才显示秒数；R5（outcomeRules v1）不显示秒数，限时只由限时挑战附加项设置');
@@ -504,7 +505,7 @@ test('选项反馈图片：最多 3 张，第 4 张被拒；查看大图、更�
 });
 
 test('玩法设置直接在玩法卡内（不再有玩法配置浮层）；选项问答分区：题目 / 作答规则 / 选项；判断开关与反馈图片位置', () => {
-  const wxml = require('node:fs').readFileSync(require('node:path').join(__dirname, '../../pages/publish/temp/index.wxml'), 'utf8');
+  const wxml = zhSource(require('node:path').join(__dirname, '../../pages/publish/temp/index.wxml'));
   assert.doesNotMatch(wxml, /wx:if="\{\{gameConfigOpen\}\}"/, '玩法配置不再是浮层');
   const card = wxml.slice(wxml.indexOf('id="game-cfg"'), wxml.indexOf('<!-- R5：互动工具'));
   assert.match(card, /gameSection === 'qa'/, '选项问答设置在玩法卡内');
@@ -534,7 +535,7 @@ test('多选正确答案与服务端一致：就地提示、不替作者改答�
   assert.equal(p.data.qaAnswerError, '');
   const saved = JSON.parse(p.prepareFormData().advancedConfigJson);
   assert.deepEqual(saved.qa.options.map(o => !!o.correct), [false, true, true]);
-  const wxml = require('node:fs').readFileSync(require('node:path').join(__dirname, '../../pages/publish/temp/index.wxml'), 'utf8');
+  const wxml = zhSource(require('node:path').join(__dirname, '../../pages/publish/temp/index.wxml'));
   assert.match(wxml, /wx:if="\{\{advanced.qa.judge !== false && qaAnswerError\}\}" title="\{\{qaAnswerError\}\}"/);
 });
 

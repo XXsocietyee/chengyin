@@ -1,7 +1,7 @@
 'use strict'
 
 const assert = require('node:assert/strict')
-const fs = require('node:fs')
+const { zhSource } = require('../helpers/i18n-zh-source.js')
 const path = require('node:path')
 const test = require('node:test')
 
@@ -20,9 +20,9 @@ function rule(source, selector) {
 }
 
 function assertContract(overrides = {}) {
-  const wxml = overrides.wxml === undefined ? fs.readFileSync(WXML, 'utf8') : overrides.wxml
-  const wxss = (overrides.wxss === undefined ? fs.readFileSync(WXSS, 'utf8') : overrides.wxss)
-    + '\n' + fs.readFileSync(SHOPSTRIP_WXSS, 'utf8')
+  const wxml = overrides.wxml === undefined ? zhSource(WXML) : overrides.wxml
+  const wxss = (overrides.wxss === undefined ? zhSource(WXSS) : overrides.wxss)
+    + '\n' + zhSource(SHOPSTRIP_WXSS)
   assert.match(wxml, /class="gp2__opt-audio"[^>]*aria-label="\{\{audioNodeId==='opt'\+item\.k && audioPlaying \? '暂停选项音频' : '播放选项音频'\}\}"/)
   // ⚠️ .poi__go 2026-09-09 照原型搬后视觉高只有 30px,热区改由透明 ::after 撑 ——
   //    它有下面那三条专门的断言,不再走这个「视觉高即命中高」的循环。
@@ -49,7 +49,7 @@ test('核心游玩页五个紧凑控件统一 44px，播放语义随状态切换
 })
 
 test('负控：结束导航恢复 56rpx 会判红', () => {
-  const wxss = fs.readFileSync(WXSS, 'utf8').replace(
+  const wxss = zhSource(WXSS).replace(
     /(\.navtop__x\s*\{[^}]*?)width:\s*var\(--cy-btn-h\);\s*height:\s*var\(--cy-btn-h\);/s,
     '$1width:56rpx; height:56rpx;',
   )
@@ -57,7 +57,7 @@ test('负控：结束导航恢复 56rpx 会判红', () => {
 })
 
 test('负控：选项音频退回静态播放名称会判红', () => {
-  const wxml = fs.readFileSync(WXML, 'utf8').replace(
+  const wxml = zhSource(WXML).replace(
     "aria-label=\"{{audioNodeId==='opt'+item.k && audioPlaying ? '暂停选项音频' : '播放选项音频'}}\"",
     'aria-label="播放选项音频"',
   )

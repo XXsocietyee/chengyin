@@ -2,10 +2,10 @@
      + 勋章名 / 第几枚 + 大标题 + 四格统计(彩色字形图标)+ 新纪录卡(有真数据才出)+ 两颗按钮。 -->
 <view class="md {{on ? 'on' : ''}} {{dropped ? 'dropped' : ''}} {{reducedMotion ? 'md--reduced' : ''}}" wx:if="{{show}}" catchtouchmove="noop">
   <view class="md__rays"></view>
-  <view class="md__back cyb cyb--at" style="top: {{backTop}}px;" bindtap="onClose" aria-role="button" aria-label="返回" hover-class="cyb--on" hover-stay-time="80"></view>
+  <view class="md__back cyb cyb--at" style="top: {{backTop}}px;" bindtap="onClose" aria-role="button" aria-label="{{L.bm}}" hover-class="cyb--on" hover-stay-time="80"></view>
   <image wx:for="{{sparks}}" wx:key="index" class="spark" src="./gl_spark.svg" style="{{item}}" />
   <view class="mstack">
-    <view wx:for="{{items}}" wx:key="key" class="hexw" style="{{poses[index]}}" bindtap="onTap" aria-role="button" aria-label="{{item.name}}{{items.length > 1 ? '，点按看下一枚' : ''}}" hover-class="md-pressed" hover-stay-time="80">
+    <view wx:for="{{items}}" wx:key="key" class="hexw" style="{{poses[index]}}" bindtap="onTap" aria-role="button" aria-label="{{item.name}}{{items.length > 1 ? L.ba : ''}}" hover-class="md-pressed" hover-stay-time="80">
       <view class="hex hex--{{index % 4}}" style="transition-delay: {{(items.length - 1 - index) * 360}}ms;">
         <view class="hex__in"></view>
         <image wx:if="{{item.img}}" class="hex__img" src="{{item.img}}" mode="aspectFill" />
@@ -14,8 +14,8 @@
       </view>
     </view>
   </view>
-  <view class="mnav mnav--l" wx:if="{{items.length > 1}}" bindtap="onPrev" aria-role="button" aria-label="上一枚" hover-class="md-pressed" hover-stay-time="80"><view class="mnav__chev mnav__chev--l"></view></view>
-  <view class="mnav mnav--r" wx:if="{{items.length > 1}}" bindtap="onNext" aria-role="button" aria-label="下一枚" hover-class="md-pressed" hover-stay-time="80"><view class="mnav__chev mnav__chev--r"></view></view>
+  <view class="mnav mnav--l" wx:if="{{items.length > 1}}" bindtap="onPrev" aria-role="button" aria-label="{{L.bb}}" hover-class="md-pressed" hover-stay-time="80"><view class="mnav__chev mnav__chev--l"></view></view>
+  <view class="mnav mnav--r" wx:if="{{items.length > 1}}" bindtap="onNext" aria-role="button" aria-label="{{L.bc}}" hover-class="md-pressed" hover-stay-time="80"><view class="mnav__chev mnav__chev--r"></view></view>
   <view class="mname fade">
     <text class="mname__b">{{items[order[0]].name}}</text>
     <text class="mname__s">{{items[order[0]].sub}}{{items.length > 1 ? ' · ' + (order[0] + 1) + '/' + items.length : ''}}</text>
@@ -27,10 +27,10 @@
       <view class="mg__c" wx:for="{{stats}}" wx:key="k"><image class="mg__ic" src="./gl_{{item.glyph}}.svg" /><view><text class="mg__k">{{item.k}}</text><text class="mg__v">{{shown[index] || item.v}}</text></view></view>
     </view>
     <view class="mrec" wx:if="{{record}}">
-      <view class="mrec__h"><image class="mrec__ic" src="./gl_trophy.svg" />新纪录</view>
+      <view class="mrec__h"><image class="mrec__ic" src="./gl_trophy.svg" />{{L.bn}}</view>
       <text class="mrec__s">{{record.label}}</text>
       <text class="mrec__b">{{record.text}}</text>
-      <view class="mrec__stk"><text class="mrec__stk1">新纪录</text><text class="mrec__stk2">{{record.tag}}</text></view>
+      <view class="mrec__stk"><text class="mrec__stk1">{{L.bn}}</text><text class="mrec__stk2">{{record.tag}}</text></view>
     </view>
   </view>
   <view class="md__btns fade">

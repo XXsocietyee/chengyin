@@ -1,8 +1,8 @@
 // qx-b5 §27.6 主持预约:只按服务端 reservationState 显示,主持未接受前不开放付款。
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const fs = require('fs');
 const path = require('path');
+const { zhSource } = require('../helpers/i18n-zh-source.js');
 const { hostReservationView } = require('../../pages/activity/utils/host-reservation.js');
 
 const ROOT = path.join(__dirname, '..', '..');
@@ -31,12 +31,12 @@ test('无条目:ELIGIBLE + 不允许加入候补 + NONE ⇒ 需先请求主持;�
 });
 
 test('结算页接线:主持未接受前按钮关闭;候补读包接受 ELIGIBLE 且不允许加入的合法形态', () => {
-  const js = fs.readFileSync(path.join(ROOT, 'pages/activity/baoming/baoming.js'), 'utf8');
+  const js = zhSource(path.join(ROOT, 'pages/activity/baoming/baoming.js'));
   assert.match(js, /const hostBlocked = !!\(data\.hostResv && data\.hostResv\.required\) && !activeOffer;/);
   assert.match(js, /&& !signupClosed && !hostBlocked/);
   assert.match(js, /if \(joinAllowed && eligibility !== 'ELIGIBLE'\) return null;/);
   assert.match(js, /'REQUESTED', 'REJECTED'/);
   assert.match(js, /url: '\/api\/club\/event-ops\/host\/request'/);
-  const wxml = fs.readFileSync(path.join(ROOT, 'pages/activity/baoming/baoming.wxml'), 'utf8');
+  const wxml = zhSource(path.join(ROOT, 'pages/activity/baoming/baoming.wxml'));
   assert.match(wxml, /hostResv\.required && !waitlistOfferId \? '请先预约主持'/);
 });

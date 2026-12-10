@@ -1,8 +1,8 @@
 'use strict'
 // 所有runtime值来自真实tracker/roam/play caller的隔离SDK夹具。仅验证合同，不是真机或HTTP证据。
 const { test } = require('node:test')
+const { zhSource } = require('../helpers/i18n-zh-source.js')
 const assert = require('node:assert/strict')
-const fs = require('node:fs')
 const vm = require('node:vm')
 const crypto = require('node:crypto')
 const { stableJson } = require('../../scripts/uiaudit/trusted-attestation')
@@ -63,7 +63,7 @@ function harness(noBackground) {
   h.tracker.acquire = (key, options) => { h.acquireOptions.set(key, options); return acquire(key, options) }
   const revoke = h.tracker.revoke
   h.tracker.revoke = key => { h.revokedOrder = ++h.order; return revoke(key) }
-  const playSource = fs.readFileSync(require.resolve('../../pages/play/index.js'), 'utf8')
+  const playSource = zhSource(require.resolve('../../pages/play/index.js'))
   const context = { wx, app, playLocationOwnerSequence: 0, bgTracker: h.tracker, cyModal: { show: o => h.modals.push(o) },
     playAccuracy: require('../../pages/play/utils/play-accuracy.js'),
     arrivalReading: require('../../pages/play/utils/arrival-reading.js'),   // qx-b1:定位样本带采样时刻

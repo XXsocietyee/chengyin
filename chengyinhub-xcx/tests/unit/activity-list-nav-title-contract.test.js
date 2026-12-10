@@ -7,12 +7,12 @@
 // 本契约的核心不是"长得对",而是**把本页的 nav 配置真喂给共享组件的算法**,断言算出来
 // showTitle === true。这样页面一旦把 action 塞回导航条,守卫立刻判红。
 const assert = require('node:assert/strict')
-const fs = require('node:fs')
 const path = require('node:path')
+const { zhSource } = require('../helpers/i18n-zh-source.js')
 const test = require('node:test')
 
 const ROOT = path.resolve(__dirname, '../..')
-const read = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8')
+const read = (rel) => zhSource(path.join(ROOT, rel))
 
 // 共享组件 cy-nav-bar 的纯算法(不复制一份到测试里 —— 复制的那份只会证明它自己)
 function loadTitleInsets() {

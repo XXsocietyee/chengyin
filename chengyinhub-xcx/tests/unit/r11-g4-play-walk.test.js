@@ -1,10 +1,10 @@
 // 第十一轮 g4:rig 走查发现的游玩页问题。
 const { test } = require('node:test')
+const { zhSource } = require('../helpers/i18n-zh-source.js')
 const assert = require('node:assert/strict')
-const fs = require('node:fs')
 const path = require('node:path')
 const ROOT = path.join(__dirname, '../..')
-const read = rel => fs.readFileSync(path.join(ROOT, rel), 'utf8')
+const read = rel => zhSource(path.join(ROOT, rel))
 
 test('预测「不选，继续」之后:卡面不再说「转到想选的那张，点它」,也不出「就选这个」', () => {
   const wxml = read('pages/playkit/components/playkit-predict/index.wxml')

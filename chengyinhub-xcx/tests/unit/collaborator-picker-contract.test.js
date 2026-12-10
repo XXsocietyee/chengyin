@@ -1,11 +1,11 @@
 const { beforeEach, test } = require('node:test');
+const { zhSource } = require('../helpers/i18n-zh-source.js');
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
 const path = require('node:path');
 
 const COMPONENT = '../../pages/publish/components/collaborator-picker/index.js';
 const ROOT = path.resolve(__dirname, '../..');
-const read = (relativePath) => fs.readFileSync(path.join(ROOT, relativePath), 'utf8');
+const read = (relativePath) => zhSource(path.join(ROOT, relativePath));
 
 let componentConfig;
 let requests;

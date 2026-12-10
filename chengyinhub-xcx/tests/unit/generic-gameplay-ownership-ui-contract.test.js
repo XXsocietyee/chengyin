@@ -1,8 +1,8 @@
 const { test } = require('node:test');
+const { zhSource } = require('../helpers/i18n-zh-source.js');
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
 const path = require('node:path');
-const read = file => fs.readFileSync(path.resolve(__dirname, '../../pages/publish/', file), 'utf8').replace(/<!--[\s\S]*?-->/g, '');
+const read = file => zhSource(path.resolve(__dirname, '../../pages/publish/', file)).replace(/<!--[\s\S]*?-->/g, '');
 const topic = read('fabu/topic-detail-sheet.wxml');
 const template = read('temp/index.wxml');
 const station = read('fabu/index.wxml');
@@ -81,13 +81,13 @@ test('R4 结局归章节：章节设置有「设为结局」开关与条件，�
   const settings = station.slice(station.indexOf('pop-chapter-settings'));
   assert.match(settings, /设为结局<\/text>[\s\S]*?bindchange="onChapterEndingToggle"/);
   for (const handler of ['onChapterEndingKind', 'onChapterEndingPick']) assert.match(settings, new RegExp('bind:change="' + handler + '"'));
-  const js = fs.readFileSync(path.resolve(__dirname, '../../pages/publish/fabu/index.js'), 'utf8');
+  const js = zhSource(path.resolve(__dirname, '../../pages/publish/fabu/index.js'));
   for (const handler of ['onChapterEndingToggle', 'onChapterEndingKind', 'onChapterEndingPick']) assert.match(js, new RegExp('\\n  ' + handler + '\\(e\\) \\{'));
   assert.doesNotMatch(topic, /设为结局|onChapterEnding/);
 });
 
 test('R4 结局章回显：同步时写回「什么时候播」与条件下标，第二个结局不再显示成兜底', () => {
-  const js = fs.readFileSync(path.resolve(__dirname, '../../pages/publish/fabu/index.js'), 'utf8');
+  const js = zhSource(path.resolve(__dirname, '../../pages/publish/fabu/index.js'));
   const body = js.slice(js.indexOf('  _syncChapterEndingOptions(ending) {'), js.indexOf('  onChapterEndingToggle(e) {'));
   for (const field of ['chapterEndingKindIndex', 'chapterEndingPickIndex', 'endingTagOptions', 'endingNodeOptions']) {
     assert.match(body, new RegExp(field + ':'), '回显必须写回 ' + field);

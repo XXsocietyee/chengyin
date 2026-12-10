@@ -8,6 +8,7 @@ const test = require('node:test')
 const assert = require('node:assert/strict')
 const fs = require('node:fs')
 const path = require('node:path')
+const { zhSource } = require('../helpers/i18n-zh-source.js')
 const vm = require('node:vm')
 const uiSandbox = require('../helpers/ui-sandbox-vm.js')
 
@@ -71,7 +72,7 @@ function loadApply() {
       }
       if (request.endsWith('wizard-morph.js') || request.endsWith('publisher-identity.js')) {
         const rel = request.endsWith('wizard-morph.js') ? 'pages/club/shared/utils/wizard-morph.js' : 'utils/publisher-identity.js'
-        const src = fs.readFileSync(path.join(ROOT, rel), 'utf8')
+        const src = zhSource(path.join(ROOT, rel))
         const mod = { exports: {} }
         const context = Object.assign({}, sandbox, { module: mod, exports: mod.exports })
         context.require = (dep) => (dep.startsWith('.')
@@ -256,7 +257,7 @@ test('商家入驻:报过错再改正后提交,载荷与直接填对完全一致
 })
 
 test('商家入驻页面结构:每个必填栏有红色 * 和其下方 kind="field" 的 cy-inline-error,供 pageScrollTo 定位的 id', () => {
-  const wxml = fs.readFileSync(APPLY_WXML, 'utf8')
+  const wxml = zhSource(APPLY_WXML)
   for (const key of ['name', 'industryIds', 'phone', 'address', 'businessTime', 'businessLicense', 'realName', 'idCard']) {
     const start = wxml.indexOf(`id="apply-field-${key}"`)
     assert.ok(start > 0, `缺少 #apply-field-${key}`)
@@ -268,7 +269,7 @@ test('商家入驻页面结构:每个必填栏有红色 * 和其下方 kind="fie
   assert.match(wxml, /<view class="hp-label">经营日<text class="req" aria-hidden="true">\*<\/text><\/view>/)
   assert.match(wxml, /<cy-inline-error class="hp-err" wx:if="\{\{hoursErrors\.days\}\}" kind="field"/)
   assert.match(wxml, /<cy-inline-error class="hp-err" wx:if="\{\{hoursErrors\.time\}\}" kind="field"/)
-  const js = fs.readFileSync(APPLY_JS, 'utf8')
+  const js = zhSource(APPLY_JS)
   for (const text of ['请填写店铺名称', '请填写联系电话', '请上传营业执照', '至少选择一个经营日', '开始与结束时间不能相同']) {
     assert.ok(!js.includes(`toast('${text}')`) && !js.includes(`toast(!d.name ? '${text}'`), `${text} 不应再走弹窗`)
   }
@@ -404,7 +405,7 @@ test('结算页:单独同意未勾选仍按原样弹提示(同意类不转)', ()
 })
 
 test('结算页结构:参与人信息标签带红色 *,其下方是 kind="field" 的 cy-inline-error', () => {
-  const wxml = fs.readFileSync(BAOMING_WXML, 'utf8')
+  const wxml = zhSource(BAOMING_WXML)
   assert.match(wxml, /<view class="set_left">参与人信息<text class="form-required" aria-hidden="true">\*<\/text><\/view>/)
   const row = wxml.indexOf('class="address-info"')
   const err = wxml.indexOf('<cy-inline-error class="participant-err" wx:if="{{pageState === \'ready\' && participantError}}" kind="field" title="{{participantError}}" />')

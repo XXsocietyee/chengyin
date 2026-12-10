@@ -8,36 +8,36 @@
       <view class="dn__top">
         <view class="dn__shot">
           <image wx:if="{{photoUrl}}" class="dn__shot-img" src="{{photoUrl}}" mode="aspectFill"
-                 aria-role="img" aria-label="你刚拍下的作品" />
+                 aria-role="img" aria-label="{{L.pieceJustShot}}" />
           <cy-icon wx:else class="dn__shot-ph" name="camera" size="56" />
         </view>
         <view class="dn__title">{{title}}</view>
       </view>
 
-      <input class="dn__input {{named ? 'is-lock' : ''}}" value="{{value}}" placeholder="给它起个名字" disabled="{{named}}"
-             placeholder-class="dn__input-ph" maxlength="{{maxLength}}" aria-label="作品名字"
+      <input class="dn__input {{named ? 'is-lock' : ''}}" value="{{value}}" placeholder="{{L.giveName}}" disabled="{{named}}"
+             placeholder-class="dn__input-ph" maxlength="{{maxLength}}" aria-label="{{L.title}}"
              confirm-type="done" bindinput="onInput" bindconfirm="onSubmit" />
 
-      <view class="dn__sub" wx:if="{{sugCount}}">猫向导递来几个备选：</view>
+      <view class="dn__sub" wx:if="{{sugCount}}">{{L.catGuideOffers}}</view>
       <view class="dn__chips {{named ? 'is-lock' : ''}}" wx:if="{{sugCount}}">
         <view class="dn__chip" wx:for="{{suggestions}}" wx:key="*this"
               data-name="{{item}}" bindtap="onPickSuggestion"
-              aria-role="button" aria-label="用备选名 {{item}}" aria-disabled="{{named}}"
+              aria-role="button" aria-label="{{L.useSuggestion}} {{item}}" aria-disabled="{{named}}"
               hover-class="{{named ? 'none' : 'dn__chip--press'}}" hover-stay-time="80">「{{item}}」</view>
       </view>
     </block>
-    <view class="dn__won" wx:else>作品命名{{value ? ' · ' + value : ''}}</view>
+    <view class="dn__won" wx:else>{{L.namePiece}}{{value ? ' · ' + value : ''}}</view>
     <!-- 原型 api.ok(…, true):就地一句,不摆勾 -->
-    <view class="dn__res {{won ? 'dn__res--won' : ''}}" wx:if="{{named}}" aria-role="status">这件作品有名字了{{value ? '：「' + value + '」' : ''}}</view>
+    <view class="dn__res {{won ? 'dn__res--won' : ''}}" wx:if="{{named}}" aria-role="status">{{L.pieceHasName}}{{value ? '：「' + value + '」' : ''}}</view>
     <!-- 内嵌:主钮在卡里(原型 box.append(.mg-dn, .acts),同一张 .gk--inline);卡面 / 圆角 / 边饰按外观 × 配色走 gk-kit.wxss 的 .gk--inl -->
     <view wx:if="{{inline}}" class="dn__cta {{named ? 'dn__cta--res' : ''}}">
       <view class="dn__go {{named ? 'dn__go--next' : ''}} {{named || (hasName && !submitting) ? '' : 'dn__go--off'}}" bindtap="onSubmit"
-          aria-role="button" aria-label="{{named ? '继续' : ctaLabel}}" aria-disabled="{{!named && (!hasName || submitting)}}"
-          hover-class="{{named || (hasName && !submitting) ? 'dn__go--press' : 'none'}}" hover-stay-time="80">{{named ? '继续' : ctaLabel}}</view>
+          aria-role="button" aria-label="{{named ? L.continue : ctaLabel}}" aria-disabled="{{!named && (!hasName || submitting)}}"
+          hover-class="{{named || (hasName && !submitting) ? 'dn__go--press' : 'none'}}" hover-stay-time="80">{{named ? L.continue : ctaLabel}}</view>
     </view>
   </view>
   <view wx:if="{{!inline}}" slot="footer" class="dn__cta gk-skin {{gkLook || 'dn--nolook'}} {{named ? 'dn__cta--res' : ''}} {{reducedMotion ? 'dn--reduced' : ''}}">
     <view class="dn__go {{named ? 'dn__go--next' : ''}} {{named || (hasName && !submitting) ? '' : 'dn__go--off'}}" bindtap="onSubmit"
-          aria-role="button" aria-label="{{named ? '继续' : ctaLabel}}" aria-disabled="{{!named && (!hasName || submitting)}}"
-          hover-class="{{named || (hasName && !submitting) ? 'dn__go--press' : 'none'}}" hover-stay-time="80">{{named ? '继续' : ctaLabel}}</view>
+          aria-role="button" aria-label="{{named ? L.continue : ctaLabel}}" aria-disabled="{{!named && (!hasName || submitting)}}"
+          hover-class="{{named || (hasName && !submitting) ? 'dn__go--press' : 'none'}}" hover-stay-time="80">{{named ? L.continue : ctaLabel}}</view>
   </view>

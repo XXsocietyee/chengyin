@@ -8,6 +8,8 @@
 //
 // 变色就点没有限时开关,所以它天然不数 —— 那个玩法测的就是突然性。
 
+const { attach } = require('../../../../utils/i18n.js');
+const I18N_NS = require('../../i18n/playkit.js');
 const TICK_MS = 620;
 const FROM = 3;
 /* 数完之后整层淡掉这么久才真开跑 —— 逐值照原型 countIn:
@@ -31,7 +33,7 @@ Component({
   observers: {
     show: function (show) { this._start(show); },
   },
-  lifetimes: { detached() { this._stop(); } },
+  lifetimes: { attached() { this._i18nOff = attach(this, I18N_NS); }, detached() { if (this._i18nOff) this._i18nOff(); this._stop(); } },
   pageLifetimes: {
     hide() { this._stop(); this._paused = !!this.data.show; },
     // L02-024

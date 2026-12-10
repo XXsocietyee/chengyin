@@ -10,6 +10,8 @@
 //   · 一局有了结果就 markDone,之后倒计时到点不再追上来判失败 ——
 //     不然答对的人等两秒会莫名其妙变成失败。
 
+const { attach } = require('../../../../utils/i18n.js');
+const I18N_NS = require('../../i18n/playkit.js');
 const reducedMotionBehavior = require('../../../../behaviors/reduced-motion.js');
 const motion = require('../../../../utils/motion.js');
 const judgeHaptic = require('../../utils/judge-haptic.js');
@@ -242,6 +244,7 @@ Component({
   },
   lifetimes: {
     attached() {
+      this._i18nOff = attach(this, I18N_NS);
       try {
         const info = wx.getSystemInfoSync();
         if (info && info.statusBarHeight > 0) {
@@ -255,7 +258,7 @@ Component({
         }
       } catch (e) { /* 读不到就用默认 44,不让一次读取失败把整屏顶掉 */ }
     },
-    detached() { this._clearReceipt(true); if (this._pkHost && this._pkHost._pkStage === this) this._pkHost._pkStage = null; this._stopWave(); this._stopAll(); this._stopServerDeadline(); this._clearEnter(); if (this._flashT) { clearTimeout(this._flashT); this._flashT = null; } if (this._ringT) { clearTimeout(this._ringT); this._ringT = null; } },
+    detached() { if (this._i18nOff) this._i18nOff(); this._clearReceipt(true); if (this._pkHost && this._pkHost._pkStage === this) this._pkHost._pkStage = null; this._stopWave(); this._stopAll(); this._stopServerDeadline(); this._clearEnter(); if (this._flashT) { clearTimeout(this._flashT); this._flashT = null; } if (this._ringT) { clearTimeout(this._ringT); this._ringT = null; } },
   },
   pageLifetimes: { hide() { this._stopTick(); this._stopServerDeadline(); },
     show() {

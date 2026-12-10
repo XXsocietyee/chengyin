@@ -4,13 +4,14 @@
 //  D 「从广场下架」先确认(别人在用这个模板);下架后仍是同一个按钮一点上架回来
 //  E 孤儿页 subpackageMember/mytemplate 删除:app.json、源码跳转、登记册里都不再引用
 const test = require('node:test');
+const { zhSource } = require('../helpers/i18n-zh-source.js');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const { marketView } = require('../../subpackageA/utils/template-market.js');
 
 const ROOT = path.resolve(__dirname, '../..');
-const read = (f) => fs.readFileSync(path.join(ROOT, f), 'utf8');
+const read = (f) => zhSource(path.join(ROOT, f));
 
 /* ---------- C:节点选玩法(fabu) ---------- */
 

@@ -4,8 +4,8 @@
 // merchantClosed=false 时照常放行。字符串级提示文案与后端常量同源,这里也一并钉住。
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
 const path = require('node:path');
+const { zhSource } = require('../helpers/i18n-zh-source.js');
 
 const XCX = path.resolve(__dirname, '../..');
 const TOPIC_PAGE = path.resolve(XCX, 'pages/topic/index/index.js');
@@ -168,10 +168,10 @@ test('活动报名页:闭店时 canPay 必须为假(按钮不可点),未闭店�
 });
 
 test('两个入口的详情回包必须把 merchantClosed 带进页面状态(静态接线)', () => {
-  const topicJs = fs.readFileSync(TOPIC_PAGE, 'utf8');
-  const baomingJs = fs.readFileSync(BAOMING_PAGE, 'utf8');
-  const topicWxml = fs.readFileSync(path.resolve(XCX, 'pages/topic/index/index.wxml'), 'utf8');
-  const baomingWxml = fs.readFileSync(path.resolve(XCX, 'pages/activity/baoming/baoming.wxml'), 'utf8');
+  const topicJs = zhSource(TOPIC_PAGE);
+  const baomingJs = zhSource(BAOMING_PAGE);
+  const topicWxml = zhSource(path.resolve(XCX, 'pages/topic/index/index.wxml'));
+  const baomingWxml = zhSource(path.resolve(XCX, 'pages/activity/baoming/baoming.wxml'));
 
   assert.match(topicJs, /merchantClosed: res\.data\.merchantClosed === true/,
     '主题详情回包要落到页面 merchantClosed(严格 true,未知不冒充闭店)');

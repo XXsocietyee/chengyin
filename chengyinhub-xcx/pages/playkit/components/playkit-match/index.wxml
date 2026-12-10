@@ -1,12 +1,12 @@
 <!-- 连线 · 先点左边一项,再点右边对应那一项,两项之间画出一条线,每一对一个颜色;再点已连好的一项就解开。
      2026-11-21:去掉像单选框的空心圈,线从两张卡内侧的小锚点画出(按真实位置量,不按行高推算)。 -->
 <wxs module="press" src="../../utils/wxs/press.wxs" />
-<cy-play-stage id="cy-play-stage" skin="qadark" show="{{show}}" done-tap="{{verdict === 'ok' && !inline}}" back-label="退出"
+<cy-play-stage id="cy-play-stage" skin="qadark" show="{{show}}" done-tap="{{verdict === 'ok' && !inline}}" back-label="{{L.exit}}"
                bind:back="onClose">
   <view class="g-col ma {{inline ? 'ma--in' : ''}} {{won ? 'ma--won' : ''}} {{reducedMotion ? 'pk--reduced' : ''}} {{reducedMotion ? 'ma--reduced' : ''}}">
     <view class="ma__prompt pe pe--blur">{{prompt}}</view>
     <!-- 原型 gk-won__a:内嵌判对 750ms 后卡收成「眉标 + 这一行 + 结果」(games.js api.ok('全部连对', '连线全对')) -->
-    <view class="ma__won-a" wx:if="{{won && inline}}">连线全对</view>
+    <view class="ma__won-a" wx:if="{{won && inline}}">{{L.allMatchedCorrectly}}</view>
 
     <view class="ma__cols">
       <!-- 线画在两列底下那一层,锚点压在线头上 -->
@@ -19,7 +19,7 @@
         <view class="ma__card {{selected === item.id && selectedSide !== 'r' ? 'is-sel' : ''}} {{item.badge ? 'is-paired' : ''}} pe pe--left"
              
               wx:for="{{leftRows}}" wx:key="id" data-id="{{item.id}}" bindtap="onTapLeft"
-              aria-role="button" aria-label="左侧条目：{{item.label}}{{item.badge ? '，已连第 ' + item.badge + ' 条，点一下解开' : ''}}"
+              aria-role="button" aria-label="{{L.leftItem}}{{item.label}}{{item.badge ? L.matched + item.badge + L.tapUnlink : ''}}"
               hover-class="ma__card--press" hover-stay-time="80">
           <view class="ma__t">{{item.label}}</view>
           <!-- 整体通过才变绿(那意味着每条都在答案里);判错不逐条标红 —— 服务端不给逐条对错 -->
@@ -31,7 +31,7 @@
         <view class="ma__card ma__card--r {{selected === item.id && selectedSide === 'r' ? 'is-sel' : ''}} {{item.badge ? 'is-paired' : ''}} pe pe--right"
              
               wx:for="{{rightRows}}" wx:key="id" data-id="{{item.id}}" bindtap="onTapRight"
-              aria-role="button" aria-label="右侧条目：{{item.label}}{{item.badge ? '，已连第 ' + item.badge + ' 条，点一下解开' : ''}}"
+              aria-role="button" aria-label="{{L.rightItem}}{{item.label}}{{item.badge ? L.matched + item.badge + L.tapUnlink : ''}}"
               hover-class="ma__card--press" hover-stay-time="80">
           <view class="ma__anchor ma__anchor--r {{item.badge ? 'ma__c' + ((item.badge - 1) % 6) : ''}} {{verdict === 'ok' && item.badge ? 'is-right' : ''}}" data-key="r:{{item.id}}"></view>
           <view class="ma__t">{{item.label}}</view>
@@ -43,10 +43,10 @@
          淡出(opacity 过渡)在外层、入场(pk-in)在里层:pk-in 末帧 opacity:1 会一直压着同一节点上的淡出 -->
     <view class="ma__res {{fbFade ? 'is-fade' : ''}}" wx:if="{{verdict && !inline}}"><view class="ma__res-b pk-in">
       <cy-gk-mark class="ma__fb-m" ok="{{verdict === 'ok'}}" size="big" seq="{{attempts}}" />
-      <view class="ma__fb {{verdict === 'ok' ? 'is-ok' : 'is-no'}}">{{verdict === 'ok' ? '全部连对' : (verdict === 'inc' ? '还有没连上的' : '还有没连对的，点一下解开重连')}}</view>
+      <view class="ma__fb {{verdict === 'ok' ? 'is-ok' : 'is-no'}}">{{verdict === 'ok' ? L.allMatchedCorrectly2 : (verdict === 'inc' ? L.someArenT : L.someMatchesWrong)}}</view>
     </view></view>
     <view class="pk-cd" wx:if="{{cooldownLeft > 0}}" aria-live="polite">
-      <text class="pk-cd__t">线索核对冷却中，{{cooldownLeft}} 秒后可再次提交</text>
+      <text class="pk-cd__t">{{L.clueCheckCooling}}{{cooldownLeft}} {{L.sUntilCan}}</text>
       <view class="pk-cd__bar"><view class="pk-cd__fill" style="transform:scaleX({{cooldownPct / 100}})"></view></view>
     </view>
   </view>
@@ -54,11 +54,11 @@
        原型的「确认连线」一直是亮的:没连满点它 → 红叉「还有没连上的」(这一句不经服务端,只是没做完);
        内嵌档判对后按钮还留 750ms,等卡收起才一起收掉;结果块排在按钮下面(原型 box.append(wrap, acts) 之后才是 .gres) -->
   <view wx:if="{{verdict !== 'ok'}}" class="g-btn gk-btn {{inline ? 'ma__cta--in' : ''}} {{total > 0 && verdict !== 'ok' && !submitting && !(cooldownLeft > 0) ? '' : 'g-btn--disabled'}} pe pe--up" bindtap="onSubmit"
-        aria-role="button" aria-label="{{cooldownLeft > 0 ? '冷却中 ' + cooldownLeft + ' 秒' : (submitting ? '提交中' : '提交连好的线')}}" aria-disabled="{{!(total > 0) || submitting || cooldownLeft > 0 || verdict === 'ok'}}" bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-rm="{{reducedMotion ? 1 : 0}}" data-big="1" data-off="{{(!(total > 0) || submitting || cooldownLeft > 0 || verdict === 'ok') ? 1 : 0}}" hover-class="g-btn--press" hover-stay-time="80">
-    {{cooldownLeft > 0 ? cooldownLeft + ' 秒后重试' : (submitting ? '提交中…' : '确认连线')}}
+        aria-role="button" aria-label="{{cooldownLeft > 0 ? L.coolingDown + cooldownLeft + L.s5 : (submitting ? L.submitting : L.submitMatches)}}" aria-disabled="{{!(total > 0) || submitting || cooldownLeft > 0 || verdict === 'ok'}}" bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-rm="{{reducedMotion ? 1 : 0}}" data-big="1" data-off="{{(!(total > 0) || submitting || cooldownLeft > 0 || verdict === 'ok') ? 1 : 0}}" hover-class="g-btn--press" hover-stay-time="80">
+    {{cooldownLeft > 0 ? cooldownLeft + L.sUntilRetry2 : (submitting ? L.submitting2 : L.confirmMatches)}}
   </view>
   <view class="ma__res {{won ? 'ma__res--won' : ''}} {{fbFade ? 'is-fade' : ''}} {{reducedMotion ? 'ma__res--reduced' : ''}}" wx:if="{{verdict && inline}}"><view class="ma__res-b pk-in">
     <cy-gk-mark class="ma__fb-m" ok="{{verdict === 'ok'}}" size="big" seq="{{attempts}}" />
-    <view class="ma__fb {{verdict === 'ok' ? 'is-ok' : 'is-no'}}">{{verdict === 'ok' ? '全部连对' : (verdict === 'inc' ? '还有没连上的' : '还有没连对的，点一下解开重连')}}</view>
+    <view class="ma__fb {{verdict === 'ok' ? 'is-ok' : 'is-no'}}">{{verdict === 'ok' ? L.allMatchedCorrectly2 : (verdict === 'inc' ? L.someArenT : L.someMatchesWrong)}}</view>
   </view></view>
 </cy-play-stage>

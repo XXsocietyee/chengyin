@@ -2,14 +2,14 @@
 // 创作者全流程走查(JOURNEY-CREATOR-1122):首次作者从「开新主题」走到「发布 / 我的模板」,
 // 每一处修复一条用例。样例都是虚构文字。
 const test = require('node:test');
+const { zhSource } = require('../helpers/i18n-zh-source.js');
 const assert = require('node:assert/strict');
-const fs = require('fs');
 const path = require('path');
 const story = require('../../pages/publish/utils/publish/pro-editor-story.js');
 const cast = require('../../pages/publish/utils/publish/story-cast.js');
 
 const ROOT = path.join(__dirname, '../..');
-const read = (f) => fs.readFileSync(path.join(ROOT, f), 'utf8');
+const read = (f) => zhSource(path.join(ROOT, f));
 
 function loadFabu() {
   const sent = [];

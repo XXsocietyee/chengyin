@@ -1,7 +1,7 @@
 // qx-b1 UG-05..09:提示阶梯面板只消费服务端事实;同号核对、跳过与明细不本地算分。
 const assert = require('node:assert/strict')
+const { zhSource } = require('../helpers/i18n-zh-source.js')
 const test = require('node:test')
-const fs = require('node:fs')
 const path = require('node:path')
 
 const store = {}
@@ -120,9 +120,9 @@ test('分数明细:NOT_SCORED 写「本题不计分」不写 0 分;积分与解�
 
 test('页面接线:任务页进入时读阶梯;旧提示入口与新面板互斥;面板沿用 cy-sheet 半屏', () => {
   const root = path.join(__dirname, '../..')
-  const js = fs.readFileSync(path.join(root, 'pages/play/index.js'), 'utf8')
-  const wxml = fs.readFileSync(path.join(root, 'pages/play/index.wxml'), 'utf8')
-  const sheet = fs.readFileSync(path.join(root, 'pages/play/play-help.wxml'), 'utf8')
+  const js = zhSource(path.join(root, 'pages/play/index.js'))
+  const wxml = zhSource(path.join(root, 'pages/play/index.wxml'))
+  const sheet = zhSource(path.join(root, 'pages/play/play-help.wxml'))
   assert.match(js, /if \(!node\.done\) this\.loadHelpLadder\(\)/)
   assert.match(wxml, /wx:if="\{\{helpPanel\.enabled\}\}" bindtap="openHelpPanel"/)
   assert.match(wxml, /wx:elif="\{\{canHint\}\}" bindtap="useHint"/)
@@ -134,9 +134,8 @@ test('页面接线:任务页进入时读阶梯;旧提示入口与新面板互斥
 })
 
 test('F01:跳过单独放在面板最底下一行,文案「跳过，继续剧情」,提示句末不带句号', () => {
-  const fs = require('fs')
   const path = require('path')
-  const wxml = fs.readFileSync(path.join(__dirname, '../../pages/play/play-help.wxml'), 'utf8')
+  const wxml = zhSource(path.join(__dirname, '../../pages/play/play-help.wxml'))
   const skipAt = wxml.indexOf('bindtap="tapHelpSkip"')
   assert.ok(skipAt > 0)
   assert.ok(skipAt > wxml.indexOf('bindtap="tapHelpRow"'), '跳过在各级提示之后')

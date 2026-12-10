@@ -18,6 +18,8 @@
 //     (台面 self-result:stage.win 照常记判定 / 震一下 / 抛 verdict / 扫点阵波,只是不盖判定屏)。
 //   · 没达标(goalMs 是线上才有的规则,原型没有这一态)仍走台面的失败屏。
 
+const { attach } = require('../../../../utils/i18n.js');
+const I18N_NS = require('../../i18n/playkit.js');
 const WAIT_MIN_MS = 900;       // 原型 KIT.react:900 + random × 1800(MOTION-GAMES 1209 对齐;后端只校验 ≥ 120ms,不管等待)
 const WAIT_MAX_MS = 2700;
 const MIN_HUMAN_MS = 120;      // 与后端 AdvancedGameRuntimeServiceImpl 同值
@@ -88,7 +90,7 @@ Component({
       if (this.data.autoArm && !this._hidden && !this._detached) this._arm();
     },
   },
-  lifetimes: { detached() { this._detached = true; this._abortRound(); gkResult.clearTimers(this); } },
+  lifetimes: { attached() { this._i18nOff = attach(this, I18N_NS); }, detached() { if (this._i18nOff) this._i18nOff(); this._detached = true; this._abortRound(); gkResult.clearTimers(this); } },
   pageLifetimes: {
     hide() { this._hidden = true; this._abortRound(); },
     show() { this._hidden = false; },

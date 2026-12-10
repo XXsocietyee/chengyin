@@ -2,8 +2,8 @@
 // 业主 2026-12-10:主题购买页标题上方一行「城市 · 区」,从 address_name 的行政区前缀读。
 const test = require('node:test')
 const assert = require('node:assert/strict')
-const fs = require('node:fs')
 const path = require('node:path')
+const { zhSource } = require('../helpers/i18n-zh-source.js')
 const { placeLine } = require('../../pages/topic/utils/topic-detail-facts.js')
 
 test('placeLine:直辖市 / 省辖市 / 港澳 / 县级市 / 自治区,认不出给空串', () => {
@@ -22,9 +22,9 @@ test('placeLine:直辖市 / 省辖市 / 港澳 / 县级市 / 自治区,认不出
 })
 
 test('购买页:封面题签与详情大标题上方都读 info.place,读不出退回类型', () => {
-  const wxml = fs.readFileSync(path.join(__dirname, '../../pages/topic/index/index.wxml'), 'utf8')
+  const wxml = zhSource(path.join(__dirname, '../../pages/topic/index/index.wxml'))
   assert.match(wxml, /class="cv-type">\{\{ info\.place \|\| \(info\.productType == 2 \? '自由探索' : '城市定向'\) \}\}/)
   assert.match(wxml, /<text class="hero-place" wx:if="\{\{info\.place\}\}">\{\{info\.place\}\}<\/text>\s*<view class="hero-title">/)
-  const js = fs.readFileSync(path.join(__dirname, '../../pages/topic/index/index.js'), 'utf8')
+  const js = zhSource(path.join(__dirname, '../../pages/topic/index/index.js'))
   assert.match(js, /res\.data\.place = placeLine\(res\.data\.addressName\);/)
 })

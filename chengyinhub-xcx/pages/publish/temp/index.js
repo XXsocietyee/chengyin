@@ -1,3 +1,5 @@
+const { t, attach } = require('../../../utils/i18n.js')
+const I18N_NS = require('../i18n/publish.js')
 const templateAdoption = require('../utils/publish/template-adoption.js');
 // R11 g1 F2:服务端只在带 outcomeRules 时才把这两段当作一站玩法(AdvancedGameConfigValidator.hasEnabledMechanic)
 const OUTCOME_REQUIRED_SECTIONS = ['check', 'album'];
@@ -12,9 +14,9 @@ const DECODED_FORM_TEXT = ['title', 'description', 'usageLocation', 'requiredMat
   'questionName', 'questionAnswer', 'feedbackText', 'medalName', 'questionA', 'questionB', 'questionC', 'questionD',
   'hint1', 'hint2', 'answerReveal', 'photoRequireDesc', 'storyText', 'merchantGuide'];
 const toast = require('../../../utils/toast.js');
-const QA_ANSWER_MODES = [{ key: 'single', label: '单选' }, { key: 'multi', label: '多选' }];
-const QA_TRIES = [{ key: 0, label: '不限次数' }, { key: 1, label: '1 次' }, { key: 2, label: '2 次' }, { key: 3, label: '3 次' }, { key: 5, label: '5 次' }, { key: 10, label: '10 次' }];
-const QA_REVEAL = [{ key: false, label: '不亮出答案' }, { key: true, label: '亮出正确答案' }];
+const QA_ANSWER_MODES = [{ key: 'single', label: t(I18N_NS, 'ais') }, { key: 'multi', label: t(I18N_NS, 'air') }];
+const QA_TRIES = [{ key: 0, label: t(I18N_NS, 'biv') }, { key: 1, label: t(I18N_NS, 'biw') }, { key: 2, label: t(I18N_NS, 'bix') }, { key: 3, label: t(I18N_NS, 'biy') }, { key: 5, label: t(I18N_NS, 'biz') }, { key: 10, label: t(I18N_NS, 'bja') }];
+const QA_REVEAL = [{ key: false, label: t(I18N_NS, 'awa') }, { key: true, label: t(I18N_NS, 'avz') }];
 const QA_FB_IMG_MAX = 3;
 let app = getApp();
 /* 结果面板终态停留时长;跳转挂在面板 close 上,时长只此一处 */
@@ -108,29 +110,29 @@ function isTemplateDetailPayload(value) {
 // 模块定义(常量,顺序即展示顺序)
 // 提示(hint)已并入「完成方式」,不再是独立模块
 const MODULE_DEFS = [
-  { key: 'finish', name: '玩法', desc: '', iconName: 'check' },
-  { key: 'reward', name: '完成奖励', desc: '优惠券 / 勋章', iconName: 'gift' },
-  { key: 'story', name: '剧情故事', desc: '到达后的剧情', iconName: 'edit' },
-  { key: 'voice', name: '语音讲解', desc: '上传一段音频导览', iconName: 'play' },
+  { key: 'finish', name: t(I18N_NS, 'jf'), desc: '', iconName: 'check' },
+  { key: 'reward', name: t(I18N_NS, 'awt'), desc: t(I18N_NS, 'bjb'), iconName: 'gift' },
+  { key: 'story', name: t(I18N_NS, 'aux'), desc: t(I18N_NS, 'bjc'), iconName: 'edit' },
+  { key: 'voice', name: t(I18N_NS, 'axf'), desc: t(I18N_NS, 'bjd'), iconName: 'play' },
 ]; const ADDABLE_MODULES = ['finish', 'reward']; // 2026-10-22:添加模块只出玩法与完成奖励(剧情不再新增,语音讲解在互动工具里)
 
 // 完成方式 tile(value 对应 validationMethod 映射)
 // 2026-11-22 业主拍板 F:偏好题组只在官方模板里提供,不再出现在普通作者可选的完成方式里;
 // 已有的偏好题配置照常运行,编辑页只读展示它的结果分支(见 _methodTile 的旧码回读)。
-const PREFERENCE_TILE = { value: 6, iconName: 'filter-lines', label: '偏好题组', sub: '多步选择，结果固定' };
+const PREFERENCE_TILE = { value: 6, iconName: 'filter-lines', label: t(I18N_NS, 'atx'), sub: t(I18N_NS, 'bje') };
 const METHOD_TILES = [
-  { value: 1, iconName: 'edit', label: '文字作答', sub: '写下现场看到或确认到的内容' },
-  { value: 3, iconName: 'check', label: '选项问答', sub: '从选项中选出正确答案' },
-  { value: 2, iconName: 'camera', label: '拍照打卡', sub: '上传现场照片' },
-  { value: 4, iconName: 'qr-scan', label: '扫码打卡', sub: '扫描现场二维码' },
-  { value: 5, iconName: 'gps', label: 'GPS 到达', sub: '走进坐标范围即通过' },
-  { value: 0, iconName: 'check', label: '无需验证', sub: '点击即完成' },
+  { value: 1, iconName: 'edit', label: t(I18N_NS, 'bjf'), sub: t(I18N_NS, 'bjg') },
+  { value: 3, iconName: 'check', label: t(I18N_NS, 'bjh'), sub: t(I18N_NS, 'bji') },
+  { value: 2, iconName: 'camera', label: t(I18N_NS, 'bjj'), sub: t(I18N_NS, 'bjk') },
+  { value: 4, iconName: 'qr-scan', label: t(I18N_NS, 'bjl'), sub: t(I18N_NS, 'bjm') },
+  { value: 5, iconName: 'gps', label: t(I18N_NS, 'bjn'), sub: t(I18N_NS, 'bjo') },
+  { value: 0, iconName: 'check', label: t(I18N_NS, 'bjp'), sub: t(I18N_NS, 'bjq') },
   // 自由探索三玩法。它们的题面与答案都在「玩法配置」里配,tile 只负责选中完成方式;
   // 光选 tile 不开对应段的话,节点会退化成到达即通关(completesOnArrive 收了 8/9/10),
   // 玩法静默不存在 —— 所以 _collectValidationErrors 里有一条配套的必填校验。
-  { value: 8, iconName: 'edit', label: '猜数字', sub: '猜一个数，按接近程度分档给分' },
-  { value: 9, iconName: 'filter-lines', label: '猜图', sub: '几张图里挑出正确的那一张' },
-  { value: 10, iconName: 'gps', label: '找东西', sub: '在图上点中藏起来的目标' },
+  { value: 8, iconName: 'edit', label: t(I18N_NS, 'bjr'), sub: t(I18N_NS, 'bjs') },
+  { value: 9, iconName: 'filter-lines', label: t(I18N_NS, 'bjt'), sub: t(I18N_NS, 'bju') },
+  { value: 10, iconName: 'gps', label: t(I18N_NS, 'bjv'), sub: t(I18N_NS, 'bjw') },
 ];
 
 // 完成方式 ↔ 玩法配置段:选了这个 tile,就必须把这一段打开填完
@@ -190,10 +192,10 @@ function advancedWritePatch(before, next) {
 // 据点玩法语义(cms_member_template.interaction_type),正交于 validationMethod。
 // 普通模板发布 DTO 没有这个字段,所以只在据点入口出现。
 const INTERACTION_TYPES = [
-  { key: 'city_story_card', label: '城市故事卡' },
-  { key: 'hidden_menu', label: '隐藏菜单' },
-  { key: 'photo_spot', label: '拍照点' },
-  { key: 'qr_checkin', label: '到店扫码' }
+  { key: 'city_story_card', label: t(I18N_NS, 'bjx') },
+  { key: 'hidden_menu', label: t(I18N_NS, 'bjy') },
+  { key: 'photo_spot', label: t(I18N_NS, 'bjz') },
+  { key: 'qr_checkin', label: t(I18N_NS, 'bka') }
 ];
 
 // 角色建档的选项 key 必须**跨题**唯一:服务端 AdvancedGameConfigValidator 按 key 定位加成,
@@ -252,10 +254,10 @@ Page({
     // 据点玩法语义(interaction_type,正交于 validationMethod)。只有 from=citynode 时显示。
     interactionTypes: INTERACTION_TYPES,
     // 「这个玩法怎么出现」的两档;被锁成只能整屏时整个下拉置灰,原因写在下面
-    presentOptions: [{ key: 'inline', label: '内嵌故事流' }, { key: 'fullscreen', label: '整屏' }],
-    diceCountOptions: [{ key: 1, label: '一颗' }, { key: 2, label: '两颗' }],
+    presentOptions: [{ key: 'inline', label: t(I18N_NS, 'bkb') }, { key: 'fullscreen', label: t(I18N_NS, 'bkc') }],
+    diceCountOptions: [{ key: 1, label: t(I18N_NS, 'bkd') }, { key: 2, label: t(I18N_NS, 'bke') }],
     // 勋章双样式(用户 8-07 拍板):二维发光 / 3D 珐琅;珐琅建议透明角方图
-    medalStyleOptions: [{ key: 'glow', label: '二维发光' }, { key: 'enamel', label: '3D 珐琅' }],
+    medalStyleOptions: [{ key: 'glow', label: t(I18N_NS, 'bkf') }, { key: 'enamel', label: t(I18N_NS, 'bkg') }],
     interactionType: '',
 
     statusBarHeight: getApp().globalData.statusBarHeight,
@@ -286,7 +288,7 @@ Page({
     advanced: advancedGameConfig.defaultConfig(),
     /* 玩法模块:一个节点只选一个玩法(真源=原型「模板编辑页 v2」)。
        gameKey 是选中的那个,gameCurrent 是它在目录里的那一条,用来画已选卡。 */
-    gameGroups: nodeGameCatalog.PICKER_GROUPS.map(group => ({ title: group.title, items: group.items.map(item => Object.assign({}, item, { key: item.gameKey || item.forms?.[0].gameKey || item.key })) })).concat({ title: '互动工具', items: templateTools.TOOLS.map(item => Object.assign({ tool: true }, item)) }),
+    gameGroups: nodeGameCatalog.PICKER_GROUPS.map(group => ({ title: group.title, items: group.items.map(item => Object.assign({}, item, { key: item.gameKey || item.forms?.[0].gameKey || item.key })) })).concat({ title: t(I18N_NS, 'axd'), items: templateTools.TOOLS.map(item => Object.assign({ tool: true }, item)) }),
     supportMatrixLoading: false, supportMatrixLoadError: '', supportError: '', supportReasons: {}, supportConditions: {},
     slotKinds: templateTools.SLOT_KINDS,
     toolScopes: templateTools.SCOPES,
@@ -328,30 +330,30 @@ Page({
     // 问答三种模式与扫码三种回复:key 是存进配置的稳定值,label 只给人看
     // 与「完成方式」同一套 tile 读法:三选一都是图标 + 名字 + 一句说明 + 右侧单选点
     scanKinds: [
-      { key: 'TEXT', iconName: 'edit', label: '文字', sub: '扫完弹一段话' },
-      { key: 'VOICE', iconName: 'play', label: '语音', sub: '扫完放一段录音' },
-      { key: 'IMAGE', iconName: 'image', label: '图片', sub: '扫完出一张图' },
-      { key: 'OVERLAY', iconName: 'camera', label: '显形', sub: '扫完东西出现在镜头里' },
+      { key: 'TEXT', iconName: 'edit', label: t(I18N_NS, 'bkh'), sub: t(I18N_NS, 'bki') },
+      { key: 'VOICE', iconName: 'play', label: t(I18N_NS, 'bkj'), sub: t(I18N_NS, 'bkk') },
+      { key: 'IMAGE', iconName: 'image', label: t(I18N_NS, 'nr'), sub: t(I18N_NS, 'bkl') },
+      { key: 'OVERLAY', iconName: 'camera', label: t(I18N_NS, 'bkm'), sub: t(I18N_NS, 'bkn') },
     ],
     // 显形档的真 AR:东西钉在现实里,手机怎么转它都在原地(手机跑不动时自动回落成镜头上叠一张图)
     scanArModes: [
-      { key: 'NONE', label: '不开', sub: '镜头上叠一张图' },
-      { key: 'PLANE', label: '放在地上', sub: '识别地面或桌面，点一下放在那儿' },
-      { key: 'MARKER', label: '认一张图', sub: '认出你拍的实物照片，贴着它长出来' },
+      { key: 'NONE', label: t(I18N_NS, 'bko'), sub: t(I18N_NS, 'bkp') },
+      { key: 'PLANE', label: t(I18N_NS, 'bkq'), sub: t(I18N_NS, 'bkr') },
+      { key: 'MARKER', label: t(I18N_NS, 'bks'), sub: t(I18N_NS, 'bkt') },
     ],
     // 《预制人生》新段的可选值:key 是存进配置的稳定值(契约 §2),label 只给人看
     profileKinds: [
-      { key: 'text', label: '打字答' },
-      { key: 'pick', label: '选项答' },
+      { key: 'text', label: t(I18N_NS, 'bku') },
+      { key: 'pick', label: t(I18N_NS, 'bkv') },
     ],
     // 状态写入的三个 op(真源 = AdvancedGameConfigValidator 的 EFFECT_OPS)
     effectValueSlots: [], effectRows: {}, effectErrors: [], effectResourceDraft: null, effectResourceError: null,
     effectResourceDisabledReason: '',
-    resourceEffectOps: [{ key: 'INC', label: '增加' }, { key: 'FLOOR', label: '恢复到至少' }],
+    resourceEffectOps: [{ key: 'INC', label: t(I18N_NS, 'arl') }, { key: 'FLOOR', label: t(I18N_NS, 'bkw') }],
     effectOps: [
-      { key: 'INC', label: '加' },
-      { key: 'SET', label: '设为' },
-      { key: 'ADD_TAG', label: '挂标记' },
+      { key: 'INC', label: t(I18N_NS, 'bkx') },
+      { key: 'SET', label: t(I18N_NS, 'bky') },
+      { key: 'ADD_TAG', label: t(I18N_NS, 'bkz') },
     ],
     // 条件修正预设(真源 = advanced-game-config.js 的 MOD_PRESETS,两处由对拍测试钉住)
     hpLadderOn: false,        // 派生:advanced.check.mods 里阶梯全在
@@ -361,18 +363,18 @@ Page({
     relaxIndex: -1,           // 派生:-1 = 放宽开关关着
     // R14 检定三档(真源 = validateCheck 的 CHECK_TIERS,是唯一的难度表达)
     checkTiers: [
-      { key: 'easy', label: '简单' },
-      { key: 'medium', label: '中等' },
-      { key: 'hard', label: '困难' },
+      { key: 'easy', label: t(I18N_NS, 'bla') },
+      { key: 'medium', label: t(I18N_NS, 'blb') },
+      { key: 'hard', label: t(I18N_NS, 'blc') },
     ],
     d20RollModes: [
-      { key: 'normal', label: '普通 · 掷一颗' },
-      { key: 'advantage', label: '优势 · 两颗取高' },
-      { key: 'disadvantage', label: '劣势 · 两颗取低' },
+      { key: 'normal', label: t(I18N_NS, 'bld') },
+      { key: 'advantage', label: t(I18N_NS, 'ble') },
+      { key: 'disadvantage', label: t(I18N_NS, 'blf') },
     ],
     photoCheckFallbacks: [
-      { key: 'retake', label: '让他重拍' },
-      { key: 'pass', label: '放过他' },
+      { key: 'retake', label: t(I18N_NS, 'blg') },
+      { key: 'pass', label: t(I18N_NS, 'blh') },
     ],
 
     // 完成奖励三 toggle
@@ -539,10 +541,10 @@ Page({
       return;
     }
     modal.show({
-      title: '放弃未保存的玩法？',
-      content: '本次修改尚未保存为草稿。',
-      confirmText: '放弃',
-      cancelText: '继续编辑',
+      title: t(I18N_NS, 'bli'),
+      content: t(I18N_NS, 'blj'),
+      confirmText: t(I18N_NS, 'bdt'),
+      cancelText: t(I18N_NS, 'bdu'),
       success: (res) => {
         if (res.confirm) this.exitPage();
       }
@@ -1385,6 +1387,7 @@ Page({
   },
 
   onLoad: function (options) {
+    attach(this, I18N_NS);
     this._creatorEntryOptions = options || {};
     if (!memberId(app)) {
       this.setData({ creatorLoginRequired: true });
@@ -1707,7 +1710,7 @@ Page({
     const cur = this.data.formData.usageLocation;
     this.setData({
       pickerSheet: {
-        open: true, key: 'usageLocation', title: '选择适用场所',
+        open: true, key: 'usageLocation', title: t(I18N_NS, 'blk'),
         options: VENUE_OPTIONS.map(v => ({ value: v, label: v, active: v === cur }))
       }
     });
@@ -1913,7 +1916,7 @@ Page({
     const imgs = (option && option.fbImgs) || [];
     if (!imgs[at]) return;
     this._qaFbImgTarget = { id: option.id, url: imgs[at] };
-    this.setData({ pickerSheet: { open: true, key: 'qaFbImg', title: '反馈图片', options: [{ value: 'preview', label: '查看大图', active: false }, { value: 'replace', label: '更换', active: false }] } });
+    this.setData({ pickerSheet: { open: true, key: 'qaFbImg', title: t(I18N_NS, 'aja'), options: [{ value: 'preview', label: t(I18N_NS, 'bll'), active: false }, { value: 'replace', label: t(I18N_NS, 'acy'), active: false }] } });
   },
   _onQaFbImgAction: function (value) {
     const target = this._qaFbImgTarget; this._qaFbImgTarget = null;
@@ -2333,7 +2336,7 @@ Page({
       categoryList: newCategoryList,
       'formData.activityCategoryids': newSelectedIds.join(',')
     });
-    toast.success('移除成功', { duration: 1000 });
+    toast.success(t(I18N_NS, 'bln'), { duration: 1000 });
   },
 
   // 分类选择弹窗化(2026-07-31):不再 wx.navigateTo 到独立页面 + getCurrentPages() 回填,
@@ -2729,7 +2732,7 @@ Page({
     if (!slots || !slots[index]) return;
     const label = e.detail.value;
     const next = slots.map((slot, i) => (i === index ? Object.assign({}, slot, { label }) : slot));
-    const choice = (kind) => [{ key: '', label: '新建需要的资源' }].concat(next.filter(slot => slot.kind === kind).map(slot => ({ key: slot.key, label: slot.label })));
+    const choice = (kind) => [{ key: '', label: t(I18N_NS, 'blm') }].concat(next.filter(slot => slot.kind === kind).map(slot => ({ key: slot.key, label: slot.label })));
     this.setData({
       ['toolDraft.slots[' + index + '].label']: label,
       'toolDraft.valueSlots': choice('VALUE'),
@@ -3512,7 +3515,7 @@ Page({
             that._submitting = false;
             that.data.dirty = false;
             that.setData({ submitting: false, submittingAction: '', submitError: '' });
-            toast.success('玩法已保存');
+            toast.success(t(I18N_NS, 'blo'));
             that._armPageTimer('_exitTimer', function () { if (current()) that.exitPage(); }, 600);
             return;
           }
@@ -4037,7 +4040,7 @@ Page({
     this._submitting = false;
     this.data.dirty = false;
     this.setData({ submitting: false, submittingAction: '', submitError: '' });
-    toast.success('玩法已发布');
+    toast.success(t(I18N_NS, 'blp'));
     this._armPageTimer('_exitTimer', () => { if (current()) this.exitPage(); }, 600);
   },
 });

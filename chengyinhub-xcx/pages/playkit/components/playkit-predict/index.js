@@ -3,6 +3,8 @@
 // ★ 押完**不当场出结果**:到点由商家公布,可能是三天后。押定那一下只出「已记下你的预测 · 揭晓时间」(原型 api.ok),
 // 揭晓 / 作废由服务端回执带来,再写成同一块里的一句。旧版圆柱转盘与火漆印是更早一版原型(playkit.html)的样子,已按新原型去掉。
 
+const { attach } = require('../../../../utils/i18n.js');
+const I18N_NS = require('../../i18n/playkit.js');
 const reducedMotionBehavior = require('../../../../behaviors/reduced-motion.js');
 const gkAnswer = require('../../utils/gk-answer.js');
 const gkInline = require('../../utils/gk-inline.js');
@@ -79,7 +81,7 @@ Component({
     // 派生:换个键名,别写回被 observer 监听的那几个属性
     revealKind: '', revealHead: '', revealText: '',
   },
-  lifetimes: { detached() { clearFx(this); } },
+  lifetimes: { attached() { this._i18nOff = attach(this, I18N_NS); }, detached() { if (this._i18nOff) this._i18nOff(); clearFx(this); } },
   observers: {
     failureSeq: function (value) {
       if (!value || this.data.myOptionKey || this.data.skipped) return;

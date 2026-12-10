@@ -1,13 +1,13 @@
 'use strict';
 const test = require('node:test');
+const { zhSource, i18nRequire } = require('../helpers/i18n-zh-source.js');
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('../helpers/ui-sandbox-vm.js');
 const { pickPlayKit, serverAction, serverPayload } = require('../../pages/play/utils/playkit-view.js');
 const ROOT = path.resolve(__dirname, '../..');
 const file = 'pages/playkit/components/playkit-qa/index.js';
-const code = fs.readFileSync(path.join(ROOT, file), 'utf8');
+const code = zhSource(path.join(ROOT, file));
 const plain = value => JSON.parse(JSON.stringify(value));
 
 function componentFactory() {
@@ -19,6 +19,7 @@ function componentFactory() {
     setTimeout(callback) { timers.push(callback); return timers.length; }, clearTimeout() {},
     getCurrentPages: () => [],
     require(id) {
+      const i18nMod = i18nRequire(id); if (i18nMod) return i18nMod;
       if (id.includes('reduced-motion')) return {};
       if (id.includes('/motion.js')) return { haptic() {} };
       // 相机被系统拒绝的「去设置」引导与弹层/toast 不在本合同范围(这里只验实例隔离与不本地判题)

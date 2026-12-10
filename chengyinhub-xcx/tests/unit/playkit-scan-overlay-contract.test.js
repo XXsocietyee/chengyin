@@ -12,14 +12,14 @@
  */
 
 const test = require('node:test');
+const { zhSource } = require('../helpers/i18n-zh-source.js');
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
 const path = require('node:path');
 const Module = require('node:module');
 
 const ROOT = path.resolve(__dirname, '../..');
 const COMPONENT_PATH = path.join(ROOT, 'pages/playkit/components/playkit-scan/index.js');
-const WXML = fs.readFileSync(path.join(ROOT, 'pages/playkit/components/playkit-scan/index.wxml'), 'utf8');
+const WXML = zhSource(path.join(ROOT, 'pages/playkit/components/playkit-scan/index.wxml'));
 const { pickPlayKit } = require('../../pages/play/utils/playkit-view.js');
 
 const VIEW_AT = new Date(2026, 8, 22, 12, 0);
@@ -69,7 +69,7 @@ function load(arg) {
   return vm;
 }
 
-const sourceOf = () => fs.readFileSync(COMPONENT_PATH, 'utf8');
+const sourceOf = () => zhSource(COMPONENT_PATH);
 
 test('normalizeKind:认得「显形」,认不出的回落「文字」', () => {
   const vm = load();

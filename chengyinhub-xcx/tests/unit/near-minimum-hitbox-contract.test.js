@@ -1,12 +1,12 @@
 'use strict'
 
 const assert = require('node:assert/strict')
-const fs = require('node:fs')
+const { zhSource } = require('../helpers/i18n-zh-source.js')
 const path = require('node:path')
 const test = require('node:test')
 
 const ROOT = path.resolve(__dirname, '../..')
-const read = (file) => fs.readFileSync(path.join(ROOT, file), 'utf8')
+const read = (file) => zhSource(path.join(ROOT, file))
 
 function body(source, selector) {
   const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')

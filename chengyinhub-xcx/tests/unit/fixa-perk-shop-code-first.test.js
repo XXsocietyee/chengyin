@@ -2,13 +2,13 @@
 // FIXA item 2(2026-11-25 业主):纯权益店(没配玩法的商家节点)在商家页先给权益卡与核销码,
 // 没有拍照这一步,到店成功后自动打开核销码;有玩法的店流程不变。
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
+const { zhSource } = require('../helpers/i18n-zh-source.js');
 const path = require('node:path');
 const test = require('node:test');
 
 const ROOT = path.resolve(__dirname, '../..');
 const FILE = require.resolve('../../pages/play/merchant/index.js');
-const WXML = fs.readFileSync(path.join(ROOT, 'pages/play/merchant/index.wxml'), 'utf8');
+const WXML = zhSource(path.join(ROOT, 'pages/play/merchant/index.wxml'));
 
 let def;
 (function capture() {

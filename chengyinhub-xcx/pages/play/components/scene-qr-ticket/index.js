@@ -1,5 +1,7 @@
 'use strict'
 
+const { t, attach } = require('../../../../utils/i18n.js')
+const I18N_NS = require('../../i18n/play.js')
 const app = getApp()
 const toast = require('../../../../utils/toast.js')
 const { captureLogin, loginCurrent, seatChoice, issuedSeat, seatNumber } = require('../../../../utils/registration-seat.js')
@@ -38,12 +40,14 @@ Component({
   },
   lifetimes: {
     attached() {
+      this._i18nOff = attach(this, I18N_NS)
       this._attached = true
       this.setData({ expiry: passExpiryText(this.data.until) })
       if (this.data.registrationId) this.load()
       else this.setData({ state: 'missing', errorText: '' })
     },
     detached() {
+      if (this._i18nOff) this._i18nOff()
       this._attached = false
       this._loadToken = (this._loadToken || 0) + 1
       this.clearTimer()
@@ -115,7 +119,7 @@ Component({
       if (!this._ticketLogin) this._ticketLogin = captureLogin(app, wx)
       if (!loginCurrent(app, wx, this._ticketLogin)) {
         this.clearTimer()
-        this.setData({ state: 'error', qr: '', errorText: '登录状态已变化，请重新打开票券' })
+        this.setData({ state: 'error', qr: '', errorText: t(I18N_NS, 'ale') })
         return
       }
       if (String(this._loadedRegistrationId) !== String(registrationId)) {
@@ -160,11 +164,11 @@ Component({
             return
           }
           if (seatNo && !issuedSeat(payload, registrationId, seatNo)) {
-            this.setData({ state: 'error', qr: '', errorText: '原席位身份无法确认，请重新打开票券' })
+            this.setData({ state: 'error', qr: '', errorText: t(I18N_NS, 'alf') })
             return
           }
           if (!payload.qrcodeUrl) {
-            this.setData({ state: 'error', errorText: '入场码生成失败' })
+            this.setData({ state: 'error', errorText: t(I18N_NS, 'alg') })
             return
           }
           const rawExpiresAt = payload.expiresAt
@@ -173,7 +177,7 @@ Component({
             : 0
           if (!(expiresAt > Date.now())) {
             if (keepOld()) return
-            this.setData({ state: 'error', qr: '', errorText: '入场码有效期暂时无法确认，请重新获取' })
+            this.setData({ state: 'error', qr: '', errorText: t(I18N_NS, 'alh') })
             return
           }
           this.clearTimer()
@@ -183,10 +187,10 @@ Component({
           this.watchRedeem(registrationId)
         },
         fail: () => {
-          if (current() && !keepOld()) this.setData({ state: 'error', errorText: '网络没连上，请重试' })
+          if (current() && !keepOld()) this.setData({ state: 'error', errorText: t(I18N_NS, 'ali') })
         },
         successStatusAbnormal: () => {
-          if (current() && !keepOld()) this.setData({ state: 'error', errorText: '入场码服务暂不可用，请重试' })
+          if (current() && !keepOld()) this.setData({ state: 'error', errorText: t(I18N_NS, 'alj') })
         },
       })
     },
@@ -213,7 +217,7 @@ Component({
       const left = Math.max(0, (this._expiresAt || 0) - now)
       if (!left) {
         this.clearTimer()
-        this.setData({ state: 'error', qr: '', errorText: '入场码已过期，请重新获取' })
+        this.setData({ state: 'error', qr: '', errorText: t(I18N_NS, 'alk') })
         return
       }
       if (left <= REFRESH_LEAD_MS && !this._refreshing && now >= (this._retryAt || 0)) this.load(true)

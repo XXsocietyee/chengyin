@@ -6,6 +6,8 @@
    5. 落定后整屏渐回黑,可玩期限逐字出现,再出按钮。
    「放进票夹」:卡片先放大、再飞走,然后交给页面去票夹(新卡从上方落到最前)。
    只做展示;购买与跳转都由页面处理。减少动效时直接给落定后的终态。 */
+const { attach } = require('../../../../../utils/i18n.js');
+const I18N_NS = require('../../../i18n/topic.js');
 const TIERS = ['#cfd6e0', '#9b6bff', '#2fd27a', '#F5B301']; // 银 → 紫 → 翠 → 金,只是边光颜色,不声称稀有度
 
 function chars(text) { return String(text || '').split('').map((c, i) => ({ c: c === ' ' ? ' ' : c, d: i * 45 })); }
@@ -27,7 +29,7 @@ Component({
   observers: {
     show(v) { if (v) this._start(); else this._stop(); },
   },
-  lifetimes: { detached() { this._stop(); } },
+  lifetimes: { attached() { this._i18nOff = attach(this, I18N_NS); }, detached() { if (this._i18nOff) this._i18nOff(); this._stop(); } },
   methods: {
     noop() {},
     _at(ms, fn) { const t = setTimeout(fn, this.data.reducedMotion ? 0 : ms); (this._timers = this._timers || []).push(t); },

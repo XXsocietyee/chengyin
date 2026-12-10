@@ -2,6 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
+const { zhSource } = require('../helpers/i18n-zh-source.js');
 const vm = require('node:vm');
 const { createRequire } = require('node:module');
 const file = path.resolve(__dirname, '../../pages/activity/list/index.js');
@@ -152,7 +153,7 @@ test('publisher403 does not deny a normal participant private list', () => {
 });
 
 test('guest/permission messages apply only to mine and precede load-failure blank branch', () => {
-  const wxml = fs.readFileSync(file.replace(/\.js$/, '.wxml'), 'utf8');
+  const wxml = zhSource(file.replace(/\.js$/, '.wxml'));
   assert.match(wxml, /tab === 3 && mineAuthRequired[\s\S]*?title="登录后查看我的活动"[\s\S]*?bind:cta="onRetry"/);
   assert.match(wxml, /tab === 3 && mineAccessDenied[\s\S]*?kind="no-permission"/);
   assert.match(wxml, /<cy-error load-failure/);

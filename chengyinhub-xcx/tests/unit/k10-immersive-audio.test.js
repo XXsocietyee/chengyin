@@ -1,12 +1,12 @@
 // 第十二轮 k10-immersive:一局戴耳机走完的声音状态机与作者编辑器上挡路的几处。
 // 行为测试直接跑 pages/play/index.js 的真实方法(与 c06-state-and-exit-contract 同一套最小宿主)。
 const test = require('node:test')
+const { zhSource } = require('../helpers/i18n-zh-source.js')
 const assert = require('node:assert/strict')
-const fs = require('node:fs')
 const path = require('node:path')
 
 const ROOT = path.join(__dirname, '../..')
-const read = rel => fs.readFileSync(path.join(ROOT, rel), 'utf8')
+const read = rel => zhSource(path.join(ROOT, rel))
 
 function audioFactory(list) {
   return () => {
@@ -49,7 +49,7 @@ function loadPlay() {
   let config = null
   global.Page = (cfg) => { config = cfg }
   const abs = path.join(ROOT, 'pages/play/index.js')
-  const src = fs.readFileSync(abs, 'utf8')
+  const src = zhSource(abs)
   const dir = path.dirname(abs)
   const localRequire = (id) => require(id.startsWith('.') ? path.resolve(dir, id) : id)
   new Function('Page', 'getApp', 'wx', 'require', 'module', 'exports', src)(global.Page, global.getApp, global.wx, localRequire, { exports: {} }, {})

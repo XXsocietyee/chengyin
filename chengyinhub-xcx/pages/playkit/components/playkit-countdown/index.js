@@ -12,6 +12,8 @@
 // 小程序切后台时 timer 会被限频甚至停掉,累加法回来会少算 —— 那等于白送时间。
 
 
+const { attach } = require('../../../../utils/i18n.js');
+const I18N_NS = require('../../i18n/playkit.js');
 const reducedMotionBehavior = require('../../../../behaviors/reduced-motion.js');
 const motion = require('../../../../utils/motion.js');
 const judgeHaptic = require('../../utils/judge-haptic.js');
@@ -68,7 +70,7 @@ Component({
       });
     },
   },
-  lifetimes: { detached() { this._stop(); gkResult.clearTimers(this); } },
+  lifetimes: { attached() { this._i18nOff = attach(this, I18N_NS); }, detached() { if (this._i18nOff) this._i18nOff(); this._stop(); gkResult.clearTimers(this); } },
   methods: {
     _stop() { if (this._timer) { clearInterval(this._timer); this._timer = null; } },
 

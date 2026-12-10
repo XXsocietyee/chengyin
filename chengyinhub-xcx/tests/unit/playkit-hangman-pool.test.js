@@ -2,8 +2,8 @@
 // 验:点字填进第一个空格、点已填格退回、清空、提交载荷形状(SUBMIT_HANGMAN {slots} / SUBMIT_QA {input}),
 // 分隔符 / 预填格不可点也不占池,错答保留已填字,提示去掉干扰字后池变小。夹具中性(答案 ABC)。
 const test = require('node:test')
+const { zhSource } = require('../helpers/i18n-zh-source.js')
 const assert = require('node:assert/strict')
-const fs = require('node:fs')
 const path = require('node:path')
 
 const pool = require('../../pages/playkit/utils/letter-pool.js')
@@ -11,7 +11,7 @@ const questo = require('../../pages/play/utils/playkit-questo.js')
 const { pickPlayKit, serverAction, serverPayload } = require('../../pages/play/utils/playkit-view.js')
 
 const ROOT = path.resolve(__dirname, '../..')
-const read = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8')
+const read = (rel) => zhSource(path.join(ROOT, rel))
 const NOW = new Date(2026, 10, 18, 12)
 
 function loadComponent(rel) {

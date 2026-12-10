@@ -1,13 +1,13 @@
 'use strict'
 // r2-play(2026-11-10 业主第二轮评审):游玩页各条的合同。截图证据见 docs/delivery/questo-ui-20261109/r2-play/。
 const test = require('node:test')
+const { zhSource, i18nRequire } = require('../helpers/i18n-zh-source.js')
 const assert = require('node:assert/strict')
-const fs = require('node:fs')
 const path = require('node:path')
 const vm = require('node:vm')
 
 const ROOT = path.join(__dirname, '../..')
-const read = (f) => fs.readFileSync(path.join(ROOT, f), 'utf8')
+const read = (f) => zhSource(path.join(ROOT, f))
 const kitCard = require('../../pages/play/utils/story-kit-card.js')
 
 test('a1-v3-10-53 入口卡:封面 + 类型 + 名字,不写「打开」;类型名与作者玩法目录同名', () => {
@@ -47,6 +47,7 @@ function ballHost() {
   vm.runInNewContext(read('pages/playkit/components/playkit-ballshake/index.js'), {
     Component: (x) => { def = x }, wx, Date, Math, Number, setTimeout, clearTimeout, setInterval, clearInterval,
     require: (name) => {
+      const i18nMod = i18nRequire(name); if (i18nMod) return i18nMod;
       if (name.endsWith('/play-shake.js')) return require('../../pages/playkit/utils/play-shake.js')
       if (name.endsWith('/sensor-contract.js')) return require('../../pages/play/utils/sensor-contract.js')
       if (name.endsWith('/motion.js')) return { haptic: (o) => haptics.push(o.type) }

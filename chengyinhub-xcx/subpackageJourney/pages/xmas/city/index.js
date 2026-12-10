@@ -9,6 +9,8 @@
 //   坐标交给地图前已换成 WGS-84(烘图口径,见 xmas-picker.js gcj2wgs)。
 // 「选择这条路线」= 毛衣翻板从底边翻起(原型 xmFlipUp:圣诞颂歌 / 城 · 路线 / 出发,停 2.6s 或点一下就翻走)
 //   → 打开这条路线对应主题的详情 / 购买页(pages/topic/index/index?id=)。
+const { t, attach } = require('../../../../utils/i18n.js')
+const I18N_NS = require('../../../i18n/journey.js')
 const app = getApp()
 const picker = require('../xmas-picker.js')
 const toast = require('../../../../utils/toast.js')
@@ -42,6 +44,7 @@ Page({
     flipPre: false,  // 翻起之前先立在 -88°(免得动画接手前闪一帧平的)
   },
   onLoad(options) {
+    attach(this, I18N_NS)
     const id = String((options && options.city) || '')
     if (picker.isHiddenCity(id)) {
       this.setData({ found: false })
@@ -115,7 +118,7 @@ Page({
     this._flipTopic = d.topicId
     this._flipGone = false
     const turn = !this.data.rm && typeof this.animate === 'function'
-    this.setData({ flip: { title: '圣诞颂歌', sub: c.name + ' · ' + d.name }, flipOn: false, flipGo: false, flipPre: turn }, () => {
+    this.setData({ flip: { title: t(I18N_NS, 'christmasCarol'), sub: c.name + ' · ' + d.name }, flipOn: false, flipGo: false, flipPre: turn }, () => {
       this._flipKnit()
       const settled = () => {
         if (this._flipGone || !this.data.flip) return

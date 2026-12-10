@@ -1,10 +1,10 @@
 const assert = require('node:assert/strict')
-const fs = require('node:fs')
+const { zhSource } = require('../helpers/i18n-zh-source.js')
 const path = require('node:path')
 const test = require('node:test')
 
 const ROOT = path.join(__dirname, '../..')
-const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8')
+const read = (p) => zhSource(path.join(ROOT, p))
 
 test('CG-ALL-26 站点距离走 geo.distanceText,不再输出 km / m', () => {
   const js = read('pages/play/index.js')
@@ -140,7 +140,7 @@ test('CG-01-P2-9 / CG-09-P2-6 玩法站过程埋点(#866 真名):bizType=topic_n
   if (saved[1]) require.cache[toastPath] = saved[1]; else delete require.cache[toastPath]
 
   const client = read('utils/analytics.js')
-  const server = fs.readFileSync(path.join(ROOT, '../chengyinhub-admin/src/main/java/com/chengyinhub/web/controller/api/ApiAnalyticsController.java'), 'utf8')
+  const server = zhSource(path.join(ROOT, '../chengyinhub-admin/src/main/java/com/chengyinhub/web/controller/api/ApiAnalyticsController.java'))
   for (const ev of ['stage_enter', 'hint_open', 'stage_skip', 'assisted_complete', 'wrong_answer', 'stage_issue_report', 'material_view']) {
     assert.match(client, new RegExp('\\n  ' + ev + ': true,'), ev)
     assert.match(server, new RegExp('"' + ev + '"'), ev)

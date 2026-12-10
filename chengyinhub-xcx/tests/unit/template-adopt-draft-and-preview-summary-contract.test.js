@@ -11,6 +11,7 @@
 //         「点位任务」那一步才被覆盖 ⇒ 一打开预览先说无需验证,同屏第 3 步又要求作答;
 //         时长也只印裸数字「5」。
 const { test, beforeEach } = require('node:test')
+const { zhSource } = require('../helpers/i18n-zh-source.js');
 const assert = require('node:assert/strict')
 
 const TEMP_PAGE = '../../pages/publish/temp/index.js'
@@ -441,10 +442,9 @@ test('新建草稿首存后的回读在换号或卸载后不能恢复编辑权�
 // 2026-09-23 用户裁决(#1137):编辑页试玩底部的「保存前摘要」整块删掉,只在保存失败时出失败说明。
 // CU-M-69 修的是摘要里的两句读数;摘要删了,那两句与它们的计算一并撤掉,不留没人渲染的字段。
 test('保存前摘要已删:只在保存失败时出失败说明,也不再算摘要读数', () => {
-  const fs = require('node:fs')
   const path = require('node:path')
-  const wxml = fs.readFileSync(path.resolve(__dirname, '../../pages/publish/temp/index.wxml'), 'utf8')
-  const js = fs.readFileSync(path.resolve(__dirname, '../../pages/publish/temp/index.js'), 'utf8')
+  const wxml = zhSource(path.resolve(__dirname, '../../pages/publish/temp/index.wxml'))
+  const js = zhSource(path.resolve(__dirname, '../../pages/publish/temp/index.js'))
   assert.doesNotMatch(wxml, /cg-publish-summary/, '保存前摘要回潮了')
   assert.match(wxml, /<cy-inline-error wx:if="\{\{submitError\}\}"/, '失败说明只在保存失败时出')
   assert.doesNotMatch(js, /summaryMethodLabel|summaryDurationText/, '摘要删了，读数也别再算')
@@ -452,9 +452,8 @@ test('保存前摘要已删:只在保存失败时出失败说明,也不再算摘
 
 
 test('未完整草稿可从编辑态直接保存，不依赖发布预览校验', () => {
-  const fs = require('node:fs');
   const path = require('node:path');
-  const wxml = fs.readFileSync(path.resolve(__dirname, '../../pages/publish/temp/index.wxml'), 'utf8');
+  const wxml = zhSource(path.resolve(__dirname, '../../pages/publish/temp/index.wxml'));
   const footer = wxml.slice(wxml.indexOf('<!-- 编辑态底部栏 -->'), wxml.indexOf('<!-- ============ 预览态'));
   assert.match(footer, /<cy-btn[^>]*bindtap="saveDraft"[^>]*>保存草稿<\/cy-btn>/);
   const draftButton = footer.match(/<cy-btn[^>]*bindtap="saveDraft"[^>]*>/)[0];
@@ -489,9 +488,9 @@ test('采用成功只更新内部scope且静默调用精确登记，额外调用
   assert.equal(page.data.isMyScope, true)
   assert.equal(patches.some(p => Object.hasOwn(p, 'isMyScope')), false)
   assert.equal(requests.filter(r => r.url === '/api/template/adoption-detail').length, 1)
-  const fs = require('node:fs'), path = require('node:path')
+  const path = require('node:path')
   const file = 'pages/publish/temp/index.js'
-  const source = fs.readFileSync(path.resolve(__dirname, '../../', file), 'utf8')
+  const source = zhSource(path.resolve(__dirname, '../../', file))
   const entry = require('../../scripts/ui-silent-error-allowlist').find(e => e.file === file)
   const {findU5Issues} = require('../../scripts/ui-validity-gates')
   assert.deepEqual(findU5Issues([{file,source}], [entry]).issues, [])

@@ -2,11 +2,11 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
 const path = require('node:path');
+const { zhSource } = require('../helpers/i18n-zh-source.js');
 
 function source(relativePath) {
-  return fs.readFileSync(path.resolve(__dirname, '../..', relativePath), 'utf8');
+  return zhSource(path.resolve(__dirname, '../..', relativePath));
 }
 
 function setPath(target, dotted, value) {

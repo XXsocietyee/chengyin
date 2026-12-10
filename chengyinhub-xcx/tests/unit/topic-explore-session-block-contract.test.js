@@ -1,10 +1,10 @@
 const test = require('node:test')
 const assert = require('node:assert/strict')
-const fs = require('node:fs')
 const path = require('node:path')
+const { zhSource } = require('../helpers/i18n-zh-source.js')
 
 const ROOT = path.resolve(__dirname, '../..')
-const read = (file) => fs.readFileSync(path.join(ROOT, file), 'utf8')
+const read = (file) => zhSource(path.join(ROOT, file))
 
 function assertSessionBlockContract(js, wxml) {
   // 探店日详情页必须渲染真场次卡(时间/集合点/余席/价),不再只有「阵容」花名册

@@ -1,12 +1,12 @@
 // P-09 第四轮(业主 2026-11-03):故事流里的猜数字,题目和返回钮、微信胶囊同一行 ——
 // 在返回钮右边、胶囊左边,最多两行;不再单独一行压在圆钮下面。交过之后那颗只写「这一关结束了」的灰钮不是真动作,收起;「继续故事」留着。
 const assert = require('node:assert/strict')
+const { zhSource } = require('../helpers/i18n-zh-source.js')
 const { test } = require('node:test')
-const fs = require('node:fs')
 const path = require('node:path')
 
 const ROOT = path.join(__dirname, '../..')
-const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8')
+const read = (p) => zhSource(path.join(ROOT, p))
 const { kitHeadChrome } = require('../../pages/play/utils/kit-head.js')
 const { resolveMenuChrome } = require('../../utils/nav-safe-area.js')
 

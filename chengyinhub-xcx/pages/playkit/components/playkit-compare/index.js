@@ -6,6 +6,8 @@
 // 判定回来只有整体对错,所以判错不逐行标红,只出整体提示条、允许改了再交;
 // 通过才把标出的那几行变绿。次数用尽(finished 且没过)同排序:收摊,大按钮变「继续」。
 
+const { attach } = require('../../../../utils/i18n.js');
+const I18N_NS = require('../../i18n/playkit.js');
 const reducedMotionBehavior = require('../../../../behaviors/reduced-motion.js');
 const motion = require('../../../../utils/motion.js');
 const gkResult = require('../../utils/gk-result.js');
@@ -82,7 +84,7 @@ Component({
     },
   },
   // L02-157 / L02-159: 卸载时清掉守卫与演出定时器
-  lifetimes: { detached() { releaseSubmit(this); this._clearWon(); } },
+  lifetimes: { attached() { this._i18nOff = attach(this, I18N_NS); }, detached() { if (this._i18nOff) this._i18nOff(); releaseSubmit(this); this._clearWon(); } },
   methods: {
     _clearWon() { if (this._wonT) { clearTimeout(this._wonT); this._wonT = null; } },
     /** 判对后收起:刚交完的这一次等 750ms(原型),重进旧视图 / 减少动态直接收 */

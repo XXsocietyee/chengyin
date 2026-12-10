@@ -2,12 +2,12 @@
 // 内嵌(故事流 .chfull__kit / 编辑页 .cg-pv-inline-kit)时 --pk-col-pos:relative、--pk-card-h(-tall):auto、
 // --pk-embed-bg 没有章节配色时是 transparent —— 下面每一条都是这个前提下真实出过的坏屏。
 const test = require('node:test');
+const { zhSource } = require('../helpers/i18n-zh-source.js');
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
 const path = require('node:path');
 
 const ROOT = path.join(__dirname, '../..');
-const read = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8');
+const read = (rel) => zhSource(path.join(ROOT, rel));
 const kit = (name, ext) => read(`pages/playkit/components/playkit-${name}/index.${ext}`);
 const rule = (css, sel) => {
   const m = css.match(new RegExp(sel.replace(/[.*+?^${}()|[\]\\-]/g, '\\$&') + ' \\{([^}]*)\\}'));
@@ -122,6 +122,6 @@ test('入场不拖慢首屏:这些玩法里没有 >0.1s 的 --pe-d,也没有 >0.
     for (const [, v] of wxml.matchAll(/--pe-dur:\s*([\d.]+)s/g)) assert.ok(Number(v) <= 0.2, `${name} --pe-dur:${v}s`);
   }
   // L02-145/184:零件上的 --pe-dur 早已不生效(已删);时长由 play-surface 的 .pe.pe 统一压到 --cy-motion-fade-swap(200ms)
-  const surface = fs.readFileSync(path.join(ROOT, 'pages/playkit/style/play-surface.wxss'), 'utf8');
+  const surface = zhSource(path.join(ROOT, 'pages/playkit/style/play-surface.wxss'));
   assert.match(surface, /\.pe\.pe \{[^}]*--pe-run: var\(--cy-motion-fade-swap, 200ms\)/);
 });

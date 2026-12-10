@@ -10,6 +10,7 @@
  * 真机上画面长什么样,只能手机扫预览码看 —— 开发者工具模拟不了 VisionKit。
  */
 const assert = require('node:assert/strict')
+const { zhSource, i18nRequire } = require('../helpers/i18n-zh-source.js')
 const fs = require('node:fs')
 const path = require('node:path')
 const test = require('node:test')
@@ -17,7 +18,7 @@ const test = require('node:test')
 const ROOT = path.resolve(__dirname, '../..')
 const AR = 'pages/playkit/components/playkit-scan/ar/'
 const HOST = 'pages/playkit/components/playkit-scan/'
-const read = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8')
+const read = (rel) => zhSource(path.join(ROOT, rel))
 
 function load(rel) {
   const abs = path.join(ROOT, rel)
@@ -277,7 +278,7 @@ function loadTempPage() {
   const noop = new Proxy(function () {}, { get: () => noop, apply: () => undefined })
   let opts
   const sandbox = { Page: (o) => { opts = o }, getApp: () => ({ globalData: {} }), wx: noop, console, setTimeout, clearTimeout,
-    getCurrentPages: () => [], require: (r) => require(path.resolve(dir, r)) }
+    getCurrentPages: () => [], require: (r) => i18nRequire(r) ? i18nRequire(r) : require(path.resolve(dir, r)) }
   vm.runInNewContext(fs.readFileSync(path.join(dir, 'index.js'), 'utf8'), sandbox, { filename: path.join(dir, 'index.js') })
   return opts
 }

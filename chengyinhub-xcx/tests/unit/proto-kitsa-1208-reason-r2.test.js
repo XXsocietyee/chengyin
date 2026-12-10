@@ -2,12 +2,12 @@
  * 连线没连满点确认 → 「还有没连上的」(不提交),以物换物的次钮是「重来」(整份预演清空),指认 / 时间轴对照 / 作品命名 自己画内嵌卡。
  * 只钉结构与时序;对错始终只来自服务端回执(这里用 passed 属性模拟)。 */
 const test = require('node:test')
+const { zhSource } = require('../helpers/i18n-zh-source.js')
 const assert = require('node:assert/strict')
-const fs = require('node:fs')
 const path = require('node:path')
 
 const ROOT = path.join(__dirname, '..', '..')
-const read = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8')
+const read = (rel) => zhSource(path.join(ROOT, rel))
 const kit = (name, file) => read('pages/playkit/components/playkit-' + name + '/' + file)
 
 function loadComponent(rel) {

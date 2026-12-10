@@ -1,7 +1,7 @@
 'use strict';
 const test = require('node:test');
+const { zhSource } = require('../helpers/i18n-zh-source.js');
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
 const path = require('node:path');
 
 // Run the real response consumer, buildChapter and story/video transitions; only platform I/O is stubbed.
@@ -19,7 +19,7 @@ function loadPlay() {
   let config;
   const file = path.resolve(__dirname, '../../pages/play/index.js');
   const localRequire = id => require(id.startsWith('.') ? path.resolve(path.dirname(file), id) : id);
-  new Function('Page', 'getApp', 'wx', 'require', fs.readFileSync(file, 'utf8'))(
+  new Function('Page', 'getApp', 'wx', 'require', zhSource(file))(
     value => { config = value; }, global.getApp, global.wx, localRequire);
   const page = Object.assign({}, config, { data: JSON.parse(JSON.stringify(config.data)) });
   page.setData = (patch, cb) => {
@@ -141,7 +141,7 @@ test('optional text blocks render as one collapsed 「延伸阅读」 card (who 
   assert.equal(page.data.chapterParas[i].open, true);
   page.toggleOptionalRead({ currentTarget: { dataset: { i } } });
   assert.equal(page.data.chapterParas[i].open, false);
-  const wxml = fs.readFileSync(path.resolve(__dirname, '../../pages/play/index.wxml'), 'utf8');
+  const wxml = zhSource(path.resolve(__dirname, '../../pages/play/index.wxml'));
   assert.match(wxml, /<view wx:elif="\{\{item\.kind === 'optional'\}\}" class="chfull__opt[^"]*" data-i="\{\{item\.i\}\}" catchtap="toggleOptionalRead"/);
   // 实玩评审 #14:副标题是 peek —— 有不同署名用署名,否则用正文开头当预告,两张卡不再都叫「延伸阅读」
   assert.match(wxml, /<text class="chfull__opt-t">延伸阅读<\/text><text class="chfull__opt-s" wx:if="\{\{item\.peek\}\}">\{\{item\.peek\}\}<\/text>/);

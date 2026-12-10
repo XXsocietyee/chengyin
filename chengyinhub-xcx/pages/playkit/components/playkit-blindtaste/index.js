@@ -1,3 +1,5 @@
+const { t, attach } = require('../../../../utils/i18n.js')
+const I18N_NS = require('../../i18n/playkit.js')
 const { stepIcons, stepsA11yLabel } = require('../../utils/playkit-steps.js');
 const motion = require('../../../../utils/motion.js');
 const gkResult = require('../../utils/gk-result.js');
@@ -76,7 +78,7 @@ Component({
       startCooldown(this, this.data.mistakeCooldownSec);
     },
   },
-  lifetimes: { detached() { clearCooldown(this); this._stopTaste(); clearTimeout(this._liftT); clearTimeout(this._peekT); clearTimeout(this._openT); } },
+  lifetimes: { attached() { this._i18nOff = attach(this, I18N_NS); }, detached() { if (this._i18nOff) this._i18nOff(); clearCooldown(this); this._stopTaste(); clearTimeout(this._liftT); clearTimeout(this._peekT); clearTimeout(this._openT); } },
   pageLifetimes: { hide() { if (this.data.eyes === 'closed') this.onEyesOpen(); } },
   methods: {
 
@@ -120,7 +122,7 @@ Component({
         // L02-159
         clearTimeout(this._peekT);
         this._peekT = setTimeout(() => { if (this.data.eyes === 'peek') this.setData({ eyes: 'open' }); }, 380);
-        cyToast('偷看了？再闭一次眼');
+        cyToast(t(I18N_NS, 'peekedCloseEyes'));
         return;
       }
       this.setData({ eyes: 'open', stage: 2, opened: false });

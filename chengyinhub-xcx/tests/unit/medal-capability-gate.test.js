@@ -1,14 +1,14 @@
 'use strict'
 
 const assert = require('node:assert/strict')
-const fs = require('node:fs')
+const { zhSource } = require('../helpers/i18n-zh-source.js')
 const path = require('node:path')
 const test = require('node:test')
 
 const ROOT = path.resolve(__dirname, '../..')
 const REPO = path.resolve(ROOT, '..')
-const read = (file) => fs.readFileSync(path.join(ROOT, file), 'utf8')
-const readRepo = (file) => fs.readFileSync(path.join(REPO, file), 'utf8')
+const read = (file) => zhSource(path.join(ROOT, file))
+const readRepo = (file) => zhSource(path.join(REPO, file))
 
 const CONTROLLER = 'chengyinhub-admin/src/main/java/com/chengyinhub/web/controller/api/ApiTopicController.java'
 

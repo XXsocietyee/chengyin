@@ -3,12 +3,13 @@
 // “大概就是 300 米，开头需要注意，游戏中就不需要了，开始的时候稍微停一下。”
 // => 只在开局校验一次 300m；开局之后各站到点不要求定位。
 const test = require('node:test')
+const { zhSource } = require('../helpers/i18n-zh-source.js')
 const assert = require('node:assert/strict')
 const fs = require('node:fs')
 const path = require('node:path')
 
 const root = path.join(__dirname, '../..')
-const read = (rel) => fs.readFileSync(path.join(root, rel), 'utf8')
+const read = (rel) => zhSource(path.join(root, rel))
 const { ARRIVAL_START_RADIUS_METERS, ARRIVAL_START_RADIUS_TEXT, ARRIVAL_RADIUS_METERS } = require('../../pages/play/utils/arrival-radius.js')
 
 const policy = require('../../pages/play/utils/arrival-radius.js')

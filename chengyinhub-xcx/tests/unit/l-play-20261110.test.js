@@ -1,12 +1,12 @@
 // l-play(2026-11-10 launch 波次):主题内游玩 UI 按业主批准的 proto/game 第二组施工 —— 章节门(开场 / 完成)、城市定向地点卡、玩法开始弹窗、
 // 本局完成屏、岔路弹窗、延伸任务翻页卡、背包插图、入场码翻面、顶栏进度药丸。这里钉住数据合同与页面结构,画面由 l-play/shots 截图证明。
 const assert = require('node:assert/strict')
+const { zhSource } = require('../helpers/i18n-zh-source.js')
 const { test } = require('node:test')
-const fs = require('node:fs')
 const path = require('node:path')
 
 const ROOT = path.join(__dirname, '../..')
-const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8')
+const read = (p) => zhSource(path.join(ROOT, p))
 const kitCard = require('../../pages/play/utils/story-kit-card.js')
 const pops = require('../../pages/play/utils/play-stage-pops.js')
 const { buildGateFlip } = require('../../pages/play/utils/chapter-flip-data.js')

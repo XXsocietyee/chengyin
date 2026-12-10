@@ -1,12 +1,12 @@
 'use strict';
 // AUDIT-GAMES 1208 · 第 1 组(问答 / 推理):docs/handoff/proto-parity-1208/AUDIT-GAMES.md 摘要 #1–#4。
 const { test } = require('node:test');
+const { zhSource } = require('../helpers/i18n-zh-source.js');
 const assert = require('node:assert/strict');
-const fs = require('fs');
 const path = require('path');
 
 const ROOT = path.resolve(__dirname, '..', '..');
-const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8');
+const read = (p) => zhSource(path.join(ROOT, p));
 const KIT = 'pages/playkit/components/';
 
 test('toList:数组原样,{0:…} 对象按序拉平,其它为空', () => {

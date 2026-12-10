@@ -1,3 +1,5 @@
+const { attach } = require('../../../../utils/i18n.js');
+const I18N_NS = require('../../i18n/publishkit.js');
 const { resolveMenuChrome } = require('../../../../utils/nav-safe-area.js');
 
 Component({
@@ -14,11 +16,15 @@ Component({
     chrome: { actionTop: 28, actionRight: 12 }
   },
   attached() {
+    this._i18nOff = attach(this, I18N_NS);
     let windowInfo = {};
     let menuButtonInfo = null;
     try { windowInfo = wx.getWindowInfo ? wx.getWindowInfo() : wx.getSystemInfoSync(); } catch (e) {}
     try { menuButtonInfo = wx.getMenuButtonBoundingClientRect(); } catch (e) {}
     this.setData({ chrome: resolveMenuChrome(windowInfo, menuButtonInfo) });
+  },
+  detached() {
+    if (this._i18nOff) this._i18nOff();
   },
   methods: {
     onAction(e) { this.triggerEvent('action', { key: e.currentTarget.dataset.key }); },

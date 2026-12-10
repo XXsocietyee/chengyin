@@ -1,11 +1,12 @@
 'use strict'
 const test = require('node:test')
+const { zhSource, i18nRequire } = require('../helpers/i18n-zh-source.js')
 const assert = require('node:assert/strict')
 const fs = require('node:fs')
 const path = require('node:path')
 const vm = require('node:vm')
 const ROOT = path.resolve(__dirname, '../..')
-const helperSource = fs.readFileSync(path.join(ROOT, 'utils/motion-preference.js'), 'utf8')
+const helperSource = zhSource(path.join(ROOT, 'utils/motion-preference.js'))
 function storage(mode, initial) {
   if (mode === 'absent') return undefined
   if (mode === 'missing-method') return {}
@@ -31,6 +32,7 @@ function mount(file, wx) {
     wx, Page(value) { page = value }, getApp: () => ({ globalData: {} }),
     clearInterval(id) { cleared.push(id) },
     require(request) {
+      const i18nMod = i18nRequire(request); if (i18nMod) return i18nMod;
       if (request.endsWith('/motion-preference.js')) return motion
       if (request.endsWith('/toast.js')) return message => toasts.push(message)
       return noop

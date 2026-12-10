@@ -1,5 +1,6 @@
 // AUDIT-1122 lane F03 (pages/publish/fabu) behaviour tests.
 const { test, beforeEach } = require('node:test')
+const { zhSource } = require('../helpers/i18n-zh-source.js')
 const assert = require('node:assert/strict')
 
 const PAGE = '../../pages/publish/fabu/index.js'
@@ -1121,13 +1122,13 @@ test('L03-036/066 回填绑定玩法详情：最多 3 个并发，全部回来�
 })
 
 test('L03-111/112/228 章节设置、剧情弹窗、角色、画面风格的内容首次打开才建，之后常驻', () => {
-  const fs = require('node:fs'), path = require('node:path')
+  const path = require('node:path')
   const dir = path.join(__dirname, '../../pages/publish/fabu/')
-  const wxml = fs.readFileSync(dir + 'index.wxml', 'utf8')
+  const wxml = zhSource(dir + 'index.wxml')
   assert.match(wxml, /pop-chapter-settings[^\n]*\n  <block wx:if="\{\{mounted\.chapter\}\}">/)
   assert.match(wxml, /<block wx:if="\{\{mounted\.storyPop\}\}">\s*<scroll-view class="sp-pop__body"/)
-  assert.match(fs.readFileSync(dir + 'cast-sheet.wxml', 'utf8'), /<cy-sheet show="\{\{castSheetShow\}\}"[^\n]*\n  <block wx:if="\{\{mounted\.cast\}\}">/)
-  assert.match(fs.readFileSync(dir + 'look-sheet.wxml', 'utf8'), /<cy-sheet show="\{\{lookSheetShow\}\}"[^\n]*\n  <block wx:if="\{\{mounted\.look\}\}">/)
+  assert.match(zhSource(dir + 'cast-sheet.wxml'), /<cy-sheet show="\{\{castSheetShow\}\}"[^\n]*\n  <block wx:if="\{\{mounted\.cast\}\}">/)
+  assert.match(zhSource(dir + 'look-sheet.wxml'), /<cy-sheet show="\{\{lookSheetShow\}\}"[^\n]*\n  <block wx:if="\{\{mounted\.look\}\}">/)
   const page = makePage()
   assert.deepEqual(page.data.mounted, { chapter: false, storyPop: false, cast: false, look: false })
   page.openStoryPop({ currentTarget: { dataset: { chapterindex: 0 } } })
@@ -1375,18 +1376,18 @@ test('L03-224/233 编辑器里 cy-btn 用 accessibility-label，开关都有名�
   const fs = require('node:fs'), path = require('node:path')
   const dir = path.join(__dirname, '../../pages/publish/fabu/')
   for (const f of fs.readdirSync(dir).filter((x) => x.endsWith('.wxml'))) {
-    const src = fs.readFileSync(dir + f, 'utf8')
+    const src = zhSource(dir + f)
     for (const m of src.matchAll(/<cy-btn\b(?:[^>"]|"[^"]*")*>/g)) assert.doesNotMatch(m[0], / aria-label=/, f + ': ' + m[0].slice(0, 80))
     for (const m of src.matchAll(/<cy-switch\b(?:[^>"]|"[^"]*")*>/g)) assert.match(m[0], /accessibility-label=|aria-label=/, f + ': ' + m[0].slice(0, 80))
   }
-  const rt = fs.readFileSync(dir + 'runtime-editor.wxml', 'utf8')
+  const rt = zhSource(dir + 'runtime-editor.wxml')
   for (const tap of ['removeRuntimeItem', 'removeRuntimeEgg"', 'removeRuntimeEggReward', 'uploadRuntimeImage', 'openRuntimeBingoCell', 'clearRuntimeCompletionItem'])
     assert.match(rt, new RegExp('bindtap="' + tap + '[^>]*aria-label="'), tap)
-  assert.match(fs.readFileSync(dir + 'index.wxml', 'utf8'), /aria-role="tab" aria-selected="\{\{viewMode === 'map'\}\}"/)
+  assert.match(zhSource(dir + 'index.wxml'), /aria-role="tab" aria-selected="\{\{viewMode === 'map'\}\}"/)
 })
 
 test('L03-140 页面里不再有遮蔽 memberId 的局部变量或参数；账号核对两侧都用 memberId(app)', () => {
-  const src = require('node:fs').readFileSync(require('node:path').join(__dirname, '../../pages/publish/fabu/index.js'), 'utf8')
+  const src = zhSource(require('node:path').join(__dirname, '../../pages/publish/fabu/index.js'))
   const body = src.slice(src.indexOf('Page({'))
   assert.doesNotMatch(body, /(const|let|var)\s+memberId\s*=|,\s*memberId\s*=|\(\s*[^)]*\bmemberId\s*[,)][^)]*\)\s*\{/)
   assert.doesNotMatch(body, /owner\s*[!=]==\s*String\(app\.getUserID\(\) \|\| ''\)/)
@@ -1471,7 +1472,7 @@ test('L03-186 上次保存结果不明时点发布：只核对那次保存、不
   page.submitForm()
   assert.equal(prechecks, 0)
   assert.deepEqual(runs, [null, false, false, true])
-  const src = require('node:fs').readFileSync(require('node:path').join(__dirname, '../../pages/publish/fabu/index.js'), 'utf8')
+  const src = zhSource(require('node:path').join(__dirname, '../../pages/publish/fabu/index.js'))
   assert.match(src, /title: recheck \? '已核对上次保存，请再点发布' : '草稿已保存到云端'/)
 })
 
@@ -1539,10 +1540,10 @@ test('L03-031/061 系统选择器回来后自动只读核对被打断的草稿�
 })
 
 test('L03-099 编辑器图片按槽位走 img.fit，出错退回原图', () => {
-  const fs = require('node:fs'), path = require('node:path')
+  const path = require('node:path')
   const dir = path.join(__dirname, '../../pages/publish/fabu/')
   for (const f of ['index.wxml', 'cast-sheet.wxml']) {
-    const src = fs.readFileSync(dir + f, 'utf8')
+    const src = zhSource(dir + f)
     for (const m of src.matchAll(/<image\b(?:[^>"]|"[^"]*")*>/g)) {
       if (/castEdit\.avatarPreview/.test(m[0])) continue // 刚选的本地临时文件
       assert.match(m[0], /img\.fit\(/, f + ': ' + m[0].slice(0, 90))
@@ -1619,12 +1620,12 @@ test('L03-027/065 开编辑器不读模板库；第一次打开选玩法面板�
   assert.equal(lists().filter((r) => r.url === '/api/template/my-list').length, 1, '读好了不再读')
   page.selectTemp({ currentTarget: { dataset: { id: '41', source: 'mine' } } })
   assert.equal(page.data.selectedTempId, 41)
-  const wxml = require('node:fs').readFileSync(require('node:path').join(__dirname, '../../pages/publish/fabu/index.wxml'), 'utf8')
+  const wxml = zhSource(require('node:path').join(__dirname, '../../pages/publish/fabu/index.wxml'))
   assert.doesNotMatch(wxml, /data-item="\{\{item\}\}" data-source=/)
 })
 
 test('L03-132 草稿编辑器字段只列一次：修订号、编辑识别、本机 editorMeta、恢复同一张表', () => {
-  const src = require('node:fs').readFileSync(require('node:path').join(__dirname, '../../pages/publish/fabu/index.js'), 'utf8')
+  const src = zhSource(require('node:path').join(__dirname, '../../pages/publish/fabu/index.js'))
   const keys = ['selectedCategoryIds', 'selectedCategoryNames', 'startDateTime', 'endDateTime', 'completionRuleMode', 'completionRequiredCount', 'bingoRows', 'publishToCreative', 'aiSimple']
   const page = makePage()
   for (const key of keys) assert.equal(page._isDraftPatch({ [key]: 1 }), true, key)
@@ -1653,12 +1654,12 @@ test('L03-131 只给 JS 用的编辑状态不再进页面 data', () => {
   const page = makePage()
   for (const key of ['pendingInsertAt', 'clubPlaceCaptureActive', 'editTargetChapterLid', 'editingPendingLocalId', 'nodeDraftDestination', 'assignPendingLocalId', 'merchantCategoryLoading', 'inlineEdit'])
     assert.equal(key in page.data, false, key)
-  const wxml = require('node:fs').readFileSync(require('node:path').join(__dirname, '../../pages/publish/fabu/index.wxml'), 'utf8')
+  const wxml = zhSource(require('node:path').join(__dirname, '../../pages/publish/fabu/index.wxml'))
   assert.doesNotMatch(wxml, /pendingInsertAt|editTargetChapterLid|nodeDraftDestination|assignPendingLocalId/)
 })
 
 test('L03-138 只在一个罕用处理函数里用的模块改为用到时再 require；每行一个顶层 require', () => {
-  const src = require('node:fs').readFileSync(require('node:path').join(__dirname, '../../pages/publish/fabu/index.js'), 'utf8')
+  const src = zhSource(require('node:path').join(__dirname, '../../pages/publish/fabu/index.js'))
   const top = src.slice(0, src.indexOf('Page({'))
   for (const m of ['node-game-catalog', 'template-author-fields', 'story-rule-form', 'node-outcome-contract', 'publish-validation-bag', 'money-format']) {
     assert.doesNotMatch(top, new RegExp("require\\('[^']*" + m + "\\.js'\\)"), m)
@@ -1668,7 +1669,7 @@ test('L03-138 只在一个罕用处理函数里用的模块改为用到时再 re
 })
 
 test('L03-135 光标只记一处，开/关故事编辑器用同一个清理', () => {
-  const src = require('node:fs').readFileSync(require('node:path').join(__dirname, '../../pages/publish/fabu/index.js'), 'utf8')
+  const src = zhSource(require('node:path').join(__dirname, '../../pages/publish/fabu/index.js'))
   assert.doesNotMatch(src, /this\._storyTextCursor\s*=|this\._storySelection\s*=/)
   assert.equal((src.match(/this\._resetStoryCaret\(\);/g) || []).length, 2)
   const page = makePage()
@@ -1704,12 +1705,12 @@ test('L03-187 业主默认 A：发布回包时草稿版本已变，按「结果�
 })
 
 test('L03-126 业主默认 A：章节配色按 2026-09-06 的决定用纯色，不再被渐变覆盖', () => {
-  const fs = require('node:fs'), path = require('node:path')
+  const path = require('node:path')
   const dir = path.join(__dirname, '../../pages/publish/fabu/')
-  const rt = fs.readFileSync(dir + 'runtime-editor.wxss', 'utf8')
+  const rt = zhSource(dir + 'runtime-editor.wxss')
   assert.doesNotMatch(rt, /atmosphere-swatch--[a-z]+\{background:linear-gradient/)
   assert.doesNotMatch(rt, /chapter-atmosphere__item:not\(\.atmosphere-swatch--default\)\{color/)
-  const idx = fs.readFileSync(dir + 'index.wxss', 'utf8')
+  const idx = zhSource(dir + 'index.wxss')
   // 合并 master ef37a53d：业主 2026-11-24 把 BLUE 槽改为松绿（#1A2620）
   for (const [k, c] of [['default', '#0A0A0A'], ['blue', '#1A2620'], ['red', '#4E1C24'], ['yellow', '#4E4114'], ['white', '#F5F6F8']])
     assert.match(idx, new RegExp('\\.atmosphere-swatch--' + k + '\\{ background:' + c))
@@ -1727,10 +1728,10 @@ test('L03-201 业主默认 B：D20 属性与数值编辑共用同一范围，调
 })
 
 test('L03-113/227 业主默认 A：主题详情、画面风格、玩法配置只留「完成」，不再有不撤销的取消/关闭/退出', () => {
-  const fs = require('node:fs'), path = require('node:path')
+  const path = require('node:path')
   const dir = path.join(__dirname, '../../pages/publish/fabu/')
   for (const [file, handler] of [['topic-detail-sheet.wxml', 'closeTopicDetail'], ['look-sheet.wxml', 'closeLookEditor'], ['runtime-editor.wxml', 'closeRuntimeEditor']]) {
-    const src = fs.readFileSync(dir + file, 'utf8')
+    const src = zhSource(dir + file)
     const top = src.slice(src.indexOf('<view class="node-sheet__top">'), src.indexOf('node-sheet__titlebar') > 0 ? src.indexOf('node-sheet__titlebar') : undefined)
     assert.doesNotMatch(top, /node-sheet__close/, file + ' 头部不应再有取消/关闭/退出')
     assert.match(top, /node-sheet__top-spacer[\s\S]*node-sheet__done" bindtap="/ , file + ' 完成仍贴右')
@@ -1740,7 +1741,7 @@ test('L03-113/227 业主默认 A：主题详情、画面风格、玩法配置只
 })
 
 test('L03-086 业主默认 A：对白录音可回放、可删除，录音键用麦克风图标', () => {
-  const fs = require('node:fs'), path = require('node:path')
+  const path = require('node:path')
   const cast = require('../../pages/publish/fabu/theme-cast.js')
   const audios = []
   const prevCreate = global.wx.createInnerAudioContext
@@ -1783,7 +1784,7 @@ test('L03-086 业主默认 A：对白录音可回放、可删除，录音键用�
     self.clearStoryLineAudio({ currentTarget: { dataset: { blockkey: 'b1' } } })
     assert.deepEqual(commands.at(-1), { type: 'updateLine', blockKey: 'b1', audioUrl: '' })
   } finally { global.wx.createInnerAudioContext = prevCreate; global.getApp = realGetApp }
-  const wxml = fs.readFileSync(path.join(__dirname, '../../pages/publish/fabu/index.wxml'), 'utf8')
+  const wxml = zhSource(path.join(__dirname, '../../pages/publish/fabu/index.wxml'))
   const line = wxml.slice(wxml.indexOf('catchtap="toggleStoryLineRecord"') - 200, wxml.indexOf('catchtap="clearStoryLineAudio"') + 300)
   assert.match(line, /catchtap="toggleStoryLineRecord"[^\n]*<cy-icon name="mic"/)
   assert.doesNotMatch(line, /toggleStoryLineRecord[^\n]*play-filled/, '录音键不再画播放图标')

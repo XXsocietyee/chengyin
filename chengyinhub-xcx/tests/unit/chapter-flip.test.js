@@ -1,12 +1,12 @@
 // 2026-10-28 章节翻转过场:画布几何、方块取样、过场数据(只写真读数)。
 const assert = require('node:assert/strict')
+const { zhSource } = require('../helpers/i18n-zh-source.js')
 const { test } = require('node:test')
-const fs = require('node:fs')
 const path = require('node:path')
 const ROOT = path.join(__dirname, '..', '..')
 const E = require(path.join(ROOT, 'pages/playkit/components/chapter-flip/engine.js'))
 const { buildGateFlip, buildFinale, faceLabel, sheetFrom } = require(path.join(ROOT, 'pages/play/utils/chapter-flip-data.js'))
-const read = p => fs.readFileSync(path.join(ROOT, p), 'utf8')
+const read = p => zhSource(path.join(ROOT, p))
 
 test('三棱锥:转到 i*120 度时第 i 面正对观者,背面不画', () => {
   for (const i of [0, 1, 2]) {

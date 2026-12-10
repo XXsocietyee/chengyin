@@ -1,11 +1,11 @@
 process.env.TZ = 'UTC';
 
 const { test } = require('node:test');
+const { zhSource } = require('../helpers/i18n-zh-source.js');
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
 const path = require('node:path');
 
-const read = (p) => fs.readFileSync(path.resolve(__dirname, '../../', p), 'utf8');
+const read = (p) => zhSource(path.resolve(__dirname, '../../', p));
 
 /**
  * 公开承接池(openClubPool)口径在 2026-09-15 裁决 12B 后统一:

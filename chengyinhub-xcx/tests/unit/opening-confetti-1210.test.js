@@ -2,13 +2,13 @@
 // 粒子物理在 pages/play/utils/confetti.js(canvas-confetti 的 randomPhysics / updateFetti 搬过来,不引库);
 // route-fly 在拉回全线结束(tweenEnd)放一次,开场视频播完出卡时由 cardOn 补放;减弱动效、章间、对照截图不放。
 const assert = require('node:assert/strict')
+const { zhSource, i18nRequire } = require('../helpers/i18n-zh-source.js');
 const test = require('node:test')
-const fs = require('node:fs')
 const path = require('node:path')
 const vm = require('node:vm')
 
 const ROOT = path.resolve(__dirname, '../..')
-const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8')
+const read = (p) => zhSource(path.join(ROOT, p))
 const CF = require('../../pages/play/utils/confetti.js')
 
 function seeded(seed) { let s = seed >>> 0; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296 } }
@@ -82,6 +82,7 @@ function loadRouteFly(props) {
   const ctx = { Component: (d) => { def = d }, getApp: () => ({ globalData: {} }), console, Date, Math, JSON, Number, String, Object, Array, setTimeout: () => 0, clearTimeout() {}, setInterval: () => 0, clearInterval() {},
     wx: { getWindowInfo: () => ({ windowWidth: 390, windowHeight: 844, pixelRatio: 2 }), nextTick: (f) => f(), vibrateShort() {} },
     require: (p) => {
+      const i18nMod = i18nRequire(p); if (i18nMod) return i18nMod;
       if (p.endsWith('confetti.js')) return CF
       if (p.endsWith('motion-scale.js')) return require('../../utils/motion-scale.js')
       if (p.endsWith('route-fly.js')) return require('../../pages/play/utils/route-fly.js')

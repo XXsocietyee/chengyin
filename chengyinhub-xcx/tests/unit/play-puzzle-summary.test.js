@@ -1,6 +1,6 @@
 const { test } = require('node:test')
+const { zhSource } = require('../helpers/i18n-zh-source.js')
 const assert = require('node:assert/strict')
-const fs = require('node:fs')
 const path = require('node:path')
 
 const { summarizePuzzleScores } = require('../../pages/play/utils/play-puzzle-summary.js')
@@ -18,8 +18,8 @@ test('完赛解谜分只汇总服务端持久化的谜题表现', () => {
 })
 
 test('玩家端提示和看答案必须走服务端事实接口', () => {
-  const source = fs.readFileSync(path.resolve(__dirname, '../../pages/play/index.js'), 'utf8')
-  const view = fs.readFileSync(path.resolve(__dirname, '../../pages/play/index.wxml'), 'utf8')
+  const source = zhSource(path.resolve(__dirname, '../../pages/play/index.js'))
+  const view = zhSource(path.resolve(__dirname, '../../pages/play/index.wxml'))
 
   assert.match(source, /\/api\/play\/puzzle\/hint/)
   assert.match(source, /\/api\/play\/puzzle\/reveal/)

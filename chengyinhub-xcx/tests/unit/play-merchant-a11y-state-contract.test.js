@@ -1,12 +1,12 @@
 'use strict'
 
 const assert = require('node:assert/strict')
-const fs = require('node:fs')
+const { zhSource } = require('../helpers/i18n-zh-source.js')
 const path = require('node:path')
 const test = require('node:test')
 
 const ROOT = path.resolve(__dirname, '../..')
-const read = () => fs.readFileSync(path.join(ROOT, 'pages/play/merchant/index.wxml'), 'utf8')
+const read = () => zhSource(path.join(ROOT, 'pages/play/merchant/index.wxml'))
 
 function assertStateSemantics(view) {
   // 第十二轮 k2(p1 N-4):链接直达缺节点不再是无标题的加载失败,改「链接已失效 · 返回」

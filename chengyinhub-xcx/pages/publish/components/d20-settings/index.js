@@ -2,6 +2,8 @@
 // 第一层:规则难度三张卡 / 三个规则开关 / 属性(就地展开 + 预设药丸)/ 更多规则;
 // 下一层「更多规则」:进度钟、特质,都就地展开、就地添加。从这张半屏出发最多再开这一层。
 // 改动只记在本地副本里:「完成」把整份交回主题(save),「取消」丢掉。写回哪些字段见 fabu/theme-d20.js。
+const { t, attach } = require('../../../../utils/i18n.js')
+const I18N_NS = require('../../i18n/publish.js')
 const d20 = require('../../fabu/theme-d20.js');
 const modal = require('../../../../utils/modal.js');
 
@@ -40,7 +42,10 @@ Component({
     show(v) { if (v) this.load(); },
   },
   lifetimes: {
-    detached() { if (this._tapTimer) { clearTimeout(this._tapTimer); this._tapTimer = null; } },
+    attached() {
+      this._i18nOff = attach(this, I18N_NS);
+    },
+    detached() { if (this._i18nOff) this._i18nOff(); if (this._tapTimer) { clearTimeout(this._tapTimer); this._tapTimer = null; } },
   },
   methods: {
     // 模型与它派生出的芯片 / 摘要一次 setData 下发(L04-064:原先先 commit 再 refresh,每次点两遍渲染)
@@ -136,7 +141,7 @@ Component({
       if (!attr || this.data.attrLocked) return;
       modal.show({
         title: '删除「' + attr.label + '」？',
-        content: '用到它的检定将不再加上属性值。',
+        content: t(I18N_NS, 'bee'),
         confirmText: '删除',
         danger: true,
         success: (res) => {
@@ -175,7 +180,7 @@ Component({
       if (!clock || this.data.readOnly) return;
       modal.show({
         title: '删除进度钟「' + clock.label + '」？',
-        content: '用到它的条件和效果需要重新选择。',
+        content: t(I18N_NS, 'bef'),
         confirmText: '删除',
         danger: true,
         success: (res) => {
@@ -206,8 +211,8 @@ Component({
       if (!aspect || this.data.readOnly) return;
       modal.show({
         title: '移除特质「' + aspect.label + '」？',
-        content: '用到它的条件需要重新选择。',
-        confirmText: '移除',
+        content: t(I18N_NS, 'beg'),
+        confirmText: t(I18N_NS, 'dp'),
         danger: true,
         success: (res) => {
           if (!res.confirm) return;

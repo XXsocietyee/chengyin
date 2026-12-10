@@ -2,13 +2,14 @@
 // 原型 B(L6):本场招募(满员不列出)、主题详情开局前准备(只在作者配了时出现,服务端拒绝才写中性说明)、
 // 活动详情赛事榜单(公示期「暂列第 N 名」)与安全须知勾选。
 const test = require('node:test');
+const { zhSource } = require('../helpers/i18n-zh-source.js');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 const { createRequire } = require('node:module');
 const ROOT = path.resolve(__dirname, '../..');
-const read = rel => fs.readFileSync(path.join(ROOT, rel), 'utf8');
+const read = rel => zhSource(path.join(ROOT, rel));
 const clone = v => JSON.parse(JSON.stringify(v));
 
 function load(rel, app, wxExtra = {}, stubs = {}) {

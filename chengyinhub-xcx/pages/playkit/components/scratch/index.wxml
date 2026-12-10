@@ -11,9 +11,9 @@
     <!-- 读屏用户听到的是「擦开看看:<label>」,不是「一块灰色」;
          直接揭示按钮是给擦不动的人的兜底出口 -->
     <view class="scr__a11y" aria-role="button"
-          aria-label="{{label ? '擦开看看：' + label : '擦开看看'}}"></view>
+          aria-label="{{label ? L.scratchReveal + label : L.scratchReveal2}}"></view>
     <view class="scr__direct" bindtap="onDirectReveal"
-          aria-role="button" aria-label="直接揭示{{label ? '：' + label : ''}}"
-          hover-class="cy-pressed" hover-stay-time="80">直接揭示</view>
+          aria-role="button" aria-label="{{L.revealNow}}{{label ? '：' + label : ''}}"
+          hover-class="cy-pressed" hover-stay-time="80">{{L.revealNow}}</view>
   </block>
 </view>

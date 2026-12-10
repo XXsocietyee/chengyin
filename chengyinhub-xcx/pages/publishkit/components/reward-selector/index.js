@@ -1,3 +1,5 @@
+const { t, attach } = require('../../../../utils/i18n.js')
+const I18N_NS = require('../../i18n/publishkit.js')
 const modal = require('../../../../utils/modal.js');
 const cyToast = require('../../../../utils/toast.js');
 const app = getApp();
@@ -17,6 +19,14 @@ const OCCASION_LABELS = {
 const COUPON_TYPE_LABELS = couponForm.COUPON_TYPE_LABELS;
 
 Component({
+  lifetimes: {
+    attached() {
+      this._i18nOff = attach(this, I18N_NS);
+    },
+    detached() {
+      if (this._i18nOff) this._i18nOff();
+    },
+  },
   options: { styleIsolation: 'apply-shared' },
 
   properties: {
@@ -56,7 +66,7 @@ Component({
     couponTypeLabels: COUPON_TYPE_LABELS.slice(0, 4),
     // 体验卡 = couponType 3(见上面那段口径)。两档筛选是纯前端过滤:
     // 后端 /api/coupon/mypublishlist 一次把我发的券全给回来,不必为筛选多跑一趟。
-    rewardKinds: [{ key: 'COUPON', label: '优惠券' }, { key: 'PASS', label: '体验卡' }],
+    rewardKinds: [{ key: 'COUPON', label: t(I18N_NS, 'coupons') }, { key: 'PASS', label: t(I18N_NS, 'experienceCards') }],
     rewardKind: 'COUPON',
     visibleCoupons: [],
     couponTypeIndex: 0,
@@ -245,9 +255,9 @@ Component({
         return;
       }
       modal.show({
-        title: '放弃创建？',
-        content: '已填写的优惠券信息不会保存',
-        confirmText: '放弃',
+        title: t(I18N_NS, 'discardCreation'),
+        content: t(I18N_NS, 'couponInfoEntered'),
+        confirmText: t(I18N_NS, 'discard'),
         danger: true, // wx.showModal 只吃字面色值,和 --cy-color-status-danger 保持同一个色值
         success: (res) => {
           if (res.confirm) this.setData({ creating: false });

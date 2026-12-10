@@ -10,6 +10,8 @@
 // 服务端可能给降级态(degraded:模型不可用/超时/解析失败):这时**不判死也不假装通过**,
 // 这一屏只说清「这次没能审」,不许出现「审核通过 / 不通过」这类假结论。
 
+const { t, attach } = require('../../../../utils/i18n.js')
+const I18N_NS = require('../../i18n/playkit.js')
 const reducedMotionBehavior = require('../../../../behaviors/reduced-motion.js');
 const replayMotionBehavior = require('../../behaviors/replay-motion.js');
 const motion = require('../../../../utils/motion.js');
@@ -121,12 +123,13 @@ Component({
   },
   lifetimes: {
     attached() {
+      this._i18nOff = attach(this, I18N_NS)
       const top = capsuleSafeTop();
       if (top !== this.data.viewfinderTop) this.setData({ viewfinderTop: top });
       this._seenFailSeq = Number(this.data.photoFailSeq) || 0;   // 挂上之前的失败序号不再报(同拍物成卡 _failSeen)
       if (this.data.show) this._armCam();
     },
-    detached() { this._clearSend(); this._clearCam(); if (this._leaveT) { clearTimeout(this._leaveT); this._leaveT = null; } },
+    detached() { if (this._i18nOff) this._i18nOff(); this._clearSend(); this._clearCam(); if (this._leaveT) { clearTimeout(this._leaveT); this._leaveT = null; } },
   },
   observers: {
     'photoFailSeq, photoFailKind': function (seq, kind) {
@@ -283,14 +286,14 @@ Component({
       wx.authorize({
         scope: 'scope.camera',
         success: () => {
-          if (this._camErr && this._camRetried) { cyToast('相机打不开，可以从相册选一张'); return; }
+          if (this._camErr && this._camRetried) { cyToast(t(I18N_NS, 'cameraWonT2')); return; }
           this._camRetried = !!this._camErr;
           this._camErr = false;
           this._armCam(true);
         },
         fail: (err) => {
           if (this.data.recordOnly) { this.setData({ skipOffer: true }); return; }
-          if (!mediaDenied.guideIfDenied(err || { errMsg: 'authorize:fail auth deny' })) cyToast('相机打不开，可以从相册选一张');
+          if (!mediaDenied.guideIfDenied(err || { errMsg: 'authorize:fail auth deny' })) cyToast(t(I18N_NS, 'cameraWonT2'));
         },
       });
     },
@@ -349,10 +352,10 @@ Component({
     onTextConfirm() {
       if (!this.data.recordOnly || this.data.busy || this.data.judging || this.data.passed) return;
       cyModal.show({
-        title: '不拍照，继续？',
-        content: '这一站不留照片，直接往下走。',
+        title: t(I18N_NS, 'continueWithoutPhoto'),
+        content: t(I18N_NS, 'noPhotoStop'),
         confirmText: '继续',
-        cancelText: '再试试拍照',
+        cancelText: t(I18N_NS, 'tryPhotoAgain'),
         success: (res) => { if (res && res.confirm) this.triggerEvent('textconfirm'); },
       });
     },
@@ -369,10 +372,10 @@ Component({
           this._shutterFails = (this._shutterFails || 0) + 1;
           if (this._shutterFails >= 2) {
             this.onCamError();
-            cyToast('相机拍不出来，可以从相册选一张');
+            cyToast(t(I18N_NS, 'cameraCanT'));
             return;
           }
-          cyToast('这张没拍上，再按一次');
+          cyToast(t(I18N_NS, 'thatShotDidn'));
         },
       });
     },
@@ -381,7 +384,7 @@ Component({
     _emitShot(tempFilePath, size, aborted) {
       this.setData({ busy: false, uploadFail: '', resubmit: false });   // 新一次尝试开始:清掉上一次的失败提示
       if (!tempFilePath) {
-        if (!aborted) cyToast('没拿到照片');
+        if (!aborted) cyToast(t(I18N_NS, 'didnTGet'));
         return;
       }
       // CG-ALL-29:先预览,不上传;玩家点「提交这张」才交出去

@@ -2,11 +2,11 @@
 //   1 通关屏用路线自己的勋章(图 + 名),通用旗子只作兜底;2 答对后的柠檬绿卡通对勾 → 跟外观的「通过」章;
 //   3 地点卡「开始任务」不再多弹一张同图同名的开始卡;4 首站定位在打开题目之前问。
 const test = require('node:test')
+const { zhSource } = require('../helpers/i18n-zh-source.js');
 const assert = require('node:assert/strict')
-const fs = require('node:fs')
 const path = require('node:path')
 const root = path.join(__dirname, '../..')
-const read = (rel) => fs.readFileSync(path.join(root, rel), 'utf8')
+const read = (rel) => zhSource(path.join(root, rel))
 const { buildFinishMedals, pickEndingMedal, themeMedals } = require('../../pages/play/utils/finish-medals.js')
 const pops = require('../../pages/play/utils/play-stage-pops.js')
 const locOnce = require('../../pages/play/utils/play-location-once.js')

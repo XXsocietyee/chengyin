@@ -2,7 +2,17 @@
    r2-store 2026-11-10 按 refs3/STRUCTURE.md §1 重排:主题头 → 单次购买卡 → 覆盖本主题的通票 → 参与人 →
    明细 → 信任行 → 单独同意 → 底栏合计 + 支付。view 由 pages/topic/utils/checkout-view.js 只读服务端事实生成。
    本组件只负责展示和抛事件;同意落库、建单、支付全部仍由页面完成,合规口径不搬家。 */
+const { attach } = require('../../../../../utils/i18n.js')
+const I18N_NS = require('../../../i18n/topic.js')
 Component({
+  lifetimes: {
+    attached() {
+      this._i18nOff = attach(this, I18N_NS)
+    },
+    detached() {
+      if (this._i18nOff) this._i18nOff()
+    },
+  },
   options: { styleIsolation: 'isolated' },
   properties: {
     show: { type: Boolean, value: false },

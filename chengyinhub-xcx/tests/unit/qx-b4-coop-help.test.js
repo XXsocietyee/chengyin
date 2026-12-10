@@ -1,7 +1,7 @@
 // qx-b4 §26.1:合作局共享帮助 VIEW/USE/SKIP 与 QUEST_RESOLVE 的 answerRevision。
 const { test } = require('node:test');
+const { zhSource } = require('../helpers/i18n-zh-source.js');
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
 const path = require('node:path');
 const c = require('../../pages/play/utils/coop-help.js');
 
@@ -51,9 +51,9 @@ test('回包:网络失败是未知,服务端拒绝保留原文', () => {
 });
 
 test('面板:未知重试沿用原 requestId;跳过二次确认文案;不画共享计时/全队分数', () => {
-  const js = fs.readFileSync(path.join(__dirname, '../../pages/play/utils/coop-help-methods.js'), 'utf8');
-  const wxml = fs.readFileSync(path.join(__dirname, '../../pages/play/theme-backpack.wxml'), 'utf8');
-  const bag = fs.readFileSync(path.join(__dirname, '../../pages/play/utils/theme-backpack.js'), 'utf8');
+  const js = zhSource(path.join(__dirname, '../../pages/play/utils/coop-help-methods.js'));
+  const wxml = zhSource(path.join(__dirname, '../../pages/play/theme-backpack.wxml'));
+  const bag = zhSource(path.join(__dirname, '../../pages/play/utils/theme-backpack.js'));
   assert.match(js, /sheet\.unknown\.operation === 'USE' && sheet\.unknown\.level === level \? sheet\.unknown\.requestId/);
   assert.match(wxml, /本题记 0 分并标辅助完成/);
   assert.doesNotMatch(wxml.slice(wxml.indexOf('§26.1')), /elapsedMillis|puzzleScore|全队计时|全队分数/);

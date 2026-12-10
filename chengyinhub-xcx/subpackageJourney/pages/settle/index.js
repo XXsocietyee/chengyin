@@ -1,3 +1,5 @@
+const { t, attach } = require('../../../utils/i18n.js')
+const I18N_NS = require('../../i18n/journey.js')
 const api = require('../../utils/journey-api.js');
 const view = require('../../utils/journey-view.js');
 const shareCard = require('../../utils/share-card.js');
@@ -27,9 +29,9 @@ const MAX_REVIEW = 500;
 // 评价标签片(proto st-rate):点中的随文字一起提交,提交时写在正文前面
 const TAGS = ['故事好', '地点选得好', '谜题有意思', '路太远', '提示不够', '太难了'];
 const DEFAULT_DIMS = [
-  { key: 'story', label: '故事氛围', value: 0 },
-  { key: 'play', label: '互动玩法', value: 0 },
-  { key: 'route', label: '路线实景', value: 0 },
+  { key: 'story', label: t(I18N_NS, 'storyMood'), value: 0 },
+  { key: 'play', label: t(I18N_NS, 'interactivePlay'), value: 0 },
+  { key: 'route', label: t(I18N_NS, 'routeScenes'), value: 0 },
 ];
 const ENTER_MS = 34;
 const SCORE_COUNT_AT = 1100;
@@ -49,11 +51,12 @@ Page({
     step: 'overview', stepIndex: 0, steps: STEPS, navTop: 64, reduced: false,
     report: null, offer: null, topicName: '', heroMedalSrc: '', medalImgBroken: false, ovOn: false, soK: null, rankOn: false,
     stars: 0, starList: [1, 2, 3, 4, 5], dimRatings: DEFAULT_DIMS.map(d => Object.assign({}, d)), spoiler: false, tags: TAGS.map(label => ({ label, on: false })), review: '', reviewMax: MAX_REVIEW, rateBusy: false, rateError: '', thanks: false,
-    shareImage: '', shareKind: 'post', shareTabs: [{ key: 'post', label: '帖文' }, { key: 'story', label: '故事' }], saveBusy: false,
+    shareImage: '', shareKind: 'post', shareTabs: [{ key: 'post', label: t(I18N_NS, 'posts') }, { key: 'story', label: t(I18N_NS, 'story') }], saveBusy: false,
     privacyGateShow: false
   },
 
   onLoad(options) {
+    attach(this, I18N_NS);
     if (typeof wx !== 'undefined' && typeof wx.showShareMenu === 'function') {
       try { wx.showShareMenu({ menus: ['shareAppMessage', 'shareTimeline'] }); } catch (e) {}
     }
@@ -445,7 +448,7 @@ Page({
       success: () => {
         if (this._gone) return;
         this.setData({ saveBusy: false });
-        toast.success('已保存到相册');
+        toast.success(t(I18N_NS, 'savedAlbum'));
       },
       fail: err => {
         if (this._gone) return;
@@ -454,10 +457,10 @@ Page({
         if (msg.indexOf('cancel') >= 0) return;
         if (msg.indexOf('auth') >= 0 || msg.indexOf('deny') >= 0) {
           modal.show({
-            title: '需要相册权限',
-            content: '保存纪念海报需要相册权限，请在设置里打开「保存到相册」，回来会自动保存。',
-            confirmText: '去设置',
-            cancelText: '暂不',
+            title: t(I18N_NS, 'photoAlbumAccess'),
+            content: t(I18N_NS, 'savingKeepsakePoster'),
+            confirmText: t(I18N_NS, 'openSettings'),
+            cancelText: t(I18N_NS, 'notNow'),
             success: r => {
               if (!r || !r.confirm || this._gone) return;
               wx.openSetting({

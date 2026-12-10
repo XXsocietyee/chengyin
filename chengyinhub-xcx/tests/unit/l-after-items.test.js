@@ -5,8 +5,9 @@ const test = require('node:test')
 const assert = require('node:assert/strict')
 const fs = require('fs')
 const path = require('path')
+const { zhSource } = require('../helpers/i18n-zh-source.js')
 const root = path.join(__dirname, '../..')
-const read = (p) => fs.readFileSync(path.join(root, p), 'utf8')
+const read = (p) => zhSource(path.join(root, p))
 
 function loadShareCard() {
   let config

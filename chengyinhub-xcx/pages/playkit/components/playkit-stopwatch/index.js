@@ -13,6 +13,8 @@
 // 后端用 START_CHALLENGE 的服务端经过时间检查上报值的合理性上界，
 // 命中仍按本机上报的停表毫秒数计算，不是服务端精确测量。
 
+const { attach } = require('../../../../utils/i18n.js');
+const I18N_NS = require('../../i18n/playkit.js');
 const TICK_MS = 50;
 const HIDE_AFTER_MS = 3000;         // 原型 s < 3 ? s.toFixed(2) : '?.??'
 const MASK = '?.??';
@@ -81,7 +83,7 @@ Component({
       });
     },
   },
-  lifetimes: { detached() { this._stop(); gkResult.clearTimers(this); } },
+  lifetimes: { attached() { this._i18nOff = attach(this, I18N_NS); }, detached() { if (this._i18nOff) this._i18nOff(); this._stop(); gkResult.clearTimers(this); } },
   // 切后台这一轮作废:回来时表还在走,那个成绩不是估出来的
   pageLifetimes: { hide() { this._abort(); } },
   methods: {

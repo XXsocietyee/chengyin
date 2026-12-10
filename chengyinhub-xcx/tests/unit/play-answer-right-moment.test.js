@@ -1,8 +1,8 @@
 // P-11:老问答答对后先停一拍「对了」,带作者揭示与本站碎片。
 // 钉住:什么时候停、停了等不等玩家点「继续」、什么时候照旧直接走完成回执。
 const test = require('node:test');
+const { zhSource } = require('../helpers/i18n-zh-source.js');
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
 const path = require('node:path');
 const { rightMoment, RIGHT_AUTO_MS } = require('../../pages/play/utils/answer-right-moment.js');
 
@@ -33,8 +33,8 @@ test('凭证流 / 本局运行时回执 / 重复提交:不停这一拍(负控)',
 
 test('play 页:答对走 _answerRight,题卡有「对了」与继续键,离页会把完成落下', () => {
   const root = path.join(__dirname, '../../pages/play');
-  const js = fs.readFileSync(path.join(root, 'index.js'), 'utf8');
-  const wxml = fs.readFileSync(path.join(root, 'index.wxml'), 'utf8');
+  const js = zhSource(path.join(root, 'index.js'));
+  const wxml = zhSource(path.join(root, 'index.wxml'));
   assert.match(js, /that\._answerRight\(g\.nodeId, r\.data, r\.msg\)/);
   assert.doesNotMatch(js, /if \(r\.msg\) cyToast\(r\.msg\); that\.onComplete\(g\.nodeId, r\.data\)/);
   assert.match(js.slice(js.indexOf('  onHide() {'), js.indexOf('  _clearTransientUiTimers() {')), /this\._flushAnswerRight\(\);/);
@@ -50,7 +50,7 @@ test('作者的完成反馈与答对后揭示都保留', () => {
 });
 
 test('P-10:答错兜底不拿模板文字反馈，未解出前完成句也不进页面数据', () => {
-  const js = fs.readFileSync(path.join(__dirname, '../../pages/play/index.js'), 'utf8');
+  const js = zhSource(path.join(__dirname, '../../pages/play/index.js'));
   assert.doesNotMatch(js, /feedback: n\.feedbackText \|\|/);
   assert.doesNotMatch(js, /passText: String\(n\.feedbackText \|\| ''\)\.trim\(\)/);
   assert.doesNotMatch(js, /passText: node\.passText/);

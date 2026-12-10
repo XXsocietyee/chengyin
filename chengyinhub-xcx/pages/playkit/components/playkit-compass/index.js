@@ -18,6 +18,8 @@
 // 手机报不出方向(没罗盘 / 读取失败)时由它们转盘面看方位(manual),对准只亮绿圈,不交方位;罗盘在读时它们压暗。
 // 「已经看到它了」常驻:服务端放行跳过(P-23)就跳;还没放行时,读不到方向就再读一次,读得到就提示转身。
 
+const { t, attach } = require('../../../../utils/i18n.js')
+const I18N_NS = require('../../i18n/playkit.js')
 const motion = require('../../../../utils/motion.js');
 // L02-162: 和其他玩法同一个减少动态效果来源(随系统设置变化,不只在挂载时读一次)
 const reducedMotionBehavior = require('../../../../behaviors/reduced-motion.js');
@@ -141,7 +143,10 @@ Component({
     },
   },
   lifetimes: {
-    detached() { this._detached = true; this._abort(); this._spinStop(); gkResult.clearTimers(this); },
+    attached() {
+      this._i18nOff = attach(this, I18N_NS)
+    },
+    detached() { if (this._i18nOff) this._i18nOff(); this._detached = true; this._abort(); this._spinStop(); gkResult.clearTimers(this); },
   },
   // 切后台停表:罗盘事件在后台会被限频,回来那一帧的间隔可能好几秒 ——
   // 不夹住的话等于「揣兜里那半分钟」白赚保持时长(与 quiethold 同一条)
@@ -200,7 +205,7 @@ Component({
       this.setData({ noData: true });
       this._enterManual();
       // 卡一出来自动读的那次失败不弹(弹出来会压住左转 / 右转):盘面已交给手动,两颗按钮亮起来就是信号;玩家自己点的重试才明说
-      if (!attempt.auto) cyToast('方向读取失败，请重试或退出');
+      if (!attempt.auto) cyToast(t(I18N_NS, 'couldnTRead'));
       // P-23:失败次数由服务端记,够两次后它才会给出「跳过这一站」
       this.triggerEvent('readfail', unsupported ? { unsupported: true } : {});
     },
@@ -393,7 +398,7 @@ Component({
       if (this.data.done || this._sent || this._skipping) return;
       if (!this.data.canSkip) {
         if (this.data.manual || !this._attempt) this.onStart();
-        else cyToast('转身对准它就行');
+        else cyToast(t(I18N_NS, 'justTurnFace'));
         return;
       }
       if (this._attempt) this._abort();

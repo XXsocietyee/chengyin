@@ -1,13 +1,13 @@
 // P-14 / g21(2026-11-02 走查修复):店卡写明本店权益、给「出示入场码」、CTA 叫「到店打卡」。
 const { test } = require('node:test')
+const { zhSource } = require('../helpers/i18n-zh-source.js')
 const assert = require('node:assert/strict')
-const fs = require('node:fs')
 const path = require('node:path')
 const vm = require('node:vm')
 
 const ROOT = path.resolve(__dirname, '../..')
-const wxml = fs.readFileSync(path.join(ROOT, 'pages/play/index.wxml'), 'utf8')
-const wxss = fs.readFileSync(path.join(ROOT, 'pages/play/index.wxss'), 'utf8')
+const wxml = zhSource(path.join(ROOT, 'pages/play/index.wxml'))
+const wxss = zhSource(path.join(ROOT, 'pages/play/index.wxss'))
 
 test('本店权益紧跟店铺,排在玩法之前;到店三步说明已删(F08)', () => {
   const shop = wxml.indexOf('<!-- ② 店铺')

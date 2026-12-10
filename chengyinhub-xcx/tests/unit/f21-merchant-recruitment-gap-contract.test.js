@@ -8,13 +8,13 @@
 // 本契约钉住两端:①字段为 true 时标记文案必须出来;②两处列表真的渲染它。
 // 负控:把消费代码或渲染节点删掉,必须判红。
 const assert = require('node:assert/strict')
-const fs = require('node:fs')
 const path = require('node:path')
+const { zhSource, i18nRequire } = require('../helpers/i18n-zh-source.js');
 const test = require('node:test')
 const vm = require('node:vm')
 
 const ROOT = path.resolve(__dirname, '../..')
-const read = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8')
+const read = (rel) => zhSource(path.join(ROOT, rel))
 const channel = require('../../pages/merchant/shared/utils/merchant-official-channel.js')
 
 const PAGE_JS = 'pages/merchant/coop-center/index.js'
@@ -32,6 +32,8 @@ function mountListPage() {
     getApp: () => ({ globalData: {}, sendRequest() {} }),
     Page(config) { definition = config },
     require(request) {
+      const i18nMod = i18nRequire(request); if (i18nMod) return i18nMod;
+      if (/\/i18n(\.js|\/)/.test(request)) return require(path.resolve(path.dirname(LIST_JS), request))
       if (request.indexOf('../../../utils/') === 0) {
         return require(path.join(ROOT, 'utils', request.slice('../../../utils/'.length)))
       }

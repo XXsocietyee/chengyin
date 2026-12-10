@@ -1,7 +1,7 @@
 // 2026-12-01 业主:发布页金额一律整数元。打字时小数点及其后的数字丢掉,不会把小数位并进整数(39.9 → 39,不是 399)
 const { test } = require('node:test')
+const { zhSource } = require('../helpers/i18n-zh-source.js')
 const assert = require('node:assert/strict')
-const fs = require('node:fs')
 const path = require('node:path')
 const { typingPrice, isValidPrice, priceIssue, submitPrice } = require('../../utils/price-input.js')
 
@@ -26,10 +26,10 @@ test('校验只认整数元(小数位全为 0 的旧值也算整数)', () => {
 
 test('发布活动与合作费用的金额输入用整数键盘,打字时不 Number()', () => {
   const root = path.join(__dirname, '../..')
-  const wxml = fs.readFileSync(path.join(root, 'pages/publish/activity/index.wxml'), 'utf8')
+  const wxml = zhSource(path.join(root, 'pages/publish/activity/index.wxml'))
   assert.match(wxml, /<input type="number" placeholder="请输入价格"/)
-  const js = fs.readFileSync(path.join(root, 'pages/publish/activity/index.js'), 'utf8')
+  const js = zhSource(path.join(root, 'pages/publish/activity/index.js'))
   assert.match(js, /field === 'price' \? priceInput\.typingPrice\(value\)/)
-  const invite = fs.readFileSync(path.join(root, 'pages/coop/invite/index.js'), 'utf8')
+  const invite = zhSource(path.join(root, 'pages/coop/invite/index.js'))
   assert.match(invite, /priceInput\.typingPrice\(e\.detail\.value\)/)
 })

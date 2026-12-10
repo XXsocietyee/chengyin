@@ -1,10 +1,10 @@
 const test = require('node:test')
 const assert = require('node:assert/strict')
-const fs = require('node:fs')
 const path = require('node:path')
+const { zhSource } = require('../helpers/i18n-zh-source.js')
 
 const root = path.resolve(__dirname, '../..')
-const read = (file) => fs.readFileSync(path.join(root, file), 'utf8')
+const read = (file) => zhSource(path.join(root, file))
 
 test('剧情付费墙跟在完整章节列表后，且不渲染后端未下发的章节', () => {
   const wxml = read('pages/topic/index/index.wxml')

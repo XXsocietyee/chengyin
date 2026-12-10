@@ -5,6 +5,8 @@
 // 物品详情(在同一张弹窗里换内容,高度跟着走)。线索 / 任务两页和归零、报错等提示仍是页面自己的 WXML,经具名 slot 放进来,
 // 事件照旧落到页面方法上。数值、物品、动作结果全部来自服务端回读(themeBag),这里不算任何东西。
 // 事件:close · tab {key} · action {operation, id}(页面 onThemeBagAction)· arterror {i}(页面 onThemeItemArtError)
+const { attach } = require('../../../../utils/i18n.js');
+const I18N_NS = require('../../i18n/playkit.js');
 const reducedMotionBehavior = require('../../../../behaviors/reduced-motion.js');
 const { tabDirection } = require('../../../../behaviors/content-fit.js');
 const { haptic } = require('../../../../utils/motion.js');
@@ -296,12 +298,14 @@ if (typeof Component === 'function') Component({
   },
   lifetimes: {
     attached() {
+      this._i18nOff = attach(this, I18N_NS);
       this._attached = true;
       const m = motionScale(); if (m !== 1) this.setData({ ms: m });
       if (this.data.show) this.setData({ sheetOn: true, sheetOut: false });
       this._readReadingBig();
     },
     detached() {
+      if (this._i18nOff) this._i18nOff();
       this._attached = false;
       clearTimeout(this._enterT);
       clearTimeout(this._sheetT);

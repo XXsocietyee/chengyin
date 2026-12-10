@@ -1,8 +1,8 @@
 // 第十三轮 m1 P1:互斥组(线性路线里两站只能完成一站)的第二站玩家到不了、打不开、走完后屏幕空白。
 // 行为测试直接跑 pages/play/index.js 的真实方法(与 k10-immersive-audio 同一套最小宿主)。
 const test = require('node:test')
+const { zhSource } = require('../helpers/i18n-zh-source.js')
 const assert = require('node:assert/strict')
-const fs = require('node:fs')
 const path = require('node:path')
 
 const ROOT = path.join(__dirname, '../..')
@@ -26,7 +26,7 @@ function loadPlay() {
   let config = null
   global.Page = (cfg) => { config = cfg }
   const abs = path.join(ROOT, 'pages/play/index.js')
-  const src = fs.readFileSync(abs, 'utf8')
+  const src = zhSource(abs)
   const dir = path.dirname(abs)
   const localRequire = (id) => require(id.startsWith('.') ? path.resolve(dir, id) : id)
   new Function('Page', 'getApp', 'wx', 'require', 'module', 'exports', src)(global.Page, global.getApp, global.wx, localRequire, { exports: {} }, {})
@@ -143,7 +143,7 @@ test('任务线性路线下一站只认服务端推荐,未选的互斥站不能�
 });
 
 test('互斥局进行中和完成时都只数实际完成站,横幅只在整局完成后出现', () => {
-  const wxml = fs.readFileSync(path.join(ROOT, 'pages/play/index.wxml'), 'utf8');
+  const wxml = zhSource(path.join(ROOT, 'pages/play/index.wxml'));
   const expression = wxml.match(/<view class="b1">\{\{(.*?)\}\}/)[1];
   const text = new Function('mode', 'total', 'doneCount', 'return (' + expression + ')');
   const hud = require('../../utils/wxs/hud-slots.wxs');

@@ -1,10 +1,10 @@
 'use strict'
 /* 2026-11-22 业主走查上海 07 / SH01 / SH04 / SH05 游玩页:浅底状态栏、开场封面遮罩、本局完成徽章。 */
 const test = require('node:test')
+const { zhSource } = require('../helpers/i18n-zh-source.js')
 const assert = require('node:assert/strict')
-const fs = require('node:fs')
 const path = require('node:path')
-const read = (p) => fs.readFileSync(path.resolve(__dirname, '../..', p), 'utf8')
+const read = (p) => zhSource(path.resolve(__dirname, '../..', p))
 const lc = require('../../pages/play/utils/look-colors.js')
 const themeLook = require('../../pages/play/utils/theme-look.js')
 const { pickEndingMedal, buildFinishMedals } = require('../../pages/play/utils/finish-medals.js')

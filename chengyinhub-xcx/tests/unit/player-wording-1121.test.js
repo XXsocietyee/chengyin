@@ -1,10 +1,10 @@
 'use strict'
 // N4(2026-11-21 新玩家走查):玩家面不说「坐标」(说「站」),完成页按钮不说「结算」(玩家读成付款)。商家 / 俱乐部的钱页「结算」不动。
 const test = require('node:test')
+const { zhSource } = require('../helpers/i18n-zh-source.js')
 const assert = require('node:assert/strict')
-const fs = require('node:fs')
 const path = require('node:path')
-const read = (p) => fs.readFileSync(path.join(__dirname, '..', '..', p), 'utf8')
+const read = (p) => zhSource(path.join(__dirname, '..', '..', p))
 
 test('章节入口 / 章末统计格写「站」不写「坐标」', () => {
   const src = read('pages/play/utils/chapter-flip-data.js')

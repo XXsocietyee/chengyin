@@ -7,12 +7,12 @@
 // 图标是「后果」的预告,预告和实际后果不一致,就是在骗人 —— 要么图标错,要么确认该加/该去。
 // 图标真源:品牌手册 0kqS1aPs7etjkxjMZy6Bwc(trash-2 = 591:2645 · close = 70:82)。
 const test = require('node:test')
+const { zhSource } = require('../helpers/i18n-zh-source.js')
 const assert = require('node:assert')
-const fs = require('fs')
 const path = require('path')
 
 const XCX = path.join(__dirname, '../..')
-const read = (p) => fs.readFileSync(path.join(XCX, p), 'utf8')
+const read = (p) => zhSource(path.join(XCX, p))
 
 const WXML = 'pages/publish/fabu/index.wxml'
 const JS = 'pages/publish/fabu/index.js'

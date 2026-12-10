@@ -3,7 +3,7 @@
 <view class="sc {{cardStyle === 'plain' ? 'sc--plain' : ''}} {{tracking ? 'sc--live' : ''}}"
       style="{{pose}}"
       aria-role="img"
-      aria-label="立体藏品卡 {{title}}"
+      aria-label="{{L.n3dCollectibleCard}} {{title}}"
       bindtouchstart="onSpinTouchStart"
       bindtouchmove="onSpinTouchMove"
       bindtouchend="onSpinTouchEnd">
@@ -18,8 +18,8 @@
       <view class="sc__sheen"></view>
 
       <view class="sc__ph" wx:if="{{broken}}">
-        <text class="sc__ph-t">{{title || '这张卡'}}</text>
-        <text class="sc__ph-s">照片没读出来</text>
+        <text class="sc__ph-t">{{title || L.card}}</text>
+        <text class="sc__ph-s">{{L.photoCouldNot}}</text>
       </view>
 
       <view class="sc__cap" wx:if="{{!broken}}">
@@ -38,6 +38,6 @@
   </view>
 
   <view class="sc__hint" wx:if="{{count > 1}}">
-    <text class="sc__hint-t">{{ready ? '拖动转一圈' : '加载中'}}</text>
+    <text class="sc__hint-t">{{ready ? L.dragSpin : L.loading}}</text>
   </view>
 </view>

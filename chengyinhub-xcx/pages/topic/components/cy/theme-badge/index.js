@@ -2,6 +2,8 @@
    金属反光跟随手机倾斜(参考 aethermaker 登机牌的金属着色器):放大层打开时才听陀螺仪,
    关掉立刻停 —— 不常驻耗电。没有陀螺仪(模拟器)时退化为 CSS 缓慢流光。
    数据只用主题自带的通关勋章(finishMedalName / finishMedalImg),没配就只说「通关后获得」,不编名字。 */
+const { attach } = require('../../../../../utils/i18n.js')
+const I18N_NS = require('../../../i18n/topic.js')
 Component({
   options: { styleIsolation: 'isolated' },
   properties: {
@@ -12,7 +14,10 @@ Component({
   },
   data: { open: false, tilt: '', shine: '' },
   lifetimes: {
-    detached() { this._stopMotion(); },
+    attached() {
+      this._i18nOff = attach(this, I18N_NS)
+    },
+    detached() { if (this._i18nOff) this._i18nOff(); this._stopMotion(); },
   },
   methods: {
     onOpen() {

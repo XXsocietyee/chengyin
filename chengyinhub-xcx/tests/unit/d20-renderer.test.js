@@ -1,4 +1,5 @@
 const test = require('node:test');
+const { zhSource } = require('../helpers/i18n-zh-source.js');
 const assert = require('node:assert/strict');
 const { createD20Renderer, faces, orientFace, rotate } = require('../../pages/playkit/utils/d20-renderer.js');
 
@@ -212,7 +213,7 @@ test('六面骰:落定只留点数,520ms 后出原型 api.ok 那一行并亮判�
   assert.equal(full.data.done, '5 + 4，两颗只比大小');
   t.mock.timers.tick(2000);
   assert.equal(full.data.won, '', '整屏不收');
-  const wxml = require('node:fs').readFileSync(require.resolve('../../pages/playkit/components/playkit-diceroll/index.wxml'), 'utf8');
+  const wxml = zhSource(require.resolve('../../pages/playkit/components/playkit-diceroll/index.wxml'));
   assert.match(wxml, /class="dzi__lab[^"]*">掷骰子</, '卡里的眉标(原型 KIT_LABEL.dice)');
   assert.equal((wxml.match(/bindtap="onClose"[\s\S]{0,120}?>继续</g) || []).length >= 3, true, '内嵌 / 整屏 / D20 都有「继续」');
 });

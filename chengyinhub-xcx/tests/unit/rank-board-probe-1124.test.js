@@ -2,6 +2,7 @@
 // L09-064
 // 战报榜单:队伍探测回来只补页签,口径没变就不重读同一张榜;刚探测过的队伍榜直接用,不再发同一请求。
 const test = require('node:test')
+const { i18nRequire } = require('../helpers/i18n-zh-source.js')
 const assert = require('node:assert/strict')
 const path = require('node:path')
 const fs = require('node:fs')
@@ -24,7 +25,7 @@ function mount(props) {
   const sandbox = {
     getApp: () => ({}), setTimeout, clearTimeout, console, Promise, Date,
     Component: (d) => { def = d },
-    require: (n) => n.endsWith('journey-api.js') ? new Proxy(api, { get: (t, k) => (k in t ? t[k] : () => { calls.push(String(k)); return new Promise(() => {}) }) })
+    require: (n) => i18nRequire(n) ? i18nRequire(n) : n.endsWith('journey-api.js') ? new Proxy(api, { get: (t, k) => (k in t ? t[k] : () => { calls.push(String(k)); return new Promise(() => {}) }) })
       : n.endsWith('journey-view.js') ? view : n.endsWith('reduced-motion.js') ? {} : { haptic() {} },
   }
   vm.runInNewContext(fs.readFileSync(FILE, 'utf8'), sandbox, { filename: FILE })

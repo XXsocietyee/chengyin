@@ -1,6 +1,8 @@
 // U02-03 / U02-04 地点待办:编辑器里一行入口 + 一张 full 档弹层。
 // 读 /binding-status(作者或商家岗位),绑定只走 /binding(服务端校验归属、编辑窗口、同城、修订号)。
 // 只有 level=error 才写「挡住发布」;warn 只提示。没有地点合同的主题整块不渲染。
+const { attach } = require('../../../../utils/i18n.js');
+const I18N_NS = require('../../i18n/publish.js');
 const todos = require('../../utils/publish/location-todos.js');
 const app = getApp();
 
@@ -18,7 +20,7 @@ Component({
     // 没有地点合同(view 为空)或结果没变就不 setData:编辑器每敲一个字都会推一遍 chapters(L04-034)
     chapters(chapters) { this._syncSlots(chapters); }
   },
-  lifetimes: { detached() { this._seq = (this._seq || 0) + 1; } },
+  lifetimes: { attached() { this._i18nOff = attach(this, I18N_NS); }, detached() { if (this._i18nOff) this._i18nOff(); this._seq = (this._seq || 0) + 1; } },
   // 回到编辑页只在两种情况下重读:刚从「换地址」回来,或者首次读取没成功(L04-062)
   pageLifetimes: { show() { if (this.data.topicId && (!this._loaded || this._reloadOnShow)) { this._reloadOnShow = false; this.load(); } } },
   methods: {

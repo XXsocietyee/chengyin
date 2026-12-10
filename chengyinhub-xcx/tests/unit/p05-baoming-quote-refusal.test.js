@@ -2,11 +2,11 @@
 // 不能带空签名建单换来「缺少报价签名」。
 const { beforeEach, test } = require('node:test')
 const assert = require('node:assert/strict')
-const fs = require('node:fs')
 const path = require('node:path')
+const { zhSource } = require('../helpers/i18n-zh-source.js')
 
 const PAGE_PATH = '../../pages/activity/baoming/baoming.js'
-const WXML = fs.readFileSync(path.join(__dirname, '../../pages/activity/baoming/baoming.wxml'), 'utf8')
+const WXML = zhSource(path.join(__dirname, '../../pages/activity/baoming/baoming.wxml'))
 const REASON = '该产品暂不支持在线支付(平台正在办理支付资质,预计 2 个月内开放);如需报名请联系主办方'
 
 let config

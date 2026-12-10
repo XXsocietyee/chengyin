@@ -4,6 +4,8 @@
 // 这里分四步切类(s1–s3 三张 Bayer 遮罩,s4 实图),不加 @keyframes;减少动态时直接实图。
 // 只画记号,不碰判定 —— 对错永远来自服务端回执。
 
+const { attach } = require('../../../../utils/i18n.js');
+const I18N_NS = require('../../i18n/playkit.js');
 const reducedMotionBehavior = require('../../../../behaviors/reduced-motion.js');
 
 /** 原型时序:ok → [延时, 每步间隔];四步(三张遮罩 + 实图) */
@@ -23,8 +25,8 @@ Component({
     'ok, seq': function () { this._run(); this._report(); },
   },
   lifetimes: {
-    attached() { this._att = true; this._run(); this._report(); },
-    detached() { this._stop(); this._report(true); },
+    attached() { this._i18nOff = attach(this, I18N_NS); this._att = true; this._run(); this._report(); },
+    detached() { if (this._i18nOff) this._i18nOff(); this._stop(); this._report(true); },
   },
   methods: {
     /* 报给这张卡的台面:玩法自己画了记号,回执兜底就不补 */

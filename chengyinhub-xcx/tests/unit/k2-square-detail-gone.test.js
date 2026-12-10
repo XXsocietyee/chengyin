@@ -1,10 +1,10 @@
 'use strict';
 // 第十二轮 k2(p1 N-4):分享来的帖文不存在 / 已删 / 审核中,给「链接已失效 · 返回」,不是只剩一条返回栏的加载失败。
 const assert = require('assert');
+const { zhSource } = require('../helpers/i18n-zh-source.js');
 const test = require('node:test');
-const fs = require('fs');
 const path = require('path');
-const read = p => fs.readFileSync(path.join(__dirname, '../..', p), 'utf8');
+const read = p => zhSource(path.join(__dirname, '../..', p));
 
 test('k2 p1 N-4:帖文已不在 → gone 态,标题「链接已失效」+ 返回', () => {
   const js = read('pages/square/detail/index.js');

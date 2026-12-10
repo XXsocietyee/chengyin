@@ -1,10 +1,10 @@
 const test = require('node:test')
+const { zhSource } = require('../helpers/i18n-zh-source.js')
 const assert = require('node:assert/strict')
-const fs = require('node:fs')
 const path = require('node:path')
 
 const root = (...parts) => path.join(__dirname, '../..', ...parts)
-const read = (...parts) => fs.readFileSync(root(...parts), 'utf8')
+const read = (...parts) => zhSource(root(...parts))
 
 test('结算页把资产动作与到账提醒从金额卡拆开，并为零调整使用中性色', () => {
   const js = read('pages/merchant/ledger/index.js')

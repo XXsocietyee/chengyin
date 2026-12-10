@@ -1,12 +1,12 @@
 // 2026-10-28 完成页改版(业主定稿 claude.ai/artifact/DF1tPhSNWFrzQhDu8hoUAy):整屏深色、NRC 顺序、只写真读数。
 const assert = require('node:assert/strict')
+const { zhSource } = require('../helpers/i18n-zh-source.js')
 const { test } = require('node:test')
-const fs = require('node:fs')
 const path = require('node:path')
 const ROOT = path.join(__dirname, '..', '..')
-const js = fs.readFileSync(path.join(ROOT, 'pages/play/index.js'), 'utf8')
-const wxml = fs.readFileSync(path.join(ROOT, 'pages/play/index.wxml'), 'utf8')
-const wxss = fs.readFileSync(path.join(ROOT, 'pages/play/index.wxss'), 'utf8')
+const js = zhSource(path.join(ROOT, 'pages/play/index.js'))
+const wxml = zhSource(path.join(ROOT, 'pages/play/index.wxml'))
+const wxss = zhSource(path.join(ROOT, 'pages/play/index.wxss'))
 const { stationLabel } = require('../../pages/play/utils/play-stage-pops.js')
 const fn = (name) => new Function('stationLabel', js.match(new RegExp('function ' + name + '\\([\\s\\S]*?\\n}\\n'))[0] + '; return ' + name)(stationLabel)
 

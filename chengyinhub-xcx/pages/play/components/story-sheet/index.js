@@ -7,6 +7,8 @@
 //     本组件只负责前景面板与压暗层。
 //   · 前景面板从下方放大展开,与背景缩放同一条时长/曲线,视觉上是一次连续的推拉。
 // ⚠️ 只做外壳:剧情文案与顺序(含防剧透排序)一律由调用方算好传进来,组件不参与排序/裁剪。
+const { attach } = require('../../../../utils/i18n.js');
+const I18N_NS = require('../../i18n/play.js');
 const { resolveMenuChrome } = require('../../../../utils/nav-safe-area.js');
 // proto/pop-1208:页面带主题外观时,这张卡用本外观的底部卡材质(原型 popskin.css .sh),从按下的那一行长出来、收回去(spring.js sheetMorph)。
 const { lookKind, lookPal, tearUrl } = require('../../../../components/proto-pop/deckle.js');
@@ -34,8 +36,8 @@ Component({
   // panelTop / closeTop 为 null 时不下发内联 style,由 WXSS 里的兜底值接住(见 index.wxss)
   data: { paras: [], panelTop: null, closeTop: null, on: false, ready: false, dim: false, cmd: '', kind: 'base', pal: 'default', radRpx: 65, tear: '' },
   lifetimes: {
-    attached() { this._attached = true; this._layout(); if (this.data.show) this._open(); },
-    detached() { this._attached = false; this._seq = (this._seq || 0) + 1; if (this._outT) clearTimeout(this._outT); if (this._tearT) clearTimeout(this._tearT); this._outT = this._tearT = null; },
+    attached() { this._i18nOff = attach(this, I18N_NS); this._attached = true; this._layout(); if (this.data.show) this._open(); },
+    detached() { if (this._i18nOff) this._i18nOff(); this._attached = false; this._seq = (this._seq || 0) + 1; if (this._outT) clearTimeout(this._outT); if (this._tearT) clearTimeout(this._tearT); this._outT = this._tearT = null; },
   },
   observers: {
     show(v) { if (!this._attached) return; if (v) this._open(); else this._close(); },

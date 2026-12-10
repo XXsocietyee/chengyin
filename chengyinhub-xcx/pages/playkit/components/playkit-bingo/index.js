@@ -13,6 +13,8 @@
 // ⚠️ 每格自己的奖与三档奖挤在同一个 reward_mask 里,断言要用位不用全等 ——
 // 写全等就等于断言「这个 mask 里只能有三档奖」,一加每格奖就红,而红的是断言不是实现。
 
+const { attach } = require('../../../../utils/i18n.js')
+const I18N_NS = require('../../i18n/playkit.js')
 const reducedMotionBehavior = require('../../../../behaviors/reduced-motion.js');
 const gkInline = require('../../utils/gk-inline.js');
 const gkResult = require('../../utils/gk-result.js');
@@ -53,7 +55,7 @@ Component({
     limitSeconds: { type: Number, value: 0 },
   },
   data: { cells: [], panel: null, gres: null, gkWon: '', gkFlash: false },
-  lifetimes: { detached() { gkResult.clearTimers(this); } },
+  lifetimes: { attached() { this._i18nOff = attach(this, I18N_NS); }, detached() { if (this._i18nOff) this._i18nOff(); gkResult.clearTimers(this); } },
   observers: {
     'show, labels, cellSpecs, filledPositions': function (show, labels) {
       const filledPositions = this.data.filledPositions;

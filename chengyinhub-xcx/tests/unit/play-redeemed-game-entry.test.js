@@ -1,6 +1,7 @@
 'use strict';
 
 const assert = require('node:assert/strict');
+const { zhSource } = require('../helpers/i18n-zh-source.js');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
@@ -9,7 +10,7 @@ const test = require('node:test');
 
 const file = path.resolve(__dirname, '../../pages/play/index.js');
 const hud = require('../../utils/wxs/hud-slots.wxs');
-const wxml = fs.readFileSync(path.join(path.dirname(file), 'index.wxml'), 'utf8');
+const wxml = zhSource(path.join(path.dirname(file), 'index.wxml'));
 const raw = {
   nodeId: 9170502, chapterId: 9170302, merchantId: 9002,
   done: true, arrived: true, gameDone: false, hasGame: true,

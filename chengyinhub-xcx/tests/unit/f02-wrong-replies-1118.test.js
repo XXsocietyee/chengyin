@@ -1,8 +1,8 @@
 // F02(2026-11-18):逐字猜词 / 限时打字判错后,服务端回的那句话(错答表命中那条或通用错答)要显示出来;
 // 逐字猜词答错不再清空已填的格子,玩家直接改。答案与错答表都不在客户端。
 const assert = require('node:assert/strict')
+const { zhSource } = require('../helpers/i18n-zh-source.js');
 const { test } = require('node:test')
-const fs = require('node:fs')
 const path = require('node:path')
 
 const ROOT = path.join(__dirname, '../..')
@@ -48,12 +48,12 @@ test('逐字猜词答错:保留已填的格子与输入框,不清空重来', () 
 })
 
 test('逐字猜词 / 限时打字:错答回复替换旧兜底句,兜底句句末不带句号', () => {
-  const hangman = fs.readFileSync(path.join(ROOT, 'pages/playkit/components/playkit-hangman/index.wxml'), 'utf8')
+  const hangman = zhSource(path.join(ROOT, 'pages/playkit/components/playkit-hangman/index.wxml'))
   assert.match(hangman, /wrongShown \|\| '还不对，再看看题面'/)
   assert.doesNotMatch(hangman, /不对，再想想/)
-  const typein = fs.readFileSync(path.join(ROOT, 'pages/playkit/components/playkit-typein/index.wxml'), 'utf8')
+  const typein = zhSource(path.join(ROOT, 'pages/playkit/components/playkit-typein/index.wxml'))
   assert.match(typein, /wrongFeedback \|\| '没打对，再打一次'/)
-  const dispatcher = fs.readFileSync(path.join(ROOT, 'pages/playkit/components/playkit/index.wxml'), 'utf8')
+  const dispatcher = zhSource(path.join(ROOT, 'pages/playkit/components/playkit/index.wxml'))
   assert.equal((dispatcher.match(/wrong-feedback="\{\{kit\.wrongFeedback\}\}"/g) || []).length, 2)
 })
 
@@ -66,7 +66,7 @@ test('限时打字:服务端 lastFeedback 映射到 kit.wrongFeedback;通过后�
 })
 
 test('逐字猜词字母池(F03)答错:同样显示服务端回复(F02)', () => {
-  const wxml = fs.readFileSync(path.join(ROOT, 'pages/playkit/components/playkit-hangman/index.wxml'), 'utf8')
+  const wxml = zhSource(path.join(ROOT, 'pages/playkit/components/playkit-hangman/index.wxml'))
   // 2026-12-08 原型对齐(kitsA):判错那一块挪到卡底(原型 api.bad 把 .gres 追加在最后),键盘与字母池共用这一处,所以这句只写一次
   assert.equal((wxml.match(/wrongShown \|\| '还不对，再看看题面'/g) || []).length, 1, '键盘与字母池两种输入共用卡底那一块')
   assert.match(wxml, /class="hm__res hm__res--bad[^"]*" wx:if="\{\{!solved && verdict === 'no' && !errGone\}\}"/, '不分输入方式')

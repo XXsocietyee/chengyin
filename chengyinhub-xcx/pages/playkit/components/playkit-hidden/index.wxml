@@ -2,12 +2,12 @@
      眉题 + 题目 + 3:4 圆角大图 + 一句「点图里你觉得藏着的位置」;点哪儿在哪儿起一圈,
      没中那圈 0.7s 散掉,中了绿圈留下、画面压暗;全找到 → 绿勾 + 「找到了」 + 继续)。判定在服务端,坐标不下发。 -->
 <wxs module="press" src="../../utils/wxs/press.wxs" />
-<cy-play-stage id="cy-play-stage" skin="none" show="{{show}}" back-label="退出"
+<cy-play-stage id="cy-play-stage" skin="none" show="{{show}}" back-label="{{L.exit}}"
                limit-seconds="{{limitSeconds}}" tries="{{maxTries}}" used="{{used}}"
                bind:back="onClose" bind:verdict="onVerdict">
   <view class="{{reducedMotion ? 'pk--reduced' : ''}} gk {{gkInl ? 'gk--inl' : ''}} hd {{reducedMotion ? 'gk--reduced hd--reduced' : ''}}">
     <view class="gk__ic gk-badge gk-badge--play {{won ? 'gk-badge--done' : ''}}" aria-hidden="true"><view class="gk-badge__i"></view></view>
-    <view class="gk__k">找东西</view>
+    <view class="gk__k">{{L.find}}</view>
     <view class="gk__t">{{title}}</view>
 
     <!-- 原型 .hd 圆角框:框取照片自己的比例(横图变矮,竖图封顶 3:4 居中),照片铺满不裁;坐标量 .hd__frame = 整张图,与编辑页标点同一把尺 -->
@@ -15,7 +15,7 @@
          横图框变矮时照片仍贴着框顶,提示紧跟在照片下面,多出来的空在下面而不是题目和照片之间 -->
     <view class="hd__slot">
     <view style="{{scene}}" class="hd__scene {{submitting ? 'hd__scene--busy' : ''}}" bindtap="onTapScene" hover-class="hd__scene--press" hover-stay-time="60"
-          aria-role="button" aria-busy="{{submitting}}" aria-label="在图上点中藏起来的目标">
+          aria-role="button" aria-busy="{{submitting}}" aria-label="{{L.tapHiddenTarget}}">
       <view class="hd__frame">
         <image class="hd__img" wx:if="{{imageUrl}}" src="{{imageUrl}}" mode="aspectFill" bindload="onImgLoad" />
         <view class="hd__ring {{item.pop ? 'hd__ring--pop' : ''}} {{item.ok ? 'hd__ring--ok' : ''}}" wx:for="{{rings}}" wx:key="id"
@@ -23,13 +23,13 @@
       </view>
     </view>
     <!-- 原型这行提示找到之后也留着(结果块排在它下面) -->
-    <view class="sub c">点图里你觉得藏着的位置{{total > 1 ? ' · ' + foundCount + ' / ' + total : ''}}</view>
+    <view class="sub c">{{L.tapWhereThink}}{{total > 1 ? ' · ' + foundCount + ' / ' + total : ''}}</view>
     </view>
 
     <view class="gres pk-in {{gres.ok ? 'gres--ok' : 'gres--bad'}} {{gres.quiet ? 'gres--quiet' : ''}} {{gres.fade ? 'gres--fade' : ''}}" wx:if="{{gres}}" aria-role="status">
       <cy-gk-mark class="gmark-d" wx:if="{{!gres.quiet}}" ok="{{gres.ok}}" size="big" />
       <view class="gres__t" wx:if="{{gres.t}}">{{gres.t}}</view>
-      <view class="sbtn2 pri" wx:if="{{gres.ok}}" bindtap="onClose" aria-role="button" aria-label="继续" bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-rm="{{reducedMotion ? 1 : 0}}" data-big="1" hover-class="sbtn2--press" hover-stay-time="80">继续</view>
+      <view class="sbtn2 pri" wx:if="{{gres.ok}}" bindtap="onClose" aria-role="button" aria-label="{{L.continue}}" bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-rm="{{reducedMotion ? 1 : 0}}" data-big="1" hover-class="sbtn2--press" hover-stay-time="80">{{L.continue}}</view>
     </view>
   </view>
 </cy-play-stage>

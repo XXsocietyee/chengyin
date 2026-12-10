@@ -17,6 +17,8 @@
 // k 300 / c 11,utils/d20-renderer.js playThud 采样成 this.animate 关键帧)+ 大字落下,不震;520ms 后(减弱动态 120ms)才出结果行:点阵勾 + 「正面：…」+「继续」,
 // 同一拍台面亮判定圈(stage.ring)。内嵌再过 750ms 收成「眉题 + 正面 / 反面 + 结果行」(utils/gk-result.js)。结果仍只来自服务端。
 
+const { attach } = require('../../../../utils/i18n.js')
+const I18N_NS = require('../../i18n/playkit.js')
 const SPIN_MS = 2200;
 
 const { createCoinRenderer, PALETTE_FIELDS, playThud, slowMs } = require('../../utils/d20-renderer.js');
@@ -110,9 +112,9 @@ Component({
   lifetimes: {
     /* 摇一摇就抛:这一屏在原型里**一个按钮都没有**。
        ⚠️ 传感器要跟着显隐开关:一直开着的话玩家退出这一关之后走两步还在抛。 */
-    attached() { this._shake = createShakeDetector(() => this.onFlip()); },
+    attached() { this._i18nOff = attach(this, I18N_NS); this._shake = createShakeDetector(() => this.onFlip()); },
     ready() { this._coinMounted = true; this._mountCoin(); },
-    detached() { this._coinMounted = false; this._destroyCoin(); this._stop(); this._offShake(); this._stopFlipGuard(); this._stopResult(); gkResult.clearTimers(this); },
+    detached() { if (this._i18nOff) this._i18nOff(); this._coinMounted = false; this._destroyCoin(); this._stop(); this._offShake(); this._stopFlipGuard(); this._stopResult(); gkResult.clearTimers(this); },
   },
   pageLifetimes: {
     hide() { this._hidden = true; this._offShake(); this._destroyCoin(); },

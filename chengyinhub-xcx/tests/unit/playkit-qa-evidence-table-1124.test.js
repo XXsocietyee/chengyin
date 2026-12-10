@@ -2,9 +2,9 @@
 // 底部「确认选择」提交;判错时那一行与它违反的规则标红,作者的话落在表下;划掉的行不能选,划痕跨判错 / 隐藏再显示保留。
 // 判定仍是原 SUBMIT_QA {optionId}(服务端);组件只报选了哪一行。夹具为虚构内容。
 const assert = require('node:assert/strict')
+const { zhSource } = require('../helpers/i18n-zh-source.js')
 const { test } = require('node:test')
 const path = require('node:path')
-const fs = require('node:fs')
 
 const { pickPlayKit } = require('../../pages/play/utils/playkit-view.js')
 
@@ -204,8 +204,8 @@ test('playkit-view 过桥 table / rules / lastRule;老题不带', () => {
 })
 
 test('WXML:表分支、每个可点元素有 aria-label 与 hover-class;不加 @keyframes', () => {
-  const wxml = fs.readFileSync(path.join(ROOT, 'pages/playkit/components/playkit-qa/index.wxml'), 'utf8')
-  const wxss = fs.readFileSync(path.join(ROOT, 'pages/playkit/components/playkit-qa/index.wxss'), 'utf8')
+  const wxml = zhSource(path.join(ROOT, 'pages/playkit/components/playkit-qa/index.wxml'))
+  const wxss = zhSource(path.join(ROOT, 'pages/playkit/components/playkit-qa/index.wxss'))
   const block = wxml.slice(wxml.indexOf("mode === 'pick' && tableOn"), wxml.indexOf("mode === 'pick' && picGrid"))
   for (const handler of ['onStrike', 'onPick', 'onRule', 'onRestoreAll']) {
     const at = block.indexOf('bindtap="' + handler + '"')

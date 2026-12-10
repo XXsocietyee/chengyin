@@ -3,8 +3,8 @@
  * 根因:开发者工具把组件属性里的空数组传成 {},_showSouvenir 里 (c.photos || []).slice 抛错,ready() 中断,纪念卡从没挂上。
  * 这里用假 Component / wx 跑真组件的 ready → _finale → _showSouvenir,并核对纪念卡数据与原型 finale.js 同口径。 */
 const assert = require('node:assert/strict')
+const { zhSource } = require('../helpers/i18n-zh-source.js')
 const test = require('node:test')
-const fs = require('node:fs')
 const path = require('node:path')
 
 const ROOT = path.resolve(__dirname, '../..')
@@ -64,13 +64,13 @@ test('纪念卡数据同原型 finale.js:城市 · 日期 / 结局名 / 印记 +
   assert.equal(bare.card.take, '收下《海上方舟》的纪念')
   assert.equal(bare.card.ending, '完成')
   assert.equal(bare.card.no, 'No. 2224')   // 原型同:没有主题 id 时按 1224
-  const wxml = fs.readFileSync(path.join(ROOT, 'pages/playkit/components/chapter-flip/index.wxml'), 'utf8')
+  const wxml = zhSource(path.join(ROOT, 'pages/playkit/components/chapter-flip/index.wxml'))
   assert.match(wxml, /<view class="cfs__tt">\{\{souvenir\.take\}\}<\/view>/)
   for (const t of ['左右拖动转一转 · 轻点翻面', '生成分享卡 · 发朋友圈', '再走一条线', '看这一趟的记录']) assert.ok(wxml.includes(t), t)
 })
 
 test('finale-r7b:卡静止时斜立(原型对照图)、提示不被三颗钮盖住、每种外观都垫阅读面的世界底图', () => {
-  const read = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8')
+  const read = (rel) => zhSource(path.join(ROOT, rel))
   const wxs = read('pages/playkit/components/chapter-flip/card.wxs')
   assert.match(wxs, /var REST_X = 4, REST_Y = -16;/)
   assert.match(wxs, /rotateX\(' \+ \(st\.rx \+ REST_X\)\.toFixed\(2\) \+ 'deg\) rotateY\(' \+ \(st\.ry \+ REST_Y\)/)

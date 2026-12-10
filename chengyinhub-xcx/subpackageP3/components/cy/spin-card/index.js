@@ -11,6 +11,8 @@
 // 所有能力都是 fail-open:没有加速度计 / 启动失败 / 图挂了,
 // 一律退化成一张不动的卡。铸卡是通关之后的事,这里没有任何一条路能把人挡住。
 
+const { attach } = require('../../../../utils/i18n.js');
+const I18N_NS = require('../../../i18n/spin-card.js');
 const reducedMotionBehavior = require('../../../../behaviors/reduced-motion.js');
 const { holdAccelerometer } = require('../../../../utils/play-shake.js');
 
@@ -101,9 +103,11 @@ Component({
   },
   lifetimes: {
     attached() {
+      this._i18nOff = attach(this, I18N_NS);
       this._resyncTilt();
     },
     detached() {
+      if (this._i18nOff) this._i18nOff();
       this._stopTilt();
     },
   },

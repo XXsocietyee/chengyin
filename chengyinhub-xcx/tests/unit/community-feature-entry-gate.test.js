@@ -1,13 +1,13 @@
 'use strict';
 const test = require('node:test');
+const { zhSource } = require('../helpers/i18n-zh-source.js');
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 const root = path.join(__dirname, '../..');
 
 function method(file, name, context) {
-  const source = fs.readFileSync(path.join(root, file), 'utf8');
+  const source = zhSource(path.join(root, file));
   const start = source.indexOf('  ' + name + (file === 'app.js' ? ': function (' : '('));
   const end = source.indexOf('\n  },', start);
   assert.ok(start >= 0 && end > start, name);

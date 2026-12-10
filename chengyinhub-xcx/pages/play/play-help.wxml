@@ -2,38 +2,38 @@
 <!-- a1-v3-21(2026-11-10 业主「提示应该是弹窗 不是背包」):提示是居中弹窗,不再是和背包同款的底部半屏;内容与行为不变,关闭在右上角 -->
 <!-- proto/pop-r7b:提示是原型 hints.js hintPop() —— pop({k:'提示', t:站名, extra:.hl, acts:[回去答题]}),同一张按外观换皮的 proto-pop;
      行就是原型 .hl__row 圆角卡(标题 + 右侧扣分 / 已解锁,下一条带付费钮),充能球、分数、两个文字链在下面。处理函数与行数据一字未改。 -->
-<proto-pop show="{{helpPanel.show}}" look="{{lookClass}}" kicker="提示" title="{{helpPanel.title}}" acts="{{[{ text: '回去答题', value: 1 }]}}" reduced-motion="{{reducedMotion}}" bind:action="closeHelpPanel" bind:close="closeHelpPanel">
+<proto-pop show="{{helpPanel.show}}" look="{{lookClass}}" kicker="{{L.jj}}" title="{{helpPanel.title}}" acts="{{[{ text: L.acd, value: 1 }]}}" reduced-motion="{{reducedMotion}}" bind:action="closeHelpPanel" bind:close="closeHelpPanel">
   <scroll-view class="hl__scroll" scroll-y enhanced show-scrollbar="{{false}}"><view class="hl">
     <view wx:for="{{helpPanel.rows}}" wx:key="level" class="hl__row {{item.state === 'review' ? 'is-open' : ((item.state === 'free' || item.state === 'cost') ? 'is-next' : 'is-off')}}"
-          data-level="{{item.level}}" data-charge="{{item.state === 'free' ? '1' : ''}}" bindtap="tapHelpRow" aria-role="button" aria-label="{{item.label}}，{{item.pending ? '结果待确认' : item.action}}" hover-class="hl__row--on" hover-stay-time="80">
-      <view class="hl__h"><text class="hl__hb">{{item.label}}</text><text class="hl__hs" wx:if="{{helpPanel.busyLevel !== item.level && helpPanel.doneLevel !== item.level}}">{{item.pending ? '继续核对' : (item.state === 'review' ? '已解锁' : (item.state === 'cost' ? '−' + item.action : item.action))}}</text><view wx:else class="hl__mm cy-mm cy-mm--{{helpPanel.busyLevel === item.level ? 'busy' : 'done'}}" aria-hidden="true"><view class="cy-mm__spin"></view><view class="cy-mm__check"></view></view></view>
+          data-level="{{item.level}}" data-charge="{{item.state === 'free' ? '1' : ''}}" bindtap="tapHelpRow" aria-role="button" aria-label="{{item.label}}，{{item.pending ? L.sn : item.action}}" hover-class="hl__row--on" hover-stay-time="80">
+      <view class="hl__h"><text class="hl__hb">{{item.label}}</text><text class="hl__hs" wx:if="{{helpPanel.busyLevel !== item.level && helpPanel.doneLevel !== item.level}}">{{item.pending ? L.ace : (item.state === 'review' ? L.acf : (item.state === 'cost' ? '−' + item.action : item.action))}}</text><view wx:else class="hl__mm cy-mm cy-mm--{{helpPanel.busyLevel === item.level ? 'busy' : 'done'}}" aria-hidden="true"><view class="cy-mm__spin"></view><view class="cy-mm__check"></view></view></view>
       <text class="hl__p {{item.fresh ? 'cy-rise-in' : ''}}" wx:if="{{item.content && item.contentType !== 'IMAGE' && helpPanel.doneLevel !== item.level}}" user-select>{{item.content}}</text>
-      <image class="hl__img {{item.fresh ? 'cy-rise-in' : ''}}" wx:if="{{item.content && item.contentType === 'IMAGE' && helpPanel.doneLevel !== item.level}}" src="{{item.content}}" mode="widthFix" aria-role="img" aria-label="图片提示" />
+      <image class="hl__img {{item.fresh ? 'cy-rise-in' : ''}}" wx:if="{{item.content && item.contentType === 'IMAGE' && helpPanel.doneLevel !== item.level}}" src="{{item.content}}" mode="widthFix" aria-role="img" aria-label="{{L.acg}}" />
       <text class="hl__s" wx:if="{{item.charge}}">{{item.charge}}</text>
       <text class="hl__err" wx:if="{{item.error}}">{{item.error}}</text>
-      <view class="hl__pay" wx:if="{{(item.state === 'free' || item.state === 'cost') && !item.pending && helpPanel.busyLevel !== item.level}}"><view class="hl__btn">{{item.state === 'free' ? '免费' + (helpPanel.freeLeft > 0 ? '（剩 ' + helpPanel.freeLeft + ' 次）' : '') : '扣 ' + item.action}}</view></view>
+      <view class="hl__pay" wx:if="{{(item.state === 'free' || item.state === 'cost') && !item.pending && helpPanel.busyLevel !== item.level}}"><view class="hl__btn">{{item.state === 'free' ? L.ach + (helpPanel.freeLeft > 0 ? L.aci + helpPanel.freeLeft + L.acj : '') : L.ack + item.action}}</view></view>
     </view>
     <view class="hl__charge" wx:if="{{helpPanel.charge && helpPanel.charge.active}}" aria-live="polite">
-      <view class="hl__orb" bindtap="tapHintChargeOrb" aria-role="button" aria-label="轻点信号球充能，当前进度 {{helpPanel.charge.progress}}%" hover-class="hl__orb--on" hover-stay-time="60" style="--c:{{helpPanel.charge.progress * 3.6}}deg"><view class="hl__orb-i"></view></view>
-      <view class="hl__charge-t"><text>{{helpPanel.charge.prompt || '不想花分？点六下给它充能，也能解锁下一条。'}}</text><text class="hl__lnk hl__lnk--sm" bindtap="cancelHintCharge" aria-role="button" aria-label="取消充能" hover-class="hl__lnk--on" hover-stay-time="80">取消</text></view>
+      <view class="hl__orb" bindtap="tapHintChargeOrb" aria-role="button" aria-label="{{L.acl}} {{helpPanel.charge.progress}}%" hover-class="hl__orb--on" hover-stay-time="60" style="--c:{{helpPanel.charge.progress * 3.6}}deg"><view class="hl__orb-i"></view></view>
+      <view class="hl__charge-t"><text>{{helpPanel.charge.prompt || L.acm}}</text><text class="hl__lnk hl__lnk--sm" bindtap="cancelHintCharge" aria-role="button" aria-label="{{L.acn}}" hover-class="hl__lnk--on" hover-stay-time="80">{{L.abt}}</text></view>
     </view>
     <text class="hl__err" wx:if="{{helpPanel.notice}}">{{helpPanel.notice}}</text>
-    <view class="hl__score" bindtap="toggleHelpReceipt" aria-role="button" aria-label="分数明细" hover-class="hl__row--on" hover-stay-time="80"><text class="hl__score-k">分数明细</text><view class="phl__chev {{helpPanel.receiptOpen ? 'is-open' : ''}}"></view></view>
+    <view class="hl__score" bindtap="toggleHelpReceipt" aria-role="button" aria-label="{{L.aco}}" hover-class="hl__row--on" hover-stay-time="80"><text class="hl__score-k">{{L.aco}}</text><view class="phl__chev {{helpPanel.receiptOpen ? 'is-open' : ''}}"></view></view>
     <block wx:if="{{helpPanel.receiptOpen}}">
       <view class="hl__kv" wx:for="{{helpPanel.receipt.lines}}" wx:key="k"><text>{{item.k}}</text><text class="hl__kv-v">{{item.v}}</text></view>
       <text class="hl__s" wx:if="{{helpPanel.receiptError}}">{{helpPanel.receiptError}}</text>
     </block>
     <view class="hl__more">
-      <text class="hl__lnk" wx:if="{{helpPanel.skip || helpPanel.skipPending}}" bindtap="tapHelpSkip" aria-role="button" aria-label="跳过，继续剧情" hover-class="hl__lnk--on" hover-stay-time="80">{{helpPanel.skipPending ? '跳过 · 继续核对' : '跳过这一站'}}</text>
-      <text class="hl__lnk" bindtap="reportStageIssue" aria-role="button" aria-label="这一站有问题" hover-class="hl__lnk--on" hover-stay-time="80">这一站有问题</text>
+      <text class="hl__lnk" wx:if="{{helpPanel.skip || helpPanel.skipPending}}" bindtap="tapHelpSkip" aria-role="button" aria-label="{{L.acp}}" hover-class="hl__lnk--on" hover-stay-time="80">{{helpPanel.skipPending ? L.acq : L.acr}}</text>
+      <text class="hl__lnk" bindtap="reportStageIssue" aria-role="button" aria-label="{{L.acs}}" hover-class="hl__lnk--on" hover-stay-time="80">{{L.acs}}</text>
     </view>
   </view></scroll-view>
 </proto-pop>
 
 <!-- 本局线索(放在 .play 根节点里面,外观色板才落得到):原型 stop.js cluesList = 底部卡(眉标 本局线索 · 你已经知道的 · 行或空行 · 好的),壳与材质同工具卡(list-sheet → proto-sheet) -->
-<list-sheet wx:if="{{clueDrawer.show}}" look="{{lookClass}}" kicker="本局线索" title="你已经知道的" rows="{{clueDrawer.rows}}" empty="完成站点后，答案和选择会记在这里。" reduced-motion="{{reducedMotion}}" bind:close="closeClueDrawer" />
+<list-sheet wx:if="{{clueDrawer.show}}" look="{{lookClass}}" kicker="{{L.jl}}" title="{{L.jm}}" rows="{{clueDrawer.rows}}" empty="{{L.act}}" reduced-motion="{{reducedMotion}}" bind:close="closeClueDrawer" />
 <!-- CG-01-P2-7 证据卡回看:原型 stop.js evidence = 底部卡(眉标 证据卡 · N 张 · 每站一行 / 空行 · 好的),壳同工具卡(list-sheet → proto-sheet) -->
-<list-sheet wx:if="{{evidence.show}}" look="{{lookClass}}" kicker="证据卡" title="{{evidence.count}} 张" rows="{{evidence.rows}}" empty="打卡站拍的照片会变成证据卡。" reduced-motion="{{reducedMotion}}" bind:close="closeEvidenceCards" />
-<cy-option-sheet immediate show="{{issueSheetShow}}" title="这一站有问题" items="{{issueSheetItems}}" bind:select="onIssueSheetSelect" bind:cancel="onIssueSheetCancel" />
+<list-sheet wx:if="{{evidence.show}}" look="{{lookClass}}" kicker="{{L.jo}}" title="{{evidence.count}} {{L.fg}}" rows="{{evidence.rows}}" empty="{{L.acu}}" reduced-motion="{{reducedMotion}}" bind:close="closeEvidenceCards" />
+<cy-option-sheet immediate show="{{issueSheetShow}}" title="{{L.acs}}" items="{{issueSheetItems}}" bind:select="onIssueSheetSelect" bind:cancel="onIssueSheetCancel" />
 <!-- CG-ALL-11 开局方式:还没到起点时换替代站 / 桌面完成(run-start-mode.js) -->
-<cy-option-sheet immediate show="{{startModeSheetShow}}" title="换个方式开局" items="{{startModeSheetItems}}" bind:select="onStartModeSelect" bind:cancel="onStartModeCancel" />
+<cy-option-sheet immediate show="{{startModeSheetShow}}" title="{{L.acv}}" items="{{startModeSheetItems}}" bind:select="onStartModeSelect" bind:cancel="onStartModeCancel" />

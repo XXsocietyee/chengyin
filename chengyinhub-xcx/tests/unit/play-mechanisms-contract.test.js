@@ -1,12 +1,12 @@
 'use strict';
 const { test } = require('node:test');
+const { zhSource } = require('../helpers/i18n-zh-source.js');
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
 const path = require('node:path');
 const A = require('../../pages/play/utils/play-accuracy.js');
 
-const src = fs.readFileSync(path.join(__dirname, '../../pages/play/index.js'), 'utf8');
-const wxml = fs.readFileSync(path.join(__dirname, '../../pages/play/index.wxml'), 'utf8');
+const src = zhSource(path.join(__dirname, '../../pages/play/index.js'));
+const wxml = zhSource(path.join(__dirname, '../../pages/play/index.wxml'));
 
 function locationHandler(source, node, questArrival = false, ready = false) {
   const start = source.indexOf('that._playLocationHandler = (loc) => {');

@@ -1,12 +1,12 @@
 <!-- 分类 · 2026-12-08 对齐原型 games.js classify:中间一次一张高亮小卡,点下面的分类箱放进去,下一张落进来;
      分类箱里数字加一。放进去的小标签留着(点一下拿回来重放)—— 原型没有这一行,是服务端「整体判、可改」合同要的。 -->
 <wxs module="press" src="../../utils/wxs/press.wxs" />
-<cy-play-stage id="cy-play-stage" skin="qadark" show="{{show}}" back-label="退出"
+<cy-play-stage id="cy-play-stage" skin="qadark" show="{{show}}" back-label="{{L.exit}}"
                bind:back="onClose">
   <view class="g-col cf {{gkInl ? 'cf--in' : ''}} {{won ? 'cf--won' : ''}} {{reducedMotion ? 'pk--reduced' : ''}} {{reducedMotion ? 'cf--reduced' : ''}}">
     <view class="cf__prompt pe pe--blur">{{prompt}}</view>
     <!-- 原型 gk-won__a:内嵌判对 750ms 后卡收成「眉标 + 这一行 + 结果」(games.js api.ok('全部分对', '分类全对')) -->
-    <view class="cf__won-a" wx:if="{{won && gkInl}}">分类全对</view>
+    <view class="cf__won-a" wx:if="{{won && gkInl}}">{{L.allSortedCorrectly}}</view>
 
     <!-- 牌堆:最上面那张写着第几张;后面两张缩一点、淡一点 -->
     <view class="cf__stack">
@@ -20,12 +20,12 @@
     <view class="cf__bins" style="grid-template-columns:repeat({{binCount || 1}}, 1fr)">
       <view class="cf__bin" wx:for="{{binRows}}" wx:key="id" wx:for-item="bin"
             data-b="{{bin.id}}" bindtap="onDropTop"
-            aria-role="button" aria-label="把这一张放进「{{bin.label}}」，里面已有 {{bin.count}} 条" bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-rm="{{reducedMotion ? 1 : 0}}" hover-class="cf__bin--press" hover-stay-time="80">
+            aria-role="button" aria-label="{{L.putCardInto}}{{bin.label}}{{L.whichAlreadyHas}} {{bin.count}} {{L.s4}}" bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-rm="{{reducedMotion ? 1 : 0}}" hover-class="cf__bin--press" hover-stay-time="80">
         <view class="cf__bin-h"><text class="cf__bin-t">{{bin.label}}</text><text class="cf__bin-n">{{bin.count}}</text></view>
         <view class="cf__chips" wx:if="{{bin.count}}">
           <!-- 回执只有整体对错:判错时**不**逐条标红(服务端不给逐张对错),整体通过才全部变绿 -->
           <view class="cf__chip {{verdict === 'ok' ? 'is-right' : ''}}" wx:for="{{bin.chips}}" wx:key="i" data-i="{{item.i}}" catchtap="onTakeBack" bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-rm="{{reducedMotion ? 1 : 0}}" hover-class="cf__chip--press" hover-stay-time="80" hover-stop-propagation
-                aria-role="button" aria-label="把「{{item.label}}」拿回来">{{item.label}}</view>
+                aria-role="button" aria-label="{{L.take}}{{item.label}}{{L.back}}">{{item.label}}</view>
         </view>
       </view>
     </view>
@@ -34,10 +34,10 @@
          淡出(opacity 过渡)在外层、入场(pk-in)在里层:pk-in 末帧 opacity:1 会一直压着同一节点上的淡出 -->
     <view class="cf__res {{won ? 'cf__res--won' : ''}} {{fbFade ? 'is-fade' : ''}}" wx:if="{{verdict}}"><view class="cf__res-b pk-in">
       <cy-gk-mark class="cf__fb-m" ok="{{verdict === 'ok'}}" size="big" seq="{{attempts}}" />
-      <view class="cf__fb {{verdict === 'ok' ? 'is-ok' : 'is-no'}}">{{verdict === 'ok' ? '全部分对' : '还有分错的，重新分一遍'}}</view>
+      <view class="cf__fb {{verdict === 'ok' ? 'is-ok' : 'is-no'}}">{{verdict === 'ok' ? L.allSortedCorrectly2 : L.someWrongSort}}</view>
     </view></view>
     <view class="pk-cd" wx:if="{{cooldownLeft > 0}}" aria-live="polite">
-      <text class="pk-cd__t">线索核对冷却中，{{cooldownLeft}} 秒后可再次提交</text>
+      <text class="pk-cd__t">{{L.clueCheckCooling}}{{cooldownLeft}} {{L.sUntilCan}}</text>
       <view class="pk-cd__bar"><view class="pk-cd__fill" style="transform:scaleX({{cooldownPct / 100}})"></view></view>
     </view>
   </view>
@@ -45,7 +45,7 @@
   <!-- 原型没有这颗钮:放完最后一张就判。正式版的判定在服务端、一次作答可能有冷却,所以留一颗「分好了」,
        但只在全部分完时才出现 —— 分的过程中卡里和原型一样只有「当前这张 + 分类箱」 -->
   <view wx:if="{{!passed && placed >= total && total > 0}}" class="g-btn gk-btn {{gkInl ? 'cf__cta--in' : ''}} {{!(cooldownLeft > 0) ? '' : 'g-btn--disabled'}} pe pe--up" bindtap="onSubmit"
-        aria-role="button" aria-label="{{cooldownLeft > 0 ? '冷却中 ' + cooldownLeft + ' 秒' : '提交分好的结果'}}" aria-disabled="{{cooldownLeft > 0}}" bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-rm="{{reducedMotion ? 1 : 0}}" data-big="1" data-off="{{(cooldownLeft > 0) ? 1 : 0}}" hover-class="g-btn--press" hover-stay-time="80">
-    {{cooldownLeft > 0 ? cooldownLeft + ' 秒后重试' : '分好了'}}
+        aria-role="button" aria-label="{{cooldownLeft > 0 ? L.coolingDown + cooldownLeft + L.s5 : L.submitSorting}}" aria-disabled="{{cooldownLeft > 0}}" bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-rm="{{reducedMotion ? 1 : 0}}" data-big="1" data-off="{{(cooldownLeft > 0) ? 1 : 0}}" hover-class="g-btn--press" hover-stay-time="80">
+    {{cooldownLeft > 0 ? cooldownLeft + L.sUntilRetry2 : L.doneSorting}}
   </view>
 </cy-play-stage>

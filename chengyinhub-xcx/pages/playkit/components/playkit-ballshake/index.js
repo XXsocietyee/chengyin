@@ -19,6 +19,8 @@
 // ★ 撞击数报服务端复核:后端按 MAX_SHAKE_HITS_PER_SECOND(12)乘真实经过时间算上限,
 // 超了就是伪造。设备可以谎报次数,谎报不了时间。
 
+const { t, attach } = require('../../../../utils/i18n.js')
+const I18N_NS = require('../../i18n/playkit.js')
 const STEP_MS = 16;
 const SENSOR_GAP_MS = 3500;
 const R = 31;                  // 球半径,rpx(原型 16px)。换算见下面 _r(按 750rpx 基准折成 px)
@@ -112,10 +114,11 @@ Component({
   },
   lifetimes: {
     attached() {
+      this._i18nOff = attach(this, I18N_NS);
       this._idleShake = createShakeDetector(() => this._onIdleShake());
       this._runShake = createShakeDetector(() => this._kick(), { gapMs: KICK_GAP_MS });
     },
-    detached() { this._detached = true; this._offIdleShake(); this._interrupt(); gkResult.clearTimers(this); },
+    detached() { if (this._i18nOff) this._i18nOff(); this._detached = true; this._offIdleShake(); this._interrupt(); gkResult.clearTimers(this); },
   },
   pageLifetimes: {
     hide() { this._hidden = true; this._offIdleShake(); this._interrupt(); },
@@ -217,7 +220,7 @@ Component({
     _sensorFailed(attempt, notice = '动作读取已中断，重新开始会重新校准。') {
       if (!this._current(attempt) || attempt.phase !== 'running') return;
       this._interrupt(null, notice);
-      cyToast('动作读取中断，请重新开始');
+      cyToast(t(I18N_NS, 'motionReadingInterrupt'));
       // 失败次数由服务端记,够两次后它才会给出「跳过这一站」
       this.triggerEvent('readfail');
     },

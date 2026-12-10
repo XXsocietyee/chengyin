@@ -3,9 +3,9 @@
      数字全部读战报;没有的格子不出。插图用 cy-illus(qx-base 底座的空态同款插图集,分包逐字副本)。 -->
 <wxs module="cnt" src="../../../utils/wxs/count.wxs" />
 <view class="theme-dark st {{reduced ? 'st--reduced' : ''}}">
-  <cy-nav-bar plain title="结算" custom-back bind:back="onBack" />
+  <cy-nav-bar plain title="{{L.settleUp}}" custom-back bind:back="onBack" />
   <cy-nav-spacer />
-  <view class="st-dots" wx:if="{{state === 'ready'}}" aria-label="第 {{stepIndex + 1}} 步，共 4 步">
+  <view class="st-dots" wx:if="{{state === 'ready'}}" aria-label="{{L.s}} {{stepIndex + 1}} {{L.n4}}">
     <view class="st-dot {{index <= stepIndex ? 'is-on' : ''}}" wx:for="{{steps}}" wx:key="*this"></view>
   </view>
   <cy-empty wx:if="{{state !== 'ready'}}" kind="{{stateKind}}" title="{{stateTitle}}" cta="{{stateCta}}" bind:cta="onStateCta" fill size="lg" />
@@ -21,18 +21,18 @@
         <view class="st-spk st-spk--b"><cy-illus name="sparkles" size="56" bare delay="{{1100}}" reduced-motion="{{reduced}}" /></view>
       </view>
       <text class="st-kicker st-rise" style="--i:0">{{report.result}}</text>
-      <text class="st-title st-rise" style="--i:1">{{topicName || '本局'}}</text>
-      <text class="st-rank st-rise" style="--i:2" wx:if="{{report.rankSub}}">本关<text class="st-rank__n">{{report.rankText}}</text></text>
+      <text class="st-title st-rise" style="--i:1">{{topicName || L.game}}</text>
+      <text class="st-rank st-rise" style="--i:2" wx:if="{{report.rankSub}}">{{L.stage}}<text class="st-rank__n">{{report.rankText}}</text></text>
       <view class="st-two st-rise" style="--i:3">
-        <view class="st-two__c" wx:if="{{report.scored}}"><text class="st-two__v">{{cnt.f(report.scoreText, soK)}}</text><text class="st-two__l">分数</text></view>
-        <view class="st-two__c"><text class="st-two__v">{{report.nodesText}}</text><text class="st-two__l">节点</text></view>
-        <view class="st-two__c" wx:if="{{report.assistedCount > 0}}"><text class="st-two__v">{{report.assistedCount}}</text><text class="st-two__l">辅助完成</text></view>
-        <view class="st-two__c" wx:if="{{report.startModeText}}"><text class="st-two__v">{{report.startModeText}}</text><text class="st-two__l">开局</text></view>
+        <view class="st-two__c" wx:if="{{report.scored}}"><text class="st-two__v">{{cnt.f(report.scoreText, soK)}}</text><text class="st-two__l">{{L.score}}</text></view>
+        <view class="st-two__c"><text class="st-two__v">{{report.nodesText}}</text><text class="st-two__l">{{L.node}}</text></view>
+        <view class="st-two__c" wx:if="{{report.assistedCount > 0}}"><text class="st-two__v">{{report.assistedCount}}</text><text class="st-two__l">{{L.assisted}}</text></view>
+        <view class="st-two__c" wx:if="{{report.startModeText}}"><text class="st-two__v">{{report.startModeText}}</text><text class="st-two__l">{{L.start}}</text></view>
       </view>
       <!-- Wave2: 通关即见影院票根纪念海报预览(无需先点排行榜才见分享与评价) -->
-      <view class="st-ticket-mini st-rise" style="--i:3.5" wx:if="{{shareImage}}" bindtap="goShare" aria-role="button" aria-label="查看并保存纪念票根海报" hover-class="cy-pressed" hover-stay-time="80">
+      <view class="st-ticket-mini st-rise" style="--i:3.5" wx:if="{{shareImage}}" bindtap="goShare" aria-role="button" aria-label="{{L.viewSaveKeepsake}}" hover-class="cy-pressed" hover-stay-time="80">
         <image class="st-ticket-mini__img" src="{{shareImage}}" mode="aspectFit" />
-        <text class="st-ticket-mini__cap">点击放大 / 保存纪念票根</text>
+        <text class="st-ticket-mini__cap">{{L.tapEnlargeSave}}</text>
       </view>
       <!-- R4 完局优惠卡:服务端有可售的通行证 / 城市包 / 时限通票才出;名称与价格原样取服务端 -->
       <view class="st-offer st-rise" style="--i:4" wx:if="{{offer}}" bindtap="openOffer" aria-role="button" aria-label="{{offer.name}} {{offer.price}}" hover-class="cy-pressed" hover-stay-time="80">
@@ -45,9 +45,9 @@
 
     <!-- 2 排行榜:导航栏以下的近全屏弹层(业主「全屏弹窗 高一点不超过微信导航栏」);口径只留 全体 / 队内 -->
     <view class="st-rankwrap" wx:elif="{{step === 'rank'}}">
-      <view class="st-panel {{rankOn ? 'is-on' : ''}}" style="top:{{navTop + 14}}px" aria-role="dialog" aria-label="排行榜">
+      <view class="st-panel {{rankOn ? 'is-on' : ''}}" style="top:{{navTop + 14}}px" aria-role="dialog" aria-label="{{L.leaderboard}}">
         <scroll-view scroll-y class="st-panel__sv" enhanced show-scrollbar="{{false}}">
-          <text class="st-h">{{topicName || '本关'}}</text>
+          <text class="st-h">{{topicName || L.stage}}</text>
           <rank-board topic-id="{{report.topicId}}" activity-id="{{report.activityId}}" active="{{step === 'rank'}}" preset="settle" />
           <view class="st-panel__pad"></view>
         </scroll-view>
@@ -56,9 +56,9 @@
 
     <!-- 3 评价:总星级 + 3 维快捷评分(故事氛围 / 互动玩法 / 路线实景) + 防剧透勾选 + 标签片 -->
     <view class="st-body st-body--center st-body--top" wx:elif="{{step === 'rate'}}">
-      <text class="st-title">这一局怎么样？</text>
+      <text class="st-title">{{L.howWasGame}}</text>
       <view class="st-stars" aria-role="radiogroup">
-        <view class="st-star {{item <= stars ? 'is-on' : ''}}" style="--i:{{index}}" wx:for="{{starList}}" wx:key="*this" data-n="{{item}}" bindtap="pickStar" aria-role="radio" aria-checked="{{item <= stars}}" aria-label="{{item}} 星" hover-class="cy-pressed" hover-stay-time="80">
+        <view class="st-star {{item <= stars ? 'is-on' : ''}}" style="--i:{{index}}" wx:for="{{starList}}" wx:key="*this" data-n="{{item}}" bindtap="pickStar" aria-role="radio" aria-checked="{{item <= stars}}" aria-label="{{item}} {{L.stars}}" hover-class="cy-pressed" hover-stay-time="80">
           <cy-icon name="{{item <= stars ? 'star-filled' : 'star'}}" size="64" />
         </view>
       </view>
@@ -66,19 +66,19 @@
         <view class="st-dim" wx:for="{{dimRatings}}" wx:key="key" wx:for-item="dim">
           <text class="st-dim__k">{{dim.label}}</text>
           <view class="st-dim__dots">
-            <view class="st-dim__dot {{n <= dim.value ? 'is-on' : ''}}" wx:for="{{starList}}" wx:for-item="n" wx:key="*this" data-key="{{dim.key}}" data-n="{{n}}" bindtap="pickDimStar" aria-role="button" aria-label="{{dim.label}} {{n}} 分" hover-class="cy-pressed" hover-stay-time="60">{{n}}</view>
+            <view class="st-dim__dot {{n <= dim.value ? 'is-on' : ''}}" wx:for="{{starList}}" wx:for-item="n" wx:key="*this" data-key="{{dim.key}}" data-n="{{n}}" bindtap="pickDimStar" aria-role="button" aria-label="{{dim.label}} {{n}} {{L.pts}}" hover-class="cy-pressed" hover-stay-time="60">{{n}}</view>
           </view>
         </view>
       </view>
       <view class="st-tags" wx:if="{{stars}}">
         <view class="st-tag {{item.on ? 'is-on' : ''}}" style="--i:{{index}}" wx:for="{{tags}}" wx:key="label" data-i="{{index}}" bindtap="toggleTag" aria-role="checkbox" aria-checked="{{item.on}}" aria-label="{{item.label}}" hover-class="cy-pressed" hover-stay-time="80">{{item.label}}</view>
       </view>
-      <view class="st-spoiler {{spoiler ? 'is-on' : ''}}" bindtap="toggleSpoiler" aria-role="checkbox" aria-checked="{{spoiler}}" aria-label="包含剧透，自动折叠保护他人" hover-class="cy-pressed" hover-stay-time="80">
+      <view class="st-spoiler {{spoiler ? 'is-on' : ''}}" bindtap="toggleSpoiler" aria-role="checkbox" aria-checked="{{spoiler}}" aria-label="{{L.containsSpoilersAuto}}" hover-class="cy-pressed" hover-stay-time="80">
         <view class="st-spoiler__box">{{spoiler ? '✓' : ''}}</view>
-        <text class="st-spoiler__t">含剧透内容（标记 [剧透] 折叠防误看）</text>
+        <text class="st-spoiler__t">{{L.containsSpoilersMarked}}</text>
       </view>
       <view class="st-field">
-        <textarea class="st-textarea" value="{{review}}" maxlength="{{reviewMax}}" placeholder="喜欢哪一站？" placeholder-class="st-ph" bindinput="onReview" auto-height />
+        <textarea class="st-textarea" value="{{review}}" maxlength="{{reviewMax}}" placeholder="{{L.whichStopDid}}" placeholder-class="st-ph" bindinput="onReview" auto-height />
         <text class="st-count">{{review.length}} / {{reviewMax}}</text>
       </view>
       <cy-inline-error class="st-err" wx:if="{{rateError}}" kind="field" title="{{rateError}}" />
@@ -88,14 +88,14 @@
     <view class="st-body st-body--share" wx:else>
       <view class="st-seg"><cy-tabs variant="segmented" tabs="{{shareTabs}}" active="{{shareKind}}" bind:change="onShareKind" /></view>
       <!-- L09-155 业主默认 A:预览就是真正要发出的那张图(隐藏画布导出),所见即所发;导出前只留卡底色 -->
-      <view class="st-scard st-scard--{{shareKind}}" aria-role="img" aria-label="分享卡：{{topicName || '本局'}}">
+      <view class="st-scard st-scard--{{shareKind}}" aria-role="img" aria-label="{{L.shareCard}}{{topicName || L.game}}">
         <image wx:if="{{shareImage}}" class="st-scard__img" src="{{shareImage}}" mode="aspectFit" />
       </view>
-      <view class="st-save {{saveBusy ? 'is-busy' : ''}}" bindtap="saveSharePoster" aria-role="button" aria-label="保存纪念海报" hover-class="cy-pressed" hover-stay-time="80">
-        <text class="st-save__t">{{saveBusy ? '正在保存…' : '保存纪念海报'}}</text>
+      <view class="st-save {{saveBusy ? 'is-busy' : ''}}" bindtap="saveSharePoster" aria-role="button" aria-label="{{L.saveKeepsakePoster}}" hover-class="cy-pressed" hover-stay-time="80">
+        <text class="st-save__t">{{saveBusy ? L.saving : L.saveKeepsakePoster}}</text>
       </view>
-      <view class="st-next-route" wx:if="{{offer}}" bindtap="openOffer" aria-role="button" aria-label="推荐下一程：{{offer.name}}" hover-class="cy-pressed" hover-stay-time="80">
-        <text class="st-next-route__k">推荐下一程</text>
+      <view class="st-next-route" wx:if="{{offer}}" bindtap="openOffer" aria-role="button" aria-label="{{L.upNext}}{{offer.name}}" hover-class="cy-pressed" hover-stay-time="80">
+        <text class="st-next-route__k">{{L.upNext2}}</text>
         <text class="st-next-route__v">{{offer.name}}</text>
       </view>
     </view>
@@ -104,33 +104,33 @@
 
     <view class="st-footer {{step === 'share' ? 'st-footer--row' : ''}}">
       <block wx:if="{{step === 'overview'}}">
-        <cy-btn variant="primary" bindtap="goRate">5 秒评价与分享</cy-btn>
+        <cy-btn variant="primary" bindtap="goRate">{{L.n5SecondReview}}</cy-btn>
         <view class="st-links">
-          <view class="st-link" bindtap="goRank" aria-role="button" aria-label="看排行榜" hover-class="cy-pressed" hover-stay-time="80">看排行榜</view>
-          <view class="st-link" bindtap="done" aria-role="button" aria-label="完成" hover-class="cy-pressed" hover-stay-time="80">完成</view>
+          <view class="st-link" bindtap="goRank" aria-role="button" aria-label="{{L.seeLeaderboard}}" hover-class="cy-pressed" hover-stay-time="80">{{L.seeLeaderboard}}</view>
+          <view class="st-link" bindtap="done" aria-role="button" aria-label="{{L.done}}" hover-class="cy-pressed" hover-stay-time="80">{{L.done}}</view>
         </view>
       </block>
       <block wx:elif="{{step === 'rank'}}">
-        <cy-btn variant="primary" bindtap="goRate">评价与分享</cy-btn>
-        <view class="st-link" bindtap="done" aria-role="button" aria-label="完成" hover-class="cy-pressed" hover-stay-time="80">完成</view>
+        <cy-btn variant="primary" bindtap="goRate">{{L.reviewShare}}</cy-btn>
+        <view class="st-link" bindtap="done" aria-role="button" aria-label="{{L.done}}" hover-class="cy-pressed" hover-stay-time="80">{{L.done}}</view>
       </block>
       <block wx:elif="{{step === 'rate'}}">
-        <cy-btn variant="primary" bindtap="submitRate" disabled="{{rateBusy}}">{{rateBusy ? '正在提交' : '提交'}}</cy-btn>
-        <view class="st-link" bindtap="skipRate" aria-role="button" aria-label="跳过" hover-class="cy-pressed" hover-stay-time="80">跳过</view>
+        <cy-btn variant="primary" bindtap="submitRate" disabled="{{rateBusy}}">{{rateBusy ? L.submitting : L.submit}}</cy-btn>
+        <view class="st-link" bindtap="skipRate" aria-role="button" aria-label="{{L.skip}}" hover-class="cy-pressed" hover-stay-time="80">{{L.skip}}</view>
       </block>
       <block wx:else>
-        <button class="st-share" open-type="share" aria-label="分享"><cy-btn variant="primary">分享</cy-btn></button>
-        <cy-btn class="st-footer__i" variant="ghost" bindtap="done">完成</cy-btn>
+        <button class="st-share" open-type="share" aria-label="{{L.share}}"><cy-btn variant="primary">{{L.share}}</cy-btn></button>
+        <cy-btn class="st-footer__i" variant="ghost" bindtap="done">{{L.done}}</cy-btn>
       </block>
     </view>
 
     <!-- 评价已提交:居中弹窗(proto pop-rated) -->
-    <view class="st-pop" wx:if="{{thanks && step === 'rate'}}" aria-role="dialog" aria-label="评价已提交">
+    <view class="st-pop" wx:if="{{thanks && step === 'rate'}}" aria-role="dialog" aria-label="{{L.reviewSubmitted}}">
       <view class="st-pop__mask"></view>
       <view class="st-pop__card">
         <cy-illus name="star" size="180" delay="{{100}}" reduced-motion="{{reduced}}" />
-        <text class="st-pop__t">谢谢</text>
-        <cy-btn variant="primary" bindtap="goShare">去分享</cy-btn>
+        <text class="st-pop__t">{{L.thanks}}</text>
+        <cy-btn variant="primary" bindtap="goShare">{{L.goShare}}</cy-btn>
       </view>
     </view>
   </block>

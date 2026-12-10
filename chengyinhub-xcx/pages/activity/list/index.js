@@ -1,3 +1,5 @@
+const { t, attach } = require('../../../utils/i18n.js')
+const I18N_NS = require('../i18n/activity.js')
 const pageMotion = require('../../../utils/page-motion.js');
 const datetime = require('../../../utils/datetime.js');
 const { activityStatusMeta, activityStatusText } = require('../../../utils/activity-status');
@@ -59,7 +61,7 @@ Page({
     tabs: ['进行中', '即将上线', '已结束', '我的'],
     // cy-tabs(variant=chip,ccc 标准)要的 [{key,label}] 形状;key 用字符串化下标,
     // 不改 tab 本身的 number 语义,避免牵动 applyFilter 里一串 d.tab===N 的比较
-    tabsCy: [{ key: '0', label: '进行中' }, { key: '1', label: '即将上线' }, { key: '2', label: '已结束' }, { key: '3', label: '我的' }],
+    tabsCy: [{ key: '0', label: t(I18N_NS, 'live') }, { key: '1', label: t(I18N_NS, 'comingSoon') }, { key: '2', label: t(I18N_NS, 'ended') }, { key: '3', label: t(I18N_NS, 'mine') }],
     keyword: '',
     events: [],
     loading: true,
@@ -77,6 +79,7 @@ Page({
   },
 
   onLoad() {
+    attach(this, I18N_NS);
     this._hidden = false;
     this._unloaded = false;
     this._ownerId = memberId(app);
@@ -363,6 +366,6 @@ Page({
   // 第七轮 C 第 4 项:公开活动列表可转发。落点是列表默认页签(公开读 /api/official/events),不带「我的」页签;
   // 卡片图固定用仓内插画,不让微信截到当前页签(可能正停在「我的活动」)。
   onShareAppMessage() {
-    return { title: '城瘾 · 官方活动', path: '/pages/activity/list/index', imageUrl: ROAM_SHARE_COVER };
+    return { title: t(I18N_NS, 'cheinOfficialEvents'), path: '/pages/activity/list/index', imageUrl: ROAM_SHARE_COVER };
   },
 });

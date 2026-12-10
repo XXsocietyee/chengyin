@@ -6,12 +6,12 @@
 //       (e) .g-col 小屏纵滚让位底钮 + photoCheck 取景层避让微信胶囊;
 //       (f) 核心提交类组件防连点锁 + failureSeq 复位与页面接线。
 const test = require('node:test');
+const { zhSource } = require('../helpers/i18n-zh-source.js');
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
 const path = require('node:path');
 
 const ROOT = path.resolve(__dirname, '../..');
-const read = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8');
+const read = (rel) => zhSource(path.join(ROOT, rel));
 const { pickPlayKit } = require('../../pages/play/utils/playkit-view.js');
 
 function loadComponent(rel) {

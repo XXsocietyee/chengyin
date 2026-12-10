@@ -1,10 +1,10 @@
 const { test } = require('node:test');
+const { zhSource } = require('../helpers/i18n-zh-source.js');
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
 const path = require('node:path');
 
-const wxml = fs.readFileSync(path.resolve(__dirname, '../../pages/publish/fabu/index.wxml'), 'utf8');
-const js = fs.readFileSync(path.resolve(__dirname, '../../pages/publish/fabu/index.js'), 'utf8');
+const wxml = zhSource(path.resolve(__dirname, '../../pages/publish/fabu/index.wxml'));
+const js = zhSource(path.resolve(__dirname, '../../pages/publish/fabu/index.js'));
 
 // 只看「章节设置」这一张弹层:页面上还有别的 .tit / 别的弹层,不限定会串台。
 const sheetStart = wxml.indexOf('pop-chapter-settings');

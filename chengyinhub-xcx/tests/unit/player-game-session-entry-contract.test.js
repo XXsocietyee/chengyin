@@ -1,11 +1,11 @@
 const { test } = require('node:test')
+const { zhSource } = require('../helpers/i18n-zh-source.js')
 const assert = require('node:assert/strict')
-const fs = require('node:fs')
 const path = require('node:path')
 
 const pageDir = path.resolve(__dirname, '../../pages/play')
-const js = fs.readFileSync(path.join(pageDir, 'index.js'), 'utf8')
-const wxml = fs.readFileSync(path.join(pageDir, 'index.wxml'), 'utf8')
+const js = zhSource(path.join(pageDir, 'index.js'))
+const wxml = zhSource(path.join(pageDir, 'index.wxml'))
 
 function setByPath(target, key, value) {
   const parts = key.split('.')

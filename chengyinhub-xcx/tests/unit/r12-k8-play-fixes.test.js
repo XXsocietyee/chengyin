@@ -2,8 +2,8 @@
    N2 猜数字带结果反馈没过时,终局屏不给真值 —— 不带反馈的同一猜会显示「你猜 X · 实际 Y」。
    N7 结果反馈判定屏整屏饱和红 / 绿;第二屏多一行「原结果已保留…」说明,外加得分 0 / 已完成 0 项假零。 */
 const assert = require('node:assert/strict')
+const { zhSource } = require('../helpers/i18n-zh-source.js')
 const test = require('node:test')
-const fs = require('node:fs')
 const path = require('node:path')
 const ROOT = path.join(__dirname, '../..')
 const { pickPlayKit } = require('../../pages/play/utils/playkit-view.js')
@@ -26,7 +26,7 @@ test('N2:没交过(服务端不给真值)就不出这一行', () => {
 })
 
 test('N7:终局屏不再有「原结果已保留」说明行,得分 / 完成项为 0 不显示', () => {
-  const wxml = fs.readFileSync(path.join(ROOT, 'pages/playkit/components/playkit/index.wxml'), 'utf8')
+  const wxml = zhSource(path.join(ROOT, 'pages/playkit/components/playkit/index.wxml'))
   const tpl = wxml.slice(0, wxml.indexOf('</template>'))
   assert.ok(!/<text[^>]*>[^<]*原结果已保留/.test(tpl))
   assert.match(tpl, /kit\.sessionScore > 0/)
@@ -35,7 +35,7 @@ test('N7:终局屏不再有「原结果已保留」说明行,得分 / 完成项�
 })
 
 test('N7:独立弹出的结果反馈走暗底,判定颜色只落在对勾和两个字上', () => {
-  const css = fs.readFileSync(path.join(ROOT, 'pages/play/components/play-verdict/index.wxss'), 'utf8')
+  const css = zhSource(path.join(ROOT, 'pages/play/components/play-verdict/index.wxss'))
   const rule = (sel) => { const i = css.indexOf(sel + ' {'); assert.ok(i >= 0, sel); return css.slice(i, css.indexOf('}', i)) }
   assert.match(rule('.pv--closable .pv__fill'), /--cy-color-bg-page/)
   assert.match(rule('.pv--closable .pv__word'), /--cy-color-status-danger/)
@@ -89,16 +89,16 @@ for (const [comp, fail] of [['playkit-quiethold', '_micFailure'], ['playkit-shou
     ctx._micDenied()
     assert.equal(ctx.data.micDenied, true)
     assert.deepEqual(events, ['micdenied'])
-    const wxml = fs.readFileSync(path.join(ROOT, `pages/playkit/components/${comp}/index.wxml`), 'utf8')
+    const wxml = zhSource(path.join(ROOT, `pages/playkit/components/${comp}/index.wxml`))
     assert.match(wxml, /wx:if="\{\{micDenied && !skipped && !running\}\}"[^>]*>需要授权麦克风才能开始</)
-    const src = fs.readFileSync(path.join(ROOT, `pages/playkit/components/${comp}/index.js`), 'utf8')
+    const src = zhSource(path.join(ROOT, `pages/playkit/components/${comp}/index.js`))
     assert.ok(!src.includes("this.triggerEvent('micdenied')\n") && src.includes('this._micDenied()'))
     assert.match(src, /onStart\(\) \{\n\s+if \(this\.data\.skipped\) return;[^\n]*\n\s+if \(this\.data\.micDenied\) this\.setData\(\{ micDenied: false \}\)/)
   })
 }
 
 test('N11:相册主动作画成主按钮,收起相册退成次按钮;开着相册交完照片后自动收起,重开已完成的相册不自动收', () => {
-  const wxml = fs.readFileSync(path.join(ROOT, 'pages/playkit/components/playkit-album/index.wxml'), 'utf8')
+  const wxml = zhSource(path.join(ROOT, 'pages/playkit/components/playkit-album/index.wxml'))
   // 2026-12-07 kitsB:原型 KIT.album 退出走台面返回钮,主动作是 .sbtn2.pri;完成前「下一张」让出高亮(业主「与 HTML 完全一致」)
   assert.match(wxml, /bindtap="onCta" class="sbtn2 pri album__cta"/)
   assert.match(wxml, /class="sbtn2 \{\{completionEnabled && !done \? '' : 'pri'\}\}" bindtap="onNext"/)
@@ -148,6 +148,6 @@ test('N9:精准停表重进时剩余次数扣掉服务端已记的失手(以前�
   assert.equal(ctx.data.triesLeft, 1)
   c.observers[key].call(ctx, true, 3, 0, 0)
   assert.equal(ctx.data.triesLeft, 3)
-  const wxml = fs.readFileSync(path.join(ROOT, 'pages/playkit/components/playkit-stopwatch/index.wxml'), 'utf8')
+  const wxml = zhSource(path.join(ROOT, 'pages/playkit/components/playkit-stopwatch/index.wxml'))
   assert.match(wxml, /tries="\{\{tries\}\}" used="\{\{used\}\}"/)
 })

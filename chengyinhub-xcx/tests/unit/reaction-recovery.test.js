@@ -1,4 +1,5 @@
 const test = require('node:test');
+const { zhSource, i18nRequire } = require('../helpers/i18n-zh-source.js');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -21,7 +22,7 @@ function host(props = {}) {
   function load(file) {
     let def;
     vm.runInNewContext(fs.readFileSync(path.join(ROOT, file + '.js'), 'utf8'), {
-      Component(value) { def = value; }, require: name => name.endsWith('/sensor-contract.js') ? require('../../pages/play/utils/sensor-contract.js') : name.endsWith('/gk-result.js') ? GK_RESULT : ({haptic() {}, ok() {}, bad() {} /* kitsB 1208:判对 / 判错触感收进 utils/judge-haptic.js */}), Math: math,
+      Component(value) { def = value; }, require: name => i18nRequire(name) ? i18nRequire(name) : name.endsWith('/sensor-contract.js') ? require('../../pages/play/utils/sensor-contract.js') : name.endsWith('/gk-result.js') ? GK_RESULT : ({haptic() {}, ok() {}, bad() {} /* kitsB 1208:判对 / 判错触感收进 utils/judge-haptic.js */}), Math: math,
       Date: {now: () => now}, Number,
       setTimeout(fn, ms) { const t = {id:++nextId, fn, due:now + ms}; tasks.set(t.id,t); history.push(t); return t.id; },
       clearTimeout(id) { tasks.delete(id); }, clearInterval(id) { tasks.delete(id); },
@@ -144,7 +145,7 @@ test('late stage verdict while hidden cannot report a local result',()=>{
   const h=phaseHost('go');h.interrupt('hide');h.stage.fail(false);assert.equal(count(h,'verdict'),0);assert.equal(count(h,'submit'),0);
 });
 test('view explains local measurement, consumes numeric unit separately and does not promise anti-cheat or rewards',()=>{
-  const view=fs.readFileSync(path.join(ROOT,FILE+'.wxml'),'utf8');
+  const view=zhSource(path.join(ROOT,FILE+'.wxml'));
   assert.match(view,/wx:if="{{unit}}"[^>]*>{{unit}}/);
   assert.doesNotMatch(view,/本机|时间差/);   // 2026-11-21 业主:不留系统说明行
   assert.doesNotMatch(view,/防作弊|保障奖励|保证奖励|三轮/);
@@ -185,7 +186,7 @@ test('pass shows the prototype result row instead of the stage verdict; a miss s
   assert.equal(h.component.data.big,'260');assert.equal(count(h,'verdict'),1);assert.equal(count(h,'submit'),1);
   const m=host({rounds:1,goalMs:200});m.measure(280);
   assert.equal(m.stage.data.verdict,'fail');assert.equal(m.component.data.gres,null);assert.equal(count(m,'submit'),1);
-  const view=fs.readFileSync(path.join(ROOT,FILE+'.wxml'),'utf8');
+  const view=zhSource(path.join(ROOT,FILE+'.wxml'));
   assert.match(view,/<cy-gk-mark[^>]*ok="{{gres\.ok}}"[^>]*size="big"/);assert.match(view,/wx:if="{{gres\.ok}}" catchtap="onClose"[\s\S]*?>继续</);assert.match(view,/self-result="{{gres\.ok === true}}"/);
 });
 test('kitsB 1208: 打开就开始等变色(原型 KIT.react arm()),开表事件只报一次;第一下点在变绿后直接计一轮',()=>{

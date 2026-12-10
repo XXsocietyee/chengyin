@@ -2,12 +2,12 @@
      眉题 + 题目 + 大数字带单位 + 滑条 + 「就猜这个」;交过之后一行结果 + 「继续」)。
      判定在服务端:这里只报停在哪个数。 -->
 <wxs module="press" src="../../utils/wxs/press.wxs" />
-<cy-play-stage id="cy-play-stage" skin="none" show="{{show}}" back-label="退出"
+<cy-play-stage id="cy-play-stage" skin="none" show="{{show}}" back-label="{{L.exit}}"
                limit-seconds="{{limitSeconds}}" tries="{{maxTries}}" used="{{used}}"
                bind:back="onClose" bind:verdict="onVerdict">
   <view class="{{reducedMotion ? 'pk--reduced' : ''}} gk {{gkInl ? 'gk--inl' : ''}} es {{reducedMotion ? 'gk--reduced' : ''}} {{gkWon ? 'gk--won' : ''}} {{gkFlash ? 'gk--flash' : ''}}">
     <view class="gk__ic gk-badge gk-badge--play {{result ? 'gk-badge--done' : ''}}" aria-hidden="true"><view class="gk-badge__i"></view></view>
-    <view class="gk__k">猜数字</view>
+    <view class="gk__k">{{L.guessNumber}}</view>
     <view class="gk-won__a" wx:if="{{gkWon}}">{{gkWon}}</view>
     <view class="gk__t">{{title}}</view>
 
@@ -20,20 +20,20 @@
       <view class="est__track"></view>
       <view class="est__thumb" style="left:calc((100% - 54rpx) * {{ratio}})"></view>
       <slider class="est__native" min="0" max="{{lastIndex}}" step="1" value="{{index}}" disabled="{{locked}}"
-              block-size="28" bindchanging="onSlide" bindchange="onSlide" aria-label="估一个数，左右拖动" />
+              block-size="28" bindchanging="onSlide" bindchange="onSlide" aria-label="{{L.guessNumberDrag}}" />
     </view>
 
     <!-- 原型交过之后「就猜这个」不撤(api.ok 只往卡尾加结果块):内嵌 750ms 后随 gk-won 一起收掉,整屏留在结果块上面;交过就不再接点按 -->
     <view class="acts">
       <view class="sbtn2 pri {{submitting ? 'sbtn2--off' : ''}}" bindtap="onSubmit"
-            aria-role="button" aria-label="就猜这个" aria-disabled="{{submitting || locked}}" bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-rm="{{reducedMotion ? 1 : 0}}" data-big="1" data-off="{{(submitting || locked) ? 1 : 0}}" hover-class="{{locked ? 'none' : 'sbtn2--press'}}" hover-stay-time="80">就猜这个</view>
+            aria-role="button" aria-label="{{L.guess}}" aria-disabled="{{submitting || locked}}" bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-rm="{{reducedMotion ? 1 : 0}}" data-big="1" data-off="{{(submitting || locked) ? 1 : 0}}" hover-class="{{locked ? 'none' : 'sbtn2--press'}}" hover-stay-time="80">{{L.guess}}</view>
     </view>
 
     <view class="gres pk-in {{gres.ok ? 'gres--ok' : 'gres--bad'}} {{gres.fade ? 'gres--fade' : ''}}" wx:if="{{gres}}" aria-role="status">
       <cy-gk-mark class="gmark-d" ok="{{gres.ok}}" size="big" />
       <view class="gres__t" wx:if="{{gres.t}}">{{gres.t}}</view>
       <view class="gres__t es__reveal" wx:if="{{gres.ok && result.reveal}}">{{result.reveal}}</view>
-      <view class="sbtn2 pri" wx:if="{{gres.ok}}" bindtap="onClose" aria-role="button" aria-label="继续" bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-rm="{{reducedMotion ? 1 : 0}}" data-big="1" hover-class="sbtn2--press" hover-stay-time="80">继续</view>
+      <view class="sbtn2 pri" wx:if="{{gres.ok}}" bindtap="onClose" aria-role="button" aria-label="{{L.continue}}" bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-rm="{{reducedMotion ? 1 : 0}}" data-big="1" hover-class="sbtn2--press" hover-stay-time="80">{{L.continue}}</view>
     </view>
   </view>
 </cy-play-stage>

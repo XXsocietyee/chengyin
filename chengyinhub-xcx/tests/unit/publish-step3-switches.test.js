@@ -9,6 +9,7 @@
 //  · 新建默认开(formData 初值 true);
 //  · 归属俱乐部的主题(clubId 锁死)不开放公开承接池,存量回填的 1 也归 0(2026-09-15 补充裁决)。
 const { test, beforeEach } = require('node:test');
+const { zhSource } = require('../helpers/i18n-zh-source.js');
 const assert = require('node:assert/strict');
 
 const PAGE = '../../pages/publish/fabu/index.js';
@@ -151,11 +152,9 @@ test('俱乐部自己发的团(clubId 锁死):不开放公开承接池,上送恒
 // 值默默改成 0,所以一旦 wx:if 漏了对应条件,就会出现一个「点得动、状态还留在屏幕上、
 // 提交时被无声丢弃」的开关 —— 界面在骗人,而行为测试全绿。
 test('step3:「邀请俱乐部带队」在、绑活方法、只对非俱乐部城市定向露出;商家池那条仍在', () => {
-  const fs = require('fs');
   const path = require('path');
-  const wxml = fs.readFileSync(
-    path.join(__dirname, '../../pages/publish/fabu/step3.wxml'), 'utf8')
-    + fs.readFileSync(path.join(__dirname, '../../pages/publish/fabu/topic-detail-sheet.wxml'), 'utf8');
+  const wxml = zhSource(path.join(__dirname, '../../pages/publish/fabu/step3.wxml'))
+    + zhSource(path.join(__dirname, '../../pages/publish/fabu/topic-detail-sheet.wxml'));
 
   // ⚠️ 判据要挑【控件】不挑文案:说明注释里也写着「邀请俱乐部带队」五个字,
   // 直接 includes 文案会被注释误伤(本仓「注释不算数」那一类坑)。先剥注释再判。

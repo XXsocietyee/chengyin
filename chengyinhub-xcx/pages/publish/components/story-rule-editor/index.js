@@ -2,6 +2,8 @@
 // 下一站 · 条件与效果（10-28 原型 A e-route）。每条规则是一句中文，点一句就地展开改；
 // 「添加条件 / 效果」「换一个名字」开一层（layer 事件通知外层换标题、藏其它结果）。
 // 数据仍是 { conditions, effects }，键名照存，change 事件与保存路径不变。
+const { t, attach } = require('../../../../utils/i18n.js')
+const I18N_NS = require('../../i18n/publish.js')
 const form = require('../../utils/publish/story-rule-form');
 const sentence = require('../../utils/publish/story-rule-sentence');
 // cy-segmented / cy-stepper 的 change 带 detail.value；data-key 留给直接点的行。
@@ -22,8 +24,8 @@ Component({
       this._identity=identity;this._open='';this._groups=[];this._draft=JSON.parse(JSON.stringify(next));this.refresh();
     } },
   lifetimes:{
-    attached() { this._active=true;this._identity=this.data.identity;this._open='';this._groups=[];this._draft=JSON.parse(JSON.stringify(this.data.value || {conditions:[],effects:[]}));this.refresh(); },
-    detached() { this._active=false; }
+    attached() { this._i18nOff = attach(this, I18N_NS); this._active=true;this._identity=this.data.identity;this._open='';this._groups=[];this._draft=JSON.parse(JSON.stringify(this.data.value || {conditions:[],effects:[]}));this.refresh(); },
+    detached() { if (this._i18nOff) this._i18nOff(); this._active=false; }
   },
   methods:{
     _names() { return Object.assign({},EMPTY_NAMES,this.data.names || {}); },
@@ -32,7 +34,7 @@ Component({
       const mode=sentence.topMode(this._draft),conditionRows=sentence.conditionRows(this._draft,names,this._open,this._groups);
       const count=conditionRows.filter(row=>row.depth===0).length;
       this.setData({conditionRows,effectRows:sentence.effectRows(this._draft,names,this._open),
-        showTopSeg:count>1 || mode==='OR',topSeg:{options:[{label:'全部满足',value:'AND'},{label:'任一满足',value:'OR'}],value:mode},
+        showTopSeg:count>1 || mode==='OR',topSeg:{options:[{label:t(I18N_NS, 'beh'),value:'AND'},{label:t(I18N_NS, 'bei'),value:'OR'}],value:mode},
         // 校验报错由 story-rule-form 给出、可能带内部字段名；界面只说一句人话。
         error:issues.length?'有一句还没选完，请补全或删除':''});
     },
@@ -79,7 +81,7 @@ Component({
     openAdd(e) { if(this.data.readOnly) return; const target=e.currentTarget.dataset.target;
       this._setLayer({mode:'add',target,kind:'',title:target==='effects'?'添加效果':'添加条件'}); },
     openRename(e) { const path=e.currentTarget.dataset.path,list=sentence.namesListFor(this._draft,path,this._names());if(!list) return;
-      this._setLayer({mode:'rename',path,list,title:'换一个名字'}); },
+      this._setLayer({mode:'rename',path,list,title:t(I18N_NS, 'es')}); },
     closeLayer() { if(this.data.layer) this._setLayer(null); },
     onLayerKind(e) {
       const kind=e.currentTarget.dataset.kind,layer=Object.assign({},this.data.layer),def=(layer.target==='effects'?sentence.EFFECT_KINDS:sentence.CONDITION_KINDS).find(k=>k.kind===kind);

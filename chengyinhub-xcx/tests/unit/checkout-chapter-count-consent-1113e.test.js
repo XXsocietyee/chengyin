@@ -1,8 +1,8 @@
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
 const path = require('node:path');
+const { zhSource } = require('../helpers/i18n-zh-source.js');
 const root = path.join(__dirname, '../..');
 const { chapterCountText, isEndingChapter } = require('../../pages/topic/utils/chapter-count.js');
 const motion = require('../../pages/topic/utils/topic-motion.js');
@@ -30,8 +30,8 @@ test('确认订单:无结局、单章、未下发章名', () => {
 
 test('同意行在固定底栏内、支付行上方,不再靠底部留白', () => {
   const dir = path.join(root, 'pages/topic/components/cy/self-play-checkout');
-  const wxml = fs.readFileSync(path.join(dir, 'index.wxml'), 'utf8');
-  const wxss = fs.readFileSync(path.join(dir, 'index.wxss'), 'utf8');
+  const wxml = zhSource(path.join(dir, 'index.wxml'));
+  const wxss = zhSource(path.join(dir, 'index.wxss'));
   const bar = wxml.slice(wxml.indexOf('<view class="ck__bar">'));
   assert.ok(bar.indexOf('cy-consent-check') > 0);
   assert.ok(bar.indexOf('cy-consent-check') < bar.indexOf('ck__pay-row'));

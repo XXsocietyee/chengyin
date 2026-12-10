@@ -4,11 +4,11 @@
 // 只对「公开可见、且不是本人的」内容出入口;失败如实 toast。
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
 const path = require('node:path');
+const { zhSource } = require('../helpers/i18n-zh-source.js');
 
 const ROOT = path.resolve(__dirname, '../..');
-const read = rel => fs.readFileSync(path.join(ROOT, rel), 'utf8');
+const read = rel => zhSource(path.join(ROOT, rel));
 const REASONS = { code: 200, data: { reporting: { policyVersion: 'v1', reasons: [{ code: 'SPAM', label: '垃圾广告' }, { code: 'ILLEGAL', label: '违法违规' }] } } };
 
 function harness(file) {

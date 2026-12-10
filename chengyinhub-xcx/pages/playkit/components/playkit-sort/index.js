@@ -8,6 +8,8 @@
 // 等于把答案一格格试出来)。所以判错**不逐行标红**,只出一条整体提示条并允许继续重排;
 // 整体通过才逐行变绿(那意味着每一位都对)。
 
+const { attach } = require('../../../../utils/i18n.js');
+const I18N_NS = require('../../i18n/playkit.js');
 const reducedMotionBehavior = require('../../../../behaviors/reduced-motion.js');
 const gkResult = require('../../utils/gk-result.js');
 const { startCooldown, clearCooldown } = require('../../utils/mistake-cooldown.js');
@@ -111,7 +113,7 @@ Component({
       }
     },
   },
-  lifetimes: { detached() { clearCooldown(this); clearTimeout(this._fadeT); this._clearWon(); } },
+  lifetimes: { attached() { this._i18nOff = attach(this, I18N_NS); }, detached() { if (this._i18nOff) this._i18nOff(); clearCooldown(this); clearTimeout(this._fadeT); this._clearWon(); } },
   methods: {
     _moveRow: moveRow,
     _clearWon() { if (this._wonT) { clearTimeout(this._wonT); this._wonT = null; } },

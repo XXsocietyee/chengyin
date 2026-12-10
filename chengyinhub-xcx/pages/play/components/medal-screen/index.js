@@ -1,5 +1,7 @@
 /* v13 通关勋章页。order = 当前从前到后的勋章下标;poses 由 order 与拖动量算出。
    统计数字进场时从 0 数上去(减少动效时直接给终值)。 */
+const { attach } = require('../../../../utils/i18n.js');
+const I18N_NS = require('../../i18n/play.js');
 const POSE = [{ y: 0, s: 1, b: 1, o: 1 }, { y: -18, s: 0.86, b: 0.6, o: 1 }, { y: -32, s: 0.74, b: 0.4, o: 1 }, { y: -42, s: 0.66, b: 0.3, o: 1 }, { y: -42, s: 0.66, b: 0.3, o: 0 }];
 const SPARKS = [[60, 160, 14, 0], [310, 180, 20, 0.6], [80, 300, 10, 1.1], [300, 300, 12, 0.3], [200, 110, 16, 0.9], [130, 240, 8, 1.5]];
 
@@ -54,7 +56,7 @@ Component({
       this._onTimer = setTimeout(() => { if (this._gone || !this.data.show) return; this.setData({ on: true }); this._countUp(); }, wait);
     },
   },
-  lifetimes: { detached() { this._gone = true; this._clearMotion(); } },
+  lifetimes: { attached() { this._i18nOff = attach(this, I18N_NS); }, detached() { if (this._i18nOff) this._i18nOff(); this._gone = true; this._clearMotion(); } },
   methods: {
     noop() {},
     _clearMotion() {

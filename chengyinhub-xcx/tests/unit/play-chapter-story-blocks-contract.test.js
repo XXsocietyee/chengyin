@@ -1,11 +1,11 @@
 const assert = require('node:assert/strict')
+const { zhSource } = require('../helpers/i18n-zh-source.js');
 const { test, beforeEach } = require('node:test')
-const fs = require('node:fs')
 const path = require('node:path')
 
 const PLAY = '../../pages/play/index.js'
 const ROOT = path.resolve(__dirname, '../..')
-const read = relativePath => fs.readFileSync(path.join(ROOT, relativePath), 'utf8')
+const read = relativePath => zhSource(path.join(ROOT, relativePath))
 
 // 章节剧情屏读的是 /api/play/nodes 下发的章节 blocks(文字 / 图片 / 音频)。
 // ⚠️ 2026-09-06 用户裁决:**两种音频并存** ——

@@ -1,4 +1,6 @@
 // 安静挑战：只比较本机相对 PCM 振幅；录音不上传、不落盘。
+const { t, attach } = require('../../../../utils/i18n.js')
+const I18N_NS = require('../../i18n/playkit.js')
 const TICK_MS = 100;
 const FIRST_FRAME_MS = 3000;
 const FRAME_GAP_MS = 500;
@@ -41,7 +43,7 @@ Component({
       this._closed = false;
     },
   },
-  lifetimes: { detached() { this._detached = true; this._abort(); } },
+  lifetimes: { attached() { this._i18nOff = attach(this, I18N_NS); }, detached() { if (this._i18nOff) this._i18nOff(); this._detached = true; this._abort(); } },
   pageLifetimes: {
     hide() { this._hidden = true; this._abort(); },
     show() { this._hidden = false; },
@@ -138,7 +140,7 @@ Component({
       const canReport = () => !this._attempt && this.data.stageKeys[0] === key && this.data.show
         && !this._hidden && !this._closed && !this._detached;
       if (denied(error)) { if (canReport()) this._micDenied(); return; }
-      cyToast('声音读取失败，请重试或退出');
+      cyToast(t(I18N_NS, 'couldnTRead2'));
       // 失败次数由服务端记,够两次后它才会给出「跳过这一站」
       if (canReport()) this.triggerEvent('readfail');
       if (typeof wx.getSetting === 'function') {

@@ -15,6 +15,8 @@
 //
 // ⚠️ 进度判定不在每次 touchmove 里做:getImageData 很贵,60fps 调它会掉帧。
 // 改成**采样网格 + 节流**:每 THROTTLE_MS 才量一次,量的是 SAMPLE×SAMPLE 个点。
+const { attach } = require('../../../../utils/i18n.js');
+const I18N_NS = require('../../i18n/playkit.js');
 const motion = require('../../../../utils/motion.js');
 const reducedMotionBehavior = require('../../../../behaviors/reduced-motion.js');
 const { sampledAlphaProgress, shouldReveal } = require('../../utils/scratch-progress.js');
@@ -53,6 +55,7 @@ Component({
   },
   lifetimes: {
     attached() {
+      this._i18nOff = attach(this, I18N_NS);
       this._moves = 0;
       this._lastMeasure = 0;
       this._done = false;
@@ -63,6 +66,7 @@ Component({
       if (masked && !this.data._masked) this.setData({ _masked: true }, () => this._prepare());
     },
     detached() {
+      if (this._i18nOff) this._i18nOff();
       this._canvas = null;
       this._ctx = null;
     },

@@ -1,7 +1,7 @@
 const { beforeEach, test } = require('node:test')
 const assert = require('node:assert/strict')
 const path = require('node:path')
-const fs = require('node:fs')
+const { zhSource } = require('../helpers/i18n-zh-source.js')
 
 const PAGE_PATH = path.resolve(__dirname, '../../pages/activity/baoming/baoming.js')
 let sandbox
@@ -316,7 +316,7 @@ test('WAITING/OFFERED 都可显式取消，确认后调用服务端取消接口'
 })
 
 test('候补卡只渲染状态允许的动作，稳定状态不会显示无效重试', () => {
-  const wxml = fs.readFileSync(path.resolve(__dirname, '../../pages/activity/baoming/baoming.wxml'), 'utf8')
+  const wxml = zhSource(path.resolve(__dirname, '../../pages/activity/baoming/baoming.wxml'))
   assert.match(wxml, /wx:if="\{\{showWaitlistJoin\}\}"[^>]*bindtap="joinWaitlist"/)
   assert.match(wxml, /\{\{waitlistStatusTitle\}\}/)
   assert.match(wxml, /\{\{waitlistStatusDetail\}\}/)
@@ -338,6 +338,6 @@ test('认领窗口超过 2 小时但仍在 24 小时内的 OFFERED 保持可认�
 })
 
 test('从未候补的人看到「加入候补」，退出或过期后才说「重新加入候补」', () => {
-  const wxml = fs.readFileSync(path.resolve(__dirname, '../../pages/activity/baoming/baoming.wxml'), 'utf8')
+  const wxml = zhSource(path.resolve(__dirname, '../../pages/activity/baoming/baoming.wxml'))
   assert.match(wxml, /bindtap="joinWaitlist">\{\{waitlistState === 'CANCELLED' \|\| waitlistState === 'EXPIRED' \? '重新加入候补' : '加入候补'\}\}<\/cy-btn>/)
 })

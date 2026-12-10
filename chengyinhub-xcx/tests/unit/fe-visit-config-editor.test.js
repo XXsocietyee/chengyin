@@ -3,12 +3,12 @@
 // 请求形状:GET /api/topic/free-explore/visit-config?topicId=X;POST 同一路径,JSON { nodeId, visitCheck, visitRadius }。
 // 半径只能 300 / 400 / 500 米(null = 默认 300);错误写在字段下面;保存结果不明只回读,不自动重发。
 const test = require('node:test');
+const { zhSource } = require('../helpers/i18n-zh-source.js');
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
 const path = require('node:path');
 
 const ROOT = path.join(__dirname, '../..');
-const read = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8');
+const read = (rel) => zhSource(path.join(ROOT, rel));
 
 let requests = [];
 global.getApp = () => ({ sendRequest: (r) => { requests.push(r); } });

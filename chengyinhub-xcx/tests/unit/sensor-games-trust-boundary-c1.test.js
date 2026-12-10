@@ -7,12 +7,12 @@
  *   ④ 扫码说清是「任务码匹配」,不是到场核验。
  */
 const assert = require('node:assert/strict')
-const fs = require('node:fs')
+const { zhSource } = require('../helpers/i18n-zh-source.js');
 const path = require('node:path')
 const test = require('node:test')
 
 const ROOT = path.resolve(__dirname, '../..')
-const read = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8')
+const read = (rel) => zhSource(path.join(ROOT, rel))
 const contract = require('../../pages/play/utils/sensor-contract.js')
 const { pickPlayKit, serverPayload } = require('../../pages/play/utils/playkit-view.js')
 

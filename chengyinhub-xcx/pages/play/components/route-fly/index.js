@@ -5,6 +5,8 @@
 // 底图 = 原型自己的深 / 浅色矢量地图烘成的图(OSS maps/<topicId>-<kind>.jpg);路线、站点、我、终点旗都在同一张平面上,
 // 整个平面只用 CSS 3D(perspective + rotateX + rotate + scale + translate)移动 —— 相机每帧只 setData 一串 CSS 变量。
 // 时间线是 t 的纯函数(utils/route-fly.js timeline),seek(t) 给对照截图用。点任意处跳过飞行。无声音,经过站点轻震。
+const { attach } = require('../../../../utils/i18n.js');
+const I18N_NS = require('../../i18n/play.js');
 const RF = require('../../utils/route-fly.js');
 const CF = require('../../utils/confetti.js');   // 开场彩纸(原型 celebrate):拉回全线后、路线卡之前放一次
 const MS = require('../../../../utils/motion-scale.js');
@@ -61,6 +63,7 @@ Component({
   },
   lifetimes: {
     attached() {
+      this._i18nOff = attach(this, I18N_NS);
       // wx:if 创建时 layout 已经在 properties 上,observer 不会为这个初值再跑,平面就不画,读数停在 0/0
       this._try();
       // 看门狗(r7 开发者工具实测:组件挂上了,ready 一直 false、vars 空 → 整屏黑):初始化不靠图、不靠 observer,没好就每 300ms 再试;
@@ -74,7 +77,7 @@ Component({
         if (!this._leg && !this.data.cardOn) this.setData({ blackOff: true, cardOn: true, vars: '' });
       }, 300);
     },
-    detached() { this._stop(); clearInterval(this._wd); this._fxOff = true; },
+    detached() { if (this._i18nOff) this._i18nOff(); this._stop(); clearInterval(this._wd); this._fxOff = true; },
   },
   methods: {
     /** 没建好就建;布局先过一遍 JSON(别的运行环境递来的数组也变成本地数组),出错记在 _err 留给探针(开发者工具里 selectComponent('#routeFly')._err),下一拍再试 */

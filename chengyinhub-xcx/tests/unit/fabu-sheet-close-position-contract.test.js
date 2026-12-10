@@ -7,12 +7,12 @@
 // 「选择分类」等用 cy-sheet 头部(右上 ✕)的弹层方向相反 —— 人找一个关闭要来回换手。
 // 相册证据:CU-M-159 / CU-C-156 走查截图(主题详情弹层、新建节点弹层、编辑章节半屏、发布确认浮层)。
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
+const { zhSource } = require('../helpers/i18n-zh-source.js');
 const path = require('node:path');
 const test = require('node:test');
 
 const ROOT = path.resolve(__dirname, '../..');
-const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8');
+const read = (p) => zhSource(path.join(ROOT, p));
 
 const FABU_WXML = 'pages/publish/fabu/index.wxml';
 const FABU_WXSS = 'pages/publish/fabu/index.wxss';

@@ -5,7 +5,7 @@
 // 并到首位,不能把已回填的合作者覆盖掉 —— 两个请求谁先回都一样。合作者只是展示署名。
 
 const assert = require('node:assert/strict')
-const fs = require('node:fs')
+const { zhSource } = require('../helpers/i18n-zh-source.js')
 const path = require('node:path')
 const test = require('node:test')
 
@@ -120,8 +120,8 @@ test('activity without collaboratorsList prefills nothing and new activity keeps
 
 test('collaborator section is labelled as display-only credits', () => {
   // 第十轮 f3(j1 文案表):页内重复的一行删去,只在真正选人的合作者弹层里说一次
-  const page = fs.readFileSync(path.join(ROOT, 'pages/publish/activity/index.wxml'), 'utf8')
+  const page = zhSource(path.join(ROOT, 'pages/publish/activity/index.wxml'))
   assert.doesNotMatch(page, /合作者可编辑内容，不参与结算/)
-  const wxml = fs.readFileSync(path.join(ROOT, 'pages/publish/components/collaborator-picker/index.wxml'), 'utf8')
+  const wxml = zhSource(path.join(ROOT, 'pages/publish/components/collaborator-picker/index.wxml'))
   assert.match(wxml, /合作者可编辑内容，不参与结算/)
 })

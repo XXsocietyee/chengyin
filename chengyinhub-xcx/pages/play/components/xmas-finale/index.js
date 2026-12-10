@@ -7,6 +7,8 @@
 // 彩球挂上之后按 xbauSwing2 左右摆(±2°,4s,绕自己的中心,每颗提前 0.7s);拼卡时花环淡出、卡淡入(原型 .xbau.out → .xcard.in)。
 // 我的圣诞卡是压在完成面板上的玻璃底板(原型 listSheet);图鉴一行去本城的图鉴。
 // 减少动态效果:不摆、不翻、不下雪,色带和卡直接是终态。雪画布在字和按钮下面。
+const { t, attach } = require('../../../../utils/i18n.js')
+const I18N_NS = require('../../i18n/play.js')
 const XP = require('../../utils/xmas-play.js');
 const toast = require('../../../../utils/toast.js');
 const { haptic } = require('../../../../utils/motion.js');
@@ -26,7 +28,10 @@ Component({
     info(v) { if (v && v.show && !this._started) { this._started = true; this._start(); } },
   },
   lifetimes: {
-    detached() { this._clear(); this._snowOff = true; this._swingOff = true; },
+    attached() {
+      this._i18nOff = attach(this, I18N_NS);
+    },
+    detached() { if (this._i18nOff) this._i18nOff(); this._clear(); this._snowOff = true; this._swingOff = true; },
   },
   methods: {
     _later(fn, ms) { (this._timers = this._timers || []).push(setTimeout(fn, ms)); },
@@ -144,7 +149,7 @@ Component({
       wx.navigateTo({ url: '/subpackageJourney/pages/xmas/city/index?city=' + id + '&book=1' });
     },
     saveCard() { this._image().then((path) => new Promise((ok, no) => wx.saveImageToPhotosAlbum({ filePath: path, success: ok, fail: no })))
-      .then(() => { toast.success('已保存到相册'); this._buzz(); })
+      .then(() => { toast.success(t(I18N_NS, 'aln')); this._buzz(); })
       .catch(() => toast('没能保存，请允许保存到相册')); },
     shareCard() {
       if (typeof wx.showShareImageMenu !== 'function') { toast('先保存到相册再发吧'); return; }

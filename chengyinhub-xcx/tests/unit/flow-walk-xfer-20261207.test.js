@@ -2,11 +2,11 @@
 /* xfer-20261207 FLOW 车道:边走边听 / 罗盘针与「到了」/ 地图只看这一段 / 出发前读数 / 答对记号 / 票夹。
  * 原型 web/src/world/walk.js · map.js chapterLeg · core.js showBrief · home.js;这里钉行为,不钉颜色(颜色归 LOOKS)。 */
 const test = require('node:test')
+const { zhSource } = require('../helpers/i18n-zh-source.js')
 const assert = require('node:assert/strict')
-const fs = require('node:fs')
 const path = require('node:path')
 const ROOT = path.resolve(__dirname, '../..')
-const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8')
+const read = (p) => zhSource(path.join(ROOT, p))
 const flow = require('../../pages/play/utils/flow-walk.js')
 const tickets = require('../../pages/topic/utils/ticket-stack.js')
 

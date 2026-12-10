@@ -2,8 +2,8 @@
 // FE-STORY 6.1 / 7.3:已解锁章节的正文与碎片按「账号 + 场次」存本地(记录盖局号),断网时可读;
 // 锁定章节没有正文可存;到访必须联网,离线时锁卡只提示「联网后才能解锁」,不排队、不补发。
 const test = require('node:test');
+const { zhSource } = require('../helpers/i18n-zh-source.js');
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
 const path = require('node:path');
 
 const store = new Map();
@@ -12,7 +12,7 @@ global.wx = {
   setStorageSync: (k, v) => { store.set(k, JSON.parse(JSON.stringify(v))); },
 };
 const cache = require('../../pages/play/utils/fe-story-cache.js');
-const read = (rel) => fs.readFileSync(path.join(__dirname, '../..', rel), 'utf8');
+const read = (rel) => zhSource(path.join(__dirname, '../..', rel));
 
 const payload = {
   mode: 2, topicId: 9, topicName: '示例主题', topicCover: 'https://x/t.jpg', storyUnlocked: 1, storyTotal: 2,

@@ -2,12 +2,12 @@
 // 本文件把三处已裁决落地的弹层钉死，防止「取消」被顺手加回来。
 // 相册证据：~/Desktop/城瘾问题UI相册_20260919/ 卡 01/02/03。
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
 const path = require('node:path');
+const { zhSource } = require('../helpers/i18n-zh-source.js');
 const test = require('node:test');
 
 const ROOT = path.resolve(__dirname, '../..');
-const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8');
+const read = (p) => zhSource(path.join(ROOT, p));
 
 test('roam 分享 sheet：无底部「取消」，✕ 走 onProtoSheetClose', () => {
   const wxml = read('pages/roam/index.wxml');

@@ -1,12 +1,12 @@
 'use strict'
 // proto/sheetsA-r7:人物表 / 本局线索 / 证据卡共用的原型底部卡(list-sheet → proto-sheet)
 const test = require('node:test')
+const { zhSource } = require('../helpers/i18n-zh-source.js')
 const assert = require('node:assert/strict')
-const fs = require('fs')
 const path = require('path')
 
 const ROOT = path.resolve(__dirname, '../..')
-const read = (f) => fs.readFileSync(path.join(ROOT, f), 'utf8')
+const read = (f) => zhSource(path.join(ROOT, f))
 
 function load() {
   let def = null
@@ -58,7 +58,7 @@ test('壳与工具卡 / 背包相同,三处入口都用它', () => {
 
 test('rows 以类数组对象进来(嵌套数组经 setData)也照常出行', () => {
   const c = load()
-  const obs = require('fs').readFileSync(require('path').join(ROOT, 'pages/play/components/list-sheet/index.js'), 'utf8')
+  const obs = zhSource(require('path').join(ROOT, 'pages/play/components/list-sheet/index.js'))
   assert.match(obs, /Object\.values\(v \|\| \{\}\)/)
   let def = null
   global.Component = (d) => { def = d }

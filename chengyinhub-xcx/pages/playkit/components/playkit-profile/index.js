@@ -5,6 +5,8 @@
 // ★ options[].effects 服务端不下发(契约 §2.1)—— 数值加成是暗的,组件也不许自己算:
 //   这里只收「玩家填了什么」,effects 由服务端落到它自己的 state 变量上。
 // ★ 提交一次即锁档(服务端 done 后拒绝改档),组件看到的 done 就是服务端的权威值。
+const { attach } = require('../../../../utils/i18n.js');
+const I18N_NS = require('../../i18n/playkit.js');
 const reducedMotionBehavior = require('../../../../behaviors/reduced-motion.js');
 const gkInline = require('../../utils/gk-inline.js');
 const kitDraft = require('../../utils/kit-draft.js');
@@ -41,7 +43,10 @@ Component({
     draftKey: { type: String, value: '' },
   },
   lifetimes: {
-    detached() { kitDraft.flush(this); gkResult.clearTimers(this); releaseSubmit(this); },
+    attached() {
+      this._i18nOff = attach(this, I18N_NS);
+    },
+    detached() { if (this._i18nOff) this._i18nOff(); kitDraft.flush(this); gkResult.clearTimers(this); releaseSubmit(this); },
   },
   pageLifetimes: { hide() { kitDraft.flush(this); } },
   data: {

@@ -2,11 +2,11 @@
 // qx-u2(2026-11-10):ref 1 首屏样式只落在 P1 落地 / P4 模式卡 / P7 战报卡 / W2-16 首次介绍;只用页面已有事实。
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
 const path = require('node:path');
+const { zhSource } = require('../helpers/i18n-zh-source.js');
 
 const root = path.resolve(__dirname, '../..');
-const read = (p) => fs.readFileSync(path.join(root, p), 'utf8');
+const read = (p) => zhSource(path.join(root, p));
 const v = require('../../subpackageJourney/utils/journey-view.js');
 
 function loadPage(rel, extraWx) {

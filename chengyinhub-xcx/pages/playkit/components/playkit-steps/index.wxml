@@ -11,33 +11,33 @@ module.exports = {
   l: function (p) { var k = p / 100; return -135 + (k > 0.5 ? k - 0.5 : 0) * 360; }
 };
 </wxs>
-<cy-play-stage id="cy-play-stage" show="{{show}}" back-label="退出" card-type="steps" card-inline="{{inline}}" self-result done-tap="{{reached}}" bind:back="onClose">
+<cy-play-stage id="cy-play-stage" show="{{show}}" back-label="{{L.exit}}" card-type="steps" card-inline="{{inline}}" self-result done-tap="{{reached}}" bind:back="onClose">
   <view class="sp {{reducedMotion ? 'pk--reduced' : ''}}">
-    <view class="sp__k pe pe--blur">计步挑战</view>
+    <view class="sp__k pe pe--blur">{{L.stepChallenge}}</view>
     <view wx:if="{{won}}" class="sp__won">{{won}}</view>
     <block wx:else>
-    <view class="sp__t pe pe--blur">{{title || ('走够 ' + goalLabel + ' 步')}}</view>
+    <view class="sp__t pe pe--blur">{{title || (L.walk + goalLabel + L.steps2)}}</view>
 
-    <view class="sp__ring pe pe--up" aria-role="text" aria-label="已走 {{stepsLabel}} 步，目标 {{goalLabel}} 步">
+    <view class="sp__ring pe pe--up" aria-role="text" aria-label="{{L.walked}} {{stepsLabel}} {{L.stepsGoal}} {{goalLabel}} {{L.steps}}">
       <view class="sp__trk" aria-hidden="true"></view>
       <view class="sp__half sp__half--r" aria-hidden="true"><view class="sp__fill" style="transform:rotate({{w.r(percent)}}deg)"></view></view>
       <view class="sp__half sp__half--l" aria-hidden="true"><view class="sp__fill" style="transform:rotate({{w.l(percent)}}deg)"></view></view>
       <text class="sp__n">{{stepsLabel}}</text>
-      <text class="sp__u">/ {{goalLabel}} 步</text>
+      <text class="sp__u">/ {{goalLabel}} {{L.steps}}</text>
     </view>
 
-    <view class="sp__s">以微信运动 / 健康的步数为准</view>
+    <view class="sp__s">{{L.basedWechatSports}}</view>
 
     <view wx:if="{{!reached}}" class="sp__acts">
       <view class="g-btn sp__sec {{refreshing ? 'g-btn--disabled' : ''}}" bindtap="onRefresh"
-            aria-role="button" aria-label="刷新步数" bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-rm="{{reducedMotion ? 1 : 0}}" data-big="1" data-off="{{(refreshing) ? 1 : 0}}" hover-class="g-btn--press" hover-stay-time="80">{{refreshing ? '同步中…' : '刷新步数'}}</view>
+            aria-role="button" aria-label="{{L.refreshSteps}}" bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-rm="{{reducedMotion ? 1 : 0}}" data-big="1" data-off="{{(refreshing) ? 1 : 0}}" hover-class="g-btn--press" hover-stay-time="80">{{refreshing ? L.syncing : L.refreshSteps}}</view>
     </view>
     </block>
 
     <view wx:if="{{reached}}" class="sp__res pk-in {{won ? 'sp__res--won' : ''}}" aria-live="polite">
       <cy-gk-mark class="sp__res-m" ok="{{true}}" size="big" />
-      <view class="sp__res-t">走够了</view>
-      <view class="g-btn" aria-role="button" aria-label="继续" bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-rm="{{reducedMotion ? 1 : 0}}" data-big="1" hover-class="g-btn--press" hover-stay-time="80">继续</view>
+      <view class="sp__res-t">{{L.goalReached}}</view>
+      <view class="g-btn" aria-role="button" aria-label="{{L.continue}}" bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-rm="{{reducedMotion ? 1 : 0}}" data-big="1" hover-class="g-btn--press" hover-stay-time="80">{{L.continue}}</view>
     </view>
   </view>
 </cy-play-stage>

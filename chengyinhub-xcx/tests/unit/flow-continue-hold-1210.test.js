@@ -1,11 +1,11 @@
 // proto/flow-1210-5:就地开玩等会话时站卡淡一下(原型 .nx.playing);玩完「继续」到重铺之间,撑住的玩法块里落一张「✓ 站名 · 下滑 · 继续上路」(原型 kits.js verdict),不留空块。
 'use strict';
 const test = require('node:test');
+const { zhSource } = require('../helpers/i18n-zh-source.js');
 const assert = require('node:assert/strict');
-const fs = require('fs');
 const path = require('path');
 
-const wxml = fs.readFileSync(path.join(__dirname, '../../pages/play/index.wxml'), 'utf8');
+const wxml = zhSource(path.join(__dirname, '../../pages/play/index.wxml'));
 const kitBlock = wxml.slice(wxml.indexOf("wx:elif=\"{{item.kind === 'kit'}}\""), wxml.indexOf("wx:elif=\"{{item.kind === 'journeyCheck'}}\""));
 
 test('撑住的玩法块:玩法数据清掉之后只出一张已完成的卡,玩法 / 拍照 / 卡面这时都不出', () => {

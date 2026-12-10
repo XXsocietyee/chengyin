@@ -3,13 +3,13 @@
 //  · stopwatch G:206 —— 没停准只有「差了 X 秒」,不跟容差
 //  · typeIn G:235 —— 服务端确认开局后直接开跑,不数 3-2-1
 const test = require('node:test');
+const { zhSource } = require('../helpers/i18n-zh-source.js');
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 
 const DIR = path.join(__dirname, '../../pages/playkit/components');
-const read = (kit, ext) => fs.readFileSync(path.join(DIR, kit, 'index.' + ext), 'utf8');
+const read = (kit, ext) => zhSource(path.join(DIR, kit, 'index.' + ext));
 
 function loadSpec(kit, requireStub) {
   let spec;

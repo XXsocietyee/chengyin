@@ -7,13 +7,13 @@
  * 透传出去的就是另一种东西,而创作端不会报错。
  */
 const assert = require('node:assert/strict')
+const { zhSource } = require('../helpers/i18n-zh-source.js')
 const test = require('node:test')
-const fs = require('node:fs')
 const path = require('node:path')
 const story = require('../../pages/publish/utils/publish/pro-editor-story.js')
 
 const ROOT = path.resolve(__dirname, '../..')
-const read = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8')
+const read = (rel) => zhSource(path.join(ROOT, rel))
 
 function emptyDraft() { return { chapter: { nodes: [], blocks: [] } } }
 

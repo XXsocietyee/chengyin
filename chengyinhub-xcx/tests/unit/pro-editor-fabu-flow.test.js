@@ -1,6 +1,6 @@
 const { test, beforeEach } = require('node:test')
+const { zhSource } = require('../helpers/i18n-zh-source.js')
 const assert = require('node:assert/strict')
-const fs = require('node:fs')
 const path = require('node:path')
 
 const PAGE = '../../pages/publish/fabu/index.js'
@@ -715,8 +715,8 @@ test('删除正式节点不是销毁，而是原样移回待编排区', () => {
 })
 
 test('WXML 提供三起点主动作、待编排区、补内容与两种归章入口', () => {
-  const wxml = fs.readFileSync(path.join(ROOT, 'pages/publish/fabu/index.wxml'), 'utf8')
-  const js = fs.readFileSync(path.join(ROOT, 'pages/publish/fabu/index.js'), 'utf8')
+  const wxml = zhSource(path.join(ROOT, 'pages/publish/fabu/index.wxml'))
+  const js = zhSource(path.join(ROOT, 'pages/publish/fabu/index.js'))
   assert.match(wxml, /bindtap="onTapPrimaryStarter"/)
   assert.match(wxml, /\{\{starterAction\.label\}\}/)
   assert.match(wxml, /待编排区/)
@@ -731,7 +731,7 @@ test('WXML 提供三起点主动作、待编排区、补内容与两种归章入
 
 
 test('开局先于第一章，复用编辑器且不抢占章节编号，保存后可再次编辑', () => {
-  const wxml = fs.readFileSync(path.join(ROOT, 'pages/publish/fabu/index.wxml'), 'utf8')
+  const wxml = zhSource(path.join(ROOT, 'pages/publish/fabu/index.wxml'))
   assert.match(wxml, /bindtap="openTopicOpening"/)
   assert.match(wxml, /slopes-chapter-create-actions[\s\S]*?添加章节[\s\S]*?bindtap="openTopicOpening"/)
   assert.match(wxml, /openingIndex >= 0 \? '编辑序章' : '添加序章'/)
@@ -783,9 +783,9 @@ test('编辑结局后，两种新建入口都清空上章身份和设置，连�
 test('伏笔配置留在主题详情,正文只有顶部「添加」栏:段落 / 图片 / 音频 / 玩法 / 分支 / 分割线', () => {
   // 2026-11-09 用户:「玩法/图片/音频之类的统一顶部标签 然后添加」—— 取代每个缝里的两处菜单
   // 2026-11-10 l-editor:按业主批准的编辑器原型,顶部添加栏六项,没有 B/I/S 等格式工具,也没有「插入 ▾」
-  const wxml = fs.readFileSync(path.join(ROOT, 'pages/publish/fabu/index.wxml'), 'utf8')
-  const js = fs.readFileSync(path.join(ROOT, 'pages/publish/fabu/index.js'), 'utf8')
-  const topic = fs.readFileSync(path.join(ROOT, 'pages/publish/fabu/topic-detail-sheet.wxml'), 'utf8')
+  const wxml = zhSource(path.join(ROOT, 'pages/publish/fabu/index.wxml'))
+  const js = zhSource(path.join(ROOT, 'pages/publish/fabu/index.js'))
+  const topic = zhSource(path.join(ROOT, 'pages/publish/fabu/topic-detail-sheet.wxml'))
   assert.match(topic, /bindtap="openThoughts"/)
   assert.doesNotMatch(wxml, /story-insert__menu/)
   assert.doesNotMatch(wxml, /openStoryInsertSheet|onStoryInsertPick|onStoryMark|onStoryParaPick|openStoryEmoji/)
@@ -871,7 +871,7 @@ test('本地草稿恢复后伏笔下拉与名字表都在;编辑器里伏笔块�
   page._applyDraftEnvelope({ formData: Object.assign({}, page.data.formData, { journeyRules: rules, chapters: [] }) })
   assert.deepEqual(page.data.thoughtOptions.map((t) => t.name), ['那扇窗'], '草稿恢复后伏笔下拉是空的')
   assert.equal(page.data.thoughtNameOf.tmud5hgwt, '那扇窗')
-  const wxml = fs.readFileSync(path.join(ROOT, 'pages/publish/fabu/index.wxml'), 'utf8')
+  const wxml = zhSource(path.join(ROOT, 'pages/publish/fabu/index.wxml'))
   assert.doesNotMatch(wxml, /story-mood-block__name">\{\{block\.thoughtKey\}\}/, '伏笔块还在显示随机键')
   assert.match(wxml, /thoughtNameOf\[block\.thoughtKey\]/)
 })
@@ -879,7 +879,7 @@ test('本地草稿恢复后伏笔下拉与名字表都在;编辑器里伏笔块�
 // 伏笔由选项得到 / 应验(2026-09-22 用户裁决「伏笔不能只是微信步数,回答出特定选项时也有」)。
 // 作者在伏笔面板里从「本主题玩法里挂了贴标签效果的选项」挑,不用自己记 tag.xxx。
 test('伏笔保存按钮属于伏笔面板，其他面板不重复挂载', () => {
-  const wxml = fs.readFileSync(path.join(ROOT, 'pages/publish/fabu/index.wxml'), 'utf8')
+  const wxml = zhSource(path.join(ROOT, 'pages/publish/fabu/index.wxml'))
   const start = wxml.indexOf('<cy-sheet show="{{thoughtsEditor.show}}"')
   assert.ok(start >= 0)
   const sheet = wxml.slice(start, wxml.indexOf('</cy-sheet>', start))
@@ -1091,8 +1091,8 @@ test('legacy multiple thoughts can be reduced without silently removing story or
 
 // 失败信息随内容滚动，作者仍可回到章节按钮修正输入。
 test('保存失败提示和原因都在章节滚动容器内，不盖住章节动作', () => {
-  const wxml = fs.readFileSync(path.join(ROOT, 'pages/publish/fabu/index.wxml'), 'utf8')
-  const css = fs.readFileSync(path.join(ROOT, 'pages/publish/fabu/index.wxss'), 'utf8')
+  const wxml = zhSource(path.join(ROOT, 'pages/publish/fabu/index.wxml'))
+  const css = zhSource(path.join(ROOT, 'pages/publish/fabu/index.wxss'))
   const errorAt = wxml.indexOf('class="slopes-submit-error"')
   assert.ok(wxml.lastIndexOf('<scroll-view', errorAt) > wxml.lastIndexOf('</scroll-view>', errorAt))
   assert.ok(wxml.indexOf('submit-error-why', errorAt) < wxml.indexOf('</scroll-view>', errorAt))
@@ -1105,7 +1105,7 @@ test('L03-038 业主默认 A：俱乐部入口进页不自动弹选地点，点�
   await new Promise(resolve => setTimeout(resolve, 5))
   assert.equal(chooseLocationCalls, 0, '进页不弹选地点')
   assert.equal(page.data.creationAnchor, 'place')
-  const wxml = require('node:fs').readFileSync(require('node:path').join(__dirname, '../../pages/publish/fabu/index.wxml'), 'utf8')
+  const wxml = zhSource(require('node:path').join(__dirname, '../../pages/publish/fabu/index.wxml'))
   assert.match(wxml, /<cy-btn wx:if="\{\{creationAnchor === 'place'\}\}"[^>]*bindtap="startClubPlaceCapture">录入地点<\/cy-btn>/)
 
   let next = null

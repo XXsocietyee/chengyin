@@ -1,3 +1,5 @@
+const { attach } = require('../../../utils/i18n.js');
+const I18N_NS = require('../../i18n/journey.js');
 const api = require('../../utils/journey-api.js');
 const view = require('../../utils/journey-view.js');
 const app = getApp();
@@ -7,7 +9,7 @@ const app = getApp();
 Page({
   data: { state: 'loading', stateKind: 'loading', stateTitle: '加载中', stateCta: '', promo: null },
 
-  onLoad() { this.load(); },
+  onLoad() { attach(this, I18N_NS); this.load(); },
   onPullDownRefresh() { this.load().then(() => wx.stopPullDownRefresh()); },
 
   load() {

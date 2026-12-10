@@ -2,7 +2,17 @@
 // 第一层:左「取消」/ 中标题 / 右「完成」;下一层:左「‹ 上一层名字」/ 中标题 / 右是这一层的主要动作。
 // 右侧动作没填好时传 action-disabled,灰掉且不发事件。纯选择的一层不传 action,右边留空。
 // 按钮外观照 fabu 的 node-sheet__close / node-sheet__done,不另起一套。
+const { attach } = require('../../../../utils/i18n.js')
+const I18N_NS = require('../../i18n/publish.js')
 Component({
+  lifetimes: {
+    attached() {
+      this._i18nOff = attach(this, I18N_NS)
+    },
+    detached() {
+      if (this._i18nOff) this._i18nOff()
+    },
+  },
   options: { addGlobalClass: true },
   properties: {
     title: { type: String, value: '' },

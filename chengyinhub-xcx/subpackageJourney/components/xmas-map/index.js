@@ -4,6 +4,8 @@
 //   起点字母都按 Web Mercator 从同一个镜头投到屏上。选路线 = 换到那条路线的镜头(图交叉淡入,标记 transform 过渡)。
 //   不能拖(原型 interactive:false);点树 / 起点 / 路线由父页处理(事件 tree / start / route)。
 //   树左右摆(原型 xmkSway ±3°,各树周期不同):定时改图片的 rotate,不加关键帧。减少动态效果停在正立。
+const { attach } = require('../../../utils/i18n.js');
+const I18N_NS = require('../../i18n/journey.js');
 const OSS = 'https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/xfer-20261208/xmas/map/';
 const TREE3D = 'https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/xfer-20261207/xmas-map/tree3d.png';   // 原型 XM_TREE3D(已在 OSS)
 /** 原型 xmMap zScale:树跟着地图缩放长大 / 缩小,--mz = clamp(.55, 2.2, 2^((zoom − 13.2) × .55)) */
@@ -40,13 +42,14 @@ Component({
   data: { treeSrc: '', imgA: '', imgB: '', showB: false, marks: [], starts: [], segs: [], sway: [], reduced: false, mz: 1 },
   lifetimes: {
     attached() {
+      this._i18nOff = attach(this, I18N_NS);
       let reduced = false;
       try { reduced = !!require('../../../utils/motion-preference.js').readReducedMotion(); } catch (e) { reduced = false; }
       this._reduced = reduced;
       if (reduced) this.setData({ reduced: true });
       else this._swayStart();
     },
-    detached() { this._dead = true; clearTimeout(this._swayT); },
+    detached() { if (this._i18nOff) this._i18nOff(); this._dead = true; clearTimeout(this._swayT); },
     ready() { this._measure(); },
   },
   observers: {
