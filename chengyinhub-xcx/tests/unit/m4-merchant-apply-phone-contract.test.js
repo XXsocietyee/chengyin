@@ -20,7 +20,8 @@ test('俱乐部申请:置灰的下一步被点时,缺的必填写成栏下红字
   for (const key of ['leaderName', 'phone', 'experience']) {
     assert.ok(wxml.includes(`wx:if="{{fieldErrors.${key}}}" kind="field"`), key)
   }
-  assert.ok(js.includes("errors.experience = '请选择你带过多少场'"))
+  assert.ok(js.includes("errors.experience = tt('expRequired')"))
+  assert.ok(fs.readFileSync(path.join(dir, '../i18n/clubApply.js'), 'utf8').includes("expRequired: '请选择你带过多少场'"))
 })
 
 test('创建俱乐部:置灰的下一步被点时,类型、名称、城市缺什么就在栏下红字写什么', () => {
@@ -31,7 +32,9 @@ test('创建俱乐部:置灰的下一步被点时,类型、名称、城市缺什
   for (const key of ['typeError', 'nameError', 'cityError']) {
     assert.ok(wxml.includes(`wx:if="{{${key}}}" kind="field"`), key)
   }
-  assert.ok(js.includes("typeError: '请选择俱乐部类型'") && js.includes("cityError: '请填写所在城市'"))
+  assert.ok(js.includes("typeError: tt('typeRequired')") && js.includes("cityError: tt('cityRequired')"))
+  const dict = fs.readFileSync(path.join(dir, '../i18n/clubCreate.js'), 'utf8')
+  assert.ok(dict.includes("typeRequired: '请选择俱乐部类型'") && dict.includes("cityRequired: '请填写所在城市'"))
 })
 
 // L07-159(业主 11-24 默认 B:保持现状):入驻联系电话仍只收 11 位手机号,座机照旧拦下

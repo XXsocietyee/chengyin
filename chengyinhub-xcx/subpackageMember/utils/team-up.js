@@ -1,6 +1,9 @@
 'use strict'
 
 const { bizFailureMessage } = require('../../utils/response-shape.js')
+const i18n = require('../../utils/i18n')
+require('../i18n/memberUtil')
+const tt = (k, p) => i18n.t('memberUtil', k, p)
 
 function memberOptions(maxMembers) {
   const max = Math.max(2, Math.min(4, Number(maxMembers) || 4))
@@ -29,11 +32,11 @@ function createActivityTeam(app, activityId, maxMembers, joinMode, callbacks) {
       if (res && res.code == '200' && res.data && res.data.teamId) {
         if (cb.success) cb.success(res.data.teamId)
       } else if (cb.fail) {
-        cb.fail(bizFailureMessage(res, '创建队伍失败，请稍后重试'))
+        cb.fail(bizFailureMessage(res, tt('teamFail')))
       }
     },
     fail() {
-      if (cb.fail) cb.fail('网络异常，请稍后重试')
+      if (cb.fail) cb.fail(tt('network'))
     },
     complete() {
       if (cb.complete) cb.complete()
@@ -50,7 +53,7 @@ function createActivityTeam(app, activityId, maxMembers, joinMode, callbacks) {
  * 取消由宿主接 cancel(对应原 showActionSheet 的 fail 分支,别漏 complete 回收)。 */
 function memberSheet(maxMembers) {
   const options = memberOptions(maxMembers)
-  return { options, items: options.map((value) => value + ' 人队伍') }
+  return { options, items: options.map((value) => tt('teamOf', { n: value })) }
 }
 
 module.exports = { memberOptions, createActivityTeam, memberSheet }

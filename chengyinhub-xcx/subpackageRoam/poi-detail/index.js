@@ -8,7 +8,10 @@
 // 正文与到店验证逻辑只有 components/cy/scene-roam-poi-detail 一份,这里不复制。
 const SHARE_PATH = '/subpackageRoam/poi-detail/index'
 const { ROAM_SHARE_COVER } = require('../../utils/roam-menu-share.js')
-const FALLBACK_TITLE = '这个节点等你到店打卡'
+const i18n = require('../../utils/i18n')
+require('../i18n/roamRoutes')
+const tt = (k, p) => i18n.t('roamRoutes', k, p)
+const FALLBACK_TITLE = 'poiFallback'
 
 function shareQuery(poiId, merchantId) {
   // 第九轮 m1:地图地点卡分享只有商家(没有据点)时按 merchantId 落地,正文组件本来就支持只给 merchantId
@@ -39,12 +42,12 @@ Page({
       const scene = host && host.selectComponent && host.selectComponent('#roamPoiDetail')
       d = scene && scene.data
     } catch (e) { d = null }
-    if (!d || String(d.poiId || '') !== String(this.data.poiId || '')) return { title: FALLBACK_TITLE, imageUrl: ROAM_SHARE_COVER }
+    if (!d || String(d.poiId || '') !== String(this.data.poiId || '')) return { title: tt(FALLBACK_TITLE), imageUrl: ROAM_SHARE_COVER }
     const merchant = d.merchant || {}
     const node = d.node || {}
     const gallery = Array.isArray(d.gallery) ? d.gallery : []
     return {
-      title: merchant.displayName || node.name || FALLBACK_TITLE,
+      title: merchant.displayName || node.name || tt(FALLBACK_TITLE),
       imageUrl: merchant.coverImage || gallery[0] || ROAM_SHARE_COVER,
     }
   },
@@ -62,6 +65,6 @@ Page({
   },
 
   onAddToFavorites() {
-    return { title: '节点详情', path: SHARE_PATH + '?' + shareQuery(this.data.poiId, this._merchantId) }
+    return { title: tt('poiTitle'), path: SHARE_PATH + '?' + shareQuery(this.data.poiId, this._merchantId) }
   },
 })

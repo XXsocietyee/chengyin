@@ -12,6 +12,9 @@ const mv = require('../../utils/market-view.js')
 const { WORDS } = require('../../utils/platform-pass.js')
 const pu = require('../../shared/utils/commerce/pass-unlock-view.js')
 const { readReducedMotion } = require('../../../utils/motion-preference.js')
+const i18n = require('../../../utils/i18n')
+require('../../i18n/memberMarketUi')
+const tt = (k, p) => i18n.t('memberMarketUi', k, p)
 
 function newRequestId() {
   return 'mkp_' + Date.now() + '_' + Math.random().toString(36).slice(2, 10)
@@ -41,13 +44,15 @@ Page({
     unlock: { show: false, steps: [] }
   },
   onLoad(options) {
+    i18n.attach(this, 'memberMarketUi')
+    this.setData({ errorTitle: tt('loadFail'), errorCta: tt('retry'), forTabs: [{ key: 'self', label: tt('self') }, { key: 'gift', label: tt('gift') }] })
     this._id = options && options.id
     this._wantGift = !!(options && options.forGift === '1') // R4:主题详情「送礼」进来默认选赠送(商品可赠送时才生效)
     this.setData({ reducedMotion: readReducedMotion() })
     this.load()
   },
   load() {
-    if (!this._id) { this.setData({ state: 'error', errorTitle: '商品不存在或已下架', errorCta: '返回' }); return }
+    if (!this._id) { this.setData({ state: 'error', errorTitle: tt('notFound'), errorCta: tt('back') }); return }
     const seq = (this._seq = (this._seq || 0) + 1)
     this.setData({ state: 'loading' })
     app.sendRequest({
@@ -58,7 +63,7 @@ Page({
         if (!card) {
           // 买家走查 1122:服务端明确拒绝(下架/不存在)再点「重试」只会原样再错 —— 给「返回」;无码才是可重试的失败
           const code = res && res.reasonCode
-          this.setData({ state: 'error', errorTitle: code ? mv.reasonText(code) : '加载失败', errorCta: code ? '返回' : '重试' })
+          this.setData({ state: 'error', errorTitle: code ? mv.reasonText(code) : tt('loadFail'), errorCta: code ? tt('back') : tt('retry') })
           return
         }
         this._product = res.data
@@ -72,7 +77,7 @@ Page({
         }
         this.quote()
       },
-      fail: () => { if (seq === this._seq) this.setData({ state: 'error', errorTitle: '加载失败', errorCta: '重试' }) }
+      fail: () => { if (seq === this._seq) this.setData({ state: 'error', errorTitle: tt('loadFail'), errorCta: tt('retry') }) }
     })
   },
   onHide() { this._loginContinuationEpoch = (this._loginContinuationEpoch || 0) + 1 },
@@ -105,12 +110,12 @@ Page({
       fail: () => {
         if (seq !== this._quoteSeq || this._unloaded || owner !== session.identity(app)) return
         // 买家走查 1122:报价没取到是网络问题,给一个「重试」,不让底栏只剩一句话
-        this.setData({ buy: { state: 'requote', reason: '报价暂不可用', payModes: [] } })
+        this.setData({ buy: { state: 'requote', reason: tt('quoteUnavailable'), payModes: [] } })
       }
     })
   },
   onErrorCta() {
-    if (this.data.errorCta === '返回') this.goBack()
+    if (this.data.errorCta === tt('back')) this.goBack()
     else this.load()
   },
   retryQuote() { this.quote() },
@@ -132,7 +137,7 @@ Page({
     if (!mode || this.data.buying || !this._quote) return
     const label = (this.data.buy.payModes.find((m) => m.mode === mode) || {}).label || ''
     modal.show({
-      title: '确认购买', content: this.data.card.name + ' · ' + label, confirmText: '确认',
+      title: tt('confirmBuy'), content: this.data.card.name + ' · ' + label, confirmText: tt('confirm'),
       success: (r) => { if (r && r.confirm) this._submit(mode) }
     })
   },
@@ -153,7 +158,7 @@ Page({
         if (code === 'QUOTE_EXPIRED' || code === 'QUOTE_STALE') this.quote()
       },
       // 结果未知:保留同一 requestId,再点即原样重发,由服务端重放原单
-      fail: () => this.setData({ buying: false, buyError: '结果待确认，请再点一次查询原订单' })
+      fail: () => this.setData({ buying: false, buyError: tt('pendingQuery') })
     })
   },
   _afterOrder(order) {
@@ -194,7 +199,7 @@ Page({
           }
         }))
       },
-      fail: () => { if (!this._unloaded) this.setData({ buying: false, buyError: '结果待确认，请到我的订单查看' }) }
+      fail: () => { if (!this._unloaded) this.setData({ buying: false, buyError: tt('pendingOrders') }) }
     })
   },
   // L09-034:离页后迟到的回包 / 重试计时器不再触发跳转(redirectTo 会顶掉用户当前页)
@@ -208,9 +213,9 @@ Page({
         const row = isBizOk(res) && res.data && res.data.orderNo === orderNo ? res.data : null
         if (row && row.statusLabel === 'PAID') { this._afterOrder(row); return }
         if (attempt < 2) { this._verifyT = setTimeout(() => this._verify(orderNo, attempt + 1), 1500); return }
-        this.setData({ buying: false, buyError: row ? mv.orderStateText(row) : WORDS.CONFIRMING + '，请到我的订单查看' })
+        this.setData({ buying: false, buyError: row ? mv.orderStateText(row) : WORDS.CONFIRMING + tt('seeOrders') })
       },
-      fail: () => { if (!this._unloaded) this.setData({ buying: false, buyError: WORDS.CONFIRMING + '，请到我的订单查看' }) }
+      fail: () => { if (!this._unloaded) this.setData({ buying: false, buyError: WORDS.CONFIRMING + tt('seeOrders') }) }
     })
   },
   onUnlockDone() {
@@ -225,7 +230,7 @@ Page({
     wx.redirectTo({ url: '/subpackageJourney/pages/seats/index?registrationId=' + id })
   },
   _toOrders() {
-    cyToast('已购买')
+    cyToast(tt('bought'))
     wx.redirectTo({ url: '/subpackageMember/market/passes/index?tab=orders' })
   },
   onUnload() { this._unloaded = true; this._seq = (this._seq || 0) + 1; this._quoteSeq = (this._quoteSeq || 0) + 1; clearTimeout(this._heroT); clearTimeout(this._verifyT) },
@@ -233,7 +238,7 @@ Page({
     if (app.ensureLoginFor && !app.ensureLoginFor('signup', () => this.goCheckout(), { owner: this, target: () => [this._id] })) return
     const c = this.data.buy && this._quote ? this._quote.checkout : null
     const checkout = c || (this.data.buy && this.data.buy.checkout)
-    if (!checkout || !checkout.activityId) { cyToast('该商品需在活动报名中购买'); return }
+    if (!checkout || !checkout.activityId) { cyToast(tt('needCheckout')); return }
     wx.navigateTo({ url: '/pages/activity/baoming/baoming?activityId=' + encodeURIComponent(checkout.activityId)
       + (checkout.ticketId ? '&ticketId=' + encodeURIComponent(checkout.ticketId) : '') })
   },
@@ -241,7 +246,7 @@ Page({
   closeGiftSheet() {
     if (this.data.giftShared) { this._leaveGiftSheet(); return }
     modal.show({
-      title: '礼品还没发给好友', content: '离开后无法再次发送领取链接', confirmText: '仍要离开', cancelText: '去发送',
+      title: tt('giftNotSent'), content: tt('giftLeave'), confirmText: tt('leave'), cancelText: tt('goSend'),
       success: (r) => { if (r && r.confirm) this._leaveGiftSheet() }
     })
   },
@@ -253,7 +258,7 @@ Page({
     const token = this._giftToken
     if (!token) return { title: this.data.card.name, path: '/subpackageMember/market/pass/index?id=' + encodeURIComponent(this._id) }
     // 微信在拉起转发菜单时就调用这里,用户仍可取消。不能当成已经发给好友,否则关掉面板会跳过未发出确认。
-    return { title: '送你一份「' + this.data.card.name + '」', path: '/subpackageMember/market/gift/index?token=' + encodeURIComponent(token) }
+    return { title: tt('giftShare', { n: this.data.card.name }), path: '/subpackageMember/market/gift/index?token=' + encodeURIComponent(token) }
   },
   goBack() {
     if (getCurrentPages().length > 1) wx.navigateBack()

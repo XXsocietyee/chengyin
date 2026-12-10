@@ -751,8 +751,8 @@ test('P1-K: userinfo badge and stat foregrounds use the readable secondary token
   // 2026-12-04 #46(bc8da555)微信审核合规:他人主页移除「好友」栏(避免触发陌生人/熟人交友类目),3 → 2,且不许回来。
   assert.equal((wxml.match(/class="pc-statcol"/g) || []).length, 2,
     '身份卡必须是两组统计(关注/粉丝)')
-  const stats = (wxml.match(/class="pc-stats"[\s\S]*?class="pc-stat-l">粉丝<\/text><\/view>/) || [''])[0]
-  assert.match(stats, /class="pc-stat-l">关注</)
+  const stats = (wxml.match(/class="pc-stats"[\s\S]*?class="pc-stat-l">\{\{L\.followers\|\|'粉丝'\}\}<\/text><\/view>/) || [''])[0]
+  assert.match(stats, /class="pc-stat-l">\{\{L\.follow\|\|'关注'\}\}</)
   assert.doesNotMatch(stats, /好友/, '#46 已移除好友栏')
   const statLabel = wxss.match(/\.pc-stat-l\s*\{[^}]*\}/)
   assert.ok(statLabel, '统计标签规则(.pc-stat-l)必须存在')

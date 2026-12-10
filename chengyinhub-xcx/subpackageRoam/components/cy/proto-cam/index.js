@@ -1,6 +1,9 @@
 /* 原型取景面板。行为整段从 subpackageRoam/citystamp/index.js 抽出来:
    问一次相机授权 → 开预览 → 快门 takePhoto → 把 tempImagePath 交给宿主。
    组件只管「拍到一张」,拍完怎么用(写签 / 存集邮册 / 存足迹)由宿主决定。 */
+const i18n = require('../../../../utils/i18n');
+require('../../../i18n/roamWidgets');
+const tt = (k, p) => i18n.t('roamWidgets', k, p);
 Component({
   properties: {
     show: { type: Boolean, value: false, observer(v) { if (v) this._boot(); else this.setData({ camFull: false }); } },
@@ -14,6 +17,7 @@ Component({
   },
   lifetimes: {
     attached() {
+      i18n.attach(this, 'roamWidgets');
       // 取景卡要避开微信胶囊那条带:和 citystamp 同一条算式,问不到就用稿上的 96。
       let topSafe = 96;
       try {
@@ -32,7 +36,7 @@ Component({
       wx.getSetting({
         success: (res) => {
           if (res.authSetting && res.authSetting['scope.camera'] === false) {
-            this.setData({ camReady: false, camErr: '相机没授权，去设置里打开' });
+            this.setData({ camReady: false, camErr: tt('camDenied') });
             return;
           }
           this.setData({ camReady: true });
@@ -41,7 +45,7 @@ Component({
       });
     },
     onCamError() {
-      this.setData({ camReady: false, camErr: '相机无法打开，去设置里检查权限' });
+      this.setData({ camReady: false, camErr: tt('camFail') });
     },
     onCamFull() { this.setData({ camFull: !this.data.camFull }); },
     onCamFlip() { this.setData({ camFront: !this.data.camFront }); },

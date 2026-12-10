@@ -35,6 +35,7 @@ function loadPage(mutate) {
       switchTab() {},
     },
     setTimeout() {},
+    require: (r) => { if (/(^|\/)i18n(\/member\w+)?$/.test(r)) return require(path.join(__dirname, '../..', /\/i18n\//.test(r) ? 'subpackageMember/i18n/' + r.split('/').pop() : 'utils/i18n')); throw new Error('unexpected require: ' + r) }, // mp-i18n:字典与运行时用真模块
   }
   vm.runInNewContext(source, sandbox, { filename: JS_PATH })
   const page = Object.assign({}, definition, {
@@ -67,14 +68,14 @@ test('投诉页首载使用同构表单骨架，图标、表单与恢复动作�
   assert.equal(json.usingComponents['cy-skeleton'], '/components/cy/skeleton/index')
   assert.equal(json.usingComponents['cy-icon'], '/components/cy/icon/index')
   assert.equal(json.usingComponents['cy-inline-error'], '/components/cy/inline-error/index')
-  assert.match(wxml, /<cy-skeleton\b[^>]*wx:if="\{\{loading\}\}"[^>]*type="form-section"[^>]*count="4"[^>]*loading-label="正在加载可投诉的活动"/)
+  assert.match(wxml, /<cy-skeleton\b[^>]*wx:if="\{\{loading\}\}"[^>]*type="form-section"[^>]*count="4"[^>]*loading-label="\{\{L\.loadingLbl\|\|'正在加载可投诉的活动'\}\}"/)
   assert.doesNotMatch(wxml, /<cy-empty\b[^>]*kind="loading"/, '表单首载不能用通用空态占位')
   assert.equal((wxml.match(/<cy-icon\b[^>]*name="arrow-right"/g) || []).length, 2, '两个选择器都应使用图标库箭头')
   assert.doesNotMatch(wxml, />\s*›\s*</, '不得用文字字形伪造选择器箭头')
   assert.match(wxml, /class="cp-picker[^\"]*"[^>]*aria-role="button"[^>]*aria-label=/)
-  assert.match(wxml, /<textarea\b[^>]*aria-label="投诉内容"/)
-  assert.match(wxml, /<input\b[^>]*aria-label="联系方式"/)
-  assert.match(wxml, /<cy-inline-error\b[^>]*wx:if="\{\{submitError\}\}"[^>]*kind="\{\{submitErrorKind\}\}"[^>]*sub="\{\{submitError\}\}"[^>]*action="重试"[^>]*bind:action="submit"/)
+  assert.match(wxml, /<textarea\b[^>]*aria-label="\{\{L\.contentLbl\|\|'投诉内容'\}\}"/)
+  assert.match(wxml, /<input\b[^>]*aria-label="\{\{L\.contactLbl\|\|'联系方式'\}\}"/)
+  assert.match(wxml, /<cy-inline-error\b[^>]*wx:if="\{\{submitError\}\}"[^>]*kind="\{\{submitErrorKind\}\}"[^>]*sub="\{\{submitError\}\}"[^>]*action="\{\{L\.retry\|\|'重试'\}\}"[^>]*bind:action="submit"/)
   assert.match(wxss, /\.cp-submit-error\s*\{[^}]*margin-bottom:/s, '内联失败提示与主按钮之间必须保留节奏')
 })
 
@@ -140,8 +141,8 @@ test('提交失败降级回 toast 或移除 silentError 时，恢复契约必须
   assert.throws(() => assertSubmitRecoverySource(withoutSilent), assert.AssertionError)
 
   const withToast = source.replace(
-    /that\.setData\(\{ submitting: false, submitError: res\.msg \|\| '提交失败，请重试', submitErrorKind: 'data' \}\);/,
-    "that.setData({ submitting: false }); wx.showToast({ title: res.msg || '提交失败，请重试', icon: 'none' });",
+    /that\.setData\(\{ submitting: false, submitError: res\.msg \|\| tt\('submitFail'\), submitErrorKind: 'data' \}\);/,
+    "that.setData({ submitting: false }); wx.showToast({ title: res.msg || tt('submitFail'), icon: 'none' });",
   )
   assert.notEqual(withToast, source, '负控锚点失效：未找到业务失败内联状态')
   assert.throws(() => assertSubmitRecoverySource(withToast), assert.AssertionError)

@@ -11,5 +11,6 @@ test('俱乐部类型不回落到城市', () => {
   const line = js.split('\n').find(l => /club\.clubTypeText = /.test(l))
   assert.ok(line)
   assert.doesNotMatch(line, /club\.city/)
-  assert.match(line, /club\.clubType \|\| '城市探索'/)
+  assert.match(line, /club\.clubType \|\| tt\('defaultClubType'\)/)
+  assert.match(fs.readFileSync(path.resolve(__dirname, '../../pages/club/i18n/clubDetail.js'), 'utf8'), /defaultClubType: '城市探索'/)
 })

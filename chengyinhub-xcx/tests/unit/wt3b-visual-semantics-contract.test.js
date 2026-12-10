@@ -135,7 +135,7 @@ test('P1-2 成长中心隐藏错误提示且保留恢复,不再分流 notice', (
 
 test('negative control: 把 404 又写回「暂未开放」必须判红', () => {
   const wxml = fs.readFileSync(GC_WXML, 'utf8')
-  const mutated = wxml.replace('总积分榜</text>', '总积分榜暂未开放</text>')
+  const mutated = wxml.replace("'总积分榜'}}</text>", "'总积分榜暂未开放'}}</text>")
   assert.notEqual(mutated, wxml, '变异锚点失效(源码已改动?)')
   assert.throws(() => assertRankFailureIsRetryable(mutated), assert.AssertionError)
 })

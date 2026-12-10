@@ -98,5 +98,5 @@ test('k2:游客看俱乐部的成员与贡献榜,不再出「登录后查看」;
 });
 
 test('申诉页的游客态不能用加载失败类 kind(会被渲染成空白)', () => {
-  assert.match(read('subpackageMember/appeal-mine/index.wxml'), /state === 'login'\}\}" kind="no-permission" title="登录后查看申诉"/);
+  assert.match(read('subpackageMember/appeal-mine/index.wxml'), /state === 'login'\}\}" kind="no-permission" title="\{\{L\.loginAppeal\|\|'登录后查看申诉'\}\}"/);
 });

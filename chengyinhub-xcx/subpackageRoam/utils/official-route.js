@@ -1,6 +1,9 @@
 'use strict'
 // 官方路线(GET /api/preset/route/list、/route/info)的数据整形。
 // 字段单位以库注释为准:totalDistance=公里,totalTime/nodeTime=分钟。
+const i18n = require('../../utils/i18n')
+require('../i18n/roamRoutes')
+const tt = (k, p) => i18n.t('roamRoutes', k, p)
 
 function text(value) {
   return value == null ? '' : String(value).trim()
@@ -14,17 +17,17 @@ function positive(value) {
 function distanceText(km) {
   const n = positive(km)
   if (!n) return ''
-  return `${Number.isInteger(n) ? n : n.toFixed(1)} 公里`
+  return tt('km', { n: Number.isInteger(n) ? n : n.toFixed(1) })
 }
 
 // L05-149:按单位命名,本接口的 totalTime / nodeTime 是分钟(public-catalog 的是秒,见 durationSec)
 function durationMin(minutes) {
   const n = Math.round(positive(minutes))
   if (!n) return ''
-  if (n < 60) return `${n} 分钟`
+  if (n < 60) return tt('min', { n })
   const h = Math.floor(n / 60)
   const m = n % 60
-  return m ? `${h} 小时 ${m} 分` : `${h} 小时`
+  return m ? tt('hm', { h, m }) : tt('h', { h })
 }
 
 function normalizeRoute(raw) {

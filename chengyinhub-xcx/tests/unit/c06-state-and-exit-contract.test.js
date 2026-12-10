@@ -124,7 +124,7 @@ function assertAlbumStates(js, wxml) {
   assert.match(js, /retryLoad\s*\(/, 'js 必须实现 retryLoad')
 
   // ③ 空态与失败态互斥(空态挂 wx:elif 接在失败/加载链上,不能各自独立 wx:if)
-  const empty = wxml.match(/<cy-empty [^>]*title="还没有邮票"[^>]*>/)
+  const empty = wxml.match(/<cy-empty [^>]*title="\{\{L\.saEmpty\|\|'还没有邮票'\}\}"[^>]*>/)
   assert.ok(empty, '空态必须是 cy-empty(2026-09-06 裸文字空态收编)')
   assert.match(empty[0], /wx:elif="\{\{loaded && total === 0\}\}"/,
     '空态必须挂在失败/加载链的 wx:elif 上，否则失败时空态照样渲染:' + empty[0])
@@ -212,7 +212,7 @@ function assertChatStates(js, wxml) {
   assert.match(wxml, /<cy-skeleton[^>]*wx:if="\{\{loadState === 'loading'\}\}"/, '加载态必须是骨架，不是「还没有消息」')
   assert.match(wxml, /<cy-empty[^>]*wx:elif="\{\{loadState === 'missing'\}\}"[^>]*kind="missing-param"/, '缺参必须走 missing-param 态')
   assert.match(wxml, /<cy-error[^>]*wx:elif="\{\{loadState === 'error'\}\}"[^>]*bind:retry="retryLoad"/, '失败必须走 cy-error 并给重试')
-  assert.match(wxml, /<cy-empty[^>]*wx:elif="\{\{!msgs\.length\}\}"[^>]*kind="empty"[^>]*title="还没有消息"/, '真空态保留原文案并显式声明 kind')
+  assert.match(wxml, /<cy-empty[^>]*wx:elif="\{\{!msgs\.length\}\}"[^>]*kind="empty"[^>]*title="\{\{L\.noMessages\|\|'还没有消息'\}\}"/, '真空态保留原文案并显式声明 kind')
 
   // 非 ready 时输入栏必须禁用:不能邀请用户做一件一定会失败的事
   const input = wxml.match(/<input class="inp"[\s\S]*?\/>/)
@@ -509,7 +509,7 @@ test('negative control: 把圆底 ✕ 加回去必须判红', () => {
 function assertSessionIdentity(wxml, wxss, sceneWxml) {
   const title = wxml.match(/<cy-page-title[^>]*>/)
   assert.ok(title, '必须有页面身份大标题')
-  assert.match(title[0], /title="本次漫游"/, '页面身份文案必须稳定:' + title[0])
+  assert.match(title[0], /title="\{\{L\.ssTitle\|\|'本次漫游'\}\}"/, '页面身份文案必须稳定:' + title[0])
   assert.ok(
     wxml.indexOf('<cy-page-title') < wxml.indexOf('<cy-scene-roam-session'),
     '大标题必须排在正文组件之前，让组件内错误/正常两态共享页面身份',

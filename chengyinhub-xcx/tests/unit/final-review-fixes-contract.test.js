@@ -26,7 +26,7 @@ function assertFinalReviewContract(source = read) {
   assert.equal((clubJs.match(/mode:\s*'done',\s*doneState:\s*'ready'/g) || []).length, 2)
   assert.match(clubWxml, /mode==='done'\s*&&\s*doneState==='ready'/)
   assert.match(clubWxml, /mode==='done'\s*&&\s*doneState!=='ready'/)
-  assert.match(clubWxml, /<cy-error[^>]*title="主理人状态未确认"[^>]*bind:retry="retryLeaderStatus"/)
+  assert.match(clubWxml, /<cy-error[^>]*title="\{\{L\.statusUnknown\|\|'主理人状态未确认'\}\}"[^>]*bind:retry="retryLeaderStatus"/)
 
   const inviteJs = source('pages/coop/invite/index.js')
   const inviteWxml = source('pages/coop/invite/index.wxml')

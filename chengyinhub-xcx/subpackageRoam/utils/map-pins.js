@@ -18,6 +18,7 @@ const AV_BG = ['#FF6B6B', '#5AC8FA', '#FFD60A', '#34C759', '#BF5AF2']; // ds-ok 
 const TEAM_TAG = 4; // 与 map-team TEAM_MARKER_TAG 一致(队伍 marker id = teamId*10+4)
 
 const { text } = require('./roam-format.js'); // L05-139
+const i18n = require('../../utils/i18n'); require('../i18n/roamMap'); const tt = (k, p) => i18n.t('roamMap', k, p);
 function firstTag(v) { return require('../../utils/roam-place-map.js').visibleTags(v)[0] || ''; } // A4.1:JSON 标签串、roam:* 保留标签
 function short(s, n) { const t = text(s); return t.length > n ? t.slice(0, n) : t; }
 function csv(v) { return text(v).split(',').map((s) => s.trim()).filter(Boolean); }
@@ -30,13 +31,13 @@ function pinSpecs(input) {
     if (!keepItem(it) || it.id == null || !text(it.picUrl)) return;
     const topic = it.kind === 'topic';
     out.push({ id: Number(it.id) * 10 + (topic ? 3 : 2), kind: 'spot', img: text(it.picUrl),
-      tag: topic ? (Number(it.productType) === 2 ? '自由探索' : '城市定向') : short(it.name, 6) });
+      tag: topic ? (Number(it.productType) === 2 ? tt('pinFree') : tt('pinOrient')) : short(it.name, 6) });
   });
   (o.pois || []).forEach((p) => {
     if (!p || p.id == null || !text(p.coverImg || p.cover)) return;
     const shop = Number(p.type) === 2;
     out.push({ id: Number(p.id) * 10 + (shop ? 7 : 6), kind: shop ? 'shop' : 'spot', img: text(p.coverImg || p.cover),
-      tag: short(firstTag(p.tags) || (shop ? '商家' : '地点'), 6) });
+      tag: short(firstTag(p.tags) || (shop ? tt('shop') : tt('place')), 6) });
   });
   (o.teams || []).forEach((t) => {
     if (!t || !t.teamId) return;
@@ -45,7 +46,7 @@ function pinSpecs(input) {
     const joined = Math.max(0, Number(t.joinedCount) || 0), cap = Math.max(0, Number(t.maxMembers) || 0);
     const letters = csv(t.memberNamesJoined).map((n) => n.slice(0, 1)).slice(0, 3);
     out.push({ id: Number(t.teamId) * 10 + (o.teamTag || TEAM_TAG), kind: 'team', faces, letters: letters.length ? letters : [text(t.leaderName).slice(0, 1) || '队'],
-      count: cap ? joined + '/' + cap : String(joined), tag: '组队' });
+      count: cap ? joined + '/' + cap : String(joined), tag: tt('pinTeam') });
   });
   return out;
 }

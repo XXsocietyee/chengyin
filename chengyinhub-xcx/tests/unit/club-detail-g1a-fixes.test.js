@@ -173,7 +173,7 @@ test('CL06 普通成员点击＋N展开已加载的完整名单，访客不能�
     const view = readDetailWxml();
     assert.match(view, /catchtap="\{\{item\.memberId \? 'goMemberProfile' : 'expandMembers'\}\}"/);
     assert.match(view, /id="club-member-list"[^>]*wx:if="\{\{membersExpanded \|\|/);
-    assert.match(view, /aria-label="\{\{item\.memberId \? '打开成员主页' : '查看全部成员'\}\}"/);
+    assert.match(view, /aria-label="\{\{item\.memberId \? \(L\.openProfile\|\|'打开成员主页'\) : \(L\.viewAllMembers\|\|'查看全部成员'\)\}\}"/);
   } finally {
     wx.pageScrollTo = previousScroll;
   }
@@ -212,7 +212,7 @@ test('CU-C-71 加入按钮只在审批团被拒后才说「重新申请加入」
   const wxml = readDetailWxml();
   // 2026-10-22 owner:按钮做成右下角小胶囊,文案缩短(加入 / 申请加入 / 重新申请);不变量照旧 ——
   // 「重新申请」只出现在审批团(joinPolicy 1)被拒(myJoinStatus 2)之后,公开团点了就是成员。
-  assert.match(wxml, /club\.joinPolicy == 1 \? \(club\.myJoinStatus === 2 \? '重新申请' : '申请加入'\) : '加入'/,
+  assert.match(wxml, /club\.joinPolicy == 1 \? \(club\.myJoinStatus === 2 \? \(L\.reapply\|\|'重新申请'\) : \(L\.applyJoin\|\|'申请加入'\)\) : \(L\.join\|\|'加入'\)/,
     '公开团的按钮不能再叫「重新申请」—— 它点了就是立即成为成员');
 });
 
@@ -474,7 +474,7 @@ test('CU-C-91 成员行的加入时间不留裸横杠,主理人说的是创建�
   const ownerRows = wxml.split('\n').filter((row) => row.indexOf('member-meta') >= 0);
   assert.ok(ownerRows.length >= 2, '概览与管理弹窗各有一行成员信息');
   ownerRows.forEach((row) => {
-    assert.match(row, /wx:if="\{\{item\.isOwner\}\}"> · 创建俱乐部</, '主理人的身份要说明，不留空白');
+    assert.match(row, /wx:if="\{\{item\.isOwner\}\}"> · \{\{L\.createdClub\|\|'创建俱乐部'\}\}</, '主理人的身份要说明，不留空白');
   });
 });
 
@@ -499,7 +499,7 @@ test('CU-C-71 回归：审核中只显示等待态，加入按钮必须挂在 wx
   // 2026-10-22 owner:加入按钮改为底部悬浮(.join-float),判定口径不变
   const cta = wxml.slice(wxml.indexOf('<view class="join-float '), wxml.indexOf('</view>', wxml.indexOf('bindtap="onJoin"')));
   // 拍板 2026-10-22:待审态文案改为「等待主理人审核」(禁用态)。
-  assert.match(cta, /wx:if="\{\{club\.myJoinStatus === 0\}\}"[^>]*aria-disabled="true"[^>]*>等待主理人审核<\/view>\s*<view wx:else [^>]*bindtap="onJoin"/);
+  assert.match(cta, /wx:if="\{\{club\.myJoinStatus === 0\}\}"[^>]*aria-disabled="true"[^>]*>\{\{L\.awaitingReview\|\|'等待主理人审核'\}\}<\/view>\s*<view wx:else [^>]*bindtap="onJoin"/);
 });
 
 

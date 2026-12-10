@@ -19,7 +19,7 @@ test('俱乐部主页用真实资源与 DS 图标，不把字符伪装成按钮�
   // 2026-09-02:缺封面不再是「灰底 + 图片图标」,改用稿 304:395「默认俱乐部顶图 / BG-11 一起玩」
   // 那张插画资源。本条守的仍是原来那件事 —— 兜底必须是**真实图片资产**且对读屏可感知,
   // 只是资产从 DS 图标换成了专门画的默认封面,所以 aria-label 也从「暂无封面」改成「使用默认封面」。
-  assert.match(view, /<view\b[^>]*wx:else[^>]*class="cover-fallback"[^>]*aria-role="img"[^>]*aria-label="\{\{club\.name\}\} 使用默认封面"/)
+  assert.match(view, /<view\b[^>]*wx:else[^>]*class="cover-fallback"[^>]*aria-role="img"[^>]*aria-label="\{\{club\.name\}\} \{\{L\.defaultCover\|\|'使用默认封面'\}\}"/)
   assert.match(view, /<image\b[^>]*class="cover-fallback-art"[^>]*src="\/pages\/club\/images\/club_cover_default\.png"[^>]*mode="aspectFill"/,
     '缺封面必须落到真实的默认封面图片资产上，不能又退回字符/图标凑数')
   // 2026-10-27 P-20:页内发帖框(删图 / 撤引用的 close-sm)撤掉,发帖改走 cy-post-compose;
@@ -34,9 +34,9 @@ test('俱乐部主页用真实资源与 DS 图标，不把字符伪装成按钮�
 
 test('俱乐部首载与错误恢复状态对读屏和触控均可感知', () => {
   const view = read('pages/club/detail/index.wxml')
-  assert.match(view, /<cy-error wx:if="\{\{notFound\}\}" load-failure="\{\{true\}\}"[^>]*retry="返回"[^>]*bind:retry="goBack"/)
+  assert.match(view, /<cy-error wx:if="\{\{notFound\}\}" load-failure="\{\{true\}\}"[^>]*retry="\{\{L\.back\|\|'返回'\}\}"[^>]*bind:retry="goBack"/)
   assert.doesNotMatch(view, /error-primary|error-secondary|重新加载俱乐部/)
-  assert.match(view, /<cy-skeleton\b[^>]*wx:elif="\{\{!detailLoaded\}\}"[^>]*loading-label="正在加载俱乐部详情"/)
+  assert.match(view, /<cy-skeleton\b[^>]*wx:elif="\{\{!detailLoaded\}\}"[^>]*loading-label="\{\{L\.loadingDetail\|\|'正在加载俱乐部详情'\}\}"/)
   assert.match(view, /ownerStage === 'loading'[\s\S]*aria-disabled="\{\{ownerStage === 'loading'\}\}"/)
 })
 

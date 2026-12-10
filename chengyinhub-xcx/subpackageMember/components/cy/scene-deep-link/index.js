@@ -6,6 +6,7 @@ const { currentScene, exitDecision, popScene, pushScene } = require('../../../..
 const { releaseNativeBackGuards } = require('../../../../utils/native-back-guard.js')
 const roleGuard = require('../../../../utils/roleGuard.js')
 const withdrawCs = require('../../../../utils/withdraw-cs.js')
+const i18n = require('../../../../utils/i18n'); require('../../../i18n/memberCmpCoupon'); const tt = (k, p) => i18n.t('memberCmpCoupon', k, p)
 
 const PLAYER_PLAY_SCENES = new Set([
   'play-activity-detail', 'roam-task-list', 'roam-poi-detail', 'roam-discover',
@@ -58,6 +59,7 @@ Component({
 
   lifetimes: {
     attached() {
+      i18n.attach(this, 'memberCmpCoupon')
       this._detached = false
       if (this.data.sceneId) this.openRoot(this.data.sceneId)
     },
@@ -80,7 +82,7 @@ Component({
         this.openScene(id, routeParams, true)
       } catch (error) {
         this._rootOpened = false
-        toast('场景无法打开')
+        toast(tt('sceneFail'))
       }
     },
 
@@ -109,7 +111,7 @@ Component({
       roleGuard.load(() => {
         if (this._detached || epoch !== this._withdrawEpoch) return
         if (!roleGuard.can('withdrawable')) {
-          toast('暂无提现权限')
+          toast(tt('noWithdraw'))
           return
         }
         withdrawCs.showWithdrawCsPopup()
@@ -196,7 +198,7 @@ Component({
     },
 
     onSessionShare() {
-      toast('请使用右上角转发')
+      toast(tt('useForward'))
     },
 
     blockTouch() {},

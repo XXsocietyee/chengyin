@@ -59,11 +59,11 @@ const SHELL_PAGES = [
   // 第十轮 f3 j6 F3(owner):票夹读失败改为可见「票夹没能打开 · 重试」,不再 auto-back 留白
   // 2026-12-04 #18(46f5dd36)票夹错态统一换成 cy-state-shell kind="error":该 kind 走 loadFailure 分支,
   // cy-error 仍画出标题与可点「重试」、不自动返回,F3 语义不变;这里同时钉住不许接 auto-back。
-  ['subpackageMember/signup/index.wxml', /<cy-state-shell class="fill-slot" kind="error" title="票夹没能打开"(?:(?!auto-back)[^>])*primary="重试"(?:(?!auto-back)[^>])*bind:primary="retryWallet"/],
+  ['subpackageMember/signup/index.wxml', /<cy-state-shell class="fill-slot" kind="error" title="\{\{L\.openFail\|\|'票夹没能打开'\}\}"(?:(?!auto-back)[^>])*primary="\{\{L\.retry\|\|'重试'\}\}"(?:(?!auto-back)[^>])*bind:primary="retryWallet"/],
   // R11 p1 F-6(业主改口):缺参/失效链接是确定事实,画常驻「链接已失效 · 返回」,不再自动返回 —— 深链直进时无处可回,只剩空白
-  ['subpackageMember/coupon-qr/index.wxml', /kind="missing-param"[\s\S]*?primary="返回"[\s\S]*?bind:primary="onClose"/],
-  ['pages/club/apply/index.wxml', /title="\{\{bootstrapErrorKind === 'no-permission' \? '登录后申请成为主理人' : '主理人资格未确认'\}\}"[^>]*auto-back custom-back bind:back="onExit"/],
-  ['pages/club/create/index.wxml', /title="创建资格未确认"[\s\S]*?auto-back custom-back bind:back="onClose"/],
+  ['subpackageMember/coupon-qr/index.wxml', /kind="missing-param"[\s\S]*?primary="\{\{L\.back\|\|'返回'\}\}"[\s\S]*?bind:primary="onClose"/],
+  ['pages/club/apply/index.wxml', /title="\{\{bootstrapErrorKind === 'no-permission' \? \(L\.loginToApply\|\|'登录后申请成为主理人'\) : \(L\.eligibilityUnknown\|\|'主理人资格未确认'\)\}\}"[^>]*auto-back custom-back bind:back="onExit"/],
+  ['pages/club/create/index.wxml', /title="\{\{L\.eligibilityUnknown\|\|'创建资格未确认'\}\}"[\s\S]*?auto-back custom-back bind:back="onClose"/],
   ['pages/activity/official-detail/index.wxml', /kind="\{\{loadErrKind\}\}"[\s\S]*?auto-back="\{\{loadErrKind !== 'missing-param'\}\}" custom-back bind:back="onLoadErrorBack"/],
   ['pages/addressinfo/addressinfo.wxml', /kind="\{\{bootstrapErrorKind\}\}"[\s\S]*?auto-back/],
   ['pages/team/join/index.wxml', /kind="\{\{errorKind\}\}"[\s\S]*?auto-back/],
@@ -126,7 +126,8 @@ test('③ 纯告知单钮:可自动消失的改 toast,必须读到的保留', ()
     ['pages/activity/baoming/baoming.js', /title: '支付结果待确认'/],
     ['pages/topic/index/index.js', /title: '支付结果待确认'/],
     ['pages/merchant/decor/index.js', /title: '支付结果待确认'/],
-    ['subpackageMember/components/cy/scene-member-order-history/index.js', /title: '支付结果待确认'/],
+    ['subpackageMember/components/cy/scene-member-order-history/index.js', /title: tt\('payPending'\)/],
+    ['subpackageMember/i18n/memberCmpOrders.js', /payPending: '支付结果待确认'/],
     ['pages/publish/fabu/index.js', /title: '这些改动存不下来'/],
     // 2026-09-17 定向广播接线:原「通知还发不出去」的纯告知弹窗已删除 ——
     // 真实流程改为 服务端预览→确认弹窗→真实发送→结果块,假告知不保留。
@@ -142,7 +143,8 @@ test('③ 纯告知单钮:可自动消失的改 toast,必须读到的保留', ()
     // 它属于「必须读到」那一档,退回单钮告知弹窗。判据见
     // tests/unit/activity-cancel-result-readable-contract.test.js。
     ['subpackageMember/components/cy/scene-play-activity-detail/index.js', /noticeCancelled\(res\.msg\)/],
-    ['subpackageMember/components/cy/scene-play-activity-detail/index.js', /title: '活动已取消', content: message \|\|/],
+    ['subpackageMember/components/cy/scene-play-activity-detail/index.js', /title: tt\('cancelled'\), content: message \|\|/],
+    ['subpackageMember/i18n/memberCmpActivity.js', /cancelled: '活动已取消'/],
   ]
   for (const [file, re] of kept) assert.match(read(file), re, file)
 })

@@ -20,7 +20,7 @@ function badgeErrorView(data) {
   assert.ok(tag, 'badge wall must retain its visible error/login outlet');
   const attrs = {};
   for (const [, key, expression] of tag[0].matchAll(/([\w:-]+)="\{\{([\s\S]*?)\}\}"/g)) {
-    attrs[key] = require('node:vm').runInNewContext(expression, data);
+    attrs[key] = require('node:vm').runInNewContext(expression, Object.assign({ L: {} }, data)); // 中文:L 为空字典,走 || 中文回落
   }
   return attrs;
 }

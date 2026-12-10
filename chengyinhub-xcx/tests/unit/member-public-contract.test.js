@@ -72,6 +72,6 @@ test('他人主页不再承载探索动态/探索档案 tab', () => {
   // 关注按钮的文案是动态的（primaryCta：开始探索 / 关注 / 已关注），
   // 原来锁死 `>关注<` 字面量，改成断言「他人视角的主按钮走 primaryCta，且文案表里有关注」
   assert.match(wxml, /\{\{primaryCta\}\}/, '主按钮文案必须走 primaryCta');
-  assert.match(comp, /primaryCta:\s*isSelf\s*\?[^:]*:\s*'关注'/,
+  assert.match(comp, /primaryCta:\s*isSelf\s*\?[^:]*:\s*tt\('follow'\)/,
     '他人视角的 primaryCta 必须是「关注」');
 });

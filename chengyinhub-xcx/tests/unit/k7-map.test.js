@@ -171,7 +171,7 @@ test('F14:附近活动卡、读数卡和店名贴纸的字跟手机字号走', (
 test('F15:没起名的队伍按队长昵称区分', () => {
   // L05-136:我的队伍复用 map-team.teamName,规则只在那一处
   const src = read('subpackageRoam/utils/map-team.js');
-  assert.match(src, /leader \? leader \+ '的队伍' : '一起出发的玩家队伍'/);
+  assert.match(src, /leader \? tt\('leaderTeam', \{ name: leader \}\) : tt\('defaultTeam'\)/);
   const T = require('../../subpackageRoam/utils/map-team.js');
   const a = T.decorateTeam({ teamId: 1, title: '', leaderName: '阿青', joinedCount: 1, maxMembers: 3 });
   const b = T.decorateTeam({ teamId: 2, title: '', leaderName: '小周', joinedCount: 1, maxMembers: 2 });

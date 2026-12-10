@@ -3,43 +3,43 @@
   <cy-toast id="cy-toast" />
   <cy-modal-host id="cy-modal-host" />
   <cy-nav-bar plain />
-  <cy-page-title title="导出探索记录" />
-  <view class="tu-msg tu-msg--err tu-msg--row" wx:if="{{error}}" aria-role="alert"><text>{{error}}</text><view class="tu-retry" wx:if="{{!guest && prepared}}" bindtap="readNext" aria-role="button" aria-label="重试" hover-class="cy-pressed" hover-stay-time="80">重试</view><view class="tu-retry" wx:elif="{{!guest}}" bindtap="prepare" aria-role="button" aria-label="重试" hover-class="cy-pressed" hover-stay-time="80">重试</view></view>
+  <cy-page-title title="{{L.exTitle||'导出探索记录'}}" />
+  <view class="tu-msg tu-msg--err tu-msg--row" wx:if="{{error}}" aria-role="alert"><text>{{error}}</text><view class="tu-retry" wx:if="{{!guest && prepared}}" bindtap="readNext" aria-role="button" aria-label="{{L.retry||'重试'}}" hover-class="cy-pressed" hover-stay-time="80">{{L.retry||'重试'}}</view><view class="tu-retry" wx:elif="{{!guest}}" bindtap="prepare" aria-role="button" aria-label="{{L.retry||'重试'}}" hover-class="cy-pressed" hover-stay-time="80">{{L.retry||'重试'}}</view></view>
 
   <block wx:if="{{!prepared}}">
     <view class="tu-chips">
-      <view wx:for="{{ranges}}" wx:key="label" class="tu-chip {{rangeIndex === index ? 'is-on' : ''}}" data-index="{{index}}" bindtap="pickRange" aria-role="button" aria-label="导出范围 {{item.label}}" hover-class="cy-pressed" hover-stay-time="80">{{item.label}}</view>
+      <view wx:for="{{ranges}}" wx:key="label" class="tu-chip {{rangeIndex === index ? 'is-on' : ''}}" data-index="{{index}}" bindtap="pickRange" aria-role="button" aria-label="{{L.exRange||'导出范围 '}}{{item.label}}" hover-class="cy-pressed" hover-stay-time="80">{{item.label}}</view>
     </view>
     <view class="tu-group" style="margin-top:27rpx">
       <cy-date-field mode="date" value="{{startDate}}" data-field="startDate" bind:change="onField">
-        <view class="tu-row" aria-role="button" aria-label="开始日期 {{startDate}}" hover-class="cy-pressed" hover-stay-time="80"><view class="tu-row__body"><text class="tu-row__s">开始</text></view><text class="tu-row__v">{{startDate}}</text></view>
+        <view class="tu-row" aria-role="button" aria-label="{{L.exStartLabel||'开始日期 '}}{{startDate}}" hover-class="cy-pressed" hover-stay-time="80"><view class="tu-row__body"><text class="tu-row__s">{{L.from||'开始'}}</text></view><text class="tu-row__v">{{startDate}}</text></view>
       </cy-date-field>
       <cy-date-field mode="date" value="{{endDate}}" start="{{startDate}}" data-field="endDate" bind:change="onField">
-        <view class="tu-row" aria-role="button" aria-label="结束日期 {{endDate}}，不含当天" hover-class="cy-pressed" hover-stay-time="80"><view class="tu-row__body"><text class="tu-row__s">结束（不含）</text></view><text class="tu-row__v">{{endDate}}</text></view>
+        <view class="tu-row" aria-role="button" aria-label="{{L.exEndLabel||'结束日期 '}}{{endDate}}{{L.isEn ? '' : '，不含当天'}}" hover-class="cy-pressed" hover-stay-time="80"><view class="tu-row__body"><text class="tu-row__s">{{L.toExcl||'结束（不含）'}}</text></view><text class="tu-row__v">{{endDate}}</text></view>
       </cy-date-field>
     </view>
-    <view class="tu-btns"><view class="tu-btn tu-btn--w {{busy ? 'is-off' : ''}}" bindtap="prepare" aria-role="button" aria-label="准备导出" hover-class="cy-pressed" hover-stay-time="80">准备导出</view></view>
+    <view class="tu-btns"><view class="tu-btn tu-btn--w {{busy ? 'is-off' : ''}}" bindtap="prepare" aria-role="button" aria-label="{{L.exPrepare||'准备导出'}}" hover-class="cy-pressed" hover-stay-time="80">{{L.exPrepare||'准备导出'}}</view></view>
   </block>
 
   <block wx:else>
     <view class="tu-card ex-prog">
-      <view class="ex-top"><text class="ex-pct">{{pct || 0}}%</text><text class="ex-n">已读取 {{count}} / {{expected || 0}} 条</text></view>
+      <view class="ex-top"><text class="ex-pct">{{pct || 0}}%</text><text class="ex-n">{{L.exRead||'已读取'}} {{count}} / {{expected || 0}} {{L.exRows||'条'}}</text></view>
       <view class="tu-bar"><view class="tu-bar__f" style="width:{{pct || 0}}%"></view></view>
     </view>
     <!-- 0 条:不给一个空文件去分享/保存,直接说这个范围没有记录 -->
-    <view class="tu-note" wx:if="{{fileReady && !expected}}"><text>这个范围内没有记录</text></view>
+    <view class="tu-note" wx:if="{{fileReady && !expected}}"><text>{{L.exNone||'这个范围内没有记录'}}</text></view>
     <view class="tu-card ex-file" wx:if="{{fileReady && expected}}">
-      <view class="ex-file__ic">探索记录</view>
-      <view class="tu-row__body"><text class="tu-row__t">探索记录 · {{ranges[rangeIndex].label}}</text><text class="tu-row__s">{{expected || 0}} 条</text></view>
+      <view class="ex-file__ic">{{L.exFileIcon||'探索记录'}}</view>
+      <view class="tu-row__body"><text class="tu-row__t">{{L.exFile||'探索记录 · '}}{{ranges[rangeIndex].label}}</text><text class="tu-row__s">{{expected || 0}} {{L.exRows||'条'}}</text></view>
     </view>
     <view class="tu-btns">
       <block wx:if="{{fileReady && expected}}">
-        <view class="tu-btn tu-btn--w" bindtap="shareFile" aria-role="button" aria-label="分享完整文件" hover-class="cy-pressed" hover-stay-time="80">分享</view>
-        <view class="tu-btn tu-btn--s" bindtap="saveFile" aria-role="button" aria-label="保存完整文件" hover-class="cy-pressed" hover-stay-time="80">保存到手机</view>
+        <view class="tu-btn tu-btn--w" bindtap="shareFile" aria-role="button" aria-label="{{L.exShareLabel||'分享完整文件'}}" hover-class="cy-pressed" hover-stay-time="80">{{L.exShare||'分享'}}</view>
+        <view class="tu-btn tu-btn--s" bindtap="saveFile" aria-role="button" aria-label="{{L.exSaveLabel||'保存完整文件'}}" hover-class="cy-pressed" hover-stay-time="80">{{L.exSave||'保存到手机'}}</view>
       </block>
-      <view wx:elif="{{busy}}" class="tu-loading">正在读取下一块…</view>
-      <view wx:elif="{{!fileReady}}" class="tu-btn tu-btn--w" bindtap="readNext" aria-role="button" aria-label="读取下一块" hover-class="cy-pressed" hover-stay-time="80">{{count ? '读取下一块' : '开始读取'}}</view>
-      <view class="tu-btn tu-btn--s" bindtap="restart" aria-role="button" aria-label="重新选择范围" hover-class="cy-pressed" hover-stay-time="80">重新选择范围</view>
+      <view wx:elif="{{busy}}" class="tu-loading">{{L.exLoadingNext||'正在读取下一块…'}}</view>
+      <view wx:elif="{{!fileReady}}" class="tu-btn tu-btn--w" bindtap="readNext" aria-role="button" aria-label="{{L.exNextLabel||'读取下一块'}}" hover-class="cy-pressed" hover-stay-time="80">{{count ? (L.exNext||'读取下一块') : (L.exStart||'开始读取')}}</view>
+      <view class="tu-btn tu-btn--s" bindtap="restart" aria-role="button" aria-label="{{L.exRestart||'重新选择范围'}}" hover-class="cy-pressed" hover-stay-time="80">{{L.exRestart||'重新选择范围'}}</view>
     </view>
   </block>
 </view>

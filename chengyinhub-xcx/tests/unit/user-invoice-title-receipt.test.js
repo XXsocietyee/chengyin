@@ -41,6 +41,7 @@ function mount(values = new Map(), initialOwner = '7', file = PAGE) {
     setTimeout: callback => { timers.set(++timerId, callback); return timerId; }, clearTimeout: id => timers.delete(id), console });
   function load(file) {
     file = path.resolve(file);
+    if (!fs.existsSync(file) && fs.existsSync(file + '.js')) file += '.js';
     if (cache.has(file)) return cache.get(file).exports;
     const mod = { exports: {} }; cache.set(file, mod);
     const wrapper = vm.runInContext('(function(module,exports,require){' + fs.readFileSync(file, 'utf8') + '\n})', context, { filename: file });

@@ -2,6 +2,9 @@
 const app = getApp();
 const view = require('../utils/orient-score-view.js');
 const modal = require('../../utils/modal.js');
+const i18n = require('../../utils/i18n');
+require('../i18n/memberOrient');
+const tt = (k, p) => i18n.t('memberOrient', k, p);
 const { createVerificationWorkflow } = require('../../utils/verification-readback.js');
 const BASE = '/api/orient/scoring';
 const ok = response => response && Number(response.code) === 200;
@@ -12,7 +15,10 @@ Page({
     kindLabels: { SYNC: '同步任务', SETTLE: '结算本局', APPEAL: '计分申诉', DISPUTE: '成绩争议', STORAGE: '本机记录' },
     state: 'loading', stateTitle: '', score: null, pending: null, busy: false,
     board: null, boardState: '', notice: '', form: '', reason: '', nodeId: '', entryId: '', formError: '', sessions: [], canChoose: false },
-  onLoad(options) { this._scope = view.scope(options); this._epoch = 0; this._hidden = false; },
+  onLoad(options) {
+    i18n.attach(this, 'memberOrient');
+    this.setData({ kindLabels: { SYNC: tt('kSYNC'), SETTLE: tt('kSETTLE'), APPEAL: tt('kAPPEAL'), DISPUTE: tt('kDISPUTE'), STORAGE: tt('kSTORAGE') } });
+    this._scope = view.scope(options); this._epoch = 0; this._hidden = false; },
   onShow() { this._hidden = false; this.load(); },
   onHide() { this.suspend(); },
   onUnload() { this.suspend(); },
@@ -38,11 +44,11 @@ Page({
     if (this.data.busy && !changed) return;
     this._epoch += 1;
     this._recovering = false;
-    if (!this._scope) { this.setData({ state: 'missing-param', stateTitle: '链接已失效', score: null }); return; }
+    if (!this._scope) { this.setData({ state: 'missing-param', stateTitle: tt('linkInvalid'), score: null }); return; }
     if (!identity.owner || !identity.auth) {
       if (this._workflow) this._workflow.destroy();
       this._workflow = null; this._identity = null;
-      this.setData({ state: 'no-permission', stateTitle: '请登录本人账号查看对局', score: null, form: '', reason: '', busy: false, pending: null, sessions: [] }); return;
+      this.setData({ state: 'no-permission', stateTitle: tt('loginOwn'), score: null, form: '', reason: '', busy: false, pending: null, sessions: [] }); return;
     }
     if (changed) {
       if (this._workflow) this._workflow.destroy();
@@ -58,7 +64,7 @@ Page({
     else this.readSessions(capture);
   },
   readSessions(capture) {
-    if (!this._scope.topicId) { this.setData({ state: 'missing-param', stateTitle: '链接已失效' }); return; }
+    if (!this._scope.topicId) { this.setData({ state: 'missing-param', stateTitle: tt('linkInvalid') }); return; }
     const data = { topicId: this._scope.topicId };
     if (this._scope.activityId) data.activityId = this._scope.activityId;
     app.sendRequest({ url: '/api/play/orient/session/current', method: 'GET', data, hideLoading: true,
@@ -67,7 +73,7 @@ Page({
         const sessions = ok(response) && view.sessions(response.data, this._scope);
         if (!sessions) { this.readFailure(response); return; }
         this.setData({ sessions, canChoose: sessions.length > 1 });
-        if (!sessions.length) { this.setData({ state: 'empty', stateTitle: '没有可查看的本人对局', score: null }); return; }
+        if (!sessions.length) { this.setData({ state: 'empty', stateTitle: tt('noSessions'), score: null }); return; }
         if (sessions.length === 1) { this._sessionId = sessions[0].sessionId; this.readScore(capture); return; }
         this.setData({ state: 'choosing', score: null, pending: null, form: '', reason: '' });
       }, fail: (body, status) => { if (this.current(capture)) this.readFailure(body, status); },
@@ -135,14 +141,14 @@ Page({
       if (pending.length) this.recover();
     } catch (error) {
       this._pending = [];
-      this.setData({ pending: { kind: 'STORAGE' }, notice: '这台手机上的记录读不出来，刷新试试' });
+      this.setData({ pending: { kind: 'STORAGE' }, notice: tt('nStorage') });
     }
   },
   recover() {
     if (this._recovering || this.data.busy || !this._pending || !this._pending.length) return;
     const pending = this._pending[0];
     if (!pending.requestId) {
-      this.setData({ notice: '这一步没法自动确认，可以请人工核对' }); return;
+      this.setData({ notice: tt('nManual') }); return;
     }
     const capture = this.capture(), sessionId = this.data.score && this.data.score.sessionId;
     if (!sessionId) return;
@@ -150,7 +156,7 @@ Page({
     const unknown = () => {
       if (!this.current(capture)) return;
       this._recovering = false;
-      this.setData({ notice: '还没查到结果，不代表没提交成功，先别重复操作' });
+      this.setData({ notice: tt('nNotFound') });
     };
     app.sendRequest({ url: BASE + '/receipt', method: 'GET', data: { kind: pending.kind, sessionId, idempotencyKey: pending.requestId }, hideLoading: true,
       success: response => {
@@ -161,14 +167,14 @@ Page({
             || !this._workflow.confirmRequest(pending.key, pending.requestId)) { unknown(); return; }
         this._pending.shift();
         this.setData({ pending: this._pending[0] || null, form: '', reason: '', entryId: '', nodeId: '',
-          notice: pending.kind === 'SYNC' ? '同步结果已确认' : pending.kind === 'SETTLE' ? '结算结果已确认' : '申请已收到' });
+          notice: pending.kind === 'SYNC' ? tt('nSyncOk') : pending.kind === 'SETTLE' ? tt('nSettleOk') : tt('nReceived') });
         if (this._pending.length) this.recover();
         else this.load();
       }, fail: (body, status) => {
         if (!this.current(capture)) return;
         this._recovering = false;
         if (view.failure(body, status).kind !== 'offline') { this.readFailure(body, status); return; }
-        this.setData({ notice: '结果还在确认中，先别重复操作' });
+        this.setData({ notice: tt('nStillConfirming') });
       }, successStatusAbnormal: (body, status) => {
         if (!this.current(capture)) return;
         if (view.failure(body, status).kind !== 'offline') { this._recovering = false; this.readFailure(body, status); return; }
@@ -186,8 +192,8 @@ Page({
     }
     this._confirming = true;
     let confirmed = false;
-    modal.show({ title: '提交历史操作人工核对', content: '将本局历史待办交给计分审核人员核对。登记不会重放原操作，也不会解除原待办。',
-      confirmText: '提交核对', cancelText: '取消', success: result => {
+    modal.show({ title: tt('mRecTitle'), content: tt('mRecContent'),
+      confirmText: tt('mRecOk'), cancelText: tt('cancel'), success: result => {
         if (confirmed || !this.current(capture)) return;
         confirmed = true; this._confirming = false;
         if (!result.confirm) return;
@@ -200,7 +206,7 @@ Page({
           if (ok(body) && row && view.id(row.id) && view.id(row.sessionId) === sessionId
               && view.id(row.memberId) === capture.owner && row.kind === kind && [0, 1].includes(row.status)) {
             this.load();
-          } else this.setData({ notice: '核对申请还没确认，稍后刷新看看' });
+          } else this.setData({ notice: tt('nRecPending') });
         };
         app.sendRequest({ url: BASE + '/session/' + sessionId + '/recovery', method: 'POST', write: true,
           data: { kind }, header: { 'content-type': 'application/x-www-form-urlencoded' }, hideLoading: true,
@@ -217,8 +223,8 @@ Page({
         || this._identity.auth !== capture.auth) { this.load(); return; }
     this._confirming = true;
     let confirmed = false;
-    modal.show({ title: '接着同步刚才的任务', content: '已经算过的分不会重复计。确认结果前，先不能做新的操作。',
-      confirmText: '继续同步', cancelText: '取消', success: result => {
+    modal.show({ title: tt('mResTitle'), content: tt('mResContent'),
+      confirmText: tt('mResOk'), cancelText: tt('cancel'), success: result => {
         if (confirmed || !this.current(capture)) return;
         confirmed = true;
         this._confirming = false;
@@ -231,10 +237,10 @@ Page({
           this.setData({ busy: false });
           if (success && ok(body) && view.receiptMatches(body.data, pending, capture.owner, sessionId)
               && this._workflow.confirmRequest(pending.key, pending.requestId)) {
-            this.setData({ pending: null, notice: '同步结果已确认' });
+            this.setData({ pending: null, notice: tt('nSyncOk') });
             this.load();
           } else {
-            this.setData({ notice: '刚才的任务还没确认，稍后再看看结果' });
+            this.setData({ notice: tt('nResPending') });
           }
         };
         app.sendRequest({ url: BASE + '/session/' + sessionId + '/sync', method: 'POST', write: true,
@@ -266,15 +272,15 @@ Page({
   submitReview() {
     const kind = this.data.form, reason = this.data.reason.trim();
     if (!['APPEAL', 'DISPUTE'].includes(kind) || !this.allowed(kind)) return;
-    if (!reason || reason.length > 500) { this.setData({ formError: '请填写 1–500 字的理由' }); return; }
+    if (!reason || reason.length > 500) { this.setData({ formError: tt('eReason') }); return; }
     const data = { reason };
     if (kind === 'APPEAL') {
       if (this.data.entryId) data.entryId = this.data.entryId;
       else if (view.id(this.data.nodeId)) data.nodeId = view.id(this.data.nodeId);
-      else { this.setData({ formError: '选一条计分，或填写漏记任务的节点编号' }); return; }
+      else { this.setData({ formError: tt('eTarget') }); return; }
       if (this.data.score.appeals.some(row => row.status === 0
           && (data.entryId ? row.entryId === data.entryId : row.nodeId === data.nodeId))) {
-        this.setData({ formError: '该条目已有待处理申诉，请等待复核' }); return;
+        this.setData({ formError: tt('eDup') }); return;
       }
     }
     this.confirmWrite(kind, data);
@@ -283,10 +289,10 @@ Page({
     if (!this.allowed(kind)) return;
     const capture = this.capture();
     this._confirming = true;
-    const titles = { SYNC: '同步已通过任务', SETTLE: '结算本局成绩', APPEAL: '提交计分申诉', DISPUTE: '提交成绩争议' };
-    modal.show({ title: titles[kind], content: kind === 'SETTLE' ? '按本局已记录的成绩结算，积分与探索值以结算结果为准。'
-      : kind === 'SYNC' ? '将本局已通过任务同步入账，已结算的对局不再入账。' : '提交后进入平台复核，提交成功不代表已采纳。\n' + data.reason,
-    confirmText: '确认提交', cancelText: '取消', success: result => {
+    const titles = { SYNC: tt('tSYNC'), SETTLE: tt('tSETTLE'), APPEAL: tt('tAPPEAL'), DISPUTE: tt('tDISPUTE') };
+    modal.show({ title: titles[kind], content: kind === 'SETTLE' ? tt('cSETTLE')
+      : kind === 'SYNC' ? tt('cSYNC') : tt('cReview') + data.reason,
+    confirmText: tt('confirmSubmit'), cancelText: tt('cancel'), success: result => {
       this._confirming = false;
       if (this.current(capture) && result.confirm && this.allowed(kind)) this.write(kind, data);
     }, fail: () => { this._confirming = false; } });
@@ -318,14 +324,14 @@ Page({
       if (!this.current(capture)) return;
       this.setData({ busy: false });
       if (result.status === 'success') {
-        this.setData({ form: '', reason: '', entryId: '', nodeId: '', notice: kind === 'SETTLE' ? '已取得本局结算结果' : kind === 'SYNC' ? '任务同步已确认' : '已提交复核，请等待处理' });
+        this.setData({ form: '', reason: '', entryId: '', nodeId: '', notice: kind === 'SETTLE' ? tt('dSETTLE') : kind === 'SYNC' ? tt('dSYNC') : tt('dReview') });
         this.load();
       } else if (result.status === 'failed') {
         const state = view.failure(result.response, result.httpStatus);
         if (state.kind !== 'offline') this.readFailure(result.response, result.httpStatus);
-        else this.setData({ notice: '没有提交成功，刷新后再试' });
+        else this.setData({ notice: tt('nFail') });
       } else {
-        this.setData({ notice: result.status === 'blocked' ? '待办未能保存，本次未提交，请检查本机存储' : '操作结果待确认，请勿重复提交' });
+        this.setData({ notice: result.status === 'blocked' ? tt('nBlocked') : tt('nUnknown') });
         this.restorePending();
       }
     });

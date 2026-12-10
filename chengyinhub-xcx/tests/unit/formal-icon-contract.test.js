@@ -35,7 +35,7 @@ test('漫游历史路线使用 walk 语义图标并保留时长', () => {
   // 2026-08-06 历史卡改 RunCard 版式:时长在「用时」读数格。
   // 2026-10-31 业主批准 P-7:卡片上半就是轨迹地图,标题行用 route 语义图标(原封面空位的 walk 图标随缩略图退场)
   assert.match(wxml, /<cy-icon name="route" size="36" \/><text class="rc__title">/);
-  assert.match(wxml, /<text class="rc__v">\{\{item\.time\}\}<\/text><text class="rc__l">用时<\/text>/);
+  assert.match(wxml, /<text class="rc__v">\{\{item\.time\}\}<\/text><text class="rc__l">\{\{L\.time\|\|'用时'\}\}<\/text>/);
 });
 
 test('语音上传入口保留可点击的纯文本标签', () => {

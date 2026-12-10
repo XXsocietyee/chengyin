@@ -31,7 +31,7 @@
   <!-- F13(OR-011):不做筛选 —— 一个列表,可用的在前、即将开始的置灰排后;已通关 / 未通关是卡上的标签。右边「+」加票 -->
   <view class="wl-nav" style="top: {{navTop}}px;">
     <view class="wl-nav__flt">
-      <text aria-role="heading" class="wl-nav__b">票夹</text>
+      <text aria-role="heading" class="wl-nav__b">{{L.title||'票夹'}}</text>
     </view>
   </view>
 
@@ -42,24 +42,24 @@
        落点差异由每张票自己带的 kind 分流(见 index.js goTicket)。 -->
 
   <view class="davidwu" wx:if="{{focusState === 'loading'}}">
-    <cy-skeleton class="fill-slot" type="ticket" count="1" loading-label="正在定位原报名凭证" />
+    <cy-skeleton class="fill-slot" type="ticket" count="1" loading-label="{{L.locating||'正在定位原报名凭证'}}" />
   </view>
   <view class="davidwu" wx:elif="{{focusState === 'missing'}}">
-    <cy-state-shell class="fill-slot" kind="error" title="未定位到原报名凭证" sub="{{focusError}}" primary="重试" fill="{{true}}" size="lg" theme="player" bind:primary="retryFocus" />
+    <cy-state-shell class="fill-slot" kind="error" title="{{L.notFound||'未定位到原报名凭证'}}" sub="{{focusError}}" primary="{{L.retry||'重试'}}" fill="{{true}}" size="lg" theme="player" bind:primary="retryFocus" />
   </view>
   <view class="davidwu" wx:elif="{{walletState === 'loading'}}">
-    <cy-skeleton class="fill-slot" type="ticket" count="1" loading-label="正在加载我的票" />
+    <cy-skeleton class="fill-slot" type="ticket" count="1" loading-label="{{L.loading||'正在加载我的票'}}" />
   </view>
   <view class="davidwu" wx:elif="{{walletState === 'error'}}">
     <!-- 2026-12-02 统一反馈组件：与 login/empty/missing 一致使用 cy-state-shell -->
-    <cy-state-shell class="fill-slot" kind="error" title="票夹没能打开" sub="{{walletErrorMsg}}" primary="重试" fill="{{true}}" size="lg" theme="player" bind:primary="retryWallet" />
+    <cy-state-shell class="fill-slot" kind="error" title="{{L.openFail||'票夹没能打开'}}" sub="{{walletErrorMsg}}" primary="{{L.retry||'重试'}}" fill="{{true}}" size="lg" theme="player" bind:primary="retryWallet" />
   </view>
   <!-- PR10 F-W1-12:未登录(无会话 / 401)给登录引导,不与加载失败一起留白 -->
   <view class="davidwu" wx:elif="{{walletState === 'login'}}">
-    <cy-state-shell class="fill-slot" kind="no-permission" title="登录后查看票夹" primary="登录" fill="{{true}}" size="lg" theme="player" bind:primary="loginWallet" />
+    <cy-state-shell class="fill-slot" kind="no-permission" title="{{L.login||'登录后查看票夹'}}" primary="{{L.loginBtn||'登录'}}" fill="{{true}}" size="lg" theme="player" bind:primary="loginWallet" />
   </view>
   <view class="davidwu" wx:elif="{{walletState === 'empty'}}">
-    <cy-state-shell class="fill-slot" kind="empty" title="还没有票" primary="去探索" fill="{{true}}" size="lg" theme="player" bind:primary="goExplore" />
+    <cy-state-shell class="fill-slot" kind="empty" title="{{L.empty||'还没有票'}}" primary="{{L.explore||'去探索'}}" fill="{{true}}" size="lg" theme="player" bind:primary="goExplore" />
   </view>
 
   <view class="flex-a flex-col main" wx:if="{{walletState === 'ready' && (!focusState || focusState === 'ready')}}" style="padding-top:{{navTop}}px;">
@@ -77,7 +77,7 @@
           <!-- F13:即将开始 / 退款中的票整卡置灰、不能点(aria-disabled),标签写「M月D日开始」/「退款中」 -->
           <block wx:for="{{ticketList}}" wx:key="wKey">
           <view wx:if="{{dk.role(index, currentSwiperTicket, ticketList.length)}}" class="wc wc--{{dk.role(index, currentSwiperTicket, ticketList.length)}}" data-i="{{index}}" bindtap="onCardTap" data-index="{{index}}" hover-class="{{item.wLocked || index !== currentSwiperTicket ? 'none' : 'cy-pressed'}}" hover-stay-time="80"
-            aria-role="button" aria-disabled="{{index === currentSwiperTicket && item.wLocked}}" aria-label="{{index === currentSwiperTicket ? ((item.wLocked ? item.wTag : (flipped ? '翻回正面' : '出示入场码')) + '，' + item.wTitle) : ((dk.role(index, currentSwiperTicket, ticketList.length) === 'n' ? '下一张票：' : '上一张票：') + item.wTitle)}}" aria-hidden="{{flipped && index !== currentSwiperTicket}}">
+            aria-role="button" aria-disabled="{{index === currentSwiperTicket && item.wLocked}}" aria-label="{{index === currentSwiperTicket ? ((item.wLocked ? item.wTag : (flipped ? (L.flipBack||'翻回正面') : (L.showCode||'出示入场码'))) + (L.sep||'，') + item.wTitle) : ((dk.role(index, currentSwiperTicket, ticketList.length) === 'n' ? (L.next||'下一张票：') : (L.prev||'上一张票：')) + item.wTitle)}}" aria-hidden="{{flipped && index !== currentSwiperTicket}}">
             <view class="wc__flip {{flipped && index === currentSwiperTicket ? 'wc__flip--back' : ''}}">
               <view class="wc__face wc__front {{item.wLocked ? 'wc__front--locked' : ''}}">
                 <view class="wc__go" style="background: {{item.wColor}};"><image src="./icon_go.svg" mode="aspectFit" /></view>
@@ -94,9 +94,9 @@
                 <view class="wc__qr" wx:if="{{!item.topicCompleted}}">
                   <!-- 2026-10-29 业主:码居中、码心黑色 logo、彩色波动效(cy-dot-qr);翻到背面才挂画布 -->
                   <cy-dot-qr wx:if="{{qrState === 'ready' && flipped}}" src="{{qrUrl}}" size="{{360}}" reduced-motion="{{reduced}}" />
-                  <text wx:elif="{{qrState === 'error'}}" class="wc__qr-tip" catchtap="retryQr" aria-role="button" aria-label="重新生成入场码" hover-class="cy-pressed" hover-stay-time="80">重新生成</text>
+                  <text wx:elif="{{qrState === 'error'}}" class="wc__qr-tip" catchtap="retryQr" aria-role="button" aria-label="{{L.regen||'重新生成入场码'}}" hover-class="cy-pressed" hover-stay-time="80">{{L.regenBtn||'重新生成'}}</text>
                   <!-- 第十二轮 k8 F13:只在真的在取码时写「生成中…」,没翻面(idle)不留一句永远不会填上的话 -->
-                  <text wx:elif="{{qrState === 'loading'}}" class="wc__qr-tip">生成中…</text>
+                  <text wx:elif="{{qrState === 'loading'}}" class="wc__qr-tip">{{L.generating||'生成中…'}}</text>
                 </view>
                 <text wx:if="{{item.wExpiry}}" class="wc__exp">{{item.wExpiry}}</text>
               </view>
@@ -125,9 +125,9 @@
          没有队伍就整行不出:不摆一个点进去是空的入口。 -->
     <view class="team-entry" wx:if="{{currentTeam}}" style="top: {{navTop + 52}}px;" bindtap="goMyTeam"
       hover-class="cy-pressed" hover-stay-time="80"
-      aria-role="button" aria-label="打开我的队伍{{currentTeam.title ? '：' + currentTeam.title : ''}}">
+      aria-role="button" aria-label="{{L.openTeam||'打开我的队伍'}}{{currentTeam.title ? (L.teamSep||'：') + currentTeam.title : ''}}">
       <view class="team-entry__main">
-        <text class="team-entry__k">我的队伍</text>
+        <text class="team-entry__k">{{L.myTeam||'我的队伍'}}</text>
         <text class="team-entry__v ep1" wx:if="{{currentTeam.title}}">{{currentTeam.title}}</text>
       </view>
       <!-- 人数拿不到就不写,不补 0/0 -->
@@ -135,9 +135,9 @@
       <cy-icon name="arrow-right" size="24" />
     </view>
   </view>
-  <view class="wl-start {{entering ? 'wl-start--go' : ''}} {{startLit ? 'wl-start--lit' : ''}}" wx:if="{{walletState === 'ready' && ticketList.length && !ticketList[currentSwiperTicket].wNoGame && !ticketList[currentSwiperTicket].wLocked}}" bindtap="goTicket" data-index="{{currentSwiperTicket}}" data-go="1" aria-role="button" aria-label="{{ticketList[currentSwiperTicket].topicCompleted ? '查看记录' : '开始游戏'}}：{{ticketList[currentSwiperTicket].wTitle}}" hover-class="cy-pressed" hover-stay-time="80">
+  <view class="wl-start {{entering ? 'wl-start--go' : ''}} {{startLit ? 'wl-start--lit' : ''}}" wx:if="{{walletState === 'ready' && ticketList.length && !ticketList[currentSwiperTicket].wNoGame && !ticketList[currentSwiperTicket].wLocked}}" bindtap="goTicket" data-index="{{currentSwiperTicket}}" data-go="1" aria-role="button" aria-label="{{ticketList[currentSwiperTicket].topicCompleted ? (L.viewRecord||'查看记录') : (L.start||'开始游戏')}}{{L.teamSep||'：'}}{{ticketList[currentSwiperTicket].wTitle}}" hover-class="cy-pressed" hover-stay-time="80">
     <view class="wl-start__fill"></view><view class="wl-start__shine" wx:if="{{!reduced}}"></view>
-    <view class="wl-start__lbl"><image class="wl-start__play" src="./icon_play.svg" mode="aspectFit" /><text>{{ticketList[currentSwiperTicket].topicCompleted ? '查看记录' : '开始游戏'}}</text></view>
+    <view class="wl-start__lbl"><image class="wl-start__play" src="./icon_play.svg" mode="aspectFit" /><text>{{ticketList[currentSwiperTicket].topicCompleted ? (L.viewRecord||'查看记录') : (L.start||'开始游戏')}}</text></view>
   </view>
   <view class="wl-burst {{entering ? 'wl-burst--go' : ''}}" wx:if="{{walletState === 'ready'}}"></view>
 </view>

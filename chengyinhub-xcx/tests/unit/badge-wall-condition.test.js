@@ -279,7 +279,7 @@ test('列表视图没有 WebGL 引擎时仍可打开勋章详情', () => {
 function assertErrorRetryContract(wxml) {
   assert.match(wxml, /class="bw-error-state" wx:if="\{\{loadFail \|\| partialFail\}\}"/);
   assert.doesNotMatch(wxml, /glFail|viewMode/);
-  assert.match(wxml, /<cy-error load-failure="\{\{loadFail && !wallAuthRequired && !wallAccessDenied\}\}" class="bw-error-state"[\s\S]*retry="\{\{wallAuthRequired \? \'登录\' : \'重试\'\}\}" bind:retry="retryWall"/);
+  assert.match(wxml, /<cy-error load-failure="\{\{loadFail && !wallAuthRequired && !wallAccessDenied\}\}" class="bw-error-state"[\s\S]*retry="\{\{wallAuthRequired \? \(L\.login\|\|\'登录\'\) : \(L\.retry\|\|\'重试\'\)\}\}" bind:retry="retryWall"/);
   assert.match(wxml, /<scroll-view class="bw-list" scroll-y scroll-into-view="\{\{focusCell\}\}" wx:if="\{\{badges\.length && !loadFail && !partialFail\}\}"/);
   assert.doesNotMatch(wxml, /bw-err-btn|class="bw-err"/);
 }

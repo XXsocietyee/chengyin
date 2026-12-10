@@ -2,6 +2,7 @@
 const ENGINE = require('../badge-wall/index/engine.js');
 const { readReducedMotion } = require('../../../utils/motion-preference.js');
 const DEFAULT_BADGE_ASSET = '/subpackageP3/assets/badge-demo.png';
+const i18n = require('../../../utils/i18n'); require('../../i18n/p3Badges');
 
 function decodeQueryValue(value, fallback) {
   if (typeof value !== 'string' || !value) return fallback;
@@ -56,6 +57,7 @@ Page({
     }
   },
   onLoad(q) {
+    i18n.attach(this, 'p3Badges');
     this._renderHidden = false;
     this._renderDisposed = false;
     this._renderEpoch = (this._renderEpoch || 0) + 1;
@@ -76,7 +78,7 @@ Page({
       style: (q && q.style) === 'glow' ? 'glow' : ((q && q.style) === 'pin' ? 'pin' : 'enamel'),
       glyph: /^[A-Za-z]{1,24}$/.test((q && q.glyph) || '') ? q.glyph : 'DEFAULT',
       rarity: Math.min(4, Math.max(0, Number(q && q.rarity) || 0)),   // 波点五色轨:0普通…4神话
-      name: decodeQueryValue(q && q.name, '徽章'),
+      name: decodeQueryValue(q && q.name, i18n.t('p3Badges', 'badge')),
       sub: decodeQueryValue(q && q.sub, ''),
       src,
       fallbackSrc: (q && q.style) === 'pin' ? '' : src,   // pin 现场画,加载那一下不先闪一张无关的示例图

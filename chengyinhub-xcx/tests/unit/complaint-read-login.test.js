@@ -100,6 +100,6 @@ test('切号后的旧表单不能发投诉提交，普通本人提交逻辑另�
 });
 test('游客正常WXML主区有明确登录CTA，历史区不再重复无操作的报错', () => {
   const wxml = fs.readFileSync(path.join(ROOT, 'subpackageMember/complaint/index.wxml'), 'utf8');
-  assert.match(wxml, /<cy-empty[^>]*wx:if="\{\{readAccess === 'login'\}\}"[^>]*title="登录后发起投诉与查看进展"[^>]*bind:cta="loginToRead"/);
+  assert.match(wxml, /<cy-empty[^>]*wx:if="\{\{readAccess === 'login'\}\}"[^>]*title="\{\{L\.loginTitle\|\|'登录后发起投诉与查看进展'\}\}"[^>]*bind:cta="loginToRead"/);
   assert.match(wxml, /class="cp-history"[^>]*wx:if="\{\{!readAccess\}\}"/);
 });

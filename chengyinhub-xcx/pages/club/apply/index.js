@@ -4,6 +4,10 @@ const wizardMorph = require('../shared/utils/wizard-morph.js');
 const roleGuard = require('../../../utils/roleGuard.js');
 const { readReducedMotion } = require('../../../utils/motion-preference.js');
 const { memberId, retryLogin } = require('../../../utils/session/login-reload.js');
+const i18n = require('../../../utils/i18n');
+require('../i18n/clubApply');
+const tt = (k, p) => i18n.t('clubApply', k, p);
+const stepTitle = (step) => tt('step' + step);
 
 // D18 表单A:注册成为俱乐部主理人(身份资格 + 能力档案 → L1-L5 定级依据)。
 // 填完即有:提交即 role→club;能力档案挂 club_leader,后台异步定级。建团走 club/create(表单B)。
@@ -54,6 +58,7 @@ Page({
     certUploading: [],
     certErrorIndexes: [],
     expOptions: ['没有经验', '1-5场', '5-20场', '20场以上'],
+    expLabels: [],   // 仅显示用;expOptions 的中文值原样提交给后端
     canNext: false,
     submitting: false,
     submitError: '',
@@ -62,6 +67,8 @@ Page({
   },
 
   onLoad() {
+    i18n.attach(this, 'clubApply');
+    this.setData({ stepTitle: stepTitle(this.data.step), expLabels: [tt('expNone'), tt('exp1'), tt('exp2'), tt('exp3')] });
     this.validate();
     this.startBootstrap();
   },
@@ -149,7 +156,7 @@ Page({
         var guest = !memberId(app);
         that.setData({
           bootstrapState: 'error',
-          bootstrapError: guest ? '' : '暂时无法确认当前账号的主理人资格，请重试',
+          bootstrapError: guest ? '' : tt('eligibilityRetry'),
           bootstrapErrorKind: guest ? 'no-permission' : '',
         });
         return;
@@ -197,7 +204,7 @@ Page({
     // 步骤内容(.step)本身随 wx:if 重挂自动重播,不需要这里管。
     this.setData({
       step: step,
-      stepTitle: STEP_TITLES[step - 1],
+      stepTitle: stepTitle(step),
       backLabel: step === 1 ? '设置' : STEP_NAMES[step - 2],
       fieldErrors: {},
       stepIn: false
@@ -249,10 +256,10 @@ Page({
   onNextDisabledTap() {
     var d = this.data, errors = {};
     if (d.step === 1) {
-      if (!d.leaderName) errors.leaderName = '请填写称呼';
-      if (!d.phone) errors.phone = '请填写联系方式';
+      if (!d.leaderName) errors.leaderName = tt('nameRequired');
+      if (!d.phone) errors.phone = tt('contactRequired');
     } else if (d.step === 2) {
-      if (!d.experience) errors.experience = '请选择你带过多少场';
+      if (!d.experience) errors.experience = tt('expRequired');
     }
     this.setData({ fieldErrors: errors });
   },
@@ -300,7 +307,7 @@ Page({
     var that = this;
     if (this.data.certUploading.length) return;
     var remain = 9 - this.data.certImages.length;
-    if (remain <= 0) { toast('最多9张'); return; }
+    if (remain <= 0) { toast(tt('max9')); return; }
     var offset = this.data.certImages.length;
     let slots = [];
     app.chooseImage(function () {}, remain, {
@@ -382,7 +389,7 @@ Page({
     if (this._submitting || !this.data.canNext || this.data.bootstrapState !== 'ready') return;
     // 账户互斥兜底:提交前再拦一次商户账户
     if (this.isMerchantAccount()) {
-      toast('商家账号不能申请主理人');
+      toast(tt('merchantNo'));
       return;
     }
     this._submitting = true;
@@ -433,7 +440,7 @@ Page({
           that.setData({
             submitting: false,
             submitErrorKind: 'data',
-            submitError: (res && res.msg) || '提交没有完成，请稍后重试',
+            submitError: (res && res.msg) || tt('submitRetry'),
           });
         }
       },
@@ -445,8 +452,8 @@ Page({
           submitting: false,
           submitErrorKind: network ? 'network' : 'data',
           submitError: network
-            ? '网络异常，请检查连接后重试'
-            : ((error && (error.msg || error.message)) || '提交没有完成，请稍后重试'),
+            ? tt('netRetry')
+            : ((error && (error.msg || error.message)) || tt('submitRetry')),
         });
       }
     });

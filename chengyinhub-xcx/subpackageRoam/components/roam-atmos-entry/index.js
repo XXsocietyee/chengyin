@@ -4,6 +4,8 @@
 //   · 每台设备只播一次:真正开播或用户点跳过才记「已看过」;没播成(慢网 / 失败 / 超时)下次还可以再试。
 //   · 不挡地图:页面先把地图铺好再挂本组件;加载中整层透明,START_TIMEOUT_MS 内没开播就放弃。
 //   · 减弱动态、2G/3G/无网、地址不是受信 https 都直接放弃,不提示。
+const i18n = require('../../../utils/i18n')
+require('../../i18n/roamWidgets')
 const SEEN_STORAGE_NAME = 'cy_roam_atmos_seen_v1'
 const START_TIMEOUT_MS = 1500
 const MAX_PLAY_MS = 6000
@@ -27,7 +29,7 @@ Component({
   },
   data: { phase: 'off' },
   lifetimes: {
-    attached() { this._start() },
+    attached() { i18n.attach(this, 'roamWidgets'); this._start() },
     detached() { this._clear(); this._dead = true },
   },
   pageLifetimes: {

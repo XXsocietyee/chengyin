@@ -13,6 +13,7 @@ const { summarizeOrderState, canRequestOrderRefund } = require('../../../utils/o
 const { isFreeOrder } = require('../../../utils/order-actual-pay.js');
 const cancellationFeedback = require('../../../utils/cancellation-feedback.js');
 const { isUnknownHttpStatus } = require('../../../utils/transport/failure-envelope.js');
+const i18n = require('../../../utils/i18n'); require('../../i18n/memberCmpParticipation'); const tt = (k, p) => i18n.t('memberCmpParticipation', k, p);
 const GONE_RECORD_MSG = /无权查看该报名信息|报名记录不存在/;
 
 function nonNegativeNumberOrNull(value) {
@@ -56,6 +57,7 @@ Component({
     },
   lifetimes: {
     attached() {
+      i18n.attach(this, 'memberCmpParticipation');
       this._cancelDisposed = false;
       this._cancelGeneration = (this._cancelGeneration || 0) + 1;
       this._syncCancellationAccount();
@@ -188,7 +190,7 @@ Component({
       if (this._detailDisposed || this._detailHidden || this._resultLeaving) return;
       const entry = this._resultEntry();
       if (!entry) {
-        this.setData({ resultTopicId: '', resultEntryError: '无法确认当前账号的报名与主题关联，请重新加载参与详情；若仍不可用请联系客服' });
+        this.setData({ resultTopicId: '', resultEntryError: tt('relationFail') });
         return;
       }
       const reader = this._resultReader;
@@ -343,8 +345,8 @@ Component({
           return;
         }
         const msg = app.getRequestErrorMessage
-          ? app.getRequestErrorMessage(res, '参与详情没能打开')
-          : ((res && (res.msg || res.errMsg)) || '参与详情没能打开');
+          ? app.getRequestErrorMessage(res, tt('openFail'))
+          : ((res && (res.msg || res.errMsg)) || tt('openFail'));
         that.setData({ loadState: 'error', loadErrorText: msg, errorActionText: '重试' });
       };
       app.sendRequest({
@@ -375,7 +377,7 @@ Component({
             const source = info.cmsActivity || info.cmsTopic || {};
             that.setData({ bundleRegistrationId: that._bundleEntry(), resultTopicId: entry ? entry.topicId : '',
               scoreEntry: !!entry && Number(source.productType) === 1, characterEntry: false,
-              resultEntryError: entry || !character.hasTopicRelation(info) ? '' : '无法确认当前账号的报名与主题关联，请重新加载参与详情；若仍不可用请联系客服。' });
+              resultEntryError: entry || !character.hasTopicRelation(info) ? '' : tt('relationFail2') });
             if (entry) that._probeCharacter(entry.topicId, reader);
           } else {
             readFailure(res);
@@ -396,13 +398,13 @@ Component({
       const isTopic = Number(info.ownerType) === 1 || !!info.cmsTopic;
 
       // 1. 路线/活动名称
-      displayInfo.topicName = info.activityTitle || trimmedString(source.name) || trimmedString(source.title) || '未知主题';
+      displayInfo.topicName = info.activityTitle || trimmedString(source.name) || trimmedString(source.title) || tt('unknownTopic');
 
       // 2. 日期范围格式化
       displayInfo.formatDateRange = this.formatDateRange(source.startDate, source.endDate);
 
       // 3. 计算时间状态
-      const timeStatus = this.calculateTimeStatus(source.startDate, source.endDate, isTopic ? '路线' : '活动');
+      const timeStatus = this.calculateTimeStatus(source.startDate, source.endDate, isTopic ? tt('nounRoute') : tt('nounEvent'));
       displayInfo.isActivityEnded = timeStatus.isEnded;
       displayInfo.isActivityStarted = timeStatus.isStarted;
       displayInfo.isInThreeDaysRange = timeStatus.isInThreeDaysRange;
@@ -424,10 +426,9 @@ Component({
       displayInfo.statusText = summary.text;
       displayInfo.statusVariant = statusVariantByKey[summary.key] || 'neutral';
       displayInfo.refundText = summary.refundText;
-      displayInfo.modeText = isTopic
-        ? ((Number(info.purchaseKind) === 3 || Number(source.productType) === 2) ? '自由探索' : '城市定向')
-        : '线下活动';
-      displayInfo.modeVariant = displayInfo.modeText === '自由探索' ? 'success' : 'info';
+      const freeMode = isTopic && (Number(info.purchaseKind) === 3 || Number(source.productType) === 2);
+      displayInfo.modeText = isTopic ? (freeMode ? tt('modeFree') : tt('modeOrient')) : tt('modeOffline');
+      displayInfo.modeVariant = freeMode ? 'success' : 'info';
 
       // 6. 活动说明
       displayInfo.activityDesc = trimmedString(info.activityDesc) || trimmedString(source.description);
@@ -534,10 +535,10 @@ Component({
           if (diffDays > 0) {
             // 第十轮 f4(f1 遗留):12 小时后开始的活动按自然日差会写成「还剩1天」;不足 24 小时按小时说。
             const hoursLeft = (startDate.getTime() - now.getTime()) / (60 * 60 * 1000);
-            const subject = noun || '路线';
+            const subject = noun || tt('nounRoute');
             result.remainingDaysText = hoursLeft < 24
-              ? `距离${subject}开始还剩${Math.max(1, Math.ceil(hoursLeft))}小时`
-              : `距离${subject}开始还剩${diffDays}天`;
+              ? tt('startsInH', { s: subject, n: Math.max(1, Math.ceil(hoursLeft)) })
+              : tt('startsInD', { s: subject, n: diffDays });
 
             // 检查是否在开始前3天内
             result.isInThreeDaysRange = diffDays <= 3;
@@ -626,7 +627,7 @@ Component({
       const isCurrent = () => !that._cancelDisposed && generation === that._cancelGeneration
         && member === (app.getUserID && app.getUserID()) && String(id) === String(that.data.id)
         && that._finishCancellation === finishCancellation;
-      cyLoading.show('取消中...');
+      cyLoading.show(tt('cancelling'));
       const finishCancellation = () => {
         if (that._finishCancellation !== finishCancellation) return;
         that._finishCancellation = null;
@@ -640,23 +641,23 @@ Component({
         success: function (res) {
           if (!isCurrent()) return;
           if (res.code == "200") {
-            cyToast.success(paid ? cancellationFeedback(res) : '取消成功', { duration: 2000 });
+            cyToast.success(paid ? cancellationFeedback(res) : tt('cancelOk'), { duration: 2000 });
             // 取消成功 ⇒ 关掉详情回到列表,并通知宿主重拉(原来是 navigateBack 猜页面栈)
             that.triggerEvent('refresh');
             that.triggerEvent('back');
           } else {
-            cyToast(res.msg || '取消失败', { duration: 2000 });
+            cyToast(res.msg || tt('cancelFail'), { duration: 2000 });
           }
         },
         fail: function (res, statusCode) {
           if (!isCurrent()) return;
           if (isUnknownHttpStatus(statusCode)) {
-            cyToast('取消结果暂未确认，正在刷新订单');
+            cyToast(tt('cancelUnconfirmed'));
             that.triggerEvent('refresh');
             that.getData();
             return;
           }
-          cyToast('网络错误，请重试', { duration: 2000 });
+          cyToast(tt('netRetry'), { duration: 2000 });
         },
         complete: finishCancellation
       });

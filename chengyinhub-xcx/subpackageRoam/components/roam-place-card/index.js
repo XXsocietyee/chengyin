@@ -6,6 +6,8 @@ const app = typeof getApp === 'function' ? getApp() : null
 const { normalizeTrack } = require('../../../utils/roam-track-simplify.js')
 
 const { isBizOk: ok } = require('../../../utils/response-shape.js') // L05-105
+const i18n = require('../../../utils/i18n')
+require('../../i18n/roamWidgets')
 function ratingText(avg, count) {
   const a = Number(avg)
   if (!Number.isFinite(a) || a <= 0) return ''
@@ -28,6 +30,7 @@ Component({
   },
   data: { show: false, shown: false, rating: '', ratingError: false },
   lifetimes: {
+    attached() { i18n.attach(this, 'roamWidgets') },
     detached() { this._seq = (this._seq || 0) + 1; if (this._inTimer) clearTimeout(this._inTimer) },
   },
   methods: {

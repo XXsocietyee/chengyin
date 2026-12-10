@@ -9,6 +9,11 @@ const { readReducedMotion } = require('../../../utils/motion-preference.js');
 const wizardMorph = require('../shared/utils/wizard-morph.js');
 const { bizFailureMessage } = require('../../../utils/response-shape.js');
 const { memberId, retryLogin } = require('../../../utils/session/login-reload.js');
+const i18n = require('../../../utils/i18n');
+require('../i18n/clubCreate');
+const tt = (k, p) => i18n.t('clubCreate', k, p);
+// 类型的中文值原样提交给后端,只给显示加译名
+const TYPE_KEYS = { 校园社团: 'typeCampus', 旅行组织: 'typeTravel', 兴趣社群: 'typeInterest', 商业活动组织方: 'typeBusiness', 内容创作团队: 'typeCreator', 其他: 'typeOther' };
 
 // ⚠️ chip 选中判定必须由 JS 预算好。WXML 表达式**不支持方法调用**,
 // 原来的 activityPrefs.indexOf(item) >= 0 恒为假 —— 2026-09-02 截图对稿实测:
@@ -70,7 +75,11 @@ Page({
     createdClubId: ''
   },
 
-  onLoad() { this.startBootstrap(); },
+  onLoad() {
+    i18n.attach(this, 'clubCreate');
+    this.setData({ typeOptions: this.data.typeOptions.map((o) => ({ val: o.val, label: TYPE_KEYS[o.val] ? tt(TYPE_KEYS[o.val]) : o.val })) });
+    this.startBootstrap();
+  },
 
   // 减动效开关在设置页可随时改,每次回到本页重读(与 club/enroll 同写法)
   onShow() {
@@ -110,7 +119,7 @@ Page({
     roleGuard.load((snapshot) => {
       if (epoch !== this._bootstrapEpoch) return;
       if (!snapshot || !roleGuard.hasSnapshot()) {
-        this.failBootstrap(epoch, 'data', '暂时无法确认主理人资格，请重新检查');
+        this.failBootstrap(epoch, 'data', tt('eligibilityRetry'));
         return;
       }
       if (!roleGuard.isClubLeader()) {
@@ -134,8 +143,8 @@ Page({
             epoch,
             'data',
             hasObjectEnvelope
-              ? '俱乐部名额加载失败，请重试'
-              : bizFailureMessage(res, '俱乐部名额加载失败'),
+              ? tt('quotaRetry')
+              : bizFailureMessage(res, tt('quotaFail')),
           );
           return;
         }
@@ -157,8 +166,8 @@ Page({
           epoch,
           network ? 'network' : 'data',
           network
-            ? '网络异常，请检查连接后重试'
-            : ((error && (error.msg || error.message)) || '俱乐部名额加载失败'),
+            ? tt('netRetry')
+            : ((error && (error.msg || error.message)) || tt('quotaFail')),
         );
       },
     });
@@ -253,10 +262,10 @@ Page({
   onBackGesture() {
     if (this._submitting) return;
     modal.show({
-      title: '放弃创建俱乐部？',
-      content: '已填写的信息和上传的图片不会保留。',
-      confirmText: '放弃',
-      cancelText: '继续填写',
+      title: tt('discardTitle'),
+      content: tt('discardBody'),
+      confirmText: tt('discard'),
+      cancelText: tt('keepFilling'),
       success: (res) => { if (res.confirm) releaseNativeBackGuards(() => this.exitPage()); }
     });
   },
@@ -314,7 +323,7 @@ Page({
       header: { 'Content-Type': 'application/json' },
       success: function (res) {
         var data = res && res.code == '200' ? res.data : null;
-        settle(data && data.available === false ? String(data.reason || '俱乐部名称已被使用，请换一个') : '', !!(data && typeof data.available === 'boolean'));
+        settle(data && data.available === false ? String(data.reason || tt('nameTaken')) : '', !!(data && typeof data.available === 'boolean'));
       },
       fail: function () { settle(''); },
     });
@@ -323,9 +332,9 @@ Page({
   // 置灰的「下一步」被点:缺的必填写成栏下红字,不让按钮静默不动
   onNextDisabledTap() {
     var d = this.data;
-    if (d.step === 1 && !d.clubType) this.setData({ typeError: '请选择俱乐部类型' });
-    else if (d.step === 3 && !d.name) this.setData({ nameError: '请给俱乐部起个名字' });
-    else if (d.step === 4 && !d.city) this.setData({ cityError: '请填写所在城市' });
+    if (d.step === 1 && !d.clubType) this.setData({ typeError: tt('typeRequired') });
+    else if (d.step === 3 && !d.name) this.setData({ nameError: tt('nameRequired') });
+    else if (d.step === 4 && !d.city) this.setData({ cityError: tt('cityRequired') });
   },
 
   validate() {
@@ -368,7 +377,7 @@ Page({
     var i = arr.indexOf(val);
     if (i >= 0) arr.splice(i, 1);
     else {
-      if (arr.length >= 3) { toast('最多选 3 个'); return; }
+      if (arr.length >= 3) { toast(tt('max3')); return; }
       arr.push(val);
     }
     this.setData({ activityPrefs: arr, dirList: buildDirList(this.data.dirOptions, arr) });
@@ -391,13 +400,13 @@ Page({
     var missingStep = !String(d.clubType || '').trim() ? 1
       : (!String(d.name || '').trim() ? 3 : (!String(d.city || '').trim() ? 4 : 0));
     if (missingStep) {
-      var missingLabel = missingStep === 1 ? '选择俱乐部类型'
-        : (missingStep === 3 ? '填写俱乐部名称' : '填写所在城市');
+      var missingLabel = missingStep === 1 ? tt('missType')
+        : (missingStep === 3 ? tt('missName') : tt('missCity'));
       this.setData({
         step: missingStep,
         canNext: false,
         submitErrorKind: 'error',
-        submitError: '请先' + missingLabel,
+        submitError: tt('pleaseFirst', { what: missingLabel }),
       });
       this.validate();
       return;
@@ -436,7 +445,7 @@ Page({
             submissionPending: Number(res.data && res.data.status) === 0,
           });
         } else {
-          var msg = (res && res.msg) || '创建没有完成，请稍后重试';
+          var msg = (res && res.msg) || tt('createRetry');
           // L08-098:撞名作废缓存
           if (isNameTaken(msg)) that._nameChecked = null;
           that.setData({
@@ -458,8 +467,8 @@ Page({
           submitting: false,
           submitErrorKind: network ? 'network' : 'data',
           submitError: network
-            ? '网络异常，请检查连接后重试'
-            : ((error && (error.msg || error.message)) || '创建没有完成，请稍后重试'),
+            ? tt('netRetry')
+            : ((error && (error.msg || error.message)) || tt('createRetry')),
         });
       }
     });
@@ -471,7 +480,7 @@ Page({
     function showNetwork() {
       if (submitEpoch !== that._submitEpoch) return;
       that._submitting = false;
-      that.setData({ submitting: false, submitErrorKind: 'network', submitError: '网络异常，请检查连接后重试' });
+      that.setData({ submitting: false, submitErrorKind: 'network', submitError: tt('netRetry') });
     }
     app.sendRequest({
       url: '/api/club/my', method: 'POST', hideLoading: true, autoErrorToast: false,

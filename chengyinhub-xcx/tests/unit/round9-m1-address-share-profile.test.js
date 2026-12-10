@@ -98,7 +98,7 @@ test('店铺码 scene sh.<会员ID>:识别、进待处理、首页转商家主�
 
 test('商家主页:分享按钮开通用分享层(店铺卡 + 店铺码),好友分享落商家主页', () => {
   const wxml = read('subpackageMember/components/cy/profile/index.wxml')
-  assert.match(wxml, /bindtap="openShopShare"[^>]*aria-label="分享店铺"/)
+  assert.match(wxml, /bindtap="openShopShare"[^>]*aria-label="\{\{L\.shareShop\|\|'分享店铺'\}\}"/)
   assert.match(wxml, /<cy-share-card wx:if="\{\{subjectIsMerchant\}\}" show="\{\{shopShareShow\}\}"/)
   const card = read('subpackageRoam/components/cy/share-card/index.js')
   assert.match(card, /url: '\/api\/merchant\/share-code', method: 'POST', hideLoading: true, autoErrorToast: false, data: \{ memberId: id \}/)

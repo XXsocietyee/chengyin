@@ -5,6 +5,8 @@ const app = getApp()
 const { identity } = require('../../../../utils/session/login-reload.js')
 const { isRecord, isRecordList } = require('../../../../utils/response-shape.js')
 const { sameMember, shouldPinMe } = require('./view-model.js')
+const i18n = require('../../../../utils/i18n'); require('../../../i18n/p3Growth')
+const tt = (k, p) => i18n.t('p3Growth', k, p)
 
 /* 头像优先级(手册 Utilities §5「优先照片 / Memoji，落回字母」):
  *   ① 用户自己的 avatar → ② Memoji 占位(按名次轮换) → ③ 字母 + 渐变底
@@ -74,6 +76,8 @@ Page({
 
   onHide() { this._hidden = true },
   onLoad(query) {
+    i18n.attach(this, 'p3Growth')
+    this.setData({ unit: query && query.metric === 'exp' ? tt('unitExp') : tt('unitPoint') })
     if (query && query.metric === 'exp') this.setData({ metric: 'exp' })
     if (query && query.period === 'week') this.setData({ period: 'week' })
     this.loadBoard()
@@ -131,7 +135,7 @@ Page({
       const code = Number(statusCode || res && (res.code || res.statusCode))
       if (!isCurrent() || (code !== 401 && code !== 403)) return false
       this.setData({ top3: [], rest: [], me: null, boardAuthRequired: false, boardAccessDenied: code === 403,
-        errorMsg: code === 401 ? '排行榜加载失败' : '当前内容无法查看' })
+        errorMsg: code === 401 ? tt('lbLoadFail') : tt('lbDenied') })
       return true
     }
     app.sendRequest({
@@ -146,19 +150,19 @@ Page({
         if (res.code === 200 || res.code === '200') {
           this.buildBoard(res.data || {}, metric)
         } else {
-          this.setData({ errorMsg: (app.getRequestErrorMessage && app.getRequestErrorMessage(res, '排行榜加载失败')) || '排行榜加载失败' })
+          this.setData({ errorMsg: (app.getRequestErrorMessage && app.getRequestErrorMessage(res, tt('lbLoadFail'))) || tt('lbLoadFail') })
         }
       },
       fail: (res, statusCode) => {
         if (recover(res, statusCode) || !isCurrent()) return
         if (denied(res, statusCode)) return
-        this.setData({ errorMsg: '排行榜加载失败' })
+        this.setData({ errorMsg: tt('lbLoadFail') })
       },
       successStatusAbnormal: (error, statusCode) => {
         if (recover(error, statusCode) || !isCurrent()) return
         if (denied(error, statusCode)) return
         this.setData({
-          errorMsg: (app.getRequestErrorMessage && app.getRequestErrorMessage(error, '排行榜加载失败')) || '排行榜加载失败'
+          errorMsg: (app.getRequestErrorMessage && app.getRequestErrorMessage(error, tt('lbLoadFail'))) || tt('lbLoadFail')
         })
       },
       complete: () => {
@@ -170,10 +174,10 @@ Page({
 
   buildBoard(data, metric) {
     if (!isRecord(data) || !isRecordList(data.list) || (data.me != null && !isRecord(data.me))) {
-      this.setData({ errorMsg: '排行榜加载失败' })
+      this.setData({ errorMsg: tt('lbLoadFail') })
       return
     }
-    const unit = (metric || this.data.metric) === 'exp' ? 'EXP' : '积分'
+    const unit = (metric || this.data.metric) === 'exp' ? tt('unitExp') : tt('unitPoint')
     const myId = data.me && data.me.memberId
     const list = data.list.map((it, i) => {
       const row = this.toRow(it, i)
@@ -190,13 +194,13 @@ Page({
     if (shouldPinMe(data.list, data.me)) {
       me = this.toRow(data.me, -1)
       me.bg = ME_GRAD
-      me.name = data.me.nickname || '我'
+      me.name = data.me.nickname || tt('me')
     }
     pageMotion.enter(this, 'pmList'); this.setData({ unit, top3, rest: list.slice(3), me })
   },
 
   toRow(it, index) {
-    const name = it.nickname || '探索者'
+    const name = it.nickname || tt('explorer')
     return {
       rank: it.rank,
       memberId: it.memberId,

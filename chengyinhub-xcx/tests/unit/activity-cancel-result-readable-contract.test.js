@@ -197,7 +197,7 @@ test('⑩ 预检被拒:收起原因表单,不发取消、不弹确认', () => {
   assert.equal(m.modals.length, 0, '拒绝后不得再走到确认框')
   assert.equal(m.requests.length, 1, '拒绝后不得发取消请求')
   const wxml = require('node:fs').readFileSync(require('node:path').resolve(__dirname, '../../subpackageMember/components/cy/scene-play-activity-detail/index.wxml'), 'utf8')
-  assert.match(wxml, /wx:if="\{\{cancelBlocked\}\}"[^>]*title="暂不能取消这场活动"[^>]*retry="重新检查" bind:retry="openCancel"[\s\S]*?<block wx:else>[\s\S]*?activity-form__textarea/)
+  assert.match(wxml, /wx:if="\{\{cancelBlocked\}\}"[^>]*title="\{\{L\.cantCancelThis\|\|'暂不能取消这场活动'\}\}"[^>]*retry="\{\{L\.checkAgain\|\|'重新检查'\}\}" bind:retry="openCancel"[\s\S]*?<block wx:else>[\s\S]*?activity-form__textarea/)
   // 重新检查 = 再跑一次预检;这次通过就回到可填表状态
   m.inst.openCancel()
   assert.equal(m.inst.data.cancelBlocked, false)

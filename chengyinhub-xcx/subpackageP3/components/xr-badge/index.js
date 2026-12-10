@@ -6,6 +6,7 @@
 // 纹理走 离屏2d→getImageData→texImage2D / RAF 用 canvas.requestAnimationFrame。
 //
 // 几何 = 一枚"硬币"3 段:侧面圆环(金属)+ 背面圆盘(金属)+ 正面圆盘(珐琅贴图,透明角 discard)。
+const i18n = require('../../../utils/i18n'); require('../../i18n/p3Badges');
 const SEG = 96;        // 圆周段数(铣齿边要够密)
 const R = 1.0;         // 半径
 const D = 0.09;        // 半厚
@@ -108,7 +109,7 @@ Component({
     reduced: { type: Boolean, value: false },
   },
   lifetimes: {
-    attached() { this._dead = false; this._xrEpoch = (this._xrEpoch || 0) + 1; this._initSoon(); },
+    attached() { i18n.attach(this, 'p3Badges'); this._dead = false; this._xrEpoch = (this._xrEpoch || 0) + 1; this._initSoon(); },
     detached() { this.disposeRenderer(); },
   },
   methods: {

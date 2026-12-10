@@ -1,4 +1,8 @@
 const reducedMotionBehavior = require('../../../../behaviors/reduced-motion.js');
+const i18n = require('../../../../utils/i18n');
+require('../../../i18n/roamWidgets');
+const tt = (k, p) => i18n.t('roamWidgets', k, p);
+
 
 // cy-slide-confirm · 滑动确认条(Figma 3965:17359)
 //
@@ -25,7 +29,20 @@ Component({
   },
   data: { x: 0, state: 'default', dragging: false },
   // L05-077:轨道在 ready 量(attached 时占位还没换成真组件,常量 0 会退回 300 的稿子宽度),每次按下再量一次
-  lifetimes: { ready() { this._measure(); } },
+  lifetimes: {
+    // 宿主没传文案时(仍是中文默认值)按当前语言换成对应文案;宿主传了就用宿主的
+    attached() {
+      i18n.attach(this, 'roamWidgets');
+      const d = this.data;
+      if (i18n.lang() !== 'en') return;
+      this.setData({
+        label: d.label === '滑动确认' ? tt('slide') : d.label,
+        releaseLabel: d.releaseLabel === '松手确认' ? tt('release') : d.releaseLabel,
+        doneLabel: d.doneLabel === '已确认' ? tt('done') : d.doneLabel
+      });
+    },
+    ready() { this._measure(); },
+  },
   methods: {
     // 减少动态时不播放拖动过程，退化成点按；调用方仍负责确认动作的业务安全。
     onTap() {

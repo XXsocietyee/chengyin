@@ -21,7 +21,8 @@ test('内容管理员可发布公告，普通成员的创建请求仍固定为�
 })
 
 test('帖子流原位展示置顶公告并提供编辑、置顶和历史入口', () => {
-  assert.match(script, /noticeBadge:\s*Number\(p\.type\)\s*===\s*2\s*\?\s*\(isPinned\s*\?\s*'公告 · 置顶'\s*:\s*'公告'\)/)
+  assert.match(script, /noticeBadge:\s*Number\(p\.type\)\s*===\s*2\s*\?\s*\(isPinned\s*\?\s*tt\('noticePinned'\)\s*:\s*tt\('notice'\)\)/)
+  assert.match(fs.readFileSync(path.join(ROOT, 'pages/club/i18n/clubDetail.js'), 'utf8'), /notice: '公告', noticePinned: '公告 · 置顶'/)
   assert.match(postCard, /post\.noticeBadge[^>]*>\{\{post\.noticeBadge\}\}/)
   assert.match(view, /catchtap="onEditPost"/)
   assert.match(view, /catchtap="onTogglePin"/)

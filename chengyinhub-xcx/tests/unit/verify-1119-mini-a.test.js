@@ -107,7 +107,9 @@ test('PG-013/PG-030:参与人编辑与四个商家页挂登录守卫', () => {
 test('PG-015/PG-045:工具页游客文案「请先登录」且不给重试;探索目标只挂一个 modal-host', () => {
   const rt = read('subpackageTools/lib/runtime.js');
   assert.doesNotMatch(rt, /请通过现有登录流程/);
-  assert.match(rt, /this\.setData\(\{ error: '请先登录', guest: true \}\)/);
+  assert.match(rt, /this\.setData\(\{ error: i18n\.t\('tools', 'loginFirst'\), guest: true \}\)/);
+  assert.match(read('subpackageTools/i18n/tools.js'), /loginFirst: '请先登录'/);
+
   assert.match(read('subpackageTools/exploration-goals/index.wxml'), /class="tu-retry" wx:if="\{\{!guest\}\}" bindtap="loadList"/);
   assert.match(read('subpackageTools/anniversary/index.wxml'), /class="tu-retry" wx:if="\{\{!guest\}\}" bindtap="loadMemories"/);
   const exp = read('subpackageTools/exploration-export/index.wxml');
@@ -254,7 +256,7 @@ test('PG-046/047/050/051/052/053/054/057/058:样式与主题收口', () => {
   assert.match(read('pages/club/notify/index.wxss'), /var\(--cy-safe-bottom\)/);
   const gc = read('subpackageP3/pages/growthcenter/index/index.wxss');
   assert.doesNotMatch(gc.slice(gc.indexOf('.gc-page {'), gc.indexOf('}', gc.indexOf('.gc-page {'))), /--cy-(space|font|type|radius|page)-[\w-]+:/);
-  assert.match(read('subpackageP3/pages/growthcenter/index/index.wxml'), /<cy-page-title class="gc-title" title="成长中心" \/>/);
+  assert.match(read('subpackageP3/pages/growthcenter/index/index.wxml'), /<cy-page-title class="gc-title" title="\{\{L\.gcTitle\|\|'成长中心'\}\}" \/>/);
   assert.doesNotMatch(read('pages/topic/merchantinfo/merchantinfo.wxss'), /#D4CFC4/);
 });
 
@@ -263,7 +265,7 @@ test('PG-048/PG-090:本局计分页改 custom 导航 + cy-nav-bar/cy-page-title/
   assert.equal(json.navigationStyle, 'custom');
   for (const c of ['cy-nav-bar', 'cy-page-title', 'cy-toast']) assert.ok(json.usingComponents[c], c);
   const wxml = noComments(read('subpackageMember/orient-score/index.wxml'));
-  assert.match(wxml, /<cy-page-title title="本局计分"/);
+  assert.match(wxml, /<cy-page-title title="\{\{L\.navTitle\|\|'本局计分'\}\}"/);
   assert.doesNotMatch(wxml.replace(/data-[a-z-]+="[^"]*"/g, ""), /\{\{item\.sessionId\}\}|\{\{score\.sessionId\}\}|流水 \{\{|\{\{item\.id\}\}|\{\{item\.nodeId|\{\{item\.referenceId\}\}|\{\{score\.settlement\.id\}\}|\{\{pending\.requestId/);
   assert.doesNotMatch(wxml, /\{\{item\.kind\}\}|\{\{pending\.kind\}\}/);
 });

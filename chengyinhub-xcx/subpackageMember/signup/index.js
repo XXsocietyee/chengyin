@@ -7,6 +7,10 @@ const WALLET_MAX_PAGES = 10; // L09-004:票夹逐页读完的上限(10 页 × pa
 const { passExpiryText, passDaysLeft } = require('../../utils/ticket-expiry.js');
 const { isLoginRequired, retryLogin } = require('../../utils/session/login-reload.js');
 const app = getApp();
+const i18n = require('../../utils/i18n');
+require('../i18n/memberSignup');
+const tt = (k, p) => i18n.t('memberSignup', k, p);
+const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 // L09-114
 // 改用共享实现(原为本页内联副本)
 const { readReducedMotion } = require('../../utils/motion-preference.js');
@@ -89,6 +93,7 @@ Page({
    * 生命周期函数--监听页面加载
    */
   onLoad(options) {
+    i18n.attach(this, 'memberSignup');
     const that = this;
     that._unloaded = false;
     that._refreshOnShow = false;
@@ -97,7 +102,7 @@ Page({
     that._explicitFocus = !!focus; that._arrive = !!(options && String(options.arrive) === '1') && !readReducedMotion();
     that._focusId = exactRegistrationId(focus) ? String(focus) : ''; that._wantTopicId = /^[1-9]\d{0,18}$/.test(String((options && options.topicId) || '')) ? String(options.topicId) : ''; // 主题页带 topicId 打开:落在该主题的票上
     that.setData({ focusState: focus ? (that._focusId ? 'loading' : 'missing') : '',
-      focusError: focus && !that._focusId ? '原报名编号无效，请返回参与记录重新打开' : '' });
+      focusError: focus && !that._focusId ? tt('badFocus') : '' });
     // 两条支线的原料。data 里没有它们,所以在这里立好,别让后面的 concat 撞上 undefined
     that._topic = { list: [], state: 'loading', err: '' };
     that._activity = { list: [], state: 'loading', err: '' };
@@ -123,7 +128,7 @@ Page({
     const current = (this.data.ticketList || [])[this.data.currentSwiperTicket];
     if (current && !this._focusId) this._focusId = String(current.id);
     if (ownerChanged) this._focusId = '';
-    if (ownerChanged && this.data.focusState) this.setData({ focusState: 'missing', focusError: '账号已变更，请从当前账号的参与记录重新打开凭证' });
+    if (ownerChanged && this.data.focusState) this.setData({ focusState: 'missing', focusError: tt('ownerChanged') });
     else if (this._focusId && this._explicitFocus) this.setData({ focusState: 'loading', focusError: '' });
     this._focusTries = 0;
     this._topic = { list: [], state: 'loading', err: '' };
@@ -198,7 +203,7 @@ Page({
     const missing = () => {
       if (!current()) return;
       this._focusLookupPending = null;
-      this.setData({ focusState: 'missing', focusError: '未定位到原报名凭证，请返回参与记录确认或重试', currentTeam: null });
+      this.setData({ focusState: 'missing', focusError: tt('focusMissing'), currentTeam: null });
     };
     app.sendRequest({
       url: '/api/registration/info', method: 'POST', hideLoading: true,
@@ -232,7 +237,7 @@ Page({
   _ticketTarget(item, kind) {
     if (this._unloaded || this._refreshOnShow || this._walletOwner !== walletOwner()
         || this.data.focusState === 'loading' || this.data.focusState === 'missing') return { silent: true };
-    if (!item || !item.id) return { msg: '跳转失败' };
+    if (!item || !item.id) return { msg: tt('jumpFail') };
     const status = Number(item.registrationStatus);
     /* 2026-09-10 用户定的方向:**票夹点进去就是开始玩**。订单有订单的页面,
        而且这条路是单向的 —— 只有订单页能来票夹(scene-member-order-detail 的「查看票夹」),
@@ -242,12 +247,12 @@ Page({
     if (status === 1) {
       return { url: '/subpackageMember/orderinfo/orderinfo?id=' + item.id };
     }
-    if (status === 3 || status === 4) return { msg: status === 4 ? '票已过期' : '票已取消' };
-    if (status !== 2 || Number(item.paymentStatus) !== 2) return { msg: '票状态待确认' };
+    if (status === 3 || status === 4) return { msg: status === 4 ? tt('expired') : tt('cancelled') };
+    if (status !== 2 || Number(item.paymentStatus) !== 2) return { msg: tt('stateUnknown') };
     const ownerId = kind === 'activity'
       ? ((item.cmsActivity && item.cmsActivity.id) || item.ownerId)
       : ((item.cmsTopic && item.cmsTopic.id) || item.ownerId);
-    if (!ownerId) return { msg: '场次信息待同步' };
+    if (!ownerId) return { msg: tt('sessionPending') };
     const query = kind === 'activity'
       ? ('activityId=' + ownerId)
       : ('topicId=' + ownerId);
@@ -285,7 +290,7 @@ Page({
         kind: 'topic',
         wKey: 'topic-' + item.id,
         wTitle: t.name || '—',
-        wImg: t.imgUrl || '', wType: Number(t.productType) === 2 ? '自由探索' : '城市定向', wColor: Number(t.productType) === 2 ? '#7CF0A0' : '#E8C66A', wUntil: item.usableUntil !== undefined ? (item.usableUntil || '') : (item.expiresAt || t.endDate || ''), // ds-ok v13 类型色;F13 到期口径以服务端 usableUntil 为准
+        wImg: t.imgUrl || '', wType: Number(t.productType) === 2 ? tt('freeExplore') : tt('orient'), wColor: Number(t.productType) === 2 ? '#7CF0A0' : '#E8C66A', wUntil: item.usableUntil !== undefined ? (item.usableUntil || '') : (item.expiresAt || t.endDate || ''), // ds-ok v13 类型色;F13 到期口径以服务端 usableUntil 为准
       });
     });
     const activities = ((this._activity && this._activity.list) || []).map(function (item) {
@@ -295,7 +300,7 @@ Page({
         wKey: 'activity-' + item.id,
         wTitle: a.name || '—',
         wImg: a.imgUrl || '', // 第十二轮 k8 F13:没封面就不出图,不拿通用路线示意图(假路线 + 灰条)充数
-        wType: '场次', wColor: '#E8B86B', wUntil: item.usableUntil !== undefined ? (item.usableUntil || '') : (a.endTime || a.endDate || ''), wProgress: exploreProgressOf(item), wNoGame: !activityHasGame(item.cmsActivity), // ds-ok v13 卡角色;k2 j1 N1 没有游戏的票直接出码
+        wType: tt('session'), wColor: '#E8B86B', wUntil: item.usableUntil !== undefined ? (item.usableUntil || '') : (a.endTime || a.endDate || ''), wProgress: exploreProgressOf(item), wNoGame: !activityHasGame(item.cmsActivity), // ds-ok v13 卡角色;k2 j1 N1 没有游戏的票直接出码
       });
     });
     const seats = ((this._seat && this._seat.list) || []).filter(s => s && s.invitationId && s.ownerId).map(function (s) {
@@ -306,7 +311,7 @@ Page({
         cmsTopic: act ? null : { id: s.ownerId, name: s.topicName || '', imgUrl: s.topicCover || '' },
         cmsActivity: act ? { id: s.ownerId } : null,
         wKey: 'seat-' + s.invitationId, wTitle: s.topicName || '—', wImg: s.topicCover || '',
-        wType: '同伴席位', wColor: '#5AA9FF', wUntil: s.usableUntil || '' // ds-ok v13 类型色(同城市定向)
+        wType: tt('seat'), wColor: '#5AA9FF', wUntil: s.usableUntil || '' // ds-ok v13 类型色(同城市定向)
       };
     });
     const seen = new Set();
@@ -558,7 +563,7 @@ Page({
         const payload = res && res.data;
         if (!(res && res.code == "200" && payload && Array.isArray(payload.rows))) {
           that._topic = { list: that._topic.list, state: 'error',
-            err: app.getRequestErrorMessage(res, '路线票加载失败') };
+            err: app.getRequestErrorMessage(res, tt('routeFail')) };
           that.rebuildTicketList();
           return;
         }
@@ -578,7 +583,7 @@ Page({
         if (that._unloaded || that._refreshOnShow || owner !== walletOwner() || requestSeq !== that._topicRequestSeq) return;
         // 原为空函数:请求失败被整个吞掉,列表停在 [] ⇒ 页面显示「还没有票!」= 错误伪装成空态
         that._topic = { list: that._topic.list, state: 'error',
-          err: (err && err.errMsg) || '网络异常，请重试', login: isLoginRequired(app, err, statusCode) };
+          err: (err && err.errMsg) || tt('network'), login: isLoginRequired(app, err, statusCode) };
         that.rebuildTicketList();
       }
     })
@@ -618,7 +623,7 @@ Page({
         const payload = res && res.data;
         if (!(res && res.code == "200" && payload && Array.isArray(payload.rows))) {
           that._activity = { list: that._activity.list, state: 'error',
-            err: app.getRequestErrorMessage(res, '活动票加载失败') };
+            err: app.getRequestErrorMessage(res, tt('activityFail')) };
           that.rebuildTicketList();
           return;
         }
@@ -638,7 +643,7 @@ Page({
         if (that._unloaded || that._refreshOnShow || owner !== walletOwner() || requestSeq !== that._activityRequestSeq) return;
         // 原为空函数:请求失败被整个吞掉,列表停在 [] ⇒ 页面显示「还没有票!」= 错误伪装成空态
         that._activity = { list: that._activity.list, state: 'error',
-          err: (err && err.errMsg) || '网络异常，请重试', login: isLoginRequired(app, err, statusCode) };
+          err: (err && err.errMsg) || tt('network'), login: isLoginRequired(app, err, statusCode) };
         that.rebuildTicketList();
       }
     })
@@ -734,18 +739,18 @@ function topicTicketIndex(list, topicId) {
 function walletCard(item) {
   // 卡面「剩 N 天」与背面「N 天内过期」同一套自然日算法(原来卡面按 24 小时向上取整,同一张票两面差一天)
   const days = passDaysLeft(item.wUntil);
-  const progress = item.wProgress ? ' · 已核销 ' + item.wProgress.redeemed + '/' + item.wProgress.required + ' 家' : '';
+  const progress = item.wProgress ? tt('redeemed', { r: item.wProgress.redeemed, n: item.wProgress.required }) : '';
   // P-27:场次票卡面写「几点 · 在哪」,到期留在背面(wExpiry);读不到开场时间才回落「场次 · 剩几天」
   const session = item.kind === 'activity' ? sessionLine(item.cmsActivity) : '';
   const upcoming = item.usableState === 'UPCOMING';
   const refunding = refundingTicket(item);
-  const head = upcoming ? item.wType : (session || (days === null ? item.wType : item.wType + (days === 0 ? ' · 今天过期' : ' · 剩 ' + days + ' 天')));
+  const head = upcoming ? item.wType : (session || (days === null ? item.wType : item.wType + (days === 0 ? tt('today') : tt('daysLeft', { n: days }))));
   // F12:亲子票卡面写「1 大 1 小同享」
-  const party = item.party && Number(item.party.childCount) > 0 ? ' · ' + item.party.adultCount + ' 大 ' + item.party.childCount + ' 小同享' : '';
+  const party = item.party && Number(item.party.childCount) > 0 ? tt('party', { a: item.party.adultCount, c: item.party.childCount }) : '';
   // F13:标签 —— 即将开始写「M月D日开始」;退款中写「退款中」;可用的城市定向写「已通关 / 未通关」,其余不写
-  const tag = upcoming ? startTag(item.usableFrom) : refunding ? '退款中'
-    : item.clearState === 'CLEARED' ? '已通关' : item.clearState === 'NOT_CLEARED' ? '未通关'
-    : !item.clearState && item.topicCompleted === true ? '已通关' : ''; // 旧响应没有 clearState 时按 topicCompleted 兜底
+  const tag = upcoming ? startTag(item.usableFrom) : refunding ? tt('refunding')
+    : item.clearState === 'CLEARED' ? tt('cleared') : item.clearState === 'NOT_CLEARED' ? tt('notCleared')
+    : !item.clearState && item.topicCompleted === true ? tt('cleared') : ''; // 旧响应没有 clearState 时按 topicCompleted 兜底
   // 第十二轮 k4(j2 F-22):已通关的票不再出入场码,也不写「今天过期」
   return Object.assign(item, { wSub: head + progress + party, wTag: tag, wLocked: upcoming || refunding,
     wExpiry: item.topicCompleted === true || upcoming ? '' : passExpiryText(item.wUntil) });
@@ -753,7 +758,7 @@ function walletCard(item) {
 /* F13:服务端 usableFrom(yyyy-MM-dd HH:mm:ss,北京时间)→「M月D日开始」 */
 function startTag(usableFrom) {
   const m = String(usableFrom || '').match(/^\d{4}-(\d{2})-(\d{2})/);
-  return m ? Number(m[1]) + '月' + Number(m[2]) + '日开始' : '即将开始';
+  return m ? tt('startsOn', { m: Number(m[1]), d: Number(m[2]), mon: MON[Number(m[1]) - 1] }) : tt('soon');
 }
 /* 退款在途(审核中 / 正在退款 / 人工售后):卡留在票夹里写「退款中」,不能点;钱已退回(payout 1/4)的不进票夹 */
 function refundedTicket(item) {
@@ -772,7 +777,7 @@ function sessionLine(a) {
   const m = String((a && a.startDate) || '').match(/^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})/);
   if (!m) return '';
   const place = String((a && (a.addressName || a.address)) || '').trim();
-  return Number(m[2]) + '月' + Number(m[3]) + '日 ' + m[4] + ':' + m[5] + (place ? ' · ' + place : '');
+  return tt('md', { m: Number(m[2]), d: Number(m[3]), mon: MON[Number(m[2]) - 1] }) + m[4] + ':' + m[5] + (place ? ' · ' + place : '');
 }
 /* F13 能进票夹的票:已报名已付款、没退款、没过 usableUntil。
    已核销 / 已通关不再剔除 —— 我们不限游玩次数,通关是标签(OR-011);能不能再进游戏由 play 端 run 权限决定。

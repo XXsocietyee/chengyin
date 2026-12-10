@@ -61,7 +61,7 @@ test('样式:1.15、弹跳档落回、只动 transform / opacity;减动效不缩
 test('积分余额:显示走 pointShown 滚动,读屏 / 显隐仍读真值 pointBalance', () => {
   const wxml = read('subpackageMember/market/passes/index.wxml')
   assert.match(wxml, /<text class="mk-balance__v">\{\{pointShown\}\}<\/text>/)
-  assert.match(wxml, /aria-label="积分 \{\{pointBalance\}\},查看积分记录"|aria-label="积分 \{\{pointBalance\}\}，查看积分记录"/)
+  assert.match(wxml, /aria-label="\{\{L\.pointsLabel\|\|'积分 '\}\}\{\{pointBalance\}\}\{\{L\.viewPoints\|\|'，查看积分记录'\}\}"/)
   const js = read('subpackageMember/market/passes/index.js')
   assert.match(js, /motion\.countUp\(from, next,/)
   assert.match(js, /reducedMotion: readReducedMotion\(\)/)

@@ -17,7 +17,7 @@ function assertRealAssets(wxml, wxss) {
   // L09-132
   // 墙面模式与它的 cover-view 返回钮已删,icon_back.png 随之删除
   assert.doesNotMatch(visible, /icon_back\.png/)
-  assert.match(visible, /查看 3D 徽章<cover-image class="bw-sh-3d-icon" src="\/images\/icon_right\.png"/,
+  assert.match(visible, /\{\{L\.view3d\|\|'查看 3D 徽章'\}\}<cover-image class="bw-sh-3d-icon" src="\/images\/icon_right\.png"/,
     '3D 入口必须使用真实右箭头资产')
   assert.doesNotMatch(wxss, /\.bw-(?:sh-x-line|back-chevron)(?:--[ab])?(?:::before|::after)?\s*\{|rotate\([+-]?(?:40|45)deg\)/,
     '返回和关闭按钮不能继续用 CSS 线段绘制')

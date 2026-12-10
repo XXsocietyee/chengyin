@@ -6,6 +6,8 @@ const { recoverReadSession } = require('../../../../utils/session/login-reload.j
 const { buildGrowthOverview } = require('../../../utils/growth-overview.js')
 const { chinaParts } = require('../../../../utils/datetime.js'); const pageMotion = require('../../../../utils/page-motion.js')
 const imgFade = require('../../../../utils/img-fade.js') // motion-1118 v2:头像加载淡入
+const i18n = require('../../../../utils/i18n'); require('../../../i18n/p3Growth')
+const tt = (k, p) => i18n.t('p3Growth', k, p)
 
 function fmt(n) {
   // UI-04(2026-09-18):数字统计没取到显示 0,不再显示横杠
@@ -173,6 +175,8 @@ Page({
   },
 
   onLoad() {
+    i18n.attach(this, 'p3Growth')
+    this.setData({ unit: this.data.metric === 'exp' ? tt('unitExp') : tt('unitPoint'), overview: buildGrowthOverview({}) })
     const profile = {
       name: typeof app.getNickname === 'function' ? app.getNickname() || '' : '',
       avatarUrl: typeof app.getAvatar === 'function' ? app.getAvatar() || '' : ''
@@ -388,7 +392,7 @@ Page({
   },
 
   buildMyRank(data) {
-    const unit = this.data.metric === 'exp' ? 'EXP' : '积分'
+    const unit = this.data.metric === 'exp' ? tt('unitExp') : tt('unitPoint')
     const owner = String(app.getUserID && app.getUserID() || '')
     const savedProfile = this._growthProfileOverride && this._growthProfileOverride.owner === owner ? this._growthProfileOverride : {}
     const profile = {
@@ -397,7 +401,7 @@ Page({
     }
     let me = null
     if (data.me && data.me.rank !== null && data.me.rank !== undefined) {
-      const name = profile.name || '我'
+      const name = profile.name || tt('me')
       me = {
         rank: data.me.rank,
         name,
@@ -464,7 +468,7 @@ Page({
       const hasBadgeSource = validSources[0]
       const raw = hasBadgeSource ? center.data.badges : []
       const badges = raw.map((b) => {
-        const name = b.badgeName || b.badgeCode || '徽章'
+        const name = b.badgeName || b.badgeCode || tt('badge')
         return {
           name,
           code: b.badgeCode || name,
@@ -493,7 +497,7 @@ Page({
       if (newlyUnlocked.length) {
         this._celebrationSeq = (this._celebrationSeq || 0) + 1
         celebrationEvent = 'badge:' + this._celebrationSeq + ':' + newlyUnlocked.map((item) => item.code).join('|')
-        badgeAnnouncement = '新徽章已点亮：' + newlyUnlocked.map((item) => item.name).join('、')
+        badgeAnnouncement = tt('newBadges') + newlyUnlocked.map((item) => item.name).join(tt('listSep'))
       }
       this._overviewLoading = false
       Object.assign(this, {

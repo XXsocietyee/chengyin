@@ -198,7 +198,7 @@ test('MC-057:客户列表按页请求,触底续读,服务端不分页时去重�
 
 test('MC-063:客户累计金额与成员价优先展示服务端格式化文本', () => {
   assert.match(read('pages/club/customers/view-model.js'), /text\(raw\.summary\.paidAmountText\) \|\| `¥\$\{trimMoney\(amount\)\}`/)
-  assert.match(read('pages/club/detail/index.js'), /'成员价 ' \+ c\.memberDiscountPriceText\.trim\(\)/)
+  assert.match(read('pages/club/detail/index.js'), /tt\('wMemberPrice'\) \+ ' ' \+ c\.memberDiscountPriceText\.trim\(\)/)
 })
 
 test('OR-020:自玩结算未勾选同意时同意行高亮,不再单独出提示文字行', () => {
@@ -221,7 +221,8 @@ test('OR-001:通行证/商品详情/通行证列表三页不再整页登录闸,�
 test('OR-006 / OR-007 / OR-008 / OR-010 / OR-017 / OR-048:通行证订单详情', () => {
   const js = read('subpackageMember/market/pass-order/index.js')
   const wxml = read('subpackageMember/market/pass-order/index.wxml')
-  assert.match(js, /if \(!st \|\| st === 'PENDING'\) cyToast\('已提交退款申请'\)/)
+  assert.match(js, /if \(!st \|\| st === 'PENDING'\) cyToast\(tt\('refundSubmitted'\)\)/)
+  assert.match(read('subpackageMember/i18n/memberMarketUi.js'), /refundSubmitted: '已提交退款申请'/)
   assert.match(js, /subscribe\.request\(\['refund'\]\)/)
   assert.match(js, /dangerKey: 'pass\.order\.cancel'/)
   assert.match(js, /'\/cancel', method: 'POST'/)
@@ -255,14 +256,14 @@ test('OR-018 / OR-026 / OR-047 / OR-048:通行证视图词表与定稿文案', (
   assert.equal(pp.passView(ov, '', 'ios', true).buyLabel, '开通通行证 ¥39')
   assert.equal(pp.passView(ov, '', 'ios', true).plans[0].price, '首发价 ¥39')
   const wxml = read('subpackageMember/market/membership/index.wxml')
-  assert.match(wxml, /title="城瘾30天通行证"/)
+  assert.match(wxml, /title="\{\{L\.membershipNav\|\|'城瘾30天通行证'\}\}"/)
   assert.doesNotMatch(wxml, /持证 ¥0/)
 })
 
 test('OR-019 / OR-024:续买放底栏,开通按钮上方固定同意须知', () => {
   const wxml = read('subpackageMember/market/membership/index.wxml')
   const foot = wxml.slice(wxml.indexOf('<view class="pp__foot"'))
-  assert.match(foot, /<cy-consent-check[^>]*text="已阅读并同意购买须知：不自动续费、退款为整单"/)
+  assert.match(foot, /<cy-consent-check[^>]*text="\{\{L\.agree\|\|'已阅读并同意购买须知：不自动续费、退款为整单'\}\}"/)
   assert.ok(foot.indexOf('cy-consent-check') < foot.indexOf('bindtap="onBuy"'))
   assert.doesNotMatch(wxml, /pp__renew/)
   assert.match(read('subpackageMember/market/membership/index.js'), /if \(!this\.data\.agreed\) \{ this\.setData\(\{ agreeAlert: true \}\); return \}/)
@@ -292,7 +293,7 @@ test('OR-021 / OR-029~035 / OR-044 / OR-045:我的订单列表', () => {
   assert.match(paid, /this\.getList\(false, true\)/)
   assert.match(js, /toast\(payFailText\(res\), \{ duration: 2000 \}\)/)
   assert.match(wxml, /wx:elif="\{\{item\.cmsTopic!=null\}\}"/)
-  assert.match(wxml, />已下架</)
+  assert.match(wxml, />\{\{L\.delisted\|\|'已下架'\}\}</)
   assert.doesNotMatch(wxml, /已支付订单不受影响/)
   assert.doesNotMatch(js, /\.\.\.'\)/)
   assert.equal((wxss.match(/\.orderbox_li_bot_left \.moh-amount\{/g) || []).length, 1)
@@ -301,7 +302,7 @@ test('OR-021 / OR-029~035 / OR-044 / OR-045:我的订单列表', () => {
 
 test('OR-036:订单详情未登录时结果面板给「登录」并重读同一单', () => {
   const dir = 'subpackageMember/components/cy/scene-member-order-detail/'
-  assert.match(read(dir + 'index.wxml'), /primary-text="\{\{loginRequired \? '登录' : ''\}\}" bind:primary="onLoginRetry"/)
+  assert.match(read(dir + 'index.wxml'), /primary-text="\{\{loginRequired \? \(L\.login\|\|'登录'\) : ''\}\}" bind:primary="onLoginRetry"/)
   assert.match(read(dir + 'index.js'), /retryLogin\(this, app, function \(\) \{ this\.setData\(\{ loginRequired: false \}\); this\.getData\(orderId\); \}\);/)
 })
 
@@ -366,10 +367,11 @@ test('OR-015:注销进入冷静期后清本机会话(服务端已 revokeAll)', (
 })
 
 test('OR-023:系统会话统一称「城瘾小助手」,只读提示「城瘾小助手不接收回复」', () => {
-  const chat = read('subpackageB/pages/im/chat/index.js') + read('subpackageB/pages/im/chat/index.wxml')
+  const chat = read('subpackageB/pages/im/chat/index.js') + read('subpackageB/pages/im/chat/index.wxml') + read('subpackageB/i18n/imChat.js')
   assert.doesNotMatch(chat, /'系统通知|>系统通知<|"系统通知"/)
   assert.match(chat, /城瘾小助手不接收回复/)
-  assert.match(read('subpackageB/pages/im/list/index.js'), /c\.type == 2 \? '城瘾小助手'/)
+  assert.match(read('subpackageB/pages/im/list/index.js'), /c\.type == 2 \? tt\('assistant'\)/)
+  assert.match(read('subpackageB/i18n/imList.js'), /assistant: '城瘾小助手'/)
   assert.match(read('pages/merchant/utils/inbox-preview.js'), /type == 2 \? '城瘾小助手'/)
 })
 

@@ -3,6 +3,10 @@
 //   kind(appeal | dispute)、status(open | accepted | rejected)、sessionId、topicId、topicName、nodeId、createTime。
 // 结论理由(resolutionNote)不在列表里出,点开落到那一局游玩页的计分全屏层(原型 A)。
 const { timeText, positiveId } = require('../report-common/view.js')
+const i18n = require('../../utils/i18n')
+require('../i18n/memberReport')
+const tt = (k, p) => i18n.t('memberReport', k, p)
+const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 
 const TABS = [
   { key: 'all', label: '全部' },
@@ -17,7 +21,7 @@ function text(value) { return value == null ? '' : String(value).trim() }
 
 function dateText(value) {
   const m = /^\d{4}-(\d{2})-(\d{2})/.exec(timeText(value))
-  return m ? Number(m[1]) + '月' + Number(m[2]) + '日' : ''
+  return m ? tt('md', { m: Number(m[1]), d: Number(m[2]), mon: MON[Number(m[1]) - 1] }) : ''
 }
 
 function normalizeAppeal(raw) {
@@ -30,10 +34,10 @@ function normalizeAppeal(raw) {
   const decided = status !== 'PENDING'
   return {
     key: kind + ':' + id,
-    title: KIND[kind] + (kind === 'APPEAL' && node ? ' · 第 ' + node + ' 个节点' : ''),
+    title: tt('k' + kind) + (kind === 'APPEAL' && node ? tt('node', { n: node }) : ''),
     sub: [text(raw.topicName), dateText(raw.createTime)].filter(Boolean).join(' · '),
     decided,
-    tagText: decided ? '已有结论' : '处理中',
+    tagText: decided ? tt('tabDecided') : tt('tabActive'),
     tagTone: !decided ? 'blue' : status === 'ACCEPTED' ? 'green' : 'mono',
     sessionId,
     topicId: positiveId(raw.topicId),
@@ -52,7 +56,8 @@ function filterRows(rows, tab) {
 }
 
 function reputation(raw) {
-  return REPUTATION[text(raw && raw.status).toUpperCase()] || null
+  const key = text(raw && raw.status).toUpperCase()
+  return REPUTATION[key] ? Object.assign({}, REPUTATION[key], { text: tt('rep' + key) }) : null
 }
 
 module.exports = { TABS, normalizeAppeal, normalizeList, filterRows, reputation, dateText }

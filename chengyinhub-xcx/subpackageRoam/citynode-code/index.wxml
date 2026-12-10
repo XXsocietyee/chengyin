@@ -13,7 +13,7 @@
     kind="missing-param"
     fill="{{true}}"
     size="lg"
-    cta="返回"
+    cta="{{L.back||'返回'}}"
     bind:cta="onMissingBack"
   />
 </view>

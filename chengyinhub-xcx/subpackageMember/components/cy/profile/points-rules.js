@@ -1,4 +1,5 @@
 'use strict';
+const i18n = require('../../../../utils/i18n'); require('../../../i18n/memberCmpProfile'); const tt = (k, p) => i18n.t('memberCmpProfile', k, p);
 
 /**
  * 「如何获取积分」弹窗的规则整理(纯函数,单测直接 require)。
@@ -40,11 +41,11 @@ function splitPointsRules(list) {
     const item = {
       id: row.id,
       eventType: row.eventType,
-      title: typeof row.title === 'string' && row.title.trim() ? row.title.trim() : '积分规则',
+      title: typeof row.title === 'string' && row.title.trim() ? row.title.trim() : tt('pointsRule'),
       description: typeof row.description === 'string' ? row.description.trim() : '',
       points: value,
       // null = 后台没配数值,页面显示「以平台规则为准」而不是 +0
-      pointsText: value === null ? '以平台规则为准' : '',
+      pointsText: value === null ? tt('platformRule') : '',
       doneCount: Number(row.pointsNum) > 0 ? Number(row.pointsNum) : 0,
     };
     if (Number(row.eventType) === SPEND_EVENT_TYPE) spend.push(item);

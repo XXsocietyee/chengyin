@@ -49,7 +49,7 @@ test('优惠券深链缺少 id 时进入 missing-param，并提供真实退出�
   page.onLoad({})
 
   assert.equal(page.data.entryState, 'missing-param')
-  assert.match(wxml(), /<cy-state-shell\b[^>]*kind="missing-param"[^>]*primary="返回"[^>]*bind:primary="onClose"/s)
+  assert.match(wxml(), /<cy-state-shell\b[^>]*kind="missing-param"[^>]*primary="\{\{L\.back\|\|'返回'\}\}"[^>]*bind:primary="onClose"/s)
   page.onClose()
   assert.deepEqual(sandbox.nav, [{
     api: 'reLaunch',
@@ -132,7 +132,7 @@ test('没有可用二维码时，核销轮询失败才进入阻断 error', () =>
 test('负控：轮询异常退回无条件阻断时，ready 二维码保护必须判红', () => {
   const original = source()
   const mutated = original.replace(
-    "that.onPollFail(that.friendlyQrError(res && res.msg, '核销状态暂不可用，请稍后重试'));",
+    "that.onPollFail(that.friendlyQrError(res && res.msg, tt('pollUnavailable')));",
     "that.setData({ qrState: 'error' });",
   )
   assert.notEqual(mutated, original, '变异锚点失效：未找到轮询异常分级入口')

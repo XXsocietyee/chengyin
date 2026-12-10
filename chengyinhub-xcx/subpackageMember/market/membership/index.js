@@ -8,6 +8,9 @@ const pp = require('../../utils/platform-pass.js')
 const payFlow = require('../../utils/platform-pass-pay.js')
 const roleGuard = require('../../../utils/roleGuard.js')
 const session = require('../../../utils/session/login-reload.js')
+const i18n = require('../../../utils/i18n')
+require('../../i18n/memberMarketUi')
+const tt = (k, p) => i18n.t('memberMarketUi', k, p)
 
 const REVEAL = '/subpackagePass/reveal/index'
 const PASS_ORDER = '/subpackageMember/market/pass-order/index'
@@ -47,6 +50,7 @@ Page({
     reduced: false
   },
   onLoad() {
+    i18n.attach(this, 'memberMarketUi')
     let reduced = false
     try { reduced = !!readReducedMotion() } catch (e) { reduced = false }
     this.setData({ reduced })
@@ -123,7 +127,7 @@ Page({
         this.setData({ buyError: pp.WORDS.CONFIRMING })
         return
       }
-      this.setData({ buyError: r.message || '开通失败，请稍后再试' })
+      this.setData({ buyError: r.message || tt('openFail') })
     })
   },
   /** 确认中 → 回到同一张订单继续查 */

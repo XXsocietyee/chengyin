@@ -3,6 +3,8 @@
 // PG-005:进页先判登录,游客由 cy-access-gate 盖住,不发出码请求。
 const app = getApp();
 const { safeDecode } = require('../../utils/safe-decode.js');
+const i18n = require('../../utils/i18n');
+require('../i18n/roamCitynode');
 
 Page({
   data: {
@@ -14,11 +16,12 @@ Page({
   },
 
   onLoad(options) {
+    i18n.attach(this, 'roamCitynode');
     const o = options || {};
     const poiId = o.poiId ? String(o.poiId) : '';
     this.setData({
       poiId,
-      name: o.name ? safeDecode(o.name) : '节点',
+      name: o.name ? safeDecode(o.name) : i18n.t('roamCitynode', 'node'),
       state: poiId ? 'ready' : 'missing',
       guest: !(typeof app.getUserID === 'function' && app.getUserID()),
     });

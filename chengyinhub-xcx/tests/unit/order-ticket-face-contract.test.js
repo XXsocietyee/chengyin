@@ -8,8 +8,8 @@ const read = (file) => fs.readFileSync(path.join(ROOT, file), 'utf8')
 
 function assertOrderDetailContract(js, wxml) {
   // 探店日订单必须有自己的字面与集合信息,不得再被标成「经典定向场次」
-  assert.match(js, /'自由探索'/)
-  assert.match(js, /'进入游玩'/)
+  assert.match(js, /tt\('typeFree'\)/)
+  assert.match(js, /tt\('enterPlay'\)/)
   assert.match(js, /info\.sessionTimeText/)
   assert.match(js, /info\.meetingPointText/)
   assert.match(js, /openMeetingPoint\(\)/)
@@ -31,7 +31,7 @@ function assertOrderDetailContract(js, wxml) {
   assert.match(wxml, /meetingPointDisplayText/)
   // 稿 578:2329:集合点那一行的值是蓝色的「外滩源 · 查看」
   assert.match(wxml, /orow-v--link'\}\}">\{\{info\.meetingPointDisplayText\}\}/)
-  assert.match(js, /坐标待补充/)
+  assert.match(js, /tt\('coordTbd'\)/)
 }
 
 function assertWalletContract(wxml, wxss, json) {
@@ -50,13 +50,13 @@ function assertWalletContract(wxml, wxss, json) {
   /* 2026-10-28 业主:点卡翻面出示入场码,卡上不写状态;读屏只读「出示入场码 / 翻回正面」+ 票名 */
   // F13:置灰的票读屏读它的标签(「12月1日开始」/「退款中」),不说「出示入场码」
   // 2026-12-05 peek 卡带:居中卡读法不变;露出的邻卡是按钮,读「下一张票：票名」/「上一张票：票名」
-  assert.match(wxml, /aria-label="\{\{index === currentSwiperTicket \? \(\(item\.wLocked \? item\.wTag : \(flipped \? '翻回正面' : '出示入场码'\)\) \+ '，' \+ item\.wTitle\) : \(\(dk\.role\(index, currentSwiperTicket, ticketList\.length\) === 'n' \? '下一张票：' : '上一张票：'\) \+ item\.wTitle\)\}\}"/,
+  assert.match(wxml, /aria-label="\{\{index === currentSwiperTicket \? \(\(item\.wLocked \? item\.wTag : \(flipped \? \(L\.flipBack\|\|'翻回正面'\) : \(L\.showCode\|\|'出示入场码'\)\)\) \+ \(L\.sep\|\|'，'\) \+ item\.wTitle\) : \(\(dk\.role\(index, currentSwiperTicket, ticketList\.length\) === 'n' \? \(L\.next\|\|'下一张票：'\) : \(L\.prev\|\|'上一张票：'\)\) \+ item\.wTitle\)\}\}"/,
     '票名必须以 aria-label 保留(读屏等价物)')
   /* 2026-10-22 业主:票夹标题放回顶栏居中。仍是悬浮(overlay)导航 —— 不长出实底导航条。 */
   assert.match(wxml, /<cy-nav-bar overlay pill pillDark tint="light" title=""\s*\/>/,
     '全屏主题图上只保留悬浮导航(返回),不得重新长出实底导航条')
   // F13(OR-011):顶栏大标题就是「票夹」,不再是筛选弹出
-  assert.match(wxml, /class="wl-nav__b">票夹</, '导航下一行左对齐「票夹」')
+  assert.match(wxml, /class="wl-nav__b">\{\{L\.title\|\|'票夹'\}\}</, '导航下一行左对齐「票夹」')
   assert.doesNotMatch(read('subpackageMember/signup/index.js'), /walFilterLabel/)
   assert.match(wxss, /\.signup \.ztbg\s*\{[^}]*pointer-events:\s*none/s)
   assert.match(wxss, /\.davidwu\s*\{[^}]*position:\s*relative;[^}]*z-index:\s*1/s,
@@ -73,7 +73,7 @@ function assertWalletContract(wxml, wxss, json) {
   /* 2026-10-28 业主:票夹只放能用的票,进游戏走底部「开始游戏」,卡面不再有 cta / 状态 / 「去支付」 */
   assert.match(wxml, /bindtap="goTicket" data-index="\{\{currentSwiperTicket\}\}" data-go="1"/)
   // P-27(2026-11-02):城市定向通关后同一颗按钮写「查看记录」,其余仍是「开始游戏」
-  assert.match(wxml, /<text>\{\{ticketList\[currentSwiperTicket\]\.topicCompleted \? '查看记录' : '开始游戏'\}\}<\/text>/)
+  assert.match(wxml, /<text>\{\{ticketList\[currentSwiperTicket\]\.topicCompleted \? \(L\.viewRecord\|\|'查看记录'\) : \(L\.start\|\|'开始游戏'\)\}\}<\/text>/)
   // F13:置灰(即将开始 / 退款中)的卡不出背面、不出「开始游戏 / 查看记录」
   assert.match(wxml, /class="wc__face wc__back" wx:if="\{\{index === currentSwiperTicket && !item\.wLocked\}\}"/)
   assert.match(wxml, /!ticketList\[currentSwiperTicket\]\.wNoGame && !ticketList\[currentSwiperTicket\]\.wLocked\}\}"/)

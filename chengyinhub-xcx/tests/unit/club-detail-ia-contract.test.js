@@ -65,6 +65,7 @@ function loadDetail() {
       if (request === '../../../utils/club-post-repost.js') return require('../../utils/club-post-repost.js')
       // 2026-11-22 一位小数:金额显示统一走 utils/money-format.js(纯模块,给真实现)
       if (/(^|\/)utils\/money-format\.js$/.test(request)) return module.require('../../utils/money-format.js')
+      if (request === '../../../utils/i18n' || /^\.\.\/i18n\/club\w+$/.test(request)) return require(request === '../../../utils/i18n' ? '../../utils/i18n.js' : '../../pages/club/i18n/' + request.slice(8) + '.js')
       throw new Error(`unexpected require: ${request}`)
     },
     Set,
@@ -137,6 +138,7 @@ function loadSettings() {
       if (request === '../../../utils/club-post-repost.js') return require('../../utils/club-post-repost.js')
       // 2026-11-22 一位小数:金额显示统一走 utils/money-format.js(纯模块,给真实现)
       if (/(^|\/)utils\/money-format\.js$/.test(request)) return module.require('../../utils/money-format.js')
+      if (request === '../../../utils/i18n' || /^\.\.\/i18n\/club\w+$/.test(request)) return require(request === '../../../utils/i18n' ? '../../utils/i18n.js' : '../../pages/club/i18n/' + request.slice(8) + '.js')
       throw new Error(`unexpected require: ${request}`)
     },
     wx: {
@@ -719,7 +721,7 @@ test('L06(c):需审核团申请留言必填、60 字内；公开团一键加入'
   assert.ok(open.requests.some(r => r.url === '/api/club/join'))
 
   const view = read(DETAIL_WXML)
-  assert.match(view, /aria-disabled="true">等待主理人审核<\/view>/)
+  assert.match(view, /aria-disabled="true">\{\{L\.awaitingReview\|\|'等待主理人审核'\}\}<\/view>/)
 })
 
 test('L06(b/d/e):头部元信息；商家可加入、活动卡给「邀约承接」；俱乐部页无邀约浮条', () => {

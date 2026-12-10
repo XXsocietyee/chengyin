@@ -6,6 +6,7 @@
 // 只动 transform / opacity;减少动态效果(系统或 App 设置)时整段不出,直接是收集册。
 const { readReducedMotion } = require('../../../utils/motion-preference.js')
 const { ALBUM_ROUTES, ALBUM_SEGS } = require('../album-head/routes.js')
+const i18n = require('../../../utils/i18n'); require('../../i18n/p3Album')
 
 const LAND_MS = 40
 const RING_MS = 1500
@@ -24,6 +25,8 @@ Component({
   data: { show: false, land: false, ring: false, out: false, still: false, flip: -1, idx: 0, pages: ALBUM_SEGS, navTop: 64 },
   lifetimes: {
     attached() {
+      i18n.attach(this, 'p3Album')
+      this.setData({ pages: ALBUM_SEGS.map(s => Object.assign({}, s, { label: i18n.t('p3Album', 'seg_' + s.key) })) })
       const pages = getCurrentPages()
       const page = pages[pages.length - 1]
       const from = page && page.options ? page.options.from : ''

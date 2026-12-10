@@ -268,7 +268,7 @@ test('D12 参与详情缺参不是错误态插画', () => {
 
 test('B09 漫游找不到这次记录走缺参图标', () => {
   const wxml = read('subpackageRoam/components/cy/scene-roam-session/index.wxml')
-  assert.match(wxml, /<cy-empty[^>]*kind="missing-param"[^>]*title="找不到这次漫游"/)
+  assert.match(wxml, /<cy-empty[^>]*kind="missing-param"[^>]*title="\{\{L\.rsMissing\|\|'找不到这次漫游'\}\}"/)
 })
 
 test('A30 定位权限条是唯一恢复出口，不叠加载失败胶囊（L05-151:列表正常时胶囊仍在）', () => {
@@ -442,13 +442,13 @@ test('同页状态筛选走 chip 药丸，不走 fill 下划线', () => {
 
 test('提现记录和邀请记录深链壳只留一次页面标题', () => {
   const withdraw = read('subpackageMember/tixianjilu/tixianjilu.wxml')
-  assert.match(withdraw, /<cy-page-title title="提现记录"/)
+  assert.match(withdraw, /<cy-page-title title="\{\{L\.withdrawals\|\|'提现记录'\}\}"/)
   assert.doesNotMatch(withdraw, /<cy-sheet/)
   assert.match(withdraw, /<cy-scene-member-withdraw-history id="withdrawHistory"/)
   assert.doesNotMatch(read('subpackageMember/tixianjilu/tixianjilu.json'), /cy-sheet/)
 
   const invite = read('subpackageMember/myinvite/myinvite.wxml')
-  assert.match(invite, /<cy-page-title title="邀请记录"/)
+  assert.match(invite, /<cy-page-title title="\{\{L\.invites\|\|'邀请记录'\}\}"/)
   assert.doesNotMatch(invite, /<cy-sheet/)
   assert.match(invite, /<cy-scene-member-invite-history id="inviteHistory"/)
   assert.doesNotMatch(read('subpackageMember/myinvite/myinvite.json'), /cy-sheet/)

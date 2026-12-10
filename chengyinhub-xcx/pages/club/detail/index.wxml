@@ -17,21 +17,21 @@
   <view class="club-nav-spacer" style="height: {{statusBarHeight + navBarHeight}}px;"></view>
   <!-- 不存在/加载失败 -->
   <!-- 2026-12-02 补齐标题与返回出口，避免俱乐部不存在/加载失败时落入无操作空白错误页 -->
-  <cy-error wx:if="{{notFound}}" load-failure="{{true}}" fill size="lg" title="俱乐部没能打开" retry="返回" bind:retry="goBack" />
+  <cy-error wx:if="{{notFound}}" load-failure="{{true}}" fill size="lg" title="{{L.openFail||'俱乐部没能打开'}}" retry="{{L.back||'返回'}}" bind:retry="goBack" />
   <!-- PR10 F-W1-12:未登录(无会话 / 401)不是加载失败,给登录引导 -->
   <cy-empty wx:elif="{{loginRequired}}" kind="no-permission" fill size="lg"
-    title="登录后查看俱乐部" cta="登录" bind:cta="onLoginRetry" />
+    title="{{L.loginToView||'登录后查看俱乐部'}}" cta="{{L.login||'登录'}}" bind:cta="onLoginRetry" />
   <!-- SC-CL-SHARE:失效/无效分享链接(服务端明确拒绝)给出原因;第十二轮 k9(p1 N-6):不再写返回提示副行,改成一个「返回」按钮(同导航栏 goBack,分享直达时回发现页) -->
-  <cy-error wx:elif="{{clubGoneText}}" fill size="lg" title="{{clubGoneText}}" retry="返回" bind:retry="goBack" />
+  <cy-error wx:elif="{{clubGoneText}}" fill size="lg" title="{{clubGoneText}}" retry="{{L.back||'返回'}}" bind:retry="goBack" />
 
-  <cy-skeleton wx:elif="{{!detailLoaded}}" type="detail" loading-label="正在加载俱乐部详情" />
+  <cy-skeleton wx:elif="{{!detailLoaded}}" type="detail" loading-label="{{L.loadingDetail||'正在加载俱乐部详情'}}" />
 
   <block wx:elif="{{club}}">
     <!-- 封面 Hero + Logo(完整露出,不被裁切) -->
     <view class="cover-wrap">
       <view class="cover-bg">
         <image wx:if="{{club.cover}}" class="cover-img" src="{{club.cover}}" mode="aspectFill" lazy-load="true" />
-        <view wx:else class="cover-fallback" aria-role="img" aria-label="{{club.name}} 使用默认封面">
+        <view wx:else class="cover-fallback" aria-role="img" aria-label="{{club.name}} {{L.defaultCover||'使用默认封面'}}">
           <image class="cover-fallback-art" src="/pages/club/images/club_cover_default.png" mode="aspectFill" lazy-load="true" />
         </view>
       </view>
@@ -52,7 +52,7 @@
         </view>
         <!-- 2026-10-22 owner:分享挪到名字行右端(加入按钮已改成底部悬浮,这一格空出来了)。
              CU-C-61:分享只能走原生 <button open-type="share"> —— view + bindtap 打不开转发面板。 -->
-        <button class="profile-share" open-type="share" aria-label="分享俱乐部" wx:if="{{club}}" hover-class="cy-pressed" hover-stay-time="80">
+        <button class="profile-share" open-type="share" aria-label="{{L.shareClub||'分享俱乐部'}}" wx:if="{{club}}" hover-class="cy-pressed" hover-stay-time="80">
           <cy-icon name="share" size="36" />
         </button>
 
@@ -73,13 +73,13 @@
         <view class="profile-meta-row">
           <view class="profile-meta-chip">
             <cy-icon class="profile-meta-ico" name="{{club.joinPolicy == 1 ? 'lock' : 'check'}}" size="38" />
-            <text class="profile-meta-text">{{club.joinPolicyText}}加入</text>
+            <text class="profile-meta-text">{{club.joinPolicyText}}{{L.isEn ? '' : '加入'}}</text>
           </view>
           <!-- 「退出」全仓只有这一个入口,删了成员就没路退。 -->
-          <text class="profile-quit" wx:if="{{club.isJoined && !club.isOwner}}" bindtap="onQuit" aria-role="button" aria-label="退出俱乐部" hover-class="cy-pressed" hover-stay-time="80">退出</text>
+          <text class="profile-quit" wx:if="{{club.isJoined && !club.isOwner}}" bindtap="onQuit" aria-role="button" aria-label="{{L.quitClub||'退出俱乐部'}}" hover-class="cy-pressed" hover-stay-time="80">{{L.quit||'退出'}}</text>
         </view>
       </view>
-      <text wx:if="{{!club.isJoined && !club.isOwner && club.myJoinStatus === 2 && club.myJoinReviewReason}}" class="join-review-reason">申请未通过：{{club.myJoinReviewReason}}</text>
+      <text wx:if="{{!club.isJoined && !club.isOwner && club.myJoinStatus === 2 && club.myJoinReviewReason}}" class="join-review-reason">{{L.rejectedPrefix||'申请未通过：'}}{{club.myJoinReviewReason}}</text>
       <!-- 2026-09-09 按稿删「进入群聊」:稿 N1b 47:2 / N3 20:137 的头部到 meta 行就结束。
            群聊本身没删,IM 页在会话列表、名片、合作列表三处仍有入口。 -->
 
@@ -98,11 +98,11 @@
       <!-- 发帖入口:一条 pill。2026-10-27 P-20 owner:点开是全站统一的全屏发帖弹窗(带草稿),
            不再在页内展开 textarea。没有帖子时它仍在空态上方(M-33)。 -->
       <view class="post-composer-collapsed" wx:if="{{canSeeMembers && (club.memberPostAllowed != 0 || club.isOwner || club.viewerIsAdmin || canModerateContent)}}" bindtap="openComposer"
-            aria-role="button" aria-label="发布俱乐部动态" hover-class="cy-pressed" hover-stay-time="80">
-        <cy-avatar class="post-composer-me" size="72" src="{{myAvatar || '/images/d_profile.png'}}" name="我" />
+            aria-role="button" aria-label="{{L.postAria||'发布俱乐部动态'}}" hover-class="cy-pressed" hover-stay-time="80">
+        <cy-avatar class="post-composer-me" size="72" src="{{myAvatar || '/images/d_profile.png'}}" name="{{L.me||'我'}}" />
         <view class="post-composer-col">
-          <text class="post-composer-who">{{myNickname || '城瘾玩家'}}</text>
-          <text class="post-composer-ph">有什么新鲜好玩的分享吗？</text>
+          <text class="post-composer-who">{{myNickname || L.player || '城瘾玩家'}}</text>
+          <text class="post-composer-ph">{{L.composerPh||'有什么新鲜好玩的分享吗？'}}</text>
           <view class="post-composer-tools">
             <!-- 2026-10-29 V-04 业主:第一枚是图片图标,不是空线框方块 -->
             <cy-icon class="post-composer-ico" name="image" size="44" />
@@ -115,46 +115,46 @@
       <block wx:if="{{posts.length}}">
         <view id="club-post-{{item.feedKey}}" class="club-post-anchor" wx:for="{{posts}}" wx:key="feedKey" style="{{pmPosts === 1 ? '--pm-p:1;' : (pmPosts === 2 ? '--pm-p-d:.32s;--pm-p-s:1;' : '')}}">
           <cy-post-card expandable-text post="{{item}}" index="{{index}}" light="{{isMerchantViewer}}" user-id="{{myMemberId}}" interactive-actions interactive-user interactive-media show-follow show-share show-repost
-            accessibility-label="查看{{item.memberNickname || '城瘾玩家'}}的动态"
+            accessibility-label="{{L.viewPostOf||'查看'}}{{item.memberNickname || L.player || '城瘾玩家'}}{{L.isEn ? '' : '的动态'}}"
             bind:detail="onPostDetail" bind:user="onPostUser" bind:follow="onFollowPost" bind:preview="onPreviewImage"
             bind:like="onLikePost" bind:repost="onRepostPost" bind:comment="onToggleComments" bind:playdetail="onPostReference" bind:play="onPostReferencePlay">
             <!-- F0098:被引对象当前不可见 ⇒ 只给中性标签,不显示标题封面,也不猜是删了还是转私密 -->
-            <view slot="special" class="post-ref-unavailable" wx:if="{{item.refUnavailable}}">引用不可用</view>
+            <view slot="special" class="post-ref-unavailable" wx:if="{{item.refUnavailable}}">{{L.refUnavailable||'引用不可用'}}</view>
             <!-- 转发条目的原帖可能在别的俱乐部:本俱乐部的编辑/置顶/删除不作用在它上面 -->
             <view slot="moderation" class="post-moderation" wx:if="{{!item.isRepostItem}}">
-              <view class="post-moderation__action" wx:if="{{(myMemberId && item.authorMemberId == myMemberId) || (canModerateContent && item.type == 2)}}" catchtap="onEditPost" data-id="{{item.id}}" aria-role="button" aria-label="编辑动态" hover-class="cy-pressed" hover-stay-time="80">编辑</view>
-              <view class="post-moderation__action" wx:if="{{canModerateContent && item.type == 2}}" catchtap="onTogglePin" data-id="{{item.id}}" aria-role="button" aria-label="{{item.isPinned ? '取消置顶公告' : '置顶公告'}}" hover-class="cy-pressed" hover-stay-time="80">{{item.isPinned ? '取消置顶' : '置顶'}}</view>
-              <view class="post-moderation__action" wx:if="{{item.version > 0}}" catchtap="onViewPostHistory" data-id="{{item.id}}" aria-role="button" aria-label="查看动态编辑历史" hover-class="cy-pressed" hover-stay-time="80">历史</view>
-              <view class="post-moderation__action" wx:if="{{canModerateContent || (myMemberId && item.authorMemberId == myMemberId)}}" catchtap="onDeletePost" data-id="{{item.id}}" aria-role="button" aria-label="删除动态" hover-class="cy-pressed" hover-stay-time="80">删除</view>
+              <view class="post-moderation__action" wx:if="{{(myMemberId && item.authorMemberId == myMemberId) || (canModerateContent && item.type == 2)}}" catchtap="onEditPost" data-id="{{item.id}}" aria-role="button" aria-label="{{L.editPostAria||'编辑动态'}}" hover-class="cy-pressed" hover-stay-time="80">{{L.edit||'编辑'}}</view>
+              <view class="post-moderation__action" wx:if="{{canModerateContent && item.type == 2}}" catchtap="onTogglePin" data-id="{{item.id}}" aria-role="button" aria-label="{{item.isPinned ? (L.unpinAria||'取消置顶公告') : (L.pinAria||'置顶公告')}}" hover-class="cy-pressed" hover-stay-time="80">{{item.isPinned ? (L.unpin||'取消置顶') : (L.pin||'置顶')}}</view>
+              <view class="post-moderation__action" wx:if="{{item.version > 0}}" catchtap="onViewPostHistory" data-id="{{item.id}}" aria-role="button" aria-label="{{L.historyAria||'查看动态编辑历史'}}" hover-class="cy-pressed" hover-stay-time="80">{{L.history||'历史'}}</view>
+              <view class="post-moderation__action" wx:if="{{canModerateContent || (myMemberId && item.authorMemberId == myMemberId)}}" catchtap="onDeletePost" data-id="{{item.id}}" aria-role="button" aria-label="{{L.deletePostAria||'删除动态'}}" hover-class="cy-pressed" hover-stay-time="80">{{L.del||'删除'}}</view>
               <!-- CU-C-52:自己的帖子不给举报入口 —— 编辑/删除都有作者条件,只这一行漏了,
                    点下去会走完「举报 → 确认 → 已举报」,作者举报自己没有任何用途。
                    口径与成员行 :337 的成员举报一致(绝不报自己)。 -->
-              <view class="post-moderation__action" wx:if="{{item.authorMemberId != myMemberId}}" catchtap="onReportPost" data-id="{{item.id}}" aria-role="button" aria-label="举报动态" hover-class="cy-pressed" hover-stay-time="80">举报</view>
+              <view class="post-moderation__action" wx:if="{{item.authorMemberId != myMemberId}}" catchtap="onReportPost" data-id="{{item.id}}" aria-role="button" aria-label="{{L.reportPostAria||'举报动态'}}" hover-class="cy-pressed" hover-stay-time="80">{{L.report||'举报'}}</view>
             </view>
           </cy-post-card>
           <view class="comments" wx:if="{{openCommentPost === item.id}}">
             <view class="comment" wx:for="{{comments}}" wx:for-item="cm" wx:key="id">
-              <text class="comment-name">{{cm.nickname || '城瘾玩家'}}：</text>
+              <text class="comment-name">{{cm.nickname || L.player || '城瘾玩家'}}{{L.colon||'：'}}</text>
               <text class="comment-text">{{cm.content}}</text>
-              <text wx:if="{{canModerateContent || (myMemberId && cm.memberId == myMemberId)}}" catchtap="onDeleteComment" data-id="{{cm.id}}" class="comment-mod" aria-role="button" aria-label="删除评论" hover-class="cy-pressed" hover-stay-time="80">删除</text>
+              <text wx:if="{{canModerateContent || (myMemberId && cm.memberId == myMemberId)}}" catchtap="onDeleteComment" data-id="{{cm.id}}" class="comment-mod" aria-role="button" aria-label="{{L.deleteCommentAria||'删除评论'}}" hover-class="cy-pressed" hover-stay-time="80">{{L.del||'删除'}}</text>
               <!-- CU-C-138:本人评论不给举报 —— 上面动态 :162、成员 :337 都有作者闸,只有这一行漏了,
                    点下去走完「举报 → 确认 → 已举报」,给自己开一张无意义审核单。删除入口保留。 -->
-              <text wx:if="{{cm.memberId != myMemberId}}" catchtap="onReportComment" data-id="{{cm.id}}" class="comment-mod" aria-role="button" aria-label="举报评论" hover-class="cy-pressed" hover-stay-time="80">举报</text>
+              <text wx:if="{{cm.memberId != myMemberId}}" catchtap="onReportComment" data-id="{{cm.id}}" class="comment-mod" aria-role="button" aria-label="{{L.reportCommentAria||'举报评论'}}" hover-class="cy-pressed" hover-stay-time="80">{{L.report||'举报'}}</text>
             </view>
-            <cy-error wx:if="{{commentsError}}" size="sm" title="评论加载失败" sub="{{commentsError}}" retry="重试" bind:retry="retryLoadComments" />
-            <cy-empty wx:elif="{{commentsLoaded && !comments.length}}" size="sm" title="还没有评论，来抢沙发" />
+            <cy-error wx:if="{{commentsError}}" size="sm" title="{{L.commentsFail||'评论加载失败'}}" sub="{{commentsError}}" retry="{{L.retry||'重试'}}" bind:retry="retryLoadComments" />
+            <cy-empty wx:elif="{{commentsLoaded && !comments.length}}" size="sm" title="{{L.noComments||'还没有评论，来抢沙发'}}" />
             <view class="comment-bar" wx:if="{{canSeeMembers}}">
-              <input class="comment-input" value="{{commentText}}" bindinput="onCommentInput" placeholder="写评论…" placeholder-class="post-ph" confirm-type="send" bindconfirm="onCommentSubmit" />
-              <view class="comment-send {{commenting ? 'disabled' : ''}}" catchtap="onCommentSubmit" aria-role="button" aria-label="发送评论" aria-disabled="{{commenting}}" hover-class="{{commenting ? 'none' : 'cy-pressed'}}" hover-stay-time="80">发送</view>
+              <input class="comment-input" value="{{commentText}}" bindinput="onCommentInput" placeholder="{{L.commentPh||'写评论…'}}" placeholder-class="post-ph" confirm-type="send" bindconfirm="onCommentSubmit" />
+              <view class="comment-send {{commenting ? 'disabled' : ''}}" catchtap="onCommentSubmit" aria-role="button" aria-label="{{L.sendCommentAria||'发送评论'}}" aria-disabled="{{commenting}}" hover-class="{{commenting ? 'none' : 'cy-pressed'}}" hover-stay-time="80">{{L.send||'发送'}}</view>
             </view>
           </view>
         </view>
       </block>
       <!-- E-09:失败不能渲染成「还没有帖子」——错误态给重试,空态只在成功且真的为空时出 -->
       <!-- 1121:首读帖文期间给骨架,别先空着再整列弹出 -->
-      <cy-skeleton wx:elif="{{!postsLoaded}}" type="feed-card" count="2" loading-label="正在加载帖文" />
-      <cy-error load-failure wx:elif="{{postsError}}" size="sm" title="帖文加载失败" sub="{{postsError}}" retry="重试" bind:retry="loadPosts" />
-      <cy-empty wx:elif="{{postsLoaded}}" title="暂无帖文" sub="{{canSeeMembers ? '' : '入会后可发布'}}" />
+      <cy-skeleton wx:elif="{{!postsLoaded}}" type="feed-card" count="2" loading-label="{{L.loadingPosts||'正在加载帖文'}}" />
+      <cy-error load-failure wx:elif="{{postsError}}" size="sm" title="{{L.postsFail||'帖文加载失败'}}" sub="{{postsError}}" retry="{{L.retry||'重试'}}" bind:retry="loadPosts" />
+      <cy-empty wx:elif="{{postsLoaded}}" title="{{L.noPosts||'暂无帖文'}}" sub="{{canSeeMembers ? '' : (L.joinToPost||'入会后可发布')}}" />
     </view>
 
     <!-- 活动(城市路线) -->
@@ -171,17 +171,17 @@
           </view>
           <view class="ev-body">
             <view class="ev-name">{{item.name}}</view>
-            <view class="ev-time">{{item.addressName || '城瘾'}} · {{item.categoryText}}</view>
+            <view class="ev-time">{{item.addressName || L.brand || '城瘾'}} · {{item.categoryText}}</view>
             <!-- 三列只出真算得出来的:某一格为空就整格不出,不用 0 冒充 -->
             <view class="ev-stats" wx:if="{{item.signupText || item.stationText || item.mileageText}}">
               <view class="ev-stat" wx:if="{{item.signupText}}">
-                <text class="ev-stat-num">{{item.signupText}}</text><text class="ev-stat-label">已报名</text>
+                <text class="ev-stat-num">{{item.signupText}}</text><text class="ev-stat-label">{{L.evSignedUp||'已报名'}}</text>
               </view>
               <view class="ev-stat" wx:if="{{item.stationText}}">
-                <text class="ev-stat-num">{{item.stationText}}</text><text class="ev-stat-label">节点</text>
+                <text class="ev-stat-num">{{item.stationText}}</text><text class="ev-stat-label">{{L.evStops||'节点'}}</text>
               </view>
               <view class="ev-stat" wx:if="{{item.mileageText}}">
-                <text class="ev-stat-num">{{item.mileageText}}</text><text class="ev-stat-label">路线</text>
+                <text class="ev-stat-num">{{item.mileageText}}</text><text class="ev-stat-label">{{L.evRoute||'路线'}}</text>
               </view>
             </view>
             <view class="ev-acts" wx:if="{{merchantUndertake || canManage || canReport}}">
@@ -194,7 +194,7 @@
                    不按主题作者 —— 俱乐部转让后两者可能不同;选场次时再滤掉本人开的场。P-14:入口收进「更多」。
                    2026-11-26 业主推翻 2026-11-22 V-23 隐藏:topicReportExposed=true,别人的活动重新露出;不挂在封面上。 -->
               <view wx:if="{{canReport}}" class="ev-more ugc-report" catchtap="onEventMore" data-id="{{item.id}}" data-name="{{item.name}}"
-                aria-role="button" aria-label="{{item.name || '该活动'}} 更多操作" hover-class="cy-pressed" hover-stay-time="80" hover-stop-propagation="true"><cy-icon name="more" size="36" /></view>
+                aria-role="button" aria-label="{{item.name || L.thisEvent || '该活动'}} {{L.moreActions||'更多操作'}}" hover-class="cy-pressed" hover-stay-time="80" hover-stop-propagation="true"><cy-icon name="more" size="36" /></view>
             </view>
           </view>
         </view>
@@ -210,11 +210,11 @@
         </view>
         <block wx:if="{{upcomingTopics.length}}">
           <template wx:for="{{upcomingTopics}}" wx:key="id" is="clubEventCard"
-            data="{{item: item, canManage: club.isOwner || club.viewerIsAdmin || canCheckInEvents, canReport: topicReportExposed && canSeeMembers, merchantUndertake: isMerchantViewer}}" />
+            data="{{item: item, canManage: club.isOwner || club.viewerIsAdmin || canCheckInEvents, canReport: topicReportExposed && canSeeMembers, merchantUndertake: isMerchantViewer, L: L}}" />
         </block>
-        <cy-empty wx:else class="ev-empty" title="暂时俱乐部还没有活动" cta="{{club.isOwner || canManageActivities ? '发布主题' : ''}}" bind:cta="onCreateTeam" />
+        <cy-empty wx:else class="ev-empty" title="{{L.noEvents||'暂时俱乐部还没有活动'}}" cta="{{club.isOwner || canManageActivities ? '发布主题' : ''}}" bind:cta="onCreateTeam" />
       </block>
-      <cy-error load-failure wx:elif="{{topicState === 'error'}}" title="活动列表加载失败" retry="重新加载" bind:retry="loadTopics" />
+      <cy-error load-failure wx:elif="{{topicState === 'error'}}" title="{{L.eventsFail||'活动列表加载失败'}}" retry="{{L.reload||'重新加载'}}" bind:retry="loadTopics" />
     </view>
 
     <!-- 概览 -->
@@ -223,7 +223,7 @@
          N3(主理人/管理员) MembersHead 多一个「邀请成员 ›」;N5(普通会员)只有标题+分隔线;
          N6(未加入)成员条与榜单整块换成 Locked 卡 —— 三态靠角色分,不是逐像素抄同一版。 -->
     <view class="feed feed--plain ov cy-rise-in" wx:elif="{{activeTab === 'overview'}}">
-      <text class="ov-intro">{{club.description || '暂无简介'}}</text>
+      <text class="ov-intro">{{club.description || L.noIntro || '暂无简介'}}</text>
 
       <!-- Facts 三宫格(23:4):主理人 / 俱乐部类型 / 所在城市 —— 原来是三个上下堆叠的 label+text 区块。
            2026-10-27 P-16 owner 更正(原型批注):三个灰色圆角块和「俱乐部勋章」灰条保持原样;
@@ -231,23 +231,23 @@
       <view class="ov-facts">
         <view class="ov-fact">
           <text class="ov-fact-value">{{club.leaderName || '—'}}</text>
-          <text class="ov-fact-label">主理人</text>
+          <text class="ov-fact-label">{{L.roleOwner||'主理人'}}</text>
         </view>
         <view class="ov-fact">
           <text class="ov-fact-value">{{club.clubTypeText || '—'}}</text>
-          <text class="ov-fact-label">俱乐部类型</text>
+          <text class="ov-fact-label">{{L.clubType||'俱乐部类型'}}</text>
         </view>
         <view class="ov-fact">
           <text class="ov-fact-value">{{club.city || club.address || '—'}}</text>
-          <text class="ov-fact-label">所在城市</text>
+          <text class="ov-fact-label">{{L.city||'所在城市'}}</text>
         </view>
       </view>
 
       <!-- N2 俱乐部勋章只读入口:/api/club/badge/list 需登录,所以只给已加入成员与主理人;游客不显示。 -->
       <view class="ov-badge-entry" wx:if="{{club.isOwner || club.isJoined}}" catchtap="goClubBadges"
-            aria-role="button" aria-label="查看俱乐部勋章" hover-class="cy-pressed" hover-stay-time="80">
+            aria-role="button" aria-label="{{L.viewBadges||'查看俱乐部勋章'}}" hover-class="cy-pressed" hover-stay-time="80">
         <cy-icon name="star" size="32" />
-        <text class="ov-badge-entry-text">俱乐部勋章</text>
+        <text class="ov-badge-entry-text">{{L.clubBadges||'俱乐部勋章'}}</text>
         <cy-icon class="ov-badge-entry-arrow" name="arrow-right" size="24" />
       </view>
 
@@ -256,7 +256,7 @@
       <!-- MembersHead(23:14)。「邀请成员 ›」只给主理人/管理员:照 N3 无条件铺开,
            会把邀请入口开给无角色的普通成员(N5 稿里这一行只有标题+分隔线)。 -->
       <view class="ov-head">
-        <text class="ov-head-tit">成员 · {{club.memberCount != null ? club.memberCount : '—'}}</text>
+        <text class="ov-head-tit">{{L.members||'成员'}} · {{club.memberCount != null ? club.memberCount : '—'}}</text>
         <view class="ov-head-rule"></view>
         <!-- CU-C-61:邀请成员 = 把俱乐部转发给好友,同样只能靠原生转发按钮。 -->
         <button wx:if="{{club.isOwner || club.viewerIsAdmin}}" class="ov-head-link" open-type="share"
@@ -268,7 +268,7 @@
         <view class="ov-strip" wx:if="{{memberStrip.length}}">
           <view class="ov-strip-item" wx:for="{{memberStrip}}" wx:key="key"
             catchtap="{{item.memberId ? 'goMemberProfile' : 'expandMembers'}}" data-member-id="{{item.memberId}}"
-            aria-role="button" aria-label="{{item.memberId ? '打开成员主页' : '查看全部成员'}}" hover-class="cy-pressed" hover-stay-time="80">
+            aria-role="button" aria-label="{{item.memberId ? (L.openProfile||'打开成员主页') : (L.viewAllMembers||'查看全部成员')}}" hover-class="cy-pressed" hover-stay-time="80">
             <image class="ov-strip-avatar" wx:if="{{item.avatar}}" src="{{item.avatar}}" mode="aspectFill" lazy-load="true" />
             <!-- 稿 23:35「+38」位:椭圆里是空的,「+38」只出现在下方名字位(23:37)。
                  圈里再写一遍会变成上下两个 +38。 -->
@@ -280,54 +280,54 @@
       </block>
       <!-- Locked(25:2):未加入时成员名单不铺开 -->
       <view wx:else class="ov-locked">
-        <text class="ov-locked-tit">{{club.joinPolicy == 1 ? '通过审核后可看成员名单' : '加入后可看成员名单'}}</text>
+        <text class="ov-locked-tit">{{club.joinPolicy == 1 ? (L.rosterAfterApproval||'通过审核后可看成员名单') : (L.rosterAfterJoin||'加入后可看成员名单')}}</text>
 
       </view>
 
       <!-- 成员管理列表:Figma 没画,但逐人举报 / 角色 / 团码入口都挂在这里,保留。 -->
       <view class="overview-section" id="club-member-list" wx:if="{{membersExpanded || club.isOwner || canManageActivities || canOperateEvents || canCheckInEvents || canManageRoles || hasEventScope}}">
-        <view wx:if="{{club.viewerIdentityUnavailable}}" class="admin-tools-notice">成员身份暂时无法确认，管理员工具暂不可用。</view>
+        <view wx:if="{{club.viewerIdentityUnavailable}}" class="admin-tools-notice">{{L.identityUnknown||'成员身份暂时无法确认，管理员工具暂不可用。'}}</view>
         <block wx:if="{{canSeeRoster}}">
           <cy-skeleton wx:if="{{membersState === 'loading'}}" type="list" count="2" />
-          <cy-error load-failure class="cy-fade-in" wx:elif="{{membersState === 'business-error'}}" title="成员列表加载失败" retry="重新加载" bind:retry="loadMembers" />
-          <cy-error load-failure wx:elif="{{membersState === 'network-error'}}" title="网络连接失败" retry="重新加载" bind:retry="loadMembers" class="cy-fade-in" />
+          <cy-error load-failure class="cy-fade-in" wx:elif="{{membersState === 'business-error'}}" title="{{L.membersFail||'成员列表加载失败'}}" retry="{{L.reload||'重新加载'}}" bind:retry="loadMembers" />
+          <cy-error load-failure wx:elif="{{membersState === 'network-error'}}" title="{{L.netFail||'网络连接失败'}}" retry="{{L.reload||'重新加载'}}" bind:retry="loadMembers" class="cy-fade-in" />
           <block wx:elif="{{membersState === 'ready'}}">
             <view class="member cy-fade-in" wx:for="{{members}}" wx:key="id">
-              <cy-avatar class="member-avatar" size="72" src="{{item.avatar || '/images/d_profile.png'}}" name="{{item.nickname || '城瘾玩家'}}" clickable="{{true}}" catchtap="goMemberProfile" data-member-id="{{item.memberId}}" aria-role="button" aria-label="打开成员主页" hover-class="cy-pressed" hover-stay-time="80" />
+              <cy-avatar class="member-avatar" size="72" src="{{item.avatar || '/images/d_profile.png'}}" name="{{item.nickname || L.player || '城瘾玩家'}}" clickable="{{true}}" catchtap="goMemberProfile" data-member-id="{{item.memberId}}" aria-role="button" aria-label="{{L.openProfile||'打开成员主页'}}" hover-class="cy-pressed" hover-stay-time="80" />
               <view class="member-info" catchtap="goMemberProfile" data-member-id="{{item.memberId}}" aria-role="button" hover-class="cy-pressed" hover-stay-time="80">
-                <view class="member-name">{{item.nickname || '城瘾玩家'}}<text wx:if="{{item.isOwner}}" class="member-owner">主理人</text><text wx:elif="{{item.role == 1}}" class="member-admin">管理员</text></view>
-                <view class="member-meta"><text wx:if="{{item.levelId != null && item.levelId > 0}}">Lv.{{item.levelId}} · </text><text>公开资料</text><cy-icon class="member-meta-arrow" name="arrow-right" size="20" /><text wx:if="{{item.isOwner}}"> · 创建俱乐部</text><text wx:elif="{{item.joinTime}}"> · 加入 {{item.joinTime}}</text></view>
+                <view class="member-name">{{item.nickname || L.player || '城瘾玩家'}}<text wx:if="{{item.isOwner}}" class="member-owner">{{L.roleOwner||'主理人'}}</text><text wx:elif="{{item.role == 1}}" class="member-admin">{{L.roleAdmin||'管理员'}}</text></view>
+                <view class="member-meta"><text wx:if="{{item.levelId != null && item.levelId > 0}}">Lv.{{item.levelId}} · </text><text>{{L.publicProfile||'公开资料'}}</text><cy-icon class="member-meta-arrow" name="arrow-right" size="20" /><text wx:if="{{item.isOwner}}"> · {{L.createdClub||'创建俱乐部'}}</text><text wx:elif="{{item.joinTime}}"> · {{L.joinedAt||'加入'}} {{item.joinTime}}</text></view>
               </view>
-              <view class="member-report" wx:if="{{canSeeMembers && item.memberId != myMemberId}}" catchtap="reportClubMember" data-member-id="{{item.memberId}}" data-nickname="{{item.nickname || ''}}" aria-role="button" aria-label="向平台举报 {{item.nickname || '该成员'}}" hover-class="cy-pressed" hover-stay-time="80">举报</view>
+              <view class="member-report" wx:if="{{canSeeMembers && item.memberId != myMemberId}}" catchtap="reportClubMember" data-member-id="{{item.memberId}}" data-nickname="{{item.nickname || ''}}" aria-role="button" aria-label="{{L.reportToPlatform||'向平台举报'}} {{item.nickname || L.thisMember || '该成员'}}" hover-class="cy-pressed" hover-stay-time="80">{{L.report||'举报'}}</view>
             </view>
-            <cy-empty wx:if="{{members.length === 0}}" size="sm" title="暂无成员" class="cy-fade-in" />
+            <cy-empty wx:if="{{members.length === 0}}" size="sm" title="{{L.noMembers||'暂无成员'}}" class="cy-fade-in" />
           </block>
         </block>
-        <cy-empty wx:else size="sm" title="加入俱乐部后可查看成员" />
+        <cy-empty wx:else size="sm" title="{{L.joinToSeeMembers||'加入俱乐部后可查看成员'}}" />
       </view>
 
       <!-- LbHead(23:39):稿把三档排序从 chip tabs 收成右侧一个「综合 ▾」 -->
       <view class="ov-head">
-        <text class="ov-head-tit">本团贡献榜 · 本周</text>
+        <text class="ov-head-tit">{{L.lbTitle||'本团贡献榜 · 本周'}}</text>
         <view class="ov-head-rule"></view>
         <text wx:if="{{canSeeRoster}}" class="ov-head-link" catchtap="onRankSortTap"
-          aria-role="button" aria-label="切换榜单排序，当前 {{leaderboardSortLabel}}" hover-class="cy-pressed" hover-stay-time="80">{{leaderboardSortLabel}}<cy-icon class="ov-head-caret" name="slide-arrow" size="22" /></text>
+          aria-role="button" aria-label="{{L.sortAria||'切换榜单排序，当前'}} {{leaderboardSortLabel}}" hover-class="cy-pressed" hover-stay-time="80">{{leaderboardSortLabel}}<cy-icon class="ov-head-caret" name="slide-arrow" size="22" /></text>
       </view>
 
       <block wx:if="{{canSeeRoster}}">
         <view class="ov-lb" wx:if="{{leaderboard.length}}" style="{{joinFloatW && !club.isJoined && !club.isOwner ? '--ov-lb-float-gutter:' + (joinFloatW + 8) + 'px' : ''}}">
           <block wx:for="{{leaderboard}}" wx:key="memberId">
-            <view class="ov-lb-gap" wx:if="{{item.gap}}">⋯ 中间 {{item.hiddenCount || 0}} 人</view>
+            <view class="ov-lb-gap" wx:if="{{item.gap}}">⋯ {{L.isEn ? (item.hiddenCount || 0) + ' more' : '中间 ' + (item.hiddenCount || 0) + ' 人'}}</view>
             <view wx:else class="ov-lb-row {{item.isMe ? 'is-me' : ''}}" catchtap="goMemberProfile" data-member-id="{{item.memberId}}"
-              aria-role="button" aria-label="打开成员主页" hover-class="cy-pressed" hover-stay-time="80">
+              aria-role="button" aria-label="{{L.openProfile||'打开成员主页'}}" hover-class="cy-pressed" hover-stay-time="80">
               <text class="ov-lb-rank {{item.rank <= 3 ? 'is-top' : ''}}">{{item.rank}}</text>
-              <cy-avatar class="ov-lb-avatar" size="64" src="{{item.avatar || '/images/d_profile.png'}}" name="{{item.nickname || '城瘾玩家'}}" />
+              <cy-avatar class="ov-lb-avatar" size="64" src="{{item.avatar || '/images/d_profile.png'}}" name="{{item.nickname || L.player || '城瘾玩家'}}" />
               <view class="ov-lb-main">
                 <view class="ov-lb-namerow">
-                  <text class="ov-lb-name">{{item.isMe ? '你' : (item.nickname || '城瘾玩家')}}</text>
-                  <text class="ov-lb-me" wx:if="{{item.isMe}}">我</text>
+                  <text class="ov-lb-name">{{item.isMe ? (L.you||'你') : (item.nickname || L.player || '城瘾玩家')}}</text>
+                  <text class="ov-lb-me" wx:if="{{item.isMe}}">{{L.me||'我'}}</text>
                 </view>
-                <text class="ov-lb-meta">{{item.clearCount || 0}} 场 · {{item.mileageText}} · 用时 {{item.durationText}}</text>
+                <text class="ov-lb-meta">{{item.clearCount || 0}} {{L.runs||'场'}} · {{item.mileageText}} · {{L.timeUsed||'用时'}} {{item.durationText}}</text>
               </view>
               <text class="ov-lb-pts">{{item.primaryText}}</text>
             </view>
@@ -336,13 +336,13 @@
         <!-- .overview-empty 本身没有横向外边距(它平时长在有 padding 的 .overview-section 里),
              榜单这一处是 feed 直系子节点,不补页边就会贴到屏幕左沿。 -->
         <!-- E-09:失败 ≠「还没有人通关」 -->
-        <cy-error load-failure class="ov-lb-empty" wx:elif="{{leaderboardError}}" size="sm" title="榜单加载失败" sub="{{leaderboardError}}" retry="重试" bind:retry="loadLeaderboard" />
+        <cy-error load-failure class="ov-lb-empty" wx:elif="{{leaderboardError}}" size="sm" title="{{L.lbFail||'榜单加载失败'}}" sub="{{leaderboardError}}" retry="{{L.retry||'重试'}}" bind:retry="loadLeaderboard" />
         <cy-empty class="ov-lb-empty" wx:elif="{{leaderboardLoaded}}" title="{{leaderboardEmptyTitle}}" />
         <!-- 「每周一重置」小字已撤(规则 3);分区标题「本周」已说明周期 -->
       </block>
       <!-- Locked(25:5) -->
       <view wx:else class="ov-locked">
-        <text class="ov-locked-tit">{{club.joinPolicy == 1 ? '通过审核后可看贡献榜' : '加入后可看贡献榜'}}</text>
+        <text class="ov-locked-tit">{{club.joinPolicy == 1 ? (L.lbAfterApproval||'通过审核后可看贡献榜') : (L.lbAfterJoin||'加入后可看贡献榜')}}</text>
         
       </view>
       </block>
@@ -429,7 +429,7 @@
       <view class="overview-section club-stats-section" wx:if="{{club.isOwner && !(ownerStage === 'publish' && topicState === 'ready' && !manageTopics.length)}}">
         <view class="overview-section-tit">成员与活动概况</view>
         <cy-skeleton wx:if="{{clubStatsState === 'loading'}}" type="list" count="2" />
-        <cy-error load-failure wx:elif="{{clubStatsState === 'error'}}" title="数据看板加载失败" sub="{{clubStatsError}}" retry="重新加载" bind:retry="loadClubStats" class="cy-fade-in" />
+        <cy-error load-failure wx:elif="{{clubStatsState === 'error'}}" title="数据看板加载失败" sub="{{clubStatsError}}" retry="{{L.reload||'重新加载'}}" bind:retry="loadClubStats" class="cy-fade-in" />
         <block wx:elif="{{clubStatsState === 'ready'}}">
           <view class="club-stats-grid cy-fade-in">
             <view class="club-stat"><text class="club-stat-value">{{clubStats.topicCount}}</text><text class="club-stat-label">项目</text></view>
@@ -454,7 +454,7 @@
       <view class="overview-section" wx:if="{{!(club.isOwner && ownerStage === 'publish' && topicState === 'ready' && !manageTopics.length)}}">
         <view class="manage-group">
         <cy-skeleton wx:if="{{topicState === 'loading'}}" type="list" count="2" />
-        <cy-error load-failure class="cy-fade-in" wx:elif="{{topicState === 'error'}}" title="项目列表加载失败" retry="重新加载" bind:retry="loadTopics" />
+        <cy-error load-failure class="cy-fade-in" wx:elif="{{topicState === 'error'}}" title="项目列表加载失败" retry="{{L.reload||'重新加载'}}" bind:retry="loadTopics" />
         <view wx:elif="{{manageTopics.length}}" class="manage-project-list cy-fade-in">
           <view wx:if="{{activityToolsError}}" class="admin-tools-notice" aria-role="alert">{{activityToolsError}}<text class="admin-tools-notice__retry" catchtap="retryActivityTools" aria-role="button" aria-label="重试加载场次" hover-class="cy-pressed" hover-stay-time="80">重试</text></view>
           <view class="manage-project" wx:for="{{manageTopics}}" wx:key="id" data-id="{{item.id}}" bindtap="goManageTopic" aria-role="button" hover-class="cy-pressed" hover-stay-time="80">
@@ -495,7 +495,7 @@
         </view>
         <view class="manage-fold-panel" wx:if="{{openManageSection === 'editions'}}">
         <cy-skeleton wx:if="{{shareEditionState === 'loading'}}" type="list" count="1" />
-        <cy-error load-failure class="cy-fade-in" wx:elif="{{shareEditionState === 'error'}}" title="期次加载失败" retry="重新加载" bind:retry="loadShareEditions" />
+        <cy-error load-failure class="cy-fade-in" wx:elif="{{shareEditionState === 'error'}}" title="期次加载失败" retry="{{L.reload||'重新加载'}}" bind:retry="loadShareEditions" />
         <view wx:elif="{{shareEditions.length}}" class="manage-project-list cy-fade-in">
           <view class="manage-project manage-project--edition" wx:for="{{shareEditions}}" wx:key="topicId">
             <view class="manage-project-main">
@@ -549,7 +549,7 @@
              CU-C-42:这里原来用 sm 紧凑档 —— 标题被压成 22rpx/字重500/低对比灰字,
              作为「筛完之后没有结果」的可见结局太轻,跟上面的搜索框不在一个量级。
              回到默认档(标题 28rpx/600/正文色)。 -->
-        <cy-error load-failure wx:if="{{merchantsError}}" size="sm" title="商家列表加载失败" sub="{{merchantsError}}" retry="重试" bind:retry="loadMerchants" />
+        <cy-error load-failure wx:if="{{merchantsError}}" size="sm" title="商家列表加载失败" sub="{{merchantsError}}" retry="{{L.retry||'重试'}}" bind:retry="loadMerchants" />
         <cy-empty wx:elif="{{merchantsLoaded && !merchants.length}}" title="{{merchantKeyword ? '没有匹配的商家，换个关键词试试' : '还没有开放对接的商家'}}" />
         </view>
       </view>
@@ -571,7 +571,7 @@
           <cy-empty wx:elif="{{coopPoolState === 'permission'}}" size="sm" kind="no-permission"
                     title="暂不能看可对接的活动" sub="{{coopPoolError}}" class="cy-fade-in" />
           <cy-error load-failure wx:elif="{{coopPoolState === 'error'}}" title="合作池加载失败" sub="{{coopPoolError}}"
-                    retry="重试" bind:retry="retryCoopPool" class="cy-fade-in" />
+                    retry="{{L.retry||'重试'}}" bind:retry="retryCoopPool" class="cy-fade-in" />
           <block wx:elif="{{coopPoolState === 'ready'}}">
             <cy-empty wx:if="{{!coopPool.length}}" size="sm" title="暂无开放承接的主题" class="cy-fade-in"
                       />
@@ -613,7 +613,7 @@
         </view>
         <view class="manage-fold-panel" wx:if="{{openManageSection === 'received'}}">
         <cy-skeleton wx:if="{{messageState === 'loading'}}" type="list" count="2" />
-        <cy-error load-failure class="cy-fade-in" wx:elif="{{messageState === 'error'}}" title="合作消息加载失败" retry="重新加载" bind:retry="reloadMessages" />
+        <cy-error load-failure class="cy-fade-in" wx:elif="{{messageState === 'error'}}" title="合作消息加载失败" retry="{{L.reload||'重新加载'}}" bind:retry="reloadMessages" />
         <view wx:elif="{{messages.length}}" class="manage-message-list cy-fade-in">
           <!-- CU-C-53:收到的邀约原来是纯静态摘要,待确认的那几条没有去处理的地方,
                只能绕到「可对接商家 → 我的合作」 —— 整行接到同一个收件箱。
@@ -642,7 +642,7 @@
         </view>
         <view class="manage-fold-panel" wx:if="{{openManageSection === 'sent'}}">
         <cy-skeleton wx:if="{{inviteFeedbackState === 'loading'}}" type="list" count="2" />
-        <cy-error load-failure class="cy-fade-in" wx:elif="{{inviteFeedbackState === 'error'}}" title="邀约反馈加载失败" retry="重新加载" bind:retry="reloadInviteFeedback" />
+        <cy-error load-failure class="cy-fade-in" wx:elif="{{inviteFeedbackState === 'error'}}" title="邀约反馈加载失败" retry="{{L.reload||'重新加载'}}" bind:retry="reloadInviteFeedback" />
         <view wx:elif="{{sentInvites.length}}" class="manage-invite-list cy-fade-in">
           <view class="manage-invite" wx:for="{{sentInvites}}" wx:key="id" bindtap="goCooperation" aria-role="button" hover-class="cy-pressed" hover-stay-time="80">
             <view class="manage-invite-main">
@@ -670,21 +670,21 @@
                    bind:refpick="openPostRefPicker" bind:refclear="onClearPostRef" />
   <!-- 「带上一次游玩记录」选择器。列表直接吃 /api/registration/my-joined —— 我参与过的
        主题与活动本来就在那儿,不为这个选择器另开一条查询。 -->
-  <cy-sheet show="{{postRefPickerShow}}" title="带上一次游玩记录" handle closable maskClosable bind:close="closePostRefPicker">
+  <cy-sheet show="{{postRefPickerShow}}" title="{{L.refPickTitle||'带上一次游玩记录'}}" handle closable maskClosable bind:close="closePostRefPicker">
     <view class="post-ref-pick">
       <cy-skeleton wx:if="{{postRefState === 'loading'}}" type="list" count="3" />
-      <cy-error load-failure wx:elif="{{postRefState === 'error'}}" title="游玩记录加载失败" sub="{{postRefErrorText}}" retry="重新加载" bind:retry="loadPostRefOptions" class="cy-fade-in" />
+      <cy-error load-failure wx:elif="{{postRefState === 'error'}}" title="{{L.refFail||'游玩记录加载失败'}}" sub="{{postRefErrorText}}" retry="{{L.reload||'重新加载'}}" bind:retry="loadPostRefOptions" class="cy-fade-in" />
       <block wx:elif="{{postRefState === 'ready'}}">
         <view class="post-ref-opt cy-fade-in" wx:for="{{postRefOptions}}" wx:key="key"
               data-index="{{index}}" catchtap="onPickPostRef"
-              aria-role="button" aria-label="带上 {{item.name}}" hover-class="cy-pressed" hover-stay-time="80">
+              aria-role="button" aria-label="{{L.attach||'带上'}} {{item.name}}" hover-class="cy-pressed" hover-stay-time="80">
           <view class="post-ref-opt-main">
             <text class="post-ref-opt-name">{{item.name}}</text>
             <text class="post-ref-opt-sub">{{item.subText}}</text>
           </view>
           <cy-icon class="post-ref-opt-arrow" name="slide-arrow" size="28" />
         </view>
-        <cy-empty wx:if="{{postRefOptions.length === 0}}" size="sm" title="还没有可以带的记录" class="cy-fade-in" />
+        <cy-empty wx:if="{{postRefOptions.length === 0}}" size="sm" title="{{L.noRefs||'还没有可以带的记录'}}" class="cy-fade-in" />
       </block>
     </view>
   </cy-sheet>
@@ -767,14 +767,14 @@
       <view class="cset-panel" wx:if="{{settingsPanel === 'members'}}">
         <button wx:if="{{club.isOwner || club.viewerIsAdmin}}" class="cset-panel-act" open-type="share" aria-label="邀请成员" hover-class="cy-pressed" hover-stay-time="80"><text>邀请成员</text><cy-icon name="arrow-right" size="24" /></button>
         <cy-skeleton wx:if="{{membersState === 'loading'}}" type="list" count="2" />
-        <cy-error load-failure class="cy-fade-in" wx:elif="{{membersState === 'business-error'}}" title="成员列表加载失败" retry="重新加载" bind:retry="loadMembers" />
-        <cy-error load-failure wx:elif="{{membersState === 'network-error'}}" title="网络连接失败" retry="重新加载" bind:retry="loadMembers" class="cy-fade-in" />
+        <cy-error load-failure class="cy-fade-in" wx:elif="{{membersState === 'business-error'}}" title="{{L.membersFail||'成员列表加载失败'}}" retry="{{L.reload||'重新加载'}}" bind:retry="loadMembers" />
+        <cy-error load-failure wx:elif="{{membersState === 'network-error'}}" title="{{L.netFail||'网络连接失败'}}" retry="{{L.reload||'重新加载'}}" bind:retry="loadMembers" class="cy-fade-in" />
         <block wx:elif="{{membersState === 'ready'}}">
           <view class="member member--managed cy-fade-in" wx:for="{{members}}" wx:key="id">
-            <cy-avatar class="member-avatar" size="72" src="{{item.avatar || '/images/d_profile.png'}}" name="{{item.nickname || '城瘾玩家'}}" clickable="{{true}}" catchtap="goMemberProfile" data-member-id="{{item.memberId}}" aria-role="button" aria-label="打开成员主页" hover-class="cy-pressed" hover-stay-time="80" />
+            <cy-avatar class="member-avatar" size="72" src="{{item.avatar || '/images/d_profile.png'}}" name="{{item.nickname || L.player || '城瘾玩家'}}" clickable="{{true}}" catchtap="goMemberProfile" data-member-id="{{item.memberId}}" aria-role="button" aria-label="{{L.openProfile||'打开成员主页'}}" hover-class="cy-pressed" hover-stay-time="80" />
             <view class="member-info" catchtap="goMemberProfile" data-member-id="{{item.memberId}}" aria-role="button" hover-class="cy-pressed" hover-stay-time="80">
-              <view class="member-name">{{item.nickname || '城瘾玩家'}}<text wx:if="{{item.isOwner}}" class="member-owner">主理人</text><text wx:elif="{{item.role == 1}}" class="member-admin">管理员</text></view>
-              <view class="member-meta"><text wx:if="{{item.levelId != null && item.levelId > 0}}">Lv.{{item.levelId}} · </text><text>公开资料</text><cy-icon class="member-meta-arrow" name="arrow-right" size="20" /><text wx:if="{{item.isOwner}}"> · 创建俱乐部</text><text wx:elif="{{item.joinTime}}"> · 加入 {{item.joinTime}}</text></view>
+              <view class="member-name">{{item.nickname || L.player || '城瘾玩家'}}<text wx:if="{{item.isOwner}}" class="member-owner">{{L.roleOwner||'主理人'}}</text><text wx:elif="{{item.role == 1}}" class="member-admin">{{L.roleAdmin||'管理员'}}</text></view>
+              <view class="member-meta"><text wx:if="{{item.levelId != null && item.levelId > 0}}">Lv.{{item.levelId}} · </text><text>{{L.publicProfile||'公开资料'}}</text><cy-icon class="member-meta-arrow" name="arrow-right" size="20" /><text wx:if="{{item.isOwner}}"> · {{L.createdClub||'创建俱乐部'}}</text><text wx:elif="{{item.joinTime}}"> · {{L.joinedAt||'加入'}} {{item.joinTime}}</text></view>
             </view>
             <view class="member-actions" wx:if="{{item.memberId != club.memberId && (club.isOwner || club.viewerIsAdmin || canManageRoles || canManageMembers)}}">
               <view class="member-role-btn" wx:if="{{club.isOwner || canManageRoles}}" catchtap="goMemberRoles" data-member-id="{{item.memberId}}" aria-role="button" aria-label="管理 {{item.nickname || '该成员'}} 的权限" hover-class="cy-pressed" hover-stay-time="80">权限</view>
@@ -782,7 +782,7 @@
               <view class="member-remove" wx:if="{{(club.isOwner || canManageMembers || (club.viewerIsAdmin && item.role != 1)) && item.memberId !== club.memberId}}" catchtap="removeMember" data-member-id="{{item.memberId}}" data-member-name="{{item.nickname || '这位成员'}}" aria-role="button" aria-label="移除 {{item.nickname || '该成员'}}" hover-class="cy-pressed" hover-stay-time="80">移除</view>
             </view>
           </view>
-          <cy-empty wx:if="{{members.length === 0}}" size="sm" title="暂无成员" class="cy-fade-in" />
+          <cy-empty wx:if="{{members.length === 0}}" size="sm" title="{{L.noMembers||'暂无成员'}}" class="cy-fade-in" />
         </block>
       </view>
 
@@ -893,24 +893,24 @@
 
   <!-- CU-C-106:panel 只挡住了遮罩与拖拽关闭,右上 ✕ 走的是 close —— 原来 closePostEdit
        无条件清空正文,写到一半关掉就没了。有改动时面板只发 requestclose,由本页问一句。 -->
-  <cy-sheet variant="full" footer show="{{postEditShow}}" title="编辑动态" maskClosable="{{false}}" dirty="{{postEditDirty}}" bind:close="closePostEdit" bind:requestclose="requestClosePostEdit">
+  <cy-sheet variant="full" footer show="{{postEditShow}}" title="{{L.editPost||'编辑动态'}}" maskClosable="{{false}}" dirty="{{postEditDirty}}" bind:close="closePostEdit" bind:requestclose="requestClosePostEdit">
     <view class="post-edit-sheet">
-      <textarea class="post-edit-input {{postEditText ? 'is-filled' : ''}}" value="{{postEditText}}" bindinput="onPostEditText" maxlength="300" auto-height placeholder="输入动态内容" />
-      <view class="post-edit-note">编辑记录将公开</view>
+      <textarea class="post-edit-input {{postEditText ? 'is-filled' : ''}}" value="{{postEditText}}" bindinput="onPostEditText" maxlength="300" auto-height placeholder="{{L.editPh||'输入动态内容'}}" />
+      <view class="post-edit-note">{{L.editPublic||'编辑记录将公开'}}</view>
     </view>
-    <cy-btn slot="footer" variant="primary" loading="{{postEditSubmitting}}" bindtap="submitPostEdit">保存修改</cy-btn>
+    <cy-btn slot="footer" variant="primary" loading="{{postEditSubmitting}}" bindtap="submitPostEdit">{{L.saveChanges||'保存修改'}}</cy-btn>
   </cy-sheet>
-  <cy-modal show="{{postEditDiscardConfirm}}" title="放弃本轮修改" confirm-text="确认放弃" cancel-text="继续编辑" danger bind:confirm="confirmDiscardPostEdit" bind:cancel="cancelDiscardPostEdit" />
+  <cy-modal show="{{postEditDiscardConfirm}}" title="{{L.discardTitle||'放弃本轮修改'}}" confirm-text="{{L.discardOk||'确认放弃'}}" cancel-text="{{L.keepEditing||'继续编辑'}}" danger bind:confirm="confirmDiscardPostEdit" bind:cancel="cancelDiscardPostEdit" />
 
-  <cy-sheet variant="full" show="{{postHistoryShow}}" title="编辑历史" bind:close="closePostHistory">
+  <cy-sheet variant="full" show="{{postHistoryShow}}" title="{{L.editHistory||'编辑历史'}}" bind:close="closePostHistory">
     <view class="post-history-sheet">
-      <cy-skeleton wx:if="{{postHistoryState === 'loading'}}" type="list" count="3" loading-label="正在读取编辑历史" />
+      <cy-skeleton wx:if="{{postHistoryState === 'loading'}}" type="list" count="3" loading-label="{{L.loadingHistory||'正在读取编辑历史'}}" />
       <!-- F-R2U-01:编辑历史读取失败按加载失败留白(不显示错误文案) -->
       <view class="post-history-row" wx:for="{{postHistoryRows}}" wx:key="id">
         <view class="post-history-meta">{{item.versionText}} · {{item.timeText}}</view>
-        <view class="post-history-content">{{item.content || '（仅图片动态）'}}</view>
+        <view class="post-history-content">{{item.content || L.imageOnly || '（仅图片动态）'}}</view>
       </view>
-      <cy-empty wx:if="{{postHistoryState === 'ready' && !postHistoryRows.length}}" size="sm" title="暂无编辑记录" />
+      <cy-empty wx:if="{{postHistoryState === 'ready' && !postHistoryRows.length}}" size="sm" title="{{L.noHistory||'暂无编辑记录'}}" />
     </view>
   </cy-sheet>
 
@@ -1034,19 +1034,19 @@
   <block wx:if="{{detailLoaded && activeTab !== 'manage' && !club.isJoined && !club.isOwner && !(sceneCurrent && sceneCurrent.id === 'club-edit')}}">
     <view class="join-float-space"></view>
     <view class="join-float {{joinHidden && !joinFx ? 'join-float--hidden' : ''}}">
-      <view wx:if="{{club.myJoinStatus === 0}}" class="join-btn join-btn--pending join-float__btn" aria-role="button" aria-disabled="true">等待主理人审核</view>
-      <view wx:else class="join-btn cy-btn cy-btn--primary join-float__btn {{joinFx ? 'join-float__btn--' + joinFx : ''}}" bindtap="onJoin" aria-role="button" aria-label="{{joinFx === 'done' ? '已加入' : '加入俱乐部'}}" hover-class="cy-pressed" hover-stay-time="80">
+      <view wx:if="{{club.myJoinStatus === 0}}" class="join-btn join-btn--pending join-float__btn" aria-role="button" aria-disabled="true">{{L.awaitingReview||'等待主理人审核'}}</view>
+      <view wx:else class="join-btn cy-btn cy-btn--primary join-float__btn {{joinFx ? 'join-float__btn--' + joinFx : ''}}" bindtap="onJoin" aria-role="button" aria-label="{{joinFx === 'done' ? (L.joinedDone||'已加入') : (L.joinClub||'加入俱乐部')}}" hover-class="cy-pressed" hover-stay-time="80">
         <view class="join-float__check" aria-hidden="true"><cy-icon name="check" size="32" /></view>
-        <text>{{joinFx === 'done' ? '已加入' : (club.joinPolicy == 1 ? (club.myJoinStatus === 2 ? '重新申请' : '申请加入') : '加入')}}</text>
+        <text>{{joinFx === 'done' ? (L.joinedDone||'已加入') : (club.joinPolicy == 1 ? (club.myJoinStatus === 2 ? (L.reapply||'重新申请') : (L.applyJoin||'申请加入')) : (L.join||'加入'))}}</text>
       </view>
     </view>
   </block>
 
   <!-- 2026-10-22 owner:加入后弹「在这个俱乐部你可以做什么」;主理人写了欢迎语就放在最上面 -->
-  <cy-sheet show="{{welcomeShow}}" title="欢迎加入{{club.name ? '「' + club.name + '」' : '俱乐部'}}" handle closable maskClosable footer bind:close="closeWelcome">
+  <cy-sheet show="{{welcomeShow}}" title="{{L.isEn ? 'Welcome to ' + (club.name || 'the club') : '欢迎加入' + (club.name ? '「' + club.name + '」' : '俱乐部')}}" handle closable maskClosable footer bind:close="closeWelcome">
     <view class="welcome">
       <view class="welcome-note" wx:if="{{club.welcomeNote}}">
-        <text class="welcome-note__from">主理人说</text>
+        <text class="welcome-note__from">{{L.ownerSays||'主理人说'}}</text>
         <text class="welcome-note__text">{{club.welcomeNote}}</text>
       </view>
       <view class="welcome-item cy-fly-in" wx:for="{{welcomeItems}}" wx:key="key" style="animation-delay: {{index * 60}}ms">
@@ -1058,8 +1058,8 @@
       </view>
     </view>
     <view slot="footer" class="welcome-actions">
-      <view class="cy-btn cy-btn--secondary welcome-actions__btn" bindtap="closeWelcome" aria-role="button" hover-class="cy-pressed" hover-stay-time="80">知道了</view>
-      <view class="cy-btn cy-btn--primary welcome-actions__btn" bindtap="welcomeGoEvents" aria-role="button" hover-class="cy-pressed" hover-stay-time="80">去看活动</view>
+      <view class="cy-btn cy-btn--secondary welcome-actions__btn" bindtap="closeWelcome" aria-role="button" hover-class="cy-pressed" hover-stay-time="80">{{L.gotIt||'知道了'}}</view>
+      <view class="cy-btn cy-btn--primary welcome-actions__btn" bindtap="welcomeGoEvents" aria-role="button" hover-class="cy-pressed" hover-stay-time="80">{{L.goEvents||'去看活动'}}</view>
     </view>
   </cy-sheet>
 </view>
@@ -1076,7 +1076,7 @@
     <cy-scene-club-edit club-id="{{sceneCurrent.params.clubId}}" bind:back="closeScene" bind:saved="onClubEdited" bind:dissolved="onClubDissolved" bind:transferowner="goClubGovernance" bind:dirtychange="onSceneDirtyChange" />
   </cy-scene-sheet>
 </view>
-<cy-modal show="{{sceneConfirm}}" back-guard="{{false}}" title="放弃本轮修改" confirm-text="确认放弃" cancel-text="继续编辑" danger bind:confirm="confirmSceneDiscard" bind:cancel="cancelSceneDiscard" />
+<cy-modal show="{{sceneConfirm}}" back-guard="{{false}}" title="{{L.discardTitle||'放弃本轮修改'}}" confirm-text="{{L.discardOk||'确认放弃'}}" cancel-text="{{L.keepEditing||'继续编辑'}}" danger bind:confirm="confirmSceneDiscard" bind:cancel="cancelSceneDiscard" />
 </view>
 
 <!-- 隐私授权闸(真弹窗):页内组件,不压页面栈。app.js 在需要授权时调本页 showPrivacyGate()。

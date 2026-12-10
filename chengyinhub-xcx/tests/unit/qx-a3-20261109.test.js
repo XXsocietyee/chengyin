@@ -16,7 +16,7 @@ test('V3-02 信息卡 .ocard 下接 cy-card 时有标准卡距(不再连成一�
   assert.match(wxss, /\.ocard \{[^}]*margin-bottom: var\(--cy-scene-card-gap, var\(--cy-space-3\)\);/)
   // 「凭证与有效期」卡后面紧跟的是 cy-card,正是原来零间距的那一处
   const wxml = strip(read(ORDER + 'index.wxml'))
-  assert.match(wxml, /<view class="sec-title">凭证与有效期<\/view>\s*<view class="ocard">[\s\S]*?<\/view>\s*<\/view>\s*<\/block>\s*<cy-card class="order-card"/)
+  assert.match(wxml, /<view class="sec-title">\{\{L\.passValidity\|\|'凭证与有效期'\}\}<\/view>\s*<view class="ocard">[\s\S]*?<\/view>\s*<\/view>\s*<\/block>\s*<cy-card class="order-card"/)
 })
 
 test('V3-03 订单详情不出「开始游戏」,只保留已完成的「查看记录」', () => {
@@ -103,7 +103,8 @@ test('V3-38/39 我的项目:卡片照「我的订单」—— 顶行状态靠右
 
 test('V3-28 探索目标空态用标准两层插画 cy-empty kind="empty"', () => {
   const wxml = strip(read('subpackageTools/exploration-goals/index.wxml'))
-  assert.match(wxml, /<cy-empty kind="empty" size="lg" title="还没有探索目标" \/>/)
+  assert.match(wxml, /<cy-empty kind="empty" size="lg" title="\{\{L\.glEmpty\|\|'还没有探索目标'\}\}" \/>/
+)
   assert.doesNotMatch(wxml, /tu-empty__t/)
   assert.equal(JSON.parse(read('subpackageTools/exploration-goals/index.json')).usingComponents['cy-empty'], '/components/cy/empty/index')
 })

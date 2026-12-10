@@ -35,12 +35,12 @@ function assertMyCanyuInfoStates(rawWxml) {
   // 先剥注释:R2 的说明注释里引了旧写法原文,不剥会把注释当成现码(反向假红)
   const wxml = rawWxml.replace(/<!--[\s\S]*?-->/g, '')
   // 总控根因修复轮:补了 fill(整屏居中吃满剩余空间),标签末尾不再恰好收在 title 后
-  assert.match(wxml, /<cy-empty\s+wx:if="\{\{loadState === 'loading'\}\}"\s+kind="loading"\s+title="参与详情加载中"[^>]*\/>/)
+  assert.match(wxml, /<cy-empty\s+wx:if="\{\{loadState === 'loading'\}\}"\s+kind="loading"\s+title="\{\{L\.loadingParticipationDetails\|\|'参与详情加载中'\}\}"[^>]*\/>/)
   // R2 推翻 R1 这一条:原来钉的是 retry="{{id ? '重试' : ''}}",而空标签在缺 id 时等于
   // 整屏无按钮(受控截图 05)。现在钉「动作槽由状态驱动」,具体分档行为由
   // c04-r2-recovery-path-contract.test.js 行为级断言。
   // 总控根因修复轮:补了 fill(整屏居中吃满剩余空间),标签末尾跟在 bind:retry 后面
-  assert.match(wxml, /<cy-error load-failure\s+wx:elif="\{\{loadState === 'error'\}\}"[^>]*retry="\{\{errorActionText\}\}"[^>]*bind:retry="onErrorAction"[^>]*\/>/)
+  assert.match(wxml, /<cy-error load-failure\s+wx:elif="\{\{loadState === 'error'\}\}"[^>]*retry="\{\{errorActionText === '返回' \? \(L\.back\|\|'返回'\) : errorActionText === '重试' \? \(L\.retry\|\|'重试'\) : errorActionText\}\}"[^>]*bind:retry="onErrorAction"[^>]*\/>/)
   assert.doesNotMatch(wxml, /retry="\{\{id \? '重试' : ''\}\}"/, '缺参数时不得退回空动作槽')
   assert.match(wxml, /<block\s+wx:else>/, 'ready 态必须与 loading/error 互斥')
 }
@@ -122,11 +122,11 @@ test('C04 complaint: 使用统一导航并区分 loading、error、empty 三态'
   assert.match(json, /"navigationStyle":\s*"custom"/)
   for (const component of ['cy-empty', 'cy-error', 'cy-icon', 'cy-inline-error', 'cy-nav-bar', 'cy-page-title', 'cy-skeleton']) assert.match(json, new RegExp('"' + component + '"'))
   assert.match(wxml, /<cy-nav-bar\s+custom-back\s+bind:back="onBack"\s*\/>/)
-  assert.match(wxml, /<cy-page-title\s+title="投诉与建议"/)
+  assert.match(wxml, /<cy-page-title\s+title="\{\{L\.navTitle\|\|'投诉与建议'\}\}"/)
   // aaa 三件套(整屏空态补 fill+size=lg)后属性顺序变了，正则放宽到"包含"而非"紧邻"，断言意图不变
-  assert.match(wxml, /<cy-skeleton\b[^>]*wx:if="\{\{loading\}\}"[^>]*type="form-section"[^>]*loading-label="正在加载可投诉的活动"[^>]*\/>/)
-  assert.match(wxml, /<cy-error\b[^>]*\btitle="可投诉活动加载失败"[^>]*\bsub="\{\{errorMsg\}\}"[^>]*\bbind:retry="onRetry"[^>]*\/>/)
-  assert.match(wxml, /<cy-empty\b[^>]*\bkind="empty"[^>]*\btitle="暂无可投诉的活动"/)
+  assert.match(wxml, /<cy-skeleton\b[^>]*wx:if="\{\{loading\}\}"[^>]*type="form-section"[^>]*loading-label="\{\{L\.loadingLbl\|\|'正在加载可投诉的活动'\}\}"[^>]*\/>/)
+  assert.match(wxml, /<cy-error\b[^>]*\btitle="\{\{L\.loadFailTitle\|\|'可投诉活动加载失败'\}\}"[^>]*\bsub="\{\{errorMsg\}\}"[^>]*\bbind:retry="onRetry"[^>]*\/>/)
+  assert.match(wxml, /<cy-empty\b[^>]*\bkind="empty"[^>]*\btitle="\{\{L\.none\|\|'暂无可投诉的活动'\}\}"/)
   assert.doesNotMatch(wxml, /class="cp-title"/, '页面标题不能与表单内同名标题重复')
   assert.doesNotMatch(wxml, /class="cp-copy"/, '标题副文案存在时，卡内不得保留同义说明')
   assert.doesNotMatch(wxss, /\.cp-copy\s*\{/, '删除卡内同义说明后不得保留无用样式')
@@ -165,7 +165,7 @@ test('C04 orderinfo: loading 组件化、危险动作描边且不与快捷主动
   const wxml = read('subpackageMember/components/cy/scene-member-order-detail/index.wxml')
   const wxss = read('subpackageMember/components/cy/scene-member-order-detail/index.wxss')
   assert.match(json, /"cy-empty":\s*"\/components\/cy\/empty\/index"/)
-  assert.match(wxml, /<cy-empty[^>]*wx:if="\{\{loadState==='loading'\}\}"[^>]*kind="loading"[^>]*title="订单详情加载中"[^>]*\/>/)
+  assert.match(wxml, /<cy-empty[^>]*wx:if="\{\{loadState==='loading'\}\}"[^>]*kind="loading"[^>]*title="\{\{L\.loadingOrderDetails\|\|'订单详情加载中'\}\}"[^>]*\/>/)
   // 2026-10-29 走查 V-20:业主要求订单详情不再放「查看票夹」
   assert.doesNotMatch(wxml.replace(/<!--[\s\S]*?-->/g, ''), /查看票夹/)
   assert.match(rule(wxss, '.body'), /padding:\s*0\s+var\(--cy-page-x\)/, '订单主体必须与页面统一左右边距对齐')
@@ -198,7 +198,7 @@ test('C04 mycanyuinfo: 详情标题、三态和真实底部动作一致', () => 
   assert.match(json, /"navigationBarTitleText":\s*"参与详情"/)
   // 标题的承载随层级改造分成两处:深链壳里仍是 cy-page-title;
   // 站内是三级弹窗,标题由 scene-sheet 头部渲染、取自注册表。两边都必须是「参与详情」。
-  assert.match(read('subpackageMember/mycanyuinfo/mycanyuinfo.wxml'), /<cy-page-title\s+title="参与详情"\s+safe-top="\{\{false\}\}"\s*\/>/)
+  assert.match(read('subpackageMember/mycanyuinfo/mycanyuinfo.wxml'), /<cy-page-title\s+title="\{\{L\.partDetail\|\|'参与详情'\}\}"\s+safe-top="\{\{false\}\}"\s*\/>/)
   assert.match(
     read('utils/scene-registry.js'),
     /'member-participation-detail':\s*\{[^}]*title:\s*'参与详情'/,

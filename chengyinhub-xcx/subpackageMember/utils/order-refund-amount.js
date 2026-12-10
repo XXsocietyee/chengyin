@@ -1,4 +1,7 @@
 const moneyFormat = require('../../utils/money-format.js')
+const i18n = require('../../utils/i18n');
+require('../i18n/memberUtil');
+const tt = (k, p) => i18n.t('memberUtil', k, p);
 // check-1104 j1 F7:玩家取消前看到这一单退多少,取消后在订单上看到退了多少。
 // 金额只取服务端:取消前 = /api/registration/info 的 cancelRefundAmount(与实际退款同一公式),
 // 取消后 = 该单退款申请的 refundAmount。服务端没给就不出数,只讲规则,不在前端推算。
@@ -14,9 +17,9 @@ function positive(value) {
  */
 function cancelConfirmDeadline(info, rule) {
   const value = info || {};
-  rule = rule || value.refundDeadlineDisplay || '已核销或已过开始时间不可退';
+  rule = rule || value.refundDeadlineDisplay || tt('noRefundRule');
   const amount = positive(value.cancelRefundAmount);
-  return amount ? '本次取消将原路退回 ¥' + amount + '，' + rule : rule;
+  return amount ? tt('refundBack', { n: amount, rule }) : rule;
 }
 
 /** 退款中 / 已退款的单在支付明细里显示的退款金额(两位小数字符串);没有就 null。 */

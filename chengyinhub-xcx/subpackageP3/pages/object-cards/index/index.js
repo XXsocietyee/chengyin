@@ -10,6 +10,8 @@ const { toCard } = require('../../../../utils/object-card.js');
 const pile = require('../../../utils/object-pile.js');
 const motionPreference = require('../../../../utils/motion-preference.js');
 const cyToast = require('../../../../utils/toast.js');
+const i18n = require('../../../../utils/i18n'); require('../../../i18n/p3Objects');
+const tt = (k, p) => i18n.t('p3Objects', k, p);
 
 const PAGE_SIZE = 40;
 const ALL = '全部';
@@ -48,12 +50,19 @@ Page({
     renameError: '',
     renameSubmitting: false,
     catIcon: CAT_ICON,
+    catLabel: {}, // 分类键是中文枚举(接口参数),英文时只换显示名
     catsOpen: false,
     fly: { show: false, on: false, src: '', style: '', name: '', meta: '', cut: false },
     navTop: navTopOf(app), // 透明导航压在内容上
   },
 
   onLoad() {
+    i18n.attach(this, 'p3Objects');
+    if (i18n.lang() === 'en') {
+      const catLabel = {};
+      [ALL].concat(CATEGORIES).forEach((c, i) => { catLabel[c] = tt('cat' + i); });
+      this.setData({ catLabel, cats: [ALL].concat(CATEGORIES).map((c) => ({ key: c, label: catLabel[c] })) });
+    }
     this._reduced = motionPreference.readReducedMotion();
     this._images = {};
     this._bodies = [];
@@ -169,7 +178,7 @@ Page({
     if (this._destroyed || loadSeq !== this._loadSeq) return;
     if (!this.data.loaded) { this.setData({ loading: false, error: true }); return; }
     this.setData({ loading: false, filter: previous });
-    cyToast('这一类没读到，再点一次试试');
+    cyToast(tt('catFail'));
   },
 
   onFilter(e) {
@@ -388,7 +397,7 @@ Page({
     const from = 'transform:translate(' + Math.round(cx - (left + size / 2)) + 'px,' + Math.round(cy - (top + size / 2)) + 'px) scale(' + (b.size / size).toFixed(3) + ') rotate(' + (b.rot * 180 / Math.PI).toFixed(1) + 'deg);';
     this._flyFrom = base + from + 'transition:none;';
     this._flyCard = card;
-    this.setData({ fly: { show: true, on: false, src: src, style: this._flyFrom, name: card.title || '藏品', meta: card.place || card.category || '', cut: !!card.cutoutUrl } });
+    this.setData({ fly: { show: true, on: false, src: src, style: this._flyFrom, name: card.title || tt('item'), meta: card.place || card.category || '', cut: !!card.cutoutUrl } });
     clearTimeout(this._flyTimer);
     this._flyTimer = setTimeout(() => {
       if (this._destroyed) return;
@@ -458,18 +467,18 @@ Page({
           renameSubmitting: false,
           active: Object.assign({}, active, { title: saved.title }),
         });
-        cyToast('已改名');
+        cyToast(tt('renamed'));
         // L09-134
         const card = (this._cards || []).find((item) => String(item.id) === String(active.id));
         if (card) card.title = saved.title;
       },
       fail: () => {
         if (this._destroyed) return;
-        this.setData({ renameSubmitting: false, renameError: '网络异常，请重试' });
+        this.setData({ renameSubmitting: false, renameError: tt('netFail') });
       },
       successStatusAbnormal: () => {
         if (this._destroyed) return;
-        this.setData({ renameSubmitting: false, renameError: '改名没成功，请稍后重试' });
+        this.setData({ renameSubmitting: false, renameError: tt('renameFail') });
       },
     });
   },
@@ -479,6 +488,6 @@ Page({
 });
 
 function renameErrorText(res) {
-  const fallback = '改名没成功，请稍后重试';
+  const fallback = tt('renameFail');
   return (app.getRequestErrorMessage && app.getRequestErrorMessage(res, fallback)) || fallback;
 }

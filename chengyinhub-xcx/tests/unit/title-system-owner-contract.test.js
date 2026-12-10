@@ -423,7 +423,7 @@ test('PG-020:topicadd 重定向壳已删除并摘出 app.json', () => {
 test('负控:myinvite 源码摘掉 page-title 时真实盘点必须判红', () => {
   const target = 'subpackageMember/myinvite/myinvite.wxml'
   const original = read(target)
-  const mutated = original.replace('<cy-page-title title="邀请记录" />', '')
+  const mutated = original.replace('<cy-page-title title="{{L.invites||\'邀请记录\'}}" />', '')
   assert.notEqual(mutated, original, '变异锚点失效')
   const readMutated = (relativePath) => relativePath === target ? mutated : read(relativePath)
   assert.throws(() => assertTitleInventory(readMutated), {
@@ -454,7 +454,7 @@ test('owner 特殊形态保留显式产品裁决:向导问句与 WebGL cover-vie
 test('负控:owner 普通页回潮裸 .h1 时必须判红', () => {
   const route = 'subpackageMember/myinvite/myinvite'
   const source = routeSources(route)
-  const mutated = source.wxml.replace('<cy-page-title title="邀请记录" />', '<view class="h1">邀请记录</view>\n<cy-page-title title="邀请记录" />')
+  const mutated = source.wxml.replace('<cy-page-title title="{{L.invites||\'邀请记录\'}}" />', '<view class="h1">邀请记录</view>\n<cy-page-title title="邀请记录" />')
   assert.notEqual(mutated, source.wxml, '变异锚点失效')
   const tokens = classTokens(mutated)
   assert.throws(() => assert.equal(tokens.includes('h1'), false), assert.AssertionError)
@@ -463,7 +463,7 @@ test('负控:owner 普通页回潮裸 .h1 时必须判红', () => {
 test('负控:owner 普通页摘掉 cy-page-title 时必须判红', () => {
   const route = 'subpackageMember/myinvite/myinvite'
   const source = routeSources(route)
-  const mutated = source.wxml.replace('<cy-page-title title="邀请记录" />', '')
+  const mutated = source.wxml.replace('<cy-page-title title="{{L.invites||\'邀请记录\'}}" />', '')
   assert.notEqual(mutated, source.wxml, '变异锚点失效')
   assert.throws(() => assert.match(mutated, /<cy-page-title\b/), assert.AssertionError)
 })

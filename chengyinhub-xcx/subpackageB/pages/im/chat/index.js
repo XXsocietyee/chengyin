@@ -10,11 +10,13 @@ const roleGuard = require('../../../../utils/roleGuard.js');
 function openAddress() { return require('../../../../utils/open-address.js') }
 const merchantTheme = require('../../../../utils/merchant-theme.js');
 const { safeDecode } = require('../../../../utils/safe-decode.js');
+const i18n = require('../../../../utils/i18n'); require('../../../i18n/imChat');
+const tt = (k, p) => i18n.t('imChat', k, p);
 const app = getApp();
 // 距底部不超过这个距离(px)视为「在看最新消息」,轮询到新消息时跟随滚动(U-142)
 const NEAR_BOTTOM_PX = 120;
 
-const moreItems = (block) => ['举报这条消息', '举报对方', block, '隐藏会话'];
+const moreItems = (block) => [tt('reportMsg'), tt('reportPeer'), block, tt('hideChat')];
 
 // 服务端可见顺序含微秒：不要转 JS Date 丢精度，也不要以客户端时钟推测审批时间。
 function messageOrder(message) {
@@ -49,7 +51,7 @@ Page({
     moreSheetShow: false,
     // CU-C-120:系统通知(type=2)没有可交流的对象,举报/拉黑的目标也是空的 ⇒ 面板只留真能做的隐藏会话。
     // 初始值按可回复的私信给,onLoad 里再按会话类型收窄(见 _moreItemsFor)。
-    moreSheetItems: moreItems('拉黑'),
+    moreSheetItems: ['举报这条消息', '举报对方', '拉黑', '隐藏会话'],
     reportShow: false,
     reportPeerId: '',
     // 只读会话:能读不能写。判据只有「对方是不是一个可交流的人」,不是 loadState。
@@ -123,6 +125,8 @@ Page({
 
 
   onLoad(options) {
+    i18n.attach(this, 'imChat');
+    this.setData({ sendBlockedMap: { loading: tt('blockLoading'), missing: '', closed: tt('blockClosed'), error: tt('blockError'), denied: tt('blockDenied') } });
     this._reviewDetailEpoch = (this._reviewDetailEpoch || 0) + 1;
     this._cardNavEpoch = (this._cardNavEpoch || 0) + 1;
     this._reviewMessageId = null; this._reviewRecordKey = null; this._navigating = false;
@@ -177,7 +181,7 @@ Page({
       avatar: safeDecode(options.avatar || ''),
       type: type,
       readOnly: readOnly,
-      moreSheetItems: readOnly ? ['隐藏会话'] : moreItems('拉黑'),
+      moreSheetItems: readOnly ? [tt('hideChat')] : moreItems(tt('block')),
       myId: app.getUserID(),
       myAvatar: app.getAvatar(),
     }); this._needPeerName = !name && Number(type) === 1; // 第十二轮 k9(p1 N-10):链接没带对方名字时,首屏读完再去会话列表取
@@ -189,7 +193,7 @@ Page({
        注:后端 ImServiceImpl.send 只有成员闸与群闸,没有按会话类型的只读闸;
        服务端要不要一并挡写入是后端的事,这里修的是用户看得见的那一半。
        type=3 官方客服按现状仍可写,不在这个闸里。 */
-    if (type == 2) this.setData({ disabled: true, disabledText: '城瘾小助手不接收回复' });
+    if (type == 2) this.setData({ disabled: true, disabledText: tt('noReply') });
     this.loadMessages(true);
     if (type == 2) this.loadReportEntry();
   },
@@ -284,9 +288,9 @@ Page({
   // 会话身份兜底:只按会话类型给通用称呼,绝不臆造对方昵称。
   _heroName(name, type) {
     if (name) return name;
-    if (type == 2) return '城瘾小助手';
-    if (type == 3) return '官方消息';
-    return '对话';
+    if (type == 2) return tt('assistant');
+    if (type == 3) return tt('official');
+    return tt('chat');
   },
 
   // 发送闸:守在**每个真发 /api/im/send 的出口**上,不只守入口。
@@ -374,8 +378,8 @@ Page({
           // 拉黑只存服务端:重进会话按回包禁用输入框,不然能打字、一发就失败(3-22)
           const blockedByMe = res.data.blockedByMe === true;
           that._blockedByMe = blockedByMe;
-          that.setData({ disabled: that.data.readOnly || res.data.blocked === true, disabledText: that.data.readOnly ? '城瘾小助手不接收回复' : res.data.blocked === true ? (blockedByMe ? '你已拉黑对方，无法发送消息' : '对方暂不可联系，无法发送消息') : '',
-            moreSheetItems: that.data.readOnly ? ['隐藏会话'] : moreItems(blockedByMe ? '解除拉黑' : '拉黑') });
+          that.setData({ disabled: that.data.readOnly || res.data.blocked === true, disabledText: that.data.readOnly ? tt('noReply') : res.data.blocked === true ? (blockedByMe ? tt('youBlocked') : tt('peerUnavailable')) : '',
+            moreSheetItems: that.data.readOnly ? [tt('hideChat')] : moreItems(blockedByMe ? tt('unblock') : tt('block')) });
           if (toBottom) {
             if (that._hidden) that._scrollWhenShown = true;
             else that.scrollBottom();
@@ -402,12 +406,12 @@ Page({
   _setMessageLoadError(response, refused) {
     if (response && response.errorCode === 'HANGOUT_CLOSED') {
       this._closedReturnPath = response.returnPath || '/subpackageB/pages/im/list/index';
-      this.setData({ loadState: 'closed', loadErrorText: response.msg || '该组局已结束，聊天已关闭' });
+      this.setData({ loadState: 'closed', loadErrorText: response.msg || tt('closedChat') });
       return;
     }
     const msg = app.getRequestErrorMessage
-      ? app.getRequestErrorMessage(response, '消息加载失败，请重试')
-      : ((response && (response.msg || response.errMsg)) || '消息加载失败，请重试');
+      ? app.getRequestErrorMessage(response, tt('loadFail'))
+      : ((response && (response.msg || response.errMsg)) || tt('loadFail'));
     this.setData({ loadState: refused ? 'denied' : 'error', loadErrorText: msg });
   },
 
@@ -450,8 +454,8 @@ Page({
 
   _setLoadMoreError(response) {
     const msg = app.getRequestErrorMessage
-      ? app.getRequestErrorMessage(response, '更早消息加载失败，请重试')
-      : ((response && (response.msg || response.errMsg)) || '更早消息加载失败，请重试');
+      ? app.getRequestErrorMessage(response, tt('olderFail'))
+      : ((response && (response.msg || response.errMsg)) || tt('olderFail'));
     this.setData({ loadingMore: false, loadMoreError: msg });
   },
 
@@ -474,18 +478,18 @@ Page({
       const activityNotice = [2, '2'].includes(that.data.type) ? systemCard.activityNoticeUrl(m) : '';
       if (activityNotice) {
         const lines = String(displayContent || '').split('\n');
-        card = { cardType: 'generic', title: lines.shift() || '活动通知', sub: lines.join('\n') };
+        card = { cardType: 'generic', title: lines.shift() || tt('eventNotice'), sub: lines.join('\n') };
       } else if (m.msgType == 3) {
         try { card = JSON.parse(m.extraJson || '{}'); } catch (e) { card = {}; }
         if (!card || typeof card !== 'object' || Array.isArray(card)) card = {};
         if (!card.cardType) card.cardType = 'generic';
-        if (card.cardType === 'generic' && !card.title) card.title = displayContent || '通知';
+        if (card.cardType === 'generic' && !card.title) card.title = displayContent || tt('notice');
       }
       const projected = Object.assign({}, m, { card });
       const systemRecord = !!systemCard.recordOf(projected), currentOriginalUrl = systemCard.originalUrl(projected);
       const genericAction = m.msgType == 3 || activityNotice ? systemCard.genericActionInfo(projected) : null;
       const genericButtons = !systemRecord && Array.isArray(card && card.buttons) ? card.buttons.map((button, index) =>
-        systemCard.genericActionInfo(projected, index) ? { index, text: button.text || '查看详情', type: button.type } : null).filter(Boolean) : [];
+        systemCard.genericActionInfo(projected, index) ? { index, text: button.text || tt('viewDetails'), type: button.type } : null).filter(Boolean) : [];
       const cardTarget = systemRecord || !!currentOriginalUrl || !!genericAction;
       // 对方气泡上方「名字·时间」一行直接用会话对方名 {{name}}(L08-137:不再逐条拷一份进消息行)。
       return Object.assign({}, m, { timeDivider: divider, noticeTime: t ? fmtAbs(t) : '', activityNotice: !!activityNotice, card: card, cardTarget, systemRecord, currentOriginalUrl, genericAction, genericButtons, displayContent: displayContent });
@@ -599,7 +603,7 @@ Page({
       payload.client_message_id = 'im_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2) + '_' + this._sendSequence;
     }
     const receipt = sendRecovery.begin(owner, conversationId, payload.client_message_id);
-    if (!receipt) { app.tips && app.tips('原消息请求未能保存，请稍后重试'); return false; }
+    if (!receipt) { app.tips && app.tips(tt('sendSaveFail')); return false; }
     const tmpId = retryId || 'tmp_' + payload.client_message_id;
     if (retryId) {
       const index = this.data.msgs.findIndex(m => m.id === retryId && m.failed && !m.sending);
@@ -763,7 +767,7 @@ Page({
           && message.senderId == receipt.owner && message.clientMessageId === receipt.id;
         if (result && (result.found === false || found)) {
           flight.handlers.forEach(handler => { if (current()) handler(result); });
-        } else if (flight.handlers.has('retry')) app.tips('发送状态暂时无法确认，请稍后重试');
+        } else if (flight.handlers.has('retry')) app.tips(tt('sendUnknown'));
       } finally {
         if (reads.get(key) === flight) reads.delete(key);
       }
@@ -923,8 +927,8 @@ Page({
 
   _setRouteError(response) {
     const msg = app.getRequestErrorMessage
-      ? app.getRequestErrorMessage(response, '路线加载失败，请重试')
-      : ((response && (response.msg || response.errMsg)) || '路线加载失败，请重试');
+      ? app.getRequestErrorMessage(response, tt('routeFail'))
+      : ((response && (response.msg || response.errMsg)) || tt('routeFail'));
     this.setData({ routeList: [], routeLoading: false, routeError: msg });
   },
 
@@ -968,11 +972,11 @@ Page({
     if (!this._isReadContextCurrent(this.data.conversationId, this.data.myId)) return;
     const label = e.detail.label;
     this.setData({ moreSheetShow: false });
-    if (label === '举报这条消息') this.doReport();
-    else if (label === '举报对方') this.doReportPeer();
-    else if (label === '拉黑') this.doBlock();
-    else if (label === '解除拉黑') this.doBlock(true);
-    else if (label === '隐藏会话') this.clearConversation();
+    if (label === tt('reportMsg')) this.doReport();
+    else if (label === tt('reportPeer')) this.doReportPeer();
+    else if (label === tt('block')) this.doBlock();
+    else if (label === tt('unblock')) this.doBlock(true);
+    else if (label === tt('hideChat')) this.clearConversation();
   },
 
   clearConversation() {
@@ -981,7 +985,7 @@ Page({
     if (!this._isReadContextCurrent(id, memberId)) return;
     if (this._pendingClear && this._pendingClear.submitting
         && this._isReadContextCurrent(this._pendingClear.conversationId, this._pendingClear.memberId)) return;
-    if (!id) { app.tips && app.tips('无法隐藏该会话'); return; }
+    if (!id) { app.tips && app.tips(tt('cantHide')); return; }
     this._pendingBlock = null;
     this._pendingClear = { conversationId: id, memberId };
     const dc = this.selectComponent && this.selectComponent('#dc');
@@ -1006,14 +1010,14 @@ Page({
       const m = this.data.msgs[i];
       if (m.id && String(m.id).indexOf('tmp_') !== 0 && m.senderId && m.senderId != this.data.myId) { last = m; break; }
     }
-    if (!last) { app.tips && app.tips('暂无可举报的消息'); return; }
+    if (!last) { app.tips && app.tips(tt('nothingToReport')); return; }
     const pending = { conversationId, memberId };
     this._reportInFlight = pending;
     const finish = (res) => {
       if (this._reportInFlight !== pending) return;
       this._reportInFlight = null;
       if (!this._isReadContextCurrent(conversationId, memberId)) return;
-      const text = isBizOk(res) ? '举报已提交' : ((res && res.msg) || '提交失败，请重试');
+      const text = isBizOk(res) ? tt('reported') : ((res && res.msg) || tt('submitFail'));
       if (this._hidden) this._pendingReportTip = { conversationId, memberId, text };
       else app.tips && app.tips(text);
     };
@@ -1021,7 +1025,7 @@ Page({
       url: '/api/im/report', method: 'POST', hideLoading: true, silentError: true,
       data: { message_id: last.id, reason: '用户举报' },
       success: finish,
-      fail() { finish({ msg: '提交失败，请重试' }); },
+      fail() { finish({ msg: tt('submitFail') }); },
     });
   },
   doBlock(unblock) {
@@ -1042,13 +1046,13 @@ Page({
       const targetId = typeof id === 'number' || (typeof id === 'string' && /^[1-9][0-9]*$/.test(id)) ? Number(id) : 0;
       pending.submitting = false;
       if (Number.isSafeInteger(targetId) && targetId > 0 && targetId !== Number(memberId)) pending.targetId = targetId;
-      else pending.error = (res && !isBizOk(res) && res.msg) || '无法拉黑该会话，请重试';
+      else pending.error = (res && !isBizOk(res) && res.msg) || tt('cantBlock');
       this._showBlockConfirmation(pending);
     };
     app.sendRequest({
       url: '/api/im/conversations', method: 'POST', hideLoading: true, silentError: true,
       success: finish,
-      fail() { finish({ msg: '会话对象读取失败，请重试' }); },
+      fail() { finish({ msg: tt('peerReadFail') }); },
     });
   },
   // BL-36:举报对方(社区信任举报 targetType=MEMBER),走共用举报半屏。
@@ -1057,7 +1061,7 @@ Page({
     if (this.data.readOnly) return;
     let otherId = 0;
     for (let i = this.data.msgs.length - 1; i >= 0; i--) { if (this.data.msgs[i].senderId && this.data.msgs[i].senderId != this.data.myId) { otherId = this.data.msgs[i].senderId; break; } }
-    if (!otherId) { app.tips && app.tips('对方还没发过消息，暂不能举报'); return; }
+    if (!otherId) { app.tips && app.tips(tt('peerNoMsg')); return; }
     this.setData({ reportShow: true, reportPeerId: String(otherId) });
   },
   onReportClose() { this.setData({ reportShow: false }); },
@@ -1068,7 +1072,7 @@ Page({
     const dc = this.selectComponent && this.selectComponent('#dc');
     if (pending.error || !dc && !pending.unblock) {
       this._pendingBlock = null;
-      app.tips && app.tips(pending.error || '无法打开确认，请重试');
+      app.tips && app.tips(pending.error || tt('confirmFail'));
       return;
     }
     if (pending.unblock) {
@@ -1087,13 +1091,13 @@ Page({
     const finish = (res) => {
       if (!current()) return;
       this._pendingBlock = null;
-      if (!isBizOk(res)) { app.tips && app.tips((res && res.msg) || '解除拉黑失败，请重试'); return; }
+      if (!isBizOk(res)) { app.tips && app.tips((res && res.msg) || tt('unblockFail')); return; }
       // 是否仍被对方拉黑由服务端回读，不以一次写成功擅自启用输入框。
       this.loadMessages(false);
     };
     app.sendRequest({ url: '/api/im/unblock', method: 'POST', write: true, hideLoading: true, silentError: true,
       data: { target_member_id: pending.targetId }, success: finish, successStatusAbnormal: finish,
-      fail() { finish({ msg: '解除拉黑失败，请重试' }); } });
+      fail() { finish({ msg: tt('unblockFail') }); } });
   },
 
   onDangerConfirm(e) {
@@ -1121,7 +1125,7 @@ Page({
         data: { conversation_id: pending.conversationId },
         success: (res) => {
           if (!current()) return;
-          if (!isBizOk(res)) { failed((res && res.msg) || '隐藏失败'); return; }
+          if (!isBizOk(res)) { failed((res && res.msg) || tt('hideFail')); return; }
           sendRecovery.abandon(pending.memberId, pending.conversationId);
           this._deleted = true;
           this.stopPoll();
@@ -1130,7 +1134,7 @@ Page({
           if (dc) dc.done();
           this._returnAfterClear(pending.conversationId, pending.memberId);
         },
-        fail() { failed('隐藏失败，请重试'); },
+        fail() { failed(tt('hideFailRetry')); },
       });
       return;
     }
@@ -1140,13 +1144,13 @@ Page({
       // 不判 code 就禁用输入框并弹「已拉黑」,用户会以为对方发不进来了,实际没有。
       success: (res) => {
         if (!current()) return;
-        if (!isBizOk(res)) { failed((res && res.msg) || '拉黑失败，请重试'); return; }
+        if (!isBizOk(res)) { failed((res && res.msg) || tt('blockFail')); return; }
         this._blockedByMe = true;
-        this.setData({ disabled: true, disabledText: '你已拉黑对方，无法发送消息', moreSheetItems: moreItems('解除拉黑') });
+        this.setData({ disabled: true, disabledText: tt('youBlocked'), moreSheetItems: moreItems(tt('unblock')) });
         this._pendingBlock = null;
         if (dc) dc.done();
       },
-      fail() { failed('拉黑失败，请重试'); },
+      fail() { failed(tt('blockFail')); },
     });
   },
 
@@ -1182,7 +1186,7 @@ Page({
       return;
     }
     // 只在「确认下架」(null)时拦;加载中(undefined)放行 —— 详情页自己会加载
-    if (this.data.topicCache[id] === null || this.data.topicCache[id] && this.data.topicCache[id].name === '路线已不可用') { app.tips && app.tips('该路线暂不可用'); return; }
+    if (this.data.topicCache[id] === null || this.data.topicCache[id] && this.data.topicCache[id].name === '路线已不可用') { app.tips && app.tips(tt('routeUnavailable')); return; }
     this._navigating = true; wx.navigateTo({ url: '/pages/topic/index/index?id=' + id, complete: () => { this._navigating = false; } });
   },
 
@@ -1230,7 +1234,7 @@ Page({
       hideLoading: true, data: { channel: 'inapp' }, success() {}, fail() {}, complete: () => { if (!url) release(); } });
     if (!url) return;
     wx.navigateTo({ url,
-      fail: () => { if (current() && epoch === this._cardNavEpoch) app.tips && app.tips('原单暂时无法打开'); },
+      fail: () => { if (current() && epoch === this._cardNavEpoch) app.tips && app.tips(tt('originalFail')); },
       complete: () => { if (current() && epoch === this._cardNavEpoch) this._navigating = false; } });
   },
   closeReviewResult() {
@@ -1258,12 +1262,12 @@ Page({
         const shaped = task && systemCard.positiveId(task.id) === auditTaskId ? shapeAuditDetail(res.data) : null;
         if (shaped) { settle(Object.assign({ state: 'ready', error: '' }, shaped)); return; }
         settle({ state: 'error', statusLabel: '', timeline: [], retryable: isRetryableAuditError(res),
-          error: ok ? '审核记录与当前通知不一致' : app.getRequestErrorMessage(res, '审核记录暂时无法读取') });
+          error: ok ? tt('auditMismatch') : app.getRequestErrorMessage(res, tt('auditFail')) });
       },
       successStatusAbnormal: (res, status) => settle({ state: 'error', statusLabel: '', timeline: [],
-        retryable: isRetryableAuditError({ code: status || res && res.code }), error: app.getRequestErrorMessage(res, '审核记录暂时无法读取') }),
+        retryable: isRetryableAuditError({ code: status || res && res.code }), error: app.getRequestErrorMessage(res, tt('auditFail')) }),
       fail: res => settle({ state: 'error', statusLabel: '', timeline: [],
-        retryable: isRetryableAuditError({ code: res && (res.statusCode || res.code) }), error: app.getRequestErrorMessage(res, '网络异常，审核记录没有加载') }),
+        retryable: isRetryableAuditError({ code: res && (res.statusCode || res.code) }), error: app.getRequestErrorMessage(res, tt('auditNetFail')) }),
     });
   },
   retryReviewDetail() {
@@ -1442,6 +1446,6 @@ function fmtAbs(t) {
   const nowTs = Date.now();
   const key = chinaDateKey(t);
   if (key === chinaDateKey(nowTs)) return hm;
-  if (key === chinaDateKey(nowTs - 86400000)) return '昨天 ' + hm;
-  return parts.month + '月' + parts.day + '日 ' + hm;
+  if (key === chinaDateKey(nowTs - 86400000)) return tt('yesterdayAt', { hm });
+  return tt('dateAt', { m: parts.month, d: parts.day, hm, mon: tt('months').split(',')[parts.month - 1] });
 }

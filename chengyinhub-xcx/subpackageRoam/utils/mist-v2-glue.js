@@ -14,6 +14,9 @@ const store = require('../../utils/mist-v2-store.js')
 const motion = require('../../utils/motion.js')
 const { readReducedMotion } = require('../../utils/motion-preference.js')
 const { geohash7, distM } = require('../../utils/roam-geo.js')
+const i18n = require('../../utils/i18n')
+require('../i18n/roamMist')
+const tt = (k, p) => i18n.t('roamMist', k, p)
 
 const HUD_MS = 400
 const SAVE_MS = 15000
@@ -180,7 +183,7 @@ const methods = {
     this._mistSettleCount(r)
     return {
       streets: reduced() ? r.streets.length : 0, city: (reduced() ? r.to : r.from).toFixed(1) + '%', loops: reduced() ? r.loops : 0,
-      lead: (r.solved ? '解开了 ' + r.solved + ' 个谜' : '信上的谜还没解开，留到明天') + (r.streets.length ? ' · ' + r.streets.join('、') : ''),
+      lead: (r.solved ? tt('solvedN', { count: r.solved }) : tt('noneSolved')) + (r.streets.length ? ' · ' + r.streets.join(tt('listSep')) : ''),
       solved: r.solved > 0,
       finds: r.finds.map((f) => ({ key: f.id, uri: mist.stickerUri(f.kind, mist.colOf(f)), name: f.name })),
       story: r.story,
@@ -223,7 +226,7 @@ const methods = {
       const from = e.from || { x: 0, y: 0 }
       const dots = this._mist.samplesOf(e.ids).map((d) => ({ x: d.x, y: d.y, m: Math.hypot(d.x - from.x, d.y - from.y) }))
       this._mistFxPush({ k: 'sweep', dots, t0: Date.now(), dur: 1700 })
-      this._mistSlam({ uri: mist.stickerUri('路牌', mist.SIGN_C), title: e.name + ' · 走完了', sub: '路牌进了口袋' })
+      this._mistSlam({ uri: mist.stickerUri('路牌', mist.SIGN_C), title: e.name + tt('walkedSuffix'), sub: tt('signPocket') })
       this._mistBump('city')
       this._mistHud(true)
       return
@@ -246,14 +249,14 @@ const methods = {
     }
     if (e.k === 'riddle') {
       buzz()
-      this._mistSlam({ uri: mist.stickerUri('谜', mist.RIDDLE_C), title: '解开了', sub: e.text })
+      this._mistSlam({ uri: mist.stickerUri('谜', mist.RIDDLE_C), title: tt('solved'), sub: e.text })
       this._mistHud(true)
       this._mistSave(true)
       return
     }
     if (e.k === 'tier') {
       buzz()
-      if (e.t >= 2) this._mistSlam({ uri: mist.stickerUri('店', mist.RIDDLE_C), title: e.name + ' · 点亮', sub: '这个片区完成了' })
+      if (e.t >= 2) this._mistSlam({ uri: mist.stickerUri('店', mist.RIDDLE_C), title: e.name + ' · ' + tt('tier2'), sub: tt('areaDone') })
       this._mistSave(true)
     }
   },
@@ -281,7 +284,7 @@ const methods = {
     this._mistHudAt = t
     const h = this._mist.hud()
     const view = {
-      street: h.street ? { name: h.street.name, pct: h.street.pct, done: h.street.done, bar: 'transform:scaleX(' + (h.street.pct / 100).toFixed(3) + ')', label: h.street.done ? '走完' : h.street.pct + '%' } : null,
+      street: h.street ? { name: h.street.name, pct: h.street.pct, done: h.street.done, bar: 'transform:scaleX(' + (h.street.pct / 100).toFixed(3) + ')', label: h.street.done ? tt('walked') : h.street.pct + '%' } : null,
       lead: h.lead, riddles: h.riddles, city: h.city, pocket: h.pocket, loops: h.loops,
     }
     /* 只发变了的键(全城的街 % 每一步都在变,其余大多不变) */
@@ -393,11 +396,11 @@ const methods = {
     const list = this._mist.pocket(), f = list[i]
     if (!f) { this.closeMistReveal(); return }
     const c = mist.colOf(f)
-    const foot = f.t === '灯' ? '' : (f.street || this._mist.districtName(f.lat, f.lng) || '') + ' · 收进图鉴'
+    const foot = f.t === '灯' ? '' : (f.street || this._mist.districtName(f.lat, f.lng) || '') + tt('intoBook')
     const first = !this.data.mistReveal
     this.setData({
       mistReveal: { i, n: list.length, count: (i + 1) + ' / ' + list.length, flip: false, uri: mist.stickerUri(f.kind, c), label: mist.labelOf(f),
-        name: f.name, line: f.t === '灯' ? '「' + f.line + '」' : (f.line || ''), foot, next: i + 1 < list.length ? '下一样' : '都收好' },
+        name: f.name, line: f.t === '灯' ? tt('quote', { line: f.line }) : (f.line || ''), foot, next: i + 1 < list.length ? tt('nextOne') : tt('keepAll') },
       mistRevealIn: first ? false : true,
     }, () => { if (first) this._mistLater(() => this.setData({ mistRevealIn: true }), 16) })
   },
@@ -428,7 +431,7 @@ const methods = {
   },
   _mistRiddleRows() {
     return { rows: this._mist.riddles().map((r, i) => ({ i, tag: r.tag, text: r.text, done: r.done, hinted: r.hinted, hint: r.hint,
-      solvedLine: '解开了 · ' + (r.answer || '走到底的弄堂') })) }
+      solvedLine: tt('solved') + ' · ' + (r.answer || tt('deadAlley')) })) }
   },
   onMistHint(e) {
     const i = Number(e.currentTarget.dataset.i)

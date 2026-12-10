@@ -571,6 +571,7 @@ module.exports = {
     // 2026-11-24 F09b 第二次合 master:F09b 与 F05 业主默认项各出账一条取并集,u5Silent 40→39,digest 按 baselineKeyDigest 重算。
     "u5Silent": 44,
     "keyDigest": {
+      // 2026-12-10 mp-i18n-roam(中英双语):漫游 nearby 2 条、举报半屏 2 条、商家信息纠错 2 条 U5 静默登记点与 scene-route-content 1 条 U1-VARIABLE,只因调用块里的中文文案改成 tt('key') 而换 site key;调用、理由与条数不变、不新增登记;u1Variable / u5Silent digest 按门禁 baselineKeyDigest 重算。
       // 2026-12-09 主包瘦身:utils/marketing-consent-entry.js 下沉到各分包 shared/,U5 登记点 key 换成 pages/topic/shared 那份,并为活动 / 会员两份副本各登记一条(同一调用、同一理由),u5Silent 42 → 44(冻结上限 44 内),digest 按 baselineKeyDigest 重算。
       // 2026-09-24 卡包底图:play/index.js data 里加 topicCover 一行,u5Silent 那条已完成里程碑读取 5444→5445,
       //   新旧行内容一致、理由一字未改,u5Silent digest 按同算法显式重算(旧值复算吻合)。
@@ -677,7 +678,7 @@ module.exports = {
       // 2026-10-11 登录隔离及正常失败状态兼容：App consent wrapper 329→343，同一调用及理由，数量仍11。
       // 2026-10-14 W5尾项:profile 544→559/870→885、参与详情 176→177 仅行号下移，同一调用及理由，数量仍11。
       // 2026-11-03 Round5 l7-launch:search2/result 合并搜索 503 退回列表请求(+11 行),193→199 仅行号位移,同一调用及理由,数量不变;digest 按门禁同一算法重算。
-      "u1Variable": "54cf861fe4649b6b6b747ec07693dd8fa4b0255bcc7717bbf3c65d993b04b9ed",
+      "u1Variable": "4bfb0dea75c95060aa921571d9aac271f1d2804afcdaa8168737bf13482650c0",
       // 2026-08-25 816 并入:key 集合按上面的逐条核对结果变化,digest 显式更新。
       "u3Debt": // 2026-09-09 一枚圆钮:roam#onCenterHoldStart / onCenterHoldEnd 两笔零绑定债务已还
       //   —— 长按 3 秒结束的逻辑接到了主键的 touchstart/touchend 上。99→97,digest 显式更新。
@@ -1300,7 +1301,7 @@ module.exports = {
 // 2026-11-11 f-play2 合入 f-money3,再合 launch(qx-final3 + f-pages):三侧行号位移取并集,u4Dynamic / u5Silent digest 按合并树实算。
 // 2026-11-11 f-play2 合入 f-money3:pricing/index.js:188(f-money3 侧位移)与 play/index.js:8895(f-play 侧位移)合并,key 集合按合并树实算 digest。
 // 2026-11-11 qx-final3 合入 f-pages 后合并树:f-play(play/index.js)与 f-pages(roam/index.js、cy/profile/index.js)两侧行号位移合并,条数与理由不变,digest 按同一算法重算。
-"4ce378771fc063fe25f07635f0d5fe4d7cdb4f22daa1e75d516ddf98c2a0d81b"
+"a0e9ac7d5b2fd15955f40663e382a3657bb7c05c469a1cc877b40494a8ac989b"
 
     }
   },
@@ -1320,7 +1321,7 @@ module.exports = {
   // (本支) "chengyinhub-xcx/subpackageMember/components/scene-member-participation-detail/index.js:154": "会员快捷核销只消费 verification-scan.js 的有限核销路由，非法扫码在 sendRequest 前显示 toast 并返回；owner=小程序，复核=2026-09-15"
     "chengyinhub-xcx/app.js#site:88eb7f2725f01ea98c271c530611524f727fdd540d70453264bc90d0f37ad829:1": "consent adapter 的 options 只由 utils/compliance/consent-client.js 构造，该模块把唯一 endpoint 固定为 /api/compliance/consents；owner=小程序，复核=2026-09-15",
     "chengyinhub-xcx/subpackageMember/components/cy/profile/index.js#site:1613a2ce46d70ff9d0e8556131a966a67ffd9c239adacb03b41bb984785e3860:1": "_submitVerification 的 options 仅来自本页1678扫码、1741选章、1772选站三处：verification-scan.js只产出groupcode/redeem、scan_dynamic_code、coupon/verification、scan_qr_code四个固定/api路由，另两处为scan_qr_code_chapter/station字面量；非法扫码先返回，Object.assign仅复制原options并替换反馈回调，不改url/data/method；seat分支保留原actor/login revision/页面代次与UNKNOWN只读原receipt，不存在外部URL直传；owner=小程序，复核=2026-10-24",
-    "chengyinhub-xcx/subpackageMember/components/cy/scene-route-content/index.js#site:bbc0dd0ce7e3c623e810fde44ef1b2d399dcd2fb69968025350bec3e2b1e9268:1": "config 只由本文件 sceneRequest(sceneId) 的有限映射生成，所有请求 URL 均为映射内 /api 字面量，未知 sceneId 返回 null、缺必需 id 也在请求前终止；owner=小程序，复核=2026-09-15",
+    "chengyinhub-xcx/subpackageMember/components/cy/scene-route-content/index.js#site:09003ac2baccc4ee71c48dc42d7bca73ea6ffddd72d6c580cc1abafa415267f4:1": "config 只由本文件 sceneRequest(sceneId) 的有限映射生成，所有请求 URL 均为映射内 /api 字面量，未知 sceneId 返回 null、缺必需 id 也在请求前终止；owner=小程序，复核=2026-09-15",
     "chengyinhub-xcx/subpackageMember/components/cy/scene-route-content/index.js#site:274e82543a8978f6d35600664e1a7614127ad04bc90fe94dd722eed6e2016572:1": "request 只取自本方法内 requests[sceneId] 的七个非提现固定写接口对象，未知 sceneId 显示提交错误并返回；提现分支在此前已转交 withdrawal-preflight，不会走到本调用；owner=小程序，复核=2026-09-15",
     "chengyinhub-xcx/pages/index/index.js#site:6d70661838a11d65ea61f616007c8a75ca7f3e605c2c5d71b15d6ea2f0b60742:1": "retry 只回放 _listReq 中由 getListData 首次字面量调用冻结的 topic/list 或 activity/list，外部输入不能写该缓存；owner=小程序，复核=2026-09-15",
     // 2026-12-01 L12:集成分支合入 release-1126-all(2f1867ac)代码后保留了 master 基线,下列调用点按门禁实测 site key 逐项登记(理由取 2f1867ac 已审登记或逐行核对源码新写)。
@@ -1526,17 +1527,17 @@ module.exports = {
     "chengyinhub-xcx/pages/roam/index.js#site:cd338c74226544e388760dbe2853ca694788eba5188e995abbf58161e1d90b6a:1": "漫游起始页「附近活动」3 公里为空时的 20 公里兜底读取(同 /api/roam/entry/nearby、同权限档):主读取已成功落定(空也是真结果),这一条只往底部卡片带补同城活动,读不到就接着读其他城市公开主题;不改地图点位、不承载写入;只写回同一次进页序号与同一身份;owner=漫游,复核=2026-10-28",
     "chengyinhub-xcx/pages/roam/index.js#site:d8c539ed2583eae05dfee75d7b4e6b854bfc35cb4167eb7296f337029b4db984:1": "漫游起始页「附近活动」同城也为空时读其他城市公开主题(/api/topic/list 公开列表):只填底部卡片带,读不到时卡片带保持主读取给出的空态卡;不改地图点位、不承载写入;只写回同一次进页序号与同一身份;owner=漫游,复核=2026-10-28",
     // 2026-10-25 官方地点卡片:展开详情两条背景读取逐项登记。
-    "chengyinhub-xcx/subpackageRoam/nearby/index.js#site:7a577007ec9535df3b251833b6f43a9ff400dc6e8403714fc60444924a2491bc:1": "官方地点卡展开时补读节点(相册 / 玩法 / 完成状态 / 评分):卡片已先用地图点位数据渲染名称、地址、介绍和封面,读不到只是少相册与玩法块,开始挑战前挑战页会重新读同一节点并在失败时给错误页和重试;只写回仍开着的同一张卡;owner=上海据点,复核=2026-10-25",
-    "chengyinhub-xcx/subpackageRoam/nearby/index.js#site:ae35a1fa3becf54406051f640f09f624d7033225e5cbc491a746aa025a210d7c:1": "官方地点卡评价列表背景读取:失败时不显示评价区空态文案(reviewsLoaded=false),卡片其余内容与按钮照常,重新点开卡片会重读;不承载提交;只写回仍开着的同一张卡;owner=上海据点,复核=2026-10-25",
+    "chengyinhub-xcx/subpackageRoam/nearby/index.js#site:9ec33706ef6c81a5a20cad31270a74cc7f1ef8a9622e70d52b8fbc336c7ea94e:1": "官方地点卡展开时补读节点(相册 / 玩法 / 完成状态 / 评分):卡片已先用地图点位数据渲染名称、地址、介绍和封面,读不到只是少相册与玩法块,开始挑战前挑战页会重新读同一节点并在失败时给错误页和重试;只写回仍开着的同一张卡;owner=上海据点,复核=2026-10-25",
+    "chengyinhub-xcx/subpackageRoam/nearby/index.js#site:77fcce1992255ec766d9949f609b89480c93590a1e2b9272fb5821e2b56e9759:1": "官方地点卡评价列表背景读取:失败时不显示评价区空态文案(reviewsLoaded=false),卡片其余内容与按钮照常,重新点开卡片会重读;不承载提交;只写回仍开着的同一张卡;owner=上海据点,复核=2026-10-25",
     // 2026-10-19 Claude 小程序线移植到 master:本线新增 9 处 silentError 逐项登记(超冻结上限 30,棘轮/上限/digest 待审批后同步)。
-    "chengyinhub-xcx/subpackageMember/components/cy/report-sheet/index.js#site:9cf6f6842a0c8d4e813a9fd8ec0808b822165c7715a9345d26d4cb20262ecae3:1": "BL-32/BL-218 举报半屏读原因:失败落 stage=loadfail 结果半屏(failText 带重试),seq 丢弃关掉重开后的旧回包;字段不以 error 命名,静态扫描证明不了;owner=小程序,复核=2026-12-31",
-    "chengyinhub-xcx/subpackageMember/components/cy/report-sheet/index.js#site:040a064929a65aea618f66c4add4fa9a0217fca2edd4ea0eb56cc166d029d8c5:1": "BL-32 举报提交:失败落 fail/unknown 结果半屏(含后端原因,同 requestId 可重试不重复受理),关自动 toast 免双弹;owner=小程序,复核=2026-12-31",
+    "chengyinhub-xcx/subpackageMember/components/cy/report-sheet/index.js#site:3e09e7a193a25800f36ea11eb5d4a38ce118e59e18aed9a350795fd3eec3e791:1": "BL-32/BL-218 举报半屏读原因:失败落 stage=loadfail 结果半屏(failText 带重试),seq 丢弃关掉重开后的旧回包;字段不以 error 命名,静态扫描证明不了;owner=小程序,复核=2026-12-31",
+    "chengyinhub-xcx/subpackageMember/components/cy/report-sheet/index.js#site:dc715a5f83c315e871dfce9fe169181bbf59a3b1040e8fddb1e69e8bd3ef9dcc:1": "BL-32 举报提交:失败落 fail/unknown 结果半屏(含后端原因,同 requestId 可重试不重复受理),关自动 toast 免双弹;owner=小程序,复核=2026-12-31",
     "chengyinhub-xcx/pages/activity/official-mine/index.js#site:d9743f8dad4f549d7de3957399602c6aec3b986a0a1f6e6c289cc50cc23d5584:1": "BL-80 通知复盘读取:失败写进该卡 _statsText 触达行并可再点重试(动态键,静态扫描不能证明);owner=小程序,复核=2026-12-31",
     "chengyinhub-xcx/pages/play/merchant/components/safety-rating-sheet/index.js#site:2de089f95c07e5443624bd38696c581e7fea2cf5841cdf5c35205842b0c51a54:1": "BL-89 安全感受评价先按 public-home 换取商家 ID:失败经 done(null,msg) 落 submitError 半屏内 cy-inline-error,保留输入可重试;owner=小程序,复核=2026-12-31",
     "chengyinhub-xcx/pages/roam/index.js#site:b1137dfbbab34b8f71351b2424e9174796a6d61f880eb717f21d91cedd5487b2:1": "BL-70 漫游商家横滑卡打卡头像堆(/api/roam/shop/visitors):附加信息,失败或迟到回包不动卡片,不挡「去这儿」;owner=小程序,复核=2026-12-31",
     "chengyinhub-xcx/pages/roam/index.js#site:fa7ccd584cf0596fbc8c4f9ec4900a224f97f66e6cc584f293ea065d889aa4b2:1": "BL-41 护照「官方活动」大卡读可参与的漫游官方活动:读不到时卡片保持原文案与原行为,不弹 toast;owner=小程序,复核=2026-12-31",
-    "chengyinhub-xcx/subpackageMember/components/cy/merchant-correction-sheet/index.js#site:daf2a47f81de225129e07230d71dde830da884aa439ae26d410bc5c4d73d351f:1": "BL-67/BL-219 商家纠错半屏读纠错类型:失败落 stage=loadfail 结果态带重试,seq 丢弃关掉重开后的旧回包;owner=小程序,复核=2026-12-31",
-    "chengyinhub-xcx/subpackageMember/components/cy/merchant-correction-sheet/index.js#site:d88f6d2eb8a5da330cb0b3600be11050ed64a381609ae0c27a93d632ab3a79e6:1": "BL-67 商家纠错提交:失败落 fail/unknown 结果态(含后端原因,同键可重试),关自动 toast 免双弹;owner=小程序,复核=2026-12-31",
+    "chengyinhub-xcx/subpackageMember/components/cy/merchant-correction-sheet/index.js#site:b5ea7e713d6783429fdaa93fceab76d7d60885bc8a4703deb9c1c0c0cd41c35c:1": "BL-67/BL-219 商家纠错半屏读纠错类型:失败落 stage=loadfail 结果态带重试,seq 丢弃关掉重开后的旧回包;owner=小程序,复核=2026-12-31",
+    "chengyinhub-xcx/subpackageMember/components/cy/merchant-correction-sheet/index.js#site:08194221b821e0f2822ff913475b2bb2d8f6dda8e14d38bdab3a4450e37d22f3:1": "BL-67 商家纠错提交:失败落 fail/unknown 结果态(含后端原因,同键可重试),关自动 toast 免双弹;owner=小程序,复核=2026-12-31",
     "chengyinhub-xcx/subpackageMember/coupon/coupon.js#site:b1c0e4dec52fc41ad54a8df86390eff2af2ee8ea2985dcafa934fa52659b3992:1": "BL-77 券统计卡是辅助只读信息:读取失败即不展示、不挡券列表,不弹 toast;owner=小程序,复核=2026-12-31",
     "chengyinhub-xcx/subpackageRoam/nearby/index.js#site:b92d3f6d2ee9903c2687806b3cae55758affe4edfeeef5874f5ed370ee276127:1": "附近队伍地图层既有silent读取改为带参failed及计算两图层OR，静态扫描不能直接证明：真实401/403显示登录或权限并清队伍，普通失败按loadError留白且refresh/retryNearby可回读；owner/seq阻止迟到写回，57项Node含真实异常/按钮契约通过；owner=小程序，复核=2026-10-12",
     "chengyinhub-xcx/pages/activity/list/index.js#site:088ef16f72276dd5e8b43a022c30044d2d61c128fea0ed835f1696f4727f11f1:1": "公开活动读取，失败写实例 _loadError/_loadErrorMsg 并由 applyFilter 派生 curError/errorMsg；普通500/网络失败沿既有 load-failure 留白或保留旧公开列表，公开数据可匿名读，不借私有登录态掩盖失败；owner=小程序，复核=2026-10-16",

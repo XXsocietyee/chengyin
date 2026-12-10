@@ -6,7 +6,10 @@ const { readNonNegative, readDurationSeconds, formatDistance, formatDuration, se
 const { routeGeo, buildFogMapGeo } = require('../../../../utils/roam-route-geo.js')
 const mapStyle = require('../../../../utils/map-style.js')
 const { createReader, merge } = require('../../../../utils/roam-passport-read.js')
-const { WEEK, nonNegativeNumber } = require('../../../utils/roam-format.js') // L05-105
+const { dateFull, monthText, dayPart, nonNegativeNumber } = require('../../../utils/roam-format.js') // L05-105
+const i18n = require('../../../../utils/i18n')
+require('../../../i18n/roamHistory')
+const tt = (k, p) => i18n.t('roamHistory', k, p)
 
 // 2026-10-31 P-7:每条记录就是一张轨迹地图卡。卡内地图区 686×360rpx,轨迹与店铺点一起按 bbox 居中
 // (与足迹分享卡同一套投影);没有轨迹(换手机 / 30 天位置已清)只在中间画一个点,不画线。
@@ -52,6 +55,7 @@ Component({
   },
   lifetimes: {
     attached() {
+      i18n.attach(this, 'roamHistory')
       const kind = mapStyle.freeMapKind(), style = mapStyle.mapStyleFor(kind)
       this.setData({ fogSubkey: style.subkey, fogLayerStyle: style.layerStyle })
       this._load()
@@ -183,9 +187,9 @@ Component({
           sessionId: session.sessionId,
           serverFact: session.serverFact,
           historyKey: session.historyKey || 'local:' + session.ts,
-          title: (zone && zone !== '这片街区' ? zone : '城市') + '漫游',
-          dateCard: validDate ? `${date.month}月${date.day}日 周${WEEK[date.weekday]} · ${['凌晨', '上午', '下午', '晚上'][Math.floor(date.hours / 6)]}` : '日期不可用',
-          monthText: validDate ? `${date.year}年${date.month}月` : '',
+          title: zone && zone !== '这片街区' ? zone + tt('roamSuffix') : tt('cityRoam'),
+          dateCard: validDate ? `${dateFull(date)} · ${dayPart(date.hours)}` : dateFull(null),
+          monthText: validDate ? monthText(date) : '',
           // V3-40:有轨迹坐标就画真实底图,没有才用示意图(有 geo 时示意图不渲染,也就不算不发)
           route: geo ? null : routeView(session && session.track, session && session.pois),
           geo,

@@ -5,18 +5,20 @@ const mv = require('../../utils/market-view.js')
 const { enter, beats } = require('../../../utils/page-motion.js')
 const { safeDecode } = require('../../../utils/safe-decode.js')
 const analytics = require('../../../utils/analytics.js')
+const i18n = require('../../../utils/i18n')
+require('../../i18n/memberMarketUi')
+const tt = (k, p) => i18n.t('memberMarketUi', k, p)
 
 // 领取码缺失或无法识别 = 链接本身坏了,与其它缺参页同一个缺参态
 const MISSING_LINK_CODES = { TOKEN_REQUIRED: true, GIFT_TOKEN_INVALID: true }
 // 平台兑换码(mode=code,入口在通行证页一行):六类结果 —— 无效 / 过期 / 你已兑换(可去玩) / 他人已兑换 / 不属于此账号 / 暂不可用
 const CODE_REASON = {
-  CODE_REQUIRED: '兑换码无效',
-  INVALID_CODE: '兑换码无效',
-  CODE_EXPIRED: '兑换码已过期',
-  ALREADY_REDEEMED_BY_OTHER: '兑换码已被他人使用',
-  SUBJECT_MISMATCH: '该兑换码不属于当前账号'
-}
-const CODE_UNAVAILABLE = '兑换码暂不可用'
+  CODE_REQUIRED: 'codeInvalid',
+  INVALID_CODE: 'codeInvalid',
+  CODE_EXPIRED: 'codeExpired',
+  ALREADY_REDEEMED_BY_OTHER: 'codeOther',
+  SUBJECT_MISMATCH: 'codeMismatch'
+} // 值是字典 key(memberMarketUi)
 
 Page({
   data: {
@@ -32,6 +34,7 @@ Page({
     codeErr: false
   },
   onLoad(options) {
+    i18n.attach(this, 'memberMarketUi')
     if (options && options.mode === 'code') {
       this._codeMode = true
       this.setData({ mode: 'code' })
@@ -62,9 +65,9 @@ Page({
       success: (res) => {
         if (this._unloaded) return
         const on = !!(isBizOk(res) && res.data && res.data.platformCodeEnabled === true)
-        this.setData({ codeOn: on, codeTitle: on ? '' : CODE_UNAVAILABLE, codeErr: !on })
+        this.setData({ codeOn: on, codeTitle: on ? '' : tt('codeUnavailable'), codeErr: !on })
       },
-      fail: () => { if (!this._unloaded) this.setData({ codeOn: false, codeTitle: CODE_UNAVAILABLE, codeErr: true }) }
+      fail: () => { if (!this._unloaded) this.setData({ codeOn: false, codeTitle: tt('codeUnavailable'), codeErr: true }) }
     })
   },
   onCodeInput(e) {
@@ -76,7 +79,7 @@ Page({
   redeemCode() {
     const code = this.data.code
     if (this.data.claiming || !code || !this.data.codeOn) return
-    if (app.ensureLoginFor && !app.ensureLoginFor('登录后即可兑换', () => this.redeemCode(), { owner: this, target: () => [code] })) return
+    if (app.ensureLoginFor && !app.ensureLoginFor(tt('loginRedeem'), () => this.redeemCode(), { owner: this, target: () => [code] })) return
     if (!this._reqId) this._reqId = 'code_' + Date.now() + '_' + Math.random().toString(36).slice(2, 10)
     this.setData({ claiming: true })
     app.sendRequest({
@@ -90,10 +93,10 @@ Page({
           this._topicId = ids.length === 1 ? ids[0] : null
           const replayed = res.data.replayed === true
           if (!replayed) analytics.track('code_redeem_success', { bizType: 'platform_code', topicCount: ids.length, idempotencyKey: 'code_redeem_success_' + this._reqId })
-          this.setData({ claiming: false, state: 'claimed', codeTitle: replayed ? '你已兑换过这个码' : '兑换成功', codeErr: false })
+          this.setData({ claiming: false, state: 'claimed', codeTitle: replayed ? tt('redeemedBefore') : tt('redeemed'), codeErr: false })
           return
         }
-        this.setData({ claiming: false, state: 'ready', codeTitle: CODE_REASON[res && res.reasonCode] || CODE_UNAVAILABLE, codeErr: true })
+        this.setData({ claiming: false, state: 'ready', codeTitle: tt(CODE_REASON[res && res.reasonCode] || 'codeUnavailable'), codeErr: true })
       },
       fail: () => { if (!this._unloaded) this.setData({ claiming: false, state: 'unknown' }) }
     })
@@ -102,7 +105,7 @@ Page({
     if (this._codeMode) { this.redeemCode(); return }
     if (this.data.claiming || !this._token) return
     // 买家走查 1122:游客先看得到「好友送你一份通行证」,点「领取」才弹登录,登录后原地继续领取
-    if (app.ensureLoginFor && !app.ensureLoginFor('登录后即可领取礼品', () => this.claim(), { owner: this, target: () => [this._token] })) return
+    if (app.ensureLoginFor && !app.ensureLoginFor(tt('loginClaim'), () => this.claim(), { owner: this, target: () => [this._token] })) return
     if (!this._reqId) this._reqId = 'gift_' + Date.now() + '_' + Math.random().toString(36).slice(2, 10)
     this.setData({ claiming: true })
     app.sendRequest({

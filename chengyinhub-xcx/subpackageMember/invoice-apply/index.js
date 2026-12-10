@@ -2,6 +2,9 @@
 // 原请求号、冻结订单与结果未知的处理原样取自 W8；新增 C4「全选本单位」，其他开票单位和未开通单位的订单整行置灰、点一下才提示。
 const cyToast = require('../../utils/toast.js');
 const { INVOICE_METHODS, baseData, invoice, titleLine, PAGES } = require('../invoice/base.js');
+const i18n = require('../../utils/i18n');
+require('../i18n/memberInvoice');
+const tt = (k, p) => i18n.t('memberInvoice', k, p);
 
 const MAX = 50;
 const ORDER_CHANGED = ['INVOICE_ORDER_NOT_ELIGIBLE', 'INVOICE_ORDER_ALREADY_INVOICED', 'INVOICE_STATE_CONFLICT'];
@@ -84,8 +87,8 @@ Page({
     if (this.locked()) return;
     const id = invoice.exactId(e.currentTarget.dataset.id), row = this._orders.find(item => item.orderId === id);
     if (!row) return;
-    if (!row.issuerId) { cyToast('开票单位开通后可申请'); return; }
-    if (this._issuerId && row.issuerId !== this._issuerId) { cyToast('不同开票单位需分开申请'); return; }
+    if (!row.issuerId) { cyToast(tt('issuerPending')); return; }
+    if (this._issuerId && row.issuerId !== this._issuerId) { cyToast(tt('diffIssuer')); return; }
     const at = this._chosen.indexOf(id);
     if (at >= 0) this._chosen.splice(at, 1);
     else if (this._chosen.length >= MAX) { this.setData({ submit: 'max' }); return; }
@@ -98,7 +101,7 @@ Page({
     if (this.locked()) return;
     const issuerId = invoice.exactId(e.currentTarget.dataset.issuer);
     if (!issuerId) return;
-    if (this._issuerId && this._issuerId !== issuerId) { cyToast('不同开票单位需分开申请'); return; }
+    if (this._issuerId && this._issuerId !== issuerId) { cyToast(tt('diffIssuer')); return; }
     const ids = this._orders.filter(row => row.issuerId === issuerId).map(row => row.orderId);
     if (ids.every(id => this._chosen.includes(id))) this._chosen = [];
     else if (ids.length > MAX) { this.setData({ submit: 'max' }); return; }
@@ -144,7 +147,7 @@ Page({
         this.clearContext(result.requestId);
         const code = result.response && result.response.errorCode;
         this.setData({ pending: false, requestId: '', submit: code === 'INVOICE_ORDERS_TOO_MANY' ? 'max' : 'failed',
-          submitSub: ORDER_CHANGED.includes(code) ? '订单有变化，请重新选择' : String(result.response && result.response.msg || '') });
+          submitSub: ORDER_CHANGED.includes(code) ? tt('ordersChanged') : String(result.response && result.response.msg || '') });
         this.loadOrders();
         return;
       }
@@ -177,7 +180,7 @@ Page({
         backToList();
       });
     }, '', res => {
-      if (res && res.errorCode === 'INVOICE_NOT_FOUND') { cyToast('暂未查到这次申请'); return true; }
+      if (res && res.errorCode === 'INVOICE_NOT_FOUND') { cyToast(tt('notFoundApply')); return true; }
       return false;
     });
   },

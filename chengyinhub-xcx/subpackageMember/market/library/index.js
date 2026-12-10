@@ -4,6 +4,9 @@
 const app = getApp()
 const lib = require('../../utils/pass-library.js')
 const { enter } = require('../../../utils/page-motion.js')
+const i18n = require('../../../utils/i18n')
+require('../../i18n/memberMarketUi')
+const tt = (k, p) => i18n.t('memberMarketUi', k, p)
 
 Page({
   data: {
@@ -17,6 +20,8 @@ Page({
     pm: 0
   },
   onLoad(options) {
+    i18n.attach(this, 'memberMarketUi')
+    this.setData({ kinds: lib.localKinds() })
     const kind = options && lib.KINDS.some((k) => k.key === options.kind) ? options.kind : 'all'
     this.setData({ kind })
     this.reload()
@@ -33,14 +38,14 @@ Page({
         if (seq !== this._seq || this._unloaded) return
         wx.stopPullDownRefresh()
         const d = lib.readPage(res)
-        if (!d) { this.setData({ state: 'error', error: (res && res.msg) || '主题库暂未加载' }); return }
+        if (!d) { this.setData({ state: 'error', error: (res && res.msg) || tt('libFail') }); return }
         enter(this, 'pm', { once: true })
         this.setData({ state: 'ready', cards: lib.passLibraryList(d.rows) })
       },
       fail: () => {
         if (seq !== this._seq || this._unloaded) return
         wx.stopPullDownRefresh()
-        this.setData({ state: 'error', error: '网络异常，请重试' })
+        this.setData({ state: 'error', error: tt('network') })
       }
     })
   },

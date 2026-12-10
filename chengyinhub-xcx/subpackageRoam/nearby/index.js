@@ -15,6 +15,7 @@ const lastLocation = require('../../utils/location/last-location.js');
 const { readReducedMotion } = require('../../utils/motion-preference.js');
 const { isRecordList } = require('../../utils/response-shape.js');
 const H = require('../../utils/roam-hangout.js');
+const i18n = require('../../utils/i18n'); require('../i18n/roamNearby'); const tt = (k, p) => i18n.t('roamNearby', k, p);
 const T = require('../utils/map-team.js'); const L = require('../utils/map-layers.js'); // L:2026-10-22 三类点位/筛选/边缘缩小
 const cyToast = require('../../utils/toast.js');
 const PM = require('../../utils/roam-place-map.js');
@@ -22,7 +23,7 @@ const modal = require('../../utils/modal.js');
 const mediaPreview = require('../../utils/media-preview.js');
 const loading = require('../../utils/loading.js');
 const M = require('../../utils/roam-hangout-marker.js');
-const { MAP_AVATAR_COLORS } = require('../../utils/play-visual-tokens.js'); const P = require('../utils/map-pins.js'); const kmText = (m) => T.rangeText(m).replace(/\s*km$/, ' 公里'); // v13 点位图 / 「范围 3 公里」
+const { MAP_AVATAR_COLORS } = require('../../utils/play-visual-tokens.js'); const P = require('../utils/map-pins.js'); const kmText = (m) => (i18n.lang() === 'en' ? T.rangeText(m) : T.rangeText(m).replace(/\s*km$/, ' 公里')); // v13 点位图 / 「范围 3 公里」
 
 // BL-23:首屏占位走 last-location 的固定坐标;定位失败时 onLoad 换成「上次成功位置 → 固定坐标」
 const DEFAULT_CENTER = { lat: lastLocation.FIXED.latitude, lng: lastLocation.FIXED.longitude };
@@ -33,7 +34,11 @@ const ACTIVITY_PAGE = '/pages/activity/detail/index';
 const TOPIC_PAGE = '/pages/topic/index/index';
 const TEAM_PAGE = '/pages/team/detail/index';
 const JSON_HEADER = { 'Content-Type': 'application/json' };
-const RANGE_ITEMS = T.RADII.map((r) => T.rangeText(r).replace('范围 ', ''));
+const rangeItems = () => T.RADII.map((r) => T.rangeText(r).replace(T.rangePrefix(), ''));
+const RANGE_ITEMS = rangeItems();
+// 筛选下拉里由本地生成的几项(其余是后端标签,原样显示);值仍用中文参与筛选比较,只换显示文字
+const LAYER_LABEL = { '全部地点': 'layerAllPlaces', '全部商家': 'layerAllShops', '主题': 'layerTopic', '活动': 'layerActivity' };
+const layerLabel = (v) => (LAYER_LABEL[v] ? tt(LAYER_LABEL[v]) : v);
 
 function safeBottom() {
   try {
@@ -120,7 +125,8 @@ Page({
     this._selfIcon = '';
     this._me = null;
     const cap = capsuleRow();
-    this.setData({ reducedMotion: readReducedMotion(), safeBottom: safeBottom(), hudTop: hudTop(), rangeText: kmText(this._radius), rangeIndex: T.RADII.indexOf(this._radius), capTop: cap.capTop, capH: cap.capH });
+    i18n.attach(this, 'roamNearby');
+    this.setData({ headerText: tt('near'), rangeItems: rangeItems(), reducedMotion: readReducedMotion(), safeBottom: safeBottom(), hudTop: hudTop(), rangeText: kmText(this._radius), rangeIndex: T.RADII.indexOf(this._radius), capTop: cap.capTop, capH: cap.capH });
     const that = this; const linkedLat = H.numOrNull(options && options.lat); const linkedLng = H.numOrNull(options && options.lng);
     if (linkedLat != null && linkedLng != null) { const center = { lat: linkedLat, lng: linkedLng }; this.setData({ center }); this.refresh(center); this.loadMyTeams(); return; }
     getCurrentLocation({
@@ -208,7 +214,7 @@ Page({
     this._nearbyTeamsLoaded = false; this._nearbyTopicsLoaded = false;
     this._nearbyFailures = { teams: false, topics: false };
     this._teams = []; this._items = []; this._pois = []; this._icons = {}; this._far = {}; this._iconFailed = {}; this._selfIcon = '';
-    this.setData({ headerText: '附近', nearbyReadAccess: '', loadError: false,
+    this.setData({ headerText: tt('near'), nearbyReadAccess: '', loadError: false,
       current: null, poiCard: null, poiCardIn: false, applicants: [], sheet: '', sheetIn: false });
     this._syncMarkers();
   },
@@ -254,13 +260,13 @@ Page({
     if (!owner) return;
     const seq = (this._teamSeq = (this._teamSeq || 0) + 1);
     this._nearbyTeamsLoaded = false;
-    this.setData({ headerText: '附近', nearbyReadAccess: '', listLoaded: false });
+    this.setData({ headerText: tt('near'), nearbyReadAccess: '', listLoaded: false });
     this._nearbyLayerResult('teams', false);
     const current = () => that._nearbyCurrent('teams', owner, seq);
     const failed = (res, status) => {
       if (that._nearbyOutcome('teams', owner, seq, res, status)) return;
       that._teams = []; that._nearbyTeamsLoaded = false;
-      that.setData({ headerText: '附近' }); that._syncMarkers(); that._nearbyLayerResult('teams', true);
+      that.setData({ headerText: tt('near') }); that._syncMarkers(); that._nearbyLayerResult('teams', true);
     };
     app.sendRequest({
       url: '/api/team/nearby', method: 'GET', hideLoading: true, silentError: true,
@@ -330,7 +336,7 @@ Page({
     const shops = pois.filter((p) => L.poiKind(p) === 'shop').length;
     const rows = this._listRows(items, teams, pois);
     const markers = L.edgeLod(P.applyPins(raw, this._pins), this._lodCenter || this.data.center, this._lodRadius || this._radius).filter((m) => !hide || m.id !== hide);
-    const headerText = !rows.length && this._nearbyTeamsLoaded && this._nearbyTopicsLoaded ? '附近 · 0 个节点' : '附近' + (this._nearbyTeamsLoaded ? ' · ' + teams.length + ' 支队伍' : '') + (places ? ' · ' + places + ' 处地点' : '') + (shops ? ' · ' + shops + ' 家商家' : ''); // v13 计数条;队伍没读到不写 0
+    const headerText = !rows.length && this._nearbyTeamsLoaded && this._nearbyTopicsLoaded ? tt('nearZero') : tt('near') + (this._nearbyTeamsLoaded ? tt('hdTeams', { count: teams.length }) : '') + (places ? tt('hdPlaces', { count: places }) : '') + (shops ? tt('hdShops', { count: shops }) : ''); // v13 计数条;队伍没读到不写 0
     const listLoaded = !!(this._nearbyTeamsLoaded && this._nearbyTopicsLoaded); // N-01:两路都读到之前不说「附近暂无节点」、不写假的 0
     // L05-119:一次刷新会调用这里 6-8 次,开合点位卡也会调;和上次发出的比,没变的那组不再整包过桥
     const mk = JSON.stringify(markers), rk = JSON.stringify(rows);
@@ -349,7 +355,7 @@ Page({
     const img = (u) => (u ? app.getImgUrl(u) : '');
     const rows = [];
     teams.forEach((t) => { const d = T.decorateTeam(t); rows.push({ key: 't' + d.teamId, kind: 'team', id: d.teamId, img: img(String(t.memberAvatarsJoined || t.leaderAvatar || '').split(',')[0]), round: false, name: d.heading || d.name, sub: d.sub, badge: d.joinedCount + '/' + d.maxMembers, tone: 'team' }); });
-    items.forEach((it) => rows.push({ key: 'i' + it.kind + it.id, kind: it.kind === 'topic' ? 'topic' : 'activity', id: it.id, img: img(it.picUrl), round: true, name: it.name || '', sub: [it.addressName, H.fmtKm(it.distance)].filter(Boolean).join(' · '), badge: it.kind === 'topic' ? (Number(it.productType) === 2 ? '自由探索' : '城市定向') : '热门活动', tone: 'place' }));
+    items.forEach((it) => rows.push({ key: 'i' + it.kind + it.id, kind: it.kind === 'topic' ? 'topic' : 'activity', id: it.id, img: img(it.picUrl), round: true, name: it.name || '', sub: [it.addressName, H.fmtKm(it.distance)].filter(Boolean).join(' · '), badge: it.kind === 'topic' ? (Number(it.productType) === 2 ? tt('free') : tt('orient')) : tt('hotEvent'), tone: 'place' }));
     pois.forEach((p) => { const c = L.poiCard(p); rows.push({ key: 'p' + p.id, kind: 'poi', id: p.id, img: img(c.img), round: c.kind !== 'shop', name: c.title, sub: c.address, badge: c.tags[0] || c.tag, tone: c.kind === 'shop' ? 'shop' : 'place' }); });
     return rows;
   },
@@ -718,11 +724,11 @@ Page({
     // 申请留言(可选,≤200 字;后端 trimToNull + 内容安全机审):
     // 陌生队伍先自报来意,队长在 P5 审批行按留言决定同不同意。空留言照旧只发 teamId。
     modal.show({
-      title: '申请加入这支队伍',
+      title: tt('applyTitle'),
       editable: true,
-      placeholderText: '想跟队长说一句（可选）：同场打算、几个人…',
+      placeholderText: tt('applyPh'),
       maxlength: 200,
-      confirmText: '提交申请',
+      confirmText: tt('applySubmit'),
       success(r) {
         if (!r.confirm || !current() || that._hidden) return;
         const message = String(r.content || '').trim();
@@ -730,7 +736,7 @@ Page({
         if (message) body.message = message;
         return teamRecovery.manager(that, app, wx).start(body.teamId, 'apply', { message: message || null });
       },
-      fail: () => cyToast('操作确认没有打开，请重试'),
+      fail: () => cyToast(tt('confirmFail')),
     });
   },
 
@@ -776,11 +782,11 @@ Page({
     const who = (this.data.applicants || []).find((a) => String(a.memberId) === String(memberId));
     modal.show({
       dangerKey: 'team.reject',
-      dangerParams: { name: (who && who.name) || '这位玩家' },
+      dangerParams: { name: (who && who.name) || tt('thisPlayer') },
       // 危险确认组件不认 key 时会退回普通确认框,这里给足兜底文案,别让队长面对一个空白框
-      title: '拒绝这条申请？',
-      content: '拒绝后对方不能再申请加入这支队伍。此操作不可撤销。',
-      confirmText: '拒绝申请',
+      title: tt('rejectTitle'),
+      content: tt('rejectContent'),
+      confirmText: tt('rejectOk'),
       danger: true,
       success: (r) => { if (r.confirm) submit(); },
     });
@@ -868,7 +874,7 @@ Page({
           if (!that._nearbyCurrent('pois', owner, seq)) return;
           that._pois = rows.map(r => Object.assign({}, r, { coverImg: PM.coverKey(r) }));
           // A4.3:服务端按距离截断时说明一声,不再静默丢掉远处的点
-          if (got && got.truncated && !that._truncTold) { that._truncTold = true; cyToast('只显示离你最近的 ' + that._pois.length + ' 处'); }
+          if (got && got.truncated && !that._truncTold) { that._truncTold = true; cyToast(tt('truncated', { count: that._pois.length })); }
           that._syncLayerOptions(); that._syncMarkers();
         };
         // 点先上图。要等许可清单的种子封面先空着,清单回来再补,不挡整层。
@@ -924,7 +930,7 @@ Page({
         const f = { layer, sub: sub || '' };
         return (this._items || []).filter((it) => L.keepItem(it, f)).length + (this._pois || []).filter((p) => L.keepPoi(p, f)).length;
       };
-      const layerItems = opts.map((label, i) => ({ label, count: count(i ? label : ''), on: cur !== null && (i ? cur === label : !cur), hot: label === '活动' ? '本周' : '' }));
+      const layerItems = opts.map((label, i) => ({ label: layerLabel(label), value: label, count: count(i ? label : ''), on: cur !== null && (i ? cur === label : !cur), hot: label === '活动' ? tt('thisWeek') : '' }));
       this.setData({ layerSheet: layer, layerItems, mddIn: !!this.data.reducedMotion, mddLeft: 16 + (Number(e.currentTarget.offsetLeft) || 0) });
       setTimeout(() => { if (!this._unloaded && this.data.layerSheet === layer) this.setData({ mddIn: true }); }, 20);
       return;
@@ -932,7 +938,7 @@ Page({
     // 2026-10-27 owner P-38:「全部」= 所有距离 —— 不再停在 20 公里档,半径放开(服务端按距离由近到远截断条数),再按全部类型显示
     if (layer !== 'team' && this._radius !== T.ALL_RADIUS) {
       this._radius = T.ALL_RADIUS;
-      this._scale = null; this.setData({ layer: 'all', layerSub: '', layerSheet: '', rangeAll: true, rangeIndex: -1, rangeText: '全部距离', scale: 10 });
+      this._scale = null; this.setData({ layer: 'all', layerSub: '', layerSheet: '', rangeAll: true, rangeIndex: -1, rangeText: tt('allDistances'), scale: 10 });
       this.refresh(this.data.center);
       return;
     }
@@ -942,7 +948,7 @@ Page({
     const idx = Number(e.currentTarget.dataset.index);
     const items = this.data.layerItems || [];
     const layer = this._pendingLayer || 'place';
-    this.setData({ layer, layerSub: idx > 0 && items[idx] ? items[idx].label : '', layerSheet: '' }, () => this._syncMarkers());
+    this.setData({ layer, layerSub: idx > 0 && items[idx] ? items[idx].value : '', layerSubText: idx > 0 && items[idx] ? items[idx].label : '', layerSheet: '' }, () => this._syncMarkers());
   },
   closeLayerSheet() { this.setData({ layerSheet: '' }); },
 
@@ -957,29 +963,29 @@ Page({
       const d = T.decorateTeam(row);
       const topic = (this._items || []).find((it) => it.kind === 'topic' && String(it.id) === String(row.topicId));
       const missing = (Number(row.maxMembers) || 0) - (Number(row.joinedCount) || 0);
-      return { kind: 'team', id: row.teamId, chipLetter: '队', chipColor: '#0A84FF', chipText: '主题队伍', img: img(topic && topic.picUrl), // ds-ok v13 队伍蓝
-        faces: String(row.memberAvatarsJoined || row.leaderAvatar || '').split(',').filter(Boolean).slice(0, 3).map(img), countText: d.joinedCount + '/' + d.maxMembers + ' 人',
-        title: d.heading || d.name, subName: d.sub, metaLine: row.topicName ? '主题《' + row.topicName + '》' : '', metaStrong: missing > 0 ? '还差 ' + missing + ' 人' : '',
-        address: row.addressName || '', desc: '', thumbs: [], rows: [], primary: '查看队伍', secondary: '' };
+      return { kind: 'team', id: row.teamId, chipLetter: tt('teamLetter'), chipColor: '#0A84FF', chipText: tt('topicTeam'), img: img(topic && topic.picUrl), // ds-ok v13 队伍蓝
+        faces: String(row.memberAvatarsJoined || row.leaderAvatar || '').split(',').filter(Boolean).slice(0, 3).map(img), countText: tt('ratio', { j: d.joinedCount, m: d.maxMembers }),
+        title: d.heading || d.name, subName: d.sub, metaLine: row.topicName ? tt('topicName', { name: row.topicName }) : '', metaStrong: missing > 0 ? tt('missing', { count: missing }) : '',
+        address: row.addressName || '', desc: '', thumbs: [], rows: [], primary: tt('viewTeam'), secondary: '' };
     }
     if (kind === 'poi') {
       const p = (this._pois || []).find((x) => String(x.id) === String(id));
       if (!p) return null;
       const c = L.poiCard(p), shop = c.kind === 'shop', tag = c.tags[0] || c.tag;
       return { kind: shop ? 'shop' : 'spot', id: c.id, chipLetter: tag.slice(0, 1), chipColor: shop ? '#FF9F0A' : '#34C759', chipText: tag, img: img(c.img), faces: [], countText: '', // ds-ok v13 商家橙 / 地点绿
-        ribbon: '', title: c.title, subName: shop ? (p.merchantName || '') : c.tags.slice(1, 3).join(' · '), metaLine: c.address, metaStrong: c.found ? '到过' : '',
-        address: c.address, desc: c.desc, sourceList: c.sourceList, srcOpen: false, thumbs: PM.galleryKeys(p).map(img).filter(Boolean), photoCredit: PM.credit(p), creditOpen: false, rows: [{ k: '类型', v: c.tags.join(' · ') || c.tag }].concat(c.address ? [{ k: '地址', v: c.address }] : []),
+        ribbon: '', title: c.title, subName: shop ? (p.merchantName || '') : c.tags.slice(1, 3).join(' · '), metaLine: c.address, metaStrong: c.found ? tt('visited') : '',
+        address: c.address, desc: c.desc, sourceList: c.sourceList, srcOpen: false, thumbs: PM.galleryKeys(p).map(img).filter(Boolean), photoCredit: PM.credit(p), creditOpen: false, rows: [{ k: tt('rowType'), v: c.tags.join(' · ') || c.tag }].concat(c.address ? [{ k: tt('rowAddress'), v: c.address }] : []),
         // 官方地点(带玩法):背面展开就是完整详情 —— 相册左右滑、玩法、小红书、评价都在这张卡里,不再跳别的半屏
         official: !!p.templateId, game: null, reviews: [], reviewsLoaded: false, ratingText: '',
-        primary: p.templateId ? '开始挑战' : '去这里', secondary: p.templateId ? '导航' : '', lat: c.lat, lng: c.lng };
+        primary: p.templateId ? tt('startChallenge') : tt('goHere'), secondary: p.templateId ? tt('navigate') : '', lat: c.lat, lng: c.lng };
     }
     const it = (this._items || []).find((x) => String(x.id) === String(id) && x.kind === kind);
     if (!it) return null;
     const topic = kind === 'topic', free = Number(it.productType) === 2;
     const where = [it.addressName, H.fmtKm(it.distance)].filter(Boolean).join(' · ');
-    return { kind: 'spot', item: kind, id: it.id, chipLetter: topic ? (free ? '探' : '定') : '活', chipColor: topic ? (free ? '#34C759' : '#0A84FF') : '#FF375F', chipText: topic ? (free ? '自由探索' : '城市定向') : '热门活动', // ds-ok v13 类型色
+    return { kind: 'spot', item: kind, id: it.id, chipLetter: topic ? (free ? tt('freeLetter') : tt('orientLetter')) : tt('eventLetter'), chipColor: topic ? (free ? '#34C759' : '#0A84FF') : '#FF375F', chipText: topic ? (free ? tt('free') : tt('orient')) : tt('hotEvent'), // ds-ok v13 类型色
       img: img(it.picUrl), faces: [], countText: '', ribbon: '', title: it.name || '', subName: '', metaLine: where, metaStrong: '',
-      address: it.addressName || '', desc: it.description || '', thumbs: [], rows: where ? [{ k: '位置', v: where }] : [], primary: '查看详情', secondary: '', lat: H.numOrNull(it.latitude), lng: H.numOrNull(it.longitude) };
+      address: it.addressName || '', desc: it.description || '', thumbs: [], rows: where ? [{ k: tt('rowWhere'), v: where }] : [], primary: tt('viewDetail'), secondary: '', lat: H.numOrNull(it.latitude), lng: H.numOrNull(it.longitude) };
   },
 
   /* 点开:地图把点位放到卡片尾巴下面(卡片停在屏幕正中),卡片同时长出来 */
@@ -1050,16 +1056,16 @@ Page({
         const n = (await resolvePlaceMedia(app, [raw]))[0];
         if (!live()) return;
         const thumbs = PM.galleryKeys(n).map(k => app.getImgUrl(k)).filter(Boolean);
-        const steps = [n.photoRequired ? '到场拍照' : '', n.validationMethod === 3 ? '观察答题' : '', n.badgeCode ? '收藏勋章' : ''].filter(Boolean);
+        const steps = [n.photoRequired ? tt('stepPhoto') : '', n.validationMethod === 3 ? tt('stepQuiz') : '', n.badgeCode ? tt('stepBadge') : ''].filter(Boolean);
         this.setData({
           'poiCard.thumbs': PM.photosAllowed(n) ? thumbs : [],
           'poiCard.img': PM.photosAllowed(n) ? app.getImgUrl(PM.coverKey(n) || thumbs[0] || '') : '',
           'poiCard.game': { title: n.templateTitle || '', desc: n.templateDesc || '', steps, completed: n.completed === true, radiusM: Number(n.radiusM) || 80 },
           'poiCard.quotes': L.poiQuotes(n.quotesJson),
           'poiCard.photoCredit': PM.credit(n),
-          'poiCard.ratingText': n.ratingCount ? '★ ' + Number(n.averageRating || 0).toFixed(1) + ' · ' + n.ratingCount + ' 条评价' : '',
-          'poiCard.metaStrong': n.completed === true ? '已完成挑战' : this.data.poiCard.metaStrong,
-          'poiCard.primary': n.completed === true ? '投一张换一张' : '开始挑战',
+          'poiCard.ratingText': n.ratingCount ? '★ ' + Number(n.averageRating || 0).toFixed(1) + tt('ratings', { count: n.ratingCount }) : '',
+          'poiCard.metaStrong': n.completed === true ? tt('challengeDone') : this.data.poiCard.metaStrong,
+          'poiCard.primary': n.completed === true ? tt('swapOne') : tt('startChallenge'),
         });
       },
     });
@@ -1071,7 +1077,7 @@ Page({
         if (!live()) return;
         const list = Array.isArray(rows) ? rows : [];
         this.setData({ 'poiCard.reviewsLoaded': Array.isArray(rows), 'poiCard.reviewed': list.some((r) => String(r.memberId) === owner),
-          'poiCard.reviews': list.map((r) => ({ id: r.id, name: r.memberNickname || '玩家', avatar: r.memberIcon ? app.getImgUrl(r.memberIcon) : '',
+          'poiCard.reviews': list.map((r) => ({ id: r.id, name: r.memberNickname || tt('player'), avatar: r.memberIcon ? app.getImgUrl(r.memberIcon) : '',
             stars: Number(r.rating) || 0, text: r.contents || '', time: String(r.createTime || '').slice(0, 10) })) });
       },
     });
@@ -1086,17 +1092,17 @@ Page({
       wx.navigateTo({ url: '/subpackageRoam/citystamp/index?kind=sign&place=' + encodeURIComponent(c.title), complete: () => { this._navigating = false; this._refreshOnShow = true; } });
       return;
     }
-    this.setData({ 'poiCard.hint': '正在确认你的位置…' });
+    this.setData({ 'poiCard.hint': tt('locating') });
     wx.getLocation({ type: 'gcj02',
       success: (loc) => {
         const cur = this.data.poiCard;
         if (this._unloaded || !cur || String(cur.id) !== String(c.id)) return;
         const d = L.distanceM({ lat: loc.latitude, lng: loc.longitude }, { lat: c.lat, lng: c.lng });
         const near = ((cur.game && cur.game.radiusM) || 80) + 30;
-        if (!(d <= near)) { this.setData({ 'poiCard.hint': '还没到：离这里约 ' + (d >= 1000 ? (d / 1000).toFixed(1) + ' 公里' : Math.round(d) + ' 米') + '，走到附近再开始' }); return; }
+        if (!(d <= near)) { this.setData({ 'poiCard.hint': tt('notThere', { d: d >= 1000 ? tt('kmUnit', { n: (d / 1000).toFixed(1) }) : tt('mUnit', { n: Math.round(d) }) }) }); return; }
         this.setData({ 'poiCard.hint': '', camOpen: true }); // 到了:取景卡直接在地图上弹出
       },
-      fail: () => { if (!this._unloaded) this.setData({ 'poiCard.hint': '需要定位才能确认你到了这里' }); },
+      fail: () => { if (!this._unloaded) this.setData({ 'poiCard.hint': tt('needLocation') }); },
     });
   },
   /* 定位 / 相机触发隐私授权时在本页弹 gate,不被隐私页整页盖住 */
@@ -1111,14 +1117,14 @@ Page({
     this.setData({ camOpen: false });
     if (!path || !c || this._uploading) return;
     this._uploading = true;
-    loading.show('正在上传');
+    loading.show(tt('uploading'));
     app.getUploadClient().uploadAll([path], {
       onDone: (r) => {
         this._uploading = false;
         loading.hide();
         if (this._unloaded) return;
         const url = r && r.ok && r.results && r.results[0];
-        if (!url) { this.setData({ 'poiCard.hint': '照片没有传上去，再拍一次试试' }); return; }
+        if (!url) { this.setData({ 'poiCard.hint': tt('uploadFail') }); return; }
         this._navigating = true;
         wx.navigateTo({ url: '/pages/play/poi-challenge/index?poiId=' + encodeURIComponent(c.id) + '&photo=' + encodeURIComponent(url),
           complete: () => { this._navigating = false; this._refreshOnShow = true; } });
@@ -1129,12 +1135,12 @@ Page({
   onPoiXhs() {
     const c = this.data.poiCard;
     if (!c) return;
-    wx.setClipboardData({ data: c.title, success: () => cyToast('已复制「' + c.title + '」，去小红书搜索看看笔记') });
+    wx.setClipboardData({ data: c.title, success: () => cyToast(tt('xhsCopied', { name: c.title })) });
   },
   /* 公开引述:小程序打不开外站,点一下复制原文链接,去浏览器看出处 */
   onPoiQuote(e) {
     const q = ((this.data.poiCard || {}).quotes || [])[Number(e.currentTarget.dataset.index)];
-    if (q && q.url) wx.setClipboardData({ data: q.url, success: () => cyToast('原文链接已复制，可在浏览器打开') });
+    if (q && q.url) wx.setClipboardData({ data: q.url, success: () => cyToast(tt('linkCopied')) });
   },
   onPoiSwipe(e) { this.setData({ poiPhoto: (e && e.detail && e.detail.current) || 0 }); },
   onReviewStar(e) { this.setData({ 'poiCard.myStars': Number(e.currentTarget.dataset.n) || 0 }); },
@@ -1144,15 +1150,15 @@ Page({
     const c = this.data.poiCard;
     if (!c || c.reviewBusy) return;
     const text = String(c.myText || '').trim();
-    if (!(c.myStars >= 1)) { cyToast('先点星星打个分'); return; }
-    if (!text) { cyToast('写一句游玩感受'); return; }
+    if (!(c.myStars >= 1)) { cyToast(tt('rateFirst')); return; }
+    if (!text) { cyToast(tt('writeFirst')); return; }
     this.setData({ 'poiCard.reviewBusy': true });
     const done = (ok, msg) => {
       if (this._unloaded || !this.data.poiCard || String(this.data.poiCard.id) !== String(c.id)) return;
       this.setData({ 'poiCard.reviewBusy': false });
-      if (!ok) { cyToast(msg || '评价没有发出去，请重试'); return; }
+      if (!ok) { cyToast(msg || tt('reviewFail')); return; }
       this._reviewReq = null;
-      this.setData({ 'poiCard.myText': '', 'poiCard.myStars': 0 }); cyToast('评价已发布'); this._loadSpot(c.id);
+      this.setData({ 'poiCard.myText': '', 'poiCard.myStars': 0 }); cyToast(tt('reviewPosted')); this._loadSpot(c.id);
     };
     // PG-006:同一据点的同一次评价意图复用同一个 request_id,响应丢失后重试服务端只落一条;成功后清掉。
     if (!this._reviewReq || this._reviewReq.poiId !== String(c.id)) {

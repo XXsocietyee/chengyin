@@ -116,7 +116,7 @@ test('logout and show remove private coupons and preserve the owner gate before 
 
 test('login and permission prompts render ahead of load-failure; ordinary service failure remains blank', () => {
   const wxml = fs.readFileSync(file.replace(/\.js$/, '.wxml'), 'utf8');
-  assert.match(wxml, /state === 'login'[\s\S]*?title="登录后查看我的优惠券"[\s\S]*?bind:cta="retry"/);
+  assert.match(wxml, /state === 'login'[\s\S]*?title="\{\{L\.loginCoupons\|\|'登录后查看我的优惠券'\}\}"[\s\S]*?bind:cta="retry"/);
   assert.match(wxml, /state === 'permission'[\s\S]*?kind="no-permission"/);
   assert.match(wxml, /<cy-error load-failure[^>]*state === 'error'/);
 });

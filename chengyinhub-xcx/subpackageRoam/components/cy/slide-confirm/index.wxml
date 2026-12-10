@@ -1,6 +1,6 @@
 <view class="sc sc--{{state}} {{disabled ? 'is-disabled' : ''}} {{dragging ? 'is-dragging' : ''}} {{reduced || reducedMotion ? 'sc--reduced' : ''}}"
       bindtap="onTap" bindtouchstart="onStart" bindtouchmove="onMove" bindtouchend="onEnd" bindtouchcancel="onCancel"
-      aria-role="button" aria-label="{{state === 'done' ? doneLabel : label}}，滑动确认" hover-class="cy-pressed" hover-stay-time="80">
+      aria-role="button" aria-label="{{state === 'done' ? doneLabel : label}}{{L.slideSuffix||'，滑动确认'}}" hover-class="cy-pressed" hover-stay-time="80">
   <text class="sc__label">{{state === 'done' ? doneLabel : (state === 'release' ? releaseLabel : label)}}</text>
   <view class="sc__knob" style="transform:translateX({{x}}px)">
     <cy-icon name="{{state === 'done' ? 'check' : 'slide-arrow'}}" size="61" />

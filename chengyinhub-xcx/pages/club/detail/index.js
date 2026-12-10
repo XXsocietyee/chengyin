@@ -10,6 +10,10 @@ const motion = require('../../../utils/motion.js');
 const { readReducedMotion } = require('../../../utils/motion-preference.js');
 const { getScene } = require('../../../utils/scene-registry.js');
 const { isLoginRequired, retryLogin, memberId } = require('../../../utils/session/login-reload.js');
+const i18n = require('../../../utils/i18n');
+require('../i18n/clubDetail');
+const tt = (k, p) => i18n.t('clubDetail', k, p);
+const rankLabel = (key) => tt('rank' + key.charAt(0).toUpperCase() + key.slice(1));
 // 城瘾 · 俱乐部详情页(方案B:俱乐部=经典定向带团组织)
 // 俱乐部信息 + TA 办的经典定向团(/api/club/topics)+ 成员;团卡片点进主题报名页复用现有报名/扫码。
 const { toTimestamp, chinaParts, chinaDayEnd } = require('../../../utils/datetime');
@@ -94,6 +98,8 @@ const PUBLIC_TABS = [
   { key: 'events', label: '活动' },
   { key: 'overview', label: '概览' },
 ];
+// 页签文案随语言取;key 不变
+function publicTabs() { return PUBLIC_TABS.map((t) => ({ key: t.key, label: tt('tab' + t.key.charAt(0).toUpperCase() + t.key.slice(1)) })); }
 const EVENT_ROLE_PERMISSIONS = {
   EVENT_LEAD: ['club:read', 'club:activity:read', 'club:event:operate', 'club:event:checkin'],
   EVENT_CHECKIN: ['club:read', 'club:activity:read', 'club:event:checkin'],
@@ -301,7 +307,9 @@ function eventTimeText(raw) {
   const parts = chinaParts(raw);
   if (!parts) return raw ? String(raw).slice(0, 16).replace('T', ' ') : '';
   const pad = (n) => (n < 10 ? '0' + n : String(n));
-  const dateText = WEEKDAYS[parts.weekday] + ' ' + parts.month + '月' + parts.day + '日';
+  const dateText = i18n.lang() === 'en'
+    ? tt('weekdays').split(',')[parts.weekday] + ', ' + tt('months').split(',')[parts.month - 1] + ' ' + parts.day
+    : WEEKDAYS[parts.weekday] + ' ' + parts.month + '月' + parts.day + '日';
   if (typeof raw === 'string' && /^\d{4}[-/]\d{1,2}[-/]\d{1,2}$/.test(raw.trim())) return dateText;
   return dateText + ', ' + pad(parts.hours) + ':' + pad(parts.minutes);
 }
@@ -310,12 +318,12 @@ function eventTimeText(raw) {
 // 色沿用稿:未开始 = warning、已开始 = success、已结束 = tertiary(已结束不在活动 tab 出现)。
 // ⚠️ 只用本页真拿得到的字段判:ended + 本俱乐部场次时间(无场次时用主题日期)。
 function topicStatusOf(t) {
-  if (t.ended) return { statusText: '已结束', statusTone: 'muted' };
+  if (t.ended) return { statusText: tt('stEnded'), statusTone: 'muted' };
   // C-19:有本俱乐部真实场次时按场次判,不再拿主题日期范围的起点说「已开始」。
   const raw = t.nextSessionStart || t.startDate;
   const start = raw ? toTimestamp(String(raw)) : 0;
-  if (start && start <= Date.now()) return { statusText: '已开始', statusTone: 'live' };
-  return { statusText: '未开始', statusTone: 'open' };
+  if (start && start <= Date.now()) return { statusText: tt('stStarted'), statusTone: 'live' };
+  return { statusText: tt('stNotStarted'), statusTone: 'open' };
 }
 
 // 稿 N2 20:52 的三列数字块。这三个数 /api/club/topics 一直都在回
@@ -335,7 +343,7 @@ function decorateTopicCard(t) {
     // P-14:封面上的标签 = 开始时间 + 已开始/未开始
     tagText: timeText ? timeText + ' · ' + status.statusText : status.statusText,
     // productType 是现行真源，旧数据缺字段时才兼容 mode。
-    categoryText: Number(t.productType == null ? t.mode : t.productType) === 2 ? '自由探索' : '城市定向',
+    categoryText: Number(t.productType == null ? t.mode : t.productType) === 2 ? tt('catFree') : tt('catOrienteering'),
     signupText: topicStatOf(t.signupCount),
     stationText: topicStatOf(t.locationCount),
     mileageText: topicStatOf(t.totalMileage, 'km'),
@@ -359,9 +367,9 @@ function foldLeaderboard(rows, myMemberId) {
 // CU-C-72(9-25 裁决:按单个榜剔除):后端每个榜只列该榜成绩>0 的成员,
 // 榜为空 = 真的该榜这一项没人有成绩。空态文案按当前榜各说一句,口径一致。
 function leaderboardEmptyTitle(sortBy) {
-  if (sortBy === 'mileage') return '本周还没有人跑出里程';
-  if (sortBy === 'duration') return '本周还没有人跑出用时';
-  return '本周还没有人产生贡献';
+  if (sortBy === 'mileage') return tt('lbEmptyMileage');
+  if (sortBy === 'duration') return tt('lbEmptyDuration');
+  return tt('lbEmpty');
 }
 
 // 2026-10-27 P-14 owner:已结束的活动不在俱乐部活动列表里显示。
@@ -379,8 +387,8 @@ function buildMemberStrip(members, total) {
     key: 'm' + m.memberId,
     memberId: m.memberId,
     avatar: m.avatar || '/images/d_profile.png',
-    name: m.nickname || '城瘾玩家',
-    role: m.isOwner ? '主理人' : (Number(m.role) === 1 ? '管理员' : ''),
+    name: m.nickname || tt('player'),
+    role: m.isOwner ? tt('roleOwner') : (Number(m.role) === 1 ? tt('roleAdmin') : ''),
     roleTone: m.isOwner ? 'owner' : 'admin',
   }));
   const rest = (Number(total) || list.length) - strip.length;
@@ -390,13 +398,15 @@ function buildMemberStrip(members, total) {
 
 function formatMemberCount(n) {
   n = Number(n) || 0;
-  return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ',') + ' 名成员';
+  return tt('memberCount', { n: String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ','), count: n });
 }
 
 function formatPostTime(s) {
   if (!s) return '';
   const m = String(s).match(/^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})/);
-  if (m) return m[1] + '年' + Number(m[2]) + '月' + Number(m[3]) + '日 于 ' + m[4] + ':' + m[5];
+  if (m) return i18n.lang() === 'en'
+    ? tt('months').split(',')[Number(m[2]) - 1] + ' ' + Number(m[3]) + ', ' + m[1] + ' at ' + m[4] + ':' + m[5]
+    : m[1] + '年' + Number(m[2]) + '月' + Number(m[3]) + '日 于 ' + m[4] + ':' + m[5];
   return String(s).slice(0, 16).replace('T', ' ');
 }
 
@@ -418,7 +428,7 @@ function buildPostRefOptions(rows) {
       refType: isActivity ? 1 : 2,
       refId: refId,
       name: name,
-      subText: isActivity ? '活动' : '主题',
+      subText: isActivity ? tt('refActivity') : tt('refTopic'),
     });
   });
   return out;
@@ -477,8 +487,8 @@ function normalizeClubPost(p, clubOwnerId) {
     contents: content,
     picList: p.images ? String(p.images).split(/[;,]/).filter(Boolean) : [],
     formattedCreateTime: formatPostTime(p.createTime),
-    authorBadge: String(p.authorMemberId) === String(clubOwnerId) ? '主理人' : '',
-    noticeBadge: Number(p.type) === 2 ? (isPinned ? '公告 · 置顶' : '公告') : '',
+    authorBadge: String(p.authorMemberId) === String(clubOwnerId) ? tt('roleOwner') : '',
+    noticeBadge: Number(p.type) === 2 ? (isPinned ? tt('noticePinned') : tt('notice')) : '',
     isPinned: isPinned,
     version: Number(p.version || 0),
     refUnavailable: refUnavailable,
@@ -524,7 +534,7 @@ function placeClubPostPin(posts, postId, pinned, patch) {
   }
   const updated = Object.assign({}, current, {
     isPinned: nextPinned,
-    noticeBadge: Number(current.type) === 2 ? (nextPinned ? '公告 · 置顶' : '公告') : (current.noticeBadge || ''),
+    noticeBadge: Number(current.type) === 2 ? (nextPinned ? tt('noticePinned') : tt('notice')) : (current.noticeBadge || ''),
     version: version,
   });
   if (!nextPinned) updated.pinnedAt = null;
@@ -564,8 +574,8 @@ function enrichClub(club) {
   });
   // 稿 N1b 47:2 / N3 20:137 写的是「42 名成员」,不是光秃秃一个数字
   club.memberCountText = formatMemberCount(club.memberCount);
-  club.clubTypeText = club.clubType || '城市探索'; // j5 L1:类型格不拿城市顶替
-  club.joinPolicyText = Number(club.joinPolicy) === 1 ? '需审核' : '公开';
+  club.clubTypeText = club.clubType || tt('defaultClubType'); // j5 L1:类型格不拿城市顶替
+  club.joinPolicyText = Number(club.joinPolicy) === 1 ? tt('policyReview') : tt('policyOpen');
   // 拍板 2026-10-22:元信息两行 —— 第一行「类型 · N 名成员」,第二行入会方式。
   club.metaLine = club.clubTypeText + ' · ' + club.memberCountText;
   if (club.logo && app.getImgUrl) club.logo = app.getImgUrl(club.logo);
@@ -577,8 +587,8 @@ const JOIN_MESSAGE_MAX = 60;
 // 需审核团的申请留言:必填、60 字内(按字符数,与后端 codePoint 计数一致)。
 function joinMessageError(raw) {
   const message = String(raw || '').trim();
-  if (!message) return '请先写一句申请留言';
-  if (Array.from(message).length > JOIN_MESSAGE_MAX) return '申请留言最多 ' + JOIN_MESSAGE_MAX + ' 字';
+  if (!message) return tt('joinMsgEmpty');
+  if (Array.from(message).length > JOIN_MESSAGE_MAX) return tt('joinMsgMax', { n: JOIN_MESSAGE_MAX });
   return '';
 }
 
@@ -883,6 +893,8 @@ Page({
   },
 
   onLoad(opt) {
+    i18n.attach(this, 'clubDetail');
+    this.setData({ clubTabs: publicTabs(), leaderboardSortLabel: rankLabel('composite'), leaderboardEmptyTitle: tt('lbEmpty') });
     this._scanDisposed = false; this._scanGeneration = (this._scanGeneration || 0) + 1;
     const sync = lazyIdentitySync();
     if (sync && typeof sync.onIdentityChange === 'function') {
@@ -928,7 +940,7 @@ Page({
     // owner 入口(承接原 club/index 管理台):无 id → 解析我拥有的俱乐部
     if (opt && opt.owner) { this._ownerEntry = true; this.resolveOwnerEntry(); return; }
     // j6 F3:无 id 的旧链接给原因,不留空白(返回走常驻导航栏返回)
-    this.setData({ detailLoaded: true, clubGoneText: '链接已失效' });
+    this.setData({ detailLoaded: true, clubGoneText: tt('linkExpired') });
   },
 
   // 首展由 onLoad 负责，避免双请求。已加载后再 onShow 不整页 loadAll；
@@ -1925,7 +1937,7 @@ Page({
       },
       fail() {
         if (token !== that._clubAiToken) return;
-        that.showClubAiError('网络异常，请重试', true);
+        that.showClubAiError(tt('netRetry'), true);
       },
       // HTTP statusCode!=200(如部署期 502)时 request-client 只弹 toast 就 return,success/fail 都不调
       // → 不兜底状态机会永远停在 generating(面板转圈、且 :239 的在途守卫让重试也点不动)。
@@ -1999,7 +2011,7 @@ Page({
         if (stale()) return;
         if (res.code != '200') {
           that._leaderboardRows = null;
-          that.setData({ leaderboard: [], leaderboardLoaded: true, leaderboardError: (res && res.msg) || '榜单没能加载出来' });
+          that.setData({ leaderboard: [], leaderboardLoaded: true, leaderboardError: (res && res.msg) || tt('lbLoadFail') });
           return;
         }
         that._leaderboardRows = Array.isArray(res.data) ? res.data : [];
@@ -2007,7 +2019,7 @@ Page({
         that.setData({ leaderboard: that.composeLeaderboard(), leaderboardLoaded: true, leaderboardError: '', leaderboardEmptyTitle: leaderboardEmptyTitle(sortBy) });
       },
       // E-09(2026-09-16):失败渲染成「还没有人通关」= 把不知道说成没有。留错误态+重试。
-      fail() { if (stale()) return; that._leaderboardRows = null; that.setData({ leaderboardLoaded: true, leaderboardError: '网络异常，榜单加载失败' }); },
+      fail() { if (stale()) return; that._leaderboardRows = null; that.setData({ leaderboardLoaded: true, leaderboardError: tt('lbNetFail') }); },
     });
   },
 
@@ -2037,15 +2049,15 @@ Page({
     // completionDuration 为 null/缺省 = 单节点或没有有效计时,不是 0 分钟完成。
     const durationMin = Number(item.durationMin || 0);
     const durationText = durationMin > 0
-      ? (Math.floor(durationMin / 60) ? Math.floor(durationMin / 60) + '小时' + (durationMin % 60) + '分' : durationMin + '分')
+      ? (Math.floor(durationMin / 60) ? Math.floor(durationMin / 60) + tt('unitHour') + (durationMin % 60) + tt('unitMin') : durationMin + tt('unitMin'))
       : '—';
     const mileageText = fx(item.mileage) + ' km';
     let primaryText;
     // P-18:补位成员没有任何成绩,用时也写 0,不写「—」(0.3:没有就是 0)。
-    const shownDuration = item.zeroFill ? '0分' : durationText;
+    const shownDuration = item.zeroFill ? '0' + tt('unitMin') : durationText;
     if (sortBy === 'mileage') primaryText = mileageText;
     else if (sortBy === 'duration') primaryText = shownDuration;
-    else primaryText = fx(item.score) + ' 分';
+    else primaryText = fx(item.score) + tt('unitPts');
     return Object.assign({}, item, { durationText: shownDuration, mileageText, primaryText });
   },
 
@@ -2059,7 +2071,7 @@ Page({
   onRankSortTap() {
     const that = this;
     const tabs = RANK_TABS;
-    this.openChoiceSheet('排序方式', '', tabs.map((t) => ({ key: t.key, label: t.label })), function (picked) {
+    this.openChoiceSheet(tt('sortBy'), '', tabs.map((t) => ({ key: t.key, label: rankLabel(t.key) })), function (picked) {
       if (!picked || picked.key === that._leaderboardSort) return;
       that._leaderboardSort = picked.key;
       that.setData({
@@ -2086,19 +2098,19 @@ Page({
       url: '/api/club/post/delete', method: 'POST', data: jsonBody({ id: id }), header: jsonHeader(),
       success(res) {
         if (res.code == '200') { if (dc) dc.done(); that.loadPosts(); }
-        else if (dc) dc.failed(res.msg || '删除失败');
+        else if (dc) dc.failed(res.msg || tt('deleteFail'));
       },
-      fail() { if (dc) dc.failed('网络异常，请重试'); },
+      fail() { if (dc) dc.failed(tt('netRetry')); },
     });
   },
   onReportPost(e) {
     if (app.ensureLoginFor && !app.ensureLoginFor('report', () => this.onReportPost(e), { owner: this, target: () => [this.data.clubId, e.currentTarget.dataset.id] })) return; // 2026-10-24 游客写前登录
     const id = e.currentTarget.dataset.id;
     modal.show({
-      title: '举报动态', content: '确认举报？平台将尽快处理。', confirmText: '举报',
+      title: tt('reportPostTitle'), content: tt('reportConfirm'), confirmText: tt('report'),
       success(r) {
         if (!r.confirm) return;
-        app.sendRequest({ url: '/api/club/post/report', method: 'POST', data: jsonBody({ id: id }), header: jsonHeader(), success(res) { cyToast(res.msg || '已举报'); }, fail() { cyToast('网络异常，请重试'); } });
+        app.sendRequest({ url: '/api/club/post/report', method: 'POST', data: jsonBody({ id: id }), header: jsonHeader(), success(res) { cyToast(res.msg || tt('reported')); }, fail() { cyToast(tt('netRetry')); } });
       }
     });
   },
@@ -2113,7 +2125,7 @@ Page({
         if (epoch !== that._postsEpoch) return;
         // E-09(2026-09-16):失败原来是 rows=[] → 渲染成「还没有帖子」(把「不知道」说成「没有」)。
         if (res.code != '200' || !Array.isArray(res.data)) {
-          that.setData({ postsLoaded: true, postsError: bizFailureMessage(res, '帖文加载失败') });
+          that.setData({ postsLoaded: true, postsError: bizFailureMessage(res, tt('postsFail')) });
           return;
         }
         const posts = clubPostRepost.mapClubFeedRows(res.data, function (p) {
@@ -2121,7 +2133,7 @@ Page({
         });
         pageMotion.enter(that, 'pmPosts', { once: true }); that._postsHasMore = unpinnedClubPosts(res.data).length >= limit; that.setData({ posts: posts, pinnedNotices: clubPinnedNotice.pick(posts, that.data.clubId, null, app.getUserID && app.getUserID()), postsLoaded: true, postsError: '' }, function () { that.scrollToRequestedPost(); });
       },
-      fail() { if (epoch === that._postsEpoch) that.setData({ postsLoaded: true, postsError: '网络异常，帖文加载失败' }); },
+      fail() { if (epoch === that._postsEpoch) that.setData({ postsLoaded: true, postsError: tt('postsNetFail') }); },
     });
   },
 
@@ -2138,7 +2150,7 @@ Page({
       success(res) {
         if (epoch !== that._postsEpoch) return;
         that._postsMoreEpoch = null;
-        if (res.code != '200' || !Array.isArray(res.data)) { cyToast(bizFailureMessage(res, '更早的帖文没能加载出来')); return; }
+        if (res.code != '200' || !Array.isArray(res.data)) { cyToast(bizFailureMessage(res, tt('morePostsFail'))); return; }
         const seen = {};
         (that.data.posts || []).forEach(function (p) { seen[p.feedKey || String(p.id)] = true; });
         const rows = res.data.filter(function (p) { return p && (p.itemType === 'repost' || unpinnedClubPosts([p]).length); });
@@ -2151,7 +2163,7 @@ Page({
       fail() {
         if (epoch !== that._postsEpoch) return;
         that._postsMoreEpoch = null;
-        cyToast('更早的帖文没能加载出来');
+        cyToast(tt('morePostsFail'));
       },
     });
   },
@@ -2209,12 +2221,12 @@ Page({
       data: jsonBody({}), header: jsonHeader(),
       success(res) {
         if (!isSuccess(res) || !Array.isArray(res.data)) {
-          that.setData({ postRefState: 'error', postRefErrorText: bizFailureMessage(res, '暂时读不到你的游玩记录') });
+          that.setData({ postRefState: 'error', postRefErrorText: bizFailureMessage(res, tt('refReadFail')) });
           return;
         }
         that.setData({ postRefState: 'ready', postRefOptions: buildPostRefOptions(res.data) });
       },
-      fail() { that.setData({ postRefState: 'error', postRefErrorText: '网络异常，获取失败你的游玩记录' }); },
+      fail() { that.setData({ postRefState: 'error', postRefErrorText: tt('refNetFail') }); },
     });
   },
 
@@ -2277,7 +2289,7 @@ Page({
   submitPostEdit() {
     const content = (this.data.postEditText || '').trim();
     if (!content && !(this._postEdit || {}).images) {
-      cyToast('说点什么，或保留图片');
+      cyToast(tt('editEmpty'));
       return;
     }
     if (this.data.postEditSubmitting) return;
@@ -2307,18 +2319,18 @@ Page({
           that._postEdit = null;
           that.setData({ postEditShow: false, postEditText: '', postEditDirty: false, postEditDiscardConfirm: false });
           that.loadPosts();
-          cyToast('已更新');
+          cyToast(tt('updated'));
           return;
         }
         if (isExplicitClientFailure(res)) clearClubPostRequestIntent(intent, that._postRequestIntents);
-        cyToast((res && res.msg) || '更新失败');
+        cyToast((res && res.msg) || tt('updateFail'));
       },
-      fail() { cyToast('网络异常，请重试'); },
+      fail() { cyToast(tt('netRetry')); },
       successStatusAbnormal(res, statusCode) {
         if (isExplicitClientFailure(res, statusCode)) {
           clearClubPostRequestIntent(intent, that._postRequestIntents);
         }
-        cyToast((res && res.msg) || '更新失败');
+        cyToast((res && res.msg) || tt('updateFail'));
       },
       complete() { that.setData({ postEditSubmitting: false }); },
     });
@@ -2356,7 +2368,7 @@ Page({
         if (res.code == '200') {
           const posts = placeClubPostPin(that.data.posts, post.id, pinned, res && res.data);
           if (!posts) {
-            cyToast('操作失败');
+            cyToast(tt('opFail'));
             return;
           }
           // 还在飞的整页回读作废,免得它把刚改的这一条盖回去。这里不发新的列表请求。
@@ -2368,22 +2380,22 @@ Page({
           });
           // 2026-10-23 弹层规范:取消置顶可撤销 —— 提示条留「撤销」,点了就按原样置顶回去
           if (!nowPinned) {
-            cyToast.undo('已取消置顶', {
+            cyToast.undo(tt('unpinned'), {
               onUndo() { that.onTogglePin({ currentTarget: { dataset: { id: post.id } } }, true); },
             });
           } else {
-            cyToast((res && res.msg) || '已更新');
+            cyToast((res && res.msg) || tt('updated'));
           }
           return;
         }
-        cyToast((res && res.msg) || '操作失败');
+        cyToast((res && res.msg) || tt('opFail'));
       },
-      fail() { cyToast('网络异常，请重试'); },
+      fail() { cyToast(tt('netRetry')); },
       successStatusAbnormal(res, statusCode) {
         if (isExplicitClientFailure(res, statusCode)) {
           clearClubPostRequestIntent(intent, that._postRequestIntents);
         }
-        cyToast((res && res.msg) || '操作失败');
+        cyToast((res && res.msg) || tt('opFail'));
       },
     });
   },
@@ -2404,7 +2416,7 @@ Page({
         }
         const rows = res.data.map(function (row) {
           return Object.assign(decodeDisplayFields(row, ['content']), {
-            versionText: '修改前 v' + (Number(row.snapshotVersion || 0) + 1),
+            versionText: tt('versionBefore') + (Number(row.snapshotVersion || 0) + 1),
             timeText: formatPostTime(row.createTime),
           });
         });
@@ -2469,7 +2481,7 @@ Page({
           canUseManageTab: immediateCanUseManageTab,
           detailLoaded: true,
           notFound: false,
-          clubGoneText: club ? '' : ((String(res && res.code) !== '200' && res && res.msg) || '俱乐部不存在或已解散'),
+          clubGoneText: club ? '' : ((String(res && res.code) !== '200' && res && res.msg) || tt('clubGone')),
           loginRequired: false,
           activeTab: initialTab,
           clubTabs: that.tabsForClub(club, immediateCanUseManageTab),
@@ -2635,7 +2647,7 @@ Page({
       canCheckInEvents: false,
       hasEventScope: false,
       canUseManageTab: legacyCanGovern,
-      clubTabs: legacyCanGovern ? PUBLIC_TABS.concat([{ key: 'manage', label: '管理' }]) : PUBLIC_TABS,
+      clubTabs: legacyCanGovern ? publicTabs().concat([{ key: 'manage', label: tt('tabManage') }]) : publicTabs(),
       activeTab: activeTab,
     });
     this.refreshManageTopics();
@@ -2731,7 +2743,7 @@ Page({
           hasEventScope: hasEventScope,
           canUseManageTab: canUseManageTab,
           clubTabs: canUseManageTab
-            ? PUBLIC_TABS.concat([{ key: 'manage', label: '管理' }]) : PUBLIC_TABS,
+            ? publicTabs().concat([{ key: 'manage', label: tt('tabManage') }]) : publicTabs(),
           activeTab: nextActiveTab,
         });
         that.refreshManageTopics();
@@ -2771,9 +2783,9 @@ Page({
     const that = this;
     const goPublic = () => { if (that._navigating) return; that._navigating = true; wx.navigateTo({ url: '/pages/userinfo/userinfo?userId=' + memberId, complete: () => { that._navigating = false; } }); };
     if (!this.canReadCustomerProfile()) { goPublic(); return; }
-    this.openChoiceSheet('查看该成员', '', [
-      { key: 'public', label: '公开资料' },
-      { key: 'customer', label: '客户档案' },
+    this.openChoiceSheet(tt('viewMember'), '', [
+      { key: 'public', label: tt('publicProfile') },
+      { key: 'customer', label: tt('customerFile') },
     ], function (picked) {
       if (picked && picked.key === 'customer') {
         const clubId = that.data.clubId;
@@ -2803,9 +2815,9 @@ Page({
     if (Number(club.joinPolicy) === 1) {
       // 拍板 2026-10-22:需审核的团留言必填、最多 60 字(后端同闸)。空着点提交不发请求,重新弹出。
       modal.show({
-        title: '申请加入', content: '给主理人说一句吧，比如你是谁、想跟哪种局（必填，60 字内）。',
-        editable: true, placeholderText: '朋友推荐来的，想跟一次夜行',
-        confirmText: '提交申请',
+        title: tt('applyJoin'), content: tt('applyContent'),
+        editable: true, placeholderText: tt('applyPh'),
+        confirmText: tt('submitApply'),
         validate: joinMessageError,
         success(r) {
           if (!r || !r.confirm || joinMessageError(r.content)) return;
@@ -2829,7 +2841,7 @@ Page({
             that.setData({ joinFx: '' });
             that.loadDetail();
             modal.show({
-              title: '申请已提交', content: '等待审核。通过后才能查看成员名单和使用成员功能。',
+              title: tt('applySent'), content: tt('applySentBody'),
               showCancel: false,
             });
             return;
@@ -2850,10 +2862,10 @@ Page({
           that._joinFxTimer = setTimeout(afterFx, that.data.reducedMotion ? 0 : 900);
         } else {
           that.setData({ joinFx: '' });
-          cyToast((res && res.msg) || '加入失败');
+          cyToast((res && res.msg) || tt('joinFail'));
         }
       },
-      fail() { that.setData({ joinFx: '' }); cyToast('加入失败'); },
+      fail() { that.setData({ joinFx: '' }); cyToast(tt('joinFail')); },
     });
   },
 
@@ -2867,19 +2879,19 @@ Page({
     const c = club || {};
     const items = [];
     items.push(Number(c.memberPostAllowed) === 0
-      ? { key: 'posts', icon: 'comment', title: '看大家的动态', sub: '' }
-      : { key: 'posts', icon: 'comment', title: '发帖文和大家聊', sub: '' });
+      ? { key: 'posts', icon: 'comment', title: tt('wSeePosts'), sub: '' }
+      : { key: 'posts', icon: 'comment', title: tt('wPost'), sub: '' });
     // 第十轮 f3 第 5 项(j2 F-24):每条的说明行撤掉,只留标题;副行只放本团真实设置(成员优先、成员价)和商家不能报名这条规则。
     if (this.data.isMerchantViewer) {
-      items.push({ key: 'events', icon: 'calendar', title: '看看俱乐部的局', sub: '商家身份不能报名' });
+      items.push({ key: 'events', icon: 'calendar', title: tt('wSeeEvents'), sub: tt('wMerchantNoSignup') });
     } else {
       const perks = [];
-      if (Number(c.prioritySignupEnabled) === 1) perks.push('成员优先报名');
+      if (Number(c.prioritySignupEnabled) === 1) perks.push(tt('wPriority'));
       // MC-063:成员价文本优先用服务端格式化的 memberDiscountPriceText;缺省沿用旧拼法。
-      if (Number(c.memberDiscountPrice) > 0) perks.push(typeof c.memberDiscountPriceText === 'string' && c.memberDiscountPriceText.trim() ? '成员价 ' + c.memberDiscountPriceText.trim() : '成员价 ¥' + lazyMoney().decimalText(c.memberDiscountPrice));
-      items.push({ key: 'events', icon: 'calendar', title: '报名俱乐部的局', sub: perks.join('、') });
+      if (Number(c.memberDiscountPrice) > 0) perks.push(typeof c.memberDiscountPriceText === 'string' && c.memberDiscountPriceText.trim() ? tt('wMemberPrice') + ' ' + c.memberDiscountPriceText.trim() : tt('wMemberPrice') + ' ¥' + lazyMoney().decimalText(c.memberDiscountPrice));
+      items.push({ key: 'events', icon: 'calendar', title: tt('wSignup'), sub: perks.join(tt('listSep')) });
     }
-    items.push({ key: 'overview', icon: 'tab-club', title: '认识成员、攒贡献', sub: '' });
+    items.push({ key: 'overview', icon: 'tab-club', title: tt('wMeet'), sub: '' });
     return items;
   },
   openWelcome(club) {
@@ -2992,7 +3004,7 @@ Page({
     const topicId = positiveId(ds.id);
     if (!topicId) return;
     const that = this;
-    this.openChoiceSheet(ds.name || '活动', '', [{ key: 'report', label: '举报活动' }], function (item) {
+    this.openChoiceSheet(ds.name || tt('event'), '', [{ key: 'report', label: tt('reportEvent') }], function (item) {
       if (item && item.key === 'report') that.reportTopicActivity({ currentTarget: { dataset: { id: topicId } } });
     });
   },
@@ -3027,7 +3039,7 @@ Page({
         raw.forEach(function (item) { if (item && item.viewerCanReport !== false) reportable[String(item.id)] = true; });
         const activities = (listed || []).filter(function (item) { return reportable[String(item.id)]; });
         if (!isSuccess(res) || !activities.length) {
-          cyToast('这个项目还没有可举报的具体活动');
+          cyToast(tt('noReportable'));
           return;
         }
         if (activities.length === 1) {
@@ -3035,7 +3047,7 @@ Page({
           return;
         }
         that.openChoiceSheet(
-          '选择要举报的场次',
+          tt('pickReportSession'),
           '',
           activities.map(function (item) {
             return { key: String(item.id), label: item.name };
@@ -3125,9 +3137,9 @@ Page({
       url: '/api/club/quit', method: 'POST', data: jsonBody({ id: that.data.clubId }), header: jsonHeader(),
       success(res) {
         if (res.code == '200') { if (dc) dc.done(); that.loadDetail(); }
-        else if (dc) dc.failed((res && res.msg) || '退出失败');
+        else if (dc) dc.failed((res && res.msg) || tt('quitFail'));
       },
-      fail() { if (dc) dc.failed('网络异常，请重试'); },
+      fail() { if (dc) dc.failed(tt('netRetry')); },
     });
   },
 
@@ -3181,9 +3193,9 @@ Page({
       url: '/api/club/post/comment/delete', method: 'POST', data: jsonBody({ id: id }), header: jsonHeader(),
       success(res) {
         if (res.code == '200') { if (dc) dc.done(); that._bumpPostCommentCount(postId, -1); that.loadComments(postId); }
-        else if (dc) dc.failed(res.msg || '删除失败');
+        else if (dc) dc.failed(res.msg || tt('deleteFail'));
       },
-      fail() { if (dc) dc.failed('网络异常，请重试'); },
+      fail() { if (dc) dc.failed(tt('netRetry')); },
     });
   },
   onReportComment(e) {
@@ -3194,10 +3206,10 @@ Page({
     const comment = (this.data.comments || []).find(function (item) { return String(item.id) === String(id); });
     if (comment && String(comment.memberId) === String(this.data.myMemberId)) return;
     modal.show({
-      title: '举报评论', content: '确认举报？平台将尽快处理。', confirmText: '举报',
+      title: tt('reportCommentTitle'), content: tt('reportConfirm'), confirmText: tt('report'),
       success(r) {
         if (!r.confirm) return;
-        app.sendRequest({ url: '/api/club/post/comment/report', method: 'POST', data: jsonBody({ id: id }), header: jsonHeader(), success(res) { cyToast(res.msg || '已举报'); }, fail() { cyToast('网络异常，请重试'); } });
+        app.sendRequest({ url: '/api/club/post/comment/report', method: 'POST', data: jsonBody({ id: id }), header: jsonHeader(), success(res) { cyToast(res.msg || tt('reported')); }, fail() { cyToast(tt('netRetry')); } });
       }
     });
   },
@@ -3361,7 +3373,7 @@ Page({
         that.setData({ groupCodeState: 'selecting', groupCodeActivityOptions: activities });
       },
       fail() {
-        that.setData({ groupCodeState: 'error', groupCodeErrMsg: '网络异常，请重试' });
+        that.setData({ groupCodeState: 'error', groupCodeErrMsg: tt('netRetry') });
       },
       successStatusAbnormal(res) {
         that.setData({ groupCodeState: 'error', groupCodeErrMsg: that.friendlyGroupCodeError(res && res.msg, '场次加载失败，请重试') });
@@ -3412,7 +3424,7 @@ Page({
       },
       fail() {
         if (seq !== that._groupCodeSeq || !that.data.groupCodeVisible) return;
-        that.setData({ groupCodeState: 'error', groupCodeErrMsg: '网络异常，请重试' });
+        that.setData({ groupCodeState: 'error', groupCodeErrMsg: tt('netRetry') });
       },
       successStatusAbnormal(res) {
         if (seq !== that._groupCodeSeq || !that.data.groupCodeVisible) return;
@@ -3487,8 +3499,8 @@ Page({
     app.sendRequest({
       hideLoading: true, silentError: true, autoErrorToast: false,
       url: '/api/user/follow/action', method: 'POST', data: { follow_member_id: memberId, follow: 1 },
-      success: (res) => { delete pending[memberId]; if (res && res.code == '200') return; setFollow(0); cyToast((res && res.msg) || '关注没成功'); },
-      fail: () => { delete pending[memberId]; setFollow(0); cyToast('网络错误，请重试'); },
+      success: (res) => { delete pending[memberId]; if (res && res.code == '200') return; setFollow(0); cyToast((res && res.msg) || tt('followFail')); },
+      fail: () => { delete pending[memberId]; setFollow(0); cyToast(tt('netRetry')); },
     });
   },
 
@@ -3525,13 +3537,13 @@ Page({
         entry.settled = true;
         delete liking[key];
         if (res && res.code == '200') that._applyPostLike(id, res.data && typeof res.data.liked === 'boolean' ? res.data.liked : entry.target);
-        else cyToast(bizFailureMessage(res, '点赞没成功'));
+        else cyToast(bizFailureMessage(res, tt('likeFail')));
       },
       fail() {
         if (!stillMine() || entry.settled) return;
         entry.settled = true;
         entry.unknown = true;
-        cyToast('点赞结果未确认，正在确认');
+        cyToast(tt('likeChecking'));
         that.readbackPostLike(key);
       },
     });
@@ -3573,7 +3585,7 @@ Page({
     const unresolved = function () {
       if (!stillMine()) return;
       entry.reading = false;
-      cyToast('点赞结果未确认，请稍后再点确认');
+      cyToast(tt('likeUnknown'));
     };
     app.sendRequest({
       hideLoading: true, url: '/api/club/post/like-state', method: 'POST', data: jsonBody({ id: entry.postId, clubId: entry.clubId }), header: jsonHeader(),
@@ -3589,7 +3601,7 @@ Page({
           if (parseInviteId(p.id) !== entry.postId) return;
           that.setData({ ['posts[' + i + '].isLiked']: row.isLiked, ['posts[' + i + '].likeCount']: row.likeCount !== undefined ? row.likeCount : p.likeCount });
         });
-        cyToast(row.isLiked ? '当前已点赞' : '当前未点赞，可再次操作');
+        cyToast(row.isLiked ? tt('likedNow') : tt('notLikedNow'));
       },
       fail: unresolved,
       successStatusAbnormal: unresolved,
@@ -3614,7 +3626,7 @@ Page({
       success(res) {
         if (that.data.openCommentPost !== postId) return;
         if (!res || res.code != '200') {
-          that.setData({ comments: [], commentsLoaded: false, commentsError: bizFailureMessage(res, '评论加载失败') });
+          that.setData({ comments: [], commentsLoaded: false, commentsError: bizFailureMessage(res, tt('commentsFail')) });
           return;
         }
         const rows = Array.isArray(res.data) ? res.data : [];
@@ -3622,7 +3634,7 @@ Page({
       },
       fail() {
         if (that.data.openCommentPost !== postId) return;
-        that.setData({ comments: [], commentsLoaded: false, commentsError: '网络异常，请重试' });
+        that.setData({ comments: [], commentsLoaded: false, commentsError: tt('netRetry') });
       },
     });
   },
@@ -3652,7 +3664,7 @@ Page({
     const postId = this.data.openCommentPost;
     const text = (this.data.commentText || '').trim();
     if (!postId) return;
-    if (!text) { cyToast('说点什么'); return; }
+    if (!text) { cyToast(tt('saySomething')); return; }
     if (this.data.commenting) return;
     this.setData({ commenting: true });
     const that = this;
@@ -3664,9 +3676,9 @@ Page({
       success(res) {
         that.setData({ commenting: false });
         if (res.code == '200') { that.setData({ commentText: '' }); that._bumpPostCommentCount(postId, 1); that.loadComments(postId); }
-        else cyToast((res && res.msg) || '评论失败');
+        else cyToast((res && res.msg) || tt('commentFail'));
       },
-      fail() { that.setData({ commenting: false }); cyToast('网络异常，请重试'); },
+      fail() { that.setData({ commenting: false }); cyToast(tt('netRetry')); },
     });
   },
 
@@ -3708,7 +3720,7 @@ Page({
         if (res.code == '200') that.loadDetail();
         else { cyToast((res && res.msg) || '移除失败'); that.loadMembers(); }
       },
-      fail() { cyToast('网络异常，请重试'); that.loadMembers(); },
+      fail() { cyToast(tt('netRetry')); that.loadMembers(); },
     });
   },
 
@@ -3721,7 +3733,7 @@ Page({
 
   /** 退出俱乐部的更轻替代:留在俱乐部,只关掉群消息提醒。 */
   onQuitAlt() {
-    cyToast('在群聊右上角可以关掉消息提醒', { duration: 2600 });
+    cyToast(tt('muteHint'), { duration: 2600 });
   },
 
   goBack() { wx.navigateBack({ delta: 1, fail() { wx.switchTab({ url: '/pages/talent/list/index' }); } }); },
@@ -3749,8 +3761,8 @@ Page({
     const accessAllowsManage = canUseManageTab === undefined
       ? this.data.canUseManageTab : !!canUseManageTab;
     return this.canGovern(club) || (club && accessAllowsManage)
-      ? PUBLIC_TABS.concat([{ key: 'manage', label: '管理' }])
-      : PUBLIC_TABS;
+      ? publicTabs().concat([{ key: 'manage', label: tt('tabManage') }])
+      : publicTabs();
   },
 
   switchTab(e) {
@@ -3776,7 +3788,7 @@ Page({
     const clubCover = (club && (club.cover || club.logo)) || '';
     if (postId && cid) {
       const postShare = {
-        title: (club && club.name ? club.name + ' · ' : '') + '俱乐部帖文',
+        title: (club && club.name ? club.name + ' · ' : '') + tt('sharePosts'),
         path: '/pages/club/detail/index?id=' + cid + '&postId=' + postId,
       };
       if (clubCover) postShare.imageUrl = clubCover;
@@ -3796,7 +3808,7 @@ Page({
         return buildTopicShare({
           topicId: topicId,
           name: edition.topicName,
-          fallbackTitle: (club && club.name) || '城瘾',
+          fallbackTitle: (club && club.name) || tt('brand'),
           cover: resolveTopicCover({ imgUrl: edition.topicCover }, function (path) { return app.getImgUrl(path); }),
           path: lazyTicketSource().buildSharePath('/pages/topic/index/index', {
             topicId: topicId,
@@ -3807,7 +3819,7 @@ Page({
       }
     }
     const clubShare = {
-      title: (club && club.name) || '城瘾俱乐部',
+      title: (club && club.name) || tt('brandClub'),
       path: cid ? ('/pages/club/detail/index?id=' + cid) : '/pages/talent/list/index',
     };
     if (clubCover) clubShare.imageUrl = clubCover;
@@ -3818,7 +3830,7 @@ Page({
   // 入会等写动作由登录闸提示去完整小程序。封面取俱乐部封面,没有再取 Logo。
   onShareTimeline() {
     const club = this.data.club || {};
-    const timeline = { title: club.name || '城瘾俱乐部', query: this.data.clubId ? 'id=' + this.data.clubId : '' };
+    const timeline = { title: club.name || tt('brandClub'), query: this.data.clubId ? 'id=' + this.data.clubId : '' };
     const cover = club.cover || club.logo || '';
     if (cover) timeline.imageUrl = cover;
     return timeline;

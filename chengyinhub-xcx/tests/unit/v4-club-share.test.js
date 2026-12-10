@@ -63,6 +63,7 @@ function loadDetail() {
       if (request.endsWith('/utils/session/login-reload.js')) return require('../../utils/session/login-reload.js')
       // 2026-11-22 一位小数:金额显示统一走 utils/money-format.js(纯模块,给真实现)
       if (/(^|\/)utils\/money-format\.js$/.test(request)) return module.require('../../utils/money-format.js')
+      if (request === '../../../utils/i18n' || /^\.\.\/i18n\/club\w+$/.test(request)) return require(request === '../../../utils/i18n' ? '../../utils/i18n.js' : '../../pages/club/i18n/' + request.slice(8) + '.js')
       throw new Error('unexpected require: ' + request)
     },
     Set, Date, JSON,
@@ -150,7 +151,7 @@ test('期望:失效/无效分享链接显示明确状态(如「俱乐部不存�
   // 返回入口 = 导航栏常驻返回(goBack;分享直达页栈只有一页时 switchTab 回发现页),失效态不另加按钮
   // 第十二轮 k9(p1 N-6):不写「请返回重新进入」副行,给一个真的「返回」按钮
   assert.doesNotMatch(gone[0], /请返回重新进入/)
-  assert.match(gone[0], /retry="返回" bind:retry="goBack"/, '失效态要有返回出口')
+  assert.match(gone[0], /retry="\{\{L\.back\|\|'返回'\}\}" bind:retry="goBack"/, '失效态要有返回出口')
   assert.match(wxml, /<cy-nav-bar custom-back bind:back="goBack" wx:if="\{\{!\(groupCodeVisible && groupCodeState !== 'selecting'\)\}\}">/)
   h.page.goBack()
   assert.deepEqual(h.nav, ['back', '/pages/talent/list/index'], '分享直达(无上一页)也必须能回去')

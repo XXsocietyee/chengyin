@@ -57,8 +57,8 @@ test('个人页返回：身份变化仍优先重新初始化，不读取旧视�
 
 test('排名文案与实际总积分榜一致，视觉和无障碍都不声称月份或城市筛选', () => {
   const wxml = read(PROFILE_WXML)
-  assert.match(wxml, /aria-label="总积分排名 \{\{rankDisplay.no\}\}，查看成长中心详情"/)
-  assert.match(wxml, /class="pc-rank-title">总积分排名<\/text>/)
+  assert.match(wxml, /aria-label="\{\{L\.pointsRank\|\|'总积分排名 '\}\}\{\{rankDisplay.no\}\}\{\{L\.viewGrowthDetails\|\|'，查看成长中心详情'\}\}"/)
+  assert.match(wxml, /class="pc-rank-title">\{\{L\.pointsRankTitle\|\|'总积分排名'\}\}<\/text>/)
   assert.doesNotMatch(wxml, /本月排名/)
 })
 
@@ -661,7 +661,7 @@ test('字段缺失：积分响应只有 weekPoints 时进入错误态，不能�
 })
 
 function assertFirstRunMarkup(wxml, wxss) {
-  assert.match(wxml, /class="pc-gamer-streak" wx:if="\{\{isSelf && profileMetricState === 'ready'\}\}">连续探索：\{\{streakDays \|\| 0\}\}天/)
+  assert.match(wxml, /class="pc-gamer-streak" wx:if="\{\{isSelf && profileMetricState === 'ready'\}\}">\{\{L\.streak\|\|'连续探索：'\}\}\{\{streakDays \|\| 0\}\}\{\{L\.days\|\|'天'\}\}/)
   // 2026-11-21 1121 N5(lead 新玩家走查):自己的主页关注/粉丝全 0 才收起,任一非 0 即出;他人主页照常
   // 2026-12-04:#46(bc8da555)微信审核合规移除「好友」栏,统计闸只剩关注/粉丝,且不得再渲染好友数
   assert.match(wxml, /class="pc-stats" wx:if="\{\{!isSelf \|\| followNum \|\| fansNum\}\}">/)
@@ -674,12 +674,12 @@ function assertFirstRunMarkup(wxml, wxss) {
   // 2026-10-27 owner 真机走查 M-25:商家视角没有订单段,条件前加 !isMerchantView;玩家侧口径不变
   assert.match(wxml, /<block wx:if="\{\{!isMerchantView && \(orderPreviewList\.length \|\| orderErr\)\}\}">/)
   assert.match(wxml, /class="pc-achievement-metrics" wx:if="\{\{profileMetricState === 'ready'\}\}"/)
-  assert.match(wxml, /aria-label="城瘾积分 \{\{profilePoint\}\}"[\s\S]*class="pc-gs-num">\{\{profilePoint\}\}/)
+  assert.match(wxml, /aria-label="\{\{L\.cheinPoints\|\|'城瘾积分 '\}\}\{\{profilePoint\}\}"[\s\S]*class="pc-gs-num">\{\{profilePoint\}\}/)
   // P-22(2026-11-02 业主):「累计打卡 N 处」,缺数据显示 0;里程没有真实来源前不出 km
-  assert.match(wxml, /class="pc-rank-k">累计打卡<\/text>/)
-  assert.match(wxml, /class="pc-rank-v">\{\{exploreStat\.places \|\| 0\}\} 处<\/text>/)
+  assert.match(wxml, /class="pc-rank-k">\{\{L\.checkIns\|\|'累计打卡'\}\}<\/text>/)
+  assert.match(wxml, /class="pc-rank-v">\{\{exploreStat\.places \|\| 0\}\}\{\{L\.places\|\|' 处'\}\}<\/text>/)
   assert.doesNotMatch(wxml, /累计探索|家店 · |\}\}km</)
-  assert.match(wxml, /wx:elif="\{\{profileMetricState === 'empty'\}\}"[^>]*title="成长记录从第一次探索开始"/)
+  assert.match(wxml, /wx:elif="\{\{profileMetricState === 'empty'\}\}"[^>]*title="\{\{L\.yourGrowthRecord\|\|'成长记录从第一次探索开始'\}\}"/)
   // UI-04(2026-09-18):这三个数字位就是要走 || 0 兜底;仍不许把 userInfo 的原值直接兜底
   // (userInfo 真源走 metricNumber,缺字段的兜底只发生在展示字段上)。
   assert.doesNotMatch(wxml, /class="pc-stat-n">\{\{userInfo\.(?:followNum|fansNum)\s*\|\|\s*0\}\}/)
@@ -991,7 +991,7 @@ test('项目预览:只读一页,进行中不足 8 条也停,下一次进入仍�
 // 业主默认 A:积分弹窗「我的积分」与成就页同一来源(成长中心 points → profilePoint),不再读 userInfo.point
 test('积分弹窗与成就页的积分同源:都读 profilePoint,未读到写「—」', async () => {
   const wxml = read(PROFILE_WXML)
-  const sheet = wxml.slice(wxml.indexOf('pts-hero__label">我的积分'), wxml.indexOf('pts-hero__label">我的积分') + 300)
+  const sheet = wxml.slice(wxml.indexOf('pts-hero__label">{{L.myPoints||\'我的积分\''), wxml.indexOf('pts-hero__label">{{L.myPoints||\'我的积分\'') + 300)
   assert.match(sheet, /\{\{profilePoint !== null \? profilePoint : '—'\}\}/)
   assert.doesNotMatch(sheet, /userInfo\.point/)
   assert.match(wxml, /<text class="pc-gs-num">\{\{profilePoint\}\}<\/text>/)

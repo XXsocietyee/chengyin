@@ -259,7 +259,7 @@ test('mycanyuinfo 的 cy-error 动作槽由页面状态驱动,不再写死 id �
   const wxml = read(`${MYCANYUINFO_C}.wxml`)
   const errorTag = wxml.match(/<cy-error[^>]*>/)
   assert.ok(errorTag, '缺少 cy-error')
-  assert.match(errorTag[0], /retry="\{\{errorActionText\}\}"/)
+  assert.match(errorTag[0], /retry="\{\{errorActionText === '返回' \? \(L\.back\|\|'返回'\) : errorActionText === '重试' \? \(L\.retry\|\|'重试'\) : errorActionText\}\}"/)
   assert.match(errorTag[0], /bind:retry="onErrorAction"/)
   assert.doesNotMatch(errorTag[0], /retry="\{\{id \? '重试' : ''\}\}"/,
     '缺参数时给空标签 = 整屏无按钮，已被 R2 推翻')

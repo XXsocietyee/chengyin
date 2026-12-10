@@ -171,7 +171,8 @@ test('凭证导航实参由真实票夹focusId消费并定位原报名票卡，�
     const context = { getApp: () => ({ globalData: {}, getImgUrl: x => x, getPageSize: () => 10,
       getTotalPage: (total, size) => Math.ceil(total / size), getRequestErrorMessage: (_r, fallback) => fallback,
       sendRequest: r => requests.push(r) }), Page: value => { definition = value; },
-      setTimeout: () => 1, wx: { showToast() {} }, console };
+      setTimeout: () => 1, wx: { showToast() {} }, console,
+      require: (r) => { if (/(^|\/)i18n(\/member\w+)?$/.test(r)) return require(path.join(__dirname, '../..', /\/i18n\//.test(r) ? 'subpackageMember/i18n/' + r.split('/').pop() : 'utils/i18n')); throw new Error('unexpected require: ' + r) } };
     vm.createContext(context);
     vm.runInContext(fs.readFileSync(path.resolve(__dirname, '../../subpackageMember/signup/index.js'), 'utf8'), context);
     const wallet = { ...definition, data: JSON.parse(JSON.stringify(definition.data)) };

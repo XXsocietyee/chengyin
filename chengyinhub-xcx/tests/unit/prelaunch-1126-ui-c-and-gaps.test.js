@@ -30,6 +30,7 @@ test('UI-C1 徽章墙: 无专属徽记的通关成就徽章显示名字首字，
       if (p.includes('motion-preference')) return { readReducedMotion: () => true };
       if (p.includes('response-shape')) return { isRecord: (x) => !!x && typeof x === 'object', isRecordList: Array.isArray };
       if (p.includes('ui-state-request')) return { sendUiStateRequest: (a, u, o) => sandbox.__reqs.push({ u, o }) };
+      if (p.includes('i18n')) return require(path.resolve(ROOT, 'subpackageP3/pages/badge-wall/index', p));
       throw new Error('unexpected require: ' + p);
     },
     wx: {

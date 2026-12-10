@@ -13,6 +13,9 @@ const { settlementView } = require('../../../utils/order-settlement-view.js');
 const { isUnknownHttpStatus } = require('../../../../utils/transport/failure-envelope.js');
 const { failureStatus, retryLogin } = require('../../../../utils/session/login-reload.js');
 const { reader, sameReader } = require('../../../../utils/user-character.js');
+const i18n = require('../../../../utils/i18n'); require('../../../i18n/memberCmpOrderDetail'); const tt = (k, p) => i18n.t('memberCmpOrderDetail', k, p);
+const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const NOTICE_TITLE_TT = { refunding: 'stRefunding', refunded: 'stRefunded', manual_refund: 'stManualRefund' };
 
 /* 稿 578:2312 的状态药丸:正在退款是琥珀(#FF9E14)。其余档位按语义配到既有状态色,
    不为这一页新起一套色 —— 药丸在本仓是 cy-badge 的语言,这里只是把订单态映射过去。 */
@@ -110,9 +113,9 @@ function emptyCompletion() {
 }
 
 function stampSubText(stamp) {
-  if (!stamp || !stamp.collected) return '待核销'
+  if (!stamp || !stamp.collected) return tt('toRedeem')
   const at = String(stamp.obtainedAt || '')
-  return at ? at.replace('T', ' ').slice(5, 16) : '已收集'
+  return at ? at.replace('T', ' ').slice(5, 16) : tt('collected')
 }
 
 /**
@@ -133,12 +136,12 @@ function toCompletionView(vo) {
   view.stamps = (Array.isArray(vo.stamps) ? vo.stamps : []).map(function (stamp) {
     return {
       chapterId: stamp.chapterId,
-      title: stamp.title || ('章节 ' + stamp.chapterId),
+      title: stamp.title || tt('chapterN', { n: stamp.chapterId }),
       collected: !!stamp.collected,
       subText: stampSubText(stamp),
     }
   })
-  view.stampProgressText = required > 0 ? ('已集齐 ' + redeemed + '/' + required) : ''
+  view.stampProgressText = required > 0 ? tt('stampProgress', { a: redeemed, b: required }) : ''
 
   const awards = awardsPayload
   const items = Array.isArray(awards.items) ? awards.items : []
@@ -156,8 +159,8 @@ function toCompletionView(vo) {
   //   而后端无流水时根本不下发这一项 ⇒ 屏幕上不会出现「0 积分」这个不存在的事实。
   if (!view.awards.credited) {
     view.awards.emptyText = view.completed
-      ? '奖励发放中，可稍后在勋章与积分明细里查看'
-      : ('走完全部 ' + required + ' 家店后发放')
+      ? tt('rewardPending')
+      : tt('rewardAfter', { n: required })
   }
 
   const revisit = (vo.revisit && typeof vo.revisit === 'object') ? vo.revisit : {}
@@ -165,7 +168,7 @@ function toCompletionView(vo) {
     const next = revisit.nextEdition
     view.revisit.show = true
     view.revisit.clubId = revisit.clubId
-    view.revisit.clubName = revisit.clubName || '主办俱乐部'
+    view.revisit.clubName = revisit.clubName || tt('hostClub')
     view.revisit.clubLeaderMemberId = revisit.clubLeaderMemberId || null
     view.revisit.followed = !!revisit.followed
     view.revisit.joined = !!revisit.joined
@@ -175,8 +178,8 @@ function toCompletionView(vo) {
     view.revisit.hasNextEdition = !!(next && next.topicId)
     view.revisit.nextTopicId = next && next.topicId ? next.topicId : null
     view.revisit.nextEditionText = view.revisit.hasNextEdition
-      ? ((next.name || '下一期') + ' · ' + String(next.startDate || '').slice(5, 10) + ' 开场')
-      : '下一期开售后会在这里出现'
+      ? tt('nextOpens', { name: next.name || tt('nextEdition'), d: String(next.startDate || '').slice(5, 10) })
+      : tt('nextLater')
   }
   return view
 }
@@ -226,25 +229,25 @@ function buildOrderTimeline(info) {
   const verified = Number(value.verificationStatus) === 1;
   const rows = [{
     key: 'created',
-    label: '订单已创建',
+    label: tt('tlCreated'),
     time: toDisplayTime(value.createTime),
     state: 'done',
   }];
 
   if (paid) {
-    rows.push({ key: 'paid', label: isFreeOrder(value) ? '免费报名成功' : '付款成功', time: toDisplayTime(value.paymentTime), state: 'done' });
+    rows.push({ key: 'paid', label: isFreeOrder(value) ? tt('tlFreeOk') : tt('tlPaid'), time: toDisplayTime(value.paymentTime), state: 'done' });
   } else if (stateKey === 'cancelled') {
-    rows.push({ key: 'cancelled', label: '订单已取消', time: '', state: 'done' });
+    rows.push({ key: 'cancelled', label: tt('tlCancelled'), time: '', state: 'done' });
     return rows;
   } else {
-    rows.push({ key: 'payment', label: '等待支付', time: '', state: 'current' });
+    rows.push({ key: 'payment', label: tt('tlAwaitPay'), time: '', state: 'current' });
     return rows;
   }
 
   const scanTime = toDisplayTime(value.firstSuccessfulScanAt);
   if (scanTime) {
     // 第十二轮 k7 N6:自玩通行证没有扫码这回事,这一刻是开局到第一站
-    rows.push({ key: 'first_scan', label: isSelfPlayPass(value) ? '开始游玩' : '首次扫码成功', time: scanTime, state: 'done' });
+    rows.push({ key: 'first_scan', label: isSelfPlayPass(value) ? tt('tlStartPlay') : tt('tlFirstScan'), time: scanTime, state: 'done' });
   }
 
   if (stateKey === 'refunding' || stateKey === 'refunded') {
@@ -252,7 +255,7 @@ function buildOrderTimeline(info) {
       ? (value.refundApplication.payoutTime || value.refundApplication.updateTime) : '';
     rows.push({
       key: 'refund',
-      label: stateKey === 'refunded' ? '退款成功' : '正在退款',   // 与 utils/order-status 同词(业主定稿:付款成功 → 正在退款 → 退款成功)
+      label: stateKey === 'refunded' ? tt('tlRefunded') : tt('tlRefunding'),   // 与 utils/order-status 同词(业主定稿:付款成功 → 正在退款 → 退款成功)
       time: toDisplayTime(refundTime),
       state: stateKey === 'refunded' ? 'done' : 'current',
     });
@@ -264,7 +267,7 @@ function buildOrderTimeline(info) {
   rows.push({
     key: 'verification',
     // P-20:城市定向没有「到店核销」,是到集合点开场
-    label: verified ? '权益已核销' : (stateKey === 'manual_refund' ? '尚未核销' : (isCityOrder(value) ? '到集合点开场' : '等待到店核销')),
+    label: verified ? tt('tlRedeemed') : (stateKey === 'manual_refund' ? tt('tlNotRedeemed') : (isCityOrder(value) ? tt('tlToMeet') : tt('tlAwaitRedeem'))),
     time: verified ? toDisplayTime(value.verificationTime) : '',   // 空心圆已说明还没发生,不写「完成后更新」(R11 p1 F-2)
     state: verified ? 'done' : 'current',
   });
@@ -348,6 +351,7 @@ Component({
     },
   lifetimes: {
     attached() {
+      i18n.attach(this, 'memberCmpOrderDetail')
       this._attached = true
       this._setOrderId(this.data.orderId)
     },
@@ -406,14 +410,14 @@ Component({
         consentState: 'idle',
         consentError: '',
         loadState: valid ? 'loading' : 'failed_business',
-        loadErrorText: valid ? '' : '订单参数缺失或无效',
+        loadErrorText: valid ? '' : tt('badParam'),
         loadFailureVisible: !valid,
       })
       if (valid) this.getData(id)
     },
     // 导航只由这里发起；保留订单上下文供返回，不能同时让宿主 close 再发一次导航。
     _leave(url) {
-      wx.navigateTo({ url, fail: () => toast('页面暂时打不开，请重试') })
+      wx.navigateTo({ url, fail: () => toast(tt('pageFail')) })
     },
     /* 10-28 原型 C「订单详情 · 发票」段。只对已付款、非免费的订单;功能未开放或读不出时整段不出。
        单笔开票状态需后端在 registration/info 带 invoiceStatus / invoiceApplicationId / invoiceNo;
@@ -533,7 +537,7 @@ Component({
           return;
         }
         that.setData({ consentState: 'failed',
-          consentError: result.message || '同意没有保存成功，请重试' });
+          consentError: result.message || tt('consentFail') });
       });
     },
 
@@ -601,8 +605,8 @@ Component({
     openMeetingPoint() {
       const t = (this.data.info && this.data.info.omsTicket) || {};
       const lat = parseFloat(t.gatherLat), lng = parseFloat(t.gatherLng);
-      if (!lat || !lng) { toast('集合点坐标未配置'); return; }
-      wx.openLocation({ latitude: lat, longitude: lng, name: t.meetingPoint || '集合点', scale: 18 });
+      if (!lat || !lng) { toast(tt('noCoord')); return; }
+      wx.openLocation({ latitude: lat, longitude: lng, name: t.meetingPoint || tt('meetPoint'), scale: 18 });
     },
 
     copyOrderNo() {
@@ -610,7 +614,7 @@ Component({
       if (!no) return;
       wx.setClipboardData({
         data: String(no),
-        success() { toast('已复制订单号'); }
+        success() { toast(tt('copied')); }
       });
     },
 
@@ -624,7 +628,7 @@ Component({
       // L09-019:已提交(或结果未知)的取消,在新订单数据回来前不再受理第二次,免得重复 cancel-refund
       if (that._cancelSubmittedId === String(info.id)) return;
       if (Number(info.paymentStatus) === 2 && !info.canRequestRefund) {
-        toast(info.refundDisplayText || info.refundDeadlineDisplay || '当前订单不可自助退款');
+        toast(info.refundDisplayText || info.refundDeadlineDisplay || tt('noSelfRefund'));
         return;
       }
       const paid = Number(info.paymentStatus) === 2;
@@ -646,7 +650,7 @@ Component({
           // B9:退款结果(到账/被拒)订阅只在用户确认退款这一下申请;零元单没有钱可退,不弹
           if (paid && !info.isFreeOrder) subscribe.request(['refund']);
           that.setData({ cancelling: true });
-          cyLoading.show('处理中...');
+          cyLoading.show(tt('processing'));
           // 请求拥有的 loading/锁须释放；账号校验只限制业务回执更新。
           const finishCancellation = () => {
             if (that._finishCancellation !== finishCancellation) return;
@@ -663,23 +667,23 @@ Component({
               if (!isCurrent()) return;
               if (resp.code == '200') {
                 that._cancelSubmittedId = String(info.id);
-                toast.success(paid ? cancellationFeedback(resp) : '已取消', { duration: 5000 });
+                toast.success(paid ? cancellationFeedback(resp) : tt('cancelled'), { duration: 5000 });
                 that.triggerEvent('orderchanged', { id: info.id });
                 that.getData(that._orderId);
               } else {
-                toast(app.getRequestErrorMessage(resp, '处理失败，请联系客服'));
+                toast(app.getRequestErrorMessage(resp, tt('handleFail')));
               }
             },
             fail(resp, statusCode) {
               if (!isCurrent()) return;
               if (isUnknownHttpStatus(statusCode)) {
                 that._cancelSubmittedId = String(info.id);
-                toast('取消结果暂未确认，正在刷新订单');
+                toast(tt('cancelUnconfirmed'));
                 that.triggerEvent('orderchanged', { id: info.id });
                 that.getData(that._orderId);
                 return;
               }
-              toast(app.getRequestErrorMessage(resp, '网络错误，请联系客服'));
+              toast(app.getRequestErrorMessage(resp, tt('netSupport')));
             },
             complete: finishCancellation
           });
@@ -719,7 +723,7 @@ Component({
                 that.setData({ paying: false });
                 cb({
                   ok: false,
-                  msg: res && res.code == '200' ? '支付参数不完整，请重试' : ((res && res.msg) || '支付失败')
+                  msg: res && res.code == '200' ? tt('payParamsBad') : ((res && res.msg) || tt('payFail'))
                 });
               }
             },
@@ -727,7 +731,7 @@ Component({
               if (generation !== that._orderGeneration) return;
               cyLoading.hide();
               that.setData({ paying: false });
-              cb({ ok: false, msg: '网络错误，请重试' });
+              cb({ ok: false, msg: tt('netRetry') });
             }
           });
         },
@@ -761,30 +765,30 @@ Component({
       const info = that.data.info || {};
       if (!info.id || that.data.paying) return;
       that.setData({ paying: true });
-      cyLoading.show('支付中...');
+      cyLoading.show(tt('paying'));
       const submitted = that._workflow.submit({ id: info.id }, {
         onOrderFail: function (res) {
           that.setData({ paying: false });
-          toast((res && res.msg) || '支付失败');
+          toast((res && res.msg) || tt('payFail'));
         },
         onFreeSuccess: function () {
           that.setData({ paying: false });
           cyLoading.hide();
-          toast.success('支付成功');
+          toast.success(tt('paySuccess'));
           that.getData(that._orderId);
         },
         onPayVerifying: function () {
-          cyLoading.show('确认支付结果...');
+          cyLoading.show(tt('verifying'));
         },
         onPaySuccess: function () {
           that.setData({ paying: false });
           cyLoading.hide();
-          toast.success('支付成功');
+          toast.success(tt('paySuccess'));
           that.getData(that._orderId);
         },
         onPayCancel: function () {
           that.setData({ paying: false });
-          toast('您已取消支付');
+          toast(tt('payCancelled'));
         },
         onPayFail: function (res) {
           cyLoading.hide();
@@ -795,8 +799,8 @@ Component({
           cyLoading.hide();
           that.setData({ paying: false });
           modal.show({
-            title: '支付结果待确认',
-            content: '暂不要重复支付，请稍后刷新订单查看最终状态。',
+            title: tt('payPending'),
+            content: tt('payPendingBody'),
             showCancel: false
           });
         }
@@ -808,8 +812,8 @@ Component({
         // 关掉「支付结果待确认」弹层后再点「继续支付」,原来什么都不说。
         if (that._workflow.getState() === 'unknown') {
           modal.show({
-            title: '支付结果待确认',
-            content: '这笔付款还在确认中，请勿重复支付。稍后回到本页即可看到最终状态。',
+            title: tt('payPending'),
+            content: tt('payPendingBody2'),
             showCancel: false
           });
         }
@@ -889,13 +893,13 @@ Component({
           if (res && res.code == '200') {
             // 只有服务端确认才置位 —— 乐观置位会让失败的关注在屏幕上变成"已关注"。
             that.setData({ 'completion.revisit.followed': true, 'completion.revisit.canFollow': false })
-            toast('已关注')
+            toast(tt('followed'))
           } else {
-            toast(app.getRequestErrorMessage(res, '关注失败，请重试'))
+            toast(app.getRequestErrorMessage(res, tt('followFail')))
           }
         },
         fail(res) {
-          toast(app.getRequestErrorMessage(res, '网络错误，请重试'))
+          toast(app.getRequestErrorMessage(res, tt('netRetry')))
         },
         complete() { that._following = false }
       })
@@ -918,14 +922,14 @@ Component({
             that.setData({
               'completion.revisit.joined': joined,
               'completion.revisit.canJoin': false,
-              'completion.revisit.joinStateText': joined ? '已加入俱乐部' : '申请已提交，等待主理人审核'
+              'completion.revisit.joinStateText': joined ? tt('joinedClub') : tt('joinPending')
             })
           } else {
-            toast(app.getRequestErrorMessage(res, '加入失败，请重试'))
+            toast(app.getRequestErrorMessage(res, tt('joinFail')))
           }
         },
         fail(res) {
-          toast(app.getRequestErrorMessage(res, '网络错误，请重试'))
+          toast(app.getRequestErrorMessage(res, tt('netRetry')))
         },
         complete() { that._joining = false }
       })
@@ -991,7 +995,7 @@ Component({
             loadState: 'failed_business', loadErrorText: text, loadFailureVisible: true, loginRequired });
           return;
         }
-        if (hasRendered || that.data.loadState === 'ready') { that.setData({ loadErrorText: '没刷新成功，显示的是之前的订单' }); return; }
+        if (hasRendered || that.data.loadState === 'ready') { that.setData({ loadErrorText: tt('staleShown') }); return; }
         that.setData({ loadState: state, loadErrorText: text,
           loadFailureVisible: state === 'failed_business' && /无权|权限|登录|参数/.test(text) });
       };
@@ -1013,7 +1017,7 @@ Component({
             const info = res.data;
             info.actualPaidAmount = resolveActualPaidAmount(info);
             info.isFreeOrder = isFreeOrder(info);
-            if (info.isFreeOrder) info.paymentTypeLabel = '无需支付（免费报名）';
+            if (info.isFreeOrder) info.paymentTypeLabel = tt('freePay');
             const summary = summarizeOrderState(info);
             info.orderStateKey = summary.key;
             info.statusText = summary.text;
@@ -1025,12 +1029,12 @@ Component({
               info.refundDeadlineDisplay = '';
             } else if (!info.refundDeadlineDisplay) {
               if (info.refundInfo && info.refundInfo.refundable && info.refundDeadlineText) {
-                info.refundDeadlineDisplay = '可免费取消至 ' + info.refundDeadlineText.replace(
+                info.refundDeadlineDisplay = tt('freeCancelUntil', { t: info.refundDeadlineText.replace(
                   /^(\d{4})-(\d{2})-(\d{2}) (\d{2}:\d{2})$/,
                   function (_, y, m, d, hm) {
-                    return Number(m) + '月' + Number(d) + '日 ' + hm;
+                    return tt('mdhm', { m: Number(m), mon: MON[Number(m) - 1], d: Number(d), hm: hm });
                   }
-                );
+                ) });
               } else if (info.refundInfo && info.refundInfo.reason) {
                 info.refundDeadlineDisplay = info.refundInfo.reason;
               }
@@ -1044,11 +1048,11 @@ Component({
             const isExploreOrder = resolveExploreOrder(info);
             info.isTopicOrder = isTopicOrder;
             info.isExploreOrder = isExploreOrder;
-            info.organizerLabel = isTopicOrder ? '主理人' : '主办方';
-            info.organizerDisplayName = info.organizerName || (isTopicOrder ? '主题主理人' : '活动主办方');
-            info.typeLabel = isTopicOrder ? '城市路线' : (isExploreOrder ? '自由探索' : '城市定向场次');
-            info.primaryActionText = isTopicOrder ? '进入路线' : (isExploreOrder ? '进入游玩' : '继续探索');
-            info.secondaryActionText = isTopicOrder ? '路线详情' : '回场次详情';
+            info.organizerLabel = isTopicOrder ? tt('host') : tt('organiser');
+            info.organizerDisplayName = info.organizerName || (isTopicOrder ? tt('topicHost') : tt('eventOrganiser'));
+            info.typeLabel = isTopicOrder ? tt('typeRoute') : (isExploreOrder ? tt('typeFree') : tt('typeOrient'));
+            info.primaryActionText = isTopicOrder ? tt('enterRoute') : (isExploreOrder ? tt('enterPlay') : tt('keepExploring'));
+            info.secondaryActionText = isTopicOrder ? tt('routeDetails') : tt('backToSession');
             // 探店日票面:场次时间槽与集合点来自票种快照(omsTicket),拿不到就不显示、不编
             const ticket = info.omsTicket || null;
             if (ticket && ticket.startTime) {
@@ -1063,29 +1067,29 @@ Component({
             info.meetingPointCoordinateMissing = isExploreOrder
               && (!Number.isFinite(gatherLat) || !Number.isFinite(gatherLng));
             info.meetingPointDisplayText = info.meetingPointCoordinateMissing
-              ? ((info.meetingPointText || '集合点待补充') + ' · 坐标待补充')
+              ? ((info.meetingPointText || tt('meetTbd')) + tt('coordTbd'))
               : info.meetingPointText;
 
             if (info.orderStateKey === 'pending_payment' && info.payExpireTime) {
               const expire = toDisplayTime(info.payExpireTime);
-              info.orderHint = expire ? ('请在 ' + expire + ' 前完成支付') : '请完成支付后使用票夹';
+              info.orderHint = expire ? tt('payBefore', { t: expire }) : tt('payToWallet');
             } else if (info.orderStateKey === 'refunding' || info.orderStateKey === 'refunded' || info.orderStateKey === 'manual_refund') {
               info.orderHint = info.refundDeadlineDisplay || info.refundDisplayText;
             } else if (summary.exploreProgress) {
               // P-03:探索票核销一家不算完成,告诉玩家还剩几家
               info.orderHint = summary.progressText;
             } else if (info.orderStateKey === 'completed') {
-              info.orderHint = Number(info.verificationStatus) === 1 ? '本次订单已核销'
-                : (summary.firstScanCompleted ? '首次扫码成功，订单已完成'
-                  : (isTopicOrder ? '本次路线已结束' : '本次活动已结束'));
+              info.orderHint = Number(info.verificationStatus) === 1 ? tt('orderRedeemed')
+                : (summary.firstScanCompleted ? tt('firstScanDone')
+                  : (isTopicOrder ? tt('routeEnded') : tt('eventEnded')));
             } else if (Number(info.registrationStatus) === 2 && Number(info.paymentStatus) === 2) {
               info.orderHint = '';
             } else if (Number(info.registrationStatus) === 1 || [0, 1].includes(Number(info.paymentStatus))) {
-              info.orderHint = '请完成支付后使用票夹';
+              info.orderHint = tt('payToWallet');
             } else if (Number(info.registrationStatus) === 2 && info.paymentStatus == null) {
-              info.orderHint = '支付结果待确认，请刷新订单后查看票夹';
+              info.orderHint = tt('payUnknown');
             } else {
-              info.orderHint = '订单已关闭，如有疑问请联系客服';
+              info.orderHint = tt('orderClosed');
             }
 
             let eventDate = '';
@@ -1157,7 +1161,7 @@ Component({
               // 标题只给退款与售后这类药丸之外的事实;右上角不再重复药丸那个词。
               stateNotice: (function () {
                 const title = info.isFreeOrder && (info.orderStateKey === 'not_started' || info.orderStateKey === 'in_progress')
-                  ? '免费报名成功' : (NOTICE_TITLE_KEYS.indexOf(info.orderStateKey) >= 0 ? STATE_TITLE[info.orderStateKey] : '');
+                  ? tt('freeSignedUp') : (NOTICE_TITLE_KEYS.indexOf(info.orderStateKey) >= 0 && STATE_TITLE[info.orderStateKey] ? tt(NOTICE_TITLE_TT[info.orderStateKey]) : '');
                 const sub = info.orderHint || '';
                 return title || sub ? { show: true, title: title, sub: sub, tag: '' } : { show: false };
               })(),
@@ -1201,13 +1205,13 @@ Component({
             if (!sameSide) that.loadInvoice(info);
           } else {
             // 过时请求的失败不能在新请求已接管后弹出误导性提示。
-            markFailed('failed_business', app.getRequestErrorMessage(res, '订单暂时读不到'), res);
+            markFailed('failed_business', app.getRequestErrorMessage(res, tt('readFail')), res);
           }
         },
         fail: function (res, statusCode) {
           settleFetch();
           // 过时请求的失败不能在新请求已接管后弹出误导性提示。
-          markFailed('failed_network', app.getRequestErrorMessage(res, '网络异常，订单没有读到'), res, statusCode);
+          markFailed('failed_network', app.getRequestErrorMessage(res, tt('readNet')), res, statusCode);
         }
       });
     }
@@ -1218,5 +1222,5 @@ Component({
 /* F12 亲子票人数构成:{adultCount, childCount, childAge} →「1 大 1 小（儿童 7 岁）」;非亲子票空串 */
 function partyText(party) {
   if (!party || !(Number(party.childCount) > 0)) return '';
-  return party.adultCount + ' 大 ' + party.childCount + ' 小' + (party.childAge != null ? '（儿童 ' + party.childAge + ' 岁）' : '');
+  return tt('party', { a: party.adultCount, c: party.childCount }) + (party.childAge != null ? tt('childAge', { n: party.childAge }) : '');
 }

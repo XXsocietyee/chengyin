@@ -36,6 +36,7 @@ function loadOrderPage() {
       if (request.endsWith('activity-share.js')) return share
       // M-25:订单页进页先问视角(商家改去我的项目);本用例是玩家宿主
       if (request.endsWith('roleGuard.js')) return { isMerchantView: () => false }
+      if (/(^|\/)i18n(\/member\w+)?$/.test(request)) return require(require('path').join(__dirname, '../..', /\/i18n\//.test(request) ? 'subpackageMember/i18n/' + request.split('/').pop() : 'utils/i18n')) // mp-i18n:字典与运行时用真模块
       throw new Error(`unexpected dependency: ${request}`)
     },
   }, { filename })
@@ -60,6 +61,7 @@ function loadActivityDetailPage(wx) {
       if (request.endsWith('identity-policy.js')) return { isMerchantView() { return false } }
       if (request.endsWith('merchant-theme.js')) return { merchantPageShow() {}, merchantPageRestore() {} }
       if (request.endsWith('commerce/referral.js')) return { capture() {}, sharePathPromise() { return Promise.resolve({}) } }
+      if (/(^|\/)i18n(\/member\w+)?$/.test(request)) return require(require('path').join(__dirname, '../..', /\/i18n\//.test(request) ? 'subpackageMember/i18n/' + request.split('/').pop() : 'utils/i18n')) // mp-i18n:字典与运行时用真模块
       throw new Error(`unexpected dependency: ${request}`)
     },
   }, { filename })
@@ -95,9 +97,9 @@ test('场景真源保留票务、地图、阵容、节点、评价、取消与�
     assert.match(wxml, new RegExp(binding.replace('.', '\\.')))
   }
   assert.match(wxml, /open-type="share"/)
-  assert.match(wxml, /disabled="\{\{!canCancel\}\}"[^>]*>确认取消并退款<\/cy-btn>/)
-  assert.match(wxml, /disabled="\{\{!canConfirmSignup\}\}"[^>]*>\{\{noTicketText \|\| '立即报名'\}\}<\/cy-btn>/)
-  assert.match(wxml, /disabled="\{\{!canSubmitComment\}\}"[^>]*>发布评价<\/cy-btn>/)
+  assert.match(wxml, /disabled="\{\{!canCancel\}\}"[^>]*>\{\{L\.cancelAndRefund\|\|'确认取消并退款'\}\}<\/cy-btn>/)
+  assert.match(wxml, /disabled="\{\{!canConfirmSignup\}\}"[^>]*>\{\{noTicketText \|\| L\.signUpNow \|\| '立即报名'\}\}<\/cy-btn>/)
+  assert.match(wxml, /disabled="\{\{!canSubmitComment\}\}"[^>]*>\{\{L\.postReview\|\|'发布评价'\}\}<\/cy-btn>/)
 })
 
 // 2026-08-11:旧「承接商家」页下线,招牌主推(→ 活动详情)按设计文档 §7 明确砍掉,
@@ -339,8 +341,8 @@ test('CU-M-106 行为:详情的状态徽章读后端那一处生命周期判定,
 test('negative control CU-M-106: 把徽章改回按 status 查生命周期表 ⇒ 同一行又变成「即将开始」', () => {
   const revert = (src) => src
     .replace("const { chinaDayStart", "const { activityStatusMeta } = require('../../../../utils/activity-status.js')\nconst { chinaDayStart")
-    .replace("statusText: nonEmptyString(info.stateText) || '状态待确认',",
-      "statusText: activityStatusMeta(info.status).text || '状态待确认',")
+    .replace("statusText: nonEmptyString(info.stateText) || tt('statusPending'),",
+      "statusText: activityStatusMeta(info.status).text || tt('statusPending'),")
 
   const data = openActivityDetail(mountActivityScene(revert))
   // 病灶形态必须真的给出与列表矛盾的那句话,否则上面那条断言是恒真的。

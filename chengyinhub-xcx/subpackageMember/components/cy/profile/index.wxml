@@ -13,14 +13,14 @@
 
   <!-- 设置钮放左上:右上是微信原生胶囊(···|⊙)的固定占位,放右边必被压住(2026-08-04 实拍) -->
   <view class="pc-nav" style="height:{{navBarHeight}}px;">
-    <view wx:if="{{hostSelf}}" class="pc-nav-btn" bindtap="goSetting" aria-role="button" aria-label="打开设置" hover-class="cy-pressed" hover-stay-time="80">
+    <view wx:if="{{hostSelf}}" class="pc-nav-btn" bindtap="goSetting" aria-role="button" aria-label="{{L.openSettings||'打开设置'}}" hover-class="cy-pressed" hover-stay-time="80">
       <image class="pc-nav-ico" src="/subpackageMember/images/icon_set.png" mode="aspectFit" />
     </view>
-    <view wx:else class="pc-nav-btn" bindtap="goBack" aria-role="button" aria-label="返回上一页" hover-class="cy-pressed" hover-stay-time="80">
+    <view wx:else class="pc-nav-btn" bindtap="goBack" aria-role="button" aria-label="{{L.back||'返回上一页'}}" hover-class="cy-pressed" hover-stay-time="80">
       <cy-icon name="back" size="40" />
     </view>
     <view class="pc-nav-center">
-      <text class="pc-nav-title cy-h2">主页</text>
+      <text class="pc-nav-title cy-h2">{{L.profile||'主页'}}</text>
     </view>
     <view class="pc-nav-side"></view>
   </view>
@@ -29,7 +29,7 @@
                style="height:calc(100vh - {{statusBarHeight + navBarHeight}}px);"
                bindscrolltolower="onFeedReachBottom" lower-threshold="120">
     <view class="pc-body" style="{{pmTab === 1 ? '--pm-m:1;' : (pmTab === 2 ? '--pm-m-d:.32s;--pm-m-s:1;' : '')}}">
-      <cy-empty wx:if="{{isSelf && selfReadAccess}}" kind="no-permission" fill size="lg" title="{{selfReadAccess === 'login' ? '登录后查看我的主页' : '当前身份不能查看主页'}}" cta="{{selfReadAccess === 'login' ? '登录' : '重试'}}" bind:cta="loginToReadProfile" />
+      <cy-empty wx:if="{{isSelf && selfReadAccess}}" kind="no-permission" fill size="lg" title="{{selfReadAccess === 'login' ? (L.logInTo||'登录后查看我的主页') : (L.thisAccountCant||'当前身份不能查看主页')}}" cta="{{selfReadAccess === 'login' ? (L.login||'登录') : (L.retry||'重试')}}" bind:cta="loginToReadProfile" />
       <block wx:else>
 
       <!-- 首屏身份卡(ADA §二G):头像 + 玩家名 + 所在城市 + 三项统计合成一张卡,
@@ -41,7 +41,7 @@
       <view class="pc-gamer">
         <!-- 被看者是商家时,身份头整组换成商家公开身份(品牌名/头像/封面/城市角色/口号)——
              否则会出现「关于已经是商家资料、首屏还挂着个人昵称和玩家角色」。 -->
-        <view class="pc-avatar-wrap" bindtap="onAvatarTap" aria-role="{{isSelf ? 'button' : ''}}" aria-label="{{isSelf ? '编辑个人资料' : (subjectIsMerchant ? subjectMerchant.name : userInfo.nickname)}}" hover-class="{{isSelf ? 'cy-pressed' : 'none'}}" hover-stay-time="80">
+        <view class="pc-avatar-wrap" bindtap="onAvatarTap" aria-role="{{isSelf ? 'button' : ''}}" aria-label="{{isSelf ? (L.editProfile||'编辑个人资料') : (subjectIsMerchant ? subjectMerchant.name : userInfo.nickname)}}" hover-class="{{isSelf ? 'cy-pressed' : 'none'}}" hover-stay-time="80">
           <view class="pc-avatar-ring">
             <!-- 商家主体没上传 logo 时落店名首字(lettermark),不借玩家默认头像那张人脸;
                  玩家档不变,仍兜底 /images/d_profile.png。 -->
@@ -66,13 +66,13 @@
             <image class="pc-lv-badge" wx:if="{{userInfo.levelId==3}}" src="/subpackageMember/images/group3.png" mode="widthFix" />
             <image class="pc-lv-badge" wx:if="{{userInfo.levelId==4}}" src="/subpackageMember/images/group4.png" mode="widthFix" />
             <image class="pc-lv-badge" wx:if="{{userInfo.levelId==5}}" src="/subpackageMember/images/group5.png" mode="widthFix" />
-            <text wx:if="{{growthLevel > 0}}">Lv.{{growthLevel}} 城市探索者</text>
+            <text wx:if="{{growthLevel > 0}}">Lv.{{growthLevel}}{{L.cityExplorer||' 城市探索者'}}</text>
           </view>
           <view class="pc-gamer-meta">
             <text class="pc-gamer-slogan" wx:if="{{subjectIsMerchant && subjectMerchant.slogan}}">{{subjectMerchant.slogan}}</text>
             <block wx:if="{{!subjectIsMerchant}}">
               <view class="pc-gamer-loc" wx:if="{{cityName && cityName !== '—'}}"><cy-icon name="gps" size="24" />{{cityName}}</view>
-              <text class="pc-gamer-streak" wx:if="{{isSelf && profileMetricState === 'ready'}}">连续探索：{{streakDays || 0}}天</text>
+              <text class="pc-gamer-streak" wx:if="{{isSelf && profileMetricState === 'ready'}}">{{L.streak||'连续探索：'}}{{streakDays || 0}}{{L.days||'天'}}</text>
             </block>
           </view>
         </view>
@@ -80,9 +80,9 @@
 
       <!-- 关注 / 粉丝（已移除「好友」避免触发微信审核陌生人/熟人交友类目） -->
       <view class="pc-stats" wx:if="{{!isSelf || followNum || fansNum}}">
-        <view class="pc-statcol"><text class="pc-stat-n">{{followNum}}</text><text class="pc-stat-l">关注</text></view>
+        <view class="pc-statcol"><text class="pc-stat-n">{{followNum}}</text><text class="pc-stat-l">{{L.follow||'关注'}}</text></view>
         <view class="pc-stat-div"></view>
-        <view class="pc-statcol"><text class="pc-stat-n">{{fansNum}}</text><text class="pc-stat-l">粉丝</text></view>
+        <view class="pc-statcol"><text class="pc-stat-n">{{fansNum}}</text><text class="pc-stat-l">{{L.followers||'粉丝'}}</text></view>
       </view>
       </view>
 
@@ -96,28 +96,28 @@
              本人视角保持原样(商家本人=核销)。 -->
         <view class="pc-primary {{!isSelf ? 'pc-primary--follow' : ''}} {{!isSelf && userInfo.isFollow == 1 ? 'pc-primary--followed' : ''}} {{followSubmitting ? 'pc-primary--pending' : ''}} {{followReceipt ? 'pc-primary--settled' : ''}}"
           wx:if="{{(!isSelf && !viewingOwn) || (isSelf && isMerchantView)}}" bindtap="onPrimaryCta" hover-class="pc-btn-press"
-          aria-role="button" aria-label="{{followSubmitting ? '关注处理中' : primaryCta}}" aria-busy="{{followSubmitting}}" aria-disabled="{{followSubmitting}}">
-          <text wx:if="{{followSubmitting}}">处理中…</text>
+          aria-role="button" aria-label="{{followSubmitting ? (L.following2||'关注处理中') : primaryCta}}" aria-busy="{{followSubmitting}}" aria-disabled="{{followSubmitting}}">
+          <text wx:if="{{followSubmitting}}">{{L.processing||'处理中…'}}</text>
           <view wx:else class="pc-follow-result">
             <view wx:if="{{userInfo.isFollow == 1}}" class="pc-follow-check" aria-hidden="true"><cy-icon name="check" size="32" /></view>
             <text>{{primaryCta}}</text>
           </view>
         </view>
         <!-- 2026-08-04 用户定:票夹与主按钮等大同色(都是 pc-primary),不再做次级玻璃钮 -->
-        <view class="pc-primary pc-ticket" wx:if="{{isSelf && !isMerchantView}}" bindtap="goSignup" hover-class="pc-btn-press" aria-role="button" aria-label="票夹">
+        <view class="pc-primary pc-ticket" wx:if="{{isSelf && !isMerchantView}}" bindtap="goSignup" hover-class="pc-btn-press" aria-role="button" aria-label="{{L.wallet||'票夹'}}">
           <view class="pc-ticket-icon"><cy-icon name="coupon" size="32" /></view>
-          <text>票夹</text>
+          <text>{{L.wallet||'票夹'}}</text>
         </view>
         <!-- 微信审核合规：移除他人玩家主页 1v1「发消息」入口，避免触发社交-陌生人/熟人交友类目 -->
         <!-- BL-69:商家在架据点的收藏入口 -->
-        <view class="pc-primary pc-ticket" wx:if="{{!isSelf && !viewingOwn && subjectIsMerchant && merchantNode}}" bindtap="toggleMerchantNodeFavorite" hover-class="{{merchantNodeBusy ? 'none' : 'pc-btn-press'}}" aria-role="button" aria-label="{{merchantNodeBusy ? '正在更新节点收藏' : (merchantNode.favorited ? '取消收藏节点' : '收藏节点')}}" aria-pressed="{{merchantNode.favorited}}" aria-busy="{{merchantNodeBusy}}" aria-disabled="{{merchantNodeBusy}}">
+        <view class="pc-primary pc-ticket" wx:if="{{!isSelf && !viewingOwn && subjectIsMerchant && merchantNode}}" bindtap="toggleMerchantNodeFavorite" hover-class="{{merchantNodeBusy ? 'none' : 'pc-btn-press'}}" aria-role="button" aria-label="{{merchantNodeBusy ? (L.updatingSavedSpot||'正在更新节点收藏') : (merchantNode.favorited ? (L.unsaveSpot||'取消收藏节点') : (L.saveSpot||'收藏节点'))}}" aria-pressed="{{merchantNode.favorited}}" aria-busy="{{merchantNodeBusy}}" aria-disabled="{{merchantNodeBusy}}">
           <cy-icon name="{{merchantNode.favorited ? 'star-filled' : 'star'}}" size="32" />
-          <text>{{merchantNodeBusy ? '处理中…' : (merchantNode.favorited ? '已收藏节点' : '收藏节点')}}</text>
+          <text>{{merchantNodeBusy ? (L.processing||'处理中…') : (merchantNode.favorited ? (L.spotSaved||'已收藏节点') : (L.saveSpot||'收藏节点'))}}</text>
         </view>
         <!-- UI-12:公开视角也要有「···」更多(分享主页/屏蔽)。
              M-16(2026-10-27):本人商家视角「核销」右边的「···」删除 —— 店铺资料/分享/设置在别处都有,重复。 -->
-        <view class="pc-more" wx:if="{{!isSelf && !viewingOwn && subjectIsMerchant && subjectMerchant}}" bindtap="openShopShare" hover-class="pc-btn-press" aria-role="button" aria-label="分享店铺"><cy-icon name="share" size="32" /></view>
-        <view class="pc-more" wx:if="{{!isSelf && !viewingOwn}}" bindtap="openMoreMenu" hover-class="pc-btn-press" aria-role="button" aria-label="打开更多操作"><cy-icon name="more" size="32" /></view>
+        <view class="pc-more" wx:if="{{!isSelf && !viewingOwn && subjectIsMerchant && subjectMerchant}}" bindtap="openShopShare" hover-class="pc-btn-press" aria-role="button" aria-label="{{L.shareShop||'分享店铺'}}"><cy-icon name="share" size="32" /></view>
+        <view class="pc-more" wx:if="{{!isSelf && !viewingOwn}}" bindtap="openMoreMenu" hover-class="pc-btn-press" aria-role="button" aria-label="{{L.moreActions||'打开更多操作'}}"><cy-icon name="more" size="32" /></view>
       </view>
 
       <!-- ⓪ 门店 AI 形象(npc_profile 里 scope 2「门店分身」,后台配):像素分身静态出场,不接对话。
@@ -136,7 +136,7 @@
                  它本来就是 PR #820 的静态展示,不该因为对话没开就整块消失。
                  判在这里而不是让人点了才 403:给一个点了必失败的入口比没有入口更坏。 -->
             <view wx:if="{{merchantNpcChatOn}}" class="pc-npc-chat-entry" bindtap="openMerchantNpcChat"
-                  hover-class="cy-pressed" hover-stay-time="80" aria-role="button" aria-label="和店铺形象聊聊">聊聊</view>
+                  hover-class="cy-pressed" hover-stay-time="80" aria-role="button" aria-label="{{L.chatWithThe||'和店铺形象聊聊'}}">{{L.chat||'聊聊'}}</view>
           </view>
       </block>
 
@@ -150,13 +150,13 @@
         <!-- M-25(2026-10-27):商家不报名游玩,没有订单也没有票夹 —— 商家视角整段不出,改看下面的项目段(承接进度)。
              P-47 / M-14:右侧只留箭头,不写「查看详情」。 -->
         <block wx:if="{{!isMerchantView && (orderPreviewList.length || orderErr)}}">
-        <view class="pc-sec-head" aria-label="{{orderAuthError ? '订单登录状态失效，请重新进入' : ''}}">
-          <text class="pc-sec-tit pc-sec-tit--flush pc-sec-tit--sm">我的订单</text>
-          <view class="pc-sec-link" bindtap="goOrder" hover-class="cy-pressed" hover-stay-time="80" aria-role="button" aria-label="查看全部订单"><cy-icon name="arrow-right" size="26" /></view>
+        <view class="pc-sec-head" aria-label="{{orderAuthError ? (L.orderLoginExpired||'订单登录状态失效，请重新进入') : ''}}">
+          <text class="pc-sec-tit pc-sec-tit--flush pc-sec-tit--sm">{{L.myOrders||'我的订单'}}</text>
+          <view class="pc-sec-link" bindtap="goOrder" hover-class="cy-pressed" hover-stay-time="80" aria-role="button" aria-label="{{L.viewAllOrders||'查看全部订单'}}"><cy-icon name="arrow-right" size="26" /></view>
         </view>
         <scroll-view wx:if="{{orderPreviewList.length}}" class="pc-hscroll" scroll-x enhanced show-scrollbar="{{false}}">
           <view class="pc-hscroll-inner">
-            <view class="pc-ord-card {{ordFly}}" style="animation-delay: {{index < 5 ? index * 40 : 200}}ms" wx:for="{{orderPreviewList}}" wx:key="id" bindtap="onOrderPreviewTap" data-id="{{item.id}}" hover-class="cy-pressed" hover-stay-time="80" aria-role="button" aria-label="{{item.statusText}}：{{item.title}}">
+            <view class="pc-ord-card {{ordFly}}" style="animation-delay: {{index < 5 ? index * 40 : 200}}ms" wx:for="{{orderPreviewList}}" wx:key="id" bindtap="onOrderPreviewTap" data-id="{{item.id}}" hover-class="cy-pressed" hover-stay-time="80" aria-role="button" aria-label="{{item.statusText}}{{L.colon||'：'}}{{item.title}}">
               <!-- 2026-10-22 owner 参考图:整卡封面铺满,下半段黑色渐变压暗,文字与按钮叠在渐变上 -->
               <image wx:if="{{item.cover}}" class="pc-ord-cover__img" src="{{item.cover}}" mode="aspectFill" lazy-load="true" />
               <view class="pc-ord-shade"></view>
@@ -170,9 +170,9 @@
           </view>
         </scroll-view>
         <cy-error load-failure wx:elif="{{orderErr}}"
-          title="{{orderAuthError ? '登录未成功' : '订单加载失败'}}"
-          sub="{{orderAuthError ? '请重新进入小程序' : ''}}"
-          retry="重试" bind:retry="reloadOrders" />
+          title="{{orderAuthError ? (L.loginFailed||'登录未成功') : (L.couldntLoadOrders||'订单加载失败')}}"
+          sub="{{orderAuthError ? (L.pleaseReopenThe||'请重新进入小程序') : ''}}"
+          retry="{{L.retry||'重试'}}" bind:retry="reloadOrders" />
         </block>
 
         <!-- C7:唯一管理入口(原「我的模板」section 并入我的项目页的模板 tab);角标=未通过+审核中 -->
@@ -185,9 +185,9 @@
         </view>
         <block wx:if="{{projectPreviewList.length || projectErr}}">
         <cy-error load-failure wx:if="{{projectErr}}"
-          title="{{projectAuthError ? '登录未成功' : '项目加载失败'}}"
-          sub="{{projectAuthError ? '请重新进入小程序' : ''}}"
-          retry="重试" bind:retry="reloadProjects" />
+          title="{{projectAuthError ? (L.loginFailed||'登录未成功') : '项目加载失败'}}"
+          sub="{{projectAuthError ? (L.pleaseReopenThe||'请重新进入小程序') : ''}}"
+          retry="{{L.retry||'重试'}}" bind:retry="reloadProjects" />
         <scroll-view wx:elif="{{projectPreviewList.length}}" class="pc-hscroll pc-project-scroll" scroll-x enhanced show-scrollbar="{{false}}">
           <view class="pc-hscroll-inner">
           <view class="pc-xbox-proj" wx:for="{{projectPreviewList}}" wx:key="id" bindtap="onProjectPreviewTap" data-id="{{item.id}}" hover-class="cy-pressed" hover-stay-time="80">
@@ -215,16 +215,16 @@
              余额直接读 userInfo.balance,零新增请求;整段在 isSelf 分支内,别人主页看不到。 -->
         <!-- 1121 N5:余额确认为 0 且没有任何流水才收起余额卡;通行证与礼品仍挂在本段下 -->
         <view class="pc-sec-head" wx:if="{{!isMerchantView || !(balanceText === '0.00' && balanceFlowCount === 0)}}">
-          <text class="pc-sec-tit pc-sec-tit--sm">我的资产</text>
+          <text class="pc-sec-tit pc-sec-tit--sm">{{L.myAssets||'我的资产'}}</text>
           <!-- 2026-10-30 业主:「我的资产」标题旁不要箭头,卡片本身可点 -->
         </view>
         <!-- P-49(2026-10-27,0.3 新口径):没有就是 0,不再用「—」代替 —— 取不到余额也显示 ¥0 -->
         <!-- 2026-12-03 走查2:「账户余额」与「通行证与礼品」改为横向并排两张等高卡片，中间留 20rpx 间距 -->
         <view class="pc-asset-grid" wx:if="{{!isMerchantView || !(balanceText === '0.00' && balanceFlowCount === 0)}}">
           <view class="pc-asset" wx:if="{{!(balanceText === '0.00' && balanceFlowCount === 0)}}" bindtap="goEarnings" hover-class="pc-tap" hover-stay-time="80"
-                aria-role="button" aria-label="我的资产，账户余额{{balanceText || 0}}元">
+                aria-role="button" aria-label="{{L.myAssetsBalance||'我的资产，账户余额'}}{{balanceText || 0}}{{L.cny||'元'}}">
             <view class="pc-asset__head">
-              <text class="pc-asset__label">账户余额</text>
+              <text class="pc-asset__label">{{L.balance||'账户余额'}}</text>
               <cy-icon class="pc-asset__arrow" name="arrow-right" size="28" />
             </view>
             <view class="pc-asset__main">
@@ -233,9 +233,9 @@
           </view>
           <!-- qx-b5 §17.1/§17.2/P6:通行证与礼品是本人购买记录,归在我的资产之下(P-53 不进「探索与更多」) -->
           <view class="pc-asset pc-asset--pass" wx:if="{{!isMerchantView}}" bindtap="goPasses" hover-class="pc-tap" hover-stay-time="80"
-                aria-role="button" aria-label="通行证与礼品">
+                aria-role="button" aria-label="{{L.passesGifts||'通行证与礼品'}}">
             <view class="pc-asset__head">
-              <text class="pc-asset__label">通行证与礼品</text>
+              <text class="pc-asset__label">{{L.passesGifts||'通行证与礼品'}}</text>
               <cy-icon class="pc-asset__arrow" name="arrow-right" size="28" />
             </view>
             <view class="pc-asset__main">
@@ -269,25 +269,25 @@
           <!-- f-pages P-20/M-33:本人主页(玩家和商家)帖文 tab 的发帖入口,与商家「发现」、俱乐部详情同一形态;
                放在状态块之前,空态上方也有。只在 canCompose(服务端 communityPostWrite)时出现。 -->
           <view class="post-composer-collapsed" wx:if="{{isSelf && canCompose}}" bindtap="openComposer"
-                aria-role="button" aria-label="发帖文" hover-class="cy-pressed" hover-stay-time="80">
-            <cy-avatar class="post-composer-me" size="72" src="{{img.one(_avatarSrc) || myAvatar || '/images/d_profile.png'}}" name="我" />
+                aria-role="button" aria-label="{{L.newPost||'发帖文'}}" hover-class="cy-pressed" hover-stay-time="80">
+            <cy-avatar class="post-composer-me" size="72" src="{{img.one(_avatarSrc) || myAvatar || '/images/d_profile.png'}}" name="{{L.me||'我'}}" />
             <view class="post-composer-col">
-              <text class="post-composer-who">{{_displayName || myNickname || (isMerchantView ? '我的店' : '城瘾玩家')}}</text>
-              <text class="post-composer-ph">有什么新鲜好玩的分享吗？</text>
+              <text class="post-composer-who">{{_displayName || myNickname || (isMerchantView ? '我的店' : (L.cheinPlayer||'城瘾玩家'))}}</text>
+              <text class="post-composer-ph">{{L.anythingFunTo||'有什么新鲜好玩的分享吗？'}}</text>
               <view class="post-composer-tools">
                 <cy-icon class="post-composer-ico" name="image" size="44" />
                 <cy-icon class="post-composer-ico" name="pin-solid" size="44" />
               </view>
             </view>
           </view>
-          <cy-error class="pc-feed-state" load-failure wx:if="{{feedErr}}" title="{{feedAuthError ? '登录未成功' : '帖文加载失败'}}" sub="{{feedAuthError ? '请重新进入小程序' : ''}}" retry="重试" bind:retry="reloadFeed" />
-          <cy-empty class="pc-feed-state" wx:elif="{{nodata && !clubPostList.length}}" title="还没有帖文" />
+          <cy-error class="pc-feed-state" load-failure wx:if="{{feedErr}}" title="{{feedAuthError ? (L.loginFailed||'登录未成功') : (L.couldntLoadPosts||'帖文加载失败')}}" sub="{{feedAuthError ? (L.pleaseReopenThe||'请重新进入小程序') : ''}}" retry="{{L.retry||'重试'}}" bind:retry="reloadFeed" />
+          <cy-empty class="pc-feed-state" wx:elif="{{nodata && !clubPostList.length}}" title="{{L.noPostsYet||'还没有帖文'}}" />
           <!-- 帖文第三轮(业主定稿 P-1,V-16):我的帖文和发现、俱乐部详情用同一张帖文卡,不再是自己那套 pc-post -->
           <cy-post-card wx:for="{{list}}" wx:key="id" post="{{item}}" index="{{index}}" light="{{isMerchantView || viewerLight}}"
-            interactive-actions show-share accessibility-label="查看帖文"
+            interactive-actions show-share accessibility-label="{{L.viewPost||'查看帖文'}}"
             bind:detail="onPostCardDetail" bind:comment="onPostCardDetail" bind:like="onPostCardLike" />
           <cy-post-card wx:if="{{!feedErr}}" wx:for="{{clubPostList}}" wx:key="id" post="{{item}}" index="{{index}}" light="{{isMerchantView || viewerLight}}"
-            show-share accessibility-label="查看帖文" bind:detail="onClubPostCardDetail" bind:comment="onClubPostCardDetail" />
+            show-share accessibility-label="{{L.viewPost||'查看帖文'}}" bind:detail="onClubPostCardDetail" bind:comment="onClubPostCardDetail" />
         </view>
       </block>
 
@@ -297,21 +297,21 @@
         <view class="pc-achievement-metrics" wx:if="{{profileMetricState === 'ready'}}">
         <view class="pc-gs-row">
           <view class="pc-gs-main" bindtap="goPointsHistory" hover-class="pc-tap-text" hover-stay-time="80"
-                aria-role="button" aria-label="城瘾积分 {{profilePoint}}">
+                aria-role="button" aria-label="{{L.cheinPoints||'城瘾积分 '}}{{profilePoint}}">
             <text class="pc-gs-icon" aria-hidden="true">G</text>
             <text class="pc-gs-num">{{profilePoint}}</text>
           </view>
           <!-- 用 view 而非 text:微信 hover-class 只在 view/button/navigator/cover-view 上生效,
                text 组件没有这个属性,写了也是死的(全仓 14 处 hover-class 无一在 text 上)。 -->
           <view class="pc-gs-link" bindtap="onPointsHelp" hover-class="pc-tap-text" hover-stay-time="80"
-                aria-role="button" aria-label="如何获取积分">如何获取积分</view>
+                aria-role="button" aria-label="{{L.howToEarn||'如何获取积分'}}">{{L.howToEarn||'如何获取积分'}}</view>
         </view>
 
         <view class="pc-rank" bindtap="goGrowthCenter" hover-class="pc-tap" hover-stay-time="80"
-              aria-role="button" aria-label="总积分排名 {{rankDisplay.no}}，查看成长中心详情">
+              aria-role="button" aria-label="{{L.pointsRank||'总积分排名 '}}{{rankDisplay.no}}{{L.viewGrowthDetails||'，查看成长中心详情'}}">
           <!-- 后端 /api/user/points/statistics 按总积分排序,没有月份或城市筛选,
                展示口径必须与接口一致。 -->
-          <text class="pc-rank-title">总积分排名</text>
+          <text class="pc-rank-title">{{L.pointsRankTitle||'总积分排名'}}</text>
           <view class="pc-rank-body">
             <view class="pc-rank-left">
               <text class="pc-rank-no">{{rankDisplay.no}}</text>
@@ -319,72 +319,72 @@
             </view>
             <view class="pc-rank-sep"></view>
             <view class="pc-rank-right">
-              <text class="pc-rank-k">累计打卡</text>
+              <text class="pc-rank-k">{{L.checkIns||'累计打卡'}}</text>
               <!-- P-22(2026-11-02 业主):里程还没有真实来源,先不出 km -->
-              <text class="pc-rank-v">{{exploreStat.places || 0}} 处</text>
-              <text class="pc-rank-exp">本周 +{{exploreStat.weekExp}} EXP</text>
+              <text class="pc-rank-v">{{exploreStat.places || 0}}{{L.places||' 处'}}</text>
+              <text class="pc-rank-exp">{{L.thisWeek||'本周 +'}}{{exploreStat.weekExp}} EXP</text>
             </view>
           </view>
-          <view class="pc-compare"><text>查看详情</text><cy-icon name="arrow-right" size="28" /></view>
+          <view class="pc-compare"><text>{{L.viewDetails||'查看详情'}}</text><cy-icon name="arrow-right" size="28" /></view>
         </view>
 
         <!-- 2026-10-30 业主定稿 P-3:「勋章墙 / 集邮册 / 藏品册」三行合成一本「收集册」;这块原来是黄色纸页,按业主给的 mymind 视频改成
              浅色底 + 三叠小卡片(勋章 / 邮票 / 藏品),点哪一叠进收集册的哪一段。原来下面那张「城市勋章」列表删掉 ——
              城市勋章就是收集册「勋章」段里的勋章。 -->
         <view class="pc-album">
-          <view class="pc-album-head" bindtap="goWall" hover-class="pc-tap" hover-stay-time="80" aria-role="button" aria-label="打开收集册">
-            <text class="pc-album-t">收集册</text>
+          <view class="pc-album-head" bindtap="goWall" hover-class="pc-tap" hover-stay-time="80" aria-role="button" aria-label="{{L.openCollection||'打开收集册'}}">
+            <text class="pc-album-t">{{L.collection||'收集册'}}</text>
             <cy-icon class="pc-album-arrow" name="arrow-right" size="32" />
           </view>
           <view class="pc-album-row">
             <!-- 2026-11-09 V3-34:三叠小卡做成真 3D(透视 + 叠层 Z 深度 + 高光),不再垫灰色卡底;按下时卡堆转正并浮起,松手回到静止角度 -->
-            <view class="pc-pile" data-reduced="{{reducedMotion}}" bindtouchstart="{{tilt.start}}" bindtouchmove="{{tilt.move}}" bindtouchend="{{tilt.end}}" bindtouchcancel="{{tilt.end}}" bindtap="goWall" hover-class="pc-pile--press" hover-stay-time="80" aria-role="button" aria-label="收集册 · 勋章{{medalCount ? '，已点亮 ' + medalCount + ' 枚' : ''}}">
+            <view class="pc-pile" data-reduced="{{reducedMotion}}" bindtouchstart="{{tilt.start}}" bindtouchmove="{{tilt.move}}" bindtouchend="{{tilt.end}}" bindtouchcancel="{{tilt.end}}" bindtap="goWall" hover-class="pc-pile--press" hover-stay-time="80" aria-role="button" aria-label="{{L.collectionBadges||'收集册 · 勋章'}}{{medalCount ? (L.unlocked||'，已点亮 ') + medalCount + ' 枚' : ''}}">
               <view class="pc-pile-3d">
                 <view class="pc-pile-c pc-pile-c--0"><image class="pc-pile-img" src="{{medals[2].medalImg || '/subpackageMember/images/album/medal-3d.png'}}" mode="aspectFit" /></view>
                 <view class="pc-pile-c pc-pile-c--1"><image class="pc-pile-img" src="{{medals[1].medalImg || '/subpackageMember/images/album/medal-3d.png'}}" mode="aspectFit" /></view>
                 <view class="pc-pile-c pc-pile-c--2"><image class="pc-pile-img" src="{{medals[0].medalImg || '/subpackageMember/images/album/medal-3d.png'}}" mode="aspectFit" /><image class="pc-pile-img pc-pile-sheen" src="{{medals[0].medalImg || '/subpackageMember/images/album/medal-3d.png'}}" mode="aspectFit" aria-hidden="true" /></view>
               </view>
-              <view class="pc-pile-t"><text>勋章</text><text class="pc-pile-n" wx:if="{{medalCount}}">{{medalCount}}</text></view>
+              <view class="pc-pile-t"><text>{{L.badges||'勋章'}}</text><text class="pc-pile-n" wx:if="{{medalCount}}">{{medalCount}}</text></view>
             </view>
-            <view class="pc-pile" data-reduced="{{reducedMotion}}" bindtouchstart="{{tilt.start}}" bindtouchmove="{{tilt.move}}" bindtouchend="{{tilt.end}}" bindtouchcancel="{{tilt.end}}" bindtap="goAlbum" hover-class="pc-pile--press" hover-stay-time="80" aria-role="button" aria-label="收集册 · 邮票">
+            <view class="pc-pile" data-reduced="{{reducedMotion}}" bindtouchstart="{{tilt.start}}" bindtouchmove="{{tilt.move}}" bindtouchend="{{tilt.end}}" bindtouchcancel="{{tilt.end}}" bindtap="goAlbum" hover-class="pc-pile--press" hover-stay-time="80" aria-role="button" aria-label="{{L.collectionStamps||'收集册 · 邮票'}}">
               <view class="pc-pile-3d">
                 <view class="pc-pile-c pc-pile-c--0"><image class="pc-pile-img" src="/subpackageMember/images/album/stamp-3d.png" mode="aspectFit" /></view>
                 <view class="pc-pile-c pc-pile-c--1"><image class="pc-pile-img" src="/subpackageMember/images/album/stamp-3d.png" mode="aspectFit" /></view>
                 <view class="pc-pile-c pc-pile-c--2"><image class="pc-pile-img" src="/subpackageMember/images/album/stamp-3d.png" mode="aspectFit" /><image class="pc-pile-img pc-pile-sheen" src="/subpackageMember/images/album/stamp-3d.png" mode="aspectFit" aria-hidden="true" /></view>
               </view>
-              <view class="pc-pile-t"><text>邮票</text></view>
+              <view class="pc-pile-t"><text>{{L.stamps||'邮票'}}</text></view>
             </view>
-            <view class="pc-pile" data-reduced="{{reducedMotion}}" bindtouchstart="{{tilt.start}}" bindtouchmove="{{tilt.move}}" bindtouchend="{{tilt.end}}" bindtouchcancel="{{tilt.end}}" bindtap="goObjectCards" hover-class="pc-pile--press" hover-stay-time="80" aria-role="button" aria-label="收集册 · 藏品">
+            <view class="pc-pile" data-reduced="{{reducedMotion}}" bindtouchstart="{{tilt.start}}" bindtouchmove="{{tilt.move}}" bindtouchend="{{tilt.end}}" bindtouchcancel="{{tilt.end}}" bindtap="goObjectCards" hover-class="pc-pile--press" hover-stay-time="80" aria-role="button" aria-label="{{L.collectionCollectibles||'收集册 · 藏品'}}">
               <view class="pc-pile-3d">
                 <view class="pc-pile-c pc-pile-c--0"><image class="pc-pile-img" src="/subpackageMember/images/album/object-3d.png" mode="aspectFit" /></view>
                 <view class="pc-pile-c pc-pile-c--1"><image class="pc-pile-img" src="/subpackageMember/images/album/object-3d.png" mode="aspectFit" /></view>
                 <view class="pc-pile-c pc-pile-c--2"><image class="pc-pile-img" src="/subpackageMember/images/album/object-3d.png" mode="aspectFit" /><image class="pc-pile-img pc-pile-sheen" src="/subpackageMember/images/album/object-3d.png" mode="aspectFit" aria-hidden="true" /></view>
               </view>
-              <view class="pc-pile-t"><text>藏品</text></view>
+              <view class="pc-pile-t"><text>{{L.collectibles||'藏品'}}</text></view>
             </view>
           </view>
         </view>
         </view>
-        <cy-empty wx:elif="{{profileMetricState === 'empty'}}" kind="empty" title="成长记录从第一次探索开始"
+        <cy-empty wx:elif="{{profileMetricState === 'empty'}}" kind="empty" title="{{L.yourGrowthRecord||'成长记录从第一次探索开始'}}"
           />
         <view wx:elif="{{profileMetricState === 'error'}}" class="pc-metric-error">
-          <cy-error load-failure title="{{profileMetricAuthError ? '登录未成功' : '成长记录加载失败'}}" sub="{{profileMetricAuthError ? '请重新进入小程序' : ''}}"
-            retry="重新加载" bind:retry="reloadProfileMetrics" />
+          <cy-error load-failure title="{{profileMetricAuthError ? (L.loginFailed||'登录未成功') : (L.couldntLoadGrowth||'成长记录加载失败')}}" sub="{{profileMetricAuthError ? (L.pleaseReopenThe||'请重新进入小程序') : ''}}"
+            retry="{{L.reload||'重新加载'}}" bind:retry="reloadProfileMetrics" />
         </view>
         <cy-skeleton wx:else type="list" count="{{2}}" />
         </block>
         <view wx:else class="pc-public-achievements">
           <view class="pc-public-stat">
             <text class="pc-public-stat-n">{{(userInfo.topicNum || 0) + (userInfo.activityNum || 0)}}</text>
-            <text class="pc-public-stat-l">发布内容</text>
+            <text class="pc-public-stat-l">{{L.posts||'发布内容'}}</text>
           </view>
           <view class="pc-public-stat">
             <text class="pc-public-stat-n">{{num.n(userInfo.likeNum)}}</text>
-            <text class="pc-public-stat-l">获赞</text>
+            <text class="pc-public-stat-l">{{L.likes||'获赞'}}</text>
           </view>
           <view class="pc-public-stat">
             <text class="pc-public-stat-n">{{num.n(userInfo.fansNum)}}</text>
-            <text class="pc-public-stat-l">粉丝</text>
+            <text class="pc-public-stat-l">{{L.followers||'粉丝'}}</text>
           </view>
         </view>
       </block>
@@ -396,10 +396,10 @@
           <!-- ⓪ 招牌主推(4-12/R9-33):商家在装修里置顶的活动或券,后端已核验归属与公开态;
                没选/已下架/已易主时 featured 为 null,整块不渲染,不给空壳卡。 -->
           <block wx:if="{{featured}}">
-            <view class="pc-sec-tit pc-sec-tit--flush">招牌主推</view>
+            <view class="pc-sec-tit pc-sec-tit--flush">{{L.signaturePick||'招牌主推'}}</view>
             <view class="pc-card pc-featured" bindtap="goFeatured"
                   aria-role="{{featured.actionable ? 'button' : ''}}"
-                  aria-label="{{featured.actionable ? '查看主推 ' + featured.titleText : '招牌主推'}}"
+                  aria-label="{{featured.actionable ? (L.viewPick||'查看主推 ') + featured.titleText : (L.signaturePick||'招牌主推')}}"
                   hover-class="{{featured.actionable ? 'cy-pressed' : 'none'}}" hover-stay-time="80">
               <image wx:if="{{featured.imageUrl}}" class="pc-featured-img" src="{{featured.imageUrl}}" mode="aspectFill" lazy-load="true" />
               <view wx:else class="pc-featured-img pc-featured-img--fallback"><cy-icon name="star" size="40" /></view>
@@ -410,25 +410,25 @@
 
           <!-- ① 品牌故事:两者都空只给一次克制空态,不替商家编文案 -->
           <block wx:if="{{subjectMerchant.storyTitle || subjectMerchant.description}}">
-            <view class="pc-sec-tit {{featured ? '' : 'pc-sec-tit--flush'}}">{{subjectMerchant.storyTitle || '品牌故事'}}</view>
+            <view class="pc-sec-tit {{featured ? '' : 'pc-sec-tit--flush'}}">{{subjectMerchant.storyTitle || L.brandStory || '品牌故事'}}</view>
             <view class="pc-card pc-about" wx:if="{{subjectMerchant.description}}">{{subjectMerchant.description}}</view>
           </block>
-          <cy-empty wx:else title="还没有品牌故事" />
+          <cy-empty wx:else title="{{L.noBrandStory||'还没有品牌故事'}}" />
 
           <!-- ② 门店相册:空则整块不渲染 -->
           <block wx:if="{{merchantGallery.length}}">
-            <view class="pc-sec-tit">门店相册</view>
+            <view class="pc-sec-tit">{{L.shopPhotos||'门店相册'}}</view>
             <scroll-view class="pc-hscroll" scroll-x enhanced show-scrollbar="{{false}}">
               <view class="pc-hscroll-inner">
                 <image wx:for="{{merchantGallery}}" wx:key="index" class="pc-mgimg" src="{{item}}" mode="aspectFill" lazy-load="true"
-                       data-src="{{item}}" bindtap="previewMerchantGallery"  aria-role="button" aria-label="查看大图" hover-class="cy-pressed" hover-stay-time="80"/>
+                       data-src="{{item}}" bindtap="previewMerchantGallery"  aria-role="button" aria-label="{{L.viewFullImage||'查看大图'}}" hover-class="cy-pressed" hover-stay-time="80"/>
               </view>
             </scroll-view>
           </block>
 
           <!-- ③ 品类 -->
           <block wx:if="{{merchantCategories.length}}">
-            <view class="pc-sec-tit">品类</view>
+            <view class="pc-sec-tit">{{L.category||'品类'}}</view>
             <!-- G-8 / M-12(2026-10-27):商家标签库 —— 每个标签带图标,实底、无灰描边、小一号 -->
             <view class="pc-tags">
               <view class="pc-tag pc-tag--lib" wx:for="{{merchantCategoryTags}}" wx:key="label"><image wx:if="{{item.iconSrc}}" class="pc-tag-ico" src="{{item.iconSrc}}" mode="aspectFit" /><text>{{item.label}}</text></view>
@@ -437,35 +437,35 @@
 
           <!-- ④ 特色标签 -->
           <block wx:if="{{merchantTags.length}}">
-            <view class="pc-sec-tit">特色标签</view>
+            <view class="pc-sec-tit">{{L.highlights||'特色标签'}}</view>
             <view class="pc-tags">
               <view class="pc-tag pc-tag--lib" wx:for="{{merchantTagItems}}" wx:key="label"><image wx:if="{{item.iconSrc}}" class="pc-tag-ico" src="{{item.iconSrc}}" mode="aspectFit" /><text>{{item.label}}</text></view>
             </view>
           </block>
 
           <!-- ⑤ 营业信息:有有效经纬度时地址才可点,没有坐标就是纯文本,不给点不动的假链接 -->
-          <view class="pc-sec-tit">营业信息</view>
+          <view class="pc-sec-tit">{{L.businessInfo||'营业信息'}}</view>
           <view class="pc-card pc-mrows">
             <view class="pc-mrow">
-              <text class="pc-mrow-k">营业状态</text>
+              <text class="pc-mrow-k">{{L.status||'营业状态'}}</text>
               <text class="pc-mrow-v">{{subjectMerchant.businessStatusText}}</text>
             </view>
             <view class="pc-mrow" wx:if="{{subjectMerchant.businessTime}}">
-              <text class="pc-mrow-k">营业时间</text>
+              <text class="pc-mrow-k">{{L.hours||'营业时间'}}</text>
               <text class="pc-mrow-v">{{subjectMerchant.businessTime}}</text>
             </view>
             <view class="pc-mrow" wx:if="{{subjectMerchant.address}}" bindtap="goMerchantLocation"
-                  aria-role="{{merchantHasGeo ? 'button' : ''}}" aria-label="{{merchantHasGeo ? '在地图上查看门店地址' : ''}}" hover-class="{{merchantHasGeo ? 'cy-pressed' : 'none'}}" hover-stay-time="80">
-              <text class="pc-mrow-k">门店地址</text>
+                  aria-role="{{merchantHasGeo ? 'button' : ''}}" aria-label="{{merchantHasGeo ? (L.viewShopAddress||'在地图上查看门店地址') : ''}}" hover-class="{{merchantHasGeo ? 'cy-pressed' : 'none'}}" hover-stay-time="80">
+              <text class="pc-mrow-k">{{L.address||'门店地址'}}</text>
               <text class="pc-mrow-v {{merchantHasGeo ? 'pc-mrow-v--link' : ''}}">{{subjectMerchant.address}}</text>
             </view>
-            <view class="pc-mrow" bindtap="goMerchantReviews" aria-role="button" aria-label="查看真实评价" hover-class="cy-pressed" hover-stay-time="80">
-              <text class="pc-mrow-k">真实评价</text>
-              <view class="pc-mrow-v pc-mrow-v--link"><text>核销用户评价与商家回复</text><cy-icon name="arrow-right" size="24" /></view>
+            <view class="pc-mrow" bindtap="goMerchantReviews" aria-role="button" aria-label="{{L.viewRealReviews||'查看真实评价'}}" hover-class="cy-pressed" hover-stay-time="80">
+              <text class="pc-mrow-k">{{L.realReviews||'真实评价'}}</text>
+              <view class="pc-mrow-v pc-mrow-v--link"><text>{{L.reviewsFromVerified||'核销用户评价与商家回复'}}</text><cy-icon name="arrow-right" size="24" /></view>
             </view>
-            <view class="pc-mrow" wx:if="{{merchantSafety}}" aria-label="{{'安全感受：' + merchantSafety.text + '，' + merchantSafety.note}}">
-              <text class="pc-mrow-k">安全感受</text>
-              <text class="pc-mrow-v">{{merchantSafety.text}}（{{merchantSafety.note}}）</text>
+            <view class="pc-mrow" wx:if="{{merchantSafety}}" aria-label="{{(L.safety||'安全感受：') + merchantSafety.text + (L.comma||'，') + merchantSafety.note}}">
+              <text class="pc-mrow-k">{{L.safety2||'安全感受'}}</text>
+              <text class="pc-mrow-v">{{merchantSafety.text}}{{L.parenOpen||'（'}}{{merchantSafety.note}}{{L.parenClose||'）'}}</text>
             </view>
           </view>
 
@@ -498,34 +498,34 @@
 
         <!-- 网络失败:绝不回退成玩家 About 或「商家未完善」——那是拿「没查到」冒充业务事实 -->
         <view wx:elif="{{merchantState === 'network-error'}}" class="pc-metric-error">
-          <cy-error load-failure title="资料加载失败"
-            retry="重新加载" bind:retry="retryMerchantProbe" />
+          <cy-error load-failure title="{{L.couldntLoadDetails||'资料加载失败'}}"
+            retry="{{L.reload||'重新加载'}}" bind:retry="retryMerchantProbe" />
         </view>
 
         <!-- ===== 关于 · 玩家 / 俱乐部被看者(原样不动) ===== -->
         <block wx:else>
         <view class="pc-about-head">
-          <view class="pc-sec-tit pc-sec-tit--flush">个人介绍</view>
-          <view class="pc-about-edit" wx:if="{{isSelf}}" bindtap="goEditIntro" aria-role="button" aria-label="编辑个人介绍" hover-class="cy-pressed" hover-stay-time="80">
+          <view class="pc-sec-tit pc-sec-tit--flush">{{L.aboutMe||'个人介绍'}}</view>
+          <view class="pc-about-edit" wx:if="{{isSelf}}" bindtap="goEditIntro" aria-role="button" aria-label="{{L.editBio||'编辑个人介绍'}}" hover-class="cy-pressed" hover-stay-time="80">
             <cy-icon name="edit" size="28" />
-            <text>编辑</text>
+            <text>{{L.edit||'编辑'}}</text>
           </view>
         </view>
-        <view class="pc-card pc-about">{{userInfo.introduction || '还没有个人介绍'}}</view>
+        <view class="pc-card pc-about">{{userInfo.introduction || L.noBioYet || '还没有个人介绍'}}</view>
 
         <!-- 2026-10-30 走查:没有兴趣时不再写「完善资料后可展示兴趣」这类说明 —— 本人给一枚「添加兴趣」直达路线偏好,别人的主页整段不出 -->
         <block wx:if="{{categoryList.length || isSelf}}">
-          <view class="pc-sec-tit">兴趣标签</view>
+          <view class="pc-sec-tit">{{L.interests||'兴趣标签'}}</view>
           <view class="pc-tags">
             <text class="pc-tag" wx:for="{{categoryList}}" wx:key="id">{{item.categoryName}}</text>
-            <view class="pc-tag pc-tag--add" wx:if="{{categoryList.length === 0}}" bindtap="goEditInterests" aria-role="button" aria-label="添加兴趣" hover-class="cy-pressed" hover-stay-time="80"><cy-icon name="plus" size="24" /><text>添加兴趣</text></view>
+            <view class="pc-tag pc-tag--add" wx:if="{{categoryList.length === 0}}" bindtap="goEditInterests" aria-role="button" aria-label="{{L.addInterests||'添加兴趣'}}" hover-class="cy-pressed" hover-stay-time="80"><cy-icon name="plus" size="24" /><text>{{L.addInterests||'添加兴趣'}}</text></view>
           </view>
         </block>
 
-        <view class="pc-sec-tit" wx:if="{{casePicsList.length}}">探索作品</view>
+        <view class="pc-sec-tit" wx:if="{{casePicsList.length}}">{{L.explorations||'探索作品'}}</view>
         <view class="pc-works" wx:if="{{casePicsList.length}}">
           <image wx:for="{{casePicsList}}" wx:key="index" src="{{item}}" mode="aspectFill" lazy-load="true" class="pc-work-pic"
-                 data-url="{{item}}" bindtap="previewWork"  aria-role="button" aria-label="查看大图" hover-class="cy-pressed" hover-stay-time="80"/>
+                 data-url="{{item}}" bindtap="previewWork"  aria-role="button" aria-label="{{L.viewFullImage||'查看大图'}}" hover-class="cy-pressed" hover-stay-time="80"/>
         </view>
 
         <block wx:if="{{isSelf}}">
@@ -536,21 +536,21 @@
         <!-- 2026-08-20 用户定:商家视角不出现「探索与更多」(收益入口在我的资产,其余为玩家向)。
              P-53(2026-10-27):设置里已有的(成为主理人/我的收益/投诉建议)不再重复;只留「我的优惠券」「邀请好友」,
              展示方式与下面「当前权益」同一套列表行,不用黑色卡片网格。 -->
-        <view class="pc-sec-tit" wx:if="{{!isMerchantView}}">探索与更多</view>
+        <view class="pc-sec-tit" wx:if="{{!isMerchantView}}">{{L.exploreMore||'探索与更多'}}</view>
         <view class="pc-benefits" wx:if="{{!isMerchantView}}">
-          <view class="pc-benefit" bindtap="goCoupon" hover-class="cy-pressed" hover-stay-time="80" aria-role="button" aria-label="我的优惠券">
+          <view class="pc-benefit" bindtap="goCoupon" hover-class="cy-pressed" hover-stay-time="80" aria-role="button" aria-label="{{L.myCoupons||'我的优惠券'}}">
             <cy-icon class="pc-benefit-ic" name="coupon" size="48" />
-            <text class="pc-benefit-text">我的优惠券</text>
+            <text class="pc-benefit-text">{{L.myCoupons||'我的优惠券'}}</text>
             <cy-icon class="pc-benefit-arrow" name="arrow-right" size="32" />
           </view>
-          <view class="pc-benefit" bindtap="goInvite" hover-class="cy-pressed" hover-stay-time="80" aria-role="button" aria-label="邀请好友，分享城瘾给好友">
+          <view class="pc-benefit" bindtap="goInvite" hover-class="cy-pressed" hover-stay-time="80" aria-role="button" aria-label="{{L.inviteFriendsShare||'邀请好友，分享城瘾给好友'}}">
             <cy-icon class="pc-benefit-ic" name="gift" size="48" />
-            <text class="pc-benefit-text">邀请好友</text>
+            <text class="pc-benefit-text">{{L.inviteFriends||'邀请好友'}}</text>
             <cy-icon class="pc-benefit-arrow" name="arrow-right" size="32" />
           </view>
         </view>
 
-        <view class="pc-sec-tit">当前权益</view>
+        <view class="pc-sec-tit">{{L.currentPerks||'当前权益'}}</view>
         <view class="pc-benefits">
           <view class="pc-benefit {{item.unlocked ? '' : 'pc-benefit--lock'}}" wx:for="{{benefits}}" wx:key="text"
                 bindtap="onBenefitTap" data-route="{{item.route}}" data-unlocked="{{item.unlocked}}" hover-class="cy-pressed" hover-stay-time="80">
@@ -593,15 +593,15 @@
 <cy-scene-sheet show="{{true}}" variant="{{sceneCurrent.variant}}" theme="{{(isMerchantView || viewerLight) ? 'merchant' : 'player'}}" title="{{sceneCurrent.title}}" mask-closable="{{sceneCurrent.maskClosable}}" bind:requestclose="closeMoreMenu">
   <!-- UI-12:公开视角的「···」只给「分享主页 / 屏蔽」;改资料/背景/设置是本人的操作,不在公开视角出现。 -->
   <cy-cell wx:if="{{isSelf && isMerchantView}}" title="店铺资料" arrow="{{false}}" bind:tap="goShop" />
-  <cy-cell title="分享主页" arrow="{{false}}" bind:tap="onShareProfile" />
-  <cy-cell wx:if="{{isSelf}}" title="更换背景图 · 16:9 横图" arrow="{{false}}" bind:tap="onChangeHeroBg" />
-  <cy-cell wx:if="{{isSelf}}" title="设置" arrow="{{false}}" bind:tap="onMoreSetting" />
+  <cy-cell title="{{L.shareProfile||'分享主页'}}" arrow="{{false}}" bind:tap="onShareProfile" />
+  <cy-cell wx:if="{{isSelf}}" title="{{L.changeCover16||'更换背景图 · 16:9 横图'}}" arrow="{{false}}" bind:tap="onChangeHeroBg" />
+  <cy-cell wx:if="{{isSelf}}" title="{{L.settings||'设置'}}" arrow="{{false}}" bind:tap="onMoreSetting" />
   <!-- BL-32:他人(非商家)主页可举报该用户,走共用举报半屏(targetType=MEMBER)。 -->
-  <cy-cell wx:if="{{!isSelf && !subjectIsMerchant}}" title="举报" arrow="{{false}}" bind:tap="onReportMember" />
+  <cy-cell wx:if="{{!isSelf && !subjectIsMerchant}}" title="{{L.report||'举报'}}" arrow="{{false}}" bind:tap="onReportMember" />
   <!-- BL-33:商家公开主页举报该商家(targetType=MERCHANT,targetId=商家档案主键 subjectMerchant.id)。 -->
-  <cy-cell wx:if="{{!isSelf && subjectIsMerchant && subjectMerchant.id}}" title="举报" arrow="{{false}}" bind:tap="onReportMerchant" />
+  <cy-cell wx:if="{{!isSelf && subjectIsMerchant && subjectMerchant.id}}" title="{{L.report||'举报'}}" arrow="{{false}}" bind:tap="onReportMerchant" />
   <!-- BL-67:商家公开主页信息纠错(问题上报,merchantId=商家档案主键 subjectMerchant.id)。 -->
-  <cy-cell wx:if="{{!isSelf && subjectIsMerchant && subjectMerchant.id}}" title="信息纠错" arrow="{{false}}" bind:tap="onMerchantCorrection" />
+  <cy-cell wx:if="{{!isSelf && subjectIsMerchant && subjectMerchant.id}}" title="{{L.correctInfo||'信息纠错'}}" arrow="{{false}}" bind:tap="onMerchantCorrection" />
   <!-- CU-M-43(2026-09-23 用户裁决 B):「屏蔽」暂不开放。原入口只弹一句「已屏蔽」,
        既不写关系数据也不落本地态,重进页面一切照旧 —— 是句假成功。写口接通前这里不放
        这条 cell,也不用「暂未开放」的理由行占位(不可点的行读起来仍像一个能用的功能)。 -->
@@ -651,19 +651,19 @@
 <cy-scene-sheet show="{{true}}" variant="{{sceneCurrent.variant}}" theme="{{sceneCurrent.theme}}" title="{{sceneCurrent.title}}" mask-closable="{{sceneCurrent.maskClosable}}" bind:requestclose="onPointsSheetClose">
   <view class="pts-hero">
     <view class="pts-hero__col">
-      <view class="pts-hero__label">我的积分</view>
+      <view class="pts-hero__label">{{L.myPoints||'我的积分'}}</view>
       <!-- L09-066 业主默认 A:与成就页同一来源(成长中心 points);还没读到写「—」,不写假 0 -->
       <view class="pts-hero__num">{{profilePoint !== null ? profilePoint : '—'}}</view>
     </view>
     <view class="pts-hero__div"></view>
     <view class="pts-hero__col">
-      <view class="pts-hero__label">本周获得</view>
+      <view class="pts-hero__label">{{L.earnedThisWeek||'本周获得'}}</view>
       <view class="pts-hero__num">+{{pointsStat.weekPoints}}</view>
     </view>
   </view>
   <cy-skeleton wx:if="{{pointsSheet.loading}}" type="list" count="{{3}}" />
-  <view wx:elif="{{pointsSheet.failed}}" class="pts-loading cy-fade-in" bindtap="loadPointsTasks" hover-class="cy-pressed" hover-stay-time="80">加载失败，点此重试</view>
-  <cy-empty wx:elif="{{pointsSheet.loaded && !pointsSheet.tasks.length && !pointsSheet.spendRules.length}}" title="暂无积分任务" class="cy-fade-in" />
+  <view wx:elif="{{pointsSheet.failed}}" class="pts-loading cy-fade-in" bindtap="loadPointsTasks" hover-class="cy-pressed" hover-stay-time="80">{{L.couldntLoadTap||'加载失败，点此重试'}}</view>
+  <cy-empty wx:elif="{{pointsSheet.loaded && !pointsSheet.tasks.length && !pointsSheet.spendRules.length}}" title="{{L.noPointsTasks||'暂无积分任务'}}" class="cy-fade-in" />
   <block wx:else>
   <view class="pts-list cy-fade-in" wx:if="{{pointsSheet.tasks.length}}">
     <view class="pts-row" wx:for="{{pointsSheet.tasks}}" wx:key="id">
@@ -673,21 +673,21 @@
       </view>
       <view class="pts-row__side">
         <view class="pts-row__gain">{{item.pointsText || '+' + item.points}}</view>
-        <view class="pts-row__done {{item.doneCount ? '' : 'is-zero'}}">{{item.doneCount ? '已获 ' + item.doneCount + ' 次' : '待完成'}}</view>
+        <view class="pts-row__done {{item.doneCount ? '' : 'is-zero'}}">{{item.doneCount ? (L.earned||'已获 ') + item.doneCount + (L.txt||' 次') : (L.toDo||'待完成')}}</view>
       </view>
     </view>
   </view>
   <!-- 花分规则(后台 eventType=14 解锁提示):数值同样来自后台积分规则配置,客户端不写死分值 -->
   <view class="pts-list cy-fade-in" wx:if="{{pointsSheet.spendRules.length}}">
-    <view class="pts-hero__label">积分消耗</view>
+    <view class="pts-hero__label">{{L.pointsSpent||'积分消耗'}}</view>
     <view class="pts-row" wx:for="{{pointsSheet.spendRules}}" wx:key="id">
       <view class="pts-row__main">
         <view class="pts-row__name">{{item.title}}</view>
         <view class="pts-row__desc" wx:if="{{item.description}}">{{item.description}}</view>
       </view>
       <view class="pts-row__side">
-        <view class="pts-row__gain">{{item.pointsText || '-' + item.points + ' / 次'}}</view>
-        <view class="pts-row__done is-zero">{{item.doneCount ? '已用 ' + item.doneCount + ' 次' : '未使用'}}</view>
+        <view class="pts-row__gain">{{item.pointsText || '-' + item.points + (L.use||' / 次')}}</view>
+        <view class="pts-row__done is-zero">{{item.doneCount ? (L.used||'已用 ') + item.doneCount + (L.txt||' 次') : (L.unused||'未使用')}}</view>
       </view>
     </view>
   </view>

@@ -22,6 +22,8 @@ function mount(items) {
         if (request.includes('utils/modal.js')) return { show: options => options.success({ confirm: true }) };
         if (request.includes('utils/toast.js')) return toast;
         if (request.includes('merchant-access-policy')) return { inactiveAccess: () => ({ active: false }), normalizeMerchantAccess: raw => raw };
+        if (request.endsWith('/utils/i18n')) return require('../../utils/i18n');
+        if (request.endsWith('/i18n/memberCmpRoute')) return require('../../subpackageMember/i18n/memberCmpRoute');
         return {};
       },
       wx: {},

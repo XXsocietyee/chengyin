@@ -11,6 +11,8 @@ const { isUnknownHttpStatus } = require('../../../../utils/transport/failure-env
 const { ticketWindowPassed, ticketWindowText } = require('../../../../utils/ticket-window.js')
 
 const mediaPreview = require('../../../../utils/media-preview.js')
+const i18n = require('../../../../utils/i18n'); require('../../../i18n/memberCmpActivity'); const tt = (k, p) => i18n.t('memberCmpActivity', k, p)
+const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 
 function ok(res) { return res && (res.code === 200 || res.code === '200') }
 
@@ -42,7 +44,7 @@ function dateText(value) {
   if (!value) return ''
   const date = new Date(String(value).replace(/-/g, '/'))
   if (Number.isNaN(date.getTime())) return String(value)
-  return `${date.getMonth() + 1}月${date.getDate()}日 ${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`
+  return tt('dateFmt', { m: date.getMonth() + 1, mon: MON[date.getMonth()], d: date.getDate(), t: `${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}` })
 }
 
 function normalizeTicket(ticket) {
@@ -56,11 +58,11 @@ function normalizeTicket(ticket) {
     ...source,
     cmsRegistrationList: Array.isArray(source.cmsRegistrationList) ? source.cmsRegistrationList : [],
     _id: String(source.id == null ? '' : source.id),
-    _dateText: source.startTime ? `场次时间 ${dateText(source.startTime)}${source.endTime ? ` - ${dateText(source.endTime)}` : ''}` : '',
+    _dateText: source.startTime ? tt('sessionTime', { t: `${dateText(source.startTime)}${source.endTime ? ` - ${dateText(source.endTime)}` : ''}` }) : '',
     _deadlineText: source.endTime ? dateText(source.endTime) : '',
     _nameText: nonEmptyString(source.name) || '—',
-    _priceText: price === null ? '价格待定' : `¥${moneyFormat.decimalText(price)}`,
-    _inventoryText: remaining === null ? '—' : remaining > 0 ? `剩余 ${remaining} 张` : '已售罄',
+    _priceText: price === null ? tt('priceTbd') : `¥${moneyFormat.decimalText(price)}`,
+    _inventoryText: remaining === null ? '—' : remaining > 0 ? tt('left', { n: remaining }) : tt('soldOut'),
     // remaining_inventory 可空:商家没填库存 ≠ 卖完了。只把**确证的 0** 当售罄,
     // 空值照常可选(原来这里显示「余票待确认」、点下去却说「已售罄」并硬拦);
     // 真超卖由服务端建单时判,不在这里替它猜。
@@ -77,14 +79,14 @@ function selectableTickets(tickets) {
 
 function actionFor(info) {
   if (!info || (info.isSignUp !== 0 && info.isSignUp !== 1)) return { state: 'unavailable', text: '—' }
-  if (info.isSignUp === 0) return { state: 'signup', text: '立即报名' }
+  if (info.isSignUp === 0) return { state: 'signup', text: tt('signUpNow') }
   const now = Date.now()
   const start = info.startDate ? toTimestamp(String(info.startDate)) : NaN
   const endDayStart = info.endDate ? chinaDayStart(String(info.endDate)) : NaN
   const end = Number.isNaN(endDayStart) ? NaN : endDayStart + 24 * 60 * 60 * 1000 - 1
-  if (!Number.isNaN(start) && now < start) return { state: 'view', text: '查看报名' }
-  if (!Number.isNaN(end) && now > end) return { state: 'trace', text: '查看足迹' }
-  return { state: 'play', text: '继续探索' }
+  if (!Number.isNaN(start) && now < start) return { state: 'view', text: tt('viewSignup') }
+  if (!Number.isNaN(end) && now > end) return { state: 'trace', text: tt('viewTrace') }
+  return { state: 'play', text: tt('keepExploring') }
 }
 
 /* CU-M-106:这一页的状态徽章过去用 activityStatusMeta(info.status) 查文案,
@@ -153,6 +155,7 @@ Component({
   },
   lifetimes: {
     attached() {
+      i18n.attach(this, 'memberCmpActivity')
       this._detached = false
       this.load(this.data.activityId)
     },
@@ -235,7 +238,7 @@ Component({
           if (!this._activityReadCurrent(token, res)) return
           this._loadingId = ''
           if (!ok(res)) {
-            this.failLoad(token, res && res.msg ? res.msg : '活动详情无法打开，请稍后重试。', res)
+            this.failLoad(token, res && res.msg ? res.msg : tt('loadFail'), res)
             return
           }
           if (!res.data) {
@@ -243,7 +246,7 @@ Component({
             return
           }
           if (typeof res.data !== 'object' || Array.isArray(res.data)) {
-            this.setData({ state: 'error', errorMsg: '活动详情数据暂不可用' })
+            this.setData({ state: 'error', errorMsg: tt('dataUnavailable') })
             return
           }
           if (res.data.gate === true) {
@@ -253,13 +256,13 @@ Component({
               state: 'gate',
               info: {}, tickets: [],
               gateClubId: Number(res.data.clubId) || 0,
-              gateMessage: res.data.message || '来自俱乐部的活动，加入后查看',
+              gateMessage: res.data.message || tt('clubGate'),
             })
             return
           }
           const listFields = ['collaboratorsList', 'registrationList', 'memberTemplateList', 'commentList', 'sysCategoryList', 'omsTicketList']
           if (listFields.some((field) => res.data[field] != null && !isRecordList(res.data[field]))) {
-            this.setData({ state: 'error', errorMsg: '活动详情数据暂不可用' })
+            this.setData({ state: 'error', errorMsg: tt('dataUnavailable') })
             return
           }
           const templates = (res.data.memberTemplateList || []).map((item) => {
@@ -271,7 +274,7 @@ Component({
               _titleText: nonEmptyString(item.title) || '—',
               _imageUrl: nonEmptyString(item.imgUrl),
               // j1 F11:没填的人数/时长(模板已不配时长)不再显示成「— · 0 分钟」
-              _metaText: [players ? (/人$/.test(players) ? players : `${players}人`) : '', duration ? `${duration} 分钟` : ''].filter(Boolean).join(' · '),
+              _metaText: [players ? (/人$/.test(players) ? players : tt('players', { n: players })) : '', duration ? tt('minutes', { n: duration }) : ''].filter(Boolean).join(' · '),
             }
           })
           const info = {
@@ -296,7 +299,7 @@ Component({
             state: 'ready',
             info,
             tickets,
-            statusText: nonEmptyString(info.stateText) || '状态待确认',
+            statusText: nonEmptyString(info.stateText) || tt('statusPending'),
             statusVariant: stateVariant,
             // CU-C-48:顶部这行是**活动时间**(cms_activity.start_date/end_date),票种行的是
             // **场次时间**(oms_ticket.start_time/end_time) —— 两组字段不是一回事。不标名称的
@@ -304,8 +307,8 @@ Component({
             // 互相打架的界面,而且两边都像是“这场活动的时间”。后端写口现已拦住越界,
             // 存量数据仍可能存在,所以标注必须留在展示层。
             dateText: info.startDate
-              ? `活动时间 · ${dateText(info.startDate)}${info.endDate ? ` - ${dateText(info.endDate)}` : ''}`
-              : '时间待定',
+              ? tt('eventTime', { t: `${dateText(info.startDate)}${info.endDate ? ` - ${dateText(info.endDate)}` : ''}` })
+              : tt('timeTbd'),
             // check-1104 j1 F14:商家自己发的活动,主办方是店铺(服务端给店铺名/头像),不写发起人昵称
             hostName: nonEmptyString(info.organizerShopName) || nonEmptyString(host.memberRealName),
             hostAvatar: nonEmptyString(info.organizerShopName) ? nonEmptyString(info.organizerShopLogo) : nonEmptyString(host.memberAvatar),
@@ -322,13 +325,13 @@ Component({
             expandedTicketId: onlyTicket,
             canConfirmSignup: !!onlyTicket,
             ticketsAttention: false,
-            noTicketText: selectable.length ? '' : tickets.length ? '暂无可报名票种' : '暂未开放票种',
+            noTicketText: selectable.length ? '' : tickets.length ? tt('noSignable') : tt('noTickets'),
             isOwner: info.memberId != null && info.memberId == app.getUserID(),
           })
           this.triggerEvent('loaded', { id: requestedId, name: info.name || '', imgUrl: info.imgUrl || '' })
         },
-        successStatusAbnormal: (res, status) => this.failLoad(token, '服务暂时不可用，请稍后重试。', res, status),
-        fail: (res, status) => this.failLoad(token, '网络异常，请重试。', res, status),
+        successStatusAbnormal: (res, status) => this.failLoad(token, tt('svcDown'), res, status),
+        fail: (res, status) => this.failLoad(token, tt('netRetry'), res, status),
       })
     },
 
@@ -368,11 +371,11 @@ Component({
       // CU-C-32:场次已过/已开始的票先拦,而且理由必须说准 —— 拿「已售罄」去解释一个
       // 过期场次是两套口径,用户会以为还有机会刷到票。
       if (ticket._windowPassed) {
-        toast(ticket._windowText || '该场次已过')
+        toast(ticket._windowText || tt('sessionPassed'))
         return
       }
       if (ticket._available === false) {
-        toast('该票种已售罄')
+        toast(tt('ticketSoldOut'))
         return
       }
       this.setData({ selectedTicketId: id, expandedTicketId: id, canConfirmSignup: true, ticketsAttention: false })
@@ -398,36 +401,36 @@ Component({
       // Round5 #6:活动详情对游客只读开放后,报名前先登录(写前登录,与主题详情同口径)
       if (app.ensureLoginFor && !app.ensureLoginFor('signup', () => this.openSignup(), { owner: this, target: () => [this.data.activityId, this.data.selectedTicketId] })) return
       if (app.getUserType() == 2) {
-        toast('商家用户不可报名活动')
+        toast(tt('merchantNoSignup'))
         return
       }
       const info = this.data.info || {}
       if (info.memberId == app.getUserID()) {
-        toast('不可报名您发布的活动')
+        toast(tt('ownEvent'))
         return
       }
       if (info.isSignUp === 1) {
-        toast('您已报名该活动')
+        toast(tt('alreadySigned'))
         return
       }
       const ticket = this.data.tickets.find((item) => item._id === this.data.selectedTicketId)
       if (!ticket) {
-        toast('请先选择票种')
+        toast(tt('pickTicket'))
         return
       }
       // CU-C-32:与 selectTicket 同一把尺子。原来只比 endTime(报名截止),startTime
       // 已过而 endTime 缺失/仍在未来的票会从这里直接走到结算页。
       if (ticket._windowPassed) {
-        toast(ticket._windowText || '该场次已过')
+        toast(ticket._windowText || tt('sessionPassed'))
         return
       }
       if (ticket._available === false) {
-        toast('该票种已售罄')
+        toast(tt('ticketSoldOut'))
         return
       }
       const end = ticket.endTime ? toTimestamp(String(ticket.endTime)) : NaN
       if (!Number.isNaN(end) && Date.now() > end) {
-        toast('该票种已截止报名')
+        toast(tt('ticketClosed'))
         return
       }
       this._navigating = true; this._reloadOnShow = true; wx.navigateTo({ url: `/pages/activity/baoming/baoming?activityId=${this.data.activityId}&ticketId=${ticket.id}`, complete: () => { this._navigating = false } })
@@ -459,7 +462,7 @@ Component({
       const latitude = coordinate(info.latitude, 90)
       const longitude = coordinate(info.longitude, 180)
       if (latitude === null || longitude === null) return
-      wx.openLocation({ latitude, longitude, name: info.addressName || info.name || '集合点', address: info.address || '', scale: 18 })
+      wx.openLocation({ latitude, longitude, name: info.addressName || info.name || tt('meetPoint'), address: info.address || '', scale: 18 })
     },
 
     // [C8-05] 确认框要写明「将给 N 位已付款玩家全额退款」:打开取消面板时就问后端人数,
@@ -479,16 +482,16 @@ Component({
           // CU-C-23:预检被服务端拒(没有取消权限等)= 这次根本取消不了,原来仍让人填原因、按确认,
           // 白填一遍才撞同一个拒绝。拒绝就收起表单,只留原因与「关闭」。
           if (!ok(res)) {
-            this.setData({ cancelBlocked: true, cancelError: (res && res.msg) || '当前不能取消这场活动' })
+            this.setData({ cancelBlocked: true, cancelError: (res && res.msg) || tt('cantCancel') })
             return
           }
           const n = res.data ? Number(res.data.paidPlayers) : NaN
           if (Number.isInteger(n) && n >= 0) this._cancelPaidPlayers = n
-          else this.setData({ cancelError: '暂时算不出退款人数，请关闭后重试' })
+          else this.setData({ cancelError: tt('refundCountFail') })
         },
-        fail: () => { if (activityId === this.data.activityId && seq === this._cancelPreviewSeq) this.setData({ cancelError: '网络异常，算不出退款人数，请关闭后重试' }) },
+        fail: () => { if (activityId === this.data.activityId && seq === this._cancelPreviewSeq) this.setData({ cancelError: tt('refundCountNet') }) },
         // L09-077:5xx 也要给出原因,否则人数永远是 null、只剩「请稍候」
-        successStatusAbnormal: (res) => { if (activityId === this.data.activityId && seq === this._cancelPreviewSeq) this.setData({ cancelError: (res && res.msg) || '服务暂不可用，算不出退款人数，请关闭后重试' }) },
+        successStatusAbnormal: (res) => { if (activityId === this.data.activityId && seq === this._cancelPreviewSeq) this.setData({ cancelError: (res && res.msg) || tt('refundCountSvc') }) },
       })
     },
 
@@ -508,7 +511,7 @@ Component({
       if (!reason) return
       const paidPlayers = this._cancelPaidPlayers
       if (!Number.isInteger(paidPlayers)) {
-        this.setData({ cancelError: '还没算出将退款的人数，请稍候或关闭后重试' })
+        this.setData({ cancelError: tt('refundCountWait') })
         return
       }
       // L09-078:确认框开着时再点不弹第二个(两次确认会发两次批量退款)
@@ -535,18 +538,18 @@ Component({
                 this.noticeCancelled(res.msg)
                 return
               }
-              this.setData({ cancelError: res.msg || '活动取消失败，请重试。' })
+              this.setData({ cancelError: res.msg || tt('cancelFail') })
             },
             // L09-021:超时 / 5xx = 服务端可能已提交(批量退款)。先重读活动(cancelTime 是事实),不直接让用户重提。
             fail: (res, statusCode) => {
               if (token !== this._cancelToken || activityId !== this.data.activityId) return
               if (isUnknownHttpStatus(statusCode)) { this._recheckCancelOutcome(activityId); return }
-              this.setData({ cancelling: false, cancelError: '网络异常，取消原因已保留，请重试' })
+              this.setData({ cancelling: false, cancelError: tt('cancelNet') })
             },
             successStatusAbnormal: (res, statusCode) => {
               if (token !== this._cancelToken || activityId !== this.data.activityId) return
               if (isUnknownHttpStatus(statusCode)) { this._recheckCancelOutcome(activityId); return }
-              this.setData({ cancelling: false, cancelError: '服务暂不可用，取消原因已保留，请重试' })
+              this.setData({ cancelling: false, cancelError: tt('cancelSvc') })
             },
           })
         },
@@ -554,7 +557,7 @@ Component({
     },
 
     _recheckCancelOutcome(activityId) {
-      toast('取消结果暂未确认，正在刷新活动')
+      toast(tt('cancelUnconfirmed'))
       this._loadingId = ''; this._loadedId = ''
       this.load(activityId)
     },
@@ -575,7 +578,7 @@ Component({
      * 一条「全额退款动作没有确认框」的假事实。拆成独立方法就不在那段实参里了。 */
     noticeCancelled(message) {
       modal.show({
-        title: '活动已取消', content: message || '已全额退款给所有已报名用户', showCancel: false,
+        title: tt('cancelled'), content: message || tt('refundedAll'), showCancel: false,
         success: () => this.reload(),
       })
     },
@@ -647,19 +650,19 @@ Component({
           if (token !== this._commentToken || activityId !== this.data.activityId) return
           if (ok(res)) {
             this.setData({ commentSubmitting: false, commentError: '' })
-            toast.success('评价成功')
+            toast.success(tt('reviewOk'))
             this.resetCommentDraft()
             this.closeComment()
             this.reload()
             return
           }
-          this.setData({ commentSubmitting: false, commentError: (res && res.msg) || '评价暂时无法发布，请重试。' })
+          this.setData({ commentSubmitting: false, commentError: (res && res.msg) || tt('reviewFail') })
         },
         fail: () => {
-          if (token === this._commentToken && activityId === this.data.activityId) this.setData({ commentSubmitting: false, commentError: '网络异常，评分和文案已保留，请重试' })
+          if (token === this._commentToken && activityId === this.data.activityId) this.setData({ commentSubmitting: false, commentError: tt('reviewNet') })
         },
         successStatusAbnormal: () => {
-          if (token === this._commentToken && activityId === this.data.activityId) this.setData({ commentSubmitting: false, commentError: '服务暂不可用，评分和文案已保留，请重试' })
+          if (token === this._commentToken && activityId === this.data.activityId) this.setData({ commentSubmitting: false, commentError: tt('reviewSvc') })
         },
       })
     },

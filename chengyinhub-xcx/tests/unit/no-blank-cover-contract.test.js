@@ -96,7 +96,7 @@ test('CU-C-121 消息流报名卡:imgUrl 为空时给缺图占位,不留半张�
   assert.match(wxml, /<image wx:if="\{\{topicCache\[item\.card\.topicId\]\.imgUrl\}\}" class="rcard-img"/,
     '真图必须挂上有封面的条件')
   assert.match(wxml, /class="rcard-img rcard-img--nocover cy-cover-fb"/, '没封面走单独一档占位')
-  assert.match(wxml, /aria-label="该主题暂无封面"/)
+  assert.match(wxml, /aria-label="\{\{L\.noCover\|\|'该主题暂无封面'\}\}"/)
 
   const nocover = wxss.match(/\.rcard-img--nocover\s*\{[^}]*\}/)
   assert.ok(nocover, '.rcard-img--nocover 规则缺失')

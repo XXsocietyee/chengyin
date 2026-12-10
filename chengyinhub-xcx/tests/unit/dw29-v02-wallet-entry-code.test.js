@@ -30,6 +30,7 @@ function loadPage() {
       if (r.endsWith('/utils/ticket-game.js')) return require('../../subpackageMember/utils/ticket-game.js')
       if (r.endsWith('/utils/img-fade.js')) return require('../../utils/img-fade.js') // motion-1118 v2:票卡封面加载淡入
       if (r.endsWith('/utils/motion.js')) return require('../../utils/motion.js') // 2026-12-05 peek 卡带:换票轻震 haptic()
+      if (/(^|\/)i18n(\/member\w+)?$/.test(r)) return require(require('path').join(__dirname, '../..', /\/i18n\//.test(r) ? 'subpackageMember/i18n/' + r.split('/').pop() : 'utils/i18n')) // mp-i18n:字典与运行时用真模块
       throw new Error('unexpected require: ' + r)
     },
   }
@@ -50,7 +51,7 @@ test('V-02 背面只有标题和码:不露原始 token、不显示倒计时、�
   assert.match(back, /<text wx:if="\{\{item\.wExpiry\}\}" class="wc__exp">\{\{item\.wExpiry\}\}<\/text>/)
   assert.doesNotMatch(back, /入场码<\/text>|长期开放|wValidity/)
   const texts = back.match(/<text[^>]*>[^<]*<\/text>/g) || []
-  assert.deepEqual(texts.map(t => t.replace(/<[^>]+>/g, '')), ['{{item.wTitle}}', '重新生成', '生成中…', '{{item.wExpiry}}'])
+  assert.deepEqual(texts.map(t => t.replace(/<[^>]+>/g, '')), ['{{item.wTitle}}', "{{L.regenBtn||'重新生成'}}", "{{L.generating||'生成中…'}}", '{{item.wExpiry}}'])
   assert.match(back, /<cy-dot-qr wx:if="\{\{qrState === 'ready' && flipped\}\}" src="\{\{qrUrl\}\}" size="\{\{360\}\}" reduced-motion="\{\{reduced\}\}" \/>/)
   assert.ok(fs.statSync(path.join(ROOT, 'images/cy_logo_mark.png')).isFile())
   assert.match(read('subpackageMember/signup/index.wxss'), /\.wc__qr \{ position: relative;/)

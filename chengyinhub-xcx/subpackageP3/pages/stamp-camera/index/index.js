@@ -3,6 +3,8 @@
 const cyToast = require('../../../../utils/toast.js');
 const app = getApp();
 const CROP = require('./crop.js');
+const i18n = require('../../../../utils/i18n'); require('../../../i18n/p3Camera');
+const tt = (k, p) => i18n.t('p3Camera', k, p);
 const { DEFAULT_FRAME_RATIO, clampFrameRatio, layoutStampCamera } = require('./layout.js');
 const PENDING_CREATE_KEY = 'cy_stamp_pending_create';
 
@@ -39,6 +41,8 @@ Page({
 
 
   onLoad() {
+    i18n.attach(this, 'p3Camera');
+    this.setData({ saveErrorTitle: tt('notSaved') });
     this._unloaded = false;
     const win = wx.getWindowInfo ? wx.getWindowInfo() : wx.getSystemInfoSync();
     this.win = win;
@@ -110,7 +114,7 @@ Page({
   onCamErr() {
     this.setData({
       camErr: true,
-      camErrMessage: '相机没能启动',
+      camErrMessage: tt('camFail'),
       camErrCanOpenSettings: true
     });
   },
@@ -145,7 +149,7 @@ Page({
     cc.takePhoto({
       quality: 'high',
       success(res) { that.cropToFrame(res.tempImagePath); },
-      fail() { that._shooting = false; cyToast('拍摄失败'); }
+      fail() { that._shooting = false; cyToast(tt('shotFail')); }
     });
   },
 
@@ -171,7 +175,7 @@ Page({
           });
         } catch (e) {
           that._shooting = false;
-          cyToast('取景框裁切失败，请重拍');
+          cyToast(tt('cropFail'));
           return;
         }
 
@@ -180,14 +184,14 @@ Page({
           if (settled) return;
           settled = true;
           that._shooting = false;
-          cyToast('取景框裁切失败，请重拍');
+          cyToast(tt('cropFail'));
         };
         const done = function (res) {
           if (settled) return;
           settled = true;
           if (!res || !res.tempFilePath) {
             that._shooting = false;
-            cyToast('取景框裁切失败，请重拍');
+            cyToast(tt('cropFail'));
             return;
           }
           // canvas 导出是实际的新 JPEG；随后仍走既有压缩/服务端清洗两层隐私防线。
@@ -195,7 +199,7 @@ Page({
             that.stripMetadata(res.tempFilePath);
           } catch (e) {
             that._shooting = false;
-            cyToast('照片处理失败，请重拍');
+            cyToast(tt('processFail'));
           }
         };
 
@@ -240,7 +244,7 @@ Page({
       },
       fail() {
         that._shooting = false;
-        cyToast('读取照片失败，请重拍');
+        cyToast(tt('readFail'));
       }
     });
   },
@@ -264,7 +268,7 @@ Page({
       },
       fail() {
         that._shooting = false;              // 放开快门,否则用户重拍不了(卡死比漏 EXIF 更容易被骂)
-        cyToast('照片处理失败，请重拍');
+        cyToast(tt('processFail'));
       }
     });
   },
@@ -329,7 +333,7 @@ Page({
     // 保存请求在途、或已入册等待跳转时都忽略重拍,避免旧请求回来/即将跳转时打断新一轮拍摄
     if (this.data.saving || this._redirecting) return;
     if (this.readPendingCreate()) {
-      cyToast('请先确认上次入册结果');
+      cyToast(tt('confirmLast'));
       return;
     }
     this.setData({ shot: '', saveError: '' });
@@ -343,7 +347,7 @@ Page({
       saving: false,
       saveError: message,
       saveErrorKind: kind || 'data',
-      saveErrorTitle: title || '暂时未能存入'
+      saveErrorTitle: title || tt('notSaved')
     });
   },
 
@@ -372,11 +376,11 @@ Page({
         // uploadAll 默认 mapResult 直接返回 data.url(字符串),不是 {url} 对象。
         const url = r && r.results && r.results[0];
         if (!url) {
-          that.setSaveError(null, '照片上传失败，请重试', 'network', '照片还没上传');
+          that.setSaveError(null, tt('uploadFail'), 'network', tt('notUploaded'));
           return;
         }
         if (!that.persistPendingCreate(url, that._idemKey)) {
-          that.setSaveError(null, '暂时无法安全保存，请稍后重试', 'data', '本次入册未提交');
+          that.setSaveError(null, tt('cantSave'), 'data', tt('notSubmitted'));
           return;
         }
         that.submitStampCreate(url, that._idemKey);
@@ -396,7 +400,7 @@ Page({
           // 当前页仍在时才可在展示成功并跳转前清理。
           if (that._unloaded) return;
           that.clearPendingCreate();
-          cyToast('已入册');
+          cyToast(tt('saved'));
           that._redirecting = true;
           that._saveTimer = setTimeout(function () {
             wx.redirectTo({ url: '/subpackageP3/pages/stamp-album/index/index' });
@@ -404,15 +408,15 @@ Page({
         } else {
           // 收到明确业务失败证明本次没有入册，允许用原键重试。
           that.clearPendingCreate();
-          if (!that._unloaded) that.setSaveError(res, '保存失败，请重试', 'data', '本次入册未提交');
+          if (!that._unloaded) that.setSaveError(res, tt('saveFail'), 'data', tt('notSubmitted'));
         }
       },
       // 断网或 HTTP 异常无法判断服务端是否已提交：pending 必须保留以便同键对账。
       fail(res) {
-        if (!that._unloaded) that.setSaveError(res, '保存结果待确认，请重试', 'network', '入册结果待确认');
+        if (!that._unloaded) that.setSaveError(res, tt('unconfirmed'), 'network', tt('unconfirmedTitle'));
       },
       successStatusAbnormal(res) {
-        if (!that._unloaded) that.setSaveError(res, '保存结果待确认，请重试', 'network', '入册结果待确认');
+        if (!that._unloaded) that.setSaveError(res, tt('unconfirmed'), 'network', tt('unconfirmedTitle'));
       },
       complete() {
         that._saveRequestTask = null;

@@ -153,7 +153,7 @@ test('N6:自玩通行证开了局(首次到站)没通关、没到期 ⇒ 进行�
   // 活动单首扫仍是已完成(原口径不变)
   assert.equal(os.summarizeOrderState({ registrationStatus: 2, paymentStatus: 2, ownerType: 2, firstSuccessfulScanAt: '2026-11-05 12:40:00', cmsActivity: {} }).key, 'completed')
   const src = fs.readFileSync(path.join(ROOT, 'subpackageMember/components/cy/scene-member-order-detail/index.js'), 'utf8')
-  assert.match(src, /isSelfPlayPass\(value\) \? '开始游玩' : '首次扫码成功'/)
+  assert.match(src, /isSelfPlayPass\(value\) \? tt\('tlStartPlay'\) : tt\('tlFirstScan'\)/)
 })
 
 test('N3:状态主题任务站判没过(FAILED、不给原地重开)⇒ 取消任务 → 重新开始 → 重开本站玩法;每局只做一次', async () => {

@@ -5,6 +5,9 @@ const moneyFormat = require('../../utils/money-format.js')
 // - 价格、期限、席位、覆盖作品都原样显示,不乘人数、不拼折扣。
 // - 礼品:待领取时买家也不能玩;领取页按 reasonCode 分别说,不泄露他人订单。
 const datetime = require('../../utils/datetime.js');
+const i18n = require('../../utils/i18n');
+require('../i18n/memberMarket');
+const tt = (k, p) => i18n.t('memberMarket', k, p);
 
 function ts(v) {
   const t = datetime.toTimestamp(v);
@@ -29,14 +32,14 @@ const ROUTE = { SELF_PLAY: 1, TICKET: 2, EXTRA_SEAT: 3 };
 function validityText(p) {
   if (!p) return '';
   const k = Number(p.validityKind);
-  if (k === 1 && isNum(p.validDays)) return '购买后 ' + Number(p.validDays) + ' 天内有效';
+  if (k === 1 && isNum(p.validDays)) return tt('validAfterBuy', { n: Number(p.validDays) });
   if (k === 2) {
     const from = day(p.fixedValidFrom);
     const to = day(p.fixedValidTo);
     if (from && to) return from + ' – ' + to;
-    return to ? ('有效至 ' + to) : '';
+    return to ? tt('validTo', { d: to }) : '';
   }
-  if (k === 3 && isNum(p.validDays)) return '首次游玩起 ' + Number(p.validDays) + ' 天内有效';
+  if (k === 3 && isNum(p.validDays)) return tt('validFirstPlay', { n: Number(p.validDays) });
   return '';
 }
 
@@ -44,7 +47,7 @@ function validityText(p) {
 function priceText(cash, points) {
   const parts = [];
   if (isNum(cash)) parts.push('¥' + moneyFormat.decimalText(cash));
-  if (isNum(points)) parts.push(Number(points) + ' 积分');
+  if (isNum(points)) parts.push(tt('pts', { n: Number(points) }));
   return parts.join(' / ');
 }
 
@@ -54,10 +57,10 @@ function productCard(p) {
   return {
     id: p.productId,
     name: p.productName || '',
-    kind: KIND_TEXT[p.productKind] || '',
+    kind: KIND_TEXT[p.productKind] ? tt('kind' + Number(p.productKind)) : '',
     city: p.saleCity || '',
     validity: validityText(p),
-    seats: isNum(p.seatCount) && Number(p.seatCount) > 1 ? (Number(p.seatCount) + ' 人') : '',
+    seats: isNum(p.seatCount) && Number(p.seatCount) > 1 ? tt('people', { n: Number(p.seatCount) }) : '',
     price: priceText(p.cashPrice, p.pointsPrice),
     coverCount: items.length,
     topics: items.map((it) => it && it.topicTitle).filter(Boolean),
@@ -94,10 +97,10 @@ function purchaseView(quote) {
   }
   const modes = Array.isArray(quote.availablePayModes) ? quote.availablePayModes.map(Number) : [];
   if (modes.indexOf(PAY_MODE.POINTS) >= 0 && isNum(quote.totalPointsAmount)) {
-    out.payModes.push({ mode: PAY_MODE.POINTS, label: Number(quote.totalPointsAmount) + ' 积分兑换' });
+    out.payModes.push({ mode: PAY_MODE.POINTS, label: tt('ptsRedeem', { n: Number(quote.totalPointsAmount) }) });
   }
   if (modes.indexOf(PAY_MODE.CASH) >= 0 && isNum(quote.totalCashAmount)) {
-    out.payModes.push({ mode: PAY_MODE.CASH, label: '支付 ¥' + moneyFormat.decimalText(quote.totalCashAmount) });
+    out.payModes.push({ mode: PAY_MODE.CASH, label: tt('payCash', { n: moneyFormat.decimalText(quote.totalCashAmount) }) });
   }
   out.expiresAt = ts(quote.quoteExpiresAt);
   if (out.payModes.length && quote.quoteSign && out.expiresAt !== null) {
@@ -143,17 +146,17 @@ function orderFailureText(res) {
 function checkoutRows(quote, card) {
   const rows = [];
   if (!quote || typeof quote !== 'object') {
-    if (card && card.price) rows.push({ key: 'price', k: '价格', v: card.price });
+    if (card && card.price) rows.push({ key: 'price', k: tt('price'), v: card.price });
     return rows;
   }
   const modes = Array.isArray(quote.availablePayModes) ? quote.availablePayModes.map(Number) : [];
   if (isNum(quote.totalCashAmount)) {
     const cashOn = modes.indexOf(PAY_MODE.CASH) >= 0;
-    rows.push({ key: 'cash', k: '现金', v: '¥' + moneyFormat.decimalText(quote.totalCashAmount),
+    rows.push({ key: 'cash', k: tt('cash'), v: '¥' + moneyFormat.decimalText(quote.totalCashAmount),
       note: !cashOn && quote.cashUnavailableReason ? reasonText(quote.cashUnavailableReason) : '', off: !cashOn });
   }
   if (isNum(quote.totalPointsAmount) && modes.indexOf(PAY_MODE.POINTS) >= 0) {
-    rows.push({ key: 'points', k: '积分兑换', v: Number(quote.totalPointsAmount) + ' 积分' });
+    rows.push({ key: 'points', k: tt('ptsExchange'), v: tt('pts', { n: Number(quote.totalPointsAmount) }) });
   }
   return rows;
 }
@@ -167,27 +170,27 @@ function orderStateText(order) {
   if (!order) return '';
   const s = order.statusLabel;
   if (s === 'PAID') {
-    if (Number(order.fulfillmentState) === 2) return '已购买 · 首次游玩时开始计算有效期';
-    if (Number(order.fulfillmentKind) === FULFILLMENT.GIFT) return '已购买 · 礼品';
-    return '已购买';
+    if (Number(order.fulfillmentState) === 2) return tt('boughtActivate');
+    if (Number(order.fulfillmentKind) === FULFILLMENT.GIFT) return tt('boughtGift');
+    return tt('bought');
   }
   if (s === 'PENDING_CASH') {
     const blocked = order.payment && order.payment.blockedReason;
-    return blocked ? ('待支付 · ' + reasonText(blocked)) : '待支付';
+    return blocked ? tt('pendingPayReason', { r: reasonText(blocked) }) : tt('pendingPay');
   }
-  if (s === 'CANCELLED') return '已取消';
-  if (s === 'REFUNDED') return '已退款';
-  return '状态待确认';
+  if (s === 'CANCELLED') return tt('cancelled');
+  if (s === 'REFUNDED') return tt('refunded');
+  return tt('stateUnknown');
 }
 
 function orderRow(order, nameById) {
   if (!order || !order.orderNo) return null;
   const amount = Number(order.payMode) === PAY_MODE.POINTS
-    ? (isNum(order.pointsAmount) ? Number(order.pointsAmount) + ' 积分' : '')
+    ? (isNum(order.pointsAmount) ? tt('pts', { n: Number(order.pointsAmount) }) : '')
     : (isNum(order.cashAmount) ? '¥' + moneyFormat.decimalText(order.cashAmount) : '');
   return {
     key: order.orderNo,
-    name: (nameById && nameById[order.productId]) || '通行证订单',
+    name: (nameById && nameById[order.productId]) || tt('passOrder'),
     state: orderStateText(order),
     amount,
     time: day(order.paidAt || order.createdAt)
@@ -199,46 +202,42 @@ const GIFT_STATE = { 0: '待领取', 1: '已领取', 2: '已过期', 3: '已撤�
 function giftRow(gift, side, nameById) {
   if (!gift || gift.giftId === undefined || gift.giftId === null) return null;
   const status = Number(gift.status);
-  let state = GIFT_STATE[status] || '状态待确认';
-  if (side === 'bought' && status === 0) state = '待领取 · 领取前你和对方都不能游玩';
-  if (side === 'bought' && status === 3) state = '已撤销 · 退回给你';
+  let state = GIFT_STATE[status] ? tt('gift' + status) : tt('stateUnknown');
+  if (side === 'bought' && status === 0) state = tt('giftBought0');
+  if (side === 'bought' && status === 3) state = tt('giftBought3');
   return {
     key: side + '-' + gift.giftId,
     name: (nameById && nameById[gift.productId]) || '',
     state,
-    expires: status === 0 && day(gift.claimExpiresAt) ? ('领取截止 ' + day(gift.claimExpiresAt)) : '',
+    expires: status === 0 && day(gift.claimExpiresAt) ? tt('claimBy', { d: day(gift.claimExpiresAt) }) : '',
     time: day(gift.claimedAt || gift.createdAt)
   };
 }
 
 // §17.2 领取失败按原因分别说,不泄露他人订单
 const CLAIM_REASON_TEXT = {
-  GIFT_CLAIM_EXPIRED: '礼品领取码已过期',
-  GIFT_NOT_FOUND: '礼品不存在',
-  GIFT_NOT_FOR_YOU: '这份礼品不是给你的',
-  GIFT_ALREADY_CLAIMED: '礼品已被领取',
-  GIFT_UNAVAILABLE: '礼品当前不可领取',
-  GIFT_SOURCE_UNLINKED: '礼品当前不可领取',
-  GIFT_SOURCE_MISSING: '礼品当前不可领取',
-  GIFT_SOURCE_OWNER_MISMATCH: '礼品当前不可领取',
-  GIFT_SOURCE_SCOPE_INVALID: '礼品当前不可领取',
-  GIFT_SOURCE_INACTIVE: '礼品当前不可领取',
-  GIFT_SOURCE_EXPIRED: '礼品已过期',
-  GIFT_PRODUCT_MISSING: '礼品当前不可领取',
-  GIFT_TOPIC_NOT_COVERED: '礼品当前不可领取',
-  GIFT_SOURCE_ALREADY_USED: '礼品已开始使用，不能领取'
-};
+  GIFT_CLAIM_EXPIRED: 'clExpired',
+  GIFT_NOT_FOUND: 'clNotFound',
+  GIFT_NOT_FOR_YOU: 'clNotYou',
+  GIFT_ALREADY_CLAIMED: 'clClaimed',
+  GIFT_UNAVAILABLE: 'clUnavailable',
+  GIFT_SOURCE_UNLINKED: 'clUnavailable',
+  GIFT_SOURCE_MISSING: 'clUnavailable',
+  GIFT_SOURCE_OWNER_MISMATCH: 'clUnavailable',
+  GIFT_SOURCE_SCOPE_INVALID: 'clUnavailable',
+  GIFT_SOURCE_INACTIVE: 'clUnavailable',
+  GIFT_SOURCE_EXPIRED: 'clGiftExpired',
+  GIFT_PRODUCT_MISSING: 'clUnavailable',
+  GIFT_TOPIC_NOT_COVERED: 'clUnavailable',
+  GIFT_SOURCE_ALREADY_USED: 'clUsed'
+}; // 值是字典 key(memberMarket)
 function claimReasonText(code) {
-  return CLAIM_REASON_TEXT[code] || '礼品当前不可领取';
+  return tt(CLAIM_REASON_TEXT[code] || 'clUnavailable');
 }
 
 // U07-03 已购工坊:只显示不可用原因,不画安装/购买入口
-const WORKSHOP_REASON_TEXT = {
-  CHANNEL_NOT_CONFIGURED: '暂不可购买',
-  SERVER_VERIFICATION_UNAVAILABLE: '暂不可购买'
-};
 function workshopReasonText(code) {
-  return WORKSHOP_REASON_TEXT[code] || '暂不可购买';
+  return tt('notForSale');
 }
 
 module.exports = {

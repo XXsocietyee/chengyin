@@ -37,7 +37,7 @@ test('P-50:玩家视角不出 BIZ 徽章', () => {
 })
 
 test('P-53:探索与更多只留我的优惠券 + 邀请好友,同当前权益的列表行', () => {
-  const sec = WXML.slice(WXML.indexOf('>探索与更多<'), WXML.indexOf('>当前权益<'))
+  const sec = WXML.slice(WXML.indexOf(">{{L.exploreMore||'探索与更多'}}<"), WXML.indexOf(">{{L.currentPerks||'当前权益'}}<"))
   assert.match(sec, /<view class="pc-benefits" wx:if="\{\{!isMerchantView\}\}">/)
   assert.equal((sec.match(/class="pc-benefit"/g) || []).length, 2)
   assert.match(sec, /bindtap="goCoupon"[\s\S]*我的优惠券/)

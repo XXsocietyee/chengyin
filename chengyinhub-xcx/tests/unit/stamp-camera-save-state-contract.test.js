@@ -114,8 +114,8 @@ test('保存错误显示在 LCD 内并提供重试，保存按钮暴露忙碌语
   const wxml = fs.readFileSync(WXML_PATH, 'utf8').replace(/<!--[\s\S]*?-->/g, '')
   const json = JSON.parse(fs.readFileSync(JSON_PATH, 'utf8'))
   assert.equal(json.usingComponents['cy-inline-error'], '/components/cy/inline-error/index')
-  assert.match(wxml, /<cy-inline-error\b[^>]*wx:if="\{\{shot && saveError\}\}"[^>]*kind="\{\{saveErrorKind\}\}"[^>]*action="重试"[^>]*bind:action="onSave"/s)
-  assert.match(wxml, /class="sc-physical-action sc-physical-action-primary[^>]*aria-role="button"[^>]*aria-disabled="\{\{saving\}\}"[^>]*aria-label="\{\{saving \? '正在存入集邮册' : '存入集邮册'\}\}"/s)
+  assert.match(wxml, /<cy-inline-error\b[^>]*wx:if="\{\{shot && saveError\}\}"[^>]*kind="\{\{saveErrorKind\}\}"[^>]*action="\{\{L\.retry\|\|'重试'\}\}"[^>]*bind:action="onSave"/s)
+  assert.match(wxml, /class="sc-physical-action sc-physical-action-primary[^>]*aria-role="button"[^>]*aria-disabled="\{\{saving\}\}"[^>]*aria-label="\{\{saving \? \(L\.savingLabel\|\|'正在存入集邮册'\) : \(L\.save\|\|'存入集邮册'\)\}\}"/s)
 })
 
 test('负控：移除页内错误状态时保存恢复契约必须判红', () => {

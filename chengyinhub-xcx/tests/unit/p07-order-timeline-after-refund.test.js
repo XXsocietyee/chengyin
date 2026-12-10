@@ -10,8 +10,10 @@ const start = src.indexOf('function buildOrderTimeline(');
 const body = src.slice(start, src.indexOf('\nfunction ', start + 10));
 // 2026-11-03 集成:pay-gate 同修了这一处(付款成功 → 正在退款 → 退款成功,业主定稿词),
 // 时间线另调 isCityOrder(P-20),这里一并注入;断言意图不变:退款后不回「等待支付」。
-const build = new Function('toDisplayTime', 'isFreeOrder', 'isCityOrder', body + '\nreturn buildOrderTimeline;')(
-  (v) => (v ? String(v) : ''), () => false, () => false);
+require('../../subpackageMember/i18n/memberCmpOrderDetail');
+const tt = (k, p) => require('../../utils/i18n').t('memberCmpOrderDetail', k, p);
+const build = new Function('toDisplayTime', 'isFreeOrder', 'isCityOrder', 'tt', body + '\nreturn buildOrderTimeline;')(
+  (v) => (v ? String(v) : ''), () => false, () => false, tt);
 
 test('已退款:付款成功 → 退款成功,没有「等待支付」', () => {
   const rows = build({ orderStateKey: 'refunded', paymentStatus: 3, createTime: 't0', paymentTime: 't1' });

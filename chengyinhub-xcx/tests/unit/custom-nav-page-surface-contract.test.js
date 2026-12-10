@@ -173,7 +173,7 @@ test('自定义导航页:实底顶栏都有居中标题', () => {
 
 test('负控:把实底页的顶栏标题清空必须判红', () => {
   const route = 'subpackageB/pages/im/list/index'
-  const wxml = read(`${route}.wxml`).replace('title="消息"', 'title=""')
+  const wxml = read(`${route}.wxml`).replace(`title="{{L.navTitle||'消息'}}"`, 'title=""')
   assert.notEqual(wxml, read(`${route}.wxml`), '变异未生效，负控本身是假的')
   assert.throws(() => assertCentredTitle(route, wxml), /没有标题/)
 })

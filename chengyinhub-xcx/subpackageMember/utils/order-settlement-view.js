@@ -5,6 +5,9 @@
 // - refundStage=UNKNOWN:写「退款状态待确认」,不当作没有退款。
 
 const moneyFormat = require('../../utils/money-format.js');
+const i18n = require('../../utils/i18n');
+require('../i18n/memberUtil');
+const tt = (k, p) => i18n.t('memberUtil', k, p);
 
 const STAGE_TEXT = {
   UNDER_REVIEW: '退款审核中',
@@ -22,7 +25,7 @@ function isNum(v) {
 
 // OR-021:金额只走 utils/money-format.js 一个入口(2026-11-22 起一位小数口径同 yuan),读不出写「金额待确认」。
 function money(v) {
-  return isNum(v) ? moneyFormat.yuan(v) : '金额待确认';
+  return isNum(v) ? moneyFormat.yuan(v) : tt('amountUnknown');
 }
 
 function settlementView(summary) {
@@ -39,23 +42,23 @@ function settlementView(summary) {
     if (!isNum(value) && complete) return;
     rows.push({ key, label, value: money(value) });
   };
-  amountRow('pending', '审核中', summary.refundPendingAmount);
-  amountRow('processing', '退款处理中', summary.refundProcessingAmount);
-  amountRow('completed', '已退回', summary.refundCompletedAmount);
+  amountRow('pending', tt('reviewing'), summary.refundPendingAmount);
+  amountRow('processing', tt('processing'), summary.refundProcessingAmount);
+  amountRow('completed', tt('returned'), summary.refundCompletedAmount);
   if (complete && isNum(summary.refundRequestedAmount) && Number(summary.refundRequestedAmount) > 0
       && rows.length > 1) {
-    rows.push({ key: 'total', label: '退款合计', value: money(summary.refundRequestedAmount) });
+    rows.push({ key: 'total', label: tt('total'), value: money(summary.refundRequestedAmount) });
   }
   if (isNum(summary.entitlementTotal) && Number(summary.entitlementTotal) > 0) {
     rows.push({
       key: 'entitlement',
-      label: '已使用',
+      label: tt('used'),
       value: (Number(summary.entitlementRedeemed) || 0) + ' / ' + Number(summary.entitlementTotal)
     });
   }
   return {
     show: true,
-    stage: STAGE_TEXT[stage] || STAGE_TEXT.UNKNOWN,
+    stage: STAGE_TEXT[stage] ? tt('stg' + stage) : tt('stgUNKNOWN'),
     stageTone: stage === 'COMPLETED' ? 'done' : (stage === 'REJECTED' ? 'muted' : 'pending'),
     rows
   };

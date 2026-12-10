@@ -34,6 +34,8 @@ function loadActivityComponent() {
       if (request.endsWith('media-preview.js')) return loadMediaPreview({ previewImage() {} })
       if (request.endsWith('/utils/money-format.js')) return require('../../utils/money-format.js')
       if (request.endsWith('/transport/failure-envelope.js')) return require('../../utils/transport/failure-envelope.js') // L09-021
+      if (request.endsWith('/utils/i18n')) return require('../../utils/i18n')
+      if (request.endsWith('/i18n/memberCmpActivity')) return require('../../subpackageMember/i18n/memberCmpActivity')
       throw new Error(`unexpected dependency: ${request}`)
     },
   }, { filename: path.join(ROOT, ACTIVITY_JS) })

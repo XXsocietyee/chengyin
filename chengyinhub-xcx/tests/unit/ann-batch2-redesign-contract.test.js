@@ -51,7 +51,7 @@ function assertBadgeWallContract(files) {
   assert.match(files.badgeWxml, /<scroll-view[^>]*class="bw-list"[^>]*scroll-y/)
   // 2026-10-28 p75:每组两列勋章(金属边 + 珐琅面),行列表撤掉
   assert.match(files.badgeWxml, /class="bw-cell"[^>]*wx:for="\{\{group\.items\}\}"/)
-  assert.match(files.badgeWxml, /<cy-empty[^>]*class="bw-empty-state"[^>]*fill[^>]*size="lg"[^>]*title="还没有点亮勋章"/)
+  assert.match(files.badgeWxml, /<cy-empty[^>]*class="bw-empty-state"[^>]*fill[^>]*size="lg"[^>]*title="\{\{L\.empty\|\|'还没有点亮勋章'\}\}"/)
   assert.match(files.badgeWxml, /\{\{unlockedCount\}\}[\s\S]*\{\{badges\.length\}\}/)
   // L09-132:墙面模式已删,列表是唯一视图
   assert.doesNotMatch(files.badgeJs, /viewMode/)

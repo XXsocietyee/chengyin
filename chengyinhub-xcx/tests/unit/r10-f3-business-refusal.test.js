@@ -52,5 +52,6 @@ test('缺参链接不再落加载失败类 kind:官方活动、俱乐部详情',
   const od = read('pages/activity/official-detail/index.js');
   assert.match(od, /loadErrKind: 'missing-param', loadErrTitle: '链接已失效'/);
   assert.match(od, /loadErrKind: 'missing-param',[^\n]*\n\s*loadErrTitle: '活动内容不可用'/);
-  assert.match(read('pages/club/detail/index.js'), /this\.setData\(\{ detailLoaded: true, clubGoneText: '链接已失效' \}\);/);
+  assert.match(read('pages/club/detail/index.js'), /this\.setData\(\{ detailLoaded: true, clubGoneText: tt\('linkExpired'\) \}\);/);
+  assert.match(read('pages/club/i18n/clubDetail.js'), /linkExpired: '链接已失效'/);
 });

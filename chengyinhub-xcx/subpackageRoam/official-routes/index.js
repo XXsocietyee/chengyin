@@ -5,6 +5,8 @@ const { isBizOk } = require('../../utils/response-shape.js'); const pageMotion =
 const { normalizeRouteList, normalizePlatformCityTopics } = require('../utils/official-route.js')
 const xmasEntry = require('../utils/xmas-entry.js')   // 圣诞寻树:31 个主题上架后收成一张入口卡
 
+const i18n = require('../../utils/i18n')
+require('../i18n/roamRoutes')
 const TOPIC_PAGE_SIZE = 50
 const TOPIC_MAX_PAGES = 4
 
@@ -16,7 +18,7 @@ Page({
     routes: [],
     xmas: null,   // 圣诞寻树入口卡:列表里出现任一圣诞主题(=已上架)才显示
   },
-  onLoad() { this.load() },
+  onLoad() { i18n.attach(this, 'roamRoutes'); this.load() },
   load() {
     const that = this
     const seq = (this._seq = (this._seq || 0) + 1)

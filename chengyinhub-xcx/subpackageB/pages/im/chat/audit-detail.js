@@ -5,6 +5,9 @@
 // 只展示后端给出的值,不补「已通过」之类的结论。
 const STATUS_LABELS = { 0: '待审核', 1: '审核通过', 2: '审核未通过', 3: '升级复核中', 4: '已撤回' };
 const ACTION_LABELS = { SUBMIT: '提交审核', APPROVE: '审核通过', REJECT: '审核未通过', REVERT: '撤销原决定' };
+const i18n = require('../../../../utils/i18n'); require('../../../i18n/imChat');
+// 展示文案按当前语言取;中文仍是上面两张表的原值
+const label = (key, zh) => (i18n.lang() === 'en' ? i18n.t('imChat', key) : zh);
 
 function positiveSafeId(value) {
   const out = Number(value);
@@ -25,12 +28,12 @@ function shapeAuditDetail(data) {
     .filter(row => row && typeof row === 'object' && ACTION_LABELS[row.action])
     .map((row, index) => ({
       key: String(positiveSafeId(row.id) || 'row-' + index),
-      label: ACTION_LABELS[row.action],
+      label: label('audit' + row.action, ACTION_LABELS[row.action]),
       reason: typeof row.reasonText === 'string' ? row.reasonText.trim() : '',
       time: typeof row.createTime === 'string' ? row.createTime : '',
     }));
   return {
-    statusLabel: Object.prototype.hasOwnProperty.call(STATUS_LABELS, status) ? STATUS_LABELS[status] : '',
+    statusLabel: Object.prototype.hasOwnProperty.call(STATUS_LABELS, status) ? label('auditS' + status, STATUS_LABELS[status]) : '',
     timeline,
   };
 }

@@ -12,9 +12,11 @@ test('BL-36: 可回复私信的更多菜单有「举报对方」，系统通知�
   const js = read('subpackageB/pages/im/chat/index.js')
   // master 把「清空聊天」改为「隐藏会话」;系统通知只读时只留「隐藏会话」
   // AUDIT-1122(F08 包体):四项菜单收进 moreItems(block) 一处;只读仍只留「隐藏会话」
-  assert.match(js, /const moreItems = \(block\) => \['举报这条消息', '举报对方', block, '隐藏会话'\];/)
-  assert.match(js, /moreSheetItems: readOnly \? \['隐藏会话'\] : moreItems\('拉黑'\),/)
-  assert.match(js, /else if \(label === '举报对方'\) this\.doReportPeer\(\);/)
+  assert.match(js, /const moreItems = \(block\) => \[tt\('reportMsg'\), tt\('reportPeer'\), block, tt\('hideChat'\)\];/)
+  assert.match(js, /moreSheetItems: readOnly \? \[tt\('hideChat'\)\] : moreItems\(tt\('block'\)\),/)
+  assert.match(js, /else if \(label === tt\('reportPeer'\)\) this\.doReportPeer\(\);/)
+  const zh = require('../../subpackageB/i18n/imChat.js').zh
+  assert.deepEqual([zh.reportMsg, zh.reportPeer, zh.block, zh.hideChat], ['举报这条消息', '举报对方', '拉黑', '隐藏会话'])
   const wxml = read('subpackageB/pages/im/chat/index.wxml')
   assert.match(wxml, /<cy-report-sheet wx:if="\{\{!readOnly\}\}" show="\{\{reportShow\}\}" target-type="MEMBER" target-id="\{\{reportPeerId\}\}"/)
   assert.match(read('subpackageB/pages/im/chat/index.json'), /"cy-report-sheet": "\/subpackageMember\/components\/cy\/report-sheet\/index"/)
@@ -27,6 +29,7 @@ test('BL-36: 对方 id 取最近一条对方消息，取不到就如实提示不
   const body = js.slice(js.indexOf('  doReportPeer() {'), js.indexOf('  onReportClose()'))
   assert.match(body, /if \(this\.data\.readOnly\) return;/)
   assert.match(body, /senderId != this\.data\.myId/)
-  assert.match(body, /if \(!otherId\) \{ app\.tips && app\.tips\('对方还没发过消息，暂不能举报'\); return; \}/)
+  assert.match(body, /if \(!otherId\) \{ app\.tips && app\.tips\(tt\('peerNoMsg'\)\); return; \}/)
+  assert.equal(require('../../subpackageB/i18n/imChat.js').zh.peerNoMsg, '对方还没发过消息，暂不能举报')
   assert.match(body, /this\.setData\(\{ reportShow: true, reportPeerId: String\(otherId\) \}\);/)
 })

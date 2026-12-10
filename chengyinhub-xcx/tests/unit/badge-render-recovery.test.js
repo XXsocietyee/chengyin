@@ -17,7 +17,7 @@ function mount(style, reduced = false, staticCapable = true) {
   const context = {
     Page: d => { definition = d; },
     require: name => name.includes('engine.js') ? { createEngine(opts) { engineOptions = opts; calls.create++; if (createFails) throw new Error('create'); return engine; } }
-      : { readReducedMotion: () => preference },
+      : name.includes('i18n') ? require(path.resolve(path.dirname(file), name)) : { readReducedMotion: () => preference },
     setTimeout(fn, ms) { const item = { fn, ms, cleared: false }; timers.push(item); return timers.length; },
     clearTimeout(id) { if (timers[id - 1]) timers[id - 1].cleared = true; },
     wx: { getMenuButtonBoundingClientRect: () => ({ top: 54 }), getWindowInfo: () => ({}),
@@ -111,7 +111,7 @@ test('减少动态只在实际稳定帧生效时提示，切回动态后撤下�
   const enamel = mount('enamel', true); enamel.page.onLoaded(); assert.equal(enamel.page.data.motionReduced, true);
   enamel.page.onUnsupported({ detail: { reason: 'asset' } }); assert.equal(enamel.page.data.motionReduced, false);
   const view = fs.readFileSync(viewFile, 'utf8');
-  assert.match(view, /wx:if="\{\{motionReduced && renderState === 'ready'\}\}"[^>]*>已减少动态效果/);
+  assert.match(view, /wx:if="\{\{motionReduced && renderState === 'ready'\}\}"[^>]*>\{\{L\.reducedMotion\|\|'已减少动态效果'\}\}/);
 });
 
 

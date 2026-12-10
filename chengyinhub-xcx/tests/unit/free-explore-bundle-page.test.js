@@ -27,7 +27,8 @@ function harness(options = { registrationId: ID }) {
     if (storageFails) throw Error('full'); storage.set(k, JSON.parse(JSON.stringify(v)));
   }, removeStorageSync: k => storage.delete(k) };
   vm.runInNewContext(source, { getApp: () => app, wx, Date, Page: definition => { page = definition; },
-    require: name => name.includes('modal') ? { show: options => { confirm = options; } } : wire });
+    require: name => name.includes('modal') ? { show: options => { confirm = options; } }
+      : name.includes('i18n') ? require(path.resolve(__dirname, '../../subpackageMember/free-explore', name)) : wire });
   page.setData = patch => {
     for (const key of Object.keys(patch)) {
       if (!key.includes('.')) { page.data[key] = patch[key]; continue; }
@@ -287,7 +288,8 @@ test('unknown merchant from event is not accepted as an order merchant', () => {
 test('hide clears every view field and account re-entry starts from the same empty state', () => {
   const h = harness(), expected = JSON.parse(JSON.stringify(h.page.data));
   expected.loading = false;
-  for (const key of Object.keys(h.page.data)) h.page.data[key] = 'old-account-data';
+  // L 是语言字典(i18n.attach),不是账号视图字段
+  for (const key of Object.keys(h.page.data)) if (key !== 'L') h.page.data[key] = 'old-account-data';
   h.page.onHide();
   assert.deepEqual(JSON.parse(JSON.stringify(h.page.data)), expected);
   h.switchOwner(); h.page.onShow();

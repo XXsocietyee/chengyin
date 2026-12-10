@@ -13,20 +13,20 @@
 />
 <view wx:else class="src {{theme === 'merchant' ? 'src--merchant' : 'src--player'}}">
   <cy-skeleton wx:if="{{state === 'loading'}}" type="card" count="{{3}}" />
-  <cy-empty class="cy-fade-in" wx:elif="{{state === 'missing'}}" fill size="lg" kind="missing-param" cta="返回" bind:cta="close" />
-  <cy-error load-failure class="cy-fade-in" wx:elif="{{state === 'error'}}" fill size="lg" title="这一页没能打开" sub="{{errorText}}" retry="重试" bind:retry="reload" />
+  <cy-empty class="cy-fade-in" wx:elif="{{state === 'missing'}}" fill size="lg" kind="missing-param" cta="{{L.back||'返回'}}" bind:cta="close" />
+  <cy-error load-failure class="cy-fade-in" wx:elif="{{state === 'error'}}" fill size="lg" title="{{L.couldntOpenThis||'这一页没能打开'}}" sub="{{errorText}}" retry="{{L.retry||'重试'}}" bind:retry="reload" />
   <cy-empty wx:elif="{{state === 'no-permission'}}" fill size="lg" kind="no-permission"
     title="当前身份不能管理节点" class="cy-fade-in" />
   <cy-empty wx:elif="{{state === 'empty'}}" fill size="lg" title="{{emptyText}}" class="cy-fade-in" />
 
   <block wx:elif="{{state === 'ready'}}">
     <view class="src-detail cy-fade-in" wx:if="{{detail && (sceneId === 'member-order-detail' || sceneId === 'settings-how-to-play-detail' || sceneId === 'club-manage')}}">
-      <text class="src-detail__title">{{detail.title || detail.name || detail.topicName || detail.templateName || '详情'}}</text>
+      <text class="src-detail__title">{{detail.title || detail.name || detail.topicName || detail.templateName || L.details || '详情'}}</text>
       <text class="src-detail__sub">{{detail.description || detail.topicDesc || detail.activityDesc || detail.nodeName || detail.statusText || ''}}</text>
       <view class="src-detail__rows">
-        <view class="src-detail__row" wx:if="{{detail.createTime}}"><text>时间</text><text>{{detail.createTime}}</text></view>
-        <view class="src-detail__row" wx:if="{{detail.statusText || detail.displayStatus}}"><text>状态</text><text>{{detail.statusText || detail.displayStatus}}</text></view>
-        <view class="src-detail__row" wx:if="{{detail.amount !== undefined}}"><text>金额</text><text>{{detail.amount}}</text></view>
+        <view class="src-detail__row" wx:if="{{detail.createTime}}"><text>{{L.time||'时间'}}</text><text>{{detail.createTime}}</text></view>
+        <view class="src-detail__row" wx:if="{{detail.statusText || detail.displayStatus}}"><text>{{L.status||'状态'}}</text><text>{{detail.statusText || detail.displayStatus}}</text></view>
+        <view class="src-detail__row" wx:if="{{detail.amount !== undefined}}"><text>{{L.amount||'金额'}}</text><text>{{detail.amount}}</text></view>
       </view>
     </view>
 
@@ -34,14 +34,14 @@
       <view class="src-favorite-card" wx:for="{{items}}" wx:key="key">
         <image wx:if="{{img.first(item.raw.imgUrl) || img.first(item.raw.imgArr)}}" class="src-favorite-card__cover" lazy-load="true"
           src="{{img.first(item.raw.imgUrl) || img.first(item.raw.imgArr)}}"
-          mode="aspectFill" data-index="{{index}}" bindtap="onItemTap"  aria-role="button" aria-label="打开收藏内容" hover-class="cy-pressed" hover-stay-time="80"/>
-        <view wx:else class="src-favorite-card__placeholder" data-index="{{index}}" bindtap="onItemTap" aria-role="button" aria-label="打开收藏内容" hover-class="cy-pressed" hover-stay-time="80"><cy-icon name="image" size="48" /><text>封面待确认</text></view>
+          mode="aspectFill" data-index="{{index}}" bindtap="onItemTap"  aria-role="button" aria-label="{{L.openSavedItem||'打开收藏内容'}}" hover-class="cy-pressed" hover-stay-time="80"/>
+        <view wx:else class="src-favorite-card__placeholder" data-index="{{index}}" bindtap="onItemTap" aria-role="button" aria-label="{{L.openSavedItem||'打开收藏内容'}}" hover-class="cy-pressed" hover-stay-time="80"><cy-icon name="image" size="48" /><text>{{L.noCoverYet||'封面待确认'}}</text></view>
         <view class="src-favorite-card__actions">
           <button class="src-favorite-card__action" open-type="share" data-type="topic" data-id="{{item.id}}" data-name="{{item.title}}"
-            data-img="{{img.first(item.raw.imgUrl) || img.first(item.raw.imgArr)}}" aria-label="分享主题">
+            data-img="{{img.first(item.raw.imgUrl) || img.first(item.raw.imgArr)}}" aria-label="{{L.shareTopic||'分享主题'}}">
             <view class="src-favorite-card__action-visual"><cy-icon class="src-favorite-card__action-icon" name="share" size="32" /></view>
           </button>
-          <button class="src-favorite-card__action" bindtap="topicUnlike" data-index="{{index}}" aria-label="取消收藏">
+          <button class="src-favorite-card__action" bindtap="topicUnlike" data-index="{{index}}" aria-label="{{L.unsave||'取消收藏'}}">
             <view class="src-favorite-card__action-visual"><cy-icon class="src-favorite-card__action-heart" name="heart" size="32" /></view>
           </button>
         </view>
@@ -49,7 +49,7 @@
     </view>
 
     <view class="src-list cy-fade-in" wx:if="{{items.length && sceneId !== 'settings-likes'}}">
-      <view class="src-list__item" wx:for="{{items}}" wx:key="key" data-index="{{index}}" bindtap="onItemTap" aria-role="button" aria-label="打开{{item.title}}" hover-class="cy-pressed" hover-stay-time="80">
+      <view class="src-list__item" wx:for="{{items}}" wx:key="key" data-index="{{index}}" bindtap="onItemTap" aria-role="button" aria-label="{{L.open||'打开'}}{{item.title}}" hover-class="cy-pressed" hover-stay-time="80">
         <view class="src-list__main">
           <text class="src-list__title">{{item.title}}</text>
           <text class="src-list__sub">{{item.subtitle}}</text>
@@ -63,22 +63,22 @@
     </view>
 
     <view class="src-form cy-fade-in" wx:if="{{formType}}">
-      <view class="src-form__success" wx:if="{{submitted}}">本次提交已收到，结果会在真实状态返回后更新。</view>
-      <view class="src-form__submitting" wx:if="{{submitting}}" aria-role="status">提交中</view>
-      <cy-error wx:elif="{{submitError}}" title="提交没有完成" sub="{{submitError}}" retry="重试" bind:retry="submitForm" />
+      <view class="src-form__success" wx:if="{{submitted}}">{{L.submissionReceivedThe||'本次提交已收到，结果会在真实状态返回后更新。'}}</view>
+      <view class="src-form__submitting" wx:if="{{submitting}}" aria-role="status">{{L.submitting||'提交中'}}</view>
+      <cy-error wx:elif="{{submitError}}" title="{{L.submissionNotCompleted||'提交没有完成'}}" sub="{{submitError}}" retry="{{L.retry||'重试'}}" bind:retry="submitForm" />
       <view class="src-form__group" wx:if="{{formType === 'profile'}}">
-        <text class="src-form__label">个人资料</text>
-        <text class="src-form__field-label">昵称</text>
-        <input class="src-form__input" value="{{form.nickname}}" data-field="nickname" bindinput="onFieldInput" aria-label="昵称" placeholder="请输入昵称" />
-        <text class="src-form__field-label">邮箱</text>
-        <input class="src-form__input" value="{{form.email}}" data-field="email" bindinput="onFieldInput" aria-label="邮箱" placeholder="请输入邮箱" />
+        <text class="src-form__label">{{L.profile||'个人资料'}}</text>
+        <text class="src-form__field-label">{{L.nickname||'昵称'}}</text>
+        <input class="src-form__input" value="{{form.nickname}}" data-field="nickname" bindinput="onFieldInput" aria-label="{{L.nickname||'昵称'}}" placeholder="{{L.enterANickname||'请输入昵称'}}" />
+        <text class="src-form__field-label">{{L.email||'邮箱'}}</text>
+        <input class="src-form__input" value="{{form.email}}" data-field="email" bindinput="onFieldInput" aria-label="{{L.email||'邮箱'}}" placeholder="{{L.enterYourEmail||'请输入邮箱'}}" />
       </view>
       <view class="src-form__group" wx:elif="{{formType === 'feedback'}}">
-        <text class="src-form__label">投诉或建议</text>
-        <text class="src-form__field-label">关联报名记录 ID（可选）</text>
-        <input class="src-form__input" value="{{form.topicId}}" data-field="topicId" bindinput="onFieldInput" aria-label="关联报名记录 ID，可选" placeholder="请输入记录 ID" />
-        <text class="src-form__field-label">具体问题</text>
-        <textarea class="src-form__textarea" value="{{form.reason}}" data-field="reason" bindinput="onFieldInput" aria-label="具体问题" maxlength="1000" placeholder="请写下具体问题" />
+        <text class="src-form__label">{{L.complaintOrSuggestion||'投诉或建议'}}</text>
+        <text class="src-form__field-label">{{L.relatedSignUp||'关联报名记录 ID（可选）'}}</text>
+        <input class="src-form__input" value="{{form.topicId}}" data-field="topicId" bindinput="onFieldInput" aria-label="{{L.relatedSignUp2||'关联报名记录 ID，可选'}}" placeholder="{{L.enterTheRecord||'请输入记录 ID'}}" />
+        <text class="src-form__field-label">{{L.details2||'具体问题'}}</text>
+        <textarea class="src-form__textarea" value="{{form.reason}}" data-field="reason" bindinput="onFieldInput" aria-label="{{L.details2||'具体问题'}}" maxlength="1000" placeholder="{{L.describeTheIssue||'请写下具体问题'}}" />
       </view>
       <view class="src-form__group" wx:elif="{{formType === 'merchant-decor' || formType === 'merchant-apply'}}">
         <text class="src-form__label">商家资料</text>

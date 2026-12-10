@@ -32,7 +32,7 @@ test('V-05 活动 tab 空态不套卡片,下移到与帖子 tab 空态同高', (
   const body = rule(read('pages/club/detail/index.wxss'), '.ev-empty')
   assert.doesNotMatch(body, /background|border-radius|padding/)
   assert.match(body, /margin-top:\s*calc\(var\(--cy-space-8\) \* 2 \+ var\(--cy-space-5\)\)/)
-  assert.match(read('pages/club/detail/index.wxml'), /<cy-empty wx:else class="ev-empty" title="暂时俱乐部还没有活动"/)
+  assert.match(read('pages/club/detail/index.wxml'), /<cy-empty wx:else class="ev-empty" title="\{\{L\.noEvents\|\|'暂时俱乐部还没有活动'\}\}"/)
 })
 
 test('V-11 模板详情:主按钮幽灵样式、文字「应用」,分享键保留', () => {

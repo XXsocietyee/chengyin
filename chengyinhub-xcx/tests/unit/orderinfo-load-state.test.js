@@ -515,7 +515,7 @@ function assertFailSheet(wxml, json) {
   assert.doesNotMatch(tag, /secondary-text|primaryText|secondaryText|wx:if/, '零按钮且无条件:有按钮 cy-result-sheet 不会自愈')
   // OR-036:唯一例外 —— 未登录(401)时给「登录」一颗,登录后重读同一单;其他失败仍零按钮自愈
   const primaries = tag.match(/primary-text="[^"]*"/g) || []
-  assert.ok(primaries.every((attr) => attr === `primary-text="{{loginRequired ? '登录' : ''}}"`), '只允许未登录时的登录按钮')
+  assert.ok(primaries.every((attr) => attr === `primary-text="{{loginRequired ? (L.login||'登录') : ''}}"`), '只允许未登录时的登录按钮')
   assert.doesNotMatch(wxml, /order-load-(error|retry|back|contact)/, '旧三按钮失败卡不得回潮')
 }
 
@@ -810,7 +810,7 @@ test('后端允许的免费报名保留取消出口，确认不承诺现金或�
   assert.doesNotMatch(sandbox.modals.at(-1).content, /现金|积分|退款/);
   sandbox.modals.at(-1).success({ confirm: true });
   assert.equal(sandbox.requests.filter(r => r.url === '/api/registration/cancel-refund').length, 1);
-  assert.match(fs.readFileSync(ORDERINFO_WXML, 'utf8'), /info\.isFreeOrder \? '取消报名'/);
+  assert.match(fs.readFileSync(ORDERINFO_WXML, 'utf8'), /info\.isFreeOrder \? \(L\.cancelSignUp\|\|'取消报名'\)/);
 });
 
 // L09-020

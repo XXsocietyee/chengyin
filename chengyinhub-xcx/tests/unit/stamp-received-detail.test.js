@@ -52,7 +52,7 @@ test('BL-05: 「我的」tab 不开详情；未知 kind/时间不显示对应行
 
 test('BL-05: 详情用 cy-sheet（标题+关闭），只有收到的格子可点', () => {
   const wxml = fs.readFileSync(path.join(ROOT, 'subpackageRoam/components/cy/scene-roam-stamp-album/index.wxml'), 'utf8')
-  assert.match(wxml, /<cy-sheet show="\{\{!!detail\}\}" title="收到的邮票"[^>]*closable[^>]*bind:close="closeDetail"/)
+  assert.match(wxml, /<cy-sheet show="\{\{!!detail\}\}" title="\{\{L\.alReceived\|\|'收到的邮票'\}\}"[^>]*closable[^>]*bind:close="closeDetail"/)
   assert.match(wxml, /wx:if="\{\{tab === 'received'\}\}"[^>]*bindtap="openDetail"/)
   assert.doesNotMatch(wxml, /memberId|nickName/)
 })

@@ -9,6 +9,9 @@ const login = require('../../../utils/auth/require-login.js')
 const session = require('../../../utils/session/login-reload.js')
 const motion = require('../../../utils/motion.js')
 const { readReducedMotion } = require('../../../utils/motion-preference.js')
+const i18n = require('../../../utils/i18n')
+require('../../i18n/memberMarketUi')
+const tt = (k, p) => i18n.t('memberMarketUi', k, p)
 
 const TABS = [
   { key: 'shop', label: '可购买' },
@@ -44,6 +47,8 @@ Page({
     pointShown: 0 // 余额卡上滚动显示的那个数(2026-12-05 弹簧原型 §10);真值仍是 pointBalance
   },
   onLoad(options) {
+    i18n.attach(this, 'memberMarketUi')
+    this.setData({ tabs: [{ key: 'shop', label: tt('tabShop') }, { key: 'orders', label: tt('tabOrders') }, { key: 'gifts', label: tt('tabGifts') }] })
     const tab = options && TABS.some((t) => t.key === options.tab) ? options.tab : 'shop'
     this.setData({ tab: login.hasSession(app) ? tab : 'shop' })
     if (tab !== 'shop' && !login.hasSession(app)) this.onTab({ detail: { key: tab } })
@@ -85,7 +90,7 @@ Page({
         const v = pp.passView(d, '', pp.platformOf(wx))
         // x-fix4 L2-2:没有有效期时把在售方案价格摆在入口上(支付通道不可用也照样列出,不当「暂无在售」)
         const planSide = (v.plans || []).map((c) => c.price).filter(Boolean).join(' · ')
-        const side = v.active && v.untilText ? '有效期至 ' + v.untilText : (planSide || (v.count !== null ? v.count + ' 个主题全部可玩' : ''))
+        const side = v.active && v.untilText ? tt('validTo', { d: v.untilText }) : (planSide || (v.count !== null ? tt('allTopics', { n: v.count }) : ''))
         this.setData({ member: { side } })
       }
     })
@@ -167,7 +172,7 @@ Page({
       wx.stopPullDownRefresh()
       // 在售目录读取失败 ⇒ 整页错误,不显示「暂无在售」冒充空
       if (!products || !orders || !bought || !received) {
-        if (quiet && this._loaded) { cyToast('刷新失败，稍后再试'); return }
+        if (quiet && this._loaded) { cyToast(tt('refreshFail')); return }
         this.setData({ state: 'error' })
         return
       }
@@ -190,7 +195,7 @@ Page({
   onTab(e) {
     const key = e && e.detail && e.detail.key
     this._privateTabIntent = key
-    if (key !== 'shop' && app.ensureLoginFor && !app.ensureLoginFor('登录后查看自己的订单和礼品',
+    if (key !== 'shop' && app.ensureLoginFor && !app.ensureLoginFor(tt('loginOrders'),
       () => this.onTab(e), { owner: this, target: () => [this._privateTabIntent] })) return
     if (key && key !== this.data.tab) this.setData({ tab: key })
     if (this._readOwner !== session.identity(app)) this.load()

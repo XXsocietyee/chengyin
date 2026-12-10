@@ -37,7 +37,7 @@ test('2026-12-03 票夹顶栏:仅留左「票夹」大标题，移除右上「+�
   assert.doesNotMatch(wxml, /class="wl-nav__me"/)
   assert.doesNotMatch(wxml, /wc__curl/, '卷页层随 peek 卡带删除')
   // F13(OR-011 业主):已通关 / 未通关是标签不是筛选,顶栏只写「票夹」,没有弹出筛选
-  assert.match(wxml, /<text aria-role="heading" class="wl-nav__b">票夹<\/text>/)
+  assert.match(wxml, /<text aria-role="heading" class="wl-nav__b">\{\{L\.title\|\|'票夹'\}\}<\/text>/)
   assert.doesNotMatch(wxml, /toggleWalFilter|pickWalFilter|wl-pop/)
   assert.match(wxml, /class="wc__spec" data-i="\{\{index\}\}" aria-hidden="true"/, '拖动时扫过居中卡的高光带')
   assert.doesNotMatch(wxml, /wl-tab|wl-filter|wl-status/)
@@ -104,7 +104,7 @@ test('r3 收集册切段:新的一段从切换方向滑进来(via=l/r),减少动
     const calls = []
     global.getCurrentPages = () => [{ options: { via }, animate: (sel, frames, ms) => calls.push({ sel, frames, ms }) }]
     require(P)
-    const self = { data: Object.assign({}, cfg.data, { active: 'stamp' }) }
+    const self = { data: Object.assign({}, cfg.data, { active: 'stamp' }), setData(patch) { Object.assign(this.data, patch) } }
     cfg.lifetimes.attached.call(self)
     cfg.methods.go.call(self, { currentTarget: { dataset: { key: 'object' } } })
     return calls

@@ -150,7 +150,7 @@ test('R3-1 失败正文不得复述卡标题(重复才是字数超标的根因)'
   const { page } = loadOrderInfo()
   page.onLoad({})
   const wxml = read(`${ORDERINFO}.wxml`)
-  assert.match(wxml, /title="订单暂不可查看"/, '面板标题锚点失效')
+  assert.match(wxml, /title="\{\{L\.orderUnavailable\|\|'订单暂不可查看'\}\}"/, '面板标题锚点失效')
   assert.doesNotMatch(
     page.data.loadErrorText, /加载失败|无法加载订单详情/,
     '原因行复述面板标题「加载失败」,重复占掉了整行预算',
@@ -160,7 +160,7 @@ test('R3-1 失败正文不得复述卡标题(重复才是字数超标的根因)'
 test('负控 R3-1:把失败正文改回 27 字的旧文案,单行预算必须判红', () => {
   const src = read(`${ORDERINFO}.js`)
   const OLD = '订单参数缺失，无法加载订单详情，请返回订单列表重新进入'
-  const mutated = src.replace(/'订单参数缺失[^']*'/, `'${OLD}'`)
+  const mutated = src.replace(/tt\('badParam'\)/, `'${OLD}'`)
   assert.notEqual(mutated, src, '变异锚点失效:未找到 loadErrorText')
   const { page } = loadOrderInfo([ORDERINFO], mutated)
   page.onLoad({})
@@ -355,7 +355,7 @@ test('负控 R4:提交成功后退回裸 navigateBack 必须判红', () => {
 test('R3-3b 过期登录保留明确入口，正常重登后可重新读取', async () => {
   const wxml = stripComments(read(`${COMPLAINT}.wxml`))
   // aaa 三件套(整屏空态补 fill+size=lg)后属性顺序变了，正则放宽到"包含"而非"紧邻"，断言意图不变
-  assert.match(wxml, /<cy-error\b[^>]*\btitle="可投诉活动加载失败"[^>]*\bsub="\{\{errorMsg\}\}"[^>]*\bbind:retry="onRetry"[^>]*\/>/)
+  assert.match(wxml, /<cy-error\b[^>]*\btitle="\{\{L\.loadFailTitle\|\|'可投诉活动加载失败'\}\}"[^>]*\bsub="\{\{errorMsg\}\}"[^>]*\bbind:retry="onRetry"[^>]*\/>/)
   const { page, sandbox } = loadComplaint([COMPLAINT])
   page.onLoad()
   assert.equal(sandbox.requests.length, 2)

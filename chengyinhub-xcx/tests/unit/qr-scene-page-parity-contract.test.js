@@ -92,8 +92,8 @@ test('qr-citynode 场景把业务/HTTP 异常收敛为稳定错误态(页面为�
 test('负控：qr-citynode 场景重新按技术 msg 猜错误类型时必须判红', () => {
   const source = read(CITY_SCENE)
   const mutated = source.replace(
-    "successStatusAbnormal: () => { if (token === this._issueToken) this.setData({ state: 'error', errorText: ISSUE_ERROR_MESSAGE }) },",
-    "successStatusAbnormal: (res) => { if (token === this._issueToken) this.setData({ state: 'error', errorText: /timeout/.test(String(res && res.msg || '')) ? '网络异常，请稍后重试' : ISSUE_ERROR_MESSAGE }) },",
+    "successStatusAbnormal: () => { if (token === this._issueToken) this.setData({ state: 'error', errorText: tt(ISSUE_ERROR_MESSAGE) }) },",
+    "successStatusAbnormal: (res) => { if (token === this._issueToken) this.setData({ state: 'error', errorText: /timeout/.test(String(res && res.msg || '')) ? '网络异常，请稍后重试' : tt(ISSUE_ERROR_MESSAGE) }) },",
   )
   assert.notEqual(mutated, source, '负控锚点失效：HTTP 异常稳定文案能力不存在')
   assert.throws(() => assertCityFailureParity(mutated), assert.AssertionError)
@@ -191,7 +191,7 @@ test('qr-group-code 场景选场态保留页面的标题与副标题语义', () 
 
 test('负控：qr-group-code 场景摘掉选场标题时必须判红', () => {
   const source = read(GROUP_SCENE)
-  const mutated = source.replace(", pickerTitle: '选择场次'", '')
+  const mutated = source.replace(", pickerTitle: tt('pickSession')", '')
   assert.notEqual(mutated, source, '负控锚点失效：选场态标题赋值不存在')
   assert.throws(() => assertGroupPickerTitleParity(mutated), assert.AssertionError)
 })

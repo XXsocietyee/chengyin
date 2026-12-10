@@ -13,6 +13,9 @@
  * 样点不足 9 个(≈108 m)的街丢掉,与原型 `ids.length < 9` 同一条线。
  */
 
+const i18n = require('../../utils/i18n')
+require('../i18n/roamMist')
+const tt = (k, p) => i18n.t('roamMist', k, p)
 const K = 111320
 
 const BAND_M = 20
@@ -67,7 +70,13 @@ const PROVINCES = ['河北', '山西', '辽宁', '吉林', '黑龙江', '江苏'
 /* ---------- 小工具 */
 const lerp = (a, b, t) => a + (b - a) * t
 const hyp = (x, y) => Math.sqrt(x * x + y * y)
-const tagOf = (i) => ['一', '二', '三'][i]
+const tagOf = (i) => (i18n.lang() === 'en' ? ['1', '2', '3'] : ['一', '二', '三'])[i]
+/* 显示用文案:KIND / TIERS 的中文仍是规则与存档里的键,这里只换显示文字 */
+const KIND_KEY = { 店猫: 'cat', 门牌: 'plate', 梧桐叶: 'leaf', 井盖: 'cover', 邮筒: 'post', 老窗: 'window', 单车: 'bike', 路牌: 'sign' }
+const kindName = (kind) => (KIND_KEY[kind] ? tt('kn_' + KIND_KEY[kind]) : kind)
+const kindLine = (kind, j) => (KIND_KEY[kind] ? tt('kl_' + KIND_KEY[kind] + '_' + j) : KIND[kind][j + 1])
+const tierName = (t) => tt('tier' + t)
+const riddleCopy = (i) => Object.assign({}, RIDDLE_COPY[i], { text: tt('rt_' + RIDDLE_COPY[i].k), hint: tt('rh_' + RIDDLE_COPY[i].k) })
 
 function seeded(seed) {
   let s = seed >>> 0
@@ -199,7 +208,7 @@ function colOf(f) {
   return (KIND[f.kind] || ['#8E8E93'])[0] /* ds-ok 原型默认灰 */
 }
 function labelOf(f) {
-  return f.t === '店' ? '邮票' : f.t === '信' ? '雾里的信' : f.t === '灯' ? '一盏灯' : f.t === '路' ? '路牌' : f.kind
+  return f.t === '店' ? tt('lbStamp') : f.t === '信' ? tt('lbLetter') : f.t === '灯' ? tt('lbLamp') : f.t === '路' ? tt('lbSign') : kindName(f.kind)
 }
 
 /* ---------- 早上的信:三个谜,文案逐字照原型 makeRiddles */
@@ -369,7 +378,7 @@ function createGame(opts) {
   function distPct(d) { return (DW[d] || 0) / Math.max(1, DTOT[d] || 0) * 100 }
   function cityPct() { return SAMP.length ? W / SAMP.length * 100 : 0 }
   function stPct(st) { return Math.min(100, Math.round(st.w / st.ids.length / STREET_DONE * 100)) }
-  function signOf(st) { return { id: 'st:' + st.name, t: '路', kind: '路牌', name: st.name, line: SIGN_LINE, street: st.name } }
+  function signOf(st) { return { id: 'st:' + st.name, t: '路', kind: '路牌', name: st.name, line: tt('signLine'), street: st.name } }
 
   /* ---------- 东西:每个片区(geohash6)一次性生成、存下,之后不再变 */
   function buildFinds() {
@@ -386,8 +395,8 @@ function createGame(opts) {
         if (made.some((f) => hyp(f.x - x, f.y - y) < FIND_GAP_M)) continue
         const kind = kinds[n % kinds.length], p = ll(x, y)
         made.push({ x, y, row: { id: 'o:' + d + ':' + n, kind, street: s.st,
-          name: kind === '门牌' ? s.st + ' ' + (20 + Math.floor(rnd() * 380)) + ' 号' : s.st + '的' + kind,
-          line: KIND[kind][1 + (n >> 3) % 2], lat: Number(p.lat.toFixed(6)), lng: Number(p.lng.toFixed(6)) } })
+          name: kind === '门牌' ? tt('plateName', { st: s.st, n: 20 + Math.floor(rnd() * 380) }) : tt('findName', { st: s.st, kind: kindName(kind) }),
+          line: kindLine(kind, (n >> 3) % 2), lat: Number(p.lat.toFixed(6)), lng: Number(p.lng.toFixed(6)) } })
         n += 1
       }
       S.finds[d] = made.map((m) => m.row)
@@ -401,7 +410,7 @@ function createGame(opts) {
 
   /* ---------- 谜 */
   function riddles() {
-    return S.riddles.map((r, i) => Object.assign({}, RIDDLE_COPY[i], r, { tag: tagOf(i), done: shown(r) }))
+    return S.riddles.map((r, i) => Object.assign({}, riddleCopy(i), r, { tag: tagOf(i), done: shown(r) }))
   }
   function setLoopTarget(places, me) {
     const r = S.riddles[1]
@@ -424,10 +433,10 @@ function createGame(opts) {
     /* 原型在 setTimeout 里才划掉这条:读数卡上的 n/3 与「还有 N 个谜」等印章落下时再变 */
     if (delay) r.showAt = now() + delay
     touch()
-    S.stamps.push({ t: '谜', name: '第' + tagOf(i) + '个谜', day: dayKey() })
-    const title = line || '答对了。'
-    events.push({ k: 'riddle', i, tag: tagOf(i), text: RIDDLE_COPY[i].text, line: title, delay: delay || 0 })
-    say({ ic: 'cat', title, sub: '信上划掉一条。', pri: 3 }, events, delay)
+    S.stamps.push({ t: '谜', name: tt('riddleN', { tag: tagOf(i) }), day: dayKey() })
+    const title = line || tt('correct')
+    events.push({ k: 'riddle', i, tag: tagOf(i), text: riddleCopy(i).text, line: title, delay: delay || 0 })
+    say({ ic: 'cat', title, sub: tt('crossOff'), pri: 3 }, events, delay)
   }
   function dayKey() { const d = new Date(now()); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate() }
 
@@ -455,7 +464,7 @@ function createGame(opts) {
     if (S.path.length && S.path[S.path.length - 1] !== null) S.path.push(null) /* 新的一趟:和上一趟断开 */
     touch()
     const ev = []
-    say({ ic: 'cat', title: '信上三个谜，随便先解哪个。', sub: '雾不会跑。', ms: 5000 }, ev)
+    say({ ic: 'cat', title: tt('startTitle'), sub: tt('startSub'), ms: 5000 }, ev)
     return ev
   }
   function pushPath(x, y) {
@@ -529,7 +538,7 @@ function createGame(opts) {
     const prov = provinceIn(st.name)
     if (prov && !S.riddles[0].done) {
       S.riddles[0].answer = st.name
-      solve(0, st.name === '湖南路' ? '湖南。一个省。就这么简单。' : prov + '。一个省。就这么简单。', 1900, events)
+      solve(0, tt('provLine', { prov: st.name === '湖南路' ? '湖南' : prov }), 1900, events)
     }
   }
   function onProgress(p, events) {
@@ -539,10 +548,10 @@ function createGame(opts) {
     if (t <= seen) return
     S.tierSeen[d] = t
     touch()
-    const name = DNAME[d] || '这一片', tname = TIERS[t][1]
+    const name = DNAME[d] || tt('thisArea'), tname = tierName(t)
     if (t >= 1) S.stamps.push({ t: '片区', name: name + ' · ' + tname, day: dayKey() })
     events.push({ k: 'tier', d, t, name, tier: tname })
-    say({ icon: 'place', title: name + ' · ' + tname, sub: t === 2 ? '这片算是点亮了。夜里再来，会不一样。' : t === 1 ? '盖了一枚片区邮票' : '走过了 ' + Math.round(distPct(d)) + '% 的街', pri: 2 }, events)
+    say({ icon: 'place', title: name + ' · ' + tname, sub: t === 2 ? tt('tierLit') : t === 1 ? tt('tierStamp') : tt('tierPct', { pct: Math.round(distPct(d)) }), pri: 2 }, events)
   }
   /* 圈:路线回到自己身上、圈住真有面积的一块 → 圈里的雾散开,里面的东西露出来 */
   function checkLoop(events, c) {
@@ -607,9 +616,9 @@ function createGame(opts) {
     const cll = ll(cx, cy), sw = ll(x0, y1), ne = ll(x1, y0)
     events.push({ k: 'loop', area, center: cll, sw, ne, poly: keepPoly, finds: inside.map(pub), places: places.map((pl) => pl.id), spanM: Math.max(x1 - x0, y1 - y0) })
     /* 原型 closeLoop 里 punchPoly 晚 420 ms;这里圈立刻进存档,雾下一帧就画上,涌进去的光同时在播 */
-    say({ icon: 'loop', title: '圈住了一块', sub: inside.length ? '里面有 ' + inside.length + ' 样东西露出来了' : '里面的雾散了', pri: 2 }, events)
+    say({ icon: 'loop', title: tt('loopTitle'), sub: inside.length ? tt('loopFinds', { count: inside.length }) : tt('loopClear'), pri: 2 }, events)
     const r = S.riddles[1]
-    if (!r.done && r.at) { const q = xy(r.at[0], r.at[1]); if (inPoly(q, poly)) solve(1, '一整圈。书都在里面。', 1700, events) }
+    if (!r.done && r.at) { const q = xy(r.at[0], r.at[1]); if (inPoly(q, poly)) solve(1, tt('loopSolved'), 1700, events) }
   }
   function loopPts() { let n = 0; S.loops.forEach((L) => { n += L.p.length }); return n }
   function trimLoops() {
@@ -634,7 +643,7 @@ function createGame(opts) {
     if (!S.riddles[2].done) {
       for (let i = 0; i < DEADENDS.length; i += 1) {
         const e = DEADENDS[i]
-        if (Math.abs(e.x - p.x) < DEAD_M && hyp(e.x - p.x, e.y - p.y) < DEAD_M) { S.riddles[2].answer = ''; solve(2, '走到底了。回头吧，没别的路。', 0, events); break }
+        if (Math.abs(e.x - p.x) < DEAD_M && hyp(e.x - p.x, e.y - p.y) < DEAD_M) { S.riddles[2].answer = ''; solve(2, tt('deadSolved'), 0, events); break }
       }
     }
     let best = null, bd = 22
@@ -650,7 +659,7 @@ function createGame(opts) {
     walk.combo = t - walk.comboT < COMBO_MS ? walk.combo + 1 : 1
     walk.comboT = t
     events.push({ k: 'pick', find: item, combo: walk.combo })
-    if (walk.walkFinds.length === 1) say({ ic: 'cat', title: '捡到东西了。', sub: '不急着看。停下来再说。' }, events)
+    if (walk.walkFinds.length === 1) say({ ic: 'cat', title: tt('pickTitle'), sub: tt('pickSub') }, events)
   }
   function pub(f) { return { id: f.id, t: f.t, kind: f.kind, name: f.name, line: f.line, street: f.street, lat: f.lat, lng: f.lng } }
 
@@ -665,7 +674,7 @@ function createGame(opts) {
   function openPocket() {
     if (S.pocket.length) return { ok: true, events: [] }
     const ev = []
-    say({ ic: 'cat', title: '口袋是空的。', sub: '朝有光的地方走。', pri: 1 }, ev)
+    say({ ic: 'cat', title: tt('emptyTitle'), sub: tt('emptySub'), pri: 1 }, ev)
     return { ok: false, events: ev }
   }
   function keepPocket() { S.pocket.forEach(keep); S.pocket = []; touch() }
@@ -677,12 +686,12 @@ function createGame(opts) {
     const finds = walk.walkFinds.slice()
     keepPocket()
     const T = walk.track, me = T[T.length - 1] || { x: 0, y: 0 }, first = T[0] || me
-    const st = nearestStreet(me.x, me.y) || '这一带', from = nearestStreet(first.x, first.y) || '家门口'
+    const st = nearestStreet(me.x, me.y) || tt('aroundHere'), from = nearestStreet(first.x, first.y) || tt('doorstep')
     const cats = finds.filter((f) => f.kind === '店猫').length, solved = S.riddles.filter((r) => r.done).length
-    const bits = [walk.walkStreets.length ? '把' + walk.walkStreets.slice(0, 2).join('、') + '从头走到了尾' : '',
-      walk.walkLoops.length ? '绕了 ' + walk.walkLoops.length + ' 个圈' : '', cats ? '碰到 ' + cats + ' 只猫，都没理你' : ''].filter(Boolean)
-    const story = '从' + from + '走到' + st + '。' + (bits.length ? bits.join('，') + '。' : '没走完哪条街，也没绕成圈。')
-      + (finds.length ? '' : '口袋是空的，但雾散了一条。也算数。') + '这些路，你以后会认得。'
+    const bits = [walk.walkStreets.length ? tt('sStreets', { names: walk.walkStreets.slice(0, 2).join(tt('listSep')) }) : '',
+      walk.walkLoops.length ? tt('sLoops', { count: walk.walkLoops.length }) : '', cats ? tt('sCats', { count: cats }) : ''].filter(Boolean)
+    const story = tt('sFromTo', { from, to: st }) + (bits.length ? bits.join(tt('clauseSep')) + tt('stop') : tt('sNothing'))
+      + (finds.length ? '' : tt('sEmpty')) + tt('sEnd')
     const result = { finds, streets: walk.walkStreets.slice(), loops: walk.walkLoops.length, from: walk.pctBefore, to: cityPct(), story, solved }
     walk.on = false
     return result
@@ -694,7 +703,7 @@ function createGame(opts) {
     const left = S.riddles.filter((r) => !shown(r)).length
     return {
       street: st ? { name: st.name, pct: stPct(st), done: !!st.done } : null,
-      lead: left ? '还有 ' + left + ' 个谜' : '三个谜都解开了',
+      lead: left ? tt('riddlesLeft', { count: left }) : tt('riddlesDone'),
       riddles: (3 - left) + '/3',
       city: cityPct().toFixed(1),
       pocket: S.pocket.length,
@@ -702,12 +711,12 @@ function createGame(opts) {
     }
   }
   function home() {
-    const rows = Object.keys(DTOT).map((d) => [DNAME[d] || '这一片', distPct(d)]).sort((a, b) => b[1] - a[1]).slice(0, 3)
+    const rows = Object.keys(DTOT).map((d) => [DNAME[d] || tt('thisArea'), distPct(d)]).sort((a, b) => b[1] - a[1]).slice(0, 3)
     const done = Object.keys(STREETS).filter((n) => STREETS[n].done).length
     return {
       pct: cityPct(),
-      line: '走过的街 · ' + done + ' 条走完 · 圈住 ' + S.loopsN + ' 块',
-      districts: rows.map((r) => { const t = tierOf(r[1]); return { name: r[0], fill: Math.min(1, r[1] / 60), tier: t >= 0 ? TIERS[t][1] : '未到' } }),
+      line: tt('homeLine', { done, loops: S.loopsN }),
+      districts: rows.map((r) => { const t = tierOf(r[1]); return { name: r[0], fill: Math.min(1, r[1] / 60), tier: t >= 0 ? tierName(t) : tt('notYet') } }),
       riddles: riddles().map((r) => ({ tag: r.tag, text: r.text, done: r.done })),
       kinds: Object.keys(S.got).length,
     }

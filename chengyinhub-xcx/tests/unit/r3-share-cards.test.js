@@ -56,8 +56,8 @@ test('分享层版式:整色卡 + 封面 / 插画 + 弧 + 徽标 + 两行标题;
   // 默认仍是一颗 open-type=share。shareReady 缺省为真,别的宿主不用改。
   // 传假时主按钮是普通按钮「正在准备下一席」,没有 open-type=share,点了不会拉起分享。
   assert.equal((wxml.match(/open-type="share"/g) || []).length, 1)
-  assert.match(wxml, /<button wx:if="\{\{shareReady\}\}" class="sc-primary" open-type="share" data-share-kind="card" aria-label="发给微信好友"/)
-  assert.match(wxml, /<button wx:else class="sc-primary" aria-label="正在准备下一席"[^>]*>正在准备下一席<\/button>/)
+  assert.match(wxml, /<button wx:if="\{\{shareReady\}\}" class="sc-primary" open-type="share" data-share-kind="card" aria-label="\{\{L\.sendFriend\|\|'发给微信好友'\}\}"/)
+  assert.match(wxml, /<button wx:else class="sc-primary" aria-label="\{\{L\.preparing\|\|'正在准备下一席'\}\}"[^>]*>\{\{L\.preparing\|\|'正在准备下一席'\}\}<\/button>/)
   assert.doesNotMatch(wxml, /<button wx:else class="sc-primary"[^>]*open-type="share"/)
   assert.match(wxss, /\.sc-big \{[^}]*-webkit-line-clamp: 2;/)
   assert.match(wxss, /\.sc-primary \{[^}]*border-radius: var\(--cy-comp-btn-radius\)/)

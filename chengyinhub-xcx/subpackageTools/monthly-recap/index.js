@@ -1,6 +1,9 @@
 const { page } = require('../cloud-ten-runtime');
 const { createMonthlyRecapClient } = require('../utils/features/monthly-recap-client');
 const { toTimestamp } = require('../../utils/datetime');
+const i18n = require('../../utils/i18n');
+require('../i18n/tools');
+const tt = (k, p) => i18n.t('tools', k, p);
 const occurredAt = item => toTimestamp(item.occurredAtMs == null ? item.occurredAt : item.occurredAtMs);
 const COVERAGE = '仅权威完成路线会话、主题首次通关、已结算漫游地点与本人有效城市签；不从报名或客户端进度推测完成';
 function shanghai(ms) { return new Date(Number(ms) + 8 * 3600000); }
@@ -10,7 +13,7 @@ function shift(month, delta) { const [y, m] = month.split('-').map(Number); cons
 function bars(counts) {
   const max = Math.max(...counts);
   if (!(max > 0)) return [];
-  return counts.map((count, i) => ({ label: '第' + (i + 1) + '周', count, height: Math.round(count / max * 220), isMax: count === max }));
+  return counts.map((count, i) => ({ label: tt('week', { n: i + 1 }), count, height: Math.round(count / max * 220), isMax: count === max }));
 }
 // L09-060:next() 只替换当前可见记录。周次按 id 累计,末页用全部已读周,未读完的下一页保留已经画出的周柱
 function recapPatch(page, value, reset) {
@@ -24,7 +27,7 @@ function recapPatch(page, value, reset) {
     if (Number.isFinite(Number(ms))) page._weekCounts[Math.min(4, Math.floor((shanghai(ms).getUTCDate() - 1) / 7))]++;
   });
   const weeks = value.hasMore ? (reset ? [] : (page.data && page.data.weeks) || []) : bars(page._weekCounts);
-  return { items, hasMore: value.hasMore, counts: value.counts, coverage: COVERAGE, weeks, weekPicked: -1, weeksLabel: weeks.map(w => w.label + ' ' + w.count + ' 次').join('，') };
+  return { items, hasMore: value.hasMore, counts: value.counts, coverage: COVERAGE, weeks, weekPicked: -1, weeksLabel: weeks.map(w => w.label + ' ' + tt('times', { n: w.count })).join(i18n.lang() === 'en' ? ', ' : '，') };
 }
 Page(page({
   data: {"kindIndex": 0, "kinds": ["路线", "首次地点", "城市签"], "counts": null, "coverage": "", "monthLabel": "", "isCurrentMonth": true, "weeks": [], "weekPicked": -1, "weeksLabel": ""},
@@ -48,6 +51,8 @@ Page(page({
     const keep = !!(this._month && this._viewIdentity === this._identity);
     const month = keep ? this._month : /^\d{4}-\d{2}$/.test(query.month || '') && query.month <= thisMonth() ? query.month : thisMonth();
     if (!keep) this._kindIndex = 0;
+    this.setData({ kinds: [tt('kindRoutes'), tt('kindPlaces'), tt('kindStamps')] });
+
     this.setData({ kindIndex: Number.isInteger(this._kindIndex) ? this._kindIndex : 0 });
     this._viewIdentity = this._identity;
     this.setMonth(month);
@@ -57,7 +62,7 @@ Page(page({
     chooseKind(event) { const index = Number(event.detail.value); this._kindIndex = index; this.setData({ kindIndex: index }); this.refresh(); },
     refresh() { return this.run(() => this.client.load(this._month, ['routes', 'places', 'stamps'][this.data.kindIndex]), value => recapPatch(this, value, true)); },
     next() { return this.run(() => this.client.next(), value => recapPatch(this, value, false)); },
-    setMonth(month) { const [y, m] = month.split('-'); this._month = month; this.setData({ monthLabel: y + ' 年 ' + Number(m) + ' 月', isCurrentMonth: month >= thisMonth() }); this.refresh(); },
+    setMonth(month) { const [y, m] = month.split('-'); this._month = month; this.setData({ monthLabel: tt('monthLabel', { y, m: Number(m), mon: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][Number(m) - 1] }), isCurrentMonth: month >= thisMonth() }); this.refresh(); },
     prevMonth() { if (!this.data.busy) this.setMonth(shift(this._month, -1)); },
     nextMonth() { if (!this.data.busy && !this.data.isCurrentMonth) this.setMonth(shift(this._month, 1)); },
     pickKind(event) { const index = Number(event.currentTarget.dataset.index); if (this.data.busy || index === this.data.kindIndex) return; this._kindIndex = index; this.setData({ kindIndex: index }); this.refresh(); },

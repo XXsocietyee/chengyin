@@ -40,7 +40,7 @@ test('complaint older request, changed account and unloaded callbacks cannot rep
 });
 test('club join reason is bound only for own rejected join status and not other applicants',()=>{
   const fs=require('node:fs');const wxml=fs.readFileSync(path.resolve(__dirname,'../../pages/club/detail/index.wxml'),'utf8');
-  assert.match(wxml,/wx:if="\{\{!club\.isJoined && !club\.isOwner && club\.myJoinStatus === 2 && club\.myJoinReviewReason\}\}"[^>]*>申请未通过：\{\{club\.myJoinReviewReason\}\}/);
+  assert.match(wxml,/wx:if="\{\{!club\.isJoined && !club\.isOwner && club\.myJoinStatus === 2 && club\.myJoinReviewReason\}\}"[^>]*>\{\{L\.rejectedPrefix\|\|'申请未通过：'\}\}\{\{club\.myJoinReviewReason\}\}/);
   assert.doesNotMatch(wxml,/item\.myJoinReviewReason/);
 });
 test('L09-035 complaint topics reload keeps the selected activity by id, not by stale index',()=>{
@@ -65,5 +65,5 @@ test('L09-105 complaint history failure shows an inline failure line, success cl
     h.page.loadHistory();assert.equal(h.page.data.historyError,'');h.requests[1].success({code:200,data:[{id:9}]});assert.equal(h.page.data.history[0].id,9);
   }
   const wxml=require('node:fs').readFileSync(require('node:path').join(__dirname,'../../subpackageMember/complaint/index.wxml'),'utf8');
-  assert.match(wxml,/<cy-inline-error wx:elif="\{\{historyError\}\}" kind="data" title="处理进展没有加载出来" sub="\{\{historyError\}\}" \/>/);
+  assert.match(wxml,/<cy-inline-error wx:elif="\{\{historyError\}\}" kind="data" title="\{\{L\.historyFail\|\|'处理进展没有加载出来'\}\}" sub="\{\{historyError\}\}" \/>/);
 });

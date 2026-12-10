@@ -6,7 +6,7 @@
   <cy-modal-host id="cy-modal-host" />
 <view class="order-page">
 <cy-nav-bar custom-back bind:back="goBack" />
-<cy-page-title title="我的订单" />
+<cy-page-title title="{{L.orders||'我的订单'}}" />
 <view class="order-shell">
   <cy-scene-member-order-history id="orderHistory" bind:open="openScene" />
 </view>

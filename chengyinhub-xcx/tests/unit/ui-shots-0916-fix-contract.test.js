@@ -335,7 +335,7 @@ function loadTixianjilu(source) {
   vm.runInNewContext(source || read(rel), {
     getApp: () => ({}),
     Page: (value) => { definition = value },
-    require: () => ({ merchantPageShow() {}, merchantPageRestore() {} }),
+    require: (r) => { if (/(^|\/)i18n(\/member\w+)?$/.test(r)) return require(path.join(__dirname, '../..', /\/i18n\//.test(r) ? 'subpackageMember/i18n/' + r.split('/').pop() : 'utils/i18n')); return { merchantPageShow() {}, merchantPageRestore() {} } }, // mp-i18n:字典与运行时用真模块
     getCurrentPages: () => [],
     wx: {},
   }, { filename: rel })

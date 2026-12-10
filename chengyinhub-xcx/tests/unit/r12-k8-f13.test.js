@@ -32,6 +32,7 @@ function loadPage() {
       if (request === '../../utils/play-engine.js') return require('../../utils/play-engine.js');
       if (request.endsWith('/utils/session/login-reload.js')) return require('../../utils/session/login-reload.js');
       if (request.endsWith('/utils/ticket-expiry.js')) return require('../../utils/ticket-expiry.js');
+      if (/(^|\/)i18n(\/member\w+)?$/.test(request)) return require(require('path').join(__dirname, '../..', /\/i18n\//.test(request) ? 'subpackageMember/i18n/' + request.split('/').pop() : 'utils/i18n')) // mp-i18n:字典与运行时用真模块
       throw new Error('unexpected require: ' + request);
     },
   };
@@ -58,6 +59,6 @@ test('F13:没封面的票不出通用路线示意图', () => {
 test('F13:卡面封面块只在有图时挂;「生成中…」只在取码中出现', () => {
   const wxml = read('subpackageMember/signup/index.wxml').replace(/<!--[\s\S]*?-->/g, '');
   assert.match(wxml, /<view class="wc__im(?: cy-img-ph)?" wx:if="\{\{item\.wImg\}\}">/); // motion-1118 v2:封面框挂占位色
-  assert.match(wxml, /<text wx:elif="\{\{qrState === 'loading'\}\}" class="wc__qr-tip">生成中…<\/text>/);
+  assert.match(wxml, /<text wx:elif="\{\{qrState === 'loading'\}\}" class="wc__qr-tip">\{\{L\.generating\|\|'生成中…'\}\}<\/text>/);
   assert.doesNotMatch(wxml, /<text wx:else class="wc__qr-tip">生成中…/);
 });

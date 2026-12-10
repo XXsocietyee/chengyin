@@ -1,6 +1,6 @@
 <view wx:if="{{show && cur}}" class="pu {{on ? 'is-on' : ''}} pu--{{cur.key}} {{reducedMotion ? 'pu--reduced' : ''}}" style="--pu-top: {{top}}px;" catchtouchmove="noop" aria-role="dialog" aria-label="{{cur.eyebrow}}">
   <view class="pu__warm pu__warm--{{i}}"></view>
-  <view wx:if="{{!last}}" class="pu__skip" bindtap="onSkip" aria-role="button" aria-label="跳过" hover-class="pu-pressed" hover-stay-time="80">跳过</view>
+  <view wx:if="{{!last}}" class="pu__skip" bindtap="onSkip" aria-role="button" aria-label="{{L.skip||'跳过'}}" hover-class="pu-pressed" hover-stay-time="80">{{L.skip||'跳过'}}</view>
 
   <view class="pu__stage">
     <!-- 第一步:通票由碎片拼起,印章亮起 -->
@@ -52,7 +52,7 @@
     <view class="pu__dots" wx:if="{{steps.length > 1}}">
       <view wx:for="{{steps}}" wx:key="key" class="pu__dot {{index === i ? 'is-cur' : ''}}"></view>
     </view>
-    <view wx:if="{{cur.key === 'seats' && cur.inviteRegistrationId}}" class="pu__btn" bindtap="onInvite" aria-role="button" aria-label="邀请同伴" hover-class="pu-pressed" hover-stay-time="80">邀请同伴</view>
-    <view wx:else class="pu__btn" bindtap="onNext" aria-role="button" aria-label="{{last ? '完成' : '继续'}}" hover-class="pu-pressed" hover-stay-time="80">{{last ? '完成' : '继续'}}</view>
+    <view wx:if="{{cur.key === 'seats' && cur.inviteRegistrationId}}" class="pu__btn" bindtap="onInvite" aria-role="button" aria-label="{{L.inviteCompanion||'邀请同伴'}}" hover-class="pu-pressed" hover-stay-time="80">{{L.inviteCompanion||'邀请同伴'}}</view>
+    <view wx:else class="pu__btn" bindtap="onNext" aria-role="button" aria-label="{{last ? (L.done||'完成') : (L.next||'继续')}}" hover-class="pu-pressed" hover-stay-time="80">{{last ? (L.done||'完成') : (L.next||'继续')}}</view>
   </view>
 </view>

@@ -13,7 +13,7 @@ test('D6:没有付费模板 / 暂不可 行', () => {
 
 // owner 2026-11-22 方案 B:平台兑换码入口回到通行证页,但仍守 D6 —— 只在服务端开关打开时出,不出「暂不可」行
 test('D6:兑换码行只在服务端开关(redeemEnabled)打开时出', () => {
-  const rows = wxml.match(/<view[^>]*>\s*<view class="mk-row__main"><text class="mk-row__title">兑换码<\/text>/g) || []
+  const rows = wxml.match(/<view[^>]*>\s*<view class="mk-row__main"><text class="mk-row__title">\{\{L\.code\|\|'兑换码'\}\}<\/text>/g) || []
   assert.equal(rows.length, 1)
   assert.match(rows[0], /wx:if="\{\{redeemEnabled\}\}"/)
 })

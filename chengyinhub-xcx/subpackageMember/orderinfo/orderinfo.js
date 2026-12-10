@@ -1,8 +1,11 @@
 // 深链兼容壳。旧 id 详情与订单中心入口分别委托组件。
+const i18n = require('../../utils/i18n');
+require('../i18n/memberShell');
 
 Page({
   data: { id: '', navScrolled: false, orderCenter: false },
   onLoad(options) {
+    i18n.attach(this, 'memberShell');
     if (options && Object.prototype.hasOwnProperty.call(options, 'outTradeNo')) {
       this._outTradeNo = options.outTradeNo;
       this.setData({ orderCenter: true });

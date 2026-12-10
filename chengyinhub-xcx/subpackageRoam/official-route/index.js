@@ -7,6 +7,9 @@ const { normalizeRouteDetail } = require('../utils/official-route.js')
 function openAddress() { return require('../../utils/open-address.js') }
 const { ROAM_SHARE_COVER } = require('../../utils/roam-menu-share.js')
 const SHARE_PATH = '/subpackageRoam/official-route/index'
+const i18n = require('../../utils/i18n')
+require('../i18n/roamRoutes')
+const tt = (k, p) => i18n.t('roamRoutes', k, p)
 
 Page({
   data: {
@@ -16,6 +19,7 @@ Page({
     route: null,
   },
   onLoad(options) {
+    i18n.attach(this, 'roamRoutes')
     const id = String((options && options.id) || '')
     this._id = /^\d{1,18}$/.test(id) ? id : ''
     if (!this._id) { this.setData({ state: 'notfound' }); return }
@@ -52,7 +56,7 @@ Page({
   // 第九轮 m4:好友与朋友圈分享(owner 2026-11-04 放行路线详情 GET,游客与朋友圈单页模式都能读到已上架路线)。
   _shareCard() {
     const route = this.data.state === 'ready' ? this.data.route : null
-    return { title: (route && route.name) || '城瘾官方线路', imageUrl: (route && route.cover) || ROAM_SHARE_COVER }
+    return { title: (route && route.name) || tt('shareTitle'), imageUrl: (route && route.cover) || ROAM_SHARE_COVER }
   },
   onShareAppMessage() {
     const card = this._shareCard()

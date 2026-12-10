@@ -6,6 +6,9 @@
  * L09-097
  * 原 public-catalog.js 只剩这里用到的查询参数与读回两段,并入本文件;城市合集页那套卡片/筛选/分享/详情已随页面下线(F14c)。 */
 
+const i18n = require('../../utils/i18n')
+require('../i18n/memberMarket')
+const tt = (k, p) => i18n.t('memberMarket', k, p)
 function isRecord(v) { return !!v && typeof v === 'object' && !Array.isArray(v) }
 function num(v) {
   if (v == null || v === '' || typeof v === 'boolean') return NaN
@@ -47,14 +50,14 @@ function coveredByPass(row) {
 function minutesText(seconds) {
   const n = Number(seconds)
   if (!Number.isFinite(n) || n <= 0) return ''
-  return '约 ' + Math.max(1, Math.round(n / 60)) + ' 分钟'
+  return tt('aboutMin', { n: Math.max(1, Math.round(n / 60)) })
 }
 
 /* 保留现有卡片布局,读取公开目录逐主题的 passCovered；响应级持有状态不能代替主题覆盖。 */
 function passLibraryCard(row) {
   if (!row || typeof row !== 'object' || row.id == null || row.id === '' || !row.name) return null
   const pt = Number(row.productType)
-  const kind = pt === 1 ? '城市定向' : (pt === 2 ? '自由探索' : '')
+  const kind = pt === 1 ? tt('orient') : (pt === 2 ? tt('freeExplore') : '')
   const city = row.cityName ? String(row.cityName) : ''
   return {
     id: String(row.id),
@@ -67,8 +70,12 @@ function passLibraryCard(row) {
     tags: [kind, city].filter(Boolean)
   }
 }
+// 展示用筛选标签(当前语言);KINDS 保留中文原文
+function localKinds() {
+  return KINDS.map((k) => Object.assign({}, k, { label: tt({ all: 'kAll', city: 'orient', free: 'freeExplore' }[k.key]) }))
+}
 function passLibraryList(rows) {
   return (Array.isArray(rows) ? rows : []).map(passLibraryCard).filter(Boolean)
 }
 
-module.exports = { KINDS, PAGE_SIZE, kindByKey, query, coveredByPass, passLibraryCard, passLibraryList, readPage }
+module.exports = { KINDS, localKinds, PAGE_SIZE, kindByKey, query, coveredByPass, passLibraryCard, passLibraryList, readPage }

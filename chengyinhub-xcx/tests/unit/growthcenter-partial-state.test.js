@@ -404,7 +404,7 @@ test('成长中心：下拉刷新仍重拉两组数据，内部诊断不进入�
 test('总积分排名单位保留真实名次并对缺失或0提供兜底', () => {
   const wxml=fs.readFileSync(WXML_PATH,'utf8')
   // R11 p1 F-4(业主):0 分/没有名次时不写「第 — 名」,只留「总积分榜」入口;有名次才写第几名
-  const expression=wxml.match(/wx:if="{{([^}]+)}}"[^>]*>总积分榜 · 第\s*{{([^}]+)}}\s*名/)
+  const expression=wxml.match(/wx:if="{{([^}]+)}}"[^>]*>\{\{L\.gcTotalBoard\|\|'总积分榜'\}\} · \{\{L\.gcRankNo\|\|'第'\}\}\s*{{([^}]+)}}\s*\{\{L\.isEn \? '' : '名'\}\}/)
   assert.ok(expression)
   assert.match(expression[1], /^\s*me\s*&&\s*me\.rank\s*$/)
   // 第十一轮 i1:WXML 孤立单位门禁要求「名」前的插值带 || 兜底;外层 wx:if 已保证有名次才显示,兜底永远走不到
@@ -412,7 +412,7 @@ test('总积分排名单位保留真实名次并对缺失或0提供兜底', () =
   const visible=new Function('me','return !!('+expression[1]+')')
   for(const rank of [1,7,100]) assert.equal(visible({rank}),true)
   for(const rank of [undefined,null,0]) assert.equal(visible({rank}),false)
-  assert.match(wxml,/wx:elif="{{rankLoaded}}"[^>]*>总积分榜</)
+  assert.match(wxml,/wx:elif="{{rankLoaded}}"[^>]*>\{\{L\.gcTotalBoard\|\|'总积分榜'\}\}</)
 })
 
 
@@ -512,7 +512,7 @@ test('L09-050 首次读取失败显示失败提示与重试,重试重读概览�
   assert.equal(page.data.showBadgeEmpty, false)
   const wxml = fs.readFileSync(WXML_PATH, 'utf8')
   assert.match(wxml, /wx:elif="\{\{overviewState === 'loading' \|\| overviewState === 'refreshing'\}\}" class="gc-badge-loading"/)
-  assert.match(wxml, /<view wx:else class="gc-badge-empty" aria-role="alert">\s*<view class="gc-empty-heading"><text>成长数据没有加载出来<\/text><\/view>\s*<cy-btn bindtap="retryGrowth">重试<\/cy-btn>/)
+  assert.match(wxml, /<view wx:else class="gc-badge-empty" aria-role="alert">\s*<view class="gc-empty-heading"><text>\{\{L\.gcLoadFail\|\|'成长数据没有加载出来'\}\}<\/text><\/view>\s*<cy-btn bindtap="retryGrowth">\{\{L\.retry\|\|'重试'\}\}<\/cy-btn>/)
   requests = []
   page.retryGrowth()
   assert.deepEqual(requests.map((r) => r.url).filter((u) => /growth|my-completed|rank/.test(u)).length >= 4, true)

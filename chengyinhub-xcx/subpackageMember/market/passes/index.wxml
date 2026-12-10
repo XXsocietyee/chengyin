@@ -5,24 +5,24 @@
   <cy-modal-host id="cy-modal-host" />
   <view class="mk__frame" style="padding-top: {{statusBarHeight + navBarHeight}}px;">
     <cy-nav-bar plain custom-back bind:back="goBack" />
-    <cy-page-title title="通行证" safe-top="{{false}}" />
+    <cy-page-title title="{{L.navPasses||'通行证'}}" safe-top="{{false}}" />
     <view class="mk__body">
       <!-- r2-store 积分余额卡(STRUCTURE 票夹结构):余额只读服务端,点进原积分明细;通行证(平台会员)卡在可购买分段顶部,服务端未开放时不出 -->
-      <view class="mk-balance" wx:if="{{pointBalance !== null}}" bindtap="goPoints" hover-class="cy-pressed" hover-stay-time="80" aria-role="button" aria-label="积分 {{pointBalance}}，查看积分记录">
-        <view class="mk-balance__main"><text class="mk-balance__k">积分</text><text class="mk-balance__v">{{pointShown}}</text></view>
-        <view class="mk-balance__go"><text>积分记录</text><cy-icon name="chevron-right" size="28" /></view>
+      <view class="mk-balance" wx:if="{{pointBalance !== null}}" bindtap="goPoints" hover-class="cy-pressed" hover-stay-time="80" aria-role="button" aria-label="{{L.pointsLabel||'积分 '}}{{pointBalance}}{{L.viewPoints||'，查看积分记录'}}">
+        <view class="mk-balance__main"><text class="mk-balance__k">{{L.points||'积分'}}</text><text class="mk-balance__v">{{pointShown}}</text></view>
+        <view class="mk-balance__go"><text>{{L.pointsHistory||'积分记录'}}</text><cy-icon name="chevron-right" size="28" /></view>
       </view>
       <cy-tabs variant="chip" tabs="{{tabs}}" active="{{tab}}" bind:change="onTab" />
       <cy-skeleton wx:if="{{state === 'loading'}}" type="list" count="3" />
-      <cy-error wx:elif="{{state === 'error'}}" title="加载失败" retry="重试" bind:retry="load" class="cy-fade-in" />
+      <cy-error wx:elif="{{state === 'error'}}" title="{{L.loadFail||'加载失败'}}" retry="{{L.retry||'重试'}}" bind:retry="load" class="cy-fade-in" />
       <block wx:elif="{{tab === 'shop'}}">
         <!-- l-pass 通行证(平台会员):服务端 enabled 才出;点进通行证页购买 -->
-        <view class="mk-member cy-fade-in" wx:if="{{member}}" bindtap="goMembership" hover-class="cy-pressed" hover-stay-time="80" aria-role="button" aria-label="通行证 {{member.side}}">
-          <text class="mk-member__t">通行证</text>
+        <view class="mk-member cy-fade-in" wx:if="{{member}}" bindtap="goMembership" hover-class="cy-pressed" hover-stay-time="80" aria-role="button" aria-label="{{L.passLabel||'通行证 '}}{{member.side}}">
+          <text class="mk-member__t">{{L.pass||'通行证'}}</text>
           <text class="mk-member__s" wx:if="{{member.side}}">{{member.side}}</text>
           <cy-icon name="chevron-right" size="28" />
         </view>
-        <cy-empty fill class="cy-fill-state cy-fade-in" size="lg" wx:if="{{!products.length && !member}}" kind="empty" title="暂无在售通行证" />
+        <cy-empty fill class="cy-fill-state cy-fade-in" size="lg" wx:if="{{!products.length && !member}}" kind="empty" title="{{L.noPasses||'暂无在售通行证'}}" />
         <view class="mk-card cy-fade-in" wx:for="{{products}}" wx:key="id" bindtap="openProduct" data-id="{{item.id}}"
               hover-class="cy-pressed" hover-stay-time="80" aria-role="button" aria-label="{{item.name}}">
           <view class="mk-card__head">
@@ -32,19 +32,19 @@
           <text class="mk-card__name">{{item.name}}</text>
           <text class="mk-card__meta" wx:if="{{item.validity}}">{{item.validity}}</text>
           <view class="mk-card__foot">
-            <text class="mk-card__cover" wx:if="{{item.coverCount}}">含 {{item.coverCount || 0}} 个作品{{item.seats ? ' · ' + item.seats : ''}}</text>
+            <text class="mk-card__cover" wx:if="{{item.coverCount}}">{{L.includes||'含 '}}{{item.coverCount || 0}}{{L.works||' 个作品'}}{{item.seats ? ' · ' + item.seats : ''}}</text>
             <text class="mk-card__price" wx:if="{{item.price}}">{{item.price}}</text>
           </view>
         </view>
         <!-- l-after(proto ps-pass「进入游戏主题库 ›」):整页主题库在分包 market/library;qx-final:主题库读通行证接口,只在服务端开放通行证(member)时出 -->
         <block wx:if="{{state === 'ready'}}">
-          <view class="mk-row mk-row--go cy-fade-in" wx:if="{{member}}" bindtap="goLibrary" hover-class="cy-pressed" hover-stay-time="80" aria-role="button" aria-label="进入游戏主题库">
-            <view class="mk-row__main"><text class="mk-row__title">游戏主题库</text></view>
+          <view class="mk-row mk-row--go cy-fade-in" wx:if="{{member}}" bindtap="goLibrary" hover-class="cy-pressed" hover-stay-time="80" aria-role="button" aria-label="{{L.enterLibrary||'进入游戏主题库'}}">
+            <view class="mk-row__main"><text class="mk-row__title">{{L.library||'游戏主题库'}}</text></view>
             <cy-icon name="chevron-right" size="28" />
           </view>
           <!-- 平台兑换码:服务端开关 channel.platform-issued.enabled 打开才出 -->
-          <view class="mk-row mk-row--go cy-fade-in" wx:if="{{redeemEnabled}}" bindtap="goRedeem" hover-class="cy-pressed" hover-stay-time="80" aria-role="button" aria-label="兑换码">
-            <view class="mk-row__main"><text class="mk-row__title">兑换码</text></view>
+          <view class="mk-row mk-row--go cy-fade-in" wx:if="{{redeemEnabled}}" bindtap="goRedeem" hover-class="cy-pressed" hover-stay-time="80" aria-role="button" aria-label="{{L.code||'兑换码'}}">
+            <view class="mk-row__main"><text class="mk-row__title">{{L.code||'兑换码'}}</text></view>
             <cy-icon name="chevron-right" size="28" />
           </view>
         </block>
@@ -52,7 +52,7 @@
       <block wx:elif="{{tab === 'orders'}}">
         <!-- 2026-12-04 修 CI:#20(6e1f4e4e)把「主题库/兑换码」并回 shop 分支后,orders/gifts 分支才真正接进骨架屏 wx:elif 链,
              按 motion-1118 ④ 给各分支直接子元素补 cy-fade-in(与 shop 分支一致) -->
-        <cy-empty fill class="cy-fill-state cy-fade-in" size="lg" wx:if="{{!orders.length && !passOrders.length}}" kind="empty" title="还没有通行证订单" />
+        <cy-empty fill class="cy-fill-state cy-fade-in" size="lg" wx:if="{{!orders.length && !passOrders.length}}" kind="empty" title="{{L.noOrders||'还没有通行证订单'}}" />
         <view class="mk-group cy-fade-in" wx:if="{{passOrders.length}}">
           <view class="mk-row" wx:for="{{passOrders}}" wx:key="key" data-no="{{item.key}}" bindtap="openPassOrder" hover-class="cy-pressed" hover-stay-time="80" aria-role="button" aria-label="{{item.name}} {{item.state}}">
             <view class="mk-row__main">
@@ -79,8 +79,8 @@
         </view>
       </block>
       <block wx:else>
-        <cy-empty fill class="cy-fill-state cy-fade-in" size="lg" wx:if="{{!giftsBought.length && !giftsReceived.length}}" kind="empty" title="还没有礼品记录" />
-        <text class="mk-group__title" wx:if="{{giftsBought.length}}">我送出的</text>
+        <cy-empty fill class="cy-fill-state cy-fade-in" size="lg" wx:if="{{!giftsBought.length && !giftsReceived.length}}" kind="empty" title="{{L.noGifts||'还没有礼品记录'}}" />
+        <text class="mk-group__title" wx:if="{{giftsBought.length}}">{{L.sent||'我送出的'}}</text>
         <view class="mk-group cy-fade-in" wx:if="{{giftsBought.length}}">
           <view class="mk-row" wx:for="{{giftsBought}}" wx:key="key">
             <view class="mk-row__main">
@@ -91,7 +91,7 @@
             <text class="mk-row__sub" wx:if="{{item.time}}">{{item.time}}</text>
           </view>
         </view>
-        <text class="mk-group__title" wx:if="{{giftsReceived.length}}">我领取的</text>
+        <text class="mk-group__title" wx:if="{{giftsReceived.length}}">{{L.received||'我领取的'}}</text>
         <view class="mk-group cy-fade-in" wx:if="{{giftsReceived.length}}">
           <view class="mk-row" wx:for="{{giftsReceived}}" wx:key="key">
             <view class="mk-row__main"><text class="mk-row__title">{{item.name || item.state}}</text><text class="mk-row__sub" wx:if="{{item.name}}">{{item.state}}</text></view>

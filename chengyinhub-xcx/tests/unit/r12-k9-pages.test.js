@@ -33,7 +33,7 @@ test('p1 N-6:产品代码里不再有「请返回重新进入」(标题 + 返回
 
 test('p1 N-6:会话缺参态有「返回消息列表」;底栏解释为空时整行不出', () => {
   const wxml = read('subpackageB/pages/im/chat/index.wxml');
-  assert.match(wxml, /kind="missing-param" cta="返回" bind:cta="returnToMessageList"/);
+  assert.match(wxml, /kind="missing-param" cta="\{\{L\.back\|\|'返回'\}\}" bind:cta="returnToMessageList"/);
   assert.match(wxml, /wx:if="\{\{disabled \|\| \(loadState !== 'ready' && sendBlockedMap\[loadState\]\)\}\}" class="disabled-tip"/);
   assert.match(read('subpackageB/pages/im/chat/index.js'), /      missing: '',/);
 });
@@ -49,7 +49,7 @@ test('p1 N-4:别人的参与记录 / 已不存在的记录 → 「链接已失�
   assert.match(js, /that\.setData\(\{ loadState: 'missing-param', missingTitle: '链接已失效', errorActionText: '返回' \}\)/);
   assert.match(js, /if \(!this\.data\.id \|\| this\.data\.loadState === 'missing-param'\) \{\n        this\.backToList\(\);/);
   const wxml = read('subpackageMember/components/scene-member-participation-detail/index.wxml');
-  assert.match(wxml, /wx:elif="\{\{loadState === 'missing-param'\}\}" kind="missing-param" title="\{\{missingTitle\}\}" cta="\{\{errorActionText\}\}" bind:cta="onErrorAction"/);
+  assert.match(wxml, /wx:elif="\{\{loadState === 'missing-param'\}\}" kind="missing-param" title="\{\{missingTitle === '链接已失效' \? \(L\.linkExpired\|\|'链接已失效'\) : missingTitle\}\}" cta="\{\{errorActionText === '返回' \? \(L\.back\|\|'返回'\) : errorActionText === '重试' \? \(L\.retry\|\|'重试'\) : errorActionText\}\}" bind:cta="onErrorAction"/);
 });
 
 test('p1 N-5 剩余:排行榜游客只说一遍「登录后查看排行榜」;队伍详情游客不写「请重新登录后再打开这支队伍」', () => {
@@ -63,12 +63,12 @@ test('p1 N-5 剩余:排行榜游客只说一遍「登录后查看排行榜」;�
 test('p1 N-7:新玩家足迹四行全 0 时不画「我的足迹」', () => {
   const js = read('subpackageP3/pages/growthcenter/index/index.js');
   assert.match(js, /footprintEmpty: allSuccess && \(overview\.stats \|\| \[\]\)\.every\(\(item\) => !Number\(item && item\.value\)\)/);
-  assert.match(read('subpackageP3/pages/growthcenter/index/index.wxml'), /<view class="gc-section" wx:if="\{\{!footprintEmpty\}\}">\s*<view class="gc-section-head"><text class="gc-section-title">我的足迹/);
+  assert.match(read('subpackageP3/pages/growthcenter/index/index.wxml'), /<view class="gc-section" wx:if="\{\{!footprintEmpty\}\}">\s*<view class="gc-section-head"><text class="gc-section-title">\{\{L\.gcFootprints\|\|'我的足迹'\}\}/);
 });
 
 test('p1 N-8:角色卡没有可见属性 → 「链接已失效 · 返回」,四行解释不再叠', () => {
   const wxml = read('subpackageMember/character/index.wxml');
-  assert.match(wxml, /<cy-empty wx:if="\{\{\(state === 'ready' \|\| state === 'template'\) && !card\.attributes\.length && !card\.rpg\}\}"[^>]*title="链接已失效" cta="返回" bind:cta="backToParticipation" \/>/);
+  assert.match(wxml, /<cy-empty wx:if="\{\{\(state === 'ready' \|\| state === 'template'\) && !card\.attributes\.length && !card\.rpg\}\}"[^>]*title="\{\{L\.stmissingparam\|\|'链接已失效'\}\}" cta="\{\{L\.back\|\|'返回'\}\}" bind:cta="backToParticipation" \/>/);
   assert.doesNotMatch(wxml, /该主题尚未配置可见属性/);
 });
 
@@ -87,7 +87,7 @@ test('p1 N-10:会话链接没带名字时从会话列表取对方昵称;徽章�
   assert.match(js, /this\._needPeerName = !name && Number\(type\) === 1;/);
   assert.match(js, /if \(that\._needPeerName && !that\.data\.name\) that\._fillPeerName\(\);/);
   assert.match(js, /_fillPeerName\(\) \{[\s\S]*?url: '\/api\/im\/conversations'[\s\S]*?this\.setData\(\{ name: nickname, heroName: nickname \}\)/);
-  assert.match(read('subpackageP3/pages/badge-3d/index.wxml'), /<view class="b3__name" wx:if="\{\{name !== '徽章'\}\}">\{\{name\}\}<\/view>/);
+  assert.match(read('subpackageP3/pages/badge-3d/index.wxml'), /<view class="b3__name" wx:if="\{\{name !== \(L\.badge \|\| '徽章'\)\}\}">\{\{name\}\}<\/view>/);
 });
 
 test('p1 N-11:结算的「订单金额」只在有减项时出现', () => {
@@ -98,7 +98,7 @@ test('p1 N-11:结算的「订单金额」只在有减项时出现', () => {
 test('p1 N-13:别人的券 → 「这张券不在你的券包里 · 返回」,不是「稍后重试」', () => {
   const js = read('subpackageMember/components/cy/scene-qr-coupon/index.js');
   assert.match(js, /\/无权查看该券\/\.test\(String\(res\.msg \|\| ''\)\)\) \{ this\._qrOwner = undefined; this\.clearTimers\(\); this\.setData\(\{ state: 'notmine'/);
-  assert.match(read('subpackageMember/components/cy/scene-qr-coupon/index.wxml'), /wx:elif="\{\{state === 'notmine'\}\}" fill size="lg" title="这张券不在你的券包里" cta="返回" bind:cta="close"/);
+  assert.match(read('subpackageMember/components/cy/scene-qr-coupon/index.wxml'), /wx:elif="\{\{state === 'notmine'\}\}" fill size="lg" title="\{\{L\.notMine\|\|'这张券不在你的券包里'\}\}" cta="\{\{L\.back\|\|'返回'\}\}" bind:cta="close"/);
 });
 
 test('p1 N-14:没有这一场的票被拒 → 按钮变「去买这一场的票」,去结算', () => {
@@ -110,7 +110,7 @@ test('p1 N-14:没有这一场的票被拒 → 按钮变「去买这一场的票�
 
 test('p1 N-16:参与详情与订单详情、票夹同叫「开始游戏」', () => {
   const wxml = read('subpackageMember/components/scene-member-participation-detail/index.wxml');
-  assert.match(wxml, /bindtap="goPlay"[^>]*>开始游戏<\/view>/);
+  assert.match(wxml, /bindtap="goPlay"[^>]*>(?:\{\{L\.startGame\|\|'开始游戏'\}\}|开始游戏)<\/view>/);
   assert.doesNotMatch(wxml, />开始玩</);
 });
 
@@ -191,7 +191,7 @@ test('j5 N6 / N7:编辑在售活动被拒不说「活动尚未发布」;「保�
 });
 
 test('j6 F9:没付的单不写「微信实付」;取消待支付订单用中文标点', () => {
-  assert.match(read('subpackageMember/components/cy/scene-member-order-detail/index.wxml'), /\? '微信实付' : '微信待付'\}\}<\/text>/);
+  assert.match(read('subpackageMember/components/cy/scene-member-order-detail/index.wxml'), /\? \(L\.paidViaWechat\|\|'微信实付'\) : \(L\.dueViaWechat\|\|'微信待付'\)\}\}<\/text>/);
   const da = read('utils/danger-actions.js');
   assert.match(da, /'订单关闭，不再保留名额'/);
   assert.match(da, /'此操作不可撤销，需要时请重新下单'/);

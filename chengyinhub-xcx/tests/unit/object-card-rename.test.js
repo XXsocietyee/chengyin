@@ -24,6 +24,7 @@ function loadPage() {
       if (id.endsWith('/toast.js')) return (msg) => toasts.push(msg);
       // master 的卡册页按当前登录身份读写(utils/session/login-reload.js),夹具给一个已登录账号
       if (id.endsWith('/login-reload.js')) return require(path.join(root, 'utils/session/login-reload.js'));
+      if (id.includes('i18n')) return require(path.resolve(root, 'subpackageP3/pages/object-cards/index', id));
       return {};
     },
   });
@@ -92,8 +93,8 @@ test('页面接线:名称行可点、改名半屏用 cy-sheet + cy-field;回调�
   // 2026-10-30 业主定稿 P-3:藏品册成了「收集册 · 藏品」,标题由收集册的段头给
   assert.match(wxml, /<album-head active="object">/, '收集册段头');
   assert.match(wxml, /bindtap="onRenameStart" aria-role="button"/);
-  assert.match(wxml, /<cy-sheet show="\{\{renaming\}\}" title="改名"/);
-  assert.match(wxml, /<cy-field label="卡名"/);
+  assert.match(wxml, /<cy-sheet show="\{\{renaming\}\}" title="\{\{L\.rename\|\|'改名'\}\}"/);
+  assert.match(wxml, /<cy-field label="\{\{L\.cardName\|\|'卡名'\}\}"/);
   const submit = js.match(/onRenameSubmit\(\)\s*\{[\s\S]*?\n {2}\},/)[0];
   assert.doesNotMatch(submit, /success\s*\(res\)\s*\{|fail\s*\(\)\s*\{/);
 });

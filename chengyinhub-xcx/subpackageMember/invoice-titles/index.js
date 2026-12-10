@@ -3,6 +3,9 @@
 const cyToast = require('../../utils/toast.js');
 const modal = require('../../utils/modal.js');
 const { INVOICE_METHODS, baseData, invoice, titleLine, go } = require('../invoice/base.js');
+const i18n = require('../../utils/i18n');
+require('../i18n/memberInvoice');
+const tt = (k, p) => i18n.t('memberInvoice', k, p);
 
 Page({
   ...INVOICE_METHODS,
@@ -33,7 +36,7 @@ Page({
       this.setData({ titlePending: false, titleRequestId: '' });
       this.loadTitles();
     }, '', res => {
-      if (res && res.errorCode === 'INVOICE_NOT_FOUND') { cyToast('暂未查到这次保存'); return true; }
+      if (res && res.errorCode === 'INVOICE_NOT_FOUND') { cyToast(tt('notFoundSave')); return true; }
       return false;
     });
   },
@@ -46,7 +49,7 @@ Page({
     if (!this.ready() || this.data.writing) return;
     const id = invoice.exactId(e.currentTarget.dataset.id), epoch = this._epoch;
     if (!this.data.titles.some(row => row.id === id)) return;
-    modal.show({ title: '删除发票抬头', content: '删除后不影响已提交的申请。', confirmText: '删除', danger: true,
+    modal.show({ title: tt('delTitle'), content: tt('delContent'), confirmText: tt('del'), danger: true,
       success: result => {
         if (!result.confirm || !this.current(epoch)) return;
         this.setData({ deleting: id });
@@ -55,8 +58,8 @@ Page({
         }, result => {
           this.setData({ deleting: '' });
           if (result.status === 'success') { this.loadTitles(); return; }
-          if (result.status === 'unknown') cyToast('删除结果未确认，请刷新查看');
-          else cyToast(result.response && result.response.msg, { fallback: '删除未完成' });
+          if (result.status === 'unknown') cyToast(tt('delUnknown'));
+          else cyToast(result.response && result.response.msg, { fallback: tt('delFail') });
         });
       } });
   },

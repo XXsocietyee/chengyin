@@ -111,7 +111,7 @@ test('紧急求助:D-38 业主决定「不要紧急求助」,游玩页入口与�
 
 test('附近队伍卡:接上既有举报 sheet(分包异步化),队长卡不出举报', () => {
   const wxml = read('subpackageRoam/nearby/index.wxml');
-  assert.match(wxml, /class="mt-report" bindtap="openTeamReport"[^>]*>举报队伍</);
+  assert.match(wxml, /class="mt-report" bindtap="openTeamReport"[^>]*>\{\{L\.report\|\|'举报队伍'\}\}</);
   assert.match(wxml, /<team-report-sheet show="\{\{reportShow\}\}" team-id="\{\{reportTeamId\}\}" bind:close="closeTeamReport" \/>/);
   const page = json('subpackageRoam/nearby/index.json');
   assert.equal(page.usingComponents['team-report-sheet'], '/subpackageMember/components/cy/team-report-sheet/index');

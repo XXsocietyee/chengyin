@@ -14,6 +14,9 @@ const cyToast = require('../../utils/toast.js');
 const { resolveMenuChrome } = require('../../utils/nav-safe-area.js');
 const { readReducedMotion } = require('../../utils/motion-preference.js');
 const { safeDecode } = require('../../utils/safe-decode.js');
+const i18n = require('../../utils/i18n');
+require('../i18n/roamStamp');
+const tt = (k, p) => i18n.t('roamStamp', k, p);
 
 // 配文上限。§6.4 定的是 30 字带计数 —— 比试玩台那版(40)紧,按裁决走。
 const CAPTION_MAX = 30;
@@ -95,8 +98,9 @@ Page({
   onPrivacyGateSettled() { this.setData({ privacyGateShow: false }); },
 
   onLoad(q) {
+    i18n.attach(this, 'roamStamp');
     const kind = (q && q.kind) || 'sign';
-    const place = safeDecode((q && q.place) || '') || '这一站';
+    const place = safeDecode((q && q.place) || '') || tt('thisStop');
     const now = new Date();
     let topSafe = 96;
     try {
@@ -106,7 +110,9 @@ Page({
       topSafe = resolveMenuChrome(w, getMenu && getMenu.call(wx)).contentTop;
     } catch (e) { /* 拿不到胶囊坐标就用兜底 96,内容照样不会钻到胶囊底下 */ }
     this.setData({
-      title: kind === 'sticker' ? '城市贴纸' : '今日城市签',
+      title: kind === 'sticker' ? tt('sticker') : tt('todaySign'),
+      sendLabel: tt('drop'),
+      hint: tt('dragHint'),
       place,
       topSafe,
       reducedMotion: readReducedMotion(),
@@ -191,7 +197,7 @@ Page({
     const rot = Math.max(-6, Math.min(6, dx / 18));
     const over = this._overBox(t.clientX, t.clientY);
     const noteRot = Number(rot.toFixed(1));
-    const hint = over ? '松手，投进去' : '把它拖进信箱，或点下面';
+    const hint = over ? tt('release') : tt('dragHint');
     // 静态键两种写法(U4 门禁要能核对顶层字段):状态没变只写位置,变了连状态一起写
     if (this.data.noteScale === 0.88 && over === this.data.boxArmed && hint === this.data.hint) this.setData({ noteDx: dx, noteDy: dy, noteRot });
     else this.setData({ noteDx: dx, noteDy: dy, noteRot, noteScale: 0.88, boxArmed: over, hint });
@@ -215,7 +221,7 @@ Page({
     this.setData({
       noteTrans: 'transform .34s cubic-bezier(.3,1.4,.5,1)',
       noteDx: 0, noteDy: 0, noteRot: 0, noteScale: 1,
-      hint: '把它拖进信箱，或点下面',
+      hint: tt('dragHint'),
     });
   },
 
@@ -227,8 +233,8 @@ Page({
    */
   _deliver(dx0, dy0) {
     if (this.data.sent || this.data.sending) return;
-    if (!this.data.photo) { cyToast('先拍一张'); return; }
-    this.setData({ sending: true, sendLabel: '换 TA 那张…' });
+    if (!this.data.photo) { cyToast(tt('shootFirst')); return; }
+    this.setData({ sending: true, sendLabel: tt('swapping') });
 
     // 动画:纸缩进投信口。拖进去的比点按钮的短一点 —— 手已经把它送到门口了。
     const dragged = !!(dx0 || dy0);
@@ -242,7 +248,7 @@ Page({
       this._later(fly, 190);
     }
     const t0 = dragged ? 0 : 190;
-    this._later(() => { this.setData({ sent: true, hint: '投进去了' }); this._thump(); }, t0 + dur - 40);
+    this._later(() => { this.setData({ sent: true, hint: tt('dropped') }); this._thump(); }, t0 + dur - 40);
 
     this._postAndExchange();
   },
@@ -281,7 +287,7 @@ Page({
       bizType: 'stamp',
       onDone(r) {
         const url = r && r.results && r.results[0];
-        if (!url) { that._failDeliver('图没传上去，回去重试一次'); return; }
+        if (!url) { that._failDeliver(tt('uploadFail')); return; }
         that._createStamp(url, state.idem);
       },
     });
@@ -290,7 +296,7 @@ Page({
   _createStamp(picUrl, idem) {
     req('/api/roam/stamp/create', { picUrl, caption: this.data.note, idempotencyKey: idem }).then((res) => {
       const id = res && res.code == 200 && res.data ? res.data.id : null;
-      if (!id) { this._failDeliver((res && res.msg) || '没存上，回去重试一次'); return; }
+      if (!id) { this._failDeliver((res && res.msg) || tt('saveFail')); return; }
       if (this._stampState) this._stampState.stampId = id;   // 换失败再重试时复用它,不再 create
       this._exchange(id);
     });
@@ -299,7 +305,7 @@ Page({
   _exchange(givenStampId) {
     req('/api/roam/stamp/exchange', { givenStampId }).then((res) => {
       const d = res && res.code == 200 ? res.data : null;
-      if (!d) { this._failDeliver((res && res.msg) || '换的时候断了，回去重试一次'); return; }
+      if (!d) { this._failDeliver((res && res.msg) || tt('swapFail')); return; }
       const stamp = d.exchanged ? d.stamp : null;
       const serial = stamp && stamp.id ? Number(stamp.id) : 0;
       this.setData({
@@ -311,7 +317,7 @@ Page({
         gotAt: stamp ? String(stamp.createTime || '').slice(0, 16).replace('T', ' ') : '',
         serial: 'NO. ' + String(serial % 10000).padStart(4, '0'),
         bars: barcodeOf(serial),
-        hint: stamp ? '按住小票，往下拉' : '',
+        hint: stamp ? tt('pullDown') : '',
         sending: false,
       }, () => { if (this.data.got) this._printOut(); });
     });
@@ -321,7 +327,7 @@ Page({
   _failDeliver(msg) {
     this._clearTimers();
     this.setData({
-      sending: false, sent: false, sendLabel: '投进信箱',
+      sending: false, sent: false, sendLabel: tt('drop'),
       letterTrans: 'none', letterY: 0, letterOpacity: 1, boxTrans: 'none', boxY: 0,
       hint: msg, noteTrans: 'transform .3s ease', noteDx: 0, noteDy: 0,
       noteRot: 0, noteScale: 1, noteOpacity: 1,
@@ -373,7 +379,7 @@ Page({
     this.setData({ paperTrans: 'transform 280ms cubic-bezier(.2,.8,.3,1)', paperY: dy * 0.7 + 54, paperRot: -6 });
     this._later(() => {
       wx.vibrateShort && wx.vibrateShort({ type: 'light' });
-      this.setData({ torn: true, paperTrans: 'none', paperY: 0, paperRot: 0, hint: '刮开 TA 留给你的那句' },
+      this.setData({ torn: true, paperTrans: 'none', paperY: 0, paperRot: 0, hint: tt('scratchHint') },
         () => this._initScratch());
     }, 240);
   },
@@ -399,7 +405,7 @@ Page({
       g.fillStyle = '#6E747D';   /* ds-ok 刮层上「刮开」二字,同上 */
       g.font = '500 12px sans-serif';
       g.textAlign = 'center';
-      g.fillText('刮开', item.width / 2, item.height / 2 + 4);
+      g.fillText(tt('scratch'), item.width / 2, item.height / 2 + 4);
       g.globalCompositeOperation = 'destination-out';
       this._cv = { node: cv, g, w: item.width, h: item.height, dpr, left: item.left, top: item.top, dug: 0 };
     });
@@ -436,28 +442,28 @@ Page({
 
   _reveal() {
     this._cv = null;
-    this.setData({ revealed: true, hint: '收下就走 · 你留的那句已经在等下一个人' });
+    this.setData({ revealed: true, hint: tt('revealedHint') });
   },
 
   onSave() {
-    if (!this.data.torn) { cyToast('先把小票撕下来'); return; }
+    if (!this.data.torn) { cyToast(tt('tearFirst')); return; }
     const src = this.data.gotPic;
-    if (!src) { cyToast('这张没有图可存'); return; }
+    if (!src) { cyToast(tt('noImage')); return; }
     // 票图是接口回的远端 URL。wx.saveImageToPhotosAlbum 只认本地文件路径,
     // 直接喂 URL 会永久失败,而原来无论失败原因都把用户引去开相册权限 —— 权限明明开着。
     const save = (filePath) => wx.saveImageToPhotosAlbum({
       filePath,
-      success: () => cyToast('已存进相册'),
+      success: () => cyToast(tt('saved')),
       // L05-131:与足迹页同一套判定 —— 取消不算失败;拒权弹窗,「去设置」在点按里开设置(异步回调里直接开会静默失败)
       fail: (err) => {
         const outcome = classifyAlbumSaveError(err);
         if (outcome === ALBUM_SAVE.CANCELLED) return;
         if (outcome === ALBUM_SAVE.DENIED) {
-          cyModal.show({ title: '需要相册权限', content: '在设置里允许保存到相册后再存一次。', confirmText: '去设置', cancelText: '取消',
+          cyModal.show({ title: tt('albumTitle'), content: tt('albumContent'), confirmText: tt('goSettings'), cancelText: tt('cancel'),
             success: (m) => { if (m.confirm) wx.openSetting({}); } });
           return;
         }
-        cyToast('存进相册失败，请重试');
+        cyToast(tt('albumFail'));
       },
     });
     if (/^https?:\/\//.test(src)) {
@@ -465,9 +471,9 @@ Page({
         url: src,
         success: (r) => {
           if (r && r.tempFilePath) { save(r.tempFilePath); return; }
-          cyToast('票图没下下来，请重试');
+          cyToast(tt('dlFail'));
         },
-        fail: () => cyToast('票图没下下来，请重试'),
+        fail: () => cyToast(tt('dlFail')),
       });
       return;
     }
@@ -475,7 +481,7 @@ Page({
   },
 
   onDone() {
-    if (this.data.got && !this.data.revealed) { cyToast('先刮开 TA 留的那句'); return; }
+    if (this.data.got && !this.data.revealed) { cyToast(tt('scratchFirst')); return; }
     this._leave();
   },
 });

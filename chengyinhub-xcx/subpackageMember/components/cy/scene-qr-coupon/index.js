@@ -3,6 +3,7 @@
 const app = getApp()
 const credential = require('../../../utils/coupon-credential.js')
 const datetime = require('../../../../utils/datetime.js')
+const i18n = require('../../../../utils/i18n'); require('../../../i18n/memberCmpCoupon'); const tt = (k, p) => i18n.t('memberCmpCoupon', k, p)
 
 function ok(res) { return res && (res.code === 200 || res.code === '200') }
 
@@ -36,7 +37,7 @@ Component({
   data: { state: 'loading', qrState: 'loading', qr: '', couponName: '', description: '', startText: '', notStarted: false, endTime: '', countdown: 0, useStatus: 0, useTime: '', resultText: '', errorText: '', pollError: '' },
   // L09-024:首次属性赋值会先触发 observer 再 attached ⇒ observer 只管挂载后的变化,首读归 attached
   observers: { couponHistoryId(value) { if (value && this._attached) this.start(value) } },
-  lifetimes: { attached() { this._attached = true; if (this.data.couponHistoryId) this.start(this.data.couponHistoryId) }, detached() { this._attached = false; this._sessionToken = (this._sessionToken || 0) + 1; this._activeCouponId = ''; this._refreshingId = ''; this._retryAt = 0; this._qrOwner = undefined; this._qrCouponId = null; if (this._tokenTask && typeof this._tokenTask.abort === 'function') this._tokenTask.abort(); this._tokenTask = null; this.clearTimers() } },
+  lifetimes: { attached() { i18n.attach(this, 'memberCmpCoupon'); this._attached = true; if (this.data.couponHistoryId) this.start(this.data.couponHistoryId) }, detached() { this._attached = false; this._sessionToken = (this._sessionToken || 0) + 1; this._activeCouponId = ''; this._refreshingId = ''; this._retryAt = 0; this._qrOwner = undefined; this._qrCouponId = null; if (this._tokenTask && typeof this._tokenTask.abort === 'function') this._tokenTask.abort(); this._tokenTask = null; this.clearTimers() } },
   pageLifetimes: {
     show() {
       // 首次可见由 attached 负责;只有从隐藏恢复才重启,避免重复请求。
@@ -74,7 +75,7 @@ Component({
       this._qrTtlMs = 0
       if (!id) { this.setData({ state: 'missing', useStatus: 0 }); return }
       if (!this.requireOwner()) return
-      this.setData({ state: 'ready', qrState: 'loading', qr: '', useStatus: 0, couponName: this.data.name || '优惠券', startText: '', notStarted: false, countdown: 0, resultText: '', errorText: '', pollError: '' })
+      this.setData({ state: 'ready', qrState: 'loading', qr: '', useStatus: 0, couponName: this.data.name || tt('coupon'), startText: '', notStarted: false, countdown: 0, resultText: '', errorText: '', pollError: '' })
       this.refresh(this._activeCouponId, sessionToken)
       this.startPolling(sessionToken)
       // 即使首轮换码就失败,也要有节拍承载受控重试(失败分支只负责写退避,不另起一套定时器)。
@@ -105,8 +106,8 @@ Component({
     },
     friendly(message, fallback) {
       const text = String(message || '')
-      if (/登录|认证|401|token/i.test(text)) return '登录已过期，请重新进入'
-      if (/网络|timeout|fail|502|503/i.test(text)) return '网络异常，请稍后重试'
+      if (/登录|认证|401|token/i.test(text)) return tt('loginExpired')
+      if (/网络|timeout|fail|502|503/i.test(text)) return tt('netLater')
       return fallback
     },
     // 已渲染码是否属于「当前 owner + 当前券」。未打标(undefined)按同 owner 兼容;
@@ -156,11 +157,11 @@ Component({
             // 未知 useStatus 不得沿用初值 0 伪装「未使用」(否则继续倒计时/轮询);倒计时一并归零
             if (couponStatus(d.useStatus) === null) this.setData({ useStatus: null, countdown: 0 })
             else this.setData({ countdown: 0 })
-            this.fail('券码状态暂时无法确认，请稍后重试'); return
+            this.fail(tt('codeUnknown')); return
           }
           const { status, qr, countdown } = parsed
           if (status === 0 && Date.now() - requestedAt >= CREDENTIAL_TTL_MS - 1000) {
-            this.fail('二维码生成超时，请重新获取')
+            this.fail(tt('qrTimeout'))
             return
           }
           if (status === 1 || status === 2 || status === 3) this._terminalStatus = status
@@ -169,7 +170,7 @@ Component({
           this._qrCouponId = couponHistoryId
           this._qrIssuedAt = qr ? requestedAt : 0
           this._qrTtlMs = qr ? CREDENTIAL_TTL_MS : 0
-          this.setData({ qr, qrState: status === 0 ? 'ready' : 'loading', couponName: d.couponName || this.data.name || '优惠券', description: d.description || '', startText: dateText(d.startTime), notStarted: notStartedAt(d.startTime), endTime: dateText(d.endTime), countdown, useStatus: status, useTime: datetime.formatMinuteDots(d.useTime), resultText: status === 1 ? '已核销' : (status === 2 ? '该券已过期' : (status === 3 ? '该券已失效' : '')), errorText: '', pollError: '' })
+          this.setData({ qr, qrState: status === 0 ? 'ready' : 'loading', couponName: d.couponName || this.data.name || tt('coupon'), description: d.description || '', startText: dateText(d.startTime), notStarted: notStartedAt(d.startTime), endTime: dateText(d.endTime), countdown, useStatus: status, useTime: datetime.formatMinuteDots(d.useTime), resultText: status === 1 ? tt('redeemed') : (status === 2 ? tt('expiredC') : (status === 3 ? tt('invalidC') : '')), errorText: '', pollError: '' })
           // L09-080
           // 还没到可用时间:不跑 1s 倒计时和 5s 状态轮询,只在开始时刻(最长 1 小时后再看一次)重新取码
           if (status === 0 && notStartedAt(d.startTime)) { this.clearTimers(); this._startTimer = setTimeout(() => { this._startTimer = null; this.refresh(); this.startCountdown(); this.startPolling(activeToken) }, Math.min(Math.max(datetime.toTimestamp(d.startTime) - Date.now(), 1000), 3600000)) }
@@ -197,7 +198,7 @@ Component({
     },
     requireOwner() {
       if (currentOwnerId()) return true
-      this.unavailable('登录状态待确认，请登录后重试')
+      this.unavailable(tt('loginPending'))
       this.setData({ couponName: '', description: '', startText: '', endTime: '', useTime: '', resultText: '', countdown: 0 })
       return false
     },
@@ -213,17 +214,17 @@ Component({
       if (this._tokenTask && typeof this._tokenTask.abort === 'function') this._tokenTask.abort()
       this._tokenTask = null
       this.clearTimers()
-      this.setData({ qr: '', qrState: 'error', useStatus: null, notStarted: false, pollError: '', errorText: message || '优惠券已撤销或不存在' })
+      this.setData({ qr: '', qrState: 'error', useStatus: null, notStarted: false, pollError: '', errorText: message || tt('revoked') })
     },
     qrServiceDisabled(message) {
       this.clearTimers()
       this._qrIssuedAt = 0
       this._qrTtlMs = 0
       this._retryAt = 0
-      this.setData({ qr: '', countdown: 0, qrState: 'error', errorText: message || '优惠券出示码暂不可用，请联系管理员', pollError: '' })
+      this.setData({ qr: '', countdown: 0, qrState: 'error', errorText: message || tt('qrDisabled'), pollError: '' })
     },
     fail(message) {
-      const text = this.friendly(message, '二维码暂时没能生成，请稍后重试')
+      const text = this.friendly(message, tt('qrFail'))
       // P3-3:同 owner 且码仍在精确 TTL 内就保留能力,只提示不遮码 ——
       // 倒计时 0/1 不等于 token 失效(后端 TTL 90s、展示 60s)。
       if (this._qrBelongsToCurrentOwner() && !this.data.notStarted
@@ -243,7 +244,7 @@ Component({
       this.setData({ qrState: 'error', errorText: text })
     },
     failPoll(message) {
-      const text = this.friendly(message, '核销状态暂不可用，请稍后重试')
+      const text = this.friendly(message, tt('pollFail'))
       if (this._qrBelongsToCurrentOwner() && this.data.qrState === 'ready' && this.data.qr) this.setData({ pollError: text })
       else this.fail(text)
     },
@@ -288,16 +289,16 @@ Component({
           if (res && res.code == 410) { this.unavailable(res.msg); return }
             if (!ok(res) || !res.data || res.data.useStatus == null) return
             const status = couponStatus(res.data.useStatus)
-            if (status === null) { this.failPoll('核销状态暂不可用，请稍后重试'); return }
+            if (status === null) { this.failPoll(tt('pollFail')); return }
             if ((this._terminalStatus === 1 || this._terminalStatus === 2 || this._terminalStatus === 3) && status === 0) return
             if (status === 1 || status === 2 || status === 3) this._terminalStatus = status
-            this.setData({ useStatus: status, useTime: datetime.formatMinuteDots(res.data.useTime), resultText: status === 1 ? '已核销' : (status === 2 ? '该券已过期' : (status === 3 ? '该券已失效' : '')), pollError: '' })
+            this.setData({ useStatus: status, useTime: datetime.formatMinuteDots(res.data.useTime), resultText: status === 1 ? tt('redeemed') : (status === 2 ? tt('expiredC') : (status === 3 ? tt('invalidC') : '')), pollError: '' })
             if (status === 1 && wx.vibrateShort) wx.vibrateShort({ type: 'medium' })
             if (status !== 0) this.clearTimers()
           },
           successStatusAbnormal: (res) => { if (stillCurrent() && (!this._activeCouponId || couponHistoryId === this._activeCouponId)) { if (res && res.code == 503) this.qrServiceDisabled(res.msg)
-            else if (res && res.code == 410) this.unavailable(res.msg); else if (this.data.qrState !== 'error') this.failPoll(res && res.msg || '核销状态暂不可用，请稍后重试') } },
-          fail: (err) => { if (stillCurrent() && (!this._activeCouponId || couponHistoryId === this._activeCouponId) && this.data.qrState !== 'error') this.failPoll(err && err.msg || '核销状态暂不可用，请稍后重试') },
+            else if (res && res.code == 410) this.unavailable(res.msg); else if (this.data.qrState !== 'error') this.failPoll(res && res.msg || tt('pollFail')) } },
+          fail: (err) => { if (stillCurrent() && (!this._activeCouponId || couponHistoryId === this._activeCouponId) && this.data.qrState !== 'error') this.failPoll(err && err.msg || tt('pollFail')) },
         })
       }, 5000)
     },

@@ -1,4 +1,5 @@
 'use strict';
+const i18n = require('../../../../utils/i18n'); require('../../../i18n/memberCmpChat'); const tt = (k, p) => i18n.t('memberCmpChat', k, p);
 
 /**
  * 「导出我的对话记录」的纯格式化(无 wx 依赖,单测直接 require)。
@@ -34,7 +35,7 @@ function timeText(value) {
     return d.getUTCFullYear() + '-' + pad(d.getUTCMonth() + 1) + '-' + pad(d.getUTCDate())
       + ' ' + pad(d.getUTCHours()) + ':' + pad(d.getUTCMinutes()) + ':' + pad(d.getUTCSeconds());
   }
-  return '时间未记录';
+  return tt('noTime');
 }
 
 /** 校验回包形状;不合法返回 null(调用方落错误态,不把半截数据当成「没有记录」)。 */
@@ -54,15 +55,15 @@ function recordLines(record) {
   const lines = ['[' + timeText(record.createTime) + ']'];
   const ask = text(record.userMsg).trim();
   const reply = text(record.npcReply).trim();
-  lines.push('我：' + (ask || '（无内容）'));
-  lines.push('AI：' + (reply || '（没有回复）'));
+  lines.push(tt('me') + (ask || tt('noContent')));
+  lines.push(tt('ai') + (reply || tt('noReply')));
   return lines.join('\n');
 }
 
 /** 可读文本:标题 + 条数 + 保留政策 + 逐条对话。 */
 function formatReadable(vo) {
-  const head = ['城瘾 · 我的 AI 对话记录', '共 ' + vo.records.length + ' 条'];
-  if (vo.retentionPolicy) head.push('保留说明：' + vo.retentionPolicy);
+  const head = [tt('exportHead'), tt('exportTotal', { n: vo.records.length })];
+  if (vo.retentionPolicy) head.push(tt('retention') + vo.retentionPolicy);
   return head.join('\n') + '\n\n' + vo.records.map(recordLines).join('\n\n');
 }
 
@@ -71,8 +72,8 @@ function previewRows(vo) {
   return vo.records.slice(0, PREVIEW_LIMIT).map((record, index) => ({
     key: String(record.id != null ? record.id : 'i' + index),
     time: timeText(record.createTime),
-    ask: text(record.userMsg).trim() || '（无内容）',
-    reply: text(record.npcReply).trim() || '（没有回复）',
+    ask: text(record.userMsg).trim() || tt('noContent'),
+    reply: text(record.npcReply).trim() || tt('noReply'),
   }));
 }
 

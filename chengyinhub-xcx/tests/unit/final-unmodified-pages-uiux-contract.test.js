@@ -137,9 +137,9 @@ test('足迹卡生成使用共享进度状态，返回动作具备按钮语义�
   const tokens = read('style/tokens.wxss')
 
   assert.equal(json.usingComponents['cy-progress-status'], '/components/cy/progress-status/index')
-  assert.match(wxml, /share\.drawing[\s\S]*?<cy-progress-status\b[^>]*title="正在生成足迹卡"/)
+  assert.match(wxml, /share\.drawing[\s\S]*?<cy-progress-status\b[^>]*title="\{\{L\.generating\|\|'正在生成足迹卡'\}\}"/)
   assert.doesNotMatch(wxml, /class="ss-share-loading"[^>]*>\s*正在生成/)
-  assert.match(wxml, /class="ss-share-back"[^>]*bindtap="closeShare"[^>]*aria-role="button"[^>]*aria-label="返回本次漫游"/)
+  assert.match(wxml, /class="ss-share-back"[^>]*bindtap="closeShare"[^>]*aria-role="button"[^>]*aria-label="\{\{L\.backToRoam\|\|'返回本次漫游'\}\}"/)
   assert.match(wxss, /\.ss-share-back\s*\{[^}]*min-height:\s*var\(--cy-btn-h\)/)
   assert.match(tokens, /--cy-btn-h:\s*88rpx/)
 })

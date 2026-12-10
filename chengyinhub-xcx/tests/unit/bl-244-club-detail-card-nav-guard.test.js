@@ -45,6 +45,7 @@ function loadPage() {
     require(request) {
       if (Object.prototype.hasOwnProperty.call(real, request)) return real[request]
       if (request.startsWith('../../../utils/')) return require(path.join(ROOT, 'utils', request.slice('../../../utils/'.length)))
+      if (request === '../../../utils/i18n' || /^\.\.\/i18n\/club\w+$/.test(request)) return require(request === '../../../utils/i18n' ? '../../utils/i18n.js' : '../../pages/club/i18n/' + request.slice(8) + '.js')
       throw new Error(`unexpected require: ${request}`)
     },
     Set, Date, JSON, wx,

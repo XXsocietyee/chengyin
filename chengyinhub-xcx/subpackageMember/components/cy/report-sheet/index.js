@@ -4,8 +4,7 @@
 const app = getApp()
 const { isBizOk } = require('../../../../utils/response-shape.js')
 const model = require('./model.js')
-
-const NET_FAIL = '网络异常，暂时不知道举报是否已提交。再试一次不会重复提交。'
+const i18n = require('../../../../utils/i18n'); require('../../../i18n/memberCmpReport'); const tt = (k, p) => i18n.t('memberCmpReport', k, p)
 
 Component({
   properties: {
@@ -25,7 +24,7 @@ Component({
     receipt: '',
     failText: '',
   },
-  lifetimes: { detached() { this._loginContinuationEpoch = (this._loginContinuationEpoch || 0) + 1; } },
+  lifetimes: { attached() { i18n.attach(this, 'memberCmpReport') }, detached() { this._loginContinuationEpoch = (this._loginContinuationEpoch || 0) + 1; } },
   pageLifetimes: { hide() { this._loginContinuationEpoch = (this._loginContinuationEpoch || 0) + 1; } },
   observers: {
     show(visible) { this._loginContinuationEpoch = (this._loginContinuationEpoch || 0) + 1; if (visible) this.reset() },
@@ -41,7 +40,7 @@ Component({
         this._policyVersion = pending.policyVersion
         this._requestId = pending.requestId
         this._busy = false
-        this.setData({ stage: 'unknown', reasonLabel: pending.reasonLabel, description: pending.description, descriptionError: '', receipt: '', failText: NET_FAIL })
+        this.setData({ stage: 'unknown', reasonLabel: pending.reasonLabel, description: pending.description, descriptionError: '', receipt: '', failText: tt('rNet') })
         return
       }
       this._unknownPending = null
@@ -56,7 +55,7 @@ Component({
       // 关掉重开或重试后,先发后到的旧回包一律丢弃,不冲掉正在填的表单(BL-218)。
       const seq = this._taxSeq = (this._taxSeq || 0) + 1
       if (!model.validTarget(this.properties.targetType, this.properties.targetId)) {
-        this.setData({ stage: 'loadfail', failText: '举报对象信息不完整，暂时无法举报' })
+        this.setData({ stage: 'loadfail', failText: tt('rBadTarget') })
         return
       }
       this.setData({ stage: 'loading' })
@@ -66,15 +65,15 @@ Component({
           if (seq !== this._taxSeq) return
           const taxonomy = isBizOk(res) ? model.normalizeTaxonomy(res.data) : null
           if (!taxonomy) {
-            this.setData({ stage: 'loadfail', failText: '举报原因没有读取成功，请稍后再试' })
+            this.setData({ stage: 'loadfail', failText: tt('rTaxFail') })
             return
           }
           this._reasons = taxonomy.reasons
           this._policyVersion = taxonomy.policyVersion
           this.setData({ stage: 'pick', reasonLabels: taxonomy.reasons.map((r) => r.label) })
         },
-        fail: () => { if (seq === this._taxSeq) this.setData({ stage: 'loadfail', failText: '网络异常，举报原因没有读取成功' }) },
-        successStatusAbnormal: () => { if (seq === this._taxSeq) this.setData({ stage: 'loadfail', failText: '网络异常，举报原因没有读取成功' }) },
+        fail: () => { if (seq === this._taxSeq) this.setData({ stage: 'loadfail', failText: tt('rTaxNet') }) },
+        successStatusAbnormal: () => { if (seq === this._taxSeq) this.setData({ stage: 'loadfail', failText: tt('rTaxNet') }) },
       })
     },
     onReasonSelect(e) {
@@ -111,7 +110,7 @@ Component({
         this._busy = false
         this._unknownPending = { key: String(targetType) + ':' + String(targetId), requestId: this._requestId, reasons: this._reasons,
           reasonCode: this._reasonCode, policyVersion: this._policyVersion, reasonLabel: this.data.reasonLabel, description: this.data.description }
-        this.setData({ stage: 'unknown', failText: NET_FAIL })
+        this.setData({ stage: 'unknown', failText: tt('rNet') })
       }
       this.setData({ stage: 'busy' })
       app.sendRequest({
@@ -125,7 +124,7 @@ Component({
           if (!isBizOk(res)) {
             // 业务拒绝(原因/规则版本/不能举报自己等):换键,改完再提交是新请求。
             this._requestId = ''
-            this.setData({ stage: 'fail', failText: (res && res.msg) || '举报没有提交成功，请稍后再试' })
+            this.setData({ stage: 'fail', failText: (res && res.msg) || tt('rSubmitFail') })
             return
           }
           this._requestId = ''

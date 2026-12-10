@@ -6,40 +6,40 @@
      保留 master 的无 handle,叠上 scope 标题;别把 handle 加回来。 -->
 <!-- 文案按 scope 分叉:门店轨说的是「这家店」,漫游轨说的是「这段漫游」。
      ★ 沿用漫游轨那套文案会让玩家以为 NPC 知道全城的事,然后问它别的店 —— 答不出来像是坏了。 -->
-<cy-sheet variant="full" show="{{show}}" title="{{scope === 'merchant' ? (npcName || '店铺形象') : '漫游 AI 向导'}}" bind:close="onSheetClose">
+<cy-sheet variant="full" show="{{show}}" title="{{scope === 'merchant' ? (npcName || L.shopFigure || '店铺形象') : (L.roamGuide||'漫游 AI 向导')}}" bind:close="onSheetClose">
   <view class="npc-chat">
     <!-- N1-04:标题下固定一行,门店轨和漫游轨都要。店铺轨会播克隆音色,再标合成语音。 -->
     <view class="npc-chat__aigc" aria-role="note">
-      <text class="npc-chat__aigc-line">内容由 AI 生成，仅供参考</text>
-      <text wx:if="{{scope === 'merchant'}}" class="npc-chat__aigc-line">AI 合成语音</text>
+      <text class="npc-chat__aigc-line">{{L.aigc||'内容由 AI 生成，仅供参考'}}</text>
+      <text wx:if="{{scope === 'merchant'}}" class="npc-chat__aigc-line">{{L.aiVoice||'AI 合成语音'}}</text>
     </view>
     <view class="npc-chat__notice">
       <!-- 导出(只读,不落本地存储)按现有「清除」链接的样式加在它前面;「清除」位置与样式保持原状(用户决定:不改现有 UI) -->
-      <text class="npc-chat__clear" bindtap="onExportData" aria-role="button" aria-label="导出我的对话记录" hover-class="cy-pressed" hover-stay-time="80">导出我的对话记录</text>
-      <text class="npc-chat__clear" bindtap="onAskClearData" aria-role="button" aria-label="清除我的对话记录" hover-class="cy-pressed" hover-stay-time="80">清除我的对话记录</text>
+      <text class="npc-chat__clear" bindtap="onExportData" aria-role="button" aria-label="{{L.exportMine||'导出我的对话记录'}}" hover-class="cy-pressed" hover-stay-time="80">{{L.exportMine||'导出我的对话记录'}}</text>
+      <text class="npc-chat__clear" bindtap="onAskClearData" aria-role="button" aria-label="{{L.clearMine||'清除我的对话记录'}}" hover-class="cy-pressed" hover-stay-time="80">{{L.clearMine||'清除我的对话记录'}}</text>
     </view>
 
     <cy-inline-error wx:if="{{clearError}}" title="{{clearError}}" />
     <!-- 导出面板:打开时替换对话区;复制的始终是全部记录,预览最多前 50 条 -->
     <scroll-view wx:if="{{exportState}}" class="npc-chat__messages npc-chat__export" scroll-y>
       <view class="npc-chat__export-head">
-        <text class="npc-chat__export-title">我的对话记录</text>
-        <text class="npc-chat__clear" bindtap="onCloseExport" aria-role="button" aria-label="返回对话" hover-class="cy-pressed" hover-stay-time="80">返回对话</text>
+        <text class="npc-chat__export-title">{{L.myChats||'我的对话记录'}}</text>
+        <text class="npc-chat__clear" bindtap="onCloseExport" aria-role="button" aria-label="{{L.backToChat||'返回对话'}}" hover-class="cy-pressed" hover-stay-time="80">{{L.backToChat||'返回对话'}}</text>
       </view>
-      <view wx:if="{{exportState === 'loading'}}" class="npc-chat__empty" aria-role="status" aria-live="polite">正在读取你账号下的全部 AI 对话…</view>
-      <cy-inline-error wx:elif="{{exportState === 'error'}}" title="导出没有完成" sub="{{exportError}}" action="重试" bind:action="onExportData" />
-      <view wx:elif="{{exportState === 'empty'}}" class="npc-chat__empty">你的账号下还没有 AI 对话记录。{{exportPolicy}}</view>
+      <view wx:if="{{exportState === 'loading'}}" class="npc-chat__empty" aria-role="status" aria-live="polite">{{L.reading||'正在读取你账号下的全部 AI 对话…'}}</view>
+      <cy-inline-error wx:elif="{{exportState === 'error'}}" title="{{L.exportNotDone||'导出没有完成'}}" sub="{{exportError}}" action="{{L.retry||'重试'}}" bind:action="onExportData" />
+      <view wx:elif="{{exportState === 'empty'}}" class="npc-chat__empty">{{L.emptyChats||'你的账号下还没有 AI 对话记录。'}}{{exportPolicy}}</view>
       <block wx:else>
-        <text class="npc-chat__export-meta">共 {{exportCount || 0}} 条，范围是你账号下所有 AI 对话（漫游向导和店铺形象）。{{exportPolicy}}</text>
+        <text class="npc-chat__export-meta">{{L.isEn ? '' : '共 '}}{{exportCount || 0}}{{L.scope||' 条，范围是你账号下所有 AI 对话（漫游向导和店铺形象）。'}}{{exportPolicy}}</text>
         <view class="npc-chat__export-actions">
-          <view class="npc-chat__send" bindtap="onCopyExport" aria-role="button" aria-label="复制全部对话文本" hover-class="cy-pressed" hover-stay-time="80">复制全部文本</view>
+          <view class="npc-chat__send" bindtap="onCopyExport" aria-role="button" aria-label="{{L.copyAllLabel||'复制全部对话文本'}}" hover-class="cy-pressed" hover-stay-time="80">{{L.copyAll||'复制全部文本'}}</view>
         </view>
         <text wx:if="{{exportCopied}}" class="npc-chat__export-meta" aria-role="status" aria-live="polite">{{exportCopied}}</text>
-        <text wx:if="{{exportCount > exportPreview.length}}" class="npc-chat__export-meta">下面预览前 {{exportPreview.length || 0}} 条，复制包含全部 {{exportCount || 0}} 条。</text>
+        <text wx:if="{{exportCount > exportPreview.length}}" class="npc-chat__export-meta">{{L.previewFirst||'下面预览前 '}}{{exportPreview.length || 0}}{{L.previewMid||' 条，复制包含全部 '}}{{exportCount || 0}}{{L.previewEnd||' 条。'}}</text>
         <view wx:for="{{exportPreview}}" wx:key="key" class="npc-chat__export-row">
           <text class="npc-chat__export-time">{{item.time}}</text>
-          <text class="npc-chat__export-line">我：{{item.ask}}</text>
-          <text class="npc-chat__export-line">AI：{{item.reply}}</text>
+          <text class="npc-chat__export-line">{{L.me||'我：'}}{{item.ask}}</text>
+          <text class="npc-chat__export-line">{{L.ai||'AI：'}}{{item.reply}}</text>
         </view>
       </block>
     </scroll-view>
@@ -52,17 +52,17 @@
       <view wx:if="{{isThinking}}" id="npc-chat-thinking" class="npc-chat__thinking">
         <view class="npc-chat__dot"></view><view class="npc-chat__dot"></view><view class="npc-chat__dot"></view>
       </view>
-      <view wx:if="{{!messages.length && !isThinking}}" class="npc-chat__empty">{{scope === 'merchant' ? (greeting || '想吃点什么？问问我。') : '想知道下一步怎么走？问问我。'}}</view>
+      <view wx:if="{{!messages.length && !isThinking}}" class="npc-chat__empty">{{scope === 'merchant' ? (greeting || L.shopEmpty || '想吃点什么？问问我。') : (L.roamEmpty||'想知道下一步怎么走？问问我。')}}</view>
     </scroll-view>
 
-    <view wx:if="{{retryAvailable && !exportState}}" class="npc-chat__send" bindtap="onRetrySend" aria-role="button" aria-label="重试这条消息" hover-class="cy-pressed" hover-stay-time="80">{{state === 'CHECKING' ? '查询处理结果' : '重试这条消息'}}</view>
+    <view wx:if="{{retryAvailable && !exportState}}" class="npc-chat__send" bindtap="onRetrySend" aria-role="button" aria-label="{{L.retryMsg||'重试这条消息'}}" hover-class="cy-pressed" hover-stay-time="80">{{state === 'CHECKING' ? (L.checkResult||'查询处理结果') : (L.retryMsg||'重试这条消息')}}</view>
     <view wx:if="{{!exportState}}" class="npc-chat__composer">
       <textarea class="npc-chat__input" value="{{input}}" maxlength="300" auto-height fixed="true"
-        placeholder="{{scope === 'merchant' ? '问问这家店，比如「有什么推荐」' : '问问这段漫游…'}}" placeholder-class="npc-chat__placeholder"
+        placeholder="{{scope === 'merchant' ? (L.shopPh||'问问这家店，比如「有什么推荐」') : (L.roamPh||'问问这段漫游…')}}" placeholder-class="npc-chat__placeholder"
         bindinput="onInput" bindconfirm="onSend" confirm-type="send" />
       <view class="npc-chat__composer-foot">
         <text class="npc-chat__count">{{inputCount}}/300</text>
-        <view class="npc-chat__send {{canSend ? '' : 'npc-chat__send--disabled'}}" bindtap="onSend" aria-role="button" aria-label="发送消息" hover-class="cy-pressed" hover-stay-time="80">发送</view>
+        <view class="npc-chat__send {{canSend ? '' : 'npc-chat__send--disabled'}}" bindtap="onSend" aria-role="button" aria-label="{{L.sendLabel||'发送消息'}}" hover-class="cy-pressed" hover-stay-time="80">{{L.send||'发送'}}</view>
       </view>
     </view>
     <cy-danger-confirm id="npc-dc" bind:confirm="onConfirmClearData" />

@@ -60,7 +60,7 @@ function mount(shell = false, opts = {}) {
     },
     respond(data) { requests.at(-1).success({ code: 200, data }); },
     click(label) {
-      const tag = read(SCENE + '.wxml').match(new RegExp('<cy-card[^>]*bindtap="(\\w+)"[^>]*>\\s*<view>' + label + '</view>'));
+      const tag = read(SCENE + '.wxml').match(new RegExp('<cy-card[^>]*bindtap="(\\w+)"[^>]*>\\s*<view>(?:\\{\\{L\\.\\w+\\|\\|\'' + label + '\'\\}\\}|' + label + ')</view>'));
       assert.ok(tag, label + ' must have a visible card binding');
       assert.ok(component.data.resultTopicId, 'card condition is true');
       component[tag[1]]();

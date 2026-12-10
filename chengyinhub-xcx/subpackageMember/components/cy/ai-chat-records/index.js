@@ -4,6 +4,7 @@
 const chatExport = require('../npc-chat/chat-export.js');
 const authorWrites = require('../../../../utils/author-write-recovery.js');
 const cyToast = require('../../../../utils/toast.js');
+const i18n = require('../../../../utils/i18n'); require('../../../i18n/memberCmpChat'); const tt = (k, p) => i18n.t('memberCmpChat', k, p);
 
 const ITEMS = ['导出对话记录', { label: '清除对话记录', danger: true }];
 
@@ -11,6 +12,7 @@ Component({
   properties: {
     show: { type: Boolean, value: false },
   },
+  lifetimes: { attached() { i18n.attach(this, 'memberCmpChat'); this.setData({ items: [tt('itemExport'), { label: tt('itemClear'), danger: true }] }); } },
   methods: {
     onSelect(e) {
       const index = Number(e.detail && e.detail.index);
@@ -24,7 +26,7 @@ Component({
       if (this._exporting) return;
       this._exporting = true;
       const app = getApp();
-      const failMsg = '对话记录没导出来，请重试';
+      const failMsg = tt('exportFail');
       const toast = (title) => cyToast(title);
       app.sendRequest({
         url: '/api/ai/npc/chat/data/export', method: 'GET', hideLoading: true, autoErrorToast: false,
@@ -33,10 +35,10 @@ Component({
           const ok = res && (res.code == 200 || res.code == '200');
           const vo = ok ? chatExport.normalizeExport(res.data) : null;
           if (!vo) { toast(ok ? failMsg : app.getRequestErrorMessage(res, failMsg)); return; }
-          if (!vo.records.length) { toast('还没有对话记录'); return; }
-          wx.setClipboardData({ data: chatExport.formatReadable(vo), fail: () => toast('复制没有成功，请重试') });
+          if (!vo.records.length) { toast(tt('noRecords')); return; }
+          wx.setClipboardData({ data: chatExport.formatReadable(vo), fail: () => toast(tt('copyFailRetry')) });
         },
-        fail: () => { this._exporting = false; toast('网络没连上，请重试'); },
+        fail: () => { this._exporting = false; toast(tt('netRetry')); },
       });
     },
 
@@ -64,9 +66,9 @@ Component({
         onSuccess: (res) => {
           this._clearing = false;
           const deleted = res.data.deleted;
-          dc.done(deleted > 0 ? '已清除 ' + deleted + ' 条对话' : '没有需要清除的对话');
+          dc.done(deleted > 0 ? tt('cleared', { count: deleted }) : tt('noneToClear'));
         },
-        onRejected: res => fail(res.msg || '没清除成功，请重试'),
+        onRejected: res => fail(res.msg || tt('clearFail')),
         onUnknown: fail,
       });
     },

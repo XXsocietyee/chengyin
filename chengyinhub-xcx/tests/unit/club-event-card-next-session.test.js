@@ -19,7 +19,9 @@ function extract(name) {
 function load() {
   const { toTimestamp } = require(path.join(ROOT, 'utils/datetime.js'))
   const body = extract('topicStatusOf')
-  return new Function('toTimestamp', body + '\nreturn topicStatusOf')(toTimestamp)
+  const i18n = require(path.join(ROOT, 'utils/i18n.js'))
+  require(path.join(ROOT, 'pages/club/i18n/clubDetail.js'))
+  return new Function('toTimestamp', 'tt', body + '\nreturn topicStatusOf')(toTimestamp, (k, p) => i18n.t('clubDetail', k, p))
 }
 
 test('主题日期已开始、但本俱乐部场次还没开:显示未开始', () => {
