@@ -7,15 +7,16 @@
 //   4) 对方消息不套气泡;开场问候在开口后让位
 //   5) 门店分身对话的归属校验必须在进模型之前
 const { test } = require('node:test')
+const { zhSource } = require('../helpers/i18n-zh-source.js')
 const assert = require('node:assert/strict')
 const fs = require('node:fs')
 const path = require('node:path')
 
 const ROOT = path.resolve(__dirname, '../..')
 const REPO = path.resolve(ROOT, '..')
-const js = fs.readFileSync(path.join(ROOT, 'pages/play/index.js'), 'utf8')
-const wxml = fs.readFileSync(path.join(ROOT, 'pages/play/index.wxml'), 'utf8')
-const wxss = fs.readFileSync(path.join(ROOT, 'pages/play/index.wxss'), 'utf8')
+const js = zhSource(path.join(ROOT, 'pages/play/index.js'))
+const wxml = zhSource(path.join(ROOT, 'pages/play/index.wxml'))
+const wxss = zhSource(path.join(ROOT, 'pages/play/index.wxss'))
 
 /** 取两个锚点之间的片段。**锚点必须都在** —— indexOf 找不到会返回 -1,
  *  slice(-1, -1) 悄悄退化成「整个文件」,断言就从此恒真。2026-09-08 实测踩过:
@@ -50,8 +51,7 @@ test('「小瘾说」钩子取 hookText,后端必须真下发这个字段', () =
   // 之前 hero 写的是 hookText || description,而后端根本没 put 过 hookText ⇒ 恒回落,
   // 章节正文被重复念一遍。这条断言把「后端有 put」钉住。
   // /api/play/nodes 的节点投影已从 ApiPlayProgressController 下沉到 PlayNodeQueryApplication。
-  const ctrl = fs.readFileSync(
-    path.join(REPO, 'chengyinhub-admin/src/main/java/com/chengyinhub/web/service/play/PlayNodeQueryApplication.java'), 'utf8')
+  const ctrl = zhSource(path.join(REPO, 'chengyinhub-admin/src/main/java/com/chengyinhub/web/service/play/PlayNodeQueryApplication.java'))
   assert.match(ctrl, /m\.put\("hookText", n\.getHookText\(\)\)/)
 })
 
@@ -156,15 +156,14 @@ test('开场问候在开口后让位,不与消息流叠着', () => {
 })
 
 test('门店分身对话:归属校验必须在进模型之前', () => {
-  const ctrl = fs.readFileSync(
-    path.join(REPO, 'chengyinhub-admin/src/main/java/com/chengyinhub/web/controller/api/ApiAiNpcController.java'), 'utf8')
+  const ctrl = zhSource(path.join(REPO, 'chengyinhub-admin/src/main/java/com/chengyinhub/web/controller/api/ApiAiNpcController.java'))
   // 归属判定只有一份(gateShopChat),打字与语音都必须先过它再进模型 ——
   // 各写一遍的话规则一改总会漏掉一边,而漏掉的那一边就是越权面。
   const gateBody = between(ctrl, 'private ShopGate gateShopChat(', 'private static final class ShopGate', '闸门实现')
   assert.match(gateBody, /if \(playTeamMapper\.hasCurrentNpcRegistration\(userId, node\.getTopicId\(\)\) <= 0\)\s*\{\s*return ShopGate\.deny/,
     '必须按当前本人和节点主题查通行资格，无资格时拒绝，不能只保留一个未消费的 hasXX 调用')
-  const mapper = fs.readFileSync(path.join(REPO,
-    'chengyinhub-system/src/main/resources/mapper/business/PlayTeamMapper.xml'), 'utf8')
+  const mapper = zhSource(path.join(REPO,
+    'chengyinhub-system/src/main/resources/mapper/business/PlayTeamMapper.xml'))
   const registration = between(mapper, '<select id="hasCurrentNpcRegistration"', '<select id="selectMyTeams"', '当前 NPC 通行资格')
   assert.match(registration, /r\.member_id = #\{memberId\}/, '只查当前本人')
   assert.match(registration, /r\.payment_status = 2/, '未付款不能拿到对话资格')
@@ -200,8 +199,7 @@ test('门店分身对话:归属校验必须在进模型之前', () => {
 })
 
 test('门店分身对话:会话键取负,不与漫游会话撞 active-slot', () => {
-  const svc = fs.readFileSync(
-    path.join(REPO, 'chengyinhub-system/src/main/java/com/chengyinhub/business/service/impl/NpcChatService.java'), 'utf8')
+  const svc = zhSource(path.join(REPO, 'chengyinhub-system/src/main/java/com/chengyinhub/business/service/impl/NpcChatService.java'))
   const m = between(svc, 'public NpcChatResp chatWithShop(', 'private NpcProfile findMerchantProfile(', 'chatWithShop')
   assert.match(m, /Long sessionKey = -nodeId;/,
     '两条链路共用 npc_chat_request;正负分开才结构性不可能撞 uk_active_session')
@@ -210,8 +208,7 @@ test('门店分身对话:会话键取负,不与漫游会话撞 active-slot', () 
 })
 
 test('喂给模型的现场事实里没有答案类字段', () => {
-  const ctrl = fs.readFileSync(
-    path.join(REPO, 'chengyinhub-admin/src/main/java/com/chengyinhub/web/controller/api/ApiAiNpcController.java'), 'utf8')
+  const ctrl = zhSource(path.join(REPO, 'chengyinhub-admin/src/main/java/com/chengyinhub/web/controller/api/ApiAiNpcController.java'))
   const mem = ctrl.slice(ctrl.indexOf('private String shopMemoryOf('), ctrl.indexOf('private static String nz('))
   for (const leak of ['getQuestionAnswer', 'getCorrectAnswer', 'getHint1', 'getHint2', 'getAnswerReveal']) {
     assert.doesNotMatch(mem, new RegExp(leak), '提示词里出现 ' + leak + ' 会让模型把答案讲出来')
@@ -219,8 +216,7 @@ test('喂给模型的现场事实里没有答案类字段', () => {
 })
 
 test('店铺分身对话默认关,且不是靠 sys_config 缺省值蒙对的', () => {
-  const flags = fs.readFileSync(
-    path.join(REPO, 'chengyinhub-admin/src/main/java/com/chengyinhub/web/controller/api/NpcFeatureFlags.java'), 'utf8')
+  const flags = zhSource(path.join(REPO, 'chengyinhub-admin/src/main/java/com/chengyinhub/web/controller/api/NpcFeatureFlags.java'))
   assert.match(flags, /KEY_SHOP_CHAT = "feature\.flag\.shopNpcChat"/)
   assert.match(flags, /public boolean shopChatOn\(\) \{\s*return on\(KEY_SHOP_CHAT\);/)
   // chatOn 那条合规闸不许被本轮改动松动
@@ -294,8 +290,7 @@ test('语音提问走和打字完全相同的那条链路,输入框一直在', (
 })
 
 test('ASR 没接入时在进模型之前就拒绝,不扣额度不留假记录', () => {
-  const ctrl = fs.readFileSync(
-    path.join(REPO, 'chengyinhub-admin/src/main/java/com/chengyinhub/web/controller/api/ApiAiNpcController.java'), 'utf8')
+  const ctrl = zhSource(path.join(REPO, 'chengyinhub-admin/src/main/java/com/chengyinhub/web/controller/api/ApiAiNpcController.java'))
   const m = ctrl.slice(ctrl.indexOf('public AjaxResult voiceChat('), ctrl.indexOf('private String shopMemoryOf('))
   assert.ok(m.length > 200, 'voiceChat 施工区必须可定位')
   const avail = m.indexOf('speechToTextService.available()')
@@ -307,24 +302,22 @@ test('ASR 没接入时在进模型之前就拒绝,不扣额度不留假记录', 
   assert.ok(emptyReceipt > 0 && emptyReceipt < m.indexOf('npcChatService.chatWithShop('),
     '原持久转写为空必须在模型调用前拦住')
   assert.match(m, /receipt\.getTranscript\(\)==null \|\| receipt\.getTranscript\(\)\.isEmpty\(\)\)\s*return asrOnly\(receipt\);/)
-  const asr = fs.readFileSync(path.join(REPO,
-    'chengyinhub-system/src/main/java/com/chengyinhub/business/service/impl/NpcAsrIntentService.java'), 'utf8')
+  const asr = zhSource(path.join(REPO,
+    'chengyinhub-system/src/main/java/com/chengyinhub/business/service/impl/NpcAsrIntentService.java'))
   assert.match(asr, /return finish\(admitted\.receipt\(\),"RECEIVED",text==null\?"":text\.trim\(\)\);/,
     '空识别也必须先成为原ASR终态,不能删身份后再次收费识别')
 })
 
 test('语音片段不落盘:只有识别出的文字进对话记录', () => {
-  const ctrl = fs.readFileSync(
-    path.join(REPO, 'chengyinhub-admin/src/main/java/com/chengyinhub/web/controller/api/ApiAiNpcController.java'), 'utf8')
+  const ctrl = zhSource(path.join(REPO, 'chengyinhub-admin/src/main/java/com/chengyinhub/web/controller/api/ApiAiNpcController.java'))
   const m = ctrl.slice(ctrl.indexOf('public AjaxResult voiceChat('), ctrl.indexOf('private String shopMemoryOf('))
-  const asr = fs.readFileSync(path.join(REPO,
-    'chengyinhub-system/src/main/java/com/chengyinhub/business/service/impl/NpcAsrIntentService.java'), 'utf8')
+  const asr = zhSource(path.join(REPO,
+    'chengyinhub-system/src/main/java/com/chengyinhub/business/service/impl/NpcAsrIntentService.java'))
   for (const persist of ['uploadOss', 'uploadLocal', 'transferTo', 'FileOutputStream']) {
     assert.doesNotMatch(m, new RegExp(persist), '音频一旦落盘就多出一份没人管的声纹数据')
     assert.doesNotMatch(asr, new RegExp(persist), '迁入ASR owner也不能持久保存原音频')
   }
-  const noop = fs.readFileSync(
-    path.join(REPO, 'chengyinhub-system/src/main/java/com/chengyinhub/business/service/ai/impl/NoopSpeechToTextService.java'), 'utf8')
+  const noop = zhSource(path.join(REPO, 'chengyinhub-system/src/main/java/com/chengyinhub/business/service/ai/impl/NoopSpeechToTextService.java'))
   assert.match(noop, /public boolean available\(\)\s*\{\s*return false;/, '默认实现必须失败关闭')
 })
 
@@ -350,7 +343,7 @@ test('F08:没有玩法的店点「到店打卡」不进 startGame,直接去本�
   const start = enter.indexOf('this.startGame(node)')
   assert.ok(noGame > 0 && start > noGame, '无玩法分支必须先于 startGame')
   assert.match(enter, /\/pages\/play\/merchant\/index\?nodeId=' \+ id \+ '&verify=1'/)
-  const merchant = fs.readFileSync(path.join(ROOT, 'pages/play/merchant/index.js'), 'utf8')
+  const merchant = zhSource(path.join(ROOT, 'pages/play/merchant/index.js'))
   assert.match(merchant, /String\(query && query\.verify\) === '1' && node\.arrived && !node\.done\) this\.openVerifyCode\(\)/)
 })
 

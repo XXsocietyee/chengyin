@@ -1,10 +1,11 @@
 'use strict'
 // x-design1 D14:完成面板 = 一行「保存图片 · 分享」+ 一颗主按钮「查看成绩」+ 文字按钮「继续」
 const test = require('node:test')
+const { zhSource } = require('../helpers/i18n-zh-source.js')
 const assert = require('node:assert/strict')
 const fs = require('node:fs')
 const path = require('node:path')
-const read = (p) => fs.readFileSync(path.resolve(__dirname, '../..', p), 'utf8')
+const read = (p) => zhSource(path.resolve(__dirname, '../..', p))
 const css = read('pages/play/index.wxss')
 const wxml = read('pages/play/index.wxml')
 

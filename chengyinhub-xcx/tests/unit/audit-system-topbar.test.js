@@ -5,11 +5,12 @@
 //     提示 → 更多里「提示」(同条件);旁白 → 更多里「旁白」开关(原型 walk.js:122-127);
 //   · 指南针 / 雷达每局从罗盘开始,不记在本机(原型 core.js:123 S.nav='compass')。
 const assert = require('node:assert/strict')
+const { zhSource } = require('../helpers/i18n-zh-source.js');
 const test = require('node:test')
 const fs = require('node:fs')
 const path = require('node:path')
 const ROOT = path.resolve(__dirname, '../..')
-const read = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8')
+const read = (rel) => zhSource(path.join(ROOT, rel))
 
 test('顶栏右侧只有背包 / 角色 / 更多', () => {
   const wxml = read('pages/play/index.wxml')

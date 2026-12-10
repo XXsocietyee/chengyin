@@ -1,6 +1,7 @@
 // 玩法外壳(2026-11-21 业主:「游戏要顺滑,主题要一致自然」):整屏玩法的抬头 / 引子、玩完才出的「继续故事」、
 // 结果屏的故事口吻与淡出回到故事流。纯函数在 pages/play/utils/game-shell.js,组件行为用假 Component 跑真实定义。
 const test = require('node:test')
+const { zhSource } = require('../helpers/i18n-zh-source.js')
 const assert = require('node:assert/strict')
 const fs = require('node:fs')
 const path = require('node:path')
@@ -8,7 +9,7 @@ const shell = require('../../pages/play/utils/game-shell.js')
 const kitCard = require('../../pages/play/utils/story-kit-card.js')
 
 const ROOT = path.join(__dirname, '../..')
-const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8')
+const read = (p) => zhSource(path.join(ROOT, p))
 
 /** 加载一个组件的真实定义(不进 wx 运行时):捕获 Component({...}) 的参数 */
 function loadComponent(rel, extraGlobals) {

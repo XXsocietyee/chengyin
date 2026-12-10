@@ -1,12 +1,13 @@
 // 2026-11-22 自由探索商家参与缺口:权益表单的玩家可见条款(P1-2)、同意条款(P1-3)、玩家卡片预览(P1-4)、
 // 门店照片当章节卡图、店铺退出后的「门店调整中」(P1-9)。
 const { beforeEach, test } = require('node:test');
+const { zhSource } = require('../helpers/i18n-zh-source.js');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 
 const root = path.resolve(__dirname, '../..');
-const read = (rel) => fs.readFileSync(path.join(root, rel), 'utf8');
+const read = (rel) => zhSource(path.join(root, rel));
 const COMPONENT = '../../pages/topic/components/cy/chapter-node-form/index.js';
 
 let componentConfig;

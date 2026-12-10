@@ -12,12 +12,12 @@
       <view class="lp__story tfx tfx--{{fx}} {{fxIn ? 'is-in' : ''}}"><text wx:if="{{chars}}" wx:for="{{chars}}" wx:for-item="c" wx:key="i" class="tfx__c {{c.raw ? 'is-raw' : ''}}" style="--i:{{c.i}};--r:{{c.r}};--dx:{{c.dx}}px;--dy:{{c.dy}}px">{{c.ch}}</text><block wx:if="{{!chars}}">{{sample.story}}</block></view>
       <!-- 原型组件库(core.js showGallery):阅读行下面一张「问题 · 底部弹窗」卡,两项选项(选中的那项是答对记号)+ 确认 -->
       <view class="lp__kit lk-card">
-        <text class="lp__kit-k">问题 · 底部弹窗</text>
-        <text class="lp__kit-t">永嘉路改名之前叫什么？</text>
-        <view class="lp__opt lp__opt--{{ans}} is-sel"><view class="lp__mark"></view><text class="lp__opt-t">西爱咸斯路</text></view>
-        <view class="lp__opt"><view class="lp__ring"></view><text class="lp__opt-t">霞飞路</text></view>
+        <text class="lp__kit-k">{{L.questionBottomSheet}}</text>
+        <text class="lp__kit-t">{{L.whatWasYongjia}}</text>
+        <view class="lp__opt lp__opt--{{ans}} is-sel"><view class="lp__mark"></view><text class="lp__opt-t">{{L.routeGhisi}}</text></view>
+        <view class="lp__opt"><view class="lp__ring"></view><text class="lp__opt-t">{{L.avenueJoffre}}</text></view>
         <view class="lp__go lk-btn lk-btn--primary {{plain ? 'is-plain' : ''}}" bindtap="onPop" bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-press-rm="{{reducedMotion || plain}}"
-              aria-role="button" aria-label="确认,看弹窗" hover-class="cy-pressed" hover-stay-time="80">确认</view>
+              aria-role="button" aria-label="{{L.confirmSeeSheet}}" hover-class="cy-pressed" hover-stay-time="80">{{L.confirm}}</view>
       </view>
     </view>
     <canvas type="2d" id="lpfront" class="lp__fx lp__fx--front"></canvas>

@@ -1,10 +1,11 @@
 // x-fix2(2026-11-11 验收问题单 ACCEPT-ISSUES-20261111 玩家侧)回归
 const test = require('node:test')
+const { zhSource } = require('../helpers/i18n-zh-source.js')
 const assert = require('node:assert/strict')
 const fs = require('node:fs')
 const path = require('node:path')
 const ROOT = path.join(__dirname, '..', '..')
-const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8')
+const read = (p) => zhSource(path.join(ROOT, p))
 const noComments = (s) => s.replace(/<!--[\s\S]*?-->/g, '')
 
 test('P-1 已截止主题:头图按钮只讲「已截止」,不再给报名/自玩/解锁入口', () => {

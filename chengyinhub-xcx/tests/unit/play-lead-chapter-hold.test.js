@@ -1,5 +1,6 @@
 // P-08:带领场里队长还没放行的章节,玩家停在门前看到「等队长放行」;P-35:放行时给玩家一句。
 const test = require('node:test');
+const { zhSource } = require('../helpers/i18n-zh-source.js');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -34,12 +35,12 @@ test('P-35 放行提示:章节变了才说,首次读到不说', () => {
 });
 
 test('play 页接线:开玩前先问、章节门挡住不自动进正文、轮询放行后接着走', () => {
-  const js = fs.readFileSync(path.join(__dirname, '../../pages/play/index.js'), 'utf8');
+  const js = zhSource(path.join(__dirname, '../../pages/play/index.js'));
   assert.match(js, /if \(this\._leadHolds\(node\.chapterId\)\) \{/);
   // D-46(业主 2026-11-11「点了才能进」):章节门不再有页面计时兜底,被挡与否都只等玩家点按
   assert.doesNotMatch(js, /_gateTimer\s*=\s*setTimeout/);
   assert.match(js, /const cue = releaseCue\(prevLead, that\.data\.lead\);/);
-  const wxml = fs.readFileSync(path.join(__dirname, '../../pages/play/index.wxml'), 'utf8');
+  const wxml = zhSource(path.join(__dirname, '../../pages/play/index.wxml'));
   // 第四轮:被挡住时挂「等待放行」屏(见 play-chapter-hold-screen-p08-r4.test.js),不在地图上另挂一行
   assert.match(wxml, /chapterGate\.held && !chapterGate\.away\}\}" aria-role="status" aria-label="等待放行">/);
   assert.doesNotMatch(wxml, /chgate-hold/);

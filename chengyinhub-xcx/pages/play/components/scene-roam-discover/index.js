@@ -1,5 +1,7 @@
 'use strict'
 
+const { attach } = require('../../../../utils/i18n.js')
+const I18N_NS = require('../../i18n/play.js')
 const app = getApp()
 const { isRecordList } = require('../../../../utils/response-shape.js')
 // CU-M-61:无图时盖/Logo 的兜底图标按品类选。品类名由后端下发(sysCategoryList),
@@ -9,6 +11,14 @@ const { firstCategoryName } = require('../../../../utils/category-icon.js')
 const HOT_TAGS = ['夜间友好', '可拍照', '适合组队', '宠物友好', '安静', '适合亲子']
 
 Component({
+  lifetimes: {
+    attached() {
+      this._i18nOff = attach(this, I18N_NS)
+    },
+    detached() {
+      if (this._i18nOff) this._i18nOff()
+    },
+  },
   data: { keyword: '', activeTag: '', hotTags: HOT_TAGS, list: [], state: 'loading', refreshing: false, errorText: '' },
   lifetimes: { attached() { this.load() }, detached() { this._loadToken = (this._loadToken || 0) + 1 } },
   methods: {

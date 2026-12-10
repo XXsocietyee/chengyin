@@ -1,5 +1,6 @@
 // BL-89 到访安全感受评价:选项来自 taxonomy,提交体对照 MerchantSafetyRatingRequest,资格以后端报错为准。
 const { test } = require('node:test')
+const { zhSource } = require('../helpers/i18n-zh-source.js')
 const assert = require('node:assert/strict')
 const path = require('node:path')
 const { flattenComponentToPage } = require('../helpers/component-as-page.js')
@@ -65,7 +66,7 @@ test('无资格(403)如实回显后端文案,不显示成功', () => {
 })
 
 test('BL-89 评价按钮留在原 CTA if/elif/else 链的 else 分支内,不拆开原「已核销」', () => {
-  const wxml = require('node:fs').readFileSync(require('node:path').join(__dirname, '../../pages/play/merchant/index.wxml'), 'utf8')
+  const wxml = zhSource(require('node:path').join(__dirname, '../../pages/play/merchant/index.wxml'))
   const chain = wxml.slice(wxml.indexOf('wx:elif="{{!node.done}}"'))
   const elseAt = chain.indexOf('<block wx:else>')
   assert.ok(elseAt > 0, '最后一个 wx:elif 之后紧接 <block wx:else>')

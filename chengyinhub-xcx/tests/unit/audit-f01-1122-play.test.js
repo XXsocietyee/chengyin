@@ -1,5 +1,6 @@
 // AUDIT-1122 F01:pages/play/index 行为测试(不读源码文本,只跑真实 Page 定义上的方法)。
 const test = require('node:test');
+const { zhSource } = require('../helpers/i18n-zh-source.js');
 const assert = require('node:assert/strict');
 const path = require('node:path');
 const memoryStorage = require('../helpers/memory-storage');
@@ -660,7 +661,7 @@ test('L01-066 开发版演示数据单独成模块,只在 ?mock 入口按需取�
 
 test('L01-123 场景宿主外层门认得宿主里挂的每一个场景,别的 id 不挂外壳', () => {
   const fs = require('node:fs'), vm = require('node:vm');
-  const wxml = fs.readFileSync(path.resolve(__dirname, '../../pages/play/index.wxml'), 'utf8');
+  const wxml = zhSource(path.resolve(__dirname, '../../pages/play/index.wxml'));
   const src = wxml.match(/<wxs module="psheetScene">([\s\S]*?)<\/wxs>/)[1];
   const module = { exports: {} }; vm.runInNewContext(src, { module });
   const host = wxml.slice(wxml.indexOf('class="play-scene-host"'), wxml.indexOf('<cy-modal show="{{sceneConfirm.show}}"'));
@@ -674,7 +675,7 @@ test('L01-123 场景宿主外层门认得宿主里挂的每一个场景,别的 i
 // L01-127:「提示」入口条件收进页内 wxs helpHere.on;真跑模块,看玩家何时看到「提示」
 test('L01-127 helpHere.on:只在提示开启、进阶玩法展开、当前玩法未完成且同一站时显示「提示」', () => {
   const fs = require('node:fs');
-  const wxml = fs.readFileSync(path.resolve(__dirname, '../../pages/play/index.wxml'), 'utf8');
+  const wxml = zhSource(path.resolve(__dirname, '../../pages/play/index.wxml'));
   const src = wxml.match(/<wxs module="helpHere">([\s\S]*?)<\/wxs>/)[1];
   const mod = { exports: {} };
   new Function('module', src)(mod);

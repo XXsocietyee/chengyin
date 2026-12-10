@@ -1,12 +1,13 @@
 'use strict';
 // 1126 预上线复核 UI-B 批(1130 收口):B1 / B5 / B7 / B11 / B12 / B14 / B15 / B17 的源码与行为契约。
 const { test } = require('node:test');
+const { zhSource } = require('../helpers/i18n-zh-source.js');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 
 const ROOT = path.resolve(__dirname, '../..');
-const read = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8');
+const read = (rel) => zhSource(path.join(ROOT, rel));
 
 test('B1 人均价非整元一位小数、整元不带小数(真实分不动),人均与合计不折行', () => {
   const money = require('../../utils/money-format.js');

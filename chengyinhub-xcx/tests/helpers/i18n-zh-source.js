@@ -42,7 +42,7 @@ function dictZh(file) {
   const mod = new Module(file, module);
   mod.filename = file;
   mod.paths = Module._nodeModulePaths(path.dirname(file));
-  const req = (id) => (/i18n(\.js)?$/.test(id) ? { register: (ns, d) => { captured = (d && d.zh) || {}; } } : require(id));
+  const req = (id) => (/i18n(\.js)?$/.test(id) ? { register: (ns, d) => { captured = (d && d.zh) || {}; }, lang: () => 'zh' } : require(id));
   const wrapper = Module.wrap(fs.readFileSync(file, 'utf8'));
   // eslint-disable-next-line no-new-func
   const fn = require('node:vm').runInThisContext(wrapper, { filename: file });

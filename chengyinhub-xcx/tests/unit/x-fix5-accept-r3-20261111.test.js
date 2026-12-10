@@ -1,10 +1,11 @@
 // x-fix5(2026-11-11 验收第三轮 ACCEPT-ISSUES-R3-20261111)回归
 const test = require('node:test')
+const { zhSource } = require('../helpers/i18n-zh-source.js')
 const assert = require('node:assert/strict')
 const fs = require('node:fs')
 const path = require('node:path')
 const ROOT = path.join(__dirname, '..', '..')
-const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8')
+const read = (p) => zhSource(path.join(ROOT, p))
 
 test('R3-2 整屏玩法 / 相册 / 判定 / 检定宿主都挂外观类,look-tokens 给这些宿主同一组 --pk-embed-*', () => {
   const wxml = read('pages/play/index.wxml')

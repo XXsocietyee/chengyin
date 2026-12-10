@@ -1,4 +1,6 @@
 // 移植桌面「预制人生故事流原型.html」morphChapterNumber，章节内容由调用页提供。
+const { attach } = require('../../../../utils/i18n.js');
+const I18N_NS = require('../../i18n/publishkit.js');
 Component({
   properties: {
     number: { type: Number, value: 1 },
@@ -9,12 +11,15 @@ Component({
   },
   data: { entered: false, leaving: false, bars: [], canvasReady: false },
   lifetimes: {
+    attached() {
+      this._i18nOff = attach(this, I18N_NS);
+    },
     ready() {
       this.setData({ bars: Array.from({ length: this.data.total }, (_, i) => i + 1) });
       this._enterTimer = setTimeout(() => this.setData({ entered: true }), 20);
       this._paint();
     },
-    detached() { this._stop(); clearTimeout(this._enterTimer); clearTimeout(this._leaveTimer); },
+    detached() { if (this._i18nOff) this._i18nOff(); this._stop(); clearTimeout(this._enterTimer); clearTimeout(this._leaveTimer); },
   },
   pageLifetimes: { hide() { this._stop(); clearTimeout(this._leaveTimer); this.setData({ leaving: false }); }, show() { if (this._canvas && !this.data.leaving) this._paint(); } },
   methods: {

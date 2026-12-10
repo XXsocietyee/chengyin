@@ -1,5 +1,5 @@
 <!-- 圣诞寻树 · 收尾(原型 xmBaubles → xmCard → xmDone → xmCards):剪纸圣诞球拉远 → 今晚的树挂成一串 → 唯一一张圣诞卡 → 安静的完成面板 → 我的圣诞卡。 -->
-<view class="xf {{reducedMotion ? 'xf--rm' : ''}} {{inOn ? 'in' : ''}}" role="dialog" aria-label="圣诞快乐">
+<view class="xf {{reducedMotion ? 'xf--rm' : ''}} {{inOn ? 'in' : ''}}" role="dialog" aria-label="{{L.eo}}">
   <view wx:if="{{stage === 'garland'}}" class="xbau xbau-tapsurface {{flip ? 'out' : ''}}" bindtap="skip" hover-class="none">
     <view class="xbau__pg xbau__pg--2">
       <canvas type="2d" id="xfSnow" class="xbau__snow" aria-hidden="true" />
@@ -11,24 +11,24 @@
         </view>
       </view>
       <view class="xbau__t xbau__t--2 {{goOn ? 'on' : ''}}">
-        <text class="xbau__tb">这一晚，你们走过 {{info.walked}} 棵树{{info.shot ? '，拍下 ' + info.shot + ' 张' : ''}}</text>
-        <text class="xbau__ts">愿我们每一个人，都平安喜乐</text>
+        <text class="xbau__tb">{{L.ep}} {{info.walked}} {{L.eq}}{{info.shot ? L.er + info.shot + L.es : ''}}</text>
+        <text class="xbau__ts">{{L.et}}</text>
       </view>
-      <view class="xbau__go {{goOn ? 'on' : ''}}" catchtap="toCard" aria-role="button" aria-label="拼成圣诞卡" aria-disabled="{{!goOn}}" hover-class="cy-pressed" hover-stay-time="80">拼成圣诞卡</view>
+      <view class="xbau__go {{goOn ? 'on' : ''}}" catchtap="toCard" aria-role="button" aria-label="{{L.eu}}" aria-disabled="{{!goOn}}" hover-class="cy-pressed" hover-stay-time="80">{{L.eu}}</view>
     </view>
     <view class="xbau__pg xbau__pg--1 {{gone ? 'gone' : ''}}">
       <image class="xbau__big" src="{{bauble}}" mode="widthFix" aria-hidden="true" />
-      <view class="xbau__t {{t1 ? 'on' : ''}}"><text class="xbau__tb xbau__tb--1">圣诞快乐</text><text wx:if="{{info.endingShort}}" class="xbau__ts">{{info.endingShort}}</text></view>
+      <view class="xbau__t {{t1 ? 'on' : ''}}"><text class="xbau__tb xbau__tb--1">{{L.eo}}</text><text wx:if="{{info.endingShort}}" class="xbau__ts">{{info.endingShort}}</text></view>
     </view>
   </view>
 
   <view wx:elif="{{stage === 'card'}}" class="xcard {{cardIn ? 'in' : ''}}">
     <view class="xcard__c {{whole ? 'whole' : ''}}">
-      <view class="xcard__hd"><image class="xcard__plate" src="{{info.plate}}" mode="aspectFill" /><view class="xcard__shade" /><text class="xcard__title">圣诞快乐</text></view>
+      <view class="xcard__hd"><image class="xcard__plate" src="{{info.plate}}" mode="aspectFill" /><view class="xcard__shade" /><text class="xcard__title">{{L.eo}}</text></view>
       <view class="xcard__g" style="grid-template-columns: repeat({{info.cols}}, 1fr); grid-template-rows: repeat({{info.rows}}, 1fr);">
         <view wx:for="{{info.tiles}}" wx:key="key" class="xcard__t {{index < shown ? 'on' : ''}}" style="{{item.span ? 'grid-column: span ' + item.span + ';' : ''}}">
           <image class="xcard__img" src="{{item.src}}" mode="aspectFill" />
-          <text wx:if="{{item.story}}" class="xcard__tag">故事插画</text>
+          <text wx:if="{{item.story}}" class="xcard__tag">{{L.ev}}</text>
         </view>
       </view>
       <view class="xcard__ft"><text class="xcard__route">{{info.city ? info.city + ' · ' : ''}}{{info.route}}</text><text class="xcard__no">{{info.date}} · {{info.no}}</text></view>
@@ -37,48 +37,48 @@
       <view wx:for="{{info.earned}}" wx:key="*this" class="xcard__b"><text class="xcard__bi" aria-hidden="true">✦</text><text class="xcard__bs">{{item}}</text></view>
     </view>
     <view class="xcard__prize">
-      <text class="xcard__pk">{{info.prize ? '这张卡可以领取' : '这张卡的领取码'}}</text>
+      <text class="xcard__pk">{{info.prize ? L.ew : L.ex}}</text>
       <text wx:if="{{info.prize}}" class="xcard__pb">{{info.prize.t}}</text>
-      <view class="xcard__ps"><text wx:if="{{info.prize}}">{{info.prize.where}} · {{info.prize.until}}前 · 领取码 </text><text class="xcard__code">{{info.code}}</text></view>
+      <view class="xcard__ps"><text wx:if="{{info.prize}}">{{info.prize.where}} · {{info.prize.until}}{{L.ey}} </text><text class="xcard__code">{{info.code}}</text></view>
     </view>
     <view class="xcard__acts">
       <view class="xcard__row">
-        <view class="xcard__go" bindtap="saveCard" aria-role="button" aria-label="保存到相册" hover-class="cy-pressed" hover-stay-time="80">{{busy ? '正在画…' : '保存到相册'}}</view>
-        <view class="xcard__go xcard__go--2" bindtap="shareCard" aria-role="button" aria-label="发给朋友" hover-class="cy-pressed" hover-stay-time="80">发给朋友</view>
+        <view class="xcard__go" bindtap="saveCard" aria-role="button" aria-label="{{L.ez}}" hover-class="cy-pressed" hover-stay-time="80">{{busy ? L.fa : L.ez}}</view>
+        <view class="xcard__go xcard__go--2" bindtap="shareCard" aria-role="button" aria-label="{{L.fb}}" hover-class="cy-pressed" hover-stay-time="80">{{L.fb}}</view>
       </view>
-      <view class="xcard__lnk" bindtap="keepCard" aria-role="button" aria-label="收好了" hover-class="cy-pressed" hover-stay-time="80">收好了</view>
+      <view class="xcard__lnk" bindtap="keepCard" aria-role="button" aria-label="{{L.fc}}" hover-class="cy-pressed" hover-stay-time="80">{{L.fc}}</view>
     </view>
   </view>
 
   <view wx:else class="xdone {{sheetOn ? 'in' : ''}}">
     <view class="xdone__c">
-      <text class="xdone__b">今晚的圣诞树都收好了</text>
-      <text class="xdone__s">圣诞卡和领取码都存在本机。</text>
-      <view class="xdone__row" bindtap="openCards" aria-role="button" aria-label="我的圣诞卡，{{cards.length}} 张" hover-class="cy-pressed" hover-stay-time="80"><text>我的圣诞卡</text><view class="xdone__v"><text>{{cards.length}} 张</text><cy-icon name="chevron-right" size="28" /></view></view>
-      <text wx:if="{{info.endingShort}}" class="xdone__end">这个故事有两个结局 · 你看到了「{{info.endingShort}}」，下次可以跟另一个幽灵走。</text>
-      <view wx:if="{{info.city}}" class="xdone__row" bindtap="openBook" aria-role="button" aria-label="{{info.city}}图鉴，已点亮 {{info.got}} 棵" hover-class="cy-pressed" hover-stay-time="80"><text>{{info.city}}图鉴</text><view class="xdone__v"><text>{{info.got}}{{info.total ? ' / ' + info.total : ''}}</text><cy-icon name="chevron-right" size="28" /></view></view>
-      <view class="xcard__go" bindtap="walkAnother" aria-role="button" aria-label="再走一条" hover-class="cy-pressed" hover-stay-time="80">再走一条{{info.city ? ' · ' + info.city : ''}}</view>
-      <view class="xcard__lnk" bindtap="goHome" aria-role="button" aria-label="回到首页" hover-class="cy-pressed" hover-stay-time="80">回到首页</view>
+      <text class="xdone__b">{{L.fd}}</text>
+      <text class="xdone__s">{{L.fe}}</text>
+      <view class="xdone__row" bindtap="openCards" aria-role="button" aria-label="{{L.ff}}{{cards.length}} {{L.fg}}" hover-class="cy-pressed" hover-stay-time="80"><text>{{L.fh}}</text><view class="xdone__v"><text>{{cards.length}} {{L.fg}}</text><cy-icon name="chevron-right" size="28" /></view></view>
+      <text wx:if="{{info.endingShort}}" class="xdone__end">{{L.fi}}{{info.endingShort}}{{L.fj}}</text>
+      <view wx:if="{{info.city}}" class="xdone__row" bindtap="openBook" aria-role="button" aria-label="{{info.city}}{{L.fk}} {{info.got}} {{L.fl}}" hover-class="cy-pressed" hover-stay-time="80"><text>{{info.city}}{{L.fm}}</text><view class="xdone__v"><text>{{info.got}}{{info.total ? ' / ' + info.total : ''}}</text><cy-icon name="chevron-right" size="28" /></view></view>
+      <view class="xcard__go" bindtap="walkAnother" aria-role="button" aria-label="{{L.fn}}" hover-class="cy-pressed" hover-stay-time="80">{{L.fn}}{{info.city ? ' · ' + info.city : ''}}</view>
+      <view class="xcard__lnk" bindtap="goHome" aria-role="button" aria-label="{{L.fo}}" hover-class="cy-pressed" hover-stay-time="80">{{L.fo}}</view>
     </view>
     <!-- 我的圣诞卡(原型 xmCards → listSheet):玻璃底板压在完成面板上,领取码在右边 -->
     <view wx:if="{{stage === 'cards'}}" class="xshw {{cardsOn ? 'on' : ''}} {{cardsOut ? 'out' : ''}}" catchtouchmove="noop">
-      <view class="xshw-scrim" bindtap="backToDone" hover-class="none" aria-role="button" aria-label="关闭我的圣诞卡" />
-      <view class="xsh" role="dialog" aria-label="我的圣诞卡">
+      <view class="xshw-scrim" bindtap="backToDone" hover-class="none" aria-role="button" aria-label="{{L.fp}}" />
+      <view class="xsh" role="dialog" aria-label="{{L.fh}}">
         <view class="xsh__g" aria-hidden="true" />
         <view class="xsh__b">
-          <view class="xsh__top"><text class="xsh__k">我的圣诞卡</text>
-            <view class="xsh__x" bindtap="backToDone" aria-role="button" aria-label="关闭" hover-class="cy-pressed" hover-stay-time="80"><view class="xsh__xc"><cy-icon name="close" size="26" /></view></view>
+          <view class="xsh__top"><text class="xsh__k">{{L.fh}}</text>
+            <view class="xsh__x" bindtap="backToDone" aria-role="button" aria-label="{{L.dq}}" hover-class="cy-pressed" hover-stay-time="80"><view class="xsh__xc"><cy-icon name="close" size="26" /></view></view>
           </view>
-          <text class="xsh__h">{{cards.length ? '领奖时出示领取码' : '还没有圣诞卡'}}</text>
+          <text class="xsh__h">{{cards.length ? L.fq : L.fr}}</text>
           <scroll-view scroll-y class="xdone__list" enhanced show-scrollbar="{{false}}">
-            <view wx:for="{{cards}}" wx:key="no" class="xdone__card" aria-label="{{item.city}}{{item.route}}，领取码 {{item.code}}">
+            <view wx:for="{{cards}}" wx:key="no" class="xdone__card" aria-label="{{item.city}}{{item.route}}{{L.fs}} {{item.code}}">
               <text class="xdone__n">{{cards.length - index}}</text>
               <view class="xdone__m"><text class="xdone__mt">{{item.city ? item.city + ' · ' : ''}}{{item.route}}</text><text class="xdone__ms">{{item.date}} · {{item.no}}{{item.prize ? ' · ' + item.prize : ''}}</text></view>
               <text class="xdone__code" user-select>{{item.code}}</text>
             </view>
-            <text wx:if="{{!cards.length}}" class="xsh__empty">走完一条路线就会有一张</text>
+            <text wx:if="{{!cards.length}}" class="xsh__empty">{{L.ft}}</text>
           </scroll-view>
-          <view class="xsh__go" bindtap="backToDone" aria-role="button" aria-label="好的" hover-class="cy-pressed" hover-stay-time="80">好的</view>
+          <view class="xsh__go" bindtap="backToDone" aria-role="button" aria-label="{{L.bl}}" hover-class="cy-pressed" hover-stay-time="80">{{L.bl}}</view>
         </view>
       </view>
     </view>

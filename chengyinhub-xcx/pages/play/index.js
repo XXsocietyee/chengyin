@@ -1,6 +1,8 @@
 // 城瘾 · 游玩页(深色地图沉浸版)
 // 视觉真值:设计原型工具「城瘾游玩页.dc.html」;对接说明见 docs/游玩页-深色地图沉浸版-对接说明.md
 // 数据:GET /api/play/nodes(现网) — 缺坐标/章节/模板呈现字段时做降级;扫码 /checkin、答题 /answer、到达 /arrive。
+const { t, attach } = require('../../utils/i18n.js')
+const I18N_NS = require('./i18n/play.js')
 const imageUrl = require('../../utils/image-url.js');
 const stagePops = require('./utils/play-stage-pops.js');   /* V3-10/53/11/15 入口卡整屏 + 延伸任务半屏;l-play 玩法开始弹窗 / 延伸任务翻页卡 / 完成屏奖励 */
 const { stationLabel, playerTitle } = stagePops; const { storyEndReady } = require('./utils/story-tap.js');
@@ -210,8 +212,8 @@ const STORY_VOICE_ALT = { 规矩: '进程', 窗外: '传感器' };
 function startStateRows(routeState, vitalsOn) {
   const rows = [];
   const on = vitalsOn || {};
-  if (on.hp && routeState && routeState.hp != null) rows.push({ label: '精力', value: routeState.hp });
-  if (on.luck && routeState && routeState.luck != null) rows.push({ label: '幸运', value: routeState.luck });
+  if (on.hp && routeState && routeState.hp != null) rows.push({ label: t(I18N_NS, 'alo'), value: routeState.hp });
+  if (on.luck && routeState && routeState.luck != null) rows.push({ label: t(I18N_NS, 'alp'), value: routeState.luck });
   ((routeState && routeState.attributes) || []).forEach((a) => rows.push({ label: a.label, value: a.value }));
   return rows;
 }
@@ -252,10 +254,10 @@ function kacchaLines(hits) {
 // 地点卡的兜底说明;故事玩法入口卡不借用它(那是「走到某处」的话,玩法不需要走)。
 /* 入口卡按玩法类型换图标和动作词(2026-09-23 用户:拍照类要是相机)。 */
 const GAME_KINDS = {
-  photo: { icon: 'camera', label: '在现场 · 拍一张', go: '打开相机' },
-  note: { icon: 'edit', label: '留一句话', go: '去写' },
-  walk: { icon: 'walk', label: '走一走', go: '开始' },
-  play: { icon: 'play', label: '故事玩法', go: '进入' },
+  photo: { icon: 'camera', label: t(I18N_NS, 'alq'), go: '打开相机' },
+  note: { icon: 'edit', label: t(I18N_NS, 'alr'), go: '去写' },
+  walk: { icon: 'walk', label: t(I18N_NS, 'als'), go: '开始' },
+  play: { icon: 'play', label: t(I18N_NS, 'alt'), go: '进入' },
 };
 /** 玩法配置 → 入口卡类型。配置读不出来就按普通玩法。 */
 function gameKindOf(vm, cfg, previewType) {
@@ -524,7 +526,7 @@ Page({
     // 自由探索选章弹窗:切换章节=先选章(cur=当前章下标),选完地点卡只出该章的点
     chapterPick: { show: false, cur: 0, states: [], acts: [] },
     // 章节内容全屏态(Figma 3963:14970):一次一段、居中,滚动时按距屏心远近算 scale/opacity/blur
-    chapterFull: false, chapterParas: [], narrKey: '', readSkip: false, chEnter: '', chShift: 0, chRide: false, routeInFlow: false, heroBox: { show: false, on: false, url: '', cap: '' }, leavePop: { show: false, keep: false, acts: [{ text: '留在故事里', value: 0, ghost: true }, { text: '回到主题', value: 1 }] },
+    chapterFull: false, chapterParas: [], narrKey: '', readSkip: false, chEnter: '', chShift: 0, chRide: false, routeInFlow: false, heroBox: { show: false, on: false, url: '', cap: '' }, leavePop: { show: false, keep: false, acts: [{ text: t(I18N_NS, 'all'), value: 0, ghost: true }, { text: t(I18N_NS, 'alm'), value: 1 }] },
     paperCurlB: '0.000', paperCurlBs: '0.350', paperCurlT: '0.000', paperCurlTs: '0.350', paperLift: '0.000',
     // 相册(2026-09-24 用户):故事流里一条一直滚动的圆角照片带,点开是白底全屏(3D 弯折卡 + 彩光 + 倒影)
     album: { show: false, cur: 0, title: '', images: [] },
@@ -707,6 +709,7 @@ Page({
       themeBgmOn: sound.musicOn,
       narrationOn: sound.voiceOn,
     });
+    attach(this, I18N_NS);   // i18n:L 紧跟首帧合并 setData,不抢 L01-055 的第一次
     if (options.mock && app.isDevEnv && app.isDevEnv()) {
       this.setData({
         isMock: true,
@@ -772,7 +775,7 @@ Page({
           finish();
         },
         successStatusAbnormal(res) { if (isCurrent()) cyToast((res && res.msg) || '无法加入同行探索'); finish(); },
-        fail() { if (isCurrent()) cyToast('无法加入同行探索'); finish(); },
+        fail() { if (isCurrent()) cyToast(t(I18N_NS, 'anu')); finish(); },
       });
     });
   },
@@ -973,7 +976,7 @@ Page({
     return bounded.then(ok => {
       clearTimeout(timer);
       if (!current()) return { obsolete: true };
-      if (!ok) cyToast('步数暂未同步，仍可继续游玩');
+      if (!ok) cyToast(t(I18N_NS, 'anv'));
       return write();
     });
   },
@@ -1233,7 +1236,7 @@ Page({
     const store = this._routeActions, sessionKey = this._sessionKey(), runtime = String((this._routeState || {}).sessionId || '');
     // 只有服务端确认原意图未执行，且用户确认后，才释放身份供下一次点击创建新意图。
     if (response.intentNotExecuted) cyModal.show({
-      title: '原操作未执行', content: '路线状态已更新。确认结束原意图，再检查当前状态后重新操作？', confirmText: '确认',
+      title: t(I18N_NS, 'alu'), content: t(I18N_NS, 'alv'), confirmText: t(I18N_NS, 'agh'),
       success: result => { if (result.confirm && this._isPlayAccountCurrent() && store === this._routeActions
         && sessionKey === this._sessionKey() && runtime === String((this._routeState || {}).sessionId || '')) this._resolveRouteAction(kind, nodeId); },
     });
@@ -1966,7 +1969,7 @@ Page({
       }
     }
     const text = String(v.chapDesc || '').trim();
-    if (!text && !thoughtKeys.length) { cyToast('这一章还没写剧情'); return; }
+    if (!text && !thoughtKeys.length) { cyToast(t(I18N_NS, 'anw')); return; }
     const paras = text.split(/\n\s*\n|\r?\n/).map((x) => x.trim()).filter(Boolean).map(handPara).filter(Boolean);   // 段首「[手写]」= 信件 / 便条等特殊文字,单段用手写体
     // 图片块插在第一段之后(只有一段就排在它后面),和文字共用 .st-line ——
     // 用户 09-06 原话:「章节里有图片,也要和文字一样的样式」,所以入场动效必须是同一套。
@@ -2035,7 +2038,7 @@ Page({
       ctx.onPause(() => { audioSession.keepAwake('chapAudio', false); this._duckBgm('chap', false); });
       ctx.onEnded(() => { audioSession.keepAwake('chapAudio', false); this._duckBgm('chap', false); this.setData({ 'chapStory.playing': false }); });
       ctx.onStop(() => { audioSession.keepAwake('chapAudio', false); this._duckBgm('chap', false); this.setData({ 'chapStory.playing': false }); });
-      ctx.onError(() => { audioSession.keepAwake('chapAudio', false); this._duckBgm('chap', false); this.setData({ 'chapStory.playing': false }); cyToast('这段音频放不出来'); });
+      ctx.onError(() => { audioSession.keepAwake('chapAudio', false); this._duckBgm('chap', false); this.setData({ 'chapStory.playing': false }); cyToast(t(I18N_NS, 'anx')); });
       this._chapAudio = ctx;
     }
     this._chapAudio.play();
@@ -2297,8 +2300,8 @@ Page({
    *  没写才回落到按时段拼的那句 —— 不要用模板顶掉作者写过的话。 */
   openShopNpc() {
     const v = this.data.hero.node || {};
-    if (!v.nodeId) { cyToast('这家店还没有可对话的分身'); return; }
-    if (!v.npcName) { cyToast('这家还没有店铺分身'); return; }
+    if (!v.nodeId) { cyToast(t(I18N_NS, 'any')); return; }
+    if (!v.npcName) { cyToast(t(I18N_NS, 'anz')); return; }
     const node = (this.data.nodes || []).find((n) => String(n.nodeId) === String(v.nodeId)) || {};
     const h = new Date().getHours();
     const hi = (h < 6 ? '凌晨好' : h < 11 ? '早上好' : h < 13 ? '中午好' : h < 18 ? '下午好' : '晚上好');
@@ -2456,7 +2459,7 @@ Page({
       .catch(() => {
         const current = this._isShopRecordingCurrent(intent);
         this._releaseShopRecording(intent);
-        if (current) cyToast('没有录音权限，先在设置里打开');
+        if (current) cyToast(t(I18N_NS, 'aoa'));
       });
   },
 
@@ -2476,7 +2479,7 @@ Page({
       const current = this._isShopRecordingCurrent(intent);
       this._releaseShopRecording(intent);
       if (!current) return;
-      this.setData({ 'shopNpc.recording': false }); cyToast('录音出错了');
+      this.setData({ 'shopNpc.recording': false }); cyToast(t(I18N_NS, 'aob'));
     };
     rec.onStop(intent.onStop); rec.onError(intent.onError);
     try {
@@ -2623,7 +2626,7 @@ Page({
     this._shopNpcVoiceAudio = audio;
     audio.src = secureOwnMedia(audioUrl);
     audio.onEnded(() => { if (this._shopNpcVoiceAudio === audio) this._stopShopNpcVoice(); });
-    audio.onError(() => { if (this._shopNpcVoiceAudio === audio) { this._stopShopNpcVoice(); cyToast('这段语音放不出来'); } });
+    audio.onError(() => { if (this._shopNpcVoiceAudio === audio) { this._stopShopNpcVoice(); cyToast(t(I18N_NS, 'aoc')); } });
     this.setData({ 'shopNpc.voiceId': msgId || 0 });
     audio.play();
   },
@@ -2734,7 +2737,7 @@ Page({
   openHeroNav() { if (this._navHaptic) this._navHaptic();   // proto-1208 原型 openInMaps vibrate(10)
     const node = (this.data.nodes || []).find((n) => String(n.nodeId) === String(this.data.hero.node.nodeId));
     const lng = node && Number(node.lng), lat = node && Number(node.lat);
-    if (!lng || !lat) { cyToast('这家还没标位置'); return; }
+    if (!lng || !lat) { cyToast(t(I18N_NS, 'aod')); return; }
     wx.openLocation({ longitude: lng, latitude: lat, name: node.name || '', address: node.address || '', scale: 18 });
   },
 
@@ -2911,7 +2914,7 @@ Page({
   /** 节点级前置解锁:locked 只提示不放行。服务端四个完成入口另有硬闸,这里是 UX 层(文案与服务端一致:说「先完成什么」,不说「不可用」)。 */
   _lockedTip(node) {
     if (node && node.paused) {
-      cyToast('本站已暂停，请改去其他节点');
+      cyToast(t(I18N_NS, 'aoe'));
       return true;
     }
     if (!node || !node.locked) return false;
@@ -2986,7 +2989,7 @@ Page({
     const gameModule = this.data.gameModule || {};
     if (!this._isPlayerProjectionContextCurrent(this._roleCardContext)
         || !gameModule.role || this._roleCardContext.roleCode !== gameModule.role.code) {
-      cyToast('身份状态暂未同步');
+      cyToast(t(I18N_NS, 'aof'));
       return;
     }
     const requestId = 'pg-role-' + gameModule.activityId + '-' + Date.now();
@@ -2994,10 +2997,10 @@ Page({
     try {
       input = buildPlayerRoleConfirmInput(gameModule, requestId);
     } catch (error) {
-      cyToast('身份状态暂未同步');
+      cyToast(t(I18N_NS, 'aof'));
       return;
     }
-    this.setData({ 'gameModule.write': { status: 'submitting', requestId, message: '正在确认身份…' } });
+    this.setData({ 'gameModule.write': { status: 'submitting', requestId, message: t(I18N_NS, 'alw') } });
     if (!this._savePlayerPending(input)) {
       this._failPlayerPendingSave(requestId, false);
       return false;
@@ -3019,7 +3022,7 @@ Page({
           if (key) wx.setStorageSync(key, 1);
         } catch (error) {}
         cyToast.success('身份已确认');
-        this.setData({ 'roleCard.show': false, 'gameModule.write': { status: 'confirmed', requestId, message: '身份已确认' } }, () => this._loadPlayerGameModule());
+        this.setData({ 'roleCard.show': false, 'gameModule.write': { status: 'confirmed', requestId, message: t(I18N_NS, 'alx') } }, () => this._loadPlayerGameModule());
         return;
       }
       if (failed) {
@@ -3036,7 +3039,7 @@ Page({
       } });
     }).catch(() => {
       if (!this._isPlayerPendingContextCurrent(context)) return;
-      this.setData({ 'gameModule.write': { status: 'unknown', requestId, message: '身份确认中，请勿重复提交', canRetry: true } });
+      this.setData({ 'gameModule.write': { status: 'unknown', requestId, message: t(I18N_NS, 'aly'), canRetry: true } });
     });
   },
 
@@ -3139,10 +3142,10 @@ Page({
     this.setData({ 'gameModule.nodes': nodes });
     try {
       cyModal.show({
-        title: '答案已揭示',
+        title: t(I18N_NS, 'alz'),
         content: revealText,
         showCancel: false,
-        confirmText: '我知道了',
+        confirmText: t(I18N_NS, 'ama'),
       });
     } catch (error) {}
     return revealText;
@@ -3327,10 +3330,10 @@ Page({
     try {
       input = buildPlayerChoiceInput({ activityId: gameModule.activityId, nodeId, revision: gameModule.revision, authorityEpoch: gameModule.authorityEpoch }, choiceId, requestId);
     } catch (error) {
-      cyToast('这个选择暂时不能提交');
+      cyToast(t(I18N_NS, 'aog'));
       return;
     }
-    this.setData({ 'gameModule.write': { status: 'submitting', requestId, message: '正在记录选择…' } });
+    this.setData({ 'gameModule.write': { status: 'submitting', requestId, message: t(I18N_NS, 'amb') } });
     if (!this._savePlayerPending(input)) {
       this._failPlayerPendingSave(requestId, false);
       return false;
@@ -3348,7 +3351,7 @@ Page({
       if (applied) {
         this._clearPlayerPending();
         cyToast.success('选择已记录');
-        this.setData({ 'gameModule.write': { status: 'confirmed', requestId, message: '选择已记录' } }, () => this._loadPlayerGameModule());
+        this.setData({ 'gameModule.write': { status: 'confirmed', requestId, message: t(I18N_NS, 'amc') } }, () => this._loadPlayerGameModule());
         return;
       }
       if (failed) {
@@ -3363,7 +3366,7 @@ Page({
       } });
     }).catch(() => {
       if (!this._isPlayerPendingContextCurrent(context)) return;
-      this.setData({ 'gameModule.write': { status: 'unknown', requestId, message: '结果待确认，请勿重复提交', canRetry: true } });
+      this.setData({ 'gameModule.write': { status: 'unknown', requestId, message: t(I18N_NS, 'amd'), canRetry: true } });
     });
   },
 
@@ -3379,7 +3382,7 @@ Page({
       || (node.submission && node.submission.status !== 'REJECTED')) return;
     const evidence = node.taskEvidence || {};
     if (!evidence.ready || !Array.isArray(evidence.evidenceUrls) || !evidence.evidenceUrls.length) {
-      cyToast('请先完成本站任务凭证');
+      cyToast(t(I18N_NS, 'aoh'));
       return;
     }
     const requestId = 'pg-submit-' + gameModule.activityId + '-' + nodeId + '-' + Date.now();
@@ -3392,10 +3395,10 @@ Page({
         evidence.evidenceUrls
       );
     } catch (error) {
-      cyToast('本站任务暂时不能提交');
+      cyToast(t(I18N_NS, 'aoi'));
       return;
     }
-    this.setData({ 'gameModule.write': { status: 'submitting', requestId, message: '正在提交本站任务…' } });
+    this.setData({ 'gameModule.write': { status: 'submitting', requestId, message: t(I18N_NS, 'ame') } });
     if (!this._savePlayerPending(input)) {
       this._failPlayerPendingSave(requestId, false);
       return false;
@@ -3436,7 +3439,7 @@ Page({
       } });
     }).catch(() => {
       if (!this._isPlayerPendingContextCurrent(context)) return;
-      this.setData({ 'gameModule.write': { status: 'unknown', requestId, message: '提交结果待确认，请勿重复提交', canRetry: true } });
+      this.setData({ 'gameModule.write': { status: 'unknown', requestId, message: t(I18N_NS, 'amf'), canRetry: true } });
     });
   },
 
@@ -3508,8 +3511,8 @@ Page({
     cyModal.show({
       title: '查看第 ' + level + ' 级提示',
       content: hint.nextImpactLabel,
-      confirmText: '查看提示',
-      cancelText: '继续想想',
+      confirmText: t(I18N_NS, 'amg'),
+      cancelText: t(I18N_NS, 'amh'),
       success: (modal) => {
         if (!modal.confirm || !this._isPlayerProjectionContextCurrent(context)) return;
         const current = this.data.gameModule;
@@ -3526,7 +3529,7 @@ Page({
             requestId
           );
         } catch (error) {
-          cyToast('提示状态暂未同步');
+          cyToast(t(I18N_NS, 'aoj'));
           return;
         }
         this._submitPlayerAssist(input, {
@@ -3553,10 +3556,10 @@ Page({
     const hintState = JSON.stringify(hint);
     const nodeStatus = node.status;
     cyModal.show({
-      title: '揭示答案',
+      title: t(I18N_NS, 'ami'),
       content: hint.revealImpactLabel,
-      confirmText: '查看答案',
-      cancelText: '继续想想',
+      confirmText: t(I18N_NS, 'amj'),
+      cancelText: t(I18N_NS, 'amh'),
       success: (modal) => {
         if (!modal.confirm || !this._isPlayerProjectionContextCurrent(context)) return;
         const current = this.data.gameModule;
@@ -3572,7 +3575,7 @@ Page({
             requestId
           );
         } catch (error) {
-          cyToast('答案状态暂未同步');
+          cyToast(t(I18N_NS, 'aok'));
           return;
         }
         this._submitPlayerAssist(input, {
@@ -3650,18 +3653,18 @@ Page({
         if (!this._isPlayerTaskEvidenceCurrent(context)) return;
         const value = String((result && result.result) || '').trim().slice(0, 400);
         if (!value) {
-          cyToast('没有识别到任务码');
+          cyToast(t(I18N_NS, 'aol'));
           return;
         }
         this._setPlayerTaskEvidence(nodeId, {
           type: 'SCAN', ready: true, text: '',
           evidenceUrls: ['scan:' + encodeURIComponent(value)],
-          statusText: '已识别本站任务码',
+          statusText: t(I18N_NS, 'amk'),
         });
       },
       fail: (error) => {
         if (!this._isPlayerTaskEvidenceCurrent(context)) return;
-        if (!isScanCancelled(error)) cyToast('未能扫码，请检查相机权限后重试');
+        if (!isScanCancelled(error)) cyToast(t(I18N_NS, 'aom'));
       },
     });
   },
@@ -3762,7 +3765,7 @@ Page({
       return this._failPlayerPendingSave(pending.requestId, true);
     }
     this.setData({ 'gameModule.write': {
-      status: 'submitting', requestId: pending.requestId, message: '正在重试…',
+      status: 'submitting', requestId: pending.requestId, message: t(I18N_NS, 'aml'),
     } });
     const context = this._playerPendingContext();
     gameSessionClient.submitAction('player', pending.command).then((result) => {
@@ -3785,7 +3788,7 @@ Page({
         cyToast.success('结果已确认');
         this.setData({
           'roleCard.show': pending.action === 'CONFIRM_ROLE' ? false : this.data.roleCard.show,
-          'gameModule.write': { status: 'confirmed', requestId: pending.requestId, message: '操作已确认' },
+          'gameModule.write': { status: 'confirmed', requestId: pending.requestId, message: t(I18N_NS, 'amm') },
         }, () => this._loadPlayerGameModule());
         return;
       }
@@ -3799,12 +3802,12 @@ Page({
       }
       if (conflictReload) this._loadPlayerGameModule();   // L01-075 冲突后只在仍未定时重读一次
       this.setData({ 'gameModule.write': {
-        status: 'unknown', requestId: pending.requestId, message: '重试结果仍待确认，请勿另起请求', canRetry: true,
+        status: 'unknown', requestId: pending.requestId, message: t(I18N_NS, 'amn'), canRetry: true,
       } });
     }).catch(() => {
       if (!this._isPlayerPendingContextCurrent(context)) return;
       this.setData({ 'gameModule.write': {
-        status: 'unknown', requestId: pending.requestId, message: '重试结果仍待确认，请勿另起请求', canRetry: true,
+        status: 'unknown', requestId: pending.requestId, message: t(I18N_NS, 'amn'), canRetry: true,
       } });
     });
     return true;
@@ -3857,7 +3860,7 @@ Page({
   /** 核销入场:动态码收进场景栈(#572 单宿主收口),票面+放大码都在 scene-qr-ticket 组件里 */
   openEntryQr() {
     // proto/pop-r7:工具卡里「我的权益 · 入场码」恒在(原型 walk.js),试玩里点了要有回应,不能没反应
-    if (this.data.isPreview || this.data.isMock) { cyToast('试玩里没有入场码'); return; }
+    if (this.data.isPreview || this.data.isMock) { cyToast(t(I18N_NS, 'aon')); return; }
     const regId = this.data.regId;
     if (!regId) { this._explainMissingEntryQr(); return; }
     this.openScene('qr-ticket', { registrationId: regId, title: this.data.topicName || '', until: this._passExpiresAt || '' });
@@ -3869,10 +3872,10 @@ Page({
    */
   _explainMissingEntryQr() {
     cyModal.show({
-      title: '从票夹进入才能出示入场码',
-      content: '入场码要绑定你那张票，所以只有从票夹点进来才带得到。现在去票夹？',
-      confirmText: '去票夹',
-      cancelText: '先不去',
+      title: t(I18N_NS, 'amo'),
+      content: t(I18N_NS, 'amp'),
+      confirmText: t(I18N_NS, 'amq'),
+      cancelText: t(I18N_NS, 'amr'),
       // D-25:navigateTo 不清页栈,玩家还能返回游戏;页栈满了才退回 reLaunch
       success: (r) => {
         if (!r.confirm) return;
@@ -4873,7 +4876,7 @@ Page({
     if (!opening.ready) {
       const nodeId = this._routeState.currentNodeId;
       this.setData({ chapterGameAnchor: 'chapter-game-' + nodeId });
-      cyToast('请先完成开局玩法');
+      cyToast(t(I18N_NS, 'aoo'));
       return Promise.resolve();
     }
     if (!this._isPlayAccountCurrent() || this._openingSubmitting) return Promise.resolve();
@@ -4895,7 +4898,7 @@ Page({
       }
       this.closeChapterFull();
       this.loadData(false);
-    }).catch(() => { if (current()) cyToast('保存失败，请重试'); }).finally(() => {
+    }).catch(() => { if (current()) cyToast(t(I18N_NS, 'aop')); }).finally(() => {
       if (this._openingWriteIntent !== context) return;   // 旧回包不得放掉替换上来的那一次(longrun-own-c01-36)
       this._finishRouteWriteContext(context);
       this._openingSubmitting = false;
@@ -5149,7 +5152,7 @@ Page({
     var that = this;
     app.reLogin(function (ok) {
       if (ok) { that.reloadPlay(); }
-      else { cyToast('登录失败，请重新进入'); }
+      else { cyToast(t(I18N_NS, 'aoq')); }
     });
   },
   reloadPlay() {
@@ -5967,10 +5970,10 @@ Page({
     this._locationRequesting = true;
     this.setData({ gpsHint: '正在请求定位…' });
     cyModal.show({
-      title: '开启定位',
-      content: '确认你在第一站附近，只在本页前台使用。',   // N3:一句理由,其余交给系统授权框
-      confirmText: '开启定位',
-      cancelText: '扫站点码',
+      title: t(I18N_NS, 'px'),
+      content: t(I18N_NS, 'ams'),   // N3:一句理由,其余交给系统授权框
+      confirmText: t(I18N_NS, 'px'),
+      cancelText: t(I18N_NS, 'amt'),
       success(result) {
         if (!current()) return;
         if (!result.confirm) {
@@ -6359,9 +6362,9 @@ Page({
       if (message && live()) that.diegetic(message);
     };
     cyModal.show({
-      title: '集合签到定位',
-      content: '仅本次签到获取当前位置，用于确认你是否在集合点500米内，不开启持续或后台定位。集合前60分钟起可签到。',
-      confirmText: '定位并签到', cancelText: '取消',
+      title: t(I18N_NS, 'amu'),
+      content: t(I18N_NS, 'amv'),
+      confirmText: t(I18N_NS, 'amw'), cancelText: t(I18N_NS, 'abt'),
       success(result) {
         if (!live()) { finish(); return; }
         if (!result.confirm) { finish(); return; }
@@ -6497,7 +6500,7 @@ Page({
     if (!ds.memberId || !ds.nodeId || this._leadReleasing) return;
     const context = this._leadOperationContext();
     this.setData({ sessionToolsOpen: false });
-    cyModal.show({ title: '放行这一站', content: '让 ' + (ds.nickname || '队员') + ' 跳过「' + (ds.nodeName || '这一站') + '」？这一站记 0 分。', confirmText: '放行',
+    cyModal.show({ title: t(I18N_NS, 'iz'), content: '让 ' + (ds.nickname || '队员') + ' 跳过「' + (ds.nodeName || '这一站') + '」？这一站记 0 分。', confirmText: t(I18N_NS, 'amx'),
       success: (result) => {
         if (!result.confirm || !this._isLeadOperationContextCurrent(context, true)) return;
         this._leadReleasing = true;
@@ -6513,7 +6516,7 @@ Page({
   },
   leadShowGroupCode() {
     if (!this._canUseLeadTools() || !this.data.activityId) return;
-    this.openScene('qr-group-code', { activityId: this.data.activityId, name: '本场次' });
+    this.openScene('qr-group-code', { activityId: this.data.activityId, name: t(I18N_NS, 'amy') });
   },
   leadUnlock() {
     if (!this._isPlayAccountCurrent() || !this._canUseLeadTools() || !this.data.activityId) return;
@@ -6558,7 +6561,7 @@ Page({
         }
         this._leadUnlockUnknown = false;
         if (response.intentNotExecuted) {
-          cyModal.show({ title: '原操作未执行', content: '期望章节已变化。确认结束原意图，再检查当前章节后操作？', confirmText: '确认',
+          cyModal.show({ title: t(I18N_NS, 'alu'), content: t(I18N_NS, 'amz'), confirmText: t(I18N_NS, 'agh'),
             success: result => { if (result.confirm && current()) store.resolve('unlock', context.activityId); } });
         } else if (Number(response.code) === 200 || Number(response.code) !== 409 && !body.receiptOnly) store.resolve('unlock', context.activityId);
         this.diegetic(response.msg || '请核对本场章节');
@@ -6573,7 +6576,7 @@ Page({
     };
     if (body.receiptOnly) { submit(); return; }
     if (!body.targetChapterId) { store.resolve('unlock', context.activityId); this.diegetic('本场没有可放行的下一章'); return; }
-    cyModal.show({ title: '解锁下一章节', content: '确认放行选定的下一章节？', confirmText: '确认解锁',
+    cyModal.show({ title: t(I18N_NS, 'iy'), content: t(I18N_NS, 'ana'), confirmText: t(I18N_NS, 'anb'),
       success: result => { if (!current()) return; if (result.confirm) submit(); else store.resolve('unlock', context.activityId); } });
   },
   leadBroadcast() {
@@ -6584,7 +6587,7 @@ Page({
     const current = () => this._leadBroadcastIntent === intent && this._isLeadOperationContextCurrent(context);
     let settled = false;
     cyModal.show({
-      title: '队长广播',
+      title: t(I18N_NS, 'anc'),
       editable: true,
       placeholderText: '对全队说一句…',
       success: (res) => {
@@ -6613,9 +6616,9 @@ Page({
     let settled = false, loading = false;
     const hideLoading = () => { if (loading) { loading = false; cyLoading.hide(); } };
     cyModal.show({
-      title: '全团结算',
-      content: '将为到场已购票的全体队员核销并入结算，确认结算？',
-      confirmText: '结算全团',
+      title: t(I18N_NS, 'and'),
+      content: t(I18N_NS, 'ane'),
+      confirmText: t(I18N_NS, 'anf'),
       success: (res) => {
         if (settled) return;
         settled = true;
@@ -6759,7 +6762,7 @@ Page({
     if (!node.done && this.data.lead && this.data.lead.ended) {
       // 从章节故事流「继续探索」进来时故事流还盖着地图:收起它,让顶部的结束条露出来
       if (this.data.chapterFull) this.closeChapterFull();
-      cyToast('本场已结束');
+      cyToast(t(I18N_NS, 'aor'));
       return;
     }
     if (this._lockedTip(node)) return;
@@ -6918,7 +6921,7 @@ Page({
     const node = this._arriveTarget();
     if (this._arrivalWriteUnknown) { this._arrivalUnknownPrompt(); return; }
     // L01-023:上一次到达 / 打卡还没回包时不开相机,否则扫到的码会被 beginArrivalWrite 静默丢掉
-    if (this._arrivalWriteInFlight) { cyToast('上一次打卡还在确认，请稍等'); return; }
+    if (this._arrivalWriteInFlight) { cyToast(t(I18N_NS, 'aos')); return; }
     if (node) this.scanArrive(node);
   },
   scanArrive(node) {
@@ -6928,7 +6931,7 @@ Page({
       onlyFromCamera: true,
       success(r) {
         if (!that._isPlayAccountCurrent() || sessionKey !== that._sessionKey()) return;
-        if (that._arrivalWriteInFlight) { cyToast('上一次打卡还在确认，请稍等'); return; }
+        if (that._arrivalWriteInFlight) { cyToast(t(I18N_NS, 'aos')); return; }
         that.checkin(node ? node.nodeId : null, r.result);
       },
       fail(error) {
@@ -6996,7 +6999,7 @@ Page({
     }
     const live = () => this._isPlayAccountCurrent() && !this._themeHidden && this._sessionKey() === session
       && String((this._routeState || {}).sessionId || '') === run;
-    cyModal.show({ title: '重新现场核验', content: '仅本次获取当前位置；仍执行原现场条件和速度距离守卫，不补发奖励。',
+    cyModal.show({ title: t(I18N_NS, 'ang'), content: t(I18N_NS, 'anh'),
       success: result => {
         if (!result.confirm || !live()) return;
         wx.getLocation({ type: 'gcj02', isHighAccuracy: true,
@@ -7154,7 +7157,7 @@ Page({
   _arrivalUnknownPrompt() {
     if (this._arrivalVerifyPrompt) return;
     this._arrivalVerifyPrompt = true;
-    cyModal.show({ title: '打卡结果待确认', content: '上一次打卡还没确认。核对一次，看看有没有记上。', confirmText: '核对一次', cancelText: '知道了',
+    cyModal.show({ title: t(I18N_NS, 'ani'), content: t(I18N_NS, 'anj'), confirmText: t(I18N_NS, 'ank'), cancelText: t(I18N_NS, 'zx'),
       success: (result) => { this._arrivalVerifyPrompt = false; if (result && result.confirm) this.verifyArrivalWrite(); },
       fail: () => { this._arrivalVerifyPrompt = false; } });
   },
@@ -7531,7 +7534,7 @@ Page({
   nextPreferenceStep() {
     const p = this.data.preference;
     const step = p.steps[p.stepIndex];
-    if (!step || !p.choices[step.key]) return cyToast('先选一个更像你的答案');
+    if (!step || !p.choices[step.key]) return cyToast(t(I18N_NS, 'aot'));
     if (p.stepIndex < p.steps.length - 1) {
       this.setData({ 'preference.stepIndex': p.stepIndex + 1 });
       return;
@@ -7542,7 +7545,7 @@ Page({
     this.submitPreference({ choices: {}, reuseTagCode: e.currentTarget.dataset.code });
   },
   submitPreference(payload) {
-    if (this.data.isPreview) { cyToast('预览中可跳过此玩法'); return; }
+    if (this.data.isPreview) { cyToast(t(I18N_NS, 'aou')); return; }
     const context = this._preferenceContext;
     if (!this._isPreferenceContextCurrent(context) || this.data.preference.submitting) return;
     const that = this;
@@ -7601,7 +7604,7 @@ Page({
     this._preferenceTagIntent = null; this._preferenceTagWrite = false;
   },
   confirmPreferenceTag() {
-    if (this.data.isPreview) { cyToast('预览中可跳过此玩法'); return; }
+    if (this.data.isPreview) { cyToast(t(I18N_NS, 'aou')); return; }
     const tag = this.data.preference.pendingTag;
     const context = this._preferenceTagContext(tag);
     if (!tag || !tag.id || !this._isPreferenceTagContextCurrent(context) || this._hasPreferenceTagWrite()) return;
@@ -7616,7 +7619,7 @@ Page({
     }).catch(() => {
       const current = this._preferenceTagIntent === intent && this._isPreferenceTagContextCurrent(context);
       this._finishPreferenceTagWrite(intent);
-      if (current) cyToast('标签没有确认成功');
+      if (current) cyToast(t(I18N_NS, 'aov'));
     });
   },
   correctPreferenceTag() {
@@ -7629,7 +7632,7 @@ Page({
   },
   onTagSheetCancel() { this._preferenceTagSheet = null; this.setData({ tagSheetShow: false }); },
   onTagSheetSelect(e) {
-    if (this.data.isPreview) { cyToast('预览中可跳过此玩法'); return; }
+    if (this.data.isPreview) { cyToast(t(I18N_NS, 'aou')); return; }
     const sheet = this._preferenceTagSheet;
     this._preferenceTagSheet = null;
     this.setData({ tagSheetShow: false });
@@ -7648,7 +7651,7 @@ Page({
     }).catch(() => {
       const current = this._preferenceTagIntent === intent && this._isPreferenceTagContextCurrent(sheet.context);
       this._finishPreferenceTagWrite(intent);
-      if (current) cyToast('结果没有改成功');
+      if (current) cyToast(t(I18N_NS, 'aow'));
     });
   },
   skipPreferenceTag() { this.setData({ 'preference.pendingTag': null }); },
@@ -7914,7 +7917,7 @@ Page({
           const current = this._isLegacyHintCurrent(intent);
           this._finishLegacyHint(intent);
           if (!current) return;
-          cyToast('提示加载失败，请重试');
+          cyToast(t(I18N_NS, 'aox'));
         });
       return;
     }
@@ -7938,10 +7941,10 @@ Page({
     let confirmed = false;
     this.setData({ hintUnlocking: true }); // 弹窗期间即占位:连点不再叠出第二个弹窗
     cyModal.show({
-      title: '解锁提示',
+      title: t(I18N_NS, 'anl'),
       content: '解锁本节点提示需 ' + (g.hintCost || 0) + ' 积分，确认解锁？',
-      confirmText: '解锁',
-      cancelText: '再想想',
+      confirmText: t(I18N_NS, 'anm'),
+      cancelText: t(I18N_NS, 'ann'),
       success(res) {
         if (confirmed) return;
         if (!that._isLegacyHintCurrent(intent)) { that._finishLegacyHint(intent); return; }
@@ -8006,7 +8009,7 @@ Page({
           this._stageEvent('assisted_complete', g.nodeId, { via: 'reveal' });   // CG-01-P2-9
           this.setData({ revealed: true, canReveal: false, puzzleScoreCap: 0, 'game.reveal': answer });
           cyModal.show({
-            title: '答案', content: answer, showCancel: false, confirmText: '继续',
+            title: t(I18N_NS, 'ano'), content: answer, showCancel: false, confirmText: t(I18N_NS, 'bt'),
             success: () => { if (this._isLegacyGameCurrent(viewContext)) this.onComplete(g.nodeId, r.data || {}); },
           });
         } else if (this._handleRouteConflict(r, 'puzzleReveal', g.nodeId)) return;
@@ -8466,11 +8469,11 @@ Page({
    * 没开就去要权限,已经开着就说清楚它由谁决定 —— 不留一枚按下去毫无反应的开关。 */
   onLocationRowTap() {
     if (!this.data.gpsOk) { this.requestPlayLocation(); return; }
-    cyToast('跟着定位权限走，去微信设置里改');
+    cyToast(t(I18N_NS, 'aoy'));
   },
 
   toggleReducedMotion() {
-    const reducedMotion = writeReducedMotion(null, !this.data.reducedMotion); if (reducedMotion === null) { cyToast('设置未保存，请重试'); return; }
+    const reducedMotion = writeReducedMotion(null, !this.data.reducedMotion); if (reducedMotion === null) { cyToast(t(I18N_NS, 'aoz')); return; }
     this.setData({ reducedMotion });
     cyToast(reducedMotion ? '已减少动态效果' : '已恢复动态效果');
   },
@@ -8747,7 +8750,7 @@ Page({
     const prev = this._kit();
     if (!fresh || !prev || prev.type !== 'profile' || prev.done) return;
     motion.haptic({ type: 'heavy', reducedMotion: this.data.reducedMotion });
-    cyToast('——咔哒');
+    cyToast(t(I18N_NS, 'apa'));
   },
 
   /** profile 提交成功后的补拉:只取 vars,不重跑 loadData(那会把首屏/章节/角色卡整套重演一遍)。 */
@@ -8859,7 +8862,7 @@ Page({
       const game = this.selectComponent('#advancedGame');
       // 罗盘卡一出来自动读方向:start / readfail 不是玩家点的,不弹提示(弹出来会压住左转 / 右转)
       const auto = evt.type === 'compass' && (evt.action === 'start' || evt.action === 'readfail');
-      if ((!game || !game.previewKitAction(evt)) && !auto) cyToast('预览中可跳过此玩法');
+      if ((!game || !game.previewKitAction(evt)) && !auto) cyToast(t(I18N_NS, 'aou'));
       return;
     }
     switch (evt.action) {
@@ -8955,7 +8958,7 @@ Page({
     if (kit.type === 'branch' && action === 'choose' && kit.feedback) {
       const game = this.selectComponent('#advancedGame');
       const visible = this.data.advancedPlay.show && (this.data.playKit.show || this.data.chapterFull && kit.present === 'inline');
-      if (!visible || !game || !feedbackWritable(game.data.state, kit)) { cyToast('这段反馈仅可阅读'); return; }
+      if (!visible || !game || !feedbackWritable(game.data.state, kit)) { cyToast(t(I18N_NS, 'apb')); return; }
     }
     /* 拍照问答(qa:shoot)不在服务端动作表里(playkit-view 明确注释:放进去会被当成一步直发,
        而组件手里只有出了手机就不存在的临时路径)。所以必须在 serverAction 门禁**之前**分派,
@@ -8988,7 +8991,7 @@ Page({
     // 第十一轮 i1:计步的「跳过这一站」与读不到上报走通用动作,其余计步动作走微信运动密文那条路
     if (kit.type === 'walk' && action !== 'readfail' && action !== 'skip' || action === 'refresh') { this._submitSteps(); return; }
     const game = this.selectComponent('#advancedGame');
-    if (!game) { cyToast('玩法未就绪，请退出后重进'); return; }
+    if (!game) { cyToast(t(I18N_NS, 'apc')); return; }
     /* payload 要过一次翻译:组件按玩家看到的东西命名,服务端按判定要用的东西命名。
        直接把 detail 发过去,服务端读不到字段会按 0 判 —— 不报错,只是永远不通过。 */
     const payload = serverPayload(kit.type, action, detail);
@@ -9019,7 +9022,7 @@ Page({
         });
         return;
       }
-      cyToast('开始计时还未确认，请先确认结果');
+      cyToast(t(I18N_NS, 'apd'));
       return;
     }
     if (kit.type === 'qa' && kit.mode === 'type' && action === 'submit' && !kit.passed
@@ -9379,7 +9382,7 @@ Page({
       return this.syncZeroHpSteps();
     }
     const game = this.selectComponent('#advancedGame');
-    if (!game) { cyToast('玩法未就绪，请退出后重进'); return; }
+    if (!game) { cyToast(t(I18N_NS, 'apc')); return; }
     const sessionKey = this._sessionKey();
     const kit = this._kit();
     const nodeKey = () => String(this._playKitNodeId || (this.data.advancedPlay && this.data.advancedPlay.node
@@ -9392,7 +9395,7 @@ Page({
     wx.login({
       success: (login) => {
         if (!isCurrent()) return;
-        if (!login || !login.code) { cyToast('微信登录态获取失败'); return; }
+        if (!login || !login.code) { cyToast(t(I18N_NS, 'ape')); return; }
         /* 第十一轮 i1:读不到微信运动(拒了授权、这台设备没有)要在屏上说清楚,不能静默;
            拒授权等同罗盘读不出数,报给服务端记到门槛,之后服务端给「跳过这一站」。 */
         const weRunDenied = () => {
@@ -9412,13 +9415,13 @@ Page({
           });
         } catch (error) { weRunDenied(); }
       },
-      fail: () => { if (isCurrent()) cyToast('微信登录态获取失败'); },
+      fail: () => { if (isCurrent()) cyToast(t(I18N_NS, 'ape')); },
     });
   },
   /** 治愈音乐角:音频归页面持有,弹窗收起后还能继续放(这一站的玩法就是"听完") */
   _togglePlayKitAudio(shouldPlay) {
     const kit = this._kit();
-    if (!kit.audioUrl) { cyToast('这一站还没有配曲目'); return; }
+    if (!kit.audioUrl) { cyToast(t(I18N_NS, 'apf')); return; }
     if (!this._kitAudio) {
       this._kitAudio = audioSession.register(wx.createInnerAudioContext(), { kind: 'kit' });
       this._kitAudio.onPlay(() => audioSession.keepAwake('kitAudio', true));
@@ -9473,7 +9476,7 @@ Page({
       this._kitAudio.onError(() => {
         audioSession.keepAwake('kitAudio', false);
         this.setData({ 'playKit.kit.playing': false });
-        cyToast('曲目播放失败');
+        cyToast(t(I18N_NS, 'apg'));
       });
     }
     if (shouldPlay) {
@@ -9499,7 +9502,7 @@ Page({
   _subscribePlayKit() {
     const kit = this._kit();
     const tmplId = kit.subscribeTmplId;
-    if (!tmplId) { cyToast('提醒暂不可用'); return; }
+    if (!tmplId) { cyToast(t(I18N_NS, 'aph')); return; }
     wx.requestSubscribeMessage({
       tmplIds: [tmplId],
       success: (res) => {
@@ -9508,16 +9511,16 @@ Page({
           this._submitPlayKitAction('subscribe', { tmplId });
           return;
         }
-        cyToast('没有开启提醒');
+        cyToast(t(I18N_NS, 'api'));
       },
-      fail: () => cyToast('提醒开启失败'),
+      fail: () => cyToast(t(I18N_NS, 'apj')),
     });
   },
 
   openVoucher() {
     const node = this._voucherNode || this.data.nextNode;
     const hasCoupon = (node && node.coupon) || (this._themeReward && this._themeReward.finishCoupon);
-    if (!hasCoupon) { cyToast('本站没有优惠券'); return; }
+    if (!hasCoupon) { cyToast(t(I18N_NS, 'apk')); return; }
     this._syncVoucherView();
     this.ensureTicket();
     this.setData({ 'voucher.show': true });
@@ -9904,7 +9907,7 @@ Page({
       } else cyToast(r.msg || '撤回没有成功');
     }).catch(() => {
       unlock();
-      if (isCurrent()) cyToast('撤回没有成功');
+      if (isCurrent()) cyToast(t(I18N_NS, 'apl'));
     });
   },
 
@@ -10484,8 +10487,8 @@ Page({
         if (kind === 'cancel') return;
         if (kind !== 'denied') { this.diegetic('保存失败，再试一次'); return; }
         cyModal.show({
-          title: '需要相册权限', content: '保存足迹卡要用到相册，请在设置里打开「保存到相册」，回来会自动保存。',
-          confirmText: '去设置', cancelText: '先不存',
+          title: t(I18N_NS, 'anp'), content: t(I18N_NS, 'anq'),
+          confirmText: t(I18N_NS, 'anr'), cancelText: t(I18N_NS, 'ans'),
           success: (r) => {
             if (!r.confirm || !current()) return;
             wx.openSetting({ success: (setting) => { if (current() && albumSave.albumGranted(setting)) this._saveToAlbum(path, current); } });
@@ -10520,7 +10523,7 @@ Page({
     else sync();
   },
   shareFinish() {
-    if (typeof app.canUseCommunity !== 'function' || !app.canUseCommunity(true)) { cyToast('当前身份不能发布到广场'); return; }
+    if (typeof app.canUseCommunity !== 'function' || !app.canUseCommunity(true)) { cyToast(t(I18N_NS, 'apm')); return; }
     // 2026-10-29 业主:「动态」二级页已删,通关后去发现页的全站帖文。
     discoverNav.markDiscoverFeed(app);
     wx.switchTab({ url: '/pages/talent/list/index' });
@@ -10571,7 +10574,7 @@ Page({
       audioSession.keepAwake('guideAudio', false);
       that._duckBgm('guide', false);
       that.setData({ audioPlaying: false, audioLoading: false, audioError: msg });
-      cyToast('这段音频放不出来，点一下再试');
+      cyToast(t(I18N_NS, 'apn'));
     });
     audio.onWaiting(() => {
       if (!current()) return;
@@ -10610,7 +10613,7 @@ Page({
     if (!url) return;
     if (typeof url === 'string' && url.startsWith('/audio/merchant-games/')) {
       url = bundledMerchantGameAudioPath(url);
-      if (!url) { cyToast('音频素材不存在'); return; }
+      if (!url) { cyToast(t(I18N_NS, 'apo')); return; }
     }
     this.initAudio();
     const audio = this._audio;
@@ -10688,7 +10691,7 @@ Page({
     if (shop && this.data.finishStamps.length) stats.push({ k: '邮票 · 枚', v: String(this.data.finishStamps.length), glyph: 'stamp' });
     else if (!shop && this.data.finishPuzzleCount) stats.push({ k: '解谜分', v: String(this.data.finishPuzzleScore), glyph: 'stamp' });
     const best = Number(this.data.finishPuzzleBest) || 0, score = Number(this.data.finishPuzzleScore) || 0;
-    const record = !shop && best > 0 && score > best ? { label: '解谜分 · 个人最好', text: '比上次最好多 ' + (score - best) + ' 分', tag: 'BEST' } : null;
+    const record = !shop && best > 0 && score > best ? { label: t(I18N_NS, 'ant'), text: '比上次最好多 ' + (score - best) + ' 分', tag: 'BEST' } : null;
     this.setData({ medalScreen: { show: true, items, title: shop ? '探店完成' : '主题通关', sub: (this.data.topicName ? this.data.topicName + ' · ' : '') + '获得 ' + items.length + ' 枚勋章' + (items.length > 1 ? '，点或拖动切换' : ''), stats: stats.slice(0, 4), record } });
   },
   onMedalRecords() { this.setData({ 'medalScreen.show': false }); },

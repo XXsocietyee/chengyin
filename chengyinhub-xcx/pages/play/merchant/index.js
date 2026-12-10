@@ -1,4 +1,6 @@
 /** 探店日商家页：只承载到店、照片、核销凭证与记录，不承载玩法。 */
+const { t, attach } = require('../../../utils/i18n.js')
+const I18N_NS = require('../i18n/play.js')
 const cyModal = require('../../../utils/modal.js');
 const app = getApp()
 const { resolveOpenState } = require('../utils/play-open-state.js')
@@ -107,6 +109,7 @@ Page({
     this._reloadTimer = setTimeout(tick, 300)
   },
   onLoad(query) {
+    attach(this, I18N_NS);
     this._query = query || {}
     const info = wx.getWindowInfo ? wx.getWindowInfo() : wx.getSystemInfoSync()
     // 顶边复查(2026-09-18):.mp-sheet 长题面会顶进胶囊行,高度上限须从胶囊实测反算
@@ -297,7 +300,7 @@ Page({
     if (this.data.busy) return
     if (this.data.arriveRetry === 'scan') { this.scanArrival(); return }
     if (this._arrivePurposeShown) { this._locateAndArrive(); return }
-    cyModal.show({ title: '用一次位置确认你到店了', content: '', confirmText: '确认位置', cancelText: '取消',
+    cyModal.show({ title: t(I18N_NS, 'app'), content: '', confirmText: t(I18N_NS, 'apq'), cancelText: t(I18N_NS, 'abt'),
       success: (r) => { if (r && r.confirm) { this._arrivePurposeShown = true; this._locateAndArrive() } } })
   },
   _locateAndArrive() {
@@ -539,9 +542,9 @@ Page({
     const merchantName = (this.data.node && this.data.node.name) || '当前门店'
     return new Promise((resolve) => {
       cyModal.show({
-        title: '仅授权当前门店',
+        title: t(I18N_NS, 'apr'),
         content: `为现场叫号与核销，同意向「${merchantName}」提供你的姓名、头像、到店/核销状态和报名手机号。不会授权其他门店，可随时撤回。`,
-        confirmText: '同意并继续',
+        confirmText: t(I18N_NS, 'aps'),
         success: async (modal) => {
           if (!modal.confirm) { resolve(false); return }
           resolve(await this._writeAndReadbackConsent('AGREE'))

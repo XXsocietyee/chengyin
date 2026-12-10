@@ -1,10 +1,11 @@
 const test = require('node:test')
+const { zhSource } = require('../helpers/i18n-zh-source.js')
 const assert = require('node:assert/strict')
 const fs = require('node:fs')
 const path = require('node:path')
 
 const ROOT = path.resolve(__dirname, '../..')
-const read = (file) => fs.readFileSync(path.join(ROOT, file), 'utf8')
+const read = (file) => zhSource(path.join(ROOT, file))
 
 function seatTilesBlock(js) {
   const m = js.match(/const seatTiles = mode !== 2 \? \[\] : nodes\.map\([\s\S]*?\)\);/)

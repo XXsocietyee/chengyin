@@ -1,6 +1,6 @@
 <wxs module="press" src="../../../../utils/wxs/press.wxs" /><!-- proto/home-1208:「进入第一章」按下的液体弹簧(原型 spring.js LIQ_PRESS 含 .op2__go) -->
 <!-- 开场路线飞越(原型 vmOpening;版式 / 样式底稿由 scripts/_proto2wxml.js 从原型 .scr.vmop 导出)。 -->
-<view class="op m3--{{kind}} look-{{look}} pal-{{pal}} {{leg ? 'is-leg' : ''}}" style="--glow:{{glow}};{{persp}}{{vars}}" aria-role="img" aria-label="{{leg ? '前往下一站' : '路线总览'}}">
+<view class="op m3--{{kind}} look-{{look}} pal-{{pal}} {{leg ? 'is-leg' : ''}}" style="--glow:{{glow}};{{persp}}{{vars}}" aria-role="img" aria-label="{{leg ? L.ci : L.cj}}">
   <view class="m3" bindtouchend="onSkip">
     <view class="m3__cam" style="{{cam}}">
       <view class="m3__plane" style="{{plane}}" wx:if="{{ready}}">
@@ -8,9 +8,9 @@
         <view class="seg seg--base" wx:for="{{segs}}" wx:key="c" style="left:{{item.x}}px;top:{{item.y}}px;--len:{{item.len}};--c:{{item.c}};transform:rotate({{item.ang}}deg)"></view>
         <view class="seg seg--lit" wx:for="{{segs}}" wx:key="c" style="left:{{item.x}}px;top:{{item.y}}px;--len:{{item.len}};--c:{{item.c}};transform:rotate({{item.ang}}deg)"><view class="seg__in"></view></view>
         <view class="seg seg--sweep" wx:for="{{segs}}" wx:key="c" style="left:{{item.x}}px;top:{{item.y}}px;--len:{{item.len}};--c:{{item.c}};transform:rotate({{item.ang}}deg)"></view>
-        <view class="mk" style="left:{{start.x}}px;top:{{start.y}}px;--kk:var(--ks)"><view class="mk__c m3start"><view class="m3start__i"></view><text class="m3lab">起点</text></view></view>
+        <view class="mk" style="left:{{start.x}}px;top:{{start.y}}px;--kk:var(--ks)"><view class="mk__c m3start"><view class="m3start__i"></view><text class="m3lab">{{L.ck}}</text></view></view>
         <view class="mk mk--stop {{pinState[index]}}" wx:for="{{pins}}" wx:key="n" style="left:{{item.x}}px;top:{{item.y}}px;--ps:var(--p{{index}});--kk:var(--k{{index}})"><view class="mk__c m3pin"><text class="m3pin__b">{{item.n}}</text></view></view>
-        <view class="mk mk--flag {{flagOn ? 'on' : ''}}" style="left:{{flag.x}}px;top:{{flag.y}}px;--kk:var(--kf)"><view class="mk__c m3flag"><text class="m3lab">终点</text><image class="m3flag__svg" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMCA0NiIgd2lkdGg9IjMwIiBoZWlnaHQ9IjQ2Ij48cmVjdCB4PSIxIiB5PSIxIiB3aWR0aD0iMi4yIiBoZWlnaHQ9IjQ1IiByeD0iMS4xIiBmaWxsPSIjZmZmIiBzdHJva2U9InJnYmEoMCwwLDAsLjM1KSIgc3Ryb2tlLXdpZHRoPSIuNiIvPjxyZWN0IHg9IjMiIHk9IjIiIHdpZHRoPSIyNSIgaGVpZ2h0PSIyMCIgZmlsbD0iI2ZmZiIgc3Ryb2tlPSJyZ2JhKDAsMCwwLC40KSIgc3Ryb2tlLXdpZHRoPSIuNiIvPjxwYXRoIGZpbGw9IiMxMTEiIGQ9Ik0zIDJoNXY1SDN6bTEwIDBoNXY1aC01em0xMCAwaDV2NWgtNXpNOCA3aDV2NUg4em0xMCAwaDV2NWgtNXpNMyAxMmg1djVIM3ptMTAgMGg1djVoLTV6bTEwIDBoNXY1aC01ek04IDE3aDV2NUg4em0xMCAwaDV2NWgtNXoiLz48L3N2Zz4=" /></view></view>
+        <view class="mk mk--flag {{flagOn ? 'on' : ''}}" style="left:{{flag.x}}px;top:{{flag.y}}px;--kk:var(--kf)"><view class="mk__c m3flag"><text class="m3lab">{{L.cl}}</text><image class="m3flag__svg" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMCA0NiIgd2lkdGg9IjMwIiBoZWlnaHQ9IjQ2Ij48cmVjdCB4PSIxIiB5PSIxIiB3aWR0aD0iMi4yIiBoZWlnaHQ9IjQ1IiByeD0iMS4xIiBmaWxsPSIjZmZmIiBzdHJva2U9InJnYmEoMCwwLDAsLjM1KSIgc3Ryb2tlLXdpZHRoPSIuNiIvPjxyZWN0IHg9IjMiIHk9IjIiIHdpZHRoPSIyNSIgaGVpZ2h0PSIyMCIgZmlsbD0iI2ZmZiIgc3Ryb2tlPSJyZ2JhKDAsMCwwLC40KSIgc3Ryb2tlLXdpZHRoPSIuNiIvPjxwYXRoIGZpbGw9IiMxMTEiIGQ9Ik0zIDJoNXY1SDN6bTEwIDBoNXY1aC01em0xMCAwaDV2NWgtNXpNOCA3aDV2NUg4em0xMCAwaDV2NWgtNXpNMyAxMmg1djVIM3ptMTAgMGg1djVoLTV6bTEwIDBoNXY1aC01ek04IDE3aDV2NUg4em0xMCAwaDV2NWgtNXoiLz48L3N2Zz4=" /></view></view>
         <view class="mk mk--me" style="--kk:var(--km)"><view class="mk__c m3me"><text class="m3me__b">{{me}}</text><view class="m3me__stem"></view></view></view>
       </view>
     </view>
@@ -26,8 +26,8 @@
   </view>
   <canvas type="2d" id="flyFx" class="op2__fx" wx:if="{{fx}}" aria-hidden="true"></canvas>
   <view class="op2__black {{blackOff ? 'off' : ''}}"></view>
-  <view class="m3lv" wx:if="{{!leg}}" aria-live="polite"><text class="m3lv__b">{{lvN}}</text><text> / {{pins.length}} 关</text></view>
-  <view class="m3eta" wx:if="{{leg}}" aria-live="polite"><text class="m3eta__b">{{etaM}} 米</text><text class="m3eta__s">约 {{etaMin}} 分钟 · {{etaName}}</text><view class="m3eta__bar"></view></view>
+  <view class="m3lv" wx:if="{{!leg}}" aria-live="polite"><text class="m3lv__b">{{lvN}}</text><text> / {{pins.length}} {{L.cm}}</text></view>
+  <view class="m3eta" wx:if="{{leg}}" aria-live="polite"><text class="m3eta__b">{{etaM}} {{L.cn}}</text><text class="m3eta__s">{{L.co}} {{etaMin}} {{L.cp}} {{etaName}}</text><view class="m3eta__bar"></view></view>
   <!-- proto-gates-1208 章间路线卡(原型 vmap.js vmLeg .rcard):左 = 第N章 · 下一站 / 站名,右 = N 分 / 步行 · M 米;地址行带图钉;两颗钮 开始第N章(1.6)+ 腾讯地图(1) -->
   <view class="rcard {{cardOut ? 'out' : ''}}" wx:if="{{leg && legOn}}">
     <view class="rcard__row">
@@ -37,16 +37,16 @@
     <view class="rcard__st" wx:if="{{legAddr}}"><view class="rcard__pin"></view><text>{{legAddr}}</text></view>
     <view class="rcard__acts">
       <view class="rcard__go" bindtap="onGo" aria-role="button" aria-label="{{legGo}}" hover-class="rcard__go--on" hover-stay-time="80">{{legGo}}</view>
-      <view class="rcard__go rcard__go--2" wx:if="{{legNav}}" bindtap="onNav" aria-role="button" aria-label="腾讯地图" hover-class="rcard__go--on" hover-stay-time="80">腾讯地图</view>
+      <view class="rcard__go rcard__go--2" wx:if="{{legNav}}" bindtap="onNav" aria-role="button" aria-label="{{L.cq}}" hover-class="rcard__go--on" hover-stay-time="80">{{L.cq}}</view>
     </view>
   </view>
   <view class="op2__popw {{cardOn ? 'on' : ''}}" wx:if="{{cardOn && card}}">
     <view class="op2__pop {{cardOut ? 'out' : ''}}" style="{{tear ? '--tear:' + tear : ''}}">
-      <text class="op2__k">{{card.city}} · 一条步行路线</text>
+      <text class="op2__k">{{card.city}} {{L.cr}}</text>
       <text class="op2__t">{{card.name}}</text>
       <view class="op2__stats"><view class="op2__s" wx:for="{{card.stats}}" wx:key="k" style="opacity:var(--g{{index}}o,1);transform:translateY(var(--g{{index}}y,0));filter:blur(var(--g{{index}}b,0))"><text class="op2__v">{{item.v}}</text><text>{{item.k}}</text></view></view>
-      <view class="op2__chs"><view class="op2__ch" wx:for="{{card.chs}}" wx:key="no"><text class="op2__i">{{item.no}}</text><text class="op2__n">{{item.name}}</text><text class="op2__e">{{item.n}} 站</text></view></view>
-      <view class="op2__go" style="{{rough ? 'clip-path:' + rough : ''}}" bindtap="onGo" bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-press-rm="{{reducedMotion}}" aria-role="button" aria-label="进入第一章" hover-class="op2__go--on" hover-stay-time="80">进入第一章</view>
+      <view class="op2__chs"><view class="op2__ch" wx:for="{{card.chs}}" wx:key="no"><text class="op2__i">{{item.no}}</text><text class="op2__n">{{item.name}}</text><text class="op2__e">{{item.n}} {{L.cs}}</text></view></view>
+      <view class="op2__go" style="{{rough ? 'clip-path:' + rough : ''}}" bindtap="onGo" bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-press-rm="{{reducedMotion}}" aria-role="button" aria-label="{{L.ct}}" hover-class="op2__go--on" hover-stay-time="80">{{L.ct}}</view>
     </view>
   </view>
 </view>

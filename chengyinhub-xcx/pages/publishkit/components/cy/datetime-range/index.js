@@ -16,6 +16,8 @@
 //
 // 计算全在 utils/datetime-range.js(跨天跨度那条只能在那里算,见其注释),
 // 滚轮选项复用 utils/time-picker-options.js,不另造第二套。
+const { attach } = require('../../../../../utils/i18n.js');
+const I18N_NS = require('../../../i18n/publishkit.js');
 const dtr = require('../../../utils/datetime-range.js')
 const cal = require('../../../shared/utils/calendar.js')
 const opts = require('../../../../../utils/time-picker-options.js')
@@ -28,6 +30,14 @@ const DEFAULT_START = '09:00'
 const DEFAULT_END = '18:00'
 
 Component({
+  lifetimes: {
+    attached() {
+      this._i18nOff = attach(this, I18N_NS);
+    },
+    detached() {
+      if (this._i18nOff) this._i18nOff();
+    },
+  },
   behaviors: [reducedMotionBehavior],
   properties: {
     // G-2:透传给内层弹层的返回守卫开关(全站共享弹层同一合同);宿主页已有自己的 page-container 覆盖它时传 false

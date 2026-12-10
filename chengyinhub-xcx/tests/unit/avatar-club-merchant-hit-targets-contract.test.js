@@ -1,6 +1,7 @@
 'use strict'
 
 const assert = require('node:assert/strict')
+const { zhSource } = require('../helpers/i18n-zh-source.js')
 const fs = require('node:fs')
 const path = require('node:path')
 const test = require('node:test')
@@ -16,7 +17,7 @@ const files = {
 }
 
 function read(key, overrides) {
-  return overrides[key] === undefined ? fs.readFileSync(path.join(ROOT, files[key]), 'utf8') : overrides[key]
+  return overrides[key] === undefined ? zhSource(path.join(ROOT, files[key])) : overrides[key]
 }
 
 function rule(source, selector) {

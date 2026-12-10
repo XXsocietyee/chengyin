@@ -1,5 +1,6 @@
 // walk-fix 2026-11-03 Round 5(l7-launch):上线前检查修复。每条跑真代码或钉住绑定,并带负控。
 const test = require('node:test')
+const { zhSource } = require('../helpers/i18n-zh-source.js')
 const assert = require('node:assert/strict')
 const fs = require('node:fs')
 const path = require('node:path')
@@ -7,7 +8,7 @@ const vm = require('node:vm')
 const { createRequire } = require('node:module')
 
 const ROOT = path.resolve(__dirname, '../..')
-const read = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8')
+const read = (rel) => zhSource(path.join(ROOT, rel))
 
 function mutated(source, from, to) {
   assert.ok(source.includes(from), '负控锚点失效: ' + from)
@@ -50,7 +51,7 @@ function mount(rel, options) {
   for (const key of Object.keys(require.cache)) {
     if (key.startsWith(path.join(ROOT, 'utils')) || key.startsWith(path.join(ROOT, 'pages'))) delete require.cache[key]
   }
-  vm.runInNewContext(opts.source || fs.readFileSync(file, 'utf8'), {
+  vm.runInNewContext(opts.source || zhSource(file), {
     Page: (value) => { definition = value }, Component: (value) => { definition = value },
     getApp: () => app, getCurrentPages: () => [], wx, require: createRequire(file), console, setTimeout, clearTimeout, Promise,
   }, { filename: file })

@@ -4,6 +4,8 @@
  * 「设置」交给页面 openPSheet('settings'):工具卡收回,设置卡单独长出(开关仍调页面上原来的方法)。
  *   <tools-sheet class="tsh-host" show="{{sessionToolsOpen}}" out="{{toolsOut}}" look="{{lookClass}}" title="{{topicName}}"
  *                reduced-motion="{{reducedMotion}}" bind:close="toggleSessionTools"> …行… </tools-sheet> */
+const { t, attach } = require('../../../../utils/i18n.js')
+const I18N_NS = require('../../i18n/play.js')
 const { recordPressOrigin } = require('../../../../components/proto-pop/origin.js');
 const modal = require('../../../../utils/modal.js');
 
@@ -27,6 +29,14 @@ function pageOf(comp) {
 }
 
 Component({
+  lifetimes: {
+    attached() {
+      this._i18nOff = attach(this, I18N_NS);
+    },
+    detached() {
+      if (this._i18nOff) this._i18nOff();
+    },
+  },
   options: { multipleSlots: false },
   properties: {
     show: { type: Boolean, value: false },
@@ -49,7 +59,7 @@ Component({
       const page = pageOf(this);
       if (!page || typeof page.goBackDetail !== 'function') return;
       this.triggerEvent('close', {});
-      modal.show({ kicker: '暂停', title: '回到主题列表？', content: '进度会保存在这一站，回来时从这里继续。', cancelText: '留在故事里', confirmText: '回到主题',
+      modal.show({ kicker: '暂停', title: t(I18N_NS, 'zm'), content: t(I18N_NS, 'zn'), cancelText: t(I18N_NS, 'all'), confirmText: t(I18N_NS, 'alm'),
         success: (res) => { if (res && res.confirm) page.goBackDetail(); } });
     },
     /* 原型 openTools → settings:工具卡先收,设置卡单独长出(pages/playkit/components/proto-sheets) */

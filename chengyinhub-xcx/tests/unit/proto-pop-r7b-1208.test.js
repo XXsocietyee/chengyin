@@ -1,10 +1,11 @@
 'use strict'
 // proto/pop-r7b-1208:其余弹层对齐原型 mp.html(确认弹窗小标、提示弹窗)。
 const test = require('node:test')
+const { zhSource } = require('../helpers/i18n-zh-source.js')
 const assert = require('node:assert')
 const fs = require('fs')
 const path = require('path')
-const read = (p) => fs.readFileSync(path.join(__dirname, '../..', p), 'utf8')
+const read = (p) => zhSource(path.join(__dirname, '../..', p))
 
 test('确认弹窗:原型 pop() 的小标(leaveConfirm k=暂停)经 modal-host 传到按外观换皮的 proto-pop', () => {
   assert.match(read('components/cy/modal-host/index.wxml'), /<proto-pop wx:if="\{\{look\}\}"[^>]* kicker="\{\{kicker\}\}"/)

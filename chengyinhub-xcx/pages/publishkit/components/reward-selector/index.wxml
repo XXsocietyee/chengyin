@@ -9,7 +9,7 @@
   </view>
 </view>
 
-<cy-sheet show="{{open}}" title="选择奖励" handle="{{true}}" footer="{{allowCreate && couponCreationEnabled}}" bind:close="closeSelector">
+<cy-sheet show="{{open}}" title="{{L.chooseReward}}" handle="{{true}}" footer="{{allowCreate && couponCreationEnabled}}" bind:close="closeSelector">
   <view class="reward-sheet">
     <!-- 优惠券 / 体验卡 两档筛选(2026-09-08)。两者同在券这条链路上,只是 couponType 不同,
          混在一张列表里选不出来 —— 一个是"减多少钱",一个是"给一次体验"。 -->
@@ -22,18 +22,18 @@
 
     <view class="reward-sheet__none" bindtap="clearCoupon" aria-role="radio" aria-checked="{{!value}}" hover-class="cy-pressed" hover-stay-time="80">
       <view class="reward-sheet__copy">
-        <text class="reward-sheet__name">不发奖励</text>
+        <text class="reward-sheet__name">{{L.noReward}}</text>
       </view>
       <view class="reward-sheet__check {{!value ? 'is-on' : ''}}" aria-hidden="true" />
     </view>
 
-    <view class="reward-sheet__loading" wx:if="{{loading}}">正在加载</view>
-    <cy-empty wx:elif="{{loadError}}" size="sm" kind="data" title="{{rewardKind === 'PASS' ? '体验卡' : '优惠券'}}没加载成功" cta="重试" bind:cta="loadCoupons" />
-    <cy-empty wx:elif="{{!visibleCoupons.length}}" size="sm" title="{{rewardKind === 'PASS' ? '还没有体验卡' : '暂无可选优惠券'}}" />
+    <view class="reward-sheet__loading" wx:if="{{loading}}">{{L.loading}}</view>
+    <cy-empty wx:elif="{{loadError}}" size="sm" kind="data" title="{{rewardKind === 'PASS' ? L.experienceCards : L.coupons}}{{L.didnTLoad}}" cta="{{L.retry}}" bind:cta="loadCoupons" />
+    <cy-empty wx:elif="{{!visibleCoupons.length}}" size="sm" title="{{rewardKind === 'PASS' ? L.noExperienceCards : L.noCouponsChoose}}" />
     <view class="reward-sheet__item" wx:for="{{visibleCoupons}}" wx:key="id" data-item="{{item}}" bindtap="chooseCoupon" aria-role="radio" aria-checked="{{value == item.id}}" hover-class="cy-pressed" hover-stay-time="80">
       <view class="reward-sheet__copy">
         <text class="reward-sheet__name">{{item.name}}</text>
-        <text class="reward-sheet__sub">{{item.description || (rewardKind === 'PASS' ? '到店体验权益' : '商家优惠券')}}</text>
+        <text class="reward-sheet__sub">{{item.description || (rewardKind === 'PASS' ? L.storeExperiencePerk : L.merchantCoupon)}}</text>
       </view>
       <view class="reward-sheet__check {{value == item.id ? 'is-on' : ''}}" aria-hidden="true" />
     </view>
@@ -41,23 +41,23 @@
 
   <!-- CTA 走 footer slot(2026-09-19 用户返工:对齐其他弹窗结构,不埋在滚动正文里) -->
   <view wx:if="{{allowCreate && couponCreationEnabled}}" slot="footer" class="reward-sheet__footer">
-    <cy-btn variant="primary" style="flex:1" bindtap="createCoupon">新建{{rewardKind === 'PASS' ? '体验卡' : '优惠券'}}</cy-btn>
+    <cy-btn variant="primary" style="flex:1" bindtap="createCoupon">{{L.new}}{{rewardKind === 'PASS' ? L.experienceCards : L.coupons}}</cy-btn>
   </view>
 </cy-sheet>
 
 <!-- 创建优惠券:半屏 sheet,不离开发布流程。dirty 时遮罩/✕ 不会静默关闭丢数据。 -->
-<cy-sheet variant="full" show="{{creating && couponCreationEnabled}}" title="创建{{rewardKind === 'PASS' ? '体验卡' : '优惠券'}}" handle="{{true}}" footer="{{true}}" dirty="{{createDirty}}"
+<cy-sheet variant="full" show="{{creating && couponCreationEnabled}}" title="{{L.create}}{{rewardKind === 'PASS' ? L.experienceCards : L.coupons}}" handle="{{true}}" footer="{{true}}" dirty="{{createDirty}}"
   bind:close="onCreateClose" bind:requestclose="onCreateRequestClose">
   <view class="create-form">
     <view class="create-field">
-      <view class="create-field__label">{{rewardKind === 'PASS' ? '体验卡名称' : '优惠券名称'}}<text class="create-field__req">*</text></view>
-      <input class="create-field__input" type="text" placeholder="请输入{{rewardKind === 'PASS' ? '体验卡名称' : '优惠券名称'}}" placeholder-class="create-field__placeholder" value="{{createForm.name}}" bindinput="onCreateName" />
+      <view class="create-field__label">{{rewardKind === 'PASS' ? L.experienceCardName : L.couponName}}<text class="create-field__req">*</text></view>
+      <input class="create-field__input" type="text" placeholder="{{L.enter}}{{rewardKind === 'PASS' ? L.experienceCardName : L.couponName}}" placeholder-class="create-field__placeholder" value="{{createForm.name}}" bindinput="onCreateName" />
     </view>
 
     <view class="create-row">
       <view class="create-field">
-        <view class="create-field__label">有效期<text class="create-field__req">*</text></view>
-        <view class="create-date" bindtap="showCreateStartTimePicker" aria-role="button" aria-label="选择有效期" hover-class="cy-pressed" hover-stay-time="80">
+        <view class="create-field__label">{{L.validity}}<text class="create-field__req">*</text></view>
+        <view class="create-date" bindtap="showCreateStartTimePicker" aria-role="button" aria-label="{{L.chooseValidity}}" hover-class="cy-pressed" hover-stay-time="80">
           <view class="create-date__range">
             <text class="{{createForm.startTime ? '' : 'create-date__ph'}}">{{displayStartTime}}</text>
             <text class="create-date__sep">-</text>
@@ -67,16 +67,16 @@
         </view>
       </view>
       <view class="create-field">
-        <view class="create-field__label">投放数<text class="create-field__req">*</text></view>
+        <view class="create-field__label">{{L.quantity}}<text class="create-field__req">*</text></view>
         <view class="create-field__number">
-          <input class="create-field__input" type="number" placeholder="请输入投放数量" placeholder-class="create-field__placeholder" value="{{createForm.publishCount}}" bindinput="onCreatePublishCount" />
+          <input class="create-field__input" type="number" placeholder="{{L.enterQuantity}}" placeholder-class="create-field__placeholder" value="{{createForm.publishCount}}" bindinput="onCreatePublishCount" />
           <cy-icon class="create-field__icon" name="coupon" size="24" />
         </view>
       </view>
     </view>
 
     <view class="create-field" wx:if="{{rewardKind !== 'PASS'}}">
-      <view class="create-field__label">类型<text class="create-field__req">*</text></view>
+      <view class="create-field__label">{{L.type}}<text class="create-field__req">*</text></view>
       <cy-dropdown bind:change="onCreateTypeChange" value="{{couponTypeIndex}}" range="{{couponTypeLabels}}">
         <view class="create-picker">
           <text class="{{couponTypeIndex ? '' : 'create-picker__placeholder'}}">{{couponTypeLabels[couponTypeIndex]}}</text>
@@ -85,20 +85,20 @@
       </cy-dropdown>
     </view>
     <view class="create-field" wx:else>
-      <view class="create-field__label">优惠券类型<text class="create-field__req">*</text></view>
+      <view class="create-field__label">{{L.couponType}}<text class="create-field__req">*</text></view>
       <view class="create-picker create-picker--fixed">
-        <text>体验卡</text>
+        <text>{{L.experienceCards}}</text>
       </view>
     </view>
 
     <view class="create-field">
-      <view class="create-field__label">说明</view>
-      <textarea class="create-field__textarea" value="{{createForm.description}}" placeholder="请输入{{rewardKind === 'PASS' ? '体验卡' : '优惠券'}}说明" placeholder-class="create-field__placeholder" bindinput="onCreateDescription" />
+      <view class="create-field__label">{{L.description}}</view>
+      <textarea class="create-field__textarea" value="{{createForm.description}}" placeholder="{{L.enter}}{{rewardKind === 'PASS' ? L.experienceCards : L.coupons}}{{L.description}}" placeholder-class="create-field__placeholder" bindinput="onCreateDescription" />
     </view>
   </view>
 
   <view slot="footer" class="create-footer">
-    <cy-btn variant="primary" loading="{{isSubmitting}}" disabled="{{!canCreateCoupon}}" style="flex:1" bindtap="onCreateSubmit" bind:disabledtap="onCreateDisabledTap">发布{{rewardKind === 'PASS' ? '体验卡' : '优惠券'}}</cy-btn>
+    <cy-btn variant="primary" loading="{{isSubmitting}}" disabled="{{!canCreateCoupon}}" style="flex:1" bindtap="onCreateSubmit" bind:disabledtap="onCreateDisabledTap">{{L.publish}}{{rewardKind === 'PASS' ? L.experienceCards : L.coupons}}</cy-btn>
   </view>
 </cy-sheet>
 
@@ -110,7 +110,7 @@
 <cy-datetime-range
   wx:if="{{couponCreationEnabled}}"
   show="{{rangePickerShow}}"
-  title="选择{{rewardKind === 'PASS' ? '体验卡' : '优惠券'}}有效期"
+  title="{{L.choose}}{{rewardKind === 'PASS' ? L.experienceCards : L.coupons}}{{L.validity}}"
   value="{{rangeValue}}"
   bind:cancel="onRangeCancel"
   bind:confirm="onRangeConfirm"

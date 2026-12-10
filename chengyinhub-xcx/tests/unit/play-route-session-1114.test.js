@@ -1,4 +1,5 @@
 const { test, beforeEach } = require('node:test');
+const { zhSource } = require('../helpers/i18n-zh-source.js');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -84,12 +85,12 @@ test('q1 first arrival still requires start verification, subsequent stations do
   p.onArriveTap(); assert.equal(prompts, 1); assert.equal(arrivals, 0);
   p.data.nodes = [{ nodeId: 1, done: true }]; p.onArriveTap();
   assert.equal(prompts, 1); assert.equal(arrivals, 1);
-  assert.match(fs.readFileSync(path.join(root, 'pages/play/index.wxml'), 'utf8'), /首站尚未到达：仅开局需在起点 300 米内核验定位，或扫码到达。/);
+  assert.match(zhSource(path.join(root, 'pages/play/index.wxml')), /首站尚未到达：仅开局需在起点 300 米内核验定位，或扫码到达。/);
 });
 
 test('u1 fallback share/save returns actual thumbnail and reserves a matching landscape frame', () => {
   const p = page(); p.data.routeCard = { on: true, error: true, ready: false }; p.data.finishSnap = '/tmp/footprint.png';
   p._routeCardPath(result => assert.equal(result, '/tmp/footprint.png'));
   p.paintFinishCard(result => assert.equal(result, '/tmp/footprint.png'));
-  assert.match(fs.readFileSync(path.join(root, 'pages/play/index.wxss'), 'utf8'), /is-fallback\{[^}]*aspect-ratio:690 \/ 320/);
+  assert.match(zhSource(path.join(root, 'pages/play/index.wxss')), /is-fallback\{[^}]*aspect-ratio:690 \/ 320/);
 });

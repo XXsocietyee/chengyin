@@ -1,14 +1,14 @@
 <!-- 圣诞寻树 · 故事流里的一站(原型 nextCard 的 .nx.xnx):树的照片(点开看大图)→ 头一行 → 徽章 / 顺路经过 → 树名 → 标签 → 现场一句 → 最佳机位 / 顺路暖一暖 → 地址 → 我已到达 / 怎么走。
      走完收成照片 + 名字 + ✓。整卡的点按由外层 chfull__para 接(openKitStart);这里只接「看大图」「怎么走」。 -->
 <view class="xnx {{stop.done ? 'done xgot' : ''}} {{rm ? 'rm' : ''}}">
-  <view wx:if="{{stop.pic && !bad}}" class="xnx__pic" catchtap="zoom" hover-class="cy-pressed" hover-stay-time="80" aria-role="button" aria-label="{{stop.name}}，点开看大图">
+  <view wx:if="{{stop.pic && !bad}}" class="xnx__pic" catchtap="zoom" hover-class="cy-pressed" hover-stay-time="80" aria-role="button" aria-label="{{stop.name}}{{L.fu}}">
     <image class="xnx__img" src="{{stop.pic}}" mode="aspectFill" lazy-load binderror="onImgError" />
   </view>
   <view wx:elif="{{stop.pic}}" class="xnx__pic"><view class="xnx__knit {{knitOn ? 'on' : ''}}" /></view>
   <view class="xnx__b">
     <text class="xnx__k">{{stop.k}}</text>
-    <view wx:if="{{stop.badge && !stop.done}}" class="xnx__badge"><text class="xnx__badge-i">{{stop.badgeNo}}</text><text>拍下这里，得徽章「{{stop.badge}}」</text></view>
-    <text wx:elif="{{stop.pass && !stop.done}}" class="xnx__badge xnx__badge--pass">顺路经过 · 到了就收进图鉴</text>
+    <view wx:if="{{stop.badge && !stop.done}}" class="xnx__badge"><text class="xnx__badge-i">{{stop.badgeNo}}</text><text>{{L.fv}}{{stop.badge}}」</text></view>
+    <text wx:elif="{{stop.pass && !stop.done}}" class="xnx__badge xnx__badge--pass">{{L.fw}}</text>
     <text class="xnx__t">{{stop.name}}</text>
     <block wx:if="{{!stop.done}}">
       <view wx:if="{{stop.tags.length}}" class="xnx__tags"><text wx:for="{{stop.tags}}" wx:key="t" class="xnx__tag {{item.k}}">{{item.t}}</text></view>
@@ -16,16 +16,16 @@
       <view wx:for="{{stop.tips}}" wx:key="b" class="xnx__tip"><text class="xnx__tip-b">{{item.b}}</text><text class="xnx__tip-s">{{item.s}}</text></view>
       <text wx:if="{{stop.addr}}" class="xnx__a">{{stop.addr}}</text>
       <view class="xnx__r">
-        <text class="xnx__go" aria-role="button" aria-label="我已到达：{{stop.name}}">我已到达</text>
-        <text wx:if="{{stop.lat && stop.lng}}" class="xnx__how" catchtap="route" hover-class="cy-pressed" hover-stay-time="80" aria-role="button" aria-label="怎么走：{{stop.name}}">怎么走</text>
+        <text class="xnx__go" aria-role="button" aria-label="{{L.fx}}{{stop.name}}">{{L.ek}}</text>
+        <text wx:if="{{stop.lat && stop.lng}}" class="xnx__how" catchtap="route" hover-class="cy-pressed" hover-stay-time="80" aria-role="button" aria-label="{{L.fy}}{{stop.name}}">{{L.fz}}</text>
       </view>
     </block>
     <view wx:else class="xnx__r xnx__r--done"><cy-icon class="xnx__ok" name="check" size="30" /><text>{{stop.okText}}</text></view>
     <text wx:if="{{stop.done && stop.sit}}" class="xnx__sit">{{stop.sit}}</text>
   </view>
   <!-- 徽章条(原型 .xbadge):拍完这一站从顶上落下来,2.6s 后收走 -->
-  <view wx:if="{{badgeShow}}" class="xbadge {{badgeOn ? 'on' : ''}}" role="status" aria-label="获得徽章：{{stop.badge}}">
+  <view wx:if="{{badgeShow}}" class="xbadge {{badgeOn ? 'on' : ''}}" role="status" aria-label="{{L.ga}}{{stop.badge}}">
     <text class="xbadge__i">{{stop.badgeNo}}</text>
-    <view class="xbadge__d"><text class="xbadge__k">获得徽章 · {{stop.badgeGot}} / {{stop.badgeTotal}}</text><text class="xbadge__b">{{stop.badge}}</text></view>
+    <view class="xbadge__d"><text class="xbadge__k">{{L.gb}} {{stop.badgeGot}} / {{stop.badgeTotal}}</text><text class="xbadge__b">{{stop.badge}}</text></view>
   </view>
 </view>

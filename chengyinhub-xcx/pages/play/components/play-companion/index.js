@@ -8,6 +8,8 @@
 // 静帧在 OSS(info.idle / info.happy)。猫、大钟、电表的静帧分不出耳朵 / 眼睛 / 尾巴 / 钟摆 / 指针,待机改叠 ./figures.js 切好的矢量层;
 // 任一张静帧加载失败 → 整只改画这组矢量(照样待机)。减少动态效果时留在静帧上。邮差和爷爷不拆。
 
+const { attach } = require('../../../../utils/i18n.js');
+const I18N_NS = require('../../i18n/play.js');
 const reducedMotionBehavior = require('../../../../behaviors/reduced-motion.js');
 const motion = require('../../../../utils/motion.js');
 const { pokeLine, pokeHaptic, TAP_WINDOW_MS, HAPPY_MS } = require('../../utils/play-companion.js');
@@ -56,7 +58,10 @@ Component({
     reducedMotion: function () { this._syncParts(this._partState()); },
   },
   lifetimes: {
-    detached() { clearTimeout(this._poseTimer); },
+    attached() {
+      this._i18nOff = attach(this, I18N_NS);
+    },
+    detached() { if (this._i18nOff) this._i18nOff(); clearTimeout(this._poseTimer); },
   },
   methods: {
     /** 猫 / 大钟 / 电表在非减少动态效果时用矢量层待机;主题还没到或切不开就保持现状 */

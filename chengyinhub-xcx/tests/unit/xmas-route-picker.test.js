@@ -2,6 +2,7 @@
 
 /* 圣诞寻树 · 城市路线地图(subpackageJourney/pages/xmas)与玩家页收尾(pages/play/utils/xmas-play.js)的纯逻辑。 */
 const test = require('node:test')
+const { zhSource } = require('../helpers/i18n-zh-source.js')
 const assert = require('node:assert/strict')
 const fs = require('node:fs')
 const path = require('node:path')
@@ -133,15 +134,15 @@ test('收尾接管:真实通关才接管,写完成标记;试玩 / 探店日 / �
 })
 
 test('挂钩只占已有行:index.js / index.wxml 行数不变的单行挂钩,组件已注册', () => {
-  const js = fs.readFileSync(path.join(XCX, 'pages/play/index.js'), 'utf8')
+  const js = zhSource(path.join(XCX, 'pages/play/index.js'))
   assert.ok(js.indexOf("const xmasPlay = require('./utils/xmas-play.js');") > 0)
   assert.ok(js.indexOf('...xmasPlay.methods(),') > 0)
   assert.ok(js.indexOf('_openFinale(isShopDay) { if (this._xmasFinale(isShopDay)) return true;') > 0)
-  const wxml = fs.readFileSync(path.join(XCX, 'pages/play/index.wxml'), 'utf8')
+  const wxml = zhSource(path.join(XCX, 'pages/play/index.wxml'))
   assert.ok(wxml.indexOf('<xmas-finale wx:if="{{showFinish && xmasFinale.show}}"') > 0)
   const json = JSON.parse(fs.readFileSync(path.join(XCX, 'pages/play/index.json'), 'utf8'))
   assert.equal(json.usingComponents['xmas-finale'], '/pages/play/components/xmas-finale/index')
-  const css = fs.readFileSync(path.join(XCX, 'pages/play/components/xmas-finale/index.wxss'), 'utf8') + fs.readFileSync(path.join(XCX, 'subpackageJourney/pages/xmas/city/index.wxss'), 'utf8') + fs.readFileSync(path.join(XCX, 'subpackageJourney/pages/xmas/index.wxss'), 'utf8')
+  const css = zhSource(path.join(XCX, 'pages/play/components/xmas-finale/index.wxss')) + zhSource(path.join(XCX, 'subpackageJourney/pages/xmas/city/index.wxss')) + zhSource(path.join(XCX, 'subpackageJourney/pages/xmas/index.wxss'))
   assert.doesNotMatch(css, /@keyframes|transition:\s*all|transition:[^;]*\b(height|width|top|left|margin|padding)\b/)
 })
 
@@ -149,10 +150,10 @@ test('底图不写死:仓库无 key → subkey 空 + layer-style 0(官方默认)
   assert.deepEqual(picker.mapBinding(), { subkey: '', layerStyle: 0 })
   assert.deepEqual(picker.mapBinding({ subkey: 'K', black: 2, white: 1, paper: 3, cyber: 4 }), { subkey: 'K', layerStyle: 2 })
   // 2026-12-07 业主「和 HTML 原型一模一样」:城市页的地图改由本地 lane 画原型自己的暗色底图(不再铺腾讯 <map>),本页只留 .xm-mapslot 与绑定
-  const wxml = fs.readFileSync(path.join(XCX, 'subpackageJourney/pages/xmas/city/index.wxml'), 'utf8')
+  const wxml = zhSource(path.join(XCX, 'subpackageJourney/pages/xmas/city/index.wxml'))
   assert.match(wxml, /<view class="xm-mapslot"/)
   assert.doesNotMatch(wxml, /<map\b/)
-  const js = fs.readFileSync(path.join(XCX, 'subpackageJourney/pages/xmas/city/index.js'), 'utf8')
+  const js = zhSource(path.join(XCX, 'subpackageJourney/pages/xmas/city/index.js'))
   assert.doesNotMatch(js, /layerStyle: [1-9]/)
 })
 
@@ -186,16 +187,16 @@ test('站卡:节点字段拼出原型 xnx(标签分类、机位、徽章编号);
   const s = memStore()
   XP.collect([{ nodeId: 1, name: '恒隆广场 · 树', done: true }, { nodeId: info.choice, name: '选择', done: true }, { nodeId: 2, name: '沿途的一棵圣诞树', done: true }], info, s)
   assert.deepEqual(Object.keys(s.m[XP.COL_KEY]), ['sh:恒隆广场'])
-  const wxml = fs.readFileSync(path.join(XCX, 'pages/play/index.wxml'), 'utf8')
+  const wxml = zhSource(path.join(XCX, 'pages/play/index.wxml'))
   assert.ok(wxml.indexOf('<xmas-stop wx:if="{{wfxKind === \'xmas\' && xmasStops[item.nodeId]}}" stop="{{xmasStops[item.nodeId]}}" />') > 0)
 })
 
 // 2026-12-08 proto/xmas:按渲染出来的原型对齐收尾 —— 彩球 88px、±2° 每颗提前 0.7s、花环淡出卡淡入(不翻)、
 // 我的圣诞卡是压在完成面板上的玻璃底板(listSheet)、图鉴一行读「已点亮 / 总数」并打开本城图鉴。
 test('收尾对齐原型:彩球尺寸与摆动、淡入淡出、我的圣诞卡底板、图鉴读数', () => {
-  const css = fs.readFileSync(path.join(XCX, 'pages/play/components/xmas-finale/index.wxss'), 'utf8')
-  const wxml = fs.readFileSync(path.join(XCX, 'pages/play/components/xmas-finale/index.wxml'), 'utf8')
-  const js = fs.readFileSync(path.join(XCX, 'pages/play/components/xmas-finale/index.js'), 'utf8')
+  const css = zhSource(path.join(XCX, 'pages/play/components/xmas-finale/index.wxss'))
+  const wxml = zhSource(path.join(XCX, 'pages/play/components/xmas-finale/index.wxml'))
+  const js = zhSource(path.join(XCX, 'pages/play/components/xmas-finale/index.js'))
   assert.match(css, /\.xbau__ball \{ width: 169rpx; height: 169rpx;/)
   assert.match(css, /\.xbau\.out \{ opacity: 0; \}/)
   assert.doesNotMatch(css, /rotateX/)
@@ -206,7 +207,7 @@ test('收尾对齐原型:彩球尺寸与摆动、淡入淡出、我的圣诞卡�
   assert.match(js, /city\/index\?city=' \+ id \+ '&book=1'/)
   const T = String(picker.city('hk').routes[0].topicId)
   assert.equal(XP.topicInfo(T).trees, picker.city('hk').trees.length)
-  assert.match(fs.readFileSync(path.join(XCX, 'subpackageJourney/pages/xmas/city/index.js'), 'utf8'), /options\.book\) \|\| ''\) === '1'/)
+  assert.match(zhSource(path.join(XCX, 'subpackageJourney/pages/xmas/city/index.js')), /options\.book\) \|\| ''\) === '1'/)
 })
 
 // 2026-12-08 proto/xmas:原型把「坐下来听」画在走完的站卡上(.xnx__sit),「更多」里有今天先到这儿 / 下一棵树 / 本城图鉴。
@@ -215,15 +216,15 @@ test('走完的站卡带坐下来听的提示;更多里有圣诞主题自己的�
   const n = { nodeId: 7, name: '利东街 · 8米星光礼物树', fragmentText: '下面这段故事约 24 分钟，适合在「利东街咖啡」坐下来听。' }
   assert.equal(XP.stopCard(n, info, 2, true).sit, '')
   assert.equal(XP.stopCard(Object.assign({ done: true }, n), info, 2, false).sit, '下面这段故事约 24 分钟，适合在「利东街咖啡」坐下来听')
-  const sql = fs.readFileSync(path.join(XCX, '../sql/draft_20261207_xmas_tree_hunt_31_topics.sql'), 'utf8')
+  const sql = zhSource(path.join(XCX, '../sql/draft_20261207_xmas_tree_hunt_31_topics.sql'))
   assert.doesNotMatch(sql, /歇一歇/)   // 不再在故事里重复一段
   assert.match(sql, /坐下来听/)
-  const stop = fs.readFileSync(path.join(XCX, 'pages/play/components/xmas-finale/stop/index.wxml'), 'utf8')
+  const stop = zhSource(path.join(XCX, 'pages/play/components/xmas-finale/stop/index.wxml'))
   assert.match(stop, /<text wx:if="\{\{stop\.done && stop\.sit\}\}" class="xnx__sit">\{\{stop\.sit\}\}<\/text>/)
   const s = memStore({ [XP.COL_KEY]: { ['hk:' + picker.city('hk').trees[0].n]: 1, 'sh:外滩源': 1 } })
   assert.deepEqual(XP.toolsModel([{ nodeId: 1, name: 'A · x', done: true }, { nodeId: 2, name: '利东街 · 8米星光礼物树' }], info, s), { hasNext: true, next: '利东街', city: '香港', book: '1 / 18' })
   assert.equal(XP.toolsModel([{ nodeId: 1, name: 'A', done: true }], info, s).next, '都走完了')
-  const wxml = fs.readFileSync(path.join(XCX, 'pages/play/index.wxml'), 'utf8')
+  const wxml = zhSource(path.join(XCX, 'pages/play/index.wxml'))
   for (const h of ['xmasPause', 'xmasNextTree', 'xmasBook']) {
     assert.match(wxml, new RegExp('wx:if="\\{\\{wfxKind === \'xmas\' && xmasTools[^"]*\\}\\}" bindtap="' + h + '"'))
     assert.equal(typeof XP.methods()[h], 'function')
@@ -252,8 +253,8 @@ test('AU-X10 复制出来的圣诞主题(不在 id 表里)照样有徽章、城�
   assert.equal(ticket.no, 'No.000'); assert.equal(ticket.goLabel, '去选城市'); assert.equal(ticket.url, '/subpackageJourney/pages/xmas/index')
   assert.deepEqual(ticket.stats, [[10, '座城'], [88, '棵树'], ['免费', '多数'], ['圣诞', '外观']])   // 2026-12-08 xmasroutes:+青岛 / 天津 / 西安
   assert.equal(ticket.isXmasTopic(T), true); assert.equal(ticket.isXmasTopic(1), false)
-  const stopJs = fs.readFileSync(path.join(XCX, 'pages/play/components/xmas-finale/stop/index.js'), 'utf8')
+  const stopJs = zhSource(path.join(XCX, 'pages/play/components/xmas-finale/stop/index.js'))
   assert.match(stopJs, /'stop\.done': function/); assert.match(stopJs, /was !== false \|\| !done/); assert.match(stopJs, /\}, 2600\)/)
-  assert.match(fs.readFileSync(path.join(XCX, 'pages/play/components/xmas-finale/stop/index.wxml'), 'utf8'), /获得徽章 · \{\{stop\.badgeGot\}\} \/ \{\{stop\.badgeTotal\}\}/)
-  assert.match(fs.readFileSync(path.join(XCX, 'pages/play/components/xmas-finale/index.js'), 'utf8'), /this\._buzz\(\); wx\.showShareImageMenu/)
+  assert.match(zhSource(path.join(XCX, 'pages/play/components/xmas-finale/stop/index.wxml')), /获得徽章 · \{\{stop\.badgeGot\}\} \/ \{\{stop\.badgeTotal\}\}/)
+  assert.match(zhSource(path.join(XCX, 'pages/play/components/xmas-finale/index.js')), /this\._buzz\(\); wx\.showShareImageMenu/)
 })

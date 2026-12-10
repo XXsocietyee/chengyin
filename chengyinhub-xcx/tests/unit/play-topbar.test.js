@@ -1,11 +1,12 @@
 // 故事流顶栏(2026-10-30 业主定稿):罗盘⇄地图雷达、背包(打开定稿背包,不改它)、案件册、各站奖励、标题带主题名。
 const { test } = require('node:test')
+const { zhSource } = require('../helpers/i18n-zh-source.js')
 const assert = require('node:assert/strict')
 const fs = require('node:fs')
 const path = require('node:path')
 
 const ROOT = path.join(__dirname, '../..')
-const read = rel => fs.readFileSync(path.join(ROOT, rel), 'utf8')
+const read = rel => zhSource(path.join(ROOT, rel))
 const topbar = require('../../pages/play/utils/play-topbar.js')
 
 function host(responses) {

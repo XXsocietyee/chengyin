@@ -4,6 +4,7 @@
 // 第三条是重点 —— wx:if 里把 'leadRetry' 拼成 'leadretry' 不会报错,只会让那个浮层永远不出现。
 
 const assert = require('assert');
+const { zhSource } = require('../helpers/i18n-zh-source.js');
 const fs = require('fs');
 const path = require('path');
 const test = require('node:test');
@@ -11,7 +12,7 @@ const test = require('node:test');
 const WXS_PATH = path.join(__dirname, '../../utils/wxs/hud-slots.wxs');
 
 function loadWxs() {
-  const src = fs.readFileSync(WXS_PATH, 'utf8');
+  const src = zhSource(WXS_PATH);
   const mod = { exports: {} };
   new Function('module', 'exports', src)(mod, mod.exports);
   return mod.exports;
@@ -92,7 +93,7 @@ test('wxml 里写死的槽位名都存在于契约里(拼错 = 该浮层永远�
   const re = /hud\.(topBanner|bottomCard|floatBubble|promptSlot)\([^)]*\)\s*(?:===|!==)\s*'([^']+)'/g;
   let checked = 0;
   pages.forEach((rel) => {
-    const wxml = fs.readFileSync(path.join(__dirname, rel), 'utf8');
+    const wxml = zhSource(path.join(__dirname, rel));
     let m;
     while ((m = re.exec(wxml))) {
       checked++;
@@ -116,8 +117,8 @@ test('每个槽的优先级表内没有重名(重名会让后一个永远拿不�
 test('topBanner:本场已结束时仍出带领条，文案换成结束与完成数', () => {
   assert.strictEqual(hud.topBanner('', '', false, { exists: true, status: 1, ended: true }), 'leadbar');
   assert.strictEqual(hud.topBanner('', '', false, { exists: true, status: 1, ended: false }), '');
-  const wxml = fs.readFileSync(path.join(__dirname, '../../pages/play/index.wxml'), 'utf8');
+  const wxml = zhSource(path.join(__dirname, '../../pages/play/index.wxml'));
   assert.match(wxml, /wx:if="\{\{lead\.ended\}\}">本场已结束 · 你完成了 \{\{doneCount\}\}\/\{\{total\}\} 站/);
-  const js = fs.readFileSync(path.join(__dirname, '../../pages/play/index.js'), 'utf8');
+  const js = zhSource(path.join(__dirname, '../../pages/play/index.js'));
   assert.match(js, /ended: d\.sessionEnded === true/);
 });

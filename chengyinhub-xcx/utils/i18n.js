@@ -51,8 +51,11 @@ function setLang(value) {
   emit(EVENT, next)
 }
 
+// Registering an ns again (e.g. its English table arrived via require.async) re-applies L on attached pages.
 function register(ns, dict) {
+  const again = Object.prototype.hasOwnProperty.call(dictionaries, ns)
   dictionaries[ns] = { zh: (dict && dict.zh) || {}, en: (dict && dict.en) || {} }
+  if (again) emit(EVENT + ':' + ns, ns)
   return dictionaries[ns]
 }
 
@@ -86,7 +89,9 @@ function t(ns, key, params) {
 function attach(page, ns) {
   const apply = () => page.setData({ L: table(ns) })
   apply()
-  const off = on(EVENT, apply)
+  const offLang = on(EVENT, apply)
+  const offNs = on(EVENT + ':' + ns, apply)
+  const off = () => { offLang(); offNs() }
   const unload = page.onUnload
   page.onUnload = function () {
     off()

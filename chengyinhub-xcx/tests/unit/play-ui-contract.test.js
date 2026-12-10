@@ -1,10 +1,11 @@
 const { test } = require('node:test')
+const { zhSource } = require('../helpers/i18n-zh-source.js')
 const assert = require('node:assert/strict')
 const fs = require('node:fs')
 const path = require('node:path')
 const { buildPlayHeader, buildPlayHud, buildPlayRoute, createSessionClock } = require('../../utils/play-ui-contract.js')
 
-const readXcx = (relativePath) => fs.readFileSync(path.resolve(__dirname, '../..', relativePath), 'utf8')
+const readXcx = (relativePath) => zhSource(path.resolve(__dirname, '../..', relativePath))
 
 test('三种模式共用顶部状态条合同', () => {
   const classic = buildPlayHeader({ section: '第一章', modeLabel: '经典定向', title: '旧街到黄昏', current: 2, total: 5, actionLabel: '重看本章' })

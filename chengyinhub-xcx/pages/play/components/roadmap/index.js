@@ -1,3 +1,5 @@
+const { attach } = require('../../../../utils/i18n.js')
+const I18N_NS = require('../../i18n/play.js')
 const { buildRoadmapModel } = require('../../utils/play-roadmap.js')
 
 Component({
@@ -17,10 +19,14 @@ Component({
     'nodes,activeNodeId,eyebrow,title': function rebuildRoadmap() {
       this.setData({ model: this.buildModel() })
     },
+    detached() {
+      if (this._i18nOff) this._i18nOff()
+    },
   },
 
   lifetimes: {
     attached() {
+      this._i18nOff = attach(this, I18N_NS)
       this.setData({ model: this.buildModel() })
     },
   },

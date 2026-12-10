@@ -2,6 +2,7 @@
 // 点了收起等待屏、打开地图;之后队长放行,不管玩家在地图上还是回到了这一屏,都照常走 cy-chapter-flip 进这一章,
 // 不卡住、不漏掉;地图上再点回这一章(「回到故事」)回到等待放行屏。
 const assert = require('node:assert/strict')
+const { zhSource } = require('../helpers/i18n-zh-source.js')
 const { test } = require('node:test')
 const fs = require('node:fs')
 const path = require('node:path')
@@ -9,8 +10,8 @@ const Module = require('node:module')
 
 const ROOT = path.join(__dirname, '../..')
 const PLAY = path.join(ROOT, 'pages/play/index.js')
-const WXML = fs.readFileSync(path.join(ROOT, 'pages/play/index.wxml'), 'utf8')
-const WXSS = fs.readFileSync(path.join(ROOT, 'pages/play/index.wxss'), 'utf8')
+const WXML = zhSource(path.join(ROOT, 'pages/play/index.wxml'))
+const WXSS = zhSource(path.join(ROOT, 'pages/play/index.wxss'))
 const JSON_CFG = JSON.parse(fs.readFileSync(path.join(ROOT, 'pages/play/index.json'), 'utf8'))
 
 let pageConfig
@@ -28,7 +29,7 @@ function page() {
   const m = new Module(PLAY, module)
   m.filename = PLAY
   m.paths = Module._nodeModulePaths(path.dirname(PLAY))
-  m._compile(fs.readFileSync(PLAY, 'utf8'), PLAY)
+  m._compile(zhSource(PLAY), PLAY)
   const p = Object.assign({}, pageConfig)
   p.data = JSON.parse(JSON.stringify(pageConfig.data))
   p.setData = function (patch, cb) {

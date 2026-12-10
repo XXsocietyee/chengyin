@@ -3,12 +3,13 @@
 // 而是 needPass 空态 + 「获取通行证」按钮,出路是去主题详情获取通行证(自玩没有「报名」这个动作)。
 // 后端 /api/play/nodes 自玩无有效通行证回 402(见 ApiPlaySelfPlayPassGateTest),前端必须把它落成 needPass。
 const { test, beforeEach } = require('node:test');
+const { zhSource } = require('../helpers/i18n-zh-source.js');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 
 const PLAY_PAGE = '../../pages/play/index.js';
-const PLAY_WXML = fs.readFileSync(path.resolve(__dirname, '../../pages/play/index.wxml'), 'utf8');
+const PLAY_WXML = zhSource(path.resolve(__dirname, '../../pages/play/index.wxml'));
 
 let requests;
 

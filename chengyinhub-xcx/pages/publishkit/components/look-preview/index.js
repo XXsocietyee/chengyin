@@ -1,5 +1,7 @@
 // 画面风格预览(发布页):常驻在画面风格面板顶部,给作者一个大概的样子 ——
 // 同一份 look-fx(风格层粒子)副本,与玩家页逐字一致(theme-look.test.js 钉住)。
+const { t, attach } = require('../../../../utils/i18n.js')
+const I18N_NS = require('../../i18n/publishkit.js')
 const themeLook = require('../../utils/publish/theme-look.js');
 const lookFx = require('../../utils/publish/look-fx.js');
 const PUNCT = /^[,.!?;:，。！？；：、」』）)…—]$/;
@@ -7,13 +9,21 @@ const GLYPH = 'ｱｲｳｴｵｶｷｸｹｺ01#%&*<>/=+';
 
 // 每种风格的示例文案:让作者一眼认出这是哪种主题的样子(不是可配内容)
 const SAMPLE = {
-  STARDUST: { kick: '第一章', title: '提篮桥的方舟', story: '1938年11月的一个清晨，一艘邮轮停靠在黄浦江边。', opt: '走去霍山路' },
-  PAPER: { kick: '档案 · 第七页', title: '救济点旧址', story: '名单上的字迹已经褪色，最后一行写着：明早六点，霍山路。', opt: '翻到下一页' },
-  SURVIVAL: { kick: '外勤点 · 01', title: '风眼之前', story: '气象台说，风眼会在下午三点经过城区，停二十分钟。', opt: '趁风小出门' },
-  CYBER: { kick: '// 第二站', title: '十一秒', story: '第三块灯牌又暗了。你数了数，正好十一秒。', opt: 'SOS，有人在求救' },
+  STARDUST: { kick: '第一章', title: t(I18N_NS, 'arkTilanqiao'), story: '1938年11月的一个清晨，一艘邮轮停靠在黄浦江边。', opt: '走去霍山路' },
+  PAPER: { kick: '档案 · 第七页', title: t(I18N_NS, 'formerReliefStation'), story: '名单上的字迹已经褪色，最后一行写着：明早六点，霍山路。', opt: '翻到下一页' },
+  SURVIVAL: { kick: '外勤点 · 01', title: t(I18N_NS, 'beforeEyeStorm'), story: '气象台说，风眼会在下午三点经过城区，停二十分钟。', opt: '趁风小出门' },
+  CYBER: { kick: '// 第二站', title: t(I18N_NS, 'elevenSeconds'), story: '第三块灯牌又暗了。你数了数，正好十一秒。', opt: 'SOS，有人在求救' },
 };
 
 Component({
+  lifetimes: {
+    attached() {
+      this._i18nOff = attach(this, I18N_NS);
+    },
+    detached() {
+      if (this._i18nOff) this._i18nOff();
+    },
+  },
   // proto-1208 theme:游戏卡 / 按钮直接用玩家页同名类(.lk-card / .lk-btn,发布页 look-tokens.wxss 是玩家页逐字副本),让页面样式进来
   options: { styleIsolation: 'apply-shared' },
   // L04-095:调用方从不传 reduced-motion,改用全站的减少动态偏好(同 creation-success)

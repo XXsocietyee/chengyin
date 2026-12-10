@@ -4,6 +4,8 @@
 //   ③ cy-medal-screen —— v13 通关勋章页;已经拿过的再完成一次只提示「收藏过」,不重复发
 // 一次只出现一屏,每屏左上角都能退出;没有叠在别的弹层上的弹层。
 // 拍照 + 答案 + 定位在最后一次 POST /api/city/nodes/{id}/complete 一起交,与据点详情同一条接口。
+const { t, attach } = require('../../../utils/i18n.js')
+const I18N_NS = require('../i18n/play.js')
 const app = getApp();
 const cyToast = require('../../../utils/toast.js');
 const geo = require('../../../utils/geo.js');
@@ -35,6 +37,7 @@ Page({
   },
 
   onLoad(q) {
+    attach(this, I18N_NS);
     this._poiId = positiveId(q && q.poiId);
     this._photoUrl = (q && q.photo) ? safeDecode(q.photo) : ''; // 地图上取景卡拍的那张,已上传
     let backTop = 48;
@@ -50,7 +53,7 @@ Page({
 
   _load() {
     // 1126 B14:找不到 / 无权限 / 未开放 / 未配置重试也不会变 → retryable:false,只留「返回地图」
-    if (!this._poiId) { this.setData({ step: 'error', retryable: false, errorText: '没有找到这个地点' }); return; }
+    if (!this._poiId) { this.setData({ step: 'error', retryable: false, errorText: t(I18N_NS, 'apt') }); return; }
     this.setData({ step: 'loading' });
     app.sendRequest({
       url: '/api/city/nodes/' + this._poiId, method: 'GET', hideLoading: true, silentError: true,
@@ -61,7 +64,7 @@ Page({
         const options = KEYS.map((k) => ({ id: k, t: n['question' + k] })).filter((o) => o.t);
         this.setData({ node: n, options, questionTitle: String(n.questionName || '').replace(/\?/g, '？') });
         if (n.completed) { this._finish({ alreadyClaimed: true, badgeName: '' }); return; }
-        if (n.status !== 1) { this.setData({ step: 'error', retryable: false, errorText: '这个地点的挑战暂未开放' }); return; }
+        if (n.status !== 1) { this.setData({ step: 'error', retryable: false, errorText: t(I18N_NS, 'apu') }); return; }
         const quiz = n.validationMethod === 3 && options.length > 0;
         if (n.photoRequired && !this._photoUrl) { this.setData({ step: 'photo' }); return; } // 没从地图拍:这里补拍
         if (quiz) { this.setData({ step: 'quiz' }); return; }
@@ -69,12 +72,12 @@ Page({
           this._submit('', (ok, msg) => { if (ok) this._finish(this._result || {}); else this.setData({ step: 'error', retryable: true, errorText: msg }); });
           return;
         }
-        this.setData({ step: 'error', retryable: false, errorText: '这个地点还没有配置挑战' });
+        this.setData({ step: 'error', retryable: false, errorText: t(I18N_NS, 'apv') });
       },
       // 2026-11-14：公开地点读取失败可直接重试，上传和完成挑战才要求登录。
       fail: (res) => {
         if (this._unloaded) return;
-        this.setData({ step: 'error', retryable: true, errorText: '网络异常，请重试' });
+        this.setData({ step: 'error', retryable: true, errorText: t(I18N_NS, 'apw') });
       },
       successStatusAbnormal: (res) => { if (!this._unloaded) this.setData({ step: 'error', retryable: !(res && [401, 403, 404].indexOf(Number(res.code)) >= 0), errorText: (res && res.msg) || '地点暂时打不开' }); },
     });

@@ -3,12 +3,13 @@
 // 2026-10-29 l2-roam 第二轮(V-08 业主拍板):俱乐部 tab 改名「发现」,帖文看全站;
 // 帖文流只剩发现 / 俱乐部详情 / 我的三处,「动态」二级页 pages/square/list 删除,原入口改去发现页帖文 tab。
 const test = require('node:test');
+const { zhSource } = require('../helpers/i18n-zh-source.js');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 
 const ROOT = path.resolve(__dirname, '../..');
-const read = (file) => fs.readFileSync(path.join(ROOT, file), 'utf8');
+const read = (file) => zhSource(path.join(ROOT, file));
 const discoverFeed = require('../../utils/discover-feed.js');
 const discoverNav = require('../../utils/discover-nav.js');
 const flush = () => new Promise((resolve) => setImmediate(resolve));

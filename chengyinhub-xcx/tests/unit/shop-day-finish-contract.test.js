@@ -1,10 +1,11 @@
 const test = require('node:test')
+const { zhSource } = require('../helpers/i18n-zh-source.js')
 const assert = require('node:assert/strict')
 const fs = require('node:fs')
 const path = require('node:path')
 
 const ROOT = path.resolve(__dirname, '../..')
-const read = (file) => fs.readFileSync(path.join(ROOT, file), 'utf8')
+const read = (file) => zhSource(path.join(ROOT, file))
 
 function assertFinishContract(js, wxml) {
   // 探店日通关反馈:自动弹结算(allDone 上升沿)+ 真集章数据,不再用 total×12 假探索值糊 mode2

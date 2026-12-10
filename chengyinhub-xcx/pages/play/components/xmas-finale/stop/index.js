@@ -1,5 +1,7 @@
 // 圣诞寻树 · 故事流站卡(原型 xmasgame.js nextCard → .nx.xnx)。数据由 pages/play/utils/xmas-play.js stopCard() 从节点字段拼好,
 // 这里只画;点卡片本身 = 外层 openKitStart(原型 openStop),「看大图」用 previewImage,「怎么走」用 openLocation(原型 openInMaps)。
+const { attach } = require('../../../../../utils/i18n.js')
+const I18N_NS = require('../../../i18n/play.js')
 Component({
   properties: { stop: { type: Object, value: null } },
   data: { bad: false, rm: false, knitOn: false, badgeShow: false, badgeOn: false },
@@ -22,11 +24,12 @@ Component({
   },
   lifetimes: {
     attached() {
+      this._i18nOff = attach(this, I18N_NS)
       let rm = false
       try { rm = !!require('../../../../../utils/motion-preference.js').readReducedMotion() } catch (e) { rm = false }
       if (rm) this.setData({ rm: true, knitOn: true })
     },
-    detached() { this._dead = true },
+    detached() { if (this._i18nOff) this._i18nOff(); this._dead = true },
   },
   methods: {
     onImgError() {

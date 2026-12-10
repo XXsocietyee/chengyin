@@ -1,5 +1,6 @@
 // P-09 / P-10:猜数字要显示题干,交过之后要有一行结果与作者揭示;交之前客户端拿不到真值。
 const test = require('node:test');
+const { zhSource } = require('../helpers/i18n-zh-source.js');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -51,9 +52,9 @@ test('结果一行:中 / 差一点 / 差得远,带差多少', () => {
 });
 
 test('playkit 容器把结果字段接到猜数字组件', () => {
-  const wxml = fs.readFileSync(path.join(__dirname, '../../pages/playkit/components/playkit/index.wxml'), 'utf8');
+  const wxml = zhSource(path.join(__dirname, '../../pages/playkit/components/playkit/index.wxml'));
   assert.match(wxml, /submitted="\{\{kit\.submitted\}\}" tier="\{\{kit\.tier\}\}" guess="\{\{kit\.guess\}\}" answer="\{\{kit\.answer\}\}" reveal="\{\{kit\.reveal\}\}"/);
-  const own = fs.readFileSync(path.join(__dirname, '../../pages/playkit/components/playkit-estimate/index.wxml'), 'utf8');
+  const own = zhSource(path.join(__dirname, '../../pages/playkit/components/playkit-estimate/index.wxml'));
   // 2026-12-07 kitsB:原型 KIT.estimate 结果是 .gres 一句(档位 + 答案是 X),作者揭示跟在下面
   assert.match(own, /\{\{gres\.t\}\}/);
   assert.match(own, /\{\{result\.reveal\}\}/);
@@ -64,8 +65,8 @@ test('playkit 容器把结果字段接到猜数字组件', () => {
 test('P-09 第三轮:内嵌玩法块的上内边距至少到故事流顶部渐隐结束处', () => {
   const fs = require('node:fs')
   const path = require('node:path')
-  const wxml = fs.readFileSync(path.join(__dirname, '../../pages/play/index.wxml'), 'utf8')
-  const wxss = fs.readFileSync(path.join(__dirname, '../../pages/play/index.wxss'), 'utf8')
+  const wxml = zhSource(path.join(__dirname, '../../pages/play/index.wxml'))
+  const wxss = zhSource(path.join(__dirname, '../../pages/play/index.wxss'))
   // AUDIT-1122 L01-043(业主 2026-11-24 默认 A):硬裁切由滚动区 mask 改为滚动区上方不随滚动的底色遮罩,高度同一条裁切线
   assert.match(wxss, /\.chfull__cap\{ position:absolute; left:0; right:0; top:0; height:var\(--chfull-fade-end\); background:#000; pointer-events:none; \}/, '顶部工具区硬裁切，不让半透明正文穿过按钮');
   assert.match(wxml, /<\/scroll-view>\n    <view class="chfull__cap" aria-hidden="true"><\/view>/)
@@ -84,12 +85,12 @@ test('P-09 第三轮:交过之后滚筒收矮,只留中间那个数', () => {
   const path = require('node:path')
   const dir = path.join(__dirname, '../../pages/playkit/components/playkit-estimate')
   // 2026-12-07 kitsB:原型 KIT.estimate 没有滚筒(大数字 + 滑条,一共 54px + 44px 高),交过之后不再需要收矮
-  assert.match(fs.readFileSync(path.join(dir, 'index.wxml'), 'utf8'), /<view class="\{\{reducedMotion \? 'pk--reduced' : ''\}\} gk \{\{gkInl \? 'gk--inl' : ''\}\} es /)   // 2026-12-08 proto/kitsA:根上多了内嵌卡面的 gk--inl 绑定(逐外观卡面),其余不变
-  const css = fs.readFileSync(path.join(dir, 'index.wxss'), 'utf8')
+  assert.match(zhSource(path.join(dir, 'index.wxml')), /<view class="\{\{reducedMotion \? 'pk--reduced' : ''\}\} gk \{\{gkInl \? 'gk--inl' : ''\}\} es /)   // 2026-12-08 proto/kitsA:根上多了内嵌卡面的 gk--inl 绑定(逐外观卡面),其余不变
+  const css = zhSource(path.join(dir, 'index.wxss'))
   assert.match(css, /\.est__r \{ position: relative; height: 88rpx; \}/)
   // AUDIT-1122 L01-131:变量从内联 style 收进 .chfull__kit 规则(同一元素、同一取值)
-  const page = fs.readFileSync(path.join(__dirname, '../../pages/play/index.wxml'), 'utf8')
-  const pageCss = fs.readFileSync(path.join(__dirname, '../../pages/play/index.wxss'), 'utf8')
+  const page = zhSource(path.join(__dirname, '../../pages/play/index.wxml'))
+  const pageCss = zhSource(path.join(__dirname, '../../pages/play/index.wxss'))
   // AUDIT-1122 L01-131:内嵌玩法块的静态变量收成类(取值不变)
   assert.match(page, /item\.kind === 'kit'\}\}" class="chfull__kit kit-tapsurface" catchtap="onKitAreaTap" hover-class="none"/)   // proto/flow-1210:同一个标签末尾多一个 style(继续后撑住高度),其余不变
   assert.match(pageCss, /\.chfull__kit\{ --pk-es-reel-h:860rpx; --pk-es-q-display:none; \}/)
@@ -167,10 +168,10 @@ test('次数用完:收摊结果行 + 锁住;只有 maxTries>0 才给台面次数
   assert.equal(c.data.locked, true);
   assert.equal(c.data.result.miss, true);
   assert.equal(c._retry, null);
-  const wxml = fs.readFileSync(path.join(__dirname, '../../pages/playkit/components/playkit-estimate/index.wxml'), 'utf8');
+  const wxml = zhSource(path.join(__dirname, '../../pages/playkit/components/playkit-estimate/index.wxml'));
   assert.match(wxml, /tries="\{\{maxTries\}\}" used="\{\{used\}\}"/);
   assert.equal(c.data.gres.t, '差得有点多。答案是 480 颗');
-  const host = fs.readFileSync(path.join(__dirname, '../../pages/playkit/components/playkit/index.wxml'), 'utf8');
+  const host = zhSource(path.join(__dirname, '../../pages/playkit/components/playkit/index.wxml'));
   assert.match(host, /attempts="\{\{kit\.attempts\}\}" limit-seconds="\{\{kit\.limitSeconds\}\}" max-tries="\{\{kit\.maxTries\}\}"/);
 });
 

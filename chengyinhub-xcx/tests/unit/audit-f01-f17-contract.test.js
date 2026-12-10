@@ -1,12 +1,13 @@
 'use strict'
 
 const { test } = require('node:test')
+const { zhSource } = require('../helpers/i18n-zh-source.js')
 const assert = require('node:assert/strict')
 const fs = require('node:fs')
 const path = require('node:path')
 
 const root = path.resolve(__dirname, '../..')
-const read = (file) => fs.readFileSync(path.join(root, file), 'utf8')
+const read = (file) => zhSource(path.join(root, file))
 const copyRoots = ['pages', 'components', 'subpackageA', 'subpackageB', 'subpackageMember', 'subpackageP3', 'subpackageRoam', 'utils', 'custom-tab-bar']
 
 function filesUnder(dir) {
@@ -87,7 +88,7 @@ test('F11/F12 角色卡用玩家语言且会话未准备时不给确认入口', 
 test('F13 已确认的工程术语不再出现在用户可见文案', () => {
   const files = copyRoots.flatMap((dir) => filesUnder(path.join(root, dir)))
     .filter((file) => /\.(?:js|wxml)$/.test(file))
-  const issues = files.flatMap((file) => engineeringCopyIssues(file, fs.readFileSync(file, 'utf8'))
+  const issues = files.flatMap((file) => engineeringCopyIssues(file, zhSource(file))
     .map((text) => `${path.relative(root, file)}: ${text}`))
   assert.deepEqual(issues, [])
   assert.deepEqual(engineeringCopyIssues('pages/example.js', "toast('服务端回执读取失败')"), ['服务端回执读取失败'])

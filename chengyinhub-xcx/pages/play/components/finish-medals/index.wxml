@@ -1,9 +1,9 @@
 <!-- 完成页勋章堆:最前一枚正对你,后面的叠在下面;点勋章或下面的 上一枚 / 下一枚 按钮切换(2026-12-07 按钮,不要滑动)。 -->
 <view class="ms {{reducedMotion ? 'ms--reduced' : ''}}" wx:if="{{items.length}}">
-  <view class="ms__k">本次获得 · {{items.length}} 枚</view>
+  <view class="ms__k">{{L.ay}} {{items.length}} {{L.az}}</view>
   <view class="ms__deck">
     <view wx:for="{{items}}" wx:key="key" class="ms__card" style="{{poses[index]}}"
-          bindtap="onTap" aria-role="button" aria-label="{{item.name}}，{{item.sub}}{{items.length > 1 ? '，点按看下一枚' : ''}}" hover-class="ms-pressed" hover-stay-time="80">
+          bindtap="onTap" aria-role="button" aria-label="{{item.name}}，{{item.sub}}{{items.length > 1 ? L.ba : ''}}" hover-class="ms-pressed" hover-stay-time="80">
       <view class="ms__hex">
         <image wx:if="{{item.img}}" class="ms__img" src="{{item.img}}" mode="aspectFill" />
         <view wx:else class="ms__glyph"><cy-icon name="{{item.glyph}}" size="96" /></view>
@@ -14,10 +14,10 @@
     </view>
   </view>
   <view class="ms__nav" wx:if="{{items.length > 1}}">
-    <view class="ms__btn" bindtap="onPrev" aria-role="button" aria-label="上一枚" hover-class="ms-pressed" hover-stay-time="80"><cy-icon name="back" size="32" /></view>
+    <view class="ms__btn" bindtap="onPrev" aria-role="button" aria-label="{{L.bb}}" hover-class="ms-pressed" hover-stay-time="80"><cy-icon name="back" size="32" /></view>
     <view class="ms__dots">
       <view wx:for="{{items}}" wx:key="key" class="ms__dot {{order[0] === index ? 'is-on' : ''}}"></view>
     </view>
-    <view class="ms__btn" bindtap="onNext" aria-role="button" aria-label="下一枚" hover-class="ms-pressed" hover-stay-time="80"><cy-icon name="arrow-right" size="32" /></view>
+    <view class="ms__btn" bindtap="onNext" aria-role="button" aria-label="{{L.bc}}" hover-class="ms-pressed" hover-stay-time="80"><cy-icon name="arrow-right" size="32" /></view>
   </view>
 </view>

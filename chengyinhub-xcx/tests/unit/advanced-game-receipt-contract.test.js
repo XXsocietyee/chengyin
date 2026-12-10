@@ -1,4 +1,5 @@
 const assert = require('node:assert/strict');
+const { zhSource } = require('../helpers/i18n-zh-source.js');
 const test = require('node:test');
 
 const COMPONENT_PATH = require.resolve('../../pages/play/components/advanced-game/index.js');
@@ -120,7 +121,7 @@ test('多人角色读取权威分配：队长显示标签，队员不可把隐�
   assert.equal(game.data.state.multiplayer.myRoleLabel, '风味描述者');
   game.hydrate(game.data.state);
   assert.ok(game.data.members.every(member => member.roleText === '角色仅本人可见' && member.roleId === ''));
-  const wxml = require('node:fs').readFileSync(require.resolve('../../pages/play/components/advanced-game/index.wxml'), 'utf8');
+  const wxml = zhSource(require.resolve('../../pages/play/components/advanced-game/index.wxml'));
   assert.match(wxml, /我的角色.*state\.multiplayer\.myRoleLabel/);
   game.hydrate({ sessionId: 'preview', config: { multiplayer: { enabled: true } },
     multiplayer: { members, roles: { 7: 'starter' } } });
@@ -265,7 +266,7 @@ test('网关 502 与再次 404 都不自动连发', async () => {
   assert.equal(game.data.originalRetryable, true);
   await flush();
   assert.equal(game.calls.filter(call => call.method === 'POST').length, 2);
-  const wxml = require('node:fs').readFileSync(require.resolve('../../pages/play/components/advanced-game/index.wxml'), 'utf8');
+  const wxml = zhSource(require.resolve('../../pages/play/components/advanced-game/index.wxml'));
   assert.match(wxml, /bindtap="resubmitOriginal">重新提交原请求/);
 });
 

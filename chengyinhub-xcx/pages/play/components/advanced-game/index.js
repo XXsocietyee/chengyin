@@ -1,3 +1,5 @@
+const { attach } = require('../../../../utils/i18n.js');
+const I18N_NS = require('../../i18n/play.js');
 const { applyPreviewAction } = require('../../../../utils/game-preview-action.js');
 const toast = require('../../../../utils/toast.js');
 const { id, integer } = require('../../utils/orient-score-view.js');
@@ -34,6 +36,14 @@ function stampHttp(body, status) {
 }
 
 Component({
+  lifetimes: {
+    attached() {
+      this._i18nOff = attach(this, I18N_NS);
+    },
+    detached() {
+      if (this._i18nOff) this._i18nOff();
+    },
+  },
   properties: {
     show: { type: Boolean, value: false },
     hidePanel: { type: Boolean, value: false },

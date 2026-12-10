@@ -3,6 +3,8 @@
 // 物品在主题物品表里,由页面经 items 传入,改动经 itemchange 事件交回页面。
 // 只在编辑已有主题(有 topicId)时可用;SELLING 起后端冻结注册表,写操作会被后端拒绝。
 // 被节点/剧情配置引用的项后端拒删并列出引用位置,这里只显示位置,不显示键名。
+const { t, attach } = require('../../../../utils/i18n.js')
+const I18N_NS = require('../../i18n/publishkit.js')
 const app = getApp()
 const { isBizOk } = require('../../../../utils/response-shape.js')
 const modal = require('../../../../utils/modal.js')
@@ -11,7 +13,7 @@ const { KINDS, normalizeKeys, displayName, nameError, newKey, parseUsedIn } = re
 const SAVE_FAILED = '没有保存成功，请再试一次。'
 
 function showBlocked(name, usedIn) {
-  modal.show({ title: `不能删除「${name}」`, content: usedIn.length ? `用在${usedIn.join('、')}。` : '', showCancel: false, confirmText: '好' })
+  modal.show({ title: `不能删除「${name}」`, content: usedIn.length ? `用在${usedIn.join('、')}。` : '', showCancel: false, confirmText: t(I18N_NS, 'ok') })
 }
 
 Component({
@@ -42,8 +44,9 @@ Component({
     items() { this._view() },
   },
   lifetimes: {
-    attached() { this._attached = true; this.load() },
+    attached() { this._i18nOff = attach(this, I18N_NS); this._attached = true; this.load() },
     detached() {
+      if (this._i18nOff) this._i18nOff();
       this._attached = false
       this._contextEpoch = (this._contextEpoch || 0) + 1
       this._seq = (this._seq || 0) + 1
@@ -111,7 +114,7 @@ Component({
       const tags = keys.filter(k => k.kind === 'tag').map(row)
       const itemRows = (this.properties.items || []).filter(i => i && i.id != null)
         .map(i => ({ id: 'item:' + i.id, itemId: i.id, name: String(i.name || '').trim() || '物品', usedIn: Array.isArray(i.usedIn) ? i.usedIn : [] }))
-      const groups = [{ kind: 'clue', label: '线索', rows: clues }, { kind: 'item', label: '物品', rows: itemRows }, { kind: 'tag', label: '标签', rows: tags }]
+      const groups = [{ kind: 'clue', label: t(I18N_NS, 'clues'), rows: clues }, { kind: 'item', label: t(I18N_NS, 'items'), rows: itemRows }, { kind: 'tag', label: t(I18N_NS, 'tags'), rows: tags }]
       this.setData({ groups, total: clues.length + tags.length + itemRows.length })
     },
     _row(id) {

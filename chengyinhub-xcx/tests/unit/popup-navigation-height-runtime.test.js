@@ -1,6 +1,7 @@
 'use strict'
 
 const test = require('node:test')
+const { zhSource, i18nRequire } = require('../helpers/i18n-zh-source.js')
 const assert = require('node:assert/strict')
 const fs = require('node:fs')
 const path = require('node:path')
@@ -18,6 +19,7 @@ function attach(relativePath, windowInfo, capsule, legacyApi = false) {
       getMenuButtonBoundingClientRect: () => capsule,
     },
     require(request) {
+      const i18nMod = i18nRequire(request); if (i18nMod) return i18nMod;
       if (request.endsWith('nav-safe-area.js')) return nav
       if (request.endsWith('reduced-motion.js')) return {}
       if (/behaviors\/(exit-motion|morph-entrance)\.js$/.test(request)) return () => ({})
@@ -49,9 +51,9 @@ function attach(relativePath, windowInfo, capsule, legacyApi = false) {
 test('长场景上的确认弹窗必须保持在前景', () => {
   const data = attach('components/cy/scene-sheet/index.js', { windowWidth: 390, statusBarHeight: 47 }, null)
   assert.equal(data.zIndex, 0, '默认不应覆盖共用层级，否则放弃修改弹窗会被长表单挡住')
-  const template = fs.readFileSync(path.join(ROOT, 'components/cy/scene-sheet/index.wxml'), 'utf8')
+  const template = zhSource(path.join(ROOT, 'components/cy/scene-sheet/index.wxml'))
   assert.match(template, /z-index:\{\{zIndex > 0 \? zIndex : 'var\(--cy-z-sheet\)'\}\}/)
-  const tokens = fs.readFileSync(path.join(ROOT, 'style/tokens.wxss'), 'utf8')
+  const tokens = zhSource(path.join(ROOT, 'style/tokens.wxss'))
   const layer = (name) => Number(tokens.match(new RegExp(`--cy-z-${name}:\\s*(\\d+)`))[1])
   assert.ok(layer('modal') > layer('sheet'), '确认弹窗必须压过场景表单')
 })

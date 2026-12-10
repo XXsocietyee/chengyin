@@ -1,10 +1,11 @@
 // 2026-11-02 走查小项:P-24 拍照上传失败写在屏上;P-25 提示计数与代价;P-26 定位在开始时问、同一局不重问;P-28 城市定向菜单不说「商家」。
 const test = require('node:test');
+const { zhSource } = require('../helpers/i18n-zh-source.js');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const { puzzleHintLabel } = require('../../pages/play/utils/puzzle-hint-label.js');
-const read = (p) => fs.readFileSync(path.join(__dirname, '../../', p), 'utf8');
+const read = (p) => zhSource(path.join(__dirname, '../../', p));
 
 test('P-25:看过第一条后计数前进,并在点之前写出代价', () => {
   assert.equal(puzzleHintLabel(0, 2), '1/2 · −30 分');

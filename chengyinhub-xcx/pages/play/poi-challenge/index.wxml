@@ -5,11 +5,11 @@
   <cy-privacy-gate show="{{privacyGateShow}}" bind:settled="onPrivacyGateSettled" />
   <view wx:if="{{step === 'loading'}}" class="pc-page__state"><cy-skeleton /></view>
   <view wx:elif="{{step === 'error'}}" class="pc-page__state">
-    <cy-error title="挑战暂时打不开" sub="{{errorText}}" retry="{{retryable ? '重试' : ''}}" bind:retry="retry" />
-    <view class="pc-page__exit" bindtap="exit" aria-role="button" aria-label="返回地图" hover-class="cy-pressed" hover-stay-time="80">返回地图</view>
+    <cy-error title="{{L.aed}}" sub="{{errorText}}" retry="{{retryable ? L.cv : ''}}" bind:retry="retry" />
+    <view class="pc-page__exit" bindtap="exit" aria-role="button" aria-label="{{L.mp}}" hover-class="cy-pressed" hover-stay-time="80">{{L.mp}}</view>
   </view>
 
-  <cy-playkit-photocheck wx:if="{{step === 'photo'}}" show title="{{node.templateTitle || node.name}}" shot-note="{{node.photoRequireDesc || '拍下你到达这里的样子'}}"
+  <cy-playkit-photocheck wx:if="{{step === 'photo'}}" show title="{{node.templateTitle || node.name}}" shot-note="{{node.photoRequireDesc || L.aee}}"
     photo-fail-seq="{{shotFail}}" bind:shoot="onShoot" bind:close="exit" />
 
   <cy-playkit-qa wx:if="{{step === 'quiz'}}" id="quizKit" show mode="pick" theme="dark"
@@ -17,7 +17,7 @@
     bind:submit="onPick" bind:continue="onQuizContinue" bind:verdict="onQuizVerdict" bind:close="exit" />
 
   <cy-medal-screen show="{{step === 'done'}}" items="{{medal.items}}" title="{{medal.title}}" sub="{{medal.sub}}"
-    back-top="{{backTop}}" primary-text="写一张城市签" secondary-text="查看徽章墙"
+    back-top="{{backTop}}" primary-text="{{L.aef}}" secondary-text="{{L.aeg}}"
     bind:close="exit" bind:primary="onMedalPrimary" bind:secondary="onMedalSecondary" />
-  <view wx:if="{{gap && (step === 'photo' || step === 'quiz')}}" class="pc-page__gap" bindtap="onNavigate" aria-role="button" aria-label="{{gap.text}}，导航到地点" hover-class="cy-pressed" hover-stay-time="80"><text>{{gap.text}}</text><text>导航</text></view>
+  <view wx:if="{{gap && (step === 'photo' || step === 'quiz')}}" class="pc-page__gap" bindtap="onNavigate" aria-role="button" aria-label="{{gap.text}}{{L.aeh}}" hover-class="cy-pressed" hover-stay-time="80"><text>{{gap.text}}</text><text>{{L.ei}}</text></view>
 </view>

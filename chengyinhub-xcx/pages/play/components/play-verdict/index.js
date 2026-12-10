@@ -9,6 +9,8 @@
 // 那个时候没人读。
 
 /** 失败措辞只有两种。timedOut 是「有没有限时且走到点」,不是「这局有没有限时」。 */
+const { attach } = require('../../../../utils/i18n.js');
+const I18N_NS = require('../../i18n/play.js');
 function failWord(timedOut) {
   return timedOut ? '时间到' : '失败';
 }
@@ -18,6 +20,14 @@ const reducedMotionBehavior = require('../../../../behaviors/reduced-motion.js')
 const { FADE_SWAP_MS } = require('../../../../utils/motion.js');
 
 Component({
+  lifetimes: {
+    attached() {
+      this._i18nOff = attach(this, I18N_NS);
+    },
+    detached() {
+      if (this._i18nOff) this._i18nOff();
+    },
+  },
   behaviors: [reducedMotionBehavior],
   properties: {
     show: { type: Boolean, value: false },

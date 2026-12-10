@@ -1,9 +1,19 @@
+const { attach } = require('../../../../../utils/i18n.js');
+const I18N_NS = require('../../../i18n/play.js');
 const app = getApp();
 const { LEVEL_LABELS, levelTabs, buildRatingBody, receiptText } = require('./safety-rating.js');
 
 // BL-89:到访安全感受评价半屏。merchantId 是商家会员 ID(节点下发的 merchantId),
 // 提交前经 /api/merchant/public-home {memberId} 换成 mms_merchant.id(后端 MerchantSafetyRatingRequest.merchantId)。
 Component({
+  lifetimes: {
+    attached() {
+      this._i18nOff = attach(this, I18N_NS);
+    },
+    detached() {
+      if (this._i18nOff) this._i18nOff();
+    },
+  },
   properties: {
     show: { type: Boolean, value: false },
     merchantMemberId: { type: String, value: '' },

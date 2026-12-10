@@ -1,7 +1,7 @@
 <!-- 判定屏只有两张:猜中了走 win,其余走 fail。凡是「猜中了」都走这一个,
      每个玩法自己发明一套的话,玩家会以为自己在玩不同的产品。 -->
 <view class="pv pv-tapsurface pv--{{kind}} {{neutral ? 'pv--neutral' : ''}} {{rising ? 'pv--on' : ''}} {{reducedMotion ? 'pv--reduced' : ''}} {{closable ? 'pv--closable' : ''}} {{leaving ? 'pv--leaving' : ''}}" wx:if="{{show}}" bindtap="onTap" hover-class="none"
-      aria-role="alert" aria-label="{{(kind === 'win' ? ('通过。' + (text || '')) : word) + (closable ? '，轻点' + (ctaLabel || '继续') : '')}}">
+      aria-role="alert" aria-label="{{(kind === 'win' ? (L.br + (text || '')) : word) + (closable ? L.bs + (ctaLabel || L.bt) : '')}}">
   <!-- 2026-12-08 原型 games.js gameApi.ok / bad 的 .gres:点阵显出的绿勾 / 红叉(dither.js ditherCheck / ditherCross,56px)+ 一句话 + 「继续」主钮。
        底色是外观自己的底,不再整屏铺成功绿、不盖「通过」章;判错那一下的红由台面的抖点波给(play-stage ring(true)),这里不再另闪。 -->
   <view class="pv__fill"></view>
@@ -18,13 +18,13 @@
          没配反馈时和原来一样:赢只有对勾,输只有两个字。 -->
     <view class="pv__text" wx:if="{{text}}">{{shownText || text}}</view>
     <view class="pv__imgs" wx:if="{{images.length}}">
-      <image class="pv__img" wx:for="{{images}}" wx:key="*this" src="{{item}}" mode="aspectFill" aria-label="结果配图 {{index + 1}}" />
+      <image class="pv__img" wx:for="{{images}}" wx:key="*this" src="{{item}}" mode="aspectFill" aria-label="{{L.bu}} {{index + 1}}" />
     </view>
     <!-- 角色信任:这一站改了谁的信任,结果屏也留着「X会记住这件事」(与故事流 .chfull__remember 同一句) -->
     <view class="pv__remember" wx:if="{{remember}}">{{remember}}</view>
     <!-- 「继续」(原型 sbtn('继续', …, 'pri w')):画成主钮,点的仍是整屏(独立弹出 = 收起回故事;台面里由台面接) -->
-    <view class="pv__go" wx:if="{{kind === 'win'}}" aria-hidden="true" hover-class="pv__go--press" hover-stay-time="80">{{ctaLabel || '继续'}}</view>
+    <view class="pv__go" wx:if="{{kind === 'win'}}" aria-hidden="true" hover-class="pv__go--press" hover-stay-time="80">{{ctaLabel || L.bt}}</view>
   </view>
   <!-- 判负是终局(次数用完 / 时间到),原型没有这一屏:不画主钮,只留极弱提示,整屏点一下退出 -->
-  <view class="pv__cue" wx:if="{{kind !== 'win'}}" aria-hidden="true">{{ctaLabel ? ('轻点' + ctaLabel) : '轻点任意处继续'}}</view>
+  <view class="pv__cue" wx:if="{{kind !== 'win'}}" aria-hidden="true">{{ctaLabel ? (L.bv + ctaLabel) : L.bw}}</view>
 </view>

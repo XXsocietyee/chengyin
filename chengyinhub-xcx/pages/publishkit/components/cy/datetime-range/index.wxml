@@ -1,6 +1,6 @@
 <wxs src="../../../../../utils/time-format.wxs" module="tf" />
 
-<cy-date-sheet show="{{show}}" title="{{title}}" confirm-text="完成" bind:cancel="onCancel" bind:confirm="onConfirm" back-guard="{{backGuard}}">
+<cy-date-sheet show="{{show}}" title="{{title}}" confirm-text="{{L.done}}" bind:cancel="onCancel" bind:confirm="onConfirm" back-guard="{{backGuard}}">
   <view class="cdr {{reducedMotion ? 'cdr--reduced-motion' : ''}}">
     <!-- 跨度:原来两处都不显示「这段有多长」,用户得自己心算跨了几天。
          ⚠️ 不合法时不在这儿红着显示占位文案 —— 两头明明都有值,却写「选择起止时间」是假的;
@@ -18,9 +18,9 @@
         hover-class="cy-pressed"
         hover-stay-time="80"
         aria-role="button"
-        aria-label="编辑开始时间"
+        aria-label="{{L.editStartTime}}"
       >
-        <text class="cdr__col-label">开始</text>
+        <text class="cdr__col-label">{{L.start}}</text>
         <text class="cdr__col-val">{{_startText}}</text>
       </view>
       <view
@@ -29,9 +29,9 @@
         hover-class="cy-pressed"
         hover-stay-time="80"
         aria-role="button"
-        aria-label="编辑结束时间"
+        aria-label="{{L.editEndTime}}"
       >
-        <text class="cdr__col-label">结束</text>
+        <text class="cdr__col-label">{{L.end}}</text>
         <text class="cdr__col-val">{{_endText}}</text>
       </view>
     </view>
@@ -44,10 +44,10 @@
           <view wx:for="{{_dates}}" wx:key="date" class="cdr__item">{{item.display}}</view>
         </picker-view-column>
         <picker-view-column>
-          <view wx:for="{{_hours}}" wx:key="*this" class="cdr__item">{{tf.pad2(item)}} 时</view>
+          <view wx:for="{{_hours}}" wx:key="*this" class="cdr__item">{{tf.pad2(item)}} {{L.h}}</view>
         </picker-view-column>
         <picker-view-column>
-          <view wx:for="{{_minutes}}" wx:key="*this" class="cdr__item">{{tf.pad2(item)}} 分</view>
+          <view wx:for="{{_minutes}}" wx:key="*this" class="cdr__item">{{tf.pad2(item)}} {{L.m}}</view>
         </picker-view-column>
       </picker-view>
 
